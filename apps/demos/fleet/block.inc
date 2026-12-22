@@ -19,12 +19,10 @@
 
 ;the kinds of a face inside, ./station_lit.shader's, all lit by the
 ;strips while the power is on: a screen and a strip, which shine, then
-;gloss white, bare steel, the red of a seat and black
+;gloss white, bare steel, the red of a seat and black; and what an energy
+;cell holds, that shines of itself, on or off its ship
 (enums +face 10
-	(enum screen strip white steel red dark))
-
-;module
-(env-push)
+	(enum screen strip white steel red dark cell))
 
 ;a block: its bays along and across, how many storeys, half its width and
 ;its depth, its chamfer and how long it is, how thick a wall and a floor
@@ -38,6 +36,9 @@
 ;else panels
 (enums +block 0
 	(enum ni nj floors wide deep cut long thick plate tops walls collar more sides wall_cuts hull_cuts fit strip deck))
+
+;module
+(env-push)
 
 ;the key of the leaves' mesh, and the leaves none of which is seen while
 ;the block is whole
@@ -259,19 +260,20 @@
 			'() 0 (* floors n))
 		ni nj))
 
-(defun block-seen (storeys)
-	; (block-seen storeys) -> (inst ...)
-	;the leaves of a block's storeys that are seen while it is whole
+(defun block-seen (storeys &optional keyed)
+	; (block-seen storeys [keyed]) -> (inst ...) | ((key inst) ...)
+	;the leaves of a block's storeys that are seen while it is whole, each
+	;with its shape's key if keyed
 	(defq insts (list))
 	(each (lambda (storey)
 			(each (lambda (sec)
 					(each (lambda (leaf)
-							(unless (find (elem-get leaf +built_name) +block_inside) (push insts (second (elem-get leaf +built_leaf_link)))))
+							(unless (find (elem-get leaf +built_name) +block_inside) (push insts (if keyed (elem-get leaf +built_leaf_link) (second (elem-get leaf +built_leaf_link))))))
 						(elem-get sec +built_parts)))
 				(elem-get storey +built_parts)))
 		storeys)
 	insts)
 
 ;module
-(export-symbols '(+block_key block-long block-box block-leaf-mesh block-make block-storeys block-cuts block-seen))
+(export-symbols '(+block_key block-leaf block-plate block-long block-box block-leaf-mesh block-make block-storeys block-cuts block-seen))
 (env-pop)

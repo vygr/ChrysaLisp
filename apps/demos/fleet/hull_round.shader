@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Fleet, how the panels of a hull are laid on the leaves it is built of,
 ; ./block.inc: by where a leaf stood and the way it faced, for the ring's,
-; ./section_vertex.shader, and a ship's, ./block_vertex.shader.
+; ./section_vertex.shader. A ship's are laid leaf by leaf, ./vessel.shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defun panel-on :float (:float r step)

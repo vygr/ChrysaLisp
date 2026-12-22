@@ -1,16 +1,17 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Fleet, a leaf of a ship's hull or of what is inside it, a vertex shader
 ; for ./station_lit.shader: a shape of ./block.inc or ./fittings.inc, a
-; corner where it is, 1, or 2 and the kind of its face inside, and its
-; normal, placed by its instance as lib/wreck/ keeps it, in the frame of
-; its block, then by model in the world. Its panels laid by where it
-; stood, ./hull_round.shader, as the ring's are, ./section_vertex.shader.
-; One moved from where it stood has lost its power: its ports, its
-; screens and its lights are out, a quarter over its kind.
+; corner where it is, 1, or 2 and the kind of its face, and its normal,
+; placed by its instance as lib/wreck/ keeps it, in the frame of its
+; vessel, ./vessel.shader, then by model in the world. Its panels are
+; laid by where it stood in its section, in metres from the section's
+; axis, a chamfer's from its edge; a wall of ports has a row of them along
+; the middle of each of its leaves, so one to a deck. One moved from
+; where it stood has lost its power: its ports, its screens and its
+; lights are out, a quarter over its kind.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/shaders/quat.shader")
-(import "apps/demos/fleet/hull_round.shader")
+(import "apps/demos/fleet/vessel.shader")
 (import "lib/gpu/shaders/sun_place.shader")
 
 (defreversed)
@@ -20,9 +21,6 @@
 (definput :float close_push 0.0)
 ;how far it has fallen, all of a draw as one, lib/wreck/'s (wreck-drop)
 (definput :float drop 0.0)
-;how far up the hull's middle is from its lower face, its chamfer, and a
-;hull panel's width round
-(definput :float hull_mid hull_cut hull_step)
 
 (defattr :vec4 position)
 (defattr :vec3 normal)
@@ -30,20 +28,40 @@
 
 (defvarying :vec3 place facing marks sun_at close_at way)
 
+;how high the panel of a wall of ports is, ./station_lit.shader
+(defconst port_high 8.5)
+
 (defun main :vec4 ()
-	(defq l (* (:xyz position) (:xyz size)) q0 (vec4 (:z own) 0.0 0.0 (:w own))
+	(defq whole (vessel-size (:xyz size) own) l (* (:xyz position) whole) q0 (vessel-turn own)
 		stood (+ (:xyz start) (quat-turn q0 l)) n0 (quat-turn q0 normal)
-		inside (if (> (:w position) 1.5) (- (:w position) 2.0) (:w size))
-		out (if (> (length (- (:xyz at) (:xyz start))) 0.05) 0.25 0.0))
-	;a face inside by where it is on its leaf, one of the hull as laid
-	(setq marks (if (> inside 9.5)
-		(vec3 (if (> (abs (:x normal)) 0.9) (:z l) (:x l)) (if (> (abs (:y normal)) 0.9) (:z l) (:y l)) (+ inside out))
-		(vec3 (if (> (abs (:x n0)) 0.9) (:y stood) (:x stood))
-			(hull-round stood n0 (:x own) (:y own) hull_mid hull_cut hull_step) (+ (hull-kind n0 (:w size)) out))))
-	(defq p (- (+ (:xyz at) (quat-turn turn l)) (vec3 0.0 drop 0.0))
-		n (quat-turn turn (/ normal (max (:xyz size) (vec3 0.0001))))
-		along (quat-turn turn (if (> (abs (:x normal)) 0.9) (vec3 0.0 0.0 1.0) (vec3 1.0 0.0 0.0))))
-	(setq place (:xyz (* model (vec4 p 1.0))) facing (normalize (:xyz (* model (vec4 n 0.0)))) way (:xyz (* model (vec4 along 0.0))))
+		kind (if (> (:w position) 1.5) (- (:w position) 2.0) (:w size)) side (abs (:z n0))
+		out (* 0.25 (vessel-moved (:xyz at) (:xyz start) own))
+		s0 (vessel-scales (:z own)) s1 (vessel-scales (:w own)) s (mix s0 s1 (:x position)))
+	;a face inside by where it is on its leaf; an engine's plasma, how far
+	;along it; a bulkhead; a side wall, its ports a row along the middle of
+	;it, a name by how far up the hull it is; an upper or a lower face; and
+	;a chamfer
+	(defq along (:x stood) round (:z l) plain (if (or (< kind 1.5) (and (> kind 8.5) (< kind 9.5))) 0.0 kind) row (floor (:y start)))
+	(cond
+		((> kind 9.5)
+			(setq along (if (> (abs (:x normal)) 0.9) (:z l) (:x l)))
+			(if (< (abs (:y normal)) 0.9) (setq round (:y l))))
+		((and (> kind 6.5) (< kind 7.5)) (setq along (:x position)))
+		((> (abs (:x n0)) 0.9) (setq along (:y stood) round (:z stood) kind plain))
+		((> side 0.9)
+			(setq round (:y stood))
+			(if (> kind 8.5) (setq round (* round (:x s))))
+			(if (< (abs (- kind 1.0)) 0.5) (setq round (+ (* port_high (+ row 0.5)) (- (:y l) (* 0.5 (:y whole)))))))
+		(:t (if (> (abs (:y n0)) 0.9) (setq round (:z stood))) (setq kind plain)))
+	(setq marks (vec3 along round (+ kind out)))
+	;its face as its taper turns it
+	(defq grow (/ (- s1 s0) (max (:x whole) 0.0001)) nu (/ normal (max whole (vec3 0.0001)))
+		nl (quat-turn q0 (normalize nu)) nyz (/ (:yz nl) s) nx (- (:x nl) (dot (* (:yz stood) grow) nyz))
+		p (- (vessel-place (:xyz position) (:xyz at) (:xyz start) (:xyz size) turn own) (vec3 0.0 drop 0.0))
+		nb (quat-turn (vec4 (- 0.0 (:x q0)) 0.0 0.0 (:w q0)) (vec3 nx nyz))
+		n (quat-turn turn nb)
+		by (if (> (abs (:x normal)) 0.9) (vec3 0.0 0.0 1.0) (vec3 1.0 0.0 0.0)) ran (quat-turn turn by))
+	(setq place (:xyz (* model (vec4 p 1.0))) facing (normalize (:xyz (* model (vec4 n 0.0)))) way (:xyz (* model (vec4 ran 0.0))))
 	(setq sun_at (:xyz (* sun_lens (sun-place place facing sun_push)))
 		close_at (:xyz (* close_lens (sun-place place facing close_push))))
 	(* lens (vec4 place 1.0)))

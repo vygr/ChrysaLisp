@@ -3102,7 +3102,7 @@
 ;module
 ;and for an app's own class, made over Wreck, what it does with what is its
 ;own as the library does with its parts
-(export-symbols '(wreck-spin-pull wreck-joined-cells
+(export-symbols '(wreck-spin-pull wreck-joined-cells wreck-joined
 	wreck-break wreck-celled wreck-gone wreck-hand wreck-kick wreck-pulverise? wreck-rec wreck-turned-aim
 	wreck-wake))
 (export-classes '(Wreck))

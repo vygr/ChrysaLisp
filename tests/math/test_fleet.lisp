@@ -3,7 +3,7 @@
 (import "apps/demos/fleet/ships.inc")
 (import "apps/demos/fleet/names.inc")
 (import "apps/demos/fleet/block.inc")
-(import "apps/demos/fleet/corvette_hull.inc")
+(import "apps/demos/fleet/hull_wreck.inc")
 (import "apps/demos/fleet/hulls.inc")
 (import "apps/demos/fleet/section.inc")
 (import "lib/mesh/check.inc")
@@ -20,7 +20,7 @@
 (each (lambda (name mesh)
 		(assert-eq (cat name ": whole triangles") 0 (% (length mesh) (* 3 tfl_stride)))
 		(assert-eq (cat name ": every triangle turned as its normal says") 0 (mesh-misturned (nums-convert mesh (doubles)) tfl_stride)))
-	'("spindle" "hub" "spoke" "port" "clamp" "solar wing" "armed spoke" "corvette") (push (station-meshes) (corvette-mesh)))
+	'("spindle" "hub" "spoke" "port" "clamp" "solar wing" "armed spoke") (station-meshes))
 
 ;the station's parts: a spoke to each section in its pieces, the outer
 ;piece of every +armed_every armed, as the batteries' hosts are
@@ -33,7 +33,7 @@
 (assert-list-eq "one spindle, hub and port, two wings, a clamp a berth" (list 1 1 1 2 +clamps)
 	(map tfl-count (list +part_spindle +part_hub +part_port +part_solar +part_clamp)))
 
-(defq +tfl_door (n2d 0.4)) ;how thick a blast door is, metres
+(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13)) ;how thick a blast door is and half how deep the corvette's forward hull, metres
 
 ;a block of hull, of any size, is all there: of each kind of leaf as
 ;much as the face it is of, every leaf within the hull and its collar, a
@@ -64,7 +64,7 @@
 			(reduce (# (+ %0 (length (elem-get %1 +built_parts)))) storeys 0))
 		(bind '(& & masses &ignore) (wreck-tree (list (list :mass '() 0 :nil :nil storeys)) (list (block-cuts block x0))))
 		(assert-true (cat name ": every cell of its tree filled") (every (# (= %0 1)) (elem-get (first masses) 10))))
-	(list (list "a corvette's forward hull" 12 7 (const (n2d 18)) (const (n2d 13)) (const (n2d 67)) (list (const (n2d 13))) (const (n2d 1.5)))
+	(list (list "a corvette's forward hull" 12 7 (const (n2d 18)) +tfl_deep (const (n2d 67)) (list +tfl_deep) (const (n2d 1.5)))
 		(list "a bigger ship's" 16 10 (const (n2d 45)) (const (n2d 35)) (const (n2d 120)) (list (const (n2d 20)) (const (n2d 35)) (const (n2d 50))) +double_2)
 		(list "one with no deck nor collar" 3 4 +double_4 +double_4 +double_10 '() +double_0)))
 
@@ -75,7 +75,7 @@
 ;in than the last, till there is a way through
 (defun tfl-hull (seed)
 	; (tfl-hull seed) -> (block storeys leaves)
-	(defq block (first (corvette-blocks seed)) storeys (block-storeys block +double_0 +double_1))
+	(defq block (elem-get (elem-get (corvette-sections seed) +corvette_fore) +sect_block) storeys (block-storeys block +double_0 +double_1))
 	(list block storeys (tfl-leaves storeys)))
 (bind '(block storeys leaves) (tfl-hull 7))
 (defq insides (filter (# (eql (elem-get %0 +built_name) :fitting)) leaves) box (block-box block +double_0)
@@ -93,7 +93,8 @@
 (assert-eq "a blast door at each end of each passage" 10
 	(length (filter (# (and (eql (elem-get %0 +built_name) :fitting) (< (abs (- (first (nums-sub (elem-get %0 +built_hi) (elem-get %0 +built_lo))) +tfl_door)) tfl_near)
 		(> (third (nums-sub (elem-get %0 +built_hi) (elem-get %0 +built_lo))) +double_5))) leaves)))
-(defq hull (. (Hull-wreck :nil '("" "") 2000 0) :build (hull-tree (list block))) from (doubles (const (n2d 41)) (const (n2d 11)) (const (n2d -60))) way (doubles +double_0 +double_0 +double_1)
+(defq tfl_block (vessel-tree (list (vessel-section block (const (doubles +double_0 +double_0 +double_0))))))
+(defq hull (. (Hull-wreck :nil '("" "") 2000 0) :build tfl_block) from (doubles (const (n2d 41)) +double_-2 (const (n2d -60))) way (doubles +double_0 +double_0 +double_1)
 	mets (list) most_moving 0 now +double_0)
 (while (and (< (length mets) 20) (defq met (. hull :aim from way (const (n2d 120)))))
 	(push mets (first met))
@@ -106,7 +107,7 @@
 ;a blast no bigger than the app's shots, (:shots), knocks parts off and
 ;makes dust of none; the same one, a missile's if they are less, of most
 (bind '((tfl_off tfl_dust) (tfl_off_big tfl_dust_big)) (map (lambda (far)
-		(defq hull (. (. (Hull-wreck :nil '("" "") 2000 0) :shots far) :build (hull-tree (list block))))
+		(defq hull (. (. (Hull-wreck :nil '("" "") 2000 0) :shots far) :build tfl_block))
 		(. hull :blast (nums-add from (nums-scale way (+ (first mets) +double_1))) +double_9)
 		(list (length (get :moving hull)) (length (. hull :dusted))))
 	(list +double_9 +double_7)))
@@ -129,13 +130,14 @@
 
 ;five ships, one at the berth and one a clamp, each nose on, none in
 ;another's way: their middles further apart than a ship is wide
-(defq tfl_ships (corvette-berths tfl_frame) tfl_mids (map (lambda ((at turn))
+(defq tfl_round (vec-length (slice (reduce (# (nums-max %0 (nums-abs %1))) (elem-get (elem-get *designs* +ship_corvette) +design_box) (doubles +double_0 +double_0 +double_0)) 1 -1))
+	tfl_ships (corvette-berths tfl_frame) tfl_mids (map (lambda ((at turn))
 	(nums-add at (quat-vec3-rot turn (doubles +double_0 +double_0 (* +corvette_long +double_1/2))))) tfl_ships))
 (assert-eq "a ship at the berth and at each clamp" (inc +clamps) (length tfl_ships))
 (assert-true "each its nose nearest the station" (every (lambda ((at &ignore) mid) (< (vec-length at) (vec-length mid))) tfl_ships tfl_mids))
 (assert-true "none in another's way" (every (lambda (a)
 		(defq i (!))
-		(every (# (or (= (!) i) (> (vec-dist a %0) (* +corvette_round +double_2)))) tfl_mids))
+		(every (# (or (= (!) i) (> (vec-dist a %0) (* tfl_round +double_2)))) tfl_mids))
 	tfl_mids))
 
 ;names, of the seed: the same twice, all different, short enough
@@ -233,19 +235,64 @@
 ;one on a hull: its bay gone, or shot at, it comes off it whole, and
 ;drifts, nothing but a shot opening it, into its base, its house and its
 ;guns, its leaves, and each of those shot is dust; the hull under it whole
-(defq tfl_tree (hull-tree (corvette-blocks 5)) tfl_feet (hull-feet tfl_tree *corvette_block_ats*)
-	tfl_places (map (lambda (row) (battery-places (battery-of (elem-get +corvette_guns row) (cat (tfl-free +lift_least) (tfl-free +lift_least))) (corvette-blocks-frame (list tfl_0 (quat-unity)))))
-		*corvette_block_guns*))
-(assert-true "every turret of the blocks on a bay of them" (every (lambda ((d p) at) (and (= d 0) p)) tfl_feet *corvette_block_ats*))
+(defq tfl_tree (vessel-tree (corvette-sections 5)) tfl_ats (battery-ats +corvette_guns) tfl_feet (hull-feet tfl_tree tfl_ats)
+	tfl_places (map (lambda (row) (battery-places (battery-of row (cat (tfl-free +lift_least) (tfl-free +lift_least))) (vessel-frame (list tfl_0 (quat-unity)))))
+		+corvette_guns))
+(assert-true "every turret of a ship on a part of its hull" (every (lambda ((d p) at)
+		(bind '(& & & & lohi &ignore) (elem-get (third (rest (second tfl_tree))) d))
+		(defq o (* p +lohi_size))
+		(< (box-far at (slice lohi o (+ o +lohi_hi_first)) (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size))) +double_1)) tfl_feet tfl_ats))
+
+;a ship is one thing of its sections: each held to another, all of them
+;by way of those; each its engines' plasma of the engine that burns it,
+;energy cells in every engine and the engineering hull; and no leaf is
+;drawn out of its section's box
+(defq tfl_ship (corvette-sections 5) tfl_joints (vessel-joints tfl_tree) tfl_held (list 0) tfl_look (list 0))
+(while (nempty? tfl_look)
+	(each (lambda ((& on)) (each (lambda ((e &ignore)) (unless (find e tfl_held) (push tfl_held e) (push tfl_look e))) on))
+		(. (elem-get tfl_joints (pop tfl_look)) :tolist)))
+(assert-eq "every section held to the rest" (length tfl_ship) (length tfl_held))
+(assert-list-eq "each engine its own plasma" (list +corvette_engine0 +corvette_engine1 +corvette_engine2 +corvette_engine3)
+	(map (const first) (hull-feet tfl_tree (map (# (frame-in %0 (vessel-frame (list tfl_0 (quat-unity))))) (corvette-mouths)))))
+(assert-true "energy cells in each engine and its engineering hull" (every (lambda (section)
+		(nempty? (filter (# (eql (first (elem-get %0 +built_leaf_link)) :cell)) (tfl-leaves (section-nodes section +double_0)))))
+	(cat (list (elem-get tfl_ship +corvette_aft)) (slice tfl_ship +corvette_engine0 -1))))
+(assert-true "a section's hulls closed, every triangle" (every (lambda ((runs extras))
+		(every (# (= 0 (% (length %0) 9))) (cat runs extras))) (first (list (vessel-solids tfl_ship)))))
+(assert-true "the nose narrower than what is behind it" (every (const <) (section-scales (elem-get tfl_ship +corvette_prow) +double_0)
+	(section-scales (elem-get tfl_ship +corvette_prow) (const (n2d 40)))))
+
+(defun tfl-standing (hull)
+	; (tfl-standing hull) -> (num ...)
+	;how many parts of each section stand
+	(map (lambda (mass) (enum-bind +mass mass wcells bcells) (length (filter (# (/= %0 -1)) (cat wcells bcells)))) (get :masses hull)))
+
 (defun tfl-steps (hull n)
 	; (tfl-steps hull n) -> hull
 	(times n (. hull :step (const (/ +double_1 (n2d 60))) (/ (n2d (!)) (const (n2d 60)))))
 	hull)
+;a ship not shot at stands whole; shot, the sections the blast does not
+;reach are as they were; and an engine with nothing left of what held it
+;is cut off, and whole
+(defq tfl_still (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) tfl_was (tfl-standing tfl_still))
+(tfl-steps tfl_still 30)
+(assert-true "a ship not shot at stands whole" (and (empty? (get :moving tfl_still)) (eql (str tfl_was) (str (tfl-standing tfl_still)))))
+(defq tfl_at (doubles (const (n2d 70)) +double_0 (const (n2d 21))) tfl_reached (. tfl_still :reached tfl_at +double_9))
+(. tfl_still :blast tfl_at +double_9)
+(tfl-steps tfl_still 60)
+(assert-list-eq "a shot reaches the section it is at" (list +corvette_fore) tfl_reached)
+(assert-true "and takes parts of that one alone" (every (# (if (find (!) tfl_reached) (< %1 %0) (= %0 %1))) tfl_was (tfl-standing tfl_still)))
+(bind '(tfl_wcells tfl_bcells) (slice (elem-get (get :masses tfl_still) +corvette_aft) +mass_wcells (+ +mass_wcells 2)))
+(each (lambda (cells) (each (lambda (&ignore) (elem-set cells (!) -1)) cells)) (list tfl_wcells tfl_bcells))
+(assert-eq "an engine cut off held as it is, whole" (+ (length (elem-get (elem-get (get :masses tfl_still) +corvette_engine0) +mass_wcells))
+		(length (elem-get (elem-get (get :masses tfl_still) +corvette_engine0) +mass_bcells)))
+	(length (. tfl_still :anchors (elem-get (get :masses tfl_still) +corvette_engine0))))
+
 (defun tfl-rungs (hull)
 	; (tfl-rungs hull) -> (rung ...)
 	(map (# (first (elem-get (get :recs hull) %0))) (get :moving hull)))
-(defq tfl_foot (first tfl_feet) tfl_row (first *corvette_block_guns*) tfl_type (last (elem-get +corvette_guns tfl_row))
-	tfl_hull (. (Hull-wreck :nil '("" "") 1 1) :build (hull-tree (corvette-blocks 5))) tfl_mover (. (get :world tfl_hull) :mover))
+(defq tfl_foot (first tfl_feet) tfl_row 0 tfl_type (last (first +corvette_guns))
+	tfl_hull (. (Hull-wreck :nil '("" "") 1 1) :build tfl_tree) tfl_mover (. (get :world tfl_hull) :mover))
 (. tfl_hull :turret_loose tfl_row tfl_type (first tfl_places) (doubles +double_0 +double_2 +double_0) (const (doubles +double_0 +double_1/2 +double_0)))
 (assert-list-eq "come off, one thing, whole" (list +rung_mass) (tfl-rungs tfl_hull))
 (defq tfl_thing (first (get :moving tfl_hull)) tfl_was (cat (. tfl_mover :place tfl_thing)))
@@ -288,11 +335,21 @@
 ;plate thrown at the pad of the clamp its ship is docked at, edge on, on
 ;its corner, flat and spinning, is never in it, and goes back off it
 (defq +tfl_40 (n2d 40))
-(defq tfl_hulls (Station-hulls (station-meshes) (section-solids (section-look)) (corvette-mesh :t) (corvette-skin) +tfl_40 (const (n2d 1000)))
-	tfl_frame (corvette-blocks-frame (second (corvette-berths +hulls_frame)))
+(defq tfl_solids (list (vessel-solids (corvette-sections 5))))
+(defq tfl_hulls (Station-hulls (station-meshes) (section-solids (section-look))
+		(map (# (list (first tfl_solids) %0)) (corvette-berths +hulls_frame)) +tfl_40 (const (n2d 1000)))
+	tfl_frame (vessel-frame (second (corvette-berths +hulls_frame)))
 	tfl_pad (nums-scale (vec-norm (doubles +double_1 +double_1 +double_0)) (+ +port_radius +clamp_out)) tfl_picks (list))
 (each (lambda (x) (each (lambda (y) (each (lambda (z) (push tfl_picks (doubles x y z))) (list +double_-1 +double_0 +double_1))) (list +double_-1 +double_0 +double_1)))
 	(list +double_-1 +double_0 +double_1))
+(assert-true "every section of a ship walls to what is loose of another" (every (# (nempty? (. tfl_hulls :ship_walls 0 %0 tfl_frame)))
+	(map (const !) tfl_ship)))
+(defq tfl_in (frame-out (const (doubles (n2d 70) +double_0 (n2d 17.5))) tfl_frame) tfl_met (# (. (get :still tfl_hulls) :near tfl_in +double_0)))
+(assert-true "a section is met till it is hit" (tfl_met))
+(. tfl_hulls :hit_ship 1 +corvette_fore)
+(assert-true "and then is not" (not (tfl_met)))
+(. tfl_hulls :whole)
+(assert-true "a new battle, it is again" (tfl_met))
 (defun tfl-deep (hull thing)
 	; (tfl-deep hull thing) -> depth
 	;how far a corner, an edge or a face of a thing's box is in the station
@@ -301,9 +358,9 @@
 			(defq got (. (get :still tfl_hulls) :near (frame-out (nums-add at (quat-vec3-rot q (nums-mul pick half))) tfl_frame) +double_0))
 			(if got (max most (first got)) most)) tfl_picks +double_0))
 (each (lambda ((name turn spin))
-		(defq hull (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build (hull-tree (corvette-blocks 7))) world (get :world hull) mover (. world :mover))
+		(defq hull (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) world (get :world hull) mover (. world :mover))
 		(. hull :walls :station (. tfl_hulls :walls tfl_frame :nil))
-		(. hull :blast (doubles (const (n2d 30)) (const (n2d 26)) +double_0) +double_9)
+		(. hull :blast (doubles (const (n2d 65)) +tfl_deep +double_0) +double_9)
 		;the widest for how thin it is of what came off, a panel of the
 		;skin or a deck, alone
 		(defq plate :nil widest +double_0)
@@ -354,9 +411,9 @@
 (. tfl_hull :blast (. tfl_mover :place (first (get :moving tfl_hull))) +double_1/2)
 (assert-eq "one of them shot, gone" (dec (length (tfl-loose tfl_type))) (length (filter (# (nql (elem-get (elem-get (get :recs tfl_hull) %0) +rec_state) :gone)) (get :moving tfl_hull))))
 (assert-true "to dust" (nempty? (. tfl_hull :dusted)))
-(assert-true "and what it stood on stands" (. tfl_hull :foot? (first tfl_foot) (second tfl_foot)))
-(. tfl_hull :blast (first *corvette_block_ats*) +double_9)
-(assert-true "the hull shot at there, it does not" (not (. tfl_hull :foot? (first tfl_foot) (second tfl_foot))))
+(assert-true "and what it stood on stands" (. tfl_hull :there? (first tfl_foot) (second tfl_foot)))
+(. tfl_hull :blast (first tfl_ats) +double_9)
+(assert-true "the hull shot at there, it does not" (not (. tfl_hull :there? (first tfl_foot) (second tfl_foot))))
 
 ;turning: no faster than its type, never lower than is clear, and round
 ;the long way from what it can not face

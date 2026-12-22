@@ -7,7 +7,8 @@
 ; the ring, as it is with the ring not turned, asked of a place turned
 ; back as far, so nothing in it ever moves.
 ;
-; A section of the ring is a hull of its leaves, ./section.inc. One that
+; A section of a ship is a hull of its own, ./vessel.inc, till it is hit,
+; (:hit_ship). A section of the ring is a hull of its leaves, ./section.inc. One that
 ; is hit is met no more, (:hit): what is left of it is the wreck's from
 ; then on, by its parts' boxes, but none of it further out than its hull
 ; as it was, (:shell).
@@ -77,23 +78,21 @@
 		walls)
 	out)
 
-(defclass Station-hulls (meshes solids ship_mesh skin_mesh wide long) :nil
-	; (Station-hulls meshes solids ship_mesh skin_mesh wide long) -> hulls
+(defclass Station-hulls (meshes solids ships wide long) :nil
+	; (Station-hulls meshes solids ships wide long) -> hulls
 	;the station of its parts' meshes, (station-meshes), the ring's sections
-	;of the first's solids, (section-solids), a ship of its mesh
-	;and of the skin of its blocks, that may be shot apart, at each berth,
-	;(corvette-berths), and the stalk so wide, from the
-	;spindle's top so long down
-	(defq still (Hulls +hulls_cell) turning (Hulls +hulls_cell) gone (Hulls +hulls_cell) sections (list) wings (list) skins (list)
-		hulls (map (# (Hull (mesh-solids %0 +hulls_vert) +hulls_deep)) meshes) ship (Hull (mesh-solids ship_mesh +hulls_vert) +hulls_deep)
-		section (Hull solids +hulls_full) skin (Hull (mesh-solids skin_mesh +hulls_vert) +hulls_deep)
+	;of the first's solids, (section-solids), the ships, each its design's
+	;sections' solids, (vessel-solids), and its place, (at turn), and the
+	;stalk so wide, from the spindle's top so long down
+	(defq still (Hulls +hulls_cell) turning (Hulls +hulls_cell) gone (Hulls +hulls_cell) sections (list) wings (list) skins (list) made (list)
+		hulls (map (# (Hull (mesh-solids %0 +hulls_vert) +hulls_deep)) meshes)
+		section (Hull solids +hulls_full)
 		stalk (nums-convert (bolt-verts 6) (doubles)) round (* wide +double_1/2)
-		;the walls of what is still and of what turns, those of each ship
-		;but its skin, and of its skin and of a section, whole
+		;the walls of what is still and of what turns
 		shapes (map (lambda (mesh hull)
 				(if (find (!) +hulls_drums) (apply (const cat) (map (const drum-walls) (mesh-solids mesh +hulls_vert))) (. hull :shapes)))
 			meshes hulls)
-		walls (list) walls_turning (list) berths (list))
+		walls (list) walls_turning (list))
 	(each (lambda ((mesh model))
 			(defq turns (find mesh +hulls_turning) world (if turns turning still) id (. world :put (elem-get hulls mesh) model))
 			(if (= mesh +part_solar) (push wings id)
@@ -102,33 +101,37 @@
 	(times +ring_sections
 		(defq model (station-turned +hulls_frame (* +double_2pi (/ (n2d (!)) (n2d +ring_sections)))))
 		(push sections (list (. turning :put section model) :nil model)))
-	(each (lambda (berth)
-			(defq model (corvette-model berth))
-			(push berths (. still :frame (. still :put ship model)))
-			(push skins (list (. still :put skin model) model)))
-		(corvette-berths +hulls_frame))
+	;each design's hulls made the once
+	(each (lambda ((sections place))
+			(unless (defq of (some (# (if (eql (first %0) sections) (second %0))) made))
+				(push made (list sections (setq of (map (lambda ((runs extras))
+					(list (Hull (cat runs extras) +hulls_deep) (. (Hull runs +hulls_deep) :shapes))) sections)))))
+			(defq frame (vessel-frame place) model (frame-model frame))
+			(push skins (map (lambda ((hull shapes)) (list (. still :put hull model) hull shapes frame model)) of)))
+		ships)
 	(setq stalk (nums-mul stalk (apply (const cat) (map (const (lambda (&ignore)
 		(doubles round round long +double_1 +double_1 +double_1 +double_1))) (partition stalk +hulls_stalk_vert)))))
 	(. still :put (Hull (mesh-solids stalk +hulls_stalk_vert)) (mat4x4-axes +station_x +station_y +station_z (nums-scale +station_z +spindle_half)))
 	;the stalk as far down as a piece is let go of
 	(push walls (list (list (list (nums-scale +station_z (neg +hulls_stalk)) :nil (list :box round round +hulls_stalk)))
 		(list (nums-scale +station_z +spindle_half) (quat-unity))))
-	(def this :walls walls :walls_turning walls_turning :berths berths :ship_shapes (. ship :shapes) :skin_shapes (. skin :shapes)
-		:section_shapes (list (. section :shape)) :still still :turning turning :gone gone :section section :sections sections :wings wings :skin skin :skins skins)
+	(def this :walls walls :walls_turning walls_turning
+		:section_shapes (list (. section :shape)) :still still :turning turning :gone gone :section section :sections sections :wings wings :skins skins)
 
 	(defmethod :walls (frame turns)
 		; (. hulls :walls frame turns) -> ((shape (at turn)) ...)
-		;all that is always there of the station, and of the ships behind
-		;their skins, if not turns, or of what turns with the ring, as walls,
+		;all that is always there of the station, if not turns, or of what
+		;turns with the ring, as walls,
 		;(. world :fix), in a frame that is in the station's, or in the
 		;ring's not turned; but its solar wings, which move
-		(walls-in frame (if turns (get :walls_turning this)
-			(cat (get :walls this) (map (# (list (get :ship_shapes this) %0)) (get :berths this))))))
+		(walls-in frame (get (if turns :walls_turning :walls) this)))
 
-	(defmethod :skin_walls (n frame)
-		; (. hulls :skin_walls n frame) -> ((shape (at turn)) ...)
-		;the skin of ship n's blocks, whole, as walls in a frame, (:walls)
-		(walls-in frame (list (list (get :skin_shapes this) (elem-get (get :berths this) n)))))
+	(defmethod :ship_walls (n k frame)
+		; (. hulls :ship_walls n k frame) -> ((shape (at turn)) ...)
+		;the hull of section k of ship n, whole, but for its extras, as walls
+		;in a frame, (:walls)
+		(bind '(& & shapes on &ignore) (elem-get (elem-get (get :skins this) n) k))
+		(walls-in frame (list (list shapes on))))
 
 	(defmethod :sun (way)
 		; (. hulls :sun way) -> hulls
@@ -145,11 +148,11 @@
 		(elem-set section 1 (. (get :gone this) :put (get :section this) model))
 		this)
 
-	(defmethod :hit_ship (n)
-		; (. hulls :hit_ship n) -> hulls
-		;the skin of ship n's blocks met no more: what is left of them is its
-		;wreck's, ./hull_wreck.inc
-		(bind '(id &ignore) (defq skin (elem-get (get :skins this) n)))
+	(defmethod :hit_ship (n k)
+		; (. hulls :hit_ship n k) -> hulls
+		;section k of ship n met no more: what is left of it is its wreck's,
+		;./hull_wreck.inc
+		(bind '(id &ignore) (defq skin (elem-get (elem-get (get :skins this) n) k)))
 		(when id
 			(. (get :still this) :drop id)
 			(elem-set skin 0 :nil))
@@ -157,9 +160,9 @@
 
 	(defmethod :whole ()
 		; (. hulls :whole) -> hulls
-		;every section of the ring that was hit there again, and every skin
-		(each (lambda (skin)
-				(unless (first skin) (elem-set skin 0 (. (get :still this) :put (get :skin this) (second skin)))))
+		;every section of the ring that was hit there again, and of each ship
+		(each (lambda (ship)
+				(each (# (unless (first %0) (elem-set %0 0 (. (get :still this) :put (second %0) (last %0))))) ship))
 			(get :skins this))
 		(each (lambda (section)
 				(bind '(id was model) section)

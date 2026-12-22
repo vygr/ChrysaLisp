@@ -49,11 +49,22 @@
 		(,+face_white 0 90 10 300 150 70) (,+face_white 0 90 90 300 150 150) (,+face_steel 20 80 0 40 160 160)))
 	(:reactor ((,+face_steel 0 0 0 260 30 260) (,+face_white 30 30 30 230 90 230) (,+face_strip 45 90 45 215 130 215) (,+face_white 30 130 30 230 190 230)
 		(,+face_red 20 190 20 240 205 240) (,+face_steel 100 205 100 160 260 160)))
+	;an energy cell, of what powers a ship and a hunter's own weapon
+	(:cell ((,+face_steel 0 0 0 90 12 90) (,+face_cell 10 12 10 80 118 80) (,+face_steel 0 118 0 90 130 90) (,+face_steel 38 12 2 52 118 10) (,+face_steel 38 12 80 52 118 88)))
 	(:board ((,+face_white 0 60 0 300 220 12) (,+face_screen 8 68 12 146 212 14) (,+face_screen 154 68 12 292 212 14)))
 	;a bay of deck and the light strip under it, and a bay of wall with a
 	;doorway, each stretched a little to its bay, (fit-plate)
 	(:decking ((,+face_white 0 8 0 550 58 550) (,+face_strip 30 0 260 520 8 290)))
-	(:doorway ((,+face_white 0 0 0 205 350 15) (,+face_white 345 0 0 550 350 15) (,+face_red 205 220 0 345 350 15)))))
+	(:doorway ((,+face_white 0 0 0 205 350 15) (,+face_white 345 0 0 550 350 15) (,+face_red 205 220 0 345 350 15)))
+	;what stands on the outside of a hull, of the station's paints: an
+	;escape pod, its hatch out, a missile launcher, its mouths ahead, and a
+	;bank of launch cells, their mouths up
+	(:escape ((,+kind_hull 15 15 0 235 235 250) (,+kind_red 0 0 215 250 250 238) (,+kind_dock 85 85 250 165 165 256)))
+	(:launcher ((,+kind_hull 12 25 25 1600 975 675) (,+kind_red 200 0 0 400 1000 700)
+		(,+kind_dock 0 120 110 14 320 310) (,+kind_dock 0 400 110 14 600 310) (,+kind_dock 0 680 110 14 880 310)
+		(,+kind_dock 0 120 390 14 320 590) (,+kind_dock 0 400 390 14 600 590) (,+kind_dock 0 680 390 14 880 590)))
+	(:silo ((,+kind_hull 0 0 0 560 130 1120) (,+kind_dock 40 130 180 240 136 380) (,+kind_dock 320 130 180 520 136 380)
+		(,+kind_dock 40 130 740 240 136 940) (,+kind_dock 320 130 740 520 136 940)))))
 
 ;a hundredth of a metre; how thick a bulkhead inside is, a doorway's width and height; a strip's
 ;width and depth; how thick a blast door is; how many bays long a compartment is; and a fitting
@@ -72,6 +83,7 @@
 		((:table -0.7 0.6 0) (:table 0.7 0.6 0) (:table 0 -0.7 0) (:chair -0.7 0 0) (:chair 0.7 0 0)))
 	(:weapons ((:tubes 0 1 0) (:tubes 0 -0.4 0)) ((:tubes 0 1 0) (:rack -1 -1 0) (:console 1 -1 0)))
 	(:engine ((:reactor 0 0.4 0) (:console 0 -1 0)) ((:reactor 0 0.4 0) (:rack 0 -1 0)))
+	(:fuel ((:cell -1 1 0) (:cell 0 1 0) (:cell 1 1 0) (:cell -1 -0.4 0) (:cell 1 -0.4 0)) ((:cell -1 1 0) (:cell 0 1 0) (:cell 1 1 0) (:console 0 -1 0)))
 	(:stores ((:rack -1 1 2) (:rack 1 1 2) (:rack -1 -0.6 0) (:rack 1 -0.6 0)) ((:rack -1 1 2) (:rack 1 1 2) (:locker 0 -1 0)))))
 
 (defun fit-size (boxes)
@@ -88,15 +100,101 @@
 	(each (lambda ((kind x0 y0 z0 x1 y1 z1))
 			(defq lo (nums-scale (doubles (n2d x0) (n2d y0) (n2d z0)) +fit_cm) dims (nums-sub (nums-scale (doubles (n2d x1) (n2d y1) (n2d z1)) +fit_cm) lo) i 0)
 			(while (< i (length unit))
-				(push out (nums-div (nums-add lo (nums-mul dims (slice unit i (+ i 3)))) size) (doubles (n2d (+ kind 2))) (slice unit (+ i 4) (+ i 7)))
+				(push out (nums-div (nums-add lo (nums-mul dims (slice unit i (+ i 3)))) size) (doubles (+ (n2d kind) +double_2)) (slice unit (+ i 4) (+ i 7)))
 				(setq i (+ i 7))))
 		boxes)
 	(nums-convert (apply (const cat) out) (floats)))
 
+(defun shape-faces (size faces)
+	; (shape-faces size ((kind p ...) ...)) -> floats
+	;a shape of flat faces, each of a kind and its corners, metres, as
+	;(fit-mesh) of a size, each faced out from the shape's middle
+	(defq out (list) all (reduce (lambda (all (& &rest ps)) (cat all ps)) faces (list)) mid (nums-scale (reduce (const nums-add) all) (/ +double_1 (n2d (length all)))))
+	(each (lambda ((kind &rest ps))
+			(bind '(a b c &ignore) ps)
+			(defq n (vec-norm (vec-cross-3d (nums-sub b a) (nums-sub c a))) back (< (nums-dot n (nums-sub a mid)) +double_0) n (if back (nums-scale n +double_-1) n))
+			(times (- (length ps) 2)
+				(each (# (push out (nums-div %0 size) (doubles (+ kind +double_2)) (nums-mul n size)))
+					(if back (list a (elem-get ps (+ (!) 2)) (elem-get ps (inc (!)))) (list a (elem-get ps (inc (!))) (elem-get ps (+ (!) 2)))))))
+		faces)
+	(nums-convert (apply (const cat) out) (floats)))
+
+(defun shape-hexa (kinds corners)
+	; (shape-hexa (near far low high left right) corners) -> faces
+	;the faces of a box pulled about, a kind each, its corners as a box's
+	;are, x the fastest
+	(map (lambda (kind at) (cat (list kind) (map (# (elem-get corners %0)) at))) kinds
+		'((0 2 6 4) (1 3 7 5) (0 1 5 4) (2 3 7 6) (0 1 3 2) (4 5 7 6))))
+
+(defun shape-solid-faces (size parts)
+	; (shape-solid-faces size (faces ...)) -> floats
+	;a shape of several solids, each faced out from its own middle
+	(apply (const cat) (map (# (shape-faces size %0)) parts)))
+
+;the shapes that are no boxes, each one side of a thing many sided, or a
+;brace across a bay: an engine's bell, a twelfth of it, out from its foot
+;at its axis's side, and its plasma; and a brace from corner to corner
+
+(defun bell-size (throat mouth thick long)
+	; (bell-size throat mouth thick long) -> doubles
+	;how big a twelfth of a bell is, along, out and round
+	(defq a (const (/ +double_pi (n2d 12))))
+	(doubles long (* (- (+ mouth thick) throat) (cos a)) (* +double_2 (+ mouth thick) (sin a))))
+
+(defun bell-faces (throat mouth thick long)
+	; (bell-faces throat mouth thick long) -> faces
+	;a twelfth of an engine's bell: dark inside, the bulkhead livery out,
+	;and two stripes round it
+	(defq a (const (/ +double_pi (n2d 12))) low (* throat (cos a)) half (* (+ mouth thick) (sin a))
+		wide (lambda (t) (+ throat (* t (- mouth throat))))
+		part (lambda (t0 t1 in out kinds)
+			(shape-hexa kinds (map! (lambda ()
+					(defq t (if (= (logand (!) 1) 0) t0 t1) r (+ (wide t) (if (= (logand (!) 2) 0) in out)))
+					(doubles (* t long) (- (* r (cos a)) low) (+ half (* (if (< (!) 4) (neg r) r) (sin a)))))
+				'() 0 8))))
+	(cat (list (part +double_0 +double_1 +double_0 thick `(,+kind_hull ,+kind_red ,+kind_dock ,+kind_red ,+kind_red ,+kind_red)))
+		(map (# (part %0 (+ %0 (const (n2d 0.04))) thick (+ thick +double_1/10) `(,+kind_white ,+kind_white ,+kind_white ,+kind_white ,+kind_white ,+kind_white)))
+			(list +double_1/2 (const (n2d 0.64))))))
+
+(defun plasma-faces (sides)
+	; (plasma-faces sides) -> faces
+	;an engine's plasma, a spike a unit long and across
+	(defq ring (lambda (x r) (map! (lambda ()
+			(defq a (* +double_2pi (/ (n2d (!)) (n2d sides))))
+			(doubles x (+ +double_1/2 (* r (cos a))) (+ +double_1/2 (* r (sin a))))) '() 0 sides))
+		foot (ring +double_0 +double_1/2) tip (ring +double_1 (const (n2d 0.03))))
+	(map! (lambda ()
+			(defq i (!) j (% (inc i) sides))
+			(list +kind_plasma (elem-get foot i) (elem-get foot j) (elem-get tip j) (elem-get tip i)))
+		'() 0 sides))
+
+(defun brace-faces (thick)
+	; (brace-faces thick) -> faces
+	;a brace across a bay a unit long and high, from its low near corner to
+	;its high far one, so thick a share of it
+	(defq t thick u (- +double_1 t))
+	(list (shape-hexa `(,+kind_hull ,+kind_hull ,+kind_hull ,+kind_hull ,+kind_hull ,+kind_hull)
+		(list (doubles +double_0 +double_0 +double_0) (doubles +double_1 u +double_0) (doubles +double_0 t +double_0) (doubles +double_1 +double_1 +double_0)
+			(doubles +double_0 +double_0 +double_1) (doubles +double_1 u +double_1) (doubles +double_0 t +double_1) (doubles +double_1 +double_1 +double_1)))))
+
+;an engine's bell: its radius at its throat and its mouth, how thick and
+;how long, and the shapes that are no boxes, each its name and its mesh
+(defq +bell_throat (n2d 4.2) +bell_mouth (n2d 5.8) +bell_thick (n2d 0.4) +bell_long (n2d 9))
+(defq *bell_size* (bell-size +bell_throat +bell_mouth +bell_thick +bell_long))
+(defq *shapes* (list
+		(list :bell (shape-solid-faces *bell_size* (bell-faces +bell_throat +bell_mouth +bell_thick +bell_long)))
+		(list :plasma (shape-faces (const (doubles +double_1 +double_1 +double_1)) (plasma-faces 12)))
+		(list :brace (shape-solid-faces (const (doubles +double_1 +double_1 +double_1)) (brace-faces (const (n2d 0.08)))))))
+
+(defun fit-keys ()
+	; (fit-keys) -> (key ...)
+	;the keys of every shape, in the order of (fit-meshes)
+	(cat (map (const first) +fittings) (map (const first) *shapes*)))
+
 (defun fit-meshes ()
 	; (fit-meshes) -> ((key floats) ...)
-	;every fitting's shape by its key
-	(map (lambda ((name boxes)) (list name (fit-mesh boxes))) +fittings))
+	;every shape by its key
+	(cat (map (lambda ((name boxes)) (list name (fit-mesh boxes))) +fittings) *shapes*))
 
 (defq *fit_sizes* (reduce (lambda (sizes (name boxes)) (. sizes :insert name (fit-size boxes)) sizes) +fittings (Fmap 11)))
 
@@ -196,5 +294,5 @@
 		(doubles (- (first hi) +fit_strip) y (+ mid (* +fit_strip +double_1/2))) +face_strip id))
 
 ;module
-(export-symbols '(+fittings +rooms *fit_sizes* +fit_wall +fit_door +fit_door_high +fit_strip +fit_strip_deep +fit_blast +fit_bays fit-deck fit-leaf fit-box fit-kind fit-mesh fit-meshes fit-size fit-rooms fit-bay fit-strip))
+(export-symbols '(*shapes* +bell_throat +bell_mouth +bell_long *bell_size* fit-keys +fittings +rooms *fit_sizes* +fit_wall +fit_door +fit_door_high +fit_strip +fit_strip_deep +fit_blast +fit_bays fit-deck fit-leaf fit-box fit-kind fit-mesh fit-meshes fit-size fit-rooms fit-bay fit-strip))
 (env-pop)

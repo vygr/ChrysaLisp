@@ -6,7 +6,7 @@
 ; lib/gpu/shaders/sun_depth.shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/shaders/quat.shader")
+(import "apps/demos/fleet/vessel.shader")
 
 (definput :mat4 model sun_lens)
 (definput :float drop 0.0)
@@ -18,7 +18,7 @@
 (defvarying :float sun_depth)
 
 (defun main :vec4 ()
-	(defq l (- (+ (:xyz at) (quat-turn turn (* (:xyz position) (:xyz size)))) (vec3 0.0 drop 0.0))
+	(defq l (- (vessel-place (:xyz position) (:xyz at) (:xyz start) (:xyz size) turn own) (vec3 0.0 drop 0.0))
 		p (* sun_lens (* model (vec4 l 1.0))))
 	(setq sun_depth (:z p))
 	(vec4 (:x p) (:y p) (max (:z p) 0.01) (:w p)))

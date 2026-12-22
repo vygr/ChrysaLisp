@@ -64,14 +64,6 @@
 ;proud of it, how long, and how far in from its end
 (defq +rim_more (n2d 0.4) +rim_long (n2d 1.2) +rim_in (n2d 0.1))
 
-;the white stripes raised round an engine's funnel, how many, the first's middle
-;and the next's further on, and each one's width, shares of the way along
-;it to its mouth
-(defq +stripes 2 +stripe_first (n2d 0.52) +stripe_step (n2d 0.14) +stripe_wide (n2d 0.04))
-
-;how many runs a taper is swept in, (station-taper)
-(defq +taper_steps 4)
-
 ;the spindle, its radius and half height; the hub, its radius and half
 ;height; the spokes, one to each section, how wide round and how deep
 ;along the axis, how many pieces each, and the flange at each piece's
@@ -164,18 +156,6 @@
 					(list d drop kind from round))))
 		pts))
 
-(defun station-hull (half_wide half_deep chamfer &optional sides)
-	; (station-hull half_wide half_deep chamfer [sides]) -> section
-	;a hull's section, the ring's, a ship's, a turret's house, chamfered at
-	;its corners, its two side walls of the kind sides, the windows' if not
-	;said, the rest plain hull, counter clockwise across and up, drop down
-	(defq w half_wide h half_deep c chamfer sides (ifn sides +kind_windows))
-	(station-round (list
-		(list w (- h c) sides) (list w (- c h) +kind_hull)
-		(list (- w c) (neg h) +kind_hull) (list (- c w) (neg h) +kind_hull)
-		(list (neg w) (- c h) sides) (list (neg w) (- h c) +kind_hull)
-		(list (- c w) h +kind_hull) (list (- w c) h +kind_hull))))
-
 (defun station-rim (s at way radius sides up)
 	; (station-rim s at way radius sides up)
 	;the bulkhead warning livery round the end at at of a tube, of radius
@@ -183,80 +163,6 @@
 	;ends inside the tube, so a red ring shows round it
 	(member-tube s (nums-add at (nums-scale way +rim_in)) (nums-add at (nums-scale way (+ +rim_in +rim_long)))
 		(+ radius +rim_more) sides up +kind_red (const station-marks)))
-
-(defun station-lathe (s at way profile sides)
-	; (station-lathe s at way profile sides)
-	;a profile turned round an axis through at the way way, into the solid
-	;s, sides round: profile a list of (along radius kind), counter
-	;clockwise seen with way to the left, each its edge to the next of its
-	;kind; each sample's origin on the axis, up out from it, so across is
-	;back along it and under is in to it
-	(defq x (vec-norm (vec-cross-3d way (if (> (abs (third way)) (const (n2d 0.9))) (const (doubles +double_1 +double_0 +double_0))
-			(const (doubles +double_0 +double_0 +double_1)))))
-		y (vec-cross-3d way x) origins (list) acrosses (list) unders (list) ways (list) ups (list) alongs (doubles)
-		back (nums-scale way +double_-1) round (reduce (lambda (r (& radius &ignore)) (max r radius)) profile +double_0)
-		turned (station-round (map (lambda ((along radius kind)) (list (neg along) (neg radius) kind)) profile)))
-	(each! (lambda ()
-			(defq a (* +double_2pi (/ (n2d (!)) (n2d sides))) out (nums-add (nums-scale x (cos a)) (nums-scale y (sin a))))
-			(push origins at) (push acrosses back) (push unders (nums-scale out +double_-1))
-			(push ways (vec-cross-3d way out)) (push ups out) (push alongs (* a round)))
-		'() 0 (inc sides))
-	(sweep-along s (path-frames origins acrosses unders ways ups (fill (doubles) (inc sides) +double_0) +double_0 alongs)
-		0 sides (lambda (i) turned) (const station-marks) :t))
-
-(defun station-funnel (s at way throat mouth long thick sides)
-	; (station-funnel s at way throat mouth long thick sides)
-	;an engine's funnel, its throat's middle at at, opening the way way,
-	;from the radius throat there to mouth long along it, its wall thick:
-	;inside dark, its lip and outside the bulkhead warning livery, red, and
-	;white stripes round it, raised, proud of it, (station-lathe)
-	(defq wide (lambda (along) (+ throat (* (- mouth throat) (/ along long)) thick)))
-	(station-lathe s at way (list (list +double_0 throat +kind_hull) (list +double_0 (+ throat thick) +kind_red)
-		(list long (+ mouth thick) +kind_red) (list long mouth +kind_dock)) sides)
-	(times +stripes
-		(defq mid (* long (+ +stripe_first (* +stripe_step (n2d (!)))))
-			from (- mid (* long +stripe_wide +double_1/2)) to (+ mid (* long +stripe_wide +double_1/2)))
-		(station-lathe s at way (list (list from (- (wide from) +rim_in) +kind_white) (list from (+ (wide from) +rim_in) +kind_white)
-			(list to (+ (wide to) +rim_in) +kind_white) (list to (- (wide to) +rim_in) +kind_white)) sides)))
-
-(defun station-plasma (s at way radius long sides)
-	; (station-plasma s at way radius long sides)
-	;an engine's plasma, a spike out of its funnel's throat at at the way
-	;way, so round at its foot, long, its marks along 0 at its foot and 1 at
-	;its tip, the shader's heat
-	(defq tip +double_1/20 foot (list))
-	(times sides
-		(defq a (* +double_2pi (/ (n2d (!)) (n2d sides))))
-		(push foot (list (* radius (cos a)) (neg (* radius (sin a))) +kind_plasma)))
-	(defq foot (station-round foot)
-		point (map (lambda ((d drop kind from to)) (list (* d tip) (* drop tip) kind from to)) foot))
-	(sweep-along s (member-spine at (nums-add at (nums-scale way long)) (if (> (abs (third way)) (const (n2d 0.9)))
-			(const (doubles +double_0 +double_1 +double_0)) (const (doubles +double_0 +double_0 +double_1))))
-		0 1 (lambda (i) (if (= i 0) foot point)) (lambda (along d kind) (doubles (/ along long) d kind))))
-
-(defun station-coat (pts kind)
-	; (station-coat pts kind) -> section
-	;a section of (station-round)'s, every edge of it of the kind, painted
-	(map (lambda ((d drop & from to)) (list d drop kind from to)) pts))
-
-(defun station-taper (s spine a b &optional keep)
-	; (station-taper s spine a b [keep])
-	;a run of the section a at the spine's start to b at its end, two of
-	;(station-round)'s, the same number of edges, into the solid s, capped
-	;at its ends: of a taper, the marks round of the wider of them at both,
-	;so its panels' seams run straight along its faces, narrowing with it,
-	;but the edges of keep, their numbers, each its own at each end; and in
-	;+taper_steps runs, so no face's two triangles bend them
-	(cond
-		((eql a b) (sweep-along s spine 0 1 (lambda (i) a) (const station-marks)))
-		(:t (defq wide (if (> (elem-get (last a) 4) (elem-get (last b) 4)) a b)
-				marked (lambda (pts) (map (lambda (p (& & & from to))
-						(if (and keep (find (!) keep)) p (list (first p) (second p) (third p) from to))) pts wide))
-				a (marked a) b (marked b))
-			(times +taper_steps
-				(sweep-along s spine 0 1 (lambda (i) (if (= i 0) a b)) (const station-marks)
-					(list (> (!) 0) (< (!) (const (dec +taper_steps))))
-					(/ (n2d (!)) (const (n2d +taper_steps))) (/ (n2d (inc (!))) (const (n2d +taper_steps))))))))
 
 (defun station-spoke-from ()
 	; (station-spoke-from) -> (from long)

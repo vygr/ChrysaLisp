@@ -91,6 +91,7 @@
 	dock_dark (vec3 0.05 0.05 0.06) dock_light (vec3 0.3 0.9 1.0)
 	stripe_wide 0.6 check 0.3 check_dark (vec3 0.04 0.04 0.04) check_light (vec3 0.95 0.72 0.08)
 	warning_red (vec3 0.62 0.035 0.03)
+	cell_light (vec3 0.25 1.0 0.72)
 	screen_light (vec3 0.3 0.75 1.0) strip_light (vec3 1.0 0.96 0.88) room_light (vec3 0.62 0.58 0.51) inner_white (vec3 0.56 0.56 0.55)
 	plasma_blue (vec3 0.25 0.5 1.0) plasma_white (vec3 1.0 1.0 1.0) plasma_bright 2.2
 	;the sheet of the letters: its cells across and down and their pixels,
@@ -251,11 +252,12 @@
 		(:t
 			;inside a hull, ./fittings.inc, lit by its strips while its power
 			;is on: a screen, lines of its figures, and a strip, which shine;
-			;gloss white, bare steel, red and black
+			;gloss white, bare steel, red and black; an energy cell of its own
+			;light, bands of it, whatever its ship's power is
 			(defq line (hash (+ (* (floor (/ along 0.09)) 7.13) (* (floor (/ round 0.055)) 31.7)))
 				figures (mix (if (> line 0.55) 1.0 0.15) 0.5 (ease 0.03 0.09 foot)))
 			(setq base (cond ((< kind 11.5) (vec3 0.03)) ((< kind 12.5) inner_white) ((< kind 13.5) steel) ((< kind 14.5) warning_red) (:t check_dark))
-				glow (* ports_on (cond ((< kind 10.5) (* screen_light figures)) ((< kind 11.5) strip_light) (:t (* base room_light))))
+				glow (if (> kind 15.5) (* cell_light (mix (+ 0.6 (* 0.4 (abs (- (* 2.0 (fract (/ round 0.22))) 1.0)))) 0.8 (ease 0.05 0.2 foot))) (* ports_on (cond ((< kind 10.5) (* screen_light figures)) ((< kind 11.5) strip_light) (:t (* base room_light)))))
 				shine 0.1 seam 0.0 coat 0.0 n flat)))
 	;what the world, the planet and the sky, shows mirrored here, off the
 	;flat face so it holds still: in a dark port's glass, a solar wing's
