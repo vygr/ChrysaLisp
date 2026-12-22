@@ -70,7 +70,7 @@
 ;the library of leaves, leaves.inc: its shapes made, by their keys, a
 ;wall's face of unit size it makes them on, (face-of), and if set each
 ;leaf made checked against its instance, (count most) off
-(defq *leaf_shapes* (Fmap 101) *leaf_proof* :nil *parts_box* :nil
+(defq *leaf_shapes* (Fmap 101) *leaf_corners* (Fmap 11) *leaf_proof* :nil *parts_box* :nil
 	*leaf_frame* (list +double_0 +double_0 +double_1 +double_0 +double_0 +double_1 +double_1))
 
 ;module
@@ -821,5 +821,5 @@
 (export-symbols '(city-parcels city-masses city-buildings city-buildings-box box-plinth
 	shed-openings box-details wall-furniture storey-of base-of foot-of mass-top city-live
 	parts-building parts-node parts-meet live-frame parts-ids parts-tree parts-tree-str
-	parts-kept parts-leaves leaf-shape leaf-expand))
+	parts-kept parts-leaves leaf-corners leaf-shape leaf-expand))
 (env-pop)

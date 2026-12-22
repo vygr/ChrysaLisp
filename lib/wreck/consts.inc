@@ -30,9 +30,11 @@
 ;among the rubble's buffers as it lies still there, and which batch it
 ;lies in, :storey standing, :tree come to rest; when it last began to
 ;move; its leaves as they stood, (wreck-groups), and the middle it was
-;about there
+;about there; and if its box is not square to the building, a sloped
+;panel's, how that lay as it stood, (middle turn), (wreck-fit), its
+;leaves then as they are in its box, about 0, else :nil
 (enums +rec 0
-	(enum rung slot mass cell id dims kind state track rubble batch moved groups origin))
+	(enum rung slot mass cell id dims kind state track rubble batch moved groups origin lay))
 ;its track, a doubles: its velocity a step before, how long it has been
 ;at rest, 1 if it was tipped off what held it and has not fallen since,
 ;else 0, and the ground's height as it was last asked, and where, x z

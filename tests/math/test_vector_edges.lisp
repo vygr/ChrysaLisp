@@ -251,3 +251,13 @@
 (assert-error "an out too short" (vec-extents ve_pts 5 ve_pts (fill (doubles) 5 +double_0)) {wrong_types})
 (assert-error "axes too few" (vec-extents ve_pts 5 (doubles +double_1) (fill (doubles) 6 +double_0)) {wrong_types})
 (undef (env) 've_pts 've_m 've_e)
+
+;a line and a box: how far along its way it goes in and comes out, 0 if it
+;starts in it, nothing if it is off to a side or behind
+(defq tr_lo (doubles +double_-1 +double_-1 +double_-1) tr_hi (doubles +double_1 +double_1 +double_1) tr_x (doubles +double_1 +double_0 +double_0))
+(assert-list-eq "a line goes into a box and out" (list +double_4 +double_6) (ray-span (doubles +double_-5 +double_0 +double_0) tr_x tr_lo tr_hi))
+(assert-list-eq "from in it, at once" (list +double_0 +double_1) (ray-span (doubles +double_0 +double_0 +double_0) tr_x tr_lo tr_hi))
+(assert-true "to a side of it, never" (not (ray-span (doubles +double_-5 +double_2 +double_0) tr_x tr_lo tr_hi)))
+(assert-true "behind, never" (not (ray-span (doubles +double_5 +double_0 +double_0) tr_x tr_lo tr_hi)))
+(assert-eq "met before so far" +double_4 (ray-box (doubles +double_-5 +double_0 +double_0) tr_x tr_lo tr_hi +double_10))
+(assert-true "or not, if further" (not (ray-box (doubles +double_-5 +double_0 +double_0) tr_x tr_lo tr_hi +double_3)))

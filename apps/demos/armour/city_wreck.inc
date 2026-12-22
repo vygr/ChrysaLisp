@@ -357,9 +357,33 @@
 
 	(defmethod :top (m) (mass-top m))
 
+	(defmethod :whole_boxes (m)
+		;a shed's its walls, up to its eaves, and its roof's two slopes, each
+		;as deep as its ridge is high, so its gables are closed,
+		;(trim-gable), not a box up to the ridge, metres over its eaves
+		(bind '(x0 z0 x1 z1 y0 y1 kind &ignore) m)
+		(cond
+			((/= kind +kind_shed) (.super this :whole_boxes m))
+			(:t (defq along_x (>= (- x1 x0) (- z1 z0)) y0 (- y0 +double_1) rise (- (mass-top m) y1)
+					hx (* (- x1 x0) +double_1/2) hz (* (- z1 z0) +double_1/2) half (min hx hz) long (max hx hz)
+					lean (atan (/ rise half)) deep (* rise (cos lean) +double_1/2) slope (* (vec-length (doubles half rise)) +double_1/2)
+					axis (if along_x (const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_0 +double_1)))
+					up (* rise +double_1/2) mid (doubles (+ x0 hx) (+ y1 up) (+ z0 hz)))
+				(cat (list (list (doubles (+ x0 hx) (* (+ y0 y1) +double_1/2) (+ z0 hz)) (doubles hx (* (- y1 y0) +double_1/2) hz) :nil y1))
+					(map (lambda (s)
+							;out half way from the ridge to an eave, down from the slope by half
+							;its depth
+							(defq turn (quat-axis-angle axis (if along_x (* s lean) (* s (neg lean)))) n (quat-vec3-rot turn (const (doubles +double_0 +double_1 +double_0)))
+								out (* s half +double_1/2))
+							(list (nums-sub (nums-add mid (if along_x (doubles +double_0 +double_0 out) (doubles out +double_0 +double_0))) (nums-scale n deep))
+								(if along_x (doubles long deep slope) (doubles slope deep long)) turn))
+						(list +double_-1 +double_1))))))
+
 	(defmethod :leafy? (kind) (tree-leafy? kind))
 
 	(defmethod :pole? (kind) (= kind +kind_post))
+
+	(defmethod :leaf_verts (key) (leaf-corners key))
 
 	(defmethod :felled_kind (kind) (if (= kind +kind_head) +kind_head_dark kind))
 

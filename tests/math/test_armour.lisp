@@ -183,3 +183,38 @@
 (. ta_torn :blast (doubles +double_6 (+ ta_g +double_5) (const (n2d -10.5))))
 (assert-true "blasted again, thrown as heavy as they are, not as bricks"
 	(every (# (< (vec-length (nums-sub (. ta_mover :velocity %0) %1)) +double_5)) ta_pieces ta_was))
+
+;a shed met as it is drawn, whole and made live, not by a box up to its
+;ridge: a shot straight down half way from its ridge to its eaves meets
+;the slope there, and one level over its eaves, under its ridge, goes on
+;by, but into its gable from the end
+(defq +ta_20 (n2d 20) ta_shed (list +double_0 +double_0 (const (n2d 30)) +ta_20 +double_0 +double_7 +kind_shed +double_1/4)
+	ta_rise (- (mass-top ta_shed) +double_7) ta_high +ta_20 ta_down (doubles +double_0 +double_-1 +double_0)
+	ta_whole (City-wreck ta_plan :nil '() 10000000) ta_live (City-wreck ta_plan :nil '() 10000000)
+	ta_x (const (n2d 13.3)) ta_low (+ +double_7 (* ta_rise +double_1/4)))
+(. ta_whole :whole (elem-get ta_shed +box_id) 0 0 (list ta_shed))
+(. ta_live :make-tree (list ta_shed) (tree-load (string-stream (parts-tree-str ta_plan (list ta_shed) (first (parts-building ta_plan (list ta_shed)))))))
+(each (lambda (what wreck)
+		(each (lambda (z)
+				(defq hit (. wreck :aim (doubles ta_x ta_high z) ta_down +ta_far)
+					roof (+ +double_7 (* ta_rise (- +double_1 (/ (abs (- z +double_10)) +double_10)))))
+				(assert-true (str "a shot down at a shed " what " meets its slope " (n2i z) " m across")
+					(and hit (< (abs (- (first hit) (- ta_high roof))) (const (n2d 0.15))))))
+			(list (const (n2d 2.3)) +double_5 +double_10 (const (n2d 16.1))))
+		(assert-true (str "one level over the eaves of it " what " goes in where the slope is as high")
+			(and (defq hit (. wreck :aim (doubles ta_x ta_low (const (n2d -20))) ta_on +ta_far))
+				(< (abs (- (first hit) (const (n2d 22.5)))) +double_1)))
+		(assert-true (str "and at its end meets its gable, " what)
+			(and (defq hit (. wreck :aim (doubles (const (n2d -20)) ta_low (const (n2d 10.3))) (const (doubles +double_1 +double_0 +double_0)) +ta_far))
+				(< (abs (- (first hit) +ta_20)) +double_1/2))))
+	'("whole" "live") (list ta_whole ta_live))
+
+;and blasted, a section of its roof broken into its panels, each has a box
+;as thin as it is, turned as it lies, (wreck-fit), not one as deep as its
+;slope is high
+(. ta_live :blast (doubles ta_x ta_low +double_5) +double_8)
+(each (# (wreck-break ta_live %0 :nil)) (filter (# (= (first (elem-get (get :recs ta_live) %0)) +rung_floor)) (get :moving ta_live)))
+(defq ta_panels (filter (# (and %0 (= (first %0) +rung_leaf) (starts-with "sheet" (first (first (elem-get %0 +rec_groups)))))) (get :recs ta_live)))
+(assert-true "a shed's roof blasted comes apart in panels" (nempty? ta_panels))
+(assert-true "each in a box of its own turn, as thin as it is"
+	(every (# (and (elem-get %0 +rec_lay) (< (reduce (const min) (elem-get %0 +rec_dims)) +double_1/10))) ta_panels))

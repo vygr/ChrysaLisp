@@ -917,7 +917,8 @@
 		;and the shapes of its buildings' own, with their meshes, and all its
 		;rubble's
 		(. leaf_meshes :each (lambda (& id) (. render :unmesh id)))
-		(setq object_leaves (Fmap 101) leaf_meshes (Fmap 101) *leaf_shapes* (Fmap 101))
+		(setq object_leaves (Fmap 101) leaf_meshes (Fmap 101) *leaf_shapes* (Fmap 101)
+			*leaf_corners* (Fmap 11))
 		(. wreck :unmesh)
 		(if bad_had (. render :unmesh (+ city_ids (* +tiles +tiles)))))
 	(setq city_ids (if city_ids (+ city_ids +city_meshes) +mesh_city))
@@ -1111,7 +1112,8 @@
 	; (far-aim eye way far) -> :nil | (along (b n id))
 	;the first building not broken a way from the eye meets before far,
 	;of the masses of the blocks it passes over, so one far off, not an
-	;object of the world, is hit as one near is, (. wreck :whole)
+	;object of the world, is hit as one near is, by the same boxes,
+	;(. wreck :whole_boxes)
 	(defq best :nil seen (list) s +double_0)
 	(while (and (< s far) (or (not best) (< s (+ (first best) +block))))
 		(defq x (+ (first eye) (* (first way) s)) z (+ (third eye) (* (third way) s))
@@ -1120,11 +1122,12 @@
 			(push seen b)
 			(bind '(ms ids) (block-masses b))
 			(each (lambda (m)
-					(bind '(x0 z0 x1 z1 y0 & & id) m)
-					(and (not (. wreck :live? id))
-						(defq a (ray-box eye way (doubles x0 (- y0 +double_1) z0) (doubles x1 (mass-top m) z1) +aim_far))
-						(< a far) (or (not best) (< a (first best)))
-						(setq best (list a (list b (find id ids) id)))))
+					(defq id (elem-get m +box_id))
+					(unless (. wreck :live? id)
+						(each (lambda ((mid half turn &ignore))
+								(if (defq a (wreck-turned-aim eye way mid turn half (if best (first best) far)))
+									(setq best (list a (list b (find id ids) id)))))
+							(. wreck :whole_boxes m))))
 				ms))
 		(setq s (+ s +aim_step)))
 	best)

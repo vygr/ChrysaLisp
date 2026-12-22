@@ -256,6 +256,11 @@ In this order, each measured before the next:
 2.	**Do it in one call.** A loop of Lisp round a native, each call a
 	place, made one call over all of them: a vector op over the column, a
 	native given the list, a kernel run over the grid.
+	A line tried on many boxes: the boxes kept in six columns, made the
+	once, and `nums-scale` `nums-add-scaled` `nums-min` `nums-max` over
+	them all, `(wreck-cols-ray)` of `lib/wreck/wreck.inc`, no VP: a shot at
+	a tower of 15,158 leaves went from 976 us to 105, 2026-12-22, with the
+	world's own cast asked first if any of it is in the way at all.
 
 3.	**Write it as a shader, for work that is all numbers at each of many
 	places.** `lib/gpu/vp.inc` makes it native code on the CPU: a field,

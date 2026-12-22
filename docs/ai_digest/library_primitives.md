@@ -1220,6 +1220,12 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(vec-sdist p1 p2) -> double`
 
+*	**`ray-span` / `ray-box`**: Where a line goes through a box
+
+	*	`(ray-span from way lo hi) -> :nil | (in out)`
+
+	*	`(ray-box from way lo hi most) -> :nil | along`
+
 *	**`vec-dist-to-line` / `vec-sdist-to-line`**: Point-to-line segment
 	distance calculations.
 

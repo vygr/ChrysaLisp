@@ -162,6 +162,17 @@
 		(. *leaf_shapes* :insert key (setq v (leaf-make key))))
 	v)
 
+(defun leaf-corners (key)
+	; (leaf-corners key) -> :nil | doubles
+	;the corners of a shape at unit size that does not fill its box, 3
+	;numbers each, for the box baked of what is of it, (:leaf_verts): a
+	;sheet's, a panel of a shed's roof, half a gable. Kept once made
+	(when (starts-with "sheet" key)
+		(unless (defq verts (. *leaf_corners* :find key))
+			(. *leaf_corners* :insert key (setq verts
+				(apply (const cat) (map (# (slice %0 0 3)) (partition (leaf-shape key) +leaf_vert))))))
+		verts))
+
 (defun leaf-sheet (v lo hi)
 	; (leaf-sheet v lo hi) -> key
 	;a sheet's own shape, its vertices v from lo to hi, at unit size, each

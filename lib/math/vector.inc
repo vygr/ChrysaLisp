@@ -369,6 +369,25 @@
 	;number or a var, read more than once
 	`(% (+ (% ,k ,n) ,n) ,n))
 
+(defun ray-span (from way lo hi)
+	; (ray-span from way lo hi) -> :nil | (in out)
+	;how far along a way a line from a place goes into the box lo to hi and
+	;comes out, 0 if it starts in it; :nil if it never meets it ahead
+	(defq in +double_0 out :nil)
+	(each (lambda (o d l h)
+			(cond
+				((< (abs d) (const (/ +double_1 (n2d 1000000)))) (unless (<= l o h) (setq in +double_1 out +double_0)))
+				(:t (defq s0 (/ (- l o) d) s1 (/ (- h o) d) s (max s0 s1))
+					(setq in (max in (min s0 s1)) out (if out (min out s) s)))))
+		from way lo hi)
+	(and out (<= in out) (list in out)))
+
+(defun ray-box (from way lo hi most)
+	; (ray-box from way lo hi most) -> :nil | along
+	;how far along a way a line from a place meets the box lo to hi, 0 if it
+	;starts in it, if it does before most
+	(and (defq span (ray-span from way lo hi)) (<= (first span) most) (first span)))
+
 (defun vec-angle-wrap (a)
 	; (vec-angle-wrap a) -> a
 	;an angle as one of more than -pi and no more than pi

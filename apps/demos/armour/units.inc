@@ -81,20 +81,6 @@
 	(defq off (unit-near (- to from)))
 	(unit-near (+ from (max (neg most) (min most off)))))
 
-(defun ray-box (o d lo hi most)
-	; (ray-box o d lo hi most) -> :nil | along
-	;how far along a way d from o it meets the box lo to hi, if it does
-	;before most
-	(defq near +double_0 far most)
-	(each (lambda (a)
-			(defq oa (elem-get o a) da (elem-get d a) la (elem-get lo a) ha (elem-get hi a))
-			(cond
-				((< (abs da) (const (/ +double_1 (n2d 1000000)))) (if (or (< oa la) (> oa ha)) (setq far +double_-1)))
-				(:t (defq s0 (/ (- la oa) da) s1 (/ (- ha oa) da))
-					(setq near (max near (min s0 s1)) far (min far (max s0 s1))))))
-		'(0 1 2))
-	(if (<= near far) near))
-
 (defun mesh-box (mesh)
 	; (mesh-box mesh) -> (lo hi)
 	;the box a bone's mesh is in, eight floats a vertex, a little bigger
@@ -465,6 +451,6 @@
 	)
 
 ;module
-(export-symbols '(*unit_tough* *tank_tough* ray-box bit-middle tail-tone unit-near unit-toward *unit_wide* *unit_heavy*))
+(export-symbols '(*unit_tough* *tank_tough* bit-middle tail-tone unit-near unit-toward *unit_wide* *unit_heavy*))
 (export-classes '(Unit Units))
 (env-pop)

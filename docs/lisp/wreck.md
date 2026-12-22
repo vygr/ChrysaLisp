@@ -78,6 +78,15 @@ of a floor drawn as boxes.
 *	`(. wreck :foot x0 z0 x1 z1) -> y` and `(. wreck :top mass) -> y`, how low
 	and how high a mass whole reaches.
 
+*	`(. wreck :whole_boxes mass) -> ((mid half turn top) ...)`, the boxes a mass
+	whole is met by, one to its top as built. Armour's shed gives three, its
+	walls and its roof's two slopes, so a shot over its eaves goes by.
+
+*	`(. wreck :leaf_verts key) -> :nil | verts`, the corners of a shape of leaf
+	that does not fill its box, a panel laid to a slope, 3 doubles each: its box
+	is then baked round them, turned as they lie, `(bound-bake)`. `:nil`, as
+	built, for one that does.
+
 *	`(. wreck :leafy? kind)`, `(. wreck :pole? kind)` and
 	`(. wreck :felled_kind kind)`, of trees and posts: what is green dust, what
 	is no tree, and what a piece turns to once it is down.
@@ -136,7 +145,8 @@ A thing its class needs to be made with is made before the class: Armour's
 	keeps its own velocity, never given it twice.
 
 *	`(. wreck :aim from way far [past no_trees]) -> :nil | (along whole)`,
-	what a shot meets, through the trees and posts standing if asked, as a
+	what a shot meets, what stands by its leaves as they are drawn, not the
+	boxes round its parts, through the trees and posts standing if asked, as a
 	shot in flight that was not aimed at one, and `(. wreck :crash at r)`,
 	what a thing walking meets.
 
