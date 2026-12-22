@@ -1256,8 +1256,7 @@
 	;a ball round a mesh of the station's shaders, its corners' box's
 	;middle, (x y z 1), and half its diagonal; each corner of it a
 	;station's, and its way along, (station-solid)
-	(defq lo (doubles (const (n2d 1e9)) (const (n2d 1e9)) (const (n2d 1e9)))
-		hi (doubles (const (n2d -1e9)) (const (n2d -1e9)) (const (n2d -1e9))) i 0)
+	(defq lo (nums-convert (slice verts 0 3) (doubles)) hi (cat lo) i 0)
 	(while (< i (length verts))
 		(defq p (nums-convert (slice verts i (+ i 3)) (doubles)))
 		(setq lo (nums-min lo p) hi (nums-max hi p) i (+ i (const (+ +station_vert_size 3)))))

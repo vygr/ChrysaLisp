@@ -68,6 +68,15 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	`(= 0 0.0)` is `:t` only because both are held as 0. Change one
 	first: `(n2q 1)`, `(n2i 1.5)`, `(n2d 1.5)`.
 
+*	**A written number is a `:num` or a `:fixed`, nothing else.** There
+	is no float or double written, and no exponent. The reader takes
+	every letter and digit after a first digit, its base by the second,
+	`x`, `o` or `b`, and makes the number of those up to the first that
+	is not a digit of its base, the rest left out without a word: `1e9`
+	is read `1`, `1.2.3` is `1.2`, `12ab` is `12`. A big double is `(n2d
+	1000000000)`, a small one `(/ +double_1 (n2d 1000000))`. `check`'s
+	`number` rule finds one.
+
 *	**A quoted list is one list,** the same every time the code runs:
 	`(list)` for one to change.
 

@@ -33,6 +33,11 @@
             only some of it. (char-class) puts it in order.
     zero    a number written with a point that is too
             small for a fixed to hold, and so is 0.
+    number  a number written with what is not a digit of
+            its base, 1e9: the reader takes every letter and
+            digit after a first one, its base by the second,
+            x o or b, and makes the number of those up to
+            the first that is not a digit of it, so 1e9 is 1.
     places  in a .shader, a number written with more than 4
             places after its point. A shader's number is
             read as a fixed and rounded to 4 places,
@@ -287,7 +292,7 @@
 (("-c" "--checks") ,(opt-str 'opt_c))
 ))
 
-(defq +check_names ''("global" "progn" "class" "zero" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "glyph" "unbound" "scan" "override" "places" "layout" "bullets")
+(defq +check_names ''("global" "progn" "class" "zero" "number" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "glyph" "unbound" "scan" "override" "places" "layout" "bullets")
 	+char_class_quote (char-class "'`,~") +char_class_nonzero (char-class "123456789")
 	+char_class_decimal (char-class "0123456789.")
 	;the source files and the docs, what is asked of a shader, a language of
@@ -376,6 +381,27 @@
 		(/= (bskipn +char_class_nonzero digits 0) (length digits))
 		(num? (defq val (catch (str-to-num digits) :t))) (= val 0)
 		(found file node "zero" text " is too small for a fixed, it is 0")))
+
+(defun check-number (file node)
+	;a number written with what the reader leaves out: after its sign, a
+	;first digit and all the letters, digits and points after it, its
+	;base by the second, x o or b, else 10, and of those only up to the
+	;first that is not a digit of its base, or a second point
+	(and (find (first node) '(:number :symbol)) (nempty? (defq text (third node)))
+		(defq digits (if (eql (first text) "-") (rest text) text))
+		(nempty? digits) (find (first digits) "0123456789")
+		(defq low (to-lower digits) at 0 points 0
+			valid (case (if (> (length low) 1) (second low))
+				("x" (setq at 2) "0123456789abcdef.")
+				("o" (setq at 2) "01234567.")
+				("b" (setq at 2) "01.")
+				(:t "0123456789.")))
+		(progn (while (and (< at (length low)) (find (elem-get low at) valid)
+					(or (nql (elem-get low at) ".") (= (setq points (inc points)) 1)))
+				(setq at (inc at)))
+			(< at (length low)))
+		(found file node "number" text " is read as " (slice text 0 (+ at (- (length text) (length digits))))
+			", the reader leaves out all from the first that is not a digit of its base")))
 
 (defun check-shadow (file forms head)
 	;(and a b) is (condn (a) (b)), and a clause of a (cond) is a list
@@ -1909,6 +1935,7 @@
 								(found file node "stray" "a name by itself at the top of the file, " (third node)
 									", was a form closed before its end ?"))
 							(if (pfind checks "zero") (check-zero file node))
+							(if (pfind checks "number") (check-number file node))
 							(and is_shader (pfind checks "places") (check-places file node))
 							(when (defq kids (tree-form? node))
 								(push todo kids)
