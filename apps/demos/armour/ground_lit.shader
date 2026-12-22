@@ -104,7 +104,7 @@
 	;lit by the day: the light from its way, the sky's from above, a little
 	;thrown back off the ground, and into the haze
 	(defq lit_by (* (max (dot n sun) 0.0)
-			(shade sun_at near_at close_at n sun sun_on sun_texels sun_bias near_texels near_bias close_texels close_bias))
+			(shade sun_at near_at close_at sun_on sun_texels sun_bias near_texels near_bias close_texels close_bias))
 		grey (mix (vec3 (dot above (vec3 0.3 0.59 0.11))) above 0.4)
 		all (+ (* daylight (* 0.9 lit_by)) (* grey (* 0.7 (+ 0.55 (* 0.45 (:y n))))) (vec3 0.04)))
 	;and the street lamps' by night

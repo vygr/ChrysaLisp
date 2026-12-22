@@ -20,9 +20,6 @@
 (definput :mat4 lens)
 (definput :vec3 eye)
 (definput :mat4 sun_lens near_lens close_lens)
-(definput :float sun_push 0.0)
-(definput :float near_push 0.0)
-(definput :float close_push 0.0)
 
 ;a corner of the box, its normal, where it is across its face, 0 to 1,
 ;and the box's ways that are across it and up it
@@ -47,7 +44,7 @@
 		(if (< k 29.5)
 			(setq along (+ (:z off) (* (:x across) 0.999)) high (+ (:w off) (* (:y across) 0.999)))))
 	(setq place world stood world facing n marks (vec4 k along high (:w at)) apart 0.0 far (length (- world eye))
-		sun_at (:xyz (* sun_lens (vec4 (+ world (* n sun_push)) 1.0)))
-		near_at (:xyz (* near_lens (vec4 (+ world (* n near_push)) 1.0)))
-		close_at (:xyz (* close_lens (vec4 (+ world (* n close_push)) 1.0))))
+		sun_at (:xyz (* sun_lens (vec4 world 1.0)))
+		near_at (:xyz (* near_lens (vec4 world 1.0)))
+		close_at (:xyz (* close_lens (vec4 world 1.0))))
 	(* lens (vec4 world 1.0)))

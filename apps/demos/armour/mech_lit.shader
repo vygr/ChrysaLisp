@@ -60,7 +60,7 @@
 		across (vec2 (:z stood) (:y stood))
 		rough (noise3 (+ (* stood 2.3) (* apart 40.0)))
 		speck (mix 0.5 (noise3 (+ (* stood 11.0) (* apart 17.0))) (clamp (- 1.5 (* foot 12.0)) 0.0 1.0))
-		open (shade sun_at near_at close_at n sun sun_on sun_texels sun_bias near_texels near_bias close_texels close_bias)
+		open (shade sun_at near_at close_at sun_on sun_texels sun_bias near_texels near_bias close_texels close_bias)
 		glinted (* (max 0.0 (dot n sun)) open) metal 1.0
 		clean (- 1.0 (clamp (* 3.0 (- (* (:w paint) 1.3) rough)) 0.0 0.92)))
 	(if (> (:z a) (max (:x a) (:y a))) (setq across (vec2 (:x stood) (:y stood))))

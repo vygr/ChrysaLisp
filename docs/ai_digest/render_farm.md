@@ -538,10 +538,12 @@ draws of the pass before, and each its jitter, `(dx dy)` in pixels, x right
 and y up. The child unpacks and packs the draws the once, and gives the one
 frame to the GPU for each sub-frame with its jitter in the frame's head,
 `(gpu-frame-jitter)`: the GPU moves its viewport so, all of the scene
-whatever the app's view, and a pixel shader is told it, `(jitter)`. Drive's
-shade reads the sun's map moved as much of a texel as the frame is of a
-pixel, `sun-seen` of `lib/gpu/shaders/sun.shader`, so the steps of the map
-along a shade's edge are smoothed too. On an M4, Drive at its top rungs,
+whatever the app's view, and a pixel shader is told it, `(jitter)`, for a
+picture of the frame's own pixels. A sun's map is read where the place is,
+`sun-seen` of `lib/gpu/shaders/sun.shader`, which the jitter has moved by
+as much as the pixel covers, so the steps of the map along a shade's edge
+are smoothed too, near or far; moved again by `(jitter)`, a third of a
+texel each sub-frame, a near shade's edge stepped as the sub-frames turned. On an M4, Drive at its top rungs,
 AA 4, with no cap: 86 frames a second to 110, the child unpacking a
 quarter of the draws.
 

@@ -15,9 +15,6 @@
 (definput :mat4 lens)
 (definput :vec3 eye)
 (definput :mat4 sun_lens near_lens close_lens)
-(definput :float sun_push 0.0)
-(definput :float near_push 0.0)
-(definput :float close_push 0.0)
 
 ;a corner of it, from its joint, its normal and what it is of, mech.inc.
 ;The last of its place is 1, or, of a track's links and wheels, where it is
@@ -38,7 +35,7 @@
 	(defq world (+ (:xyz at) (quat-turn turn (:xyz position))) n (quat-turn turn normal))
 	(setq place world stood (mix (:xyz position) (vec3 (:x position) (:w position) 0.4) (clamp (- (:w position) 2.0) 0.0 1.0)) square normal ahead (quat-turn turn (vec3 0.0 0.0 -1.0)) facing n of kind apart (:w at) far (length (- world eye))
 		paint coat trim second
-		sun_at (:xyz (* sun_lens (vec4 (+ world (* n sun_push)) 1.0)))
-		near_at (:xyz (* near_lens (vec4 (+ world (* n near_push)) 1.0)))
-		close_at (:xyz (* close_lens (vec4 (+ world (* n close_push)) 1.0))))
+		sun_at (:xyz (* sun_lens (vec4 world 1.0)))
+		near_at (:xyz (* near_lens (vec4 world 1.0)))
+		close_at (:xyz (* close_lens (vec4 world 1.0))))
 	(* lens (vec4 world 1.0)))

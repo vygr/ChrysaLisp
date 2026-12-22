@@ -13,9 +13,11 @@
 ; The scene is sent the once: the first pass has the draws, those after
 ; are :same, and each is moved by the GPU, its jitter, (gpu-frame-jitter),
 ; all of it however the app made its view. A pixel shader that reads a
-; picture made for the frame, a sun's map, can read it moved the same,
-; (jitter), so the edges of the shade are smoothed too. The pictures the
-; passes drew are kept by the GPU's child, and read by the mean.
+; picture of the frame's own pixels can read it moved the same, (jitter);
+; one of the world, a sun's map, is read where the place is, which the
+; jitter has moved already, so the edges of the shade are smoothed too.
+; The pictures the passes drew are kept by the GPU's child, and read by
+; the mean.
 ;
 ; An app's GPU ladder has +sub_frames_rungs rungs on top of its own,
 ; (Details) of lib/gpu/detail.inc: four sub-frames at the first, then

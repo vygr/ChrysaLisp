@@ -20,9 +20,6 @@
 (definput :mat4 lens)
 (definput :vec3 eye)
 (definput :mat4 sun_lens near_lens close_lens)
-(definput :float sun_push 0.0)
-(definput :float near_push 0.0)
-(definput :float close_push 0.0)
 ;how far it is brought to what stands far off, 0 near to 1, (leaf-morphed)
 (definput :float morph 0.0)
 ;how far it has fallen, all of a draw as one, wreck.inc's (wreck-drop)
@@ -50,9 +47,9 @@
 	(setq place world stood (+ (:xyz start) p) facing n apart away far (length (- world eye))
 		marks (vec4 k (leaf-mark (:y mark) l p (:xyz start) (:x own) (:z own))
 			(leaf-mark (:z mark) l p (:xyz start) (:y own) (:w own)) (:w at))
-		sun_at (:xyz (* sun_lens (vec4 (+ world (* n sun_push)) 1.0)))
-		near_at (:xyz (* near_lens (vec4 (+ world (* n near_push)) 1.0)))
-		close_at (:xyz (* close_lens (vec4 (+ world (* n close_push)) 1.0))))
+		sun_at (:xyz (* sun_lens (vec4 world 1.0)))
+		near_at (:xyz (* near_lens (vec4 world 1.0)))
+		close_at (:xyz (* close_lens (vec4 world 1.0))))
 	(defq out (* lens (vec4 world 1.0)))
 	;its faces hidden, (leaf-hide), each its bit in its vertices' places,
 	;drawn nowhere

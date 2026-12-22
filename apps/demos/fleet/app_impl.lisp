@@ -166,6 +166,10 @@
 	;the batteries' houses and guns as last posed, a floats of their
 	;instances for each of (battery-meshes), or :nil if none, (guns-step)
 	guns_insts (list)
+	;the middle and the radius of each of the meshes of the parts, the
+	;corvette and the batteries, by their numbers from +mesh_part,
+	;(mesh-sphere)
+	mesh_spheres (list)
 	;the farm that makes the ways they may face, ./child.lisp, till all
 	;have come
 	jobs :nil
@@ -214,10 +218,9 @@
 	;spindle's top, facing its middle, its length across the view
 	+stalk_wide (n2d 40) +stalk_near (n2d 15000) +start_up (n2d 470) +start_out (n2d -210) +start_across (n2d -130)
 	+climber_ground (n2d 7.36) +climber_station (n2d 11.77)
-	;how far from the station a place kept is still kept, metres; how far
-	;the fighter is kept from the stalk and the station, metres, and how
-	;much of its speed a bump leaves it
-	+place_far (n2d 1000) +keep_clear (n2d 8) +bump_kept +double_1/5
+	;how far from the station a place kept is still kept, metres, and how
+	;far the fighter is kept from the stalk and the station, metres
+	+place_far (n2d 1000) +keep_clear (n2d 8)
 	;how far apart a shot is looked for on the station each frame, (station-hit),
 	;and how far from its middle all of it but the stalk is
 	+hit_step +double_2 +station_round (n2d 840) +flash_off (n2d 1.5)
@@ -256,10 +259,11 @@
 	;each ship's own sun's map, (ship-lenses), so many pixels across, about
 	;its middle, as wide and deep as it reaches each way and a quarter
 	;more, as (sun-seen) fades its shade over the edge of a map: a pixel
-	;of 15 cm on a corvette, its depth in steps of 5 mm; what is nearer
+	;of 8.5 cm on a corvette, its depth in steps of 5 mm; what is nearer
 	;the sun, a ship or the station, flattened onto its near face,
-	;./station_sun.shader
-	+ship_texels 2048 +ship_more (n2d 2.5)
+	;./station_sun.shader; each map drawn of only what reaches it,
+	;(sun-casters), a ship's batteries by its own reach and so much more
+	+ship_texels 4096 +ship_more (n2d 2.5) +guns_reach (n2d 10)
 	+part_sun_files ''("lib/gpu/shaders/part_sun.shader" "lib/gpu/shaders/sun_depth.shader")
 	sun_blank :nil
 	;the stalk's face, its bump and its paint, apps/demos/fleet/bake_stalk.lisp
@@ -593,20 +597,6 @@
 		((and at (< (vec-dist from at) (* (first left) (vec-length way)))) at)
 		((second left))))
 
-(defun keep-out ()
-	; (keep-out)
-	;the fighter kept out of the stalk and the station's parts, as they
-	;stand now: anywhere inside one, +keep_clear of it, it is put back out
-	;the nearest way, (station-shapes), most of its speed lost, as a film
-	;has a bump
-	(bind '(up across side) (station-axes))
-	(defq at (nums-dot eye up) x (nums-dot eye across) y (nums-dot eye side) moved :nil
-		keep (lambda (out) (when out (bind '(nx ny na) out) (setq x nx y ny at na moved :t))))
-	(bind '(x y at) (station-shapes x y at +keep_clear keep))
-	(when moved
-		(setq eye (nums-add (nums-scale up at) (nums-add (nums-scale across x) (nums-scale side y)))
-			vel (nums-scale vel +bump_kept))))
-
 (defun fly-vel (dt asked)
 	; (fly-vel dt asked)
 	;the fighter's speed its own ways, right, up and forward, each brought
@@ -623,6 +613,27 @@
 	(bind '(right up back) (quat-axes turn))
 	(bind '(vr vu vf) vel)
 	(nums-add (nums-add (nums-scale right vr) (nums-scale up vu)) (nums-scale back (neg vf))))
+
+(defun keep-out (dt)
+	; (keep-out dt)
+	;the fighter kept out of the stalk and the station's parts, as they
+	;stand now: anywhere inside one, +keep_clear of it, it is put back out
+	;the nearest way, (station-shapes), and given the speed it was put out
+	;at, over the frame of dt seconds: what it had into the face lost, and
+	;the face's own as it comes on, a spoke's as it turns, so it is carried
+	;off by it; its speed along the face and away from it kept, so its
+	;thrust takes it off
+	(bind '(up across side) (station-axes))
+	(defq at (nums-dot eye up) x (nums-dot eye across) y (nums-dot eye side) moved :nil
+		keep (lambda (out) (when out (bind '(nx ny na) out) (setq x nx y ny at na moved :t))))
+	(bind '(x y at) (station-shapes x y at +keep_clear keep))
+	(when moved
+		(defq was eye)
+		(setq eye (nums-add (nums-scale up at) (nums-add (nums-scale across x) (nums-scale side y))))
+		(when (> dt +double_0)
+			(bind '(right top back) (quat-axes turn))
+			(defq way (nums-add (fly-way) (nums-scale (nums-sub eye was) (recip dt))))
+			(setq vel (doubles (nums-dot way right) (nums-dot way top) (neg (nums-dot way back)))))))
 
 (defun thrust-heard ()
 	; (thrust-heard)
@@ -670,7 +681,7 @@
 					(* +turn_most dt)))
 			(fly-vel dt (const (doubles +double_0 +double_0 +auto_speed)))))
 	(setq eye (nums-add eye (nums-scale (fly-way) dt)))
-	(keep-out))
+	(keep-out dt))
 
 (defun heard-at (to half)
 	; (heard-at to half) -> (heard pan)
@@ -1084,15 +1095,50 @@
 					(guns-draws insts vvals ship_pvals ship_pics +battery_files)))
 			(ship-models) ship_lenses guns_insts name_vals))))
 
-(defun sun-draws (sun_lens)
-	; (sun-draws sun_lens) -> draws
-	;what throws the sun's shade, drawn from the sun into a map: the
-	;station's parts, the ships and their batteries
-	(defq vvals (list (list 'sun_lens sun_lens)))
-	(cat (map (lambda ((mesh model))
-			(list (+ +mesh_part mesh) (cat (list (list 'model model)) vvals) '() '() +station_sun_files))
-		(cat (station-standing) (ship-models)))
-		(apply (const cat) (map (# (guns-draws %0 vvals '() '() +battery_sun_files)) guns_insts))))
+(defun mesh-sphere (verts)
+	; (mesh-sphere verts) -> (centre radius)
+	;a ball round a mesh of the station's shaders, its corners' box's
+	;middle, (x y z 1), and half its diagonal; each corner of it a
+	;station's, and its way along, (station-solid)
+	(defq lo (doubles (const (n2d 1e9)) (const (n2d 1e9)) (const (n2d 1e9)))
+		hi (doubles (const (n2d -1e9)) (const (n2d -1e9)) (const (n2d -1e9))) i 0)
+	(while (< i (length verts))
+		(defq p (nums-convert (slice verts i (+ i 3)) (doubles)))
+		(setq lo (nums-min lo p) hi (nums-max hi p) i (+ i (const (+ +station_vert_size 3)))))
+	(list (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles +double_1)) (* (vec-dist lo hi) +double_1/2)))
+
+(defun sun-casters ()
+	; (sun-casters) -> (parts centres radii)
+	;what throws the sun's shade as it stands now: the station's parts and
+	;the ships, (mesh model) each, the ships last, their middles in the
+	;world, (x y z 1) each, and how far from them they reach, a ship's its
+	;batteries too, +guns_reach more
+	(defq parts (cat (station-standing) (ship-models)) centres (doubles) radii (list) ships (length guns_insts))
+	(each (lambda ((mesh model))
+			(bind '(centre radius) (elem-get mesh_spheres mesh))
+			(push centres (mat4x4-vec4-mul model centre))
+			(push radii (if (>= (!) (- (length parts) ships)) (+ radius +guns_reach) radius)))
+		parts)
+	(list parts centres radii))
+
+(defun sun-draws (sun_lens size deep casters)
+	; (sun-draws sun_lens size deep casters) -> draws
+	;what throws the sun's shade into a map so wide and deep, drawn from
+	;the sun into it, of casters, (sun-casters), those that reach it: the
+	;station's parts, the ships and their batteries, any nearer the sun,
+	;flattened onto it, ./station_sun.shader
+	(bind '(parts centres radii) casters)
+	(defq vvals (list (list 'sun_lens sun_lens)) at (mat4x4-vec4-mul sun_lens centres) out (list)
+		across (/ +double_2 size) along (recip deep) first_ship (- (length parts) (length guns_insts)))
+	(each (lambda ((mesh model) r)
+			(defq o (* (!) 4) k (+ +double_1 (* r across)))
+			(when (and (< (abs (elem-get at o)) k) (< (abs (elem-get at (inc o))) k)
+					(< (elem-get at (+ o 2)) (+ +double_1 (* r along))))
+				(push out (list (+ +mesh_part mesh) (cat (list (list 'model model)) vvals) '() '() +station_sun_files))
+				(if (>= (!) first_ship)
+					(setq out (cat out (guns-draws (elem-get guns_insts (- (!) first_ship)) vvals '() '() +battery_sun_files))))))
+		parts radii)
+	out)
 
 (defun stalk-draws (view sun_lens gpu)
 	; (stalk-draws view sun_lens gpu) -> draws
@@ -1139,8 +1185,8 @@
 		pixel (/ (* +double_2 +spread_y) (n2d (second size)))
 		;the sun's map, if the GPU draws the frame, about the station
 		gpu (. render :gpu?) sun_lens (sun-lens +zero_way sun_way +sun_size +sun_deep :nil)
-		;and each ship's, its own
-		ship_lenses (ship-lenses)
+		;and each ship's, its own, and what throws shade into them
+		ship_lenses (ship-lenses) casters (if gpu (sun-casters))
 		;the sight where the pointer is, when you aim, a way one long ahead
 		sight (and (nql mode :auto) stick
 			(nums-add forward (nums-add (nums-scale right (* (first stick) spread_x)) (nums-scale up (* (second stick) +spread_y))))))
@@ -1170,7 +1216,10 @@
 			(if sight (gun-sight sight +mesh_bolt +bolt_reversed_files here +zero_way right up forward pixel +bar_at) '()))
 		spot (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel)
 			(list 'pixels +puff_pixels) (list 'gravity +no_pull)))
-	;the sky after all that hides it, then what is seen through
+	;the sky after all that hides it, then what is seen through; and the
+	;sun's maps first, the station's and each ship's, each of the faces
+	;turned from the sun only, so a face lit is never in its own shade in
+	;patches that flicker as a battery turns
 	(sub-frames-frame render
 		(cat draws
 			(list (list +mesh_sky '()
@@ -1188,8 +1237,9 @@
 				(list (list 'sun sun_way) (list 'daylight +spark_daylight) (list 'above +spark_above) (list 'eye eye)
 					(list 'tone +shard_tone) (list 'hot +spark_colour)) '() +sparks_files)
 			coming)
-		(if gpu (cat (list (list "sun" +sun_texels +sun_texels :t (sun-draws sun_lens)))
-				(map (lambda ((lens &ignore)) (list (cat "sun " (str (!))) +ship_texels +ship_texels :t (sun-draws lens))) ship_lenses))
+		(if gpu (cat (list (list "sun" +sun_texels +sun_texels :front (sun-draws sun_lens +sun_size +sun_deep casters)))
+				(map (lambda ((lens size deep)) (list (cat "sun " (str (!))) +ship_texels +ship_texels :front (sun-draws lens size deep casters)))
+					ship_lenses))
 			'()) sub_frames frames +mesh_sky)
 	(++ frames))
 
@@ -1434,9 +1484,10 @@
 		(:mesh +mesh_glow (glow-verts) (first +glow_reversed_files))
 		(:mesh +mesh_bar (bolt-verts) (first +bar_reversed_files))
 		(:mesh +mesh_stalk (bolt-verts 6) (first +stalk_files)))
-	(each (lambda (verts) (. render :mesh (+ +mesh_part (!)) verts (first +station_files))) (station-meshes))
-	(. render :mesh +mesh_corvette (corvette-mesh) (first +station_files))
-	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (battery-meshes))
+	(each (lambda (verts) (. render :mesh (+ +mesh_part (!)) verts (first +station_files))) (defq part_meshes (station-meshes)))
+	(. render :mesh +mesh_corvette (defq corvette_mesh (corvette-mesh)) (first +station_files))
+	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (battery-meshes)))
+	(setq mesh_spheres (map (const mesh-sphere) (cat part_meshes (list corvette_mesh) battery_meshes)))
 	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)
 	(. render :mesh +mesh_streak (particle-streak-mesh) +particle_reversed_vertex)
 	(. render :mesh +mesh_section (section-leaf-mesh) (first +section_files))

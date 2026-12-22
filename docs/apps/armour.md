@@ -331,6 +331,9 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   across round it, some 3 cm a pixel, so the shade in a window's reveal a
   few cm deep is right; each of the objects and the boxes round them, eased
   to the coarser at its edge, each read as a soft box of three pixels.
+  Each map is of the faces turned from the light only, so a face lit is
+  never in its own shade, and a place is looked for only a quarter of a
+  pixel nearer the light, so a shade meets the foot of what throws it.
   The close one is drawn every frame, the near one every other and the wide
   one every fourth, each read by the view it was last drawn by, so what
   stands has its shade exactly where it is, `(sun-passes)`; by the light's

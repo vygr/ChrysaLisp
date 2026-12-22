@@ -17,6 +17,6 @@
 (defvarying :float sun_depth)
 
 (defun main :vec4 ()
-	(defq p (* sun_lens (vec4 (+ (:xyz at) (quat-turn turn (:xyz position))) 1.0)) z (max (:z p) 0.0))
-	(setq sun_depth z)
-	(vec4 (:x p) (:y p) z (:w p)))
+	(defq p (* sun_lens (vec4 (+ (:xyz at) (quat-turn turn (:xyz position))) 1.0)))
+	(setq sun_depth (:z p))
+	(vec4 (:x p) (:y p) (max (:z p) 0.0) (:w p)))

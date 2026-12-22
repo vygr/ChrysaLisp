@@ -56,15 +56,16 @@
 ;The sixteen pixels of the map round it, a box of three pixels about it,
 ;(sun-row), so the edge of a shade is soft over three pixels, and a
 ;straight edge's shade has no steps of the pixels. A sub-frame reads the
-;map moved as much of a texel as it is moved of a pixel, (jitter), so
-;the steps that are left, each sub-frame's in another place, are
-;smoothed in their mean. A place off the map is in the sun
+;map where its place is, the frame's jitter having moved that as much as
+;its pixel covers, so the steps that are left, each sub-frame's in
+;another place, are smoothed in their mean, near or far, and the edge
+;of a shade steps no way as the sub-frames turn. A place off the map is
+;in the sun
 (defun sun-seen :float (:vec3 at :float texels bias)
 	(defq u (+ 0.5 (* 0.5 (:x at))) v (- 0.5 (* 0.5 (:y at))))
 	(if (or (< u 0.0) (> u 1.0)) (return 1.0))
 	(if (or (< v 0.0) (> v 1.0)) (return 1.0))
-	(defq moved (jitter) d (- (:z at) bias)
-		x (- (+ (* u texels) (:x moved)) 0.5) y (- (- (* v texels) (:y moved)) 0.5)
+	(defq d (- (:z at) bias) x (- (* u texels) 0.5) y (- (* v texels) 0.5)
 		i (floor x) j (floor y)
 		fx (- x i) fy (- y j) i0 (- i 1.0))
 	(sun-edge (/ (+ (* (- 1.0 fy) (sun-row i0 (- j 1.0) texels d fx)) (sun-row i0 j texels d fx)

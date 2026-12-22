@@ -161,16 +161,16 @@
 	;of all the buildings, round the walker, the near one, much finer, of
 	;those near, ahead of it, and the close one, finer again, round it,
 	;each so many pixels across, so many metres across and deep along the
-	;light, the near and close ones' middles so far of their size ahead; how far out from a face each is looked up, of a pixel;
+	;light, the near and close ones' middles so far of their size ahead;
 	;none with the light this low, or by the nodes
 	sun_files (list (cat *app_root* "building_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	+sun_texels 4096 +sun_size (n2d 2000) +sun_deep (n2d 3000)
 	+near_texels 4096 +near_size (n2d 400) +near_deep (n2d 1200) +near_ahead (n2d 0.3)
 	+close_texels 4096 +close_size (n2d 120) +close_deep (n2d 600) +close_ahead (n2d 0.25)
-	+sun_push +double_2 +sun_low (n2d 0.08)
+	+sun_low (n2d 0.08)
 	;how many of a map's pixels deep a face may be under its own, so it is
 	;not in its own shade
-	+bias_texels +double_4
+	+bias_texels +double_1/4
 	;the light's way the maps are drawn by, held till the light has turned
 	;so far, some 0.0005 radians, that the shade of a thing 100 m tall
 	;moves less than half a pixel of the near map: held still between, the
@@ -1081,7 +1081,9 @@
 (defun sun-passes (eye forward hole)
 	; (sun-passes eye forward hole) -> passes
 	;the light's three maps as passes before the frame, by the light's way
-	;held, +sun_turned: the wide one of the far boxes alone, the near
+	;held, +sun_turned, each of the faces turned from the light only, so a
+	;face lit is never in its own shade and the bias, +bias_texels, is as
+	;little as can be, a shade starting at the foot of what throws it: the wide one of the far boxes alone, the near
 	;objects' own shapes, cheap, the near and close ones of them where they
 	;are and the far boxes round them. The close one is drawn every frame,
 	;the near one every other and the wide one every fourth, between the
@@ -1101,9 +1103,9 @@
 					(second sun_drawn))
 				close (sun-lens (nums-add eye (nums-scale level (* +close_size +close_ahead))) sun_way +close_size +close_deep +close_texels))
 			(setq sun_drawn (list wide near close))
-			(cat (if due_wide (list (list "sun" +sun_texels +sun_texels :nil (sun-casts wide (const (doubles +double_1 +double_1 +double_0 +double_0)) :nil))) '())
-				(if due_near (list (list "near" +near_texels +near_texels :nil (sun-casts near hole :t))) '())
-				(list (list "close" +close_texels +close_texels :nil (sun-casts close hole :t)))))))
+			(cat (if due_wide (list (list "sun" +sun_texels +sun_texels :front (sun-casts wide (const (doubles +double_1 +double_1 +double_0 +double_0)) :nil))) '())
+				(if due_near (list (list "near" +near_texels +near_texels :front (sun-casts near hole :t))) '())
+				(list (list "close" +close_texels +close_texels :front (sun-casts close hole :t)))))))
 
 (defun far-aim (eye way far)
 	; (far-aim eye way far) -> :nil | (along (b n id))
@@ -2044,10 +2046,7 @@
 		passes (sun-passes eye forward hole)
 		lenses (ifn sun_drawn (list (mat4x4-unity) (mat4x4-unity) (mat4x4-unity)))
 		spics (if sun_drawn '("p sun" "p near" "p close") (list sun_blank sun_blank sun_blank))
-		svals (list (list 'sun_lens (first lenses)) (list 'near_lens (second lenses)) (list 'close_lens (third lenses))
-			(list 'sun_push (/ (* +sun_push +sun_size) (n2d +sun_texels)))
-			(list 'near_push (/ (* +sun_push +near_size) (n2d +near_texels)))
-			(list 'close_push (/ (* +sun_push +close_size) (n2d +close_texels))))
+		svals (list (list 'sun_lens (first lenses)) (list 'near_lens (second lenses)) (list 'close_lens (third lenses)))
 		vvals (cat vvals svals)
 		bvals (cat (list (list 'lens view) (list 'eye eye) (list 'hole hole)) svals)
 		wvals (cat (list (list 'lens view) (list 'eye eye)) svals)

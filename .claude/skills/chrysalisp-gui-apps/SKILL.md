@@ -730,8 +730,10 @@ Key points:
 		once, the passes after the first `:same`, and the GPU moves each
 		by its jitter, the viewport, so an app's own projection is left
 		as it is and nothing of it is moved by the app. A pixel shader
-		that reads a picture made for the frame, a sun's map, reads it
-		moved by `(jitter)`, as `sun-seen` does. A pass is given the render's cull: one given `:nil`
+		that reads a picture of the frame's own pixels reads it moved by
+		`(jitter)`; a sun's map, of the world, is read where the place is,
+		as `sun-seen` does, the jitter having moved that already: moved
+		again, a near shade's edge steps as the sub-frames turn. A pass is given the render's cull: one given `:nil`
 		drew the backs of Mesh's see-through meshes, bands and a dot
 		(2026-12-03). Every pixel shader's colour leaves multiplied by
 		its alpha, so a picture a pass drew holds colour times alpha, and
