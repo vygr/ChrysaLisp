@@ -213,25 +213,32 @@
 	;the fields of a record of an (enums) bound from seq, each to a var of
 	;its name, its slot its name_field, or one written (field pattern ...)
 	;its slot taken apart by the pattern, as (bind) does: by whichever is
-	;the least work of a (bind) of seq, those between skipped by & and
-	;those after not bound, a (bind) of the (slice) from the first to the
-	;last, or an (elem-get) each, only of a seq that is a symbol, so read
-	;the once, and of no field taken apart. Their costs, in tenths of a
-	;ns, measured on the M4 2026-12-21: a bind 80, 22 a skip, 30 a field;
-	;a slice 260, 20 a place of it, 30 a skip in it; an elem-get 140.
+	;the least work of a read each, (first) (second) (third) or an
+	;(elem-get), of no field taken apart, and of more than one only if seq
+	;is a symbol, so read the once, and no field's name; a (bind) of seq,
+	;those between skipped by & and those after not bound; or a (bind) of
+	;the (slice) from the first to the last. Their costs, in tenths of a
+	;ns, measured on the M4 2026-12-22 in a function with vars of its own:
+	;a (first) 91, an elem-get 120; a bind 110, 36 a field, 11 a skip; a
+	;slice 200 more, 17 a place of it. A (rest) is 100 less than a slice
+	;from 1, and a (most) than one to the last, but a & or the &ignore is
+	;less than either, so they are never the least.
 	;(enum-bind +rock r vel radius) as (bind '(& vel & & radius &ignore) r)
 	(defq keys (map (# (if (list? %0) (first %0) %0)) fields)
 		pats (map (# (if (list? %0) (rest %0) %0)) fields)
 		at (map (# (num (eval (sym (cat name "_" %0))))) keys)
-		lo (reduce min at) hi (reduce max at) k (length fields)
-		skips (- (inc hi) k) span (inc (- hi lo))
-		cost_bind (+ 80 (* 22 skips) (* 30 k)) cost_slice (+ 260 (* 20 span) (* 30 (- span k))) cost_get (* 140 k)
+		lo (reduce min at) hi (reduce max at) k (length fields) span (inc (- hi lo))
+		cost_bind (+ 110 (* 36 k) (* 11 (- (inc hi) k)))
+		cost_slice (+ 310 (* 36 k) (* 11 (- span k)) (* 17 span))
+		cost_read (reduce (# (+ %0 (if (< %1 3) 91 120))) at 0)
 		;the bind list of the slots from one to the last, each its pattern or &
 		pat-from (lambda (from)
 			(map! (lambda () (if (defq i (find (!) at)) (elem-get pats i) '&)) '() from (inc hi))))
 	(cond
-		((and (sym? seq) (every (const sym?) fields) (<= cost_get cost_bind) (<= cost_get cost_slice))
-			(static-qq (defq ~(zip fields (map (# (list elem-get seq %0)) at)))))
+		((and (<= cost_read (min cost_bind cost_slice)) (every (const sym?) fields)
+				(or (= k 1) (and (sym? seq) (not (find seq fields)))))
+			(static-qq (defq ~(zip fields (map (# (if (< %0 3) (list (elem-get (list first second third) %0) seq)
+				(list elem-get seq %0))) at)))))
 		((< cost_slice cost_bind)
 			(static-qq (bind ',(pat-from lo) (slice ,seq ,lo ,(inc hi)))))
 		((< hi (dec (eval (sym (cat name "_size")))))

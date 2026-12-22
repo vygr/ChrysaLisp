@@ -56,6 +56,8 @@
 ;how many, two or one, how fast it turns and lifts, radians a second, and
 ;how far round either way it scans: the main battery, two large guns; the
 ;secondaries, two small; the point defence, one small
+(enums +gun_type 0
+	(enum scale gun guns rate wide))
 (defq +gun_types `'(,(list +gun_large +gun_large 2 (n2d 0.26) (n2d 1.2))
 	,(list (n2d 0.7) +gun_small 2 (n2d 0.7) (n2d 1.6)) ,(list +gun_small +gun_small 1 (n2d 2.1) (n2d 1.6))))
 
@@ -119,9 +121,9 @@
 	; (battery-tub s at up type)
 	;a battery's tub, its ring, on its host at at, standing out of it the
 	;way up, into the host's solid s
-	(bind '(size &ignore) (elem-get +gun_types type))
-	(member-tube s (nums-sub at (nums-scale up +double_1)) (nums-add at (nums-scale up (* +tub_high size)))
-		(* +tub_radius size) 8 (if (> (abs (third up)) +double_1/2) +battery_x (const (doubles +double_0 +double_0 +double_1)))
+	(enum-bind +gun_type (elem-get +gun_types type) scale)
+	(member-tube s (nums-sub at (nums-scale up +double_1)) (nums-add at (nums-scale up (* +tub_high scale)))
+		(* +tub_radius scale) 8 (if (> (abs (third up)) +double_1/2) +battery_x (const (doubles +double_0 +double_0 +double_1)))
 		+kind_hull (const station-marks)))
 
 (defun battery-gun (s axle big)
@@ -140,20 +142,20 @@
 (defun battery-axle (type)
 	; (battery-axle type) -> doubles
 	;where a type's trunnion axle is in its house's frame, its joint
-	(bind '(size & guns &ignore) (elem-get +gun_types type))
-	(defq high (* +house_high size))
+	(enum-bind +gun_type (elem-get +gun_types type) scale guns)
+	(defq high (* +house_high scale))
 	(if (= guns 2)
-		(doubles +double_0 (* high +double_1/2) (neg (* +axle_ahead size)))
-		(doubles +double_0 (+ high (* +yoke_up size)) +double_0)))
+		(doubles +double_0 (* high +double_1/2) (neg (* +axle_ahead scale)))
+		(doubles +double_0 (+ high (* +yoke_up scale)) +double_0)))
 
 (defun battery-out (type)
 	; (battery-out type) -> double
 	;how far out either side of its turret's middle a type's axle reaches:
 	;two guns outboard of its house, or one in its yoke, between its arms
-	(bind '(size gun guns &ignore) (elem-get +gun_types type))
+	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns)
 	(if (= guns 2)
-		(+ (* +house_wide size +double_1/2) (* (+ +cradle_wide +double_1/2) gun))
-		(+ (* +cradle_wide gun +double_1/2) (* +arm_thick size))))
+		(+ (* +house_wide scale +double_1/2) (* (+ +cradle_wide +double_1/2) gun))
+		(+ (* +cradle_wide gun +double_1/2) (* +arm_thick scale))))
 
 (defun battery-sweep (type)
 	; (battery-sweep type) -> (ahead high reach radius lines)
@@ -161,10 +163,10 @@
 	;their axle so far ahead of the house's middle and so high, each gun
 	;reaching so far ahead of it, so round and its margin, and across the
 	;axle where each gun's line is
-	(bind '(size gun guns &ignore) (elem-get +gun_types type))
+	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns)
 	(bind '(& high back) (battery-axle type))
 	(defq line (- (battery-out type) (* +cradle_wide gun +double_1/2)))
-	(list (neg back) (+ high (* +tub_high size)) (* (+ +cradle_ahead +emitter_long) gun) (+ (* +lens_radius gun) +clear_margin)
+	(list (neg back) (+ high (* +tub_high scale)) (* (+ +cradle_ahead +emitter_long) gun) (+ (* +lens_radius gun) +clear_margin)
 		(if (= guns 2) (list (neg line) line) (list +double_0))))
 
 (defun battery-host (verts stride)
@@ -289,7 +291,7 @@
 	;lifted over all that is in the way first, and never lower than they
 	;clear where they are
 	(enum-bind +battery b type yaw lift)
-	(bind '(& & & rate &ignore) (elem-get +gun_types type))
+	(enum-bind +gun_type (elem-get +gun_types type) rate)
 	(defq most (* rate dt) off (- (rig-slew yaw to_yaw +double_pi) yaw) over (battery-path b yaw off))
 	(when (> over +lift_most)
 		(defq back (- off (* +double_2pi (if (< off +double_0) +double_-1 +double_1))) over_back (battery-path b yaw back))
@@ -305,17 +307,17 @@
 	; (battery-house type) -> floats
 	;a type's house, from the top of its tub, turning about its up: and a
 	;single gun's yoke, its arms up from it either side of its axle
-	(bind '(size gun guns &ignore) (elem-get +gun_types type))
-	(defq s (solid-make) high (* +house_high size) half (* +house_wide size +double_1/2) long (* +house_long size +double_1/2)
-		mid (doubles +double_0 (* high +double_1/2) +double_0) house (station-hull half (* high +double_1/2) (* +house_cut size) +kind_hull))
+	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns)
+	(defq s (solid-make) high (* +house_high scale) half (* +house_wide scale +double_1/2) long (* +house_long scale +double_1/2)
+		mid (doubles +double_0 (* high +double_1/2) +double_0) house (station-hull half (* high +double_1/2) (* +house_cut scale) +kind_hull))
 	(sweep-along s (member-spine (nums-add mid (doubles +double_0 +double_0 long)) (nums-sub mid (doubles +double_0 +double_0 long)) +battery_y)
 		0 1 (lambda (i) house) (const station-marks))
 	(when (= guns 1)
-		(defq axle (battery-axle type) arm (+ (* +cradle_wide gun +double_1/2) (* +arm_thick size +double_1/2)))
+		(defq axle (battery-axle type) arm (+ (* +cradle_wide gun +double_1/2) (* +arm_thick scale +double_1/2)))
 		(each (lambda (side)
 				(defq x (nums-scale +battery_x (* side arm)))
 				(member-box s (nums-add (doubles +double_0 high +double_0) x) (nums-add (nums-add axle (nums-scale +battery_y (* +cradle_high gun +double_1/2))) x)
-					(* +arm_thick size) (* +cradle_long gun +double_1/2) +battery_ahead +kind_hull (const station-marks)))
+					(* +arm_thick scale) (* +cradle_long gun +double_1/2) +battery_ahead +kind_hull (const station-marks)))
 			(list +double_1 +double_-1)))
 	(station-solid s))
 
@@ -324,7 +326,7 @@
 	;a type's guns, from the middle of their axle, lifting about it: its
 	;axle, and two guns, one outboard of the house at each end of it, or
 	;one in its yoke
-	(bind '(& gun guns &ignore) (elem-get +gun_types type))
+	(enum-bind +gun_type (elem-get +gun_types type) gun guns)
 	(defq s (solid-make) zero (doubles +double_0 +double_0 +double_0) out (battery-out type))
 	(member-tube s (nums-scale +battery_x (neg out)) (nums-scale +battery_x out) (* +axle_radius gun) 6 +battery_ahead
 		+kind_hull (const station-marks))
@@ -346,9 +348,9 @@
 	;a battery of a type at at on its host, its mount turned so, the least
 	;its guns lift each way round, and to fire, (battery-clear): its own
 	;rig, its guns ahead, lifted as little as they may there, scanning
-	(bind '(size &ignore) (elem-get +gun_types type))
+	(enum-bind +gun_type (elem-get +gun_types type) scale)
 	(defq rig (Rig (bones-make (list (list :mount :nil (doubles +double_0 +double_0 +double_0))
-			(list :house :mount (nums-scale +battery_y (* +tub_high size))) (list :guns :house (battery-axle type))))))
+			(list :house :mount (nums-scale +battery_y (* +tub_high scale))) (list :guns :house (battery-axle type))))))
 	(list rig type at mount clear fire +double_0 (min +lift_most (battery-least (list rig type at mount clear) +double_0))
 		:nil +double_0 (* +double_2pi (rnd-unit)) +double_0 :nil (doubles +double_0 +double_0 +double_0)))
 
@@ -390,7 +392,7 @@
 	;looking the way way, (battery-mark), led by how far target goes at vel
 	;while its bolt flies at pace, and picks its next
 	(enum-bind +battery b type at mount tracking until phase next mark)
-	(bind '(& & & & wide) (elem-get +gun_types type))
+	(enum-bind +gun_type (elem-get +gun_types type) wide)
 	(defq from (nums-add host_at (quat-vec3-rot host_turn at)) off (nums-sub target from)
 		in_reach (and (< (vec-length off) +lock_far) (> (second (rig-aim (quat-vec3-rot (quat-conj (quat-mul host_turn mount)) off))) +lift_least))
 		off (nums-sub (nums-add (nums-add target mark) (nums-scale vel (/ (vec-length off) pace))) from)
@@ -430,7 +432,7 @@
 (defun battery-bolt (b)
 	; (battery-bolt b) -> double
 	;how wide a battery's bolt is, its emitter's
-	(* +emitter_radius +double_2 (second (elem-get +gun_types (elem-get b +battery_type)))))
+	(* +emitter_radius +double_2 (elem-get (elem-get +gun_types (elem-get b +battery_type)) +gun_type_gun)))
 
 (defun battery-insts (b insts)
 	; (battery-insts b insts) -> insts

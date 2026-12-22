@@ -49,6 +49,14 @@
 (enums +select 0
 	(enum main tip music music_song music_tick timer task reply))
 
+;a missile in flight, where it was fired from, its way as far as it goes
+;in a second, when, and how far its trail is laid; and the flash of what
+;has gone off, where, when, how long it lasts, how bright and its colour
+(enums +missile 0
+	(enum from vel born trail))
+(enums +flash 0
+	(enum at born life bright colour))
+
 ;the meshes by their numbers: the sky, the puffs, the bolts, the
 ;missiles, the shards and hot streaks of a hit's sparks, the bars, the
 ;glows, the discs of exhaust, the stalk, a leaf of the ring's sections,
@@ -819,7 +827,7 @@
 					((defq at (station-hit was to)) (bolt-hit at vel seconds colour :nil) :nil)
 					(:t)))
 			foe_bolts)
-		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes)
+		flashes (filter (# (< (- seconds (elem-get %0 +flash_born)) (elem-get %0 +flash_life))) flashes)
 		missiles (filter (lambda (m)
 				(bind '(from vel born trail_gone) m)
 				(defq t (- seconds born))
@@ -831,7 +839,7 @@
 						(missile-off at seconds)
 						:nil)
 					(:t (defq puffs (list))
-						(elem-set m 3 (arc-trail puffs from vel :nil t dt trail_gone seconds +missile_long +trail_apart +trail_specks +trail_size))
+						(elem-set m +missile_trail (arc-trail puffs from vel :nil t dt trail_gone seconds +missile_long +trail_apart +trail_specks +trail_size))
 						(if (nempty? puffs) (. trail :add 0 seconds puffs))
 						:t)))
 			missiles)))
@@ -1003,7 +1011,7 @@
 	(defq out (list))
 	(each (lambda (inst)
 			(if inst (push out (list (list (+ +mesh_battery (!)) inst) vvals
-				(if pvals (cat pvals (list (list 'painted (station-painted (- (+ +mesh_battery (!)) +mesh_part))))) pvals) pics files))))
+				pvals pics files))))
 		insts)
 	out)
 
@@ -1070,7 +1078,7 @@
 	;sun's maps
 	(. ring :draws (cat vvals (ring-vals) (list (list 'ring_mid +ring_radius) (list 'ring_arc (const (/ +double_2pi (n2d +ring_sections))))
 			(list 'hull_mid +ring_half_deep) (list 'hull_cut +ring_chamfer) (list 'hull_step +hull_round)))
-		(cat pvals (list (list 'painted +double_0))) pics +section_files +section_files))
+		pvals pics +section_files +section_files))
 
 (defun ring-sun-draws (vvals near)
 	; (ring-sun-draws vvals near) -> draws
@@ -1084,13 +1092,20 @@
 			(defq k (num-wrap (n2i (floor (/ (* (+ (first lo) (first hi)) +double_1/2) +section_long))) +ring_sections))
 			(or (find k ring_hit) (sun-box? (mat4x4-mul near (station-turned station_frame (+ turn (* (n2d k) arc)))) box_lo box_hi)))))
 
-(defun parts-draws (parts vvals pvals pics)
-	; (parts-draws parts vvals pvals pics) -> draws
+(defun paint-vals (pvals)
+	; (paint-vals pvals) -> (bare gloss)
+	;a pixel shader's inputs for what is bare metal and what is painted
+	;gloss, (station-painted), each the one list for all the draws of it, so
+	;the render packs it the once, not again for each
+	(map (# (cat pvals (list (list 'painted %0)))) (list +double_0 +double_1)))
+
+(defun parts-draws (parts vvals paints pics)
+	; (parts-draws parts vvals paints pics) -> draws
 	;parts, ((mesh model) ...), lit as the stalk is, each painted or not,
-	;(station-painted)
+	;(station-painted), by its list of (paint-vals)
 	(map (lambda ((mesh model))
 			(list (+ +mesh_part mesh) (cat (list (list 'model model)) vvals)
-				(cat pvals (list (list 'painted (station-painted mesh)))) pics +station_files))
+				(elem-get paints (station-painted mesh)) pics +station_files))
 		parts))
 
 (defun station-draws (parts insts ships lights view sun_lens close_lens ship_lenses gpu pixel)
@@ -1105,20 +1120,20 @@
 			(list 'planet_size +planet_radius) (list 'pixel pixel)
 			(list 'sun_on (if gpu +double_1 +double_0)) (list 'engine (engine-burn seconds_now)))
 			(planet-face-vals) lights)
-		station_pvals (cat pvals (sun-vals +sun_texels +sun_size +sun_deep) (sun-vals +close_texels +close_size +close_deep :t))
+		paints (paint-vals (cat pvals (sun-vals +sun_texels +sun_size +sun_deep) (sun-vals +close_texels +close_size +close_deep :t)))
 		pics (list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) (if gpu "p close" sun_blank) hull_bump name_sheet)
 		station_vvals (list (list 'lens view) (list 'sun_lens sun_lens) (sun-push +sun_texels +sun_size)
 			(list 'close_lens close_lens) (sun-push +close_texels +close_size :t)))
-	(cat (parts-draws parts station_vvals station_pvals pics)
-		(guns-draws insts station_vvals station_pvals pics +battery_files)
-		(ring-draws station_vvals station_pvals pics)
+	(cat (parts-draws parts station_vvals paints pics)
+		(guns-draws insts station_vvals (first paints) pics +battery_files)
+		(ring-draws station_vvals (first paints) pics)
 		(apply (const cat) (map (lambda (part (lens size deep) insts named)
 				(defq vvals (list (list 'lens view) (list 'sun_lens lens) (sun-push +ship_texels size))
-					ship_pvals (cat pvals (sun-vals +ship_texels size deep) (list (list 'close_texels +double_0)) named)
+					ship_paints (paint-vals (cat pvals (sun-vals +ship_texels size deep) (list (list 'close_texels +double_0)) named))
 					ship_pics (list sky_map planet_map planet_info planet_cloud (if gpu (cat "p sun " (str (!))) sun_blank) sun_blank
 						hull_bump name_sheet))
-				(cat (parts-draws (list part) vvals ship_pvals ship_pics)
-					(guns-draws insts vvals ship_pvals ship_pics +battery_files)))
+				(cat (parts-draws (list part) vvals ship_paints ship_pics)
+					(guns-draws insts vvals (first ship_paints) ship_pics +battery_files)))
 			ships ship_lenses (slice guns_insts 0 (length fleet_ships)) name_vals))))
 
 (defun sun-casters (parts ships)

@@ -400,7 +400,7 @@
 	out)
 
 (defun station-painted (mesh)
-	; (station-painted mesh) -> double
+	; (station-painted mesh) -> 0 | 1
 	;is a part of mesh, (station-meshes), painted gloss white, 1, a spoke's
 	;piece, armed or not, or bare metal, 0, the rest
-	(if (or (= mesh +part_spoke) (= mesh +part_armed)) +double_1 +double_0))
+	(if (or (= mesh +part_spoke) (= mesh +part_armed)) 1 0))

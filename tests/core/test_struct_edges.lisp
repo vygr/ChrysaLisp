@@ -93,6 +93,7 @@
 ; --- a record's fields bound by name, each to a var of its name ---
 (enums +se_rec 0 (enum from vel axis spin))
 (enums +se_big 0 (enum a b c d e f g h i j k l m n o p q r s t))
+(enums +se_far 40 (enum u v w x y))
 (defun se-rec-fields (r)
 	(enum-bind +se_rec r spin vel)
 	(list vel spin))
@@ -108,15 +109,21 @@
 	(se-rec-head '(10 11 12 13)) 10
 	;a field written (field pattern ...) its slot taken apart, as (bind) does
 	(se-rec-apart '(10 (1 2) 12 13)) '(1 2 13)
-	(str (rest (macroexpand '(enum-bind +se_big r (t x y))))) "('((x y)) (#slice r 19 20))"
-	;the least work of the three: a bind from the front, its gaps and end
-	(str (second (macroexpand '(enum-bind +se_rec r vel)))) "'(& vel &ignore)"
+	(str (rest (macroexpand '(enum-bind +se_big r (t x y))))) (str (list ''(& & & & & & & & & & & & & & & & & & & (x y)) 'r))
+	;the least work of the three: one or two read by themselves, one of an
+	;expression too, by first, second or third where they are those
+	(str (rest (macroexpand '(enum-bind +se_rec r vel)))) "(vel (#second r))"
+	(str (rest (macroexpand '(enum-bind +se_rec (f x) spin)))) "(spin (#eget (f x) 3))"
+	(str (rest (macroexpand '(enum-bind +se_rec r axis from)))) "(axis (#third r) from (#first r))"
+	;not two of an expression, nor of a record one of them is the name of
+	(str (rest (macroexpand '(enum-bind +se_rec (f x) from vel)))) "('(from vel &ignore) (f x))"
+	(str (rest (macroexpand '(enum-bind +se_rec vel vel axis)))) "('(& vel axis &ignore) vel)"
+	;more are a bind from the front, its gaps and end
+	(str (second (macroexpand '(enum-bind +se_big r b c e)))) "'(& b c & e &ignore)"
 	(str (second (macroexpand '(enum-bind +se_big r a b c)))) "'(a b c &ignore)"
-	;a bind of a slice for a run far in, an elem-get each for one or two
-	(str (rest (macroexpand '(enum-bind +se_big r m n o)))) "('(m n o) (#slice r 12 15))"
-	(str (rest (macroexpand '(enum-bind +se_big r a t)))) "(a (#eget r 0) t (#eget r 19))"
-	;no elem-gets of a seq that is not a symbol, it would be made each time
-	(str (rest (macroexpand '(enum-bind +se_big (f x) t)))) "('(t) (#slice (f x) 19 20))"
+	;a bind of a slice for a run far in
+	(str (rest (macroexpand '(enum-bind +se_far r u v w x y)))) "('(u v w x y) (#slice r 40 45))"
+	(str (rest (macroexpand '(enum-bind +se_big r a t)))) "(a (#first r) t (#eget r 19))"
 	;a field not of the record, and a record too short, refused
 	(catch (eval '(enum-bind +se_rec r nope)) (progn :caught)) :caught
 	(catch (se-rec-fields '(10 11)) (progn :caught)) :caught)

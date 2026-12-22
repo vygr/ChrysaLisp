@@ -356,10 +356,17 @@ So:
 	together, from the front where most are read.
 
 *	`(enum-bind)` writes the least work of three, as it expands, by costs
-	measured on the M4: a `(bind)` of the record, `&` the gaps and
-	`&ignore` after; a `(bind)` of a `(slice)` of a close run far in; an
-	`(elem-get)` each, for one or two far in, of a record that is a
-	symbol, never of an expression, which would be made each time.
+	measured on the M4: a read each, `(first)` `(second)` `(third)` or an
+	`(elem-get)`, for one field of anything, or two or so of a record
+	that is a symbol, never of an expression, which would be made each
+	time; a `(bind)` of the record, `&` the gaps and `&ignore` after; a
+	`(bind)` of a `(slice)` of five or more far in. A `(rest)` or a
+	`(most)` is less than a `(slice)`, but a `&` or the `&ignore` is less
+	than either. Measure such in a function with vars of its own: into an
+	empty environment, as a `(times)` body's, `(bind)` takes its fast
+	path, plain names and an `&ignore` alone, which a function's own
+	seldom does, and a form made of quoted names looks each up as it
+	runs, where one read from a file is bound (2026-12-22).
 	Chris's point: a macro does what a compiler would, and each use has
 	the best of it. Measure, then make the macro choose.
 
