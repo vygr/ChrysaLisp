@@ -51,6 +51,10 @@
 		(,+face_red 20 190 20 240 205 240) (,+face_steel 100 205 100 160 260 160)))
 	;an energy cell, of what powers a ship and a hunter's own weapon
 	(:cell ((,+face_steel 0 0 0 90 12 90) (,+face_cell 10 12 10 80 118 80) (,+face_steel 0 118 0 90 130 90) (,+face_steel 38 12 2 52 118 10) (,+face_steel 38 12 80 52 118 88)))
+	;a long low seat, the station's, and a tub with what grows in it
+	(:sofa ((,+face_white 10 0 10 250 18 80) (,+face_red 0 18 0 260 44 90) (,+face_red 0 44 0 260 84 18)))
+	(:planter ((,+face_white 0 0 0 300 60 120) (,+face_dark 10 60 10 290 63 110) (,+face_green 20 63 15 100 150 105) (,+face_steel 146 63 54 154 230 62)
+		(,+face_green 95 210 5 205 330 115) (,+face_green 195 63 20 280 130 100)))
 	(:board ((,+face_white 0 60 0 300 220 12) (,+face_screen 8 68 12 146 212 14) (,+face_screen 154 68 12 292 212 14)))
 	;a bay of deck and the light strip under it, and a bay of wall with a
 	;doorway, each stretched a little to its bay, (fit-plate)
@@ -67,9 +71,10 @@
 		(,+kind_dock 40 130 740 240 136 940) (,+kind_dock 320 130 740 520 136 940)))))
 
 ;a hundredth of a metre; how thick a bulkhead inside is, a doorway's width and height; a strip's
-;width and depth; how thick a blast door is; how many bays long a compartment is; and a fitting
+;width and depth; how thick a blast door is; how many bays long a compartment is, and
+;how long a bay is to have its fittings twice over; and a fitting
 ;that will not go in its bay by this much is left out
-(defq +fit_cm (n2d 0.01) +fit_wall (n2d 0.15) +fit_door (n2d 1.4) +fit_door_high (n2d 2.2) +fit_strip (n2d 0.3) +fit_strip_deep (n2d 0.08) +fit_blast (n2d 0.4) +fit_bays 2 +fit_near (n2d 0.9))
+(defq +fit_cm (n2d 0.01) +fit_wall (n2d 0.15) +fit_door (n2d 1.4) +fit_door_high (n2d 2.2) +fit_strip (n2d 0.3) +fit_strip_deep (n2d 0.08) +fit_blast (n2d 0.4) +fit_bays 2 +fit_tile (n2d 5.5) +fit_near (n2d 0.9))
 
 ;each kind of compartment's bays, each what stands in it, (name x z
 ;quarters): where between the walls of the bay, -1 to 1 along and out
@@ -84,6 +89,8 @@
 	(:weapons ((:tubes 0 1 0) (:tubes 0 -0.4 0)) ((:tubes 0 1 0) (:rack -1 -1 0) (:console 1 -1 0)))
 	(:engine ((:reactor 0 0.4 0) (:console 0 -1 0)) ((:reactor 0 0.4 0) (:rack 0 -1 0)))
 	(:fuel ((:cell -1 1 0) (:cell 0 1 0) (:cell 1 1 0) (:cell -1 -0.4 0) (:cell 1 -0.4 0)) ((:cell -1 1 0) (:cell 0 1 0) (:cell 1 1 0) (:console 0 -1 0)))
+	(:lounge ((:sofa -1 1 2) (:sofa 1 1 2) (:table 0 0.3 0) (:sofa 0 -0.7 0)) ((:planter -0.6 1 0) (:sofa 1 0.2 2) (:chair -0.6 -0.4 1) (:table 0.4 -0.8 0)))
+	(:garden ((:planter -0.6 1 0) (:planter 0.6 0.2 1) (:sofa -0.6 -0.6 0)) ((:planter 0 1 0) (:planter -1 -0.3 1) (:sofa 0.6 -0.5 2)))
 	(:stores ((:rack -1 1 2) (:rack 1 1 2) (:rack -1 -0.6 0) (:rack 1 -0.6 0)) ((:rack -1 1 2) (:rack 1 1 2) (:locker 0 -1 0)))))
 
 (defun fit-size (boxes)
@@ -264,12 +271,15 @@
 		;its fittings, clear of its walls
 		(defq bays (rest (fit-kind rooms seed j room side)) clear (* +fit_wall +double_2)
 			mid (nums-scale (nums-add lo hi) +double_1/2) free (nums-sub (nums-sub hi lo) (doubles (* clear +double_2) +double_0 (* clear +double_2))))
+		;a long bay's twice or more, side by side
+		(defq tiles (max 1 (n2i (floor (/ (- x1 x0) +fit_tile)))) long (/ (first free) (n2d tiles)) free (doubles long (second free) (third free)))
 		(each (lambda ((name x z quarters))
 				(defq size (. *fit_sizes* :find name) quarters (if (> side 0) quarters (+ quarters 2))
 					across (if (= (logand quarters 1) 0) size (doubles (third size) (second size) (first size))) spare (nums-sub free across))
 				(if (every (# (>= %0 +double_0)) spare)
-					(push out (fit-leaf name (doubles (+ (first mid) (* (n2d x) (first spare) +double_1/2)) y0
-						(+ (third mid) (* (n2d side) (n2d z) (third spare) +double_1/2))) size quarters id))))
+					(times tiles
+						(push out (fit-leaf name (doubles (+ (first mid) (* long (- (n2d (!)) (* (n2d (dec tiles)) +double_1/2))) (* (n2d x) (first spare) +double_1/2)) y0
+							(+ (third mid) (* (n2d side) (n2d z) (third spare) +double_1/2))) size quarters id)))))
 			(elem-get bays (% (+ bay (logand col 1)) (length bays)))))
 	out)
 

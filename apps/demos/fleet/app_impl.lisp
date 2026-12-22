@@ -61,11 +61,10 @@
 
 ;the meshes by their numbers: the sky, the puffs, the bolts, the
 ;missiles, the shards and hot streaks of a hit's sparks, the bars, the
-;glows, the discs of exhaust, the stalk, a leaf of the ring's sections,
-;section.inc, the station's parts, station.inc, and the batteries'
-;houses and guns, battery.inc
+;glows, the discs of exhaust, the stalk, the station's parts,
+;station.inc, and the batteries' houses and guns, battery.inc
 (enums +mesh 1
-	(enum sky dust bolt missile shard streak bar glow exhaust stalk section)
+	(enum sky dust bolt missile shard streak bar glow exhaust stalk)
 	(erange part +part_size)
 	(erange battery +battery_meshes)
 	;the shapes of the leaves of the ships' hulls, hull_wreck.inc
@@ -265,7 +264,7 @@
 	+stalk_files ''("apps/demos/fleet/part_shade_vertex.shader" "apps/demos/fleet/stalk_mesh.shader")
 	;the ring's sections as what can be wrecked, ./section.inc, one wreck
 	;of all of them, its meshes numbered from ring_ids, the next wreck's
-	;from +wreck_meshes on, a section's look while it is whole, (section-look),
+	;from +wreck_meshes on, its sections' trees by their uses, (section-bases),
 	;and its box; the sections hit, by their numbers; how far a bolt's blast reaches on
 	;them, a panel or two, and a missile's, a bay of each storey round it
 	+section_files ''("apps/demos/fleet/section_vertex.shader" "apps/demos/fleet/station_lit.shader")
@@ -288,7 +287,7 @@
 	;of each design of ship the parts its turrets stand on and its engines'
 	;plasma is of, (hull-feet); and how fast one comes loose, metres a second
 	turrets_off (list) +turret_reach (n2d 12) hosts_reach (list) +turret_share (n2d 0.25) hull_feet (map (const (lambda (&ignore) :nil)) *designs*) mouth_feet (map (const (lambda (&ignore) :nil)) *designs*) +loose_out (n2d 1.5) +loose_away +double_2 +loose_spin (n2d 0.4)
-	ring :nil ring_ids 1000 ring_look :nil ring_box :nil ring_hit (list) +bolt_reach (n2d 9) +missile_reach (n2d 20)
+	ring :nil ring_ids 1000 ring_bases :nil ring_box :nil ring_hit (list) +bolt_reach (n2d 9) +missile_reach (n2d 20)
 	;the sun's map, lib/gpu/sun.inc, of the shade of what stands in the
 	;sun, the station: so many pixels across, a square so wide about the
 	;station, as wide as it is, so a moving shade's edge steps no more
@@ -770,7 +769,7 @@
 	;the last's meshes let go of
 	(when ring (. ring :unmesh) (setq ring_ids (+ ring_ids +wreck_meshes)))
 	(. hulls :whole)
-	(setq ring (. (. (Section-wreck render +section_files ring_ids +mesh_section ring_look) :shots +bolt_reach) :build) ring_hit (list)))
+	(setq ring (. (. (Section-wreck render +section_files ring_ids +mesh_hull ring_bases) :shots +bolt_reach) :build) ring_hit (list)))
 
 (defun station-hit (from to)
 	; (station-hit from to) -> :nil | at
@@ -1737,14 +1736,14 @@
 	(each (lambda (verts) (. render :mesh (+ +mesh_hull (!)) verts (first +hull_files))) (hull-meshes))
 	(each (lambda (verts) (. render :mesh (+ +mesh_turret (!)) verts (first +turret_files))) *turret_meshes*)
 	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (slice *turret_meshes* 0 +battery_meshes)))
-	(defq solids (section-solids (setq ring_look (section-look))))
+	(defq look (section-look) solids (section-solids look))
+	(setq ring_bases (section-bases look))
 	(setq ring_box (vec-bounds-box (apply (const cat) solids) 3)
 		hulls (Station-hulls part_meshes solids (ships-solids) +stalk_wide (+ +spindle_half +stalk_near)))
 	(setq mesh_boxes (map (# (vec-bounds-box (nums-convert %0 (doubles)) (const (+ +station_vert_size 3))))
 		(cat part_meshes battery_meshes)))
 	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)
 	(. render :mesh +mesh_streak (particle-streak-mesh) +particle_reversed_vertex)
-	(. render :mesh +mesh_section (block-leaf-mesh) (first +section_files))
 	(setq trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life)
 		debris (Particles (list +mesh_dust) +debris_life)
 		sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life)

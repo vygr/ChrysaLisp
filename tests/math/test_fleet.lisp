@@ -34,8 +34,9 @@
 	(map tfl-count (list +part_spindle +part_hub +part_port +part_solar +part_clamp)))
 
 ;how thick a blast door is, half how deep the corvette's forward hull, and
-;how far a missile's blast reaches, metres
-(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20))
+;how far a missile's blast reaches and twice that, metres; and how many
+;frames a second
+(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_rate (n2d 60))
 
 ;a block of hull, of any size, is all there: of each kind of leaf as
 ;much as the face it is of, every leaf within the hull and its collar, a
@@ -69,6 +70,33 @@
 	(list (list "a corvette's forward hull" 12 7 (const (n2d 18)) +tfl_deep (const (n2d 67)) (list +tfl_deep) (const (n2d 1.5)))
 		(list "a bigger ship's" 16 10 (const (n2d 45)) (const (n2d 35)) (const (n2d 120)) (list +tfl_20 (const (n2d 35)) (const (n2d 50))) +double_2)
 		(list "one with no deck nor collar" 3 4 +double_4 +double_4 +double_10 '() +double_0)))
+
+;a section of the ring furnished: its skin the bare one's, every use's
+;leaves of shapes there are and in its hull, and a tree moved round the
+;ring the one made there
+(defq tfl_look (section-look) tfl_bases (section-bases tfl_look) tfl_garden '(:garden :lounge) tfl_ring_block (section-block tfl_garden 2))
+(assert-true "a furnished section looks as a bare one" (eql (str (block-seen (block-storeys (section-block) +double_0 +double_1))) (str (block-seen (block-storeys tfl_ring_block +double_0 +double_1)))))
+(assert-true "every leaf of it of a shape there is" (every (lambda ((keys &ignore)) (every (# (find %0 +section_keys)) keys)) tfl_bases))
+(assert-true "each use its own" (nql (str (first (first tfl_bases))) (str (first (second tfl_bases)))))
+(defun tfl-flat (x0 id)
+	; (tfl-flat x0 id) -> flat
+	(bind '(& & (flat) &ignore) (wreck-tree (list (list :mass '() 0 :nil :nil (block-storeys tfl_ring_block x0 id))) (list (block-cuts tfl_ring_block x0))))
+	(cat flat (list (floats))))
+(defun tfl-same? (a b)
+	; (tfl-same? a b) -> :t | :nil
+	;are two trees the same, their numbers a hair off at most
+	(defq a (flatten a) b (flatten b))
+	(and (= (length a) (length b)) (every (lambda (u v)
+			(cond
+				((and (seq? u) (nempty? u)) (and (= (length u) (length v))
+					(< (reduce (const max) (nums-abs (nums-sub (nums-convert u (doubles)) (nums-convert v (doubles))))) (const (n2d 0.001)))))
+				((eql (str u) (str v))))) a b)))
+(assert-true "a tree moved is the one made there" (tfl-same? (wreck-tree-moved (tfl-flat +double_0 +double_1) (doubles +section_long +double_0 +double_0) +double_2)
+	(tfl-flat +section_long +double_3)))
+(defq tfl_ring (. (. (Section-wreck :nil '("" "") 2000 0 tfl_bases) :shots +double_9) :build))
+(. tfl_ring :blast (doubles (* +section_long +double_1/2) (const (n2d 25)) +tfl_40) +tfl_20)
+(times 40 (. tfl_ring :step (const (/ +double_1 +tfl_rate)) (/ (n2d (!)) +tfl_rate)))
+(assert-true "a section shot open, its furniture loose, within the budget" (< 0 (length (get :moving tfl_ring)) 600))
 
 ;the corvette's forward hull furnished: every compartment's fittings in
 ;the hull, of shapes there are, none of them drawn while it is whole, a
@@ -262,7 +290,7 @@
 (assert-true "a section's hulls closed, every triangle" (every (lambda ((runs extras))
 		(every (# (= 0 (% (length %0) 9))) (cat runs extras))) (first (list (vessel-solids tfl_ship)))))
 (assert-true "the nose narrower than what is behind it" (every (const <) (section-scales (elem-get tfl_ship +corvette_prow) +double_0)
-	(section-scales (elem-get tfl_ship +corvette_prow) (const (n2d 40)))))
+	(section-scales (elem-get tfl_ship +corvette_prow) +tfl_40)))
 
 (defun tfl-standing (hull)
 	; (tfl-standing hull) -> (num ...)
@@ -271,7 +299,7 @@
 
 (defun tfl-steps (hull n)
 	; (tfl-steps hull n) -> hull
-	(times n (. hull :step (const (/ +double_1 (n2d 60))) (/ (n2d (!)) (const (n2d 60)))))
+	(times n (. hull :step (const (/ +double_1 +tfl_rate)) (/ (n2d (!)) +tfl_rate)))
 	hull)
 ;a ship not shot at stands whole; shot, the sections the blast does not
 ;reach are as they were; and an engine with nothing left of what held it
@@ -358,7 +386,6 @@
 ;what comes loose of a ship meets the station and the ships as walls: a
 ;plate thrown at the pad of the clamp its ship is docked at, edge on, on
 ;its corner, flat and spinning, is never in it, and goes back off it
-(defq +tfl_40 (n2d 40))
 (defq tfl_solids (list (vessel-solids (corvette-sections 5))))
 (defq tfl_hulls (Station-hulls (station-meshes) (section-solids (section-look))
 		(map (# (list (first tfl_solids) %0)) (corvette-berths +hulls_frame)) +tfl_40 (const (n2d 1000)))
@@ -441,7 +468,7 @@
 
 ;turning: no faster than its type, never lower than is clear, and round
 ;the long way from what it can not face
-(defq tfl_wall (tfl-free +lift_least) tfl_dt (const (/ +double_1 (const (n2d 60)))))
+(defq tfl_wall (tfl-free +lift_least) tfl_dt (const (/ +double_1 +tfl_rate)))
 (each! (lambda () (elem-set tfl_wall (!) (const (n2d 0.8)))) '() 6 10)
 (each! (lambda () (elem-set tfl_wall (!) +double_2)) '() 20 24)
 (defq tfl_wall (battery-between tfl_wall) tfl_b (tfl-battery +gun_point tfl_wall) tfl_rate (elem-get (elem-get +gun_types +gun_point) +gun_type_rate)
@@ -486,7 +513,7 @@
 		;its mark at the target itself, not by it
 		(elem-set b +battery_mark tfl_0))
 	(list b shots))
-(defq tfl_target (doubles +tfl_most (const (n2d 500)) (const (n2d -300))) tfl_vel (doubles (const (n2d 60)) +double_0 (const (n2d 40))))
+(defq tfl_target (doubles +tfl_most (const (n2d 500)) (const (n2d -300))) tfl_vel (doubles +tfl_rate +double_0 +tfl_40))
 (each (lambda (vel what)
 		(bind '(b shots) (tfl-track tfl_target vel 600))
 		(bind '(from way) (first (battery-muzzles b tfl_0 (quat-unity))))

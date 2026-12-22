@@ -189,6 +189,27 @@
 		nodes cuts))
 	(list keys names masses snames))
 
+(defun wreck-tree-moved (flat by id)
+	; (wreck-tree-moved flat by id) -> flat
+	;a mass's tree made flat, (wreck-tree)'s, so far over and of so much
+	;higher a number, what is the same in both shared: many alike are one
+	;made and the rest moved. It and its look while whole, if it has one,
+	;as seen far off
+	(bind '(bufs hidden secs sl lohi boxes lkeys lplaces (floors perim ni nj square slabs) runs shown srows sboxes &rest seen) flat)
+	(defq twice (cat by by) on (fill (floats) +inst_size +float_0)
+		over (lambda (v step)
+			;step added to each run of its length
+			(if (empty? v) v
+				(defq all (cat step))
+				(while (< (length all) (length v)) (setq all (cat all all)))
+				(nums-add v (slice all 0 (length v))))))
+	(each (lambda (at i) (elem-set on at (n2f (elem-get by i)))) (list +inst_x +inst_y +inst_z +inst_ux +inst_uy +inst_uz) '(0 1 2 0 1 2))
+	(elem-set on +inst_id (n2f id))
+	(cat (list (map (# (over %0 on)) bufs) (over hidden on) secs sl (over lohi twice) (over boxes (nums-convert twice (floats))) lkeys lplaces
+			(list floors perim ni nj (nums-add square (doubles (first by) (third by) +double_0 +double_0)) (over slabs twice))
+			runs (cat shown) srows (map (lambda (box) (if box (map (# (nums-add %0 by)) box))) sboxes))
+		(map (lambda (far) (if (list? far) (map (lambda ((key insts)) (list key (over insts on))) far) (over far on))) seen)))
+
 ;module
-(export-symbols '(wreck-inst wreck-mask wreck-join wreck-tree))
+(export-symbols '(wreck-inst wreck-mask wreck-join wreck-tree wreck-tree-moved))
 (env-pop)

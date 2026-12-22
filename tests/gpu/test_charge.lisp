@@ -3,7 +3,7 @@
 (import "lib/gpu/charge.inc")
 
 ;a shot a quarter of it, one a second, back after two at a half a second
-(defq +ch_after (n2d 1.5) +ch_near (n2d 0.0001) ch_gun (Charge +double_1/4 +double_1 +double_2 +double_1/2))
+(defq +ch_after (n2d 1.5) +ch_pixel (n2d 0.001) +ch_near (n2d 0.0001) ch_gun (Charge +double_1/4 +double_1 +double_2 +double_1/2))
 (assert-eq "full" +double_1 (get :level ch_gun))
 (assert-true "ready" (. ch_gun :ready? +double_0))
 (. ch_gun :spend +double_0)
@@ -22,9 +22,13 @@
 ;the gauges: full, a red, an amber and a green; empty, all dark
 (defq ch_bars (lambda (a b) (charge-bars (list a b) 1 +bar_files :nil (const (doubles +double_0 +double_0 +double_0))
 	(const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0)) (const (doubles +double_0 +double_0 +double_-1))
-	(const (n2d 0.001)) +double_1 +double_1/2 +double_2)))
+	+ch_pixel +double_1 +double_1/2 +double_2)))
 (assert-eq "full" 6 (length (ch_bars +double_1 +double_1)))
 (assert-eq "empty" 2 (length (ch_bars +double_0 +double_0)))
+(defq ch_more (lambda (c) (length (charge-bars (list +double_1 +double_1 c) 1 +bar_files :nil (const (doubles +double_0 +double_0 +double_0))
+	(const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0)) (const (doubles +double_0 +double_0 +double_-1))
+	+ch_pixel +double_1 +double_1/2 +double_2))))
+(assert-list-eq "a third in the middle, none of it, some and all" '(7 8 7) (map ch_more (list +double_0 +double_1/2 +double_1)))
 (assert-eq "a third, and full" 6 (length (ch_bars +double_1/3 +double_1)))
 
 ;the sight: four arms round where a way goes, none over it, as far ahead
@@ -32,7 +36,7 @@
 (defq ch_places (lambda (way)
 	(map (# (defq m (second (first (second %0)))) (doubles (elem-get m 3) (elem-get m 7) (elem-get m 11)))
 		(gun-sight way 1 +bar_files :nil (const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_1 +double_0 +double_0))
-			(const (doubles +double_0 +double_1 +double_0)) (const (doubles +double_0 +double_0 +double_-1)) (const (n2d 0.001)) +double_2)))
+			(const (doubles +double_0 +double_1 +double_0)) (const (doubles +double_0 +double_0 +double_-1)) +ch_pixel +double_2)))
 	ch_mid (ch_places (const (doubles +double_0 +double_0 +double_-1)))
 	ch_edge (ch_places (const (doubles +double_1 +double_1/2 +double_-1))))
 (assert-eq "four arms" 4 (length ch_mid))

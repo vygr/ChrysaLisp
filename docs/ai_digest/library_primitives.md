@@ -1944,6 +1944,8 @@ is hit, then its parts, on a `Physics` world of its own, held up or not.
 
 	*	`(wreck-tree nodes cuts) -> (keys names masses snames)`
 
+	*	`(wreck-tree-moved flat by id) -> flat`
+
 	*	`(wreck-inst at turn size kind id start u0 v0 ci cj) -> doubles`
 
 Detail: `docs/lisp/wreck.md`.
@@ -2363,7 +2365,7 @@ CPU of a node that has none.
 *	**`Charge`** / **`charge-bars`** / **`gun-sight`** / **`shot-vel`**: What
 	limits how fast a gun fires, a shot taking so much of it and it coming
 	back once the gun is still, the gauges of a pair along the top of the
-	view, the sight, four arms round where a shot goes, and a shot's
+	view and of what is gathered between them, the sight, four arms round where a shot goes, and a shot's
 	velocity from a gun beside the eye through what the sight is on,
 	`lib/gpu/charge.inc`.
 

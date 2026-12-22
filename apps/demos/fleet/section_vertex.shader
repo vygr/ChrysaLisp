@@ -1,7 +1,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Fleet, a leaf of a section of the ring as what can be wrecked,
 ; ./section.inc, a vertex shader for ./station_lit.shader: a box of
-; (section-leaf-mesh), a corner where it is, 1, and its normal, placed
+; (block-leaf-mesh), or a shape of ./fittings.inc, a corner where it is,
+; 1, or 2 and the kind of its face, and its normal, placed
 ; by its instance as lib/wreck/ keeps it, in the ring's frame, then bent
 ; back round onto the ring, ./section_bend.shader. Its panels laid in
 ; metres by where it stood and the way it faced, so they go with it as
@@ -48,8 +49,12 @@
 		stood (+ (:xyz start) (quat-turn q0 l)) n0 (quat-turn q0 normal))
 	;along it from where its section starts, its number one more than the
 	;section's, but on a face across the ring, a bulkhead, up it
+	(defq kind (if (> (:w position) 1.5) (- (:w position) 2.0) (hull-kind n0 (:w size))) moved (if (> (length (- (:xyz at) (:xyz start))) 0.05) 0.25 0.0))
 	(setq marks (vec3 (if (> (abs (:x n0)) 0.9) (:y stood) (* (- (/ (:x stood) ring_out) (* (- (:w at) 1.0) ring_arc)) ring_mid))
-		(hull-round stood n0 (:x own) (:y own) hull_mid hull_cut hull_step) (+ (hull-kind n0 (:w size)) (if (> (length (- (:xyz at) (:xyz start))) 0.05) 0.25 0.0))))
+		(hull-round stood n0 (:x own) (:y own) hull_mid hull_cut hull_step) (+ kind moved)))
+	;a face inside by where it is on its leaf
+	(if (> kind 9.5)
+		(setq marks (vec3 (if (> (abs (:x normal)) 0.9) (:z l) (:x l)) (if (< (abs (:y normal)) 0.9) (:y l) (:z l)) (+ kind moved))))
 	;where it is in the frame, then bent round onto the ring, and the ways
 	;out from the axis and round it there
 	(defq p (- (+ (:xyz at) (quat-turn turn l)) (vec3 0.0 drop 0.0)) a (+ ring_angle (/ (:x p) ring_out))

@@ -19,10 +19,11 @@
 
 ;the kinds of a face inside, ./station_lit.shader's, all lit by the
 ;strips while the power is on: a screen and a strip, which shine, then
-;gloss white, bare steel, the red of a seat and black; and what an energy
-;cell holds, that shines of itself, on or off its ship
+;gloss white, bare steel, the red of a seat and black; what an energy
+;cell holds, that shines of itself, on or off its ship; and green, of
+;what grows
 (enums +face 10
-	(enum screen strip white steel red dark cell))
+	(enum screen strip white steel red dark cell green))
 
 ;a block: its bays along and across, how many storeys, half its width and
 ;its depth, its chamfer and how long it is, how thick a wall and a floor

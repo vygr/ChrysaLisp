@@ -17,14 +17,19 @@
 ; the same, (section-solids).
 ;
 ; It is a block of hull, ./block.inc, as the ships are built of, its
-; storeys: the outer face, its chamfers the walls, then two decks, ports
+; storeys: the outer face, its chamfers the walls, then four decks, ports
 ; down their side walls, then the inner face, its chamfers the walls; lit
 ; as the station's hull is, ./station_lit.shader, its panels laid as there.
+; People stand on it feet out: a hall on the outer face, the decks over it,
+; each a passage round the ring with compartments either side,
+; ./fittings.inc, blast doors at its ends. A section is of one use, homes,
+; gardens, stores, works or control, +section_uses, its tree made once for
+; each, (section-bases), and moved round to where each section is.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/quaternion.inc")
 (import "apps/demos/fleet/station.inc")
-(import "./block.inc")
+(import "./fittings.inc")
 (import "lib/wreck/tree.inc")
 (import "lib/wreck/wreck.inc")
 
@@ -34,7 +39,7 @@
 ;its outer face's radius, its length round there and the ring's, its
 ;height; the bays round it and across it, how long and wide each is, a
 ;chamfer as wide as a bay across; how many storeys; and what it is of, a
-;block of hull, ./block.inc, laid flat: one deck at its middle, its collar the
+;block of hull, ./block.inc, laid flat, (section-block): its decks a port panel high each, its collar the
 ;station's at the ring's middle as long round the outer face, and how
 ;many panels a bay of a wall of ports and of the outer and inner faces
 ;is cut into each way, the station's paint's, a port panel half a storey
@@ -44,10 +49,12 @@
 	+section_ni 18 +section_nj 10 +section_bay_x (/ +section_long (n2d +section_ni))
 	+section_bay_z (/ (* +double_2 +ring_half_wide) (n2d +section_nj))
 	+section_round (* +double_2pi +section_out) +section_z0 (neg +ring_half_wide)
-	+section_floors 4 +section_perim (* 2 (+ +section_ni +section_nj)) +section_n (* +section_ni +section_nj)
-	+section_block `',(block-make +section_ni +section_nj +ring_half_wide +ring_half_deep +section_long
-		(n2d 0.6) +double_6 (list +ring_half_deep) (* +collar_long (/ +section_out +ring_radius)) +collar_more
-		+kind_windows '(3 2 1) '(2 1 2))
+	+section_floors 6 +section_perim (* 2 (+ +section_ni +section_nj)) +section_n (* +section_ni +section_nj)
+	+section_deck (/ (- +ring_half_deep +ring_chamfer) +double_2)
+	;what the compartments of a section are, by its use, and the shapes of
+	;all its leaves by their keys
+	+section_uses ''((:bridge :quarters :lounge) (:quarters :galley :lounge) (:garden :lounge :galley) (:stores :stores :engine) (:engine :weapons :stores) (:quarters :lounge :garden))
+	+section_keys `',(cat (list +block_key) (fit-keys))
 	;how far round what is near a place may be laid out from it, one near
 	;the start of the ring's frame, one near its end, any other
 	+section_ahead `'(,+double_0 ,+section_round) +section_behind `'(,+double_0 ,(neg +section_round)) +section_here `'(,+double_0)
@@ -59,6 +66,14 @@
 	+section_solid (* +section_bay_x +double_2)
 	+section_lost (n2d 600) +section_small +double_3
 	+section_gravity (doubles +double_0 (neg (* +ring_turn +ring_turn +section_out)) +double_0))
+
+(defun section-block (&optional rooms seed)
+	; (section-block [rooms seed]) -> block
+	;a section's block of hull, furnished with compartments of the kinds
+	;rooms by a seed, or bare, its skin the same either way
+	(block-make +section_ni +section_nj +ring_half_wide +ring_half_deep +section_long
+		(const (n2d 0.6)) +double_6 (map! (# (+ +ring_half_deep (* (n2d (- (!) 1)) +section_deck))) '() 0 3) (const (* +collar_long (/ +section_out +ring_radius))) +collar_more
+		+kind_windows '(3 1 1) '(2 1 2) (if rooms (fit-rooms rooms seed)) (if rooms (const fit-strip)) (if rooms (const fit-deck))))
 
 ;the bays of a section's inner face under its spoke, numbered as its
 ;cells are, (:anchors): those its width round, at the inner face, and its
@@ -90,7 +105,7 @@
 	;leaves that are seen then, joined, (wreck-join), along the axis alone:
 	;round it they bend, and up it a wall's narrow as they go in, so one as
 	;tall as two would have its paint laid a hair off theirs
-	(wreck-join (block-seen (block-storeys +section_block +double_0 +double_1)) '(2)))
+	(wreck-join (block-seen (block-storeys (section-block) +double_0 +double_1)) '(2)))
 
 (defun section-solids (look)
 	; (section-solids look) -> (doubles ...)
@@ -111,19 +126,29 @@
 		look)
 	(map (# (apply (const cat) %0)) (filter (const nempty?) solids)))
 
-(defun section-tree (k look)
-	; (section-tree k look) -> (mass (keys names sheets masses snames))
-	;section k's mass and its tree made flat, (wreck-tree), how it is cut
-	;into storeys and bays, nothing of it seen far off as its own, and as
-	;it is drawn while whole: look, the first's, so far round
-	(defq id (n2d (inc k)) x0 (* (n2d k) +section_long) x1 (+ x0 +section_long) on (fill (doubles) +inst_size +double_0))
-	(elem-set on +inst_x x0) (elem-set on +inst_ux x0) (elem-set on +inst_id (n2d k))
-	(bind '(keys names masses snames) (wreck-tree
-		(list (list :mass '() 0 :nil :nil (block-storeys +section_block x0 id)))
-		(list (block-cuts +section_block x0))))
-	(each (# (push %0 (floats) (list (list +block_key (nums-convert (apply (const cat) (map (# (nums-add %0 on)) look)) (floats)))))) masses)
-	(list (list x0 +section_z0 x1 +ring_half_wide +double_0 +section_high +section_kind id)
-		(list keys names '() masses snames)))
+(defun section-bases (look)
+	; (section-bases look) -> (tree ...)
+	;the tree of the first section, made flat, (wreck-tree), for each use of
+	;one, +section_uses, how it is cut into storeys and bays, nothing of it
+	;seen far off as its own, and as it is drawn while whole, look
+	(map (lambda (rooms)
+			(defq block (section-block rooms (!)))
+			(bind '(keys names masses snames) (wreck-tree
+				(list (list :mass '() 0 :nil :nil (block-storeys block +double_0 +double_1)))
+				(list (block-cuts block +double_0))))
+			(task-slice)
+			(each (# (push %0 (floats) (list (list +block_key (nums-convert (apply (const cat) look) (floats)))))) masses)
+			(list keys names '() masses snames))
+		+section_uses))
+
+(defun section-tree (k bases)
+	; (section-tree k bases) -> (mass tree)
+	;section k's mass and its tree, that of the base of its use moved so far
+	;round
+	(defq x0 (* (n2d k) +section_long))
+	(bind '(keys names sheets (flat) snames) (elem-get bases (% k (length bases))))
+	(list (list x0 +section_z0 (+ x0 +section_long) +ring_half_wide +double_0 +section_high +section_kind (n2d (inc k)))
+		(list keys names sheets (list (wreck-tree-moved flat (doubles x0 +double_0 +double_0) (n2d k))) snames)))
 
 (defun section-pull (p v)
 	; (section-pull p v) -> acceleration
@@ -135,11 +160,12 @@
 		(neg (+ (* (const (* +ring_turn +ring_turn)) (- +section_out (second p))) (* (const (* +double_2 +ring_turn)) (first v))))
 		+double_0))
 
-(defclass Section-wreck (render files ids mesh look) (Wreck render ids (first files) (exec `(lambda (key) ,mesh)))
-	; (Section-wreck render files ids mesh look) -> wreck
-	;the sections of the ring, their leaves all of the one mesh, made live
-	;by (:build), each while whole drawn as look, (section-look)
-	(def this :look look)
+(defclass Section-wreck (render files ids mesh bases) (Wreck render ids (first files) (exec `(lambda (key) (+ ,mesh (ifn (find key ,+section_keys) 0)))))
+	; (Section-wreck render files ids mesh bases) -> wreck
+	;the sections of the ring, their leaves' shapes the meshes from mesh on,
+	;as (hull-meshes), made live by (:build), each of its use's base,
+	;(section-bases)
+	(def this :bases bases)
 
 	(defmethod :aim_small () +section_small)
 
@@ -204,7 +230,7 @@
 		(. this :floor :nil +section_lost)
 		(. this :gravity +section_gravity (const section-pull))
 		(times +ring_sections
-			(bind '(mass tree) (section-tree (!) (get :look this)))
+			(bind '(mass tree) (section-tree (!) (get :bases this)))
 			(. this :make-tree (list mass) tree))
 		;to be drawn before the first step
 		(. this :batches))
@@ -234,6 +260,6 @@
 	(doubles round (- +section_out (sqrt (+ (* px px) (* py py)))) (nums-dot at z)))
 
 ;module
-(export-symbols '(section-look section-solids section-world section-way section-frame +section_out +section_long +section_round +section_high))
+(export-symbols '(+section_keys section-block section-look section-bases section-solids section-world section-way section-frame +section_out +section_long +section_round +section_high))
 (export-classes '(Section-wreck))
 (env-pop)
