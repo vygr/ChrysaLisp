@@ -8,7 +8,9 @@
 ; light the land is lit by and casts shadows from goes from the sun to
 ; the moon and back across dusk and dawn, so shadows are of the moon by
 ; night, and its colour is warm by day, red at the ends and cool white
-; by night; the sky's sun and the moon's phase are the sun's.
+; by night; the sky's sun and the moon's phase are the sun's. (Day) is
+; where an app's day is as it goes on, and the slider that shows it and
+; that a hand moves it by.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
@@ -34,6 +36,11 @@
 	+light_day ''(1.0 1.0 1.0) +light_night ''(0.24 0.29 0.44) +light_dusk ''(1.0 0.68 0.48)
 	+shine_day ''(1.0 0.94 0.80) +shine_night ''(0.80 0.90 1.15) +shine_dusk ''(1.25 0.60 0.30))
 
+(defun day-round (at total)
+	; (day-round at total) -> at
+	;a time brought round into a day, from 0 up to total
+	(- at (* total (floor (/ at total)))))
+
 (defun day-colour (rgb)
 	; (day-colour rgb) -> doubles
 	(apply (const doubles) (map (const n2d) rgb)))
@@ -55,8 +62,7 @@
 	;sun, the way to the moon, the way the light comes from, the sun's or
 	;the moon's, the colours of the haze, the sky above, the light on the
 	;land and how it shines, and how much it is night, 0 to 1
-	(setq at (- at (* +day_total (n2d (n2i (/ at +day_total))))))
-	(if (< at +double_0) (setq at (+ at +day_total)))
+	(setq at (day-round at +day_total))
 	(defq d +double_0 g +double_0 e +double_0)
 	(cond
 		((< at +day_long)
@@ -83,14 +89,12 @@
 		(day-mix +shine_day +shine_night +shine_dusk d k)
 		d))
 
-;module
 (defun day-clock (at)
 	; (day-clock at) -> minutes
 	;the day so many seconds into it as a clock's time, minutes past
 	;midnight: its day 07:00 to 19:00, dusk to 21:00, night to 05:00 and
 	;dawn to 07:00
-	(setq at (- at (* +day_total (n2d (n2i (/ at +day_total))))))
-	(if (< at +double_0) (setq at (+ at +day_total)))
+	(setq at (day-round at +day_total))
 	(bind '(from long start span) (cond
 		((< at +day_long) (list +double_0 +day_long 420 720))
 		((< at (+ +day_long +dusk_long)) (list +day_long +dusk_long 1140 120))
@@ -98,5 +102,42 @@
 		((list (+ +day_long +dusk_long +night_long) +dawn_long 300 120))))
 	(% (+ start (n2i (/ (* (- at from) (n2d span)) long))) 1440))
 
+(defclass Day (slider start slow &optional total) :nil
+	; (Day slider start slow [total]) -> day
+	;where a day is as an app goes on, and the slider of it, of +day_steps
+	;steps, that shows it and that a hand moves it by. It started at start,
+	;and goes slow times slower than the app's seconds: of (day-state)'s
+	;day, or one of its own, total long, once round
+	(def this :slider slider :start start :at start :slow slow :total (ifn total +day_total)
+		:seconds +double_0 :dragged 0)
+
+	(defmethod :at ()
+		; (. day :at) -> at
+		;where it was last, (:tick)
+		(get :at this))
+
+	(defmethod :tick (seconds)
+		; (. day :tick seconds) -> at
+		;where it is so many seconds on from when the app began, and its
+		;slider put there, unless a hand has had it in the last second
+		(raise :slider :total)
+		(defq at (day-round (+ (/ seconds (get :slow this)) (get :start this)) total)
+			step (n2i (/ (* at +day_steps) total)))
+		(def this :seconds seconds :at at)
+		(and (> (- (pii-time) (get :dragged this)) 1000000) (/= (get :value slider) step)
+			(def (. slider :dirty) :value step))
+		at)
+
+	(defmethod :drag ()
+		; (. day :drag) -> day
+		;a hand has moved its slider: it goes on from there
+		(def this :dragged (pii-time)
+			:start (- (/ (* (n2d (get :value (get :slider this))) (get :total this)) +day_steps)
+				(/ (get :seconds this) (get :slow this))))
+		this)
+	)
+
+;module
 (export-symbols '(day-state day-clock))
+(export-classes '(Day))
 (env-pop)

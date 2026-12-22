@@ -280,10 +280,10 @@
 	eye (doubles +double_0 +double_0 +double_0) forward (doubles +double_0 +double_0 +double_1)
 	right (doubles +double_1 +double_0 +double_0) up (doubles +double_0 +double_1 +double_0)
 	;the day: how many times slower it goes than lib/gpu/day.inc's, so the
-	;light is much the same for a lap; where in it it started, where it is,
-	;when a hand last had its slider, and what it is, (day-state)
+	;light is much the same for a lap; where in it it is, (Day), and what
+	;it is, (day-state)
 	+day_slow (n2d 8)
-	day_start +double_0 day_at +double_0 day_dragged 0
+	day :nil
 	sun_at (doubles +double_0 +double_1 +double_0) moon_way (doubles +double_0 +double_1 +double_0)
 	sun sun_at haze (doubles +double_1 +double_1 +double_1) above haze daylight haze shine haze night +double_0
 	select :nil id :t render :nil jobs :nil frames 0 since (pii-time) began (pii-time) moved (pii-time)
@@ -802,7 +802,7 @@
 		((or (eql mode :train) (not my_cast) (not riding)) (watch-poll my_run))
 		(:t (setq my_clock (+ my_clock dt))
 			(cast-laps my_cast (elem-get race +race_cars) my_clock)
-			(cast-frame my_cast race my_clock (day-clock day_at)))))
+			(cast-frame my_cast race my_clock (day-clock (. day :at))))))
 
 (defun live-colours (argb)
 	; (live-colours argb) -> floats
@@ -1181,14 +1181,8 @@
 
 (defun day-now (seconds)
 	; (day-now seconds)
-	;the day as it is, so many seconds on from where it started, slowed; the
-	;slider where it is, unless a hand has had it in the last second
-	(defq at (+ (/ seconds +day_slow) day_start) at (- at (* +day_total (n2d (n2i (/ at +day_total))))))
-	(setq day_at at)
-	(and (> (- (pii-time) day_dragged) 1000000)
-		(/= (get :value *day*) (defq v (n2i (/ (* at +day_steps) +day_total))))
-		(def (. *day* :dirty) :value v))
-	(bind '(s m l h a d sh n) (day-state at))
+	;the day as it is, so many seconds on from where it started, slowed
+	(bind '(s m l h a d sh n) (day-state (. day :tick seconds)))
 	(setq sun_at s moon_way m sun l haze h above a daylight d shine sh night n))
 
 (defun sounds-open ()
@@ -1880,7 +1874,7 @@
 		:size (cat (str (first size)) " " (str (second size))) :at (config-metres me_at)
 		:sample (if circuit (config-sample circuit) -1)
 		:land (join land_drawn ",")
-		:zoom zoom :music music_on :day (n2i day_at)
+		:zoom zoom :music music_on :day (n2i (. day :at))
 		:ride (if circuit (n2i (- ride (* (. circuit :find :length) (floor (/ ride (. circuit :find :length)))))) -1)
 		:riding riding :mode mode :detail_cpu (. (. detail :cpu) :rung) :detail_gpu (. (. detail :gpu) :rung))
 	(config-keep +config_file *config*))
@@ -1950,7 +1944,7 @@
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
 	(config-load)
-	(setq day_start (n2d (. *config* :find :day))
+	(setq day (Day *day* (n2d (. *config* :find :day)) +day_slow)
 		detail (Details (dec (length +cpu_rungs)) (dec (length +gpu_rungs))
 			(. *config* :find :detail_cpu) (. *config* :find :detail_gpu) +detail_under +detail_over))
 	(detail-set)
@@ -2028,10 +2022,7 @@
 							(circuit-set name)))
 					((= id +event_prev) (. music :move -1))
 					((= id +event_next) (. music :move 1))
-					((= id +event_day)
-						(setq day_dragged (pii-time)
-							day_start (- (/ (* (n2d (get :value *day*)) +day_total) +day_steps)
-								(/ (n2d (- (pii-time) began)) (* +second +day_slow)))))
+					((= id +event_day) (. day :drag))
 					((= id +event_ride)
 						(setq riding (not riding))
 						;held, the engine halts at once; let go, it pulls away

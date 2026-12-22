@@ -15,6 +15,7 @@
 (import "lib/gpu/bolts.inc")
 (import "lib/gpu/lights.inc")
 (import "lib/gpu/sun.inc")
+(import "lib/gpu/day.inc")
 (import "apps/demos/fleet/station.inc")
 (import "apps/demos/fleet/section.inc")
 (import "apps/demos/fleet/corvette.inc")
@@ -287,11 +288,11 @@
 	;(name-vals)
 	name_sheet :nil name_widths :nil name_high 0 name_vals (list)
 	planet_way (vec-norm (nums-scale pillars_at +double_-1))
-	;the time: as it goes once round, in +day_long seconds, the fleet goes
-	;round its orbit, seen as the sun going round the sky, from where
+	;the time, 0 to 1: as it goes once round, in +day_slow seconds, the
+	;fleet goes round its orbit, seen as the sun going round the sky, from where
 	;Space has it, behind the planet and back, about the way across the
-	;two, and the planet turns +planet_turns times; the slider's steps
-	+day_long (n2d 1800) +day_steps (n2d 1000)
+	;two, and the planet turns +planet_turns times, (Day)
+	+day_slow (n2d 1800) day :nil
 	sun_axis (vec-norm (vec-cross-3d sun_at planet_way))
 	;the station's frame, held still: the ways across, along and up its
 	;axis, from the planet, right handed, and the turn from the world into
@@ -324,7 +325,7 @@
 	;its three great storms, each a way out in its map's frame and its
 	;radius, radians, as the bake has them
 	*storm_radii* (list (const (n2d 0.32)) (const (n2d 0.26)) +double_1/5) storm_vals '()
-	day_start +double_0 day_at +double_0 day_dragged 0 sun_way sun_at
+	sun_way sun_at
 	;the seconds since the app began, as the frame being drawn has them
 	seconds_now +double_0
 	;the sky's map, of all of it, and its size in pixels
@@ -912,15 +913,9 @@
 
 (defun day-now (seconds)
 	; (day-now seconds)
-	;the time as it is, so many seconds on from where it started; the
-	;slider where it is, unless a hand has had it in the last second; and
-	;the way to the sun of it
-	(defq at (+ (/ seconds +day_long) day_start))
-	(setq day_at (- at (floor at)))
-	(and (> (- (pii-time) day_dragged) 1000000)
-		(/= (get :value *day*) (defq v (n2i (* day_at +day_steps))))
-		(def (. *day* :dirty) :value v))
-	(setq sun_way (quat-vec3-rot (quat-axis-angle sun_axis (* +double_2pi day_at)) sun_at))
+	;the time as it is, so many seconds on from where it started, and the
+	;way to the sun of it
+	(setq sun_way (quat-vec3-rot (quat-axis-angle sun_axis (* +double_2pi (. day :tick seconds))) sun_at))
 	(if hulls (. hulls :sun (quat-vec3-rot station_back sun_way))))
 
 (defun planet-face-vals ()
@@ -929,9 +924,9 @@
 	;mirrors it: its pole, and the way out at its longitude 0, turned as far
 	;as the time has turned it, the clock of its weather, 0 to 1, its
 	;storms, and the sizes of its maps and the sky's
-	(defq base (vec-norm (vec-cross-3d pole planet_way)) clock (* day_at +cloud_cycles))
+	(defq base (vec-norm (vec-cross-3d pole planet_way)) clock (* (. day :at) +cloud_cycles))
 	(list (list 'pole pole) (list 'cloud_clock (- clock (floor clock))) (first storm_vals) (second storm_vals) (third storm_vals)
-		(list 'meridian (quat-vec3-rot (quat-axis-angle pole (+ meridian_at (* +double_2pi +planet_turns day_at))) base))
+		(list 'meridian (quat-vec3-rot (quat-axis-angle pole (+ meridian_at (* +double_2pi +planet_turns (. day :at)))) base))
 		(list 'sky_pixels sky_pixels) (list 'planet_pixels planet_pixels) (list 'cloud_pixels cloud_pixels)))
 
 (defun planet-vals ()
@@ -1468,7 +1463,7 @@
 (defun config-save ()
 	;the place, so it goes on from there, and what was seen
 	(apply (const scatter) (cat (list *config*) (seen-now)))
-	(scatter *config* :name name :mode mode :flying flying :day (n2i (* day_at +thousand)) :zoom zoom :music music_on :gpu_rung (. (. ladder :gpu) :rung)
+	(scatter *config* :name name :mode mode :flying flying :day (n2i (* (. day :at) +thousand)) :zoom zoom :music music_on :gpu_rung (. (. ladder :gpu) :rung)
 		:place (defq place (place-now)))
 	(setq kept (str place) kept_at (pii-time))
 	(config-keep +config_file *config*))
@@ -1536,7 +1531,7 @@
 	(setq ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))
 		mode (if (find (. *config* :find :mode) modes) (. *config* :find :mode) :manual)
-		flying (. *config* :find :flying) day_start (/ (n2d (. *config* :find :day)) +thousand))
+		flying (. *config* :find :flying) day (Day *day* (/ (n2d (. *config* :find :day)) +thousand) +day_slow +double_1))
 	(. *mode* :set_selected (find mode modes))
 	(fly-show)
 	(name-set (. *config* :find :name))
@@ -1602,9 +1597,7 @@
 						(setq flying (not flying))
 						(fly-show)
 						(config-save))
-					((= id +event_day)
-						(setq day_dragged (pii-time)
-							day_start (- (/ (n2d (get :value *day*)) +day_steps) (/ (n2d (- (pii-time) began)) (* +second +day_long)))))
+					((= id +event_day) (. day :drag))
 					((= id +event_mode)
 						(setq mode (elem-get modes (. *mode* :get_selected))))
 					((= id +event_prev) (. music :move -1))
@@ -1660,7 +1653,7 @@
 					(if (eql (. ladder :fit rate) :gpu)
 						(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
 					(. *status* :set_text (cat (str rate) " frames a second, "
-							(str (n2i (vec-length vel))) " m/s, day " (str (n2i (* day_at (const (n2d 100))))) "%, orbit "
+							(str (n2i (vec-length vel))) " m/s, day " (str (n2i (* (. day :at) (const (n2d 100))))) "%, orbit "
 							(str (n2i (/ (* (- planet_far +double_1) +planet_radius) +thousand))) " km, " (. render :how)
 							(sub-frames-status render sub_frames)
 							(if (defq song (. music :title)) (cat ", " song) "")))

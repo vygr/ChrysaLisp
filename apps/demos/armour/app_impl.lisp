@@ -286,7 +286,7 @@
 	walking :t held (list) stick :nil crash_at +double_0 crash_heard +double_0 crash_met (const (n2d -1000))
 	;the day: where in it it started, where it is, when a hand last had its
 	;slider, and what it is, (day-state)
-	day_start +double_0 day_at +double_0 day_dragged 0
+	day :nil
 	sun_at (doubles +double_0 +double_1 +double_0) moon_way (doubles +double_0 +double_1 +double_0)
 	sun (doubles +double_0 +double_1 +double_0) haze (doubles +double_1/2 +double_1/2 +double_1/2)
 	above (doubles +double_1/2 +double_1/2 +double_1/2) daylight (doubles +double_1 +double_1 +double_1)
@@ -1037,14 +1037,8 @@
 
 (defun day-now (seconds)
 	; (day-now seconds)
-	;the day as it is, so many seconds on from where it started, slowed; the
-	;slider where it is, unless a hand has had it in the last second
-	(defq at (+ (/ seconds +day_slow) day_start) at (- at (* +day_total (floor (/ at +day_total)))))
-	(setq day_at at)
-	(and (> (- (pii-time) day_dragged) 1000000)
-		(/= (get :value *day*) (defq v (n2i (/ (* at +day_steps) +day_total))))
-		(def (. *day* :dirty) :value v))
-	(bind '(s m l h a d & n) (day-state at))
+	;the day as it is, so many seconds on from where it started, slowed
+	(bind '(s m l h a d & n) (day-state (. day :tick seconds)))
 	(setq sun_at s moon_way m sun l haze h above a daylight d night n))
 
 (defun near-hole ()
@@ -2232,7 +2226,7 @@
 	;the place, so the same name goes on from there, and the time of day,
 	;in thousandths, so a view halted and quit comes back as it was
 	(scatter *config* :name name :mode mode :zoom zoom :music music_on
-		:gpu_rung (. (. ladder :gpu) :rung) :cpu_rung (. (. ladder :cpu) :rung) :walking walking :day (n2i (* day_at +thousand))
+		:gpu_rung (. (. ladder :gpu) :rung) :cpu_rung (. (. ladder :cpu) :rung) :walking walking :day (n2i (* (. day :at) +thousand))
 		:place (defq place (place-now)))
 	(setq kept (str place) kept_at (pii-time))
 	(config-keep +config_file *config*))
@@ -2296,7 +2290,7 @@
 	;from where they were left
 	(setq ladder (Details (dec (length cpu_rungs)) +sub_frames_rungs (. *config* :find :cpu_rung) (. *config* :find :gpu_rung)
 			+rate_least +rate_most)
-		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)) day_start (/ (n2d (. *config* :find :day)) +thousand)
+		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)) day (Day *day* (/ (n2d (. *config* :find :day)) +thousand) +day_slow)
 		mode (if (find (. *config* :find :mode) modes) (. *config* :find :mode) :auto))
 	(effects-set)
 	(. *mode* :set_selected (find mode modes))
@@ -2393,10 +2387,7 @@
 							(setq auto_from :nil auto_to (list
 								(max 1 (min (dec +blocks) (n2i (floor (+ (/ (+ wx +city_half) +block) +double_1/2)))))
 								(max 1 (min (dec +blocks) (n2i (floor (+ (/ (+ wz +city_half) +block) +double_1/2)))))))))
-					((= id +event_day)
-						(setq day_dragged (pii-time)
-							day_start (- (/ (* (n2d (get :value *day*)) +day_total) +day_steps)
-								(/ (n2d (- (pii-time) began)) (* +second +day_slow)))))
+					((= id +event_day) (. day :drag))
 					;the keys held, for the walk, and passed on, to the name
 					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
 						(defq key (getf msg +ev_msg_key_scode))
@@ -2448,7 +2439,7 @@
 				(. render :tick)
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)) made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
-						clock (n2i (day-clock day_at)))
+						clock (n2i (day-clock (. day :at))))
 					;fewer sub-frames for a fall are not the ladder's to count on
 					(and (< smooth_most +sub_frames_most) (>= rate +rate_least) (. ladder :hold))
 					(case (. ladder :fit rate)

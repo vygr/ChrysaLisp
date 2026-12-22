@@ -823,7 +823,7 @@ docs/diagrams/drive_frame.cwb
 
 1. The ride goes on: the user's car, the other cars, and the eye, 6.5 m
    behind and 2.1 m above the user's car, looking 20 m ahead of it; and the
-   day's light, (day-now) of `lib/gpu/day.inc`, eight times slower than
+   day's light, `(Day)` of `lib/gpu/day.inc`, eight times slower than
    Flight's.
 
 2. The land's tree, (land-cover), is walked down from its four roots at the

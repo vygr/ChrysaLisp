@@ -2626,6 +2626,18 @@ goes round, and stock shapes.
 
 	*	`(day-clock at) -> minutes`
 
+*	**`Day`**: Where an app's day is as it goes on, so many times slower
+	than its seconds, and the slider that shows it and that a hand moves
+	it by.
+
+	*	`(Day slider start slow [total]) -> day`
+
+	*	`(. day :tick seconds) -> at`
+
+	*	`(. day :at) -> at`
+
+	*	`(. day :drag) -> day`
+
 *	**`sky-verts` / `globe-verts` / `tube-verts`**: Stock meshes, two
 	triangles over the frame, a ball with map places, and an open tube.
 

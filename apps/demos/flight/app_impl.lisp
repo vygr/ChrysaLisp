@@ -31,7 +31,7 @@
 ;turn, left and then right; or it finds its own way along the valleys and
 ;over the lakes, low, by the height of the land the shaders have,
 ;land.shader, which Lisp asks too, (shader-vp-func); or is flown by the
-;pointer. The day goes round, (day-now) of lib/gpu/day.inc, and the detail drawn is what
+;pointer. The day goes round, (Day) of lib/gpu/day.inc, and the detail drawn is what
 ;the GPU keeps up with
 ;
 ;A cow's moos, media/sounds/animals/moo1.wav to moo4.wav, are cut from "Cow Moo" by
@@ -110,9 +110,9 @@
 	above (doubles (const (n2d 0.28)) (const (n2d 0.46)) (const (n2d 0.78)))
 	;the day: where the sun is, the light that lights the land, the sun's by
 	;day and the moon's by night, its colour, and how it shines off water;
-	;and where in the day it starts, where it was last, (day-now)
+	;and where in the day it is, (Day)
 	sun_at sun daylight (doubles +double_1 +double_1 +double_1) shine (doubles +double_1 +double_1 +double_1)
-	day_start +double_0 day_at +double_0 day_dragged 0 night +double_0
+	day :nil night +double_0
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time)
 	;when the last frame was given, how long this task took over it, and
 	;when the next tick of the timer is due
@@ -254,14 +254,8 @@
 (defun day-now (seconds)
 	; (day-now seconds)
 	;the day as it is, lib/gpu/day.inc, so many seconds on from where it
-	;started; the slider where it is, unless a hand has had it in the last
-	;second
-	(defq at (+ seconds day_start) at (- at (* +day_total (n2d (n2i (/ at +day_total))))))
-	(setq day_at at)
-	(and (> (- (pii-time) day_dragged) 1000000)
-		(/= (get :value *day*) (defq v (n2i (/ (* at +day_steps) +day_total))))
-		(def (. *day* :dirty) :value v))
-	(bind '(s m l h a d sh n) (day-state at))
+	;started
+	(bind '(s m l h a d sh n) (day-state (. day :tick seconds)))
 	(setq sun_at s moon_way m sun l haze h above a daylight d shine sh night n))
 
 (defun spring (x v to dt)
@@ -695,7 +689,7 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :path path :zoom zoom :music music_on :day (n2i day_at) :gpu_rung (. (. ladder :gpu) :rung))
+	(scatter *config* :path path :zoom zoom :music music_on :day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
 
 (defun next-frame ()
@@ -755,7 +749,7 @@
 			(cat (setf-> (str-alloc +part_size) (+part_num (!)) (+part_flat (if flat 1 0))) command)) craft_parts))
 	(config-load)
 	;the day goes on from where it was when last closed, seconds into it
-	(setq day_start (n2d (. *config* :find :day))
+	(setq day (Day *day* (n2d (. *config* :find :day)) +double_1)
 		;the detail it had, the least the first time, to go up from
 		ladder (Details 0 (+ 4 +sub_frames_rungs) 0 (. *config* :find :gpu_rung) +rate_least +rate_most))
 	(detail-set)
@@ -826,10 +820,7 @@
 					((= id +event_prev) (. music :move -1))
 					((= id +event_next) (. music :move 1))
 					;the day dragged to another time of it
-					((= id +event_day)
-						(setq day_dragged (pii-time)
-							day_start (- (/ (* (n2d (get :value *day*)) +day_total) +day_steps)
-								(/ (n2d (- (pii-time) began)) +second))))
+					((= id +event_day) (. day :drag))
 					((= id +event_music)
 						(setq music_on (not (. music :title)))
 						(if music_on (. music :start) (. music :stop))
