@@ -300,6 +300,27 @@
 			'() (inc d) (length cells)))
 	joints)
 
+(defun vessel-held (tree (lo hi))
+	; (vessel-held tree (lo hi)) -> ((p ...) ...)
+	;of each section of a vessel's tree the parts that are in a box, as
+	;(vessel-joints) numbers them: what is held by something else there
+	(map (lambda ((& & secs & lohi &ignore))
+			(defq out (list))
+			(times (/ (length secs) +sec_size)
+				(defq p (!) o (* p +lohi_size))
+				(and (/= (elem-get secs (+ (* p +sec_size) +sec_leaves)) 0)
+					(every (const <=) (slice lohi o (+ o +lohi_hi_first)) hi) (every (const <=) lo (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size)))
+					(push out p)))
+			out)
+		(third (rest (second tree)))))
+
+(defun vessel-copy (tree)
+	; (vessel-copy tree) -> tree
+	;a vessel's tree, (vessel-tree), for another alike, what neither
+	;changes shared, (wreck-tree-moved)
+	(bind '(masses (keys names sheets flat snames)) tree)
+	(list masses (list keys names sheets (map (# (wreck-tree-moved %0 (const (doubles +double_0 +double_0 +double_0)) +double_0)) flat) snames)))
+
 (defun vessel-frame (place)
 	; (vessel-frame place) -> (at turn)
 	;the frame of a vessel's sections, as it is at its place, (at turn), in
@@ -358,6 +379,6 @@
 		'() 0 n))
 
 ;module
-(export-symbols '(vessel-frame box-far section-nodes section-scales vessel-section section-box section-solids-of vessel-solids vessel-corners vessel-tree vessel-joints
+(export-symbols '(vessel-frame box-far section-nodes section-scales vessel-section section-box section-solids-of vessel-solids vessel-corners vessel-tree vessel-joints vessel-held vessel-copy
 	vessel-box vessel-ring vessel-tube vessel-collar vessel-piece vessel-plate))
 (env-pop)

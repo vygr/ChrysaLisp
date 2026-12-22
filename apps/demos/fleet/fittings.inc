@@ -55,6 +55,12 @@
 	(:sofa ((,+face_white 10 0 10 250 18 80) (,+face_red 0 18 0 260 44 90) (,+face_red 0 44 0 260 84 18)))
 	(:planter ((,+face_white 0 0 0 300 60 120) (,+face_dark 10 60 10 290 63 110) (,+face_green 20 63 15 100 150 105) (,+face_steel 146 63 54 154 230 62)
 		(,+face_green 95 210 5 205 330 115) (,+face_green 195 63 20 280 130 100)))
+	;a ladder up through a deck, its hatch at its foot, stretched to its
+	;storey, (fit-tower)
+	(:ladder ((,+face_red 0 0 0 160 12 160) (,+face_dark 20 12 20 140 14 140) (,+face_steel 45 14 70 53 650 78) (,+face_steel 107 14 70 115 650 78)
+		(,+face_white 53 60 71 107 66 77) (,+face_white 53 120 71 107 126 77) (,+face_white 53 180 71 107 186 77) (,+face_white 53 240 71 107 246 77)
+		(,+face_white 53 300 71 107 306 77) (,+face_white 53 360 71 107 366 77) (,+face_white 53 420 71 107 426 77) (,+face_white 53 480 71 107 486 77)
+		(,+face_white 53 540 71 107 546 77) (,+face_white 53 600 71 107 606 77)))
 	(:board ((,+face_white 0 60 0 300 220 12) (,+face_screen 8 68 12 146 212 14) (,+face_screen 154 68 12 292 212 14)))
 	;a bay of deck and the light strip under it, and a bay of wall with a
 	;doorway, each stretched a little to its bay, (fit-plate)
@@ -91,6 +97,8 @@
 	(:fuel ((:cell -1 1 0) (:cell 0 1 0) (:cell 1 1 0) (:cell -1 -0.4 0) (:cell 1 -0.4 0)) ((:cell -1 1 0) (:cell 0 1 0) (:cell 1 1 0) (:console 0 -1 0)))
 	(:lounge ((:sofa -1 1 2) (:sofa 1 1 2) (:table 0 0.3 0) (:sofa 0 -0.7 0)) ((:planter -0.6 1 0) (:sofa 1 0.2 2) (:chair -0.6 -0.4 1) (:table 0.4 -0.8 0)))
 	(:garden ((:planter -0.6 1 0) (:planter 0.6 0.2 1) (:sofa -0.6 -0.6 0)) ((:planter 0 1 0) (:planter -1 -0.3 1) (:sofa 0.6 -0.5 2)))
+	(:waiting ((:sofa 0 1 2) (:sofa 0 -0.1 2) (:table 0 -0.9 0)) ((:board 0 1 2) (:sofa 0 -0.2 0) (:planter 0 -1 0)))
+	(:desks ((:counter -0.6 0.2 2) (:board 0 1 2) (:console 1 0 2)) ((:sofa 0 0.6 0) (:sofa 0 -0.5 0) (:locker 1 -1 0)))
 	(:stores ((:rack -1 1 2) (:rack 1 1 2) (:rack -1 -0.6 0) (:rack 1 -0.6 0)) ((:rack -1 1 2) (:rack 1 1 2) (:locker 0 -1 0)))))
 
 (defun fit-size (boxes)
@@ -283,6 +291,24 @@
 			(elem-get bays (% (+ bay (logand col 1)) (length bays)))))
 	out)
 
+(defun fit-tower-bay (rooms seed j i col ni nj lo hi id)
+	; (fit-tower-bay rooms seed j i col ni nj lo hi id) -> (node ...)
+	;what stands on a bay of a tall building, as (fit-bay), but its passage
+	;open from end to end, a ladder up from its second bay to the deck over
+	(cond
+		((/= col (/ nj 2)) (fit-bay rooms seed j i col ni nj lo hi id))
+		((= i 1)
+			(bind '(wide & deep) (. *fit_sizes* :find :ladder))
+			(defq mid (nums-scale (nums-add lo hi) +double_1/2) half (doubles (* wide +double_1/2) +double_0 (* deep +double_1/2)))
+			(bind '(x & z) mid)
+			(list (fit-plate :fitting :ladder (nums-sub (doubles x (second lo) z) half) (nums-add (doubles x (second hi) z) half) id)))
+		('())))
+
+(defun fit-tower (rooms seed)
+	; (fit-tower rooms seed) -> (lambda (j i col ni nj lo hi id) (node ...))
+	;as (fit-rooms), for a building stood on its end, (fit-tower-bay)
+	(exec `(lambda (j i col ni nj lo hi id) (fit-tower-bay ',rooms ,seed j i col ni nj lo hi id))))
+
 (defun fit-rooms (rooms seed)
 	; (fit-rooms rooms seed) -> (lambda (j i col ni nj lo hi id) (node ...))
 	;what a block is given to furnish it, its :fit: the leaves stood on
@@ -304,5 +330,5 @@
 		(doubles (- (first hi) +fit_strip) y (+ mid (* +fit_strip +double_1/2))) +face_strip id))
 
 ;module
-(export-symbols '(*shapes* +bell_throat +bell_mouth +bell_long *bell_size* fit-keys +fittings +rooms *fit_sizes* +fit_wall +fit_door +fit_door_high +fit_strip +fit_strip_deep +fit_blast +fit_bays fit-deck fit-leaf fit-box fit-kind fit-mesh fit-meshes fit-size fit-rooms fit-bay fit-strip))
+(export-symbols '(*shapes* +bell_throat +bell_mouth +bell_long *bell_size* fit-keys +fittings +rooms *fit_sizes* +fit_wall +fit_door +fit_door_high +fit_strip +fit_strip_deep +fit_blast +fit_bays fit-deck fit-leaf fit-box fit-kind fit-mesh fit-meshes fit-size fit-rooms fit-tower fit-tower-bay fit-bay fit-strip))
 (env-pop)

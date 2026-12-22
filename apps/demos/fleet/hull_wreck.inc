@@ -1,8 +1,10 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Fleet, a ship's hull as what can be wrecked, lib/wreck/: its sections,
 ; ./vessel.inc, each a mass of its own, in one frame, each held to those
-; it touches by the parts that touch, and to nothing else. Nothing pulls on it and it has no
-; floor: what comes loose drifts off as it was thrown. The turrets on it,
+; it touches by the parts that touch, and to nothing else but, a part of the
+; station, what that stands on. Nothing pulls on a ship and it has no
+; floor: what comes loose drifts off as it was thrown; off what turns with
+; the ring, as the turn pulls it. The turrets on it,
 ; ./turret.inc, or on the station, which has no sections, are no part of it
 ; till one is shot at or its bay has gone: then it is a mass of its own that
 ; comes loose, whole, as it is turned then, (:turret_loose).
@@ -27,7 +29,9 @@
 ;the kind of a turret come off, how far off a thing is let go of, and how long a piece a
 ;missile flies past; and the energy cells, that no blast makes dust of, and
 ;how near one is flown through
-(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +cell_near +double_8)
+(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +cell_near +double_8
+	;the pull at the foot of a spoke, as built
+	+hull_gravity (doubles +double_0 (n2d -9.8) +double_0))
 
 (defun hull-meshes ()
 	; (hull-meshes) -> (floats ...)
@@ -62,7 +66,7 @@
 	;by (:build)
 
 	;the turrets come off it, each (id up), up the way out from its hull
-	(def this :joints '() :standing (nums) :were_loose 0 :to_ask (Fset 11) :turret_ups (list) :opening (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
+	(def this :joints '() :held '() :standing (nums) :were_loose 0 :to_ask (Fset 11) :turret_ups (list) :opening (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
 
 	(. this :spare +cell_keys)
 
@@ -84,20 +88,34 @@
 		(defq walls (length wcells))
 		(/= (if (< p walls) (elem-get wcells p) (elem-get bcells (- p walls))) -1))
 
+	(defmethod :through? ()
+		; (. hull :through?) -> :t | :nil
+		;is it whole from end to end yet, as a spoke is: has every storey of
+		;each of its sections a wall standing, all that joins one to the next
+		(not (some! (lambda (mass)
+				(enum-bind +mass mass perim floors wcells)
+				(some! (lambda ()
+						(defq from (* (!) perim))
+						(not (some! (# (/= %0 -1)) (list wcells) :nil from (+ from perim))))
+					'() :nil 0 floors))
+			(list (get :masses this)) :nil 0 (length (get :joints this)))))
+
 	(defmethod :anchors (mass)
 		; (. hull :anchors mass) -> (p ...)
 		;the parts of a section held from outside it: each that touches a
 		;part of another section, (vessel-joints), while one it touches
-		;stands; if none does, it is cut off, all that is left of it, and
-		;what is left stands as it is, adrift; and none of a turret's,
-		;which is loose
+		;stands, and what is held by what is no part of it, (:build); if
+		;none does, it is cut off, all that is left of it, and of a ship
+		;what is left stands as it is, adrift, but where the ring's turn
+		;pulls it, it goes; and none of a turret's, which is loose
 		(enum-bind +mass mass wcells bcells det)
 		(defq joints (get :joints this) out (list))
 		(when (< det (length joints))
 			(each (lambda ((p on))
 					(if (some (lambda ((d q)) (. this :there? d q)) on) (push out p)))
 				(. (elem-get joints det) :tolist))
-			(if (empty? out) (times (+ (length wcells) (length bcells)) (push out (!)))))
+			(each (# (setq out (cat out (elem-get %0 det)))) (get :held this))
+			(and (empty? out) (not (get :pull this)) (times (+ (length wcells) (length bcells)) (push out (!)))))
 		out)
 
 	(defmethod :reached (p far)
@@ -122,14 +140,26 @@
 			(. world :near p r (get :loose_types this)))
 		(if out (list most (nums-scale out +double_-1))))
 
-	(defmethod :build (tree)
-		; (. hull :build tree) -> hull
-		;its sections made live, (vessel-tree), if it has any
+	(defmethod :let_go (n)
+		; (. hull :let_go n) -> hull
+		;the n'th of what holds it, (:build), gone, and what that held asked
+		;again if it is held yet, (:stepping)
+		(each (# (if (nempty? %0) (. (get :to_ask this) :insert (!)))) (elem-get (get :held this) n))
+		(elem-set (get :held this) n (map (const (lambda (&ignore) '())) (get :joints this)))
+		(def this :were_loose -1)
+		this)
+
+	(defmethod :build (tree &optional pull boxes)
+		; (. hull :build tree [pull boxes]) -> hull
+		;its sections made live, (vessel-tree), if it has any, pulled as
+		;pull says, (. wreck :gravity), if at all, and held by what is no
+		;part of it wherever a part of it is in one of some boxes,
+		;(vessel-held)
 		(. this :floor :nil +hull_lost)
-		(. this :gravity (const (doubles +double_0 +double_0 +double_0)))
+		(. this :gravity (if pull +hull_gravity (const (doubles +double_0 +double_0 +double_0))) pull)
 		(when tree
 			(defq joints (vessel-joints tree))
-			(def this :joints joints :standing (apply (const nums) (map (# (length (. %0 :tolist))) joints)))
+			(def this :joints joints :held (map (# (vessel-held tree %0)) (ifn boxes '())) :standing (apply (const nums) (map (# (length (. %0 :tolist))) joints)))
 			(. this :make-tree (first tree) (second tree))
 			;none stands on another, all are held by their joints
 			(each (# (elem-set %0 +mass_low :nil)) (get :masses this)))

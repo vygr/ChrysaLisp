@@ -28,12 +28,12 @@
 
 ;a corner of the station's, a solid's, lib/mesh/solid.inc, and its marks,
 ;(station-marks); and its parts, each a mesh of (station-meshes) of
-;./station_guns.inc, in the order (station-parts) numbers them, the last
-;the outer piece of a spoke armed, every +armed_every spoke's
+;./station_guns.inc, in the order (station-parts) numbers them; and of its
+;spokes, vessels of their own, ./spoke.inc, every which one is armed
 (enums +station_vert +solid_vert_size
 	(enum along d kind))
 (enums +part 0
-	(enum spindle hub spoke port clamp solar armed))
+	(enum spindle hub port clamp solar))
 (defq +armed_every 3)
 
 ;the kinds of face, as the station's pixel shader knows them: plain hull,
@@ -66,10 +66,10 @@
 
 ;the spindle, its radius and half height; the hub, its radius and half
 ;height; the spokes, one to each section, how wide round and how deep
-;along the axis, how many pieces each, and the flange at each piece's
-;inner end, how much bigger and how long
+;along the axis, how many sections each, and how much bigger the flange
+;at each end of one is
 (defq +spindle_radius (n2d 45) +spindle_half (n2d 320) +hub_radius (n2d 120) +hub_half (n2d 60)
-	+spoke_wide (n2d 20) +spoke_deep (n2d 30) +spoke_pieces 3 +flange_more +double_2 +flange_long +double_4)
+	+spoke_wide (n2d 20) +spoke_deep (n2d 30) +spoke_pieces 3 +flange_more +double_2)
 
 ;the docking port on the spindle's top: its drum, its radius, half height
 ;and how far up its middle is; the berth on its top, its radius and how
@@ -167,26 +167,9 @@
 (defun station-spoke-from ()
 	; (station-spoke-from) -> (from long)
 	;where a spoke starts out from the axis, in the hub, and how long each
-	;of its pieces is, to the ring's inner face
+	;of its sections is, to the ring's inner face
 	(defq from (- +hub_radius +double_2))
 	(list from (/ (- (+ (- +ring_radius +ring_half_deep) +double_2) from) (n2d +spoke_pieces))))
-
-(defun station-spoke-into (s)
-	; (station-spoke-into s)
-	;a piece of a spoke, out along x from 0 as long as one is, its flange
-	;at its inner end, into the solid s
-	(defq long (second (station-spoke-from)))
-	(member-box s (const (doubles +double_0 +double_0 +double_0)) (nums-scale +station_x long)
-		+spoke_wide +spoke_deep +station_z +kind_hull (const station-marks))
-	(member-box s (const (doubles +double_0 +double_0 +double_0)) (nums-scale +station_x +flange_long)
-		(+ +spoke_wide +flange_more +flange_more) (+ +spoke_deep +flange_more +flange_more) +station_z +kind_hull (const station-marks)))
-
-(defun station-spoke ()
-	; (station-spoke) -> floats
-	;a piece of a spoke, (station-spoke-into)
-	(defq s (solid-make))
-	(station-spoke-into s)
-	(station-solid s))
 
 (defun station-hub ()
 	; (station-hub) -> floats
@@ -285,17 +268,10 @@
 (defun station-parts (frame seconds &optional sun)
 	; (station-parts frame seconds [sun]) -> ((mesh model) ...)
 	;every part as it stands at a time, its mesh's number of
-	;(station-meshes) and its model: the ring, its spokes' pieces and hub turned as
-	;far as the time has turned them, the solar wings to the sun's way in
-	;the world if given, the rest fixed
+	;(station-meshes) and its model: the hub turned as far as the time has
+	;turned it, the solar wings to the sun's way in the world if given, the
+	;rest fixed
 	(defq turn (* seconds +ring_turn) out (list (list +part_spindle (station-turned frame +double_0)) (list +part_hub (station-turned frame turn))))
-	;a spoke to the middle of each section, its pieces end to end, the
-	;outer piece of every +armed_every spoke armed
-	(bind '(from long) (station-spoke-from))
-	(times +ring_sections
-		(defq a (+ turn (* +double_2pi (/ (+ (n2d (!)) +double_1/2) (n2d +ring_sections)))) armed (= (% (!) +armed_every) 0))
-		(times +spoke_pieces (push out (list (if (and armed (= (!) (dec +spoke_pieces))) +part_armed +part_spoke)
-			(station-turned frame a (+ from (* long (n2d (!)))))))))
 	(push out (list +part_port (station-turned frame +double_0)))
 	;the clamps between the solar wings
 	(times +clamps
@@ -304,9 +280,3 @@
 		(defq a (* +double_pi (n2d (!))))
 		(push out (list +part_solar (if sun (station-wing frame a sun) (station-turned frame a)))))
 	out)
-
-(defun station-painted (mesh)
-	; (station-painted mesh) -> 0 | 1
-	;is a part of mesh, (station-meshes), painted gloss white, 1, a spoke's
-	;piece, armed or not, or bare metal, 0, the rest
-	(if (or (= mesh +part_spoke) (= mesh +part_armed)) 1 0))

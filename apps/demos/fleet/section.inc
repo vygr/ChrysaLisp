@@ -165,7 +165,7 @@
 	;the sections of the ring, their leaves' shapes the meshes from mesh on,
 	;as (hull-meshes), made live by (:build), each of its use's base,
 	;(section-bases)
-	(def this :bases bases)
+	(def this :bases bases :loosed (list))
 
 	(defmethod :aim_small () +section_small)
 
@@ -174,19 +174,35 @@
 		;the cells of a section held from outside it, by the joined rule as
 		;in space: its inner face's bays under its spoke, +section_spoke,
 		;and each wall cell of its ends whose fellow across the joint, the
-		;next section's the same way round, stands
+		;next section's the same way round, stands; none once it is let go
+		;of, (:let_go)
 		(bind '(perim floors wcells & ni nj d &ignore) mass)
-		(defq masses (get :masses this) out (cat +section_spoke)
+		(defq masses (get :masses this) out (if (find d (get :loosed this)) (list) (cat +section_spoke))
 			prev (third (elem-get masses (% (+ d +ring_sections -1) +ring_sections)))
 			next (third (elem-get masses (% (inc d) +ring_sections))))
-		(times floors
+		(unless (find d (get :loosed this)) (times floors
 			(defq row (* (!) perim))
 			(times nj
 				;the far end's column col from z1 down, the near end's up
 				(defq far (+ row ni nj -1 (neg (!))) near (+ row ni ni nj (!)))
 				(if (/= (elem-get prev far) -1) (push out near))
-				(if (/= (elem-get next near) -1) (push out far))))
+				(if (/= (elem-get next near) -1) (push out far)))))
 		out)
+
+	(defmethod :foot? (k)
+		; (. ring :foot? k) -> :t | :nil
+		;does anything of section k that its spoke stands on stand yet
+		(enum-bind +mass (elem-get (get :masses this) k) wcells bcells)
+		(some (# (/= (elem-get bcells (- %0 (length wcells))) -1)) +section_spoke))
+
+	(defmethod :let_go (k)
+		; (. ring :let_go k) -> ring
+		;section k held no longer, its spoke broken: what is left of it goes
+		;as the turn throws it, whole if it is, in the next step
+		(push (get :loosed this) k)
+		(enum-bind +mass (elem-get (get :masses this) k) wcells bcells)
+		(each (# (if (/= %0 -1) (push (get :fresh this) %0))) (cat wcells bcells))
+		this)
 
 	(defmethod :stands (p r hit)
 		; (. ring :stands p r hit) -> ((depth way loose) ...)

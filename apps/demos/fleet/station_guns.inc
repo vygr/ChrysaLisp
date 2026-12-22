@@ -3,24 +3,20 @@
 ; kit, ./battery.inc, the medium and the small only. The docks' are
 ; secondaries, four round the docking port's drum, each in the middle of
 ; one of its faces between the clamps, standing out from it, and four on
-; its top, facing up over the berth. The spokes' are point defence, on
-; the outer piece of every +armed_every spoke, one on its top and one
-; below, each facing its way along the axis, turning with the ring.
+; its top, facing up over the berth. The spokes' are ./spoke.inc's.
 ;
 ; Each host its rows, as a ship design's, ./ships.inc, its tables of the
 ; ways each may face made by Fleet's farm, ./child.lisp, of the triangles
 ; of what its batteries stand on, kept clear of it alone, what else is in
 ; the way not theirs to know: the docks' the drum and its clamps,
-; (docks-host), a spoke's its outer piece, (spoke-host). And the
+; (docks-host). And the
 ; station's meshes, its parts' with their tubs, (station-meshes).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/fleet/battery.inc")
 
-;how far out from the axis a battery on the drum's top is, metres; and
-;the spokes armed, every +armed_every, by their numbers round
-(defq +dock_top_out (n2d 48)
-	*armed_spokes* (map! (# (* (!) +armed_every)) '() 0 (/ +ring_sections +armed_every)))
+;how far out from the axis a battery on the drum's top is, metres
+(defq +dock_top_out (n2d 48))
 
 (defun station-row (at up type)
 	; (station-row at up type) -> row
@@ -44,13 +40,6 @@
 				+station_z +gun_second))
 		'(0 1 2 3))))
 
-;a spoke's rows, in its outer piece's frame, (station-spoke-into): its top
-;and its bottom, halfway along it
-(defq *spoke_guns* (list
-	(station-row (doubles (* (second (station-spoke-from)) +double_1/2) +double_0 (* +spoke_deep +double_1/2)) +station_z +gun_point)
-	(station-row (doubles (* (second (station-spoke-from)) +double_1/2) +double_0 (* +spoke_deep +double_-1/2))
-		(doubles +double_0 +double_0 +double_-1) +gun_point)))
-
 (defun station-port ()
 	; (station-port) -> floats
 	;the docking port, (station-port-into)
@@ -58,20 +47,11 @@
 	(station-port-into s)
 	(station-solid s))
 
-(defun station-armed ()
-	; (station-armed) -> floats
-	;the outer piece of a spoke armed, (station-spoke-into)
-	(defq s (solid-make))
-	(station-spoke-into s)
-	(station-solid s))
-
 (defun station-meshes ()
 	; (station-meshes) -> (floats ...)
 	;the parts' meshes, in the order (station-parts) numbers them: the
-	;spindle, the hub, a spoke's piece, the docking
-	;port, a clamp of it, a solar wing and a spoke's outer piece armed
-	(list (station-spindle) (station-hub) (station-spoke) (station-port) (station-clamp) (station-solar)
-		(station-armed)))
+	;spindle, the hub, the docking port, a clamp of it and a solar wing
+	(list (station-spindle) (station-hub) (station-port) (station-clamp) (station-solar)))
 
 (defun docks-host ()
 	; (docks-host) -> host
@@ -83,13 +63,4 @@
 	(times +clamps
 		(defq a (* +double_2pi (/ (+ (n2d (!)) +double_1/2) (n2d +clamps))))
 		(station-clamp-into s (doubles (cos a) (sin a) +double_0)))
-	(battery-host (solid-verts s) +station_vert_size))
-
-(defun spoke-host ()
-	; (spoke-host) -> host
-	;an armed spoke's outer piece's triangles, in its frame, the piece and
-	;its tubs, (battery-host)
-	(defq s (solid-make))
-	(station-spoke-into s)
-	(battery-tubs s *spoke_guns*)
 	(battery-host (solid-verts s) +station_vert_size))

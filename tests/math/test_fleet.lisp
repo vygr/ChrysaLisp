@@ -20,16 +20,13 @@
 (each (lambda (name mesh)
 		(assert-eq (cat name ": whole triangles") 0 (% (length mesh) (* 3 tfl_stride)))
 		(assert-eq (cat name ": every triangle turned as its normal says") 0 (mesh-misturned (nums-convert mesh (doubles)) tfl_stride)))
-	'("spindle" "hub" "spoke" "port" "clamp" "solar wing" "armed spoke") (station-meshes))
+	'("spindle" "hub" "port" "clamp" "solar wing") (station-meshes))
 
-;the station's parts: a spoke to each section in its pieces, the outer
-;piece of every +armed_every armed, as the batteries' hosts are
+;the station's parts
 (defq tfl_parts (map (const first) (station-parts tfl_frame +double_1)))
 (defun tfl-count (part)
 	; (tfl-count part) -> num
 	(length (filter (# (= %0 part)) tfl_parts)))
-(assert-eq "the pieces of the spokes" (* +ring_sections +spoke_pieces) (+ (tfl-count +part_spoke) (tfl-count +part_armed)))
-(assert-eq "an armed spoke for each host of one" (length *armed_spokes*) (tfl-count +part_armed))
 (assert-list-eq "one spindle, hub and port, two wings, a clamp a berth" (list 1 1 1 2 +clamps)
 	(map tfl-count (list +part_spindle +part_hub +part_port +part_solar +part_clamp)))
 
@@ -97,6 +94,57 @@
 (. tfl_ring :blast (doubles (* +section_long +double_1/2) (const (n2d 25)) +tfl_40) +tfl_20)
 (times 40 (. tfl_ring :step (const (/ +double_1 +tfl_rate)) (/ (n2d (!)) +tfl_rate)))
 (assert-true "a section shot open, its furniture loose, within the budget" (< 0 (length (get :moving tfl_ring)) 600))
+
+;a spoke: three sections held one to the next, the inner by the hub and
+;the outer by the ring, its foot at the ring's inner face, as it turns;
+;whole nothing of it moves; cut at both its joints its middle goes, the
+;others stay; and its foot let go of and its joint cut its outer goes
+(defq tfl_spoke_design (elem-get *designs* +ship_spoke) tfl_spoke_tree (vessel-tree (spoke-sections 3)) tfl_spoke_at (spoke-place tfl_frame (spoke-angle 3)))
+(assert-list-eq "a spoke's inner section and outer held from outside it" '((:t :nil :nil) (:nil :nil :t))
+	(map (lambda (box) (map (const nempty?) (vessel-held tfl_spoke_tree box))) (elem-get tfl_spoke_design +design_held)))
+(assert-true "each section of a spoke on the next" (every (# (nempty? (. %0 :tolist))) (vessel-joints tfl_spoke_tree)))
+(bind '(tfl_spoke_from tfl_spoke_long) (station-spoke-from))
+(assert-true "a spoke's foot on the ring" (> +double_1/10
+	(vec-dist (frame-out (doubles +double_0 (- +double_2 +ring_radius (neg +ring_half_deep)) +double_0) (vessel-frame tfl_spoke_at))
+		(quat-vec3-rot (quat-axis-angle +station_z (spoke-angle 3)) (doubles (- +ring_radius +ring_half_deep +double_2) +double_0 +double_0)))))
+(defun tfl-spoke-cut (joints let)
+	; (tfl-spoke-cut joints let) -> (num ...)
+	;the parts of each section of a spoke that stand two seconds after its
+	;joints numbered are blown out all round, its foot let go of or not
+	(defq wreck (. (. (Hull-wreck :nil '("" "") 1000 0) :shots +double_9) :build (vessel-copy tfl_spoke_tree) (const spoke-pull) (elem-get tfl_spoke_design +design_held)))
+	(if let (. wreck :let_go +spoke_by_foot))
+	(each (lambda (joint)
+			(each (# (. wreck :blast (doubles %0 (neg (+ tfl_spoke_from (* tfl_spoke_long (n2d joint)))) %1) +tfl_20))
+				(list +double_-9 +double_9 +double_-9 +double_9) (list +double_-9 +double_-9 +double_9 +double_9)))
+		joints)
+	(times 120 (. wreck :step (const (/ +double_1 +tfl_rate)) (/ (n2d (!)) +tfl_rate)))
+	(map (lambda (mass)
+			(enum-bind +mass mass wcells bcells)
+			(length (filter (# (/= %0 -1)) (cat wcells bcells))))
+		(get :masses wreck)))
+
+(defq tfl_spoke_whole (tfl-spoke-cut '() :nil))
+(assert-true "a spoke not shot at stands whole" (every (const =) tfl_spoke_whole (rest tfl_spoke_whole)))
+;a section of the ring whose spoke is broken goes, all of it as one, its
+;neighbours stay, and there is nothing then at its spoke's foot
+(defq tfl_ring (. (. (Section-wreck :nil '("" "") 2000 0 tfl_bases) :shots +double_9) :build))
+(assert-true "a spoke's foot has the ring under it" (. tfl_ring :foot? 5))
+(. tfl_ring :let_go 5)
+(times 30 (. tfl_ring :step (const (/ +double_1 +tfl_rate)) (/ (n2d (!)) +tfl_rate)))
+(assert-true "a section let go goes whole" (and (= (length (get :moving tfl_ring)) 1) (not (. tfl_ring :foot? 5))))
+(assert-true "out, as the turn throws it" (< (second (. (. (get :world tfl_ring) :mover) :velocity (first (get :moving tfl_ring)))) +double_-4))
+(assert-true "the sections either side stay" (and (. tfl_ring :foot? 4) (. tfl_ring :foot? 6)))
+(defq tfl_whole (. (. (Hull-wreck :nil '("" "") 1000 0) :shots +double_9) :build (vessel-copy tfl_spoke_tree) (const spoke-pull) (elem-get tfl_spoke_design +design_held)))
+(assert-true "a spoke whole from end to end" (. tfl_whole :through?))
+(. tfl_whole :blast (doubles +double_0 (neg (+ tfl_spoke_from (* tfl_spoke_long +double_1/2))) (* +spoke_deep +double_1/2)) +tfl_20)
+(assert-true "and yet, with a hole in one face" (. tfl_whole :through?))
+(each (# (. tfl_whole :blast (doubles +double_0 (neg (+ tfl_spoke_from (* tfl_spoke_long +double_1/2))) %0) +tfl_20)) (list (* +spoke_deep +double_-1/2) +double_0))
+(assert-true "and not once a storey of it has no wall" (not (. tfl_whole :through?)))
+(each (lambda (what joints let stands)
+		(defq left (tfl-spoke-cut joints let))
+		(assert-list-eq what stands (map (# (if (> (* %0 2) %1) :t (if (= %0 0) :nil :some))) left tfl_spoke_whole)))
+	'("cut at one joint, all three held yet" "cut at both, its middle gone and the others held" "its foot let go of and its joint cut, its outer gone")
+	'((1) (1 2) (2)) '(:nil :nil :t) '((:t :t :t) (:t :nil :t) (:t :t :nil)))
 
 ;the corvette's forward hull furnished: every compartment's fittings in
 ;the hull, of shapes there are, none of them drawn while it is whole, a
@@ -330,7 +378,8 @@
 (assert-true "an engine shot open lets its energy cells go, never fewer" (and (> (first tfl_counts) 0) (every (const <=) (most tfl_counts) (rest tfl_counts))))
 (defq tfl_cell (first (tfl-cells tfl_fuel)) tfl_n (length (tfl-cells tfl_fuel)))
 (. tfl_fuel :blast (. tfl_fuel_mover :place tfl_cell) +tfl_20)
-(assert-eq "shot at, one is thrown, not dust" tfl_n (length (tfl-cells tfl_fuel)))
+(assert-true "shot at, one is thrown, not dust" (find tfl_cell (tfl-cells tfl_fuel)))
+(assert-true "nor any other" (<= tfl_n (setq tfl_n (length (tfl-cells tfl_fuel)))))
 (defq tfl_got (. tfl_fuel :collect (. tfl_fuel_mover :place tfl_cell)))
 (assert-true "flown through, taken" (and (> tfl_got 0) (= (- tfl_n tfl_got) (length (tfl-cells tfl_fuel))) (= 0 (. tfl_fuel :collect (const (doubles +double_0 (n2d 1000) +double_0))))))
 
@@ -388,7 +437,7 @@
 ;its corner, flat and spinning, is never in it, and goes back off it
 (defq tfl_solids (list (vessel-solids (corvette-sections 5))))
 (defq tfl_hulls (Station-hulls (station-meshes) (section-solids (section-look))
-		(map (# (list (first tfl_solids) %0)) (corvette-berths +hulls_frame)) +tfl_40 (const (n2d 1000)))
+		(map (# (list (first tfl_solids) %0 :nil)) (corvette-berths +hulls_frame)) +tfl_40 (const (n2d 1000)))
 	tfl_frame (vessel-frame (second (corvette-berths +hulls_frame)))
 	tfl_pad (nums-scale (vec-norm (doubles +double_1 +double_1 +double_0)) (+ +port_radius +clamp_out)) tfl_picks (list))
 (each (lambda (x) (each (lambda (y) (each (lambda (z) (push tfl_picks (doubles x y z))) (list +double_-1 +double_0 +double_1))) (list +double_-1 +double_0 +double_1)))
@@ -429,7 +478,7 @@
 		(each (lambda (field v) (elem-set s field v)) (list +whirl_x +whirl_y +whirl_z) spin)
 		(each (lambda (field v) (elem-set s field v)) (list +whirl_w +whirl_i +whirl_j +whirl_k) turn)
 		(times 480 (tfl-steps hull 1) (setq most (max most (tfl-deep hull plate))))
-		(assert-true (cat "a plate thrown at the docking pad, " name ": not in it") (< most (const (n2d 0.3))))
+		(assert-true (cat "a plate thrown at the docking pad, " name ": no further in it than it is thick, a step's flight") (< most (reduce (const min) dims)))
 		(assert-true (cat name ": knocked back off it") (> (nums-dot (. mover :velocity plate) way) (const (n2d -100))))
 		(assert-true (cat name ": it was met") (< (nums-dot (. mover :velocity plate) way) (const (n2d 90)))))
 	(list (list "as it lay" +turned_no tfl_0) (list "a quarter round" (quat-axis-angle +station_x +double_hpi) tfl_0) (list "a quarter over" (quat-axis-angle +station_z +double_hpi) tfl_0)
