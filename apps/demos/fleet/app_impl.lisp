@@ -745,7 +745,8 @@
 			(. ring :draws (list (list 'lens view) (list 'sun_lens sun_lens) push_out
 					(list 'ring_x x) (list 'ring_y y) (list 'ring_z z) (list 'ring_angle (* seconds_now +ring_turn))
 					(list 'ring_out +section_out) (list 'ring_mid +ring_radius) (list 'ring_arc (const (/ +double_2pi (n2d +ring_sections))))
-					(list 'hull_mid +ring_half_deep) (list 'hull_cut +ring_chamfer))
+					(list 'hull_mid +ring_half_deep) (list 'hull_cut +ring_chamfer)
+						(list 'hull_step +hull_round))
 				(cat pvals (list (list 'painted +double_0))) pics +section_files +section_files
 				(lambda (lo hi)
 					(defq k (n2i (floor (/ (* (+ (first lo) (first hi)) +double_1/2) +section_long))))

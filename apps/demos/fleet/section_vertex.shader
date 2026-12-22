@@ -31,12 +31,17 @@
 ;how far up the hull's middle is from its outer face, and its chamfer
 (definput :float hull_mid 25.0)
 (definput :float hull_cut 8.0)
+(definput :float hull_step 4.0)
 
 (defattr :vec4 position)
 (defattr :vec3 normal)
 (definstance :vec4 at turn size start own)
 
 (defvarying :vec3 place facing marks sun_at way)
+
+(defun panel-on :float (:float r)
+	;how far round the next whole hull panel starts, from r on
+	(* hull_step (- 0.0 (floor (/ (- 0.0 r) hull_step)))))
 
 (defun hull-round :float (:vec3 s n :float w h)
 	;how far round the hull from the edge of a side wall a place s is on a
@@ -45,21 +50,27 @@
 	;from its own, round the outer and inner faces and their chamfers on
 	;from the walls before them; an end across it
 	(defq c hull_cut q (* hull_cut "1.4142135") e (* 2.0 (- h c)) f (* 2.0 (- w c))
-		lo (- hull_mid h) hi (+ hull_mid h) y (:y s) z (:z s))
+		lo (- hull_mid h) hi (+ hull_mid h) y (:y s) z (:z s)
+		;where each face of plain hull starts, from the next whole panel
+		;round on, hull_step, as ./station.inc's (station-round) lays them
+		c1 (panel-on e) f1 (panel-on (+ c1 q)) c2 (panel-on (+ f1 f))
+		c3 (panel-on (+ c2 q e)) f2 (panel-on (+ c3 q)) c4 (panel-on (+ f2 f)))
 	(cond
 		((> (abs (:x n)) 0.9) (- 0.0 z))
 		((< (:z n) -0.9) (- (- hi c) y))
 		((> (:z n) 0.9) (- y (+ lo c)))
-		((< (:y n) -0.9) (+ e q (- w c) z))
-		((> (:y n) 0.9) (- (+ (* 2.0 e) (* 3.0 q) f (- w c)) z))
+		((< (:y n) -0.9) (+ f1 (- w c) z))
+		((> (:y n) 0.9) (- (+ f2 (- w c)) z))
 		((< (:y n) 0.0)
-			(if (< (:z n) 0.0) (+ e (* (- (+ lo c) y) "1.4142135")) (+ e q f (* (- y lo) "1.4142135"))))
-		((> (:z n) 0.0) (+ (* 2.0 e) (* 2.0 q) f (* (- y (- hi c)) "1.4142135")))
-		(:t (+ (* 2.0 e) (* 3.0 q) (* 2.0 f) (* (- hi y) "1.4142135")))))
+			(if (< (:z n) 0.0) (+ c1 (* (- (+ lo c) y) "1.4142135")) (+ c2 (* (- y lo) "1.4142135"))))
+		((> (:z n) 0.0) (+ c3 (* (- y (- hi c)) "1.4142135")))
+		(:t (+ c4 (* (- hi y) "1.4142135")))))
 
-(defun hull-kind :float (:vec3 n)
-	;the side walls and the ends ports, the rest plain hull
-	(if (> (max (abs (:x n)) (abs (:z n))) 0.9) 1.0 0.0))
+(defun hull-kind :float (:vec3 n :float kind)
+	;a panel of the side walls ports on its faces across the axis, the
+	;rest plain hull, its edges and the bulkheads; main puts a moved
+	;piece's ports out, a quarter over it, ./station_lit.shader
+	(if (and (> kind 0.5) (> (abs (:z n)) 0.9)) 1.0 0.0))
 
 (defun main :vec4 ()
 	;its panels by where it stood and the way it faced, its turn then
@@ -68,8 +79,9 @@
 		stood (+ (:xyz start) (quat-turn q0 l)) n0 (quat-turn q0 normal))
 	;along it from where its section starts, its number one more than the
 	;section's, so its far end is as far along as the station has it
-	(setq marks (vec3 (* (- (/ (:x stood) ring_out) (* (- (:w at) 1.0) ring_arc)) ring_mid)
-		(hull-round stood n0 (:x own) (:y own)) (hull-kind n0)))
+	;along, but on a face across the ring, a bulkhead, up it
+	(setq marks (vec3 (if (> (abs (:x n0)) 0.9) (:y stood) (* (- (/ (:x stood) ring_out) (* (- (:w at) 1.0) ring_arc)) ring_mid))
+		(hull-round stood n0 (:x own) (:y own)) (+ (hull-kind n0 (:w size)) (if (> (length (- (:xyz at) (:xyz start))) 0.05) 0.25 0.0))))
 	;where it is in the frame, then bent round onto the ring: out from the
 	;axis and round it where it is now
 	(defq p (- (+ (:xyz at) (quat-turn turn l)) (vec3 0.0 drop 0.0))

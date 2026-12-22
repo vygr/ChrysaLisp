@@ -50,7 +50,10 @@
 
 (defvarying :vec3 place facing marks sun_at way)
 
-;a panel of the hull and of a wall, metres along and round; a seam's half
+;a panel of the hull and of a wall, metres along and round, along a
+;whole number to a section of the ring at its middle, 36 and 54, two and
+;three to a bay of its wreck, round a hull panel ./station.inc's
+;+hull_round, a wall's half a storey of it, ./section.inc; a seam's half
 ;width, a bevel's, how far it tilts the face, and how far a full slope of
 ;the sheet bends it; the steel, the paint's white, the share of the
 ;panels polished, how dark under what they mirror and the dull ones'
@@ -59,7 +62,7 @@
 ;the face, the share of them lit and their light;
 ;a solar cell, metres, its colour and its grid's; a dock's dark and its
 ;rim's lights
-(defconst hull_panel (vec2 6.0 5.0) wall_panel (vec2 4.0 8.5) seam_half 0.04 bevel_wide 0.12 bevel_tilt 0.6
+(defconst hull_panel (vec2 "5.817764" 4.0) wall_panel (vec2 "3.87851" 8.5) seam_half 0.04 bevel_wide 0.12 bevel_tilt 0.6
 	bump_bend 2.4 steel (vec3 0.42 0.44 0.47) white (vec3 0.88 0.89 0.9)
 	polished_share 0.0625 polished_dark 0.45 dull_polish 0.1 sunlight (vec3 1.5 1.455 1.38) designs 4.0
 	port 0.9 port_frame 0.22 port_tilt 0.9 port_lit 0.8 port_light (vec3 1.0 0.84 0.58)
@@ -92,7 +95,9 @@
 	(vec3 1.15 1.15 1.16))
 
 (defun main :vec4 (:vec2 frag)
-	(defq along (:x marks) round (:y marks) kind (:z marks)
+	;its kind, and a quarter over it if its ports are out, a piece of the
+	;ring's wreck broken off, ./section_vertex.shader
+	(defq along (:x marks) round (:y marks) kind (floor (+ (:z marks) 0.5)) ports_on (if (> (abs (- (:z marks) kind)) 0.1) 0.0 1.0)
 		flat (normalize facing) view (normalize (- eye place))
 		;how wide a pixel is on the face here
 		foot (/ (* (length (- eye place)) pixel) (max (abs (dot view flat)) 0.15))
@@ -144,8 +149,8 @@
 		((< kind 1.5)
 			;a port window: dark glass, most lit within, far off a band of
 			;their mean light
-			(defq lit_in (* in_port (if (< (hash (+ (* (:x cell_at) 7.31) (* (:y cell_at) 91.7) 3.0)) port_lit) 1.0 0.15))
-				far (* on_wall (- 1.0 (min 1.0 (/ port (max foot 0.0001))))))
+			(defq lit_in (* in_port ports_on (if (< (hash (+ (* (:x cell_at) 7.31) (* (:y cell_at) 91.7) 3.0)) port_lit) 1.0 0.15))
+				far (* on_wall ports_on (- 1.0 (min 1.0 (/ port (max foot 0.0001))))))
 			(setq glow (* port_light (+ (* lit_in 0.9) (* far 0.12 port_lit)))
 				base (mix base (vec3 0.06 0.07 0.09) in_port) shine (mix shine 0.6 in_port) coat (* coat (- 1.0 in_port))))
 		((< kind 2.5)

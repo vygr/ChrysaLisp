@@ -45,6 +45,11 @@
 (defq +ring_radius (n2d 800) +ring_sections 24 +ring_steps 8 +ring_half_wide (n2d 40) +ring_half_deep (n2d 25)
 	+ring_chamfer (n2d 8) +collar_more (n2d 3) +collar_long (n2d 5) +ring_turn (n2d 0.1107))
 
+;a hull panel round, metres, ./station_lit.shader's hull_panel's, each
+;face of plain hull laid from a whole one, so the panels' seams are where
+;the wreck of a section of the ring is cut, ./section.inc
+(defq +hull_round +double_4)
+
 ;the spindle, its radius and half height; the hub, its radius and half
 ;height; the spokes, one to each section, how wide round and how deep
 ;along the axis, how many pieces each, and the flange at each piece's
@@ -78,8 +83,9 @@
 	;along its face its mark along grows, worked out of each triangle's
 	;places and marks, so its panels are lit the way they are laid, 1 long
 	;if its mark round grows the way of the normal crossed with it, 2 if
-	;the other; a face along which it does not grow, a member's end, any
-	;way across it
+	;the other; a face along which it does not grow, a member's end or a
+	;bulkhead's, any way across it, and its panels laid that way and the
+	;way across that, plain hull, never ports run into strips
 	(defq parts (list) stride +station_vert_size
 		at (# (slice v (+ %0 +solid_vert_at_first) (+ %0 +solid_vert_at_last 1)))
 		along (# (elem-get v (+ %0 +station_vert_along))) d (# (elem-get v (+ %0 +station_vert_d))))
@@ -89,14 +95,21 @@
 			e1 (nums-sub (at o1) p0) e2 (nums-sub (at o2) p0)
 			u0 (along o) w0 (d o) du1 (- (along o1) u0) dw1 (- (d o1) w0) du2 (- (along o2) u0) dw2 (- (d o2) w0)
 			det (- (* du1 dw2) (* du2 dw1)) way (nums-sub (nums-scale e1 dw2) (nums-scale e2 dw1))
-			round (nums-sub (nums-scale e2 du1) (nums-scale e1 du2)) hand +double_1)
+			round (nums-sub (nums-scale e2 du1) (nums-scale e1 du2)) hand +double_1 flat :nil)
 		(cond
 			((> (* det det) (const (/ +double_1 (n2d 1000000))))
 				(setq way (vec-norm (nums-scale way (recip det))) round (nums-scale round (recip det)))
 				(if (< (nums-dot (vec-cross-3d n way) round) +double_0) (setq hand +double_2)))
-			((setq way (vec-norm (vec-cross-3d n (if (> (* (third n) (third n)) +double_1/2) +station_x +station_z))))))
+			((setq way (vec-norm (vec-cross-3d n (if (> (* (third n) (third n)) +double_1/2) +station_x +station_z)))
+				flat (vec-cross-3d n way))))
 		(setq way (nums-scale way hand))
-		(times 3 (push parts (slice v (+ o (* (!) stride)) (+ o (* (!) stride) stride)) way)))
+		(times 3
+			(defq c (+ o (* (!) stride)) corner (slice v c (+ c stride)))
+			(when flat
+				(elem-set corner +station_vert_along (nums-dot (at c) way))
+				(elem-set corner +station_vert_d (nums-dot (at c) flat))
+				(elem-set corner +station_vert_kind +kind_hull))
+			(push parts corner way)))
 	(apply (const cat) parts))
 
 (defun station-solid (s)
@@ -109,13 +122,19 @@
 	; (station-round pts) -> ((d drop kind from to) ...)
 	;a section of points (d drop kind), counter clockwise across and up,
 	;each edge its own kind and how far round it goes from and to; a wall
-	;of windows from 0 across it, so its decks are laid from its edge
+	;of windows from 0 across it, so its decks are laid from its edge, one
+	;of plain hull from the next whole panel round on, +hull_round
 	(defq round +double_0)
 	(map (lambda ((d drop kind))
 			(bind '(d1 drop1 &ignore) (elem-get pts (% (inc (!)) (length pts))))
-			(defq dd (- d1 d) dy (- drop1 drop) from round wide (sqrt (+ (* dd dd) (* dy dy))))
-			(setq round (+ round wide))
-			(if (= kind +kind_windows) (list d drop kind +double_0 wide) (list d drop kind from round)))
+			(defq dd (- d1 d) dy (- drop1 drop) wide (sqrt (+ (* dd dd) (* dy dy))))
+			(cond
+				((= kind +kind_windows)
+					(setq round (+ round wide))
+					(list d drop kind +double_0 wide))
+				(:t (defq from (* +hull_round (neg (floor (/ (neg round) +hull_round)))))
+					(setq round (+ from wide))
+					(list d drop kind from round))))
 		pts))
 
 (defun station-hull (half_wide half_deep chamfer)

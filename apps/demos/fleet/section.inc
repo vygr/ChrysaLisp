@@ -34,7 +34,9 @@
 ;how long and wide each is, a chamfer as wide as a bay across; how thick
 ;a wall and a floor, and a plate that fills a corner of a bulkhead; how
 ;many storeys and the top of each one's floor, and where its walls go
-;from and to; the collar, how much bigger and how long round the outer
+;from and to; how many panels a bay of a wall of ports and of the outer
+;and inner faces is cut into each way, the station's paint's, a port
+;panel half a storey high, a hull's +hull_round across; the collar, how much bigger and how long round the outer
 ;face, the station's at the ring's middle
 (defq +section_out (+ +ring_radius +ring_half_deep)
 	+section_long (/ (* +double_2pi +section_out) (n2d +ring_sections))
@@ -46,6 +48,7 @@
 	+section_tops `'(,+section_thick ,(* +section_high +double_1/2) ,(- +section_high +ring_chamfer) ,+section_high)
 	+section_walls `'((,+double_0 ,+ring_chamfer) (,+ring_chamfer ,(* +section_high +double_1/2))
 		(,(* +section_high +double_1/2) ,(- +section_high +ring_chamfer)) (,(- +section_high +ring_chamfer) ,+section_high))
+	+section_wall_cuts ''(3 2 1) +section_hull_cuts ''(2 1 2)
 	+section_collar (* +collar_long (/ +section_out +ring_radius))
 ;its kind, and what its leaves are of; how far out under its outer face
 	;a thing goes before it is let go of, how long a piece a missile flies
@@ -101,6 +104,17 @@
 		(list +section_key (wreck-inst (doubles x0 y1 z1) q (doubles (- x1 x0) thick wide_p) kind id (doubles x0 y1 z1)
 			(ifn wide +ring_half_wide) (ifn deep +ring_half_deep) (second q) (first q)))))
 
+(defun section-panels (name lo hi kind id cuts)
+	; (section-panels name lo hi kind id (nx ny nz)) -> (node ...)
+	;the leaves of a box from lo to hi cut into so many panels each way, of
+	;the station's paint, (section-leaf)
+	(bind '(nx ny nz) cuts)
+	(defq size (nums-div (nums-sub hi lo) (doubles (n2d nx) (n2d ny) (n2d nz))))
+	(map! (lambda ()
+			(defq i (!) a (nums-add lo (nums-mul size (doubles (n2d (% i nx)) (n2d (% (/ i nx) ny)) (n2d (/ i (* nx ny)))))))
+			(section-leaf name a (nums-add a size) kind id))
+		'() 0 (* nx ny nz)))
+
 (defun section-node (name &rest leaves)
 	; (section-node name leaf ...) -> node
 	;a section of the tree of its leaves, nothing hiding a face of it
@@ -126,10 +140,13 @@
 	(cond
 		((or (= j 0) (= j (dec +section_floors)))
 			(bind '(p1 p2) (section-chamfer j right))
-			(section-node :wall (section-plate :chamfer a a1 p1 p2 +section_thick +kind_hull id)))
+			(defq am (* (+ a a1) +double_1/2))
+			(section-node :wall (section-plate :chamfer a am p1 p2 +section_thick +kind_hull id)
+				(section-plate :chamfer am a1 p1 p2 +section_thick +kind_hull id)))
 		(:t (bind '(y0 y1) (elem-get +section_walls j))
 			(defq z (if right (- +section_half_wide +section_thick) +section_z0))
-			(section-node :wall (section-leaf :side (doubles a y0 z) (doubles a1 y1 (+ z +section_thick)) +kind_windows id)))))
+			(apply (const section-node) (cat '(:wall)
+				(section-panels :side (doubles a y0 z) (doubles a1 y1 (+ z +section_thick)) +kind_windows id +section_wall_cuts))))))
 
 (defun section-end (j col x0 x1 wide deep id)
 	; (section-end j col x0 x1 wide deep id) -> node
@@ -197,7 +214,8 @@
 					(unless under
 						(if (= col 0) (setq b (+ b +section_thick)))
 						(if (= col (dec +section_nj)) (setq b1 (- b1 +section_thick))))
-					(section-node :floor (section-leaf :deck (doubles a y0 b) (doubles a1 y1 b1) +kind_hull id)))))
+					(apply (const section-node) (cat '(:floor)
+						(section-panels :deck (doubles a y0 b) (doubles a1 y1 b1) +kind_hull id (if under +section_hull_cuts '(1 1 1))))))))
 		'() 0 +section_n))
 
 (defun section-tree (k)
