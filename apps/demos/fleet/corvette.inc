@@ -133,9 +133,10 @@
 				(:t p)))
 		(station-hull half deep cut +kind_name)))
 
-(defun corvette-hull (s)
-	; (corvette-hull s)
-	;the hull's runs, nose to stern, and their bulkheads
+(defun corvette-hull (s &optional open)
+	; (corvette-hull s [open])
+	;the hull's runs, nose to stern, and their bulkheads; open, but for
+	;those drawn as blocks, ./corvette_hull.inc
 	(defq nose (station-hull +nose_half +nose_deep +nose_cut +kind_hull)
 		fore (station-hull +fore_half +fore_deep +fore_cut +kind_windows)
 		mid (station-hull +mid_half +mid_deep +mid_cut +kind_hull)
@@ -145,7 +146,7 @@
 	(station-rim s (nums-scale +corvette_z (neg +dock_long)) +corvette_z +dock_radius 8 +corvette_y)
 	(station-taper s (member-spine (nums-scale +corvette_z +corvette_prow) (nums-scale +corvette_z +corvette_fore) +corvette_y)
 		(corvette-plate +nose_half +nose_deep +nose_cut) (corvette-plate +fore_half +fore_deep +fore_cut) '(0 4))
-	(corvette-run s +corvette_fore +corvette_mid fore fore)
+	(unless open (corvette-run s +corvette_fore +corvette_mid fore fore))
 	(corvette-run s +corvette_mid +corvette_spine mid mid)
 	(corvette-run s +corvette_aft +corvette_stern aft aft)
 	(corvette-bulkhead s +corvette_fore +fore_half +fore_deep +fore_cut)
@@ -285,11 +286,12 @@
 	;way it stands out and its type, (battery-tub)
 	(battery-tubs s +corvette_guns))
 
-(defun corvette-solid ()
-	; (corvette-solid) -> solid
-	;the corvette, all of it, a solid, lib/mesh/solid.inc
+(defun corvette-solid (&optional open)
+	; (corvette-solid [open]) -> solid
+	;the corvette, all of it, a solid, lib/mesh/solid.inc, or open, all but
+	;its blocks
 	(defq s (solid-make))
-	(corvette-hull s)
+	(corvette-hull s open)
 	(corvette-bridge s)
 	(corvette-pods s)
 	(corvette-spine s)
@@ -298,10 +300,17 @@
 	(corvette-missiles s)
 	s)
 
-(defun corvette-mesh ()
-	; (corvette-mesh) -> floats
-	;the corvette, all of it, as the station's shaders take it
-	(station-solid (corvette-solid)))
+(defun corvette-mesh (&optional open)
+	; (corvette-mesh [open]) -> floats
+	;the corvette, all of it, or open, all but its blocks, as the station's shaders take it
+	(station-solid (corvette-solid open)))
+
+(defun corvette-skin ()
+	; (corvette-skin) -> floats
+	;the hull of its blocks as it is whole, as (corvette-mesh)
+	(defq s (solid-make) fore (station-hull +fore_half +fore_deep +fore_cut +kind_windows))
+	(corvette-run s +corvette_fore +corvette_mid fore fore)
+	(station-solid s))
 
 (defun corvette-host ()
 	; (corvette-host) -> host

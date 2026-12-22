@@ -3,6 +3,7 @@
 (import "apps/demos/fleet/ships.inc")
 (import "apps/demos/fleet/names.inc")
 (import "apps/demos/fleet/block.inc")
+(import "apps/demos/fleet/corvette_hull.inc")
 (import "lib/mesh/check.inc")
 
 (defq tfl_near (/ +double_1 (const (n2d 1000000))) tfl_0 (const (doubles +double_0 +double_0 +double_0))
@@ -29,6 +30,8 @@
 (assert-eq "an armed spoke for each host of one" (length *armed_spokes*) (tfl-count +part_armed))
 (assert-list-eq "one spindle, hub and port, two wings, a clamp a berth" (list 1 1 1 2 +clamps)
 	(map tfl-count (list +part_spindle +part_hub +part_port +part_solar +part_clamp)))
+
+(defq +tfl_door (n2d 0.4)) ;how thick a blast door is, metres
 
 ;a block of hull, of any size, is all there: of each kind of leaf as
 ;much as the face it is of, every leaf within the hull and its collar, a
@@ -62,6 +65,40 @@
 	(list (list "a corvette's forward hull" 12 7 (const (n2d 18)) (const (n2d 13)) (const (n2d 67)) (list (const (n2d 13))) (const (n2d 1.5)))
 		(list "a bigger ship's" 16 10 (const (n2d 45)) (const (n2d 35)) (const (n2d 120)) (list (const (n2d 20)) (const (n2d 35)) (const (n2d 50))) +double_2)
 		(list "one with no deck nor collar" 3 4 +double_4 +double_4 +double_10 '() +double_0)))
+
+;the corvette's forward hull furnished: every compartment's fittings in
+;the hull, of shapes there are, none of them drawn while it is whole, a
+;blast door at each end of each deck's passage, the same ship of a seed;
+;then shot at one spot from the side, each shot meeting what is further
+;in than the last, till there is a way through
+(defun tfl-hull (seed)
+	; (tfl-hull seed) -> (block storeys leaves)
+	(defq block (first (corvette-blocks seed)) storeys (block-storeys block +double_0 +double_1))
+	(list block storeys (tfl-leaves storeys)))
+(bind '(block storeys leaves) (tfl-hull 7))
+(defq insides (filter (# (eql (elem-get %0 +built_name) :fitting)) leaves) box (block-box block +double_0)
+	key_of (# (first (elem-get %0 +built_leaf_link))) keys (reduce (# (if (find %1 %0) %0 (push %0 %1))) (map key_of insides) (list)))
+(assert-true "a hull has its fittings" (> (length insides) 1000))
+(assert-true "every fitting inside the hull" (every (# (and (every (# (>= %0 (- %1 tfl_near))) (elem-get %0 +built_lo) (first box))
+	(every (# (<= %0 (+ %1 tfl_near))) (elem-get %0 +built_hi) (second box)))) insides))
+(assert-true "every fitting of a shape there is" (every (# (find %0 +hull_keys)) keys))
+(assert-eq "a shape for each key" (length +hull_keys) (length (hull-meshes)))
+(assert-eq "none drawn while it is whole" (length (block-seen storeys)) (length (filter (# (not (find (elem-get %0 +built_name) '(:fitting :deck :rod)))) leaves)))
+(assert-true "the same ship of a seed" (eql (str (map key_of leaves)) (str (map key_of (third (tfl-hull 7))))))
+(assert-true "another of another" (nql (str (map key_of leaves)) (str (map key_of (third (tfl-hull 8))))))
+(assert-eq "a blast door at each end of each passage" 10
+	(length (filter (# (and (eql (elem-get %0 +built_name) :fitting) (< (abs (- (first (nums-sub (elem-get %0 +built_hi) (elem-get %0 +built_lo))) +tfl_door)) tfl_near)
+		(> (third (nums-sub (elem-get %0 +built_hi) (elem-get %0 +built_lo))) +double_5))) leaves)))
+(defq hull (. (Hull-wreck :nil '("" "") 2000 0) :build (hull-tree (list block))) from (doubles (const (n2d 41)) (const (n2d 11)) (const (n2d -60))) way (doubles +double_0 +double_0 +double_1)
+	mets (list) most_moving 0 now +double_0)
+(while (and (< (length mets) 20) (defq met (. hull :aim from way (const (n2d 120)))))
+	(push mets (first met))
+	(. hull :blast (nums-add from (nums-scale way (+ (first met) +double_1))) +double_9)
+	(times 40 (setq now (+ now +double_1/20)) (. hull :step +double_1/20 now) (setq most_moving (max most_moving (length (get :moving hull))))))
+(assert-true "the first shot meets the skin" (< (abs (- (first mets) (const (n2d 42)))) +double_1/2))
+(assert-true "the next goes in through the hole" (> (second mets) (+ (first mets) +double_5)))
+(assert-true "shot through in the end" (< 2 (length mets) 20))
+(assert-true "what moves within the budget" (< 0 most_moving 600))
 
 ;a wing's cells face the sun as near as its mast lets them: no other turn
 ;about it is nearer
