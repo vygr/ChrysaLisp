@@ -785,6 +785,21 @@ Key points:
 		see through dark quad under each was tried and dropped, faint and
 		hidden under the car it was of.
 
+	*	One thing drawn two ways, whole and in its parts, looks the same
+		only if both are of the same faces. A face not a rectangle once
+		placed, a box bent round a ring, narrower further in, has its
+		marks spread over its two triangles, so one as tall as two lays
+		its paint a hair off theirs: Fleet's ring moved its ports a third
+		of a pixel as it was first hit, till its boxes were joined only
+		the way they stay rectangles, `(wreck-join)` (2026-12-22). Proved
+		by grabs of a held frame before and after, their differing pixels
+		counted: the sub-frames' jitter turns from frame to frame, so
+		with it off, or the nearest pair of several grabs.
+
+	*	A `.shader` that is imported has functions, consts, globals and
+		textures only, no `(definput)`: what the importer is given is
+		passed to its functions, `section_bend.shader`.
+
 	*	A flat quad laid by its corners on land sinks under the land
 		where it rises between them, and is hidden there: pull each
 		vertex towards the eye along the way it is seen, which moves it by

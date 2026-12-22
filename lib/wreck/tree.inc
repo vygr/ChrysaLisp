@@ -14,9 +14,14 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./format.inc")
+(import "././collections/fmap.inc")
+(import "././math/quaternion.inc")
 
 ;module
 (env-push)
+
+;places nearer than one over this, metres, are one, (wreck-join)
+(defq +join_near (n2d 1024))
 
 (defun wreck-inst (at turn size kind id start u0 v0 ci cj)
 	; (wreck-inst at turn size kind id start u0 v0 ci cj) -> doubles
@@ -35,6 +40,39 @@
 	(elem-set out +inst_hide (n2d (logand (lognot shown) 63)))
 	out)
 
+(defun wreck-join (insts axes)
+	; (wreck-join insts axes) -> insts
+	;instances of a box a unit across from its corner, (wreck-inst), as few
+	;as cover the same: those end to end along one of axes, 0 x, 1 y, 2 z,
+	;their own, alike in all else, turn, size across, kind and the app's
+	;numbers, made one, the first of them that much longer, starting where
+	;it did. For an app whose shaders lay its look by where a thing stood,
+	;not by which leaf it is, so the one looks as they did
+	(each (lambda (axis)
+			(defq rows (Fmap 101) order (list) out (list) across (filter (# (/= %0 axis)) '(0 1 2)))
+			(each (lambda (inst)
+					(defq p (quat-vec3-rot (quat-conj (wreck-inst-turn inst)) (slice inst 0 3)) size (slice inst +inst_sx (+ +inst_sx 3))
+						key (str (list (map (# (n2i (floor (+ (* (elem-get p %0) +join_near) +double_1/2)))) across) (map (# (elem-get size %0)) across)
+							(slice inst 3 +inst_sx) (slice inst (+ +inst_sx 3) (+ +inst_sx 4)) (slice inst (+ +inst_sx 7) -1)))
+						row (. rows :find key))
+					(unless row (. rows :insert key (setq row (list))) (push order row))
+					(push row (list (elem-get p axis) (elem-get size axis) inst)))
+				insts)
+			(each (lambda (row)
+					(defq end :nil)
+					(each (lambda ((from long inst))
+							(cond
+								((and end (< (* (abs (- from end)) +join_near) +double_1))
+									(defq one (last out) i (+ +inst_sx axis))
+									(elem-set one i (+ (elem-get one i) long)))
+								((push out (cat inst))))
+							(setq end (+ from long)))
+						(sort row (# (if (< (first %0) (first %1)) -1 1)))))
+				order)
+			(setq insts out))
+		axes)
+	insts)
+
 (defun wreck-tree (nodes cuts)
 	; (wreck-tree nodes cuts) -> (keys names masses snames)
 	;the masses of a tree of parts made flat, of each how it is cut into
@@ -44,7 +82,10 @@
 	;the masses; and the names of their sections. Of each mass, (bufs hidden
 	;secs slots lohi boxes lkeys lplaces cut runs shown rows rboxes), which the app is to put itself
 	;seen far off on the end of, floats, an instance a section of its shape
-	;"far", of no size where there is no section, or none: of each key the
+	;"far", of no size where there is no section, or none, and after that,
+	;if it has it, its look while nothing of it is lost, ((key insts) ...),
+	;fewer instances of the same shapes, those not seen from outside left
+	;out and those that may be joined, (wreck-join): of each key the
 	;instances of its
 	;sections' leaves, a section's together, and those of leaves none of
 	;whose faces are seen; and its sections in the order of its wall cells,
@@ -149,5 +190,5 @@
 	(list keys names masses snames))
 
 ;module
-(export-symbols '(wreck-inst wreck-mask wreck-tree))
+(export-symbols '(wreck-inst wreck-mask wreck-join wreck-tree))
 (env-pop)

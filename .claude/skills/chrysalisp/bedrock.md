@@ -74,8 +74,10 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	`x`, `o` or `b`, and makes the number of those up to the first that
 	is not a digit of its base, the rest left out without a word: `1e9`
 	is read `1`, `1.2.3` is `1.2`, `12ab` is `12`. A big double is `(n2d
-	1000000000)`, a small one `(/ +double_1 (n2d 1000000))`. `check`'s
-	`number` rule finds one.
+	1000000000)`, a small one `(/ +double_1 (n2d 1000000))`, and one a
+	hair under 1 `(- +double_1 (/ +double_1 (n2d 1000000)))`: a fixed is
+	16 bits after the point, so `(n2d 0.999999)` is 1 exactly. `check`'s
+	`number` rule finds an exponent or a stray digit, not that.
 
 *	**A quoted list is one list,** the same every time the code runs:
 	`(list)` for one to change.

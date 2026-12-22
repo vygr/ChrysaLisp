@@ -6,9 +6,8 @@
 ;
 ; The spindle round the stalk, fixed; on it the hub, turning, and from the
 ; hub a spoke out to each of the ring's 24 sections, each spoke three
-; pieces flanged where they join, so it breaks into them; each an arc of a hull
-; chamfered at its corners, a bulkhead collar at its joint, turning with
-; the hub for a 1 g at the rim. Over the ring two solar wings, each
+; pieces flanged where they join, so it breaks into them; the sections,
+; ./section.inc's, turning with the hub for a 1 g at the rim. Over the ring two solar wings, each
 ; turned about its mast to face the sun as near as it can, and on the
 ; spindle's top, where the stalk ends, the docking port: a drum, a berth
 ; on its top for a ship nose on along the axis and four clamps round its
@@ -34,7 +33,7 @@
 (enums +station_vert +solid_vert_size
 	(enum along d kind))
 (enums +part 0
-	(enum spindle hub section spoke port clamp solar armed))
+	(enum spindle hub spoke port clamp solar armed))
 (defq +armed_every 3)
 
 ;the kinds of face, as the station's pixel shader knows them: plain hull,
@@ -49,11 +48,11 @@
 	+kind_lens +double_5 +kind_red +double_6 +kind_plasma +double_7 +kind_white +double_8 +kind_name (n2d 9))
 
 ;the ring: its radius to its section's middle, metres, its sections, the
-;samples along each, the section's half width along the axis and half
+;section's half width along the axis and half
 ;depth out, its corners' chamfer, and the bulkhead collar at each joint,
 ;how much bigger and how long; how fast it turns, radians a second, for
 ;a 1 g at its rim
-(defq +ring_radius (n2d 800) +ring_sections 24 +ring_steps 8 +ring_half_wide (n2d 40) +ring_half_deep (n2d 25)
+(defq +ring_radius (n2d 800) +ring_sections 24 +ring_half_wide (n2d 40) +ring_half_deep (n2d 25)
 	+ring_chamfer (n2d 8) +collar_more (n2d 3) +collar_long (n2d 5) +ring_turn (n2d 0.1107))
 
 ;a hull panel round, metres, ./station_lit.shader's hull_panel's, each
@@ -259,32 +258,6 @@
 					(list (> (!) 0) (< (!) (const (dec +taper_steps))))
 					(/ (n2d (!)) (const (n2d +taper_steps))) (/ (n2d (inc (!))) (const (n2d +taper_steps))))))))
 
-(defun station-ring-spine ()
-	; (station-ring-spine) -> spine
-	;the path of a section of the ring, from angle 0 round its share of the
-	;circle, at its middle, the way along it round, up out from the axis
-	(defq origins (list) acrosses (list) unders (list) ways (list) ups (list) alongs (doubles)
-		arc (/ +double_2pi (n2d +ring_sections)))
-	(each! (lambda ()
-			(defq a (* arc (/ (n2d (!)) (n2d +ring_steps))) c (cos a) s (sin a)
-				way (doubles (neg s) c +double_0) up (doubles c s +double_0))
-			(push origins (nums-scale up +ring_radius)) (push acrosses (vec-cross-3d way up))
-			(push unders (nums-scale up +double_-1)) (push ways way) (push ups up) (push alongs (* a +ring_radius)))
-		'() 0 (inc +ring_steps))
-	(path-frames origins acrosses unders ways ups (fill (doubles) (inc +ring_steps) +double_0) +double_0 alongs))
-
-(defun station-section ()
-	; (station-section) -> floats
-	;a section of the ring, its hull swept round its arc and its bulkhead
-	;collar at its start, each closed
-	(defq s (solid-make) spine (station-ring-spine)
-		hull (station-hull +ring_half_wide +ring_half_deep +ring_chamfer)
-		collar (station-hull (+ +ring_half_wide +collar_more) (+ +ring_half_deep +collar_more) +ring_chamfer))
-	(sweep-along s spine 0 +ring_steps (lambda (i) hull) (const station-marks))
-	(sweep-along s spine 0 1 (lambda (i) collar) (const station-marks) :nil +double_0
-		(/ +collar_long (/ (* +ring_radius +double_2pi) (n2d (* +ring_sections +ring_steps)))))
-	(station-solid s))
-
 (defun station-spoke-from ()
 	; (station-spoke-from) -> (from long)
 	;where a spoke starts out from the axis, in the hub, and how long each
@@ -410,8 +383,6 @@
 	;far as the time has turned them, the solar wings to the sun's way in
 	;the world if given, the rest fixed
 	(defq turn (* seconds +ring_turn) out (list (list +part_spindle (station-turned frame +double_0)) (list +part_hub (station-turned frame turn))))
-	(times +ring_sections
-		(push out (list +part_section (station-turned frame (+ turn (* +double_2pi (/ (n2d (!)) (n2d +ring_sections))))))))
 	;a spoke to the middle of each section, its pieces end to end, the
 	;outer piece of every +armed_every spoke armed
 	(bind '(from long) (station-spoke-from))

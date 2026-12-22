@@ -2,7 +2,7 @@
 ; Hulls, big things of many solids, a station, a ship, met as their
 ; meshes are, nothing of their shape given by hand:
 ;
-;	(defq hull (Hull verts stride [deep]))
+;	(defq hull (Hull (mesh-solids verts stride) [deep]))
 ;	(defq world (Hulls cell))
 ;	(defq id (. world :put hull model))
 ;	(. world :meet from way)	;where a line first meets one of them
@@ -169,17 +169,18 @@
 	(bind '(x y z) (nums-abs half))
 	(list (list :box x y z) (nums-add from half)))
 
-(defclass Hull (verts stride &optional deep) :nil
-	; (Hull verts stride [deep]) -> hull
-	;a mesh as what may be met: the bound of each of its solids and their
-	;planes, and the bound of them all, in the mesh's own space, hollows
-	;no deeper than deep filled, +hull_fill of its size if not said. The
-	;other tasks of the node given a turn between its solids
-	(defq solids (mesh-solids verts stride))
+(defclass Hull (solids &optional deep) :nil
+	; (Hull solids [deep]) -> hull
+	;a mesh as what may be met, of its closed solids, (mesh-solids): the
+	;bound of each and its planes, and the bound of them all, in the
+	;mesh's own space, hollows no deeper than deep filled, +hull_fill of
+	;its size if not said. The other tasks of the node given a turn between
+	;its solids
+	(defq all (apply (const cat) solids))
 	(unless deep
-		(bind '(lo hi) (vec-bounds-box (apply (const cat) solids) 3))
+		(bind '(lo hi) (vec-bounds-box all 3))
 		(setq deep (* (vec-dist lo hi) +hull_fill)))
-	(defq pieces (apply (const cat) (map (# (task-slice) (hull-pieces %0 deep)) solids)) shape (bound-bake (apply (const cat) solids) 3)
+	(defq pieces (apply (const cat) (map (# (task-slice) (hull-pieces %0 deep)) solids)) shape (bound-bake all 3)
 		world (Collide (max +double_1 (* (collide-reach (third shape)) +double_1/4))))
 	(each (# (. world :add_shape :hull +hull_none (first %0) :type +hull_type :still :t)) pieces)
 	(def this :shape shape :world world :planes (map (const second) pieces))

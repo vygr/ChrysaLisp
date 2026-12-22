@@ -45,7 +45,16 @@ sized, so a thousand bricks are one mesh.
 	each `(middle dims at)`, `ni` by `nj` a storey, the roof last. All that can
 	be worked out of it ahead is, as it is made on a child of a farm, and not
 	in the frame it is hit in. The app pushes on the end of each mass what it
-	is seen as far off, a floats of an instance a section, or an empty one.
+	is seen as far off, a floats of an instance a section, or an empty one,
+	and after that, if it has it, its look while nothing of it is lost,
+	`((key insts) ...)`: fewer instances of the same shapes, drawn till
+	something of it goes, and its leaves from then on.
+
+*	`(wreck-join insts axes) -> insts`, boxes end to end along one of `axes`,
+	0 x, 1 y, 2 z, their own, and alike in all else, made one: for such a
+	look, where the app's shaders lay a thing's paint by where it stood and
+	not by which leaf it is. The leaves none of which is seen are the app's to
+	leave out.
 
 ## The App's Own
 

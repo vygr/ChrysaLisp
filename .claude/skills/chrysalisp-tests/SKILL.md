@@ -83,7 +83,9 @@ Options:
 	`$(ls tests/math/test_*.lisp)` from the shell, 2026-11-30.
 	For several folders give the files, `tests -a $(ls tests/media/*.lisp
 	tests/core/*.lisp)` from the shell, the `test_` ones: a helper file
-	named there is run as a module and fails.
+	named there is run as a module and fails. A folder given as a path,
+	`tests -a tests/physics/`, runs nothing and says SUCCESS, `Passed: 0`:
+	`tests -a -m tests/physics/`.
 
 *	`tests -l` lists the modules, without running them. Add `-m` to filter.
 

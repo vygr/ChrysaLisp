@@ -412,3 +412,34 @@
 (assert-true "a wreck keeps what it draws, not all it made" (< 0 (wt-had wt_render) (get :made wt_render)))
 (. wt_wreck :unmesh)
 (assert-eq "and once done with, none" 0 (wt-had wt_render))
+
+;boxes in line, end to end and alike, joined into one, (wreck-join): of
+;a wall three by two, along it alone or both ways, but not one of
+;another kind, nor over a gap; one turned along its own way
+(defq wt_boxes (list))
+(times 6 (push wt_boxes (wreck-inst (doubles (n2d (% (!) 3)) (n2d (/ (!) 3)) +double_0) (quat-unity) (const (doubles +double_1 +double_1 +double_1/2)) +double_1 wt_id
+	(doubles (n2d (% (!) 3)) (n2d (/ (!) 3)) +double_0) +double_0 +double_0 +double_0 +double_0)))
+(assert-list-eq "a wall's boxes joined along it are its rows" (list +double_3 +double_3) (map (# (elem-get %0 +inst_sx)) (wreck-join wt_boxes '(0))))
+(defq wt_one_box (wreck-join wt_boxes '(0 1)))
+(assert-eq "and both ways the one" 1 (length wt_one_box))
+(assert-list-eq "as big as all of them, where the first was" (doubles +double_0 +double_0 +double_0 +double_3 +double_2 +double_1/2)
+	(cat (slice (first wt_one_box) +inst_x (+ +inst_z 1)) (slice (first wt_one_box) +inst_sx (+ +inst_sz 1))))
+(assert-true "those it was given as they were" (every (# (= (elem-get %0 +inst_sx) +double_1)) wt_boxes))
+(assert-eq "one of another kind is let be" 2 (length (wreck-join (cat (slice wt_boxes 0 2) (list (progn (defq wt_b (cat (third wt_boxes))) (elem-set wt_b +inst_kind +double_2) wt_b))) '(0))))
+(assert-eq "and one over a gap" 2 (length (wreck-join (list (first wt_boxes) (third wt_boxes)) '(0))))
+(defq wt_spun (quat-axis-angle (doubles +double_0 +double_0 +double_1) (const (n2d 0.7))))
+(assert-list-eq "those turned along their own way" (list +double_3)
+	(map (# (elem-get %0 +inst_sx)) (wreck-join (map! (# (wreck-inst (quat-vec3-rot wt_spun (slice %0 0 3)) wt_spun (slice %0 +inst_sx (+ +inst_sz 1)) +double_1 wt_id
+		(slice %0 0 3) +double_0 +double_0 +double_0 +double_0)) (list wt_boxes) 0 3) '(0))))
+
+;a mass given its look while whole is drawn as that, and by its leaves
+;once it has lost something
+(defq wt_looked (wt-tree) wt_look (nums-convert (first wt_one_box) (floats)) wt_seen (Wt-wreck)
+	wt_drawn (lambda (w) (reduce (# (+ %0 (/ (length (second %1)) +inst_size))) (get :batches w) 0)))
+(push (first (elem-get wt_looked 3)) (list (list "box" wt_look)))
+(. wt_seen :make-tree (list wt_mass) wt_looked)
+(wt-run wt_seen 2)
+(assert-eq "a mass whole is drawn as its look" 1 (wt_drawn wt_seen))
+(. wt_seen :blast (doubles +double_6 +double_4 +double_0) +double_3)
+(wt-run wt_seen 2)
+(assert-true "one that lost a wall by its leaves" (> (wt_drawn wt_seen) (* wt_floors wt_perim)))

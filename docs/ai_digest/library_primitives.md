@@ -1884,7 +1884,9 @@ shoves, not a solver; what two things do as they meet is the app's.
 	`lib/physics/hull.inc`: the bound of each solid baked to cull by, the
 	planes of its faces the answer.
 
-	*	`(Hull verts stride [deep])`, `(. hulls :put hull model) -> id`
+	*	`(mesh-solids verts stride) -> (solid ...)`, `(Hull solids [deep])`
+
+	*	`(. hulls :put hull model) -> id`
 
 	*	`(. hulls :meet from way) -> :nil | (t id)`, `(. hulls :near at r) ->
 		:nil | (depth out id)`
@@ -1931,7 +1933,8 @@ is hit, then its parts, on a `Physics` world of its own, held up or not.
 	*	`(. wreck :draws vals pvals pics files box_files [seen wide]) -> draws`
 
 *	**`wreck-tree`**: An app's tree of parts made flat, to keep or to send,
-	its leaves instances of shapes, `lib/wreck/tree.inc`.
+	its leaves instances of shapes, `lib/wreck/tree.inc`; `(wreck-join
+	insts axes)` those in line made one, for its look while whole.
 
 	*	`(wreck-tree nodes cuts) -> (keys names masses snames)`
 

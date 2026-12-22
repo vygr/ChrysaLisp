@@ -36,7 +36,7 @@
 	best)
 
 ;lines from outside at random through it, each held to every triangle
-(defq th_hull (Hull th_verts +th_stride) th_met 0 th_wrong 0)
+(defq th_hull (Hull (mesh-solids th_verts +th_stride)) th_met 0 th_wrong 0)
 (times 600
 	(defq from (nums-scale (rnd-way) (const (n2d 40))) way (nums-scale (nums-sub (nums-scale (rnd-way) (* (rnd-unit) (const (n2d 12)))) from) +double_2)
 		t (th-first th_verts from way) g (. th_hull :meet from way))
@@ -47,7 +47,7 @@
 (assert-eq "one that starts in it, at once" +double_0 (. th_hull :meet (th-at 0 0 0) (th-at 50 0 0)))
 (assert-true "one that ends short of it, not" (not (. th_hull :meet (th-at 0 0 30) (th-at 0 0 -19))))
 (assert-true "a thin thing is not stepped over"
-	(let ((hull (Hull (progn (defq s (solid-make)) (member-box s (th-at 0 0 0) (th-at 50 0 0) (const (n2d 50)) (const (n2d 0.01)) (th-at 0 0 1) +double_0 th_bare) (solid-verts s)) +th_stride)))
+	(let ((hull (Hull (mesh-solids (progn (defq s (solid-make)) (member-box s (th-at 0 0 0) (th-at 50 0 0) (const (n2d 50)) (const (n2d 0.01)) (th-at 0 0 1) +double_0 th_bare) (solid-verts s)) +th_stride))))
 		(< (abs (- (. hull :meet (th-at 25 3 5000) (th-at 0 0 -10000)) +double_1/2)) +th_close)))
 
 ;how far in a place is, and the way out
@@ -73,7 +73,7 @@
 	(times 4 (defq j (% (inc (!)) 4)) (th-quad (elem-get p (!)) (elem-get p j) (elem-get q j) (elem-get q (!)))))
 (apply th-quad (first th_ring))
 (apply th-quad (last th_ring))
-(defq th_bar (Hull (apply cat th_bent) 3 +double_1/10))
+(defq th_bar (Hull (mesh-solids (apply cat th_bent) 3) +double_1/10))
 (assert-true "a line past the inside of a bend" (not (. th_bar :meet (th-at 0 -5 0) (th-at 0 24 0))))
 (assert-true "a line along where it is cut, square to it"
 	(every (lambda (z) (. th_bar :meet (th-at 0 40 z) (th-at 0 -30 0))) '(0 0.5 -0.5)))

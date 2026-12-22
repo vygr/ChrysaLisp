@@ -9,8 +9,14 @@
 ; curve, standing or thrown, and down in the frame is out from the axis,
 ; as the turn pulls.
 ;
-; Each the station's own section, ./station.inc, to look at: its hull an
-; octagon, its corners chamfered, ports down its side walls, and its
+; The ring is made of these and nothing else: whole or broken, seen, in
+; the sun's maps or met, all is of its leaves' instances, so a section
+; hit looks as it did but where it is gone. Whole it is drawn by fewer,
+; (section-look), those that could be seen, joined where they are in line
+; along the axis; and it is met by a hull of
+; the same, (section-solids).
+;
+; Its hull an octagon, its corners chamfered, ports down its side walls, and its
 ; bulkhead collar where it starts. Its storeys: the outer face, its
 ; chamfers the walls, then two decks, the side walls theirs, then the
 ; inner face, its chamfers the walls; the ends of each the bulkheads, the
@@ -57,6 +63,9 @@
 	;a thing goes before it is let go of, how long a piece a missile flies
 	;past, and the turn's pull at its outer face
 	+section_kind +double_1 +section_key "panel"
+	;the leaves none of which is seen while it is whole; and how much of
+	;it round is one solid of its hull, two bays, 9 cm off its curve
+	+section_inside ''(:deck :rod) +section_solid (* +section_bay_x +double_2)
 	+section_lost (n2d 600) +section_small +double_3
 	+section_gravity (doubles +double_0 (neg (* +ring_turn +ring_turn +section_out)) +double_0))
 
@@ -234,18 +243,67 @@
 						(if (= col 0) (setq b (+ b +section_thick)))
 						(if (= col (dec +section_nj)) (setq b1 (- b1 +section_thick))))
 					(apply (const section-node) (cat '(:floor)
-						(section-panels :deck (doubles a y0 b) (doubles a1 y1 b1) +kind_hull id (if under +section_hull_cuts '(1 1 1))))))))
+						(section-panels (if under :shell :deck) (doubles a y0 b) (doubles a1 y1 b1) +kind_hull id (if under +section_hull_cuts '(1 1 1))))))))
 		'() 0 +section_n))
 
-(defun section-tree (k)
-	; (section-tree k) -> (mass (keys names sheets masses snames))
-	;section k's mass and its tree made flat, (wreck-tree), how it is cut
-	;into storeys and bays, nothing of it seen far off as its own; its
-	;number one more than k, from x0 round to x1
+(defun section-storeys (k)
+	; (section-storeys k) -> (node ...)
+	;section k's storeys, its number one more than k, from x0 round to x1
 	(defq id (n2d (inc k)) x0 (* (n2d k) +section_long) x1 (+ x0 +section_long))
+	(map! (# (list :storey '() 0 :nil :nil (cat (section-walls (!) x0 x1 id) (section-bays (!) x0 id)))) '() 0 +section_floors))
+
+(defun section-world (at frame angle)
+	; (section-world at frame angle) -> doubles
+	;a place in the ring's frame in the world, frame the station's, (x y
+	;z), angle how far the ring has turned now
+	(bind '(x y z) frame)
+	(defq a (+ angle (/ (first at) +section_out)) r (- +section_out (second at)))
+	(nums-add (nums-add (nums-scale x (* r (cos a))) (nums-scale y (* r (sin a)))) (nums-scale z (third at))))
+
+(defun section-look ()
+	; (section-look) -> (inst ...)
+	;the first section of the ring as it is drawn while it is whole: its
+	;leaves that are seen then, joined, (wreck-join), along the axis alone:
+	;round it they bend, and up it a wall's narrow as they go in, so one as
+	;tall as two would have its paint laid a hair off theirs
+	(defq insts (list))
+	(each (lambda (storey)
+			(each (lambda (sec)
+					(each (lambda (leaf)
+							(unless (find (elem-get leaf +built_name) +section_inside) (push insts (second (elem-get leaf +built_leaf_link)))))
+						(elem-get sec +built_parts)))
+				(elem-get storey +built_parts)))
+		(section-storeys 0))
+	(wreck-join insts '(2)))
+
+(defun section-solids (look)
+	; (section-solids look) -> (doubles ...)
+	;the first section as what may be met, for a hull, lib/physics/hull.inc:
+	;the triangles of its look, (section-look), bent round as they are
+	;drawn, in the station's frame with the ring not turned, those of each
+	;+section_solid round together, and its collar's
+	(defq solids (map! (const list) '() 0 (const (+ 1 (n2i (ceil (/ +section_long +section_solid)))))))
+	(each (lambda (inst)
+			(defq at (slice inst +inst_at_first (const (inc +inst_at_last))) dims (slice inst +inst_dims_first (const (inc +inst_dims_last))) spin (wreck-inst-turn inst)
+				corners (map! (lambda ()
+					(section-world (nums-add at (quat-vec3-rot spin (nums-mul dims (doubles (n2d (logand (!) 1)) (n2d (logand (>> (!) 1) 1)) (n2d (>> (!) 2))))))
+						(const `'(,+station_x ,+station_y ,+station_z)) +double_0)) '() 0 8)
+				k (if (> (elem-get inst +inst_u0) +ring_half_wide) 0
+					(inc (n2i (floor (/ (+ (first at) (* (first dims) +double_1/2)) +section_solid))))))
+			(each (# (push (elem-get solids k) (elem-get corners %0)))
+				'(0 2 6 0 6 4 1 3 7 1 7 5 0 1 5 0 5 4 2 3 7 2 7 6 0 1 3 0 3 2 4 5 7 4 7 6)))
+		look)
+	(map (# (apply (const cat) %0)) (filter (const nempty?) solids)))
+
+(defun section-tree (k look)
+	; (section-tree k look) -> (mass (keys names sheets masses snames))
+	;section k's mass and its tree made flat, (wreck-tree), how it is cut
+	;into storeys and bays, nothing of it seen far off as its own, and as
+	;it is drawn while whole: look, the first's, so far round
+	(defq id (n2d (inc k)) x0 (* (n2d k) +section_long) x1 (+ x0 +section_long) on (fill (doubles) +inst_size +double_0))
+	(elem-set on +inst_x x0) (elem-set on +inst_ux x0) (elem-set on +inst_id (n2d k))
 	(bind '(keys names masses snames) (wreck-tree
-		(list (list :mass '() 0 :nil :nil (map! (# (list :storey '() 0 :nil :nil (cat (section-walls (!) x0 x1 id) (section-bays (!) x0 id))))
-			'() 0 +section_floors)))
+		(list (list :mass '() 0 :nil :nil (section-storeys k)))
 		(list (list +section_floors +section_perim
 			(map! (lambda ()
 					(defq c (% (!) +section_n) j (/ (!) +section_n)
@@ -255,7 +313,7 @@
 						(doubles +section_bay_x +section_thick +section_bay_z) (doubles a b)))
 				'() 0 (* +section_floors +section_n))
 			+section_ni +section_nj))))
-	(each (# (push %0 (floats))) masses)
+	(each (# (push %0 (floats) (list (list +section_key (nums-convert (apply (const cat) (map (# (nums-add %0 on)) look)) (floats)))))) masses)
 	(list (list x0 +section_z0 x1 +section_half_wide +double_0 +section_high +section_kind id)
 		(list keys names '() masses snames)))
 
@@ -269,10 +327,11 @@
 		(neg (+ (* (const (* +ring_turn +ring_turn)) (- +section_out (second p))) (* (const (* +double_2 +ring_turn)) (first v))))
 		+double_0))
 
-(defclass Section-wreck (render files ids mesh) (Wreck render ids (first files) (exec `(lambda (key) ,mesh)))
-	; (Section-wreck render files ids mesh) -> wreck
+(defclass Section-wreck (render files ids mesh look) (Wreck render ids (first files) (exec `(lambda (key) ,mesh)))
+	; (Section-wreck render files ids mesh look) -> wreck
 	;the sections of the ring, their leaves all of the one mesh, made live
-	;by (:build)
+	;by (:build), each while whole drawn as look, (section-look)
+	(def this :look look)
 
 	(defmethod :aim_small () +section_small)
 
@@ -296,23 +355,38 @@
 		out)
 
 	(defmethod :stands (p r hit)
-		; (. ring :stands p r hit) -> ((depth way) ...)
+		; (. ring :stands p r hit) -> ((depth way loose) ...)
 		;what is there of the sections hit, by their numbers, within r of a
 		;place in the ring's frame, how deep and which way from the place,
-		;both ways round the ring: their parts not opened, and wherever they
-		;are the pieces of those that are, but one flying
-		(defq world (get :world this) x (first p) out (list))
+		;and is it loose, both ways round the ring: their parts standing, and
+		;wherever they are the pieces broken off, but one flying
+		(defq world (get :world this) recs (get :recs this) x (first p) out (list))
 		(each (lambda (dx)
-				(defq at (nums-add p (doubles dx +double_0 +double_0)))
-				(if (some (# (< (- (* (n2d %0) +section_long) r) (first at) (+ (* (n2d (inc %0)) +section_long) r))) hit)
-					(each (lambda ((& depth way)) (push out (list depth way))) (. world :near at r (get :fixed_types this))))
-				(each (lambda ((thing depth way)) (if (. world :asleep? thing) (push out (list depth way))))
-					(. world :near at r (get :loose_types this))))
+				(each (lambda ((thing depth way))
+						(cond
+							((defq mass (elem-get (elem-get recs thing) +rec_mass))
+								(if (find (elem-get mass +mass_det) hit) (push out (list depth way :nil))))
+							((. world :asleep? thing) (push out (list depth way :t)))))
+					(. world :near (nums-add p (doubles dx +double_0 +double_0)) r (get :loose_types this))))
 			(cond
 				((< x r) +section_ahead)
 				((> x (- +section_round r)) +section_behind)
 				(+section_here)))
 		out)
+
+	(defmethod :meets (from way far in)
+		; (. ring :meets from way far in) -> :nil | along
+		;how far along a way in the ring's frame a shot first meets a piece
+		;broken off, or a part standing, but one of those only from in on,
+		;where it comes into what was the hull of a section hit, :nil if it
+		;does not: a part is met as its box, fuller at a chamfer than it is
+		(defq world (get :world this) types (get :loose_types this) hit (. world :cast from way far +double_0 types))
+		(cond
+			((not hit) :nil)
+			((not (elem-get (elem-get (get :recs this) (first hit)) +rec_mass)) (second hit))
+			((not in) :nil)
+			((>= (second hit) in) (second hit))
+			((defq hit (. world :cast (nums-add from (nums-scale way in)) way (- far in) +double_0 types)) (+ in (second hit)))))
 
 	(defmethod :build ()
 		; (. ring :build) -> ring
@@ -322,18 +396,11 @@
 		(. this :floor :nil +section_lost)
 		(. this :gravity +section_gravity (const section-pull))
 		(times +ring_sections
-			(bind '(mass tree) (section-tree (!)))
+			(bind '(mass tree) (section-tree (!) (get :look this)))
 			(. this :make-tree (list mass) tree))
-		this)
+		;to be drawn before the first step
+		(. this :batches))
 	)
-
-(defun section-world (at frame angle)
-	; (section-world at frame angle) -> doubles
-	;a place in the ring's frame in the world, frame the station's, (x y
-	;z), angle how far the ring has turned now
-	(bind '(x y z) frame)
-	(defq a (+ angle (/ (first at) +section_out)) r (- +section_out (second at)))
-	(nums-add (nums-add (nums-scale x (* r (cos a))) (nums-scale y (* r (sin a)))) (nums-scale z (third at))))
 
 (defun section-way (way at frame angle)
 	; (section-way way at frame angle) -> doubles
@@ -359,6 +426,6 @@
 	(doubles round (- +section_out (sqrt (+ (* px px) (* py py)))) (nums-dot at z)))
 
 ;module
-(export-symbols '(section-leaf-mesh section-world section-way section-frame +section_out +section_long +section_round +section_high))
+(export-symbols '(section-leaf-mesh section-look section-solids section-world section-way section-frame +section_out +section_long +section_round +section_high))
 (export-classes '(Section-wreck))
 (env-pop)

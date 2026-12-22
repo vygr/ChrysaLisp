@@ -71,9 +71,9 @@
 (defun station-meshes ()
 	; (station-meshes) -> (floats ...)
 	;the parts' meshes, in the order (station-parts) numbers them: the
-	;spindle, the hub, a section of the ring, a spoke's piece, the docking
+	;spindle, the hub, a spoke's piece, the docking
 	;port, a clamp of it, a solar wing and a spoke's outer piece armed
-	(list (station-spindle) (station-hub) (station-section) (station-spoke) (station-port) (station-clamp) (station-solar)
+	(list (station-spindle) (station-hub) (station-spoke) (station-port) (station-clamp) (station-solar)
 		(station-armed)))
 
 (defun docks-host ()

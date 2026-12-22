@@ -249,11 +249,12 @@
 	+stalk_files ''("apps/demos/fleet/part_shade_vertex.shader" "apps/demos/fleet/stalk_mesh.shader")
 	;the ring's sections as what can be wrecked, ./section.inc, one wreck
 	;of all of them, its meshes numbered from ring_ids, the next wreck's
-	;from +wreck_meshes on; the sections hit, by their numbers, drawn so
-	;and no more as the station's own; how far a bolt's blast reaches on
+	;from +wreck_meshes on, a section's look while it is whole, (section-look),
+	;and its box; the sections hit, by their numbers; how far a bolt's blast reaches on
 	;them, a panel or two, and a missile's, a bay of each storey round it
 	+section_files ''("apps/demos/fleet/section_vertex.shader" "apps/demos/fleet/station_lit.shader")
-	ring :nil ring_ids 1000 ring_hit (list) +bolt_reach (n2d 9) +missile_reach (n2d 20)
+	+section_sun_files ''("apps/demos/fleet/section_sun.shader" "lib/gpu/shaders/sun_depth.shader")
+	ring :nil ring_ids 1000 ring_look :nil ring_box :nil ring_hit (list) +bolt_reach (n2d 9) +missile_reach (n2d 20)
 	;the sun's map, lib/gpu/sun.inc, of the shade of what stands in the
 	;sun, the station: so many pixels across, a square so wide about the
 	;station, as wide as it is, so a moving shade's edge steps no more
@@ -431,12 +432,20 @@
 	;how far in r of what still stands of the ring's sections that have
 	;been hit a place in the station's frame is, of what it is most in,
 	;and the way out, in that frame, the ring turned so far, (. ring
-	;:stands)
+	;:stands): of its parts, boxes, no further out than its hull was, (.
+	;hulls :shell), and of the pieces loose in it as they are
 	(when (nempty? ring_hit)
-		(defq at (section-frame p +hulls_frame turn_now) most +double_0 way :nil)
+		(defq at (section-frame p +hulls_frame turn_now) most +double_0 way :nil shell (. hulls :shell p r turn_now))
 		(when (ring-near? (second at))
-			(each (lambda ((depth to)) (if (> depth most) (setq most depth way to))) (. ring :stands at r ring_hit))
-			(if way (list most (nums-scale (section-way way at +hulls_frame turn_now) +double_-1))))))
+			(each (lambda ((depth to loose))
+					(cond
+						(loose (if (> depth most) (setq most depth way to)))
+						(shell (if (> (defq d (min depth (first shell))) most) (setq most d way (if (= d depth) to :shell))))))
+				(. ring :stands at r ring_hit))
+			(cond
+				((not way) :nil)
+				((eql way :shell) (list most (second shell)))
+				((list most (nums-scale (section-way way at +hulls_frame turn_now) +double_-1)))))))
 
 (defun station-near (at r &optional ahead)
 	; (station-near at r [ahead]) -> :nil | (depth out)
@@ -453,20 +462,22 @@
 (defun ring-hit (from to)
 	; (ring-hit from to) -> :nil | (along at)
 	;where a shot flown from from to to this frame first meets what is left
-	;of a section of the ring hit before, (. ring :aim), its flight in the
+	;of a section of the ring hit before, (. ring :meets), its flight in the
 	;ring's frame, (section-frame), as straight there as it is near enough
 	;over a frame: how far along, 0 to 1, and the place, off the face it
 	;met by +flash_off; :nil if it meets none, or is not in the ring's
-	;reach, (ring-near?), what is thrown out of it as far as it goes. What
-	;is whole is the station's to meet, (station-shapes)
+	;reach, (ring-near?), what is thrown out of it as far as it goes, what
+	;stands from where it comes into its hull as it was, (. hulls
+	;:shell-meet)
 	(when (nempty? ring_hit)
 		(defq frame station_frame turn (* seconds_now +ring_turn)
 			a (section-frame from frame turn) b (section-frame to frame turn (first a))
 			way (nums-sub b a) far (vec-length way))
-		(and (> far +double_0) (ring-near? (second a))
-			(defq hit (. ring :aim a (setq way (nums-scale way (/ +double_1 far))) far)) (not (second hit))
-			(list (/ (first hit) far)
-				(section-world (nums-add a (nums-scale way (- (first hit) +flash_off))) frame turn)))))
+		(when (and (> far +double_0) (ring-near? (second a)))
+			(setq way (nums-scale way (/ +double_1 far)))
+			(defq in (. hulls :shell-meet (quat-vec3-rot station_back from) (quat-vec3-rot station_back (nums-sub to from)) turn)
+				along (. ring :meets a way far (if in (* in far))))
+			(if along (list (/ along far) (section-world (nums-add a (nums-scale way (- along +flash_off))) frame turn))))))
 
 (defun ring-blast (at reach)
 	; (ring-blast at reach)
@@ -511,7 +522,7 @@
 	;the last's meshes let go of
 	(when ring (. ring :unmesh) (setq ring_ids (+ ring_ids +wreck_meshes)))
 	(. hulls :whole)
-	(setq ring (. (Section-wreck render +section_files ring_ids +mesh_section) :build) ring_hit (list)))
+	(setq ring (. (Section-wreck render +section_files ring_ids +mesh_section ring_look) :build) ring_hit (list)))
 
 (defun station-hit (from to)
 	; (station-hit from to) -> :nil | at
@@ -940,14 +951,6 @@
 		(list 'stalk_hole (nums-scale (apply (const doubles) (stalk-reach)) to_radii)))
 		(planet-face-vals)))
 
-(defun station-standing ()
-	; (station-standing) -> ((mesh model) ...)
-	;the station's parts as they stand now, (station-parts), less each
-	;section of the ring that has been hit, the wreck's from then on, the
-	;sections the third part on
-	(filter (# (nand (= (first %0) +part_section) (find (- (!) 2) ring_hit)))
-		(station-parts station_frame seconds_now sun_way)))
-
 (defun armed-places ()
 	; (armed-places) -> ((at turn) ...)
 	;where each of armed_hosts is and how it is turned now, its frame's
@@ -1059,23 +1062,33 @@
 		(push out (if (nempty? all) (apply (const cat) all))))
 	out)
 
+(defun ring-vals ()
+	; (ring-vals) -> ((name val) ...)
+	;where the ring is now, ./section_bend.shader's
+	(bind '(x y z) station_frame)
+	(list (list 'ring_x x) (list 'ring_y y) (list 'ring_z z) (list 'ring_angle (* seconds_now +ring_turn)) (list 'ring_out +section_out)))
+
 (defun ring-draws (vvals pvals pics)
 	; (ring-draws vvals pvals pics) -> draws
-	;each section of the ring that has been hit, as the wreck has it, and
-	;what is thrown out of it, bent round onto the ring as it turns,
+	;the sections of the ring, whole or as the wreck has them, and what is
+	;thrown out of them, bent round onto the ring as it turns,
 	;./section_vertex.shader, lit as the station is, vvals its view and
 	;sun's maps
-	(cond
-		((empty? ring_hit) '())
-		(:t (bind '(x y z) station_frame)
-			(. ring :draws (cat vvals (list (list 'ring_x x) (list 'ring_y y) (list 'ring_z z) (list 'ring_angle (* seconds_now +ring_turn))
-					(list 'ring_out +section_out) (list 'ring_mid +ring_radius) (list 'ring_arc (const (/ +double_2pi (n2d +ring_sections))))
-					(list 'hull_mid +ring_half_deep) (list 'hull_cut +ring_chamfer)
-						(list 'hull_step +hull_round)))
-				(cat pvals (list (list 'painted +double_0))) pics +section_files +section_files
-				(lambda (lo hi)
-					(defq k (n2i (floor (/ (* (+ (first lo) (first hi)) +double_1/2) +section_long))))
-					(find (num-wrap k +ring_sections) ring_hit))))))
+	(. ring :draws (cat vvals (ring-vals) (list (list 'ring_mid +ring_radius) (list 'ring_arc (const (/ +double_2pi (n2d +ring_sections))))
+			(list 'hull_mid +ring_half_deep) (list 'hull_cut +ring_chamfer) (list 'hull_step +hull_round)))
+		(cat pvals (list (list 'painted +double_0))) pics +section_files +section_files))
+
+(defun ring-sun-draws (vvals near)
+	; (ring-sun-draws vvals near) -> draws
+	;the ring drawn from the sun into a map, near its lens as (sun-box?)
+	;takes it: the sections whose box as they stand reach it, all of those
+	;hit, and what is thrown out of them
+	(defq turn (* seconds_now +ring_turn) arc (const (/ +double_2pi (n2d +ring_sections))))
+	(bind '(box_lo box_hi) ring_box)
+	(. ring :draws (cat vvals (ring-vals)) '() '() +section_sun_files +section_sun_files
+		(lambda (lo hi)
+			(defq k (num-wrap (n2i (floor (/ (* (+ (first lo) (first hi)) +double_1/2) +section_long))) +ring_sections))
+			(or (find k ring_hit) (sun-box? (mat4x4-mul near (station-turned station_frame (+ turn (* (n2d k) arc)))) box_lo box_hi)))))
 
 (defun parts-draws (parts vvals pvals pics)
 	; (parts-draws parts vvals pvals pics) -> draws
@@ -1086,23 +1099,24 @@
 				(cat pvals (list (list 'painted (station-painted mesh)))) pics +station_files))
 		parts))
 
-(defun station-draws (view sun_lens close_lens ship_lenses gpu pixel)
-	; (station-draws view sun_lens close_lens ship_lenses gpu pixel) -> draws
-	;the station's parts as they stand now, ./station.inc, the ring turned,
-	;and the ships docked at it and their batteries, in the shade of the
+(defun station-draws (parts insts ships lights view sun_lens close_lens ship_lenses gpu pixel)
+	; (station-draws parts insts ships lights view sun_lens close_lens ship_lenses gpu pixel) -> draws
+	;the station's parts as they stand now, (station-parts), its batteries,
+	;insts, (station-insts), the ring, the ships docked at it, (ship-models),
+	;and their batteries, lit by the shots, (shots-lights), in the shade of the
 	;sun's maps if the GPU draws the frame, the station's, sun_lens, and
 	;the close one round the eye, close_lens, or each ship its own,
 	;ship_lenses, (ship-lenses), finer than the close one
 	(defq pvals (cat (list (list 'sun sun_way) (list 'planet_mid (nums-scale planet_way planet_far)) (list 'eye eye)
 			(list 'planet_size +planet_radius) (list 'pixel pixel)
 			(list 'sun_on (if gpu +double_1 +double_0)) (list 'engine (engine-burn seconds_now)))
-			(planet-face-vals) (shots-lights seconds_now))
+			(planet-face-vals) lights)
 		station_pvals (cat pvals (sun-vals +sun_texels +sun_size +sun_deep) (sun-vals +close_texels +close_size +close_deep :t))
 		pics (list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) (if gpu "p close" sun_blank) hull_bump name_sheet)
 		station_vvals (list (list 'lens view) (list 'sun_lens sun_lens) (sun-push +sun_texels +sun_size)
 			(list 'close_lens close_lens) (sun-push +close_texels +close_size :t)))
-	(cat (parts-draws (station-standing) station_vvals station_pvals pics)
-		(guns-draws (station-insts) station_vvals station_pvals pics +battery_files)
+	(cat (parts-draws parts station_vvals station_pvals pics)
+		(guns-draws insts station_vvals station_pvals pics +battery_files)
 		(ring-draws station_vvals station_pvals pics)
 		(apply (const cat) (map (lambda (part (lens size deep) insts named)
 				(defq vvals (list (list 'lens view) (list 'sun_lens lens) (sun-push +ship_texels size))
@@ -1111,32 +1125,32 @@
 						hull_bump name_sheet))
 				(cat (parts-draws (list part) vvals ship_pvals ship_pics)
 					(guns-draws insts vvals ship_pvals ship_pics +battery_files)))
-			(ship-models) ship_lenses (slice guns_insts 0 (length fleet_ships)) name_vals))))
+			ships ship_lenses (slice guns_insts 0 (length fleet_ships)) name_vals))))
 
-(defun sun-casters ()
-	; (sun-casters) -> ((mesh model box) ...)
-	;what throws the sun's shade as it stands now: the station's parts and
-	;the ships, the ships last, each its mesh, its model and its mesh's
+(defun sun-casters (parts ships)
+	; (sun-casters parts ships) -> ((mesh model box) ...)
+	;what throws the sun's shade as it stands now, but the ring: the
+	;station's parts, (station-parts), and the ships, (ship-models), last, each its mesh, its model and its mesh's
 	;box, (lo hi), a ship's out +guns_reach more each way for its batteries
-	(defq ships (- (length (defq parts (cat (station-standing) (ship-models)))) (length fleet_ships)))
+	(defq first_ship (length parts))
 	(map (lambda ((mesh model))
 			(bind '(lo hi) (elem-get mesh_boxes mesh))
-			(list mesh model (if (>= (!) ships)
+			(list mesh model (if (>= (!) first_ship)
 				(list (nums-sub lo (const (doubles +guns_reach +guns_reach +guns_reach)))
 					(nums-add hi (const (doubles +guns_reach +guns_reach +guns_reach))))
 				(list lo hi))))
-		parts))
+		(cat parts ships)))
 
-(defun sun-draws (sun_lens casters &optional station)
-	; (sun-draws sun_lens casters [station]) -> draws
+(defun sun-draws (sun_lens casters &optional insts)
+	; (sun-draws sun_lens casters [insts]) -> draws
 	;what throws the sun's shade into a map, drawn from the sun into it, of
 	;casters, (sun-casters), those whose boxes as they stand reach it,
-	;(sun-box?): the station's parts, the ships and their batteries, any
+	;(sun-box?): the station's parts, the ring, the ships and their batteries, any
 	;nearer the sun, flattened onto it, ./station_sun.shader,
-	;(sun-near-lens); and in the station's maps, station, its own
-	;batteries, (station-insts)
+	;(sun-near-lens); and in the station's maps its own batteries, insts,
+	;(station-insts)
 	(defq vvals (list (list 'sun_lens sun_lens)) near (sun-near-lens sun_lens)
-		out (if station (guns-draws (station-insts) vvals '() '() +battery_sun_files) (list))
+		out (cat (if insts (guns-draws insts vvals '() '() +battery_sun_files) '()) (ring-sun-draws vvals near))
 		first_ship (- (length casters) (length fleet_ships)))
 	(each (lambda ((mesh model (lo hi)))
 			(when (sun-box? (mat4x4-mul near model) lo hi)
@@ -1146,8 +1160,8 @@
 		casters)
 	out)
 
-(defun stalk-draws (view sun_lens close_lens gpu)
-	; (stalk-draws view sun_lens close_lens gpu) -> draws
+(defun stalk-draws (lights view sun_lens close_lens gpu)
+	; (stalk-draws lights view sun_lens close_lens gpu) -> draws
 	;the stalk near the eye, six sided, as far as (stalk-reach), its
 	;mirrors seeing the planet and the sky, lit by the shots near it, in
 	;the station's shade by the sun's maps if the GPU draws the frame, the
@@ -1160,7 +1174,7 @@
 				(list 'lens view) (list 'sun_lens sun_lens) (sun-push +sun_texels +sun_size)
 				(list 'close_lens close_lens) (sun-push +close_texels +close_size :t))
 			(cat (list (list 'sun sun_way) (list 'stalk_way up) (list 'planet_mid (nums-scale planet_way planet_far))
-				(list 'eye eye) (list 'planet_size +planet_radius) (list 'clock seconds_now)) (planet-face-vals) (shots-lights seconds_now)
+				(list 'eye eye) (list 'planet_size +planet_radius) (list 'clock seconds_now)) (planet-face-vals) lights
 				(list (list 'sun_on (if gpu +double_1 +double_0)))
 				(sun-vals +sun_texels +sun_size +sun_deep) (sun-vals +close_texels +close_size +close_deep :t))
 			(list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) (if gpu "p close" sun_blank)
@@ -1197,7 +1211,8 @@
 		close_lens (sun-lens (nums-add eye (nums-scale forward (* +close_size +close_ahead))) sun_way
 			+close_size +close_deep +close_texels)
 		;and each ship's, its own, and what throws shade into them
-		ship_lenses (ship-lenses) casters (if gpu (sun-casters))
+		ship_lenses (ship-lenses) parts (station-parts station_frame seconds sun_way) insts (station-insts)
+		ships (ship-models) casters (if gpu (sun-casters parts ships))
 		;the sight where the pointer is, when you aim, a way one long ahead
 		sight (and (nql mode :auto) stick
 			(nums-add forward (nums-add (nums-scale right (* (first stick) spread_x)) (nums-scale up (* (second stick) +spread_y))))))
@@ -1221,7 +1236,8 @@
 	(bind '(shots going coming) (shots-draws view eye pixel seconds))
 	;the gauges, the bolts' from the left, the missiles' the right, and the
 	;sight
-	(defq draws (cat shots (station-draws view sun_lens close_lens ship_lenses gpu pixel) (stalk-draws view sun_lens close_lens gpu)
+	(defq lights (shots-lights seconds)
+		draws (cat shots (station-draws parts insts ships lights view sun_lens close_lens ship_lenses gpu pixel) (stalk-draws lights view sun_lens close_lens gpu)
 			(charge-bars (list (get :level bolt_charge) (get :level missile_charge)) +mesh_bar +bar_reversed_files
 				here +zero_way right up forward pixel spread_x +spread_y +bar_at)
 			(if sight (gun-sight sight +mesh_bolt +bolt_reversed_files here +zero_way right up forward pixel +bar_at) '()))
@@ -1248,8 +1264,8 @@
 				(list (list 'sun sun_way) (list 'daylight +spark_daylight) (list 'above +spark_above) (list 'eye eye)
 					(list 'tone +shard_tone) (list 'hot +spark_colour)) '() +sparks_files)
 			coming)
-		(if gpu (cat (list (list "sun" +sun_texels +sun_texels :front (sun-draws sun_lens casters :t))
-					(list "close" +close_texels +close_texels :front (sun-draws close_lens casters :t)))
+		(if gpu (cat (list (list "sun" +sun_texels +sun_texels :front (sun-draws sun_lens casters insts))
+					(list "close" +close_texels +close_texels :front (sun-draws close_lens casters insts)))
 				(map (lambda ((lens &ignore)) (list (cat "sun " (str (!))) +ship_texels +ship_texels :front (sun-draws lens casters)))
 					ship_lenses))
 			'()) sub_frames frames +mesh_sky)
@@ -1502,7 +1518,9 @@
 	(each (lambda (verts) (. render :mesh (+ +mesh_part (!)) verts (first +station_files))) (defq part_meshes (station-meshes)))
 	(. render :mesh +mesh_corvette (defq corvette_mesh (corvette-mesh)) (first +station_files))
 	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (battery-meshes)))
-	(setq hulls (Station-hulls part_meshes corvette_mesh +stalk_wide (+ +spindle_half +stalk_near)))
+	(defq solids (section-solids (setq ring_look (section-look))))
+	(setq ring_box (vec-bounds-box (apply (const cat) solids) 3)
+		hulls (Station-hulls part_meshes solids corvette_mesh +stalk_wide (+ +spindle_half +stalk_near)))
 	(setq mesh_boxes (map (# (vec-bounds-box (nums-convert %0 (doubles)) (const (+ +station_vert_size 3))))
 		(cat part_meshes (list corvette_mesh) battery_meshes)))
 	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)
