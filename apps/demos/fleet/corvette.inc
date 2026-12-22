@@ -282,21 +282,21 @@
 
 (defun corvette-guns (s)
 	; (corvette-guns s)
-	;the batteries' tubs, +corvette_guns, each its place on the hull, the
-	;way it stands out and its type, (battery-tub)
+	;the batteries' bases, +corvette_guns, for what keeps clear of them,
+	;(battery-tubs)
 	(battery-tubs s +corvette_guns))
 
 (defun corvette-solid (&optional open)
 	; (corvette-solid [open]) -> solid
 	;the corvette, all of it, a solid, lib/mesh/solid.inc, or open, all but
-	;its blocks
+	;its blocks and its batteries, which are drawn apart
 	(defq s (solid-make))
 	(corvette-hull s open)
 	(corvette-bridge s)
 	(corvette-pods s)
 	(corvette-spine s)
 	(corvette-engines s)
-	(corvette-guns s)
+	(unless open (corvette-guns s))
 	(corvette-missiles s)
 	s)
 

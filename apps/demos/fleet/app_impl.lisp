@@ -185,7 +185,7 @@
 	;zap
 	armed_guns :nil foe_bolts (list) foe_sound :nil
 	;the batteries' houses and guns as last posed, of each host, a floats
-	;of their instances for each of (battery-meshes), or :nil if none,
+	;of their instances for each of (turret-meshes), or :nil if none,
 	;(guns-step)
 	guns_insts (list)
 	;the box of each of the meshes of the parts, the corvette and the
@@ -538,12 +538,13 @@
 (defun ships-blast (at reach)
 	; (ships-blast at reach)
 	;a shot gone off at a place: what is there of a ship's hull blasted,
-	;reaching so far; the ship hit from then on, its skin met no more
+	;reaching so far; the ship hit from then on, its skin met no more. One
+	;hit before is asked wherever the shot is, as its pieces drift off
 	(each (lambda (place hull)
 			(defq p (corvette-blocks-in at place))
 			(bind '(x y z) p)
-			(when (and (< (neg reach) x (+ (const (- +corvette_mid +corvette_fore)) reach))
-					(< (neg reach) y (+ (const (* +double_2 +fore_deep)) reach)) (< (abs z) (+ +fore_half reach)))
+			(when (or (find (!) ship_hit) (and (< (neg reach) x (+ (const (- +corvette_mid +corvette_fore)) reach))
+					(< (neg reach) y (+ (const (* +double_2 +fore_deep)) reach)) (< (abs z) (+ +fore_half reach))))
 				(unless (find (!) ship_hit) (push ship_hit (!)) (. hulls :hit_ship (!)))
 				(. hull :blast p reach)))
 		fleet_at ship_hulls))
@@ -1099,7 +1100,7 @@
 (defun guns-draws (insts vvals pvals pics files)
 	; (guns-draws insts vvals pvals pics files) -> draws
 	;a ship's batteries' houses and guns as last posed, insts of
-	;guns_insts, (guns-step), a draw of each of (battery-meshes) of all
+	;guns_insts, (guns-step), a draw of each of (turret-meshes) of all
 	;their instances
 	(defq out (list))
 	(each (lambda (inst)
@@ -1143,7 +1144,7 @@
 (defun station-insts ()
 	; (station-insts) -> insts
 	;the station's batteries' instances as last posed, all its hosts' of
-	;guns_insts after the ships', one floats for each of (battery-meshes),
+	;guns_insts after the ships', one floats for each of (turret-meshes),
 	;or :nil if none
 	(defq hosts (slice guns_insts (length fleet_ships) -1) out (list))
 	(times +battery_meshes
@@ -1568,7 +1569,7 @@
 	(each (lambda (verts) (. render :mesh (+ +mesh_part (!)) verts (first +station_files))) (defq part_meshes (station-meshes)))
 	(. render :mesh +mesh_corvette (defq corvette_mesh (corvette-mesh :t)) (first +station_files))
 	(each (lambda (verts) (. render :mesh (+ +mesh_hull (!)) verts (first +hull_files))) (hull-meshes))
-	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (battery-meshes)))
+	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (turret-meshes)))
 	(defq solids (section-solids (setq ring_look (section-look))))
 	(setq ring_box (vec-bounds-box (apply (const cat) solids) 3)
 		hulls (Station-hulls part_meshes solids (corvette-mesh :t) (corvette-skin) +stalk_wide (+ +spindle_half +stalk_near)))

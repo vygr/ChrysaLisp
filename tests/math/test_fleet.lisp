@@ -146,6 +146,25 @@
 		(= (battery-least tfl_between yaw) (max (elem-get tfl_ways (num-wrap i +yaw_ways)) (elem-get tfl_ways (num-wrap (inc i) +yaw_ways)))))
 	'() :t (neg +yaw_ways) +yaw_ways))
 
+;a turret's parts, each a closed solid turned as its normals say; every
+;type of those same parts, and as a tree of its own each of them a leaf
+;in the box of its section, its storeys drawn whole those parts joined
+(each (lambda ((key part))
+		(assert-list-eq (cat (str key) ": closed") '(0 0) (mesh-edges part tfl_stride))
+		(assert-eq (cat (str key) ": turned as its normals say") 0 (mesh-misturned part tfl_stride)))
+	*turret_parts*)
+(defq tfl_meshes (turret-meshes) tfl_places (list (list tfl_0 +turned_no) (list (doubles +double_0 +double_3 +double_0) +turned_y) (list (doubles +double_0 +double_5 +double_0) +turned_x)))
+(times +gun_size
+	(defq type (!) puts (map (# (apply (const cat) %0)) (turret-storeys type)) tree (turret-tree type tfl_places +double_5 +double_1))
+	(assert-true "of the parts, no other" (every (lambda ((key & & &)) (find key +turret_keys)) (apply (const cat) puts)))
+	(assert-list-eq "each storey as drawn whole of as many corners as its parts"
+		(map (lambda (storey) (reduce (# (+ %0 (length (second (elem-get *turret_parts* (find (first %1) +turret_keys)))))) storey 0)) puts)
+		(map! (const length) (list tfl_meshes) (* type +storey_size) (* (inc type) +storey_size)))
+	(defq flat (first (third (rest (second tree)))))
+	(assert-eq "as a tree, a leaf a part" (length (apply (const cat) puts)) (/ (length (elem-get flat 5)) 6))
+	(assert-true "on two guns or one, the walls of its top storey" (= (elem-get (elem-get +gun_types type) +gun_type_guns)
+		(length (filter! (const nempty?) (third (turret-storeys type)) 0 4)))))
+
 ;a battery's pose is that of its bones, lib/rig/bones.inc: its mount, its
 ;house on it and its guns on their axle
 (defun tfl-free (lift)
@@ -172,11 +191,14 @@
 		(assert-true "the muzzles where its bones have them, looking their way" (every (lambda ((from way) line)
 				(and (tfl-near? from (. rig :place :guns (doubles line +double_0 (neg reach)))) (tfl-near? way (. rig :way :guns))))
 			muzzles lines))
-		(assert-true "its house and guns drawn there, single floats" (every (lambda (name k)
-				(defq inst (nums-convert (elem-get insts (+ (* type 2) k)) (doubles)))
+		(assert-true "its base, its house and its guns drawn there, single floats" (every (lambda (name k)
+				(defq inst (nums-convert (elem-get insts (+ (* type +storey_size) k)) (doubles)))
 				(< (vec-dist (slice inst 0 3) (. rig :place name)) (const (n2d 0.001))))
-			'(:house :guns) '(0 1)))
-		(assert-eq "and none of another type" 2 (length (filter (const nempty?) (filter (# %0) insts)))))
+			'(:mount :house :guns) (list +storey_base +storey_house +storey_guns)))
+		(assert-true "each storey's place in another's frame, there" (every (lambda (name (at turn))
+				(and (tfl-near? at (. rig :place name)) (tfl-near? (quat-vec3-rot turn +battery_ahead) (. rig :way name))))
+			'(:mount :house :guns) (battery-places b (list tfl_at tfl_turn))))
+		(assert-eq "and none of another type" +storey_size (length (filter (const nempty?) (filter (# %0) insts)))))
 	'() 0 +gun_size)
 
 ;turning: no faster than its type, never lower than is clear, and round

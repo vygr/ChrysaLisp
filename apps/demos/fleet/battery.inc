@@ -1,12 +1,11 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Fleet, the batteries: the guns the station and every ship carry,
 ; standard parts off the one line, fitted to any host, nothing of it
-; knowing what. A battery is three parts, each turning on the one
-; before: its mount, fixed to its host, its ring a tub in the host's own
-; mesh, (battery-tub); its turret's house, turning about the mount's up;
-; and its guns on their trunnion axle, lifting about it. Each type is
-; made once as meshes, (battery-meshes), every battery of it an instance
-; of them, posed in its host's frame each frame, (battery-pose), and all
+; knowing what. A battery is a turret, ./turret.inc, of three storeys,
+; each turning on the one before: its base, fixed to its host; its house,
+; turning about the base's up; and its guns on their trunnion axle,
+; lifting about it. Each type is made once as meshes, (turret-meshes),
+; every battery of it an instance of them, posed in its host's frame each frame, (battery-pose), and all
 ; of a host's then moved as one to where it is, (battery-insts).
 ;
 ; In a battery's frames, as a bone's, lib/rig/bones.inc: x right, y up
@@ -29,7 +28,7 @@
 ; fighter, and tracks it a while, then lets it go, (battery-step).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/station.inc")
+(import "apps/demos/fleet/turret.inc")
 (import "lib/rig/bones.inc")
 (import "lib/gpu/bolts.inc")
 (import "lib/math/random.inc")
@@ -44,38 +43,6 @@
 ;from what it tracks
 (enums +battery 0
 	(enum type at mount base axle clear fire yaw lift tracking until phase next firing mark))
-
-;the types, each made as two meshes, its house and its guns, the first
-;of them its number twice: the main battery, the secondaries and the
-;point defence
-(enums +gun 0
-	(enum main second point))
-(defq +battery_meshes (* +gun_size 2))
-
-;the guns, off the one line, two sizes: the large, the main battery's,
-;and the small, the rest's, 1 a main gun's of the sizes below
-(defq +gun_large (n2d 1.25) +gun_small (n2d 0.55))
-
-;of each type, how big its turret is, 1 a main gun's, and its guns, and
-;how many, two or one, how fast it turns and lifts, radians a second, and
-;how far round either way it scans: the main battery, two large guns; the
-;secondaries, two small; the point defence, one small
-(enums +gun_type 0
-	(enum scale gun guns rate wide))
-(defq +gun_types `'(,(list +gun_large +gun_large 2 (n2d 0.26) (n2d 1.2))
-	,(list (n2d 0.7) +gun_small 2 (n2d 0.7) (n2d 1.6)) ,(list +gun_small +gun_small 1 (n2d 2.1) (n2d 1.6))))
-
-;a main gun's: its tub's radius and height; its house, how wide, high
-;and long and its chamfer; its trunnion axle, its radius and how far
-;ahead of the house's middle; each gun's cradle on it, how wide, high and
-;long and how much of it ahead of the axle; its emitter, short, a
-;laser's, how long and its radius, and its lens collar's; and a single
-;gun's yoke, its arms' thickness and how far over its house its axle is
-(defq +tub_radius (n2d 4.5) +tub_high (n2d 2.5) +house_wide (n2d 6) +house_high +double_3 +house_long (n2d 7)
-	+house_cut (n2d 0.8) +axle_radius (n2d 0.5) +axle_ahead (n2d 1.2)
-	+cradle_wide (n2d 1.4) +cradle_high (n2d 1.6) +cradle_long +double_4 +cradle_ahead (n2d 2.5)
-	+emitter_long (n2d 3.5) +emitter_radius (n2d 0.6) +lens_radius (n2d 0.85) +lens_long (n2d 0.7)
-	+arm_thick (n2d 0.5) +yoke_up (n2d 1.8))
 
 ;the lift its guns have, least and most; how far off a place is locked
 ;on to; the share of looks it is; how long a battery scans before it
@@ -110,10 +77,6 @@
 ;ways round, either side, a turn's least lift is the most of
 (defq +yaw_ways 72 +yaw_way (/ +double_2pi (n2d +yaw_ways)) +clear_margin (n2d 0.3) +clear_near (n2d 0.2))
 
-;a battery's frame's ways
-(defq +battery_x (doubles +double_1 +double_0 +double_0) +battery_y (doubles +double_0 +double_1 +double_0)
-	+battery_ahead (doubles +double_0 +double_0 +double_-1))
-
 (defun battery-facing (up)
 	; (battery-facing up) -> quat
 	;the turn of a battery's mount on its host, standing out of it the way
@@ -123,43 +86,12 @@
 
 (defun battery-tub (s at up type)
 	; (battery-tub s at up type)
-	;a battery's tub, its ring, on its host at at, standing out of it the
-	;way up, into the host's solid s
+	;a battery's base as one tub, on its host at at, standing out of it the
+	;way up, into the host's solid s, for what is to keep clear of it
 	(enum-bind +gun_type (elem-get +gun_types type) scale)
-	(member-tube s (nums-sub at (nums-scale up +double_1)) (nums-add at (nums-scale up (* +tub_high scale)))
+	(member-tube s (nums-sub at (nums-scale up +tub_deep)) (nums-add at (nums-scale up (* +tub_high scale)))
 		(* +tub_radius scale) 8 (if (> (abs (third up)) +double_1/2) +battery_x (const (doubles +double_0 +double_0 +double_1)))
 		+kind_hull (const station-marks)))
-
-(defun battery-gun (s axle big)
-	; (battery-gun s axle big)
-	;a gun, the one part every type is armed with, of a size, +gun_large
-	;or +gun_small, on its trunnion axle at axle: its cradle about the
-	;axle, its emitter ahead out of it and its lens collar, painted
-	(defq ahead (nums-scale +battery_ahead big) front (nums-add axle (nums-scale ahead +cradle_ahead))
-		muzzle (nums-add front (nums-scale ahead +emitter_long)))
-	(member-box s (nums-sub axle (nums-scale ahead (- +cradle_long +cradle_ahead))) front
-		(* +cradle_wide big) (* +cradle_high big) +battery_y +kind_hull (const station-marks))
-	(member-tube s front muzzle (* +emitter_radius big) 8 +battery_y +kind_gun (const station-marks))
-	(member-tube s (nums-sub muzzle (nums-scale ahead +lens_long)) muzzle (* +lens_radius big) 8 +battery_y
-		+kind_gun (const station-marks)))
-
-(defun battery-axle (type)
-	; (battery-axle type) -> doubles
-	;where a type's trunnion axle is in its house's frame, its joint
-	(enum-bind +gun_type (elem-get +gun_types type) scale guns)
-	(defq high (* +house_high scale))
-	(if (= guns 2)
-		(doubles +double_0 (* high +double_1/2) (neg (* +axle_ahead scale)))
-		(doubles +double_0 (+ high (* +yoke_up scale)) +double_0)))
-
-(defun battery-out (type)
-	; (battery-out type) -> double
-	;how far out either side of its turret's middle a type's axle reaches:
-	;two guns outboard of its house, or one in its yoke, between its arms
-	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns)
-	(if (= guns 2)
-		(+ (* +house_wide scale +double_1/2) (* (+ +cradle_wide +double_1/2) gun))
-		(+ (* +cradle_wide gun +double_1/2) (* +arm_thick scale))))
 
 (defun battery-sweep (type)
 	; (battery-sweep type) -> (ahead high reach radius lines)
@@ -311,46 +243,6 @@
 	(elem-set b +battery_lift (max (min +lift_most least) (rig-slew lift goal most)))
 	b)
 
-(defun battery-house (type)
-	; (battery-house type) -> floats
-	;a type's house, from the top of its tub, turning about its up: and a
-	;single gun's yoke, its arms up from it either side of its axle
-	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns)
-	(defq s (solid-make) high (* +house_high scale) half (* +house_wide scale +double_1/2) long (* +house_long scale +double_1/2)
-		mid (doubles +double_0 (* high +double_1/2) +double_0) house (station-hull half (* high +double_1/2) (* +house_cut scale) +kind_hull))
-	(sweep-along s (member-spine (nums-add mid (doubles +double_0 +double_0 long)) (nums-sub mid (doubles +double_0 +double_0 long)) +battery_y)
-		0 1 (lambda (i) house) (const station-marks))
-	(when (= guns 1)
-		(defq axle (battery-axle type) arm (+ (* +cradle_wide gun +double_1/2) (* +arm_thick scale +double_1/2)))
-		(each (lambda (side)
-				(defq x (nums-scale +battery_x (* side arm)))
-				(member-box s (nums-add (doubles +double_0 high +double_0) x) (nums-add (nums-add axle (nums-scale +battery_y (* +cradle_high gun +double_1/2))) x)
-					(* +arm_thick scale) (* +cradle_long gun +double_1/2) +battery_ahead +kind_hull (const station-marks)))
-			(list +double_1 +double_-1)))
-	(station-solid s))
-
-(defun battery-guns (type)
-	; (battery-guns type) -> floats
-	;a type's guns, from the middle of their axle, lifting about it: its
-	;axle, and two guns, one outboard of the house at each end of it, or
-	;one in its yoke
-	(enum-bind +gun_type (elem-get +gun_types type) gun guns)
-	(defq s (solid-make) zero (doubles +double_0 +double_0 +double_0) out (battery-out type))
-	(member-tube s (nums-scale +battery_x (neg out)) (nums-scale +battery_x out) (* +axle_radius gun) 6 +battery_ahead
-		+kind_hull (const station-marks))
-	(if (= guns 2)
-		(each (lambda (side) (battery-gun s (nums-scale +battery_x (* side (- out (* +cradle_wide gun +double_1/2)))) gun))
-			(list +double_1 +double_-1))
-		(battery-gun s zero gun))
-	(station-solid s))
-
-(defun battery-meshes ()
-	; (battery-meshes) -> (floats ...)
-	;each type's house and guns, in turn, as the station's shaders take them
-	(defq out (list))
-	(times +gun_size (push out (battery-house (!)) (battery-guns (!))))
-	out)
-
 (defun battery-new (type at mount clear fire)
 	; (battery-new type at mount clear fire) -> battery
 	;a battery of a type at at on its host, its mount turned so, the least
@@ -448,10 +340,21 @@
 	;how wide a battery's bolt is, its emitter's
 	(* +emitter_radius +double_2 (elem-get (elem-get +gun_types (elem-get b +battery_type)) +gun_type_gun)))
 
+(defun battery-places (b &optional frame)
+	; (battery-places b [frame]) -> ((at turn) ...)
+	;where each storey of a battery is now, its base, its house and its
+	;guns, and how it is turned, in its host's frame, or in the one that
+	;frame is there, the host's place in it, (at turn)
+	(bind '(house_turn guns_at guns_turn) (battery-pose b))
+	(defq places (list (list (elem-get b +battery_at) (elem-get b +battery_mount)) (list (elem-get b +battery_base) house_turn) (list guns_at guns_turn)))
+	(if frame
+		(map (lambda ((at turn)) (list (nums-add (first frame) (quat-vec3-rot (second frame) at)) (quat-mul (second frame) turn))) places)
+		places))
+
 (defun battery-insts (guns host_at host_turn)
 	; (battery-insts guns host_at host_turn) -> (:nil | insts ...)
 	;the batteries of a host, one not come yet :nil, as they are now, the
-	;host there and turned so: for each of (battery-meshes) a floats of
+	;host there and turned so: for each of (turret-meshes) a floats of
 	;its instances, where each is, 1, and its turn, x y z w,
 	;battery_vertex.shader, or :nil if there are none. Each is posed in
 	;the host's frame and all of them moved as one, (quat-place)
@@ -461,9 +364,10 @@
 	(each (lambda (b)
 			(when b
 				(bind '(house_turn guns_at guns_turn) (battery-pose b))
-				(defq k (* (elem-get b +battery_type) 2))
-				(inst k (elem-get b +battery_base) house_turn)
-				(inst (inc k) guns_at guns_turn)))
+				(defq k (* (elem-get b +battery_type) +storey_size))
+				(inst k (elem-get b +battery_at) (elem-get b +battery_mount))
+				(inst (+ k +storey_house) (elem-get b +battery_base) house_turn)
+				(inst (+ k +storey_guns) guns_at guns_turn)))
 		guns)
 	(map (# (if (nempty? %0) (quat-place (nums-convert (apply (const cat) %0) (floats)) 8 host_at host_turn))) insts))
 
@@ -477,8 +381,9 @@
 
 (defun battery-tubs (s rows)
 	; (battery-tubs s rows)
-	;the tubs of the batteries of a host's rows, each its place on it, the
-	;way it stands out and its type, (battery-mount), into its solid s
+	;the bases of the batteries of a host's rows as tubs, each its place on
+	;it, the way it stands out and its type, (battery-mount), into its
+	;solid s, (battery-tub)
 	(each (lambda (row)
 			(bind '(at up) (battery-mount row))
 			(battery-tub s at up (last row)))

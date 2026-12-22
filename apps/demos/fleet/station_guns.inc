@@ -53,19 +53,16 @@
 
 (defun station-port ()
 	; (station-port) -> floats
-	;the docking port, (station-port-into), and its batteries' tubs
+	;the docking port, (station-port-into)
 	(defq s (solid-make))
 	(station-port-into s)
-	(battery-tubs s *dock_guns*)
 	(station-solid s))
 
 (defun station-armed ()
 	; (station-armed) -> floats
-	;the outer piece of a spoke armed, (station-spoke-into), and its
-	;batteries' tubs
+	;the outer piece of a spoke armed, (station-spoke-into)
 	(defq s (solid-make))
 	(station-spoke-into s)
-	(battery-tubs s *spoke_guns*)
 	(station-solid s))
 
 (defun station-meshes ()
