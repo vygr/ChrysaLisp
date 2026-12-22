@@ -19,6 +19,7 @@
 
 (import "./units.inc")
 (import "./pilot.inc")
+(import "lib/gpu/bolts.inc")
 
 ;module
 (env-push)
@@ -70,17 +71,18 @@
 	;one fires from a place: now and then at it, or wide of that by as
 	;much as its design may be. Most are to be seen, not felt, at
 	;somewhere close on the line straight out from the player's eye, a
-	;little about it, so a bolt streaks across its view; a missile, its
-	;blast reaching so far, lands on the ground that way, just too far off
-	;to harm it. One on or near that line itself, ahead or behind, would
-	;hit each time: its bolt goes to the side, enough to pass clear
+	;little about it, (bolt-past), so a bolt streaks across its view; a
+	;missile, its blast reaching so far, lands on the ground that way, just
+	;too far off to harm it. One on or near that line itself, ahead or
+	;behind, would hit each time: its bolt goes to the side, enough to
+	;pass clear
 	(cond
 		((< (rnd-unit) (if blast +gun_true_missile +gun_true))
-			(nums-scale (rnd-way) (* (vec-dist from at) (last (elem-get *gun_bolts* (get :design unit))) (rnd-unit))))
-		(:t (defq out (if blast (* blast (rnd-between (const (n2d 1.15)) (const (n2d 1.7)))) (+ +gun_first (* +gun_more (defq r (rnd-unit)) r)))
-				on_flat (vec-norm (doubles (first way) +double_0 (third way)))
-				ahead (if blast (nums-scale on_flat out)
-					(nums-add (nums-scale way out) (nums-scale (rnd-way) (* +gun_wander (rnd-unit)))))
+			(bolt-near (* (vec-dist from at) (last (elem-get *gun_bolts* (get :design unit))))))
+		(:t (defq ahead (if blast
+					(nums-scale (vec-norm (doubles (first way) +double_0 (third way)))
+						(* blast (rnd-between (const (n2d 1.15)) (const (n2d 1.7)))))
+					(bolt-past way +gun_first +gun_more +gun_wander))
 				;on the flat, the way it would go, and how far that passes by
 				dx (- (+ (first at) (first ahead)) (first from)) dz (- (+ (third at) (third ahead)) (third from)) flat (max +double_1 (sqrt (+ (* dx dx) (* dz dz))))
 				rx (- (first at) (first from)) rz (- (third at) (third from)) by (/ (- (* dx rz) (* dz rx)) flat) along (max +double_1 (/ (+ (* dx rx) (* dz rz)) flat)))

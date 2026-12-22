@@ -664,7 +664,8 @@ Key points:
 		`lib/gpu/bolts.inc`, `lib/gpu/lights.inc`, and specks of
 		`lib/gpu/particles.inc`; a bolt, a motor and a blast light what is
 		round them in every demo whose shader can (the user's rule,
-		2026-12-19). An imported shader file has no inputs: the app's own
+		2026-12-19). A foe fires for show, across the view just in front
+		of the eye and seldom at it, by `(bolt-mark)`. An imported shader file has no inputs: the app's own
 		shader has them and passes them to its functions.
 
 	*	**A flame is seen only at rest** (the user, 2026-12-19): falling it

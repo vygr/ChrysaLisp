@@ -31,6 +31,7 @@
 
 (import "apps/demos/fleet/station.inc")
 (import "lib/rig/bones.inc")
+(import "lib/gpu/bolts.inc")
 (import "lib/math/random.inc")
 
 ;a battery: its type, its place on its host and its mount's turn
@@ -380,10 +381,9 @@
 (defun battery-mark (way)
 	; (battery-mark way) -> doubles
 	;where a battery's next shot goes from what it tracks, looking the way
-	;way: now and then at it, else close by in front of it, (+aim_first)
-	(if (< (rnd-unit) +aim_true)
-		(nums-scale (rnd-way) (* +aim_spread (rnd-unit)))
-		(nums-add (nums-scale way (+ +aim_first (* +aim_more (defq r (rnd-unit)) r))) (nums-scale (rnd-way) (* +aim_wander (rnd-unit))))))
+	;way: now and then at it, else close by in front of it, the library's
+	;(bolt-mark), so far, +aim_first
+	(bolt-mark way +aim_true +aim_spread +aim_first +aim_more +aim_wander))
 
 (defun battery-step (b host_at host_turn dt seconds target way vel pace)
 	; (battery-step b host_at host_turn dt seconds target way vel pace) -> b

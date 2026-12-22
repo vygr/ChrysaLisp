@@ -297,7 +297,8 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   roof. They fire at the craft from 900 m in while they can see it,
   green bolts, the craft's blue and the turrets' red, all white hot at
   their heads, each aimed at a
-  point 25 to 50 m straight on ahead of the craft, where that will be as
+  point 25 to 50 m straight on ahead of the craft, most of them near,
+  the library's `(bolt-mark)`, where that will be as
   the bolt gets there, round the ring, so wherever the fighter is, left,
   right, above or below, its bolt cuts across the craft's sight in front
   of it, `(fighter-aim)`, one in eight at the craft itself; they are

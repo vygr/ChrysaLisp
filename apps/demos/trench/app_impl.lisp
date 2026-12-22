@@ -1712,18 +1712,19 @@
 				voice (sounds-voice sounds "flyby" which pan loud))
 			(elem-set f +foe_pass (if voice (list voice loud pan) :t)))))
 
-(defun craft-lead (from speed_of ahead)
-	; (craft-lead from speed_of ahead) -> place
-	;where a bolt as fast as speed_of fired from a place meets a point
-	;ahead of the craft, straight on: where that point will be when the
+(defun craft-lead (from speed_of off)
+	; (craft-lead from speed_of off) -> place
+	;where a bolt as fast as speed_of fired from a place meets a point off
+	;the craft, across, up and ahead: where that point will be when the
 	;bolt gets there, round the ring at the craft's speed and drifting
 	;across and up as it does, found again from how long the bolt takes to
 	;that place, three times
 	(defq to :nil t +double_0)
+	(bind '(across high ahead) off)
 	(times 3
 		(bind '(o way ring_up x) (ring-frame (+ along (* speed t))))
 		(setq to (nums-add (nums-add o (nums-scale way ahead))
-				(nums-add (nums-scale x (+ cx (* cvx t))) (nums-scale ring_up (neg (+ cy (* cvy t))))))
+				(nums-add (nums-scale x (+ cx (* cvx t) across)) (nums-scale ring_up (- high (+ cy (* cvy t))))))
 			t (/ (vec-length (nums-sub to from)) speed_of)))
 	to)
 
@@ -1731,11 +1732,12 @@
 	; (fighter-aim at) -> doubles
 	;the way a fighter at a place fires: at a point straight on ahead of
 	;the craft as the bolt gets there, +fighter_past and up to as far
-	;again, so wherever the fighter is, left, right, above or below, its
-	;bolt cuts across the craft's sight in front of it, green along its
-	;length; now and then, +fighter_true of them, at the craft itself
+	;again, most of them near, the library's (bolt-mark), so wherever the
+	;fighter is, left, right, above or below, its bolt cuts across the
+	;craft's sight in front of it, green along its length; now and then,
+	;+fighter_true of them, at the craft itself
 	(vec-norm (nums-sub (craft-lead at +turret_bolt_speed
-		(if (< (rnd-unit) +fighter_true) +double_0 (* +fighter_past (+ +double_1 (rnd-unit))))) at)))
+		(bolt-mark (const (doubles +double_0 +double_0 +double_1)) +fighter_true +double_0 +fighter_past +fighter_past)) at)))
 
 (defun fighters-step (craft eye right seconds dt)
 	; (fighters-step craft eye right seconds dt)

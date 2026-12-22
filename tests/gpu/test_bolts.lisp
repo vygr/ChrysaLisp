@@ -92,6 +92,20 @@
 (assert-true "a slow shot lobbed too" (< (tb-meets tb_going (const (n2d 110)) tb_pull (const (n2d 60))) +double_1/5))
 (assert-true "right at what stands" (tb-near? (lead-at tb_to tb_0 tb_from +tb_speed) tb_to))
 
+;a foe's, for show: across the view in front of an eye, or at it
+(defq tb_look (const (doubles +double_0 +double_0 +double_1)) tb_least +double_5 tb_more +double_4 tb_wander +double_1/2
+	tb_past (map! (lambda () (bolt-past tb_look tb_least tb_more)) '() 0 400)
+	tb_outs (sort (map (const third) tb_past) (# (if (< %0 %1) -1 1))))
+(assert-true "all on the line it looks, from the least to the most"
+	(every (# (and (= (first %0) (second %0) +double_0) (<= tb_least (third %0) (+ tb_least tb_more)))) tb_past))
+(assert-true "most of them near" (< (elem-get tb_outs 200) (+ tb_least (* tb_more +double_1/2))))
+(assert-true "about the line by no more than the wander"
+	(every (# (<= (sqrt (+ (* (first %0) (first %0)) (* (second %0) (second %0)))) tb_wander))
+		(map! (lambda () (bolt-past tb_look tb_least tb_more tb_wander)) '() 0 400)))
+(assert-true "all at it, within the spread"
+	(every (# (<= (vec-length %0) tb_wander)) (map! (lambda () (bolt-mark tb_look +double_1 tb_wander tb_least tb_more)) '() 0 400)))
+(assert-true "none at it" (every (# (>= (third %0) tb_least)) (map! (lambda () (bolt-mark tb_look +double_0 tb_wander tb_least tb_more)) '() 0 400)))
+
 ;the lights, the nearest, none as many as short
 (defq tb_lights (map (lambda (d) (light-of tb_0 (doubles (n2d d) +double_0 +double_0) +double_2 tb_way)) '(9 2 7 1 5))
 	tb_vals (lights-vals (cat (lights-near tb_lights 4) (lights-near (list) 4))))

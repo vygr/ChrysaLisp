@@ -17,7 +17,9 @@
 ; the +..._reversed_files draw them. Either flies to its target straight,
 ; or lobbed on an arc that lands there, (arc-to), where it is and how
 ; fast (arc-at) and (arc-vel), its trail (arc-trail); at what moves it is
-; sent to where that will be, (lead-at). What they hit is the app's.
+; sent to where that will be, (lead-at). A foe's is for show, most of
+; them sent to somewhere just in front of the view, now and then one at
+; it, (bolt-mark). What they hit is the app's.
 ;
 ;	(. render :mesh +mesh_bolt (bolt-verts 3) (first +bolt_files))
 ;	(. render :mesh +mesh_missile (missile-verts) (first +bolt_files))
@@ -35,6 +37,7 @@
 
 (import "././consts/numbers.inc")
 (import "././math/vector.inc")
+(import "././math/random.inc")
 (import "././math/matrix.inc")
 (import "././mesh/member.inc")
 (import "./particles.inc")
@@ -213,6 +216,29 @@
 		(nums-sub (arc-at from vel pull t) (nums-scale (vec-norm (arc-vel vel pull t)) back)) gone seconds dt apart most size))
 
 ;module
+(defun bolt-near (spread)
+	; (bolt-near spread) -> doubles
+	;how far off a thing a shot at it goes, any way, so far at most
+	(nums-scale (rnd-way) (* spread (rnd-unit))))
+
+(defun bolt-past (way least more &optional wander)
+	; (bolt-past way least more [wander]) -> doubles
+	;how far off an eye that looks along the unit way a shot to be seen,
+	;not felt, goes, so it streaks across the view: at random out along
+	;the line it looks, least and up to more further, most of them near the
+	;least, and about that line by wander at most, none if not said
+	(defq r (rnd-unit) out (nums-scale way (+ least (* more r r))))
+	(if wander (nums-add out (bolt-near wander)) out))
+
+(defun bolt-mark (way true spread least more &optional wander)
+	; (bolt-mark way true spread least more [wander]) -> doubles
+	;how far off an eye that looks along the unit way a foe's next shot
+	;goes: the share true of them at it, within spread, (bolt-near), the
+	;rest across its view, (bolt-past). What moves is led as well, by
+	;(lead-at) or the app
+	(if (< (rnd-unit) true) (bolt-near spread) (bolt-past way least more wander)))
+
 (export-symbols '(+bolt_files +bolt_reversed_files +puff_files +puff_reversed_files +glow_files +glow_reversed_files))
-(export-symbols '(streak-side bolt-verts missile-verts bolt-draw glow-verts bolt-glow bolt-coming? arc-to lead-at arc-at arc-vel arc-trail))
+(export-symbols '(streak-side bolt-verts missile-verts bolt-draw glow-verts bolt-glow bolt-coming? arc-to lead-at arc-at arc-vel arc-trail
+	bolt-near bolt-past bolt-mark))
 (env-pop)

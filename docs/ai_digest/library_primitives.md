@@ -2330,6 +2330,11 @@ CPU of a node that has none.
 
 	*	`(bolt-glow mesh lens eye at way wide long colour files [most]) -> draw`
 
+	*	`(bolt-mark way true spread least more [wander]) -> doubles`, where a
+		foe's shot goes by an eye, to be seen and not felt: at random just
+		in front of it along the way it looks, `(bolt-past)`, or now and
+		then at it, `(bolt-near)`; `(lead-at)` leads what moves.
+
 *	**`arc-to` / `lead-at` / `arc-at` / `arc-vel` / `arc-trail`**: The flight of
 	one, straight or lobbed to land on a place, or to meet what moves, and the
 	discs its motor leaves, by `particle-trail`; `bolt-coming?`, whether one
