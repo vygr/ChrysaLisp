@@ -33,15 +33,15 @@
 (definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
 (definput :float lights_on)
 ;the sun's map: is it on, how many pixels across, and how much nearer
-;the sun a place may be found than it is
-(definput :float sun_on sun_texels sun_bias)
+;the sun a place may be found than it is; the close map's
+(definput :float sun_on sun_texels sun_bias close_texels close_bias)
 
 ;the face: its bump, the slopes across and along, 1/2 flat, and how
 ;shiny, and its paint
 (deftexture stalk_bump :mip)
 (deftexture stalk_paint :mip)
 
-(defvarying :vec3 place facing local sun_at)
+(defvarying :vec3 place facing local sun_at close_at)
 
 ;the seams' glow, the collars and their beacons; how far apart the
 ;collars are and how long each is, metres; a face's width and length,
@@ -72,7 +72,8 @@
 		shine (* (:z bump) (- 1.0 on_collar))
 		base (mix paint collar on_collar)
 		;its light, as all that is built is lit
-		colour (+ (hull_light base n0 n shine place sun_at sun planet_mid eye planet_size sun_on sun_texels sun_bias
+		colour (+ (hull_light base n0 n shine place sun_at close_at sun planet_mid eye planet_size
+				sun_on sun_texels sun_bias close_texels close_bias
 				(if (> shine 0.12) (hull_mirror n0 place eye planet_mid planet_size sun pole meridian
 					sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2) (vec3 0.0))
 				(if (> lights_on 0.0) (hull_shots place n light0 light1 light2 light3 light4 light5 light6 light7

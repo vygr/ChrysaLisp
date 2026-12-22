@@ -266,6 +266,15 @@
 		centre (vec-scale (vec-add (slice ext 0 3) (slice ext 3 6)) +double_1/2))
 	(list centre (sqrt (vec-far verts stride centre))))
 
+(defun vec-bounds-box (verts &optional stride)
+	; (vec-bounds-box verts [stride]) -> (lo hi)
+	;the box vertices a stride apart in a doubles are in, x y z the first
+	;three of each, its least corner and its most, (vec-extents)
+	(setd stride +vec3_size)
+	(defq ext (vec-extents verts stride (const (doubles +double_1 +double_0 +double_0 +double_0 +double_1
+			+double_0 +double_0 +double_0 +double_1)) (fill (doubles) 6 +double_0)))
+	(list (slice ext 0 3) (slice ext 3 6)))
+
 (defun vec-bounds-sphere (verts &optional stride)
 	; (vec-bounds-sphere verts [stride]) -> (center_v3 radius)
 	;Ritter's ball the vertices are in, of the class of verts: their box's

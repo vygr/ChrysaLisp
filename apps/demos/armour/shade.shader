@@ -5,48 +5,28 @@
 ; one, finer, of what is near, where the near objects are, so a sill's
 ; shade, a balcony's, an awning's, is as sharp as they are, and the close
 ; one, finer again, of what is round the walker, so the shade in a
-; window's reveal a few cm deep is. Where a place is on a finer map it is
-; that map's, eased to the coarser one's over the last tenth of it.
+; window's reveal a few cm deep is, lib/gpu/shaders/close.shader. Where a
+; place is on a finer map it is that map's, eased to the coarser one's
+; over the last tenth of it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/sun.shader")
+(import "lib/gpu/shaders/close.shader")
 
 (deftexture near_map)
-(deftexture close_map)
 
 ;1 if nothing nearer the light than d is at pixel i of the near map,
-;texels across, else 0; of the close map
+;texels across, else 0
 (defun near-open :float (:vec2 i :float texels d)
 	(defq open 1.0)
 	(if (> d (sun-far (texture near_map (/ (+ i (vec2 0.5 0.5)) texels)))) (setq open 0.0))
 	open)
-
-(defun close-open :float (:vec2 i :float texels d)
-	(defq open 1.0)
-	(if (> d (sun-far (texture close_map (/ (+ i (vec2 0.5 0.5)) texels)))) (setq open 0.0))
-	open)
-
-;how much of the light reaches a face at a place, 1 all to 0 none, facing
-;the way to the light: sun_at where it is in the wide map's view, near_at
-;in the near's, each map's pixels across and bias, (sun-reach); none if
-;the maps are off
-;how far in a place at is on a map, 1 from a tenth of it in, falling to 0
-;at its edge, 0 off it
-(defun map-in :float (:vec3 at)
-	(defq u (+ 0.5 (* 0.5 (:x at))) v (- 0.5 (* 0.5 (:y at))))
-	(if (> (:z at) 1.0) (return 0.0))
-	(clamp (* 10.0 (min (min u (- 1.0 u)) (min v (- 1.0 v)))) 0.0 1.0))
 
 ;a row of four pixels of the near map, from i j, how open each is, weighed
 ;as the edge of a box three pixels wide, (sun-row)
 (defun near-row :float (:float i j texels d fx)
 	(+ (* (- 1.0 fx) (near-open (vec2 i j) texels d)) (near-open (vec2 (+ i 1.0) j) texels d)
 		(near-open (vec2 (+ i 2.0) j) texels d) (* fx (near-open (vec2 (+ i 3.0) j) texels d))))
-
-;the same of the close map
-(defun close-row :float (:float i j texels d fx)
-	(+ (* (- 1.0 fx) (close-open (vec2 i j) texels d)) (close-open (vec2 (+ i 1.0) j) texels d)
-		(close-open (vec2 (+ i 2.0) j) texels d) (* fx (close-open (vec2 (+ i 3.0) j) texels d))))
 
 ;how much of the light reaches a place at on the near map, 1 all to 0
 ;none, its pixels texels across, d how deep it is less its bias: as the
@@ -58,13 +38,6 @@
 		i (floor x) j (floor y) fx (- x i) fy (- y j) i0 (- i 1.0))
 	(/ (+ (* (- 1.0 fy) (near-row i0 (- j 1.0) texels d fx)) (near-row i0 j texels d fx)
 		(near-row i0 (+ j 1.0) texels d fx) (* fy (near-row i0 (+ j 2.0) texels d fx))) 9.0))
-
-;the same of the close map
-(defun close-seen :float (:vec3 at :float texels d)
-	(defq x (- (* (+ 0.5 (* 0.5 (:x at))) texels) 0.5) y (- (* (- 0.5 (* 0.5 (:y at))) texels) 0.5)
-		i (floor x) j (floor y) fx (- x i) fy (- y j) i0 (- i 1.0))
-	(/ (+ (* (- 1.0 fy) (close-row i0 (- j 1.0) texels d fx)) (close-row i0 j texels d fx)
-		(close-row i0 (+ j 1.0) texels d fx) (* fy (close-row i0 (+ j 2.0) texels d fx))) 9.0))
 
 ;how much of the light reaches a place, 1 all to 0 none: sun_at where it
 ;is in the wide map's view, near_at in the near's, close_at in the close

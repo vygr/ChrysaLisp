@@ -2045,7 +2045,7 @@
 		;views, pictures and how they are read
 		passes (sun-passes eye forward hole)
 		lenses (ifn sun_drawn (list (mat4x4-unity) (mat4x4-unity) (mat4x4-unity)))
-		spics (if sun_drawn '("p sun" "p near" "p close") (list sun_blank sun_blank sun_blank))
+		spics (if sun_drawn '("p sun" "p close" "p near") (list sun_blank sun_blank sun_blank))
 		svals (list (list 'sun_lens (first lenses)) (list 'near_lens (second lenses)) (list 'close_lens (third lenses)))
 		vvals (cat vvals svals)
 		bvals (cat (list (list 'lens view) (list 'eye eye) (list 'hole hole)) svals)

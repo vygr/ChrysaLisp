@@ -9,17 +9,19 @@
 
 (defreversed)
 
-(definput :mat4 lens sun_lens)
+(definput :mat4 lens sun_lens close_lens)
 (definput :float sun_push 0.0)
+(definput :float close_push 0.0)
 
 (defattr :vec4 position)
 (defattr :vec3 normal mark tangent)
 (definstance :vec4 at turn)
 
-(defvarying :vec3 place facing marks sun_at way)
+(defvarying :vec3 place facing marks sun_at close_at way)
 
 (defun main :vec4 ()
-	(defq world (+ (:xyz at) (quat-turn turn (:xyz position))) n (quat-turn turn normal))
+	(defq world (+ (:xyz at) (quat-turn turn (:xyz position))) n (quat-turn turn normal) out (normalize n))
 	(setq place world facing n marks mark way (quat-turn turn tangent)
-		sun_at (:xyz (* sun_lens (vec4 (+ world (* (normalize n) sun_push)) 1.0))))
+		sun_at (:xyz (* sun_lens (vec4 (+ world (* out sun_push)) 1.0)))
+		close_at (:xyz (* close_lens (vec4 (+ world (* out close_push)) 1.0))))
 	(* lens (vec4 world 1.0)))

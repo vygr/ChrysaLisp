@@ -19,8 +19,9 @@
 
 (defreversed)
 
-(definput :mat4 lens sun_lens)
+(definput :mat4 lens sun_lens close_lens)
 (definput :float sun_push 0.0)
+(definput :float close_push 0.0)
 ;the ring's frame in the world, across, along and up its axis, how far
 ;it has turned now, the radius of its outer face, the radius its panels
 ;are laid at and the angle a section spans
@@ -37,7 +38,7 @@
 (defattr :vec3 normal)
 (definstance :vec4 at turn size start own)
 
-(defvarying :vec3 place facing marks sun_at way)
+(defvarying :vec3 place facing marks sun_at close_at way)
 
 (defun panel-on :float (:float r)
 	;how far round the next whole hull panel starts, from r on
@@ -101,5 +102,6 @@
 	(setq way (* round (:x n)))
 	(setq way (- way (* out (:y n))))
 	(setq way (+ way (* ring_z (:z n))))
-	(setq sun_at (:xyz (* sun_lens (vec4 (+ place (* facing sun_push)) 1.0))))
+	(setq sun_at (:xyz (* sun_lens (vec4 (+ place (* facing sun_push)) 1.0)))
+		close_at (:xyz (* close_lens (vec4 (+ place (* facing close_push)) 1.0))))
 	(* lens (vec4 place 1.0)))

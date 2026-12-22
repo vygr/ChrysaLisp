@@ -330,7 +330,10 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   across ahead of the walker, some 10 cm a pixel, and the close one 120 m
   across round it, some 3 cm a pixel, so the shade in a window's reveal a
   few cm deep is right; each of the objects and the boxes round them, eased
-  to the coarser at its edge, each read as a soft box of three pixels.
+  to the coarser at its edge, each read as a soft box of three pixels,
+  the close one by `lib/gpu/shaders/close.shader`, which Fleet's close
+  map is read by too; a place nearer the light than a map's near face
+  is off it, and read on the coarser.
   Each map is of the faces turned from the light only, so a face lit is
   never in its own shade, and a place is looked for only a quarter of a
   pixel nearer the light, so a shade meets the foot of what throws it.

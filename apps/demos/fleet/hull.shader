@@ -2,7 +2,9 @@
 ; Fleet, the light on what is built, the beanstalk's and the station's,
 ; for a pixel shader to import, ./stalk_mesh.shader and
 ; ./station_lit.shader. Lit by the sun as much as the planet lets it
-; through and the sun's map, lib/gpu/sun.inc, lets it reach, its glint,
+; through and the sun's maps, lib/gpu/sun.inc, the station's and the
+; close one round the eye, lib/gpu/shaders/close.shader, let it reach,
+; its glint,
 ; the planet's own light from below, wrapping round its sides, the
 ; planet filling half the sky, the nebula's, so it is never black, and
 ; the shots near it, lib/gpu/shaders/lights.shader; a face as shiny as it
@@ -18,10 +20,10 @@
 ;	(definput :vec2 sky_pixels planet_pixels cloud_pixels)
 ;	(definput :vec4 light0 light1 light2 light3 light4 light5 light6 light7)
 ;	(definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
-;	(definput :float lights_on sun_on sun_texels sun_bias)
+;	(definput :float lights_on sun_on sun_texels sun_bias close_texels close_bias)
 ;	...
-;	(hull_light base flat n shine place sun_at sun planet_mid eye planet_size
-;		sun_on sun_texels sun_bias
+;	(hull_light base flat n shine place sun_at close_at sun planet_mid eye planet_size
+;		sun_on sun_texels sun_bias close_texels close_bias
 ;		(if (> shine 0.12) (hull_mirror flat place eye planet_mid planet_size sun pole meridian
 ;			sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2) (vec3 0.0))
 ;		(if (> lights_on 0.0) (hull_shots place n light0 ... hue7) (vec3 0.0)))
@@ -32,6 +34,7 @@
 (import "lib/gpu/shaders/planet.shader")
 (import "lib/gpu/shaders/lights.shader")
 (import "lib/gpu/shaders/sun.shader")
+(import "lib/gpu/shaders/close.shader")
 
 ;how much of the sun, the way to it to_sun, is seen from a place, the
 ;planet's middle mid from it, radii: 0 behind the planet, 1 clear of it
@@ -60,18 +63,19 @@
 
 ;the light on a face at a place p of a colour base, as shiny as shine, 1
 ;a mirror: its face's own normal flat, its normal n bent by its bump,
-;where it is in the sun's map, at; the way to the sun, the planet's
+;where it is in the sun's maps, at and close_at; the way to the sun, the planet's
 ;middle, radii, the eye, the planet's radius, metres, the sun's map,
 ;what its mirror sees, (hull_mirror), and the shots' light, (hull_shots)
-;how much of the sun reaches a place, p, in metres, at, in the sun's
-;map, facing flat: the planet not between, nor anything in its map
-(defun hull_sun :float (:vec3 flat p at to_sun mid :float size on texels bias)
-	(* (hull_sun_seen to_sun (- mid (/ p size))) (sun-reach at flat to_sun on texels bias)))
+;how much of the sun reaches a place, p, in metres, at and close_at in
+;the sun's maps, facing flat: the planet not between, nor anything in
+;its maps, (close-reach)
+(defun hull_sun :float (:vec3 flat p at close_at to_sun mid :float size on texels bias ctexels cbias)
+	(* (hull_sun_seen to_sun (- mid (/ p size))) (close-reach at close_at flat to_sun on texels bias ctexels cbias)))
 
-(defun hull_light :vec3 (:vec3 base flat n :float shine :vec3 p at to_sun mid eye_at :float size on texels bias
-		:vec3 mirror shots)
+(defun hull_light :vec3 (:vec3 base flat n :float shine :vec3 p at close_at to_sun mid eye_at
+		:float size on texels bias ctexels cbias :vec3 mirror shots)
 	(defq c (- mid (/ p size)) down (normalize c)
-		lit (* (max (dot n to_sun) 0.0) (hull_sun_seen to_sun c) (sun-reach at flat to_sun on texels bias))
+		lit (* (max (dot n to_sun) 0.0) (hull_sun_seen to_sun c) (close-reach at close_at flat to_sun on texels bias ctexels cbias))
 		view (normalize (- eye_at p)) glint (pow (max (dot n (normalize (+ to_sun view))) 0.0) (mix 40.0 600.0 shine))
 		day (+ 0.2 (* 0.8 (ease 0.0 -0.5 (dot to_sun down))))
 		fill (* (vec3 0.35 0.5 0.75) 0.5 (+ 0.45 (* 0.55 (dot n down))) day))

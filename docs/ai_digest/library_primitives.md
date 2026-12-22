@@ -1155,12 +1155,16 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(path-svg d) -> commands`
 
-*	**`vec-bounds-2d` / `vec-bounds-ball` / `vec-bounds-sphere`**: Bounding
-	volume calculations. A ball of vertices a stride apart in a doubles:
-	the middle of their box out to the furthest, or Ritter's, each in VP
-	below. The bake's ball, `lib/physics/bake.inc`, and the scene's.
+*	**`vec-bounds-2d` / `vec-bounds-box` / `vec-bounds-ball` /
+	`vec-bounds-sphere`**: Bounding volume calculations. The box of
+	vertices a stride apart in a doubles, its least corner and its most;
+	a ball of them: the middle of their box out to the furthest, or
+	Ritter's, each in VP below. The bake's ball, `lib/physics/bake.inc`,
+	and the scene's.
 
 	*	`(vec-bounds-2d paths) -> (min_v2 max_v2)`
+
+	*	`(vec-bounds-box verts [stride]) -> (lo hi)`
 
 	*	`(vec-bounds-ball verts [stride]) -> (centre radius)`
 
@@ -2581,11 +2585,16 @@ goes round, and stock shapes.
 	`:close`**: The map that is whole, the view it was drawn with, and its
 	render.
 
-*	**`sun-lens` / `sun-box?` / `sun-picture`**: The sun's view of a square
-	of the world, whether any of a box is in it, so a draw into the map
-	of what is not may be left out, and a blank map.
+*	**`sun-lens` / `sun-near-lens` / `sun-box?` / `sun-picture`**: The
+	sun's view of a square of the world, whether any of a box is in it,
+	so a draw into the map of what is not may be left out, and a blank
+	map. `sun-near-lens` is the view for `sun-box?` of a map that what is
+	nearer the sun than it is flattened onto: a box nearer the sun is in
+	it, one all further than its far face is not.
 
 	*	`(sun-lens centre way size deep texels) -> mat4`
+
+	*	`(sun-near-lens lens) -> mat4`
 
 	*	`(sun-box? lens lo hi) -> :t | :nil`
 

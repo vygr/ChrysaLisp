@@ -64,6 +64,17 @@
 ;by the GPU, so a draw of it into the map may be left out. In VP,
 ;lib/math/lisp.vp
 
+(defun sun-near-lens (lens)
+	; (sun-near-lens lens) -> mat4
+	;a sun's view, (sun-lens), for (sun-box?) of a map that what is nearer
+	;the sun than it is flattened onto, its near face: its depth made a
+	;millionth of itself, less a millionth from 1, so a box nearer the sun
+	;is in it, and still not one all further than its far face
+	(defq out (cat lens))
+	(times 4 (elem-set out (+ 8 (!)) (* (const (/ +double_1 (n2d 1000000))) (elem-get lens (+ 8 (!))))))
+	(elem-set out 11 (+ (elem-get out 11) (const (- +double_1 (/ +double_1 (n2d 1000000))))))
+	out)
+
 (defun sun-picture (texels)
 	; (sun-picture texels) -> canvas
 	;a map, texels square, its pixels in shared memory where the host has
@@ -144,6 +155,6 @@
 		this))
 
 ;module
-(export-symbols '(sun-lens sun-box? sun-picture))
+(export-symbols '(sun-lens sun-box? sun-near-lens sun-picture))
 (export-classes '(Sun-map))
 (env-pop)
