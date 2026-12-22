@@ -726,7 +726,7 @@
 	;hairpin between two places a car looks is seen as sharp as it is
 	(race-read race)
 	(defq ks race_at_ks n (length ks) step race_at_step
-		i0 (n2i (ceil (/ from step))) len (max 1 (- (n2i (floor (/ to step))) i0)) at (% (+ (% i0 n) n) n)
+		i0 (n2i (ceil (/ from step))) len (max 1 (- (n2i (floor (/ to step))) i0)) at (num-wrap i0 n)
 		seg (if (<= (+ at len) n) (slice ks at (+ at len)) (cat (slice ks at n) (slice ks 0 (- (+ at len) n))))
 		a (nums-abs seg) i (find (apply (const max) a) a))
 	(list (elem-get seg i) (* (n2d (+ i0 i)) step)))

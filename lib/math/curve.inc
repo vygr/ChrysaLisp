@@ -181,7 +181,7 @@
 	;how sharp the closed line turns at sample i, 1 over its radius, plus
 	;to the left: the turn from the step before to the step after, over
 	;half their length
-	(defq n (length xs) i (% (+ (% i n) n) n) a (% (+ i n -1) n) b (% (inc i) n)
+	(defq n (length xs) i (num-wrap i n) a (% (+ i n -1) n) b (% (inc i) n)
 		ax (- (elem-get xs i) (elem-get xs a)) az (- (elem-get zs i) (elem-get zs a))
 		bx (- (elem-get xs b) (elem-get xs i)) bz (- (elem-get zs b) (elem-get zs i)))
 	(/ (atan2 (- (* ax bz) (* az bx)) (+ (* ax bx) (* az bz)))
@@ -213,12 +213,12 @@
 						rx (doubles) rz (doubles)
 						back (lambda ()
 							(each! (lambda (x z)
-									(defq i (% (+ (% (+ lo (!)) n) n) n))
+									(defq i (num-wrap (+ lo (!)) n))
 									(elem-set xs i x)
 									(elem-set zs i z))
 								(list rx rz) 1 len)))
 					(times (inc len)
-						(defq i (% (+ (% (+ lo (!)) n) n) n))
+						(defq i (num-wrap (+ lo (!)) n))
 						(push rx (elem-get xs i))
 						(push rz (elem-get zs i))
 						(push shares (* +double_1/2 (defq u (sin (/ (* +double_pi (n2d (!))) (n2d len)))) u)))

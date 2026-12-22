@@ -5,6 +5,14 @@
 ;the one module that stands in for the audio service: it is the whole
 ;machine's, so two at once would have each other's messages
 
+;which side a sound is on and how loud, 50 off, 30 of it to the right
+(defq +as_half (n2d 50) as_right (doubles +double_1 +double_0 +double_0) as_off (doubles (const (n2d 30)) +double_0 (const (n2d 40))))
+(assert-list-eq "a sound's side and how far off it is" (list (/ +double_3 +double_5) +as_half) (sfx-side as_off as_right))
+(assert-list-eq "half as loud so far off" (list +double_1/2 (/ +double_3 +double_5)) (sfx-heard as_off as_right +as_half))
+(assert-list-eq "one where it is heard is all of it, in the middle" (list +double_1 +double_0)
+	(sfx-heard (doubles +double_0 +double_0 +double_0) as_right +as_half))
+(assert-eq "one nearer than 1 is brought to the middle" +double_1/2 (first (sfx-side (doubles +double_1/2 +double_0 +double_0) as_right)))
+
 ;each desktop has an audio service, on its node. An app is given the one on
 ;the node it is on, so one desktop that quits does not take the sound of
 ;another. Stood in for here by a service of the name that plays nothing

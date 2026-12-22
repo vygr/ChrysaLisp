@@ -20,6 +20,8 @@
 ;	(sfx-change voice [:volume v :pan p :pitch n])
 ;	(sfx-release voice [seconds])
 ;	(sfx-stop voice)
+;	(sfx-side off right) -> (side far)
+;	(sfx-heard off right half) -> (heard side)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/consts/numbers.inc")
@@ -197,6 +199,22 @@
 	; (sfx-stop voice) -> :nil | voice
 	;a voice stopped at once, eased over so little it does not click
 	(if voice (sfx-ask +audio_op_stop voice :nil '())))
+
+(defun sfx-side (off right)
+	; (sfx-side off right) -> (side far)
+	;which side a sound is on, -1 left to 1 right, its :pan, off the way
+	;to it from who hears it and right the way to their right, a length of
+	;1, both doubles; and how far off it is. One nearer than 1 is brought to
+	;the middle the nearer it is, not flung from side to side as it passes
+	(defq far (sqrt (nums-dot off off)))
+	(list (/ (nums-dot off right) (max +double_1 far)) far))
+
+(defun sfx-heard (off right half)
+	; (sfx-heard off right half) -> (heard side)
+	;how loud a sound is, half as loud so far off as half, its :volume, 1
+	;where it is made, and which side it is on, (sfx-side)
+	(bind '(side far) (sfx-side off right))
+	(list (/ half (+ half far)) side))
 
 (defun audio-listen-rpc (who)
 	; (audio-listen-rpc who) -> :t | :nil

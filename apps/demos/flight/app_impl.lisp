@@ -528,9 +528,9 @@
 	;from the side it is on, all of it near, fading as it is further off
 	(when moo_sounds
 		(each (lambda (at)
-				(defq d (nums-sub at eye) far (sqrt (+ (nums-dot d d) +double_1)))
+				(bind '(side far) (sfx-side (nums-sub at eye) right))
 				(sfx-play (elem-get moo_sounds (random (length moo_sounds)))
-					:pan (/ (nums-dot d right) far) :volume (min +double_1 (/ +moo_near far))))
+					:pan side :volume (min +double_1 (/ +moo_near (max +double_1 far)))))
 			moos))
 	(clear moos))
 

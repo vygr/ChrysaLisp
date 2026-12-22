@@ -34,7 +34,14 @@ sending of a message, about 8 microseconds.
 (sfx-change voice [:volume v :pan p :pitch n]) -> :nil | voice
 (sfx-release voice [seconds]) -> :nil | voice
 (sfx-stop voice) -> :nil | voice
+(sfx-side off right) -> (side far)
+(sfx-heard off right half) -> (heard side)
 ```
+
+`(sfx-side)` and `(sfx-heard)` are for a sound in a world: given the way to it
+from who hears it and the way to their right, its `:pan` and how far off it is,
+or how loud it is, half as loud so far off as `half`, and its `:pan`. How a
+sound fades is an app's own to say where that is not how.
 
 `(sfx-load)` and `(sfx-free)` are the two of these that wait for an answer, so
 an app loads its sounds as it starts and lets go of them as it closes. A file

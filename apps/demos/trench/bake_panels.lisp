@@ -11,30 +11,18 @@
 ; native code, as an app with no GPU draws a frame.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "gui/lisp.inc")
-(import "lib/image/cpm.inc")
-(import "lib/gpu/render_farm.inc")
-(import "lib/gpu/shapes.inc")
+(import "lib/gpu/sheet.inc")
 
 ;where they go, the shader, and how many pixels across the sheet, four
 ;designs across
 (defq +data "apps/demos/trench/data/" +shader "lib/gpu/shaders/panels_bake.shader"
 	+size 1024 +tiles 4)
 
-(defun bake (which file size)
-	; (bake which file size) -> :t
-	;the sheet, which 0 the bump and 1 the paint, size pixels across, saved
-	;to file
-	(defq out (Canvas size size)
-		render (Render-tris out "lib/gpu/shaders/sky_vertex.shader" +shader))
-	(def render :clear +argb_black :began (pii-time))
-	(. render :mesh 0 (sky-verts))
-	(. render :here (list (list 0 '()
-		(list (list 'which (n2d which)) (list 'design_pixels (n2d (/ size +tiles)))) '())))
-	(defq stream (file-stream (cat +data file) +file_open_write))
-	(CPM-save out stream 24 :nil :t)
-	(stream-flush stream)
-	:t)
+(defun bake (which file)
+	; (bake which file) -> canvas
+	;the sheet, which 0 the bump and 1 the paint, saved to file
+	(sheet-bake (cat +data file) +size +size +shader
+		(list (list 'which (n2d which)) (list 'design_pixels (const (n2d (/ +size +tiles)))))))
 
-(time-it "panel bump baked" (bake 0 "panel_bump.cpm" +size))
-(time-it "panel paint baked" (bake 1 "panel_paint.cpm" +size))
+(time-it "panel bump baked" (bake 0 "panel_bump.cpm"))
+(time-it "panel paint baked" (bake 1 "panel_paint.cpm"))

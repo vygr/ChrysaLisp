@@ -1295,9 +1295,7 @@
 	;half as loud so far off, +blast_heard if not said, and from which side
 	;of the walker
 	(setd half +blast_heard)
-	(defq dx (- (first to) wx) dz (- (third to) wz) far (sqrt (+ (* dx dx) (* dz dz))))
-	(list (/ half (+ half far))
-		(if (> far +double_1) (/ (+ (* dx (cos body)) (* dz (sin body))) far) +double_0)))
+	(sfx-heard (doubles (- (first to) wx) +double_0 (- (third to) wz)) (doubles (cos body) +double_0 (sin body)) half))
 
 (defun hit-heard (sound to half &optional most)
 	;a hit's recording played from where it is, (heard-at), at most so loud

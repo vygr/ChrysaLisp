@@ -54,8 +54,8 @@
 	;panned to its side, -1 left to 1 right, and fainter as it is
 	;further, 1 to 0, gone so far past +sounds_near, else +sounds_fade
 	(setd fade +sounds_fade)
-	(defq v (nums-sub at eye) far (vec-length v))
-	(list (if (> far +double_1) (/ (nums-dot v right) far) +double_0)
+	(bind '(side far) (sfx-side (nums-sub at eye) right))
+	(list side
 		(max +double_0 (min +double_1 (- +double_1 (/ (- far +sounds_near) fade))))))
 
 (defun sounds-voice (sounds what which pan loud)

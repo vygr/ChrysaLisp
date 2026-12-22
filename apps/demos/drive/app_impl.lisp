@@ -700,8 +700,9 @@
 	; (spot-heard place loud) -> (heard side)
 	;how loud a sound at a place is to the eye, the fainter the further, and
 	;the side of the way the eye looks it is on
-	(defq to (nums-sub place eye) off (sqrt (nums-dot to to)) far (/ off +spot_half))
-	(list (/ loud (+ +double_1 (* far far))) (/ (nums-dot to right) (max +double_1 off))))
+	(bind '(side far) (sfx-side (nums-sub place eye) right))
+	(setq far (/ far +spot_half))
+	(list (/ loud (+ +double_1 (* far far))) side))
 
 (defun spot-play (sound place loud kind long)
 	; (spot-play sound place loud kind long)
@@ -1207,7 +1208,7 @@
 	;idle as the ride is held, louder in a tunnel with its echo off the
 	;walls; and the spots, where the eye is to them
 	(when (and engine circuit)
-		(defq n (. circuit :find :n) i (% (+ (% (n2i (floor (/ ride (. circuit :find :step)))) n) n) n)
+		(defq n (. circuit :find :n) i (num-wrap (n2i (floor (/ ride (. circuit :find :step)))) n)
 			inside (> (elem-get (first (chunk-tunnels circuit)) i) +double_0)
 			loud (* (cond ((not riding) +double_0) ((> clutch +double_0) (* +engine_loud +engine_clutch))
 					(braking (* +engine_loud +engine_overrun)) (:t +engine_loud))
@@ -1569,7 +1570,7 @@
 	;each along its path, (my-drive). Its
 	;gears, (gears-on), and its engine's pitch following the revs. Held, it
 	;stops
-	(defq i (% (+ (% (n2i (floor (/ ride (. circuit :find :step)))) (length plan)) (length plan)) (length plan)))
+	(defq i (num-wrap (n2i (floor (/ ride (. circuit :find :step)))) (length plan)))
 	(cond
 		;watching the drivers trained race: where the race says
 		((eql mode :train)
@@ -1857,7 +1858,7 @@
 	; (config-sample c) -> num
 	;the road's sample the ride is at
 	(defq n (. c :find :n))
-	(% (+ (% (n2i (floor (/ ride (. c :find :step)))) n) n) n))
+	(num-wrap (n2i (floor (/ ride (. c :find :step)))) n))
 
 (defun config-save ()
 	;the name in the field is the circuit's, :circuit, an old :name let go of;

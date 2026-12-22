@@ -12,10 +12,7 @@
 ; nodes' native code, as an app with no GPU draws a frame.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "gui/lisp.inc")
-(import "././image/cpm.inc")
-(import "./render_farm.inc")
-(import "./shapes.inc")
+(import "./sheet.inc")
 (import "./space_sky.inc")
 (import "./space_stars.inc")
 
@@ -25,25 +22,17 @@
 	(apply (const doubles) (map (const n2d) (. canvas :pref_size))))
 
 (defun bake ()
-	; (bake) -> :t
+	; (bake) -> canvas
 	(defq nebula (canvas-load (cat +data "space_nebula.cpm") +load_flag_noswap)
 		pillars (canvas-load (cat +data "space_pillars.cpm") +load_flag_noswap)
 		stars (stars-draw))
 	;the map the stars' size, so a pixel of it is a pixel of them
 	(bind '(w h) (. stars :pref_size))
-	(defq out (Canvas w h)
-		render (Render-tris out "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/space_sky_bake.shader"))
-	(def render :clear +argb_black :began (pii-time))
-	(. render :mesh 0 (sky-verts))
-	(. render :here (list (list 0 '()
+	(sheet-bake +out w h "lib/gpu/shaders/space_sky_bake.shader"
 		(list (list 'pillars_at pillars_at) (list 'pillars_across pillars_across)
 			(list 'pillars_up pillars_up) (list 'pillars_size pillars_size)
 			(list 'nebula_pixels (size-of nebula)) (list 'stars_pixels (size-of stars))
 			(list 'pillars_pixels (size-of pillars)))
-		(list nebula stars pillars))))
-	(defq stream (file-stream +out +file_open_write))
-	(CPM-save out stream 24 :nil :t)
-	(stream-flush stream)
-	:t)
+		(list nebula stars pillars)))
 
 (time-it "space sky baked" (bake))

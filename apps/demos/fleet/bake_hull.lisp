@@ -12,28 +12,14 @@
 ; native code, as an app with no GPU draws a frame.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "gui/lisp.inc")
-(import "lib/image/cpm.inc")
-(import "lib/gpu/render_farm.inc")
-(import "lib/gpu/shapes.inc")
+(import "lib/gpu/sheet.inc")
 
 ;where it goes, the shader, how many pixels across the sheet, four
 ;designs across
 (defq +data "apps/demos/fleet/data/" +shader "lib/gpu/shaders/panels_bake.shader"
 	+size 1024 +tiles 4)
 
-(defun bake (file size)
-	; (bake file size) -> :t
-	;the sheet's bump, size pixels across, unworn, saved to file
-	(defq out (Canvas size size)
-		render (Render-tris out "lib/gpu/shaders/sky_vertex.shader" +shader))
-	(def render :clear +argb_black :began (pii-time))
-	(. render :mesh 0 (sky-verts))
-	(. render :here (list (list 0 '()
-		(list (list 'which +double_0) (list 'design_pixels (n2d (/ size +tiles))) (list 'wear +double_0)) '())))
-	(defq stream (file-stream (cat +data file) +file_open_write))
-	(CPM-save out stream 24 :nil :t)
-	(stream-flush stream)
-	:t)
-
-(time-it "hull bump baked" (bake "hull_bump.cpm" +size))
+(time-it "hull bump baked"
+	;the sheet's bump, unworn
+	(sheet-bake (cat +data "hull_bump.cpm") +size +size +shader
+		(list (list 'which +double_0) (list 'design_pixels (const (n2d (/ +size +tiles)))) (list 'wear +double_0))))

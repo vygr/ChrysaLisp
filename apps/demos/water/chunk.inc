@@ -168,11 +168,6 @@
 		(n2d (- (elem-get grid (+ g side)) (elem-get grid (- g side))))
 		(n2d (- (elem-get grid (+ g s2)) (elem-get grid (- g s2))))))
 
-(defun wrap-of (i n)
-	; (wrap-of i n) -> num
-	;a whole number round the world, 0 to n
-	(% (+ (% i n) n) n))
-
 (defun basalt-at? (noise x z)
 	; (basalt-at? noise x z) -> :t | :nil
 	;is a place of the basalt, or of the sandstone, the regions of them
@@ -184,7 +179,7 @@
 	;the slab of a whole bed of a place of the coarse grid, if it has one,
 	;where its middle is and how big, of a hash of the place alone, so the
 	;smaller stones round it know where it is, whichever chunk it is in
-	(defq h (rnd-hash (wrap-of ci +slab_round) (wrap-of cj +slab_round) 7))
+	(defq h (rnd-hash (num-wrap ci +slab_round) (num-wrap cj +slab_round) 7))
 	(when (< (rnd-hash-unit h) +slab_chance)
 		(defq h (rnd-hash-next h) x (* +slab_d (+ (n2d ci) (rnd-hash-unit h)))
 			h (rnd-hash-next h) z (* +slab_d (+ (n2d cj) (rnd-hash-unit h)))
@@ -296,10 +291,10 @@
 	;stones keep the weed of this one off them as theirs do, the same hash
 	(defq weeds (list) stones (list))
 	(each! (lambda ()
-			(defq gz (!) wz (wrap-of (+ (* cz +stone_grid) gz) +grid_round))
+			(defq gz (!) wz (num-wrap (+ (* cz +stone_grid) gz) +grid_round))
 			(task-slice)
 			(each! (lambda ()
-					(defq gx (!) wx (wrap-of (+ (* cx +stone_grid) gx) +grid_round)
+					(defq gx (!) wx (num-wrap (+ (* cx +stone_grid) gx) +grid_round)
 						inside (and (< -1 gx +stone_grid) (< -1 gz +stone_grid))
 						h (rnd-hash wx wz 0) px (+ ox (* +stone_d (+ (n2d gx) (rnd-hash-unit h))))
 						h (rnd-hash-next h) pz (+ oz (* +stone_d (+ (n2d gz) (rnd-hash-unit h)))))

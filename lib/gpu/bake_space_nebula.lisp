@@ -110,7 +110,7 @@
 	(max 0 (min 255 (n2i (* v +channel_most)))))
 
 (defun bake ()
-	; (bake) -> :t
+	; (bake) -> canvas
 	(defq picture (canvas-load +source +load_flag_noswap)
 		fine (blur-of picture 40 64) coarse (blur-of picture 10 16)
 		program (shader-load "lib/gpu/shaders/space_nebula.shader")
@@ -187,10 +187,7 @@
 							(channel (+ b (* mb glow) cb (* galaxy +galaxy_blue))))))
 				'() 0 +map_w))
 		'() 0 +map_h)
-	(defq stream (file-stream +out +file_open_write))
 	;32 bits a pixel, so its dark is not in steps
-	(CPM-save out stream 32 :nil :t)
-	(stream-flush stream)
-	:t)
+	(canvas-save out +out 32 :nil :t))
 
 (time-it "space nebula baked" (bake))

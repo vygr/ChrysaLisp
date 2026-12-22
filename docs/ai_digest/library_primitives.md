@@ -3915,6 +3915,13 @@ the rest. A stream is for sound made as it goes. `docs/lisp/audio.md`.
 
 	*	`(sfx-change voice [:volume v :pan p :pitch n]) -> :nil | voice`
 
+*	**`sfx-side` / `sfx-heard`**: Which side of who hears it a sound is on,
+	its pan, and how far off; and how loud, half as loud so far off as half.
+
+	*	`(sfx-side off right) -> (side far)`
+
+	*	`(sfx-heard off right half) -> (heard side)`
+
 *	**`sfx-release` / `sfx-stop`**: A voice let go to die away, or stopped.
 
 	*	`(sfx-release voice [seconds]) -> :nil | voice`

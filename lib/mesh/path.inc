@@ -55,7 +55,7 @@
 	; (path-index spine i) -> num
 	;sample i of the path, round its loop
 	(defq n (path-n spine))
-	(% (+ (% i n) n) n))
+	(num-wrap i n))
 
 (defun path-lift (spine i d)
 	; (path-lift spine i d) -> double

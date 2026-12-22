@@ -911,8 +911,8 @@
 (defun chunk-key (cx cy cz)
 	; (chunk-key cx cy cz) -> num
 	;the place of a chunk, the same wherever round the world it is met
-	(+ (% (+ (% cx +chunks_round) +chunks_round) +chunks_round)
-		(* +chunks_round (+ (% (+ (% cz +chunks_round) +chunks_round) +chunks_round)
+	(+ (num-wrap cx +chunks_round)
+		(* +chunks_round (+ (num-wrap cz +chunks_round)
 			(* +chunks_round (- cy +chunk_low))))))
 
 (defun chunk-centre (cx cy cz)

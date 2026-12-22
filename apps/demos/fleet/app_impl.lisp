@@ -717,9 +717,8 @@
 	; (heard-at to half) -> (heard pan)
 	;how loud a sound at a place is heard, the further off the quieter,
 	;half as loud so far off, and from which side of the eye
-	(defq off (nums-sub to eye) far (vec-length off))
-	(list (/ half (+ half far))
-		(if (> far +double_1) (* +hit_pan (/ (nums-dot off (first (quat-axes turn))) far)) +double_0)))
+	(bind '(heard side) (sfx-heard (nums-sub to eye) (first (quat-axes turn)) half))
+	(list heard (* side +hit_pan)))
 
 (defun fire (seconds missile)
 	; (fire seconds missile)

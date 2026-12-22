@@ -37,12 +37,6 @@
 (import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/close.shader")
 
-;how much of the sun, the way to it to_sun, is seen from a place, the
-;planet's middle mid from it, radii: 0 behind the planet, 1 clear of it
-(defun hull_sun_seen :float (:vec3 to_sun mid)
-	(defq cc (dot mid mid) edge (sqrt (- 1.0 (/ 1.0 cc))) toward (/ (dot to_sun mid) (sqrt cc)))
-	(- 1.0 (ease (- edge 0.008) (+ edge 0.008) toward)))
-
 ;what a mirror of face flat at a place p sees from the eye at: the eye's
 ;way off the face itself, flat, not bent by its bump, as a polished plate
 ;is, so what it shows stays still on it as the eye stays still, a look
@@ -66,7 +60,7 @@
 ;the sun's maps, facing flat: the planet not between, nor anything in
 ;its maps, (close-reach)
 (defun hull_sun :float (:vec3 flat p at close_at to_sun mid :float size on texels bias ctexels cbias)
-	(* (hull_sun_seen to_sun (- mid (/ p size))) (close-reach at close_at flat to_sun on texels bias ctexels cbias)))
+	(* (planet_sun_seen to_sun (- mid (/ p size))) (close-reach at close_at flat to_sun on texels bias ctexels cbias)))
 
 ;the light on a face at a place p of a colour base, as shiny as shine, 1
 ;a mirror: its normal n bent by its bump; the way to the sun, the

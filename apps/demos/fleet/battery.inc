@@ -229,10 +229,10 @@
 				k1 (if all +yaw_ways (inc (n2i (ceil (/ (+ hi spread) +yaw_way))))))
 			;none it could lift more, none to cover
 			(defq k k0)
-			(while (and (< k k1) (>= (elem-get least (% (+ (% k +yaw_ways) +yaw_ways) +yaw_ways)) top)) (setq k (inc k)))
+			(while (and (< k k1) (>= (elem-get least (num-wrap k +yaw_ways)) top)) (setq k (inc k)))
 			(if (= k k1) (setq k0 k1))
 			(times (- k1 k0)
-				(defq k (+ k0 (!)) a (* (n2d k) +yaw_way) sn (sin a) cs (cos a) way (% (+ (% k +yaw_ways) +yaw_ways) +yaw_ways)
+				(defq k (+ k0 (!)) a (* (n2d k) +yaw_way) sn (sin a) cs (cos a) way (num-wrap k +yaw_ways)
 					fs (map (lambda ((x & z)) (- (neg (* x sn)) (* z cs))) ps)
 					ss (map (lambda ((x & z)) (- (* x cs) (* z sn))) ps)
 					hs (map (const second) ps))
@@ -270,8 +270,8 @@
 	;round it is between, of its +battery_clear, or another field, as
 	;+battery_fire, to fire
 	(defq clear (elem-get b (ifn field +battery_clear)) k (n2i (floor (/ yaw +yaw_way))))
-	(max (elem-get clear (% (+ (% k +yaw_ways) +yaw_ways) +yaw_ways))
-		(elem-get clear (% (+ (% (inc k) +yaw_ways) +yaw_ways) +yaw_ways))))
+	(max (elem-get clear (num-wrap k +yaw_ways))
+		(elem-get clear (num-wrap (inc k) +yaw_ways))))
 
 (defun battery-path (b from off)
 	; (battery-path b from off) -> double

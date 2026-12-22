@@ -714,8 +714,7 @@
 	; (side-of at) -> num
 	;the pan of a sound at a place, -1 full left to 1 full right, by
 	;the side of the eye it is on
-	(defq r (way-from-eye at eye))
-	(/ (nums-dot r (vec-cross-3d forward up)) (sqrt (+ (nums-dot r r) +double_1))))
+	(first (sfx-side (way-from-eye at eye) (vec-cross-3d forward up))))
 
 (defun buoy-dive (i buoy now)
 	; (buoy-dive i buoy now)
