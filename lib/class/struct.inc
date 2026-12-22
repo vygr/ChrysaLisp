@@ -157,19 +157,21 @@
 ; enums
 ;;;;;;;
 
+(defun new-enum-sym (field_name value)
+	;a name of the set, refused if the set has made it already, or a set
+	;of its name before gave it another value
+	(defq field_value (get field_name (penv)))
+	(and (or (find field_name syms) (and field_value (nql field_value value))) (throw "Enum redefined !" field_name))
+	(push syms field_name)
+	(push values (num value)))
+
 (defun new-enum (size)
-	(defq field_name (sym (cat name "_" field)) field_value (get field_name (penv)))
-	(and field_value (nql field_value base) (throw "Enum redefined !" field_name))
-	(push syms (sym (cat name "_" field)))
-	(push values (num base))
+	(new-enum-sym (sym (cat name "_" field)) base)
 	(++ base size))
 
 (defun new-enum-end (field value)
 	;one end of a group, its first or last, as an enum's field
-	(defq field_name (sym (cat name "_" field)) field_value (get field_name (penv)))
-	(and field_value (nql field_value value) (throw "Enum redefined !" field_name))
-	(push syms field_name)
-	(push values (num value)))
+	(new-enum-sym (sym (cat name "_" field)) value))
 
 (defun new-enum-lines (lines)
 	;the lines of an (enums), each (enum field ...), (erange field count),
@@ -201,7 +203,7 @@
 	(defq syms (list) values (list) base (eval base) start base)
 	(new-enum-lines lines)
 	(defq field_name (sym (cat name "_size")) field_value (get field_name (penv)))
-	(and field_value (nql field_value base) (nql field_value start) (throw "Enum redefined !" field_name))
+	(and (or (find field_name syms) (and field_value (nql field_value base) (nql field_value start))) (throw "Enum redefined !" field_name))
 	(push syms field_name)
 	(push values (num base))
 	(static-qq (bind ',syms ',values)))
@@ -241,8 +243,10 @@
 ;;;;;;
 
 (defun new-bit-sym (field_name value)
+	;a name of the set, refused if the set has made it already, or a set
+	;of its name before gave it another value
 	(defq field_value (get field_name (penv)))
-	(and field_value (nql field_value value) (throw "Bit redefined !" field_name))
+	(and (or (find field_name syms) (and field_value (nql field_value value))) (throw "Bit redefined !" field_name))
 	(push syms field_name)
 	(push values (num value)))
 
@@ -263,7 +267,7 @@
 						(bit (new-bit))))
 				(list line) 1)) lines)
 	(defq field_name (sym (cat name "_size")) field_value (get field_name (penv)))
-	(and field_value (nql field_value base) (nql field_value start) (throw "Bit redefined !" field_name))
+	(and (or (find field_name syms) (and field_value (nql field_value base) (nql field_value start))) (throw "Bit redefined !" field_name))
 	(push syms field_name)
 	(push values (num base))
 	(static-qq (bind ',syms ',values)))

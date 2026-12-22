@@ -1,12 +1,10 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Armour, what the shaders of a live building share: a way turned by a
-; quaternion, x y z w, as the Mover keeps a body's turn, and a leaf's
-; detail brought to nothing as it nears what stands far off.
+; quaternion, lib/gpu/shaders/quat.shader, and a leaf's detail brought
+; to nothing as it nears what stands far off.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defun quat-turn :vec3 (:vec4 q :vec3 v)
-	(defq u (:xyz q))
-	(+ v (* 2.0 (cross u (+ (cross u v) (* v (:w q)))))))
+(import "lib/gpu/shaders/quat.shader")
 
 ;a leaf's place l in its shape, of size s, brought to its middle as far
 ;as m, 0 to 1, if it is thin both ways, its middle size under half a

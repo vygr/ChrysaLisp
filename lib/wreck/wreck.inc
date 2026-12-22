@@ -745,8 +745,9 @@
 (defun wreck-whole-stand (this det mass j id ps rung &optional box)
 	; (wreck-whole-stand this det mass j id ps rung [box])
 	;sections ps of a mass standing whole, one thing in all their cells:
-	;rung 6 the mass, j -1, 7 storey j, 8 a patch of it; its box round
-	;them, (wreck-box), if not given; none if ps is empty
+	;rung +rung_mass the mass, j -1, +rung_storey storey j, +rung_patch a
+	;patch of it; its box round them, (wreck-box), if not given; none if ps
+	;is empty
 	(defq walls (* (elem-get mass +mass_perim) (elem-get mass +mass_floors)))
 	(when (nempty? ps)
 		(bind '(lo hi) (ifn box (wreck-box (elem-get det +det_lohi) ps)))
@@ -1514,12 +1515,24 @@
 		(defq heard (min n +isle_heard))
 		(def this :crashes (+ (get :crashes this) heard) :crash_at (nums-add (get :crash_at this) (nums-scale mid (n2d heard))))))
 
+(defun wreck-clump-lost (this clump)
+	; (wreck-clump-lost this clump)
+	;a clump of a wreck with no floor fallen as far as a thing goes before
+	;it is let go of, (:floor): all of it gone at once, as each thing of it
+	;would have been
+	(bind '(& & & got & parts &ignore) clump)
+	(defq recs (get :recs this))
+	(each (# (if (third %0) (push (get :unmeshed this) (third %0)))) parts)
+	(each (lambda ((thing & &)) (wreck-gone this thing (elem-get recs thing))) got))
+
 (defun wreck-clumps-drop (this dt)
 	; (wreck-clumps-drop this dt)
 	;the clumps falling, (wreck-clump), moved on as one each: with the
 	;island it lies on till the storey it lay in is crushed, then for
 	;itself; as it has fallen as far as it had to, if what it would have
-	;come down on is gone further yet, else landed, (wreck-landed)
+	;come down on is gone further yet, else landed, (wreck-landed); of a
+	;wreck with no floor, let go of as far down as a thing is,
+	;(wreck-clump-lost)
 	(when (nempty? (defq clumps (get :clumps this)))
 		(def this :clumps (list))
 		(each (lambda (clump)
@@ -1534,7 +1547,10 @@
 						(setq vel (+ vel (* (neg (second (get :gravity this))) dt)) dy (+ dy (* vel dt)))
 						(and (>= dy far) (> (defq more (wreck-gap this lows far)) (const (n2d 0.3))) (setq far (+ far more)))
 						(elem-set clump +clump_dy (min dy far)) (elem-set clump +clump_vel vel) (elem-set clump +clump_gap far)
-						(if (>= dy far) (wreck-landed this clump) (push (get :clumps this) clump)))))
+						(cond
+							((and (not (get :floor this)) (> dy (get :lost_under this))) (wreck-clump-lost this clump))
+							((>= dy far) (wreck-landed this clump))
+							((push (get :clumps this) clump))))))
 			clumps)))
 
 (defun wreck-clumps-blast (this at)
@@ -1633,7 +1649,7 @@
 		(bind '(perim floors wcells & & & d &ignore) m)
 		(defq h (if (< low floors) (elem-get wcells (* low perim)) -1))
 		;one whole opened first into its storeys
-		(and (/= h -1) (= (first (defq rec (elem-get recs h))) 6) (wreck-open this h rec))
+		(and (/= h -1) (= (first (defq rec (elem-get recs h))) +rung_mass) (wreck-open this h rec))
 		(defq m1 (wreck-cut this m low isle))
 		(each! (lambda (box) (if box (push bands (list (second (first box)) (second (second box)) m1 (!)))))
 			(list (elem-get (elem-get (get :details this) d) +det_sboxes)) low floors)

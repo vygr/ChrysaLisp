@@ -5,13 +5,14 @@
 ; A tree, trees.inc, stands fixed, its trunk and its crown each a box a
 ; shot meets, (:plant). Blasted or walked into it is felled, (:fell): its
 ; stump left standing as the app draws it, (:felled), the rest a part of
-; Armour's own rung, 9, (:break_own), falling away from what felled it,
-; or near a blast torn apart, its trunk and each clump of its crown a
-; piece of its own, as one fallen breaks when it lands or is struck again.
-; A clump meets only the ground, the buildings and the trees standing,
-; not another clump nor the trunk, so they lie together as the crown
-; fell, each on the ground; one blasted is green dust, (:dusted). A
-; missile's blast makes dust of all it reaches, (tree-felled-dust).
+; Armour's own rung, +rung_city_tree, (:break_own), falling away from
+; what felled it, or near a blast torn apart, its trunk and each clump of
+; its crown a piece of its own, as one fallen breaks when it lands or is
+; struck again. A clump meets only the ground, the buildings and the
+; trees standing, not another clump nor the trunk, so they lie together
+; as the crown fell, each on the ground; one blasted is green dust,
+; (:dusted). A missile's blast makes dust of all it reaches,
+; (tree-felled-dust).
 ;
 ; The walker breaks what it treads on, (:crush), and meets what stands,
 ; (:crash). What has come to rest far from it is let go of, the grit it

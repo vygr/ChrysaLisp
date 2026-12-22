@@ -80,7 +80,15 @@
 	(list +se_fl_lib +se_fl_app +se_fl_app_bit +se_fl_size) '(1 2 1 2)
 	;anywhere else is a set of the name made again, not the same
 	(catch (eval '(enums +se_ev 3 (enum odd))) (progn :caught)) :caught
-	(catch (eval '(bits +se_fl 5 (bit odd))) (progn :caught)) :caught)
+	(catch (eval '(bits +se_fl 5 (bit odd))) (progn :caught)) :caught
+	;a name one set makes twice, refused: a field given twice, a field of
+	;a range's or a group's end, two groups of a name, a field of its count
+	(catch (eval '(enums +se_dup 0 (enum a a))) (progn :caught)) :caught
+	(catch (eval '(enums +se_dup 0 (erange f 2) (enum f_first))) (progn :caught)) :caught
+	(catch (eval '(enums +se_dup 0 (group g (enum a)) (group g (enum b)))) (progn :caught)) :caught
+	(catch (eval '(enums +se_dup 0 (enum size))) (progn :caught)) :caught
+	(catch (eval '(bits +se_dup 0 (bit a a))) (progn :caught)) :caught
+	(catch (eval '(bits +se_dup 0 (bit a a_bit))) (progn :caught)) :caught)
 
 ; --- a record's fields bound by name, each to a var of its name ---
 (enums +se_rec 0 (enum from vel axis spin))

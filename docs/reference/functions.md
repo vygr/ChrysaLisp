@@ -11905,6 +11905,14 @@ its nodes. ? if none of its nodes is seen
 a bit's mask, name_field, and its position, name_field_bit
 ```
 
+### new-bit-sym
+
+```code
+a name of the set, refused if the set has made it already, or a set
+
+of its name before gave it another value
+```
+
 ### new-enum-end
 
 ```code
@@ -11920,6 +11928,14 @@ count of them, its field the first, or (group name line ...), its
 lines' fields a run; a range and a group their first and last named
 name_field_first and name_field_last, so (within) asks of them: a
 list the stack, each group's end under its lines
+```
+
+### new-enum-sym
+
+```code
+a name of the set, refused if the set has made it already, or a set
+
+of its name before gave it another value
 ```
 
 ### new-frame
@@ -25626,6 +25642,16 @@ None of its things a body of the world as it falls, so a thousand are
 as cheap as one
 ```
 
+### wreck-clump-lost
+
+```code
+(wreck-clump-lost this clump)
+
+a clump of a wreck with no floor fallen as far as a thing goes before
+it is let go of, (:floor): all of it gone at once, as each thing of it
+would have been
+```
+
 ### wreck-clumps
 
 ```code
@@ -25655,7 +25681,9 @@ things of them it broke
 the clumps falling, (wreck-clump), moved on as one each: with the
 island it lies on till the storey it lay in is crushed, then for
 itself; as it has fallen as far as it had to, if what it would have
-come down on is gone further yet, else landed, (wreck-landed)
+come down on is gone further yet, else landed, (wreck-landed); of a
+wreck with no floor, let go of as far down as a thing is,
+(wreck-clump-lost)
 ```
 
 ### wreck-crushed
@@ -26551,8 +26579,9 @@ building n of block b as what rubble lies on, (wreck-fixed-key)
 (wreck-whole-stand this det mass j id ps rung [box])
 
 sections ps of a mass standing whole, one thing in all their cells:
-rung 6 the mass, j -1, 7 storey j, 8 a patch of it; its box round
-them, (wreck-box), if not given; none if ps is empty
+rung +rung_mass the mass, j -1, +rung_storey storey j, +rung_patch a
+patch of it; its box round them, (wreck-box), if not given; none if ps
+is empty
 ```
 
 ### write-nums

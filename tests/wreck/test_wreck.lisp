@@ -25,11 +25,11 @@
 	;none of its leaves hides a face of another
 	(list name '() 0 lo hi leaves '() (map (lambda (&) (nums -1 -1 -1 -1 -1 -1)) leaves)))
 
-(defun wt-walls (j)
-	; (wt-walls j) -> (node ...)
-	;storey j's bays of wall, round it as (:live) has them: along the far
-	;z from x 0, down the far x, back along z 0 and up x 0
-	(defq y0 (* (n2d j) +wt_high) y1 (+ y0 +wt_high))
+(defun wt-walls (j base)
+	; (wt-walls j base) -> (node ...)
+	;storey j's bays of wall over base, round it as (:live) has them: along
+	;the far z from x 0, down the far x, back along z 0 and up x 0
+	(defq y0 (+ base (* (n2d j) +wt_high)) y1 (+ y0 +wt_high))
 	(map! (lambda ()
 			(defq c (!))
 			(bind '(x0 z0 x1 z1) (cond
@@ -48,27 +48,33 @@
 						(list (wt-leaf :brick (doubles xb y0 a) (doubles x0 y1 m)) (wt-leaf :brick (doubles xb y0 m) (doubles x0 y1 b)))))))
 		'() 0 wt_perim))
 
-(defun wt-bays (j)
-	; (wt-bays j) -> (node ...)
-	;storey j's floor over it, a bay square each
-	(defq y1 (* (n2d (inc j)) +wt_high) y0 (- y1 +wt_thick))
+(defun wt-bays (j base)
+	; (wt-bays j base) -> (node ...)
+	;storey j's floor over it, over base, a bay square each
+	(defq y1 (+ base (* (n2d (inc j)) +wt_high)) y0 (- y1 +wt_thick))
 	(map! (lambda ()
 			(defq a (* (n2d (% (!) wt_ni)) +wt_bay) b (* (n2d (/ (!) wt_ni)) +wt_bay)
 				lo (doubles a y0 b) hi (doubles (+ a +wt_bay) y1 (+ b +wt_bay)))
 			(wt-section :floor lo hi (list (wt-leaf wt_floor_leaf lo hi))))
 		'() 0 wt_n))
 
-(defun wt-tree ()
-	; (wt-tree) -> (keys names sheets masses snames)
+(defun wt-tree (&optional bases)
+	; (wt-tree [bases]) -> (keys names sheets masses snames)
+	;a tower's mass over each base, the ground if none
+	(setd bases (list +double_0))
 	(bind '(keys names masses snames) (wreck-tree
-		(list (list :mass '() 0 :nil :nil (map! (# (list :storey '() 0 :nil :nil (cat (wt-walls (!)) (wt-bays (!))))) '() 0 wt_floors)))
-		(list (list wt_floors wt_perim
-			(map! (lambda ()
-					(defq c (% (!) wt_n) j (/ (!) wt_n) a (* (n2d (% c wt_ni)) +wt_bay) b (* (n2d (/ c wt_ni)) +wt_bay))
-					(list (doubles (+ a +double_2) (- (* (n2d (inc j)) +wt_high) (* +wt_thick +double_1/2)) (+ b +double_2))
-						(doubles +wt_bay +wt_thick +wt_bay) (doubles a b)))
-				'() 0 (* wt_floors wt_n))
-			wt_ni wt_nj))))
+		(map (lambda (base)
+				(list :mass '() 0 :nil :nil (map! (# (list :storey '() 0 :nil :nil (cat (wt-walls (!) base) (wt-bays (!) base)))) '() 0 wt_floors)))
+			bases)
+		(map (lambda (base)
+				(list wt_floors wt_perim
+					(map! (lambda ()
+							(defq c (% (!) wt_n) j (/ (!) wt_n) a (* (n2d (% c wt_ni)) +wt_bay) b (* (n2d (/ c wt_ni)) +wt_bay))
+							(list (doubles (+ a +double_2) (- (+ base (* (n2d (inc j)) +wt_high)) (* +wt_thick +double_1/2)) (+ b +double_2))
+								(doubles +wt_bay +wt_thick +wt_bay) (doubles a b)))
+						'() 0 (* wt_floors wt_n))
+					wt_ni wt_nj))
+			bases)))
 	;not seen far off as anything of its own
 	(each (# (push %0 (floats))) masses)
 	(list keys names '() masses snames))
@@ -192,6 +198,22 @@
 (assert-true "none of it hangs in the air" (every (# (< (second %0) +wt_high)) wt_at))
 (assert-true "nor is under the ground" (every (# (> (second %0) +double_-1)) wt_at))
 (assert-eq "and none of it moves" 0 (length (get :moving wt_one)))
+
+;a tower on another's roof, whole as it was never hit, (:make-tree)
+;finding it stands on that one: the one under it given way, it comes down
+;as one, opened into its storeys that fall together, (wreck-drop), not a
+;whole cut unopened, each piece falling on its own
+(defq wt_stack (Wt-wreck) wt_upper (list +double_0 +double_0 wt_x wt_z wt_y (* wt_y +double_2) +double_1 wt_id))
+(. wt_stack :make-tree (list wt_mass wt_upper) (wt-tree (list +double_0 wt_y)))
+(assert-eq "it stands on the one under it" (elem-get (first (get :masses wt_stack)) +mass_det) (elem-get (second (get :masses wt_stack)) +mass_low))
+(wt-run wt_stack 60)
+(assert-eq "and left alone they stand, two things" 2 (wt-standing wt_stack))
+(each (lambda ((x z)) (. wt_stack :blast (doubles (n2d x) +double_1 (n2d z))) (wt-run wt_stack 10))
+	'((0 0) (6 0) (12 0) (12 4) (12 8) (6 8) (0 8) (0 4) (4 4) (8 4) (0 0) (6 0) (12 0) (12 8) (6 8) (0 8)))
+(assert-true "its storeys fall together"
+	(some (# (and %0 (= (first %0) +rung_storey) (eql (elem-get %0 +rec_state) :falling))) (get :recs wt_stack)))
+(wt-run wt_stack 1200)
+(assert-eq "and none of either stands" 0 (wt-standing wt_stack))
 
 ;with as many things moving as may, a missile still throws some of what it
 ;breaks: room is made for it among them, where all of it went to dust. As

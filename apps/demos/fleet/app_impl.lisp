@@ -16,6 +16,7 @@
 (import "lib/gpu/lights.inc")
 (import "lib/gpu/sun.inc")
 (import "apps/demos/fleet/station.inc")
+(import "apps/demos/fleet/section.inc")
 (import "lib/gpu/charge.inc")
 (import "lib/gpu/kernel.inc")
 (import "lib/files/cache.inc")
@@ -45,10 +46,10 @@
 
 ;the meshes by their numbers: the sky, the puffs, the bolts, the
 ;missiles, the shards and hot streaks of a hit's sparks, the bars, the
-;glows, the discs of exhaust, the stalk and the station's parts,
-;station.inc
+;glows, the discs of exhaust, the stalk, a leaf of the ring's sections,
+;section.inc, and the station's parts, station.inc
 (enums +mesh 1
-	(enum sky dust bolt missile shard streak bar glow exhaust stalk)
+	(enum sky dust bolt missile shard streak bar glow exhaust stalk section)
 	(erange part +part_size))
 
 ;the frame's sizes, the min and max buttons
@@ -156,8 +157,9 @@
 	;station's 1.2 g, the planet's pull, faded there, part of it, 1 g
 	;felt; and where you start, so far up the stalk's way from the
 	;station's middle and so far out from it across the sun's axis, so
-	;the sun comes round behind you, the station all in view
-	+stalk_wide (n2d 40) +stalk_near (n2d 15000) +start_up (n2d 350) +start_out (n2d 1100)
+	;the sun comes round behind you, the ring near, 125 m off its outer
+	;face and over its edge, its sections to shoot
+	+stalk_wide (n2d 40) +stalk_near (n2d 15000) +start_up (n2d 120) +start_out (n2d 950)
 	+climber_ground (n2d 7.36) +climber_station (n2d 11.77)
 	;how far from the station a place kept is still kept, metres; how far
 	;the fighter is kept from the stalk and the station, metres, and how
@@ -178,6 +180,13 @@
 	+station_files ''("apps/demos/fleet/station_vertex.shader" "apps/demos/fleet/station_lit.shader")
 	+station_sun_files ''("apps/demos/fleet/station_sun.shader" "lib/gpu/shaders/sun_depth.shader")
 	+stalk_files ''("apps/demos/fleet/part_shade_vertex.shader" "apps/demos/fleet/stalk_mesh.shader")
+	;the ring's sections as what can be wrecked, ./section.inc, one wreck
+	;of all of them, its meshes numbered from ring_ids, the next wreck's
+	;from +wreck_meshes on; the sections hit, by their numbers, drawn so
+	;and no more as the station's own; how far a bolt's blast reaches on
+	;them, a panel or two, and a missile's, a bay of each storey round it
+	+section_files ''("apps/demos/fleet/section_vertex.shader" "apps/demos/fleet/station_lit.shader")
+	ring :nil ring_ids 1000 ring_hit (list) +bolt_reach (n2d 9) +missile_reach (n2d 20)
 	;the sun's map, lib/gpu/sun.inc, of the shade of what stands in the
 	;sun, the station: so many pixels across, a square so wide about the
 	;station, as wide as it is, so a moving shade's edge steps no more
@@ -350,14 +359,23 @@
 	(defq up (nums-scale planet_way +double_-1) across (vec-norm (vec-cross-3d up sun_axis)))
 	(list up across (vec-cross-3d up across)))
 
-(defun station-shapes (x y at clear keep)
-	; (station-shapes x y at clear keep) -> (x y at)
+(defun ring-section (x y turn)
+	; (ring-section x y turn) -> k
+	;the section of the ring a place is round the axis at, x and y across
+	;it in the station's frame, (station-axes), the ring turned so far
+	(defq k (n2i (floor (/ (- (atan2 y x) turn) (const (/ +double_2pi (n2d +ring_sections)))))))
+	(% (+ (% k +ring_sections) +ring_sections) +ring_sections))
+
+(defun station-shapes (x y at clear keep &optional holes)
+	; (station-shapes x y at clear keep [holes]) -> (x y at)
 	;each of the stalk's and the station's shapes, as they stand now, (x y
 	;at) in its frame, (station-axes), asked if it is within one, clear of
 	;it, keep given :nil if not, else the place put out of it the nearest
 	;way, (keep-box) (keep-tube), each asked of the place as keep leaves
 	;it, and that given back, keep setting x y and at here. The stalk
-	;first, the rest only within +station_round of the middle
+	;first, the rest only within +station_round of the middle; the ring
+	;not where a section of it has been hit, if holes, what is left of
+	;that the wreck's, (ring-hit)
 	(keep (keep-tube x y at clear +double_0 (* +double_1/2 +stalk_wide)
 		(const (neg (* (+ +spindle_half +stalk_near) +double_1/2))) (const (* (- +stalk_near +spindle_half) +double_1/2))))
 	(when (< (+ (* x x) (* y y) (* at at)) (* (+ +station_round clear) (+ +station_round clear)))
@@ -365,7 +383,8 @@
 		;the spindle, the hub and the ring
 		(keep (keep-tube x y at clear +double_0 +spindle_radius +double_0 +spindle_half))
 		(keep (keep-tube x y at clear +double_0 +hub_radius +double_0 +hub_half))
-		(keep (keep-tube x y at clear (- +ring_radius +ring_half_deep) (+ +ring_radius +ring_half_deep) +double_0 +ring_half_wide))
+		(unless (and holes (find (ring-section x y turn_now) ring_hit))
+			(keep (keep-tube x y at clear (- +ring_radius +ring_half_deep) (+ +ring_radius +ring_half_deep) +double_0 +ring_half_wide)))
 		;the spokes, turning with the ring, the docking arms and their docks,
 		;and the solar wings
 		(times +ring_sections
@@ -380,20 +399,78 @@
 				+solar_up (* +double_1/2 +solar_thin)))))
 	(list x y at))
 
+(defun station-frame ()
+	; (station-frame) -> (x y z)
+	;the station's frame in the world: across, along and up the stalk,
+	;right handed
+	(defq up (nums-scale planet_way +double_-1) across (vec-norm (vec-cross-3d up sun_axis)))
+	(list across (vec-cross-3d up across) up))
+
+(defun ring-near? (y)
+	; (ring-near? y) -> :t | :nil
+	;is a place so far up from the ring's outer face, y in its frame, out
+	;past where what is thrown from it is let go of, 600 m, in as far as
+	;its frame bends round the axis true, (section-frame)
+	(< (const (n2d -700)) y (const (n2d 600))))
+
+(defun ring-hit (from to)
+	; (ring-hit from to) -> :nil | (along at)
+	;where a shot flown from from to to this frame first meets what is left
+	;of a section of the ring hit before, (. ring :aim), its flight in the
+	;ring's frame, (section-frame), as straight there as it is near enough
+	;over a frame: how far along, 0 to 1, and the place, off the face it
+	;met by +flash_off; :nil if it meets none, or is not in the ring's
+	;reach, (ring-near?), what is thrown out of it as far as it goes. What
+	;is whole is the station's to meet, (station-shapes)
+	(when (nempty? ring_hit)
+		(defq frame (station-frame) turn (* seconds_now +ring_turn)
+			a (section-frame from frame turn) b (section-frame to frame turn (first a))
+			way (nums-sub b a) far (vec-length way))
+		(and (> far +double_0) (ring-near? (second a))
+			(defq hit (. ring :aim a (setq way (nums-scale way (/ +double_1 far))) far)) (not (second hit))
+			(list (/ (first hit) far)
+				(section-world (nums-add a (nums-scale way (- (first hit) +flash_off))) frame turn)))))
+
+(defun ring-blast (at reach)
+	; (ring-blast at reach)
+	;a shot gone off at a place: what of the ring's wreck is there blasted,
+	;reaching so far, (. ring :blast), a piece thrown out of it as well as
+	;a section, if it is in the ring's reach, (ring-near?); a section of
+	;the ring it is at hit from then on
+	(defq turn (* seconds_now +ring_turn) p (section-frame at (station-frame) turn))
+	(bind '(x y z) p)
+	(when (ring-near? y)
+		(. ring :blast p reach)
+		(when (and (< +double_-4 y (const (+ +section_high +double_4))) (< (abs z) (const (+ +ring_half_wide +double_4))))
+			(defq k (% (n2i (floor (/ x +section_long))) +ring_sections))
+			(unless (find k ring_hit) (push ring_hit k)))))
+
+(defun ring-new ()
+	; (ring-new)
+	;the ring's sections whole again, a wreck of them made, (Section-wreck),
+	;the last's meshes let go of
+	(when ring (. ring :unmesh) (setq ring_ids (+ ring_ids +wreck_meshes)))
+	(setq ring (. (Section-wreck render +section_files ring_ids +mesh_section) :build) ring_hit (list)))
+
 (defun station-hit (from to)
 	; (station-hit from to) -> :nil | at
 	;where a shot flown from from to to this frame first meets the stalk or
 	;the station, (station-shapes), looked for each +hit_step along, the
 	;last place it was looked for before it, so off the face it met and not
-	;in it, as what goes off there lights the face: :nil if it meets
-	;neither
+	;in it, as what goes off there lights the face, or what is left of a
+	;section of the ring hit before, (ring-hit), the nearer: :nil if it
+	;meets none
 	(bind '(up across side) (station-axes))
 	(defq way (nums-sub to from) n (max 1 (n2i (/ (vec-length way) +hit_step))) hit :nil i 0 p from was from
 		keep (lambda (out) (if out (setq hit :t))))
 	(while (and (not hit) (<= (setq i (inc i)) n))
 		(setq was p p (nums-add from (nums-scale way (/ (n2d i) (n2d n)))))
-		(station-shapes (nums-dot p across) (nums-dot p side) (nums-dot p up) +double_0 keep))
-	(if hit (nums-sub was (nums-scale (vec-norm way) +flash_off))))
+		(station-shapes (nums-dot p across) (nums-dot p side) (nums-dot p up) +double_0 keep :t))
+	(defq at (if hit (nums-sub was (nums-scale (vec-norm way) +flash_off))))
+	(cond
+		((not (defq left (ring-hit from to))) at)
+		((and at (< (vec-dist from at) (* (first left) (vec-length way)))) at)
+		((second left))))
 
 (defun keep-out ()
 	; (keep-out)
@@ -479,6 +556,7 @@
 	(bind '(heard pan) (heard-at at +missile_heard))
 	(push flashes (list at seconds +burst_life +burst_bright +missile_colour))
 	(sfx-play boom_sound :volume heard :pan pan)
+	(ring-blast at +missile_reach)
 	(defq pieces (list))
 	(times +flare_specks
 		(defq way (rnd-way))
@@ -489,9 +567,13 @@
 (defun bolt-hit (at way seconds)
 	; (bolt-hit at way seconds)
 	;a bolt that meets the station or the stalk, flying its way: its flash,
-	;sparks thrown off back the way it came, (sparks-throw), and heard, all of the shield's hit at a pitch at random, unless
-	;the last began less than +hit_apart ago
+	;sparks thrown off back the way it came, (sparks-throw), and heard, all
+	;of the shield's hit at a pitch at random, unless the last began less
+	;than +hit_apart ago; what of the ring's wreck it meets blasted at the
+	;face, (ring-blast), so a piece it hits is near enough the middle of
+	;its blast to break
 	(push flashes (list at seconds +spark_life +spark_bright +bolt_colour))
+	(ring-blast (nums-add at (nums-scale (vec-norm way) +flash_off)) +bolt_reach)
 	(when (>= seconds hit_next)
 		(setq hit_next (+ seconds +hit_apart))
 		(bind '(heard pan) (heard-at at +hit_heard))
@@ -609,12 +691,30 @@
 		(list 'stalk_hole (nums-scale (apply (const doubles) (stalk-reach)) to_radii)))
 		(planet-face-vals)))
 
-(defun station-frame ()
-	; (station-frame) -> (x y z)
-	;the station's frame in the world: across, along and up the stalk,
-	;right handed
-	(defq up (nums-scale planet_way +double_-1) across (vec-norm (vec-cross-3d up sun_axis)))
-	(list across (vec-cross-3d up across) up))
+(defun station-standing ()
+	; (station-standing) -> ((mesh model) ...)
+	;the station's parts as they stand now, (station-parts), less each
+	;section of the ring that has been hit, the wreck's from then on, the
+	;sections the third part on
+	(filter (# (nand (= (first %0) +part_section) (find (- (!) 2) ring_hit)))
+		(station-parts (station-frame) seconds_now)))
+
+(defun ring-draws (view sun_lens push_out pvals pics)
+	; (ring-draws view sun_lens push_out pvals pics) -> draws
+	;each section of the ring that has been hit, as the wreck has it, and
+	;what is thrown out of it, bent round onto the ring as it turns,
+	;./section_vertex.shader, lit as the station is
+	(cond
+		((empty? ring_hit) '())
+		(:t (bind '(x y z) (station-frame))
+			(. ring :draws (list (list 'lens view) (list 'sun_lens sun_lens) push_out
+					(list 'ring_x x) (list 'ring_y y) (list 'ring_z z) (list 'ring_angle (* seconds_now +ring_turn))
+					(list 'ring_out +section_out) (list 'ring_mid +ring_radius) (list 'ring_arc (const (/ +double_2pi (n2d +ring_sections))))
+					(list 'hull_mid +ring_half_deep) (list 'hull_cut +ring_chamfer))
+				(cat pvals (list (list 'painted +double_0))) pics +section_files +section_files
+				(lambda (lo hi)
+					(defq k (n2i (floor (/ (* (+ (first lo) (first hi)) +double_1/2) +section_long))))
+					(find (% (+ (% k +ring_sections) +ring_sections) +ring_sections) ring_hit))))))
 
 (defun station-draws (view sun_lens gpu pixel)
 	; (station-draws view sun_lens gpu pixel) -> draws
@@ -629,10 +729,11 @@
 			(planet-face-vals) (shots-lights seconds_now))
 		pics (list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) hull_bump)
 		push_out (list 'sun_push (const (/ (* +sun_push +sun_size) (n2d +sun_texels)))))
-	(map (lambda ((mesh model))
+	(cat (map (lambda ((mesh model))
 			(list (+ +mesh_part mesh) (list (list 'model model) (list 'lens view) (list 'sun_lens sun_lens) push_out)
 				(cat pvals (list (list 'painted (station-painted mesh)))) pics +station_files))
-		(station-parts (station-frame) seconds_now)))
+		(station-standing))
+		(ring-draws view sun_lens push_out pvals pics)))
 
 (defun sun-draws (sun_lens)
 	; (sun-draws sun_lens) -> draws
@@ -640,7 +741,7 @@
 	;station's parts
 	(map (lambda ((mesh model))
 			(list (+ +mesh_part mesh) (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +station_sun_files))
-		(station-parts (station-frame) seconds_now)))
+		(station-standing)))
 
 (defun stalk-draws (view sun_lens gpu)
 	; (stalk-draws view sun_lens gpu) -> draws
@@ -699,6 +800,12 @@
 	(. bolt_charge :step seconds dt)
 	(. missile_charge :step seconds dt)
 	(shots-fly seconds dt)
+	;the ring's sections as they are wrecked, what is thrown out falling
+	;outward as the turn pulls it, (section-pull), nothing of it shown as
+	;dust yet
+	(when (> dt +double_0)
+		(.-> ring (:step dt seconds) (:batches))
+		(. ring :dusted))
 	(bind '(shots going coming) (shots-draws view eye pixel seconds))
 	;the gauges, the bolts' from the left, the missiles' the right, and the
 	;sight
@@ -837,6 +944,7 @@
 	(setq name new_name eye (nums-add (nums-scale planet_way (neg +start_up)) (nums-scale (first (station-frame)) +start_out))
 		turn (quat-frame (vec-norm (nums-sub +zero_way eye)) (const (doubles +double_0 +double_1 +double_0)))
 		spin (doubles +double_0 +double_0 +double_0) speed +double_0 throttle +double_0)
+	(if render (ring-new))
 	(. *name* :set_text name))
 
 (defun music-show ()
@@ -937,6 +1045,7 @@
 	(each (lambda (verts) (. render :mesh (+ +mesh_part (!)) verts (first +station_files))) (station-meshes))
 	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)
 	(. render :mesh +mesh_streak (particle-streak-mesh) +particle_reversed_vertex)
+	(. render :mesh +mesh_section (section-leaf-mesh) (first +section_files))
 	(setq trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life)
 		sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life)
 		shot_sound (sfx-load +shot_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file) hit_sound (sfx-load +hit_file))

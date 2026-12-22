@@ -1,18 +1,24 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Fleet, a section of the ring as what can be wrecked, lib/wreck/: a
-; building of its own, in a frame of its own laid out flat, x the way
-; round the ring at its outer face, metres, y up toward the hub from its
-; outer face, z along the axis, its middle at x 0 z 0. Its vertex shader,
-; ./section_vertex.shader, bends the frame back round onto the ring as
-; it turns, so each of its pieces is drawn on the curve, standing or
-; thrown, and down in the frame is out from the axis, as the turn pulls.
+; Fleet, the sections of the ring as what can be wrecked, lib/wreck/:
+; each a building of its own, all in the one frame, the ring laid out
+; flat, x the way round it at its outer face, metres, from where the
+; first section starts, y up toward the hub from its outer face, z along
+; the axis, its middle at z 0; section k from x k (section-long) to the
+; next. Their vertex shader, ./section_vertex.shader, bends the frame
+; back round onto the ring as it turns, so each piece is drawn on the
+; curve, standing or thrown, and down in the frame is out from the axis,
+; as the turn pulls.
 ;
-; A thin storey at the bottom, its floor the outer hull, then the decks,
-; the last one's floor the inner hull; the walls round each storey the
-; hull's sides, a port in each panel, and its ends, the bulkheads to the
-; next sections. Each bay of a wall one leaf, each bay square of a floor
-; one, boxes of the one mesh, (section-leaf-mesh), lit as the station's
-; hull is, ./station_lit.shader.
+; Each the station's own section, ./station.inc, to look at: its hull an
+; octagon, its corners chamfered, ports down its side walls, and its
+; bulkhead collar where it starts. Its storeys: the outer face, its
+; chamfers the walls, then two decks, the side walls theirs, then the
+; inner face, its chamfers the walls; the ends of each the bulkheads, the
+; collar at its start. Each bay of a wall one leaf, each bay square of a
+; floor one, boxes of the one mesh, (section-leaf-mesh), the chamfers
+; plates turned; a floor's corner squares under a chamfer each a rod
+; hidden in it, there to be held as the library has a floor; lit as the
+; station's hull is, ./station_lit.shader, its panels laid as there.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/quaternion.inc")
@@ -23,30 +29,30 @@
 ;module
 (env-push)
 
-;its outer face's radius, its length round there, half its width along
-;the axis, its height; the bays round it and across it, how long and
-;wide each is; how thick a wall and a floor; how many storeys and how
-;high a deck is, (section-y)
+;its outer face's radius, its length round there and the ring's, half
+;its width along the axis, its height; the bays round it and across it,
+;how long and wide each is, a chamfer as wide as a bay across; how thick
+;a wall and a floor, and a plate that fills a corner of a bulkhead; how
+;many storeys and the top of each one's floor, and where its walls go
+;from and to; the collar, how much bigger and how long round the outer
+;face, the station's at the ring's middle
 (defq +section_out (+ +ring_radius +ring_half_deep)
 	+section_long (/ (* +double_2pi +section_out) (n2d +ring_sections))
 	+section_half_wide +ring_half_wide +section_high (* +double_2 +ring_half_deep)
-	+section_ni 18 +section_nj 8 +section_bay_x (/ +section_long (n2d +section_ni))
-	+section_bay_z (/ (* +double_2 +section_half_wide) (n2d +section_nj)) +section_thick (n2d 0.6)
-	+section_x0 (* +section_long +double_-1/2) +section_z0 (neg +section_half_wide)
+	+section_ni 18 +section_nj 10 +section_bay_x (/ +section_long (n2d +section_ni))
+	+section_bay_z (/ (* +double_2 +section_half_wide) (n2d +section_nj)) +section_thick (n2d 0.6) +section_fill +double_6
+	+section_round (* +double_2pi +section_out) +section_z0 (neg +section_half_wide)
 	+section_floors 4 +section_perim (* 2 (+ +section_ni +section_nj)) +section_n (* +section_ni +section_nj)
-	+section_deck (/ (- +section_high +section_thick) (n2d (dec +section_floors)))
-	;the building's number, its kind, and what its leaves are of; how far
-	;out under its outer face a thing goes before it is let go of, how long
-	;a piece a missile flies past, and the turn's pull at its outer face
-	+section_id +double_1 +section_kind +double_1 +section_key "panel"
+	+section_tops `'(,+section_thick ,(* +section_high +double_1/2) ,(- +section_high +ring_chamfer) ,+section_high)
+	+section_walls `'((,+double_0 ,+ring_chamfer) (,+ring_chamfer ,(* +section_high +double_1/2))
+		(,(* +section_high +double_1/2) ,(- +section_high +ring_chamfer)) (,(- +section_high +ring_chamfer) ,+section_high))
+	+section_collar (* +collar_long (/ +section_out +ring_radius))
+;its kind, and what its leaves are of; how far out under its outer face
+	;a thing goes before it is let go of, how long a piece a missile flies
+	;past, and the turn's pull at its outer face
+	+section_kind +double_1 +section_key "panel"
 	+section_lost (n2d 600) +section_small +double_3
 	+section_gravity (doubles +double_0 (neg (* +ring_turn +ring_turn +section_out)) +double_0))
-
-(defun section-y (j)
-	; (section-y j) -> double
-	;the bottom of storey j, the last the top: the first as thin as a floor,
-	;its floor the outer hull, the rest decks
-	(if (= j 0) +double_0 (+ +section_thick (* (n2d (dec j)) +section_deck))))
 
 (defun section-leaf-mesh ()
 	; (section-leaf-mesh) -> floats
@@ -66,68 +72,154 @@
 			(list +station_y +station_x +station_z) (list (nums-scale +station_y +double_-1) +station_x +station_z)))
 	(nums-convert (apply (const cat) out) (floats)))
 
-(defun section-leaf (name lo hi kind)
-	; (section-leaf name lo hi kind) -> node
+(defun section-leaf (name lo hi kind id &optional wide deep)
+	; (section-leaf name lo hi kind id [wide deep]) -> node
 	;a leaf of the tree, a box from lo to hi of the one shape, of a kind of
-	;the station's pixel shader's
-	(list name '() 0 lo hi '() '() (list +section_key (wreck-inst lo (quat-unity) (nums-sub hi lo) kind +section_id lo
-		+double_0 +double_0 +double_0 +double_0))))
+	;the station's pixel shader's, of the section numbered id; and the half
+	;width and depth of the hull it is of, the ring's or its collar's, and
+	;its turn as it stood about x, (qx qw), as its vertex shader lays its
+	;panels, ./section_vertex.shader
+	(list name '() 0 lo hi '() '() (list +section_key (wreck-inst lo (quat-unity) (nums-sub hi lo) kind id lo
+		(ifn wide +ring_half_wide) (ifn deep +ring_half_deep) +double_0 +double_1))))
 
-(defun section-node (name leaf)
-	; (section-node name leaf) -> node
-	;a section of the tree of one leaf, nothing hiding a face of it
-	(list name '() 0 (elem-get leaf +built_lo) (elem-get leaf +built_hi) (list leaf) '() (list (nums -1 -1 -1 -1 -1 -1))))
+(defun section-plate (name x0 x1 p1 p2 thick kind id &optional wide deep)
+	; (section-plate name x0 x1 p1 p2 thick kind id [wide deep]) -> node
+	;a leaf of the tree, a plate from x0 to x1 whose outer face goes from p1
+	;to p2, each (y z), so thick in toward the hull's middle, turned about
+	;x: a chamfer, or what fills a corner of a bulkhead under one
+	(bind '(y1 z1) p1)
+	(bind '(y2 z2) p2)
+	(defq dy (- y2 y1) dz (- z2 z1) wide_p (sqrt (+ (* dy dy) (* dz dz))) uy (/ dy wide_p) uz (/ dz wide_p))
+	;in toward the middle, the way the turn takes y, else the other way
+	(when (< (+ (* uz (- +ring_half_deep y1)) (* uy z1)) +double_0)
+		(setq y1 y2 z1 z2 uy (neg uy) uz (neg uz)))
+	;its corners across, the turn taking z along it and y in
+	(defq q (quat-axis-angle (const (doubles +double_1 +double_0 +double_0)) (atan2 (neg uy) uz))
+		ys (list y1 (+ y1 (* uy wide_p)) (+ y1 (* uz thick)) (+ y1 (* uy wide_p) (* uz thick)))
+		zs (list z1 (+ z1 (* uz wide_p)) (- z1 (* uy thick)) (- (+ z1 (* uz wide_p)) (* uy thick))))
+	(list name '() 0 (doubles x0 (reduce min ys) (reduce min zs)) (doubles x1 (reduce max ys) (reduce max zs)) '() '()
+		(list +section_key (wreck-inst (doubles x0 y1 z1) q (doubles (- x1 x0) thick wide_p) kind id (doubles x0 y1 z1)
+			(ifn wide +ring_half_wide) (ifn deep +ring_half_deep) (second q) (first q)))))
 
-(defun section-walls (j)
-	; (section-walls j) -> (node ...)
-	;storey j's bays of wall, round it as the library has them: along the
-	;far side from x0, down the far end, back along the near side and up
-	;the near end; the sides with their ports, the ends the bulkheads
-	(defq y0 (section-y j) y1 (section-y (inc j))
-		x1 (neg +section_x0) z1 +section_half_wide)
+(defun section-node (name &rest leaves)
+	; (section-node name leaf ...) -> node
+	;a section of the tree of its leaves, nothing hiding a face of it
+	(defq lo (elem-get (first leaves) +built_lo) hi (elem-get (first leaves) +built_hi))
+	(each (# (setq lo (nums-min lo (elem-get %0 +built_lo)) hi (nums-max hi (elem-get %0 +built_hi)))) leaves)
+	(list name '() 0 lo hi leaves '() (map (lambda (&ignore) (nums -1 -1 -1 -1 -1 -1)) leaves)))
+
+(defun section-chamfer (j right)
+	; (section-chamfer j right) -> ((y z) (y z))
+	;the chamfer a wall of storey j is, the outer's under the first, the
+	;inner's over the last, its two ends, on the axis's +z side if right
+	(defq c +ring_chamfer h +section_high w (if right +section_half_wide (neg +section_half_wide))
+		in (if right (neg c) c))
+	(if (= j 0)
+		(list (list +double_0 (+ w in)) (list c w))
+		(list (list (- h c) w) (list h (+ w in)))))
+
+(defun section-side (j a right id)
+	; (section-side j a right id) -> node
+	;storey j's bay of a side wall from a round, on the +z side if right: a
+	;chamfer the first's and last's, else the wall of ports
+	(defq a1 (+ a +section_bay_x))
+	(cond
+		((or (= j 0) (= j (dec +section_floors)))
+			(bind '(p1 p2) (section-chamfer j right))
+			(section-node :wall (section-plate :chamfer a a1 p1 p2 +section_thick +kind_hull id)))
+		(:t (bind '(y0 y1) (elem-get +section_walls j))
+			(defq z (if right (- +section_half_wide +section_thick) +section_z0))
+			(section-node :wall (section-leaf :side (doubles a y0 z) (doubles a1 y1 (+ z +section_thick)) +kind_windows id)))))
+
+(defun section-end (j col x0 x1 wide deep id)
+	; (section-end j col x0 x1 wide deep id) -> node
+	;storey j's bay of a bulkhead from x0 to x1, its column col across, of
+	;a hull so wide and deep, the ring's or its collar's: square, but the
+	;corner of the first and last storeys under a chamfer, a plate filling
+	;it and a box over it
+	(defq c +ring_chamfer mid (* +section_high +double_1/2) ylo (- mid deep) yhi (+ mid deep)
+		bay (/ (- (* wide +double_2) (* c +double_2)) (n2d (- +section_nj 2)))
+		z0 (if (= col 0) (neg wide) (+ (neg wide) c (* (n2d (dec col)) bay)))
+		z1 (if (or (= col 0) (= col (dec +section_nj))) (+ z0 c) (+ z0 bay))
+		y0 (if (= j 0) ylo (first (elem-get +section_walls j)))
+		y1 (if (= j (dec +section_floors)) yhi (second (elem-get +section_walls j)))
+		corner (and (or (= col 0) (= col (dec +section_nj))) (or (= j 0) (= j (dec +section_floors)))))
+	(cond
+		(corner
+			(defq out (if (= col 0) z0 z1) in (if (= col 0) z1 z0)
+				p1 (if (= j 0) (list ylo in) (list (- yhi c) out)) p2 (if (= j 0) (list (+ ylo c) out) (list yhi in))
+				box (if (= j 0)
+					(list (doubles x0 (+ ylo c) z0) (doubles x1 y1 z1))
+					(list (doubles x0 y0 z0) (doubles x1 (- yhi c) z1))))
+			(section-node :wall (section-plate :fill x0 x1 p1 p2 +section_fill +kind_hull id wide deep)
+				(section-leaf :end (first box) (second box) +kind_hull id wide deep)))
+		((section-node :wall (section-leaf :end (doubles x0 y0 z0) (doubles x1 y1 z1) +kind_hull id wide deep)))))
+
+(defun section-walls (j x0 x1 id)
+	; (section-walls j x0 x1 id) -> (node ...)
+	;storey j's bays of wall of the section from x0 to x1 numbered id,
+	;round it as the library has them: along the far side from x0, down
+	;the far end, back along the near side and up the near end; the sides
+	;(section-side), the far end a bulkhead, the near the collar,
+	;(section-end)
 	(map! (lambda ()
 			(defq c (!))
 			(cond
 				((< c +section_ni)
-					(defq a (+ +section_x0 (* (n2d c) +section_bay_x)))
-					(section-node :wall (section-leaf :side (doubles a y0 (- z1 +section_thick)) (doubles (+ a +section_bay_x) y1 z1) +kind_windows)))
+					(section-side j (+ x0 (* (n2d c) +section_bay_x)) :t id))
 				((< c (const (+ +section_ni +section_nj)))
-					(defq b (- z1 (* (n2d (- c +section_ni)) +section_bay_z)))
-					(section-node :wall (section-leaf :end (doubles (- x1 +section_thick) y0 (- b +section_bay_z)) (doubles x1 y1 b) +kind_hull)))
+					(section-end j (- (const (+ +section_ni +section_nj -1)) c) (- x1 +section_thick) x1
+						+ring_half_wide +ring_half_deep id))
 				((< c (const (+ +section_ni +section_ni +section_nj)))
-					(defq a (- x1 (* (n2d (- c +section_ni +section_nj)) +section_bay_x)))
-					(section-node :wall (section-leaf :side (doubles (- a +section_bay_x) y0 +section_z0) (doubles a y1 (+ +section_z0 +section_thick)) +kind_windows)))
-				(:t (defq b (+ +section_z0 (* (n2d (- c +section_ni +section_ni +section_nj)) +section_bay_z)))
-					(section-node :wall (section-leaf :end (doubles +section_x0 y0 b) (doubles (+ +section_x0 +section_thick) y1 (+ b +section_bay_z)) +kind_hull)))))
+					(section-side j (- x1 (* (n2d (- c +section_ni +section_nj -1)) +section_bay_x)) :nil id))
+				(:t (section-end j (- c +section_ni +section_ni +section_nj) x0 (+ x0 +section_collar)
+					(+ +ring_half_wide +collar_more) (+ +ring_half_deep +collar_more) id))))
 		'() 0 +section_perim))
 
-(defun section-bays (j)
-	; (section-bays j) -> (node ...)
-	;storey j's floor over it, a bay square each, x the faster
-	(defq y1 (section-y (inc j)) y0 (- y1 +section_thick))
+(defun section-bays (j x0 id)
+	; (section-bays j x0 id) -> (node ...)
+	;storey j's floor, a bay square each, x the faster, of the section from
+	;x0 numbered id: the outer face the first's, the inner the last's, a
+	;corner square of either under a chamfer a rod hidden in it
+	(defq y1 (elem-get +section_tops j) y0 (- y1 +section_thick)
+		under (or (= j 0) (= j (dec +section_floors))))
 	(map! (lambda ()
-			(defq a (+ +section_x0 (* (n2d (% (!) +section_ni)) +section_bay_x)) b (+ +section_z0 (* (n2d (/ (!) +section_ni)) +section_bay_z)))
-			(section-node :floor (section-leaf :deck (doubles a y0 b) (doubles (+ a +section_bay_x) y1 (+ b +section_bay_z)) +kind_hull)))
+			(defq col (/ (!) +section_ni) a (+ x0 (* (n2d (% (!) +section_ni)) +section_bay_x)) a1 (+ a +section_bay_x)
+				b (+ +section_z0 (* (n2d col) +section_bay_z)) b1 (+ b +section_bay_z))
+			(cond
+				((and under (or (= col 0) (= col (dec +section_nj))))
+					(bind '(p1 p2) (section-chamfer j (/= col 0)))
+					(defq y (* (+ (first p1) (first p2)) +double_1/2) z (* (+ (second p1) (second p2)) +double_1/2)
+						in (* +section_thick (const (n2d 0.35))) r (* +section_thick (const (n2d 0.15))))
+					(setq y (+ y (if (= j 0) in (neg in))) z (+ z (if (= col 0) in (neg in))))
+					(section-node :floor (section-leaf :rod (doubles a (- y r) (- z r)) (doubles a1 (+ y r) (+ z r)) +kind_hull id)))
+				(:t ;a deck short of the side walls
+					(unless under
+						(if (= col 0) (setq b (+ b +section_thick)))
+						(if (= col (dec +section_nj)) (setq b1 (- b1 +section_thick))))
+					(section-node :floor (section-leaf :deck (doubles a y0 b) (doubles a1 y1 b1) +kind_hull id)))))
 		'() 0 +section_n))
 
-(defun section-tree ()
-	; (section-tree) -> (mass (keys names sheets masses snames))
-	;the section's mass and its tree made flat, (wreck-tree), how it is
-	;cut into storeys and bays, nothing of it seen far off as its own
+(defun section-tree (k)
+	; (section-tree k) -> (mass (keys names sheets masses snames))
+	;section k's mass and its tree made flat, (wreck-tree), how it is cut
+	;into storeys and bays, nothing of it seen far off as its own; its
+	;number one more than k, from x0 round to x1
+	(defq id (n2d (inc k)) x0 (* (n2d k) +section_long) x1 (+ x0 +section_long))
 	(bind '(keys names masses snames) (wreck-tree
-		(list (list :mass '() 0 :nil :nil (map! (# (list :storey '() 0 :nil :nil (cat (section-walls (!)) (section-bays (!)))))
+		(list (list :mass '() 0 :nil :nil (map! (# (list :storey '() 0 :nil :nil (cat (section-walls (!) x0 x1 id) (section-bays (!) x0 id))))
 			'() 0 +section_floors)))
 		(list (list +section_floors +section_perim
 			(map! (lambda ()
 					(defq c (% (!) +section_n) j (/ (!) +section_n)
-						a (+ +section_x0 (* (n2d (% c +section_ni)) +section_bay_x)) b (+ +section_z0 (* (n2d (/ c +section_ni)) +section_bay_z)))
-					(list (doubles (+ a (* +section_bay_x +double_1/2)) (- (section-y (inc j)) (* +section_thick +double_1/2))
+						a (+ x0 (* (n2d (% c +section_ni)) +section_bay_x)) b (+ +section_z0 (* (n2d (/ c +section_ni)) +section_bay_z)))
+					(list (doubles (+ a (* +section_bay_x +double_1/2)) (- (elem-get +section_tops j) (* +section_thick +double_1/2))
 							(+ b (* +section_bay_z +double_1/2)))
 						(doubles +section_bay_x +section_thick +section_bay_z) (doubles a b)))
 				'() 0 (* +section_floors +section_n))
 			+section_ni +section_nj))))
 	(each (# (push %0 (floats))) masses)
-	(list (list +section_x0 +section_z0 (neg +section_x0) +section_half_wide +double_0 +section_high +section_kind +section_id)
+	(list (list x0 +section_z0 x1 +section_half_wide +double_0 +section_high +section_kind id)
 		(list keys names '() masses snames)))
 
 (defun section-pull (p v)
@@ -142,43 +234,47 @@
 
 (defclass Section-wreck (render files ids mesh) (Wreck render ids (first files) (exec `(lambda (key) ,mesh)))
 	; (Section-wreck render files ids mesh) -> wreck
-	;a section of the ring, its leaves all of the one mesh, made live by
-	;(:build)
-
-	(defmethod :land (x0 z0 x1 z1 &optional most) :nil)
+	;the sections of the ring, their leaves all of the one mesh, made live
+	;by (:build)
 
 	(defmethod :aim_small () +section_small)
 
 	(defmethod :build ()
-		; (. section :build) -> section
-		;its tree made live, (section-tree): no floor, its ground its outer
-		;face, nothing made of it, each thing let go of +section_lost out
-		;past it, pulled as the turn pulls, (section-pull)
+		; (. ring :build) -> ring
+		;each section's tree made live, (section-tree): no floor, its ground
+		;its outer face, nothing made of it, each thing let go of
+		;+section_lost out past it, pulled as the turn pulls, (section-pull)
 		(. this :floor :nil +section_lost)
 		(. this :gravity +section_gravity (const section-pull))
-		(bind '(mass tree) (section-tree))
-		(. this :make-tree (list mass) tree))
+		(times +ring_sections
+			(bind '(mass tree) (section-tree (!)))
+			(. this :make-tree (list mass) tree))
+		this)
 	)
 
 (defun section-world (at frame angle)
 	; (section-world at frame angle) -> doubles
-	;a place in a section's frame in the world, frame the station's, (x y
-	;z), angle where the section's middle is round now
+	;a place in the ring's frame in the world, frame the station's, (x y
+	;z), angle how far the ring has turned now
 	(bind '(x y z) frame)
 	(defq a (+ angle (/ (first at) +section_out)) r (- +section_out (second at)))
 	(nums-add (nums-add (nums-scale x (* r (cos a))) (nums-scale y (* r (sin a)))) (nums-scale z (third at))))
 
-(defun section-frame (at frame angle)
-	; (section-frame at frame angle) -> doubles
-	;a place in the world in a section's frame, (section-world) undone,
-	;round it no more than half the ring either way
+(defun section-frame (at frame angle &optional near)
+	; (section-frame at frame angle [near]) -> doubles
+	;a place in the world in the ring's frame, (section-world) undone, its
+	;x once round from 0, or if near is given the x nearest it
 	(bind '(x y z) frame)
 	(defq px (nums-dot at x) py (nums-dot at y) a (- (atan2 py px) angle))
-	(while (> a +double_pi) (setq a (- a +double_2pi)))
-	(while (< a (neg +double_pi)) (setq a (+ a +double_2pi)))
-	(doubles (* a +section_out) (- +section_out (sqrt (+ (* px px) (* py py)))) (nums-dot at z)))
+	(while (< a +double_0) (setq a (+ a +double_2pi)))
+	(while (>= a +double_2pi) (setq a (- a +double_2pi)))
+	(defq round (* a +section_out))
+	(when near
+		(while (> (- round near) (* +section_round +double_1/2)) (setq round (- round +section_round)))
+		(while (< (- round near) (* +section_round +double_-1/2)) (setq round (+ round +section_round))))
+	(doubles round (- +section_out (sqrt (+ (* px px) (* py py)))) (nums-dot at z)))
 
 ;module
-(export-symbols '(section-leaf-mesh section-world section-frame +section_out +section_long))
+(export-symbols '(section-leaf-mesh section-world section-frame +section_out +section_long +section_round +section_high))
 (export-classes '(Section-wreck))
 (env-pop)
