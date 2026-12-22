@@ -103,6 +103,14 @@
 	+trail_colour (doubles (n2d 0.55) (n2d 0.75) +double_1)
 	+flare_life (n2d 0.7) +flare_specks 90 +flare_out +double_4 +flare_fast (n2d 22) +flare_size (n2d 2.2) +flare_hide (n2d 0.8)
 	+puff_pixels +double_2 +no_pull (doubles +double_0 +double_0 +double_0)
+	;what of the ring is blasted to dust, a puff of grey metal where it
+	;was, lit by the sun: so many specks a metre of its size, no fewer, no
+	;more, nor more than so many a frame all told, each so big at least,
+	;thrown out so fast, lasting so long, how much they hide and how soft
+	;they are to their edges
+	+debris_specks (n2d 6) +debris_least 4 +debris_most 20 +debris_frame 400 +debris_size (n2d 0.3)
+	+debris_throw (n2d 2.5) +debris_life (n2d 2.5) +debris_hide (n2d 0.7) +debris_soft (n2d 0.4)
+	+debris_grey (doubles (n2d 0.6) (n2d 0.62) (n2d 0.66)) +debris_light (doubles (n2d 1.15) (n2d 1.12) (n2d 1.08))
 	;the charges of the bolts and the missiles, Armour's: what a shot takes,
 	;how soon the next may go, how long after the last it begins to come
 	;back and how fast; and how far in front of the eye their gauges and
@@ -130,7 +138,7 @@
 	;goes, the sight's or ahead; the left button held, a press of the right
 	;asking for a missile, a first press saying which by its number, 3 the
 	;right, a move with them down by bits, as the window gives them
-	bolts (list) missiles (list) flashes (list) trail :nil flare :nil aim_way :nil
+	bolts (list) missiles (list) flashes (list) trail :nil flare :nil debris :nil aim_way :nil
 	firing :nil pressed 0 missile_asked :nil +left_button 1 +right_button 4
 	sky_files (list "lib/gpu/shaders/sky_reversed_vertex.shader" (cat *app_root* "sky.shader"))
 	;the planet, lib/gpu/shaders/planet.shader: how big, metres, and how
@@ -444,6 +452,33 @@
 		(when (and (< +double_-4 y (const (+ +section_high +double_4))) (< (abs z) (const (+ +ring_half_wide +double_4))))
 			(defq k (% (n2i (floor (/ x +section_long))) +ring_sections))
 			(unless (find k ring_hit) (push ring_hit k)))))
+
+(defun ring-dust (seconds)
+	; (ring-dust seconds)
+	;what of the ring was blasted to dust this frame, (. ring :dusted), a
+	;puff each where it was in the world, the more specks the bigger it
+	;was, +debris_specks, but no more than +debris_frame a frame, going on
+	;as it went: along the ring as fast as the ring turns it there and its
+	;own way in the ring's frame, (section-world), the frame's ways round,
+	;in and along the axis there
+	(defq frame (station-frame) angle (* seconds_now +ring_turn) left +debris_frame pieces (list))
+	(bind '(fx fy fz) frame)
+	(each (lambda ((at size (vx vy vz) &ignore))
+			(when (> left 0)
+				(defq n (min left (max +debris_least (min +debris_most (n2i (* size +debris_specks)))))
+					a (+ angle (/ (first at) +section_out)) r (- +section_out (second at))
+					round (nums-add (nums-scale fx (neg (sin a))) (nums-scale fy (cos a)))
+					out (nums-add (nums-scale fx (cos a)) (nums-scale fy (sin a)))
+					vel (nums-add (nums-add (nums-scale round (+ (* vx (/ r +section_out)) (* +ring_turn r))) (nums-scale out (neg vy)))
+						(nums-scale fz vz))
+					mid (section-world at frame angle) speck (max +debris_size (/ size (sqrt (n2d n)))))
+				(setq left (- left n))
+				(times n
+					(push pieces (particle-piece (nums-add mid (nums-scale (rnd-way) (* size +double_1/2 (rnd-unit))))
+						(nums-add vel (nums-scale (rnd-way) (* +debris_throw (rnd-unit))))
+						(rnd-way) +double_0 (* speck (+ +double_1/2 (rnd-unit))) seconds)))))
+		(. ring :dusted))
+	(. debris :add 0 seconds pieces))
 
 (defun ring-new ()
 	; (ring-new)
@@ -801,11 +836,11 @@
 	(. missile_charge :step seconds dt)
 	(shots-fly seconds dt)
 	;the ring's sections as they are wrecked, what is thrown out falling
-	;outward as the turn pulls it, (section-pull), nothing of it shown as
-	;dust yet
+	;outward as the turn pulls it, (section-pull), what is blasted to dust
+	;a puff, (ring-dust)
 	(when (> dt +double_0)
 		(.-> ring (:step dt seconds) (:batches))
-		(. ring :dusted))
+		(ring-dust seconds))
 	(bind '(shots going coming) (shots-draws view eye pixel seconds))
 	;the gauges, the bolts' from the left, the missiles' the right, and the
 	;sight
@@ -826,6 +861,8 @@
 			going
 			(. flare :draws seconds spot (list (list 'colour +missile_colour) (list 'most +flare_hide)) '() +puff_reversed_files :none)
 			(. trail :draws seconds spot (list (list 'colour +trail_colour) (list 'most +trail_hide)) '() +puff_reversed_files :none)
+			(. debris :draws seconds spot (list (list 'colour +debris_grey) (list 'light +debris_light) (list 'lit +double_1)
+				(list 'most +debris_hide) (list 'soft +debris_soft)) '() +puff_reversed_files :none)
 			(. sparks :draws seconds (cat spot (list (list 'long +spark_long)))
 				(list (list 'sun sun_way) (list 'daylight +spark_daylight) (list 'above +spark_above) (list 'eye eye)
 					(list 'tone +shard_tone) (list 'hot +spark_colour)) '() +sparks_files)
@@ -1047,6 +1084,7 @@
 	(. render :mesh +mesh_streak (particle-streak-mesh) +particle_reversed_vertex)
 	(. render :mesh +mesh_section (section-leaf-mesh) (first +section_files))
 	(setq trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life)
+		debris (Particles (list +mesh_dust) +debris_life)
 		sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life)
 		shot_sound (sfx-load +shot_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file) hit_sound (sfx-load +hit_file))
 	(config-load)
