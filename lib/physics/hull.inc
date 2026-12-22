@@ -181,14 +181,20 @@
 		(bind '(lo hi) (vec-bounds-box all 3))
 		(setq deep (* (vec-dist lo hi) +hull_fill)))
 	(defq pieces (apply (const cat) (map (# (task-slice) (hull-pieces %0 deep)) solids)) shape (bound-bake all 3)
-		world (Collide (max +double_1 (* (collide-reach (third shape)) +double_1/4))))
-	(each (# (. world :add_shape :hull +hull_none (first %0) :type +hull_type :still :t)) pieces)
-	(def this :shape shape :world world :planes (map (const second) pieces))
+		shapes (map (const first) pieces) world (Collide (max +double_1 (* (collide-reach (third shape)) +double_1/4))))
+	(each (# (. world :add_shape :hull +hull_none %0 :type +hull_type :still :t)) shapes)
+	(def this :shape shape :shapes shapes :world world :planes (map (const second) pieces))
 
 	(defmethod :shape ()
 		; (. hull :shape) -> (centre turn bound)
 		;the one bound of all of it, (bound-bake)
 		(get :shape this))
+
+	(defmethod :shapes ()
+		; (. hull :shapes) -> ((centre turn bound) ...)
+		;the bound of each of its solids, as a world's (:fix) takes a shape,
+		;for what is loose there to meet
+		(get :shapes this))
 
 	(defmethod :meet (from way)
 		; (. hull :meet from way) -> :nil | t
@@ -243,6 +249,11 @@
 		(. world :move id (nums-add at (quat-vec3-rot turn mid)))
 		(if (eql (first bound) :box) (. world :turn id (if fit (quat-mul turn fit) turn)))
 		this)
+
+	(defmethod :frame (id)
+		; (. hulls :frame id) -> (at turn)
+		;where a hull is and how it is turned
+		(most (elem-get (get :places this) id)))
 
 	(defmethod :drop (id)
 		; (. hulls :drop id) -> hulls

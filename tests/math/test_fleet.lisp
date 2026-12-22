@@ -4,6 +4,8 @@
 (import "apps/demos/fleet/names.inc")
 (import "apps/demos/fleet/block.inc")
 (import "apps/demos/fleet/corvette_hull.inc")
+(import "apps/demos/fleet/hulls.inc")
+(import "apps/demos/fleet/section.inc")
 (import "lib/mesh/check.inc")
 
 (defq tfl_near (/ +double_1 (const (n2d 1000000))) tfl_0 (const (doubles +double_0 +double_0 +double_0))
@@ -273,14 +275,58 @@
 		(. hull :blast (doubles +double_3 +double_2 +double_1) +double_9)
 		(defq parts (cat (get :moving hull)) masks (lambda () (map (# (elem-get (elem-get (get :forms world) %0) +form_mask)) parts)))
 		(assert-true "coming apart, meeting nothing loose" (notany (# (bits? %0 +type_part)) (masks)))
-		(tfl-steps hull 120)
+		;the time it takes them goes by how each was set turning
+		(times 6 (if (nempty? (get :opening hull)) (tfl-steps hull 60)))
 		(assert-true "clear of each other, and meeting all" (and (empty? (get :opening hull)) (every (# (bits? %0 +type_part)) (masks))))
-		(assert-true "each where no other is" (every (lambda (a) (every (lambda (b) (or (= a b) (progn
-			(bind '(alo ahi) (. world :aabb a)) (bind '(blo bhi) (. world :aabb b)) (some (const >=) (cat alo blo) (cat bhi ahi))))) parts)) parts))
+		(assert-true "each where no other is" (every (lambda (a) (notany (lambda ((b depth &ignore)) (and (/= a b) (> depth +double_1/10)))
+			(. world :within (. world :bound a) (. mover :place a) +type_part :nil (. mover :turned a)))) parts))
 		(when (= (length parts) 4)
 			(defq guns (sort (map! (# (first (. mover :place %0))) (list parts) 2 4) (lambda (a b) (if (< a b) -1 1))) mid (first (. mover :place (second parts))))
 			(assert-true "a gun either side" (< (+ (first guns) +double_3) mid (- (second guns) +double_3)))))
 	'(0 1 2))
+;what comes loose of a ship meets the station and the ships as walls: a
+;plate thrown at the pad of the clamp its ship is docked at, edge on, on
+;its corner, flat and spinning, is never in it, and goes back off it
+(defq +tfl_40 (n2d 40))
+(defq tfl_hulls (Station-hulls (station-meshes) (section-solids (section-look)) (corvette-mesh :t) (corvette-skin) +tfl_40 (const (n2d 1000)))
+	tfl_frame (corvette-blocks-frame (second (corvette-berths +hulls_frame)))
+	tfl_pad (nums-scale (vec-norm (doubles +double_1 +double_1 +double_0)) (+ +port_radius +clamp_out)) tfl_picks (list))
+(each (lambda (x) (each (lambda (y) (each (lambda (z) (push tfl_picks (doubles x y z))) (list +double_-1 +double_0 +double_1))) (list +double_-1 +double_0 +double_1)))
+	(list +double_-1 +double_0 +double_1))
+(defun tfl-deep (hull thing)
+	; (tfl-deep hull thing) -> depth
+	;how far a corner, an edge or a face of a thing's box is in the station
+	(defq mover (. (get :world hull) :mover) at (. mover :place thing) q (. mover :turned thing) half (nums-scale (elem-get (elem-get (get :recs hull) thing) +rec_dims) +double_1/2))
+	(reduce (lambda (most pick)
+			(defq got (. (get :still tfl_hulls) :near (frame-out (nums-add at (quat-vec3-rot q (nums-mul pick half))) tfl_frame) +double_0))
+			(if got (max most (first got)) most)) tfl_picks +double_0))
+(each (lambda ((name turn spin))
+		(defq hull (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build (hull-tree (corvette-blocks 7))) world (get :world hull) mover (. world :mover))
+		(. hull :walls :station (. tfl_hulls :walls tfl_frame :nil))
+		(. hull :blast (doubles (const (n2d 30)) (const (n2d 26)) +double_0) +double_9)
+		;the widest for how thin it is of what came off, a panel of the
+		;skin or a deck, alone
+		(defq plate :nil widest +double_0)
+		(each (lambda (thing)
+				(defq dims (elem-get (elem-get (get :recs hull) thing) +rec_dims) thin (reduce min dims) wide (/ (reduce * dims) (* thin thin (reduce max dims))))
+				(if (> wide widest) (setq widest wide plate thing)))
+			(get :moving hull))
+		(each (# (if (/= %0 plate) (. world :mask %0 +type_ground))) (get :moving hull))
+		;from out to the side of the pad, straight at its rim
+		(defq side (vec-norm (doubles +double_1 +double_-1 +double_0)) to (nums-add tfl_pad (nums-scale +station_z +port_up)) from (nums-add to (nums-scale side +tfl_40))
+			dims (elem-get (elem-get (get :recs hull) plate) +rec_dims) back (quat-conj (second tfl_frame)) way (quat-vec3-rot back (nums-scale side +double_-10)))
+		(. mover :push plate (nums-sub way (. mover :velocity plate)))
+		(nums-convert (frame-in from tfl_frame) (. mover :place plate))
+		(defq s (elem-get (get :spins mover) plate) most +double_0)
+		(each (lambda (field v) (elem-set s field v)) (list +whirl_x +whirl_y +whirl_z) spin)
+		(each (lambda (field v) (elem-set s field v)) (list +whirl_w +whirl_i +whirl_j +whirl_k) turn)
+		(times 480 (tfl-steps hull 1) (setq most (max most (tfl-deep hull plate))))
+		(assert-true (cat "a plate thrown at the docking pad, " name ": not in it") (< most (const (n2d 0.3))))
+		(assert-true (cat name ": knocked back off it") (> (nums-dot (. mover :velocity plate) way) (const (n2d -100))))
+		(assert-true (cat name ": it was met") (< (nums-dot (. mover :velocity plate) way) (const (n2d 90)))))
+	(list (list "as it lay" +turned_no tfl_0) (list "a quarter round" (quat-axis-angle +station_x +double_hpi) tfl_0) (list "a quarter over" (quat-axis-angle +station_z +double_hpi) tfl_0)
+		(list "a quarter about" (quat-axis-angle +station_y +double_hpi) tfl_0)
+		(list "on its corner" (quat-unit (doubles +double_1 +double_1/2 +double_1/3 +double_1/4)) tfl_0) (list "spinning" +turned_no (doubles +double_1 +double_2 +double_1/2))))
 ;in space what is shot off drifts on, slowed by nothing, and never goes to
 ;dust with no shot, but is gone once it is far off
 (each (lambda (type)

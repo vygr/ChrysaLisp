@@ -554,6 +554,30 @@
 			(defq k (% (n2i (floor (/ x +section_long))) +ring_sections))
 			(unless (find k ring_hit) (push ring_hit k) (. hulls :hit k)))))
 
+(defun armed-places (frame turn)
+	; (armed-places frame turn) -> ((at turn) ...)
+	;where each of armed_hosts is and how it is turned, its frame's start
+	;and turn, the station's frame (x y z) and its ring turned so far: each
+	;ship's, (corvette-berths), the station's for its
+	;docks, and each armed spoke's outer piece's, turned with the ring,
+	;(station-parts)
+	(defq out (cat (corvette-berths frame)))
+	(bind '(x y z) frame)
+	(bind '(from long) (station-spoke-from))
+	(defq down (nums-scale z +double_-1) out_at (+ from (* long (n2d (dec +spoke_pieces)))))
+	(push out (list (const (doubles +double_0 +double_0 +double_0)) (quat-frame down y)))
+	(each (lambda (i)
+			(defq a (+ turn (* +double_2pi (/ (+ (n2d i) +double_1/2) (n2d +ring_sections)))) c (cos a) s (sin a))
+			(push out (list (nums-add (nums-scale x (* c out_at)) (nums-scale y (* s out_at)))
+				(quat-frame down (nums-sub (nums-scale y c) (nums-scale x s))))))
+		*armed_spokes*)
+	out)
+
+(defun skin-key (n)
+	; (skin-key n) -> key
+	;what the skin of ship n is among the walls of the other wrecks
+	(sym (str ":skin_" n)))
+
 (defun wrecks-new (seed)
 	; (wrecks-new seed)
 	;the ships' hulls whole again, each its compartments by the seed, and
@@ -566,7 +590,15 @@
 			(defq tree (if (< (!) (length fleet_ships)) (hull-tree (corvette-blocks (+ seed (!))))))
 			(and tree (not hull_feet) (setq hull_feet (hull-feet tree *corvette_block_ats*)))
 			(. (. (Hull-wreck render +hull_files (+ +hull_ids (* (!) +wreck_meshes)) +mesh_hull) :shots +bolt_reach) :build tree))
-		armed_hosts)))
+		armed_hosts))
+	;what is round each, for what comes loose of it to be knocked off: a
+	;ship's and the docks' stands still, a spoke's turns with it
+	(each (lambda (wreck place)
+			(defq n (!) ships (length fleet_ships) turns (> n ships) frame (if (< n ships) (corvette-blocks-frame place) place))
+			(. wreck :walls :station (. hulls :walls frame turns))
+			(unless turns
+				(times ships (if (/= (!) n) (. wreck :walls (skin-key (!)) (. hulls :skin_walls (!) frame))))))
+		wrecks (armed-places +hulls_frame +double_0)))
 
 (defun hull-vals (frame)
 	; (hull-vals frame) -> ((name val) ...)
@@ -614,7 +646,8 @@
 					(< (neg reach) y (+ (const (* +double_2 +fore_deep)) reach)) (< (abs z) (+ +fore_half reach)))
 				(push ships_open n)
 				(unless (find n wrecks_hit) (push wrecks_hit n))
-				(. hulls :hit_ship n))
+				(. hulls :hit_ship n)
+				(each (# (. %0 :unwall (skin-key n))) wrecks))
 			(when (find n wrecks_hit)
 				(. hull :blast p reach)
 				(if (find n ships_open) (turrets-loose n p))))
@@ -1154,24 +1187,6 @@
 		(list 'stalk_hole (nums-scale (apply (const doubles) (stalk-reach)) to_radii)))
 		(planet-face-vals)))
 
-(defun armed-places ()
-	; (armed-places) -> ((at turn) ...)
-	;where each of armed_hosts is and how it is turned now, its frame's
-	;start and turn: each ship's, fleet_at, the station's for its
-	;docks, and each armed spoke's outer piece's, turned with the ring,
-	;(station-parts)
-	(defq turn (* seconds_now +ring_turn) out (cat fleet_at))
-	(bind '(x y z) station_frame)
-	(bind '(from long) (station-spoke-from))
-	(defq down (nums-scale z +double_-1) out_at (+ from (* long (n2d (dec +spoke_pieces)))))
-	(push out (list (const (doubles +double_0 +double_0 +double_0)) (quat-frame down y)))
-	(each (lambda (i)
-			(defq a (+ turn (* +double_2pi (/ (+ (n2d i) +double_1/2) (n2d +ring_sections)))) c (cos a) s (sin a))
-			(push out (list (nums-add (nums-scale x (* c out_at)) (nums-scale y (* s out_at)))
-				(quat-frame down (nums-sub (nums-scale y c) (nums-scale x s))))))
-		*armed_spokes*)
-	out)
-
 (defun ship-models ()
 	; (ship-models) -> ((mesh model) ...)
 	;the ships docked at the station, fleet_at, as parts are; their
@@ -1234,7 +1249,7 @@
 	;muzzle, a ship's red, the station's green, heard; and each host's
 	;instances as posed, (battery-insts), those shot off, turrets_off, none
 	;of it, live in its wreck, wreck_frames where that is now
-	(defq places (setq host_places (armed-places)) looks (nums-scale (third (quat-axes turn)) +double_-1) going (fly-way) ships (length fleet_ships))
+	(defq places (setq host_places (armed-places station_frame (* seconds_now +ring_turn))) looks (nums-scale (third (quat-axes turn)) +double_-1) going (fly-way) ships (length fleet_ships))
 	(setq wreck_frames (map (# (if (< (!) ships) (corvette-blocks-frame %0) %0)) places))
 	(each (lambda ((at host) guns off)
 			(defq own (!) colour (if (< own ships) +foe_colour +station_colour))

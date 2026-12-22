@@ -16,6 +16,10 @@
 ;module
 (env-push)
 
+;the station and the ships docked at it, as what is loose meets them
+(bits +type +type_size
+	(bit station))
+
 (defun hull-keys ()
 	; (hull-keys) -> (key ...)
 	(cat (list +block_key) (map (const first) +fittings) +turret_leaves))
@@ -144,6 +148,22 @@
 		(wreck-wake this thing (elem-get (get :recs this) thing) vel spin)
 		this)
 
+	(defmethod :walls (key walls)
+		; (. hull :walls key walls) -> hull
+		;what stands round it, ((shape (at turn)) ...), in its frame, for
+		;what comes loose to be knocked off, met by nothing else of it, let
+		;go of by its key, (:unwall)
+		(each (lambda ((shape (at turn)))
+				(. (get :world this) :fix key :ground at shape :turn turn :type +type_station :mask (get :loose_types this)))
+			walls)
+		this)
+
+	(defmethod :unwall (key)
+		; (. hull :unwall key) -> hull
+		;walls gone, (:walls)
+		(. (get :world this) :unfix key)
+		this)
+
 	(defmethod :stepping ()
 		; (. hull :stepping) -> hull
 		;the parts of each turret come apart, (:turret_opened), meet all
@@ -187,7 +207,7 @@
 				(and side (= storey +storey_guns)
 					(setq want ((if (= thing (first guns)) nums-add nums-sub) want side)))
 				(. mover :push thing (nums-sub want (. mover :velocity thing)))
-				(. world :mask thing (bit-mask +type_ground +type_whole)))
+				(. world :mask thing (bit-mask +type_ground +type_whole +type_station)))
 			parts storeys)
 		(push (get :opening this) parts)
 		this)
