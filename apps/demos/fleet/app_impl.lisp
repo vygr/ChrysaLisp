@@ -71,7 +71,9 @@
 	(enum corvette)
 	(erange battery +battery_meshes)
 	;the shapes of the leaves of the ships' hulls, hull_wreck.inc
-	(erange hull (length (hull-meshes))))
+	(erange hull (length (hull-meshes)))
+	;and their turrets' parts, turret.inc, next after them
+	(erange turret (length *turret_parts*)))
 
 ;the frame's sizes, the min and max buttons
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
@@ -266,13 +268,24 @@
 	;them, a panel or two, and a missile's, a bay of each storey round it
 	+section_files ''("apps/demos/fleet/section_vertex.shader" "apps/demos/fleet/station_lit.shader")
 	+section_sun_files ''("apps/demos/fleet/section_sun.shader" "lib/gpu/shaders/sun_depth.shader")
-	;the ships' hulls as what can be wrecked, ./hull_wreck.inc, one each, in
-	;the order of fleet_at, their meshes numbered from +hull_ids on
+	;what can be wrecked of everything armed, ./hull_wreck.inc, one each, in
+	;the order of armed_hosts, a ship's hull and its turrets, the station's
+	;turrets alone, their meshes numbered from +hull_ids on; and the frame
+	;of each as it stands now, (at turn), and of its host, (guns-step)
 	+hull_files ''("apps/demos/fleet/block_vertex.shader" "apps/demos/fleet/station_lit.shader")
 	+hull_sun_files ''("apps/demos/fleet/block_sun.shader" "lib/gpu/shaders/sun_depth.shader")
-	ship_hulls (list) +hull_ids 100000000
-	;those hit, by their numbers, and how far off one a shot is asked of it
-	ship_hit (list) +hull_near (n2d 100)
+	+turret_files ''("apps/demos/fleet/turret_vertex.shader" "apps/demos/fleet/station_lit.shader")
+	+turret_sun_files ''("apps/demos/fleet/turret_sun.shader" "lib/gpu/shaders/sun_depth.shader")
+	wrecks (list) +hull_ids 100000000 wreck_frames (list) host_places (list)
+	;those hit, by their numbers, and how far their pieces are still shot
+	;at; the ships whose hulls are, their skins met no more
+	wrecks_hit (list) +wrecks_far (n2d 800) ships_open (list)
+	;of each host its turrets that aim no more, live in its wreck, by their
+	;rows; how far out from its host's middle one is at most and its reach;
+	;how near one a shot goes off to be a hit on it, of the blast's reach;
+	;the bays of a ship's blocks its turrets stand on, (hull-feet), the same for
+	;all; and how fast one comes loose, metres a second
+	turrets_off (list) +turret_reach (n2d 12) hosts_reach (list) +turret_share (n2d 0.25) hull_feet :nil +loose_out (n2d 1.5) +loose_away +double_2 +loose_spin (n2d 0.4)
 	ring :nil ring_ids 1000 ring_look :nil ring_box :nil ring_hit (list) +bolt_reach (n2d 9) +missile_reach (n2d 20)
 	;the sun's map, lib/gpu/sun.inc, of the shade of what stands in the
 	;sun, the station: so many pixels across, a square so wide about the
@@ -458,17 +471,39 @@
 				((eql way :shell) (list most (second shell)))
 				((list most (nums-scale (section-way way at +hulls_frame turn_now) +double_-1)))))))
 
-(defun ships-left (at r)
-	; (ships-left at r) -> :nil | (depth out)
-	;how far in r of what is left of the ships' hulls hit a place in the
-	;world is, and the way out, in the world, (. hull :stands)
-	(defq most :nil)
+(defun turrets-each (at reach fnc_turret)
+	; (turrets-each at reach fnc)
+	;each battery not shot off within reach of a place in the world, by its
+	;host, (fnc n row b place), of what it stands on, run in the scope of
+	;what called this
+	(defq caller (penv))
+	(each (lambda (host far guns off)
+			(when (< (vec-dist at (first host)) (+ far reach))
+				(defq host_n (!) in_host (frame-in at host))
+				(each (lambda (b)
+						(defq row (!))
+						(and b (< (vec-dist in_host (elem-get b +battery_at)) (+ reach +turret_reach)) (not (find row off))
+							(callback fnc_turret caller host_n row b host)))
+					guns)))
+		host_places hosts_reach armed_guns turrets_off))
+
+(defun wrecks-left (at r)
+	; (wrecks-left at r) -> :nil | (depth out)
+	;how far in r of what is left of the ships' hulls hit, or of a turret,
+	;a ball round its middle, a place in the world is, and the way out, in
+	;the world, (. hull :stands)
+	(defq left_most :nil)
 	(each (lambda (n)
-			(defq place (elem-get fleet_at n) got (. (elem-get ship_hulls n) :stands (corvette-blocks-in at place) r))
-			(and got (or (not most) (> (first got) (first most)))
-				(setq most (list (first got) (corvette-blocks-way (second got) place :t)))))
-		ship_hit)
-	most)
+			(defq frame (elem-get wreck_frames n) got (. (elem-get wrecks n) :stands (frame-in at frame) r))
+			(and got (or (not left_most) (> (first got) (first left_most)))
+				(setq left_most (list (first got) (quat-vec3-rot (second frame) (second got))))))
+		wrecks_hit)
+	(turrets-each at r (lambda (n row b host)
+		(enum-bind +gun_type (elem-get +gun_types (elem-get b +battery_type)) scale)
+		(defq mid (frame-out (elem-get b +battery_base) host) off (nums-sub at mid) far (vec-length off) depth (- (+ r (* +tub_radius scale)) far))
+		(and (> depth +double_0) (> far +double_0) (or (not left_most) (> depth (first left_most)))
+			(setq left_most (list depth (nums-scale off (/ +double_1 far)))))))
+	left_most)
 
 (defun station-near (at r &optional ahead)
 	; (station-near at r [ahead]) -> :nil | (depth out)
@@ -479,7 +514,7 @@
 	;(ring-left), so where one is shot away there is a way through
 	(defq turn_now (* (if ahead (+ seconds_now ahead) seconds_now) +ring_turn) p (quat-vec3-rot station_back at)
 		whole (. hulls :near p r turn_now) left (ring-left p r turn_now)
-		most (if (and whole left) (if (> (first left) (first whole)) left whole) (ifn whole left)) ship (ships-left at r))
+		most (if (and whole left) (if (> (first left) (first whole)) left whole) (ifn whole left)) ship (wrecks-left at r))
 	(if (and ship (or (not most) (> (first ship) (first most))))
 		ship
 		(if most (list (first most) (quat-vec3-rot station_turn (second most))))))
@@ -518,48 +553,88 @@
 			(defq k (% (n2i (floor (/ x +section_long))) +ring_sections))
 			(unless (find k ring_hit) (push ring_hit k) (. hulls :hit k)))))
 
-(defun ships-new (seed)
-	; (ships-new seed)
-	;the ships' hulls whole again, each its compartments by the seed, their
-	;last ones' meshes let go of
-	(each (# (. %0 :unmesh)) ship_hulls)
-	(setq ship_hit (list))
-	(defq trees (map (lambda (ship) (hull-tree (corvette-blocks (+ seed (!))))) fleet_ships))
-	(setq ship_hulls (map (lambda (tree)
+(defun wrecks-new (seed)
+	; (wrecks-new seed)
+	;the ships' hulls whole again, each its compartments by the seed, and
+	;every turret on its host, the last ones' meshes let go of
+	(each (# (. %0 :unmesh)) wrecks)
+	(setq wrecks_hit (list) ships_open (list) turrets_off (map (lambda (&ignore) (list)) armed_hosts)
+		hosts_reach (map (lambda (host)
+			(+ +turret_reach (reduce (const max) (map (# (vec-length (first (battery-mount %0)))) (elem-get (elem-get *hosts* host) +host_guns)) +double_0))) armed_hosts))
+	(setq wrecks (map (lambda (&ignore)
+			(defq tree (if (< (!) (length fleet_ships)) (hull-tree (corvette-blocks (+ seed (!))))))
+			(and tree (not hull_feet) (setq hull_feet (hull-feet tree *corvette_block_ats*)))
 			(. (Hull-wreck render +hull_files (+ +hull_ids (* (!) +wreck_meshes)) +mesh_hull) :build tree))
-		trees)))
+		armed_hosts)))
 
-(defun hull-vals (place)
-	; (hull-vals place) -> ((name val) ...)
+(defun hull-vals (frame)
+	; (hull-vals frame) -> ((name val) ...)
 	;how a ship's hull is laid and where it is, ./block_vertex.shader's
-	(list (list 'model (corvette-blocks-model place)) (list 'hull_mid +fore_deep)
+	(list (list 'model (frame-model frame)) (list 'hull_mid +fore_deep)
 		(list 'hull_cut (const (/ (* +double_2 +fore_half) (n2d 7)))) (list 'hull_step +hull_round)))
 
-(defun ships-blast (at reach)
-	; (ships-blast at reach)
-	;a shot gone off at a place: what is there of a ship's hull blasted,
-	;reaching so far; the ship hit from then on, its skin met no more. One
-	;hit before is asked wherever the shot is, as its pieces drift off
-	(each (lambda (place hull)
-			(defq p (corvette-blocks-in at place))
-			(bind '(x y z) p)
-			(when (or (find (!) ship_hit) (and (< (neg reach) x (+ (const (- +corvette_mid +corvette_fore)) reach))
-					(< (neg reach) y (+ (const (* +double_2 +fore_deep)) reach)) (< (abs z) (+ +fore_half reach))))
-				(unless (find (!) ship_hit) (push ship_hit (!)) (. hulls :hit_ship (!)))
-				(. hull :blast p reach)))
-		fleet_at ship_hulls))
+(defun turret-open (n row b)
+	; (turret-open n row b)
+	;a battery of host n shot at, or with nothing under it: it aims and
+	;fires no more, and is live in its host's wreck as it stands, turned
+	;and lifted as it is, (. hull :turret_open)
+	(push (elem-get turrets_off n) row)
+	(unless (find n wrecks_hit) (push wrecks_hit n))
+	(. (elem-get wrecks n) :turret_open row (elem-get b +battery_type)
+		(battery-places b (frame-on (frame-back (elem-get wreck_frames n)) (elem-get host_places n)))))
 
-(defun ships-hit (from way far)
-	; (ships-hit from way far) -> :nil | along
-	;how far along a way what is left of a ship's hull hit before is first
-	;met, by its leaves, (. hull :aim), no further than far
+(defun turrets-loose (n &optional blast)
+	; (turrets-loose n [blast])
+	;the turrets of ship n whose bays of hull have gone let go of, whole if
+	;not shot at before, out from the hull, and away from a blast, a place
+	;in its wreck's frame
+	(defq hull (elem-get wrecks n))
+	(each (lambda (row (d p) at)
+			(unless (. hull :foot? d p)
+				(defq b (elem-get (elem-get armed_guns n) row))
+				(and b (not (find row (elem-get turrets_off n))) (turret-open n row b))
+				(defq out (nums-scale (quat-vec3-rot (second (frame-back (elem-get wreck_frames n)))
+						(quat-vec3-rot (second (elem-get host_places n)) (second (battery-mount (elem-get +corvette_guns row))))) +loose_out))
+				(. hull :turret_loose row (if blast (nums-add out (nums-scale (vec-norm (nums-sub at blast)) +loose_away)) out)
+					(nums-scale (rnd-way) +loose_spin))))
+		*corvette_block_guns* hull_feet *corvette_block_ats*))
+
+(defun wrecks-blast (at reach)
+	; (wrecks-blast at reach)
+	;a shot gone off at a place: a turret it hits, (turret-far), live from
+	;then on, (turret-open), and what is there of a ship's hull or of what
+	;is live blasted, reaching so far; a ship's hull hit from then on, its
+	;skin met no more. What was hit before is asked wherever the shot is,
+	;as its pieces drift off
+	(turrets-each at reach (lambda (n row b host)
+		(if (< (turret-far (elem-get b +battery_type) (battery-places b host) at) (* reach +turret_share)) (turret-open n row b))))
+	(each (lambda (frame hull)
+			(defq n (!) p (frame-in at frame) ship (< n (length fleet_ships)))
+			(bind '(x y z) p)
+			(when (and ship (not (find n ships_open)) (< (neg reach) x (+ (const (- +corvette_mid +corvette_fore)) reach))
+					(< (neg reach) y (+ (const (* +double_2 +fore_deep)) reach)) (< (abs z) (+ +fore_half reach)))
+				(push ships_open n)
+				(unless (find n wrecks_hit) (push wrecks_hit n))
+				(. hulls :hit_ship n))
+			(when (find n wrecks_hit)
+				(. hull :blast p reach)
+				(if (find n ships_open) (turrets-loose n p))))
+		wreck_frames wrecks))
+
+(defun wrecks-hit (from way far)
+	; (wrecks-hit from way far) -> :nil | along
+	;how far along a way a turret is first met, (turret-aim), or what is
+	;left of what was hit before, by its leaves, (. hull :aim), no further
+	;than far
 	(defq along :nil)
 	(each (lambda (n)
-			(defq place (elem-get fleet_at n) p (corvette-blocks-in from place))
-			(when (< (vec-length p) (+ far (const (* +double_2 +hull_near))))
-				(when (defq hit (. (elem-get ship_hulls n) :aim p (corvette-blocks-way way place) far))
+			(defq frame (elem-get wreck_frames n) p (frame-in from frame))
+			(when (< (vec-length p) (+ far +wrecks_far))
+				(when (defq hit (. (elem-get wrecks n) :aim p (quat-vec3-rot (quat-conj (second frame)) way) far))
 					(setq along (first hit) far along))))
-		ship_hit)
+		wrecks_hit)
+	(turrets-each from far (lambda (n row b host)
+		(if (defq hit (turret-aim (elem-get b +battery_type) (battery-places b host) from way far)) (setq along hit far hit))))
 	along)
 
 (defun dust-puff (mid vel size n seconds)
@@ -579,19 +654,33 @@
 	;frame's
 	(min left (max +debris_least (min +debris_most (n2i (* size +debris_specks))))))
 
-(defun ships-dust (seconds)
-	; (ships-dust seconds)
-	;what of the ships' hulls was blasted to dust this frame, a puff each
+(defun wrecks-dust (seconds)
+	; (wrecks-dust seconds)
+	;what of the ships' hulls and the turrets was blasted to dust this
+	;frame, a puff each
 	(defq left +debris_frame pieces (list))
-	(each (lambda (hull place)
+	(each (lambda (n)
+			(defq frame (elem-get wreck_frames n))
 			(each (lambda ((at size vel &ignore))
 					(when (> left 0)
-						(defq n (dust-specks size left))
-						(setq left (- left n))
-						(each (# (push pieces %0)) (dust-puff (corvette-blocks-out at place) (corvette-blocks-way vel place :t) size n seconds))))
-				(. hull :dusted)))
-		ship_hulls fleet_at)
+						(defq specks (dust-specks size left))
+						(setq left (- left specks))
+						(each (# (push pieces %0)) (dust-puff (frame-out at frame) (quat-vec3-rot (second frame) vel) size specks seconds))))
+				(. (elem-get wrecks n) :dusted)))
+		wrecks_hit)
 	(. debris :add 0 seconds pieces))
+
+(defun wrecks-step (dt seconds)
+	; (wrecks-step dt seconds)
+	;what is live of the ships and of what else was hit moved on, and the
+	;turrets of a ship whose bays have gone since let go of
+	(each (lambda (wreck)
+			(when (or (< (!) (length fleet_ships)) (find (!) wrecks_hit))
+				(. wreck :step dt seconds)
+				(if (find (!) ships_open) (turrets-loose (!)))
+				(. wreck :batches)))
+		wrecks)
+	(wrecks-dust seconds))
 
 (defun ring-dust (seconds)
 	; (ring-dust seconds)
@@ -625,14 +714,14 @@
 	; (station-hit from to) -> :nil | at
 	;where a shot flown from from to to this frame first meets the stalk,
 	;the station or a ship docked, (. hulls :meet), what is left of a
-	;section of the ring hit before, (ring-hit), or of a ship's hull,
-	;(ships-hit), the nearest: off the face
+	;section of the ring hit before, (ring-hit), or of a ship's hull
+	;or a turret, (wrecks-hit), the nearest: off the face
 	;it met by +flash_off and not in it, as what goes off there lights the
 	;face. :nil if it meets none, or has not moved
 	(defq way (nums-sub to from) far (vec-length way))
 	(when (> far +double_0)
 		(defq met (. hulls :meet (quat-vec3-rot station_back from) (quat-vec3-rot station_back way) (* seconds_now +ring_turn))
-			left (ring-hit from to) ship (ships-hit from (nums-scale way (/ +double_1 far)) (if met (* far met) far)))
+			left (ring-hit from to) ship (wrecks-hit from (nums-scale way (/ +double_1 far)) (if met (* far met) far)))
 		(if ship (setq met (/ ship far)))
 		(cond
 			((and left (or (not met) (< (first left) met))) (second left))
@@ -847,7 +936,7 @@
 	(push flashes (list at seconds +burst_life +burst_bright +missile_colour))
 	(sfx-play boom_sound :volume heard :pan pan)
 	(ring-blast at +missile_reach)
-	(ships-blast at +missile_reach)
+	(wrecks-blast at +missile_reach)
 	(defq pieces (list))
 	(times +flare_specks
 		(defq way (rnd-way))
@@ -887,7 +976,7 @@
 	(when blasts
 		(defq face (nums-add at (nums-scale (vec-norm way) +flash_off)))
 		(ring-blast face +bolt_reach)
-		(ships-blast face +bolt_reach))
+		(wrecks-blast face +bolt_reach))
 	(hit-heard at (shielded? at) seconds)
 	(sparks-throw sparks at seconds +hit_shards +hit_streaks +double_1 (nums-scale (vec-norm way) +double_-1)))
 
@@ -1125,12 +1214,14 @@
 	;front of you the way you look, Armour's foes'; one firing, whatever
 	;is in the way, the station or a ship, hit as it is, a bolt out of each
 	;muzzle, a ship's red, the station's green, heard; and each host's
-	;instances as posed, (battery-insts)
-	(defq looks (nums-scale (third (quat-axes turn)) +double_-1) going (fly-way) ships (length fleet_ships))
-	(each (lambda ((at host) guns)
+	;instances as posed, (battery-insts), those shot off, turrets_off, none
+	;of it, live in its wreck, wreck_frames where that is now
+	(defq places (setq host_places (armed-places)) looks (nums-scale (third (quat-axes turn)) +double_-1) going (fly-way) ships (length fleet_ships))
+	(setq wreck_frames (map (# (if (< (!) ships) (corvette-blocks-frame %0) %0)) places))
+	(each (lambda ((at host) guns off)
 			(defq own (!) colour (if (< own ships) +foe_colour +station_colour))
 			(each (lambda (b)
-				(when b
+				(when (and b (not (find (!) off)))
 					(battery-step b at host dt seconds eye looks going +foe_speed)
 					(when (elem-get b +battery_firing)
 						(defq muzzles (battery-muzzles b at host) wide (battery-bolt b))
@@ -1138,8 +1229,20 @@
 						(bind '(heard pan) (heard-at (first (first muzzles)) +foe_heard))
 						(if foe_sound (sfx-play foe_sound :volume (* heard +foe_loud) :pan pan)))))
 				guns))
-		(defq places (armed-places)) armed_guns)
-	(setq guns_insts (map (lambda (guns (at host)) (battery-insts guns at host)) armed_guns places)))
+		places armed_guns turrets_off)
+	(setq guns_insts (map (lambda (guns (at host) off)
+			(battery-insts (if (empty? off) guns (map (# (if (find (!) off) :nil %0)) guns)) at host))
+		armed_guns places turrets_off)))
+
+(defun station-wrecks (vvals pvals pics files turret_files)
+	; (station-wrecks vvals pvals pics files turret_files) -> draws
+	;the station's turrets that are live, (. hull :hull_draws)
+	(defq out (list))
+	(each (# (if (>= %0 (length fleet_ships))
+			(setq out (cat out (. (elem-get wrecks %0) :hull_draws (cat vvals (list (list 'model (frame-model (elem-get wreck_frames %0)))))
+				pvals pics files turret_files)))))
+		wrecks_hit)
+	out)
 
 (defun station-insts ()
 	; (station-insts) -> insts
@@ -1216,15 +1319,16 @@
 	(cat (parts-draws parts station_vvals paints pics)
 		(guns-draws insts station_vvals (first paints) pics +battery_files)
 		(ring-draws station_vvals (first paints) pics)
-		(apply (const cat) (map (lambda (part (lens size deep) insts named hull place)
+		(station-wrecks station_vvals (first paints) pics +hull_files +turret_files)
+		(apply (const cat) (map (lambda (part (lens size deep) insts named hull frame)
 				(defq vvals (list (list 'lens view) (list 'sun_lens lens) (sun-push +ship_texels size))
 					ship_paints (paint-vals (cat pvals (sun-vals +ship_texels size deep) (list (list 'close_texels +double_0)) named))
 					ship_pics (list sky_map planet_map planet_info planet_cloud (if gpu (cat "p sun " (str (!))) sun_blank) sun_blank
 						hull_bump name_sheet))
 				(cat (parts-draws (list part) vvals ship_paints ship_pics)
 					(guns-draws insts vvals (first ship_paints) ship_pics +battery_files)
-					(. hull :draws (cat vvals (hull-vals place)) (first ship_paints) ship_pics +hull_files +hull_files)))
-			ships ship_lenses (slice guns_insts 0 (length fleet_ships)) name_vals ship_hulls fleet_at))))
+					(. hull :hull_draws (cat vvals (hull-vals frame)) (first ship_paints) ship_pics +hull_files +turret_files)))
+			ships ship_lenses (slice guns_insts 0 (length fleet_ships)) name_vals wrecks wreck_frames))))
 
 (defun sun-casters (parts ships)
 	; (sun-casters parts ships) -> ((mesh model box) ...)
@@ -1249,15 +1353,15 @@
 	;(sun-near-lens); and in the station's maps its own batteries, insts,
 	;(station-insts)
 	(defq vvals (list (list 'sun_lens sun_lens)) near (sun-near-lens sun_lens)
-		out (cat (if insts (guns-draws insts vvals '() '() +battery_sun_files) '()) (ring-sun-draws vvals near))
+		out (cat (if insts (cat (guns-draws insts vvals '() '() +battery_sun_files) (station-wrecks vvals '() '() +hull_sun_files +turret_sun_files)) '()) (ring-sun-draws vvals near))
 		first_ship (- (length casters) (length fleet_ships)))
 	(each (lambda ((mesh model (lo hi)))
 			(when (sun-box? (mat4x4-mul near model) lo hi)
 				(push out (list (+ +mesh_part mesh) (cat (list (list 'model model)) vvals) '() '() +station_sun_files))
 				(if (>= (!) first_ship)
 					(setq out (cat out (guns-draws (elem-get guns_insts (- (!) first_ship)) vvals '() '() +battery_sun_files)
-						(. (elem-get ship_hulls (- (!) first_ship)) :draws
-							(cat vvals (list (list 'model (corvette-blocks-model (elem-get fleet_at (- (!) first_ship)))))) '() '() +hull_sun_files +hull_sun_files))))))
+						(. (elem-get wrecks (- (!) first_ship)) :hull_draws
+							(cat vvals (list (list 'model (frame-model (elem-get wreck_frames (- (!) first_ship)))))) '() '() +hull_sun_files +turret_sun_files))))))
 		casters)
 	out)
 
@@ -1333,9 +1437,8 @@
 	;a puff, (ring-dust)
 	(when (> dt +double_0)
 		(.-> ring (:step dt seconds) (:batches))
-		(each (# (.-> %0 (:step dt seconds) (:batches))) ship_hulls)
-		(ring-dust seconds)
-		(ships-dust seconds))
+		(wrecks-step dt seconds)
+		(ring-dust seconds))
 	(bind '(shots going coming) (shots-draws view eye pixel seconds))
 	;the gauges, the bolts' from the left, the missiles' the right, and the
 	;sight
@@ -1465,7 +1568,7 @@
 		turn (quat-frame (vec-norm (nums-sub (nums-scale planet_way
 			(const (neg (+ +port_up +port_half +berth_tall (* +corvette_long +double_1/2))))) eye)) (const (doubles +double_0 +double_1 +double_0)))
 		spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
-	(when render (ring-new) (ships-new (rnd-name-seed (cat new_name " ships"))))
+	(when render (ring-new) (wrecks-new (rnd-name-seed (cat new_name " ships"))))
 	;the batteries of everything armed, each made the once as its farm's
 	;answer comes, (guns-come), :nil till then, its host the same in every
 	;battle
@@ -1569,6 +1672,7 @@
 	(each (lambda (verts) (. render :mesh (+ +mesh_part (!)) verts (first +station_files))) (defq part_meshes (station-meshes)))
 	(. render :mesh +mesh_corvette (defq corvette_mesh (corvette-mesh :t)) (first +station_files))
 	(each (lambda (verts) (. render :mesh (+ +mesh_hull (!)) verts (first +hull_files))) (hull-meshes))
+	(each (lambda (verts) (. render :mesh (+ +mesh_turret (!)) verts (first +turret_files))) (turret-part-meshes))
 	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (turret-meshes)))
 	(defq solids (section-solids (setq ring_look (section-look))))
 	(setq ring_box (vec-bounds-box (apply (const cat) solids) 3)

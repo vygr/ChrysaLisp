@@ -82,7 +82,7 @@
 (assert-true "every fitting inside the hull" (every (# (and (every (# (>= %0 (- %1 tfl_near))) (elem-get %0 +built_lo) (first box))
 	(every (# (<= %0 (+ %1 tfl_near))) (elem-get %0 +built_hi) (second box)))) insides))
 (assert-true "every fitting of a shape there is" (every (# (find %0 +hull_keys)) keys))
-(assert-eq "a shape for each key" (length +hull_keys) (length (hull-meshes)))
+(assert-eq "a shape for each key" (length +hull_keys) (+ (length (hull-meshes)) (length (turret-part-meshes))))
 (assert-eq "none drawn while it is whole" (length (block-seen storeys)) (length (filter (# (not (find (elem-get %0 +built_name) '(:fitting :deck :rod)))) leaves)))
 (assert-true "the same ship of a seed" (eql (str (map key_of leaves)) (str (map key_of (third (tfl-hull 7))))))
 (assert-true "another of another" (nql (str (map key_of leaves)) (str (map key_of (third (tfl-hull 8))))))
@@ -201,6 +201,53 @@
 		(assert-eq "and none of another type" +storey_size (length (filter (const nempty?) (filter (# %0) insts)))))
 	'() 0 +gun_size)
 
+;a turret met by a shot where it is drawn: its house, the gap between its
+;two guns, never, and how near it a place is
+(bind '(tfl_out tfl_line) (list (battery-out +gun_main) (- (battery-out +gun_main) (* +cradle_wide +gun_large +double_1/2))))
+(defq +tfl_most (n2d 200) tfl_stood (map (# (list %0 +turned_no)) (list tfl_0 (doubles +double_0 +double_3 +double_0) (doubles +double_0 +double_5 +double_-1)))
+	tfl_far (doubles +double_0 +double_0 (const (n2d -100))) tfl_from (# (nums-add tfl_far (doubles %0 %1 +double_0))))
+(assert-true "a gun of two met, at its lens" (tfl-near? (doubles (turret-aim +gun_main tfl_stood (tfl_from tfl_line +double_5) +station_z +tfl_most))
+	(doubles (- (const (n2d 99)) (* (+ +cradle_ahead +emitter_long) +gun_large)))))
+(assert-true "no further than asked" (not (turret-aim +gun_main tfl_stood (tfl_from tfl_line +double_5) +station_z +double_10)))
+(assert-true "over it, nothing" (not (turret-aim +gun_main tfl_stood (tfl_from +double_0 +double_10) +station_z +tfl_most)))
+(assert-true "in it no way off it, ten metres over it seven or so" (and (= (turret-far +gun_main tfl_stood (doubles +double_0 +double_1 +double_0)) +double_0)
+	(< +double_5 (turret-far +gun_main tfl_stood (doubles +double_0 (const (n2d 14)) +double_0)) +double_9)))
+
+;one on a hull, a tree of its own on a bay of the hull's: shot at where it
+;stands it comes apart, the hull under it whole; its bay gone, it comes
+;loose whole, once, and drifts off, its ship no longer holding it
+(defq tfl_tree (hull-tree (corvette-blocks 5)) tfl_feet (hull-feet tfl_tree *corvette_block_ats*)
+	tfl_places (map (lambda (row) (battery-places (battery-of (elem-get +corvette_guns row) (cat (tfl-free +lift_least) (tfl-free +lift_least))) (corvette-blocks-frame (list tfl_0 (quat-unity)))))
+		*corvette_block_guns*))
+(assert-true "every turret of the blocks on a bay of them" (every (lambda ((d p) at) (and (= d 0) p)) tfl_feet *corvette_block_ats*))
+(defun tfl-armed ()
+	; (tfl-armed) -> hull
+	(. (Hull-wreck :nil '("" "") 1 1) :build (hull-tree (corvette-blocks 5))))
+(defun tfl-steps (hull n)
+	; (tfl-steps hull n) -> hull
+	(times n (. hull :step (const (/ +double_1 (n2d 60))) (/ (n2d (!)) (const (n2d 60)))))
+	hull)
+(defq tfl_row (first *corvette_block_guns*) tfl_type (last (elem-get +corvette_guns tfl_row)) tfl_hull (. (tfl-armed) :turret_open tfl_row tfl_type (first tfl_places)))
+(tfl-steps tfl_hull 30)
+(assert-eq "live and not hit, it stands" 0 (length (get :moving tfl_hull)))
+(. tfl_hull :turret_loose tfl_row (doubles +double_0 +double_2 +double_0) (const (doubles +double_0 +double_1/2 +double_0)))
+(. tfl_hull :turret_loose tfl_row (doubles +double_0 +double_2 +double_0) (const (doubles +double_0 +double_1/2 +double_0)))
+(assert-eq "let go of, one thing moves, all of it" 1 (length (get :moving tfl_hull)))
+(defq tfl_thing (first (get :moving tfl_hull)) tfl_mover (. (get :world tfl_hull) :mover) tfl_was (cat (. tfl_mover :place tfl_thing)))
+(tfl-steps tfl_hull 60)
+(assert-true "drifting off as it was let go" (< +double_1 (second (nums-sub (. tfl_mover :place tfl_thing) tfl_was)) +double_3))
+(. tfl_hull :blast (. tfl_mover :place tfl_thing) +double_2)
+(tfl-steps tfl_hull 2)
+(assert-true "shot as it drifts, it comes apart" (> (length (get :moving tfl_hull)) 3))
+(defq tfl_hull (. (tfl-armed) :turret_open tfl_row tfl_type (first tfl_places)) tfl_foot (first tfl_feet))
+(. tfl_hull :blast (nums-add (first (second (first tfl_places))) +battery_y) +double_3)
+(tfl-steps tfl_hull 30)
+(assert-true "shot at, parts of it fly" (> (length (get :moving tfl_hull)) 0))
+(assert-true "its base held by the hull yet" (some! (# (/= %0 -1)) (list (third (second (get :masses tfl_hull)))) :nil 0 4))
+(assert-true "and what it stands on stands" (. tfl_hull :foot? (first tfl_foot) (second tfl_foot)))
+(. tfl_hull :blast (first *corvette_block_ats*) +double_9)
+(assert-true "the hull shot at there, it does not" (not (. tfl_hull :foot? (first tfl_foot) (second tfl_foot))))
+
 ;turning: no faster than its type, never lower than is clear, and round
 ;the long way from what it can not face
 (defq tfl_wall (tfl-free +lift_least) tfl_dt (const (/ +double_1 (const (n2d 60)))))
@@ -248,7 +295,7 @@
 		;its mark at the target itself, not by it
 		(elem-set b +battery_mark tfl_0))
 	(list b shots))
-(defq tfl_target (doubles (const (n2d 200)) (const (n2d 500)) (const (n2d -300))) tfl_vel (doubles (const (n2d 60)) +double_0 (const (n2d 40))))
+(defq tfl_target (doubles +tfl_most (const (n2d 500)) (const (n2d -300))) tfl_vel (doubles (const (n2d 60)) +double_0 (const (n2d 40))))
 (each (lambda (vel what)
 		(bind '(b shots) (tfl-track tfl_target vel 600))
 		(bind '(from way) (first (battery-muzzles b tfl_0 (quat-unity))))

@@ -14,34 +14,17 @@
 		(list +double_9 +fore_deep (const (n2d 17))) +double_2 +double_0 +kind_windows '(2 1 1) '(2 1 1)
 		(fit-rooms '(:bridge :quarters :galley :weapons :engine :stores) seed) (const fit-strip))))
 
-(defun corvette-blocks-in (p place)
-	; (corvette-blocks-in p place) -> doubles
-	;a place in the world in the frame of its blocks, the corvette's place
-	;(at turn), (corvette-blocks-model) undone
-	(bind '(at turn) place)
-	(bind '(x y z) (quat-vec3-rot (quat-conj turn) (nums-sub p at)))
-	(doubles (- z +corvette_fore) (+ y +fore_deep) (neg x)))
-
-(defun corvette-blocks-way (way place &optional out)
-	; (corvette-blocks-way way place [out]) -> doubles
-	;a way in the world in the frame of its blocks, or if out one in that
-	;frame in the world
-	(cond
-		(out (bind '(x y z) way)
-			(quat-vec3-rot (second place) (doubles (neg z) y x)))
-		(:t (bind '(x y z) (quat-vec3-rot (quat-conj (second place)) way))
-			(doubles z y (neg x)))))
-
-(defun corvette-blocks-out (p place)
-	; (corvette-blocks-out p place) -> doubles
-	;a place in the frame of its blocks in the world
-	(nums-add (first place) (corvette-blocks-way (nums-add p (const (doubles +corvette_fore (neg +fore_deep) +double_0))) place :t)))
-
-(defun corvette-blocks-model (place)
-	; (corvette-blocks-model place) -> mat4
+(defun corvette-blocks-frame (place)
+	; (corvette-blocks-frame place) -> (at turn)
 	;the frame of its blocks, x aft from the first's front, y up from their
 	;lower face, z across, as the corvette is at its place, (at turn)
-	(bind '(at turn) place)
-	(bind '(x y z) (quat-axes turn))
-	(mat4x4-axes z y (nums-scale x +double_-1)
-		(nums-add at (nums-add (nums-scale z +corvette_fore) (nums-scale y (const (neg +fore_deep)))))))
+	(frame-on place (const `'(,(doubles +double_0 (neg +fore_deep) +corvette_fore) ,(quat-axis-angle (doubles +double_0 +double_1 +double_0) (neg +double_hpi))))))
+
+;the batteries that stand on its blocks, by their rows of +corvette_guns,
+;and where, a little into the hull, in the frame of the blocks
+(defq *corvette_block_guns* (filter (# (< (const (* +corvette_fore +double_10)) (n2d (third (elem-get +corvette_guns %0))) (const (* +corvette_mid +double_10))))
+		(map! (const !) '() 0 (length +corvette_guns)))
+	*corvette_block_ats* (map (lambda (row)
+			(bind '(at up) (battery-mount (elem-get +corvette_guns row)))
+			(frame-in (nums-sub at (nums-scale up +double_1/5)) (corvette-blocks-frame (list (doubles +double_0 +double_0 +double_0) (quat-unity)))))
+		*corvette_block_guns*))

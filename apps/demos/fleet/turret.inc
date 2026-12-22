@@ -233,3 +233,36 @@
 	(bind '(keys names flat snames) (wreck-tree (list (list :mass '() 0 :nil :nil storeys)) (list (list +storey_size 4 squares 1 1))))
 	(push (first flat) (floats))
 	(list (list (list (first lo) (third lo) (first hi) (third hi) (second lo) (second hi) kind id)) (list keys names '() flat snames)))
+
+(defun turret-boxes (type)
+	; (turret-boxes type) -> (((lo hi) ...) ...)
+	;the boxes a shot at a type meets, of each storey in its own frame: all
+	;of its base, all of its house, and each part of its guns, with nothing
+	;between two
+	(map (lambda (storey)
+			(defq boxes (map (lambda ((key at turn size))
+				(bind '(lo hi) (vec-bounds-box (quat-vec3-rot turn (nums-scale (elem-get *turret_corners* (find key +turret_keys)) size)) 3))
+				(list (nums-add at lo) (nums-add at hi))) (apply (const cat) storey)))
+			(if (= (!) +storey_guns) boxes
+				(list (list (reduce (const nums-min) (map (const first) boxes)) (reduce (const nums-max) (map (const second) boxes))))))
+		(turret-storeys type)))
+(defq *turret_boxes* (map! (lambda () (turret-boxes (!))) '() 0 +gun_size))
+
+(defun turret-aim (type places from way far)
+	; (turret-aim type places from way far) -> :nil | along
+	;how far along a way a turret is first met, no further than far, its
+	;storeys at places, (at turn) each
+	(defq along :nil)
+	(each (lambda (boxes (at turn))
+			(defq back (quat-conj turn) p (quat-vec3-rot back (nums-sub from at)) w (quat-vec3-rot back way))
+			(each (lambda ((lo hi)) (if (defq met (ray-box p w lo hi far)) (setq along met far met))) boxes))
+		(elem-get *turret_boxes* type) places)
+	along)
+
+(defun turret-far (type places p)
+	; (turret-far type places p) -> double
+	;how far a place is from the nearest of a turret, 0 in it
+	(reduce (const min) (map (lambda (boxes (at turn))
+			(defq q (quat-vec3-rot (quat-conj turn) (nums-sub p at)))
+			(reduce (const min) (map (lambda ((lo hi)) (vec-dist q (nums-max lo (nums-min hi q)))) boxes)))
+		(elem-get *turret_boxes* type) places)))
