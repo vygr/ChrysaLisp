@@ -19,6 +19,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/drive/look.shader")
+(import "lib/gpu/shaders/sun_place.shader")
 
 ;how the world is seen, and the sun's view, lib/gpu/sun.inc; and where
 ;it is seen from
@@ -63,7 +64,7 @@
 		facing (normalize (vec3 (/ (- (* c (:x m)) (* s (:z m))) (:z look)) (:y m) (/ (+ (* s (:x m)) (* c (:z m))) (:z look))))
 		tint (+ (:x look) (* 2.0 (:x part)) (* 4.0 (:y look)))
 		fade (ease haze_near haze_far (length (- world eye)))
-		sun_at (:xyz (* sun_lens (vec4 (+ world0 (* facing sun_push)) 1.0)))
+		sun_at (:xyz (* sun_lens (sun-place world0 facing sun_push)))
 		sky (- (+ 0.5 (* 0.5 up)) (* 0.15 down)))
 	(if (> (:x part) 0.5) (setq sky 0.7))
 	(* lens (vec4 world 1.0)))

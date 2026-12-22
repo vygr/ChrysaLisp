@@ -732,7 +732,7 @@ Key points:
 		as it is and nothing of it is moved by the app. A pixel shader
 		that reads a picture of the frame's own pixels reads it moved by
 		`(jitter)`; a sun's map, of the world, is read where the place is,
-		as `sun-seen` does, the jitter having moved that already: moved
+		as `sun-lit` does, the jitter having moved that already: moved
 		again, a near shade's edge steps as the sub-frames turn. A pass is given the render's cull: one given `:nil`
 		drew the backs of Mesh's see-through meshes, bands and a dot
 		(2026-12-03). Every pixel shader's colour leaves multiplied by
@@ -780,8 +780,12 @@ Key points:
 
 	*	Shade of things that move is a sun map of their own, small and
 		near the eye, drawn each frame as a pass, read beside the sun's:
-		Drive's cars, `near.shader` and `car_sun.shader`, the four pixels
-		blended by `(sun-blend)` of `lib/gpu/shaders/sun.shader`. A
+		Drive's cars, `near.shader` and `car_sun.shader`. Any map of the
+		sun is read by `lib/gpu/shaders/sun_map.shader` imported under
+		the map's name, `(import path near)`: `(near-seen)` a soft box
+		of three pixels, `(near-four)` four pixels, `(map-in)` how far on
+		it a place is; and a corner is looked up by `(sun-place)` of
+		`sun_place.shader`. Never a copy of them for another texture. A
 		see through dark quad under each was tried and dropped, faint and
 		hidden under the car it was of.
 

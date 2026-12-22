@@ -7,6 +7,8 @@
 ; that a face slanted along the light does not fall into its own place.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/sun_place.shader")
+
 (definput :mat4 model lens sun_lens)
 (definput :float sun_push 0.0)
 
@@ -18,5 +20,5 @@
 (defun main :vec4 ()
 	(defq at (* model position) n (:xyz (* model (vec4 normal 0.0))))
 	(setq place (:xyz at) local (:xyz position) facing n
-		sun_at (:xyz (* sun_lens (vec4 (+ (:xyz at) (* (normalize n) sun_push)) 1.0))))
+		sun_at (:xyz (* sun_lens (sun-place (:xyz at) (normalize n) sun_push))))
 	(* lens at))

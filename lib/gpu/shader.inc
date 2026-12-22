@@ -993,14 +993,18 @@
 (enums +sh_gather 0
 	(enum file text forms at heading lib))
 
-(defun sh-gather-open (file lib)
-	; (sh-gather-open file lib) -> a file on its way, +sh_gather
+(defun sh-gather-open (file lib &optional as)
+	; (sh-gather-open file lib [as]) -> a file on its way, +sh_gather
+	;as the name it is imported under, each @ of it that name
 	(unless (defq text (load file)) (sh-err "no such file" file))
+	(if as (setq text (join (split text "@") as)))
 	(list file text (shader-read (string-stream text)) 0 :t lib))
 
 (defun sh-gather (file out)
 	;the text of each file a file imports, and of what they import, before
-	;its own, onto out, each file once. A file of a library, lib, has only
+	;its own, onto out, each file once, or once a name it is imported as,
+	;(import path name), each @ of it that name, so one reader of a map is
+	;as many as there are maps. A file of a library, lib, has only
 	;functions, consts and globals and no main. todo is the files that are
 	;on their way, each importing the next
 	(defq todo (list (sh-gather-open file :nil)) seen (list file))
@@ -1015,14 +1019,14 @@
 				(cond
 					((and (list? form) (eql (first form) 'import))
 						(unless heading (sh-err "an import comes before any other declaration" form))
-						(unless (and (= (length form) 2) (str? (second form))) (sh-err "wrong import" form))
-						(defq path (second form))
+						(unless (and (<= 2 (length form) 3) (str? (second form)) (or (= (length form) 2) (sym? (third form)))) (sh-err "wrong import" form))
+						(defq path (second form) as (if (third form) (str (third form))))
 						(if (starts-with "./" path)
 							(setq path (cat (slice at_file 0 (ifn (rfind "/" at_file) 0)) (slice path 2 -1))))
 						(if (some (# (eql (first %0) path)) todo) (sh-err "a loop of imports" form))
-						(unless (find path seen)
-							(push seen path)
-							(push todo (sh-gather-open path :t))))
+						(unless (find (defq key (if as (cat path " " as) path)) seen)
+							(push seen key)
+							(push todo (sh-gather-open path :t as))))
 					(:t (elem-set (last todo) +sh_gather_heading :nil)
 						(when lib
 							;a texture too, so a library of functions that read one, the

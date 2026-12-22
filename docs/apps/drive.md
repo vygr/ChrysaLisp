@@ -442,9 +442,9 @@ Drive's sources are in `apps/demos/drive/`:
   shader of each for the sun's shadow map, the cars' for theirs, with
   `lib/gpu/shaders/sun_depth.shader`.
 
-* `near.shader`: the cars' shadow maps read, as `lib/gpu/shaders/sun.shader`
-  reads the sun's, sharing its `(sun-blend)` and `(sun-slant)`, the fine
-  map in its box and the cars' map past it, `(cars-reach)`.
+* `near.shader`: the cars' shadow maps read, each by
+  `lib/gpu/shaders/sun_map.shader`, as the sun's is, four pixels round a
+  place, the fine map in its box and the cars' map past it, `(cars-reach)`.
 
 The day, the sky and the moon are the library's, as Flight's are:
 `lib/gpu/day.inc`, `lib/gpu/shaders/day_sky.shader`, and for the moon

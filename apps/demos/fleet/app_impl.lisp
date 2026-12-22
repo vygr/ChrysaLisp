@@ -268,7 +268,7 @@
 	+sun_texels 4096 +sun_size (n2d 1800) +sun_deep (n2d 2000) +sun_push +double_3
 	;each ship's own sun's map, (ship-lenses), so many pixels across, about
 	;its middle, as wide and deep as it reaches each way and a quarter
-	;more, as (sun-seen) fades its shade over the edge of a map: a pixel
+	;more, as (sun-lit) fades its shade over the edge of a map: a pixel
 	;of 8.5 cm on a corvette, its depth in steps of 5 mm; what is nearer
 	;the sun, a ship or the station, flattened onto its near face,
 	;./station_sun.shader; each map drawn of only what reaches it,
@@ -988,7 +988,7 @@
 (defun sun-vals (texels size deep &optional close)
 	; (sun-vals texels size deep [close]) -> ((name val) ...)
 	;the inputs of a pixel shader that reads a sun's map, so many pixels
-	;across, so wide and deep, (sun-seen), or the close map, close
+	;across, so wide and deep, (sun-lit), or the close map, close
 	(defq bias (/ size (* (n2d texels) deep)))
 	(if close
 		(list (list 'close_texels (n2d texels)) (list 'close_bias bias))

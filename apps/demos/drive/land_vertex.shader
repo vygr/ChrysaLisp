@@ -11,6 +11,7 @@
 
 (import "apps/demos/drive/look.shader")
 (import "apps/demos/drive/land_morph.shader")
+(import "lib/gpu/shaders/sun_place.shader")
 
 ;how the world is seen, and the sun's view, lib/gpu/sun.inc; and where
 ;it is seen from
@@ -52,6 +53,6 @@
 		sun_blend (morph-blend position sun_eye morph) sun_level (morph-flat position sun_eye flat_from flat_to)
 		sun_place (morph-place position coarse sun_blend sun_level flat_y))
 	(setq place (:xyz at) facing (morph-facing normal coarse blend level) marks paint
-		sun_at (:xyz (* sun_lens (vec4 (+ (:xyz sun_place) (* (morph-facing normal coarse sun_blend sun_level) sun_push)) 1.0)))
+		sun_at (:xyz (* sun_lens (sun-place (:xyz sun_place) (morph-facing normal coarse sun_blend sun_level) sun_push)))
 		fade (ease haze_near haze_far (length (- place eye))))
 	(* lens at))

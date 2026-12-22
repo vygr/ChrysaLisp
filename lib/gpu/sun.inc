@@ -3,7 +3,7 @@
 ; of the world, drawn from the sun all one way, each pixel how far from
 ; it what is nearest it there is. A pixel shader that imports
 ; lib/gpu/shaders/sun.shader finds how much of the sun reaches a place
-; by it, (sun-seen), and lights it by that, a face in the shade of
+; by it, (sun-lit), and lights it by that, a face in the shade of
 ; anything, of a tree, a bridge, a hill, itself.
 ;
 ; The map is a picture, drawn by a render of its own, (Render-tris), with

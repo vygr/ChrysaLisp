@@ -22,8 +22,9 @@
 ;	(definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
 ;	(definput :float lights_on sun_on sun_texels sun_bias close_texels close_bias)
 ;	...
-;	(hull_light base flat n shine place sun_at close_at sun planet_mid eye planet_size
-;		sun_on sun_texels sun_bias close_texels close_bias
+;	(hull_light base n shine place sun planet_mid eye planet_size
+;		(hull_sun flat place sun_at close_at sun planet_mid planet_size
+;			sun_on sun_texels sun_bias close_texels close_bias)
 ;		(if (> shine 0.12) (hull_mirror flat place eye planet_mid planet_size sun pole meridian
 ;			sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2) (vec3 0.0))
 ;		(if (> lights_on 0.0) (hull_shots place n light0 ... hue7) (vec3 0.0)))
@@ -61,21 +62,19 @@
 (defun hull_shots :vec3 (:vec3 p n :vec4 l0 l1 l2 l3 l4 l5 l6 l7 :vec3 h0 h1 h2 h3 h4 h5 h6 h7)
 	(+ (lights-four l0 l1 l2 l3 h0 h1 h2 h3 p n) (lights-four l4 l5 l6 l7 h4 h5 h6 h7 p n)))
 
-;the light on a face at a place p of a colour base, as shiny as shine, 1
-;a mirror: its face's own normal flat, its normal n bent by its bump,
-;where it is in the sun's maps, at and close_at; the way to the sun, the planet's
-;middle, radii, the eye, the planet's radius, metres, the sun's map,
-;what its mirror sees, (hull_mirror), and the shots' light, (hull_shots)
 ;how much of the sun reaches a place, p, in metres, at and close_at in
 ;the sun's maps, facing flat: the planet not between, nor anything in
 ;its maps, (close-reach)
 (defun hull_sun :float (:vec3 flat p at close_at to_sun mid :float size on texels bias ctexels cbias)
 	(* (hull_sun_seen to_sun (- mid (/ p size))) (close-reach at close_at flat to_sun on texels bias ctexels cbias)))
 
-(defun hull_light :vec3 (:vec3 base flat n :float shine :vec3 p at close_at to_sun mid eye_at
-		:float size on texels bias ctexels cbias :vec3 mirror shots)
-	(defq c (- mid (/ p size)) down (normalize c)
-		lit (* (max (dot n to_sun) 0.0) (hull_sun_seen to_sun c) (close-reach at close_at flat to_sun on texels bias ctexels cbias))
+;the light on a face at a place p of a colour base, as shiny as shine, 1
+;a mirror: its normal n bent by its bump; the way to the sun, the
+;planet's middle, radii, the eye, the planet's radius, metres; how much
+;of the sun reaches it, sunny, (hull_sun), what its mirror sees,
+;(hull_mirror), and the shots' light, (hull_shots)
+(defun hull_light :vec3 (:vec3 base n :float shine :vec3 p to_sun mid eye_at :float size sunny :vec3 mirror shots)
+	(defq down (normalize (- mid (/ p size))) lit (* (max (dot n to_sun) 0.0) sunny)
 		view (normalize (- eye_at p)) glint (pow (max (dot n (normalize (+ to_sun view))) 0.0) (mix 40.0 600.0 shine))
 		day (+ 0.2 (* 0.8 (ease 0.0 -0.5 (dot to_sun down))))
 		fill (* (vec3 0.35 0.5 0.75) 0.5 (+ 0.45 (* 0.55 (dot n down))) day))

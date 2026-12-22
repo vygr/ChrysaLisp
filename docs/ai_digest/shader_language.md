@@ -195,8 +195,19 @@ A file that is imported is a library: it has only `defun`, `defconst`,
 `defglobal` and `deftexture`, no inputs, attrs or varyings, and no `main`,
 those are the shader's own. A texture is there for its functions to read,
 the sun's map of `lib/gpu/shaders/sun.shader`, and is the shader's as if it
-were written there. It can import others. A file imported twice, by the shader
-and by a library it imports, is read once; a file that imports itself, by
+were written there. A library may be imported under a name, `(import path
+name)`, and each `@` of its text is then that name: a texture is not handed to
+a function, so what reads one names it, and `lib/gpu/shaders/sun_map.shader`,
+written of `@_map`, `(@-open)` and `(@-seen)`, is imported once for each map a
+shader has.
+
+```vdu
+(import "lib/gpu/shaders/sun_map.shader" near)
+(import "lib/gpu/shaders/sun_map.shader" fine)
+```
+
+It can import others. A file imported twice, by the shader and by a library it
+imports, is read once, or once for each name; a file that imports itself, by
 way of others or not, is refused. A name still means one thing, a library's
 names are the shader's.
 

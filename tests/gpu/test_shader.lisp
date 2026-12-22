@@ -1365,4 +1365,16 @@
 (assert-error "an imported file has no inputs" (shader-load si_use_bad) {Shader, an imported file has only functions, consts, globals and textures !})
 (save (cat si_twice sh_lf (si-imp si_lib2) si_body) si_late)
 (assert-error "an import comes first" (shader-load si_late) {Shader, an import comes before any other declaration !})
+;a function and a local that differ by a - and a _ alone
+(defq si_near (sh-src "(defun a-b :float (:float x) (* x 2.0))" "(defun main :vec4 (:vec2 frag) (defq a_b 0.25) (vec4 (a-b a_b)))"))
+(assert-list-eq "a-b and a_b are two names" '(0.5 0.5 0.5 0.5) (sh-pixel si_near))
+(assert-true "of MSL and of GLSL as well" (every (# (and (found? %0 "a_0b") (found? %0 "a_b"))) (list (shader-msl si_near) (shader-glsl si_near))))
+;a library under a name, each @ of it that name, once for each
+(defun si-as (file name) (cat (slice (si-imp file) 0 -3) " " name ")" sh_lf))
+(save "(defun @-by :float () 0.25) (defun @-up :float (:float x) (+ x (@-by)))" si_lib)
+(save (cat (si-as si_lib "one") (si-as si_lib "two") (si-as si_lib "one")
+	"(defun main :vec4 (:vec2 frag) (vec4 (one-up (two-up 0.25))))") si_main)
+(assert-list-eq "a library imported under two names is two of it" '(0.75 0.75 0.75 0.75) (sh-pixel (shader-full (shader-load si_main))))
+(save (cat (slice (si-imp si_lib) 0 -3) " 1)" sh_lf si_body) si_main)
+(assert-error "the name is a symbol" (shader-load si_main) {Shader, wrong import !})
 (each (const pii-remove) (list si_lib si_lib2 si_main si_dot si_a si_b si_bad si_late si_use_bad))

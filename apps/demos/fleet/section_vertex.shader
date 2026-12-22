@@ -14,6 +14,7 @@
 
 (import "lib/gpu/shaders/quat.shader")
 (import "apps/demos/fleet/section_bend.shader")
+(import "lib/gpu/shaders/sun_place.shader")
 
 (defreversed)
 
@@ -96,6 +97,6 @@
 	(setq way (* round (:x n)))
 	(setq way (- way (* out (:y n))))
 	(setq way (+ way (* ring_z (:z n))))
-	(setq sun_at (:xyz (* sun_lens (vec4 (+ place (* facing sun_push)) 1.0)))
-		close_at (:xyz (* close_lens (vec4 (+ place (* facing close_push)) 1.0))))
+	(setq sun_at (:xyz (* sun_lens (sun-place place facing sun_push)))
+		close_at (:xyz (* close_lens (sun-place place facing close_push))))
 	(* lens (vec4 place 1.0)))

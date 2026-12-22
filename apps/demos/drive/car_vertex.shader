@@ -12,6 +12,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/drive/look.shader")
+(import "lib/gpu/shaders/sun_place.shader")
 
 ;how the world is seen and where from, the sun's view, lib/gpu/sun.inc, and
 ;the cars' map's, near.shader; how far out from a face, along its normal,
@@ -41,7 +42,7 @@
 		n (+ (* way_a (:x pn)) (* way_up (:y pn)) (* way_b (:z pn))))
 	(setq place (+ at eye) facing n kind part colour paint trim accent
 		fade (ease haze_near haze_far (length at))
-		sun_at (:xyz (* sun_lens (vec4 (+ place (* n sun_push)) 1.0)))
-		near_at (:xyz (* near_lens (vec4 (+ place (* n near_push)) 1.0)))
-		fine_at (:xyz (* fine_lens (vec4 (+ place (* n fine_push)) 1.0))))
+		sun_at (:xyz (* sun_lens (sun-place place n sun_push)))
+		near_at (:xyz (* near_lens (sun-place place n near_push)))
+		fine_at (:xyz (* fine_lens (sun-place place n fine_push))))
 	(* lens (vec4 place 1.0)))

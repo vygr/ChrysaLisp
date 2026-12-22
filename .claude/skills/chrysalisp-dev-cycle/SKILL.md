@@ -969,6 +969,10 @@ install` there stops no nodes of the machine.
 	alone. `trace` of a Lisp file says nothing, it reads VP. Neither looks
 	in a `.shader`: compile a changed pair with `shader-vp-pipeline`,
 	`shader-msl-pair` and `shader-spirv-pair` from a `lisp -r` script.
+	Those only write the GPU's text, they do not compile it: save the MSL
+	and give it to Metal, `makeLibrary(source:)` of a few lines of Swift,
+	or run the app hidden and look for `MTLLibrary failed` in what the
+	session says. The app itself says nothing, it draws on the CPU.
 
 *	One suite on a machine at a time, they share `tests/scratch/` and
 	services. Test output can hold raw bytes, `grep` then prints nothing:

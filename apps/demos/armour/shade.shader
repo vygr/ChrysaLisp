@@ -12,32 +12,7 @@
 
 (import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/close.shader")
-
-(deftexture near_map)
-
-;1 if nothing nearer the light than d is at pixel i of the near map,
-;texels across, else 0
-(defun near-open :float (:vec2 i :float texels d)
-	(defq open 1.0)
-	(if (> d (sun-far (texture near_map (/ (+ i (vec2 0.5 0.5)) texels)))) (setq open 0.0))
-	open)
-
-;a row of four pixels of the near map, from i j, how open each is, weighed
-;as the edge of a box three pixels wide, (sun-row)
-(defun near-row :float (:float i j texels d fx)
-	(+ (* (- 1.0 fx) (near-open (vec2 i j) texels d)) (near-open (vec2 (+ i 1.0) j) texels d)
-		(near-open (vec2 (+ i 2.0) j) texels d) (* fx (near-open (vec2 (+ i 3.0) j) texels d))))
-
-;how much of the light reaches a place at on the near map, 1 all to 0
-;none, its pixels texels across, d how deep it is less its bias: as the
-;wide map is read, (sun-seen), a box of three pixels about it, where the
-;place is, which the sub-frame's jitter has moved, so its shade's edge
-;is soft and has no steps
-(defun near-seen :float (:vec3 at :float texels d)
-	(defq x (- (* (+ 0.5 (* 0.5 (:x at))) texels) 0.5) y (- (* (- 0.5 (* 0.5 (:y at))) texels) 0.5)
-		i (floor x) j (floor y) fx (- x i) fy (- y j) i0 (- i 1.0))
-	(/ (+ (* (- 1.0 fy) (near-row i0 (- j 1.0) texels d fx)) (near-row i0 j texels d fx)
-		(near-row i0 (+ j 1.0) texels d fx) (* fy (near-row i0 (+ j 2.0) texels d fx))) 9.0))
+(import "lib/gpu/shaders/sun_map.shader" near)
 
 ;how much of the light reaches a place, 1 all to 0 none: sun_at where it
 ;is in the wide map's view, near_at in the near's, close_at in the close
@@ -49,7 +24,7 @@
 	(if (<= on 0.0) (return 1.0))
 	(defq in_c (map-in close_at) in_n (map-in near_at) lit 1.0)
 	(if (>= in_c 1.0) (return (close-seen close_at ctexels (- (:z close_at) cbias))))
-	(if (< in_n 1.0) (setq lit (sun-seen sun_at texels bias)))
+	(if (< in_n 1.0) (setq lit (sun-lit sun_at texels bias)))
 	(if (> in_n 0.0) (setq lit (mix lit (near-seen near_at ntexels (- (:z near_at) nbias)) in_n)))
 	(if (> in_c 0.0) (setq lit (mix lit (close-seen close_at ctexels (- (:z close_at) cbias)) in_c)))
 	lit)

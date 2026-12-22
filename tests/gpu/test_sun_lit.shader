@@ -9,5 +9,5 @@
 (defvarying :vec3 sun_at)
 
 (defun main :vec4 (:vec2 frag)
-	(defq s (sun-seen sun_at texels 0.01))
+	(defq s (sun-lit sun_at texels 0.01))
 	(vec4 s s s 1.0))

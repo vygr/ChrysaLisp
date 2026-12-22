@@ -9,6 +9,8 @@
 ; All of it moved by shift, a building as it falls, else none.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/sun_place.shader")
+
 (definput :mat4 lens)
 (definput :vec3 eye)
 ;the sun's view, lib/gpu/sun.inc, and how far out from a face, along its
@@ -27,5 +29,5 @@
 (defun main :vec4 ()
 	(defq at (+ (:xyz position) shift))
 	(setq place at facing normal marks mark far (length (- at eye))
-		sun_at (:xyz (* sun_lens (vec4 (+ at (* normal sun_push)) 1.0))))
+		sun_at (:xyz (* sun_lens (sun-place at normal sun_push))))
 	(* lens (vec4 at 1.0)))

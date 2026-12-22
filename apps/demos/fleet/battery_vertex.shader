@@ -6,6 +6,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/quat.shader")
+(import "lib/gpu/shaders/sun_place.shader")
 
 (defreversed)
 
@@ -22,6 +23,6 @@
 (defun main :vec4 ()
 	(defq world (+ (:xyz at) (quat-turn turn (:xyz position))) n (quat-turn turn normal) out (normalize n))
 	(setq place world facing n marks mark way (quat-turn turn tangent)
-		sun_at (:xyz (* sun_lens (vec4 (+ world (* out sun_push)) 1.0)))
-		close_at (:xyz (* close_lens (vec4 (+ world (* out close_push)) 1.0))))
+		sun_at (:xyz (* sun_lens (sun-place world out sun_push)))
+		close_at (:xyz (* close_lens (sun-place world out close_push))))
 	(* lens (vec4 world 1.0)))

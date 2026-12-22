@@ -71,9 +71,10 @@
 		n (normalize (- n0 (* tu (:x slope)) (* tv (:y slope))))
 		shine (* (:z bump) (- 1.0 on_collar))
 		base (mix paint collar on_collar)
+		sunny (hull_sun n0 place sun_at close_at sun planet_mid planet_size sun_on sun_texels sun_bias close_texels close_bias)
 		;its light, as all that is built is lit
-		colour (+ (hull_light base n0 n shine place sun_at close_at sun planet_mid eye planet_size
-				sun_on sun_texels sun_bias close_texels close_bias
+		colour (+ (hull_light base n shine place sun planet_mid eye planet_size
+				sunny
 				(if (> shine 0.12) (hull_mirror n0 place eye planet_mid planet_size sun pole meridian
 					sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2) (vec3 0.0))
 				(if (> lights_on 0.0) (hull_shots place n light0 light1 light2 light3 light4 light5 light6 light7

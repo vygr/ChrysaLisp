@@ -540,7 +540,7 @@ frame to the GPU for each sub-frame with its jitter in the frame's head,
 `(gpu-frame-jitter)`: the GPU moves its viewport so, all of the scene
 whatever the app's view, and a pixel shader is told it, `(jitter)`, for a
 picture of the frame's own pixels. A sun's map is read where the place is,
-`sun-seen` of `lib/gpu/shaders/sun.shader`, which the jitter has moved by
+`sun-lit` of `lib/gpu/shaders/sun.shader`, which the jitter has moved by
 as much as the pixel covers, so the steps of the map along a shade's edge
 are smoothed too, near or far; moved again by `(jitter)`, a third of a
 texel each sub-frame, a near shade's edge stepped as the sub-frames turned. On an M4, Drive at its top rungs,
