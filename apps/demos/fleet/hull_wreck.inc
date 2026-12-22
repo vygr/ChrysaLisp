@@ -25,8 +25,9 @@
 
 ;the shapes of its leaves by their keys, in the order of their meshes,
 ;the kind of a turret come off, how far off a thing is let go of, and how long a piece a
-;missile flies past
-(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2 +turret_part +double_4)
+;missile flies past; and the energy cells, that no blast makes dust of, and
+;how near one is flown through
+(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +cell_near +double_8)
 
 (defun hull-meshes ()
 	; (hull-meshes) -> (floats ...)
@@ -63,7 +64,15 @@
 	;the turrets come off it, each (id up), up the way out from its hull
 	(def this :joints '() :standing (nums) :were_loose 0 :to_ask (Fset 11) :turret_ups (list) :opening (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
 
+	(. this :spare +cell_keys)
+
 	(defmethod :aim_small () +hull_small)
+
+	(defmethod :collect (p)
+		; (. hull :collect p) -> num
+		;the energy cells adrift that are flown through, at a place in its
+		;frame, taken: how many
+		(. this :take p +cell_near +cell_keys))
 
 	(defmethod :leaf_verts (key)
 		(if (defq k (find key +turret_leaves)) (elem-get *turret_mesh_corners* k)))

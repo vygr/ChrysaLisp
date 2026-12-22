@@ -157,6 +157,9 @@
 	+debris_specks (n2d 6) +debris_least 4 +debris_most 20 +debris_frame 400 +debris_size (n2d 0.3)
 	+debris_throw (n2d 2.5) +debris_life (n2d 2.5) +debris_hide (n2d 0.7) +debris_soft (n2d 0.4)
 	+debris_grey (doubles (n2d 0.6) (n2d 0.62) (n2d 0.66)) +debris_light (doubles (n2d 1.15) (n2d 1.12) (n2d 1.08))
+	;what the energy cells flown through have made of the black hole bomb's
+	;charge, 0 to 1, and what each adds; and how loud one is as it is taken
+	bomb_charge +double_0 +cell_charge +double_1/20 +cell_loud +double_1/2
 	;the charges of the bolts and the missiles, Armour's: what a shot takes,
 	;how soon the next may go, how long after the last it begins to come
 	;back and how fast; and how far in front of the eye their gauges and
@@ -170,7 +173,7 @@
 	;heard and a blast at most, of 1, and how far off a missile going off
 	;is half as loud
 	+shot_file "media/sounds/weapons/laser.wav" +launch_file "media/sounds/engines/launch.wav" +boom_file "media/sounds/explosions/boom.wav"
-	+hit_file "media/sounds/energy/shield_hit.wav" +thud_file "media/sounds/impacts/thud.wav"
+	+hit_file "media/sounds/energy/shield_hit.wav" +thud_file "media/sounds/impacts/thud.wav" +cell_file "media/sounds/energy/small_energy_4.wav"
 	+shot_loud (n2d 0.6) +gun_pan (n2d 0.235) +hit_pan (n2d 0.78) +missile_heard (n2d 250)
 	;a bolt's hit, a shield's if what it hits has one, a thud if not, no
 	;two alike: how low and how high it is pitched, how loud, of 1, and how
@@ -180,7 +183,7 @@
 	;station
 	hit_next +double_0 thud_sound :nil +fighter_shield (n2d 6)
 	+hit_low (n2d 0.95) +hit_high (n2d 1.05) +hit_loud (n2d 0.6) +shield_loud (n2d 0.3) +hit_heard (n2d 300) +hit_apart (n2d 0.12)
-	shot_sound :nil launch_sound :nil boom_sound :nil hit_sound :nil
+	shot_sound :nil launch_sound :nil boom_sound :nil hit_sound :nil cell_sound :nil
 	;the batteries, battery.inc, of each host that has them, armed_hosts,
 	;and their bolts in flight, each (from vel born wide colour), and their
 	;zap
@@ -714,6 +717,19 @@
 		wrecks_hit)
 	(. debris :add 0 seconds pieces))
 
+(defun cells-collect ()
+	; (cells-collect)
+	;the energy cells adrift that you fly through, of any ship, each more
+	;of the bomb's charge, bomb_charge, and heard; full, they are left
+	(when (< bomb_charge +double_1)
+		(each (lambda (frame wreck ship open)
+				(when (nempty? open)
+					(defq n (. wreck :collect (frame-in eye frame)))
+					(when (> n 0)
+						(setq bomb_charge (min +double_1 (+ bomb_charge (* (n2d n) +cell_charge))))
+						(sfx-play cell_sound :volume +cell_loud))))
+			wreck_frames wrecks fleet_ships ships_open)))
+
 (defun wrecks-step (dt seconds)
 	; (wrecks-step dt seconds)
 	;what is live of the ships and of what else was hit moved on, and the
@@ -725,6 +741,7 @@
 				(and ship (nempty? (elem-get ships_open n)) (turrets-loose n))
 				(. wreck :batches)))
 		wrecks)
+	(cells-collect)
 	(wrecks-dust seconds))
 
 (defun ring-dust (seconds)
@@ -1491,7 +1508,7 @@
 	;sight
 	(defq lights (shots-lights seconds)
 		draws (cat shots (station-draws parts insts lights view sun_lens close_lens ship_lenses gpu pixel) (stalk-draws lights view sun_lens close_lens gpu)
-			(charge-bars (list (get :level bolt_charge) (get :level missile_charge)) +mesh_bar +bar_reversed_files
+			(charge-bars (list (get :level bolt_charge) (get :level missile_charge) bomb_charge) +mesh_bar +bar_reversed_files
 				here +zero_way right up forward pixel spread_x +spread_y +bar_at)
 			(if sight (gun-sight sight +mesh_bolt +bolt_reversed_files here +zero_way right up forward pixel +bar_at) '()))
 		spot (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel)
@@ -1609,7 +1626,7 @@
 		cloud_pixels (apply (const doubles) (map (const n2d) (last +planet_map_sizes))))
 	(bind '(across side &ignore) station_frame)
 	;nothing of the last battle in flight
-	(setq bolts (list) foe_bolts (list) missiles (list) flashes (list) clear_way :nil)
+	(setq bolts (list) foe_bolts (list) missiles (list) flashes (list) clear_way :nil bomb_charge +double_0)
 	(setq name new_name eye (nums-add (nums-add (nums-scale planet_way (neg +start_up)) (nums-scale side +start_out))
 			(nums-scale across +start_across))
 		turn (quat-frame (vec-norm (nums-sub (nums-scale planet_way
@@ -1731,7 +1748,7 @@
 	(setq trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life)
 		debris (Particles (list +mesh_dust) +debris_life)
 		sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life)
-		shot_sound (sfx-load +shot_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file) hit_sound (sfx-load +hit_file) foe_sound (sfx-load +foe_file) thud_sound (sfx-load +thud_file)
+		shot_sound (sfx-load +shot_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file) hit_sound (sfx-load +hit_file) cell_sound (sfx-load +cell_file) foe_sound (sfx-load +foe_file) thud_sound (sfx-load +thud_file)
 		thrust_sound (sfx-load +thrust_file))
 	(config-load)
 	;the ladders, from where they were left: the GPU's of the sub-frames
@@ -1860,7 +1877,7 @@
 	(if jobs (. jobs :close))
 	(. music :stop)
 	(sfx-stop thrust_voice)
-	(each (const sfx-free) (list shot_sound launch_sound boom_sound hit_sound thrust_sound foe_sound thud_sound))
+	(each (const sfx-free) (list shot_sound launch_sound boom_sound hit_sound thrust_sound foe_sound thud_sound cell_sound))
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

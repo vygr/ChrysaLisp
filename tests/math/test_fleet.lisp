@@ -33,7 +33,9 @@
 (assert-list-eq "one spindle, hub and port, two wings, a clamp a berth" (list 1 1 1 2 +clamps)
 	(map tfl-count (list +part_spindle +part_hub +part_port +part_solar +part_clamp)))
 
-(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13)) ;how thick a blast door is and half how deep the corvette's forward hull, metres
+;how thick a blast door is, half how deep the corvette's forward hull, and
+;how far a missile's blast reaches, metres
+(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20))
 
 ;a block of hull, of any size, is all there: of each kind of leaf as
 ;much as the face it is of, every leaf within the hull and its collar, a
@@ -65,7 +67,7 @@
 		(bind '(& & masses &ignore) (wreck-tree (list (list :mass '() 0 :nil :nil storeys)) (list (block-cuts block x0))))
 		(assert-true (cat name ": every cell of its tree filled") (every (# (= %0 1)) (elem-get (first masses) 10))))
 	(list (list "a corvette's forward hull" 12 7 (const (n2d 18)) +tfl_deep (const (n2d 67)) (list +tfl_deep) (const (n2d 1.5)))
-		(list "a bigger ship's" 16 10 (const (n2d 45)) (const (n2d 35)) (const (n2d 120)) (list (const (n2d 20)) (const (n2d 35)) (const (n2d 50))) +double_2)
+		(list "a bigger ship's" 16 10 (const (n2d 45)) (const (n2d 35)) (const (n2d 120)) (list +tfl_20 (const (n2d 35)) (const (n2d 50))) +double_2)
 		(list "one with no deck nor collar" 3 4 +double_4 +double_4 +double_10 '() +double_0)))
 
 ;the corvette's forward hull furnished: every compartment's fittings in
@@ -282,6 +284,28 @@
 (tfl-steps tfl_still 60)
 (assert-list-eq "a shot reaches the section it is at" (list +corvette_fore) tfl_reached)
 (assert-true "and takes parts of that one alone" (every (# (if (find (!) tfl_reached) (< %1 %0) (= %0 %1))) tfl_was (tfl-standing tfl_still)))
+;an engine shot open by a missile again and again: its energy cells come
+;loose and none is ever dust, only thrown, and is there till it is taken
+(defq tfl_fuel (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) tfl_fuel_mover (. (get :world tfl_fuel) :mover)
+	tfl_box (elem-get (elem-get (get :details tfl_fuel) +corvette_engine0) +det_box) tfl_mid (nums-scale (nums-add (first tfl_box) (second tfl_box)) +double_1/2))
+(defun tfl-cells (hull)
+	; (tfl-cells hull) -> (thing ...)
+	(filter (lambda (thing)
+			(defq rec (elem-get (get :recs hull) thing))
+			(and (= (first rec) +rung_leaf) (eql (first (first (wreck-groups hull rec))) :cell)))
+		(get :moving hull)))
+(defq tfl_counts (map (lambda (n)
+		(. tfl_fuel :blast (nums-add tfl_mid (doubles (n2d (* n 2)) +double_0 +double_0)) +tfl_20)
+		(tfl-steps tfl_fuel 30)
+		(length (tfl-cells tfl_fuel)))
+	'(0 1 2 3)))
+(assert-true "an engine shot open lets its energy cells go, never fewer" (and (> (first tfl_counts) 0) (every (const <=) (most tfl_counts) (rest tfl_counts))))
+(defq tfl_cell (first (tfl-cells tfl_fuel)) tfl_n (length (tfl-cells tfl_fuel)))
+(. tfl_fuel :blast (. tfl_fuel_mover :place tfl_cell) +tfl_20)
+(assert-eq "shot at, one is thrown, not dust" tfl_n (length (tfl-cells tfl_fuel)))
+(defq tfl_got (. tfl_fuel :collect (. tfl_fuel_mover :place tfl_cell)))
+(assert-true "flown through, taken" (and (> tfl_got 0) (= (- tfl_n tfl_got) (length (tfl-cells tfl_fuel))) (= 0 (. tfl_fuel :collect (const (doubles +double_0 (n2d 1000) +double_0))))))
+
 (bind '(tfl_wcells tfl_bcells) (slice (elem-get (get :masses tfl_still) +corvette_aft) +mass_wcells (+ +mass_wcells 2)))
 (each (lambda (cells) (each (lambda (&ignore) (elem-set cells (!) -1)) cells)) (list tfl_wcells tfl_bcells))
 (assert-eq "an engine cut off held as it is, whole" (+ (length (elem-get (elem-get (get :masses tfl_still) +corvette_engine0) +mass_wcells))
@@ -402,7 +426,7 @@
 	(map (lambda (type)
 			(defq hull (. (Hull-wreck :nil '("" "") 1 1) :build :nil))
 			(. hull :turret_loose 0 type tfl_stood tfl_0 tfl_0)
-			(. hull :blast (doubles +double_2 +double_0 +double_0) (if (= type +gun_main) (const (n2d 20)) +double_9))
+			(. hull :blast (doubles +double_2 +double_0 +double_0) (if (= type +gun_main) +tfl_20 +double_9))
 			(list (length (tfl-rungs hull)) (length (. hull :dusted))))
 		'(0 1 2)))
 (tfl-steps tfl_hull 120)

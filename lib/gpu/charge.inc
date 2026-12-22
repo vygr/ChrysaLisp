@@ -14,7 +14,8 @@
 ;
 ; (charge-bars) draws two, along the top of the view, one in from the
 ; left and one from the right, red to a quarter, amber to a half, green
-; over, dark where it is spent. They are boxes, lib/gpu/bolts.inc's
+; over, dark where it is spent; and a third if it is given, what is
+; gathered, not spent, in the middle, of a colour of its own. They are boxes, lib/gpu/bolts.inc's
 ; (bolt-verts), just in front of the eye, nearer than all else there is:
 ;
 ;	(. render :mesh +mesh_bar (bolt-verts) (first +bar_files))
@@ -40,7 +41,11 @@
 	;edges, pixels, and its colours
 	+bar_long (n2d 0.3) +bar_thick (n2d 7) +bar_in (n2d 18)
 	+bar_red (doubles +double_1 (n2d 0.1) (n2d 0.05)) +bar_amber (doubles +double_1 (n2d 0.6) (n2d 0.05))
-	+bar_green (doubles (n2d 0.15) +double_1 (n2d 0.25)) +bar_spent (doubles (n2d 0.07) (n2d 0.07) (n2d 0.09))
+	+bar_green (doubles (n2d 0.15) +double_1 (n2d 0.25)) +bar_held (doubles (n2d 0.2) (n2d 0.9) +double_1) +bar_spent (doubles (n2d 0.07) (n2d 0.07) (n2d 0.09))
+	;what of a bar each colour is, from and to, of a gun's, and of what is
+	;gathered
+	+bar_levels `'((,+double_0 ,+double_1/4 ,+bar_red) (,+double_1/4 ,+double_1/2 ,+bar_amber) (,+double_1/2 ,+double_1 ,+bar_green) (,+double_0 ,+double_1 ,+bar_spent))
+	+bar_gathered `'((,+double_0 ,+double_1 ,+bar_held) (,+double_0 ,+double_1 ,+bar_spent))
 	;a sight's arms, how far from its middle they begin, how long and how
 	;thick, pixels, and its colour
 	+sight_gap +double_10 +sight_arm (n2d 14) +sight_thick +double_2 +sight_colour (doubles (n2d 0.35) +double_1 (n2d 0.55))
@@ -77,16 +82,17 @@
 (defun charge-bars (levels mesh files lens eye right up forward pixel spread_x spread_y at)
 	; (charge-bars levels mesh files lens eye right up forward pixel spread_x spread_y at) -> draws
 	;two charges, 0 to 1, as bars along the top of the view, the first
-	;growing in from the left, the second from the right; pixel how big one
+	;growing in from the left, the second from the right, and a third if
+	;given in the middle, from its left; pixel how big one
 	;is at 1 from the eye, spread_x and spread_y half the view's width and
 	;height there, and at how far in front of it they are, no nearer than
 	;the view begins
 	(defq wx (* at spread_x) wy (* at spread_y) px (* at pixel) h (* px +bar_thick +double_1/2)
 		long (* +double_2 wx +bar_long) top (- wy (* px (+ +bar_in +bar_thick)))
 		ahead (nums-add eye (nums-scale forward at)) out (list))
-	(each (lambda (level s)
+	(each (lambda (level s rows)
 			;the edge the bar grows in from, and the way in
-			(defq edge (* s (- wx (* px +bar_in))))
+			(defq edge (if (= (!) 2) (* long +double_-1/2) (* s (- wx (* px +bar_in)))))
 			(each (lambda ((from to colour))
 					(defq a (* long from) b (* long (min to level)))
 					(if (eql colour +bar_spent) (setq a (* long level) b long))
@@ -97,9 +103,8 @@
 									(nums-add mid (nums-scale along +double_1/2))))
 								(list 'lens lens))
 							(list (list 'colour colour)) '() files))))
-				(list (list +double_0 +double_1/4 +bar_red) (list +double_1/4 +double_1/2 +bar_amber)
-					(list +double_1/2 +double_1 +bar_green) (list +double_0 +double_1 +bar_spent))))
-		levels (list +double_-1 +double_1))
+				rows))
+		levels (list +double_-1 +double_1 +double_-1) (list +bar_levels +bar_levels +bar_gathered))
 	out)
 
 (defun shot-vel (from to own speed)

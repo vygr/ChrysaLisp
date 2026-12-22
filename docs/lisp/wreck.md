@@ -125,6 +125,12 @@ of a floor drawn as boxes.
 	most, 7 m as built. A blast that reaches further is a missile's: most of
 	what it breaks is dust, where a shot's comes off as parts.
 
+*	`(. wreck :spare keys)`, the shapes of leaf, by their keys, that no blast
+	makes dust of, only throws, and that are never gone to make room for
+	more: what an app has more to do with. `(. wreck :take at reach keys)`
+	takes those of them loose within reach of a place, with no dust, and
+	says how many.
+
 *	`(. wreck :floor floor lost)`, has it a floor, `:t` as built: `:nil`,
 	in space, no plinth is made under a building, nothing is laid flat or
 	propped as it slows, what falls together lands on no ground, and no
