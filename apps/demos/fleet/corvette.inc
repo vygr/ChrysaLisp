@@ -37,11 +37,10 @@
 
 ;the hull's half widths, half depths and chamfers, a chamfer a bay
 ;across: the forward hull, the midships, the spine's trunk and the
-;engineering hull; the nose's share of the forward hull, up and across; how thick a wall is, and a
-;bulkhead's corner, and the inner bulkhead at a section's front end
+;engineering hull; the nose's share of the forward hull, up and across; how thick a wall is, and the inner bulkhead at a section's front end
 (defq +fore_half (n2d 18) +fore_deep (n2d 13) +mid_half (n2d 14) +mid_deep (n2d 11)
 	+trunk_half (n2d 4.5) +aft_half (n2d 15) +aft_deep (n2d 12) +nose_up (n2d 0.4615) +nose_across (n2d 0.4444)
-	+hull_thick (n2d 0.4) +hull_plate +double_2 +hull_collar +double_2)
+	+hull_thick (n2d 0.4) +hull_collar +double_2)
 
 ;the bridge's tower, where along it starts, how long, half wide and half
 ;deep; the bridge on it, its front's share of its back, up and across;
@@ -147,7 +146,7 @@
 	; (corvette-block ni nj half deep long decks sides rooms seed) -> block
 	;a section's block, its decks' tops up from its lower face, its rooms of
 	;the kinds rooms by the seed
-	(block-make ni nj half deep long +hull_thick +hull_plate decks +hull_collar +double_0 sides '(2 1 1) '(2 1 1)
+	(block-make ni nj half deep long +hull_thick decks +hull_collar +double_0 sides '(2 1 1) '(2 1 1)
 		(fit-rooms rooms seed) (const fit-strip) (const fit-deck)))
 
 (defun corvette-sections (seed)
@@ -219,7 +218,7 @@
 	;the world: its length up the station's axis, its back to the
 	;station's -y, where you start
 	(bind '(x y z) frame)
-	(list (nums-scale z (+ +port_up +port_half +berth_tall +dock_long))
+	(list (nums-scale z (+ +core_top +berth_tall +dock_long))
 		(quat-frame (nums-scale z +double_-1) (nums-scale y +double_-1))))
 
 (defun corvette-berths (frame)

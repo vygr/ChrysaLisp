@@ -270,12 +270,11 @@
 	+section_files ''("apps/demos/fleet/section_vertex.shader" "apps/demos/fleet/station_lit.shader")
 	+section_sun_files ''("apps/demos/fleet/section_sun.shader" "lib/gpu/shaders/sun_depth.shader")
 	;what can be wrecked of every vessel, ./hull_wreck.inc, one each, in
-	;the order of vessels, :nil till it is hit but for the ships', the docks'
-	;of its turrets alone, their meshes numbered from +hull_ids on; the
+	;the order of vessels, :nil till it is hit, their meshes numbered from
+	;+hull_ids on; the
 	;frame of each as it stands now, (at turn), and of its host,
-	;(guns-step); and of each design whose vessels are all alike one of it that
-	;is never hit, drawn for each of them that is not, (moulds-new), its
-	;tree and its wreck
+	;(guns-step); and of each design its tree, and how one is drawn till it is
+	;hit, (moulds-new)
 	+hull_files ''("apps/demos/fleet/block_vertex.shader" "apps/demos/fleet/station_lit.shader")
 	+hull_sun_files ''("apps/demos/fleet/block_sun.shader" "lib/gpu/shaders/sun_depth.shader")
 	+turret_files ''("apps/demos/fleet/turret_vertex.shader" "apps/demos/fleet/station_lit.shader")
@@ -344,7 +343,7 @@
 		(vec-cross-3d (nums-scale planet_way +double_-1) _) (nums-scale planet_way +double_-1))
 	station_turn (apply (const quat-axes-turn) station_frame) station_back (quat-conj station_turn)
 	fleet_at (corvette-berths station_frame) fleet_ships (map (const (lambda (&ignore) +ship_corvette)) fleet_at)
-	vessels (cat fleet_ships (list +ship_docks) (map! (# (if (= (% (!) +armed_every) 0) +ship_spoke +ship_bare)) '() 0 +ring_sections) (list +ship_solar +ship_solar))
+	vessels (cat fleet_ships (map! (# (if (= (% (!) 2) 0) +ship_dock +ship_clamp)) '() 0 +docks) (list +ship_berth) (map! (# (if (= (% (!) +armed_every) 0) +ship_spoke +ship_bare)) '() 0 +ring_sections) (list +ship_solar +ship_solar))
 	hulls :nil
 	;the planet of the seed: how far its middle is, in its radii, its pole,
 	;and how far round it is turned at the start; the time, 0 to 1 round,
@@ -585,32 +584,29 @@
 	; (vessel-places frame turn) -> ((at turn) ...)
 	;where each of vessels is and how it is turned, its frame's start and
 	;turn, in the station's frame (x y z) and its ring turned so far: each
-	;ship's, (corvette-berths), the station's for its docks, and each
+	;ship's, (corvette-berths), each module's of the docks, (dock-place),
+	;and the berth's, (berth-place), and each
 	;spoke's, turned with the ring, (spoke-place), and each solar wing's,
 	;turned to the sun, (solar-place)
-	(bind '(& y z) frame)
 	(cat (corvette-berths frame)
-		(list (list (const (doubles +double_0 +double_0 +double_0)) (quat-frame (nums-scale z +double_-1) y)))
+		(map! (# (dock-place frame (!))) '() 0 +docks) (list (berth-place frame))
 		(map! (# (spoke-place frame (+ turn (spoke-angle (!))))) '() 0 +ring_sections)
 		(solar-places frame)))
 
 (defun vessel-frames (places)
 	; (vessel-frames places) -> ((at turn) ...)
-	;the frame of each of vessels' wrecks, of its place: its sections', if
-	;it has any
-	(map (lambda (place kind) (if (elem-get *designs* kind) (vessel-frame place) place)) places vessels))
+	;the frame of each of vessels' sections, and so of its wreck, of its place
+	(map (const vessel-frame) places))
 
 (defun vessel-turns? (n)
 	; (vessel-turns? n) -> :t | :nil
 	;does vessel n turn with the ring
-	(defq design (elem-get *designs* (elem-get vessels n)))
-	(if design (elem-get design +design_turns)))
+	(elem-get (elem-get *designs* (elem-get vessels n)) +design_turns))
 
 (defun vessel-moves? (n)
 	; (vessel-moves? n) -> :t | :nil
 	;does vessel n move, as the solar wings do
-	(defq design (elem-get *designs* (elem-get vessels n)))
-	(if design (elem-get design +design_moves)))
+	(elem-get (elem-get *designs* (elem-get vessels n)) +design_moves))
 
 (defun skin-key (n k)
 	; (skin-key n k) -> key
@@ -621,7 +617,7 @@
 	; (vessels-solids) -> ((sections place turns) ...)
 	;every vessel, in the station's frame, as (Station-hulls) takes them,
 	;those of a design of the one list
-	(defq made (map (# (if %0 (vessel-solids ((elem-get %0 +design_sections) 0)) '())) *designs*))
+	(defq made (map (# (vessel-skins ((elem-get %0 +design_sections) 0))) *designs*))
 	(map (# (list (elem-get made %1) %0 (vessel-turns? (!)))) (vessel-places +hulls_frame +double_0) vessels))
 
 (defun wreck-new (n kind tree)
@@ -629,7 +625,7 @@
 	;a wreck of a design, its meshes numbered as wreck n's, of its tree
 	(defq design (elem-get *designs* kind))
 	(. (. (Hull-wreck render +hull_files (+ +hull_ids (* n +wreck_meshes)) +mesh_hull) :shots +bolt_reach) :build tree
-		(if design (elem-get design +design_pull)) (if design (elem-get design +design_held))))
+		(elem-get design +design_pull) (elem-get design +design_held)))
 
 (defun feet-find (kind tree)
 	; (feet-find kind tree)
@@ -639,51 +635,57 @@
 		(elem-set hull_feet kind (hull-feet tree (battery-ats (elem-get (elem-get *hosts* kind) +host_guns))))
 		(elem-set mouth_feet kind (hull-feet tree (map (# (frame-in %0 (vessel-frame (list +no_pull (quat-unity))))) ((elem-get (elem-get *designs* kind) +design_mouths)))))))
 
-(defun moulds-new (seed)
-	; (moulds-new seed)
-	;of each design of the station's own vessels one whole, its
-	;compartments by the seed, (tree wreck), moulds
-	(each (# (if %0 (. (second %0) :unmesh))) moulds)
+(defun mould-look (kind tree)
+	; (mould-look kind tree) -> ((mesh insts) ...)
+	;how a vessel of a design is drawn while none of it has been hit: its
+	;sections' looks, (block-look), as one, a mesh of instances for each
+	;shape, kept by the render
+	(defq look (list) id (+ +hull_ids (* (+ (length vessels) kind) +wreck_meshes)))
+	(each (# (each (lambda ((key insts))
+				(unless (defq of (some (# (if (eql (first %0) key) %0)) look)) (push look (setq of (list key (list)))))
+				(push (second of) insts))
+			(last %0)))
+		(third (rest (second tree))))
+	(map (lambda ((key insts))
+			(. render :mesh (+ id (!)) (apply (const cat) insts) (first +hull_files))
+			(list (+ +mesh_hull (find key +hull_keys)) (+ id (!))))
+		look))
+
+(defun moulds-new ()
+	; (moulds-new)
+	;of each design of vessel its tree, all of that design are copies of,
+	;and how one is drawn till it is hit, (mould-look), (tree look), moulds
 	(setq moulds (map (lambda (&ignore) :nil) *designs*))
-	(each! (lambda (kind)
-			(when (defq design (elem-get *designs* kind))
+	(each (lambda (kind)
+			(unless (elem-get moulds kind)
+				(defq design (elem-get *designs* kind))
 				(unless (defq mould (some (# (and %0 (eql (elem-get design +design_sections) (elem-get %1 +design_sections)) %0)) moulds *designs*))
-					(defq tree (vessel-tree ((elem-get design +design_sections) seed)))
+					(defq tree (vessel-tree ((elem-get design +design_sections) kind)))
 					(task-slice)
-					(setq mould (list tree (wreck-new (+ (length vessels) kind) kind (vessel-copy tree)))))
+					(setq mould (list tree (mould-look kind tree))))
 				(elem-set moulds kind mould)
 				(feet-find kind (first mould))))
-		(list vessels) (length fleet_ships) -1))
+		vessels))
 
-(defun wrecks-new (seed)
-	; (wrecks-new seed)
-	;the ships' hulls whole again, each its compartments by the seed, and
-	;every other vessel, not to be made till it is hit, and every turret on
-	;its host, the last ones' meshes let go of
+(defun wrecks-new ()
+	; (wrecks-new)
+	;every vessel whole again, not to be made till it is hit, and every
+	;turret on its host, the last ones' meshes let go of
 	(each (# (if %0 (. %0 :unmesh))) wrecks)
 	(setq wrecks_hit (list) spokes_broken (list) feet_gone (list) sections_open (map (lambda (&ignore) (list)) vessels) turrets_off (map (lambda (&ignore) (list)) vessels)
+		wrecks (map (lambda (&ignore) :nil) vessels)
 		hosts_reach (map (lambda (host)
-			(+ +turret_reach (reduce (const max) (map (# (vec-length (first (battery-mount %0)))) (elem-get (elem-get *hosts* host) +host_guns)) +double_0))) vessels))
-	(setq wrecks (map (lambda (&ignore)
-			(when (< (!) (length fleet_ships))
-				(defq ship (elem-get fleet_ships (!)) tree (vessel-tree ((elem-get (elem-get *designs* ship) +design_sections) (+ seed (!)))))
-				(feet-find ship tree)
-				(task-slice)
-				(wreck-new (!) ship tree)))
-		vessels))
-	(moulds-new seed))
+			(+ +turret_reach (reduce (const max) (map (# (vec-length (first (battery-mount %0)))) (elem-get (elem-get *hosts* host) +host_guns)) +double_0))) vessels)))
 
 (defun wreck-hit (n)
 	; (wreck-hit n) -> wreck
-	;the wreck of vessel n, live from the first it is hit: made if it is
-	;not yet, of its design's mould, and given what is round it, for what
+	;the wreck of vessel n, live from the first it is hit: made
+	;then of its design's mould, and given what is round it, for what
 	;comes loose of it to be knocked off: what stands still for one that
 	;does, what turns with the ring for one that does, the ring's sections
 	;at a spoke's foot too
 	(unless (find n wrecks_hit)
-		(unless (elem-get wrecks n)
-			(defq mould (elem-get moulds (elem-get vessels n)))
-			(elem-set wrecks n (wreck-new n (elem-get vessels n) (if mould (vessel-copy (first mould))))))
+		(elem-set wrecks n (wreck-new n (elem-get vessels n) (vessel-copy (first (elem-get moulds (elem-get vessels n))))))
 		(push wrecks_hit n)
 		(defq wreck (elem-get wrecks n) turns (vessel-turns? n) frame (elem-get (vessel-frames (vessel-places +hulls_frame +double_0)) n))
 		(. wreck :walls :station (. hulls :walls frame turns))
@@ -1253,7 +1255,7 @@
 	(each (lambda ((at turn) ship wreck)
 			(defq way (quat-vec3-rot turn (const (doubles +double_0 +double_0 +double_1))))
 			(each (lambda (mouth (d p))
-					(when (. wreck :there? d p)
+					(when (or (not wreck) (. wreck :there? d p))
 						(defq from (nums-add at (quat-vec3-rot turn mouth)))
 						(times +plume_glows
 							(defq k (n2d (inc (!))) far (* long (/ k (const (n2d +plume_glows)))))
@@ -1390,19 +1392,18 @@
 
 (defun vessel-draws (n vvals pvals pics files turret_files)
 	; (vessel-draws n vvals pvals pics files turret_files) -> draws
-	;vessel n as it is now: its wreck, or if it has none yet its design's
-	;mould where it is, (. hull :hull_draws)
-	(defq wreck (elem-get wrecks n) mould (elem-get moulds (elem-get vessels n)))
-	(if (or wreck mould)
-		(. (ifn wreck (second mould)) :hull_draws (cat vvals (list (list 'model (frame-model (elem-get wreck_frames n))))) pvals pics files turret_files)
-		'()))
+	;vessel n as it is now: its wreck, (. hull :hull_draws), or if it has
+	;none yet its design's look where it is, (mould-look)
+	(defq wreck (elem-get wrecks n) vals (cat vvals (list (list 'model (frame-model (elem-get wreck_frames n))))))
+	(if wreck
+		(. wreck :hull_draws vals pvals pics files turret_files)
+		(map (# (list %0 vals pvals pics files)) (second (elem-get moulds (elem-get vessels n))))))
 
 (defun station-vessels (vvals paints pics)
 	; (station-vessels vvals paints pics) -> draws
 	;the station's own vessels, painted or not, by its list of (paint-vals)
 	(apply (const cat) (map! (lambda (kind)
-			(defq design (elem-get *designs* kind))
-			(vessel-draws (!) vvals (elem-get paints (if (and design (elem-get design +design_white)) 1 0)) pics +hull_files +turret_files))
+			(vessel-draws (!) vvals (elem-get paints (if (elem-get (elem-get *designs* kind) +design_white) 1 0)) pics +hull_files +turret_files))
 		(list vessels) (length fleet_ships) -1)))
 
 (defun station-insts ()
@@ -1493,17 +1494,15 @@
 	;what throws the sun's shade as it stands now, but the ring: the
 	;station's parts, (station-parts), each its mesh, its model and its
 	;box, (lo hi), and the vessels, each of no mesh but its number n, a
-	;ship's box out +guns_reach more each way for its batteries, and one of
-	;no design, the docks, only once hit, of no box
+	;ship's box out +guns_reach more each way for its batteries
 	(cat (map (lambda ((mesh model)) (list mesh model (elem-get mesh_boxes mesh) :nil)) parts)
-		(filter (# (or (third %0) (find (last %0) wrecks_hit)))
-			(map (lambda (kind frame)
-					(defq n (!) box (if (defq design (elem-get *designs* kind)) (elem-get design +design_box)))
-					(and box (< n (length fleet_ships))
-						(setq box (list (nums-sub (first box) (const (doubles +guns_reach +guns_reach +guns_reach)))
-							(nums-add (second box) (const (doubles +guns_reach +guns_reach +guns_reach))))))
-					(list :nil (frame-model frame) box n))
-				vessels wreck_frames))))
+		(map (lambda (kind frame)
+				(defq n (!) box (elem-get (elem-get *designs* kind) +design_box))
+				(if (< n (length fleet_ships))
+					(setq box (list (nums-sub (first box) (const (doubles +guns_reach +guns_reach +guns_reach)))
+						(nums-add (second box) (const (doubles +guns_reach +guns_reach +guns_reach))))))
+				(list :nil (frame-model frame) box n))
+			vessels wreck_frames)))
 
 (defun sun-draws (sun_lens casters &optional insts)
 	; (sun-draws sun_lens casters [insts]) -> draws
@@ -1516,7 +1515,7 @@
 	(defq vvals (list (list 'sun_lens sun_lens)) near (sun-near-lens sun_lens) ships (length fleet_ships)
 		out (cat (if insts (guns-draws insts vvals '() '() +battery_sun_files) '()) (ring-sun-draws vvals near)))
 	(each (lambda ((mesh model box n))
-			(when (or (and insts n (>= n ships) (find n wrecks_hit)) (and box (sun-box? (mat4x4-mul near model) (first box) (second box))))
+			(when (or (and insts n (>= n ships) (find n wrecks_hit)) (sun-box? (mat4x4-mul near model) (first box) (second box)))
 				(cond
 					(mesh (push out (list (+ +mesh_part mesh) (cat (list (list 'model model)) vvals) '() '() +station_sun_files)))
 					(:t (if (< n ships) (setq out (cat out (guns-draws (elem-get guns_insts n) vvals '() '() +battery_sun_files))))
@@ -1725,9 +1724,9 @@
 	(setq name new_name eye (nums-add (nums-add (nums-scale planet_way (neg +start_up)) (nums-scale side +start_out))
 			(nums-scale across +start_across))
 		turn (quat-frame (vec-norm (nums-sub (nums-scale planet_way
-			(const (neg (+ +port_up +port_half +berth_tall (* +corvette_long +double_1/2))))) eye)) (const (doubles +double_0 +double_1 +double_0)))
+			(const (neg (+ +core_top +berth_tall (* +corvette_long +double_1/2))))) eye)) (const (doubles +double_0 +double_1 +double_0)))
 		spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
-	(when render (ring-new) (wrecks-new (rnd-name-seed (cat new_name " ships"))))
+	(when render (ring-new) (wrecks-new))
 	;the batteries of everything armed, each made the once as its farm's
 	;answer comes, (guns-come), :nil till then, its host the same in every
 	;battle
@@ -1834,6 +1833,7 @@
 	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (slice *turret_meshes* 0 +battery_meshes)))
 	(defq look (section-look) solids (section-solids look))
 	(setq ring_bases (section-bases look))
+	(moulds-new)
 	(setq ring_box (vec-bounds-box (apply (const cat) solids) 3)
 		hulls (Station-hulls part_meshes solids (vessels-solids) +stalk_wide (+ +spindle_half +stalk_near)))
 	(setq mesh_boxes (map (# (vec-bounds-box (nums-convert %0 (doubles)) (const (+ +station_vert_size 3))))

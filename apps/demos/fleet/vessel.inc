@@ -38,7 +38,7 @@
 ;each side, how long that is, how far proud of the hull it is and how much
 ;further in it goes
 (defq +way_check (doubles +double_1 (n2d 1.7) (n2d 2.3)) +scale_steps (n2d 2048) +scale_pack (n2d 4096)
-	+join_reach (n2d 0.3) +taper_keys `'(,+block_key :doorway :decking) +turned_keys `'(,+block_key)
+	+join_reach (n2d 0.3) +taper_keys `'(,+block_key :gusset :doorway :decking) +turned_keys `'(,+block_key :gusset)
 	+vessel_kind +double_1
 	+collar_half (n2d 1.5) +collar_proud (n2d 1.5) +collar_in +double_1/5
 	;an octagon's chamfer, of its half width
@@ -232,6 +232,28 @@
 	;each section's, (section-solids-of)
 	(map (const section-solids-of) sections))
 
+(defun section-walls (section)
+	; (section-walls section) -> ((centre :nil bound) ...)
+	;a section's hull as boxes to be walls to what is loose, (. hull
+	;:shapes): one, or if it tapers one a bay, as big as its smaller end,
+	;so none stands out past it into what is beside it
+	(enum-bind +sect section block at scales)
+	(enum-bind +block block ni wide deep long)
+	(defq bay (/ long (n2d ni)) wall (lambda (x half up across)
+			(list (nums-add at (doubles x +double_0 +double_0)) :nil (list :box half (* deep up) (* wide across)))))
+	(if scales
+		(map (lambda (s0 s1)
+				(bind '(up across) (nums-min (apply (const doubles) s0) (apply (const doubles) s1)))
+				(wall (* bay (+ (n2d (!)) +double_1/2)) (* bay +double_1/2) up across))
+			(most scales) (rest scales))
+		(list (wall (* long +double_1/2) (* long +double_1/2) +double_1 +double_1))))
+
+(defun vessel-skins (sections)
+	; (vessel-skins sections) -> ((runs extras walls) ...)
+	;each section as it is met, (section-solids-of), and as a wall,
+	;(section-walls)
+	(map (# (push (section-solids-of %0) (section-walls %0))) sections))
+
 (defun vessel-corners (sections)
 	; (vessel-corners sections) -> doubles
 	;every corner of a vessel's triangles, (vessel-solids), 3 numbers each
@@ -245,18 +267,12 @@
 	;joined
 	(defq masses (list) nodes (list) cuts (list) looks (list))
 	(each (lambda (section)
-			(defq id (n2d (inc (!))) storeys (section-nodes section id) keys (list) insts (list))
+			(defq id (n2d (inc (!))) storeys (section-nodes section id))
 			(bind '(lo hi) (section-box section))
 			(push masses (list (first lo) (third lo) (first hi) (third hi) (second lo) (second hi) +vessel_kind id))
 			(push nodes (list :mass '() 0 :nil :nil storeys))
 			(push cuts (section-cuts section))
-			;those of each shape together
-			(each (lambda ((key inst))
-					(unless (defq k (find key keys)) (setq k (length keys)) (push keys key) (push insts (list)))
-					(push (elem-get insts k) inst))
-				(block-seen storeys :t))
-			(push looks (map (lambda (key insts)
-				(list key (nums-convert (apply (const cat) (if (eql key +block_key) (wreck-join insts '(0 2)) insts)) (floats)))) keys insts)))
+			(push looks (look-floats (block-look storeys '(0 2)))))
 		sections)
 	(bind '(keys names flat snames) (wreck-tree nodes cuts))
 	(each (# (push %0 (floats) %1)) flat looks)
@@ -379,6 +395,6 @@
 		'() 0 n))
 
 ;module
-(export-symbols '(vessel-frame box-far section-nodes section-scales vessel-section section-box section-solids-of vessel-solids vessel-corners vessel-tree vessel-joints vessel-held vessel-copy
+(export-symbols '(vessel-frame box-far section-nodes section-scales vessel-section section-box section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-joints vessel-held vessel-copy
 	vessel-box vessel-ring vessel-tube vessel-collar vessel-piece vessel-plate))
 (env-pop)

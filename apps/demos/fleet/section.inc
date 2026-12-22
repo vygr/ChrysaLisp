@@ -72,7 +72,7 @@
 	;a section's block of hull, furnished with compartments of the kinds
 	;rooms by a seed, or bare, its skin the same either way
 	(block-make +section_ni +section_nj +ring_half_wide +ring_half_deep +section_long
-		(const (n2d 0.6)) +double_6 (map! (# (+ +ring_half_deep (* (n2d (- (!) 1)) +section_deck))) '() 0 3) (const (* +collar_long (/ +section_out +ring_radius))) +collar_more
+		(const (n2d 0.6)) (map! (# (+ +ring_half_deep (* (n2d (- (!) 1)) +section_deck))) '() 0 3) (const (* +collar_long (/ +section_out +ring_radius))) +collar_more
 		+kind_windows '(3 1 1) '(2 1 2) (if rooms (fit-rooms rooms seed)) (if rooms (const fit-strip)) (if rooms (const fit-deck))))
 
 ;the bays of a section's inner face under its spoke, numbered as its
@@ -100,17 +100,17 @@
 	(nums-add (nums-add (nums-scale x (* r (cos a))) (nums-scale y (* r (sin a)))) (nums-scale z (third at))))
 
 (defun section-look ()
-	; (section-look) -> (inst ...)
+	; (section-look) -> ((key (inst ...)) ...)
 	;the first section of the ring as it is drawn while it is whole: its
 	;leaves that are seen then, joined, (wreck-join), along the axis alone:
 	;round it they bend, and up it a wall's narrow as they go in, so one as
 	;tall as two would have its paint laid a hair off theirs
-	(wreck-join (block-seen (block-storeys (section-block) +double_0 +double_1)) '(2)))
+	(block-look (block-storeys (section-block) +double_0 +double_1) '(2)))
 
 (defun section-solids (look)
 	; (section-solids look) -> (doubles ...)
 	;the first section as what may be met, for a hull, lib/physics/hull.inc:
-	;the triangles of its look, (section-look), bent round as they are
+	;the triangles of the panels of its look, (section-look), bent round as they are
 	;drawn, in the station's frame with the ring not turned, those of each
 	;+section_solid round together, and its collar's
 	(defq solids (map! (const list) '() 0 (const (+ 1 (n2i (ceil (/ +section_long +section_solid)))))))
@@ -123,7 +123,7 @@
 					(inc (n2i (floor (/ (+ (first at) (* (first dims) +double_1/2)) +section_solid))))))
 			(each (# (push (elem-get solids k) (elem-get corners %0)))
 				'(0 2 6 0 6 4 1 3 7 1 7 5 0 1 5 0 5 4 2 3 7 2 7 6 0 1 3 0 3 2 4 5 7 4 7 6)))
-		look)
+		(some (# (if (eql (first %0) +block_key) (second %0))) look))
 	(map (# (apply (const cat) %0)) (filter (const nempty?) solids)))
 
 (defun section-bases (look)
@@ -137,7 +137,7 @@
 				(list (list :mass '() 0 :nil :nil (block-storeys block +double_0 +double_1)))
 				(list (block-cuts block +double_0))))
 			(task-slice)
-			(each (# (push %0 (floats) (list (list +block_key (nums-convert (apply (const cat) look) (floats)))))) masses)
+			(each (# (push %0 (floats) (look-floats look))) masses)
 			(list keys names '() masses snames))
 		+section_uses))
 

@@ -20,15 +20,15 @@
 (each (lambda (name mesh)
 		(assert-eq (cat name ": whole triangles") 0 (% (length mesh) (* 3 tfl_stride)))
 		(assert-eq (cat name ": every triangle turned as its normal says") 0 (mesh-misturned (nums-convert mesh (doubles)) tfl_stride)))
-	'("spindle" "hub" "port" "clamp") (station-meshes))
+	'("spindle" "hub") (station-meshes))
 
 ;the station's parts
 (defq tfl_parts (map (const first) (station-parts tfl_frame +double_1)))
 (defun tfl-count (part)
 	; (tfl-count part) -> num
 	(length (filter (# (= %0 part)) tfl_parts)))
-(assert-list-eq "one spindle, hub and port, a clamp a berth" (list 1 1 1 +clamps)
-	(map tfl-count (list +part_spindle +part_hub +part_port +part_clamp)))
+(assert-list-eq "one spindle and hub" (list 1 1)
+	(map tfl-count (list +part_spindle +part_hub)))
 
 ;how thick a blast door is, half how deep the corvette's forward hull, and
 ;how far a missile's blast reaches and twice that, metres; and how many
@@ -51,13 +51,15 @@
 			(+ sum (* (elem-get size i) (elem-get size j))))
 		(filter (# (eql (elem-get %0 +built_name) name)) leaves) +double_0))
 (each (lambda ((name ni nj wide deep long decks more))
-		(defq block (block-make ni nj wide deep long +double_1/2 +double_2 decks +double_2 more +kind_windows '(2 1 1) '(2 1 1))
+		(defq block (block-make ni nj wide deep long +double_1/2 decks +double_2 more +kind_windows '(2 1 1) '(2 1 1))
 			cut (/ (* +double_2 wide) (n2d nj)) floors (+ (length decks) 3) x0 (const (n2d 100)) storeys (block-storeys block x0 +double_1)
 			leaves (tfl-leaves storeys) same (# (< (abs (- %0 %1)) tfl_near))
 			lo (doubles x0 (neg more) (- (neg wide) more)) hi (doubles (+ x0 long) (+ (* +double_2 deep) more) (+ wide more)))
 		(assert-true (cat name ": its sides whole") (same (tfl-area leaves :side 0 1) (* +double_2 long (- (* +double_2 deep) (* +double_2 cut)))))
 		(assert-true (cat name ": its outer faces whole") (same (tfl-area leaves :shell 0 2) (* +double_4 long (- wide cut))))
 		(assert-true (cat name ": its chamfers whole") (same (tfl-area leaves :chamfer 0 2) (* +double_4 long cut (sqrt +double_2))))
+		(assert-true (cat name ": its ends whole, a gusset half its box") (same (+ (tfl-area leaves :end 1 2) (* (tfl-area leaves :fill 1 2) +double_1/2))
+			(- (* +double_4 (+ (* wide deep) (* (+ wide more) (+ deep more)))) (* +double_4 cut cut))))
 		(assert-true (cat name ": no leaf out of it") (every (# (and (every (# (>= %0 (- %1 tfl_near))) (elem-get %0 +built_lo) lo)
 			(every (# (<= %0 (+ %1 tfl_near))) (elem-get %0 +built_hi) hi))) leaves))
 		(assert-eq (cat name ": a section a bay") (* floors (+ (* 2 (+ ni nj)) (* ni nj)))
@@ -360,6 +362,25 @@
 (tfl-steps tfl_still 60)
 (assert-list-eq "a shot reaches the section it is at" (list +corvette_fore) tfl_reached)
 (assert-true "and takes parts of that one alone" (every (# (if (find (!) tfl_reached) (< %1 %0) (= %0 %1))) tfl_was (tfl-standing tfl_still)))
+;the docks: a module held by the core, a clamp's arm and pad through it
+;alone, the berth by the core's top; each module in its eighth of the
+;way round, so none is in the next; a clamp's pad where a ship docks; and
+;a clamp shot off at its root leaves the module, and the module shot
+;about has its other sections as they were
+(each (lambda ((name kind held))
+		(defq design (elem-get *designs* kind))
+		(assert-list-eq (cat "what the core holds of " name) held (map (const nempty?) (vessel-held (vessel-tree ((elem-get design +design_sections) 1)) (first (elem-get design +design_held))))))
+	(list (list "a module" +ship_dock '(:t)) (list "a clamp's" +ship_clamp '(:t :nil :nil)) (list "the berth" +ship_berth '(:t))))
+(assert-true "a module in its eighth of the way round" (every (lambda ((x & z)) (<= (abs z) (+ (* x (- (sqrt +double_2) +double_1)) tfl_near)))
+	(partition (vessel-corners (dock-sections 0)) 3)))
+(assert-true "a clamp's pad where a ship's collar comes to" (< (abs (- (first (second (elem-get (elem-get *designs* +ship_clamp) +design_box)))
+	(- (vec-length (slice (first (second (corvette-berths (list +station_x +station_y +station_z)))) 0 2)) +dock_long))) +double_1/10))
+(defq tfl_clamp (. (. (Hull-wreck :nil '("" "") 1000 0) :shots +double_9) :build (vessel-tree (clamp-sections 1)) :nil (elem-get (elem-get *designs* +ship_clamp) +design_held))
+	tfl_clamp_was (tfl-standing tfl_clamp))
+(. tfl_clamp :blast (doubles (const (n2d 95)) +double_0 +double_0) +double_9)
+(tfl-steps tfl_clamp 60)
+(assert-true "a bolt at its arm takes parts of that and no more of the module" (and (< (second (tfl-standing tfl_clamp)) (second tfl_clamp_was)) (= (first (tfl-standing tfl_clamp)) (first tfl_clamp_was))))
+
 ;a solar wing: its mast held by the spindle, each array by the one before
 ;it, all four faced to the sun; an array cut from the one inside it goes
 ;with those outside it, whole; and a bolt breaks a few panels, no more
@@ -460,9 +481,10 @@
 ;what comes loose of a ship meets the station and the ships as walls: a
 ;plate thrown at the pad of the clamp its ship is docked at, edge on, on
 ;its corner, flat and spinning, is never in it, and goes back off it
-(defq tfl_solids (list (vessel-solids (corvette-sections 5))))
+(defq tfl_solids (map (# (vessel-skins ((elem-get (elem-get *designs* %0) +design_sections) 5))) (list +ship_corvette +ship_dock +ship_clamp)))
 (defq tfl_hulls (Station-hulls (station-meshes) (section-solids (section-look))
-		(map (# (list (first tfl_solids) %0 :nil)) (corvette-berths +hulls_frame)) +tfl_40 (const (n2d 1000)))
+		(cat (map (# (list (first tfl_solids) %0 :nil)) (corvette-berths +hulls_frame))
+			(map! (# (list (elem-get tfl_solids (inc (% (!) 2))) (dock-place +hulls_frame (!)) :nil)) '() 0 +docks)) +tfl_40 (const (n2d 1000)))
 	tfl_frame (vessel-frame (second (corvette-berths +hulls_frame)))
 	tfl_pad (nums-scale (vec-norm (doubles +double_1 +double_1 +double_0)) (+ +port_radius +clamp_out)) tfl_picks (list))
 (each (lambda (x) (each (lambda (y) (each (lambda (z) (push tfl_picks (doubles x y z))) (list +double_-1 +double_0 +double_1))) (list +double_-1 +double_0 +double_1)))
@@ -485,6 +507,9 @@
 (each (lambda ((name turn spin))
 		(defq hull (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) world (get :world hull) mover (. world :mover))
 		(. hull :walls :station (. tfl_hulls :walls tfl_frame :nil))
+		(times +docks
+			(defq n (+ (!) (inc +clamps)))
+			(times (length (elem-get (get :skins tfl_hulls) n)) (. hull :walls (sym (str n "_" (!))) (. tfl_hulls :ship_walls n (!) tfl_frame))))
 		(. hull :blast (doubles (const (n2d 65)) +tfl_deep +double_0) +double_9)
 		;the widest for how thin it is of what came off, a panel of the
 		;skin or a deck, alone

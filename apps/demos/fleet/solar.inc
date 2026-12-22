@@ -61,7 +61,7 @@
 	;a wing's mast, then its arrays, inner first
 	(defq from (- +spindle_radius +double_2) half (* +mast_wide +double_1/2) mast (- +solar_from from) long (/ (- +solar_to +solar_from) (n2d +arrays)))
 	(cat (list (vessel-section
-			(block-make +mast_ni 3 half half mast (const (n2d 0.4)) +double_2 '() +double_1/2 +double_0 +kind_hull '(2 1 1) '(2 1 1)
+			(block-make +mast_ni 3 half half mast (const (n2d 0.4)) '() +double_1/2 +double_0 +kind_hull '(2 1 1) '(2 1 1)
 				(fit-rooms '(:stores) seed) (const fit-strip) (const fit-deck))
 			(doubles from +double_0 +double_0) :nil
 			(vessel-ring (- mast (const (n2d 1.5))) mast (+ half +double_1) (+ half +double_1) (* half (const (n2d 0.6))) (const (n2d 1.5)) +kind_red)))

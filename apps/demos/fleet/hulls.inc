@@ -35,9 +35,8 @@
 ;deep a hollow of one is filled, and of a section, all of it; the cells
 ;of the worlds
 (defq +hulls_vert (+ +station_vert_size 3) +hulls_stalk_vert 7 +hulls_deep +double_1/2 +hulls_full (n2d 1000) +hulls_cell (n2d 100) +hulls_stalk (n2d 300)
-	;which are drums about the station's axis, and how square to it a face
-	;of one that is a side is
-	+hulls_drums `'(,+part_spindle ,+part_hub ,+part_port) +hulls_side +double_1/2
+	;how square to the station's axis a face of a drum that is a side is
+	+hulls_side +double_1/2
 	+hulls_frame `'(,+station_x ,+station_y ,+station_z))
 
 (defun ring-turned (p turn)
@@ -87,7 +86,7 @@
 	; (Station-hulls meshes solids ships wide long) -> hulls
 	;the station of its parts' meshes, (station-meshes), the ring's sections
 	;of the first's solids, (section-solids), the vessels, each its
-	;design's sections' solids, (vessel-solids), its place, (at turn), and
+	;design's sections, (vessel-skins), its place, (at turn), and
 	;does it turn with the ring, and the stalk so wide, from the spindle's
 	;top so long down
 	(defq still (Hulls +hulls_cell) turning (Hulls +hulls_cell) gone (Hulls +hulls_cell) sections (list) skins (list) made (list)
@@ -95,9 +94,7 @@
 		section (Hull solids +hulls_full)
 		stalk (nums-convert (bolt-verts 6) (doubles)) round (* wide +double_1/2)
 		;the walls of what is still and of what turns
-		shapes (map (lambda (mesh hull)
-				(if (find (!) +hulls_drums) (apply (const cat) (map (const drum-walls) (mesh-solids mesh +hulls_vert))) (. hull :shapes)))
-			meshes hulls)
+		shapes (map (# (apply (const cat) (map (const drum-walls) (mesh-solids %0 +hulls_vert)))) meshes)
 		walls (list) walls_turning (list))
 	(each (lambda ((mesh model))
 			(defq turns (= mesh +part_hub) world (if turns turning still) id (. world :put (elem-get hulls mesh) model))
@@ -109,8 +106,8 @@
 	;each design's hulls made the once
 	(each (lambda ((sections place turns))
 			(unless (defq of (some (# (if (eql (first %0) sections) (second %0))) made))
-				(push made (list sections (setq of (map (lambda ((runs extras))
-					(list (Hull (cat runs extras) +hulls_deep) (. (Hull runs +hulls_deep) :shapes))) sections)))))
+				(push made (list sections (setq of (map (lambda ((runs extras walls))
+					(list (Hull (cat runs extras) +hulls_deep) walls)) sections)))))
 			(defq frame (vessel-frame place) model (frame-model frame))
 			(push skins (map (lambda ((hull shapes)) (list (. (if turns turning still) :put hull model) hull shapes frame turns model)) of)))
 		ships)

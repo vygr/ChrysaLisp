@@ -152,7 +152,8 @@
 
 ;the shapes that are no boxes, each one side of a thing many sided, or a
 ;brace across a bay: an engine's bell, a twelfth of it, out from its foot
-;at its axis's side, and its plasma; and a brace from corner to corner
+;at its axis's side, and its plasma; what fills a corner
+;of a bulkhead; and a brace from corner to corner
 
 (defun bell-size (throat mouth thick long)
 	; (bell-size throat mouth thick long) -> doubles
@@ -196,6 +197,15 @@
 		(list (doubles +double_0 +double_0 +double_0) (doubles +double_1 u +double_0) (doubles +double_0 t +double_0) (doubles +double_1 +double_1 +double_0)
 			(doubles +double_0 +double_0 +double_1) (doubles +double_1 u +double_1) (doubles +double_0 t +double_1) (doubles +double_1 +double_1 +double_1)))))
 
+(defun gusset-faces ()
+	; (gusset-faces) -> faces
+	;what fills a corner of a bulkhead, (block-gusset), three cornered, a
+	;unit thick, its square corner's sides along y and z
+	(defq near (map (# (doubles +double_0 (first %0) (second %0))) (list (list +double_0 +double_0) (list +double_1 +double_0) (list +double_0 +double_1)))
+		far (map (# (nums-add %0 +station_x)) near))
+	(cat (list (cat (list +kind_hull) near) (cat (list +kind_hull) far))
+		(map (lambda (i j) (list +kind_hull (elem-get near i) (elem-get near j) (elem-get far j) (elem-get far i))) '(0 1 2) '(1 2 0))))
+
 ;an engine's bell: its radius at its throat and its mouth, how thick and
 ;how long, and the shapes that are no boxes, each its name and its mesh
 (defq +bell_throat (n2d 4.2) +bell_mouth (n2d 5.8) +bell_thick (n2d 0.4) +bell_long (n2d 9))
@@ -203,6 +213,7 @@
 (defq *shapes* (list
 		(list :bell (shape-solid-faces *bell_size* (bell-faces +bell_throat +bell_mouth +bell_thick +bell_long)))
 		(list :plasma (shape-faces (const (doubles +double_1 +double_1 +double_1)) (plasma-faces 12)))
+		(list :gusset (shape-faces (const (doubles +double_1 +double_1 +double_1)) (gusset-faces)))
 		(list :brace (shape-solid-faces (const (doubles +double_1 +double_1 +double_1)) (brace-faces (const (n2d 0.08)))))))
 
 (defun fit-keys ()

@@ -39,7 +39,7 @@
 		s0 (vessel-scales (:z own)) s1 (vessel-scales (:w own)) s (mix s0 s1 (:x position)))
 	;a face inside by where it is on its leaf; an engine's plasma, how far
 	;along it; a bulkhead; a side wall, its ports a row along the middle of
-	;it, a name by how far up the hull it is; an upper or a lower face; and
+	;it, those of a bulkhead too, not of a wall's edge, a name by how far up the hull it is; an upper or a lower face; and
 	;a chamfer
 	(defq along (:x stood) round (:z l) plain (if (or (< kind 1.5) (and (> kind 8.5) (< kind 9.5))) 0.0 kind) row (floor (:y start)))
 	(cond
@@ -47,6 +47,8 @@
 			(setq along (if (> (abs (:x normal)) 0.9) (:z l) (:x l)))
 			(if (< (abs (:y normal)) 0.9) (setq round (:y l))))
 		((and (> kind 6.5) (< kind 7.5)) (setq along (:x position)))
+		((and (> (abs (:x n0)) 0.9) (< (abs (- kind 1.0)) 0.5) (< (:x whole) (:z whole)))
+			(setq along (:z stood) round (+ (* port_high (+ row 0.5)) (- (:y l) (* 0.5 (:y whole))))))
 		((> (abs (:x n0)) 0.9) (setq along (:y stood) round (:z stood) kind plain))
 		((> side 0.9)
 			(setq round (:y stood))

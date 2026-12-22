@@ -9,9 +9,9 @@
 ; pieces flanged where they join, so it breaks into them; the sections,
 ; ./section.inc's, turning with the hub for a 1 g at the rim. Over the ring two solar wings, each
 ; turned about its mast to face the sun as near as it can, and on the
-; spindle's top, where the stalk ends, the docking port: a drum, a berth
-; on its top for a ship nose on along the axis and four clamps round its
-; side, each for a ship nose on out across it, five ships at most.
+; spindle's top, where the stalk ends, the docks, ./dock.inc: a berth
+; for a ship nose on along the axis and four clamps, each for a ship nose
+; on out across it, five ships at most.
 ;
 ; All of members, lib/mesh/member.inc, and sweeps along paths,
 ; lib/mesh/sweep.inc, as Trench's ring and Drive's furniture: each corner
@@ -27,13 +27,13 @@
 (import "lib/mesh/member.inc")
 
 ;a corner of the station's, a solid's, lib/mesh/solid.inc, and its marks,
-;(station-marks); and its parts, each a mesh of (station-meshes) of
-;./station_guns.inc, in the order (station-parts) numbers them; and of its
+;(station-marks); and its parts, each a mesh of (station-meshes),
+;in the order (station-parts) numbers them; and of its
 ;spokes, vessels of their own, ./spoke.inc, every which one is armed
 (enums +station_vert +solid_vert_size
 	(enum along d kind))
 (enums +part 0
-	(enum spindle hub port clamp))
+	(enum spindle hub))
 (defq +armed_every 3)
 
 ;the kinds of face, as the station's pixel shader knows them: plain hull,
@@ -60,10 +60,6 @@
 ;the wreck of a section of the ring is cut, ./section.inc
 (defq +hull_round +double_4)
 
-;the bulkhead warning livery's rim round a hatch or a dock's mouth: how far
-;proud of it, how long, and how far in from its end
-(defq +rim_more (n2d 0.4) +rim_long (n2d 1.2) +rim_in (n2d 0.1))
-
 ;the spindle, its radius and half height; the hub, its radius and half
 ;height; the spokes, one to each section, how wide round and how deep
 ;along the axis, how many sections each, and how much bigger the flange
@@ -71,13 +67,13 @@
 (defq +spindle_radius (n2d 45) +spindle_half (n2d 320) +hub_radius (n2d 120) +hub_half (n2d 60)
 	+spoke_wide (n2d 20) +spoke_deep (n2d 30) +spoke_pieces 3 +flange_more +double_2)
 
-;the docking port on the spindle's top: its drum, its radius, half height
-;and how far up its middle is; the berth on its top, its radius and how
-;tall; the clamps round its side, how many, how far out from it they
-;reach, how wide round and deep along the axis, and the pad each ends in,
-;how wide and how thick
-(defq +port_radius (n2d 70) +port_half (n2d 25) +port_up (n2d 340) +berth_radius (n2d 22) +berth_tall (n2d 14)
-	+clamps 4 +clamp_out (n2d 40) +clamp_wide (n2d 12) +clamp_deep (n2d 18) +pad_wide (n2d 30) +pad_thick +double_4)
+;the docks round the spindle's top, ./dock.inc: how far out the corners
+;of the eight sides of them are, half as high as they are and how far up
+;their middle is, the top of the spindle there; the berth on that, its
+;radius and how tall; the clamps, how many and how far out from the
+;corners they reach
+(defq +port_radius (n2d 70) +port_half (n2d 25) +port_up (n2d 340) +core_top (+ +port_up +port_half) +berth_radius (n2d 22) +berth_tall (n2d 14)
+	+clamps 4 +clamp_out (n2d 40))
 
 ;the solar wings: how far up, where each starts and ends out from the
 ;axis, how wide and how thin, and their masts' width
@@ -156,14 +152,6 @@
 					(list d drop kind from round))))
 		pts))
 
-(defun station-rim (s at way radius sides up)
-	; (station-rim s at way radius sides up)
-	;the bulkhead warning livery round the end at at of a tube, of radius
-	;and sides, the way way into it: a red band just in from its end, its
-	;ends inside the tube, so a red ring shows round it
-	(member-tube s (nums-add at (nums-scale way +rim_in)) (nums-add at (nums-scale way (+ +rim_in +rim_long)))
-		(+ radius +rim_more) sides up +kind_red (const station-marks)))
-
 (defun station-spoke-from ()
 	; (station-spoke-from) -> (from long)
 	;where a spoke starts out from the axis, in the hub, and how long each
@@ -178,51 +166,18 @@
 		+station_y +kind_hull (const station-marks))
 	(station-solid s))
 
-(defun station-spindle-into (s)
-	; (station-spindle-into s)
-	;the spindle, into the solid s
-	(member-tube s (nums-scale +station_z (neg +spindle_half)) (nums-scale +station_z +spindle_half) +spindle_radius 16
-		+station_y +kind_hull (const station-marks)))
-
 (defun station-spindle ()
 	; (station-spindle) -> floats
+	;the spindle, up through the middle of the docks, their core
 	(defq s (solid-make))
-	(station-spindle-into s)
-	(station-solid s))
-
-(defun station-port-into (s)
-	; (station-port-into s)
-	;the docking port's drum on the spindle's top, eight sided, a corner
-	;each eighth round from x, and the berth on its top for a ship nose on
-	;along the axis, its mouth rimmed in the bulkhead warning livery, into
-	;the solid s, its batteries' tubs ./station_guns.inc's
-	(defq top (+ +port_up +port_half))
-	(member-tube s (nums-scale +station_z (- +port_up +port_half)) (nums-scale +station_z top) +port_radius 8
+	(member-tube s (nums-scale +station_z (neg +spindle_half)) (nums-scale +station_z +core_top) +spindle_radius 16
 		+station_y +kind_hull (const station-marks))
-	(member-tube s (nums-scale +station_z (- top +double_2)) (nums-scale +station_z (+ top +berth_tall)) +berth_radius 8
-		+station_y +kind_dock (const station-marks))
-	(station-rim s (nums-scale +station_z (+ top +berth_tall)) (nums-scale +station_z +double_-1) +berth_radius 8 +station_y))
-
-(defun station-clamp-into (s way)
-	; (station-clamp-into s way)
-	;a clamp of the docking port, out its way, a unit across the axis, from
-	;its drum's side, and the pad at its end a ship docks nose on to, the
-	;bulkhead warning livery round it, a red band just in from its face,
-	;as (station-rim), into the solid s
-	(defq at (nums-scale +station_z +port_up) end (+ +port_radius +clamp_out))
-	(member-box s (nums-add at (nums-scale way (- +port_radius +double_2))) (nums-add at (nums-scale way end))
-		+clamp_wide +clamp_deep +station_z +kind_hull (const station-marks))
-	(member-box s (nums-add at (nums-scale way (- end +pad_thick))) (nums-add at (nums-scale way end))
-		+pad_wide (* +clamp_deep +double_2) +station_z +kind_dock (const station-marks))
-	(member-box s (nums-add at (nums-scale way (- end +rim_in +rim_long))) (nums-add at (nums-scale way (- end +rim_in)))
-		(+ +pad_wide (* +rim_more +double_2)) (+ (* +clamp_deep +double_2) (* +rim_more +double_2)) +station_z +kind_red (const station-marks)))
-
-(defun station-clamp ()
-	; (station-clamp) -> floats
-	;a clamp of the docking port, out along x, (station-clamp-into)
-	(defq s (solid-make))
-	(station-clamp-into s +station_x)
 	(station-solid s))
+
+(defun station-meshes ()
+	; (station-meshes) -> (floats ...)
+	;the parts' meshes, in the order (station-parts) numbers them
+	(list (station-spindle) (station-hub)))
 
 (defun station-turned (frame a &optional out)
 	; (station-turned frame a [out]) -> mat4
@@ -250,8 +205,4 @@
 	;(station-meshes) and its model: the hub turned as far as the time has
 	;turned it, the rest fixed
 	(defq turn (* seconds +ring_turn) out (list (list +part_spindle (station-turned frame +double_0)) (list +part_hub (station-turned frame turn))))
-	(push out (list +part_port (station-turned frame +double_0)))
-	;the clamps between the solar wings
-	(times +clamps
-		(push out (list +part_clamp (station-turned frame (* +double_2pi (/ (+ (n2d (!)) +double_1/2) (n2d +clamps)))))))
 	out)

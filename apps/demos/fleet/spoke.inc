@@ -16,7 +16,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/fleet/vessel.inc")
-(import "apps/demos/fleet/station_guns.inc")
+(import "apps/demos/fleet/battery.inc")
 
 ;its sections, in the order of (spoke-sections)
 (enums +spoke 0
@@ -29,11 +29,11 @@
 (env-push)
 
 ;its bays round the ring and along the axis, how high a deck is near
-;enough, how thick a wall and a bulkhead's corner, and its flanges: how
+;enough, how thick a wall, and its flanges: how
 ;much more than its hull each way, how far in they go, and how much
 ;further down than a chamfer; and the red band, how far down and how
 ;proud of the flange
-(defq +spoke_ni 4 +spoke_nj 7 +spoke_deck (n2d 7) +spoke_thick (n2d 0.4) +spoke_plate +double_2
+(defq +spoke_ni 4 +spoke_nj 7 +spoke_deck (n2d 7) +spoke_thick (n2d 0.4)
 	+flange_in +double_1/2 +flange_over +double_1/2 +band_down (n2d 1.2) +band_out (n2d 0.4)
 	;what is in each section, inner first
 	+spoke_rooms ''((:stores :waiting) (:waiting :desks) (:desks :lounge :waiting)))
@@ -59,7 +59,7 @@
 		decks (map! (# (+ cut (* tall (/ (n2d (!)) (n2d n))))) '() 1 n) high (+ cut +flange_over))
 	(map (lambda (rooms)
 			(vessel-section
-				(block-make +spoke_ni +spoke_nj (* +spoke_deep +double_1/2) deep +spoke_wide +spoke_thick +spoke_plate decks +spoke_thick +double_0
+				(block-make +spoke_ni +spoke_nj (* +spoke_deep +double_1/2) deep +spoke_wide +spoke_thick decks +spoke_thick +double_0
 					+kind_windows '(1 1 1) '(1 1 1) (fit-tower rooms (+ seed (!))) (const fit-strip) (const fit-deck))
 				(doubles (* +spoke_wide +double_-1/2) (neg (+ from (* long (+ (n2d (!)) +double_1/2)))) +double_0) :nil
 				(cat (spoke-ring (neg deep) (- high deep) +flange_more +flange_in +kind_hull)
@@ -104,7 +104,7 @@
 ;middle of its outer section's two faces along the axis
 (defq *spoke_guns* (map (lambda (way)
 		(bind '(from long) (station-spoke-from))
-		(station-row (doubles (* +spoke_deep +double_1/2 way) (neg (+ from (* long (+ (n2d +spoke_outer) +double_1/2)))) +double_0)
+		(battery-row (doubles (* +spoke_deep +double_1/2 way) (neg (+ from (* long (+ (n2d +spoke_outer) +double_1/2)))) +double_0)
 			(doubles way +double_0 +double_0) +gun_point))
 	(list +double_1 +double_-1)))
 

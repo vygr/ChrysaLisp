@@ -77,6 +77,12 @@
 ;ways round, either side, a turn's least lift is the most of
 (defq +yaw_ways 72 +yaw_way (/ +double_2pi (n2d +yaw_ways)) +clear_margin (n2d 0.3) +clear_near (n2d 0.2))
 
+(defun battery-row (at up type)
+	; (battery-row at up type) -> row
+	;a row of a host's table, (battery-mount), of a place, metres, the way
+	;it stands out, a unit, and a type
+	(cat (map (# (n2i (* %0 +double_10))) at) (map (# (n2i (* %0 (const (n2d 1000))))) up) (list type)))
+
 (defun battery-facing (up)
 	; (battery-facing up) -> quat
 	;the turn of a battery's mount on its host, standing out of it the way
