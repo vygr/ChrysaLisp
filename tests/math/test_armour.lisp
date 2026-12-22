@@ -209,12 +209,23 @@
 				(< (abs (- (first hit) +ta_20)) +double_1/2))))
 	'("whole" "live") (list ta_whole ta_live))
 
-;and blasted, a section of its roof broken into its panels, each has a box
-;as thin as it is, turned as it lies, (wreck-fit), not one as deep as its
-;slope is high
+;and blasted, its roof comes loose as its panels and slabs, no bay of it as
+;one thing, (:apart?), each panel in a box as thin as it is, turned as it
+;lies, (wreck-fit), not one as deep as its slope is high
 (. ta_live :blast (doubles ta_x ta_low +double_5) +double_8)
-(each (# (wreck-break ta_live %0 :nil)) (filter (# (= (first (elem-get (get :recs ta_live) %0)) +rung_floor)) (get :moving ta_live)))
+(assert-true "no bay of a shed's roof moves as one" (notany (# (= (first (elem-get (get :recs ta_live) %0)) +rung_floor)) (get :moving ta_live)))
 (defq ta_panels (filter (# (and %0 (= (first %0) +rung_leaf) (starts-with "sheet" (first (first (elem-get %0 +rec_groups)))))) (get :recs ta_live)))
 (assert-true "a shed's roof blasted comes apart in panels" (nempty? ta_panels))
 (assert-true "each in a box of its own turn, as thin as it is"
 	(every (# (and (elem-get %0 +rec_lay) (< (reduce (const min) (elem-get %0 +rec_dims)) +double_1/10))) ta_panels))
+
+;a missile goes past a leaf loose however long it is, a bolt meets it
+(defq ta_flown (City-wreck ta_plan :nil '() 10000000) ta_over (doubles +ta_20 (const (n2d 60)) +ta_20))
+(. ta_flown :make-tree (list ta_shed) (tree-load (string-stream (parts-tree-str ta_plan (list ta_shed) (first (parts-building ta_plan (list ta_shed)))))))
+(. ta_flown :blast (doubles ta_x ta_low +double_5) +double_8)
+(defq ta_leaf (some (# (and (= (first (elem-get (get :recs ta_flown) %0)) +rung_leaf) (> (reduce (const max) (elem-get (elem-get (get :recs ta_flown) %0) +rec_dims)) +double_3) %0)) (get :moving ta_flown)))
+(assert-true "a leaf over 3 m long loose" ta_leaf)
+(each (# (elem-set (. (. (get :world ta_flown) :mover) :place ta_leaf) (!) %0)) ta_over)
+(. (get :world ta_flown) :step (const (n2d 0.001)))
+(assert-true "a bolt meets it" (. ta_flown :aim (nums-sub ta_over (nums-scale ta_on +ta_20)) ta_on +ta_far))
+(assert-true "a missile goes on by" (not (. ta_flown :aim (nums-sub ta_over (nums-scale ta_on +ta_20)) ta_on +ta_far :t)))

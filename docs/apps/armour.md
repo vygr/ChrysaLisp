@@ -202,8 +202,10 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   there, its body's once it has moved, for a body is 3% smaller than its part,
   `(wreck-bbox)`. A panel of a shed's roof, 5 cm thick and laid to its slope, has
   a box as thin as it is and turned as it lies, `(wreck-fit)`, so it comes to
-  rest flat. Each heard as a grain of the collapse,
-  `media/sounds/impacts/collapse.wav`, from a place in it at random, from its
+  rest flat, and a bay of the roof comes loose as its sheets and slabs, `(.
+  wreck :apart?)`, which have only air between them. Each heard as a grain of
+  the collapse, `media/sounds/impacts/collapse.wav`, from a place in it at
+  random, from its
   side and the quieter the further off: what a blast broke the longer and
   louder the more, to 2.5 s, from the blast; what crashes, meeting what it
   falls on or into, its velocity jolted more than 3 m/s in a step, `(. wreck
@@ -295,8 +297,11 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   `(far-aim)`, some 0.2 ms a shot. A building opened is met by its walls, slabs
   and panels as they are drawn, `(wreck-stood-aim)`, not the boxes round a
   storey or a bay, and a shed by its walls and the slopes of its roof. A
-  building not yet broken breaks as one near does.
-  The walker cannot pass through what stands: a ball round its body ahead
+  building not yet broken breaks as one near does. A shot goes off on what it
+  meets, `(bolts-fly)`: if what it was aimed at has gone by the time it is there
+  it flies on to what is behind. What it hits it breaks, wherever on it,
+  `+blast_on`. The walker cannot pass through what stands: a ball round its body
+  ahead
   of it meets a building whole or a part still in its building, `(. wreck
   :crash)`, and it pushes through at 1.5 m/s at most, what it meets broken by a
   blast every 0.3 s, as a shot breaks it; a thud as it first meets a building
@@ -364,8 +369,9 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   what one does there: 33 bolts from full, in 4.8 s held down, and back in 3
   once they stop, 5 missiles, and back in 11, a quarter of a second apart at
   least; the two are bars along the top of the view. A missile, the walker's or
-  a machine's, flies past a fallen piece shorter than 2.5 m, in the air or at
-  rest, and leaves, as it is aimed and as it goes, but meets a section or more
+  a machine's, flies past a fallen piece shorter than 2.5 m, or a single panel or
+  slab however long, or a small piece of a machine, in the air or at rest, and
+  leaves, as it is aimed and as it goes, but meets a section or more
   and all that stands, `(wreck-aim-parts)`; nothing shot meets the smoke, dust,
   sparks, shards or fire, nor another shot. The walker's shots fly through the
   trees and street lamps, whose heads are as high as its guns, the sight clear

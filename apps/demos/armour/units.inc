@@ -340,15 +340,17 @@
 				(. unit :parts)))
 		(. this :remove unit))
 
-	(defmethod :aim_bit (from way far)
-		; (. units :aim_bit from way far) -> :nil | (along bit)
+	(defmethod :aim_bit (from way far &optional small)
+		; (. units :aim_bit from way far [small]) -> :nil | (along bit)
 		;the first of the pieces of those blown up that a way meets before
-		;far, as (:aim)
+		;far, as (:aim), past those no side of which is as long as small, if
+		;given, as a missile goes past a building's, (. wreck :aim_small)
 		(defq best :nil)
 		(each (lambda (bit)
 				(enum-bind +piece bit at turn (box lo hi))
 				(defq to (nums-sub from at) along (neg (nums-dot to way)))
-				(when (and (< (- (nums-dot to to) (* along along)) (const (* +unit_bit +unit_bit))) (< (neg +unit_bit) along (+ far +unit_bit)))
+				(when (and (or (not small) (>= (reduce (const max) (nums-sub hi lo)) small))
+						(< (- (nums-dot to to) (* along along)) (const (* +unit_bit +unit_bit))) (< (neg +unit_bit) along (+ far +unit_bit)))
 					(defq back (quat-conj turn) s (ray-box (quat-vec3-rot back to) (quat-vec3-rot back way) lo hi (if best (first best) far)))
 					(if s (setq best (list s bit)))))
 			(get :bits this))

@@ -393,8 +393,8 @@
 (. wt_wreck :blast wt_low +double_10)
 (wt-run wt_wreck 240)
 ;a missile's aim, past the small: of the pieces at rest, each looked at
-;from above, one shorter than (:aim_small) looked past, one longer
-;met, this tower's leaves small and its sections not
+;from above, a leaf or one shorter than (:aim_small) looked past, a
+;section met
 (defq wt_small 0 wt_big 0 wt_down (doubles +double_0 +double_-1 +double_0) wt_world (get :world wt_wreck))
 (each (lambda (rec)
 		(when (and rec (not (elem-get rec +rec_mass)) (eql (elem-get rec +rec_state) :still))
@@ -402,7 +402,7 @@
 				top (. wt_world :cast at wt_down +double_10 +double_0 (const (bit-mask +type_part +type_ground +type_whole))))
 			(when (and top (= (first top) (!)))
 				(defq past (. wt_wreck :aim at wt_down +double_10 :t))
-				(if (< (reduce max (elem-get rec +rec_dims)) (. wt_wreck :aim_small))
+				(if (or (= (first rec) +rung_leaf) (< (reduce max (elem-get rec +rec_dims)) (. wt_wreck :aim_small)))
 					(if (or (not past) (> (first past) (second top))) (++ wt_small) (setq wt_small -1000))
 					(if (and past (= (first past) (second top))) (++ wt_big) (setq wt_big -1000))))))
 	(get :recs wt_wreck))
@@ -443,3 +443,15 @@
 (. wt_seen :blast (doubles +double_6 +double_4 +double_0) +double_3)
 (wt-run wt_seen 2)
 (assert-true "one that lost a wall by its leaves" (> (wt_drawn wt_seen) (* wt_floors wt_perim)))
+
+;a section loose hit at its corner, further from its middle than the blast
+;breaks, broken as it is what was hit, not only pushed
+(defq wt_hit_one (Wt-wreck))
+(. wt_hit_one :make-tree (list wt_mass) wt_tree)
+(. wt_hit_one :blast wt_low +double_7)
+(defq wt_one_loose (some (# (and (= (first (elem-get (get :recs wt_hit_one) %0)) +rung_wall) %0)) (get :moving wt_hit_one)))
+(assert-true "a section knocked loose" wt_one_loose)
+(defq wt_one_rec (elem-get (get :recs wt_hit_one) wt_one_loose) wt_one_mover (. (get :world wt_hit_one) :mover))
+(. wt_hit_one :blast (nums-add (. wt_one_mover :place wt_one_loose) (quat-vec3-rot (slice (elem-get (get :spins wt_one_mover) wt_one_loose) 3 7)
+	(nums-scale (elem-get wt_one_rec +rec_dims) +double_1/2))) +double_3)
+(assert-true "hit at its corner is broken" (nql wt_one_rec (elem-get (get :recs wt_hit_one) wt_one_loose)))

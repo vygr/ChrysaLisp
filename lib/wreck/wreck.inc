@@ -178,7 +178,7 @@
 	;how far across a square of the ground drawn as one far off is, (wreck-cell)
 	+far_cell (n2d 128) +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
 	+gravity (doubles +double_0 (n2d -9.8) +double_0) +still_spin (doubles +double_0 +double_0 +double_0)
-	+blast_reach (n2d 7) +blast_break (n2d 0.5) +blast_shake (n2d 1.8) +blast_speed (n2d 18) +blast_lift (n2d 0.4)
+	+blast_reach (n2d 7) +blast_break (n2d 0.5) +blast_on (n2d 0.3) +blast_shake (n2d 1.8) +blast_speed (n2d 18) +blast_lift (n2d 0.4)
 	+break_section (n2d 6) +break_piece (n2d 9)
 	;how sharp a jolt, of its velocity in a step, is a crash heard, (:crashed)
 	+crash_jolt (n2d 3)
@@ -622,7 +622,8 @@
 	; (wreck-wake this thing rec vel [turn])
 	;a thing awake and falling, a velocity added to what it has, at rest
 	;none, and a spin if said, else none, the wreck's gravity, (:gravity),
-	;and what it meets to turn it
+	;and what it meets to turn it. A section that is no one solid thing,
+	;(:apart?), goes as its leaves, each with that velocity
 	(defq world (get :world this) mover (. world :mover) was (elem-get rec +rec_state))
 	(if (eql was :still) (wreck-dirty this rec))
 	(wreck-unrubble this rec)
@@ -640,7 +641,9 @@
 	;for a piece new made, nothing yet on it
 	(unless (find was '(:moving :new :falling)) (wreck-went this thing))
 	;once among those that move, though it is pushed again
-	(unless (eql was :moving) (push (get :moving this) thing)))
+	(unless (eql was :moving)
+		(push (get :moving this) thing)
+		(and (within (first rec) +rung_section) (. this :apart? rec) (. this :break thing))))
 
 (defun wreck-whole-key (b n)
 	; (wreck-whole-key b n) -> num
@@ -2125,8 +2128,14 @@
 					(nand since (eql (elem-get rec +rec_state) :moving) (>= (elem-get rec +rec_moved) since)))
 				;how far it is, a whole, a storey or a patch from its box, so
 				;one fallen whole is reached where it is hit, not only near
-				;its middle, the smaller from its middle
+				;its middle, the smaller from its middle, but one the blast is
+				;on, what was hit, however far from its middle, a shed's roof 4 m
+				;over its, is broken, never only pushed
 				(defq far (if (within (first rec) +rung_whole) (wreck-box-near this thing rec at) (vec-dist at (. mover :place thing))) d (/ far reach))
+				(and (>= d +blast_break) (= from +double_0) (within (first rec) +rung_small)
+					(< far (+ (* (vec-length (elem-get rec +rec_dims)) +double_1/2) +blast_on))
+					(< (wreck-box-near this thing rec at) +blast_on)
+					(setq far +double_0 d +double_0))
 				(cond
 					;gone over already, or not yet come to
 					((< far from))
@@ -2354,8 +2363,8 @@
 	;how far along a way the first part of the types of mask is: what stands
 	;as built by its leaves, (wreck-stood-aim), looked for the once, as the
 	;way first goes into a box of it; what has fallen, moving or at rest, by
-	;its box, but if small is given a piece no longer than that, or of a
-	;tree's leaves. Each not met looked past from its far side, at most
+	;its box, but if small is given a leaf, however long, a shed's panel
+	;7 m, a piece no longer than that, or of a tree's leaves. Each not met looked past from its far side, at most
 	;+aim_past of them; one of no record yet, or none now, met
 	(defq world (get :world this) recs (get :recs this) along +double_0 out :nil n 0 stood :nil)
 	(while (and (< n +aim_past) (< along far)
@@ -2371,7 +2380,7 @@
 				(bind '(lo hi) (. world :aabb thing))
 				(defq span (ray-span from way lo hi))
 				(setq along (+ (if span (max at (second span)) at) +aim_skip) n (inc n)))
-			((and small (or (. this :leafy? (elem-get rec +rec_kind)) (< (reduce max (elem-get rec +rec_dims)) small)))
+			((and small (or (= (first rec) +rung_leaf) (. this :leafy? (elem-get rec +rec_kind)) (< (reduce max (elem-get rec +rec_dims)) small)))
 				(setq along (+ at (vec-length (elem-get rec +rec_dims))) n (inc n)))
 			(:t (setq out at n +aim_past))))
 	out)
@@ -2491,6 +2500,19 @@
 		;same when it comes near again; :nil the ground or a plinth, which
 		;never go
 		(if (defq got (. (get :whole_bodies this) :find o)) (wreck-whole-key (first got) (second got))))
+
+	(defmethod :apart? (rec)
+		; (. wreck :apart? rec) -> :t | :nil
+		;does a section come loose as its leaves, not as one thing: one of
+		;leaves with nothing between them, a slope metres over its ceiling,
+		;is no solid, and would turn and lie as if there were: never, as
+		;built
+		:nil)
+
+	(defmethod :break (thing)
+		; (. wreck :break thing) -> :t | :nil
+		;a thing a rung down, by no blast, (wreck-break)
+		(wreck-break this thing :nil))
 
 	(defmethod :break_own (thing rec blast)
 		; (. wreck :break_own thing rec blast) -> wreck

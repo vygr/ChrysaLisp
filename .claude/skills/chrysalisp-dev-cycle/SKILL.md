@@ -635,7 +635,10 @@ is done:
 	which is more than it looks: everything under `gui/` and
 	`service/gui/`, `lib/consts/symbols.inc`, the fonts, the host
 	program, and whatever the GUI itself imports, which includes
-	`lib/cwb/doc.inc` by way of `lib/image/cwb.inc`. A function added to
+	`lib/cwb/doc.inc` by way of `lib/image/cwb.inc`, and
+	`lib/math/vector.inc` by way of `lib/image/jpg.inc`, which every 3D
+	demo stands on: `ray-box` moved there stopped Armour so, 2026-12-22,
+	on a desktop from before. A function added to
 	one of those is `symbol_not_bound` in an app opened on the old
 	desktop. Before saying "open the app again", list what changed since
 	the desktop came up, `git diff --stat` and what is not committed, and

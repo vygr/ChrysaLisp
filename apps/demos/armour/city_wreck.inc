@@ -385,6 +385,14 @@
 
 	(defmethod :leaf_verts (key) (leaf-corners key))
 
+	(defmethod :apart? (rec)
+		;a bay of a shed's roof, its sloped sheets metres over its ceiling's
+		;slabs
+		(defq slot (elem-get rec +rec_slot))
+		(and (= (first rec) +rung_floor)
+			(defq keys (elem-get (elem-get (get :details this) (elem-get slot +slot_det)) +det_keys))
+			(some (lambda ((k & &)) (if (leaf-corners (elem-get keys k)) :t)) (partition (second slot) 3))))
+
 	(defmethod :felled_kind (kind) (if (= kind +kind_head) +kind_head_dark kind))
 
 	(defmethod :fixed_key (o)

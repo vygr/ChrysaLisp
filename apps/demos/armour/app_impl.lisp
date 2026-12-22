@@ -46,9 +46,10 @@
 ;fast, when it was launched, turn 1 or -1 the way it spins, its gun's,
 ;where it is sent and from where, how fast then and how long it takes,
 ;(arc-to), what it was aimed at, missile :t if one, a machine's, its
-;unit and its gun, and its trail
+;unit and its gun, its trail, and fuse :t if it goes off where it was
+;sent, as one at a machine does, else only on what it meets, (bolts-fly)
 (enums +bolt 0
-	(enum at vel born turn to from vel0 took best missile foe trail))
+	(enum at vel born turn to from vel0 took best missile foe trail fuse))
 ;a shot of the walker's in the air, (shot-out): the building it was
 ;sent at, where it lands, how far it reaches and when it lands; one that
 ;landed on a building before its sub-objects came, (hit-at): their job,
@@ -1132,20 +1133,22 @@
 		(setq s (+ s +aim_step)))
 	best)
 
-(defun aim-at (eye way &optional past)
-	; (aim-at eye way [past]) -> :nil | (along whole)
+(defun aim-at (eye way &optional past far)
+	; (aim-at eye way [past far]) -> :nil | (along whole)
 	;how far along a way from the eye the first object of the world it
 	;meets is, and if a building whole, (b n id), (. wreck :aim), or one
 	;not an object of the world, far off, (far-aim), or the ground itself
 	;if that is nearer, found again where it was last thought to be, as it
-	;rises and falls, (city-height); past the small in the air if asked
-	(defq hit (. wreck :aim eye way +aim_far past) down (neg (second way)))
-	(if (defq far (far-aim eye way (if hit (first hit) +aim_far))) (setq hit far))
+	;rises and falls, (city-height); past the small in the air if asked, and no further than
+	;far, +aim_far if not given
+	(setd far +aim_far)
+	(defq hit (. wreck :aim eye way far past) down (neg (second way)) whole (far-aim eye way (if hit (first hit) far)))
+	(if whole (setq hit whole))
 	(when (> down +double_0)
 		(defq along (/ (- (second eye) (city-height plan (first eye) (third eye))) down))
 		(times 3 (setq along (/ (- (second eye) (city-height plan (+ (first eye) (* (first way) along))
 			(+ (third eye) (* (third way) along)))) down)))
-		(and (< along +aim_far) (or (not hit) (< along (first hit))) (setq hit (list along :nil))))
+		(and (< along far) (or (not hit) (< along (first hit))) (setq hit (list along :nil))))
 	hit)
 
 (defun walker-seen? (from to)
@@ -1213,7 +1216,7 @@
 		(when (and mark (not missile))
 			(defq on (nums-scale vel (/ +double_1 +bolt_speed)))
 			(setq hit (aim-at from on) took (/ (if hit (first hit) +aim_far) +bolt_speed) to (nums-add from (nums-scale vel took))))
-		(push bolts (list from vel seconds (n2d gun) to from vel took (if hit (second hit)) missile :nil +double_0))
+		(push bolts (list from vel seconds (n2d gun) to from vel took (if hit (second hit)) missile :nil +double_0 (and mark missile :t)))
 		(and hit (not mark) (shot-out to (second hit) (if missile +missile_reach) (+ seconds took)))
 		(cond
 			(missile (sfx-play launch_sound :pan (* (n2d gun) +gun_pan)))
@@ -1498,7 +1501,7 @@
 					;a bolt goes on to what is behind
 					(unless missile
 						(defq hit (aim-at from way) took (/ (if hit (first hit) +aim_far) pace) to (nums-add from (nums-scale vel took)) best (if hit (second hit))))
-					(push bolts (list from vel seconds (if (> (rnd-unit) +double_1/2) +double_1 +double_-1) to from vel took best missile foe +double_0))
+					(push bolts (list from vel seconds (if (> (rnd-unit) +double_1/2) +double_1 +double_-1) to from vel took best missile foe +double_0 missile))
 					(setq heard from)))
 			(gun-shot unit what))
 		(cond
@@ -1849,23 +1852,26 @@
 
 (defun bolts-fly (seconds dt)
 	;the bolts and missiles flown on, straight or on an arc, never steered:
-	;each lands where it was aimed, unless it meets something on the way, a
-	;live building's part, one falling too, a machine, or a piece of one
-	;blown up, looked for from where it was a frame before; a missile's
+	;each goes off on what it meets, as it is then, a live building's part,
+	;one falling too, a machine, or a piece of one blown up, and if what it
+	;was aimed at has gone by then, a wall an earlier one took, flies on to
+	;what is behind or the ground, (aim-at), never off in the air there; but
+	;one with a fuse, a missile at a machine or a machine's, where it was
+	;sent. It is looked for from where it was a frame before; a missile's
 	;trail left behind its tail, (arc-trail); a machine's the same, but
 	;that it may meet the walker, and does no other machine harm; a missile,
 	;its own or theirs, flies on past what is small, (. wreck :aim), and the
 	;walker's through the trees and lamps, which its guns are as high as
 	;and beside, the sight over them, and lands on one only if aimed at it
 	(setq bolts (filter (lambda (bolt)
-			(enum-bind +bolt bolt born to from vel0 took best missile foe)
-			(defq was (elem-get bolt +bolt_at) pull (if missile +missile_fall) t (min took (- seconds born)) at (arc-at from vel0 pull t) gone (vec-dist at was)
-				way (if (> gone +double_0) (nums-scale (nums-sub at was) (/ +double_1 gone))) met (if way (. wreck :aim was way gone missile (not foe)))
+			(enum-bind +bolt bolt born to from vel0 took best missile foe fuse)
+			(defq was (elem-get bolt +bolt_at) pull (if missile +missile_fall) age (- seconds born) t (if fuse (min took age) age) at (arc-at from vel0 pull t) gone (vec-dist at was)
+				way (if (> gone +double_0) (nums-scale (nums-sub at was) (/ +double_1 gone))) met (if way (if (> t took) (aim-at was way missile gone) (. wreck :aim was way gone missile (not foe))))
 				;a machine's own shot is past it, and may meet the walker
 				struck (if way (. units :aim was way (if met (first met) gone) (if foe (first foe))))
 				on_me (and foe way (walker-met was way (if struck (first struck) (if met (first met) gone))))
 				;or a piece of one blown up, nearer
-				bit (if way (. units :aim_bit was way (if struck (first struck) (if met (first met) gone)))))
+				bit (if way (. units :aim_bit was way (if struck (first struck) (if met (first met) gone)) (if missile (. wreck :aim_small)))))
 			(elem-set bolt +bolt_at at) (elem-set bolt +bolt_vel (arc-vel vel0 pull t))
 			(cond
 				(on_me
@@ -1880,10 +1886,12 @@
 					(setq to (nums-add was (nums-scale way (first struck))))
 					(if missile (missile-hit to :nil seconds foe) (unit-struck (second struck) to way seconds foe))
 					:nil)
-				((or met (>= t took))
+				((or met (and fuse (>= t took)))
 					(if met (setq to (nums-add was (nums-scale way (first met))) best (second met)))
 					(if missile (missile-hit to best seconds foe) (bolt-hit to best seconds foe))
 					:nil)
+				;gone as far as a shot goes
+				((> (vec-dist from at) +aim_far) :nil)
 				(missile
 					(defq puffs (list))
 					(elem-set bolt +bolt_trail (arc-trail puffs from vel0 pull t dt (elem-get bolt +bolt_trail) seconds +missile_long +trail_apart +trail_specks +trail_size))

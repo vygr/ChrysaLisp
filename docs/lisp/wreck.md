@@ -87,14 +87,18 @@ of a floor drawn as boxes.
 	is then baked round them, turned as they lie, `(bound-bake)`. `:nil`, as
 	built, for one that does.
 
+*	`(. wreck :apart? rec) -> :t | :nil`, does a section come loose as its
+	leaves, not as one thing: one with nothing between them, a shed's sheets
+	metres over its ceiling, is no solid. `:nil`, as built.
+
 *	`(. wreck :leafy? kind)`, `(. wreck :pole? kind)` and
 	`(. wreck :felled_kind kind)`, of trees and posts: what is green dust, what
 	is no tree, and what a piece turns to once it is down.
 
 *	`(. wreck :aim_small) -> double`, how long a fallen piece may be and a
 	missile's aim, `(. wreck :aim from way far :t)`, look past it, flying or
-	at rest, as it does a tree's leaves: 2.5 m, Armour's leaves but not its
-	sections. What stands as built it always meets.
+	at rest, as it does a tree's leaves and any leaf loose, however long: 2.5
+	m. A section, and what stands as built, it always meets.
 
 *	`(. wreck :gravity gravity [pull])`, its gravity, a vector, `+gravity`,
 	down, as built, Armour's; none, `(doubles 0 0 0)`, in space; and a pull
