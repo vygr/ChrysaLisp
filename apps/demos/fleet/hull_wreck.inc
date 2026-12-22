@@ -3,10 +3,9 @@
 ; ./block.inc, each a mass of its own, laid end to end along x in one
 ; frame, joined where a red collar is. Nothing pulls on it and it has no
 ; floor: what comes loose drifts off as it was thrown. The turrets on it,
-; ./turret.inc, are each a mass of their own that stands on a bay of a
-; block, or on the station, which is no blocks: one shot at, or whose bay
-; has gone, is made live where it stands and as it is turned then,
-; (:turret_open), and with nothing under it comes loose, (:turret_loose).
+; ./turret.inc, or on the station, which is no blocks, are no part of it
+; till one is shot at or its bay has gone: then it is a mass of its own that
+; comes loose, whole, as it is turned then, (:turret_loose).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/fleet/fittings.inc")
@@ -19,7 +18,7 @@
 
 (defun hull-keys ()
 	; (hull-keys) -> (key ...)
-	(cat (list +block_key) (map (const first) +fittings) +turret_keys))
+	(cat (list +block_key) (map (const first) +fittings) +turret_leaves))
 
 ;the shapes of its leaves by their keys, in the order of their meshes, the
 ;kind of it, how far off a thing is let go of, and how long a piece a
@@ -29,7 +28,7 @@
 (defun hull-meshes ()
 	; (hull-meshes) -> (floats ...)
 	;the shapes its leaves are of, in the order of +hull_keys, but its
-	;turrets', whose own come after them, (turret-part-meshes)
+	;turrets', whose own come after them, *turret_meshes*
 	(cat (list (block-leaf-mesh)) (map (const second) (fit-meshes))))
 
 (defun hull-tree (blocks)
@@ -78,25 +77,22 @@
 	;library asks for far off, of which it has none, the first; made live
 	;by (:build)
 
-	(def this :blocks 0 :turrets (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_keys))))
+	(def this :blocks 0 :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
 
 	(defmethod :aim_small () +hull_small)
 
 	(defmethod :leaf_verts (key)
-		(if (defq k (find key +turret_keys)) (elem-get *turret_corners* k)))
+		(if (defq k (find key +turret_leaves)) (elem-get *turret_mesh_corners* k)))
 
 	(defmethod :anchors (mass)
 		; (. hull :anchors mass) -> (p ...)
 		;the cells of a block held from outside it: each wall cell of its
 		;ends whose fellow across the joint stands; an end of the ship's own
-		;all of it that stands; and of a turret, what of its base is there,
-		;till it is loose
+		;all of it that stands; and none of a turret's, which is loose
 		(bind '(perim floors wcells & ni nj d &ignore) mass)
-		(defq masses (get :masses this) out (list) blocks (get :blocks this) turret (>= d blocks) near_by (if (> d 0) (third (elem-get masses (dec d))))
+		(defq masses (get :masses this) out (list) blocks (get :blocks this) near_by (if (> d 0) (third (elem-get masses (dec d))))
 			far_by (if (< d (dec blocks)) (third (elem-get masses (inc d)))))
-		(and turret (nql (third (some (# (if (= (second %0) d) %0)) (get :turrets this))) :t)
-			(times perim (if (/= (elem-get wcells (!)) -1) (push out (!)))))
-		(times (if turret 0 floors)
+		(times (if (< d blocks) floors 0)
 			(defq row (* (!) perim))
 			(times nj
 				(defq far (+ row ni nj -1 (neg (!))) near (+ row ni ni nj (!)))
@@ -133,30 +129,21 @@
 		(defq walls (length wcells))
 		(/= (if (< p walls) (elem-get wcells p) (elem-get bcells (- p walls))) -1))
 
-	(defmethod :turret_open (row type places)
-		; (. hull :turret_open row type places) -> hull
-		;the turret of a row of its host's table made live, standing as it is
-		;now, its storeys at places, (at turn) each
+	(defmethod :turret_loose (row type places vel spin)
+		; (. hull :turret_loose row type places vel spin) -> hull
+		;the turret of a row of its host's table come off it, whole, its
+		;base, its house and its guns at places, (at turn) each, as they are
+		;now, so fast and turning so
 		(bind '(ms tree) (turret-tree type places (n2d (+ +turret_ids row)) +hull_kind))
-		(push (get :turrets this) (list row (length (get :masses this)) :nil))
-		(. this :make-tree ms tree))
-
-	(defmethod :turret_loose (row vel spin)
-		; (. hull :turret_loose row vel spin) -> hull
-		;what stands yet of a turret live, nothing under it now, let go of as
-		;it is, so fast and turning so, once
-		(when (defq turret (some (# (if (= (first %0) row) %0)) (get :turrets this)))
-			(unless (third turret)
-				(elem-set turret 2 :t)
-				(bind '(& & wcells bcells &ignore) (elem-get (get :masses this) (second turret)))
-				(defq things (list) recs (get :recs this))
-				(each (# (or (= %0 -1) (find %0 things) (push things %0))) (cat wcells bcells))
-				(each (# (if (defq rec (elem-get recs %0)) (wreck-wake this %0 rec vel spin))) things)))
+		(defq d (length (get :masses this)))
+		(. this :make-tree ms tree)
+		(defq thing (first (third (elem-get (get :masses this) d))))
+		(wreck-wake this thing (elem-get (get :recs this) thing) vel spin)
 		this)
 
 	(defmethod :hull_draws (vals pvals pics files turret_files)
 		; (. hull :hull_draws vals pvals pics files turret_files) -> draws
-		;this frame's draws of it, (:draws), its turrets' parts by shaders of
+		;this frame's draws of it, (:draws), its turrets' by shaders of
 		;their own, as their shapes are the station's
 		(defq turrets_from (get :turret_mesh this))
 		(map (# (if (>= (first (first %0)) turrets_from) (push (most %0) turret_files) %0))

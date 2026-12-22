@@ -72,8 +72,8 @@
 	(erange battery +battery_meshes)
 	;the shapes of the leaves of the ships' hulls, hull_wreck.inc
 	(erange hull (length (hull-meshes)))
-	;and their turrets' parts, turret.inc, next after them
-	(erange turret (length *turret_parts*)))
+	;and their turrets come loose, turret.inc, next after them
+	(erange turret +battery_meshes))
 
 ;the frame's sizes, the min and max buttons
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
@@ -564,7 +564,7 @@
 	(setq wrecks (map (lambda (&ignore)
 			(defq tree (if (< (!) (length fleet_ships)) (hull-tree (corvette-blocks (+ seed (!))))))
 			(and tree (not hull_feet) (setq hull_feet (hull-feet tree *corvette_block_ats*)))
-			(. (Hull-wreck render +hull_files (+ +hull_ids (* (!) +wreck_meshes)) +mesh_hull) :build tree))
+			(. (. (Hull-wreck render +hull_files (+ +hull_ids (* (!) +wreck_meshes)) +mesh_hull) :shots +bolt_reach) :build tree))
 		armed_hosts)))
 
 (defun hull-vals (frame)
@@ -573,41 +573,39 @@
 	(list (list 'model (frame-model frame)) (list 'hull_mid +fore_deep)
 		(list 'hull_cut (const (/ (* +double_2 +fore_half) (n2d 7)))) (list 'hull_step +hull_round)))
 
-(defun turret-open (n row b)
-	; (turret-open n row b)
+(defun turret-loose (n row b &optional blast)
+	; (turret-loose n row b [blast])
 	;a battery of host n shot at, or with nothing under it: it aims and
-	;fires no more, and is live in its host's wreck as it stands, turned
-	;and lifted as it is, (. hull :turret_open)
+	;fires no more, and has come off its host whole, turned and lifted as
+	;it is, up from what it stood on, and away from a blast, a place in its
+	;wreck's frame, (. hull :turret_loose)
 	(push (elem-get turrets_off n) row)
 	(unless (find n wrecks_hit) (push wrecks_hit n))
-	(. (elem-get wrecks n) :turret_open row (elem-get b +battery_type)
-		(battery-places b (frame-on (frame-back (elem-get wreck_frames n)) (elem-get host_places n)))))
+	(defq places (battery-places b (frame-on (frame-back (elem-get wreck_frames n)) (elem-get host_places n))))
+	(bind '((at turn) &ignore) places)
+	(defq out (nums-scale (quat-vec3-rot turn +battery_y) +loose_out))
+	(. (elem-get wrecks n) :turret_loose row (elem-get b +battery_type) places
+		(if blast (nums-add out (nums-scale (vec-norm (nums-sub at blast)) +loose_away)) out) (nums-scale (rnd-way) +loose_spin)))
 
 (defun turrets-loose (n &optional blast)
 	; (turrets-loose n [blast])
-	;the turrets of ship n whose bays of hull have gone let go of, whole if
-	;not shot at before, out from the hull, and away from a blast, a place
-	;in its wreck's frame
+	;the turrets of ship n whose bays of hull have gone come off it,
+	;(turret-loose)
 	(defq hull (elem-get wrecks n))
-	(each (lambda (row (d p) at)
-			(unless (. hull :foot? d p)
-				(defq b (elem-get (elem-get armed_guns n) row))
-				(and b (not (find row (elem-get turrets_off n))) (turret-open n row b))
-				(defq out (nums-scale (quat-vec3-rot (second (frame-back (elem-get wreck_frames n)))
-						(quat-vec3-rot (second (elem-get host_places n)) (second (battery-mount (elem-get +corvette_guns row))))) +loose_out))
-				(. hull :turret_loose row (if blast (nums-add out (nums-scale (vec-norm (nums-sub at blast)) +loose_away)) out)
-					(nums-scale (rnd-way) +loose_spin))))
-		*corvette_block_guns* hull_feet *corvette_block_ats*))
+	(each (lambda (row (d p))
+			(unless (or (find row (elem-get turrets_off n)) (. hull :foot? d p))
+				(if (defq b (elem-get (elem-get armed_guns n) row)) (turret-loose n row b blast))))
+		*corvette_block_guns* hull_feet))
 
 (defun wrecks-blast (at reach)
 	; (wrecks-blast at reach)
-	;a shot gone off at a place: a turret it hits, (turret-far), live from
-	;then on, (turret-open), and what is there of a ship's hull or of what
-	;is live blasted, reaching so far; a ship's hull hit from then on, its
+	;a shot gone off at a place: a turret it hits, (turret-far), knocked off
+	;its host, (turret-loose), and what is there of a ship's hull or of what
+	;is loose blasted, that turret into its three parts, reaching so far; a ship's hull hit from then on, its
 	;skin met no more. What was hit before is asked wherever the shot is,
 	;as its pieces drift off
 	(turrets-each at reach (lambda (n row b host)
-		(if (< (turret-far (elem-get b +battery_type) (battery-places b host) at) (* reach +turret_share)) (turret-open n row b))))
+		(if (< (turret-far (elem-get b +battery_type) (battery-places b host) at) (* reach +turret_share)) (turret-loose n row b (frame-in at (elem-get wreck_frames n))))))
 	(each (lambda (frame hull)
 			(defq n (!) p (frame-in at frame) ship (< n (length fleet_ships)))
 			(bind '(x y z) p)
@@ -708,7 +706,7 @@
 	;the last's meshes let go of
 	(when ring (. ring :unmesh) (setq ring_ids (+ ring_ids +wreck_meshes)))
 	(. hulls :whole)
-	(setq ring (. (Section-wreck render +section_files ring_ids +mesh_section ring_look) :build) ring_hit (list)))
+	(setq ring (. (. (Section-wreck render +section_files ring_ids +mesh_section ring_look) :shots +bolt_reach) :build) ring_hit (list)))
 
 (defun station-hit (from to)
 	; (station-hit from to) -> :nil | at
@@ -1672,8 +1670,8 @@
 	(each (lambda (verts) (. render :mesh (+ +mesh_part (!)) verts (first +station_files))) (defq part_meshes (station-meshes)))
 	(. render :mesh +mesh_corvette (defq corvette_mesh (corvette-mesh :t)) (first +station_files))
 	(each (lambda (verts) (. render :mesh (+ +mesh_hull (!)) verts (first +hull_files))) (hull-meshes))
-	(each (lambda (verts) (. render :mesh (+ +mesh_turret (!)) verts (first +turret_files))) (turret-part-meshes))
-	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (turret-meshes)))
+	(each (lambda (verts) (. render :mesh (+ +mesh_turret (!)) verts (first +turret_files))) *turret_meshes*)
+	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes *turret_meshes*))
 	(defq solids (section-solids (setq ring_look (section-look))))
 	(setq ring_box (vec-bounds-box (apply (const cat) solids) 3)
 		hulls (Station-hulls part_meshes solids (corvette-mesh :t) (corvette-skin) +stalk_wide (+ +spindle_half +stalk_near)))

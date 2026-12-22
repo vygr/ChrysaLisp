@@ -1075,6 +1075,12 @@
 		(goto 'answer)
 
 	(vp-label 'near)
+	;with no floor, what it may lean out of reach, (:step), a whole lands on
+	;nothing: it drifts, whole, till a blast opens it
+	(vpif `(,rung >= +rung_whole_first))
+		(vp-simd move-num (list +mk_topple_cos +mk_nought) '(:d1 :d3))
+		(gotoif '(:d1 < :d3) 'adrift)
+	(endif)
 	;broken, by a jolt
 	(vp-load-rcd :rsp move_jolt :d0)
 	(move-num +mk_break_section :d1)
@@ -1109,6 +1115,7 @@
 			(gotoif '(:d5 < :d0) 'broke)
 		(endif)
 	(endif)
+	(vp-label 'adrift)
 	;fallen out of the world
 	(vp-load-rcd place 8 :d0)
 	(move-num +mk_lost :d1)
@@ -1120,6 +1127,8 @@
 	(move-num +mk_settle_speed :d1)
 	(gotoifnot '(:d2 < :d1) 'awake)
 	(vpif `(,rung > +rung_small_last))
+		(vp-simd move-num (list +mk_topple_cos +mk_nought) '(:d1 :d3))
+		(gotoif '(:d1 < :d3) 'awake)
 		(gotoif `(,rung /= +rung_size) 'slow)
 	(endif)
 	;is it leaning: of its axes the one nearest up, or its thinnest

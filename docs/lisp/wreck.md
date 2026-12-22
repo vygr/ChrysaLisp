@@ -121,10 +121,16 @@ of a floor drawn as boxes.
 	it gives, its dust, crashes and draws, the app turns back out, its
 	draws with the frame as their model.
 
+*	`(. wreck :shots reach)`, how far the blast of the app's shots reaches at
+	most, 7 m as built. A blast that reaches further is a missile's: most of
+	what it breaks is dust, where a shot's comes off as parts.
+
 *	`(. wreck :floor floor lost)`, has it a floor, `:t` as built: `:nil`,
 	in space, no plinth is made under a building, nothing is laid flat or
 	propped as it slows, what falls together lands on no ground, and no
-	shard lands; it is said before a building is made live. And how far
+	shard lands. A whole that is loose lands on nothing, so it drifts till a
+	blast opens it, and a section of one leaf in it is that leaf at once. It
+	is said before a building is made live. And how far
 	under its ground, what `(:foot)` says, a thing goes
 	before it is lost, `+lost`, 60 m, as built. Where the ground is, if
 	any, is the app's `:height`, `:foot` and `:land`, as ever.
