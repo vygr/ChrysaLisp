@@ -334,7 +334,7 @@
 	;the station's frame, held still: the ways across, along and up its
 	;axis, from the planet, right handed, and the turn from the world into
 	;it and back; where each ship of the fleet is and how it is turned,
-	;fleet_at, corvettes all, their designs of *designs*; the
+	;fleet_at, (fleet-places), their designs of *designs*; the
 	;host of *hosts* and the design of every vessel, the ships, then the
 	;station's docks, its spokes, every +armed_every armed, and its solar
 	;wings; and all of it as what may be met, baked
@@ -342,7 +342,7 @@
 	station_frame (list (defq _ (vec-norm (vec-cross-3d (nums-scale planet_way +double_-1) sun_axis)))
 		(vec-cross-3d (nums-scale planet_way +double_-1) _) (nums-scale planet_way +double_-1))
 	station_turn (apply (const quat-axes-turn) station_frame) station_back (quat-conj station_turn)
-	fleet_at (corvette-berths station_frame) fleet_ships (map (const (lambda (&ignore) +ship_corvette)) fleet_at)
+	fleet_at (fleet-places station_frame) fleet_ships (fleet-kinds)
 	vessels (cat fleet_ships (map! (# (if (= (% (!) 2) 0) +ship_dock +ship_clamp)) '() 0 +docks) (list +ship_berth) (map! (# (if (= (% (!) +armed_every) 0) +ship_spoke +ship_bare)) '() 0 +ring_sections) (list +ship_solar +ship_solar))
 	hulls :nil
 	;the planet of the seed: how far its middle is, in its radii, its pole,
@@ -584,11 +584,11 @@
 	; (vessel-places frame turn) -> ((at turn) ...)
 	;where each of vessels is and how it is turned, its frame's start and
 	;turn, in the station's frame (x y z) and its ring turned so far: each
-	;ship's, (corvette-berths), each module's of the docks, (dock-place),
+	;ship's, (fleet-places), each module's of the docks, (dock-place),
 	;and the berth's, (berth-place), and each
 	;spoke's, turned with the ring, (spoke-place), and each solar wing's,
 	;turned to the sun, (solar-place)
-	(cat (corvette-berths frame)
+	(cat (fleet-places frame)
 		(map! (# (dock-place frame (!))) '() 0 +docks) (list (berth-place frame))
 		(map! (# (spoke-place frame (+ turn (spoke-angle (!))))) '() 0 +ring_sections)
 		(solar-places frame)))

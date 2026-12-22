@@ -12,6 +12,10 @@
 ; longerons and braces, (hull-truss), stands round a trunk narrower than
 ; what it joins; an engine, (hull-engine), is a section of its own, out
 ; from the hull on a pylon.
+;
+; A ship is written down in metres, plain numbers, whole or not, in lists
+; that are constants of its file: its forms, its engines, where each
+; section is. What is here makes doubles of them.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/fleet/vessel.inc")
@@ -21,7 +25,7 @@
 (enums +hullform 0
 	(enum half deep nj))
 
-;a kind of engine: where it starts down its ship, its half width, how long
+;a kind of engine, metres and shares: where it starts down its ship, its half width, how long
 ;without its bell, its bays along, the tops of its decks, how far along its nose tapers, bays, and
 ;to what share; its red band, from and to; its pylon, from and to along
 ;it, how thick, the shares of the way out it starts and ends at, and its pieces; and how
@@ -41,51 +45,46 @@
 	+band_proud +double_1/4 +band_cut (n2d 0.4)
 	+plasma_back (n2d 0.15) +plasma_wide (n2d 8) +plasma_long (n2d 3.5) +bell_pieces 12 +engine_nj 5)
 
-(defun hull-form (half deep nj)
-	; (hull-form half deep nj) -> form
-	;a hull's form, +hullform, of metres as they are written
-	(list (n2d half) (n2d deep) nj))
-
-(defun engine-make (at half long ni decks taper nose band pylon thick root tip pieces bell)
-	; (engine-make at half long ni decks taper nose band pylon thick root tip pieces bell) -> engine
-	;a kind of engine, +engine, of metres and shares as they are written,
-	;its band and its pylon each (from to)
-	(cat (map (const n2d) (list at half long)) (list ni (map (const n2d) decks) taper) (map (const n2d) (cat (list nose) band pylon (list thick root tip)))
-		(list pieces (n2d bell))))
-
-(defun engine-places (ups)
-	; (engine-places ups) -> ((up across) ...)
-	;where engines are up and across, metres as they are written, each on
-	;both sides of its ship
-	(apply (const cat) (map (lambda ((up across)) (list (list (n2d up) (n2d across)) (list (n2d up) (n2d (neg across))))) ups)))
+(defun metres (v)
+	; (metres v) -> (double ...)
+	(map (const n2d) v))
 
 (defun hull-cut (form)
 	; (hull-cut form) -> double
 	;the chamfer of a hull of a form
 	(enum-bind +hullform form half nj)
-	(/ (* half +double_2) (n2d nj)))
+	(/ (* (n2d half) +double_2) (n2d nj)))
 
 (defun hull-decks (form tall)
 	; (hull-decks form tall) -> (double ...)
 	;the tops of the decks of a hull of a form between its chamfers, up
 	;from its lower face, as near so far apart as go evenly
 	(enum-bind +hullform form deep)
-	(defq from (hull-cut form) span (- (* +double_2 deep) (* +double_2 from)) n (max 1 (n2i (floor (+ (/ span tall) +double_1/2)))))
+	(defq from (hull-cut form) span (- (* +double_2 (n2d deep)) (* +double_2 from)) n (max 1 (n2i (floor (+ (/ span (n2d tall)) +double_1/2)))))
 	(map! (# (+ from (* span (/ (n2d (!)) (n2d n))))) '() 1 n))
 
 (defun hull-block (form ni long decks sides rooms seed)
 	; (hull-block form ni long decks sides rooms seed) -> block
-	;a section's block, its decks' tops up from its lower face, its rooms of
-	;the kinds rooms by the seed
+	;a section's block, the tops of its decks up from its lower face, or
+	;how far apart they are, its rooms of the kinds rooms by the seed
 	(enum-bind +hullform form half deep nj)
-	(block-make ni nj half deep long +hull_thick decks +hull_collar +double_0 sides '(2 1 1) '(2 1 1)
+	(block-make ni nj (n2d half) (n2d deep) (n2d long) +hull_thick (if (num? decks) (hull-decks form decks) (metres decks))
+		+hull_collar +double_0 sides '(2 1 1) '(2 1 1)
 		(fit-rooms rooms seed) (const fit-strip) (const fit-deck)))
+
+(defun hull-section (at block &optional taper extras)
+	; (hull-section at block [taper extras]) -> section
+	;a section of hull, the middle of its front end at (x up across),
+	;tapered by ((x up across) ...) or not, with what is on the outside of
+	;it
+	(vessel-section block (apply (const doubles) (metres at)) (if taper (map (const metres) taper)) extras))
 
 (defun hull-ends (long form thick front back)
 	; (hull-ends long form thick front back) -> (leaf ...)
 	;a section's halves of the red collars at its front and its back, each
 	;round a hull of a form, its own so far in, or not
 	(enum-bind +hullform form half deep)
+	(bind '(half deep long thick) (metres (list half deep long thick)))
 	(defq cut (hull-cut form))
 	(cat (if front (vessel-collar +double_0 half deep cut thick) '())
 		(if back (vessel-collar (- long (const +double_1) +double_1/2) half deep cut thick) '())))
@@ -95,6 +94,7 @@
 	;an open frame round a trunk, so far out across and up: its longerons a
 	;bay each, so thick, braced square across at every bay's end and corner
 	;to corner along each side of it
+	(bind '(long half deep thick) (metres (list long half deep thick)))
 	(defq out (list) step (/ long (n2d bays)) rod (* thick +double_1/2) thin (* rod +double_1/2)
 		size_y (* +double_2 deep) size_z (* +double_2 half))
 	(times bays
@@ -118,6 +118,7 @@
 	; (hull-pods half rows n step) -> (leaf ...)
 	;escape pods in rows along each flank of a hull so wide, n to a row, so
 	;far apart, their hatches out
+	(bind '(half step) (metres (list half step)))
 	(defq out (list) size (. *fit_sizes* :find :escape) mid (* (n2d (dec rows)) +double_1/2))
 	(times rows
 		(defq y (* (- (n2d (!)) mid) (* (second size) +double_2)))
@@ -131,6 +132,7 @@
 	; (hull-launchers half x y) -> (leaf leaf)
 	;a missile launcher on each flank of a hull so wide, firing ahead, so
 	;far along and up
+	(bind '(half x y) (metres (list half x y)))
 	(defq pod (. *fit_sizes* :find :launcher))
 	(list (vessel-piece :launcher (doubles x y (- half +hull_in)) pod)
 		(vessel-piece :launcher (doubles x (+ y (second pod)) (- +hull_in half)) pod +double_pi)))
@@ -139,18 +141,36 @@
 	; (hull-cells deep xs) -> (leaf ...)
 	;banks of launch cells in the back of a hull so deep, along it at xs
 	(defq silo (. *fit_sizes* :find :silo))
-	(map (# (vessel-piece :silo (doubles %0 (- deep +hull_in) (* (third silo) +double_-1/2)) silo)) xs))
+	(map (# (vessel-piece :silo (doubles (n2d %0) (- (n2d deep) +hull_in) (* (third silo) +double_-1/2)) silo)) xs))
 
 (defun hull-mast (x deep tall thick)
 	; (hull-mast x deep tall thick) -> (leaf)
 	;a mast on the back of a hull so deep, x its far face along
+	(bind '(x deep tall thick) (metres (list x deep tall thick)))
 	(list (vessel-box (- x thick) x deep (+ deep tall) (* thick +double_-1/2) (* thick +double_1/2) +kind_white)))
 
 (defun hull-dock (radius long)
 	; (hull-dock radius long) -> (leaf ...)
 	;a docking collar out ahead of a prow, its mouth rimmed red
+	(bind '(radius long) (metres (list radius long)))
 	(cat (vessel-tube (neg long) +double_1/2 radius +double_1 +kind_hull)
 		(vessel-tube (neg long) (- +double_1 long) (+ radius +double_1/3) +double_1/2 +kind_red)))
+
+(defun engine-make (engine)
+	; (engine-make engine) -> engine
+	;a kind of engine as it is written, its numbers doubles but its counts
+	(map (lambda (v) (cond ((list? v) (metres v)) ((find (!) (const `'(,+engine_ni ,+engine_taper ,+engine_pieces))) v) ((n2d v)))) engine))
+
+(defun engine-places (ups)
+	; (engine-places ups) -> ((up across) ...)
+	;where engines are, up and across as they are written, those off the
+	;middle on both sides of their ship
+	(defq out (list))
+	(each (lambda ((up across))
+			(push out (list (n2d up) (n2d across)))
+			(if (/= across 0) (push out (list (n2d up) (n2d (neg across))))))
+		ups)
+	out)
 
 (defun engine-extras (engine (up across))
 	; (engine-extras engine (up across)) -> (leaf ...)
@@ -169,22 +189,24 @@
 			'() 0 +bell_pieces)
 		(list (vessel-piece :plasma (doubles (+ long (* +plasma_back bell)) (* wide +double_-1/2) (* wide +double_-1/2)) (doubles (* +plasma_long bell) wide wide)))))
 
-(defun hull-engine (engine place seed)
-	; (hull-engine engine (up across) seed) -> section
-	;an engine so far up and across from its ship's axis
+(defun hull-engines (engine ups seed)
+	; (hull-engines engine ups seed) -> (section ...)
+	;a ship's engines of a kind, each so far up and across from its axis,
+	;(engine-places)
+	(defq engine (engine-make engine))
 	(enum-bind +engine engine at half long ni decks taper nose)
-	(vessel-section (hull-block (list half half +engine_nj) ni long decks +kind_hull '(:fuel :stores) seed)
-		(doubles at (first place) (second place))
-		(list (list +double_0 nose nose) (list (/ (* long (n2d taper)) (n2d ni)) +double_1 +double_1) (list long +double_1 +double_1))
-		(engine-extras engine place)))
+	(map (lambda (place)
+			(hull-section (cat (list at) place) (hull-block (list half half +engine_nj) ni long decks +kind_hull '(:fuel :stores) (+ seed (!)))
+				(list (list 0 nose nose) (list (/ (* long (n2d taper)) (n2d ni)) 1 1) (list long 1 1))
+				(engine-extras engine place)))
+		(engine-places ups)))
 
-(defun hull-mouths (engine places)
-	; (hull-mouths engine places) -> ((mid size) ...)
-	;the middles of the bells' mouths of engines at places, each (up
-	;across), in their ship's own frame, the way each opens its z, and how many
+(defun hull-mouths (engine ups)
+	; (hull-mouths engine ups) -> ((mid size) ...)
+	;the middles of the bells' mouths of engines, (hull-engines), in their ship's own frame, the way each opens its z, and how many
 	;times the size of the least each is
-	(enum-bind +engine engine at long bell)
-	(map (lambda ((up across)) (list (frame-out (doubles (+ at long (* +bell_long bell)) up across) *vessel_own*) bell)) places))
+	(enum-bind +engine (engine-make engine) at long bell)
+	(map (lambda ((up across)) (list (frame-out (doubles (+ at long (* +bell_long bell)) up across) *vessel_own*) bell)) (engine-places ups)))
 
 (defun hull-host (guns sections)
 	; (hull-host guns sections) -> host
@@ -208,5 +230,5 @@
 	out)
 
 ;module
-(export-symbols '(hull-form engine-make engine-places hull-cut hull-decks hull-block hull-ends hull-truss hull-pods hull-launchers hull-cells hull-mast hull-dock hull-engine hull-mouths hull-host guns-both))
+(export-symbols '(hull-cut hull-decks hull-block hull-section hull-ends hull-truss hull-pods hull-launchers hull-cells hull-mast hull-dock hull-engines hull-mouths hull-host guns-both))
 (env-pop)

@@ -21,6 +21,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/fleet/corvette.inc")
+(import "apps/demos/fleet/destroyer.inc")
 (import "apps/demos/fleet/dock.inc")
 (import "apps/demos/fleet/spoke.inc")
 (import "apps/demos/fleet/solar.inc")
@@ -31,10 +32,11 @@
 	(enum sections box mid reach plate mouths white turns pull held moves))
 
 (enums +ship 0
-	(enum corvette dock clamp berth spoke bare solar))
+	(enum corvette destroyer dock clamp berth spoke bare solar))
 
 (defq *hosts* (list
 		(list "corvette" +corvette_guns (const corvette-host) "apps/demos/fleet/corvette.inc")
+		(list "destroyer" *destroyer_guns* (const destroyer-host) "apps/demos/fleet/destroyer.inc")
 		(list "dock" *dock_guns* (const dock-host) "apps/demos/fleet/dock.inc")
 		(list "clamp" '() :nil :nil)
 		(list "berth" '() :nil :nil)
@@ -52,12 +54,36 @@
 
 (defq *designs* (list
 	(ship-design (const corvette-sections) (list (const (n2d 24)) (const (n2d 34)) +double_4) (const corvette-mouths))
+	(ship-design (const destroyer-sections) (list (const (n2d 42)) (const (n2d 60)) +double_5) (const destroyer-mouths))
 	(ship-design (const dock-sections) :nil (const (lambda () '())) :nil :nil :nil (dock-held))
 	(ship-design (const clamp-sections) :nil (const (lambda () '())) :nil :nil :nil (dock-held))
 	(ship-design (const berth-sections) :nil (const (lambda () '())) :nil :nil :nil (berth-held))
 	(defq _ (ship-design (const spoke-sections) :nil (const (lambda () '())) :t :t (const spoke-pull) (spoke-held)))
 	_
 	(ship-design (const solar-sections) :nil (const (lambda () '())) :nil :nil :nil (solar-held) :t)))
+
+;the ships that stand off from the station, not docked at it: each its
+;design, where it is in the station's frame, metres, and which way its
+;nose is round the station's axis, degrees, its back up that
+(defq +standing `'((,+ship_destroyer 1050 -420 560 100)))
+
+(defun fleet-kinds ()
+	; (fleet-kinds) -> (ship ...)
+	;the design of each ship of the fleet, those docked at the station first
+	(cat (map (const (lambda (&ignore) +ship_corvette)) (corvette-berths (list +station_x +station_y +station_z))) (map (const first) +standing)))
+
+(defun fleet-places (frame)
+	; (fleet-places frame) -> ((at turn) ...)
+	;where each of those is and how it is turned, (x y z) the station's
+	;frame in the world: at their berths, (corvette-berths), then those
+	;that stand off, +standing
+	(bind '(x y z) frame)
+	(cat (corvette-berths frame)
+		(map (lambda ((& px py pz angle))
+				(defq a (* (n2d angle) (const (/ +double_pi (n2d 180)))))
+				(list (reduce (const nums-add) (map (const nums-scale) frame (map (const n2d) (list px py pz))))
+					(quat-frame (nums-add (nums-scale x (cos a)) (nums-scale y (sin a))) z)))
+			+standing)))
 
 (defun battery-ats (rows)
 	; (battery-ats rows) -> (doubles ...)

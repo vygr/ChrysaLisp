@@ -362,6 +362,26 @@
 (tfl-steps tfl_still 60)
 (assert-list-eq "a shot reaches the section it is at" (list +corvette_fore) tfl_reached)
 (assert-true "and takes parts of that one alone" (every (# (if (find (!) tfl_reached) (< %1 %0) (= %0 %1))) tfl_was (tfl-standing tfl_still)))
+;every class of ship: each section joined to the rest, on through those
+;that touch, so nothing of a ship hangs free; every battery on a part of
+;the hull, as near it as its tub is deep; a mouth to each bell; and as
+;long as it is wide or more, its nose where its frame starts
+(each (lambda ((name kind bells))
+		(defq design (elem-get *designs* kind) tree (vessel-tree ((elem-get design +design_sections) 1)) joints (vessel-joints tree) reached (list 0) rows (elem-get (elem-get *hosts* kind) +host_guns))
+		(defq at 0)
+		(while (< at (length reached))
+			(. (elem-get joints (elem-get reached at)) :each (lambda (p ties) (each (# (unless (find (first %0) reached) (push reached (first %0)))) ties)))
+			(++ at))
+		(assert-eq (cat name ": all its sections joined") (length joints) (length reached))
+		(assert-true (cat name ": every battery stands on it") (every (lambda ((d p) at)
+				(defq lohi (elem-get (elem-get (third (rest (second tree))) d) 4) o (* p +lohi_size))
+				(< (box-far at (slice lohi o (+ o +lohi_hi_first)) (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size))) +double_1))
+			(hull-feet tree (battery-ats rows)) (battery-ats rows)))
+		(assert-eq (cat name ": its engines' mouths") bells (length ((elem-get design +design_mouths))))
+		(bind '(lo hi) (elem-get design +design_box))
+		(assert-true (cat name ": longer than wide") (> (- (first hi) (first lo)) (- (third hi) (third lo)))))
+	(list (list "corvette" +ship_corvette 4) (list "destroyer" +ship_destroyer 6)))
+
 ;the docks: a module held by the core, a clamp's arm and pad through it
 ;alone, the berth by the core's top; each module in its eighth of the
 ;way round, so none is in the next; a clamp's pad where a ship docks; and

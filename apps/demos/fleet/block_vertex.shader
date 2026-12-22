@@ -40,29 +40,29 @@
 	;a face inside by where it is on its leaf; an engine's plasma, how far
 	;along it; a bulkhead; a side wall, its ports a row along the middle of
 	;it, those of a bulkhead too, not of a wall's edge, a name by how far up the hull it is; an upper or a lower face; and
-	;a chamfer
-	(defq along (:x stood) round (:z l) plain (if (or (< kind 1.5) (and (> kind 8.5) (< kind 9.5))) 0.0 kind) row (floor (:y start)))
+	;a chamfer; and the ways its marks along and round it grow, as it stood
+	(defq go (vec3 1.0 0.0 0.0) up (quat-turn q0 (vec3 0.0 0.0 1.0)) along (:x stood) round (:z l) plain (if (or (< kind 1.5) (and (> kind 8.5) (< kind 9.5))) 0.0 kind) row (floor (:y start)))
 	(cond
 		((> kind 9.5)
-			(setq along (if (> (abs (:x normal)) 0.9) (:z l) (:x l)))
-			(if (< (abs (:y normal)) 0.9) (setq round (:y l))))
+			(if (> (abs (:x normal)) 0.9) (setq along (:z l) go up) (setq along (:x l)))
+			(if (< (abs (:y normal)) 0.9) (setq round (:y l) up (quat-turn q0 (vec3 0.0 1.0 0.0)))))
 		((and (> kind 6.5) (< kind 7.5)) (setq along (:x position)))
 		((and (> (abs (:x n0)) 0.9) (< (abs (- kind 1.0)) 0.5) (< (:x whole) (:z whole)))
-			(setq along (:z stood) round (+ (* port_high (+ row 0.5)) (- (:y l) (* 0.5 (:y whole))))))
-		((> (abs (:x n0)) 0.9) (setq along (:y stood) round (:z stood) kind plain))
+			(setq go (vec3 0.0 0.0 1.0) up (vec3 0.0 1.0 0.0) along (:z stood) round (+ (* port_high (+ row 0.5)) (- (:y l) (* 0.5 (:y whole))))))
+		((> (abs (:x n0)) 0.9) (setq go (vec3 0.0 1.0 0.0) up (vec3 0.0 0.0 1.0) along (:y stood) round (:z stood) kind plain))
 		((> side 0.9)
-			(setq round (:y stood))
+			(setq round (:y stood) up (vec3 0.0 1.0 0.0))
 			(if (> kind 8.5) (setq round (* round (:x s))))
 			(if (< (abs (- kind 1.0)) 0.5) (setq round (+ (* port_high (+ row 0.5)) (- (:y l) (* 0.5 (:y whole)))))))
-		(:t (if (> (abs (:y n0)) 0.9) (setq round (:z stood))) (setq kind plain)))
+		(:t (if (> (abs (:y n0)) 0.9) (setq round (:z stood) up (vec3 0.0 0.0 1.0))) (setq kind plain)))
 	(setq marks (vec3 along round (+ kind out)))
 	;its face as its taper turns it
 	(defq grow (/ (- s1 s0) (max (:x whole) 0.0001)) nu (/ normal (max whole (vec3 0.0001)))
 		nl (quat-turn q0 (normalize nu)) nyz (/ (:yz nl) s) nx (- (:x nl) (dot (* (:yz stood) grow) nyz))
 		p (- (vessel-place (:xyz position) (:xyz at) (:xyz start) (:xyz size) turn own) (vec3 0.0 drop 0.0))
-		nb (quat-turn (vec4 (- 0.0 (:x q0)) 0.0 0.0 (:w q0)) (vec3 nx nyz))
-		n (quat-turn turn nb)
-		by (if (> (abs (:x normal)) 0.9) (vec3 0.0 0.0 1.0) (vec3 1.0 0.0 0.0)) ran (quat-turn turn by))
+		q1 (vec4 (- 0.0 (:x q0)) 0.0 0.0 (:w q0)) n (quat-turn turn (quat-turn q1 (vec3 nx nyz)))
+		;two long where the two ways are left handed, ./station_lit.shader
+		ran (* (quat-turn turn (quat-turn q1 go)) (if (< (dot (cross n0 go) up) 0.0) 2.0 1.0)))
 	(setq place (:xyz (* model (vec4 p 1.0))) facing (normalize (:xyz (* model (vec4 n 0.0)))) way (:xyz (* model (vec4 ran 0.0))))
 	(setq sun_at (:xyz (* sun_lens (sun-place place facing sun_push)))
 		close_at (:xyz (* close_lens (sun-place place facing close_push))))

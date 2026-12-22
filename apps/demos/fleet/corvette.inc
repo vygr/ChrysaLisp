@@ -28,33 +28,18 @@
 	(group engine
 		(enum engine0 engine1 engine2 engine3)))
 
-;where each starts down the hull and it ends, metres from the nose, and
-;how long it is, its bells' ends and all; the docking collar on its nose,
-;how far out it is, how thick and how long
-(defq +prow_at +double_0 +fore_at (n2d 45) +mid_at (n2d 112) +spine_at (n2d 150) +aft_at (n2d 185) +stern_at (n2d 230) +corvette_long (n2d 254)
-	+dock_radius (n2d 7) +dock_thick +double_1 +dock_long (n2d 6))
+;how long it is, metres, its bells' ends and all, and how far out ahead
+;its docking collar is
+(defq +corvette_long (n2d 254) +dock_long +double_6)
 
-;the forms of its hull, +form: the forward hull, the midships, the
+;module
+(env-push)
+
+;the forms of its hull, +hullform: the forward hull, the midships, the
 ;spine's trunk, the engineering hull, the bridge's tower and the bridge;
-;the nose's share of the forward hull, up and across
-(defq *fore_form* (hull-form 18 13 7) *mid_form* (hull-form 14 11 7) *trunk_form* (hull-form 4.5 4.5 3)
-	*aft_form* (hull-form 15 12 7) *tower_form* (hull-form 6 5 5) *bridge_form* (hull-form 8.5 3 9)
-	+nose_up (n2d 0.4615) +nose_across (n2d 0.4444))
-
-;the bridge's tower, where along it starts and how long; the bridge on
-;it, its front's share of its back, up and across; its mast
-(defq +tower_at (n2d 75) +tower_long (n2d 18)
-	+bridge_at (n2d 70) +bridge_long (n2d 23) +bridge_up (n2d 0.58) +bridge_across (n2d 0.7)
-	+mast_tall (n2d 14) +mast_thick (n2d 1.2))
-
-;the escape pods along the midships' flanks, how many along each row, the
-;rows, and how far apart along; the spine's frame: how far out its
-;longerons are across and up, how thick they are, its bays; and its
-;engines, +engine, and where each is, up and across, an X
-(defq +pods 5 +pod_rows 2 +pod_step (n2d 7)
-	+frame_half (n2d 10) +frame_deep (n2d 8) +frame_thick (n2d 1.6) +frame_bays 4
-	*corvette_engine* (engine-make 168 7 76 14 '(7) 2 0.6 '(14 16) '(21 47) 3 0.44 0.83 4 1)
-	*corvette_engines* (engine-places '((18 32) (-18 32))))
+;and its engines, +engine, and how far up and across they are, an X
+(defq +fore_form ''(18 13 7) +mid_form ''(14 11 7) +trunk_form ''(4.5 4.5 3) +aft_form ''(15 12 7) +tower_form ''(6 5 5) +bridge_form ''(8.5 3 9)
+	+engine_kind ''(168 7 76 14 (7) 2 0.6 14 16 21 47 3 0.44 0.83 4 1) +engine_ups ''((18 32) (-18 32)))
 
 ;the batteries, ./battery.inc, each its tub's place on the hull,
 ;decimetres across, up and along, the way it stands out, across, up and
@@ -76,42 +61,27 @@
 (defun corvette-sections (seed)
 	; (corvette-sections seed) -> (section ...)
 	;the corvette's sections, +corvette, its compartments by the seed
-	(defq long (- +fore_at +prow_at) fore_long (- +mid_at +fore_at) mid_long (- +spine_at +mid_at) spine_long (- +aft_at +spine_at) aft_long (- +stern_at +aft_at)
-		fore_deep (second *fore_form*) mid_half (first *mid_form*) mid_deep (second *mid_form*) tower_deep (second *tower_form*) bridge_deep (second *bridge_form*)
-		on (lambda (x up) (doubles x up +double_0)))
 	(cat (list
-		(vessel-section (hull-block *fore_form* 8 long (list fore_deep) +kind_name '(:weapons :stores :quarters) (+ seed 1))
-			(on +prow_at +double_0) (list (list +double_0 +nose_up +nose_across) (list long +double_1 +double_1))
-			(cat (hull-dock +dock_radius +dock_long) (hull-ends long *fore_form* +double_1 :nil :t)))
-		(vessel-section (hull-block *fore_form* 12 fore_long (list +double_9 fore_deep (const (n2d 17))) +kind_windows
-				'(:bridge :quarters :galley :weapons :engine :stores) seed)
-			(on +fore_at +double_0) :nil
-			(cat (hull-ends fore_long *fore_form* +double_1/2 :t :t) (hull-launchers (first *fore_form*) +double_2 +double_-2)))
-		(vessel-section (hull-block *mid_form* 7 mid_long (list +double_7 mid_deep (const (n2d 15))) +kind_windows '(:quarters :galley :stores) (+ seed 2))
-			(on +mid_at +double_0) :nil
-			(cat (hull-ends mid_long *fore_form* (- (first *fore_form*) (- mid_half +double_1/2)) :t :nil)
-				(hull-ends mid_long *mid_form* +double_1/2 :nil :t)
-				(hull-pods mid_half +pod_rows +pods +pod_step)
-				(hull-cells mid_deep (list (const (n2d 23.5)) (const (n2d 29.5))))))
-		(vessel-section (hull-block *trunk_form* 8 spine_long '() +kind_hull '(:stores) (+ seed 3))
-			(on +spine_at +double_0) :nil
-			(cat (hull-truss spine_long +frame_half +frame_deep +frame_thick +frame_bays)
-				(hull-ends spine_long *mid_form* +double_2 :t :nil)
-				(hull-ends spine_long *aft_form* +double_2 :nil :t)))
-		(vessel-section (hull-block *aft_form* 8 aft_long (list +double_8 (const (n2d 12)) (const (n2d 16))) +kind_hull '(:engine :fuel) (+ seed 4))
-			(on +aft_at +double_0) :nil
-			(hull-ends aft_long *aft_form* +double_1/2 :t :nil))
-		(vessel-section (hull-block *tower_form* 3 +tower_long (list +double_5) +kind_hull '(:quarters :stores) (+ seed 5))
-			(on +tower_at (+ fore_deep tower_deep)))
-		(vessel-section (hull-block *bridge_form* 4 +bridge_long '() +kind_windows '(:bridge) (+ seed 6))
-			(on +bridge_at (+ fore_deep (* tower_deep +double_2) bridge_deep))
-			(list (list +double_0 +bridge_up +bridge_across) (list +bridge_long +double_1 +double_1))
-			(hull-mast (- +bridge_long +double_2) bridge_deep +mast_tall +mast_thick)))
-		(map (# (hull-engine *corvette_engine* %0 (+ seed 7 (!)))) *corvette_engines*)))
+		(hull-section '(0 0 0) (hull-block +fore_form 8 45 '(13) +kind_name '(:weapons :stores :quarters) (+ seed 1))
+			'((0 0.4615 0.4444) (45 1 1))
+			(cat (hull-dock 7 6) (hull-ends 45 +fore_form 1 :nil :t)))
+		(hull-section '(45 0 0) (hull-block +fore_form 12 67 '(9 13 17) +kind_windows '(:bridge :quarters :galley :weapons :engine :stores) seed) :nil
+			(cat (hull-ends 67 +fore_form 0.5 :t :t) (hull-launchers 18 2 -2)))
+		(hull-section '(112 0 0) (hull-block +mid_form 7 38 '(7 11 15) +kind_windows '(:quarters :galley :stores) (+ seed 2)) :nil
+			(cat (hull-ends 38 +fore_form 4.5 :t :nil) (hull-ends 38 +mid_form 0.5 :nil :t)
+				(hull-pods 14 2 5 7) (hull-cells 11 '(23.5 29.5))))
+		(hull-section '(150 0 0) (hull-block +trunk_form 8 35 '() +kind_hull '(:stores) (+ seed 3)) :nil
+			(cat (hull-truss 35 10 8 1.6 4) (hull-ends 35 +mid_form 2 :t :nil) (hull-ends 35 +aft_form 2 :nil :t)))
+		(hull-section '(185 0 0) (hull-block +aft_form 8 45 '(8 12 16) +kind_hull '(:engine :fuel) (+ seed 4)) :nil
+			(hull-ends 45 +aft_form 0.5 :t :nil))
+		(hull-section '(75 18 0) (hull-block +tower_form 3 18 '(5) +kind_hull '(:quarters :stores) (+ seed 5)))
+		(hull-section '(70 26 0) (hull-block +bridge_form 4 23 '() +kind_windows '(:bridge) (+ seed 6))
+			'((0 0.58 0.7) (23 1 1)) (hull-mast 21 3 14 1.2)))
+		(hull-engines +engine_kind +engine_ups (+ seed 7))))
 
 (defun corvette-mouths ()
 	; (corvette-mouths) -> ((mid size) ...)
-	(hull-mouths *corvette_engine* *corvette_engines*))
+	(hull-mouths +engine_kind +engine_ups))
 
 (defun corvette-host ()
 	; (corvette-host) -> host
@@ -142,3 +112,7 @@
 		(push out (list (nums-add (nums-scale way r) (nums-scale z +port_up))
 			(quat-frame (nums-scale way +double_-1) z))))
 	out)
+
+;module
+(export-symbols '(+corvette_guns corvette-sections corvette-mouths corvette-host corvette-docked corvette-berths))
+(env-pop)
