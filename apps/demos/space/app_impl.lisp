@@ -139,7 +139,7 @@
 	;a missile's sounds, its launch and its blast, their handles of the
 	;audio service; how loud its launch is, and how far off its blast is
 	;heard
-	launch :nil blast :nil +launch_loud (n2d 0.6) +blast_heard (n2d 400)
+	launch :nil blast :nil +launch_loud (n2d 0.6) +blast_heard (n2d 150)
 	;the rocks a nuke shatters heard cracking, a few, each (due x y z),
 	;how many at least and more, and over how long, microseconds
 	cracks (list) +cracks_least 3 +cracks_more 2 +crack_spread 700000
@@ -413,10 +413,12 @@
 	;a place where it is nearest the eye, of all it is as the box goes on
 	(nums-add (way-from-eye at eye) eye))
 
-(defun hear-near (at far)
-	; (hear-near at far) -> double
-	;how near a sound at a place is, 1 at the eye to 0 as far as far or more
-	(max +double_0 (- +double_1 (/ (place-distance at) far))))
+(defun hit-heard (sound at)
+	; (hit-heard sound at)
+	;a hit of a missile's heard from its side, half as loud +blast_heard
+	;off, (sfx-heard), and however far it flew
+	(bind '(heard side) (sfx-heard (way-from-eye at eye) (vec-cross-3d forward up) +blast_heard))
+	(if sound (sfx-play sound :pan side :volume heard)))
 
 (defun spray (at throw grain)
 	; (spray at throw grain)
@@ -860,13 +862,12 @@
 					:nil)
 				((defq knocked (bomb-buoy at))
 					;a buoy hit: it takes the missile, no blast, knocked along the
-					;missile's way, its lamp rocked over, sparks and a clunk heard
-					;as a crunch is, the less the further off, none past +hear_far
+					;missile's way, its lamp rocked over, sparks and a clunk heard,
+					;(hit-heard)
 					(. mover :push knocked (nums-scale (vec-norm way) +buoy_knock))
 					(buoy-tip (- knocked (length rocks)) way)
 					(debris (cat at) :t)
-					(defq near (hear-near at +hear_far))
-					(and clunk (> near +double_0) (sfx-play clunk :pan (side-of at) :volume (* near near)))
+					(hit-heard clunk at)
 					(. mover :remove id)
 					:nil)
 				((or
@@ -890,10 +891,9 @@
 								(debris middle))
 							:t))
 					(push blasts (list (cat at) now +double_0 +blast_reach +blast_strength +blast_life +blast_light +blast_glow_most :nil))
-					;its blast heard from its side, the less the further off; a crunch
-					;only if it broke a rock, above, and as the rocks it throws meet
-					(and blast (> (defq near (hear-near at +blast_heard)) +double_0)
-						(sfx-play blast :pan (side-of at) :volume (* near near)))
+					;its blast heard, (hit-heard); a crunch only if it broke a rock,
+					;above, and as the rocks it throws meet
+					(hit-heard blast at)
 					(. mover :remove id)
 					:nil)
 				(:t)))

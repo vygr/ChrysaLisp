@@ -7,8 +7,9 @@
 ; given to the audio service.
 ;
 ; Each heard from where it is, panned to its side and fainter as it is
-; further, (sounds-heard), (sounds-play); a voice that plays on moved to
-; its side as it goes, (sounds-pan), or stopped, (sounds-stop).
+; further, (sounds-heard), (sounds-play), or however far off it is,
+; (sounds-boom); a voice that plays on moved to its side as it goes,
+; (sounds-pan), or stopped, (sounds-stop).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/consts/numbers.inc")
@@ -73,6 +74,14 @@
 	(bind '(pan loud) (sounds-heard at eye right fade))
 	(sounds-voice sounds what :nil pan loud))
 
+(defun sounds-boom (sounds what at eye right half)
+	; (sounds-boom sounds what at eye right half) -> :nil | voice
+	;a sound heard however far off it is, half as loud so far off as half,
+	;(sfx-heard), as a missile's blast is, that flies further than the
+	;rest are heard
+	(bind '(heard side) (sfx-heard (nums-sub at eye) right half))
+	(sounds-voice sounds what :nil side heard))
+
 (defun sounds-pan (voice pan loud)
 	; (sounds-pan voice pan loud)
 	;a voice playing moved to pan, as loud as loud, nothing once it has
@@ -90,5 +99,5 @@
 	(if sounds (. sounds :each (lambda (& handles) (each (const sfx-free) handles)))))
 
 ;module
-(export-symbols '(sounds-make sounds-heard sounds-voice sounds-play sounds-pan sounds-stop sounds-close))
+(export-symbols '(sounds-make sounds-heard sounds-voice sounds-play sounds-boom sounds-pan sounds-stop sounds-close))
 (env-pop)

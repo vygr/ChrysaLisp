@@ -340,7 +340,7 @@
 	;made for, and the autopilot launches; how near it must come to hit;
 	;the port's glow, its colour and how fast it pulses
 	bombs (list) bomb_turn_way +double_1 bomb_looked +double_0 bomb_asked :nil port_done :nil ports_hit 0 +bomb_speed (n2d 300) +bomb_fall (n2d 22)
-	+bomb_spin (n2d 9)
+	+bomb_spin (n2d 9) +bomb_heard (n2d 400)
 	+bomb_long +double_5 +bomb_wide (n2d 2.4) +bomb_colour (doubles +double_1 (n2d 0.55) (n2d 0.15))
 	+bomb_every +double_1/4 +bomb_far (n2d 1900) +bomb_lob_far (n2d 600) +bomb_build_near (n2d 800) +bomb_near +double_6 +bomb_reach (n2d 70) +bomb_bursts 6 +burst_shards 6 +burst_sparks 4
 	+launch_near (n2d 150) +launch_far (n2d 300) +port_hit (n2d 7)
@@ -1291,7 +1291,7 @@
 	(times +bomb_bursts
 		(blast (nums-add at (nums-scale (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)
 			(- (rnd-unit) +double_1/2))) (* +bomb_reach +double_1/2 (rnd-unit)))) seconds +burst_shards +burst_sparks))
-	(sounds-play sounds "boom" at eye right)
+	(sounds-boom sounds "boom" at eye right +bomb_heard)
 	(defq in (lambda (p) (< (vec-length (nums-sub p at)) +bomb_reach)))
 	(each (lambda ((i & mid head &ignore))
 			(defq st (elem-get turret_state i))
@@ -1336,7 +1336,7 @@
 		(defq port (port-at))
 		(blast port seconds) (blast port seconds) (blast port seconds)
 		(push flashes (list port seconds (* +double_4 +flash_life) (* +double_4 +flash_bright)))
-		(sounds-play sounds "boom" port eye right)))
+		(sounds-boom sounds "boom" port eye right +bomb_heard)))
 
 (defun bomb-close? (at seconds)
 	; (bomb-close? at seconds) -> :t | :nil
