@@ -47,7 +47,7 @@
 	;a design of vessel, +design, its box, its middle and its reach by what
 	;it is made of
 	(bind '(lo hi) (defq box (vec-bounds-box (vessel-corners (sections 0)) 3)))
-	(list sections box (frame-out (nums-scale (nums-add lo hi) +double_1/2) (vessel-frame (list (doubles +double_0 +double_0 +double_0) (quat-unity))))
+	(list sections box (frame-out (nums-scale (nums-add lo hi) +double_1/2) *vessel_own*)
 		(* (vec-dist lo hi) +double_1/2) plate mouths white turns pull (ifn held '()) moves))
 
 (defq *designs* (list
@@ -63,7 +63,7 @@
 	; (battery-ats rows) -> (doubles ...)
 	;where each battery of a ship's rows stands, a little into the hull,
 	;in its vessel's frame
-	(defq frame (vessel-frame (list (doubles +double_0 +double_0 +double_0) (quat-unity))))
+	(defq frame *vessel_own*)
 	(map (lambda (row)
 			(bind '(at up) (battery-mount row))
 			(frame-in (nums-sub at (nums-scale up +double_1/5)) frame))

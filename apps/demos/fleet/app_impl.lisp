@@ -633,7 +633,7 @@
 	;of, (hull-feet), hull_feet and mouth_feet, found the once
 	(unless (elem-get hull_feet kind)
 		(elem-set hull_feet kind (hull-feet tree (battery-ats (elem-get (elem-get *hosts* kind) +host_guns))))
-		(elem-set mouth_feet kind (hull-feet tree (map (# (frame-in %0 (vessel-frame (list +no_pull (quat-unity))))) ((elem-get (elem-get *designs* kind) +design_mouths)))))))
+		(elem-set mouth_feet kind (hull-feet tree (map (# (frame-in (first %0) *vessel_own*)) ((elem-get (elem-get *designs* kind) +design_mouths)))))))
 
 (defun mould-look (kind tree)
 	; (mould-look kind tree) -> ((mesh insts) ...)
@@ -1254,13 +1254,13 @@
 		out (list))
 	(each (lambda ((at turn) ship wreck)
 			(defq way (quat-vec3-rot turn (const (doubles +double_0 +double_0 +double_1))))
-			(each (lambda (mouth (d p))
+			(each (lambda ((mouth size) (d p))
 					(when (or (not wreck) (. wreck :there? d p))
 						(defq from (nums-add at (quat-vec3-rot turn mouth)))
 						(times +plume_glows
-							(defq k (n2d (inc (!))) far (* long (/ k (const (n2d +plume_glows)))))
+							(defq k (n2d (inc (!))) far (* long size (/ k (const (n2d +plume_glows)))))
 							(push out (bolt-glow +mesh_glow view eye (nums-add from (nums-scale way far)) way
-								(* wide (- +double_1 (* +plume_narrower (n2d (!))))) far +plume_colour +glow_reversed_files +plume_bright)))))
+								(* wide size (- +double_1 (* +plume_narrower (n2d (!))))) far +plume_colour +glow_reversed_files +plume_bright)))))
 				((elem-get (elem-get *designs* ship) +design_mouths)) (elem-get mouth_feet ship)))
 		fleet_at fleet_ships (slice wrecks 0 (length fleet_ships)))
 	out)

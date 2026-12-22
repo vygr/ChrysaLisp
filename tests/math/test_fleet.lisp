@@ -333,7 +333,7 @@
 		(. (elem-get tfl_joints (pop tfl_look)) :tolist)))
 (assert-eq "every section held to the rest" (length tfl_ship) (length tfl_held))
 (assert-list-eq "each engine its own plasma" (list +corvette_engine0 +corvette_engine1 +corvette_engine2 +corvette_engine3)
-	(map (const first) (hull-feet tfl_tree (map (# (frame-in %0 (vessel-frame (list tfl_0 (quat-unity))))) (corvette-mouths)))))
+	(map (const first) (hull-feet tfl_tree (map (# (frame-in (first %0) *vessel_own*)) (corvette-mouths)))))
 (assert-true "energy cells in each engine and its engineering hull" (every (lambda (section)
 		(nempty? (filter (# (eql (first (elem-get %0 +built_leaf_link)) :cell)) (tfl-leaves (section-nodes section +double_0)))))
 	(cat (list (elem-get tfl_ship +corvette_aft)) (slice tfl_ship +corvette_engine0 -1))))

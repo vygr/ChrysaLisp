@@ -343,6 +343,9 @@
 	;which z is aft and x across
 	(frame-on place (const `'(,(doubles +double_0 +double_0 +double_0) ,(quat-axis-angle (doubles +double_0 +double_1 +double_0) (neg +double_hpi))))))
 
+;that of one where its own frame starts, not turned
+(defq *vessel_own* (vessel-frame (list (doubles +double_0 +double_0 +double_0) (quat-unity))))
+
 ;what stands on the outside of a section, its extras, each about the
 ;section's axis from its front end
 
@@ -395,6 +398,6 @@
 		'() 0 n))
 
 ;module
-(export-symbols '(vessel-frame box-far section-nodes section-scales vessel-section section-box section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-joints vessel-held vessel-copy
+(export-symbols '(vessel-frame *vessel_own* box-far section-nodes section-scales vessel-section section-box section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-joints vessel-held vessel-copy
 	vessel-box vessel-ring vessel-tube vessel-collar vessel-piece vessel-plate))
 (env-pop)

@@ -112,7 +112,7 @@
 	; (spoke-host) -> host
 	;a spoke's outer section and its batteries' tubs, in the frame of its
 	;place, which its batteries are kept clear of, (battery-host)
-	(defq s (solid-make) frame (vessel-frame (list (const (doubles +double_0 +double_0 +double_0)) (quat-unity))))
+	(defq s (solid-make) frame *vessel_own*)
 	(battery-tubs s *spoke_guns*)
 	(cat (battery-host (solid-verts s) +station_vert_size)
 		(battery-host (quat-vec3-rot (second frame) (vessel-corners (list (elem-get (spoke-sections 0) +spoke_outer)))) 3)))
