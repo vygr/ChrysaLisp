@@ -43,7 +43,7 @@
 	;the game as it is now kept in itself, to go on from if it is lost
 	(def (defq kept (game-copy g)) :kept :nil :saved_time +double_0)
 	(def g :kept kept :saved_time +double_2)
-	(emit g :checkpoint))
+	(cue g :checkpoint))
 
 (defun mission-begin (index &optional difficulty upgrades)
 	; (mission-begin index [difficulty upgrades]) -> game
@@ -100,7 +100,7 @@
 		:wave_time (dbl 16) :wave_front :nil :health (max 66 (get :health g)))
 	(guns-found g :t)
 	(checkpoint g)
-	(emit g :gate))
+	(cue g :gate))
 
 (defun sector-skip (g index)
 	; (sector-skip g index) -> g
@@ -113,7 +113,7 @@
 	; (sector-next g)
 	;on to the next sector, or the mission is won
 	(cond
-		((last-sector? g) (def g :status :won :intensity 0) (emit g :victory))
+		((last-sector? g) (def g :status :won :intensity 0) (cue g :victory))
 		((sector-enter g (inc (get :sector g))))))
 
 (defun transit-step (g dt)
@@ -150,8 +150,8 @@
 	(case (get :finale g)
 		(:defend (when (= (threats g) 0)
 				(def g :finale :purge :purge_time (dbl 6) :pumping +double_0)
-				(emit g :surge)
-				(emit g :flood)))
+				(cue g :surge)
+				(cue g :flood)))
 		(:purge (def g :purge_time (- (get :purge_time g) dt))
 			(if (< (get :purge_time g) +double_2) (def g :intensity 1))
 			(when (<= (get :purge_time g) +double_0)
@@ -159,11 +159,11 @@
 				(each (# (def %0 :alert :t)) held)
 				(def g :finale :reserve :machines (cat (get :machines g) held))
 				(effect g :reserve)
-				(emit g :surge)))
+				(cue g :surge)))
 		(:reserve (when (= (threats g) 0)
 				(def g :finale :ready)
 				(pumps-start g (dbl 9))
-				(emit g :gate)))
+				(cue g :gate)))
 		(:t :nil)))
 
 (defun terminal-log (g)
@@ -205,7 +205,7 @@
 	(if (nempty? (get :reserves (game-sector g))) (def g :finale :defend))
 	(pumps-start g (dbl 9))
 	(checkpoint g)
-	(emit g :gate)
+	(cue g :gate)
 	(effect g :gate))
 
 (defun breaker-work (g)
@@ -215,7 +215,7 @@
 	(pumps-start g +double_3)
 	(def g :pump_cooldown cooldown :breakers (inc (get :breakers g)))
 	(checkpoint g)
-	(emit g :breaker)
+	(cue g :breaker)
 	(effect g :breaker))
 
 (defun panel-work (g panel)
@@ -226,7 +226,7 @@
 		(:pumps (pumps-start g (dbl 7)) (effect g :breaker))
 		((:valve_fill :valve_drain)
 			(def g :lock_filling (eql panel :valve_fill))
-			(emit g (if (eql panel :valve_fill) :flood :drain))
+			(cue g (if (eql panel :valve_fill) :flood :drain))
 			(effect g :valve (first (get :valve (game-sector g))) (second (get :valve (game-sector g)))))
 		(:breaker (breaker-work g))
 		(:gate (gate-work g))
@@ -237,8 +237,8 @@
 	(cond
 		((last-sector? g) (sector-next g))
 		(:t (def g :transit +double_0)
-			(emit g :hatch)
-			(emit g :gate))))
+			(cue g :hatch)
+			(cue g :gate))))
 
 (defun stance-step (g dt in)
 	;up, down and in the air
@@ -249,7 +249,7 @@
 	(defq ground (ground-at g (get :x g) (get :z g) feet))
 	(when (and (get :jump in) (not crouch) (<= feet ground) (= rise +double_0))
 		(setq rise +jump)
-		(emit g :jump))
+		(cue g :jump))
 	(cond
 		((nor (> feet ground) (> rise +double_0)) (def g :feet ground :rise +double_0))
 		(:t (setq feet (+ feet (* dt rise)) rise (- rise (* dt +fall)))
@@ -257,7 +257,7 @@
 			(when (<= feet ground)
 				(def g :feet ground :rise +double_0)
 				(at-least g :shake (if (< rise +double_-3) (dbl 0.14) (dbl 0.08)))
-				(emit g :land)))))
+				(cue g :land)))))
 
 (defun in-water? (g)
 	; (in-water? g) -> :nil | :t
@@ -274,9 +274,9 @@
 			(def g :stride +double_0)
 			(cond
 				((in-water? g)
-					(emit g :footstep_water)
+					(cue g :footstep_water)
 					(effect g :splash (get :x g) (get :z g)))
-				((emit g :footstep))))))
+				((cue g :footstep))))))
 
 (defun walk-step (g dt in)
 	;the eye turned by the mouse, less while aiming, and the runner on

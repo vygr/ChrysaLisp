@@ -22,7 +22,7 @@
 (defq c (game-copy g))
 (def c :flood +double_0)
 (def (first (get :machines c)) :health 0)
-(emit c :shot)
+(cue c :shot)
 (assert-eq "the copy's water is its own" +double_1 (get :flood g))
 (assert-eq "and its machines" 2 (get :health drone))
 (assert-eq "and its events" 0 (length (get :events g)))
@@ -34,7 +34,7 @@
 (assert-true "each 0 to 1" (every (# (and (<= +double_0 %0) (< %0 +double_1))) rolls))
 (assert-true "and all over" (and (some (# (< %0 (dbl 0.1))) rolls) (some (# (> %0 (dbl 0.9))) rolls)))
 
-(emit g :shield +double_1 +double_2)
+(cue g :shield +double_1 +double_2)
 (effect g :muzzle :carbine)
 (assert-true "what was said is known" (event? g :shield))
 (assert-eq "what was not is not" :nil (event? g :shot))

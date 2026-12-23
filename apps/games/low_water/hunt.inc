@@ -34,7 +34,7 @@
 	;a machine is about to strike: the one warning there is, from where
 	(bind '(x z) (list (get :x m) (get :z m)))
 	(def g :warning_x x :warning_z z :events (filter (# (nql (first %0) :warning)) (get :events g)))
-	(emit g event x z))
+	(cue g event x z))
 
 (defun face (m dx dz)
 	(def m :yaw (heading dx dz)))
@@ -53,8 +53,8 @@
 (defun effect-at (g m kind)
 	(effect g kind (get :x m) (get :z m)))
 
-(defun emit-at (g m kind)
-	(emit g kind (get :x m) (get :z m)))
+(defun cue-at (g m kind)
+	(cue g kind (get :x m) (get :z m)))
 
 (defun wave-about (g m rate)
 	; (wave-about g m rate) -> -1 to 1
@@ -73,7 +73,7 @@
 		(def m :step_time (- (get :step_time m) (/ moved speed)))
 		(when (<= (get :step_time m) +double_0)
 			(def m :step_time each_step)
-			(emit g sound x z))))
+			(cue g sound x z))))
 
 (defun walk-way (g m ux uz speed dt radius sound each_step)
 	(walk g m (* ux speed dt) (* uz speed dt) radius sound each_step speed))
@@ -124,7 +124,7 @@
 			far (max (dbl 0.01) (flat-dist +double_0 +double_0 tx tz)))
 		(mode-set m :pounce (dbl 0.42))
 		(def m :charge_x (/ tx far) :charge_z (/ tz far))
-		(emit-at g m :pounce)
+		(cue-at g m :pounce)
 		(effect-at g m :pounce)))
 
 (defun crawler-close (g m dt dx dz far)
@@ -190,7 +190,7 @@
 					;the slam, all that is close is struck
 					(mode-set m :vent (dbl 1.4) (dbl 2.6))
 					(at-least g :shake (dbl 0.3))
-					(emit-at g m :slam)
+					(cue-at g m :slam)
 					(effect-at g m :slam)
 					(and (< far (dbl 2.6)) (< (get :feet g) +bite_most)
 						(runner-damage g 28 (get :x m) (get :z m)))))
@@ -240,7 +240,7 @@
 				((and hunting (< far (dbl 1.5)) (<= (get :attack_time m) +double_0))
 					(mode-set m :strike (dbl 0.4))
 					(face m dx dz)
-					(emit-at g m :eel_strike)
+					(cue-at g m :eel_strike)
 					(effect-at g m :emerge))
 				(hunting
 					(bind '(cx cz) (chase g m dx dz far))
@@ -277,7 +277,7 @@
 			((eql (get :mode m) :windup)
 				(when (<= (get :mode_time m) +double_0)
 					(def m :mode :nil :attack_time (dbl 2.5))
-					(emit-at g m :drone_fire)
+					(cue-at g m :drone_fire)
 					(effect g :bolt x (get :lift m) z (get :x g) (- (eye-height g) (dbl 0.2)) (get :z g))
 					(if seen (runner-damage g 6 x z))))
 			(:t (drone-circle g m dt (/ dx far) (/ dz far) far)
@@ -310,14 +310,14 @@
 			(beam-open? g m dx dz far))
 		(runner-damage g 18 (get :x m) (get :z m))
 		(effect g :beam_cut (get :x g) (get :z g))
-		(emit g :beam_cut (get :x g) (get :z g))))
+		(cue g :beam_cut (get :x g) (get :z g))))
 
 (defun rig-launch (g m)
 	;a skitter from one of its bays
 	(defq a (+ (get :yaw m) (* +double_2pi (roll g))) x (+ (get :x m) (* (dbl 2.3) (sin a))) z (- (get :z m) (* (dbl 2.3) (cos a))))
 	(def g :machines (cat (get :machines g) (list (machine-make :skitter x z :health 1 :alert :t :emerged :t
 		:phase (* (dbl 6) (roll g))))))
-	(emit g :emerge x z)
+	(cue g :emerge x z)
 	(effect g :emerge x z))
 
 (defun rig-step (g m dt dx dz far)
@@ -348,7 +348,7 @@
 (defun sentinel-fire (g m seen)
 	;where it aimed, which a step aside since is out of
 	(def m :charging :nil :attack_time (dbl 1.15))
-	(emit-at g m :sentinel_fire)
+	(cue-at g m :sentinel_fire)
 	(effect g :beam (get :x m) (get :z m) (get :charge_x m) (get :charge_z m) seen)
 	(and seen (near? g (get :charge_x m) (get :charge_z m) (dbl 0.6))
 		(runner-damage g 14 (get :x m) (get :z m))))
@@ -380,7 +380,7 @@
 		(def m :emerged :t)
 		(when (> (get :delay m) +double_0)
 			(def m :attack_time (dbl 0.6))
-			(emit-at g m :emerge)
+			(cue-at g m :emerge)
 			(effect-at g m :emerge)))
 	(each (# (def m %0 (- (get %0 m) dt))) '(:attack_time :warning_time :repath))
 	(defq dx (- (get :x g) (get :x m)) dz (- (get :z g) (get :z m)) far (max (dbl 0.01) (flat-dist +double_0 +double_0 dx dz)))

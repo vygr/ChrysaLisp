@@ -117,13 +117,13 @@
 	(cond
 		((and target (turned? target hx hy hz))
 			(effect g :shield hx hy hz dx dz)
-			(emit g :shield hx hz)
+			(cue g :shield hx hz)
 			:nil)
 		(target (effect g (if crit :crit :hit) hx hy hz dx dz)
 			(list target crit))
 		(:t (when wall
 				(effect g :impact hx hy hz dx dz)
-				(emit g :impact hx hz))
+				(cue g :impact hx hz))
 			:nil)))
 
 (defun spread (g by)
@@ -157,7 +157,7 @@
 	;a round of the weapon held, it is loaded
 	(bind '(yaw pitch weapon) (list (get :yaw g) (get :pitch g) (get :weapon g)))
 	(defq arm (arm-of weapon))
-	(emit g (elem-get arm +arm_shot))
+	(cue g (elem-get arm +arm_shot))
 	(effect g :muzzle weapon)
 	(def g :shake (+ (get :shake g) (elem-get arm +arm_kick)))
 	(case weapon
@@ -170,7 +170,7 @@
 
 (defun reload-start (g)
 	(def g :burst 0 :reload_time (arm-reload g (get :weapon g)))
-	(emit g :reload))
+	(cue g :reload))
 
 (defun reload-end (g)
 	;the weapon filled from the reserve, as far as it goes
@@ -184,12 +184,12 @@
 	; (arm-hold g weapon wait)
 	;another weapon in the hands, no shot from it for a moment
 	(def g :weapon weapon :burst 0 :reload_time +double_0 :shot_time wait)
-	(emit g :switch))
+	(cue g :switch))
 
 (defun fire-dry (g)
 	;nothing in it: reloaded, or with no more to load the sidearm instead
 	(def g :shot_time (dbl 0.3) :burst 0)
-	(emit g :dry_fire)
+	(cue g :dry_fire)
 	(cond
 		((reserve? g (get :weapon g)) (reload-start g))
 		(:t (arm-hold g :sidearm +double_1/4)
@@ -243,7 +243,7 @@
 			(cond
 				((and (near? g x z +double_1) (or (eql kind :ammo) (< (get :health g) +hull_most)))
 					(pickup-take g kind)
-					(emit g :pickup x z)
+					(cue g :pickup x z)
 					(effect g :pickup x z kind)
 					:nil)
 				(:t)))
@@ -265,7 +265,7 @@
 				(reserve-add g 18 5 3)
 				(def g :notice_time +double_3 :notice (cat "SALVAGE CACHE  " (str (length (get :caches g)))
 					"/" (str (get :caches (game-mission g)))))
-				(emit g :pickup (first point) (second point))
+				(cue g :pickup (first point) (second point))
 				(effect g :pickup (first point) (second point) :ammo)))
 		(get :caches (game-sector g))))
 

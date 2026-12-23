@@ -12,8 +12,8 @@
 (import "./state.inc")
 (import "lib/collections/collections.inc")
 
-;the version of what is kept
-(defq +progress_version 1)
+;the version of what is kept, 100 the least (config-kept) reads back
+(defq +progress_version 100)
 
 ;module
 (env-push)

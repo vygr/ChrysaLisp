@@ -118,7 +118,7 @@
 	(def m :health 0 :dead_time +double_0 :charging :nil :mode :nil)
 	(at-least g :shake (if (eql kind :skitter) (dbl 0.15) (dbl 0.35)))
 	(def g :kill_time (dbl 0.4))
-	(emit g :machine_death x z)
+	(cue g :machine_death x z)
 	(effect g :explode x z kind)
 	(if (defq left (salvage-of kind (roll g)))
 		(def g :pickups (cat (get :pickups g) (list (list left x z))))))
@@ -132,15 +132,15 @@
 		(elem-set cores core left)
 		(def m :cores cores :health (reduce (const +) cores) :hit_time (dbl 0.1))
 		(def g :hit_time (dbl 0.12))
-		(emit g :hit (get :x m) (get :z m))
+		(cue g :hit (get :x m) (get :z m))
 		(when (= left 0)
 			(bind '(x & z) (rig-core-place m core))
 			(effect g :explode x z :sentinel)
-			(emit g :core_burst x z)
+			(cue g :core_burst x z)
 			(at-least g :shake +double_1/2))
 		(unless (machine-alive? m)
 			(machine-destroy g m)
-			(emit g :rig_down))))
+			(cue g :rig_down))))
 
 (defun machine-stagger (g m mode mode_time attack_time)
 	; (machine-stagger g m mode mode_time attack_time)
@@ -157,10 +157,10 @@
 		(:t (bind '(kind mode x z) (list (get :kind m) (get :mode m) (get :x m) (get :z m)))
 			(def m :health (max 0 (- (get :health m) amount)) :hit_time (dbl 0.1) :alert :t)
 			(def g :hit_time (dbl 0.12))
-			(emit g :hit x z)
+			(cue g :hit x z)
 			(when crit
 				(def g :crit_time (dbl 0.2) :crits (inc (get :crits g)))
-				(emit g :crit x z))
+				(cue g :crit x z))
 			(cond
 				((not (machine-alive? m)) (machine-destroy g m))
 				;reared up to slam, it is staggered into a vent
@@ -175,7 +175,7 @@
 	; (lost g [cause])
 	;the runner is down
 	(def g :status :lost :intensity 0 :loss_cause cause)
-	(emit g :defeat))
+	(cue g :defeat))
 
 (defun runner-damage (g amount x z)
 	; (runner-damage g amount x z)
@@ -184,7 +184,7 @@
 		(if (upgraded? g :plating) +plating +double_1)) +double_1/2))))
 	(def g :health (- (get :health g) amount) :damage_time +double_1 :calm_time +double_0 :damage_x x :damage_z z)
 	(at-least g :shake (* (dbl 0.02) (n2d amount)))
-	(emit g :damage)
+	(cue g :damage)
 	(if (<= (get :health g) 0) (lost g)))
 
 ;module

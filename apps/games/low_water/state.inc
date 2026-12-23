@@ -7,7 +7,7 @@
 ; field not set is :nil. A game keeps a seed of its own, (roll), so one
 ; begun again from a checkpoint has the same luck, and so has a test.
 ;
-; What happens in a step is said, not done: (emit) an event, what is to be
+; What happens in a step is said, not done: (cue) an event, what is to be
 ; heard, (kind [x z]), and (effect) what is to be seen, (kind ...). The
 ; lists of them are the step's own, those who show and sound them read
 ; them after it.
@@ -114,8 +114,8 @@
 	; (eye-height g) -> y
 	(+ (get :feet g) (get :stance g)))
 
-(defun emit (g kind &rest place)
-	; (emit g kind [x z])
+(defun cue (g kind &rest place)
+	; (cue g kind [x z])
 	(push (get :events g) (cat (list kind) place)))
 
 (defun effect (g &rest what)
@@ -142,6 +142,6 @@
 	(and (find what (get :upgrades g)) :t))
 
 ;module
-(export-symbols '(machine-make machine-copy machine-alive? game-make game-copy roll difficulty-of eye-height emit effect
+(export-symbols '(machine-make machine-copy machine-alive? game-make game-copy roll difficulty-of eye-height cue effect
 	event? count-down at-least upgraded?))
 (env-pop)

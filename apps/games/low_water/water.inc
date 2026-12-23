@@ -40,14 +40,14 @@
 		(at-least g :pumping seconds)
 		(at-least g :pump_cooldown +pump_recharge)
 		(def g :flood_warned :nil)
-		(emit g :drain)))
+		(cue g :drain)))
 
 (defun surge-step (g dt)
 	;the surge up a little, and in a rush every half a minute or so
 	(def g :flood (+ (get :flood g) (* dt (flood-rate g))) :surge_time (- (get :surge_time g) dt))
 	(when (<= (get :surge_time g) +double_0)
 		(def g :surge_time (+ (dbl 22) (* (dbl 12) (roll g))) :surge_rise (dbl 0.07))
-		(emit g :surge)
+		(cue g :surge)
 		(effect g :surge))
 	(when (> (defq rise (get :surge_rise g)) +double_0)
 		(defq rush (min rise (* dt (dbl 0.05))))
@@ -77,7 +77,7 @@
 	(def g :flood (min (get :flood_cap (game-mission g)) (get :flood g)))
 	(when (and (> (get :flood g) (dbl 0.9)) (not (get :flood_warned g)))
 		(def g :flood_warned :t)
-		(emit g :flood_alarm))
+		(cue g :flood_alarm))
 	(drown-step g dt))
 
 (defun lock-shorts (g dt)
@@ -127,7 +127,7 @@
 	(runner-damage g 14 (- x way) z)
 	(def g :push_x (* way +wave_push) :push_z +double_0)
 	(at-least g :shake (dbl 0.45))
-	(emit g :wave_hit)
+	(cue g :wave_hit)
 	(effect g :wave_hit x z))
 
 (defun wave-run (g dt front x0 x1)
@@ -152,11 +152,11 @@
 			(:t (def g :wave_time (- was dt))
 				(when (and (>= was +wave_warning) (< (get :wave_time g) +wave_warning))
 					(def g :wave_dir (if (< (roll g) +double_1/2) +double_1 +double_-1))
-					(emit g :wave_warning))
+					(cue g :wave_warning))
 				(when (<= (get :wave_time g) +double_0)
 					(def g :wave_struck :nil
 						:wave_front (if (> (get :wave_dir g) +double_0) (- x0 +double_1) (+ x1 +double_1)))
-					(emit g :wave))))))
+					(cue g :wave))))))
 
 ;module
 (export-symbols '(flood-rate burst-flow pumps-start flood-step lock-step wave-coming? sheltered? waves-step))
