@@ -133,7 +133,7 @@
 	;before the render is made, of this canvas
 	(set-zoom sizes at)
 	(bind '(w h) want)
-	(setq shown *canvas* size want *canvas* (.-> (Canvas w h 1) (:set_flags +view_flag_opaque +view_flag_opaque)
+	(setq shown *canvas* size want *canvas* (.-> (Canvas w h 1 +canvas_flag_antialias) (:set_flags +view_flag_opaque +view_flag_opaque)
 		(:fill +argb_black) (:swap +swap_write)))
 	(def *canvas* :hold_name name :said_at 0)
 	(show-canvas)
