@@ -31,6 +31,7 @@
 (import "apps/demos/fleet/shield.inc")
 (import "apps/demos/fleet/mooring.inc")
 (import "apps/demos/fleet/field.inc")
+(import "apps/demos/fleet/world.inc")
 (import "apps/demos/fleet/adrift.inc")
 (import "apps/demos/fleet/names.inc")
 (import "lib/gpu/charge.inc")
@@ -494,12 +495,13 @@
 	;and how far round it is turned at the start; the time, 0 to 1 round,
 	;where it started, where it is, when a hand last had its slider, and
 	;the way to the sun then
-	planet_far +double_3 pole sun_axis meridian_at +double_0
+	;and what world it is, ./world.inc
+	world (world-of "home fleet") planet_far +double_3 pole sun_axis meridian_at +double_0
 	;the planet's maps, of its seed, apps/demos/fleet/planet_bake.shader, so
 	;many pixels, kept, cache/fleet/, ./farm.inc; the maps,
 	;its colours, what it is and its clouds, and their sizes, pixels
 	+planet_map_sizes ''((4096 2048) (4096 2048) (4096 2048)) +planet_bake "apps/demos/fleet/planet_bake.shader"
-	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader")
+	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader" "apps/demos/fleet/world.inc")
 	planet_map :nil planet_info :nil planet_cloud :nil planet_pixels :nil cloud_pixels :nil
 	;how many times its weather goes from one to the other and back as the
 	;time goes once round, a whole number, so it goes on smooth past the
@@ -586,6 +588,11 @@
 	;the way the autopilot faces: the station, held still, +auto_speed,
 	;watching it; the fleet will be where it goes
 	(vec-norm (nums-sub +zero_way eye)))
+
+(defun stalk-wide ()
+	; (stalk-wide) -> metres
+	;how wide the stalk is, 0 a world of none
+	(if (elem-get world +world_stalk) +stalk_wide +double_0))
 
 (defun stalk-reach ()
 	; (stalk-reach) -> (bottom top)
@@ -1001,8 +1008,8 @@
 	;parts' meshes and the ring's sections' solids, the bakes of its hulls
 	;kept, (kept-made), in the order they are asked for
 	(defq places (vessels-solids) long (+ +spindle_half +stalk_near) bake_at 0
-		hulls_make (lambda (bake) (Station-hulls part_meshes solids places +stalk_wide long bake))
-		bakes (kept-made (cat "hulls " (str fleet) (str vessels) (str +stalk_wide) (str long)) '("apps/demos/fleet/hulls.inc" "apps/demos/fleet/section.inc")
+		hulls_make (lambda (bake) (Station-hulls part_meshes solids places (stalk-wide) long bake))
+		bakes (kept-made (cat "hulls " (str fleet) (str vessels) (str (stalk-wide)) (str long)) '("apps/demos/fleet/hulls.inc" "apps/demos/fleet/section.inc")
 			(lambda ()
 				(defq all_bakes (list))
 				(hulls_make (lambda (solids deep) (push all_bakes (defq baked (hull-bake solids deep))) baked))
@@ -2654,6 +2661,7 @@
 	(defq base (vec-norm (vec-cross-3d pole planet_way)) clock (* (. day :at) +cloud_cycles))
 	(list (list 'pole pole) (list 'cloud_clock (- clock (floor clock))) (first storm_vals) (second storm_vals) (third storm_vals)
 		(list 'meridian (quat-vec3-rot (quat-axis-angle pole (+ meridian_at (* +double_2pi +planet_turns (. day :at)))) base))
+		(list 'air_blue (elem-get world +world_air_high)) (list 'air_red (elem-get world +world_air_low))
 		(list 'sky_pixels sky_pixels) (list 'planet_pixels planet_pixels) (list 'cloud_pixels cloud_pixels)))
 
 (defun planet-vals ()
@@ -2668,7 +2676,7 @@
 	(cat (list (list 'planet (nums-sub (nums-scale planet_way planet_far) (nums-scale eye to_radii)))
 		(list 'stalk_at (nums-scale eye (neg to_radii))) (list 'stalk_way (nums-scale planet_way +double_-1))
 		(list 'stalk_span (doubles (- +double_1 planet_far) (* +spindle_half to_radii)))
-		(list 'stalk_size (doubles (* +stalk_wide to_radii) (/ (* +double_2 +spread_y) (n2d (second size)))))
+		(list 'stalk_size (doubles (* (stalk-wide) to_radii) (/ (* +double_2 +spread_y) (n2d (second size)))))
 		(list 'stalk_clock seconds_now) (list 'stalk_move (doubles (* +climber_ground to_radii) (* +climber_station to_radii)))
 		(list 'stalk_hole (nums-scale (apply (const doubles) (stalk-reach)) to_radii)))
 		(planet-face-vals)))
@@ -2980,7 +2988,7 @@
 	;station's and the close one; the sky draws the rest
 	(bind '(across side up) station_frame)
 	(bind '(bottom top) (stalk-reach))
-	(if (> top bottom)
+	(if (and (elem-get world +world_stalk) (> top bottom))
 		(list (list +mesh_stalk (list (list 'model (mat4x4-axes (nums-scale across (* +double_1/2 +stalk_wide))
 					(nums-scale side (* +double_1/2 +stalk_wide)) (nums-scale up (- top bottom)) (nums-scale up top)))
 				(list 'lens view) (list 'sun_lens sun_lens) (sun-push +sun_texels +sun_size)
@@ -3169,10 +3177,13 @@
 
 (defun fleet-set (new_name)
 	; (fleet-set new_name)
-	;the ships of a battle's name, (fleet-of), and all that goes by which
-	;vessel is which made again, if they are not those there are
-	(defq new_fleet (fleet-of new_name))
-	(unless (eql (str new_fleet) (str fleet))
+	;the world of a battle's name, (world-of), and its ships, (fleet-of), and
+	;all that goes by which vessel is which, or by the stalk, made again, if
+	;they are not those there are
+	(defq new_fleet (fleet-of new_name) new_world (world-of new_name)
+		same (and (eql (str new_fleet) (str fleet)) (eql (elem-get new_world +world_stalk) (elem-get world +world_stalk))))
+	(setq world new_world)
+	(unless same
 		(setq fleet new_fleet fleet_ships (fleet-kinds fleet) vessels (cat fleet_ships station_vessels) craft_n (find +ship_craft vessels)
 			ship_maps (list) ship_turn 0 armed_guns :nil wreck_frames (list) moorings (list) knocked (list))
 		(if hulls (hulls-set))))
@@ -3184,6 +3195,7 @@
 	;its pole leaning only about the way to it, so the station's foot is on
 	;its equator
 	(bind '(high lean & round wx wy wz sea red &rest storms) (rnd-picks (rnd-name-seed new_name) 15))
+	(fleet-set new_name)
 	(setq planet_far (+ +double_1 +orbit_low (* high (- +orbit_high +orbit_low)))
 		pole (quat-vec3-rot (quat-axis-angle planet_way (* (- (* lean +double_2) +double_1) +tilt_most)) sun_axis)
 		meridian_at (* round +double_2pi))
@@ -3192,7 +3204,8 @@
 	;north or south, a third of the way round from the last, give or take,
 	;so none is in another
 	(defq vals (list (list 'world_at (nums-scale (doubles wx wy wz) (const (n2d 200))))
-			(list 'sea_level (+ +double_1/2 (* sea +double_1/20))) (list 'desert_red red)))
+			(list 'sea_level (+ +double_1/2 (* sea +double_1/20))) (list 'desert_red red) (list 'planet_kind (n2d (elem-get world +world_planet)))))
+	(each (# (push vals (list %0 %1))) '(tint0 tint1 tint2 tint3) (elem-get world +world_tints))
 	(setq storm_vals (list))
 	(each (lambda (name sky_name radius)
 			(defq at (* (!) 2) lat (* (+ (const (n2d 0.17)) (* (const (n2d 0.35)) (elem-get storms at)))
@@ -3215,7 +3228,6 @@
 		turn (quat-frame (vec-norm (nums-sub (nums-scale planet_way
 			(const (neg (+ +core_top +berth_tall (* +corvette_long +double_1/2))))) eye)) (const (doubles +double_0 +double_1 +double_0)))
 		spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
-	(fleet-set new_name)
 	(ships-berth)
 	(when render (ring-new) (wrecks-new))
 	(unless armed_guns (guns-new))

@@ -176,9 +176,10 @@
 		(* 0.95 cloud)))
 
 ;the air: how high it reaches, in the planet's radii, as it thins by e;
-;its colours, lit by a high sun and by a low one; how much it glows lit
-;from in front and from behind
-(defconst air_high 0.03 air_blue (vec3 0.3 0.55 1.0) air_red (vec3 1.0 0.42 0.12)
+;how much it glows lit from in front and from behind. Its colours, lit by a
+;high sun and by a low one, are given: an Earth's 0.3 0.55 1.0, blue, and 1.0
+;0.42 0.12, red, and black a world of none
+(defconst air_high 0.03
 	air_bright 1.4 air_behind 5.0)
 
 ;the air lit at a place of its normal n: its colour and how bright, the
@@ -186,7 +187,7 @@
 ;way d looks toward the sun, so a ring blazes round the planet with the
 ;sun behind it: its edge then past the edge of day, lit all the same, as
 ;a film would have it
-(defun planet_air_lit :vec3 (:vec3 n d sun)
+(defun planet_air_lit :vec3 (:vec3 n d sun air_blue air_red)
 	(defq l (dot n sun)
 		toward (max (dot d sun) 0.0))
 	(* (mix air_red air_blue (ease 0.0 0.35 l))
@@ -195,18 +196,18 @@
 
 ;the air seen past the planet's edge, along a way that misses it: as
 ;thick as the way comes near it, lit where it comes nearest
-(defun planet_rim :vec3 (:vec3 d c sun)
+(defun planet_rim :vec3 (:vec3 d c sun air_blue air_red)
 	(defq b (dot d c))
 	(if (<= b 0.0) (return (vec3 0.0)))
 	(defq q (- (* d b) c) h (- (length q) 1.0))
 	(if (> h (* 8.0 air_high)) (return (vec3 0.0)))
-	(* (planet_air_lit (normalize q) d sun) (exp (/ (- h) air_high))))
+	(* (planet_air_lit (normalize q) d sun air_blue air_red) (exp (/ (- h) air_high))))
 
 ;the air seen over the planet's face, thicker toward its edge, n the
-;face's normal: how much it hides the face, and its own light
-(defun planet_haze :float (:vec3 n d)
+;face's normal: how much it hides the face, none if it has no air
+(defun planet_haze :float (:vec3 n d air_blue)
 	(defq mu (max (- (dot n d)) 0.0))
-	(* 0.85 (pow (- 1.0 mu) 4.0)))
+	(* 0.85 (min 1.0 (* 4.0 (max (:x air_blue) (max (:y air_blue) (:z air_blue))))) (pow (- 1.0 mu) 4.0)))
 
 ;the sun as the air leaves it, the way to it grazing the planet: dimmed
 ;and reddened as it nears the edge, hidden past it

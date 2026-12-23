@@ -16,6 +16,12 @@
 ; shallows, its ice toward the poles. And a second map of what it is,
 ; its open water, for the sun's glint off it, and its height; and a
 ; third of its clouds, of the same climate.
+;
+; Or a world of another kind, ./world.inc, of four colours: a gas giant,
+; bands of cloud blown round it and great ovals; a machine, plates on
+; plates, trenches and its lights; a desert, its dunes, canyons and
+; craters; one of lava, crust and what glows between; one of ice, its
+; long cracks; and a bare moon.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
@@ -33,6 +39,9 @@
 (definput :float layer)
 ;the middles of its three great storms, ways out from its middle
 (definput :vec3 storm0 storm1 storm2)
+;what kind of world, ./world.inc's +planet, and the colours it is of
+(definput :float planet_kind)
+(definput :vec3 tint0 tint1 tint2 tint3)
 
 (defconst pi "3.1415927"
 	deep (vec3 0.015 0.05 0.16) shelf (vec3 0.03 0.16 0.33) shallow (vec3 0.07 0.42 0.5)
@@ -180,12 +189,154 @@
 		(setq n (* n n weight) weight (clamp (* n 2.0) 0.0 1.0) sum (+ sum (* n amp)) amp (* amp 0.5) at (turn3 (* at 2.1))))
 	sum)
 
+;a number of a cell of a lattice, 0 to 1, and another of that one
+(defun cell_pick :float (:vec3 i)
+	(/ (permute (+ (permute (+ (permute (mod (:x i) 289.0)) (mod (:y i) 289.0))) (mod (:z i) 289.0))) 289.0))
+
+(defun cell_more :float (:float h)
+	(fract (+ (* h "57.31") (* h h "13.7"))))
+
+;craters round a place, one to a cell of the lattice at most: how high the
+;ground is for them, a bowl and its rim, and how bright, what is thrown out
+;of the newest
+(defun craters :vec2 (:vec3 p)
+	(defq i (floor p) high 0.0 bright 0.0 k 0.0)
+	(for (j 0 27)
+		(defq c (+ i (vec3 (- (mod k 3.0) 1.0) (- (mod (floor (/ k 3.0)) 3.0) 1.0) (- (floor (/ k 9.0)) 1.0)))
+			h (cell_pick c) g (cell_more h) r (+ 0.08 (* 0.42 g g g))
+			x (/ (length (- p (+ c (vec3 0.5) (* 0.3 (slope3 (* h 289.0)))))) r))
+		(if (< x 1.0) (setq high (- high (* r (- 1.0 (* x x))))))
+		(setq high (+ high (* 0.5 r (exp (- (* 30.0 (- x 1.0) (- x 1.0))))))
+			bright (+ bright (* (ease 0.75 0.95 (cell_more g)) (ease 2.6 0.9 x))) k (+ k 1.0)))
+	(vec2 high bright))
+
+;lines of noise, sharp where it crosses its middle: 1 on one, 0 so far off
+(defun veins :float (:vec3 p :float wide)
+	(ease wide 0.0 (abs (- (* 2.0 (gnoise3 p)) 1.0))))
+
+;what a map has of a place, of its colour, how it shines, 0 to 1, its
+;height, and its clouds, its two weathers, and its lights
+(defun world_out :vec4 (:vec3 colour :float shines high :vec2 cloudy :float lit)
+	(if (> layer 1.5) (return (vec4 (clamp cloudy 0.0 1.0) (clamp lit 0.0 1.0) 1.0)))
+	(defq tall (* (clamp high 0.0 1.0) 255.0))
+	(if (> layer 0.5) (return (vec4 shines (/ (floor tall) 255.0) (fract tall) 1.0)))
+	(vec4 (clamp colour 0.0 1.0) 1.0))
+
+;how far into a great oval round s, a way out, a place is: 1 its edge, 0 its
+;middle, twice as wide as it is high, and which way round in it
+(defun oval :vec2 (:vec3 p s :float radius)
+	(if (< (dot p s) 0.2) (return (vec2 9.0 0.0)))
+	(defq e (normalize (cross (vec3 0.0 1.0 0.0) s)) n (cross s e) x (* 0.5 (dot p e)) y (dot p n))
+	(vec2 (/ (sqrt (+ (* x x) (* y y))) radius) (atan2 y x)))
+
+;a gas giant: bands of its latitude, pulled about more the finer, streaks
+;drawn out along them, and three ovals wound round themselves, each band
+;bent past them; darker at its poles; no ground, so flat
+(defun giant :vec4 (:vec3 p)
+	(defq w world_at o0 (oval p storm0 0.12) o1 (oval p storm1 0.075) o2 (oval p storm2 0.05)
+		near (+ (exp (* -1.2 (:x o0) (:x o0))) (exp (* -1.2 (:x o1) (:x o1))) (exp (* -1.2 (:x o2) (:x o2))))
+		pull (- (fbmt (+ (* p (vec3 3.0 8.0 3.0)) w)) 0.5) curl (- (fbmt (+ (* p (vec3 11.0 26.0 11.0)) (* 2.5 pull) (:zxy w))) 0.5)
+		y (+ (:y p) (* 0.09 pull) (* (+ 0.035 (* 0.05 near)) curl))
+		b1 (gnoise3 (vec3 (:x w) (* y 7.0) (:y w))) b2 (gnoise3 (vec3 (:y w) (* y 19.0) (:z w))) b3 (gnoise3 (vec3 (:z w) (* y 47.0) (:x w)))
+		streak (fbmt (+ (* (vec3 (:x p) y (:z p)) (vec3 7.0 90.0 7.0)) (:yzx w)))
+		colour (mix (mix tint0 tint1 (ease 0.4 0.6 b1)) tint2 (* 0.75 (ease 0.5 0.68 b2))))
+	(setq colour (* colour (+ 0.62 (* 0.4 b3) (* 0.36 streak))))
+	(setq colour (mix colour (* tint1 0.75) (* 0.7 (ease 0.72 0.98 (abs (:y p))))))
+	(defq in0 (ease 1.0 0.8 (:x o0)) in1 (ease 1.0 0.8 (:x o1)) in2 (ease 1.0 0.8 (:x o2))
+		wound (+ 0.8 (* 0.3 (sin (+ (* 16.0 (:x o0)) (:y o0) (* 6.0 curl))))) rings (+ 0.85 (* 0.2 (sin (+ (* 14.0 (:x o1)) (:y o1) (* 6.0 curl))))))
+	(setq colour (mix colour (* tint3 wound) (* 0.9 in0)) colour (mix colour (* (mix tint3 tint2 0.5) rings) (* 0.85 in1))
+		colour (mix colour tint2 (* 0.8 in2)))
+	;a pale collar round each
+	(setq colour (mix colour tint2 (* 0.45 (+ (exp (* -40.0 (- (:x o0) 1.08) (- (:x o0) 1.08))) (exp (* -40.0 (- (:x o1) 1.08) (- (:x o1) 1.08)))))))
+	(world_out colour 0.0 0.5 (vec2 0.0) 0.0))
+
+;how near a place is to the edge of its cell of a lattice, of the ways its
+;sides face, 0 at one, in the lattice's own steps
+(defun cell_edge :float (:vec3 p)
+	(defq f (- (vec3 0.5) (abs (- (fract p) (vec3 0.5)))))
+	(min (:x f) (min (:y f) (:z f))))
+
+;a machine world: plates on plates on plates, each its own height and
+;tone, some of rust; trenches between the greatest, one all the way round
+;it; and its lights, thick where it is built up, and down the trenches
+(defun machine :vec4 (:vec3 p)
+	(defq w (floor world_at) a (+ (* p 5.0) (vec3 0.37)) b (* (turn3 p) 17.0) c (* p 61.0) d (* (turn3 p) 210.0)
+		ha (cell_pick (+ (floor a) w)) hb (cell_pick (+ (floor b) w)) hc (cell_pick (+ (floor c) w)) hd (cell_pick (+ (floor d) w))
+		trench (max (ease 0.03 0.018 (cell_edge a)) (ease 0.022 0.016 (abs (:y p))))
+		gap (max (* 0.6 (ease 0.05 0.03 (cell_edge b))) (* 0.35 (ease 0.08 0.04 (cell_edge c))))
+		tone (+ (* 0.4 ha) (* 0.3 hb) (* 0.3 hc))
+		colour (mix (mix tint1 tint0 (ease 0.1 0.6 tone)) tint2 (ease 0.55 0.85 tone)))
+	(setq colour (mix colour tint3 (* 0.6 (ease 0.8 0.9 hb) (ease 0.35 0.6 (fbmt (* p 9.0))))))
+	(setq colour (* colour (- 1.0 (* 0.8 (max trench gap))) (+ 0.85 (* 0.3 hd))))
+	(defq built (ease 0.42 0.62 (fbmt (+ (* p 4.0) world_at)))
+		lit (+ (* (ease 0.62 0.8 hd) (+ 0.12 (* 0.88 built)) (ease 0.12 0.3 (cell_edge d))) (* 0.9 trench (ease 0.35 0.5 hd))
+			(* 0.5 (ease 0.08 0.04 (cell_edge c)) built)))
+	(world_out colour (* 0.18 (- 1.0 trench)) (+ 0.45 (* 0.05 ha) (* 0.03 hb) (* 0.012 hc) (* -0.08 trench)) (vec2 0.0) lit))
+
+;a desert: two sands, and the dark rock the wind has bared, dunes, canyons
+;and craters, a little ice at its poles, and dust blown over it
+(defun desert :vec4 (:vec3 p)
+	(defq w world_at q (+ (* p 1.7) w) base (fbm6 q) c0 (craters (+ (* p 9.0) w)) c1 (craters (+ (* p 26.0) w))
+		canyon (* (veins (+ (* p 2.6) (* 0.5 (vec3 (- (fbmt (+ (* p 5.0) w)) 0.5))) w) 0.07) (ease 0.45 0.6 (fbmt (+ (* p 1.5) (:yzx w)))))
+		dunes (gnoise3 (+ (* p (vec3 60.0 24.0 60.0)) (* 5.0 base)))
+		colour (mix tint0 tint1 (ease 0.35 0.65 (fbmt (+ (* p 3.0) (:zxy w))))))
+	(setq colour (mix colour tint2 (* 0.8 (ease 0.52 0.64 base))))
+	(setq colour (* (mix colour (* tint2 0.8) (* 0.7 canyon)) (+ 0.8 (* 0.25 dunes) (* 0.15 (gnoise3 (* p 130.0)))) (+ 1.0 (* 0.12 (:y c0)))))
+	(setq colour (mix colour tint3 (ease 0.9 0.94 (+ (abs (:y p)) (* 0.08 (- (fbmt (* p 8.0)) 0.5))))))
+	(defq dust (* 0.55 (ease 0.58 0.78 (fbmt (+ (* p (vec3 2.0 5.0 2.0)) w)))) dust1 (* 0.55 (ease 0.58 0.78 (fbmt (+ (* p (vec3 2.0 5.0 2.0)) (:yzx w))))))
+	(world_out colour 0.0 (+ 0.45 (* 0.25 (- base 0.5)) (* 0.1 (crags (+ (* p 4.0) w)) (ease 0.5 0.62 base)) (* 0.06 (:x c0)) (* 0.025 (:x c1)) (* -0.1 canyon))
+		(vec2 dust dust1) 0.0))
+
+;a world of lava: crust in plates, black and ash, what is under it seen
+;down the cracks between them, brighter the hotter it is there, by night
+;too, and in lakes; smoke over it
+(defun lava :vec4 (:vec3 p)
+	(defq w world_at bent (+ p (* 0.09 (- (vec3 (fbmt (+ (* p 4.0) w)) (fbmt (+ (* p 4.0) (:yzx w))) (fbmt (+ (* p 4.0) (:zxy w)))) (vec3 0.5))))
+		heat (ease 0.35 0.7 (fbmt (+ (* p 1.8) w)))
+		crack (max (veins (+ (* bent 5.0) w) (+ 0.02 (* 0.07 heat))) (max (* 0.8 (veins (+ (* bent 13.0) (:yzx w)) (+ 0.015 (* 0.07 heat)))) (* 0.6 heat (veins (+ (* bent 34.0) (:zxy w)) 0.09))))
+		lake (ease 0.66 0.7 (fbmt (+ (* bent 3.3) (:zyx w)))) hot (clamp (+ (* crack (+ 0.35 (* 0.65 heat))) lake) 0.0 1.0)
+		rough (fbmt (+ (* p 24.0) w))
+		colour (* (mix tint0 tint1 (ease 0.4 0.65 (fbmt (+ (* p 6.0) (:zxy w))))) (+ 0.6 (* 0.8 rough))))
+	(setq colour (mix colour (mix tint2 tint3 (ease 0.6 1.0 hot)) (ease 0.1 0.6 hot)))
+	(world_out colour 0.0 (- (+ 0.45 (* 0.08 rough) (* 0.12 (crags (+ (* p 5.0) w)))) (* 0.1 hot))
+		(* 0.4 (vec2 (ease 0.6 0.8 (fbmt (+ (* p (vec3 3.0 6.0 3.0)) w))) (ease 0.6 0.8 (fbmt (+ (* p (vec3 3.0 6.0 3.0)) (:yzx w)))))) hot))
+
+;a world of ice: white and blue, long cracks across it stained by what
+;came up them, and broken country between; it shines a little
+(defun icy :vec4 (:vec3 p)
+	(defq w world_at bent (+ p (* 0.05 (- (vec3 (fbmt (+ (* p 3.0) w)) (fbmt (+ (* p 3.0) (:yzx w))) (fbmt (+ (* p 3.0) (:zxy w)))) (vec3 0.5))))
+		long0 (veins (+ (* bent (vec3 2.0 4.0 2.0)) w) 0.03) long1 (veins (+ (* (turn3 bent) (vec3 5.0 2.5 5.0)) (:yzx w)) 0.035)
+		fine (veins (+ (* (turn3 (turn3 bent)) 14.0) (:zxy w)) 0.05) finer (veins (+ (* bent 37.0) w) 0.07)
+		broken (ease 0.5 0.66 (fbmt (+ (* p 4.0) (:zyx w)))) stain (clamp (+ long0 long1 (* 0.5 fine) (* 0.4 finer broken)) 0.0 1.0)
+		c (craters (+ (* p 11.0) w))
+		colour (mix (mix tint0 tint1 (ease 0.35 0.7 (fbmt (+ (* p 2.4) w)))) tint3 (* 0.4 broken)))
+	(setq colour (* (mix colour tint2 (* 0.75 stain)) (+ 0.88 (* 0.2 (gnoise3 (* p 90.0))) (* 0.08 (:y c)))))
+	(defq veil (* 0.5 (ease 0.55 0.8 (fbmt (+ (* p (vec3 3.0 7.0 3.0)) w)))) veil1 (* 0.5 (ease 0.55 0.8 (fbmt (+ (* p (vec3 3.0 7.0 3.0)) (:yzx w))))))
+	(world_out colour (* 0.3 (- 1.0 stain)) (+ 0.48 (* 0.03 stain) (* 0.02 broken (gnoise3 (* p 60.0))) (* 0.02 (:x c))) (vec2 veil veil1) 0.0))
+
+;a bare moon: grey, its dark seas, and craters on craters, the newest
+;bright; no air and no weather
+(defun moonlike :vec4 (:vec3 p)
+	(defq w world_at mare (ease 0.52 0.6 (fbm6 (+ (* p 1.5) w))) old (- 1.0 (* 0.7 mare))
+		c0 (craters (+ (* p 6.0) w)) c1 (craters (+ (* p 15.0) (:yzx w))) c2 (craters (+ (* p 40.0) (:zxy w)))
+		colour (mix (mix tint0 tint3 (ease 0.4 0.7 (fbmt (+ (* p 5.0) w)))) tint1 (* 0.85 mare)))
+	(setq colour (mix colour tint2 (clamp (+ (* 0.45 (:y c0) (gnoise3 (* p 40.0))) (* 0.35 (:y c1))) 0.0 0.8)))
+	(world_out (* colour (+ 0.82 (* 0.3 (fbmt (* p 50.0))))) 0.0
+		(+ 0.5 (* 0.14 old (:x c0)) (* 0.09 old (:x c1)) (* 0.035 (:x c2)) (* 0.06 old (fbmt (+ (* p 9.0) w)))) (vec2 0.0) 0.0))
+
 (defun main :vec4 (:vec2 frag)
 	;the place on the globe of this pixel
 	(defq uv (/ frag map_pixels)
 		lon (* (- (:x uv) 0.5) 2.0 pi) lat (* (- (:y uv) 0.5) pi)
-		p (vec3 (* (cos lat) (sin lon)) (sin lat) (- (* (cos lat) (cos lon))))
-		q (+ (* p 1.6) world_at)
+		p (vec3 (* (cos lat) (sin lon)) (sin lat) (- (* (cos lat) (cos lon)))))
+	(if (> planet_kind 0.5) (return (cond
+		((< planet_kind 1.5) (giant p))
+		((< planet_kind 2.5) (machine p))
+		((< planet_kind 3.5) (desert p))
+		((< planet_kind 4.5) (lava p))
+		((< planet_kind 5.5) (icy p))
+		(:t (moonlike p)))))
+	(defq q (+ (* p 1.6) world_at)
 		;its land, as far over the sea as it is, a few hundredths, and its
 		;mountains, in belts inland from the coast, craggy: how high they
 		;rise, and as a measure for their colour and cold, 0 to 1; rock where

@@ -39,6 +39,8 @@
 ;longitude 0, the clock of its weather, its three great storms, and the
 ;sizes of its maps and the sky's, pixels
 (definput :vec3 pole meridian)
+;its air's colours, a high sun's and a low one's, black if it has none
+(definput :vec3 air_blue air_red)
 (definput :float cloud_clock)
 (definput :vec4 storm0 storm1 storm2)
 (definput :vec2 sky_pixels planet_pixels cloud_pixels)
@@ -278,7 +280,7 @@
 	;flat face so it holds still: in a dark port's glass, a solar wing's
 	;cells and the coat
 	(defq seen (if (or (> mirrored 0.0) (> coat 0.0)) (hull_mirror flat place eye planet_mid planet_size sun pole meridian
-				sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2) (vec3 0.0))
+				sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2 air_blue air_red) (vec3 0.0))
 		;the paint lit at three quarters of it, the coat over it the rest, as
 		;a car's
 		coloured (* base (- 1.0 (* 0.5 seam)) (mix 1.0 0.75 coat))

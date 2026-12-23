@@ -38,7 +38,7 @@
 ;distance of 1; c the planet's middle, sun the way to the sun, and how
 ;far along d the planet is met, if it is, else -1, the stalk hidden past
 ;it; hole the stretch of it the mesh draws, from and to, left out
-(defun stalk_seen :vec4 (:vec3 d at way :vec2 span size :vec3 c sun :float ground :vec2 hole)
+(defun stalk_seen :vec4 (:vec3 d at way :vec2 span size :vec3 c sun :float ground :vec2 hole :vec3 air_blue air_red)
 	(defq near (stalk_near d at way span) u (:x near) s (:y near) miss (:z near))
 	(if (or (<= (dot d (+ at (* way u))) 0.0) (and (> ground 0.0) (> s ground))
 			(and (> u (:x hole)) (< u (:y hole))))
@@ -54,7 +54,7 @@
 			(+ 0.2 (* 0.8 (+ 0.5 (* 0.5 (dot (normalize (+ across (vec3 "0.00001"))) (normalize (+ side (vec3 "0.00001")))))))))
 		colour (+ (* stalk_fibre (planet_sun_through sun from) (planet_sun_seen sun from) lit 1.8) stalk_seam)
 		n (normalize (* from -1.0)) high (- (length from) 1.0) haze (* 0.85 (ease 0.025 0.0 high)))
-	(vec4 (mix colour (planet_air_lit n d sun) haze) cover))
+	(vec4 (mix colour (planet_air_lit n d sun air_blue air_red) haze) cover))
 
 ;the light the stalk gives the way d, added over all: a soft glow round
 ;it, lit by the sun where it is, its beacons, and its climbers going up

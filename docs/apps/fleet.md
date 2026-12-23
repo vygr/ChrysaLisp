@@ -89,7 +89,11 @@ their compartments, and what is hit opens there and shows what is inside.
   `ships.inc`, two to five corvettes docked and one to four bigger ships that
   stand off, each where the name puts it, clear of the ring and the others,
   `(fleet-of name)`. With no carrier the enemy's fighters come from over the
-  first of those. The slider is the time of day. Where you are is
+  first of those. The world is of one of seven kinds, `(world-of name)` in
+  `world.inc`: an Earth, a gas giant, a machine, a desert, lava, ice or a bare
+  moon, all of it in the maps `planet_bake.shader` bakes once a name, of the
+  four colours of its row, its air's two given to the sky. A station may have
+  no beanstalk under it; one over a gas giant or over lava never has. The slider is the time of day. Where you are is
   kept, and is where you start the next time.
 
 ## What is in it

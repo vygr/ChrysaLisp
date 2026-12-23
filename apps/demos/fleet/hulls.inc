@@ -88,7 +88,7 @@
 	;the station of its parts' meshes, (station-meshes), the ring's sections
 	;of the first's solids, (section-solids), the vessels, each its
 	;design's sections, (vessel-skins), its place, (at turn), and
-	;does it turn with the ring, and the stalk so wide, from the spindle's
+	;does it turn with the ring, and the stalk so wide, none if 0, from the spindle's
 	;top so long down. (bake solids deep) is asked for each hull's bake,
 	;(hull-bake), the same ones in the same order each time, so they can be
 	;kept
@@ -124,12 +124,13 @@
 				(. (if turns turning_of still_of) :insert id (list n (!)))
 				(list id hull shapes frame turns model)) of)))
 		ships)
-	(setq stalk (nums-mul stalk (apply (const cat) (map (const (lambda (&ignore)
-		(doubles round round long +double_1 +double_1 +double_1 +double_1))) (partition stalk +hulls_stalk_vert)))))
-	(. still :put (hull_of (mesh-solids stalk +hulls_stalk_vert)) (mat4x4-axes +station_x +station_y +station_z (nums-scale +station_z +spindle_half)))
-	;the stalk as far down as a piece is let go of
-	(push walls (list (list (list (nums-scale +station_z (neg +hulls_stalk)) :nil (list :box round round +hulls_stalk)))
-		(list (nums-scale +station_z +spindle_half) (quat-unity))))
+	(when (> wide +double_0)
+		(setq stalk (nums-mul stalk (apply (const cat) (map (const (lambda (&ignore)
+			(doubles round round long +double_1 +double_1 +double_1 +double_1))) (partition stalk +hulls_stalk_vert)))))
+		(. still :put (hull_of (mesh-solids stalk +hulls_stalk_vert)) (mat4x4-axes +station_x +station_y +station_z (nums-scale +station_z +spindle_half)))
+		;the stalk as far down as a piece is let go of
+		(push walls (list (list (list (nums-scale +station_z (neg +hulls_stalk)) :nil (list :box round round +hulls_stalk)))
+			(list (nums-scale +station_z +spindle_half) (quat-unity)))))
 	(def this :walls walls :walls_turning walls_turning
 		:section_shapes (. section :shapes) :still still :turning turning :gone gone :section section :sections sections :skins skins
 		:still_of still_of :turning_of turning_of)
