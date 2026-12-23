@@ -94,6 +94,9 @@
 	;kept
 	(defq hull_of (lambda (solids &optional deep) (Hull solids deep (if hulls_bake (hulls_bake solids deep))))
 		still (Hulls +hulls_cell) turning (Hulls +hulls_cell) gone (Hulls +hulls_cell) sections (list) skins (list) made (list)
+		;of what is still and of what turns, by its id, which vessel's
+		;section it is, (n k), :nil one of the station's own
+		still_of (Fmap 101) turning_of (Fmap 101)
 		hulls (map (# (hull_of (mesh-solids %0 +hulls_vert) +hulls_deep)) meshes)
 		section (hull_of solids +hulls_full)
 		stalk (nums-convert (bolt-verts 6) (doubles)) round (* wide +double_1/2)
@@ -113,7 +116,11 @@
 				(push made (list sections (setq of (map (lambda ((runs extras walls))
 					(list (hull_of (cat runs extras) +hulls_deep) walls)) sections)))))
 			(defq frame (vessel-frame place) model (frame-model frame))
-			(push skins (map (lambda ((hull shapes)) (list (. (if turns turning still) :put hull model) hull shapes frame turns model)) of)))
+			(defq n (!))
+			(push skins (map (lambda ((hull shapes))
+				(defq id (. (if turns turning still) :put hull model))
+				(. (if turns turning_of still_of) :insert id (list n (!)))
+				(list id hull shapes frame turns model)) of)))
 		ships)
 	(setq stalk (nums-mul stalk (apply (const cat) (map (const (lambda (&ignore)
 		(doubles round round long +double_1 +double_1 +double_1 +double_1))) (partition stalk +hulls_stalk_vert)))))
@@ -122,7 +129,8 @@
 	(push walls (list (list (list (nums-scale +station_z (neg +hulls_stalk)) :nil (list :box round round +hulls_stalk)))
 		(list (nums-scale +station_z +spindle_half) (quat-unity))))
 	(def this :walls walls :walls_turning walls_turning
-		:section_shapes (. section :shapes) :still still :turning turning :gone gone :section section :sections sections :skins skins)
+		:section_shapes (. section :shapes) :still still :turning turning :gone gone :section section :sections sections :skins skins
+		:still_of still_of :turning_of turning_of)
 
 	(defmethod :walls (frame turns)
 		; (. hulls :walls frame turns) -> ((shape (at turn)) ...)
@@ -147,6 +155,16 @@
 			(walls-in frame (list (list (get :section_shapes this) (list (const (doubles +double_0 +double_0 +double_0))
 				(quat-axis-angle +station_z (* +double_2pi (/ (n2d k) (n2d +ring_sections))))))))
 			'()))
+
+	(defmethod :skin_at (at r turn)
+		; (. hulls :skin_at at r turn) -> :nil | (n k)
+		;the vessel and its section, met yet, (:hit_ship), a place is most in
+		;of all there is within r of it, in the station's frame, the ring
+		;turned so far; :nil if that is none, or the station's own
+		(defq a (. (get :still this) :near at r) b (. (get :turning this) :near (ring-turned at (neg turn)) r))
+		(cond
+			((and b (or (not a) (> (first b) (first a)))) (. (get :turning_of this) :find (third b)))
+			(a (. (get :still_of this) :find (third a)))))
 
 	(defmethod :moved (n place)
 		; (. hulls :moved n place) -> hulls

@@ -58,7 +58,9 @@ their compartments, and what is hit opens there and shows what is inside.
   come apart, with all else that has no shield, hit yet or not: with two or
   three open the next holds, whatever you fire, till enough of them is gone.
   Where one shield of a ship is down and the next is up, nothing past the
-  join breaks, by a shot or by the bomb, which feeds on what is open and goes
+  join breaks, by a shot or by the bomb, and what a shot touches says whose
+  it is: on an open part it does its harm, however near the next shield is,
+  and the bomb aimed there never picks a part that is shielded, which feeds on what is open and goes
   on into the next only once that is too. A fighter has none, nor has the stalk.
 
 * The bomb makes no sound till it breaks something, and then it crunches,

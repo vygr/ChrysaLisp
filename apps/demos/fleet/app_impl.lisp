@@ -219,11 +219,12 @@
 	;was counted, (loose-clear);
 	;the shields, shield.inc, one a zone, (zone-of): where each one's
 	;generator is, +site, and how many parts it is round, 0 till asked; the
-	;harm of a bolt and of a missile; how far off a hull the bomb meets it; how big a dome is of what it stands
+	;harm of a bolt and of a missile; how far off a hull the bomb meets it, and a
+	;shot is on it; how big a dome is of what it stands
 	;on, no less and no more, and of how wide that is; how flat it is there, of its size,
 	;how far out it is felt for from, and how much its middle counts against
 	;how high it is; and a flash of it
-	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_fell 0 +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12)
+	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_fell 0 +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12) +shield_touch +double_2
 	+dome_share (n2d 0.02) +dome_least +double_4 +dome_most (n2d 12) +dome_flat (n2d 0.35) +dome_over +double_5 +dome_middle (n2d 0.3) +dome_wide (n2d 0.3)
 	+shield_colour (doubles +double_1 (n2d 0.12) (n2d 0.85))
 	;a ship of too many parts for one: how far aft along it the next's
@@ -799,16 +800,23 @@
 
 (defun shield-at (at)
 	; (shield-at at) -> :nil | vessel
-	;the vessel whose shield a place in the world is on, up and by its box,
-	;for a bolt that does no harm: yours are told by what they would hurt,
-	;(shot-lands)
+	;the vessel, or the part come away from one, whose shield a place in the
+	;world is on: what it touches, within +shield_touch, and never what is
+	;only near, or a shot at what is open by it would be taken by it too
+	(defq turn_now (* seconds_now +ring_turn))
 	(cond
-		((and (defq k (ring-section-at (section-frame at station_frame (* seconds_now +ring_turn)))) (ring-shielded? k))
+		((and (defq k (ring-section-at (section-frame at station_frame turn_now))) (ring-shielded? k))
 			(+ (find +ship_spoke vessels) k))
-		((some (lambda (vessel frame)
-				(bind '(lo hi) (elem-get (elem-get *designs* vessel) +design_box))
-				(and (< (box-far (defq p (frame-in at frame)) lo hi) +double_3) (vessel-shielded? (!) (first (section-near (!) p))) (!)))
-			vessels wreck_frames))))
+		;a section with its shield up is never opened, so its skin is there
+		((defq skin (. hulls :skin_at (quat-vec3-rot station_back at) +shield_touch turn_now))
+			(bind '(n k) skin)
+			(and (vessel-shielded? n k) n))
+		((some (lambda (isle)
+				(defq n (get :n isle))
+				(when (find n wrecks_hit)
+					(bind '(k off) (section-near n (frame-in at (elem-get wreck_frames n))))
+					(and (< off +shield_touch) (vessel-shielded? n k) n)))
+			isles))))
 
 (defun ring-blast (at reach)
 	; (ring-blast at reach)
@@ -1192,48 +1200,47 @@
 		;what is there of it is met instead
 		(and (find n wrecks_hit) (get :beside (elem-get wrecks n)) (. (elem-get wrecks n) :stand_open k))))
 
-(defun wrecks-blast (at reach)
-	; (wrecks-blast at reach)
+(defun wrecks-blast (at reach &optional bites)
+	; (wrecks-blast at reach [bites])
 	;a shot gone off at a place: a turret it hits, (turret-far), knocked off
 	;its host, (turret-loose), and what is there of a vessel or of what is
 	;loose blasted, that turret into its parts, reaching so far; a vessel's
 	;section hit from then on, its skin met no more. What was hit before is
 	;asked wherever the shot is, as its pieces drift off. A ship at its
-	;berth casts off, (ship-attacked). What has its shield up is not hurt,
-	;and is shield_met
+	;berth casts off, (ship-attacked). One that lands on a shield,
+	;(shield-at), hurts no hull, and that is shield_met; one that lands on
+	;what is open has all there is open in its reach, up to the join; so
+	;has the bomb, bites, whatever it is by
+	(defq met (if bites :nil (shield-at at)))
 	(turrets-each at reach (lambda (n row b host)
-		(when (< (turret-far (elem-get b +battery_type) (battery-places b host) at) (* reach +turret_share))
-			(ship-attacked n)
-			(if (vessel-shielded? n (first (elem-get (elem-get hull_feet (elem-get vessels n)) row))) (setq shield_met n) (turret-loose n row b at)))))
+		(when (< (defq far (turret-far (elem-get b +battery_type) (battery-places b host) at)) (* reach +turret_share))
+			(cond
+				((not (vessel-shielded? n (first (elem-get (elem-get hull_feet (elem-get vessels n)) row))))
+					(ship-attacked n)
+					(turret-loose n row b at))
+				((and (not bites) (< far +shield_touch)) (setq met n))))))
 	;what is loose before what comes loose now, or that is thrown twice
 	(. loose :blast at reach)
-	(each (lambda (frame open skins)
-			(defq n (!) p (frame-in at frame))
-			(when (nempty? skins)
-				(bind '(lo hi) (elem-get (elem-get *designs* (elem-get vessels n)) +design_box))
-				(when (< (box-far p lo hi) reach) (cond
-					;its shield takes it, if it is its hull that is there
-					((vessel-shielded? n (first (section-near n p)))
-						(when (. hulls :near (quat-vec3-rot station_back at) reach (* seconds_now +ring_turn))
-							(ship-attacked n)
-							(setq shield_met n)))
-					(:t (ship-attacked n)
-					(each (lambda (k)
-							(unless (vessel-shielded? n k) (section-open n k)))
-						(. (wreck-hit n) :reached p reach))))))
-			(when (and (/= n craft_n) (find n wrecks_hit))
-				(. (elem-get wrecks n) :blast p reach)
-				(if (nempty? open) (turrets-loose n at))))
-		wreck_frames sections_open (get :skins hulls))
-	;and the parts come away
-	(each (lambda (isle)
-			(defq n (get :n isle) p (frame-in at (elem-get wreck_frames n)))
-			(when (find n wrecks_hit)
-				;one cut off with its generator on it has its shield yet
-				(bind '(k off) (section-near n p))
-				(and (< off reach) (vessel-shielded? n k) (setq shield_met n))
-				(. (elem-get wrecks n) :blast p reach)))
-		isles)
+	(cond
+		(met (if (< met (length vessels)) (ship-attacked met))
+			(setq shield_met met))
+		(:t (each (lambda (frame open skins)
+				(defq n (!) p (frame-in at frame))
+				(and (nempty? skins)
+					(some (# (and (< (box-far p (first %0) (second %0)) reach) (not (vessel-shielded? n (!))))) (boxes-of (elem-get vessels n)))
+					(progn (ship-attacked n)
+						(each (lambda (k)
+								(unless (vessel-shielded? n k) (section-open n k)))
+							(. (wreck-hit n) :reached p reach))))
+				(when (and (/= n craft_n) (find n wrecks_hit))
+					(. (elem-get wrecks n) :blast p reach)
+					(if (nempty? open) (turrets-loose n at))))
+			wreck_frames sections_open (get :skins hulls))
+		;and the parts come away
+		(each (lambda (isle)
+				(defq n (get :n isle))
+				(if (find n wrecks_hit) (. (elem-get wrecks n) :blast (frame-in at (elem-get wreck_frames n)) reach)))
+			isles)))
 	(loose-take)
 	;where it was, for what it cuts off
 	(setq isle_blast at))
@@ -2152,6 +2159,27 @@
 			(and (<= ships n) (< n fixed) (hole-pull-moved pull (elem-get wreck_frames n))))
 		hole_pulls))
 
+(defun bomb-lock (to)
+	; (bomb-lock to)
+	;the bomb given what it goes for, (. hole :locks), what is under the
+	;sight at a place: on a shield, (shield-at), any, and it goes to nothing
+	;there; else only what no shield is round, and if it is a ship's, only
+	;of that ship, the very section if there is none of it whole, never one
+	;by it that is shielded
+	(defq far (nums-add eye (nums-scale (vec-norm (nums-sub to eye)) +sight_far))
+		open (filter (# (not (pull-shielded? %0))) hole_pulls) near +double_5 under :nil)
+	(cond
+		((shield-at to) (. hole :locks hole_pulls eye far))
+		(:t (each (lambda (pull)
+					(enum-bind +pull pull ship sect)
+					(when (/= ship -1)
+						(bind '(lo hi) (elem-get (boxes-of (vessel-kind ship)) sect))
+						(if (< (defq off (box-far (frame-in to (elem-get wreck_frames ship)) lo hi)) near) (setq near off under pull))))
+				(filter (# (> (elem-get %0 +pull_big) +double_0)) open))
+			(if under (setq open (filter (# (= (elem-get %0 +pull_ship) (elem-get under +pull_ship))) open)))
+			(unless (. hole :locks open eye far)
+				(if under (. hole :for under))))))
+
 (defun bomb-charge (seconds)
 	; (bomb-charge seconds)
 	;asked for, the bomb begun if it has all its charge, heard as it
@@ -2171,7 +2199,7 @@
 			(defq to (sight-point))
 			(setq bomb_since :nil hole_broke 0 crunch_next seconds hole (Hole from (shot-vel from to (fly-way) +hole_speed)))
 			;at the first there is along the sight's line
-			(. hole :locks hole_pulls eye (nums-add eye (nums-scale (vec-norm (nums-sub to eye)) +sight_far))))))
+			(bomb-lock to))))
 
 (defun hole-bite (at reach seconds)
 	; (hole-bite at reach seconds)
@@ -2184,7 +2212,7 @@
 	;far off is hit from then on, or its skin is met where it was torn
 	(defq near (+ (get :size hole) +hole_skin) mid (* reach +hole_patches) far (* reach +hole_storeys))
 	(each (# (. (elem-get wrecks %0) :shots near)) wrecks_hit)
-	(wrecks-blast at near)
+	(wrecks-blast at near :t)
 	(each (# (. (elem-get wrecks %0) :shots +bolt_reach)) wrecks_hit)
 	(. ring :shots near)
 	(ring-blast at near)
