@@ -99,12 +99,12 @@
 			(get :moving this))
 		this)
 
-	(defmethod :swallow (p size far k dt)
-		; (. hull :swallow p size far k dt) -> num
+	(defmethod :swallow (p size far k dt &optional torn)
+		; (. hull :swallow p size far k dt [torn]) -> num
 		;what is loose drawn in to a hole at a place in its frame,
 		;(:draw_in), but the fighters' pods, of what it can not eat: how
 		;many it ate
-		(. this :draw_in p size far k dt +pod_keys))
+		(. this :draw_in p size far k dt +pod_keys torn))
 
 	(defmethod :left_behind (more)
 		; (. hull :left_behind more) -> hull

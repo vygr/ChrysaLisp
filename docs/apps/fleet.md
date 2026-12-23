@@ -33,10 +33,12 @@ their compartments, and what is hit opens there and shows what is inside.
   falls in to it and it goes off. Only once most of that is eaten does it go
   for another, of the same ship if it can. It grows and cools as it eats.
   While there is little loose near it it breaks more off what it is in,
-  reaching further each time till something comes. All it can not eat is a
-  fighter's pod, and all it can not go through the station's spindle and its
-  hub. The stalk is exotic matter: it goes through that as if it is not there,
-  and neither is changed.
+  reaching further each time till something comes. What comes is the bigger
+  the further off it is: leaves by it, then bays of wall and floor, slabs of a
+  storey, and a whole deck, each torn finer as it is drawn in. All it can not
+  eat is a fighter's pod, and all it can not go through the station's spindle
+  and its hub. The stalk is exotic matter: it goes through that as if it is
+  not there, and neither is changed.
 
 * The bomb is something to aim with too. A shot that passes it is turned in to
   it, yours, your squadron's and theirs, and so is one that would have missed:

@@ -673,6 +673,27 @@
 (tfl_sweep)
 (assert-eq "and is counted no more" 0 (get :could_be tfl_adrift))
 
+;torn round a place, past what a blast there broke: a patch of a storey
+;near, a whole storey further off, no more than asked, and nothing nearer
+;or further; and drawn in, a whole broken as it comes near, not before
+(defq tfl_torn (. (Hull-wreck :nil '("" "") 1 1) :build tfl_tree) tfl_tore_at (nums-scale (apply (const nums-add) (section-box (second (corvette-sections 1)))) +double_1/2)
+	tfl_tore_rung (lambda (rung) (filter (# (= (first (elem-get (get :recs tfl_torn) %0)) rung)) (get :moving tfl_torn))) tfl_tore_stood (. tfl_torn :stood))
+(defun tfl-tear (near mid far few) (. tfl_torn :tear tfl_tore_at near mid far few))
+(assert-eq "none where it is to reach nowhere" 0 (tfl-tear +double_0 +double_0 +double_0 4))
+(assert-eq "a storey past the middle ring, one" 1 (tfl-tear +double_0 +double_0 +double_10 4))
+(assert-eq "it is loose, whole" 1 (length (tfl_tore_rung +rung_storey)))
+(assert-eq "no patch, none asked for" 0 (length (tfl_tore_rung +rung_patch)))
+(defq tfl_tore (tfl-tear +double_0 +double_10 +double_10 2))
+(assert-true (cat "patches nearer, no more than asked, " (str tfl_tore)) (and (< 0 tfl_tore 4) (< 0 (length (tfl_tore_rung +rung_patch)) 3)))
+(times (inc (length (get :masses tfl_torn))) (. tfl_torn :stood))
+(assert-true "and they stand no more" (< (. tfl_torn :stood) tfl_tore_stood))
+(defq tfl_slabs (# (length (filter (# (within (first (elem-get (get :recs tfl_torn) %0)) +rung_whole)) (get :moving tfl_torn)))) tfl_had (tfl_slabs))
+(. tfl_torn :draw_in (nums-add tfl_tore_at (doubles +double_0 +tfl_300 +double_0)) +double_1 (* +double_2 +tfl_300) +double_1 (/ +double_1 +tfl_rate) :nil +double_1)
+(assert-eq "drawn from far off, whole yet" tfl_had (tfl_slabs))
+(assert-true "counted near as all their parts" (>= (get :drawn tfl_torn) (length (get :moving tfl_torn))))
+(times 20 (. tfl_torn :draw_in tfl_tore_at +double_1/10 +tfl_300 +double_0 (/ +double_1 +tfl_rate) :nil +tfl_50))
+(assert-eq "come near, broken" 0 (tfl_slabs))
+
 (defun tfl-deep (hull thing)
 	; (tfl-deep hull thing) -> depth
 	;how far a corner, an edge or a face of a thing's box is in the station

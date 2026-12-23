@@ -2592,8 +2592,8 @@
 			things)
 		(if (nempty? things) eaten))
 
-	(defmethod :draw_in (at size far k dt &optional keep)
-		; (. wreck :draw_in at size far k dt [keep]) -> num
+	(defmethod :draw_in (at size far k dt &optional keep torn)
+		; (. wreck :draw_in at size far k dt [keep torn]) -> num
 		;what is loose within far of a place drawn to it for dt seconds, k
 		;metres a second squared at most, as hard as that half as far off as
 		;far or nearer, less further out, and round it as it comes, what it
@@ -2601,7 +2601,10 @@
 		;however big, but one with what is kept in it broken; what is held from it by what
 		;stands, still for +draw_held, crushed where it is, broken or a puff
 		;of dust, +draw_crush a step; and leaves of the shapes of keep left.
-		;How many parts went; and :drawn, how many are left within half of far
+		;With torn a section that comes that near is broken into its leaves,
+		;and a whole twice as far off into its sections, +draw_crush a step.
+		;How many parts went; and :drawn, how many are left within half of
+		;far, a whole as many as it is of
 		(defq recs (get :recs this) mover (. (get :world this) :mover) gone (list) broke (list) dust (list) half (* far +double_1/2) drawn 0
 			near (* size +draw_near) slow (min +double_1 (* dt +draw_slow)) since (- (get :now this) +draw_held)
 			kept (lambda (rec) (and keep (some (lambda ((key &ignore)) (if (find key keep) :t)) (wreck-groups this rec)))))
@@ -2610,8 +2613,13 @@
 					;where it reaches into it, by its half size, the mean of its sides'
 					size (+ size (* (reduce + (elem-get rec +rec_dims)) +double_1/6)))
 				(when (< off far)
-					(if (< size off half) (setq drawn (inc drawn)))
+					(if (< size off half) (setq drawn (+ drawn (wreck-parts-in rec))))
 					(cond
+						;a whole near enough broken into its sections, and one of those
+						;nearer into its leaves, so it is torn finer as it comes
+						((and torn (not leaf) (< (+ (length dust) (length broke)) +draw_crush)
+								(< (- off size) (if (within (first rec) +rung_whole) (* torn +double_2) torn)))
+							(push broke thing))
 						((and (> off size) (< (elem-get rec +rec_moved) since) (< (+ (length dust) (length broke)) +draw_crush)
 								(< (vec-length vel) +draw_still) (not (kept rec)))
 							(push (cond ((< off near) gone) (leaf dust) (broke)) thing))
@@ -3079,6 +3087,34 @@
 		(defq reach (ifn far +blast_reach))
 		(def this :blast_at at)
 		(wreck-blast-ring this at reach +double_0 (* reach +blast_shake) :nil))
+
+	(defmethod :tear (at near mid far few)
+		; (. wreck :tear at near mid far few) -> num
+		;what stands round a place, past what a blast there has broken,
+		;(:blast), torn off whole, the nearest first and the further off the
+		;bigger: from near to mid patches of a storey, few of them at most, and
+		;from mid to far a storey, one. How many came away
+		(defq world (get :world this) recs (get :recs this) torn 0
+			;those standing whole of a rung nearer than so far, the nearest first
+			wholes (lambda (rung to)
+				(defq out (list))
+				(each (lambda ((thing &ignore))
+						(and (< thing (length recs)) (defq rec (elem-get recs thing)) (= (first rec) rung)
+							(eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass)
+							(< (defq off (wreck-box-near this thing rec at)) to)
+							(push out (list off thing rec))))
+					(. world :near at to +type_part))
+				(sort out (lambda (a b) (cond ((< (first a) (first b)) -1) ((> (first a) (first b)) 1) (0)))))
+			tear_off (lambda (found most_torn)
+				(each! (lambda ((& thing rec))
+						(wreck-wake this thing rec (const (doubles +double_0 +double_0 +double_0)))
+						(++ torn))
+					(list found) 0 (min most_torn (length found)))))
+		(each (lambda ((& thing rec)) (wreck-open this thing rec)) (wholes +rung_mass far))
+		(each (lambda ((& thing rec)) (wreck-open this thing rec)) (wholes +rung_storey mid))
+		(tear_off (filter (# (>= (first %0) near)) (wholes +rung_patch mid)) few)
+		(tear_off (wholes +rung_storey far) 1)
+		torn)
 
 	(defmethod :wave (at far)
 		; (. wreck :wave at far) -> wreck

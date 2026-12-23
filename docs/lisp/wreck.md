@@ -209,6 +209,18 @@ A thing its class needs to be made with is made before the class: Armour's
 	app's dust, sounds and stumps. `(. wreck :kindle at r n)` and
 	`(. wreck :burning key)` are for its fires.
 
+## Torn By How Far Off
+
+`(. wreck :blast at reach)` breaks what is by a place into leaves and knocks
+bays loose round it. `(. wreck :tear at near mid far few)`, after it, takes what
+stands further off whole: from `near` to `mid` patches of a storey, `few` at
+most, and from `mid` to `far` one storey. Each is one thing till it breaks, so
+a great deal of a wreck comes away for little.
+
+What draws things in, `(. wreck :draw_in at size far k dt keep torn)`, breaks
+them again as they come: a whole into its bays at twice `torn`, those into
+their leaves at `torn`. Fleet's bomb does both.
+
 ## How Much Of It At Once
 
 A scene of many things that can be wrecked has to say how much of it may be in
