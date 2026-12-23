@@ -19,7 +19,7 @@
 			(bind '(a b c) (map (# (nums-convert (slice %0 0 3) (doubles))) (partition tri stride)))
 			(bind '((ax ay az) (bx by bz) (cx cy cz)) (list a (nums-sub b a) (nums-sub c a)))
 			;the way it faces, by its two sides, is not in toward 0
-			(>= (+ (* ax (- (* by cz) (* bz cy))) (* ay (- (* bz cx) (* bx cz))) (* az (- (* bx cy) (* by cx)))) (dbl -0.000001)))
+			(>= (+ (* ax (- (* by cz) (* bz cy))) (* ay (- (* bz cx) (* bx cz))) (* az (- (* bx cy) (* by cx)))) (/ +double_-1 (const (n2d 1000000)))))
 		(partition verts (* 3 stride))))
 (assert-eq "a cube is twelve triangles" (* 36 6) (length (cube-verts)))
 (assert-true "seen from outside" (outward? (cube-verts) 6))
@@ -60,10 +60,10 @@
 (def g :flood +double_0)
 
 ;the lamps: all sixteen are given, however few there are
-(defq vals (lamp-vals (list (doubles 1 2 3 4 5 6 7))))
+(defq vals (lamp-vals (list (dvec 1 2 3 4 5 6 7))))
 (assert-eq "sixteen of two" 32 (length vals))
-(assert-list-eq "a lamp's reach is with its place" (list (doubles 1 2 3 4) (doubles 5 6 7)) (map (const second) (slice vals 0 2)))
-(assert-true "the rest are dark" (every (# (every (# (= %0 +double_0)) (second %0))) (slice vals 2 -1)))
+(assert-list-eq "a lamp's reach is with its place" (list (dvec 1 2 3 4) (dvec 5 6 7)) (map! (const second) (list vals) 0 2))
+(assert-true "the rest are dark" (some! (# (every (# (= %0 +double_0)) (second %0))) (list vals) :t 2 -1))
 
 ;the draws
 (page-new (first size) (second size))

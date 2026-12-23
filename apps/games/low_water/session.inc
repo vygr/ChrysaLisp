@@ -142,7 +142,7 @@
 
 (defun play-press (s key)
 	(case (get :status (get :game s))
-		(:playing (when (find key '(:escape :away)) (say s :ui_move) (def s :mode :paused)))
+		(:playing (when (eql key :escape) (say s :ui_move) (def s :mode :paused)))
 		(:lost (case key
 				(:reload (def s :game (game-retry (get :game s)) :outcome_time +double_0 :fade (dbl 0.6)))
 				((:quit :escape) (mode-to s :missions))
@@ -152,8 +152,7 @@
 (defun session-press (s key)
 	; (session-press s key)
 	;a key pressed, :up :down :left :right :enter :escape :restart :quit or
-	;:reload, a click over a menu an :enter; or :away, the window no longer
-	;the one in use
+	;:reload, a click over a menu an :enter
 	(case (get :mode s)
 		(:title (if (find key '(:enter :escape)) (title-press s key)))
 		(:missions (if (find key '(:up :down :left :right :enter :escape)) (missions-press s key)))
@@ -224,13 +223,15 @@
 	(elem-get had (% (+ (find (get :weapon g) had) step n) n)))
 
 (defun score-of (s)
-	; (score-of s) -> :title | :victory | :defeat | :paused | :mission
-	;what of the score is to be heard
+	; (score-of s) -> :title | :victory | :credits | :defeat | :paused | :mission
+	;what of the score is to be heard, the last mission's victory the
+	;campaign's own
+	(defq won (if (= (inc (get :mission s)) (length *missions*)) :credits :victory))
 	(case (get :mode s)
 		((:title :missions :briefing) :title)
-		(:credits :victory)
+		(:credits won)
 		(:paused :paused)
-		(:t (case (get :status (get :game s)) (:won :victory) (:lost :defeat) (:t :mission)))))
+		(:t (case (get :status (get :game s)) (:won won) (:lost :defeat) (:t :mission)))))
 
 (defun rank-of (seconds deaths accuracy)
 	; (rank-of seconds deaths accuracy) -> str

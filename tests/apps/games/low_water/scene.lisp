@@ -57,7 +57,7 @@
 (assert-true "then the hatch" (nql (get :panel s) (way-forward g)))
 
 ;the lamps of the moment before the fixed ones
-(defq mine (doubles 1 2 3 4 5 6 7) dress (dressing-make 0 0))
+(defq mine (dvec 1 2 3 4 5 6 7) dress (dressing-make 0 0))
 (assert-eq "one of the moment is the first" mine (first (lamps-chosen (list mine) dress +double_0 +double_0)))
 
 ;the machines, at all they do

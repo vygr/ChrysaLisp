@@ -43,7 +43,7 @@
 	+focal (dbl 1.43) +focal_aim (dbl 0.6) +torch (dbl 0.8)
 	+unity (list quote (mat4x4-unity))
 	;the weapon's depth, before all else there is
-	+to_front (list quote (dbls (doubles 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 0.05 -0.95 0.0 0.0 0.0 1.0))))
+	+to_front (list quote (dvec 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 0.05 -0.95 0.0 0.0 0.0 1.0)))
 
 ;the pairs of files, by where the app is
 (defq *box_files* (list (cat *low_root* "box_vertex.shader") (cat *low_root* "scene_lit.shader"))
@@ -79,7 +79,7 @@
 (defun ball-verts (segs rings)
 	; (ball-verts segs rings) -> floats
 	;a ball of radius 1, a vertex its place and the way out, the same
-	(corners (map (lambda (v) (defq p (map (const n2d) (slice v 0 3))) (cat p p)) (partition (globe-verts segs rings) 5))))
+	(corners (map (lambda (v) (defq p (map! (const n2d) (list v) 0 3)) (cat p p)) (partition (globe-verts segs rings) 5))))
 
 (defun grid-verts (size)
 	; (grid-verts size) -> floats
@@ -100,7 +100,7 @@
 		(:mesh +mesh_globe (ball-verts 20 12) (first *box_files*))
 		(:mesh +mesh_grid (grid-verts +grid_size) (first *water_files*))
 		(:mesh +mesh_square (sky-verts) +sky_vertex)
-		(:mesh +mesh_quad (nums-convert (dbls (doubles 0.0 0.0 0.0 1.0 1.0 1.0 0.0 0.0 1.0 1.0 1.0 0.0)) (floats)) (first *ink_files*))))
+		(:mesh +mesh_quad (nums-convert (dvec 0.0 0.0 0.0 1.0 1.0 1.0 0.0 0.0 1.0 1.0 1.0 0.0) (floats)) (first *ink_files*))))
 
 (defun title-camera (time)
 	; -> (x y z yaw pitch)
@@ -125,9 +125,9 @@
 (defun mood-of (s)
 	; (mood-of s) -> (hurt grey fade exposure)
 	(defq g (get :game s) fade (get :fade s))
-	(dbls (if (menu? s) (doubles 0.0 0.0 fade 0.85)
+	(dbls (if (menu? s) (dvec 0.0 0.0 fade 0.85)
 			(defq health (get :health g) lost (eql (get :status g) :lost))
-			(doubles
+			(dvec
 				(min 1.0 (+ (* 0.7 (get :damage_time g)) (if (< 0 health 35) (* 0.35 (+ 1.0 (sin (* 6.0 (get :clock s))))) 0.0)))
 				(if lost (min 0.85 (get :outcome_time s)) 0.0) (max fade (transit-fade g)) 1.0))))
 
@@ -175,8 +175,8 @@
 	;picture graded as it is drawn
 	(defq g (shown-game s) time (get :clock s) sector (game-sector g) menu (menu? s))
 	(bind '(x y z yaw pitch) (camera-of s))
-	(dbls (defq cy (cos yaw) sy (sin yaw) cp (cos pitch) sp (sin pitch) eye (doubles x y z) right (doubles cy 0.0 sy)
-			forward (doubles (* cp sy) sp (- 0.0 (* cp cy))) up (doubles (- 0.0 (* sp sy)) cp (* sp cy))
+	(dbls (defq cy (cos yaw) sy (sin yaw) cp (cos pitch) sp (sin pitch) eye (dvec x y z) right (dvec cy 0.0 sy)
+			forward (dvec (* cp sy) sp (- 0.0 (* cp cy))) up (dvec (- 0.0 (* sp sy)) cp (* sp cy))
 			spread (/ 1.0 (+ +focal (if menu 0.0 (* +focal_aim (get :aim g)))))
 			lens (view-matrix (view-lens (view-spread spread w h) spread +near +far) (view-look right up forward) eye)
 			theme (elem-get +themes (get :theme sector)) fog (slice theme 0 3) flash (get :flash fx) water (waterline g)))

@@ -22,6 +22,10 @@
 (import "./controls.inc")
 (import "./picture.inc")
 (import "./pages.inc")
+(import "./sound.inc")
+(import "./speaker.inc")
+(import "./tracks.inc")
+(import "service/audio/app.inc")
 
 (enums +event +event_size
 	(enum gpu))
@@ -56,7 +60,9 @@
 	;the dressing there is and what it is of, and its mesh's number, a new one
 	;each time
 	dress :nil dressed :nil dress_mesh +mesh_dressing
-	running :nil last 0 frames 0 since 0 drawn :t took 0)
+	running :nil last 0 frames 0 since 0 drawn :t took 0
+	;what is heard: the effects, the score, and its stream
+	sounds :nil score :nil speaker :nil)
 
 (defun dress-sector (g)
 	; (dress-sector g)
@@ -72,6 +78,19 @@
 	(config-keep +low_file (get :progress s))
 	(def s :keep :nil))
 
+(defun effects-loud ()
+	(loud-of (. (get :progress s) :find :effects)))
+
+(defun sound-frame (dt)
+	; (sound-frame dt)
+	;what is heard of the frame: the menus' sounds, what goes on in the game
+	;being played, and the score as things now are
+	(each (# (sound-play sounds %0 (effects-loud) +double_0)) (get :says s))
+	(def s :says '())
+	(sounds-keep sounds (if (playing? s) (shown-game s)) (effects-loud))
+	(score-hear score (state-of sounds s dt))
+	(speaker-feed speaker score took))
+
 (defun step (dt)
 	; (step dt)
 	;the session on by so many seconds, and what flies about in it
@@ -81,19 +100,25 @@
 	(defq g (shown-game s))
 	(dress-sector g)
 	(fx-effects fx g)
-	(fx-step fx g (if (eql (get :mode s) :paused) +double_0 dt) dress))
+	(if (fx-step fx g (if (eql (get :mode s) :paused) +double_0 dt) dress) (sound-play sounds :thunder (effects-loud) +double_0))
+	;the last step of a game too
+	(if was (sounds-play sounds g (effects-loud))))
 
 (defun catch-up ()
 	; (catch-up)
 	;the session on by the time since it last was, in steps no longer than
 	;it takes, so a slow machine has fewer frames and not a slower game
-	(defq now (pii-time) left (min +late_most (- now last)))
+	(defq now (pii-time) left (min +late_most (- now last)) gone left)
 	(setq last now)
 	(while (> left 0)
 		(step (/ (n2d (min left +step_long)) (const (n2d 1000000))))
 		(setq left (- left +step_long)))
-	(def s :says '())
+	(sound-frame (/ (n2d gone) (const (n2d 1000000))))
 	(if (get :keep s) (progress-keep)))
+
+(defun frame-shown ()
+	(if shown (show-canvas))
+	(++ frames))
 
 (defun next-frame ()
 	; (next-frame)
@@ -108,10 +133,6 @@
 	(setq drawn (. render :frame draws passes))
 	(if drawn (frame-shown))
 	(setq took (- (pii-time) given)))
-
-(defun frame-shown ()
-	(if shown (show-canvas))
-	(++ frames))
 
 (defun drawer-choose (gpu)
 	; (drawer-choose gpu)
@@ -154,6 +175,10 @@
 	(setq running :t select (task-mboxes +select_size) render (Render-tris *canvas* (first *box_files*) (second *box_files*))
 		s (session-make (progress-sound (config-kept +low_file +progress_version (progress-make)))))
 	(picture-meshes render)
+	(setq sounds (sounds-make (const sfx-load) (const sfx-play) (const sfx-hold) (const sfx-release))
+		score (score-make (const track-open) (const track-block))
+		speaker (speaker-make (const audio-stream-open-rpc) (const audio-stream-left-rpc)
+			(const audio-stream-write-rpc) (const audio-stream-close-rpc)))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(drawer-choose :t)
 	(. *window* :open)
@@ -173,6 +198,8 @@
 				(frame-tick took +pace ladder timer)
 				(if (>= (- (defq now (pii-time)) since) 1000000) (status-show now)))))
 	(progress-keep)
+	(speaker-close speaker)
+	(sounds-each sounds (const sfx-free))
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

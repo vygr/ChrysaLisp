@@ -45,6 +45,11 @@
 			form))
 	(cat '(progn) body))
 
+(defmacro dvec (&rest vals)
+	; (dvec val ...) -> doubles
+	;a vector, each number written in it a double, made one as it is read
+	(cat '(doubles) (map (# (if (or (fixed? %0) (num? %0)) (n2d %0) %0)) vals)))
+
 ;module
 (env-push)
 

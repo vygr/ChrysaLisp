@@ -122,7 +122,7 @@
 				py (+ (* (- 1.0 (min 1.0 (* 3.0 k))) (- head along)) along (* -0.12 k)) r (* 0.16 (- 1.0 (* 0.78 k))))
 			(ball px py pz (* 2.0 r) (* 1.7 r) (* 2.4 long) +mat_eel_skin turn glow)
 			(if (< 1.0 i 14.0) (ball px (+ py (* 0.72 r)) pz (* 0.45 r) (* 0.9 r) (* 2.0 long) +mat_algae turn))
-			(if (and alive (< 0.0 i 14.0) (= 0 (% (!) 3)))
+			(and alive (< 0.0 i 14.0) (= 0 (% (!) 3))
 				(each (lambda (side)
 						(ball (+ px (* side 0.6 r (cos turn))) (+ py (* 0.35 r)) (+ pz (* side 0.6 r (sin turn))) 0.035 0.035 0.035
 							+mat_sea_green turn (+ 2.5 (sin (- (* 3.0 time) i)))))
@@ -136,7 +136,7 @@
 					(if alive (+ 4.0 (* 1.5 (sin (* time 7.0)))) 0.0)))
 			'(-1.0 1.0))
 		;the wake it leaves as it swims with its back out
-		(if (and alive (> head (- face_up 0.3)))
+		(and alive (> head (- face_up 0.3))
 			(times 4
 				(defq j (n2d (inc (!))) at (* 2 (inc (!))))
 				(when (< at (length points))
@@ -180,8 +180,8 @@
 		(part 0.0 2.55 0.0 1.6 0.5 1.6 +mat_black_steel 0.0)
 		(part 0.0 2.95 0.0 1.1 0.4 1.1 (shell +mat_core_panel))
 		(part 0.0 2.95 -0.56 0.7 0.12 0.04 (lit +mat_red_light) (if alive 4.0 0.0))
-		(each (lambda (health)
-				(defq turn (+ yaw (elem-get *core_turns* (!))))
+		(each (lambda (health core_turn)
+				(defq turn (+ yaw core_turn))
 				(bind '(ox oz) (turned turn 0.0 -1.1))
 				(bind '(cx cy cz) (rig-core-place m (!)))
 				(box (+ x ox) 1.45 (+ z oz) 0.7 0.9 0.7 +mat_gunmetal turn)
@@ -190,7 +190,7 @@
 						(ball cx cy cz 0.62 0.74 0.42 +mat_orange_light turn (+ 5.0 (* 1.5 (sin (* 5.0 time))) (* 0.5 (n2d (- 6 health)))))
 						(lamp cx cy cz 3.5 2.2 1.0 0.25))
 					((ball cx cy cz 0.58 0.7 0.38 +mat_wreck turn))))
-			(get :cores m))
+			(get :cores m) *core_turns*)
 		(if alive (each (lambda (turn)
 				(defq dx (sin turn) dz (neg (cos turn)))
 				(box (+ x (* 8.5 dx)) 0.9 (+ z (* 8.5 dz)) 0.06 0.06 14.0 +mat_red_glow turn 6.0)
@@ -222,7 +222,7 @@
 		(part -0.22 (+ y 0.12) -0.32 0.04 0.04 0.02 +mat_hazard)
 		(part 0.0 (+ y 0.09) -0.315 0.36 0.08 0.02 (cond ((not alive) +mat_black_steel) (charging +mat_red_light) (+mat_cyan_glow))
 			(if alive (+ (if charging (+ 2.0 (* 8.0 charge)) 1.6) glow) 0.0))
-		(when (and alive (not charging))
+		(and alive (not charging)
 			(part 0.0 (+ y 0.09) -0.322 0.08 0.06 0.01 +mat_white_light (+ 1.0 (* 2.0 (max 0.0 (sin (* time 3.0)))))))
 		(when charging
 			;a thin line of light to where it will fire

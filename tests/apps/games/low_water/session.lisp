@@ -36,7 +36,6 @@
 	(get :mode (press (fresh) :enter :enter :escape)) :missions
 	(get :mode (begun)) :play
 	(get :mode (press (begun) :escape)) :paused
-	(get :mode (press (begun) :away)) :paused
 	(get :mode (press (begun) :escape :enter)) :play
 	(get :mode (press (begun) :escape :quit)) :missions
 	(get :quit (press (fresh) :escape)) :t

@@ -38,10 +38,10 @@
 (defq *letters* (scatter (Fmap 61))
 	+all_top (n2d 0xfffff) +all_low (n2d 0x7fff) +letter 6 +tall 7)
 
-(each (lambda (rows)
-		(defq pack (lambda (rows) (n2d (reduce (# (+ (* %0 32) %1)) (reverse rows) 0))))
-		(. *letters* :insert (elem-get +glyph_chars (!)) (list (pack (slice rows 0 4)) (pack (slice rows 4 7)))))
-	+glyphs)
+(each (lambda (rows key)
+		(defq pack (lambda (rows) (n2d (rreduce (# (+ (* %0 32) %1)) rows 0))))
+		(. *letters* :insert key (list (pack (slice rows 0 4)) (pack (slice rows 4 7)))))
+	+glyphs +glyph_chars)
 
 (defun rect (x y w h ink &optional alpha)
 	; (rect x y w h ink [alpha])
@@ -328,7 +328,7 @@
 
 (defun rig-bar (g)
 	;the rig's three cores, across the top
-	(when (and (get :gate_open g) (defq rig (some (# (and (eql (get :kind %0) :rig) (machine-alive? %0) %0)) (get :machines g))))
+	(and (get :gate_open g) (defq rig (some (# (and (eql (get :kind %0) :rig) (machine-alive? %0) %0)) (get :machines g)))
 		(dbls (defq u *unit* w (* 6 u 34) x (/ (- *wide* w) 2) y (* 34 u) part (/ (- w (* 4 u)) 3))
 			(panel (- x 8) (- y 6) (+ w 16) (* 18 u) 0.7)
 			(text-middle y u "MAINTENANCE RIG  -  COOLANT CORES" +red 0.95)
