@@ -102,6 +102,13 @@ their compartments, and what is hit opens there and shows what is inside.
   Energy cells go last, only when there is nothing else over the 400, and
   pilots' pods never.
 
+* **One world**, `(loose-new)`: all that is loose, whatever ship, turret or
+  fighter it came off, is in one world, so it bounces off the station and off
+  every ship, and there is one limit for all of it. A ship not hit is a wall
+  there by its hull, one hit by each part of it that stands. What comes off one
+  is taken there, `(loose-take)`, as fast as the ship was going. The ring and
+  its spokes, which turn, have what is loose of them to themselves yet.
+
 * **What it opens with**, `(kept-made)` of `app_impl.lisp`: the tree of each
   design, what stands on what of it, the ring's sections, the bounds and
   planes the station and the ships are met by, the names of a fleet and the

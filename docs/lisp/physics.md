@@ -187,6 +187,12 @@ knows what is near it: the middle of a cluster, a station, a trigger.
 
 *	`(. world :unfix group)`, all of a group gone.
 
+A wall may be of one thing the author moves: with `:spin spin` it is turned
+as the last four of that doubles are, and its shape's middle, `(mid turn
+bound)`, is where it is in the thing, at `place`. Both are held, so all the
+walls of a thing share the two and go as they are changed in place, told they
+move by `:still :nil`, or `(. (. world :collide) :still id :nil)`.
+
 A chunk of a world, made as it is wanted, is a group, fixed as its mesh
 comes and let go of together. Fixed things never meet each other. What
 meets one is bounced off it, all of the way, or told to the handler of

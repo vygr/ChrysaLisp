@@ -440,3 +440,24 @@
 	(unless (eql a b) (++ tb_wrong)))
 (assert-eq "boxes the sweep kicks apart, every step the same bits as a handler's" 0 tb_wrong)
 (assert-true "and many met, some parted up and down" (and (> tb_met 1000) (> tb_up 20)))
+
+;a wall fixed to what the author moves, its place and its spin held: where
+;its middle is in that, turned as that is; what is loose shoved by it as
+;it goes, and it met as before once it is still again
+(defq tf (Physics (tw-at 0 0 0) +double_8) tf_at (tw-at 0 0 0) tf_quarter (quat-axis-angle (tw-at 0 0 1) (const (/ +double_pi +double_2)))
+	tf_spin (cat (doubles +double_0 +double_0 +double_0) tf_quarter)
+	tf_wall (. tf :fix 7 :wall tf_at (list (tw-at 10 0 0) :nil (list :box +double_1 +double_4 +double_4)) :type +type_a :spin tf_spin)
+	tf_there (lambda (x y z) (length (. tf :near (tw-at x y z) +double_1/2))))
+(assert-list-eq "a wall is where what it is of is turned to" '(1 0) (list (tf_there 0 10 0) (tf_there 10 0 0)))
+(assert-list-eq "and lies as that does" '(1 0) (list (tf_there 3 10 0) (tf_there 0 13 0)))
+(each (# (elem-set tf_spin (+ 3 (!)) %0)) (quat-unity))
+(defq tf_ball (. tf :add :ball (tw-at 14 0 0) (list :sphere +double_1) :type +type_a))
+(. tf :step +tw_dt)
+(assert-list-eq "still, it stays" '(1 0) (list (tf_there 0 10 0) (tf_there 10 0 0)))
+(. (. tf :collide) :still tf_wall :nil)
+(. tf :step +tw_dt)
+(assert-list-eq "not still, it goes as that does" '(0 1) (list (tf_there 0 10 0) (tf_there 10 0 0)))
+(times 60 (elem-set tf_at 0 (+ (first tf_at) +double_1/10)) (. tf :step +tw_dt))
+(assert-true "and shoves what is loose out of its way" (>= (first (. (. tf :mover) :place tf_ball)) (const (n2d 17))))
+(. tf :unfix 7)
+(assert-eq "let go of, there no more" 0 (tf_there 16 0 0))

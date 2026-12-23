@@ -51,6 +51,12 @@
 ;key and its instances, (wreck-carry)
 (enums +group 0
 	(enum key insts cell))
+;the world of another wreck one stands in, (:stand_in): that, the number
+;its walls there are named from, where its frame is, held by all of them,
+;and how it is turned, a spin held, their type, is a mass whole one, and
+;is it moved
+(enums +stands 0
+	(enum world key at spin type whole moves))
 (enums +carried 0
 	(enum key insts))
 

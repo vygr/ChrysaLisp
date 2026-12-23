@@ -409,26 +409,34 @@
 		(= (elem-get (get :live (get :mover this)) thing) 2))
 
 	(defmethod :fix (group kind place shape &rest props)
-		; (. physics :fix group kind place shape :type t [:mask m :scale s :turn q]) -> id
+		; (. physics :fix group kind place shape :type t [:mask m :scale s :turn q :spin spin :still :nil]) -> id
 		;a thing that never moves, of the world's static environment, a
 		;stone, a wall: a body, no more, of a kind, at its place, of a shape
 		;as (:add) takes, :scale so big, :turn turned, of a :type and a :mask
-		;as (:add) has them; and of a
+		;as (:add) has them; or turned as the last four of :spin are, a
+		;doubles held, as its place is, so walls that are of one thing the
+		;author moves go as it does, each where its shape's middle is in it,
+		;told so by :still :nil, or by (. collide :still) from when it does,
+		;the author's to change in place before a step; and of a
 		;group, the author's key, a chunk of an environment made as it is
 		;wanted and let go of together, (:unfix). Fixed things never meet
 		;each other. A thing that meets one, with no handler of their kinds,
 		;is bounced and shoved off it, all of the way. Its number, its body's
 		;in the Collide, what a handler is given for it, and what (. collide
 		;:near) and :cast say of it
-		(defq scale +double_1 turn :nil type :nil mask :nil)
+		(defq scale +double_1 turn :nil type :nil mask :nil spin :nil still :t)
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
 					(:turn (setq turn val))
+					(:spin (setq spin val))
+					(:still (setq still val))
 					(:type (setq type val))
 					(:mask (setq mask val))))
 			(partition props 2))
-		(defq id (. (get :collide this) :add_shape :fixed place shape :scale scale :turn turn :type type :mask mask :still :t))
+		(defq id (. (get :collide this) :add_shape :fixed place shape :scale scale :turn turn :spin spin :type type :mask mask :still still))
+		;one that is moved never the one that looks, what is loose does
+		(if spin (. (get :collide this) :every id +collide_every_most))
 		(physics-body-kind this id (physics-kind this kind) id (physics-ground this))
 		(push (. (get :fixed this) :memoize group (const list)) id)
 		id)

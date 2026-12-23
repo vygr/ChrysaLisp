@@ -30,9 +30,12 @@
 ;the kind of a turret come off, how far off a thing is let go of, and how long a piece a
 ;missile flies past; and the energy cells, that no blast makes dust of, and
 ;how near one is flown through
-(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near +double_8 +scoop_ease +double_4 +scoop_least (n2d 0.05)
-	;what comes off a fighter, its number, and how far off one is lost
-	+craft_id (n2d 900) +craft_lost (n2d 1300)
+(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 1000 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near +double_8 +scoop_ease +double_4 +scoop_least (n2d 0.05)
+	;what comes off a fighter, its number
+	+craft_id (n2d 900)
+	;how far off what it takes of others is lost, never: it is let go of
+	;by how far from the eye it is; and the most things of a hull
+	+taken_lost (n2d 1000000000) +hull_things 0x1000000
 	;of what two sections touch by, how many are asked after, and one in
 	;how many of those holds them yet
 	+links_most 64 +links_hold 8
@@ -73,7 +76,7 @@
 	;by (:build)
 
 	;the turrets come off it, each (id up), up the way out from its hull
-	(def this :joints '() :held '() :cut (Fset 11) :standing (nums) :were_loose 0 :to_ask (Fset 11) :turret_ups (list) :opening (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
+	(def this :joints '() :held '() :cut (Fset 11) :standing (nums) :were_lost 0 :to_ask (Fset 11) :turret_ups (list) :opening (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
 
 	(. this :spare +spare_keys)
 
@@ -109,15 +112,6 @@
 		;(:draw_in), but the fighters' pods, of what it can not eat: how
 		;many it ate
 		(. this :draw_in p size far k dt +pod_keys torn))
-
-	(defmethod :left_behind (more)
-		; (. hull :left_behind more) -> hull
-		;its frame, what it is a hull of, so much faster than it was, a
-		;velocity in it: what is loose is no part of it, and goes on as it
-		;went, so much slower as it is seen from there
-		(defq mover (. (get :world this) :mover) less (nums-scale more +double_-1))
-		(each (# (. mover :push %0 less)) (get :moving this))
-		this)
 
 	(defmethod :leaf_verts (key)
 		(if (defq k (find key +turret_leaves)) (elem-get *turret_mesh_corners* k)))
@@ -195,7 +189,7 @@
 		;again if it is held yet, (:stepping)
 		(each (# (if (nempty? %0) (. (get :to_ask this) :insert (!)))) (elem-get (get :held this) n))
 		(elem-set (get :held this) n (map (const (lambda (&ignore) '())) (get :joints this)))
-		(def this :were_loose -1)
+		(def this :were_lost -1)
 		this)
 
 	(defmethod :build (tree &optional pull boxes)
@@ -214,15 +208,19 @@
 			(each (# (elem-set %0 +mass_low :nil)) (get :masses this)))
 		(. this :batches))
 
-	(defmethod :turret_loose (row type places vel spin)
-		; (. hull :turret_loose row type places vel spin) -> hull
+	(defmethod :turret_loose (row type places vel spin &optional from)
+		; (. hull :turret_loose row type places vel spin [from]) -> hull
 		;the turret of a row of its host's table come off it, whole, its
 		;base, its house and its guns at places, (at turn) each, as they are
-		;now, so fast and turning so
+		;now, so fast and turning so; drawn with what came from from, if it
+		;did, (. wreck :take_loose), row then one no other host's has
 		(defq id (n2d (+ +turret_ids row)))
 		(bind '(ms tree) (turret-tree type places id +hull_kind))
 		(push (get :turret_ups this) (list id (quat-vec3-rot (second (first places)) +battery_y)))
-		(defq d (length (get :masses this)))
+		(defq d (length (get :masses this)) froms (get :froms this))
+		(when from
+			(while (< (length froms) d) (push froms :nil))
+			(push froms from))
 		(. this :make-tree ms tree)
 		(defq thing (first (elem-get (elem-get (get :masses this) d) +mass_wcells)))
 		(wreck-wake this thing (elem-get (get :recs this) thing) vel spin)
@@ -232,7 +230,6 @@
 		; (. hull :craft_loose parts) -> hull
 		;what came off a fighter, ((leaf vel) ...), (. fighter :shed), in its
 		;frame, each loose, a leaf from the start, tumbling
-		(. this :floor :nil +craft_lost)
 		(each (lambda ((leaf vel))
 				(defq d (length (get :masses this)))
 				(bind '(ms tree) (loose-tree (list leaf) +craft_id +hull_kind))
@@ -242,6 +239,22 @@
 				(wreck-tree-break this thing rec :nil))
 			parts)
 		this)
+
+	(defmethod :takes ()
+		; (. hull :takes) -> hull
+		;it takes what comes loose of all the others, (:joins), in the
+		;world's frame, wherever that goes
+		(. this :floor :nil +taken_lost))
+
+	(defmethod :joins (loose n frame &optional whole moves)
+		; (. hull :joins loose n frame [whole moves]) -> hull
+		;number n, in a frame of the world's, one of that world: what comes
+		;loose of it is to be given to loose, (:takes), by (. wreck
+		;:take_loose), and what stands of it is a wall to all of that, a
+		;section whole, whose hull is one already, only if whole; and moves,
+		;is it one that moves, (. wreck :stand_in)
+		(. this :beside loose)
+		(. this :stand_in (get :world loose) (* n +hull_things) frame +type_station whole moves))
 
 	(defmethod :walls (key walls)
 		; (. hull :walls key walls) -> hull
@@ -319,8 +332,8 @@
 		;parts looked at again, those held no longer let go of; and
 		;the parts of each turret come apart, (:turret_opened), meet all
 		;there is again once none of them is in another
-		(when (/= (defq loose (length (get :moving this))) (get :were_loose this))
-			(def this :were_loose loose)
+		(when (/= (defq lost (get :losses this)) (get :were_lost this))
+			(def this :were_lost lost)
 			(each (lambda (mass joints was)
 					(defq d (!) now (reduce (lambda (n (p &ignore)) (if (. this :there? d p) (inc n) n)) (. joints :tolist) 0))
 					(when (/= now was)
@@ -398,8 +411,8 @@
 			(get :turret_ups this))
 		broke)
 
-	(defmethod :hull_draws (vals pvals pics files turret_files &optional seen)
-		; (. hull :hull_draws vals pvals pics files turret_files [seen]) -> (draws turret_draws)
+	(defmethod :hull_draws (vals pvals pics files turret_files &optional seen from)
+		; (. hull :hull_draws vals pvals pics files turret_files [seen from]) -> (draws turret_draws)
 		;this frame's draws of it, (:draws), its turrets' by shaders of
 		;their own, as their shapes are the station's; of what stands only
 		;what (seen lo hi) says is seen, a box in its own frame. Apart, so an
@@ -408,7 +421,7 @@
 		(defq turrets_from (get :turret_mesh this))
 		(defq hulls (list) turrets (list))
 		(each (# (if (>= (first (first %0)) turrets_from) (push turrets (push (most %0) turret_files)) (push hulls %0)))
-			(. this :draws vals pvals pics files files seen))
+			(. this :draws vals pvals pics files files seen :nil from))
 		(list hulls turrets))
 	)
 

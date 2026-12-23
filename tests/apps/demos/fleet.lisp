@@ -593,15 +593,9 @@
 (. tfl_hulls :moved 1 tfl_berth)
 (assert-true "a new battle, back at its berth" (tfl_met))
 
-;what is loose of a ship as it leaves is left behind: seen from the ship it
-;goes the other way, so fast, and what stands stays
 (defq tfl_left (. (Hull-wreck :nil '("" "") 1 1) :build tfl_tree) tfl_left_mover (. (get :world tfl_left) :mover))
 (. tfl_left :blast (const (doubles (n2d 70) +double_0 (n2d 17))) (const (n2d 20)))
 (tfl-steps tfl_left 2)
-(defq tfl_vels (map (# (cat (. tfl_left_mover :velocity %0))) (get :moving tfl_left)) tfl_more (const (doubles +double_0 +double_1 +double_3)))
-(. tfl_left :left_behind tfl_more)
-(assert-true "all that is loose left behind" (and (nempty? tfl_vels) (every (# (< (vec-dist (nums-sub %1 tfl_more) (. tfl_left_mover :velocity %0)) tfl_near))
-	(get :moving tfl_left) tfl_vels)))
 ;what is loose let go of as the eye sees it, by how far off for its size,
 ;and if there are more than are wanted: out of view quietly and first, in
 ;view a puff of dust each, the furthest first
@@ -1138,3 +1132,31 @@
 (assert-eq "and no other of its sections touched" (. tfl_ship :parts 17) (. tfl_ship :standing 17))
 (times 240 (setq tfl_eaten (+ tfl_eaten (. tfl_ship :draw_in tfl_to +double_8 +tfl_1000 +tfl_120 tfl_tick))) (. tfl_ship :step tfl_tick (setq tfl_now (+ tfl_now tfl_tick))))
 (assert-true (cat "most of it in, " (str tfl_eaten) " parts of " (str (. tfl_ship :parts 16))) (> (* 2 tfl_eaten) (. tfl_ship :parts 16)))
+
+;what is loose of every ship in one world: a hull that is one of it gives
+;up what comes loose of it, and what is loose of another is stopped by what
+;stands of it, where it is, and by nothing once that is gone
+(defq tfl_loose (. (. (. (Hull-wreck :nil '("" "") 1000 0) :shots +double_9) :build :nil) :takes)
+	tfl_there (list (const (doubles (n2d 300) (n2d -200) (n2d 500))) (quat-axis-angle (vec-norm (doubles +double_1 +double_2 +double_3)) +double_1))
+	tfl_one_of (. (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build (vessel-tree (corvette-sections 1))) :joins tfl_loose 2 tfl_there :t)
+	tfl_loose_mover (. (get :world tfl_loose) :mover) tfl_walls (length (. (get :mirrored tfl_one_of) :tolist)))
+(assert-eq "whole, a wall for each of its sections" (length (get :masses tfl_one_of)) tfl_walls)
+(. tfl_one_of :blast (const (doubles (n2d 70) +double_0 (n2d 17))) (const (n2d 20)))
+(defq tfl_gone (length (get :moving tfl_one_of)))
+(. tfl_loose :take_loose tfl_one_of 2 2 tfl_there)
+(assert-list-eq "what came loose is all in the one world" (list 0 tfl_gone) (list (length (get :moving tfl_one_of)) (length (get :moving tfl_loose))))
+(assert-true "and there is some" (> tfl_gone 0))
+;a piece sent at the middle of its nose from ahead of it
+(defun tfl-sent ()
+	; (tfl-sent) -> along
+	;how far along the ship, in its frame, it is two seconds on
+	(defq tfl_piece (first (get :moving tfl_loose)) tfl_box (elem-get (last (get :details tfl_one_of)) +det_box)
+		tfl_mid (nums-scale (nums-add (first tfl_box) (second tfl_box)) +double_1/2) tfl_from (nums-add tfl_mid (const (doubles +double_0 (n2d 60) +double_0))))
+	(nums-add (frame-out tfl_from tfl_there) tfl_none_way (. tfl_loose_mover :place tfl_piece))
+	(. tfl_loose_mover :push tfl_piece (nums-sub (quat-vec3-rot (second tfl_there) (const (doubles +double_0 (n2d -60) +double_0))) (. tfl_loose_mover :velocity tfl_piece)))
+	(times 120 (. (get :world tfl_loose) :step (const (/ +double_1 (n2d 60)))))
+	(- (second (frame-in (. tfl_loose_mover :place tfl_piece) tfl_there)) (second tfl_mid)))
+(defq tfl_none_way (doubles +double_0 +double_0 +double_0))
+(assert-true "it does not go through" (> (tfl-sent) +double_0))
+(. tfl_one_of :stand_out)
+(assert-true "but where it was, once it is there no more" (< (tfl-sent) (const (n2d -25))))

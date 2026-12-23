@@ -269,6 +269,35 @@ on. What is loose stays. An engine of 900 parts of Fleet's is 5 ms.
 :tidy x z way spread)` say how much rubble is kept, how far off, and let go of
 the rest, out of view first.
 
+## Many Of Them In One World
+
+A wreck has a world of its own, in the frame it was made in, where what stands
+is square and upright, and that is how it knows what falls. A scene of many,
+each turned its own way, or moving, has one more, for all that is loose, whose
+frame is the scene's, so what comes off one is met by the rest, and there is one
+limit for all of it:
+
+```vdu
+(. hull :beside loose)
+(. hull :stand_in (get :world loose) key frame type)
+(. loose :take_loose hull n from frame vel round mid)
+```
+
+*	`(. wreck :beside other)`: what comes loose of it is to be the other's, so
+	there is room for no more than may move of both.
+
+*	`(. wreck :take_loose other key from frame [vel round mid])`: all that is
+	loose of the other, made in a frame of this one's world, is this one's, where
+	it is and going as it goes. To be called once the other has been blasted, torn
+	or stepped. What is of it is drawn by `(:draws)` with its `from`, so it may be
+	drawn as what it came off is.
+
+*	`(. wreck :stand_in world key frame type [whole moves])`: what stands of it is
+	a wall in that world too, each part by its box, one fewer as it goes and
+	more as it opens. A mass whole is one only if `whole`, or by `(:stand_open)`,
+	for an app that has a better hull for it. `(:stand_moved frame moves)` is
+	where it is now, `(:stand_out)` that it is there no more.
+
 ## No Frame With All Of It To Do
 
 The first shot at a building had all of its work in the one frame, 26 ms of a
