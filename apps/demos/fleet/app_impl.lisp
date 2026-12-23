@@ -929,11 +929,11 @@
 	(sym (str ":skin_" n "_" k)))
 
 (defun vessels-solids ()
-	; (vessels-solids) -> ((sections place turns) ...)
+	; (vessels-solids) -> ((sections place turns part) ...)
 	;every vessel, in the station's frame, as (Station-hulls) takes them,
 	;those of a design of the one list
 	(defq made (map (# (vessel-skins ((elem-get %0 +design_sections) 0))) *designs*))
-	(map (# (list (elem-get made %1) %0 (vessel-turns? (!)))) (vessel-places +hulls_frame +double_0) vessels))
+	(map (# (list (elem-get made %1) %0 (vessel-turns? (!)) (>= (!) (length fleet_ships)))) (vessel-places +hulls_frame +double_0) vessels))
 
 (defun ids-new ()
 	; (ids-new) -> id
