@@ -224,11 +224,12 @@
 	;harm of a bolt and of a missile; how far off a hull the bomb meets it, and a
 	;shot is on it, and how often it rings as the bomb is thrown off one,
 	;shield_rang the last time; how big a dome is of what it stands
-	;on, no less and no more, and of how wide that is; how flat it is there, of its size,
+	;on, no less and no more, and of how wide that is, and how much of the
+	;place found for it it is then made, +dome_size; how flat it is there, of its size,
 	;how far out it is felt for from, and how much its middle counts against
 	;how high it is; and a flash of it
 	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_fell 0 +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12) +shield_touch +double_2 +shield_rings +double_1/4 shield_rang +double_0
-	+dome_share (n2d 0.02) +dome_least +double_4 +dome_most (n2d 12) +dome_flat (n2d 0.35) +dome_over +double_5 +dome_middle (n2d 0.3) +dome_wide (n2d 0.3)
+	+dome_share (n2d 0.02) +dome_least +double_4 +dome_most (n2d 12) +dome_flat (n2d 0.35) +dome_over +double_5 +dome_middle (n2d 0.3) +dome_wide (n2d 0.3) +dome_size (n2d 0.8)
 	+shield_colour (doubles +double_1 (n2d 0.12) (n2d 0.85))
 	;a ship of too many parts for one: how far aft along it the next's
 	;sections start, so each is round some 5,000 to 9,000; of each ship
@@ -2064,6 +2065,8 @@
 				(list parts) 1 (length parts))
 			(if (> (length parts) 1) zones))
 		fleet_ships))
+	;each a little smaller than the place there is for it
+	(each (# (elem-set %0 +site_dome (* (elem-get %0 +site_dome) +dome_size))) sites)
 	sites)
 
 (defun shield-insts ()
