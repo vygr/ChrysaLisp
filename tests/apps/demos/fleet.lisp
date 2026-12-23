@@ -117,11 +117,12 @@
 (defun tfl-spoke-cut (joints let)
 	; (tfl-spoke-cut joints let) -> (num ...)
 	;the parts of each section of a spoke that stand two seconds after its
-	;joints numbered are blown out all round, its foot let go of or not
+	;joints numbered, in halves of a section along it, are blown out all
+	;round, its foot let go of or not
 	(defq wreck (. (. (Hull-wreck :nil '("" "") 1000 0) :shots +double_9) :build (vessel-copy tfl_spoke_tree) (const spoke-pull) (elem-get tfl_spoke_design +design_held)))
 	(if let (. wreck :let_go +spoke_by_foot))
 	(each (lambda (joint)
-			(each (# (. wreck :blast (doubles %0 (neg (+ tfl_spoke_from (* tfl_spoke_long (n2d joint)))) %1) +tfl_20))
+			(each (# (. wreck :blast (doubles %0 (neg (+ tfl_spoke_from (* tfl_spoke_long +double_1/2 (n2d joint)))) %1) +tfl_20))
 				(list +double_-9 +double_9 +double_-9 +double_9) (list +double_-9 +double_-9 +double_9 +double_9)))
 		joints)
 	(times 120 (. wreck :step (const (/ +double_1 +tfl_rate)) (/ (n2d (!)) +tfl_rate)))
@@ -151,7 +152,12 @@
 		(defq left (tfl-spoke-cut joints let))
 		(assert-list-eq what stands (map (# (if (> (* %0 2) %1) :t (if (= %0 0) :nil :some))) left tfl_spoke_whole)))
 	'("cut at one joint, all three held yet" "cut at both, its middle gone and the others held" "its foot let go of and its joint cut, its outer gone")
-	'((1) (1 2) (2)) '(:nil :nil :t) '((:t :t :t) (:t :nil :t) (:t :t :nil)))
+	'((2) (2 4) (4)) '(:nil :nil :t) '((:t :t :t) (:t :nil :t) (:t :t :nil)))
+;what is between two cuts, though it goes over the joints of three
+;sections, is held by nothing: each of them has the next, and none the hub
+;or the ring
+(assert-eq "cut half way along the first and the last, all between goes" 0 (second (tfl-spoke-cut '(1 5) :nil)))
+(assert-list-eq "cut half way along the first with no foot, all past it goes" '(0 0) (rest (tfl-spoke-cut '(1) :t)))
 
 ;the corvette's forward hull furnished: every compartment's fittings in
 ;the hull, of shapes there are, none of them drawn while it is whole, a

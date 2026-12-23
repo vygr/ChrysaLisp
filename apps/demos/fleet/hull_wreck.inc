@@ -76,7 +76,7 @@
 	;by (:build)
 
 	;the turrets come off it, each (id up), up the way out from its hull
-	(def this :joints '() :held '() :cut (Fset 11) :standing (nums) :were_lost 0 :to_ask (Fset 11) :turret_ups (list) :opening (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
+	(def this :joints '() :held '() :cut (Fset 11) :standing (nums) :were_lost 0 :firm '() :firm_were :nil :to_ask (Fset 11) :turret_ups (list) :opening (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
 
 	(. this :spare +spare_keys)
 
@@ -154,6 +154,42 @@
 					'() :nil 0 floors))
 			(list (get :masses this)) :nil 0 (length (get :joints this)))))
 
+	(defmethod :firm? (d p)
+		; (. hull :firm? d p) -> :t | :nil
+		;does part p of section d stand, and where the ring's turn pulls,
+		;is there a way from it, by what stands, to what is no part of it,
+		;(:firm_up)
+		(and (. this :there? d p) (or (empty? (get :firm this)) (/= (elem-get (elem-get (get :firm this) d) p) 0))))
+
+	(defmethod :firm_up ()
+		; (. hull :firm_up) -> hull
+		;of a hull the ring's turn pulls, which parts of each section are
+		;held by what is no part of it, (:build), or by those of another that
+		;are, from there on as far as it goes: so a length of it cut at both
+		;ends is held by none, though its sections have each other. Those of
+		;which more or fewer are than were are to be asked again
+		(when (get :pull this)
+			(defq masses (get :masses this) firm (map (const (lambda (&ignore) :nil)) (get :joints this)) counts (map (const (lambda (&ignore) 0)) firm)
+				joints (map (# (. %0 :tolist)) (get :joints this)) more :t)
+			(while more
+				(setq more :nil)
+				(each (lambda (js)
+						(defq d (!) anchors (list))
+						(enum-bind +mass (elem-get masses d) perim floors wcells bcells ni nj)
+						(each (# (each (# (push anchors %0)) (elem-get %0 d))) (get :held this))
+						(each (lambda ((p on))
+								(if (some (lambda ((e q)) (and (defq got (elem-get firm e)) (/= (elem-get got q) 0))) on) (push anchors p)))
+							js)
+						(defq got (wreck-joined-cells perim floors wcells bcells ni nj anchors) n (reduce (const +) got 0))
+						(when (or (not (elem-get firm d)) (> n (elem-get counts d)))
+							(if (> n (elem-get counts d)) (setq more :t))
+							(elem-set firm d got)
+							(elem-set counts d n)))
+					joints))
+			(each (# (unless (eql %0 %1) (. (get :to_ask this) :insert (!)))) counts (ifn (get :firm_were this) (map (const (lambda (&ignore) -1)) counts)))
+			(def this :firm firm :firm_were counts))
+		this)
+
 	(defmethod :anchors (mass)
 		; (. hull :anchors mass) -> (p ...)
 		;the parts of a section held from outside it: each that touches a
@@ -169,7 +205,7 @@
 		(defq joints (get :joints this) out (list))
 		(when (< det (length joints))
 			(each (lambda ((p on))
-					(and (. this :there? det p) (some (lambda ((d q)) (. this :there? d q)) on) (push out p)))
+					(and (. this :there? det p) (some (lambda ((d q)) (. this :firm? d q)) on) (push out p)))
 				(. (elem-get joints det) :tolist))
 			(each (# (setq out (cat out (elem-get %0 det)))) (get :held this))
 			(when (and (nempty? out) (empty? (get :held this)) (not (get :pull this))
@@ -373,6 +409,7 @@
 						(elem-set (get :standing this) d now)
 						(each (lambda ((& on)) (each (lambda ((e &ignore)) (. (get :to_ask this) :insert e)) on)) (. joints :tolist))))
 				(get :masses this) (get :joints this) (get :standing this))
+			(. this :firm_up)
 			(each (lambda (e)
 					(defq mass (elem-get (get :masses this) e) held (wreck-joined this mass :t))
 					(enum-bind +mass mass wcells bcells)
