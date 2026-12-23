@@ -789,6 +789,254 @@
 (def-func-end)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; what is held by the joined rule: (wreck-walk)
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(structure walk 0
+	(ptr this args from to cells anchors out work recs)
+	(long n joins_n anchors_n work_n))
+
+;what the walk has of a cell, and one more, the root, all the anchors are
+;joined to: when it was come to, +walk_empty if it does not stand,
+;+walk_new if not yet; the earliest any under it is joined back to; the
+;one it was come to from; its next join and the end of them; is it an
+;anchor; what is known of it, +walk_cut, +walk_held; and the one come to
+;after it
+(structure cell 0
+	(long disc low)
+	(ptr par next end)
+	(long tied state)
+	(ptr after))
+
+(defq +walk_empty -2 +walk_new -1 +walk_cut 1 +walk_held 2)
+
+(def-func (path-to-absolute "./walk"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;(wreck-walk from to cells anchors) -> nums
+	;of each of cells, -1 one empty, 1 if it is joined to the anchors,
+	;cells by their numbers, through those that stand, by two ways at
+	;least, else 0: the joins of cell k those of to from number k of from up
+	;to number k + 1, each a cell's number, each join in it both ways. Its
+	;bridges found by one walk from the anchors, Tarjan's, and what is
+	;reached down it never past one held
+
+	(vp-rdef (args n v w i t recs root last tick u to) '(:r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11 :r12))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 4)
+
+	(vp-alloc walk_size)
+	(assign '(:r0 :r1) '((:rsp walk_this) (:rsp walk_args)))
+	(assign `((,args +array_begin)) `(,args))
+	;how many of each, and is there room
+	(wreck-item args 2 n)
+	(assign `((,n +array_length)) `(,n))
+	(gotoif `(,n = 0) 'error_frame)
+	(assign `(,n) '((:rsp walk_n)))
+	(wreck-nums args 2 n walk_cells 'error_frame)
+	(vp-cpy-rr n v)
+	(vp-add-cr 1 v)
+	(wreck-nums args 0 v walk_from 'error_frame)
+	(vp-shl-cr (log2 (/ cell_size +long_size)) v)
+	(assign `(,v) '((:rsp walk_work_n)))
+	(vp-xor-rr v v)
+	(wreck-nums args 1 v walk_to 'error_frame)
+	(wreck-nums args 3 v walk_anchors 'error_frame)
+	(wreck-item args 1 v)
+	(wreck-item args 3 w)
+	(assign `((,v +array_length) (,w +array_length)) `(,v ,w))
+	(assign `(,v ,w) '((:rsp walk_joins_n) (:rsp walk_anchors_n)))
+	;each join and each anchor one of the cells, each cell's joins in to
+	(each (lambda (id count)
+			(assign `((:rsp ,id) (:rsp ,count)) `(,u ,i))
+			(loop-while `(,i /= 0))
+				(assign `((,u 0)) `(,t))
+				(gotoif `(,t < 0) 'error_frame)
+				(gotoif `(,t >= ,n) 'error_frame)
+				(vp-add-cr +long_size u)
+				(vp-sub-cr 1 i)
+			(loop-end))
+		(list walk_to walk_anchors) (list walk_joins_n walk_anchors_n))
+	(assign '((:rsp walk_from) (:rsp walk_joins_n)) `(,u ,w))
+	(vp-xor-rr t t)
+	(vp-cpy-rr n i)
+	(loop-start)
+		(vp-cpy-rr t v)
+		(assign `((,u 0)) `(,t))
+		(gotoif `(,t < ,v) 'error_frame)
+		(gotoif `(,t > ,w) 'error_frame)
+		(vp-add-cr +long_size u)
+		(vp-sub-cr 1 i)
+	(loop-until `(,i < 0))
+
+	(wreck-out walk_n walk_out w)
+	(wreck-out walk_work_n walk_work recs)
+	(assign `(,recs) '((:rsp walk_recs)))
+	;a record of each
+	(assign '((:rsp walk_from) (:rsp walk_to) (:rsp walk_cells) (:rsp walk_n)) `(,u ,to ,w ,n))
+	(vp-cpy-rr recs v)
+	(assign `((,u 0)) `(,i))
+	(vp-shl-cr (log2 +long_size) i)
+	(vp-add-rr to i)
+	(loop-start)
+		(vp-add-cr +long_size u)
+		(assign `(,i) `((,v cell_next)))
+		(assign `((,u 0) (,w 0)) `(,i ,t))
+		(vp-shl-cr (log2 +long_size) i)
+		(vp-add-rr to i)
+		(assign `(,i) `((,v cell_end)))
+		(vpif `(,t = -1))
+			(vp-cpy-cr +walk_empty t)
+		(else)
+			(vp-cpy-cr +walk_new t)
+		(endif)
+		(assign `(,t) `((,v cell_disc)))
+		(vp-xor-rr t t)
+		(assign `(,t) `((,v cell_tied)))
+		(assign `(,t) `((,v cell_state)))
+		(assign `(,t) `((,v cell_after)))
+		(vp-add-cr +long_size w)
+		(vp-add-cr cell_size v)
+		(vp-sub-cr 1 n)
+	(loop-until `(,n = 0))
+	(vp-cpy-rr v root)
+	(assign `(,t) `((,root cell_disc)))
+	(assign `(,t) `((,root cell_after)))
+	;the anchors that stand
+	(assign '((:rsp walk_anchors) (:rsp walk_anchors_n)) `(,u ,i))
+	(vp-cpy-cr 1 t)
+	(loop-while `(,i /= 0))
+		(assign `((,u 0)) `(,v))
+		(vp-shl-cr (log2 cell_size) v)
+		(vp-add-rr recs v)
+		(assign `(,t) `((,v cell_tied)))
+		(vp-add-cr +long_size u)
+		(vp-sub-cr 1 i)
+	(loop-end)
+
+	;the walk from each anchor not yet come to
+	(vp-cpy-rr root last)
+	(vp-cpy-cr 1 tick)
+	(assign '((:rsp walk_anchors) (:rsp walk_anchors_n)) `(,to ,n))
+	(loop-while `(,n /= 0))
+		(assign `((,to 0)) `(,v))
+		(vp-add-cr +long_size to)
+		(vp-sub-cr 1 n)
+		(vp-shl-cr (log2 cell_size) v)
+		(vp-add-rr recs v)
+		(assign `((,v cell_disc)) `(,t))
+		(vpif `(,t = +walk_new))
+			(vp-cpy-rr root u)
+		(vp-label 'come)
+			;to v from u: an anchor come to from another cell is joined back
+			;to the root
+			(assign `(,u ,tick ,v) `((,v cell_par) (,v cell_disc) (,last cell_after)))
+			(vp-cpy-rr v last)
+			(vp-cpy-rr tick t)
+			(vpif `(,u /= ,root))
+				(assign `((,v cell_tied)) `(,i))
+				(vpif `(,i /= 0))
+					(vp-xor-rr t t)
+				(endif)
+			(endif)
+			(assign `(,t) `((,v cell_low)))
+			(vp-add-cr 1 tick)
+		(vp-label 'on)
+			;the next of its joins
+			(assign `((,v cell_next) (,v cell_end)) `(,i ,t))
+			(gotoif `(,i = ,t) 'back)
+			(assign `((,i 0)) `(,w))
+			(vp-add-cr +long_size i)
+			(assign `(,i) `((,v cell_next)))
+			(vp-shl-cr (log2 cell_size) w)
+			(vp-add-rr recs w)
+			(gotoif `(,w = ,u) 'on)
+			(assign `((,w cell_disc)) `(,t))
+			(gotoif `(,t = +walk_empty) 'on)
+			(vpif `(,t = +walk_new))
+				(vp-cpy-rr v u)
+				(vp-cpy-rr w v)
+				(goto 'come)
+			(endif)
+			(assign `((,v cell_low)) `(,i))
+			(gotoif `(,t >= ,i) 'on)
+			(assign `(,t) `((,v cell_low)))
+			(goto 'on)
+		(vp-label 'back)
+			;all of them gone down, back to the one it was come to from: a
+			;bridge, if nothing under it is joined back over the join to it
+			(assign `((,v cell_low) (,u cell_disc)) `(,t ,i))
+			(vpif `(,t > ,i))
+				(vp-cpy-cr +walk_cut i)
+				(assign `(,i) `((,v cell_state)))
+			(endif)
+			(vpif `(,u /= ,root))
+				(assign `((,u cell_low)) `(,i))
+				(vpif `(,t < ,i))
+					(assign `(,t) `((,u cell_low)))
+				(endif)
+				(vp-cpy-rr u v)
+				(assign `((,v cell_par)) `(,u))
+				(goto 'on)
+			(endif)
+		(endif)
+	(loop-end)
+
+	;held down the walk, in the order come to, never past a bridge
+	(assign '((:rsp walk_out) (:rsp walk_n)) `(,w ,n))
+	(assign `((,w +array_begin)) `(,w))
+	(vp-cpy-rr w u)
+	(vp-xor-rr t t)
+	(loop-start)
+		(assign `(,t) `((,u 0)))
+		(vp-add-cr +long_size u)
+		(vp-sub-cr 1 n)
+	(loop-until `(,n = 0))
+	(vp-cpy-cr +walk_held t)
+	(assign `(,t) `((,root cell_state)))
+	(vp-cpy-cr 1 n)
+	(assign `((,root cell_after)) `(,v))
+	(loop-while `(,v /= 0))
+		(assign `((,v cell_state)) `(,i))
+		(vpif `(,i = 0))
+			(assign `((,v cell_par)) `(,u))
+			(assign `((,u cell_state)) `(,i))
+			(vpif `(,i = ,t))
+				(assign `(,t) `((,v cell_state)))
+				(vp-cpy-rr v i)
+				(vp-sub-rr recs i)
+				(vp-shr-cr (log2 (/ cell_size +long_size)) i)
+				(vp-store-rrr n w i)
+			(endif)
+		(endif)
+		(assign `((,v cell_after)) `(,v))
+	(loop-end)
+
+	(call :obj :deref '((:rsp walk_work)))
+	(assign '((:rsp walk_this) (:rsp walk_out)) '(:r0 :r1))
+	(exit '(:r0 :r1))
+	(vp-free walk_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp walk_this) (:rsp walk_args)) '(:r0 :r1))
+	(vp-free walk_size)
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(wreck-walk from to cells anchors)" +error_msg_wrong_types))
+	(signature '(:NUMS :NUMS :NUMS :NUMS))
+
+(def-func-end)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; what moves looked at after a step of the world: (wreck-move)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 

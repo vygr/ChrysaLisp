@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 113
+	:next_id 114
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,7 +19,7 @@
 					:id
 					2
 					:items
-					((:list 110)
+					((:list 111)
 						((:list 11)
 							:shape
 							:id
@@ -1553,7 +1553,7 @@
 							:stroke
 							0
 							:text
-							:draws
+							:draw_in
 							:font_size
 							12
 							:pos
@@ -1573,7 +1573,7 @@
 							:stroke
 							0
 							:text
-							:dusted
+							:draws
 							:font_size
 							12
 							:pos
@@ -1593,7 +1593,7 @@
 							:stroke
 							0
 							:text
-							:far?
+							:dusted
 							:font_size
 							12
 							:pos
@@ -1613,7 +1613,7 @@
 							:stroke
 							0
 							:text
-							:fixed_key
+							:far?
 							:font_size
 							12
 							:pos
@@ -1633,7 +1633,7 @@
 							:stroke
 							0
 							:text
-							:floor
+							:fixed_key
 							:font_size
 							12
 							:pos
@@ -1653,7 +1653,7 @@
 							:stroke
 							0
 							:text
-							:gravity
+							:floor
 							:font_size
 							12
 							:pos
@@ -1673,7 +1673,7 @@
 							:stroke
 							0
 							:text
-							:height
+							:gravity
 							:font_size
 							12
 							:pos
@@ -1693,7 +1693,7 @@
 							:stroke
 							0
 							:text
-							:leaf_verts
+							:height
 							:font_size
 							12
 							:pos
@@ -1713,7 +1713,7 @@
 							:stroke
 							0
 							:text
-							:leafy?
+							:leaf_verts
 							:font_size
 							12
 							:pos
@@ -1733,7 +1733,7 @@
 							:stroke
 							0
 							:text
-							:let_go
+							:leafy?
 							:font_size
 							12
 							:pos
@@ -1753,7 +1753,7 @@
 							:stroke
 							0
 							:text
-							:live?
+							:let_go
 							:font_size
 							12
 							:pos
@@ -1773,7 +1773,7 @@
 							:stroke
 							0
 							:text
-							:look
+							:live?
 							:font_size
 							12
 							:pos
@@ -1793,7 +1793,7 @@
 							:stroke
 							0
 							:text
-							:look_at?
+							:look
 							:font_size
 							12
 							:pos
@@ -1813,7 +1813,7 @@
 							:stroke
 							0
 							:text
-							:made
+							:look_at?
 							:font_size
 							12
 							:pos
@@ -1833,7 +1833,7 @@
 							:stroke
 							0
 							:text
-							:make-tree
+							:made
 							:font_size
 							12
 							:pos
@@ -1853,7 +1853,7 @@
 							:stroke
 							0
 							:text
-							:mesh_of
+							:make-tree
 							:font_size
 							12
 							:pos
@@ -1873,7 +1873,7 @@
 							:stroke
 							0
 							:text
-							:morph
+							:mesh_of
 							:font_size
 							12
 							:pos
@@ -1893,7 +1893,7 @@
 							:stroke
 							0
 							:text
-							:ready
+							:morph
 							:font_size
 							12
 							:pos
@@ -1913,7 +1913,7 @@
 							:stroke
 							0
 							:text
-							:rested
+							:ready
 							:font_size
 							12
 							:pos
@@ -1933,7 +1933,7 @@
 							:stroke
 							0
 							:text
-							:seen?
+							:rested
 							:font_size
 							12
 							:pos
@@ -1953,7 +1953,7 @@
 							:stroke
 							0
 							:text
-							:shots
+							:seen?
 							:font_size
 							12
 							:pos
@@ -1973,7 +1973,7 @@
 							:stroke
 							0
 							:text
-							:spare
+							:shots
 							:font_size
 							12
 							:pos
@@ -1993,7 +1993,7 @@
 							:stroke
 							0
 							:text
-							:steep
+							:spare
 							:font_size
 							12
 							:pos
@@ -2013,7 +2013,7 @@
 							:stroke
 							0
 							:text
-							:step
+							:steep
 							:font_size
 							12
 							:pos
@@ -2033,7 +2033,7 @@
 							:stroke
 							0
 							:text
-							:stepping
+							:step
 							:font_size
 							12
 							:pos
@@ -2053,7 +2053,7 @@
 							:stroke
 							0
 							:text
-							:take
+							:stepping
 							:font_size
 							12
 							:pos
@@ -2073,7 +2073,7 @@
 							:stroke
 							0
 							:text
-							:top
+							:take
 							:font_size
 							12
 							:pos
@@ -2093,7 +2093,7 @@
 							:stroke
 							0
 							:text
-							:unmesh
+							:top
 							:font_size
 							12
 							:pos
@@ -2113,7 +2113,7 @@
 							:stroke
 							0
 							:text
-							:unwhole
+							:unmesh
 							:font_size
 							12
 							:pos
@@ -2133,7 +2133,7 @@
 							:stroke
 							0
 							:text
-							:wave
+							:unwhole
 							:font_size
 							12
 							:pos
@@ -2153,7 +2153,7 @@
 							:stroke
 							0
 							:text
-							:waved
+							:wave
 							:font_size
 							12
 							:pos
@@ -2173,7 +2173,7 @@
 							:stroke
 							0
 							:text
-							:whole
+							:waved
 							:font_size
 							12
 							:pos
@@ -2193,13 +2193,33 @@
 							:stroke
 							0
 							:text
-							:whole_boxes
+							:whole
 							:font_size
 							12
 							:pos
 							((:list 2)
 								171.25684
 								678.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							113
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:whole_boxes
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								695.00000
 							)
 						)
 					)

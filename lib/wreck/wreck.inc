@@ -184,6 +184,13 @@
 	+gravity (doubles +double_0 (n2d -9.8) +double_0) +still_spin (doubles +double_0 +double_0 +double_0)
 	+blast_reach (n2d 7) +blast_break (n2d 0.5) +blast_on (n2d 0.3) +blast_shake (n2d 1.8) +blast_speed (n2d 18) +blast_lift (n2d 0.4)
 	+break_section (n2d 6) +break_piece (n2d 9)
+	;what is drawn in to a place, (:draw_in): the share of its speed it
+	;loses a second, and how hard it is turned round it, of how hard in:
+	;so little that it can go round no further out than a few metres
+	+draw_slow (n2d 0.6) +draw_round (n2d 0.15)
+	;how long a thing drawn that goes no faster than so is held, before it
+	;is crushed, and how many a step
+	+draw_held (n2d 1.5) +draw_still +double_2 +draw_crush 4
 	;how sharp a jolt, of its velocity in a step, is a crash heard, (:crashed)
 	+crash_jolt (n2d 3)
 	;the share a second a section or a leaf that touches something loses
@@ -237,6 +244,11 @@
 ; (wreck-spread-floor cells at ring walled ni nj most) -> nums
 (ffi "lib/wreck/unheld" wreck-unheld)
 ; (wreck-unheld cells at reach most) -> (k ...)
+(ffi "lib/wreck/walk" wreck-walk)
+; (wreck-walk from to cells anchors) -> nums
+
+;the joins of the masses met so far, (wreck-joins)
+(defq *wreck_joins* (Fmap 31))
 
 ;module
 (env-push)
@@ -991,74 +1003,49 @@
 	(defq walls (* (elem-get mass +mass_perim) (elem-get mass +mass_floors)))
 	(if (< p walls) (elem-get (elem-get mass +mass_wcells) p) (elem-get (elem-get mass +mass_bcells) (- p walls))))
 
+(defun wreck-joins (perim floors ni nj)
+	; (wreck-joins perim floors ni nj) -> (from to)
+	;what each cell of a mass is joined to, its walls then its floors' bays,
+	;those of cell k numbers from k of from up to k + 1 of to: a wall cell
+	;to those beside it in its ring and over and under it, a bay square to
+	;those beside it in its floor, and one at an edge to the walls along it
+	;of its storey and the storey over it, (wreck-bay-walls): made once for
+	;all masses of as many each way
+	(defq key (+ (<< floors 32) (<< ni 16) nj))
+	(unless (defq got (. *wreck_joins* :find key))
+		(defq n (* ni nj) walls (* perim floors) from (nums 0) to (nums))
+		(each! (lambda ()
+				(defq p (!) j (/ p perim) k (% p perim) row (* j perim) c (+ walls (wreck-wall-bay ni nj k)))
+				(push to (+ row (% (inc k) perim)) (+ row (% (+ k perim -1) perim)) (+ c (* j n)))
+				(if (> j 0) (push to (- p perim) (+ c (* (dec j) n))))
+				(if (< (inc j) floors) (push to (+ p perim)))
+				(push from (length to)))
+			'() 0 walls)
+		(each! (lambda ()
+				(defq q (!) p (+ walls q) j (/ q n) c (% q n) i (% c ni) l (/ c ni))
+				(if (> i 0) (push to (dec p)))
+				(if (< (inc i) ni) (push to (inc p)))
+				(if (> l 0) (push to (- p ni)))
+				(if (< (inc l) nj) (push to (+ p ni)))
+				(each (lambda (k)
+						(push to (+ (* j perim) k))
+						(if (< (inc j) floors) (push to (+ (* (inc j) perim) k))))
+					(wreck-bay-walls ni nj c))
+				(push from (length to)))
+			'() 0 (* n floors))
+		(. *wreck_joins* :insert key (setq got (list from to))))
+	got)
+
 (defun wreck-joined-cells (perim floors wcells bcells ni nj anchors)
 	; (wreck-joined-cells perim floors wcells bcells ni nj anchors) -> nums
 	;of each cell of a mass, its walls then its floors' bays, 1 if it is
 	;held, 0 if not, by the joined rule, as in space, where nothing is
 	;held up by what is under it: a cell standing is held if it is joined
 	;to one of the anchors, cells numbered so, through those standing, by
-	;two ways at least, so one hung by a single join tears off. A wall cell
-	;is joined to those beside it in its ring and over and under it, a bay
-	;square to those beside it in its floor, and one at an edge to the
-	;walls along it of its storey and the storey over it, (wreck-bay-walls):
-	;its bridges found by one walk from the anchors, Tarjan's, and what is
-	;reached down it never past one held
-	(defq walls (* perim floors) n (* ni nj) root (+ walls (* n floors)) held (fill (nums) root 0)
-		disc (fill (nums) (inc root) -1) low (fill (nums) (inc root) 0) par (fill (nums) (inc root) -1)
-		cut (fill (nums) (inc root) 0) order (list) tick 1 tied (Fset 31)
-		feet (map! (lambda () (wreck-wall-bay ni nj (!))) '() 0 perim)
-		sides (map! (lambda () (wreck-bay-walls ni nj (!))) '() 0 n)
-		there (# (if (< %0 walls) (/= (elem-get wcells %0) -1) (/= (elem-get bcells (- %0 walls)) -1)))
-		joins (lambda (p)
-			(defq out (list))
-			(cond
-				((= p root) (. tied :each (# (push out %0))))
-				((< p walls)
-					(defq j (/ p perim) k (% p perim) row (* j perim) c (+ walls (elem-get feet k)))
-					(push out (+ row (% (inc k) perim)) (+ row (% (+ k perim -1) perim)) (+ c (* j n)))
-					(when (> j 0) (push out (- p perim) (+ c (* (dec j) n))))
-					(if (< (inc j) floors) (push out (+ p perim))))
-				(:t (defq q (- p walls) j (/ q n) c (% q n) i (% c ni) l (/ c ni))
-					(if (> i 0) (push out (dec p)))
-					(if (< (inc i) ni) (push out (inc p)))
-					(if (> l 0) (push out (- p ni)))
-					(if (< (inc l) nj) (push out (+ p ni)))
-					(each (lambda (k)
-							(push out (+ (* j perim) k))
-							(if (< (inc j) floors) (push out (+ (* (inc j) perim) k))))
-						(elem-get sides c))))
-			(and (/= p root) (. tied :find p) (push out root))
-			(filter (# (or (= %0 root) (there %0))) out)))
-	(each (# (if (there %0) (. tied :insert %0))) anchors)
-	;the walk, each step on to the next of a cell's joins not yet walked
-	(elem-set disc root 0)
-	(defq stack (list (list root (joins root) 0)))
-	(while (nempty? stack)
-		(defq top (last stack))
-		(bind '(v ws i) top)
-		(cond
-			((< i (length ws))
-				(elem-set top 2 (inc i))
-				(defq w (elem-get ws i))
-				(cond
-					((= w (elem-get par v)))
-					((= (elem-get disc w) -1)
-						(elem-set disc w tick) (elem-set low w tick) (elem-set par w v) (++ tick)
-						(push order w)
-						(push stack (list w (joins w) 0)))
-					((elem-set low v (min (elem-get low v) (elem-get disc w))))))
-			(:t (pop stack)
-				(when (/= v root)
-					(defq u (elem-get par v))
-					(elem-set low u (min (elem-get low u) (elem-get low v)))
-					;nothing under it joined back over the join to it
-					(if (> (elem-get low v) (elem-get disc u)) (elem-set cut v 1))))))
-	;held down the walk from the anchors, never past a bridge
-	(each (lambda (v)
-			(and (= (elem-get cut v) 0) (or (= (defq u (elem-get par v)) root) (= (elem-get held u) 1))
-				(elem-set held v 1)))
-		order)
-	held)
+	;two ways at least, so one hung by a single join tears off,
+	;(wreck-joins), done in VP, (wreck-walk)
+	(bind '(from to) (wreck-joins perim floors ni nj))
+	(wreck-walk from to (cat wcells bcells) (apply (const nums) anchors)))
 
 (defun wreck-ring (this mass j)
 	; (wreck-ring this mass j) -> (count u v)
@@ -2541,6 +2528,40 @@
 		(each (# (wreck-gone this %0 (elem-get recs %0))) got)
 		(length got))
 
+	(defmethod :draw_in (at size far k dt &optional keep)
+		; (. wreck :draw_in at size far k dt [keep]) -> num
+		;what is loose within far of a place drawn to it for dt seconds, k
+		;metres a second squared at most, as hard as that half as far off as
+		;far or nearer, less further out, and round it as it comes, slowed so
+		;it spirals in: what comes within size of it gone, with no dust, but
+		;a part of more than a leaf broken; what is held from it by what
+		;stands, still for +draw_held, crushed where it is, broken or a puff
+		;of dust, +draw_crush a step; and leaves of the shapes of keep left.
+		;How many went
+		(defq recs (get :recs this) mover (. (get :world this) :mover) gone (list) broke (list) dust (list) half (* far +double_1/2)
+			slow (* dt +draw_slow) since (- (get :now this) +draw_held)
+			kept (lambda (rec) (and keep (some (lambda ((key &ignore)) (if (find key keep) :t)) (wreck-groups this rec)))))
+		(each (lambda (thing)
+				(defq way (nums-sub at (. mover :place thing)) off (vec-length way) rec (elem-get recs thing) leaf (= (first rec) +rung_leaf) vel (. mover :velocity thing))
+				(when (< off far)
+					(cond
+						((and (> off size) (< (elem-get rec +rec_moved) since) (< (+ (length dust) (length broke)) +draw_crush)
+								(< (vec-length vel) +draw_still) (not (kept rec)))
+							(push (if leaf dust broke) thing))
+						((> off size)
+							(defq in (nums-scale way (/ +double_1 off)) pull (* k dt (min +double_1 (/ (- far off) half))))
+							(. mover :push thing (nums-sub (nums-add (nums-scale in pull)
+									(nums-scale (vec-cross-3d in (const (doubles +double_0 +double_1 +double_0))) (* pull +draw_round)))
+								(nums-scale vel slow))))
+						((not leaf) (push broke thing))
+						((kept rec))
+						((push gone thing)))))
+			(get :moving this))
+		(each (# (wreck-gone this %0 (elem-get recs %0))) gone)
+		(each (# (wreck-puff this %0 (elem-get recs %0))) dust)
+		(each (# (wreck-tree-break this %0 (elem-get recs %0) :nil)) broke)
+		(+ (length gone) (length dust)))
+
 	(defmethod :height (x z)
 		; (. wreck :height x z) -> y
 		;how high the ground is at a place
@@ -3141,7 +3162,7 @@
 ;module
 ;and for an app's own class, made over Wreck, what it does with what is its
 ;own as the library does with its parts
-(export-symbols '(wreck-spin-pull wreck-groups wreck-joined-cells wreck-joined
+(export-symbols '(*wreck_joins* wreck-spin-pull wreck-groups wreck-joins wreck-joined-cells wreck-joined
 	wreck-break wreck-celled wreck-gone wreck-hand wreck-kick wreck-pulverise? wreck-rec wreck-turned-aim
 	wreck-wake wreck-tree-break))
 (export-classes '(Wreck))

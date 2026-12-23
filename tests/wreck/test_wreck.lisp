@@ -336,6 +336,20 @@
 (assert-eq "one wall of it left, it too, what is over it torn off" (inc (* 2 (+ wt_perim wt_n))) (wt-cells wt_storey2 '(23)))
 (assert-eq "two side by side, all over them held" (- (* wt_floors (+ wt_perim wt_n)) 14) (wt-cells wt_storey2 '(23 24)))
 
+;the walk under it, (wreck-walk): a ring of four, a tail hung off it and
+;one alone, anchored by one of the ring and by two, by the tail's end as
+;well, by one that is not there; and what is not a graph of cells refused
+(defq wt_from (nums 0 2 4 7 9 10 10) wt_to (nums 1 3 0 2 1 3 4 2 0 2))
+(assert-list-eq "the walk, hung by one anchor, by two, by the tail too, and by none"
+	'((0 0 0 0 0 0) (1 1 1 1 0 0) (1 1 1 1 1 0) (0 0 0 0 0 0))
+	(map (# (wreck-walk wt_from wt_to (nums 7 7 7 7 7 7) %0)) (list (nums 0) (nums 0 1) (nums 0 4) (nums))))
+(assert-list-eq "the walk, one of the ring gone, and an anchor" '((0 0 0 0 0 0) (0 0 1 1 1 0))
+	(map (# (wreck-walk wt_from wt_to (nums 7 -1 7 7 7 7) %0)) (list (nums 0 1) (nums 1 3 4))))
+(each (lambda (args) (assert-error "the walk refuses" (apply wreck-walk args) {(wreck-walk from to cells anchors) wrong_types}))
+	(list (list (nums 0) (nums) (nums) (nums)) (list (nums 0) (nums) (nums 0) (nums)) (list (nums 0 2) (nums 0) (nums 0) (nums))
+		(list (nums 1 0) (nums 0) (nums 0) (nums)) (list (nums 0 1) (nums 1) (nums 0) (nums)) (list (nums 0 0) (nums) (nums 0) (nums 1))
+		(list (nums 0 0) (nums) (list 0) (nums))))
+
 ;the tower in space, storey 2's walls blasted all round: rigged, what is
 ;under the cut stands on its foot and what is over it falls; hung from
 ;its top storey's walls, joined, what is under it goes, what is over it

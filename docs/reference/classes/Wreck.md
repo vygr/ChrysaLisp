@@ -131,6 +131,21 @@ the things that met what they fell on or into, a jolt over
 middle of where they met it
 ```
 
+### :draw_in
+
+```code
+(. wreck :draw_in at size far k dt [keep]) -> num
+
+what is loose within far of a place drawn to it for dt seconds, k
+metres a second squared at most, as hard as that half as far off as
+far or nearer, less further out, and round it as it comes, slowed so
+it spirals in: what comes within size of it gone, with no dust, but
+a part of more than a leaf broken; what is held from it by what
+stands, still for +draw_held, crushed where it is, broken or a puff
+of dust, +draw_crush a step; and leaves of the shapes of keep left.
+How many went
+```
+
 ### :draws
 
 ```code

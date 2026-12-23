@@ -26337,12 +26337,21 @@ of each cell of a mass, its walls then its floors' bays, 1 if it is
 held, 0 if not, by the joined rule, as in space, where nothing is
 held up by what is under it: a cell standing is held if it is joined
 to one of the anchors, cells numbered so, through those standing, by
-two ways at least, so one hung by a single join tears off. A wall cell
-is joined to those beside it in its ring and over and under it, a bay
-square to those beside it in its floor, and one at an edge to the
-walls along it of its storey and the storey over it, (wreck-bay-walls):
-its bridges found by one walk from the anchors, Tarjan's, and what is
-reached down it never past one held
+two ways at least, so one hung by a single join tears off,
+(wreck-joins), done in VP, (wreck-walk)
+```
+
+### wreck-joins
+
+```code
+(wreck-joins perim floors ni nj) -> (from to)
+
+what each cell of a mass is joined to, its walls then its floors' bays,
+those of cell k numbers from k of from up to k + 1 of to: a wall cell
+to those beside it in its ring and over and under it, a bay square to
+those beside it in its floor, and one at an edge to the walls along it
+of its storey and the storey over it, (wreck-bay-walls): made once for
+all masses of as many each way
 ```
 
 ### wreck-kick
