@@ -99,14 +99,18 @@ made each frame beside the sweep.
 
 *	`(. world :shape thing shape [scale])`, a new shape, as its mesh comes.
 
-*	`(. world :part thing bound [turn]) -> part`, one more body of a thing,
+*	`(. world :part thing bound [turn offset]) -> part`, one more body of a thing,
 	a bound the author places: a thing of several shapes that move within
 	it, a craft's hull and its rings, each where its own matrix has it. The
 	thing may be of no shape itself, `:nil`. A part is of the thing's kind,
 	type, mask and every: what meets it meets the thing, and its parts
 	never meet each other. `(. world :part_at part centre [turn bound])`
 	places it, each step it moves; `(. world :unpart part)` lets it go,
-	and `(:remove)` of the thing takes its parts with it.
+	and `(:remove)` of the thing takes its parts with it. With an offset, a
+	vec3 in the thing's own frame, the part is fixed to it there, moved and
+	turned as the thing is, by the world: a thing that is one box badly and
+	two well, an L. Of kinds that are `(:boxes)`, a part that is hit off the
+	thing's middle turns it about that.
 
 *	`(. world :scale thing scale)`, a new size, made in place.
 

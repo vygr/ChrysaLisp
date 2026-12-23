@@ -287,8 +287,8 @@
 			((. this :shape thing shape scale)))
 		this)
 
-	(defmethod :part (thing bound &optional turn)
-		; (. physics :part thing bound [turn]) -> part
+	(defmethod :part (thing bound &optional turn offset)
+		; (. physics :part thing bound [turn offset]) -> part
 		;one more body of a thing, a bound, (:sphere r) or (:box hx hy hz),
 		;turned if said, that the author places, (:part_at): a thing of
 		;several shapes that move within it, a craft's hull and its rings,
@@ -297,11 +297,21 @@
 		;meets a part meets the thing, the handler of its kind told, and
 		;which part it was is (:met), for a hit off the thing's middle to
 		;turn it; its parts never meet each other. At the thing's place
-		;till it is placed. Its body's number, to place it by and (:unpart)
-		(enum-bind +form (elem-get (get :forms this) thing) mask type every)
-		(defq world (get :collide this)
-			id (. world :attach thing (cat (. (get :mover this) :place thing)) :nil bound
-				type :nil turn :nil mask))
+		;till it is placed. Or, offset said, a vec3 in the thing's own frame,
+		;it is there on it for good, moved and turned as the thing is, by the
+		;world, each step, nothing to place: a thing of several boxes, an L of
+		;two. Two such of kinds that are boxes, (:boxes), are kicked and turned
+		;about their things' middles, not their own. Its body's number, to
+		;place it by and (:unpart)
+		(enum-bind +form (elem-get (get :forms this) thing) mask follow type every)
+		(defq world (get :collide this) mover (get :mover this) place (. mover :place thing)
+			;what it is turned as, if it goes with the thing
+			spin (if offset (ifn follow (elem-get (get :spins mover) thing)))
+			id (cond
+				(spin (. world :attach thing place :nil bound type :nil :nil :nil mask))
+				(offset (. world :attach thing (cat place) offset bound type :nil turn :nil mask))
+				((. world :attach thing (cat place) :nil bound type :nil turn :nil mask))))
+		(if spin (. world :hold id spin turn offset))
 		(if every (. world :every id every))
 		(physics-body-kind this id (elem-get (get :kinds this) thing) thing)
 		(def this :bodied (inc (get :bodied this)))
