@@ -679,27 +679,35 @@
 
 ;a module that holds each file of many to the one thing, that check finds
 ;nothing in it say, proves it of a file at a time: a file it has proved
-;that has not changed since is not looked at again
+;that has not changed since is not looked at again. A proof is of what is in
+;the file and in what proves it, not of their times: so it holds on any
+;machine, and one made on one can be given to another, by its file
 
 (defun test-proofs-path (module)
 	; (test-proofs-path module) -> path
 	;where what a module has proved is kept, beside the cache
 	(cat (load-path) "tests/" (join (split module "/") "_") ".proofs"))
 
+(defun test-proof (file)
+	; (test-proof file) -> str
+	;a file as it is now, the hash of what is in it, and its name
+	(task-slice)
+	(cat (test-hex (sha256 (ifn (load file) ""))) " " file))
+
 (defun test-unproven (files by)
 	; (test-unproven files by) -> files
 	;those of the files the module that runs has not proved as they are
 	;now, by the file by as it is now, what proves them: all, if that has
 	;changed
-	(defq proved (Fmap 101) lines (split (ifn (load (test-proofs-path *test_file*)) "") "\n"))
-	(if (eql (first lines) (str (age by)))
-		(each! (lambda (line) (. proved :insert line :t)) (list lines) 1))
-	(filter (# (not (. proved :find (cat (str (age %0)) " " %0)))) files))
+	(defq proved (Fset 101) lines (split (ifn (load (test-proofs-path *test_file*)) "") "\n"))
+	(and (nempty? lines) (eql (first lines) (test-proof by))
+		(each! (lambda (line) (. proved :insert line)) (list lines) 1))
+	(filter (# (not (. proved :find (test-proof %0)))) files))
 
 (defun test-proven (files by)
 	; (test-proven files by)
 	;these, and no others, are proved as they are now
-	(save (join (cat (list (str (age by))) (map (# (cat (str (age %0)) " " %0)) files)) "\n")
+	(save (join (cat (list (test-proof by)) (map (const test-proof) files)) "\n")
 		(test-proofs-path *test_file*)))
 
 (defun test-uncovered (modules kept)

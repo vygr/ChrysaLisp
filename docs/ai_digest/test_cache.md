@@ -152,7 +152,11 @@ the others stand on less than they did, and none of it has changed.
 `system/clean`, that `check` finds nothing wrong in any file, does the
 same a file at a time: it keeps which files it has proved, `(test-unproven)`
 and `(test-proven)`, and looks only at those that have changed since, or at
-all of them if `check` has.
+all of them if `check` has. A proof is the hash of the file and of
+`cmd/check.lisp`, not their times, so it holds on any machine: the file of
+them, `tests_system_clean.lisp.proofs` beside the cache, can be given to another
+machine, and what is the same there is not looked at again. `tests -a`
+deletes it first, and proves the lot.
 
 It is the content that is hashed, not the time, but for a file of more
 than 16 MB, a film or a store, which is taken as its time and its length,
@@ -219,7 +223,9 @@ being up makes the next wait twice as long.
 A change to Lisp is the one result on every machine. A change to VP or to a
 host program is a result for each CPU. Each machine has its own cache and
 works out for itself what to run, so the tests can be asked for on all of
-them at once and each does only what it must.
+them at once and each does only what it must. What `check` finds in a source
+file is the same on every machine, so the one that ran first can give the
+others its proofs.
 
 ## The Code
 

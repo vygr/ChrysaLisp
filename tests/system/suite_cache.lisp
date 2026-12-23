@@ -155,3 +155,29 @@
 	(find "docs/diagrams/aead_seal.cwb" (test-module-files "tests/lib/cwb/diagram.lisp")))
 (assert-true "and one that does not, not"
 	(not (find "docs/diagrams/aead_seal.cwb" (test-module-files "tests/lib/crypto/aead.lisp"))))
+
+;what a module has proved of files a file at a time, by a file that proves
+;them: what is in each is what counts, not when it was written, so a proof
+;brought from another machine holds. As if by a module of another name, its
+;proofs its own
+(defq sc_me *test_file* *test_file* "tests/system/suite_cache_proofs.lisp"
+	sc_by "tests/scratch/suite_cache_by.inc" sc_one "tests/scratch/suite_cache_one.inc" sc_two "tests/scratch/suite_cache_two.inc"
+	sc_both (list sc_one sc_two))
+(each (const save) '("(print 0)\n" "(print 1)\n" "(print 2)\n") (list sc_by sc_one sc_two))
+(assert-list-eq "nothing is proved at first" sc_both (test-unproven sc_both sc_by))
+(test-proven (list sc_one) sc_by)
+(assert-list-eq "what is not proved, and no other" (list sc_two) (test-unproven sc_both sc_by))
+(test-proven sc_both sc_by)
+(assert-list-eq "all are" '() (test-unproven sc_both sc_by))
+(task-sleep 1100000)
+(save "(print 1)\n" sc_one)
+(save "(print 0)\n" sc_by)
+(assert-list-eq "written again the same, still proved" '() (test-unproven sc_both sc_by))
+(save "(print 3)\n" sc_one)
+(assert-list-eq "one that is other than it was is not" (list sc_one) (test-unproven sc_both sc_by))
+(save "(print 1)\n" sc_one)
+(assert-list-eq "put back, it is" '() (test-unproven sc_both sc_by))
+(save "(print 4)\n" sc_by)
+(assert-list-eq "none is, by another than proved them" sc_both (test-unproven sc_both sc_by))
+(each (const pii-remove) (list sc_by sc_one sc_two (test-proofs-path *test_file*)))
+(setq *test_file* sc_me)
