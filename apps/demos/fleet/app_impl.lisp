@@ -176,7 +176,7 @@
 	;what the energy cells flown through have made of the black hole bomb's
 	;charge, 0 to 1, and what each adds; and how loud one is as it is taken
 	;the bomb's charge, and what it starts with, a full one
-	bomb_charge +double_1 +charge_start +double_1 +cell_charge (/ +double_1 (n2d 19.999)) +cell_loud +double_1/2
+	bomb_charge +double_1 +charge_start +double_1 +cell_charge (/ +double_1 (n2d 19.999)) +cell_loud +double_1/4
 	;how far off a cell or a pod is drawn in to you, and how fast it comes
 	;by the time it is by you
 	+scoop_far (n2d 120) +scoop_speed (n2d 150)
