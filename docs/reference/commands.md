@@ -1785,6 +1785,53 @@ Usage: tail [options file]
 
     Defaults to last 10 lines.
 ```
+## tca
+```code
+Usage: tca [options] [path] ...
+
+    options:
+        -h --help: this help info.
+        -v --verbose: every function, the private ones too, and
+            how each is tested.
+        -s --summary: only the line of counts of each file.
+        -t --tests path: go by this test module, not by those
+            that assure the file.
+        -j --jobs num: max jobs per batch, default 32.
+
+    Test coverage analysis. Has each public function, macro,
+    class and method of a source file a test? Those that have
+    none are listed, and a line of counts for the file.
+
+    What is public is what a module exports, and the methods of
+    a class it exports. Of a file that exports nothing it is all
+    it defines at the top level, but of a program, a .lisp with a
+    main, only that main. Every function of a .vp file is.
+
+    The tests of a file are the modules that assure it, as the
+    tests command has it: tests/lib/math/bsp.lisp is that of
+    lib/math/bsp. A function is
+
+        named, if a module of the file uses its name.
+        only reached, if it is not named but what is named uses
+            it, or what that uses, in the files those modules
+            assure, or if it is called as the file is loaded.
+        not tested, if it is neither.
+
+    It reads the source and runs nothing. So a function that is
+    named may have paths no test takes, and one that is reached
+    may never be called. What is not tested by the file's own
+    modules may be by another's. A method goes by its name, of
+    whatever class it is.
+
+    A native, of a .vp file, is named if a name (ffi) gives it is,
+    and reached by the natives that call it.
+
+    It is for making a test module better. What tests runs does
+    not go by it.
+
+    If no paths given on command line
+    then will take paths from stdin.
+```
 ## template
 ```code
 Usage: template [options] [path] ...

@@ -572,6 +572,23 @@ earlier sessions, cleared.
 *	A module that is only `:t` has its file taken as covered with nothing
 	behind it. It is Chris's to say, not Claude's.
 
+### Has Every Public Function A Test
+
+*	`tca lib/x/thing.inc`, `cmd/tca.lisp`, lists the public functions,
+	macros, classes and methods of a file that its modules do not test, or
+	only reach by way of another, and a line of counts. `files lib/ .inc |
+	tca -s` is the counts of a folder, `-v` shows the private ones too, and
+	`-t tests/x.lisp` goes by a module that is not the file's. The whole
+	tree takes about 2 seconds.
+
+*	Run it on the file with every module written or added to. `named` in
+	it says a test uses the name, not that the test is a good one, nor that
+	every path is taken: it reads the source and runs nothing.
+
+*	It says nothing to `tests`: what is run again goes by which module
+	assures a file, whatever `tca` thinks of that module (Chris,
+	2026-12-23).
+
 ### How A Module Is Written
 
 A suite module is top-level code, not a function. It starts with a
