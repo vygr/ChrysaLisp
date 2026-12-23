@@ -1140,10 +1140,11 @@
 
 (defun ship-attacked (n)
 	; (ship-attacked n)
-	;vessel n shot at by you: a ship at its berth casts off, heard, and so
-	;does one whose berth it is, (dock-ship)
+	;vessel n hit by you: a ship at its berth casts off, heard, and so
+	;does one whose berth it is, (dock-ship), but not while its shield is
+	;up, so it is there yet for you to break
 	(each (lambda (n)
-			(when (and n (< n (length moorings)) (defq moor (elem-get moorings n)) (. moor :cast_off))
+			(when (and n (< n (length moorings)) (not (vessel-shielded? n)) (defq moor (elem-get moorings n)) (. moor :cast_off))
 				(ship-unwall n)
 				(bind '(heard pan) (heard-at (first (elem-get fleet_at n)) +cast_heard))
 				(sfx-play thud_sound :volume heard :pitch +cast_pitch :pan pan)))
@@ -1258,8 +1259,7 @@
 	;what is loose before what comes loose now, or that is thrown twice
 	(. loose :blast at reach)
 	(cond
-		(met (if (< met (length vessels)) (ship-attacked met))
-			(setq shield_met met))
+		(met (setq shield_met met))
 		(:t (each (lambda (frame open skins)
 				(defq n (!) p (frame-in at frame))
 				(and (nempty? skins)
