@@ -20,8 +20,10 @@
 ;each once however long it is held
 (defq +page_keys (list quote (scatter (Fmap 11) +sc_up :up +sc_down :down +sc_left :left +sc_right :right
 		+sc_return :enter +sc_kp_enter :enter +sc_escape :escape +sc_backspace :restart +sc_q :quit +sc_r :reload))
-	+game_keys (list quote (scatter (Fmap 11) +sc_e '(:interact :t) +sc_space '(:jump :t) +sc_r '(:reload :t)
-		+sc_1 '(:weapon :sidearm) +sc_2 '(:weapon :carbine) +sc_3 '(:weapon :scatter) +sc_4 '(:weapon :harpoon)))
+	+game_keys (list quote (reduce (lambda (keys (code &rest what)) (. keys :insert code what) keys)
+		(list (list +sc_e :interact :t) (list +sc_space :jump :t) (list +sc_r :reload :t)
+			(list +sc_1 :weapon :sidearm) (list +sc_2 :weapon :carbine) (list +sc_3 :weapon :scatter) (list +sc_4 :weapon :harpoon))
+		(Fmap 11)))
 	;how fast an arrow turns the head, and an edge at its very end, as
 	;pixels of the mouse a second; and how much of the picture an edge is
 	+look_arrow (dbl 700) +look_edge (dbl 1100) +edge (dbl 0.18))

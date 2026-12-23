@@ -806,6 +806,15 @@ Key points:
 		counted: the sub-frames' jitter turns from frame to frame, so
 		with it off, or the nearest pair of several grabs.
 
+	*	Two things at one depth are drawn the other way about by the GPU
+		and the nodes, where the pass has a depth buffer: what is laid
+		over another, words on a plate, is given a depth a little nearer
+		each, so grab both, a page drawn over the GPU's last pass, that
+		has none, looks right. And a number of a shader's source is a
+		`:fixed` as it is read: `0.000004`, or a division by 2500000.0, is
+		0 or as good as; so small a step is an input, a double, Low
+		Water's `hud_vertex.shader` (2026-12-23).
+
 	*	A `.shader` that is imported has functions, consts, globals and
 		textures only, no `(definput)`: what the importer is given is
 		passed to its functions, `section_bend.shader`.

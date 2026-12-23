@@ -81,15 +81,16 @@
 (defun effects-loud ()
 	(loud-of (. (get :progress s) :find :effects)))
 
-(defun sound-frame (dt)
-	; (sound-frame dt)
-	;what is heard of the frame: the menus' sounds, what goes on in the game
-	;being played, and the score as things now are
+(defun sound-frame (gone)
+	; (sound-frame gone)
+	;what is heard of the frame, so many us after the last: the menus'
+	;sounds, what goes on in the game being played, and the score as
+	;things now are
 	(each (# (sound-play sounds %0 (effects-loud) +double_0)) (get :says s))
 	(def s :says '())
 	(sounds-keep sounds (if (playing? s) (shown-game s)) (effects-loud))
-	(score-hear score (state-of sounds s dt))
-	(speaker-feed speaker score took))
+	(score-hear score (state-of sounds s (/ (n2d gone) (const (n2d 1000000)))))
+	(speaker-feed speaker score gone))
 
 (defun step (dt)
 	; (step dt)
@@ -108,12 +109,12 @@
 	; (catch-up)
 	;the session on by the time since it last was, in steps no longer than
 	;it takes, so a slow machine has fewer frames and not a slower game
-	(defq now (pii-time) left (min +late_most (- now last)) gone left)
+	(defq now (pii-time) gone (- now last) left (min +late_most gone))
 	(setq last now)
 	(while (> left 0)
 		(step (/ (n2d (min left +step_long)) (const (n2d 1000000))))
 		(setq left (- left +step_long)))
-	(sound-frame (/ (n2d gone) (const (n2d 1000000))))
+	(sound-frame gone)
 	(if (get :keep s) (progress-keep)))
 
 (defun frame-shown ()

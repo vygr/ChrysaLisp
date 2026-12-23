@@ -27,8 +27,8 @@
 	;a new page of a size to write on, in the function that asks
 	`(defq *ink* (doubles) *wide* ,w *high* ,h *unit* (max 1 (min (/ (+ ,h 165) 330) (/ (+ ,w 280) 560)))))
 
-;numbers of a rectangle or a letter
-(defq +ink_size 10)
+;numbers of a rectangle or a letter, the last how many are before it
+(defq +ink_size 11)
 
 ;module
 (env-push)
@@ -46,7 +46,7 @@
 (defun rect (x y w h ink &optional alpha)
 	; (rect x y w h ink [alpha])
 	(bind '(r g b) ink)
-	(push *ink* (n2d x) (n2d y) (n2d w) (n2d h) r g b (ifn alpha +double_1) +all_top +all_low))
+	(push *ink* (n2d x) (n2d y) (n2d w) (n2d h) r g b (ifn alpha +double_1) +all_top +all_low (n2d (length *ink*))))
 
 (defun wash (y h ink alpha up)
 	; (wash y h ink alpha up)
@@ -68,7 +68,7 @@
 	(defq step (n2d (* size +letter)) w (n2d (* size 5)) h (n2d (* size +tall)) x (n2d x) y (n2d y))
 	(each (lambda (letter)
 			(when (defq dots (. *letters* :find letter))
-				(push *ink* x y w h r g b alpha (first dots) (second dots)))
+				(push *ink* x y w h r g b alpha (first dots) (second dots) (n2d (length *ink*))))
 			(setq x (+ x step)))
 		words))
 

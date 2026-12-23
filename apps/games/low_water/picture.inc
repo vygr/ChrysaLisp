@@ -200,8 +200,11 @@
 			(list +mesh_cube *glows* view grading *glow_files*) (list +mesh_cube (get :light fx) thrown grading *spark_files*)))))
 
 (defun ink-draws (ink w h)
-	;what is written over it
-	(draws-of (list (list +mesh_quad ink (list (list 'frame (doubles (n2d w) (n2d h)))) '() *ink_files* :none))))
+	; (ink-draws ink w h) -> draws
+	;what is written over it, all of it in front of the weapon held, the
+	;last written nearest
+	(defq step (/ (dbl 0.03) (n2d (max 1 (length ink)))))
+	(draws-of (list (list +mesh_quad ink (list (list 'frame (doubles (n2d w) (n2d h) step))) '() *ink_files* :none))))
 
 (defun glow-passes (w h)
 	; (glow-passes w h) -> passes
@@ -233,6 +236,6 @@
 		(:t (list (cat (scene-draws s fx dress dress_mesh w h +double_0) (ink-draws ink w h)) '()))))
 
 ;module
-(export-symbols '(*box_files* *water_files* *glow_files* *speck_files* *spark_files* *ink_files* *haze_files* *bright_files* *blur_files* *finish_files*
-	cube-verts ball-verts grid-verts picture-meshes camera-of mood-of waterline lamp-vals glow-passes picture-frame))
+(export-symbols '(*box_files* ink-draws *water_files* *glow_files* *speck_files* *spark_files* *ink_files* *haze_files* *bright_files* *blur_files* *finish_files*
+	cube-verts ball-verts grid-verts picture-meshes camera-of mood-of waterline lamp-vals glow-passes picture-frame ink-draws))
 (env-pop)
