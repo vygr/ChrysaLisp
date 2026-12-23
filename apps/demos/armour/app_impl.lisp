@@ -2136,7 +2136,7 @@
 	;while it is held
 	(defq button (first (. *walk* :children)))
 	(. button :set_text (num-to-utf8 (if walking +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if walking "hold the walk" "walk on"))
+	(def button :tip_text (if walking "hold the walk, Esc" "walk on, Esc"))
 	(.-> *window* :layout :dirty_all))
 
 (defun config-default ()
@@ -2289,7 +2289,7 @@
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
 				(cond
-					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
+					((= (setq id (view-event msg +event_walk)) +event_close)
 						(setq id :nil))
 					((= id +event_max) (set-zoom +sizes (inc zoom)))
 					((= id +event_min) (set-zoom +sizes (dec zoom)))

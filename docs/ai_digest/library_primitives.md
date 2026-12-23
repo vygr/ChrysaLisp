@@ -2677,10 +2677,11 @@ goes round, and stock shapes.
 
 	*	`(sheet-bake file wide high pixel vals [pictures]) -> canvas`
 
-*	**`set-zoom` / `frame-tick` / `view-stick`**: The window of an app a
+*	**`set-zoom` / `frame-tick` / `view-stick` / `view-event`**: The window of an app a
 	render draws, `lib/gpu/app_view.inc`, by the app's own vars: its
 	canvas made and shown as its size changes, when a frame is due and the
-	next tick, the pointer as a stick, the music's button.
+	next tick, the pointer as a stick, Esc as the button that runs and holds
+	it, `(view-event msg event) -> id`, the music's button.
 
 	*	`(make-canvas size) -> canvas`, `(set-size wanted)`, `(set-zoom sizes
 		at)`, `(new-canvas)`, `(show-canvas)`

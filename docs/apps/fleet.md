@@ -17,6 +17,8 @@ their compartments, and what is hit opens there and shows what is inside.
 * `W` flies on and `S` back, `A` and `D` to the left and the right. Let go and
   it eases to a stop. The left and right arrows roll it.
 
+* `Esc`, or the toolbar's first button, holds it all still and lets it go on.
+
 * The left button or `Space` fires the guns, the right button or `M` a
   missile. The sight goes to what is under it, and the shots meet there. A
   bar at each side of the view is what is left of the guns' and the
@@ -96,14 +98,22 @@ their compartments, and what is hit opens there and shows what is inside.
   `ships.inc`, two to five corvettes docked and one to four bigger ships that
   stand off, each where the name puts it, clear of the ring and the others,
   `(fleet-of name)`. With no carrier the enemy's fighters come from over the
-  first of those. The world is of one of seven kinds, `(world-of name)` in
-  `world.inc`: an Earth, a gas giant, a machine, a desert, lava, ice or a bare
-  moon, all of it in the maps `planet_bake.shader` bakes once a name, of the
-  four colours of its row, its air's two given to the sky. A station may have
-  no beanstalk under it; one over a gas giant or over lava never has. Three
-  worlds in ten have no station: `*squadrons*`, the first ship of it in the
-  middle and the others round that. The slider is the time of day. Where you are is
-  kept, and is where you start the next time.
+  first of those. The world is of one of nine kinds, `(world-of name)` in
+  `world.inc`: an Earth, a gas giant, a ringed one, a machine, a desert, lava,
+  ice, a bare moon or one of rock. A giant is belts and zones torn at their
+  edges, wound into its storms, red and pale. A ringed one is pale and calm,
+  its storms small, with rings, `lib/gpu/shaders/planet_rings.shader`, their
+  shadow on it and its own on them, and is seen from further off; its colours,
+  its rings and how it leans are the name's. One of rock is laid out as the
+  Moon is, by the map of it, with volcanoes and a canyon a quarter of the way
+  round it. A giant's greatest storm, or that canyon, is on the side that is
+  seen. `jupiter`, `saturn` and `mars` are what they say. It is all in the
+  maps `planet_bake.shader` bakes once a name, of the four colours of its row,
+  its air's two given to the sky. A station may have no beanstalk under it;
+  one over a gas giant or over lava never has. Three worlds in ten have no
+  station: `*squadrons*`, the first ship of it in the middle and the others
+  round that. The slider is the time of day. Where you are is kept, and is
+  where you start the next time.
 
 ## What is in it
 
@@ -181,7 +191,10 @@ their compartments, and what is hit opens there and shows what is inside.
   a ship, or a part come away, knocks it, the heavier and the further from its
   middle the more, `(holds-lend)` `(holds-felt)`, and its walls go with it; but
   not one at its berth, one its shield is round, nor any while the bomb is out,
-  or what that draws against a hull would take the ship with it. The ring and
+  or what that draws against a hull would take the ship with it. You, and every
+  fighter, are knocked by a piece six metres long or more, and it by you,
+  `(loose-bump)`; anything less goes by. The fighters steer round those near
+  them. The ring and
   its spokes, which turn, have what is loose of them to themselves yet.
 
 * **What it opens with**, `(kept-made)` of `app_impl.lisp`: the tree of each

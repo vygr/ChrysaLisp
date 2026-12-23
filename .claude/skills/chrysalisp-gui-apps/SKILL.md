@@ -771,6 +771,10 @@ Key points:
 		canvas made at each event, or shown before it has a frame,
 		flickers or stalls.
 
+	*	Esc runs and holds an app that can be held: its loop takes a
+		message's id by `(view-event msg +event_fly)`, the event of its
+		button, not by `(getf msg +ev_msg_target_id)`.
+
 	*	The GPU never draws into a canvas that is on show. It draws into
 		one that is not, `(canvas-target)`, and they `:exchange` when the
 		frame is whole. The render does this.

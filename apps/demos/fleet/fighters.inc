@@ -210,6 +210,16 @@
 		(def this :state state :until until :since since :target target :goal goal :speed speed :around around :around_till around_till)
 		shot)
 
+	(defmethod :knocked (at vel)
+		; (. fighter :knocked at vel) -> fighter
+		;put somewhere, going so from now, by what it met
+		(raise :world :thing :nav)
+		(defq mover (. world :mover))
+		(nums-add at +flies_none (. mover :place thing))
+		(. mover :push thing (nums-sub vel (. mover :velocity thing)))
+		(def nav :at (cat at))
+		this)
+
 	(defmethod :struck (p)
 		; (. fighter :struck p) -> :nil | n
 		;the part of it a place in the world is nearest, of those it has: a

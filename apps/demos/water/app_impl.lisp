@@ -1262,7 +1262,7 @@
 	;while it swims, gone through it, while it is held
 	(defq button (first (. *swim* :children)))
 	(. button :set_text (num-to-utf8 (if swimming +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if swimming "hold the swim" "swim on"))
+	(def button :tip_text (if swimming "hold the swim, Esc" "swim on, Esc"))
 	(.-> *window* :layout :dirty_all))
 
 (defun config-default ()
@@ -1369,7 +1369,7 @@
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
 				(cond
-					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
+					((= (setq id (view-event msg +event_swim)) +event_close)
 						(setq id :nil))
 					((= id +event_max) (set-zoom +sizes (inc zoom)))
 					((= id +event_swim)

@@ -2,8 +2,8 @@
 ; The window of an app whose picture is a (Render-tris)'s, or another
 ; render's of its kind, lib/gpu/render_farm.inc: the canvas it draws, the
 ; size of the window up and down, what is made anew when that changes, when
-; the next frame is given, the pointer as a stick, and the button of its
-; music. Each is a function an app calls, or has its own in place of; its
+; the next frame is given, the pointer as a stick, Esc as its button that
+; runs and holds, and the button of its music. Each is a function an app calls, or has its own in place of; its
 ; (main), its (next-frame) and what it draws are its own.
 ;
 ; They are of the app's own vars, which it has by these names:
@@ -22,6 +22,10 @@
 
 (import "gui/lisp.inc")
 (import "lib/consts/numbers.inc")
+(import "lib/consts/scodes.inc")
+
+;is Esc down, (view-event)
+(defq *esc_down* :nil)
 
 ;a frame a tick at most, 60 a second
 (defq +timer_rate (/ 1000000 60))
@@ -113,6 +117,18 @@
 	(list (- (/ (n2d (* 2 (getf msg +ev_msg_mouse_rx))) (n2d w)) +double_1)
 		(- +double_1 (/ (n2d (* 2 (getf msg +ev_msg_mouse_ry))) (n2d h)))))
 
+(defun view-event (msg event)
+	; (view-event msg event) -> id
+	;what a message is for, its target, or event, that of the button that
+	;runs and holds the app, if it is Esc pressed: once a press, as a key
+	;held down comes again and again
+	(defq id (getf msg +ev_msg_target_id) type (getf msg +ev_msg_type))
+	(when (and (find type (list +ev_type_key_down +ev_type_key_up)) (= (getf msg +ev_msg_key_scode) +sc_escape))
+		(defq down (= type +ev_type_key_down))
+		(and down (not *esc_down*) (setq id event))
+		(setq *esc_down* down))
+	id)
+
 (defun music-show ()
 	; (music-show)
 	;the play button a pause while the music is on, its tip what it does
@@ -129,5 +145,5 @@
 
 ;module
 (export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
-	frame-pace frame-due? frame-tick view-stick music-show music-flip))
+	frame-pace frame-due? frame-tick view-stick view-event *esc_down* music-show music-flip))
 (env-pop)

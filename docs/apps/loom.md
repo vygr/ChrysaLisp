@@ -131,7 +131,7 @@ games: what is built on it is the author's.
 	fetched if there is none; walking or flying; what draws it, the nodes
 	or the GPU; the music, the user's Jukebox favourites, the song
 	before, play or pause, and the song after; and the game's time,
-	paused or going, and paused a step of it, a tic of the game's, 1/35
+	paused or going, Esc too, and paused a step of it, a tic of the game's, 1/35
 	of a second, to look at a frame at a time.
 
 *	The mouse over the picture: its left button held fires, as often as

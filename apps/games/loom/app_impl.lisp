@@ -270,7 +270,7 @@
 (ui-tool-tips *levels* '("level before" "level after"))
 (ui-tool-tips *wads* '("next WAD, or fetch Freedoom"))
 (ui-tool-tips *music* '("song before" "play the music" "song after"))
-(ui-tool-tips *time* '("pause the game" "step the game"))
+(ui-tool-tips *time* '("pause the game, Esc" "step the game"))
 
 (defun picture-of (w h pixels)
 	; (picture-of w h pixels) -> canvas
@@ -763,7 +763,7 @@
 	;the pause button a play while paused, to go on
 	(defq button (first (. *time* :children)))
 	(. button :set_text (num-to-utf8 (if paused +sym_play +sym_pause)))
-	(def button :tip_text (if paused "play the game" "pause the game")))
+	(def button :tip_text (if paused "play the game, Esc" "pause the game, Esc")))
 
 (defun aim ()
 	; (aim) -> :nil | doubles
@@ -1757,7 +1757,7 @@
 				;each choice of the toolbar's and the window's kept as it is
 				;made, (config-save), as well as at the close
 				(cond
-					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
+					((= (setq id (view-event msg +event_pause)) +event_close)
 						(setq id :nil))
 					((= id +event_max) (set-size +large))
 					((= id +event_min) (set-size +small))

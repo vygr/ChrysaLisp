@@ -36,6 +36,8 @@
 	;how far off what it takes of others is lost, never: it is let go of
 	;by how far from the eye it is; and the most things of a hull
 	+taken_lost (n2d 1000000000) +hull_things 0x1000000
+	;how much of how fast it met a piece a craft is thrown off it, and 1
+	+hull_bounce (n2d 1.3)
 	;of what two sections touch by, how many are asked after, and one in
 	;how many of those holds them yet
 	+links_most 64 +links_hold 8
@@ -237,6 +239,34 @@
 					(setq most depth out way)))
 			(. world :near p r (get :loose_types this)))
 		(if out (list most (nums-scale out +double_-1))))
+
+	(defmethod :adrift (p r least)
+		; (. hull :adrift p r least) -> :nil | (thing depth out)
+		;the piece on the move, least long at the least, a ball of r at a
+		;place in its frame is most in, how far, and the way out
+		(defq recs (get :recs this) moving (get :moving this) got :nil)
+		(each (lambda ((thing depth way))
+				(and (or (not got) (> depth (second got))) (>= (reduce (const max) (elem-get (elem-get recs thing) +rec_dims)) least) (find thing moving)
+					(setq got (list thing depth (nums-scale way +double_-1)))))
+			(. (get :world this) :near p r (get :loose_types this)))
+		got)
+
+	(defmethod :bumped (thing at out vel mass)
+		; (. hull :bumped thing at out vel mass) -> :nil | (vel closing)
+		;a piece, (:adrift), met at a place by what goes so and is so heavy,
+		;out the way off it: how that goes then, thrown off it a little, and
+		;how fast they closed, the piece knocked and turned as much; :nil if
+		;they part as it is
+		(defq mover (. (get :world this) :mover) dims (elem-get (elem-get (get :recs this) thing) +rec_dims) heavy (. mover :mass thing)
+			arm (nums-sub at (. mover :place thing)) round (slice (elem-get (get :spins mover) thing) 0 3) across (vec-cross-3d arm out)
+			;how far out its mass is, squared, as the box it is
+			gyre (* (nums-dot dims dims) (const (/ +double_1 (n2d 18))))
+			closing (nums-dot out (nums-sub (nums-add (. mover :velocity thing) (vec-cross-3d round arm)) vel)))
+		(when (and (> closing +double_0) (> heavy +double_0))
+			(defq knock (/ (* closing +hull_bounce) (+ (/ +double_1 mass) (/ (+ +double_1 (/ (nums-dot across across) gyre)) heavy))))
+			(. mover :push thing (nums-scale out (/ (neg knock) heavy)))
+			(. mover :spin thing (nums-scale across (/ (neg knock) (* heavy gyre))))
+			(list (nums-add vel (nums-scale out (/ knock mass))) closing)))
 
 	(defmethod :let_go (n)
 		; (. hull :let_go n) -> hull
