@@ -6,6 +6,7 @@
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
+(import "lib/events/escape.inc")
 (import "lib/consts/scodes.inc")
 (import "lib/consts/numbers.inc")
 (import "./bake.inc")

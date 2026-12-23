@@ -2,7 +2,6 @@
 
 (import "gui/lisp.inc")
 (import "lib/consts/numbers.inc")
-(import "lib/consts/scodes.inc")
 (import "lib/gpu/app_view.inc")
 
 ;a render, busy or not, drawing with the GPU or the nodes, and a ladder
@@ -51,14 +50,6 @@
 (assert-list-eq "the middle is none" (list +double_0 +double_0) (av-stick 320 240))
 (assert-list-eq "the top left is -1 1" (list +double_-1 +double_1) (av-stick 0 0))
 (assert-list-eq "half way to the right, half way down" (list +double_1/2 +double_-1/2) (av-stick 480 360))
-
-;Esc as the button that runs and holds
-(defun av-key (type scode)
-	(view-event (setf-> (str-alloc +ev_msg_key_size) (+ev_msg_target_id 7) (+ev_msg_type type) (+ev_msg_key_scode scode)) 99))
-(assert-list-eq "Esc is the button once a press, its repeats and its let go are not" '(99 7 7 7 99)
-	(map (# (av-key %0 +sc_escape)) (list +ev_type_key_down +ev_type_key_down +ev_type_key_down +ev_type_key_up +ev_type_key_down)))
-(assert-eq "another key is what it was" 7 (av-key +ev_type_key_down +sc_w))
-(assert-eq "and so is the pointer" 7 (view-event (setf-> (str-alloc +ev_msg_mouse_size) (+ev_msg_target_id 7) (+ev_msg_type +ev_type_mouse)) 99))
 
 ;the music's button, of a music with songs
 (defclass Av-music () :nil

@@ -14,4 +14,4 @@
 				(ui-buttons (+sym_mute) +event_quiet))
 			(ui-flow *screen* (:flow_flags +flow_down_fill)))))
 
-(ui-tool-tips *tools* '("open" "reset" "play" "pause" "smaller" "bigger" "sound"))
+(ui-tool-tips *tools* '("open" "reset" "play, Esc" "pause, Esc" "smaller" "bigger" "sound"))

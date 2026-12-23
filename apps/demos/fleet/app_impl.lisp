@@ -7,6 +7,7 @@
 (import "lib/math/quaternion.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
+(import "lib/events/escape.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shapes.inc")
@@ -3617,6 +3618,9 @@
 					((= id +event_next) (. music :move 1))
 					((= id +event_music)
 						(music-flip))
+					;what is typed in the name is the name's alone
+					((. *window* :typing msg)
+						(. *window* :event msg))
 					;the keys held, for the roll, the thrust and firing
 					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
 						(defq key (getf msg +ev_msg_key_scode))

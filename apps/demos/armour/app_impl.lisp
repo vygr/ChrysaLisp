@@ -6,6 +6,7 @@
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
+(import "lib/events/escape.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shapes.inc")
@@ -2316,7 +2317,10 @@
 								(max 1 (min (dec +blocks) (n2i (floor (+ (/ (+ wx +city_half) +block) +double_1/2)))))
 								(max 1 (min (dec +blocks) (n2i (floor (+ (/ (+ wz +city_half) +block) +double_1/2)))))))))
 					((= id +event_day) (. day :drag))
-					;the keys held, for the walk, and passed on, to the name
+					;what is typed in the name is the name's alone
+					((. *window* :typing msg)
+						(. *window* :event msg))
+					;the keys held, for the walk
 					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
 						(defq key (getf msg +ev_msg_key_scode))
 						;space held fires on, (guns-fire), and M a missile a press, for

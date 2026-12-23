@@ -8,6 +8,7 @@
 (import "service/lock/app.inc")
 (import "lib/media/reel.inc")
 (import "lib/media/mp4.inc")
+(import "lib/events/escape.inc")
 
 ;A film as a projector shows it: a reel, lib/media/reel.inc, and the codec
 ;that puts each frame on its canvas, at the rate the reel says, or kept to
@@ -339,12 +340,14 @@
 				(unless (eql (defq file (trim *msg*)) "")
 					(. *path* :set_text file)
 					(open-path file)))
-			((= (defq id (getf *msg* +ev_msg_target_id)) +event_open)
+			((= (defq id (view-event *msg* +event_hold)) +event_open)
 				;the picker, at the film shown, its places those films were taken from,
 				;the one open told to go first
 				(if *picker* (mail-send *picker* ""))
 				(setq *picker* (file-pick (elem-get select +select_picker) "Open film..." (ifn *file* ".")
 						(join *file_types* " ") :nil "films" :t (list (cat *app_root* "data")))))
+			;Escape, whichever of play and pause is to be pressed
+			((and *reel* (= id +event_hold)) (play (not *playing*)))
 			((= id +event_options)
 				(options-open (not *options*)))
 			((= id +event_choices)

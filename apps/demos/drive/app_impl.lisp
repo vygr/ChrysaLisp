@@ -7,6 +7,7 @@
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
+(import "lib/events/escape.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/gpu/shapes.inc")
 (import "lib/gpu/day.inc")

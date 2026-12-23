@@ -5,7 +5,7 @@
 	(group transport (enum play pause step start))
 	(group scale (enum smaller bigger))
 	(group sync (enum sooner later))
-	(enum options timeline path choices endings))
+	(enum options timeline path choices endings hold))
 
 (ui-window *window* ()
 	(ui-title-bar *window_title* "" (+sym_close +sym_max +sym_min) +event_close)
@@ -41,5 +41,5 @@
 			(. (ui-slider *timeline* (:value 0 :maximum 0 :portion 1 :min_height 14)) :connect +event_timeline)
 			(ui-scroll *image_scroll* +scroll_flag_both (:min_width 128 :min_height 128 :fit_width 100 :fit_height 100)))))
 
-(ui-tool-tips *player* '("open" "play" "pause" "step" "start" "smaller" "bigger" "sound sooner" "sound later" "options"))
+(ui-tool-tips *player* '("open" "play, Esc" "pause, Esc" "step" "start" "smaller" "bigger" "sound sooner" "sound later" "options"))
 (ui-tool-tips *endings* '("stop at end" "play again" "next film" "random film"))

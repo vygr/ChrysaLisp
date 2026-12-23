@@ -4,6 +4,7 @@
 (import "service/lock/app.inc")
 (import "lib/gpu/render_farm.inc")
 (import "apps/system/files/picker.inc")
+(import "lib/events/escape.inc")
 (import "./job.inc")
 
 ;Films of vector figures that look after themselves, lib/motion/. Each is
@@ -361,7 +362,7 @@
 	(setq select (task-mboxes +select_size))
 	(render-new)
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(ui-tool-tips *main_toolbar* '("play" "pause" "restart" "open a film"))
+	(ui-tool-tips *main_toolbar* '("play, Esc" "pause, Esc" "restart" "open a film"))
 	(ui-tool-tips *film_bar* (map (const to-lower) film_names))
 	(def *timeline* :tip_text "seek")
 	;the film it was showing, if it is there still, its seed, at the step
@@ -395,7 +396,7 @@
 				(and (not (. render :busy)) (>= (- (pii-time) given) +rate) (frame-give)))
 			((= idx +select_main)
 				(cond
-					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
+					((= (setq id (view-event msg (if playing +event_pause +event_play))) +event_close)
 						(setq id :nil))
 					((= id +event_layout)
 						(action-layout))

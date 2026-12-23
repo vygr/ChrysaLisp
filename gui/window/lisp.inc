@@ -298,6 +298,15 @@
 			(. view :show_tip))
 		this)
 
+	(defmethod :typing (event)
+		; (. window :typing event) -> :nil | :t
+		;is an event a key of a text field, one that is typed in it: that is the
+		;field's alone, whatever an app does with its keys. A key let go is
+		;sent where its press was, so none is left held
+		(and (find (getf event +ev_msg_type) (list +ev_type_key_down +ev_type_key_up))
+			(Textfield? (. this :find_id (getf event +ev_msg_target_id)))
+			:t))
+
 	(defmethod :dispatch (event)
 		; (. window :dispatch event) -> :t | :nil
 		; standard action and keyboard event dispatching
@@ -309,8 +318,8 @@
 			((and emap (defq action (. emap :find id)))
 				(dispatch_fnc action)
 				:t)
-			((and (not (Textfield? (. this :find_id id)))
-					(= (getf event +ev_msg_type) +ev_type_key_down)
+			((and (= (getf event +ev_msg_type) +ev_type_key_down)
+					(not (. this :typing event))
 					(> (getf event +ev_msg_key_scode) 0))
 				(bind '(key mod) (getf-> event +ev_msg_key_key +ev_msg_key_mod))
 				(cond

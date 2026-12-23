@@ -771,9 +771,14 @@ Key points:
 		canvas made at each event, or shown before it has a frame,
 		flickers or stalls.
 
+	*	An app that reads the keys itself, a game's held keys, asks
+		`(. *window* :typing msg)` first: a key typed in a text field is
+		the field's alone, and goes to `:event`. `:dispatch` and its key
+		maps, the Editor's way, do so already.
+
 	*	Esc runs and holds an app that can be held: its loop takes a
-		message's id by `(view-event msg +event_fly)`, the event of its
-		button, not by `(getf msg +ev_msg_target_id)`.
+		message's id by `(view-event msg +event_fly)`,
+		`lib/events/escape.inc`, the event of its button, not by `(getf msg +ev_msg_target_id)`.
 
 	*	The GPU never draws into a canvas that is on show. It draws into
 		one that is not, `(canvas-target)`, and they `:exchange` when the

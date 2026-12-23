@@ -2,6 +2,7 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/consts/scodes.inc")
+(import "lib/events/escape.inc")
 (import "apps/system/files/picker.inc")
 (import "service/audio/app.inc")
 (import "service/lock/app.inc")
@@ -201,17 +202,17 @@
 				(setq *picker* :nil)
 				(unless (eql (defq file (trim *msg*)) "")
 					(open-file file)))
+			;Escape is whichever of the two is to be pressed
+			((= (defq id (view-event *msg* (if *paused* +event_play +event_pause))) +event_play)
+				(setq *paused* :nil) (say))
+			((= id +event_pause) (setq *paused* :t) (sound-stop) (say))
 			((and (or (= (defq type (getf *msg* +ev_msg_type)) +ev_type_key_down)
 						(= type +ev_type_key_up))
 					(defq scode (getf *msg* +ev_msg_key_scode))
 					(cond
-						((= scode +sc_escape)
-							(when (= type +ev_type_key_down)
-								(if (setq *paused* (not *paused*)) (sound-stop)))
-							(say)
-							:t)
+						((= scode +sc_escape))
 						((key scode (= type +ev_type_key_down))))))
-			((= (defq id (getf *msg* +ev_msg_target_id)) +event_open)
+			((= id +event_open)
 				(if *picker* (mail-send *picker* ""))
 				(setq *picker* (file-pick (elem-get select +select_picker) "Open game..."
 						(ifn *file* (cat *app_root* "data/")) (join +file_types " ") :nil "spectrum" :nil
@@ -220,8 +221,6 @@
 				;the game again from its start, else BASIC
 				(if *file* (open-file *file*)
 					(zx-reset *machine*) (say)))
-			((= id +event_play) (setq *paused* :nil) (say))
-			((= id +event_pause) (setq *paused* :t) (sound-stop) (say))
 			((= id +event_quiet) (if (setq *quiet* (not *quiet*)) (sound-stop)) (say))
 			((= id +event_smaller) (zoom -1))
 			((= id +event_bigger) (zoom 1))

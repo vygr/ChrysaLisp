@@ -273,8 +273,8 @@ event and key dispatching code.
 				;call bound event action
 				(dispatch-action action))
 			...
-			((and (not (Textfield? (. *window* :find_id id)))
-					(= (getf *msg* +ev_msg_type) +ev_type_key_down)
+			((and (= (getf *msg* +ev_msg_type) +ev_type_key_down)
+					(not (. *window* :typing *msg*))
 					(> (getf *msg* +ev_msg_key_scode) 0))
 				;key event
 				(bind '(key mod) (getf-> *msg* +ev_msg_key_key +ev_msg_key_mod))

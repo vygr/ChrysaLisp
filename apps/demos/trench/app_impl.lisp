@@ -6,6 +6,7 @@
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
+(import "lib/events/escape.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/particles.inc")
@@ -2759,7 +2760,10 @@
 					((= id +event_level)
 						;taken up when the run is next started
 						(setq level_picked (. *level* :get_selected)))
-					;the keys held, for the throttle, and passed on, to the name
+					;what is typed in the name is the name's alone
+					((. *window* :typing msg)
+						(. *window* :event msg))
+					;the keys held, for the throttle
 					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
 						(defq key (getf msg +ev_msg_key_scode))
 						(unless (find key held) (push held key))

@@ -118,3 +118,13 @@ which font it is
 a view's time for showing its tip has come, the mail of its timer
 ```
 
+### :typing
+
+```code
+(. window :typing event) -> :nil | :t
+
+is an event a key of a text field, one that is typed in it: that is the
+field's alone, whatever an app does with its keys. A key let go is
+sent where its press was, so none is left held
+```
+

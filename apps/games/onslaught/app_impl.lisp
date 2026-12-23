@@ -118,7 +118,7 @@
 				(cond
 					((and (or (= (defq ev_type (getf *msg* +ev_msg_type)) +ev_type_key_down)
 								(= ev_type +ev_type_key_up))
-							(not (Textfield? (. *window* :find_id (getf *msg* +ev_msg_target_id)))))
+							(not (. *window* :typing *msg*)))
 						(defq key (getf *msg* +ev_msg_key_key)
 							scode (getf *msg* +ev_msg_key_scode) kmask :nil)
 						(cond
