@@ -1123,13 +1123,25 @@
 					(elem-get wreck_frames n) vel round mid)))
 		wrecks_hit))
 
+(defun dock-ship (n)
+	; (dock-ship n) -> :nil | ship
+	;the ship whose berth vessel n is, one of the docks, if it had one, in
+	;the order of (corvette-berths): the first at the berth on the core's
+	;top, each of the rest at a clamp, every other module, (dock-place)
+	(when (station?)
+		(defq k (- n (length fleet_ships)) ship (cond ((= k +docks) 0) ((and (< -1 k +docks) (= (% k 2) 1)) (/ (inc k) 2))))
+		(and ship (< ship (first fleet)) ship)))
+
 (defun ship-attacked (n)
 	; (ship-attacked n)
-	;vessel n shot at by you: a ship at its berth casts off, heard
-	(when (and (< n (length moorings)) (defq moor (elem-get moorings n)) (. moor :cast_off))
-		(ship-unwall n)
-		(bind '(heard pan) (heard-at (first (elem-get fleet_at n)) +cast_heard))
-		(sfx-play thud_sound :volume heard :pitch +cast_pitch :pan pan)))
+	;vessel n shot at by you: a ship at its berth casts off, heard, and so
+	;does one whose berth it is, (dock-ship)
+	(each (lambda (n)
+			(when (and n (< n (length moorings)) (defq moor (elem-get moorings n)) (. moor :cast_off))
+				(ship-unwall n)
+				(bind '(heard pan) (heard-at (first (elem-get fleet_at n)) +cast_heard))
+				(sfx-play thud_sound :volume heard :pitch +cast_pitch :pan pan)))
+		(list n (dock-ship n))))
 
 (defun tree-parts (tree)
 	; (tree-parts tree) -> num
@@ -1432,7 +1444,10 @@
 		box_of (lambda (all) (list (reduce (const nums-min) (map (const first) all)) (reduce (const nums-max) (map (const second) all))))
 		box (box_of (map (# (elem-get (elem-get boxes %0) +det_box)) ds)) left (list))
 	(each (lambda (det) (and (not (find (!) ds)) (> (. hull :standing (!)) 0) (push left (elem-get det +det_box)))) boxes)
-	(defq from (frame-out (nums-scale (reduce (const nums-add) (box_of left)) +double_1/2) frame)
+	;the ship at it, if it is a dock, goes
+	(ship-attacked n)
+	;all of it going, it is from where its frame is, the docks' the core
+	(defq from (if (empty? left) (first frame) (frame-out (nums-scale (reduce (const nums-add) (box_of left)) +double_1/2) frame))
 		vel (first (vessel-going n))
 		other (. (. (Hull-wreck render +hull_files (+ +hull_ids (* (+ new_n (length *designs*)) +wreck_meshes)) +mesh_hull) :shots +bolt_reach) :build :nil))
 	;met where they were no more, or one never hit left a wall there that
@@ -1451,11 +1466,11 @@
 
 (defun parts-off (seconds)
 	; (parts-off seconds)
-	;each ship that has been hit, and each part come away from one, looked
-	;at for what is held to it by nothing now, (. hull :cut_off), once in
+	;each ship that has been hit, each of the docks and each solar wing, and
+	;each part come away from one, looked at for what is held to it by nothing now, (. hull :cut_off), once in
 	;+isle_every while it loses more: no two in one frame
 	(some (lambda (n)
-			(when (or (< n (length fleet_ships)) (>= n (length vessels)))
+			(when (or (>= n (length vessels)) (nor (= n craft_n) (vessel-turns? n)))
 				(defq hull (elem-get wrecks n) lost (get :losses hull))
 				(bind '(at was) (ifn (. isle_next :find n) (list +double_0 0)))
 				(when (and (/= lost was) (>= seconds at))
@@ -2847,10 +2862,15 @@
 
 (defun station-vessels (vvals paints pics)
 	; (station-vessels vvals paints pics) -> draws
-	;the station's own vessels, painted or not, by its list of (paint-vals)
-	(vessels-together (map! (lambda (kind)
-			(vessel-viewed (!) vvals (elem-get paints (if (elem-get (elem-get *designs* kind) +design_white) 1 0)) pics))
-		(list vessels) (length fleet_ships) -1)))
+	;the station's own vessels, painted or not, by its list of (paint-vals),
+	;and what has come away from any of them
+	(defq ships (length fleet_ships))
+	(vessels-together (cat
+		(map! (lambda (kind)
+				(vessel-viewed (!) vvals (elem-get paints (if (elem-get (elem-get *designs* kind) +design_white) 1 0)) pics))
+			(list vessels) ships -1)
+		(map (# (vessel-viewed (get :n %0) vvals (first paints) pics))
+			(filter (# (and (>= (get :ship %0) ships) (find (get :n %0) wrecks_hit))) isles)))))
 
 (defun station-insts ()
 	; (station-insts) -> insts

@@ -1079,6 +1079,26 @@
 	(sort tfl_plates (const -)))
 (assert-list-eq "its pylon shot through, it is cut off" (list (list tfl_engine)) (. tfl_ship :cut_off))
 (assert-true "and whole" (> (* (. tfl_ship :standing tfl_engine) 10) (* tfl_all 9)))
+;what the station holds: a port's pad goes with its arm gone, not what is on
+;the core, and all of it with nothing on the core left; so do a solar
+;wing's arrays past one gone, and the wing with its mast's foot gone
+(defq tfl_gone (lambda (hull d parts)
+	; (tfl_gone hull d parts)
+	;those parts of section d gone, all if :nil
+	(enum-bind +mass (elem-get (get :masses hull) d) wcells bcells)
+	(defq walls (length wcells))
+	(each (# (if (< %0 walls) (elem-set wcells %0 -1) (elem-set bcells (- %0 walls) -1)))
+		(ifn parts (map (const !) (cat wcells bcells)))))
+	tfl_held (lambda (sections held)
+		(. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build (vessel-tree (sections 5)) :nil (held)))
+	tfl_clamp (tfl_held clamp-sections dock-held) tfl_wing (tfl_held solar-sections solar-held))
+(assert-list-eq "a port and a wing whole, nothing cut off" '(() ()) (map (# (. %0 :cut_off)) (list tfl_clamp tfl_wing)))
+(tfl_gone tfl_clamp +clamp_arm :nil)
+(assert-list-eq "its arm gone, a port's pad goes" (list (list +clamp_pad)) (. tfl_clamp :cut_off))
+(tfl_gone tfl_wing 2 :nil)
+(assert-list-eq "an array gone, those past it go" '((3 4)) (. tfl_wing :cut_off))
+(each (# (tfl_gone %0 0 (first (first (get :held %0))))) (list tfl_clamp tfl_wing))
+(assert-list-eq "nothing holding it, all of it goes" '(((0) (2)) ((0 1) (3 4))) (map (# (. %0 :cut_off)) (list tfl_clamp tfl_wing)))
 
 ;as it drifts, one thing: away from what it left, with what that had of
 ;speed, about its own middle, the more parts the slower

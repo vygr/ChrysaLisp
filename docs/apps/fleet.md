@@ -112,7 +112,7 @@ their compartments, and what is hit opens there and shows what is inside.
   open to space, and a capital ship, 1.5 km.
 
 * **Its moorings**, `mooring.inc`: the first shot of yours at a ship that is
-  docked and it casts off, backs straight out, 320 m in some 25 seconds, and
+  docked, or at the port it is docked at, and it casts off, backs straight out, 320 m in some 25 seconds, and
   slows, its engines burning hard, to stand off from the station. Its hull as
   it is met, its batteries, its shade and what the bomb is pulled by go with
   it; what has been shot loose of it is left behind.
@@ -224,7 +224,9 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
   shot that did it, turning slowly, the bigger the slower, `adrift.inc`. It is a
   vessel of its own from then on, `(. hull :part)`: it can be shot, and cut
   again, and is lit, shaded and pulled by the bomb where it is. The biggest
-  part is the ship yet.
+  part is the ship yet. A docking port goes so too, its pad with its arm shot
+  through, or all of it with nothing left to hold it to the core; and so do a
+  solar wing's arrays, or the wing with its mast shot through.
 
 * A turret comes off whole, then as its base, its house and its barrels, and
   one shot takes each of those; a missile takes the whole of it, to dust. It
