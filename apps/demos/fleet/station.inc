@@ -13,7 +13,8 @@
 ; for a ship nose on along the axis and four clamps, each for a ship nose
 ; on out across it, five ships at most. Where there is a stalk, at the
 ; spindle's foot, open below, the bay its elevator's cars come in by,
-; ./lift.inc, a mouth for each of its three tracks.
+; ./lift.inc, a mouth for each of its three tracks. Where there is none,
+; the spindle and the hub are vessels, ./core.inc, and may be broken.
 ;
 ; All of members, lib/mesh/member.inc, and sweeps along paths,
 ; lib/mesh/sweep.inc, as Trench's ring and Drive's furniture: each corner
@@ -285,7 +286,8 @@
 	; (station-parts frame seconds [stalk]) -> ((mesh model) ...)
 	;every part as it stands at a time, its mesh's number of
 	;(station-meshes) and its model: the hub turned as far as the time has
-	;turned it, the rest fixed, the bay only where there is a stalk
-	(defq still (station-turned frame +double_0) out (list (list +part_spindle still) (list +part_hub (station-turned frame (* seconds +ring_turn)))))
-	(if stalk (push out (list +part_bay still)))
-	out)
+	;turned it, the rest fixed; none with no stalk, its core all vessels
+	;then, ./core.inc
+	(if stalk (list (list +part_spindle (defq still (station-turned frame +double_0)))
+			(list +part_hub (station-turned frame (* seconds +ring_turn))) (list +part_bay still))
+		'()))

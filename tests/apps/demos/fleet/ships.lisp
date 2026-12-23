@@ -43,3 +43,21 @@
 		(assert-true "a car goes in the bay" (< far +bay_in))
 		(assert-true "and by the stalk" (> near +double_2)))
 	(list +ship_lift +ship_freight))
+
+;with no stalk the station's core is vessels: each half of the spindle of
+;sections each held to the next, the two of them from its foot to its top,
+;and a hub that takes in where the spokes start
+(defq tfs_core (map (# (vessel-tree ((elem-get (elem-get *designs* %0) +design_sections) %0))) (list +ship_core_low +ship_core_top)))
+(each (lambda ((masses tree joints))
+		(assert-eq "five sections" 5 (length masses))
+		(assert-true "each held to another" (every (# (/= (. %0 :size) 0)) joints)))
+	tfs_core)
+(defq tfs_ends (map (# (map (const first) (elem-get (elem-get *designs* %0) +design_box))) (list +ship_core_low +ship_core_top)))
+(assert-true "from the foot of it" (< (abs (+ (first (first tfs_ends)) +spindle_half)) +double_2))
+(assert-true "to the top" (< (abs (- (second (second tfs_ends)) +core_top)) +double_2))
+(bind '(tfs_lo tfs_hi) (elem-get (elem-get *designs* +ship_wedge) +design_box))
+(assert-true "the hub as deep as the station's own" (< (abs (- (second tfs_hi) +hub_half)) +double_2))
+(assert-true "and out to the spokes" (> (first tfs_hi) (first (station-spoke-from))))
+(assert-true "each wedge in the spindle" (< (first tfs_lo) (third (second (elem-get (elem-get *designs* +ship_core_low) +design_box)))))
+(assert-eq "a wedge an eighth of the way round from the last" 0 (n2i (* (const (n2d 100)) (- (nums-dot (first (quat-axes (second (wedge-place tfs_frame 0)))) (first (quat-axes (second (wedge-place tfs_frame 1)))))
+	(cos (/ +double_pi +double_4))))))

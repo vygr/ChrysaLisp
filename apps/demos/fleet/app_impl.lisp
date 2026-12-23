@@ -487,6 +487,8 @@
 	*carrier_bays* (carrier-bays) station_turn (apply (const quat-axes-turn) station_frame) station_back (quat-conj station_turn)
 	fleet *home_fleet* fleet_at (fleet-places station_frame fleet) fleet_ships (fleet-kinds fleet)
 	station_vessels (cat (map! (# (if (= (% (!) 2) 0) +ship_dock +ship_clamp)) '() 0 +docks) (list +ship_berth) (map! (# (if (= (% (!) +armed_every) 0) +ship_spoke +ship_bare)) '() 0 +ring_sections) (list +ship_craft +ship_solar +ship_solar))
+	;and with no stalk its spindle and its hub, that then may be broken
+	core_vessels (cat (list +ship_core_low +ship_core_top) (map! (const (lambda () +ship_wedge)) '() 0 +wedges))
 	vessels (cat fleet_ships station_vessels)
 	craft_n (find +ship_craft vessels) craft_place (frame-back *vessel_own*) craft_model (frame-model (list +zero_way (quat-unity)))
 	;the station's meshes and its ring's solids, of which hulls are
@@ -928,11 +930,14 @@
 	;ship's, (fleet-now), each module's of the docks, (dock-place),
 	;and the berth's, (berth-place), and each
 	;spoke's, turned with the ring, (spoke-place), and each solar wing's,
-	;turned to the sun, (solar-place), the fighters' pieces between them
+	;turned to the sun, (solar-place), the fighters' pieces between them, and
+	;last, with no stalk, its core's, (core-place), (wedge-place)
 	(cat (fleet-now frame)
 		(if (station?) (cat (map! (# (dock-place frame (!))) '() 0 +docks) (list (berth-place frame))
 			(map! (# (spoke-place frame (+ turn (spoke-angle (!))))) '() 0 +ring_sections)) '())
-		(list craft_place) (if (station?) (solar-places frame) '())))
+		(list craft_place) (if (station?) (solar-places frame) '())
+		(if (and (station?) (not (elem-get world +world_stalk)))
+			(cat (list (core-place frame) (core-place frame)) (map! (# (wedge-place frame (!))) '() 0 +wedges)) '())))
 
 (defun vessel-frames (places)
 	; (vessel-frames places) -> ((at turn) ...)
@@ -2292,14 +2297,26 @@
 				parts)) key)))
 		site_on (lambda (n i) (defq site (cat (elem-get (of_kind n) i))) (elem-set site +site_vessel n) (elem-set site +site_home n) site))
 	(each (# (push sites (site_on %0 0))) (cat (map! (const !) '() 0 ships) (if (station?) (map! (# (+ spoke (!))) '() 0 +ring_sections) '())))
-	(when (station?)
-		(defq on (elem-get frames berth))
+	(cond
+		((not (station?)))
+		;with no stalk, on the roof of a module of the docks
+		((not (elem-get world +world_stalk))
+			(push sites (list (inc ships) (const (doubles (n2d 55) +port_half +double_0)) (quat-unity) +dome_most (inc ships) 0)))
+		(:t (defq on (elem-get frames berth))
 		(push sites (list berth (frame-in (doubles (* (+ +spindle_radius +hub_radius) +double_1/2) +double_0 +hub_half) on)
-			(quat-mul (quat-conj (second on)) (quat-frame +station_x +station_z)) +dome_most berth 0)))
+			(quat-mul (quat-conj (second on)) (quat-frame +station_x +station_z)) +dome_most berth 0))))
 	(bind '(lo hi) (section-box (first ((elem-get (elem-get *designs* +ship_solar) +design_sections) +ship_solar))))
 	(each (lambda (kind)
 			(if (= kind +ship_solar) (push sites (list (!) (doubles (* (+ (first lo) (first hi)) +double_1/2) (second (if (= (!) wing) hi lo)) +double_0)
 				(if (= (!) wing) (quat-unity) (quat-axis-angle +station_x +double_pi)) (max +dome_least (/ (third hi) +dome_collar)) (!) 0))))
+		vessels)
+	;with no stalk, each half of the spindle's on its side, in the middle of
+	;a section of it, and each wedge of the hub's own
+	(each (lambda (kind)
+			(cond
+				((= kind +ship_core_low) (push sites (list (!) (const (doubles (n2d -224) (n2d 42) +double_0)) (quat-unity) +dome_most (!) 1)))
+				((= kind +ship_core_top) (push sites (list (!) (const (doubles (n2d 182) (n2d 42) +double_0)) (quat-unity) +dome_most (!) 2)))
+				((= kind +ship_wedge) (push sites (site_on (!) 0)))))
 		vessels)
 	;then the rest of each ship that is split, its first its own number
 	(setq ship_zones (map (lambda (kind)
@@ -2621,7 +2638,7 @@
 		torn (* (get :size hole) +hole_torn)
 		;what is loose near it, as it was last drawn in
 		near (reduce (# (+ %0 (get :drawn (elem-get wrecks %1)))) wrecks_hit (if (nempty? ring_hit) (get :drawn ring) 0)))
-	(def hole :vel (station-throws at (get :vel hole) (get :size hole) (third station_frame)))
+	(if (elem-get world +world_stalk) (def hole :vel (station-throws at (get :vel hole) (get :size hole) (third station_frame))))
 	(hole-thrown at seconds)
 	(when (eql state :bites)
 		(defq was (length (get :moving loose)))
@@ -3489,7 +3506,7 @@
 		same (and (eql (str new_fleet) (str fleet)) (eql (elem-get new_world +world_stalk) (elem-get world +world_stalk))))
 	(setq world new_world)
 	(unless same
-		(setq fleet new_fleet fleet_ships (fleet-kinds fleet) vessels (cat fleet_ships (if (station?) station_vessels (list +ship_craft))) craft_n (find +ship_craft vessels)
+		(setq fleet new_fleet fleet_ships (fleet-kinds fleet) vessels (cat fleet_ships (cond ((not (station?)) (list +ship_craft)) ((elem-get world +world_stalk) station_vessels) ((cat station_vessels core_vessels)))) craft_n (find +ship_craft vessels)
 			ship_maps (list) ship_turn 0 armed_guns :nil wreck_frames (list) moorings (list) knocked (list))
 		(if hulls (hulls-set))))
 

@@ -32,10 +32,10 @@
 (defun tfl-count (part)
 	; (tfl-count part) -> num
 	(length (filter (# (= %0 part)) tfl_parts)))
-(assert-list-eq "one spindle and hub, and no bay without a stalk" (list 1 1 0)
+(assert-list-eq "with no stalk its core is vessels" (list 0 0 0)
 	(map tfl-count (list +part_spindle +part_hub +part_bay)))
 (setq tfl_parts (map (const first) (station-parts tfl_frame +double_1 :t)))
-(assert-list-eq "with one, a bay" (list 1 1 1)
+(assert-list-eq "with one, a spindle, a hub and a bay" (list 1 1 1)
 	(map tfl-count (list +part_spindle +part_hub +part_bay)))
 
 ;how thick a blast door is, half how deep the corvette's forward hull, and

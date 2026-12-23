@@ -148,6 +148,14 @@ their compartments, and what is hit opens there and shows what is inside.
   two go on. Then there is a new one in its place. With no beanstalk there is
   no elevator and no bay.
 
+* **The core**, `core.inc`: with no beanstalk through it, the middle of the
+  station is hull too, and all of it may be broken: its spindle, decks and
+  compartments from foot to top, in two halves that meet in the hub, five
+  sections each; and the hub, eight wedges round that, which stand still, the
+  spokes going round them. Each half and each wedge has a generator of its own.
+  Cut through, the end of the spindle drifts off whole. With a beanstalk nothing
+  breaks it.
+
 * **The fighters**, `fighters.inc`: your squadron, white, and three of the
   enemy's, black, red and blue, which fly from the carrier's bays. The black
   one's have shields. One lost is made up a while after. Your squadron's bolts

@@ -7,8 +7,8 @@
 ;
 ; The designs of ship come first, then the station's: a module of its
 ; docks, armed, one with a clamp, and its berth, ./dock.inc, a spoke,
-; ./spoke.inc, armed and bare, a solar wing, ./solar.inc, and the cars of
-; its elevator, ./car.inc. A vessel's
+; ./spoke.inc, armed and bare, a solar wing, ./solar.inc, the cars of its
+; elevator, ./car.inc, and with no stalk its core, ./core.inc. A vessel's
 ; design, of the same number in *designs*: what makes its sections,
 ; ./vessel.inc, by a seed; the box of it, in its
 ; vessel's frame; its middle, in its own, and how far from it all of it
@@ -31,6 +31,7 @@
 (import "apps/demos/fleet/spoke.inc")
 (import "apps/demos/fleet/solar.inc")
 (import "apps/demos/fleet/car.inc")
+(import "apps/demos/fleet/core.inc")
 (import "apps/demos/fleet/lift.inc")
 
 (enums +host 0
@@ -39,7 +40,7 @@
 	(enum sections box mid reach plate mouths white turns pull held moves))
 
 (enums +ship 0
-	(enum corvette destroyer carrier capital dock clamp berth spoke bare craft solar lift freight))
+	(enum corvette destroyer carrier capital dock clamp berth spoke bare craft solar lift freight core_low core_top wedge))
 
 (defq *hosts* (list
 		(list "corvette" +corvette_guns (const corvette-host) "apps/demos/fleet/corvette.inc")
@@ -54,7 +55,10 @@
 		(list "fighter" '() :nil :nil)
 		(list "solar wing" '() :nil :nil)
 		(list "elevator car" '() :nil :nil)
-		(list "cargo car" '() :nil :nil)))
+		(list "cargo car" '() :nil :nil)
+		(list "lower spindle" '() :nil :nil)
+		(list "upper spindle" '() :nil :nil)
+		(list "hub" '() :nil :nil)))
 
 (defun design-near? (design p far)
 	; (design-near? design p far) -> :t | :nil
@@ -87,7 +91,10 @@
 	(ship-design (const (lambda (&ignore) '())) :nil (const (lambda () '())))
 	(ship-design (const solar-sections) :nil (const (lambda () '())) :nil :nil :nil (solar-held) :t)
 	(ship-design (const lift-sections) :nil (const (lambda () '())))
-	(ship-design (const freight-sections) :nil (const (lambda () '())))))
+	(ship-design (const freight-sections) :nil (const (lambda () '())))
+	(ship-design (const core-low-sections) :nil (const (lambda () '())) :nil :nil :nil (core-held))
+	(ship-design (const core-top-sections) :nil (const (lambda () '())) :nil :nil :nil (core-held))
+	(ship-design (const wedge-sections) :nil (const (lambda () '())) :nil :nil :nil (wedge-held))))
 
 ;a fleet: how many corvettes are docked at the station, and the ships that
 ;stand off from it, each its design, where its frame is in the station's,
