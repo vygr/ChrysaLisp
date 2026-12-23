@@ -903,6 +903,11 @@
 	;how many sections or leaves a part is of, a whole its own
 	(if (within (first rec) +rung_whole) (length (elem-get (elem-get rec +rec_slot) +whole_parts)) 1))
 
+(defun wreck-levels ()
+	; (wreck-levels) -> (num ...)
+	;a count of none for each rung, and for all of an app's own
+	(map! (const (lambda () 0)) '() 0 (inc +rung_size)))
+
 (defun wreck-loose-dust? (cell)
 	; (wreck-loose-dust? cell) -> :t | :nil
 	;is a section of a cell, knocked loose by a missile's blast, dust, not
@@ -2484,7 +2489,7 @@
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)
-		:looks :nil :clear_at 0 :lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :shot_reach +blast_reach :spared '() :weaks (Fmap 31) :joined (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blast_at :nil :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
+		:looks :nil :clear_at 0 :tally :nil :levels (wreck-levels) :could_be 0 :stood_parts (list) :stood_at 0 :lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :shot_reach +blast_reach :spared '() :weaks (Fmap 31) :joined (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blast_at :nil :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
 		;the types fixed that hold what lies on them, and of what is loose,
 		;the app's own among them, (:fixed_types) (:loose_types)
 		:fixed_types (const (bit-mask +type_ground +type_whole)) :loose_types +type_part
@@ -2761,7 +2766,11 @@
 		;over of them more, whatever their distance, those out of view
 		;first, then those in it, of each the furthest first. Never a whole,
 		;nor what is spared, (:spare), but for those of last_keys, that go
-		;when over is still more than all else. How many went
+		;when over is still more than all else. How many went. As it looks it
+		;counts what moves, as of the last time it had been through it all:
+		;:levels, how many of each rung, an app's own the last, (wreck-levels),
+		;and :could_be, how many bodies they may yet come to, a whole as many
+		;as the parts it is of, (wreck-parts-in)
 		(defq look (get :looks this) recs (get :recs this) mover (. (get :world this) :mover) moving (cat (get :moving this)) n (length moving)
 			at (if (< (defq at (get :clear_at this)) n) at 0) end (min n (+ at +clear_look)) gone 0
 			sight (lambda (thing)
@@ -2773,7 +2782,17 @@
 					(cat (look (. mover :place thing) size) (list size thing rec kept))))
 			go (lambda ((& seen & thing rec &ignore))
 				(++ gone)
-				(if seen (wreck-puff this thing rec) (wreck-gone this thing rec))))
+				(if seen (wreck-puff this thing rec) (wreck-gone this thing rec)))
+			;all of them at once if all are to be looked at, or none are
+			all (or (not look) (> over 0)) from (if all 0 at) to (if all n end) tally (if (= from 0) (cat (wreck-levels) '(0)) (get :tally this)))
+		(each! (lambda (thing)
+				(defq rec (elem-get recs thing) rung (min (first rec) +rung_size))
+				(elem-set tally rung (inc (elem-get tally rung)))
+				(elem-set tally -2 (+ (last tally) (wreck-parts-in rec))))
+			(list moving) from to)
+		(def this :tally tally)
+		(if (= to n) (def this :levels (most tally) :could_be (last tally)))
+		(if all (def this :clear_at 0))
 		(cond
 			((not look))
 			((> over 0)
@@ -2894,6 +2913,22 @@
 		;how many parts of mass d stand
 		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
 		(reduce (# (if (= %1 -1) %0 (inc %0))) bcells (reduce (# (if (= %1 -1) %0 (inc %0))) wcells 0)))
+
+	(defmethod :stood (&optional ds)
+		; (. wreck :stood [ds]) -> num
+		;how many parts of the masses of those numbers stand, all if none are
+		;given, as they were last counted: each the first time it is asked
+		;of, and one of them again a call, in turn
+		(defq parts (get :stood_parts this) ds (ifn ds (map (const !) (get :masses this))) at (get :stood_at this))
+		(while (< (length parts) (length (get :masses this))) (push parts -1))
+		(when (nempty? ds)
+			(if (>= at (length ds)) (setq at 0))
+			(elem-set parts (elem-get ds at) -1)
+			(def this :stood_at (inc at)))
+		(reduce (lambda (n d)
+				(if (= (elem-get parts d) -1) (elem-set parts d (. this :standing d)))
+				(+ n (elem-get parts d)))
+			ds 0))
 
 	(defmethod :parts (d)
 		; (. wreck :parts d) -> num
@@ -3343,7 +3378,7 @@
 ;module
 ;and for an app's own class, made over Wreck, what it does with what is its
 ;own as the library does with its parts
-(export-symbols '(*wreck_joins* wreck-spin-pull wreck-groups wreck-joins wreck-joined-cells wreck-joined
+(export-symbols '(*wreck_joins* wreck-levels wreck-spin-pull wreck-groups wreck-joins wreck-joined-cells wreck-joined
 	wreck-break wreck-celled wreck-gone wreck-hand wreck-kick wreck-pulverise? wreck-rec wreck-turned-aim
 	wreck-wake wreck-tree-break))
 (export-classes '(Wreck))

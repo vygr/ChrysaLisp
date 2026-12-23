@@ -209,6 +209,33 @@ A thing its class needs to be made with is made before the class: Armour's
 	app's dust, sounds and stumps. `(. wreck :kindle at r n)` and
 	`(. wreck :burning key)` are for its fires.
 
+## How Much Of It At Once
+
+A scene of many things that can be wrecked has to say how much of it may be in
+pieces at once. `lib/wreck/budget.inc` has one sweep for all of them, a
+`Budget`, called once a frame:
+
+```vdu
+(defq budget (Budget 400 26000))
+(. budget :sweep (list (list wreck :nil)) near far)
+(if (. budget :room? parts) ...)
+```
+
+* `(. budget :sweep wrecks near far)` lets go of what is loose and too far off
+  for its size, and of what is over the most that may be loose, the furthest
+  first. Each wreck is given with the numbers of its masses that are open, or
+  `:nil` for all.
+
+* As it goes it counts: `:loose`, how many things are; `:levels`, how many of
+  each, leaves, walls, floors, masses, storeys and patches, and an app's own;
+  `:could_be`, how many bodies those may yet come to, as only the small ones
+  are ever let go of and a storey adrift is all of its parts to come; and
+  `:standing`, the parts that still stand of what is open.
+
+* `(. budget :room? parts)` only reads that: can what is of so many parts be
+  opened as well, and all of it come apart. A shield, a door or a building
+  that is not to be hit yet asks it.
+
 ## Drawing It
 
 `(. wreck :batches)` makes a frame's instances, a buffer made again only as

@@ -24,6 +24,7 @@
 (import "apps/demos/fleet/farm.inc")
 (import "apps/demos/fleet/ships.inc")
 (import "apps/demos/fleet/hull_wreck.inc")
+(import "lib/wreck/budget.inc")
 (import "apps/demos/fleet/fighters.inc")
 (import "apps/demos/fleet/bomb.inc")
 (import "apps/demos/fleet/mooring.inc")
@@ -379,6 +380,9 @@
 	;long the ways you faced are kept, how often one is, so what is
 	;behind you as you glance away is there as you look back
 	+loose_near (n2d 100) +loose_far (n2d 400) +loose_most 400 +loose_go 16 +seen_for +double_3 +seen_every (n2d 0.75)
+	;and how many parts there may be in all, loose or of what is open, as
+	;many as the biggest ship is of and a few
+	+scene_most 26000 scene_budget (Budget +loose_most +scene_most +loose_go)
 	views_seen (list) look_frame :nil
 	;the close map round the eye, lib/gpu/shaders/close.shader, so many
 	;pixels across, so wide and deep, its middle so far of its size ahead
@@ -1097,15 +1101,10 @@
 
 (defun loose-clear ()
 	; (loose-clear)
-	;what is loose of the ships and the ring let go of as it is far off,
-	;(. wreck :clear_far), and if more than +loose_most are, some of the
-	;one that has the most, the furthest first
-	(defq all (cat (list (list ring :nil)) (map (# (list (elem-get wrecks %0) (elem-get wreck_frames %0))) wrecks_hit))
-		counts (map (# (length (get :moving (first %0)))) all) over (- (reduce + counts 0) +loose_most) big (find (reduce max counts) counts))
-	(each (lambda ((wreck frame))
-			(setq look_frame frame)
-			(. wreck :clear_far +loose_near +loose_far (if (= (!) big) (min over +loose_go) 0) +cell_keys))
-		all))
+	;what is loose of the ships and the ring let go of as it is far off, or
+	;more than +loose_most are, and all there is counted, (. budget :sweep)
+	(. scene_budget :sweep (cat (list (list ring ring_hit)) (map (# (list (elem-get wrecks %0) :nil)) wrecks_hit)) +loose_near +loose_far +cell_keys
+		(lambda (i) (setq look_frame (if (> i 0) (elem-get wreck_frames (elem-get wrecks_hit (dec i))))))))
 
 (defun part-off (n ds)
 	; (part-off n ds)
