@@ -2,7 +2,8 @@
 ; Fleet, the world a battle's name brings: what kind its planet is, the
 ; colours that is made of and its air's, ./planet_bake.shader, and if the
 ; station over it has a beanstalk down to it; one of a gas giant has none,
-; nor has one whose ground is molten.
+; nor has one whose ground is molten; or if there is no station at all, only
+; ships.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/consts/numbers.inc")
@@ -12,12 +13,15 @@
 (enums +planet 0
 	(enum earth giant machine desert lava ice moon))
 (enums +world 0
-	(enum planet stalk tints air_high air_low))
+	(enum planet stalk tints air_high air_low station))
 
 ;module
 (env-push)
 
-(defq +world_hundred (n2d 100) world_rgb (lambda (&rest rows) (map (# (apply (const doubles) (map (# (/ (n2d %0) +world_hundred)) %0))) rows))
+(defq +world_hundred (n2d 100)
+	;how many worlds in a hundred have no station
+	+world_alone (n2d 30)
+	world_rgb (lambda (&rest rows) (map (# (apply (const doubles) (map (# (/ (n2d %0) +world_hundred)) %0))) rows))
 	;of each kind how many in a hundred worlds are it, how many in a hundred
 	;of those have a stalk, its air lit by a high sun and a low one, and
 	;the sets of four colours it may be of, hundredths red, green and blue
@@ -45,17 +49,19 @@
 
 (defun world-row (kind picks)
 	; (world-row kind picks) -> world
-	;a world of a kind, by two picks, if it has a stalk and its colours
+	;a world of a kind, by three picks, if it has a stalk, its colours and if
+	;it has a station
 	(bind '(& stalks (high low) tints) (elem-get *world_kinds* kind))
-	(list kind (< (* (first picks) +world_hundred) (n2d stalks)) (elem-get tints (n2i (* (second picks) (n2d (length tints))))) high low))
+	(defq station (>= (* (third picks) +world_hundred) +world_alone))
+	(list kind (and station (< (* (first picks) +world_hundred) (n2d stalks))) (elem-get tints (n2i (* (second picks) (n2d (length tints))))) high low station))
 
 (defun world-of (name)
 	; (world-of name) -> world
 	;the world of a battle's name, the same for anyone given it, but the
 	;first there was, `home fleet`, an Earth and its stalk
 	(cond
-		((eql (rnd-name-key name) (const (rnd-name-key "home fleet"))) (world-row +planet_earth (list +double_0 +double_0)))
-		(:t (defq picks (rnd-picks (rnd-name-seed (cat name " world")) 3) at (n2i (* (first picks) +world_hundred)) kind 0)
+		((eql (rnd-name-key name) (const (rnd-name-key "home fleet"))) (world-row +planet_earth (list +double_0 +double_0 +double_1)))
+		(:t (defq picks (rnd-picks (rnd-name-seed (cat name " world")) 4) at (n2i (* (first picks) +world_hundred)) kind 0)
 			(while (>= at (first (elem-get *world_kinds* kind)))
 				(setq at (- at (first (elem-get *world_kinds* kind))) kind (inc kind)))
 			(world-row kind (rest picks)))))

@@ -12,3 +12,5 @@
 	(defq stalks (map (const second) (filter (# (= (first %0) kind)) tfw_worlds)))
 	(and (find :t stalks) (find :nil stalks))) (list +planet_earth +planet_machine +planet_desert +planet_ice +planet_moon)))
 (assert-true "each of four colours" (every (# (= 4 (length (elem-get %0 +world_tints)))) tfw_worlds))
+(assert-true "some with no station, and no stalk where there is none" (and (find :nil (map (const last) tfw_worlds))
+	(find :t (map (const last) tfw_worlds)) (notany (# (and (second %0) (not (last %0)))) tfw_worlds)))

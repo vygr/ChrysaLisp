@@ -37,6 +37,8 @@
 	;how far a place is from the nearest of some, and the way out from that,
 	;any way if it is there
 	(defq far :nil by :nil)
+	;none left at all, from the middle
+	(if (empty? ats) (setq ats (const `'(,(doubles +double_0 +double_0 +double_0)))))
 	(each (lambda (at)
 			(defq off (nums-sub p at) d (vec-length off))
 			(if (or (not far) (< d far)) (setq far d by off)))

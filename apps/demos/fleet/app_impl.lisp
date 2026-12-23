@@ -342,6 +342,7 @@
 	;across it, between the solar wings, beside the corvette docked on the
 	;spindle's top, facing its middle, its length across the view
 	+stalk_wide (n2d 40) +stalk_near (n2d 15000) +start_up (n2d 470) +start_out (n2d -210) +start_across (n2d -130)
+	+alone_up (n2d 280) +alone_out (n2d -460) +alone_across (n2d -140)
 	+climber_ground (n2d 7.36) +climber_station (n2d 11.77)
 	;what yet stands of the ships, for the field, ./field.inc, (field-new),
 	;each (n lo hi), and how
@@ -589,6 +590,11 @@
 	;watching it; the fleet will be where it goes
 	(vec-norm (nums-sub +zero_way eye)))
 
+(defun station? ()
+	; (station?) -> :t | :nil
+	;has the world a station, or only its ships
+	(elem-get world +world_station))
+
 (defun stalk-wide ()
 	; (stalk-wide) -> metres
 	;how wide the stalk is, 0 a world of none
@@ -608,7 +614,7 @@
 	;is a place so far up from the ring's outer face, y in its frame, out
 	;past where what is thrown from it is let go of, 600 m, in as far as
 	;its frame bends round the axis true, (section-frame)
-	(< (const (n2d -700)) y (const (n2d 600))))
+	(and (station?) (< (const (n2d -700)) y (const (n2d 600)))))
 
 (defun ring-left (p r turn_now)
 	; (ring-left p r turn_now) -> :nil | (depth out)
@@ -806,7 +812,7 @@
 	; (ring-section-at p) -> :nil | k
 	;the section of the ring a place in its frame is at
 	(bind '(x y z) p)
-	(and (< +double_-4 y (const (+ +section_high +double_4))) (< (abs z) (const (+ +ring_half_wide +double_4)))
+	(and (station?) (< +double_-4 y (const (+ +section_high +double_4))) (< (abs z) (const (+ +ring_half_wide +double_4)))
 		(% (n2i (floor (/ x +section_long))) +ring_sections)))
 
 (defun shield-at (at)
@@ -884,9 +890,9 @@
 	;spoke's, turned with the ring, (spoke-place), and each solar wing's,
 	;turned to the sun, (solar-place), the fighters' pieces between them
 	(cat (fleet-now frame)
-		(map! (# (dock-place frame (!))) '() 0 +docks) (list (berth-place frame))
-		(map! (# (spoke-place frame (+ turn (spoke-angle (!))))) '() 0 +ring_sections)
-		(list craft_place) (solar-places frame)))
+		(if (station?) (cat (map! (# (dock-place frame (!))) '() 0 +docks) (list (berth-place frame))
+			(map! (# (spoke-place frame (+ turn (spoke-angle (!))))) '() 0 +ring_sections)) '())
+		(list craft_place) (if (station?) (solar-places frame) '())))
 
 (defun vessel-frames (places)
 	; (vessel-frames places) -> ((at turn) ...)
@@ -1396,14 +1402,14 @@
 (defun field-out (p)
 	; (field-out p) -> (far out)
 	;how far a place is from what the field is round, and the way out from
-	;it: the station, each ship that yet stands, and the way to that
+	;it: the station, if there is one, each ship that yet stands, and the way to that
 	(defq frames (if (empty? wreck_frames) fleet_at wreck_frames))
 	(field-nearest p (reduce (lambda (ats (n lo hi))
 			(defq frame (elem-get frames n))
 			(push ats (frame-out (near-box (frame-in p frame) lo hi) frame)
 				(near-line p +zero_way (frame-out (nums-scale (nums-add lo hi) +double_1/2) frame))))
 		field_ships
-		(list (quat-vec3-rot station_turn (near-drum (quat-vec3-rot station_back p) +ring_radius (const (neg +spindle_half)) +spindle_half))))))
+		(if (station?) (list (quat-vec3-rot station_turn (near-drum (quat-vec3-rot station_back p) +ring_radius (const (neg +spindle_half)) +spindle_half))) (list)))))
 
 (defun loose-clear ()
 	; (loose-clear)
@@ -1909,7 +1915,7 @@
 			(unless (or (= n craft_n) (find n wrecks_hit))
 				(each (# (unless (vessel-shielded? n (!)) (setq owed (+ owed %0)))) (parts-of kind))))
 		vessels)
-	(times +ring_sections (unless (or (find (!) ring_hit) (ring-shielded? (!))) (setq owed (+ owed (. ring :parts (!))))))
+	(if (station?) (times +ring_sections (unless (or (find (!) ring_hit) (ring-shielded? (!))) (setq owed (+ owed (. ring :parts (!)))))))
 	owed)
 
 (defun shield-room? (z)
@@ -1922,7 +1928,7 @@
 				(defq n (!))
 				(unless (= n craft_n) (each (# (if (eql (zone-of n (!)) z) (setq parts (+ parts %0)))) (parts-of kind))))
 			vessels)
-		(if (< (dec ships) z (+ ships +ring_sections)) (setq parts (+ parts (. ring :parts (- z ships)))))
+		(and (station?) (< (dec ships) z (+ ships +ring_sections)) (setq parts (+ parts (. ring :parts (- z ships)))))
 		(elem-set shield_parts z parts))
 	(. scene_budget :room? (+ (elem-get shield_parts z) (shield-owed) shield_fell)))
 
@@ -2017,7 +2023,7 @@
 	;every other spoke's on its far side, and the second wing's, and those of
 	;a ship that is split its back and its belly by turns
 	(defq places (vessel-places +hulls_frame +double_0) frames (vessel-frames places) sites (list) made (map (lambda (&ignore) :nil) (cat *designs* *designs*))
-		ships (length fleet_ships) spoke (find +ship_spoke vessels) wing (find +ship_solar vessels) berth (find +ship_berth vessels) on (elem-get frames berth))
+		ships (length fleet_ships) spoke (find +ship_spoke vessels) wing (find +ship_solar vessels) berth (find +ship_berth vessels))
 	;each its sections, by number, of those a design is split into
 	(defq groups (lambda (kind)
 			(defq cuts (rest (ifn (some (# (if (= (first %0) kind) %0)) *ship_splits*) '(0))) out (map (lambda (&ignore) (list)) (cat '(0) cuts)))
@@ -2028,7 +2034,7 @@
 			out)
 		of_kind (lambda (n)
 			(defq kind (elem-get vessels n) boxes (boxes-of kind) parts (groups kind)
-				odd (if (>= n spoke) (logand (- n spoke) 1) 0) key (+ (* kind 2) odd))
+				odd (if (and spoke (>= n spoke)) (logand (- n spoke) 1) 0) key (+ (* kind 2) odd))
 			(ifn (elem-get made key) (elem-get (elem-set made key (map (lambda (ks)
 					(defq in (map (# (elem-get boxes %0)) ks))
 					;the one there is of a ship not split, by all of it
@@ -2039,9 +2045,11 @@
 					(cat site (list n (elem-get ks (find (reduce (const min) fars) fars)))))
 				parts)) key)))
 		site_on (lambda (n i) (defq site (cat (elem-get (of_kind n) i))) (elem-set site +site_vessel n) (elem-set site +site_home n) site))
-	(each (# (push sites (site_on %0 0))) (cat (map! (const !) '() 0 ships) (map! (# (+ spoke (!))) '() 0 +ring_sections)))
-	(push sites (list berth (frame-in (doubles (* (+ +spindle_radius +hub_radius) +double_1/2) +double_0 +hub_half) on)
-		(quat-mul (quat-conj (second on)) (quat-frame +station_x +station_z)) +dome_most berth 0))
+	(each (# (push sites (site_on %0 0))) (cat (map! (const !) '() 0 ships) (if (station?) (map! (# (+ spoke (!))) '() 0 +ring_sections) '())))
+	(when (station?)
+		(defq on (elem-get frames berth))
+		(push sites (list berth (frame-in (doubles (* (+ +spindle_radius +hub_radius) +double_1/2) +double_0 +hub_half) on)
+			(quat-mul (quat-conj (second on)) (quat-frame +station_x +station_z)) +dome_most berth 0)))
 	(bind '(lo hi) (section-box (first ((elem-get (elem-get *designs* +ship_solar) +design_sections) +ship_solar))))
 	(each (lambda (kind)
 			(if (= kind +ship_solar) (push sites (list (!) (doubles (* (+ (first lo) (first hi)) +double_1/2) (second (if (= (!) wing) hi lo)) +double_0)
@@ -2091,9 +2099,11 @@
 
 (defun start-place ()
 	; (start-place) -> doubles
-	;where you start a battle, by the station
+	;where you start a battle, by the station, or with none back from the
+	;ship in the middle, over it
+	(bind '(up out over) (if (station?) (list +start_up +start_out +start_across) (list +alone_up +alone_out +alone_across)))
 	(bind '(across side &ignore) station_frame)
-	(nums-add (nums-add (nums-scale planet_way (neg +start_up)) (nums-scale side +start_out)) (nums-scale across +start_across)))
+	(nums-add (nums-add (nums-scale planet_way (neg up)) (nums-scale side out)) (nums-scale across over)))
 
 (defun craft-loose (parts)
 	; (craft-loose parts)
@@ -2193,7 +2203,7 @@
 				(unless (elem-get boxes kind) (elem-set boxes kind (map (const section-box) ((elem-get (elem-get *designs* kind) +design_sections) kind))))
 				(each (# (push out (hole-pull %0 frame n (!) (vessel-home n)))) (elem-get boxes kind))))
 		vessels wreck_frames)
-	(times +ring_sections (push out (hole-pull box (elem-get wreck_frames (+ spoke (!))) -1 (!))))
+	(if (station?) (times +ring_sections (push out (hole-pull box (elem-get wreck_frames (+ spoke (!))) -1 (!)))))
 	(each (lambda (isle)
 			(defq n (get :n isle))
 			(if (find n wrecks_hit)
@@ -2860,9 +2870,9 @@
 	;thrown out of them, bent round onto the ring as it turns,
 	;./section_vertex.shader, lit as the station is, vvals its view and
 	;sun's maps
-	(. ring :draws (cat vvals (ring-vals) (list (list 'ring_mid +ring_radius) (list 'ring_arc (const (/ +double_2pi (n2d +ring_sections))))
+	(if (station?) (. ring :draws (cat vvals (ring-vals) (list (list 'ring_mid +ring_radius) (list 'ring_arc (const (/ +double_2pi (n2d +ring_sections))))
 			(list 'hull_mid +ring_half_deep) (list 'hull_cut +ring_chamfer) (list 'hull_step +hull_round)))
-		pvals pics +section_files +section_files))
+		pvals pics +section_files +section_files) '()))
 
 (defun ring-sun-draws (vvals near)
 	; (ring-sun-draws vvals near) -> draws
@@ -2871,10 +2881,10 @@
 	;hit, and what is thrown out of them
 	(defq turn (* seconds_now +ring_turn) arc (const (/ +double_2pi (n2d +ring_sections))))
 	(bind '(box_lo box_hi) ring_box)
-	(. ring :draws (cat vvals (ring-vals)) '() '() +section_sun_files +section_sun_files
+	(if (station?) (. ring :draws (cat vvals (ring-vals)) '() '() +section_sun_files +section_sun_files
 		(lambda (lo hi)
 			(defq k (num-wrap (n2i (floor (/ (* (+ (first lo) (first hi)) +double_1/2) +section_long))) +ring_sections))
-			(or (find k ring_hit) (sun-box? (mat4x4-mul near (station-turned station_frame (+ turn (* (n2d k) arc)))) box_lo box_hi)))))
+			(or (find k ring_hit) (sun-box? (mat4x4-mul near (station-turned station_frame (+ turn (* (n2d k) arc)))) box_lo box_hi)))) '()))
 
 (defun paint-vals (pvals)
 	; (paint-vals pvals) -> (bare gloss)
@@ -3035,7 +3045,7 @@
 		close_lens (sun-lens (nums-add eye (nums-scale forward (* +close_size +close_ahead))) sun_way
 			+close_size +close_deep +close_texels)
 		;and each ship's, its own, and what throws shade into them
-		ships_drawn (ship-maps view_sides (not (bits? frames 1))) ship_lenses (map (const first) ship_maps) parts (station-parts station_frame seconds) insts (station-insts)
+		ships_drawn (ship-maps view_sides (not (bits? frames 1))) ship_lenses (map (const first) ship_maps) parts (if (station?) (station-parts station_frame seconds) '()) insts (station-insts)
 		casters (if gpu (sun-casters parts))
 		;the sight where the pointer is, when you aim, a way one long ahead
 		sight (and (nql mode :auto) stick
@@ -3173,18 +3183,18 @@
 	(moulds-new)
 	(setq hulls :nil)
 	(ships-berth)
-	(setq hulls (hulls-new part_meshes ring_solids) shield_sites (shield-sites-new)))
+	(setq hulls (hulls-new (if (station?) part_meshes '()) ring_solids) shield_sites (shield-sites-new)))
 
 (defun fleet-set (new_name)
 	; (fleet-set new_name)
 	;the world of a battle's name, (world-of), and its ships, (fleet-of), and
 	;all that goes by which vessel is which, or by the stalk, made again, if
 	;they are not those there are
-	(defq new_fleet (fleet-of new_name) new_world (world-of new_name)
+	(defq new_world (world-of new_name) new_fleet (fleet-of new_name (not (elem-get new_world +world_station)))
 		same (and (eql (str new_fleet) (str fleet)) (eql (elem-get new_world +world_stalk) (elem-get world +world_stalk))))
 	(setq world new_world)
 	(unless same
-		(setq fleet new_fleet fleet_ships (fleet-kinds fleet) vessels (cat fleet_ships station_vessels) craft_n (find +ship_craft vessels)
+		(setq fleet new_fleet fleet_ships (fleet-kinds fleet) vessels (cat fleet_ships (if (station?) station_vessels (list +ship_craft))) craft_n (find +ship_craft vessels)
 			ship_maps (list) ship_turn 0 armed_guns :nil wreck_frames (list) moorings (list) knocked (list))
 		(if hulls (hulls-set))))
 
@@ -3226,7 +3236,7 @@
 	(setq bolts (list) foe_bolts (list) missiles (list) flashes (list) clear_way :nil bomb_charge +charge_start bomb_since :nil hole :nil)
 	(setq name new_name eye (start-place)
 		turn (quat-frame (vec-norm (nums-sub (nums-scale planet_way
-			(const (neg (+ +core_top +berth_tall (* +corvette_long +double_1/2))))) eye)) (const (doubles +double_0 +double_1 +double_0)))
+			(if (station?) (const (neg (+ +core_top +berth_tall (* +corvette_long +double_1/2)))) +double_0)) eye)) (const (doubles +double_0 +double_1 +double_0)))
 		spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
 	(ships-berth)
 	(when render (ring-new) (wrecks-new))

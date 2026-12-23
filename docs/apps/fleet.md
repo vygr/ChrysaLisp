@@ -93,7 +93,9 @@ their compartments, and what is hit opens there and shows what is inside.
   `world.inc`: an Earth, a gas giant, a machine, a desert, lava, ice or a bare
   moon, all of it in the maps `planet_bake.shader` bakes once a name, of the
   four colours of its row, its air's two given to the sky. A station may have
-  no beanstalk under it; one over a gas giant or over lava never has. The slider is the time of day. Where you are is
+  no beanstalk under it; one over a gas giant or over lava never has. Three
+  worlds in ten have no station: `*squadrons*`, the first ship of it in the
+  middle and the others round that. The slider is the time of day. Where you are is
   kept, and is where you start the next time.
 
 ## What is in it

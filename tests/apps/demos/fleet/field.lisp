@@ -12,3 +12,4 @@
 (assert-eq "the nearest of them" 10 (n2i tff_far))
 (assert-list-eq "and the way out from it" '(0 1 0) (tff_ints tff_out))
 (assert-eq "on one of them, no way off" 0 (n2i (first (field-nearest (tff_at 5 5 5) (list (tff_at 5 5 5))))))
+(assert-eq "of nothing at all, from the middle" 5 (n2i (first (field-nearest (tff_at 0 0 5) (list)))))

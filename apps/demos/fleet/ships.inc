@@ -97,33 +97,46 @@
 		(5 (,+ship_capital ,+ship_carrier ,+ship_destroyer))
 		(2 (,+ship_capital ,+ship_capital))
 		(2 (,+ship_capital ,+ship_carrier ,+ship_destroyer ,+ship_destroyer)))
+	;those of a world with no station: the first of each in the middle
+	*squadrons* `((,+ship_capital ,+ship_carrier ,+ship_destroyer ,+ship_destroyer ,+ship_corvette ,+ship_corvette)
+		(,+ship_carrier ,+ship_carrier ,+ship_destroyer ,+ship_corvette ,+ship_corvette ,+ship_corvette)
+		(,+ship_destroyer ,+ship_destroyer ,+ship_destroyer ,+ship_destroyer ,+ship_corvette ,+ship_corvette ,+ship_corvette)
+		(,+ship_capital ,+ship_destroyer ,+ship_destroyer ,+ship_corvette ,+ship_corvette)
+		(,+ship_capital ,+ship_capital ,+ship_destroyer)
+		(,+ship_carrier ,+ship_destroyer ,+ship_corvette ,+ship_corvette ,+ship_corvette ,+ship_corvette ,+ship_corvette))
 	;how far off the ring's rim the nearest a ship may be to it is, and how
 	;much more it may be, how far up or down the station's axis its middle,
 	;metres; how much of its share of the way round it may be out of the
 	;middle of that, and how far its nose off along that way, radians
 	+berth_off_least (n2d 60) +berth_off_more (n2d 160) +berth_off_up (n2d 380) +berth_off_round (n2d 0.16) +berth_off_nose (n2d 0.45))
 
-(defun fleet-stand (ship n of picks)
-	; (fleet-stand ship n of picks) -> (ship x y z angle)
+(defun fleet-stand (ship n of picks &optional lead)
+	; (fleet-stand ship n of picks [lead]) -> (ship x y z angle)
 	;where the n'th of so many ships that stand off does, by five picks: its
-	;middle in its own share of the way round, all of it clear of the ring
+	;middle in its own share of the way round, all of it clear of the ring;
+	;or with no station, of the first of them, lead how far that reaches,
+	;which is in the middle itself
 	(bind '(round far up nose way) picks)
 	(enum-bind +design (elem-get *designs* ship) mid reach)
 	(defq a (* +double_2pi (/ (+ (n2d n) (* (- (* round +double_2) +double_1) +berth_off_round)) (n2d of)))
-		r (+ +ring_radius +ring_half_deep reach +berth_off_least (* far +berth_off_more))
+		up (if (and lead (= n 0)) +double_1/2 up)
+		r (if (and lead (= n 0)) +double_0 (+ (ifn lead (const (+ +ring_radius +ring_half_deep))) reach +berth_off_least (* far +berth_off_more)))
 		b (+ a (if (< way +double_1/2) +double_hpi (neg +double_hpi)) (* (- (* nose +double_2) +double_1) +berth_off_nose))
 		degrees (n2i (* b (const (/ (n2d 180) +double_pi)))) b (/ (* (n2d degrees) +double_pi) (const (n2d 180))))
 	(cat (list ship) (map (const n2i) (nums-sub (doubles (* r (cos a)) (* r (sin a)) (* (- (* up +double_2) +double_1) +berth_off_up))
 		(quat-vec3-rot (quat-frame (doubles (cos b) (sin b) +double_0) +station_z) mid))) (list degrees)))
 
-(defun fleet-of (name)
-	; (fleet-of name) -> (docked (ship ...))
-	;the fleet of a battle's name, the same for anyone given it
+(defun fleet-of (name &optional alone)
+	; (fleet-of name [alone]) -> (docked (ship ...))
+	;the fleet of a battle's name, the same for anyone given it, of a world
+	;with a station, or alone, with none
 	(cond
 		((eql (rnd-name-key name) (const (rnd-name-key "home fleet"))) *home_fleet*)
-		(:t (defq picks (rnd-picks (rnd-name-seed (cat name " fleet")) 32))
-			(bind '(docked ships) (elem-get *contingents* (n2i (* (first picks) (n2d (length *contingents*))))))
-			(list docked (map (# (fleet-stand %0 (!) (length ships) (slice picks (+ 1 (* (!) 5)) (+ 6 (* (!) 5))))) ships)))))
+		(:t (defq picks (rnd-picks (rnd-name-seed (cat name " fleet")) 40))
+			(defq kinds (if alone *squadrons* *contingents*) row (elem-get kinds (n2i (* (first picks) (n2d (length kinds))))))
+			(bind '(docked ships) (if alone (list 0 row) row))
+			(defq lead (if alone (elem-get (elem-get *designs* (first ships)) +design_reach)))
+			(list docked (map (# (fleet-stand %0 (!) (length ships) (slice picks (+ 1 (* (!) 5)) (+ 6 (* (!) 5))) lead)) ships)))))
 
 (defun fleet-kinds (fleet)
 	; (fleet-kinds fleet) -> (ship ...)
