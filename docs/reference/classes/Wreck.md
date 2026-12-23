@@ -21,9 +21,11 @@ never one a wreck before had
 
 how far along a way the first of the buildings is, a building whole,
 (b n id), or :nil for the parts of those broken, their ground or
-what else is fixed; past the small pieces, flying or at rest, if
-asked, a missile's, (wreck-aim-past); through what is of the types
-of without, a mask, if given
+what else is fixed: what stands met by its leaves as they are drawn,
+what has fallen by its box; past the small
+pieces, flying or at rest, if asked, a missile's, (wreck-aim-parts);
+through what is of the types of without, a mask, if given. Each
+asked no further than the nearest yet
 ```
 
 ### :aim_small
@@ -32,7 +34,7 @@ of without, a mask, if given
 (. wreck :aim_small) -> double
 
 how long a piece fallen may be and a missile fly past it,
-(wreck-aim-past), +aim_small, Armour's leaves but not its sections
+(wreck-aim-parts), +aim_small, Armour's leaves but not its sections
 ```
 
 ### :anchors
@@ -45,6 +47,17 @@ as (wreck-cell-holder) has them, so held by the joined rule, as in
 space, (wreck-joined-cells), each part held only by being joined
 to them; :nil if it is rigged, standing on what is under it, the
 first storey on its foot: :nil, as built
+```
+
+### :apart?
+
+```code
+(. wreck :apart? rec) -> :t | :nil
+
+does a section come loose as its leaves, not as one thing: one of
+leaves with nothing between them, a slope metres over its ceiling,
+is no solid, and would turn and lie as if there were: never, as
+built
 ```
 
 ### :batches
@@ -89,6 +102,14 @@ app's own, after it has done the rest, (wreck-blast-ring)
 
 what a blast's throw, kick, (wreck-kick), is to a thing, as heavy
 as the app says it is
+```
+
+### :break
+
+```code
+(. wreck :break thing) -> :t | :nil
+
+a thing a rung down, by no blast, (wreck-break)
 ```
 
 ### :break_own
@@ -162,7 +183,8 @@ never go
 has it a floor, :t as built: :nil, in space, nothing it falls on or
 is laid flat on,
 said before a building is made live; and how far under its ground,
-what (:foot) says, a thing goes before it is lost, +lost as built
+what (:foot) says, a thing goes before it is lost, +lost as built,
+or with no gravity either, any way from where it stood
 ```
 
 ### :gravity
@@ -182,6 +204,16 @@ turning frame or a black hole has. Each thing moving given it now
 (. wreck :height x z) -> y
 
 how high the ground is at a place
+```
+
+### :leaf_verts
+
+```code
+(. wreck :leaf_verts key) -> :nil | doubles
+
+the corners of a shape at unit size, 3 numbers each, if it does not
+fill its box, a slope's panel, so what is of it has a box baked of
+them, (wreck-fit): none, each a box
 ```
 
 ### :leafy?
@@ -302,6 +334,26 @@ is a place in the app's view, what is not the first to go when
 more move than +moving_most, (wreck-thin): none, as built
 ```
 
+### :shots
+
+```code
+(. wreck :shots reach) -> wreck
+
+how far the blast of the app's shots reaches at most, +blast_reach
+as built: one that reaches further is a missile's, and makes dust
+of most of what it breaks, (wreck-pulverise?)
+```
+
+### :spare
+
+```code
+(. wreck :spare keys) -> wreck
+
+the shapes of leaf, by their keys, no blast makes dust of, only
+throws, nor are gone to make room: what an app has more to do
+with, (:take)
+```
+
 ### :steep
 
 ```code
@@ -327,6 +379,15 @@ while asleep where it lies; the shaken still again
 (. wreck :stepping) -> wreck
 
 what the app does each step, (:step), before what moves is moved
+```
+
+### :take
+
+```code
+(. wreck :take at reach keys) -> num
+
+the leaves loose, of the shapes of keys, within reach of a place,
+taken, gone with no dust: how many
 ```
 
 ### :top
@@ -383,8 +444,18 @@ last asked, and how many things each broke
 (. wreck :whole id b n ms) -> wreck
 
 a building whole, one object of the world: its masses' boxes fixed,
-from a metre under their foot to their top, a shed's ridge,
-(:top), which another meets and a shot hits,
+(:whole_boxes), which another meets and a shot hits,
 (:aim), its block and place in it, (b n id)
+```
+
+### :whole_boxes
+
+```code
+(. wreck :whole_boxes m) -> ((mid half turn top) ...)
+
+the boxes a mass whole is met by, each its middle, half its size,
+its turn, :nil if square to the world, and how high its top is, what
+lies on it is held at, :nil if it slopes: one, from a metre under
+its foot to its top, (:top)
 ```
 

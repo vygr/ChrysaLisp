@@ -2377,6 +2377,36 @@ its width past it, round the line it is seen as, hiding most of what
 is behind it at the bolt's edge, +glow_most if not said
 ```
 
+### bolt-mark
+
+```code
+(bolt-mark way true spread least more [wander]) -> doubles
+
+how far off an eye that looks along the unit way a foe's next shot
+goes: the share true of them at it, within spread, (bolt-near), the
+rest across its view, (bolt-past). What moves is led as well, by
+(lead-at) or the app
+```
+
+### bolt-near
+
+```code
+(bolt-near spread) -> doubles
+
+how far off a thing a shot at it goes, any way, so far at most
+```
+
+### bolt-past
+
+```code
+(bolt-past way least more [wander]) -> doubles
+
+how far off an eye that looks along the unit way a shot to be seen,
+not felt, goes, so it streaks across the view: at random out along
+the line it looks, least and up to more further, most of them near the
+least, and about that line by wander at most, none if not said
+```
+
 ### bolt-verts
 
 ```code
@@ -3324,7 +3354,8 @@ can be searched with (bfind)
 (charge-bars levels mesh files lens eye right up forward pixel spread_x spread_y at) -> draws
 
 two charges, 0 to 1, as bars along the top of the view, the first
-growing in from the left, the second from the right; pixel how big one
+growing in from the left, the second from the right, and a third if
+given in the middle, from its left; pixel how big one
 is at 1 from the eye, spread_x and spread_y half the view's width and
 height there, and at how far in front of it they are, no nearer than
 the view begins
@@ -4557,6 +4588,14 @@ a colour of the day, from day to night by d, and to dusk's by k
 
 ```code
 (day-of-the-week dotw) -> str
+```
+
+### day-round
+
+```code
+(day-round at total) -> at
+
+a time brought round into a day, from 0 up to total
 ```
 
 ### day-state
@@ -6791,6 +6830,15 @@ default 120
 the text as it is, every character itself; an empty one is never found
 ```
 
+### frame-due?
+
+```code
+(frame-due? took cpu) -> :t | :nil
+
+the last frame is whole, and was given a tick or more ago, or its
+(frame-pace) if that is more: the next is given at once
+```
+
 ### frame-forget
 
 ```code
@@ -6801,12 +6849,33 @@ go of. But a farm of the CPU that has not yet said it is ready is let
 go of, that word would be lost too
 ```
 
+### frame-pace
+
+```code
+(frame-pace took cpu) -> us
+
+how long a frame that took so long here is given: that long if the GPU
+draws it, or cpu times it if the nodes do, so they have the rest
+```
+
 ### frame-size
 
 ```code
 (frame-size) -> (width height)
 
 a frame in pixels, the app's canvas at its scale
+```
+
+### frame-tick
+
+```code
+(frame-tick took cpu ladder timer)
+
+the timer's tick over, this frame having took so long here: ladder, a
+(Details), told of it and of what the GPU took, and the next tick, to
+the mailbox timer, a tick on from when this one was due, so one that
+is late does not make all after it late, or its (frame-pace) if that
+is more; and the render's own look round
 ```
 
 ### fs-walk
@@ -7080,6 +7149,12 @@ a bolt's glow, a flat strip a unit out either side across, along from
 the inputs as uniforms, the constants, the globals and the functions
 
 of a program, onto the lines of whoever calls
+```
+
+### glsl-name
+
+```code
+its - is _0, as (msl-name)'s
 ```
 
 ### going
@@ -7923,6 +7998,40 @@ the order of their codes
 
 ```code
 (huffman-write-book out_stream book)
+```
+
+### hull-behind
+
+```code
+(hull-behind solid plane) -> doubles
+
+the triangles of a solid cut off at a plane, those behind it
+```
+
+### hull-faces
+
+```code
+(hull-faces solid cuts) -> (planes deep)
+
+the planes, (x y z d), a normal out and how far along it the plane is,
+of a solid's faces, (mesh-solids), each way the once, after those it
+was cut by: each as far out as the solid goes that way, so all of it
+is behind, a face in a hollow's moved out; and how far the most moved
+was, how deep a hollow so filled. A normal is taken as out from the
+solid's middle, whichever way round its triangles are
+```
+
+### hull-pieces
+
+```code
+(hull-pieces solid deep) -> ((shape planes) ...)
+
+a solid, (mesh-solids), as pieces with no hollow deeper than deep,
+itself if it has none, or +hull_halves cuts have been made: each its
+bound, (bound-bake), and the planes all of it is behind, in columns,
+(xs ys zs ds). Cut across whichever of its three ways leaves the
+halves the least hollow, each half going a hair past the cut, so
+nothing passes between them
 ```
 
 ### idle
@@ -9274,6 +9383,14 @@ the turn of a limb's bone, its minus y from from to to, and its minus z
 as near ahead as that lets it be
 ```
 
+### line-region
+
+```code
+(line-region from way) -> (region middle)
+
+the box square to the axes a line is in, for a Collide's :within
+```
+
 ### link-text
 
 ```code
@@ -9507,6 +9624,15 @@ last: what it is asked is kept, and done once none is waiting
 
 the island place i is of, the place its links up end at, each link it
 passes made to skip the next on the way, so the next look is shorter
+```
+
+### make-canvas
+
+```code
+(make-canvas size) -> canvas
+
+only ever shown, every frame of it the render's, so it has no pixmap,
++canvas_flag_free; opaque, black till the first
 ```
 
 ### mark-alone
@@ -10240,6 +10366,16 @@ take them: worked out as doubles, made floats the once as it is made
 (mesh-slope verts t stride) -> double | :nil
 
 how steep triangle t is, its rise over its run, :nil if of no area
+```
+
+### mesh-solids
+
+```code
+(mesh-solids verts stride) -> (doubles ...)
+
+the closed solids of a mesh, triangles of stride numbers a corner, its
+x y z first: each the corners of its triangles, 3 numbers each.
+Triangles that have a corner in one place are of one solid
 ```
 
 ### mesh-steep
@@ -11380,7 +11516,10 @@ A matrix is on a 16 byte boundary as it is, and is its columns
 ### msl-name
 
 ```code
-a name is given a trailing _ so it can not be a word of MSL, half say
+a name is given a trailing _ so it can not be a word of MSL, half say.
+
+Its - is _0, not _, so a function sun-place and a local sun_place
+are two names there as well
 ```
 
 ### msl-set-inputs
@@ -11422,6 +11561,22 @@ the other parameters
 
 each material by its name, an emap: :colour (r g b), :seen 0 to 1,
 and :map, the file of its picture, if it has one
+```
+
+### music-flip
+
+```code
+(music-flip)
+
+the play button pressed: the music on if it was off, or off
+```
+
+### music-show
+
+```code
+(music-show)
+
+the play button a pause while the music is on, its tip what it does
 ```
 
 ### name-folder?
@@ -11911,6 +12066,15 @@ a bit's mask, name_field, and its position, name_field_bit
 a name of the set, refused if the set has made it already, or a set
 
 of its name before gave it another value
+```
+
+### new-canvas
+
+```code
+(new-canvas)
+
+a canvas of the size wanted, if that is not the size there is, not on
+show till a frame of it is whole, (show-canvas)
 ```
 
 ### new-enum-end
@@ -13886,6 +14050,23 @@ its corner is, fixeds
 a place on the plan, metres, on the canvas, fixeds
 ```
 
+### planes-meet
+
+```code
+(planes-meet planes from way) -> :nil | t
+
+how far of its way, 0 to 1, a line from a place first is behind all of
+the planes, 0 if it starts so
+```
+
+### planes-off
+
+```code
+(planes-off planes p) -> doubles
+
+how far a place is out from each plane, less than 0 behind it
+```
+
 ### pmap?
 
 ```code
@@ -14840,6 +15021,24 @@ that started nodes of its own left one, a test that starts a node which
 starts six more, and nothing else clears it away. The files of the
 links they name go with them. A list of those still to look at, this
 does not call itself
+```
+
+### ray-box
+
+```code
+(ray-box from way lo hi most) -> :nil | along
+
+how far along a way a line from a place meets the box lo to hi, 0 if it
+starts in it, if it does before most
+```
+
+### ray-span
+
+```code
+(ray-span from way lo hi) -> :nil | (in out)
+
+how far along a way a line from a place goes into the box lo to hi and
+comes out, 0 if it starts in it; :nil if it never meets it ahead
 ```
 
 ### read-attribute
@@ -16204,6 +16403,26 @@ no owner of its own, to be closed, told of a theme or a new size
 (seq? form) -> :t | :nil
 ```
 
+### set-size
+
+```code
+(set-size wanted)
+
+the window the size of the frame wanted, now; the canvas of it is made
+when the next frame is given, (new-canvas). No bigger than the screen
+has room for with the window's title and toolbars, its shape kept,
+(view-room); its border and shadow may be off the screen
+```
+
+### set-zoom
+
+```code
+(set-zoom sizes at)
+
+the view the size of sizes, ((w h) ...), at, a size up or down, none
+past the ends
+```
+
 ### setoffset
 
 ```code
@@ -16235,6 +16454,15 @@ has ended
 
 a sound let go of, stopped if it is playing and was the last hold of
 it, nothing if :nil
+```
+
+### sfx-heard
+
+```code
+(sfx-heard off right half) -> (heard side)
+
+how loud a sound is, half as loud so far off as half, its :volume, 1
+where it is made, and which side it is on, (sfx-side)
 ```
 
 ### sfx-hold
@@ -16281,6 +16509,17 @@ no service
 (sfx-release voice [seconds]) -> :nil | voice
 
 a voice let go to die away over its release, or so many seconds
+```
+
+### sfx-side
+
+```code
+(sfx-side off right) -> (side far)
+
+which side a sound is on, -1 left to 1 right, its :pan, off the way
+to it from who hears it and right the way to their right, a length of
+1, both doubles; and how far off it is. One nearer than 1 is brought to
+the middle the nearer it is, not flung from side to side as it passes
 ```
 
 ### sfx-stop
@@ -16396,7 +16635,9 @@ list as the stack of what is still to do, as (flatten) does it
 ```code
 the text of each file a file imports, and of what they import, before
 
-its own, onto out, each file once. A file of a library, lib, has only
+its own, onto out, each file once, or once a name it is imported as,
+(import path name), each @ of it that name, so one reader of a map is
+as many as there are maps. A file of a library, lib, has only
 functions, consts and globals and no main. todo is the files that are
 on their way, each importing the next
 ```
@@ -16404,7 +16645,9 @@ on their way, each importing the next
 ### sh-gather-open
 
 ```code
-(sh-gather-open file lib) -> a file on its way, +sh_gather
+(sh-gather-open file lib [as]) -> a file on its way, +sh_gather
+
+as the name it is imported under, each @ of it that name
 ```
 
 ### sh-kernel-order
@@ -17683,6 +17926,15 @@ the items of the document, not those in a group, that are or have
 in them one of these
 ```
 
+### sheet-bake
+
+```code
+(sheet-bake file wide high pixel vals [pictures]) -> canvas
+
+all of a sheet wide by high pixels by a pixel shader, given its
+inputs, ((name val) ...), and the pictures it reads, saved to a file
+```
+
 ### short-to-hex-str
 
 ```code
@@ -17693,6 +17945,24 @@ in them one of these
 
 ```code
 (shorts? form) -> :t | :nil
+```
+
+### shot-vel
+
+```code
+(shot-vel from to own speed) -> doubles
+
+the velocity of a shot from a gun at from, its host going at own, that
+leaves it at speed and passes through to: its host's speed is in it, so
+what of that is across the way is aimed off, as far as speed can
+```
+
+### show-canvas
+
+```code
+(show-canvas)
+
+a frame of the new canvas is whole: it goes on show, the old let go of
 ```
 
 ### show-pixels
@@ -22474,6 +22744,17 @@ crawl as it moves; texels :nil, its middle is centre, for a map of a
 thing that moves, that it stays still in
 ```
 
+### sun-near-lens
+
+```code
+(sun-near-lens lens) -> mat4
+
+a sun's view, (sun-lens), for (sun-box?) of a map that what is nearer
+the sun than it is flattened onto, its near face: its depth made a
+millionth of itself, less a millionth from 1, so a box nearer the sun
+is in it, and still not one all further than its far face
+```
+
 ### sun-picture
 
 ```code
@@ -23196,7 +23477,9 @@ path; open :nil, the default, both ends capped, :t neither, or a list
 of two, each end :t open, as a ring all the way round is; t0 how far
 into its first segment it starts, and t1 how far into its last it ends,
 0 and 1 the default, so it may start and end between samples, there
-the section and the places the straight between the samples'
+the section and the places the straight between the samples'. Both
+functions run in the caller's scope, never this one's, so no name
+here hides one of theirs, (callback)
 ```
 
 ### sweep-area
@@ -23258,7 +23541,7 @@ is point p of a section in the triangle a b c of it, or on its edge
 
 the section t of the way from sample k to the next, each point the
 straight between its two, of the kind it is at k, and its across from
-and to if it has them
+and to if it has them; caller, of (sweep-along), its caller's scope
 ```
 
 ### sweep-turn
@@ -24852,6 +25135,15 @@ three of each: the middle of their box, out to the furthest of them,
 (vec-extents) and (vec-far)
 ```
 
+### vec-bounds-box
+
+```code
+(vec-bounds-box verts [stride]) -> (lo hi)
+
+the box vertices a stride apart in a doubles are in, x y z the first
+three of each, its least corner and its most, (vec-extents)
+```
+
 ### vec-bounds-sphere
 
 ```code
@@ -25054,6 +25346,15 @@ across it, of length 1: left, right, bottom, top
 
 how far across the frame sees at a distance of 1, of its shape, w by
 h, and how far up
+```
+
+### view-stick
+
+```code
+(view-stick msg) -> (x y)
+
+where the pointer of a mouse event of the canvas is over it, from its
+middle, 1 its right edge and its top
 ```
 
 ### view-variant
@@ -25484,15 +25785,34 @@ do fit. It is cut after a / _ - . or ) where it can be, and where a
 run between two of those is still too long, after any character
 ```
 
-### wreck-aim-past
+### wreck-adrift?
 
 ```code
-(wreck-aim-past this from way far) -> :nil | (thing along)
+(wreck-adrift? this rec) -> :t | :nil
 
-the first part along a way but the small, a piece fallen out of what
-stands no longer than (:aim_small), flying or at rest, or of a tree's
-leaves: what stands in its cells is met, and a part fallen as big as
-that, a section, a whole; each looked past from its far side, at most
+is this a mass whole and loose with no floor to land on, which any
+blast opens into its parts, a missile's too, and none makes dust of
+```
+
+### wreck-aim-cols
+
+```code
+(wreck-aim-cols this key f) -> (ids ones cols)
+
+the columns of what key says, made the first time a line is tried on
+them, kept as a mass's boxes never change
+```
+
+### wreck-aim-parts
+
+```code
+(wreck-aim-parts this from way far mask small) -> :nil | along
+
+how far along a way the first part of the types of mask is: what stands
+as built by its leaves, (wreck-stood-aim), looked for the once, as the
+way first goes into a box of it; what has fallen, moving or at rest, by
+its box, but if small is given a leaf, however long, a shed's panel
+7 m, a piece no longer than that, or of a tree's leaves. Each not met looked past from its far side, at most
 +aim_past of them; one of no record yet, or none now, met
 ```
 
@@ -25555,6 +25875,15 @@ numbers each, :nil if there are none
 how far a place is from a part's box, turned as it lies
 ```
 
+### wreck-boxed
+
+```code
+(wreck-boxed this rec) -> :nil | (mid turn dims)
+
+a thing about to be made given the box of its own leaves if one turned
+is less, (wreck-fit), its size that box's and its leaves in it, about 0
+```
+
 ### wreck-break
 
 ```code
@@ -25564,9 +25893,10 @@ a part a rung down: a whole standing in its cells opened, (wreck-open),
 one fallen or at rest broken into its sections where it is, if there
 is room for them among those moving, else to dust, a section
 into its leaves, a leaf to dust if blasted, its glass shattered if a
-window's; :nil if a leaf not blasted; one of the app's own rung its
+window's; :nil if a leaf not blasted, or of a shape spared; one of the app's own rung its
 own to break, (:break_own); a missile's blast making dust of
-a section or a whole fallen at once, (wreck-pulverise)
+a section or a whole fallen at once, (wreck-pulverise), but not of one
+adrift, (wreck-adrift?)
 ```
 
 ### wreck-burst
@@ -25696,6 +26026,25 @@ wreck with no floor, let go of as far down as a thing is,
 (wreck-clump-lost)
 ```
 
+### wreck-cols
+
+```code
+(wreck-cols lohi ids) -> (ids ones cols)
+
+boxes ids of a run of them, lo then hi, six numbers each, in columns,
+x0 y0 z0 x1 y1 z1, for a line to be tried on all of them at once,
+(wreck-cols-ray)
+```
+
+### wreck-cols-ray
+
+```code
+(wreck-cols-ray from way (ids ones cols) most) -> ((along id) ...)
+
+the boxes a line meets before most, (wreck-cols), the nearest first,
+how far along each is gone into, 0 if it starts in it
+```
+
 ### wreck-crushed
 
 ```code
@@ -25781,6 +26130,20 @@ falls near it, (wreck-clumps)
 (wreck-far-show det p on)
 
 section p of a mass as it is seen far off shown if on, else of no size
+```
+
+### wreck-fit
+
+```code
+(wreck-fit this groups dims) -> :nil | (mid turn dims)
+
+the box of a thing of these leaves, as they stood, if one turned is
+less than that square to the building, dims: a leaf's turned as it is,
+an awning's, or if one of them does not fill its own, (:leaf_verts), a
+panel of a sloped roof, that baked of all their corners, (bound-bake).
+A box square to the building round a thin slope is as deep as the
+slope is high, and it lies, and what lies on it, held up by nothing
+seen
 ```
 
 ### wreck-fixed-key
@@ -25933,6 +26296,19 @@ the blast is more than a shot's, till it reaches none of them; about
 how many parts it broke
 ```
 
+### wreck-join
+
+```code
+(wreck-join insts axes) -> insts
+
+instances of a box a unit across from its corner, (wreck-inst), as few
+as cover the same: those end to end along one of axes, 0 x, 1 y, 2 z,
+their own, alike in all else, turn, size across, kind and the app's
+numbers, made one, the first of them that much longer, starting where
+it did. For an app whose shaders lay its look by where a thing stood,
+not by which leaf it is, so the one looks as they did
+```
+
 ### wreck-joined
 
 ```code
@@ -25978,6 +26354,15 @@ the velocity of a part thrown from at: v, and if a blast, out from it,
 the nearer the faster, and up, and a little of its own
 ```
 
+### wreck-laid
+
+```code
+(wreck-laid groups (mid turn &ignore))
+
+a thing's leaves, (wreck-groups), as they are in its box, whose middle
+was at mid and turned by turn as it stood, (wreck-fit)
+```
+
 ### wreck-landed
 
 ```code
@@ -26001,6 +26386,24 @@ among the rubble, asked what holds it, (wreck-stands), let go of
 instead if it is far off, (:far?) (:let_go)
 ```
 
+### wreck-leaf-aim
+
+```code
+(wreck-leaf-aim this det i from way most) -> :nil | along
+
+how far along a way leaf i of a mass's details is, as it is drawn, one
+whose box is not square to the building, (wreck-fit)
+```
+
+### wreck-leaf-inst
+
+```code
+(wreck-leaf-inst det i) -> (key inst)
+
+leaf i of a mass's details, its shape's key and its instance as it
+stood, all its faces shown
+```
+
 ### wreck-leaves
 
 ```code
@@ -26018,6 +26421,15 @@ key), of its mass's, (wreck-tree)
 rubble at rest held by the parts by, (wreck-on?), each told it lies on
 it, so as one goes all that lies on it, and on that, is known and
 never looked for, (wreck-islands); none by, what is fixed holds it
+```
+
+### wreck-look-lost
+
+```code
+(wreck-look-lost this det)
+
+a mass that has lost something is drawn by its leaves from now on, its
+look while whole, (:make-tree), let go of
 ```
 
 ### wreck-loose-dust?
@@ -26106,6 +26518,15 @@ and a missile's, some of those sections dust, (wreck-section-open),
 none yet if it is to come, ready, (:ready)
 ```
 
+### wreck-part-spares?
+
+```code
+(wreck-part-spares? this det part) -> :t | :nil
+
+as (wreck-spares?), of a part not made yet, a section's node or a leaf
+of one, (wreck-leaves)
+```
+
 ### wreck-parts
 
 ```code
@@ -26191,7 +26612,8 @@ for them among those moving
 (wreck-pulverise? this blast) -> :t | :nil
 
 is this a blast bigger than a shot's, a missile's, which makes dust of
-what it breaks, and not parts that would break again as they land
+what it breaks, and not parts that would break again as they land: one
+that reaches further than the app says its shots do, (:shots)
 ```
 
 ### wreck-reach
@@ -26284,14 +26706,22 @@ to be asked, (wreck-carried?), all if it or one under it is too weak,
 the sections of a whole, its slot (name :nil 0 lo hi d j ps)
 ```
 
+### wreck-section-aim
+
+```code
+(wreck-section-aim this det d p from way most) -> :nil | along
+
+how far along a way the first leaf of section p of mass d is
+```
+
 ### wreck-section-dust?
 
 ```code
-(wreck-section-dust? this det p walls blast) -> :nil | (lo hi mid)
+(wreck-section-dust? this det mass p blast) -> :nil | (lo hi mid)
 
 would a missile's blast, at blast, knock section p of a mass loose and
 make dust of it, not near enough to break it nor out of its reach: its
-box and its middle if so
+box and its middle if so; never one with a leaf spared
 ```
 
 ### wreck-section-open
@@ -26349,6 +26779,14 @@ key and where its instance is
 the leaves of sections of a mass's details by their shapes' keys, their
 instances as they stand, each with the faces no other of its section
 hides
+```
+
+### wreck-spares?
+
+```code
+(wreck-spares? this rec) -> :t | :nil
+
+has a section or a leaf a leaf of a shape the app has spared, (:spare)
 ```
 
 ### wreck-spin-pull
@@ -26436,6 +26874,35 @@ a thing still, standing in a storey's mesh, :storey, or come to rest
 among the rubble, :tree, or of the one it was in, if it was shaken
 ```
 
+### wreck-stood-aim
+
+```code
+(wreck-stood-aim this from way far) -> :nil | along
+
+how far along a way what stands as built is first met, its leaves as
+they are drawn, not the boxes round them, which a balcony or a roof's
+slope makes metres more: each mass the way goes into, its storeys, the
+sections of those standing, and their leaves, the nearest first
+```
+
+### wreck-stood?
+
+```code
+(wreck-stood? rec) -> :t | :nil
+
+is it a part standing as built, still in its cells, met by its leaves,
+(wreck-stood-aim)
+```
+
+### wreck-strayed
+
+```code
+(wreck-strayed this)
+
+what drifts, (wreck-weightless?), gone once it is as far any way from
+where it stood as (:floor) says a thing falls before it is lost
+```
+
 ### wreck-thin
 
 ```code
@@ -26445,7 +26912,7 @@ more moving than +moving_most, less the room for more if asked: so many
 over of the sections and leaves moving puffed to dust, (wreck-puff),
 those out of the app's view first, (:seen?), then the lowest,
 then the longest moving, never a whole, a storey, a patch or a mass, the
-top of a fall; no more than +thin_most a step, the rest the next, so a
+top of a fall, nor what is spared, (wreck-spares?); no more than +thin_most a step, the rest the next, so a
 fall broken into thousands at once halts nothing
 ```
 
@@ -26486,7 +26953,10 @@ dims at), ni by nj a storey, the roof last: the keys of their leaves' shapes; th
 the masses; and the names of their sections. Of each mass, (bufs hidden
 secs slots lohi boxes lkeys lplaces cut runs shown rows rboxes), which the app is to put itself
 seen far off on the end of, floats, an instance a section of its shape
-"far", of no size where there is no section, or none: of each key the
+"far", of no size where there is no section, or none, and after that,
+if it has it, its look while nothing of it is lost, ((key insts) ...),
+fewer instances of the same shapes, those not seen from outside left
+out and those that may be joined, (wreck-join): of each key the
 instances of its
 sections' leaves, a section's together, and those of leaves none of
 whose faces are seen; and its sections in the order of its wall cells,
@@ -26513,10 +26983,25 @@ each storey its sections that are, and the box round them,
 
 a part a rung down as it falls or where it lies: a whole into its
 sections, a section into its leaves, each placed where it was in it,
+and with no floor, where what is loose drifts, a section of one leaf
+is that leaf at once, nothing of it left to open,
 thrown; no more than there is room for among those moving,
 +moving_most, the rest one puff of dust as big as it, (:dusted), never
 made only to be thinned, (wreck-thin); or no more than few, spread
 through it, the rest gone, its dust the caller's, (wreck-crushed)
+```
+
+### wreck-tree-moved
+
+```code
+(wreck-tree-moved flat by id [step]) -> flat
+
+a mass's tree made flat, (wreck-tree)'s, so far over and of so much
+higher a number, what is the same in both shared: many alike are one
+made and the rest moved. It and its look while whole, if it has one,
+as seen far off. An instance has by added to where it is and where it
+stood, and id to its number; or step, a floats an instance long, if an
+app keeps other things in one
 ```
 
 ### wreck-tree-rest
@@ -26538,6 +27023,15 @@ never shrunk, (:draws)
 the spin a push of dv gives a part of a size: struck at a place on it,
 off its middle, it turns about the cross of the two, the faster the
 smaller it is
+```
+
+### wreck-turned-aim
+
+```code
+(wreck-turned-aim from way mid turn half most) -> :nil | along
+
+how far along a way a box is met, its middle, turn and half its size,
+:nil a turn if it is square to the world
 ```
 
 ### wreck-unhold
@@ -26576,7 +27070,8 @@ rubble's buffers hidden
 
 a thing awake and falling, a velocity added to what it has, at rest
 none, and a spin if said, else none, the wreck's gravity, (:gravity),
-and what it meets to turn it
+and what it meets to turn it. A section that is no one solid thing,
+(:apart?), goes as its leaves, each with that velocity
 ```
 
 ### wreck-wall-bay
@@ -26620,6 +27115,15 @@ floors if none: too little of it stands, +carry_share and
 one side, its middle further than +load_off of half the ring's width
 from the ring's; and the way the ring's middle is off it, to tip what
 falls: kept till what stands changes, (wreck-stands)
+```
+
+### wreck-weightless?
+
+```code
+(wreck-weightless? this) -> :t | :nil
+
+is nothing pulling on it and is there no floor, as in space: what is
+loose is not slowed, never comes to rest, and drifts on
 ```
 
 ### wreck-went

@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 116
+	:next_id 117
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,7 +19,7 @@
 					:id
 					2
 					:items
-					((:list 113)
+					((:list 114)
 						((:list 11)
 							:shape
 							:id
@@ -1833,7 +1833,7 @@
 							:stroke
 							0
 							:text
-							:move
+							:mask
 							:font_size
 							12
 							:pos
@@ -1853,7 +1853,7 @@
 							:stroke
 							0
 							:text
-							:move_owner
+							:move
 							:font_size
 							12
 							:pos
@@ -1873,7 +1873,7 @@
 							:stroke
 							0
 							:text
-							:narrow
+							:move_owner
 							:font_size
 							12
 							:pos
@@ -1893,7 +1893,7 @@
 							:stroke
 							0
 							:text
-							:near
+							:narrow
 							:font_size
 							12
 							:pos
@@ -1913,7 +1913,7 @@
 							:stroke
 							0
 							:text
-							:owner
+							:near
 							:font_size
 							12
 							:pos
@@ -1933,7 +1933,7 @@
 							:stroke
 							0
 							:text
-							:pairs
+							:owner
 							:font_size
 							12
 							:pos
@@ -1953,7 +1953,7 @@
 							:stroke
 							0
 							:text
-							:reach
+							:pairs
 							:font_size
 							12
 							:pos
@@ -1973,7 +1973,7 @@
 							:stroke
 							0
 							:text
-							:refile
+							:reach
 							:font_size
 							12
 							:pos
@@ -1993,7 +1993,7 @@
 							:stroke
 							0
 							:text
-							:reflat
+							:refile
 							:font_size
 							12
 							:pos
@@ -2013,7 +2013,7 @@
 							:stroke
 							0
 							:text
-							:remove
+							:reflat
 							:font_size
 							12
 							:pos
@@ -2033,7 +2033,7 @@
 							:stroke
 							0
 							:text
-							:reshape
+							:remove
 							:font_size
 							12
 							:pos
@@ -2053,7 +2053,7 @@
 							:stroke
 							0
 							:text
-							:routes
+							:reshape
 							:font_size
 							12
 							:pos
@@ -2073,7 +2073,7 @@
 							:stroke
 							0
 							:text
-							:sensor?
+							:routes
 							:font_size
 							12
 							:pos
@@ -2093,7 +2093,7 @@
 							:stroke
 							0
 							:text
-							:shape
+							:sensor?
 							:font_size
 							12
 							:pos
@@ -2113,7 +2113,7 @@
 							:stroke
 							0
 							:text
-							:stale
+							:shape
 							:font_size
 							12
 							:pos
@@ -2133,7 +2133,7 @@
 							:stroke
 							0
 							:text
-							:still
+							:stale
 							:font_size
 							12
 							:pos
@@ -2153,7 +2153,7 @@
 							:stroke
 							0
 							:text
-							:turn
+							:still
 							:font_size
 							12
 							:pos
@@ -2173,7 +2173,7 @@
 							:stroke
 							0
 							:text
-							:turn_held
+							:turn
 							:font_size
 							12
 							:pos
@@ -2193,7 +2193,7 @@
 							:stroke
 							0
 							:text
-							:turned
+							:turn_held
 							:font_size
 							12
 							:pos
@@ -2213,7 +2213,7 @@
 							:stroke
 							0
 							:text
-							:view
+							:turned
 							:font_size
 							12
 							:pos
@@ -2233,7 +2233,7 @@
 							:stroke
 							0
 							:text
-							:ways
+							:view
 							:font_size
 							12
 							:pos
@@ -2253,13 +2253,33 @@
 							:stroke
 							0
 							:text
-							:within
+							:ways
 							:font_size
 							12
 							:pos
 							((:list 2)
 								192.28906
 								678.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							116
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:within
+							:font_size
+							12
+							:pos
+							((:list 2)
+								192.28906
+								695.00000
 							)
 						)
 					)

@@ -225,6 +225,14 @@ it, in VP, whatever else is done with its pairs. The same nums if
 asked again; a sense gone, its nums is left as it was
 ```
 
+### :mask
+
+```code
+(. collide :mask id mask) -> collide
+
+a body of another mask from now, the types it meets
+```
+
 ### :move
 
 ```code

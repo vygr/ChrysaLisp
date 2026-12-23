@@ -185,6 +185,14 @@ mover's :flow_fn found first, for the bodies it moves with drag and
 no flow of their own
 ```
 
+### :turned
+
+```code
+(. mover :turned id) -> doubles
+
+how one that spins is turned now, a quaternion
+```
+
 ### :velocity
 
 ```code

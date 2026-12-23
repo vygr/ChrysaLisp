@@ -96,6 +96,11 @@ Usage: check [options] [path] ...
             only some of it. (char-class) puts it in order.
     zero    a number written with a point that is too
             small for a fixed to hold, and so is 0.
+    number  a number written with what is not a digit of
+            its base, 1e9: the reader takes every letter and
+            digit after a first one, its base by the second,
+            x o or b, and makes the number of those up to
+            the first that is not a digit of it, so 1e9 is 1.
     places  in a .shader, a number written with more than 4
             places after its point. A shader's number is
             read as a fixed and rounded to 4 places,

@@ -194,12 +194,16 @@ should provide the concreate handler
 the fields of a record of an (enums) bound from seq, each to a var of
 its name, its slot its name_field, or one written (field pattern ...)
 its slot taken apart by the pattern, as (bind) does: by whichever is
-the least work of a (bind) of seq, those between skipped by & and
-those after not bound, a (bind) of the (slice) from the first to the
-last, or an (elem-get) each, only of a seq that is a symbol, so read
-the once, and of no field taken apart. Their costs, in tenths of a
-ns, measured on the M4 2026-12-21: a bind 80, 22 a skip, 30 a field;
-a slice 260, 20 a place of it, 30 a skip in it; an elem-get 140.
+the least work of a read each, (first) (second) (third) or an
+(elem-get), of no field taken apart, and of more than one only if seq
+is a symbol, so read the once, and no field's name; a (bind) of seq,
+those between skipped by & and those after not bound; or a (bind) of
+the (slice) from the first to the last. Their costs, in tenths of a
+ns, measured on the M4 2026-12-22 in a function with vars of its own:
+a (first) 91, an elem-get 120; a bind 110, 36 a field, 11 a skip; a
+slice 200 more, 17 a place of it. A (rest) is 100 less than a slice
+from 1, and a (most) than one to the last, but a & or the &ignore is
+less than either, so they are never the least.
 (enum-bind +rock r vel radius) as (bind '(& vel & & radius &ignore) r)
 ```
 
@@ -514,6 +518,15 @@ if none is
 
 ```code
 (notevery lambda seq ...) -> :t | :nil
+```
+
+### num-wrap
+
+```code
+(num-wrap k n) -> num
+
+an index brought round into 0 to n less 1, one less than 0 too, n a
+number or a var, read more than once
 ```
 
 ### or

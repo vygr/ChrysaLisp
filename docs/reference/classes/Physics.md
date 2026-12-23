@@ -184,6 +184,15 @@ same nums if asked again
 (. physics :kind thing) -> kind
 ```
 
+### :mask
+
+```code
+(. physics :mask thing mask) -> physics
+
+a thing that meets the types of another mask from now, all of its
+bodies: what comes apart from inside another, till it is clear
+```
+
 ### :meet
 
 ```code
