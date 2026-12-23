@@ -100,7 +100,7 @@ Featured videos include:
 
 * **Command Terminal**: A familiar pipe-style command-line interface.
 
-* **Tests as a Cache**: Nearly 8,000 assertions in 191 modules. `tests` runs only the modules that stand on what has changed, so the test of a change is as big as the change. See `docs/ai_digest/test_cache.md`.
+* **Tests as Assurance**: Over 12,500 assertions in 269 modules, each named for the source file it assures. A change to a file runs the tests of that file and nothing else, so `tests` takes seconds. See `docs/ai_digest/test_cache.md`.
 
 * **Source Checking**: `check`, `lint`, `forward`, `imports` and `includes` read the source and report faults the text alone can show, before anything is run.
 

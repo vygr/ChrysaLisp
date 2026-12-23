@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; A picture read filtered over all of a frame, for test_mip.lisp, with
+; A picture read filtered over all of a frame, for lib/gpu/shader_mip.lisp, with
 ; frame_vertex.shader: across it once, its pixels blended where the
 ; frame's fall between them.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

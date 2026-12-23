@@ -405,7 +405,7 @@ that goes with no warning, a process that is killed or exits.
   link takes it. Only when the process has gone, a peer that is only busy
   may yet take it, and it would then arrive twice.
 
-`tests/solo/test_gone.lisp` holds both, the tasks and the mail.
+`tests/solo/gone.lisp` holds both, the tasks and the mail.
 
 ## Strategies for Building Fault-Tolerant Systems in ChrysaLisp
 

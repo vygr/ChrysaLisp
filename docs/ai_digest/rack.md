@@ -106,7 +106,7 @@ and `up` with no `-f` starts a member that does not follow.
 Windows builds no host programs, they come in `snapshot.zip`, so a change to
 `src/host` goes with a new snapshot: `make -f Makefile.mingw windows_all` and
 `make snapshot`, which writes `snapshot_host`, the hash of the host source
-the snapshot was made from. `tests/system/test_snapshot.lisp` fails while
+the snapshot was made from. `tests/system/snapshot.lisp` fails while
 `src/host` is other than that.
 
 `rack.bat` is the member and its loop as `rack.sh` has them, in batch,
@@ -227,7 +227,7 @@ round a `run` task stands.
   `(rack-fresh phases [user gui asker emu node_count]) -> str`, the
   sessions of one machine. Each session has a pair of files of its own in
   `/tmp`, so a rack run can be going inside a session of another, which is
-  how `tests/solo/test_rack.lisp` tests it: a node with a system id of
+  how `tests/solo/rack.lisp` tests it: a node with a system id of
   its own is the other machine, and a small tree is what is sent.
 
 * `lib/rack/session.lisp`, a session. `lib/rack/member.lisp`, a member.

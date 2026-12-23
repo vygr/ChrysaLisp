@@ -101,7 +101,7 @@ is where it is in the list, so one put in the middle, or taken out, moves
 every code after it. That is safe for apps, they use the names, and not
 for anything that kept a code.
 
-`tests/system/test_symbols.lisp` fails if the fonts or the names in the
+`tests/lib/font/symbol_set.lisp` fails if the fonts or the names in the
 repo are not what the symbols make, so the two can not drift apart. Run
 `symbols` and commit what it writes.
 

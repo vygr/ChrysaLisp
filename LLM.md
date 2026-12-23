@@ -381,9 +381,9 @@ Deep dives into meta-commentary and design philosophy:
     hash and cipher primitives of the store and of TLS, and why each was
     made as it is.
 
-89. **[The Tests Are a Cache of Results](docs/ai_digest/test_cache.md)** -
-    The unit tests' results kept, a module run again only when something it
-    stands on has changed.
+89. **[The Tests Are Assurance](docs/ai_digest/test_cache.md)** - A test
+    module assures the file it has the name of, and a change to a file runs
+    only what assures it: dependency, assurance and coverage.
 
 90. **[Motion](docs/ai_digest/motion.md)** - `lib/motion/`, a 2D scene graph
     of vector figures that look after themselves, for motion graphics, vector

@@ -84,5 +84,5 @@ a limb goes down from its joint, minus y along it.
 *	`(. gait :hips x z) -> (at lean)`, the hips riding on the feet, dipping as
 	each comes down and leaning over the one that stands.
 
-`tests/rig/test_rig.lisp` holds a leg's bones to their length and a walk's
+`tests/lib/rig/bones.lisp` holds a leg's bones to their length and a walk's
 feet to the ground.

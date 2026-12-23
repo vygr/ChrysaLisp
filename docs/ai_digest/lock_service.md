@@ -414,7 +414,7 @@ circular buffer:
 	`(lock-history-rpc)` and prints recent lock transitions directly in the
 	terminal.
 
-*	**Automated Verification:** System unit tests (`tests/system/test_lock.lisp`)
+*	**Automated Verification:** System unit tests (`tests/service/lock.lisp`)
 	inspect `(lock-history-rpc)` to verify that single-file commands (`save`,
 	`cat`, `ctf`), multi-file nested locking commands (`diff`, `patch`), and
 	cleanup operations (`rm`) acquire and release the correct lock modes and

@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; The ground seen from the sun, for test_sun_map.lisp: a vertex shader,
+; The ground seen from the sun, for lib/gpu/sun_map.lisp: a vertex shader,
 ; its corners all over the frame, and where each is in the sun's view,
 ; for test_sun_lit.shader, the view of no change.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

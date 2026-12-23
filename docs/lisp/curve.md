@@ -64,4 +64,4 @@ A curve is two doubles, its xs and zs, the samples in turn round it.
 	`(profile-box hs w)` the running mean, `(profile-solve rows wants)` a
 	few equations by elimination.
 
-`tests/math/test_curve.lisp` tests them.
+`tests/lib/math/curve.lisp` tests them.

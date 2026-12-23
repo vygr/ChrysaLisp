@@ -923,15 +923,15 @@ app, and sends it what happens in batches.
 
 | test | what it holds |
 |---|---|
-| `tests/system/test_exfat.lisp` | the volume: files, directories, room, a volume let go of uncleanly |
-| `tests/system/test_store.lisp` | one member: blocks, objects, the one way to write, sweep, check, pins, the journal |
-| `tests/system/test_store_meet.lisp` | the rules of meeting: writes apart, most keeps the path, deletes |
-| `tests/system/test_storage.lisp` | the service and its calls, streams, gophers |
-| `tests/system/test_storage_members.lisp` | five members on one node: shares, a split and heal, pins, a member stopped |
-| `tests/system/test_storage_record.lisp` | the recorder |
-| `tests/system/test_storage_snapshot.lisp` | the snapshot scene, five members |
-| `tests/system/test_storage_gophers.lisp` | the gopher library over blocks of many sizes, and the gophers scene |
-| `tests/system/test_storage_replay.lisp` | a recording played back, forward and back, the scenes listed, and the stop scene run by the app's runner and recorded |
+| `tests/lib/fs/exfat.lisp` | the volume: files, directories, room, a volume let go of uncleanly |
+| `tests/lib/storage/store.lisp` | one member: blocks, objects, the one way to write, sweep, check, pins, the journal |
+| `tests/lib/storage/store_meet.lisp` | the rules of meeting: writes apart, most keeps the path, deletes |
+| `tests/service/storage.lisp` | the service and its calls, streams, gophers |
+| `tests/service/storage_members.lisp` | five members on one node: shares, a split and heal, pins, a member stopped |
+| `tests/service/storage_record.lisp` | the recorder |
+| `tests/service/storage_snapshot.lisp` | the snapshot scene, five members |
+| `tests/service/storage/gophers.lisp` | the gopher library over blocks of many sizes, and the gophers scene |
+| `tests/apps/system/storage/replay.lisp` | a recording played back, forward and back, the scenes listed, and the stop scene run by the app's runner and recorded |
 
 ## Not Done
 

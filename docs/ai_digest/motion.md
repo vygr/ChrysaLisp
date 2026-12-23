@@ -5,7 +5,7 @@ It is for motion graphics, vector games and interactive lessons. The Motion
 app, `apps/media/motion/`, plays films made with it, a story, a playground,
 the build of one function from its source to a call of it, and a film of
 `lib/physics` told by a world of its own, and
-`tests/math/test_motion.lisp` runs them with no screen.
+`tests/lib/motion/rostrum.lisp` runs them with no screen.
 
 There is no timeline and no script of the whole. Each figure has its own small
 rules, and what happens next comes of a rule ending or of two figures meeting.
@@ -34,7 +34,7 @@ A film is a file, its code: `name.mtn`, of `apps/media/motion/films/`, each
 a button of the app by its name, or of the user's `films/` folder, opened
 by the picker, which lists `.mtn` files alone. Its entry is named by its
 file, `story.mtn` has `(story-new)`, and sets up the rostrum, `stage`; so
-the films' names never meet, and `test_motion` reads all four into one
+the films' names never meet, and `tests/lib/motion/rostrum` reads all four into one
 task. One that has no end, played with and never sought, says so on its
 stage, `:endless`, as Balls does. The tools take a `.mtn` as Lisp:
 `check`, `forward`, `brackets`, `imports`, the Editor, and `@Source`.

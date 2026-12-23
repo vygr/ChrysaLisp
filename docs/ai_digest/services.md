@@ -80,7 +80,7 @@ docs/diagrams/service_give_way.cwb
   soon as it sees both it uses the one that stays.
 
 `@Source` does this, `service/source/app_impl.lisp`, and
-`tests/system/test_source.lisp` starts two copies at once and counts that
+`tests/service/source.lisp` starts two copies at once and counts that
 every copy answers and one stays. It suits a service that any copy may
 answer for: what `@Source` holds is a cache, and two of them for a moment
 cost only a file asked for twice.

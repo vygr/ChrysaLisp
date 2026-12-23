@@ -316,7 +316,7 @@ emulator on every host, the Pi's had only stale files. The rest:
   length; `(:sys_load :load)` links its CPU's translator, so each image
   holds it, and a native not there, or not whole, is translated from its
   `.vpb` into the block and kept, its links each the same way,
-  `tests/system/test_bind_translate.lisp`. Since 2026-11-07 there is no
+  `tests/lib/boot/image.lisp`. Since 2026-11-07 there is no
   `.vpb`: the loader finds the function's entry in a bundle of its folder in
   `obj/vp/`, `(:sys_load :vp_find)`, and the translator is given its text.
 

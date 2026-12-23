@@ -69,23 +69,23 @@ filtering:
 
 A failure names its module, the test, what was expected and what it got:
 
-	[FAIL] math/test_integers: nlz 0 | Expected: 64 | Got: 0
+	[FAIL] class/num_edges: nlz 0 | Expected: 64 | Got: 0
 
 Options:
 
 *	`tests -m str` runs only the modules with `str` in their path, so
-	`tests -m math` runs `tests/math/`, and `tests -m test_flow` one module.
-	One `-m` only: of several the last is kept, so `-m tests/media/ -m
+	`tests -m lib/math` runs `tests/lib/math/`, and `tests -m tests/lib/math/bsp` one module.
+	One `-m` only: of several the last is kept, so `-m tests/lib/media/ -m
 	tests/system/` ran system alone, and a last one that matches nothing
 	ran no module and said SUCCESS, 2026-11-23. Read the `Modules:` count.
-	With paths given, `-m` is not used at all: `tests -m math a.lisp`
+	With paths given, `-m` is not used at all: `tests -m lib/math a.lisp`
 	runs a.lisp alone. For a set of folders and modules, give every path,
-	`$(ls tests/math/test_*.lisp)` from the shell, 2026-11-30.
-	For several folders give the files, `tests -a $(ls tests/media/*.lisp
-	tests/core/*.lisp)` from the shell, the `test_` ones: a helper file
+	`$(ls tests/lib/math/*.lisp)` from the shell, 2026-11-30.
+	For several folders give the files, `tests -a $(ls tests/lib/media/*.lisp
+	tests/class/*.lisp)` from the shell, the `test_` ones: a helper file
 	named there is run as a module and fails. A folder given as a path,
-	`tests -a tests/physics/`, runs nothing and says SUCCESS, `Passed: 0`:
-	`tests -a -m tests/physics/`.
+	`tests -a tests/lib/physics/`, runs nothing and says SUCCESS, `Passed: 0`:
+	`tests -a -m tests/lib/physics/`.
 
 *	`tests -l` lists the modules, without running them. Add `-m` to filter.
 
@@ -101,12 +101,21 @@ Options:
 
 *	`tests path ...` runs just the module files given.
 
-*	The results are a cache: a module runs again only when something it
-	stands on changed. `tests -a` runs every module, the release ones of
-	`tests/release/` too, `tests -s` lists what is stale. Modules of
-	`tests/solo/` change the network and run one at a time, after the rest.
+*	Reruns go by assurance, not by dependency (Chris, 2026-12-23),
+	`docs/ai_digest/test_cache.md`. A module assures the file it has the
+	name of, `tests/lib/math/bsp.lisp` is of `lib/math/bsp`, and a
+	file that changes runs the modules that assure it and no others. Only a
+	file no module assures runs all that depends on it. `tests -a` runs
+	every module, the release ones of `tests/release/` too, `tests -s`
+	lists what would run and why, `tests -u` the files with no cover, what
+	costs most first. Modules of `tests/solo/` change the network and run
+	one at a time, after the rest.
 
-*	What a module stands on is what its text names, read before it runs,
+*	So run `tests`, all of it, with every change: it takes seconds. Never
+	put a dependency back for a file that is assured: a module that misses
+	a fault is made better.
+
+*	What a module depends on is what its text names, read before it runs,
 	`test-file-scan` of `tests/suite.inc`: an `(import` or `(include` of
 	a string on the same line, a string that is the path of a file, the
 	command a `pipe-run` starts, an `ffi` line's natives. So an import is
@@ -133,7 +142,7 @@ Options:
 	check a module makes starts the time again, so does a `(test-note
 	text)`. A step of a module that is quiet for long on a slow machine,
 	a command over the whole tree, is done a part at a time with a note
-	between: `text/test_tree` ran `files | check` in one, over 300
+	between: `tests/lib/text/tree` ran `files | check` in one, over 300
 	seconds on one node under QEMU, and the suite of 183 modules ran two
 	and three times at once there, 2026-11-23. Seen as a second block of
 	`=p= start` lines after `=p= late` ones.
@@ -152,7 +161,7 @@ Options:
 	function a module defines or imports. An error then says what was
 	running, where it normally says `Frame: :nil`:
 
-		Frame: ("zz-outer -> tests/x/test_y.lisp(3)" "zz-inner -> tests/x/test_y.lisp(1)")
+		Frame: ("zz-outer -> tests/x/y.lisp(3)" "zz-inner -> tests/x/y.lisp(1)")
 
 	Use it with `-m` to chase a module that fails to run to the end. It is
 	slower, so is not the default.
@@ -206,24 +215,26 @@ into. See Watching A Run below.
 
 ### Which Runs To Make
 
-Test runs must not eat the time of the work.
+*	**Every change is followed by `tests`**, all of it, no paths and no
+	`-m`: the standing rule, Chris, 2026-12-23. It runs what assures the
+	files that changed, a few seconds. A change is not done, and nobody is
+	told it is, till that has said SUCCESS.
 
-*	While working, run the modules the change touches and the reproduction
-	itself, `tests path ...` or `tests -m str`. A change kept to one app or
-	to a library function whose users are known is checked by its own
-	module, `check`, and a look on a hidden desktop if it is visual, then
-	committed.
+*	If it is not a few seconds, a file with no cover has changed. `tests
+	-s` says which: that file wants a module, which is the next thing to
+	write, not a reason to leave the run out.
 
-*	The whole suite is for kernel, VP, translator and host changes, for a
-	tag, overnight, or when asked for. Regenerate docs and write notes
-	first, so it runs once, when nothing more is to change.
+*	`tests -a` is for a tag, overnight, for kernel, VP, translator and host
+	changes, or when asked for, on the other machines, the dev cycle's
+	"The Whole Suite Runs On The Other Machines". Regenerate docs and write
+	notes first, so it runs once, when nothing more is to change.
 
 *	One run at a time on a machine: two suites share fixed ports and the
 	rack's one job file, and each spoils the other. Check none is going
 	before starting one.
 
 *	When a change is decided, stop the run that tests the old code at
-	once, make the change, run the touched modules, then one full run.
+	once, make the change, and run `tests`.
 	Never wait a run out that will have to be made again.
 
 *	After a batch that adds tests or tasks, soak it: twelve full runs or
@@ -513,19 +524,24 @@ identically for builds as they do for tests:
 *	`tests/suite.inc` — the framework: the counters, the assert macros,
 	module discovery, and `(run-suite modules [verbose frames jobs child])`.
 
-*	Category folders — `core/`, `math/`, `collections/`, `sequences/`, `text/`,
-	`streams/`, `system/`, `net/`. Each module is a `test_<topic>.lisp` file of
-	top-level assertions. Any file named `tests/<category>/test_*.lisp` is
-	found and run automatically, in path order, there is no list to add it
-	to. A script named `test_` that is not a suite module must be listed in
-	`+test_excludes` in `tests/suite.inc`.
+*	Folders — `tests/` is laid out as the tree is, `tests/lib/`,
+	`tests/class/`, `tests/gui/`, `tests/service/`, `tests/sys/`,
+	`tests/cmd/`, `tests/apps/`. A module is `<name>.lisp` in the
+	folder of the file it assures, see
+	[What A Module Assures](#what-a-module-assures). `tests/system/`,
+	`tests/solo/` and `tests/release/` are of the system as a whole. Every `.lisp` in those folders, `+test_roots` of
+	`tests/suite.inc`, is a module, found and run automatically, in path
+	order, there is no list to add it to: so what a module starts, a child,
+	a peer, goes in a `data/` folder, `tests/net/` or `tests/storage/`.
+	`tests/gpu/`, `tests/mesh/` and the `data/` folders hold what modules
+	read.
 
 Keep any test scripts and associated files in the `tests/` folder. Never place
 temporary test scripts, scratch directories, or test output in the project root;
 use `tests/scratch/` and always clean it up after being done with it.
 
 A module removes what it made at its end, so a run stopped partway leaves
-it: `test_storage_copy`'s `tmp_store_copy_*_<pid>.img`, 8 MB each. Whoever
+it: `tests/service/storage_copy`'s `tmp_store_copy_*_<pid>.img`, 8 MB each. Whoever
 stops a run clears what it left, by its pid; a module never clears another
 run's. The make walks only the source roots, `+source_roots` of
 `class/lisp/root.inc`, and `tests/` is not one, so nothing there is ever
@@ -533,6 +549,30 @@ taken as source. On 2026-11-24 it held 2,394 files, 498 MB, of
 earlier sessions, cleared.
 
 ## Writing Suite Modules
+
+### What A Module Assures
+
+*	A new source file gets a module of its own name, in the same change:
+	`lib/x/thing.inc` has `tests/lib/x/thing.lisp`. Until it has one,
+	a change to it runs all that depends on it.
+
+*	The name is of every file of that name, `.inc` `.vp` `.lisp` and
+	`.shader`, and if there is none, of a folder:
+	`tests/class/num.lisp` assures the files in `class/num/`. After a
+	`_` comes a part of the same, `class/num_edges.lisp`.
+
+*	`;assures lib/crypto/hkdf class/fixed` in a line of its own is for a
+	module that does hold a second file to all it does. Never for one it
+	only imports: a name there stops a change to that file from running
+	anything else.
+
+*	A file that only imports others, `gui/lisp.inc`, is not assured by a
+	module that loads it: all under it would be hidden behind that.
+
+*	A module that is only `:t` has its file taken as covered with nothing
+	behind it. It is Chris's to say, not Claude's.
+
+### How A Module Is Written
 
 A suite module is top-level code, not a function. It starts with a
 section header and then interleaves setup with assertions:
@@ -601,7 +641,7 @@ written:
 		(slice (list 1 2 3) -1 0) '(3 2 1)
 		(first (list)) :nil)
 
-Edge case modules, `test_*_edges.lisp`, are written this way. When adding
+Edge case modules, `*_edges.lisp`, are written this way. When adding
 cases, test what the language defines: empty sequences, the first and last
 index, negative indices, zero, the largest and smallest integer, and so on.
 Test with `assert-error` that the build catches wrong code.
@@ -635,7 +675,7 @@ Conventions:
 
 *	**Child tasks may be on another node:** A `Pipe` child can be placed on
 	any node, so `(mail-validate id)` cannot be used to check it is alive.
-	Have the child report to a reply mailbox instead, as `test_pipe.lisp`
+	Have the child report to a reply mailbox instead, as `tests/lib/task/pipe.lisp`
 	does.
 
 *	**Optional features:** If a feature may not be defined, check `(def? 'name)`
@@ -669,13 +709,13 @@ load or network it runs in.
 	other node at its purge, some 4 seconds on, native or emulated: a
 	module before it, on another node, can leave its own gone node in
 	what this one saw at its start, and after the purge the count is one
-	short for ever. `release/test_audio_mic` hung so after
-	`release/test_app_leaks`, on RISC-V on 14 nodes, 2026-11-23.
+	short for ever. `tests/release/audio_mic` hung so after
+	`tests/release/app_leaks`, on RISC-V on 14 nodes, 2026-11-23.
 
 *	**One stand in for a service, one module.** A test that declares a system
 	wide name itself, `@Audio`, has it seen by every module running beside
 	it, on any node of the machine. All that needs that stand in goes in
-	the one module: `system/test_audio_service` and a second that stood in
+	the one module: `tests/service/audio` and a second that stood in
 	for `@Audio` too had each other's messages, on the Pi and not on two
 	faster machines, 2026-12-20.
 
@@ -693,7 +733,7 @@ load or network it runs in.
 
 *	**Solo tests leave the network as they found it, as seen:** a killed
 	node is listed for a beat after its process has gone, so a solo test
-	ends by waiting till the node count is back, as `tests/solo/test_gone.lisp`
+	ends by waiting till the node count is back, as `tests/solo/gone.lisp`
 	does.
 
 ### No Repeated Checks
@@ -710,7 +750,7 @@ What the runner itself stands on needs no plain check, if it breaks no
 module runs. What the runner judges by does, with a negative case, as a
 broken one makes the run lie: `eql` for `assert-eq`, `str` for
 `assert-list-eq`, `catch` and `found?` for `assert-error`, with a case of
-another error let go on in `test_error_checks`, `str-to-num` for the
+another error let go on in `tests/class/lisp/root_error_checks`, `str-to-num` for the
 counts.
 
 ## Writing Standalone Test Scripts
@@ -785,7 +825,7 @@ To query lock history programmatically:
 
 ### Verifying Lock Behavior in Unit Tests
 
-`tests/system/test_lock.lisp` verifies lock acquisition, lock modes, and lock
+`tests/service/lock.lisp` verifies lock acquisition, lock modes, and lock
 releases across CLI commands and libraries:
 
 1.	**Command Verification Pattern:**
@@ -812,7 +852,7 @@ releases across CLI commands and libraries:
 	```
 
 	The history is one list for the whole network, 256 long, and the
-	suite's other modules fill it: the lint of `test_tree` alone takes a
+	suite's other modules fill it: the lint of `tests/lib/collections/tree` alone takes a
 	lock and an unlock of each of some 2,200 files. So read it at once
 	after the command, and never trust it for a command that runs a while.
 
@@ -820,7 +860,7 @@ releases across CLI commands and libraries:
 	prove it waits for its lock. Run it once with nothing in its way to
 	time it, then hold the key, run it in a `Pipe`, and it must not have
 	ended by twice that time; let the key go, and wait for its end, an
-	event. `lt-held-up?` in `test_lock` does it, the hold at most 3
+	event. `lt-held-up?` in `tests/service/lock` does it, the hold at most 3
 	seconds, as other modules may want the key. A pipe has ended when
 	its `:state` is gone, which the read of its last turns off; a later
 	`:read` gives `:nil` with no mail, so a poll never sees it. Taking the
@@ -980,10 +1020,10 @@ All checks should be performed using standard TUI pipeline commands:
 	*	**Cluster Diagnostic Test (Native & Emulator):**
 		```sh
 		# Native host:
-		./run_tui.sh -f -s tests/net/test_cluster.lisp
+		./run_tui.sh -f -s tests/net/cluster.lisp
 
 		# VP64 emulator (-e):
-		./run_tui.sh -e -f -s tests/net/test_cluster.lisp
+		./run_tui.sh -e -f -s tests/net/cluster.lisp
 		```
 		Discovers physical LAN peers via UDP broadcast (`link -a`), dynamically
 		stabilizes topology, probes all nodes across all cluster machines with 0 bad
@@ -1012,7 +1052,7 @@ All checks should be performed using standard TUI pipeline commands:
 	`snapshot.zip` is run by the installation script (`make install` ->
 	`./run_tui.sh -i -e -f`) to translate the platform-native boot image and
 	classes for the host. The zip is best kept near 192 KB, an aim and no limit;
-	over 256 KB something has grown that should not, and `test_snapshot` fails.
+	over 256 KB something has grown that should not, and `tests/system/snapshot` fails.
 	`snapshot.zip` is the official distribution artifact for new releases and
 	the master branch.
 

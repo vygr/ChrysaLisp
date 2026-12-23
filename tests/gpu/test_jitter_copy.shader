@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; For tests/gpu/test_jitter.lisp: a pass's picture as it is, each pixel
+; For tests/lib/gpu/render_jitter.lisp: a pass's picture as it is, each pixel
 ; of it at the pixel of the frame that is where it is.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 

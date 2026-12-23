@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; The Network Map's own workings, with nothing of the window or the
 ; drawing in them, so that they can be tested with no desktop,
-; tests/system/test_netmap.lisp.
+; tests/apps/system/netmap.lisp.
 ;
 ; The nodes are a map, a node id to what is known of it: :pos and :vel,
 ; three doubles each, :system, the id of its machine, :tasks, :busy, how

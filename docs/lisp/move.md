@@ -141,5 +141,5 @@ A step is one loop over all the bodies, a native, `(move-step)`,
 `(move-hit)`, two boxes, `(move-boxes)`, the pulls, `(move-attract)`, and
 what a flock steers by, `(move-flock)`, are natives too, so a world's bounce is never a call from
 Lisp. Each is held by
-`physics/test_move` to the sums of the Lisp it took over, to the bit. 450
+`tests/lib/physics/move` to the sums of the Lisp it took over, to the bit. 450
 tumbling bodies are stepped in 6 microseconds on an M4, 0.12ms on a Pi 4.

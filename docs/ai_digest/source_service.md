@@ -10,7 +10,7 @@ children to every node this way.
 | `service/source/app.lisp` | starts the service, if this system has none |
 | `service/source/app_impl.lisp` | the service: a file asked for, its text |
 | `service/source/app.inc` | the calls of a task that sends, and of one that is sent |
-| `tests/system/test_source.lisp` | the test |
+| `tests/service/source.lisp` | the test |
 
 ## One to a system, said to nobody else
 
@@ -114,7 +114,7 @@ The service keeps the hash of each file of its own till the file changes,
 and of each function its hash and the functions it calls till its bundle is
 built again, so a bundle is read and parsed once. `!` says what it has done:
 the asks of tasks, those answered from what was kept, the asks it made of
-other systems, and the kernels it asked, as `tests/system/test_source.lisp`
+other systems, and the kernels it asked, as `tests/service/source.lisp`
 counts them.
 
 ## When the sender's `@Source` has gone

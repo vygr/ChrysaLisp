@@ -152,5 +152,5 @@ straight into a nums, or let go of; and `(. world :bounces block movers)`
 gives it a Mover's own, so it bounces two with no handler itself.
 
 Each native does the sums of the Lisp it took over, in its order, and the
-tests in `tests/physics/` hold it to what that Lisp gave, exactly. The
+tests in `tests/lib/physics/` hold it to what that Lisp gave, exactly. The
 figures are in `docs/lisp/physics.md`.

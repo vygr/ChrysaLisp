@@ -160,11 +160,11 @@ activation, `:none`, and its loss `:mse`.
 
 ## Tests
 
-`tests/math/test_nn.lisp`: every gradient against the slope of its loss,
+`tests/lib/nn/model.lisp`: every gradient against the slope of its loss,
 of `:cross_entropy` and `:mse`, the gradient of an error the loss's of the
 same, a model kept and made again to the bit;
-`tests/math/test_nn_shape.lisp`, every change of shape giving what the
-network gave before; `tests/math/test_nn_rl.lisp`, Adam to the foot of a
+`tests/lib/nn/shape.lisp`, every change of shape giving what the
+network gave before; `tests/lib/nn/rl.lisp`, Adam to the foot of a
 bowl, every slope of the PPO loss against the loss either side of it, GAE
 by hand, and an agent learning the acts that earn;
-`tests/gpu/test_nn_gpu.lisp`, the GPU against the Lisp.
+`tests/lib/nn/gpu.lisp`, the GPU against the Lisp.

@@ -247,7 +247,7 @@ How it got fast, in the order it was done:
 
 ## Tests
 
-`tests/system/test_polygon.lisp`: the squares above, shared sides, a
+`tests/lib/math/polygon.lisp`: the squares above, shared sides, a
 shape with itself, a hole and what fills it, the two winding rules on a
 star, 40 pairs of random polygons each tried at 40 points with all four
 ops and their areas summed, a line with a bite out of it, the hull and

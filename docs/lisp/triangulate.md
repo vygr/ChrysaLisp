@@ -50,8 +50,8 @@ left out, and the holes are taken rightmost first.
 	most, so it always ends.
 
 No point is made: every triangle is of the points given, so rings that
-share an edge are cut to triangles that meet along it. `tests/math/
-test_triangulate.lisp` holds it to the area of each shape, every triangle
+share an edge are cut to triangles that meet along it. `tests/lib/math/
+tests/lib/math/triangulate.lisp` holds it to the area of each shape, every triangle
 counter clockwise, with holes, touching holes, holes bridged to an earlier
 bridge, and lines that meet a corner. Over the 24879 sectors of Freedoom's
 levels, the triangles of every one come to the area of its rings exactly.

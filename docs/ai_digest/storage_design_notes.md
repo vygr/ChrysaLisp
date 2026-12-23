@@ -488,7 +488,7 @@ the path map is `(path hash bytes vv writer seen deleted)`.
 `from` is what the writer says the path is now, the name of an object, `""`
 for none, and not given, not to say.
 
-What the tests hold, `tests/system/test_store.lisp`: a block is had back as
+What the tests hold, `tests/lib/storage/store.lisp`: a block is had back as
 it was, and one changed on the disk is not given and is found; two objects
 of the same bytes are the one; 2MB of a pattern that comes round fits a
 store of 1MB; a write from what the path was, by one who did not see it
@@ -588,7 +588,7 @@ it kept has another keeper: of 300 blocks over five members each keeps about
 180, and with one gone the blocks that move are the ones it kept, each to
 one new keeper.
 
-What the tests hold, `tests/system/test_store_meet.lisp`: a laptop's own
+What the tests hold, `tests/lib/storage/store_meet.lisp`: a laptop's own
 paths are taken when it comes back and there are no other names; two that
 write a path apart come to the same, and what did not keep the path is had
 under its other name on both; what two of three had keeps the path over what
@@ -949,7 +949,7 @@ twice is under Open.
 -> (4611 ("m-a" "m-c" "m-a" "m-d" "m-b" ...))
 ```
 
-What the tests hold, `tests/system/test_storage_members.lisp`, five members
+What the tests hold, `tests/service/storage_members.lisp`, five members
 on one node, each with a store in a file of its own, their tenders looking
 only when told so that every step is done when it says:
 

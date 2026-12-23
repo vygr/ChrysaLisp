@@ -179,7 +179,7 @@ The Net services find each other by the name `*Mesh`, and so does the
 
 * `cmd/mesh.lisp` and `cmd/link.lisp`, the commands.
 
-* `tests/solo/test_tcp_link.lisp`, two networks and a real connection
+* `tests/solo/tcp_link.lisp`, two networks and a real connection
   between them, sealed: mail over it, the link dropped, and first come
   first served of a port.
 

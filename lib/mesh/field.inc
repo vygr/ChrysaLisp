@@ -11,7 +11,7 @@
 ; in the last places of a float, but the one GPU gives the one numbers
 ; every time: a place has the one value whichever task asks and whenever,
 ; and two grids that share a face have the same numbers on it,
-; tests/gpu/test_field_gpu.lisp. A place is so many whole steps from 0,
+; tests/lib/mesh/field_gpu.lisp. A place is so many whole steps from 0,
 ; worked out as the one product each way, never an origin and a sum, so a
 ; place two grids share is the one sum in both.
 ;

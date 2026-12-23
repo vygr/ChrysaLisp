@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; How much of the sun reaches a place, for test_sun_map.lisp: white in
+; How much of the sun reaches a place, for lib/gpu/sun_map.lisp: white in
 ; the sun, black in its shade, as lib/gpu/shaders/sun.shader finds it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 

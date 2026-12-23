@@ -117,6 +117,6 @@ time and 11 ms of the GPU's. Three missiles gone off at once in the capital
 ship, with some 120 pieces moving, are 50. The bomb eating it is 40 to 44, half
 a millisecond of that the bomb's own.
 
-Its parts are tested by `tests/math/test_fleet.lisp`: that each ship is whole,
+Its parts are tested by `tests/apps/demos/fleet.lisp`: that each ship is whole,
 what each hit takes, what holds what, and half a minute of the fighters'
 battle.

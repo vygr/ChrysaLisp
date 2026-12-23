@@ -175,5 +175,5 @@ service does not read it.
 64 voices take about a quarter of one percent of a core of an Apple M4 Max as
 they were recorded, and under three percent with every one at a pitch.
 
-Tests: `system/test_audio_service`, what each call sends, to a stand in for the
+Tests: `tests/service/audio`, what each call sends, to a stand in for the
 service.

@@ -69,7 +69,7 @@ rewrite of every shader.
 * `apps/science/mandelbrot/kernel.shader`, a kernel, the Mandelbrot app's
   picture, on the GPU or on the farm.
 
-* `tests/gpu/test_shader.lisp` and `tests/gpu/test_kernel.lisp`, the tests.
+* `tests/lib/gpu/shader.lisp` and `tests/lib/gpu/kernel.lisp`, the tests.
 
 ## A Shader
 
@@ -770,8 +770,8 @@ two blocks of a draw. A pair can have 8, `+shader_textures_most`, and a ninth
 its copies, `(gpu-picture pixels width height mips)`, and a strip's child
 makes it so for a pair that reads it filtered.
 
-`tests/gpu/test_texture.lisp` holds the back ends to each other, and
-`tests/gpu/test_mip.lisp` a picture read filtered by the CPU and the GPU.
+`tests/lib/gpu/shader_texture.lisp` holds the back ends to each other, and
+`tests/lib/gpu/shader_mip.lisp` a picture read filtered by the CPU and the GPU.
 
 ### The moon of the Flight demo
 
@@ -928,7 +928,7 @@ itself, so no back end knows of it: the shader's `main` is kept as a function,
 and the kernel's `main` takes the index of a pixel of a tile, row by row from
 its top, works out its frag coord, has the function give its colour, and
 writes it to a buffer as a 32 bit argb, clamped, its alpha full on. That is
-the pixel `(shader-vp-argb)` gives, to the bit, `tests/gpu/test_kernel.lisp`
+the pixel `(shader-vp-argb)` gives, to the bit, `tests/lib/gpu/kernel.lisp`
 holds the two together on the VP and on the GPU. The kernel's inputs are the
 shader's own, so a block packed for the pixel shader unpacks into them, then
 `tile_x` and `tile_y`, the top left of the tile in the frame, y down as a
@@ -987,7 +987,7 @@ one. On an Apple M4 Max, 800 by 800 at the start, a picture is 4 to 5.4ms by
 the GPU's child, 60ms the first, its kernel's build in that, and 54 to 57ms
 by the 32 children of 16 nodes.
 
-`tests/gpu/test_kernel.lisp` runs one kernel on the CPU, on the VP and on
+`tests/lib/gpu/kernel.lisp` runs one kernel on the CPU, on the VP and on
 the GPU of the machine, and the three give the same bytes, on the M4 and
 the x64 by MSL and on the Pi by SPIR-V.
 

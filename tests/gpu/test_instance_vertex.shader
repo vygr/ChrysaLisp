@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; A small square drawn as many, for test_instance.lisp: each vertex a
+; A small square drawn as many, for lib/gpu/render_instance.lisp: each vertex a
 ; corner of it, each instance where its middle is and its colour,
 ; (definstance).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

@@ -363,4 +363,4 @@ The three demos are worked examples of a world:
 	sense and its pull, a sense kept, a ray cast, an eye's view, and walls
 	fixed and let go of.
 
-`physics/test_world` checks the class.
+`tests/lib/physics/world` checks the class.

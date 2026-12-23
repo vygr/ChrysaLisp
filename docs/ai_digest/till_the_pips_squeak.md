@@ -738,7 +738,7 @@ What held it to be the same picture: text, a star that crosses itself, 300
 boxes that overlap and 120 lines that cross, each with hard and soft edges
 and both rules, the paths in three orders, hashed with the fill of before
 and after. All the same. The orders are now a test,
-`tests/system/test_fpoly.lisp`, with a line of 2,000 characters that it
+`tests/gui/canvas/fpoly.lisp`, with a line of 2,000 characters that it
 fills; its time is a bench, `tests/bench/bench_fill.lisp`.
 
 A filled disc, which has two edges to a scan line, is as it was, 100 µs.

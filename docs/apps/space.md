@@ -208,7 +208,7 @@ least, so the app has a third of its node and what is beside it the rest.
 
 * `field.inc`: the rocks and buoys and how they move, meet and are heard,
   and the way through them; no GUI, so it is tested on its own,
-  `tests/math/test_space_field.lisp`.
+  `tests/apps/demos/space/field.lisp`.
 
 * `rock.inc` and `child.lisp`: the fields of the rocks and the buoy, and the
   child of a `Jobs` farm that makes each a mesh, kept, `lib/files/cache.inc`,

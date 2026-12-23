@@ -298,7 +298,7 @@ In this order, each measured before the next:
 *	All of it in the clone. On the M4, of what changed: `check`,
 	`forward` and `brackets` over **every file changed, the shaders and
 	the docs among them**, lint, its test modules, a hidden desktop run of
-	each app touched. `tests/text/test_tree.lisp` runs `check` over the
+	each app touched. `tests/lib/text/tree.lisp` runs `check` over the
 	whole tree and will fail on a doc.
 
 *	The whole suite on the other machines, `chrysalisp-dev-cycle`, "The

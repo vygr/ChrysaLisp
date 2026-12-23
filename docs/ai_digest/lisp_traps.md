@@ -6,7 +6,7 @@ are bought with them, and each is small once known. Most give an error that
 points somewhere else, or no error at all, which is why they are here.
 
 All but the two that say otherwise are checked by
-`tests/core/test_traps.lisp`, so this file can not say what is no longer so.
+`tests/class/lisp/root_traps.lisp`, so this file can not say what is no longer so.
 If a trap is fixed its test fails, and it comes out of here.
 
 ## Names

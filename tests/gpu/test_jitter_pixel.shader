@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; For tests/gpu/test_jitter.lisp: the jitter of the frame as a colour,
+; For tests/lib/gpu/render_jitter.lisp: the jitter of the frame as a colour,
 ; half and as much more as it is, red across and green up.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 

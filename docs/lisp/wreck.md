@@ -7,7 +7,7 @@ It stands on a `Physics` world of its own, `docs/lisp/physics.md`, and adds
 what that has nothing of: what holds what up, when a part falls, what it
 breaks into and when it may rest. Armour's city is made of it,
 `docs/apps/armour.md`, and a plain tower of nothing but boxes,
-`tests/wreck/test_wreck.lisp`, is the least an app has to give.
+`tests/lib/wreck/wreck.lisp`, is the least an app has to give.
 
 `wreck.inc` is the class, `tree.inc` makes an app's tree of parts flat, to
 keep in a cache or send from a farm's child, `format.inc` is the numbers
@@ -237,7 +237,7 @@ tall one's and 36 of a missile's. It is in many, and none of it is seen:
 	ms of it after a missile at the tall one. How far each wall and floor is
 	from what carries it is VP, `(wreck-spread-ring)` `(wreck-spread-floor)`,
 	and which of them to ask, `(wreck-unheld)`, held to the Lisp they took
-	over by `tests/wreck/test_reach.lisp`.
+	over by `tests/lib/wreck/wreck_reach.lisp`.
 
 *	A missile's blast goes out as one does, fast and then slower, over three
 	frames, `(. wreck :wave)`: as far each step as makes what it covers the
@@ -284,7 +284,7 @@ says so for what is Lisp's to settle, the ground's height, whether one far
 off is in view, one fallen out of the world, and is called again from
 there. Four buildings shot down, 440,000 looks at a thing, went from 1.54
 ms a step and its draws to 0.59, every piece and every instance the same
-bits. `tests/wreck/test_move.lisp` holds each to the Lisp they took over.
+bits. `tests/lib/wreck/wreck_move.lisp` holds each to the Lisp they took over.
 
 No more than 600 things move at once, `+moving_most`, what is over that going
 to dust, the least to be missed first: those out of view, then the lowest, then

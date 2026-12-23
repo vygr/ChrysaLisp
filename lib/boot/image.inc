@@ -24,7 +24,7 @@
 ;here: one that is not is made from whatever VP text of it lies under
 ;obj/, of a build before on a machine that had one, and of other
 ;arguments than this source gives it if that was old. A function added
-;here goes with a new snapshot.zip, tests/system/test_snapshot.lisp, and
+;here goes with a new snapshot.zip, tests/system/snapshot.lisp, and
 ;a new clone of the tree must install, with no function file left under
 ;obj/vp64/VP64/ but the apps' own
 (defq +boot_folders ''("sys/" "class/")

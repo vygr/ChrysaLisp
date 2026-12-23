@@ -640,7 +640,7 @@ lets them go.
 Trench's debris is its shards and sparks, lit as its metal and glowing as
 its bolts, 1000 pieces two draws where they were 1000; Space's grains are
 specks, a spray 64, all of them one draw where a spray was one, placed
-round the field as it wraps. `tests/gpu/test_particles.lisp` places each
+round the field as it wraps. `tests/lib/gpu/particles.lisp` places each
 shape by the vertex shader on the CPU.
 
 ### Bolts, missiles and their light
@@ -702,7 +702,7 @@ shader has those, as an imported file has none, imports
 `lib/gpu/shaders/lights.shader`, and adds `(lights-four ...)` twice to the
 light a place has, as its head says. An app takes the nearest of each sort,
 so a blast far off is lit however many bolts fly near.
-`tests/gpu/test_bolts.lisp`.
+`tests/lib/gpu/bolts.lisp`.
 
 ### Fires left burning
 
@@ -739,7 +739,7 @@ or of `+fire_reversed_files` in a frame whose depth is reversed.
 
 * `(. fires :douse at r)` puts out those near a place, `(:clear)` all.
 
-`tests/gpu/test_fires.lisp`.
+`tests/lib/gpu/fires.lisp`.
 
 ### A pixel shader over a frame
 

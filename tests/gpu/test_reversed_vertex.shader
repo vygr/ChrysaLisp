@@ -1,6 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; A mesh's vertices, as mesh_vertex.shader but lit the same however far,
-; for tests/gpu/test_reversed.lisp: its depth reversed, 1 near to 0 far.
+; for tests/lib/gpu/render_reversed.lisp: its depth reversed, 1 near to 0 far.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defreversed)

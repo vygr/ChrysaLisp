@@ -16,7 +16,11 @@
         -c --counts: end with a line of counts, not the summary.
             The task of a batch is run with this.
         -a --all: run every module, whatever the cache has.
-        -s --stale: list the modules that would be run, run none.
+        -s --stale: list the modules that would be run, and why,
+            run none.
+        -u --uncovered: list the files no module assures, with how
+            long, s, and how many modules, a change to each runs, the
+            longest first. Run none.
         -w --watch: say at the end the longest a task was kept
             from running on each node, while the modules ran.
             One that does not give way for a second or two is
@@ -31,8 +35,8 @@
             of, (kernel-stats :t): what grows each time is a leak,
             what is made once and kept is not. Slower.
 
-    Run the unit tests, tests/<category>/test_<name>.lisp, or
-    just the module paths given.
+    Run the unit tests, tests/lib/math/bsp.lisp is that of
+    lib/math/bsp, or just the module paths given.
 
     A run says how it goes as it goes, always, a line each that
     starts =p=, so it can be watched: plan, then cached or dirty
@@ -49,10 +53,14 @@
     run one at a time, after all the others. One in tests/release/
     is run only with -a, for a release, after those.
 
-    The results are a cache. A module is run again only when
-    something it stands on has changed, what it imports, a file or
-    a command it names, the boot image or a host program. If not,
-    its counts are as they were. -a runs them all, for a release.
+    A module assures the source file it has the name of, or the
+    files of the folder, and what a line of it that starts ;assures
+    names besides, and those are covered. When a file changes, the modules
+    that assure it are run, and no other that stands on it. Only
+    for a file that no module assures is all that stands on it run,
+    what imports it or names it. A module is run too when it has
+    changed itself, or failed the last time. If not, its counts are
+    as they were. -a runs them all, for a release.
 
     Prints the failures and a summary.")
 (("-m" "--match") ,(opt-str 'opt_m))
@@ -63,6 +71,7 @@
 (("-c" "--counts") ,(opt-flag 'opt_c))
 (("-a" "--all") ,(opt-flag 'opt_a))
 (("-s" "--stale") ,(opt-flag 'opt_s))
+(("-u" "--uncovered") ,(opt-flag 'opt_u))
 (("-w" "--watch") ,(opt-flag 'opt_w))
 (("-e" "--leaks") ,(opt-flag 'opt_e))
 (("-r" "--report") ,(opt-str 'opt_r))
@@ -72,13 +81,13 @@
 	;initialize pipe details and command args, abort on error
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_m :nil opt_l :nil opt_v :nil opt_f :nil opt_j 1 opt_c :nil opt_a :nil opt_s :nil opt_w :nil opt_e :nil opt_r :nil
+			(defq opt_m :nil opt_l :nil opt_v :nil opt_f :nil opt_j 1 opt_c :nil opt_a :nil opt_s :nil opt_u :nil opt_w :nil opt_e :nil opt_r :nil
 				args (options stdio usage)))
 		(defq modules (if (empty? (defq modules (rest args))) (test-modules opt_m) modules))
 		(cond
 			(opt_l (each (const print) modules))
 			((catch
-					(run-suite modules opt_v opt_f opt_j opt_c opt_a opt_s opt_w opt_e :t opt_r)
+					(run-suite modules opt_v opt_f opt_j opt_c opt_a opt_s opt_w opt_e :t opt_r opt_u)
 					(progn
 						(print "CRITICAL ERROR: Test suite crashed or threw exception.")
 						(print "Error object: " %0)

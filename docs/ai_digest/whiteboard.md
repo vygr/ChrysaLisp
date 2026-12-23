@@ -913,8 +913,8 @@ task is good for some thousands of shapes with no help.
 
 It is tested with no screen: a board of 240 shapes drawn by the nodes is, to
 the pixel, what one task draws, through changes, an undo and another zoom,
-`tests/system/test_cwb_stripes.lisp`, and the app's own redraw is driven
-through it in `tests/system/test_whiteboard.lisp`.
+`tests/lib/cwb/stripes.lisp`, and the app's own redraw is driven
+through it in `tests/apps/media/whiteboard.lisp`.
 
 ## The command
 
@@ -1215,7 +1215,7 @@ joined holds the document to draw it.
 
 1. Who made a thing, kept on it, and what a user may do (item 59). Built:
 `:user` on an item, `(. board :user_of event)`, `(. board :appoint event)`,
-an eraser that keeps to its own, `tests/system/test_cwb_users.lisp`.
+an eraser that keeps to its own, `tests/lib/cwb/board_users.lisp`.
 
 2. Universal input: the canvas an object, input vectors, the pair rule in one
 place, tap and draw. Built so far: a pair is two contacts of one touch
@@ -1253,7 +1253,7 @@ going with them, first come first served for holds, the host's word final;
 the app's Share button, every board says it is there as `*Whiteboard`, a
 board that shares invites the rest and an invited one joins by the button,
 ids and users from bases of its own, a joined board may not save or undo,
-the title says shared, joined or invited. `tests/system/test_cwb_share.lisp`.
+the title says shared, joined or invited. `tests/lib/cwb/share.lisp`.
 Not yet: the host's switch to let a copy be saved, the session tried
 between two machines.
 

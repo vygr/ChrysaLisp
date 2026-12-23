@@ -67,4 +67,4 @@ to a wall goes on past it to the next line of the tree: Loom cuts each cell
 again by the segs of its subsector, the lines it is bounded by, to its
 floor.
 
-`tests/math/test_bsp.lisp` holds a tree of three leaves to each of these.
+`tests/lib/math/bsp.lisp` holds a tree of three leaves to each of these.

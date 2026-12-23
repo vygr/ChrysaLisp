@@ -456,11 +456,11 @@ not known.
 
 ### 5.6. Tests
 
-`tests/net/test_tls.lisp` (the key schedule against Python's `hmac`, a
-CertificateVerify OpenSSL signed), `tests/crypto/test_x509.lisp` (a chain
-OpenSSL made), `test_signatures.lisp`, `test_x25519.lisp` (the RFC vectors),
-`test_chacha20.lisp`, `test_poly1305.lisp`, `test_aead.lisp`, and
-`tests/math/test_bignum.lisp`.
+`tests/lib/net/tls.lisp` (the key schedule against Python's `hmac`, a
+CertificateVerify OpenSSL signed), `tests/lib/crypto/x509.lisp` (a chain
+OpenSSL made), `tests/lib/crypto/ecdsa.lisp`, `tests/lib/crypto/x25519.lisp` (the RFC vectors),
+`tests/lib/crypto/chacha20.lisp`, `tests/lib/crypto/poly1305.lisp`, `tests/lib/crypto/aead.lisp`, and
+`tests/lib/math/bignum.lisp`.
 
 ## 6. The `nettest` CLI Command (`cmd/nettest.lisp`)
 

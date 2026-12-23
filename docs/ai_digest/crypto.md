@@ -125,14 +125,14 @@ SHA instructions a CPU may have.
 
 ### Tests
 
-`tests/crypto/test_sha256.lisp`. The answers of the standard, nothing, `abc`,
+`tests/lib/crypto/sha256.lisp`. The answers of the standard, nothing, `abc`,
 the two longer examples and a million of the letter a. Every length about
 the edges of a block, where the padding changes. A str added a part at a
 time, in parts of nine sizes. What the native code refuses. And for HMAC
 the test cases of RFC 4231. The answers it is checked against were made with
 Python's `hashlib` and `hmac`.
 
-`tests/crypto/test_pbkdf2.lisp`. The test cases that go round with RFC 6070,
+`tests/lib/crypto/pbkdf2.lisp`. The test cases that go round with RFC 6070,
 for SHA-256, a key of more than one block of the hash, a password longer
 than a block, and that the size asked for is the size had.
 
@@ -155,7 +155,7 @@ bytes into a state of 8 numbers of 64 bits. A number is a whole register,
 so a sum wraps as it should with nothing to cut off. A rotate is two
 shifts and an or.
 
-`tests/crypto/test_sha512.lisp`, the answers of the standard, every length
+`tests/lib/crypto/sha512.lisp`, the answers of the standard, every length
 about the edges of a block, a str added a part at a time, and what the
 native code refuses. The answers are Python's `hashlib`.
 
@@ -215,7 +215,7 @@ branches on the bits of the secret. So it is right for checking, where
 there is no secret, and for signing on a machine where nobody can time it.
 It is not for signing as a service that others can call and measure.
 
-`tests/crypto/test_ed25519.lisp`. The first three test cases of RFC 8032
+`tests/lib/crypto/ed25519.lisp`. The first three test cases of RFC 8032
 and two more, the public key, the signature, and that it checks. The
 native multiply against the Lisp one on 240 pairs of numbers. And that
 nothing checks with a bit changed in the message, either half of the
@@ -251,7 +251,7 @@ Ed25519 and its native multiply, `lib/crypto/ed25519.inc`. Like the
 signature it is not constant time, the Lisp around the multiply branches
 on the bits of the secret.
 
-`tests/crypto/test_x25519.lisp`. The test vectors of RFC 7748, one
+`tests/lib/crypto/x25519.lisp`. The test vectors of RFC 7748, one
 multiply, and Alice and Bob: both public halves, and the secret they
 share, as each of them has it.
 
@@ -354,7 +354,7 @@ arithmetic, done once.
 
 ### Tests
 
-`tests/crypto/test_chacha20.lisp`, `test_poly1305.lisp` and `test_aead.lisp`.
+`tests/lib/crypto/chacha20.lisp`, `tests/lib/crypto/poly1305.lisp` and `tests/lib/crypto/aead.lisp`.
 The three examples of RFC 8439. Every length about the edges of the blocks
 of both, with aad of four lengths. More than the native code is given at
 once. Keys and data of all ones, where the sums of Poly1305 are biggest. A

@@ -250,7 +250,7 @@ to the Mac, till two faults in how mail goes over a TCP link were mended.
 
 ## Tests
 
-`tests/system/test_sync.lisp`. The rules, the paths that are refused, what
+`tests/lib/sync/sync.lisp`. The rules, the paths that are refused, what
 differs between two lists, and a push from one folder to another through a
 service of its own, a file changed, a file in folders that are not there, a
 file of more than one part, a file of nothing, what the rules leave out,

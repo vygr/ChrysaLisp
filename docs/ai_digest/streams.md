@@ -138,7 +138,7 @@ reads or writes one.
 ### A Stream Of Your Own
 
 A stream is the functions it is made of, and what they are given. Three of
-the smallest, each in `tests/streams/test_lisp_stream.lisp`:
+the smallest, each in `tests/class/lstream.lisp`:
 
 The parts of a list, one after the other. `pop` takes from the end, so the
 list is turned round first:

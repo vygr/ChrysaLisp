@@ -101,7 +101,7 @@ Sections of this file:
 	source code blocks).
 
 *	A ```` ```lisp ```` block of a document is run, by the Docs app as its
-	page is drawn and by `tests/system/test_apps.lisp`, each in an
+	page is drawn and by `tests/system/apps.lisp`, each in an
 	environment of its own: it imports what it uses and runs as it stands.
 	Code only to be read, an API's `(name args) -> result`, goes in
 	```` ```vdu ````.
@@ -371,7 +371,7 @@ each rule and worked examples of the right and wrong way. In short:
 	A module left without its `(env-pop)` works, so nothing says so, `check`
 	neither: but the app that imports it runs on inside the module's
 	environment, which then outlives the app, and its node holds more each
-	time the app is opened and closed. `release/test_app_leaks` finds it, the
+	time the app is opened and closed. `tests/release/app_leaks` finds it, the
 	only test that does.
 
 *	**Destructuring & Tuple Unpacking (`bind`):**
@@ -621,12 +621,12 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	`(iso-smooth-min)`, a shape at random of `(iso-picks seed n)` so it is
 	the same on every node, ways out by `(iso-way)`; a rock is `Iso-rock`
 	of `lib/mesh/rock.inc`. An app keeps its own shapes, never its own
-	copy of these. `math/test_iso`. Levels of detail of one thing morph,
+	copy of these. `tests/lib/mesh/surface`. Levels of detail of one thing morph,
 	`lib/mesh/morph.inc`: `(mesh-morph fine coarse)` gives each corner its
 	nearest place and normal on the coarser, 13 floats a corner, for the
 	vertex shader to mix toward as it goes further off; the coarsest
 	`:nil`, its own. Levels of a thing that is centred, a baked rock, are
-	all moved by the one middle. `mesh/test_morph`.
+	all moved by the one middle. `tests/lib/mesh/morph`.
 
 *	**Closed curves and their heights:** `lib/math/curve.inc`, control
 	points round a loop, knot or ring, the centripetal spline through
@@ -635,14 +635,14 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	heights round one within a grade, each crossing bumped apart by its
 	clear. Drive's circuits are made of them. `lib/math/` is the maths and
 	the geometry of paths and curves; what makes, loads or shapes a mesh is
-	`lib/mesh/`. `math/test_curve`.
+	`lib/mesh/`. `tests/lib/math/curve`.
 
 *	**Solids along a line:** `lib/mesh/` path, solid, sweep and check: a
 	section swept along a path's frames, `(sweep-along)`, each face turned
 	by its outward normal, every solid closed and wound right, which
 	`(mesh-edges)` and `(mesh-misturned)` check; an app's furniture is
 	sections and their sweeps, never faces put by hand. Each solid is made
-	by the one chunk that owns its samples. `mesh/test_kit`.
+	by the one chunk that owns its samples. `tests/lib/mesh/sweep`.
 
 *	**Land is filler, it decides nothing:** the track and its furniture
 	decide every edge first; the land only fills between them.

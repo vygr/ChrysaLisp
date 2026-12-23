@@ -381,7 +381,7 @@ Key points:
 *	An app's environment must not hold itself: `(defq app_env (env))` at
 	its top level is a ref of the env in the env, it is never freed, and a
 	task that loads the app and does not run its main, tests/system/
-	test_apps.lisp's, never ends, so the suite hangs there. Hold it weak,
+	tests/system/apps.lisp's, never ends, so the suite hangs there. Hold it weak,
 	`(weak-ref (env))`, and take it by `(obj-ref ...)` as it is used, as a
 	tree's parent is held, or set it `:nil` before the main ends. Telemetry
 	swaps a race's state in and out of its env so, `race-state`.
@@ -637,7 +637,7 @@ Key points:
 		is drawn in the app's own task meanwhile, `:standbys`. The frame
 		that was out when the GPU is set aside is drawn again by the CPU
 		at once: an app that draws now and then, the sun's map, waits on
-		that one (2026-12-03, Pi `gpu/test_sun_map` drew an empty map).
+		that one (2026-12-03, Pi `tests/lib/gpu/sun_map` drew an empty map).
 
 	*	**A draw names exactly the pictures its pixel shader declares,**
 		in order. One more than its `deftexture`s and it is not drawn at
@@ -1022,7 +1022,7 @@ Key points:
 	and one gap, the space is made by `gui/font/class.vp`; monospaced text
 	is set in cells by the code that draws it, as `gui/vdu` does. The
 	`fonts/Symbols*.ctf` are made by `symbols` from
-	`lib/font/symbol_set.inc` and `test_symbols` holds them to it: a change
+	`lib/font/symbol_set.inc` and `tests/lib/font/symbol_set` holds them to it: a change
 	that moves them is made again only on the user's word.
 
 *	**Video** is decoded by the platform's hardware, VideoToolbox, VA-API,
@@ -1070,7 +1070,7 @@ Key points:
 	the whole tree, listed their 19,000 files. A change to any of a thing's
 	sources makes it again, as `make` does: a change to a library every
 	child imports remakes all of an app's at its next run, which is right,
-	not a fault (Chris, 2026-12-08). `system/test_cache`.
+	not a fault (Chris, 2026-12-08). `tests/lib/files/cache`.
 	The key is of the sources as they are on disk when the thing is
 	written, not as they were when the child loaded its code: a child
 	still running old code, of an app open while its files are changed,
@@ -1354,7 +1354,7 @@ The launcher, run with `lisp -r (import {tests/scratch/gui_remote.lisp})`:
 	node holds once its apps are closed, not only that the tests pass: an
 	idle GUI node is about 10MB, most of it the backdrop. The figure is
 	`(elem-get (kernel-stats :t) 5)`, the cells in use, never total less
-	available, which moves with the heap blocks. `tests/release/test_app_leaks.lisp`
+	available, which moves with the heap blocks. `tests/release/app_leaks.lisp`
 	opens every app four times on a hidden desktop and fails three rises
 	in a row, each over 4KB. To find one: open the app many times on one
 	desktop, a leak climbs where a cache levels off; run it off the GUI

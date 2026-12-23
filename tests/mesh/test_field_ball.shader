@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; A field for tests/mesh/test_field.lisp: a ball so big about 0, a
+; A field for tests/lib/mesh/field.lisp: a ball so big about 0, a
 ; dent taken out of it by a buffer of balls, x y z r each.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 

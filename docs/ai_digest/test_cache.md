@@ -1,30 +1,81 @@
-# The Tests Are A Cache Of Results
+# The Tests Are Assurance
 
-The unit tests, `tests/<category>/test_<name>.lisp`, are run with the `tests`
-command, and their results are kept. A module is run again only when
-something it stands on has changed. In Chris's words, "view the tests as a
-cache of results, when those results go invalid we rerun that level of the
-cache and its effects ripple out".
+A test module is in the business of assurance: it holds a source file to all
+that file is to do. The unit tests are run with the `tests` command, what
+they find is kept, and a module is run again only when the assurance it gives
+has gone. Three words, Chris's, 2026-12-23, and they are not the same thing:
+
+* **Dependency.** A file depends on every file it names.
+
+* **Assurance.** A module gives it, to a file, or to several.
+
+* **Coverage.** A file has it, if a module assures it and has passed since
+  the file last changed.
+
+A change to a file voids its coverage. The modules that assure it are run,
+and when they pass it is covered again, so nothing else that depends on it
+has any reason to run: it is as a proof, what is proven once is not proven
+again by all that relies on it. This is less than a proof, but the tree of
+what is to be done again is the same.
+
+A file that no module assures has nothing to say it still holds. A change to
+it runs every module that depends on it.
 
 ```code
 tests
-Modules: 85, 2 run, 83 as they were
-Passed: 4112
-Failed: 0
+Modules: 268, 1 run, 267 as they were
 ```
 
-So the test of a change is as big as the change. An edit to a library runs
-the modules that use it. An edit to what is under everything, the boot
-image, runs them all. An edit to a doc runs only the modules that read
-docs, `test_apps` and those that name it.
+So the test of a change is the test of the file that was changed, whatever is
+built on that file. `tests -a` puts all of it aside and does it all again.
 
 ```image
 docs/diagrams/test_cache.cwb
 ```
 
+## What A Module Assures
+
+The name says it. `tests/` is laid out as the tree is, and a module has the
+name of what it assures:
+
+* `tests/lib/math/bsp.lisp` assures `lib/math/bsp.inc`. A name is of
+  every file there is of that name, `.inc` `.vp` `.lisp` and `.shader`, as
+  they are the parts of one thing.
+
+* `tests/class/pmap.lisp` has the name of a folder, and assures the
+  files in `class/pmap/`, not those of a folder in it.
+
+* `tests/class/lisp/root_traps.lisp` assures `class/lisp/root.inc`. What
+  comes after a `_` is a part of the same, so a file can have several
+  modules. The longest name there is a file of is the one, so `service/source/app_impl`
+  is of `app_impl` and not a part of `app`.
+
+* A module that does hold another file to all it is to do says so, in a line
+  of its own: `;assures lib/crypto/hkdf class/fixed`. A name there that is of
+  no file is a failure of the run.
+
+A file with no module is not covered. Nothing has to be said for that to be
+so. A module can also be the one word `:t`, and its file is taken as covered
+with nothing to hold it to, or the one word `:nil`, which is as no module.
+
+The rest, `tests/system/` and `tests/solo/`, are of the system as a whole and
+assure no one file, unless a line of theirs says so. They run when they, or a file with no
+coverage that they depend on, change. `tests/release/` runs with `-a` alone.
+
+## How Good The Coverage Is
+
+That is not asked here. Whether a module gets to every path and edge of its
+file is what a tool for the analysis of coverage would say, and what it says
+is how to make the module better. A module that misses a fault is a module to
+improve, never a reason to run others.
+
+It can be wrong: a file changed, its own module changed with it, and what was
+built on the way it used to be is not run. `tests -a`, before a release, is
+what finds that.
+
 ## What A Module Stands On
 
-* The module itself.
+Itself, the files it assures, and what it depends on that is not covered:
 
 * Every file it imports or includes, and every file they do.
 
@@ -48,15 +99,11 @@ docs/diagrams/test_cache.cwb
   of `sys/`, `class/`, `gui/` and `service/` and all they include, and what
   builds it, `lib/asm`, `lib/trans` and `lib/boot`; the host programs; the
   Lisp every task starts with, `class/lisp/root.inc`; and the suite itself,
-  `tests/suite.inc` and
-  `cmd/tests.lisp`, with all they import.
+  `tests/suite.inc` and `cmd/tests.lisp`, with all they import.
 
-The native code of a library or an app is in the boot image too, but only
-what calls it stands on it. A change to the core's VP is a change to what is
-under everything; a change to a library's or an app's is not. A
-change to the AES block of `lib/crypto/lisp.vp` runs `test_gcm` and
-`test_tls`, `test_suite_cache`, which reads that file, and what else reaches
-it, `lib/net/` and the apps, not every module.
+The way down stops at a file another module assures: not that file, nor what
+is under it by way of it. What is under it and not covered, a native it alone
+calls, is stood on by the module that assures it.
 
 It is the source that is hashed, not the boot image, so a change that is
 not yet built is tested on the native code that is: build first, as
@@ -77,24 +124,31 @@ it.
 running. So each machine has its own, and so has the VP64 emulator. It is
 not in git.
 
-A line for each file that was looked at, when it was changed, a hash of it,
-SHA-256, and what it names. A file is read again only when it has changed.
-And a line for each module, a hash of the hashes of all it stands on, and
-its counts.
+Each run has a number, one more than the last. A line for each file that was
+looked at has its time, a hash of it, SHA-256, the run its content was last
+seen to change in, and what it names. A file is read again only when its time
+is not what it was. And a line for each module has the run it last passed in,
+its counts and how long it took.
 
-A module is run if it has no line, or the hash it would have now is not the
-one on its line. A module that fails keeps its line with `-` for its hash,
-so it is run every time till it passes, and the reason given is that it
-failed. The counts of a module that is not run are added to
-the summary as they were.
+A module is run if it has no line, or a file it stands on has changed in a
+later run than the one it passed in, and the reason given is which file. A
+module that fails has -1 for its run, so it is run every time till it passes.
+The counts of a module that is not run are added to the summary as they were.
+
+So a module that is added, or a file that gets its first, makes no other run:
+the others stand on less than they did, and none of it has changed.
+
+`system/clean`, that `check` finds nothing wrong in any file, does the
+same a file at a time: it keeps which files it has proved, `(test-unproven)`
+and `(test-proven)`, and looks only at those that have changed since, or at
+all of them if `check` has.
 
 It is the content that is hashed, not the time, but for a file of more
 than 16 MB, a film or a store, which is taken as its time and its length,
 `+test_file_most`. A boot image built again
 from the same source is the same boot image, and a file changed and changed
-back, with no run of the tests between, is as it was. Only the last result
-of a module is kept, so if the tests were run on the change, they are run
-again on the change back.
+back, with no run of the tests between, is as it was. If the tests were run
+on the change, they are run again on the change back.
 
 ## The Options
 
@@ -102,7 +156,11 @@ again on the change back.
 
 * `tests -m gpu`, the same, of the modules with `gpu` in their path.
 
-* `tests -s`, list what would be run, and run none.
+* `tests -s`, list what would be run, and why, and run none.
+
+* `tests -u`, list the files with no coverage, how long a change to each
+  takes to test and how many modules that is, the longest first: which file
+  to give a module next.
 
 * `tests -a`, run every module whatever the cache has.
 
@@ -156,9 +214,10 @@ them at once and each does only what it must.
 
 `tests/suite.inc`. `(test-file-scan file text)` is what a file names,
 `(test-file-info file)` what is known of a file, `(test-stands-on files)`
-all that files stand on, `(test-base)` what is under every module,
-`(test-key module base)` the hash of a module, and `(run-suite)` does the
-rest. `tests/system/test_suite_cache.lisp` tests them.
+all that files stand on, `(test-cover-of module)` what a module assures,
+`(test-base)` what is under every module, `(test-latest files)` the last run
+any of them changed in, and `(run-suite)` does the
+rest. `tests/system/suite_cache.lisp` tests them.
 
 ## The Lint
 

@@ -3963,7 +3963,7 @@ What is on another node can not be asked if it is still there, so a
 listener says so again before `+audio_lease`, 5s, is out, and a stream not
 written to for that long is closed. A desktop that is never seen,
 `-hidden`, hears a tone of 440 a second and no device, for the tests,
-`tests/release/test_audio_mic.lisp`. The `mic` command listens, says what it
+`tests/release/audio_mic.lisp`. The `mic` command listens, says what it
 heard, and writes it to a `.wav` or plays it back. On macOS the program the
 host runs under, the terminal, has to be let use the microphone.
 

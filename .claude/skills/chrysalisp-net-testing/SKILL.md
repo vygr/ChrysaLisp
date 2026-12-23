@@ -17,14 +17,14 @@ Find the task below and read that section in full before acting.
 *	**[1. Network Test Inventory in `tests/net/`](#1-network-test-inventory-in-testsnet)**
 	What each network test is, how it runs, and what it covers.
 
-*	**[2. In-Process Unit Tests (`test_url.lisp`, `test_json.lisp`)](#2-in-process-unit-tests-test_urllisp-test_jsonlisp)**
+*	**[2. In-Process Unit Tests (`tests/lib/net/url.lisp`, `tests/lib/net/json.lisp`)](#2-in-process-unit-tests-testslibneturllisp-testslibnetjsonlisp)**
 	The URL and JSON tests that run inside the normal suite.
 
 *	**[3. Automated Single-Machine Loopback Test (`test_loopback.sh`)](#3-automated-single-machine-loopback-test-test_loopbacksh)**
 	Two instances on one machine joined by a TCP link. How it works and how to
 	run it.
 
-*	**[4. Multi-Machine Cluster Diagnostic Tool (`test_cluster.lisp`)](#4-multi-machine-cluster-diagnostic-tool-test_clusterlisp)**
+*	**[4. Multi-Machine Cluster Diagnostic Tool (`tests/net/cluster.lisp`)](#4-multi-machine-cluster-diagnostic-tool-testsnetclusterlisp)**
 	Checking a live cluster across machines on the LAN.
 
 *	**[5. Driving Another Machine (`remote_onslaught.lisp`)](#5-driving-another-machine-remote_onslaughtlisp)**
@@ -49,23 +49,23 @@ The `tests/net/` directory contains three categories of network tests:
 
 | Category | File(s) | Execution Mode | Scope |
 | :--- | :--- | :--- | :--- |
-| **Unit Test Suite** | `test_url.lisp`, `test_json.lisp` | Standard test suite (`tests`) | In-process URL & JSON parsing |
+| **Unit Test Suite** | `tests/lib/net/url.lisp`, `tests/lib/net/json.lisp` | Standard test suite (`tests`) | In-process URL & JSON parsing |
 | **Loopback Link** | `test_loopback.sh` (`srv_loopback.lisp`, `cli_loopback.lisp`) | `./tests/net/test_loopback.sh` | Single-machine multi-instance TCP link |
-| **Cluster Diagnostic** | `test_cluster.lisp` | `./run_tui.sh -f -s tests/net/test_cluster.lisp` | Physical LAN multi-machine cluster probe |
+| **Cluster Diagnostic** | `tests/net/cluster.lisp` | `./run_tui.sh -f -s tests/net/cluster.lisp` | Physical LAN multi-machine cluster probe |
 
 ---
 
-## 2. In-Process Unit Tests (`test_url.lisp`, `test_json.lisp`)
+## 2. In-Process Unit Tests (`tests/lib/net/url.lisp`, `tests/lib/net/json.lisp`)
 
-These modules are part of the ChrysaLisp test suite, found automatically like any `tests/<category>/test_*.lisp` file:
+These modules are part of the ChrysaLisp test suite, found automatically as every module is:
 
-*	`test_url.lisp`: Tests URL encoding, decoding, path splitting, hex-escaping, and query parameter extraction.
+*	`tests/lib/net/url.lisp`: Tests URL encoding, decoding, path splitting, hex-escaping, and query parameter extraction.
 
-*	`test_json.lisp`: `json-parse` of scalars, escapes, arrays, objects and nested ones; `json-stringify`; parsing from a stream; `json-to-tre`/`json-from-tre`.
+*	`tests/lib/net/json.lisp`: `json-parse` of scalars, escapes, arrays, objects and nested ones; `json-stringify`; parsing from a stream; `json-to-tre`/`json-from-tre`.
 
 ### Running via Test Harness
 
-Name the two to run just them, `tests tests/net/test_url.lisp tests/net/test_json.lisp`. From the host shell, `-m net` runs every module with `net` in its path, these and seven more:
+Name the two to run just them, `tests tests/lib/net/url.lisp tests/lib/net/json.lisp`. From the host shell, `-m net` runs every module with `net` in its path, these and seven more:
 ```bash
 echo "tests -m net" | ./run_tui.sh -f
 ```
@@ -110,13 +110,13 @@ A successful run terminates with:
 
 ---
 
-## 4. Multi-Machine Cluster Diagnostic Tool (`test_cluster.lisp`)
+## 4. Multi-Machine Cluster Diagnostic Tool (`tests/net/cluster.lisp`)
 
 Inspects and verifies a live multi-machine ChrysaLisp cluster across local and remote physical machines over the local network (LAN).
 
 ### How It Works
 
-`tests/net/test_cluster.lisp`:
+`tests/net/cluster.lisp`:
 
 1. **Starts `@Net` Service**: Checks `(mail-enquire "@Net,")` and automatically launches `(open-child "service/net/app.lisp" +kn_call_run)` if not already active.
 
@@ -136,12 +136,12 @@ Test under **both** native host and VP64 emulator modes:
 
 *	**Native Host Execution:**
 	```bash
-	./run_tui.sh -f -s tests/net/test_cluster.lisp
+	./run_tui.sh -f -s tests/net/cluster.lisp
 	```
 
 *	**VP64 Emulator Mode (`-e`):**
 	```bash
-	./run_tui.sh -e -f -s tests/net/test_cluster.lisp
+	./run_tui.sh -e -f -s tests/net/cluster.lisp
 	```
 
 A successful run terminates with:

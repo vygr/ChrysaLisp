@@ -1,6 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; A mesh's vertices, as mesh_vertex.shader but lit the same however far,
-; for tests/gpu/test_reversed.lisp: its depth -1 near to 1 far.
+; for tests/lib/gpu/render_reversed.lisp: its depth -1 near to 1 far.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (definput :mat4 model lens)

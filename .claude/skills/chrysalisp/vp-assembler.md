@@ -822,7 +822,7 @@ label.
 	bytes of strings: a wrong argument took an M4 node down, `Illegal
 	instruction`, and every VP64 node that translated it said `VP64
 	UNALIGNED lib/trans/vp64 +858`, 2026-11-23.
-	`tests/system/test_code_place.lisp` looks at every function of
+	`tests/system/code_place.lisp` looks at every function of
 	`obj/vp/` for it.
 
 *	Nothing of ours shows a misaligned load or store but `./run_tui.sh

@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; A flat thing for the sun's map, for test_sun_map.lisp: its corners
+; A flat thing for the sun's map, for lib/gpu/sun_map.lisp: its corners
 ; across and up the map, at one depth from the sun, which the sun's view
 ; there is, as lib/gpu/shaders/sun_depth.shader wants it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

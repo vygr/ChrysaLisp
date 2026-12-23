@@ -182,13 +182,13 @@ why. Views and triggers are kept as they are, and never run.
 
 ## Tests
 
-`tests/db/test_sqlite.lisp` holds the format to files the host's `sqlite3`
+`tests/lib/sqlite/format.lisp` holds the format to files the host's `sqlite3`
 made, `tests/db/data/kinds.db`, every kind of value, and `big.db`, a unique
 key, an index DESC, a WITHOUT ROWID table, overflow and a freelist: read,
-rebuilt and read back the same. `tests/db/test_sqlite_api.lisp` the API:
+rebuilt and read back the same. `tests/lib/sqlite/sqlite_api.lisp` the API:
 a change's pages, a table dropped and its pages taken again, a commit cut
 short with all its pages written and with half, played back to the file it
 was byte for byte, and `tests/db/data/hot.sqlite` with `hot.journal`, a
 transaction `sqlite3` left cut short after its cache spilled to the file,
-played back. `tests/db/test_sqlite_sql.lisp` the SQL, its SELECTs each
+played back. `tests/lib/sqlite/sql.lisp` the SQL, its SELECTs each
 giving the rows `sqlite3` gave for the same table.

@@ -308,7 +308,7 @@
 	;rows of x, t a nums of 64 for the rows by K: t x v is row v of c dot
 	;K x, and pixel y x is 128 and K y dot t x, by 2^20. The plain form,
 	;every product of every sum: a picture is read with jpg-idct-blocks,
-	;which leaves out those of a 0, and tests/system/test_jpg.lisp holds
+	;which leaves out those of a 0, and tests/lib/image/jpg.lisp holds
 	;that to this
 
 	(structure slot 0

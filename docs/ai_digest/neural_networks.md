@@ -37,8 +37,8 @@ kernels, what each does to the sums and why it was the one chosen.
 * `apps/science/digits/`, the app, `child.lisp` a child of its farm and
   `gpu.lisp` the task that drives the GPU.
 
-* `tests/math/test_nn.lisp`, `test_nn_shape.lisp`, `test_nn_rl.lisp` and
-  `tests/gpu/test_nn_gpu.lisp`: the gradients against the slope of the
+* `tests/lib/nn/model.lisp`, `tests/lib/nn/shape.lisp`, `tests/lib/nn/rl.lisp` and
+  `tests/lib/nn/gpu.lisp`: the gradients against the slope of the
   loss, shapes changed as they were, PPO, and the GPU against the Lisp.
 
 ## A model from a description
@@ -99,7 +99,7 @@ d'[k]     = slope(a'[k]) * sum over j of d[j] W[j][k]
 ```
 
 The gradients are summed over a batch, and the params moved down them, by
-the rate over the batch. `test_nn` checks each gradient against the slope of
+the rate over the batch. `tests/lib/nn/model` checks each gradient against the slope of
 the loss, worked out by moving each weight a little.
 
 ## The vector operations

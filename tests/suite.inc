@@ -6,9 +6,10 @@
 ; Or host shell: echo "tests" | ./run_tui.sh -f
 ; See 'tests -h' for the options.
 
-; A test module is any tests/<category>/test_<name>.lisp file. It is found
-; automatically, and runs as top level code in an environment of its own, so
-; nothing it defines is seen by the next module.
+; A test module is any .lisp in the folders of tests/ that hold them,
+; +test_roots, but for a data/ folder's. It is found automatically, and runs
+; as top level code in an environment of its own, so nothing it defines is
+; seen by the next module.
 
 ; The modules run in parallel, in batches of -j modules to a task, farmed
 ; out over the nodes. The default is one. A module can so make no use of
@@ -17,26 +18,55 @@
 ; service tests do through its history, must be in the one module.
 ; A -j larger than the number of modules runs them all in the one task.
 
-; The results are a cache. What a module gave is kept, with a hash of all
-; it stands on, and while that hash is the same the module is not run
-; again, its counts are taken from the cache. What it stands on is the
-; module, every file it imports and they import, every file any of them
-; names, a shader or an app say, every command they run, and under them all
-; the boot image, the host programs and the Lisp every task starts with. So
-; a change runs again just what stands on it, a change to a library its
-; own tests, a change to the boot image all of them. 'tests -a' runs them
-; all whatever the cache has, which is what a release is tested with.
+; Three things decide what is run. A file is a dependency of what names it.
+; A module assures the file it has the name of: tests/ is laid out as the
+; tree is, and tests/lib/math/vector.lisp assures lib/math/vector, all
+; there is of that name, .inc .vp .lisp and .shader. One that has the name
+; of a folder, tests/class/num.lisp, assures the files in class/num/.
+; More after a _ is a part of the same, tests/lib/math/vector_edges.lisp, so a file
+; can have several modules. One that assures others too says so in a line,
+; ;assures lib/crypto/hkdf class/fixed
+; and to assure it is to hold it to all it is to do. And a file that a
+; module assures is covered. A change to a file voids its cover, so what
+; assures it is run, and once that has passed the file is covered again:
+; nothing else that stands on it is run, as what is proven once is not
+; proven again by all that relies on it. A file that no module assures has
+; nothing to say it still holds, so a change to it runs all that stands on
+; it, by way of any other file no module assures. A module can be the one
+; word :t, its file is taken as covered with nothing to hold it to, or the
+; one word :nil, which is as no module: the file is never covered. Under them all are the
+; host programs, the core's native code and the Lisp every task starts
+; with, those of them that are not covered. 'tests -u' lists what has no
+; cover, what costs most first. How good the cover is, whether a module
+; gets to every path and edge of its file, is not asked here: a module that
+; misses something is a module to improve, not a reason to run others.
+; What a module gave is kept, with the run it was in, and with each file
+; the run its content was last seen to change in: a module is run if one of
+; the files it stands on has changed since. 'tests -a' runs them all
+; whatever is kept, which is what a release is tested with.
 
+(import "lib/class/struct.inc")
 (import "lib/files/files.inc")
 (import "lib/task/pipe.inc")
 (import "lib/task/cmd.inc")
 (import "lib/crypto/sha256.inc")
 (import "lib/text/searching.inc")
 
+;what is known of a file: when it was changed, a hash of what is in it, the
+;files it names, the run its content was last seen to change in, and, of a
+;module, the files it says it assures
+(enums +test_file 0
+	(enum age hash names changed assures))
+;what is kept of a module: the run it last passed in, -1 if it failed the
+;last time, what it counted, and how long it took, ms
+(enums +test_kept 0
+	(enum ran passes failures skips ms))
+
 (defq *test_passes* 0 *test_failures* 0 *test_skips* 0
 	*test_verbose* :nil *test_frames* :nil *test_module* ""
-	;scripts under tests/ that are named test_ but are not suite modules
-	+test_excludes ''("tests/net/test_cluster.lisp")
+	;the folders of tests/ whose every .lisp is a module: those laid out as
+	;the tree is, and those of the system as a whole
+	+test_roots ''("apps" "class" "cmd" "gui" "lib" "service" "sys" "system" "solo" "release")
 	;the last line a batch's task prints is its counts, and how long a
 	;task may say nothing before a retry. Before it, a line for each
 	;module. The retry is for a node that has gone: a batch that is slow,
@@ -51,6 +81,11 @@
 	;runs, then the folder and the ends of the names it looks at,
 	;(test-files-of)
 	+test_files_of ";stands on the files of "
+	;the start of a line of a module that says what it assures besides what
+	;it has the name of, then their names, (test-assured), and the ends of
+	;the files a name is of
+	+test_assures ";assures "
+	+test_ends ''(".inc" ".vp" ".lisp" ".shader")
 	;with -p a run says how it goes, a line each, for a progress bar or
 	;whatever reads it as it comes: what is to run and why, what was kept,
 	;each module as it starts and as it is done, and when it is over
@@ -72,8 +107,11 @@
 	;as late again. A full run has the machine busy, and a module takes some
 	;times its time alone, not more
 	+test_late_times 3 +test_late_ms 10000 +test_late_unknown 30000
-	;what is known of each file, (age hash names), the counts of each
-	;module that was run, and the commands there are
+	;which run this is, counted from the first that was kept, and the
+	;modules that assure each file, (test-covers-read)
+	*test_serial* 1 *test_covers* (Fmap 101)
+	;what is known of each file, +test_file, the counts of each module
+	;that was run, and the commands there are
 	*test_files* (Fmap 101) *test_done* (Fmap 31) *test_cmds* :nil *test_child* :nil)
 
 ;;;;;;;;;;;
@@ -313,11 +351,14 @@
 
 (defun test-module? (path)
 	; (test-module? path) -> :t | :nil
-	;a module of the suite, tests/<category>/test_<name>.lisp, which no
-	;module stands on: one that names another is not run again for it.
-	;Not the suite's own files, nor the scenes of tests/storage/
-	(and (starts-with "tests/" path) (ends-with ".lisp" path)
-		(starts-with "test_" (slice path (ifn (rfind "/" path) 0) -1))))
+	;a module of the suite, any .lisp in a folder of +test_roots, or in one
+	;in it, but for what is in a data/ folder, a child a module starts say.
+	;No module stands on one: one that names another is not run again for
+	;it. Not the suite's own files, nor what tests/net/ and tests/storage/
+	;hold, which modules or a hand start
+	(defq parts (split path "/"))
+	(and (ends-with ".lisp" path) (> (length parts) 2) (eql (first parts) "tests")
+		(find (second parts) +test_roots) (not (find "data" parts)) :t))
 
 (defun test-file-scan (file text)
 	; (test-file-scan file text) -> paths
@@ -367,12 +408,66 @@
 (defq +test_file_most 16777216
 	;the rules of what a file names, (test-file-scan): when they change,
 	;what a cache made by others says a file names is not kept
-	+test_scan_version "6")
+	+test_scan_version "7")
+
+(defun test-assured (text)
+	; (test-assured text) -> names
+	;what a module says it assures besides what it has the name of, any
+	;number of names to a line that starts +test_assures, any number of
+	;lines. A module that is the one word :nil assures nothing, and that is
+	;what is given back
+	(reduce (lambda (out line)
+			(cond
+				((eql line ":nil") (push out line))
+				((starts-with +test_assures line)
+					(each (# (if (nempty? %0) (push out %0)))
+						(split (slice line (length +test_assures) -1) " "))))
+			out)
+		(split text "\n") (list)))
+
+(defun test-named (name)
+	; (test-named name) -> paths
+	;the source files a name is of: lib/math/vector is of vector.inc and
+	;any other of +test_ends there is, and if there is none, the name of a
+	;folder is of the files in it, not of those in a folder of it
+	(defq out (filter (# (/= (age %0) 0)) (map (# (cat name %0)) +test_ends)))
+	(and (empty? out) (defq stat (pii-fstat name)) (folder-mode? (third stat))
+		(each! (lambda (file type)
+				(and (eql type "f") (some (# (ends-with %0 file)) +test_ends) (push out (cat name "/" file))))
+			(unzip (split (pii-dirlist name) ",") 2)))
+	out)
+
+(defun test-name-of (module)
+	; (test-name-of module) -> paths
+	;the source files a module has the name of. What is after the last _ is
+	;left off till there are some: service/source/app_impl is of app_impl if there is
+	;one, and not a part of app
+	(defq at (rfind "/" module) folder (slice module (const (length "tests/")) at) files (list)
+		name (slice module at (const (dec (neg (length ".lisp"))))))
+	(while (and name (empty? (setq files (test-named (cat folder name)))))
+		(setq name (if (defq cut (rfind "_" name)) (slice name 0 (dec cut)))))
+	files)
+
+(defun test-includes (file text)
+	; (test-includes file text) -> paths
+	;the files a VP file includes, those that are there
+	(defq out (list))
+	(each (lambda (line)
+			(when (find "\q" line)
+				(defq pieces (split line "\q"))
+				(each! (lambda (piece)
+						(when (ends-with "(include " (elem-get pieces (dec (!))))
+							(defq name (catch (path-to-absolute piece file) :nil))
+							(and name (/= (age name) 0) (not (find name out)) (push out name))))
+					(list pieces) 1)))
+		(split text "\n"))
+	out)
 
 (defun test-file-info (file)
-	; (test-file-info file) -> (age hash names)
-	;what is known of a file. It is read only if it has changed since it
-	;was last looked at
+	; (test-file-info file) -> +test_file record
+	;what is known of a file. It is read only if its time is not what it
+	;was when it was last looked at, and has changed only if what is in it
+	;is not the same
 	;a native function, file#name, is its file's age and its own block
 	(defq hash_at (find "#" file) double (if hash_at (slice file 0 hash_at) file)
 		info (. *test_files* :find file) now (age double))
@@ -384,27 +479,81 @@
 			text (cond
 				(hash_at (test-native-text double (slice file (inc hash_at) -1)))
 				((> size +test_file_most) (cat (str now) " " (str size)))
-				((ifn (load file) ""))))
-		(. *test_files* :insert file (setq info (list now (test-hex (sha256 text))
+				((ifn (load file) "")))
+			text_hash (test-hex (sha256 text)))
+		(. *test_files* :insert file (setq info (list now text_hash
 					;a native stands on what its file includes too, the macros
 					;that make its code may be in a .inc beside it
-					(if (or hash_at (ends-with ".lisp" file) (ends-with ".inc" file))
-						(test-file-scan file text) (list))))))
+					(cond
+						((or hash_at (ends-with ".lisp" file) (ends-with ".inc" file)) (test-file-scan file text))
+						((ends-with ".vp" file) (test-includes file text))
+						((list)))
+					(if (and info (eql text_hash (second info))) (elem-get info +test_file_changed) *test_serial*)
+					(if (test-module? file) (test-assured text) (list))))))
 	info)
 
-(defun test-stands-on (files)
-	; (test-stands-on files) -> files
-	;the files, and every file they name, and those name
+(defun test-cover-of (module)
+	; (test-cover-of module) -> paths
+	;every source file a module assures: what it has the name of, and what
+	;it says besides
+	(defq says (elem-get (test-file-info module) +test_file_assures))
+	(if (find ":nil" says) (list)
+		(reduce (lambda (out name) (each (# (unless (find %0 out) (push out %0))) (test-named name)) out)
+			says (test-name-of module))))
+
+(defun test-modules (&optional pattern)
+	; (test-modules [pattern]) -> paths
+	;all the suite modules, sorted, those with pattern in the path if given
+	(sort (filter (# (and (test-module? %0) (or (not pattern) (found? %0 pattern))))
+			(files-all "tests" '(".lisp")))))
+
+(defun test-covers-read ()
+	; (test-covers-read) -> ((module file) ...)
+	;which modules assure each file, of every module of the suite, not only
+	;those that are to be run. One of tests/release/ assures nothing, it is
+	;run for a release and at no other time. Gives back what is said to be
+	;assured and is of no file
+	(setq *test_covers* (Fmap 101))
+	(defq gone (list))
+	(each (lambda (module)
+			(each (lambda (file)
+					(if (defq mods (. *test_covers* :find file)) (push mods module)
+						(. *test_covers* :insert file (list module))))
+				(test-cover-of module))
+			(each (# (and (nql %0 ":nil") (empty? (test-named %0)) (push gone (list module %0))))
+				(elem-get (test-file-info module) +test_file_assures)))
+		(filter (# (not (starts-with "tests/release/" %0))) (test-modules)))
+	gone)
+
+(defun test-covered? (file &optional module)
+	; (test-covered? file [module]) -> :t | :nil
+	;does a module other than this one assure the file. Then this one does
+	;not stand on it, nor on what is under it. A native, file#name, is
+	;covered by itself or with all of its file. What this one assures it
+	;does stand on, whatever others assure it too
+	(defq mods (or (. *test_covers* :find file)
+			(if (defq hash_at (find "#" file)) (. *test_covers* :find (slice file 0 hash_at)))))
+	(and mods (not (find module mods)) :t))
+
+(defun test-stands-on (files &optional module)
+	; (test-stands-on files [module]) -> files
+	;the files, and every file they name, and those name, but none that
+	;another module assures, nor any by way of one
 	(defq at 0)
 	(while (< at (length files))
-		(each (# (unless (find %0 files) (push files %0)))
+		(each (# (unless (or (find %0 files) (test-covered? %0 module)) (push files %0)))
 			(third (test-file-info (elem-get files at))))
 		(setq at (inc at)))
 	(sort files))
 
-(defun test-hash-of (files)
-	;the names and the hashes of files, one after another
-	(apply (const cat) (map (# (cat %0 (second (test-file-info %0)))) files)))
+(defun test-latest (files)
+	; (test-latest files) -> (serial file)
+	;the run the latest change to any of these files was seen in, and which
+	;of them that is
+	(reduce (lambda (best file)
+			(if (> (defq changed (elem-get (test-file-info file) +test_file_changed)) (first best))
+				(list changed file) best))
+		files (list 0 "")))
 
 (defun test-core ()
 	; (test-core) -> paths
@@ -421,37 +570,37 @@
 			(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0))
 				(cat (files-all "lib/asm" '(".inc" ".lisp")) (files-all "lib/trans" '(".inc" ".lisp")) (files-all "lib/boot" '(".inc" ".lisp")))))
 		at 0)
+	(setq files (filter (# (not (test-covered? %0))) files))
 	(while (< at (length files))
 		(defq file (elem-get files at))
-		(each (lambda (line)
-				(when (find "\q" line)
-					(defq pieces (split line "\q"))
-					(each! (lambda (piece)
-							(when (ends-with "(include " (elem-get pieces (dec (!))))
-								(defq name (catch (path-to-absolute piece file) :nil))
-								(and name (/= (age name) 0) (not (find name files)) (push files name))))
-						(list pieces) 1)))
-			(split (ifn (load file) "") "\n"))
+		(each (# (unless (or (find %0 files) (test-covered? %0)) (push files %0)))
+			(test-includes file (ifn (load file) "")))
 		(setq at (inc at)))
 	(sort files))
 
 (defun test-base ()
-	; (test-base) -> str
-	;what every module stands on: the core's native code by its source, the
-	;host programs, the Lisp every task starts with, and the suite itself
-	;with all that it imports, which a module can call. Not the boot image
-	;as a whole: a library's native code is in it too, and a change to that
-	;is a change to what calls it, not to everything
-	(test-hash-of (cat
-			(test-core)
-			(sort (files-all (slice (load-path) 0 -2) '("chrysalisp" "chrysalisp.exe")))
-			(test-stands-on (list "class/lisp/root.inc" "tests/suite.inc" "cmd/tests.lisp")))))
+	; (test-base) -> paths
+	;what every module stands on, those files of it no module assures: the
+	;core's native code by its source, the host programs, the Lisp every
+	;task starts with, and the suite itself with all that it imports, which
+	;a module can call. Not the boot image as a whole: a library's native
+	;code is in it too, and a change to that is a change to what calls it,
+	;not to everything
+	(reduce (# (if (find %1 %0) %0 (push %0 %1)))
+		(cat (sort (files-all (slice (load-path) 0 -2) '("chrysalisp" "chrysalisp.exe")))
+			(test-stands-on (filter (# (not (test-covered? %0)))
+				'("class/lisp/root.inc" "tests/suite.inc" "cmd/tests.lisp"))))
+		(test-core)))
 
 (defun test-tree-files ()
 	; (test-tree-files) -> paths
-	;every source file of the tree, not what tests leave in tests/scratch
-	(filter (# (not (starts-with "tests/scratch/" %0)))
-		(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0)) (files-all "." '(".lisp" ".inc" ".vp")))))
+	;every source file of the tree and every doc, not what tests leave in
+	;tests/scratch, nor the docs of deps/, other projects', nor of usr/, a
+	;user's own, a chat's log among them
+	(filter (# (nor (starts-with "tests/scratch/" %0) (starts-with "deps/" %0)
+			(and (starts-with "usr/" %0) (ends-with ".md" %0))))
+		(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0))
+			(files-all "." '(".vp" ".inc" ".lisp" ".shader" ".md")))))
 
 (defun test-files-of (text)
 	; (test-files-of text) -> paths
@@ -470,65 +619,112 @@
 
 (defun test-module-files (module)
 	; (test-module-files module) -> paths
-	;all a module stands on: what it names, (test-stands-on); every
-	;source file if it looks at them all, check run over the tree, said
-	;in a line of its own, +test_whole_tree; and the files of the folders
-	;it looks through, (test-files-of)
-	(defq text (ifn (load module) "") files (test-stands-on (list module)))
+	;all a module stands on: what it assures, what it names that no other
+	;module does, (test-stands-on); every source file if it looks at them
+	;all, said in a line of its own, +test_whole_tree; and the files of the
+	;folders it looks through, (test-files-of)
+	(defq text (ifn (load module) "")
+		files (test-stands-on (cat (list module) (test-cover-of module)) module))
 	(if (found? text +test_whole_tree) (setq files (cat files (test-tree-files))))
 	(cat files (test-files-of text)))
 
-(defun test-key (module base)
-	; (test-key module base) -> str
-	;the hash of all a module stands on, (test-module-files), so a change
-	;to any of it runs it again
-	(test-hex (sha256 (cat base (test-hash-of (test-module-files module))))))
+(defun test-paths-text (files)
+	; (test-paths-text files) -> str
+	;a list of paths as the cache keeps it, a - for none, never nothing
+	;between two tabs
+	(if (empty? files) "-" (join files " ")))
+
+(defun test-paths (text)
+	; (test-paths text) -> paths
+	;and as it was, (test-paths-text)
+	(if (eql text "-") (list) (split text " ")))
 
 (defun test-cache-load ()
 	; (test-cache-load) -> fmap
 	;what was kept, of the files to *test_files*, and of the modules as a
-	;map of (key passes failures skips [ms]), ms how long it took to run
-	(defq kept (Fmap 31) tab "\t"
+	;map of +test_kept records. This run is the one after the last kept.
+	;What was kept by other rules says only how long a module took
+	(defq kept (Fmap 31) tab "\t" serial 0
 		lines (split (ifn (load (test-cache-path)) "") "\n")
-		scans (some (# (if (starts-with (cat "V" tab) %0) (eql (slice %0 2 -1) +test_scan_version))) lines))
+		same (some (# (if (starts-with (cat "V" tab) %0) (eql (slice %0 2 -1) +test_scan_version))) lines))
 	(each (lambda (line)
-			(defq fields (split line tab))
+			(defq fields (split line tab) kind (first fields))
 			(cond
-				((and scans (eql (first fields) "F") (>= (length fields) 4))
-					(. *test_files* :insert (second fields) (list (str-to-num (third fields))
-							(elem-get fields 3) (if (> (length fields) 4) (split (elem-get fields 4) " ") (list)))))
-				((and (eql (first fields) "M") (<= 6 (length fields) 7))
-					;the key, then the three counts and the time, into the one list
+				((and same (eql kind "S")) (setq serial (str-to-num (second fields))))
+				((and same (eql kind "F"))
+					(bind '(& file mtime text_hash changed names assures) fields)
+					(. *test_files* :insert file (list (str-to-num mtime) text_hash
+							(test-paths names) (str-to-num changed) (test-paths assures))))
+				((and (eql kind "M") (<= 6 (length fields) 7))
+					;the counts and the time, into the one list
 					(. kept :insert (second fields)
-						(map! (const str-to-num) (list fields) 3 -1 (list (third fields)))))))
+						(map! (const str-to-num) (list fields) 3 -1
+							(list (if same (str-to-num (third fields)) 0)))))))
 		lines)
+	(setq *test_serial* (inc serial))
 	kept)
 
 (defun test-cache-save (kept)
 	; (test-cache-save kept)
-	(defq lines (list (cat "V" "\t" +test_scan_version)) tab "\t")
+	(defq tab "\t" lines (list (cat "V" tab +test_scan_version) (cat "S" tab (str *test_serial*))))
 	;a file or a module that is gone is not kept
-	(. *test_files* :each (lambda (file (mtime hash names))
+	(. *test_files* :each (lambda (file (mtime text_hash names changed assures))
 			(if (/= mtime 0)
-				(push lines (cat "F" tab file tab (str mtime) tab hash tab (join names " "))))))
+				(push lines (join (list "F" file (str mtime) text_hash (str changed)
+					(test-paths-text names) (test-paths-text assures)) tab)))))
 	(. kept :each (lambda (module entry)
 			(if (/= (age module) 0)
 				(push lines (cat "M" tab module tab (join (map (const str) entry) tab))))))
 	(save (join (sort lines) "\n") (test-cache-path)))
 
+;a module that holds each file of many to the one thing, that check finds
+;nothing in it say, proves it of a file at a time: a file it has proved
+;that has not changed since is not looked at again
+
+(defun test-proofs-path (module)
+	; (test-proofs-path module) -> path
+	;where what a module has proved is kept, beside the cache
+	(cat (load-path) "tests/" (join (split module "/") "_") ".proofs"))
+
+(defun test-unproven (files by)
+	; (test-unproven files by) -> files
+	;those of the files the module that runs has not proved as they are
+	;now, by the file by as it is now, what proves them: all, if that has
+	;changed
+	(defq proved (Fmap 101) lines (split (ifn (load (test-proofs-path *test_file*)) "") "\n"))
+	(if (eql (first lines) (str (age by)))
+		(each! (lambda (line) (. proved :insert line :t)) (list lines) 1))
+	(filter (# (not (. proved :find (cat (str (age %0)) " " %0)))) files))
+
+(defun test-proven (files by)
+	; (test-proven files by)
+	;these, and no others, are proved as they are now
+	(save (join (cat (list (str (age by))) (map (# (cat (str (age %0)) " " %0)) files)) "\n")
+		(test-proofs-path *test_file*)))
+
+(defun test-uncovered (modules kept)
+	; (test-uncovered modules kept) -> ((ms modules file) ...)
+	;each file no module assures, how many modules a change to it runs and
+	;how long those took the last time, the longest first
+	(defq counts (Fmap 101) out (list) base (filter (# (not (test-module? %0))) (test-base))
+		note-file (lambda (file ms)
+			(ifn (defq was (. counts :find file)) (. counts :insert file (list ms 1))
+				(elem-set was 0 (+ ms (first was)))
+				(elem-set was 1 (inc (second was))))))
+	(each (lambda (module)
+			(task-slice)
+			(defq was (. kept :find module) ms (if (and was (> (length was) +test_kept_ms)) (elem-get was +test_kept_ms) 0)
+				files (cat base))
+			(each (# (unless (or (starts-with "tests/" %0) (find %0 files)) (push files %0)))
+				(test-stands-on (list module) module))
+			(each (# (unless (. *test_covers* :find %0) (note-file %0 ms))) files))
+		modules)
+	(. counts :each (lambda (file (ms n)) (push out (list ms n file))))
+	(sort out (# (- (first %1) (first %0)))))
+
 ;;;;;;;;
 ; runner
 ;;;;;;;;
-
-(defun test-modules (&optional pattern)
-	; (test-modules [pattern]) -> paths
-	;all the suite modules, sorted, those with pattern in the path if given
-	(sort (filter (# (and
-					(starts-with "test_" (slice %0 (rfind "/" %0) -1))
-					(not (starts-with "tests/scratch/" %0))
-					(not (find %0 +test_excludes))
-					(or (not pattern) (found? %0 pattern))))
-			(files-all "tests" '(".lisp")))))
 
 ;with leaks, a module that leaves more than this held on its node, once
 ;what a task's end lets go of is let go of, fails, (test-leak-run)
@@ -744,13 +940,15 @@
 	(sort (map (lambda (&ignore) (/ (str-to-num (ifn (mail-read-timeout back 5000000) "0")) 1000)) stop)
 		(# (- %1 %0))))
 
-(defun run-suite (modules &optional verbose frames jobs child all stale watch leaks progress report)
-	; (run-suite modules [verbose frames jobs child all stale watch leaks progress report]) -> :t | :nil
+(defun run-suite (modules &optional verbose frames jobs child all stale watch leaks progress report uncovered)
+	; (run-suite modules [verbose frames jobs child all stale watch leaks progress report uncovered]) -> :t | :nil
 	;run the modules, at most jobs of them to a task. If they all fit in
 	;one batch they run here, one after another. A child is the task of a
 	;batch, it ends with a line of counts in place of the summary.
-	;A module whose result is in the cache, and still stands, is not run,
-	;unless all are asked for. With stale the modules that would be run
+	;A module that has passed, and stands on nothing that has changed
+	;since, (test-module-files), is not run, unless all are asked for. With
+	;uncovered the files no module assures are listed, (test-uncovered),
+	;and none is run. With stale the modules that would be run
 	;are listed and none is. With watch, the longest a task was kept
 	;waiting on each node while the modules ran is said at the end,
 	;(test-watch). With leaks each runs alone, one after another, in a
@@ -762,34 +960,42 @@
 	(setd jobs 1)
 	(setq *test_passes* 0 *test_failures* 0 *test_skips* 0
 		*test_verbose* verbose *test_frames* frames *test_child* child
-		*test_progress* (and progress (not child) (not stale)) *test_t0* (pii-time) *test_ran* 0
+		*test_progress* (and progress (not child) (not stale) (not uncovered)) *test_t0* (pii-time) *test_ran* 0
 		*test_report* (if report (hex-decode report)) *test_checks* (if *test_progress* (mail-mbox)))
-	(defq run modules kept :nil keys (Fmap 31) why (Fmap 31))
+	(defq run modules kept :nil why (Fmap 31))
 	(unless child
 		(setq kept (test-cache-load))
-		(defq base (test-base))
+		;a file that is said to be assured and is not there: it was moved, or
+		;it is misspelt, and what stood on it has nothing said for it
+		(each (lambda ((module file))
+				(setq *test_module* (slice module 6 -6))
+				(test-fail "assures" "a file that is there" file))
+			(test-covers-read))
+		(defq base_latest (test-latest (test-base)))
 		(setq run (filter (lambda (module)
-					(defq key (test-key module base) was (. kept :find module))
-					(. keys :insert module key)
+					(defq was (. kept :find module) latest (test-latest (test-module-files module)))
+					(if (> (first base_latest) (first latest)) (setq latest base_latest))
 					(cond
 						;one in tests/release/ is for a release, -a, and no other run
 						((and (not all) (starts-with "tests/release/" module))
 							(. why :insert module "release") :nil)
-						((and was (not all) (eql (first was) key))
-							(setq *test_passes* (+ *test_passes* (second was))
-								*test_failures* (+ *test_failures* (third was))
-								*test_skips* (+ *test_skips* (elem-get was 3)))
+						((and was (not all) (>= (first was) (first latest)))
+							(setq *test_passes* (+ *test_passes* (elem-get was +test_kept_passes))
+								*test_failures* (+ *test_failures* (elem-get was +test_kept_failures))
+								*test_skips* (+ *test_skips* (elem-get was +test_kept_skips)))
 							(. why :insert module "cached")
 							:nil)
-						;run, with all, or what it stands on has changed, or no
-						;result of it is kept, it was never run, or it failed the last time
+						;run, with all, or no result of it is kept, it was never run,
+						;or it failed the last time, or a file it stands on has
+						;changed since, and which
 						((. why :insert module (cond (all "all") ((not was) "unkept")
-									((eql (first was) "-") "failed") ("changed")))))) modules)))
+									((= (first was) -1) "failed") ((cat "changed " (second latest))))))))
+				modules)))
 	;what is to run, and why, and what is as it was, and how long each
 	;took the last time
 	(when *test_progress*
 		(setq *test_last* (Fmap 31))
-		(when kept (. kept :each (# (if (> (length %1) 4) (. *test_last* :insert %0 (elem-get %1 4))))))
+		(when kept (. kept :each (# (if (> (length %1) +test_kept_ms) (. *test_last* :insert %0 (elem-get %1 +test_kept_ms))))))
 		(setq *test_to_run* (length run))
 		(test-say "plan" (length run) (length (filter (# (eql (. why :find %0) "cached")) modules)) (length modules))
 		(each (lambda (module)
@@ -799,10 +1005,17 @@
 					((eql said "release") (test-say "skipped" module "release"))
 					((test-say "dirty" module said))))
 			modules))
-	(when stale
-		(each (const print) run)
+	(when uncovered
+		(each (lambda ((ms n file)) (print (pad (str (/ ms 1000)) 6) "s " (pad (str n) 4) " " file))
+			(test-uncovered (filter (# (not (starts-with "tests/release/" %0))) modules) kept))
 		(test-cache-save kept)
 		(setq run (list)))
+	(when stale
+		(each (# (print %0 " " (. why :find %0))) run)
+		(test-cache-save kept)
+		(setq run (list)))
+	;what a module has proved of each file goes, if it is to prove it all
+	(and all (not child) (each (# (pii-remove (test-proofs-path %0))) run))
 	;services the modules rely on
 	(unless (or child (empty? run)) (open-child "service/lock/app.lisp" +kn_call_run))
 	;a module in tests/solo/ changes the network, adds a node say, which
@@ -840,21 +1053,21 @@
 					(max +test_retry (* 20000 (ifn (test-usual (list %0)) 0)))))
 			solo))
 	;what ran to its end is kept, and how long it took. What failed is kept
-	;with no key, so it is run again the next time, whatever has changed:
-	;what is kept of it is the time. One that did not run to its end is not
-	(unless (or child stale)
+	;as run in no run, so it is run again the next time, whatever has
+	;changed: what is kept of it is the time. One that did not run to its end is not
+	(unless (or child stale uncovered)
 		(each (lambda (module)
 				(defq counts (. *test_done* :find module))
 				(cond
 					((not counts) (. kept :erase module))
-					((. kept :insert module (cat (list (if (= (second counts) 0) (. keys :find module) "-")) counts)))))
+					((. kept :insert module (cat (list (if (= (second counts) 0) *test_serial* -1)) counts)))))
 			run)
 		(test-cache-save kept))
 	(if frames (setq *stack_frame* :nil))
 	(test-say "end" (test-ms))
 	(cond
 		(child (print +test_counts *test_passes* " " *test_failures* " " *test_skips*))
-		(stale)
+		((or stale uncovered))
 		(:t (if *test_verbose* (print))
 			(print "=== Test Summary ===")
 			(print "Modules: " (length modules)

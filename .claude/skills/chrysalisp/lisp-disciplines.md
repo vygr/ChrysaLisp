@@ -1028,7 +1028,7 @@ sessions, interleaved, against the old code's own spread.
 ## Traps
 
 `docs/ai_digest/lisp_traps.md` is the list of known traps, each pinned by
-`tests/core/test_traps.lisp`. Read it before writing new Lisp, and add a
+`tests/class/lisp/root_traps.lisp`. Read it before writing new Lisp, and add a
 new trap there with its test. Others to know:
 
 *	`(ifn tst then else ...)` runs then when tst is `:nil`: a cache made
@@ -1257,7 +1257,7 @@ new trap there with its test. Others to know:
 *	Run `check` on new or changed Lisp before its first run. It reads paths
 	from stdin, one folder or file at a time: `files <folder> | check -j 40`,
 	or the paths of files and folders as its arguments, any number:
-	`check lib/physics/ tests/math/test_space_field.lisp`. `files` takes one
+	`check lib/physics/ tests/apps/demos/space/field.lisp`. `files` takes one
 	path and an ending, so `files a/ b/` lists a/ ending in b/, nothing.
 	Read all of what check says, never through a `tail`: a finding is a
 	line among the others, and a cut hides it. `check`, `forward` and
@@ -1270,7 +1270,7 @@ new trap there with its test. Others to know:
 
 *	A fault the source text alone would have shown gets a rule in
 	`cmd/check.lisp` in the same change as its fix, with a case in
-	`tests/text/test_tree.lisp`. Only what is decidable from the text, and
+	`tests/lib/text/tree.lisp`. Only what is decidable from the text, and
 	tried on the tree first. A line that does it on purpose carries `;check
 	off`.
 

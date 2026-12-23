@@ -205,7 +205,7 @@ triangle `+mesh_wall` steep or more, an upright, not a slope.
 *	`(mesh-turn verts t stride)`, a triangle's way out by twice its area,
 	`(mesh-flat? verts t stride)`, `(mesh-place verts i stride)`.
 
-`tests/mesh/test_kit.lisp` tests the kit on things made by hand: paths
+`tests/lib/mesh/sweep.lisp` tests the kit on things made by hand: paths
 round a circle, level and on a banked hill, a box and a road with a kerb
 swept closed and wound right, started and ended between samples, a grid
 reduced with its border kept and a bump kept; and each measure on meshes
@@ -347,4 +347,4 @@ with `morph` from 0.6 to 0.95 of the way to where the next level takes
 over, so the finer is wholly the coarser's shape a little before it goes.
 Levels of a thing that is centred, a baked rock, are all moved by the one
 middle. Drive's trees and cars, Space's rocks, Water's stones and weed.
-`tests/mesh/test_morph.lisp`.
+`tests/lib/mesh/morph.lisp`.

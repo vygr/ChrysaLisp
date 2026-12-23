@@ -552,8 +552,8 @@ that the game then plays as any other.
 
 * A pipeline as a command line, as `pipe` commands join.
 
-The tests: `tests/system/test_sound_stages.lisp`, a tone through filters to
-files, with no desktop; `tests/release/test_audio_mic.lisp`, the microphone
+The tests: `tests/lib/audio/stages.lisp`, a tone through filters to
+files, with no desktop; `tests/release/audio_mic.lisp`, the microphone
 and the speaker on a hidden desktop of its own.
 
 ## 10. Summary & Architectural Takeaways

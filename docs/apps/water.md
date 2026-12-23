@@ -120,7 +120,7 @@ and how many sub-frames, AA 4 to AA off, when the GPU draws them.
   read from a table of the cells near the chunk, which `chunk.inc` makes
   the once a chunk, where every place of the grid worked out the same
   nine junctions again, most of the field's time. The field by the table
-  is the field by the hash to the bit, `tests/math/test_water_reef.lisp`.
+  is the field by the hash to the bit, `tests/apps/demos/water_reef.lisp`.
 
 * `chunk.inc` and `child.lisp`: a chunk, the job a child of a `Jobs` farm
   does to make one, kept in `cache/water/` by its place, `lib/files/cache.inc`,

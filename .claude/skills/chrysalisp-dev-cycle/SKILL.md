@@ -71,9 +71,10 @@ marked mandatory apply to every session.
 	start of each system id: your rig, when others' machines are in the
 	mesh. `-x` names platforms never to touch.
 
-*	`tests`, `cmd/tests.lisp`: the unit tests, as a cache of results, only
-	what a change made stale is run. `tests -a` runs all, `tests -s` lists
-	what is stale, `tests -m str` the modules with `str` in their path.
+*	`tests`, `cmd/tests.lisp`: the unit tests, only the modules that assure
+	what has changed, seconds, so run it with every change. `tests -a` runs
+	all, `tests -s` lists what would run and why, `tests -u` the files with
+	no cover, `tests -m str` the modules with `str` in their path.
 	`docs/ai_digest/test_cache.md`, and the `chrysalisp-tests` skill.
 
 *	`lint`, `cmd/lint.lisp`: `make` and `make apps`, the `trace` lint of
@@ -398,7 +399,7 @@ From the machine the work is on:
 	apps`, on each machine, and `obj/<cpu>/<abi>/sys/natives_trans` is
 	there again. Till it is the loader trusts no native kept, a node says
 	"The code kept for this boot image is of another translator" at each
-	start, and `tests/system/test_bind_translate.lisp` fails two checks.
+	start, and `tests/lib/boot/image.lisp` fails two checks.
 	`rack -b` does both.
 
 	A machine whose native boot image no longer starts, a layout change
@@ -418,7 +419,7 @@ From the machine the work is on:
 	the experiment ends, then `make all boot` and `make apps`.
 
 5.	A change to a translator, `lib/trans/`, or to what the VP means, runs
-	`tests/system/test_vp_spec.lisp` natively, on `-e` and on `-V`, and on
+	`tests/lib/asm/vp_spec.lisp` natively, on `-e` and on `-V`, and on
 	every other CPU before it is done: it holds each target to
 	`docs/vm/vp_vm.md`, the sets, the float branches, constants of any size,
 	the long branches.
@@ -435,10 +436,10 @@ From the machine the work is on:
 	4` three of the four checked nothing; `ps` shows what each was given.
 	And `tests` with no `-a` runs nothing the cache has, a module
 	that passed natively is not run again. On one node a category at a
-	time, every module: `echo "tests -a -m tests/media/" | ./run_tui.sh -V
+	time, every module: `echo "tests -a -m tests/lib/media/" | ./run_tui.sh -V
 	-n 1 -f -u Test -a`, its output to a file, grep it for UNALIGNED. All
 	but `solo`, `net`, `release` and `gpu` take 35 minutes on the M4, 23 of
-	them `text/test_tree`, whose own commands run out of time there and
+	them `tests/lib/text/tree`, whose own commands run out of time there and
 	fail 11 checks: not a fault. A change is proved both ways, the code as
 	it was says the place, the code as it is says nothing: 2026-11-22 it
 	was thought clean when the module had not run at all.
@@ -671,7 +672,7 @@ is done:
 *	The GUI service loads the GUI a file at a time in the order of what
 	each file imports, not top to bottom as `(import "gui/lisp.inc")` does.
 	A GUI file that needs a name as it loads must import the file that has
-	it. `tests/system/test_gui_load.lisp` loads it that way and fails if a
+	it. `tests/system/gui_load.lisp` loads it that way and fails if a
 	file does not. After a change under `gui/` that is more than that,
 	start a real one before a commit: `echo "echo up" | ./run.sh -n 1 -f`,
 	it must print no error. A window shows on the user's screen for a few
@@ -712,7 +713,7 @@ is done:
 	make itself from the old one. Not for a boot image a few bytes
 	different. `make -f Makefile.mingw windows_all`, `make vp`, `make
 	snapshot`, which writes `snapshot_host`;
-	`tests/system/test_snapshot.lisp` fails while `src/host/` differs from
+	`tests/system/snapshot.lisp` fails while `src/host/` differs from
 	it. Compare `unzip -l snapshot.zip` with the last, `git show
 	HEAD:snapshot.zip`, a growth is to be explained, and the Windows exe
 	must have no `terminate called` in its strings. The boot image holds
@@ -855,6 +856,12 @@ not run on it as a gate, five minutes of it a batch (2026-12-14).
 	modules, `tests -a <paths>`, a hidden desktop run, and
 	`~/.ssh/cl_install.sh`.
 
+*	A sync deletes there only what git has known. A file gated, then renamed
+	or dropped in the clone before it was ever committed, stays on the x64
+	and the Pi, and a test module left so is run. Take it off by hand before
+	the next gate: the names in `/tmp/cl_stage.list` that are neither in git
+	nor in the clone (2026-12-23, 243 of them).
+
 *	The whole suite, of the clone, on the x64 and the Pi:
 	`~/.ssh/cl_gate.sh [-b]`, in the background, and the work goes on. It
 	sets aside what differs between the clone and the tree, `/tmp/cl_stage`,
@@ -871,7 +878,7 @@ not run on it as a gate, five minutes of it a batch (2026-12-14).
 	alone: a gate of one says "1 run, 246 as they were" and has tested
 	nothing of it. Force the modules that stand on it, by their paths
 	with `-a`, on the M4 and by `CL_TREE=<clone> ~/.ssh/cl_test.sh -a
-	<paths>` on the other two: `tests/gpu/`, and those of the app or
+	<paths>` on the other two: `tests/lib/gpu/`, and those of the app or
 	library whose shader it is (2026-12-14, the shared noise).
 
 *	Nothing heavy on the M4 while the user is testing on it: no hidden
@@ -910,7 +917,7 @@ image, never with the snapshot's.
 	`lib/sync/sync.inc`, `service/net/keys.inc`, `cmd/waypoint.lisp`,
 	`class/lisp/root.inc`, that comes to call a native outside `sys/` and
 	`class/` needs it in `+boot_extras` and a new snapshot: `make it` in
-	the clone, `make snapshot`, and `tests/system/test_snapshot.lisp`
+	the clone, `make snapshot`, and `tests/system/snapshot.lisp`
 	fails while the snapshot's image lacks one of the list.
 
 *	The helper fails too if the install's node bound a function from
@@ -1098,7 +1105,7 @@ are not there, make them again from this.
 	passes alone. A QEMU suite is `-n 0`, a node for each CPU of the
 	Colima VM, 14 of them and 16GB, `~/.colima/default/colima.yaml`,
 	the modules in batches at once: RISC-V 718s on one node, 342s on 4,
-	about 260s on 14, LoongArch 580s and 237s. `text/test_tree` is 110s
+	about 260s on 14, LoongArch 580s and 237s. `tests/lib/text/tree` is 110s
 	of that on any count, and the solo modules 50s, so more nodes gain
 	little past there; Wine is 80s on 8 nodes and 78s on 16. On several
 	nodes they run 30 checks one node skips. A rerun by hand keeps to
