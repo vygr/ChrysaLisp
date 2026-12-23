@@ -1179,3 +1179,20 @@
 (assert-true "it does not go through" (> (tfl-sent) +double_0))
 (. tfl_one_of :stand_out)
 (assert-true "but where it was, once it is there no more" (< (tfl-sent) (const (n2d -25))))
+
+;a section behind a shield: a blast and a tear at the join break only what
+;is on the other side of it, till it is said to be open too
+(defq +tfl_near (n2d 20) +tfl_far (n2d 60) tfl_halved (. (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build (vessel-tree (corvette-sections 1))) :spare '(1))
+	tfl_join (elem-get (second (get :details tfl_halved)) +det_box) tfl_join (nums-scale (nums-add (first tfl_join) (second tfl_join)) +double_1/2)
+	tfl_whole (map (# (. tfl_halved :standing %0)) '(0 1)))
+(defun tfl-hit ()
+	; (tfl-hit) -> (num num)
+	;how many of each of the two sections go to a blast and a tear there
+	(. tfl_halved :blast tfl_join (const (n2d 40)))
+	(. tfl_halved :tear tfl_join +tfl_near (const (n2d 40)) +tfl_far 4)
+	(map (# (- %1 (. tfl_halved :standing %0))) '(0 1) tfl_whole))
+(defq tfl_went (tfl-hit))
+(assert-eq "none of what is spared" 0 (second tfl_went))
+(assert-true "and some of what is not" (> (first tfl_went) 0))
+(. tfl_halved :spare '())
+(assert-true "and that too, spared no more" (> (second (tfl-hit)) 0))

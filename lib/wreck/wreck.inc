@@ -1461,6 +1461,11 @@
 			(const (doubles +double_0 +double_0 +double_0))))
 	(vec-length d))
 
+(defun wreck-spared? (this rec)
+	; (wreck-spared? this rec) -> :nil | index
+	;is a part of a mass that nothing breaks, (:spare)
+	(and (nempty? (defq spared (get :spared this))) (defq mass (elem-get rec +rec_mass)) (find (elem-get mass +mass_det) spared)))
+
 (defun wreck-near-open (this at far &optional time)
 	; (wreck-near-open this at far [time]) -> :t | :nil
 	;the wholes a blast at a place reaches standing in their cells opened, a
@@ -1476,6 +1481,7 @@
 		(each (lambda ((thing &ignore))
 				(and (< thing (length recs)) (defq rec (elem-get recs thing)) (within (first rec) +rung_whole)
 					(eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass) (< (wreck-box-near this thing rec at) far)
+					(not (wreck-spared? this rec))
 					(cond
 						((not time))
 						((and one (>= (- (pii-time) began) time)) (setq more :t) :nil)
@@ -2249,7 +2255,8 @@
 	(each (lambda ((thing &ignore))
 			(when (and (< thing (length recs)) (defq rec (elem-get recs thing)) (nql (elem-get rec +rec_state) :gone)
 					(nand (within (first rec) +rung_whole) (eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass))
-					(nand since (eql (elem-get rec +rec_state) :moving) (>= (elem-get rec +rec_moved) since)))
+					(nand since (eql (elem-get rec +rec_state) :moving) (>= (elem-get rec +rec_moved) since))
+					(not (wreck-spared? this rec)))
 				;how far it is, a whole, a storey or a patch from its box, so
 				;one fallen whole is reached where it is hit, not only near
 				;its middle, the smaller from its middle, but one the blast is
@@ -2537,7 +2544,7 @@
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)
-		:looks :nil :drawn 0 :clear_at 0 :tally :nil :levels (wreck-levels) :could_be 0 :stood_parts (list) :stood_at 0 :lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :shot_reach +blast_reach :spared '() :weaks (Fmap 31) :joined (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blast_at :nil :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
+		:looks :nil :spared '() :drawn 0 :clear_at 0 :tally :nil :levels (wreck-levels) :could_be 0 :stood_parts (list) :stood_at 0 :lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :shot_reach +blast_reach :spared '() :weaks (Fmap 31) :joined (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blast_at :nil :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
 		;the types fixed that hold what lies on them, and of what is loose,
 		;the app's own among them, (:fixed_types) (:loose_types)
 		:fixed_types (const (bit-mask +type_ground +type_whole)) :loose_types +type_part
@@ -3251,6 +3258,13 @@
 		(def this :blast_at at)
 		(wreck-blast-ring this at reach +double_0 (* reach +blast_shake) :nil))
 
+	(defmethod :spare (ds)
+		; (. wreck :spare ds) -> wreck
+		;the masses of these numbers broken by no blast, (:blast) (:tear),
+		;till said again: what a shield is round
+		(def this :spared ds)
+		this)
+
 	(defmethod :tear (at near mid far few)
 		; (. wreck :tear at near mid far few) -> num
 		;what stands round a place, past what a blast there has broken,
@@ -3263,7 +3277,7 @@
 				(defq out (list))
 				(each (lambda ((thing &ignore))
 						(and (< thing (length recs)) (defq rec (elem-get recs thing)) (= (first rec) rung)
-							(eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass)
+							(eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass) (not (wreck-spared? this rec))
 							(< (defq off (wreck-box-near this thing rec at)) to)
 							(push out (list off thing rec))))
 					(. world :near at to +type_part))

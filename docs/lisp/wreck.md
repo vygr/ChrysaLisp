@@ -217,6 +217,10 @@ stands further off whole: from `near` to `mid` patches of a storey, `few` at
 most, and from `mid` to `far` one storey. Each is one thing till it breaks, so
 a great deal of a wreck comes away for little.
 
+`(. wreck :spare ds)` says which of its masses, by number, neither of them
+breaks, till it is said again: what is behind a shield, with the rest of the
+wreck open beside it.
+
 What draws things in, `(. wreck :draw_in at size far k dt keep torn)`, breaks
 them again as they come: a whole into its bays at twice `torn`, those into
 their leaves at `torn`. Fleet's bomb does both.
@@ -228,7 +232,7 @@ pieces at once. `lib/wreck/budget.inc` has one sweep for all of them, a
 `Budget`, called once a frame:
 
 ```vdu
-(defq budget (Budget 400 26000))
+(defq budget (Budget 400 16000))
 (. budget :sweep (list (list wreck :nil)) near far)
 (if (. budget :room? parts) ...)
 ```

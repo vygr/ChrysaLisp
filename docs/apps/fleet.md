@@ -44,16 +44,22 @@ their compartments, and what is hit opens there and shows what is inside.
   and its hub. The stalk is exotic matter: it goes through that as if it is
   not there, and neither is changed.
 
-* **Shields**: each ship has one, each section of the ring with its spoke, each
+* **Shields**: each ship has one, the carrier two, hull and engines, and the
+  capital ship four along it, each section of the ring with its spoke, each
   solar wing, and the station's core. While it is up nothing hurts what it is round: a shot
   there rings it, magenta, with a spark or two and nothing knocked off, and the bomb goes to nothing on it in one wide
   ripple. What holds it up is its generator, a dome that glows magenta in a
-  dark collar, on a ship's back, on each spoke and on the
-  mast of each solar wing. Two missiles or a dozen
+  dark collar, on a ship, on each spoke and on the mast of each solar wing;
+  not all one way up: every other spoke's is on its far side, one wing's on
+  its back, and the big ships' on their backs and bellies by turns, so look
+  under them. Two missiles or a dozen
   bolts bring it down, if you do not let it mend, and then it is all yours.
   But it falls only while there is room in the scene for all it is round to
-  come apart: with a ship open already a big one holds, whatever you fire,
-  till enough of the first is gone. A fighter has none, nor has the stalk.
+  come apart, with all else that has no shield, hit yet or not: with two or
+  three open the next holds, whatever you fire, till enough of them is gone.
+  Where one shield of a ship is down and the next is up, nothing past the
+  join breaks, by a shot or by the bomb, which feeds on what is open and goes
+  on into the next only once that is too. A fighter has none, nor has the stalk.
 
 * The bomb makes no sound till it breaks something, and then it crunches,
   louder the more it breaks.
@@ -115,8 +121,11 @@ their compartments, and what is hit opens there and shows what is inside.
   where it stands felt for on each design, `(shield-site)`, high up and flat
   and clear of the batteries. A shot of yours goes through `(shot-lands)`, and
   `(wrecks-blast)` and `(ring-blast)` leave alone what a shield is round. Room
-  is what `(. budget :room?)` of `lib/wreck/` says, of 26,000 parts, as many as
-  the capital ship is of. The ripples, eight at once, are drawn with the
+  is what `(. budget :room?)` of `lib/wreck/` says, of 16,000 parts, as many as
+  are drawn at 60 frames a second, less `(shield-owed)`, what is open to you
+  and not hit yet. So a zone is of 3,000 to 9,000 parts: a ship of more is cut
+  along its length, `*ship_splits*`, and `(. wreck :spare)` holds the sections
+  still shielded. The ripples, eight at once, are drawn with the
   bomb's lens, `ripple.shader` in `hole_frame.shader`, so only the GPU has them.
 
 * **Big things meet**, `shove.inc`: ships, what has come away from one, and

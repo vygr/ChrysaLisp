@@ -12,9 +12,10 @@
 (import "apps/demos/fleet/station.inc")
 
 ;where a generator is: the vessel it stands on, its place and its turn, y
-;out of the hull, in that one's frame, and how big its dome is
+;out of the hull, in that one's frame, and how big its dome is; and which
+;section of it that is, of the vessel it was on from the start
 (enums +site 0
-	(enum vessel at turn dome))
+	(enum vessel at turn dome home sect))
 
 ;module
 (env-push)
