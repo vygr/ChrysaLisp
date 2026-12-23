@@ -50,6 +50,14 @@
 		(list "fighter" '() :nil :nil)
 		(list "solar wing" '() :nil :nil)))
 
+(defun design-near? (design p far)
+	; (design-near? design p far) -> :t | :nil
+	;is a place in a vessel's frame less than so far from any of it, its
+	;box, and not from where its frame is, a ship's nose, its engines a
+	;kilometre and more from that
+	(bind '(lo hi) (elem-get design +design_box))
+	(< (box-far p lo hi) far))
+
 (defun ship-design (sections plate mouths &optional white turns pull held moves)
 	; (ship-design sections plate mouths [white turns pull held moves]) -> design
 	;a design of vessel, +design, its box, its middle and its reach by what

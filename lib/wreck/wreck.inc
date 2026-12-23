@@ -773,8 +773,9 @@
 
 (defun wreck-adrift? (this rec)
 	; (wreck-adrift? this rec) -> :t | :nil
-	;is this a mass whole and loose with no floor to land on, which any
-	;blast opens into its parts, a missile's too, and none makes dust of
+	;is this a mass whole and loose with no floor to land on, which a
+	;shot's blast opens into its parts and a missile's makes dust of, all
+	;of it
 	(and (= (first rec) +rung_mass) (not (elem-get rec +rec_mass)) (not (get :floor this))))
 
 (defun wreck-strayed (this)
@@ -1551,13 +1552,14 @@
 	;into its leaves, a leaf to dust if blasted, its glass shattered if a
 	;window's; :nil if a leaf not blasted, or of a shape spared; one of the app's own rung its
 	;own to break, (:break_own); a missile's blast making dust of
-	;a section or a whole fallen at once, (wreck-pulverise), but not of one
-	;adrift, (wreck-adrift?)
+	;a section or a whole fallen at once, (wreck-pulverise), and of one
+	;adrift, (wreck-adrift?), with nothing of it left
 	(defq rec (elem-get (get :recs this) thing))
 	(cond
 		((>= (first rec) +rung_size) (. this :break_own thing rec blast) :t)
 		((and (within (first rec) +rung_whole) (elem-get rec +rec_mass)) (wreck-open this thing rec) :t)
-		((and (/= (first rec) +rung_leaf) (wreck-pulverise? this blast) (not (wreck-adrift? this rec))) (wreck-pulverise this thing rec blast) :t)
+		((and (wreck-adrift? this rec) (wreck-pulverise? this blast)) (wreck-puff this thing rec) :t)
+		((and (/= (first rec) +rung_leaf) (wreck-pulverise? this blast)) (wreck-pulverise this thing rec blast) :t)
 		;a whole fallen with no room among those moving for all its
 		;sections a puff of dust as big as it, (wreck-puff), never kept
 		;whole to break on a pile later
@@ -2197,7 +2199,7 @@
 					((and (eql (elem-get rec +rec_state) :still) (not (elem-get rec +rec_mass))))
 					;a missile's throws one in +pulverise_loose of those it
 					;knocks loose, as there is room, the rest dust
-					((and (< d +double_1) (wreck-pulverise? this at) (not (wreck-adrift? this rec)) (not (wreck-spares? this rec))
+					((and (< d +double_1) (wreck-pulverise? this at) (not (wreck-spares? this rec))
 							(or (wreck-loose-dust? (if (>= (elem-get rec +rec_cell) 0) (elem-get rec +rec_cell) thing)) (>= (length (get :moving this)) +moving_most)))
 						(++ broke)
 						(wreck-puff this thing rec))
@@ -2695,8 +2697,8 @@
 		(def this :looks look)
 		this)
 
-	(defmethod :clear_far (near far over)
-		; (. wreck :clear_far near far over) -> count
+	(defmethod :clear_far (near far over &optional last_keys)
+		; (. wreck :clear_far near far over [last_keys]) -> count
 		;the sections and leaves moving that are too far off to matter let
 		;go of, as the app sees them, (:looked): one in its view further than
 		;far times its size, a puff of dust, (wreck-puff), one out of it
@@ -2704,15 +2706,18 @@
 		;call, the next the next, and +clear_most let go of at most. And
 		;over of them more, whatever their distance, those out of view
 		;first, then those in it, of each the furthest first. Never a whole,
-		;nor what is spared, (:spare). How many went
+		;nor what is spared, (:spare), but for those of last_keys, that go
+		;when over is still more than all else. How many went
 		(defq look (get :looks this) recs (get :recs this) mover (. (get :world this) :mover) moving (cat (get :moving this)) n (length moving)
 			at (if (< (defq at (get :clear_at this)) n) at 0) end (min n (+ at +clear_look)) gone 0
 			sight (lambda (thing)
 				(defq rec (elem-get recs thing))
-				(and (within (first rec) +rung_small) (not (wreck-spares? this rec))
+				(defq kept (wreck-spares? this rec))
+				(and (within (first rec) +rung_small)
+					(or (not kept) (and last_keys (> over 0) (some (# (if (find (first %0) last_keys) :t)) (wreck-groups this rec))))
 					(defq size (reduce max (elem-get rec +rec_dims)))
-					(cat (look (. mover :place thing) size) (list size thing rec))))
-			go (lambda ((& seen & thing rec))
+					(cat (look (. mover :place thing) size) (list size thing rec kept))))
+			go (lambda ((& seen & thing rec &ignore))
 				(++ gone)
 				(if seen (wreck-puff this thing rec) (wreck-gone this thing rec))))
 		(cond
@@ -2720,6 +2725,8 @@
 			((> over 0)
 				(defq seen (sort (filter (# %0) (map sight moving)) (lambda (a b)
 						(cond
+							((and (last a) (not (last b))) 1)
+							((and (last b) (not (last a))) -1)
 							((and (second a) (not (second b))) 1)
 							((and (second b) (not (second a))) -1)
 							((> (first a) (first b)) -1)

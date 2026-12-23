@@ -37,7 +37,7 @@
 ;how thick a blast door is, half how deep the corvette's forward hull, and
 ;how far a missile's blast reaches and twice that, metres; and how many
 ;frames a second
-(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_rate (n2d 60) +tfl_300 (n2d 300))
+(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_rate (n2d 60) +tfl_300 (n2d 300) +tfl_1000 (n2d 1000))
 
 ;a block of hull, of any size, is all there: of each kind of leaf as
 ;much as the face it is of, every leaf within the hull and its collar, a
@@ -459,6 +459,29 @@
 		(length (elem-get (elem-get (get :masses tfl_still) +corvette_engine0) +mass_bcells)))
 	(length (. tfl_still :anchors (elem-get (get :masses tfl_still) +corvette_engine0))))
 
+;the capital ship's bells, 29 m long and more than a kilometre from where
+;its frame is: near it wherever it is hit, and one shot from astern, at
+;its face, broken by a bolt and dust by a missile, however far its middle
+(defq tfl_aft (doubles +double_-1 +double_0 +double_0) tfl_big (vessel-tree (capital-sections 5)) tfl_bells (list) tfl_big_hull (. (Hull-wreck :nil '("" "") 1 1) :build tfl_big))
+(each (lambda (det)
+		(defq keys (elem-get det +det_keys) boxes (elem-get det +det_boxes))
+		(each (lambda (k)
+				(when (eql (elem-get keys (/ k +parts_names)) :bell)
+					(defq o (* (!) +lohi_size) box (nums-convert (slice boxes o (+ o +lohi_size)) (doubles)))
+					(push tfl_bells (nums-scale (nums-add (slice box 0 3) (slice box 3 6)) +double_1/2))))
+			(elem-get det +det_lkeys)))
+	(get :details tfl_big_hull))
+(assert-true "a capital ship's bells near it, a kilometre from its nose" (every (# (and (> (vec-length %0) +tfl_1000)
+		(design-near? (elem-get *designs* +ship_capital) %0 +double_1))) tfl_bells))
+(assert-true "and what is far off it is not" (not (design-near? (elem-get *designs* +ship_capital) (const (doubles (n2d -900) +double_0 +double_0)) (const (n2d 800)))))
+(bind '(tfl_by_bolt tfl_by_missile) (map (lambda (far)
+		(defq hull (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_big) from (nums-sub (first tfl_bells) (nums-scale tfl_aft +tfl_40))
+			met (. hull :aim from tfl_aft +tfl_300))
+		(list (. hull :blast (nums-add from (nums-scale tfl_aft (first met))) far) (length (. hull :dusted))))
+	(list +double_9 +tfl_20)))
+(assert-true "a bell shot from astern breaks off, by a bolt" (and (> (first tfl_by_bolt) 0) (= (second tfl_by_bolt) 0)))
+(assert-true "and is dust by a missile" (> (second tfl_by_missile) 0))
+
 (defun tfl-rungs (hull)
 	; (tfl-rungs hull) -> (rung ...)
 	(map (# (first (elem-get (get :recs hull) %0))) (get :moving hull)))
@@ -478,7 +501,7 @@
 (. tfl_hull :blast (. tfl_mover :place tfl_thing) +double_2)
 (assert-list-eq "shot, its base, its house and its guns, leaves" (tfl-loose tfl_type) (tfl-rungs tfl_hull))
 (assert-true "none of them into what it stood on, by a shot from over it" (every (lambda (type)
-		(defq hull (. (Hull-wreck :nil '("" "") 1 1) :build :nil) mover (. (get :world hull) :mover))
+		(defq hull (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build :nil) mover (. (get :world hull) :mover))
 		(. hull :turret_loose 0 type tfl_stood tfl_0 tfl_0)
 		(. hull :blast (doubles +double_2 +double_7 +double_0) +double_9)
 		(tfl-steps hull 60)
@@ -487,7 +510,7 @@
 ;as it stands on its host, shot, its parts come clear of each other, meeting
 ;nothing till they have and then all, and two guns go either side of it
 (each (lambda (type)
-		(defq hull (. (Hull-wreck :nil '("" "") 1 1) :build :nil) world (get :world hull) mover (. world :mover) at (const (doubles +double_0 +double_0 +double_0))
+		(defq hull (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build :nil) world (get :world hull) mover (. world :mover) at (const (doubles +double_0 +double_0 +double_0))
 			places (battery-places (battery-new type at +turned_no (tfl-free +lift_least) (tfl-free +lift_least)) (list at +turned_no)))
 		(. hull :turret_loose 0 type places tfl_0 tfl_0)
 		(. hull :blast (doubles +double_3 +double_2 +double_1) +double_9)
@@ -508,7 +531,7 @@
 (defq tfl_solids (map (# (vessel-skins ((elem-get (elem-get *designs* %0) +design_sections) 5))) (list +ship_corvette +ship_dock +ship_clamp)))
 (defq tfl_hulls (Station-hulls (station-meshes) (section-solids (section-look))
 		(cat (map (# (list (first tfl_solids) %0 :nil)) (corvette-berths +hulls_frame))
-			(map! (# (list (elem-get tfl_solids (inc (% (!) 2))) (dock-place +hulls_frame (!)) :nil)) '() 0 +docks)) +tfl_40 (const (n2d 1000)))
+			(map! (# (list (elem-get tfl_solids (inc (% (!) 2))) (dock-place +hulls_frame (!)) :nil)) '() 0 +docks)) +tfl_40 +tfl_1000)
 	tfl_frame (vessel-frame (second (corvette-berths +hulls_frame)))
 	tfl_pad (nums-scale (vec-norm (doubles +double_1 +double_1 +double_0)) (+ +port_radius +clamp_out)) tfl_picks (list))
 (each (lambda (x) (each (lambda (y) (each (lambda (z) (push tfl_picks (doubles x y z))) (list +double_-1 +double_0 +double_1))) (list +double_-1 +double_0 +double_1)))
@@ -646,6 +669,20 @@
 	(list (list "as it lay" +turned_no tfl_0) (list "a quarter round" (quat-axis-angle +station_x +double_hpi) tfl_0) (list "a quarter over" (quat-axis-angle +station_z +double_hpi) tfl_0)
 		(list "a quarter about" (quat-axis-angle +station_y +double_hpi) tfl_0)
 		(list "on its corner" (quat-unit (doubles +double_1 +double_1/2 +double_1/3 +double_1/4)) tfl_0) (list "spinning" +turned_no (doubles +double_1 +double_2 +double_1/2))))
+;energy cells are kept while there is anything else to let go of, and go
+;last, if more are wanted gone than all else, only when the app says so
+(defq tfl_kept (. (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) :looked (lambda (p size) (list (vec-length p) :t))))
+(. tfl_kept :blast tfl_mid +tfl_20)
+(tfl-steps tfl_kept 30)
+(defq tfl_kept_n (length (tfl-cells tfl_kept)))
+(. tfl_kept :clear_far tfl_clear_far tfl_clear_far 1000)
+(assert-list-eq "all but the energy cells go" (list tfl_kept_n :t) (list (length (tfl-cells tfl_kept)) (> tfl_kept_n 1)))
+;what is left is cells, and sections that hold some
+(setq tfl_kept_n (length (get :moving tfl_kept)))
+(. tfl_kept :clear_far tfl_clear_far tfl_clear_far 1)
+(assert-eq "nor does one more, not said they may" tfl_kept_n (length (get :moving tfl_kept)))
+(. tfl_kept :clear_far tfl_clear_far tfl_clear_far 1 +cell_keys)
+(assert-eq "then one of those, if it is said they may" (dec tfl_kept_n) (length (get :moving tfl_kept)))
 ;in space what is shot off drifts on, slowed by nothing, and never goes to
 ;dust with no shot, but is gone once it is far off
 (each (lambda (type)
@@ -654,7 +691,7 @@
 		(. hull :turret_loose 0 type tfl_stood +station_x tfl_0)
 		(tfl-steps hull 1800)
 		(assert-true "half a minute on, as fast as it went" (< (vec-dist (. mover :velocity (first (get :moving hull))) +station_x) tfl_near))
-		(defq hull (. (Hull-wreck :nil '("" "") 1 1) :build :nil))
+		(defq hull (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build :nil))
 		(. hull :turret_loose 0 type tfl_stood tfl_0 tfl_0)
 		(. hull :blast (doubles +double_2 +double_7 +double_0) +double_9)
 		(tfl-steps hull 1860)
@@ -662,13 +699,17 @@
 		(times 400 (if (nempty? (get :moving hull)) (tfl-steps hull 60)))
 		(assert-true "gone once far off, and no dust" (and (empty? (get :moving hull)) (empty? (. hull :dusted)))))
 	'(0 1 2))
-(assert-list-eq "and no dust, by a blast as big as a bolt's or a missile's either" '((4 0) (4 0) (3 0))
-	(map (lambda (type)
-			(defq hull (. (Hull-wreck :nil '("" "") 1 1) :build :nil))
-			(. hull :turret_loose 0 type tfl_stood tfl_0 tfl_0)
-			(. hull :blast (doubles +double_2 +double_0 +double_0) (if (= type +gun_main) +tfl_20 +double_9))
-			(list (length (tfl-rungs hull)) (length (. hull :dusted))))
-		'(0 1 2)))
+;a bolt opens one into its parts, none of it dust; a missile leaves
+;nothing of it but dust
+(each (lambda (name far got)
+		(assert-list-eq name got (map (lambda (type)
+				(defq hull (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build :nil))
+				(. hull :turret_loose 0 type tfl_stood tfl_0 tfl_0)
+				(. hull :blast (doubles +double_2 +double_0 +double_0) far)
+				(list (length (tfl-rungs hull)) (nempty? (. hull :dusted))))
+			'(0 1 2))))
+	'("a bolt's blast opens one, and no dust" "a missile's leaves nothing of one but dust") (list +double_9 +tfl_20)
+	'(((4 :nil) (4 :nil) (3 :nil)) ((0 :t) (0 :t) (0 :t))))
 (tfl-steps tfl_hull 120)
 (assert-eq "no more than those, no shot at them" (length (tfl-loose tfl_type)) (length (tfl-rungs tfl_hull)))
 (. tfl_hull :dusted)
@@ -719,7 +760,7 @@
 	;a battery locked on to a place, n frames on, and how often it fired
 	(defq b (tfl-battery +gun_point (tfl-free +lift_least)) shots 0)
 	(elem-set b +battery_tracking :t)
-	(elem-set b +battery_until (const (n2d 1000)))
+	(elem-set b +battery_until +tfl_1000)
 	(times n
 		(battery-step b tfl_0 (quat-unity) tfl_dt (* (n2d (!)) tfl_dt) target +station_z vel +tfl_300)
 		(if (elem-get b +battery_firing) (++ shots))

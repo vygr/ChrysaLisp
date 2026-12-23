@@ -82,19 +82,22 @@
 ;itself, if it does, are ilength bytes at iat of the carried bytes of the
 ;strip, which are after its files, before its draws. same is 1 if all of it
 ;is the draw before's of its list but the mesh and the instances: it has
-;nothing after it, and every length 0. A child whose strip is
+;nothing after it but its run, and every length 0. A run is more draws that
+;are this one but for the mesh and the instances, more of them, each the
+;two numbers, longs, after all else of it: given to the GPU's child alone.
+;A child whose strip is
 ;none of those rows does nothing for it, it does not even place its
 ;vertices
 (structure +strip_draw 0
 	(long mesh inst)
-	(uint vblock_length pblock_length y y1 tfiles_length sfiles_length ilength iat cull same)
+	(uint vblock_length pblock_length y y1 tfiles_length sfiles_length ilength iat cull same more)
 	(offset blocks))
 
 ;a draw that is the one before but for its mesh and its instances, copied
 ;for each and those put in
 (defq +strip_alike (setf-> (str-alloc +strip_draw_size) (+strip_draw_vblock_length 0) (+strip_draw_pblock_length 0)
 	(+strip_draw_y 0) (+strip_draw_y1 0) (+strip_draw_tfiles_length 0) (+strip_draw_sfiles_length 0)
-	(+strip_draw_cull 255) (+strip_draw_same 1)))
+	(+strip_draw_cull 255) (+strip_draw_same 1) (+strip_draw_more 0)))
 
 ;its answer, the first row, and 1 if it was drawn on the app's pixels, to
 ;be shown by a (:swap), 2 if the GPU drew it straight into the texture of
@@ -133,11 +136,16 @@
 	;the draws of a strip, or of a pass, each as +strip_draw and its blocks
 	;and names, and its own cull if it says one, :none to draw every
 	;triangle of an open mesh in a frame that culls. One that is the draw
-	;before but for its mesh and its instances says so, and no more
+	;before but for its mesh and its instances says so, and no more; and
+	;the run of one, (mesh inst run), a nums of the meshes and instances of
+	;those after that are the same, is put after it
 	(defq last_of :nil)
 	(map (lambda ((mesh &rest of))
-			(defq inst -1 iat 0 ilen 0)
-			(if (list? mesh) (bind '(mesh inst) mesh))
+			(defq inst -1 iat 0 ilen 0 run :nil more 0 pairs "")
+			(if (list? mesh) (bind '(mesh inst &optional run) mesh))
+			(when (and run (> (length run) 0))
+				(setq more (/ (length run) 2) pairs (str-alloc (* (length run) +long_size)))
+				(obj-set pairs +str_data (length pairs) run))
 			;instances the draw carries itself, not a mesh of them by its
 			;number
 			(unless (num? inst)
@@ -145,8 +153,9 @@
 				(setq inst -1))
 			(cond
 				((and last_of (= (length of) (length last_of)) (every (const eql) of last_of))
-					(setf-> (cat +strip_alike) (+strip_draw_mesh mesh) (+strip_draw_inst inst)
-						(+strip_draw_ilength ilen) (+strip_draw_iat iat)))
+					(defq head (setf-> (cat +strip_alike) (+strip_draw_mesh mesh) (+strip_draw_inst inst)
+						(+strip_draw_ilength ilen) (+strip_draw_iat iat) (+strip_draw_more more)))
+					(if (> more 0) (cat head pairs) head))
 				(:t (setq last_of of)
 					(bind '(vblock pblock &optional dy dy1 tlist slist dcull) of)
 					(defq tfiles (join (ifn tlist '()) "\n") sfiles (join (ifn slist '()) "\n"))
@@ -160,8 +169,8 @@
 							(+strip_draw_sfiles_length (length sfiles))
 							(+strip_draw_ilength ilen) (+strip_draw_iat iat)
 							(+strip_draw_cull (if dcull (strip-cull dcull) 255))
-							(+strip_draw_same 0))
-						vblock pblock tfiles sfiles)))) draws))
+							(+strip_draw_same 0) (+strip_draw_more more))
+						vblock pblock tfiles sfiles pairs)))) draws))
 
 (defun shader-strip (vfile pfile ask shared width height y y1 cull draws &optional target fill_argb passes)
 	; (shader-strip vfile pfile ask shared width height y y1 cull draws [target fill_argb passes]) -> job

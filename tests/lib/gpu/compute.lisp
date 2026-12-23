@@ -4,6 +4,12 @@
 (import "lib/gpu/shader.inc")
 (import "lib/consts/numbers.inc")
 
+;a run, a draw of a list of meshes and of their instances, is the frame of
+;a draw of each, to the byte
+(assert-eq "a run of draws is each of them"
+	(gpu-draw-frame '((1 2 "vertex" "pixels" (7 8)) (3 10 "abc" "defgh" (9) 20) (3 11 "abc" "defgh" (9) 0) (3 12 "abc" "defgh" (9) 22) (1 4 "" "")))
+	(gpu-draw-frame '((1 2 "vertex" "pixels" (7 8)) (3 (10 11 12) "abc" "defgh" (9) (20 0 22)) (1 4 "" ""))))
+
 ;n floats, 32 bits each, as a GPU has them, made from doubles
 (defun gc-floats (vals)
 	(nums-convert (apply (const doubles) vals) (floats)))

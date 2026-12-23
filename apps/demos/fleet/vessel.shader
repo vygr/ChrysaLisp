@@ -38,6 +38,8 @@
 	(+ at (quat-turn turn back)))
 
 (defun vessel-moved :float (:vec3 at start :vec4 own)
-	;has a leaf moved from where it stood, 1 or 0
+	;has a leaf moved from where it stood, 1 or 0: by more than one only
+	;shaken is, +shake_most each way, lib/wreck/wreck.inc, or its lights
+	;would go out and come on again as it shakes
 	(defq off (- at (vessel-taper start 0.0 own)) sum (dot off (vec3 1.0 1.7 2.3)))
-	(if (> (abs (- sum (:y own))) 0.05) 1.0 0.0))
+	(if (> (abs (- sum (:y own))) 0.31) 1.0 0.0))

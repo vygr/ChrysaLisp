@@ -579,7 +579,24 @@
 									(ifn pictures '()))))
 							(cat (list id vblock pblock 0 h named)
 								(cond (dcull (list files dcull)) (files (list files)) ('())))))
-			packed (if (or gpu farm) (map pack draws)))
+			;the draws of a list packed. For the GPU, those one after another
+			;that are the very same but for a mesh and instances of numbers
+			;are the first of them and its run, (strip-draws)
+			pack_all (lambda (draws)
+				(defq out (list) run :nil run_vals :nil run_pvals :nil run_pics :nil run_files :nil run_cull :nil)
+				(each (lambda (draw)
+						(bind '(id vals pvals &optional pics files dcull &rest _) draw)
+						(defq inst (if (list? id) (second id) -1) plain (and gpu (num? inst) (list? vals)))
+						(cond
+							((and plain run (eql vals run_vals) (eql pvals run_pvals) (eql pics run_pics) (eql files run_files) (eql dcull run_cull))
+								(push run (if (list? id) (first id) id) inst))
+							(:t (defq one (pack draw))
+								(setq run (if plain (nums)) run_vals vals run_pvals pvals run_pics pics run_files files run_cull dcull)
+								(if plain (elem-set one 0 (list (if (list? id) (first id) id) inst run)))
+								(push out one))))
+					draws)
+				out)
+			packed (if (or gpu farm) (pack_all draws)))
 		(cond
 			(gpu ;the one job, all of the frame, to a child on this node
 				(unless (get :jobs this)
@@ -590,7 +607,7 @@
 						(elem-get (get :mboxes this) +rt_mbox_ask) key w h 0 h (get :cull this) packed
 						(if (get :readback this) 0 (canvas-target (back))) :nil
 						(map (lambda ((name pw ph pcull pdraws &optional jitter))
-								(list name pw ph pcull (if (eql pdraws :same) :same (map pack pdraws)) jitter))
+								(list name pw ph pcull (if (eql pdraws :same) :same (pack_all pdraws)) jitter))
 							(ifn passes '())))))
 				(def this :out :t)
 				:nil)

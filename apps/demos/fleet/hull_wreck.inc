@@ -328,16 +328,20 @@
 		broke)
 
 	(defmethod :hull_draws (vals pvals pics files turret_files &optional seen)
-		; (. hull :hull_draws vals pvals pics files turret_files [seen]) -> draws
+		; (. hull :hull_draws vals pvals pics files turret_files [seen]) -> (draws turret_draws)
 		;this frame's draws of it, (:draws), its turrets' by shaders of
 		;their own, as their shapes are the station's; of what stands only
-		;what (seen lo hi) says is seen, a box in its own frame
+		;what (seen lo hi) says is seen, a box in its own frame. Apart, so an
+		;app can have all it draws by the one pair of shaders together: each
+		;change of pair is its inputs packed again
 		(defq turrets_from (get :turret_mesh this))
-		(map (# (if (>= (first (first %0)) turrets_from) (push (most %0) turret_files) %0))
-			(. this :draws vals pvals pics files files seen)))
+		(defq hulls (list) turrets (list))
+		(each (# (if (>= (first (first %0)) turrets_from) (push turrets (push (most %0) turret_files)) (push hulls %0)))
+			(. this :draws vals pvals pics files files seen))
+		(list hulls turrets))
 	)
 
 ;module
-(export-symbols '(+hull_keys hull-meshes hull-feet))
+(export-symbols '(+hull_keys +cell_keys hull-meshes hull-feet))
 (export-classes '(Hull-wreck))
 (env-pop)

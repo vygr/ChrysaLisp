@@ -193,8 +193,20 @@
 					had (if (empty? named) (list) (map (# (picture %0 (bits? mips (<< 1 (!))))) (split named "\n")))
 					had_all (not (some (# (not %0)) had)))))
 		(if (or (eql m :gone) (eql im :gone)) (setq gone :t m :nil))
-		(and with m im had_all
-			(push frame (list with m vblock pblock had (if (eql im :none) 0 im)))))
+		(defq more (getf head +strip_draw_more) ok (and with had_all))
+		(cond
+			((= more 0)
+				(and ok m im (push frame (list with m vblock pblock had (if (eql im :none) 0 im)))))
+			(:t ;and its run, one of the frame, (gpu-draw-frame)
+				(defq ms (list) ims (list) run (push (nums) (slice msg at (setq at (+ at (* more (const (* 2 +long_size))))))) k 0)
+				(when (and m im) (push ms m) (push ims (if (eql im :none) 0 im)))
+				(while (and (not gone) (< k (length run)))
+					(defq m (mesh (elem-get run k) ask main) inst (elem-get run (inc k)) im (if (< inst 0) 0 (mesh inst ask main)))
+					(setq k (+ k 2))
+					(cond
+						((or (eql m :gone) (eql im :gone)) (setq gone :t))
+						((and m im) (push ms m) (push ims im))))
+				(and ok (nempty? ms) (push frame (list with ms vblock pblock had ims))))))
 	(list frame at gone))
 
 (defun draws-end (msg at n)
@@ -202,7 +214,8 @@
 	(times n
 		(defq head (slice msg at (+ at +strip_draw_size)))
 		(setq at (+ at +strip_draw_blocks (getf head +strip_draw_vblock_length) (getf head +strip_draw_pblock_length)
-			(getf head +strip_draw_tfiles_length) (getf head +strip_draw_sfiles_length))))
+			(getf head +strip_draw_tfiles_length) (getf head +strip_draw_sfiles_length)
+			(* (getf head +strip_draw_more) (const (* 2 +long_size))))))
 	at)
 
 ;what is given to the GPU and not yet over, as tickets, and the meshes of

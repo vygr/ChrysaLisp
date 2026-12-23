@@ -47,9 +47,10 @@
 	;about x, (qx qw) of its own
 	(defq l (* (:xyz position) (:xyz size)) q0 (vec4 (:z own) 0.0 0.0 (:w own))
 		stood (+ (:xyz start) (quat-turn q0 l)) n0 (quat-turn q0 normal))
-	;along it from where its section starts, its number one more than the
+	;one moved further than a shake takes it has its lights out, as
+	;(vessel-moved), ./vessel.shader. Along it from where its section starts, its number one more than the
 	;section's, but on a face across the ring, a bulkhead, up it
-	(defq kind (if (> (:w position) 1.5) (- (:w position) 2.0) (hull-kind n0 (:w size))) moved (if (> (length (- (:xyz at) (:xyz start))) 0.05) 0.25 0.0))
+	(defq kind (if (> (:w position) 1.5) (- (:w position) 2.0) (hull-kind n0 (:w size))) moved (if (> (length (- (:xyz at) (:xyz start))) 0.11) 0.25 0.0))
 	(setq marks (vec3 (if (> (abs (:x n0)) 0.9) (:y stood) (* (- (/ (:x stood) ring_out) (* (- (:w at) 1.0) ring_arc)) ring_mid))
 		(hull-round stood n0 (:x own) (:y own) hull_mid hull_cut hull_step) (+ kind moved)))
 	;a face inside by where it is on its leaf

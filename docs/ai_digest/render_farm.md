@@ -389,6 +389,12 @@ cleared to, `:clear` of the render. A strip slow to answer is given to
 another child, and its own may have drawn it already: filled first, a strip
 drawn twice is the same, where a translucent thing was laid over itself.
 
+For the GPU's child, draws one after another with the very same inputs,
+pictures, files and cull, that differ only in their mesh and its kept
+instances, are sent as the first of them and its run, the numbers of the
+others, `more` of its head. So keep such draws together, and give them the
+one list of inputs: a thousand of them cost little more than one.
+
 A draw can have a pair of shader files of its own, for a scene whose
 things are not all drawn alike, the last of a draw, `sfiles`. Both children
 build each pair the once and keep it. A job with no rows is how an app has its

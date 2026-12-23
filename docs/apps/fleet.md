@@ -70,7 +70,8 @@ their compartments, and what is hit opens there and shows what is inside.
   sun's map being drawn. A ship's own sun's map is drawn every frame while the
   ship is in view and near, or on its way out; of those in view but far off
   one a frame, in turn, the others read as they were last drawn; and none of a
-  ship out of view, `(ship-maps)`. It is how many draws a frame has that costs
+  ship out of view, `(ship-maps)`. The station's own is drawn every other
+  frame, and a far ship's in the frames between. It is how many draws a frame has that costs
   here, on the CPU, not what the GPU is given.
 
 * **What is let go of**, `(loose-clear)`: a piece adrift goes once it is too
@@ -78,7 +79,8 @@ their compartments, and what is hit opens there and shows what is inside.
   puff of dust, and 100 times out of your view, with none; you see it still
   for three seconds after you turn away. No more than 400 are adrift: over
   that those out of view go first, then those in it, the furthest first.
-  Energy cells and pilots' pods are never let go of so.
+  Energy cells go last, only when there is nothing else over the 400, and
+  pilots' pods never.
 
 * **What it opens with**, `(kept-made)` of `app_impl.lisp`: the tree of each
   design, what stands on what of it, the ring's sections, the bounds and
@@ -117,14 +119,16 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
 `hull_wreck.inc`.
 
 * A ship is made live the first time it is hit. A bolt takes the panel or the
-  part it meets, a missile opens some metres round it. What is loose drifts
-  on, tumbling, and may be shot again, down to dust.
+  part it meets, a missile opens some metres round it, most of that dust. What
+  is loose drifts on, tumbling, and may be shot again, down to dust: a missile
+  is how to sweep it away.
 
 * A section stands while anything joins it to one that stands. The collars are
   where a ship comes apart, and so do its engines, each a section of its own.
 
 * A turret comes off whole, then as its base, its house and its barrels, and
-  one shot takes each of those. It stops tracking as it comes loose.
+  one shot takes each of those; a missile takes the whole of it, to dust. It
+  stops tracking as it comes loose.
 
 * An engine's energy cells and a fighter's pods can not be broken. They drift,
   and are taken by flying through them: a cell charges the bomb, a pod the

@@ -204,15 +204,22 @@
 	;inputs of the pair's two shaders, a list of the pictures its pixel
 	;shader reads from, in the order it has them, as many as it has, and
 	;for a pair with instance attrs, (definstance), the mesh of the
-	;instances, each drawn as all of the mesh. It is not moved,
-	;(gpu-frame-jitter)
-	(apply (const cat) (cat (list (char (length draws) 8) (const (char 0 8)))
-			(map (lambda ((pair mesh vblock pblock &optional pictures inst))
-					;a shader with no inputs still has a block, of nothing
-					(if (empty? vblock) (setq vblock (const (char 0 8))))
-					(if (empty? pblock) (setq pblock (const (char 0 8))))
-					(apply (const cat) (cat (list (char pair 8) (char mesh 8) (char (length vblock) 8) (char (length pblock) 8)
-								(char (ifn inst 0) 8) (gpu-pad8 vblock) (gpu-pad8 pblock)) (map (# (char %0 8)) (ifn pictures '()))))) draws))))
+	;instances, each drawn as all of the mesh. A list of meshes, and one
+	;as long of their instances, 0 for none, is a draw of each, all else
+	;of them the same. It is not moved, (gpu-frame-jitter)
+	(defq count 0 body (map (lambda ((pair mesh vblock pblock &optional pictures inst))
+			;a shader with no inputs still has a block, of nothing
+			(if (empty? vblock) (setq vblock (const (char 0 8))))
+			(if (empty? pblock) (setq pblock (const (char 0 8))))
+			(defq head (char pair 8) sizes (cat (char (length vblock) 8) (char (length pblock) 8))
+				blocks (apply (const cat) (cat (list (gpu-pad8 vblock) (gpu-pad8 pblock)) (map (# (char %0 8)) (ifn pictures '())))))
+			(cond
+				((list? mesh)
+					(setq count (+ count (length mesh)))
+					(apply (const cat) (map (# (cat head (char %0 8) sizes (char %1 8) blocks)) mesh inst)))
+				(:t (++ count)
+					(cat head (char mesh 8) sizes (char (ifn inst 0) 8) blocks)))) draws))
+	(apply (const cat) (cat (list (char count 8) (const (char 0 8))) body)))
 
 (defun gpu-frame-jitter (frame jx jy)
 	; (gpu-frame-jitter frame jx jy) -> str

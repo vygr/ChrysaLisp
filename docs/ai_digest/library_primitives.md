@@ -2455,7 +2455,8 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 
 *	**`gpu-draw-frame` / `gpu-frame-jitter` / `gpu-draw` /
 	`gpu-take-pixels`**: A frame of draws made, moved a part of a pixel,
-	drawn into a target or the GUI's texture, and its pixels read back.
+	drawn into a target or the GUI's texture, and its pixels read back. A
+	draw of a list of meshes, and one of their instances, is a draw of each.
 
 	*	`(gpu-draw target frame [gui y y1]) -> 0 | :nil | ticket`
 
