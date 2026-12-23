@@ -99,7 +99,6 @@
 	;fitting only stood where that leaves its foot
 	(enum-bind +sect section at scales)
 	(bind '(name & & lo hi & & (key inst)) leaf)
-	(setq inst (cat inst))
 	(defq down (doubles +double_0 (neg mid) +double_0) stood (nums-add (slice inst +inst_at_first (const (inc +inst_at_last))) down)
 		turn (wreck-inst-turn inst) size (slice inst +inst_dims_first (const (inc +inst_dims_last))) check (nums-dot at +way_check)
 		own (doubles +double_0 check (const (vessel-pack (list +double_1 +double_1))) (const (vessel-pack (list +double_1 +double_1))))
@@ -119,10 +118,10 @@
 			(elem-set foot 1 (second lo))
 			(defq by (nums-sub (section-taper section foot) foot))
 			(setq lo (nums-add lo by) hi (nums-add hi by) stood (nums-add stood by) place stood)))
-	(each (lambda (field v) (elem-set inst field v))
-		(list +inst_x +inst_y +inst_z +inst_id +inst_sx +inst_sy +inst_sz +inst_ux +inst_uy +inst_uz +inst_u0 +inst_v0 +inst_ci +inst_cj)
-		(cat (nums-add place at) (doubles id) size stood own))
-	(list name '() 0 (nums-add lo at) (nums-add hi at) '() '() (list key inst)))
+	;as it was but for those, its fields in their order, +inst
+	(list name '() 0 (nums-add lo at) (nums-add hi at) '() '() (list key
+		(cat (nums-add place at) (doubles id) (slice inst +inst_turn_first (const (inc +inst_turn_last))) size
+			(slice inst +inst_kind (const (inc +inst_kind))) stood (slice inst +inst_hide (const (inc +inst_hide))) own))))
 
 (defun box-far (p lo hi)
 	; (box-far p lo hi) -> double

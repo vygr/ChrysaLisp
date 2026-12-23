@@ -42,6 +42,8 @@
 ;width; how far down a bell its plasma starts and how wide and long that
 ;is; how many pieces a bell is of, and an engine's bays across
 (defq +hull_thick (n2d 0.4) +hull_collar +double_2 +hull_in +double_1/10
+	;how far into a hull a band round it goes
+	+band_sunk +double_1/2
 	+band_proud +double_1/4 +band_cut (n2d 0.4)
 	+plasma_back (n2d 0.15) +plasma_wide (n2d 8) +plasma_long (n2d 3.5) +bell_pieces 12 +engine_nj 5)
 
@@ -88,6 +90,16 @@
 	(defq cut (hull-cut form))
 	(cat (if front (vessel-collar +double_0 half deep cut thick) '())
 		(if back (vessel-collar (- long (const +double_1) +double_1/2) half deep cut thick) '())))
+
+(defun hull-bands (form kind proud wide xs)
+	; (hull-bands form kind proud wide xs) -> (leaf ...)
+	;bands round a hull of a form, of a kind of the station's pixel
+	;shader's, so far proud of it and so wide, each from an x of xs on: at
+	;this size a collar alone is a line, and a bare plate a kilometre of it
+	(enum-bind +hullform form half deep)
+	(bind '(half deep proud wide) (metres (list half deep proud wide)))
+	(reduce (const cat) (map (lambda (x)
+			(vessel-ring x (+ x wide) (+ half proud) (+ deep proud) (hull-cut form) (+ proud +band_sunk) kind)) (metres xs)) (list)))
 
 (defun hull-truss (long half deep thick bays)
 	; (hull-truss long half deep thick bays) -> (leaf ...)
@@ -230,5 +242,5 @@
 	out)
 
 ;module
-(export-symbols '(hull-cut hull-decks hull-block hull-section hull-ends hull-truss hull-pods hull-launchers hull-cells hull-mast hull-dock hull-engines hull-mouths hull-host guns-both))
+(export-symbols '(hull-cut hull-decks hull-block hull-section hull-ends hull-bands hull-truss hull-pods hull-launchers hull-cells hull-mast hull-dock hull-engines hull-mouths hull-host guns-both))
 (env-pop)

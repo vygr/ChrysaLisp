@@ -24,6 +24,7 @@
 (import "apps/demos/fleet/corvette.inc")
 (import "apps/demos/fleet/destroyer.inc")
 (import "apps/demos/fleet/carrier.inc")
+(import "apps/demos/fleet/capital.inc")
 (import "apps/demos/fleet/dock.inc")
 (import "apps/demos/fleet/spoke.inc")
 (import "apps/demos/fleet/solar.inc")
@@ -34,12 +35,13 @@
 	(enum sections box mid reach plate mouths white turns pull held moves))
 
 (enums +ship 0
-	(enum corvette destroyer carrier dock clamp berth spoke bare craft solar))
+	(enum corvette destroyer carrier capital dock clamp berth spoke bare craft solar))
 
 (defq *hosts* (list
 		(list "corvette" +corvette_guns (const corvette-host) "apps/demos/fleet/corvette.inc")
 		(list "destroyer" *destroyer_guns* (const destroyer-host) "apps/demos/fleet/destroyer.inc")
 		(list "carrier" *carrier_guns* (const carrier-host) "apps/demos/fleet/carrier.inc")
+		(list "capital ship" *capital_guns* (const capital-host) "apps/demos/fleet/capital.inc")
 		(list "dock" *dock_guns* (const dock-host) "apps/demos/fleet/dock.inc")
 		(list "clamp" '() :nil :nil)
 		(list "berth" '() :nil :nil)
@@ -61,6 +63,7 @@
 	(ship-design (const corvette-sections) (list (const (n2d 24)) (const (n2d 34)) +double_4) (const corvette-mouths))
 	(ship-design (const destroyer-sections) (list (const (n2d 42)) (const (n2d 60)) +double_5) (const destroyer-mouths))
 	(ship-design (const carrier-sections) (list (const (n2d 56)) (const (n2d 70)) +double_7) (const carrier-mouths))
+	(ship-design (const capital-sections) (list (const (n2d 125)) (const (n2d 130)) (const (n2d 13))) (const capital-mouths))
 	(ship-design (const dock-sections) :nil (const (lambda () '())) :nil :nil :nil (dock-held))
 	(ship-design (const clamp-sections) :nil (const (lambda () '())) :nil :nil :nil (dock-held))
 	(ship-design (const berth-sections) :nil (const (lambda () '())) :nil :nil :nil (berth-held))
@@ -73,7 +76,7 @@
 ;the ships that stand off from the station, not docked at it: each its
 ;design, where it is in the station's frame, metres, and which way its
 ;nose is round the station's axis, degrees, its back up that
-(defq +standing `'((,+ship_destroyer 1050 -420 560 100) (,+ship_carrier -1300 760 420 300)))
+(defq +standing `'((,+ship_destroyer 1050 -420 560 100) (,+ship_carrier -1300 760 420 300) (,+ship_capital -1500 -1100 100 280)))
 
 (defun fleet-kinds ()
 	; (fleet-kinds) -> (ship ...)

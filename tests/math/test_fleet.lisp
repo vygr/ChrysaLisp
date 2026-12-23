@@ -381,7 +381,7 @@
 		(assert-eq (cat name ": its engines' mouths") bells (length ((elem-get design +design_mouths))))
 		(bind '(lo hi) (elem-get design +design_box))
 		(assert-true (cat name ": longer than wide") (> (- (first hi) (first lo)) (- (third hi) (third lo)))))
-	(list (list "corvette" +ship_corvette 4) (list "destroyer" +ship_destroyer 6) (list "carrier" +ship_carrier 8)))
+	(list (list "corvette" +ship_corvette 4) (list "destroyer" +ship_destroyer 6) (list "carrier" +ship_carrier 8) (list "capital ship" +ship_capital 8)))
 
 ;the docks: a module held by the core, a clamp's arm and pad through it
 ;alone, the berth by the core's top; each module in its eighth of the
