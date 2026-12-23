@@ -15,6 +15,16 @@
 (assert-list-eq "one of two sections, the box of both" '((-10 -10 -10) (30 10 10)) (map (# (map (const n2i) %0)) (. tfo_shoves :box 1)))
 (assert-list-eq "the end one gone, the box of what is left" '((-10 -10 -10) (10 10 10)) (map (# (map (const n2i) %0)) (. (. tfo_shoves :left 1 (# (/= %0 2))) :box 1)))
 
+;in the box of all of one, in the gap between its two sections: not met,
+;till it is in one of them, the one turned a quarter and far from the start
+(defq tfo_shoves (Shoves) tfo_quarter (list (doubles (const (n2d 500)) +double_0 +double_0) (quat-axis-angle (doubles +double_0 +double_0 +double_1) +double_hpi)) tfo_gap (lambda (y)
+	(. tfo_shoves :place 2 (tfo-at 500 y 0) (cat +tfo_still) (cat +tfo_still))
+	(length (. tfo_shoves :meet +double_1/20))))
+(.-> tfo_shoves
+	(:add 1 tfo_quarter (list *tfo_box* (list (doubles (const (n2d 90)) +double_-10 +double_-10) (doubles (const (n2d 110)) +double_10 +double_10))) (* +double_10 +double_10))
+	(:add 2 (tfo-at 500 50 0) (list *tfo_box*) +double_10))
+(assert-list-eq "in its box but in none of it, not met" '(0 1 1 0) (map tfo_gap '(50 85 15 130)))
+
 ;two as heavy, one coming on to the other, just in it
 (defq tfo_shoves (Shoves))
 (.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list *tfo_box*) +double_10) (:add 2 (tfo-at 19 0 0) (list *tfo_box*) +double_10))
