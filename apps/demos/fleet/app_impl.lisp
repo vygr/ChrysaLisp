@@ -27,6 +27,7 @@
 (import "apps/demos/fleet/fighters.inc")
 (import "apps/demos/fleet/bomb.inc")
 (import "apps/demos/fleet/mooring.inc")
+(import "apps/demos/fleet/adrift.inc")
 (import "apps/demos/fleet/names.inc")
 (import "lib/gpu/charge.inc")
 (import "lib/gpu/kernel.inc")
@@ -125,6 +126,8 @@
 	+foe_life +double_5 +foe_file "media/sounds/weapons/zap.wav" +foe_loud (n2d 0.7) +foe_heard (n2d 400)
 	;the station's batteries' bolts, the same but green
 	+station_colour (doubles (n2d 0.2) +double_1 (n2d 0.35))
+	;the fighters', your squadron's yellow and the enemy's green
+	+mates_colour (doubles +double_1 (n2d 0.85) (n2d 0.15)) +raiders_colour (doubles (n2d 0.15) +double_1 (n2d 0.2))
 	;how long a battery's bolt flies before it may hit, clear of its ship
 	+foe_clear (n2d 0.2)
 	+bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +bolt_bright (n2d 2.5)
@@ -315,6 +318,11 @@
 	;those hit, by their numbers, and how far their pieces are still shot
 	;at; and of each vessel its sections hit, their hulls met no more
 	wrecks_hit (list) +wrecks_far (n2d 800) sections_open (list)
+	;the parts of ships come away, each a vessel after all of the fleet's,
+	;an (Adrift), how often a ship hit is looked at for one, (parts-off),
+	;when it next is, of each, and how many of its own size off one is
+	;lost, in your view and out of it
+	isle_blast :nil isles (list) +isle_every (n2d 0.2) isle_next (Fmap 11) +isle_far (n2d 100) +isle_near (n2d 25)
 	;the spokes broken, their sections of the ring let go of, and those
 	;with nothing left at their feet
 	spokes_broken (list) feet_gone (list)
@@ -667,15 +675,25 @@
 	;the frame of each of vessels' sections, and so of its wreck, of its place
 	(map (const vessel-frame) places))
 
+(defun vessel-kind (n)
+	; (vessel-kind n) -> kind
+	;what vessel n is, +ship, a part come away what it came off, isles
+	(defq fixed (length vessels))
+	(elem-get vessels (if (< n fixed) n (get :ship (elem-get isles (- n fixed))))))
+
+(defun vessel-design (n)
+	; (vessel-design n) -> design
+	(elem-get *designs* (vessel-kind n)))
+
 (defun vessel-turns? (n)
 	; (vessel-turns? n) -> :t | :nil
 	;does vessel n turn with the ring
-	(elem-get (elem-get *designs* (elem-get vessels n)) +design_turns))
+	(elem-get (vessel-design n) +design_turns))
 
 (defun vessel-moves? (n)
 	; (vessel-moves? n) -> :t | :nil
 	;does vessel n move, as the solar wings do
-	(elem-get (elem-get *designs* (elem-get vessels n)) +design_moves))
+	(elem-get (vessel-design n) +design_moves))
 
 (defun skin-key (n k)
 	; (skin-key n k) -> key
@@ -781,7 +799,7 @@
 	;every vessel whole again, not to be made till it is hit, and every
 	;turret on its host, the last ones' meshes let go of
 	(each (# (if %0 (. %0 :unmesh))) wrecks)
-	(setq wrecks_hit (list) spokes_broken (list) feet_gone (list) sections_open (map (lambda (&ignore) (list)) vessels) turrets_off (map (lambda (&ignore) (list)) vessels)
+	(setq wrecks_hit (list) isles (list) isle_next (Fmap 11) spokes_broken (list) feet_gone (list) sections_open (map (lambda (&ignore) (list)) vessels) turrets_off (map (lambda (&ignore) (list)) vessels)
 		wrecks (map (lambda (&ignore) :nil) vessels)
 		hosts_reach (map (lambda (host)
 			(+ +turret_reach (reduce (const max) (map (# (vec-length (first (battery-mount %0)))) (elem-get (elem-get *hosts* host) +host_guns)) +double_0))) vessels)))
@@ -838,7 +856,8 @@
 	(each (lambda (m)
 			(cond
 				((= m n) (wreck-walls n))
-				((or (vessel-turns? m) (ship-leaving? m)))
+				;nor to a part come away, which goes where it goes
+				((or (>= m (length vessels)) (vessel-turns? m) (ship-leaving? m)))
 				((times (length (elem-get (get :skins hulls) n))
 					(. (elem-get wrecks m) :walls (skin-key n (!)) (. hulls :ship_walls n (!) (elem-get frames m)))))))
 		wrecks_hit))
@@ -927,7 +946,14 @@
 			(when (find n wrecks_hit)
 				(. (elem-get wrecks n) :blast p reach)
 				(if (nempty? open) (turrets-loose n p))))
-		wreck_frames sections_open (get :skins hulls)))
+		wreck_frames sections_open (get :skins hulls))
+	;and the parts come away
+	(each (lambda (isle)
+			(defq n (get :n isle) p (frame-in at (elem-get wreck_frames n)))
+			(and (find n wrecks_hit) (design-near? (vessel-design n) p reach) (. (elem-get wrecks n) :blast p reach)))
+		isles)
+	;where it was, for what it cuts off
+	(setq isle_blast at))
 
 (defun wrecks-hit (from way far)
 	; (wrecks-hit from way far) -> :nil | along
@@ -937,7 +963,7 @@
 	(defq along :nil)
 	(each (lambda (n)
 			(defq frame (elem-get wreck_frames n) p (frame-in from frame))
-			(when (design-near? (elem-get *designs* (elem-get vessels n)) p (+ far +wrecks_far))
+			(when (design-near? (vessel-design n) p (+ far +wrecks_far))
 				(when (defq hit (. (elem-get wrecks n) :aim p (quat-vec3-rot (quat-conj (second frame)) way) far))
 					(setq along (first hit) far along))))
 		wrecks_hit)
@@ -989,7 +1015,9 @@
 					(when (> n 0)
 						(setq bomb_charge (min +double_1 (+ bomb_charge (* (n2d n) +cell_charge))))
 						(sfx-play cell_sound :volume +cell_loud))))
-			(slice wreck_frames 0 (length fleet_ships)) (slice wrecks 0 (length fleet_ships)) sections_open)))
+			(cat (slice wreck_frames 0 (length fleet_ships)) (slice wreck_frames (length vessels) -1))
+			(cat (slice wrecks 0 (length fleet_ships)) (slice wrecks (length vessels) -1))
+			(cat (slice sections_open 0 (length fleet_ships)) isles))))
 
 (defun pods-collect ()
 	; (pods-collect)
@@ -998,7 +1026,7 @@
 	;and heard; full, they are left
 	(when (< (get :level missile_charge) +double_1)
 		(each (lambda (n)
-				(when (or (= n craft_n) (= (elem-get vessels n) +ship_carrier))
+				(when (or (= n craft_n) (= (vessel-kind n) +ship_carrier))
 					(defq got (. (elem-get wrecks n) :collect (frame-in eye (elem-get wreck_frames n)) :t))
 					(when (> got 0)
 						(def missile_charge :level (min +double_1 (+ (get :level missile_charge) (* (n2d got) +pod_charge))))
@@ -1048,18 +1076,75 @@
 			(. wreck :clear_far +loose_near +loose_far (if (= (!) big) (min over +loose_go) 0) +cell_keys))
 		all))
 
+(defun part-off (n ds)
+	; (part-off n ds)
+	;those sections of vessel n, with nothing left holding them to it, come
+	;away, a vessel of their own, (Adrift), going as it went and off from
+	;it and from the last blast
+	(defq hull (elem-get wrecks n) frame (elem-get wreck_frames n) new_n (length wrecks) ship (if (< n (length vessels)) n (get :ship (elem-get isles (- n (length vessels)))))
+		parts (reduce (# (+ %0 (. hull :standing %1))) ds 0) boxes (get :details hull)
+		;the middle of what it leaves, and its own box
+		box_of (lambda (all) (list (reduce (const nums-min) (map (const first) all)) (reduce (const nums-max) (map (const second) all))))
+		box (box_of (map (# (elem-get (elem-get boxes %0) +det_box)) ds)) left (list))
+	(each (lambda (det) (and (not (find (!) ds)) (> (. hull :standing (!)) 0) (push left (elem-get det +det_box)))) boxes)
+	(defq from (frame-out (nums-scale (reduce (const nums-add) (box_of left)) +double_1/2) frame)
+		moor (if (< n (length moorings)) (elem-get moorings n))
+		vel (cond
+			((>= n (length vessels)) (get :vel (elem-get isles (- n (length vessels)))))
+			((and moor (. moor :leaving?)) (nums-scale (quat-vec3-rot (second (elem-get fleet_at n)) +moor_aft) (get :speed moor)))
+			((const (doubles +double_0 +double_0 +double_0))))
+		other (. (. (Hull-wreck render +hull_files (+ +hull_ids (* (+ new_n (length *designs*)) +wreck_meshes)) +mesh_hull) :shots +bolt_reach) :build :nil))
+	(. hull :part ds other)
+	;the bomb is pulled by them where they are
+	(each (# (and (= (elem-get %0 +pull_ship) n) (find (elem-get %0 +pull_sect) ds) (elem-set %0 +pull_ship new_n))) hole_pulls)
+	(push wrecks other) (push wreck_frames frame) (push wrecks_hit new_n)
+	(push isles (. (Adrift new_n ship frame box parts) :off vel from isle_blast)))
+
+(defun parts-off (seconds)
+	; (parts-off seconds)
+	;each ship that has been hit, and each part come away from one, looked
+	;at for what is held to it by nothing now, (. hull :cut_off), once in
+	;+isle_every while it loses more: no two in one frame
+	(some (lambda (n)
+			(when (or (< n (length fleet_ships)) (>= n (length vessels)))
+				(defq hull (elem-get wrecks n) lost (+ (length (get :recs hull)) (* 100000 (length (get :moving hull)))))
+				(bind '(at was) (ifn (. isle_next :find n) (list +double_0 0)))
+				(when (and (/= lost was) (>= seconds at))
+					(. isle_next :insert n (list (+ seconds +isle_every) lost))
+					(each (# (part-off n %0)) (. hull :cut_off))
+					:t)))
+		(cat wrecks_hit)))
+
+(defun isles-step (dt)
+	; (isles-step dt)
+	;the parts come away moved on, each as one; one too far off for its size
+	;to matter, or with nothing of it left, let go of
+	(each (lambda (isle)
+			(defq n (get :n isle))
+			(when (find n wrecks_hit)
+				(elem-set wreck_frames n (. (. isle :step dt) :frame))
+				(each (# (if (= (elem-get %0 +pull_ship) n) (hole-pull-moved %0 (elem-get wreck_frames n)))) hole_pulls)
+				(bind '(far seen) (loose-look (get :at isle) (get :size isle)))
+				(when (> far (* (get :size isle) (if seen +isle_far +isle_near)))
+					(each (# (if (= (elem-get %0 +pull_ship) n) (elem-set %0 +pull_big +double_0))) hole_pulls)
+					(. (elem-get wrecks n) :unmesh)
+					(setq wrecks_hit (filter (# (/= %0 n)) wrecks_hit)))))
+		isles))
+
 (defun wrecks-step (dt seconds)
 	; (wrecks-step dt seconds)
 	;what was hit moved on, and the turrets of a vessel whose bays have
 	;gone since let go of
+	(isles-step dt)
 	(each (lambda (n)
 			(defq wreck (elem-get wrecks n))
 			(setq look_frame (elem-get wreck_frames n))
 			(.-> wreck (:looked (# (loose-look (frame-out %0 look_frame) %1))) (:step dt seconds))
-			(if (nempty? (elem-get sections_open n)) (turrets-loose n))
+			(and (< n (length vessels)) (nempty? (elem-get sections_open n)) (turrets-loose n))
 			(if (vessel-turns? n) (spoke-step n wreck))
 			(. wreck :batches))
 		wrecks_hit)
+	(parts-off seconds)
 	(cells-collect)
 	(pods-collect)
 	(wrecks-dust seconds))
@@ -1572,13 +1657,13 @@
 
 (defun fighters-step (dt seconds)
 	; (fighters-step dt seconds)
-	;the fighters flown on, those lost made up, their bolts, yours blue
-	;and theirs red, heard; the smoke of one that has been hit; one heard
+	;the fighters flown on, those lost made up, their bolts, yours yellow
+	;and theirs green, heard; the smoke of one that has been hit; one heard
 	;as it passes; and their instances as they are now
 	(. fighters :squadrons seconds craft-from)
 	(each (lambda ((from vel fighter))
 			(defq side (get :side fighter))
-			(push foe_bolts (list from vel seconds +craft_bolt (if (= side +side_ours) +bolt_colour +foe_colour) side))
+			(push foe_bolts (list from vel seconds +craft_bolt (if (= side +side_ours) +mates_colour +raiders_colour) side))
 			(bind '(heard pan) (heard-at from +foe_heard))
 			(sfx-play foe_sound :volume (* heard +foe_loud +double_1/2) :pan pan))
 		(. fighters :step dt seconds eye (fly-way) station-near))
@@ -1849,7 +1934,7 @@
 	;instances as posed, (battery-insts), those shot off, turrets_off, none
 	;of it, live in its wreck, wreck_frames where that is now
 	(defq places (setq host_places (vessel-places station_frame (* seconds_now +ring_turn))) looks (nums-scale (third (quat-axes turn)) +double_-1) going (fly-way) ships (length fleet_ships))
-	(setq wreck_frames (vessel-frames places))
+	(setq wreck_frames (cat (vessel-frames places) (map (# (. %0 :frame)) isles)))
 	(each (lambda ((at host) guns off)
 			(defq own (!) colour (if (< own ships) +foe_colour +station_colour))
 			(each (lambda (b)
@@ -1873,7 +1958,7 @@
 	;(seen lo hi) says is seen, a box in the vessel's frame, and what is
 	;loose of it; and those of its turrets, by their own shaders, apart
 	(defq wreck (elem-get wrecks n) vals (cat vvals (list (list 'model (frame-model (elem-get wreck_frames n)))))
-		box (elem-get (elem-get *designs* (elem-get vessels n)) +design_box))
+		box (elem-get (vessel-design n) +design_box))
 	(cond
 		(wreck (. wreck :hull_draws vals pvals pics files turret_files vessel_seen))
 		((vessel_seen (first box) (second box))
@@ -1891,8 +1976,9 @@
 (defun vessels-together (all)
 	; (vessels-together ((draws turret_draws) ...)) -> draws
 	;the draws of many vessels, (vessel-draws), all by the hulls' shaders
-	;then all by the turrets'
-	(cat (apply (const cat) (map (const first) all)) (apply (const cat) (map (const second) all))))
+	;then all by the turrets'; none of none
+	(if (empty? all) '()
+		(cat (apply (const cat) (map (const first) all)) (apply (const cat) (map (const second) all)))))
 
 (defun station-vessels (vvals paints pics)
 	; (station-vessels vvals paints pics) -> draws
@@ -1982,7 +2068,10 @@
 					ship_pics (list sky_map planet_map planet_info planet_cloud (if gpu (cat "p sun " (str (!))) sun_blank) sun_blank
 						hull_bump name_sheet))
 				(bind '(hulls turrets) (vessel-viewed (!) vvals (first ship_paints) ship_pics))
-				(cat hulls turrets (guns-draws insts vvals (first ship_paints) ship_pics +battery_files)))
+				;what has come away from it, in the same light
+				(defq ship (!) isle_draws (vessels-together (map (# (vessel-viewed (get :n %0) vvals (first ship_paints) ship_pics))
+					(filter (# (and (= (get :ship %0) ship) (find (get :n %0) wrecks_hit))) isles))))
+				(cat hulls isle_draws turrets (guns-draws insts vvals (first ship_paints) ship_pics +battery_files)))
 			ship_lenses (slice guns_insts 0 (length fleet_ships)) name_vals))))
 
 (defun sun-casters (parts)
@@ -1990,7 +2079,8 @@
 	;what throws the sun's shade as it stands now, but the ring: the
 	;station's parts, (station-parts), each its mesh, its model and its
 	;box, (lo hi), and the vessels, each of no mesh but its number n, a
-	;ship's box out +guns_reach more each way for its batteries
+	;ship's box out +guns_reach more each way for its batteries, and the
+	;parts come away
 	(cat (map (lambda ((mesh model)) (list mesh model (elem-get mesh_boxes mesh) :nil)) parts)
 		(map (lambda (kind frame)
 				(defq n (!) box (elem-get (elem-get *designs* kind) +design_box))
@@ -1998,7 +2088,9 @@
 					(setq box (list (nums-sub (first box) (const (doubles +guns_reach +guns_reach +guns_reach)))
 						(nums-add (second box) (const (doubles +guns_reach +guns_reach +guns_reach))))))
 				(list :nil (frame-model frame) box n))
-			vessels wreck_frames)))
+			vessels wreck_frames)
+		(map (# (list :nil (frame-model (elem-get wreck_frames (get :n %0))) (elem-get (vessel-design (get :n %0)) +design_box) (get :n %0)))
+			(filter (# (find (get :n %0) wrecks_hit)) isles))))
 
 (defun sun-draws (sun_lens casters &optional insts)
 	; (sun-draws sun_lens casters [insts]) -> draws

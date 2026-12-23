@@ -4,9 +4,11 @@
 ; metres across, one at once.
 ;
 ; It is pulled by all that stands of each ship, a section at a time, the
-; bigger the more, and by nothing that has gone, so it goes through a small
-; ship and out, turns and comes back, and in a big one, slowed by all it
-; goes through, stays, and moves on to what is left. It bites as it goes,
+; bigger the more, and by nothing that has gone. Once it has met one it
+; goes right through and out, swings round and comes back through another
+; section, +hole_passes times, what it has broken loose drawn after it;
+; then, slowed by all it goes through, it stays, and moves on to what is
+; left. It bites as it goes,
 ; +hole_bite apart, and what it has broken loose falls in, round and in,
 ; (. wreck :draw_in). It begins small and hot; each piece it eats makes it
 ; bigger and cooler; and it burns away, the smaller the faster, till it
@@ -17,6 +19,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/vector.inc")
+(import "lib/math/random.inc")
 (import "lib/class/struct.inc")
 (import "apps/demos/fleet/frame.inc")
 
@@ -50,6 +53,13 @@
 	;squared, less this near its middle, and how near is no nearer as it
 	;picks one; and how many pieces eaten between two bites is not little
 	+hole_restless (n2d 18) +hole_goes (n2d 30) +hole_there (n2d 20) +hole_near (n2d 15) +hole_meal 4
+	;how many times it goes through before it stays; how hard it is swung
+	;round to the section it is to go through next, metres a second
+	;squared, and the share a second of how fast it goes wide of that it
+	;loses as it comes in, so it does not miss; how far past the middle
+	;of one it goes before the next; and how fast it swerves wide as it
+	;goes on to that, any way, so it comes out of a long ship
+	+hole_passes 8 +hole_swing (n2d 110) +hole_true (n2d 0.8) +hole_past (n2d 150) +hole_swerve (n2d 110)
 	;how slow is at rest, and how little pull, metres a second squared, is
 	;none
 	+hole_slow (n2d 4) +hole_even +double_3
@@ -75,7 +85,7 @@
 (defclass Hole (at vel) :nil
 	; (Hole at vel) -> hole
 	;a hole at a place in the world, flying so fast
-	(def this :at at :vel vel :size +hole_first :bite +double_0 :hunger +double_0 :fed 0 :goal :nil :been (list))
+	(def this :at at :vel vel :size +hole_first :bite +double_0 :hunger +double_0 :fed 0 :goal :nil :been (list) :passes +hole_passes :leg :to)
 
 	(defmethod :heat ()
 		; (. hole :heat) -> double
@@ -102,8 +112,26 @@
 		;it moved on, pulled by what stands, (pull ...), (hole-pull), slowed
 		;in it, and burnt away a little; does it bite now, in one, or
 		;settled, or is it so small it goes off
-		(defq at (get :at this) vel (get :vel this) size (get :size this) inside (. this :within pulls size))
+		(defq at (get :at this) vel (get :vel this) size (get :size this) inside (. this :within pulls size) passing (> (get :passes this) 0))
+		;met the first of it: the first pass
+		(and passing inside (not (get :goal this)) (. this :goes pulls))
 		(cond
+			((and passing (defq goal (get :goal this)))
+				;through the section it is at, and past it, the next
+				(defq way (nums-sub goal at) far (vec-length way) way (vec-norm way) closing (nums-dot vel way))
+				(if (> closing +double_0)
+					(setq vel (nums-add (nums-scale way closing)
+						(nums-scale (nums-sub vel (nums-scale way closing)) (max +double_0 (- +double_1 (* dt +hole_true)))))))
+				(setq vel (nums-add vel (nums-scale way (* dt +hole_swing))))
+				;the pass is over once it is far enough past, or turns back
+				(case (get :leg this)
+					(:to (if (> closing +double_0) (def this :leg :in)))
+					(:in (if (< closing +double_0) (def this :leg :out)))
+					(:t (when (or (> far +hole_past) (> closing +double_0))
+						(def this :passes (dec (get :passes this)) :leg :to)
+						(. this :goes pulls)
+						(defq side (vec-cross-3d (vec-norm (nums-sub (get :goal this) at)) (rnd-way)))
+						(setq vel (nums-add vel (nums-scale side +hole_swerve)))))))
 			((defq goal (get :goal this))
 				;settled in a ship, at the section it went for
 				(defq way (nums-sub goal at))
@@ -116,13 +144,13 @@
 					pulls)
 				;at rest where all that pulls it is even
 				(and (< (vec-length vel) +hole_slow) (< (vec-dist vel was) (* dt +hole_even)) (. this :goes pulls))))
-		(if inside (setq vel (nums-scale vel (max +double_0 (- +double_1 (* dt +hole_drag))))))
+		(and inside (not passing) (setq vel (nums-scale vel (max +double_0 (- +double_1 (* dt +hole_drag))))))
 		(if (> (defq fast (vec-length vel)) +hole_fast) (setq vel (nums-scale vel (/ +hole_fast fast))))
 		(setq size (- size (* dt (+ +hole_fade (/ +hole_burn (* size size))))))
 		(def this :at (nums-add at (nums-scale vel dt)) :vel vel :size size :hunger (max +double_0 (- (get :hunger this) (* dt (vec-length vel)))) :bite (- (get :bite this) (/ dt +hole_bite) (/ (* dt (vec-length vel)) (+ size +hole_reach))))
 		(cond
 			((<= size +hole_least) :gone)
-			((and (<= (get :bite this) +double_0) (or (get :goal this) (. this :within pulls size)))
+			((and (<= (get :bite this) +double_0) (or (and (get :goal this) (not passing)) (. this :within pulls size)))
 				(def this :bite +double_1)
 				:bites)
 			(:flies)))
@@ -153,7 +181,7 @@
 		;goes for another section, (:goes), and stays there while it eats
 		(when (< (get :fed this) +hole_meal)
 			(def this :hunger (min +hole_hungry (+ (get :hunger this) +hole_hunger)))
-			(if (>= (get :hunger this) +hole_restless) (. this :goes pulls)))
+			(and (= (get :passes this) 0) (>= (get :hunger this) +hole_restless) (. this :goes pulls)))
 		(def this :fed 0)
 		this)
 
@@ -171,6 +199,6 @@
 	)
 
 ;module
-(export-symbols '(hole-pull hole-pull-moved +hole_first +hole_most))
+(export-symbols '(hole-pull hole-pull-moved +hole_first +hole_most +hole_passes))
 (export-classes '(Hole))
 (env-pop)

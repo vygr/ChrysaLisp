@@ -214,6 +214,12 @@ off.
 `(. wreck :unmesh)` has the render let go of every mesh of it there is, for a
 wreck done with as another takes its place.
 
+`(. wreck :give ds other) -> other` makes its masses of those numbers another
+wreck's, as they stand, their bodies, their meshes and what is gone of them, for
+an app to move all of that one as one. The other is new, or was given of this
+one before; each mass keeps its number, and there is none of it here from then
+on. What is loose stays. An engine of 900 parts of Fleet's is 5 ms.
+
 `(. wreck :sweep far)`, `(. wreck :effects shards near most)` and `(. wreck
 :tidy x z way spread)` say how much rubble is kept, how far off, and let go of
 the rest, out of view first.

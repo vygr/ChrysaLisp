@@ -25,9 +25,10 @@ their compartments, and what is hit opens there and shows what is inside.
 
 * `B`, once that is full, charges the bomb, seven seconds, and it goes at
   what is then under the sight, so stay on it. It is a small black hole, one
-  out at once. It goes through a small ship, turns under the pull of what is
-  left and comes back; in a big one it stays, and eats it from the inside, a
-  section at a time. It grows and cools as it eats, burns away, and goes off
+  out at once. It smashes right through what it was fired at and out, swings
+  round and comes back through another part of it, eight times, what it breaks
+  loose drawn after it; then it stays, and eats what is left from the inside,
+  a section at a time. It grows and cools as it eats, burns away, and goes off
   as the last of it goes. Shots that pass it go round it. All it can not eat
   is a fighter's pod, and all it can not go through the station's spindle,
   its hub and the stalk.
@@ -59,7 +60,9 @@ their compartments, and what is hit opens there and shows what is inside.
 
 * **The fighters**, `fighters.inc`: your squadron, white, and three of the
   enemy's, black, red and blue, which fly from the carrier's bays. The black
-  one's have shields. One lost is made up a while after.
+  one's have shields. One lost is made up a while after. Your squadron's bolts
+  are yellow and the enemy's green; your own are blue, and a ship's turrets'
+  red.
 
 * **The batteries**, `battery.inc`: large, medium and small turrets, the same
   ones on every ship and on the station. Each tracks you, over what is in its
@@ -123,8 +126,17 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
   is loose drifts on, tumbling, and may be shot again, down to dust: a missile
   is how to sweep it away.
 
-* A section stands while anything joins it to one that stands. The collars are
+* A section stands while it is joined to one that stands. The collars are
   where a ship comes apart, and so do its engines, each a section of its own.
+  A joint with less than an eighth of it left snaps, and so does a section less
+  than half of which is held by it, as an engine whose pylon is shot through.
+
+* What has come away goes, all of it as one, as an island of Armour's does: the
+  sections joined to each other yet, away from what they left and from the
+  shot that did it, turning slowly, the bigger the slower, `adrift.inc`. It is a
+  vessel of its own from then on, `(. hull :part)`: it can be shot, and cut
+  again, and is lit, shaded and pulled by the bomb where it is. The biggest
+  part is the ship yet.
 
 * A turret comes off whole, then as its base, its house and its barrels, and
   one shot takes each of those; a missile takes the whole of it, to dust. It

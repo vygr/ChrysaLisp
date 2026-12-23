@@ -1267,12 +1267,11 @@
 	;of each cell of a mass held by the joined rule, (wreck-joined-cells),
 	;if the app anchors it, (:anchors), else :nil, it is rigged; worked out
 	;again if asked, as cells are lost, else as it was last
-	(when (defq anchors (. this :anchors mass))
-		(defq d (elem-get mass +mass_det) joined (get :joined this) held (. joined :find d))
-		(when (or again (not held))
-			(bind '(perim floors wcells bcells ni nj &ignore) mass)
-			(. joined :insert d (setq held (wreck-joined-cells perim floors wcells bcells ni nj anchors))))
-		held))
+	(defq d (elem-get mass +mass_det) joined (get :joined this) held (. joined :find d))
+	(when (and (or again (not held)) (defq anchors (. this :anchors mass)))
+		(bind '(perim floors wcells bcells ni nj &ignore) mass)
+		(. joined :insert d (setq held (wreck-joined-cells perim floors wcells bcells ni nj anchors))))
+	held)
 
 (defun wreck-joined-carried (mass thing held)
 	; (wreck-joined-carried mass thing held) -> :t | :nil | :open
@@ -2834,6 +2833,61 @@
 					(elem-set (elem-get all me) +mass_low best)))
 			ms)
 		this)
+
+	(defmethod :give (ds other)
+		; (. wreck :give ds other) -> other
+		;its masses of those numbers made another wreck's, as they stand,
+		;all that is gone of them gone, their meshes and all, drawn and met
+		;there just as they were here: a part of it that goes its own way,
+		;the app moving all of that wreck as one. The other is new, given
+		;none before, or was given of this one; each mass has the number it
+		;had, and there is none of it here from then on. What is loose
+		;stays
+		(defq masses (get :masses this) details (get :details this) recs (get :recs this) world (get :world this) mover (. world :mover)
+			to_world (get :world other) in_use (get :meshes this) to_use (get :meshes other) carried (get :carried other) moved (Fmap 1021)
+			none_of (lambda (mass)
+				(defq mass (cat mass))
+				(each (# (elem-set mass %0 (fill (nums) (length (elem-get mass %0)) -1))) (list +mass_wcells +mass_bcells))
+				mass)
+			no_det (lambda (det) (elem-set (defq det (cat (slice det 0 24) (list :done))) +det_box :nil) det)
+			move (lambda (h)
+				(unless (defq to (. moved :find h))
+					(defq rec (elem-get recs h) dims (elem-get rec +rec_dims) half (nums-scale dims (* +double_1/2 +shrink)) gone (cat rec))
+					(setq to (. to_world :add :part (cat (. mover :place h)) (list :box (first half) (second half) (third half)) :type +type_part
+						:spin (cat +still_spin (. mover :turned h)) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most))
+					(. to_world :sleep to)
+					(elem-set gone +rec_state :gone) (elem-set gone +rec_mass :nil)
+					(elem-set recs h gone)
+					(. world :remove h)
+					;its leaves carried by the other's cells from now on
+					(each (lambda (group)
+							(defq key (elem-get group +group_key))
+							(unless (defq cell (. carried :find key)) (. carried :insert key (setq cell (list key (floats)))))
+							(elem-set group +group_cell cell))
+						(ifn (elem-get rec +rec_groups) '()))
+					(wreck-rec other to rec)
+					(. moved :insert h to))
+				to))
+		(when (empty? (get :masses other))
+			(each (# (push (get :masses other) (none_of %0)) (push (get :details other) (no_det %1))) masses details)
+			(def other :ids (cat (get :ids this))))
+		(each (lambda (d)
+				(defq mass (elem-get masses d) det (elem-get details d) flat (elem-get det +det_flat))
+				(elem-set masses d (none_of mass)) (elem-set details d (no_det det))
+				(elem-set (get :masses other) d mass) (elem-set (get :details other) d det)
+				(each (lambda (cells) (each (# (if (/= %0 -1) (elem-set cells (!) (move %0)))) cells))
+					(list (elem-get mass +mass_wcells) (elem-get mass +mass_bcells)))
+				(each (# (when (num? %0) (. in_use :erase %0) (. to_use :insert %0)))
+					(cat (elem-get det +det_meshes) (list (elem-get flat +flat_mesh)) (map (# (elem-get %0 +look_mesh)) (ifn (elem-get flat +flat_look) '())))))
+			ds)
+		;what shook is still there
+		(def this :shakes (filter (lambda ((h &ignore))
+				(cond
+					((defq to (. moved :find h)) (wreck-still other to (elem-get (get :recs other) to)) :nil)
+					(:t)))
+			(get :shakes this)))
+		(def this :joined (Fmap 31) :weaks (Fmap 31) :walled (Fmap 31))
+		other)
 
 	(defmethod :whole_boxes (m)
 		; (. wreck :whole_boxes m) -> ((mid half turn top) ...)

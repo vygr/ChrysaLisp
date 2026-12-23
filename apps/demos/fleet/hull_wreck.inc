@@ -33,6 +33,9 @@
 (defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near +double_8
 	;what comes off a fighter, its number, and how far off one is lost
 	+craft_id (n2d 900) +craft_lost (n2d 1300)
+	;of what two sections touch by, how many are asked after, and one in
+	;how many of those holds them yet
+	+links_most 64 +links_hold 8
 	;the pull at the foot of a spoke, as built
 	+hull_gravity (doubles +double_0 (n2d -9.8) +double_0))
 
@@ -69,7 +72,7 @@
 	;by (:build)
 
 	;the turrets come off it, each (id up), up the way out from its hull
-	(def this :joints '() :held '() :standing (nums) :were_loose 0 :to_ask (Fset 11) :turret_ups (list) :opening (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
+	(def this :joints '() :held '() :cut (Fset 11) :standing (nums) :were_loose 0 :to_ask (Fset 11) :turret_ups (list) :opening (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
 
 	(. this :spare +spare_keys)
 
@@ -139,14 +142,21 @@
 		;stands, and what is held by what is no part of it, (:build); if
 		;none does, it is cut off, all that is left of it, and of a ship
 		;what is left stands as it is, adrift, but where the ring's turn
-		;pulls it, it goes; and none of a turret's, which is loose
-		(enum-bind +mass mass wcells bcells det)
+		;pulls it, it goes; and none of a turret's, which is loose. So is
+		;one of a ship with less than half of it held yet by those, an
+		;engine all but a stub of its pylon, kept in :cut, (:cut_off): it
+		;goes whole, never in pieces
+		(enum-bind +mass mass perim floors wcells bcells ni nj det)
 		(defq joints (get :joints this) out (list))
 		(when (< det (length joints))
 			(each (lambda ((p on))
-					(if (some (lambda ((d q)) (. this :there? d q)) on) (push out p)))
+					(and (. this :there? det p) (some (lambda ((d q)) (. this :there? d q)) on) (push out p)))
 				(. (elem-get joints det) :tolist))
 			(each (# (setq out (cat out (elem-get %0 det)))) (get :held this))
+			(when (and (nempty? out) (empty? (get :held this)) (not (get :pull this))
+					(< (* 2 (reduce (const +) (wreck-joined-cells perim floors wcells bcells ni nj out) 0)) (. this :standing det)))
+				(. (get :cut this) :insert det)
+				(clear out))
 			(and (empty? out) (not (get :pull this)) (times (+ (length wcells) (length bcells)) (push out (!)))))
 		out)
 
@@ -156,8 +166,9 @@
 		;touch, by their boxes
 		(defq out (list) details (get :details this))
 		(times (length (get :joints this))
-			(bind '(lo hi) (elem-get (elem-get details (!)) +det_box))
-			(if (< (vec-dist p (nums-max lo (nums-min hi p))) far) (push out (!))))
+			(bind '(&optional lo hi) (ifn (elem-get (elem-get details (!)) +det_box) '()))
+			;none of one gone its own way, (:part)
+			(and lo (< (vec-dist p (nums-max lo (nums-min hi p))) far) (push out (!))))
 		out)
 
 	(defmethod :stands (p r)
@@ -241,6 +252,60 @@
 		;walls gone, (:walls)
 		(. (get :world this) :unfix key)
 		this)
+
+	(defmethod :links ()
+		; (. hull :links) -> ((d e ((p q) ...)) ...)
+		;each two of its sections that touch, and the parts they do by, of
+		;its joints, no more than +links_most of them, from all along it,
+		;made the first time they are asked for
+		(unless (get :linked this)
+			(defq links (list))
+			(each (lambda (joints)
+					(defq d (!) on_to (Fmap 11))
+					(each (lambda ((p on))
+							(each (lambda ((e q))
+									(when (< d e)
+										(unless (defq pairs (. on_to :find e)) (. on_to :insert e (setq pairs (list))) (push links (list d e pairs)))
+										(push pairs (list p q))))
+								on))
+						(. joints :tolist)))
+				(get :joints this))
+			(def this :linked (map (lambda ((d e pairs))
+					(defq step (/ (+ (length pairs) (dec +links_most)) +links_most))
+					(list d e (filter (lambda (&) (= (% (!) step) 0)) pairs)))
+				links)))
+		(get :linked this))
+
+	(defmethod :cut_off ()
+		; (. hull :cut_off) -> ((d ...) ...)
+		;the sections with nothing standing between them and the most of it,
+		;those yet joined to each other together: the biggest, of the most
+		;parts standing, is the ship yet, and not of them. Two hold by no
+		;less than one in +links_hold of what they touched by, less snaps
+		(defq group (map! (const !) '() 0 (length (get :joints this))) counts (map (# (. this :standing %0)) group))
+		(each (lambda ((d e pairs))
+				(defq a (elem-get group d) b (elem-get group e))
+				(defq need (inc (/ (length pairs) +links_hold)))
+				(and (/= a b) (not (. (get :cut this) :find d)) (not (. (get :cut this) :find e)) (some (lambda ((p q)) (and (. this :there? d p) (. this :there? e q) (= (-- need) 0))) pairs)
+					(setq group (map (# (if (= %0 b) a %0)) group))))
+			(. this :links))
+		(defq out (list) sums (list) names (list))
+		(each (lambda (g n)
+				(when (> n 0)
+					(unless (defq i (find g names)) (setq i (length names)) (push names g) (push out (list)) (push sums 0))
+					(push (elem-get out i) (!)) (elem-set sums i (+ (elem-get sums i) n))))
+			group counts)
+		(if (nempty? out) (defq big (find (reduce (const max) sums) sums)))
+		(filter (lambda (&) (/= (!) big)) out))
+
+	(defmethod :part (ds other)
+		; (. hull :part ds other) -> other
+		;those of its sections made another hull's, (. wreck :give), new,
+		;built of nothing, joined as they were
+		(. this :give ds other)
+		(def other :joints (get :joints this) :linked (. this :links) :held (get :held this)
+			:standing (cat (get :standing this)))
+		other)
 
 	(defmethod :stepping ()
 		; (. hull :stepping) -> hull
