@@ -26,7 +26,7 @@
 ;		(hull_sun flat place sun_at close_at sun planet_mid planet_size
 ;			sun_on sun_texels sun_bias close_texels close_bias)
 ;		(if (> shine 0.12) (hull_mirror flat place eye planet_mid planet_size sun pole meridian
-;			sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2) (vec3 0.0))
+;			sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2 air_blue air_red) (vec3 0.0))
 ;		(if (> lights_on 0.0) (hull_shots place n light0 ... hue7) (vec3 0.0)))
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -44,13 +44,13 @@
 ;what is seen. The planet's face, hazed by its air, else the sky and the
 ;air round the planet's edge, the planet as the sky shader has it
 (defun hull_mirror :vec3 (:vec3 flat p at mid :float size :vec3 to_sun up zero :vec2 sky_px map_px cloud_px
-		:float weather :vec4 s0 s1 s2)
+		:float weather :vec4 s0 s1 s2 :vec3 air air_low)
 	(defq c (- mid (/ p size)) r (reflect (* (normalize (- at p)) -1.0) flat) t (planet_meet r c))
 	(when (> t 0.0)
-		(defq n (normalize (- (* r t) c)) haze (planet_haze n r))
+		(defq n (normalize (- (* r t) c)) haze (planet_haze n r air))
 		(return (+ (* (planet_face n r to_sun up zero map_px cloud_px weather s0 s1 s2) (- 1.0 haze))
-			(* (planet_air_lit n r to_sun) haze))))
-	(+ (sky-in r sky_px) (planet_rim r c to_sun)))
+			(* (planet_air_lit n r to_sun air air_low) haze))))
+	(+ (sky-in r sky_px) (planet_rim r c to_sun air air_low)))
 
 ;the light of the shots, the nearest eight, on a place p of normal n
 (defun hull_shots :vec3 (:vec3 p n :vec4 l0 l1 l2 l3 l4 l5 l6 l7 :vec3 h0 h1 h2 h3 h4 h5 h6 h7)

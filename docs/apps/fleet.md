@@ -39,8 +39,11 @@ their compartments, and what is hit opens there and shows what is inside.
   ends and goes off. It never leaves for another ship: with none left there it
   closes. It grows and cools as it eats. What comes is the bigger
   the further off it is: leaves only at its edge, then bays of wall and floor,
-  slabs of a storey, and past those a whole deck, each torn finer as it is drawn in. All it can not
-  eat is a fighter's pod, and all it can not go through the station's spindle
+  slabs of a storey, and past those a whole deck, each torn finer as it is drawn in. A part of a
+  ship come away is drawn in too, as one, from as far off, the bigger the slower, 15 to 60 m
+  a second, `(. adrift :drawn)`, unless its shield is up. All it can not
+  eat is an energy cell and a fighter's pod, which stay about it and fly as it
+  ends, for you to gather, and all it can not go through the station's spindle
   and its hub. The stalk is exotic matter: it goes through that as if it is
   not there, and neither is changed.
 
@@ -77,11 +80,25 @@ their compartments, and what is hit opens there and shows what is inside.
   nearer you is not, and hides it.
 
 * The modes: auto, the autopilot flies round the station; semi-auto, you fly
-  and it keeps you clear of what stands; and manual. The battle goes 3 km out
-  from the station, where you are brought round.
+  and it keeps you clear of what stands; and manual. The field is
+  all within 600 m, `+field_far`, `field.inc`, of what yet stands, the
+  station and each ship, and of the way between them: at its edge you are
+  brought back in, in every mode, and what drifts over it has gone Dutchman, and is
+  dust. It closes in as ships go.
 
-* The name typed is the seed: the planet, its weather, the ships' names and
-  their compartments are its. The slider is the time of day. Where you are is
+* The name typed is the seed: the planet, its weather, the fleet, its ships'
+  names and their compartments are its. `home fleet` is the first battle there
+  was; any other name has one of eight contingents, `*contingents*` in
+  `ships.inc`, two to five corvettes docked and one to four bigger ships that
+  stand off, each where the name puts it, clear of the ring and the others,
+  `(fleet-of name)`. With no carrier the enemy's fighters come from over the
+  first of those. The world is of one of seven kinds, `(world-of name)` in
+  `world.inc`: an Earth, a gas giant, a machine, a desert, lava, ice or a bare
+  moon, all of it in the maps `planet_bake.shader` bakes once a name, of the
+  four colours of its row, its air's two given to the sky. A station may have
+  no beanstalk under it; one over a gas giant or over lava never has. Three
+  worlds in ten have no station: `*squadrons*`, the first ship of it in the
+  middle and the others round that. The slider is the time of day. Where you are is
   kept, and is where you start the next time.
 
 ## What is in it
@@ -96,7 +113,7 @@ their compartments, and what is hit opens there and shows what is inside.
   open to space, and a capital ship, 1.5 km.
 
 * **Its moorings**, `mooring.inc`: the first shot of yours at a ship that is
-  docked and it casts off, backs straight out, 320 m in some 25 seconds, and
+  docked, or at the port it is docked at, and it casts off, backs straight out, 320 m in some 25 seconds, and
   slows, its engines burning hard, to stand off from the station. Its hull as
   it is met, its batteries, its shade and what the bomb is pulled by go with
   it; what has been shot loose of it is left behind.
@@ -128,9 +145,9 @@ their compartments, and what is hit opens there and shows what is inside.
   are drawn at 60 frames a second, less `(shield-owed)`, what is open to you
   and not hit yet. So a zone is of 3,000 to 9,000 parts: a ship of more is cut
   along its length, `*ship_splits*`, and `(. wreck :shelter)` holds the sections
-  still shielded. A part adrift that you have left behind and not had in
-  view for half a minute is let go of, `(. adrift :lost?)`, or it would keep
-  room no one can get back. The ripples, eight at once, are drawn with the
+  still shielded. A part adrift goes out the
+  faster, and goes to dust once it is out of the field, so it keeps no room for
+  long. The ripples, eight at once, are drawn with the
   bomb's lens, `ripple.shader` in `hole_frame.shader`, so only the GPU has them.
 
 * **Big things meet**, `shove.inc`: ships, what has come away from one, and
@@ -208,7 +225,9 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
   shot that did it, turning slowly, the bigger the slower, `adrift.inc`. It is a
   vessel of its own from then on, `(. hull :part)`: it can be shot, and cut
   again, and is lit, shaded and pulled by the bomb where it is. The biggest
-  part is the ship yet.
+  part is the ship yet. A docking port goes so too, its pad with its arm shot
+  through, or all of it with nothing left to hold it to the core; and so do a
+  solar wing's arrays, or the wing with its mast shot through.
 
 * A turret comes off whole, then as its base, its house and its barrels, and
   one shot takes each of those; a missile takes the whole of it, to dust. It
@@ -217,8 +236,11 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
 * An engine's energy cells and a fighter's pods can not be broken. They drift,
   and one within 120 m of you is drawn in, slowly at first and faster the nearer
   it is, and taken, so there is no need to fly through it, and semi-auto may
-  keep you clear of what is round it: a cell charges the bomb, a pod the
-  missiles. With that full they are left.
+  keep you clear of what is round it: a twentieth of the bomb's charge a cell, and a
+  pod two full charges of missiles more, up to ten, the whole of their bar then
+  what there is, red and amber the shorter at its end the more, and longer again
+  as they are fired back to one. With the bomb full its cells are left, and with no room for
+  another its pods.
 
 * A fighter loses the part that is hit. It turns worse with fewer wings, flies
   slower on one engine, smokes, and blows up when it has been hit enough.

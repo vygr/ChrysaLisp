@@ -23,11 +23,13 @@
 ;how wide and high the frame is at a distance of 1, and the sizes of the
 ;sky's map and the planet's, and its clouds', pixels
 (definput :vec2 spread sky_pixels planet_pixels cloud_pixels)
+;its air's colours, a high sun's and a low one's, black if it has none
+(definput :vec3 air_blue air_red)
 ;the clock of the planet's weather, 0 to 1 and round again
 (definput :float cloud_clock)
 ;its three great storms, each a way out in its map's frame and its radius
 (definput :vec4 storm0 storm1 storm2)
-;the beanstalk: its station from the eye, the way up it, how far it runs
+;the beanstalk, none if it is no width: its station from the eye, the way up it, how far it runs
 ;down to the ground and up to the station's top, and how wide it is and
 ;a pixel at a distance of 1, all in the planet's radii; and the clock of
 ;its beacons and climbers, seconds, and how fast a climber gets faster
@@ -50,14 +52,16 @@
 	;past the planet and as its air leaves it, and the air round the edge
 	(defq d (hole_bend (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up))) hole)
 		t (planet_meet d planet))
-	(defq stalk (stalk_seen d stalk_at stalk_way stalk_span stalk_size planet sun t stalk_hole)
-		lights (stalk_lights d stalk_at stalk_way stalk_span stalk_size planet sun t stalk_clock stalk_move stalk_hole))
+	(defq stalk (vec4 0.0) lights (vec3 0.0))
+	(if (> (:x stalk_size) 0.0)
+		(setq stalk (stalk_seen d stalk_at stalk_way stalk_span stalk_size planet sun t stalk_hole air_blue air_red)
+			lights (stalk_lights d stalk_at stalk_way stalk_span stalk_size planet sun t stalk_clock stalk_move stalk_hole)))
 	(when (> t 0.0)
-		(defq n (normalize (- (* d t) planet)) haze (planet_haze n d))
-		(return (vec4 (min (+ (mix (+ (* (planet_face n d sun pole meridian planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2) (- 1.0 haze)) (* (planet_air_lit n d sun) haze))
+		(defq n (normalize (- (* d t) planet)) haze (planet_haze n d air_blue))
+		(return (vec4 (min (+ (mix (+ (* (planet_face n d sun pole meridian planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2) (- 1.0 haze)) (* (planet_air_lit n d sun air_blue air_red) haze))
 			(:xyz stalk) (:w stalk)) lights) (vec3 1.0)) 1.0)))
 	(defq s (max (dot d sun) 0.0)
-		colour (+ (sky-in d sky_pixels) deep (planet_rim d planet sun)
+		colour (+ (sky-in d sky_pixels) deep (planet_rim d planet sun air_blue air_red)
 			(* sun_colour (planet_sun_through sun planet)
 				(+ (* 4.0 (pow s 4000.0)) (* 0.7 (pow s 300.0)) (* 0.12 (pow s 18.0))))))
 	(vec4 (min (+ (mix colour (:xyz stalk) (:w stalk)) lights) (vec3 1.0)) 1.0))

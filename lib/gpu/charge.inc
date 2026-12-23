@@ -6,7 +6,9 @@
 ; only once the gun has been still a while, so held down it is soon
 ; spent, and shots aimed pay. A gun of bolts spends it in a few seconds
 ; and has it back in a few, one of missiles has a few and they are long
-; in coming back.
+; in coming back. One given more than full, its :level over 1, keeps that
+; till it is fired, and its :scale, what its whole bar stands for, goes
+; with it, down to 1.
 ;
 ;	(defq bolts (Charge (n2d 0.06) (n2d 0.14) (n2d 0.25) (n2d 0.35)))
 ;	(when (. bolts :ready? seconds) (. bolts :spend seconds) ...)
@@ -50,14 +52,16 @@
 	;thick, pixels, and its colour
 	+sight_gap +double_10 +sight_arm (n2d 14) +sight_thick +double_2 +sight_colour (doubles (n2d 0.35) +double_1 (n2d 0.55))
 	;a gun not fired yet last was so long ago
-	+charge_never (n2d -1000))
+	+charge_never (n2d -1000)
+	;the share a second of the way there a bar's scale goes
+	+charge_ease +double_8)
 
 (defclass Charge (cost every pause back) :nil
 	; (Charge cost every pause back) -> charge
 	;a gun's, full: what a shot takes of it, how long at least from one to
 	;the next, how long after the last it begins to come back and how fast
 	;then, a second
-	(def this :level +double_1 :fired +charge_never :cost cost :every every :pause pause :back back)
+	(def this :level +double_1 :scale +double_1 :fired +charge_never :cost cost :every every :pause pause :back back)
 
 	(defmethod :ready? (seconds &optional shots)
 		; (. charge :ready? seconds [shots]) -> :t | :nil
@@ -73,29 +77,34 @@
 
 	(defmethod :step (seconds dt)
 		; (. charge :step seconds dt) -> charge
-		;it comes back by dt, if it has been still long enough
-		(if (> (- seconds (get :fired this)) (get :pause this))
+		;it comes back by dt, if it has been still long enough and is not
+		;full, or over it; and what its bar stands for eased to what it
+		;has while over full, or to 1
+		(and (< (get :level this) +double_1) (> (- seconds (get :fired this)) (get :pause this))
 			(def this :level (min +double_1 (+ (get :level this) (* (get :back this) dt)))))
+		(defq scale (get :scale this) to (max +double_1 (get :level this)))
+		(def this :scale (if (< (abs (- to scale)) (const (n2d 0.01))) to (+ scale (* (- to scale) (min +double_1 (* dt +charge_ease))))))
 		this)
 	)
 
-(defun charge-bars (levels mesh files lens eye right up forward pixel spread_x spread_y at)
-	; (charge-bars levels mesh files lens eye right up forward pixel spread_x spread_y at) -> draws
+(defun charge-bars (levels mesh files lens eye right up forward pixel spread_x spread_y at &optional scales)
+	; (charge-bars levels mesh files lens eye right up forward pixel spread_x spread_y at [scales]) -> draws
 	;two charges, 0 to 1, as bars along the top of the view, the first
 	;growing in from the left, the second from the right, and a third if
 	;given in the middle, from its left; pixel how big one
 	;is at 1 from the eye, spread_x and spread_y half the view's width and
 	;height there, and at how far in front of it they are, no nearer than
-	;the view begins
+	;the view begins; scales what the whole of each stands for, 1 if not
+	;said, its last colour on to that
 	(defq wx (* at spread_x) wy (* at spread_y) px (* at pixel) h (* px +bar_thick +double_1/2)
 		long (* +double_2 wx +bar_long) top (- wy (* px (+ +bar_in +bar_thick)))
 		ahead (nums-add eye (nums-scale forward at)) out (list))
-	(each (lambda (level s rows)
+	(each (lambda (level s rows scale)
 			;the edge the bar grows in from, and the way in
 			(defq edge (if (= (!) 2) (* long +double_-1/2) (* s (- wx (* px +bar_in)))))
 			(each (lambda ((from to colour))
-					(defq a (* long from) b (* long (min to level)))
-					(if (eql colour +bar_spent) (setq a (* long level) b long))
+					(defq a (/ (* long from) scale) b (/ (* long (min (if (= to +double_1) scale to) level)) scale))
+					(if (eql colour +bar_spent) (setq a (/ (* long level) scale) b long))
 					(when (> b a)
 						(defq along (nums-scale right (- b a)) mid (nums-add ahead (nums-add (nums-scale up top)
 							(nums-scale right (- edge (* s (+ a (* (- b a) +double_1/2))))))))
@@ -104,7 +113,8 @@
 								(list 'lens lens))
 							(list (list 'colour colour)) '() files))))
 				rows))
-		levels (list +double_-1 +double_1 +double_-1) (list +bar_levels +bar_levels +bar_gathered))
+		levels (list +double_-1 +double_1 +double_-1) (list +bar_levels +bar_levels +bar_gathered)
+		(ifn scales (list +double_1 +double_1 +double_1)))
 	out)
 
 (defun shot-vel (from to own speed)

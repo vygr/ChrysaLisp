@@ -10,6 +10,11 @@
 	(reduce (const nums-add) (map (# (nums-scale (first (. shoves :going %0)) %1)) keys masses)))
 (defq +tfo_near (n2d 0.0001) +tfo_heavy (n2d 100))
 
+(defq tfo_shoves (Shoves))
+(. tfo_shoves :add 1 (tfo-at 0 0 0) (list *tfo_box* :nil (list (doubles +double_10 +double_-10 +double_-10) (doubles (const (n2d 30)) +double_10 +double_10))) +double_10)
+(assert-list-eq "one of two sections, the box of both" '((-10 -10 -10) (30 10 10)) (map (# (map (const n2i) %0)) (. tfo_shoves :box 1)))
+(assert-list-eq "the end one gone, the box of what is left" '((-10 -10 -10) (10 10 10)) (map (# (map (const n2i) %0)) (. (. tfo_shoves :left 1 (# (/= %0 2))) :box 1)))
+
 ;two as heavy, one coming on to the other, just in it
 (defq tfo_shoves (Shoves))
 (.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list *tfo_box*) +double_10) (:add 2 (tfo-at 19 0 0) (list *tfo_box*) +double_10))
@@ -56,7 +61,13 @@
 (.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list *tfo_box*) +double_10) (:add 2 (tfo-at 5 0 0) (list *tfo_box*) +double_10 '(1)))
 (assert-list-eq "or let out for so long, then met" '(0 1) (list (length (. tfo_shoves :meet +double_2)) (length (. tfo_shoves :meet +double_3))))
 (assert-true "and eased out of it" (> (first (first (. tfo_shoves :going 2))) +double_0))
+(defq tfo_ints (lambda (box) (map (# (map (const n2i) %0)) box)))
+(. tfo_shoves :place 1 (tfo-at 50 0 0) (cat +tfo_still) (cat +tfo_still))
+(assert-list-eq "the box it is in goes with it" '((40 -10 -10) (60 10 10)) (tfo_ints (. tfo_shoves :box 1)))
 (. tfo_shoves :drop 1 0)
+(assert-eq "nothing left of it, no box" :nil (. tfo_shoves :box 1))
+(assert-eq "nor of one never there" :nil (. tfo_shoves :box 99))
+(. tfo_shoves :place 1 (tfo-at 0 0 0) (cat +tfo_still) (cat +tfo_still))
 (. tfo_shoves :place 2 (tfo-at 19 0 0) (tfo-vel -2 0 0) (cat +tfo_still))
 (assert-list-eq "a section gone is met no more" '() (. tfo_shoves :meet +double_1/20))
 
@@ -68,14 +79,23 @@
 (while (and (> tfo_left 0) (not (. tfo_off :steady +double_1/20))) (. tfo_off :step +double_1/20) (setq tfo_left (dec tfo_left)))
 (assert-true "it goes on a little, turned, and is still in time" (and (> tfo_left 0) (> (first (get :at tfo_off)) +double_1) (> (abs (nums-dot (get :turn tfo_off) (doubles +double_0 +double_0 +double_1 +double_1))) +double_0)))
 
-;a part come away and left behind: let go of once it has been out of view a
-;while, and is some way off; in view it is kept, however long
+;a part come away: it goes out the faster while in the field, and is to be
+;let go of once it is out of it
 (defq tfv_box (list (doubles +double_-10 +double_-10 +double_-10) (doubles +double_10 +double_10 +double_10))
-	+tfv_off (n2d 400) tfv_lost (lambda (far seen secs)
-		; (tfv_lost far seen secs) -> :t | :nil
-		(defq isle (Adrift 50 7 (list (doubles +double_0 +double_0 +double_0) (quat-unity)) tfv_box 900) lost :nil)
-		(times secs (setq lost (. isle :lost? far seen +double_1)))
-		lost))
-(assert-list-eq "in view kept, out of it a while let go, not at once, nor by you" '(:nil :t :nil :nil)
-	(list (tfv_lost +tfv_off :t 100) (tfv_lost +tfv_off :nil 31) (tfv_lost +tfv_off :nil 10) (tfv_lost (const (n2d 100)) :nil 100)))
-(assert-true "too far to matter let go, in view or not" (tfv_lost (const (n2d 4000)) :t 1))
+	tfv_isle (Adrift 50 7 (list (doubles +double_0 +double_0 +double_0) (quat-unity)) tfv_box 900)
+	tfv_leaves (lambda (far) (. tfv_isle :leaves far (const (doubles +double_1 +double_0 +double_0)) +double_1)))
+(assert-eq "in the field it stays" :nil (tfv_leaves (const (n2d 100))))
+(assert-true "and goes out the faster" (> (first (get :vel tfv_isle)) +double_0))
+(assert-true "out of it, it goes" (tfv_leaves (const (n2d 601))))
+
+;the bomb draws one in, the bigger the slower, and it stops there
+(defq +tfv_200 (n2d 200) tfv_from (lambda (parts off secs)
+	; (tfv_from parts off secs) -> metres
+	;how far from the bomb one of so many parts is, so far off, after so long
+	(defq isle (Adrift 50 7 (list (doubles off +double_0 +double_0) (quat-unity)) tfv_box parts) at (const (doubles +double_0 +double_0 +double_0)))
+	(times (* secs 20) (. isle :drawn at (const (n2d 400)) +double_1/20) (. isle :step +double_1/20))
+	(vec-length (get :at isle))))
+(assert-true "a big one is drawn in" (< (tfv_from 4500 +tfv_200 5) (const (n2d 160))))
+(assert-true "a smaller one faster" (< (tfv_from 300 +tfv_200 5) (- (tfv_from 4500 +tfv_200 5) (const (n2d 40)))))
+(assert-true "and it stays there" (< (tfv_from 4500 +tfv_200 40) +double_1))
+(assert-eq "one too far off is not" 500 (n2i (tfv_from 300 (const (n2d 500)) 5)))

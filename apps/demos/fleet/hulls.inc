@@ -85,10 +85,11 @@
 
 (defclass Station-hulls (meshes solids ships wide long &optional hulls_bake) :nil
 	; (Station-hulls meshes solids ships wide long [bake]) -> hulls
-	;the station of its parts' meshes, (station-meshes), the ring's sections
+	;the station of its parts' meshes, (station-meshes), or no station if
+	;none, the ring's sections
 	;of the first's solids, (section-solids), the vessels, each its
 	;design's sections, (vessel-skins), its place, (at turn), and
-	;does it turn with the ring, and the stalk so wide, from the spindle's
+	;does it turn with the ring, and the stalk so wide, none if 0, from the spindle's
 	;top so long down. (bake solids deep) is asked for each hull's bake,
 	;(hull-bake), the same ones in the same order each time, so they can be
 	;kept
@@ -104,14 +105,15 @@
 		;the walls of what is still and of what turns
 		shapes (map (# (apply (const cat) (map (const drum-walls) (mesh-solids %0 +hulls_vert)))) meshes)
 		walls (list) walls_turning (list))
-	(each (lambda ((mesh model))
-			(defq turns (= mesh +part_hub) world (if turns turning still) id (. world :put (elem-get hulls mesh) model))
-			(push (if turns walls_turning walls) (list (elem-get shapes mesh) (. world :frame id))))
-		(station-parts +hulls_frame +double_0))
-	(times +ring_sections
-		(defq model (station-turned +hulls_frame (* +double_2pi (/ (n2d (!)) (n2d +ring_sections)))))
-		(push sections (list (. turning :put section model) :nil model))
-		(. turning_of :insert (first (last sections)) (list -1 (!))))
+	(when (nempty? meshes)
+		(each (lambda ((mesh model))
+				(defq turns (= mesh +part_hub) world (if turns turning still) id (. world :put (elem-get hulls mesh) model))
+				(push (if turns walls_turning walls) (list (elem-get shapes mesh) (. world :frame id))))
+			(station-parts +hulls_frame +double_0))
+		(times +ring_sections
+			(defq model (station-turned +hulls_frame (* +double_2pi (/ (n2d (!)) (n2d +ring_sections)))))
+			(push sections (list (. turning :put section model) :nil model))
+			(. turning_of :insert (first (last sections)) (list -1 (!)))))
 	;each design's hulls made the once
 	(each (lambda ((sections place turns))
 			(unless (defq of (some (# (if (eql (first %0) sections) (second %0))) made))
@@ -124,12 +126,13 @@
 				(. (if turns turning_of still_of) :insert id (list n (!)))
 				(list id hull shapes frame turns model)) of)))
 		ships)
-	(setq stalk (nums-mul stalk (apply (const cat) (map (const (lambda (&ignore)
-		(doubles round round long +double_1 +double_1 +double_1 +double_1))) (partition stalk +hulls_stalk_vert)))))
-	(. still :put (hull_of (mesh-solids stalk +hulls_stalk_vert)) (mat4x4-axes +station_x +station_y +station_z (nums-scale +station_z +spindle_half)))
-	;the stalk as far down as a piece is let go of
-	(push walls (list (list (list (nums-scale +station_z (neg +hulls_stalk)) :nil (list :box round round +hulls_stalk)))
-		(list (nums-scale +station_z +spindle_half) (quat-unity))))
+	(when (> wide +double_0)
+		(setq stalk (nums-mul stalk (apply (const cat) (map (const (lambda (&ignore)
+			(doubles round round long +double_1 +double_1 +double_1 +double_1))) (partition stalk +hulls_stalk_vert)))))
+		(. still :put (hull_of (mesh-solids stalk +hulls_stalk_vert)) (mat4x4-axes +station_x +station_y +station_z (nums-scale +station_z +spindle_half)))
+		;the stalk as far down as a piece is let go of
+		(push walls (list (list (list (nums-scale +station_z (neg +hulls_stalk)) :nil (list :box round round +hulls_stalk)))
+			(list (nums-scale +station_z +spindle_half) (quat-unity)))))
 	(def this :walls walls :walls_turning walls_turning
 		:section_shapes (. section :shapes) :still still :turning turning :gone gone :section section :sections sections :skins skins
 		:still_of still_of :turning_of turning_of)

@@ -38,7 +38,7 @@
 ;how thick a blast door is, half how deep the corvette's forward hull, and
 ;how far a missile's blast reaches and twice that, metres; and how many
 ;frames a second
-(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_50 (n2d 50) +tfl_0.4 (n2d 0.4) +tfl_120 (n2d 120) +tfl_rate (n2d 60) +tfl_300 (n2d 300) +tfl_1000 (n2d 1000))
+(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_14 (n2d 14) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_50 (n2d 50) +tfl_0.4 (n2d 0.4) +tfl_120 (n2d 120) +tfl_rate (n2d 60) +tfl_300 (n2d 300) +tfl_1000 (n2d 1000))
 
 ;a block of hull, of any size, is all there: of each kind of leaf as
 ;much as the face it is of, every leaf within the hull and its collar, a
@@ -315,7 +315,7 @@
 (assert-true "no further than asked" (not (turret-aim +gun_main tfl_stood (tfl_from tfl_line +double_5) +station_z +double_10)))
 (assert-true "over it, nothing" (not (turret-aim +gun_main tfl_stood (tfl_from +double_0 +double_10) +station_z +tfl_most)))
 (assert-true "in it no way off it, ten metres over it seven or so" (and (= (turret-far +gun_main tfl_stood (doubles +double_0 +double_1 +double_0)) +double_0)
-	(< +double_5 (turret-far +gun_main tfl_stood (doubles +double_0 (const (n2d 14)) +double_0)) +double_9)))
+	(< +double_5 (turret-far +gun_main tfl_stood (doubles +double_0 +tfl_14 +double_0)) +double_9)))
 
 ;one on a hull: its bay gone, or shot at, it comes off it whole, and
 ;drifts, nothing but a shot opening it, into its base, its house and its
@@ -971,10 +971,23 @@
 	at (nums-scale (apply (const nums-add) (section-box (second (corvette-sections 1)))) +double_1/2))
 (assert-eq "all of a section stands, as built" (. hull :parts 1) tfl_whole)
 (times 40
-	(if (= (% (!) 10) 0) (. hull :blast at (const (n2d 14))))
+	(if (= (% (!) 10) 0) (. hull :blast at +tfl_14))
 	(setq tfl_eaten (+ tfl_eaten (. hull :swallow at +double_5 +tfl_300 (const (n2d 48)) +double_1/20)))
 	(. hull :step +double_1/20 (* (n2d (!)) +double_1/20)))
 (assert-true "what is loose drawn in and eaten" (and (> tfl_eaten 10) (< (. hull :standing 1) tfl_whole)))
+
+;at an engine, two seconds: it eats, but none of its energy cells, nor is
+;it any less hungry for those about it
+(defq hull (. (. (Hull-wreck :nil '("" "") 2000 0) :shots +tfl_20) :build (vessel-tree (corvette-sections 1))) tfl_eaten 0 tfl_lost 0 tfl_most 0
+	at (nums-scale (apply (const nums-add) (section-box (elem-get (corvette-sections 1) +corvette_engine0))) +double_1/2))
+(times 40
+	(if (= (% (!) 10) 0) (. hull :blast at +tfl_14))
+	(defq was (length (tfl-cells hull)))
+	(setq tfl_eaten (+ tfl_eaten (. hull :swallow at +double_5 +tfl_300 (const (n2d 48)) +double_1/20))
+		tfl_lost (max tfl_lost (- was (length (tfl-cells hull)))) tfl_most (max tfl_most was))
+	(. hull :step +double_1/20 (* (n2d (!)) +double_1/20)))
+(assert-true "an engine's parts eaten" (> tfl_eaten 10))
+(assert-true "its energy cells adrift, and none eaten" (and (> tfl_most 0) (= tfl_lost 0)))
 
 ;the fighters: one stood in each mouth of a carrier's hangars, where the
 ;next flies from
@@ -1079,6 +1092,28 @@
 	(sort tfl_plates (const -)))
 (assert-list-eq "its pylon shot through, it is cut off" (list (list tfl_engine)) (. tfl_ship :cut_off))
 (assert-true "and whole" (> (* (. tfl_ship :standing tfl_engine) 10) (* tfl_all 9)))
+;what the station holds: a port's pad goes with its arm gone, not what is on
+;the core, and all of it with nothing on the core left; so do a solar
+;wing's arrays past one gone, and the wing with its mast's foot gone
+(defq tfl_gone (lambda (hull d parts)
+	; (tfl_gone hull d parts)
+	;those parts of section d gone, all if :nil
+	(enum-bind +mass (elem-get (get :masses hull) d) wcells bcells)
+	(defq walls (length wcells))
+	(each (# (if (< %0 walls) (elem-set wcells %0 -1) (elem-set bcells (- %0 walls) -1)))
+		(ifn parts (map (const !) (cat wcells bcells)))))
+	tfl_held (lambda (sections held)
+		(. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build (vessel-tree (sections 5)) :nil (held)))
+	tfl_clamp (tfl_held clamp-sections dock-held) tfl_wing (tfl_held solar-sections solar-held))
+(assert-true "some of it left" (every (# (. tfl_clamp :left? %0)) (list +clamp_module +clamp_arm +clamp_pad)))
+(assert-list-eq "a port and a wing whole, nothing cut off" '(() ()) (map (# (. %0 :cut_off)) (list tfl_clamp tfl_wing)))
+(tfl_gone tfl_clamp +clamp_arm :nil)
+(assert-list-eq "none of its arm left" '(:t :nil :t) (map (# (if (. tfl_clamp :left? %0) :t :nil)) (list +clamp_module +clamp_arm +clamp_pad)))
+(assert-list-eq "its arm gone, a port's pad goes" (list (list +clamp_pad)) (. tfl_clamp :cut_off))
+(tfl_gone tfl_wing 2 :nil)
+(assert-list-eq "an array gone, those past it go" '((3 4)) (. tfl_wing :cut_off))
+(each (# (tfl_gone %0 0 (first (first (get :held %0))))) (list tfl_clamp tfl_wing))
+(assert-list-eq "nothing holding it, all of it goes" '(((0) (2)) ((0 1) (3 4))) (map (# (. %0 :cut_off)) (list tfl_clamp tfl_wing)))
 
 ;as it drifts, one thing: away from what it left, with what that had of
 ;speed, about its own middle, the more parts the slower

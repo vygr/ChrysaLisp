@@ -2666,7 +2666,7 @@
 		;With torn a section that comes that near is broken into its leaves,
 		;and a whole twice as far off into its sections, +draw_crush a step.
 		;How many parts went; and :drawn, how many are left within half of
-		;far, a whole as many as it is of
+		;far, a whole as many as it is of, but none of those of keep
 		(defq recs (get :recs this) mover (. (get :world this) :mover) gone (list) broke (list) dust (list) half (* far +double_1/2) drawn 0
 			near (* size +draw_near) slow (min +double_1 (* dt +draw_slow)) since (- (get :now this) +draw_held)
 			kept (lambda (rec) (and keep (some (lambda ((key &ignore)) (if (find key keep) :t)) (wreck-groups this rec)))))
@@ -2675,7 +2675,7 @@
 					;where it reaches into it, by its half size, the mean of its sides'
 					size (+ size (* (reduce + (elem-get rec +rec_dims)) +double_1/6)))
 				(when (< off far)
-					(if (< size off half) (setq drawn (+ drawn (wreck-parts-in rec))))
+					(and (< size off half) (nand leaf (kept rec)) (setq drawn (+ drawn (wreck-parts-in rec))))
 					(cond
 						;a whole near enough broken into its sections, and one of those
 						;nearer into its leaves, so it is torn finer as it comes

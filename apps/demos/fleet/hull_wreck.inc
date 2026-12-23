@@ -109,12 +109,18 @@
 	(defmethod :swallow (p size far k dt &optional torn)
 		; (. hull :swallow p size far k dt [torn]) -> num
 		;what is loose drawn in to a hole at a place in its frame,
-		;(:draw_in), but the fighters' pods, of what it can not eat: how
-		;many it ate
-		(. this :draw_in p size far k dt +pod_keys torn))
+		;(:draw_in), but the energy cells and the fighters' pods, which it
+		;can not eat: they stay about it, and fly as it ends. How many it ate
+		(. this :draw_in p size far k dt +spare_keys torn))
 
 	(defmethod :leaf_verts (key)
 		(if (defq k (find key +turret_leaves)) (elem-get *turret_mesh_corners* k)))
+
+	(defmethod :left? (d)
+		; (. hull :left? d) -> :t | :nil
+		;does any of section d stand yet: no count of it all, (:standing)
+		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
+		(or (some (# (/= %0 -1)) wcells) (some (# (/= %0 -1)) bcells)))
 
 	(defmethod :there? (d p)
 		; (. hull :there? d p) -> :t | :nil
@@ -299,8 +305,10 @@
 		; (. hull :cut_off) -> ((d ...) ...)
 		;the sections with nothing standing between them and the most of it,
 		;those yet joined to each other together: the biggest, of the most
-		;parts standing, is the ship yet, and not of them. Two hold by no
-		;less than one in +links_hold of what they touched by, less snaps
+		;parts standing, is the ship yet, and not of them; or of what is held
+		;by what is no part of it, (:build), those with one that is yet, if
+		;any. Any two hold by no less than one in +links_hold of what they
+		;touched by, less snaps
 		(defq group (map! (const !) '() 0 (length (get :joints this))) counts (map (# (. this :standing %0)) group))
 		(each (lambda ((d e pairs))
 				(defq a (elem-get group d) b (elem-get group e))
@@ -314,15 +322,27 @@
 					(unless (defq i (find g names)) (setq i (length names)) (push names g) (push out (list)) (push sums 0))
 					(push (elem-get out i) (!)) (elem-set sums i (+ (elem-get sums i) n))))
 			group counts)
-		(if (nempty? out) (defq big (find (reduce (const max) sums) sums)))
-		(filter (lambda (&) (/= (!) big)) out))
+		(cond
+			((empty? out) out)
+			((nempty? (get :held this))
+				(filter (lambda (ds) (notany (# (. this :held? %0)) ds)) out))
+			(:t (defq big (find (reduce (const max) sums) sums))
+				(filter (lambda (&) (/= (!) big)) out))))
+
+	(defmethod :held? (d)
+		; (. hull :held? d) -> :t | :nil
+		;is a section held yet by what is no part of it, (:build)
+		(some (lambda (held)
+				(defq parts (elem-get held d))
+				(and (nempty? parts) (>= (length (filter (# (. this :there? d %0)) parts)) (inc (/ (length parts) +links_hold)))))
+			(get :held this)))
 
 	(defmethod :part (ds other)
 		; (. hull :part ds other) -> other
 		;those of its sections made another hull's, (. wreck :give), new,
-		;built of nothing, joined as they were
+		;built of nothing, joined as they were, and held by nothing else
 		(. this :give ds other)
-		(def other :joints (get :joints this) :linked (. this :links) :held (get :held this)
+		(def other :joints (get :joints this) :linked (. this :links) :held '()
 			:standing (cat (get :standing this)))
 		other)
 

@@ -25,6 +25,8 @@
 ;longitude 0, the clock of its weather, its three great storms, and the
 ;sizes of its maps and the sky's, pixels
 (definput :vec3 pole meridian)
+;its air's colours, a high sun's and a low one's, black if it has none
+(definput :vec3 air_blue air_red)
 (definput :float cloud_clock)
 (definput :vec4 storm0 storm1 storm2)
 (definput :vec2 sky_pixels planet_pixels cloud_pixels)
@@ -76,7 +78,7 @@
 		colour (+ (hull_light base n shine place sun planet_mid eye planet_size
 				sunny
 				(if (> shine 0.12) (hull_mirror n0 place eye planet_mid planet_size sun pole meridian
-					sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2) (vec3 0.0))
+					sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2 air_blue air_red) (vec3 0.0))
 				(if (> lights_on 0.0) (hull_shots place n light0 light1 light2 light3 light4 light5 light6 light7
 					hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7) (vec3 0.0)))
 			;the glowing seams, on the corners with no track
