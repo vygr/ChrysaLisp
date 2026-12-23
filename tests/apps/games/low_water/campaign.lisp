@@ -3,7 +3,7 @@
 ;the missions played from first step to last by the pilot, so each sector
 ;is known to be one that can be got through: its routes, its controls, its
 ;machines and its water together
-(import "tests/apps/games/low_water/pilot.inc")
+(import "./pilot.inc")
 
 (report-header "Low Water: each mission played through")
 

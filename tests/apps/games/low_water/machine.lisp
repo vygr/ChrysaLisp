@@ -1,6 +1,6 @@
 ;SPDX-FileCopyrightText: 2026 Anthony Green <green@moxielogic.com>
 ;SPDX-License-Identifier: GPL-3.0-or-later
-(import "tests/apps/games/low_water/rooms.inc")
+(import "./rooms.inc")
 (import "apps/games/low_water/machine.inc")
 
 (report-header "Low Water: machines hit, and the runner")
