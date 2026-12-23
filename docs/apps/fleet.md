@@ -221,6 +221,8 @@ their compartments, and what is hit opens there and shows what is inside.
   `(loose-bump)`; anything less goes by. The fighters steer round those near
   them. The ring and
   its spokes, which turn, have what is loose of them to themselves yet.
+  One ten metres long or more that is stopped by a hull is heard, a crunch,
+  the harder and the bigger the louder, and throws sparks, `(crashes-heard)`.
 
 * **What it opens with**, `(kept-made)` of `app_impl.lisp`: the tree of each
   design, what stands on what of it, the ring's sections, the bounds and

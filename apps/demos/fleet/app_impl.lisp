@@ -514,6 +514,11 @@
 	+lift_far (n2d 2000) +lift_sight (lift-below +lift_seen)
 	shoves :nil +shove_station -1 knocked (list) +ship_steady (n2d 0.16) +ship_budge (n2d 0.02)
 	+knock_least (n2d 0.25) +knock_full (n2d 4) +knock_low (n2d 0.35) +knock_apart (n2d 0.35) knock_next +double_0
+	;how big what is loose is, at its longest, metres, for its crash on a
+	;hull to be heard, and so big it is heard in full; how fast it is to
+	;be stopped, metres a second, or it is but scraping along; and those
+	;there are, (crashes-was), looked for again every so many frames
+	+crash_big (n2d 10) +crash_full (n2d 40) +crash_least +double_1 +crash_every 8 crash_things (list)
 	;a ship's place in the frame of its sections, (vessel-frame)
 	+vessel_place `'(,(doubles +double_0 +double_0 +double_0) ,(quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_hpi))
 	;the planet of the seed: how far its middle is, in its radii, its pole,
@@ -1711,6 +1716,44 @@
 			(def off :under_way :t)
 			(elem-set knocked n (. off :knocked vel spin)))))
 
+(defun knock-heard (at closing seconds loud)
+	; (knock-heard at closing seconds loud)
+	;two big things have met at a place, closing so fast, metres a second:
+	;a crunch, the louder the faster, loud of it, and sparks; no two sooner
+	;than +knock_apart
+	(when (and (> closing +knock_least) (>= seconds knock_next))
+		(setq knock_next (+ seconds +knock_apart))
+		(bind '(heard pan) (heard-at at +crunch_heard))
+		(if (nempty? crunch_sounds) (sfx-play (elem-get crunch_sounds (random (length crunch_sounds)))
+			:volume (* heard loud (min +double_1 (/ closing +knock_full))) :pan pan :pitch +knock_low))
+		(sparks-throw sparks at seconds +hit_shards +hit_streaks +double_2)))
+
+(defun crashes-was ()
+	; (crashes-was) -> ((thing rec at vel) ...)
+	;what is big of all that is loose, +crash_big, where it is and how it
+	;goes, before a step of its world, for (crashes-heard) after it
+	(defq recs (get :recs loose) mover (. (get :world loose) :mover))
+	(if (= (% frames +crash_every) 0)
+		(setq crash_things (filter (# (> (reduce (const max) (elem-get (elem-get recs %0) +rec_dims)) +crash_big)) (get :moving loose))))
+	(map (# (list %0 (elem-get recs %0) (cat (. mover :place %0)) (cat (. mover :velocity %0))))
+		(filter (# (elem-get recs %0)) crash_things)))
+
+(defun crashes-heard (was seconds)
+	; (crashes-heard was seconds)
+	;of what was big and loose before the step, (crashes-was), what the
+	;step has turned from its way, or broken, against a hull: the hardest
+	;is heard, by its size too, and throws sparks where it met it, on the
+	;side of it that was going there
+	(defq recs (get :recs loose) mover (. (get :world loose) :mover) most +crash_least hit :nil)
+	(each (lambda ((thing rec at vel))
+			(defq on (eql (elem-get recs thing) rec) turned (if on (nums-sub vel (. mover :velocity thing)) vel) closing (vec-length turned)
+				size (reduce (const max) (elem-get rec +rec_dims)))
+			;one that has turned is few of them, so its walls are asked for then
+			(and (> closing most) (. loose :at_wall? at (* size +double_1/2))
+				(setq most closing hit (list (nums-add at (nums-scale turned (/ (* size +double_1/4) closing))) closing (min +double_1 (/ size +crash_full))))))
+		was)
+	(if hit (knock-heard (first hit) (second hit) seconds (third hit))))
+
 (defun shoves-step (dt seconds)
 	; (shoves-step dt seconds)
 	;the big things that move, ships and what has come away, knocked off
@@ -1741,12 +1784,7 @@
 				adrift)
 			(each (# (each! (lambda (n) (if (< -1 n (length fleet_ships)) (shove-knocked n))) (list %0) 0 2)) met)
 			(bind '(& & at closing) (reduce (# (if (> (last %1) (last %0)) %1 %0)) met))
-			(when (and (> closing +knock_least) (>= seconds knock_next))
-				(setq knock_next (+ seconds +knock_apart))
-				(bind '(heard pan) (heard-at at +crunch_heard))
-				(if (nempty? crunch_sounds) (sfx-play (elem-get crunch_sounds (random (length crunch_sounds)))
-					:volume (* heard (min +double_1 (/ closing +knock_full))) :pan pan :pitch +knock_low))
-				(sparks-throw sparks at seconds +hit_shards +hit_streaks +double_2)))))
+			(knock-heard at closing seconds +double_1))))
 
 (defun holds-lend ()
 	; (holds-lend)
@@ -1800,7 +1838,11 @@
 	(loose-take)
 	(if (station?) (turning-take))
 	(holds-lend)
+	;none of it while the bomb is out, that turns all that is loose, and has
+	;its own, (hole-crunch)
+	(defq was (if hole '() (crashes-was)))
 	(step craft_n)
+	(crashes-heard was seconds)
 	(holds-felt)
 	(parts-off seconds)
 	(cells-collect dt)

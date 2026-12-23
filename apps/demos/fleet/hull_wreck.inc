@@ -366,6 +366,11 @@
 			walls)
 		this)
 
+	(defmethod :at_wall? (at r)
+		; (. hull :at_wall? at r) -> :t | :nil
+		;is a ball in any of the walls there are, (:walls)
+		(nempty? (. (get :world this) :near at r +type_station)))
+
 	(defmethod :walls_move (key moves)
 		; (. hull :walls_move key moves) -> hull
 		;walls held, (:walls), are to move from now on, or not

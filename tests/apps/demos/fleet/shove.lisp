@@ -111,6 +111,8 @@
 		(. tfo_loose :vessel (first (tfo-at 0 0 0))) :nil))
 (. tfo_shoves :add 1 (tfo-at 0 0 0) (list (list *tfo_box*)) +double_10)
 (. tfo_loose :walls :hull (list (list (list (first (tfo-at 0 0 0)) :nil (list :box +double_10 +double_10 +double_10)) (tfo-at 0 0 0))) tfo_held)
+(assert-list-eq "what is at its walls is told from what is clear of them" '(:t :nil)
+	(map (# (. tfo_loose :at_wall? (first (tfo-at %0 0 0)) +double_1)) '(10 40)))
 (defun tfo-flung (y)
 	; (tfo-flung y) -> (felt vel spin)
 	;a box thrown at it from the right, so high, as heavy as 1/8 of it
