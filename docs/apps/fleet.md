@@ -44,11 +44,12 @@ their compartments, and what is hit opens there and shows what is inside.
   and its hub. The stalk is exotic matter: it goes through that as if it is
   not there, and neither is changed.
 
-* **Shields**: each ship has one, each section of the ring with its spoke, and
-  the station's core. While it is up nothing hurts what it is round: a shot
+* **Shields**: each ship has one, each section of the ring with its spoke, each
+  solar wing, and the station's core. While it is up nothing hurts what it is round: a shot
   there rings it, magenta, with a spark or two and nothing knocked off, and the bomb goes to nothing on it in one wide
   ripple. What holds it up is its generator, a dome that glows magenta in a
-  dark collar, on a ship's back and on each spoke. Two missiles or a dozen
+  dark collar, on a ship's back, on each spoke and on the
+  mast of each solar wing. Two missiles or a dozen
   bolts bring it down, if you do not let it mend, and then it is all yours.
   But it falls only while there is room in the scene for all it is round to
   come apart: with a ship open already a big one holds, whatever you fire,

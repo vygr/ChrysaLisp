@@ -662,13 +662,15 @@
 (defun zone-of (n)
 	; (zone-of n) -> :nil | zone
 	;whose shield vessel n is in: a ship's its own, by its number; then the
-	;ring's sections, each with its spoke; then the core's, the docks, the
-	;berth and the wings; none for a fighter's pieces or what is adrift
-	(defq ships (length fleet_ships) spoke (find +ship_spoke vessels))
+	;ring's sections, each with its spoke; then the core's, the docks and
+	;the berth; then each solar wing's own; none for a fighter's pieces or
+	;what is adrift
+	(defq ships (length fleet_ships) spoke (find +ship_spoke vessels) wing (find +ship_solar vessels))
 	(cond
 		((< n ships) n)
 		((or (>= n (length vessels)) (= n craft_n)) :nil)
 		((< (dec spoke) n (+ spoke +ring_sections)) (+ ships (- n spoke)))
+		((>= n wing) (+ ships +ring_sections 1 (- n wing)))
 		((+ ships +ring_sections))))
 
 (defun vessel-shielded? (n)
@@ -1864,7 +1866,8 @@
 (defun shield-sites-new ()
 	; (shield-sites-new) -> (site ...)
 	;where each zone's generator stands, (zone-of): each ship's and spoke's
-	;own, one felt for of each design; and the core's on the flat of its hub
+	;own, one felt for of each design; the core's on the flat of its hub; and
+	;each solar wing's on its mast, half way out, the side its cells face
 	(defq places (vessel-places +hulls_frame +double_0) frames (vessel-frames places) sites (list) made (map (lambda (&ignore) :nil) *designs*)
 		ships (length fleet_ships) spoke (find +ship_spoke vessels) berth (find +ship_berth vessels) on (elem-get frames berth))
 	(each (lambda (n)
@@ -1874,6 +1877,11 @@
 		(cat (map! (const !) '() 0 ships) (map! (# (+ spoke (!))) '() 0 +ring_sections)))
 	(push sites (list berth (frame-in (doubles (* (+ +spindle_radius +hub_radius) +double_1/2) +double_0 +hub_half) on)
 		(quat-mul (quat-conj (second on)) (quat-frame +station_x +station_z)) +dome_most))
+	(bind '(lo hi) (section-box (first ((elem-get (elem-get *designs* +ship_solar) +design_sections) +ship_solar))))
+	(each (lambda (kind)
+			(if (= kind +ship_solar) (push sites (list (!) (doubles (* (+ (first lo) (first hi)) +double_1/2) (second hi) +double_0)
+				(quat-unity) (max +dome_least (/ (third hi) +dome_collar))))))
+		vessels)
 	sites)
 
 (defun shield-insts ()
