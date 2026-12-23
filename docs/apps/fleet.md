@@ -42,7 +42,8 @@ their compartments, and what is hit opens there and shows what is inside.
   slabs of a storey, and past those a whole deck, each torn finer as it is drawn in. A part of a
   ship come away is drawn in too, as one, from as far off, the bigger the slower, 15 to 60 m
   a second, `(. adrift :drawn)`, unless its shield is up. All it can not
-  eat is a fighter's pod, and all it can not go through the station's spindle
+  eat is an energy cell and a fighter's pod, which stay about it and fly as it
+  ends, for you to gather, and all it can not go through the station's spindle
   and its hub. The stalk is exotic matter: it goes through that as if it is
   not there, and neither is changed.
 
@@ -235,8 +236,10 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
 * An engine's energy cells and a fighter's pods can not be broken. They drift,
   and one within 120 m of you is drawn in, slowly at first and faster the nearer
   it is, and taken, so there is no need to fly through it, and semi-auto may
-  keep you clear of what is round it: a cell charges the bomb, a pod the
-  missiles. With that full they are left.
+  keep you clear of what is round it: a twentieth of the bomb's charge a cell, and a
+  pod two full charges of missiles more, up to ten, the whole of their bar then
+  that many, red and amber short at its end, till they are fired back to one. With the bomb full its cells are left, and with no room for
+  another its pods.
 
 * A fighter loses the part that is hit. It turns worse with fewer wings, flies
   slower on one engine, smokes, and blows up when it has been hit enough.

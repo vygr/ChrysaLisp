@@ -280,12 +280,13 @@
 	;the fighters, ./fighters.inc, yours and the enemy's, and their
 	;instances as last flown; theirs come out of a carrier's bays, so far
 	;clear of where one stands, as fast, and yours by where you start, so
-	;far apart; what a pod is of the missiles' charge; how wide a bolt of
+	;far apart; what a pod adds to the missiles' charge, of
+	;full, and the most of that they hold; how wide a bolt of
 	;theirs is, in metres, and how long it flies; how near one a missile
 	;goes off to blow it up; the specks as one does, and its smoke once it
 	;has been hit, a puff every so many frames; and how near one passes to
 	;be heard, no sooner than so long after the last
-	fighters :nil craft_insts (list) +bay_clear +double_10 +bay_speed (n2d 45) +wing_apart (n2d 28) +pod_charge +double_1/2
+	fighters :nil craft_insts (list) +bay_clear +double_10 +bay_speed (n2d 45) +wing_apart (n2d 28) +pod_charge +double_2 +pod_most +double_10
 	+craft_bolt (n2d 0.3) +craft_bolt_life (n2d 1.2) +craft_blown (n2d 14) +craft_specks 40 +smoke_every 4 +smoke_size (n2d 1.1)
 	+flyby_near (n2d 60) +flyby_apart (n2d 1.5) +flyby_loud (n2d 0.7) flyby_next +double_0
 	+flyby_files ''("media/sounds/engines/flyby_1.wav" "media/sounds/engines/flyby_2.wav" "media/sounds/engines/flyby_3.wav") flyby_sounds (list)
@@ -1350,12 +1351,13 @@
 (defun pods-collect (dt)
 	; (pods-collect dt)
 	;the fighters' pods adrift near you, drawn in as the cells are, those
-	;shot off and those of what stood in a hangar, each more of the
-	;missiles' charge, and heard; full, they are left
-	(when (< (get :level missile_charge) +double_1)
+	;shot off and those of what stood in a hangar, each two full
+	;charges more of the missiles', up to ten, what the bar then stands
+	;for till they are fired back to one, and heard; with no room for another they are left
+	(when (<= (get :level missile_charge) (const (- +pod_most +pod_charge)))
 		(defq n (. (. loose :scoop eye (fly-way) +scoop_far +scoop_speed dt :t) :collect eye :t))
 		(when (> n 0)
-			(def missile_charge :level (min +double_1 (+ (get :level missile_charge) (* (n2d n) +pod_charge))))
+			(def missile_charge :level (min +pod_most (+ (get :level missile_charge) (* (n2d n) +pod_charge))))
 			(sfx-play cell_sound :volume +cell_loud :duration +cell_long :adsr +cell_fade))))
 
 (defun spoke-step (n wreck)
@@ -3110,7 +3112,8 @@
 	(defq lights (shots-lights seconds)
 		draws (cat shots (station-draws parts insts lights view sun_lens close_lens ship_lenses gpu pixel) (stalk-draws lights view sun_lens close_lens gpu))
 		held (cat (charge-bars (list (get :level bolt_charge) (get :level missile_charge) bomb_charge) +mesh_bar +bar_reversed_files
-				here +zero_way right up forward pixel spread_x +spread_y +bar_at)
+				here +zero_way right up forward pixel spread_x +spread_y +bar_at
+				(list (get :scale bolt_charge) (get :scale missile_charge) +double_1))
 			(if sight (gun-sight sight +mesh_bolt +bolt_reversed_files here +zero_way right up forward pixel +bar_at) '()))
 		;with the bomb out the GPU draws the frame bent round it, and it, the
 		;gauges and the sight over that

@@ -109,9 +109,9 @@
 	(defmethod :swallow (p size far k dt &optional torn)
 		; (. hull :swallow p size far k dt [torn]) -> num
 		;what is loose drawn in to a hole at a place in its frame,
-		;(:draw_in), but the fighters' pods, of what it can not eat: how
-		;many it ate
-		(. this :draw_in p size far k dt +pod_keys torn))
+		;(:draw_in), but the energy cells and the fighters' pods, which it
+		;can not eat: they stay about it, and fly as it ends. How many it ate
+		(. this :draw_in p size far k dt +spare_keys torn))
 
 	(defmethod :leaf_verts (key)
 		(if (defq k (find key +turret_leaves)) (elem-get *turret_mesh_corners* k)))
