@@ -27,6 +27,7 @@
 (import "lib/wreck/budget.inc")
 (import "apps/demos/fleet/fighters.inc")
 (import "apps/demos/fleet/bomb.inc")
+(import "apps/demos/fleet/shove.inc")
 (import "apps/demos/fleet/shield.inc")
 (import "apps/demos/fleet/mooring.inc")
 (import "apps/demos/fleet/adrift.inc")
@@ -466,6 +467,16 @@
 	;each ship's mooring, ./mooring.inc, in the order of fleet_ships, :nil
 	;for one that stands off from the start
 	moorings (list)
+	;the big things that meet, ./shove.inc, made as the first of them
+	;moves, each ship by its number, each part come away by its own and the
+	;station by +shove_station; how each ship knocked goes, an Adrift, :nil
+	;one that has not been; how much of that its engines take off a second;
+	;how slow a knock moves no ship; and one heard, how fast they closed at
+	;least, how fast as loud as it gets, how low, and how long till the next
+	shoves :nil +shove_station -1 knocked (list) +ship_steady (n2d 0.16) +ship_budge (n2d 0.02)
+	+knock_least (n2d 0.25) +knock_full (n2d 4) +knock_low (n2d 0.35) +knock_apart (n2d 0.35) knock_next +double_0
+	;a ship's place in the frame of its sections, (vessel-frame)
+	+vessel_place `'(,(doubles +double_0 +double_0 +double_0) ,(quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_hpi))
 	;the planet of the seed: how far its middle is, in its radii, its pole,
 	;and how far round it is turned at the start; the time, 0 to 1 round,
 	;where it started, where it is, when a hand last had its slider, and
@@ -786,8 +797,15 @@
 (defun fleet-now (frame)
 	; (fleet-now frame) -> ((at turn) ...)
 	;where each ship of the fleet is now and how it is turned, (fleet-places),
-	;and as far out from its berth as it has gone, its mooring
-	(map (lambda (place moor) (if moor (. moor :place place) place)) (fleet-places frame) moorings))
+	;and as far out from its berth as it has gone, its mooring; one that has been
+	;knocked wherever that has left it
+	(map (lambda (place moor)
+			(cond
+				((and (defq off (if (< (!) (length knocked)) (elem-get knocked (!)))) (setq off (frame-on (. off :frame) +vessel_place)))
+					(if (eql frame +hulls_frame) (frame-on world_in_station off) off))
+				(moor (. moor :place place))
+				(place)))
+		(fleet-places frame) moorings))
 
 (defun ship-leaving? (n)
 	; (ship-leaving? n) -> :t | :nil
@@ -826,6 +844,16 @@
 	; (vessel-turns? n) -> :t | :nil
 	;does vessel n turn with the ring
 	(elem-get (vessel-design n) +design_turns))
+
+(defun ship-knocked (n)
+	; (ship-knocked n) -> :nil | adrift
+	;how vessel n goes, a ship that has been knocked and is not steady yet
+	(and (< n (length knocked)) (defq off (elem-get knocked n)) (get :under_way off) off))
+
+(defun ship-under-way? (n)
+	; (ship-under-way? n) -> :t | :nil
+	;is vessel n a ship that moves
+	(or (ship-leaving? n) (if (ship-knocked n) :t)))
 
 (defun vessel-moves? (n)
 	; (vessel-moves? n) -> :t | :nil
@@ -961,7 +989,7 @@
 	; (vessel-adrift? n) -> :t | :nil
 	;does vessel n move: a part come away, a ship on its way out, or one
 	;that does as it is made, (vessel-moves?)
-	(or (>= n (length vessels)) (vessel-moves? n) (ship-leaving? n)))
+	(or (>= n (length vessels)) (vessel-moves? n) (ship-under-way? n)))
 
 (defun wreck-hit (n)
 	; (wreck-hit n) -> wreck
@@ -989,7 +1017,7 @@
 	(. loose :takes)
 	(. loose :walls :station (. hulls :walls world_in_station :nil))
 	(times (length vessels)
-		(unless (or (vessel-turns? (!)) (vessel-moves? (!)) (ship-leaving? (!))) (ship-wall (!)))))
+		(unless (or (vessel-turns? (!)) (vessel-moves? (!)) (ship-under-way? (!))) (ship-wall (!)))))
 
 (defun wrecks-new ()
 	; (wrecks-new)
@@ -1011,6 +1039,7 @@
 		((>= n (length vessels))
 			(defq isle (elem-get isles (- n (length vessels))))
 			(list (get :vel isle) (nums-scale (get :axis isle) (get :rate isle)) (get :at isle)))
+		((defq off (ship-knocked n)) (cat (. off :going) (list (get :at off))))
 		((ship-leaving? n)
 			(list (nums-scale (quat-vec3-rot (second (elem-get fleet_at n)) +moor_aft) (get :speed (elem-get moorings n))) still still))
 		(:t (list still still still))))
@@ -1036,13 +1065,34 @@
 		(bind '(heard pan) (heard-at (first (elem-get fleet_at n)) +cast_heard))
 		(sfx-play thud_sound :volume heard :pitch +cast_pitch :pan pan)))
 
+(defun tree-parts (tree)
+	; (tree-parts tree) -> num
+	;how many parts a vessel's tree is of, those shown of each mass,
+	;(wreck-tree)
+	(bind '(& (& & & flat &ignore) &ignore) tree)
+	(reduce (lambda (n (& & & & & & & & & & shown &ignore)) (reduce (const +) shown n)) flat 0))
+
+(defun ship-mass (n)
+	; (ship-mass n) -> :nil | mass
+	;how heavy vessel n is, by how many parts it is of; :nil one that
+	;nothing moves, the station's, and a ship at its berth or on its way
+	;out from it
+	(and (< n (length fleet_ships)) (or (not (defq moor (elem-get moorings n))) (eql (get :state moor) :away))
+		(n2d (tree-parts (first (elem-get moulds (elem-get vessels n)))))))
+
 (defun ships-step (dt)
 	; (ships-step dt)
-	;each ship on its way out from its berth moved on: where it is, its
+	;each ship on its way out from its berth, or knocked, moved on, one
+	;knocked till its engines have it steady: where it is, its
 	;hull as it is met, and what the bomb is pulled by of it; and once it
 	;is there, walls again, (ship-wall)
-	(defq out (filter (const ship-leaving?) (map (const !) moorings)))
+	(defq out (filter (const ship-under-way?) (map (const !) moorings)))
 	(each (# (if %0 (. %0 :step dt))) moorings)
+	(each (lambda (off)
+			(when (and off (get :under_way off))
+				(. off :step dt)
+				(if (. off :steady (* +ship_steady dt)) (def off :under_way :nil))))
+		knocked)
 	(when (nempty? out)
 		(setq fleet_at (fleet-now station_frame))
 		(defq places (fleet-now +hulls_frame))
@@ -1050,13 +1100,16 @@
 				(defq frame (vessel-frame (elem-get fleet_at n)))
 				(. hulls :moved n (elem-get places n))
 				(each (# (if (= (elem-get %0 +pull_ship) n) (hole-pull-moved %0 frame))) hole_pulls)
-				(unless (ship-leaving? n) (ship-wall n)))
+				(unless (ship-under-way? n)
+					(if shoves (. shoves :weigh n (ship-mass n)))
+					(ship-wall n)))
 			out)))
 
 (defun ships-berth ()
 	; (ships-berth)
 	;every ship at its berth, or where it stands off from the start
-	(setq moorings (map! (# (if (< (!) (- (length fleet_ships) (length +standing))) (Mooring))) '() 0 (length fleet_ships)) fleet_at (fleet-now station_frame))
+	(setq moorings (map! (# (if (< (!) (- (length fleet_ships) (length +standing))) (Mooring))) '() 0 (length fleet_ships))
+		knocked (map (lambda (&ignore) :nil) moorings) shoves :nil fleet_at (fleet-now station_frame))
 	(if hulls (each (# (. hulls :moved (!) %0)) (fleet-now +hulls_frame))))
 
 (defun turret-loose (n row b &optional blast)
@@ -1313,8 +1366,77 @@
 				(when (> far (* (get :size isle) (if seen +isle_far +isle_near)))
 					(each (# (if (= (elem-get %0 +pull_ship) n) (elem-set %0 +pull_big +double_0))) hole_pulls)
 					(. (. (elem-get wrecks n) :stand_out) :unmesh)
+					(if shoves (. shoves :gone n))
 					(setq wrecks_hit (filter (# (/= %0 n)) wrecks_hit)))))
 		isles))
+
+(defun vessel-boxes (n)
+	; (vessel-boxes n) -> (:nil | box ...)
+	;the boxes of a vessel's sections, in its frame, (section-box), :nil one
+	;with nothing of it standing
+	(defq kind (vessel-kind n) hull (if (find n wrecks_hit) (elem-get wrecks n)))
+	(map (# (if (or (not hull) (> (. hull :standing (!)) 0)) (section-box %0))) ((elem-get (elem-get *designs* kind) +design_sections) kind)))
+
+(defun shoves-new ()
+	; (shoves-new) -> shoves
+	;every big thing there is but what has come away: the station's own
+	;hull, but not what turns, and each vessel that does not
+	(setq shoves (Shoves))
+	(each (lambda ((shape frame)) (. shoves :wall +shove_station shape frame)) (. hulls :walls world_in_station :nil))
+	(each (lambda (frame)
+			(unless (or (= (!) craft_n) (vessel-turns? (!)) (>= (!) (length vessels)))
+				(defq boxes (vessel-boxes (!)))
+				(if (some (const identity) boxes) (. shoves :add (!) frame boxes (ship-mass (!))))))
+		wreck_frames)
+	shoves)
+
+(defun shove-knocked (n)
+	; (shove-knocked n)
+	;ship n as what it met has left it: one that was still, moved enough
+	;that it shows, goes from now, no wall to what is loose till it is
+	;steady again
+	(bind '(vel spin) (. shoves :going n))
+	(cond
+		((defq off (ship-knocked n)) (. off :knocked vel spin))
+		((and (ship-mass n) (> (+ (vec-length vel) (vec-length spin)) +ship_budge))
+			(ship-unwall n)
+			(defq off (Adrift n n (elem-get wreck_frames n) (elem-get (vessel-design n) +design_box) 1))
+			(def off :under_way :t)
+			(elem-set knocked n (. off :knocked vel spin)))))
+
+(defun shoves-step (dt seconds)
+	; (shoves-step dt seconds)
+	;the big things that move, ships and what has come away, knocked off
+	;what they meet, (. shoves :meet), a crunch and sparks where they do
+	(defq adrift (filter (# (find (get :n %0) wrecks_hit)) isles) under_way (filter (const ship-under-way?) (map (const !) fleet_ships)))
+	(when (or (nempty? adrift) (nempty? under_way))
+		(unless shoves (shoves-new))
+		(each (lambda (isle)
+				(defq n (get :n isle) ship (get :ship isle))
+				(unless (. shoves :find n)
+					;let out of all that was one with it
+					(. shoves :add n (elem-get wreck_frames n) (vessel-boxes n) (n2d (max 1 (get :parts isle)))
+						(cat (list ship) (map (# (get :n %0)) (filter (# (and (= (get :ship %0) ship) (/= (get :n %0) n))) isles)))))
+				(bind '(vel spin) (. isle :going))
+				(. shoves :place n (elem-get wreck_frames n) vel spin))
+			adrift)
+		(each (lambda (n)
+				(bind '(vel spin &ignore) (vessel-going n))
+				(. shoves :place n (elem-get wreck_frames n) vel spin))
+			under_way)
+		(when (nempty? (defq met (. shoves :meet dt)))
+			(each (lambda (isle)
+					(bind '(vel spin) (. shoves :going (get :n isle)))
+					(. isle :knocked vel spin))
+				adrift)
+			(each (# (each! (lambda (n) (if (< -1 n (length fleet_ships)) (shove-knocked n))) (list %0) 0 2)) met)
+			(bind '(& & at closing) (reduce (# (if (> (last %1) (last %0)) %1 %0)) met))
+			(when (and (> closing +knock_least) (>= seconds knock_next))
+				(setq knock_next (+ seconds +knock_apart))
+				(bind '(heard pan) (heard-at at +crunch_heard))
+				(if (nempty? crunch_sounds) (sfx-play (elem-get crunch_sounds (random (length crunch_sounds)))
+					:volume (* heard (min +double_1 (/ closing +knock_full))) :pan pan :pitch +knock_low))
+				(sparks-throw sparks at seconds +hit_shards +hit_streaks +double_2)))))
 
 (defun wrecks-step (dt seconds)
 	; (wrecks-step dt seconds)
@@ -1322,6 +1444,7 @@
 	;gone since let go of; then all that is loose, with what has just come
 	;loose, each hull a wall to it where it is now
 	(isles-step dt)
+	(shoves-step dt seconds)
 	(defq step (lambda (n)
 		(defq wreck (elem-get wrecks n))
 		(setq look_frame (elem-get wreck_frames n))
@@ -1629,13 +1752,6 @@
 		(bind '(heard pan) (heard-at at +hit_heard))
 		(sfx-play (if shielded hit_sound thud_sound) :pitch (rnd-between +hit_low +hit_high)
 			:volume (* heard (if shielded +shield_loud +hit_loud)) :pan pan)))
-
-(defun tree-parts (tree)
-	; (tree-parts tree) -> num
-	;how many parts a vessel's tree is of, those shown of each mass,
-	;(wreck-tree)
-	(bind '(& (& & & flat &ignore) &ignore) tree)
-	(reduce (lambda (n (& & & & & & & & & & shown &ignore)) (reduce (const +) shown n)) flat 0))
 
 (defun shield-room? (z)
 	; (shield-room? z) -> :t | :nil
@@ -2345,7 +2461,7 @@
 		(defq to (nums-sub (nums-add at (quat-vec3-rot turn mid)) eye) round (* reach +ship_round))
 		(cond
 			((notevery (# (> (nums-dot %0 to) (neg round))) sides) (elem-set kept 1 :nil))
-			((or (not (second kept)) (ship-leaving? n) (< (- (vec-length to) round) +ship_near)) (push draw n))
+			((or (not (second kept)) (ship-under-way? n) (< (- (vec-length to) round) +ship_near)) (push draw n))
 			(:t (push wait n))))
 	(when (and far (nempty? wait))
 		(setq ship_turn (ifn (some (# (if (> %0 ship_turn) %0)) wait) (first wait)))

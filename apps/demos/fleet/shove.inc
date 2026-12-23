@@ -1,0 +1,176 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Fleet, the big things that meet: ships, the station's parts and what has
+; come away from a ship, each one body of many boxes, a section's each, all
+; in the one frame. Two that come together are knocked apart where they
+; meet, the lighter the more, and one knocked off its middle turns. What is
+; no freer than a wall is not moved by it. A part just cut off is inside
+; what it was cut from, by its box, so the two do not meet till they have
+; once been clear of each other, or have had time to be.
+; What moves them is the app's: it says where each is and how it goes,
+; (:place), and asks how it goes after, (:going).
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/consts/numbers.inc")
+(import "lib/math/vector.inc")
+(import "lib/math/quaternion.inc")
+(import "lib/physics/collide.inc")
+(import "apps/demos/fleet/frame.inc")
+
+;module
+(env-push)
+
+(enums +big 0
+	;its middle in the frame its boxes are in, and in the world, its turn,
+	;how it goes and turns, a way as long as how fast; one over its mass and
+	;over how hard it is to turn, 0 one that is not moved; and its boxes'
+	;bodies, by their number, :nil one gone, and its half size squared
+	(enum mid at turn vel spin light loose ids round))
+
+(defq ;how much of how fast two close they part at, how fast two in each
+	;other part at least, metres a second, of how deep and the most, and
+	;how big a cell of the sweep is
+	+shove_bounce (n2d 0.35) +shove_part (n2d 0.2) +shove_part_most (n2d 0.6) +shove_cell (n2d 80) +shove_type 1
+	;how long one cut off is let out of what it was in, seconds
+	+shove_let +double_4
+	+shove_still (doubles +double_0 +double_0 +double_0))
+
+(defun shove-nearest (collide p id)
+	; (shove-nearest collide p id) -> doubles
+	;the place in a body, a box or a ball, nearest a place
+	(bind '(kind hx &optional hy hz) (. collide :bound id))
+	(defq centre (. collide :centre id) turn (ifn (. collide :turned id) (const (quat-unity))) in (quat-vec3-rot (quat-conj turn) (nums-sub p centre)))
+	(nums-add centre (quat-vec3-rot turn (cond
+		((eql kind :box) (defq half (doubles hx hy hz)) (nums-max (nums-scale half +double_-1) (nums-min half in)))
+		((nums-scale in (min +double_1 (/ hx (max +double_1/20 (vec-length in))))))))))
+
+(defun shove-ease (big arm way)
+	; (shove-ease big arm way) -> double
+	;how much faster a body goes along a way at the end of an arm from its
+	;middle, for a knock of 1 along it there
+	(defq across (vec-cross-3d arm way))
+	(+ (elem-get big +big_light) (* (elem-get big +big_loose) (nums-dot across across))))
+
+(defun shove-knock (big arm knock)
+	; (shove-knock big arm knock)
+	;a body knocked at the end of an arm from its middle
+	(when (> (elem-get big +big_light) +double_0)
+		(elem-set big +big_vel (nums-add (elem-get big +big_vel) (nums-scale knock (elem-get big +big_light))))
+		(elem-set big +big_spin (nums-add (elem-get big +big_spin) (nums-scale (vec-cross-3d arm knock) (elem-get big +big_loose))))))
+
+(defun shove-speed (big arm)
+	; (shove-speed big arm) -> doubles
+	;how a body goes at the end of an arm from its middle
+	(nums-add (elem-get big +big_vel) (vec-cross-3d (elem-get big +big_spin) arm)))
+
+(defclass Shoves () :nil
+	; (Shoves) -> shoves
+	;the big things, each by a key, a number, none yet
+	(def this :collide (Collide +shove_cell) :bigs (Fmap 31) :inside (list))
+
+	(defmethod :add (key frame boxes mass &optional froms)
+		; (. shoves :add key frame boxes mass [(from ...)]) -> shoves
+		;one more, still, its boxes, (:nil | (lo hi) ...), in a frame, (at
+		;turn), so heavy, (:weigh); cut from the one of another key, or
+		;of any of these
+		(defq all (filter (const identity) boxes) lo (reduce (const nums-min) (map (const first) all)) hi (reduce (const nums-max) (map (const second) all))
+			mid (nums-scale (nums-add lo hi) +double_1/2) half (nums-scale (nums-sub hi lo) +double_1/2) at (frame-out mid frame)
+			turn (cat (second frame)) collide (get :collide this))
+		(. (get :bigs this) :insert key (list mid at turn (cat +shove_still) (cat +shove_still) +double_0 +double_0
+			(map (lambda (box)
+					(when box
+						(bind '(lo hi) box)
+						(. collide :attach key at (nums-sub (nums-scale (nums-add lo hi) +double_1/2) mid)
+							(cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) +double_1/2))) +shove_type :nil turn)))
+				boxes) (max +double_1 (nums-dot half half))))
+		(. this :weigh key mass)
+		(each (# (if (. this :find %0) (push (get :inside this) (list %0 key +shove_let)))) (ifn froms '()))
+		this)
+
+	(defmethod :weigh (key mass)
+		; (. shoves :weigh key mass) -> shoves
+		;one so heavy from now, :nil not moved by what it meets: as hard to
+		;turn as a box its size, the same about any way
+		(defq big (. this :find key) light (if mass (/ +double_1 mass) +double_0))
+		(elem-set big +big_light light)
+		(elem-set big +big_loose (/ (* light (const (n2d 4.5))) (elem-get big +big_round)))
+		this)
+
+	(defmethod :wall (key shape (at turn))
+		; (. shoves :wall key shape frame) -> shoves
+		;one that never moves, of a shape, (:bake), in a frame
+		(. (get :collide this) :add_shape key at shape :turn turn :type +shove_type :still :t)
+		(unless (. (get :bigs this) :find key)
+			(. (get :bigs this) :insert key (list at at turn +shove_still +shove_still +double_0 +double_0 (list) +double_1)))
+		this)
+
+	(defmethod :find (key)
+		; (. shoves :find key) -> :nil | big
+		(. (get :bigs this) :find key))
+
+	(defmethod :drop (key k)
+		; (. shoves :drop key k) -> shoves
+		;box k of one gone, nothing of that section left standing
+		(when (and (defq big (. this :find key)) (defq id (elem-get (elem-get big +big_ids) k)))
+			(. (get :collide this) :remove id)
+			(elem-set (elem-get big +big_ids) k :nil))
+		this)
+
+	(defmethod :gone (key)
+		; (. shoves :gone key) -> shoves
+		(when (. this :find key)
+			(. (get :collide this) :detach key)
+			(. (get :bigs this) :erase key)
+			(def this :inside (filter (# (nor (= key (first %0)) (= key (second %0)))) (get :inside this))))
+		this)
+
+	(defmethod :place (key frame vel spin)
+		; (. shoves :place key frame vel spin) -> shoves
+		;where one is now, the frame its boxes are in, and how it goes
+		(when (defq big (. this :find key))
+			(defq at (frame-out (elem-get big +big_mid) frame) turn (cat (second frame)))
+			(elem-set big +big_at at)
+			(elem-set big +big_turn turn)
+			(elem-set big +big_vel vel)
+			(elem-set big +big_spin spin)
+			(. (get :collide this) :move_owner key at turn))
+		this)
+
+	(defmethod :going (key)
+		; (. shoves :going key) -> (vel spin)
+		(defq big (. this :find key))
+		(list (elem-get big +big_vel) (elem-get big +big_spin)))
+
+	(defmethod :meet (dt)
+		; (. shoves :meet dt) -> ((key key at closing) ...)
+		;all that meet as they are placed knocked apart: which two, where,
+		;and how fast they closed there, each two but once, the hardest. dt
+		;since the last, for how long one cut off is yet let out
+		(defq collide (get :collide this) owners (get :owners collide) inside (get :inside this) still_in (list) met (list))
+		(each (# (elem-set %0 2 (- (last %0) dt))) inside)
+		(each (lambda ((a b depth way &ignore))
+				(defq key_a (elem-get owners a) key_b (elem-get owners b) big_a (. this :find key_a) big_b (. this :find key_b)
+					in (some (# (and (> (last %0) +double_0) (or (and (= key_a (first %0)) (= key_b (second %0))) (and (= key_b (first %0)) (= key_a (second %0)))) %0)) inside))
+				(cond
+					(in (unless (find in still_in) (push still_in in)))
+					((> (+ (elem-get big_a +big_light) (elem-get big_b +big_light)) +double_0)
+						(defq at_a (. collide :centre a) at_b (. collide :centre b)
+							at (nums-scale (nums-add (shove-nearest collide at_b a) (shove-nearest collide at_a b)) +double_1/2)
+							arm_a (nums-sub at (elem-get big_a +big_at)) arm_b (nums-sub at (elem-get big_b +big_at))
+							parting (nums-dot way (nums-sub (shove-speed big_b arm_b) (shove-speed big_a arm_a)))
+							;off each other as they came on, and out of each other
+							least (max (* (min +double_0 parting) (neg +shove_bounce)) (min +shove_part_most (* depth +shove_part))))
+						(when (< parting least)
+							(defq knock (nums-scale way (/ (- least parting) (+ (shove-ease big_a arm_a way) (shove-ease big_b arm_b way)))))
+							(shove-knock big_a arm_a (nums-scale knock +double_-1))
+							(shove-knock big_b arm_b knock)
+							(if (defq was (some (# (and (= key_a (first %0)) (= key_b (second %0)) %0)) met))
+								(when (< parting (neg (last was))) (elem-set was 2 at) (elem-set was 3 (neg parting)))
+								(push met (list key_a key_b at (max +double_0 (neg parting)))))))))
+			(. (. collide :refile) :pairs))
+		(def this :inside still_in)
+		met)
+	)
+
+;module
+(export-classes '(Shoves))
+(env-pop)

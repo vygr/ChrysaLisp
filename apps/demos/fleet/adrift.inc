@@ -22,7 +22,9 @@
 	;much of that is away from what it was part of, the rest away from the
 	;blast; and how fast its outside goes round, of how fast it goes
 	+adrift_parts (n2d 900) +adrift_speed (n2d 2.5) +adrift_least +double_1/2 +adrift_most (n2d 6)
-	+adrift_away (n2d 0.7) +adrift_round +double_1/2)
+	+adrift_away (n2d 0.7) +adrift_round +double_1/2
+	;how slow a ship is as good as still, metres a second
+	+adrift_still +double_1/20)
 
 (defclass Adrift (n ship frame box parts) :nil
 	; (Adrift n ship frame box parts) -> adrift
@@ -53,6 +55,27 @@
 		(def this :at (nums-add (get :at this) (nums-scale (get :vel this) dt))
 			:turn (quat-unit (quat-mul (quat-axis-angle (get :axis this) (* (get :rate this) dt)) (get :turn this))))
 		this)
+
+	(defmethod :going ()
+		; (. adrift :going) -> (vel spin)
+		;how fast it goes and turns, a way as long as how fast
+		(list (get :vel this) (nums-scale (get :axis this) (get :rate this))))
+
+	(defmethod :knocked (vel spin)
+		; (. adrift :knocked vel spin) -> adrift
+		;it goes and turns so from now
+		(defq rate (vec-length spin))
+		(def this :vel (cat vel) :rate rate)
+		(if (> rate +double_0) (def this :axis (nums-scale spin (/ +double_1 rate))))
+		this)
+
+	(defmethod :steady (share)
+		; (. adrift :steady share) -> :t | :nil
+		;a ship's engines take off a share of how it goes and turns: is it
+		;as good as still
+		(defq vel (nums-scale (get :vel this) (- +double_1 share)) rate (* (get :rate this) (- +double_1 share)))
+		(def this :vel vel :rate rate)
+		(< (+ (vec-length vel) (* rate (get :size this))) +adrift_still))
 
 	(defmethod :frame ()
 		; (. adrift :frame) -> (at turn)

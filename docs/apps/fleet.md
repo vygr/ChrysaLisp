@@ -118,6 +118,15 @@ their compartments, and what is hit opens there and shows what is inside.
   the capital ship is of. The ripples, eight at once, are drawn with the
   bomb's lens, `ripple.shader` in `hole_frame.shader`, so only the GPU has them.
 
+* **Big things meet**, `shove.inc`: ships, what has come away from one, and
+  the station's own hull, each one body of a box a section, `(shoves-step)`.
+  Two that come together are knocked apart where they meet, the lighter the
+  more, and turn if it was off their middles. A ship so knocked drifts till
+  its engines have it steady, and stays there, its turrets, its generator and
+  its shade with it. Those at their berths, and the docks, do not move. A part
+  just cut off is let out of what it was in, for four seconds at most. What
+  turns, the ring and its spokes, is not met yet, and nothing is crushed yet.
+
 * **What is let go of**, `(loose-clear)`: a piece adrift goes once it is too
   far off for its size to matter, 400 times its size while you see it, with a
   puff of dust, and 100 times out of your view, with none; you see it still
