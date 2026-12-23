@@ -2702,9 +2702,10 @@ goes round, and stock shapes.
 		made
 
 *	**`stars-view`**: Stars drawn on a canvas, `lib/gpu/star.inc`, faint,
-	middling and bright with four spikes, the ones of the sky's map.
+	middling and bright with four spikes, the ones of the sky's map; a view
+	of them is the same of the same seed.
 
-	*	`(stars-view canvas w h)`, `(star-faint canvas x y stretch k warm)`,
+	*	`(stars-view canvas w h seed)`, `(star-faint canvas x y stretch k warm)`,
 		`(star-middling canvas x y stretch k warm)`, `(star-bright canvas x y
 		stretch k warm long spikes)`
 

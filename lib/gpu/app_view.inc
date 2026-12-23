@@ -17,6 +17,7 @@
 ;				apps/media/jukebox/music.inc; and is it to play
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/math/random.inc")
 (import "./star.inc")
 
 ;module
@@ -113,18 +114,13 @@
 (defun hold-show (what)
 	; (hold-show what)
 	;the app's name on the view, over stars, and what is being made and to
-	;wait under it if what is not :nil, and the GUI let show it. The stars
-	;and the name are drawn the once, by the first call, of :nil; a copy of
-	;them is kept from the first thing said, to lay over it for the next
+	;wait under it if what is not :nil, and the GUI let show it. All of
+	;it is drawn each time, the stars the same ones, the name their seed
 	(bind '(w h) size)
-	(unless what
-		(. *canvas* :fill +argb_black)
-		(stars-view *canvas* w h)
-		(hold-name (get :hold_name *canvas*) (/ (* h 9) 20)))
+	(. *canvas* :fill +argb_black)
+	(stars-view *canvas* w h (rnd-name-seed (defq name (get :hold_name *canvas*))))
+	(hold-name name (/ (* h 9) 20))
 	(when what
-		(if (defq back (get :hold_back *canvas*))
-			(. *canvas* :resize back)
-			(def *canvas* :hold_back (. (Canvas w h 1) :resize *canvas*)))
 		(hold-line (create-font +hold_plain (/ h 26)) (cat "making " what) (/ (* h 24) 40) +argb_grey12)
 		(hold-line (create-font +hold_plain (/ h 26)) "please wait" (/ (* h 14) 20) +argb_grey8))
 	(. *canvas* :swap +swap_write)
@@ -151,7 +147,7 @@
 	(bind '(w h) want)
 	(setq shown *canvas* size want *canvas* (.-> (Canvas w h 1 +canvas_flag_antialias) (:set_flags +view_flag_opaque +view_flag_opaque)
 		(:fill +argb_black) (:swap +swap_write)))
-	(def *canvas* :hold_name name :hold_back :nil :said_at 0 :opened_at (pii-time))
+	(def *canvas* :hold_name name :said_at 0 :opened_at (pii-time))
 	(show-canvas)
 	(. *window* :open)
 	(hold-show :nil))
@@ -163,7 +159,6 @@
 	;show, its texture, till the first frame of the render's takes its
 	;place, and it is only ever shown from then on, as (make-canvas)'s
 	(if (> (defq left (- (+ (get :opened_at *canvas*) +hold_name_least) (pii-time))) 0) (task-sleep left))
-	(def *canvas* :hold_back :nil)
 	(. *canvas* :free))
 
 (defun frame-pace (took cpu)

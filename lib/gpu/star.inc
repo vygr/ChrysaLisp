@@ -6,12 +6,12 @@
 ; (stars-view), as an app has behind its name, ./app_view.inc.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;module
-(env-push)
-
 (import "gui/lisp.inc")
 (import "lib/consts/numbers.inc")
 (import "lib/math/random.inc")
+
+;module
+(env-push)
 
 ;the most of a colour's channel; a faint star's least size and its
 ;brightness; a middling one's glow, how bright and its
@@ -75,10 +75,10 @@
 	(star-dot canvas x y stretch +middling_glow_size (star-argb colour +middling_glow))
 	(star-dot canvas x y stretch +middling_size (star-argb colour (+ +middling_least (* +middling_spread k)))))
 
-(defun star-spike (k)
-	; (star-spike k) -> pixels
-	;how long a bright one's spikes are, of many lengths
-	(* (+ +spike_least (* +spike_spread k)) (+ +spike_least_part (* +spike_spread_part (rnd-unit)))))
+(defun star-spike (k part)
+	; (star-spike k part) -> pixels
+	;how long a bright one's spikes are, of many lengths, part 0 to 1
+	(* (+ +spike_least (* +spike_spread k)) (+ +spike_least_part (* +spike_spread_part part))))
 
 (defun star-bright (canvas x y stretch k warm long spikes)
 	; (star-bright canvas x y stretch k warm long spikes)
@@ -100,16 +100,18 @@
 				(n2q tx) (n2q ty) (n2q (- x nx)) (n2q (- y ny))))))
 		spikes))
 
-(defun stars-view (canvas w h)
-	; (stars-view canvas w h)
-	;a flat view of stars at random over a canvas w by h, as many to an
-	;area as the sky's map has
-	(defq area (* w h) wide (n2d w) tall (n2d h))
-	(times (/ area +view_faint) (star-faint canvas (* wide (rnd-unit)) (* tall (rnd-unit)) +double_1 (rnd-unit) (rnd-unit)))
-	(times (/ area +view_middling) (star-middling canvas (* wide (rnd-unit)) (* tall (rnd-unit)) +double_1 (rnd-unit) (rnd-unit)))
+(defun stars-view (canvas w h seed)
+	; (stars-view canvas w h seed)
+	;a flat view of stars over a canvas w by h, as many to an area as the
+	;sky's map has, the same of the same seed, so a view drawn again has
+	;them where they were
+	(defq area (* w h) wide (n2d w) tall (n2d h)
+		pick (lambda () (bind '(r s) (rnd-next seed)) (setq seed s) r))
+	(times (/ area +view_faint) (star-faint canvas (* wide (pick)) (* tall (pick)) +double_1 (pick) (pick)))
+	(times (/ area +view_middling) (star-middling canvas (* wide (pick)) (* tall (pick)) +double_1 (pick) (pick)))
 	(times (/ area +view_bright)
-		(defq k (rnd-unit))
-		(star-bright canvas (* wide (rnd-unit)) (* tall (rnd-unit)) +double_1 k (rnd-unit) (star-spike k) star_spikes)))
+		(defq k (pick))
+		(star-bright canvas (* wide (pick)) (* tall (pick)) +double_1 k (pick) (star-spike k (pick)) star_spikes)))
 
 ;module
 (export-symbols '(star_corners star_faint_hues star_middling_hues star_bright_hues star_spikes

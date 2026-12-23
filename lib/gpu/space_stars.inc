@@ -67,7 +67,7 @@
 	;the sky where each is
 	(times +stars_bright
 		(bind '(x y stretch way lon lat) (star-at pu pv :nil))
-		(defq k (rnd-unit) warm (rnd-unit) long (star-spike k)
+		(defq k (rnd-unit) warm (rnd-unit) long (star-spike k (rnd-unit))
 			t1 (vec-norm (nums-sub diagonal (nums-scale way (nums-dot diagonal way))))
 			t2 (vec-cross-3d way t1)
 			east (doubles (cos lon) +double_0 (sin lon))

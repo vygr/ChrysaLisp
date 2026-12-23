@@ -75,7 +75,7 @@
 ;the view before there is a frame: a canvas with a pixmap, drawn on, till
 ;all is made
 (defq *canvas* (Canvas 320 180 1) size '(320 180))
-(def *canvas* :hold_name "Av" :hold_back :nil :said_at 0)
+(def *canvas* :hold_name "Av" :said_at 0)
 (. *canvas* :fill +argb_black)
 (defun av-pixels ()
 	; (av-pixels) -> str
@@ -85,6 +85,8 @@
 (hold-show :nil)
 (defq av_named (av-pixels))
 (assert-true "its name is on it first" (nql av_named av_black))
+(hold-show :nil)
+(assert-true "drawn again it is the same, each star where it was" (eql (av-pixels) av_named))
 (hold-say "a thing")
 (defq av_said (av-pixels))
 (assert-true "then what is being made" (nql av_said av_named))
