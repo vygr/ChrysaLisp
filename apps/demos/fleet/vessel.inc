@@ -38,6 +38,10 @@
 ;each side, how long that is, how far proud of the hull it is and how much
 ;further in it goes
 (defq +way_check (doubles +double_1 (n2d 1.7) (n2d 2.3)) +scale_steps (n2d 2048) +scale_pack (n2d 4096)
+	;a section as boxes, (section-parts): how many times as long as it is wide a
+	;pole is, how much of a box may be waste, how short a length is no
+	;length, metres, and how many at most
+	+part_pole +double_8 +part_waste +double_1/5 +part_least +double_1/2 +parts_most 8
 	+join_reach (n2d 0.3) +taper_keys `'(,+block_key :gusset :doorway :decking) +turned_keys `'(,+block_key :gusset)
 	+vessel_kind +double_1
 	+collar_half (n2d 1.5) +collar_proud (n2d 1.5) +collar_in +double_1/5
@@ -232,6 +236,53 @@
 	; (vessel-solids sections) -> ((runs extras) ...)
 	;each section's, (section-solids-of)
 	(map (const section-solids-of) sections))
+
+(defun section-parts (section)
+	; (section-parts section) -> ((lo hi) ...)
+	;a section as boxes to be knocked, its hull and what stands on it: one,
+	;if that is about as full as it, or one for each length of it that is
+	;wider or narrower than the next, a bow's steps, an engine and its
+	;bell. A pole, +part_pole times as long as it is wide, is no wall
+	(enum-bind +sect section block at scales)
+	(enum-bind +block block ni wide deep long)
+	(bind '(& extras) (section-solids-of section))
+	(bind '(ax ay az) at)
+	(defq bay (/ long (n2d ni)) all (list) ends (list)
+		volume (lambda ((lo hi &ignore)) (bind '(x y z) (nums-sub hi lo)) (* x y z))
+		both (lambda ((alo ahi &ignore) (blo bhi &ignore)) (list (nums-min alo blo) (nums-max ahi bhi)))
+		wall (lambda (x0 x1 up across) (push all (list (doubles (+ ax x0) (- ay (* deep up)) (- az (* wide across))) (doubles (+ ax x1) (+ ay (* deep up)) (+ az (* wide across)))))))
+	(if scales
+		;a bay as wide as it is half way along
+		(each (lambda (s0 s1)
+				(bind '(up across) (nums-scale (nums-add (apply (const doubles) s0) (apply (const doubles) s1)) +double_1/2))
+				(wall (* bay (n2d (!))) (* bay (n2d (inc (!)))) up across))
+			(most scales) (rest scales))
+		(wall +double_0 long +double_1 +double_1))
+	(each (lambda (solid)
+			(defq box (vec-bounds-box solid 3) dims (sort (map (const identity) (nums-sub (second box) (first box))) (const -)))
+			(if (< (third dims) (* (second dims) +part_pole)) (push all box)))
+		extras)
+	;what there is of it between each place along it one starts or ends and
+	;the next
+	(each (# (push ends (first (first %0)) (first (second %0)))) all)
+	(setq ends (reduce (# (if (or (empty? %0) (> (- %1 (last %0)) +part_least)) (push %0 %1) %0)) (sort ends (const -)) (list)))
+	(defq slabs (list))
+	(each (lambda (x0 x1)
+			(defq mid (* (+ x0 x1) +double_1/2) in (filter (# (< (first (first %0)) mid (first (second %0)))) all))
+			(when (nempty? in)
+				(bind '((& ly lz) (& hy hz)) (reduce both in))
+				(push slabs (list (defq lo (doubles x0 ly lz)) (defq hi (doubles x1 hy hz)) (volume (list lo hi))))))
+		(most ends) (rest ends))
+	;the two by each other that would be the fullest as one made so, each
+	;with how much of it there really is, till that is too empty, or there
+	;are few enough
+	(while (and (> (length slabs) 1)
+			(progn
+				(defq ones (map (lambda (a b) (push (both a b) (+ (third a) (third b)))) (most slabs) (rest slabs))
+					full (map (# (/ (third %0) (volume %0))) ones) most_full (reduce (const max) full) i (find most_full full))
+				(or (> (length slabs) +parts_most) (> most_full (const (- +double_1 +part_waste))))))
+		(setq slabs (cat (slice slabs 0 i) (list (elem-get ones i)) (slice slabs (+ i 2) -1))))
+	(map (# (slice %0 0 2)) slabs))
 
 (defun section-walls (section)
 	; (section-walls section) -> ((centre :nil bound) ...)
@@ -433,6 +484,6 @@
 		'() 0 n))
 
 ;module
-(export-symbols '(vessel-pack vessel-frame *vessel_own* box-far section-nodes section-scales vessel-section section-box section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-held vessel-copy
+(export-symbols '(vessel-pack vessel-frame *vessel_own* box-far section-nodes section-scales vessel-section section-box section-parts section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-held vessel-copy
 	vessel-box vessel-ring vessel-tube vessel-collar vessel-piece vessel-plate))
 (env-pop)

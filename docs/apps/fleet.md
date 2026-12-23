@@ -152,7 +152,8 @@ their compartments, and what is hit opens there and shows what is inside.
 
 * **Big things meet**, `shove.inc`: ships, what has come away from one, and
   the station's own hull, each one body of a box a section, `(shoves-step)`.
-  Two that come together are knocked apart where they meet, the lighter the
+  Two that come together are knocked apart where they meet, by the box of each
+  section, or by the few a bow or an engine is of inside it, the lighter the
   more, and turn if it was off their middles. A ship so knocked drifts till
   its engines have it steady, and stays there, its turrets, its generator and
   its shade with it. Those at their berths, and the docks, do not move. A part

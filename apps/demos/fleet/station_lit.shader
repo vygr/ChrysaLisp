@@ -82,8 +82,8 @@
 ;window's radius, its frame's width round it, how far the frame tilts
 ;the face, the share of them lit and their light;
 ;a solar cell, metres, its colour and its grid's; a dock's dark and its
-;rim's lights; a gun's warning stripe, how wide round it, its checks'
-;size, metres, and their two colours; the light inside a hull of its
+;rim's lights; a gun's warning stripe, how wide round it, where round it
+;its top is, (turret-slab), its checks' size, metres, and their two colours; the light inside a hull of its
 ;screens, its strips and what they light
 (defconst hull_panel (vec2 "5.817764" 4.0) wall_panel (vec2 "3.87851" 8.5) seam_half 0.04 bevel_wide 0.12 bevel_tilt 0.6
 	bump_bend 2.4 steel (vec3 0.42 0.44 0.47) white (vec3 0.88 0.89 0.9)
@@ -91,7 +91,7 @@
 	port 0.9 port_frame 0.22 port_tilt 0.9 port_lit 0.8 port_light (vec3 1.0 0.84 0.58)
 	cell 2.0 cell_colour (vec3 0.04 0.07 0.2) grid_colour (vec3 0.75 0.77 0.8)
 	dock_dark (vec3 0.05 0.05 0.06) dock_light (vec3 0.3 0.9 1.0)
-	stripe_wide 0.6 check 0.3 check_dark (vec3 0.04 0.04 0.04) check_light (vec3 0.95 0.72 0.08)
+	stripe_wide 0.6 stripe_at 0.9 check 0.3 check_dark (vec3 0.04 0.04 0.04) check_light (vec3 0.95 0.72 0.08)
 	warning_red (vec3 0.62 0.035 0.03)
 	cell_light (vec3 0.25 1.0 0.72) leaf_green (vec3 0.09 0.3 0.05)
 	screen_light (vec3 0.3 0.75 1.0) strip_light (vec3 1.0 0.96 0.88) room_light (vec3 0.62 0.58 0.51) inner_white (vec3 0.56 0.56 0.55)
@@ -216,11 +216,11 @@
 				glow (* dock_light (line_seen (abs (- (fract (/ round 10.0)) 0.5)) 0.06 (/ foot 10.0))
 					(line_seen (min along (- 40.0 along)) 1.0 foot))))
 		((< kind 4.5)
-			;a gun: gloss white under its coat, and a warning stripe down its
-			;length, black and yellow checks, far off their mean
+			;a gun: gloss white under its coat, and a warning stripe down the top
+			;of it, black and yellow checks, far off their mean
 			(defq checks (mod (+ (floor (/ along check)) (floor (/ round check))) 2.0)
 				hazard (mix (mix check_dark check_light checks) (* (+ check_dark check_light) 0.5) (ease (* check 0.3) check foot))
-				in_stripe (if (< round stripe_wide) 1.0 0.0))
+				in_stripe (if (< (abs (- round stripe_at)) (* stripe_wide 0.5)) 1.0 0.0))
 			(setq base (mix white hazard in_stripe) shine 0.0 seam 0.0 coat 1.0 n flat))
 		((< kind 5.5)
 			;a gun's lens, its end faces: black

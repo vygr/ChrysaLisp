@@ -694,7 +694,9 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	turned, by the one placing. `(Hulls)` in `(Hulls)`,
 	`lib/physics/hull.inc`, is that for what a line or a place meets,
 	Fleet's `hulls.inc` and Armour's `city_solids.inc`; Fleet's
-	`shove.inc` that for things that knock. Never keep or work out bounds
+	`shove.inc` that for things that knock. A part one box fits badly, an
+	L, a tapered bow, is a few boxes inside its one, only where it is a
+	fifth empty or more, Fleet's `(section-parts)`; a plain one stays one. Never keep or work out bounds
 	beside the physics: a body in it has its box, kept as it moves, asked
 	by `(:aabb)` `(:aabb_owner)`; Fleet's field remade every section's
 	each frame, 7.5 ms, 2026-12-23. A long line is looked for by a thin box

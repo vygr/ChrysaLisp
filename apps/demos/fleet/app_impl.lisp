@@ -236,7 +236,7 @@
 	;then the zone of each of its sections, :nil one that has the one; and
 	;of each design the boxes of its sections and how many parts each is of
 	*ship_splits* `((,+ship_carrier 470) (,+ship_capital 520 780 1060)) ship_zones (list)
-	kind_boxes (map (const (lambda (&ignore) :nil)) *designs*) kind_parts (map (const (lambda (&ignore) :nil)) *designs*)
+	kind_boxes (map (const (lambda (&ignore) :nil)) *designs*) kind_slabs (map (const (lambda (&ignore) :nil)) *designs*) kind_parts (map (const (lambda (&ignore) :nil)) *designs*)
 	;the ripples on them, each (vessel at size life born), where in that
 	;one's frame; how many at once; how wide each gets, metres, and how
 	;long it takes, of a bolt, a missile, a shield that falls and the bomb;
@@ -696,6 +696,12 @@
 	;the boxes of a design's sections, (section-box)
 	(ifn (elem-get kind_boxes kind)
 		(elem-get (elem-set kind_boxes kind (map (const section-box) ((elem-get (elem-get *designs* kind) +design_sections) kind))) kind)))
+
+(defun slabs-of (kind)
+	; (slabs-of kind) -> ((box ...) ...)
+	;a design's sections as boxes to be knocked, (section-parts)
+	(ifn (elem-get kind_slabs kind)
+		(elem-get (elem-set kind_slabs kind (map (const section-parts) ((elem-get (elem-get *designs* kind) +design_sections) kind))) kind)))
 
 (defun section-near (n p)
 	; (section-near n p) -> (k off)
@@ -1402,12 +1408,12 @@
 	(defq wreck (elem-get wrecks n) sheltered (get :sheltered wreck))
 	(list wreck (if (nempty? sheltered) (filter (# (not (find %0 sheltered))) (map (const !) (get :masses wreck))))))
 
-(defun vessel-boxes (n)
-	; (vessel-boxes n) -> (:nil | box ...)
-	;the boxes of a vessel's sections, in its frame, (section-box), :nil one
-	;with nothing of it standing
-	(defq kind (vessel-kind n) hull (if (find n wrecks_hit) (elem-get wrecks n)))
-	(map (# (if (or (not hull) (. hull :left? (!))) %0)) (boxes-of kind)))
+(defun vessel-left (n sections)
+	; (vessel-left n (section ...)) -> (:nil | section ...)
+	;what there is for each section of a vessel, (boxes-of) or (slabs-of) its
+	;kind, :nil one with nothing of it standing
+	(defq hull (if (find n wrecks_hit) (elem-get wrecks n)))
+	(map (# (if (or (not hull) (. hull :left? (!))) %0)) sections))
 
 (defun field-out (p)
 	; (field-out p) -> (far out)
@@ -1512,7 +1518,7 @@
 				(particle-piece (frame-out (apply (const doubles) (map (const rnd-between) lo hi)) frame)
 					(nums-add vel (nums-scale (rnd-way) (* +debris_throw (rnd-unit)))) (rnd-way) +double_0
 					(* speck (+ +double_1/2 (rnd-unit))) seconds_now)) '() 0 +isle_specks)))
-		(filter (const identity) (vessel-boxes n)))
+		(filter (const identity) (vessel-left n (boxes-of (vessel-kind n)))))
 	(bind '(heard pan) (heard-at at +missile_heard))
 	(if (nempty? crunch_sounds) (sfx-play (elem-get crunch_sounds (random (length crunch_sounds))) :volume heard :pitch +knock_low :pan pan))
 	(. (. (elem-get wrecks n) :stand_out) :unmesh)
@@ -1543,7 +1549,7 @@
 	(each (lambda ((shape frame)) (. shoves :wall +shove_station shape frame)) (. hulls :walls world_in_station :nil))
 	(each (lambda (frame)
 			(unless (or (= (!) craft_n) (vessel-turns? (!)) (>= (!) (length vessels)))
-				(defq boxes (vessel-boxes (!)))
+				(defq boxes (vessel-left (!) (slabs-of (vessel-kind (!)))))
 				(if (some (const identity) boxes) (. shoves :add (!) frame boxes (ship-mass (!))))))
 		wreck_frames)
 	shoves)
@@ -1573,7 +1579,7 @@
 				(unless (. shoves :find n)
 					;let out of all that was one with it; none that is all gone
 					;before it was ever here
-					(if (some (const identity) (defq boxes (vessel-boxes n)))
+					(if (some (const identity) (defq boxes (vessel-left n (slabs-of (vessel-kind n)))))
 						(. shoves :add n (elem-get wreck_frames n) boxes (n2d (max 1 (get :parts isle)))
 							(cat (list ship) (map (# (get :n %0)) (filter (# (and (= (get :ship %0) ship) (/= (get :n %0) n))) isles))))))
 				(when (. shoves :find n)
