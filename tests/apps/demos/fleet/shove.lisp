@@ -10,6 +10,11 @@
 	(reduce (const nums-add) (map (# (nums-scale (first (. shoves :going %0)) %1)) keys masses)))
 (defq +tfo_near (n2d 0.0001) +tfo_heavy (n2d 100))
 
+(defq tfo_shoves (Shoves))
+(. tfo_shoves :add 1 (tfo-at 0 0 0) (list *tfo_box* :nil (list (doubles +double_10 +double_-10 +double_-10) (doubles (const (n2d 30)) +double_10 +double_10))) +double_10)
+(assert-list-eq "one of two sections, the box of both" '((-10 -10 -10) (30 10 10)) (map (# (map (const n2i) %0)) (. tfo_shoves :box 1)))
+(assert-list-eq "the end one gone, the box of what is left" '((-10 -10 -10) (10 10 10)) (map (# (map (const n2i) %0)) (. (. tfo_shoves :left 1 (# (/= %0 2))) :box 1)))
+
 ;two as heavy, one coming on to the other, just in it
 (defq tfo_shoves (Shoves))
 (.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list *tfo_box*) +double_10) (:add 2 (tfo-at 19 0 0) (list *tfo_box*) +double_10))
@@ -56,7 +61,13 @@
 (.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list *tfo_box*) +double_10) (:add 2 (tfo-at 5 0 0) (list *tfo_box*) +double_10 '(1)))
 (assert-list-eq "or let out for so long, then met" '(0 1) (list (length (. tfo_shoves :meet +double_2)) (length (. tfo_shoves :meet +double_3))))
 (assert-true "and eased out of it" (> (first (first (. tfo_shoves :going 2))) +double_0))
+(defq tfo_ints (lambda (box) (map (# (map (const n2i) %0)) box)))
+(. tfo_shoves :place 1 (tfo-at 50 0 0) (cat +tfo_still) (cat +tfo_still))
+(assert-list-eq "the box it is in goes with it" '((40 -10 -10) (60 10 10)) (tfo_ints (. tfo_shoves :box 1)))
 (. tfo_shoves :drop 1 0)
+(assert-eq "nothing left of it, no box" :nil (. tfo_shoves :box 1))
+(assert-eq "nor of one never there" :nil (. tfo_shoves :box 99))
+(. tfo_shoves :place 1 (tfo-at 0 0 0) (cat +tfo_still) (cat +tfo_still))
 (. tfo_shoves :place 2 (tfo-at 19 0 0) (tfo-vel -2 0 0) (cat +tfo_still))
 (assert-list-eq "a section gone is met no more" '() (. tfo_shoves :meet +double_1/20))
 

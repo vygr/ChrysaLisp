@@ -115,6 +115,20 @@
 			(elem-set (elem-get big +big_ids) k :nil))
 		this)
 
+	(defmethod :left (key left?)
+		; (. shoves :left key (lambda (k) ...)) -> shoves
+		;each box of one, k, that nothing is left of, by what is asked, gone
+		(and (defq big (. this :find key))
+			(each (# (and %0 (not (left? (!))) (. this :drop key (!)))) (elem-get big +big_ids)))
+		this)
+
+	(defmethod :box (key)
+		; (. shoves :box key) -> :nil | (lo hi)
+		;the box square to the world one is in, all that is left of it, of
+		;those its bodies meet by, (. collide :aabb_owner); :nil none is
+		;left, or no such one
+		(. (get :collide this) :aabb_owner key))
+
 	(defmethod :gone (key)
 		; (. shoves :gone key) -> shoves
 		(when (. this :find key)

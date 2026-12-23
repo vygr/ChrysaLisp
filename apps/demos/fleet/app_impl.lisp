@@ -347,10 +347,8 @@
 	+stalk_wide (n2d 40) +stalk_near (n2d 15000) +start_up (n2d 470) +start_out (n2d -210) +start_across (n2d -130)
 	+alone_up (n2d 280) +alone_out (n2d -460) +alone_across (n2d -140)
 	+climber_ground (n2d 7.36) +climber_station (n2d 11.77)
-	;what yet stands of the ships, for the field, ./field.inc, (field-new),
-	;each (n lo hi), and how
-	;far the fighter is kept from the stalk and the station, metres
-	field_ships (list) field_turn 0 +keep_clear (n2d 8) +keep_faces 4
+	;how far the fighter is kept from the stalk and the station, metres
+	+keep_clear (n2d 8) +keep_faces 4
 	;how far off the face it meets what a shot does is, so it lights it
 	+flash_off (n2d 1.5)
 	;a bolt's hit, its flash, how long and how bright, and its sparks,
@@ -1411,47 +1409,26 @@
 	(defq kind (vessel-kind n) hull (if (find n wrecks_hit) (elem-get wrecks n)))
 	(map (# (if (or (not hull) (. hull :left? (!))) %0)) (boxes-of kind)))
 
-(defun field-ship (n)
-	; (field-ship n) -> () | (n lo hi)
-	;ship n for the field, the box of what stands of it, in its frame, none
-	;if nothing does
-	(defq boxes (filter (const identity) (vessel-boxes n)))
-	(if (empty? boxes) '()
-		(list n (reduce (const nums-min) (map (const first) boxes)) (reduce (const nums-max) (map (const second) boxes)))))
-
-(defun field-new ()
-	; (field-new)
-	;the ships that yet stand, for the field, (field-ship)
-	(setq field_ships (filter (const nempty?) (map (lambda (&ignore) (field-ship (!))) fleet_ships))))
-
-(defun field-next ()
-	; (field-next)
-	;one ship of the field as it now stands, each in turn, one a frame
-	(setq field_turn (% (inc field_turn) (length fleet_ships)))
-	(defq now (field-ship field_turn))
-	(setq field_ships (cat (filter (# (/= (first %0) field_turn)) field_ships) (if (empty? now) '() (list now)))))
-
 (defun field-out (p)
 	; (field-out p) -> (far out)
 	;how far a place is from what the field is round, and the way out from
-	;it: the station, if there is one, each ship that yet stands, and the way to that
-	(defq frames (if (empty? wreck_frames) fleet_at wreck_frames))
-	(field-nearest p (reduce (lambda (ats (n lo hi))
-			(defq frame (elem-get frames n))
-			(push ats (frame-out (near-box (frame-in p frame) lo hi) frame)
-				(near-line p +zero_way (frame-out (nums-scale (nums-add lo hi) +double_1/2) frame))))
-		field_ships
+	;it: the station, if there is one, each ship that yet stands, by its box
+	;in the world, (. shoves :box), and the way to that
+	(field-nearest p (reduce (lambda (ats n)
+			(when (defq box (. shoves :box n))
+				(bind '(lo hi) box)
+				(push ats (near-box p lo hi) (near-line p +zero_way (nums-scale (nums-add lo hi) +double_1/2))))
+			ats)
+		(map (const !) fleet_ships)
 		(if (station?) (list (quat-vec3-rot station_turn (near-drum (quat-vec3-rot station_back p) +ring_radius (const (neg +spindle_half)) +spindle_half))) (list)))))
 
 (defun loose-clear ()
 	; (loose-clear)
 	;what is loose of the ships and the ring let go of as it is far off, or
-	;more than +loose_most are, and all there is counted, (. budget :sweep),
-	;and one ship of the field looked at again, (field-next)
+	;more than +loose_most are, and all there is counted, (. budget :sweep)
 	(. scene_budget :sweep (cat (list (list ring ring_hit)) (map (const wreck-counted) wrecks_hit)) +loose_near +loose_far +cell_keys
 		(lambda (i) (setq look_frame (if (> i 0) (elem-get wreck_frames (elem-get wrecks_hit (dec i)))))))
-	(setq shield_fell 0)
-	(field-next))
+	(setq shield_fell 0))
 
 (defun part-off (n ds)
 	; (part-off n ds)
@@ -1496,6 +1473,8 @@
 				(when (and (/= lost was) (>= seconds at))
 					(. isle_next :insert n (list (+ seconds +isle_every) lost))
 					(each (# (part-off n %0)) (. hull :cut_off))
+					;and nothing meets a section that none of stands
+					(. shoves :left n (# (. hull :left? %0)))
 					:t)))
 		(cat wrecks_hit)))
 
@@ -1589,7 +1568,6 @@
 	;what they meet, (. shoves :meet), a crunch and sparks where they do
 	(defq adrift (filter (# (find (get :n %0) wrecks_hit)) isles) under_way (filter (const ship-under-way?) (map (const !) fleet_ships)))
 	(when (or (nempty? adrift) (nempty? under_way))
-		(unless shoves (shoves-new))
 		(each (lambda (isle)
 				(defq n (get :n isle) ship (get :ship isle))
 				(unless (. shoves :find n)
@@ -3294,7 +3272,7 @@
 			(cat (cache-imports "apps/demos/fleet/names.inc") (list +name_words))
 			(# (join (ship-names (rnd-name-seed (cat new_name " ships")) (length fleet_ships)) " ")) +cache_most) " ") fleet_ships))
 	(guns-step +double_0 seconds_now)
-	(field-new)
+	(shoves-new)
 	(fighters-new)
 	(. *name* :set_text name))
 
