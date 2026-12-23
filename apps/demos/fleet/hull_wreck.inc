@@ -116,6 +116,12 @@
 	(defmethod :leaf_verts (key)
 		(if (defq k (find key +turret_leaves)) (elem-get *turret_mesh_corners* k)))
 
+	(defmethod :left? (d)
+		; (. hull :left? d) -> :t | :nil
+		;does any of section d stand yet: no count of it all, (:standing)
+		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
+		(or (some (# (/= %0 -1)) wcells) (some (# (/= %0 -1)) bcells)))
+
 	(defmethod :there? (d p)
 		; (. hull :there? d p) -> :t | :nil
 		;does part p of section d, (hull-feet), stand yet

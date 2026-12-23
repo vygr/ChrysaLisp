@@ -7,8 +7,8 @@
 ; spent, and shots aimed pay. A gun of bolts spends it in a few seconds
 ; and has it back in a few, one of missiles has a few and they are long
 ; in coming back. One given more than full, its :level over 1, keeps that
-; till it is fired, and its :scale is the most it has had since, what its
-; whole bar stands for, till it is back to 1.
+; till it is fired, and its :scale, what its whole bar stands for, goes
+; with it, down to 1.
 ;
 ;	(defq bolts (Charge (n2d 0.06) (n2d 0.14) (n2d 0.25) (n2d 0.35)))
 ;	(when (. bolts :ready? seconds) (. bolts :spend seconds) ...)
@@ -78,11 +78,11 @@
 	(defmethod :step (seconds dt)
 		; (. charge :step seconds dt) -> charge
 		;it comes back by dt, if it has been still long enough and is not
-		;full, or over it; and what its bar stands for eased to the most it
-		;has had while over full, or to 1
+		;full, or over it; and what its bar stands for eased to what it
+		;has while over full, or to 1
 		(and (< (get :level this) +double_1) (> (- seconds (get :fired this)) (get :pause this))
 			(def this :level (min +double_1 (+ (get :level this) (* (get :back this) dt)))))
-		(defq level (get :level this) scale (get :scale this) to (if (> level +double_1) (max level scale) +double_1))
+		(defq scale (get :scale this) to (max +double_1 (get :level this)))
 		(def this :scale (if (< (abs (- to scale)) (const (n2d 0.01))) to (+ scale (* (- to scale) (min +double_1 (* dt +charge_ease))))))
 		this)
 	)

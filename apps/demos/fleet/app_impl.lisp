@@ -350,7 +350,7 @@
 	;what yet stands of the ships, for the field, ./field.inc, (field-new),
 	;each (n lo hi), and how
 	;far the fighter is kept from the stalk and the station, metres
-	field_ships (list) +keep_clear (n2d 8) +keep_faces 4
+	field_ships (list) field_turn 0 +keep_clear (n2d 8) +keep_faces 4
 	;how far off the face it meets what a shot does is, so it lights it
 	+flash_off (n2d 1.5)
 	;a bolt's hit, its flash, how long and how bright, and its sparks,
@@ -706,7 +706,7 @@
 	(defq hull (if (find n wrecks_hit) (elem-get wrecks n)) at 0 off :nil)
 	(each (lambda ((lo hi))
 			(defq far (box-far p lo hi))
-			(and (or (not off) (< far off)) (or (not hull) (> (. hull :standing (!)) 0)) (setq at (!) off far)))
+			(and (or (not off) (< far off)) (or (not hull) (. hull :left? (!))) (setq at (!) off far)))
 		(boxes-of (vessel-kind n)))
 	(list at (ifn off +double_10)))
 
@@ -1409,17 +1409,27 @@
 	;the boxes of a vessel's sections, in its frame, (section-box), :nil one
 	;with nothing of it standing
 	(defq kind (vessel-kind n) hull (if (find n wrecks_hit) (elem-get wrecks n)))
-	(map (# (if (or (not hull) (> (. hull :standing (!)) 0)) (section-box %0))) ((elem-get (elem-get *designs* kind) +design_sections) kind)))
+	(map (# (if (or (not hull) (. hull :left? (!))) %0)) (boxes-of kind)))
+
+(defun field-ship (n)
+	; (field-ship n) -> () | (n lo hi)
+	;ship n for the field, the box of what stands of it, in its frame, none
+	;if nothing does
+	(defq boxes (filter (const identity) (vessel-boxes n)))
+	(if (empty? boxes) '()
+		(list n (reduce (const nums-min) (map (const first) boxes)) (reduce (const nums-max) (map (const second) boxes)))))
 
 (defun field-new ()
 	; (field-new)
-	;the ships that yet stand, for the field, each its number and the box of
-	;what stands of it, in its frame
-	(setq field_ships (filter (const nempty?) (map (lambda (&ignore)
-		(defq n (!) boxes (filter (const identity) (vessel-boxes n)))
-		(if (empty? boxes) '()
-			(list n (reduce (const nums-min) (map (const first) boxes)) (reduce (const nums-max) (map (const second) boxes)))))
-		fleet_ships))))
+	;the ships that yet stand, for the field, (field-ship)
+	(setq field_ships (filter (const nempty?) (map (lambda (&ignore) (field-ship (!))) fleet_ships))))
+
+(defun field-next ()
+	; (field-next)
+	;one ship of the field as it now stands, each in turn, one a frame
+	(setq field_turn (% (inc field_turn) (length fleet_ships)))
+	(defq now (field-ship field_turn))
+	(setq field_ships (cat (filter (# (/= (first %0) field_turn)) field_ships) (if (empty? now) '() (list now)))))
 
 (defun field-out (p)
 	; (field-out p) -> (far out)
@@ -1436,11 +1446,12 @@
 (defun loose-clear ()
 	; (loose-clear)
 	;what is loose of the ships and the ring let go of as it is far off, or
-	;more than +loose_most are, and all there is counted, (. budget :sweep)
+	;more than +loose_most are, and all there is counted, (. budget :sweep),
+	;and one ship of the field looked at again, (field-next)
 	(. scene_budget :sweep (cat (list (list ring ring_hit)) (map (const wreck-counted) wrecks_hit)) +loose_near +loose_far +cell_keys
 		(lambda (i) (setq look_frame (if (> i 0) (elem-get wreck_frames (elem-get wrecks_hit (dec i)))))))
 	(setq shield_fell 0)
-	(field-new))
+	(field-next))
 
 (defun part-off (n ds)
 	; (part-off n ds)
@@ -1537,7 +1548,7 @@
 	(each (lambda (isle)
 			(defq n (get :n isle))
 			(when (find n wrecks_hit)
-				(and hole (notany (lambda (&ignore) (and (vessel-shielded? n (!)) (> (. (elem-get wrecks n) :standing (!)) 0))) (boxes-of (vessel-kind n)))
+				(and hole (notany (lambda (&ignore) (and (vessel-shielded? n (!)) (. (elem-get wrecks n) :left? (!)))) (boxes-of (vessel-kind n)))
 					(. isle :drawn (get :at hole) +hole_far dt))
 				(elem-set wreck_frames n (. (. isle :step dt) :frame))
 				(each (# (if (= (elem-get %0 +pull_ship) n) (hole-pull-moved %0 (elem-get wreck_frames n)))) hole_pulls)

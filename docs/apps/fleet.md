@@ -238,7 +238,8 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
   it is, and taken, so there is no need to fly through it, and semi-auto may
   keep you clear of what is round it: a twentieth of the bomb's charge a cell, and a
   pod two full charges of missiles more, up to ten, the whole of their bar then
-  that many, red and amber short at its end, till they are fired back to one. With the bomb full its cells are left, and with no room for
+  what there is, red and amber the shorter at its end the more, and longer again
+  as they are fired back to one. With the bomb full its cells are left, and with no room for
   another its pods.
 
 * A fighter loses the part that is hit. It turns worse with fewer wings, flies
