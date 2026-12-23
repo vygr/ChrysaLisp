@@ -1898,10 +1898,14 @@ shoves, not a solver; what two things do as they meet is the app's.
 		takes to make a `Hull`, lists and arrays an app can keep and give
 		back as `baked`
 
-	*	`(. hulls :put hull model) -> id`
+	*	`(. hulls :put hull model [round]) -> id`, of a `Hull`, or of other
+		`Hulls`, a thing of many, one bound to what it is in; `round`, one
+		that turns about its z, bounded however it is turned
 
-	*	`(. hulls :meet from way) -> :nil | (t id)`, `(. hulls :near at r) ->
-		:nil | (depth out id)`
+	*	`(. hulls :meet from way) -> :nil | (t id ...)`, `(. hulls :near at r)
+		-> :nil | (depth out id ...)`, the path of ids to what is met
+
+	*	`(. hulls :refit id)`, after what is in it moves, comes or goes
 
 *	**`bound-bake` / `bake-place` / `bake-mesh` / `bake-of` / `bake-str` /
 	`+bake_bytes`**: The bound of a mesh made once, the least of two boxes and

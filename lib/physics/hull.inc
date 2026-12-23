@@ -21,6 +21,14 @@
 ; moved or let go of; what a look may reach is found by the bounds of
 ; whole hulls, then of the solids of those, so many of one mesh share
 ; one Hull, and a big one costs only what is near the look.
+;
+; One Hulls may be put in another, as a Hull is, and that in another: a
+; station of its ring of its sections, a ship of its own. Each is the one
+; bound to what it is in, all that is in it in a space of its own, so a
+; look that does not reach that bound asks no more of it, and it is
+; moved, with all in it, by the one placing. What is met is told by its
+; path, the id of each it is in and its own. One whose own have moved,
+; come or gone is bounded again when asked, (:refit).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
@@ -233,16 +241,43 @@
 (defclass Hulls (cell) :nil
 	; (Hulls cell) -> hulls
 	;a world of hulls, its grid's cells so big, (Collide)
-	(def this :world (Collide cell) :hulls (list) :places (list))
+	(def this :world (Collide cell) :hulls (list) :places (list) :shapes (list))
 
-	(defmethod :put (hull model)
-		; (. hulls :put hull model) -> id
-		;a hull in the world, placed as its mesh is drawn, by its matrix,
-		;turned and moved, not sized
-		(bind '(mid fit bound) (. hull :shape))
-		(defq id (. (get :world this) :add_shape :hulls +hull_none (list +hull_none :nil bound) :type +hull_type))
-		(each (# (while (<= (length %0) id) (push %0 :nil))) (list (get :hulls this) (get :places this)))
+	(defmethod :shape ()
+		; (. hulls :shape) -> (centre :nil bound)
+		;the one bound of all that is in it now, square to its axes
+		(bind '(lo hi) (ifn (. (get :world this) :aabb_owner :hulls) (const `'(,+hull_none ,+hull_none))))
+		(list (nums-scale (nums-add lo hi) +double_1/2) :nil
+			(cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) +double_1/2)))))
+
+	(defmethod :round ()
+		; (. hulls :round) -> (centre :nil bound)
+		;the one bound of all that is in it however it is turned about its z
+		(defq world (get :world this) far +double_0)
+		(bind '(& & bound) (defq shape (. this :shape)))
+		(each (lambda (id)
+				(bind '(kind hx &optional hy hz) (. world :bound id))
+				(defq centre (. world :centre id) turn (ifn (. world :turned id) (const (quat-unity))))
+				(if (eql kind :sphere)
+					(setq far (max far (+ hx (vec-length (slice centre 0 2)))))
+					(each (lambda ((x y z))
+							(defq at (nums-add centre (quat-vec3-rot turn (doubles (* hx (n2d x)) (* hy (n2d y)) (* hz (n2d z))))))
+							(setq far (max far (vec-length (slice at 0 2)))))
+						'((-1 -1 -1) (1 -1 -1) (-1 1 -1) (1 1 -1) (-1 -1 1) (1 -1 1) (-1 1 1) (1 1 1)))))
+			(. world :bodies :hulls))
+		(list (doubles +double_0 +double_0 (third (first shape))) :nil (list :box far far (last bound))))
+
+	(defmethod :put (hull model &optional round)
+		; (. hulls :put hull model [round]) -> id
+		;a hull, or other hulls, in the world, placed as its mesh is drawn, by
+		;its matrix, turned and moved, not sized. round, hulls that turn about
+		;their z, along this one's: bounded however they are turned, so to
+		;place them turned on moves no bound
+		(defq shape (if round (. hull :round) (. hull :shape)))
+		(defq id (. (get :world this) :add_shape :hulls +hull_none (list +hull_none :nil (third shape)) :type +hull_type))
+		(each (# (while (<= (length %0) id) (push %0 :nil))) (list (get :hulls this) (get :places this) (get :shapes this)))
 		(elem-set (get :hulls this) id hull)
+		(elem-set (get :shapes this) id (if round (cat shape (list :round)) shape))
 		(. this :place id model)
 		id)
 
@@ -252,11 +287,24 @@
 		(defq ways (map (const (lambda (i) (doubles (elem-get model i) (elem-get model (+ i 4)) (elem-get model (+ i 8))))) '(0 1 2 3))
 			world (get :world this))
 		(bind '(x y z at) ways)
-		(bind '(mid fit bound) (. (elem-get (get :hulls this) id) :shape))
-		(defq turn (quat-axes-turn x y z))
+		(bind '(mid fit bound &optional round) (elem-get (get :shapes this) id))
+		(defq turn (quat-axes-turn x y z) was (elem-get (get :places this) id))
 		(elem-set (get :places this) id (list at turn (quat-conj turn)))
-		(. world :move id (nums-add at (quat-vec3-rot turn mid)))
-		(if (eql (first bound) :box) (. world :turn id (if fit (quat-mul turn fit) turn)))
+		(cond
+			(round (unless (and was (eql (first was) at)) (. world :move id (nums-add at mid))))
+			(:t (. world :move id (nums-add at (quat-vec3-rot turn mid)))
+				(if (eql (first bound) :box) (. world :turn id (if fit (quat-mul turn fit) turn)))))
+		this)
+
+	(defmethod :refit (id)
+		; (. hulls :refit id) -> hulls
+		;hulls in this one bounded again, by what is in them now
+		(bind '(at turn &ignore) (elem-get (get :places this) id))
+		(defq world (get :world this) hull (elem-get (get :hulls this) id) round (elem-get (get :shapes this) id)
+			round (if (= (length round) 4) :t) shape (if round (. hull :round) (. hull :shape)))
+		(elem-set (get :shapes this) id (if round (cat shape (list :round)) shape))
+		(. world :reshape id (third shape))
+		(. world :move id (nums-add at (if round (first shape) (quat-vec3-rot turn (first shape)))))
 		this)
 
 	(defmethod :frame (id)
@@ -269,30 +317,33 @@
 		;a hull let go of
 		(. (get :world this) :remove id)
 		(elem-set (get :hulls this) id :nil)
+		(elem-set (get :places this) id :nil)
 		this)
 
 	(defmethod :meet (from way)
-		; (. hulls :meet from way) -> :nil | (t id)
+		; (. hulls :meet from way) -> :nil | (t id ...)
 		;how far of its way, 0 to 1, a line from a place first meets a hull,
-		;and which: exact, however far it goes and however thin what it meets
+		;and which, its path: exact, however far it goes and however thin what
+		;it meets
 		(bind '(region mid) (line-region from way))
 		(defq best :nil)
 		(each (lambda ((id &ignore))
 				(bind '(at & back) (elem-get (get :places this) id))
-				(if (defq t (. (elem-get (get :hulls this) id) :meet (quat-vec3-rot back (nums-sub from at)) (quat-vec3-rot back way)))
-					(if (or (not best) (< t (first best))) (setq best (list t id)))))
+				(when (defq got (. (elem-get (get :hulls this) id) :meet (quat-vec3-rot back (nums-sub from at)) (quat-vec3-rot back way)))
+					(defq t (if (list? got) (first got) got))
+					(if (or (not best) (< t (first best))) (setq best (cat (list t id) (if (list? got) (rest got) '()))))))
 			(. (get :world this) :within region mid))
 		best)
 
 	(defmethod :near (place r)
-		; (. hulls :near place r) -> :nil | (depth out id)
+		; (. hulls :near place r) -> :nil | (depth out id ...)
 		;how far in r of a hull a place is, of the one it is most in, the way
-		;out of it, and which
+		;out of it, and which, its path
 		(defq best :nil)
 		(each (lambda ((id &ignore))
 				(bind '(at turn back) (elem-get (get :places this) id))
 				(when (defq got (. (elem-get (get :hulls this) id) :near (quat-vec3-rot back (nums-sub place at)) r))
-					(if (or (not best) (> (first got) (first best))) (setq best (list (first got) (quat-vec3-rot turn (second got)) id)))))
+					(if (or (not best) (> (first got) (first best))) (setq best (cat (list (first got) (quat-vec3-rot turn (second got)) id) (slice got 2 -1))))))
 			(. (get :world this) :near place (* r +hull_corner)))
 		best)
 	)

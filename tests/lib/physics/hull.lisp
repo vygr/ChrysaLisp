@@ -104,3 +104,28 @@
 (assert-true "and not where it was" (not (. th_world :meet (th-at 100 -50 0) (th-at 0 100 0))))
 (. th_world :drop th_b)
 (assert-true "let go of, met no more" (not (. th_world :near (th-at 0 0 211) +double_5)))
+
+;hulls in hulls: a yard of two of them side by side, that in a world,
+;turned a quarter about z and moved, what is met there told by its path
+(defq +th_50 (n2d 50) +th_100 (n2d 100) +th_1000 (n2d 1000)
+	th_yard (Hulls +th_50) th_world (Hulls +th_100) th_model (lambda (x a) (mat4x4-axes (doubles (cos a) (sin a) +double_0) (doubles (neg (sin a)) (cos a) +double_0)
+		(th-at 0 0 1) (doubles x +double_0 +double_0)))
+	th_a (. th_yard :put th_hull (th_model +double_0 +double_0)) th_b (. th_yard :put th_hull (th_model +th_100 +double_0))
+	th_in (. th_world :put th_yard (th_model +th_1000 +double_hpi)))
+(assert-list-eq "what is in one in another is met there, by its path" (list th_in th_b) (rest (. th_world :meet (th-at 1000 100 50) (th-at 0 0 -100))))
+(assert-list-eq "and near, by its path" (list th_in th_a) (slice (. th_world :near (th-at 1000 0 0) +double_1) 2 -1))
+(assert-eq "nothing where it is not" :nil (. th_world :meet (th-at 1100 0 50) (th-at 0 0 -100)))
+(assert-true "as deep as out of it" (th-near? (doubles (first (. th_world :near (th-at 1000 0 0) +double_1)) +double_0) (doubles (first (. th_hull :near (th-at 0 0 0) +double_1)) +double_0)))
+(. th_world :place th_in (th_model (const (n2d 2000)) +double_0))
+(assert-list-eq "moved, all in it goes" (list :nil th_in th_b) (list (. th_world :meet (th-at 1000 100 50) (th-at 0 0 -100)) (second (defq th_got (. th_world :meet (th-at 2100 0 50) (th-at 0 0 -100)))) (third th_got)))
+(. th_yard :drop th_b)
+(defq th_wide (. (. th_world :refit th_in) :shape))
+(assert-true "one gone, bounded by what is left" (< (second (third th_wide)) (const (n2d 20))))
+(assert-eq "and not met" :nil (. th_world :meet (th-at 2100 0 50) (th-at 0 0 -100)))
+;round, turned on with no new bound, every way it may be turned in it
+(defq th_ring (Hulls +th_50) th_c (. th_ring :put th_hull (th_model +th_100 +double_0)) th_turning (Hulls +th_100) th_r (. th_turning :put th_ring (th_model +double_0 +double_0) :round))
+(assert-true "a round one is met however it is turned" (every (lambda (k)
+		(defq a (/ (* (n2d k) +double_2pi) (const (n2d 16))))
+		(. th_turning :place th_r (th_model +double_0 a))
+		(. th_turning :meet (doubles (* +th_100 (cos a)) (* +th_100 (sin a)) +th_50) (th-at 0 0 -100)))
+	(map! (const !) '() 0 16)))

@@ -531,15 +531,15 @@
 ;its corner, flat and spinning, is never in it, and goes back off it
 (defq tfl_solids (map (# (vessel-skins ((elem-get (elem-get *designs* %0) +design_sections) 5))) (list +ship_corvette +ship_dock +ship_clamp)))
 (defq tfl_hulls (Station-hulls (station-meshes) (section-solids (section-look))
-		(cat (map (# (list (first tfl_solids) %0 :nil)) (corvette-berths +hulls_frame))
-			(map! (# (list (elem-get tfl_solids (inc (% (!) 2))) (dock-place +hulls_frame (!)) :nil)) '() 0 +docks)) +tfl_40 +tfl_1000)
+		(cat (map (# (list (first tfl_solids) %0 :nil :nil)) (corvette-berths +hulls_frame))
+			(map! (# (list (elem-get tfl_solids (inc (% (!) 2))) (dock-place +hulls_frame (!)) :nil :t)) '() 0 +docks)) +tfl_40 +tfl_1000)
 	tfl_frame (vessel-frame (second (corvette-berths +hulls_frame)))
 	tfl_pad (nums-scale (vec-norm (doubles +double_1 +double_1 +double_0)) (+ +port_radius +clamp_out)) tfl_picks (list))
 (each (lambda (x) (each (lambda (y) (each (lambda (z) (push tfl_picks (doubles x y z))) (list +double_-1 +double_0 +double_1))) (list +double_-1 +double_0 +double_1)))
 	(list +double_-1 +double_0 +double_1))
 (assert-true "every section of a ship walls to what is loose of another" (every (# (nempty? (. tfl_hulls :ship_walls 0 %0 tfl_frame)))
 	(map (const !) tfl_ship)))
-(defq tfl_in (frame-out (const (doubles (n2d 70) +double_0 (n2d 17.5))) tfl_frame) tfl_met (# (. (get :still tfl_hulls) :near tfl_in +double_0)))
+(defq tfl_in (frame-out (const (doubles (n2d 70) +double_0 (n2d 17.5))) tfl_frame) tfl_met (# (. tfl_hulls :near tfl_in +double_0 +double_0)))
 (assert-true "a section is met till it is hit" (tfl_met))
 (. tfl_hulls :hit_ship 1 +corvette_fore)
 (assert-true "and then is not" (not (tfl_met)))
@@ -573,7 +573,7 @@
 	(> (vec-length (first tfl_there)) (vec-length (first tfl_berth)))))
 (. tfl_hulls :moved 1 tfl_there)
 (assert-list-eq "its hull met where it is, not at its berth" '(:nil :t)
-	(map (# (if (. (get :still tfl_hulls) :near %0 +double_0) :t)) (list tfl_in tfl_off)))
+	(map (# (if (. tfl_hulls :near %0 +double_0 +double_0) :t)) (list tfl_in tfl_off)))
 (assert-true "a wall there to what is loose of another" (nempty? (. tfl_hulls :ship_walls 1 0 tfl_frame)))
 ;every ship out at once, a place down the middle of each and at its sides
 ;looked at each 20 m of the way, those in its own hull not
@@ -693,7 +693,7 @@
 	;how far a corner, an edge or a face of a thing's box is in the station
 	(defq mover (. (get :world hull) :mover) at (. mover :place thing) q (. mover :turned thing) half (nums-scale (elem-get (elem-get (get :recs hull) thing) +rec_dims) +double_1/2))
 	(reduce (lambda (most pick)
-			(defq got (. (get :still tfl_hulls) :near (frame-out (nums-add at (quat-vec3-rot q (nums-mul pick half))) tfl_frame) +double_0))
+			(defq got (. tfl_hulls :near (frame-out (nums-add at (quat-vec3-rot q (nums-mul pick half))) tfl_frame) +double_0 +double_0))
 			(if got (max most (first got)) most)) tfl_picks +double_0))
 (each (lambda ((name turn spin))
 		(defq hull (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) world (get :world hull) mover (. world :mover))
