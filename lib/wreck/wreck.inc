@@ -120,6 +120,7 @@
 	;longer as a tenth of a metre lower, so many a step at most, (wreck-thin);
 	;and the room among them a blast is given, a missile's and a shot's, so
 	;what it breaks is seen thrown however much already moves, (wreck-room)
+	+clear_look 48 +clear_most 8
 	+moving_most 600 +thin_most 256 +thin_seen (n2d 100000) +thin_age (n2d 0.1)
 	+room_missile 160 +room_shot 40
 	;how many steps a big blast takes to go out as far as it reaches, (:wave)
@@ -779,12 +780,14 @@
 (defun wreck-strayed (this)
 	; (wreck-strayed this)
 	;what drifts, (wreck-weightless?), gone once it is as far any way from
-	;where it stood as (:floor) says a thing falls before it is lost
+	;where it stood as (:floor) says a thing falls before it is lost, a puff
+	;of dust if the app sees it go, (:seen?)
 	(defq recs (get :recs this) mover (. (get :world this) :mover) far (get :lost_under this))
 	(each (lambda (thing)
-			(defq rec (elem-get recs thing))
+			(defq rec (elem-get recs thing) p (. mover :place thing))
 			(enum-bind +rec rec origin lay)
-			(if (> (vec-dist (. mover :place thing) (if lay (first lay) origin)) far) (wreck-gone this thing rec)))
+			(if (> (vec-dist p (if lay (first lay) origin)) far)
+				(if (. this :seen? p) (wreck-puff this thing rec) (wreck-gone this thing rec))))
 		(cat (get :moving this))))
 
 (defun wreck-spares? (this rec)
@@ -2455,7 +2458,7 @@
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)
-		:lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :shot_reach +blast_reach :spared '() :weaks (Fmap 31) :joined (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
+		:looks :nil :clear_at 0 :lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :shot_reach +blast_reach :spared '() :weaks (Fmap 31) :joined (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
 		;the types fixed that hold what lies on them, and of what is loose,
 		;the app's own among them, (:fixed_types) (:loose_types)
 		:fixed_types (const (bit-mask +type_ground +type_whole)) :loose_types +type_part
@@ -2679,9 +2682,57 @@
 
 	(defmethod :seen? (p)
 		; (. wreck :seen? p) -> :t | :nil
-		;is a place in the app's view, what is not the first to go when
-		;more move than +moving_most, (wreck-thin): none, as built
-		:nil)
+		;is a place in the app's view, for what goes first when more move
+		;than +moving_most, (wreck-thin), and if one gone is to leave dust:
+		;as (:looked) says, none if it has not been
+		(if (defq look (get :looks this)) (second (look p +double_0))))
+
+	(defmethod :looked (look)
+		; (. wreck :looked look) -> wreck
+		;how the app sees what is loose of it, for one adrift with no ground
+		;to look across: (look p size) -> (far seen), how far a place is from
+		;its eye, and is a thing so big there in its view, or was of late
+		(def this :looks look)
+		this)
+
+	(defmethod :clear_far (near far over)
+		; (. wreck :clear_far near far over) -> count
+		;the sections and leaves moving that are too far off to matter let
+		;go of, as the app sees them, (:looked): one in its view further than
+		;far times its size, a puff of dust, (wreck-puff), one out of it
+		;than near times, nothing left; +clear_look of them looked at a
+		;call, the next the next, and +clear_most let go of at most. And
+		;over of them more, whatever their distance, those out of view
+		;first, then those in it, of each the furthest first. Never a whole,
+		;nor what is spared, (:spare). How many went
+		(defq look (get :looks this) recs (get :recs this) mover (. (get :world this) :mover) moving (cat (get :moving this)) n (length moving)
+			at (if (< (defq at (get :clear_at this)) n) at 0) end (min n (+ at +clear_look)) gone 0
+			sight (lambda (thing)
+				(defq rec (elem-get recs thing))
+				(and (within (first rec) +rung_small) (not (wreck-spares? this rec))
+					(defq size (reduce max (elem-get rec +rec_dims)))
+					(cat (look (. mover :place thing) size) (list size thing rec))))
+			go (lambda ((& seen & thing rec))
+				(++ gone)
+				(if seen (wreck-puff this thing rec) (wreck-gone this thing rec))))
+		(cond
+			((not look))
+			((> over 0)
+				(defq seen (sort (filter (# %0) (map sight moving)) (lambda (a b)
+						(cond
+							((and (second a) (not (second b))) 1)
+							((and (second b) (not (second a))) -1)
+							((> (first a) (first b)) -1)
+							((< (first a) (first b)) 1)
+							(0)))))
+				(each! go (list seen) 0 (min over (length seen))))
+			(:t (each! (lambda (thing)
+						(and (< gone +clear_most) (defq saw (sight thing))
+							(> (first saw) (* (third saw) (if (second saw) far near)))
+							(go saw)))
+					(list moving) at end)
+				(def this :clear_at (if (< end n) (- end gone) 0))))
+		gone)
 
 	(defmethod :morph (box)
 		; (. wreck :morph box) -> double

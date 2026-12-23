@@ -349,6 +349,13 @@
 	;its map was last drawn by, ship_turn whose turn was last
 	+ship_texels 4096 +ship_more (n2d 2.5) +guns_reach (n2d 10) +ship_near (n2d 400) +ship_round (n2d 1.25)
 	ship_maps (list) ship_turn 0
+	;what is loose let go of, (loose-clear): how many times its size off,
+	;out of view and in it, where a leaf is two pixels; how many may be
+	;loose of all there is, and so many over that go a frame; and for how
+	;long the ways you faced are kept, how often one is, so what is
+	;behind you as you glance away is there as you look back
+	+loose_near (n2d 100) +loose_far (n2d 400) +loose_most 400 +loose_go 16 +seen_for +double_3 +seen_every (n2d 0.75)
+	views_seen (list) look_frame :nil
 	;the close map round the eye, lib/gpu/shaders/close.shader, so many
 	;pixels across, so wide and deep, its middle so far of its size ahead
 	;of the eye: a pixel of 5.9 cm, its depth in steps of 9 mm, so the
@@ -1011,13 +1018,41 @@
 			(push feet_gone n)
 			(. wreck :let_go +spoke_by_foot))))
 
+(defun views-keep (sides seconds)
+	; (views-keep sides seconds)
+	;the sides of the view, (view-sides), those it has now first, and those
+	;it had of late, +seen_for, each (when sides), views_seen
+	(defq was (filter (# (< (- seconds (first %0)) +seen_for)) (if (empty? views_seen) '() (rest views_seen))))
+	(if (or (empty? was) (>= (- seconds (first (first was))) +seen_every)) (setq was (cat (list (list seconds sides)) was)))
+	(setq views_seen (cat (list (list seconds sides)) was)))
+
+(defun loose-look (at size)
+	; (loose-look at size) -> (far seen)
+	;how far a place is from the eye, and is a thing so big there in view,
+	;or was of late, (views-keep)
+	(defq to (nums-sub at eye))
+	(list (vec-length to) (some (lambda ((& sides)) (every (# (> (nums-dot %0 to) (neg size))) sides)) views_seen)))
+
+(defun loose-clear ()
+	; (loose-clear)
+	;what is loose of the ships and the ring let go of as it is far off,
+	;(. wreck :clear_far), and if more than +loose_most are, some of the
+	;one that has the most, the furthest first
+	(defq all (cat (list (list ring :nil)) (map (# (list (elem-get wrecks %0) (elem-get wreck_frames %0))) wrecks_hit))
+		counts (map (# (length (get :moving (first %0)))) all) over (- (reduce + counts 0) +loose_most) big (find (reduce max counts) counts))
+	(each (lambda ((wreck frame))
+			(setq look_frame frame)
+			(. wreck :clear_far +loose_near +loose_far (if (= (!) big) (min over +loose_go) 0)))
+		all))
+
 (defun wrecks-step (dt seconds)
 	; (wrecks-step dt seconds)
 	;what was hit moved on, and the turrets of a vessel whose bays have
 	;gone since let go of
 	(each (lambda (n)
 			(defq wreck (elem-get wrecks n))
-			(. wreck :step dt seconds)
+			(setq look_frame (elem-get wreck_frames n))
+			(.-> wreck (:looked (# (loose-look (frame-out %0 look_frame) %1))) (:step dt seconds))
 			(if (nempty? (elem-get sections_open n)) (turrets-loose n))
 			(if (vessel-turns? n) (spoke-step n wreck))
 			(. wreck :batches))
@@ -2052,8 +2087,10 @@
 	;outward as the turn pulls it, (section-pull), what is blasted to dust
 	;a puff, (ring-dust)
 	(when (> dt +double_0)
-		(.-> ring (:step dt seconds) (:batches))
+		(views-keep view_sides seconds)
+		(.-> ring (:looked (# (loose-look (section-world %0 station_frame (* seconds_now +ring_turn)) %1))) (:step dt seconds) (:batches))
 		(wrecks-step dt seconds)
+		(loose-clear)
 		(ring-dust seconds))
 	(bind '(shots going coming) (shots-draws view eye pixel seconds))
 	;the gauges, the bolts' from the left, the missiles' the right, and the

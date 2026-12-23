@@ -73,6 +73,13 @@ their compartments, and what is hit opens there and shows what is inside.
   ship out of view, `(ship-maps)`. It is how many draws a frame has that costs
   here, on the CPU, not what the GPU is given.
 
+* **What is let go of**, `(loose-clear)`: a piece adrift goes once it is too
+  far off for its size to matter, 400 times its size while you see it, with a
+  puff of dust, and 100 times out of your view, with none; you see it still
+  for three seconds after you turn away. No more than 400 are adrift: over
+  that those out of view go first, then those in it, the furthest first.
+  Energy cells and pilots' pods are never let go of so.
+
 * **What it opens with**, `(kept-made)` of `app_impl.lisp`: the tree of each
   design, what stands on what of it, the ring's sections, the bounds and
   planes the station and the ships are met by, the names of a fleet and the

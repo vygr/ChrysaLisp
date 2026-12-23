@@ -578,6 +578,37 @@
 (. tfl_left :left_behind tfl_more)
 (assert-true "all that is loose left behind" (and (nempty? tfl_vels) (every (# (< (vec-dist (nums-sub %1 tfl_more) (. tfl_left_mover :velocity %0)) tfl_near))
 	(get :moving tfl_left) tfl_vels)))
+;what is loose let go of as the eye sees it, by how far off for its size,
+;and if there are more than are wanted: out of view quietly and first, in
+;view a puff of dust each, the furthest first
+(defq tfl_clear_eye (doubles +double_0 +double_0 +double_0) tfl_clear_seen :t tfl_clear_far (const (n2d 1000000)) tfl_clear_at (const (n2d 70)))
+(defun tfl-left-loose () (length (get :moving tfl_left)))
+(defun tfl-offs () (map (# (vec-dist (. tfl_left_mover :place %0) tfl_clear_eye)) (get :moving tfl_left)))
+(assert-eq "not said how it is seen, none cleared" 0 (. tfl_left :clear_far +double_0 +double_0 5))
+(. tfl_left :looked (lambda (p size) (list (vec-dist p tfl_clear_eye) (if (eql tfl_clear_seen :half) (> (first p) tfl_clear_at) tfl_clear_seen))))
+(. tfl_left :dusted)
+(defq tfl_had (tfl-left-loose))
+(assert-true "enough loose to clear" (> tfl_had 12))
+(assert-eq "all near for their size, none cleared" 0 (. tfl_left :clear_far tfl_clear_far tfl_clear_far 0))
+(defq tfl_offs (sort (tfl-offs) (# (if (< %0 %1) -1 1))) tfl_went (. tfl_left :clear_far tfl_clear_far tfl_clear_far 3))
+(assert-eq "three over, three go" 3 tfl_went)
+(assert-eq "and are loose no more" (- tfl_had 3) (tfl-left-loose))
+(assert-eq "in view, a puff each" 3 (length (. tfl_left :dusted)))
+(assert-true "the furthest of the small ones" (< (reduce max (map (# (vec-dist (. tfl_left_mover :place %0) tfl_clear_eye))
+	(filter (# (within (first (elem-get (get :recs tfl_left) %0)) +rung_small)) (get :moving tfl_left))) +double_0) (last tfl_offs)))
+(setq tfl_clear_seen :half)
+(defq tfl_behind (length (filter (# (and (<= (first (. tfl_left_mover :place %0)) tfl_clear_at) (within (first (elem-get (get :recs tfl_left) %0)) +rung_small))) (get :moving tfl_left))))
+(. tfl_left :clear_far tfl_clear_far tfl_clear_far 2)
+(assert-eq "out of view first, and no dust" (max 0 (- 2 tfl_behind)) (length (. tfl_left :dusted)))
+(setq tfl_clear_seen :nil tfl_had (tfl-left-loose))
+(assert-eq "in view's distance is not out of view's" 0 (. tfl_left :clear_far tfl_clear_far +double_0 0))
+(assert-true "too far for their size, out of view, some go a call" (> (setq tfl_went (. tfl_left :clear_far +double_0 tfl_clear_far 0)) 0))
+(assert-eq "those and no others" (- tfl_had tfl_went) (tfl-left-loose))
+(times 40 (. tfl_left :clear_far +double_0 tfl_clear_far 0))
+(assert-eq "in the end every small one that is not spared" '() (filter (# (and (within (first (elem-get (get :recs tfl_left) %0)) +rung_small)
+	(not (wreck-spares? tfl_left (elem-get (get :recs tfl_left) %0))))) (get :moving tfl_left)))
+(assert-eq "and no dust of it" 0 (length (. tfl_left :dusted)))
+
 (defun tfl-deep (hull thing)
 	; (tfl-deep hull thing) -> depth
 	;how far a corner, an edge or a face of a thing's box is in the station
