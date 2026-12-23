@@ -417,6 +417,24 @@
 		"(3) char: (ascii-char 4) is a char, write it \q\\x04\q"
 		"(4) char: (ascii-char 65) is a char, write it \qA\q")
 	(tt-check "char" "(ascii-char 10)" "(ascii-char +char_tab)" "(ascii-char 4)" "(ascii-char 65)" "(ascii-char x)"))
+(assert-list-eq "kind: a number of another kind than the vector's, of a maker, and of what is put in one made there or by a name"
+	'("(1) kind: 1 is a num, and a fixeds is of a fixed each: it is put in by its bits, as it is"
+		"(2) kind: 1.5 is a fixed, and a nums is of a num each: it is put in by its bits, as it is"
+		"(3) kind: (n2q x) is a fixed, and an ints is of a num each: it is put in by its bits, as it is"
+		"(4) kind: +float_1 is a float, and a doubles is of a double each: it is put in by its bits, as it is"
+		"(5) kind: 1.0 is a fixed, and a doubles is of a double each: it is put in by its bits, as it is"
+		"(6) kind: 5 is a num, and a path is of a fixed each: it is put in by its bits, as it is"
+		"(7) kind: 0.0 is a fixed, and a nums is of a num each: it is put in by its bits, as it is"
+		"(9) kind: 7 is a num, and a fixeds is of a fixed each: it is put in by its bits, as it is"
+		"(10) kind: 0.0 is a fixed, and a doubles is of a double each: it is put in by its bits, as it is"
+		"(11) kind: -4607182418800017408 is a num, and a doubles is of a double each: it is put in by its bits, as it is")
+	(tt-check "kind" "(fixeds 1 2.0)" "(nums 1.5 -2 x)" "(ints (n2q x))" "(doubles +float_1 +double_1 (const (n2d 3)))"
+		"(defun f (x) (defq out (doubles)) (push out 1.0 x (n2d x)))" "(defun g () (defq o (cap 4 (path))) (elem-set o 0 5))"
+		"(fill (nums) 3 0.0)" "(defq a (fixeds) b (fixeds))" "(defun h () (push a 7))"
+		"(doubles 0.0)" "(doubles +double_0 -4607182418800017408)"))
+(assert-list-eq "kind: not of a name that may be another thing, of what is not seen, nor of what is quoted" '()
+	(tt-check "kind" "(defq a (fixeds) b (fixeds))" "(defun f (a) (push a 7))" "(defun g () (setq b x) (push b 7))"
+		"(defun h () (push c 1.0) (fill (nums) 3 x) (cap 4 (fixeds)) '(fixeds 1))"))
 (assert-list-eq "conv: of a number written there, anywhere, bare; in a const once, the library's where it has it, written so for n2i and n2q, a +name if 3 times; not a +name's value, quoted, nor of a variable"
 	'("(1) conv: (n2d 60) is made each time it runs: (const (n2d 60)) where it is used once, a +name where it is used often"
 		"(2) conv: (n2d 60) is made each time it runs: (const (n2d 60)) where it is used once, a +name where it is used often"

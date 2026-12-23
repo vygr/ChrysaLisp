@@ -581,9 +581,19 @@ earlier sessions, cleared.
 	`-t tests/x.lisp` goes by a module that is not the file's. The whole
 	tree takes about 2 seconds.
 
-*	Run it on the file with every module written or added to. `named` in
-	it says a test uses the name, not that the test is a good one, nor that
-	every path is taken: it reads the source and runs nothing.
+*	**The call in the check is what says what is tested** (Chris,
+	2026-12-23): `(assert-eq "3 4 5" 5.0 (vec-dist a b))`, or in a
+	`(test-cases)`, or in a function of the module's own that is called
+	there. No name, mark or list of what a module tests is written
+	besides. So call what is tested in the check, not above it into a name
+	the check looks at: that is `only used`, and `tca` lists it. A
+	function that is tried many ways is given to a helper in the check,
+	`(assert-list-eq "nums-add" '() (tn-two nums-add + maker to))`, not put
+	in a table.
+
+*	Run `tca` on the file with every module written or added to. `tested`
+	is not that the test is a good one, nor that every path is taken: it
+	reads the source and runs nothing.
 
 *	It says nothing to `tests`: what is run again goes by which module
 	assures a file, whatever `tca` thinks of that module (Chris,

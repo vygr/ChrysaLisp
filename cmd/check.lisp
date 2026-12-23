@@ -134,6 +134,17 @@
             the number, +double_3, +double_1/4. (n2i 60) and
             (n2q 60) are 60 and 60.0, written so. A +name's own
             value in a defq is not looked into.
+    kind    (fixeds 1 2), a number of another kind than the
+            vector's: it is taken by its bits, as it is, so
+            that is 0.00002 and not 1.0. Of (nums), (fixeds),
+            (path), (doubles), (floats), (bytes), (shorts)
+            and (ints), and of a (push), an (elem-set) or a
+            (fill) to one made there, or to a name that is
+            given nothing else in the function, or at the top.
+            Of a number written there, a (n2d) or its like of
+            one, or a +double_ or +float_ name. A 0 is one too.
+            One no fixed can hold is (const (str-to-double
+            \q1.0717967697244912\q)), never its bits as a number.
     glyph   a number of the symbol font's, 0xe000 to 0xf8ff,
             in the buttons of a (ui-title-bar) or (ui-buttons):
             it is drawn as nothing if the font has no such
@@ -292,7 +303,7 @@
 (("-c" "--checks") ,(opt-str 'opt_c))
 ))
 
-(defq +check_names ''("global" "progn" "class" "zero" "number" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "glyph" "unbound" "scan" "override" "places" "layout" "bullets")
+(defq +check_names ''("global" "progn" "class" "zero" "number" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "kind" "glyph" "unbound" "scan" "override" "places" "layout" "bullets")
 	+char_class_quote (char-class "'`,~") +char_class_nonzero (char-class "123456789")
 	+char_class_decimal (char-class "0123456789.")
 	;the source files and the docs, what is asked of a shader, a language of
@@ -723,6 +734,101 @@
 				(unless (or (starts-with "&" (third node)) (eql (third node) "_")) (push out (third node))))
 			((eql (first node) :form) (each (# (push todo %0)) (third node)))))
 	out)
+
+(defun kind-of (node)
+	; (kind-of node) -> :nil | "num" | "fixed" | "double" | "float"
+	;the kind of number a thing is, where it can be seen: one written
+	;there, a constant of lib/consts/numbers.inc, or an (n2d) or its like
+	(and (defq kids (tree-form? node "const")) (= (length (defq forms (forms-of kids))) 2)
+		(setq node (second forms)))
+	(cond
+		((defq kids (tree-form? node))
+			(defq forms (forms-of kids))
+			(and (= (length forms) 2) (eql (first (first forms)) :symbol)
+				(defq at (find (third (first forms)) '("n2i" "n2q" "n2d" "n2f")))
+				(elem-get '("num" "fixed" "double" "float") at)))
+		((not (find (first node) '(:number :symbol))) :nil)
+		((empty? (defq text (third node))) :nil)
+		((starts-with "+double_" text) "double")
+		((starts-with "+float_" text) "float")
+		((find text '("+fp_pi" "+fp_hpi" "+fp_2pi")) "fixed")
+		((empty? (setq text (if (find (first text) "+-") (rest text) text))) :nil)
+		((find (first text) "0123456789") (if (find "." text) "fixed" "num"))))
+
+(defun kind-made (node)
+	; (kind-made node) -> :nil | (maker kind)
+	;the vector a form makes, if it is seen to, through a (cap) or a (fill)
+	(defq out :nil)
+	(while (and node (defq kids (tree-form? node)))
+		(setq node :nil)
+		(defq forms (forms-of kids) head (and (nempty? forms) (eql (first (first forms)) :symbol) (third (first forms))))
+		(cond
+			((not head))
+			((defq at (find head '("nums" "bytes" "shorts" "ints" "fixeds" "path" "doubles" "floats")))
+				(setq out (list head (elem-get '("num" "num" "num" "num" "fixed" "fixed" "double" "float") at))))
+			((and (eql head "cap") (= (length forms) 3)) (setq node (third forms)))
+			((and (eql head "fill") (> (length forms) 1)) (setq node (second forms)))))
+	out)
+
+(defun kind-names (forms deep)
+	; (kind-names forms deep) -> fmap
+	;the names given a vector that is seen to be made, each its (maker kind),
+	;or :other for one that is given another thing too, or is what a function
+	;takes. Those of the forms themselves, and, deep, of all in them
+	(defq out (Fmap 11) todo (list forms)
+		give (lambda (name made)
+			(defq had (. out :find name))
+			(. out :insert name (if (and made (or (not had) (and (list? had) (eql (second had) (second made))))) made :other))))
+	(while (defq forms (pop todo))
+		(each (lambda (node)
+				(when (defq kids (tree-form? node))
+					(defq inner (forms-of kids) head (and (nempty? inner) (eql (first (first inner)) :symbol) (third (first inner))))
+					(if deep (push todo inner))
+					(cond
+						((find head '("defq" "setq" "setd"))
+							(each (# (and (= (length %0) 2) (eql (first (first %0)) :symbol)
+									(give (third (first %0)) (kind-made (second %0)))))
+								(partition (rest inner) 2)))
+						((and (find head '("defun" "defmacro" "defmethod")) (> (length inner) 2))
+							(each (# (give %0 :nil)) (params-of (third inner))))
+						((and (find head '("lambda" "bind")) (> (length inner) 1))
+							(each (# (give %0 :nil)) (params-of (if (eql (first (defq names (second inner))) :quoted)
+								(third names) names)))))))
+			forms))
+	out)
+
+(defun check-kind (file top)
+	;(fixeds 1 2), (push (nums) 1.0): nothing is changed into another kind,
+	;so what is put in is the bits of the number, 1 a fixed of 0.00002. By
+	;what is written there, and, of a name, by what it is given in the form
+	;at the top it is in, else by what is given it at the top
+	(defq forms (forms-of top) globals (kind-names forms :nil))
+	(each (lambda (form)
+			(defq names (kind-names (list form) :t) todo (list form))
+			(while (defq node (pop todo))
+				(when (defq kids (tree-form? node))
+					(defq inner (forms-of kids) n (length inner)
+						head (and (> n 0) (eql (first (first inner)) :symbol) (third (first inner)))
+						at (cond
+							((not head) :nil)
+							((defq made (kind-made node)) (if (find head '("cap" "fill")) 2 1))
+							((= n 1) :nil)
+							((find head '("push" "elem-set" "fill"))
+								(defq to (second inner) made (if (eql (first to) :symbol)
+										(or (. names :find (third to)) (. globals :find (third to)))
+										(kind-made to)))
+								(if (eql head "push") 2 3))))
+					(each (# (push todo %0)) inner)
+					;what a (cap) has is a length, and so is the second of a (fill)
+					(if (eql head "fill") (setq at 3))
+					(and at made (list? made) (nql head "cap") (< at n)
+						(each! (lambda (arg)
+								(and (defq kind (kind-of arg)) (nql kind (second made))
+									(found file arg "kind" (node-text arg) " is a " kind ", and "
+										(if (eql (first made) "ints") "an " "a ") (first made) " is of a "
+										(second made) " each: it is put in by its bits, as it is")))
+							(list inner) at n)))))
+		forms))
 
 (defun defqs-of (forms)
 	; (defqs-of forms) -> (name ...)
@@ -1889,6 +1995,7 @@
 				(if (pfind checks "scan") (check-scan file top))
 				(if (pfind checks "layout") (check-layout file))
 				(and (pfind checks "conv") (not (ends-with ".vp" file)) (check-conv file top))
+				(and (pfind checks "kind") (not (ends-with ".vp" file)) (check-kind file top))
 				(if (pfind checks "override") (check-override file top))
 				(and (pfind checks "vpname") (ends-with ".vp" file) (check-vpname file top))
 				;brackets that do not pair: the file does not load at all, and

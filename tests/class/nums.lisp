@@ -10,9 +10,7 @@
 ;none of the second 0, to divide by
 (defq tn_a '(7.5 -3.25 0.0 12.0 -8.5 1.25 100.0 -0.5 6.0) tn_b '(2.0 5.5 -1.25 -4.0 3.0 0.5 -7.0 9.0 -6.0)
 	tn_kinds (list (list "nums" nums (const n2i)) (list "fixeds" fixeds :nil)
-		(list "doubles" doubles (const n2d)) (list "floats" floats (const n2f)))
-	tn_two (list (list "add" nums-add +) (list "sub" nums-sub -) (list "mul" nums-mul *)
-		(list "div" nums-div /) (list "mod" nums-mod %) (list "min" nums-min min) (list "max" nums-max max)))
+		(list "doubles" doubles (const n2d)) (list "floats" floats (const n2f))))
 
 (defun tn-make (maker to vals n)
 	; (tn-make maker to vals n) -> vector
@@ -25,37 +23,63 @@
 	;the same numbers to the bit, and as many
 	(and (= (length a) (length b)) (every (const eql) a b)))
 
+(defun tn-two (vec_op op maker to)
+	; (tn-two vec_op op maker to) -> ((n want got) ...)
+	;where a function of two is not the plain one on each element, at every
+	;length, to a new vector, to an out, that is given back, and to its own
+	;first, what it is given else left as it was
+	(defq bad (list))
+	(each! (lambda ()
+			(defq n (!) a (tn-make maker to tn_a n) b (tn-make maker to tn_b n)
+				a_was (cat a) b_was (cat b) out (tn-make maker to tn_b n) want (map op a b)
+				got (vec_op a b))
+			(unless (and (tn-same want got) (tn-same a a_was) (tn-same b b_was)
+					(eql out (vec_op a b out)) (tn-same want out)
+					(eql a (vec_op a b a)) (tn-same want a))
+				(push bad (list n want got)))) '() 1 10)
+	bad)
+
+(defun tn-by (vec_op op maker to)
+	; (tn-by vec_op op maker to) -> ((n want got) ...)
+	;the same, of (vec_op a b k [out]) and an (op a b k) of each element
+	(defq bad (list) k (last (tn-make maker to '(-2.5) 1)))
+	(each! (lambda ()
+			(defq n (!) a (tn-make maker to tn_a n) b (tn-make maker to tn_b n) out (cat b)
+				want (map (# (op %0 %1 k)) a b) got (vec_op a b k))
+			(unless (and (tn-same want got) (eql out (vec_op a b k out)) (tn-same want out))
+				(push bad (list n want got)))) '() 1 10)
+	bad)
+
+(defun tn-one (vec_op op maker to)
+	; (tn-one vec_op op maker to) -> ((n want got) ...)
+	;the same, of what gives one number of a vector, or of two
+	(defq bad (list))
+	(each! (lambda ()
+			(defq n (!) a (tn-make maker to tn_a n) b (tn-make maker to tn_b n)
+				want (op a b) got (vec_op a b))
+			(unless (eql want got) (push bad (list n want got)))) '() 1 10)
+	bad)
+
 (each (lambda ((name maker to))
-		(each (lambda ((op vec_op op1))
-				;the mod of a fixeds is not the % of a fixed where a sign is
-				;under 0, -3.25 of 5.5 is 2.25 and not -3.25, so there of none
-				(defq bad (list) sign (if (and (eql op "mod") (eql name "fixeds")) abs (# %0)))
-				(each! (lambda ()
-						(defq n (!) a (tn-make maker to (map sign tn_a) n) b (tn-make maker to (map sign tn_b) n)
-							a_was (cat a) b_was (cat b) out (tn-make maker to tn_b n) want (map op1 a b)
-							got (vec_op a b))
-						(unless (and (tn-same want got) (tn-same a a_was) (tn-same b b_was)
-								;to an out, that is given back, and to the first itself
-								(eql out (vec_op a b out)) (tn-same want out)
-								(eql a (vec_op a b a)) (tn-same want a))
-							(push bad (list n want got)))) '() 1 10)
-				(assert-list-eq (cat "nums-" op " of " name) '() bad)) tn_two)
-		(defq bad (list))
-		(each! (lambda ()
-				(defq n (!) a (tn-make maker to tn_a n) b (tn-make maker to tn_b n)
-					k (last (tn-make maker to '(-2.5) 1)) all (reduce + a)
-					scaled (map (# (* %0 k)) a) added (map (# (+ %0 (* %1 k))) a b) out (cat b) out1 (cat b))
-				(unless (tn-same (map abs a) (nums-abs a)) (push bad (list "abs" n)))
-				(unless (eql all (nums-sum a)) (push bad (list "sum" n all (nums-sum a))))
-				(unless (and (tn-same scaled (nums-scale a k)) (eql out (nums-scale a k out)) (tn-same scaled out))
-					(push bad (list "scale" n scaled (nums-scale a k))))
-				(unless (and (tn-same added (nums-add-scaled a b k)) (eql out1 (nums-add-scaled a b k out1))
-						(tn-same added out1))
-					(push bad (list "add-scaled" n added (nums-add-scaled a b k))))
-				(unless (eql (reduce + (map * a b)) (nums-dot a b))
-					(push bad (list "dot" n (reduce + (map * a b)) (nums-dot a b))))) '() 1 10)
-		(assert-list-eq (cat "abs, sum, scale, add-scaled and dot of " name) '() bad))
+		(defq say (# (cat %0 " of " name)))
+		(assert-list-eq (say "nums-add") '() (tn-two nums-add + maker to))
+		(assert-list-eq (say "nums-sub") '() (tn-two nums-sub - maker to))
+		(assert-list-eq (say "nums-mul") '() (tn-two nums-mul * maker to))
+		(assert-list-eq (say "nums-div") '() (tn-two nums-div / maker to))
+		(assert-list-eq (say "nums-mod") '() (tn-two nums-mod % maker to))
+		(assert-list-eq (say "nums-min") '() (tn-two nums-min min maker to))
+		(assert-list-eq (say "nums-max") '() (tn-two nums-max max maker to))
+		(assert-list-eq (say "nums-abs") '()
+			(tn-two (lambda (a & &optional out) (if out (nums-abs a out) (nums-abs a))) (lambda (x &) (abs x)) maker to))
+		(assert-list-eq (say "nums-scale") '()
+			(tn-by (lambda (a & k &optional out) (if out (nums-scale a k out) (nums-scale a k))) (lambda (x & k) (* x k)) maker to))
+		(assert-list-eq (say "nums-add-scaled") '() (tn-by nums-add-scaled (lambda (x y k) (+ x (* y k))) maker to))
+		(assert-list-eq (say "nums-sum") '() (tn-one (lambda (a &) (nums-sum a)) (lambda (a &) (reduce + a)) maker to))
+		(assert-list-eq (say "nums-dot") '() (tn-one nums-dot (lambda (a b) (reduce + (map * a b))) maker to)))
 	tn_kinds)
+
+(assert-list-eq "the mod of a fixeds goes with what is divided, as % does" (list (% -3.25 5.5) (% 3.25 -5.5))
+	(nums-mod (fixeds -3.25 3.25) (fixeds 5.5 -5.5)))
 
 ; --- from one kind to another ---
 

@@ -66,7 +66,12 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	`wrong_types`. A compare of two kinds is not: it compares what each
 	holds as it is, so `(= 1 1.0)` is `:nil`, `1.0` held as 65536, and
 	`(= 0 0.0)` is `:t` only because both are held as 0. Change one
-	first: `(n2q 1)`, `(n2i 1.5)`, `(n2d 1.5)`.
+	first: `(n2q 1)`, `(n2i 1.5)`, `(n2d 1.5)`. A number put in a vector
+	of another kind is no error either, its bits go in as they are:
+	`(fixeds 1)` is `0.00002`, and `push`, `elem-set` and `fill` are the
+	same. `check`'s `kind` rule finds one that can be seen, a 0 too: it
+	is `+double_0`. A double no fixed can hold is `(const (str-to-double
+	"1.0717967697244912"))`, the nearest one exactly, never its bits.
 
 *	**A written number is a `:num` or a `:fixed`, nothing else.** There
 	is no float or double written, and no exponent. The reader takes

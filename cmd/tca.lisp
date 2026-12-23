@@ -30,20 +30,25 @@
     tests command has it: tests/lib/math/bsp.lisp is that of
     lib/math/bsp. A function is
 
-        named, if a module of the file uses its name.
-        only reached, if it is not named but what is named uses
-            it, or what that uses, in the files those modules
-            assure, or if it is called as the file is loaded.
-        not tested, if it is neither.
+        tested, if a module of the file calls it in a check,
+            in the form of an (assert-eq) or its like or in a
+            (test-cases), or in a function of the module's own
+            that is called there. The call is what says what
+            is tested, there is no other name or mark for it.
+        only used, if a module names it, but in no check.
+        only reached, if it is neither, but what is uses it, or
+            what that uses, in the files those modules assure,
+            or if it is called as the file is loaded.
+        not tested, if it is none of these.
 
     It reads the source and runs nothing. So a function that is
-    named may have paths no test takes, and one that is reached
+    tested may have paths no test takes, and one that is reached
     may never be called. What is not tested by the file's own
     modules may be by another's. A method goes by its name, of
     whatever class it is.
 
-    A native, of a .vp file, is named if a name (ffi) gives it is,
-    and reached by the natives that call it.
+    A native, of a .vp file, is tested or used if a name (ffi)
+    gives it is, and reached by the natives that call it.
 
     It is for making a test module better. What tests runs does
     not go by it.
@@ -62,10 +67,10 @@
 (enums +tca_def 0
 	(enum names kind line file uses how class public))
 (enums +tca_how 0
-	(enum none reached named))
+	(enum none reached used tested))
 
 (defq
-	+tca_how_text ''("not tested" "only reached" "named")
+	+tca_how_text ''("not tested" "only reached" "only used" "tested")
 	;the forms that define a thing, and what it is called. A native is of
 	;two, the function in its .vp and the name (ffi) gives it. An emitter is
 	;a function of the assembler's, that writes the code of others: it is
@@ -123,20 +128,39 @@
 (defun tca-use (uses name)
 	(if name (. uses :insert name)))
 
-(defun tca-symbols (nodes uses &optional helpers)
-	; (tca-symbols nodes uses [helpers])
-	;every symbol there is in the nodes, at any depth, put in uses, and
-	;every :key a function of helpers, a set, is called with: a test may
-	;give one of its own the method it is to try
+(defun tca-symbols (nodes uses)
+	; (tca-symbols nodes uses)
+	;every symbol there is in the nodes, at any depth, put in uses
 	(defq todo (cat nodes))
 	(while (defq node (pop todo))
 		(case (first node)
+			(:form (each (# (push todo %0)) (third node)))
+			(:symbol (tca-use uses (tca-name node))))))
+
+(defun tca-check? (word)
+	; (tca-check? word) -> :t | :nil
+	;is it the head of a check, tests/suite.inc
+	(and word (or (starts-with "assert-" word) (eql word "test-cases"))))
+
+(defun tca-gather (nodes tested used helpers)
+	; (tca-gather nodes tested used helpers)
+	;what a test module names: in a check, put in tested, else in used. A
+	;:key is a method where it is called as one, or where a function of
+	;helpers, a set, the module's own, is given it to try
+	(defq todo (map (# (list %0 used)) nodes))
+	(while (defq item (pop todo))
+		(bind '(node uses) item)
+		(case (first node)
 			(:form
-				(defq kids (third node))
-				(and helpers (nempty? kids) (eql (first (first kids)) :symbol)
-					(. helpers :find (third (first kids)))
-					(each (# (if (eql (first %0) :keysym) (tca-use uses (tca-name %0)))) kids))
-				(each (# (push todo %0)) kids))
+				(task-slice)
+				(defq kids (filter (# (not (find (first %0) '(:blank :comment)))) (third node))
+					word (if (nempty? kids) (tca-name (first kids))) uses (if (tca-check? word) tested uses))
+				(when word
+					(if (eql (first (first kids)) :keysym) (tca-use uses word))
+					(and (find word '("." ".super" ".?")) (> (length kids) 2) (tca-use uses (tca-name (third kids))))
+					(if (. helpers :find word)
+						(each (# (if (eql (first %0) :keysym) (tca-use uses (tca-name %0)))) kids)))
+				(each (# (push todo (list %0 uses))) kids))
 			(:symbol (tca-use uses (tca-name node))))))
 
 (defun tca-read (file)
@@ -239,24 +263,31 @@
 	known)
 
 (defun tca-names (module)
-	; (tca-names module) -> fset
-	;all that a test module names, and what of tests/ it names does, a
-	;child it starts say, but not the suite
-	(defq uses (Fset 101) files (list module))
-	(each (# (and (starts-with "tests/" %0) (ends-with ".lisp" %0) (push files %0)))
-		(third (test-file-info module)))
+	; (tca-names module) -> (tested used)
+	;all that a test module names, in a check and not. What a function of
+	;its own that a check calls names is in the check too. A child of
+	;tests/ that it starts only uses what it names
+	(defq tested (Fset 101) used (Fset 101) helpers (Fset 11) by_name (Fmap 11) todo (list))
+	(each (lambda (def)
+			(defq name (first (elem-get def +tca_def_names)))
+			(tca-use helpers name)
+			(. by_name :insert name def)) (first (tca-read module)))
+	(if (defq in (file-stream module)) (tca-gather (first (tree-read in)) tested used helpers))
+	(setq in :nil)
+	(. tested :each (# (push todo %0)))
+	(while (defq name (pop todo))
+		(when (defq def (. by_name :find name))
+			(. by_name :erase name)
+			(. (elem-get def +tca_def_uses) :each (# (unless (. tested :find %0) (tca-use tested %0) (push todo %0))))))
+	;each file it names, a command it runs say, has its main run
 	(each (lambda (file)
-			(bind '(defs top) (tca-read file))
-			(each (lambda (def) (. (elem-get def +tca_def_uses) :each (# (tca-use uses %0)))) defs)
-			(. top :each (# (tca-use uses %0)))
-			;all it says at the top too, a table of functions to try say
-			(defq helpers (Fset 11))
-			(each (# (tca-use helpers (first (elem-get %0 +tca_def_names)))) defs)
-			(tca-symbols (if (defq in (file-stream file)) (first (tree-read in)) (list)) uses helpers)
-			(setq in :nil)
-			;and each file, a command it runs say, has its main run
-			(each (# (tca-use uses %0)) (third (test-file-info file)))) files)
-	uses)
+			(tca-use tested file)
+			(when (and (starts-with "tests/" file) (ends-with ".lisp" file))
+				(bind '(defs top) (tca-read file))
+				(each (lambda (def) (. (elem-get def +tca_def_uses) :each (# (tca-use used %0)))) defs)
+				(. top :each (# (tca-use used %0)))))
+		(third (test-file-info module)))
+	(list tested used))
 
 (defun tca-bound ()
 	; (tca-bound) -> defs
@@ -298,11 +329,14 @@
 	;the main of a file goes by the file's path as well
 	(each (# (if (find "main" (elem-get %0 +tca_def_names))
 			(. by_name :insert (elem-get %0 +tca_def_file) (list %0)))) defs)
-	(each (lambda (module) (. (tca-names module) :each (# (tca-mark %0 +tca_how_named)))) modules)
+	(each (lambda (module)
+			(bind '(tested used) (tca-names module))
+			(. tested :each (# (tca-mark %0 +tca_how_tested)))
+			(. used :each (# (tca-mark %0 +tca_how_used)))) modules)
 	(each (lambda ((& top)) (. top :each (# (tca-mark %0 +tca_how_reached)))) reads)
 	(while (defq def (pop todo))
 		(task-slice)
-		;the native of a name that is named is tested by it as much
+		;the native of a name that is tested is tested by it as much
 		(defq how (if (and (eql (elem-get def +tca_def_kind) "native") (not (ends-with ".vp" (elem-get def +tca_def_file))))
 			(elem-get def +tca_def_how) +tca_how_reached))
 		(. (elem-get def +tca_def_uses) :each (# (tca-mark %0 how))))
@@ -329,18 +363,18 @@
 			(if none (first (tca-read file)) (tca-group file modules)))
 		public (filter (# (elem-get %0 +tca_def_public)) defs)
 		counts (map (lambda (how) (length (filter (# (= (elem-get %0 +tca_def_how) how)) public)))
-			(list +tca_how_named +tca_how_reached +tca_how_none)))
+			(list +tca_how_tested +tca_how_used +tca_how_reached +tca_how_none)))
 	(unless (or opt_s (and none (not opt_v)))
 		(each (lambda ((names kind line & & how class shown))
-				(if (or opt_v (/= how +tca_how_named))
+				(if (or opt_v (/= how +tca_how_tested))
 					(print file " (" line ") " (if shown "" "private ") kind " "
 						(if class (cat class " ") "") (first names) ", " (elem-get +tca_how_text how))))
 			(sort (cat (if opt_v defs public)) (# (- (elem-get %0 +tca_def_line) (elem-get %1 +tca_def_line))))))
 	(cond
 		((empty? public))
 		(none (print file ": " (length public) " public, no test module"))
-		((print file ": " (length public) " public, " (first counts) " named, "
-				(second counts) " only reached, " (third counts) " not tested"))))
+		((print file ": " (length public) " public, " (first counts) " tested, " (second counts) " only used, "
+				(third counts) " only reached, " (last counts) " not tested"))))
 
 (defun main ()
 	;initialize pipe details and command args, abort on error

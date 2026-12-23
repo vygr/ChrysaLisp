@@ -74,8 +74,11 @@ built on the way it used to be is not run. `tests -a`, before a release, is
 what finds that.
 
 `tca path ...`, test coverage analysis, `cmd/tca.lisp`, is a first look at it:
-which of a file's public functions, macros, classes and methods its modules do
-not test at all, or only reach by way of another. What is public is what a
+which of a file's public functions, macros, classes and methods are called in
+a check, an `(assert-eq)` or its like or a `(test-cases)`, which its modules
+only use outside of one, which are only reached by way of another, and which
+are not tested at all. The call is what says what is tested, nothing is named
+twice. What is public is what a
 module exports, of a file that exports nothing all at its top level, and of a
 program its `main`. It reads the source and runs nothing, so it says a test
 uses a function, not that every path in it is taken. It has no part in what

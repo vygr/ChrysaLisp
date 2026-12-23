@@ -29,6 +29,7 @@
 (defun tc-fourth (x) "tc-fourth")
 ;tc-fifth is only said here
 (defmacro tc-fifth (x) x)
+(defun tc-sixth (x) x)
 (defclass Tc-seen () :nil
 	(defmethod :tc_one () :t)
 	(defmethod :tc_two () :t)
@@ -36,7 +37,7 @@
 	(defgetmethod :tc_field))
 (defclass Tc-hidden () :nil
 	(defmethod :tc_four () :t))
-(export-symbols '(tc-first tc-second tc-third tc-fourth tc-fifth))
+(export-symbols '(tc-first tc-second tc-third tc-fourth tc-fifth tc-sixth))
 (export-classes '(Tc-seen))
 (env-pop)
 })
@@ -55,53 +56,56 @@
 	tc_test (tc-file "test.lisp" {;tc-third tc-fourth
 (defun tc-try (object method) (. object method))
 (assert-eq "tc-fifth is a word here" 1 (tc-first 1))
-(assert-eq "a list of them" 1 (map (const tc-second) '(1)))
 (assert-true "a method" (. (Tc-seen) :tc_one))
 (assert-true "one given to a helper" (tc-try (Tc-seen) :tc_two))
 (assert-true "a key that is no method" (eql :tc_three :nil))
+(defun tc-by (x) (tc-second x))
+(defq tc_out (tc-sixth 1))
+(assert-true "by a function of its own" (tc-by 1))
 }))
 
 (assert-list-eq "a module: what it exports, and how each is tested"
 	'("module.inc (6) function tc-third, only reached"
 		"module.inc (7) function tc-fourth, not tested"
 		"module.inc (9) macro tc-fifth, not tested"
-		"module.inc (13) method Tc-seen :tc_three, not tested"
-		"module.inc (14) method Tc-seen :get_tc_field, not tested"
-		"module.inc: 10 public, 5 named, 1 only reached, 4 not tested")
+		"module.inc (10) function tc-sixth, only used"
+		"module.inc (14) method Tc-seen :tc_three, not tested"
+		"module.inc (15) method Tc-seen :get_tc_field, not tested"
+		"module.inc: 11 public, 5 tested, 1 only used, 1 only reached, 4 not tested")
 	(tc-run (cat "tca -t " tc_test " " tc_module)))
 
 (assert-list-eq "-s, only the counts"
-	'("module.inc: 10 public, 5 named, 1 only reached, 4 not tested")
+	'("module.inc: 11 public, 5 tested, 1 only used, 1 only reached, 4 not tested")
 	(tc-run (cat "tca -s -t " tc_test " " tc_module)))
 
 (defq tc_said (tc-run (cat "tca -v -t " tc_test " " tc_module)))
-(assert-true "-v, one that is named" (find "module.inc (4) function tc-first, named" tc_said))
+(assert-true "-v, one that is tested" (find "module.inc (4) function tc-first, tested" tc_said))
 (assert-true "-v, a private one that is used" (find "module.inc (2) private function tc-inner, only reached" tc_said))
 (assert-true "-v, a private one that is not" (find "module.inc (3) private function tc-lone, not tested" tc_said))
 (assert-true "-v, a method of a class not exported"
-	(find "module.inc (16) private method Tc-hidden :tc_four, not tested" tc_said))
+	(find "module.inc (17) private method Tc-hidden :tc_four, not tested" tc_said))
 
 (assert-list-eq "no exports: all at the top level, called as it loads or only in a list"
 	'("plain.inc (2) function tc-loaded, only reached"
 		"plain.inc (4) function tc-named-in-a-list, not tested"
 		"plain.inc (5) macro tc-made, not tested"
 		"plain.inc (7) function tc-outer, not tested"
-		"plain.inc: 5 public, 1 named, 1 only reached, 3 not tested")
+		"plain.inc: 5 public, 1 tested, 0 only used, 1 only reached, 3 not tested")
 	(tc-run (cat "tca -t " tc_test " " tc_plain)))
 
 (assert-list-eq "a program: its main, and a string that is only like a path"
 	'("program.lisp (2) function main, not tested"
-		"program.lisp: 1 public, 0 named, 0 only reached, 1 not tested")
+		"program.lisp: 1 public, 0 tested, 0 only used, 0 only reached, 1 not tested")
 	(tc-run (cat "tca -t " tc_test " " tc_program)))
 
 ;by the names of the tree, a file with this for its module, by both ways of
 ;writing its path
-(defq tc_own '("cmd/tca.lisp: 1 public, 1 named, 0 only reached, 0 not tested"))
+(defq tc_own '("cmd/tca.lisp: 1 public, 1 tested, 0 only used, 0 only reached, 0 not tested"))
 (assert-list-eq "this command, by this module" tc_own (tc-run "tca -s cmd/tca.lisp"))
 (assert-list-eq "a path from ./" tc_own (tc-run "tca -s ./cmd/tca.lisp"))
 (assert-list-eq "paths from stdin" tc_own (tc-run "echo cmd/tca.lisp | tca -s"))
 (assert-list-eq "a test module is not a source file" '() (tc-run "tca tests/cmd/tca.lisp"))
 (assert-true "a native, by the name (ffi) gives it"
-	(find "class/num/lisp.vp (43) native class/num/lisp_add, named" (tc-run "tca -v class/num/lisp.vp")))
+	(find "class/num/lisp.vp (43) native class/num/lisp_add, tested" (tc-run "tca -v class/num/lisp.vp")))
 
 (each (const pii-remove) tc_made)

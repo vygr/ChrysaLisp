@@ -10,7 +10,6 @@
 	(dec-method :mul class/fixeds/mul :override)
 	(dec-method :dot class/fixeds/dot :override)
 	(dec-method :div class/fixeds/div :override)
-	(dec-method :mod class/fixeds/mod :override)
 	(dec-method :scale class/fixeds/scale :override)
 	(dec-method :convert class/fixeds/convert :override)
 	(dec-method :add_scaled class/fixeds/add_scaled :override)

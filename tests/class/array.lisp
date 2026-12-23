@@ -94,7 +94,9 @@
 
 ; --- what each does not take ---
 
+;check off, two kinds are what is tested
 (assert-error "nums of two kinds" (nums 1 1.0) {(nums [num ...]) wrong_types})
+;check off, the same
 (assert-error "fixeds of two kinds" (fixeds 1.0 1) {(fixeds [fixed ...]) wrong_types})
 (assert-error "doubles of a string" (doubles "1") {(doubles [double ...]) wrong_types})
 (assert-error "path of a list" (path (list 1.0)) {(path [fixed ...]) wrong_types})
