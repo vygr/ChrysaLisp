@@ -790,7 +790,7 @@
 ;the bomb: thrown at a corvette, through it, slowed, and back; with none
 ;to pull it, straight on till it has burnt away; a shot by it turned
 ;toward it as fast as it was, one far off not, one at it gone in;
-;each section it has been through falls in to it
+;the last section it goes through falls in to it
 (defq tfl_spent (list))
 (defun tfl-hole (pulls secs)
 	; (tfl-hole pulls secs) -> (hole state least far)
@@ -804,10 +804,12 @@
 		(++ t))
 	(list hole state passes t))
 (defq tfl_pulls (map (# (hole-pull (section-box %0) *vessel_own* 0 (!))) (corvette-sections 1)))
-(defq tfl_spent (list)) (bind '(tfl_hole tfl_state tfl_passes tfl_ticks) (tfl-hole tfl_pulls 60))
+(defq tfl_spent (list)) (bind '(tfl_hole tfl_state tfl_passes tfl_ticks) (tfl-hole tfl_pulls 180))
 (assert-true "the bomb through a small ship and back, again and again" (>= tfl_passes 4))
-(assert-true "through as many of its sections as it may, none twice" (and (nempty? tfl_spent) (= (length tfl_spent) (/ +hole_passes +hole_each) (length (unique (sort (map (# (elem-get %0 +pull_sect)) tfl_spent) (const -)))))))
-(assert-true (cat "and gone, " (str (/ tfl_ticks 60)) " s") (and (eql tfl_state :gone) (< tfl_ticks (* 60 30))))
+(assert-true "through as many of its sections as it may, none twice, the last falling in"
+	(and (= (length (defq tfl_been (get :been tfl_hole))) (/ +hole_passes +hole_each)) (nql (first tfl_been) (last tfl_been))
+		(= (length tfl_spent) 1) (eql (first (first tfl_spent)) (last tfl_been))))
+(assert-true (cat "and gone, some two minutes, " (str (/ tfl_ticks 60)) " s") (and (eql tfl_state :gone) (< (* 60 80) tfl_ticks (* 60 150))))
 (bind '(tfl_hole tfl_state tfl_passes tfl_ticks) (tfl-hole '() 60))
 (assert-true "with nothing to pull it, on and away" (and (eql tfl_state :gone) (= tfl_passes 1) (< 600 tfl_ticks 2400)))
 (defq tfl_hole (Hole (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)) tfl_fast (const (n2d 900)) tfl_shot (doubles tfl_fast +double_0 +double_0)

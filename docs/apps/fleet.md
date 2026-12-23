@@ -26,13 +26,21 @@ their compartments, and what is hit opens there and shows what is inside.
 * `B`, once that is full, charges the bomb, seven seconds, and it goes at
   what is then under the sight, so stay on it: the section of a ship or of the
   station that is there, however that moves. It is a small black hole, one
-  out at once. It smashes right through that and out, swings round and comes
-  back from another side, and the second time what is left of the section falls
-  in to it. Then it goes for the next: six sections in some half a minute, near
-  half a capital ship, and what it leaves comes apart and drifts away. It grows
-  and cools as it eats, then closes and goes off. Shots that pass it go round
-  it. All it can not eat is a fighter's pod, and all it can not go through the
-  station's spindle, its hub and the stalk.
+  out at once, for some two minutes. It drifts right through that and out,
+  swings round and comes back from another side, seven times, biting as it
+  goes, then through another as often, and as it ends what is left of that
+  falls in to it and it goes off. It grows and cools as it eats. All it can
+  not eat is a fighter's pod, and all it can not go through the station's
+  spindle, its hub and the stalk.
+
+* The bomb is something to aim with too. A shot that passes it is turned in to
+  it, yours, your squadron's and theirs, and so is one that would have missed:
+  have a part of a ship between you and it and all you fire is dragged there,
+  and what you break off falls in and feeds it.
+
+* All that is seen by it is bent round it, as by a lens: the ship it is in, the
+  station, what is adrift, the planet and the stars. What is 300 m or more
+  nearer you is not, and hides it.
 
 * The modes: auto, the autopilot flies round the station; semi-auto, you fly
   and it keeps you clear of what stands; and manual. The battle goes 3 km out
@@ -159,8 +167,8 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
 On an M4, in a window 1280 across, the whole of the fleet and 19 fighters are
 58 to 60 frames a second, 4 samples a pixel, each frame 9 ms of the CPU's
 time and 11 ms of the GPU's. Three missiles gone off at once in the capital
-ship, with some 120 pieces moving, are 50. The bomb eating it is 40 to 44, half
-a millisecond of that the bomb's own.
+ship, with some 120 pieces moving, are 50. With the bomb in
+it, all of the frame bent round that, 48 to 53.
 
 Its parts are tested by `tests/apps/demos/fleet.lisp`: that each ship is whole,
 what each hit takes, what holds what, and half a minute of the fighters'

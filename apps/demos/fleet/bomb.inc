@@ -8,9 +8,11 @@
 ; pulled by all that stands, a section at a time, the bigger the more, and
 ; by nothing that has gone. Once it has met one it goes right through and
 ; out, swings round and comes back, +hole_each times through each section,
-; biting as it goes, and the last time what is left of that falls in after
-; it, (:spent), (. wreck :crush); then on to the next, +hole_passes in all,
-; and it closes and goes off. What is loose falls in, round and in,
+; biting as it goes; then on to the next, +hole_passes in all, and the last
+; time what is left of that section falls in after it, (:spent),
+; (. wreck :crush), and it closes and goes off. It goes slowly, so it is
+; somewhere to aim: what is shot past it is turned in to it, and to what of
+; a ship is between. What is loose falls in, round and in,
 ; (. wreck :draw_in). It begins small and hot; what it eats makes it
 ; bigger and cooler.
 ;
@@ -40,14 +42,15 @@
 	;much faster with nothing to eat; and how
 	;fast it closes once it is done, metres a second
 	+hole_first +double_3 +hole_most (n2d 14) +hole_least +double_1 +hole_fed (n2d 0.002)
-	+hole_burn (n2d 0.05) +hole_fade (n2d 0.02) +hole_starved +double_4 +hole_close +double_8
+	+hole_burn (n2d 0.0125) +hole_fade (n2d 0.005) +hole_starved (n2d 16) +hole_close +double_8
 	;with nothing it was fired at: how hard a section pulls it, a metre of
 	;its size, how near is no nearer; how slow is at rest, and how little
 	;pull, metres a second squared, is none
 	+hole_pull (n2d 9000) +hole_soft (n2d 60) +hole_slow (n2d 4) +hole_even +double_3
-	;how fast it may go; how long between bites, or as long as it takes to
+	;how fast it may go, and through a section, slowing to that from so far
+	;off, a metre a second more a metre; how long between bites, or as long as it takes to
 	;fly as far as one reaches, and how far that is past its edge
-	+hole_fast (n2d 260) +hole_bite (n2d 0.3) +hole_smash (n2d 18)
+	+hole_fast (n2d 260) +hole_through (n2d 55) +hole_ease (n2d 120) +hole_bite (n2d 0.3) +hole_smash (n2d 15)
 	;how many times it goes through in all, and through each section; how
 	;hard it is swung round to the one it is to go through next, metres a
 	;second squared, and the share a second of how fast it goes wide of
@@ -55,7 +58,7 @@
 	;first time, at what it was fired at; how far past the middle of one it
 	;goes before the next; and how fast it swerves wide as it goes on to
 	;that, any way, so it comes out of a long ship
-	+hole_passes 12 +hole_each 2 +hole_swing (n2d 220) +hole_true (n2d 1.2) +hole_truer +double_4 +hole_past (n2d 110) +hole_swerve (n2d 130)
+	+hole_passes 14 +hole_each 7 +hole_swing (n2d 14) +hole_true (n2d 1.2) +hole_truer +double_4 +hole_past (n2d 110) +hole_swerve (n2d 32)
 	;how far off the next may be, and how near is no nearer as it picks one
 	+hole_next (n2d 500) +hole_near (n2d 15)
 	;how near the box of a section what it is fired at is, to be of it
@@ -147,11 +150,11 @@
 					(:to (if (> closing +double_0) (def this :leg :in)))
 					(:in (when (< closing +double_0)
 						(def this :leg :out)
-						;at the middle of it the last time: the rest of it falls in
-						(if (= (% (dec (get :passes this)) +hole_each) 0) (def this :spent (some (# (if (eql (first %0) goal) %0)) pulls)))))
+						;at the middle of the last the last time: the rest of it falls in
+						(if (= (get :passes this) 1) (def this :spent (some (# (if (eql (first %0) goal) %0)) pulls)))))
 					(:t (when (or (> far +hole_past) (> closing +double_0))
 						(def this :passes (dec (get :passes this)) :leg :to)
-						(if (= (% (get :passes this) +hole_each) 0) (. this :goes pulls))
+						(and (> (get :passes this) 0) (= (% (get :passes this) +hole_each) 0) (. this :goes pulls))
 						(defq side (vec-cross-3d (vec-norm (nums-sub (get :goal this) at)) (rnd-way)))
 						(setq vel (nums-add vel (nums-scale side +hole_swerve)))))))
 			((> (get :clear this) +double_0))
@@ -162,7 +165,8 @@
 					pulls)
 				;at rest where all that pulls it is even
 				(and (< (vec-length vel) +hole_slow) (< (vec-dist vel was) (* dt +hole_even)) (. this :goes pulls))))
-		(if (> (defq fast (vec-length vel)) +hole_fast) (setq vel (nums-scale vel (/ +hole_fast fast)) fast +hole_fast))
+		(defq fast (vec-length vel) most (if goal (min +hole_fast (+ +hole_through (max +double_0 (- (vec-dist goal at) +hole_ease)))) +hole_fast))
+		(if (> fast most) (setq vel (nums-scale vel (/ most fast)) fast most))
 		(setq size (- size (* dt (if (= (get :passes this) 0) +hole_close (* (if goal +double_1 +hole_starved) (+ +hole_fade (/ +hole_burn (* size size))))))))
 		(def this :at (nums-add at (nums-scale (nums-add vel flow) dt)) :vel (nums-add vel flow) :size size
 			:was (if (eql goal (get :goal this)) (if goal (cat goal))) :bite (- (get :bite this) (/ dt +hole_bite) (/ (* dt fast) (+ size +hole_smash))))

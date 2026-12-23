@@ -72,17 +72,30 @@
 			(list 'fourth (if (>= n 4) +double_1 +double_0)))
 		+sub_frames_pictures +sub_frames_files))
 
-(defun sub-frames-frame (render draws passes n frame mesh)
-	; (sub-frames-frame render draws passes n frame mesh) -> :nil | :t
+(defun over-draw (mesh n over)
+	; (over-draw mesh n (files pvals pictures draws)) -> draw
+	;the mean by the app's own shader, told of each but the first if it is
+	;counted, and its own pictures after the four
+	(bind '(files pvals pictures &ignore) over)
+	(list mesh '()
+		(cat (map (# (list %0 (if (> n (inc (!))) +double_1 +double_0))) '(second third fourth)) pvals)
+		(cat +sub_frames_pictures pictures) files))
+
+(defun sub-frames-frame (render draws passes n frame mesh &optional over)
+	; (sub-frames-frame render draws passes n frame mesh [over]) -> :nil | :t
 	;a frame given to the render, (. render :frame), as the mean of n
 	;sub-frames if the GPU draws it and n is more than one, after the
 	;passes, else as it is: no sub-frames on the CPU. mesh is the number of
 	;the render's square, (sub-frames-mesh), frame the count of frames.
 	;The draws are as (. render :frame) takes them, their blocks made or
 	;not; each is named the render's files, a pass having no pair of its
-	;own, and one whose blocks are made all the rows
+	;own, and one whose blocks are made all the rows. over, for the GPU
+	;alone, is (files pvals pictures draws), to change the whole picture
+	;before it is shown, one sub-frame or more: the mean drawn by files, a
+	;pixel shader with textures for the four and then for pictures, and
+	;floats second third fourth, 1 for each counted, and then draws, over it
 	(cond
-		((and (> n 1) (. render :gpu?))
+		((and (or over (> n 1)) (. render :gpu?))
 			(bind '(w h) (. render :size))
 			(defq files (. render :files) cull (get :cull render)
 				draws (map (lambda (d)
@@ -93,7 +106,7 @@
 							;(id vvals pvals [pictures files cull])
 							(cat (list id vv pv (ifn a '()) (ifn b files)) (if c (list c) '()))))
 					draws))
-			(. render :frame (list (mean-draw mesh n))
+			(. render :frame (if over (cat (list (over-draw mesh n over)) (elem-get over 3)) (list (mean-draw mesh n)))
 				(cat passes (map (lambda (a name)
 						(list name w h cull (if (= (!) 0) draws :same)
 							(list (* +sub_frames_reach (cos a)) (* +sub_frames_reach (sin a)))))

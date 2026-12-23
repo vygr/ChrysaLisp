@@ -181,10 +181,16 @@
 	;what of a section is falling in to it: how fast, how many things of
 	;it a frame, and how many of a wreck may be loose for more to be
 	hole_crush (list) +crush_fast (n2d 60) +crush_few 40 +crush_room 180
-	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_moving 220 +hole_ring (n2d 2.6) +hole_half (n2d 5) +hole_pixels +double_3
+	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_moving 220 +hole_ring +double_4 +hole_half (n2d 6.5) +hole_pixels +double_3
 	+hole_bright (n2d 60) +hole_light (doubles (n2d 0.7) (n2d 0.82) +double_1) +hole_fizz 5
 	+charge_file "media/sounds/weapons/charge.wav" charge_sound :nil +hole_file "media/sounds/energy/big_energy_5.wav" hole_sound :nil
 	+hole_long (n2d 8.7) +hole_loud (n2d 0.8) hole_next +double_0 +hole_files `'("lib/gpu/shaders/part_reversed_vertex.shader" ,(cat *app_root* "hole.shader"))
+	;over a frame the GPU has bent round it, hole_frame.shader, and how much
+	;nearer than it a thing is that is not bent, and hides it, and how many
+	;rings out it bends, (front-draws)
+	+hole_over_files `'("lib/gpu/shaders/part_reversed_vertex.shader" ,(cat *app_root* "hole_over.shader"))
+	+hole_frame_files `'("lib/gpu/shaders/sky_reversed_vertex.shader" ,(cat *app_root* "hole_frame.shader"))
+	+hole_none (doubles +double_0 +double_0 +double_1 +double_0) +hole_front (n2d 300) +hole_bends +double_5
 	;the charges of the bolts and the missiles, Armour's: what a shot takes,
 	;how soon the next may go, how long after the last it begins to come
 	;back and how fast; and how far in front of the eye their gauges and
@@ -1682,18 +1688,20 @@
 	(if hole
 		(progn (defq to (nums-sub (get :at hole) eye) far (max +double_1 (vec-length to)))
 			(cat (nums-scale to (/ +double_1 far)) (doubles (min +double_1/2 (/ (* +hole_ring (get :size hole)) far)))))
-		(const (doubles +double_0 +double_0 +double_1 +double_0))))
+		+hole_none))
 
-(defun hole-draws (view pixel seconds)
-	; (hole-draws view pixel seconds) -> draws
+(defun hole-draws (view pixel seconds &optional over)
+	; (hole-draws view pixel seconds [over]) -> draws
 	;the bomb that is out, hole.shader, a square facing the eye, no smaller
-	;than +hole_pixels across
+	;than +hole_pixels across; or over the frame bent round it, hidden by
+	;what is in front, hole_over.shader
 	(if hole
-		(progn (defq at (get :at hole) size (max (get :size hole) (* (vec-dist at eye) pixel +hole_pixels +double_1/2)) half (* size +hole_half))
+		(progn (defq at (get :at hole) wide (max (get :size hole) (* (vec-dist at eye) pixel +hole_pixels +double_1/2)) half (* wide +hole_half))
 			(bind '(right up back) (quat-axes turn))
 			(defq to (vec-norm (nums-sub at eye)) side (vec-norm (vec-cross-3d to up)) over (vec-cross-3d side to))
 			(list (list +mesh_glow (list (list 'model (mat4x4-axes (nums-scale side half) (nums-scale to half) (nums-scale over (* half +double_2)) (nums-add at (nums-scale over half)))) (list 'lens view))
-				(list (list 'half +hole_half) (list 'heat (. hole :heat)) (list 'clock (- seconds (* +thousand (floor (/ seconds +thousand))))) (list 'bent +hole_ring)) '() +hole_files)))
+				(cat (if over (list (list 'frame_pixels (doubles (n2d (first size)) (n2d (second size))))) '()) (list (list 'half +hole_half) (list 'heat (. hole :heat)) (list 'clock (- seconds (* +thousand (floor (/ seconds +thousand))))) (list 'bent +hole_ring)))
+				(if over '("p front") '()) (if over +hole_over_files +hole_files))))
 		'()))
 
 (defun craft-from (wing)
@@ -2159,15 +2167,16 @@
 		(map (# (list :nil (frame-model (elem-get wreck_frames (get :n %0))) (elem-get (vessel-design (get :n %0)) +design_box) (get :n %0)))
 			(filter (# (find (get :n %0) wrecks_hit)) isles))))
 
-(defun sun-draws (sun_lens casters &optional insts)
-	; (sun-draws sun_lens casters [insts]) -> draws
+(defun sun-draws (sun_lens casters &optional insts box_near)
+	; (sun-draws sun_lens casters [insts box_near]) -> draws
 	;what throws the sun's shade into a map, drawn from the sun into it, of
 	;casters, (sun-casters), those whose boxes as they stand reach it,
 	;(sun-box?): the station's parts, the ring, the vessels and the ships' batteries, any
 	;nearer the sun, flattened onto it, ./station_sun.shader,
 	;(sun-near-lens); and in the station's maps its own batteries, insts,
-	;(station-insts), and all of what of its own was hit, wherever it is
-	(defq vvals (list (list 'sun_lens sun_lens)) near (sun-near-lens sun_lens) ships (length fleet_ships) box_lens :nil hulls (list)
+	;(station-insts), and all of what of its own was hit, wherever it is.
+	;box_near, the lens the boxes are to reach, if not that of the map
+	(defq vvals (list (list 'sun_lens sun_lens)) near (ifn box_near (sun-near-lens sun_lens)) ships (length fleet_ships) box_lens :nil hulls (list)
 		out (cat (if insts (guns-draws insts vvals '() '() +battery_sun_files) '()) (ring-sun-draws vvals near)))
 	(each (lambda ((mesh model box n))
 			(when (or (and insts n (>= n ships) (find n wrecks_hit)) (sun-box? (setq box_lens (mat4x4-mul near model)) (first box) (second box)))
@@ -2179,6 +2188,19 @@
 			(setq box_lens :nil))
 		casters)
 	(cat out (vessels-together hulls)))
+
+(defun front-draws (look spread_x casters)
+	; (front-draws look spread_x casters) -> draws
+	;what is nearer than the bomb by +hole_front or more, and near the line
+	;to it, as the view has it, as a map of the sun is drawn, for its alpha:
+	;what hides the bomb and is not bent round it
+	(defq to (nums-sub (get :at hole) eye) far (vec-length to) near (- far +hole_front))
+	(cond
+		((< near +double_10) '())
+		(:t (defq way (nums-scale to (/ +double_1 far)))
+			(sun-draws (view-matrix (view-lens spread_x +spread_y +near near) look eye) casters :nil
+				(sun-lens (nums-add eye (nums-scale way (* near +double_1/2))) (nums-scale way +double_-1)
+					(* +double_2 +hole_bends +hole_ring (get :size hole)) near :nil)))))
 
 (defun stalk-draws (lights view sun_lens close_lens gpu)
 	; (stalk-draws lights view sun_lens close_lens gpu) -> draws
@@ -2268,10 +2290,15 @@
 	;the gauges, the bolts' from the left, the missiles' the right, and the
 	;sight
 	(defq lights (shots-lights seconds)
-		draws (cat shots (station-draws parts insts lights view sun_lens close_lens ship_lenses gpu pixel) (stalk-draws lights view sun_lens close_lens gpu)
-			(charge-bars (list (get :level bolt_charge) (get :level missile_charge) bomb_charge) +mesh_bar +bar_reversed_files
+		draws (cat shots (station-draws parts insts lights view sun_lens close_lens ship_lenses gpu pixel) (stalk-draws lights view sun_lens close_lens gpu))
+		held (cat (charge-bars (list (get :level bolt_charge) (get :level missile_charge) bomb_charge) +mesh_bar +bar_reversed_files
 				here +zero_way right up forward pixel spread_x +spread_y +bar_at)
 			(if sight (gun-sight sight +mesh_bolt +bolt_reversed_files here +zero_way right up forward pixel +bar_at) '()))
+		;with the bomb out the GPU draws the frame bent round it, and it, the
+		;gauges and the sight over that
+		over (and gpu hole (list +hole_frame_files
+			(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y)) (list 'hole (hole-lens)))
+			'("p front") (cat (hole-draws view pixel seconds :t) held)))
 		spot (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel)
 			(list 'pixels +puff_pixels) (list 'gravity +no_pull)))
 	;the sky after all that hides it, then what is seen through; and the
@@ -2279,15 +2306,15 @@
 	;of the faces turned from the sun only, so a face lit is never in its
 	;own shade in patches that flicker as a battery turns
 	(sub-frames-frame render
-		(cat draws
+		(cat draws (if over '() held)
 			(list (list +mesh_sky '()
 				(cat (list (list 'forward forward) (list 'right right) (list 'up up)
-					(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_way) (list 'hole (hole-lens)))
+					(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_way) (list 'hole (if over +hole_none (hole-lens))))
 					(planet-vals))
 				(list sky_map planet_map planet_info planet_cloud) sky_files))
 			going
 			(engine-glows view eye seconds)
-			(hole-draws view pixel seconds)
+			(if over '() (hole-draws view pixel seconds))
 			(. flare :draws seconds spot (list (list 'colour +missile_colour) (list 'most +flare_hide)) '() +puff_reversed_files :none)
 			(. trail :draws seconds spot (list (list 'colour +trail_colour) (list 'most +trail_hide)) '() +puff_reversed_files :none)
 			(. debris :draws seconds spot (list (list 'colour +debris_grey) (list 'light +debris_light) (list 'lit +double_1)
@@ -2300,8 +2327,9 @@
 				(list (list "close" +close_texels +close_texels :front (cat (sun-draws close_lens casters insts)
 						(fighters-draws (list (list 'sun_lens close_lens)) '() '() +hull_sun_files))))
 				(map (lambda (n) (list (cat "sun " (str n)) +ship_texels +ship_texels :front (sun-draws (first (elem-get ship_lenses n)) casters)))
-					ships_drawn))
-			'()) sub_frames frames +mesh_sky)
+					ships_drawn)
+				(if over (list (list "front" (/ (first size) 2) (/ (second size) 2) :back (front-draws look spread_x casters))) '()))
+			'()) sub_frames frames +mesh_sky over)
 	(++ frames))
 
 (defun fly-show ()

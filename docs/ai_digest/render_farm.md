@@ -553,6 +553,15 @@ texel each sub-frame, a near shade's edge stepped as the sub-frames turned. On a
 AA 4, with no cap: 86 frames a second to 110, the child unpacking a
 quarter of the draws.
 
+An app changes the whole picture before it is shown by an `over`, the last of
+`(sub-frames-frame render draws passes n frame mesh [over])`, `(files pvals
+pictures draws)`: the mean is drawn by its pixel shader in place of
+`frames_mean.shader`, for one sub-frame or more, with textures for the four and
+then for its own pictures, and floats `second third fourth`, 1 for each counted;
+then its draws, over that, which no other shader reads. Fleet's bends all of
+the frame round its black hole, `hole_frame.shader`. Only the GPU's frame has
+it: without, the draws are given as they are.
+
 A pass culls as the render's frame does, `(get :cull render)`: a pass
 given none draws the backs of what is see through, and they show. Each
 pass's picture is as the frame would be, the target clear at first and
