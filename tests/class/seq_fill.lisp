@@ -1,3 +1,4 @@
+;assures class/array
 (report-header "Sequences: fill, an array made so long, each element the one given")
 (import "lib/consts/numbers.inc")
 (assert-list-eq "nums" '(7 7 7 7 7) (fill (nums) 5 7))

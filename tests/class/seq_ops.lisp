@@ -1,3 +1,4 @@
+;assures class/array
 (report-header "Sequence Ops: lengths, rest and most, lmatch?, copy of maps and sets, slices")
 
 ; --- Length Utils ---

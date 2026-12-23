@@ -189,7 +189,7 @@
 	;counter clockwise, none if it has no area and faces no way. Of the
 	;class of none, its corners of that class too, doubles or floats
 	(defq n (vec-cross-3d (vec-sub p1 p0) (vec-sub p2 p0)) d (vec-dot n n))
-	(if (= d (first none)) none (vec-scale n (recip (sqrt d)))))
+	(if (> d (- d d)) (vec-scale n (recip (sqrt d))) none))
 
 (defun vec-intersect-2d (l1_p1 av l2_p1 bv)
 	(defq axb (vec-det av bv)

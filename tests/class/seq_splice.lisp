@@ -1,3 +1,4 @@
+;assures class/array
 (report-header "Sequence Splice: Mixed, Reversed, Dual Input")
 
 ; Note: ChrysaLisp slice/splice reversed indices:

@@ -1,3 +1,4 @@
+;assures class/array
 (report-header "Sequence Edges: empty, ends, negative and reversed indices")
 
 ; --- slice, -1 is the end, a start after the end gives the reverse ---
