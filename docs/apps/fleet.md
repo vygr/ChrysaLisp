@@ -1,0 +1,112 @@
+# Fleet
+
+`Fleet`, in the demos, is a battle round a ring station in high orbit, drawn
+by the GPU through shaders written in ChrysaLisp's own shader language. You
+fly a fighter, seen from its cockpit, with a squadron of your own, against an
+enemy whose ships are docked at the station and stand off from it.
+
+It is a framework for large things made of many parts that come apart: the
+station and every ship are made of the same few parts, down to the consoles in
+their compartments, and what is hit opens there and shows what is inside.
+
+## Flying it
+
+* The pointer is the stick: the fighter turns to where it points, the faster
+  the further from the middle.
+
+* `W` flies on and `S` back, `A` and `D` to the left and the right. Let go and
+  it eases to a stop. The left and right arrows roll it.
+
+* The left button or `Space` fires the guns, the right button or `M` a
+  missile. The sight goes to what is under it, and the shots meet there. A
+  bar at each side of the view is what is left of the guns' and the
+  missiles' charge. The one between them is the black hole bomb's, filled by
+  the energy cells you gather; the bomb itself is not built yet.
+
+* The modes: auto, the autopilot flies round the station; semi-auto, you fly
+  and it keeps you clear of what stands; and manual. The battle goes 3 km out
+  from the station, where you are brought round.
+
+* The name typed is the seed: the planet, its weather, the ships' names and
+  their compartments are its. The slider is the time of day. Where you are is
+  kept, and is where you start the next time.
+
+## What is in it
+
+* **The station**, `station.inc`: a ring 1.6 km across on 24 spokes, turning
+  for its weight, round a spindle at the top of a stalk that goes down to the
+  planet's equator; its docks at the top; and two solar wings turned to the
+  sun. It is lightly armed.
+
+* **The ships**, `ships.inc`: five corvettes, 254 m, docked at the station; and
+  standing off from it a destroyer, 390 m, a carrier, 600 m, with four hangars
+  open to space, and a capital ship, 1.5 km.
+
+* **The fighters**, `fighters.inc`: your squadron, white, and three of the
+  enemy's, black, red and blue, which fly from the carrier's bays. The black
+  one's have shields. One lost is made up a while after.
+
+* **The batteries**, `battery.inc`: large, medium and small turrets, the same
+  ones on every ship and on the station. Each tracks you, over what is in its
+  way and never through it. The ways each may face are worked out once, by a
+  farm of children, `child.lisp`, and kept under `cache/fleet/`.
+
+## How a ship is made
+
+A ship is a list of sections down one axis, each a block of bays and decks,
+`block.inc`, with what stands on the outside of it. The parts are the yards',
+`yard.inc`, each of any size: a hull of a form, the red collars where one
+section meets the next, bands, an open frame round a trunk, escape pods,
+launchers, launch cells, a mast, a docking collar and an engine on its pylon.
+A new class is one file, its forms, its engines, its batteries and its list of
+sections written down in metres, and a row in each of the tables of
+`ships.inc`. `corvette.inc` is the shortest to read, `capital.inc` the largest.
+
+* A section tapers, and may be moved: of sections alike one is made and the
+  rest are it moved, so the capital ship's main hull is the cost of a quarter
+  of it.
+
+* Every bay is a compartment of a kind, a bridge, quarters, a galley, stores,
+  weapons, an engine room, fitted out from `fittings.inc` by the seed.
+
+* The station's sections, spokes, docks and solar wings are made in the same
+  way, `section.inc`, `spoke.inc`, `dock.inc` and `solar.inc`.
+
+## How it comes apart
+
+It is a tree, and it is made only of its leaves: a wall's panel, a deck, a
+desk, a pipe. What is whole is drawn as the leaves of it that can be seen,
+joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
+[its own page](../lisp/wreck.md), and what is a ship's of it is
+`hull_wreck.inc`.
+
+* A ship is made live the first time it is hit. A bolt takes the panel or the
+  part it meets, a missile opens some metres round it. What is loose drifts
+  on, tumbling, and may be shot again, down to dust.
+
+* A section stands while anything joins it to one that stands. The collars are
+  where a ship comes apart, and so do its engines, each a section of its own.
+
+* A turret comes off whole, then as its base, its house and its barrels, and
+  one shot takes each of those. It stops tracking as it comes loose.
+
+* An engine's energy cells and a fighter's pods can not be broken. They drift,
+  and are taken by flying through them: a cell charges the bomb, a pod the
+  missiles.
+
+* A fighter loses the part that is hit. It turns worse with fewer wings, flies
+  slower on one engine, smokes, and blows up when it has been hit enough.
+
+* What can not be broken is the middle of the docks, where the stalk goes in,
+  the stalk, and the spindle and hub.
+
+## What it costs
+
+On an M4, in a window 1280 across, the whole of the fleet and 19 fighters are
+58 to 60 frames a second, 4 samples a pixel, each frame 9 ms of the CPU's
+time and 11 ms of the GPU's. Three missiles gone off at once in the capital
+ship, with some 120 pieces moving, are 50.
+
+Its parts are tested by `tests/math/test_fleet.lisp`: that each ship is whole,
+what each hit takes, what holds what, and half a minute of the fighters'
+battle.

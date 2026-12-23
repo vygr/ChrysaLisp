@@ -29,6 +29,7 @@
 (import "lib/gpu/charge.inc")
 (import "lib/gpu/kernel.inc")
 (import "lib/files/cache.inc")
+(import "lib/motion/iframe.inc")
 (import "lib/math/random.inc")
 (import "lib/date/date.inc")
 (import "apps/media/jukebox/music.inc")
@@ -666,6 +667,19 @@
 			(list (+ +mesh_hull (find key +hull_keys)) (+ id (!))))
 		look))
 
+(defun mould-tree (kind)
+	; (mould-tree kind) -> tree
+	;the tree of a design, (vessel-tree), of the seed its number, made the
+	;once and kept under cache/fleet/ till any file it is made by changes:
+	;read back in a twentieth of the time it is made in, as an I-frame is
+	(defq data (string-stream (cache-made "fleet" (cat "tree " (first (elem-get *hosts* kind)) " " (str kind)) (cache-imports "apps/demos/fleet/ships.inc")
+		(lambda ()
+			(defq out (string-stream (cat "")))
+			(iframe-write out (vessel-tree ((elem-get (elem-get *designs* kind) +design_sections) kind)) (iframe-sent))
+			(str out))
+		+cache_most)))
+	(iframe-read data (iframe-outlines data (list))))
+
 (defun moulds-new ()
 	; (moulds-new)
 	;of each design of vessel its tree, all of that design are copies of,
@@ -675,7 +689,7 @@
 			(unless (elem-get moulds kind)
 				(defq design (elem-get *designs* kind))
 				(unless (defq mould (some (# (and %0 (eql (elem-get design +design_sections) (elem-get %1 +design_sections)) %0)) moulds *designs*))
-					(defq tree (vessel-tree ((elem-get design +design_sections) kind)))
+					(defq tree (mould-tree kind))
 					(task-slice)
 					(setq mould (list tree (mould-look kind tree))))
 				(elem-set moulds kind mould)

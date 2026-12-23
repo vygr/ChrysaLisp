@@ -5,6 +5,7 @@
 (import "apps/demos/fleet/block.inc")
 (import "apps/demos/fleet/hull_wreck.inc")
 (import "apps/demos/fleet/fighters.inc")
+(import "lib/motion/iframe.inc")
 (import "apps/demos/fleet/hulls.inc")
 (import "apps/demos/fleet/section.inc")
 (import "lib/mesh/check.inc")
@@ -645,6 +646,14 @@
 	(list tfl_0 tfl_vel) '("what stands" "where what moves will be"))
 (bind '(tfl_b tfl_shots) (tfl-track (nums-scale tfl_target +double_10) tfl_0 60))
 (assert-true "what is out of reach let go of, not shot at" (and (not (elem-get tfl_b +battery_tracking)) (= tfl_shots 0)))
+
+;a design's tree kept in the cache is an I-frame of it, the same read back
+(defq tfl_made (vessel-tree (clamp-sections 0)) tfl_kept (string-stream (cat "")))
+(iframe-write tfl_kept tfl_made (iframe-sent))
+(stream-seek tfl_kept 0 0)
+(defq tfl_kept (iframe-read tfl_kept (iframe-outlines tfl_kept (list))))
+(assert-list-eq "its masses and its leaves" (most tfl_made) (most tfl_kept))
+(assert-list-eq "and its joints" (map (# (length (. %0 :tolist))) (third tfl_made)) (map (# (length (. %0 :tolist))) (third tfl_kept)))
 
 ;the fighters: one stood in each mouth of a carrier's hangars, where the
 ;next flies from
