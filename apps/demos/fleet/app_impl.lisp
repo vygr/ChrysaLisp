@@ -183,16 +183,18 @@
 	;what of a section is falling in to it: how fast, how many things of
 	;it a frame, and how many of a wreck may be loose for more to be
 	hole_crush (list) +crush_fast (n2d 60) +crush_few 40 +crush_room 180
-	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_patches (n2d 1.2) +hole_storeys (n2d 1.6) +hole_torn (n2d 0.7) +hole_ring +double_4 +hole_half (n2d 6.5) +hole_pixels +double_3
-	+hole_bright (n2d 60) +hole_light (doubles (n2d 0.7) (n2d 0.82) +double_1) +hole_fizz 5
+	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_patches (n2d 1.2) +hole_storeys (n2d 1.6) +hole_torn (n2d 0.7) +hole_ring +double_3 +hole_half (n2d 6.5) +hole_pixels +double_3
+	+hole_bright (n2d 14) +hole_light (doubles (n2d 0.7) (n2d 0.82) +double_1) +hole_fizz 5
 	+charge_file "media/sounds/weapons/charge.wav" charge_sound :nil +hole_file "media/sounds/energy/big_energy_5.wav" hole_sound :nil
 	+hole_long (n2d 8.7) +hole_loud (n2d 0.8) hole_next +double_0 +hole_files `'("lib/gpu/shaders/part_reversed_vertex.shader" ,(cat *app_root* "hole.shader"))
 	;over a frame the GPU has bent round it, hole_frame.shader, and how much
 	;nearer than it a thing is that is not bent, and hides it, and how many
-	;rings out it bends, (front-draws)
+	;rings out it bends, how far past it what hides a shot is looked for,
+	;and how wide about a shot is not bent, of its width, (front-draws)
 	+hole_over_files `'("lib/gpu/shaders/part_reversed_vertex.shader" ,(cat *app_root* "hole_over.shader"))
 	+hole_frame_files `'("lib/gpu/shaders/sky_reversed_vertex.shader" ,(cat *app_root* "hole_frame.shader"))
-	+hole_none (doubles +double_0 +double_0 +double_1 +double_0) +hole_front (n2d 300) +hole_behind (n2d 120) +hole_front_file `(cat *app_root* "hole_front.shader") +hole_bends +double_5
+	+hole_none (doubles +double_0 +double_0 +double_1 +double_0) +hole_front (n2d 300) +hole_behind (n2d 120) +hole_front_file `(cat *app_root* "hole_front.shader") +hole_bends (n2d 2.4) +hole_past (n2d 600) +shot_mask +double_3
+	+hole_shot_files ''("lib/gpu/shaders/part_vertex.shader" "apps/demos/fleet/hole_shot.shader")
 	;the charges of the bolts and the missiles, Armour's: what a shot takes,
 	;how soon the next may go, how long after the last it begins to come
 	;back and how fast; and how far in front of the eye their gauges and
@@ -1837,39 +1839,56 @@
 						:t)))
 			missiles)))
 
-(defun shots-draws (view eye pixel seconds)
-	; (shots-draws view eye pixel seconds) -> (draws going coming)
-	;the bolts and missiles in flight, a bolt white hot at its head, no
-	;longer than it has come, a missile at its motor, spinning, and the
-	;batteries' bolts, red, as wide as their guns', (guns-step); and the
-	;glow about each, (bolt-glow), seen through, so drawn after, those going
-	;away from the eye drawn before the trails, which are then nearer, and
-	;those coming toward it after, (bolt-coming?)
+(defun shots-now (eye pixel seconds)
+	; (shots-now eye pixel seconds) -> ((mesh at way wide long colour [angle tip]) ...)
+	;the bolts and missiles in flight as (bolt-draw) takes them, a bolt
+	;white hot at its head, no longer than it has come, a missile at its
+	;motor, spinning, and the batteries' bolts, red, as wide as their
+	;guns', (guns-step)
+	(cat (map (lambda ((from vel born))
+				(defq at (arc-at from vel :nil (- seconds born)))
+				(list +mesh_bolt at (vec-norm vel) (max +bolt_wide (* (vec-dist at eye) pixel +bolt_pixels))
+					(max +double_1/10 (min +bolt_long (vec-dist at from))) +bolt_colour))
+			bolts)
+		(map (lambda ((from vel born &ignore))
+				(defq t (- seconds born))
+				(list +mesh_missile (arc-at from vel :nil t) (vec-norm vel) +missile_wide +missile_long +missile_colour
+					(* t +missile_spin) +double_-1))
+			missiles)
+		(map (lambda ((from vel born size colour &ignore))
+				(defq at (nums-add from (nums-scale vel (- seconds born))))
+				(list +mesh_bolt at (vec-norm vel) (max size (* (vec-dist at eye) pixel +foe_pixels))
+					(max +double_1/10 (min +foe_long (vec-dist at from))) colour))
+			foe_bolts)))
+
+(defun shots-draws (view eye shots)
+	; (shots-draws view eye shots) -> (draws going coming)
+	;the shots of (shots-now), and the glow about each, (bolt-glow), seen
+	;through, so drawn after, those going away from the eye drawn before the
+	;trails, which are then nearer, and those coming toward it after,
+	;(bolt-coming?)
 	(defq draws (list) going (list) coming (list))
-	(each (lambda ((from vel born))
-			(defq at (arc-at from vel :nil (- seconds born)) way (vec-norm vel)
-				wide (max +bolt_wide (* (vec-dist at eye) pixel +bolt_pixels))
-				long (max +double_1/10 (min +bolt_long (vec-dist at from))))
-			(push draws (bolt-draw +mesh_bolt view eye at way wide long +bolt_colour +bolt_reversed_files))
-			(push (if (bolt-coming? eye at way) coming going)
-				(bolt-glow +mesh_glow view eye at way wide long +bolt_colour +glow_reversed_files)))
-		bolts)
-	(each (lambda ((from vel born &ignore))
-			(defq t (- seconds born) at (arc-at from vel :nil t) way (vec-norm vel))
-			(push draws (bolt-draw +mesh_missile view eye at way +missile_wide +missile_long +missile_colour +bolt_reversed_files
-				(* t +missile_spin) +double_-1))
-			(push (if (bolt-coming? eye at way) coming going)
-				(bolt-glow +mesh_glow view eye at way +missile_wide +missile_long +missile_colour +glow_reversed_files)))
-		missiles)
-	(each (lambda ((from vel born size colour &ignore))
-			(defq at (nums-add from (nums-scale vel (- seconds born))) way (vec-norm vel)
-				wide (max size (* (vec-dist at eye) pixel +foe_pixels))
-				long (max +double_1/10 (min +foe_long (vec-dist at from))))
-			(push draws (bolt-draw +mesh_bolt view eye at way wide long colour +bolt_reversed_files))
+	(each (lambda ((mesh at way wide long colour &optional angle tip))
+			(push draws (bolt-draw mesh view eye at way wide long colour +bolt_reversed_files angle tip))
 			(push (if (bolt-coming? eye at way) coming going)
 				(bolt-glow +mesh_glow view eye at way wide long colour +glow_reversed_files)))
-		foe_bolts)
+		shots)
 	(list draws going coming))
+
+(defun shots-mask (lens eye way reach shots)
+	; (shots-mask lens eye way reach shots) -> draws
+	;where the shots are seen, those within reach, of how far off they are,
+	;of the line from the eye along the unit way, for the map (front-draws)
+	;is of: +shot_mask as wide as they are, for some of their glow,
+	;hole_shot.shader
+	(defq out (list))
+	(each (lambda ((mesh at along wide long colour &optional angle tip))
+			(defq to (nums-sub at eye) deep (nums-dot to way))
+			(when (and (> deep +double_0) (< (vec-length (nums-sub to (nums-scale way deep))) (+ long (* reach deep))))
+				(bind '(mesh vvals &ignore) (bolt-draw mesh lens eye at along (* wide +shot_mask) long colour :nil angle tip))
+				(push out (list mesh vvals '() '() +hole_shot_files))))
+		shots)
+	out)
 
 (defun engine-burn (seconds)
 	; (engine-burn seconds) -> double
@@ -2213,21 +2232,22 @@
 		casters)
 	(cat out (vessels-together hulls)))
 
-(defun front-draws (look spread_x casters)
-	; (front-draws look spread_x casters) -> draws
-	;what is nearer than the bomb and near the line to it, as the view has
-	;it, drawn as a map of the sun is but for how well in front it is,
-	;hole_front.shader: all by +hole_front or more, which hides the bomb and
-	;is not bent round it, to none by +hole_behind, which is as what is
-	;behind it
-	(defq to (nums-sub (get :at hole) eye) far (vec-length to) near (- far +hole_front) behind (- far +hole_behind))
-	(cond
-		((< near +double_10) '())
-		(:t (defq way (nums-scale to (/ +double_1 far)) vals (list (list 'whole_front near) (list 'whole_bent behind)))
-			(map (lambda ((mesh vvals & pics files)) (list mesh vvals vals pics (list (first files) +hole_front_file)))
-				(sun-draws (view-matrix (view-lens spread_x +spread_y +near behind) look eye) casters :nil
-					(sun-lens (nums-add eye (nums-scale way (* behind +double_1/2))) (nums-scale way +double_-1)
-						(* +double_2 +hole_bends +hole_ring (get :size hole)) behind :nil))))))
+(defun front-draws (look spread_x casters shots)
+	; (front-draws look spread_x casters shots) -> draws
+	;what is not bent round the bomb: in its alpha what is nearer than that
+	;and near the line to it, as the view has it, drawn as a map of the sun
+	;is but for how well in front it is, hole_front.shader: all by
+	;+hole_front or more, which hides the bomb too, to none by
+	;+hole_behind, which is as what is behind it; and in its red the shots
+	;about it, (shots-mask), of (shots-now), but those behind what is
+	;there, so it is as deep as +hole_past further than the bomb
+	(defq to (nums-sub (get :at hole) eye) far (max +double_1 (vec-length to)) way (nums-scale to (/ +double_1 far)) deep (+ far +hole_past)
+		wide (* +hole_bends +hole_ring (get :size hole)) lens (view-matrix (view-lens spread_x +spread_y +near deep) look eye)
+		vals (list (list 'whole_front (- far +hole_front)) (list 'whole_bent (- far +hole_behind))))
+	(cat (map (lambda ((mesh vvals & pics files)) (list mesh vvals vals pics (list (first files) +hole_front_file)))
+			(sun-draws lens casters :nil
+				(sun-lens (nums-add eye (nums-scale way (* deep +double_1/2))) (nums-scale way +double_-1) (* +double_2 wide) deep :nil)))
+		(shots-mask lens eye way (/ wide far) shots)))
 
 (defun stalk-draws (lights view sun_lens close_lens gpu)
 	; (stalk-draws lights view sun_lens close_lens gpu) -> draws
@@ -2313,7 +2333,8 @@
 		(wrecks-step dt seconds)
 		(loose-clear)
 		(ring-dust seconds))
-	(bind '(shots going coming) (shots-draws view eye pixel seconds))
+	(defq in_flight (shots-now eye pixel seconds))
+	(bind '(shots going coming) (shots-draws view eye in_flight))
 	;the gauges, the bolts' from the left, the missiles' the right, and the
 	;sight
 	(defq lights (shots-lights seconds)
@@ -2356,7 +2377,7 @@
 						(fighters-draws (list (list 'sun_lens close_lens)) '() '() +hull_sun_files))))
 				(map (lambda (n) (list (cat "sun " (str n)) +ship_texels +ship_texels :front (sun-draws (first (elem-get ship_lenses n)) casters)))
 					ships_drawn)
-				(if over (list (list "front" (first size) (second size) :back (front-draws look spread_x casters))) '()))
+				(if over (list (list "front" (first size) (second size) :back (front-draws look spread_x casters in_flight))) '()))
 			'()) sub_frames frames +mesh_sky over)
 	(++ frames))
 

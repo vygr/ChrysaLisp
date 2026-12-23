@@ -6,7 +6,7 @@
 ; station, what is adrift, the planet and the sky are bent alike, whatever
 ; is behind it and what it is in. What is well in front of it is not, the
 ; picture front has how well, hole_front.shader, nor is it seen bent: a
-; pixel whose way is bent to it is as it was. Its edge is soft, as much
+; pixel whose way is bent to it is as it was. Nor is a shot, front's red. Its edge is soft, as much
 ; of each as is round a pixel. (sub-frames-frame) draws it, its over.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -34,12 +34,17 @@
 	;a place off the picture, one as far in from that edge of it
 	(- 1.0 (abs (- 1.0 (- x (* 2.0 (floor (* x 0.5))))))))
 
-(defun in_front :vec2 (:vec2 at)
-	;how well in front what is at a place in the picture is, the most of
-	;five places close round it, and how much of them there is of it, 1
-	;for half or more
-	(defq a (:w (texture front at)) b (:w (texture front (+ at (* front_pixel (vec2 -1.5 -0.5))))) c (:w (texture front (+ at (* front_pixel (vec2 0.5 -1.5)))))
-		d (:w (texture front (+ at (* front_pixel (vec2 1.5 0.5))))) e (:w (texture front (+ at (* front_pixel (vec2 -0.5 1.5)))))
+(defun held :float (:vec2 at :float shots)
+	;how much what is at a place in the picture is not to be bent, for how
+	;well in front it is, and if shots is 1 as it is a shot
+	(defq c (texture front at))
+	(max (:w c) (* (:x c) shots)))
+
+(defun in_front :vec2 (:vec2 at :float shots)
+	;(held) of a place in the picture, the most of five places close round
+	;it, and how much of them there is of it, 1 for half or more
+	(defq a (held at shots) b (held (+ at (* front_pixel (vec2 -1.5 -0.5))) shots) c (held (+ at (* front_pixel (vec2 0.5 -1.5))) shots)
+		d (held (+ at (* front_pixel (vec2 1.5 0.5))) shots) e (held (+ at (* front_pixel (vec2 -0.5 1.5))) shots)
 		most (max a (max (max b c) (max d e))))
 	(vec2 most (clamp (/ (+ a b c d e) (* 2.5 (max most 0.004))) 0.0 1.0)))
 
@@ -70,6 +75,6 @@
 	(defq off (- bent uv))
 	(if (< (dot off off) "0.00000001")
 		(progn (defq o (frames uv)) (return (vec4 (/ (:xyz o) (max (:w o) 0.004)) (:w o)))))
-	(defq here (in_front uv) there (in_front bent)
+	(defq here (in_front uv 1.0) there (in_front bent 0.0)
 		m (mix (between bent) (between (mix bent uv (max (:x here) (:x there)))) (max (:y here) (:y there))))
 	(vec4 (/ (:xyz m) (max (:w m) 0.004)) (:w m)))
