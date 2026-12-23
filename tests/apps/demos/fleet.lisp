@@ -882,6 +882,13 @@
 (assert-true "but no further than so much, and it is starved" (and (< (. tfl_hole :reach) (+ tfl_reach +tfl_50)) (. tfl_hole :starved?)))
 (. tfl_hole :eaten 100)
 (assert-true "one that brought plenty, as far as ever, and fed" (and (< (. (. tfl_hole :bit 0) :reach) (+ tfl_reach +double_1)) (not (. tfl_hole :starved?))))
+;never off to another ship, but to what has come off its own; and with
+;nothing left there it is done
+(defq tfl_two (map (lambda ((x ship home)) (hole-pull (list (doubles +double_0 +double_-1 +double_-1) (doubles +double_2 +double_1 +double_1)) (list (doubles (n2d x) +double_0 +double_0) (quat-unity)) ship 0 home))
+		'((0 0 0) (40 1 1) (90 9 0))) tfl_hole (Hole (cat tfl_0) (cat tfl_0)))
+(. tfl_hole :for (first tfl_two))
+(assert-eq "past a nearer ship, to what came off its own" 9 (progn (. tfl_hole :goes tfl_two) (elem-get (get :pull tfl_hole) +pull_ship)))
+(assert-eq "none of its own left, not to the other" :nil (. tfl_hole :goes tfl_two))
 ;starved, it leaves the section it is in for another of the ship, and the
 ;rest of that one falls in; fed, it stays
 (defq +tfl_box_lo (doubles +double_0 (n2d -40) (n2d -40)) +tfl_box_hi (doubles (n2d 150) (n2d 40) (n2d 40)) +tfl_box_next (doubles (n2d 200) +double_0 +double_0)

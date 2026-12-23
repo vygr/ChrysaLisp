@@ -8,9 +8,11 @@
 ; picture front has how well, hole_front.shader, nor is it seen bent: a
 ; pixel whose way is bent to it is as it was. Nor is a shot, front's red. Its edge is soft, as much
 ; of each as is round a pixel. (sub-frames-frame) draws it, its over.
+; And bent by the ripples on the shields, ./ripple.shader, and lit by them.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/fleet/hole_bend.shader")
+(import "apps/demos/fleet/ripple.shader")
 
 (deftexture frame_a)
 (deftexture frame_b)
@@ -25,6 +27,9 @@
 (definput :vec3 forward right up)
 (definput :vec2 spread)
 (definput :vec4 hole)
+;the ripples, (ripple-vals), the way to each and how wide it is seen, and
+;how strong each is, 0 none
+(definput :vec4 ripple0 ripple1 ripple2 ripple3 ripple4 ripple5 ripple6 ripple7 strong_a strong_b)
 ;how wide and high a pixel of front, and of a sub-frame, is
 (definput :vec2 front_pixel)
 
@@ -67,14 +72,22 @@
 	;what is in front bent the less the further in front, its edge the two
 	;mixed, never a place between them, which would bend a thin thing
 	(defq uv (vec2 (+ 0.5 (* 0.5 (:x screen))) (- 0.5 (* 0.5 (:y screen))))
-		d (hole_bend (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up))) hole)
+		way (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up)))
+		r0 (ripple_ring way ripple0 (:x strong_a)) r1 (ripple_ring way ripple1 (:y strong_a))
+		r2 (ripple_ring way ripple2 (:z strong_a)) r3 (ripple_ring way ripple3 (:w strong_a))
+		r4 (ripple_ring way ripple4 (:x strong_b)) r5 (ripple_ring way ripple5 (:y strong_b))
+		r6 (ripple_ring way ripple6 (:z strong_b)) r7 (ripple_ring way ripple7 (:w strong_b))
+		glow (* ripple_colour (min 1.0 (+ r0 r1 r2 r3 r4 r5 r6 r7)))
+		bent_a (hole_bend way hole)
+		bent_b (ripple_bend (ripple_bend (ripple_bend (ripple_bend bent_a ripple0 r0) ripple1 r1) ripple2 r2) ripple3 r3)
+		d (ripple_bend (ripple_bend (ripple_bend (ripple_bend bent_b ripple4 r4) ripple5 r5) ripple6 r6) ripple7 r7)
 		ahead (max (dot d forward) 0.05)
 		x (/ (dot d right) (* ahead (:x spread))) y (/ (dot d up) (* ahead (:y spread)))
 		bent (vec2 (folded (+ 0.5 (* 0.5 x))) (folded (- 0.5 (* 0.5 y)))))
 	;where nothing is bent, as it is
 	(defq off (- bent uv))
 	(if (< (dot off off) "0.00000001")
-		(progn (defq o (frames uv)) (return (vec4 (/ (:xyz o) (max (:w o) 0.004)) (:w o)))))
+		(progn (defq o (frames uv)) (return (vec4 (+ (/ (:xyz o) (max (:w o) 0.004)) glow) (:w o)))))
 	(defq here (in_front uv 1.0) there (in_front bent 0.0)
 		m (mix (between bent) (between (mix bent uv (max (:x here) (:x there)))) (max (:y here) (:y there))))
-	(vec4 (/ (:xyz m) (max (:w m) 0.004)) (:w m)))
+	(vec4 (+ (/ (:xyz m) (max (:w m) 0.004)) glow) (:w m)))

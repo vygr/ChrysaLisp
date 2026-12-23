@@ -34,14 +34,28 @@ their compartments, and what is hit opens there and shows what is inside.
   another place, biting all the while, however much is loose round it. A bite
   that brings next to nothing has the next reach further. Once half the
   section is eaten, or it has had next to nothing for several bites, it goes
-  for another, of the same ship if it can, and what is left of the one it
-  leaves falls in to it, as does the last one's as it ends and goes off. It
-  grows and cools as it eats. What comes is the bigger
+  for another within 250 m, of the same ship or of what has come off it, and
+  what is left of the one it leaves falls in to it, as does the last one's as it
+  ends and goes off. It never leaves for another ship: with none left there it
+  closes. It grows and cools as it eats. What comes is the bigger
   the further off it is: leaves only at its edge, then bays of wall and floor,
   slabs of a storey, and past those a whole deck, each torn finer as it is drawn in. All it can not
   eat is a fighter's pod, and all it can not go through the station's spindle
   and its hub. The stalk is exotic matter: it goes through that as if it is
   not there, and neither is changed.
+
+* **Shields**: each ship has one, each section of the ring with its spoke, and
+  the station's core. While it is up nothing hurts what it is round: a shot
+  there rings it, magenta, and the bomb goes to nothing on it in one wide
+  ripple. What holds it up is its generator, a dome that glows magenta in a
+  dark collar, on a ship's back and on each spoke. Two missiles or a dozen
+  bolts bring it down, if you do not let it mend, and then it is all yours.
+  But it falls only while there is room in the scene for all it is round to
+  come apart: with a ship open already a big one holds, whatever you fire,
+  till enough of the first is gone. A fighter has none, nor has the stalk.
+
+* The bomb makes no sound till it breaks something, and then it crunches,
+  louder the more it breaks.
 
 * The bomb is something to aim with too. A shot that passes it is turned in to
   it, yours, your squadron's and theirs, and so is one that would have missed:
@@ -95,6 +109,14 @@ their compartments, and what is hit opens there and shows what is inside.
   ship out of view, `(ship-maps)`. The station's own is drawn every
   frame the ring is in view, which turns, and a far ship's every other. It is how many draws a frame has that costs
   here, on the CPU, not what the GPU is given.
+
+* **The shields**, `shield.inc`: a zone each, `(zone-of)`, a generator each,
+  where it stands felt for on each design, `(shield-site)`, high up and flat
+  and clear of the batteries. A shot of yours goes through `(shot-lands)`, and
+  `(wrecks-blast)` and `(ring-blast)` leave alone what a shield is round. Room
+  is what `(. budget :room?)` of `lib/wreck/` says, of 26,000 parts, as many as
+  the capital ship is of. The ripples, eight at once, are drawn with the
+  bomb's lens, `ripple.shader` in `hole_frame.shader`, so only the GPU has them.
 
 * **What is let go of**, `(loose-clear)`: a piece adrift goes once it is too
   far off for its size to matter, 400 times its size while you see it, with a

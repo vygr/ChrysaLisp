@@ -29,9 +29,10 @@
 ;its size, a cube's side, by how much of it is left; its box, and the
 ;frame that is in, (frame-in); how far its corners are from its middle;
 ;the ship and which section of it; how hard as it was built, and how many
-;parts it had, 0 till that is asked
+;parts it had, 0 till that is asked; and what ship it was built as part
+;of, whatever it has come off as
 (enums +pull 0
-	(enum at big lo hi frame reach ship sect built parts))
+	(enum at big lo hi frame reach ship sect built parts home))
 
 ;module
 (env-push)
@@ -65,8 +66,9 @@
 	;gone for
 	+hole_passes 12 +hole_swing (n2d 14) +hole_true (n2d 1.2) +hole_truer +double_4 +hole_past (n2d 45)
 	+hole_stray (n2d 0.55) +hole_left +double_1/2 +hole_whole +double_1/2
-	;how far off the next may be, and how near is no nearer as it picks one
-	+hole_next (n2d 500) +hole_near (n2d 15)
+	;how far off the next may be, a small ship's length, and how near is no
+	;nearer as it picks one
+	+hole_next (n2d 250) +hole_near (n2d 15)
 	;how near the line it is fired along the box of a section is, to be on
 	;it, and how far past the first it meets a bigger of that ship may be;
 	;and what share of one is left for it to be there at all
@@ -74,12 +76,13 @@
 	;how far off a shot is turned, of its size, and how hard
 	+hole_bends (n2d 40) +hole_turns (n2d 9000))
 
-(defun hole-pull (box frame ship sect)
-	; (hole-pull box frame ship sect) -> pull
-	;what a section of a ship, whole, is to a hole, by its box, (lo hi)
+(defun hole-pull (box frame ship sect &optional home)
+	; (hole-pull box frame ship sect [home]) -> pull
+	;what a section of a ship, whole, is to a hole, by its box, (lo hi); home
+	;the ship it was built as part of, if not that one
 	(bind '(lo hi) box)
 	(defq d (nums-sub hi lo) half (nums-scale d +double_1/2) big (exp (/ (log (* (first d) (second d) (third d))) +double_3)))
-	(list (frame-out (nums-add lo half) frame) big lo hi frame (vec-length half) ship sect big 0))
+	(list (frame-out (nums-add lo half) frame) big lo hi frame (vec-length half) ship sect big 0 (ifn home ship)))
 
 (defun hole-pull-moved (pull now)
 	; (hole-pull-moved pull now) -> pull
@@ -95,6 +98,11 @@
 	;does enough of a section stand for it to be gone for, not only the
 	;scraps of one
 	(>= (elem-get pull +pull_big) (* +hole_whole (elem-get pull +pull_built))))
+
+(defun hole-there? (pull)
+	; (hole-there? pull) -> :t | :nil
+	;is there more of a section than scraps
+	(>= (elem-get pull +pull_big) (* +hole_scrap (elem-get pull +pull_built))))
 
 (defun hole-along (pull from to)
 	; (hole-along pull from to) -> :nil | along
@@ -148,14 +156,14 @@
 		;there, pulled by nothing till then
 		(defq met (list) far (max +double_1 (vec-dist from to)))
 		(each (lambda (pull)
-				(and (>= (elem-get pull +pull_big) (* +hole_scrap (elem-get pull +pull_built))) (defq along (hole-along pull from to))
+				(and (hole-there? pull) (defq along (hole-along pull from to))
 					(push met (list (* along far) pull))))
 			pulls)
 		(defq goal :nil)
 		;the ships there are on it, the nearest first, till one has a whole one
 		(while (and (not goal) (nempty? met))
 			(defq first_in (reduce (# (min %0 (first %1))) met far) ship (some (# (if (= (first %0) first_in) (elem-get (second %0) +pull_ship))) met)
-				of_it (# (= (elem-get %0 +pull_ship) ship)) at (nums-add from (nums-scale (nums-sub to from) (/ first_in far))) best +double_0 near +hole_next)
+				of_it (# (= (elem-get %0 +pull_ship) ship)) at (nums-add from (nums-scale (nums-sub to from) (/ first_in far))) best +double_0 near (const (* +hole_next +double_2)))
 			(each (lambda ((along pull))
 					(and (of_it pull) (hole-whole? pull) (<= along (+ first_in +hole_deep)) (> (elem-get pull +pull_big) best)
 						(setq best (elem-get pull +pull_big) goal pull)))
@@ -221,12 +229,14 @@
 					(:t (when (or (> far +hole_past) (> closing +double_0))
 						(def this :passes (dec (get :passes this)) :leg :to)
 						;most of it eaten, or nothing of it left near, another, and
-						;the rest of it falls in; or if there is none that still
+						;the rest of it falls in; or if there is none that still,
+						;unless that is gone too, when it is done
 						(cond
 							((= (get :passes this) 0))
 							((and (or (. this :starved?) (< (elem-get pull +pull_big) (* +hole_left (elem-get pull +pull_built)))) (. this :goes pulls))
 								(def this :spent pull))
-							(:t (. this :stray)))))))
+							((hole-there? pull) (. this :stray))
+							(:t (. this :ends)))))))
 			((> (get :clear this) +double_0))
 			(:t (defq was vel)
 				(each (lambda ((mid big &ignore))
@@ -250,19 +260,22 @@
 	(defmethod :goes (pulls)
 		; (. hole :goes pulls) -> :t | :nil
 		;off to the section that pulls it the most, no further than
-		;+hole_next, and none it has been through: of the ship it is at if
-		;there is one
-		(defq at (get :at this) been (get :been this) pull (get :pull this) ship (if pull (elem-get pull +pull_ship))
+		;+hole_next: of the ship it is at, or of what has come off that, and
+		;never another's: a whole one, or if there is none, any there is more
+		;than scraps of, none it has been through. If it is at none yet, the
+		;most of all there are
+		(defq at (get :at this) been (get :been this) pull (get :pull this) home (if pull (elem-get pull +pull_home))
 			hardest (lambda (ok)
 				(defq best +double_0 to :nil)
 				(each (lambda (p)
 						(defq mid (elem-get p +pull_at) big (elem-get p +pull_big))
-						(and (> (defq hard (/ big (max +hole_near (defq far (vec-dist mid at))))) best) (< far +hole_next) (hole-whole? p) (ok p)
-							(not (some (# (eql %0 mid)) been))
+						(and (> (defq hard (/ big (max +hole_near (defq far (vec-dist mid at))))) best) (< far +hole_next)
+							(or (not home) (= (elem-get p +pull_home) home)) (ok p)
+							(notany (# (eql %0 mid)) been)
 							(setq best hard to p)))
 					pulls)
 				to))
-		(when (defq to (ifn (if ship (hardest (# (= (elem-get %0 +pull_ship) ship)))) (hardest (const (lambda (&ignore) :t)))))
+		(when (defq to (ifn (hardest (const hole-whole?)) (if home (hardest (const hole-there?)))))
 			(. this :for to)
 			:t))
 

@@ -3,7 +3,8 @@
 *	`crunch_1.wav` to `crunch_7.wav` and `crunch_far.wav`: rock hitting
 	rock, Space's rocks, a near one picked at random and the far one further
 	off, each played as loud as a hit is heard; and Armour's walker's foot
-	come down on rubble, a near one at random. Cut from "Impacts 01" by
+	come down on rubble, a near one at random; and Fleet's black hole bomb
+	as it breaks a ship, two near ones at once, low. Cut from "Impacts 01" by
 	aglinder (Freesound), via freesound_community on Pixabay, published there
 	on 27 July 2022,
 	pixabay.com/sound-effects/film-special-effects-impacts-01-73737/, under

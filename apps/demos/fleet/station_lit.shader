@@ -93,6 +93,7 @@
 	warning_red (vec3 0.62 0.035 0.03)
 	cell_light (vec3 0.25 1.0 0.72) leaf_green (vec3 0.09 0.3 0.05)
 	screen_light (vec3 0.3 0.75 1.0) strip_light (vec3 1.0 0.96 0.88) room_light (vec3 0.62 0.58 0.51) inner_white (vec3 0.56 0.56 0.55)
+	shield_light (vec3 1.0 0.08 0.8)
 	plasma_blue (vec3 0.25 0.5 1.0) plasma_white (vec3 1.0 1.0 1.0) plasma_bright 2.2
 	;the sheet of the letters: its cells across and down and their pixels,
 	;how much its white changes a pixel at a letter's edge, by its blur,
@@ -249,6 +250,12 @@
 				tilt (* (/ name_tilt name_edge) (layer_keep (* texel 8.0) foot)))
 			(setq base (mix base white letter) shine (* shine (- 1.0 letter)) seam (* seam (- 1.0 letter)) coat letter
 				n (normalize (- (mix n flat letter) (* (+ (* tu (* read (- wu w0))) (* tv (- wv w0))) tilt)))))
+		((> kind 19.5)
+			;a shield's generator, ./shield.inc: magenta, of its own light,
+			;whiter toward the middle of it as it is seen, thin bands up it
+			(defq mid (abs (dot view flat)) band (mix (abs (sin (* 14.0 round))) 0.6 (ease 0.05 0.25 foot)))
+			(setq base (vec3 0.1 0.0 0.08) shine 0.0 seam 0.0 coat 0.0 n flat
+				glow (+ (* shield_light (+ 0.75 (* 0.5 band))) (* (vec3 0.5) mid mid mid mid))))
 		((> kind 18.5)
 			;a fighter's canopy: dark glass, the world mirrored in it
 			(setq base (vec3 0.02 0.03 0.04) shine 0.6 seam 0.0 coat 0.0 n flat mirrored 1.0))

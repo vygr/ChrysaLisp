@@ -1,0 +1,104 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Fleet, the shields: one to each ship, one to each section of the ring
+; with its spoke, and one to the station's core, a zone each. While it is
+; up nothing hurts what it is round. A generator holds it up, a dome that
+; glows in a dark collar and stands out of the hull, (shield-mesh). Shot
+; at enough it falls, but only while there is room in the scene for all
+; it is round to come apart, (. budget :room?), lib/wreck/budget.inc; else
+; it holds, whatever hits it. One let alone gets its strength back, one
+; that has fallen stays down. Nothing it stands on can break till it has.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "apps/demos/fleet/station.inc")
+
+;where a generator is: the vessel it stands on, its place and its turn, y
+;out of the hull, in that one's frame, and how big its dome is
+(enums +site 0
+	(enum vessel at turn dome))
+
+;module
+(env-push)
+
+(defq ;what of its strength, 1 whole, a generator gets back a second, and the
+	;least it is brought to while there is no room for it to fall
+	+shield_mend (n2d 0.04) +shield_least (n2d 0.1)
+	;a dome's material, ./station_lit.shader; how far out of the hull its
+	;middle is, of its size, and how wide its collar
+	+kind_shield (n2d 20) +dome_up +double_1/4 +dome_collar (n2d 1.35)
+	;the collar from its foot up and in, across and up, of a dome of 1; how
+	;many sides it has, and rows of the dome
+	+dome_ring `'((,+dome_collar ,+double_-1/2) (,+dome_collar ,(n2d 0.3)) (,(n2d 1.15) ,(n2d 0.45)) (,(n2d 0.9) ,(n2d 0.45)))
+	+dome_sides 24 +dome_rows 6)
+
+(defun shield-turned (row kind smooth)
+	; (shield-turned row kind smooth) -> floats
+	;a row of places, (across up), from the foot up, turned about y, as the
+	;station's shaders take it, of a kind; smooth, faced out from the
+	;dome's middle, else each band flat
+	(defq out (list) ring (lambda ((r y) a) (doubles (* r (cos a)) y (* r (sin a)))) step (/ +double_2pi (n2d +dome_sides)))
+	(times (dec (length row))
+		(defq p0 (elem-get row (!)) p1 (elem-get row (inc (!))))
+		(times +dome_sides
+			(defq a (* (n2d (!)) step) b (+ a step) mid (* (+ a b) +double_1/2)
+				quad (list (ring p0 a) (ring p1 a) (ring p1 b) (ring p0 b))
+				flat (vec-norm (doubles (* (- (second p1) (second p0)) (cos mid)) (- (first p0) (first p1)) (* (- (second p1) (second p0)) (sin mid)))))
+			(each (lambda (tri)
+					(bind '(p q r) (map (# (elem-get quad %0)) tri))
+					;the corners the way round that faces out
+					(if (< (nums-dot (vec-cross-3d (nums-sub q p) (nums-sub r p)) flat) +double_0) (setq q r r (elem-get quad (second tri))))
+					(each (lambda (v)
+							(push out v (doubles +double_1) (if smooth (vec-norm (nums-sub v (const (doubles +double_0 +dome_up +double_0)))) flat)
+								(doubles mid (second v) kind) (doubles (neg (sin mid)) +double_0 (cos mid))))
+						(list p q r)))
+				'((0 1 2) (0 2 3)))))
+	(nums-convert (apply (const cat) out) (floats)))
+
+(defun shield-mesh ()
+	; (shield-mesh) -> floats
+	;a generator, a dome of 1 in its collar, its foot at 0 and y out
+	(cat (shield-turned +dome_ring +kind_lens :nil)
+		(shield-turned (map! (lambda ()
+				(defq a (/ (* (n2d (!)) +double_hpi) (n2d +dome_rows)))
+				(list (cos a) (+ +dome_up (sin a)))) '() 0 (inc +dome_rows))
+			+kind_shield :t)))
+
+(defun ball-along (from way mid r far)
+	; (ball-along from way mid r far) -> :nil | along
+	;how far along a way, one long, a ball is first met, no further than far
+	(defq to (nums-sub mid from) near (nums-dot to way) in (- (* r r) (- (nums-dot to to) (* near near))))
+	(and (>= in +double_0) (<= +double_0 (defq along (- near (sqrt in))) far) along))
+
+(defclass Shields (n) :nil
+	; (Shields n) -> shields
+	;so many zones, each shield up
+	(def this :power (map! (const (lambda () +double_1)) '() 0 n))
+
+	(defmethod :up? (z)
+		; (. shields :up? z) -> :t | :nil
+		;does the shield of a zone hold
+		(> (elem-get (get :power this) z) +double_0))
+
+	(defmethod :hit (z harm room)
+		; (. shields :hit z harm room) -> :falls | :holds | :nil
+		;the generator of a zone shot at, by so much of its strength: does its
+		;shield fall by it, if there is room, or hold; :nil if it is down
+		(when (. this :up? z)
+			(defq power (get :power this) left (- (elem-get power z) harm))
+			(cond
+				((and (<= left +double_0) room)
+					(elem-set power z +double_0)
+					:falls)
+				(:t (elem-set power z (max left +shield_least)) :holds))))
+
+	(defmethod :step (dt)
+		; (. shields :step dt) -> shields
+		;each generator that still holds gets some of its strength back
+		(defq power (get :power this))
+		(each (lambda (p) (if (> p +double_0) (elem-set power (!) (min +double_1 (+ p (* +shield_mend dt)))))) power)
+		this)
+	)
+
+;module
+(export-symbols '(shield-mesh ball-along +shield_least +dome_up +dome_collar +kind_shield))
+(export-classes '(Shields))
+(env-pop)
