@@ -24,11 +24,12 @@ their compartments, and what is hit opens there and shows what is inside.
   the energy cells you gather, twenty of them; you start with it full.
 
 * `B`, once that is full, charges the bomb, seven seconds, and it goes for the
-  biggest section there is along the line of the sight then, of a ship or of
-  the station, however that moves, so stay on it. It never goes for what is
+  first ship there is along the line of the sight then, or the station, a big
+  section of it, however that moves, so stay on it. What is behind that, however
+  big, it does not go for. It never goes for what is
   loose, nor for what is left of a section mostly gone, but it does for a
-  whole one adrift. It is a small black hole, one out at once, for some two
-  minutes, or till you charge the next: that has it close and go off where it
+  whole one adrift. It is a small black hole, one out at once, for about
+  a minute, or till you charge the next: that has it close and go off where it
   is. It stays with that section, to and fro through it, each time by
   another place, biting all the while, however much is loose round it. A bite
   that brings next to nothing has the next reach further. Once half the

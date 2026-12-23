@@ -192,7 +192,7 @@
 	;what of a section is falling in to it: how fast, how many things of
 	;it a frame, and how many of a wreck may be loose for more to be
 	hole_crush (list) +crush_fast (n2d 60) +crush_few 40 +crush_room 180
-	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_skin +double_2 +hole_patches (n2d 1.2) +hole_storeys +double_2 +hole_slabs 4 +hole_torn (n2d 0.7) +hole_ring +double_3 +hole_half (n2d 6.5) +hole_pixels +double_3
+	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_skin +double_2 +hole_patches (n2d 1.2) +hole_storeys (n2d 1.3) +hole_slabs 2 +hole_torn (n2d 0.7) +hole_ring +double_3 +hole_half (n2d 6.5) +hole_pixels +double_3
 	+hole_bright (n2d 14) +hole_light (doubles (n2d 0.7) (n2d 0.82) +double_1) +hole_fizz 5
 	+charge_file "media/sounds/weapons/charge.wav" charge_sound :nil +hole_file "media/sounds/energy/big_energy_5.wav" hole_sound :nil
 	+hole_long (n2d 8.7) +hole_loud (n2d 0.8) hole_next +double_0 +hole_files `'("lib/gpu/shaders/part_reversed_vertex.shader" ,(cat *app_root* "hole.shader"))
@@ -1682,7 +1682,7 @@
 			(hole-pulls-move)
 			(defq to (sight-point))
 			(setq bomb_since :nil hole_next seconds hole (Hole from (shot-vel from to (fly-way) +hole_speed)))
-			;at the biggest there is along the sight's line
+			;at the first there is along the sight's line
 			(. hole :locks hole_pulls eye (nums-add eye (nums-scale (vec-norm (nums-sub to eye)) +sight_far))))))
 
 (defun hole-bite (at reach seconds)

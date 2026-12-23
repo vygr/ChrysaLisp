@@ -3,8 +3,8 @@
 ; Charged, held on what you would hit till it goes, it is a hole a few
 ; metres across, one at once.
 ;
-; It goes for the biggest section there is along the line it is fired, of a
-; ship or of the station, (:locks), and goes with that as the ring turns.
+; It goes for the first ship there is along the line it is fired, or the
+; station, a big section of it, (:locks), and goes with that as the ring turns.
 ; Fired at nothing it is pulled by all that stands, a section at a time,
 ; the bigger the more, and by nothing that has gone. Once it has met one it
 ; stays with it: to and fro through it, each time by another place in it,
@@ -50,7 +50,7 @@
 	;how fast it may go, and through a section, slowing to that from so far
 	;off, a metre a second more a metre; how long between bites, or as long as it takes to
 	;fly as far as one reaches, and how far that is past its edge
-	+hole_fast (n2d 260) +hole_through (n2d 32) +hole_ease (n2d 50) +hole_bite (n2d 0.3) +hole_smash (n2d 15)
+	+hole_fast (n2d 260) +hole_through (n2d 32) +hole_ease (n2d 50) +hole_bite (n2d 1.2) +hole_smash (n2d 15)
 	;a bite that brought fewer than so many has it reach so much further
 	;the next, and the most of that; and with that much it is starved, and
 	;goes for another section, so it is never still in what it has eaten
@@ -63,12 +63,14 @@
 	;the section that is, of its half size; and what share is left of one
 	;as it goes for another, and how much of one there must be for it to be
 	;gone for
-	+hole_passes 22 +hole_swing (n2d 14) +hole_true (n2d 1.2) +hole_truer +double_4 +hole_past (n2d 45)
+	+hole_passes 12 +hole_swing (n2d 14) +hole_true (n2d 1.2) +hole_truer +double_4 +hole_past (n2d 45)
 	+hole_stray (n2d 0.55) +hole_left +double_1/2 +hole_whole +double_1/2
 	;how far off the next may be, and how near is no nearer as it picks one
 	+hole_next (n2d 500) +hole_near (n2d 15)
-	;how near the line it is fired along the box of a section is, to be on it
-	+hole_lock (n2d 15)
+	;how near the line it is fired along the box of a section is, to be on
+	;it, and how far past the first it meets a bigger of that ship may be;
+	;and what share of one is left for it to be there at all
+	+hole_lock (n2d 15) +hole_deep (n2d 100) +hole_scrap (n2d 0.1)
 	;how far off a shot is turned, of its size, and how hard
 	+hole_bends (n2d 40) +hole_turns (n2d 9000))
 
@@ -94,10 +96,10 @@
 	;scraps of one
 	(>= (elem-get pull +pull_big) (* +hole_whole (elem-get pull +pull_built))))
 
-(defun hole-on-line? (pull from to)
-	; (hole-on-line? pull from to) -> :t | :nil
-	;is the line from a place to one through a section's box, +hole_lock
-	;bigger each way
+(defun hole-along (pull from to)
+	; (hole-along pull from to) -> :nil | along
+	;how far along the line from a place to one it meets a section's box,
+	;+hole_lock bigger each way, 0 to 1, or :nil if it does not
 	(enum-bind +pull pull at big lo hi frame)
 	(defq a (frame-in from frame) d (nums-sub (frame-in to frame) a) in +double_0 out +double_1)
 	(each (lambda (p v l h)
@@ -108,7 +110,7 @@
 					(setq in (max in (min t0 t1)) out (min out (max t0 t1))))
 				((not (< l p h)) (setq out +double_-1))))
 		a d lo hi)
-	(<= in out))
+	(if (<= in out) in))
 
 (defclass Hole (at vel) :nil
 	; (Hole at vel) -> hole
@@ -137,15 +139,33 @@
 
 	(defmethod :locks (pulls from to)
 		; (. hole :locks pulls from to) -> :t | :nil
-		;as it is fired: what it goes for is the biggest section there is, most
-		;of it standing, on
-		;the line from a place to one, or no further than +hole_lock from
-		;it; or if there is none, straight there, pulled by nothing till then
-		(defq best +double_0 goal :nil)
+		;as it is fired: what it goes for is of the first ship there is on the
+		;line from a place to one, or no further than +hole_lock from it, and
+		;never what is behind that, however big: the biggest section of it,
+		;most of it standing, met by +hole_deep past the first, so not a
+		;collar with a hull behind it; if only what is left of some is, the
+		;nearest of that ship that is whole. If there is none, straight
+		;there, pulled by nothing till then
+		(defq met (list) far (max +double_1 (vec-dist from to)))
 		(each (lambda (pull)
-				(and (> (elem-get pull +pull_big) best) (hole-whole? pull) (hole-on-line? pull from to)
-					(setq best (elem-get pull +pull_big) goal pull)))
+				(and (>= (elem-get pull +pull_big) (* +hole_scrap (elem-get pull +pull_built))) (defq along (hole-along pull from to))
+					(push met (list (* along far) pull))))
 			pulls)
+		(defq goal :nil)
+		;the ships there are on it, the nearest first, till one has a whole one
+		(while (and (not goal) (nempty? met))
+			(defq first_in (reduce (# (min %0 (first %1))) met far) ship (some (# (if (= (first %0) first_in) (elem-get (second %0) +pull_ship))) met)
+				of_it (# (= (elem-get %0 +pull_ship) ship)) at (nums-add from (nums-scale (nums-sub to from) (/ first_in far))) best +double_0 near +hole_next)
+			(each (lambda ((along pull))
+					(and (of_it pull) (hole-whole? pull) (<= along (+ first_in +hole_deep)) (> (elem-get pull +pull_big) best)
+						(setq best (elem-get pull +pull_big) goal pull)))
+				met)
+			(unless goal
+				(each (lambda (pull)
+						(and (of_it pull) (hole-whole? pull) (< (defq off (vec-dist at (elem-get pull +pull_at))) near)
+							(setq near off goal pull)))
+					pulls))
+			(setq met (filter (# (not (of_it (second %0)))) met)))
 		(cond
 			(goal (. this :for goal) :t)
 			(:t (def this :clear (vec-dist to (get :at this))) :nil)))
