@@ -80,10 +80,16 @@ their compartments, and what is hit opens there and shows what is inside.
   and it keeps you clear of what stands; and manual. The field is
   all within 600 m, `+field_far`, `field.inc`, of what yet stands, the
   station and each ship, and of the way between them: at its edge you are
-  brought back in, in every mode, and what drifts over it goes to dust. It closes in as ships go.
+  brought back in, in every mode, and what drifts over it has gone Dutchman, and is
+  dust. It closes in as ships go.
 
-* The name typed is the seed: the planet, its weather, the ships' names and
-  their compartments are its. The slider is the time of day. Where you are is
+* The name typed is the seed: the planet, its weather, the fleet, its ships'
+  names and their compartments are its. `home fleet` is the first battle there
+  was; any other name has one of eight contingents, `*contingents*` in
+  `ships.inc`, two to five corvettes docked and one to four bigger ships that
+  stand off, each where the name puts it, clear of the ring and the others,
+  `(fleet-of name)`. With no carrier the enemy's fighters come from over the
+  first of those. The slider is the time of day. Where you are is
   kept, and is where you start the next time.
 
 ## What is in it
