@@ -38,7 +38,7 @@
 ;how thick a blast door is, half how deep the corvette's forward hull, and
 ;how far a missile's blast reaches and twice that, metres; and how many
 ;frames a second
-(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_14 (n2d 14) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_50 (n2d 50) +tfl_0.4 (n2d 0.4) +tfl_120 (n2d 120) +tfl_rate (n2d 60) +tfl_300 (n2d 300) +tfl_1000 (n2d 1000))
+(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_14 (n2d 14) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_50 (n2d 50) +tfl_0.4 (n2d 0.4) +tfl_100 (n2d 100) +tfl_0.7 (n2d 0.7) +tfl_120 (n2d 120) +tfl_rate (n2d 60) +tfl_300 (n2d 300) +tfl_1000 (n2d 1000))
 
 ;a block of hull, of any size, is all there: of each kind of leaf as
 ;much as the face it is of, every leaf within the hull and its collar, a
@@ -57,7 +57,7 @@
 		(filter (# (eql (elem-get %0 +built_name) name)) leaves) +double_0))
 (each (lambda ((name ni nj wide deep long decks more))
 		(defq block (block-make ni nj wide deep long +double_1/2 decks +double_2 more +kind_windows '(2 1 1) '(2 1 1))
-			cut (/ (* +double_2 wide) (n2d nj)) floors (+ (length decks) 3) x0 (const (n2d 100)) storeys (block-storeys block x0 +double_1)
+			cut (/ (* +double_2 wide) (n2d nj)) floors (+ (length decks) 3) x0 +tfl_100 storeys (block-storeys block x0 +double_1)
 			leaves (tfl-leaves storeys) same (# (< (abs (- %0 %1)) tfl_near))
 			lo (doubles x0 (neg more) (- (neg wide) more)) hi (doubles (+ x0 long) (+ (* +double_2 deep) more) (+ wide more)))
 		(assert-true (cat name ": its sides whole") (same (tfl-area leaves :side 0 1) (* +double_2 long (- (* +double_2 deep) (* +double_2 cut)))))
@@ -284,15 +284,15 @@
 (defun tfl-battery (type clear)
 	; (tfl-battery type clear) -> battery
 	(battery-new type (doubles +double_10 +double_2 (const (n2d -30))) (battery-facing (vec-norm (doubles +double_1 +double_2 +double_0))) clear (tfl-free +lift_least)))
-(defq tfl_at (doubles (const (n2d 100)) (const (n2d -40)) (const (n2d 250))) tfl_turn (quat-unit (doubles +double_1 +double_1/2 (const (n2d -0.3)) +double_1/5)))
+(defq tfl_at (doubles +tfl_100 (const (n2d -40)) (const (n2d 250))) tfl_turn (quat-unit (doubles +double_1 +double_1/2 (const (n2d -0.3)) +double_1/5)))
 (each! (lambda ()
 		(defq type (!) b (tfl-battery type (tfl-free +lift_least)))
-		(elem-set b +battery_yaw (const (n2d 0.7)))
+		(elem-set b +battery_yaw +tfl_0.7)
 		(elem-set b +battery_lift +tfl_0.4)
 		(defq rig (Rig (bones-make (list (list :mount :nil tfl_0)
 			(list :house :mount (nums-scale +battery_y (* +tub_high (elem-get (elem-get +gun_types type) +gun_type_scale))))
 			(list :guns :house (battery-axle type))))))
-		(.-> rig (:turn :mount (elem-get b +battery_mount)) (:turn :house (quat-axis-angle +rig_up (const (n2d 0.7))))
+		(.-> rig (:turn :mount (elem-get b +battery_mount)) (:turn :house (quat-axis-angle +rig_up +tfl_0.7))
 			(:turn :guns (quat-axis-angle +rig_right +tfl_0.4))
 			(:pose (nums-add tfl_at (quat-vec3-rot tfl_turn (elem-get b +battery_at))) tfl_turn))
 		(defq muzzles (battery-muzzles b tfl_at tfl_turn) insts (battery-insts (list :nil b) tfl_at tfl_turn))
@@ -685,6 +685,16 @@
 (assert-eq "no patch, none asked for" 0 (length (tfl_tore_rung +rung_patch)))
 (defq tfl_tore (tfl-tear +double_0 +double_10 +double_10 2))
 (assert-true (cat "patches nearer, no more than asked, " (str tfl_tore)) (and (< 0 tfl_tore 4) (< 0 (length (tfl_tore_rung +rung_patch)) 3)))
+;a patch loose, wall and floor, is met by boxes that fit it, all of them
+;in the one it had, and no more than seven tenths of that
+(defq tfl_tore_world (get :world tfl_torn) tfl_leg_share (map (lambda (thing)
+	(defq collide (. tfl_tore_world :collide))
+	(list (length (. collide :bodies thing)) (/ (reduce (# (+ %0 (* +double_8 (reduce (const *) (rest (. collide :bound %1)))))) (. collide :bodies thing) +double_0)
+			(reduce (const *) (elem-get (elem-get (get :recs tfl_torn) thing) +rec_dims)))
+		(progn (bind '(lo hi) (. tfl_tore_world :aabb thing)) (every (const <=) (nums-sub hi lo) (elem-get (elem-get (get :recs tfl_torn) thing) +rec_dims)))))
+	(tfl_tore_rung +rung_patch)))
+(assert-true (cat "a patch loose of boxes that fit it " (str (map (# (list (first %0) (n2i (* (second %0) +tfl_100)))) tfl_leg_share)))
+	(and (some (# (> (first %0) 1)) tfl_leg_share) (every (# (or (= (first %0) 1) (< (second %0) +tfl_0.7))) tfl_leg_share) (every (const third) tfl_leg_share)))
 (times (inc (length (get :masses tfl_torn))) (. tfl_torn :stood))
 (assert-true "and they stand no more" (< (. tfl_torn :stood) tfl_tore_stood))
 ;what stands of a section torn, by the boxes its world has, each in the

@@ -110,7 +110,10 @@
 ;the least it is taken to lean; and what the columns of boxes kept of a
 ;mass are kept by, its number times +aim_masses and a section's, or from
 ;+aim_storeys its storeys' and each storey's sections', (wreck-aim-cols)
-(defq +aim_past 32 +aim_skip (n2d 0.01) +aim_flat (/ +double_1 (n2d 1000000000)) +aim_masses 0x100000000 +aim_storeys 0x80000000 +aim_small (n2d 2.5) +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
+(defq ;a patch loose is of more boxes than one if those are no more than so
+	;much of it
+	+leg_waste (n2d 0.7)
+	+aim_past 32 +aim_skip (n2d 0.01) +aim_flat (/ +double_1 (n2d 1000000000)) +aim_masses 0x100000000 +aim_storeys 0x80000000 +aim_small (n2d 2.5) +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
 	;more masses than any wreck has, for (:take_loose)
 	+kin_most 4096
 	;how many steps till what drifts is looked at again, (wreck-strayed)
@@ -684,10 +687,43 @@
 	;loose is not slowed, never comes to rest, and drifts on
 	(nor (get :floor this) (get :pull this) (some (# (/= %0 +double_0)) (get :gravity this))))
 
+(defun wreck-legs (this rec)
+	; (wreck-legs this rec) -> (box ...)
+	;the boxes, (lo hi), as it was built, a patch of a storey is of, one of
+	;its walls along each face and one of its floor, if it is not filled
+	;well by the one round it all, +leg_waste; else none
+	(defq slot (elem-get rec +rec_slot) d (elem-get slot +whole_det) mass (elem-get (get :masses this) d) lohi (elem-get (elem-get (get :details this) d) +det_lohi)
+		ni (elem-get mass +mass_ni) nj (elem-get mass +mass_nj) perim (elem-get mass +mass_perim) walls (* perim (elem-get mass +mass_floors))
+		;the walls along z1, x1, z0 and x0, as (wreck-wall-bay) has them, and
+		;the floor
+		faces (list (list) (list) (list) (list) (list)) ends (list ni (+ ni nj) (+ ni ni nj) perim))
+	(each (lambda (p)
+			(push (elem-get faces (if (< p walls) (progn (defq k (% p perim)) (some (# (if (< k %0) (!))) ends)) 4)) p))
+		(elem-get slot +whole_parts))
+	(defq boxes (map (# (wreck-box lohi %0)) (filter (const nempty?) faces)) size (lambda ((lo hi)) (reduce (const *) (nums-sub hi lo))))
+	(if (and (> (length boxes) 1) (< (reduce (# (+ %0 (size %1))) boxes +double_0) (* (reduce (const *) (elem-get rec +rec_dims)) +leg_waste))) boxes '()))
+
+(defun wreck-legged (this thing rec)
+	; (wreck-legged this thing rec)
+	;a patch come loose, one box till now, of the few that fit it,
+	;(wreck-legs), if those are less: what flies through where there is
+	;none of it goes by, and what hits an end of it turns it
+	(defq world (get :world this))
+	(when (. world :body thing)
+		(when (nempty? (defq boxes (wreck-legs this rec)))
+			(defq mid (elem-get rec +rec_origin))
+			(. world :shape thing :nil)
+			(each (lambda ((lo hi))
+					(bind '(hx hy hz) (nums-scale (nums-sub hi lo) (* +double_1/2 +shrink)))
+					(. world :part thing (list :box hx hy hz) :nil (nums-sub (nums-scale (nums-add lo hi) +double_1/2) mid)))
+				boxes))))
+
 (defun wreck-loosen (this thing rec)
 	; (wreck-loosen this thing rec)
 	;a thing one of those that move, as fast as it goes: what the wreck
-	;pulls it by, and what it meets to turn it
+	;pulls it by, and what it meets to turn it; a patch by boxes that fit
+	;it, (wreck-legged)
+	(if (= (first rec) +rung_patch) (wreck-legged this thing rec))
 	(defq mover (. (get :world this) :mover))
 	(. mover :set thing :accel (get :gravity this) :bounce +bounce :grind +grind :gyre +gyre :drag (if (wreck-weightless? this) +double_0 +drag))
 	(elem-set rec +rec_state :moving)
@@ -1712,7 +1748,7 @@
 					(wreck-unrubble this rec))
 				(:t (bind '(p q) (wreck-pose mover thing rec))
 					(each (lambda ((key src &)) (give key (wreck-place src p q))) (wreck-groups this rec))))
-			(def world :bodied (dec (get :bodied world)))
+			(def world :bodied (- (get :bodied world) (length (. collide :bodies thing))))
 			(. collide :detach thing)
 			(elem-set bodies thing :nil)
 			(task-slice))
@@ -1949,7 +1985,7 @@
 		(unless (eql (elem-get rec +rec_state) :falling)
 			(wreck-went this h)
 			(elem-set rec +rec_state :falling)
-			(def world :bodied (dec (get :bodied world)))
+			(def world :bodied (- (get :bodied world) (length (. collide :bodies h))))
 			(. collide :detach h)
 			(elem-set bodies h :nil))))
 	(elem-set det1 +det_rows (map (# (if (< (!) low) :t %0)) rows))

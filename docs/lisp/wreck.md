@@ -218,6 +218,13 @@ stands further off whole: from `near` to `mid` patches of a storey, `few` at
 most, and from `mid` to `far` one storey. Each is one thing till it breaks, so
 a great deal of a wreck comes away for little.
 
+* What is torn off is met by boxes that fit it: a patch of wall and floor is
+  an L, or three sides of a corner, and the one box round it is half air or
+  more. As it comes loose it is given one for its walls along each face and
+  one for its floor, `(wreck-legs)`, `(. world :part)` of an offset, if
+  those are less, so what flies through the corner of it goes by, and what
+  hits an end of it turns it.
+
 `(. wreck :shelter ds)` says which of its masses, by number, neither of them
 breaks, till it is said again: what is behind a shield, with the rest of the
 wreck open beside it.

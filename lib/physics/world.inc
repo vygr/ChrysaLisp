@@ -248,12 +248,16 @@
 	(defmethod :shape (thing shape &optional scale)
 		; (. physics :shape thing shape [scale]) -> physics
 		;a thing of another shape from now, its mesh come, or as big as scale,
-		;as it was if not said; its body made again of it, what it senses kept
+		;as it was if not said; its body made again of it, what it senses
+		;kept; or of none, :nil, its parts, (:part), all there is of it
 		(defq form (elem-get (get :forms this) thing))
 		(elem-set form +form_shape shape)
 		(if scale (elem-set form +form_scale scale))
 		(if (defq body (elem-get (get :bodies this) thing)) (. (get :collide this) :remove body))
-		(physics-body this thing)
+		(cond
+			(shape (physics-body this thing))
+			(body (def this :bodied (dec (get :bodied this)))
+				(elem-set (get :bodies this) thing :nil)))
 		this)
 
 	(defmethod :follow (thing q)
@@ -596,7 +600,9 @@
 
 	(defmethod :aabb (thing)
 		; (. physics :aabb thing) -> (lo hi)
-		(. (get :collide this) :aabb (elem-get (get :bodies this) thing)))
+		;its body's, or of a thing of none all its parts'
+		(defq collide (get :collide this))
+		(if (defq body (elem-get (get :bodies this) thing)) (. collide :aabb body) (. collide :aabb_owner thing)))
 
 	(defmethod :near (p r &optional mask)
 		; (. physics :near p r [mask]) -> ((thing depth way) ...)
