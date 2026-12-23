@@ -5,6 +5,7 @@
 (import "apps/demos/fleet/block.inc")
 (import "apps/demos/fleet/hull_wreck.inc")
 (import "apps/demos/fleet/fighters.inc")
+(import "apps/demos/fleet/bomb.inc")
 (import "lib/motion/iframe.inc")
 (import "apps/demos/fleet/hulls.inc")
 (import "apps/demos/fleet/section.inc")
@@ -35,7 +36,7 @@
 ;how thick a blast door is, half how deep the corvette's forward hull, and
 ;how far a missile's blast reaches and twice that, metres; and how many
 ;frames a second
-(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_rate (n2d 60))
+(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_rate (n2d 60) +tfl_300 (n2d 300))
 
 ;a block of hull, of any size, is all there: of each kind of leaf as
 ;much as the face it is of, every leaf within the hull and its collar, a
@@ -631,7 +632,7 @@
 	(elem-set b +battery_tracking :t)
 	(elem-set b +battery_until (const (n2d 1000)))
 	(times n
-		(battery-step b tfl_0 (quat-unity) tfl_dt (* (n2d (!)) tfl_dt) target +station_z vel (const (n2d 300)))
+		(battery-step b tfl_0 (quat-unity) tfl_dt (* (n2d (!)) tfl_dt) target +station_z vel +tfl_300)
 		(if (elem-get b +battery_firing) (++ shots))
 		;its mark at the target itself, not by it
 		(elem-set b +battery_mark tfl_0))
@@ -640,7 +641,7 @@
 (each (lambda (vel what)
 		(bind '(b shots) (tfl-track tfl_target vel 600))
 		(bind '(from way) (first (battery-muzzles b tfl_0 (quat-unity))))
-		(defq to (nums-add tfl_target (nums-scale vel (/ (vec-dist tfl_target from) (const (n2d 300))))))
+		(defq to (nums-add tfl_target (nums-scale vel (/ (vec-dist tfl_target from) +tfl_300))))
 		(assert-true (cat "its guns on " what) (> (nums-dot way (vec-norm (nums-sub to from))) (const (n2d 0.9995))))
 		(assert-true "and fired" (> shots 0)))
 	(list tfl_0 tfl_vel) '("what stands" "where what moves will be"))
@@ -654,6 +655,58 @@
 (defq tfl_kept (iframe-read tfl_kept (iframe-outlines tfl_kept (list))))
 (assert-list-eq "its masses and its leaves" (most tfl_made) (most tfl_kept))
 (assert-list-eq "and its joints" (map (# (length (. %0 :tolist))) (third tfl_made)) (map (# (length (. %0 :tolist))) (third tfl_kept)))
+
+;the bomb: thrown at a corvette, through it, slowed, and back; with none
+;to pull it, straight on till it has burnt away; a shot by it turned
+;toward it as fast as it was, one far off not, one at it gone in; hungry,
+;it goes for the section that pulls the most, then another
+(defun tfl-hole (pulls secs)
+	; (tfl-hole pulls secs) -> (hole state least far)
+	(defq hole (Hole (frame-out (doubles (const (n2d 60)) +double_0 (const (n2d -300))) *vessel_own*) (quat-vec3-rot (second *vessel_own*) (doubles +double_0 +double_0 (const (n2d 150)))))
+		state :flies t 0 passes 0 was +double_-1)
+	(while (and (nql state :gone) (< t (* secs 60)))
+		(setq state (. hole :step (const (/ +double_1 (n2d 60))) pulls))
+		(if (< (* was (defq now (third (frame-in (get :at hole) *vessel_own*)))) +double_0) (++ passes))
+		(setq was now)
+		(++ t))
+	(list hole state passes t))
+(defq tfl_pulls (map (# (hole-pull (section-box %0) *vessel_own* 0 (!))) (corvette-sections 1)))
+(bind '(tfl_hole tfl_state tfl_passes &ignore) (tfl-hole tfl_pulls 20))
+(assert-true "the bomb through a small ship and back" (>= tfl_passes 2))
+(assert-true "slowed in it, and still there" (and (. tfl_hole :within tfl_pulls (const (n2d 200))) (< (get :size tfl_hole) +hole_first)))
+(bind '(tfl_hole tfl_state tfl_passes tfl_ticks) (tfl-hole '() 60))
+(assert-true "with nothing to pull it, on and away" (and (eql tfl_state :gone) (= tfl_passes 1) (< 600 tfl_ticks 2400)))
+(defq tfl_hole (Hole (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)) tfl_fast (const (n2d 900)) tfl_shot (doubles tfl_fast +double_0 +double_0)
+	tfl_bent (. tfl_hole :bend (doubles +double_0 +double_10 +double_0) tfl_shot +double_1/20))
+(assert-true "a shot by it turned to it, as fast" (and (< (second tfl_bent) +double_-1) (< (abs (- (vec-length tfl_bent) tfl_fast)) tfl_near)))
+(assert-list-eq "one far off not, one at it in" '(:nil :in)
+	(map (# (. tfl_hole :bend (doubles +double_0 (n2d %0) +double_0) tfl_shot +double_1/20)) '(1000 2)))
+(defq tfl_goals (list))
+(times 24 (. tfl_hole :bitten tfl_pulls) (and (defq goal (get :goal tfl_hole)) (nql goal (last tfl_goals)) (push tfl_goals goal)))
+(assert-true "hungry, it goes for one section, then others" (and (> (length tfl_goals) 2) (some! (# (nql %0 (last tfl_goals))) (list tfl_goals) :t 0 -2)))
+;at rest between two that pull it as hard, it goes for one
+(defq tfl_hole (Hole (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0))
+	tfl_even (map (# (hole-pull (list (doubles (n2d (- %0 10)) +double_-10 +double_-10) (doubles (n2d (+ %0 10)) +double_10 +double_10))
+		(list (doubles +double_0 +double_0 +double_0) (quat-unity)) 0 (!))) '(-80 80)))
+(times 120 (. tfl_hole :step +double_1/20 tfl_even))
+(assert-true "at rest between two sections it goes for one" (and (get :goal tfl_hole) (> (abs (first (get :at tfl_hole))) (const (n2d 50)))))
+;off the spindle, the hub and the stalk, never through; past them, or on
+;its way out, as it was
+(defq tfl_in (doubles +double_-10 +double_0 +double_5) tfl_off (doubles +double_10 +double_0 +double_5) tfl_axis (const (doubles +double_0 +double_0 +double_1)))
+(each (lambda ((far up vel out))
+		(assert-true (cat "thrown off the station's middle, at " (str far) " " (str up)) (every (const =) out
+			(station-throws (doubles (n2d far) +double_0 (n2d up)) vel +double_3 tfl_axis))))
+	(list (list 44 200 tfl_in tfl_off) (list 100 20 tfl_in tfl_off) (list 40 -9000 tfl_in tfl_off) (list 44 200 tfl_off tfl_off)
+		(list 100 200 tfl_in tfl_in) (list 20 400 tfl_in tfl_in)))
+;a hole at a corvette's middle, two seconds: it eats, but no pod
+(defq hull (. (. (Hull-wreck :nil '("" "") 2000 0) :shots +tfl_20) :build (vessel-tree (corvette-sections 1))) tfl_whole (. hull :standing 1) tfl_eaten 0
+	at (nums-scale (apply (const nums-add) (section-box (second (corvette-sections 1)))) +double_1/2))
+(assert-eq "all of a section stands, as built" (. hull :parts 1) tfl_whole)
+(times 40
+	(if (= (% (!) 10) 0) (. hull :blast at (const (n2d 14))))
+	(setq tfl_eaten (+ tfl_eaten (. hull :swallow at +double_5 +tfl_300 (const (n2d 48)) +double_1/20)))
+	(. hull :step +double_1/20 (* (n2d (!)) +double_1/20)))
+(assert-true "what is loose drawn in and eaten" (and (> tfl_eaten 10) (< (. hull :standing 1) tfl_whole)))
 
 ;the fighters: one stood in each mouth of a carrier's hangars, where the
 ;next flies from

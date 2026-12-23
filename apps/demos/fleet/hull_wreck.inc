@@ -81,6 +81,13 @@
 		;frame, taken, or the fighters' pods: how many
 		(. this :take p +cell_near (if pods +pod_keys +cell_keys)))
 
+	(defmethod :swallow (p size far k dt)
+		; (. hull :swallow p size far k dt) -> num
+		;what is loose drawn in to a hole at a place in its frame,
+		;(:draw_in), but the fighters' pods, of what it can not eat: how
+		;many it ate
+		(. this :draw_in p size far k dt +pod_keys))
+
 	(defmethod :leaf_verts (key)
 		(if (defq k (find key +turret_leaves)) (elem-get *turret_mesh_corners* k)))
 
@@ -90,6 +97,19 @@
 		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
 		(defq walls (length wcells))
 		(/= (if (< p walls) (elem-get wcells p) (elem-get bcells (- p walls))) -1))
+
+	(defmethod :standing (d)
+		; (. hull :standing d) -> num
+		;how many parts of section d stand
+		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
+		(reduce (# (if (= %1 -1) %0 (inc %0))) bcells (reduce (# (if (= %1 -1) %0 (inc %0))) wcells 0)))
+
+	(defmethod :parts (d)
+		; (. hull :parts d) -> num
+		;how many parts section d has as it is built
+		(defq secs (elem-get (elem-get (get :details this) d) +det_secs) n 0)
+		(times (/ (length secs) +sec_size) (if (/= (elem-get secs (+ (* (!) +sec_size) +sec_leaves)) 0) (++ n)))
+		n)
 
 	(defmethod :through? ()
 		; (. hull :through?) -> :t | :nil

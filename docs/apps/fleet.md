@@ -21,7 +21,16 @@ their compartments, and what is hit opens there and shows what is inside.
   missile. The sight goes to what is under it, and the shots meet there. A
   bar at each side of the view is what is left of the guns' and the
   missiles' charge. The one between them is the black hole bomb's, filled by
-  the energy cells you gather; the bomb itself is not built yet.
+  the energy cells you gather, twenty of them.
+
+* `B`, once that is full, charges the bomb, seven seconds, and it goes at
+  what is then under the sight, so stay on it. It is a small black hole, one
+  out at once. It goes through a small ship, turns under the pull of what is
+  left and comes back; in a big one it stays, and eats it from the inside, a
+  section at a time. It grows and cools as it eats, burns away, and goes off
+  as the last of it goes. Shots that pass it go round it. All it can not eat
+  is a fighter's pod, and all it can not go through the station's spindle,
+  its hub and the stalk.
 
 * The modes: auto, the autopilot flies round the station; semi-auto, you fly
   and it keeps you clear of what stands; and manual. The battle goes 3 km out
@@ -105,7 +114,8 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
 On an M4, in a window 1280 across, the whole of the fleet and 19 fighters are
 58 to 60 frames a second, 4 samples a pixel, each frame 9 ms of the CPU's
 time and 11 ms of the GPU's. Three missiles gone off at once in the capital
-ship, with some 120 pieces moving, are 50.
+ship, with some 120 pieces moving, are 50. The bomb eating it is 40 to 44, half
+a millisecond of that the bomb's own.
 
 Its parts are tested by `tests/math/test_fleet.lisp`: that each ship is whole,
 what each hit takes, what holds what, and half a minute of the fighters'

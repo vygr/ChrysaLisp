@@ -9,12 +9,14 @@
 ; lib/gpu/shaders/planet.shader, its middle from the eye in its radii,
 ; its pole, and the way out at its longitude 0, as it spins, and its
 ; map, apps/demos/fleet/planet_bake.shader; and the beanstalk over the
-; planet and the sky, apps/demos/fleet/stalk.shader.
+; planet and the sky, apps/demos/fleet/stalk.shader; all of it bent round
+; the black hole bomb, apps/demos/fleet/hole_bend.shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/space_sky_map.shader")
 (import "lib/gpu/shaders/planet.shader")
 (import "apps/demos/fleet/stalk.shader")
+(import "apps/demos/fleet/hole_bend.shader")
 
 ;the eye's ways, the way to the sun, and the planet
 (definput :vec3 forward right up sun planet pole meridian)
@@ -35,6 +37,8 @@
 (definput :vec2 stalk_span stalk_size)
 (definput :float stalk_clock)
 (definput :vec2 stalk_move stalk_hole)
+;the black hole bomb, the way to it and how wide its ring is seen
+(definput :vec4 hole)
 
 (defvarying :vec2 screen)
 
@@ -44,7 +48,7 @@
 	;the planet where the way meets it, hazed by its air toward its edge,
 	;else the sky, deep space under all of it, the sun as much as it is seen
 	;past the planet and as its air leaves it, and the air round the edge
-	(defq d (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up)))
+	(defq d (hole_bend (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up))) hole)
 		t (planet_meet d planet))
 	(defq stalk (stalk_seen d stalk_at stalk_way stalk_span stalk_size planet sun t stalk_hole)
 		lights (stalk_lights d stalk_at stalk_way stalk_span stalk_size planet sun t stalk_clock stalk_move stalk_hole))

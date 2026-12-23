@@ -179,6 +179,17 @@
 	;the parts' meshes, in the order (station-parts) numbers them
 	(list (station-spindle) (station-hub)))
 
+(defun station-throws (at vel size axis)
+	; (station-throws at vel size axis) -> vel
+	;what flies at a place, so big, at the spindle, the hub or the stalk,
+	;which nothing goes through: its velocity thrown back off their side if
+	;it goes in, else as it was; axis the way of the station's z
+	(defq up (nums-dot at axis) out (nums-sub at (nums-scale axis up)) far (vec-length out)
+		wide (+ size (if (< (abs up) (+ +hub_half size)) +hub_radius +spindle_radius)))
+	(if (and (< up +core_top) (< +double_0 far wide) (< (defq in (/ (nums-dot vel out) far)) +double_0))
+		(nums-sub vel (nums-scale out (/ (* +double_2 in) far)))
+		vel))
+
 (defun station-turned (frame a &optional out)
 	; (station-turned frame a [out]) -> mat4
 	;the station's frame, (x y z) the ways of its axes in the world, turned
