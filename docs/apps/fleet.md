@@ -77,8 +77,10 @@ their compartments, and what is hit opens there and shows what is inside.
   nearer you is not, and hides it.
 
 * The modes: auto, the autopilot flies round the station; semi-auto, you fly
-  and it keeps you clear of what stands; and manual. The battle goes 3 km out
-  from the station, where you are brought round.
+  and it keeps you clear of what stands; and manual. The field is
+  all within 600 m, `+field_far`, `field.inc`, of what yet stands, the
+  station and each ship, and of the way between them: at its edge you are
+  brought back in, in every mode, and what drifts over it goes to dust. It closes in as ships go.
 
 * The name typed is the seed: the planet, its weather, the ships' names and
   their compartments are its. The slider is the time of day. Where you are is
@@ -128,9 +130,9 @@ their compartments, and what is hit opens there and shows what is inside.
   are drawn at 60 frames a second, less `(shield-owed)`, what is open to you
   and not hit yet. So a zone is of 3,000 to 9,000 parts: a ship of more is cut
   along its length, `*ship_splits*`, and `(. wreck :shelter)` holds the sections
-  still shielded. A part adrift that you have left behind and not had in
-  view for half a minute is let go of, `(. adrift :lost?)`, or it would keep
-  room no one can get back. The ripples, eight at once, are drawn with the
+  still shielded. A part adrift goes out the
+  faster, and goes to dust once it is out of the field, so it keeps no room for
+  long. The ripples, eight at once, are drawn with the
   bomb's lens, `ripple.shader` in `hole_frame.shader`, so only the GPU has them.
 
 * **Big things meet**, `shove.inc`: ships, what has come away from one, and

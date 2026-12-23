@@ -68,14 +68,11 @@
 (while (and (> tfo_left 0) (not (. tfo_off :steady +double_1/20))) (. tfo_off :step +double_1/20) (setq tfo_left (dec tfo_left)))
 (assert-true "it goes on a little, turned, and is still in time" (and (> tfo_left 0) (> (first (get :at tfo_off)) +double_1) (> (abs (nums-dot (get :turn tfo_off) (doubles +double_0 +double_0 +double_1 +double_1))) +double_0)))
 
-;a part come away and left behind: let go of once it has been out of view a
-;while, and is some way off; in view it is kept, however long
+;a part come away: it goes out the faster while in the field, and is to be
+;let go of once it is out of it
 (defq tfv_box (list (doubles +double_-10 +double_-10 +double_-10) (doubles +double_10 +double_10 +double_10))
-	+tfv_off (n2d 400) tfv_lost (lambda (far seen secs)
-		; (tfv_lost far seen secs) -> :t | :nil
-		(defq isle (Adrift 50 7 (list (doubles +double_0 +double_0 +double_0) (quat-unity)) tfv_box 900) lost :nil)
-		(times secs (setq lost (. isle :lost? far seen +double_1)))
-		lost))
-(assert-list-eq "in view kept, out of it a while let go, not at once, nor by you" '(:nil :t :nil :nil)
-	(list (tfv_lost +tfv_off :t 100) (tfv_lost +tfv_off :nil 31) (tfv_lost +tfv_off :nil 10) (tfv_lost (const (n2d 100)) :nil 100)))
-(assert-true "too far to matter let go, in view or not" (tfv_lost (const (n2d 4000)) :t 1))
+	tfv_isle (Adrift 50 7 (list (doubles +double_0 +double_0 +double_0) (quat-unity)) tfv_box 900)
+	tfv_leaves (lambda (far) (. tfv_isle :leaves far (const (doubles +double_1 +double_0 +double_0)) +double_1)))
+(assert-eq "in the field it stays" :nil (tfv_leaves (const (n2d 100))))
+(assert-true "and goes out the faster" (> (first (get :vel tfv_isle)) +double_0))
+(assert-true "out of it, it goes" (tfv_leaves (const (n2d 601))))
