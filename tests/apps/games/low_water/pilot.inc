@@ -3,7 +3,7 @@
 ;a runner who plays by themselves, Green's own smoke test's: along a
 ;sector's routes, at whatever machine is in sight, back to the pumps when
 ;the water is high, and after the last of them, wherever it is
-(import "tests/apps/games/low_water/rooms.inc")
+(import "./rooms.inc")
 (import "apps/games/low_water/game.inc")
 
 (defq +pilot_step (dbl 0.04) +pilot_far (dbl 4.5))
