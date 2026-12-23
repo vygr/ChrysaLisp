@@ -11,6 +11,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/fleet/vessel.inc")
+(import "apps/demos/fleet/craft.inc")
 (import "apps/demos/fleet/turret.inc")
 (import "lib/wreck/wreck.inc")
 
@@ -103,7 +104,7 @@
 	(defmethod :anchors (mass)
 		; (. hull :anchors mass) -> (p ...)
 		;the parts of a section held from outside it: each that touches a
-		;part of another section, (vessel-joints), while one it touches
+		;part of another section, (section-joints), while one it touches
 		;stands, and what is held by what is no part of it, (:build); if
 		;none does, it is cut off, all that is left of it, and of a ship
 		;what is left stands as it is, adrift, but where the ring's turn
@@ -158,7 +159,7 @@
 		(. this :floor :nil +hull_lost)
 		(. this :gravity (if pull +hull_gravity (const (doubles +double_0 +double_0 +double_0))) pull)
 		(when tree
-			(defq joints (vessel-joints tree))
+			(defq joints (third tree))
 			(def this :joints joints :held (map (# (vessel-held tree %0)) (ifn boxes '())) :standing (apply (const nums) (map (# (length (. %0 :tolist))) joints)))
 			(. this :make-tree (first tree) (second tree))
 			;none stands on another, all are held by their joints

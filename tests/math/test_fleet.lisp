@@ -104,7 +104,7 @@
 (defq tfl_spoke_design (elem-get *designs* +ship_spoke) tfl_spoke_tree (vessel-tree (spoke-sections 3)) tfl_spoke_at (spoke-place tfl_frame (spoke-angle 3)))
 (assert-list-eq "a spoke's inner section and outer held from outside it" '((:t :nil :nil) (:nil :nil :t))
 	(map (lambda (box) (map (const nempty?) (vessel-held tfl_spoke_tree box))) (elem-get tfl_spoke_design +design_held)))
-(assert-true "each section of a spoke on the next" (every (# (nempty? (. %0 :tolist))) (vessel-joints tfl_spoke_tree)))
+(assert-true "each section of a spoke on the next" (every (# (nempty? (. %0 :tolist))) (third tfl_spoke_tree)))
 (bind '(tfl_spoke_from tfl_spoke_long) (station-spoke-from))
 (assert-true "a spoke's foot on the ring" (> +double_1/10
 	(vec-dist (frame-out (doubles +double_0 (- +double_2 +ring_radius (neg +ring_half_deep)) +double_0) (vessel-frame tfl_spoke_at))
@@ -327,7 +327,7 @@
 ;by way of those; each its engines' plasma of the engine that burns it,
 ;energy cells in every engine and the engineering hull; and no leaf is
 ;drawn out of its section's box
-(defq tfl_ship (corvette-sections 5) tfl_joints (vessel-joints tfl_tree) tfl_held (list 0) tfl_look (list 0))
+(defq tfl_ship (corvette-sections 5) tfl_joints (third tfl_tree) tfl_held (list 0) tfl_look (list 0))
 (while (nempty? tfl_look)
 	(each (lambda ((& on)) (each (lambda ((e &ignore)) (unless (find e tfl_held) (push tfl_held e) (push tfl_look e))) on))
 		(. (elem-get tfl_joints (pop tfl_look)) :tolist)))
@@ -367,7 +367,7 @@
 ;the hull, as near it as its tub is deep; a mouth to each bell; and as
 ;long as it is wide or more, its nose where its frame starts
 (each (lambda ((name kind bells))
-		(defq design (elem-get *designs* kind) tree (vessel-tree ((elem-get design +design_sections) 1)) joints (vessel-joints tree) reached (list 0) rows (elem-get (elem-get *hosts* kind) +host_guns))
+		(defq design (elem-get *designs* kind) tree (vessel-tree ((elem-get design +design_sections) 1)) joints (third tree) reached (list 0) rows (elem-get (elem-get *hosts* kind) +host_guns))
 		(defq at 0)
 		(while (< at (length reached))
 			(. (elem-get joints (elem-get reached at)) :each (lambda (p ties) (each (# (unless (find (first %0) reached) (push reached (first %0)))) ties)))
@@ -380,7 +380,7 @@
 		(assert-eq (cat name ": its engines' mouths") bells (length ((elem-get design +design_mouths))))
 		(bind '(lo hi) (elem-get design +design_box))
 		(assert-true (cat name ": longer than wide") (> (- (first hi) (first lo)) (- (third hi) (third lo)))))
-	(list (list "corvette" +ship_corvette 4) (list "destroyer" +ship_destroyer 6)))
+	(list (list "corvette" +ship_corvette 4) (list "destroyer" +ship_destroyer 6) (list "carrier" +ship_carrier 8)))
 
 ;the docks: a module held by the core, a clamp's arm and pad through it
 ;alone, the berth by the core's top; each module in its eighth of the

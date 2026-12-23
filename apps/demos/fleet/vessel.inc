@@ -8,7 +8,7 @@
 ;
 ; Its frame: x aft from its nose, y up, z across. A section is a mass of
 ; its own of lib/wreck/, held to those it touches by the parts of each
-; that touch, (vessel-joints), and comes apart from them there: under a
+; that touch, (section-joints), and comes apart from them there: under a
 ; red collar, (vessel-collar), where two run on end to end, along a
 ; pylon, or where a tower stands.
 ;
@@ -260,27 +260,24 @@
 	(apply (const cat) (map (lambda ((runs extras)) (cat (apply (const cat) runs) (if (nempty? extras) (apply (const cat) extras) (doubles))))
 		(vessel-solids sections))))
 
-(defun vessel-tree (sections)
-	; (vessel-tree sections) -> (masses tree)
-	;a vessel's sections, each a mass, its tree made flat, (wreck-tree),
-	;and as each is drawn while it is whole, its leaves that are seen,
-	;joined
-	(defq masses (list) nodes (list) cuts (list) looks (list))
-	(each (lambda (section)
-			(defq id (n2d (inc (!))) storeys (section-nodes section id))
-			(bind '(lo hi) (section-box section))
-			(push masses (list (first lo) (third lo) (first hi) (third hi) (second lo) (second hi) +vessel_kind id))
-			(push nodes (list :mass '() 0 :nil :nil storeys))
-			(push cuts (section-cuts section))
-			(push looks (look-floats (block-look storeys '(0 2)))))
-		sections)
-	(bind '(keys names flat snames) (wreck-tree nodes cuts))
-	(each (# (push %0 (floats) %1)) flat looks)
-	(list masses (list keys names '() flat snames)))
+(defun section-alike? (a b)
+	; (section-alike? a b) -> :t | :nil
+	;are two sections the one thing in two places, their block, their
+	;taper and their extras the very same
+	(every (# (eql (elem-get a %0) (elem-get b %0))) (const `'(,+sect_block ,+sect_scales ,+sect_extras))))
 
-(defun vessel-joints (tree)
-	; (vessel-joints tree) -> (Fmap ...)
-	;of each section of a vessel's tree the parts that touch another
+(defun section-moved (flat by id)
+	; (section-moved flat by id) -> flat
+	;a section's tree so far over and so many sections on: each leaf where
+	;it is, its section's number and place, where it stood in it the same
+	(defq step (fill (floats) +inst_size +float_0))
+	(each (lambda (at v) (elem-set step at (n2f v))) (list +inst_x +inst_y +inst_z +inst_id +inst_v0)
+		(cat by (doubles id (nums-dot by +way_check))))
+	(wreck-tree-moved flat by id step))
+
+(defun section-joints (flat)
+	; (section-joints flat) -> (Fmap ...)
+	;of each section of a vessel, its tree made flat, the parts that touch another
 	;section's, each with those it touches, p -> ((d p) ...), walls then
 	;bays: what holds one section to the next, whatever they are
 	(defq cells (map (lambda ((& & secs & lohi &ignore))
@@ -290,7 +287,7 @@
 					(if (/= (elem-get secs (+ (* p +sec_size) +sec_leaves)) 0)
 						(push out (list p (slice lohi o (+ o +lohi_hi_first)) (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size))))))
 				out)
-			(third (rest (second tree))))
+			flat)
 		boxes (map (lambda (cells)
 			(list (nums-sub (reduce (# (nums-min %0 (second %1))) cells (second (first cells))) (const (doubles +join_reach +join_reach +join_reach)))
 				(nums-add (reduce (# (nums-max %0 (third %1))) cells (third (first cells))) (const (doubles +join_reach +join_reach +join_reach))))) cells)
@@ -316,10 +313,40 @@
 			'() (inc d) (length cells)))
 	joints)
 
+(defun vessel-tree (sections)
+	; (vessel-tree sections) -> (masses tree joints)
+	;a vessel's sections, each a mass, its tree made flat, (wreck-tree),
+	;and as each is drawn while it is whole, its leaves that are seen,
+	;joined; of sections alike, (section-alike?), one made and the rest it
+	;moved. And its joints, (section-joints), which no hit changes, so all
+	;of a design share them
+	(defq masses (list) nodes (list) cuts (list) looks (list) firsts (list) of (list))
+	(each (lambda (section)
+			(defq k (!) id (n2d (inc k)))
+			(bind '(lo hi) (section-box section))
+			(push masses (list (first lo) (third lo) (first hi) (third hi) (second lo) (second hi) +vessel_kind id))
+			(defq m (some (# (if (section-alike? (elem-get sections %0) section) (!))) firsts))
+			(unless m
+				(defq storeys (section-nodes section id))
+				(push nodes (list :mass '() 0 :nil :nil storeys))
+				(push cuts (section-cuts section))
+				(push looks (look-floats (block-look storeys '(0 2))))
+				(setq m (length firsts))
+				(push firsts k))
+			(push of m))
+		sections)
+	(bind '(keys names made snames) (wreck-tree nodes cuts))
+	(each (# (push %0 (floats) %1)) made looks)
+	(defq flat (map (lambda (m)
+			(defq k (!) n (elem-get firsts m))
+			(if (= k n) (elem-get made m)
+				(section-moved (elem-get made m) (nums-sub (elem-get (elem-get sections k) +sect_at) (elem-get (elem-get sections n) +sect_at)) (n2d (- k n))))) of))
+	(list masses (list keys names '() flat snames) (section-joints flat)))
+
 (defun vessel-held (tree (lo hi))
 	; (vessel-held tree (lo hi)) -> ((p ...) ...)
 	;of each section of a vessel's tree the parts that are in a box, as
-	;(vessel-joints) numbers them: what is held by something else there
+	;(section-joints) numbers them: what is held by something else there
 	(map (lambda ((& & secs & lohi &ignore))
 			(defq out (list))
 			(times (/ (length secs) +sec_size)
@@ -334,8 +361,8 @@
 	; (vessel-copy tree) -> tree
 	;a vessel's tree, (vessel-tree), for another alike, what neither
 	;changes shared, (wreck-tree-moved)
-	(bind '(masses (keys names sheets flat snames)) tree)
-	(list masses (list keys names sheets (map (# (wreck-tree-moved %0 (const (doubles +double_0 +double_0 +double_0)) +double_0)) flat) snames)))
+	(bind '(masses (keys names sheets flat snames) joints) tree)
+	(list masses (list keys names sheets (map (# (wreck-tree-moved %0 (const (doubles +double_0 +double_0 +double_0)) +double_0)) flat) snames) joints))
 
 (defun vessel-frame (place)
 	; (vessel-frame place) -> (at turn)
@@ -398,6 +425,6 @@
 		'() 0 n))
 
 ;module
-(export-symbols '(vessel-frame *vessel_own* box-far section-nodes section-scales vessel-section section-box section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-joints vessel-held vessel-copy
+(export-symbols '(vessel-frame *vessel_own* box-far section-nodes section-scales vessel-section section-box section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-held vessel-copy
 	vessel-box vessel-ring vessel-tube vessel-collar vessel-piece vessel-plate))
 (env-pop)

@@ -21,9 +21,10 @@
 ;strips while the power is on: a screen and a strip, which shine, then
 ;gloss white, bare steel, the red of a seat and black; what an energy
 ;cell holds, that shines of itself, on or off its ship; and green, of
-;what grows
+;what grows. And of a fighter, ./craft.inc, its squad's colour, gloss, and
+;the glass of its canopy
 (enums +face 10
-	(enum screen strip white steel red dark cell green))
+	(enum screen strip white steel red dark cell green squad canopy))
 
 ;a block: its bays along and across, how many storeys, half its width and
 ;its depth, its chamfer and how long it is, how thick a wall and a floor,
@@ -260,12 +261,16 @@
 	(enum-bind +block block wide deep long)
 	(list (doubles x0 +double_0 (neg wide)) (doubles (+ x0 long) (* +double_2 deep) wide)))
 
+(defun block-building (block x0 id)
+	; (block-building block x0 id) -> (node ...)
+	;the storeys of a block as a building, from x0 along, of the number id
+	(defq x1 (+ x0 (elem-get block +block_long)))
+	(map! (# (list :storey '() 0 :nil :nil (cat (block-walls block (!) x0 x1 id) (block-bays block (!) x0 id)))) '() 0 (elem-get block +block_floors)))
+
 (defun block-storeys (block x0 id)
 	; (block-storeys block x0 id) -> (node ...)
 	;a block's storeys, from x0 along, of the number id
-	(defq x1 (+ x0 (elem-get block +block_long)) make (elem-get block +block_make))
-	(if make (make block x0 id)
-		(map! (# (list :storey '() 0 :nil :nil (cat (block-walls block (!) x0 x1 id) (block-bays block (!) x0 id)))) '() 0 (elem-get block +block_floors))))
+	((ifn (elem-get block +block_make) block-building) block x0 id))
 
 (defun block-cuts (block x0)
 	; (block-cuts block x0) -> cuts
@@ -313,5 +318,5 @@
 	(map (lambda ((key insts)) (list key (nums-convert (apply (const cat) insts) (floats)))) look))
 
 ;module
-(export-symbols '(+block_key block-leaf block-node block-plate block-long block-box block-leaf-mesh block-make block-make-of block-storeys block-cuts block-seen block-look look-floats))
+(export-symbols '(+block_key block-leaf block-node block-plate block-long block-box block-leaf-mesh block-make block-make-of block-building block-storeys block-cuts block-seen block-look look-floats))
 (env-pop)

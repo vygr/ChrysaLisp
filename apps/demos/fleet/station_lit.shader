@@ -249,6 +249,14 @@
 				tilt (* (/ name_tilt name_edge) (layer_keep (* texel 8.0) foot)))
 			(setq base (mix base white letter) shine (* shine (- 1.0 letter)) seam (* seam (- 1.0 letter)) coat letter
 				n (normalize (- (mix n flat letter) (* (+ (* tu (* read (- wu w0))) (* tv (- wv w0))) tilt)))))
+		((> kind 18.5)
+			;a fighter's canopy: dark glass, the world mirrored in it
+			(setq base (vec3 0.02 0.03 0.04) shine 0.6 seam 0.0 coat 0.0 n flat mirrored 1.0))
+		((> kind 17.5)
+			;its squad's colour, round which of them, under its coat
+			(setq base (cond ((< round 0.5) white) ((< round 1.5) (vec3 0.012)) ((< round 2.5) warning_red)
+					((< round 3.5) (vec3 0.03 0.12 0.6)) ((< round 4.5) (vec3 0.85 0.55 0.02)) (:t (vec3 0.03 0.4 0.08)))
+				shine 0.0 seam 0.0 coat 1.0 n flat))
 		(:t
 			;inside a hull, ./fittings.inc, lit by its strips while its power
 			;is on: a screen, lines of its figures, and a strip, which shine;

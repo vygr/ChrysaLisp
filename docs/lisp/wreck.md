@@ -50,10 +50,12 @@ sized, so a thousand bricks are one mesh.
 	`((key insts) ...)`: fewer instances of the same shapes, drawn till
 	something of it goes, and its leaves from then on.
 
-*	`(wreck-tree-moved flat by id) -> flat`, a mass's flat tree so far over and
-	its instances numbered so much higher, what is the same in both shared:
-	many alike are one made and the rest moved. Moved after what is seen far
-	off and the look while whole are pushed on it, they move with it.
+*	`(wreck-tree-moved flat by id [step]) -> flat`, a mass's flat tree so far
+	over and its instances numbered so much higher, what is the same in both
+	shared: many alike are one made and the rest moved. Moved after what is
+	seen far off and the look while whole are pushed on it, they move with it.
+	An app that keeps other things in an instance gives a `step`, a `floats` an
+	instance long, added to each in place of that.
 
 *	`(wreck-join insts axes) -> insts`, boxes end to end along one of `axes`,
 	0 x, 1 y, 2 z, their own, and alike in all else, made one: for such a

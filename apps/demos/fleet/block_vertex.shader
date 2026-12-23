@@ -55,6 +55,8 @@
 			(if (> kind 8.5) (setq round (* round (:x s))))
 			(if (< (abs (- kind 1.0)) 0.5) (setq round (+ (* port_high (+ row 0.5)) (- (:y l) (* 0.5 (:y whole)))))))
 		(:t (if (> (abs (:y n0)) 0.9) (setq round (:z stood) up (vec3 0.0 0.0 1.0))) (setq kind plain)))
+	;a fighter's squad for its colour, ./craft.inc
+	(if (and (> kind 17.5) (< kind 18.5)) (setq round (:w size)))
 	(setq marks (vec3 along round (+ kind out)))
 	;its face as its taper turns it
 	(defq grow (/ (- s1 s0) (max (:x whole) 0.0001)) nu (/ normal (max whole (vec3 0.0001)))

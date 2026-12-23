@@ -345,5 +345,5 @@
 		(doubles (- (first hi) +fit_strip) y (+ mid (* +fit_strip +double_1/2))) +face_strip id))
 
 ;module
-(export-symbols '(*shapes* +bell_throat +bell_mouth +bell_long *bell_size* fit-keys +fittings +rooms *fit_sizes* +fit_wall +fit_door +fit_door_high +fit_strip +fit_strip_deep +fit_blast +fit_bays fit-deck fit-plate fit-leaf fit-box fit-kind fit-mesh fit-meshes fit-size fit-rooms fit-tower fit-tower-bay fit-bay fit-strip))
+(export-symbols '(*shapes* shape-hexa shape-solid-faces +bell_throat +bell_mouth +bell_long *bell_size* fit-keys +fittings +rooms *fit_sizes* +fit_wall +fit_door +fit_door_high +fit_strip +fit_strip_deep +fit_blast +fit_bays fit-deck fit-plate fit-leaf fit-box fit-kind fit-mesh fit-meshes fit-size fit-rooms fit-tower fit-tower-bay fit-bay fit-strip))
 (env-pop)
