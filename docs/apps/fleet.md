@@ -60,7 +60,8 @@ their compartments, and what is hit opens there and shows what is inside.
   Where one shield of a ship is down and the next is up, nothing past the
   join breaks, by a shot or by the bomb, and what a shot touches says whose
   it is: on an open part it does its harm, however near the next shield is,
-  and the bomb aimed there never picks a part that is shielded, which feeds on what is open and goes
+  and the bomb aimed there never picks a part that is shielded,
+  and is thrown back off one it meets on its way, which feeds on what is open and goes
   on into the next only once that is too. A fighter has none, nor has the stalk.
 
 * The bomb makes no sound till it breaks something, and then it crunches,
@@ -127,7 +128,9 @@ their compartments, and what is hit opens there and shows what is inside.
   are drawn at 60 frames a second, less `(shield-owed)`, what is open to you
   and not hit yet. So a zone is of 3,000 to 9,000 parts: a ship of more is cut
   along its length, `*ship_splits*`, and `(. wreck :shelter)` holds the sections
-  still shielded. The ripples, eight at once, are drawn with the
+  still shielded. A part adrift that you have left behind and not had in
+  view for half a minute is let go of, `(. adrift :lost?)`, or it would keep
+  room no one can get back. The ripples, eight at once, are drawn with the
   bomb's lens, `ripple.shader` in `hole_frame.shader`, so only the GPU has them.
 
 * **Big things meet**, `shove.inc`: ships, what has come away from one, and

@@ -220,11 +220,12 @@
 	;the shields, shield.inc, one a zone, (zone-of): where each one's
 	;generator is, +site, and how many parts it is round, 0 till asked; the
 	;harm of a bolt and of a missile; how far off a hull the bomb meets it, and a
-	;shot is on it; how big a dome is of what it stands
+	;shot is on it, and how often it rings as the bomb is thrown off one,
+	;shield_rang the last time; how big a dome is of what it stands
 	;on, no less and no more, and of how wide that is; how flat it is there, of its size,
 	;how far out it is felt for from, and how much its middle counts against
 	;how high it is; and a flash of it
-	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_fell 0 +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12) +shield_touch +double_2
+	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_fell 0 +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12) +shield_touch +double_2 +shield_rings +double_1/4 shield_rang +double_0
 	+dome_share (n2d 0.02) +dome_least +double_4 +dome_most (n2d 12) +dome_flat (n2d 0.35) +dome_over +double_5 +dome_middle (n2d 0.3) +dome_wide (n2d 0.3)
 	+shield_colour (doubles +double_1 (n2d 0.12) (n2d 0.85))
 	;a ship of too many parts for one: how far aft along it the next's
@@ -390,7 +391,7 @@
 	;an (Adrift), how often a ship hit is looked at for one, (parts-off),
 	;when it next is, of each, and how many of its own size off one is
 	;lost, in your view and out of it
-	isle_blast :nil isles (list) +isle_every (n2d 0.2) isle_next (Fmap 11) +isle_far (n2d 100) +isle_near (n2d 25)
+	isle_blast :nil isles (list) +isle_every (n2d 0.2) isle_next (Fmap 11)
 	;the spokes broken, their sections of the ring let go of, and those
 	;with nothing left at their feet
 	spokes_broken (list) feet_gone (list)
@@ -809,8 +810,8 @@
 			(+ (find +ship_spoke vessels) k))
 		;a section with its shield up is never opened, so its skin is there
 		((defq skin (. hulls :skin_at (quat-vec3-rot station_back at) +shield_touch turn_now))
-			(bind '(n k) skin)
-			(and (vessel-shielded? n k) n))
+			(bind '(n k &ignore) skin)
+			(if (= n -1) (and (ring-shielded? k) (+ (find +ship_spoke vessels) k)) (and (vessel-shielded? n k) n)))
 		((some (lambda (isle)
 				(defq n (get :n isle))
 				(when (find n wrecks_hit)
@@ -1419,14 +1420,16 @@
 (defun isles-step (dt)
 	; (isles-step dt)
 	;the parts come away moved on, each as one; one too far off for its size
-	;to matter, or with nothing of it left, let go of
+	;to matter, or left behind unseen, (. adrift :lost?), let go of, but not
+	;one with a generator on it that is up
 	(each (lambda (isle)
 			(defq n (get :n isle))
 			(when (find n wrecks_hit)
 				(elem-set wreck_frames n (. (. isle :step dt) :frame))
 				(each (# (if (= (elem-get %0 +pull_ship) n) (hole-pull-moved %0 (elem-get wreck_frames n)))) hole_pulls)
 				(bind '(far seen) (loose-look (get :at isle) (get :size isle)))
-				(when (> far (* (get :size isle) (if seen +isle_far +isle_near)))
+				(when (and (. isle :lost? far seen dt)
+						(notany (# (and (= (elem-get %0 +site_vessel) n) (. shields :up? (!)))) shield_sites))
 					(each (# (if (= (elem-get %0 +pull_ship) n) (elem-set %0 +pull_big +double_0))) hole_pulls)
 					(. (. (elem-get wrecks n) :stand_out) :unmesh)
 					(if shoves (. shoves :gone n))
@@ -2255,11 +2258,45 @@
 			:volume loud :pan pan :pitch (rnd-between +crunch_low +crunch_high) :delay (* (n2d (!)) (rnd-unit) +crunch_least)))
 		(setq hole_broke 0 crunch_next (+ seconds (rnd-between +crunch_least +crunch_most)))))
 
+(defun shield-by (at far)
+	; (shield-by at far) -> :nil | (n out)
+	;the vessel, or the part come away from one, whose shield a place is
+	;within so far of, and the way out of it, in the world
+	(cond
+		((and (defq skin (. hulls :skin_at (quat-vec3-rot station_back at) far (* seconds_now +ring_turn)))
+				(if (= (first skin) -1) (ring-shielded? (second skin)) (vessel-shielded? (first skin) (second skin))))
+			(bind '(n k out) skin)
+			(list (if (= n -1) (+ (find +ship_spoke vessels) k) n) (quat-vec3-rot (quat-conj station_back) out)))
+		;a part come away has no skin, but the boxes of its sections
+		((some (lambda (isle)
+				(defq n (get :n isle) frame (elem-get wreck_frames n))
+				(when (find n wrecks_hit)
+					(bind '(k off) (section-near n (defq p (frame-in at frame))))
+					(when (and (< off far) (vessel-shielded? n k))
+						(bind '(lo hi) (elem-get (boxes-of (vessel-kind n)) k))
+						(list n (quat-vec3-rot (second frame) (box-out p lo hi))))))
+			isles))))
+
+(defun hole-thrown (at seconds)
+	; (hole-thrown at seconds)
+	;the bomb thrown back off a shield it meets, (shield-by),
+	;(shield-throws), on its way through or past what is open by it, a
+	;ripple there; not if what it goes for is in one, when it goes to
+	;nothing on it, (hole-step)
+	(when (and (defq pull (get :pull hole)) (not (pull-shielded? pull)) (defq by (shield-by at (+ (get :size hole) +shield_touch))))
+		(bind '(n out) by)
+		(defq vel (get :vel hole) now (shield-throws vel out))
+		(def hole :vel now)
+		(when (and (nql now vel) (>= (abs (- seconds shield_rang)) +shield_rings))
+			(setq shield_rang seconds)
+			(ripple-new n at +ripple_missile seconds))))
+
 (defun hole-step (dt seconds)
 	; (hole-step dt seconds)
 	;the bomb that is out moved on, (. hole :step), biting where it is, and
 	;all that is loose drawn in, (. wreck :swallow), and thrown back off the
-	;station's spindle and hub, (station-throws); how much is left of
+	;station's spindle and hub, (station-throws), and off a shield,
+	;(hole-thrown); how much is left of
 	;two of the sections that pull it looked at; and gone off once it has
 	;burnt away
 	(times 2
@@ -2271,6 +2308,7 @@
 		;what is loose near it, as it was last drawn in
 		near (reduce (# (+ %0 (get :drawn (elem-get wrecks %1)))) wrecks_hit (if (nempty? ring_hit) (get :drawn ring) 0)))
 	(def hole :vel (station-throws at (get :vel hole) (get :size hole) (third station_frame)))
+	(hole-thrown at seconds)
 	(when (eql state :bites)
 		(defq was (length (get :moving loose)))
 		(hole-bite at (. (. hole :bit near) :reach) seconds)

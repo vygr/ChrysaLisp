@@ -43,3 +43,15 @@
 	(list (ball-along (doubles +double_0 +double_3 +double_0) tfs_way tfs_ball +double_2 +tfs_far)
 		(ball-along tfs_from (nums-scale tfs_way +double_-1) tfs_ball +double_2 +tfs_far)
 		(ball-along tfs_from tfs_way tfs_ball +double_2 +double_5)))
+
+;the bomb thrown back off a shield as fast as it came, and let go once it
+;is on its way off
+(defq tfs_out (doubles +double_0 +double_1 +double_0) tfs_in (doubles +double_3 (neg +double_4) +double_0))
+(assert-list-eq "it goes off as it came" (list +double_3 +double_4 +double_0) (map (const identity) (shield-throws tfs_in tfs_out)))
+(assert-list-eq "and is left alone once it goes off" (list +double_3 +double_4 +double_0) (map (const identity) (shield-throws (shield-throws tfs_in tfs_out) tfs_out)))
+;the way out of a box: from what of it is nearest, and in it by the face
+;that is nearest
+(defq tfs_lo (doubles +double_-10 +double_-2 +double_-4) tfs_hi (doubles +double_10 +double_2 +double_4))
+(assert-list-eq "over it, up" (list +double_0 +double_1 +double_0) (map (const identity) (box-out (doubles +double_1 +double_5 +double_1) tfs_lo tfs_hi)))
+(assert-list-eq "in it by its low side, down" (list +double_0 +double_-1 +double_0) (map (const identity) (box-out (doubles +double_1 +double_-1 +double_1) tfs_lo tfs_hi)))
+(assert-list-eq "in it by its far end, that way" (list +double_1 +double_0 +double_0) (map (const identity) (box-out (doubles +double_9 +double_0 +double_0) tfs_lo tfs_hi)))

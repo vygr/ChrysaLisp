@@ -95,7 +95,8 @@
 	(defq hull_of (lambda (solids &optional deep) (Hull solids deep (if hulls_bake (hulls_bake solids deep))))
 		still (Hulls +hulls_cell) turning (Hulls +hulls_cell) gone (Hulls +hulls_cell) sections (list) skins (list) made (list)
 		;of what is still and of what turns, by its id, which vessel's
-		;section it is, (n k), :nil one of the station's own
+		;section it is, (n k), or -1 and which of the ring's, :nil the rest of
+		;the station's own
 		still_of (Fmap 101) turning_of (Fmap 101)
 		hulls (map (# (hull_of (mesh-solids %0 +hulls_vert) +hulls_deep)) meshes)
 		section (hull_of solids +hulls_full)
@@ -109,7 +110,8 @@
 		(station-parts +hulls_frame +double_0))
 	(times +ring_sections
 		(defq model (station-turned +hulls_frame (* +double_2pi (/ (n2d (!)) (n2d +ring_sections)))))
-		(push sections (list (. turning :put section model) :nil model)))
+		(push sections (list (. turning :put section model) :nil model))
+		(. turning_of :insert (first (last sections)) (list -1 (!))))
 	;each design's hulls made the once
 	(each (lambda ((sections place turns))
 			(unless (defq of (some (# (if (eql (first %0) sections) (second %0))) made))
@@ -157,14 +159,16 @@
 			'()))
 
 	(defmethod :skin_at (at r turn)
-		; (. hulls :skin_at at r turn) -> :nil | (n k)
-		;the vessel and its section, met yet, (:hit_ship), a place is most in
-		;of all there is within r of it, in the station's frame, the ring
-		;turned so far; :nil if that is none, or the station's own
+		; (. hulls :skin_at at r turn) -> :nil | (n k out)
+		;the vessel and its section, met yet, (:hit_ship), or -1 and the
+		;ring's, a place is most in of all there is within r of it, and the
+		;way out of that, in the station's frame, the ring turned so far; :nil
+		;if that is none, or the rest of the station's own
 		(defq a (. (get :still this) :near at r) b (. (get :turning this) :near (ring-turned at (neg turn)) r))
 		(cond
-			((and b (or (not a) (> (first b) (first a)))) (. (get :turning_of this) :find (third b)))
-			(a (. (get :still_of this) :find (third a)))))
+			((and b (or (not a) (> (first b) (first a))))
+				(if (defq of (. (get :turning_of this) :find (third b))) (cat of (list (ring-turned (second b) turn)))))
+			(a (if (defq of (. (get :still_of this) :find (third a))) (cat of (list (second a)))))))
 
 	(defmethod :moved (n place)
 		; (. hulls :moved n place) -> hulls

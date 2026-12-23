@@ -23,6 +23,10 @@
 	;blast; and how fast its outside goes round, of how fast it goes
 	+adrift_parts (n2d 900) +adrift_speed (n2d 2.5) +adrift_least +double_1/2 +adrift_most (n2d 6)
 	+adrift_away (n2d 0.7) +adrift_round +double_1/2
+	;how many of its size off one is let go of, too small to matter, in
+	;view; or how many, and no less than so far, metres, once it has been
+	;out of it so long, seconds
+	+adrift_far (n2d 100) +adrift_near +double_3 +adrift_least_far (n2d 150) +adrift_unseen (n2d 30)
 	;how slow a ship is as good as still, metres a second
 	+adrift_still +double_1/20)
 
@@ -31,7 +35,7 @@
 	;what is now vessel n, come off a ship, in the frame that was in, (at
 	;turn), its box in that, (lo hi), of so many parts, still as yet
 	(bind '(lo hi) box)
-	(def this :n n :ship ship :mid (nums-scale (nums-add lo hi) +double_1/2) :size (* (vec-dist lo hi) +double_1/2) :parts parts
+	(def this :n n :ship ship :mid (nums-scale (nums-add lo hi) +double_1/2) :size (* (vec-dist lo hi) +double_1/2) :parts parts :unseen +double_0
 		:vel (doubles +double_0 +double_0 +double_0) :axis (doubles +double_0 +double_1 +double_0) :rate +double_0
 		:turn (cat (second frame)) :at (frame-out (nums-scale (nums-add lo hi) +double_1/2) frame))
 
@@ -55,6 +59,16 @@
 		(def this :at (nums-add (get :at this) (nums-scale (get :vel this) dt))
 			:turn (quat-unit (quat-mul (quat-axis-angle (get :axis this) (* (get :rate this) dt)) (get :turn this))))
 		this)
+
+	(defmethod :lost? (far seen dt)
+		; (. adrift :lost? far seen dt) -> :t | :nil
+		;is one so far off the eye, in view or not this step, to be let go of:
+		;what no one has seen for a while and has left behind is not to take
+		;the room in the scene of what is there to be broken
+		(defq size (get :size this) unseen (if seen +double_0 (+ (get :unseen this) dt)))
+		(def this :unseen unseen)
+		(or (> far (* size +adrift_far))
+			(and (>= unseen +adrift_unseen) (> far (max +adrift_least_far (* size +adrift_near))))))
 
 	(defmethod :going ()
 		; (. adrift :going) -> (vel spin)

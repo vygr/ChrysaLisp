@@ -63,6 +63,25 @@
 				(list (cos a) (+ +dome_up (sin a)))) '() 0 (inc +dome_rows))
 			+kind_shield :t)))
 
+(defun box-out (p lo hi)
+	; (box-out p lo hi) -> out
+	;the way out of a box from a place by it, from what of it is nearest; or
+	;of one in it, the way of the face it is nearest
+	(defq off (nums-sub p (nums-max lo (nums-min hi p))))
+	(cond
+		((> (nums-dot off off) +double_0) (vec-norm off))
+		(:t (defq ins (cat (map (const identity) (nums-sub p lo)) (map (const identity) (nums-sub hi p))) k (find (reduce (const min) ins) ins)
+				out (list +double_0 +double_0 +double_0))
+			(elem-set out (% k 3) (if (< k 3) +double_-1 +double_1))
+			(apply (const doubles) out))))
+
+(defun shield-throws (vel out)
+	; (shield-throws vel out) -> vel
+	;how the bomb goes once it has met a shield, the way out of it there: as
+	;fast off it as it came, or as it goes if that is off it already
+	(defq in (nums-dot vel out))
+	(if (< in +double_0) (nums-sub vel (nums-scale out (* in +double_2))) vel))
+
 (defun ball-along (from way mid r far)
 	; (ball-along from way mid r far) -> :nil | along
 	;how far along a way, one long, a ball is first met, no further than far
@@ -100,6 +119,6 @@
 	)
 
 ;module
-(export-symbols '(shield-mesh ball-along +shield_least +dome_up +dome_collar +kind_shield))
+(export-symbols '(shield-mesh ball-along box-out shield-throws +shield_least +dome_up +dome_collar +kind_shield))
 (export-classes '(Shields))
 (env-pop)
