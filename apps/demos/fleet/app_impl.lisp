@@ -1127,6 +1127,9 @@
 			((and moor (. moor :leaving?)) (nums-scale (quat-vec3-rot (second (elem-get fleet_at n)) +moor_aft) (get :speed moor)))
 			((const (doubles +double_0 +double_0 +double_0))))
 		other (. (. (Hull-wreck render +hull_files (+ +hull_ids (* (+ new_n (length *designs*)) +wreck_meshes)) +mesh_hull) :shots +bolt_reach) :build :nil))
+	;met where they were no more, or one never hit left a wall there that
+	;nothing is seen of
+	(if (< n (length vessels)) (each (# (section-open n %0)) ds))
 	(. hull :part ds other)
 	;the bomb is pulled by them where they are
 	(each (# (and (= (elem-get %0 +pull_ship) n) (find (elem-get %0 +pull_sect) ds) (elem-set %0 +pull_ship new_n))) hole_pulls)
