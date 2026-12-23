@@ -38,7 +38,7 @@
 ;how thick a blast door is, half how deep the corvette's forward hull, and
 ;how far a missile's blast reaches and twice that, metres; and how many
 ;frames a second
-(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_120 (n2d 120) +tfl_rate (n2d 60) +tfl_300 (n2d 300) +tfl_1000 (n2d 1000))
+(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_50 (n2d 50) +tfl_120 (n2d 120) +tfl_rate (n2d 60) +tfl_300 (n2d 300) +tfl_1000 (n2d 1000))
 
 ;a block of hull, of any size, is all there: of each kind of leaf as
 ;much as the face it is of, every leaf within the hull and its collar, a
@@ -72,7 +72,7 @@
 		(bind '(& & masses &ignore) (wreck-tree (list (list :mass '() 0 :nil :nil storeys)) (list (block-cuts block x0))))
 		(assert-true (cat name ": every cell of its tree filled") (every (# (= %0 1)) (elem-get (first masses) 10))))
 	(list (list "a corvette's forward hull" 12 7 (const (n2d 18)) +tfl_deep (const (n2d 67)) (list +tfl_deep) (const (n2d 1.5)))
-		(list "a bigger ship's" 16 10 (const (n2d 45)) (const (n2d 35)) +tfl_120 (list +tfl_20 (const (n2d 35)) (const (n2d 50))) +double_2)
+		(list "a bigger ship's" 16 10 (const (n2d 45)) (const (n2d 35)) +tfl_120 (list +tfl_20 (const (n2d 35)) +tfl_50) +double_2)
 		(list "one with no deck nor collar" 3 4 +double_4 +double_4 +double_10 '() +double_0)))
 
 ;a section of the ring furnished: its skin the bare one's, every use's
@@ -789,23 +789,25 @@
 
 ;the bomb: thrown at a corvette, through it, slowed, and back; with none
 ;to pull it, straight on till it has burnt away; a shot by it turned
-;toward it as fast as it was, one far off not, one at it gone in; hungry,
-;it goes for the section that pulls the most, then another
+;toward it as fast as it was, one far off not, one at it gone in;
+;each section it has been through falls in to it
+(defq tfl_spent (list))
 (defun tfl-hole (pulls secs)
 	; (tfl-hole pulls secs) -> (hole state least far)
 	(defq hole (Hole (frame-out (doubles (const (n2d 60)) +double_0 (const (n2d -300))) *vessel_own*) (quat-vec3-rot (second *vessel_own*) (doubles +double_0 +double_0 (const (n2d 150)))))
 		state :flies t 0 passes 0 was +double_-1)
 	(while (and (nql state :gone) (< t (* secs 60)))
 		(setq state (. hole :step (const (/ +double_1 (n2d 60))) pulls))
+		(if (defq pull (. hole :spent)) (push tfl_spent pull))
 		(if (< (* was (defq now (third (frame-in (get :at hole) *vessel_own*)))) +double_0) (++ passes))
 		(setq was now)
 		(++ t))
 	(list hole state passes t))
 (defq tfl_pulls (map (# (hole-pull (section-box %0) *vessel_own* 0 (!))) (corvette-sections 1)))
-(bind '(tfl_hole tfl_state tfl_passes &ignore) (tfl-hole tfl_pulls 20))
-(assert-true "the bomb through a small ship and back" (>= tfl_passes 2))
-(assert-true "through it again and again, till it has burnt away" (<= (get :passes (first (tfl-hole tfl_pulls 40))) (- +hole_passes 3)))
-(assert-true "still there" (and (. tfl_hole :within tfl_pulls (const (n2d 200))) (< (get :size tfl_hole) +hole_first)))
+(defq tfl_spent (list)) (bind '(tfl_hole tfl_state tfl_passes tfl_ticks) (tfl-hole tfl_pulls 60))
+(assert-true "the bomb through a small ship and back, again and again" (>= tfl_passes 4))
+(assert-true "through as many of its sections as it may, none twice" (and (nempty? tfl_spent) (= (length tfl_spent) (/ +hole_passes +hole_each) (length (unique (sort (map (# (elem-get %0 +pull_sect)) tfl_spent) (const -)))))))
+(assert-true (cat "and gone, " (str (/ tfl_ticks 60)) " s") (and (eql tfl_state :gone) (< tfl_ticks (* 60 30))))
 (bind '(tfl_hole tfl_state tfl_passes tfl_ticks) (tfl-hole '() 60))
 (assert-true "with nothing to pull it, on and away" (and (eql tfl_state :gone) (= tfl_passes 1) (< 600 tfl_ticks 2400)))
 (defq tfl_hole (Hole (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)) tfl_fast (const (n2d 900)) tfl_shot (doubles tfl_fast +double_0 +double_0)
@@ -817,19 +819,30 @@
 	tfl_mid (first tfl_pull) tfl_at (cat tfl_mid) tfl_far (doubles +double_10 +double_0 +double_0))
 (hole-pull-moved tfl_pull (vessel-frame (list tfl_far (quat-unity))))
 (assert-true "the bomb's pull goes with its ship" (and (eql tfl_mid (first tfl_pull)) (< (vec-dist tfl_mid (nums-add tfl_at tfl_far)) tfl_near)))
+;fired at a section that goes by as the ring does, with bigger things all
+;round, it goes for that and meets it; at nothing, straight on
+(defq tfl_box (list (doubles +double_-10 +double_-10 +double_-10) (doubles +double_10 +double_10 +double_10))
+	tfl_by (lambda (x y z) (vessel-frame (list (doubles x y z) (quat-unity))))
+	tfl_mark (hole-pull tfl_box (tfl_by +double_0 +double_0 +tfl_300) 0 0) tfl_big (hole-pull (map (# (nums-scale %0 +double_5)) tfl_box) (tfl_by +tfl_300 +double_0 +double_0) 0 1)
+	tfl_thrown (lambda () (Hole (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +tfl_120))) tfl_shot (tfl_thrown) tfl_least +tfl_300 tfl_speed (const (n2d 88)))
+(assert-true "fired at a section, it goes for it" (and (. tfl_shot :locks (list tfl_big tfl_mark) (nums-add (first tfl_mark) (const (doubles +double_0 +double_10 +double_0)))) (eql (get :goal tfl_shot) (first tfl_mark))))
+(times 240
+	(hole-pull-moved tfl_mark (tfl_by (* tfl_speed (/ (n2d (!)) +tfl_rate)) +double_0 +tfl_300))
+	(. tfl_shot :step (/ +double_1 +tfl_rate) (list tfl_big tfl_mark))
+	(setq tfl_least (min tfl_least (vec-dist (get :at tfl_shot) (first tfl_mark)))))
+(assert-true (cat "and meets it though it goes by, " (str (n2i tfl_least)) " m off") (< tfl_least +double_10))
+(defq tfl_shot (tfl_thrown))
+(assert-true "fired where there is none, at none" (not (. tfl_shot :locks (list tfl_big) (const (doubles +double_0 +double_0 (n2d 300))))))
+(times 60 (. tfl_shot :step (/ +double_1 +tfl_rate) (list tfl_big)))
+(assert-true "straight there" (< (abs (first (get :at tfl_shot))) tfl_near))
 (assert-list-eq "one far off not, one at it in" '(:nil :in)
 	(map (# (. tfl_hole :bend (doubles +double_0 (n2d %0) +double_0) tfl_shot +double_1/20)) '(1000 2)))
-(defq tfl_goals (list))
-(def tfl_hole :passes 0)
-(times 24 (. tfl_hole :bitten tfl_pulls) (and (defq goal (get :goal tfl_hole)) (nql goal (last tfl_goals)) (push tfl_goals goal)))
-(assert-true "hungry, it goes for one section, then others" (and (> (length tfl_goals) 2) (some! (# (nql %0 (last tfl_goals))) (list tfl_goals) :t 0 -2)))
 ;at rest between two that pull it as hard, it goes for one
 (defq tfl_hole (Hole (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0))
 	tfl_even (map (# (hole-pull (list (doubles (n2d (- %0 10)) +double_-10 +double_-10) (doubles (n2d (+ %0 10)) +double_10 +double_10))
 		(list (doubles +double_0 +double_0 +double_0) (quat-unity)) 0 (!))) '(-80 80)))
-(def tfl_hole :passes 0)
 (times 120 (. tfl_hole :step +double_1/20 tfl_even))
-(assert-true "at rest between two sections it goes for one" (and (get :goal tfl_hole) (> (abs (first (get :at tfl_hole))) (const (n2d 50)))))
+(assert-true "at rest between two sections it goes for one" (and (get :goal tfl_hole) (> (abs (first (get :at tfl_hole))) +tfl_50)))
 ;off the spindle, the hub and the stalk, never through; past them, or on
 ;its way out, as it was
 (defq tfl_in (doubles +double_-10 +double_0 +double_5) tfl_off (doubles +double_10 +double_0 +double_5) tfl_axis (const (doubles +double_0 +double_0 +double_1)))
@@ -890,7 +903,8 @@
 	(+ n (if (nempty? (get :moving tfl_off)) (. tfl_off :collect (. (. (get :world tfl_off) :mover) :place (first (get :moving tfl_off))) :t) 0))) '(0 1) 0))
 
 ;half a minute of a battle, round what stands: as many as there are to
-;be, shots fired, and none deep in it
+;be, shots fired, and none deep in it: one cuts its edge now and then, by
+;up to some 25 m of its 200, which none that steers goes further than
 (setq tfl_fighters (Fighters))
 (defq tfl_fired 0 tfl_deep +double_0 tfl_dt (const (/ +double_1 (n2d 30))) tfl_ball (const (n2d 200))
 	tfl_from (lambda (wing) (list (nums-scale (rnd-way) (const (n2d 500))) (rnd-way) (doubles +double_0 +double_0 +double_1) (const (n2d 45))))
@@ -902,7 +916,7 @@
 	(each (# (setq tfl_deep (max tfl_deep (- tfl_ball (vec-length (. %0 :at)))))) (get :all tfl_fighters)))
 (assert-eq "every squadron made up" (reduce (# (+ %0 (elem-get %1 +wing_count))) +wings 0) (length (get :all tfl_fighters)))
 (assert-true "they fire" (> tfl_fired 0))
-(assert-true (cat "none deep in what stands, " (str (n2i tfl_deep)) " m") (< tfl_deep (const (n2d 25))))
+(assert-true (cat "none deep in what stands, " (str (n2i tfl_deep)) " m") (< tfl_deep +tfl_50))
 
 ;a part of a ship cut off: nothing of one whole is; an engine whose joints
 ;are all but broken is, whichever way they went; made a hull of its own it
@@ -963,3 +977,54 @@
 (assert-true "turning about its own middle" (and (nql (second tfl_there) (second tfl_frame))
 	(< (vec-dist (frame-out (const (doubles (n2d 30) +double_0 +double_0)) tfl_there) (get :at tfl_isle)) tfl_near)))
 (assert-true "the bigger the slower" (< (get :rate (tfl_adrift 9000)) (get :rate (tfl_adrift 900))))
+
+;an energy cell adrift near what takes them comes to it, as it goes by; one
+;further off does not, nor what is no cell
+(defq tfl_fuel (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) tfl_mover (. (get :world tfl_fuel) :mover) tfl_now +double_0
+	tfl_mid (nums-scale (reduce nums-add (elem-get (elem-get (get :details tfl_fuel) +corvette_engine0) +det_box)) +double_1/2))
+(times 12 (if (empty? (tfl-cells tfl_fuel)) (. tfl_fuel :blast (nums-add tfl_mid (doubles (n2d (* (!) 2)) +double_0 +double_0)) +tfl_20)) (. tfl_fuel :step tfl_tick (setq tfl_now (+ tfl_now tfl_tick))))
+(defq tfl_cell (first (tfl-cells tfl_fuel)) tfl_other (some (# (if (find %0 (tfl-cells tfl_fuel)) :nil %0)) (get :moving tfl_fuel))
+	tfl_going (const (doubles +double_0 +double_0 +double_5)) tfl_p (nums-add (. tfl_mover :place tfl_cell) (const (doubles +double_0 (n2d 50) +double_0)))
+	tfl_vel (cat (. tfl_mover :velocity tfl_other)))
+(. tfl_fuel :scoop tfl_p tfl_going +tfl_40 +tfl_20 tfl_tick)
+(assert-true "one too far off is not drawn" (< (second (. tfl_mover :velocity tfl_cell)) +double_10))
+(times 60 (. tfl_fuel :scoop tfl_p tfl_going +tfl_120 +tfl_20 tfl_tick))
+(assert-true "one near comes, with how fast that goes" (and (> (second (. tfl_mover :velocity tfl_cell)) +double_10) (< (abs (- (third (. tfl_mover :velocity tfl_cell)) (+ +double_5 (* +tfl_20 (/ (- (third tfl_p) (third (. tfl_mover :place tfl_cell))) (vec-dist tfl_p (. tfl_mover :place tfl_cell))))))) +double_1)))
+(assert-list-eq "and nothing else" tfl_vel (. tfl_mover :velocity tfl_other))
+
+;a lot let go at once, the end of a nose shot through behind it: all of it
+;a body yet, no clump, which nothing meets; none hung where it was, and
+;each piece adrift met by a shot at it
+(defq tfl_ship (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build (vessel-tree (capital-sections 5))) tfl_mover (. (get :world tfl_ship) :mover) tfl_now +double_0
+	tfl_nose (first (get :masses tfl_ship)) tfl_at (lambda (x) (doubles (n2d x) +double_0 +double_0))
+	tfl_range (lambda (a b) (map! (const !) '() a b))
+	tfl_go (lambda (n) (times n (. tfl_ship :step tfl_tick (setq tfl_now (+ tfl_now tfl_tick))))))
+(enum-bind +mass tfl_nose perim floors wcells bcells ni nj)
+(each (# (. tfl_ship :blast (tfl_at %0) +double_9) (tfl_go 3)) '(30 50 70))
+(defq tfl_were (cat (get :moving tfl_ship)) tfl_stood (. tfl_ship :standing 0) tfl_row 5)
+(each (# (elem-set %0 %1 -1)) (map (lambda (&ignore) wcells) (tfl_range (* tfl_row perim) (* (inc tfl_row) perim))) (tfl_range (* tfl_row perim) (* (inc tfl_row) perim)))
+(each (# (elem-set %0 %1 -1)) (map (lambda (&ignore) bcells) (tfl_range (* tfl_row ni nj) (* (inc tfl_row) ni nj))) (tfl_range (* tfl_row ni nj) (* (inc tfl_row) ni nj)))
+(. tfl_ship :blast (tfl_at 74) +double_9) (tfl_go 30)
+(defq tfl_new (filter (# (not (find %0 tfl_were))) (get :moving tfl_ship)))
+(assert-true (cat "the end of it lets go, " (str (- tfl_stood (. tfl_ship :standing 0))) " parts, " (str (length tfl_new)) " things") (> (- tfl_stood (. tfl_ship :standing 0)) (* 2 perim)))
+(assert-eq "and is no clump" 0 (length (get :clumps tfl_ship)))
+(assert-true "it goes, all but what is wedged in what stands" (> (length (filter (# (> (vec-length (. tfl_mover :velocity %0)) +double_1/10)) tfl_new)) (* (/ (length tfl_new) 4) 3)))
+(assert-eq "each adrift met by a shot at it" 0 (length (filter (lambda (thing)
+		(defq at (cat (. tfl_mover :place thing)) way (vec-norm (nums-sub (tfl_at 100) at)))
+		(not (. tfl_ship :aim (nums-sub at (nums-scale way +tfl_20)) way +tfl_40)))
+	(get :moving tfl_ship))))
+
+;a section falling in to a place, a few things a step: none of it stands,
+;all of it gone or on its way there
+(defq tfl_ship (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build (vessel-tree (capital-sections 5))) tfl_mover (. (get :world tfl_ship) :mover) tfl_now +double_0
+	tfl_to (nums-add (nums-scale (reduce nums-add (elem-get (elem-get (get :details tfl_ship) 16) +det_box)) +double_1/2) (const (doubles +double_0 (n2d 200) +double_0))) tfl_eaten 0 tfl_steps 0)
+(while (and (< tfl_steps 200) (defq parts (. tfl_ship :crush 16 tfl_to +tfl_40 40 100)))
+	(++ tfl_steps) (setq tfl_eaten (+ tfl_eaten parts))
+	(. tfl_ship :step tfl_tick (setq tfl_now (+ tfl_now tfl_tick))))
+(assert-true (cat "a section crushed, in " (str tfl_steps) " steps") (and (= (. tfl_ship :standing 16) 0) (< tfl_steps 60)))
+(assert-true "no more of it loose than is asked" (<= 1 (length (get :moving tfl_ship)) 140))
+(assert-true "the rest gone" (> tfl_eaten 0))
+(assert-true "what is loose is on its way there" (> (reduce (# (+ %0 (second (. tfl_mover :velocity %1)))) (get :moving tfl_ship) +double_0) +double_0))
+(assert-eq "and no other of its sections touched" (. tfl_ship :parts 17) (. tfl_ship :standing 17))
+(times 240 (setq tfl_eaten (+ tfl_eaten (. tfl_ship :draw_in tfl_to +double_8 +tfl_1000 +tfl_120 tfl_tick))) (. tfl_ship :step tfl_tick (setq tfl_now (+ tfl_now tfl_tick))))
+(assert-true (cat "most of it in, " (str tfl_eaten) " parts of " (str (. tfl_ship :parts 16))) (> (* 2 tfl_eaten) (. tfl_ship :parts 16)))

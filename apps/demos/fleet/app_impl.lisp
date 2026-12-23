@@ -165,7 +165,10 @@
 	+debris_grey (doubles (n2d 0.6) (n2d 0.62) (n2d 0.66)) +debris_light (doubles (n2d 1.15) (n2d 1.12) (n2d 1.08))
 	;what the energy cells flown through have made of the black hole bomb's
 	;charge, 0 to 1, and what each adds; and how loud one is as it is taken
-	bomb_charge +double_0 +cell_charge +double_1/20 +cell_loud +double_1/2
+	;the bomb's charge, and what it starts with, a full one
+	bomb_charge +double_1 +charge_start +double_1 +cell_charge +double_1/20 +cell_loud +double_1/2
+	;how far off a cell or a pod is drawn in to you, and how fast it comes
+	+scoop_far (n2d 200) +scoop_speed (n2d 80)
 	;the bomb, ./bomb.inc: asked for, B; since when it charges, :nil if it
 	;does not, and how long till it goes, as its sound has it; the hole that
 	;is out, :nil none, how fast it goes; what pulls it, (hole-pulls), and
@@ -175,7 +178,10 @@
 	;across; its light, and its sound, which runs so long, how loud, and
 	;when the next of that is
 	bomb_asked :nil bomb_since :nil +bomb_wait (n2d 7) hole :nil +hole_speed (n2d 150) hole_pulls (list) hole_look 0
-	+hole_far (n2d 400) +hole_draw (n2d 45) +hole_moving 250 +hole_ring (n2d 2.6) +hole_half (n2d 5) +hole_pixels +double_3
+	;what of a section is falling in to it: how fast, how many things of
+	;it a frame, and how many of a wreck may be loose for more to be
+	hole_crush (list) +crush_fast (n2d 60) +crush_few 40 +crush_room 180
+	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_moving 220 +hole_ring (n2d 2.6) +hole_half (n2d 5) +hole_pixels +double_3
 	+hole_bright (n2d 60) +hole_light (doubles (n2d 0.7) (n2d 0.82) +double_1) +hole_fizz 5
 	+charge_file "media/sounds/weapons/charge.wav" charge_sound :nil +hole_file "media/sounds/energy/big_energy_5.wav" hole_sound :nil
 	+hole_long (n2d 8.7) +hole_loud (n2d 0.8) hole_next +double_0 +hole_files `'("lib/gpu/shaders/part_reversed_vertex.shader" ,(cat *app_root* "hole.shader"))
@@ -919,6 +925,16 @@
 				(turret-loose n row b blast)))
 		(elem-get hull_feet (elem-get vessels n)) (elem-get armed_guns n)))
 
+(defun section-open (n k)
+	; (section-open n k)
+	;section k of vessel n as its wreck has it from now on, its skin met no
+	;more
+	(defq open (elem-get sections_open n))
+	(unless (find k open)
+		(push open k)
+		(. hulls :hit_ship n k)
+		(each (# (. (elem-get wrecks %0) :unwall (skin-key n k))) wrecks_hit)))
+
 (defun wrecks-blast (at reach)
 	; (wrecks-blast at reach)
 	;a shot gone off at a place: a turret it hits, (turret-far), knocked off
@@ -938,10 +954,7 @@
 				(when (< (box-far p lo hi) reach)
 					(ship-attacked n)
 					(each (lambda (k)
-							(unless (find k open)
-								(push open k)
-								(. hulls :hit_ship n k)
-								(each (# (. (elem-get wrecks %0) :unwall (skin-key n k))) wrecks_hit)))
+							(section-open n k))
 						(. (wreck-hit n) :reached p reach))))
 			(when (find n wrecks_hit)
 				(. (elem-get wrecks n) :blast p reach)
@@ -950,7 +963,7 @@
 	;and the parts come away
 	(each (lambda (isle)
 			(defq n (get :n isle) p (frame-in at (elem-get wreck_frames n)))
-			(and (find n wrecks_hit) (design-near? (vessel-design n) p reach) (. (elem-get wrecks n) :blast p reach)))
+			(if (find n wrecks_hit) (. (elem-get wrecks n) :blast p reach)))
 		isles)
 	;where it was, for what it cuts off
 	(setq isle_blast at))
@@ -963,7 +976,8 @@
 	(defq along :nil)
 	(each (lambda (n)
 			(defq frame (elem-get wreck_frames n) p (frame-in from frame))
-			(when (design-near? (vessel-design n) p (+ far +wrecks_far))
+			;what is loose of it is wherever it has gone, a fighter's anywhere
+			(when (or (nempty? (get :moving (elem-get wrecks n))) (design-near? (vessel-design n) p (+ far +wrecks_far)))
 				(when (defq hit (. (elem-get wrecks n) :aim p (quat-vec3-rot (quat-conj (second frame)) way) far))
 					(setq along (first hit) far along))))
 		wrecks_hit)
@@ -1004,14 +1018,23 @@
 		wrecks_hit)
 	(. debris :add 0 seconds pieces))
 
-(defun cells-collect ()
-	; (cells-collect)
-	;the energy cells adrift that you fly through, of any ship, each more
-	;of the bomb's charge, bomb_charge, and heard; full, they are left
+(defun fly-way ()
+	; (fly-way) -> doubles
+	;how fast the fighter flies, in the world
+	(bind '(right up back) (quat-axes turn))
+	(bind '(vr vu vf) vel)
+	(nums-add (nums-add (nums-scale right vr) (nums-scale up vu)) (nums-scale back (neg vf))))
+
+(defun cells-collect (dt)
+	; (cells-collect dt)
+	;the energy cells adrift near you drawn in, (. hull :scoop), from
+	;further than semi-auto keeps you off what stands, and those that
+	;reach you taken, of any ship, each more of the bomb's charge,
+	;bomb_charge, and heard; full, they are left
 	(when (< bomb_charge +double_1)
 		(each (lambda (frame wreck open)
 				(when (nempty? open)
-					(defq n (. wreck :collect (frame-in eye frame)))
+					(defq p (frame-in eye frame) n (. (. wreck :scoop p (quat-vec3-rot (quat-conj (second frame)) (fly-way)) +scoop_far +scoop_speed dt) :collect p))
 					(when (> n 0)
 						(setq bomb_charge (min +double_1 (+ bomb_charge (* (n2d n) +cell_charge))))
 						(sfx-play cell_sound :volume +cell_loud))))
@@ -1019,15 +1042,16 @@
 			(cat (slice wrecks 0 (length fleet_ships)) (slice wrecks (length vessels) -1))
 			(cat (slice sections_open 0 (length fleet_ships)) isles))))
 
-(defun pods-collect ()
-	; (pods-collect)
-	;the fighters' pods adrift that you fly through, those shot off and
-	;those of what stood in a hangar, each more of the missiles' charge,
-	;and heard; full, they are left
+(defun pods-collect (dt)
+	; (pods-collect dt)
+	;the fighters' pods adrift near you, drawn in as the cells are, those
+	;shot off and those of what stood in a hangar, each more of the
+	;missiles' charge, and heard; full, they are left
 	(when (< (get :level missile_charge) +double_1)
 		(each (lambda (n)
 				(when (or (= n craft_n) (= (vessel-kind n) +ship_carrier))
-					(defq got (. (elem-get wrecks n) :collect (frame-in eye (elem-get wreck_frames n)) :t))
+					(defq frame (elem-get wreck_frames n) p (frame-in eye frame)
+						got (. (. (elem-get wrecks n) :scoop p (quat-vec3-rot (quat-conj (second frame)) (fly-way)) +scoop_far +scoop_speed dt :t) :collect p :t))
 					(when (> got 0)
 						(def missile_charge :level (min +double_1 (+ (get :level missile_charge) (* (n2d got) +pod_charge))))
 						(sfx-play cell_sound :volume +cell_loud))))
@@ -1145,8 +1169,8 @@
 			(. wreck :batches))
 		wrecks_hit)
 	(parts-off seconds)
-	(cells-collect)
-	(pods-collect)
+	(cells-collect dt)
+	(pods-collect dt)
 	(wrecks-dust seconds))
 
 (defun ring-dust (seconds)
@@ -1215,13 +1239,6 @@
 				(defq hit (. fighters :aim from (setq way (nums-scale way (/ +double_1 far))) (if at (vec-dist at from) far) side)))
 			(list (nums-add from (nums-scale way (first hit))) (second hit)))
 		(at (list at :nil))))
-
-(defun fly-way ()
-	; (fly-way) -> doubles
-	;how fast the fighter flies, in the world
-	(bind '(right up back) (quat-axes turn))
-	(bind '(vr vu vf) vel)
-	(nums-add (nums-add (nums-scale right vr) (nums-scale up vu)) (nums-scale back (neg vf))))
 
 (defun keep-out (dt)
 	; (keep-out dt)
@@ -1522,15 +1539,39 @@
 			(nums-scale way (* +flare_fast (rnd-unit))) way +double_0 (* +flare_size (+ +double_1/2 (rnd-unit))) seconds)))
 	(. flare :add 0 seconds pieces))
 
+(defun ring-pull-box ()
+	; (ring-pull-box) -> (lo hi)
+	;a section of the ring as the bomb is pulled by it, its box in the
+	;frame of the spoke it stands on, which turns with it
+	(defq frame (vessel-frame (spoke-place +hulls_frame (spoke-angle 0))) ps (list))
+	(each (lambda (x) (each (lambda (y) (each (lambda (z)
+			(push ps (frame-in (section-world (doubles x y z) +hulls_frame +double_0) frame)))
+			(list +ring_half_wide (neg +ring_half_wide)))) (list +double_0 +section_high))) (list +double_0 (* +section_long +double_1/2) +section_long))
+	(list (reduce (const nums-min) ps) (reduce (const nums-max) ps)))
+
 (defun hole-pulls ()
 	; (hole-pulls) -> (pull ...)
-	;what pulls the bomb, each section of each ship, (hole-pull)
-	(defq out (list))
-	(each (lambda (kind)
-			(defq n (!) frame (elem-get wreck_frames n))
-			(each (# (push out (hole-pull (section-box %0) frame n (!)))) ((elem-get (elem-get *designs* kind) +design_sections) kind)))
-		fleet_ships)
+	;what pulls the bomb, (hole-pull): each section of each ship and of
+	;each of the station's vessels, and each of the ring's, its ship -1
+	(defq out (list) boxes (map (lambda (&ignore) :nil) *designs*) spoke (find +ship_spoke vessels) box (ring-pull-box))
+	(each (lambda (kind frame)
+			(defq n (!))
+			(unless (= n craft_n)
+				(unless (elem-get boxes kind) (elem-set boxes kind (map (const section-box) ((elem-get (elem-get *designs* kind) +design_sections) kind))))
+				(each (# (push out (hole-pull %0 frame n (!)))) (elem-get boxes kind))))
+		vessels wreck_frames)
+	(times +ring_sections (push out (hole-pull box (elem-get wreck_frames (+ spoke (!))) -1 (!))))
 	out)
+
+(defun hole-pulls-move ()
+	; (hole-pulls-move)
+	;those of the station where they are now, as the ring turns
+	(defq ships (length fleet_ships) fixed (length vessels) spoke (find +ship_spoke vessels))
+	(each (lambda (pull)
+			(defq n (elem-get pull +pull_ship))
+			(if (= n -1) (setq n (+ spoke (elem-get pull +pull_sect))))
+			(and (<= ships n) (< n fixed) (hole-pull-moved pull (elem-get wreck_frames n))))
+		hole_pulls))
 
 (defun bomb-charge (seconds)
 	; (bomb-charge seconds)
@@ -1545,7 +1586,11 @@
 		(setq bomb_charge (max +double_0 (- +double_1 (/ (- seconds bomb_since) +bomb_wait))))
 		(when (= bomb_charge +double_0)
 			(defq from (nums-sub eye (nums-scale (second (quat-axes turn)) +missile_down)))
-			(setq bomb_since :nil hole_next seconds hole (Hole from (shot-vel from (sight-point) (fly-way) +hole_speed))))))
+			(hole-pulls-move)
+			(defq to (sight-point))
+			(setq bomb_since :nil hole_next seconds hole (Hole from (shot-vel from to (fly-way) +hole_speed)))
+			;at what is under the sight, if anything is
+			(if (< (vec-dist to from) (const (* +sight_far (n2d 0.95)))) (. hole :locks hole_pulls to)))))
 
 (defun hole-bite (at reach seconds)
 	; (hole-bite at reach seconds)
@@ -1554,8 +1599,27 @@
 	(each (# (. (elem-get wrecks %0) :shots reach)) wrecks_hit)
 	(wrecks-blast at reach)
 	(each (# (. (elem-get wrecks %0) :shots +bolt_reach)) wrecks_hit)
+	(. ring :shots reach)
 	(ring-blast at reach)
+	(. ring :shots +bolt_reach)
 	(if fighters (craft-blast at seconds)))
+
+(defun hole-crush (at)
+	; (hole-crush at)
+	;what is left of the sections the bomb has gone through for the last
+	;time, hole_crush, each as it pulled it, falling in to it, a few parts
+	;a frame, (. wreck :crush)
+	(setq hole_crush (filter (lambda (pull)
+			(enum-bind +pull pull ship sect)
+			(defq fixed (length vessels) wreck (cond
+				((= ship -1) (ring-open sect) ring)
+				((< ship fixed) (ship-attacked ship) (section-open ship sect) (wreck-hit ship))
+				((elem-get wrecks ship))))
+			(when (defq parts (. wreck :crush sect (if (= ship -1) (section-frame at station_frame (* seconds_now +ring_turn)) (frame-in at (elem-get wreck_frames ship)))
+					+crush_fast +crush_few +crush_room))
+				(. hole :eaten parts)
+				:t))
+		hole_crush)))
 
 (defun hole-step (dt seconds)
 	; (hole-step dt seconds)
@@ -1567,17 +1631,20 @@
 	(times 2
 		(defq pull (elem-get hole_pulls (setq hole_look (% (inc hole_look) (length hole_pulls)))))
 		(enum-bind +pull pull ship sect built parts)
-		(when (find ship wrecks_hit)
-			(defq wreck (elem-get wrecks ship))
+		(when (if (= ship -1) (find sect ring_hit) (find ship wrecks_hit))
+			(defq wreck (if (= ship -1) ring (elem-get wrecks ship)))
 			(if (= parts 0) (elem-set pull +pull_parts (setq parts (max 1 (. wreck :parts sect)))))
 			(elem-set pull +pull_big (* built (/ (n2d (. wreck :standing sect)) (n2d parts))))))
-	(defq state (. hole :step dt hole_pulls) at (get :at hole))
+	(hole-pulls-move)
+	(defq state (. hole :step dt hole_pulls) at (get :at hole) loose (+ (length (get :moving ring)) (reduce (# (+ %0 (length (get :moving (elem-get wrecks %1))))) wrecks_hit 0)))
 	(def hole :vel (station-throws at (get :vel hole) (get :size hole) (third station_frame)))
-	(when (and (eql state :bites) (> +hole_moving (reduce (# (+ %0 (length (get :moving (elem-get wrecks %1))))) wrecks_hit 0)))
-		(hole-bite at (. hole :reach) seconds)
-		(. hole :bitten hole_pulls))
+	(and (eql state :bites) (> +hole_moving loose) (hole-bite at (. hole :reach) seconds))
+	(if (defq pull (. hole :spent)) (push hole_crush pull))
+	(hole-crush at)
 	(. hole :eaten (reduce (# (+ %0 (. (elem-get wrecks %1) :swallow (frame-in at (elem-get wreck_frames %1)) (get :size hole)
-		+hole_far +hole_draw dt))) wrecks_hit 0))
+		+hole_far +hole_draw dt))) wrecks_hit
+		;and of the ring's, in its own frame
+		(if (nempty? ring_hit) (. ring :draw_in (section-frame at station_frame (* seconds_now +ring_turn)) (get :size hole) +hole_far +hole_draw dt) 0)))
 	(when (>= seconds hole_next)
 		(setq hole_next (+ seconds +hole_long))
 		(bind '(heard pan) (heard-at at +missile_heard))
@@ -1591,7 +1658,7 @@
 	(. trail :add 0 seconds fizz)
 	(when (eql state :gone)
 		(missile-off at seconds)
-		(setq hole :nil)))
+		(setq hole :nil hole_crush (list))))
 
 (defun shots-bend (dt seconds)
 	; (shots-bend dt seconds)
@@ -2322,7 +2389,7 @@
 		cloud_pixels (apply (const doubles) (map (const n2d) (last +planet_map_sizes))))
 	(bind '(across side &ignore) station_frame)
 	;nothing of the last battle in flight
-	(setq bolts (list) foe_bolts (list) missiles (list) flashes (list) clear_way :nil bomb_charge +double_0 bomb_since :nil hole :nil)
+	(setq bolts (list) foe_bolts (list) missiles (list) flashes (list) clear_way :nil bomb_charge +charge_start bomb_since :nil hole :nil)
 	(setq name new_name eye (start-place)
 		turn (quat-frame (vec-norm (nums-sub (nums-scale planet_way
 			(const (neg (+ +core_top +berth_tall (* +corvette_long +double_1/2))))) eye)) (const (doubles +double_0 +double_1 +double_0)))

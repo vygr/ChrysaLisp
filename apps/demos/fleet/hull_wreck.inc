@@ -30,7 +30,7 @@
 ;the kind of a turret come off, how far off a thing is let go of, and how long a piece a
 ;missile flies past; and the energy cells, that no blast makes dust of, and
 ;how near one is flown through
-(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near +double_8
+(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near +double_8 +scoop_ease +double_4
 	;what comes off a fighter, its number, and how far off one is lost
 	+craft_id (n2d 900) +craft_lost (n2d 1300)
 	;of what two sections touch by, how many are asked after, and one in
@@ -84,6 +84,20 @@
 		;frame, taken, or the fighters' pods: how many
 		(. this :take p +cell_near (if pods +pod_keys +cell_keys)))
 
+	(defmethod :scoop (p going far speed dt &optional pods)
+		; (. hull :scoop p going far speed dt [pods]) -> hull
+		;the energy cells adrift within far of a place in its frame, or the
+		;fighters' pods, come to it, to be taken, (:collect): each brought
+		;to going, how fast what takes them goes, and speed more toward it
+		(defq recs (get :recs this) mover (. (get :world this) :mover) keys (if pods +pod_keys +cell_keys) ease (min +double_1 (* dt +scoop_ease)))
+		(each (lambda (thing)
+				(defq rec (elem-get recs thing))
+				(and (= (first rec) +rung_leaf) (< (defq off (vec-length (defq way (nums-sub p (. mover :place thing))))) far)
+						(> off +double_1) (find (first (first (wreck-groups this rec))) keys)
+					(. mover :push thing (nums-scale (nums-sub (nums-add going (nums-scale way (/ speed off))) (. mover :velocity thing)) ease))))
+			(get :moving this))
+		this)
+
 	(defmethod :swallow (p size far k dt)
 		; (. hull :swallow p size far k dt) -> num
 		;what is loose drawn in to a hole at a place in its frame,
@@ -109,19 +123,6 @@
 		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
 		(defq walls (length wcells))
 		(/= (if (< p walls) (elem-get wcells p) (elem-get bcells (- p walls))) -1))
-
-	(defmethod :standing (d)
-		; (. hull :standing d) -> num
-		;how many parts of section d stand
-		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
-		(reduce (# (if (= %1 -1) %0 (inc %0))) bcells (reduce (# (if (= %1 -1) %0 (inc %0))) wcells 0)))
-
-	(defmethod :parts (d)
-		; (. hull :parts d) -> num
-		;how many parts section d has as it is built
-		(defq secs (elem-get (elem-get (get :details this) d) +det_secs) n 0)
-		(times (/ (length secs) +sec_size) (if (/= (elem-get secs (+ (* (!) +sec_size) +sec_leaves)) 0) (++ n)))
-		n)
 
 	(defmethod :through? ()
 		; (. hull :through?) -> :t | :nil

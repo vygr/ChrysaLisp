@@ -147,6 +147,8 @@
 	;is, else so many of it fall on and so many are laid, the rest dust,
 	;(wreck-landed)
 	+clump_cell +double_8 +clump_least 4 +clump_most 24 +clump_column +double_4 +clump_lows 24
+	;how fast a lot let go together with no weight go, (wreck-parted)
+	+parted_speed +double_2
 	+clump_round ''(-4295032833 -4295032832 -4295032831 -4294967297 -4294967296 -4294967295 -4294901761 -4294901760 -4294901759 -65537 -65536 -65535 -1 1 65535 65536 65537 4294901759 4294901760 4294901761 4294967295 4294967296 4294967297 4295032831 4295032832 4295032833)
 	+clump_soft +double_5 +clump_rubble 48 +clump_laid 80 +wreck_cell +double_8
 	;the still things asked what is under them, (wreck-stands): a step asks
@@ -185,13 +187,15 @@
 	+gravity (doubles +double_0 (n2d -9.8) +double_0) +still_spin (doubles +double_0 +double_0 +double_0)
 	+blast_reach (n2d 7) +blast_break (n2d 0.5) +blast_on (n2d 0.3) +blast_shake (n2d 1.8) +blast_speed (n2d 18) +blast_lift (n2d 0.4)
 	+break_section (n2d 6) +break_piece (n2d 9)
-	;what is drawn in to a place, (:draw_in): the share of its speed it
-	;loses a second, and how hard it is turned round it, of how hard in:
-	;so little that it can go round no further out than a few metres
-	+draw_slow (n2d 0.6) +draw_round (n2d 0.15)
+	;what is drawn in to a place, (:draw_in): the share a second it loses
+	;of how fast it goes any way but in, so it falls in and does not go
+	;round and round, and how hard it is turned round it, of how hard in
+	+draw_slow +double_4 +draw_round (n2d 0.15)
 	;how long a thing drawn that goes no faster than so is held, before it
 	;is crushed, and how many a step
 	+draw_held (n2d 1.5) +draw_still +double_2 +draw_crush 4
+	;and so many times its size near it, gone, not broken: a heap round it
+	+draw_near +double_4
 	;how sharp a jolt, of its velocity in a step, is a crash heard, (:crashed)
 	+crash_jolt (n2d 3)
 	;the share a second a section or a leaf that touches something loses
@@ -1670,13 +1674,33 @@
 		(get :isles this)))
 	(push (get :clumps this) (list +double_0 +double_0 (if isle +double_0 (wreck-gap this lows +double_0)) got lows parts (list lo hi) isle)))
 
+(defun wreck-parted (this got)
+	; (wreck-parted this got)
+	;things nothing holds, each (thing lo hi), of a wreck with no weight,
+	;let go together: all of them off from the last blast, +parted_speed,
+	;turning about their middle, so slowly they go as one, each a body yet;
+	;dust, the smallest first, if there is no room among those moving
+	(defq recs (get :recs this) mover (. (get :world this) :mover) from (get :blast_at this) lo (second (first got)) hi (third (first got)))
+	(each (lambda ((& a b)) (setq lo (nums-min lo a) hi (nums-max hi b))) got)
+	(defq mid (nums-scale (nums-add lo hi) +double_1/2) away (if from (nums-sub mid from) (rnd-way)) far (vec-length away)
+		vel (nums-scale (if (> far +double_1) (nums-scale away (/ +double_1 far)) (rnd-way)) +parted_speed)
+		spin (nums-scale (rnd-way) (/ +parted_speed (max +double_10 (vec-dist lo hi)))))
+	(each (lambda ((thing & &))
+			(defq rec (elem-get recs thing))
+			(if (and (within (first rec) +rung_small) (>= (length (get :moving this)) +moving_most))
+				(wreck-puff this thing rec)
+				(wreck-wake this thing rec (nums-add vel (vec-cross-3d spin (nums-sub (. mover :place thing) mid))) spin)))
+		(sort (cat got) (lambda ((& a b) (& c d)) (if (< (vec-dist a b) (vec-dist c d)) 1 -1)))))
+
 (defun wreck-clumps (this)
 	; (wreck-clumps this)
 	;all let fall this step, (wreck-fall), those near each other together,
 	;by the cells of +clump_cell they are in, those beside each other
 	;joined: so many or more a clump, (wreck-clump), unless +clump_most
 	;are falling, fewer woken each to fall for itself, or dust if there
-	;is no room for it among those moving
+	;is no room for it among those moving. With no weight none is a clump,
+	;which only falls, and nothing meets: all are woken, and go as one,
+	;slowly off from the last blast, turning, (wreck-parted)
 	(when (nempty? (defq all (get :fallers this)))
 		(def this :fallers (list))
 		(defq cells (Fmap 101) recs (get :recs this))
@@ -1699,6 +1723,7 @@
 									(setq got (cat got l)) (push todo (+ at off))))
 							+clump_round))
 					(cond
+						((wreck-weightless? this) (wreck-parted this got))
 						((and (>= (length got) +clump_least) (< (length (get :clumps this)) +clump_most))
 							(wreck-clump this got))
 						((each (lambda ((thing & &))
@@ -2459,7 +2484,7 @@
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)
-		:looks :nil :clear_at 0 :lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :shot_reach +blast_reach :spared '() :weaks (Fmap 31) :joined (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
+		:looks :nil :clear_at 0 :lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :shot_reach +blast_reach :spared '() :weaks (Fmap 31) :joined (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blast_at :nil :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
 		;the types fixed that hold what lies on them, and of what is loose,
 		;the app's own among them, (:fixed_types) (:loose_types)
 		:fixed_types (const (bit-mask +type_ground +type_whole)) :loose_types +type_part
@@ -2532,39 +2557,69 @@
 		(each (# (wreck-gone this %0 (elem-get recs %0))) got)
 		(length got))
 
+	(defmethod :crush (d at fast few room)
+		; (. wreck :crush d at fast few room) -> :nil | parts
+		;what still stands of mass d falling in to a place, a few things of
+		;it a step, till none is left, :nil: each torn loose and off toward
+		;it so fast, while no more than room of the wreck are moving, the
+		;rest gone, no dust, how many parts of it
+		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
+		(defq recs (get :recs this) mover (. (get :world this) :mover) seen (Fset 101) things (list) eaten 0)
+		(each (lambda (cells)
+				(some (# (cond
+						((= %0 -1) :nil)
+						((>= (length things) few))
+						((. seen :find %0) :nil)
+						(:t (. seen :insert %0) (push things %0) :nil)))
+					cells))
+			(list wcells bcells))
+		(each (lambda (thing)
+				(defq rec (elem-get recs thing) way (nums-sub at (. mover :place thing)))
+				(cond
+					;all of it, or a storey, opened, its parts the next
+					((or (= (first rec) +rung_mass) (= (first rec) +rung_storey)) (wreck-open this thing rec))
+					((< (length (get :moving this)) room)
+						(wreck-wake this thing rec (nums-scale way (/ fast (max +double_1 (vec-length way)))) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
+					(:t (setq eaten (+ eaten (wreck-parts-in rec)))
+						(wreck-gone this thing rec))))
+			things)
+		(if (nempty? things) eaten))
+
 	(defmethod :draw_in (at size far k dt &optional keep)
 		; (. wreck :draw_in at size far k dt [keep]) -> num
 		;what is loose within far of a place drawn to it for dt seconds, k
 		;metres a second squared at most, as hard as that half as far off as
-		;far or nearer, less further out, and round it as it comes, slowed so
-		;it spirals in: what comes within size of it gone, with no dust, but
-		;a part of more than a leaf broken; what is held from it by what
+		;far or nearer, less further out, and round it as it comes, what it
+		;goes wide of it slowed, so it spirals in: what it reaches into, size about it, gone, with no dust,
+		;however big, but one with what is kept in it broken; what is held from it by what
 		;stands, still for +draw_held, crushed where it is, broken or a puff
 		;of dust, +draw_crush a step; and leaves of the shapes of keep left.
-		;How many went
+		;How many parts went
 		(defq recs (get :recs this) mover (. (get :world this) :mover) gone (list) broke (list) dust (list) half (* far +double_1/2)
-			slow (* dt +draw_slow) since (- (get :now this) +draw_held)
+			near (* size +draw_near) slow (min +double_1 (* dt +draw_slow)) since (- (get :now this) +draw_held)
 			kept (lambda (rec) (and keep (some (lambda ((key &ignore)) (if (find key keep) :t)) (wreck-groups this rec)))))
 		(each (lambda (thing)
-				(defq way (nums-sub at (. mover :place thing)) off (vec-length way) rec (elem-get recs thing) leaf (= (first rec) +rung_leaf) vel (. mover :velocity thing))
+				(defq way (nums-sub at (. mover :place thing)) off (vec-length way) rec (elem-get recs thing) leaf (= (first rec) +rung_leaf) vel (. mover :velocity thing)
+					;where it reaches into it, by its half size, the mean of its sides'
+					size (+ size (* (reduce + (elem-get rec +rec_dims)) +double_1/6)))
 				(when (< off far)
 					(cond
 						((and (> off size) (< (elem-get rec +rec_moved) since) (< (+ (length dust) (length broke)) +draw_crush)
 								(< (vec-length vel) +draw_still) (not (kept rec)))
-							(push (if leaf dust broke) thing))
+							(push (cond ((< off near) gone) (leaf dust) (broke)) thing))
 						((> off size)
 							(defq in (nums-scale way (/ +double_1 off)) pull (* k dt (min +double_1 (/ (- far off) half))))
 							(. mover :push thing (nums-sub (nums-add (nums-scale in pull)
 									(nums-scale (vec-cross-3d in (const (doubles +double_0 +double_1 +double_0))) (* pull +draw_round)))
-								(nums-scale vel slow))))
-						((not leaf) (push broke thing))
-						((kept rec))
-						((push gone thing)))))
+								(nums-scale (nums-sub vel (nums-scale in (nums-dot vel in))) slow))))
+						((not (kept rec)) (push gone thing))
+						((not leaf) (push broke thing)))))
 			(get :moving this))
+		(defq parts (reduce (# (+ %0 (wreck-parts-in (elem-get recs %1)))) gone (length dust)))
 		(each (# (wreck-gone this %0 (elem-get recs %0))) gone)
 		(each (# (wreck-puff this %0 (elem-get recs %0))) dust)
 		(each (# (wreck-tree-break this %0 (elem-get recs %0) :nil)) broke)
-		(+ (length gone) (length dust)))
+		parts)
 
 	(defmethod :height (x z)
 		; (. wreck :height x z) -> y
@@ -2834,6 +2889,19 @@
 			ms)
 		this)
 
+	(defmethod :standing (d)
+		; (. wreck :standing d) -> num
+		;how many parts of mass d stand
+		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
+		(reduce (# (if (= %1 -1) %0 (inc %0))) bcells (reduce (# (if (= %1 -1) %0 (inc %0))) wcells 0)))
+
+	(defmethod :parts (d)
+		; (. wreck :parts d) -> num
+		;how many parts mass d has as it is built
+		(defq secs (elem-get (elem-get (get :details this) d) +det_secs) n 0)
+		(times (/ (length secs) +sec_size) (if (/= (elem-get secs (+ (* (!) +sec_size) +sec_leaves)) 0) (++ n)))
+		n)
+
 	(defmethod :give (ds other)
 		; (. wreck :give ds other) -> other
 		;its masses of those numbers made another wreck's, as they stand,
@@ -2967,6 +3035,7 @@
 		;a blast at a place, reaching +blast_reach or as far as asked, all of
 		;it at once, (wreck-blast-ring). How many it broke
 		(defq reach (ifn far +blast_reach))
+		(def this :blast_at at)
 		(wreck-blast-ring this at reach +double_0 (* reach +blast_shake) :nil))
 
 	(defmethod :wave (at far)

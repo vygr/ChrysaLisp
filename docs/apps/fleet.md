@@ -21,17 +21,18 @@ their compartments, and what is hit opens there and shows what is inside.
   missile. The sight goes to what is under it, and the shots meet there. A
   bar at each side of the view is what is left of the guns' and the
   missiles' charge. The one between them is the black hole bomb's, filled by
-  the energy cells you gather, twenty of them.
+  the energy cells you gather, twenty of them; you start with it full.
 
 * `B`, once that is full, charges the bomb, seven seconds, and it goes at
-  what is then under the sight, so stay on it. It is a small black hole, one
-  out at once. It smashes right through what it was fired at and out, swings
-  round and comes back through another part of it, eight times, what it breaks
-  loose drawn after it; then it stays, and eats what is left from the inside,
-  a section at a time. It grows and cools as it eats, burns away, and goes off
-  as the last of it goes. Shots that pass it go round it. All it can not eat
-  is a fighter's pod, and all it can not go through the station's spindle,
-  its hub and the stalk.
+  what is then under the sight, so stay on it: the section of a ship or of the
+  station that is there, however that moves. It is a small black hole, one
+  out at once. It smashes right through that and out, swings round and comes
+  back from another side, and the second time what is left of the section falls
+  in to it. Then it goes for the next: six sections in some half a minute, near
+  half a capital ship, and what it leaves comes apart and drifts away. It grows
+  and cools as it eats, then closes and goes off. Shots that pass it go round
+  it. All it can not eat is a fighter's pod, and all it can not go through the
+  station's spindle, its hub and the stalk.
 
 * The modes: auto, the autopilot flies round the station; semi-auto, you fly
   and it keeps you clear of what stands; and manual. The battle goes 3 km out
@@ -143,8 +144,9 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
   stops tracking as it comes loose.
 
 * An engine's energy cells and a fighter's pods can not be broken. They drift,
-  and are taken by flying through them: a cell charges the bomb, a pod the
-  missiles.
+  and one within 200 m of you is drawn in and taken, so there is no need to fly
+  through it, and semi-auto may keep you clear of what is round it: a cell
+  charges the bomb, a pod the missiles. With that full they are left.
 
 * A fighter loses the part that is hit. It turns worse with fewer wings, flies
   slower on one engine, smokes, and blows up when it has been hit enough.

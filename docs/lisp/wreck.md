@@ -140,10 +140,16 @@ of a floor drawn as boxes.
 
 *	`(. wreck :draw_in at size far k dt [keep])`, all that is loose within
 	far of a place drawn in to it for a step, k metres a second squared at
-	most, round it a little as it comes; what comes within size of it gone,
-	what is held from it by what still stands crushed where it is, but
-	leaves of the shapes of keep. It says how many went. Fleet's black hole
-	is this, and a small blast three times a second.
+	most, round it a little as it comes; what it reaches into, size about
+	it, gone, however big, what is held from it by what still stands gone if
+	it is near and else crushed where it is, but leaves of the shapes of
+	keep. It says how many parts went.
+
+*	`(. wreck :crush d at fast few room)`, what still stands of mass d torn
+	loose, few things of it a step, off toward a place so fast, while no
+	more than room of the wreck are moving, the rest gone with no dust. It
+	says how many parts went, `:nil` once none is left. Fleet's black hole is
+	these two, and a small blast as it goes through.
 
 *	`(. wreck :floor floor lost)`, has it a floor, `:t` as built: `:nil`,
 	in space, no plinth is made under a building, nothing is laid flat or
