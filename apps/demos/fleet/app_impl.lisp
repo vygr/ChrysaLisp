@@ -262,13 +262,14 @@
 	+hit_file "media/sounds/energy/shield_hit.wav" +thud_file "media/sounds/impacts/thud.wav" +cell_file "media/sounds/energy/small_energy_4.wav"
 	+shot_loud (n2d 0.6) +gun_pan (n2d 0.235) +hit_pan (n2d 0.78) +missile_heard (n2d 250)
 	;a bolt's hit, a shield's if what it hits has one, a thud if not, no
-	;two alike: how low and how high it is pitched, how loud, of 1, and how
+	;two alike: how low and how high it is pitched, how loud, of 1, your own
+	;shield's how much of that, and how
 	;far off it is heard half as loud; and when the next may begin, no
 	;sooner than +hit_apart after the last; who has a shield: the corvette,
 	;the shield round it its keep out, and you, so far round you, not the
 	;station
 	hit_next +double_0 thud_sound :nil +fighter_shield (n2d 6)
-	+hit_low (n2d 0.95) +hit_high (n2d 1.05) +hit_loud (n2d 0.6) +shield_loud (n2d 0.3) +hit_heard (n2d 300) +hit_apart (n2d 0.12)
+	+hit_low (n2d 0.95) +hit_high (n2d 1.05) +hit_loud (n2d 0.6) +shield_loud (n2d 0.3) +own_loud +double_1/2 +hit_heard (n2d 300) +hit_apart (n2d 0.12)
 	;a ship casting off, how far off it is half as loud, and its pitch, low
 	+cast_heard (n2d 400) +cast_pitch +double_1/2
 	shot_sound :nil launch_sound :nil boom_sound :nil hit_sound :nil cell_sound :nil
@@ -1906,15 +1907,16 @@
 				(push bolts (list from (shot-vel from to own +bolt_speed) seconds))
 				(sfx-play shot_sound :pan (if (> gx +double_0) +gun_pan (neg +gun_pan)) :volume +shot_loud)))))
 
-(defun hit-heard (at shielded seconds)
-	; (hit-heard at shielded seconds)
+(defun hit-heard (at shielded seconds &optional share)
+	; (hit-heard at shielded seconds [share])
 	;a hit heard, a shield's if what it hits has one, softer, else a
-	;thud, at a pitch at random, unless the last began less than +hit_apart ago
+	;thud, at a pitch at random, or only a share as loud, unless the last
+	;began less than +hit_apart ago
 	(when (>= seconds hit_next)
 		(setq hit_next (+ seconds +hit_apart))
 		(bind '(heard pan) (heard-at at +hit_heard))
 		(sfx-play (if shielded hit_sound thud_sound) :pitch (rnd-between +hit_low +hit_high)
-			:volume (* heard (if shielded +shield_loud +hit_loud)) :pan pan)))
+			:volume (* heard (if shielded +shield_loud +hit_loud) (ifn share +double_1)) :pan pan)))
 
 (defun parts-of (kind)
 	; (parts-of kind) -> (num ...)
@@ -2557,7 +2559,7 @@
 					((and (nql side +side_ours) (< (vec-dist-to-line eye was to) +fighter_shield))
 						(push flashes (list (nums-add eye (nums-scale (vec-norm (nums-sub was eye)) +fighter_shield)) seconds +spark_life
 							+spark_bright colour))
-						(hit-heard eye :t seconds) :nil)
+						(hit-heard eye :t seconds +own_loud) :nil)
 					((and side (defq met (craft-met was to side)))
 						(bind '(at fighter) met)
 						(craft-hit fighter at vel seconds colour) :nil)
