@@ -246,6 +246,12 @@
 			(. this :for to)
 			:t))
 
+	(defmethod :ends ()
+		; (. hole :ends) -> hole
+		;done where it is: it closes, and goes off as it is gone, (:step)
+		(def this :passes 0)
+		this)
+
 	(defmethod :spent ()
 		; (. hole :spent) -> :nil | pull
 		;what it has just gone through for the last time, or left, once

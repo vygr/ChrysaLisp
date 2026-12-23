@@ -28,7 +28,8 @@ their compartments, and what is hit opens there and shows what is inside.
   the station, however that moves, so stay on it. It never goes for what is
   loose, nor for what is left of a section mostly gone, but it does for a
   whole one adrift. It is a small black hole, one out at once, for some two
-  minutes. It stays with that section, to and fro through it, each time by
+  minutes, or till you charge the next: that has it close and go off where it
+  is. It stays with that section, to and fro through it, each time by
   another place, biting all the while, however much is loose round it. A bite
   that brings next to nothing has the next reach further. Once half the
   section is eaten, or it has had next to nothing for several bites, it goes

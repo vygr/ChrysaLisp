@@ -176,7 +176,7 @@
 	;what the energy cells flown through have made of the black hole bomb's
 	;charge, 0 to 1, and what each adds; and how loud one is as it is taken
 	;the bomb's charge, and what it starts with, a full one
-	bomb_charge +double_1 +charge_start +double_1 +cell_charge +double_1/20 +cell_loud +double_1/2
+	bomb_charge +double_1 +charge_start +double_1 +cell_charge (/ +double_1 (n2d 19.999)) +cell_loud +double_1/2
 	;how far off a cell or a pod is drawn in to you, and how fast it comes
 	;by the time it is by you
 	+scoop_far (n2d 120) +scoop_speed (n2d 150)
@@ -1092,8 +1092,9 @@
 	; (cells-collect dt)
 	;the energy cells adrift near you drawn in, (. hull :scoop), from
 	;further than semi-auto keeps you off what stands, and those that
-	;reach you taken, each more of the bomb's charge, bomb_charge, and
-	;heard; full, they are left
+	;reach you taken, each more of the bomb's charge, bomb_charge, a hair
+	;over a twentieth, so any handfuls of twenty fill it, and heard; full,
+	;they are left
 	(when (< bomb_charge +double_1)
 		(defq n (. (. loose :scoop eye (fly-way) +scoop_far +scoop_speed dt) :collect eye))
 		(when (> n 0)
@@ -1665,10 +1666,12 @@
 
 (defun bomb-charge (seconds)
 	; (bomb-charge seconds)
-	;asked for, the bomb begun if it has all its charge and there is none
-	;out, heard as it charges; and once it has, +bomb_wait, gone from under
+	;asked for, the bomb begun if it has all its charge, heard as it
+	;charges, and one that is out done with, going off where it is, long
+	;gone by the time this one goes, (. hole :ends); and once it has, +bomb_wait, gone from under
 	;the cockpit straight at what is under the sight then
-	(when (and bomb_asked (not bomb_since) (not hole) (>= bomb_charge +double_1))
+	(when (and bomb_asked (not bomb_since) (>= bomb_charge +double_1))
+		(if hole (. hole :ends))
 		(setq bomb_since seconds hole_pulls (hole-pulls) hole_look 0)
 		(sfx-play charge_sound))
 	(setq bomb_asked :nil)

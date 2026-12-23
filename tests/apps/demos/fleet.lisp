@@ -865,6 +865,13 @@
 	(and (= (length (defq tfl_been (get :been tfl_hole))) 1) (= (length tfl_spent) 1) (eql (first (first tfl_spent)) (first tfl_been))))
 ;by a small ship 83 to 108 s, of 160 flights, as each goes by places at random
 (assert-true (cat "and gone, some hundred seconds, " (str (/ tfl_ticks 60)) " s") (and (eql tfl_state :gone) (< (* 60 70) tfl_ticks (* 60 150))))
+;one ended as another is charged closes at once, however big, long before
+;the seven seconds that takes
+(defq tfl_hole (Hole tfl_0 tfl_0) tfl_ticks 0)
+(. tfl_hole :locks tfl_pulls tfl_0 tfl_0)
+(. (. tfl_hole :eaten 100000) :ends)
+(while (and (< tfl_ticks 600) (nql (. tfl_hole :step tfl_tick tfl_pulls) :gone)) (++ tfl_ticks))
+(assert-true "ended, the biggest is gone in under three seconds" (< 0 tfl_ticks 180))
 ;it bites however much is loose near it, further each bite that brings
 ;next to nothing, till it is starved, and no further once one has
 (defq tfl_hole (Hole tfl_0 tfl_0) tfl_reach (. tfl_hole :reach))
