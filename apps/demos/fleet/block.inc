@@ -183,6 +183,7 @@
 	;the far end, back along the near side and up the near end; the sides
 	;(block-side), the far end a bulkhead, the near the collar,
 	;(block-end)
+	(task-slice)
 	(enum-bind +block block long ni nj thick collar more end)
 	(defq bay (/ long (n2d ni)))
 	(map! (lambda ()
@@ -204,6 +205,7 @@
 	;corner square of either under a chamfer a rod hidden in it; and if
 	;the block is furnished what stands on it, up to the floor over it, and
 	;the light under it
+	(task-slice)
 	(enum-bind +block block floors wide deep long ni nj thick tops collar hull_cuts fit strip deck)
 	(defq bay_x (/ long (n2d ni)) bay_z (/ (* +double_2 wide) (n2d nj)) y1 (elem-get tops j) y0 (- y1 thick)
 		under (or (= j 0) (= j (dec floors))))
@@ -293,6 +295,7 @@
 	(defq insts (list))
 	(each (lambda (storey)
 			(each (lambda (sec)
+					(task-slice)
 					(each (lambda (leaf)
 							(unless (find (elem-get leaf +built_name) +block_inside) (push insts (elem-get leaf +built_leaf_link))))
 						(elem-get sec +built_parts)))

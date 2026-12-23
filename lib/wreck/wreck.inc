@@ -120,7 +120,9 @@
 	;longer as a tenth of a metre lower, so many a step at most, (wreck-thin);
 	;and the room among them a blast is given, a missile's and a shot's, so
 	;what it breaks is seen thrown however much already moves, (wreck-room)
-	+clear_look 48 +clear_most 8
+	;and how big a whole is taken to be for how far off is too far, metres,
+	;as it is let go of only where it is not seen
+	+clear_look 48 +clear_most 8 +clear_whole +double_4
 	+moving_most 600 +thin_most 256 +thin_seen (n2d 100000) +thin_age (n2d 0.1)
 	+room_missile 160 +room_shot 40
 	;how many steps a big blast takes to go out as far as it reaches, (:wave)
@@ -2764,8 +2766,9 @@
 		;than near times, nothing left; +clear_look of them looked at a
 		;call, the next the next, and +clear_most let go of at most. And
 		;over of them more, whatever their distance, those out of view
-		;first, then those in it, of each the furthest first. Never a whole,
-		;nor what is spared, (:spare), but for those of last_keys, that go
+		;first, then those in it, of each the furthest first. A whole only out
+		;of view and that far off, as if no bigger than +clear_whole. Never
+		;what is spared, (:spare), but for those of last_keys, that go
 		;when over is still more than all else. How many went. As it looks it
 		;counts what moves, as of the last time it had been through it all:
 		;:levels, how many of each rung, an app's own the last, (wreck-levels),
@@ -2776,10 +2779,12 @@
 			sight (lambda (thing)
 				(defq rec (elem-get recs thing))
 				(defq kept (wreck-spares? this rec))
-				(and (within (first rec) +rung_small)
+				(and (or (within (first rec) +rung_small) (within (first rec) +rung_whole))
 					(or (not kept) (and last_keys (> over 0) (some (# (if (find (first %0) last_keys) :t)) (wreck-groups this rec))))
-					(defq size (reduce max (elem-get rec +rec_dims)))
-					(cat (look (. mover :place thing) size) (list size thing rec kept))))
+					(defq size (reduce max (elem-get rec +rec_dims)) saw (look (. mover :place thing) size))
+					(or (within (first rec) +rung_small)
+						(and (not (second saw)) (> (first saw) (* (setq size (min size +clear_whole)) near))))
+					(cat saw (list size thing rec kept))))
 			go (lambda ((& seen & thing rec &ignore))
 				(++ gone)
 				(if seen (wreck-puff this thing rec) (wreck-gone this thing rec)))

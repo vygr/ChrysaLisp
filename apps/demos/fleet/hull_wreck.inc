@@ -53,6 +53,7 @@
 	(each (lambda ((& & secs & lohi &ignore))
 			(defq d (!))
 			(times (/ (length secs) +sec_size)
+				(task-slice)
 				(defq p (!) o (* p +lohi_size))
 				(when (/= (elem-get secs (+ (* p +sec_size) +sec_leaves)) 0)
 					(defq lo (slice lohi o (+ o +lohi_hi_first)) hi (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size)))

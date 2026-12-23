@@ -650,6 +650,28 @@
 (assert-eq "in the end every small one that is not spared" '() (filter (# (and (within (first (elem-get (get :recs tfl_left) %0)) +rung_small)
 	(not (wreck-spares? tfl_left (elem-get (get :recs tfl_left) %0))))) (get :moving tfl_left)))
 (assert-eq "and no dust of it" 0 (length (. tfl_left :dusted)))
+;a turret come off is a whole: let go of by a sweep only once it is far off
+;and not seen, and counted as all its parts till then
+(defq tfl_adrift (. (Hull-wreck :nil '("" "") 1 1) :build tfl_tree) tfl_off +double_0 tfl_seen :t tfl_turret_at (list (list (doubles tfl_clear_at +tfl_50 +double_0) (quat-unity))
+		(list (doubles tfl_clear_at (+ +tfl_50 +double_2) +double_0) (quat-unity)) (list (doubles tfl_clear_at (+ +tfl_50 +double_4) +double_0) (quat-unity)))
+	tfl_wholes (# (length (filter (# (within (first (elem-get (get :recs tfl_adrift) %0)) +rung_whole)) (get :moving tfl_adrift))))
+	tfl_sweep (# (. tfl_adrift :clear_far (const (* +double_2 +tfl_50)) tfl_clear_far 0)))
+(. tfl_adrift :looked (lambda (& &) (list tfl_off tfl_seen)))
+(. tfl_adrift :turret_loose 0 +gun_main tfl_turret_at (doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_0))
+(tfl_sweep)
+(assert-eq "a turret loose, one whole" 1 (tfl_wholes))
+(assert-true "counted as all its parts" (> (get :could_be tfl_adrift) (length (get :moving tfl_adrift))))
+(setq tfl_off (const (n2d 5000)))
+(tfl_sweep)
+(assert-eq "far off but seen, it stays" 1 (tfl_wholes))
+(setq tfl_seen :nil tfl_off (const (n2d 390)))
+(tfl_sweep)
+(assert-eq "not seen but near, it stays" 1 (tfl_wholes))
+(setq tfl_off (const (n2d 410)))
+(tfl_sweep)
+(assert-eq "not seen and far off, it goes" 0 (tfl_wholes))
+(tfl_sweep)
+(assert-eq "and is counted no more" 0 (get :could_be tfl_adrift))
 
 (defun tfl-deep (hull thing)
 	; (tfl-deep hull thing) -> depth

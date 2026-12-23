@@ -1080,6 +1080,20 @@ Key points:
 	`cache/armour/` mended it. Change an app's files with the app closed,
 	or empty its folder after.
 
+### What An App Makes As It Starts Holds Up The Desktop
+
+An app is on the GUI's node, so the mouse stands still for as long as it goes
+without a wait. What is made at the first start, a cache's, is seen least by
+who writes it: Fleet's ships took seven seconds, and stopped the mouse for up
+to 0.7 of one, ten times. `(task-slice)` first in the body of each loop of such
+work, the inner ones too, and in the library's it goes through; it costs
+nothing that can be measured.
+
+Measure it, do not guess: a child on the app's node, `+kn_call_pin`, that does
+`(task-sleep 1000)` and notes each time it was kept over 25 ms, and a time
+noted before each form of the app's `(main)`; once with `cache/<app>/` empty
+and once with it full, one after the other.
+
 ## Running GUI Code & Inspecting View Trees
 
 An agent can build a widget tree under the GUI boot image and get the

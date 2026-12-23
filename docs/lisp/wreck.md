@@ -223,14 +223,14 @@ pieces at once. `lib/wreck/budget.inc` has one sweep for all of them, a
 
 * `(. budget :sweep wrecks near far)` lets go of what is loose and too far off
   for its size, and of what is over the most that may be loose, the furthest
-  first. Each wreck is given with the numbers of its masses that are open, or
+  first. A storey or more, whole, goes only where it is not seen, once it is
+  as far off as a piece of 4 m would. Each wreck is given with the numbers of its masses that are open, or
   `:nil` for all.
 
 * As it goes it counts: `:loose`, how many things are; `:levels`, how many of
   each, leaves, walls, floors, masses, storeys and patches, and an app's own;
-  `:could_be`, how many bodies those may yet come to, as only the small ones
-  are ever let go of and a storey adrift is all of its parts to come; and
-  `:standing`, the parts that still stand of what is open.
+  `:could_be`, how many bodies those may yet come to, a storey adrift being
+  all of its parts to come; and `:standing`, the parts that still stand of what is open.
 
 * `(. budget :room? parts)` only reads that: can what is of so many parts be
   opened as well, and all of it come apart. A shield, a door or a building

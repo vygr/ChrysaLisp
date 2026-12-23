@@ -312,7 +312,8 @@
 				((= kind +iframe_kind_array)
 					(push int_vals kind (defq array_kind (iframe-array-kind x)) (length x))
 					(push (elem-get arrays array_kind) x))
-				((push int_vals kind 0))))
+				((push int_vals kind 0)))
+			(task-slice))
 		olds)
 	;then what each holds
 	(each (lambda (x)
@@ -336,7 +337,7 @@
 	(iframe-out stream fixs)
 	(iframe-out stream dbls)
 	(iframe-out stream flts)
-	(each (lambda (parts empty) (iframe-out stream (iframe-join parts empty)))
+	(each (lambda (parts empty) (task-slice) (iframe-out stream (iframe-join parts empty)))
 		arrays (list (path) (fixeds) (nums) (doubles) (floats)))
 	(write-long stream (length all_text))
 	(write-blk stream all_text)

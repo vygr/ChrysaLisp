@@ -120,6 +120,7 @@
 			(each (lambda (storey)
 					(defq j (!))
 					(each (lambda (sec)
+							(task-slice)
 							(defq c (!) groups (Fmap 11) order (list) first_leaf count places (list))
 							(each (lambda (leaf by)
 									(bind '(base inst) (elem-get leaf +built_leaf_link))
