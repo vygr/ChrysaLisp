@@ -511,12 +511,17 @@
 	;where it started, where it is, when a hand last had its slider, and
 	;the way to the sun then
 	;and what world it is, ./world.inc
+	*rings_none* (list (doubles +double_0 +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0))
+	;one with rings is seen from further off, all of them in view, from over
+	;their one side or the other, its pole leant to you or away
+	+ringed_low (n2d 2.3) +ringed_high (n2d 3) +ringed_least (n2d 0.28) +ringed_most (n2d 0.5)
 	world (world-of "home fleet") planet_far +double_3 pole sun_axis meridian_at +double_0
 	;the planet's maps, of its seed, apps/demos/fleet/planet_bake.shader, so
 	;many pixels, kept, cache/fleet/, ./farm.inc; the maps,
 	;its colours, what it is and its clouds, and their sizes, pixels
 	+planet_map_sizes ''((4096 2048) (4096 2048) (4096 2048)) +planet_bake "apps/demos/fleet/planet_bake.shader"
-	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader" "apps/demos/fleet/world.inc")
+	+moon_map "lib/gpu/data/moon.cpm"
+	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader" "apps/demos/fleet/world.inc" +moon_map)
 	planet_map :nil planet_info :nil planet_cloud :nil planet_pixels :nil cloud_pixels :nil
 	;how many times its weather goes from one to the other and back as the
 	;time goes once round, a whole number, so it goes on smooth past the
@@ -2812,7 +2817,8 @@
 	;the time as it is, so many seconds on from where it started, and the
 	;way to the sun of it
 	(setq sun_way (quat-vec3-rot (quat-axis-angle sun_axis (* +double_2pi (. day :tick seconds))) sun_at))
-	(if hulls (each (# (. hulls :moved (+ (- (length vessels) 2) (!)) %0)) (solar-places +hulls_frame))))
+	;the station's two wings, if there is one, turned to it
+	(and hulls (station?) (each (# (. hulls :moved (+ (- (length vessels) 2) (!)) %0)) (solar-places +hulls_frame))))
 
 (defun planet-face-vals ()
 	; (planet-face-vals) -> ((name val) ...)
@@ -2840,7 +2846,9 @@
 		(list 'stalk_span (doubles (- +double_1 planet_far) (* +spindle_half to_radii)))
 		(list 'stalk_size (doubles (* (stalk-wide) to_radii) (/ (* +double_2 +spread_y) (n2d (second size)))))
 		(list 'stalk_clock seconds_now) (list 'stalk_move (doubles (* +climber_ground to_radii) (* +climber_station to_radii)))
-		(list 'stalk_hole (nums-scale (apply (const doubles) (stalk-reach)) to_radii)))
+		(list 'stalk_hole (nums-scale (apply (const doubles) (stalk-reach)) to_radii))
+		(list 'ring_pixel (/ (* +double_2 +spread_y) (n2d (second size)))))
+		(map (const list) '(ring ring_light ring_dark) (ifn (elem-get world +world_rings) *rings_none*))
 		(planet-face-vals)))
 
 
@@ -3295,11 +3303,12 @@
 	;the planet's map, w by h pixels, 4 bytes each, of its inputs: the bake
 	;made a kernel and run over the map, on the GPU if this machine has one
 	;and builds it in a while, else on the CPU
-	(defq program (shader-pixel-kernel +planet_bake) out (str-alloc (* w h +int_size)))
-	(shader-run program (shader-vp-kernel program) (shader-gpu-kernel-tried program)
+	;the CPU's made only if it is to be run
+	(defq program (shader-pixel-kernel +planet_bake) out (str-alloc (* w h +int_size)) kernel (shader-gpu-kernel-tried program))
+	(shader-run program (unless kernel (shader-vp-kernel program)) kernel
 		(cat vals (list (list 'map_pixels (doubles (n2d w) (n2d h)))
 			(list 'tile_x 0) (list 'tile_y 0) (list 'tile_w w) (list 'tile_top h)))
-		0 (* w h) (list out) w)
+		0 (* w h) (list (third (shader-texture (getf (canvas-load +moon_map +load_flag_noswap) +canvas_pixmap 0))) out) w)
 	out)
 
 (defun planet-map (key layer vals)
@@ -3368,12 +3377,20 @@
 	(setq planet_far (+ +double_1 +orbit_low (* high (- +orbit_high +orbit_low)))
 		pole (quat-vec3-rot (quat-axis-angle planet_way (* (- (* lean +double_2) +double_1) +tilt_most)) sun_axis)
 		meridian_at (* round +double_2pi))
+	;rings are about its equator, and no stalk is there to have a foot on it
+	(when (elem-get world +world_rings)
+		(defq off (* (- lean +double_1/2) +double_2))
+		(setq planet_far (+ +double_1 +ringed_low (* high (- +ringed_high +ringed_low)))
+			pole (quat-vec3-rot (quat-axis-angle (vec-norm (vec-cross-3d pole planet_way))
+				(* (if (< off +double_0) +double_-1 +double_1) (+ +ringed_least (* (abs off) (- +ringed_most +ringed_least))))) pole)))
 	;its maps: where in the noise, its sea from 50 to 55 hundredths of it,
 	;how red its deserts, and its three great storms, each 10 to 30 degrees
 	;north or south, a third of the way round from the last, give or take,
 	;so none is in another
 	(defq vals (list (list 'world_at (nums-scale (doubles wx wy wz) (const (n2d 200))))
-			(list 'sea_level (+ +double_1/2 (* sea +double_1/20))) (list 'desert_red red) (list 'planet_kind (n2d (elem-get world +world_planet)))))
+			(list 'sea_level (+ +double_1/2 (* sea +double_1/20))) (list 'desert_red red) (list 'planet_kind (n2d (elem-get world +world_planet)))
+			;one with rings the calmer
+			(list 'wild (if (elem-get world +world_rings) +double_1/5 +double_1))))
 	(each (# (push vals (list %0 %1))) '(tint0 tint1 tint2 tint3) (elem-get world +world_tints))
 	(setq storm_vals (list))
 	(each (lambda (name sky_name radius)
@@ -3382,6 +3399,10 @@
 				lon (* +double_2pi (+ (second storms) (* (n2d (!)) (const (/ +double_1 (n2d 3))))
 					(* (const (n2d 0.15)) (elem-get storms (inc at))))))
 			(defq way (doubles (* (cos lat) (sin lon)) (sin lat) (* +double_-1 (cos lat) (cos lon))))
+			;it does not turn: a giant's greatest storm, or the canyon of a world
+			;of rock, is on the side that is seen, half a radian of its middle
+			(and (= (!) 0) (find (elem-get world +world_planet) (list +planet_giant +planet_ringed +planet_rocky))
+				(setq meridian_at (+ lon +double_hpi (- round +double_1/2))))
 			(push vals (list name way))
 			(push storm_vals (list sky_name (cat way (doubles radius)))))
 		'(storm0 storm1 storm2) '(storm0 storm1 storm2) *storm_radii*)

@@ -18,13 +18,18 @@
 ; third of its clouds, of the same climate.
 ;
 ; Or a world of another kind, ./world.inc, of four colours: a gas giant,
-; bands of cloud blown round it and great ovals; a machine, plates on
+; bands of cloud torn at their edges, and storms they are wound into; a machine, plates on
 ; plates, trenches and its lights; a desert, its dunes, canyons and
 ; craters; one of lava, crust and what glows between; one of ice, its
-; long cracks; and a bare moon.
+; long cracks; a bare moon; and one of rock, craters, volcanoes and a
+; canyon a quarter of the way round it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
+
+;the map of the moon, lib/gpu/data/moon.cpm, 512 by 256, its pixels row by
+;row, the north first, east to the right: what a world of rock is laid out by
+(defbuffer moon_map :int :read)
 
 ;the map's size, pixels; where in the noise this world is; the level of
 ;its sea in its noise; how red its deserts are, 0 to 1
@@ -42,6 +47,8 @@
 ;what kind of world, ./world.inc's +planet, and the colours it is of
 (definput :float planet_kind)
 (definput :vec3 tint0 tint1 tint2 tint3)
+;how wild a gas giant's bands are, 0 to 1
+(definput :float wild)
 
 (defconst pi "3.1415927"
 	deep (vec3 0.015 0.05 0.16) shelf (vec3 0.03 0.16 0.33) shallow (vec3 0.07 0.42 0.5)
@@ -229,25 +236,66 @@
 	(defq e (normalize (cross (vec3 0.0 1.0 0.0) s)) n (cross s e) x (* 0.5 (dot p e)) y (dot p n))
 	(vec2 (/ (sqrt (+ (* x x) (* y y))) radius) (atan2 y x)))
 
-;a gas giant: bands of its latitude, pulled about more the finer, streaks
-;drawn out along them, and three ovals wound round themselves, each band
-;bent past them; darker at its poles; no ground, so flat
-(defun giant :vec4 (:vec3 p)
-	(defq w world_at o0 (oval p storm0 0.12) o1 (oval p storm1 0.075) o2 (oval p storm2 0.05)
-		near (+ (exp (* -1.2 (:x o0) (:x o0))) (exp (* -1.2 (:x o1) (:x o1))) (exp (* -1.2 (:x o2) (:x o2))))
-		pull (- (fbmt (+ (* p (vec3 3.0 8.0 3.0)) w)) 0.5) curl (- (fbmt (+ (* p (vec3 11.0 26.0 11.0)) (* 2.5 pull) (:zxy w))) 0.5)
-		y (+ (:y p) (* 0.09 pull) (* (+ 0.035 (* 0.05 near)) curl))
-		b1 (gnoise3 (vec3 (:x w) (* y 7.0) (:y w))) b2 (gnoise3 (vec3 (:y w) (* y 19.0) (:z w))) b3 (gnoise3 (vec3 (:z w) (* y 47.0) (:x w)))
-		streak (fbmt (+ (* (vec3 (:x p) y (:z p)) (vec3 7.0 90.0 7.0)) (:yzx w)))
-		colour (mix (mix tint0 tint1 (ease 0.4 0.6 b1)) tint2 (* 0.75 (ease 0.5 0.68 b2))))
-	(setq colour (* colour (+ 0.62 (* 0.4 b3) (* 0.36 streak))))
-	(setq colour (mix colour (* tint1 0.75) (* 0.7 (ease 0.72 0.98 (abs (:y p))))))
-	(defq in0 (ease 1.0 0.8 (:x o0)) in1 (ease 1.0 0.8 (:x o1)) in2 (ease 1.0 0.8 (:x o2))
-		wound (+ 0.8 (* 0.3 (sin (+ (* 16.0 (:x o0)) (:y o0) (* 6.0 curl))))) rings (+ 0.85 (* 0.2 (sin (+ (* 14.0 (:x o1)) (:y o1) (* 6.0 curl))))))
-	(setq colour (mix colour (* tint3 wound) (* 0.9 in0)) colour (mix colour (* (mix tint3 tint2 0.5) rings) (* 0.85 in1))
-		colour (mix colour tint2 (* 0.8 in2)))
-	;a pale collar round each
-	(setq colour (mix colour tint2 (* 0.45 (+ (exp (* -40.0 (- (:x o0) 1.08) (- (:x o0) 1.08))) (exp (* -40.0 (- (:x o1) 1.08) (- (:x o1) 1.08)))))))
+;a place p turned round a storm at s, a way out, of a radius, radians, the
+;more the nearer its middle, turn radians there: what is round it wound in
+(defun wound :vec3 (:vec3 p s :float radius turn)
+	(defq r (/ (acos (clamp (dot p s) -1.0 1.0)) radius))
+	(if (>= r 1.0) (return p))
+	(defq k (- 1.0 r) a (* turn k k (if (> (:y s) 0.0) 1.0 -1.0)) ca (cos a) sa (sin a))
+	(+ (* p ca) (* (cross s p) sa) (* s (dot s p) (- 1.0 ca))))
+
+;a storm's own colour at a place in it, (oval), its arms red and pale,
+;wound in to its middle, torn by noise; and how much of it is there
+(defun storm_in :vec4 (:vec2 o :float torn arms :vec3 red pale)
+	(defq x (:x o))
+	(if (> x 1.35) (return (vec4 0.0)))
+	(defq wind (+ (* arms (:y o)) (* 9.0 (log (+ x 0.12))) (* 5.0 torn))
+		lane (ease 0.25 0.8 (+ 0.5 (* 0.5 (sin wind)))) fine (+ 0.5 (* 0.5 (sin (+ (* 2.0 wind) (* 11.0 x)))))
+		colour (mix (* red (+ 0.75 (* 0.35 fine))) pale (* 0.8 lane (ease 0.12 0.4 x)))
+		;pale round its edge, a deep red eye
+		rim (exp (* -45.0 (- x 1.0) (- x 1.0))))
+	(vec4 (mix (mix colour (* red 0.7) (ease 0.2 0.05 x)) pale (* 0.85 rim)) (ease 1.3 0.95 x)))
+
+;a gas giant: belts and zones of its latitude, dark and pale, each blown its
+;own way, so what is torn off their edges is drawn out and curls, the more
+;the wilder; streaks along them; three great storms, the bands round each
+;wound into it, red arms and pale, and a trail of torn cloud behind the
+;greatest; a string of small pale ones; cooler and darker at its poles; no
+;ground, so flat
+(defun giant :vec4 (:vec3 at)
+	(defq w world_at p (wound (wound (wound at storm0 (mix 0.14 0.42 wild) 2.6) storm1 (mix 0.1 0.28 wild) 2.6) storm2 (mix 0.07 0.2 wild) 2.6)
+		o0 (oval at storm0 (mix 0.045 0.12 wild)) o1 (oval at storm1 (mix 0.03 0.075 wild)) o2 (oval at storm2 (mix 0.02 0.05 wild))
+		;blown round as fast as its latitude goes
+		blow (* 1.6 (- (gnoise3 (vec3 (:z w) (* (:y p) 9.0) (:x w))) 0.5)) cb (cos blow) sb (sin blow)
+		q (vec3 (- (* (:x p) cb) (* (:z p) sb)) (:y p) (+ (* (:x p) sb) (* (:z p) cb)))
+		;eddies, noise pulled about by noise twice over
+		e0 (- (fbmt (+ (* q (vec3 4.0 11.0 4.0)) w)) 0.5)
+		e1 (- (fbmt (+ (* q (vec3 9.0 24.0 9.0)) (* 3.2 (vec3 e0 (- e0) e0)) (:zxy w))) 0.5)
+		e2 (- (fbmt (+ (* q (vec3 21.0 52.0 21.0)) (* 4.5 (vec3 e1 e0 (- e1))) (:yzx w))) 0.5)
+		;the trail behind the greatest storm, to one side of it
+		east (normalize (cross (vec3 0.0 1.0 0.0) storm0)) along (dot at east) up (dot at (cross storm0 east))
+		trail (* (ease -0.05 0.12 along) (ease 0.75 0.3 along) (exp (* -260.0 up up)) (if (> (dot at storm0) 0.0) 1.0 0.0))
+		tear (+ (* (mix 0.35 1.0 wild) (+ 0.05 (* 0.09 trail))) 0.012)
+		y (+ (:y p) (* tear (+ e0 (* 0.8 e1) (* 0.5 e2))))
+		b1 (gnoise3 (vec3 (:x w) (* y 6.0) (:y w))) b2 (gnoise3 (vec3 (:y w) (* y 15.0) (:z w))) b3 (gnoise3 (vec3 (:z w) (* y 41.0) (:x w)))
+		b4 (gnoise3 (vec3 (:x w) (* y 110.0) (:z w)))
+		belt (ease 0.42 0.58 (+ b1 (* 0.35 (- b2 0.5)))) streak (fbmt (+ (* (vec3 (:x q) (* y 1.0) (:z q)) (vec3 6.0 110.0 6.0)) (:yzx w))))
+	(defq colour (mix (mix tint0 tint2 (ease 0.45 0.75 b2)) (mix tint1 (mix tint1 tint3 0.55) (ease 0.45 0.7 b3)) belt))
+	;what is curled off the edges, pale over the belts, dark over the zones
+	(setq colour (mix colour (mix tint1 tint2 belt) (* (mix 0.3 0.75 wild) (ease 0.06 0.2 (abs (+ e1 (* 0.6 e2)))) (+ 0.35 (* 0.65 (max trail (- 1.0 (abs (- (* 2.0 belt) 1.0)))))))))
+	(setq colour (* colour (+ 0.7 (* 0.22 b3) (* 0.14 b4) (* 0.24 streak))))
+	(setq colour (mix colour (* (mix tint1 (vec3 0.3 0.38 0.5) 0.5) (+ 0.55 (* 0.5 streak) (* 0.5 e1))) (* 0.75 (ease 0.74 0.97 (abs (+ (:y at) (* 0.05 e0)))))))
+	;the calmer the softer, its bands seen through haze
+	(setq colour (mix (mix tint0 (mix tint1 tint2 0.5) 0.35) colour (mix 0.5 1.0 wild)))
+	;the string of small ones, round one latitude
+	(defq k 0.0 lat (if (> (:y storm0) 0.0) -0.62 0.62))
+	(for (i 0 9)
+		(defq lon (+ (* 0.46 k) (* 0.2 (cell_pick (vec3 k 3.0 7.0))) (:x w)) l2 (+ lat (* 0.03 (- (cell_pick (vec3 k 11.0 2.0)) 0.5)))
+			s (vec3 (* (cos l2) (sin lon)) (sin l2) (- (* (cos l2) (cos lon))))
+			o (oval at s (+ 0.018 (* 0.018 (cell_pick (vec3 k 5.0 1.0))))) st (storm_in o e2 1.0 (mix tint2 tint0 0.5) tint2))
+		(setq colour (mix colour (:xyz st) (* 0.85 (:w st))) k (+ k 1.0)))
+	(defq s0 (storm_in o0 e1 2.0 tint3 tint2) s1 (storm_in o1 e1 1.0 (mix tint3 tint1 0.3) tint2) s2 (storm_in o2 e1 1.0 (mix tint2 tint3 0.35) tint2))
+	(setq colour (mix colour (:xyz s2) (:w s2)) colour (mix colour (:xyz s1) (:w s1)) colour (mix colour (:xyz s0) (:w s0)))
 	(world_out colour 0.0 0.5 (vec2 0.0) 0.0))
 
 ;how near a place is to the edge of its cell of a lattice, of the ways its
@@ -324,6 +372,81 @@
 	(world_out (* colour (+ 0.82 (* 0.3 (fbmt (* p 50.0))))) 0.0
 		(+ 0.5 (* 0.14 old (:x c0)) (* 0.09 old (:x c1)) (* 0.035 (:x c2)) (* 0.06 old (fbmt (+ (* p 9.0) w)))) (vec2 0.0) 0.0))
 
+;how much of the ith of four pixels in a row a place f on from the second has
+(defun spline_part :float (:int i :float f)
+	(cond
+		((= i 0) (/ (* (- 1.0 f) (- 1.0 f) (- 1.0 f)) 6.0))
+		((= i 1) (/ (+ 4.0 (* f f (- (* 3.0 f) 6.0))) 6.0))
+		((= i 2) (/ (+ 1.0 (* 3.0 f) (* 3.0 f f) (* -3.0 f f f)) 6.0))
+		(:t (/ (* f f f) 6.0))))
+
+;how far down a canyon is at a place, 0 to 1: one along the great circle
+;square to n, from its middle s so far each way, radians, and so wide,
+;its walls steep and cut back by gullies, torn is the noise there
+(defun canyon_in :float (:vec3 p n s :float long wide torn)
+	(defq along (/ (acos (clamp (dot p s) -1.0 1.0)) long))
+	(if (>= along 1.0) (return 0.0))
+	(defq w (* wide (- 1.0 (* along along along)) (+ 0.45 (* 1.1 torn))))
+	(ease w (* 0.55 w) (abs (dot p n))))
+
+;a volcano at s, a way out, of a radius, radians: how high, a wide shield,
+;steep at its foot, and the pit at its top
+(defun volcano :float (:vec3 p s :float radius torn)
+	(defq x (/ (+ (acos (clamp (dot p s) -1.0 1.0)) (* 0.6 radius (- torn 0.5))) radius))
+	(if (>= x 1.0) (return 0.0))
+	(- (* (- 1.0 x) (- 1.4 (* 0.4 x))) (* 0.4 (ease 0.15 0.11 x))))
+
+;how bright the moon is at a place on it, a way out, 0 to 1, smooth between
+;its pixels, a B-spline over four by four of them, as a pixel of it is eight of
+;the map's
+(defun moon_at :float (:vec3 p)
+	(defq x (- (* 512.0 (+ 0.5 (/ (atan2 (:x p) (- (:z p))) (* 2.0 pi)))) 0.5)
+		y (- (* 256.0 (/ (acos (clamp (:y p) -1.0 1.0)) pi)) 0.5)
+		ix (int (floor x)) fx (fract x) fy (fract y) sum 0.0)
+	(for (j 0 4)
+		(defq wy (spline_part j fy) row (* 512 (int (clamp (+ (floor y) (float (- j 1))) 0.0 255.0))))
+		(for (i 0 4)
+			(setq sum (+ sum (* wy (spline_part i fx)
+				(float (logand (>> (elem-get moon_map (+ row (logand (+ ix (+ i 511)) 511))) 8) 255)))))))
+	;most of the map is from a tenth to a half of white
+	(clamp (* 2.0 (- (/ sum 255.0) 0.05)) 0.0 1.0))
+
+;a world of rock, laid out as the moon is, turned about so it is not known for
+;it: old bright ground all craters, plains of dark lava with few, a
+;canyon as long as a quarter of the way round, two more beside it and the
+;gullies that run down into them, its walls in layers; volcanoes; frost at
+;its poles, and a little dust blown over it
+(defun rocky :vec4 (:vec3 p)
+	(defq w world_at rough (fbmt (+ (* p 7.0) w)) finer (fbmt (+ (* p 31.0) (:yzx w))) base (fbm6 (+ (* p 1.6) w))
+		n0 (normalize (cross storm0 (vec3 0.12 1.0 0.2))) lie (- (cross storm0 n0))
+		bent (normalize (+ p (* lie (+ (* 0.16 (- rough 0.5)) (* 0.05 (- finer 0.5))))))
+		crag (crags (+ (* p 9.0) (:zxy w))) torn (clamp (* 1.2 crag) 0.0 1.0)
+		m1 (normalize (+ storm0 (* lie 0.11) (* n0 0.25))) m2 (normalize (- storm0 (* lie 0.09) (* n0 0.35)))
+		deep0 (canyon_in bent lie storm0 0.85 0.055 torn)
+		deep1 (* 0.8 (canyon_in bent (normalize (- lie (* storm0 0.11))) m1 0.45 0.032 torn))
+		deep2 (* 0.7 (canyon_in bent (normalize (+ lie (* storm0 0.09))) m2 0.4 0.028 torn))
+		by (exp (* -55.0 (dot bent lie) (dot bent lie))) nearly (* by (ease 1.05 0.7 (acos (clamp (dot p storm0) -1.0 1.0))))
+		gully (* 0.55 nearly (veins (+ (* bent 16.0) w) 0.12) (- 1.0 deep0))
+		canyon (max (max deep0 deep1) (max deep2 gully)))
+	;the moon's own ground here, its poles to either side of the canyon, and
+	;noise there, where its map comes to a point
+	(defq moon (mix (moon_at (vec3 (dot p n0) (dot p lie) (dot p storm0))) (clamp (+ 0.5 (* 2.5 (- base 0.5))) 0.0 1.0)
+			(ease 0.86 0.97 (abs (dot p lie))))
+		plain (ease 0.42 0.28 (+ moon (* 0.12 (- rough 0.5)))) old (- 1.0 (* 0.75 plain))
+		c0 (craters (+ (* p 5.0) w)) c1 (craters (+ (* p 13.0) (:yzx w))) c2 (craters (+ (* p 37.0) (:zxy w)))
+		v0 (volcano p storm1 0.2 rough) v1 (volcano p (normalize (+ storm1 (* 0.4 (:yzx storm1)))) 0.12 rough) v2 (volcano p (normalize (+ storm1 (* -0.36 (:zxy storm1)))) 0.1 rough)
+		mount (max v0 (max v1 v2)) level (- 1.0 canyon)
+		high (+ 0.5 (* 0.1 (- base 0.5)) (* 0.16 level (- moon 0.5)) (* level old (+ (* 0.13 (:x c0)) (* 0.08 (:x c1)) (* 0.03 (:x c2)))) (* 0.05 crag old level) (* 0.02 finer) (* 0.2 mount) (* -0.2 canyon) (* 0.05 deep0 crag)))
+	(defq colour (mix (mix tint0 tint1 (ease 0.35 0.68 (fbmt (+ (* p 3.0) (:zyx w))))) tint2 (* 0.85 plain)))
+	(setq colour (mix colour (mix tint1 tint0 0.5) (* 0.7 (ease 0.0 0.5 mount)))
+		colour (mix colour (* 1.25 tint1) (* level (clamp (+ (* 0.4 (:y c0) rough) (* 0.3 (:y c1))) 0.0 0.7))))
+	;its walls in layers, its floor of dark sand
+	(defq wall (* 4.0 canyon (- 1.0 canyon)) layers (+ 0.6 (* 0.55 (sin (+ (* 34.0 canyon) (* 5.0 finer))))))
+	(setq colour (mix colour (* (mix tint2 tint1 layers) 0.95) (* 0.85 wall)) colour (mix colour (* tint2 (+ 0.6 (* 0.6 finer))) (* 0.75 (ease 0.8 1.0 canyon))))
+	(setq colour (* colour (+ 0.5 (* 0.75 moon) (* 0.2 rough) (* 0.24 finer))) colour (mix colour tint3 (ease 0.93 0.965 (+ (abs (:y p)) (* 0.1 (- rough 0.5))))))
+	(defq dust (* 0.3 (ease 0.62 0.82 (fbmt (+ (* p (vec3 2.0 5.0 2.0)) w)))) dust1 (* 0.3 (ease 0.62 0.82 (fbmt (+ (* p (vec3 2.0 5.0 2.0)) (:yzx w))))))
+	(world_out colour 0.0 high (vec2 dust dust1) 0.0))
+
 (defun main :vec4 (:vec2 frag)
 	;the place on the globe of this pixel
 	(defq uv (/ frag map_pixels)
@@ -335,7 +458,10 @@
 		((< planet_kind 3.5) (desert p))
 		((< planet_kind 4.5) (lava p))
 		((< planet_kind 5.5) (icy p))
-		(:t (moonlike p)))))
+		((< planet_kind 6.5) (moonlike p))
+		((< planet_kind 7.5) (rocky p))
+		;the ringed, a giant that is calm
+		(:t (giant p)))))
 	(defq q (+ (* p 1.6) world_at)
 		;its land, as far over the sea as it is, a few hundredths, and its
 		;mountains, in belts inland from the coast, craggy: how high they
