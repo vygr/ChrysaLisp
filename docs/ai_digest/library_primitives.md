@@ -2702,6 +2702,22 @@ goes round, and stock shapes.
 		least, and what is being made; and again, `(hold-again)`, running,
 		in place of its last frame, if there is more to make
 
+*	**`planet-of`**: Planets of a name, `lib/gpu/planet.inc`: one of nine
+	kinds, an Earth, a gas giant, a ringed one, a machine, a desert, lava,
+	ice, a bare moon or one of rock, the same of the same name to every app;
+	its maps baked the once, by `lib/gpu/shaders/planet_bake.shader`, and
+	kept, `cache/planets/`, for `lib/gpu/shaders/planet.shader` to draw it by.
+
+	*	`(planet-of name) -> planet`, `(planet-row kind [picks]) -> planet`,
+		`(planet-named name) -> :nil | kind`
+
+	*	`(planet-maps name planet [say]) -> (colour info cloud storms
+		facing)`: three canvases, for its `planet_map`, `planet_info` and
+		`planet_cloud`; `facing` the longitude of what is to be seen of it
+
+	*	`(planet-look-vals planet maps)`, `(planet-ring-vals planet) -> ((name
+		val) ...)`: the shaders' inputs that are the planet's own
+
 *	**`stars-view`**: Stars drawn on a canvas, `lib/gpu/star.inc`, faint,
 	middling and bright with four spikes, the ones of the sky's map; a view
 	of them is the same of the same seed.

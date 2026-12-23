@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Fleet, the map of a planet of a seed, a pixel shader made a kernel,
-; (shader-pixel-kernel), and run the once over the map, on the GPU if
-; there is one, the map kept, cache/fleet/. A pixel of it is a place
+; The map of a planet of a name, lib/gpu/planet.inc, a pixel shader made
+; a kernel, (shader-pixel-kernel), and run the once over the map, on the
+; GPU if there is one, the map kept, cache/planets/. A pixel of it is a place
 ; on the globe, across the way round, down from the north pole to the
 ; south, as sphere.shader has a map: x east, y its pole, minus z its
 ; longitude 0.
@@ -17,7 +17,7 @@
 ; its open water, for the sun's glint off it, and its height; and a
 ; third of its clouds, of the same climate.
 ;
-; Or a world of another kind, ./world.inc, of four colours: a gas giant,
+; Or a world of another kind, lib/gpu/planet.inc, of four colours: a gas giant,
 ; bands of cloud torn at their edges, and storms they are wound into; a machine, plates on
 ; plates, trenches and its lights; a desert, its dunes, canyons and
 ; craters; one of lava, crust and what glows between; one of ice, its
@@ -44,7 +44,7 @@
 (definput :float layer)
 ;the middles of its three great storms, ways out from its middle
 (definput :vec3 storm0 storm1 storm2)
-;what kind of world, ./world.inc's +planet, and the colours it is of
+;what kind of world, lib/gpu/planet.inc's +planet, and the colours it is of
 (definput :float planet_kind)
 (definput :vec3 tint0 tint1 tint2 tint3)
 ;how wild a gas giant's bands are, 0 to 1

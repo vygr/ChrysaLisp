@@ -8,7 +8,7 @@
 ; and the planet over it all, its air glowing round it,
 ; lib/gpu/shaders/planet.shader, its middle from the eye in its radii,
 ; its pole, and the way out at its longitude 0, as it spins, and its
-; map, apps/demos/fleet/planet_bake.shader; its rings, if it has them,
+; map, lib/gpu/planet.inc; its rings, if it has them,
 ; lib/gpu/shaders/planet_rings.shader; and the beanstalk over the
 ; planet and the sky, apps/demos/fleet/stalk.shader; all of it bent round
 ; the black hole bomb, apps/demos/fleet/hole_bend.shader.

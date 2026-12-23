@@ -98,8 +98,8 @@ their compartments, and what is hit opens there and shows what is inside.
   `ships.inc`, two to five corvettes docked and one to four bigger ships that
   stand off, each where the name puts it, clear of the ring and the others,
   `(fleet-of name)`. With no carrier the enemy's fighters come from over the
-  first of those. The world is of one of nine kinds, `(world-of name)` in
-  `world.inc`: an Earth, a gas giant, a ringed one, a machine, a desert, lava,
+  first of those. Its planet is of one of nine kinds, `(planet-of name)` of
+  `lib/gpu/planet.inc`, any app's to use: an Earth, a gas giant, a ringed one, a machine, a desert, lava,
   ice, a bare moon or one of rock. A giant is belts and zones torn at their
   edges, wound into its storms, red and pale. A ringed one is pale and calm,
   its storms small, with rings, `lib/gpu/shaders/planet_rings.shader`, their
@@ -108,8 +108,9 @@ their compartments, and what is hit opens there and shows what is inside.
   Moon is, by the map of it, with volcanoes and a canyon a quarter of the way
   round it. A giant's greatest storm, or that canyon, is on the side that is
   seen. `jupiter`, `saturn` and `mars` are what they say. It is all in the
-  maps `planet_bake.shader` bakes once a name, of the four colours of its row,
-  its air's two given to the sky. A station may have no beanstalk under it;
+  maps that bakes once a name, `(planet-maps)`, of the four colours of its row,
+  its air's two given to the sky. What is over it is `(world-of name)`, in
+  `world.inc`. A station may have no beanstalk under it;
   one over a gas giant or over lava never has. Three worlds in ten have no
   station: `*squadrons*`, the first ship of it in the middle and the others
   round that. The slider is the time of day. Where you are is kept, and is

@@ -521,25 +521,16 @@
 	;where it started, where it is, when a hand last had its slider, and
 	;the way to the sun then
 	;and what world it is, ./world.inc
-	*rings_none* (list (doubles +double_0 +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0))
 	;one with rings is seen from further off, all of them in view, from over
 	;their one side or the other, its pole leant to you or away
 	+ringed_low (n2d 2.3) +ringed_high (n2d 3) +ringed_least (n2d 0.28) +ringed_most (n2d 0.5)
 	world (world-of "home fleet") planet_far +double_3 pole sun_axis meridian_at +double_0
-	;the planet's maps, of its seed, apps/demos/fleet/planet_bake.shader, so
-	;many pixels, kept, cache/fleet/, ./farm.inc; the maps,
-	;its colours, what it is and its clouds, and their sizes, pixels
-	+planet_map_sizes ''((4096 2048) (4096 2048) (4096 2048)) +planet_bake "apps/demos/fleet/planet_bake.shader"
-	+moon_map "lib/gpu/data/moon.cpm"
-	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader" "apps/demos/fleet/world.inc" +moon_map)
-	planet_map :nil planet_info :nil planet_cloud :nil planet_pixels :nil cloud_pixels :nil
+	;the planet's maps, (planet-maps), lib/gpu/planet.inc
+	planet_maps :nil
 	;how many times its weather goes from one to the other and back as the
 	;time goes once round, a whole number, so it goes on smooth past the
 	;turn of the time
 	+cloud_cycles (n2d 12)
-	;its three great storms, each a way out in its map's frame and its
-	;radius, radians, as the bake has them
-	*storm_radii* (list (const (n2d 0.32)) (const (n2d 0.26)) +double_1/5) storm_vals '()
 	sun_way sun_at
 	;the seconds since the app began, as the frame being drawn has them
 	seconds_now +double_0
@@ -2949,10 +2940,9 @@
 	;as the time has turned it, the clock of its weather, 0 to 1, its
 	;storms, and the sizes of its maps and the sky's
 	(defq base (vec-norm (vec-cross-3d pole planet_way)) clock (* (. day :at) +cloud_cycles))
-	(list (list 'pole pole) (list 'cloud_clock (- clock (floor clock))) (first storm_vals) (second storm_vals) (third storm_vals)
+	(cat (list (list 'pole pole) (list 'cloud_clock (- clock (floor clock)))
 		(list 'meridian (quat-vec3-rot (quat-axis-angle pole (+ meridian_at (* +double_2pi +planet_turns (. day :at)))) base))
-		(list 'air_blue (elem-get world +world_air_high)) (list 'air_red (elem-get world +world_air_low))
-		(list 'sky_pixels sky_pixels) (list 'planet_pixels planet_pixels) (list 'cloud_pixels cloud_pixels)))
+		(list 'sky_pixels sky_pixels)) (planet-look-vals (elem-get world +world_planet) planet_maps)))
 
 (defun planet-vals ()
 	; (planet-vals) -> ((name val) ...)
@@ -2972,7 +2962,7 @@
 		(list 'stalk_lifts (doubles (* (neg +lift_dock) to_radii) +lift_apart +lift_stay (* +lift_sight to_radii)))
 		(list 'stalk_hole (nums-scale (apply (const doubles) (stalk-reach)) to_radii))
 		(list 'ring_pixel (/ (* +double_2 +spread_y) (n2d (second size)))))
-		(map (const list) '(ring ring_light ring_dark) (ifn (elem-get world +world_rings) *rings_none*))
+		(planet-ring-vals (elem-get world +world_planet))
 		(planet-face-vals)))
 
 
@@ -3223,7 +3213,7 @@
 			(list 'sun_on (if gpu +double_1 +double_0)) (list 'engine (engine-burn seconds_now)) (list 'ready_pulse (+ +double_1/2 (* +double_1/2 (sin (* seconds_now +ready_beat))))))
 			(planet-face-vals) lights)
 		paints (paint-vals (cat pvals (sun-vals +sun_texels +sun_size +sun_deep) (sun-vals +close_texels +close_size +close_deep :t)))
-		pics (list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) (if gpu "p close" sun_blank) hull_bump name_sheet)
+		pics (cat (list sky_map) (slice planet_maps 0 3) (list (if gpu "p sun" sun_blank) (if gpu "p close" sun_blank) hull_bump name_sheet))
 		station_vvals (list (list 'lens view) (list 'sun_lens sun_lens) (sun-push +sun_texels +sun_size)
 			(list 'close_lens close_lens) (sun-push +close_texels +close_size :t)))
 	(cat (parts-draws parts station_vvals (first paints) pics)
@@ -3234,8 +3224,8 @@
 		(apply (const cat) (map (lambda ((lens size deep) insts named)
 				(defq vvals (list (list 'lens view) (list 'sun_lens lens) (sun-push +ship_texels size))
 					ship_paints (paint-vals (cat pvals (sun-vals +ship_texels size deep) (list (list 'close_texels +double_0)) named))
-					ship_pics (list sky_map planet_map planet_info planet_cloud (if gpu (cat "p sun " (str (!))) sun_blank) sun_blank
-						hull_bump name_sheet))
+					ship_pics (cat (list sky_map) (slice planet_maps 0 3) (list (if gpu (cat "p sun " (str (!))) sun_blank) sun_blank
+						hull_bump name_sheet)))
 				(bind '(hulls turrets) (if (lift-in? (!)) '(() ()) (vessel-viewed (!) vvals (first ship_paints) ship_pics)))
 				;what has come away from it, in the same light
 				(defq ship (!) isle_draws (vessels-together (map (# (vessel-viewed (get :n %0) vvals (first ship_paints) ship_pics))
@@ -3317,8 +3307,8 @@
 				(list 'eye eye) (list 'planet_size +planet_radius) (list 'clock seconds_now)) (planet-face-vals) lights
 				(list (list 'sun_on (if gpu +double_1 +double_0)))
 				(sun-vals +sun_texels +sun_size +sun_deep) (sun-vals +close_texels +close_size +close_deep :t))
-			(list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) (if gpu "p close" sun_blank)
-				stalk_bump stalk_paint) +stalk_files))
+			(cat (list sky_map) (slice planet_maps 0 3) (list (if gpu "p sun" sun_blank) (if gpu "p close" sun_blank)
+				stalk_bump stalk_paint)) +stalk_files))
 		'()))
 
 (defun draw-frame ()
@@ -3414,7 +3404,7 @@
 				(cat (list (list 'forward forward) (list 'right right) (list 'up up)
 					(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_way) (list 'hole (if over +hole_none (hole-lens))))
 					(planet-vals))
-				(list sky_map planet_map planet_info planet_cloud) sky_files))
+				(cat (list sky_map) (slice planet_maps 0 3)) sky_files))
 			going
 			(engine-glows view eye seconds)
 			(if over '() (hole-draws view pixel seconds))
@@ -3442,33 +3432,6 @@
 	(. button :set_text (num-to-utf8 (if flying +sym_run_hold +sym_run_go)))
 	(def button :tip_text (if flying "hold the flight, Esc" "fly on, Esc"))
 	(.-> *window* :layout :dirty_all))
-
-(defun planet-bake (w h vals)
-	; (planet-bake w h ((name val) ...)) -> str
-	;the planet's map, w by h pixels, 4 bytes each, of its inputs: the bake
-	;made a kernel and run over the map, on the GPU if this machine has one
-	;and builds it in a while, else on the CPU
-	;the CPU's made only if it is to be run
-	(defq program (shader-pixel-kernel +planet_bake) out (str-alloc (* w h +int_size)) kernel (shader-gpu-kernel-tried program))
-	(shader-run program (unless kernel (shader-vp-kernel program)) kernel
-		(cat vals (list (list 'map_pixels (doubles (n2d w) (n2d h)))
-			(list 'tile_x 0) (list 'tile_y 0) (list 'tile_w w) (list 'tile_top h)))
-		0 (* w h) (list (third (shader-texture (getf (canvas-load +moon_map +load_flag_noswap) +canvas_pixmap 0))) out) w)
-	out)
-
-(defun planet-map (key layer vals)
-	; (planet-map key layer ((name val) ...)) -> canvas
-	;the planet's map of a name's key and its inputs, its colours, layer 0,
-	;what it is, layer 1, or its clouds, layer 2, made the once and kept,
-	;cache/fleet/, a picture for its texture, its pixels in shared memory if
-	;the host has it, so the GPU's task and the nodes that draw a strip each
-	;can read them, as (picture) has the sky's
-	(bind '(w h) (elem-get +planet_map_sizes layer))
-	(defq pixels (cache-made "fleet" (cat "planet " (str layer) " " (str w) " " (str h) " " key) *planet_sources*
-			(# (hold-say "the planet") (planet-bake w h (cat vals (list (list 'layer (n2d layer)))))) +cache_most)
-		canvas (ifn (canvas-shared w h 1) (Canvas w h 1)))
-	(pixmap-read (getf canvas +canvas_pixmap 0) (string-stream pixels) 32)
-	(. canvas :swap +swap_write))
 
 (defun name-vals (word ship)
 	; (name-vals word ship) -> ((name val) ...)
@@ -3518,45 +3481,23 @@
 	;fleet of it, (fleet-set); you start by the station, facing the planet
 	;its pole leaning only about the way to it, so the station's foot is on
 	;its equator
-	(bind '(high lean & round wx wy wz sea red &rest storms) (rnd-picks (rnd-name-seed new_name) 15))
+	(bind '(high lean & round &ignore) (rnd-picks (rnd-name-seed new_name) 15))
 	(fleet-set new_name)
+	(defq planet (elem-get world +world_planet))
 	(setq planet_far (+ +double_1 +orbit_low (* high (- +orbit_high +orbit_low)))
 		pole (quat-vec3-rot (quat-axis-angle planet_way (* (- (* lean +double_2) +double_1) +tilt_most)) sun_axis)
 		meridian_at (* round +double_2pi))
 	;rings are about its equator, and no stalk is there to have a foot on it
-	(when (elem-get world +world_rings)
+	(when (elem-get planet +globe_rings)
 		(defq off (* (- lean +double_1/2) +double_2))
 		(setq planet_far (+ +double_1 +ringed_low (* high (- +ringed_high +ringed_low)))
 			pole (quat-vec3-rot (quat-axis-angle (vec-norm (vec-cross-3d pole planet_way))
 				(* (if (< off +double_0) +double_-1 +double_1) (+ +ringed_least (* (abs off) (- +ringed_most +ringed_least))))) pole)))
-	;its maps: where in the noise, its sea from 50 to 55 hundredths of it,
-	;how red its deserts, and its three great storms, each 10 to 30 degrees
-	;north or south, a third of the way round from the last, give or take,
-	;so none is in another
-	(defq vals (list (list 'world_at (nums-scale (doubles wx wy wz) (const (n2d 200))))
-			(list 'sea_level (+ +double_1/2 (* sea +double_1/20))) (list 'desert_red red) (list 'planet_kind (n2d (elem-get world +world_planet)))
-			;one with rings the calmer
-			(list 'wild (if (elem-get world +world_rings) +double_1/5 +double_1))))
-	(each (# (push vals (list %0 %1))) '(tint0 tint1 tint2 tint3) (elem-get world +world_tints))
-	(setq storm_vals (list))
-	(each (lambda (name sky_name radius)
-			(defq at (* (!) 2) lat (* (+ (const (n2d 0.17)) (* (const (n2d 0.35)) (elem-get storms at)))
-					(if (< (elem-get storms (inc at)) +double_1/2) +double_1 +double_-1))
-				lon (* +double_2pi (+ (second storms) (* (n2d (!)) (const (/ +double_1 (n2d 3))))
-					(* (const (n2d 0.15)) (elem-get storms (inc at))))))
-			(defq way (doubles (* (cos lat) (sin lon)) (sin lat) (* +double_-1 (cos lat) (cos lon))))
-			;it does not turn: a giant's greatest storm, or the canyon of a world
-			;of rock, is on the side that is seen, half a radian of its middle
-			(and (= (!) 0) (find (elem-get world +world_planet) (list +planet_giant +planet_ringed +planet_rocky))
-				(setq meridian_at (+ lon +double_hpi (- round +double_1/2))))
-			(push vals (list name way))
-			(push storm_vals (list sky_name (cat way (doubles radius)))))
-		'(storm0 storm1 storm2) '(storm0 storm1 storm2) *storm_radii*)
-	(setq planet_map (planet-map (rnd-name-key new_name) 0 vals)
-		planet_info (planet-map (rnd-name-key new_name) 1 vals)
-		planet_cloud (planet-map (rnd-name-key new_name) 2 vals)
-		planet_pixels (apply (const doubles) (map (const n2d) (first +planet_map_sizes)))
-		cloud_pixels (apply (const doubles) (map (const n2d) (last +planet_map_sizes))))
+	;its maps; a giant's greatest storm, or the canyon of a world of rock,
+	;is on the side that is seen, half a radian of its middle
+	(setq planet_maps (planet-maps new_name planet (# (hold-say "the planet"))))
+	(if (defq facing (elem-get planet_maps +planet_maps_facing))
+		(setq meridian_at (+ facing +double_hpi (- round +double_1/2))))
 	(bind '(across side &ignore) station_frame)
 	;nothing of the last battle in flight
 	(setq bolts (list) foe_bolts (list) missiles (list) flashes (list) clear_way :nil bomb_charge +charge_start bomb_since :nil hole :nil)
