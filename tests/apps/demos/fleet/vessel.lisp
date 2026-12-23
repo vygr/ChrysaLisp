@@ -18,3 +18,7 @@
 (assert-true "what stands on a section is in its boxes" (> (reduce (const max) (tve_wide (elem-get tve_corvette 3))) (* +double_2 (third (tve_size (section-box (elem-get tve_sections 3)))))))
 ;a corvette's mast, 14 metres of pole, on its sixth
 (assert-true "a pole is no wall" (< (reduce (const max) (map (# (second (tve_size %0))) (elem-get tve_corvette 6))) +double_8))
+;boxes along x: two that are as good as one, one narrower, and a gap
+(defq tve_box (lambda (x0 x1 z) (list (doubles (n2d x0) +double_0 +double_0) (doubles (n2d x1) +double_10 (n2d z)))))
+(assert-list-eq "alike and by each other, one; narrower, or past a gap, its own" '((0 20 10) (20 40 4) (60 80 4))
+	(map (lambda ((lo hi)) (list (n2i (first lo)) (n2i (first hi)) (n2i (third hi)))) (boxes-slabs (list (tve_box 0 10 10) (tve_box 10 20 10) (tve_box 20 40 4) (tve_box 60 80 4)))))

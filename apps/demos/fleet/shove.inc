@@ -146,6 +146,16 @@
 	;the box of them all
 	(list (reduce (const nums-min) (map (const first) boxes)) (reduce (const nums-max) (map (const second) boxes))))
 
+(defun shove-section (key big section)
+	; (shove-section key big (box ...)) -> id
+	;a section of a big thing in its space, the box of it all, and if it is
+	;of more than one those in a space of their own
+	(defq mid (elem-get big +big_mid) id (shove-box (elem-get big +big_own) key mid (shove-round section)))
+	(when (> (length section) 1)
+		(defq space (Collide +shove_cell))
+		(. (elem-get big +big_parts) :insert id (list space (map (# (shove-box space key mid %0)) section))))
+	id)
+
 (defclass Shoves () :nil
 	; (Shoves) -> shoves
 	;the big things, each by a key, a number, none yet
@@ -160,14 +170,8 @@
 		(bind '(lo hi) (shove-round (filter (const identity) boxes)))
 		(defq mid (nums-scale (nums-add lo hi) +double_1/2) half (nums-scale (nums-sub hi lo) +double_1/2))
 		(. (get :bigs this) :insert key (defq big (list mid (frame-out mid frame) (cat (second frame)) (cat +shove_still) (cat +shove_still) +double_0 +double_0
-			(map (lambda (box section)
-					(when box
-						(defq id (shove-box own key mid box))
-						(when (> (length section) 1)
-							(defq space (Collide +shove_cell))
-							(. parts :insert id (list space (map (# (shove-box space key mid %0)) section))))
-						id))
-				boxes sections) (max +double_1 (nums-dot half half)) own :nil :nil parts)))
+			(list) (max +double_1 (nums-dot half half)) own :nil :nil parts)))
+		(elem-set big +big_ids (map (# (if %0 (shove-section key big %0))) sections))
 		(shove-fit (get :collide this) key big)
 		(. this :weigh key mass)
 		(each (# (if (. this :find %0) (push (get :inside this) (list %0 key +shove_let)))) (ifn froms '()))
@@ -204,6 +208,15 @@
 			(. (elem-get big +big_own) :remove id)
 			(. (elem-get big +big_parts) :erase id)
 			(elem-set (elem-get big +big_ids) k :nil)
+			(shove-fit (get :collide this) key big))
+		this)
+
+	(defmethod :part (key k section)
+		; (. shoves :part key k section) -> shoves
+		;section k of one is of other boxes now, what is left of it
+		(when (and (defq big (. this :find key)) (elem-get (elem-get big +big_ids) k))
+			(. this :drop key k)
+			(elem-set (elem-get big +big_ids) k (shove-section key big section))
 			(shove-fit (get :collide this) key big))
 		this)
 

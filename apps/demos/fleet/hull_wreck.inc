@@ -122,6 +122,19 @@
 		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
 		(or (some (# (/= %0 -1)) wcells) (some (# (/= %0 -1)) bcells)))
 
+	(defmethod :left_boxes (d)
+		; (. hull :left_boxes d) -> (:nil | box ...)
+		;the boxes, in its frame, of what stands yet of section d, as its
+		;world has them, (:aabb); none if it is whole
+		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
+		(defq world (get :world this) recs (get :recs this) seen (Fset 101) out (list))
+		(each (lambda (cells)
+				(each (# (unless (or (= %0 -1) (. seen :find %0)) (. seen :insert %0) (push out %0))) cells))
+			(list wcells bcells))
+		(if (and (nempty? out) (/= (first (elem-get recs (first out))) +rung_mass))
+			(map (# (. world :aabb %0)) out)
+			'()))
+
 	(defmethod :there? (d p)
 		; (. hull :there? d p) -> :t | :nil
 		;does part p of section d, (hull-feet), stand yet

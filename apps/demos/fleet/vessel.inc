@@ -237,33 +237,14 @@
 	;each section's, (section-solids-of)
 	(map (const section-solids-of) sections))
 
-(defun section-parts (section)
-	; (section-parts section) -> ((lo hi) ...)
-	;a section as boxes to be knocked, its hull and what stands on it: one,
-	;if that is about as full as it, or one for each length of it that is
-	;wider or narrower than the next, a bow's steps, an engine and its
-	;bell. A pole, +part_pole times as long as it is wide, is no wall
-	(enum-bind +sect section block at scales)
-	(enum-bind +block block ni wide deep long)
-	(bind '(& extras) (section-solids-of section))
-	(bind '(ax ay az) at)
-	(defq bay (/ long (n2d ni)) all (list) ends (list)
-		volume (lambda ((lo hi &ignore)) (bind '(x y z) (nums-sub hi lo)) (* x y z))
-		both (lambda ((alo ahi &ignore) (blo bhi &ignore)) (list (nums-min alo blo) (nums-max ahi bhi)))
-		wall (lambda (x0 x1 up across) (push all (list (doubles (+ ax x0) (- ay (* deep up)) (- az (* wide across))) (doubles (+ ax x1) (+ ay (* deep up)) (+ az (* wide across)))))))
-	(if scales
-		;a bay as wide as it is half way along
-		(each (lambda (s0 s1)
-				(bind '(up across) (nums-scale (nums-add (apply (const doubles) s0) (apply (const doubles) s1)) +double_1/2))
-				(wall (* bay (n2d (!))) (* bay (n2d (inc (!)))) up across))
-			(most scales) (rest scales))
-		(wall +double_0 long +double_1 +double_1))
-	(each (lambda (solid)
-			(defq box (vec-bounds-box solid 3) dims (sort (map (const identity) (nums-sub (second box) (first box))) (const -)))
-			(if (< (third dims) (* (second dims) +part_pole)) (push all box)))
-		extras)
-	;what there is of it between each place along it one starts or ends and
-	;the next
+(defun boxes-slabs (all)
+	; (boxes-slabs (box ...)) -> (box ...)
+	;boxes, (lo hi), as as few along x as are not too empty, +part_waste, one
+	;if that is about as full as they are, or one for each length that is
+	;wider or narrower than the next
+	(defq ends (list) volume (lambda ((lo hi &ignore)) (bind '(x y z) (nums-sub hi lo)) (* x y z))
+		both (lambda ((alo ahi &ignore) (blo bhi &ignore)) (list (nums-min alo blo) (nums-max ahi bhi))))
+	;what there is between each place along x one starts or ends and the next
 	(each (# (push ends (first (first %0)) (first (second %0)))) all)
 	(setq ends (reduce (# (if (or (empty? %0) (> (- %1 (last %0)) +part_least)) (push %0 %1) %0)) (sort ends (const -)) (list)))
 	(defq slabs (list))
@@ -283,6 +264,31 @@
 				(or (> (length slabs) +parts_most) (> most_full (const (- +double_1 +part_waste))))))
 		(setq slabs (cat (slice slabs 0 i) (list (elem-get ones i)) (slice slabs (+ i 2) -1))))
 	(map (# (slice %0 0 2)) slabs))
+
+(defun section-parts (section)
+	; (section-parts section) -> ((lo hi) ...)
+	;a section as boxes to be knocked, its hull and what stands on it: one,
+	;if that is about as full as it, or one for each length of it that is
+	;wider or narrower than the next, a bow's steps, an engine and its
+	;bell. A pole, +part_pole times as long as it is wide, is no wall
+	(enum-bind +sect section block at scales)
+	(enum-bind +block block ni wide deep long)
+	(bind '(& extras) (section-solids-of section))
+	(bind '(ax ay az) at)
+	(defq bay (/ long (n2d ni)) all (list)
+		wall (lambda (x0 x1 up across) (push all (list (doubles (+ ax x0) (- ay (* deep up)) (- az (* wide across))) (doubles (+ ax x1) (+ ay (* deep up)) (+ az (* wide across)))))))
+	(if scales
+		;a bay as wide as it is half way along
+		(each (lambda (s0 s1)
+				(bind '(up across) (nums-scale (nums-add (apply (const doubles) s0) (apply (const doubles) s1)) +double_1/2))
+				(wall (* bay (n2d (!))) (* bay (n2d (inc (!)))) up across))
+			(most scales) (rest scales))
+		(wall +double_0 long +double_1 +double_1))
+	(each (lambda (solid)
+			(defq box (vec-bounds-box solid 3) dims (sort (map (const identity) (nums-sub (second box) (first box))) (const -)))
+			(if (< (third dims) (* (second dims) +part_pole)) (push all box)))
+		extras)
+	(boxes-slabs all))
 
 (defun section-walls (section)
 	; (section-walls section) -> ((centre :nil bound) ...)
@@ -484,6 +490,6 @@
 		'() 0 n))
 
 ;module
-(export-symbols '(vessel-pack vessel-frame *vessel_own* box-far section-nodes section-scales vessel-section section-box section-parts section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-held vessel-copy
+(export-symbols '(vessel-pack vessel-frame *vessel_own* box-far section-nodes section-scales vessel-section section-box boxes-slabs section-parts section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-held vessel-copy
 	vessel-box vessel-ring vessel-tube vessel-collar vessel-piece vessel-plate))
 (env-pop)

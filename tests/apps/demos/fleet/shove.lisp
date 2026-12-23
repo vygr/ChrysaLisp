@@ -34,6 +34,11 @@
 	tfo_ell (list (list (doubles +double_-10 +double_-10 +double_-10) (doubles +tfo_90 +double_10 +double_10)) (list (doubles +double_-10 +double_10 +double_-10) (doubles +double_10 +tfo_90 +double_10))))
 (.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list tfo_ell) (* +double_10 +double_10)) (:add 2 (tfo-at 60 60 0) (list (list *tfo_box*)) +double_10))
 (assert-list-eq "in the corner of an L, not met; on its legs, met the once; past it, not" '(0 1 1 1 0) (map tfo_corner '(60 60 15 5 120) '(60 15 60 5 5)))
+;its leg up y shot away: what was on that is met no more, and it is no
+;taller than what is left
+(. tfo_shoves :part 1 0 (list (first tfo_ell)))
+(assert-list-eq "a leg gone, what was on it not met, the other yet" '(0 1) (map tfo_corner '(15 60) '(60 15)))
+(assert-list-eq "and its box is of what is left" '((-10 -10 -10) (90 10 10)) (map (# (map (const n2i) %0)) (. tfo_shoves :box 1)))
 ;the same L met by another, its own turned half round: leg to leg, or each
 ;in the other's corner
 (defq tfo_shoves (Shoves) tfo_half (quat-axis-angle (doubles +double_0 +double_0 +double_1) +double_pi) tfo_hook (lambda (x y)

@@ -681,6 +681,12 @@
 (assert-true (cat "patches nearer, no more than asked, " (str tfl_tore)) (and (< 0 tfl_tore 4) (< 0 (length (tfl_tore_rung +rung_patch)) 3)))
 (times (inc (length (get :masses tfl_torn))) (. tfl_torn :stood))
 (assert-true "and they stand no more" (< (. tfl_torn :stood) tfl_tore_stood))
+;what stands of a section torn, by the boxes its world has, each in the
+;section's own, and none of one that is whole
+(defq tfl_lefts (. tfl_torn :left_boxes 1) tfl_round (lambda (boxes) (list (reduce (const nums-min) (map (const first) boxes)) (reduce (const nums-max) (map (const second) boxes))))
+	tfl_in (lambda ((alo ahi) (blo bhi)) (every (# (> %0 +double_-1)) (cat (map (const identity) (nums-sub alo blo)) (map (const identity) (nums-sub bhi ahi))))))
+(assert-true "a section torn is of the boxes left of it" (and (nempty? tfl_lefts) (tfl_in (tfl_round tfl_lefts) (tfl_round (section-parts (second (corvette-sections 1)))))))
+(assert-eq "a whole one of none" 0 (length (. tfl_torn :left_boxes 0)))
 (defq tfl_slabs (# (length (filter (# (within (first (elem-get (get :recs tfl_torn) %0)) +rung_whole)) (get :moving tfl_torn)))) tfl_had (tfl_slabs))
 (. tfl_torn :draw_in (nums-add tfl_tore_at (doubles +double_0 +tfl_300 +double_0)) +double_1 (* +double_2 +tfl_300) +double_1 (/ +double_1 +tfl_rate) :nil +double_1)
 (assert-eq "drawn from far off, whole yet" tfl_had (tfl_slabs))

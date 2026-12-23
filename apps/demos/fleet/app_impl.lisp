@@ -394,7 +394,7 @@
 	;an (Adrift), how often a ship hit is looked at for one, (parts-off),
 	;when it next is, of each, and how many of its own size off one is
 	;lost, in your view and out of it
-	isle_blast :nil isles (list) +isle_every (n2d 0.2) isle_next (Fmap 11) +isle_specks 120 +isle_speck (n2d 0.06)
+	isle_blast :nil isles (list) +isle_every (n2d 0.2) isle_next (Fmap 11) stood_were (Fmap 11) +isle_specks 120 +isle_speck (n2d 0.06)
 	;the spokes broken, their sections of the ring let go of, and those
 	;with nothing left at their feet
 	spokes_broken (list) feet_gone (list)
@@ -1102,7 +1102,7 @@
 	;every vessel whole again, not to be made till it is hit, and every
 	;turret on its host, the last ones' meshes let go of
 	(each (# (if %0 (. %0 :unmesh))) wrecks)
-	(setq wrecks_hit (list) isles (list) isle_next (Fmap 11) spokes_broken (list) feet_gone (list) sections_open (map (lambda (&ignore) (list)) vessels) turrets_off (map (lambda (&ignore) (list)) vessels)
+	(setq wrecks_hit (list) isles (list) isle_next (Fmap 11) stood_were (Fmap 11) spokes_broken (list) feet_gone (list) sections_open (map (lambda (&ignore) (list)) vessels) turrets_off (map (lambda (&ignore) (list)) vessels)
 		wrecks (map (lambda (&ignore) :nil) vessels) ripples (list) shields (Shields (length shield_sites)) shield_fell 0 shield_domes (list) shield_parts (map (lambda (&ignore) 0) shield_sites)
 		loose :nil hosts_reach (map (lambda (host)
 			(+ +turret_reach (reduce (const max) (map (# (vec-length (first (battery-mount %0)))) (elem-get (elem-get *hosts* host) +host_guns)) +double_0))) vessels))
@@ -1415,6 +1415,14 @@
 	(defq hull (if (find n wrecks_hit) (elem-get wrecks n)))
 	(map (# (if (or (not hull) (. hull :left? (!))) %0)) sections))
 
+(defun vessel-slabs (n)
+	; (vessel-slabs n) -> (:nil | (box ...) ...)
+	;a vessel's sections as boxes to be knocked, (slabs-of) its kind, or of
+	;one opened what stands of it yet
+	(defq hull (if (find n wrecks_hit) (elem-get wrecks n)))
+	(map (# (cond ((not hull) %0) ((not (. hull :left? (!))) :nil) ((nempty? (defq left (. hull :left_boxes (!)))) (boxes-slabs left)) (%0)))
+		(slabs-of (vessel-kind n))))
+
 (defun field-out (p)
 	; (field-out p) -> (far out)
 	;how far a place is from what the field is round, and the way out from
@@ -1479,8 +1487,16 @@
 				(when (and (/= lost was) (>= seconds at))
 					(. isle_next :insert n (list (+ seconds +isle_every) lost))
 					(each (# (part-off n %0)) (. hull :cut_off))
-					;and nothing meets a section that none of stands
+					;and what meets a section meets what stands of it, nothing if
+					;none does
 					(. shoves :left n (# (. hull :left? %0)))
+					(when (. shoves :find n)
+						(defq stood (ifn (. stood_were :find n) '()) stands (map (lambda (&ignore) (. hull :standing (!))) (get :joints hull)))
+						(each (lambda (is)
+								(and (> is 0) (nql is (if (< (!) (length stood)) (elem-get stood (!)))) (nempty? (defq left (. hull :left_boxes (!))))
+									(. shoves :part n (!) (boxes-slabs left))))
+							stands)
+						(. stood_were :insert n stands))
 					:t)))
 		(cat wrecks_hit)))
 
@@ -1549,7 +1565,7 @@
 	(each (lambda ((shape frame)) (. shoves :wall +shove_station shape frame)) (. hulls :walls world_in_station :nil))
 	(each (lambda (frame)
 			(unless (or (= (!) craft_n) (vessel-turns? (!)) (>= (!) (length vessels)))
-				(defq boxes (vessel-left (!) (slabs-of (vessel-kind (!)))))
+				(defq boxes (vessel-slabs (!)))
 				(if (some (const identity) boxes) (. shoves :add (!) frame boxes (ship-mass (!))))))
 		wreck_frames)
 	shoves)
@@ -1579,7 +1595,7 @@
 				(unless (. shoves :find n)
 					;let out of all that was one with it; none that is all gone
 					;before it was ever here
-					(if (some (const identity) (defq boxes (vessel-left n (slabs-of (vessel-kind n)))))
+					(if (some (const identity) (defq boxes (vessel-slabs n)))
 						(. shoves :add n (elem-get wreck_frames n) boxes (n2d (max 1 (get :parts isle)))
 							(cat (list ship) (map (# (get :n %0)) (filter (# (and (= (get :ship %0) ship) (/= (get :n %0) n))) isles))))))
 				(when (. shoves :find n)
