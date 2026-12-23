@@ -81,6 +81,8 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 
 *	**A quoted list is one list,** the same every time the code runs:
 	`(list)` for one to change.
+	And `(apply list x)` is `x` itself, not a copy, a `push` to it is a
+	push to `x`: `(cat x)` is another.
 
 *	**`first` `second` `third` `last` `rest` `most` forgive; `elem-get`
 	does not.** Of a sequence too short the first four give `:nil`, `rest`
