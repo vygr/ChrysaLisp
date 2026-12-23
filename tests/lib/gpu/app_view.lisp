@@ -75,7 +75,7 @@
 ;the view before there is a frame: a canvas with a pixmap, drawn on, till
 ;all is made
 (defq *canvas* (Canvas 320 180 1) size '(320 180))
-(def *canvas* :hold_name "Av" :said_at 0)
+(def *canvas* :hold_name "Av" :hold_back :nil :said_at 0)
 (. *canvas* :fill +argb_black)
 (defun av-pixels ()
 	; (av-pixels) -> str

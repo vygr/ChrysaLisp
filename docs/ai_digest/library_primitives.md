@@ -2698,7 +2698,15 @@ goes round, and stock shapes.
 
 	*	`(hold-open name sizes at)`, `(hold-say what)`, `(hold-done)`: the
 		window opened before what it draws is made, its view saying the app's
-		name, a second and a half at the least, and what is being made
+		name over stars, a second and a half at the least, and what is being
+		made
+
+*	**`stars-view`**: Stars drawn on a canvas, `lib/gpu/star.inc`, faint,
+	middling and bright with four spikes, the ones of the sky's map.
+
+	*	`(stars-view canvas w h)`, `(star-faint canvas x y stretch k warm)`,
+		`(star-middling canvas x y stretch k warm)`, `(star-bright canvas x y
+		stretch k warm long spikes)`
 
 Detail: `docs/ai_digest/render_farm.md`.
 
