@@ -355,6 +355,10 @@
 	+climber_ground (n2d 7.36) +climber_station (n2d 11.77)
 	;how far the fighter is kept from the stalk and the station, metres
 	+keep_clear (n2d 8) +keep_faces 4
+	;a piece adrift so long, metres, at the least is met by a fighter, yours
+	;or any, so far round its middle, so heavy as the pieces are; one ahead
+	;gone round from so near it; and how fast you met one that is heard
+	+bump_least +double_6 +bump_wide +double_4 +bump_mass (n2d 600) +bump_round (n2d 25) +bump_heard +double_2
 	;how far off the face it meets what a shot does is, so it lights it
 	+flash_off (n2d 1.5)
 	;a bolt's hit, its flash, how long and how bright, and its sparks,
@@ -1782,6 +1786,32 @@
 		(elem-set shot +show_met (if at (list at (+ t (/ (vec-dist at a) (vec-length vel)))))))
 	(and (defq met (elem-get shot +show_met)) (>= t (second met)) (first met)))
 
+(defun loose-near (at r)
+	; (loose-near at r) -> :nil | (depth out)
+	;as (station-near) has what stands, and else the big pieces adrift, but
+	;those no further off than +bump_round
+	(or (station-near at r)
+		(if (defq got (. loose :adrift at (min r +bump_round) +bump_least)) (rest got))))
+
+(defun loose-bump (at vel)
+	; (loose-bump at vel) -> :nil | (at vel closing)
+	;a fighter at a place, going so, in a big piece adrift: out of it, how
+	;it goes then, and how fast they closed, the piece knocked too, (. hull
+	;:bumped); :nil if it is in none
+	(when (defq got (. loose :adrift at +bump_wide +bump_least))
+		(bind '(thing depth out) got)
+		(bind '(vel closing) (ifn (. loose :bumped thing (nums-sub at (nums-scale out (- +bump_wide depth))) out vel +bump_mass) (list vel +double_0)))
+		(list (nums-add at (nums-scale out depth)) vel closing)))
+
+(defun keep-off ()
+	; (keep-off)
+	;you knocked by a big piece adrift, (loose-bump), and heard if hard
+	(when (defq got (loose-bump eye (fly-way)))
+		(bind '(at way closing) got)
+		(bind '(right top back) (quat-axes turn))
+		(setq eye at vel (doubles (nums-dot way right) (nums-dot way top) (neg (nums-dot way back))))
+		(if (> closing +bump_heard) (sfx-play thud_sound :volume (min +double_1 (/ closing +speed_side)) :pitch +knock_low))))
+
 (defun keep-out (dt)
 	; (keep-out dt)
 	;the fighter kept out of the stalk and the station's parts, as they
@@ -1936,6 +1966,7 @@
 			(fly-vel dt (const (doubles +double_0 +double_0 +auto_speed)))))
 	(keep-near dt)
 	(setq eye (nums-add eye (nums-scale (fly-way) dt)))
+	(keep-off)
 	(keep-out dt))
 
 (defun sight-point ()
@@ -2602,7 +2633,13 @@
 			(push foe_bolts (list from vel seconds +craft_bolt (if (= side +side_ours) +mates_colour +raiders_colour) side +double_0 :nil))
 			(bind '(heard pan) (heard-at from +foe_heard))
 			(sfx-play foe_sound :volume (* heard +foe_loud +double_1/2) :pan pan))
-		(. fighters :step dt seconds eye (fly-way) station-near))
+		(. fighters :step dt seconds eye (fly-way) loose-near))
+	;knocked by the big pieces adrift
+	(defq mover (. (get :world fighters) :mover))
+	(each (lambda (fighter)
+			(when (defq got (loose-bump (. fighter :at) (. mover :velocity (get :thing fighter))))
+				(. fighter :knocked (first got) (second got))))
+		(get :all fighters))
 	(defq puffs (list) near :nil)
 	(each (lambda (fighter)
 			(defq at (. fighter :at) far (vec-dist at eye))

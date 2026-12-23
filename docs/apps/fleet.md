@@ -181,7 +181,10 @@ their compartments, and what is hit opens there and shows what is inside.
   a ship, or a part come away, knocks it, the heavier and the further from its
   middle the more, `(holds-lend)` `(holds-felt)`, and its walls go with it; but
   not one at its berth, one its shield is round, nor any while the bomb is out,
-  or what that draws against a hull would take the ship with it. The ring and
+  or what that draws against a hull would take the ship with it. You, and every
+  fighter, are knocked by a piece six metres long or more, and it by you,
+  `(loose-bump)`; anything less goes by. The fighters steer round those near
+  them. The ring and
   its spokes, which turn, have what is loose of them to themselves yet.
 
 * **What it opens with**, `(kept-made)` of `app_impl.lisp`: the tree of each
