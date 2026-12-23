@@ -17,6 +17,8 @@ their compartments, and what is hit opens there and shows what is inside.
 * `W` flies on and `S` back, `A` and `D` to the left and the right. Let go and
   it eases to a stop. The left and right arrows roll it.
 
+* `Esc`, or the toolbar's first button, holds it all still and lets it go on.
+
 * The left button or `Space` fires the guns, the right button or `M` a
   missile. The sight goes to what is under it, and the shots meet there. A
   bar at each side of the view is what is left of the guns' and the

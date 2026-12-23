@@ -876,7 +876,7 @@
 	;while it is held: not the music's play and pause
 	(defq button (first (. *ride* :children)))
 	(. button :set_text (num-to-utf8 (if riding +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if riding "hold the ride" "ride on"))
+	(def button :tip_text (if riding "hold the ride, Esc" "ride on, Esc"))
 	(bar-show))
 
 (defun circuit-set (name)
@@ -1933,7 +1933,7 @@
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
 				(cond
-					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
+					((= (setq id (view-event msg +event_ride)) +event_close)
 						(setq id :nil))
 					((= id +event_max) (set-zoom +sizes (inc zoom)))
 					((= id +event_min) (set-zoom +sizes (dec zoom)))

@@ -130,7 +130,7 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   cruise let go. Seen from the cockpit, which holds the far point, the
   trench's middle 1300 m ahead at the craft's usual depth, where it is in
   the view, so moving changes only where the craft is in the trench. The
-  toolbar's first button holds the flight and lets it go; where the craft
+  toolbar's first button, or Esc, holds the flight and lets it go; where the craft
   is, how fast and whether it is held are kept with the name, so the app
   opens there, and a new name starts the run again. So is the station:
   the turrets blown up, the catwalks broken, the targets fallen and the

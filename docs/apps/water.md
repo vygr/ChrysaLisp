@@ -54,7 +54,7 @@ always under the water, and the user's Jukebox favourites play behind it.
 
 ## Using it
 
-* The toolbar: the first button holds the swim and lets it go, the eye,
+* The toolbar: the first button, or Esc, holds the swim and lets it go, the eye,
   the fish and the clock still while it is held, the frame drawn as it
   is; Auto pilot and Mouse; the song before, play or pause and the song
   after, of the user's Jukebox favourites. Where the eye is, the way it

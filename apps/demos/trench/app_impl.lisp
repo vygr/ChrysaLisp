@@ -2553,7 +2553,7 @@
 	;circle while it is held
 	(defq button (first (. *fly* :children)))
 	(. button :set_text (num-to-utf8 (if flying +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if flying "hold the flight" "fly on"))
+	(def button :tip_text (if flying "hold the flight, Esc" "fly on, Esc"))
 	(.-> *window* :layout :dirty_all))
 
 (defun place-start ()
@@ -2730,7 +2730,7 @@
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
 				(cond
-					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
+					((= (setq id (view-event msg +event_fly)) +event_close)
 						(setq id :nil))
 					((= id +event_max) (set-zoom +sizes (inc zoom)))
 					((= id +event_min) (set-zoom +sizes (dec zoom)))
