@@ -217,7 +217,7 @@ stands further off whole: from `near` to `mid` patches of a storey, `few` at
 most, and from `mid` to `far` one storey. Each is one thing till it breaks, so
 a great deal of a wreck comes away for little.
 
-`(. wreck :spare ds)` says which of its masses, by number, neither of them
+`(. wreck :shelter ds)` says which of its masses, by number, neither of them
 breaks, till it is said again: what is behind a shield, with the rest of the
 wreck open beside it.
 

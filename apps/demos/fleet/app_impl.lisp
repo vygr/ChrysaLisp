@@ -711,13 +711,13 @@
 	;has section k of vessel n its shield up
 	(and (defq z (zone-of n k)) (. shields :up? z)))
 
-(defun vessel-spare (n)
-	; (vessel-spare n)
+(defun vessel-shelter (n)
+	; (vessel-shelter n)
 	;what is hit of a ship that is split broken by no blast where a shield
-	;is up yet, (. wreck :spare)
+	;is up yet, (. wreck :shelter)
 	(defq home (if (< n (length vessels)) n (get :ship (elem-get isles (- n (length vessels))))))
 	(and (< home (length fleet_ships)) (elem-get ship_zones home)
-		(. (elem-get wrecks n) :spare (filter (# (vessel-shielded? n %0)) (map (const !) (elem-get ship_zones home))))))
+		(. (elem-get wrecks n) :shelter (filter (# (vessel-shielded? n %0)) (map (const !) (elem-get ship_zones home))))))
 
 (defun ring-shielded? (k)
 	; (ring-shielded? k) -> :t | :nil
@@ -1043,7 +1043,7 @@
 			((vessel-turns? n) (wreck-walls n))
 			(:t (. wreck :joins loose n (elem-get wreck_frames n) :nil (vessel-adrift? n))
 				(each (# (. wreck :stand_open %0)) (elem-get sections_open n))))
-		(vessel-spare n))
+		(vessel-shelter n))
 	(elem-get wrecks n))
 
 (defun loose-new ()
@@ -1204,7 +1204,7 @@
 	(turrets-each at reach (lambda (n row b host)
 		(when (< (turret-far (elem-get b +battery_type) (battery-places b host) at) (* reach +turret_share))
 			(ship-attacked n)
-			(if (vessel-shielded? n (first (first (elem-get (elem-get hull_feet (elem-get vessels n)) row)))) (setq shield_met n) (turret-loose n row b at)))))
+			(if (vessel-shielded? n (first (elem-get (elem-get hull_feet (elem-get vessels n)) row))) (setq shield_met n) (turret-loose n row b at)))))
 	;what is loose before what comes loose now, or that is thrown twice
 	(. loose :blast at reach)
 	(each (lambda (frame open skins)
@@ -1355,8 +1355,8 @@
 	; (wreck-counted n) -> (wreck masses)
 	;the wreck of vessel n as (. budget :sweep) is to count it: none of
 	;what stands in a shield
-	(defq wreck (elem-get wrecks n) spared (get :spared wreck))
-	(list wreck (if (nempty? spared) (filter (# (not (find %0 spared))) (map (const !) (get :masses wreck))))))
+	(defq wreck (elem-get wrecks n) sheltered (get :sheltered wreck))
+	(list wreck (if (nempty? sheltered) (filter (# (not (find %0 sheltered))) (map (const !) (get :masses wreck))))))
 
 (defun loose-clear ()
 	; (loose-clear)
@@ -1391,8 +1391,8 @@
 	(push isles (. (Adrift new_n ship frame box parts) :off vel from isle_blast))
 	;a generator on them goes with them
 	(each (# (and (= (elem-get %0 +site_vessel) n) (find (elem-get %0 +site_sect) ds) (elem-set %0 +site_vessel new_n))) shield_sites)
-	(vessel-spare n)
-	(vessel-spare new_n))
+	(vessel-shelter n)
+	(vessel-shelter new_n))
 
 (defun parts-off (seconds)
 	; (parts-off seconds)
@@ -1884,7 +1884,7 @@
 	(bind '(heard pan) (heard-at mid +missile_heard))
 	(sfx-play boom_sound :volume heard :pan pan)
 	(sparks-throw sparks mid seconds (* +hit_shards 3) (* +hit_streaks 3) +double_2 (vec-norm (nums-sub eye mid)))
-	(each (const vessel-spare) (filter (# (/= %0 craft_n)) wrecks_hit))
+	(each (const vessel-shelter) (filter (# (/= %0 craft_n)) wrecks_hit))
 	(ripple-new (elem-get (elem-get shield_sites z) +site_vessel) mid +ripple_fall seconds))
 
 (defun shot-lands (at reach harm ripple seconds)

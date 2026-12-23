@@ -1182,7 +1182,7 @@
 
 ;a section behind a shield: a blast and a tear at the join break only what
 ;is on the other side of it, till it is said to be open too
-(defq +tfl_near (n2d 20) +tfl_far (n2d 60) tfl_halved (. (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build (vessel-tree (corvette-sections 1))) :spare '(1))
+(defq +tfl_near (n2d 20) +tfl_far (n2d 60) tfl_halved (. (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build (vessel-tree (corvette-sections 1))) :shelter '(1))
 	tfl_join (elem-get (second (get :details tfl_halved)) +det_box) tfl_join (nums-scale (nums-add (first tfl_join) (second tfl_join)) +double_1/2)
 	tfl_whole (map (# (. tfl_halved :standing %0)) '(0 1)))
 (defun tfl-hit ()
@@ -1192,7 +1192,8 @@
 	(. tfl_halved :tear tfl_join +tfl_near (const (n2d 40)) +tfl_far 4)
 	(map (# (- %1 (. tfl_halved :standing %0))) '(0 1) tfl_whole))
 (defq tfl_went (tfl-hit))
-(assert-eq "none of what is spared" 0 (second tfl_went))
+(assert-eq "none of what is sheltered" 0 (second tfl_went))
 (assert-true "and some of what is not" (> (first tfl_went) 0))
-(. tfl_halved :spare '())
-(assert-true "and that too, spared no more" (> (second (tfl-hit)) 0))
+(assert-list-eq "and its cells and its pods are spared as ever" '(:cell :craft_pod) (get :spared tfl_halved))
+(. tfl_halved :shelter '())
+(assert-true "and that too, sheltered no more" (> (second (tfl-hit)) 0))

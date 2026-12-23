@@ -124,7 +124,7 @@ their compartments, and what is hit opens there and shows what is inside.
   is what `(. budget :room?)` of `lib/wreck/` says, of 16,000 parts, as many as
   are drawn at 60 frames a second, less `(shield-owed)`, what is open to you
   and not hit yet. So a zone is of 3,000 to 9,000 parts: a ship of more is cut
-  along its length, `*ship_splits*`, and `(. wreck :spare)` holds the sections
+  along its length, `*ship_splits*`, and `(. wreck :shelter)` holds the sections
   still shielded. The ripples, eight at once, are drawn with the
   bomb's lens, `ripple.shader` in `hole_frame.shader`, so only the GPU has them.
 
