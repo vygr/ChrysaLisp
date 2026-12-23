@@ -278,6 +278,17 @@
 	(vp-lea-rrr data w data_end)
 	(assign `(,data_end) '((:rsp slot_data_end)))
 
+	;32 bits a pixel is as the pixels are kept, all of them read as one
+	(vpif `(,type = 32))
+		(vp-sub-rr data data_end)
+		(assign `(,data_end) '((:rsp slot_data)))
+		(call :stream :read `(,stream ,data ,data_end) `(& ,data))
+		(assign '((:rsp slot_data)) `(,type))
+		(gotoif `(,data /= ,type) 'eof)
+		(load-fields :rsp '(slot_this slot_pixmap) `(,this ,args))
+		(goto 'exit)
+	(endif)
+
 	;loop for pixels
 	(loop-while `(,data /= ,data_end))
 		(assign `(,data) '((:rsp slot_data)))

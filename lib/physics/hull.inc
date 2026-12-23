@@ -169,21 +169,30 @@
 	(bind '(x y z) (nums-abs half))
 	(list (list :box x y z) (nums-add from half)))
 
-(defclass Hull (solids &optional deep) :nil
-	; (Hull solids [deep]) -> hull
-	;a mesh as what may be met, of its closed solids, (mesh-solids): the
-	;bound of each and its planes, and the bound of them all, in the
-	;mesh's own space, hollows no deeper than deep filled, +hull_fill of
-	;its size if not said. The other tasks of the node given a turn between
-	;its solids
+(defun hull-bake (solids &optional deep)
+	; (hull-bake solids [deep]) -> (shape shapes planes)
+	;what a hull is worked out to be of its solids, most of what it takes to
+	;make one, lists and arrays alone, so it can be kept, and a (Hull) made
+	;of it: the bound of them all, and the bound of each and its planes. The
+	;other tasks of the node given a turn between its solids
 	(defq all (apply (const cat) solids))
 	(unless deep
 		(bind '(lo hi) (vec-bounds-box all 3))
 		(setq deep (* (vec-dist lo hi) +hull_fill)))
-	(defq pieces (apply (const cat) (map (# (task-slice) (hull-pieces %0 deep)) solids)) shape (bound-bake all 3)
-		shapes (map (const first) pieces) world (Collide (max +double_1 (* (collide-reach (third shape)) +double_1/4))))
+	(defq pieces (apply (const cat) (map (# (task-slice) (hull-pieces %0 deep)) solids)))
+	(list (bound-bake all 3) (map (const first) pieces) (map (const second) pieces)))
+
+(defclass Hull (solids &optional deep baked) :nil
+	; (Hull solids [deep baked]) -> hull
+	;a mesh as what may be met, of its closed solids, (mesh-solids): the
+	;bound of each and its planes, and the bound of them all, in the
+	;mesh's own space, hollows no deeper than deep filled, +hull_fill of
+	;its size if not said; or of what (hull-bake) gave of them, baked, when
+	;they are not looked at
+	(bind '(shape shapes planes) (ifn baked (hull-bake solids deep)))
+	(defq world (Collide (max +double_1 (* (collide-reach (third shape)) +double_1/4))))
 	(each (# (. world :add_shape :hull +hull_none %0 :type +hull_type :still :t)) shapes)
-	(def this :shape shape :shapes shapes :world world :planes (map (const second) pieces))
+	(def this :shape shape :shapes shapes :world world :planes planes)
 
 	(defmethod :shape ()
 		; (. hull :shape) -> (centre turn bound)
@@ -289,6 +298,6 @@
 	)
 
 ;module
-(export-symbols '(mesh-solids hull-pieces))
+(export-symbols '(mesh-solids hull-pieces hull-bake))
 (export-classes '(Hull Hulls))
 (env-pop)

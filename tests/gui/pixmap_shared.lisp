@@ -80,6 +80,23 @@
 (assert-list-eq "the alpha main gave" '(0 64 128 128)
 	(map! (const code) (list (px-bytes (getf seen +canvas_pixmap 0))) 0 4))
 
+;pixels read back, 32 bits each, are those that were written, to the bit,
+;what follows them left on the stream, over the edge of its buffers too
+(each (lambda ((w h))
+		(defq from (Canvas w h) to (Canvas w h) stream (memory-stream))
+		(times (* w h) (.-> from (:set_color (+ (* (!) 0x01030507) 0x7f)) (:plot (% (!) w) (/ (!) w))))
+		(pixmap-write (getf from +canvas_pixmap 0) stream 32)
+		(write-blk stream "after")
+		(stream-seek stream 0 0)
+		(assert-true (str "read " w " by " h) (pixmap-read (getf to +canvas_pixmap 0) stream 32))
+		(assert-eq (str "as written " w " by " h) (px-bytes (getf from +canvas_pixmap 0)) (px-bytes (getf to +canvas_pixmap 0)))
+		(assert-eq (str "the stream left after them " w " by " h) "after" (read-blk stream 5)))
+	'((1 1) (3 5) (64 32) (129 67)))
+(assert-eq "too few for it, none" :nil
+	(pixmap-read (getf (Canvas 4 4) +canvas_pixmap 0) (string-stream (cat "0123456789")) 32))
+(assert-eq "one short of it, none" :nil
+	(pixmap-read (getf (Canvas 4 4) +canvas_pixmap 0) (string-stream (slice (px-bytes (getf (Canvas 4 4) +canvas_pixmap 0)) 0 63)) 32))
+
 ;the clip of a canvas, set from Lisp, keeps a draw to a slice of the rows
 (defq whole (Canvas 64 32) part (Canvas 64 32))
 (assert-list-eq "a clip is cut down to the pixmap" '(0 8 64 32) (. (. part :set_clip -5 8 100 100) :get_clip))

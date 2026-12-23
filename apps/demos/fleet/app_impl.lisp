@@ -682,12 +682,11 @@
 		(elem-get design +design_pull) (elem-get design +design_held)))
 
 (defun feet-find (kind tree)
-	; (feet-find kind tree)
-	;the parts of a design its turrets stand on and its engines' plasma is
-	;of, (hull-feet), hull_feet and mouth_feet, found the once
-	(unless (elem-get hull_feet kind)
-		(elem-set hull_feet kind (hull-feet tree (battery-ats (elem-get (elem-get *hosts* kind) +host_guns))))
-		(elem-set mouth_feet kind (hull-feet tree (map (# (frame-in (first %0) *vessel_own*)) ((elem-get (elem-get *designs* kind) +design_mouths)))))))
+	; (feet-find kind tree) -> (turret_feet mouth_feet)
+	;the parts of a design its turrets stand on and those its engines'
+	;plasma is of, (hull-feet)
+	(list (hull-feet tree (battery-ats (elem-get (elem-get *hosts* kind) +host_guns)))
+		(hull-feet tree (map (# (frame-in (first %0) *vessel_own*)) ((elem-get (elem-get *designs* kind) +design_mouths))))))
 
 (defun mould-look (kind tree)
 	; (mould-look kind tree) -> ((mesh insts) ...)
@@ -705,34 +704,62 @@
 			(list (+ +mesh_hull (find key +hull_keys)) (+ id (!))))
 		look))
 
-(defun mould-tree (kind)
-	; (mould-tree kind) -> tree
-	;the tree of a design, (vessel-tree), of the seed its number, made the
-	;once and kept under cache/fleet/ till any file it is made by changes:
-	;read back in a twentieth of the time it is made in, as an I-frame is
-	(defq data (string-stream (cache-made "fleet" (cat "tree " (first (elem-get *hosts* kind)) " " (str kind)) (cache-imports "apps/demos/fleet/ships.inc")
+(defun kept-made (what files kept_new)
+	; (kept-made what files new) -> list
+	;a thing of lists and arrays that (new) makes, by what it is, made the
+	;once and kept under cache/fleet/ till any of the files that make it, or
+	;what they import, changes: read back in a twentieth of the time it is
+	;made in, as an I-frame is
+	(defq data (string-stream (cache-made "fleet" what (apply (const cat) (map (const cache-imports) files))
 		(lambda ()
 			(defq out (string-stream (cat "")))
-			(iframe-write out (vessel-tree ((elem-get (elem-get *designs* kind) +design_sections) kind)) (iframe-sent))
+			(iframe-write out (kept_new) (iframe-sent))
 			(str out))
 		+cache_most)))
 	(iframe-read data (iframe-outlines data (list))))
 
+(defun mould-tree (kind)
+	; (mould-tree kind) -> (tree feet mouth_feet)
+	;the tree of a design, (vessel-tree), of the seed its number, and what
+	;stands on what of it, (feet-find), kept, (kept-made)
+	(kept-made (cat "tree " (first (elem-get *hosts* kind)) " " (str kind)) '("apps/demos/fleet/ships.inc" "apps/demos/fleet/hull_wreck.inc")
+		(lambda ()
+			(defq tree (vessel-tree ((elem-get (elem-get *designs* kind) +design_sections) kind)))
+			(cat (list tree) (feet-find kind tree)))))
+
 (defun moulds-new ()
 	; (moulds-new)
 	;of each design of vessel its tree, all of that design are copies of,
-	;and how one is drawn till it is hit, (mould-look), (tree look), moulds
+	;and how one is drawn till it is hit, (mould-look), (tree look), moulds;
+	;and the parts of it its turrets stand on and its engines' plasma is of,
+	;hull_feet and mouth_feet
 	(setq moulds (map (lambda (&ignore) :nil) *designs*))
 	(each (lambda (kind)
 			(unless (elem-get moulds kind)
-				(defq design (elem-get *designs* kind))
+				(defq design (elem-get *designs* kind) feet :nil)
 				(unless (defq mould (some (# (and %0 (eql (elem-get design +design_sections) (elem-get %1 +design_sections)) %0)) moulds *designs*))
-					(defq tree (mould-tree kind))
+					(bind '(tree &rest feet) (mould-tree kind))
 					(task-slice)
 					(setq mould (list tree (mould-look kind tree))))
 				(elem-set moulds kind mould)
-				(feet-find kind (first mould))))
+				(bind '(turrets mouths) (ifn feet (feet-find kind (first mould))))
+				(elem-set hull_feet kind turrets)
+				(elem-set mouth_feet kind mouths)))
 		vessels))
+
+(defun hulls-new (part_meshes solids)
+	; (hulls-new part_meshes solids) -> hulls
+	;the station and its ships as what may be met, (Station-hulls), of the
+	;parts' meshes and the ring's sections' solids, the bakes of its hulls
+	;kept, (kept-made), in the order they are asked for
+	(defq places (vessels-solids) long (+ +spindle_half +stalk_near) bake_at 0
+		hulls_make (lambda (bake) (Station-hulls part_meshes solids places +stalk_wide long bake))
+		bakes (kept-made (cat "hulls " (str vessels) (str +stalk_wide) (str long)) '("apps/demos/fleet/hulls.inc" "apps/demos/fleet/section.inc")
+			(lambda ()
+				(defq all_bakes (list))
+				(hulls_make (lambda (solids deep) (push all_bakes (defq baked (hull-bake solids deep))) baked))
+				all_bakes)))
+	(hulls_make (lambda (&ignore) (elem-get bakes (dec (setq bake_at (inc bake_at)))))))
 
 (defun wrecks-new ()
 	; (wrecks-new)
@@ -2122,7 +2149,9 @@
 		(setq armed_guns (map (lambda (host) (map (const (lambda (&ignore) :nil)) (elem-get (elem-get *hosts* host) +host_guns)))
 			vessels)))
 	;each ship's name, of the battle's name
-	(setq name_vals (map (const name-vals) (ship-names (rnd-name-seed (cat new_name " ships")) (length fleet_ships)) fleet_ships))
+	(setq name_vals (map (const name-vals) (split (cache-made "fleet" (cat "names " (str (length fleet_ships)) " " new_name)
+			(cat (cache-imports "apps/demos/fleet/names.inc") (list +name_words))
+			(# (join (ship-names (rnd-name-seed (cat new_name " ships")) (length fleet_ships)) " ")) +cache_most) " ") fleet_ships))
 	(guns-step +double_0 seconds_now)
 	(fighters-new)
 	(. *name* :set_text name))
@@ -2221,12 +2250,12 @@
 	(each (lambda (verts) (. render :mesh (+ +mesh_turret (!)) verts (first +turret_files))) *turret_meshes*)
 	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (slice *turret_meshes* 0 +battery_meshes)))
 	(defq look (section-look) solids (section-solids look))
-	(setq ring_bases (section-bases look))
+	(setq ring_bases (kept-made "ring" '("apps/demos/fleet/section.inc") (# (section-bases look))))
 	(moulds-new)
 	;at their berths before the hulls are made, which are where they are
 	(ships-berth)
 	(setq ring_box (vec-bounds-box (apply (const cat) solids) 3)
-		hulls (Station-hulls part_meshes solids (vessels-solids) +stalk_wide (+ +spindle_half +stalk_near)))
+		hulls (hulls-new part_meshes solids))
 	(setq mesh_boxes (map (# (vec-bounds-box (nums-convert %0 (doubles)) (const (+ +station_vert_size 3))))
 		(cat part_meshes battery_meshes)))
 	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)

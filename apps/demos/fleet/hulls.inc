@@ -83,16 +83,19 @@
 		walls)
 	out)
 
-(defclass Station-hulls (meshes solids ships wide long) :nil
-	; (Station-hulls meshes solids ships wide long) -> hulls
+(defclass Station-hulls (meshes solids ships wide long &optional hulls_bake) :nil
+	; (Station-hulls meshes solids ships wide long [bake]) -> hulls
 	;the station of its parts' meshes, (station-meshes), the ring's sections
 	;of the first's solids, (section-solids), the vessels, each its
 	;design's sections, (vessel-skins), its place, (at turn), and
 	;does it turn with the ring, and the stalk so wide, from the spindle's
-	;top so long down
-	(defq still (Hulls +hulls_cell) turning (Hulls +hulls_cell) gone (Hulls +hulls_cell) sections (list) skins (list) made (list)
-		hulls (map (# (Hull (mesh-solids %0 +hulls_vert) +hulls_deep)) meshes)
-		section (Hull solids +hulls_full)
+	;top so long down. (bake solids deep) is asked for each hull's bake,
+	;(hull-bake), the same ones in the same order each time, so they can be
+	;kept
+	(defq hull_of (lambda (solids &optional deep) (Hull solids deep (if hulls_bake (hulls_bake solids deep))))
+		still (Hulls +hulls_cell) turning (Hulls +hulls_cell) gone (Hulls +hulls_cell) sections (list) skins (list) made (list)
+		hulls (map (# (hull_of (mesh-solids %0 +hulls_vert) +hulls_deep)) meshes)
+		section (hull_of solids +hulls_full)
 		stalk (nums-convert (bolt-verts 6) (doubles)) round (* wide +double_1/2)
 		;the walls of what is still and of what turns
 		shapes (map (# (apply (const cat) (map (const drum-walls) (mesh-solids %0 +hulls_vert)))) meshes)
@@ -108,13 +111,13 @@
 	(each (lambda ((sections place turns))
 			(unless (defq of (some (# (if (eql (first %0) sections) (second %0))) made))
 				(push made (list sections (setq of (map (lambda ((runs extras walls))
-					(list (Hull (cat runs extras) +hulls_deep) walls)) sections)))))
+					(list (hull_of (cat runs extras) +hulls_deep) walls)) sections)))))
 			(defq frame (vessel-frame place) model (frame-model frame))
 			(push skins (map (lambda ((hull shapes)) (list (. (if turns turning still) :put hull model) hull shapes frame turns model)) of)))
 		ships)
 	(setq stalk (nums-mul stalk (apply (const cat) (map (const (lambda (&ignore)
 		(doubles round round long +double_1 +double_1 +double_1 +double_1))) (partition stalk +hulls_stalk_vert)))))
-	(. still :put (Hull (mesh-solids stalk +hulls_stalk_vert)) (mat4x4-axes +station_x +station_y +station_z (nums-scale +station_z +spindle_half)))
+	(. still :put (hull_of (mesh-solids stalk +hulls_stalk_vert)) (mat4x4-axes +station_x +station_y +station_z (nums-scale +station_z +spindle_half)))
 	;the stalk as far down as a piece is let go of
 	(push walls (list (list (list (nums-scale +station_z (neg +hulls_stalk)) :nil (list :box round round +hulls_stalk)))
 		(list (nums-scale +station_z +spindle_half) (quat-unity))))

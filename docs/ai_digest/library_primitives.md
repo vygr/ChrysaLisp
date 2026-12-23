@@ -863,7 +863,8 @@ Raster image loading, format conversion, and 2D canvas drawing operations.
 
 *	**`pixmap-read` / `pixmap-write`**: Stream I/O for raw pixmap pixel data.
 
-	*	`(pixmap-read pixmap stream type) -> :nil | pixmap`
+	*	`(pixmap-read pixmap stream type) -> :nil | pixmap`, of type 32 one
+		read of all the pixels, of any other a pixel at a time
 
 	*	`(pixmap-write pixmap stream type) -> pixmap`
 
@@ -1890,7 +1891,12 @@ shoves, not a solver; what two things do as they meet is the app's.
 	`lib/physics/hull.inc`: the bound of each solid baked to cull by, the
 	planes of its faces the answer.
 
-	*	`(mesh-solids verts stride) -> (solid ...)`, `(Hull solids [deep])`
+	*	`(mesh-solids verts stride) -> (solid ...)`, `(Hull solids [deep
+		baked])`
+
+	*	`(hull-bake solids [deep]) -> (shape shapes planes)`, most of what it
+		takes to make a `Hull`, lists and arrays an app can keep and give
+		back as `baked`
 
 	*	`(. hulls :put hull model) -> id`
 

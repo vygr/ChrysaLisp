@@ -66,6 +66,13 @@ their compartments, and what is hit opens there and shows what is inside.
   way and never through it. The ways each may face are worked out once, by a
   farm of children, `child.lisp`, and kept under `cache/fleet/`.
 
+* **What it opens with**, `(kept-made)` of `app_impl.lisp`: the tree of each
+  design, what stands on what of it, the ring's sections, the bounds and
+  planes the station and the ships are met by, the names of a fleet and the
+  maps of its planet, each made the once and kept under `cache/fleet/` till a
+  file it is made by changes. So it opens in 0.6 seconds, and the first time
+  after such a change in 6.
+
 ## How a ship is made
 
 A ship is a list of sections down one axis, each a block of bays and decks,

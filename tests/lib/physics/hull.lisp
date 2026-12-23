@@ -7,7 +7,7 @@
 (import "lib/math/random.inc")
 (import "lib/consts/numbers.inc")
 
-(defq +th_close (n2d 0.0001) th_bare (lambda (&ignore) (doubles)))
+(defq +th_close (n2d 0.0001) +th_far (n2d 40) th_bare (lambda (&ignore) (doubles)))
 (defun th-at (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 (defun th-near? (a b) (< (vec-dist a b) +th_close))
 
@@ -38,7 +38,7 @@
 ;lines from outside at random through it, each held to every triangle
 (defq th_hull (Hull (mesh-solids th_verts +th_stride)) th_met 0 th_wrong 0)
 (times 600
-	(defq from (nums-scale (rnd-way) (const (n2d 40))) way (nums-scale (nums-sub (nums-scale (rnd-way) (* (rnd-unit) (const (n2d 12)))) from) +double_2)
+	(defq from (nums-scale (rnd-way) +th_far) way (nums-scale (nums-sub (nums-scale (rnd-way) (* (rnd-unit) (const (n2d 12)))) from) +double_2)
 		t (th-first th_verts from way) g (. th_hull :meet from way))
 	(if t (++ th_met))
 	(unless (or (and t g (< (abs (- t g)) +th_close)) (nor t g)) (++ th_wrong)))
@@ -49,6 +49,16 @@
 (assert-true "a thin thing is not stepped over"
 	(let ((hull (Hull (mesh-solids (progn (defq s (solid-make)) (member-box s (th-at 0 0 0) (th-at 50 0 0) (const (n2d 50)) (const (n2d 0.01)) (th-at 0 0 1) +double_0 th_bare) (solid-verts s)) +th_stride))))
 		(< (abs (- (. hull :meet (th-at 25 3 5000) (th-at 0 0 -10000)) +double_1/2)) +th_close)))
+
+;one made of what was worked out of its solids is the same
+(defq th_solids (mesh-solids th_verts +th_stride) th_baked (Hull :nil :nil (hull-bake th_solids)))
+(assert-eq "of a bake, as big" (str (. th_hull :shape)) (str (. th_baked :shape)))
+(assert-eq "of a bake, the same solids" (str (. th_hull :shapes)) (str (. th_baked :shapes)))
+(setq th_wrong 0)
+(times 100
+	(defq from (nums-scale (rnd-way) +th_far) way (nums-scale from +double_-2))
+	(unless (eql (. th_hull :meet from way) (. th_baked :meet from way)) (++ th_wrong)))
+(assert-eq "of a bake, met at the same places" 0 th_wrong)
 
 ;how far in a place is, and the way out
 (bind '(th_deep th_out) (. th_hull :near (th-at 0 0 12) +double_5))
@@ -86,7 +96,7 @@
 (bind '(th_t th_id) (. th_world :meet (th-at 0 0 50) (th-at 0 0 -100)))
 (assert-true "the first where it is" (and (= th_id th_a) (< (abs (- th_t (const (n2d 0.4)))) +th_close)))
 (bind '(th_t th_id) (. th_world :meet (th-at 150 0 0) (th-at -300 0 0)))
-(assert-true "the nearer of the two, turned" (and (= th_id th_b) (< (abs (- (* th_t (const (n2d 300))) (const (n2d 40)))) +th_close)))
+(assert-true "the nearer of the two, turned" (and (= th_id th_b) (< (abs (- (* th_t (const (n2d 300))) +th_far)) +th_close)))
 (bind '(th_deep th_out th_id) (. th_world :near (th-at 88 0 0) +double_5))
 (assert-true "the way out of it in the world" (and (= th_id th_b) (th-near? th_out (th-at -1 0 0)) (< (abs (- th_deep +double_3)) +th_close)))
 (. th_world :place th_b (mat4x4-axes (th-at 1 0 0) (th-at 0 1 0) (th-at 0 0 1) (th-at 0 0 200)))
