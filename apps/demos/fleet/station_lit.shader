@@ -56,6 +56,8 @@
 (definput :float painted)
 ;how hard a ship's engines burn, its plasma's brightness, 0 cold
 (definput :float engine)
+;the beat of a generator that can be shot down now, 0 to 1
+(definput :float ready_pulse)
 
 ;the sheet of the panels' designs, four by four: the slopes across and
 ;down, 1/2 flat, and how open
@@ -82,8 +84,8 @@
 ;window's radius, its frame's width round it, how far the frame tilts
 ;the face, the share of them lit and their light;
 ;a solar cell, metres, its colour and its grid's; a dock's dark and its
-;rim's lights; a gun's warning stripe, how wide round it, its checks'
-;size, metres, and their two colours; the light inside a hull of its
+;rim's lights; a gun's warning stripe, how wide round it, where round it
+;its top is, (turret-slab), its checks' size, metres, and their two colours; the light inside a hull of its
 ;screens, its strips and what they light
 (defconst hull_panel (vec2 "5.817764" 4.0) wall_panel (vec2 "3.87851" 8.5) seam_half 0.04 bevel_wide 0.12 bevel_tilt 0.6
 	bump_bend 2.4 steel (vec3 0.42 0.44 0.47) white (vec3 0.88 0.89 0.9)
@@ -91,11 +93,11 @@
 	port 0.9 port_frame 0.22 port_tilt 0.9 port_lit 0.8 port_light (vec3 1.0 0.84 0.58)
 	cell 2.0 cell_colour (vec3 0.04 0.07 0.2) grid_colour (vec3 0.75 0.77 0.8)
 	dock_dark (vec3 0.05 0.05 0.06) dock_light (vec3 0.3 0.9 1.0)
-	stripe_wide 0.6 check 0.3 check_dark (vec3 0.04 0.04 0.04) check_light (vec3 0.95 0.72 0.08)
+	stripe_wide 0.6 stripe_at 0.9 check 0.3 check_dark (vec3 0.04 0.04 0.04) check_light (vec3 0.95 0.72 0.08)
 	warning_red (vec3 0.62 0.035 0.03)
 	cell_light (vec3 0.25 1.0 0.72) leaf_green (vec3 0.09 0.3 0.05)
 	screen_light (vec3 0.3 0.75 1.0) strip_light (vec3 1.0 0.96 0.88) room_light (vec3 0.62 0.58 0.51) inner_white (vec3 0.56 0.56 0.55)
-	shield_light (vec3 1.0 0.08 0.8)
+	shield_light (vec3 1.0 0.08 0.8) ready_light (vec3 1.0 0.8 0.96)
 	plasma_blue (vec3 0.25 0.5 1.0) plasma_white (vec3 1.0 1.0 1.0) plasma_bright 2.2
 	;the sheet of the letters: its cells across and down and their pixels,
 	;how much its white changes a pixel at a letter's edge, by its blur,
@@ -216,11 +218,11 @@
 				glow (* dock_light (line_seen (abs (- (fract (/ round 10.0)) 0.5)) 0.06 (/ foot 10.0))
 					(line_seen (min along (- 40.0 along)) 1.0 foot))))
 		((< kind 4.5)
-			;a gun: gloss white under its coat, and a warning stripe down its
-			;length, black and yellow checks, far off their mean
+			;a gun: gloss white under its coat, and a warning stripe down the top
+			;of it, black and yellow checks, far off their mean
 			(defq checks (mod (+ (floor (/ along check)) (floor (/ round check))) 2.0)
 				hazard (mix (mix check_dark check_light checks) (* (+ check_dark check_light) 0.5) (ease (* check 0.3) check foot))
-				in_stripe (if (< round stripe_wide) 1.0 0.0))
+				in_stripe (if (< (abs (- round stripe_at)) (* stripe_wide 0.5)) 1.0 0.0))
 			(setq base (mix white hazard in_stripe) shine 0.0 seam 0.0 coat 1.0 n flat))
 		((< kind 5.5)
 			;a gun's lens, its end faces: black
@@ -254,10 +256,12 @@
 				n (normalize (- (mix n flat letter) (* (+ (* tu (* read (- wu w0))) (* tv (- wv w0))) tilt)))))
 		((> kind 19.5)
 			;a shield's generator, ./shield.inc: magenta, of its own light,
-			;whiter toward the middle of it as it is seen, thin bands up it
+			;whiter toward the middle of it as it is seen, thin bands up it;
+			;dull while it can not be shot down, pale and beating once it can
 			(defq mid (abs (dot view flat)) band (mix (abs (sin (* 14.0 round))) 0.6 (ease 0.05 0.25 foot)))
 			(setq base (vec3 0.1 0.0 0.08) shine 0.0 seam 0.0 coat 0.0 n flat
-				glow (+ (* shield_light (+ 0.75 (* 0.5 band))) (* (vec3 0.5) mid mid mid mid))))
+				glow (if (> kind 20.5) (* ready_light (+ 0.75 (* 0.5 band)) (+ 0.5 (* 1.1 ready_pulse)))
+					(* (+ (* shield_light (+ 0.75 (* 0.5 band))) (* (vec3 0.3) mid mid mid mid)) 0.28))))
 		((> kind 18.5)
 			;a fighter's canopy: dark glass, the world mirrored in it
 			(setq base (vec3 0.02 0.03 0.04) shine 0.6 seam 0.0 coat 0.0 n flat mirrored 1.0))

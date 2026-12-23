@@ -133,8 +133,9 @@ of a floor drawn as boxes.
 	what it breaks is dust, where a shot's comes off as parts.
 
 *	`(. wreck :spare keys)`, the shapes of leaf, by their keys, that no blast
-	makes dust of, only throws, and that are never gone to make room for
-	more: what an app has more to do with. `(. wreck :take at reach keys)`
+	makes dust of, only throws: what an app has more to do with. In view
+	they are the last to go to make room for more, and never for how far
+	off they are; out of it they go as the rest does. `(. wreck :take at reach keys)`
 	takes those of them loose within reach of a place, with no dust, and
 	says how many.
 
@@ -217,6 +218,13 @@ stands further off whole: from `near` to `mid` patches of a storey, `few` at
 most, and from `mid` to `far` one storey. Each is one thing till it breaks, so
 a great deal of a wreck comes away for little.
 
+* What is torn off is met by boxes that fit it: a patch of wall and floor is
+  an L, or three sides of a corner, and the one box round it is half air or
+  more. As it comes loose it is given one for its walls along each face and
+  one for its floor, `(wreck-legs)`, `(. world :part)` of an offset, if
+  those are less, so what flies through the corner of it goes by, and what
+  hits an end of it turns it.
+
 `(. wreck :shelter ds)` says which of its masses, by number, neither of them
 breaks, till it is said again: what is behind a shield, with the rest of the
 wreck open beside it.
@@ -296,11 +304,12 @@ limit for all of it:
 	or stepped. What is of it is drawn by `(:draws)` with its `from`, so it may be
 	drawn as what it came off is.
 
-*	`(. wreck :stand_in world key frame type [whole moves])`: what stands of it is
+*	`(. wreck :stand_in world key frame type [whole moves of])`: what stands of it is
 	a wall in that world too, each part by its box, one fewer as it goes and
 	more as it opens. A mass whole is one only if `whole`, or by `(:stand_open)`,
 	for an app that has a better hull for it. `(:stand_moved frame moves)` is
-	where it is now, `(:stand_out)` that it is there no more.
+	where it is now, `(:stand_out)` that it is there no more. `of` is a thing
+	of that world the walls are of, a ship: what flies into one knocks that.
 
 ## No Frame With All Of It To Do
 

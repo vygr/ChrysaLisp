@@ -110,7 +110,12 @@
 ;the least it is taken to lean; and what the columns of boxes kept of a
 ;mass are kept by, its number times +aim_masses and a section's, or from
 ;+aim_storeys its storeys' and each storey's sections', (wreck-aim-cols)
-(defq +aim_past 32 +aim_skip (n2d 0.01) +aim_flat (/ +double_1 (n2d 1000000000)) +aim_masses 0x100000000 +aim_storeys 0x80000000 +aim_small (n2d 2.5) +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
+(defq ;a patch loose is of more boxes than one if those are no more than so
+	;much of it
+	+leg_waste (n2d 0.7)
+	;and as far out its mass is, squared, of the square of its size
+	+leg_gyre (/ +double_1 (n2d 18))
+	+aim_past 32 +aim_skip (n2d 0.01) +aim_flat (/ +double_1 (n2d 1000000000)) +aim_masses 0x100000000 +aim_storeys 0x80000000 +aim_small (n2d 2.5) +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
 	;more masses than any wreck has, for (:take_loose)
 	+kin_most 4096
 	;how many steps till what drifts is looked at again, (wreck-strayed)
@@ -555,12 +560,12 @@
 	;(:stand_in), if it does: its box a wall there; one of a mass whole
 	;only if it is said so
 	(when (defq in (get :stands_in this))
-		(enum-bind +stands in world key at spin type whole moves)
+		(enum-bind +stands in world key at spin type whole moves of)
 		(when (or whole (/= (first rec) +rung_mass))
 			(defq mover (. (get :world this) :mover) half (nums-scale (elem-get rec +rec_dims) (* +double_1/2 +shrink)))
 			(. (get :mirrored this) :insert thing (. world :fix (+ key thing) :ground at
 				(list (cat (. mover :place thing)) (cat (. mover :turned thing)) (list :box (first half) (second half) (third half)))
-				:spin spin :still (not moves) :type type :mask +type_part)))))
+				:spin spin :still (not moves) :type type :mask +type_part :of of)))))
 
 (defun wreck-unmirror (this thing)
 	; (wreck-unmirror this thing)
@@ -684,12 +689,47 @@
 	;loose is not slowed, never comes to rest, and drifts on
 	(nor (get :floor this) (get :pull this) (some (# (/= %0 +double_0)) (get :gravity this))))
 
+(defun wreck-legs (this rec)
+	; (wreck-legs this rec) -> (box ...)
+	;the boxes, (lo hi), as it was built, a patch of a storey is of, one of
+	;its walls along each face and one of its floor, if it is not filled
+	;well by the one round it all, +leg_waste; else none
+	(defq slot (elem-get rec +rec_slot) d (elem-get slot +whole_det) mass (elem-get (get :masses this) d) lohi (elem-get (elem-get (get :details this) d) +det_lohi)
+		ni (elem-get mass +mass_ni) nj (elem-get mass +mass_nj) perim (elem-get mass +mass_perim) walls (* perim (elem-get mass +mass_floors))
+		;the walls along z1, x1, z0 and x0, as (wreck-wall-bay) has them, and
+		;the floor
+		faces (list (list) (list) (list) (list) (list)) ends (list ni (+ ni nj) (+ ni ni nj) perim))
+	(each (lambda (p)
+			(push (elem-get faces (if (< p walls) (progn (defq k (% p perim)) (some (# (if (< k %0) (!))) ends)) 4)) p))
+		(elem-get slot +whole_parts))
+	(defq boxes (map (# (wreck-box lohi %0)) (filter (const nempty?) faces)) size (lambda ((lo hi)) (reduce (const *) (nums-sub hi lo))))
+	(if (and (> (length boxes) 1) (< (reduce (# (+ %0 (size %1))) boxes +double_0) (* (reduce (const *) (elem-get rec +rec_dims)) +leg_waste))) boxes '()))
+
+(defun wreck-legged (this thing rec)
+	; (wreck-legged this thing rec)
+	;a patch come loose, one box till now, of the few that fit it,
+	;(wreck-legs), if those are less: what flies through where there is
+	;none of it goes by, and what hits an end of it turns it
+	(defq world (get :world this))
+	(when (. world :body thing)
+		(when (nempty? (defq boxes (wreck-legs this rec)))
+			(defq mid (elem-get rec +rec_origin))
+			(. world :shape thing :nil)
+			(each (lambda ((lo hi))
+					(bind '(hx hy hz) (nums-scale (nums-sub hi lo) (* +double_1/2 +shrink)))
+					(. world :part thing (list :box hx hy hz) :nil (nums-sub (nums-scale (nums-add lo hi) +double_1/2) mid)))
+				boxes))))
+
 (defun wreck-loosen (this thing rec)
 	; (wreck-loosen this thing rec)
 	;a thing one of those that move, as fast as it goes: what the wreck
-	;pulls it by, and what it meets to turn it
-	(defq mover (. (get :world this) :mover))
-	(. mover :set thing :accel (get :gravity this) :bounce +bounce :grind +grind :gyre +gyre :drag (if (wreck-weightless? this) +double_0 +drag))
+	;pulls it by, and what it meets to turn it; a patch by boxes that fit
+	;it, (wreck-legged)
+	(defq world (get :world this) mover (. world :mover) dims (elem-get rec +rec_dims))
+	(if (= (first rec) +rung_patch) (wreck-legged this thing rec))
+	(. mover :set thing :accel (get :gravity this) :bounce +bounce :grind +grind
+		;one of boxes off its middle is as hard to turn as the one round it
+		:gyre (if (. world :body thing) +gyre (sqrt (* (nums-dot dims dims) +leg_gyre))) :drag (if (wreck-weightless? this) +double_0 +drag))
 	(elem-set rec +rec_state :moving)
 	(defq track (wreck-track rec) v (. mover :velocity thing))
 	(elem-set track +track_vx (first v)) (elem-set track +track_vy (second v)) (elem-set track +track_vz (third v))
@@ -1712,7 +1752,7 @@
 					(wreck-unrubble this rec))
 				(:t (bind '(p q) (wreck-pose mover thing rec))
 					(each (lambda ((key src &)) (give key (wreck-place src p q))) (wreck-groups this rec))))
-			(def world :bodied (dec (get :bodied world)))
+			(def world :bodied (- (get :bodied world) (length (. collide :bodies thing))))
 			(. collide :detach thing)
 			(elem-set bodies thing :nil)
 			(task-slice))
@@ -1949,7 +1989,7 @@
 		(unless (eql (elem-get rec +rec_state) :falling)
 			(wreck-went this h)
 			(elem-set rec +rec_state :falling)
-			(def world :bodied (dec (get :bodied world)))
+			(def world :bodied (- (get :bodied world) (length (. collide :bodies h))))
 			(. collide :detach h)
 			(elem-set bodies h :nil))))
 	(elem-set det1 +det_rows (map (# (if (< (!) low) :t %0)) rows))
@@ -2830,8 +2870,8 @@
 		(def this :looks look)
 		this)
 
-	(defmethod :clear_far (near far over &optional last_keys)
-		; (. wreck :clear_far near far over [last_keys]) -> count
+	(defmethod :clear_far (near far over)
+		; (. wreck :clear_far near far over) -> count
 		;the sections and leaves moving that are too far off to matter let
 		;go of, as the app sees them, (:looked): one in its view further than
 		;far times its size, a puff of dust, (wreck-puff), one out of it
@@ -2839,9 +2879,9 @@
 		;call, the next the next, and +clear_most let go of at most. And
 		;over of them more, whatever their distance, those out of view
 		;first, then those in it, of each the furthest first. A whole only out
-		;of view and that far off, as if no bigger than +clear_whole. Never
-		;what is spared, (:spare), but for those of last_keys, that go
-		;when over is still more than all else. How many went. As it looks it
+		;of view and that far off, as if no bigger than +clear_whole. What
+		;is spared, (:spare), goes as the rest does out of view; in it, never
+		;for how far off it is, and the last of all. How many went. As it looks it
 		;counts what moves, as of the last time it had been through it all:
 		;:levels, how many of each rung, an app's own the last, (wreck-levels),
 		;and :could_be, how many bodies they may yet come to, a whole as many
@@ -2850,10 +2890,9 @@
 			at (if (< (defq at (get :clear_at this)) n) at 0) end (min n (+ at +clear_look)) gone 0
 			sight (lambda (thing)
 				(defq rec (elem-get recs thing))
-				(defq kept (wreck-spares? this rec))
 				(and (or (within (first rec) +rung_small) (within (first rec) +rung_whole))
-					(or (not kept) (and last_keys (> over 0) (some (# (if (find (first %0) last_keys) :t)) (wreck-groups this rec))))
 					(defq size (reduce max (elem-get rec +rec_dims)) saw (look (. mover :place thing) size))
+					(or (not (defq kept (and (second saw) (wreck-spares? this rec)))) (> over 0))
 					(or (within (first rec) +rung_small)
 						(and (not (second saw)) (> (first saw) (* (setq size (min size +clear_whole)) near))))
 					(cat saw (list size thing rec kept))))
@@ -3127,16 +3166,17 @@
 		(def other :moving (list))
 		this)
 
-	(defmethod :stand_in (world key (at turn) type &optional whole moves)
-		; (. wreck :stand_in world key frame type [whole moves]) -> wreck
+	(defmethod :stand_in (world key (at turn) type &optional whole moves of)
+		; (. wreck :stand_in world key frame type [whole moves of]) -> wreck
 		;what stands of it stands in another world too, a wall there of a
 		;type to what is loose in it, each of its parts by its box, where
 		;the frame it is made in is there; and what comes to stand of it
 		;from now on, and none of what no longer does. By a key, a number
 		;as far from any other's as there may be things in it. A mass whole
 		;only if whole, else as it is opened, (:stand_open); and moves is
-		;whether it is moved there, (:stand_moved)
-		(def this :stands_in (list world key (cat at) (cat +still_spin turn) type whole moves))
+		;whether it is moved there, (:stand_moved), and of the thing of that
+		;world it is, (. world :fix) :of, knocked by what meets it, if any
+		(def this :stands_in (list world key (cat at) (cat +still_spin turn) type whole moves of))
 		(each (# (and %0 (elem-get %0 +rec_mass) (wreck-mirror this (!) %0))) (get :recs this))
 		this)
 

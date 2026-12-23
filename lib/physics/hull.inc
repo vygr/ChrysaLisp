@@ -47,10 +47,11 @@
 ;the most times a solid is cut in halves, and how deep a hollow is
 ;filled, not cut, if not said, of the mesh's size; and how much further
 ;off a box's corner is where planes so far off its faces meet, so what is
-;near a corner is looked for as far
+;near a corner is looked for as far; and half how thick a line is looked
+;along, metres
 (defq +hull_weld (n2d 1024) +hull_alike (- +double_1 (/ +double_1 (n2d 1000000))) +hull_lap (n2d 0.0001) +hull_tiny (/ +double_1 (n2d 1000000000000))
 	+hull_halves 4 +hull_fill (n2d 0.005) +hull_none (doubles +double_0 +double_0 +double_0) +hull_buckets 1021
-	+hull_corner (sqrt +double_3)
+	+hull_corner (sqrt +double_3) +hull_line (n2d 0.01)
 	+hull_axes `'(,(list +double_1 +double_0 +double_0) ,(list +double_0 +double_1 +double_0) ,(list +double_0 +double_0 +double_1))
 	;the bodies of a world of hulls are all of the one type
 	+hull_type 1)
@@ -171,11 +172,13 @@
 	(if (<= in out) in))
 
 (defun line-region (from way)
-	; (line-region from way) -> (region middle)
-	;the box square to the axes a line is in, for a Collide's :within
-	(defq half (nums-scale way +double_1/2))
-	(bind '(x y z) (nums-abs half))
-	(list (list :box x y z) (nums-add from half)))
+	; (line-region from way) -> (region middle turn)
+	;the box a line is in, for a Collide's :within: as long as it is, along
+	;it, and +hull_line thick, so it meets what the line goes by, not all
+	;there is in the box square to the axes a long one is in
+	(defq far (vec-length way))
+	(list (list :box +hull_line +hull_line (+ (* far +double_1/2) +hull_line)) (nums-add from (nums-scale way +double_1/2))
+		(if (> far +hull_line) (quat-between (const (doubles +double_0 +double_0 +double_1)) (nums-scale way (/ +double_1 far))) (const (quat-unity)))))
 
 (defun hull-bake (solids &optional deep)
 	; (hull-bake solids [deep]) -> (shape shapes planes)
@@ -189,6 +192,22 @@
 		(setq deep (* (vec-dist lo hi) +hull_fill)))
 	(defq pieces (apply (const cat) (map (# (task-slice) (hull-pieces %0 deep)) solids)))
 	(list (bound-bake all 3) (map (const first) pieces) (map (const second) pieces)))
+
+(defun hull-boxes (boxes)
+	; (hull-boxes ((mid half [turn]) ...)) -> (shape shapes planes)
+	;what a hull is, as (hull-bake) gives it, of boxes, each its middle,
+	;half its size and its turn, square to the axes if none: nothing to work
+	;out, so a thing that is only boxes, a building, is a (Hull) of them
+	(defq shapes (list) planes (list) lo :nil hi :nil)
+	(each (lambda ((mid half &optional turn))
+			(bind '(x y z) (quat-axes (ifn turn (const (quat-unity)))))
+			(defq out (nums-add (nums-add (nums-abs (nums-scale x (first half))) (nums-abs (nums-scale y (second half)))) (nums-abs (nums-scale z (third half))))
+				ways (list x y z (nums-scale x +double_-1) (nums-scale y +double_-1) (nums-scale z +double_-1)) a (nums-sub mid out) b (nums-add mid out))
+			(push shapes (list mid turn (cat '(:box) (map (const identity) half))))
+			(push planes (push (unzip (apply (const cat) ways) 3) (nums-add (apply (const doubles) (map (# (nums-dot %0 mid)) ways)) (cat half half))))
+			(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b)))
+		boxes)
+	(list (list (nums-scale (nums-add lo hi) +double_1/2) :nil (cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) +double_1/2)))) shapes planes))
 
 (defclass Hull (solids &optional deep baked) :nil
 	; (Hull solids [deep baked]) -> hull
@@ -217,11 +236,11 @@
 		; (. hull :meet from way) -> :nil | t
 		;how far of its way, 0 to 1, a line from a place first meets a solid
 		;of the mesh, in the mesh's own space
-		(bind '(region mid) (line-region from way))
+		(bind '(region mid turn) (line-region from way))
 		(defq planes (get :planes this) best :nil)
 		(each (lambda ((id &ignore))
 				(if (defq t (planes-meet (elem-get planes id) from way)) (if (or (not best) (< t best)) (setq best t))))
-			(. (get :world this) :within region mid))
+			(. (get :world this) :within region mid :nil :nil turn))
 		best)
 
 	(defmethod :near (at r)
@@ -325,14 +344,14 @@
 		;how far of its way, 0 to 1, a line from a place first meets a hull,
 		;and which, its path: exact, however far it goes and however thin what
 		;it meets
-		(bind '(region mid) (line-region from way))
+		(bind '(region mid turn) (line-region from way))
 		(defq best :nil)
 		(each (lambda ((id &ignore))
 				(bind '(at & back) (elem-get (get :places this) id))
 				(when (defq got (. (elem-get (get :hulls this) id) :meet (quat-vec3-rot back (nums-sub from at)) (quat-vec3-rot back way)))
 					(defq t (if (list? got) (first got) got))
 					(if (or (not best) (< t (first best))) (setq best (cat (list t id) (if (list? got) (rest got) '()))))))
-			(. (get :world this) :within region mid))
+			(. (get :world this) :within region mid :nil :nil turn))
 		best)
 
 	(defmethod :near (place r)
@@ -349,6 +368,6 @@
 	)
 
 ;module
-(export-symbols '(mesh-solids hull-pieces hull-bake))
+(export-symbols '(mesh-solids hull-pieces hull-bake hull-boxes))
 (export-classes '(Hull Hulls))
 (env-pop)

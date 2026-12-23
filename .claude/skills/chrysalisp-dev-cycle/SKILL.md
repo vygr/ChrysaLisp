@@ -847,27 +847,31 @@ for i in $(seq 1 20); do <the test wrapper> -a | tail -4; done
 
 *	For "none since the fix", count the runs after the fix.
 
-## The Whole Suite Runs On The Other Machines
+## The M4 Is The Gate, The Other Machines Follow
 
-The M4 is for the work, and for the user's desktop: the whole suite is
-not run on it as a gate, five minutes of it a batch (2026-12-14).
+The M4 is the gate of the dev loop, and all of one: a commit waits for it
+alone. The x64 and the Pi are tested behind it, in the background, and
+gate a release, not a commit (Chris, 2026-12-23).
 
-*	On the M4, of what changed: `check`, `forward`, `brackets`, lint, its
-	modules, `tests -a <paths>`, a hidden desktop run, and
-	`~/.ssh/cl_install.sh`.
+*	On the M4, of what changed: `check`, `forward`, `brackets`, lint, the
+	suite, `tests`, seconds, it runs what changed alone, a hidden desktop
+	run, and `~/.ssh/cl_install.sh`. `~/.ssh/cl_stage.sh` sets aside what
+	differs between the clone and the tree, `/tmp/cl_stage`, first.
 
-*	A sync deletes there only what git has known. A file gated, then renamed
-	or dropped in the clone before it was ever committed, stays on the x64
-	and the Pi, and a test module left so is run. Take it off by hand before
-	the next gate: the names in `/tmp/cl_stage.list` that are neither in git
-	nor in the clone (2026-12-23, 243 of them).
+*	Then, the commit made: `~/.ssh/cl_after.sh [-b]`, in the background, the
+	suite of the tree as committed on the x64 and the Pi; `-b` when VP
+	changed. The work goes on. One that is not clean is said as soon as it
+	is seen, and mended next.
 
-*	The whole suite, of the clone, on the x64 and the Pi:
-	`~/.ssh/cl_gate.sh [-b]`, in the background, and the work goes on. It
-	sets aside what differs between the clone and the tree, `/tmp/cl_stage`,
-	sends the clone to the two, `cl_test.sh` by `CL_TREE`, and each runs the
-	suite; `-b` when VP changed. The x64, a minute or two, is the gate, the
-	Pi follows. Its lines are in `/tmp/cl_gate.log`.
+*	A release: all three, every module, none failed, before the tag.
+	`~/.ssh/cl_gate.sh [-b]` is the clone on the x64 and the Pi before a
+	commit, for what is likely to differ there, VP or the host.
+
+*	A sync deletes there only what git has known. A file tested there, then
+	renamed or dropped in the clone before it was ever committed, stays on
+	the x64 and the Pi, and a test module left so is run. Take it off by
+	hand: the names in `/tmp/cl_stage.list` that are neither in git nor in
+	the clone (2026-12-23, 243 of them).
 
 *	`~/.ssh/cl_land.sh` then copies the files that were set aside to the
 	tree, for the commit: what is committed is what was tested, whatever

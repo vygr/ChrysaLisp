@@ -84,8 +84,9 @@
 	(enum sky dust bolt missile shard streak bar glow exhaust stalk)
 	(erange part +part_size)
 	(erange battery +battery_meshes)
-	;a shield's generator, the last of a host's batteries, shield.inc
-	(enum shield)
+	;a shield's generator, and one that can be shot down now, the last of a
+	;host's batteries, shield.inc
+	(erange shield +shield_meshes)
 	;the shapes of the leaves of the ships' hulls, hull_wreck.inc
 	(erange hull (length (hull-meshes)))
 	;and their turrets come loose, turret.inc, next after them
@@ -228,15 +229,20 @@
 	;place found for it it is then made, +dome_size; how flat it is there, of its size,
 	;how far out it is felt for from, and how much its middle counts against
 	;how high it is; and a flash of it
-	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_fell 0 +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12) +shield_touch +double_2 +shield_rings +double_1/4 shield_rang +double_0
+	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_overs (list) shield_fell 0 +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12) +shield_touch +double_2 +shield_rings +double_1/4 shield_rang +double_0
 	+dome_share (n2d 0.02) +dome_least +double_4 +dome_most (n2d 12) +dome_flat (n2d 0.35) +dome_over +double_5 +dome_middle (n2d 0.3) +dome_wide (n2d 0.3) +dome_size (n2d 0.8)
 	+shield_colour (doubles +double_1 (n2d 0.12) (n2d 0.85))
+	;how fast one that can be shot down now beats, radians a second
+	+ready_beat +double_8
+	;how many of the generators nearest you have a gauge, (shields-due),
+	;and its colours, what is left, past that, and none left
+	+dues_most 3 +dues_colours `'(,+shield_colour ,(doubles (n2d 0.16) (n2d 0.02) (n2d 0.13)) ,(doubles +double_1 (n2d 0.75) (n2d 0.95)))
 	;a ship of too many parts for one: how far aft along it the next's
 	;sections start, so each is round some 5,000 to 9,000; of each ship
 	;then the zone of each of its sections, :nil one that has the one; and
 	;of each design the boxes of its sections and how many parts each is of
 	*ship_splits* `((,+ship_carrier 470) (,+ship_capital 520 780 1060)) ship_zones (list)
-	kind_boxes (map (const (lambda (&ignore) :nil)) *designs*) kind_parts (map (const (lambda (&ignore) :nil)) *designs*)
+	kind_boxes (map (const (lambda (&ignore) :nil)) *designs*) kind_slabs (map (const (lambda (&ignore) :nil)) *designs*) kind_parts (map (const (lambda (&ignore) :nil)) *designs*)
 	;the ripples on them, each (vessel at size life born), where in that
 	;one's frame; how many at once; how wide each gets, metres, and how
 	;long it takes, of a bolt, a missile, a shield that falls and the bomb;
@@ -394,7 +400,7 @@
 	;an (Adrift), how often a ship hit is looked at for one, (parts-off),
 	;when it next is, of each, and how many of its own size off one is
 	;lost, in your view and out of it
-	isle_blast :nil isles (list) +isle_every (n2d 0.2) isle_next (Fmap 11) +isle_specks 120 +isle_speck (n2d 0.06)
+	isle_blast :nil isles (list) +isle_every (n2d 0.2) isle_next (Fmap 11) stood_were (Fmap 11) +isle_specks 120 +isle_speck (n2d 0.06)
 	;the spokes broken, their sections of the ring let go of, and those
 	;with nothing left at their feet
 	spokes_broken (list) feet_gone (list)
@@ -488,6 +494,10 @@
 	;one that has not been; how much of that its engines take off a second;
 	;how slow a knock moves no ship; and one heard, how fast they closed at
 	;least, how fast as loud as it gets, how low, and how long till the next
+	;is heard; and of each vessel in the world of what is loose, by its
+	;number, where its walls are there, (vessel-hold), and if any of that
+	;moves it, (. shoves :lend)
+	holds (Fmap 31)
 	shoves :nil +shove_station -1 knocked (list) +ship_steady (n2d 0.16) +ship_budge (n2d 0.02)
 	+knock_least (n2d 0.25) +knock_full (n2d 4) +knock_low (n2d 0.35) +knock_apart (n2d 0.35) knock_next +double_0
 	;a ship's place in the frame of its sections, (vessel-frame)
@@ -696,6 +706,12 @@
 	;the boxes of a design's sections, (section-box)
 	(ifn (elem-get kind_boxes kind)
 		(elem-get (elem-set kind_boxes kind (map (const section-box) ((elem-get (elem-get *designs* kind) +design_sections) kind))) kind)))
+
+(defun slabs-of (kind)
+	; (slabs-of kind) -> ((box ...) ...)
+	;a design's sections as boxes to be knocked, (section-parts)
+	(ifn (elem-get kind_slabs kind)
+		(elem-get (elem-set kind_slabs kind (map (const section-parts) ((elem-get (elem-get *designs* kind) +design_sections) kind))) kind)))
 
 (defun section-near (n p)
 	; (section-near n p) -> (k off)
@@ -1043,17 +1059,24 @@
 	(each (# (defq k (% (+ (- n (find +ship_spoke vessels)) +ring_sections %0) +ring_sections))
 		(. wreck :walls (ring-key k) (. hulls :ring_walls k frame))) '(-1 0 1)))
 
+(defun vessel-hold (n (at turn))
+	; (vessel-hold n frame) -> (at spin thing moves lent)
+	;vessel n in the world of what is loose, in its frame the first it is
+	;asked for: where its walls are, held by all of them, so is how it is
+	;turned, a thing there that what meets them knocks, do they move, and
+	;is it one that is knocked, (holds-lend)
+	(unless (defq hold (. holds :find n))
+		(. holds :insert n (setq hold (list (cat at) (cat +zero_way turn)
+			(. loose :vessel at) :nil :nil))))
+	hold)
+
 (defun ship-wall (n)
 	; (ship-wall n)
-	;the sections of vessel n never hit walls to all that is loose, where
-	;they stand
+	;the sections of vessel n never hit walls to all that is loose, that go
+	;with it, (holds-lend)
 	(times (length (elem-get (get :skins hulls) n))
-		(. loose :walls (skin-key n (!)) (. hulls :ship_walls n (!) world_in_station))))
-
-(defun ship-unwall (n)
-	; (ship-unwall n)
-	;ship n off from its berth, no wall to what is loose till it is there
-	(times (length (elem-get (get :skins hulls) n)) (. loose :unwall (skin-key n (!)))))
+		(when (nempty? (defq walls (. hulls :ship_walls n (!) world_in_station)))
+			(. loose :walls (skin-key n (!)) walls (vessel-hold n (second (first walls)))))))
 
 (defun vessel-adrift? (n)
 	; (vessel-adrift? n) -> :t | :nil
@@ -1073,7 +1096,8 @@
 		(cond
 			((= n craft_n))
 			((vessel-turns? n) (wreck-walls n))
-			(:t (. wreck :joins loose n (elem-get wreck_frames n) :nil (vessel-adrift? n))
+			(:t (defq frame (elem-get wreck_frames n))
+				(. wreck :joins loose n frame :nil (vessel-adrift? n) (third (vessel-hold n frame)))
 				(each (# (. wreck :stand_open %0)) (elem-get sections_open n))))
 		(vessel-shelter n))
 	(elem-get wrecks n))
@@ -1089,16 +1113,16 @@
 	(. loose :takes)
 	(. loose :walls :station (. hulls :walls world_in_station :nil))
 	(times (length vessels)
-		(unless (or (vessel-turns? (!)) (vessel-moves? (!)) (ship-under-way? (!))) (ship-wall (!)))))
+		(unless (or (vessel-turns? (!)) (vessel-moves? (!))) (ship-wall (!)))))
 
 (defun wrecks-new ()
 	; (wrecks-new)
 	;every vessel whole again, not to be made till it is hit, and every
 	;turret on its host, the last ones' meshes let go of
 	(each (# (if %0 (. %0 :unmesh))) wrecks)
-	(setq wrecks_hit (list) isles (list) isle_next (Fmap 11) spokes_broken (list) feet_gone (list) sections_open (map (lambda (&ignore) (list)) vessels) turrets_off (map (lambda (&ignore) (list)) vessels)
-		wrecks (map (lambda (&ignore) :nil) vessels) ripples (list) shields (Shields (length shield_sites)) shield_fell 0 shield_domes (list) shield_parts (map (lambda (&ignore) 0) shield_sites)
-		loose :nil hosts_reach (map (lambda (host)
+	(setq wrecks_hit (list) isles (list) isle_next (Fmap 11) stood_were (Fmap 11) spokes_broken (list) feet_gone (list) sections_open (map (lambda (&ignore) (list)) vessels) turrets_off (map (lambda (&ignore) (list)) vessels)
+		wrecks (map (lambda (&ignore) :nil) vessels) ripples (list) shields (Shields (length shield_sites)) shield_fell 0 shield_overs (map (lambda (&ignore) 0) shield_sites) shield_domes (list) shield_parts (map (lambda (&ignore) 0) shield_sites)
+		loose :nil holds (Fmap 31) hosts_reach (map (lambda (host)
 			(+ +turret_reach (reduce (const max) (map (# (vec-length (first (battery-mount %0)))) (elem-get (elem-get *hosts* host) +host_guns)) +double_0))) vessels))
 	(loose-new))
 
@@ -1140,11 +1164,11 @@
 
 (defun ship-attacked (n)
 	; (ship-attacked n)
-	;vessel n shot at by you: a ship at its berth casts off, heard, and so
-	;does one whose berth it is, (dock-ship)
+	;vessel n hit by you: a ship at its berth casts off, heard, and so
+	;does one whose berth it is, (dock-ship), but not while its shield is
+	;up, so it is there yet for you to break
 	(each (lambda (n)
-			(when (and n (< n (length moorings)) (defq moor (elem-get moorings n)) (. moor :cast_off))
-				(ship-unwall n)
+			(when (and n (< n (length moorings)) (not (vessel-shielded? n)) (defq moor (elem-get moorings n)) (. moor :cast_off))
 				(bind '(heard pan) (heard-at (first (elem-get fleet_at n)) +cast_heard))
 				(sfx-play thud_sound :volume heard :pitch +cast_pitch :pan pan)))
 		(list n (dock-ship n))))
@@ -1169,7 +1193,7 @@
 	;each ship on its way out from its berth, or knocked, moved on, one
 	;knocked till its engines have it steady: where it is, its
 	;hull as it is met, and what the bomb is pulled by of it; and once it
-	;is there, walls again, (ship-wall)
+	;is there, still, and as heavy as it is there
 	(defq out (filter (const ship-under-way?) (map (const !) moorings)))
 	(each (# (if %0 (. %0 :step dt))) moorings)
 	(each (lambda (off)
@@ -1185,8 +1209,7 @@
 				(. hulls :moved n (elem-get places n))
 				(each (# (if (= (elem-get %0 +pull_ship) n) (hole-pull-moved %0 frame))) hole_pulls)
 				(unless (ship-under-way? n)
-					(if shoves (. shoves :weigh n (ship-mass n)))
-					(ship-wall n)))
+					(if shoves (.-> shoves (:weigh n (ship-mass n)) (:place n frame (cat +zero_way) (cat +zero_way))))))
 			out)))
 
 (defun ships-berth ()
@@ -1258,8 +1281,7 @@
 	;what is loose before what comes loose now, or that is thrown twice
 	(. loose :blast at reach)
 	(cond
-		(met (if (< met (length vessels)) (ship-attacked met))
-			(setq shield_met met))
+		(met (setq shield_met met))
 		(:t (each (lambda (frame open skins)
 				(defq n (!) p (frame-in at frame))
 				(and (nempty? skins)
@@ -1402,12 +1424,20 @@
 	(defq wreck (elem-get wrecks n) sheltered (get :sheltered wreck))
 	(list wreck (if (nempty? sheltered) (filter (# (not (find %0 sheltered))) (map (const !) (get :masses wreck))))))
 
-(defun vessel-boxes (n)
-	; (vessel-boxes n) -> (:nil | box ...)
-	;the boxes of a vessel's sections, in its frame, (section-box), :nil one
-	;with nothing of it standing
-	(defq kind (vessel-kind n) hull (if (find n wrecks_hit) (elem-get wrecks n)))
-	(map (# (if (or (not hull) (. hull :left? (!))) %0)) (boxes-of kind)))
+(defun vessel-left (n sections)
+	; (vessel-left n (section ...)) -> (:nil | section ...)
+	;what there is for each section of a vessel, (boxes-of) or (slabs-of) its
+	;kind, :nil one with nothing of it standing
+	(defq hull (if (find n wrecks_hit) (elem-get wrecks n)))
+	(map (# (if (or (not hull) (. hull :left? (!))) %0)) sections))
+
+(defun vessel-slabs (n)
+	; (vessel-slabs n) -> (:nil | (box ...) ...)
+	;a vessel's sections as boxes to be knocked, (slabs-of) its kind, or of
+	;one opened what stands of it yet
+	(defq hull (if (find n wrecks_hit) (elem-get wrecks n)))
+	(map (# (cond ((not hull) %0) ((not (. hull :left? (!))) :nil) ((nempty? (defq left (. hull :left_boxes (!)))) (boxes-slabs left)) (%0)))
+		(slabs-of (vessel-kind n))))
 
 (defun field-out (p)
 	; (field-out p) -> (far out)
@@ -1426,7 +1456,7 @@
 	; (loose-clear)
 	;what is loose of the ships and the ring let go of as it is far off, or
 	;more than +loose_most are, and all there is counted, (. budget :sweep)
-	(. scene_budget :sweep (cat (list (list ring ring_hit)) (map (const wreck-counted) wrecks_hit)) +loose_near +loose_far +cell_keys
+	(. scene_budget :sweep (cat (list (list ring ring_hit)) (map (const wreck-counted) wrecks_hit)) +loose_near +loose_far
 		(lambda (i) (setq look_frame (if (> i 0) (elem-get wreck_frames (elem-get wrecks_hit (dec i)))))))
 	(setq shield_fell 0))
 
@@ -1450,7 +1480,7 @@
 	;met where they were no more, or one never hit left a wall there that
 	;nothing is seen of
 	(if (< n (length vessels)) (each (# (section-open n %0)) ds))
-	(. other :joins loose new_n frame :t :t)
+	(. other :joins loose new_n frame :t :t (third (vessel-hold new_n frame)))
 	(. hull :part ds other)
 	;the bomb is pulled by them where they are
 	(each (# (and (= (elem-get %0 +pull_ship) n) (find (elem-get %0 +pull_sect) ds) (elem-set %0 +pull_ship new_n))) hole_pulls)
@@ -1473,8 +1503,16 @@
 				(when (and (/= lost was) (>= seconds at))
 					(. isle_next :insert n (list (+ seconds +isle_every) lost))
 					(each (# (part-off n %0)) (. hull :cut_off))
-					;and nothing meets a section that none of stands
+					;and what meets a section meets what stands of it, nothing if
+					;none does
 					(. shoves :left n (# (. hull :left? %0)))
+					(when (. shoves :find n)
+						(defq stood (ifn (. stood_were :find n) '()) stands (map (lambda (&ignore) (. hull :standing (!))) (get :joints hull)))
+						(each (lambda (is)
+								(and (> is 0) (nql is (if (< (!) (length stood)) (elem-get stood (!)))) (nempty? (defq left (. hull :left_boxes (!))))
+									(. shoves :part n (!) (boxes-slabs left))))
+							stands)
+						(. stood_were :insert n stands))
 					:t)))
 		(cat wrecks_hit)))
 
@@ -1512,11 +1550,14 @@
 				(particle-piece (frame-out (apply (const doubles) (map (const rnd-between) lo hi)) frame)
 					(nums-add vel (nums-scale (rnd-way) (* +debris_throw (rnd-unit)))) (rnd-way) +double_0
 					(* speck (+ +double_1/2 (rnd-unit))) seconds_now)) '() 0 +isle_specks)))
-		(filter (const identity) (vessel-boxes n)))
+		(filter (const identity) (vessel-left n (boxes-of (vessel-kind n)))))
 	(bind '(heard pan) (heard-at at +missile_heard))
 	(if (nempty? crunch_sounds) (sfx-play (elem-get crunch_sounds (random (length crunch_sounds))) :volume heard :pitch +knock_low :pan pan))
 	(. (. (elem-get wrecks n) :stand_out) :unmesh)
 	(if shoves (. shoves :gone n))
+	(when (defq hold (. holds :find n))
+		(. (get :world loose) :remove (third hold))
+		(. holds :erase n))
 	(setq wrecks_hit (filter (# (/= %0 n)) wrecks_hit)))
 
 (defun isles-step (dt)
@@ -1543,7 +1584,7 @@
 	(each (lambda ((shape frame)) (. shoves :wall +shove_station shape frame)) (. hulls :walls world_in_station :nil))
 	(each (lambda (frame)
 			(unless (or (= (!) craft_n) (vessel-turns? (!)) (>= (!) (length vessels)))
-				(defq boxes (vessel-boxes (!)))
+				(defq boxes (vessel-slabs (!)))
 				(if (some (const identity) boxes) (. shoves :add (!) frame boxes (ship-mass (!))))))
 		wreck_frames)
 	shoves)
@@ -1557,7 +1598,6 @@
 	(cond
 		((defq off (ship-knocked n)) (. off :knocked vel spin))
 		((and (ship-mass n) (> (+ (vec-length vel) (vec-length spin)) +ship_budge))
-			(ship-unwall n)
 			(defq off (Adrift n n (elem-get wreck_frames n) (elem-get (vessel-design n) +design_box) 1))
 			(def off :under_way :t)
 			(elem-set knocked n (. off :knocked vel spin)))))
@@ -1573,7 +1613,7 @@
 				(unless (. shoves :find n)
 					;let out of all that was one with it; none that is all gone
 					;before it was ever here
-					(if (some (const identity) (defq boxes (vessel-boxes n)))
+					(if (some (const identity) (defq boxes (vessel-slabs n)))
 						(. shoves :add n (elem-get wreck_frames n) boxes (n2d (max 1 (get :parts isle)))
 							(cat (list ship) (map (# (get :n %0)) (filter (# (and (= (get :ship %0) ship) (/= (get :n %0) n))) isles))))))
 				(when (. shoves :find n)
@@ -1599,6 +1639,39 @@
 					:volume (* heard (min +double_1 (/ closing +knock_full))) :pan pan :pitch +knock_low))
 				(sparks-throw sparks at seconds +hit_shards +hit_streaks +double_2)))))
 
+(defun holds-lend ()
+	; (holds-lend)
+	;each vessel in the world of what is loose where it is now, its walls
+	;never hit with it, and one that may be knocked there, a ship that is
+	;at no berth, its shield down, or a part come away, so heavy, (. shoves
+	;:lend); before that world's step. None while the bomb is out: what it draws against
+	;a hull would take that with it, all of a ship gone to it in a moment
+	(defq mover (. (get :world loose) :mover))
+	(. holds :each (lambda (n hold)
+		(bind '(at spin thing was &ignore) hold)
+		(defq moves (vessel-adrift? n))
+		(when (or moves was)
+			(bind '(to turn) (elem-get wreck_frames n))
+			(nums-add to +zero_way at)
+			(nums-add to +zero_way (. mover :place thing))
+			(nums-add (first (vessel-going n)) +zero_way (. mover :velocity thing))
+			(each (# (elem-set spin (+ 3 (!)) %0)) turn))
+		(when (nql moves was)
+			(elem-set hold 3 moves)
+			(if (< n (length vessels)) (times (length (elem-get (get :skins hulls) n)) (. loose :walls_move (skin-key n (!)) moves))))
+		(elem-set hold 4 (defq lent (and shoves (not hole) (or (>= n (length vessels)) (not (vessel-shielded? n))) (. shoves :lend n mover thing))))
+		(unless lent (. mover :set thing :kinematic :t)))))
+
+(defun holds-felt ()
+	; (holds-felt)
+	;each that something loose has knocked, (. shoves :felt), goes so
+	(defq mover (. (get :world loose) :mover))
+	(. holds :each (lambda (n (& & thing & lent))
+		(and lent (. shoves :felt n mover thing) (cond
+			((< n (length vessels)) (shove-knocked n))
+			(:t (bind '(vel spin) (. shoves :going n))
+				(. (elem-get isles (- n (length vessels))) :knocked vel spin)))))))
+
 (defun wrecks-step (dt seconds)
 	; (wrecks-step dt seconds)
 	;what was hit moved on, and the turrets of a vessel whose bays have
@@ -1616,7 +1689,9 @@
 		(. wreck :batches)))
 	(each (# (if (/= %0 craft_n) (step %0))) wrecks_hit)
 	(loose-take)
+	(holds-lend)
 	(step craft_n)
+	(holds-felt)
 	(parts-off seconds)
 	(cells-collect dt)
 	(pods-collect dt)
@@ -1936,10 +2011,11 @@
 	(if (station?) (times +ring_sections (unless (or (find (!) ring_hit) (ring-shielded? (!))) (setq owed (+ owed (. ring :parts (!)))))))
 	owed)
 
-(defun shield-room? (z)
-	; (shield-room? z) -> :t | :nil
-	;is there room in the scene for all a zone is round to come apart, with
-	;all else that has no shield
+(defun shield-over (z owed)
+	; (shield-over z owed) -> num
+	;how many parts have to go before there is room in the scene for all a
+	;zone is round to come apart, with all else that has no shield, owed,
+	;(shield-owed); 0 if there is
 	(when (= (elem-get shield_parts z) 0)
 		(defq parts 0 ships (length fleet_ships))
 		(each (lambda (kind)
@@ -1948,7 +2024,20 @@
 			vessels)
 		(and (station?) (< (dec ships) z (+ ships +ring_sections)) (setq parts (+ parts (. ring :parts (- z ships)))))
 		(elem-set shield_parts z parts))
-	(. scene_budget :room? (+ (elem-get shield_parts z) (shield-owed) shield_fell)))
+	(. scene_budget :over (+ (elem-get shield_parts z) owed shield_fell)))
+
+(defun shield-room? (z)
+	; (shield-room? z) -> :t | :nil
+	;is there room for a zone's shield to fall, (shield-over)
+	(= (shield-over z (shield-owed)) 0))
+
+(defun shields-due ()
+	; (shields-due) -> ((left from) ...)
+	;of the generators nearest you that are up, the nearest first, how many
+	;parts have to go before each can fall, shield_overs, and what that is
+	;counted from, (count-bars)
+	(map (lambda ((z &ignore)) (. shields :due z (elem-get shield_overs z) (elem-get shield_parts z)))
+		(domes-near shield_domes eye +dues_most)))
 
 (defun ripple-vals ()
 	; (ripple-vals) -> ((name val) ...)
@@ -2087,19 +2176,25 @@
 	sites)
 
 (defun shield-insts ()
-	; (shield-insts) -> (:nil | floats ...)
+	; (shield-insts) -> ((:nil | floats :nil | floats) ...)
 	;of each vessel its generator, if it has one that is up, as its
 	;batteries' instances are, (battery-insts): its place, how big and its
-	;turn, x y z w; and each dome, (zone middle radius), shield_domes, for
-	;what asks of them till the next frame
-	(defq out (map (lambda (&ignore) :nil) vessels))
+	;turn, x y z w, those that hold yet and those that can be shot down
+	;now; and by zone how many parts have to go before it can be,
+	;(shield-over), shield_overs, and each dome, (zone middle radius),
+	;shield_domes, for what asks of them till the next frame
+	(defq out (map (lambda (&ignore) (list :nil :nil)) vessels) owed (if (nempty? shield_sites) (shield-owed)))
 	(setq shield_domes (list))
-	(each (lambda (site)
+	;as they were while what one just fell held is counted twice, as fallen
+	;and as with no shield, till the next (loose-clear)
+	(if (= shield_fell 0) (setq shield_overs (map (lambda (&ignore) (if (. shields :up? (!)) (shield-over (!) owed) 0)) shield_sites)))
+	(each (lambda (site over)
 			(when (. shields :up? (!))
 				(bind '(at (qw qx qy qz) dome) (shield-place (!)))
 				(push shield_domes (list (!) (nums-add at (quat-vec3-rot (doubles qw qx qy qz) (doubles +double_0 (* dome +dome_up) +double_0))) (* dome (const (n2d 1.15)))))
-				(elem-set out (defq home (elem-get site +site_home)) (cat (ifn (elem-get out home) (floats)) (nums-convert (cat at (doubles dome qx qy qz qw)) (floats))))))
-		shield_sites)
+				(defq both (elem-get out (elem-get site +site_home)) k (if (= over 0) 1 0))
+				(elem-set both k (cat (ifn (elem-get both k) (floats)) (nums-convert (cat at (doubles dome qx qy qz qw)) (floats))))))
+		shield_sites shield_overs)
 	out)
 
 (defun bolt-hit (at way seconds colour blasts)
@@ -2823,7 +2918,7 @@
 				guns))
 		places armed_guns turrets_off)
 	(setq guns_insts (map (lambda (guns (at host) off dome)
-			(cat (battery-insts (if (empty? off) guns (map (# (if (find (!) off) :nil %0)) guns)) at host) (list dome)))
+			(cat (battery-insts (if (empty? off) guns (map (# (if (find (!) off) :nil %0)) guns)) at host) dome))
 		armed_guns places turrets_off (shield-insts))))
 
 (defun vessel-draws (n vvals pvals pics files turret_files vessel_seen)
@@ -2877,7 +2972,7 @@
 	;guns_insts after the ships', one floats for each of (turret-meshes),
 	;or :nil if none
 	(defq hosts (slice guns_insts (length fleet_ships) -1) out (list))
-	(times (inc +battery_meshes)
+	(times (const (+ +battery_meshes +shield_meshes))
 		(defq k (!) all (list))
 		(each (lambda (insts) (if (defq one (elem-get insts k)) (push all one))) hosts)
 		(push out (if (nempty? all) (apply (const cat) all))))
@@ -2935,7 +3030,7 @@
 	;ship_lenses, (ship-maps), finer than the close one
 	(defq pvals (cat (list (list 'sun sun_way) (list 'planet_mid (nums-scale planet_way planet_far)) (list 'eye eye)
 			(list 'planet_size +planet_radius) (list 'pixel pixel)
-			(list 'sun_on (if gpu +double_1 +double_0)) (list 'engine (engine-burn seconds_now)))
+			(list 'sun_on (if gpu +double_1 +double_0)) (list 'engine (engine-burn seconds_now)) (list 'ready_pulse (+ +double_1/2 (* +double_1/2 (sin (* seconds_now +ready_beat))))))
 			(planet-face-vals) lights)
 		paints (paint-vals (cat pvals (sun-vals +sun_texels +sun_size +sun_deep) (sun-vals +close_texels +close_size +close_deep :t)))
 		pics (list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) (if gpu "p close" sun_blank) hull_bump name_sheet)
@@ -3109,6 +3204,7 @@
 		held (cat (charge-bars (list (get :level bolt_charge) (get :level missile_charge) bomb_charge) +mesh_bar +bar_reversed_files
 				here +zero_way right up forward pixel spread_x +spread_y +bar_at
 				(list (get :scale bolt_charge) (get :scale missile_charge) +double_1))
+			(count-bars (shields-due) +dues_colours +mesh_bar +bar_reversed_files here +zero_way right up forward pixel spread_x +spread_y +bar_at)
 			(if sight (gun-sight sight +mesh_bolt +bolt_reversed_files here +zero_way right up forward pixel +bar_at) '()))
 		;with the bomb out the GPU draws the frame bent round it, and it, the
 		;gauges and the sight over that
@@ -3369,7 +3465,7 @@
 	(each (lambda (verts) (. render :mesh (+ +mesh_hull (!)) verts (first +hull_files))) (hull-meshes))
 	(each (lambda (verts) (. render :mesh (+ +mesh_turret (!)) verts (first +turret_files))) *turret_meshes*)
 	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (slice *turret_meshes* 0 +battery_meshes)))
-	(. render :mesh +mesh_shield (shield-mesh) (first +battery_files))
+	(each (lambda (kind) (. render :mesh (+ +mesh_shield (!)) (shield-mesh kind) (first +battery_files))) (list +kind_shield +kind_ready))
 	(defq look (section-look))
 	(setq ring_solids (section-solids look))
 	(setq ring_bases (kept-made "ring" '("apps/demos/fleet/section.inc") (# (section-bases look))))

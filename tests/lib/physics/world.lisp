@@ -394,6 +394,7 @@
 ;other, every place, velocity and spin of it the same bits each step. All
 ;its kinds are, as a handler is told once the sweep is done, what the sweep
 ;does itself as it finds it
+(defq +tw_60 (n2d 60))
 (defq +tb_bounce (const (n2d 0.15)) +tb_grind (const (n2d 0.6)) +tb_lean (const (n2d 0.7)) +tb_bias +double_3 +tb_most (const (n2d 0.2))
 	tb_met 0 tb_up 0)
 (defun tb-any (most) (* (n2d most) (/ (n2d (- (random 2001) 1000)) (const (n2d 1000)))))
@@ -421,7 +422,7 @@
 			(. world :on :slab :slab (lambda (a b way depth &) (tb-hit (second tb_worlds) a b :nil way depth)))
 			(. world :on :part :floor (lambda (a b way depth &) (tb-hit (second tb_worlds) a b :t way depth)))
 			(. world :on :slab :floor (lambda (a b way depth &) (tb-hit (second tb_worlds) a b :t way depth)))))
-	(. world :fix :all :floor (tw-at 0 -1 0) (list :box (const (n2d 60)) +double_1 (const (n2d 60))) :type +type_a)
+	(. world :fix :all :floor (tw-at 0 -1 0) (list :box +tw_60 +double_1 +tw_60) :type +type_a)
 	world)
 (defq tb_worlds (list (tb-heap :t) (tb-heap :nil)) tb_things (list))
 (times 60
@@ -461,3 +462,79 @@
 (assert-true "and shoves what is loose out of its way" (>= (first (. (. tf :mover) :place tf_ball)) (const (n2d 17))))
 (. tf :unfix 7)
 (assert-eq "let go of, there no more" 0 (tf_there 16 0 0))
+
+;a thing of boxes fixed to it off its middle, (:part) of an offset: each
+;goes and turns with it, nothing placed by the author
+(defq +tp_near (/ +double_1 (n2d 1000000)) +tp_box `'(:box ,+double_1 ,+double_1 ,+double_1) tp_no_spin (doubles +double_0 +double_0 +double_0))
+(defun tp-near? (a b) (< (vec-dist a b) +tp_near))
+(defun tp-spin (turn) (cat tp_no_spin turn))
+(defun tp-world ()
+	(defq world (Physics (tw-at 0 0 0) +double_8))
+	(. world :boxes :part :part +double_1/2 +double_1/2)
+	world)
+(defq tp_world (tp-world) tp_thing (. tp_world :add :part (tw-at 10 0 0) :nil :type +type_a :spin (tp-spin tf_quarter) :drift (tw-at 1 0 0))
+	tp_part (. tp_world :part tp_thing +tp_box :nil (tw-at 4 0 0)) tp_middle (lambda () (. (. tp_world :collide) :centre tp_part)))
+(assert-true "a part of an offset is where that is in the thing as it is turned" (tp-near? (tp_middle) (tw-at 10 4 0)))
+(times 8 (. tp_world :step +double_1/4))
+(assert-true "and goes with it" (tp-near? (tp_middle) (tw-at 12 4 0)))
+(. tp_world :sleep tp_thing)
+(assert-true "asleep, it is there yet" (tp-near? (tp_middle) (tw-at 12 4 0)))
+(. tp_world :remove tp_thing)
+(assert-list-eq "the thing gone, so is its part" '() (. tp_world :near (tw-at 12 4 0) +double_1))
+
+;one box coming down on another, x across: the other of a shape, or of
+;none and a part so far off, both as heavy: (velocity spin) of each after
+(defun tp-land (own x off)
+	(defq world (tp-world) mover (. world :mover) one (. world :add :part (tw-at 0 0 0) (if own +tp_box) :type +type_a :spin (tp-spin (quat-unity))))
+	(unless own (. world :part one +tp_box :nil (tw-at off 0 0)))
+	(defq two (. world :add :part (doubles (n2d x) (const (n2d 1.9)) +double_0) +tp_box :type +type_a :spin (tp-spin (quat-unity)) :drift (tw-at 0 -2 0)))
+	(. world :meet)
+	(map (# (list (cat (. mover :velocity %0)) (slice (elem-get (get :spins mover) %0) 0 3))) (list one two)))
+(assert-eq "a part on the middle is as the thing's own box, the same bits" (str (tp-land :t 0 0)) (str (tp-land :nil 0 0)))
+(assert-eq "over its middle, but not over the part off it: not met" (str (list (list tp_no_spin tp_no_spin) (list (tw-at 0 -2 0) tp_no_spin))) (str (tp-land :nil 0 4)))
+(bind '((tp_v tp_w) (tp_v2 tp_w2)) (tp-land :nil 4 4))
+(assert-true "landed on it, it goes down, and turns that side down" (and (< (second tp_v) +double_0) (< (third tp_w) +double_0)))
+(assert-true "the harder to turn the slower it goes: less than if hit on its middle" (> (second tp_v) (second (first (first (tp-land :t 0 0))))))
+(assert-true "what they had between them they have yet" (tp-near? (nums-add tp_v tp_v2) (tw-at 0 -2 0)))
+;about where the first is: the second four across and 1.9 up, slid a
+;little by the turn of what it is on; a box of 1 is as hard to
+;turn as 2/3 its mass, and one four off as that and four squared
+(assert-true "and what they turned" (< (abs (- (+ (* (third tp_w) (const (+ (/ +double_2 +double_3) (* +double_4 +double_4))))
+	(* (third tp_w2) (const (/ +double_2 +double_3))) (* +double_4 (second tp_v2)) (* (const (n2d -1.9)) (first tp_v2))) +double_-8)) +tp_near))
+
+;a box coming down on the end of a wall of a thing with no body of its own:
+;so far out its mass, and it turned a quarter, or its wall, a long one, if
+;either is said to be: (velocity spin) of each after
+(defun tp-ship (gyre &optional turned still)
+	(defq world (tp-world) mover (. world :mover) ship (. world :add :ship (tw-at 0 0 0) :nil :type +type_a :spin (tp-spin (if (eql turned :thing) tf_quarter (quat-unity))) :mass +double_4 :gyre gyre))
+	(. world :boxes :part :wall +double_1/2 +double_1/2)
+	(. world :fix :all :wall (tw-at 4 0 0) (if turned (list :box +double_3 +double_1/2 +double_1) +tp_box) :turn (if turned tf_quarter) :type +type_a :of (if still :nil ship))
+	(defq box (. world :add :part (doubles +double_4 (n2d (if turned 3.9 1.9)) +double_0) +tp_box :type +type_a :spin (tp-spin (quat-unity)) :drift (tw-at 0 -2 0)))
+	(. world :meet)
+	(map (# (list (cat (. mover :velocity %0)) (slice (elem-get (get :spins mover) %0) 0 3))) (list ship box)))
+(bind '((tp_v tp_w) (tp_v2 tp_w2)) (tp-ship +double_2))
+(assert-true "a wall of a thing hit, the thing is knocked and turned" (and (< (second tp_v) +double_0) (< (third tp_w) +double_0)))
+(assert-true "by its mass, what they had between them kept" (tp-near? (nums-add (nums-scale tp_v +double_4) tp_v2) (tw-at 0 -2 0)))
+(assert-true "about its middle, as hard to turn as its :gyre says" (< (abs (- (+ (* (third tp_w) (const (* +double_4 +double_4)))
+	(* (third tp_w2) (const (/ +double_2 +double_3))) (* +double_4 (second tp_v2)) (* (const (n2d -1.9)) (first tp_v2))) +double_-8)) +tp_near))
+(assert-true "mass further out, harder to turn" (> (third (second (first (tp-ship +double_8)))) (third tp_w)))
+(assert-eq "a wall of nothing knocks nothing" (str (list tp_no_spin tp_no_spin)) (str (first (tp-ship +double_2 :nil :t))))
+;its corners are its own, by how it is turned, not the thing: the same bits
+;whether that is turned as it is or not at all
+(assert-eq "a wall turned on a thing is met where it is" (str (tp-ship +double_2 :thing)) (str (tp-ship +double_2 :wall)))
+(assert-true "stood on end, on its top" (< (second (first (first (tp-ship +double_2 :wall)))) +double_0))
+
+;an L of two boxes let fall on a floor lies on it, in it by no more than a
+;heap is, and lies still
+(defq tp_world (tp-world) tp_mover (. tp_world :mover))
+(. tp_world :boxes :part :floor +tb_bounce +tb_grind +tb_lean +tb_bias +tb_most)
+(. tp_world :fix :all :floor (tw-at 0 -1 0) (list :box +tw_60 +double_1 +tw_60) :type +type_a)
+(defq tp_ell (. tp_world :add :part (tw-at 0 6 0) :nil :type +type_a :mass +double_8 :spin (tp-spin (quat-axis-angle (tw-at 0 0 1) +double_1/2)) :spin_top +double_3)
+	tp_legs (map (lambda ((half off)) (. tp_world :part tp_ell (cat '(:box) (map (const identity) half)) :nil off))
+		(list (list (doubles +double_3 +double_1/2 +double_1) (tw-at 1 -1 0)) (list (doubles +double_1/2 +double_2 +double_1) (tw-at -2 1 0)))))
+(times 600
+	(. tp_mover :push tp_ell (const (doubles +double_0 (n2d -0.16) +double_0)))
+	(. tp_world :step +tw_dt))
+(defq tp_low (reduce (const min) (map (# (second (first (. (. tp_world :collide) :aabb %0)))) tp_legs) +double_10))
+(assert-true "an L lies on the floor" (< (const (n2d -0.3)) tp_low +double_1/4))
+(assert-true "and lies still" (and (< (vec-length (. tp_mover :velocity tp_ell)) +double_1/2) (< (vec-length (slice (elem-get (get :spins tp_mover) tp_ell) 0 3)) +double_1/2)))

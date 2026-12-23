@@ -5,7 +5,8 @@
 ; glows in a dark collar and stands out of the hull, (shield-mesh). Shot
 ; at enough it falls, but only while there is room in the scene for all
 ; it is round to come apart, (. budget :room?), lib/wreck/budget.inc; else
-; it holds, whatever hits it. One let alone gets its strength back, one
+; it holds, whatever hits it: its dome is dull then, and pale, beating,
+; once it can fall. One let alone gets its strength back, one
 ; that has fallen stays down. Nothing it stands on can break till it has.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -17,15 +18,19 @@
 (enums +site 0
 	(enum vessel at turn dome home sect))
 
+;how many meshes a generator has, one for each look of its dome
+(defq +shield_meshes 2)
+
 ;module
 (env-push)
 
 (defq ;what of its strength, 1 whole, a generator gets back a second, and the
 	;least it is brought to while there is no room for it to fall
 	+shield_mend (n2d 0.04) +shield_least (n2d 0.1)
-	;a dome's material, ./station_lit.shader; how far out of the hull its
+	;a dome's material, and of one that can be shot down now,
+	;./station_lit.shader; how far out of the hull its
 	;middle is, of its size, and how wide its collar
-	+kind_shield (n2d 20) +dome_up +double_1/4 +dome_collar (n2d 1.35)
+	+kind_shield (n2d 20) +kind_ready (n2d 21) +dome_up +double_1/4 +dome_collar (n2d 1.35)
 	;the collar from its foot up and in, across and up, of a dome of 1; how
 	;many sides it has, and rows of the dome
 	+dome_ring `'((,+dome_collar ,+double_-1/2) (,+dome_collar ,(n2d 0.3)) (,(n2d 1.15) ,(n2d 0.45)) (,(n2d 0.9) ,(n2d 0.45)))
@@ -54,14 +59,15 @@
 				'((0 1 2) (0 2 3)))))
 	(nums-convert (apply (const cat) out) (floats)))
 
-(defun shield-mesh ()
-	; (shield-mesh) -> floats
-	;a generator, a dome of 1 in its collar, its foot at 0 and y out
+(defun shield-mesh (kind)
+	; (shield-mesh kind) -> floats
+	;a generator, a dome of 1 in its collar, its foot at 0 and y out, the
+	;dome of a kind, +kind_shield or +kind_ready
 	(cat (shield-turned +dome_ring +kind_lens :nil)
 		(shield-turned (map! (lambda ()
 				(defq a (/ (* (n2d (!)) +double_hpi) (n2d +dome_rows)))
 				(list (cos a) (+ +dome_up (sin a)))) '() 0 (inc +dome_rows))
-			+kind_shield :t)))
+			kind :t)))
 
 (defun box-out (p lo hi)
 	; (box-out p lo hi) -> out
@@ -88,10 +94,27 @@
 	(defq to (nums-sub mid from) near (nums-dot to way) in (- (* r r) (- (nums-dot to to) (* near near))))
 	(and (>= in +double_0) (<= +double_0 (defq along (- near (sqrt in))) far) along))
 
+(defun domes-near (domes p most)
+	; (domes-near domes p most) -> domes
+	;of domes, (zone middle radius), those nearest a place, no more than
+	;most, the nearest first
+	(defq near (sort (map (# (list (vec-dist (second %0) p) %0)) domes) (# (if (< (first %0) (first %1)) -1 1))))
+	(map! (const second) (list near) 0 (min most (length near))))
+
 (defclass Shields (n) :nil
 	; (Shields n) -> shields
 	;so many zones, each shield up
-	(def this :power (map! (const (lambda () +double_1)) '() 0 n))
+	(def this :power (map! (const (lambda () +double_1)) '() 0 n) :from (map! (const (lambda () 0)) '() 0 n))
+
+	(defmethod :due (z left parts)
+		; (. shields :due z left parts) -> (left from)
+		;how many parts have yet to go before a zone's generator can fall,
+		;and how many that is counted from: the most it has been since there
+		;last were none, and no less than what the zone is of, so a few
+		;more or less about none are next to nothing
+		(defq from (get :from this))
+		(elem-set from z (if (= left 0) 0 (max left parts (elem-get from z))))
+		(list left (elem-get from z)))
 
 	(defmethod :up? (z)
 		; (. shields :up? z) -> :t | :nil
@@ -119,6 +142,6 @@
 	)
 
 ;module
-(export-symbols '(shield-mesh ball-along box-out shield-throws +shield_least +dome_up +dome_collar +kind_shield))
+(export-symbols '(shield-mesh domes-near ball-along box-out shield-throws +shield_least +dome_up +dome_collar +kind_shield +kind_ready))
 (export-classes '(Shields))
 (env-pop)

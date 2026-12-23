@@ -23,7 +23,7 @@
 
 ;its shape, as the station's shaders take one: three corners a face, each
 ;facing out, its dome of its own light in a dark collar
-(defq tfs_stride (+ +station_vert_size 3) tfs_mesh (nums-convert (shield-mesh) (doubles)) tfs_verts (partition tfs_mesh tfs_stride))
+(defq tfs_stride (+ +station_vert_size 3) tfs_mesh (nums-convert (shield-mesh +kind_shield) (doubles)) tfs_verts (partition tfs_mesh tfs_stride))
 (assert-eq "whole faces" 0 (% (length tfs_mesh) (* tfs_stride 3)))
 (assert-true "each the way round its corners face" (every (lambda (tri)
 		(bind '(a b c) (map (# (slice %0 0 3)) (partition tri tfs_stride)))
@@ -35,6 +35,11 @@
 		(partition tfs_mesh (* tfs_stride 3)))))
 (assert-true "some of it its dome's, some its collar's" (and (some (# (= (elem-get %0 +station_vert_kind) +kind_shield)) tfs_verts)
 	(some (# (= (elem-get %0 +station_vert_kind) +kind_lens)) tfs_verts)))
+
+;one that can be shot down now, the same but for its dome's kind
+(assert-list-eq "ready, the same shape, its dome of the other kind" (list (length tfs_verts) 0 (length (filter (# (= (elem-get %0 +station_vert_kind) +kind_shield)) tfs_verts)))
+	(progn (defq tfs_ready (partition (nums-convert (shield-mesh +kind_ready) (doubles)) tfs_stride))
+		(list (length tfs_ready) (length (filter (# (= (elem-get %0 +station_vert_kind) +kind_shield)) tfs_ready)) (length (filter (# (= (elem-get %0 +station_vert_kind) +kind_ready)) tfs_ready)))))
 
 ;a shot at a ball: the near side of it, none by it, behind or too far
 (defq +tfs_far (n2d 100) tfs_from (doubles +double_0 +double_0 +double_0) tfs_way (doubles +double_1 +double_0 +double_0) tfs_ball (doubles +double_10 +double_0 +double_0))
@@ -55,3 +60,17 @@
 (assert-list-eq "over it, up" (list +double_0 +double_1 +double_0) (map (const identity) (box-out (doubles +double_1 +double_5 +double_1) tfs_lo tfs_hi)))
 (assert-list-eq "in it by its low side, down" (list +double_0 +double_-1 +double_0) (map (const identity) (box-out (doubles +double_1 +double_-1 +double_1) tfs_lo tfs_hi)))
 (assert-list-eq "in it by its far end, that way" (list +double_1 +double_0 +double_0) (map (const identity) (box-out (doubles +double_9 +double_0 +double_0) tfs_lo tfs_hi)))
+
+;how many parts are yet to go before a generator can fall, and from what
+(defq tfs_due (Shields 2))
+(assert-list-eq "from no less than what it is round" '(50 600) (. tfs_due :due 0 50 600))
+(assert-list-eq "from more, if it is" '(900 900) (. tfs_due :due 0 900 600))
+(assert-list-eq "and still, as it goes down" '(700 900) (. tfs_due :due 0 700 600))
+(assert-list-eq "each its own" '(10 300) (. tfs_due :due 1 10 300))
+(assert-list-eq "none left" '(0 0) (. tfs_due :due 0 0 600))
+(assert-list-eq "begun again after" '(20 600) (. tfs_due :due 0 20 600))
+;the nearest few
+(defq tfs_domes (map (# (list (!) (doubles (n2d %0) +double_0 +double_0) +double_1)) '(50 -10 30 20)))
+(assert-list-eq "the nearest first, no more than asked" '(1 3 2) (map (const first) (domes-near tfs_domes (doubles +double_0 +double_0 +double_0) 3)))
+(assert-list-eq "fewer, if there are" '(0 2 3 1) (map (const first) (domes-near tfs_domes (const (doubles (n2d 60) +double_0 +double_0)) 9)))
+(assert-eq "none of none" 0 (length (domes-near '() (doubles +double_0 +double_0 +double_0) 4)))

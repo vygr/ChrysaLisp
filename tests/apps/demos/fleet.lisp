@@ -38,7 +38,7 @@
 ;how thick a blast door is, half how deep the corvette's forward hull, and
 ;how far a missile's blast reaches and twice that, metres; and how many
 ;frames a second
-(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_14 (n2d 14) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_50 (n2d 50) +tfl_0.4 (n2d 0.4) +tfl_120 (n2d 120) +tfl_rate (n2d 60) +tfl_300 (n2d 300) +tfl_1000 (n2d 1000))
+(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_14 (n2d 14) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_50 (n2d 50) +tfl_0.4 (n2d 0.4) +tfl_100 (n2d 100) +tfl_0.7 (n2d 0.7) +tfl_120 (n2d 120) +tfl_rate (n2d 60) +tfl_300 (n2d 300) +tfl_1000 (n2d 1000))
 
 ;a block of hull, of any size, is all there: of each kind of leaf as
 ;much as the face it is of, every leaf within the hull and its collar, a
@@ -57,7 +57,7 @@
 		(filter (# (eql (elem-get %0 +built_name) name)) leaves) +double_0))
 (each (lambda ((name ni nj wide deep long decks more))
 		(defq block (block-make ni nj wide deep long +double_1/2 decks +double_2 more +kind_windows '(2 1 1) '(2 1 1))
-			cut (/ (* +double_2 wide) (n2d nj)) floors (+ (length decks) 3) x0 (const (n2d 100)) storeys (block-storeys block x0 +double_1)
+			cut (/ (* +double_2 wide) (n2d nj)) floors (+ (length decks) 3) x0 +tfl_100 storeys (block-storeys block x0 +double_1)
 			leaves (tfl-leaves storeys) same (# (< (abs (- %0 %1)) tfl_near))
 			lo (doubles x0 (neg more) (- (neg wide) more)) hi (doubles (+ x0 long) (+ (* +double_2 deep) more) (+ wide more)))
 		(assert-true (cat name ": its sides whole") (same (tfl-area leaves :side 0 1) (* +double_2 long (- (* +double_2 deep) (* +double_2 cut)))))
@@ -117,11 +117,12 @@
 (defun tfl-spoke-cut (joints let)
 	; (tfl-spoke-cut joints let) -> (num ...)
 	;the parts of each section of a spoke that stand two seconds after its
-	;joints numbered are blown out all round, its foot let go of or not
+	;joints numbered, in halves of a section along it, are blown out all
+	;round, its foot let go of or not
 	(defq wreck (. (. (Hull-wreck :nil '("" "") 1000 0) :shots +double_9) :build (vessel-copy tfl_spoke_tree) (const spoke-pull) (elem-get tfl_spoke_design +design_held)))
 	(if let (. wreck :let_go +spoke_by_foot))
 	(each (lambda (joint)
-			(each (# (. wreck :blast (doubles %0 (neg (+ tfl_spoke_from (* tfl_spoke_long (n2d joint)))) %1) +tfl_20))
+			(each (# (. wreck :blast (doubles %0 (neg (+ tfl_spoke_from (* tfl_spoke_long +double_1/2 (n2d joint)))) %1) +tfl_20))
 				(list +double_-9 +double_9 +double_-9 +double_9) (list +double_-9 +double_-9 +double_9 +double_9)))
 		joints)
 	(times 120 (. wreck :step (const (/ +double_1 +tfl_rate)) (/ (n2d (!)) +tfl_rate)))
@@ -151,7 +152,12 @@
 		(defq left (tfl-spoke-cut joints let))
 		(assert-list-eq what stands (map (# (if (> (* %0 2) %1) :t (if (= %0 0) :nil :some))) left tfl_spoke_whole)))
 	'("cut at one joint, all three held yet" "cut at both, its middle gone and the others held" "its foot let go of and its joint cut, its outer gone")
-	'((1) (1 2) (2)) '(:nil :nil :t) '((:t :t :t) (:t :nil :t) (:t :t :nil)))
+	'((2) (2 4) (4)) '(:nil :nil :t) '((:t :t :t) (:t :nil :t) (:t :t :nil)))
+;what is between two cuts, though it goes over the joints of three
+;sections, is held by nothing: each of them has the next, and none the hub
+;or the ring
+(assert-eq "cut half way along the first and the last, all between goes" 0 (second (tfl-spoke-cut '(1 5) :nil)))
+(assert-list-eq "cut half way along the first with no foot, all past it goes" '(0 0) (rest (tfl-spoke-cut '(1) :t)))
 
 ;the corvette's forward hull furnished: every compartment's fittings in
 ;the hull, of shapes there are, none of them drawn while it is whole, a
@@ -278,15 +284,15 @@
 (defun tfl-battery (type clear)
 	; (tfl-battery type clear) -> battery
 	(battery-new type (doubles +double_10 +double_2 (const (n2d -30))) (battery-facing (vec-norm (doubles +double_1 +double_2 +double_0))) clear (tfl-free +lift_least)))
-(defq tfl_at (doubles (const (n2d 100)) (const (n2d -40)) (const (n2d 250))) tfl_turn (quat-unit (doubles +double_1 +double_1/2 (const (n2d -0.3)) +double_1/5)))
+(defq tfl_at (doubles +tfl_100 (const (n2d -40)) (const (n2d 250))) tfl_turn (quat-unit (doubles +double_1 +double_1/2 (const (n2d -0.3)) +double_1/5)))
 (each! (lambda ()
 		(defq type (!) b (tfl-battery type (tfl-free +lift_least)))
-		(elem-set b +battery_yaw (const (n2d 0.7)))
+		(elem-set b +battery_yaw +tfl_0.7)
 		(elem-set b +battery_lift +tfl_0.4)
 		(defq rig (Rig (bones-make (list (list :mount :nil tfl_0)
 			(list :house :mount (nums-scale +battery_y (* +tub_high (elem-get (elem-get +gun_types type) +gun_type_scale))))
 			(list :guns :house (battery-axle type))))))
-		(.-> rig (:turn :mount (elem-get b +battery_mount)) (:turn :house (quat-axis-angle +rig_up (const (n2d 0.7))))
+		(.-> rig (:turn :mount (elem-get b +battery_mount)) (:turn :house (quat-axis-angle +rig_up +tfl_0.7))
 			(:turn :guns (quat-axis-angle +rig_right +tfl_0.4))
 			(:pose (nums-add tfl_at (quat-vec3-rot tfl_turn (elem-get b +battery_at))) tfl_turn))
 		(defq muzzles (battery-muzzles b tfl_at tfl_turn) insts (battery-insts (list :nil b) tfl_at tfl_turn))
@@ -679,8 +685,24 @@
 (assert-eq "no patch, none asked for" 0 (length (tfl_tore_rung +rung_patch)))
 (defq tfl_tore (tfl-tear +double_0 +double_10 +double_10 2))
 (assert-true (cat "patches nearer, no more than asked, " (str tfl_tore)) (and (< 0 tfl_tore 4) (< 0 (length (tfl_tore_rung +rung_patch)) 3)))
+;a patch loose, wall and floor, is met by boxes that fit it, all of them
+;in the one it had, and no more than seven tenths of that
+(defq tfl_tore_world (get :world tfl_torn) tfl_leg_share (map (lambda (thing)
+	(defq collide (. tfl_tore_world :collide))
+	(list (length (. collide :bodies thing)) (/ (reduce (# (+ %0 (* +double_8 (reduce (const *) (rest (. collide :bound %1)))))) (. collide :bodies thing) +double_0)
+			(reduce (const *) (elem-get (elem-get (get :recs tfl_torn) thing) +rec_dims)))
+		(progn (bind '(lo hi) (. tfl_tore_world :aabb thing)) (every (const <=) (nums-sub hi lo) (elem-get (elem-get (get :recs tfl_torn) thing) +rec_dims)))))
+	(tfl_tore_rung +rung_patch)))
+(assert-true (cat "a patch loose of boxes that fit it " (str (map (# (list (first %0) (n2i (* (second %0) +tfl_100)))) tfl_leg_share)))
+	(and (some (# (> (first %0) 1)) tfl_leg_share) (every (# (or (= (first %0) 1) (< (second %0) +tfl_0.7))) tfl_leg_share) (every (const third) tfl_leg_share)))
 (times (inc (length (get :masses tfl_torn))) (. tfl_torn :stood))
 (assert-true "and they stand no more" (< (. tfl_torn :stood) tfl_tore_stood))
+;what stands of a section torn, by the boxes its world has, each in the
+;section's own, and none of one that is whole
+(defq tfl_lefts (. tfl_torn :left_boxes 1) tfl_round (lambda (boxes) (list (reduce (const nums-min) (map (const first) boxes)) (reduce (const nums-max) (map (const second) boxes))))
+	tfl_in (lambda ((alo ahi) (blo bhi)) (every (# (> %0 +double_-1)) (cat (map (const identity) (nums-sub alo blo)) (map (const identity) (nums-sub bhi ahi))))))
+(assert-true "a section torn is of the boxes left of it" (and (nempty? tfl_lefts) (tfl_in (tfl_round tfl_lefts) (tfl_round (section-parts (second (corvette-sections 1)))))))
+(assert-eq "a whole one of none" 0 (length (. tfl_torn :left_boxes 0)))
 (defq tfl_slabs (# (length (filter (# (within (first (elem-get (get :recs tfl_torn) %0)) +rung_whole)) (get :moving tfl_torn)))) tfl_had (tfl_slabs))
 (. tfl_torn :draw_in (nums-add tfl_tore_at (doubles +double_0 +tfl_300 +double_0)) +double_1 (* +double_2 +tfl_300) +double_1 (/ +double_1 +tfl_rate) :nil +double_1)
 (assert-eq "drawn from far off, whole yet" tfl_had (tfl_slabs))
@@ -725,20 +747,23 @@
 	(list (list "as it lay" +turned_no tfl_0) (list "a quarter round" (quat-axis-angle +station_x +double_hpi) tfl_0) (list "a quarter over" (quat-axis-angle +station_z +double_hpi) tfl_0)
 		(list "a quarter about" (quat-axis-angle +station_y +double_hpi) tfl_0)
 		(list "on its corner" (quat-unit (doubles +double_1 +double_1/2 +double_1/3 +double_1/4)) tfl_0) (list "spinning" +turned_no (doubles +double_1 +double_2 +double_1/2))))
-;energy cells are kept while there is anything else to let go of, and go
-;last, if more are wanted gone than all else, only when the app says so
-(defq tfl_kept (. (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) :looked (lambda (p size) (list (vec-length p) :t))))
+;energy cells in view stay however far off they are, and go the last of
+;all when there are more loose than may be; out of view as the rest do
+(defq tfl_kept (. (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) :looked (lambda (p size) (list (vec-length p) tfl_kept_seen))) tfl_kept_seen :t)
 (. tfl_kept :blast tfl_mid +tfl_20)
 (tfl-steps tfl_kept 30)
 (defq tfl_kept_n (length (tfl-cells tfl_kept)))
-(. tfl_kept :clear_far tfl_clear_far tfl_clear_far 1000)
+(. tfl_kept :clear_far tfl_clear_far tfl_clear_far (length (filter (# (notany (lambda ((key &ignore)) (find key +cell_keys)) (wreck-groups tfl_kept (elem-get (get :recs tfl_kept) %0)))) (get :moving tfl_kept))))
 (assert-list-eq "all but the energy cells go" (list tfl_kept_n :t) (list (length (tfl-cells tfl_kept)) (> tfl_kept_n 1)))
 ;what is left is cells, and sections that hold some
 (setq tfl_kept_n (length (get :moving tfl_kept)))
+(times 9 (. tfl_kept :clear_far +double_0 +double_0 0))
+(assert-eq "in view and far off, none of those" tfl_kept_n (length (get :moving tfl_kept)))
 (. tfl_kept :clear_far tfl_clear_far tfl_clear_far 1)
-(assert-eq "nor does one more, not said they may" tfl_kept_n (length (get :moving tfl_kept)))
-(. tfl_kept :clear_far tfl_clear_far tfl_clear_far 1 +cell_keys)
-(assert-eq "then one of those, if it is said they may" (dec tfl_kept_n) (length (get :moving tfl_kept)))
+(assert-eq "one more wanted gone than all else, one of those" (dec tfl_kept_n) (length (get :moving tfl_kept)))
+(setq tfl_kept_seen :nil)
+(times 9 (. tfl_kept :clear_far +double_0 tfl_clear_far 0))
+(assert-eq "out of view and far off, they go" 0 (length (tfl-cells tfl_kept)))
 ;in space what is shot off drifts on, slowed by nothing, and never goes to
 ;dust with no shot, but is gone once it is far off
 (each (lambda (type)

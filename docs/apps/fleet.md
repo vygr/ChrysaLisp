@@ -60,6 +60,10 @@ their compartments, and what is hit opens there and shows what is inside.
   But it falls only while there is room in the scene for all it is round to
   come apart, with all else that has no shield, hit yet or not: with two or
   three open the next holds, whatever you fire, till enough of them is gone.
+  The bars under the bomb's say how much: one for each of the three generators
+  nearest you that are up, the nearest at the top, magenta, going down as
+  what is broken goes, and all lit, pale, once that one can be shot down. Its
+  dome says so too: dull magenta till then, and then pale and beating.
   Where one shield of a ship is down and the next is up, nothing past the
   join breaks, by a shot or by the bomb, and what a shot touches says whose
   it is: on an open part it does its harm, however near the next shield is,
@@ -112,9 +116,9 @@ their compartments, and what is hit opens there and shows what is inside.
   standing off from it a destroyer, 390 m, a carrier, 600 m, with four hangars
   open to space, and a capital ship, 1.5 km.
 
-* **Its moorings**, `mooring.inc`: the first shot of yours at a ship that is
-  docked, or at the port it is docked at, and it casts off, backs straight out, 320 m in some 25 seconds, and
-  slows, its engines burning hard, to stand off from the station. Its hull as
+* **Its moorings**, `mooring.inc`: a ship that is docked, its shield down,
+  casts off as you hit it or the port it is docked at, backs straight out,
+  320 m in some 25 seconds, and slows, its engines burning hard, to stand off from the station. Its hull as
   it is met, its batteries, its shade and what the bomb is pulled by go with
   it; what has been shot loose of it is left behind.
 
@@ -152,7 +156,9 @@ their compartments, and what is hit opens there and shows what is inside.
 
 * **Big things meet**, `shove.inc`: ships, what has come away from one, and
   the station's own hull, each one body of a box a section, `(shoves-step)`.
-  Two that come together are knocked apart where they meet, the lighter the
+  Two that come together are knocked apart where they meet, by the box of each
+  section, or by the few a bow or an engine is of inside it, or what is left of
+  one shot at is, the lighter the
   more, and turn if it was off their middles. A ship so knocked drifts till
   its engines have it steady, and stays there, its turrets, its generator and
   its shade with it. Those at their berths, and the docks, do not move. A part
@@ -171,7 +177,11 @@ their compartments, and what is hit opens there and shows what is inside.
   fighter it came off, is in one world, so it bounces off the station and off
   every ship, and there is one limit for all of it. A ship not hit is a wall
   there by its hull, one hit by each part of it that stands. What comes off one
-  is taken there, `(loose-take)`, as fast as the ship was going. The ring and
+  is taken there, `(loose-take)`, as fast as the ship was going. What flies into
+  a ship, or a part come away, knocks it, the heavier and the further from its
+  middle the more, `(holds-lend)` `(holds-felt)`, and its walls go with it; but
+  not one at its berth, one its shield is round, nor any while the bomb is out,
+  or what that draws against a hull would take the ship with it. The ring and
   its spokes, which turn, have what is loose of them to themselves yet.
 
 * **What it opens with**, `(kept-made)` of `app_impl.lisp`: the tree of each
@@ -233,7 +243,8 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
   one shot takes each of those; a missile takes the whole of it, to dust. It
   stops tracking as it comes loose.
 
-* An engine's energy cells and a fighter's pods can not be broken. They drift,
+* An engine's energy cells and a fighter's pods can not be broken. Left behind,
+  out of view, they are cleared as any wreckage is; in view they stay. They drift,
   and one within 120 m of you is drawn in, slowly at first and faster the nearer
   it is, and taken, so there is no need to fly through it, and semi-auto may
   keep you clear of what is round it: a twentieth of the bomb's charge a cell, and a

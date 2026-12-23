@@ -24,6 +24,10 @@
 ;	(charge-bars (list (get :level bolts) (get :level missiles)) +mesh_bar
 ;		+bar_files lens eye right up forward pixel spread_x spread_y at)
 ;
+; (count-bars) draws counts that go down to none, one under another below
+; those: each as much of its bar as is left of what it was counted from,
+; and all of it lit once there is none left.
+;
 ; (gun-sight) is the mark on the view of where a shot goes, four arms
 ; round a gap, the same size in pixels wherever it is, of the same box;
 ; (shot-vel) the velocity of a shot from a gun off to one side to what is
@@ -48,6 +52,8 @@
 	;gathered
 	+bar_levels `'((,+double_0 ,+double_1/4 ,+bar_red) (,+double_1/4 ,+double_1/2 ,+bar_amber) (,+double_1/2 ,+double_1 ,+bar_green) (,+double_0 ,+double_1 ,+bar_spent))
 	+bar_gathered `'((,+double_0 ,+double_1 ,+bar_held) (,+double_0 ,+double_1 ,+bar_spent))
+	;how thick a count's bar is, and how far under the last, pixels
+	+count_thick +double_5 +count_down (n2d 13)
 	;a sight's arms, how far from its middle they begin, how long and how
 	;thick, pixels, and its colour
 	+sight_gap +double_10 +sight_arm (n2d 14) +sight_thick +double_2 +sight_colour (doubles (n2d 0.35) +double_1 (n2d 0.55))
@@ -117,6 +123,29 @@
 		(ifn scales (list +double_1 +double_1 +double_1)))
 	out)
 
+(defun count-bars (counts colours mesh files lens eye right up forward pixel spread_x spread_y at)
+	; (count-bars counts colours mesh files lens eye right up forward pixel spread_x spread_y at) -> draws
+	;counts going down, ((left from) ...), nums, as bars in the middle of
+	;the view under what is gathered, (charge-bars), the first highest:
+	;each from its left as far as what is left is of what it was counted
+	;from, and past that; none left, all of it lit; colours, (left past
+	;lit). The rest as (charge-bars) has it
+	(defq px (* at pixel) h (* px +count_thick +double_1/2) long (* +double_2 at spread_x +bar_long)
+		top (- (* at spread_y) (* px (+ +bar_in +bar_thick))) ahead (nums-add eye (nums-scale forward at)) out (list))
+	(bind '(held past lit) colours)
+	(each (lambda ((left from))
+			(setq top (- top (* px +count_down)))
+			(defq part (if (> left 0) (* long (min +double_1 (/ (n2d left) (n2d from)))) +double_0))
+			(each (lambda ((a b colour))
+					(when (> b a)
+						(push out (list mesh (list (list 'model (mat4x4-axes (nums-scale up h) (nums-scale forward (neg h)) (nums-scale right (- b a))
+									(nums-add ahead (nums-add (nums-scale up top) (nums-scale right (- b (* long +double_1/2)))))))
+								(list 'lens lens))
+							(list (list 'colour colour)) '() files))))
+				(list (list +double_0 part held) (list part long (if (> left 0) past lit)))))
+		counts)
+	out)
+
 (defun shot-vel (from to own speed)
 	; (shot-vel from to own speed) -> doubles
 	;the velocity of a shot from a gun at from, its host going at own, that
@@ -144,6 +173,6 @@
 	out)
 
 ;module
-(export-symbols '(charge-bars shot-vel gun-sight +bar_files +bar_reversed_files +sight_thick))
+(export-symbols '(charge-bars count-bars shot-vel gun-sight +bar_files +bar_reversed_files +sight_thick))
 (export-classes '(Charge))
 (env-pop)

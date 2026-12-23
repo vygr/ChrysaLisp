@@ -31,6 +31,22 @@
 (assert-list-eq "a third in the middle, none of it, some and all" '(7 8 7) (map ch_more (list +double_0 +double_1/2 +double_1)))
 (assert-eq "a third, and full" 6 (length (ch_bars +double_1/3 +double_1)))
 
+;counts going down: how long each part is, thousandths of the view's half
+;width, and how far down its bar is
+(defq ch_count (lambda (counts)
+	(count-bars counts '(:left :past :lit) 1 +bar_files :nil (const (doubles +double_0 +double_0 +double_0))
+		(const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0)) (const (doubles +double_0 +double_0 +double_-1))
+		+ch_pixel +double_1 +double_1/2 +double_2)))
+(defq ch_counts (lambda (counts)
+	(map (# (defq m (second (first (second %0)))) (list (n2i (+ (* (abs (third m)) (const (n2d 500))) +double_1/2)) (elem-get m 7)))
+		(ch_count counts)))
+	ch_long (first (first (ch_counts '((5 5))))))
+(assert-true "all of it left, all its bar" (> ch_long 0))
+(assert-list-eq "a quarter left, and none, all one" (list (/ ch_long 4) (- ch_long (/ ch_long 4)) ch_long) (map (const first) (ch_counts '((25 100) (0 100)))))
+(assert-true "each under the last" (apply (const >) (map (const second) (ch_counts '((0 1) (0 1) (0 1))))))
+(assert-list-eq "what is left, past it, and lit at none" '(:left :past :lit) (map (# (second (first (third %0)))) (ch_count '((25 100) (0 100)))))
+(assert-eq "none, no bars" 0 (length (ch_counts '())))
+
 ;the sight: four arms round where a way goes, none over it, as far ahead
 ;at the view's edge as in its middle
 (defq ch_places (lambda (way)

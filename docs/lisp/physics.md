@@ -99,14 +99,18 @@ made each frame beside the sweep.
 
 *	`(. world :shape thing shape [scale])`, a new shape, as its mesh comes.
 
-*	`(. world :part thing bound [turn]) -> part`, one more body of a thing,
+*	`(. world :part thing bound [turn offset]) -> part`, one more body of a thing,
 	a bound the author places: a thing of several shapes that move within
 	it, a craft's hull and its rings, each where its own matrix has it. The
 	thing may be of no shape itself, `:nil`. A part is of the thing's kind,
 	type, mask and every: what meets it meets the thing, and its parts
 	never meet each other. `(. world :part_at part centre [turn bound])`
 	places it, each step it moves; `(. world :unpart part)` lets it go,
-	and `(:remove)` of the thing takes its parts with it.
+	and `(:remove)` of the thing takes its parts with it. With an offset, a
+	vec3 in the thing's own frame, the part is fixed to it there, moved and
+	turned as the thing is, by the world: a thing that is one box badly and
+	two well, an L. Of kinds that are `(:boxes)`, a part that is hit off the
+	thing's middle turns it about that.
 
 *	`(. world :scale thing scale)`, a new size, made in place.
 
@@ -192,6 +196,11 @@ as the last four of that doubles are, and its shape's middle, `(mid turn
 bound)`, is where it is in the thing, at `place`. Both are held, so all the
 walls of a thing share the two and go as they are changed in place, told they
 move by `:still :nil`, or `(. (. world :collide) :still id :nil)`.
+
+And `:of thing`, a thing of the world with no body of its own, a ship its
+walls are of: what meets them by `(:boxes)`, or the Mover's hit, knocks that,
+by its `:mass`, about its place, as hard to turn as its `:gyre` says. The
+author places it before a step and sees after how it goes.
 
 A chunk of a world, made as it is wanted, is a group, fixed as its mesh
 comes and let go of together. Fixed things never meet each other. What

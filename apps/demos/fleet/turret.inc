@@ -57,7 +57,10 @@
 	+house_long (n2d 7) +house_cut (n2d 0.8) +plate_thick (n2d 0.3) +axle_radius (n2d 0.5) +axle_long (n2d 2.4) +axle_ahead (n2d 1.2)
 	+cradle_wide (n2d 1.4) +cradle_high (n2d 1.6) +cradle_long +double_4 +cradle_ahead (n2d 2.5)
 	+emitter_long (n2d 3.5) +emitter_radius (n2d 0.6) +lens_radius (n2d 0.85) +lens_long (n2d 0.7)
-	+arm_thick (n2d 0.5) +yoke_up (n2d 1.8))
+	+arm_thick (n2d 0.5) +yoke_up (n2d 1.8)
+	;how far round a gun its stripe takes it to be, four times stripe_at of
+	;station_lit.shader
+	+gun_round (n2d 3.6))
 
 ;a turret's frames' ways: x right, y up and minus z ahead; and half a
 ;turn about each
@@ -87,8 +90,13 @@
 (defun turret-slab (from to up kind pts)
 	; (turret-slab from to up kind pts) -> doubles
 	;a part from from to to, of a section of points (across up), counter
-	;clockwise, of a kind, as the station's shaders take it
+	;clockwise, of a kind, as the station's shaders take it. A gun's is as
+	;far round, +gun_round, whatever its radius, so its top is a quarter of
+	;that round it, where its warning stripe is
 	(defq s (solid-make) section (member-round (map (lambda ((x y)) (list x (neg y))) pts) kind))
+	(when (= kind +kind_gun)
+		(defq by (/ +gun_round (last (last section))))
+		(each (# (elem-set %0 3 (* (elem-get %0 3) by)) (elem-set %0 4 (* (elem-get %0 4) by))) section))
 	(sweep-along s (member-spine from to up) 0 1 (lambda (i) section) (const station-marks))
 	(station-tangents (solid-verts s)))
 
@@ -185,9 +193,10 @@
 		(cat (map! (lambda () (ring (!))) '() 0 8)
 			(list (plate :table +turned_no) (list :table (nums-scale +battery_y (* (- +plate_thick +tub_high +tub_deep) scale)) +turned_no scale)))
 		(cat (side :t) (side :nil) (list (plate :end +turned_no) (plate :end +turned_y) (plate :roof +turned_no) (plate :roof +turned_z)))
-		;two guns the one, and it turned half round
+		;two guns the one, and it on the other side, as it is, not turned,
+		;so the top of both is its top
 		(if (= guns 1) one
-			(cat one (map (lambda ((key at turn size)) (list key (quat-vec3-rot +turned_z at) (quat-mul +turned_z turn) size)) one)))))
+			(cat one (map (lambda ((key at turn size)) (list key (quat-vec3-rot +turned_z at) turn size)) one)))))
 
 (defun turret-mesh (storey)
 	; (turret-mesh storey) -> floats
