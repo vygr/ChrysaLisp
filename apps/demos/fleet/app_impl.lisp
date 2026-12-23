@@ -182,7 +182,7 @@
 	;what of a section is falling in to it: how fast, how many things of
 	;it a frame, and how many of a wreck may be loose for more to be
 	hole_crush (list) +crush_fast (n2d 60) +crush_few 40 +crush_room 180
-	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_moving 220 +hole_ring +double_4 +hole_half (n2d 6.5) +hole_pixels +double_3
+	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_ring +double_4 +hole_half (n2d 6.5) +hole_pixels +double_3
 	+hole_bright (n2d 60) +hole_light (doubles (n2d 0.7) (n2d 0.82) +double_1) +hole_fizz 5
 	+charge_file "media/sounds/weapons/charge.wav" charge_sound :nil +hole_file "media/sounds/energy/big_energy_5.wav" hole_sound :nil
 	+hole_long (n2d 8.7) +hole_loud (n2d 0.8) hole_next +double_0 +hole_files `'("lib/gpu/shaders/part_reversed_vertex.shader" ,(cat *app_root* "hole.shader"))
@@ -1656,9 +1656,11 @@
 	(times 2
 		(hole-pull-left (elem-get hole_pulls (setq hole_look (% (inc hole_look) (length hole_pulls))))))
 	(hole-pulls-move)
-	(defq state (. hole :step dt hole_pulls) at (get :at hole) loose (+ (length (get :moving ring)) (reduce (# (+ %0 (length (get :moving (elem-get wrecks %1))))) wrecks_hit 0)))
+	(defq state (. hole :step dt hole_pulls) at (get :at hole)
+		;what is loose near it, as it was last drawn in
+		near (reduce (# (+ %0 (get :drawn (elem-get wrecks %1)))) wrecks_hit (if (nempty? ring_hit) (get :drawn ring) 0)))
 	(def hole :vel (station-throws at (get :vel hole) (get :size hole) (third station_frame)))
-	(and (eql state :bites) (> +hole_moving loose) (hole-bite at (. hole :reach) seconds))
+	(and (eql state :bites) (. hole :hungry? near) (hole-bite at (. hole :reach) seconds))
 	(if (defq pull (. hole :spent)) (push hole_crush pull))
 	(hole-crush at)
 	(. hole :eaten (reduce (# (+ %0 (. (elem-get wrecks %1) :swallow (frame-in at (elem-get wreck_frames %1)) (get :size hole)

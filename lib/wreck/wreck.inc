@@ -2491,7 +2491,7 @@
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)
-		:looks :nil :clear_at 0 :tally :nil :levels (wreck-levels) :could_be 0 :stood_parts (list) :stood_at 0 :lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :shot_reach +blast_reach :spared '() :weaks (Fmap 31) :joined (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blast_at :nil :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
+		:looks :nil :drawn 0 :clear_at 0 :tally :nil :levels (wreck-levels) :could_be 0 :stood_parts (list) :stood_at 0 :lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :shot_reach +blast_reach :spared '() :weaks (Fmap 31) :joined (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blast_at :nil :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
 		;the types fixed that hold what lies on them, and of what is loose,
 		;the app's own among them, (:fixed_types) (:loose_types)
 		:fixed_types (const (bit-mask +type_ground +type_whole)) :loose_types +type_part
@@ -2601,8 +2601,8 @@
 		;however big, but one with what is kept in it broken; what is held from it by what
 		;stands, still for +draw_held, crushed where it is, broken or a puff
 		;of dust, +draw_crush a step; and leaves of the shapes of keep left.
-		;How many parts went
-		(defq recs (get :recs this) mover (. (get :world this) :mover) gone (list) broke (list) dust (list) half (* far +double_1/2)
+		;How many parts went; and :drawn, how many are left within half of far
+		(defq recs (get :recs this) mover (. (get :world this) :mover) gone (list) broke (list) dust (list) half (* far +double_1/2) drawn 0
 			near (* size +draw_near) slow (min +double_1 (* dt +draw_slow)) since (- (get :now this) +draw_held)
 			kept (lambda (rec) (and keep (some (lambda ((key &ignore)) (if (find key keep) :t)) (wreck-groups this rec)))))
 		(each (lambda (thing)
@@ -2610,6 +2610,7 @@
 					;where it reaches into it, by its half size, the mean of its sides'
 					size (+ size (* (reduce + (elem-get rec +rec_dims)) +double_1/6)))
 				(when (< off far)
+					(if (< size off half) (setq drawn (inc drawn)))
 					(cond
 						((and (> off size) (< (elem-get rec +rec_moved) since) (< (+ (length dust) (length broke)) +draw_crush)
 								(< (vec-length vel) +draw_still) (not (kept rec)))
@@ -2622,6 +2623,7 @@
 						((not (kept rec)) (push gone thing))
 						((not leaf) (push broke thing)))))
 			(get :moving this))
+		(def this :drawn drawn)
 		(defq parts (reduce (# (+ %0 (wreck-parts-in (elem-get recs %1)))) gone (length dust)))
 		(each (# (wreck-gone this %0 (elem-get recs %0))) gone)
 		(each (# (wreck-puff this %0 (elem-get recs %0))) dust)

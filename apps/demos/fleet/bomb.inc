@@ -51,6 +51,10 @@
 	;off, a metre a second more a metre; how long between bites, or as long as it takes to
 	;fly as far as one reaches, and how far that is past its edge
 	+hole_fast (n2d 260) +hole_through (n2d 32) +hole_ease (n2d 50) +hole_bite (n2d 0.3) +hole_smash (n2d 15)
+	;with so many things loose near it it has enough and bites none; and a
+	;bite that brought fewer than so many has it reach so much further the
+	;next, and the most of that, so it is never still in what it has eaten
+	+hole_enough 150 +hole_meal 70 +hole_hunger +double_3 +hole_hungry (n2d 25)
 	;how many times it goes through; how hard it is swung round to the
 	;place it is to go by next, metres a second squared, and the share a
 	;second of how fast it goes wide of that it loses as it comes in, so it
@@ -109,7 +113,7 @@
 (defclass Hole (at vel) :nil
 	; (Hole at vel) -> hole
 	;a hole at a place in the world, flying so fast
-	(def this :at at :vel vel :size +hole_first :bite +double_0 :goal :nil :pull :nil :by :nil :been (list) :passes +hole_passes :leg :to :was :nil :clear +double_0 :spent :nil)
+	(def this :meal +hole_meal :hunger +double_0 :at at :vel vel :size +hole_first :bite +double_0 :goal :nil :pull :nil :by :nil :been (list) :passes +hole_passes :leg :to :was :nil :clear +double_0 :spent :nil)
 
 	(defmethod :heat ()
 		; (. hole :heat) -> double
@@ -119,7 +123,7 @@
 	(defmethod :eaten (n)
 		; (. hole :eaten n) -> hole
 		;so many parts gone into it
-		(def this :size (min +hole_most (+ (get :size this) (* +hole_fed (n2d n)))))
+		(def this :meal (+ (get :meal this) n) :size (min +hole_most (+ (get :size this) (* +hole_fed (n2d n)))))
 		this)
 
 	(defmethod :within (pulls far)
@@ -249,8 +253,16 @@
 
 	(defmethod :reach ()
 		; (. hole :reach) -> double
-		;how far a bite of it reaches
-		(+ (get :size this) +hole_smash))
+		;how far a bite of it reaches, the hungrier the further
+		(+ (get :size this) +hole_smash (get :hunger this)))
+
+	(defmethod :hungry? (near)
+		; (. hole :hungry? near) -> :t | :nil
+		;it is to bite: with so many things loose near it, is it to break more
+		;off. And how far it reaches as it does, by what the last bite brought
+		(when (< near +hole_enough)
+			(def this :hunger (if (< (+ near (get :meal this)) +hole_meal) (min +hole_hungry (+ (get :hunger this) +hole_hunger)) +double_0) :meal 0)
+			:t))
 
 	(defmethod :bend (at vel dt)
 		; (. hole :bend at vel dt) -> :nil | vel | :in

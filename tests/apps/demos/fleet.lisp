@@ -850,6 +850,16 @@
 	(and (= (length (defq tfl_been (get :been tfl_hole))) 1) (= (length tfl_spent) 1) (eql (first (first tfl_spent)) (first tfl_been))))
 ;by a small ship 83 to 108 s, of 160 flights, as each goes by places at random
 (assert-true (cat "and gone, some hundred seconds, " (str (/ tfl_ticks 60)) " s") (and (eql tfl_state :gone) (< (* 60 70) tfl_ticks (* 60 150))))
+;it breaks more off while there is not enough loose near it, further each
+;bite that brings next to nothing, and no further once one has
+(defq tfl_hole (Hole tfl_0 tfl_0) tfl_reach (. tfl_hole :reach))
+(assert-true "enough near it, it bites none" (not (. tfl_hole :hungry? 1000)))
+(assert-true "too little, it does, as far as ever at first" (and (. tfl_hole :hungry? 0) (= (. tfl_hole :reach) tfl_reach)))
+(assert-true "that brought nothing, the next reaches further" (and (. tfl_hole :hungry? 0) (> (. tfl_hole :reach) tfl_reach)))
+(times 50 (. tfl_hole :hungry? 0))
+(assert-true "but no further than so much" (< (. tfl_hole :reach) (+ tfl_reach +tfl_50)))
+(. tfl_hole :eaten 100)
+(assert-true "one that brought plenty, as far as ever" (and (. tfl_hole :hungry? 0) (< (. tfl_hole :reach) (+ tfl_reach +double_1))))
 (bind '(tfl_hole tfl_state tfl_passes tfl_ticks) (tfl-hole '() 60))
 (assert-true "with nothing to pull it, on and away" (and (eql tfl_state :gone) (= tfl_passes 1) (< 600 tfl_ticks 2400)))
 (defq tfl_hole (Hole (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)) tfl_fast (const (n2d 900)) tfl_shot (doubles tfl_fast +double_0 +double_0)
