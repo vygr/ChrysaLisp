@@ -155,7 +155,7 @@
 (defun marks (cx cy from to size ink alpha)
 	;an X round the crosshair, its arms from so far out to so far
 	(for from to
-		(defq i (!) back (- (dec size)))
+		(defq i (!) back (neg (dec size)))
 		(each (lambda ((dx dy)) (rect (+ cx dx) (+ cy dy) size size ink alpha))
 			(list (list i i) (list (- back i) i) (list i (- back i)) (list (- back i) (- back i))))))
 

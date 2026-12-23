@@ -32,6 +32,19 @@
 	;a number written in the source as a double, made one as it is read
 	(n2d val))
 
+(defmacro dbls (&rest body)
+	; (dbls form ...) -> val
+	;the forms, each number written in them with a point a double, made one
+	;as they are read, those of the lists quoted in them too
+	(defq todo (list body))
+	(while (defq form (pop todo))
+		(each (lambda (part)
+				(cond
+					((fixed? part) (elem-set form (!) (n2d part)))
+					((list? part) (push todo part))))
+			form))
+	(cat '(progn) body))
+
 ;module
 (env-push)
 

@@ -17,19 +17,6 @@
 
 (import "./space.inc")
 
-(defmacro dbls (&rest body)
-	; (dbls form ...) -> val
-	;the forms, each number written in them with a point a double, made one
-	;as they are read, those of the lists quoted in them too
-	(defq todo (list body))
-	(while (defq form (pop todo))
-		(each (lambda (part)
-				(cond
-					((fixed? part) (elem-set form (!) (n2d part)))
-					((list? part) (push todo part))))
-			form))
-	(cat '(progn) body))
-
 (defmacro sheets-new ()
 	; (sheets-new)
 	;new lists to draw on, in the function that asks. *threat* is 1 while

@@ -50,7 +50,8 @@
 	(session-press s key)
 	(unless (eql was (playing? s)) (controls-clear c)))
 
-(defun ask (c &rest what)
+(defun ask (c what)
+	;asked of the next step, though the key or the button is up again by then
 	(def c :asked (cat (get :asked c) what)))
 
 (defun controls-down (c s code)
@@ -60,7 +61,7 @@
 		(def c :held (cat (get :held c) (list code)))
 		(cond
 			((and (playing? s) (/= code +sc_escape))
-				(if (defq what (. +game_keys :find code)) (apply ask (cat (list c) what))))
+				(if (defq what (. +game_keys :find code)) (ask c what)))
 			((defq key (. +page_keys :find code)) (page-press c s key)))))
 
 (defun controls-up (c code)
@@ -81,7 +82,7 @@
 		((not (playing? s)) (if (nor (= count 0) (= buttons 0)) (page-press c s :enter)))
 		((= count 0) (def c :fire (bits? buttons 1) :aim (bits? buttons 4)))
 		((= buttons 0) (def c :fire :nil :aim :nil))
-		((= buttons 1) (def c :fire :t))
+		((= buttons 1) (def c :fire :t) (ask c '(:fire :t)))
 		((= buttons 3) (def c :aim :t)))
 	(when (playing? s)
 		(if (defq at (get :at c))
@@ -96,7 +97,7 @@
 (defun controls-wheel (c s way)
 	; (controls-wheel c s way)
 	;the wheel turned, the next weapon the runner has or the one before
-	(and (playing? s) (/= way 0) (ask c :weapon (weapon-next (get :game s) (if (> way 0) 1 -1)))))
+	(and (playing? s) (/= way 0) (ask c (list :weapon (weapon-next (get :game s) (if (> way 0) 1 -1))))))
 
 (defun axis (held more less)
 	;-1, 0 or 1, by which of two keys are held

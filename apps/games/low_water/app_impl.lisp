@@ -33,6 +33,8 @@
 (defq +sizes ''((640 360) (960 540) (1280 720) (1600 900) (1920 1080)) +size_first 2 +size_nodes 0
 	;how many times its own time the nodes are given for a frame
 	+pace 2
+	;the longest step, and the most a frame that was late is made up, in us
+	+step_long 50000 +late_most 250000
 	+low_file (cat (get :home *env*) "low_water.tre")
 	;how much of a frame's size the scene is drawn at, by the rung of the
 	;GPU's ladder, all of it at the top
@@ -70,17 +72,26 @@
 	(config-keep +low_file (get :progress s))
 	(def s :keep :nil))
 
-(defun step ()
-	; (step)
-	;the session on by the time since it last was
-	(defq now (pii-time) dt (/ (n2d (min 100000 (- now last))) (const (n2d 1000000))) was (playing? s))
-	(setq last now)
+(defun step (dt)
+	; (step dt)
+	;the session on by so many seconds, and what flies about in it
+	(defq was (playing? s))
 	(session-step s dt (controls-input hands dt))
 	(unless (eql was (playing? s)) (controls-clear hands))
 	(defq g (shown-game s))
 	(dress-sector g)
 	(fx-effects fx g)
-	(fx-step fx g (if (eql (get :mode s) :paused) +double_0 dt) dress)
+	(fx-step fx g (if (eql (get :mode s) :paused) +double_0 dt) dress))
+
+(defun catch-up ()
+	; (catch-up)
+	;the session on by the time since it last was, in steps no longer than
+	;it takes, so a slow machine has fewer frames and not a slower game
+	(defq now (pii-time) left (min +late_most (- now last)))
+	(setq last now)
+	(while (> left 0)
+		(step (/ (n2d (min left +step_long)) (const (n2d 1000000))))
+		(setq left (- left +step_long)))
 	(def s :says '())
 	(if (get :keep s) (progress-keep)))
 
@@ -88,7 +99,7 @@
 	; (next-frame)
 	(setq given (pii-time))
 	(new-canvas)
-	(step)
+	(catch-up)
 	(bind '(w h) size)
 	(page-new w h)
 	(page-draw s)
