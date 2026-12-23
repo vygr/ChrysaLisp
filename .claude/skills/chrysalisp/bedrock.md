@@ -104,6 +104,12 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	`"n"` `"i"` `"l"`, `(length :nil)` is 4. An optional list missing is
 	walked as `(ifn x '())`.
 
+*	**`(unique s)` drops only a repeat next to its like:** `(unique '(1 1 2
+	1))` is `(1 2 1)`. Sort it first, `(unique (sort (cat s) (const cmp)))`.
+
+*	**`(char n width)` is 8 bytes at the most,** whatever `width` says and
+	with no error: `(length (char 0 48))` is 8. Longer is a `cat` of them.
+
 *	**`(length)` of an `Fmap` or `Fset` is its buckets,** whatever it
 	holds; `(. m :size)` is how many it holds. A map gives its entries in
 	no order.
