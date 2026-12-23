@@ -125,6 +125,12 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	first line `f` gives other than `:nil`, and gives that; to walk every
 	line, `f` gives `:nil`.
 
+*	**A start of `:nil` is no start:** `(reduce f '(1 2 3) :nil)` begins
+	with the 1, as `(reduce f '(1 2 3))` does, so what may be `:nil` at
+	first has a start of its own, `(list far :nil)`. And `(times n ...)`
+	of a negative `n` does not end: a count worked out as one less another
+	goes through `(max 0 ...)` if it may be under.
+
 *	**`(slice s i j)` takes the same range, and copies.** The end not
 	taken, a negative index from the end, a start past the end backwards:
 	`(slice {abcdef} 4 1)` is `"dcb"`, `-1 0` any sequence reversed. An
@@ -226,6 +232,10 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 		only what is above it, and is given as a value by `(const f)`.
 
 *	**`(# ...)` takes exactly the `%n` it names;** with no `%0`, none.
+
+*	**`(exec form)` runs a form that was read or built, `(eval form)` does
+	not expand its macros:** `(eval '(when :t 5))` is `(#if :t 5)`,
+	`(exec '(when :t 5))` is 5.
 
 ## Errors
 

@@ -755,6 +755,18 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	hundreds made at rest in a pile kept frames at 20 ms for half a
 	minute. Measure with a bench of set shots over several buildings,
 	cost and what looks wrong, before keeping a rule.
+	With no floor, `(:floor :nil far)`, and no pull, what is loose drifts
+	on, never rests, and is gone so far off; a section of one leaf is that
+	leaf at once. What must not be broken is `(:spare keys)`, and what is
+	flown through `(:take)`. In Fleet all that is built is a vessel, a list of
+	sections, `apps/demos/fleet/vessel.inc`, a mass each, held by what they
+	touch; a new class of ship is a file of the yards' parts, `yard.inc`,
+	and a row in each table of `ships.inc`, and the wreck, the batteries, the
+	drawing and the tests are had for nothing. What its design never
+	changes, its tree and its joints, is made the once, as sections alike
+	are, not as it is first hit: 55 ms to 11 (2026-12-23). A thing of many
+	lists, maps and arrays is kept or sent by `lib/motion/iframe.inc`'s
+	writer and reader, which take any: 25 MB read in 54 ms.
 	The broad phase is a grid, all in VP,
 	made by a counting sort before each sweep; the sweep walks each due
 	body's own cells, tests boxes then how far both reach then bounds,
