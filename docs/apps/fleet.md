@@ -66,6 +66,13 @@ their compartments, and what is hit opens there and shows what is inside.
   way and never through it. The ways each may face are worked out once, by a
   farm of children, `child.lisp`, and kept under `cache/fleet/`.
 
+* **What is drawn**: of a vessel only the sections that reach the view, or the
+  sun's map being drawn. A ship's own sun's map is drawn every frame while the
+  ship is in view and near, or on its way out; of those in view but far off
+  one a frame, in turn, the others read as they were last drawn; and none of a
+  ship out of view, `(ship-maps)`. It is how many draws a frame has that costs
+  here, on the CPU, not what the GPU is given.
+
 * **What it opens with**, `(kept-made)` of `app_impl.lisp`: the tree of each
   design, what stands on what of it, the ring's sections, the bounds and
   planes the station and the ships are met by, the names of a fleet and the

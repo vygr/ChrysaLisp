@@ -327,13 +327,14 @@
 			(get :turret_ups this))
 		broke)
 
-	(defmethod :hull_draws (vals pvals pics files turret_files)
-		; (. hull :hull_draws vals pvals pics files turret_files) -> draws
+	(defmethod :hull_draws (vals pvals pics files turret_files &optional seen)
+		; (. hull :hull_draws vals pvals pics files turret_files [seen]) -> draws
 		;this frame's draws of it, (:draws), its turrets' by shaders of
-		;their own, as their shapes are the station's
+		;their own, as their shapes are the station's; of what stands only
+		;what (seen lo hi) says is seen, a box in its own frame
 		(defq turrets_from (get :turret_mesh this))
 		(map (# (if (>= (first (first %0)) turrets_from) (push (most %0) turret_files) %0))
-			(. this :draws vals pvals pics files files)))
+			(. this :draws vals pvals pics files files seen)))
 	)
 
 ;module
