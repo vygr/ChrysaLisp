@@ -25,7 +25,7 @@
 (definput :vec3 forward right up)
 (definput :vec2 spread)
 (definput :vec4 hole)
-;how wide and high a pixel of front is
+;how wide and high a pixel of front, and of a sub-frame, is
 (definput :vec2 front_pixel)
 
 (defvarying :vec2 screen)
@@ -44,10 +44,18 @@
 	(vec2 most (clamp (/ (+ a b c d e) (* 2.5 (max most 0.004))) 0.0 1.0)))
 
 (defun frames :vec4 (:vec2 at)
-	;the mean of the sub-frames at a place in the picture
+	;the mean of the sub-frames at a pixel of the picture
 	(/ (+ (texture frame_a at) (* (texture frame_b at) second)
 			(* (texture frame_c at) third) (* (texture frame_d at) fourth))
 		(+ 1.0 second third fourth)))
+
+(defun between :vec4 (:vec2 at)
+	;the mean of the sub-frames at a place in the picture, the four pixels
+	;round it by how near it is to each: a picture is read a whole pixel at
+	;a time, which where it is bent wide would be seen as blocks
+	(defq p (- (/ at front_pixel) (vec2 0.5)) i (floor p) f (- p i) a (* (+ i (vec2 0.5)) front_pixel)
+		across (vec2 (:x front_pixel) 0.0) down (vec2 0.0 (:y front_pixel)))
+	(mix (mix (frames a) (frames (+ a across)) (:x f)) (mix (frames (+ a down)) (frames (+ a across down)) (:x f)) (:y f)))
 
 (defun main :vec4 (:vec2 frag)
 	;the place in a picture of the place on the screen, y down in a picture;
@@ -57,7 +65,11 @@
 		d (hole_bend (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up))) hole)
 		ahead (max (dot d forward) 0.05)
 		x (/ (dot d right) (* ahead (:x spread))) y (/ (dot d up) (* ahead (:y spread)))
-		bent (vec2 (folded (+ 0.5 (* 0.5 x))) (folded (- 0.5 (* 0.5 y))))
-		here (in_front uv) there (in_front bent)
-		m (mix (frames bent) (frames (mix bent uv (max (:x here) (:x there)))) (max (:y here) (:y there))))
+		bent (vec2 (folded (+ 0.5 (* 0.5 x))) (folded (- 0.5 (* 0.5 y)))))
+	;where nothing is bent, as it is
+	(defq off (- bent uv))
+	(if (< (dot off off) "0.00000001")
+		(progn (defq o (frames uv)) (return (vec4 (/ (:xyz o) (max (:w o) 0.004)) (:w o)))))
+	(defq here (in_front uv) there (in_front bent)
+		m (mix (between bent) (between (mix bent uv (max (:x here) (:x there)))) (max (:y here) (:y there))))
 	(vec4 (/ (:xyz m) (max (:w m) 0.004)) (:w m)))
