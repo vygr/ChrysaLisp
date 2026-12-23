@@ -46,7 +46,7 @@ their compartments, and what is hit opens there and shows what is inside.
 
 * **Shields**: each ship has one, each section of the ring with its spoke, and
   the station's core. While it is up nothing hurts what it is round: a shot
-  there rings it, magenta, and the bomb goes to nothing on it in one wide
+  there rings it, magenta, with a spark or two and nothing knocked off, and the bomb goes to nothing on it in one wide
   ripple. What holds it up is its generator, a dome that glows magenta in a
   dark collar, on a ship's back and on each spoke. Two missiles or a dozen
   bolts bring it down, if you do not let it mend, and then it is all yours.

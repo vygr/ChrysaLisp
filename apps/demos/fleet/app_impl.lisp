@@ -220,7 +220,7 @@
 	;on, no less and no more, and of how wide that is; how flat it is there, of its size,
 	;how far out it is felt for from, and how much its middle counts against
 	;how high it is; and a flash of it
-	shields :nil shield_sites (list) shield_parts (list) +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12)
+	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12)
 	+dome_share (n2d 0.02) +dome_least +double_4 +dome_most (n2d 12) +dome_flat (n2d 0.35) +dome_over +double_5 +dome_middle (n2d 0.3) +dome_wide (n2d 0.3)
 	+shield_colour (doubles +double_1 (n2d 0.12) (n2d 0.85))
 	;the ripples on them, each (vessel at size life born), where in that
@@ -337,9 +337,10 @@
 	;how far off the face it meets what a shot does is, so it lights it
 	+flash_off (n2d 1.5)
 	;a bolt's hit, its flash, how long and how bright, and its sparks,
-	;lib/gpu/sparks.inc, Armour's: how many shards and hot streaks, the
-	;sun's light on the shards and the sky's, and the shaders
-	+spark_life (n2d 0.3) +spark_bright +double_8 +hit_shards 3 +hit_streaks 14
+	;lib/gpu/sparks.inc, Armour's: how many shards and hot streaks,
+	;and how many streaks off a shield, no shards; the sun's light on the
+	;shards and the sky's, and the shaders
+	+spark_life (n2d 0.3) +spark_bright +double_8 +hit_shards 3 +hit_streaks 14 +held_streaks 3
 	+spark_daylight (doubles (n2d 1.5) (n2d 1.455) (n2d 1.38))
 	+spark_above (doubles (n2d 0.03) (n2d 0.035) (n2d 0.05))
 	sparks :nil +sparks_files `'(,+particle_reversed_vertex "lib/gpu/shaders/spark_lit.shader")
@@ -684,20 +685,20 @@
 (defun shields-each (fnc_shield)
 	; (shields-each fnc)
 	;each generator that is up, (fnc zone middle radius), of its dome in
-	;the world, run in the scope of what called this
+	;the world as this frame has it, shield_domes, run in the scope of what
+	;called this
 	(defq caller (penv))
-	(each (lambda (site)
-			(defq z (!))
-			(when (. shields :up? z)
-				(bind '(at turn size) (shield-place z))
-				(callback fnc_shield caller z (nums-add at (quat-vec3-rot turn (doubles +double_0 (* size +dome_up) +double_0))) (* size (const (n2d 1.15))))))
-		shield_sites))
+	(each (lambda ((z mid r))
+			(if (. shields :up? z) (callback fnc_shield caller z mid r)))
+		shield_domes))
 
 (defun shields-aim (from way far)
 	; (shields-aim from way far) -> :nil | along
 	;how far along a way a generator is first met, no further than far
 	(defq along :nil)
-	(shields-each (lambda (z mid r) (if (defq hit (ball-along from way mid r far)) (setq along hit far hit))))
+	(each (lambda ((z mid r))
+			(and (defq hit (ball-along from way mid r far)) (. shields :up? z) (setq along hit far hit)))
+		shield_domes)
 	along)
 
 (defun ring-hit (from to)
@@ -734,6 +735,26 @@
 		(. hulls :hit k)
 		(each (# (. (elem-get wrecks %0) :unwall (ring-key k))) wrecks_hit)))
 
+(defun ring-section-at (p)
+	; (ring-section-at p) -> :nil | k
+	;the section of the ring a place in its frame is at
+	(bind '(x y z) p)
+	(and (< +double_-4 y (const (+ +section_high +double_4))) (< (abs z) (const (+ +ring_half_wide +double_4)))
+		(% (n2i (floor (/ x +section_long))) +ring_sections)))
+
+(defun shield-at (at)
+	; (shield-at at) -> :nil | vessel
+	;the vessel whose shield a place in the world is on, up and by its box,
+	;for a bolt that does no harm: yours are told by what they would hurt,
+	;(shot-lands)
+	(cond
+		((and (defq k (ring-section-at (section-frame at station_frame (* seconds_now +ring_turn)))) (ring-shielded? k))
+			(+ (find +ship_spoke vessels) k))
+		((some (lambda (vessel frame)
+				(bind '(lo hi) (elem-get (elem-get *designs* vessel) +design_box))
+				(and (< (box-far (frame-in at frame) lo hi) +double_3) (vessel-shielded? (!)) (!)))
+			vessels wreck_frames))))
+
 (defun ring-blast (at reach)
 	; (ring-blast at reach)
 	;a shot gone off at a place: what of the ring's wreck is there blasted,
@@ -741,10 +762,8 @@
 	;a section, if it is in the ring's reach, (ring-near?); a section of
 	;the ring it is at hit from then on
 	(defq turn (* seconds_now +ring_turn) p (section-frame at station_frame turn))
-	(bind '(x y z) p)
-	(when (ring-near? y)
-		(defq k (and (< +double_-4 y (const (+ +section_high +double_4))) (< (abs z) (const (+ +ring_half_wide +double_4)))
-			(% (n2i (floor (/ x +section_long))) +ring_sections)))
+	(when (ring-near? (second p))
+		(defq k (ring-section-at p))
 		(cond
 			;its shield takes it
 			((and k (ring-shielded? k)) (setq shield_met (+ (find +ship_spoke vessels) k)))
@@ -1745,29 +1764,32 @@
 	; (shield-insts) -> (:nil | floats ...)
 	;of each vessel its generator, if it has one that is up, as its
 	;batteries' instances are, (battery-insts): its place, how big and its
-	;turn, x y z w
+	;turn, x y z w; and each dome, (zone middle radius), shield_domes, for
+	;what asks of them till the next frame
 	(defq out (map (lambda (&ignore) :nil) vessels))
+	(setq shield_domes (list))
 	(each (lambda (site)
 			(when (. shields :up? (!))
 				(bind '(at (qw qx qy qz) dome) (shield-place (!)))
+				(push shield_domes (list (!) (nums-add at (quat-vec3-rot (doubles qw qx qy qz) (doubles +double_0 (* dome +dome_up) +double_0))) (* dome (const (n2d 1.15)))))
 				(elem-set out (elem-get site +site_vessel) (nums-convert (cat at (doubles dome qx qy qz qw)) (floats)))))
 		shield_sites)
 	out)
 
 (defun bolt-hit (at way seconds colour blasts)
 	; (bolt-hit at way seconds colour blasts)
-	;a bolt of a colour that meets the station or the stalk, or the
-	;corvette's shield, flying its way: its flash, sparks thrown off back
-	;the way it came, (sparks-throw), and heard, (hit-heard); if it blasts,
-	;yours, what of the ring's wreck it meets blasted at the face,
-	;(ring-blast), so a piece it hits is near enough the middle of its
-	;blast to break
-	(push flashes (list at seconds +spark_life +spark_bright colour))
-	(when blasts
-		(defq face (nums-add at (nums-scale (vec-norm way) +flash_off)))
-		(shot-lands face +bolt_reach +bolt_harm +ripple_bolt seconds))
-	(hit-heard at (if blasts shield_met) seconds)
-	(sparks-throw sparks at seconds +hit_shards +hit_streaks +double_1 (nums-scale (vec-norm way) +double_-1)))
+	;a bolt of a colour that meets what stands, or what is loose, flying
+	;its way: its flash, and heard, (hit-heard); if it blasts, yours, what
+	;it meets blasted at the face, (shot-lands), so a piece it hits is near
+	;enough the middle of its blast to break; and sparks and shards of it
+	;thrown off back the way it came, (sparks-throw). On a shield a few
+	;sparks and no shards, and the flash is the shield's own colour
+	(defq held (if blasts
+		(shot-lands (nums-add at (nums-scale (vec-norm way) +flash_off)) +bolt_reach +bolt_harm +ripple_bolt seconds)
+		(shield-at at)))
+	(push flashes (list at seconds +spark_life +spark_bright (if held +shield_colour colour)))
+	(hit-heard at held seconds)
+	(sparks-throw sparks at seconds (if held 0 +hit_shards) (if held +held_streaks +hit_streaks) +double_1 (nums-scale (vec-norm way) +double_-1)))
 
 (defun start-place ()
 	; (start-place) -> doubles
