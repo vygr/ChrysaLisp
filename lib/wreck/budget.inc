@@ -48,10 +48,16 @@
 		;of the last sweep
 		(+ (get :could_be this) (get :standing this)))
 
+	(defmethod :over (parts)
+		; (. budget :over parts) -> num
+		;how many parts have to go before what is of so many can be opened,
+		;and all of it come apart, 0 if it can be now
+		(max 0 (- (+ (. this :busy) parts) (get :parts_most this))))
+
 	(defmethod :room? (parts)
 		; (. budget :room? parts) -> :t | :nil
 		;can what is of so many parts be opened, and all of it come apart
-		(<= (+ (. this :busy) parts) (get :parts_most this)))
+		(= (. this :over parts) 0))
 	)
 
 ;module

@@ -254,6 +254,8 @@
 				(bind '((& ly lz) (& hy hz)) (reduce both in))
 				(push slabs (list (defq lo (doubles x0 ly lz)) (defq hi (doubles x1 hy hz)) (volume (list lo hi))))))
 		(most ends) (rest ends))
+	;all of it no longer than +part_least, a wall across: the one of it all
+	(if (empty? slabs) (push slabs (reduce both all)))
 	;the two by each other that would be the fullest as one made so, each
 	;with how much of it there really is, till that is too empty, or there
 	;are few enough

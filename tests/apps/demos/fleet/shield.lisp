@@ -55,3 +55,17 @@
 (assert-list-eq "over it, up" (list +double_0 +double_1 +double_0) (map (const identity) (box-out (doubles +double_1 +double_5 +double_1) tfs_lo tfs_hi)))
 (assert-list-eq "in it by its low side, down" (list +double_0 +double_-1 +double_0) (map (const identity) (box-out (doubles +double_1 +double_-1 +double_1) tfs_lo tfs_hi)))
 (assert-list-eq "in it by its far end, that way" (list +double_1 +double_0 +double_0) (map (const identity) (box-out (doubles +double_9 +double_0 +double_0) tfs_lo tfs_hi)))
+
+;how many parts are yet to go before a generator can fall, and from what
+(defq tfs_due (Shields 2))
+(assert-list-eq "from no less than what it is round" '(50 600) (. tfs_due :due 0 50 600))
+(assert-list-eq "from more, if it is" '(900 900) (. tfs_due :due 0 900 600))
+(assert-list-eq "and still, as it goes down" '(700 900) (. tfs_due :due 0 700 600))
+(assert-list-eq "each its own" '(10 300) (. tfs_due :due 1 10 300))
+(assert-list-eq "none left" '(0 0) (. tfs_due :due 0 0 600))
+(assert-list-eq "begun again after" '(20 600) (. tfs_due :due 0 20 600))
+;the nearest few
+(defq tfs_domes (map (# (list (!) (doubles (n2d %0) +double_0 +double_0) +double_1)) '(50 -10 30 20)))
+(assert-list-eq "the nearest first, no more than asked" '(1 3 2) (map (const first) (domes-near tfs_domes (doubles +double_0 +double_0 +double_0) 3)))
+(assert-list-eq "fewer, if there are" '(0 2 3 1) (map (const first) (domes-near tfs_domes (const (doubles (n2d 60) +double_0 +double_0)) 9)))
+(assert-eq "none of none" 0 (length (domes-near '() (doubles +double_0 +double_0 +double_0) 4)))

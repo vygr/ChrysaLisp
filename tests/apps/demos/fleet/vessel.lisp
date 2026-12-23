@@ -22,3 +22,9 @@
 (defq tve_box (lambda (x0 x1 z) (list (doubles (n2d x0) +double_0 +double_0) (doubles (n2d x1) +double_10 (n2d z)))))
 (assert-list-eq "alike and by each other, one; narrower, or past a gap, its own" '((0 20 10) (20 40 4) (60 80 4))
 	(map (lambda ((lo hi)) (list (n2i (first lo)) (n2i (first hi)) (n2i (third hi)))) (boxes-slabs (list (tve_box 0 10 10) (tve_box 10 20 10) (tve_box 20 40 4) (tve_box 60 80 4)))))
+
+;what is left of a section no longer along it than what is looked for
+;between two ends, a wall across it: the box of it all, not none
+(defq tfv_wall (list (list (doubles +double_0 +double_0 +double_0) (doubles +double_1/4 +double_4 +double_4)) (list (doubles +double_0 +double_4 +double_0) (doubles +double_1/4 +double_8 +double_2))))
+(assert-list-eq "one thin panel is a box" '(((0 0 0) (250 4000 4000))) (map (# (map (# (map (# (n2i (* %0 (const (n2d 1000))))) %0)) %0)) (boxes-slabs (list (first tfv_wall)))))
+(assert-list-eq "two, the one round both" '(((0 0 0) (250 8000 4000))) (map (# (map (# (map (# (n2i (* %0 (const (n2d 1000))))) %0)) %0)) (boxes-slabs tfv_wall)))

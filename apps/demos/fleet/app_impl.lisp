@@ -231,6 +231,9 @@
 	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_fell 0 +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12) +shield_touch +double_2 +shield_rings +double_1/4 shield_rang +double_0
 	+dome_share (n2d 0.02) +dome_least +double_4 +dome_most (n2d 12) +dome_flat (n2d 0.35) +dome_over +double_5 +dome_middle (n2d 0.3) +dome_wide (n2d 0.3) +dome_size (n2d 0.8)
 	+shield_colour (doubles +double_1 (n2d 0.12) (n2d 0.85))
+	;how many of the generators nearest you have a gauge, (shields-due),
+	;and its colours, what is left, past that, and none left
+	+dues_most 3 +dues_colours `'(,+shield_colour ,(doubles (n2d 0.16) (n2d 0.02) (n2d 0.13)) ,(doubles +double_1 (n2d 0.75) (n2d 0.95)))
 	;a ship of too many parts for one: how far aft along it the next's
 	;sections start, so each is round some 5,000 to 9,000; of each ship
 	;then the zone of each of its sections, :nil one that has the one; and
@@ -1958,10 +1961,11 @@
 	(if (station?) (times +ring_sections (unless (or (find (!) ring_hit) (ring-shielded? (!))) (setq owed (+ owed (. ring :parts (!)))))))
 	owed)
 
-(defun shield-room? (z)
-	; (shield-room? z) -> :t | :nil
-	;is there room in the scene for all a zone is round to come apart, with
-	;all else that has no shield
+(defun shield-over (z owed)
+	; (shield-over z owed) -> num
+	;how many parts have to go before there is room in the scene for all a
+	;zone is round to come apart, with all else that has no shield, owed,
+	;(shield-owed); 0 if there is
 	(when (= (elem-get shield_parts z) 0)
 		(defq parts 0 ships (length fleet_ships))
 		(each (lambda (kind)
@@ -1970,7 +1974,23 @@
 			vessels)
 		(and (station?) (< (dec ships) z (+ ships +ring_sections)) (setq parts (+ parts (. ring :parts (- z ships)))))
 		(elem-set shield_parts z parts))
-	(. scene_budget :room? (+ (elem-get shield_parts z) (shield-owed) shield_fell)))
+	(. scene_budget :over (+ (elem-get shield_parts z) owed shield_fell)))
+
+(defun shield-room? (z)
+	; (shield-room? z) -> :t | :nil
+	;is there room for a zone's shield to fall, (shield-over)
+	(= (shield-over z (shield-owed)) 0))
+
+(defun shields-due ()
+	; (shields-due) -> ((left from) ...)
+	;of the generators nearest you that are up, the nearest first, how many
+	;parts have to go before each can fall, and what that is counted from,
+	;(count-bars)
+	(defq owed (shield-owed))
+	(map (lambda ((z &ignore))
+			(defq over (shield-over z owed))
+			(. shields :due z over (elem-get shield_parts z)))
+		(domes-near shield_domes eye +dues_most)))
 
 (defun ripple-vals ()
 	; (ripple-vals) -> ((name val) ...)
@@ -3131,6 +3151,7 @@
 		held (cat (charge-bars (list (get :level bolt_charge) (get :level missile_charge) bomb_charge) +mesh_bar +bar_reversed_files
 				here +zero_way right up forward pixel spread_x +spread_y +bar_at
 				(list (get :scale bolt_charge) (get :scale missile_charge) +double_1))
+			(count-bars (shields-due) +dues_colours +mesh_bar +bar_reversed_files here +zero_way right up forward pixel spread_x +spread_y +bar_at)
 			(if sight (gun-sight sight +mesh_bolt +bolt_reversed_files here +zero_way right up forward pixel +bar_at) '()))
 		;with the bomb out the GPU draws the frame bent round it, and it, the
 		;gauges and the sight over that

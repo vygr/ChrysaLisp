@@ -2388,6 +2388,10 @@ CPU of a node that has none.
 	*	`(charge-bars levels mesh files lens eye right up forward pixel
 		spread_x spread_y at) -> draws`
 
+	*	`(count-bars counts colours mesh files lens eye right up forward pixel
+		spread_x spread_y at) -> draws`, counts going down to none, `((left
+		from) ...)`, a bar each under those, lit at none
+
 	*	`(gun-sight way mesh files lens eye right up forward pixel at) ->
 		draws`
 

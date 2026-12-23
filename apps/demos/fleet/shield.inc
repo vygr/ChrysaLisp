@@ -88,10 +88,27 @@
 	(defq to (nums-sub mid from) near (nums-dot to way) in (- (* r r) (- (nums-dot to to) (* near near))))
 	(and (>= in +double_0) (<= +double_0 (defq along (- near (sqrt in))) far) along))
 
+(defun domes-near (domes p most)
+	; (domes-near domes p most) -> domes
+	;of domes, (zone middle radius), those nearest a place, no more than
+	;most, the nearest first
+	(defq near (sort (map (# (list (vec-dist (second %0) p) %0)) domes) (# (if (< (first %0) (first %1)) -1 1))))
+	(map! (const second) (list near) 0 (min most (length near))))
+
 (defclass Shields (n) :nil
 	; (Shields n) -> shields
 	;so many zones, each shield up
-	(def this :power (map! (const (lambda () +double_1)) '() 0 n))
+	(def this :power (map! (const (lambda () +double_1)) '() 0 n) :from (map! (const (lambda () 0)) '() 0 n))
+
+	(defmethod :due (z left parts)
+		; (. shields :due z left parts) -> (left from)
+		;how many parts have yet to go before a zone's generator can fall,
+		;and how many that is counted from: the most it has been since there
+		;last were none, and no less than what the zone is of, so a few
+		;more or less about none are next to nothing
+		(defq from (get :from this))
+		(elem-set from z (if (= left 0) 0 (max left parts (elem-get from z))))
+		(list left (elem-get from z)))
 
 	(defmethod :up? (z)
 		; (. shields :up? z) -> :t | :nil
@@ -119,6 +136,6 @@
 	)
 
 ;module
-(export-symbols '(shield-mesh ball-along box-out shield-throws +shield_least +dome_up +dome_collar +kind_shield))
+(export-symbols '(shield-mesh domes-near ball-along box-out shield-throws +shield_least +dome_up +dome_collar +kind_shield))
 (export-classes '(Shields))
 (env-pop)

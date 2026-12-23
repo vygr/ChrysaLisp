@@ -33,6 +33,7 @@
 (assert-eq "all of that" 640 (. tbu :busy))
 (assert-true "room for what is left of it" (. tbu :room? 360))
 (assert-true "and no more than that" (not (. tbu :room? 361)))
+(assert-list-eq "how many must go first" '(0 0 1 640) (map (# (. tbu :over %0)) '(0 360 361 1000)))
 
 ;more loose than may be: so many a sweep, of the one with the most
 (setq tbu (Budget 10 1000 4))
