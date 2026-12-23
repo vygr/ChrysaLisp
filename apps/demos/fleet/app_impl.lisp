@@ -494,6 +494,10 @@
 	;one that has not been; how much of that its engines take off a second;
 	;how slow a knock moves no ship; and one heard, how fast they closed at
 	;least, how fast as loud as it gets, how low, and how long till the next
+	;is heard; and of each vessel in the world of what is loose, by its
+	;number, where its walls are there, (vessel-hold), and if any of that
+	;moves it, (. shoves :lend)
+	holds (Fmap 31)
 	shoves :nil +shove_station -1 knocked (list) +ship_steady (n2d 0.16) +ship_budge (n2d 0.02)
 	+knock_least (n2d 0.25) +knock_full (n2d 4) +knock_low (n2d 0.35) +knock_apart (n2d 0.35) knock_next +double_0
 	;a ship's place in the frame of its sections, (vessel-frame)
@@ -1055,17 +1059,24 @@
 	(each (# (defq k (% (+ (- n (find +ship_spoke vessels)) +ring_sections %0) +ring_sections))
 		(. wreck :walls (ring-key k) (. hulls :ring_walls k frame))) '(-1 0 1)))
 
+(defun vessel-hold (n (at turn))
+	; (vessel-hold n frame) -> (at spin thing moves lent)
+	;vessel n in the world of what is loose, in its frame the first it is
+	;asked for: where its walls are, held by all of them, so is how it is
+	;turned, a thing there that what meets them knocks, do they move, and
+	;is it one that is knocked, (holds-lend)
+	(unless (defq hold (. holds :find n))
+		(. holds :insert n (setq hold (list (cat at) (cat +zero_way turn)
+			(. loose :vessel at) :nil :nil))))
+	hold)
+
 (defun ship-wall (n)
 	; (ship-wall n)
-	;the sections of vessel n never hit walls to all that is loose, where
-	;they stand
+	;the sections of vessel n never hit walls to all that is loose, that go
+	;with it, (holds-lend)
 	(times (length (elem-get (get :skins hulls) n))
-		(. loose :walls (skin-key n (!)) (. hulls :ship_walls n (!) world_in_station))))
-
-(defun ship-unwall (n)
-	; (ship-unwall n)
-	;ship n off from its berth, no wall to what is loose till it is there
-	(times (length (elem-get (get :skins hulls) n)) (. loose :unwall (skin-key n (!)))))
+		(when (nempty? (defq walls (. hulls :ship_walls n (!) world_in_station)))
+			(. loose :walls (skin-key n (!)) walls (vessel-hold n (second (first walls)))))))
 
 (defun vessel-adrift? (n)
 	; (vessel-adrift? n) -> :t | :nil
@@ -1085,7 +1096,8 @@
 		(cond
 			((= n craft_n))
 			((vessel-turns? n) (wreck-walls n))
-			(:t (. wreck :joins loose n (elem-get wreck_frames n) :nil (vessel-adrift? n))
+			(:t (defq frame (elem-get wreck_frames n))
+				(. wreck :joins loose n frame :nil (vessel-adrift? n) (third (vessel-hold n frame)))
 				(each (# (. wreck :stand_open %0)) (elem-get sections_open n))))
 		(vessel-shelter n))
 	(elem-get wrecks n))
@@ -1101,7 +1113,7 @@
 	(. loose :takes)
 	(. loose :walls :station (. hulls :walls world_in_station :nil))
 	(times (length vessels)
-		(unless (or (vessel-turns? (!)) (vessel-moves? (!)) (ship-under-way? (!))) (ship-wall (!)))))
+		(unless (or (vessel-turns? (!)) (vessel-moves? (!))) (ship-wall (!)))))
 
 (defun wrecks-new ()
 	; (wrecks-new)
@@ -1110,7 +1122,7 @@
 	(each (# (if %0 (. %0 :unmesh))) wrecks)
 	(setq wrecks_hit (list) isles (list) isle_next (Fmap 11) stood_were (Fmap 11) spokes_broken (list) feet_gone (list) sections_open (map (lambda (&ignore) (list)) vessels) turrets_off (map (lambda (&ignore) (list)) vessels)
 		wrecks (map (lambda (&ignore) :nil) vessels) ripples (list) shields (Shields (length shield_sites)) shield_fell 0 shield_overs (map (lambda (&ignore) 0) shield_sites) shield_domes (list) shield_parts (map (lambda (&ignore) 0) shield_sites)
-		loose :nil hosts_reach (map (lambda (host)
+		loose :nil holds (Fmap 31) hosts_reach (map (lambda (host)
 			(+ +turret_reach (reduce (const max) (map (# (vec-length (first (battery-mount %0)))) (elem-get (elem-get *hosts* host) +host_guns)) +double_0))) vessels))
 	(loose-new))
 
@@ -1157,7 +1169,6 @@
 	;up, so it is there yet for you to break
 	(each (lambda (n)
 			(when (and n (< n (length moorings)) (not (vessel-shielded? n)) (defq moor (elem-get moorings n)) (. moor :cast_off))
-				(ship-unwall n)
 				(bind '(heard pan) (heard-at (first (elem-get fleet_at n)) +cast_heard))
 				(sfx-play thud_sound :volume heard :pitch +cast_pitch :pan pan)))
 		(list n (dock-ship n))))
@@ -1182,7 +1193,7 @@
 	;each ship on its way out from its berth, or knocked, moved on, one
 	;knocked till its engines have it steady: where it is, its
 	;hull as it is met, and what the bomb is pulled by of it; and once it
-	;is there, walls again, (ship-wall)
+	;is there, still, and as heavy as it is there
 	(defq out (filter (const ship-under-way?) (map (const !) moorings)))
 	(each (# (if %0 (. %0 :step dt))) moorings)
 	(each (lambda (off)
@@ -1198,8 +1209,7 @@
 				(. hulls :moved n (elem-get places n))
 				(each (# (if (= (elem-get %0 +pull_ship) n) (hole-pull-moved %0 frame))) hole_pulls)
 				(unless (ship-under-way? n)
-					(if shoves (. shoves :weigh n (ship-mass n)))
-					(ship-wall n)))
+					(if shoves (.-> shoves (:weigh n (ship-mass n)) (:place n frame (cat +zero_way) (cat +zero_way))))))
 			out)))
 
 (defun ships-berth ()
@@ -1470,7 +1480,7 @@
 	;met where they were no more, or one never hit left a wall there that
 	;nothing is seen of
 	(if (< n (length vessels)) (each (# (section-open n %0)) ds))
-	(. other :joins loose new_n frame :t :t)
+	(. other :joins loose new_n frame :t :t (third (vessel-hold new_n frame)))
 	(. hull :part ds other)
 	;the bomb is pulled by them where they are
 	(each (# (and (= (elem-get %0 +pull_ship) n) (find (elem-get %0 +pull_sect) ds) (elem-set %0 +pull_ship new_n))) hole_pulls)
@@ -1545,6 +1555,9 @@
 	(if (nempty? crunch_sounds) (sfx-play (elem-get crunch_sounds (random (length crunch_sounds))) :volume heard :pitch +knock_low :pan pan))
 	(. (. (elem-get wrecks n) :stand_out) :unmesh)
 	(if shoves (. shoves :gone n))
+	(when (defq hold (. holds :find n))
+		(. (get :world loose) :remove (third hold))
+		(. holds :erase n))
 	(setq wrecks_hit (filter (# (/= %0 n)) wrecks_hit)))
 
 (defun isles-step (dt)
@@ -1585,7 +1598,6 @@
 	(cond
 		((defq off (ship-knocked n)) (. off :knocked vel spin))
 		((and (ship-mass n) (> (+ (vec-length vel) (vec-length spin)) +ship_budge))
-			(ship-unwall n)
 			(defq off (Adrift n n (elem-get wreck_frames n) (elem-get (vessel-design n) +design_box) 1))
 			(def off :under_way :t)
 			(elem-set knocked n (. off :knocked vel spin)))))
@@ -1627,6 +1639,39 @@
 					:volume (* heard (min +double_1 (/ closing +knock_full))) :pan pan :pitch +knock_low))
 				(sparks-throw sparks at seconds +hit_shards +hit_streaks +double_2)))))
 
+(defun holds-lend ()
+	; (holds-lend)
+	;each vessel in the world of what is loose where it is now, its walls
+	;never hit with it, and one that may be knocked there, a ship that is
+	;at no berth, its shield down, or a part come away, so heavy, (. shoves
+	;:lend); before that world's step. None while the bomb is out: what it draws against
+	;a hull would take that with it, all of a ship gone to it in a moment
+	(defq mover (. (get :world loose) :mover))
+	(. holds :each (lambda (n hold)
+		(bind '(at spin thing was &ignore) hold)
+		(defq moves (vessel-adrift? n))
+		(when (or moves was)
+			(bind '(to turn) (elem-get wreck_frames n))
+			(nums-add to +zero_way at)
+			(nums-add to +zero_way (. mover :place thing))
+			(nums-add (first (vessel-going n)) +zero_way (. mover :velocity thing))
+			(each (# (elem-set spin (+ 3 (!)) %0)) turn))
+		(when (nql moves was)
+			(elem-set hold 3 moves)
+			(if (< n (length vessels)) (times (length (elem-get (get :skins hulls) n)) (. loose :walls_move (skin-key n (!)) moves))))
+		(elem-set hold 4 (defq lent (and shoves (not hole) (or (>= n (length vessels)) (not (vessel-shielded? n))) (. shoves :lend n mover thing))))
+		(unless lent (. mover :set thing :kinematic :t)))))
+
+(defun holds-felt ()
+	; (holds-felt)
+	;each that something loose has knocked, (. shoves :felt), goes so
+	(defq mover (. (get :world loose) :mover))
+	(. holds :each (lambda (n (& & thing & lent))
+		(and lent (. shoves :felt n mover thing) (cond
+			((< n (length vessels)) (shove-knocked n))
+			(:t (bind '(vel spin) (. shoves :going n))
+				(. (elem-get isles (- n (length vessels))) :knocked vel spin)))))))
+
 (defun wrecks-step (dt seconds)
 	; (wrecks-step dt seconds)
 	;what was hit moved on, and the turrets of a vessel whose bays have
@@ -1644,7 +1689,9 @@
 		(. wreck :batches)))
 	(each (# (if (/= %0 craft_n) (step %0))) wrecks_hit)
 	(loose-take)
+	(holds-lend)
 	(step craft_n)
+	(holds-felt)
 	(parts-off seconds)
 	(cells-collect dt)
 	(pods-collect dt)

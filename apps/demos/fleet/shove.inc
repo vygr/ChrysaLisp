@@ -31,15 +31,18 @@
 	;its space they are in, about its middle, its own body in the world,
 	;:nil with nothing left, and the middle of that from its own; and of a
 	;section that is of boxes of its own, by its body's number, the space
-	;they are in, as its own is, and their bodies
-	(enum mid at turn vel spin light loose ids round own body off parts))
+	;they are in, as its own is, and their bodies; and how heavy it is to
+	;what is loose, by the size of its boxes, (:lend)
+	(enum mid at turn vel spin light loose ids round own body off parts heavy))
 
 (defq ;how much of how fast two close they part at, how fast two in each
 	;other part at least, metres a second, of how deep and the most, and
 	;how big a cell of the sweep is
 	+shove_bounce (n2d 0.35) +shove_part (n2d 0.2) +shove_part_most (n2d 0.6) +shove_cell (n2d 80) +shove_type 1
-	;how long one cut off is let out of what it was in, seconds
-	+shove_let +double_4
+	;how long one cut off is let out of what it was in, seconds; how heavy
+	;a box is to what is loose, as lib/wreck has that, by its half sizes;
+	;and the least change to how one goes that is one, (:felt)
+	+shove_let +double_4 +shove_dense (n2d 16) +shove_least (/ +double_1 (n2d 1000000))
 	+shove_still (doubles +double_0 +double_0 +double_0))
 
 (defun shove-nearest (collide p id)
@@ -69,6 +72,15 @@
 	; (shove-speed big arm) -> doubles
 	;how a body goes at the end of an arm from its middle
 	(nums-add (elem-get big +big_vel) (vec-cross-3d (elem-get big +big_spin) arm)))
+
+(defun shove-bulk (big)
+	; (shove-bulk big) -> double
+	;how heavy a big thing is to what is loose, by all the boxes it is of
+	(defq own (elem-get big +big_own) size (# (reduce! (const *) (list (. %0 :bound %1)) +shove_dense 1)))
+	(reduce (lambda (sum id)
+			(bind '(space ids) (ifn (. (elem-get big +big_parts) :find id) (list own (list id))))
+			(reduce (# (+ %0 (size space %1))) ids sum))
+		(filter (const identity) (elem-get big +big_ids)) +double_0))
 
 (defun shove-fit (collide key big)
 	; (shove-fit collide key big)
@@ -170,8 +182,9 @@
 		(bind '(lo hi) (shove-round (filter (const identity) boxes)))
 		(defq mid (nums-scale (nums-add lo hi) +double_1/2) half (nums-scale (nums-sub hi lo) +double_1/2))
 		(. (get :bigs this) :insert key (defq big (list mid (frame-out mid frame) (cat (second frame)) (cat +shove_still) (cat +shove_still) +double_0 +double_0
-			(list) (max +double_1 (nums-dot half half)) own :nil :nil parts)))
+			(list) (max +double_1 (nums-dot half half)) own :nil :nil parts +double_0)))
 		(elem-set big +big_ids (map (# (if %0 (shove-section key big %0))) sections))
+		(elem-set big +big_heavy (shove-bulk big))
 		(shove-fit (get :collide this) key big)
 		(. this :weigh key mass)
 		(each (# (if (. this :find %0) (push (get :inside this) (list %0 key +shove_let)))) (ifn froms '()))
@@ -192,7 +205,7 @@
 		;one, all in its space, the world's own
 		(unless (defq big (. this :find key))
 			(. (get :bigs this) :insert key (setq big (list +shove_still +shove_still (quat-unity) +shove_still +shove_still +double_0 +double_0 (list) +double_1
-				(Collide +shove_cell) :nil :nil (Fmap 1)))))
+				(Collide +shove_cell) :nil :nil (Fmap 1) +double_0))))
 		(push (elem-get big +big_ids) (. (elem-get big +big_own) :add_shape key at shape :turn turn :type +shove_type))
 		(shove-fit (get :collide this) key big)
 		this)
@@ -208,6 +221,7 @@
 			(. (elem-get big +big_own) :remove id)
 			(. (elem-get big +big_parts) :erase id)
 			(elem-set (elem-get big +big_ids) k :nil)
+			(elem-set big +big_heavy (shove-bulk big))
 			(shove-fit (get :collide this) key big))
 		this)
 
@@ -217,6 +231,7 @@
 		(when (and (defq big (. this :find key)) (elem-get (elem-get big +big_ids) k))
 			(. this :drop key k)
 			(elem-set (elem-get big +big_ids) k (shove-section key big section))
+			(elem-set big +big_heavy (shove-bulk big))
 			(shove-fit (get :collide this) key big))
 		this)
 
@@ -261,6 +276,30 @@
 		; (. shoves :going key) -> (vel spin)
 		(defq big (. this :find key))
 		(list (elem-get big +big_vel) (elem-get big +big_spin)))
+
+	(defmethod :lend (key mover thing)
+		; (. shoves :lend key mover thing) -> :t | :nil
+		;one as a thing of the world of what is loose, whose walls there are
+		;of it, (. world :fix) :of: where it is, how it goes and turns, how
+		;heavy and how hard to turn, before that world's step; :nil one that
+		;nothing moves, or no such one
+		(when (and (defq big (. this :find key)) (> (elem-get big +big_light) +double_0) (> (elem-get big +big_heavy) +double_0))
+			(. mover :set thing :kinematic :nil :mass (elem-get big +big_heavy) :gyre (sqrt (/ (elem-get big +big_round) (const (n2d 4.5)))))
+			(nums-add (elem-get big +big_at) +shove_still (. mover :place thing))
+			(nums-add (elem-get big +big_vel) +shove_still (. mover :velocity thing))
+			(defq spin (elem-get (get :spins mover) thing))
+			(each (# (elem-set spin (!) %0)) (cat (elem-get big +big_spin) (elem-get big +big_turn)))
+			:t))
+
+	(defmethod :felt (key mover thing)
+		; (. shoves :felt key mover thing) -> :t | :nil
+		;has what is loose changed how one goes, in the step since it was
+		;lent, (:lend): it goes so now, (:going)
+		(defq big (. this :find key) vel (. mover :velocity thing) spin (slice (elem-get (get :spins mover) thing) 0 3))
+		(when (> (+ (vec-dist vel (elem-get big +big_vel)) (vec-dist spin (elem-get big +big_spin))) +shove_least)
+			(elem-set big +big_vel (cat vel))
+			(elem-set big +big_spin spin)
+			:t))
 
 	(defmethod :meet (dt)
 		; (. shoves :meet dt) -> ((key key at closing) ...)

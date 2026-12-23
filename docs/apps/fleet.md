@@ -177,7 +177,11 @@ their compartments, and what is hit opens there and shows what is inside.
   fighter it came off, is in one world, so it bounces off the station and off
   every ship, and there is one limit for all of it. A ship not hit is a wall
   there by its hull, one hit by each part of it that stands. What comes off one
-  is taken there, `(loose-take)`, as fast as the ship was going. The ring and
+  is taken there, `(loose-take)`, as fast as the ship was going. What flies into
+  a ship, or a part come away, knocks it, the heavier and the further from its
+  middle the more, `(holds-lend)` `(holds-felt)`, and its walls go with it; but
+  not one at its berth, one its shield is round, nor any while the bomb is out,
+  or what that draws against a hull would take the ship with it. The ring and
   its spokes, which turn, have what is loose of them to themselves yet.
 
 * **What it opens with**, `(kept-made)` of `app_impl.lisp`: the tree of each

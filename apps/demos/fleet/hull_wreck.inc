@@ -301,24 +301,44 @@
 		;world's frame, wherever that goes
 		(. this :floor :nil +taken_lost))
 
-	(defmethod :joins (loose n frame &optional whole moves)
-		; (. hull :joins loose n frame [whole moves]) -> hull
+	(defmethod :joins (loose n frame &optional whole moves of)
+		; (. hull :joins loose n frame [whole moves of]) -> hull
 		;number n, in a frame of the world's, one of that world: what comes
 		;loose of it is to be given to loose, (:takes), by (. wreck
 		;:take_loose), and what stands of it is a wall to all of that, a
 		;section whole, whose hull is one already, only if whole; and moves,
-		;is it one that moves, (. wreck :stand_in)
+		;is it one that moves, and of the thing in there it is, that what
+		;meets it knocks, (. wreck :stand_in)
 		(. this :beside loose)
-		(. this :stand_in (get :world loose) (* n +hull_things) frame +type_station whole moves))
+		(. this :stand_in (get :world loose) (* n +hull_things) frame +type_station whole moves of))
 
-	(defmethod :walls (key walls)
-		; (. hull :walls key walls) -> hull
+	(defmethod :vessel (at)
+		; (. hull :vessel at) -> thing
+		;a thing of its world of no body of its own, moved by the app, that
+		;walls may be of, (:walls) (:joins): a ship, knocked by what meets
+		;those
+		(. (get :world this) :add :vessel (cat at) :nil :type +type_station
+			:spin (doubles +double_0 +double_0 +double_0 +double_1 +double_0 +double_0 +double_0) :kinematic :t))
+
+	(defmethod :walls (key walls &optional held)
+		; (. hull :walls key walls [held]) -> hull
 		;what stands round it, ((shape (at turn)) ...), in its frame, for
 		;what comes loose to be knocked off, met by nothing else of it, let
-		;go of by its key, (:unwall)
+		;go of by its key, (:unwall); or of a thing in there, a ship, that
+		;what meets them knocks, (at spin thing moves), held, all of them in
+		;that one frame, moved as those are changed if it moves, (:walls_move)
+		(bind '(&optional at_held spin of moves &ignore) (ifn held '()))
 		(each (lambda ((shape (at turn)))
-				(. (get :world this) :fix key :ground at shape :turn turn :type +type_station :mask (get :loose_types this)))
+				(. (get :world this) :fix key :ground (ifn at_held at) shape :turn (if spin :nil turn) :spin spin :still (not moves)
+					:type +type_station :mask (get :loose_types this) :of of))
 			walls)
+		this)
+
+	(defmethod :walls_move (key moves)
+		; (. hull :walls_move key moves) -> hull
+		;walls held, (:walls), are to move from now on, or not
+		(defq world (get :world this) collide (. world :collide))
+		(each (# (. collide :still %0 (not moves))) (ifn (. (get :fixed world) :find key) '()))
 		this)
 
 	(defmethod :unwall (key)

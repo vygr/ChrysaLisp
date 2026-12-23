@@ -502,6 +502,28 @@
 (assert-true "and what they turned" (< (abs (- (+ (* (third tp_w) (const (+ (/ +double_2 +double_3) (* +double_4 +double_4))))
 	(* (third tp_w2) (const (/ +double_2 +double_3))) (* +double_4 (second tp_v2)) (* (const (n2d -1.9)) (first tp_v2))) +double_-8)) +tp_near))
 
+;a box coming down on the end of a wall of a thing with no body of its own:
+;so far out its mass, and it turned a quarter, or its wall, a long one, if
+;either is said to be: (velocity spin) of each after
+(defun tp-ship (gyre &optional turned still)
+	(defq world (tp-world) mover (. world :mover) ship (. world :add :ship (tw-at 0 0 0) :nil :type +type_a :spin (tp-spin (if (eql turned :thing) tf_quarter (quat-unity))) :mass +double_4 :gyre gyre))
+	(. world :boxes :part :wall +double_1/2 +double_1/2)
+	(. world :fix :all :wall (tw-at 4 0 0) (if turned (list :box +double_3 +double_1/2 +double_1) +tp_box) :turn (if turned tf_quarter) :type +type_a :of (if still :nil ship))
+	(defq box (. world :add :part (doubles +double_4 (n2d (if turned 3.9 1.9)) +double_0) +tp_box :type +type_a :spin (tp-spin (quat-unity)) :drift (tw-at 0 -2 0)))
+	(. world :meet)
+	(map (# (list (cat (. mover :velocity %0)) (slice (elem-get (get :spins mover) %0) 0 3))) (list ship box)))
+(bind '((tp_v tp_w) (tp_v2 tp_w2)) (tp-ship +double_2))
+(assert-true "a wall of a thing hit, the thing is knocked and turned" (and (< (second tp_v) +double_0) (< (third tp_w) +double_0)))
+(assert-true "by its mass, what they had between them kept" (tp-near? (nums-add (nums-scale tp_v +double_4) tp_v2) (tw-at 0 -2 0)))
+(assert-true "about its middle, as hard to turn as its :gyre says" (< (abs (- (+ (* (third tp_w) (const (* +double_4 +double_4)))
+	(* (third tp_w2) (const (/ +double_2 +double_3))) (* +double_4 (second tp_v2)) (* (const (n2d -1.9)) (first tp_v2))) +double_-8)) +tp_near))
+(assert-true "mass further out, harder to turn" (> (third (second (first (tp-ship +double_8)))) (third tp_w)))
+(assert-eq "a wall of nothing knocks nothing" (str (list tp_no_spin tp_no_spin)) (str (first (tp-ship +double_2 :nil :t))))
+;its corners are its own, by how it is turned, not the thing: the same bits
+;whether that is turned as it is or not at all
+(assert-eq "a wall turned on a thing is met where it is" (str (tp-ship +double_2 :thing)) (str (tp-ship +double_2 :wall)))
+(assert-true "stood on end, on its top" (< (second (first (first (tp-ship +double_2 :wall)))) +double_0))
+
 ;an L of two boxes let fall on a floor lies on it, in it by no more than a
 ;heap is, and lies still
 (defq tp_world (tp-world) tp_mover (. tp_world :mover))

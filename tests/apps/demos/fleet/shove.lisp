@@ -2,6 +2,7 @@
 
 (import "apps/demos/fleet/shove.inc")
 (import "apps/demos/fleet/adrift.inc")
+(import "apps/demos/fleet/hull_wreck.inc")
 
 (defq +tfo_90 (n2d 90) +tfo_still (doubles +double_0 +double_0 +double_0) *tfo_box* (list (doubles +double_-10 +double_-10 +double_-10) (doubles +double_10 +double_10 +double_10)))
 (defun tfo-at (x y z) (list (doubles (n2d x) (n2d y) (n2d z)) (quat-unity)))
@@ -102,6 +103,38 @@
 (. tfo_shoves :place 1 (tfo-at 0 0 0) (cat +tfo_still) (cat +tfo_still))
 (. tfo_shoves :place 2 (tfo-at 19 0 0) (tfo-vel -2 0 0) (cat +tfo_still))
 (assert-list-eq "a section gone is met no more" '() (. tfo_shoves :meet +double_1/20))
+
+;lent to the world of what is loose, a thing its walls there are of: what
+;flies into one knocks it, by the size of its boxes, about its middle
+(defq tfo_shoves (Shoves) tfo_loose (. (Hull-wreck :nil '("" "") 1 1) :build :nil) tfo_mover (. (get :world tfo_loose) :mover)
+	tfo_held (list (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0 +double_1 +double_0 +double_0 +double_0)
+		(. tfo_loose :vessel (first (tfo-at 0 0 0))) :nil))
+(. tfo_shoves :add 1 (tfo-at 0 0 0) (list (list *tfo_box*)) +double_10)
+(. tfo_loose :walls :hull (list (list (list (first (tfo-at 0 0 0)) :nil (list :box +double_10 +double_10 +double_10)) (tfo-at 0 0 0))) tfo_held)
+(defun tfo-flung (y)
+	; (tfo-flung y) -> (felt vel spin)
+	;a box thrown at it from the right, so high, as heavy as 1/8 of it
+	(defq thing (. (get :world tfo_loose) :add :part (first (tfo-at 14.9 y 0)) (list :box +double_5 +double_5 +double_5) :type +type_part :drift (tfo-vel -8 0 0)
+		:spin (cat (tfo-vel 0 0 0) (quat-unity)) :mass (const (n2d 2000))))
+	(. tfo_shoves :place 1 (tfo-at 0 0 0) (cat +tfo_still) (cat +tfo_still))
+	(defq lent (. tfo_shoves :lend 1 tfo_mover (third tfo_held)))
+	(. (get :world tfo_loose) :meet)
+	(defq felt (. tfo_shoves :felt 1 tfo_mover (third tfo_held)))
+	(. (get :world tfo_loose) :remove thing)
+	(cat (list (and lent felt)) (. tfo_shoves :going 1)))
+(bind '(tfo_felt tfo_vel1 tfo_spin1) (tfo-flung 0))
+(assert-true "a ship is knocked by what flies into it" (and tfo_felt (< (first tfo_vel1) +double_0)))
+(assert-true "by no more than it brought, it is eight times as heavy" (< (abs (first tfo_vel1)) +double_2))
+(assert-true "high up, it is turned as well" (> (third (third (tfo-flung 8))) +tfo_near))
+(assert-eq "clear of it, nothing is felt" :nil (first (tfo-flung 40)))
+(. tfo_shoves :weigh 1 :nil)
+(assert-eq "nor lent, one that nothing moves" :nil (. tfo_shoves :lend 1 tfo_mover (third tfo_held)))
+;walls that go with it, once they are to
+(defq tfo_wall (. (. (get :world tfo_loose) :collide) :bodies :fixed) tfo_wall_at (lambda () (n2i (first (. (. (get :world tfo_loose) :collide) :centre (first tfo_wall))))))
+(. tfo_loose :walls_move :hull :t)
+(elem-set (first tfo_held) 0 +double_10)
+(. (. (get :world tfo_loose) :collide) :refile)
+(assert-eq "its walls go with it" 10 (tfo_wall_at))
 
 ;a ship knocked, slowed by its engines till it is as good as still
 (defq tfo_off (Adrift 1 1 (tfo-at 0 0 0) *tfo_box* 1))

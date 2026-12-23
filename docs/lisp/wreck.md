@@ -304,11 +304,12 @@ limit for all of it:
 	or stepped. What is of it is drawn by `(:draws)` with its `from`, so it may be
 	drawn as what it came off is.
 
-*	`(. wreck :stand_in world key frame type [whole moves])`: what stands of it is
+*	`(. wreck :stand_in world key frame type [whole moves of])`: what stands of it is
 	a wall in that world too, each part by its box, one fewer as it goes and
 	more as it opens. A mass whole is one only if `whole`, or by `(:stand_open)`,
 	for an app that has a better hull for it. `(:stand_moved frame moves)` is
-	where it is now, `(:stand_out)` that it is there no more.
+	where it is now, `(:stand_out)` that it is there no more. `of` is a thing
+	of that world the walls are of, a ship: what flies into one knocks that.
 
 ## No Frame With All Of It To Do
 

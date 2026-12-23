@@ -305,7 +305,8 @@
 		;it is there on it for good, moved and turned as the thing is, by the
 		;world, each step, nothing to place: a thing of several boxes, an L of
 		;two. Two such of kinds that are boxes, (:boxes), are kicked and turned
-		;about their things' middles, not their own. Its body's number, to
+		;about their things' middles, not their own, as hard to turn as a
+		;thing's :gyre says, if it has one. Its body's number, to
 		;place it by and (:unpart)
 		(enum-bind +form (elem-get (get :forms this) thing) mask follow type every)
 		(defq world (get :collide this) mover (get :mover this) place (. mover :place thing)
@@ -423,7 +424,7 @@
 		(= (elem-get (get :live (get :mover this)) thing) 2))
 
 	(defmethod :fix (group kind place shape &rest props)
-		; (. physics :fix group kind place shape :type t [:mask m :scale s :turn q :spin spin :still :nil]) -> id
+		; (. physics :fix group kind place shape :type t [:mask m :scale s :turn q :spin spin :still :nil :of thing]) -> id
 		;a thing that never moves, of the world's static environment, a
 		;stone, a wall: a body, no more, of a kind, at its place, of a shape
 		;as (:add) takes, :scale so big, :turn turned, of a :type and a :mask
@@ -432,26 +433,31 @@
 		;author moves go as it does, each where its shape's middle is in it,
 		;told so by :still :nil, or by (. collide :still) from when it does,
 		;the author's to change in place before a step; and of a
+		;:of a thing, one with no body of its own the author moves, a ship its
+		;hull's walls are, what meets it, by (:boxes) or the Mover's hit,
+		;knocks that thing by its mass, about its middle, by its :gyre, not
+		;nothing at all, the author's to look at after a step; and of a
 		;group, the author's key, a chunk of an environment made as it is
 		;wanted and let go of together, (:unfix). Fixed things never meet
 		;each other. A thing that meets one, with no handler of their kinds,
 		;is bounced and shoved off it, all of the way. Its number, its body's
 		;in the Collide, what a handler is given for it, and what (. collide
 		;:near) and :cast say of it
-		(defq scale +double_1 turn :nil type :nil mask :nil spin :nil still :t)
+		(defq scale +double_1 turn :nil type :nil mask :nil spin :nil still :t of :nil)
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
 					(:turn (setq turn val))
 					(:spin (setq spin val))
 					(:still (setq still val))
+					(:of (setq of val))
 					(:type (setq type val))
 					(:mask (setq mask val))))
 			(partition props 2))
 		(defq id (. (get :collide this) :add_shape :fixed place shape :scale scale :turn turn :spin spin :type type :mask mask :still still))
 		;one that is moved never the one that looks, what is loose does
 		(if spin (. (get :collide this) :every id +collide_every_most))
-		(physics-body-kind this id (physics-kind this kind) id (physics-ground this))
+		(physics-body-kind this id (physics-kind this kind) id (ifn of (physics-ground this)))
 		(push (. (get :fixed this) :memoize group (const list)) id)
 		id)
 
