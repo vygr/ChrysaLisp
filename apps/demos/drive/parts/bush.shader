@@ -1,4 +1,4 @@
-;a broadleaf's crown, and a bush's, balls run together, a little lumpy:
+;a bush, balls run together, a little lumpy:
 ;how much they run together, and the lumps, how high and how many
 (import "lib/gpu/shaders/sdf.shader")
 (defconst blend 0.15 lumps 0.04 lump_size 9.0)

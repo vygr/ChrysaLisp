@@ -50,14 +50,14 @@
 	(uint id kind level seed)
 	(int x z))
 
-;its answer: how many bytes its mesh is, and each kind's trees; then the
-;box it is in, six doubles, least x y z then most, its mesh as the
+;its answer: how many bytes its mesh is; then how many each kind's trees
+;are, a long a kind, +tree_kinds, the box it is in, six doubles, least x y z then most, its mesh as the
 ;shaders want it, and a land's trees, each kind's instances in turn,
 ;each tree x y z, its size, the cosine and sine of its turn, its tint,
 ;its kind, how wide it is of its height, and how far it leans across of
 ;up, for the kind's mesh to be drawn as each, tree_vertex.shader
 (structure +chunk_reply +job_reply_size
-	(uint id mesh trees_0 trees_1 trees_2 trees_3)
+	(uint id mesh)
 	(offset data))
 
 (defq +chunk_land 0 +chunk_road 1 +chunk_unit 2 +chunk_circuit 3
@@ -178,20 +178,21 @@
 	;sunk, and how tall each kind is, least and most
 	+tree_cell (n2d 13) +tree_jitter (n2d 0.1) +tree_spread (n2d 0.8)
 	+woods_from (n2d 0.42) +woods_gain (n2d 5) +woods_most (n2d 0.85) +lone_trees (n2d 0.02)
-	+tree_steep (n2d 0.6) +tree_sink (n2d 0.3) +tree_heights ''((10 20) (8 15) (14 22) (2 7))
+	+tree_steep (n2d 0.6) +tree_sink (n2d 0.3) +tree_heights ''((10 20) (8 16) (14 22) (2 7) (13 20) (9 15))
 	;how wide a tree of each kind is, of its kind's mesh at its height, at
 	;least, and how much more it may be, so trees of a kind are not all one
 	;shape: a bush the most, low and spreading or tall and round
-	+tree_wides ''((0.85 0.3) (0.8 0.4) (0.85 0.3) (0.8 0.8))
+	+tree_wides ''((0.85 0.3) (0.8 0.4) (0.85 0.3) (0.8 0.8) (0.75 0.35) (0.85 0.4))
 	;how far a tree of each kind leans at most, a way of chance, across of
 	;up, a conifer the least; and how much of the slope of the land it
 	;leans down it too
-	+tree_leans ''(0.035 0.09 0.05 0.1) +tree_downhill (n2d 0.15)
-	;of the woods' trees, the share up to each of conifers, broadleaves and
-	;poplars, the rest bushes; and of the lone trees, broadleaves and poplars
-	+woods_conifer (n2d 0.45) +woods_broadleaf (n2d 0.85) +woods_poplar (n2d 0.95)
-	+lone_broadleaf +double_1/2 +lone_poplar (n2d 0.7)
-	;how far a bush, a broadleaf's crown with no trunk, is sat down, of its
+	+tree_leans ''(0.035 0.09 0.05 0.1 0.08 0.09) +tree_downhill (n2d 0.15)
+	;of the woods' trees, and of the lone ones, the share up to each kind
+	+woods_kinds `'((,(n2d 0.32) ,+tree_conifer) (,(n2d 0.45) ,+tree_pine) (,(n2d 0.73) ,+tree_broadleaf)
+		(,(n2d 0.85) ,+tree_birch) (,(n2d 0.95) ,+tree_poplar) (,+double_1 ,+tree_bush))
+	+lone_kinds `'((,(n2d 0.38) ,+tree_broadleaf) (,(n2d 0.48) ,+tree_pine) (,(n2d 0.6) ,+tree_birch)
+		(,(n2d 0.7) ,+tree_poplar) (,+double_1 ,+tree_bush))
+	;how far a bush, a crown with no trunk, is sat down, of its
 	;height, the foot of its crown on the land
 	+bush_sit (n2d 0.35)
 	;how far along a sample's slab reaches, of its step, more by how far out
@@ -978,11 +979,7 @@
 								y (if (>= ax az)
 									(+ h00 (* ax (- (elem-get hs (inc q)) h00)) (* az (- h11 (elem-get hs (inc q)))))
 									(+ h00 (* az (- (elem-get hs (+ q v)) h00)) (* ax (- h11 (elem-get hs (+ q v))))))
-								kind (cond
-									((> thick +double_1/2)
-										(cond ((< rk +woods_conifer) +tree_conifer) ((< rk +woods_broadleaf) +tree_broadleaf)
-											((< rk +woods_poplar) +tree_poplar) (+tree_bush)))
-									((< rk +lone_broadleaf) +tree_broadleaf) ((< rk +lone_poplar) +tree_poplar) (+tree_bush)))
+								kind (some (lambda ((most kind)) (if (< rk most) kind)) (if (> thick +double_1/2) +woods_kinds +lone_kinds)))
 							(bind '(lo hi) (elem-get +tree_heights kind))
 							(bind '(wide_least wide_more) (elem-get +tree_wides kind))
 							;its lean, a way of chance and down the slope it stands on

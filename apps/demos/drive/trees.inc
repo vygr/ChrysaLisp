@@ -20,8 +20,8 @@
 
 ;the kinds, and how many
 (enums +tree 0
-	(enum conifer broadleaf poplar bush))
-(defq +tree_kinds 4
+	(enum conifer broadleaf poplar bush pine birch))
+(defq +tree_kinds 6
 	;a vertex of a kind's mesh: x y z, its normal, 0 for the crown or 1 for
 	;the trunk, one more, and its place and normal a level coarser; a tree,
 	;an instance of its kind's mesh: x y z, its size, the cosine and sine
@@ -34,12 +34,13 @@
 
 ;the crowns' shapes are in their shaders, parts/. How big each kind's
 ;field is, of the levels of detail, odd, so a sample is on the tree's
-;axis and a thin top is not lost between samples; and its trunk, how
+;axis and a thin top is not lost between samples, a pine's flat crown
+;finer far off, or it is; and its trunk, how
 ;tall of the cube, into its crown, and how thick, none for the bush,
-;a broadleaf's crown on the land; and how many sides a trunk has, of
+;a crown on the land; and how many sides a trunk has, of
 ;the levels of detail
-(defq +tree_sizes ''(13 5 3)
-	+trunk_tops ''(-0.6 -0.05 -0.25 -1) +trunk_wide ''(0.07 0.09 0.06 0) +trunk_sides ''(6 6 3)
+(defq +tree_sizes ''((15 7 3) (15 7 3) (13 7 3) (13 5 3) (15 7 5) (15 7 3))
+	+trunk_tops ''(-0.6 -0.05 -0.25 -1 0.45 0.1) +trunk_wide ''(0.07 0.09 0.06 0 0.055 0.035) +trunk_sides ''(6 6 3)
 	;a trunk's foot, well under the land, so it meets the land of a
 	;coarser chunk, lower in a dip
 	+trunk_foot (n2f -1.4))
@@ -47,14 +48,17 @@
 (defun crown-corners (kind fine)
 	; (crown-corners kind fine) -> floats
 	;a kind's crown at a level of detail, its triangles' corners, each x y
-	;z w and a normal, seven: the field of its shader, parts/, a bush's a
-	;broadleaf's crown, lib/mesh/field.inc, each written whole so what
+	;z w and a normal, seven: the field of its shader, parts/,
+	;lib/mesh/field.inc, each written whole so what
 	;keeps the mesh, lib/files/cache.inc, knows it as a source
 	(field-corners (case kind
 			(+tree_conifer (field-load "apps/demos/drive/parts/conifer.shader"))
 			(+tree_poplar (field-load "apps/demos/drive/parts/poplar.shader"))
-			(:t (field-load "apps/demos/drive/parts/crown.shader")))
-		(elem-get +tree_sizes fine)))
+			(+tree_pine (field-load "apps/demos/drive/parts/pine.shader"))
+			(+tree_birch (field-load "apps/demos/drive/parts/birch.shader"))
+			(+tree_bush (field-load "apps/demos/drive/parts/bush.shader"))
+			(:t (field-load "apps/demos/drive/parts/broadleaf.shader")))
+		(elem-get (elem-get +tree_sizes kind) fine)))
 
 (defun tree-unit (kind fine)
 	; (tree-unit kind fine) -> floats
@@ -64,7 +68,7 @@
 	;of so many sides from its foot into its crown, 1 and 0, the same at
 	;every level
 	(defq crown (mesh-morph (crown-corners kind fine)
-			(if (< fine (dec (length +tree_sizes))) (crown-corners kind (inc fine))))
+			(if (< fine (dec (length (first +tree_sizes)))) (crown-corners kind (inc fine))))
 		out (floats) top (n2f (elem-get +trunk_tops kind)) r (n2f (elem-get +trunk_wide kind)) part (floats +float_0 +float_0))
 	;the crown's corners, lib/mesh/morph.inc, x y z w, a normal and their
 	;place and normal on the coarser crown, w left out

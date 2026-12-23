@@ -1,0 +1,15 @@
+;a broadleaf's crown, balls run together, lumpy, wide and low to one side:
+;how much they run together, and the lumps, how high and how many
+(import "lib/gpu/shaders/sdf.shader")
+(defconst blend 0.1 lumps 0.055 lump_size 8.0)
+(defun ball :float (:vec3 p :float bx by bz br)
+	(- (length (- p (vec3 bx by bz))) br))
+(defun field :float (:vec3 p)
+	(defq d (ball p 0.0 0.3 0.0 0.46))
+	(setq d (smin d (ball p 0.4 0.08 0.1 0.32) blend)
+		d (smin d (ball p -0.34 0.16 -0.28 0.34) blend)
+		d (smin d (ball p 0.12 0.56 -0.2 0.28) blend)
+		d (smin d (ball p -0.2 0.5 0.18 0.27) blend)
+		d (smin d (ball p -0.18 -0.04 0.36 0.32) blend)
+		d (smin d (ball p 0.18 0.1 -0.42 0.28) blend))
+	(+ d (* lumps (sin (* (:x p) lump_size)) (sin (* (:y p) lump_size)) (sin (* (:z p) lump_size)))))

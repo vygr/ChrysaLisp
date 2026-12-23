@@ -82,6 +82,18 @@
 		(assert-true (cat name "'s tunnels and bridges keep clear of all else") good))
 	dr_names dr_circuits)
 
+;each kind of tree, (tree-unit), at each level of detail: a whole number
+;of triangles, fewer the further off, but enough far off to be a shape
+;with a crown all round, in the cube it is made in
+(times +tree_kinds
+	(defq kind (!) counts (map (# (length (tree-unit kind %0))) '(0 1 2)))
+	(assert-true (cat "tree " (str kind) " whole triangles at each level") (every (# (= (% %0 (* 3 +tree_unit)) 0)) counts))
+	(assert-true (cat "tree " (str kind) " simpler further off") (> (first counts) (second counts) (third counts)))
+	(assert-true (cat "tree " (str kind) " still a shape far off") (>= (third counts) (* 12 3 +tree_unit)))
+	(assert-true (cat "tree " (str kind) " in its cube")
+		(every (# (< (reduce! (# (max %0 (abs (n2d %1)))) (list %0) +double_0 0 3) +double_1))
+			(filter (# (= (elem-get %0 6) +float_0)) (partition (tree-unit kind 0) +tree_unit)))))
+
 ;its land, back now, fitted to the track: a chunk at the start holding the
 ;road there, its land just under the road, a whole number of vertices,
 ;a list of each kind of tree; the land the same at every level, a place

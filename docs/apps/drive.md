@@ -144,10 +144,11 @@ view wants to the picture on the screen.
   as wide as a stone, judged by how far off and how slant it is seen, so
   none of it shimmers, and a sheen towards the sun.
 
-* The woods are conifers, broadleaves, poplars and bushes, thick where the
-  woods are and few in the open, and kept off the road. Each kind has its
-  own green, each tree a little off it and a bush more, and each tree its
-  own height and width, its own turn, and a lean, more downhill on a
+* The woods are conifers, flat topped pines, broadleaves, birches, poplars
+  and bushes, thick where the woods are and few in the open, and kept off
+  the road. Each kind has its own green and its own bark, each tree a
+  little off it and a bush more, a few broadleaves copper and birches gold,
+  and each tree its own height and width, its own turn, and a lean, more downhill on a
   slope. Every tree of a kind and level in a chunk is an instance of the
   one mesh, drawn together, (definstance). Past the nearer woods the land
   takes the colour of the woods where they are thick. The trees morph
@@ -419,7 +420,9 @@ Drive's sources are in `apps/demos/drive/`:
 
 * `trees.inc`: the kinds of tree, fields made into meshes by `(Mesh-iso)`,
   each kind's mesh at each level made once; a chunk gives the places of its
-  trees, each an instance.
+  trees, each an instance. A new kind is its field, parts/, its name in
+  `+tree`, and a line in each table by kind, there, in `chunk.inc` and in
+  `tree_lit.shader`.
 
 * `car.inc`: the car's meshes, its body and its wheels, made from tables of
   its shape.
@@ -850,9 +853,10 @@ docs/diagrams/drive_frame.cwb
   view, (view-sides). Its level of detail is its level, as Levels of
   detail, above, describes.
 
-* The trees: four kinds, conifer, broadleaf, poplar and bush, each a field
-  made into a mesh by (Mesh-iso) at three levels, sampled 13, 5 and 3
-  across, +tree_sizes, and made once a circuit by the farm. A chunk of
+* The trees: six kinds, conifer, broadleaf, poplar, bush, pine and birch,
+  each a field made into a mesh by (Mesh-iso) at three levels, sampled 15, 7
+  and 3 across, most of them, 240 to 860 triangles, 32 to 180 and 12 to 44,
+  +tree_sizes, and made once a circuit by the farm. A chunk of
   level 0 to trees_to, 2 at the top rung, draws its trees, each kind's
   mesh at the chunk's level drawn as every tree of that kind in it, an
   instance, (definstance) in `tree_vertex.shader`, giving where its foot
