@@ -61,12 +61,27 @@ sound, and its tests do.
 | | |
 |---|---|
 | `space` `state` `sector` `levels` | boxes and rays; a game's state; a sector from its map, and all the maps |
-| `room` `machine` `arms` `water` `hunt` `game` | what is walked on and into; machines and weapons; the flood, the locks and the waves; what the machines do; a step of it all |
+| `solid` `route` | a sector as a world of `lib/physics`, walked, seen and shot through; the way round it, a graph of `lib/nav` |
+| `room` `machine` `arms` `water` `hunt` `game` | what is stood on, and how deep; machines and weapons; the flood, the locks and the waves; what the machines do; a step of it all |
 | `progress` `session` `controls` | what is kept; the pages and the playing; keys and mouse made what a step is asked |
 | `look` `dressing` `bodies` `fx` `scene` | what things are made of; a sector's fixed boxes, one mesh; machines and weapons; what is thrown about; the boxes, balls, water and lamps of a frame |
 | `hud` `pages` `picture` | what is written; the pages; the draws and passes of a frame |
 | `sound` `score` `tracks` `speaker` | what is heard of what happened; the score; its files; its stream |
 | `app_impl` | the window, and what is between the rest |
+
+*	What is solid: a game has a world of `lib/physics`, `docs/lisp/physics.md`,
+	made of what the game is as it is first wanted, so a checkpoint holds
+	none. The walls are fixed in it, the gate and a lock's doors groups let go
+	of as they open, and the runner and the machines are balls, moved together
+	by the one step. How high a wall is is its type, and a ball's mask those
+	too high for it to step onto, so the step up is the mask's to know. A
+	sight, a round and the rig's beam are each a `:cast`.
+
+*	The way round: a node each metre there is room to stand, linked by what
+	can be stepped or dropped to, one way off a ledge, and up out of a lock
+	for who floats. What a link costs shuts those by a gate or a door that is
+	shut. A `Nav` of `lib/nav`, `docs/lisp/nav.md`, follows the route; each
+	machine goes its own way along it, weaving, pouncing or plodding.
 
 *	The picture: every box, ball and thing thrown is an instance, the sector's
 	own boxes a mesh made as it is come to. The GPU draws the scene, takes the

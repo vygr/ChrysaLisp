@@ -7,7 +7,9 @@
 
 (report-header "Low Water: each mission played through")
 
-(defq +most_steps 8000)
+;half as many again as the longest takes: one stuck somewhere, who came free
+;as the water rose, is a fault too
+(defq +most_steps 5200)
 (defun played (index)
 	; (played index) -> (status sector)
 	(defq g (mission-begin index) p (pilot-make) left +most_steps)

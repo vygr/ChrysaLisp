@@ -48,7 +48,7 @@
 (defun target-of (g)
 	; (target-of g) -> :nil | machine
 	;the nearest in sight, one that can be hurt before one that can not
-	(defq best :nil least (dbl 100000) eye (eye-height g) walls (solids g))
+	(defq best :nil least (dbl 100000) eye (eye-height g))
 	(if (get :gate_open g)
 		(each (lambda (m)
 				(when (machine-active? g m)
@@ -58,7 +58,7 @@
 					(and (< (dbl 0.31) far (dbl 13)) (< score least)
 						(progn (defq from (doubles (get :x g) eye (get :z g))
 								way (doubles (/ dx far) (/ (- ay eye) far) (/ dz far)))
-							(notany (# (box-ray from way %0 (- far (dbl 0.3)))) walls))
+							(not (line-meets g from way (- far (dbl 0.3)))))
 						(setq best m least score))))
 			(get :machines g)))
 	best)
@@ -72,9 +72,17 @@
 					(rig-beams m))))
 		(get :machines g)))
 
-(defun toward (g place)
-	; (toward g place) -> (x z)
-	(path-step g (get :x g) (get :z g) (first place) (second place) (dbl 0.3) :t))
+(defun toward (p g place)
+	; (toward p g place) -> (x z)
+	;the next step of the way there, by a route kept to for half a second, as
+	;the machines do, or till it is somewhere else that is gone to
+	(bind '(nav asked was) (list (get :nav p) (get :asked p) (get :place p)))
+	(defq at (doubles (get :x g) (get :feet g) (get :z g)))
+	(when (or (> (- (get :time g) asked) +double_1/2) (> (flat-dist (first place) (second place) (first was) (second was)) +double_1))
+		(def p :asked (get :time g) :place place)
+		(route-ask nav g at (doubles (first place) (ground-at g (first place) (second place)) (second place))))
+	(bind '(x & z) (route-next nav at))
+	(list x z))
 
 (defun input-toward (g place far)
 	; (input-toward g place far) -> (forward strafe)
@@ -85,7 +93,8 @@
 
 (defun pilot-make ()
 	; (pilot-make) -> pilot
-	(def (defq p (env 7)) :sector -1 :open :nil :route '())
+	(def (defq p (env 7)) :sector -1 :open :nil :route '() :nav (route-make :runner :t) :asked (dbl -1)
+		:place (list +double_0 +double_0))
 	p)
 
 (defun rest? (route)
@@ -108,15 +117,15 @@
 		(route-on p))
 	(get :route p))
 
-(defun pilot-goal (g route target pump)
+(defun pilot-goal (p g route target pump)
 	;where to go: the pumps, the last machine about, or on along the route
 	(defq next (first route) left (if (nor target (rest? route)) (some (# (if (machine-active? g %0) %0)) (get :machines g))))
 	(cond
-		(pump (toward g (get :panel (game-sector g))))
+		(pump (toward p g (get :panel (game-sector g))))
 		((and left (get :gate_open g) (or (> (threats g) 0) (finale-locked? g)))
-			(toward g (if (eql (get :kind left) :rig) (round-place g left) (list (get :x left) (get :z left)))))
+			(toward p g (if (eql (get :kind left) :rig) (round-place g left) (list (get :x left) (get :z left)))))
 		((near? g (first next) (second next) (dbl 1.5)) next)
-		((toward g next))))
+		((toward p g next))))
 
 (defun pilot-input (p g)
 	; (pilot-input p g) -> input
@@ -126,13 +135,13 @@
 		here (and (eql (last next) :use) (near? g (first next) (second next) (dbl 0.7)))
 		ready (and (not target) (or (eql panel :breaker) (and pump (eql panel :pumps))
 			(and here (find panel '(:valve_fill :valve_drain))) (and (not (rest? route)) (find panel '(:gate :evacuation)))))
-		open (and target (shot-open? g target)) goal (pilot-goal g route target pump))
+		open (and target (shot-open? g target)) goal (pilot-goal p g route target pump))
 	(bind '(ax ay az) (if target (aim-point g target) (list (first goal) (eye-height g) (second goal))))
 	(defq dx (- ax (get :x g)) dz (- az (get :z g)) far (flat-dist +double_0 +double_0 dx dz)
 		yaw (if (> far (dbl 0.001)) (turn-wrap (- (heading dx dz) (get :yaw g))) +double_0)
 		pitch (- (atan2 (- ay (eye-height g)) (max far (dbl 0.01))) (get :pitch g)))
 	(bind '(forward strafe) (cond
-		((and target (not open)) (input-toward g (toward g (round-place g target)) +double_1))
+		((and target (not open)) (input-toward g (toward p g (round-place g target)) +double_1))
 		(target (list +double_0 (if (> (sin (* (dbl 2.2) (get :time g))) +double_0) +double_1 +double_-1)))
 		(ready (list +double_0 +double_0))
 		(:t (list (min +double_1 (/ far (* (dbl 3.6) +pilot_step))) +double_0))))

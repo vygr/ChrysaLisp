@@ -26,6 +26,7 @@
 		(if each_step (each_step g))
 		(def g :events (list) :effects (list))
 		(machines-step g tick)
+		(bodies-step g tick)
 		(def g :time (+ (get :time g) tick)))
 	g)
 (defun lost-by (m n &rest vals)
@@ -131,3 +132,17 @@
 	(every (# (. *machine_steps* :find %0)) '(:crawler :skitter :warden :sentinel :eel :drone :rig)))
 (machine-step (defq g (facing-off (defq m (machine-make :skitter mid_x (dbl -2) :delay +double_1)))) m tick)
 (assert-true "one that lay in wait is said to come out" (event? g :emerge))
+
+;round what is in the way: no straight line to the runner, or one too thin
+(defq maze (room-of '("#########" "#   X   #" "#       #" "# ##### #" "#  c    #" "#       #" "###G#####" "# S P   #" "#########")))
+(defun chased (kind x z seconds)
+	; (chased kind x z seconds) -> metres
+	;how near one comes to a runner behind a wall in so long
+	(defq m (machine-make kind (n2d x) (n2d z) :health 9 :alert :t) near (dbl 100)
+		g (game-in maze :x (dbl 12) :z (dbl -5) :gate_open :t :gate_time +double_5 :machines (list m)))
+	(steps g (* 60 seconds) (lambda (g) (def g :health 100) (setq near (min near (flat-dist (get :x m) (get :z m) (get :x g) (get :z g))))))
+	near)
+(assert-true "a crawler comes round a wall" (< (chased :crawler 12 -12 12) +double_2))
+(assert-true "from hard against its corner" (< (chased :crawler 19.9 -10.4 12) +double_2))
+(assert-true "a skitter" (< (chased :skitter 12 -12 12) +double_2))
+(assert-true "and a warden, wider than the way is known to be" (< (chased :warden 12 -11.2 25) +double_3))

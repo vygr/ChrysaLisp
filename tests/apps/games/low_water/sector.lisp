@@ -64,11 +64,6 @@
 (assert-eq "no sky in the gallery" :nil (sector-sky? s))
 (assert-true "but on the crest" (sector-sky? (sector-make '("T" "T" "T" "T" ("#S#") () () :theme 6))))
 
-;the hatch: on the wall nearest, its way out of it
-(bind '(x z nx nz) (sector-hatch s :exit))
-(assert-true "the exit's hatch is on a wall" (or (= x (dbl 1.5)) (= z (dbl -1.5))))
-(assert-eq "facing out of it" +double_1 (abs (+ nx nz)))
-
 ;what stands on each tile of a machine
 (defq tiles "cadwsWefR" row (sector-make (list "T" "T" "T" "T" (list tiles) '() '() :theme 1)))
 (assert-list-eq "each machine its tile" '(:crawler :crawler :skitter :skitter :sentinel :warden :eel :drone :rig)

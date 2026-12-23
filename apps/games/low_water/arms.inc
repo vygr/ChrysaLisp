@@ -98,19 +98,16 @@
 	;has gone through already
 	(defq from (doubles (get :x g) (eye-height g) (get :z g)) dy (sin pitch) up (second from)
 		way (doubles (* (sin yaw) (cos pitch)) dy (neg (* (cos yaw) (cos pitch))))
-		far +range wall :nil target :nil)
-	(each (# (if (defq hit (box-ray from way %0 far)) (setq far hit wall :t))) (solids g))
-	;the floor stops a round, and the ceiling, where there is one
-	(when (not wall)
-		(defq hit (cond
+		far +range wall :nil target :nil
+		marks (filter (# (and (machine-active? g %0) (nand through (eql (weak-ref %0) (weak-ref through))))) (get :machines g))
+		;the floor stops a round, and the ceiling, where there is one
+		flat (cond
 			((< dy (neg +level)) (/ (neg up) dy))
 			((and (> dy +level) (not (sector-sky? (game-sector g)))) (/ (- (dbl 3.2) up) dy))))
-		(and hit (< hit far) (setq far hit wall :t)))
-	(each (lambda (m)
-			(and (machine-active? g m) (nand through (eql (weak-ref m) (weak-ref through)))
-				(defq hit (box-ray from way (machine-box m) far)) (< hit far)
-				(setq far hit target m)))
-		(get :machines g))
+	(and flat (< flat far) (setq far flat wall :t))
+	(when (defq hit (shot-meets g (map (# (list %0 (machine-box %0))) marks) from way far))
+		(bind '(along it) hit)
+		(setq far along target it wall (not it)))
 	(bind '(hx hy hz) (nums-add-scaled from way far))
 	(defq dx (first way) dz (third way) crit (and target (weak-point? target hx hy hz)))
 	(trace-water g from way far)

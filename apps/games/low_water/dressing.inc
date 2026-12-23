@@ -10,7 +10,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./look.inc")
-(import "./levels.inc")
+(import "./solid.inc")
 
 ;the burst main's height, the sluice wheel's hub and its size
 (defq +main_height (dbl 5.0) +wheel_height (dbl 3.6) +wheel_radius (dbl 2.6))

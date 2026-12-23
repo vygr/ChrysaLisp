@@ -1,6 +1,6 @@
 ;SPDX-FileCopyrightText: 2026 Anthony Green <green@moxielogic.com>
 ;SPDX-License-Identifier: GPL-3.0-or-later
-(import "apps/games/low_water/levels.inc")
+(import "apps/games/low_water/solid.inc")
 
 (report-header "Low Water: its missions, each sector whole")
 

@@ -26,8 +26,7 @@
 ;mouse turns it; a jump, a fall and the eye's height crouched; the least
 ;hull a checkpoint gives back and the most water
 (defq +pace_walk (dbl 3.6) +pace_sprint (dbl 5.8) +pace_aim (dbl 2.4) +pace_crouch (dbl 1.9)
-	+pitch_most (dbl 1.4) +mouse_turn (dbl 0.0025) +jump (dbl 4.4) +fall (dbl 15) +crouch_eye +double_1 +stand_eye (dbl 1.45)
-	+runner +double_1/4 +retry_hull 70 +retry_flood (dbl 0.4))
+	+pitch_most (dbl 1.4) +mouse_turn (dbl 0.0025) +jump (dbl 4.4) +fall (dbl 15) +crouch_eye +double_1 +stand_eye (dbl 1.45) +retry_hull 70 +retry_flood (dbl 0.4))
 
 (defun input-make (&rest vals)
 	; (input-make [key val] ...) -> input
@@ -91,7 +90,7 @@
 	(defq s (game-sector g))
 	(bind '(x z) (get :start s))
 	(def g :x x :z z :yaw +double_pi :pitch +double_0 :feet +double_0 :rise +double_0 :push_x +double_0 :push_z +double_0
-		:machines (map (const machine-copy) (get :machines s)) :gate_open :nil :breakers 0 :finale :nil
+		:machines (map (const machine-copy) (get :machines s)) :solid :nil :gate_open :nil :breakers 0 :finale :nil
 		:purge_time +double_0 :intensity 0 :aim +double_0 :stance +stand_eye :reload_time +double_0
 		:shot_time +double_0 :burst 0 :flash_time +double_0 :hit_time +double_0 :water_level +double_1
 		:gate_time +double_0 :damage_time +double_0 :sector_time +double_0 :pickups '()
@@ -279,32 +278,34 @@
 				((cue g :footstep))))))
 
 (defun walk-step (g dt in)
-	;the eye turned by the mouse, less while aiming, and the runner on
+	;the eye turned by the mouse, less while aiming, and where the runner
+	;would go
 	(defq turn (* +mouse_turn (- +double_1 (* (dbl 0.4) (get :aim g)))) forward (n2d (get :forward in)) strafe (n2d (get :strafe in))
 		yaw (+ (get :yaw g) (* (n2d (get :mouse_x in)) turn)))
 	(def g :yaw (- yaw (* +double_2pi (n2d (n2i (/ yaw +double_2pi)))))
 		:pitch (max (neg +pitch_most) (min +pitch_most (- (get :pitch g) (* (n2d (get :mouse_y in)) turn)))))
 	(defq pace (cond ((get :crouch in) +pace_crouch) ((get :aim in) +pace_aim) ((get :sprinting g) +pace_sprint) (:t +pace_walk))
-		speed (/ (* dt pace (wade (water-depth g))) (max +double_1 (flat-dist +double_0 +double_0 forward strafe)))
+		speed (/ (* pace (wade (water-depth g))) (max +double_1 (flat-dist +double_0 +double_0 forward strafe)))
 		s (sin (get :yaw g)) c (cos (get :yaw g)))
-	(bind '(x z) (list (get :x g) (get :z g)))
-	(bind '(x1 z1) (move-by g x z (* speed (+ (* s forward) (* c strafe))) (* speed (- (* s strafe) (* c forward)))
-		+runner (get :feet g)))
-	(def g :x x1 :z z1)
-	(footsteps g (flat-dist x z x1 z1)))
+	(def g :walking (or (/= forward +double_0) (/= strafe +double_0)))
+	;and as a shove carries them
+	(walk-go g (+ (get :push_x g) (* speed (+ (* s forward) (* c strafe))))
+		(+ (get :push_z g) (* speed (- (* s strafe) (* c forward))))))
 
-(defun push-step (g dt)
-	;a shove carries the runner, dying away, till something solid
-	(bind '(px pz x z) (list (get :push_x g) (get :push_z g) (get :x g) (get :z g)))
-	(when (> (+ (abs px) (abs pz)) (dbl 0.05))
-		(bind '(x1 z1) (move-by g x z (* dt px) (* dt pz) +runner (get :feet g)))
-		(defq left (if (< (+ (abs (- x1 x)) (abs (- z1 z))) (dbl 0.0001)) +double_0 (exp (* (dbl -2.2) dt))))
-		(def g :x x1 :z z1 :push_x (* px left) :push_z (* pz left))))
+(defun walked-step (g dt)
+	;the runner has gone on: what of it was steps, and a shove dying away,
+	;till something solid
+	(bind '(went px pz) (list (get :went g) (get :push_x g) (get :push_z g)))
+	(if (get :walking g) (footsteps g went))
+	(cond
+		((= (+ (abs px) (abs pz)) +double_0))
+		((or (< (+ (abs px) (abs pz)) (dbl 0.05)) (< went (dbl 0.0001))) (def g :push_x +double_0 :push_z +double_0))
+		(:t (defq left (exp (* (dbl -2.2) dt)))
+			(def g :push_x (* px left) :push_z (* pz left)))))
 
 (defun world-step (g dt)
 	;the clocks: the pools drained, the gate's leaf, a hull that mends when
 	;it has been calm a while, and what is shown for a time
-	(push-step g dt)
 	(defq wet (or (not (get :gate_open g)) (eql (get :finale g) :purge)))
 	(def g :water_level (approach (get :water_level g) (if wet +double_1 +double_0) (* dt (if wet (dbl 0.45) (dbl 0.28))))
 		:time (+ (get :time g) dt) :sector_time (+ (get :sector_time g) dt)
@@ -325,6 +326,8 @@
 	(panel-work g panel)
 	(arms-step g dt (and (get :fire in) (not (get :sprinting g))) (get :weapon in) (get :reload in))
 	(machines-step g dt)
+	(bodies-step g dt)
+	(walked-step g dt)
 	(pickups-take g)
 	(caches-take g)
 	(each (# (if (eql (get :status g) :playing) (%0 g dt)))

@@ -58,7 +58,9 @@
 
 (defun machine-copy (m)
 	; (machine-copy m) -> machine
-	(env-copy m +machine_buckets))
+	;as it is, but for the route it was on, it asks for its own
+	(def (defq c (env-copy m +machine_buckets)) :nav :nil :go_x :nil :go_z :nil)
+	c)
 
 (defun machine-alive? (m)
 	; (machine-alive? m) -> :nil | :t
@@ -95,9 +97,10 @@
 
 (defun game-copy (g)
 	; (game-copy g) -> game
-	;a game of its own, its machines too, so neither changes the other
+	;a game of its own, its machines too, so neither changes the other, and
+	;no world yet, solid.inc makes it one as it is wanted
 	(def (defq c (env-copy g +game_buckets)) :machines (map (const machine-copy) (get :machines g))
-		:events (list) :effects (list))
+		:events (list) :effects (list) :solid :nil :go_x :nil :go_z :nil)
 	c)
 
 (defun roll (g)

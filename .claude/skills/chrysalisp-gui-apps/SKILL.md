@@ -806,6 +806,22 @@ Key points:
 		counted: the sub-frames' jitter turns from frame to frame, so
 		with it off, or the nearest pair of several grabs.
 
+	*	A walker that steps up onto what is low, in a world of
+		`lib/physics`: give each fixed box a type by how high its top is,
+		and the walker a mask of those over its feet and a step,
+		`(. world :mask)` as its feet change; all the balls on one low
+		level, so what they meet is always beside them. Low Water's
+		`solid.inc` (2026-12-23).
+
+	*	A route's first node is the nearest, and may be behind: with
+		`nav-aim-follow` the path folds back on itself and what follows it
+		stands still where it aims at its own place. Skip that node if the
+		next can be gone straight to, a `:cast` of a ball as wide as it is,
+		and follow it on the map alone where the height is not the path's.
+		A test that a thing arrives in the end does not show it stuck on
+		the way: count those that would move and do not. Low Water's
+		`route.inc` (2026-12-23).
+
 	*	Two things at one depth are drawn the other way about by the GPU
 		and the nodes, where the pass has a depth buffer: what is laid
 		over another, words on a plate, is given a depth a little nearer

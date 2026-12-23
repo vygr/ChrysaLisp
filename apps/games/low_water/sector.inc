@@ -228,25 +228,6 @@
 	;is it out on the crest, with no ceiling
 	(= (get :theme s) +theme_storm))
 
-(defun sector-hatch (s kind)
-	; (sector-hatch s :exit | :start) -> (x z nx nz)
-	;where a hatch is on the wall nearest the sector's exit or its start,
-	;and the way out of that wall into the room
-	(defq key (if (eql kind :exit) :exit_hatch :start_hatch))
-	(unless (get key s)
-		(bind '(x z) (get kind s))
-		(defq walls (filter (# (>= (- (box-top %0) (second (first %0))) +double_2)) (get :walls s))
-			from (doubles x +double_1 z) best :nil)
-		(each (lambda ((dx dz))
-				(defq way (doubles dx +double_0 dz) d (reduce (lambda (d wall)
-					(ifn (box-ray from way wall d) d)) walls +double_4))
-				(and (< d +double_4) (or (not best) (< d (first best))) (setq best (list d dx dz))))
-			(const (list quote (list (list +double_0 +double_1) (list +double_0 +double_-1)
-				(list +double_1 +double_0) (list +double_-1 +double_0)))))
-		(bind '(d dx dz) best)
-		(def s key (list (+ x (* dx d)) (+ z (* dz d)) (neg dx) (neg dz))))
-	(get key s))
-
 ;module
-(export-symbols '(sector-make lock-sector-make sector-ceiling sector-piece sector-sky? sector-hatch))
+(export-symbols '(sector-make lock-sector-make sector-ceiling sector-piece sector-sky?))
 (env-pop)

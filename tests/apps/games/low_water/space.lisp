@@ -20,10 +20,6 @@
 (assert-true "one wider is over it" (box-over? (dbl 5.5) (dbl -8) (dbl 0.6) crate))
 (assert-true "touching is not over" (not (box-over? (dbl 5.5) (dbl -8) +double_1/2 crate)))
 
-(assert-eq "a way down the hall meets it 6 on" (dbl 6) (box-ray eye down crate (dbl 20)))
-(assert-eq "not if that is too far" :nil (box-ray eye down crate (dbl 5)))
-(assert-eq "nor looking the other way" :nil (box-ray eye (doubles +double_0 +double_0 +double_1) crate (dbl 20)))
-(assert-eq "nor over it" :nil (box-ray (doubles (dbl 4) (dbl 1.5) +double_0) down crate (dbl 20)))
 
 (assert-eq "up by no more than the change" +double_1 (approach +double_0 +double_5 +double_1))
 (assert-eq "and never past" +double_5 (approach (dbl 4.5) +double_5 +double_1))

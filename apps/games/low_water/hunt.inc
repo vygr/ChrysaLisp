@@ -12,6 +12,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./machine.inc")
+(import "./route.inc")
 (import "./water.inc")
 
 ;module
@@ -61,34 +62,48 @@
 	;a sway of its own, so those that close in spread out and flank
 	(sin (+ (* rate (get :time g)) (get :phase m))))
 
-(defun walk (g m dx dz radius &optional sound each_step speed)
-	; (walk g m dx dz radius [sound each_step speed])
-	;it goes so far, slower in the surge, and its steps are heard, one each
-	;so many seconds at the speed it goes
+(defun walk (g m vx vz &optional sound each_step)
+	; (walk g m vx vz [sound each_step])
+	;it would go so fast, slower in the surge, its steps heard, one each so
+	;many seconds, once it has, (bodies-step)
 	(defq drag (wade (get :flood g)))
-	(bind '(x z) (move-by g (get :x m) (get :z m) (* drag dx) (* drag dz) radius))
-	(defq moved (+ (abs (- x (get :x m))) (abs (- z (get :z m)))))
-	(def m :stride (+ (get :stride m) moved) :x x :z z)
-	(when (and sound (> moved (dbl 0.001)))
-		(def m :step_time (- (get :step_time m) (/ moved speed)))
-		(when (<= (get :step_time m) +double_0)
-			(def m :step_time each_step)
-			(cue g sound x z))))
+	(walk-go m (* drag vx) (* drag vz))
+	(def m :step_sound sound :step_each each_step :step_speed (flat-dist +double_0 +double_0 vx vz)))
 
-(defun walk-way (g m ux uz speed dt radius sound each_step)
-	(walk g m (* ux speed dt) (* uz speed dt) radius sound each_step speed))
+(defun walk-way (g m ux uz speed &optional sound each_step)
+	(walk g m (* ux speed) (* uz speed) sound each_step))
+
+(defun bodies-step (g dt)
+	; (bodies-step g dt)
+	;the runner and the machines moved on, each as it would go, and the
+	;steps of those that came any way heard
+	(defq going (filter (# (get :go_x %0)) (get :machines g)))
+	(walkers-step g dt)
+	(each (lambda (m)
+			(bind '(went sound) (list (get :went m) (get :step_sound m)))
+			(def m :stride (+ (get :stride m) went))
+			(when (and sound (> went (dbl 0.001)))
+				(def m :step_time (- (get :step_time m) (/ went (get :step_speed m))))
+				(when (<= (get :step_time m) +double_0)
+					(def m :step_time (get :step_each m))
+					(cue-at g m sound))))
+		going))
 
 (defun chase (g m dx dz far)
 	; (chase g m dx dz far) -> (ux uz)
-	;the way to the runner: straight, if there is nothing between, else to
-	;the next step of the way round, worked out again twice a second
+	;the way to the runner: straight, if there is room between for all of it,
+	;else along the way round, asked for again twice a second
+	(defq at (doubles (get :x m) +double_0 (get :z m)) to (doubles (get :x g) +double_0 (get :z g)))
 	(cond
-		((clear-line? g (get :x m) +double_1/2 (get :z m)) (list (/ dx far) (/ dz far)))
-		(:t (bind '(x z step) (list (get :x m) (get :z m) (get :step_to m)))
-			(when (or (not step) (<= (get :repath m) +double_0) (< (flat-dist2 x z (first step) (second step)) (dbl 0.04)))
-				(def m :repath +double_1/2 :step_to (setq step (path-step g x z (get :x g) (get :z g) (dbl 0.4)))))
-			(defq wx (- (first step) x) wz (- (second step) z) w (max (dbl 0.01) (flat-dist +double_0 +double_0 wx wz)))
-			(list (/ wx w) (/ wz w)))))
+		((clear-walk? g at to (. *widths* :find (get :kind m))) (list (/ dx far) (/ dz far)))
+		(:t (defq nav (get :nav m))
+			(unless nav (def m :nav (setq nav (route-make (get :kind m)))))
+			(when (or (<= (get :repath m) +double_0) (not (get :path nav)))
+				(def m :repath +double_1/2)
+				(route-ask nav g at to))
+			(bind '(x & z) (nums-sub (route-next nav at) at))
+			(defq w (max (dbl 0.01) (flat-dist +double_0 +double_0 x z)))
+			(list (/ x w) (/ z w)))))
 
 (defun weave (ux uz side)
 	; (weave ux uz side) -> (ux uz)
@@ -105,7 +120,7 @@
 (defun crawler-leap (g m dt)
 	;in the air, along where it locked on: it lands on the runner, or skids
 	;and is open for a moment
-	(walk g m (* (get :charge_x m) +pounce dt) (* (get :charge_z m) +pounce dt) (dbl 0.4))
+	(walk g m (* (get :charge_x m) +pounce) (* (get :charge_z m) +pounce))
 	(cond
 		((and (near? g (get :x m) (get :z m) (dbl 0.75)) (< (get :feet g) +pounce_most))
 			(mode-set m :recover (dbl 0.8) +double_2)
@@ -139,7 +154,7 @@
 			(when (<= (get :attack_time m) (dbl 0.6))
 				(bind '(ux uz) (chase g m dx dz far))
 				(bind '(ux uz) (weave ux uz (if (> far +double_2) (* (dbl 0.7) (wave-about g m (dbl 1.3))) +double_0)))
-				(walk-way g m ux uz +crawl dt (dbl 0.4) :crawler_step (dbl 0.33))))
+				(walk-way g m ux uz +crawl :crawler_step (dbl 0.33))))
 		((<= (get :attack_time m) +double_0)
 			(def m :attack_time (dbl 0.85))
 			(bite g m 20 +bite_most))))
@@ -168,12 +183,12 @@
 		(cond
 			((eql (get :mode m) :recover)
 				;hit and run, back out after a bite
-				(walk g m (* ux dt +scuttle_back) (* uz dt +scuttle_back) +double_1/4 :skitter_step (dbl 0.4) (neg +scuttle_back))
+				(walk-way g m ux uz +scuttle_back :skitter_step (dbl 0.4))
 				(if (<= (get :mode_time m) +double_0) (def m :mode :nil)))
 			((> far (dbl 0.7))
 				(when (<= (get :attack_time m) (dbl 0.4))
 					(bind '(ux uz) (weave ux uz (if (> far (dbl 1.6)) (* (dbl 1.6) (wave-about g m +double_5)) +double_0)))
-					(walk-way g m ux uz +scuttle dt +double_1/4 :skitter_step (dbl 0.4))))
+					(walk-way g m ux uz +scuttle :skitter_step (dbl 0.4))))
 			((<= (get :attack_time m) +double_0)
 				(mode-set m :recover (dbl 0.45) (dbl 1.1))
 				(bite g m 9 +bite_most)))))
@@ -204,13 +219,13 @@
 						(effect-at g m :windup))
 					((> far (dbl 1.4))
 						(bind '(ux uz) (chase g m dx dz far))
-						(walk-way g m ux uz +plod dt (dbl 0.55) :crawler_step +double_1/2)))))))
+						(walk-way g m ux uz +plod :crawler_step +double_1/2)))))))
 
 (defun eel-swim (g m ux uz speed dt)
 	;on along a way, but never out of deep water, its body where its head
 	;has been
 	(if (> (water-at g (+ (get :x m) (* ux speed dt)) (+ (get :z m) (* uz speed dt))) +eel_depth)
-		(walk g m (* ux speed dt) (* uz speed dt) (dbl 0.3)))
+		(walk-way g m ux uz speed))
 	(bind '(x z trail) (list (get :x m) (get :z m) (ifn (get :trail m) '())))
 	(if (or (empty? trail) (> (flat-dist2 x z (first (first trail)) (second (first trail))) +trail_gap2))
 		(def m :trail (slice (cat (list (list x z)) trail) 0 (min +trail_most (inc (length trail)))))))
@@ -252,14 +267,13 @@
 					(face m (cos a) (sin a))
 					(eel-swim g m (cos a) (sin a) +double_1 dt))))))
 
-(defun drone-circle (g m dt ux uz far)
+(defun drone-circle (g m ux uz far)
 	;round the runner some 6 m off, in and out, over what is low
 	(defq radial (if (> far (+ (dbl 6) (wave-about g m (dbl 0.7)))) +double_1 (dbl -0.8))
 		side (if (> (wave-about g m (dbl 0.4)) +double_0) +double_1 +double_-1)
 		vx (- (* radial ux) (* side uz)) vz (+ (* radial uz) (* side ux))
-		by (/ (* +drone_speed dt) (max (dbl 0.01) (flat-dist +double_0 +double_0 vx vz))))
-	(bind '(x z) (move-by g (get :x m) (get :z m) (* vx by) (* vz by) (dbl 0.35) +double_2))
-	(def m :x x :z z))
+		by (/ +drone_speed (max (dbl 0.01) (flat-dist +double_0 +double_0 vx vz))))
+	(walk-go m (* vx by) (* vz by)))
 
 (defun drone-step (g m dt dx dz far)
 	(if (< far (dbl 14)) (def m :alert :t))
@@ -280,7 +294,7 @@
 					(cue-at g m :drone_fire)
 					(effect g :bolt x (get :lift m) z (get :x g) (- (eye-height g) (dbl 0.2)) (get :z g))
 					(if seen (runner-damage g 6 x z))))
-			(:t (drone-circle g m dt (/ dx far) (/ dz far) far)
+			(:t (drone-circle g m (/ dx far) (/ dz far) far)
 				(when (and seen (< far (dbl 10)) (<= (get :attack_time m) +double_0))
 					(mode-set m :windup (dbl 0.65))
 					(def m :charge_x (get :x g) :charge_z (get :z g))
@@ -297,10 +311,11 @@
 	(if (>= (rig-phase m) 2) (list (get :angle m) (+ (get :angle m) +double_pi)) (list (get :angle m))))
 
 (defun beam-open? (g m dx dz far)
-	;is there nothing solid between, but the rig's own body
+	;is there nothing solid between, looked for from the runner's end, but
+	;the rig's own body
 	(bind '(x z) (list (get :x m) (get :z m)))
-	(defq from (doubles x +beam_up z) way (doubles (/ dx far) +double_0 (/ dz far)))
-	(notany (# (and (not (box-over? x z +double_0 %0)) (box-ray from way %0 far))) (solids g)))
+	(defq hit (line-meets g (doubles (get :x g) +beam_up (get :z g)) (doubles (/ dx (neg far)) +double_0 (/ dz (neg far))) far))
+	(or (not hit) (box-over? x z +double_0 (first hit))))
 
 (defun rig-cut (g m was by dx dz far)
 	;a beam that came round past the runner cuts, one who has not jumped it
@@ -405,5 +420,5 @@
 		(get :machines g)))
 
 ;module
-(export-symbols '(*machine_steps* turn-toward rig-phase rig-beams machine-step machines-step))
+(export-symbols '(*machine_steps* turn-toward rig-phase rig-beams machine-step machines-step bodies-step))
 (env-pop)

@@ -69,10 +69,6 @@
 	(bind '((x0 & z0) (x1 & z1) &ignore) box)
 	(and (< (- x0 radius) x (+ x1 radius)) (< (- z0 radius) z (+ z1 radius))))
 
-(defun box-ray (from way box most)
-	; (box-ray from way box most) -> :nil | along
-	(ray-box from way (first box) (second box) most))
-
 (defun approach (val target change)
 	; (approach val target change) -> val
 	;moved toward a target by no more than change
@@ -98,5 +94,5 @@
 	(sqrt (flat-dist2 x z x1 z1)))
 
 ;module
-(export-symbols '(box-make box-top box-over? box-ray approach turn-wrap heading flat-dist2 flat-dist))
+(export-symbols '(box-make box-top box-over? approach turn-wrap heading flat-dist2 flat-dist))
 (env-pop)
