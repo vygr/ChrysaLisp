@@ -293,8 +293,9 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   seen slantwise, the less the muddier. A shot meets the ground as it is drawn,
   where it rises and falls, if that is nearer than any building. It meets a
   building far off as it meets one near, though only those near are objects of
-  the world: the masses of the blocks it passes over, out to its 600 m,
-  `(far-aim)`, some 0.2 ms a shot. A building opened is met by its walls, slabs
+  the world: each thing in what it is part of, `city_solids.inc`, the city of
+  its blocks, a block of its buildings, a building of its boxes, so it asks a
+  block nothing till it goes through it, out to its 600 m, 0.03 ms a shot. A building opened is met by its walls, slabs
   and panels as they are drawn, `(wreck-stood-aim)`, not the boxes round a
   storey or a bay, and a shed by its walls and the slopes of its roof. A
   building not yet broken breaks as one near does. A shot goes off on what it

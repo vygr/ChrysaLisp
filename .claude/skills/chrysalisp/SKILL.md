@@ -685,6 +685,21 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	parts plugins, `docs/lisp/nav.md`. A pilot, a fish, a craft is a Nav,
 	not its own steering code.
 
+*	**A Big Thing of Many Parts Is One Bound to What It Is In,** its parts
+	in a space of their own, in its own frame, and so on down: world,
+	ship, section, solid. The grid of a `Collide` is for the many small
+	things of one space; a body of more than half a cell is on a list met
+	with all, so never put a ship's sections or a city's buildings side by
+	side in one. One test then turns down all of it, and it is moved, or
+	turned, by the one placing. `(Hulls)` in `(Hulls)`,
+	`lib/physics/hull.inc`, is that for what a line or a place meets,
+	Fleet's `hulls.inc` and Armour's `city_solids.inc`; Fleet's
+	`shove.inc` that for things that knock. Never keep or work out bounds
+	beside the physics: a body in it has its box, kept as it moves, asked
+	by `(:aabb)` `(:aabb_owner)`; Fleet's field remade every section's
+	each frame, 7.5 ms, 2026-12-23. A long line is looked for by a thin box
+	along it, not the box square to the axes it is in, six times slower.
+
 *	**Physics utilities,** `lib/physics/`, each of use on its own, and
 	`Physics` over them, `world.inc`, `docs/lisp/physics.md`, the one
 	world an app with things in it stands on: Flight, Space and Water do,

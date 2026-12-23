@@ -129,3 +129,10 @@
 		(. th_turning :place th_r (th_model +double_0 a))
 		(. th_turning :meet (doubles (* +th_100 (cos a)) (* +th_100 (sin a)) +th_50) (th-at 0 0 -100)))
 	(map! (const !) '() 0 16)))
+;a thing of boxes alone is met as they are, by (hull-boxes), one of them
+;turned an eighth about z: from outside, each side, past it and through a gap
+(defq th_boxes (Hull :nil :nil (hull-boxes (list (list (th-at 0 0 0) (th-at 1 2 3)) (list (th-at 10 0 0) (th-at 2 2 2) (quat-axis-angle (th-at 0 0 1) (/ +double_hpi +double_2))))))
+	th_drop (lambda (x) (if (defq t (. th_boxes :meet (th-at x 20 0) (th-at 0 -40 0))) (n2i (* t +th_1000)) -1)))
+(assert-list-eq "boxes met where they are" '(450 -1 429 -1) (map th_drop '(0 5 10 14)))
+(assert-list-eq "bounded by them all" '(-1 -2 -3) (progn (bind '(mid & (& hx hy hz)) (. th_boxes :shape)) (map (const n2i) (nums-sub mid (doubles hx (min hy +double_2) hz)))))
+(assert-true "a long line meets what a short one does" (th-near? (nums-scale (th-at 1 0 0) (* +th_1000 (. th_boxes :meet (th-at 0 500 0) (th-at 0 -1000 0)))) (th-at 498 0 0)))

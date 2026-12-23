@@ -1898,6 +1898,9 @@ shoves, not a solver; what two things do as they meet is the app's.
 		takes to make a `Hull`, lists and arrays an app can keep and give
 		back as `baked`
 
+	*	`(hull-boxes ((mid half [turn]) ...)) -> (shape shapes planes)`, the
+		`baked` of a thing that is only boxes, nothing to work out
+
 	*	`(. hulls :put hull model [round]) -> id`, of a `Hull`, or of other
 		`Hulls`, a thing of many, one bound to what it is in; `round`, one
 		that turns about its z, bounded however it is turned

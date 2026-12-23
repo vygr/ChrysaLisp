@@ -25,6 +25,7 @@
 (import "./buildings.inc")
 (import "./jobs.inc")
 (import "./city_wreck.inc")
+(import "./city_solids.inc")
 (import "./damage.inc")
 (import "./trees.inc")
 (import "./units.inc")
@@ -319,7 +320,7 @@
 	;each block's masses and its buildings' numbers as a shot looks for
 	;them, (block-masses), and how far a shot looks on at a time, under a
 	;block's corner past its roads
-	block_masses (Fmap 101) +aim_step (n2d 16)
+	block_masses (Fmap 101) solids :nil
 	;the near buildings, each an object drawn as its leaves of the library,
 	;leaves.inc: their shaders, as seen and in the light's maps; each
 	;object's leaves, (keys counts insts) by its key, (object-key); each
@@ -897,6 +898,18 @@
 		(setq dust_specks (* +dust_specks share) dust_least (max 1 (n2i (* (const (n2d +dust_least)) share))) glass_most shards)
 		(if wreck (. wreck :effects near most))))
 
+(defun block-solids (b)
+	; (block-solids b) -> ((n id boxes) ...)
+	;block b's buildings not broken, each its place in it, its number and
+	;its boxes, (. wreck :whole_boxes), so one far off, not an object of the
+	;world, is hit as one near is, (City-solids)
+	(bind '(ms ids) (block-masses b))
+	(reduce (lambda (out id)
+			(defq boxes (reduce (# (if (= (elem-get %1 +box_id) id) (cat %0 (. wreck :whole_boxes %1)) %0)) ms (list)))
+			(unless (or (. wreck :live? id) (empty? boxes)) (push out (list (!) id (map (# (slice %0 0 3)) boxes))))
+			out)
+		ids (list)))
+
 (defun city-set (new_name)
 	;the city of a name: its seed and plan, the tiles it has none of yet,
 	;numbers of their own, the last's let go of, and a farm to make them,
@@ -918,7 +931,8 @@
 	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed) block_masses (Fmap 101)
 		city_pic (city-map) waves (apply (const doubles) (elem-get plan +plan_waves)))
 	;the wreck of this plan, so made after it
-	(setq wreck (City-wreck plan render box_files wreck_ids (first leaf_files) (const leaf-mesh)) wreck_ids (+ wreck_ids +wreck_meshes))
+	(setq wreck (City-wreck plan render box_files wreck_ids (first leaf_files) (const leaf-mesh)) wreck_ids (+ wreck_ids +wreck_meshes)
+		solids (City-solids block-solids))
 	;its rubble kept in view as far as the buildings round are drawn in
 	;full, the middle of the blocks +object_near either way, a block and
 	;a half
@@ -1095,40 +1109,16 @@
 				(if due_near (list (list "near" +near_texels +near_texels :front (sun-casts near hole :t))) '())
 				(list (list "close" +close_texels +close_texels :front (sun-casts close hole :t)))))))
 
-(defun far-aim (eye way far)
-	; (far-aim eye way far) -> :nil | (along (b n id))
-	;the first building not broken a way from the eye meets before far,
-	;of the masses of the blocks it passes over, so one far off, not an
-	;object of the world, is hit as one near is, by the same boxes,
-	;(. wreck :whole_boxes)
-	(defq best :nil seen (list) s +double_0)
-	(while (and (< s far) (or (not best) (< s (+ (first best) +block))))
-		(defq x (+ (first eye) (* (first way) s)) z (+ (third eye) (* (third way) s))
-			bi (n2i (floor (/ (+ x +city_half) +block))) bj (n2i (floor (/ (+ z +city_half) +block))) b (+ bi (* bj +blocks)))
-		(when (and (< -1 bi +blocks) (< -1 bj +blocks) (not (find b seen)))
-			(push seen b)
-			(bind '(ms ids) (block-masses b))
-			(each (lambda (m)
-					(defq id (elem-get m +box_id))
-					(unless (. wreck :live? id)
-						(each (lambda ((mid half turn &ignore))
-								(if (defq a (wreck-turned-aim eye way mid turn half (if best (first best) far)))
-									(setq best (list a (list b (find id ids) id)))))
-							(. wreck :whole_boxes m))))
-				ms))
-		(setq s (+ s +aim_step)))
-	best)
-
 (defun aim-at (eye way &optional past far)
 	; (aim-at eye way [past far]) -> :nil | (along whole)
 	;how far along a way from the eye the first object of the world it
 	;meets is, and if a building whole, (b n id), (. wreck :aim), or one
-	;not an object of the world, far off, (far-aim), or the ground itself
+	;not an object of the world, far off, (. solids :meet), or the ground itself
 	;if that is nearer, found again where it was last thought to be, as it
 	;rises and falls, (city-height); past the small in the air if asked, and no further than
 	;far, +aim_far if not given
 	(setd far +aim_far)
-	(defq hit (. wreck :aim eye way far past) down (neg (second way)) whole (far-aim eye way (if hit (first hit) far)))
+	(defq hit (. wreck :aim eye way far past) down (neg (second way)) whole (. solids :meet eye way (if hit (first hit) far)))
 	(if whole (setq hit whole))
 	(when (> down +double_0)
 		(defq along (/ (- (second eye) (city-height plan (first eye) (third eye))) down))
@@ -1664,6 +1654,7 @@
 		((str? got) (elem-set coming +come_got (leaf-tree got)))
 		(:t (defq t (- k +tree_job) b (/ t +tree_block) n (% t +tree_block) bi (% b +blocks) bj (/ b +blocks))
 			(. wreck :unwhole id b n)
+			(. solids :gone b id)
 			(. wreck :make-tree ms got)
 			(push broken (list id b n))
 			(when (defq drawn (elem-get nears b))
