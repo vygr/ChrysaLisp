@@ -777,7 +777,11 @@ Key points:
 		it, so what is kept is not said; then `(hold-done)`, and the
 		canvas has no pixmap from there. The GUI shows it only as the
 		app sleeps, which `(hold-say)` does. Fleet took 6.7 s to a
-		window with nothing kept.
+		window with nothing kept. One that is to draw another thing, a
+		new name typed, notes it at the event, and makes it in
+		`(next-frame)`, the render not busy, between `(hold-again)` and
+		`(hold-done)`: what is made is said, and if all was kept its
+		last frame stays.
 
 	*	An app that reads the keys itself, a game's held keys, asks
 		`(. *window* :typing msg)` first: a key typed in a text field is

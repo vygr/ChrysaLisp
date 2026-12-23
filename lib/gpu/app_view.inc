@@ -111,6 +111,14 @@
 		(:set_linear 0.0 top 0.0 foot *hold_chrome*)
 		(:fpoly x y +winding_none_zero paths)))
 
+(defun hold-canvas ()
+	; (hold-canvas) -> canvas
+	;one with a pixmap, to say what is being made on, (hold-say), the size
+	;there is, black
+	(bind '(w h) size)
+	(.-> (Canvas w h 1 +canvas_flag_antialias) (:set_flags +view_flag_opaque +view_flag_opaque)
+		(:fill +argb_black) (:swap +swap_write)))
+
 (defun hold-show (what)
 	; (hold-show what)
 	;the app's name on the view, over stars, who it is by under it, and
@@ -134,8 +142,15 @@
 	;the view, before there is a frame to show, says what is being made,
 	;and to wait, under the app's name, (hold-show). Said in what
 	;makes a thing, so not at all if that was kept, (cache-made). Nothing
-	;once the canvas has no pixmap, (hold-done), nor again within a tenth
-	;of a second, as each waits for the GUI
+	;once the canvas has no pixmap, (hold-done), but after (hold-again),
+	;when one that has goes on show in place of it; nor again within a
+	;tenth of a second, as each waits for the GUI
+	(when (get :hold_again *window*)
+		(setq shown *canvas* *canvas* (hold-canvas))
+		(def *canvas* :said_at 0 :opened_at 0)
+		(def *window* :hold_again :nil)
+		(. render :canvas *canvas*)
+		(show-canvas))
 	(when (and (getf *canvas* +canvas_pixmap 0) (> (- (pii-time) (get :said_at *canvas*)) +hold_least))
 		(hold-show what)
 		(def *canvas* :said_at (pii-time))))
@@ -143,26 +158,38 @@
 (defun hold-open (name by sizes at)
 	; (hold-open name by sizes at)
 	;the window opened, the view the size of sizes at, the app's name on
-	;it and who it is by, or :nil, before what the app draws is made, so there is something to see at once: its
-	;canvas has a pixmap for (hold-say), till (hold-done). To be called
-	;before the render is made, of this canvas
+	;it and who it is by, or :nil, before what the app draws is made, so
+	;there is something to see at once: its canvas has a pixmap for
+	;(hold-say), till (hold-done). To be called before the render is made,
+	;of this canvas
 	(set-zoom sizes at)
-	(bind '(w h) want)
-	(setq shown *canvas* size want *canvas* (.-> (Canvas w h 1 +canvas_flag_antialias) (:set_flags +view_flag_opaque +view_flag_opaque)
-		(:fill +argb_black) (:swap +swap_write)))
-	(def *canvas* :hold_name name :hold_by by :said_at 0 :opened_at (pii-time))
+	(setq shown *canvas* size want *canvas* (hold-canvas))
+	;the window's, as its canvas is another with each size of it
+	(def *window* :hold_name name :hold_by by :hold_again :nil)
+	(def *canvas* :said_at 0 :opened_at (pii-time))
 	(show-canvas)
 	(. *window* :open)
 	(hold-show :nil))
+
+(defun hold-again ()
+	; (hold-again)
+	;an app that is running may have more to make, as what it draws is to be
+	;another thing: till (hold-done), what (hold-say) says is on show in
+	;place of its last frame, if anything is. To be called between frames,
+	;the render not busy, and no canvas waiting to be shown
+	(def *window* :hold_again :t))
 
 (defun hold-done ()
 	; (hold-done)
 	;all is made, and the name has been up +hold_name_least, however soon
 	;it was made: the canvas lets go of its pixmap, what it said still on
 	;show, its texture, till the first frame of the render's takes its
-	;place, and it is only ever shown from then on, as (make-canvas)'s
-	(if (> (defq left (- (+ (get :opened_at *canvas*) +hold_name_least) (pii-time))) 0) (task-sleep left))
-	(. *canvas* :free))
+	;place, and it is only ever shown from then on, as (make-canvas)'s.
+	;Nothing if it has none, as nothing was said after (hold-again)
+	(def *window* :hold_again :nil)
+	(when (getf *canvas* +canvas_pixmap 0)
+		(if (> (defq left (- (+ (get :opened_at *canvas*) +hold_name_least) (pii-time))) 0) (task-sleep left))
+		(. *canvas* :free)))
 
 (defun frame-pace (took cpu)
 	; (frame-pace took cpu) -> us
@@ -213,6 +240,6 @@
 
 ;module
 (export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
-	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least *hold_chrome* *hold_edge* hold-line hold-chrome hold-show hold-say hold-open hold-done
+	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least *hold_chrome* *hold_edge* hold-line hold-chrome hold-canvas hold-show hold-say hold-open hold-again hold-done
 	frame-pace frame-due? frame-tick view-stick music-show music-flip))
 (env-pop)

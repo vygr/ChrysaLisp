@@ -10,6 +10,7 @@
 (defclass Av-render () :nil
 	(def this :kind :gpu :out :nil :took 700 :ticks 0)
 	(defmethod :busy () (get :out this))
+	(defmethod :canvas (canvas) (def this :on canvas) this)
 	(defmethod :tick () (def this :ticks (inc (get :ticks this))) this))
 (defclass Av-ladder () :nil
 	(defmethod :frame (cpu gpu) (def this :told (list cpu gpu)) this))
@@ -74,7 +75,9 @@
 
 ;the view before there is a frame: a canvas with a pixmap, drawn on, till
 ;all is made
-(defq *canvas* (Canvas 320 180 1) size '(320 180))
+(defq *window* (Window) *backdrop* (Backdrop) *canvas* (Canvas 320 180 1) size '(320 180) want size shown :nil)
+(. *window* :add_child (. *backdrop* :add_child *canvas*))
+(def *window* :border 0 :shadow 0 :paper +argb_black :hold_again :nil)
 (def *canvas* :hold_name "Av" :hold_by :nil :said_at 0)
 (. *canvas* :fill +argb_black)
 (defun av-pixels ()
@@ -110,3 +113,24 @@
 (def *canvas* :said_at 0)
 (hold-say "nothing")
 (assert-eq "and says no more" 0 (get :said_at *canvas*))
+
+;running, it may have more to make
+(defq av_last *canvas*)
+(def *window* :hold_name "Av" :hold_by "By us")
+(hold-again)
+(hold-done)
+(assert-true "nothing made, its last frame stays" (eql *canvas* av_last))
+(hold-say "nothing")
+(assert-true "nor is there more to say after" (eql *canvas* av_last))
+(hold-again)
+(hold-say "more")
+(assert-true "something made, a canvas to say it on" (and (nql *canvas* av_last) (getf *canvas* +canvas_pixmap 0)))
+(assert-true "the render's from then on" (eql (get :on render) *canvas*))
+(assert-true "on show, the last gone" (and (not shown) (= (length (. *backdrop* :children)) 1) (eql (first (. *backdrop* :children)) *canvas*)))
+(assert-list-eq "the size there is" size (slice (. *canvas* :get_bounds) 2 4))
+(def *canvas* :said_at 0)
+(hold-say "another thing")
+(assert-true "as at its start, the name of the app its own" (nql (av-pixels) av_black))
+(setq av_from (pii-time))
+(hold-done)
+(assert-true "all made, no wait and no pixmap" (and (< (- (pii-time) av_from) 100000) (not (getf *canvas* +canvas_pixmap 0))))

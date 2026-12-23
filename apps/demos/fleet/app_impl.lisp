@@ -566,6 +566,8 @@
 	select :nil id :t render :nil frames 0 since (pii-time) frame_last (pii-time)
 	given 0 frame_took 0 due 0
 	want +small size +small shown :nil zoom 0
+	;a battle's name typed, till it is the one there is, (next-frame)
+	name_next :nil
 	;the ladders, the CPU's with no rungs of its own yet, the GPU's the
 	;sub-frames', and how many there are
 	sub_frames 1 ladder :nil +rate_least 28 +rate_most 50
@@ -3637,6 +3639,12 @@
 	(unless (. render :busy)
 		(defq start (pii-time))
 		(if shown (show-canvas))
+		;a name typed, the battle of it, what is made for it said
+		(when name_next
+			(hold-again)
+			(name-set name_next)
+			(hold-done)
+			(setq name_next :nil start (pii-time)))
 		(new-canvas)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))
@@ -3749,9 +3757,9 @@
 					;the GUI resized, the size it is set to fitted again, (view-room)
 					((= id +event_layout) (set-zoom +sizes zoom))
 					((= id +event_name)
-						;a name, the battle of it from its start
+						;a name, the battle of it from its start, at the next frame
 						(defq typed (get :clear_text *name*))
-						(if (nempty? (rnd-name-key typed)) (name-set typed)))
+						(if (nempty? (rnd-name-key typed)) (setq name_next typed)))
 					((= id +event_fly)
 						;held or let go, and the place kept at once
 						(setq flying (not flying))

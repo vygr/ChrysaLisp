@@ -2696,10 +2696,11 @@ goes round, and stock shapes.
 
 	*	`(view-stick msg) -> (x y)`, `(music-show)`, `(music-flip)`
 
-	*	`(hold-open name by sizes at)`, `(hold-say what)`, `(hold-done)`: the
-		window opened before what it draws is made, its view saying the app's
-		name and who it is by over stars, a second and a half at the least,
-		and what is being made
+	*	`(hold-open name by sizes at)`, `(hold-say what)`, `(hold-again)`,
+		`(hold-done)`: the window opened what it draws is made, its view saying the
+		app's name and who it is by over stars, a second and a half at the
+		least, and what is being made; and again, `(hold-again)`, running,
+		in place of its last frame, if there is more to make
 
 *	**`stars-view`**: Stars drawn on a canvas, `lib/gpu/star.inc`, faint,
 	middling and bright with four spikes, the ones of the sky's map; a view
