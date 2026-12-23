@@ -35,8 +35,8 @@ their compartments, and what is hit opens there and shows what is inside.
   for another, of the same ship if it can, and what is left of the one it
   leaves falls in to it, as does the last one's as it ends and goes off. It
   grows and cools as it eats. What comes is the bigger
-  the further off it is: leaves by it, then bays of wall and floor, slabs of a
-  storey, and a whole deck, each torn finer as it is drawn in. All it can not
+  the further off it is: leaves only at its edge, then bays of wall and floor,
+  slabs of a storey, and past those a whole deck, each torn finer as it is drawn in. All it can not
   eat is a fighter's pod, and all it can not go through the station's spindle
   and its hub. The stalk is exotic matter: it goes through that as if it is
   not there, and neither is changed.

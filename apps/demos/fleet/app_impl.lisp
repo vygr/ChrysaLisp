@@ -65,6 +65,13 @@
 (enums +flash 0
 	(enum at born life bright colour))
 
+;a bolt for show, a battery's or a fighter's, which breaks nothing: where
+;it was fired from, its way as far as it goes in a second, when, how
+;wide, its colour, its side, :nil a battery's, when it is next to look
+;ahead of it, and what it saw, (at when), (show-look)
+(enums +show 0
+	(enum from vel born wide colour side look_at met))
+
 ;the meshes by their numbers: the sky, the puffs, the bolts, the
 ;missiles, the shards and hot streaks of a hit's sparks, the bars, the
 ;glows, the discs of exhaust, the stalk, the station's parts,
@@ -131,6 +138,8 @@
 	+mates_colour (doubles +double_1 (n2d 0.85) (n2d 0.15)) +raiders_colour (doubles (n2d 0.15) +double_1 (n2d 0.2))
 	;how long a battery's bolt flies before it may hit, clear of its ship
 	+foe_clear (n2d 0.2)
+	;how far ahead a bolt for show looks at once, seconds
+	+show_look +double_1/10
 	+bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +bolt_bright (n2d 2.5)
 	;a missile, Armour's but straight: how fast, how long till it goes off,
 	;how long and wide, how fast it spins, its colour, how bright its motor
@@ -183,7 +192,7 @@
 	;what of a section is falling in to it: how fast, how many things of
 	;it a frame, and how many of a wreck may be loose for more to be
 	hole_crush (list) +crush_fast (n2d 60) +crush_few 40 +crush_room 180
-	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_patches (n2d 1.2) +hole_storeys (n2d 1.6) +hole_torn (n2d 0.7) +hole_ring +double_3 +hole_half (n2d 6.5) +hole_pixels +double_3
+	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_skin +double_2 +hole_patches (n2d 1.2) +hole_storeys +double_2 +hole_slabs 4 +hole_torn (n2d 0.7) +hole_ring +double_3 +hole_half (n2d 6.5) +hole_pixels +double_3
 	+hole_bright (n2d 14) +hole_light (doubles (n2d 0.7) (n2d 0.82) +double_1) +hole_fizz 5
 	+charge_file "media/sounds/weapons/charge.wav" charge_sound :nil +hole_file "media/sounds/energy/big_energy_5.wav" hole_sound :nil
 	+hole_long (n2d 8.7) +hole_loud (n2d 0.8) hole_next +double_0 +hole_files `'("lib/gpu/shaders/part_reversed_vertex.shader" ,(cat *app_root* "hole.shader"))
@@ -982,21 +991,21 @@
 	;where it was, for what it cuts off
 	(setq isle_blast at))
 
-(defun wrecks-hit (from way far)
-	; (wrecks-hit from way far) -> :nil | along
+(defun wrecks-hit (from way far &optional show)
+	; (wrecks-hit from way far [show]) -> :nil | along
 	;how far along a way a turret is first met, (turret-aim), or what is
 	;left of what was hit before, by its leaves, (. hull :aim), no further
-	;than far
+	;than far; for show, no turret, and only what it is near
 	(defq along :nil)
 	(each (lambda (n)
 			(defq frame (elem-get wreck_frames n) p (frame-in from frame))
 			;what is loose of it is wherever it has gone, a fighter's anywhere
-			(when (or (nempty? (get :moving (elem-get wrecks n))) (design-near? (vessel-design n) p (+ far +wrecks_far)))
+			(when (or (and (not show) (nempty? (get :moving (elem-get wrecks n)))) (design-near? (vessel-design n) p (+ far +wrecks_far)))
 				(when (defq hit (. (elem-get wrecks n) :aim p (quat-vec3-rot (quat-conj (second frame)) way) far))
 					(setq along (first hit) far along))))
 		wrecks_hit)
-	(turrets-each from far (lambda (n row b host)
-		(if (defq hit (turret-aim (elem-get b +battery_type) (battery-places b host) from way far)) (setq along hit far hit))))
+	(unless show (turrets-each from far (lambda (n row b host)
+		(if (defq hit (turret-aim (elem-get b +battery_type) (battery-places b host) from way far)) (setq along hit far hit)))))
 	along)
 
 (defun dust-puff (mid vel size n seconds)
@@ -1213,8 +1222,8 @@
 	(. hulls :whole)
 	(setq ring (. (. (Section-wreck render +section_files ring_ids +mesh_hull ring_bases) :shots +bolt_reach) :build) ring_hit (list)))
 
-(defun station-hit (from to)
-	; (station-hit from to) -> :nil | at
+(defun station-hit (from to &optional show)
+	; (station-hit from to [show]) -> :nil | at
 	;where a shot flown from from to to this frame first meets the stalk,
 	;the station or a ship docked, (. hulls :meet), what is left of a
 	;section of the ring hit before, (ring-hit), or of a ship's hull
@@ -1224,7 +1233,7 @@
 	(defq way (nums-sub to from) far (vec-length way))
 	(when (> far +double_0)
 		(defq met (. hulls :meet (quat-vec3-rot station_back from) (quat-vec3-rot station_back way) (* seconds_now +ring_turn))
-			left (ring-hit from to) ship (wrecks-hit from (nums-scale way (/ +double_1 far)) (if met (* far met) far)))
+			left (ring-hit from to) ship (wrecks-hit from (nums-scale way (/ +double_1 far)) (if met (* far met) far) show))
 		(if ship (setq met (/ ship far)))
 		(cond
 			((and left (or (not met) (< (first left) met))) (second left))
@@ -1240,17 +1249,35 @@
 			(max (- v most) (min (+ v most) a)))
 		vel asked))))
 
+(defun craft-met (from to side)
+	; (craft-met from to side) -> :nil | (at fighter)
+	;where a shot of a side, +side, flown from from to to first meets a
+	;fighter it may hit, and that one
+	(defq way (nums-sub to from) far (vec-length way))
+	(and fighters (> far +double_0)
+		(defq hit (. fighters :aim from (setq way (nums-scale way (/ +double_1 far))) far side))
+		(list (nums-add from (nums-scale way (first hit))) (second hit))))
+
 (defun shot-met (from to side)
 	; (shot-met from to side) -> :nil | (at fighter)
 	;where a shot of a side, +side, flown from from to to first meets
 	;anything, (station-hit), or a fighter it may hit, that one, :nil if
 	;it is what stands
-	(defq at (station-hit from to) way (nums-sub to from) far (vec-length way))
-	(cond
-		((and fighters (> far +double_0)
-				(defq hit (. fighters :aim from (setq way (nums-scale way (/ +double_1 far))) (if at (vec-dist at from) far) side)))
-			(list (nums-add from (nums-scale way (first hit))) (second hit)))
-		(at (list at :nil))))
+	(defq at (station-hit from to))
+	(ifn (craft-met from (ifn at to) side) (if at (list at :nil))))
+
+(defun show-look (shot t)
+	; (show-look shot t) -> :nil | at
+	;where a bolt for show, t seconds since it was fired, has met what
+	;stands. It breaks nothing, so it looks but once each +show_look, as
+	;far ahead as it goes till the next, and goes off there once it has
+	;come that far
+	(bind '(from vel &ignore) shot)
+	(when (>= t (elem-get shot +show_look_at))
+		(defq a (nums-add from (nums-scale vel t)) at (station-hit a (nums-add a (nums-scale vel +show_look)) :t))
+		(elem-set shot +show_look_at (+ t +show_look))
+		(elem-set shot +show_met (if at (list at (+ t (/ (vec-dist at a) (vec-length vel)))))))
+	(and (defq met (elem-get shot +show_met)) (>= t (second met)) (first met)))
 
 (defun keep-out (dt)
 	; (keep-out dt)
@@ -1625,19 +1652,26 @@
 
 (defun hole-bite (at reach seconds)
 	; (hole-bite at reach seconds)
-	;what of the ships, the ring and the fighters is by the bomb broken, in
-	;parts, as a bolt breaks it, however far it reaches
-	;and past that torn off whole, patches of its storeys, then a storey,
-	;(. wreck :tear)
-	(each (# (. (elem-get wrecks %0) :shots reach)) wrecks_hit)
-	(wrecks-blast at reach)
+	;what of the ships, the ring and the fighters is by the bomb broken by
+	;how far from it it is, so what is loose is few and big till it is near:
+	;in its parts, as a bolt breaks it, only what is at its edge, by
+	;+hole_skin; past that torn off whole, patches of the storeys, as far as
+	;the bite reaches and a little more, then a storey, (. wreck :tear),
+	;each torn finer as it comes, (. wreck :swallow). A ship's section that
+	;far off is hit from then on, or its skin is met where it was torn
+	(defq near (+ (get :size hole) +hole_skin) mid (* reach +hole_patches) far (* reach +hole_storeys))
+	(each (# (. (elem-get wrecks %0) :shots near)) wrecks_hit)
+	(wrecks-blast at near)
 	(each (# (. (elem-get wrecks %0) :shots +bolt_reach)) wrecks_hit)
-	(. ring :shots reach)
-	(ring-blast at reach)
+	(. ring :shots near)
+	(ring-blast at near)
 	(. ring :shots +bolt_reach)
-	(defq mid (* reach +hole_patches) far (* reach +hole_storeys))
-	(each (# (. (elem-get wrecks %0) :tear (frame-in at (elem-get wreck_frames %0)) reach mid far 1)) wrecks_hit)
-	(if (nempty? ring_hit) (. ring :tear (section-frame at station_frame (* seconds_now +ring_turn)) reach mid far 1))
+	(each (lambda (n)
+			(defq wreck (elem-get wrecks n) p (frame-in at (elem-get wreck_frames n)))
+			(if (< n (length vessels)) (each (# (section-open n %0)) (. wreck :reached p far)))
+			(. wreck :tear p near mid far +hole_slabs))
+		wrecks_hit)
+	(if (nempty? ring_hit) (. ring :tear (section-frame at station_frame (* seconds_now +ring_turn)) near mid far +hole_slabs))
 	(if fighters (craft-blast at seconds)))
 
 (defun hole-crush (at)
@@ -1767,7 +1801,7 @@
 	(. fighters :squadrons seconds craft-from)
 	(each (lambda ((from vel fighter))
 			(defq side (get :side fighter))
-			(push foe_bolts (list from vel seconds +craft_bolt (if (= side +side_ours) +mates_colour +raiders_colour) side))
+			(push foe_bolts (list from vel seconds +craft_bolt (if (= side +side_ours) +mates_colour +raiders_colour) side +double_0 :nil))
 			(bind '(heard pan) (heard-at from +foe_heard))
 			(sfx-play foe_sound :volume (* heard +foe_loud +double_1/2) :pan pan))
 		(. fighters :step dt seconds eye (fly-way) station-near))
@@ -1809,7 +1843,8 @@
 						(if fighter (craft-hit fighter at vel seconds +bolt_colour) (bolt-hit at vel seconds +bolt_colour :t)) :nil)
 					(:t)))
 			bolts)
-		foe_bolts (filter (lambda ((from vel born _ colour side))
+		foe_bolts (filter (lambda (shot)
+				(bind '(from vel born & colour side &ignore) shot)
 				(defq t (- seconds born) clear_at (if side +double_0 +foe_clear) was (nums-add from (nums-scale vel (max clear_at (- t dt)))) to (nums-add from (nums-scale vel t)))
 				(cond
 					((>= t (if side +craft_bolt_life +foe_life)) :nil)
@@ -1819,10 +1854,10 @@
 						(push flashes (list (nums-add eye (nums-scale (vec-norm (nums-sub was eye)) +fighter_shield)) seconds +spark_life
 							+spark_bright colour))
 						(hit-heard eye :t seconds) :nil)
-					((and side (defq met (shot-met was to side)))
+					((and side (defq met (craft-met was to side)))
 						(bind '(at fighter) met)
-						(if fighter (craft-hit fighter at vel seconds colour) (bolt-hit at vel seconds colour :nil)) :nil)
-					((and (not side) (defq at (station-hit was to))) (bolt-hit at vel seconds colour :nil) :nil)
+						(craft-hit fighter at vel seconds colour) :nil)
+					((defq at (show-look shot t)) (bolt-hit at vel seconds colour :nil) :nil)
 					(:t)))
 			foe_bolts)
 		flashes (filter (# (< (- seconds (elem-get %0 +flash_born)) (elem-get %0 +flash_life))) flashes)
@@ -2063,7 +2098,7 @@
 					(battery-step b at host dt seconds eye looks going +foe_speed)
 					(when (elem-get b +battery_firing)
 						(defq muzzles (battery-muzzles b at host) wide (battery-bolt b))
-						(each (lambda ((from way)) (push foe_bolts (list from (nums-scale way +foe_speed) seconds wide colour :nil))) muzzles)
+						(each (lambda ((from way)) (push foe_bolts (list from (nums-scale way +foe_speed) seconds wide colour :nil +foe_clear :nil))) muzzles)
 						(bind '(heard pan) (heard-at (first (first muzzles)) +foe_heard))
 						(if foe_sound (sfx-play foe_sound :volume (* heard +foe_loud) :pan pan)))))
 				guns))
