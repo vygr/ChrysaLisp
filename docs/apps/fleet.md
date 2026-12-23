@@ -82,8 +82,8 @@ their compartments, and what is hit opens there and shows what is inside.
   sun's map being drawn. A ship's own sun's map is drawn every frame while the
   ship is in view and near, or on its way out; of those in view but far off
   one a frame, in turn, the others read as they were last drawn; and none of a
-  ship out of view, `(ship-maps)`. The station's own is drawn every other
-  frame, and a far ship's in the frames between. It is how many draws a frame has that costs
+  ship out of view, `(ship-maps)`. The station's own is drawn every
+  frame the ring is in view, which turns, and a far ship's every other. It is how many draws a frame has that costs
   here, on the CPU, not what the GPU is given.
 
 * **What is let go of**, `(loose-clear)`: a piece adrift goes once it is too

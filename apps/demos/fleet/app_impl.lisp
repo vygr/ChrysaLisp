@@ -369,9 +369,10 @@
 	;its map was last drawn by, ship_turn whose turn was last
 	+ship_texels 4096 +ship_more (n2d 2.5) +guns_reach (n2d 10) +ship_near (n2d 400) +ship_round (n2d 1.25)
 	ship_maps (list) ship_turn 0
-	;the station's own map drawn every other frame, the frames between a
-	;ship's far off, and the view it was last drawn by
-	sun_kept :nil
+	;the station's own map drawn every frame any of the ring is in view, as
+	;it turns: read a frame late its spokes are in their own shade; else
+	;every other; the view it was last drawn by, and how far round it is
+	sun_kept :nil +station_round (n2d 900)
 	;what is loose let go of, (loose-clear): how many times its size off,
 	;out of view and in it, where a leaf is two pixels; how many may be
 	;loose of all there is, and so many over that go a frame; and for how
@@ -2249,15 +2250,15 @@
 		here (view-matrix lens look +zero_way)
 		pixel (/ (* +double_2 +spread_y) (n2d (second size)))
 		;the sun's map, if the GPU draws the frame, about the station
-		gpu (. render :gpu?) sun_fresh (or (not sun_kept) (bits? frames 1))
+		gpu (. render :gpu?) view_sides (view-sides forward right up spread_x +spread_y)
+		sun_fresh (or (not sun_kept) (bits? frames 1) (view-ball? view_sides eye +zero_way +station_round))
 		sun_lens (if sun_fresh (setq sun_kept (sun-lens +zero_way sun_way +sun_size +sun_deep :nil)) sun_kept)
 		;and the close one round the eye, a little ahead of it, its middle
 		;a pixel of it at a time, so the shade of what is still stays still
 		close_lens (sun-lens (nums-add eye (nums-scale forward (* +close_size +close_ahead))) sun_way
 			+close_size +close_deep +close_texels)
 		;and each ship's, its own, and what throws shade into them
-		view_sides (view-sides forward right up spread_x +spread_y)
-		ships_drawn (ship-maps view_sides (not sun_fresh)) ship_lenses (map (const first) ship_maps) parts (station-parts station_frame seconds) insts (station-insts)
+		ships_drawn (ship-maps view_sides (not (bits? frames 1))) ship_lenses (map (const first) ship_maps) parts (station-parts station_frame seconds) insts (station-insts)
 		casters (if gpu (sun-casters parts))
 		;the sight where the pointer is, when you aim, a way one long ahead
 		sight (and (nql mode :auto) stick
