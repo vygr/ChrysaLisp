@@ -38,7 +38,7 @@
 ;how thick a blast door is, half how deep the corvette's forward hull, and
 ;how far a missile's blast reaches and twice that, metres; and how many
 ;frames a second
-(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_50 (n2d 50) +tfl_120 (n2d 120) +tfl_rate (n2d 60) +tfl_300 (n2d 300) +tfl_1000 (n2d 1000))
+(defq +tfl_door (n2d 0.4) +tfl_deep (n2d 13) +tfl_20 (n2d 20) +tfl_40 (n2d 40) +tfl_50 (n2d 50) +tfl_0.4 (n2d 0.4) +tfl_120 (n2d 120) +tfl_rate (n2d 60) +tfl_300 (n2d 300) +tfl_1000 (n2d 1000))
 
 ;a block of hull, of any size, is all there: of each kind of leaf as
 ;much as the face it is of, every leaf within the hull and its collar, a
@@ -282,12 +282,12 @@
 (each! (lambda ()
 		(defq type (!) b (tfl-battery type (tfl-free +lift_least)))
 		(elem-set b +battery_yaw (const (n2d 0.7)))
-		(elem-set b +battery_lift (const (n2d 0.4)))
+		(elem-set b +battery_lift +tfl_0.4)
 		(defq rig (Rig (bones-make (list (list :mount :nil tfl_0)
 			(list :house :mount (nums-scale +battery_y (* +tub_high (elem-get (elem-get +gun_types type) +gun_type_scale))))
 			(list :guns :house (battery-axle type))))))
 		(.-> rig (:turn :mount (elem-get b +battery_mount)) (:turn :house (quat-axis-angle +rig_up (const (n2d 0.7))))
-			(:turn :guns (quat-axis-angle +rig_right (const (n2d 0.4))))
+			(:turn :guns (quat-axis-angle +rig_right +tfl_0.4))
 			(:pose (nums-add tfl_at (quat-vec3-rot tfl_turn (elem-get b +battery_at))) tfl_turn))
 		(defq muzzles (battery-muzzles b tfl_at tfl_turn) insts (battery-insts (list :nil b) tfl_at tfl_turn))
 		(bind '(& reach & lines) (rest (battery-sweep type)))
@@ -808,7 +808,8 @@
 (assert-true "the bomb through a small ship and back, again and again" (>= tfl_passes 4))
 (assert-true "with the one section all the while, the rest of it falling in at the last"
 	(and (= (length (defq tfl_been (get :been tfl_hole))) 1) (= (length tfl_spent) 1) (eql (first (first tfl_spent)) (first tfl_been))))
-(assert-true (cat "and gone, some two minutes, " (str (/ tfl_ticks 60)) " s") (and (eql tfl_state :gone) (< (* 60 90) tfl_ticks (* 60 150))))
+;by a small ship 83 to 108 s, of 160 flights, as each goes by places at random
+(assert-true (cat "and gone, some hundred seconds, " (str (/ tfl_ticks 60)) " s") (and (eql tfl_state :gone) (< (* 60 70) tfl_ticks (* 60 150))))
 (bind '(tfl_hole tfl_state tfl_passes tfl_ticks) (tfl-hole '() 60))
 (assert-true "with nothing to pull it, on and away" (and (eql tfl_state :gone) (= tfl_passes 1) (< 600 tfl_ticks 2400)))
 (defq tfl_hole (Hole (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)) tfl_fast (const (n2d 900)) tfl_shot (doubles tfl_fast +double_0 +double_0)
@@ -843,6 +844,10 @@
 	'((0 200 1 0) (0 600 4 1) (0 900 2 0) (300 600 9 2))) tfl_shot (tfl_thrown))
 (. tfl_shot :locks tfl_line tfl_0 (const (doubles +double_0 +double_0 (n2d 2000))))
 (assert-eq "the biggest on the line it is fired along" 1 (elem-get (get :pull tfl_shot) +pull_sect))
+(elem-set (second tfl_line) +pull_big (* (elem-get (second tfl_line) +pull_built) +tfl_0.4))
+(defq tfl_shot (tfl_thrown))
+(. tfl_shot :locks tfl_line tfl_0 (const (doubles +double_0 +double_0 (n2d 2000))))
+(assert-eq "not what is left of one mostly gone, though that is bigger" 2 (elem-get (get :pull tfl_shot) +pull_sect))
 (defq tfl_line (map (lambda ((x ship)) (hole-pull tfl_box (tfl_by (n2d x) +double_0 +double_0) ship (!))) '((0 0) (60 1) (160 0))) tfl_shot (Hole (doubles +double_0 +double_0 +double_-10) (doubles +double_0 +double_0 +double_10)))
 (. tfl_shot :for (first tfl_line))
 (elem-set (first tfl_line) +pull_big +double_1)
@@ -855,13 +860,13 @@
 		(list (doubles +double_0 +double_0 +double_0) (quat-unity)) 0 (!))) '(-80 80)))
 (times 120 (. tfl_hole :step +double_1/20 tfl_even))
 (assert-true "at rest between two sections it goes for one" (and (get :goal tfl_hole) (> (abs (first (get :at tfl_hole))) +tfl_50)))
-;off the spindle, the hub and the stalk, never through; past them, or on
+;off the spindle and the hub, never through, but through the stalk; past them, or on
 ;its way out, as it was
 (defq tfl_in (doubles +double_-10 +double_0 +double_5) tfl_off (doubles +double_10 +double_0 +double_5) tfl_axis (const (doubles +double_0 +double_0 +double_1)))
 (each (lambda ((far up vel out))
 		(assert-true (cat "thrown off the station's middle, at " (str far) " " (str up)) (every (const =) out
 			(station-throws (doubles (n2d far) +double_0 (n2d up)) vel +double_3 tfl_axis))))
-	(list (list 44 200 tfl_in tfl_off) (list 100 20 tfl_in tfl_off) (list 40 -9000 tfl_in tfl_off) (list 44 200 tfl_off tfl_off)
+	(list (list 44 200 tfl_in tfl_off) (list 100 20 tfl_in tfl_off) (list 40 -300 tfl_in tfl_off) (list 10 -9000 tfl_in tfl_in) (list 44 200 tfl_off tfl_off)
 		(list 100 200 tfl_in tfl_in) (list 20 400 tfl_in tfl_in)))
 ;a hole at a corvette's middle, two seconds: it eats, but no pod
 (defq hull (. (. (Hull-wreck :nil '("" "") 2000 0) :shots +tfl_20) :build (vessel-tree (corvette-sections 1))) tfl_whole (. hull :standing 1) tfl_eaten 0

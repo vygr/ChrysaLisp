@@ -20,7 +20,6 @@
 (definput :float half heat clock bent)
 
 ;where on the square, across -1 to 1, along 0 to -1
-;where on the square, across -1 to 1, along 0 to -1
 (defvarying :vec3 place facing local)
 
 (defun main :vec4 (:vec2 frag)

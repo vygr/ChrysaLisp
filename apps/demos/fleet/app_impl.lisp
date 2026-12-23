@@ -1556,10 +1556,23 @@
 			(list +ring_half_wide (neg +ring_half_wide)))) (list +double_0 +section_high))) (list +double_0 (* +section_long +double_1/2) +section_long))
 	(list (reduce (const nums-min) ps) (reduce (const nums-max) ps)))
 
+(defun hole-pull-left (pull)
+	; (hole-pull-left pull) -> pull
+	;how hard a section pulls the bomb by how much of it stands, if it has
+	;been hit
+	(enum-bind +pull pull ship sect built parts)
+	(when (if (= ship -1) (find sect ring_hit) (find ship wrecks_hit))
+		(defq wreck (if (= ship -1) ring (elem-get wrecks ship)))
+		(if (= parts 0) (elem-set pull +pull_parts (setq parts (max 1 (. wreck :parts sect)))))
+		(elem-set pull +pull_big (* built (/ (n2d (. wreck :standing sect)) (n2d parts)))))
+	pull)
+
 (defun hole-pulls ()
 	; (hole-pulls) -> (pull ...)
 	;what pulls the bomb, (hole-pull): each section of each ship and of
-	;each of the station's vessels, and each of the ring's, its ship -1
+	;each of the station's vessels, and each of the ring's, its ship -1,
+	;and those of what has come away, where they are now: never what is
+	;loose, only a section, by what of it stands, (hole-pull-left)
 	(defq out (list) boxes (map (lambda (&ignore) :nil) *designs*) spoke (find +ship_spoke vessels) box (ring-pull-box))
 	(each (lambda (kind frame)
 			(defq n (!))
@@ -1568,7 +1581,13 @@
 				(each (# (push out (hole-pull %0 frame n (!)))) (elem-get boxes kind))))
 		vessels wreck_frames)
 	(times +ring_sections (push out (hole-pull box (elem-get wreck_frames (+ spoke (!))) -1 (!))))
-	out)
+	(each (lambda (isle)
+			(defq n (get :n isle))
+			(if (find n wrecks_hit)
+				(each (# (if (> (. (elem-get wrecks n) :standing (!)) 0) (push out (hole-pull %0 (elem-get wreck_frames n) n (!)))))
+					(elem-get boxes (vessel-kind n)))))
+		isles)
+	(map (const hole-pull-left) out))
 
 (defun hole-pulls-move ()
 	; (hole-pulls-move)
@@ -1632,16 +1651,11 @@
 	; (hole-step dt seconds)
 	;the bomb that is out moved on, (. hole :step), biting where it is, and
 	;all that is loose drawn in, (. wreck :swallow), and thrown back off the
-	;station's spindle, hub and stalk, (station-throws); how much is left of
+	;station's spindle and hub, (station-throws); how much is left of
 	;two of the sections that pull it looked at; and gone off once it has
 	;burnt away
 	(times 2
-		(defq pull (elem-get hole_pulls (setq hole_look (% (inc hole_look) (length hole_pulls)))))
-		(enum-bind +pull pull ship sect built parts)
-		(when (if (= ship -1) (find sect ring_hit) (find ship wrecks_hit))
-			(defq wreck (if (= ship -1) ring (elem-get wrecks ship)))
-			(if (= parts 0) (elem-set pull +pull_parts (setq parts (max 1 (. wreck :parts sect)))))
-			(elem-set pull +pull_big (* built (/ (n2d (. wreck :standing sect)) (n2d parts))))))
+		(hole-pull-left (elem-get hole_pulls (setq hole_look (% (inc hole_look) (length hole_pulls))))))
 	(hole-pulls-move)
 	(defq state (. hole :step dt hole_pulls) at (get :at hole) loose (+ (length (get :moving ring)) (reduce (# (+ %0 (length (get :moving (elem-get wrecks %1))))) wrecks_hit 0)))
 	(def hole :vel (station-throws at (get :vel hole) (get :size hole) (third station_frame)))

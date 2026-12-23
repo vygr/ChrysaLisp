@@ -56,9 +56,11 @@
 	;second of how fast it goes wide of that it loses as it comes in, so it
 	;does not miss, more of it the first time, at what it was fired at; how
 	;far past that it goes before the next, and how far from the middle of
-	;the section that is, of its half size; and what share is left of one as it goes for another
+	;the section that is, of its half size; and what share is left of one
+	;as it goes for another, and how much of one there must be for it to be
+	;gone for
 	+hole_passes 22 +hole_swing (n2d 14) +hole_true (n2d 1.2) +hole_truer +double_4 +hole_past (n2d 45)
-	+hole_stray (n2d 0.55) +hole_left (n2d 0.25)
+	+hole_stray (n2d 0.55) +hole_left (n2d 0.25) +hole_whole +double_1/2
 	;how far off the next may be, and how near is no nearer as it picks one
 	+hole_next (n2d 500) +hole_near (n2d 15)
 	;how near the line it is fired along the box of a section is, to be on it
@@ -81,6 +83,12 @@
 	(nums-add (frame-out (nums-scale (nums-add lo hi) +double_1/2) now) (const (doubles +double_0 +double_0 +double_0)) at)
 	(elem-set pull +pull_frame now)
 	pull)
+
+(defun hole-whole? (pull)
+	; (hole-whole? pull) -> :t | :nil
+	;does enough of a section stand for it to be gone for, not only the
+	;scraps of one
+	(>= (elem-get pull +pull_big) (* +hole_whole (elem-get pull +pull_built))))
 
 (defun hole-on-line? (pull from to)
 	; (hole-on-line? pull from to) -> :t | :nil
@@ -125,12 +133,13 @@
 
 	(defmethod :locks (pulls from to)
 		; (. hole :locks pulls from to) -> :t | :nil
-		;as it is fired: what it goes for is the biggest section there is on
+		;as it is fired: what it goes for is the biggest section there is, most
+		;of it standing, on
 		;the line from a place to one, or no further than +hole_lock from
 		;it; or if there is none, straight there, pulled by nothing till then
 		(defq best +double_0 goal :nil)
 		(each (lambda (pull)
-				(and (> (elem-get pull +pull_big) best) (hole-on-line? pull from to)
+				(and (> (elem-get pull +pull_big) best) (hole-whole? pull) (hole-on-line? pull from to)
 					(setq best (elem-get pull +pull_big) goal pull)))
 			pulls)
 		(cond
@@ -222,7 +231,7 @@
 				(defq best +double_0 to :nil)
 				(each (lambda (p)
 						(defq mid (elem-get p +pull_at) big (elem-get p +pull_big))
-						(and (> (defq hard (/ big (max +hole_near (defq far (vec-dist mid at))))) best) (< far +hole_next) (ok p)
+						(and (> (defq hard (/ big (max +hole_near (defq far (vec-dist mid at))))) best) (< far +hole_next) (hole-whole? p) (ok p)
 							(not (some (# (eql %0 mid)) been))
 							(setq best hard to p)))
 					pulls)

@@ -181,12 +181,13 @@
 
 (defun station-throws (at vel size axis)
 	; (station-throws at vel size axis) -> vel
-	;what flies at a place, so big, at the spindle, the hub or the stalk,
-	;which nothing goes through: its velocity thrown back off their side if
-	;it goes in, else as it was; axis the way of the station's z
+	;what flies at a place, so big, at the spindle or the hub, which a hole
+	;does not go through: its velocity thrown back off their side if it goes
+	;in, else as it was; axis the way of the station's z. The stalk below
+	;them is exotic matter, no mass to it: it goes by as if that is not there
 	(defq up (nums-dot at axis) out (nums-sub at (nums-scale axis up)) far (vec-length out)
 		wide (+ size (if (< (abs up) (+ +hub_half size)) +hub_radius +spindle_radius)))
-	(if (and (< up +core_top) (< +double_0 far wide) (< (defq in (/ (nums-dot vel out) far)) +double_0))
+	(if (and (< (- (neg +spindle_half) size) up +core_top) (< +double_0 far wide) (< (defq in (/ (nums-dot vel out) far)) +double_0))
 		(nums-sub vel (nums-scale out (/ (* +double_2 in) far)))
 		vel))
 

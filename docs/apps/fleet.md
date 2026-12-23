@@ -24,14 +24,17 @@ their compartments, and what is hit opens there and shows what is inside.
   the energy cells you gather, twenty of them; you start with it full.
 
 * `B`, once that is full, charges the bomb, seven seconds, and it goes for the
-  biggest section there is along the line of the sight then, of a ship or of the
-  station, however that moves, so stay on it. It is a small black hole, one out
-  at once, for some two minutes. It stays with that section, to and fro through
-  it, each time by another place, biting as it goes, and as it ends what is left
-  of the section falls in to it and it goes off. Only once most of that is eaten
-  does it go for another, of the same ship if it can. It grows and cools as it
-  eats. All it can not eat is a fighter's pod, and all it can not go through the
-  station's spindle, its hub and the stalk.
+  biggest section there is along the line of the sight then, of a ship or of
+  the station, however that moves, so stay on it. It never goes for what is
+  loose, nor for what is left of a section mostly gone, but it does for a
+  whole one adrift. It is a small black hole, one out at once, for some two
+  minutes. It stays with that section, to and fro through it, each time by
+  another place, biting as it goes, and as it ends what is left of the section
+  falls in to it and it goes off. Only once most of that is eaten does it go
+  for another, of the same ship if it can. It grows and cools as it eats. All
+  it can not eat is a fighter's pod, and all it can not go through the
+  station's spindle and its hub. The stalk is exotic matter: it goes through
+  that as if it is not there, and neither is changed.
 
 * The bomb is something to aim with too. A shot that passes it is turned in to
   it, yours, your squadron's and theirs, and so is one that would have missed:
