@@ -98,31 +98,34 @@
 	(.-> *canvas* (:set_color argb)
 		(:fpoly (n2q (- (>> (first size) 1) w)) (n2q y) +winding_none_zero (font-glyph-paths font text))))
 
-(defun hold-name (name y)
-	; (hold-name name y)
-	;the app's name on the canvas, big, its foot at y, in the chrome of old
-	;titles: a sky over sand in it, the horizon a dark band between, its
-	;edge light at the top and dark at its foot
-	(defq font (create-font +hold_bold (/ (second size) 7)) paths (font-glyph-paths font name))
+(defun hold-chrome (name y high edge)
+	; (hold-chrome name y high edge)
+	;a name on the canvas, its font so high, its foot at y, in the chrome
+	;of old titles: a sky over sand in it, the horizon a dark band
+	;between, its edge, so wide, light at the top and dark at its foot
+	(defq font (create-font +hold_bold high) paths (font-glyph-paths font name))
 	(bind '((x0 y0) (x1 y1)) (vec-bounds-2d paths))
 	(defq x (- (* (n2q (first size)) 0.5) (* (+ x0 x1) 0.5)) y (n2q y) top (+ y y0) foot (+ y y1))
-	(.-> *canvas* (:set_linear 0.0 (- top 4.0) 0.0 (+ foot 4.0) *hold_edge*)
-		(:fpoly x y +winding_none_zero (path-stroke-polygons (list) 4.0 +join_round paths))
+	(.-> *canvas* (:set_linear 0.0 (- top edge) 0.0 (+ foot edge) *hold_edge*)
+		(:fpoly x y +winding_none_zero (path-stroke-polygons (list) edge +join_round paths))
 		(:set_linear 0.0 top 0.0 foot *hold_chrome*)
 		(:fpoly x y +winding_none_zero paths)))
 
 (defun hold-show (what)
 	; (hold-show what)
-	;the app's name on the view, over stars, and what is being made and to
-	;wait under it if what is not :nil, and the GUI let show it. All of
-	;it is drawn each time, the stars the same ones, the name their seed
+	;the app's name on the view, over stars, who it is by under it, and
+	;what is being made and to wait under that if what is not :nil, and
+	;the GUI let show it. All of it is drawn each time, the stars the
+	;same ones, the name their seed
 	(bind '(w h) size)
 	(. *canvas* :fill +argb_black)
 	(stars-view *canvas* w h (rnd-name-seed (defq name (get :hold_name *canvas*))))
-	(hold-name name (/ (* h 9) 20))
+	(hold-chrome name (/ (* h 9) 20) (/ h 7) 4.0)
+	(defq font (create-font +hold_plain (/ h 26)))
+	(if (defq by (get :hold_by *canvas*)) (hold-chrome by (/ (* h 23) 40) (/ h 27) 1.25))
 	(when what
-		(hold-line (create-font +hold_plain (/ h 26)) (cat "making " what) (/ (* h 24) 40) +argb_grey12)
-		(hold-line (create-font +hold_plain (/ h 26)) "please wait" (/ (* h 14) 20) +argb_grey8))
+		(hold-line font (cat "making " what) (/ (* h 14) 20) +argb_grey12)
+		(hold-line font "please wait" (/ (* h 31) 40) +argb_grey8))
 	(. *canvas* :swap +swap_write)
 	(task-sleep +hold_shown))
 
@@ -137,17 +140,17 @@
 		(hold-show what)
 		(def *canvas* :said_at (pii-time))))
 
-(defun hold-open (name sizes at)
-	; (hold-open name sizes at)
+(defun hold-open (name by sizes at)
+	; (hold-open name by sizes at)
 	;the window opened, the view the size of sizes at, the app's name on
-	;it, before what the app draws is made, so there is something to see at once: its
+	;it and who it is by, or :nil, before what the app draws is made, so there is something to see at once: its
 	;canvas has a pixmap for (hold-say), till (hold-done). To be called
 	;before the render is made, of this canvas
 	(set-zoom sizes at)
 	(bind '(w h) want)
 	(setq shown *canvas* size want *canvas* (.-> (Canvas w h 1 +canvas_flag_antialias) (:set_flags +view_flag_opaque +view_flag_opaque)
 		(:fill +argb_black) (:swap +swap_write)))
-	(def *canvas* :hold_name name :said_at 0 :opened_at (pii-time))
+	(def *canvas* :hold_name name :hold_by by :said_at 0 :opened_at (pii-time))
 	(show-canvas)
 	(. *window* :open)
 	(hold-show :nil))
@@ -210,6 +213,6 @@
 
 ;module
 (export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
-	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least *hold_chrome* *hold_edge* hold-line hold-name hold-show hold-say hold-open hold-done
+	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least *hold_chrome* *hold_edge* hold-line hold-chrome hold-show hold-say hold-open hold-done
 	frame-pace frame-due? frame-tick view-stick music-show music-flip))
 (env-pop)

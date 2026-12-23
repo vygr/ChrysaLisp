@@ -3543,7 +3543,7 @@
 	;the size it was left at, fitted to the room the screen has, the
 	;smallest too, (view-room), and open while the rest is made
 	(config-load)
-	(hold-open "Fleet" +sizes (ifn (. *config* :find :zoom) 0))
+	(hold-open "Fleet" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) 0))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first sky_files) (second sky_files))
 		sky_map (picture "lib/gpu/data/space_sky.cpm")

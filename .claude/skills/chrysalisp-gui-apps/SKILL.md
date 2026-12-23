@@ -772,7 +772,7 @@ Key points:
 		flickers or stalls.
 
 	*	An app that makes much before its first frame opens its window
-		first, `(hold-open name sizes at)`, before its render, and says
+		first, `(hold-open name by sizes at)`, before its render, and says
 		what it makes by `(hold-say what)`, in the function that makes
 		it, so what is kept is not said; then `(hold-done)`, and the
 		canvas has no pixmap from there. The GUI shows it only as the
