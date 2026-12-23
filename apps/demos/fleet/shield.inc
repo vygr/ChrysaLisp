@@ -121,6 +121,13 @@
 		;does the shield of a zone hold
 		(> (elem-get (get :power this) z) +double_0))
 
+	(defmethod :raise (z)
+		; (. shields :raise z) -> shields
+		;the shield of a zone up again, as at first
+		(elem-set (get :power this) z +double_1)
+		(elem-set (get :from this) z 0)
+		this)
+
 	(defmethod :hit (z harm room)
 		; (. shields :hit z harm room) -> :falls | :holds | :nil
 		;the generator of a zone shot at, by so much of its strength: does its

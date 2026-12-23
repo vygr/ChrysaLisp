@@ -7,7 +7,8 @@
 ;
 ; The designs of ship come first, then the station's: a module of its
 ; docks, armed, one with a clamp, and its berth, ./dock.inc, a spoke,
-; ./spoke.inc, armed and bare, and a solar wing, ./solar.inc. A vessel's
+; ./spoke.inc, armed and bare, a solar wing, ./solar.inc, and the cars of
+; its elevator, ./car.inc. A vessel's
 ; design, of the same number in *designs*: what makes its sections,
 ; ./vessel.inc, by a seed; the box of it, in its
 ; vessel's frame; its middle, in its own, and how far from it all of it
@@ -29,6 +30,8 @@
 (import "apps/demos/fleet/dock.inc")
 (import "apps/demos/fleet/spoke.inc")
 (import "apps/demos/fleet/solar.inc")
+(import "apps/demos/fleet/car.inc")
+(import "apps/demos/fleet/lift.inc")
 
 (enums +host 0
 	(enum name guns host file))
@@ -36,7 +39,7 @@
 	(enum sections box mid reach plate mouths white turns pull held moves))
 
 (enums +ship 0
-	(enum corvette destroyer carrier capital dock clamp berth spoke bare craft solar))
+	(enum corvette destroyer carrier capital dock clamp berth spoke bare craft solar lift freight))
 
 (defq *hosts* (list
 		(list "corvette" +corvette_guns (const corvette-host) "apps/demos/fleet/corvette.inc")
@@ -49,7 +52,9 @@
 		(list "spoke" *spoke_guns* (const spoke-host) "apps/demos/fleet/spoke.inc")
 		(list "bare spoke" '() :nil :nil)
 		(list "fighter" '() :nil :nil)
-		(list "solar wing" '() :nil :nil)))
+		(list "solar wing" '() :nil :nil)
+		(list "elevator car" '() :nil :nil)
+		(list "cargo car" '() :nil :nil)))
 
 (defun design-near? (design p far)
 	; (design-near? design p far) -> :t | :nil
@@ -80,7 +85,9 @@
 	_
 	;what has come off the fighters, ./fighters.inc, of no sections
 	(ship-design (const (lambda (&ignore) '())) :nil (const (lambda () '())))
-	(ship-design (const solar-sections) :nil (const (lambda () '())) :nil :nil :nil (solar-held) :t)))
+	(ship-design (const solar-sections) :nil (const (lambda () '())) :nil :nil :nil (solar-held) :t)
+	(ship-design (const lift-sections) :nil (const (lambda () '())))
+	(ship-design (const freight-sections) :nil (const (lambda () '())))))
 
 ;a fleet: how many corvettes are docked at the station, and the ships that
 ;stand off from it, each its design, where its frame is in the station's,
@@ -126,35 +133,46 @@
 	(cat (list ship) (map (const n2i) (nums-sub (doubles (* r (cos a)) (* r (sin a)) (* (- (* up +double_2) +double_1) +berth_off_up))
 		(quat-vec3-rot (quat-frame (doubles (cos b) (sin b) +double_0) +station_z) mid))) (list degrees)))
 
-(defun fleet-of (name &optional alone)
-	; (fleet-of name [alone]) -> (docked (ship ...))
+(defun fleet-of (name &optional alone stalk)
+	; (fleet-of name [alone stalk]) -> (docked (ship ...) [lifts])
 	;the fleet of a battle's name, the same for anyone given it, of a world
-	;with a station, or alone, with none
-	(cond
+	;with a station, or alone, with none; and if that has a stalk, how many
+	;cars its elevator has, (fleet-lifts)
+	(cat (cond
 		((eql (rnd-name-key name) (const (rnd-name-key "home fleet"))) *home_fleet*)
 		(:t (defq picks (rnd-picks (rnd-name-seed (cat name " fleet")) 40))
 			(defq kinds (if alone *squadrons* *contingents*) row (elem-get kinds (n2i (* (first picks) (n2d (length kinds))))))
 			(bind '(docked ships) (if alone (list 0 row) row))
 			(defq lead (if alone (elem-get (elem-get *designs* (first ships)) +design_reach)))
-			(list docked (map (# (fleet-stand %0 (!) (length ships) (slice picks (+ 1 (* (!) 5)) (+ 6 (* (!) 5))) lead)) ships)))))
+			(list docked (map (# (fleet-stand %0 (!) (length ships) (slice picks (+ 1 (* (!) 5)) (+ 6 (* (!) 5))) lead)) ships))))
+		(if stalk (list +lift_cars) '())))
+
+(defun fleet-lifts (fleet)
+	; (fleet-lifts fleet) -> num
+	;how many cars its elevator has
+	(if (> (length fleet) 2) (third fleet) 0))
 
 (defun fleet-kinds (fleet)
 	; (fleet-kinds fleet) -> (ship ...)
-	;the design of each ship of a fleet, those docked at the station first
-	(cat (map! (const (lambda () +ship_corvette)) '() 0 (first fleet)) (map (const first) (second fleet))))
+	;the design of each ship of a fleet, those docked at the station first,
+	;the elevator's cars last, passengers' and cargo's by turns
+	(cat (map! (const (lambda () +ship_corvette)) '() 0 (first fleet)) (map (const first) (second fleet))
+		(map! (# (if (= (logand (!) 1) 0) +ship_lift +ship_freight)) '() 0 (fleet-lifts fleet))))
 
 (defun fleet-places (frame fleet)
 	; (fleet-places frame fleet) -> ((at turn) ...)
 	;where each of those is and how it is turned, (x y z) the station's
 	;frame in the world: at their berths, (corvette-berths), then those
-	;that stand off
+	;that stand off, and for each car of the elevator the station's frame,
+	;(at turn), which it goes by, (. lift :place)
 	(bind '(x y z) frame)
 	(cat (slice (corvette-berths frame) 0 (first fleet))
 		(map (lambda ((& px py pz angle))
 				(defq a (* (n2d angle) (const (/ +double_pi (n2d 180)))))
 				(list (reduce (const nums-add) (map (const nums-scale) frame (map (const n2d) (list px py pz))))
 					(quat-frame (nums-add (nums-scale x (cos a)) (nums-scale y (sin a))) z)))
-			(second fleet))))
+			(second fleet))
+		(map! (# (list (doubles +double_0 +double_0 +double_0) (quat-axes-turn x y z))) '() 0 (fleet-lifts fleet))))
 
 (defun battery-ats (rows)
 	; (battery-ats rows) -> (doubles ...)

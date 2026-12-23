@@ -69,6 +69,12 @@
 (assert-list-eq "each its own" '(10 300) (. tfs_due :due 1 10 300))
 (assert-list-eq "none left" '(0 0) (. tfs_due :due 0 0 600))
 (assert-list-eq "begun again after" '(20 600) (. tfs_due :due 0 20 600))
+;one shot down, and up again as at first
+(assert-eq "it falls" :falls (. tfs_due :hit 0 +double_2 :t))
+(assert-true "and is down" (not (. tfs_due :up? 0)))
+(. tfs_due :raise 0)
+(assert-true "raised, it is up" (. tfs_due :up? 0))
+(assert-eq "as strong as it was" :holds (. tfs_due :hit 0 (const (n2d 0.9)) :t))
 ;the nearest few
 (defq tfs_domes (map (# (list (!) (doubles (n2d %0) +double_0 +double_0) +double_1)) '(50 -10 30 20)))
 (assert-list-eq "the nearest first, no more than asked" '(1 3 2) (map (const first) (domes-near tfs_domes (doubles +double_0 +double_0 +double_0) 3)))

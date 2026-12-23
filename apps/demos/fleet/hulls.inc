@@ -107,13 +107,13 @@
 		section (hull_of solids +hulls_full)
 		stalk (nums-convert (bolt-verts 6) (doubles)) round (* wide +double_1/2)
 		;the walls of what is still and of what turns
-		shapes (map (# (apply (const cat) (map (const drum-walls) (mesh-solids %0 +hulls_vert)))) meshes)
+		shapes (map (# (if (= (!) +part_bay) (bay-walls) (apply (const cat) (map (const drum-walls) (mesh-solids %0 +hulls_vert))))) meshes)
 		walls (list) walls_turning (list))
 	(when (nempty? meshes)
 		(each (lambda ((mesh model))
 				(defq turns (= mesh +part_hub) in (if turns ring station) id (. in :put (elem-get hulls mesh) model))
 				(push (if turns walls_turning walls) (list (elem-get shapes mesh) (. in :frame id))))
-			(station-parts +hulls_frame +double_0))
+			(station-parts +hulls_frame +double_0 (> wide +double_0)))
 		(times +ring_sections
 			(defq model (station-turned +hulls_frame (* +double_2pi (/ (n2d (!)) (n2d +ring_sections)))))
 			(push sections (list (. ring :put section model) :nil model)))
@@ -221,14 +221,18 @@
 			(elem-set skin 0 :nil))
 		this)
 
+	(defmethod :whole_ship (n)
+		; (. hulls :whole_ship n) -> hulls
+		;every section of vessel n that was hit there again
+		(bind '(own in id &ignore) (elem-get (get :homes this) n))
+		(each (# (unless (first %0) (elem-set %0 0 (. own :put (second %0) (station-turned +hulls_frame +double_0))))) (elem-get (get :skins this) n))
+		(. in :refit id)
+		this)
+
 	(defmethod :whole ()
 		; (. hulls :whole) -> hulls
 		;every section of the ring that was hit there again, and of each vessel
-		(defq unturned (station-turned +hulls_frame +double_0))
-		(each (lambda (ship (own in id &ignore))
-				(each (# (unless (first %0) (elem-set %0 0 (. own :put (second %0) unturned)))) ship)
-				(. in :refit id))
-			(get :skins this) (get :homes this))
+		(times (length (get :skins this)) (. this :whole_ship (!)))
 		(each (lambda (section)
 				(bind '(id was model) section)
 				(when was

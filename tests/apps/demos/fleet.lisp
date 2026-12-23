@@ -25,15 +25,18 @@
 (each (lambda (name mesh)
 		(assert-eq (cat name ": whole triangles") 0 (% (length mesh) (* 3 tfl_stride)))
 		(assert-eq (cat name ": every triangle turned as its normal says") 0 (mesh-misturned (nums-convert mesh (doubles)) tfl_stride)))
-	'("spindle" "hub") (station-meshes))
+	'("spindle" "hub" "bay") (station-meshes))
 
 ;the station's parts
 (defq tfl_parts (map (const first) (station-parts tfl_frame +double_1)))
 (defun tfl-count (part)
 	; (tfl-count part) -> num
 	(length (filter (# (= %0 part)) tfl_parts)))
-(assert-list-eq "one spindle and hub" (list 1 1)
-	(map tfl-count (list +part_spindle +part_hub)))
+(assert-list-eq "one spindle and hub, and no bay without a stalk" (list 1 1 0)
+	(map tfl-count (list +part_spindle +part_hub +part_bay)))
+(setq tfl_parts (map (const first) (station-parts tfl_frame +double_1 :t)))
+(assert-list-eq "with one, a bay" (list 1 1 1)
+	(map tfl-count (list +part_spindle +part_hub +part_bay)))
 
 ;how thick a blast door is, half how deep the corvette's forward hull, and
 ;how far a missile's blast reaches and twice that, metres; and how many
@@ -593,8 +596,11 @@
 (assert-true "a section is met till it is hit" (tfl_met))
 (. tfl_hulls :hit_ship 1 +corvette_fore)
 (assert-true "and then is not" (not (tfl_met)))
+(. tfl_hulls :whole_ship 1)
+(assert-true "the ship whole again, it is again" (tfl_met))
+(. tfl_hulls :hit_ship 1 +corvette_fore)
 (. tfl_hulls :whole)
-(assert-true "a new battle, it is again" (tfl_met))
+(assert-true "and in a new battle" (tfl_met))
 
 ;a ship attacked casts off, backs straight out and stands off, and is met
 ;where it is, and not where it was. On the way it is in nothing, and it is

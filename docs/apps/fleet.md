@@ -132,6 +132,22 @@ their compartments, and what is hit opens there and shows what is inside.
   it is met, its batteries, its shade and what the bomb is pulled by go with
   it; what has been shot loose of it is left behind.
 
+* **The elevator**, `lift.inc`, `car.inc`: where there is a beanstalk, cars 80 m
+  long, for passengers, with ports, and for cargo, plain, each over one of its
+  three tracks. One comes up into the bay at the spindle's foot every 30
+  seconds, is unloaded inside, goes over to the next track and down it again 45
+  seconds later, so one comes or goes every 15; some 440 m/s where the last
+  of it is seen, 8 km down, slower at 1.2 g to still in the station. It goes by the clock alone,
+  `(lift-car slot seconds)`, and the lights far down the stalk,
+  `stalk.shader`, are cars of the same timetable. A car is a ship of the
+  fleet, the last five of them, its mooring a `(Lift)`: it has a shield and
+  generator of its own, which fall only while there is room for it to come
+  apart, as a ship's do. Hit with that down it is knocked off the stalk, goes on as
+  it was going, and turns, and nothing steadies it. No car comes or goes on
+  that track till it is destroyed, or 2 km from you, `(lifts-step)`; the other
+  two go on. Then there is a new one in its place. With no beanstalk there is
+  no elevator and no bay.
+
 * **The fighters**, `fighters.inc`: your squadron, white, and three of the
   enemy's, black, red and blue, which fly from the carrier's bays. The black
   one's have shields. One lost is made up a while after. Your squadron's bolts

@@ -11,7 +11,9 @@
 ; turned about its mast to face the sun as near as it can, and on the
 ; spindle's top, where the stalk ends, the docks, ./dock.inc: a berth
 ; for a ship nose on along the axis and four clamps, each for a ship nose
-; on out across it, five ships at most.
+; on out across it, five ships at most. Where there is a stalk, at the
+; spindle's foot, open below, the bay its elevator's cars come in by,
+; ./lift.inc, a mouth for each of its three tracks.
 ;
 ; All of members, lib/mesh/member.inc, and sweeps along paths,
 ; lib/mesh/sweep.inc, as Trench's ring and Drive's furniture: each corner
@@ -33,7 +35,7 @@
 (enums +station_vert +solid_vert_size
 	(enum along d kind))
 (enums +part 0
-	(enum spindle hub))
+	(enum spindle hub bay))
 (defq +armed_every 3)
 
 ;the kinds of face, as the station's pixel shader knows them: plain hull,
@@ -41,11 +43,12 @@
 ;cells, the dark of a dock's mouth, a gun, painted white, its warning
 ;stripe down it, its end faces, its lens, black, the bulkhead warning
 ;livery, gloss red, an engine's plasma, its marks along from 0 at its
-;foot to 1 at its tip, white hot there, gloss white, a stripe on red,
+;foot to 1 at its tip, white hot there, a strip of light and white walls
+;lit by such, as inside a hull, gloss white, a stripe on red,
 ;and a ship's name plate, plain hull its name on it, its marks round
 ;metres up from its middle, ./names.inc
 (defq +kind_hull +double_0 +kind_windows +double_1 +kind_solar +double_2 +kind_dock +double_3 +kind_gun +double_4
-	+kind_lens +double_5 +kind_red +double_6 +kind_plasma +double_7 +kind_white +double_8 +kind_name (n2d 9))
+	+kind_strip (n2d 11) +kind_room (n2d 12) +kind_lens +double_5 +kind_red +double_6 +kind_plasma +double_7 +kind_white +double_8 +kind_name (n2d 9))
 
 ;the ring: its radius to its section's middle, metres, its sections, the
 ;section's half width along the axis and half
@@ -74,6 +77,14 @@
 ;corners they reach
 (defq +port_radius (n2d 70) +port_half (n2d 25) +port_up (n2d 340) +core_top (+ +port_up +port_half) +berth_radius (n2d 22) +berth_tall (n2d 14)
 	+clamps 4 +clamp_out (n2d 40))
+
+;the bay at the spindle's foot: how far down it hangs, how much of it is
+;up round the spindle, how thick its wall is, that clear of the cars; how
+;many sides it has, the spindle's; the piers between its mouths, how wide,
+;and from how far out, the stalk's; and how wide a strip of light is, and
+;the red lip round the foot of it all high
+(defq +bay_deep (n2d 30) +bay_lap +double_8 +bay_thick +double_2 +bay_in (n2d 43.8) +bay_sides 16
+	+pier_wide +double_5 +pier_from (n2d 18) +bay_strip (n2d 0.8) +bay_lip +double_2)
 
 ;the solar wings: how far up, where each starts and ends out from the
 ;axis, how wide and how thin, and their masts' width
@@ -174,10 +185,69 @@
 		+station_y +kind_hull (const station-marks))
 	(station-solid s))
 
+(defun bay-ways (n half)
+	; (bay-ways n half) -> ((a out) ...)
+	;so many ways out from the axis, evenly round it, the first at half of
+	;the way between two or not
+	(map! (lambda ()
+			(defq a (/ (* +double_2pi (+ (n2d (!)) half)) (n2d n)))
+			(list a (doubles (cos a) (sin a) +double_0)))
+		'() 0 n))
+
+(defun bay-wide ()
+	; (bay-wide) -> double
+	;how wide a side of its wall is, its outer faces edge to edge
+	(defq a (/ +double_pi (n2d +bay_sides)))
+	(/ (* +double_2 (+ +bay_in +bay_thick) (sin a)) (cos a)))
+
+(defun station-bay ()
+	; (station-bay) -> floats
+	;the elevator's bay: a wall round it, plain hull outside and lit white
+	;inside, a strip of light down each side of that; a pier in from it to
+	;the stalk either side of each track, lit the same; a red lip round the
+	;foot of it all; and over each track, on the spindle's foot, the dark of
+	;a dock's mouth, its rim lit
+	(defq s (solid-make) foot (neg (+ +spindle_half +bay_deep)) wide (bay-wide) mid (+ +bay_in (* +bay_thick +double_1/2))
+		up_to (- +bay_lap +spindle_half) strip_from (+ foot +bay_lip +double_1) strip_to (- (neg +spindle_half) +double_1)
+		at (lambda (out r z &optional across) (nums-add (nums-add (nums-scale out r) (nums-scale +station_z z))
+			(if across (nums-scale (doubles (neg (second out)) (first out) +double_0) across) (const (doubles +double_0 +double_0 +double_0)))))
+		bar (lambda (out r low high wide deep kind &optional across)
+			(member-box s (at out r low across) (at out r high across) wide deep out kind (const station-marks))))
+	(each (lambda ((& out))
+			(defq hw (* wide +double_1/2) hd (* +bay_thick +double_1/2)
+				section (station-round (list (list hw (neg hd) +kind_hull) (list (neg hw) (neg hd) +kind_hull) (list (neg hw) hd +kind_room) (list hw hd +kind_hull))))
+			(sweep-along s (member-spine (at out mid foot) (at out mid up_to) out) 0 1 (lambda (i) section) (const station-marks))
+			(bar out mid foot (+ foot +bay_lip) (+ wide +double_1/2) (+ +bay_thick +double_1) +kind_red)
+			(bar out +bay_in strip_from strip_to +bay_strip +double_1/2 +kind_strip))
+		(bay-ways +bay_sides +double_1/2))
+	(each (lambda ((& out))
+			(defq long (- +bay_in +pier_from) mid (* (+ +bay_in +pier_from) +double_1/2))
+			(bar out mid foot (neg +spindle_half) +pier_wide long +kind_room)
+			(bar out mid foot (+ foot +bay_lip) (+ +pier_wide +double_1) long +kind_red)
+			(each (# (bar out mid strip_from strip_to +double_1/2 (* +bay_strip +double_2) +kind_strip %0))
+				(list (* +pier_wide +double_1/2) (* +pier_wide +double_-1/2))))
+		(bay-ways 3 +double_0))
+	(each (lambda ((& out))
+			(defq z (- (neg +spindle_half) +double_1/10))
+			(member-box s (at out (const (n2d 29.5)) z (const (n2d -20))) (at out (const (n2d 29.5)) z (const (n2d 20))) (const (n2d 19)) +double_1/2
+				(nums-scale +station_z +double_-1) +kind_dock (const station-marks)))
+		(bay-ways 3 +double_1/2))
+	(station-solid s))
+
+(defun bay-walls ()
+	; (bay-walls) -> ((centre turn box) ...)
+	;the bay's wall and its piers as boxes, as (drum-walls) gives a drum's
+	(defq high (* +bay_deep +double_1/2) z (nums-scale +station_z (neg (+ +spindle_half high)))
+		walls (lambda (ways from to wide)
+			(map (lambda ((a out)) (list (nums-add (nums-scale out (* (+ from to) +double_1/2)) z) (quat-axis-angle +station_z a)
+				(list :box (* (- to from) +double_1/2) (* wide +double_1/2) high))) ways)))
+	(cat (walls (bay-ways +bay_sides +double_1/2) +bay_in (+ +bay_in +bay_thick) (bay-wide))
+		(walls (bay-ways 3 +double_0) +pier_from +bay_in +pier_wide)))
+
 (defun station-meshes ()
 	; (station-meshes) -> (floats ...)
 	;the parts' meshes, in the order (station-parts) numbers them
-	(list (station-spindle) (station-hub)))
+	(list (station-spindle) (station-hub) (station-bay)))
 
 (defun station-throws (at vel size axis)
 	; (station-throws at vel size axis) -> vel
@@ -211,10 +281,11 @@
 	(defq along (- (* y (cos a)) (* x (sin a))) far (sqrt (+ (* along along) (* z z))))
 	(if (< far (const (n2d 0.001))) (list +double_1 +double_0) (list (/ z far) (/ (neg along) far))))
 
-(defun station-parts (frame seconds)
-	; (station-parts frame seconds) -> ((mesh model) ...)
+(defun station-parts (frame seconds &optional stalk)
+	; (station-parts frame seconds [stalk]) -> ((mesh model) ...)
 	;every part as it stands at a time, its mesh's number of
 	;(station-meshes) and its model: the hub turned as far as the time has
-	;turned it, the rest fixed
-	(defq turn (* seconds +ring_turn) out (list (list +part_spindle (station-turned frame +double_0)) (list +part_hub (station-turned frame turn))))
+	;turned it, the rest fixed, the bay only where there is a stalk
+	(defq still (station-turned frame +double_0) out (list (list +part_spindle still) (list +part_hub (station-turned frame (* seconds +ring_turn)))))
+	(if stalk (push out (list +part_bay still)))
 	out)

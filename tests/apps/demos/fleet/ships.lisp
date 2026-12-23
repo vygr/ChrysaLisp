@@ -24,3 +24,22 @@
 (assert-true "with no station none is docked, and all are clear of each other" (every (# (and (= (first %0) 0) (tfs_apart %0))) tfs_alone))
 (assert-true "the first of them in the middle" (every (# (< (vec-length (first (first (tfs_mids %0)))) +double_2)) tfs_alone))
 (assert-eq "as many as it says" (+ (first (first tfs_fleets)) (length (second (first tfs_fleets)))) (length (fleet-kinds (first tfs_fleets))))
+
+;with a stalk the same fleet and its elevator's cars after it, passengers'
+;and cargo's by turns, each to go by the station's frame
+(defq tfs_stalk (fleet-of "red dawn" :nil :t))
+(assert-list-eq "a stalk changes no ship" (fleet-of "red dawn") (slice tfs_stalk 0 2))
+(assert-list-eq "but there are cars" (list 0 +lift_cars) (map (const fleet-lifts) (list (fleet-of "red dawn") tfs_stalk)))
+(assert-list-eq "the last of them" (list +ship_lift +ship_freight +ship_lift +ship_freight +ship_lift) (slice (fleet-kinds tfs_stalk) (neg (inc +lift_cars)) -1))
+(assert-eq "a place for each" (length (fleet-kinds tfs_stalk)) (length (fleet-places tfs_frame tfs_stalk)))
+;a car clear of the stalk, and all of it inside the bay
+(each (lambda (kind)
+		(defq far +double_0 near (const (n2d 1000)))
+		(each (lambda ((x y z))
+				(setq y (+ y +lift_out) far (max far (sqrt (+ (* y y) (* z z))))
+					;how far out from the nearer of the two faces of the stalk by its track
+					near (min near (- (+ (* y (const (sqrt (n2d 0.75)))) (* (abs z) +double_1/2)) (const (* (n2d 20) (sqrt (n2d 0.75))))))))
+			(partition (vessel-corners ((elem-get (elem-get *designs* kind) +design_sections) kind)) 3))
+		(assert-true "a car goes in the bay" (< far +bay_in))
+		(assert-true "and by the stalk" (> near +double_2)))
+	(list +ship_lift +ship_freight))

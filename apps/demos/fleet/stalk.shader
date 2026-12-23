@@ -14,12 +14,12 @@
 
 ;the stalk's colour, dark diamond fibre, its seams' glow, and its glow
 ;round it; its beacons, how far apart, radii, 100 km, their colours, and
-;how big they are seen, pixels; its climbers, eight of them, how big seen,
-;pixels, their light, and how long each waits at an end, seconds
+;how big they are seen, pixels; its climbers, how big seen, pixels, and
+;their light
 (defconst stalk_fibre (vec3 0.2 0.21 0.24) stalk_seam (vec3 0.03 0.15 0.21)
 	stalk_halo (vec3 0.25 0.45 0.6) beacon_apart "0.0166667" beacon_red (vec3 1.0 0.15 0.1)
 	beacon_white (vec3 0.9 0.95 1.0) beacon_size 1.6 climber_size 2.2
-	climber_light (vec3 1.0 0.85 0.6) climber_wait 90.0)
+	climber_light (vec3 1.0 0.85 0.6))
 
 ;where the way d passes the stalk's line nearest, held to its ends: how
 ;far along the line from the station, how far along d, how far from it
@@ -60,9 +60,12 @@
 ;it, lit by the sun where it is, its beacons, and its climbers going up
 ;and down it, clock seconds, move how fast a climber gets faster over
 ;the half of its run at the ground's end and slower over the half at the
-;station's, radii a second squared; the glow and the beacons left out of
-;the stretch the mesh draws, hole; as stalk_seen
-(defun stalk_lights :vec3 (:vec3 d at way :vec2 span size :vec3 c sun :float ground clock :vec2 move hole)
+;station's, radii a second squared, lifts where along it they stop at the
+;station, how long between one in and the next and how long one is there,
+;seconds, and how far down it from there a car is drawn itself; the glow
+;and the beacons left out of the stretch the mesh draws, hole; as
+;stalk_seen
+(defun stalk_lights :vec3 (:vec3 d at way :vec2 span size :vec3 c sun :float ground clock :vec2 move hole :vec4 lifts)
 	(defq near (stalk_near d at way span) u (:x near) s (:y near) miss (:z near) seen (:w near))
 	(if (or (<= (dot d (+ at (* way u))) 0.0) (and (> ground 0.0) (> s ground))) (return (vec3 0.0)))
 	(defq pix (:y size) p (+ at (* way u)) from (- c p)
@@ -74,30 +77,27 @@
 		k (floor (+ (/ u beacon_apart) 0.5)) off (/ (* (- u (* k beacon_apart)) seen) (* s pix))
 		r2 (+ (* m m) (* off off)) blink (ease 0.5 0.0 (fract (+ (/ clock 1.5) (* k 0.37))))
 		beacon (* (mix beacon_white beacon_red (if (> (fract (* k 0.5)) 0.25) 1.0 0.0)) blink
-			(exp (/ (* -1.0 r2) (* beacon_size beacon_size))) 1.4)
-		lights (vec3 0.0) i 0.0 run_long (- (:y span) (:x span)))
-	;the climbers, each up from the ground and down again from the station,
-	;from its own place in that: from still, ever faster to its middle,
-	;where it turns over, then ever slower to still at the end, as near 1 g
-	;felt all the way as can be, there a while, then back; gentler at the
-	;ground's end, where the ground's own g is felt as well
-	(for (j 0 8)
-		(defq gets_ground (:x move) gets_station (:y move)
-			most (sqrt (/ (* 2.0 run_long gets_ground gets_station) (+ gets_ground gets_station)))
-			t1 (/ most gets_ground) t2 (/ most gets_station)
-			d1 (* 0.5 most t1) d2 (* 0.5 most t2)
-			run (+ t1 t2 (/ (- run_long d1 d2) most)) leg (+ run climber_wait)
-			tc (* (fract (+ (* i 0.618) (/ clock (* 2.0 leg)))) (* 2.0 leg)))
-		;along the leg, from where it set out: up, gentle first and hard
-		;last, down the other way round
-		(defq up (if (< tc leg) 1.0 0.0) tl (min (- tc (* (- 1.0 up) leg)) run)
-			g1 (mix gets_station gets_ground up) g2 (mix gets_ground gets_station up)
-			s1 (/ most g1) s2 (/ most g2)
-			x (if (< tl s1) (* 0.5 g1 tl tl)
-				(if (< tl (- run s2)) (+ (* 0.5 most s1) (* most (- tl s1)))
-					(- run_long (* 0.5 g2 (- run tl) (- run tl)))))
-			at_u (+ (:x span) (mix (- run_long x) x up))
-			along (/ (* (- u at_u) seen) (* s pix)) c2 (+ (* m m) (* along along)))
-		(setq lights (+ lights (* climber_light 1.5 (exp (/ (* -1.0 c2) (* climber_size climber_size)))))
-			i (+ i 1.0)))
+			(exp (/ (* -1.0 r2) (* beacon_size beacon_size))) 1.4))
+	;the cars, by the elevator's timetable, ./lift.inc: how long one is from
+	;here to the station, up or down, ever slower to its middle, where it
+	;turns over, then ever slower to still at the end, as near 1 g felt all
+	;the way as can be, gentler at the ground's end, where the ground's own
+	;g is felt as well; and so which is nearest here now, and how far off
+	(defq gets_ground (:x move) gets_station (:y move) x (- (:x lifts) u) run_long (- (:x lifts) (:x span)) lights (vec3 0.0))
+	(when (and (> x (:w lifts)) (< x (* 0.9999 run_long)))
+		(defq most (sqrt (/ (* 2.0 run_long gets_ground gets_station) (+ gets_ground gets_station)))
+			t1 (/ most gets_ground) t2 (/ most gets_station) d1 (* 0.5 most t1) d2 (* 0.5 most t2)
+			long (+ t1 t2 (/ (- run_long d1 d2) most))
+			left (if (< x d2) (sqrt (/ (* 2.0 x) gets_station))
+				(if (< x (- run_long d1)) (+ t2 (/ (- x d2) most)) (- long (sqrt (/ (* 2.0 (- run_long x)) gets_ground)))))
+			fast (min most (min (* gets_station left) (* gets_ground (- long left))))
+			;one in, and one out, every so often: how many pixels apart they
+			;are seen, and how far off the nearest of each
+			apart (:y lifts) far (/ (* apart fast seen) (* s pix))
+			up (/ (+ clock left) apart) down (/ (- clock (:z lifts) left) apart)
+			off_up (* far (- up (floor (+ up 0.5)))) off_down (* far (- down (floor (+ down 0.5)))))
+		;so many to a pixel they are one faint line
+		(setq lights (* climber_light 1.5 (clamp (/ far (* 4.0 climber_size)) 0.0 1.0)
+			(+ (exp (/ (* -1.0 (+ (* m m) (* off_up off_up))) (* climber_size climber_size)))
+				(exp (/ (* -1.0 (+ (* m m) (* off_down off_down))) (* climber_size climber_size)))))))
 	(* (+ (* (+ halo beacon) (if (and (> u (:x hole)) (< u (:y hole))) 0.0 1.0)) lights) air))
