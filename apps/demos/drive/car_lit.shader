@@ -8,7 +8,9 @@
 ; of the metal that catch the sun; carbon dark, a little of the sky in its
 ; lacquer; the tyres' rubber black and matt, the faintest broad sheen; the
 ; alloy of the wheels bright, the sky mirrored in it and a hard glint; a
-; dark inside, and the light at the back red, alight. All lit as the land
+; dark inside, and the lights at the back red, alight; the canopy's glass
+; near black, the sky in it as in the paint's coat and a hard glint; and
+; the band round a tyre, yellow, of its rubber. All lit as the land
 ; is, look.shader, by the sun where the sun's map and the cars' let it
 ; reach, so each car shades itself and the others, the sky,
 ; the headlights at night, and into the haze far off.
@@ -41,7 +43,9 @@
 	car_carbon_bright 1.2 car_rubber (vec3 0.03 0.029 0.028)
 	car_rubber_tight 5.0 car_rubber_bright 0.02 car_alloy (vec3 0.62 0.63 0.66)
 	car_alloy_tight 160.0 car_alloy_bright 6.0
-	car_dark (vec3 0.012 0.012 0.013) car_alight (vec3 1.0 0.06 0.04))
+	car_dark (vec3 0.012 0.012 0.013) car_alight (vec3 1.0 0.06 0.04)
+	car_glass (vec3 0.008 0.011 0.016) car_glass_sky 0.18 car_glass_tight 220.0
+	car_glass_bright 5.0 car_band (vec3 0.62 0.44 0.03))
 
 ;what a face mirrors along a way off it: the sky above the horizon, the
 ;haze at it to the sky overhead, and the ground below
@@ -72,9 +76,13 @@
 		((< kind 3.5)
 			(setq base car_rubber extra (* daylight (* glinted (pow toward car_rubber_tight) car_rubber_bright))))
 		((< kind 4.5)
-			(setq base (* car_alloy 0.3) extra (+ (* (mirrored r) car_alloy 0.8)
+			(setq base (* car_alloy 0.4) extra (+ (* (mirrored r) car_alloy 0.8)
 				(* daylight (* glinted (pow toward car_alloy_tight) car_alloy_bright)))))
 		((< kind 5.5) (setq base car_dark))
-		(:t (setq base (vec3 0.2 0.0 0.0) extra car_alight)))
+		((< kind 6.5) (setq base (vec3 0.2 0.0 0.0) extra car_alight))
+		((< kind 7.5)
+			(setq base car_glass extra (+ (* (mirrored r) (+ car_glass_sky (* (- 1.0 car_glass_sky) fresnel)))
+				(* daylight (* glinted (pow toward car_glass_tight) car_glass_bright)))))
+		(:t (setq base car_band extra (* daylight (* glinted (pow toward car_rubber_tight) car_rubber_bright)))))
 	(defq lit_colour (lit-seen base n sun daylight above haze fade more seen))
 	(vec4 (+ lit_colour (* extra (- 1.0 fade))) 1.0))

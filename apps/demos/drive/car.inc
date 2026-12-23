@@ -1,12 +1,14 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Drive, a car: a racer of the F1 kind with no one in it, so no cockpit,
-; the body closed over where one would be, a canopy up to an airbox and a
-; fin from it back to the rear wing. Its body and its wheels are meshes
+; the body closed over where one would be, a canopy of dark glass, an
+; airbox behind it and a fin back to the rear wing. Its body and its wheels are meshes
 ; made here, as car_vertex.shader wants them: a vertex where it is, its
 ; normal and which part it is of, car_lit.shader, in metres, x forward, y
 ; up, z to its right, the ground at y 0. The body is a loft of cross
-; sections down its length, the sidepods two more, the floor a slab, the
-; wings plates of their thickness, the wishbones rods. A wheel is its tyre,
+; sections down its length, the sidepods two more and the airbox one, the
+; floor a slab, the wings plates of their thickness, the front one's swept
+; back, the wishbones rods. What is small, its mirrors, vanes and louvres,
+; is on its two finer levels only. A wheel is its tyre,
 ; a profile turned round its axle, z, its outer face to +z, and an alloy
 ; in it of spokes. A car is an instance of the body and four of a wheel,
 ; each placed by its car, (car-wheels), so it turns and steers of its own,
@@ -22,9 +24,10 @@
 
 ;the parts of a car, each of its own look, car_lit.shader: its paint, its
 ;second colour, carbon, the rubber of the tyres, the alloy of the wheels,
-;a dark inside and the light at the back
+;a dark inside, the lights at the back, the canopy's glass and the band
+;round a tyre
 (enums +part 0
-	(enum paint accent carbon rubber alloy dark lamp))
+	(enum paint accent carbon rubber alloy dark lamp glass band))
 
 ;module
 (env-push)
@@ -50,14 +53,28 @@
 		(0.35 0.36 0.06 0.78) (-0.10 0.38 0.06 0.88) (-0.55 0.35 0.06 0.90)
 		(-1.00 0.29 0.07 0.80) (-1.45 0.21 0.09 0.66) (-1.85 0.15 0.12 0.54)
 		(-2.15 0.11 0.15 0.46) (-2.30 0.08 0.18 0.40))
-	+body_top (n2d 2.6) +body_bottom (n2d 6) +nose_accent (n2d 2.25))
+	+body_top (n2d 2.6) +body_bottom (n2d 6) +nose_accent (n2d 2.25)
+	;the canopy, from where to where along it and how far up a normal of two
+	;summed points where it is glass; and the stripe of its second colour
+	;down the middle of the rest, how far across one points at its edge
+	+glass_back (n2d -0.2) +glass_front (n2d 0.82) +glass_up (n2d 0.75) +stripe +double_1/2)
+
+;the airbox behind the canopy, front to back, as the body's: its mouth
+;dark; and the exhaust, its ends, how far across and its middle's height
+(defq +air_keys ''(
+		(-0.26 0.10 0.80 1.02) (-0.55 0.11 0.78 1.03) (-1.00 0.085 0.70 0.98)
+		(-1.55 0.045 0.60 0.86) (-2.00 0.015 0.50 0.72))
+	+air_round (n2d 3) +exhaust ''((-2.10 0.05 0.27 0.37) (-2.44 0.045 0.275 0.365)) +exhaust_sides 8)
 
 ;the sidepods' cross sections, front to back: where along, their inner
 ;and outer sides, their bottom and top, and how round their top half is
 (defq +pod_keys ''(
 		(1.05 0.26 0.70 0.16 0.50) (0.70 0.26 0.80 0.08 0.58) (0.20 0.26 0.80 0.07 0.56)
 		(-0.40 0.26 0.74 0.07 0.50) (-0.95 0.24 0.60 0.08 0.42) (-1.45 0.20 0.38 0.12 0.32))
-	+pod_top (n2d 3.5))
+	+pod_top (n2d 3.5)
+	;the band of its second colour along its shoulder, how far up a normal
+	;of two summed points at its lower edge and its upper
+	+pod_band_low (n2d 0.5) +pod_band_high (n2d 1.35))
 
 ;the floor's outline, x and z, its underside and its top, and the
 ;diffuser up from its back
@@ -66,33 +83,59 @@
 	+floor_under (n2d 0.03) +floor_top (n2d 0.05))
 
 ;the plates, of the wings and the diffuser: the front edge, x and y, the
-;back edge, how far out each side, how thick and of what part. The front
-;wing's main plane and two flaps, the rear's main plane and its flap and
-;the beam wing under them, and the diffuser up from the back of the floor
+;back edge, how far out each side, how thick and of what part. The rear
+;wing's main plane and its flap, each of two that bend it up, and the beam
+;wing under them, and the diffuser up from the back of the floor
 (defq +car_plates ''(
-		(2.80 0.075 2.48 0.09 0.98 0.025 :accent) (2.55 0.11 2.36 0.19 0.92 0.02 :carbon)
-		(2.42 0.19 2.28 0.27 0.86 0.02 :carbon)
-		(-2.20 0.80 -2.52 0.84 0.51 0.03 :carbon) (-2.46 0.86 -2.68 0.98 0.51 0.02 :carbon)
-		(-2.18 0.36 -2.42 0.40 0.40 0.02 :carbon) (-1.55 0.05 -2.25 0.34 0.55 0.02 :carbon)))
+		(-2.18 0.815 -2.36 0.805 0.51 0.03 :carbon) (-2.35 0.805 -2.54 0.85 0.51 0.025 :carbon)
+		(-2.48 0.865 -2.60 0.925 0.51 0.02 :accent) (-2.59 0.92 -2.69 1.0 0.51 0.018 :accent)
+		(-2.18 0.40 -2.42 0.44 0.40 0.02 :carbon) (-1.55 0.05 -2.25 0.25 0.55 0.02 :carbon)))
+
+;the front wing's vanes, each side one: its front and back edges, x and y,
+;at its inner end and at its outer, how far across those are, how thick
+;and of what part. The main plane and three flaps, swept back and up;
+;the first two at every level
+(defq +car_vanes ''(
+		(2.86 0.07 2.58 0.085 2.74 0.06 2.46 0.085 0.0 0.97 0.025 :accent)
+		(2.50 0.165 2.36 0.225 2.42 0.18 2.29 0.255 0.1 0.97 0.016 :paint)
+		(2.62 0.105 2.46 0.165 2.52 0.10 2.38 0.17 0.1 0.97 0.016 :carbon)
+		(2.39 0.225 2.29 0.27 2.33 0.26 2.25 0.32 0.16 0.97 0.014 :accent))
+	+vanes_far 2)
 
 ;the sheets, outlines in x and y, convex: where across, how thick and of
 ;what part. The front wing's endplates and the pylons the nose sits on,
 ;the rear wing's endplates and the neck that holds it, and the fin
 (defq +car_sheets ''(
-		(((2.84 0.05) (2.84 0.17) (2.72 0.22) (2.34 0.22) (2.26 0.15) (2.26 0.05)) 0.99 0.015 :carbon)
-		(((2.84 0.05) (2.84 0.17) (2.72 0.22) (2.34 0.22) (2.26 0.15) (2.26 0.05)) -0.99 0.015 :carbon)
+		(((2.80 0.04) (2.80 0.14) (2.60 0.26) (2.30 0.35) (2.25 0.31) (2.25 0.04)) 0.98 0.015 :paint)
+		(((2.80 0.04) (2.80 0.14) (2.60 0.26) (2.30 0.35) (2.25 0.31) (2.25 0.04)) -0.98 0.015 :paint)
 		(((2.52 0.08) (2.52 0.17) (2.36 0.17) (2.36 0.08)) 0.08 0.02 :carbon)
 		(((2.52 0.08) (2.52 0.17) (2.36 0.17) (2.36 0.08)) -0.08 0.02 :carbon)
 		(((-2.12 0.30) (-2.12 0.92) (-2.30 1.00) (-2.66 1.00) (-2.72 0.92) (-2.72 0.40) (-2.50 0.30)) 0.52 0.02 :paint)
 		(((-2.12 0.30) (-2.12 0.92) (-2.30 1.00) (-2.66 1.00) (-2.72 0.92) (-2.72 0.40) (-2.50 0.30)) -0.52 0.02 :paint)
 		(((-2.22 0.42) (-2.30 0.80) (-2.42 0.80) (-2.34 0.42)) 0.0 0.03 :carbon)
-		(((-0.35 0.84) (-2.12 0.99) (-2.16 0.60) (-1.30 0.70)) 0.0 0.015 :accent)))
+		(((-0.95 0.95) (-2.12 1.00) (-2.16 0.60) (-1.30 0.70)) 0.0 0.015 :accent))
+	;and on the finer levels, a vane either side ahead of the sidepods
+	+car_sheets_near ''(
+		(((1.36 0.08) (1.24 0.36) (1.08 0.44) (1.04 0.08)) 0.52 0.014 :carbon)
+		(((1.36 0.08) (1.24 0.36) (1.08 0.44) (1.04 0.08)) -0.52 0.014 :carbon)))
 
 ;the boxes, square to the car: their middle, how far they reach each way,
-;and of what part. The diffuser's strakes and the light at the back
+;and of what part. The diffuser's strakes and the light at the back; and
+;on the finer levels the strips of light down the rear wing's endplates,
+;the mirrors, the camera on the airbox, what lifts the rear wing's flap and
+;the louvres in the sidepods; and the mirrors' stalks, rods, each end
 (defq +car_boxes ''(
 		(-1.92 0.15 -0.3 0.3 0.1 0.008 :carbon) (-1.92 0.15 0.0 0.3 0.1 0.008 :carbon)
-		(-1.92 0.15 0.3 0.3 0.1 0.008 :carbon) (-2.31 0.44 0.0 0.02 0.04 0.06 :lamp)))
+		(-1.92 0.15 0.3 0.3 0.1 0.008 :carbon) (-2.33 0.215 0.0 0.02 0.03 0.07 :lamp))
+	+car_boxes_near ''(
+		(-2.722 0.70 0.52 0.006 0.16 0.014 :lamp) (-2.722 0.70 -0.52 0.006 0.16 0.014 :lamp)
+		(0.56 0.74 0.47 0.035 0.032 0.075 :paint) (0.56 0.74 -0.47 0.035 0.032 0.075 :paint)
+		(0.524 0.74 0.47 0.002 0.025 0.066 :glass) (0.524 0.74 -0.47 0.002 0.025 0.066 :glass)
+		(-0.46 1.05 0.0 0.05 0.022 0.085 :accent) (-2.45 0.90 0.0 0.1 0.022 0.02 :carbon)
+		(0.02 0.56 0.52 0.018 0.012 0.13 :dark) (0.02 0.56 -0.52 0.018 0.012 0.13 :dark)
+		(-0.12 0.545 0.51 0.018 0.012 0.12 :dark) (-0.12 0.545 -0.51 0.018 0.012 0.12 :dark)
+		(-0.26 0.527 0.50 0.018 0.012 0.11 :dark) (-0.26 0.527 -0.50 0.018 0.012 0.11 :dark))
+	+car_rods_near ''((0.56 0.62 0.26 0.56 0.73 0.42) (0.56 0.62 -0.26 0.56 0.73 -0.42)))
 
 ;a wishbone: how thick, how far in from the wheel's middle its outer end
 ;is, how far fore and aft its two legs reach, how high a lower one is in
@@ -113,14 +156,21 @@
 (defq +tyre_profile ''((0.235 -1.0 0.0) (0.30 -1.0 0.0) (0.33 -1.0 0.006) (0.35 -1.0 0.022)
 		(0.36 -1.0 0.05) (0.36 1.0 -0.05) (0.35 1.0 -0.022) (0.33 1.0 -0.006) (0.30 1.0 0.0) (0.235 1.0 0.0))
 	+rim_r (n2d 0.235) +lip_r (n2d 0.215) +lip_in (n2d 0.012) +barrel_in (n2d 0.08) +hub_r (n2d 0.055)
-	+spoke_in (n2d 0.04) +spoke_wide (n2d 0.012) +spoke_deep (n2d 0.01) +back_in (n2d 0.06)
+	+spoke_in (n2d 0.04) +spoke_wide (n2d 0.016) +spoke_deep (n2d 0.01) +back_in (n2d 0.06)
 	;the middle of the tyre's section, the normals of its profile out from it,
 	;and how far the hub stands out of the spokes, of their depth
-	+tyre_mid (n2d 0.3) +hub_out (n2d 1.5))
+	+tyre_mid (n2d 0.3) +hub_out (n2d 1.5)
+	;which of the profile's spans is the coloured band; the brake's disc
+	;behind the spokes, and the nut in the hub, how many sides it has and
+	;how far it stands out; and how far round each way a spoke's inner and
+	;outer ends are from the middle of its pair, of the way to the next
+	+band_span 7 +brake_r (n2d 0.165) +brake_in (n2d 0.055) +nut_r (n2d 0.024) +nut_sides 6
+	+nut_out (n2d 0.008) +pair_in (n2d 0.16) +pair_out (n2d 0.27))
 
 ;each part's number as a vertex carries it; the way of what has none
 (defq +car_none (doubles +double_0 +double_0 +double_0) +p_paint (n2d +part_paint) +p_accent (n2d +part_accent) +p_carbon (n2d +part_carbon)
-	+p_rubber (n2d +part_rubber) +p_alloy (n2d +part_alloy) +p_dark (n2d +part_dark) +p_lamp (n2d +part_lamp))
+	+p_rubber (n2d +part_rubber) +p_alloy (n2d +part_alloy) +p_dark (n2d +part_dark) +p_lamp (n2d +part_lamp)
+	+p_glass (n2d +part_glass) +p_band (n2d +part_band))
 
 (defun car-pow (v e)
 	; (car-pow v e) -> double
@@ -174,6 +224,20 @@
 	(car-box out (doubles (* (+ x0 x1) +double_1/2) (* (+ y0 y1) +double_1/2) +double_0)
 		(doubles (/ dx l) (/ dy l) +double_0) (doubles (neg (/ dy l)) (/ dx l) +double_0)
 		(const (doubles +double_0 +double_0 +double_1)) (* l +double_1/2) (* thick +double_1/2) half part))
+
+(defun car-vane (out ax0 ay0 ax1 ay1 bx0 by0 bx1 by1 za zb thick part)
+	; (car-vane out ax0 ay0 ax1 ay1 bx0 by0 bx1 by1 za zb thick part)
+	;a plate of a swept wing, its front edge ax0 ay0 and its back ax1 ay1 at
+	;za across, and bx0 by0 and bx1 by1 at zb, za the less, so thick
+	(defq h (* thick +double_1/2)
+		at (lambda (x y z) (list (doubles x (- y h) z) (doubles x (+ y h) z)))
+		face (lambda (a b c d)
+			(car-flat out (list a b c d) (vec-unit (vec-cross-3d (nums-sub c a) (nums-sub d b)) +car_none) part)))
+	(bind '(af at_af) (at ax0 ay0 za)) (bind '(ab at_ab) (at ax1 ay1 za))
+	(bind '(bf at_bf) (at bx0 by0 zb)) (bind '(bb at_bb) (at bx1 by1 zb))
+	(face at_ab at_bb at_bf at_af) (face af bf bb ab)
+	(face af at_af at_bf bf) (face bb at_bb at_ab ab)
+	(face bb bf at_bf at_bb) (face at_ab at_af af ab))
 
 (defun car-rod (out a b part)
 	; (car-rod out a b part)
@@ -253,7 +317,8 @@
 	; (car-loft out rings part_of front back)
 	;a loft through rings of as many corners, each smooth, its normal of
 	;the rings either side and its neighbours round it, out from the ring's
-	;middle; each quad of the part (part_of normal x), and its ends closed,
+	;middle; each quad of the part (part_of normal x), the normal of two of
+	;its corners summed and where along it is, and its ends closed,
 	;flat, of the parts front and back. Its rings from the nose back, each
 	;round counter clockwise seen from the nose, as (car-ring) makes them
 	(defq n (length rings) m (length (first rings))
@@ -321,23 +386,33 @@
 (defun car-part (part)
 	; (car-part part) -> double
 	;a part's number of its name in a table
-	(case part (:paint +p_paint) (:accent +p_accent) (:carbon +p_carbon) (:lamp +p_lamp) (:t +p_dark)))
+	(case part (:paint +p_paint) (:accent +p_accent) (:carbon +p_carbon) (:lamp +p_lamp) (:glass +p_glass) (:t +p_dark)))
 
 (defun car-body-verts (level)
 	; (car-body-verts level) -> str
 	;the body's mesh at a level, as the shaders want it
 	(bind '(m sub & & rods) (elem-get +car_levels level))
 	(defq out (doubles))
-	;the body, its underside carbon and its nose its second colour
+	;the body, its underside carbon, its canopy glass, and its nose and a
+	;stripe down its middle its second colour
 	(car-loft out (map (lambda ((x w y0 y1)) (car-ring x +double_0 w y0 y1 m +body_top +body_bottom)) (car-keys +body_keys sub))
-		(lambda (nrm x) (cond ((< (second nrm) +under) +p_carbon) ((> x +nose_accent) +p_accent) (+p_paint)))
+		(lambda (nrm x) (cond
+			((< (second nrm) +under) +p_carbon)
+			((> x +nose_accent) +p_accent)
+			((and (> x +glass_back) (< x +glass_front) (> (second nrm) +glass_up)) +p_glass)
+			((and (> (second nrm) +double_1) (< (abs (third nrm)) +stripe)) +p_accent)
+			(+p_paint)))
 		+p_accent +p_carbon)
-	;the sidepods, dark in their mouths
+	;the sidepods, dark in their mouths, a band of the second colour along
+	;their shoulders, in fewer cross sections than the body, straighter
 	(each (lambda (side)
 			(car-loft out (map (lambda ((x zi zo y0 y1))
 					(car-ring x (* side (* (+ zi zo) +double_1/2)) (* (- zo zi) +double_1/2) y0 y1 m +pod_top +body_bottom))
-					(car-keys +pod_keys sub))
-				(lambda (nrm x) (if (< (second nrm) +under) +p_carbon +p_paint))
+					(car-keys +pod_keys (max 1 (dec sub))))
+				(lambda (nrm x) (cond
+					((< (second nrm) +under) +p_carbon)
+					((and (> (* side (third nrm)) +double_0) (< +pod_band_low (second nrm) +pod_band_high)) +p_accent)
+					(+p_paint)))
 				+p_dark +p_carbon))
 		(list +double_1 +double_-1))
 	;the floor, the plates of the wings and the diffuser, the sheets of
@@ -347,15 +422,32 @@
 	(each (lambda ((x0 y0 x1 y1 half thick part))
 			(car-plate out (n2d x0) (n2d y0) (n2d x1) (n2d y1) (n2d half) (n2d thick) (car-part part)))
 		+car_plates)
+	(each (lambda ((ax0 ay0 ax1 ay1 bx0 by0 bx1 by1 za zb thick part))
+			(bind '(ax0 ay0 ax1 ay1 bx0 by0 bx1 by1 za zb thick) (map (const n2d) (list ax0 ay0 ax1 ay1 bx0 by0 bx1 by1 za zb thick)))
+			(setq part (car-part part))
+			(car-vane out ax0 ay0 ax1 ay1 bx0 by0 bx1 by1 za zb thick part)
+			(car-vane out bx0 by0 bx1 by1 ax0 ay0 ax1 ay1 (neg zb) (neg za) thick part))
+		(if rods +car_vanes (slice +car_vanes 0 +vanes_far)))
 	(each (lambda ((outline z thick part))
 			(car-sheet out outline (n2d z) (n2d thick) (car-part part)))
-		+car_sheets)
+		(if rods (cat +car_sheets +car_sheets_near) +car_sheets))
 	(each (lambda ((x y z hx hy hz part))
 			(car-box out (doubles (n2d x) (n2d y) (n2d z))
 				(const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0))
 				(const (doubles +double_0 +double_0 +double_1)) (n2d hx) (n2d hy) (n2d hz) (car-part part)))
-		+car_boxes)
+		(if rods (cat +car_boxes +car_boxes_near) +car_boxes))
 	(when rods
+		;the airbox, its mouth dark, half as many corners round it, and the
+		;exhaust, dark in its end
+		(car-loft out (map (lambda ((x w y0 y1)) (car-ring x +double_0 w y0 y1 (/ m 2) +air_round +air_round))
+				(car-keys +air_keys (max 1 (/ sub 2))))
+			(lambda (nrm x) (if (and (> (second nrm) +double_1) (< (abs (third nrm)) +double_1)) +p_accent +p_paint)) +p_dark +p_paint)
+		(car-loft out (map (lambda ((x w y0 y1)) (car-ring (n2d x) +double_0 (n2d w) (n2d y0) (n2d y1) +exhaust_sides +double_2 +double_2)) +exhaust)
+			(lambda (nrm x) +p_alloy) +p_alloy +p_dark)
+		(each (lambda (k)
+				(bind '(ax ay az bx by bz) (map (const n2d) k))
+				(car-rod out (doubles ax ay az) (doubles bx by bz) +p_carbon))
+			+car_rods_near)
 		(car-wishbones out +axle_front +track_front)
 		(car-wishbones out +axle_rear +track_rear))
 	(shader-verts-str (nums-convert out (floats))))
@@ -401,7 +493,7 @@
 			(each! (lambda ()
 					(defq a (* (n2d (!)) step) b (+ a step))
 					(car-quad out (turn r0 z0 a) (turn r0 z0 b) (turn r1 z1 b) (turn r1 z1 a)
-						(turn nr0 nz0 a) (turn nr0 nz0 b) (turn nr1 nz1 b) (turn nr1 nz1 a) +p_rubber))
+						(turn nr0 nz0 a) (turn nr0 nz0 b) (turn nr1 nz1 b) (turn nr1 nz1 a) (if (= i +band_span) +p_band +p_rubber)))
 				'() 0 segs))
 		'() 0 (dec k))
 	;the inside, dark, behind the spokes, and the back of it
@@ -419,13 +511,18 @@
 		'() 0 segs)
 	(cond
 		((> spokes 0)
-			;the hub, and its spokes out from it to the lip
+			;the brake's disc, the hub and the nut in it, and its spokes out
+			;from it to the lip, in pairs, nearer at the hub
+			(car-disc out +brake_r (- h +brake_in) (const (doubles +double_0 +double_0 +double_1)) (/ segs 2) +p_carbon)
+			(car-disc out +nut_r (+ (- h +spoke_in) (* +spoke_deep +hub_out) +nut_out) (const (doubles +double_0 +double_0 +double_1)) +nut_sides +p_accent)
 			(car-disc out +hub_r (+ (- h +spoke_in) (* +spoke_deep +hub_out)) (const (doubles +double_0 +double_0 +double_1)) segs +p_alloy)
-			(defq sz (- h +spoke_in) reach (* (- +lip_r +hub_r) +double_1/2) mid (* (+ +lip_r +hub_r) +double_1/2))
+			(defq sz (- h +spoke_in) apart (/ (const (* +double_2 +double_2pi)) (n2d spokes)))
 			(each! (lambda ()
-					(defq a (* (n2d (!)) (/ +double_2pi (n2d spokes))) c (cos a) s (sin a))
-					(car-box out (doubles (* c mid) (* s mid) sz) (doubles c s +double_0) (doubles (neg s) c +double_0)
-						(const (doubles +double_0 +double_0 +double_1)) reach +spoke_wide +spoke_deep +p_alloy))
+					(defq mid (* apart (n2d (/ (!) 2))) way (if (= (logand (!) 1) 0) +double_1 +double_-1)
+						a (turn +hub_r sz (+ mid (* way apart +pair_in))) b (turn +lip_r sz (+ mid (* way apart +pair_out)))
+						along (nums-sub b a) u (vec-unit along +car_none))
+					(car-box out (nums-scale (nums-add a b) +double_1/2) u (doubles (neg (second u)) (first u) +double_0)
+						(const (doubles +double_0 +double_0 +double_1)) (* (vec-length along) +double_1/2) +spoke_wide +spoke_deep +p_alloy))
 				'() 0 spokes))
 		(:t (car-disc out +lip_r (- h +spoke_in) (const (doubles +double_0 +double_0 +double_1)) segs +p_alloy)))
 	(shader-verts-str (nums-convert out (floats))))

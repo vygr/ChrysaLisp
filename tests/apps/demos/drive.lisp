@@ -82,6 +82,28 @@
 		(assert-true (cat name "'s tunnels and bridges keep clear of all else") good))
 	dr_names dr_circuits)
 
+;a car's body and its wheels, car.inc, at each level of detail: every
+;triangle of a part there is, wound the way its normals point, as it is
+;drawn culled, and no bigger than a car; and no more of them than it may
+;have, a frame draws a field of them
+(import "apps/demos/drive/car.inc")
+(defq +dr_vert 7 +dr_long (n2d 3))
+(defun dr-mesh-good (verts)
+	; (dr-mesh-good verts) -> :t | :nil
+	(every (lambda (tri)
+			(defq tri (nums-convert tri (doubles)) a (slice tri 0 3) b (slice tri 7 10) c (slice tri 14 17)
+				face (vec-cross-3d (nums-sub b a) (nums-sub c a)) n (nums-add (slice tri 3 6) (nums-add (slice tri 10 13) (slice tri 17 20))))
+			(and (>= (nums-dot face n) +double_0) (< (reduce max (map (const abs) a)) +dr_long)
+				(<= 0 (n2i (elem-get tri 6)) +part_band)))
+		(partition (push (floats) verts) (* 3 +dr_vert))))
+(each (lambda (body wheel)
+		(defq level (!) tris (lambda (verts) (/ (length verts) (* 3 +dr_vert +int_size)))
+			b (car-body-verts level) f (car-wheel-verts level +tyre_front) r (car-wheel-verts level +tyre_rear))
+		(assert-true (cat "a car's body at level " (str level)) (dr-mesh-good b))
+		(assert-true (cat "its wheels at level " (str level)) (and (dr-mesh-good f) (dr-mesh-good r)))
+		(assert-true (cat "its triangles at level " (str level)) (and (<= (tris b) body) (<= (tris f) wheel) (<= (tris r) wheel))))
+	'(6700 2400 850) '(1050 640 300))
+
 ;each kind of tree, (tree-unit), at each level of detail: a whole number
 ;of triangles, fewer the further off, but enough far off to be a shape
 ;with a crown all round, in the cube it is made in

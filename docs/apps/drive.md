@@ -263,12 +263,16 @@ view wants to the picture on the screen.
   along the road, so it does not surge to and fro.
 
 * Each car is a driverless F1 car, `car.inc`: a lofted body and sidepods,
-  a floor, wings and their endplates, and the wishbones and push rods,
+  a canopy of dark glass and an airbox behind it, a floor, a front wing of
+  four swept vanes, a rear wing and their endplates, a stripe and bands of
+  the second colour, and close to, mirrors, a camera, louvres, an exhaust,
+  strips of light down the rear endplates, and the wishbones and push rods,
   each inner end on the body's surface where it is, as near its height as
   the body there reaches, so none ends in the air over the nose. Its paint is a
   metallic under a clear coat, with the sky and the sun's glint in it and
   flakes near the eye, its second colour the same; the carbon is dark, the
-  tyres matt black rubber and the wheels' ten spokes polished alloy. The
+  tyres matt black rubber with a yellow band, and the wheels' ten spokes, in
+  pairs, polished alloy, the brake's disc behind them. The
   body and each wheel are a mesh at three levels of detail, and each car is
   an instance of them, (definstance). The wheels turn as far as the car
   rolls, and the front ones steer with the line's bend, shown at three
@@ -876,7 +880,9 @@ docs/diagrams/drive_frame.cwb
   levels, `car.inc`, +car_levels. A car is drawn within +cars_reach,
   1.5 km, and no more than 3.5 m outside a side of the view, +car_seen: its
   finest within +car_fine, 40 m, its next within +car_coarse, 160 m, and
-  its coarsest past that; the user's car always at its finest. Every car's
+  its coarsest past that; the user's car always at its finest: 10,720
+  triangles, its wheels with it, 4,854 and 2,024. What is small is not on
+  the coarsest, `car.inc`'s tables that end in near. Every car's
   piece of a mesh is an instance of it, all of one mesh in one draw.
 
 * The sky and the moon are drawn last.
