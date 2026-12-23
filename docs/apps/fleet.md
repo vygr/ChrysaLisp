@@ -62,7 +62,8 @@ their compartments, and what is hit opens there and shows what is inside.
   three open the next holds, whatever you fire, till enough of them is gone.
   The bars under the bomb's say how much: one for each of the three generators
   nearest you that are up, the nearest at the top, magenta, going down as
-  what is broken goes, and all lit, pale, once that one can be shot down.
+  what is broken goes, and all lit, pale, once that one can be shot down. Its
+  dome says so too: dull magenta till then, and then pale and beating.
   Where one shield of a ship is down and the next is up, nothing past the
   join breaks, by a shot or by the bomb, and what a shot touches says whose
   it is: on an open part it does its harm, however near the next shield is,

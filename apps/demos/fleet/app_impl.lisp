@@ -84,8 +84,9 @@
 	(enum sky dust bolt missile shard streak bar glow exhaust stalk)
 	(erange part +part_size)
 	(erange battery +battery_meshes)
-	;a shield's generator, the last of a host's batteries, shield.inc
-	(enum shield)
+	;a shield's generator, and one that can be shot down now, the last of a
+	;host's batteries, shield.inc
+	(erange shield +shield_meshes)
 	;the shapes of the leaves of the ships' hulls, hull_wreck.inc
 	(erange hull (length (hull-meshes)))
 	;and their turrets come loose, turret.inc, next after them
@@ -228,9 +229,11 @@
 	;place found for it it is then made, +dome_size; how flat it is there, of its size,
 	;how far out it is felt for from, and how much its middle counts against
 	;how high it is; and a flash of it
-	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_fell 0 +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12) +shield_touch +double_2 +shield_rings +double_1/4 shield_rang +double_0
+	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_overs (list) shield_fell 0 +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12) +shield_touch +double_2 +shield_rings +double_1/4 shield_rang +double_0
 	+dome_share (n2d 0.02) +dome_least +double_4 +dome_most (n2d 12) +dome_flat (n2d 0.35) +dome_over +double_5 +dome_middle (n2d 0.3) +dome_wide (n2d 0.3) +dome_size (n2d 0.8)
 	+shield_colour (doubles +double_1 (n2d 0.12) (n2d 0.85))
+	;how fast one that can be shot down now beats, radians a second
+	+ready_beat +double_8
 	;how many of the generators nearest you have a gauge, (shields-due),
 	;and its colours, what is left, past that, and none left
 	+dues_most 3 +dues_colours `'(,+shield_colour ,(doubles (n2d 0.16) (n2d 0.02) (n2d 0.13)) ,(doubles +double_1 (n2d 0.75) (n2d 0.95)))
@@ -1106,7 +1109,7 @@
 	;turret on its host, the last ones' meshes let go of
 	(each (# (if %0 (. %0 :unmesh))) wrecks)
 	(setq wrecks_hit (list) isles (list) isle_next (Fmap 11) stood_were (Fmap 11) spokes_broken (list) feet_gone (list) sections_open (map (lambda (&ignore) (list)) vessels) turrets_off (map (lambda (&ignore) (list)) vessels)
-		wrecks (map (lambda (&ignore) :nil) vessels) ripples (list) shields (Shields (length shield_sites)) shield_fell 0 shield_domes (list) shield_parts (map (lambda (&ignore) 0) shield_sites)
+		wrecks (map (lambda (&ignore) :nil) vessels) ripples (list) shields (Shields (length shield_sites)) shield_fell 0 shield_overs (map (lambda (&ignore) 0) shield_sites) shield_domes (list) shield_parts (map (lambda (&ignore) 0) shield_sites)
 		loose :nil hosts_reach (map (lambda (host)
 			(+ +turret_reach (reduce (const max) (map (# (vec-length (first (battery-mount %0)))) (elem-get (elem-get *hosts* host) +host_guns)) +double_0))) vessels))
 	(loose-new))
@@ -1984,12 +1987,9 @@
 (defun shields-due ()
 	; (shields-due) -> ((left from) ...)
 	;of the generators nearest you that are up, the nearest first, how many
-	;parts have to go before each can fall, and what that is counted from,
-	;(count-bars)
-	(defq owed (shield-owed))
-	(map (lambda ((z &ignore))
-			(defq over (shield-over z owed))
-			(. shields :due z over (elem-get shield_parts z)))
+	;parts have to go before each can fall, shield_overs, and what that is
+	;counted from, (count-bars)
+	(map (lambda ((z &ignore)) (. shields :due z (elem-get shield_overs z) (elem-get shield_parts z)))
 		(domes-near shield_domes eye +dues_most)))
 
 (defun ripple-vals ()
@@ -2129,19 +2129,25 @@
 	sites)
 
 (defun shield-insts ()
-	; (shield-insts) -> (:nil | floats ...)
+	; (shield-insts) -> ((:nil | floats :nil | floats) ...)
 	;of each vessel its generator, if it has one that is up, as its
 	;batteries' instances are, (battery-insts): its place, how big and its
-	;turn, x y z w; and each dome, (zone middle radius), shield_domes, for
-	;what asks of them till the next frame
-	(defq out (map (lambda (&ignore) :nil) vessels))
+	;turn, x y z w, those that hold yet and those that can be shot down
+	;now; and by zone how many parts have to go before it can be,
+	;(shield-over), shield_overs, and each dome, (zone middle radius),
+	;shield_domes, for what asks of them till the next frame
+	(defq out (map (lambda (&ignore) (list :nil :nil)) vessels) owed (if (nempty? shield_sites) (shield-owed)))
 	(setq shield_domes (list))
-	(each (lambda (site)
+	;as they were while what one just fell held is counted twice, as fallen
+	;and as with no shield, till the next (loose-clear)
+	(if (= shield_fell 0) (setq shield_overs (map (lambda (&ignore) (if (. shields :up? (!)) (shield-over (!) owed) 0)) shield_sites)))
+	(each (lambda (site over)
 			(when (. shields :up? (!))
 				(bind '(at (qw qx qy qz) dome) (shield-place (!)))
 				(push shield_domes (list (!) (nums-add at (quat-vec3-rot (doubles qw qx qy qz) (doubles +double_0 (* dome +dome_up) +double_0))) (* dome (const (n2d 1.15)))))
-				(elem-set out (defq home (elem-get site +site_home)) (cat (ifn (elem-get out home) (floats)) (nums-convert (cat at (doubles dome qx qy qz qw)) (floats))))))
-		shield_sites)
+				(defq both (elem-get out (elem-get site +site_home)) k (if (= over 0) 1 0))
+				(elem-set both k (cat (ifn (elem-get both k) (floats)) (nums-convert (cat at (doubles dome qx qy qz qw)) (floats))))))
+		shield_sites shield_overs)
 	out)
 
 (defun bolt-hit (at way seconds colour blasts)
@@ -2865,7 +2871,7 @@
 				guns))
 		places armed_guns turrets_off)
 	(setq guns_insts (map (lambda (guns (at host) off dome)
-			(cat (battery-insts (if (empty? off) guns (map (# (if (find (!) off) :nil %0)) guns)) at host) (list dome)))
+			(cat (battery-insts (if (empty? off) guns (map (# (if (find (!) off) :nil %0)) guns)) at host) dome))
 		armed_guns places turrets_off (shield-insts))))
 
 (defun vessel-draws (n vvals pvals pics files turret_files vessel_seen)
@@ -2919,7 +2925,7 @@
 	;guns_insts after the ships', one floats for each of (turret-meshes),
 	;or :nil if none
 	(defq hosts (slice guns_insts (length fleet_ships) -1) out (list))
-	(times (inc +battery_meshes)
+	(times (const (+ +battery_meshes +shield_meshes))
 		(defq k (!) all (list))
 		(each (lambda (insts) (if (defq one (elem-get insts k)) (push all one))) hosts)
 		(push out (if (nempty? all) (apply (const cat) all))))
@@ -2977,7 +2983,7 @@
 	;ship_lenses, (ship-maps), finer than the close one
 	(defq pvals (cat (list (list 'sun sun_way) (list 'planet_mid (nums-scale planet_way planet_far)) (list 'eye eye)
 			(list 'planet_size +planet_radius) (list 'pixel pixel)
-			(list 'sun_on (if gpu +double_1 +double_0)) (list 'engine (engine-burn seconds_now)))
+			(list 'sun_on (if gpu +double_1 +double_0)) (list 'engine (engine-burn seconds_now)) (list 'ready_pulse (+ +double_1/2 (* +double_1/2 (sin (* seconds_now +ready_beat))))))
 			(planet-face-vals) lights)
 		paints (paint-vals (cat pvals (sun-vals +sun_texels +sun_size +sun_deep) (sun-vals +close_texels +close_size +close_deep :t)))
 		pics (list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) (if gpu "p close" sun_blank) hull_bump name_sheet)
@@ -3412,7 +3418,7 @@
 	(each (lambda (verts) (. render :mesh (+ +mesh_hull (!)) verts (first +hull_files))) (hull-meshes))
 	(each (lambda (verts) (. render :mesh (+ +mesh_turret (!)) verts (first +turret_files))) *turret_meshes*)
 	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (slice *turret_meshes* 0 +battery_meshes)))
-	(. render :mesh +mesh_shield (shield-mesh) (first +battery_files))
+	(each (lambda (kind) (. render :mesh (+ +mesh_shield (!)) (shield-mesh kind) (first +battery_files))) (list +kind_shield +kind_ready))
 	(defq look (section-look))
 	(setq ring_solids (section-solids look))
 	(setq ring_bases (kept-made "ring" '("apps/demos/fleet/section.inc") (# (section-bases look))))

@@ -23,7 +23,7 @@
 
 ;its shape, as the station's shaders take one: three corners a face, each
 ;facing out, its dome of its own light in a dark collar
-(defq tfs_stride (+ +station_vert_size 3) tfs_mesh (nums-convert (shield-mesh) (doubles)) tfs_verts (partition tfs_mesh tfs_stride))
+(defq tfs_stride (+ +station_vert_size 3) tfs_mesh (nums-convert (shield-mesh +kind_shield) (doubles)) tfs_verts (partition tfs_mesh tfs_stride))
 (assert-eq "whole faces" 0 (% (length tfs_mesh) (* tfs_stride 3)))
 (assert-true "each the way round its corners face" (every (lambda (tri)
 		(bind '(a b c) (map (# (slice %0 0 3)) (partition tri tfs_stride)))
@@ -35,6 +35,11 @@
 		(partition tfs_mesh (* tfs_stride 3)))))
 (assert-true "some of it its dome's, some its collar's" (and (some (# (= (elem-get %0 +station_vert_kind) +kind_shield)) tfs_verts)
 	(some (# (= (elem-get %0 +station_vert_kind) +kind_lens)) tfs_verts)))
+
+;one that can be shot down now, the same but for its dome's kind
+(assert-list-eq "ready, the same shape, its dome of the other kind" (list (length tfs_verts) 0 (length (filter (# (= (elem-get %0 +station_vert_kind) +kind_shield)) tfs_verts)))
+	(progn (defq tfs_ready (partition (nums-convert (shield-mesh +kind_ready) (doubles)) tfs_stride))
+		(list (length tfs_ready) (length (filter (# (= (elem-get %0 +station_vert_kind) +kind_shield)) tfs_ready)) (length (filter (# (= (elem-get %0 +station_vert_kind) +kind_ready)) tfs_ready)))))
 
 ;a shot at a ball: the near side of it, none by it, behind or too far
 (defq +tfs_far (n2d 100) tfs_from (doubles +double_0 +double_0 +double_0) tfs_way (doubles +double_1 +double_0 +double_0) tfs_ball (doubles +double_10 +double_0 +double_0))

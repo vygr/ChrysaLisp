@@ -5,7 +5,8 @@
 ; glows in a dark collar and stands out of the hull, (shield-mesh). Shot
 ; at enough it falls, but only while there is room in the scene for all
 ; it is round to come apart, (. budget :room?), lib/wreck/budget.inc; else
-; it holds, whatever hits it. One let alone gets its strength back, one
+; it holds, whatever hits it: its dome is dull then, and pale, beating,
+; once it can fall. One let alone gets its strength back, one
 ; that has fallen stays down. Nothing it stands on can break till it has.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -17,15 +18,19 @@
 (enums +site 0
 	(enum vessel at turn dome home sect))
 
+;how many meshes a generator has, one for each look of its dome
+(defq +shield_meshes 2)
+
 ;module
 (env-push)
 
 (defq ;what of its strength, 1 whole, a generator gets back a second, and the
 	;least it is brought to while there is no room for it to fall
 	+shield_mend (n2d 0.04) +shield_least (n2d 0.1)
-	;a dome's material, ./station_lit.shader; how far out of the hull its
+	;a dome's material, and of one that can be shot down now,
+	;./station_lit.shader; how far out of the hull its
 	;middle is, of its size, and how wide its collar
-	+kind_shield (n2d 20) +dome_up +double_1/4 +dome_collar (n2d 1.35)
+	+kind_shield (n2d 20) +kind_ready (n2d 21) +dome_up +double_1/4 +dome_collar (n2d 1.35)
 	;the collar from its foot up and in, across and up, of a dome of 1; how
 	;many sides it has, and rows of the dome
 	+dome_ring `'((,+dome_collar ,+double_-1/2) (,+dome_collar ,(n2d 0.3)) (,(n2d 1.15) ,(n2d 0.45)) (,(n2d 0.9) ,(n2d 0.45)))
@@ -54,14 +59,15 @@
 				'((0 1 2) (0 2 3)))))
 	(nums-convert (apply (const cat) out) (floats)))
 
-(defun shield-mesh ()
-	; (shield-mesh) -> floats
-	;a generator, a dome of 1 in its collar, its foot at 0 and y out
+(defun shield-mesh (kind)
+	; (shield-mesh kind) -> floats
+	;a generator, a dome of 1 in its collar, its foot at 0 and y out, the
+	;dome of a kind, +kind_shield or +kind_ready
 	(cat (shield-turned +dome_ring +kind_lens :nil)
 		(shield-turned (map! (lambda ()
 				(defq a (/ (* (n2d (!)) +double_hpi) (n2d +dome_rows)))
 				(list (cos a) (+ +dome_up (sin a)))) '() 0 (inc +dome_rows))
-			+kind_shield :t)))
+			kind :t)))
 
 (defun box-out (p lo hi)
 	; (box-out p lo hi) -> out
@@ -136,6 +142,6 @@
 	)
 
 ;module
-(export-symbols '(shield-mesh domes-near ball-along box-out shield-throws +shield_least +dome_up +dome_collar +kind_shield))
+(export-symbols '(shield-mesh domes-near ball-along box-out shield-throws +shield_least +dome_up +dome_collar +kind_shield +kind_ready))
 (export-classes '(Shields))
 (env-pop)
