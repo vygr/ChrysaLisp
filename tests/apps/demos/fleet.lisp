@@ -1076,8 +1076,16 @@
 	tfl_vel (cat (. tfl_mover :velocity tfl_other)))
 (. tfl_fuel :scoop tfl_p tfl_going +tfl_40 +tfl_20 tfl_tick)
 (assert-true "one too far off is not drawn" (< (second (. tfl_mover :velocity tfl_cell)) +double_10))
-(times 60 (. tfl_fuel :scoop tfl_p tfl_going +tfl_120 +tfl_20 tfl_tick))
-(assert-true "one near comes, with how fast that goes" (and (> (second (. tfl_mover :velocity tfl_cell)) +double_10) (< (abs (- (third (. tfl_mover :velocity tfl_cell)) (+ +double_5 (* +tfl_20 (/ (- (third tfl_p) (third (. tfl_mover :place tfl_cell))) (vec-dist tfl_p (. tfl_mover :place tfl_cell))))))) +double_1)))
+;how fast it comes toward a place so far over it, once it has got to that,
+;and with how fast that goes
+(defq tfl_drawn (lambda (off)
+	(defq at (nums-add (. tfl_mover :place tfl_cell) (doubles +double_0 off +double_0)))
+	(times 300 (. tfl_fuel :scoop at tfl_going +tfl_120 +tfl_20 tfl_tick))
+	(cat (. tfl_mover :velocity tfl_cell))))
+(defq tfl_slow (tfl_drawn (const (n2d 110))) tfl_mids (tfl_drawn +tfl_50) tfl_fast (tfl_drawn +double_10))
+(assert-true (cat "one near comes, slowly from far off, " (str tfl_slow)) (< +double_0 (second tfl_slow) +double_2))
+(assert-true (cat "and the faster the nearer, " (str tfl_mids) (str tfl_fast)) (< (* +double_3 (second tfl_slow)) (second tfl_mids) (* +double_1/2 (second tfl_fast))))
+(assert-true "with how fast that goes" (every (# (< (abs (- (third %0) +double_5)) +double_1/10)) (list tfl_slow tfl_mids tfl_fast)))
 (assert-list-eq "and nothing else" tfl_vel (. tfl_mover :velocity tfl_other))
 
 ;a lot let go at once, the end of a nose shot through behind it: all of it

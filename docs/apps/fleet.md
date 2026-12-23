@@ -159,9 +159,10 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
   stops tracking as it comes loose.
 
 * An engine's energy cells and a fighter's pods can not be broken. They drift,
-  and one within 200 m of you is drawn in and taken, so there is no need to fly
-  through it, and semi-auto may keep you clear of what is round it: a cell
-  charges the bomb, a pod the missiles. With that full they are left.
+  and one within 120 m of you is drawn in, slowly at first and faster the nearer
+  it is, and taken, so there is no need to fly through it, and semi-auto may
+  keep you clear of what is round it: a cell charges the bomb, a pod the
+  missiles. With that full they are left.
 
 * A fighter loses the part that is hit. It turns worse with fewer wings, flies
   slower on one engine, smokes, and blows up when it has been hit enough.

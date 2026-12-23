@@ -169,7 +169,8 @@
 	;the bomb's charge, and what it starts with, a full one
 	bomb_charge +double_1 +charge_start +double_1 +cell_charge +double_1/20 +cell_loud +double_1/2
 	;how far off a cell or a pod is drawn in to you, and how fast it comes
-	+scoop_far (n2d 200) +scoop_speed (n2d 80)
+	;by the time it is by you
+	+scoop_far (n2d 120) +scoop_speed (n2d 150)
 	;the bomb, ./bomb.inc: asked for, B; since when it charges, :nil if it
 	;does not, and how long till it goes, as its sound has it; the hole that
 	;is out, :nil none, how fast it goes; what pulls it, (hole-pulls), and
@@ -191,7 +192,7 @@
 	;rings out it bends, (front-draws)
 	+hole_over_files `'("lib/gpu/shaders/part_reversed_vertex.shader" ,(cat *app_root* "hole_over.shader"))
 	+hole_frame_files `'("lib/gpu/shaders/sky_reversed_vertex.shader" ,(cat *app_root* "hole_frame.shader"))
-	+hole_none (doubles +double_0 +double_0 +double_1 +double_0) +hole_front (n2d 300) +hole_bends +double_5
+	+hole_none (doubles +double_0 +double_0 +double_1 +double_0) +hole_front (n2d 300) +hole_behind (n2d 120) +hole_front_file `(cat *app_root* "hole_front.shader") +hole_bends +double_5
 	;the charges of the bolts and the missiles, Armour's: what a shot takes,
 	;how soon the next may go, how long after the last it begins to come
 	;back and how fast; and how far in front of the eye their gauges and
@@ -2214,16 +2215,19 @@
 
 (defun front-draws (look spread_x casters)
 	; (front-draws look spread_x casters) -> draws
-	;what is nearer than the bomb by +hole_front or more, and near the line
-	;to it, as the view has it, as a map of the sun is drawn, for its alpha:
-	;what hides the bomb and is not bent round it
-	(defq to (nums-sub (get :at hole) eye) far (vec-length to) near (- far +hole_front))
+	;what is nearer than the bomb and near the line to it, as the view has
+	;it, drawn as a map of the sun is but for how well in front it is,
+	;hole_front.shader: all by +hole_front or more, which hides the bomb and
+	;is not bent round it, to none by +hole_behind, which is as what is
+	;behind it
+	(defq to (nums-sub (get :at hole) eye) far (vec-length to) near (- far +hole_front) behind (- far +hole_behind))
 	(cond
 		((< near +double_10) '())
-		(:t (defq way (nums-scale to (/ +double_1 far)))
-			(sun-draws (view-matrix (view-lens spread_x +spread_y +near near) look eye) casters :nil
-				(sun-lens (nums-add eye (nums-scale way (* near +double_1/2))) (nums-scale way +double_-1)
-					(* +double_2 +hole_bends +hole_ring (get :size hole)) near :nil)))))
+		(:t (defq way (nums-scale to (/ +double_1 far)) vals (list (list 'whole_front near) (list 'whole_bent behind)))
+			(map (lambda ((mesh vvals & pics files)) (list mesh vvals vals pics (list (first files) +hole_front_file)))
+				(sun-draws (view-matrix (view-lens spread_x +spread_y +near behind) look eye) casters :nil
+					(sun-lens (nums-add eye (nums-scale way (* behind +double_1/2))) (nums-scale way +double_-1)
+						(* +double_2 +hole_bends +hole_ring (get :size hole)) behind :nil))))))
 
 (defun stalk-draws (lights view sun_lens close_lens gpu)
 	; (stalk-draws lights view sun_lens close_lens gpu) -> draws
@@ -2320,7 +2324,8 @@
 		;with the bomb out the GPU draws the frame bent round it, and it, the
 		;gauges and the sight over that
 		over (and gpu hole (list +hole_frame_files
-			(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y)) (list 'hole (hole-lens)))
+			(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y)) (list 'hole (hole-lens))
+				(list 'front_pixel (doubles (/ +double_1 (n2d (first size))) (/ +double_1 (n2d (second size))))))
 			'("p front") (cat (hole-draws view pixel seconds :t) held)))
 		spot (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel)
 			(list 'pixels +puff_pixels) (list 'gravity +no_pull)))
@@ -2351,7 +2356,7 @@
 						(fighters-draws (list (list 'sun_lens close_lens)) '() '() +hull_sun_files))))
 				(map (lambda (n) (list (cat "sun " (str n)) +ship_texels +ship_texels :front (sun-draws (first (elem-get ship_lenses n)) casters)))
 					ships_drawn)
-				(if over (list (list "front" (/ (first size) 2) (/ (second size) 2) :back (front-draws look spread_x casters))) '()))
+				(if over (list (list "front" (first size) (second size) :back (front-draws look spread_x casters))) '()))
 			'()) sub_frames frames +mesh_sky over)
 	(++ frames))
 
