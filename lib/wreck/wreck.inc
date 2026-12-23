@@ -129,7 +129,7 @@
 	;what it breaks is seen thrown however much already moves, (wreck-room)
 	;and how big a whole is taken to be for how far off is too far, metres,
 	;as it is let go of only where it is not seen
-	+clear_look 48 +clear_most 8 +clear_whole +double_4
+	+clear_look 48 +clear_most 8 +clear_whole +double_4 +clear_mass (n2d 60)
 	+moving_most 600 +thin_most 256 +thin_seen (n2d 100000) +thin_age (n2d 0.1)
 	+room_missile 160 +room_shot 40
 	;how many steps a big blast takes to go out as far as it reaches, (:wave)
@@ -729,7 +729,7 @@
 	(if (= (first rec) +rung_patch) (wreck-legged this thing rec))
 	(. mover :set thing :accel (get :gravity this) :bounce +bounce :grind +grind
 		;one of boxes off its middle is as hard to turn as the one round it
-		:gyre (if (. world :body thing) +gyre (sqrt (* (nums-dot dims dims) +leg_gyre))) :drag (if (wreck-weightless? this) +double_0 +drag))
+		:gyre (if (. world :body thing) +gyre (sqrt (* (nums-dot dims dims) +leg_gyre))) :drag (if (get :floor this) +drag +double_0))
 	(elem-set rec +rec_state :moving)
 	(defq track (wreck-track rec) v (. mover :velocity thing))
 	(elem-set track +track_vx (first v)) (elem-set track +track_vy (second v)) (elem-set track +track_vz (third v))
@@ -2632,7 +2632,7 @@
 	(defmethod :floor (floor lost)
 		; (. wreck :floor floor lost) -> wreck
 		;has it a floor, :t as built: :nil, in space, nothing it falls on or
-		;is laid flat on,
+		;is laid flat on, nor any air to slow it,
 		;said before a building is made live; and how far under its ground,
 		;what (:foot) says, a thing goes before it is lost, +lost as built,
 		;or with no gravity either, any way from where it stood
@@ -2879,7 +2879,9 @@
 		;call, the next the next, and +clear_most let go of at most. And
 		;over of them more, whatever their distance, those out of view
 		;first, then those in it, of each the furthest first. A whole only out
-		;of view and that far off, as if no bigger than +clear_whole. What
+		;of view and that far off, as if no bigger than +clear_whole, all of
+		;a mass as big as +clear_mass or bigger that, as it is looked for
+		;where it went. What
 		;is spared, (:spare), goes as the rest does out of view; in it, never
 		;for how far off it is, and the last of all. How many went. As it looks it
 		;counts what moves, as of the last time it had been through it all:
@@ -2894,7 +2896,7 @@
 					(defq size (reduce max (elem-get rec +rec_dims)) saw (look (. mover :place thing) size))
 					(or (not (defq kept (and (second saw) (wreck-spares? this rec)))) (> over 0))
 					(or (within (first rec) +rung_small)
-						(and (not (second saw)) (> (first saw) (* (setq size (min size +clear_whole)) near))))
+						(and (not (second saw)) (> (first saw) (* (setq size (min size (if (and (= (first rec) +rung_mass) (>= size +clear_mass)) +clear_mass +clear_whole))) near))))
 					(cat saw (list size thing rec kept))))
 			go (lambda ((& seen & thing rec &ignore))
 				(++ gone)
@@ -3118,13 +3120,14 @@
 		(def this :beside other)
 		this)
 
-	(defmethod :take_loose (other key from (at turn) &optional vel round mid)
-		; (. wreck :take_loose other key from frame [vel round mid]) -> wreck
+	(defmethod :take_loose (other key from (at turn) &optional vel round mid only)
+		; (. wreck :take_loose other key from frame [vel round mid only]) -> wreck
 		;all that is loose of another wreck, that is made in a frame, (at
 		;turn), of this one's, taken from it, where it is and going as it
 		;goes: so what comes loose of many is met, moved and counted as one.
 		;If that frame goes, how fast, and turns, round, a way as long as
-		;how fast, radians a second, about mid. The other is by its key, a
+		;how fast, radians a second, about mid; or only those things of it.
+		;The other is by its key, a
 		;number no other has, and what is of it drawn apart by from,
 		;(:draws)
 		(defq theirs (get :recs other) masses (get :masses other) details (get :details other) their_mover (. (get :world other) :mover)
@@ -3162,8 +3165,8 @@
 				(wreck-rec this thing new_rec)
 				(wreck-loosen this thing new_rec)
 				(push (get :moving this) thing))
-			(get :moving other))
-		(def other :moving (list))
+			(ifn only (get :moving other)))
+		(def other :moving (if only (filter (# (not (find %0 only))) (get :moving other)) (list)))
 		this)
 
 	(defmethod :stand_in (world key (at turn) type &optional whole moves of)

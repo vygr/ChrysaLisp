@@ -27,6 +27,9 @@
 ;it has turned now and the radius of its outer face
 (definput :vec3 ring_x ring_y ring_z)
 (definput :float ring_angle ring_out)
+;1 what has left the ring, (ring-parted), in the world's frame and not
+;bent, its ways given as that frame's
+(definput :float ring_flat 0.0)
 ;the radius its panels are laid at and the angle a section spans
 (definput :float ring_mid ring_arc)
 ;how far it has fallen, all of a draw as one, lib/wreck/'s (wreck-drop)
@@ -58,9 +61,9 @@
 		(setq marks (vec3 (if (> (abs (:x normal)) 0.9) (:z l) (:x l)) (if (< (abs (:y normal)) 0.9) (:y l) (:z l)) (+ kind moved))))
 	;where it is in the frame, then bent round onto the ring, and the ways
 	;out from the axis and round it there
-	(defq p (- (+ (:xyz at) (quat-turn turn l)) (vec3 0.0 drop 0.0)) a (+ ring_angle (/ (:x p) ring_out))
+	(defq p (- (+ (:xyz at) (quat-turn turn l)) (vec3 0.0 drop 0.0)) a (+ ring_angle (if (> ring_flat 0.5) 0.0 (/ (:x p) ring_out)))
 		out (ring_away ring_x ring_y a) round (ring_round ring_x ring_y a))
-	(setq place (ring_place ring_x ring_y ring_z p a ring_out))
+	(setq place (if (> ring_flat 0.5) p (ring_place ring_x ring_y ring_z p a ring_out)))
 	;its normal and the way along its panels, from the frame's ways, round,
 	;in toward the axis and along it
 	(defq n (quat-turn turn (/ normal (max (:xyz size) (vec3 0.0001)))))

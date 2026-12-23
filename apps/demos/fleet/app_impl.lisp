@@ -503,6 +503,9 @@
 	;number, where its walls are there, (vessel-hold), and if any of that
 	;moves it, (. shoves :lend)
 	holds (Fmap 31)
+	;the ring among the wrecks what is loose is taken from, by its key and
+	;what it is drawn by, and the frames counted, (turning-take)
+	+taken_ring -1 take_frame 0
 	shoves :nil +shove_station -1 knocked (list) +ship_steady (n2d 0.16) +ship_budge (n2d 0.02)
 	+knock_least (n2d 0.25) +knock_full (n2d 4) +knock_low (n2d 0.35) +knock_apart (n2d 0.35) knock_next +double_0
 	;a ship's place in the frame of its sections, (vessel-frame)
@@ -1163,6 +1166,30 @@
 					(elem-get wreck_frames n) vel round mid)))
 		wrecks_hit))
 
+(defun turning-take ()
+	; (turning-take)
+	;what has come loose of the ring and its spokes and is clear of them,
+	;(section-clear?) (spoke-clear?), given to the wreck of all that is
+	;loose, going as the turn threw it: there it goes straight, bent round
+	;the ring no more, and meets the ships. A quarter of it looked at a
+	;frame
+	(defq turn_now (* seconds_now +ring_turn) quarter (logand (setq take_frame (inc take_frame)) 3)
+		recs (get :recs ring) mover (. (get :world ring) :mover))
+	(each (lambda (thing)
+			(when (= (logand thing 3) quarter)
+				(defq p (. mover :place thing))
+				(when (section-clear? p (. mover :turned thing) (elem-get (elem-get recs thing) +rec_dims))
+					(bind '(at turn vel round) (section-going p (defq v (. mover :velocity thing)) station_frame turn_now))
+					(. loose :take_loose ring +taken_ring +taken_ring (list (nums-sub at (quat-vec3-rot turn p)) turn)
+						(nums-sub vel (quat-vec3-rot turn v)) round at (list thing)))))
+		(cat (get :moving ring)))
+	(each (lambda (n)
+			(when (and (vessel-turns? n) (nempty? (get :moving (defq wreck (elem-get wrecks n)))))
+				(defq recs (get :recs wreck) mover (. (get :world wreck) :mover))
+				(if (nempty? (defq clear (filter (# (and (= (logand %0 3) quarter) (spoke-clear? (. mover :place %0) (elem-get (elem-get recs %0) +rec_dims)))) (get :moving wreck))))
+					(. loose :take_loose wreck n n (elem-get wreck_frames n) +zero_way (nums-scale (third station_frame) +ring_turn) +zero_way clear))))
+		wrecks_hit))
+
 (defun dock-ship (n)
 	; (dock-ship n) -> :nil | ship
 	;the ship whose berth vessel n is, one of the docks, if it had one, in
@@ -1699,6 +1726,7 @@
 		(. wreck :batches)))
 	(each (# (if (/= %0 craft_n) (step %0))) wrecks_hit)
 	(loose-take)
+	(if (station?) (turning-take))
 	(holds-lend)
 	(step craft_n)
 	(holds-felt)
@@ -3030,15 +3058,25 @@
 	(bind '(x y z) station_frame)
 	(list (list 'ring_x x) (list 'ring_y y) (list 'ring_z z) (list 'ring_angle (* seconds_now +ring_turn)) (list 'ring_out +section_out)))
 
+(defun ring-parted (vals pvals pics files)
+	; (ring-parted vals pvals pics files) -> draws
+	;what has left the ring, (turning-take), by the ring's own shaders, in
+	;the world's frame and not bent, so it looks as it did
+	(if (and loose (. (get :batches_from loose) :find +taken_ring))
+		(first (. loose :hull_draws (cat vals (list (list 'ring_x +station_x) (list 'ring_y +station_y) (list 'ring_z +station_z)
+			(list 'ring_angle (neg +double_hpi)) (list 'ring_out +section_out) (list 'ring_flat +double_1))) pvals pics files files :nil +taken_ring))
+		'()))
+
 (defun ring-draws (vvals pvals pics)
 	; (ring-draws vvals pvals pics) -> draws
 	;the sections of the ring, whole or as the wreck has them, and what is
 	;thrown out of them, bent round onto the ring as it turns,
 	;./section_vertex.shader, lit as the station is, vvals its view and
 	;sun's maps
-	(if (station?) (. ring :draws (cat vvals (ring-vals) (list (list 'ring_mid +ring_radius) (list 'ring_arc (const (/ +double_2pi (n2d +ring_sections))))
-			(list 'hull_mid +ring_half_deep) (list 'hull_cut +ring_chamfer) (list 'hull_step +hull_round)))
-		pvals pics +section_files +section_files) '()))
+	(defq vals (cat vvals (list (list 'ring_mid +ring_radius) (list 'ring_arc (const (/ +double_2pi (n2d +ring_sections))))
+			(list 'hull_mid +ring_half_deep) (list 'hull_cut +ring_chamfer) (list 'hull_step +hull_round))))
+	(if (station?) (cat (. ring :draws (cat vals (ring-vals)) pvals pics +section_files +section_files)
+		(ring-parted vals pvals pics +section_files)) '()))
 
 (defun ring-sun-draws (vvals near)
 	; (ring-sun-draws vvals near) -> draws
@@ -3047,10 +3085,10 @@
 	;hit, and what is thrown out of them
 	(defq turn (* seconds_now +ring_turn) arc (const (/ +double_2pi (n2d +ring_sections))))
 	(bind '(box_lo box_hi) ring_box)
-	(if (station?) (. ring :draws (cat vvals (ring-vals)) '() '() +section_sun_files +section_sun_files
+	(if (station?) (cat (ring-parted vvals '() '() +section_sun_files) (. ring :draws (cat vvals (ring-vals)) '() '() +section_sun_files +section_sun_files
 		(lambda (lo hi)
 			(defq k (num-wrap (n2i (floor (/ (* (+ (first lo) (first hi)) +double_1/2) +section_long))) +ring_sections))
-			(or (find k ring_hit) (sun-box? (mat4x4-mul near (station-turned station_frame (+ turn (* (n2d k) arc)))) box_lo box_hi)))) '()))
+			(or (find k ring_hit) (sun-box? (mat4x4-mul near (station-turned station_frame (+ turn (* (n2d k) arc)))) box_lo box_hi))))) '()))
 
 (defun paint-vals (pvals)
 	; (paint-vals pvals) -> (bare gloss)

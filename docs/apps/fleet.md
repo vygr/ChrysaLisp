@@ -252,6 +252,15 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
   through, or all of it with nothing left to hold it to the core; and so do a
   solar wing's arrays, or the wing with its mast shot through.
 
+* What is thrown off the ring or a spoke, a whole section whose spoke is shot
+  through too, goes straight on as fast as the ring took it round, 90 metres a
+  second. The ring's wreck is in a world that turns with it, `section.inc`, its
+  spokes' in theirs; once a piece is clear of them it is given to the one of all
+  that is loose, `(turning-take)`, where it meets the ships, the fighters and
+  you: a ship with no shield up hit by a section goes off at some 4 metres a
+  second, one with it up stays. A section out of view is there to be found till
+  it is 6 km off.
+
 * A turret comes off whole, then as its base, its house and its barrels, and
   one shot takes each of those; a missile takes the whole of it, to dust. It
   stops tracking as it comes loose.

@@ -153,12 +153,12 @@
 (defun section-pull (p v)
 	; (section-pull p v) -> acceleration
 	;what the ring's turn pulls a thing in the frame with: out from the
-	;axis, the turn's speed squared and as far out, and across the way it
-	;moves, Coriolis, twice the turn's speed; the frame's x round with the
-	;turn, y in toward the axis
-	(doubles (* (const (* +double_2 +ring_turn)) (second v))
-		(neg (+ (* (const (* +ring_turn +ring_turn)) (- +section_out (second p))) (* (const (* +double_2 +ring_turn)) (first v))))
-		+double_0))
+	;axis, as far out as it is by how fast it goes round squared, the turn
+	;and its own, and across the way it moves, Coriolis, twice that: just
+	;so, so what nothing holds goes straight in the world; the frame's x
+	;round with the turn, at the outer face, y in toward the axis
+	(defq r (max +double_1 (- +section_out (second p))) round (+ +ring_turn (/ (first v) +section_out)))
+	(doubles (/ (* +double_2 round (second v) +section_out) r) (neg (* r round round)) +double_0))
 
 (defclass Section-wreck (render files ids mesh bases) (Wreck render ids (first files) (exec `(lambda (key) (+ ,mesh (ifn (find key ,+section_keys) 0)))))
 	; (Section-wreck render files ids mesh bases) -> wreck
@@ -261,6 +261,25 @@
 	(defq a (+ angle (/ (first at) +section_out)) c (cos a) s (sin a))
 	(nums-add (nums-add (nums-scale x (neg (+ (* wx s) (* wy c)))) (nums-scale y (- (* wx c) (* wy s)))) (nums-scale z wz)))
 
+(defun section-going (p v frame angle)
+	; (section-going p v frame angle) -> (at turn vel round)
+	;a thing at a place in the ring's frame, going so there, in the world,
+	;(section-world): where it is, how the frame's ways are turned there,
+	;how fast it goes, and how fast it turns with the ring and round it
+	(defq r (- +section_out (second p)) turns (+ +ring_turn (/ (first v) +section_out)) ways (map (# (section-way %0 p frame angle)) (const `'(,+station_x ,+station_y ,+station_z))))
+	(list (section-world p frame angle) (apply (const quat-axes-turn) ways)
+		(section-way (doubles (* r turns) (second v) (third v)) p frame angle) (nums-scale (third frame) turns)))
+
+(defun section-clear? (p turn dims)
+	; (section-clear? p turn dims) -> :t | :nil
+	;is a thing, a box so big turned so at a place in the ring's frame, all
+	;of it out past the ring's outer face or off its sides, never to come
+	;back to it
+	(bind '(& y z) p)
+	(when (or (< y +double_0) (> (abs z) +ring_half_wide))
+		(bind '(& ey ez) (reduce (const nums-add) (map (# (nums-abs (nums-scale %0 (* %1 +double_1/2)))) (quat-axes turn) dims)))
+		(or (< (+ y ey) +double_0) (> (- (abs z) ez) +ring_half_wide))))
+
 (defun section-frame (at frame angle &optional near)
 	; (section-frame at frame angle [near]) -> doubles
 	;a place in the world in the ring's frame, (section-world) undone, its
@@ -276,6 +295,6 @@
 	(doubles round (- +section_out (sqrt (+ (* px px) (* py py)))) (nums-dot at z)))
 
 ;module
-(export-symbols '(+section_keys section-block section-look section-bases section-solids section-world section-way section-frame +section_out +section_long +section_round +section_high))
+(export-symbols '(+section_keys section-block section-look section-bases section-solids section-world section-way section-going section-clear? section-frame +section_out +section_long +section_round +section_high))
 (export-classes '(Section-wreck))
 (env-pop)

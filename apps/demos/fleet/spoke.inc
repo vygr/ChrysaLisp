@@ -100,6 +100,15 @@
 		(- (* (const (* +ring_turn +ring_turn)) (second p)) (* (const (* +double_2 +ring_turn)) (first v)))
 		+double_0))
 
+;is a thing of a spoke's wreck, a box so big at a place in its frame, off
+;the sides of the ring and its spokes, or out past the ring: it turns with
+;them no more
+(defun spoke-clear? (p dims)
+	; (spoke-clear? p dims) -> :t | :nil
+	(bind '(x y z) p)
+	(defq half (* (vec-length dims) +double_1/2) out (+ +ring_radius +ring_half_deep half))
+	(or (> (abs z) (+ +ring_half_wide half)) (> (+ (* x x) (* y y)) (* out out))))
+
 ;a spoke's batteries' rows, ./battery.inc, in the frame of its place: the
 ;middle of its outer section's two faces along the axis
 (defq *spoke_guns* (map (lambda (way)
@@ -118,5 +127,5 @@
 		(battery-host (quat-vec3-rot (second frame) (vessel-corners (list (elem-get (spoke-sections 0) +spoke_outer)))) 3)))
 
 ;module
-(export-symbols '(spoke-sections spoke-place spoke-angle spoke-held spoke-pull spoke-host *spoke_guns*))
+(export-symbols '(spoke-sections spoke-place spoke-angle spoke-held spoke-pull spoke-clear? spoke-host *spoke_guns*))
 (env-pop)

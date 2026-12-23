@@ -298,9 +298,9 @@ limit for all of it:
 *	`(. wreck :beside other)`: what comes loose of it is to be the other's, so
 	there is room for no more than may move of both.
 
-*	`(. wreck :take_loose other key from frame [vel round mid])`: all that is
-	loose of the other, made in a frame of this one's world, is this one's, where
-	it is and going as it goes. To be called once the other has been blasted, torn
+*	`(. wreck :take_loose other key from frame [vel round mid only])`: all that is
+	loose of the other, or `only` those things of it, made in a frame of this
+	one's world, is this one's, where it is and going as it goes. To be called once the other has been blasted, torn
 	or stepped. What is of it is drawn by `(:draws)` with its `from`, so it may be
 	drawn as what it came off is.
 

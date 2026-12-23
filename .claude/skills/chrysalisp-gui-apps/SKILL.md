@@ -776,6 +776,10 @@ Key points:
 		the field's alone, and goes to `:event`. `:dispatch` and its key
 		maps, the Editor's way, do so already.
 
+	*	A text field clicked in has the keys till there is a click
+		elsewhere. Enter does not let go of them: in the Editor's find
+		field each Enter is the next match.
+
 	*	Esc runs and holds an app that can be held: its loop takes a
 		message's id by `(view-event msg +event_fly)`,
 		`lib/events/escape.inc`, the event of its button, not by `(getf msg +ev_msg_target_id)`.

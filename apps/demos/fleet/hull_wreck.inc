@@ -30,9 +30,11 @@
 ;the kind of a turret come off, how far off a thing is let go of, and how long a piece a
 ;missile flies past; and the energy cells, that no blast makes dust of, and
 ;how near one is flown through
-(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 1000 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near +double_8 +scoop_ease +double_4 +scoop_least (n2d 0.05)
+(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +spoke_lost (n2d 1000) +hull_small +double_3 +turret_ids 1000 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near +double_8 +scoop_ease +double_4 +scoop_least (n2d 0.05)
 	;what comes off a fighter, its number
 	+craft_id (n2d 900)
+	;one pulled, a spoke, whose frame is at the axis, loses what goes
+	;+spoke_lost out from there, further than the ring is;
 	;how far off what it takes of others is lost, never: it is let go of
 	;by how far from the eye it is; and the most things of a hull
 	+taken_lost (n2d 1000000000) +hull_things 0x1000000
@@ -283,7 +285,7 @@
 		;pull says, (. wreck :gravity), if at all, and held by what is no
 		;part of it wherever a part of it is in one of some boxes,
 		;(vessel-held)
-		(. this :floor :nil +hull_lost)
+		(. this :floor :nil (if pull +spoke_lost +hull_lost))
 		(. this :gravity (if pull +hull_gravity (const (doubles +double_0 +double_0 +double_0))) pull)
 		(when (and tree (nempty? (first tree)))
 			(defq joints (third tree))
