@@ -3143,6 +3143,6 @@
 ;own as the library does with its parts
 (export-symbols '(wreck-spin-pull wreck-groups wreck-joined-cells wreck-joined
 	wreck-break wreck-celled wreck-gone wreck-hand wreck-kick wreck-pulverise? wreck-rec wreck-turned-aim
-	wreck-wake))
+	wreck-wake wreck-tree-break))
 (export-classes '(Wreck))
 (env-pop)

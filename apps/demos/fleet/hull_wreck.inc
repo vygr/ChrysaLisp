@@ -30,7 +30,9 @@
 ;the kind of a turret come off, how far off a thing is let go of, and how long a piece a
 ;missile flies past; and the energy cells, that no blast makes dust of, and
 ;how near one is flown through
-(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +cell_near +double_8
+(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near +double_8
+	;what comes off a fighter, its number, and how far off one is lost
+	+craft_id (n2d 900) +craft_lost (n2d 1300)
 	;the pull at the foot of a spoke, as built
 	+hull_gravity (doubles +double_0 (n2d -9.8) +double_0))
 
@@ -69,15 +71,15 @@
 	;the turrets come off it, each (id up), up the way out from its hull
 	(def this :joints '() :held '() :standing (nums) :were_loose 0 :to_ask (Fset 11) :turret_ups (list) :opening (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
 
-	(. this :spare +cell_keys)
+	(. this :spare +spare_keys)
 
 	(defmethod :aim_small () +hull_small)
 
-	(defmethod :collect (p)
-		; (. hull :collect p) -> num
+	(defmethod :collect (p &optional pods)
+		; (. hull :collect p [pods]) -> num
 		;the energy cells adrift that are flown through, at a place in its
-		;frame, taken: how many
-		(. this :take p +cell_near +cell_keys))
+		;frame, taken, or the fighters' pods: how many
+		(. this :take p +cell_near (if pods +pod_keys +cell_keys)))
 
 	(defmethod :leaf_verts (key)
 		(if (defq k (find key +turret_leaves)) (elem-get *turret_mesh_corners* k)))
@@ -158,7 +160,7 @@
 		;(vessel-held)
 		(. this :floor :nil +hull_lost)
 		(. this :gravity (if pull +hull_gravity (const (doubles +double_0 +double_0 +double_0))) pull)
-		(when tree
+		(when (and tree (nempty? (first tree)))
 			(defq joints (third tree))
 			(def this :joints joints :held (map (# (vessel-held tree %0)) (ifn boxes '())) :standing (apply (const nums) (map (# (length (. %0 :tolist))) joints)))
 			(. this :make-tree (first tree) (second tree))
@@ -178,6 +180,21 @@
 		(. this :make-tree ms tree)
 		(defq thing (first (elem-get (elem-get (get :masses this) d) +mass_wcells)))
 		(wreck-wake this thing (elem-get (get :recs this) thing) vel spin)
+		this)
+
+	(defmethod :craft_loose (parts)
+		; (. hull :craft_loose parts) -> hull
+		;what came off a fighter, ((leaf vel) ...), (. fighter :shed), in its
+		;frame, each loose, a leaf from the start, tumbling
+		(. this :floor :nil +craft_lost)
+		(each (lambda ((leaf vel))
+				(defq d (length (get :masses this)))
+				(bind '(ms tree) (loose-tree (list leaf) +craft_id +hull_kind))
+				(. this :make-tree ms tree)
+				(defq thing (first (elem-get (elem-get (get :masses this) d) +mass_wcells)) rec (elem-get (get :recs this) thing))
+				(wreck-wake this thing rec vel)
+				(wreck-tree-break this thing rec :nil))
+			parts)
 		this)
 
 	(defmethod :walls (key walls)

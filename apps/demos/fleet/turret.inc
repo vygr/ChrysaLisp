@@ -238,31 +238,34 @@
 	(cat (list (+ from +storey_base) (+ from +storey_house))
 		(if (within gun +turret_gun) (list gun gun) (list (+ from +storey_guns)))))
 
+(defun loose-tree (leaves id kind)
+	; (loose-tree leaves id kind) -> (masses tree)
+	;what has come off what it was on as a tree of its own, a mass of one
+	;storey, its walls its leaves, each one a wall, no more than there are
+	;round it, +turret_walls, numbered id
+	(defq zero (const (doubles +double_0 +double_0 +double_0)) none (lambda (name) (list name '() 0 zero zero '() '() '()))
+		secs (map (lambda (leaf) (list :wall '() 0 (elem-get leaf +built_lo) (elem-get leaf +built_hi) (list leaf) '() (list (nums -1 -1 -1 -1 -1 -1)))) leaves)
+		lo (reduce (const nums-min) (map (# (elem-get %0 +built_lo)) leaves)) hi (reduce (const nums-max) (map (# (elem-get %0 +built_hi)) leaves))
+		secs (cat secs (map! (lambda () (none :wall)) '() (length secs) +turret_walls)))
+	(bind '(keys names flat snames) (wreck-tree (list (list :mass '() 0 :nil :nil (list (list :storey '() 0 :nil :nil (cat secs (list (none :floor)))))))
+		(list (list 1 +turret_walls (list (list zero zero (doubles +double_0 +double_0))) 1 1))))
+	(push (first flat) (floats))
+	(list (list (list (first lo) (third lo) (first hi) (third hi) (second lo) (second hi) kind id)) (list keys names '() flat snames)))
+
 (defun turret-tree (type places id kind)
 	; (turret-tree type places id kind) -> (masses tree)
 	;a turret as a tree of its own, a mass of one storey, its walls its
 	;base, its house and each of its guns, each one leaf where its place has
 	;it, (at turn), the second gun the first turned half round, numbered id
-	(defq zero (const (doubles +double_0 +double_0 +double_0)) size (const (doubles +double_1 +double_1 +double_1)) shapes (turret-leaves type)
-		none (lambda (name) (list name '() 0 zero zero '() '() '()))
-		secs (map (lambda (k (at turn))
-				(defq key (elem-get +turret_leaves k))
-				(bind '(lo hi) (vec-bounds-box (quat-vec3-rot turn (elem-get *turret_mesh_corners* k)) 3))
-				(defq lo (nums-add lo at) hi (nums-add hi at))
-				(list :wall '() 0 lo hi
-					(list (list key '() 0 lo hi '() '() (list key (wreck-inst at turn size +double_0 id at +double_0 +double_0 +double_0 +double_0))))
-					'() (list (nums -1 -1 -1 -1 -1 -1))))
-			shapes
-			;a second gun the first's, turned half round
-			(if (= (length shapes) (length places)) places
-				(cat places (list (list (first (last places)) (quat-mul (second (last places)) +turned_z))))))
-		;as many walls as there are round the storey
-		stood secs secs (cat secs (map! (lambda () (none :wall)) '() (length secs) +turret_walls))
-		lo (reduce (const nums-min) (map (# (elem-get %0 +built_lo)) stood)) hi (reduce (const nums-max) (map (# (elem-get %0 +built_hi)) stood)))
-	(bind '(keys names flat snames) (wreck-tree (list (list :mass '() 0 :nil :nil (list (list :storey '() 0 :nil :nil (cat secs (list (none :floor)))))))
-		(list (list 1 +turret_walls (list (list zero zero (doubles +double_0 +double_0))) 1 1))))
-	(push (first flat) (floats))
-	(list (list (list (first lo) (third lo) (first hi) (third hi) (second lo) (second hi) kind id)) (list keys names '() flat snames)))
+	(defq size (const (doubles +double_1 +double_1 +double_1)) shapes (turret-leaves type))
+	(loose-tree (map (lambda (k (at turn))
+			(defq key (elem-get +turret_leaves k))
+			(bind '(lo hi) (vec-bounds-box (quat-vec3-rot turn (elem-get *turret_mesh_corners* k)) 3))
+			(list key '() 0 (nums-add lo at) (nums-add hi at) '() '() (list key (wreck-inst at turn size +double_0 id at +double_0 +double_0 +double_0 +double_0))))
+		shapes
+		;a second gun the first's, turned half round
+		(if (= (length shapes) (length places)) places
+			(cat places (list (list (first (last places)) (quat-mul (second (last places)) +turned_z)))))) id kind))
 
 (defun turret-boxes (type)
 	; (turret-boxes type) -> (((lo hi) ...) ...)

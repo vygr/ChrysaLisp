@@ -17,7 +17,7 @@
 
 (import "apps/demos/fleet/fittings.inc")
 (import "lib/math/vector.inc")
-(import "apps/demos/fleet/frame.inc")
+(import "apps/demos/fleet/vessel.inc")
 
 ;the kinds of craft, yours and theirs; the squads' colours, as
 ;./station_lit.shader has them; and a part of a craft: its shape's key,
@@ -111,18 +111,21 @@
 			(list key (nums-sub (metres (list x y z)) (quat-vec3-rot turn (nums-scale (metres root) scale))) turn (nums-scale (metres size) scale)))
 		(elem-get +craft_parts kind)))
 
+;the scales of what is not tapered
+(defq +whole (vessel-pack (list +double_1 +double_1)))
 ;of each kind, made the once
 (defq *craft_parts* (list (craft-parts +craft_friend) (craft-parts +craft_foe)))
 
 (defun craft-leaves (kind squad place id)
 	; (craft-leaves kind squad place id) -> (leaf ...)
 	;a craft of a squad at a place, (at turn), as leaves of a tree, each
-	;part one, of the section numbered id
-	(map (lambda ((key at turn size))
-			(bind '(at turn) (frame-on place (list at turn)))
+	;part one, of the section numbered id, as ./vessel.shader has one that
+	;is not tapered, its marks by where it is in its craft
+	(map (lambda ((key stood turned size))
+			(bind '(at turn) (frame-on place (list stood turned)))
 			(defq corners (map! (# (nums-add at (quat-vec3-rot turn (nums-mul size (doubles (n2d (logand (!) 1)) (n2d (logand (>> (!) 1) 1)) (n2d (>> (!) 2))))))) '() 0 8))
 			(list :craft '() 0 (reduce (const nums-min) corners) (reduce (const nums-max) corners) '() '()
-				(list key (wreck-inst at turn size (n2d squad) id at +double_0 +double_0 +double_0 +double_1))))
+				(list key (wreck-inst at turn size (n2d squad) id stood +double_0 +double_0 +whole +whole))))
 		(elem-get *craft_parts* kind)))
 
 ;module

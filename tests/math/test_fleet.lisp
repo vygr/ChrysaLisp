@@ -4,6 +4,7 @@
 (import "apps/demos/fleet/names.inc")
 (import "apps/demos/fleet/block.inc")
 (import "apps/demos/fleet/hull_wreck.inc")
+(import "apps/demos/fleet/fighters.inc")
 (import "apps/demos/fleet/hulls.inc")
 (import "apps/demos/fleet/section.inc")
 (import "lib/mesh/check.inc")
@@ -644,3 +645,59 @@
 	(list tfl_0 tfl_vel) '("what stands" "where what moves will be"))
 (bind '(tfl_b tfl_shots) (tfl-track (nums-scale tfl_target +double_10) tfl_0 60))
 (assert-true "what is out of reach let go of, not shot at" (and (not (elem-get tfl_b +battery_tracking)) (= tfl_shots 0)))
+
+;the fighters: one stood in each mouth of a carrier's hangars, where the
+;next flies from
+(defq tfl_stood (list))
+(defq tfl_bays (carrier-bays) tfl_nodes (reduce (const cat) (map! (lambda (section) (section-nodes section +double_1))
+		(list (carrier-sections 0)) +carrier_hangar_first (inc +carrier_hangar_last))))
+(each (lambda (storey) (each (lambda (part) (each (lambda (leaf) (and (eql (first leaf) :craft) (eql (first (last leaf)) :craft_body)
+		(push tfl_stood (list (elem-get leaf +built_lo) (elem-get leaf +built_hi))))) (elem-get part +built_parts))) (elem-get storey +built_parts))) tfl_nodes)
+(assert-eq "a fighter stood in each mouth" (length tfl_bays) (length tfl_stood))
+(assert-true "each where one flies from" (every (lambda ((at &ignore)) (some (lambda ((lo hi)) (= (box-far at lo hi) +double_0)) tfl_stood)) tfl_bays))
+
+;what a hit takes of one: the part it is on, a gun with its wing, a pod
+;not till its engine has gone, all of it as it is hit enough; and a
+;shield first
+(defq tfl_fighters (Fighters) tfl_none (doubles +double_0 +double_0 +double_0)
+	tfl_one (lambda (wing) (. tfl_fighters :launch wing (cat tfl_none) (doubles +double_0 +double_0 +double_-1) (doubles +double_0 +double_1 +double_0) +double_0 +double_0))
+	tfl_on (lambda (fighter key) (some (lambda ((at_key at turn size) stands) (and stands (eql at_key key)
+		(nums-add at (quat-vec3-rot turn (nums-scale size +double_1/2))))) (get :parts fighter) (get :standing fighter)))
+	tfl_ours (tfl_one 0) tfl_foe (tfl_one 1))
+(assert-eq "four guns on four wings" 4 (length (. tfl_ours :guns)))
+(defq tfl_got (. tfl_ours :hit (first (. tfl_ours :guns))))
+(assert-list-eq "a wing shot off, one part" (list +struck_part 1 :craft_wing 3) (list (first tfl_got) (length (second tfl_got)) (first (last (first (first (second tfl_got))))) (length (. tfl_ours :guns))))
+(setq tfl_got (. tfl_ours :hit (tfl_on tfl_ours :craft_pod)))
+(assert-list-eq "a pod keeps till its engine goes" '(:craft_engine 1 2) (list (first (last (first (first (second tfl_got))))) (. tfl_ours :has :craft_engine) (. tfl_ours :has :craft_pod)))
+(setq tfl_got (. tfl_ours :hit (tfl_on tfl_ours :craft_engine)))
+(assert-eq "with no engine it blows up" +struck_whole (first tfl_got))
+(assert-eq "all that was left of it thrown" 7 (length (second tfl_got)))
+(assert-eq "and none of it left" 0 (length (filter (const identity) (get :standing tfl_ours))))
+(assert-list-eq "a shield takes the first of them" (list 0 0 0 0) (map! (lambda () (first (. tfl_foe :hit tfl_none))) '() 0 4))
+(assert-eq "and then no more" +struck_part (first (. tfl_foe :hit (first (. tfl_foe :guns)))))
+
+;what comes off one is a leaf, dust as it is shot, but a pod, which is
+;flown through
+(defq tfl_off (. (. (Hull-wreck :nil '("" "") 1000 0) :shots +double_9) :build (vessel-copy (vessel-tree '()))))
+(. tfl_off :craft_loose (. (tfl_one 0) :burst))
+(assert-eq "each part of one loose" 9 (length (get :moving tfl_off)))
+(times 40 (. tfl_off :step (const (/ +double_1 (n2d 60))) +double_0))
+(times 3 (each (# (if (find %0 (get :moving tfl_off)) (. tfl_off :blast (cat (. (. (get :world tfl_off) :mover) :place %0)) +double_9))) (cat (get :moving tfl_off))))
+(assert-eq "shot, only its pods left" 2 (length (get :moving tfl_off)))
+(assert-eq "and those are taken" 2 (reduce (lambda (n &ignore)
+	(+ n (if (nempty? (get :moving tfl_off)) (. tfl_off :collect (. (. (get :world tfl_off) :mover) :place (first (get :moving tfl_off))) :t) 0))) '(0 1) 0))
+
+;half a minute of a battle, round what stands: as many as there are to
+;be, shots fired, and none deep in it
+(setq tfl_fighters (Fighters))
+(defq tfl_fired 0 tfl_deep +double_0 tfl_dt (const (/ +double_1 (n2d 30))) tfl_ball (const (n2d 200))
+	tfl_from (lambda (wing) (list (nums-scale (rnd-way) (const (n2d 500))) (rnd-way) (doubles +double_0 +double_0 +double_1) (const (n2d 45))))
+	tfl_solid (lambda (p r) (defq depth (- (+ tfl_ball r) (vec-length p))) (if (> depth +double_0) (list depth (vec-norm p)))))
+(times 900
+	(defq tfl_now (* (n2d (!)) tfl_dt))
+	(. tfl_fighters :squadrons tfl_now tfl_from)
+	(setq tfl_fired (+ tfl_fired (length (. tfl_fighters :step tfl_dt tfl_now tfl_none tfl_none tfl_solid))))
+	(each (# (setq tfl_deep (max tfl_deep (- tfl_ball (vec-length (. %0 :at)))))) (get :all tfl_fighters)))
+(assert-eq "every squadron made up" (reduce (# (+ %0 (elem-get %1 +wing_count))) +wings 0) (length (get :all tfl_fighters)))
+(assert-true "they fire" (> tfl_fired 0))
+(assert-true (cat "none deep in what stands, " (str (n2i tfl_deep)) " m") (< tfl_deep (const (n2d 25))))

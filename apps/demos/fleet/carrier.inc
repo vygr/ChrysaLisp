@@ -37,12 +37,12 @@
 	+side_kind ''(480 12.5 125 18 4 2 0.55 22 25.5 42 94 5 0.5 0.82 6 1.9) +side_ups ''((16 60) (-16 60))
 	+hangar_long 90 +hangar_ni 13)
 
-;a hangar: the tops of its decks, the second its own deck's and the third
+;a hangar: its compartments; the tops of its decks, the second its own deck's and the third
 ;the one over it, and the storeys those are and its side walls'; how many
 ;columns of bays in from a flank it goes; its mouths, one bay shut and the
 ;rest of so many open; how high its sill and its lintel are; and how high
 ;over its deck a fighter's middle is, on its stand, that so wide
-(defq +hangar_decks ''(12 25 28.5) +hangar_floor 1 +hangar_over 2 +hangar_in 3 +mouth_bays 4
+(defq +hangar_rooms ''(:stores :weapons :fuel :quarters) +hangar_decks ''(12 25 28.5) +hangar_floor 1 +hangar_over 2 +hangar_in 3 +mouth_bays 4
 	+mouth_sill (n2d 0.8) +mouth_lintel (n2d 1.5) +craft_up (n2d 2.8) +stand_half +double_1/2 +wall_thin (n2d 0.4))
 
 ;its batteries, as the corvette's are given: the main battery along the
@@ -116,7 +116,7 @@
 (defun carrier-hangar (squad seed)
 	; (carrier-hangar squad seed) -> block
 	;a hangar's block, a squad's fighters in it
-	(defq block (hull-block +hull_form +hangar_ni +hangar_long +hangar_decks +kind_windows '(:stores :weapons :fuel :quarters) seed))
+	(defq block (hull-block +hull_form +hangar_ni +hangar_long +hangar_decks +kind_windows +hangar_rooms seed))
 	(elem-set block +block_make (exec `(lambda (block x0 id) (hangar-storeys ,squad block x0 id))))
 	block)
 
@@ -143,6 +143,20 @@
 		(hull-engines +engine_kind +engine_ups (+ seed 9))
 		(hull-engines +side_kind +side_ups (+ seed 13))))
 
+(defun carrier-bays ()
+	; (carrier-bays) -> ((at way) ...)
+	;where a fighter stands in each of its hangars' mouths, in its
+	;vessel's frame, x aft, and the way out
+	(defq bay_x (/ (n2d +hangar_long) (n2d +hangar_ni)) out (list)
+		z (* (n2d (first +hull_form)) (- +double_1 (/ +double_3 (n2d (third +hull_form)))))
+		y (+ (- (n2d (first +hangar_decks)) (n2d (second +hull_form))) +craft_up))
+	(each (lambda (from)
+			(times (/ +hangar_ni +mouth_bays)
+				(defq x (+ (n2d from) (* bay_x (n2d (+ (* (!) +mouth_bays) (/ +mouth_bays 2)))) (* bay_x +double_1/2)))
+				(push out (list (doubles x y z) (doubles +double_0 +double_0 +double_1)) (list (doubles x y (neg z)) (doubles +double_0 +double_0 +double_-1)))))
+		(map! (# (+ 100 (* (!) +hangar_long))) '() 0 (const (- (inc +carrier_hangar_last) +carrier_hangar_first))))
+	out)
+
 (defun carrier-mouths ()
 	; (carrier-mouths) -> ((mid size) ...)
 	(cat (hull-mouths +engine_kind +engine_ups) (hull-mouths +side_kind +side_ups)))
@@ -152,5 +166,5 @@
 	(hull-host *carrier_guns* (carrier-sections 0)))
 
 ;module
-(export-symbols '(*carrier_guns* hangar-storeys carrier-sections carrier-mouths carrier-host))
+(export-symbols '(*carrier_guns* hangar-storeys carrier-sections carrier-bays carrier-mouths carrier-host))
 (env-pop)

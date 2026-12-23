@@ -425,6 +425,6 @@
 		'() 0 n))
 
 ;module
-(export-symbols '(vessel-frame *vessel_own* box-far section-nodes section-scales vessel-section section-box section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-held vessel-copy
+(export-symbols '(vessel-pack vessel-frame *vessel_own* box-far section-nodes section-scales vessel-section section-box section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-held vessel-copy
 	vessel-box vessel-ring vessel-tube vessel-collar vessel-piece vessel-plate))
 (env-pop)

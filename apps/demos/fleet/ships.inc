@@ -34,7 +34,7 @@
 	(enum sections box mid reach plate mouths white turns pull held moves))
 
 (enums +ship 0
-	(enum corvette destroyer carrier dock clamp berth spoke bare solar))
+	(enum corvette destroyer carrier dock clamp berth spoke bare craft solar))
 
 (defq *hosts* (list
 		(list "corvette" +corvette_guns (const corvette-host) "apps/demos/fleet/corvette.inc")
@@ -45,13 +45,15 @@
 		(list "berth" '() :nil :nil)
 		(list "spoke" *spoke_guns* (const spoke-host) "apps/demos/fleet/spoke.inc")
 		(list "bare spoke" '() :nil :nil)
+		(list "fighter" '() :nil :nil)
 		(list "solar wing" '() :nil :nil)))
 
 (defun ship-design (sections plate mouths &optional white turns pull held moves)
 	; (ship-design sections plate mouths [white turns pull held moves]) -> design
 	;a design of vessel, +design, its box, its middle and its reach by what
 	;it is made of
-	(bind '(lo hi) (defq box (vec-bounds-box (vessel-corners (sections 0)) 3)))
+	(bind '(lo hi) (defq box (if (nempty? (sections 0)) (vec-bounds-box (vessel-corners (sections 0)) 3)
+		(const `'(,(doubles +double_0 +double_0 +double_0) ,(doubles +double_0 +double_0 +double_0))))))
 	(list sections box (frame-out (nums-scale (nums-add lo hi) +double_1/2) *vessel_own*)
 		(* (vec-dist lo hi) +double_1/2) plate mouths white turns pull (ifn held '()) moves))
 
@@ -64,6 +66,8 @@
 	(ship-design (const berth-sections) :nil (const (lambda () '())) :nil :nil :nil (berth-held))
 	(defq _ (ship-design (const spoke-sections) :nil (const (lambda () '())) :t :t (const spoke-pull) (spoke-held)))
 	_
+	;what has come off the fighters, ./fighters.inc, of no sections
+	(ship-design (const (lambda (&ignore) '())) :nil (const (lambda () '())))
 	(ship-design (const solar-sections) :nil (const (lambda () '())) :nil :nil :nil (solar-held) :t)))
 
 ;the ships that stand off from the station, not docked at it: each its
