@@ -1507,11 +1507,14 @@
 
 (defun isles-step (dt)
 	; (isles-step dt)
-	;the parts come away moved on, each as one; one out of the field
-	;goes to dust, (. adrift :leaves)
+	;the parts come away moved on, each as one, drawn in to the bomb if it
+	;is out, (. adrift :drawn), but one a shield is round yet; one out of
+	;the field goes to dust, (. adrift :leaves)
 	(each (lambda (isle)
 			(defq n (get :n isle))
 			(when (find n wrecks_hit)
+				(and hole (notany (lambda (&ignore) (and (vessel-shielded? n (!)) (> (. (elem-get wrecks n) :standing (!)) 0))) (boxes-of (vessel-kind n)))
+					(. isle :drawn (get :at hole) +hole_far dt))
 				(elem-set wreck_frames n (. (. isle :step dt) :frame))
 				(each (# (if (= (elem-get %0 +pull_ship) n) (hole-pull-moved %0 (elem-get wreck_frames n)))) hole_pulls)
 				(bind '(far out) (field-out (get :at isle)))

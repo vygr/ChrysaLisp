@@ -39,7 +39,9 @@ their compartments, and what is hit opens there and shows what is inside.
   ends and goes off. It never leaves for another ship: with none left there it
   closes. It grows and cools as it eats. What comes is the bigger
   the further off it is: leaves only at its edge, then bays of wall and floor,
-  slabs of a storey, and past those a whole deck, each torn finer as it is drawn in. All it can not
+  slabs of a storey, and past those a whole deck, each torn finer as it is drawn in. A part of a
+  ship come away is drawn in too, as one, from as far off, the bigger the slower, 15 to 60 m
+  a second, `(. adrift :drawn)`, unless its shield is up. All it can not
   eat is a fighter's pod, and all it can not go through the station's spindle
   and its hub. The stalk is exotic matter: it goes through that as if it is
   not there, and neither is changed.

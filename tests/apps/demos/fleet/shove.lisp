@@ -76,3 +76,15 @@
 (assert-eq "in the field it stays" :nil (tfv_leaves (const (n2d 100))))
 (assert-true "and goes out the faster" (> (first (get :vel tfv_isle)) +double_0))
 (assert-true "out of it, it goes" (tfv_leaves (const (n2d 601))))
+
+;the bomb draws one in, the bigger the slower, and it stops there
+(defq +tfv_200 (n2d 200) tfv_from (lambda (parts off secs)
+	; (tfv_from parts off secs) -> metres
+	;how far from the bomb one of so many parts is, so far off, after so long
+	(defq isle (Adrift 50 7 (list (doubles off +double_0 +double_0) (quat-unity)) tfv_box parts) at (const (doubles +double_0 +double_0 +double_0)))
+	(times (* secs 20) (. isle :drawn at (const (n2d 400)) +double_1/20) (. isle :step +double_1/20))
+	(vec-length (get :at isle))))
+(assert-true "a big one is drawn in" (< (tfv_from 4500 +tfv_200 5) (const (n2d 160))))
+(assert-true "a smaller one faster" (< (tfv_from 300 +tfv_200 5) (- (tfv_from 4500 +tfv_200 5) (const (n2d 40)))))
+(assert-true "and it stays there" (< (tfv_from 4500 +tfv_200 40) +double_1))
+(assert-eq "one too far off is not" 500 (n2i (tfv_from 300 (const (n2d 500)) 5)))
