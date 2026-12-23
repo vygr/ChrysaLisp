@@ -1440,7 +1440,7 @@
 	; (loose-clear)
 	;what is loose of the ships and the ring let go of as it is far off, or
 	;more than +loose_most are, and all there is counted, (. budget :sweep)
-	(. scene_budget :sweep (cat (list (list ring ring_hit)) (map (const wreck-counted) wrecks_hit)) +loose_near +loose_far +cell_keys
+	(. scene_budget :sweep (cat (list (list ring ring_hit)) (map (const wreck-counted) wrecks_hit)) +loose_near +loose_far
 		(lambda (i) (setq look_frame (if (> i 0) (elem-get wreck_frames (elem-get wrecks_hit (dec i)))))))
 	(setq shield_fell 0))
 

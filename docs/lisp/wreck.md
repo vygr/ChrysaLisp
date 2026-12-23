@@ -133,8 +133,9 @@ of a floor drawn as boxes.
 	what it breaks is dust, where a shot's comes off as parts.
 
 *	`(. wreck :spare keys)`, the shapes of leaf, by their keys, that no blast
-	makes dust of, only throws, and that are never gone to make room for
-	more: what an app has more to do with. `(. wreck :take at reach keys)`
+	makes dust of, only throws: what an app has more to do with. In view
+	they are the last to go to make room for more, and never for how far
+	off they are; out of it they go as the rest does. `(. wreck :take at reach keys)`
 	takes those of them loose within reach of a place, with no dust, and
 	says how many.
 

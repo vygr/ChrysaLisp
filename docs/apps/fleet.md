@@ -235,7 +235,8 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
   one shot takes each of those; a missile takes the whole of it, to dust. It
   stops tracking as it comes loose.
 
-* An engine's energy cells and a fighter's pods can not be broken. They drift,
+* An engine's energy cells and a fighter's pods can not be broken. Left behind,
+  out of view, they are cleared as any wreckage is; in view they stay. They drift,
   and one within 120 m of you is drawn in, slowly at first and faster the nearer
   it is, and taken, so there is no need to fly through it, and semi-auto may
   keep you clear of what is round it: a twentieth of the bomb's charge a cell, and a

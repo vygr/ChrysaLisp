@@ -7,8 +7,8 @@
 ;storey of ten parts, and masses of so many parts that stand
 (defclass Tbu-wreck (n stand) :nil
 	(def this :moving (map! (const !) '() 0 n) :stand stand :levels (wreck-levels) :could_be 0 :asked :nil)
-	(defmethod :clear_far (near far over &optional last_keys)
-		(def this :asked (list near far over last_keys))
+	(defmethod :clear_far (near far over)
+		(def this :asked (list near far over))
 		(times over (pop (get :moving this)))
 		(defq levels (wreck-levels) n (length (get :moving this)))
 		(elem-set levels +rung_storey n)
@@ -23,9 +23,9 @@
 (assert-true "room for as much as it holds" (. tbu :room? 1000))
 (assert-true "and no more" (not (. tbu :room? 1001)))
 
-(. tbu :sweep (list (list tbu_a :nil) (list tbu_b '(0 2))) +tbu_near +tbu_far '(:cell) (# (push tbu_seen %0)))
+(. tbu :sweep (list (list tbu_a :nil) (list tbu_b '(0 2))) +tbu_near +tbu_far (# (push tbu_seen %0)))
 (assert-list-eq "each told of before it is swept" '(0 1) tbu_seen)
-(assert-list-eq "swept as asked, none over" (list +tbu_near +tbu_far 0 '(:cell)) (get :asked tbu_b))
+(assert-list-eq "swept as asked, none over" (list +tbu_near +tbu_far 0) (get :asked tbu_b))
 (assert-eq "what is loose counted" 17 (get :loose tbu))
 (assert-eq "by level" 17 (elem-get (get :levels tbu) +rung_storey))
 (assert-eq "what that may yet come to" 170 (get :could_be tbu))

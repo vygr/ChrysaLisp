@@ -737,20 +737,23 @@
 	(list (list "as it lay" +turned_no tfl_0) (list "a quarter round" (quat-axis-angle +station_x +double_hpi) tfl_0) (list "a quarter over" (quat-axis-angle +station_z +double_hpi) tfl_0)
 		(list "a quarter about" (quat-axis-angle +station_y +double_hpi) tfl_0)
 		(list "on its corner" (quat-unit (doubles +double_1 +double_1/2 +double_1/3 +double_1/4)) tfl_0) (list "spinning" +turned_no (doubles +double_1 +double_2 +double_1/2))))
-;energy cells are kept while there is anything else to let go of, and go
-;last, if more are wanted gone than all else, only when the app says so
-(defq tfl_kept (. (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) :looked (lambda (p size) (list (vec-length p) :t))))
+;energy cells in view stay however far off they are, and go the last of
+;all when there are more loose than may be; out of view as the rest do
+(defq tfl_kept (. (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) :looked (lambda (p size) (list (vec-length p) tfl_kept_seen))) tfl_kept_seen :t)
 (. tfl_kept :blast tfl_mid +tfl_20)
 (tfl-steps tfl_kept 30)
 (defq tfl_kept_n (length (tfl-cells tfl_kept)))
-(. tfl_kept :clear_far tfl_clear_far tfl_clear_far 1000)
+(. tfl_kept :clear_far tfl_clear_far tfl_clear_far (length (filter (# (notany (lambda ((key &ignore)) (find key +cell_keys)) (wreck-groups tfl_kept (elem-get (get :recs tfl_kept) %0)))) (get :moving tfl_kept))))
 (assert-list-eq "all but the energy cells go" (list tfl_kept_n :t) (list (length (tfl-cells tfl_kept)) (> tfl_kept_n 1)))
 ;what is left is cells, and sections that hold some
 (setq tfl_kept_n (length (get :moving tfl_kept)))
+(times 9 (. tfl_kept :clear_far +double_0 +double_0 0))
+(assert-eq "in view and far off, none of those" tfl_kept_n (length (get :moving tfl_kept)))
 (. tfl_kept :clear_far tfl_clear_far tfl_clear_far 1)
-(assert-eq "nor does one more, not said they may" tfl_kept_n (length (get :moving tfl_kept)))
-(. tfl_kept :clear_far tfl_clear_far tfl_clear_far 1 +cell_keys)
-(assert-eq "then one of those, if it is said they may" (dec tfl_kept_n) (length (get :moving tfl_kept)))
+(assert-eq "one more wanted gone than all else, one of those" (dec tfl_kept_n) (length (get :moving tfl_kept)))
+(setq tfl_kept_seen :nil)
+(times 9 (. tfl_kept :clear_far +double_0 tfl_clear_far 0))
+(assert-eq "out of view and far off, they go" 0 (length (tfl-cells tfl_kept)))
 ;in space what is shot off drifts on, slowed by nothing, and never goes to
 ;dust with no shot, but is gone once it is far off
 (each (lambda (type)

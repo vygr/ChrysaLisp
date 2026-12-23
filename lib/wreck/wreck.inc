@@ -2830,8 +2830,8 @@
 		(def this :looks look)
 		this)
 
-	(defmethod :clear_far (near far over &optional last_keys)
-		; (. wreck :clear_far near far over [last_keys]) -> count
+	(defmethod :clear_far (near far over)
+		; (. wreck :clear_far near far over) -> count
 		;the sections and leaves moving that are too far off to matter let
 		;go of, as the app sees them, (:looked): one in its view further than
 		;far times its size, a puff of dust, (wreck-puff), one out of it
@@ -2839,9 +2839,9 @@
 		;call, the next the next, and +clear_most let go of at most. And
 		;over of them more, whatever their distance, those out of view
 		;first, then those in it, of each the furthest first. A whole only out
-		;of view and that far off, as if no bigger than +clear_whole. Never
-		;what is spared, (:spare), but for those of last_keys, that go
-		;when over is still more than all else. How many went. As it looks it
+		;of view and that far off, as if no bigger than +clear_whole. What
+		;is spared, (:spare), goes as the rest does out of view; in it, never
+		;for how far off it is, and the last of all. How many went. As it looks it
 		;counts what moves, as of the last time it had been through it all:
 		;:levels, how many of each rung, an app's own the last, (wreck-levels),
 		;and :could_be, how many bodies they may yet come to, a whole as many
@@ -2850,10 +2850,9 @@
 			at (if (< (defq at (get :clear_at this)) n) at 0) end (min n (+ at +clear_look)) gone 0
 			sight (lambda (thing)
 				(defq rec (elem-get recs thing))
-				(defq kept (wreck-spares? this rec))
 				(and (or (within (first rec) +rung_small) (within (first rec) +rung_whole))
-					(or (not kept) (and last_keys (> over 0) (some (# (if (find (first %0) last_keys) :t)) (wreck-groups this rec))))
 					(defq size (reduce max (elem-get rec +rec_dims)) saw (look (. mover :place thing) size))
+					(or (not (defq kept (and (second saw) (wreck-spares? this rec)))) (> over 0))
 					(or (within (first rec) +rung_small)
 						(and (not (second saw)) (> (first saw) (* (setq size (min size +clear_whole)) near))))
 					(cat saw (list size thing rec kept))))
