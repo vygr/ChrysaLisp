@@ -51,6 +51,12 @@ their compartments, and what is hit opens there and shows what is inside.
   standing off from it a destroyer, 390 m, a carrier, 600 m, with four hangars
   open to space, and a capital ship, 1.5 km.
 
+* **Its moorings**, `mooring.inc`: the first shot of yours at a ship that is
+  docked and it casts off, backs straight out, 320 m in some 25 seconds, and
+  slows, its engines burning hard, to stand off from the station. Its hull as
+  it is met, its batteries, its shade and what the bomb is pulled by go with
+  it; what has been shot loose of it is left behind.
+
 * **The fighters**, `fighters.inc`: your squadron, white, and three of the
   enemy's, black, red and blue, which fly from the carrier's bays. The black
   one's have shields. One lost is made up a while after.

@@ -63,6 +63,15 @@
 	(defq d (nums-sub hi lo) half (nums-scale d +double_1/2) big (exp (/ (log (* (first d) (second d) (third d))) +double_3)))
 	(list (frame-out (nums-add lo half) frame) big lo hi frame (vec-length half) ship sect big 0))
 
+(defun hole-pull-moved (pull now)
+	; (hole-pull-moved pull now) -> pull
+	;its ship's frame where it is now: its middle is the one doubles still,
+	;so a hole that has gone for it, (:goes), goes after it
+	(enum-bind +pull pull at lo hi)
+	(nums-add (frame-out (nums-scale (nums-add lo hi) +double_1/2) now) (const (doubles +double_0 +double_0 +double_0)) at)
+	(elem-set pull +pull_frame now)
+	pull)
+
 (defclass Hole (at vel) :nil
 	; (Hole at vel) -> hole
 	;a hole at a place in the world, flying so fast
@@ -162,6 +171,6 @@
 	)
 
 ;module
-(export-symbols '(hole-pull +hole_first +hole_most))
+(export-symbols '(hole-pull hole-pull-moved +hole_first +hole_most))
 (export-classes '(Hole))
 (env-pop)

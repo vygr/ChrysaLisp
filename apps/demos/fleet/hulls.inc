@@ -3,7 +3,8 @@
 ; be met, by a shot or by you: each part a hull baked of the mesh it is
 ; drawn by, lib/physics/hull.inc, so what is seen is what is hit. All of
 ; it in the station's frame, its axis z, in two worlds: what is held
-; still, the solar wings of it moved as the sun does, (:moved), and what turns with
+; still, the solar wings of it moved as the sun does and a ship as it
+; leaves its berth, (:moved), and what turns with
 ; the ring, as it is with the ring not turned, asked of a place turned
 ; back as far, so nothing in it ever moves.
 ;

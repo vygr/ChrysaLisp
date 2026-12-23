@@ -26,6 +26,7 @@
 (import "apps/demos/fleet/hull_wreck.inc")
 (import "apps/demos/fleet/fighters.inc")
 (import "apps/demos/fleet/bomb.inc")
+(import "apps/demos/fleet/mooring.inc")
 (import "apps/demos/fleet/names.inc")
 (import "lib/gpu/charge.inc")
 (import "lib/gpu/kernel.inc")
@@ -198,6 +199,8 @@
 	;station
 	hit_next +double_0 thud_sound :nil +fighter_shield (n2d 6)
 	+hit_low (n2d 0.95) +hit_high (n2d 1.05) +hit_loud (n2d 0.6) +shield_loud (n2d 0.3) +hit_heard (n2d 300) +hit_apart (n2d 0.12)
+	;a ship casting off, how far off it is half as loud, and its pitch, low
+	+cast_heard (n2d 400) +cast_pitch +double_1/2
 	shot_sound :nil launch_sound :nil boom_sound :nil hit_sound :nil cell_sound :nil
 	;the batteries, battery.inc, of each host that has them, vessels,
 	;and their bolts in flight, each (from vel born wide colour side), and their
@@ -375,6 +378,9 @@
 	vessels (cat fleet_ships (map! (# (if (= (% (!) 2) 0) +ship_dock +ship_clamp)) '() 0 +docks) (list +ship_berth) (map! (# (if (= (% (!) +armed_every) 0) +ship_spoke +ship_bare)) '() 0 +ring_sections) (list +ship_craft +ship_solar +ship_solar))
 	craft_n (find +ship_craft vessels) craft_place (frame-back *vessel_own*) craft_model (frame-model (list +zero_way (quat-unity)))
 	hulls :nil
+	;each ship's mooring, ./mooring.inc, in the order of fleet_ships, :nil
+	;for one that stands off from the start
+	moorings (list)
 	;the planet of the seed: how far its middle is, in its radii, its pole,
 	;and how far round it is turned at the start; the time, 0 to 1 round,
 	;where it started, where it is, when a hand last had its slider, and
@@ -610,15 +616,33 @@
 	(defq sun (if (eql frame +hulls_frame) (quat-vec3-rot station_back sun_way) sun_way))
 	(list (solar-place frame 0 sun) (solar-place frame 1 sun)))
 
+(defun heard-at (to half)
+	; (heard-at to half) -> (heard pan)
+	;how loud a sound at a place is heard, the further off the quieter,
+	;half as loud so far off, and from which side of the eye
+	(bind '(heard side) (sfx-heard (nums-sub to eye) (first (quat-axes turn)) half))
+	(list heard (* side +hit_pan)))
+
+(defun fleet-now (frame)
+	; (fleet-now frame) -> ((at turn) ...)
+	;where each ship of the fleet is now and how it is turned, (fleet-places),
+	;and as far out from its berth as it has gone, its mooring
+	(map (lambda (place moor) (if moor (. moor :place place) place)) (fleet-places frame) moorings))
+
+(defun ship-leaving? (n)
+	; (ship-leaving? n) -> :t | :nil
+	;is vessel n a ship on its way out from its berth
+	(and (< n (length moorings)) (defq moor (elem-get moorings n)) (. moor :leaving?)))
+
 (defun vessel-places (frame turn)
 	; (vessel-places frame turn) -> ((at turn) ...)
 	;where each of vessels is and how it is turned, its frame's start and
 	;turn, in the station's frame (x y z) and its ring turned so far: each
-	;ship's, (fleet-places), each module's of the docks, (dock-place),
+	;ship's, (fleet-now), each module's of the docks, (dock-place),
 	;and the berth's, (berth-place), and each
 	;spoke's, turned with the ring, (spoke-place), and each solar wing's,
 	;turned to the sun, (solar-place), the fighters' pieces between them
-	(cat (fleet-places frame)
+	(cat (fleet-now frame)
 		(map! (# (dock-place frame (!))) '() 0 +docks) (list (berth-place frame))
 		(map! (# (spoke-place frame (+ turn (spoke-angle (!))))) '() 0 +ring_sections)
 		(list craft_place) (solar-places frame)))
@@ -720,26 +744,95 @@
 		hosts_reach (map (lambda (host)
 			(+ +turret_reach (reduce (const max) (map (# (vec-length (first (battery-mount %0)))) (elem-get (elem-get *hosts* host) +host_guns)) +double_0))) vessels)))
 
-(defun wreck-hit (n)
-	; (wreck-hit n) -> wreck
-	;the wreck of vessel n, live from the first it is hit: made
-	;then of its design's mould, and given what is round it, for what
-	;comes loose of it to be knocked off: what stands still for one that
-	;does, what turns with the ring for one that does, the ring's sections
-	;at a spoke's foot too
-	(unless (find n wrecks_hit)
-		(elem-set wrecks n (wreck-new n (elem-get vessels n) (vessel-copy (first (elem-get moulds (elem-get vessels n))))))
-		(push wrecks_hit n)
+(defun wreck-walls (n)
+	; (wreck-walls n)
+	;the wreck of vessel n given what is round it, for what comes loose of
+	;it to be knocked off: what stands still for one that does, what turns
+	;with the ring for one that does, the ring's sections at a spoke's foot
+	;too. Nothing for a ship on its way out from its berth, nor that ship
+	;for another, till it is there
+	(unless (ship-leaving? n)
 		(defq wreck (elem-get wrecks n) turns (vessel-turns? n) frame (elem-get (vessel-frames (vessel-places +hulls_frame +double_0)) n))
 		(. wreck :walls :station (. hulls :walls frame turns))
 		(times (length vessels)
 			(defq m (!))
-			(and (/= m n) (eql (vessel-turns? m) turns) (not (vessel-moves? m))
+			(and (/= m n) (eql (vessel-turns? m) turns) (not (vessel-moves? m)) (not (ship-leaving? m))
 				(times (length (elem-get (get :skins hulls) m)) (. wreck :walls (skin-key m (!)) (. hulls :ship_walls m (!) frame)))))
 		(when turns
 			(each (# (defq k (% (+ (- n (find +ship_spoke vessels)) +ring_sections %0) +ring_sections))
-				(. wreck :walls (ring-key k) (. hulls :ring_walls k frame))) '(-1 0 1))))
+				(. wreck :walls (ring-key k) (. hulls :ring_walls k frame))) '(-1 0 1)))))
+
+(defun wreck-hit (n)
+	; (wreck-hit n) -> wreck
+	;the wreck of vessel n, live from the first it is hit: made
+	;then of its design's mould, and given what is round it, (wreck-walls)
+	(unless (find n wrecks_hit)
+		(elem-set wrecks n (wreck-new n (elem-get vessels n) (vessel-copy (first (elem-get moulds (elem-get vessels n))))))
+		(push wrecks_hit n)
+		(wreck-walls n))
 	(elem-get wrecks n))
+
+(defun ship-unwall (n)
+	; (ship-unwall n)
+	;ship n off from its berth: no wall to what is loose of any other, nor
+	;any of them, or the station, to what is loose of it
+	(defq keys (map! (# (skin-key n (!))) '() 0 (length (elem-get (get :skins hulls) n))))
+	(each (lambda (m)
+			(defq wreck (elem-get wrecks m))
+			(cond
+				((/= m n) (each (# (. wreck :unwall %0)) keys))
+				(:t (. wreck :unwall :station)
+					(each (lambda (skins)
+							(defq k (!))
+							(times (length skins) (. wreck :unwall (skin-key k (!)))))
+						(get :skins hulls)))))
+		wrecks_hit))
+
+(defun ship-wall (n)
+	; (ship-wall n)
+	;ship n where it stands off, a wall again to what is loose of what else
+	;stands still, and that to what is loose of it
+	(defq frames (vessel-frames (vessel-places +hulls_frame +double_0)))
+	(each (lambda (m)
+			(cond
+				((= m n) (wreck-walls n))
+				((or (vessel-turns? m) (ship-leaving? m)))
+				((times (length (elem-get (get :skins hulls) n))
+					(. (elem-get wrecks m) :walls (skin-key n (!)) (. hulls :ship_walls n (!) (elem-get frames m)))))))
+		wrecks_hit))
+
+(defun ship-attacked (n)
+	; (ship-attacked n)
+	;vessel n shot at by you: a ship at its berth casts off, heard
+	(when (and (< n (length moorings)) (defq moor (elem-get moorings n)) (. moor :cast_off))
+		(ship-unwall n)
+		(bind '(heard pan) (heard-at (first (elem-get fleet_at n)) +cast_heard))
+		(sfx-play thud_sound :volume heard :pitch +cast_pitch :pan pan)))
+
+(defun ships-step (dt)
+	; (ships-step dt)
+	;each ship on its way out from its berth moved on: where it is, its
+	;hull as it is met, what the bomb is pulled by of it, and what has come
+	;loose of it left behind; and once it is there, walls again, (ship-wall)
+	(defq out (filter (const ship-leaving?) (map (const !) moorings)) more (map (# (if %0 (. %0 :step dt) +double_0)) moorings))
+	(when (nempty? out)
+		(setq fleet_at (fleet-now station_frame))
+		(defq places (fleet-now +hulls_frame))
+		(each (lambda (n)
+				(defq frame (vessel-frame (elem-get fleet_at n)))
+				(. hulls :moved n (elem-get places n))
+				(each (# (if (= (elem-get %0 +pull_ship) n) (hole-pull-moved %0 frame))) hole_pulls)
+				(if (find n wrecks_hit)
+					(. (elem-get wrecks n) :left_behind (quat-vec3-rot (quat-conj (second frame))
+						(nums-scale (quat-vec3-rot (second (elem-get fleet_at n)) +moor_aft) (elem-get more n)))))
+				(unless (ship-leaving? n) (ship-wall n)))
+			out)))
+
+(defun ships-berth ()
+	; (ships-berth)
+	;every ship at its berth, or where it stands off from the start
+	(setq moorings (map! (# (if (< (!) (- (length fleet_ships) (length +standing))) (Mooring))) '() 0 (length fleet_ships)) fleet_at (fleet-now station_frame))
+	(if hulls (each (# (. hulls :moved (!) %0)) (fleet-now +hulls_frame))))
 
 (defun turret-loose (n row b &optional blast)
 	; (turret-loose n row b [blast])
@@ -771,14 +864,18 @@
 	;its host, (turret-loose), and what is there of a vessel or of what is
 	;loose blasted, that turret into its parts, reaching so far; a vessel's
 	;section hit from then on, its skin met no more. What was hit before is
-	;asked wherever the shot is, as its pieces drift off
+	;asked wherever the shot is, as its pieces drift off. A ship at its
+	;berth casts off, (ship-attacked)
 	(turrets-each at reach (lambda (n row b host)
-		(if (< (turret-far (elem-get b +battery_type) (battery-places b host) at) (* reach +turret_share)) (turret-loose n row b (frame-in at (elem-get wreck_frames n))))))
+		(when (< (turret-far (elem-get b +battery_type) (battery-places b host) at) (* reach +turret_share))
+			(ship-attacked n)
+			(turret-loose n row b (frame-in at (elem-get wreck_frames n))))))
 	(each (lambda (frame open skins)
 			(defq n (!) p (frame-in at frame))
 			(when (nempty? skins)
 				(bind '(lo hi) (elem-get (elem-get *designs* (elem-get vessels n)) +design_box))
 				(when (< (box-far p lo hi) reach)
+					(ship-attacked n)
 					(each (lambda (k)
 							(unless (find k open)
 								(push open k)
@@ -1126,13 +1223,6 @@
 	(keep-near dt)
 	(setq eye (nums-add eye (nums-scale (fly-way) dt)))
 	(keep-out dt))
-
-(defun heard-at (to half)
-	; (heard-at to half) -> (heard pan)
-	;how loud a sound at a place is heard, the further off the quieter,
-	;half as loud so far off, and from which side of the eye
-	(bind '(heard side) (sfx-heard (nums-sub to eye) (first (quat-axes turn)) half))
-	(list heard (* side +hit_pan)))
 
 (defun sight-point ()
 	; (sight-point) -> doubles
@@ -1526,7 +1616,7 @@
 
 (defun engine-burn (seconds)
 	; (engine-burn seconds) -> double
-	;how hard the corvette's engines burn now, docked, idling, flickering
+	;how hard a ship's engines burn now, idling, flickering
 	(* +engine_idle (+ +double_1 (* +engine_flicker (+ (sin (* seconds (const (n2d 19))))
 		(* +double_1/2 (sin (* seconds (const (n2d 47))))))))))
 
@@ -1536,11 +1626,12 @@
 	;there yet, as
 	;long and wide as they burn, glows one in another from the mouth, each
 	;longer and narrower, so it is brightest and widest there and fades
-	;thinner aft, (bolt-glow)
-	(defq burn (engine-burn seconds) long (+ +plume_least (* +plume_more burn burn)) wide (* +bell_mouth +plume_wide (+ +double_1/2 burn))
-		out (list))
-	(each (lambda ((at turn) ship wreck)
-			(defq way (quat-vec3-rot turn (const (doubles +double_0 +double_0 +double_1))))
+	;thinner aft, (bolt-glow); a ship that slows as it leaves its berth
+	;burns them hard, its mooring
+	(defq idle (engine-burn seconds) out (list))
+	(each (lambda ((at turn) ship wreck moor)
+			(defq burn (if moor (+ idle (* (- +double_1 idle) (get :burn moor))) idle)
+				long (+ +plume_least (* +plume_more burn burn)) wide (* +bell_mouth +plume_wide (+ +double_1/2 burn)) way (quat-vec3-rot turn (const (doubles +double_0 +double_0 +double_1))))
 			(each (lambda ((mouth size) (d p))
 					(when (or (not wreck) (. wreck :there? d p))
 						(defq from (nums-add at (quat-vec3-rot turn mouth)))
@@ -1549,7 +1640,7 @@
 							(push out (bolt-glow +mesh_glow view eye (nums-add from (nums-scale way far)) way
 								(* wide size (- +double_1 (* +plume_narrower (n2d (!))))) far +plume_colour +glow_reversed_files +plume_bright)))))
 				((elem-get (elem-get *designs* ship) +design_mouths)) (elem-get mouth_feet ship)))
-		fleet_at fleet_ships (slice wrecks 0 (length fleet_ships)))
+		fleet_at fleet_ships (slice wrecks 0 (length fleet_ships)) moorings)
 	out)
 
 (defun shots-lights (seconds)
@@ -1843,6 +1934,7 @@
 	(setq seconds_now seconds)
 	(if flying (fly dt))
 	(thrust-heard)
+	(ships-step dt)
 	(guns-step dt seconds)
 	(if (> dt +double_0) (fighters-step dt seconds))
 	(day-now seconds)
@@ -2021,6 +2113,7 @@
 		turn (quat-frame (vec-norm (nums-sub (nums-scale planet_way
 			(const (neg (+ +core_top +berth_tall (* +corvette_long +double_1/2))))) eye)) (const (doubles +double_0 +double_1 +double_0)))
 		spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
+	(ships-berth)
 	(when render (ring-new) (wrecks-new))
 	;the batteries of everything armed, each made the once as its farm's
 	;answer comes, (guns-come), :nil till then, its host the same in every
@@ -2130,6 +2223,8 @@
 	(defq look (section-look) solids (section-solids look))
 	(setq ring_bases (section-bases look))
 	(moulds-new)
+	;at their berths before the hulls are made, which are where they are
+	(ships-berth)
 	(setq ring_box (vec-bounds-box (apply (const cat) solids) 3)
 		hulls (Station-hulls part_meshes solids (vessels-solids) +stalk_wide (+ +spindle_half +stalk_near)))
 	(setq mesh_boxes (map (# (vec-bounds-box (nums-convert %0 (doubles)) (const (+ +station_vert_size 3))))

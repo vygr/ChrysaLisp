@@ -88,6 +88,15 @@
 		;many it ate
 		(. this :draw_in p size far k dt +pod_keys))
 
+	(defmethod :left_behind (more)
+		; (. hull :left_behind more) -> hull
+		;its frame, what it is a hull of, so much faster than it was, a
+		;velocity in it: what is loose is no part of it, and goes on as it
+		;went, so much slower as it is seen from there
+		(defq mover (. (get :world this) :mover) less (nums-scale more +double_-1))
+		(each (# (. mover :push %0 less)) (get :moving this))
+		this)
+
 	(defmethod :leaf_verts (key)
 		(if (defq k (find key +turret_leaves)) (elem-get *turret_mesh_corners* k)))
 
