@@ -1596,8 +1596,8 @@
 			(hole-pulls-move)
 			(defq to (sight-point))
 			(setq bomb_since :nil hole_next seconds hole (Hole from (shot-vel from to (fly-way) +hole_speed)))
-			;at what is under the sight, if anything is
-			(if (< (vec-dist to from) (const (* +sight_far (n2d 0.95)))) (. hole :locks hole_pulls to)))))
+			;at the biggest there is along the sight's line
+			(. hole :locks hole_pulls eye (nums-add eye (nums-scale (vec-norm (nums-sub to eye)) +sight_far))))))
 
 (defun hole-bite (at reach seconds)
 	; (hole-bite at reach seconds)

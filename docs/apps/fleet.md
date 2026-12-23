@@ -23,15 +23,15 @@ their compartments, and what is hit opens there and shows what is inside.
   missiles' charge. The one between them is the black hole bomb's, filled by
   the energy cells you gather, twenty of them; you start with it full.
 
-* `B`, once that is full, charges the bomb, seven seconds, and it goes at
-  what is then under the sight, so stay on it: the section of a ship or of the
-  station that is there, however that moves. It is a small black hole, one
-  out at once, for some two minutes. It drifts right through that and out,
-  swings round and comes back from another side, seven times, biting as it
-  goes, then through another as often, and as it ends what is left of that
-  falls in to it and it goes off. It grows and cools as it eats. All it can
-  not eat is a fighter's pod, and all it can not go through the station's
-  spindle, its hub and the stalk.
+* `B`, once that is full, charges the bomb, seven seconds, and it goes for the
+  biggest section there is along the line of the sight then, of a ship or of the
+  station, however that moves, so stay on it. It is a small black hole, one out
+  at once, for some two minutes. It stays with that section, to and fro through
+  it, each time by another place, biting as it goes, and as it ends what is left
+  of the section falls in to it and it goes off. Only once most of that is eaten
+  does it go for another, of the same ship if it can. It grows and cools as it
+  eats. All it can not eat is a fighter's pod, and all it can not go through the
+  station's spindle, its hub and the stalk.
 
 * The bomb is something to aim with too. A shot that passes it is turned in to
   it, yours, your squadron's and theirs, and so is one that would have missed:

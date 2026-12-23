@@ -806,10 +806,9 @@
 (defq tfl_pulls (map (# (hole-pull (section-box %0) *vessel_own* 0 (!))) (corvette-sections 1)))
 (defq tfl_spent (list)) (bind '(tfl_hole tfl_state tfl_passes tfl_ticks) (tfl-hole tfl_pulls 180))
 (assert-true "the bomb through a small ship and back, again and again" (>= tfl_passes 4))
-(assert-true "through as many of its sections as it may, none twice, the last falling in"
-	(and (= (length (defq tfl_been (get :been tfl_hole))) (/ +hole_passes +hole_each)) (nql (first tfl_been) (last tfl_been))
-		(= (length tfl_spent) 1) (eql (first (first tfl_spent)) (last tfl_been))))
-(assert-true (cat "and gone, some two minutes, " (str (/ tfl_ticks 60)) " s") (and (eql tfl_state :gone) (< (* 60 80) tfl_ticks (* 60 150))))
+(assert-true "with the one section all the while, the rest of it falling in at the last"
+	(and (= (length (defq tfl_been (get :been tfl_hole))) 1) (= (length tfl_spent) 1) (eql (first (first tfl_spent)) (first tfl_been))))
+(assert-true (cat "and gone, some two minutes, " (str (/ tfl_ticks 60)) " s") (and (eql tfl_state :gone) (< (* 60 90) tfl_ticks (* 60 150))))
 (bind '(tfl_hole tfl_state tfl_passes tfl_ticks) (tfl-hole '() 60))
 (assert-true "with nothing to pull it, on and away" (and (eql tfl_state :gone) (= tfl_passes 1) (< 600 tfl_ticks 2400)))
 (defq tfl_hole (Hole (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)) tfl_fast (const (n2d 900)) tfl_shot (doubles tfl_fast +double_0 +double_0)
@@ -827,16 +826,27 @@
 	tfl_by (lambda (x y z) (vessel-frame (list (doubles x y z) (quat-unity))))
 	tfl_mark (hole-pull tfl_box (tfl_by +double_0 +double_0 +tfl_300) 0 0) tfl_big (hole-pull (map (# (nums-scale %0 +double_5)) tfl_box) (tfl_by +tfl_300 +double_0 +double_0) 0 1)
 	tfl_thrown (lambda () (Hole (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +tfl_120))) tfl_shot (tfl_thrown) tfl_least +tfl_300 tfl_speed (const (n2d 88)))
-(assert-true "fired at a section, it goes for it" (and (. tfl_shot :locks (list tfl_big tfl_mark) (nums-add (first tfl_mark) (const (doubles +double_0 +double_10 +double_0)))) (eql (get :goal tfl_shot) (first tfl_mark))))
+(assert-true "fired at a section, it goes for it" (and (. tfl_shot :locks (list tfl_big tfl_mark) tfl_0 (nums-add (first tfl_mark) (const (doubles +double_0 +double_10 +double_0)))) (eql (get :goal tfl_shot) (first tfl_mark))))
 (times 240
 	(hole-pull-moved tfl_mark (tfl_by (* tfl_speed (/ (n2d (!)) +tfl_rate)) +double_0 +tfl_300))
 	(. tfl_shot :step (/ +double_1 +tfl_rate) (list tfl_big tfl_mark))
 	(setq tfl_least (min tfl_least (vec-dist (get :at tfl_shot) (first tfl_mark)))))
 (assert-true (cat "and meets it though it goes by, " (str (n2i tfl_least)) " m off") (< tfl_least +double_10))
 (defq tfl_shot (tfl_thrown))
-(assert-true "fired where there is none, at none" (not (. tfl_shot :locks (list tfl_big) (const (doubles +double_0 +double_0 (n2d 300))))))
+(assert-true "fired where there is none, at none" (not (. tfl_shot :locks (list tfl_big) tfl_0 (const (doubles +double_0 +double_0 (n2d 300))))))
 (times 60 (. tfl_shot :step (/ +double_1 +tfl_rate) (list tfl_big)))
 (assert-true "straight there" (< (abs (first (get :at tfl_shot))) tfl_near))
+;the biggest on the line, near or far, and none by it; and when most of
+;what it is at is gone, another of that ship, before a nearer of another
+(defq tfl_line (map (lambda ((x z size ship))
+		(hole-pull (map (# (nums-scale %0 (n2d size))) tfl_box) (tfl_by (n2d x) +double_0 (n2d z)) ship (!)))
+	'((0 200 1 0) (0 600 4 1) (0 900 2 0) (300 600 9 2))) tfl_shot (tfl_thrown))
+(. tfl_shot :locks tfl_line tfl_0 (const (doubles +double_0 +double_0 (n2d 2000))))
+(assert-eq "the biggest on the line it is fired along" 1 (elem-get (get :pull tfl_shot) +pull_sect))
+(defq tfl_line (map (lambda ((x ship)) (hole-pull tfl_box (tfl_by (n2d x) +double_0 +double_0) ship (!))) '((0 0) (60 1) (160 0))) tfl_shot (Hole (doubles +double_0 +double_0 +double_-10) (doubles +double_0 +double_0 +double_10)))
+(. tfl_shot :for (first tfl_line))
+(elem-set (first tfl_line) +pull_big +double_1)
+(assert-eq "most of one eaten, on to another of its ship" 2 (progn (. tfl_shot :goes tfl_line) (elem-get (get :pull tfl_shot) +pull_sect)))
 (assert-list-eq "one far off not, one at it in" '(:nil :in)
 	(map (# (. tfl_hole :bend (doubles +double_0 (n2d %0) +double_0) tfl_shot +double_1/20)) '(1000 2)))
 ;at rest between two that pull it as hard, it goes for one
