@@ -51,10 +51,10 @@
 	;off, a metre a second more a metre; how long between bites, or as long as it takes to
 	;fly as far as one reaches, and how far that is past its edge
 	+hole_fast (n2d 260) +hole_through (n2d 32) +hole_ease (n2d 50) +hole_bite (n2d 0.3) +hole_smash (n2d 15)
-	;with so many things loose near it it has enough and bites none; and a
-	;bite that brought fewer than so many has it reach so much further the
-	;next, and the most of that, so it is never still in what it has eaten
-	+hole_enough 150 +hole_meal 70 +hole_hunger +double_3 +hole_hungry (n2d 25)
+	;a bite that brought fewer than so many has it reach so much further
+	;the next, and the most of that; and with that much it is starved, and
+	;goes for another section, so it is never still in what it has eaten
+	+hole_meal 70 +hole_hunger +double_3 +hole_hungry (n2d 25)
 	;how many times it goes through; how hard it is swung round to the
 	;place it is to go by next, metres a second squared, and the share a
 	;second of how fast it goes wide of that it loses as it comes in, so it
@@ -64,7 +64,7 @@
 	;as it goes for another, and how much of one there must be for it to be
 	;gone for
 	+hole_passes 22 +hole_swing (n2d 14) +hole_true (n2d 1.2) +hole_truer +double_4 +hole_past (n2d 45)
-	+hole_stray (n2d 0.55) +hole_left (n2d 0.25) +hole_whole +double_1/2
+	+hole_stray (n2d 0.55) +hole_left +double_1/2 +hole_whole +double_1/2
 	;how far off the next may be, and how near is no nearer as it picks one
 	+hole_next (n2d 500) +hole_near (n2d 15)
 	;how near the line it is fired along the box of a section is, to be on it
@@ -200,10 +200,12 @@
 						(if (= (get :passes this) 1) (def this :spent pull))))
 					(:t (when (or (> far +hole_past) (> closing +double_0))
 						(def this :passes (dec (get :passes this)) :leg :to)
-						;most of it eaten, another, or if there is none that still
+						;most of it eaten, or nothing of it left near, another, and
+						;the rest of it falls in; or if there is none that still
 						(cond
 							((= (get :passes this) 0))
-							((and (< (elem-get pull +pull_big) (* +hole_left (elem-get pull +pull_built))) (. this :goes pulls)))
+							((and (or (. this :starved?) (< (elem-get pull +pull_big) (* +hole_left (elem-get pull +pull_built)))) (. this :goes pulls))
+								(def this :spent pull))
 							(:t (. this :stray)))))))
 			((> (get :clear this) +double_0))
 			(:t (defq was vel)
@@ -246,7 +248,7 @@
 
 	(defmethod :spent ()
 		; (. hole :spent) -> :nil | pull
-		;what it has just gone through for the last time, once
+		;what it has just gone through for the last time, or left, once
 		(defq pull (get :spent this))
 		(def this :spent :nil)
 		pull)
@@ -256,13 +258,18 @@
 		;how far a bite of it reaches, the hungrier the further
 		(+ (get :size this) +hole_smash (get :hunger this)))
 
-	(defmethod :hungry? (near)
-		; (. hole :hungry? near) -> :t | :nil
-		;it is to bite: with so many things loose near it, is it to break more
-		;off. And how far it reaches as it does, by what the last bite brought
-		(when (< near +hole_enough)
-			(def this :hunger (if (< (+ near (get :meal this)) +hole_meal) (min +hole_hungry (+ (get :hunger this) +hole_hunger)) +double_0) :meal 0)
-			:t))
+	(defmethod :bit (near)
+		; (. hole :bit near) -> hole
+		;it bites, with so many things loose near it: how far it reaches as
+		;it does, (:reach), by what the last bite brought
+		(def this :hunger (if (< (+ near (get :meal this)) +hole_meal) (min +hole_hungry (+ (get :hunger this) +hole_hunger)) +double_0) :meal 0)
+		this)
+
+	(defmethod :starved? ()
+		; (. hole :starved?) -> :t | :nil
+		;has it had next to nothing for so many bites that it reaches as far
+		;as it can
+		(>= (get :hunger this) +hole_hungry))
 
 	(defmethod :bend (at vel dt)
 		; (. hole :bend at vel dt) -> :nil | vel | :in

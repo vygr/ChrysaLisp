@@ -871,16 +871,30 @@
 	(and (= (length (defq tfl_been (get :been tfl_hole))) 1) (= (length tfl_spent) 1) (eql (first (first tfl_spent)) (first tfl_been))))
 ;by a small ship 83 to 108 s, of 160 flights, as each goes by places at random
 (assert-true (cat "and gone, some hundred seconds, " (str (/ tfl_ticks 60)) " s") (and (eql tfl_state :gone) (< (* 60 70) tfl_ticks (* 60 150))))
-;it breaks more off while there is not enough loose near it, further each
-;bite that brings next to nothing, and no further once one has
+;it bites however much is loose near it, further each bite that brings
+;next to nothing, till it is starved, and no further once one has
 (defq tfl_hole (Hole tfl_0 tfl_0) tfl_reach (. tfl_hole :reach))
-(assert-true "enough near it, it bites none" (not (. tfl_hole :hungry? 1000)))
-(assert-true "too little, it does, as far as ever at first" (and (. tfl_hole :hungry? 0) (= (. tfl_hole :reach) tfl_reach)))
-(assert-true "that brought nothing, the next reaches further" (and (. tfl_hole :hungry? 0) (> (. tfl_hole :reach) tfl_reach)))
-(times 50 (. tfl_hole :hungry? 0))
-(assert-true "but no further than so much" (< (. tfl_hole :reach) (+ tfl_reach +tfl_50)))
+(assert-true "plenty near it, it bites, as far as ever" (= (. (. tfl_hole :bit 1000) :reach) tfl_reach))
+(assert-true "nothing near, but the last brought plenty, the same" (progn (. tfl_hole :eaten 100) (< (. (. tfl_hole :bit 0) :reach) (+ tfl_reach +double_1))))
+(assert-true "that brought nothing, the next reaches further, not starved yet" (and (> (. (. tfl_hole :bit 0) :reach) (+ tfl_reach +double_1)) (not (. tfl_hole :starved?))))
+(times 50 (. tfl_hole :bit 0))
+(assert-true "but no further than so much, and it is starved" (and (< (. tfl_hole :reach) (+ tfl_reach +tfl_50)) (. tfl_hole :starved?)))
 (. tfl_hole :eaten 100)
-(assert-true "one that brought plenty, as far as ever" (and (. tfl_hole :hungry? 0) (< (. tfl_hole :reach) (+ tfl_reach +double_1))))
+(assert-true "one that brought plenty, as far as ever, and fed" (and (< (. (. tfl_hole :bit 0) :reach) (+ tfl_reach +double_1)) (not (. tfl_hole :starved?))))
+;starved, it leaves the section it is in for another of the ship, and the
+;rest of that one falls in; fed, it stays
+(defq +tfl_box_lo (doubles +double_0 (n2d -40) (n2d -40)) +tfl_box_hi (doubles (n2d 150) (n2d 40) (n2d 40)) +tfl_box_next (doubles (n2d 200) +double_0 +double_0)
+	+tfl_box_mid (doubles (n2d 75) +double_0 +double_0) +tfl_from (doubles (n2d 75) +double_0 (n2d 200)) +tfl_in (doubles +double_0 +double_0 (n2d -100)))
+(defun tfl-moves (tfl_near)
+	(defq tfl_two (map (# (hole-pull (list (nums-add +tfl_box_lo %0) (nums-add +tfl_box_hi %0)) (list tfl_0 (quat-unity)) 0 (!))) (list tfl_0 +tfl_box_next))
+		tfl_hole (Hole +tfl_from +tfl_in) tfl_left (list))
+	(. tfl_hole :locks tfl_two +tfl_from +tfl_box_mid)
+	(times 1800
+		(if (eql (. tfl_hole :step (const (n2d 0.016667)) tfl_two) :bites) (. tfl_hole :bit tfl_near))
+		(if (defq tfl_pull (. tfl_hole :spent)) (push tfl_left (elem-get tfl_pull +pull_sect))))
+	(list (length (get :been tfl_hole)) tfl_left))
+(assert-list-eq "fed, thirty seconds with the one section" '(1 ()) (tfl-moves 1000))
+(assert-list-eq "starved, on to the next, the first falling in" '(2 (0)) (tfl-moves 0))
 (bind '(tfl_hole tfl_state tfl_passes tfl_ticks) (tfl-hole '() 60))
 (assert-true "with nothing to pull it, on and away" (and (eql tfl_state :gone) (= tfl_passes 1) (< 600 tfl_ticks 2400)))
 (defq tfl_hole (Hole (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)) tfl_fast (const (n2d 900)) tfl_shot (doubles tfl_fast +double_0 +double_0)

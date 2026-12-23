@@ -1673,7 +1673,7 @@
 		;what is loose near it, as it was last drawn in
 		near (reduce (# (+ %0 (get :drawn (elem-get wrecks %1)))) wrecks_hit (if (nempty? ring_hit) (get :drawn ring) 0)))
 	(def hole :vel (station-throws at (get :vel hole) (get :size hole) (third station_frame)))
-	(and (eql state :bites) (. hole :hungry? near) (hole-bite at (. hole :reach) seconds))
+	(if (eql state :bites) (hole-bite at (. (. hole :bit near) :reach) seconds))
 	(if (defq pull (. hole :spent)) (push hole_crush pull))
 	(hole-crush at)
 	(. hole :eaten (reduce (# (+ %0 (. (elem-get wrecks %1) :swallow (frame-in at (elem-get wreck_frames %1)) (get :size hole)

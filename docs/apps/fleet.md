@@ -29,11 +29,12 @@ their compartments, and what is hit opens there and shows what is inside.
   loose, nor for what is left of a section mostly gone, but it does for a
   whole one adrift. It is a small black hole, one out at once, for some two
   minutes. It stays with that section, to and fro through it, each time by
-  another place, biting as it goes, and as it ends what is left of the section
-  falls in to it and it goes off. Only once most of that is eaten does it go
-  for another, of the same ship if it can. It grows and cools as it eats.
-  While there is little loose near it it breaks more off what it is in,
-  reaching further each time till something comes. What comes is the bigger
+  another place, biting all the while, however much is loose round it. A bite
+  that brings next to nothing has the next reach further. Once half the
+  section is eaten, or it has had next to nothing for several bites, it goes
+  for another, of the same ship if it can, and what is left of the one it
+  leaves falls in to it, as does the last one's as it ends and goes off. It
+  grows and cools as it eats. What comes is the bigger
   the further off it is: leaves by it, then bays of wall and floor, slabs of a
   storey, and a whole deck, each torn finer as it is drawn in. All it can not
   eat is a fighter's pod, and all it can not go through the station's spindle
