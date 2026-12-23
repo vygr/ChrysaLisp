@@ -283,6 +283,11 @@ joined where they may be, a draw for each shape. The tree is `lib/wreck/`,
 
 ## What it costs
 
+The first start makes the ships, the ring and the planet, some 6 seconds, kept
+in `cache/fleet/` for the next, under a second: the window opens first and says
+what is being made. Which ways each gun may fire, clear of its own ship, is
+worked out as the battle starts, and a gun is still till its table comes.
+
 On an M4, in a window 1280 across, the whole of the fleet and 19 fighters are
 58 to 60 frames a second, 4 samples a pixel, each frame 9 ms of the CPU's
 time and 11 ms of the GPU's. Three missiles gone off at once in the capital

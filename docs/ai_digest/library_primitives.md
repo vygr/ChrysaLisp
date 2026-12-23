@@ -2696,6 +2696,10 @@ goes round, and stock shapes.
 
 	*	`(view-stick msg) -> (x y)`, `(music-show)`, `(music-flip)`
 
+	*	`(hold-open name sizes at)`, `(hold-say what)`, `(hold-done)`: the
+		window opened before what it draws is made, its view saying the app's
+		name and what is being made
+
 Detail: `docs/ai_digest/render_farm.md`.
 
 ## SQLite Databases

@@ -26,6 +26,13 @@
 ;a frame a tick at most, 60 a second
 (defq +timer_rate (/ 1000000 60))
 
+;(hold-say)'s fonts, how long it waits for the GUI to show it, and how
+;soon it may say more, us
+(defq +hold_bold "fonts/OpenSans-Bold.ctf" +hold_plain "fonts/OpenSans-Regular.ctf" +hold_shown 20000 +hold_least 100000
+	;the name's sky, its horizon and its sand, and its edge, down it
+	*hold_chrome* '((0.0 0xff0b2f8c) (0.3 0xff3d8fe6) (0.5 0xfff0faff) (0.52 0xff24120a) (0.58 0xff7a4a14) (0.8 0xffe6b03a) (1.0 0xfffff0b8))
+	*hold_edge* '((0.0 0xffffffff) (0.5 0xff8ea4c0) (0.52 0xff3a2410) (1.0 0xffc89a50)))
+
 (defun make-canvas (size)
 	; (make-canvas size) -> canvas
 	;only ever shown, every frame of it the render's, so it has no pixmap,
@@ -80,6 +87,65 @@
 	(. *window* :layout)
 	(setq shown :nil))
 
+(defun hold-line (font text y argb)
+	; (hold-line font text y argb)
+	;a line of text on the canvas, in the middle across it, its foot at y,
+	;twice the font's size, as the outlines a font gives are
+	(bind '(w &ignore) (font-glyph-bounds font text))
+	(.-> *canvas* (:set_color argb)
+		(:fpoly (n2q (- (>> (first size) 1) w)) (n2q y) +winding_none_zero (font-glyph-paths font text))))
+
+(defun hold-name (name y)
+	; (hold-name name y)
+	;the app's name on the canvas, big, its foot at y, in the chrome of old
+	;titles: a sky over sand in it, the horizon a dark band between, its
+	;edge light at the top and dark at its foot
+	(defq font (create-font +hold_bold (/ (second size) 7)) paths (font-glyph-paths font name))
+	(bind '((x0 y0) (x1 y1)) (vec-bounds-2d paths))
+	(defq x (- (* (n2q (first size)) 0.5) (* (+ x0 x1) 0.5)) y (n2q y) top (+ y y0) foot (+ y y1))
+	(.-> *canvas* (:set_linear 0.0 (- top 4.0) 0.0 (+ foot 4.0) *hold_edge*)
+		(:fpoly x y +winding_none_zero (path-stroke-polygons (list) 4.0 +join_round paths))
+		(:set_linear 0.0 top 0.0 foot *hold_chrome*)
+		(:fpoly x y +winding_none_zero paths)))
+
+(defun hold-say (what)
+	; (hold-say what)
+	;the view, before there is a frame to show, says the app's name, what
+	;is being made, and to wait, and the GUI is let show it. Said in what
+	;makes a thing, so not at all if that was kept, (cache-made). Nothing
+	;once the canvas has no pixmap, (hold-done), nor again within a tenth
+	;of a second, as each waits for the GUI
+	(when (and (getf *canvas* +canvas_pixmap 0) (> (- (pii-time) (get :said_at *canvas*)) +hold_least))
+		(bind '(w h) size)
+		(. *canvas* :fill +argb_black)
+		(hold-name (get :hold_name *canvas*) (/ (* h 9) 20))
+		(hold-line (create-font +hold_plain (/ h 26)) (cat "making " what) (/ (* h 24) 40) +argb_grey12)
+		(hold-line (create-font +hold_plain (/ h 26)) "please wait" (/ (* h 14) 20) +argb_grey8)
+		(. *canvas* :swap +swap_write)
+		(task-sleep +hold_shown)
+		(def *canvas* :said_at (pii-time))))
+
+(defun hold-open (name sizes at)
+	; (hold-open name sizes at)
+	;the window opened, the view the size of sizes at, black, before what
+	;the app draws is made, so there is something to see at once: its
+	;canvas has a pixmap for (hold-say), till (hold-done). To be called
+	;before the render is made, of this canvas
+	(set-zoom sizes at)
+	(bind '(w h) want)
+	(setq shown *canvas* size want *canvas* (.-> (Canvas w h 1) (:set_flags +view_flag_opaque +view_flag_opaque)
+		(:fill +argb_black) (:swap +swap_write)))
+	(def *canvas* :hold_name name :said_at 0)
+	(show-canvas)
+	(. *window* :open))
+
+(defun hold-done ()
+	; (hold-done)
+	;all is made: the canvas lets go of its pixmap, what it said still on
+	;show, its texture, till the first frame of the render's takes its
+	;place, and it is only ever shown from then on, as (make-canvas)'s
+	(. *canvas* :free))
+
 (defun frame-pace (took cpu)
 	; (frame-pace took cpu) -> us
 	;how long a frame that took so long here is given: that long if the GPU
@@ -129,5 +195,6 @@
 
 ;module
 (export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
+	+hold_bold +hold_plain +hold_shown +hold_least *hold_chrome* *hold_edge* hold-line hold-name hold-say hold-open hold-done
 	frame-pace frame-due? frame-tick view-stick music-show music-flip))
 (env-pop)

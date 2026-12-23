@@ -1,5 +1,6 @@
 (report-header "GPU: the window of an app a render draws, lib/gpu/app_view.inc")
 
+(import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/consts/numbers.inc")
 (import "lib/gpu/app_view.inc")
@@ -70,3 +71,27 @@
 (assert-list-eq "pressed, it pauses" (list "pause" (num-to-utf8 +sym_media_pause) :t) (av-shows))
 (music-flip)
 (assert-list-eq "and again, it plays" (list "play" (num-to-utf8 +sym_media_play) :nil) (av-shows))
+
+;the view before there is a frame: a canvas with a pixmap, drawn on, till
+;all is made
+(defq *canvas* (Canvas 320 180 1) size '(320 180))
+(def *canvas* :hold_name "Av" :said_at 0)
+(. *canvas* :fill +argb_black)
+(defun av-pixels ()
+	; (av-pixels) -> str
+	(canvas-save *canvas* "tests/scratch/av_hold.cpm" 32)
+	(load "tests/scratch/av_hold.cpm"))
+(defq av_black (av-pixels))
+(hold-say "a thing")
+(defq av_said (av-pixels))
+(assert-true "it says what is being made" (nql av_said av_black))
+(hold-say "another thing")
+(assert-true "not again so soon" (eql av_said (av-pixels)))
+(def *canvas* :said_at 0)
+(hold-say "another thing")
+(assert-true "but then what is made now" (nql av_said (av-pixels)))
+(hold-done)
+(assert-true "all made, it has no pixmap" (not (getf *canvas* +canvas_pixmap 0)))
+(def *canvas* :said_at 0)
+(hold-say "nothing")
+(assert-eq "and says no more" 0 (get :said_at *canvas*))

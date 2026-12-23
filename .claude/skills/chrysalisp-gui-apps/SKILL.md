@@ -771,6 +771,14 @@ Key points:
 		canvas made at each event, or shown before it has a frame,
 		flickers or stalls.
 
+	*	An app that makes much before its first frame opens its window
+		first, `(hold-open name sizes at)`, before its render, and says
+		what it makes by `(hold-say what)`, in the function that makes
+		it, so what is kept is not said; then `(hold-done)`, and the
+		canvas has no pixmap from there. The GUI shows it only as the
+		app sleeps, which `(hold-say)` does. Fleet took 6.7 s to a
+		window with nothing kept.
+
 	*	An app that reads the keys itself, a game's held keys, asks
 		`(. *window* :typing msg)` first: a key typed in a text field is
 		the field's alone, and goes to `:event`. `:dispatch` and its key

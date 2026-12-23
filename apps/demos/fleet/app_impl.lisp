@@ -1001,14 +1001,15 @@
 			(list (+ +mesh_hull (find key +hull_keys)) (+ id (!))))
 		look))
 
-(defun kept-made (what files kept_new)
-	; (kept-made what files new) -> list
+(defun kept-made (what said files kept_new)
+	; (kept-made what said files new) -> list
 	;a thing of lists and arrays that (new) makes, by what it is, made the
 	;once and kept under cache/fleet/ till any of the files that make it, or
 	;what they import, changes: read back in a twentieth of the time it is
-	;made in, as an I-frame is
+	;made in, as an I-frame is. Said, (hold-say), if it is to be made
 	(defq data (string-stream (cache-made "fleet" what (apply (const cat) (map (const cache-imports) files))
 		(lambda ()
+			(hold-say said)
 			(defq out (string-stream (cat "")))
 			(iframe-write out (kept_new) (iframe-sent))
 			(str out))
@@ -1019,7 +1020,7 @@
 	; (mould-tree kind) -> (tree feet mouth_feet)
 	;the tree of a design, (vessel-tree), of the seed its number, and what
 	;stands on what of it, (feet-find), kept, (kept-made)
-	(kept-made (cat "tree " (first (elem-get *hosts* kind)) " " (str kind)) '("apps/demos/fleet/ships.inc" "apps/demos/fleet/hull_wreck.inc")
+	(kept-made (cat "tree " (first (elem-get *hosts* kind)) " " (str kind)) (cat "the " (first (elem-get *hosts* kind))) '("apps/demos/fleet/ships.inc" "apps/demos/fleet/hull_wreck.inc")
 		(lambda ()
 			(defq tree (vessel-tree ((elem-get (elem-get *designs* kind) +design_sections) kind)))
 			(cat (list tree) (feet-find kind tree)))))
@@ -1051,10 +1052,10 @@
 	;kept, (kept-made), in the order they are asked for
 	(defq places (vessels-solids) long (+ +spindle_half +stalk_near) bake_at 0
 		hulls_make (lambda (bake) (Station-hulls part_meshes solids places (stalk-wide) long bake))
-		bakes (kept-made (cat "hulls " (str fleet) (str vessels) (str (stalk-wide)) (str long)) '("apps/demos/fleet/hulls.inc" "apps/demos/fleet/section.inc")
+		bakes (kept-made (cat "hulls " (str fleet) (str vessels) (str (stalk-wide)) (str long)) "the hulls" '("apps/demos/fleet/hulls.inc" "apps/demos/fleet/section.inc")
 			(lambda ()
 				(defq all_bakes (list))
-				(hulls_make (lambda (solids deep) (push all_bakes (defq baked (hull-bake solids deep))) baked))
+				(hulls_make (lambda (solids deep) (hold-say (cat "the hulls, " (str (inc (length all_bakes))))) (push all_bakes (defq baked (hull-bake solids deep))) baked))
 				all_bakes)))
 	(hulls_make (lambda (&ignore) (elem-get bakes (dec (setq bake_at (inc bake_at)))))))
 
@@ -3359,7 +3360,7 @@
 	;can read them, as (picture) has the sky's
 	(bind '(w h) (elem-get +planet_map_sizes layer))
 	(defq pixels (cache-made "fleet" (cat "planet " (str layer) " " (str w) " " (str h) " " key) *planet_sources*
-			(# (planet-bake w h (cat vals (list (list 'layer (n2d layer)))))) +cache_most)
+			(# (hold-say "the planet") (planet-bake w h (cat vals (list (list 'layer (n2d layer)))))) +cache_most)
 		canvas (ifn (canvas-shared w h 1) (Canvas w h 1)))
 	(pixmap-read (getf canvas +canvas_pixmap 0) (string-stream pixels) 32)
 	(. canvas :swap +swap_write))
@@ -3539,6 +3540,10 @@
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Fleet" "Fleet 1.0"))
+	;the size it was left at, fitted to the room the screen has, the
+	;smallest too, (view-room), and open while the rest is made
+	(config-load)
+	(hold-open "Fleet" +sizes (ifn (. *config* :find :zoom) 0))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first sky_files) (second sky_files))
 		sky_map (picture "lib/gpu/data/space_sky.cpm")
@@ -3565,10 +3570,9 @@
 	(each (lambda (kind) (. render :mesh (+ +mesh_shield (!)) (shield-mesh kind) (first +battery_files))) (list +kind_shield +kind_ready))
 	(defq look (section-look))
 	(setq ring_solids (section-solids look))
-	(setq ring_bases (kept-made "ring" '("apps/demos/fleet/section.inc") (# (section-bases look))))
+	(setq ring_bases (kept-made "ring" "the ring" '("apps/demos/fleet/section.inc") (# (section-bases look))))
 	(setq ring_box (vec-bounds-box (apply (const cat) ring_solids) 3))
 	;the fleet of the battle it was left in, and all that is made of it
-	(config-load)
 	(fleet-set (. *config* :find :name))
 	(hulls-set)
 	(setq mesh_boxes (map (# (vec-bounds-box (nums-convert %0 (doubles)) (const (+ +station_vert_size 3))))
@@ -3594,9 +3598,6 @@
 		(bind '(th x y z w qx qy qz) (map (# (/ (n2d %0) +thousand)) place))
 		(when (< (first (field-out (doubles x y z))) +field_far)
 			(setq vel (doubles +double_0 +double_0 th) eye (doubles x y z) turn (quat-unit (doubles w qx qy qz)))))
-	;the size it was left at, fitted to the room the screen has, the
-	;smallest too, (view-room)
-	(set-zoom +sizes (ifn (. *config* :find :zoom) 0))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
@@ -3611,7 +3612,7 @@
 			(. jobs :add (map (lambda (&ignore) (setf-> (str-alloc +lof_size) (+lof_host at) (+lof_gun (!))))
 				(elem-get host +host_guns))))
 		*hosts*)
-	(. *window* :open)
+	(hold-done)
 	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id
@@ -3631,7 +3632,9 @@
 				;farm goes, and what its children send after that is for no one
 				(when (and jobs (defq out (. jobs :answered msg)))
 					(guns-come (getf msg +lof_reply_host) (getf msg +lof_reply_gun) (push (doubles) (slice msg +lof_reply_data -1)))
-					(when (= out 0) (. jobs :close) (setq jobs :nil))))
+					(cond
+						((> out 0) (. *status* :set_text (cat "calculating line of fire tables, " (str out) " to go")))
+						(:t (. jobs :close) (setq jobs :nil)))))
 			((= idx +select_main)
 				(cond
 					((= (setq id (view-event msg +event_fly)) +event_close)
@@ -3701,11 +3704,12 @@
 					(setq seen_rate rate)
 					(if (eql (. ladder :fit rate) :gpu)
 						(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
-					(. *status* :set_text (cat (str rate) " frames a second, "
+					;what the farm is at is said till it is done
+					(unless jobs (. *status* :set_text (cat (str rate) " frames a second, "
 							(str (n2i (vec-length vel))) " m/s, day " (str (n2i (* (. day :at) (const (n2d 100))))) "%, orbit "
 							(str (n2i (/ (* (- planet_far +double_1) +planet_radius) +thousand))) " km, " (. render :how)
 							(sub-frames-status render sub_frames)
-							(if (defq song (. music :title)) (cat ", " song) "")))
+							(if (defq song (. music :title)) (cat ", " song) ""))))
 					(setq frames 0 since now)))))
 	(config-save)
 	(if jobs (. jobs :close))
