@@ -156,7 +156,7 @@
 ;corner at its foot and its crown another over it, on the city's ground. A
 ;shot meets it, and one asked to go through the trees meets nothing
 (import "apps/demos/armour/city_wreck.inc")
-(defq ta_g (city-height ta_plan +double_6 (const (n2d -14.5)))
+(defq +ta_z (n2d -14.5) ta_g (city-height ta_plan +double_6 +ta_z)
 	ta_trunk (nums-convert (doubles (const (n2d 5.5)) ta_g (const (n2d -15)) +double_0 +double_0 +double_0 +double_0 +double_1
 		+double_1 +double_6 +double_1 +double_0) (floats))
 	ta_crown (nums-convert (doubles +double_4 (+ ta_g +double_5) (const (n2d -16.5)) +double_0 +double_0 +double_0 +double_0 +double_1
@@ -174,7 +174,7 @@
 ;thrown as a brick and given what it had once more, 4.8 and 6.5 m/s faster
 (defq ta_torn (City-wreck ta_plan :nil '() 10000000))
 (. ta_torn :plant 0 (list (list "trunk" 0 ta_trunk) (list "crown" 0 ta_crown)))
-(. ta_torn :blast (doubles +double_6 (+ ta_g +double_1/2) (const (n2d -14.5))))
+(. ta_torn :blast (doubles +double_6 (+ ta_g +double_1/2) +ta_z))
 (defq ta_mover (. (get :world ta_torn) :mover)
 	ta_pieces (filter (# (bind '(& of &ignore) (elem-get (get :recs ta_torn) %0)) (and (list? of) (eql (first of) :felled)))
 		(get :moving ta_torn))
@@ -183,6 +183,28 @@
 (. ta_torn :blast (doubles +double_6 (+ ta_g +double_5) (const (n2d -10.5))))
 (assert-true "blasted again, thrown as heavy as they are, not as bricks"
 	(every (# (< (vec-length (nums-sub (. ta_mover :velocity %0) %1)) +double_5)) ta_pieces ta_was))
+
+;each kind of tree the city grows, trees.inc, pushed over whole and torn
+;apart: of the shapes it stood as, all of one in one lot, and what falls
+;over the one thing
+(import "apps/demos/armour/trees.inc")
+(defq ta_kinds (list) ta_h 1)
+(while (< (length ta_kinds) 4)
+	(defq insts (tree-insts ta_plan +double_6 +ta_z +double_1/2 (setq ta_h (rnd-hash-next ta_h)))
+		kind (list (some (# (eql (first %0) "tier")) insts) (length insts)))
+	(unless (find kind (map (const first) ta_kinds)) (push ta_kinds (list kind insts))))
+(each (lambda ((kind insts))
+		(defq parts (map (lambda ((key inst)) (list key 0 inst)) insts) felled (City-wreck ta_plan :nil '() 10000000))
+		(. felled :plant 0 parts)
+		(. felled :fell (doubles +double_6 (+ ta_g +double_2) +ta_z) +double_1 (const (doubles +double_1 +double_0 +double_0)))
+		(defq moves (get :moving felled) rec (if (nempty? moves) (elem-get (get :recs felled) (first moves))))
+		(assert-true (cat "a tree falls over, " (str kind)) (and (= (length moves) 1) rec))
+		(assert-list-eq "each shape of it once" (unique (sort (map (const first) insts) (const cmp))) (sort (map (const first) (elem-get rec +rec_groups)) (const cmp)))
+		(defq torn (City-wreck ta_plan :nil '() 10000000))
+		(. torn :plant 0 parts)
+		(. torn :blast (doubles +double_6 (+ ta_g +double_1/2) +ta_z))
+		(assert-true "and is torn apart" (nempty? (get :moving torn))))
+	ta_kinds)
 
 ;a shed met as it is drawn, whole and made live, not by a box up to its
 ;ridge: a shot straight down half way from its ridge to its eaves meets

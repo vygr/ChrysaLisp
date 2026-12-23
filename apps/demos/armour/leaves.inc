@@ -9,7 +9,8 @@
 ; :box; a box on a wall, (f-part), of the sides seen, :face; an opening,
 ; its reveal and its pane, (f-pane), :open; a sign or an awning, turned,
 ; :turned; a sheet, a railing or a roof, its own shape, :sheet; and a
-; tree's, trees.inc, its trunk, :trunk, and a clump of its crown, :crown.
+; tree's, trees.inc, its trunk, :trunk, a clump of its crown, :crown, and
+; a conifer's skirt of boughs, :tier.
 ;
 ; A vertex of a shape is as a building's, (solid-put), its marks codes:
 ; its kind, 0 the instance's, and of each of its two face marks where it
@@ -73,7 +74,10 @@
 ;a tree's trunk: its sides, how wide its top is of its foot; a clump of
 ;its crown: how far in its lumps come of its middle, and the faces of a
 ;twenty sided shape, by its corners, (leaf-crown-faces)
-(defq +trunk_sides 7 +trunk_top (n2d 0.64) +crown_lump (n2d 0.2)
+(defq +trunk_sides 7 +trunk_top (n2d 0.64) +crown_lump (n2d 0.3)
+	;a tier's points round its rim, one out and one in, how far in, how much
+	;higher, and how far up its underside goes in the middle
+	+tier_rim 14 +tier_in (n2d 0.7) +tier_up (n2d 0.12) +tier_under (n2d 0.25)
 	+crown_faces ''((0 11 5) (0 5 1) (0 1 7) (0 7 10) (0 10 11) (1 5 9) (5 11 4) (11 10 2) (10 7 6) (7 1 8)
 		(3 9 4) (3 4 2) (3 2 6) (3 6 8) (3 8 9) (4 9 5) (2 4 11) (6 2 10) (8 6 7) (9 8 1)))
 
@@ -124,6 +128,22 @@
 				(list (list a ab ca) (list b bc ab) (list c ca bc) (list ab bc ca))))
 		+crown_faces))
 
+(defun leaf-tier-faces (s)
+	; (leaf-tier-faces s)
+	;a conifer's skirt of boughs at unit size: from its point down to a
+	;rim out and in by turns, those in the higher, and up again under it,
+	;its normals up and out, and down
+	(defq top (const (doubles +double_1/2 +double_1 +double_1/2)) under (doubles +double_1/2 +tier_under +double_1/2) down (const (doubles +double_0 +double_-1 +double_0))
+		rim (map! (lambda ()
+				(defq a (/ (* (n2d (!)) +double_2pi) (n2d +tier_rim)) in (= (% (!) 2) 1) r (* +double_1/2 (if in +tier_in +double_1)))
+				(list (doubles (+ +double_1/2 (* r (sin a))) (if in +tier_up +double_0) (+ +double_1/2 (* r (cos a))))
+					(vec-norm (doubles (sin a) (const (n2d 0.6)) (cos a)))))
+			'() 0 (inc +tier_rim)))
+	(each (lambda ((a na) (b nb))
+			(leaf-tri s top a b (vec-norm (nums-add na nb)) na nb)
+			(leaf-tri s under a b down down down))
+		(slice rim 0 -2) (rest rim)))
+
 (defun leaf-make (key)
 	; (leaf-make key) -> doubles
 	;a shape by its key, made at unit size: "box", "face" and its sides,
@@ -142,7 +162,8 @@
 		((eql what "turned") (setq mode 1) (leaf-turned-faces s))
 		((eql what "far") (setq mode 2) (trim-box s +double_0 +double_0 +double_0 +double_1 +double_1 +double_1 +double_0 +double_0 :t))
 		((eql what "trunk") (leaf-trunk-faces s))
-		((eql what "crown") (leaf-crown-faces s)))
+		((eql what "crown") (leaf-crown-faces s))
+		((eql what "tier") (leaf-tier-faces s)))
 	(bind '(*leaf_box* *leaf_face* *live_cut*) hooks)
 	(leaf-codes (solid-verts s) mode))
 

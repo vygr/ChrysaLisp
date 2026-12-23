@@ -487,13 +487,19 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   quarter of the way along each share of a block's side a lamp stands in the
   middle of, so between the lamps, more kept the leafier the district, none in
   the ruins; and clumps on each block of grass, a park's more and bigger,
-  flats' in their yards clear of the buildings. Each is the library's leaves, a
-  trunk of seven sides narrowing up it and a crown of three or four clumps of a
-  lumpy twenty sided shape cut in four, each turned its own way, the bark
-  furrowed and the leaves in clumps of their own shade of green, the light
-  broken through them. Some 1,100 trees of the first city made in 15 ms, each
+  flats' in their yards clear of the buildings. Each is of a kind,
+  `+treekind`: a full round one, a big clump with four or five about it and a
+  bough up to two of them; a tall narrow one, as a poplar, three clumps one
+  over another; a conifer, four skirts of boughs, in parks and yards alone;
+  or a small round one. Each is the library's leaves, a trunk of seven sides
+  narrowing up it, clumps of a lumpy twenty sided shape cut in four, or a
+  conifer's skirts, 28 triangles, each turned its own way. The bark is
+  furrowed and the leaves in tufts, lighter and darker, of their tree's own
+  green, some bluer, some yellower, a conifer's dark, one in fourteen of the
+  rest copper; some of the sun comes through them, so a tree against the
+  light is not black. Some 1,100 trees of the first city made in 19 ms, each
   tile's of a shape one draw, seen and in the sun's maps, so they cast their
-  shade. Each stands fixed in the physics world, its trunk and its crown a box
+  shade. A new kind is a function that puts its clumps, in `*tree_makers*`. Each stands fixed in the physics world, its trunk and its crown a box
   each, planted in 36 ms, which a shot meets. A blast within 7 m fells it, as
   does the walker walking into it: its stump left, 60 cm high, the rest one
   body falling over away from the blast or the way the walker goes, which

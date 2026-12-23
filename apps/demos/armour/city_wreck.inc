@@ -136,12 +136,19 @@
 			(doubles (first size) (- top low) (third size)) (elem-get trunk +inst_kind)))
 		(map! (lambda ((key & inst))
 				(defq d (nums-convert inst (doubles)) q (wreck-inst-turn d)
-					dims (slice d +inst_dims_first (const (inc +inst_dims_last))) kind (elem-get d +inst_kind) inst (cat inst))
+					dims (slice d +inst_dims_first (const (inc +inst_dims_last))) kind (elem-get d +inst_kind) inst (nums-convert d (floats)))
 				(when (/= kind (defq down (. this :felled_kind kind)))
 					(setq kind down)
 					(elem-set inst +inst_kind (n2f kind)))
 				(list key inst (nums-add (slice d +inst_at_first (const (inc +inst_at_last))) (quat-vec3-rot q (nums-scale dims +double_1/2))) dims kind))
 			(list parts) 1)))
+
+(defun tree-drawn (specs)
+	; (tree-drawn specs) -> ((key insts) ...)
+	;a tree's pieces, (tree-felled-specs), as they are drawn, each shape
+	;all of it that there is
+	(map (lambda (key) (list key (apply (const cat) (map (# (elem-get %0 +spec_inst)) (filter (# (eql (first %0) key)) specs)))))
+		(reduce (# (if (find (first %1) %0) %0 (push %0 (first %1)))) specs (list))))
 
 (defun tree-felled-dust (this p q o v specs)
 	; (tree-felled-dust this p q o v specs)
@@ -193,10 +200,10 @@
 				(list specs) 1)
 			(tree-pieces this mid (quat-unity) mid (const (doubles +double_0 +double_0 +double_0)) specs blast))
 		;a lamp falling as its post, twice as wide, a tree as the middle of
-		;its crown's top clump
+		;its crown's first clump, its biggest, up to its top
 		(:t (defq crown (second specs)
 				top (if lamp (+ (second mid) (* (second (elem-get trunk +spec_dims)) +double_1/2))
-					(+ (second (elem-get crown +spec_mid)) (* (second (elem-get crown +spec_dims)) +double_1/2)))
+					(reduce! (# (max %0 (+ (second (elem-get %1 +spec_mid)) (* (second (elem-get %1 +spec_dims)) +double_1/2)))) (list specs) low 1 -1))
 				w (* (first (elem-get (if lamp trunk crown) +spec_dims)) (if lamp +double_2 +crown_body)) dims (doubles w (- top low) w)
 				o (doubles x (* (+ low top) +double_1/2) z) half (nums-scale dims (* +double_1/2 +shrink))
 				off (ifn way (doubles (- x (first from)) +double_0 (- z (third from))))
@@ -205,7 +212,7 @@
 				thing (. world :add :part o (list :box (first half) (second half) (third half)) :type +type_part
 					:spin (cat +still_spin (quat-unity)) :mass (* w w (- top low) +density) :spin_top +tumble_most)
 				rec (list +rung_city_tree (list :felled specs) :nil -1 0 dims (elem-get trunk +spec_kind) :new :nil :nil :nil +double_0
-					(wreck-celled this (list (list "trunk" (elem-get trunk +spec_inst)) (list "crown" (apply (const cat) (map! (# (elem-get %0 +spec_inst)) (list specs) 1))))) o))
+					(wreck-celled this (tree-drawn specs)) o))
 			(wreck-rec this thing rec)
 			(wreck-wake this thing rec (nums-scale off +fell_push)
 				(nums-scale (vec-cross-3d (const (doubles +double_0 +double_1 +double_0)) off) +fell_turn)))))

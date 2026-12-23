@@ -82,6 +82,10 @@
 	trim_stone (vec3 0.62 0.60 0.56) metal (vec3 0.42 0.44 0.45) mortar (vec3 0.62 0.60 0.55)
 	wood (vec3 0.34 0.20 0.11) paint_light (vec3 0.86 0.85 0.82) paint_dark (vec3 0.16 0.17 0.18)
 	bark (vec3 0.24 0.19 0.14) leaf_dark (vec3 0.08 0.16 0.05) leaf_light (vec3 0.24 0.34 0.09)
+	;a conifer's needles, a copper beech, and each tree a little bluer or
+	;yellower than its shade; how much light comes through its leaves
+	leaf_needle (vec3 0.05 0.115 0.065) leaf_copper (vec3 0.27 0.1 0.075)
+	leaf_blue (vec3 0.86 1.0 1.2) leaf_yellow (vec3 1.22 1.03 0.75) leaf_through 0.22
 	post_paint (vec3 0.1 0.12 0.11) head_glass (vec3 0.55 0.55 0.5))
 
 (defun span :float (:float x a b foot)
@@ -120,7 +124,7 @@
 		;how much the glass is a mirror: more seen flat
 		glance (- 1.0 (abs (dot d n))) mirror (+ 0.4 (* 0.5 (* glance glance)))
 		glass (mix dark_glass (sky-in d n place sun daylight above haze waves pixel far) mirror)
-		colour roof wall panel window 0.0 lamp warm lit_most 0.0 ground_floor 0.0 glow 0.0)
+		colour roof wall panel window 0.0 lamp warm lit_most 0.0 ground_floor 0.0 glow 0.0 through 0.0)
 	;a pixel's foot in cells, by the cell's size near its kind's
 	(defq foot (vec2 (/ (* pixel far) 3.5) (/ (* pixel far) 3.5)))
 	;a near kind's marks are metres, its foot a pixel's
@@ -201,16 +205,21 @@
 				(- 1.0 (* 0.35 (lines v 0.6 0.02 (:y foot))))) window 0.0))
 		((< kind 36.5) ;a tree's bark, its furrows up it
 			(setq wall (* bark (+ 0.85 (* 0.3 (fract (* id 7.0)))) (- 1.0 (* 0.35 (lines u 0.09 0.03 (:x foot))))) window 0.0))
-		((< kind 37.5) ;a tree's leaves, its shade of green in its kind, trees.inc: in
+		((< kind 37.5) ;a tree's leaves, its shade of green in its kind, trees.inc, the
+			;least of it a conifer's, the most copper: in
 			;clumps, lighter and darker, the light broken through them, its
 			;speckle faded as the pixel grows wider than a leaf, each where it
 			;was as it stood, so it moves with the clump thrown
+			(setq through leaf_through)
 			(defq hue (* (- kind 37.0) 2.5) fine (clamp (- 1.5 (* pixel far 8.0)) 0.0 1.0)
-				clump (noise3 (* stood 0.9)) speck (noise3 (* stood 7.0)))
-			(setq wall (* (mix leaf_dark leaf_light (clamp (+ (* hue 0.7) (* clump 0.5) -0.1) 0.0 1.0))
-					(+ 0.75 (* 0.5 (mix 0.5 speck fine))))
+				clump (noise3 (* stood 0.9)) speck (noise3 (* stood 7.0))
+				tuft (noise3 (* stood 2.1)) green (mix leaf_dark leaf_light (clamp (+ (* hue 0.7) (* clump 0.5) -0.1) 0.0 1.0)))
+			(setq green (* green (mix leaf_blue leaf_yellow (fract (* id 13.0)))))
+			(if (< hue 0.12) (setq green (* leaf_needle (+ 0.7 (* 3.0 hue) (* 0.5 clump)))))
+			(if (> hue 0.9) (setq green (* leaf_copper (+ 0.6 (* 0.7 clump)))))
+			(setq wall (* green (+ 0.45 tuft) (+ 0.75 (* 0.5 (mix 0.5 speck fine))))
 				window 0.0
-				n (normalize (+ n (* 0.7 (- (vec3 (noise3 (* stood 2.1)) (noise3 (+ (* stood 2.1) 17.0)) (noise3 (+ (* stood 2.1) 31.0))) 0.5))))))
+				n (normalize (+ n (* 0.7 (- (vec3 tuft (noise3 (+ (* stood 2.1) 17.0)) (noise3 (+ (* stood 2.1) 31.0))) 0.5))))))
 		((< kind 38.5) ;a lamp's post and arm, painted
 			(setq wall post_paint window 0.0))
 		((< kind 39.5) ;a lamp's head, its glass aglow by night as its light
@@ -222,7 +231,9 @@
 	(defq lit_by (* (max (dot n sun) 0.0)
 			(shade sun_at near_at close_at sun_on sun_texels sun_bias near_texels near_bias close_texels close_bias))
 		grey (mix (vec3 (dot above (vec3 0.3 0.59 0.11))) above 0.4)
-		all (+ (* daylight (* 0.9 lit_by)) (* grey (* 0.7 (+ 0.55 (* 0.45 (:y n))))) (vec3 0.04))
+		all (+ (* daylight (* 0.9 lit_by)) (* grey (* 0.7 (+ 0.55 (* 0.45 (:y n))))) (vec3 0.04)
+			;what comes through leaves from the far side of them
+			(* daylight (* through (- 0.6 (* 0.4 (dot n sun))))))
 		on (* (* night lights) (* window (clamp (* (- lit_most lit) 8.0) 0.0 1.0))))
 	;and the street lamps' by night
 	(if (> lamps_on 0.0) (setq all (+ all (* lamps_on (lamps place n waves)))))
