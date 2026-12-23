@@ -37,9 +37,13 @@
 		back (quat-turn (vec4 (- 0.0 (:x q)) 0.0 0.0 (:w q)) (- to from)))
 	(+ at (quat-turn turn back)))
 
-(defun vessel-moved :float (:vec3 at start :vec4 own)
+(defun vessel-moved :float (:vec3 at start :vec4 turn own)
 	;has a leaf moved from where it stood, 1 or 0: by more than one only
 	;shaken is, +shake_most each way, lib/wreck/wreck.inc, or its lights
-	;would go out and come on again as it shakes
-	(defq off (- at (vessel-taper start 0.0 own)) sum (dot off (vec3 1.0 1.7 2.3)))
-	(if (> (abs (- sum (:y own))) 0.31) 1.0 0.0))
+	;would go out and come on again as it shakes; or turned at all, half
+	;a degree, which one shaken never is, as the one number of where it
+	;is may come back to what it was as what is loose goes round
+	(defq off (- at (vessel-taper start 0.0 own)) sum (dot off (vec3 1.0 1.7 2.3)) q (vessel-turn own)
+		;what of its turn is not that it stood at, its axis by half its sine
+		spun (- (+ (* (:w q) (:xyz turn)) (cross (:xyz turn) (vec3 (:x q) 0.0 0.0))) (vec3 (* (:w turn) (:x q)) 0.0 0.0)))
+	(if (or (> (abs (- sum (:y own))) 0.31) (> (length spun) 0.0045)) 1.0 0.0))

@@ -35,7 +35,7 @@
 	(defq whole (vessel-size (:xyz size) own) l (* (:xyz position) whole) q0 (vessel-turn own)
 		stood (+ (:xyz start) (quat-turn q0 l)) n0 (quat-turn q0 normal)
 		kind (if (> (:w position) 1.5) (- (:w position) 2.0) (:w size)) side (abs (:z n0))
-		out (* 0.25 (vessel-moved (:xyz at) (:xyz start) own))
+		out (* 0.25 (vessel-moved (:xyz at) (:xyz start) turn own))
 		s0 (vessel-scales (:z own)) s1 (vessel-scales (:w own)) s (mix s0 s1 (:x position)))
 	;a face inside by where it is on its leaf; an engine's plasma, how far
 	;along it; a bulkhead; a side wall, its ports a row along the middle of
