@@ -18,6 +18,11 @@
 	light tick of four pitches up to 5200 a second, that Worlds plays as the
 	ball comes to each.
 
+*	`flags.wav`: and on worn flags of stone, for Worlds' ring of stones, made
+	so too, three seconds with no seam: a low grumble that comes and goes,
+	grit under it, and nine soft knocks where one flag is higher than the
+	last.
+
 *	`gravel.wav`: the same ball on gravel, for Worlds' garden, three seconds
 	with no seam, made of pieces of `../impacts/crunch_1.wav` to
 	`crunch_7.wav`, rock on rock, "Impacts 01" by aglinder (Freesound), via
