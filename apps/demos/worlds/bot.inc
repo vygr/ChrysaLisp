@@ -1,0 +1,136 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; a player of Worlds that is no person: it tilts the board to roll the ball,
+; ./roll.inc, along the way ./solve.inc found, by what a player has and no
+; more, the tilt, the switch and the use of a power. It plays when no one
+; does, the app's full auto; and the suite has it play every level of a
+; stack in every feel, which shows that a way found on paper is one a ball
+; can go.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "./roll.inc")
+(import "./solve.inc")
+
+;module
+(env-push)
+
+(defq ;how near the middle of a cell is on it, if nothing there is to be had
+	;yet, how hard it steers, and the seconds it may be at one step
+	;before it has failed
+	+bot_near (n2d 0.09) +bot_hard (n2d 6) +bot_slow (n2d 4) +bot_patience (n2d 20)
+	;seconds on a cell that will do as the middle of it
+	+bot_settled +double_3
+	;how near is there at a run, and too near to have a way to it
+	+bot_passed (n2d 0.3) +bot_there (n2d 0.001))
+
+(defun bot-cells (board play route)
+	; (bot-cells board play route) -> ((step aim leap cell) ...)
+	;the steps of a way from a state of play, the cell each rolls to, is it
+	;over a gap, and the cell it ends on
+	(defq w (first board) cell (first play) world (second play) on (board-on board))
+	(map (lambda (step)
+			(defq leap :nil)
+			(if (= step +go_flip) (setq world (logxor world +side_both))
+				(setq cell (cell-by w step cell)))
+			(defq item (elem-get on cell) aim cell)
+			(and item (= (first item) +trick_gap)
+				(setq cell (cell-by w step cell) leap :t aim cell item (elem-get on cell)))
+			(and item (= (first item) +trick_jump) (bits? (elem-get item +item_world) world)
+				(setq cell (elem-get item +item_to) world (elem-get item +item_there)))
+			(list step aim leap cell))
+		route))
+
+(defun bot-lean (try to fast way more)
+	; (bot-lean try to fast way more) -> (lean_x lean_z)
+	;the tilt that takes the ball to a place, slower as it nears where it
+	;stops, so many cells more past there, or as fast as it goes along a way,
+	;held to the middle of it
+	(defq place (. try :place) vel (. try :vel) top (. try :top) dx (- (first to) (first place)) dz (- (third to) (third place))
+		far (max (vec-length (doubles dx dz)) +bot_there) speed (min top (* (+ far (n2d more)) +bot_slow))
+		wx (* speed (/ dx far)) wz (* speed (/ dz far)))
+	(when fast
+		(if (or (= way +go_north) (= way +go_south))
+			(setq wx (* dx +bot_slow) wz (* top (n2d (if (= way +go_south) 8 -8))))
+			(setq wz (* dz +bot_slow) wx (* top (n2d (if (= way +go_east) 8 -8))))))
+	(list (/ (+ wx (/ (* (- wx (first vel)) +bot_hard) +double_2)) top) (/ (+ wz (/ (* (- wz (third vel)) +bot_hard) +double_2)) top)))
+
+(defclass Bot (board try route) :nil
+	; (Bot board try route) -> bot
+	;what plays a try on from where it is along a way from there
+	(def this :board board :try try :steps (bot-cells board (. try :play) route) :i 0 :since +double_0
+		;has it begun the use of a step's power, and a switch been made
+		:ran :nil :pushed :nil :switched :nil)
+
+	(defmethod :lean ()
+		; (. bot :lean) -> (lean_x lean_z)
+		;the tilt it wants now, its switch or its use of a power made
+		(raise :board :try :steps :i)
+		(bind '(step aim leap &ignore) (elem-get steps i))
+		(defq to (roll-at (first board) aim) run (. this :run?))
+		(cond
+			;a switch, held where it is till there is one to be had
+			((= step +go_flip)
+				(and (not (get :switched this)) (. try :switch) (set this :switched :t))
+				(bot-lean try to :nil step 0))
+			(:t ;one use to a leap, begun with its run
+				(and run (not (get :ran this)) (set this :ran (. try :use +trick_speed)))
+				(and (not (get :pushed this)) (= (cell-by (first board) step (. try :cell)) aim)
+					(bits? (wall-at (elem-get board +board_walls) (. try :cell) step) +side_weak)
+					(set this :pushed (. try :use +trick_heavy)))
+				(bot-lean try to run step (. this :on_by)))))
+
+	(defmethod :on_by ()
+		; (. bot :on_by) -> num
+		;how many steps on it goes straight on with no stop, each to the next
+		;cell the same way, none over a gap nor sent on by a jump
+		(raise :steps :i)
+		(bind '(step aim leap cell) (elem-get steps i))
+		(defq n 0)
+		(while (and (= cell aim) (< (+ i n 1) (length steps))
+				(= step (first (defq next (elem-get steps (+ i n 1))))) (not (third next)))
+			(setq n (inc n) aim (second next) cell (last next)))
+		n)
+
+	(defmethod :run? ()
+		; (. bot :run?) -> :nil | :t
+		;is its step a leap, or the run at one
+		(raise :steps :i)
+		(bind '(step & leap &ignore) (elem-get steps i))
+		(or leap (and (< (inc i) (length steps)) (third (defq next (elem-get steps (inc i)))) (= (first next) step))))
+
+	(defmethod :on (said dt)
+		; (. bot :on said dt) -> :nil | :t | (step said)
+		;dt seconds gone, what came to be in them: :t the ball is in the
+		;hole, or the step it failed at and the end that came to, if any
+		(raise :board :try :steps :i)
+		(bind '(step aim & cell) (elem-get steps i))
+		(defq since (+ (get :since this) dt) to (roll-at (first board) aim) run (. this :run?) by (> (. this :on_by) 0) jumped (find +said_jumped said))
+		(set this :since since)
+		(cond
+			((find +said_won said) :t)
+			((find +said_lost said) (list i +said_lost))
+			((> since +bot_patience) (list i :nil))
+			;there, or sent on from it by a jump
+			((if (= step +go_flip) (get :switched this)
+					(or (and (< (roll-far (. try :place) to) (if (or run by) +bot_passed +bot_near)) (or run (not (. try :due?))))
+						;or on its cell a while, a wind keeping it from the middle
+						(and (not run) (= (. try :cell) aim) (> since +bot_settled)) (and (/= cell aim) jumped)))
+				(unless (and (/= cell aim) (not jumped) (/= (. try :cell) cell))
+					(if (third (elem-get steps i)) (set this :ran :nil))
+					(set this :pushed :nil :switched :nil :i (min (inc i) (dec (length steps))) :since +double_0))
+				:nil)))
+	)
+
+(defun bot-play (board feel route)
+	; (bot-play board feel route) -> :t | (step said)
+	;a level played along a way from its start, :t if the ball ends in its
+	;hole, else where it failed
+	(defq try (Roll board feel) bot (Bot board try route) out :nil)
+	(until out
+		(bind '(x z) (. bot :lean))
+		(setq out (. bot :on (. try :step +roll_dt x z) +roll_dt)))
+	out)
+
+;module
+(export-classes '(Bot))
+(export-symbols '(bot-play))
+(env-pop)

@@ -1,0 +1,91 @@
+# Worlds
+
+`Worlds`, in the demos, is a ball in a wooden box. Tilt the box, roll the
+ball through the maze to the hole, and drop to the next level. A stack is ten
+levels.
+
+This page gives the rest away. The game itself has no manual: the first time
+a thing happens to you it says what it was.
+
+## Playing
+
+| | |
+|---|---|
+| `W` `A` `S` `D`, or the arrows | tilt the box |
+| space, or a right click | the other world |
+| left click | a use of the power chosen |
+| left click on the panel | choose that power |
+| the wheel | see more of the level, or less |
+| `Esc`, or the first button | hold it, and play on |
+
+The two buttons of who plays: it plays by itself, to be watched, or you do.
+The name is the stack's, any name, and the same name is the same stack for
+everybody. The number by it is your experience, how big and how hard a stack
+is, 0 to 4: it goes up by one when you clear all ten by hand, and can be
+turned up or back. Turned back to 0 you are a new player, and are told of
+each thing again. The slider is where the light is.
+
+## Two worlds
+
+There are two mazes in the one place, a light and a dark, and the ball is in
+one of them. A wall stops it in its own world and is not there in the other.
+Neither has a way through of its own, but for the first level of all, whose
+two are the same.
+
+* A wall of steel, a violet seam along it, is there in both, and so is a
+  cracked one.
+
+* What ends a try, red, and every pad is in one world and does nothing in the
+  other. A square pit is in both.
+
+* A pad acts as the ball comes to its middle.
+
+| Pad | |
+|---|---|
+| arrows | with them a kick, against them a crawl |
+| lightning | speed: click, and a run at a pit leaps it |
+| a weight | click, and roll through a cracked wall |
+| a spiral | to another cell, to the other world, or both |
+| plus, minus | from the seventh level on the switches run out: all of them again, or one less |
+
+If there is no way left to the hole the level says so and starts again.
+
+## How it is made
+
+| File | |
+|---|---|
+| `board.inc` | what a level is, and what each thing on one does, `*tricks*`, the once |
+| `solve.inc` | the shortest way through a level from any state of play, or that there is none |
+| `make.inc` | levels of a name and a grade |
+| `roll.inc` | the ball, on `lib/physics` |
+| `bot.inc` | what plays when no one does, with a player's controls and no more |
+| `asked.inc`, `child.lisp` | levels made and boards solved by two children, so the play never waits |
+| `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
+| `theme.shader`, `wood.shader` | what every look shares, and the wooden box |
+| `happen.inc` | what is heard, and said the first time, of each thing that happens |
+| `app_impl.lisp` | the app |
+
+A level is made by chance and kept only if the solver finds a way: a maze, a
+second one within the same parts of it, the locks, the pads, and then cuts in
+each world till neither will do alone. Of the first few that will do, the one
+that switches the most is taken, no longer a way than its grade allows,
+`+plan_way`. `*board_grades*` is a line of numbers for each grade.
+
+The solver goes breadth first over the cell, the world, the powers and the
+switches left, and which way the ball runs if a pit is next. The same is asked
+of it as you play, from where you are.
+
+The suite has the bot play the levels it makes with the real ball, so a way
+found on paper is one a ball can go.
+
+## To add to it
+
+* **A pad**: a name in `+trick`, a row of `*tricks*`, its sign in
+  `thing.shader`, a row of `*happens*`, and what puts it on a level in
+  `make.inc`. The solver and the bot have it from the row, unless it changes
+  how the ball rolls, as a wind does.
+
+* **A look**: a pixel shader that imports `theme.shader`, one for the room
+  round it, and a line of `*themes*`.
+
+* **A sound**: its row of `*happens*`.

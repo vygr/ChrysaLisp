@@ -1,0 +1,862 @@
+(defq *app_root* (path-to-file))
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+(import "lib/files/config.inc")
+(import "lib/gpu/render_farm.inc")
+(import "lib/gpu/app_view.inc")
+(import "lib/events/escape.inc")
+(import "lib/gpu/detail.inc")
+(import "lib/gpu/sub_frames.inc")
+(import "lib/gpu/bolts.inc")
+(import "lib/gpu/charge.inc")
+(import "lib/math/random.inc")
+(import "apps/media/jukebox/music.inc")
+(import "lib/consts/numbers.inc")
+(import "lib/consts/scodes.inc")
+(import "./look.inc")
+(import "./bot.inc")
+(import "./asked.inc")
+(import "./happen.inc")
+
+;Worlds, a ball rolled through a maze to the hole in it by tilting the box
+;it is in, that is two mazes in the one place. A stack is ten levels, made
+;of its name and of the player's experience, its grade, ./make.inc,
+;each hole over the start of the next. ./board.inc is what a level is,
+;./roll.inc how the ball goes in one, ./look.inc how one is drawn.
+;
+;What is going on is act: the level looked over, played, a jump taking the
+;ball, the ball gone and the try to begin again, the drop to the next
+;level, or the stack cleared. The levels are made by the children of a
+;farm, ./asked.inc, each as soon as the one before it, so there is one to
+;play at once and the rest are there by the time they are come to. As one
+;is played a child is asked whether there is still a way through: once there is
+;none the try is over. The same answer is the way the bot, ./bot.inc,
+;takes when it plays.
+
+(enums +event +event_size
+	(enum name experience run mode light prev music next))
+
+;the timer is last, what is first in the list is what is read first
+(enums +select 0
+	(enum main tip task reply music music_song music_tick timer))
+
+;what is going on
+(enums +act 0
+	(enum look play jump again drop cleared))
+
+;who plays
+(enums +mode 0
+	(enum auto manual))
+
+;the buttons of the mouse, as a message has them
+(bits +button 0
+	(bit left middle right))
+
+;the sizes of the view, square, as a level is
+(defq +sizes ''((640 640) (832 832) (1024 1024)) +small ''(640 640))
+
+(defq ;how many times what this task took over a frame till the next, if the
+	;nodes draw it
+	+pace 4
+	;how high the frame is at a distance of 1, half, how near and far it sees
+	+spread (n2d 0.4) +near +double_1/10 +far (n2d 80)
+	;how many cells across the view shows by the ball, the least and by how
+	;much a turn of the wheel is, how much of the frame round a level is
+	;seen with all of it, and the share of the way there the eye goes a
+	;second
+	+seen_near (n2d 5.5) +seen_least (n2d 2) +seen_step (n2d 1.12) +seen_edge +double_1 +eye_ease (n2d 5)
+	;how far the box leans for a full tilt, and how fast the tilt follows
+	;the keys, and what is seen of the bot's
+	+lean_far (n2d 0.17) +lean_ease (n2d 7)
+	;how long each act is, seconds, how far down the next level is, and what
+	;of a jump the world changes in
+	+look_long (n2d 2.6) +look_whole (n2d 1.1) +jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.1) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 3.5)
+	+jump_turn (n2d 0.4) +jump_gone (n2d 0.45) +jump_back (n2d 0.55)
+	;a fall: how long the ball takes to settle to the middle of the hole, when
+	;it begins to go down, and how it gathers speed, and how high it bounces
+	;off the next floor; when the eye goes after it, and the level fades
+	+fall_settle (n2d 0.26) +fall_from (n2d 0.08) +fall_pull (n2d 14) +fall_bounce (n2d 0.3)
+	+fall_lands (+ +fall_from (sqrt (/ (* +double_2 +drop_far) +fall_pull)))
+	+fall_eye (n2d 0.4) +fall_eye_ease (n2d 6) +fall_fade +double_1
+	;how long what is said of a thing the first time is up, and how long
+	;before another may be said over it
+	+told_long (n2d 5) +told_least (n2d 1.6)
+	;how long the fade to the other world is, and to the next level
+	+fade_long (n2d 0.38) +fade_drop (n2d 0.9)
+	;the light: once round in so many seconds, how high it stands, the
+	;colour of it and of the light from all round, by day and by night
+	+light_round (n2d 300) +light_high (n2d 0.8) +light_out (n2d 0.6) +light_steps 1000
+	+day_light (doubles (n2d 1.15) (n2d 1.02) (n2d 0.82)) +day_sky (doubles (n2d 0.40) (n2d 0.39) (n2d 0.41))
+	+night_light (doubles (n2d 0.52) (n2d 0.68) (n2d 1.12)) +night_sky (doubles (n2d 0.17) (n2d 0.20) (n2d 0.34))
+	;the light's map
+	+sun_texels 2048 +sun_deep (n2d 60) +sun_push (n2d 1.5)
+	;how near the eye the bars stand, and the panel's places, of the view's
+	;height: how big one is, and how far up its foot
+	+bar_at (n2d 0.2) +slot_big (n2d 0.085) +slot_up (n2d 0.03)
+	;how often the way through is asked for, at most, us
+	+ask_every 400000
+	+second (n2d 1000000)
+	+rate_least 28 +rate_most 55
+	+mesh_box 5 +mesh_over 6
+	*over_files* (list "apps/demos/worlds/over_vertex.shader" "apps/demos/worlds/over.shader")
+	+config_version 100 +config_file (cat (get :home *env*) "worlds.tre") *config* :nil)
+
+(defq select :nil id :t render :nil frames 0 since (pii-time) given 0 frame_took 0 due 0
+	want +small size +small shown :nil zoom 0 sub_frames 1 ladder :nil
+	music :nil music_on :t
+	;the stack: its name, its grade, which is the player's experience, its
+	;levels, which is played, was all of it played by hand, and is the next
+	;of the same name, a grade up
+	name "first light" grade 0 stack (list) index 0 by_hand :t grown :nil
+	;its number, so a level of another that comes late is known, and is it
+	;to be shown once the level that is played has come
+	stack_num 0 waited :nil
+	;the level shown and the one under it, as the ball drops, +level
+	level :nil next_level :nil ahead :nil
+	mode +mode_auto running :t bot :nil
+	;what is going on, and for how long
+	act +act_look act_for +double_0 clock +double_0 frame_last (pii-time) behind +double_0
+	;the keys held, the tilt as it is, and the power the left button uses
+	held (list) pressed 0 lean_x +double_0 lean_z +double_0 chosen +trick_speed
+	;the powers this stack has given, what the panel shows
+	had_powers (list)
+	;the eye: the middle of what it sees and how many cells, and how many the
+	;player wants
+	eye_at (doubles +double_0 +double_0 +double_0) eye_seen +seen_near seen_want +seen_near
+	;where the jump took the ball from and to, its colour
+	jump_from :nil jump_to :nil jump_colour (doubles +double_1 +double_1 +double_1)
+	;the fade: which look it goes from and to, 0 light and 1 dark, how far it
+	;has gone, and how long it is
+	dark_from +double_0 dark_to +double_0 phase +double_1 fade_long +fade_long
+	;where round the light is, 0 to 1, and when a hand last moved it
+	light_at +double_0 light_dragged 0
+	;the farm of one, the number of the try it is asked about, the state last
+	;asked, when, and is an answer out
+	jobs :nil try_num 0 asked "" asked_at 0 asking :nil
+	;what is written on the view, and what it says, so it is drawn again only
+	;when that is another
+	over :nil sun_blank :nil over_says "" over_gen 0
+	;the things there are words for that the player has met, a bit for each
+	;+hap; the words up, (title words), and for how long; the world, the
+	;powers and the air the ball was in a step ago, to tell when one is
+	;another; and has it been heard to land
+	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil landed :nil)
+
+(ui-window *window* (:resizable :nil)
+	(ui-title-bar _ "Worlds" (+sym_close +sym_max +sym_min) +event_close)
+	;the stack by its name, any name; the player's experience, how big and
+	;how hard a stack is; the play, held and let go; who plays;
+	;the music, the song last, cut off where the row ends
+	(ui-flow _ (:flow_flags +flow_right_fill)
+		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
+		(. (ui-spinner *experience* (:value 0 :minimum 0 :maximum (dec (length *board_grades*)))) :connect +event_experience)
+		(ui-tool-bar *run* (:paper :paper_toolbar2)
+			(ui-buttons (+sym_run_hold) +event_run))
+		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual)) :connect +event_mode)
+		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
+			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
+		(ui-label *status* (:text "..." :font :font_body)))
+	;where round the light is, which goes on, and is dragged to another
+	(. (ui-slider *light* (:value 0 :maximum +light_steps :portion 1 :min_height 12)) :connect +event_light)
+	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
+		(ui-element *canvas* (make-canvas +small))))
+
+(def *experience* :tip_text "your experience, how big and hard it is")
+(ui-tool-tips *mode* '("it plays" "you play: W A S D, space, left click"))
+(ui-tool-tips *music* '("prev" "play" "next"))
+
+(defun mixed (a b k)
+	; (mixed a b k) -> doubles
+	(nums-add (nums-scale a (- +double_1 k)) (nums-scale b k)))
+
+(defun eased (k)
+	; (eased k) -> double
+	;0 to 1, slow at both ends
+	(defq k (max +double_0 (min +double_1 k)))
+	(* k k (- +double_3 (* +double_2 k))))
+
+(defun try-of (level)
+	; (try-of level) -> roll
+	(elem-get level +level_try))
+
+(defun board-of (level)
+	; (board-of level) -> board
+	(elem-get (elem-get level +level_made) +made_board))
+
+(defun act-set (what)
+	; (act-set what)
+	(setq act what act_for +double_0))
+
+(defun try-begin (route)
+	; (try-begin route)
+	;a try at the level begun: its number, so an answer to the last is
+	;known, and the bot that plays it, if one does
+	(setq try_num (inc try_num) asked "" asking :nil behind +double_0 bot :nil
+		was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil landed :nil)
+	(if (= mode +mode_auto) (setq bot (Bot (board-of level) (try-of level) route))))
+
+(defun fade-to (dark long)
+	; (fade-to dark long)
+	;the look of the other world, or of the same, over so many seconds
+	(when (/= dark dark_to)
+		(setq dark_from dark_to dark_to dark phase +double_0 fade_long long)))
+
+(defun whole-seen ()
+	; (whole-seen) -> double
+	;how many cells across the view is with all of a level in it
+	(+ (n2d (first (board-of level))) +seen_edge))
+
+(defun middle-of ()
+	; (middle-of) -> doubles
+	(defq half (* (n2d (first (board-of level))) +double_1/2))
+	(doubles half +double_0 half))
+
+(defun config-save ()
+	;the stack and the level come to, the first of the next if it is cleared
+	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 index)
+		:start (if (or (= act +act_cleared) (not level)) -1 (elem-get (board-of level) +board_start)) :by_hand by_hand :mode mode :zoom zoom :learnt learnt
+		:seen (n2i (* seen_want +double_10)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
+		:gpu_rung (. (. ladder :gpu) :rung))
+	(config-keep +config_file *config*))
+
+(defun try-again ()
+	; (try-again)
+	;the same level from its start
+	(elem-set level +level_try (Roll (board-of level) (elem-get *feels* (elem-get (elem-get level +level_theme) +theme_feel))))
+	(try-begin (elem-get (elem-get (elem-get level +level_made) +made_solved) +solved_route))
+	(fade-to +double_0 +fade_long)
+	(act-set +act_play))
+
+(defun theme-of (i)
+	; (theme-of i) -> theme
+	;the look of a level of the stack: the first is always the wooden box
+	(if (= i 0) (first *themes*) (elem-get *themes* (% (rnd-hash (rnd-name-seed name) i 7) (length *themes*)))))
+
+(defun level-at (i)
+	; (level-at i) -> level
+	(look-level render (elem-get stack i) (theme-of i)))
+
+(defun level-begin (&optional played)
+	; (level-begin [played])
+	;the level that is shown to be played, looked over first unless it was
+	;dropped into, played
+	(try-begin (elem-get (elem-get (elem-get level +level_made) +made_solved) +solved_route))
+	(act-set (if played +act_play +act_look))
+	(config-save))
+
+(defun level-ask (i start)
+	; (level-ask i start)
+	;a level of the stack asked for
+	(. jobs :add (list (ask-level stack_num name grade i start))))
+
+(defun stack-set (called &optional start)
+	; (stack-set called [start])
+	(setd start -1)
+	;the stack of a name, for a player of the grade there is, asked for from
+	;the level index is, that starts at a cell, -1 if it is the first. What
+	;there is stays on show till that level has come, (stack-begin)
+	(setq name called stack (map! (const (lambda ())) '() 0 +board_levels) stack_num (inc stack_num) waited :t)
+	(. *name* :set_text name)
+	(level-ask index start))
+
+(defun level-come (msg)
+	; (level-come msg)
+	;one made, and the next asked for
+	(when (= (getf msg +answer_num) stack_num)
+		(bind '(i made) (answer-level msg))
+		(elem-set stack i made)
+		(if (< (inc i) +board_levels) (level-ask (inc i) (elem-get (elem-get made +made_board) +board_hole)))))
+
+(defun stack-begin ()
+	; (stack-begin)
+	;the stack asked for begun, once its level is there, in place of the last
+	(when (and waited (elem-get stack index))
+		(each (# (if %0 (look-end render %0))) (list level next_level ahead))
+		(setq waited :nil had_powers (list) level (level-at index) next_level :nil ahead :nil
+			dark_from +double_0 dark_to +double_0 phase +double_1 eye_seen (whole-seen) eye_at (middle-of))
+		(level-begin)))
+
+(defun level-ahead ()
+	; (level-ahead)
+	;the next level's meshes, once it is there, made before they are wanted
+	(and (nor waited ahead next_level) (< (inc index) +board_levels) (elem-get stack (inc index))
+		(setq ahead (level-at (inc index)))))
+
+(defun world-look ()
+	; (world-look) -> double
+	;which look the world the player is in has: that of the light where the
+	;two are the same, for nothing is to tell of the other
+	(if (and (= (. (try-of level) :world) +side_dark) (not (elem-get level +level_alike))) +double_1 +double_0))
+
+(defun power-next ()
+	; (power-next)
+	;the first power there is a use of chosen, if there is none of that chosen
+	(defq try (try-of level))
+	(if (= (. try :uses chosen) 0)
+		(if (defq other (some (# (if (> (. try :uses %0) 0) %0)) had_powers)) (setq chosen other))))
+
+(defun experience-set (to)
+	; (experience-set to)
+	;the player's experience, and its spinner showing it
+	(setq grade to)
+	(def *experience* :value grade)
+	(.-> *experience* :layout :dirty_all))
+
+(defun side-of ()
+	; (side-of) -> double
+	;how far to a side of the view the ball is, -1 the left to 1 the right,
+	;what is heard of it not so far
+	(max +double_-1 (min +double_1 (/ (- (first (. (try-of level) :place)) (first eye_at)) eye_seen))))
+
+(defun happened-told (what)
+	; (happened-told what)
+	(and (= mode +mode_manual) (not (bits? learnt (<< 1 what))) (or (not told) (> told_for +told_least)) (defq words (happen-told what))
+		(setq learnt (+ learnt (<< 1 what)) told words told_for +double_0)))
+
+(defun happened (what)
+	; (happened what)
+	;a +hap has: heard, and said if it is the first time for who plays
+	(happen-heard what (side-of))
+	(happened-told what))
+
+(defun stack-won ()
+	; (stack-won)
+	;the last level done: a player who did all of it has more experience,
+	;up to the most there is, and the next stack is of that
+	(setq grown (and by_hand (< grade (get :maximum *experience*))))
+	(if grown (experience-set (inc grade)))
+	(happened +hap_cleared)
+	(act-set +act_cleared))
+
+(defun heard (said)
+	; (heard said)
+	;what came to be as the ball rolled: a jump shown, a try lost, a level won
+	(defq try (try-of level) on (elem-get (elem-get level +level_on) (. try :cell)) trick (if on (first on)))
+	(if (find +said_broke said) (happened +hap_broke))
+	(cond
+		((find +said_won said)
+			(happened +hap_hole)
+			(defq last_one (= index (dec +board_levels)))
+			(cond
+				(last_one (stack-won))
+				(:t (fade-to +double_0 +fade_drop)
+					(act-set +act_drop))))
+		((find +said_lost said)
+			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (:t +hap_gap)))
+			(act-set +act_again))
+		((find +said_jumped said)
+			(setq jump_to (cat (. try :place)))
+			(defq item (elem-get (elem-get level +level_on) (. (try-of level) :cell)) from (+ (* (n2i (third jump_from)) (first (board-of level))) (n2i (first jump_from))))
+			(each (# (if (= (elem-get %0 +item_cell) from) (setq jump_colour (ifn %1 jump_colour))))
+				(elem-get (board-of level) +board_items) (elem-get level +level_jumps))
+			(happened (if (= was_world (. try :world)) +hap_jump +hap_cross))
+			(act-set +act_jump)))
+	(when (find +said_took said)
+		(if (defq what (case trick (+trick_speed +hap_speed) (+trick_heavy +hap_heavy) (+trick_fill +hap_fill) (+trick_drain +hap_drain) (:t :nil))) (happened what))
+		(each! (lambda () (defq power (+ (!) +trick_power_first))
+				(and (> (. try :uses power) 0) (not (find power had_powers)) (push had_powers power)))
+			'() 0 (- +play_flips +play_power))
+		(power-next)))
+
+(defun stack-next ()
+	; (stack-next)
+	;the stack after one that is cleared: the same name in a bigger box, or
+	;with a number on it once there is none bigger, or for the bot
+	(defq called name)
+	(unless grown
+		(defq words (split name " ") n (catch (str-to-num (last words)) :nil) n (and n (> n 0) (> (length words) 1) n))
+		(setq called (if n (join (push (most words) (str (inc n))) " ") (cat name " 2"))))
+	(setq index 0 by_hand (= mode +mode_manual))
+	(stack-set called))
+
+(defun tilt-wanted ()
+	; (tilt-wanted) -> (x z)
+	;what the keys held ask for
+	(defq on (lambda (&rest keys) (if (some (# (find %0 held)) keys) +double_1 +double_0)))
+	(list (- (on +sc_d +sc_right) (on +sc_a +sc_left)) (- (on +sc_s +sc_down) (on +sc_w +sc_up))))
+
+(defun ask-way ()
+	; (ask-way)
+	;is there still a way through, asked of the farm when the state of play is
+	;another, or the bot has none. Not while a power runs or the ball is in
+	;the air, which is no state the solver knows
+	(defq try (try-of level) now (pii-time))
+	(when (and (not asking) (= act +act_play) (> (- now asked_at) +ask_every) (not (get :aloft try))
+			(<= (max (. try :running +trick_speed) (. try :running +trick_heavy)) +double_0))
+		(defq play (. try :play) state (str play))
+		(when (nql state asked)
+			(setq asked state asked_at now asking :t)
+			(. jobs :add (list (ask-solve try_num (board-of level) play))))))
+
+(defun step-heard (try said)
+	; (step-heard try said)
+	;what is another way from a step ago, or was knocked on, heard and said
+	(defq world (. try :world) fast (> (. try :running +trick_speed) +double_0) heavy (> (. try :running +trick_heavy) +double_0) aloft (. try :aloft?))
+	(and (/= world was_world) (not (find +said_jumped said)) (not (elem-get level +level_alike)) (happened +hap_switch))
+	(and fast (not was_fast) (happened +hap_run))
+	(and heavy (not was_heavy) (happened +hap_weigh))
+	(and aloft (not was_aloft) (happened +hap_leap))
+	(and was_aloft (not aloft) (happened +hap_land))
+	(if (. try :blown?) (happened-told +hap_wind))
+	(when (defq knock (. try :knocked))
+		(happened-told (happen-knock (first knock) (second knock) (side-of))))
+	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft))
+
+(defun play-on (dt)
+	; (play-on dt)
+	;the ball rolled on, a step of +roll_dt at a time, till something ends it
+	(defq try (try-of level) k (min +double_1 (* dt +lean_ease)))
+	(setq behind (+ behind dt))
+	(bind '(want_x want_z) (tilt-wanted))
+	(when (= mode +mode_manual)
+		(setq lean_x (+ lean_x (* (- want_x lean_x) k)) lean_z (+ lean_z (* (- want_z lean_z) k))))
+	(while (and (= act +act_play) (>= behind +roll_dt))
+		(setq behind (- behind +roll_dt) jump_from (cat (. try :place)))
+		(defq x lean_x z lean_z)
+		(when (= mode +mode_auto)
+			(bind '(bx bz) (if bot (. bot :lean) (list +double_0 +double_0)))
+			(setq x bx z bz)
+			;what is seen of a tilt that jumps about as the bot's does
+			(defq far (max +double_1 (sqrt (+ (* x x) (* z z)))) k (* +roll_dt +lean_ease))
+			(setq lean_x (+ lean_x (* (- (/ x far) lean_x) k)) lean_z (+ lean_z (* (- (/ z far) lean_z) k))))
+		(defq said (. try :step +roll_dt x z))
+		(and bot (list? (. bot :on said +roll_dt)) (setq bot :nil asked ""))
+		(if (nempty? said) (heard said))
+		(step-heard try said))
+	(ask-way))
+
+(defun way-come (msg)
+	; (way-come msg)
+	;an answer: the try is over if there is no way, and the bot has one
+	(when (= (getf msg +answer_num) try_num)
+		(bind '(lost route) (answer-way msg))
+		(setq asking :nil)
+		(cond
+			((/= act +act_play))
+			(lost (happened +hap_stuck) (act-set +act_again))
+			((and route (= mode +mode_auto) (not bot))
+				(setq bot (Bot (board-of level) (try-of level) route))))))
+
+(defun answer-come (msg)
+	; (answer-come msg)
+	;what a child was asked for
+	(when (. jobs :answered msg)
+		(if (= (getf msg +answer_want) +want_level) (level-come msg) (way-come msg))))
+
+(defun mode-set (to)
+	; (mode-set to)
+	;who plays from now on
+	(setq mode to bot :nil asked "" held (list))
+	(if (= mode +mode_auto) (setq by_hand :nil)))
+
+(defun switch-worlds ()
+	; (switch-worlds)
+	(and running (= act +act_play) (= mode +mode_manual) (. (try-of level) :switch)))
+
+(defun use-power ()
+	; (use-power)
+	(and running (= act +act_play) (= mode +mode_manual) (. (try-of level) :use chosen)))
+
+(defun act-on (dt)
+	; (act-on dt)
+	;whatever is going on, on by dt
+	(setq act_for (+ act_for dt) told_for (+ told_for dt))
+	(if (> told_for +told_long) (setq told :nil))
+	(cond
+		((= act +act_look) (if (or (> act_for +look_long) (nempty? held)) (act-set +act_play)))
+		((= act +act_play) (play-on dt))
+		((= act +act_jump) (if (> act_for +jump_long) (act-set +act_play)))
+		((= act +act_again) (if (> act_for +again_long) (try-again)))
+		((= act +act_drop)
+			;held at the rim till the next level is there
+			(unless next_level (level-ahead) (setq next_level ahead ahead :nil act_for (if next_level act_for +double_0)))
+			(when (and (not landed) (> act_for +fall_lands))
+				(happened +hap_floor)
+				(setq landed :t))
+			(when (> act_for +drop_long)
+				(look-end render level)
+				(setq level next_level next_level :nil index (inc index) dark_from +double_0 dark_to +double_0 phase +double_1)
+				(elem-set eye_at 1 +double_0)
+				(level-begin :t)))
+		((> act_for +cleared_long) (stack-next)))
+	(unless (or (= act +act_play) (= act +act_look))
+		(defq k (- +double_1 (min +double_1 (* dt +lean_ease))))
+		(setq lean_x (* lean_x k) lean_z (* lean_z k)))
+	;the look of the world the player is in, in the middle of a jump
+	(unless (or (= act +act_drop) (and (= act +act_jump) (< act_for +jump_turn)))
+		(fade-to (world-look) +fade_long))
+	(setq phase (min +double_1 (+ phase (/ dt fade_long)))))
+
+(defun ball-fallen (far)
+	; (ball-fallen far) -> place
+	;where the ball is as it falls, from where it was come to the hole, or a
+	;gap, so far down to a floor: on at the speed it came at, to rest over
+	;the middle, then down, and a bounce or two
+	(defq try (try-of level) from (. try :place) mid (roll-at (first (board-of level)) (. try :cell)) vel (. try :vel)
+		s (min +double_1 (/ act_for +fall_settle)) s2 (* s s) s3 (* s2 s)
+		k (+ (- (* +double_2 s3) (* +double_3 s2)) +double_1) on (* +fall_settle (+ (- s3 (* +double_2 s2)) s))
+		way (# (+ (elem-get mid %0) (* k (- (elem-get from %0) (elem-get mid %0))) (* on (elem-get vel %0))))
+		falling (max +double_0 (- act_for +fall_from)) down (* +fall_pull +double_1/2 falling falling)
+		;the bounces, each a quarter as high as the last, once it is there
+		since (- falling (sqrt (/ (* +double_2 far) +fall_pull))) high +fall_bounce y +double_0)
+	(when (> since +double_0)
+		(setq down far)
+		(times 3
+			(defq long (* +double_2 (sqrt (/ (* +double_2 high) +fall_pull))))
+			(and (>= since +double_0) (< since long) (setq y (* +fall_pull +double_1/2 since (- long since))))
+			(setq since (- since long) high (* high +double_1/4))))
+	(doubles (way 0) (+ (- (second from) down) y) (way 2)))
+
+(defun ball-now ()
+	; (ball-now) -> (place whole beam)
+	;where the ball is seen, how much of it, and the beam a jump has it in,
+	;(place strong), or :nil
+	(defq at (cat (. (try-of level) :place)) whole +double_1 beam :nil)
+	(cond
+		((= act +act_jump)
+			(defq going (< act_for +double_1/2))
+			(setq at (cat (if going jump_from jump_to))
+				whole (if going (- +double_1 (/ act_for +jump_gone)) (/ (- act_for +jump_back) +jump_gone))
+				beam (list (doubles (first at) +double_0 (third at)) (sin (* +double_pi (min +double_1 (* +double_2 (if going act_for (- act_for +double_1/2)))))))))
+		((= act +act_drop)
+			(setq at (ball-fallen +drop_far)))
+		((and (= act +act_cleared) (= (. (try-of level) :cell) (elem-get (board-of level) +board_hole)))
+			(setq at (ball-fallen +ground_far)))
+		;into a gap, or gone where it is
+		((and (= act +act_again) (defq item (elem-get (elem-get level +level_on) (. (try-of level) :cell))) (= (first item) +trick_gap))
+			(setq at (ball-fallen +ground_far)))
+		((= act +act_again)
+			(setq whole (- +double_1 (* +double_2 act_for)))))
+	(list at (max +double_0 (min +double_1 whole)) beam))
+
+(defun eye-on (at dt)
+	; (eye-on at dt)
+	;the eye after the ball, all of a level seen as it is looked over, and
+	;never more of what is round it than it must
+	(defq whole (whole-seen) near (min seen_want whole) seen (if (and (= act +act_look) (< act_for +look_whole)) whole near)
+		k (min +double_1 (* dt (if (= act +act_look) +double_2 +eye_ease))) mid (middle-of))
+	(setq eye_seen (+ eye_seen (* (- seen eye_seen) k)))
+	(defq room (max +double_0 (* (- whole eye_seen) +double_1/2)))
+	(each (lambda (i)
+			(defq to (max (- (elem-get mid i) room) (min (+ (elem-get mid i) room) (elem-get at i))))
+			(elem-set eye_at i (+ (elem-get eye_at i) (* (- to (elem-get eye_at i)) k))))
+		'(0 2))
+	;over the hole as the ball goes down it, and then after it
+	(when (= act +act_drop)
+		(defq k (min +double_1 (* dt +fall_eye_ease)) mid (roll-at (first (board-of level)) (. (try-of level) :cell)))
+		(each (# (elem-set eye_at %0 (+ (elem-get eye_at %0) (* k (- (elem-get mid %0) (elem-get eye_at %0)))))) '(0 2))
+		(elem-set eye_at 1 (neg (* +drop_far (eased (/ (- act_for +fall_eye) (const (- +drop_long +fall_eye)))))))))
+
+(defun slot-box (i)
+	; (slot-box i) -> (x y big)
+	;where a place of the panel is on the view, pixels, in a row in the middle
+	;along its foot
+	(bind '(w h) size)
+	(defq big (n2i (* (n2d h) +slot_big)) gap (/ big 8) n (length had_powers))
+	(list (+ (/ (- w (- (* n (+ big gap)) gap)) 2) (* i (+ big gap))) (- h big (n2i (* (n2d h) +slot_up))) big))
+
+(defun slot-at (x y)
+	; (slot-at x y) -> :nil | trick
+	;the power whose place on the panel a pixel of the view is in
+	(some (lambda (power)
+			(bind '(sx sy big) (slot-box (!)))
+			(and (<= sx x (+ sx big)) (<= sy y (+ sy big)) power))
+		had_powers))
+
+(defun over-line (words y high)
+	; (over-line words y high)
+	;a line of plain words on the canvas, white with a dark edge, so it is
+	;read over anything, its font so high, its foot at y
+	(defq font (hold-fit +hold_bold words high (/ (* (first size) 9) 10)) paths (font-glyph-paths font words))
+	(bind '((x0 &ignore) (x1 &ignore)) (vec-bounds-2d paths))
+	(defq x (- (* (n2q (first size)) 0.5) (* (+ x0 x1) 0.5)) y (n2q y))
+	(.-> *canvas* (:set_color 0xe0101418)
+		(:fpoly x y +winding_none_zero (path-stroke-polygons (list) 4.0 +join_round paths))
+		(:fpoly x y +winding_none_zero paths)
+		(:set_color +argb_white) (:fpoly x y +winding_none_zero paths)))
+
+(defun over-write (*canvas* try words)
+	; (over-write *canvas* try words)
+	;what is said of a thing the first time, up the view,
+	;the panel, a place for each power with its uses left, that chosen in a
+	;brighter frame, and words over the view, in chrome
+	(. *canvas* :fill 0)
+	(each (lambda (power)
+			(bind '(x y big) (slot-box (!)))
+			(defq edge (max 2 (/ big 24)) mine (= power chosen) uses (. try :uses power) q (n2q big))
+			(.-> *canvas* (:set_color (if mine 0xffffe08a 0xff8a8f9c)) (:fbox x y big big)
+				(:set_color 0xe0141820) (:fbox (+ x edge) (+ y edge) (- big edge edge) (- big edge edge)))
+			;its sign, of places a hundredth of it apart
+			(defq pts (lambda (&rest ps) (defq out (path)) (each (# (push out (* q (n2q %0) 0.01))) ps) (list out)))
+			(. *canvas* :set_color (if (= uses 0) 0xff565a64 (if (= power +trick_speed) 0xffffc21c 0xff8ab4ff)))
+			(cond
+				((= power +trick_speed) (. *canvas* :fpoly (n2q x) (n2q y) +winding_none_zero (pts 52 14 24 52 42 52 32 82 64 42 46 42 58 14)))
+				(:t (. *canvas* :fpoly (n2q x) (n2q y) +winding_none_zero (pts 34 34 56 34 68 78 22 78))
+					(. *canvas* :fbox (+ x (/ (* big 38) 100)) (+ y (/ (* big 18) 100)) (/ (* big 14) 100) (/ (* big 12) 100))))
+			(defq font (create-font +hold_bold (/ big 5)) text (str uses))
+			(bind '(tw th) (font-glyph-bounds font text))
+			(.-> *canvas* (:set_color +argb_white)
+				(:fpoly (n2q (- (+ x big) (* 2 tw) (* 2 edge) 2)) (n2q (- (+ y big) (* 2 edge) 2)) +winding_none_zero (font-glyph-paths font text))))
+		had_powers)
+	(if words (hold-chrome words (/ (* (second size) 11) 20) (/ (second size) 7) 4.0))
+	(when told
+		(hold-chrome (first told) (/ (* (second size) 15) 100) (/ (second size) 11) 3.0)
+		(over-line (second told) (/ (* (second size) 22) 100) (/ (second size) 22)))
+	(. *canvas* :swap +swap_write))
+
+(defun over-draws ()
+	; (over-draws) -> draws
+	;what is written on the view, made again if it says another thing
+	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for +double_1/4)) "TRY AGAIN") ((= act +act_cleared) "CLEARED"))
+		says (str (list size words told chosen (map (# (list %0 (. try :uses %0))) had_powers))))
+	(cond
+		((and (empty? had_powers) (nor words told)) '())
+		(:t (when (nql says over_says)
+				(bind '(w h) size)
+				(unless (and over (eql (. over :pref_size) size)) (setq over (ifn (canvas-shared w h 1) (Canvas w h 1))))
+				(over-write over try words)
+				(setq over_says says over_gen (inc over_gen))
+				(def over :picture_gen over_gen))
+			(list (list +mesh_over '() (list (list 'show +double_1)) (list over) *over_files*)))))
+
+(defun draw-frame (dt)
+	; (draw-frame dt)
+	;the level as the player sees it, its light's map, and what is seen from
+	;the ball
+	(bind '(at whole beam) (ball-now))
+	(eye-on at dt)
+	(defq ;up in the room, as the box has it, leaning, and the ways about it
+		room_up (vec-norm (doubles (* lean_x (neg +lean_far)) +double_1 (* lean_z (neg +lean_far))))
+		right (vec-norm (nums-sub (doubles +double_1 +double_0 +double_0) (nums-scale room_up (first room_up))))
+		back (vec-cross-3d right room_up) forward (nums-scale room_up +double_-1) up (nums-scale back +double_-1)
+		eye (nums-add eye_at (nums-scale room_up (/ eye_seen (const (* +double_2 +spread)))))
+		view (view-matrix (view-lens +spread +spread +near +far) (view-look right up forward) eye)
+		in_room (# (doubles (nums-dot %0 right) (nums-dot %0 room_up) (nums-dot %0 back)))
+		;how much of the dark world there is, and the light, that swings to the
+		;other side for it
+		dark (+ dark_from (* (- dark_to dark_from) (eased phase)))
+		round (+ (* light_at +double_2pi) (* +double_pi dark))
+		sun_room (doubles (* +light_out (cos round)) +light_high (* +light_out (sin round)))
+		sun (nums-add (nums-add (nums-scale right (first sun_room)) (nums-scale room_up (second sun_room))) (nums-scale back (third sun_room)))
+		sun_light (mixed +day_light +night_light dark) sky_light (mixed +day_sky +night_sky dark)
+		sun_size (+ (* eye_seen (const (n2d 1.7))) +double_3)
+		sun_lens (sun-lens eye_at sun sun_size +sun_deep +sun_texels) casts (list)
+		theme (elem-get level +level_theme) dropping (= act +act_drop) gone (if dropping (eased (/ (- act_for +fall_eye) +fall_fade)) +double_0)
+		;the light's map is a pass, and only the GPU draws those. What shades
+		;is one world or the other, one level or the next: what changes does
+		;so half way, when there is no shade, so none is seen to come or go
+		gpu (. render :gpu?) sun_pic (if gpu "p sun" sun_blank) half_way (if dropping gone (if (/= dark_from dark_to) (eased phase) +double_0))
+		shade (if gpu (abs (- +double_1 (* +double_2 half_way))) +double_0)
+		place_in (list (list 'sun_lens sun_lens) (list 'sun_push (/ (* +sun_push sun_size) (n2d +sun_texels))))
+		lit_all (list (list 'sun sun) (list 'sun_light sun_light) (list 'sky_light sky_light)
+			(list 'sun_on shade) (list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ sun_size (* (n2d +sun_texels) +sun_deep))))
+		fade_in (list (list 'phase phase) (list 'dark_from dark_from) (list 'dark_to dark_to))
+		;the level under it, in its own light world
+		under_in (list (list 'phase +double_1) (list 'dark_from +double_0) (list 'dark_to +double_0) (list 'lit_up gone))
+		ball_in (list 'ball (cat at (doubles (if (> whole +double_1/2) +ball_radius +double_0))))
+		none_in (list 'ball (cat at (doubles +double_0)))
+		;all there is but the ball, from an eye
+		draw (lambda (view eye forward right up casts ball_in)
+			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye) ball_in) lit_all) under (> gone +double_1/2))
+			(cat (if next_level (look-draws next_level view_in (cat lit_in under_in) +double_1 +double_0 +drop_far :nil clock (if under casts) sun_lens sun_pic) '())
+				(look-draws level view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)))
+		main (draw view eye forward right up casts ball_in)
+		ball (look-ball at +ball_radius (cat (list (list 'lens view)) place_in)
+			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole jump_colour clock casts sun_lens sun_pic)
+		faces (if (> whole +double_0)
+			(look-faces at (lambda (view forward right up)
+				(cat (draw view at forward right up :nil none_in)
+					(look-room theme (in_room forward) (in_room right) (in_room up) +double_1 sun_room sun_light dark)))) '())
+		pixel (/ (* +double_2 +spread) (n2d (second size))) try (try-of level))
+	(sub-frames-frame render (cat main ball
+			(look-room theme (in_room forward) (in_room right) (in_room up) +spread sun_room sun_light dark)
+			(if beam (look-beam (first beam) (second beam) (cat (list (list 'lens view)) place_in) jump_colour clock) '())
+			;the uses left of the power chosen, and how long one yet runs
+			(if (empty? had_powers) '()
+				(charge-bars (list (min +double_1 (/ (n2d (. try :uses chosen)) +double_2)) (max (. try :running +trick_speed) (. try :running +trick_heavy)))
+					+mesh_box +bar_files view eye right up forward pixel +spread +spread +bar_at))
+			(over-draws))
+		(cat (list (list "sun" +sun_texels +sun_texels :t casts)) faces)
+		sub_frames frames +look_sky)
+	(++ frames))
+
+(defun light-on (dt)
+	; (light-on dt)
+	;the light round by dt, and its slider with it, unless a hand has it
+	(when (> (- (pii-time) light_dragged) 1000000)
+		(setq light_at (+ light_at (/ dt +light_round)) light_at (- light_at (floor light_at)))
+		(defq step (n2i (* light_at (const (n2d +light_steps)))))
+		(if (/= step (get :value *light*)) (def (. *light* :dirty) :value step))))
+
+(defun config-default ()
+	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :start -1 :by_hand :t :mode +mode_auto :zoom 1
+		:seen 0 :learnt 0 :light 620 :music :t :gpu_rung +sub_frames_rungs))
+
+(defun config-load ()
+	;the defaults with what was kept laid over them,
+	;docs/ai_digest/app_configuration.md
+	(setq *config* (config-kept +config_file +config_version (config-default))))
+
+(defun making ()
+	; (making) -> (what left)
+	;the first level there is to show
+	(list "the levels" (if level 0 1)))
+
+(defun next-frame ()
+	;the next frame, if the last is whole
+	(and shown (not (. render :busy)) (show-canvas))
+	(unless (. render :busy) (stack-begin))
+	(cond
+		((. render :busy))
+		((hold-on? (const making)) (setq frame_last (pii-time)))
+		(:t (defq start (pii-time) dt (min +double_1/10 (/ (n2d (- start frame_last)) +second)))
+			(setq frame_last start)
+			(new-canvas)
+			(when (and running level)
+				(setq clock (+ clock dt))
+				(light-on dt)
+				(unless waited (act-on dt) (level-ahead)))
+			(when level
+				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
+				(happen-roll (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of)))
+			(and level (not (hold-up?)) (draw-frame dt))
+			(setq given start frame_took (- (pii-time) start)))))
+
+(defun detail-set ()
+	;the sub-frames of the GPU's rung
+	(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
+
+(defun run-show ()
+	;the play's button a filled circle while it goes, to hold it, a circle
+	;while it is held
+	(defq button (first (. *run* :children)))
+	(. button :set_text (num-to-utf8 (if running +sym_run_hold +sym_run_go)))
+	(def button :tip_text (if running "hold it, Esc" "play on, Esc"))
+	(.-> *window* :layout :dirty_all))
+
+(defun status-text (rate)
+	; (status-text rate) -> str
+	(defq w (str (first (board-of level))) flips (elem-get (board-of level) +board_flips))
+	(cat name " " w "x" w ", level " (str (inc index)) " of " (str +board_levels)
+		(if (> flips 0) (cat ", " (str (elem-get (get :play (try-of level)) +play_flips)) " switches left") "")
+		", " (str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
+		(if (defq song (. music :title)) (cat ", " song) "")))
+
+(defun main ()
+	;one of it on this system, ./app.lisp: what is sent to it is not read
+	(defq service (mail-declare (mail-mbox) "@Worlds" "Worlds 1.0"))
+	(config-load)
+	(hold-open "Worlds" "By Chris and Claude" +sizes (. *config* :find :zoom))
+	(setq select (task-mboxes +select_size) render (Render-tris *canvas* "apps/demos/worlds/level_vertex.shader" "apps/demos/worlds/wood.shader"))
+	(def render :clear +argb_black)
+	(look-start render)
+	(setq sun_blank (sun-picture 1))
+	(.-> render (:mesh +mesh_box (bolt-verts) (first +bar_files)) (:mesh +mesh_over (sky-verts) (first *over_files*)))
+	;two, so what is asked of play never waits for a level to be made
+	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) '(2 2) :t)
+		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
+		learnt (. *config* :find :learnt)
+		music (Music select +select_music) music_on (. *config* :find :music)
+		light_at (/ (n2d (. *config* :find :light)) (const (n2d +light_steps)))
+		mode (. *config* :find :mode)
+		by_hand (and (= mode +mode_manual) (. *config* :find :by_hand)) index (. *config* :find :index))
+	(if (> (defq kept (. *config* :find :seen)) 0) (setq seen_want (/ (n2d kept) +double_10)))
+	(experience-set (max 0 (min (. *config* :find :grade) (get :maximum *experience*))))
+	(detail-set)
+	(. *mode* :set_selected mode)
+	(stack-set (. *config* :find :name) (. *config* :find :start))
+	(if music_on (. music :start))
+	(music-show)
+	(run-show)
+	(happen-start)
+	(def *window* :tip_mbox (elem-get select +select_tip))
+	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
+	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(while id
+		(bind '(idx msg) (. render :read select +select_timer))
+		(cond
+			((not idx)
+				;a frame that was out is whole: the next at once if it took a
+				;tick or more
+				(if (frame-due? frame_took +pace) (next-frame)))
+			((. music :mail idx msg))
+			((= idx +select_task) (. jobs :launched msg))
+			((= idx +select_reply) (answer-come msg))
+			((= idx +select_tip) (. *window* :tip msg))
+			((= idx +select_main)
+				(defq on_view (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)))
+				(cond
+					((= (setq id (view-event msg +event_run)) +event_close)
+						(setq id :nil))
+					((= id +event_max) (set-zoom +sizes (inc zoom)))
+					((= id +event_min) (set-zoom +sizes (dec zoom)))
+					;the GUI resized, the size it is set to fitted again, (view-room)
+					((= id +event_layout) (set-zoom +sizes zoom))
+					((= id +event_name)
+						(defq typed (get :clear_text *name*))
+						(when (nempty? (rnd-name-key typed))
+							(setq index 0 by_hand (= mode +mode_manual))
+							(stack-set typed)))
+					((= id +event_experience)
+						;turned up or back by hand: the stack of that name for it
+						(defq to (get :value *experience*))
+						(when (/= to grade)
+							;back to the first game of all is a new player
+							(if (= to 0) (setq learnt 0))
+							(setq grade to index 0 by_hand (= mode +mode_manual))
+							(stack-set name)))
+					((= id +event_run) (setq running (not running)) (run-show))
+					((= id +event_mode) (mode-set (. *mode* :get_selected)))
+					((= id +event_light)
+						(setq light_dragged (pii-time) light_at (/ (n2d (get :value *light*)) (const (n2d (inc +light_steps))))))
+					((= id +event_prev) (. music :move -1))
+					((= id +event_next) (. music :move 1))
+					((= id +event_music) (music-flip))
+					;what is typed in the name is the name's alone
+					((. *window* :typing msg)
+						(. *window* :event msg))
+					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
+						(defq key (getf msg +ev_msg_key_scode))
+						(unless (find key held)
+							(push held key)
+							(if (= key +sc_space) (switch-worlds)))
+						(. *window* :event msg))
+					((= type +ev_type_key_up)
+						(if (defq at (find (getf msg +ev_msg_key_scode) held)) (setq held (erase held at (inc at))))
+						(. *window* :event msg))
+					((and on_view level (= type +ev_type_wheel))
+						(defq turns (n2d (getf msg +ev_msg_wheel_y)))
+						(setq seen_want (max +seen_least (min (whole-seen) (* seen_want (if (> turns +double_0) (recip +seen_step) +seen_step))))))
+					((and on_view (= type +ev_type_mouse))
+						;a press of the right the other world, of the left a use of
+						;what is chosen, or on the panel what is
+						(defq buttons (getf msg +ev_msg_mouse_buttons))
+						(and (= pressed 0) (/= buttons 0)
+							(setq buttons (case buttons (2 +button_middle) (3 +button_right) (:t +button_left))))
+						(cond
+							((or (= buttons 0) (/= pressed 0)))
+							((bits? buttons +button_right) (switch-worlds))
+							((defq power (slot-at (getf msg +ev_msg_mouse_rx) (getf msg +ev_msg_mouse_ry))) (setq chosen power))
+							((bits? buttons +button_left) (use-power)))
+						(setq pressed buttons)
+						(. *window* :event msg))
+					((. *window* :event msg))))
+			(:t ;the timer, a frame a tick, if the last frame is not still out
+				(defq start (pii-time))
+				(next-frame)
+				(defq took (- (pii-time) start))
+				(frame-tick took +pace ladder (elem-get select +select_timer))
+				(if (hold-up?) (setq frames 0 since (pii-time)))
+				(when (>= (- (defq now (pii-time)) since) 1000000)
+					(defq rate (/ (* frames 1000000) (- now since)))
+					(if (. ladder :fit rate) (detail-set))
+					(if level (. *status* :set_text (status-text rate)))
+					(setq frames 0 since now)
+					(. jobs :refresh 30000000)))))
+	(config-save)
+	(happen-end)
+	(. music :stop)
+	(. jobs :close)
+	(. render :close)
+	(setq service :nil)
+	(. *window* :close))

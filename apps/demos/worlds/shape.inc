@@ -1,0 +1,259 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; the meshes of a level of Worlds, ./board.inc: its floor, with its hole and
+; its gaps, its walls, and the frame about it, a cell 1 across, x east, z
+; south and y up from the floor
+;
+; A vertex is its place, its normal, and its mark, ./level_vertex.shader's:
+; what it is part of, a +skin, how much of the light from all round reaches
+; it, 1 all, less in a corner, and which way its grain runs. How any of it
+; looks is a theme's, a pixel shader's, and no matter of this file's.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/consts/numbers.inc")
+(import "lib/gpu/shapes.inc")
+(import "./roll.inc")
+
+;what a face is part of, ./theme.shader has them too
+(enums +skin 0
+	(enum floor wall frame pit ground silver gold steel))
+
+;module
+(env-push)
+
+(defq ;how high a wall is and a post, half how thick a post is, and how much
+	;is taken off the top's edges
+	+shape_wall +double_1/2 +shape_post (n2d 0.53) +shape_post_half (n2d 0.085) +shape_bevel (n2d 0.022)
+	;the frame, how high, how wide, and the ground it stands on, how far down
+	;and how far it goes
+	+shape_frame (n2d 0.62) +shape_frame_wide (n2d 0.42) +shape_down (n2d -1.1) +shape_ground (n2d 30)
+	;how far down a hole and a gap go
+	+shape_deep (n2d -2.4)
+	;how wide the dark by a wall's foot is, and how dark, and by a post's
+	+shape_edge (n2d 0.2) +shape_dim (n2d 0.42) +shape_dim_post (n2d 0.6)
+	;how many sides the hole has, and its rim, turned, from its inside to
+	;its out, each how far from the edge of the hole and how high
+	+shape_round 48 +shape_rim ''((0 -0.07) (0 0.018) (0.016 0.034) (0.05 0.034) (0.075 0))
+	;the grain across and along
+	+shape_across +double_0 +shape_along +double_1)
+
+(defun shape-quad (a b c d n skin grain)
+	; (shape-quad a b c d n skin grain)
+	;four corners, (x y z light) each, going round counter clockwise as seen
+	;from in front, as two triangles
+	(bind '(nx ny nz) n)
+	(each (lambda ((x y z light)) (push out x y z nx ny nz skin light grain)) (list a b c a c d)))
+
+(defun shape-flat (x0 z0 x1 z1 y skin grain l00 l10 l11 l01)
+	; (shape-flat x0 z0 x1 z1 y skin grain l00 l10 l11 l01)
+	;a level face seen from above, the light of its corners
+	(shape-quad (list x0 y z0 l00) (list x0 y z1 l01) (list x1 y z1 l11) (list x1 y z0 l10)
+		(const (doubles +double_0 +double_1 +double_0)) skin grain))
+
+(defun shape-side (x0 z0 x1 z1 y0 y1 skin grain foot)
+	; (shape-side x0 z0 x1 z1 y0 y1 skin grain foot)
+	;an upright face, its left foot first as seen from in front, foot the
+	;light at its foot
+	(defq dx (- x1 x0) dz (- z1 z0) k (recip (sqrt (+ (* dx dx) (* dz dz)))))
+	(shape-quad (list x0 y0 z0 foot) (list x1 y0 z1 foot) (list x1 y1 z1 +double_1) (list x0 y1 z0 +double_1)
+		(list (neg (* dz k)) +double_0 (* dx k)) skin grain))
+
+(defun shape-box (x0 z0 x1 z1 y0 y1 skin grain &optional ends)
+	; (shape-box x0 z0 x1 z1 y0 y1 skin grain [ends])
+	;a box, its foot not seen, its top's edges taken off, a lean face each;
+	;ends :x or :z, the way it runs, the two sides at the ends of that are
+	;in what it runs into and left out
+	(defq b +shape_bevel xa (+ x0 b) xb (- x1 b) za (+ z0 b) zb (- z1 b) y (- y1 b) k (const (sqrt +double_1/2)))
+	(unless (eql ends :z)
+		(shape-side x0 z1 x1 z1 y0 y skin grain +shape_dim)
+		(shape-side x1 z0 x0 z0 y0 y skin grain +shape_dim)
+		(shape-quad (list x0 y z1 +double_1) (list x1 y z1 +double_1) (list xb y1 zb +double_1) (list xa y1 zb +double_1) (list +double_0 k k) skin grain)
+		(shape-quad (list x1 y z0 +double_1) (list x0 y z0 +double_1) (list xa y1 za +double_1) (list xb y1 za +double_1) (list +double_0 k (neg k)) skin grain))
+	(unless (eql ends :x)
+		(shape-side x1 z1 x1 z0 y0 y skin grain +shape_dim)
+		(shape-side x0 z0 x0 z1 y0 y skin grain +shape_dim)
+		(shape-quad (list x1 y z1 +double_1) (list x1 y z0 +double_1) (list xb y1 za +double_1) (list xb y1 zb +double_1) (list k k +double_0) skin grain)
+		(shape-quad (list x0 y z0 +double_1) (list x0 y z1 +double_1) (list xa y1 zb +double_1) (list xa y1 za +double_1) (list (neg k) k +double_0) skin grain))
+	(shape-flat xa za xb zb y1 skin grain +double_1 +double_1 +double_1 +double_1))
+
+(defun shape-wall (cx cz across skin)
+	; (shape-wall cx cz across skin)
+	;a wall by the middle of its foot, a cell long between its posts
+	(defq long (- +double_1/2 +shape_post_half) t +wall_half)
+	(if across
+		(shape-box (- cx long) (- cz t) (+ cx long) (+ cz t) +double_0 +shape_wall (n2d skin) +shape_across :x)
+		(shape-box (- cx t) (- cz long) (+ cx t) (+ cz long) +double_0 +shape_wall (n2d skin) +shape_along :z)))
+
+(defun shape-out (fnc)
+	; (shape-out fnc) -> floats
+	;the vertices of all (fnc) makes
+	(defq out (cap 65536 (doubles)))
+	(fnc)
+	(nums-convert out (floats)))
+
+(defun shape-turned (cx cz profile skin)
+	; (shape-turned cx cz profile skin)
+	;a shape turned about an upright through cx cz: the places of its
+	;profile, (radius y) each, are gone along with what is seen of it on the
+	;left as it is looked down on, so up the inside, out, and down the outside
+	(defq round (map! (lambda ()
+			(defq a (/ (* +double_2pi (n2d (!))) (n2d +shape_round)))
+			(list (cos a) (sin a))) '() 0 +shape_round))
+	(each (lambda ((r0 y0) (r1 y1))
+			(defq dr (- r1 r0) dy (- y1 y0) k (recip (sqrt (+ (* dr dr) (* dy dy)))) nr (neg (* dy k)) ny (* dr k)
+				put (lambda ((c s) r y) (push out (+ cx (* c r)) y (+ cz (* s r)) (* c nr) ny (* s nr) skin +double_1 +shape_across)))
+			(each (lambda (a b)
+					(put a r0 y0) (put b r0 y0) (put b r1 y1)
+					(put a r0 y0) (put b r1 y1) (put a r1 y1))
+				round (cat (rest round) (list (first round)))))
+		(most profile) (rest profile)))
+
+(defun shape-pit (points)
+	; (shape-pit points)
+	;the sides of a gap in the floor, down from the points round it, (x z)
+	;each, that go round clockwise as seen from above, and its foot
+	(each (lambda (p q)
+			(shape-side (first q) (second q) (first p) (second p) +shape_deep +double_0 (n2d +skin_pit) +shape_across +double_1))
+		points (cat (rest points) (list (first points))))
+	(bind '(x0 z0) (reduce (lambda ((x z) p) (list (min x (first p)) (min z (second p)))) points (first points)))
+	(bind '(x1 z1) (reduce (lambda ((x z) p) (list (max x (first p)) (max z (second p)))) points (first points)))
+	(shape-flat x0 z0 x1 z1 +shape_deep (n2d +skin_pit) +shape_across +double_1 +double_1 +double_1 +double_1))
+
+(defun shape-foot ()
+	; (shape-foot) -> floats
+	;the foot of the hole, the middle of it at 0 0: not of the floor, as it is
+	;gone once a ball drops through
+	(shape-out (lambda ()
+		(defq r +roll_hole)
+		(shape-flat (neg r) (neg r) r r +shape_deep (n2d +skin_pit) +shape_across +double_1 +double_1 +double_1 +double_1))))
+
+(defun shape-hole (x z metal)
+	; (shape-hole x z metal)
+	;a cell's floor with the hole in it, its corner at x z, its sides down to
+	;its foot, (shape-foot), and its rim, +skin_silver or +skin_gold
+	(defq cx (+ x +double_1/2) cz (+ z +double_1/2)
+		ring (map! (lambda ()
+				(defq a (/ (* +double_2pi (n2d (!))) (n2d +shape_round)) c (cos a) s (sin a) k (/ +double_1/2 (max (abs c) (abs s))))
+				(list (list (+ cx (* c +roll_hole)) (+ cz (* s +roll_hole))) (list (+ cx (* c k)) (+ cz (* s k)))))
+			'() 0 +shape_round))
+	(each (lambda ((p po) (q qo))
+			(defq y +double_0 l +double_1)
+			(shape-quad (list (first p) y (second p) l) (list (first q) y (second q) l) (list (first qo) y (second qo) l) (list (first po) y (second po) l)
+				(const (doubles +double_0 +double_1 +double_0)) (n2d +skin_floor) +shape_across))
+		ring (cat (rest ring) (list (first ring))))
+	(shape-turned cx cz (list (list +roll_hole +shape_deep) (list +roll_hole +double_0)) (n2d +skin_pit))
+	(shape-turned cx cz (map (lambda ((r y)) (list (+ +roll_hole (n2d r)) (n2d y))) +shape_rim) (n2d metal)))
+
+(defun shape-floor (board)
+	; (shape-floor board) -> floats
+	;the floor of a level, darker by the feet of its walls, its hole, its
+	;gaps, the frame round it and the ground that stands on
+	(enum-bind +board board w h start hole walls)
+	(defq on (board-on board) wide (n2d w) deep (n2d h) e +shape_edge
+		;is a wall seen in both worlds: only those darken the floor, or one
+		;not seen would show
+		shuts (# (= (logand %0 +side_both) +side_both))
+		;does one meet at a corner
+		meets (lambda (x z)
+			(some (lambda ((cx cz way)) (and (<= 0 cx (dec w)) (<= 0 cz (dec h)) (shuts (wall-at walls (+ (* cz w) cx) way))))
+				(list (list x z +go_north) (list x z +go_west) (list (dec x) z +go_north) (list x (dec z) +go_west)))))
+	(shape-out (lambda ()
+		(each! (lambda ()
+				(defq cell (!) cx (% cell w) cz (/ cell w) x (n2d cx) z (n2d cz) item (elem-get on cell))
+				(cond
+					((= cell hole) (shape-hole x z +skin_silver))
+					((and item (= (first item) +trick_gap))
+						(shape-pit (list (list x z) (list (+ x +double_1) z) (list (+ x +double_1) (+ z +double_1)) (list x (+ z +double_1)))))
+					(:t (defq shut (map (# (if (shuts (wall-at walls cell %0)) +shape_dim +double_1)) (list +go_north +go_east +go_south +go_west))
+							xs (list x (+ x e) (- (+ x +double_1) e) (+ x +double_1)) zs (list z (+ z e) (- (+ z +double_1) e) (+ z +double_1))
+							light (lambda (i j)
+								(cond
+									((and (find i '(0 3)) (find j '(0 3))) (if (meets (+ cx (/ i 3)) (+ cz (/ j 3))) +shape_dim_post +double_1))
+									((= i 0) (elem-get shut +go_west)) ((= i 3) (elem-get shut +go_east))
+									((= j 0) (elem-get shut +go_north)) ((= j 3) (elem-get shut +go_south))
+									(+double_1))))
+						(each! (lambda () (defq j (!))
+								(each! (lambda () (defq i (!))
+										(shape-flat (elem-get xs i) (elem-get zs j) (elem-get xs (inc i)) (elem-get zs (inc j)) +double_0 (n2d +skin_floor) +shape_across
+											(light i j) (light (inc i) j) (light (inc i) (inc j)) (light i (inc j))))
+									'() 0 3))
+							'() 0 3))))
+			'() 0 (* w h))
+		(defq t +wall_half f +shape_frame_wide skin (n2d +skin_frame) y0 +shape_down y1 +shape_frame)
+		(shape-box (- t f) (- t f) (- (+ wide f) t) t y0 y1 skin +shape_across)
+		(shape-box (- t f) (- deep t) (- (+ wide f) t) (- (+ deep f) t) y0 y1 skin +shape_across)
+		(shape-box (- t f) t t (- deep t) y0 y1 skin +shape_along :z)
+		(shape-box (- wide t) t (- (+ wide f) t) (- deep t) y0 y1 skin +shape_along :z)
+		(defq g +shape_ground)
+		;the ground all round the frame, none under it, where the hole goes
+		(each (lambda ((x0 z0 x1 z1))
+				(shape-flat x0 z0 x1 z1 y0 (n2d +skin_ground) +shape_across +double_1 +double_1 +double_1 +double_1))
+			(list (list (neg g) (neg g) (+ wide g) (- t f)) (list (neg g) (- (+ deep f) t) (+ wide g) (+ deep g))
+				(list (neg g) (- t f) (- t f) (- (+ deep f) t)) (list (- (+ wide f) t) (- t f) (+ wide g) (- (+ deep f) t)))))))
+
+(defun shape-walls (board world)
+	; (shape-walls board world) -> floats
+	;the walls inside a level's frame seen in one world only, +side_light or
+	;+side_dark, or in both, +side_both, and the posts between them: one is
+	;of both if walls of each meet there. A weak wall is not one of them,
+	;(shape-weak), but its posts are
+	(enum-bind +board board w h start hole walls)
+	(shape-out (lambda ()
+		(defq posts (fill (cap (* w h) (nums)) (* w h) 0)
+			post (# (elem-set posts %0 (logior (elem-get posts %0) %1))))
+		(each! (lambda ()
+				(defq cell (!) cx (% cell w) cz (/ cell w) x (n2d cx) z (n2d cz))
+				(each (lambda (way across)
+						(when (and (> (if across cz cx) 0) (/= 0 (defq val (wall-at walls cell way))))
+							(post cell (logand val +side_both))
+							(defq on (+ cell (if across 1 w)))
+							(if (< (if across cx cz) (dec (if across w h))) (post on (logand val +side_both)))
+							(and (not (bits? val +side_weak)) (= (logand val +side_both) world)
+								(shape-wall (if across (+ x +double_1/2) x) (if across z (+ z +double_1/2)) across (if (bits? val +side_steel) +skin_steel +skin_wall)))))
+					(list +go_north +go_west) '(:t :nil)))
+			'() 0 (* w h))
+		(each (lambda (val)
+				(when (and (/= val 0) (= val world))
+					(defq x (n2d (% (!) w)) z (n2d (/ (!) w)) p +shape_post_half)
+					(and (> (% (!) w) 0) (>= (!) w)
+						(shape-box (- x p) (- z p) (+ x p) (+ z p) +double_0 +shape_post (n2d +skin_wall) +shape_across))))
+			posts))))
+
+(defun shape-weak ()
+	; (shape-weak) -> floats
+	;a weak wall along x, by the middle of its foot: three boards with the
+	;light let through between them
+	(shape-out (lambda ()
+		(defq long (- +double_1/2 +shape_post_half) t (* +wall_half (const (n2d 0.7))) step (/ (* +double_2 long) +double_3) gap (const (n2d 0.018)))
+		(times 3
+			(defq x (+ (neg long) (* (n2d (!)) step)))
+			(shape-box (+ x gap) (neg t) (- (+ x step) gap) t +double_0 (* +shape_wall (const (n2d 0.86))) (n2d +skin_wall) +shape_along)))))
+
+(defun shape-puck ()
+	; (shape-puck) -> floats
+	;a disc 1 in radius, its foot at 0 and its top at 1, its edge taken off,
+	;what a thing of a level stands on or is
+	(shape-out (lambda ()
+		(defq r (const (n2d 0.93)) y (const (n2d 0.75)) k (const (sqrt +double_1/2)) skin (n2d +skin_floor) one +double_1)
+		(each! (lambda ()
+				(defq a (/ (* +double_2pi (n2d (!))) (n2d +shape_round)) b (/ (* +double_2pi (n2d (inc (!)))) (n2d +shape_round))
+					ca (cos a) sa (sin a) cb (cos b) sb (sin b) cm (cos (* (+ a b) +double_1/2)) sm (sin (* (+ a b) +double_1/2)))
+				(shape-quad (list cb +double_0 sb one) (list ca +double_0 sa one) (list ca y sa one) (list cb y sb one) (list cm +double_0 sm) skin one)
+				(shape-quad (list cb y sb one) (list ca y sa one) (list (* ca r) one (* sa r) one) (list (* cb r) one (* sb r) one) (list (* cm k) k (* sm k)) skin one)
+				(shape-quad (list +double_0 one +double_0 one) (list +double_0 one +double_0 one) (list (* cb r) one (* sb r) one) (list (* ca r) one (* sa r) one)
+					(const (doubles +double_0 +double_1 +double_0)) skin one))
+			'() 0 +shape_round))))
+
+(defun shape-ball ()
+	; (shape-ball) -> floats
+	;a ball 1 in radius, lib/gpu/shapes.inc's (globe-verts), each vertex its
+	;own normal
+	(defq from (nums-convert (globe-verts 64 32) (doubles)) out (cap (* (/ (length from) 5) 9) (doubles)) one +double_1 none +double_0)
+	(each! (lambda ()
+			(defq i (* (!) 5) x (elem-get from i) y (elem-get from (inc i)) z (elem-get from (+ i 2)))
+			(push out x y z x y z none one none))
+		'() 0 (/ (length from) 5))
+	(nums-convert out (floats)))
+
+;module
+(export-symbols '(+shape_wall shape-floor shape-walls shape-weak shape-foot shape-puck shape-ball))
+(env-pop)

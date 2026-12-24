@@ -1,0 +1,218 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; a level of Worlds: a board of cells, a ball rolled over it by tilting it
+; from its start to its hole, and two worlds in the one place, light and
+; dark, the ball in both and the player seeing one at a time
+;
+; Each world is a maze of its own: a wall stops the ball in the world it is
+; of, and is not there in the other. One of steel is there in both, so no
+; switch goes by it, as a gap in the floor and a weak wall are. All else, a
+; trap, an enemy, a wind, a power, is in one world too. A
+; power is taken in its own world, has so many uses, and is used in either
+; as the player clicks: speed over a gap, taken at a run, weight through a
+; weak wall. One taken is there to be taken again, its uses made up to what
+; they were, so a use wasted is never lost for good.
+;
+; A jump sends the ball to a cell and a world: to the same cell in the other
+; world, to another cell in the same, or both at once. Sent onto another
+; jump it stays there, so two may send to each other.
+;
+; Here is what a level is, how one is read, and what each trick does to the
+; state of play, *tricks*, the once: ./solve.inc finds the way through a
+; level by it and ./roll.inc plays one by it, so a trick added there is
+; known to both. ./make.inc makes levels of a seed.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/class/struct.inc")
+
+;which world a thing or a wall is of, one or both, and the one the player
+;is in; a wall may be weak as well, or of steel
+(bits +side 0
+	(bit light dark weak steel))
+;the ways out of a cell, going round, so one's opposite is two on; and the
+;switch to the other world, a step as they are
+(enums +go 0
+	(enum north east south west flip))
+;what is on a cell: a gap in the floor; what ends a try, a trap and where an
+;enemy goes; a wind along a way; the two powers; a jump; and what fills the
+;switches there are left, and takes one
+(enums +trick 0
+	(enum none gap)
+	(group deadly
+		(enum trap enemy))
+	(enum wind)
+	(group power
+		(enum speed heavy))
+	(enum jump fill drain))
+;a thing of a level: what, a +trick, on which cell, in which world, the way
+;a wind goes, how many uses a power has, and the cell and the world a jump
+;sends to
+(enums +item 0
+	(enum trick cell world way uses to there))
+;a level: how many cells across and down, the cells it starts at and its
+;hole, its walls, a cell's four, its ways, one after another, each 0 or its
+;+side bits, its things, and how many switches it has, 0 as many as wanted
+(enums +board 0
+	(enum w h start hole walls items flips))
+;a state of play: the cell the ball is on, the world the player is in, the
+;uses left of each power, and the switches left
+(enums +play 0
+	(enum cell world)
+	(erange power 2)
+	(enum flips))
+;what has come to be: a power or a switch taken, a jump, a leap begun, a weak
+;wall gone through; and the end of a try, in the hole or not
+(enums +said 0
+	(enum took jumped leapt broke)
+	(group ended
+		(enum won lost)))
+;a trick: its letter in a level as text, and what it does to a state of play
+;as the ball comes to it in its world, (take item play board) -> :nil | said
+(enums +rule 0
+	(enum mark take))
+
+(defq +side_both (bit-mask +side_light +side_dark) +ways +go_flip)
+
+(defun board-item (trick cell world &optional way uses to there)
+	; (board-item trick cell world [way uses to there]) -> item
+	;a thing of a level, a +item, what it has no need of left out
+	(list trick cell world (ifn way +go_north) (ifn uses 0) (ifn to cell) (ifn there world)))
+
+(defun way-back (way)
+	; (way-back way) -> way
+	;the opposite way
+	(logxor way 2))
+
+(defun cell-by (w way cell)
+	; (cell-by w way cell) -> cell
+	;the cell next to one, on a board w across, that way
+	(+ cell (elem-get (list (neg w) 1 w -1) way)))
+
+(defun wall-at (walls cell way)
+	; (wall-at walls cell way) -> num
+	(elem-get walls (+ (* cell +ways) way)))
+
+(defun wall-stops? (walls cell way world)
+	; (wall-stops? walls cell way world) -> :t | :nil
+	;is there a wall there in that world
+	(bits? (wall-at walls cell way) world))
+
+(defun board-alike? (board)
+	; (board-alike? board) -> :t | :nil
+	;are its two worlds the same: nothing on it, and no wall in one only
+	(and (empty? (elem-get board +board_items))
+		(every (# (or (= %0 0) (= %0 +side_both))) (elem-get board +board_walls))))
+
+(defun wall-set (walls w cell way val)
+	; (wall-set walls w cell way val)
+	;the wall between two cells, set on both sides of it
+	(elem-set walls (+ (* cell +ways) way) val)
+	(elem-set walls (+ (* (cell-by w way cell) +ways) (way-back way)) val))
+
+(defun board-start (board)
+	; (board-start board) -> play
+	;the state of play a level begins in
+	(nums (elem-get board +board_start) +side_light 0 0 (elem-get board +board_flips)))
+
+(defun play-power (trick)
+	; (play-power trick) -> num
+	;where a state of play has the uses left of a power
+	(+ trick (const (- +play_power +trick_power_first))))
+
+(defun take-nothing (&ignore)
+	; (take-nothing item play board) -> :nil
+	:nil)
+
+(defun take-end (&ignore)
+	; (take-end item play board) -> said
+	+said_lost)
+
+(defun take-power (item play &ignore)
+	; (take-power item play board) -> said
+	;its uses made up to as many as it gives
+	(defq i (play-power (first item)))
+	(elem-set play i (max (elem-get play i) (elem-get item +item_uses)))
+	+said_took)
+
+(defun take-jump (item play &ignore)
+	; (take-jump item play board) -> said
+	(elem-set play +play_cell (elem-get item +item_to))
+	(elem-set play +play_world (elem-get item +item_there))
+	+said_jumped)
+
+(defun take-fill (item play board)
+	; (take-fill item play board) -> said
+	(elem-set play +play_flips (elem-get board +board_flips))
+	+said_took)
+
+(defun take-drain (item play &ignore)
+	; (take-drain item play board) -> said
+	(elem-set play +play_flips (max 0 (dec (elem-get play +play_flips))))
+	+said_took)
+
+;every trick, a +rule each, in the order of +trick. A gap, a wind and a weak
+;wall do nothing as they are come to: they are how the ball may go
+(defq *tricks* (list
+	(list " " (const take-nothing)) (list "%" (const take-end))
+	(list "t" (const take-end)) (list "e" (const take-end))
+	(list "w" (const take-nothing))
+	(list "s" (const take-power)) (list "h" (const take-power))
+	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))))
+
+(defun board-on (board)
+	; (board-on board) -> (:nil | item ...)
+	;what is on each cell of a level
+	(enum-bind +board board w h items)
+	(defq on (fill (cap (* w h) (list)) (* w h) :nil))
+	(each (# (elem-set on (elem-get %0 +item_cell) %0)) items)
+	on)
+
+(defun play-item (on play)
+	; (play-item on play) -> :nil | item
+	;what is where the ball is, in the world the player is in
+	(and (defq item (elem-get on (first play))) (bits? (elem-get item +item_world) (second play)) item))
+
+(defun play-come (board on play)
+	; (play-come board on play) -> :nil | said
+	;the ball come to a cell, or to its world: what is there done to the
+	;state of play, in place; sent on by a jump, what is where it lands
+	;too, but for another jump
+	(when (defq item (play-item on play))
+		(defq said (apply (elem-get (elem-get *tricks* (first item)) +rule_take) (list item play board)))
+		(and (eql said +said_jumped) (defq item (play-item on play)) (/= (first item) +trick_jump)
+			(eql (apply (elem-get (elem-get *tricks* (first item)) +rule_take) (list item play board)) +said_lost)
+			(setq said +said_lost))
+		said))
+
+(defun board-text (board)
+	; (board-text board) -> str
+	;a level as text: S its start and O its hole; a wall of both worlds #,
+	;of the light alone - or |, of the dark alone = or !, a weak one ~; and a
+	;thing by the letter of its trick, *tricks*, a capital in the dark
+	(enum-bind +board board w h start hole walls items)
+	(defq marks (map! (const (lambda () " ")) '() 0 (* w h)) lines (list))
+	(each (lambda (item)
+			(enum-bind +item item trick cell world)
+			(defq mark (elem-get (elem-get *tricks* trick) +rule_mark))
+			(elem-set marks cell (if (= world +side_dark) (to-upper mark) mark)))
+		items)
+	(elem-set marks start "S")
+	(elem-set marks hole "O")
+	(defq side (lambda (val across)
+		(cond
+			((= val 0) " ")
+			((bits? val +side_weak) "~")
+			((= val +side_both) "#")
+			((= val +side_light) (if across "-" "|"))
+			(across "=")
+			("!"))))
+	(each! (lambda ()
+			(defq row (* (!) w) top "" mid "")
+			(each! (lambda ()
+					(defq cell (+ row (!)) mark (side (wall-at walls cell +go_north) :t))
+					(setq top (cat top "+" mark mark mark)
+						mid (cat mid (side (wall-at walls cell +go_west) :nil) " " (elem-get marks cell) " ")))
+				'() 0 w)
+			(push lines (cat top "+") (cat mid (side (wall-at walls (+ row w -1) +go_east) :nil))))
+		'() 0 h)
+	(push lines (cat (apply (const cat) (map! (const (lambda () "+###")) '() 0 w)) "+"))
+	(join lines "\n"))

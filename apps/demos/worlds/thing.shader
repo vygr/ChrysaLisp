@@ -1,0 +1,82 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Worlds, what is on a level's floor, a pixel shader for
+; ./level_vertex.shader: a low disc for each, its edge brass, its face its
+; sign, lit of itself so it is seen in any light. What ends a try is red
+; and nothing else is, in every theme; the two ends of a jump are of one
+; colour.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "./theme.shader")
+
+;what every shader of a level is given, ./look.inc's: the way to the light,
+;its colour, the light from all round, the eye; the ball, its place and how
+;big it is; the fade, how much there is of what is drawn and how lit the
+;level is, ./theme.shader; and the light's map
+(definput :vec3 sun sun_light sky_light eye)
+(definput :vec4 ball)
+(definput :float phase dark_from dark_to cover lit_up)
+(definput :float sun_on sun_texels sun_bias)
+
+(defvarying :vec3 place facing local skin sun_at)
+
+;which sign, a +trick of ./board.inc, its colour, the way a wind goes as a
+;turn, how it is lit, 1 as it is and more as it flares, and the time
+(definput :float sign)
+(definput :vec3 colour)
+(definput :float turn bright seconds)
+
+(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0
+	brass (vec3 0.75 0.56 0.27) face (vec3 0.06 0.06 0.075))
+
+;1 on a shape of distance d, 0 off it
+(defun ink :float (:float d)
+	(- 1.0 (ease -0.02 0.02 d)))
+
+;how far p is from the line a to b
+(defun line-to :float (:vec2 p a b)
+	(defq to (- b a) k (clamp (/ (dot (- p a) to) (dot to to)) 0.0 1.0))
+	(length (- p (+ a (* to k)))))
+
+;an arrow's head pointing down y, its point at y
+(defun head :float (:vec2 p :float y)
+	(- (line-to (vec2 (abs (:x p)) (:y p)) (vec2 0.0 y) (vec2 0.38 (+ y 0.38))) 0.085))
+
+(defun signed :float (:vec2 p)
+	(defq r (length p) out 0.0)
+	(cond
+		((< sign (+ sign_trap 0.5))
+			;teeth going round a pit
+			(defq a (+ (atan2 (:y p) (:x p)) (* seconds 1.5)) tooth (abs (- (fract (/ (* a 9.0) 6.2832)) 0.5)))
+			(setq out (max (ink (- (abs (- r (+ 0.46 (* 0.5 tooth)))) 0.06)) (ink (- r 0.2)))))
+		((< sign (+ sign_enemy 0.5))
+			;two eyes and a mouth
+			(defq q (vec2 (abs (:x p)) (:y p)))
+			(setq out (max (ink (- (length (- q (vec2 0.28 -0.16))) 0.15)) (ink (- (line-to q (vec2 0.0 0.24) (vec2 0.4 0.4)) 0.07)))))
+		((< sign (+ sign_wind 0.5))
+			(defq k (fract (* seconds 0.9)))
+			(setq out (max (* (ink (head p (- 0.45 (* 0.9 k)))) (- 1.0 (abs (- (* 2.0 k) 1.0))))
+				(max (ink (head p -0.45)) (* 0.5 (ink (head p 0.1)))))))
+		((< sign (+ sign_speed 0.5))
+			;a flash of lightning
+			(setq out (ink (- (min (line-to p (vec2 0.18 -0.62) (vec2 -0.2 0.06)) (min (line-to p (vec2 -0.2 0.06) (vec2 0.2 -0.06)) (line-to p (vec2 0.2 -0.06) (vec2 -0.18 0.62)))) 0.09))))
+		((< sign (+ sign_heavy 0.5))
+			;a weight, its ring over it
+			(defq wide (+ 0.3 (* 0.28 (:y p))))
+			(setq out (max (ink (max (- (abs (- (:y p) 0.16)) 0.36) (- (abs (:x p)) wide))) (ink (- (abs (- (length (- p (vec2 0.0 -0.4))) 0.16)) 0.06)))))
+		((< sign (+ sign_jump 0.5))
+			;arms winding in
+			(defq a (+ (atan2 (:y p) (:x p)) (* 7.0 r) (* seconds 3.0)))
+			(setq out (* (ease -0.1 0.5 (cos (* 3.0 a))) (- 1.0 (ease 0.7 0.85 r)))))
+		(:t ;more of what there is, or less
+			(setq out (ink (- (line-to p (vec2 -0.45 0.0) (vec2 0.45 0.0)) 0.1)))
+			(if (< sign (+ sign_fill 0.5)) (setq out (max out (ink (- (line-to p (vec2 0.0 -0.45) (vec2 0.0 0.45)) 0.1)))))))
+	out)
+
+(defun main :vec4 (:vec2 frag)
+	(defq n (normalize facing) p (:xz local) r (length p) c (cos turn) s (sin turn)
+		q (vec2 (+ (* c (:x p)) (* s (:y p))) (- (* c (:y p)) (* s (:x p))))
+		rim (ease 0.84 0.86 r) mark (* (signed q) (- 1.0 rim))
+		body (* lit_up (lit (mix face brass rim) n (normalize (- eye place)) sun sun_light sky_light
+			(sun-part sun_at n sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place n ball)) (mix 0.3 0.9 rim) 50.0))
+		glow (* colour lit_up bright (+ mark (* 0.22 (- 1.0 rim)))))
+	(vec4 (min (+ body glow) (vec3 1.0)) cover))

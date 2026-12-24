@@ -1,0 +1,152 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; what happens in Worlds, heard and told: each thing that may, *happens*,
+; what is heard of it, and the words said of it the first time it does, so
+; a player learns what is what by meeting it, and there is no manual.
+;
+;	(happen-start)
+;	(happen-heard +hap_leap side)
+;	(happen-told +hap_leap)	-> :nil | (title words)
+;	(happen-end)
+;
+; To have another sound for one is to change its row, and a new thing to
+; happen is a name in +hap and a row.
+;
+; The sounds are of media/sounds/, each credited in its folder's README.md,
+; all under the Pixabay Content License: knocks and landings, thud.wav, from
+; "Dramatic Thud Stinger" by DRAGON-STUDIO; a wall broken, crunch_2.wav,
+; from "Impacts 01" by aglinder (Freesound); the ball rolling and a wind,
+; thrust.wav, from "thrusters_loop.wav" by DJT4NN3R (Freesound); a leap, a
+; fall, launch.wav, from "Missile Explosion" by VoiceBosch; what is taken,
+; and steel, ping.wav, from "Submarine Sonar" by DRAGON-STUDIO; the other
+; world and a jump, small_energy_3.wav and small_energy_5.wav, from "Energy
+; Fields" by unfa (Freesound); a trap, shield_hit.wav, from "Electro
+; impact" by zehendrew; an enemy, zap.wav, from "Laser" by
+; freesound_community; a weight, step_1.wav, from "mechanized step" via
+; freesound_community; and a stack cleared, cheer_2.wav, from "Crowd
+; Cheering" by VoiceBosch.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "service/audio/app.inc")
+(import "lib/consts/numbers.inc")
+(import "./board.inc")
+
+;what may happen: a power taken, its use begun; a wind, switches filled or
+;one gone; a jump in the one world, and to the other; the end of a try, by a
+;trap, an enemy, a gap, or no way left; a gap leapt and landed past, a weak
+;wall gone through; the other world; what is knocked on, wood, steel, a weak
+;wall; and the hole, the floor under it and the last of a stack
+(enums +hap 0
+	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch
+		wood steel weak hole floor cleared))
+;one: its title and words, "" for none, and its sounds
+(enums +happen 0
+	(enum title words sounds))
+;a sound of one: its name, how loud and at what pitch, and if said, how long
+;till it is heard, from where in it and for how long, seconds
+(enums +heard 0
+	(enum name loud pitch wait from long))
+
+(defq *happens* '(
+	("SPEED" "left click, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
+	("WEIGHT" "left click, then roll through a cracked wall" ((ping 0.4 0.75) (step 0.4 0.8 0.0 0.42 0.4)))
+	("" "" ((launch 0.4 1.3)))
+	("" "" ((step 0.6 0.7 0.0 0.42 0.5)))
+	("ARROWS" "with them you fly, against them you crawl" ())
+	("SWITCHES" "all of them yours again" ((ping 0.3 1.25) (ping 0.3 1.6 0.1) (ping 0.3 2.0 0.2)))
+	("ONE LESS" "that pad took a switch from you" ((ping 0.4 0.9) (ping 0.4 0.6 0.14)))
+	("BEAMED UP" "this pad sends you across the maze" ((shimmer 0.5 1.4 0.0 0.0 1.0)))
+	("THROWN" "this pad sends you to the other world" ((shimmer 0.5 1.7 0.0 0.0 1.0)))
+	("TRAPPED" "go by it in the other world" ((buzz 0.5 0.8)))
+	("CAUGHT" "go by it in the other world" ((zap 0.6 0.6)))
+	("THE PIT" "only speed, at a run, will leap it" ((launch 0.4 0.6)))
+	("NO WAY OUT" "from there the hole could not be reached" ((ping 0.35 0.6) (ping 0.35 0.45 0.2)))
+	("" "" ((launch 0.4 1.8)))
+	("" "" ((thud 0.5 1.5 0.0 0.0 0.35)))
+	("SMASHED" "each use of the weight breaks one wall" ((crunch 0.9 0.8) (thud 0.6 1.3 0.0 0.0 0.5)))
+	("TWO WORLDS" "space or a right click, to go between them" ((phase 0.35 1.0 0.0 0.3 0.45)))
+	("" "" ((thud 0.7 2.2 0.0 0.0 0.14)))
+	("STEEL" "this wall stands in both worlds" ((ping 0.35 2.6 0.0 0.0 0.3) (thud 0.4 2.8 0.0 0.0 0.1)))
+	("CRACKED" "something heavy would go through this" ((thud 0.5 1.8 0.0 0.0 0.14) (crunch 0.25 1.5)))
+	("" "" ((ping 0.3 1.5) (ping 0.3 2.25 0.12) (launch 0.3 1.0 0.28)))
+	("" "" ((thud 0.8 1.2) (thud 0.4 1.5 0.41 0.0 0.3) (thud 0.2 1.7 0.62 0.0 0.2)))
+	("" "" ((cheer 0.6 1.0 0.0 0.5 5.0)))))
+
+;module
+(env-push)
+
+(defq ;the files, by the name a row has them by, and what each is loaded as
+	+happen_files ''((thud "impacts/thud") (crunch "impacts/crunch_2") (roar "engines/thrust") (launch "engines/launch")
+		(ping "sonar/ping") (phase "energy/small_energy_3") (shimmer "energy/small_energy_5") (buzz "energy/shield_hit")
+		(zap "weapons/zap") (step "mechs/step_1") (cheer "crowds/cheer_2"))
+	happen_sounds :nil
+	;one cut short comes and goes over this share of it
+	+happen_in 0.02 +happen_out 0.3
+	;the ball's roll and the wind's, voices held as they change, was each
+	;heard last, how loud each is at most and its pitch, slow and fast
+	happen_roller :nil happen_wind :nil happen_rolling :nil happen_blowing :nil
+	+roll_loud (n2d 0.3) +roll_low (n2d 1.1) +roll_high (n2d 1.3) +wind_loud (n2d 0.35) +wind_pitch 3.4
+	;the shortest time from one knock to the next, us
+	+knock_every 70000 happen_knocked 0)
+
+(defun happen-start ()
+	; (happen-start)
+	;the sounds loaded, each :nil with no audio service
+	(setq happen_sounds (scatter (Fmap 11)))
+	(each (lambda ((name file)) (. happen_sounds :insert name (sfx-load (cat "media/sounds/" file ".wav")))) +happen_files))
+
+(defun happen-end ()
+	; (happen-end)
+	(sfx-release happen_roller)
+	(sfx-release happen_wind)
+	(if happen_sounds (each (lambda ((name &ignore)) (sfx-free (. happen_sounds :find name))) +happen_files))
+	(setq happen_sounds :nil))
+
+(defun happen-heard (what side &optional loud)
+	; (happen-heard what side [loud])
+	;what is heard as it happens, side -1 the left to 1 the right, loud 1 if
+	;not said, all doubles; no two the same, a little up or down
+	(setd loud +double_1)
+	(when happen_sounds
+		(defq vary (+ (const (n2d 0.95)) (/ (n2d (random 100)) (const (n2d 1000)))))
+		(each (lambda (row)
+				(defq sound (. happen_sounds :find (first row)) pitch (* (n2d (elem-get row +heard_pitch)) vary) long (if (> (length row) +heard_long) (elem-get row +heard_long))
+					opts (list :volume (* loud (n2d (elem-get row +heard_loud))) :pitch pitch :pan side))
+				(if (> (length row) +heard_wait) (push opts :delay (elem-get row +heard_wait)))
+				(if long (push opts :offset (elem-get row +heard_from) :duration long :adsr (list +happen_in 0 1 (* long +happen_out))))
+				(apply (const sfx-play) (cat (list sound) opts)))
+			(elem-get (elem-get *happens* what) +happen_sounds))))
+
+(defun happen-knock (hard side pan)
+	; (happen-knock hard side pan) -> +hap
+	;the ball knocked on a wall of such +side bits, as hard, and by which
+	;it was, wood, steel or cracked
+	(defq what (if (bits? side +side_steel) +hap_steel (if (bits? side +side_weak) +hap_weak +hap_wood)) now (pii-time))
+	(when (> (- now happen_knocked) +knock_every)
+		(setq happen_knocked now)
+		(happen-heard what pan (min +double_1 (* hard hard +double_2))))
+	what)
+
+(defun happen-roll (speed blown pan)
+	; (happen-roll speed blown pan)
+	;the ball rolling at such a speed, of its most, 0 for not at all, and is
+	;it in a wind: said each frame, as it changes
+	(when happen_sounds
+		(defq roar (. happen_sounds :find 'roar) loud (* +roll_loud (min +double_1 speed)))
+		(cond
+			((> loud (const (n2d 0.01)))
+				(setq happen_rolling :t happen_roller (sfx-hold happen_roller roar :volume loud :pitch (+ +roll_low (* +roll_high (min +double_2 speed))) :pan pan)))
+			(happen_rolling (sfx-release happen_roller 0.08) (setq happen_rolling :nil)))
+		(cond
+			(blown (setq happen_blowing :t happen_wind (sfx-hold happen_wind roar :volume +wind_loud :pitch +wind_pitch :pan pan)))
+			(happen_blowing (sfx-release happen_wind 0.25) (setq happen_blowing :nil)))))
+
+(defun happen-told (what)
+	; (happen-told what) -> :nil | (title words)
+	;what is said of it the first time, if anything is
+	(bind '(title words &ignore) (elem-get *happens* what))
+	(if (nempty? title) (list title words)))
+
+;module
+(export-symbols '(*happens* happen-start happen-end happen-heard happen-knock happen-roll happen-told
+	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked))
+(env-pop)
