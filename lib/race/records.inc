@@ -9,6 +9,13 @@
 ;car to look at first, and its code
 (enums +race_start 0
 	(enum what name laps lap_len plan cars look code))
+;a frame of it, :race: the race's clock, ms, each car, a +racer, and the
+;time of day, minutes past midnight, if it has one; and a car of its
+;finish, :race_end
+(enums +race_frame 0
+	(enum what ms cars day))
+(enums +finisher 0
+	(enum place name time best touches))
 
 ;a car of a frame of a race, :race, all of them nums: its place, the lap
 ;it is on and how far through it, 1000ths; where it is on the plan,

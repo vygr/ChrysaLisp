@@ -37,7 +37,8 @@
 ;	(:progress step done races)	how many of them answered, each second,
 ;		the last kept, so one that comes to watch mid step has it
 ;	(:trial c step sign score place)	a candidate's races as they land, not kept
-;	(:step c step mean low high secs)	a candidate's step, its trials' scores
+;	(:step c step mean low high ms place)	a candidate's step, its trials'
+;		scores, how long it took and its mean place, 1000ths
 ;	(:measure step ((c gain) ...))	each candidate's measure, on the rule
 ;	(:drop c)	a candidate left behind
 ;	(:join c hp description from argb)	a candidate come in its place,
@@ -74,6 +75,30 @@
 
 (import "././collections/tree.inc")
 (import "./jobs.inc")
+
+;a run there is to watch, (watch-runs); a run as it says things,
+;(watch-open); and what one that watches reads it by, (watch-reader)
+(enums +watch_run 0
+	(enum name mbox))
+(enums +watch_state 0
+	(enum entry mbox watchers said asked next))
+(enums +watch_reader 0
+	(enum next held))
+;what a training says, as above, those of more than one or two: its start,
+;each candidate of it, a race of a step as it lands, a candidate's step
+;and one come in another's place; and any that is of a step alone
+(enums +said_start 0
+	(enum what name tried units))
+(enums +tried 0
+	(enum hp description argb learnt id))
+(enums +said_trial 0
+	(enum what id step sign score place))
+(enums +said_step 0
+	(enum what id step mean low high ms place))
+(enums +said_join 0
+	(enum what id hp description from argb))
+(enums +said_round 0
+	(enum what step))
 
 ;the name every run is declared as; the kinds of which only the last is
 ;kept for one that comes to watch late; and those kept only till another
@@ -180,7 +205,7 @@
 				(defq keys (map (const first) (. held :tolist)))
 				(setq next (reduce (const min) keys (first keys)))
 				(. held :find next)))))
-	(elem-set reader 0 next)
+	(elem-set reader +watch_reader_next next)
 	(list bundle things))
 
 (defun watch-poll (watch)
@@ -189,14 +214,14 @@
 	;so one that joins a run that is quiet a while is not left waiting; one
 	;that watches already its lease renewed; and those not heard from in
 	;+watch_lease let go of
-	(bind '(& mbox watchers said &ignore) watch)
+	(enum-bind +watch_state watch mbox watchers said)
 	(defq now (pii-time))
 	(while (mail-poll (list mbox))
 		(defq msg (mail-read mbox))
 		(cond
 			;a thing asked of the run, longer than a mailbox and a byte
 			((> (length msg) (inc +net_id_size))
-				(push (elem-get watch 4) (watch-heard msg)))
+				(push (elem-get watch +watch_state_asked) (watch-heard msg)))
 			;one that watches no longer, its mailbox and a byte more, as a plain
 			;str, a mailbox heard being a :netid, which eql holds apart
 			((> (length msg) +net_id_size)
@@ -206,9 +231,9 @@
 			((defq known (some (lambda (w) (if (eql (first w) msg) w)) watchers))
 				(elem-set known 1 now))
 			;one come to watch: all said before, in one bundle
-			(:t (mail-send msg (watch-bundle (map (const second) said) (elem-get watch 5)))
+			(:t (mail-send msg (watch-bundle (map (const second) said) (elem-get watch +watch_state_next)))
 				(push watchers (list msg now)))))
-	(elem-set watch 2 (filter (lambda ((& heard)) (< (- now heard) +watch_lease)) watchers))
+	(elem-set watch +watch_state_watchers (filter (lambda ((& heard)) (< (- now heard) +watch_lease)) watchers))
 	watch)
 
 (defun watch-say (watch thing)
@@ -218,35 +243,35 @@
 	;kept till it, those let go of; first each that has come to watch
 	;since is told all that was said before
 	(watch-poll watch)
-	(bind '(& mbox watchers said &ignore) watch)
+	(defq said (elem-get watch +watch_state_said))
 	(defq text (watch-text thing) kind (first thing)
 		gone (reduce (lambda (out (k until)) (if (eql until kind) (push out k) out)) +watch_until
 			(if (find kind +watch_last) (list kind) (list))))
-	(if (nempty? gone) (elem-set watch 3 (setq said (filter (lambda ((k &ignore)) (not (find k gone))) said))))
+	(if (nempty? gone) (elem-set watch +watch_state_said (setq said (filter (lambda ((k &ignore)) (not (find k gone))) said))))
 	(push said (list kind text))
 	;past the most of its kind kept, its oldest let go of
 	(when (defq most (some (lambda ((k n)) (if (eql k kind) n)) +watch_most))
 		(defq over (- (reduce (lambda (n (k &ignore)) (if (eql k kind) (inc n) n)) said 0) most))
-		(if (> over 0) (elem-set watch 3 (setq said (filter (lambda ((k &ignore))
+		(if (> over 0) (elem-set watch +watch_state_said (setq said (filter (lambda ((k &ignore))
 				(or (nql k kind) (< (setq over (dec over)) 0)))
 			said)))))
 	;numbered, so one that watches reads it in its place, (watch-read)
-	(defq next (elem-get watch 5) sent (cat "S" (str next) ":" text))
-	(elem-set watch 5 (inc next))
-	(each (lambda ((m &ignore)) (mail-send m sent)) (third watch))
+	(defq next (elem-get watch +watch_state_next) sent (cat "S" (str next) ":" text))
+	(elem-set watch +watch_state_next (inc next))
+	(each (lambda ((m &ignore)) (mail-send m sent)) (elem-get watch +watch_state_watchers))
 	watch)
 
 (defun watch-forget (watch kinds)
 	; (watch-forget watch kinds) -> watch
 	;the things kept of those kinds let go of, so one that comes to watch
 	;from now is not told them, a run's history cleared
-	(elem-set watch 3 (filter (lambda ((k &ignore)) (not (find k kinds))) (elem-get watch 3)))
+	(elem-set watch +watch_state_said (filter (lambda ((k &ignore)) (not (find k kinds))) (elem-get watch +watch_state_said)))
 	watch)
 
 (defun watch-close (watch)
 	; (watch-close watch)
 	;the run no longer declared
-	(elem-set watch 0 :nil))
+	(elem-set watch +watch_state_entry :nil))
 
 (defun watch-runs ()
 	; (watch-runs) -> ((name mbox) ...)
@@ -265,7 +290,7 @@
 	(unless (some (lambda ((n &ignore)) (eql n name)) (watch-runs))
 		(defq watch (watch-open name))
 		(task-sleep +watch_settle)
-		(defq me (cat "" (second watch)))
+		(defq me (cat "" (elem-get watch +watch_state_mbox)))
 		(if (every (lambda ((n mbox)) (or (nql n name) (>= (cmp mbox me) 0))) (watch-runs))
 			watch
 			(watch-close watch)
@@ -311,7 +336,7 @@
 	; (watch-asked watch) -> (thing ...)
 	;what the run has been asked since, and no more
 	(watch-poll watch)
-	(defq asked (elem-get watch 4))
-	(elem-set watch 4 (list))
+	(defq asked (elem-get watch +watch_state_asked))
+	(elem-set watch +watch_state_asked (list))
 	asked)
 

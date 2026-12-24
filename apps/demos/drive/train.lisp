@@ -219,8 +219,8 @@
 	; (history-step thing) -> :nil | step
 	;the step a thing of the history is of, if it is of one
 	(case (first thing)
-		(:step (third thing))
-		((:measure :bench :published) (second thing))))
+		(:step (elem-get thing +said_step_step))
+		((:measure :bench :published) (elem-get thing +said_round_step))))
 
 (defun history-trim (history steps moves)
 	; (history-trim history steps moves) -> history

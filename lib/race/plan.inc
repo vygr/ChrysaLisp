@@ -19,6 +19,9 @@
 ; Each path is fixeds, metres, x then y, (path).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(enums +race_plan 0
+	(enum what w h layers))
+
 (defq
 	;a car's dot, how big and its rim, pixels
 	+plan_dot 3.0 +plan_rim 1.0)
@@ -28,7 +31,7 @@
 	;a plan fitted into a canvas width by height, margin pixels round it,
 	;its shape kept and in the middle: its scale, pixels a metre, and where
 	;its corner is, fixeds
-	(bind '(& pw ph &ignore) plan)
+	(defq pw (elem-get plan +race_plan_w) ph (elem-get plan +race_plan_h))
 	(defq room_w (- (n2q width) (* 2.0 margin)) room_h (- (n2q height) (* 2.0 margin))
 		scale (min (/ room_w (max 1.0 (n2q pw))) (/ room_h (max 1.0 (n2q ph)))))
 	(list scale (+ margin (/ (- room_w (* scale (n2q pw))) 2.0)) (+ margin (/ (- room_h (* scale (n2q ph))) 2.0))))
@@ -65,7 +68,7 @@
 					(. canvas :fpoly 0.0 0.0 +winding_none_zero
 						(list (path-stroke-polyline out (max least (+ (* scale metres) pixels))
 							(plan-join join) end end))))))
-		(elem-get plan 3)))
+		(elem-get plan +race_plan_layers)))
 
 (defun plan-dot (canvas fit x y argb rim &optional size)
 	; (plan-dot canvas fit x y argb rim [size])

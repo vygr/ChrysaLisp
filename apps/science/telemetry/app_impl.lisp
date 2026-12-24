@@ -47,6 +47,44 @@
 (enums +select 0
 	(enum main tip timer train peer offer fetch))
 
+;a picture's place, of *panes*: its backdrop, its canvas and how big that
+;is, and whether it is clear, in front of another
+(enums +picture 0
+	(enum back canvas w h front))
+;a candidate of the training, of cands: its shape and network, its mean
+;places, ((step mean) ...), its last (mean low high) and its last gain,
+;:in, :best or :dropped, its colour, the one it was copied from if any,
+;its steps before the run was started, which chart it is on, and the one
+;dropped for it, whose colour and chart it took, if any; and the charts,
+;the first and the second of a colour
+(enums +trainee 0
+	(enum hp description means last gain state colour from learnt chart before))
+(enums +chart 0
+	(enum mean seats))
+;a line of theirs, (charts-show), as a Chart takes it, then its chart
+(enums +plotted 0
+	(enum id colour points faint chart))
+;a tab of a race, of race_tabs: its run, a +watch_run, its mbox :nil one
+;ended, its page, the mailbox and the reader it is heard by, and its
+;race's state as it is held when not shown, (race-state)
+(enums +watched 0
+	(enum run page mbox reader state))
+;a car's lap, of car_gaps
+(enums +car_lap 0
+	(enum lap gap ms))
+;the tower's columns, +tower, and the column of a table's chips, there
+;and in the exchange's, +roster_cols
+(enums +tower_col 0
+	(enum place chip driver moved lap int gap s1 s2 s3 last best kmh touches))
+(defq +chip_col +tower_col_chip)
+;the record's file: what says it is one, the things of it, where the
+;window was, and the user's drivers' own, the last, (record-load)
+(enums +record_kept 0
+	(enum tag things bounds own))
+;the tabs, the races' the last
+(enums +page 0
+	(enum training drivers races))
+
 (defq
 	;a frame each twentieth of a second, the training looked for every three
 	;seconds; the races landed drawn every quarter second, their pace over
@@ -54,8 +92,6 @@
 	+frame_rate 50000 +look_rate 3000000 +flush_rate 250000 +pace_span 5000000
 	;the most Drives, a tab each, (races-show)
 	+races_most 8
-	;the tab of the first race, after the training's and the exchange's
-	+race_tab_first 2
 	;the training this app watches, starts and stops, its name and the task
 	;that is it, one at a time
 	+training "Drive drivers" +training_task "apps/demos/drive/train_task.lisp"
@@ -88,12 +124,8 @@
 	;a sector's time the car's own best, of all the cars' best is +row_fastest
 	+sector_own 0xff50d070
 	*running* :t select :nil runs (list)
-	;the training heard and the mailbox it says to; the Drive heard, its
-	;tab's, and its mailbox; each Drive's tab, (run page), in their order
-	;the training heard; a tab each race, (run page mbox reader state): its
-	;run, (name mbox), the mbox :nil one ended, kept, its page, the mailbox
-	;and reader it is heard by, and its race's state as it is held when not
-	;shown, the values of +race_vars, (race-state)
+	;the training heard, a +watch_run, and the mailbox it says to; a tab
+	;each race, a +watched
 	train_run :nil train_mbox :nil race_tabs (list)
 	;how many car buttons and tower rows are shown, (cars-shown)
 	cars_n -1 rows_n -1
@@ -114,18 +146,12 @@
 	;the training keeps them
 	+history_steps 16 +history_moves 64
 	*rows* (list) *tower* (list) *tower_heads* :nil *car_buttons* (list) last_t 0 look_t 0
-	;the pictures, by name: (backdrop canvas width height front), a front
-	;one clear, over another; those made new not yet shown, each (backdrop
+	;the pictures, by name, each a +picture; those made new not yet shown, each (backdrop
 	;old new width height front); when the window's size last changed,
 	;whether the pictures are to be made again, after how long held, and
 	;a time past any easing
 	*panes* (Fmap 7) panes_old (list) layout_t 0 layout_due :nil +layout_hold 120000 +ease_done 30.0
-	;the training: its candidates by id, each (hp description means last
-	;gain state colour from learnt chart before), means ((step mean) ...),
-	;from the one it was copied from if any, learnt its steps before the
-	;run was started, chart 0 or 1, of the two of a colour the first or
-	;the second, before the one dropped for it, whose colour and chart it
-	;took, if any; their ids in the order they came, those dropped
+	;the training: its candidates by id, each a +trainee; their ids in the order they came, those dropped
 	;the last first; the measures, each (step ((id gain) ...)); the
 	;first and last steps; the best, its model, params and view, what its
 	;numbers are, the pace and whether it is done; the most of those
@@ -157,8 +183,8 @@
 	;a moving line's last mean weighed as so many races, and the middle
 	;place of a grid of eight, 1000ths, for one with no last mean
 	+live_prior 4 +live_middle 4500
-	;the race: its start, (name laps length w h road cars), its last frame,
-	;(t cars), its result, the car looked at, the rows' cars, each car's
+	;the race: its start, a +race_start, its last frame, a +race_frame, its
+	;result, each a +finisher, lib/race/records.inc, the car looked at, the rows' cars, each car's
 	;samples and laps, the map and the traces, and whether a race has been
 	;seen since the run was joined
 	race_info :nil race_frame :nil race_result :nil focus 0 row_cars (list) button_cars (list)
@@ -166,7 +192,7 @@
 	;each car's sectors, (now bests), this lap's sector times so far and
 	;its best, ms, as the race says them, (:sector); the best of all the
 	;cars' each sector; each car's place when first heard; each car's laps,
-	;(lap gap time), its gap to the leader as it crossed the line and its
+	;a +car_lap each, its gap to the leader as it crossed the line and its
 	;time, as the race says them, (:lap), kept by the race, so one that
 	;joins late has them all
 	car_sectors (list) sector_best (list 0 0 0) start_places (list) car_gaps (list)
@@ -324,7 +350,7 @@
 									:border 0 :paper +row_paper :ink (if heads +chart_zero +row_in))
 								;its place, its chip, its colour as it races, (chip-set), its words
 								(each (lambda ((head width))
-										(if (and (= (!) 1) (not heads))
+										(if (and (= (!) +chip_col) (not heads))
 											(ui-element _ (.-> (Canvas +chip_w +chip_h) (:fill +row_paper) (:swap +swap_write)))
 											(ui-status _ (:text (if heads head "") :font +table_font :min_width width
 												:paper +row_paper :border 0
@@ -367,7 +393,7 @@
 							(ui-button tower_row (:flow_flags (logior +flow_flag_right +flow_flag_align_vcenter)
 									:border 0 :paper +row_paper :ink (if heads +chart_zero +row_in))
 								(each (lambda ((head width))
-										(if (and (= (!) 1) (not heads))
+										(if (and (= (!) +chip_col) (not heads))
 											(ui-element _ (.-> (Canvas +chip_w +chip_h) (:fill +row_paper) (:swap +swap_write)))
 											(ui-status _ (:text (if heads head "") :font +table_font :min_width width
 												:paper +row_paper :border 0
@@ -418,7 +444,11 @@
 
 (defun pane (key)
 	; (pane key) -> (canvas width height)
-	(slice (. *panes* :find key) 1 4))
+	(slice (. *panes* :find key) +picture_canvas +picture_front))
+
+(defun pane-canvas (key)
+	; (pane-canvas key) -> canvas
+	(elem-get (. *panes* :find key) +picture_canvas))
 
 (defun pane-new (key)
 	; (pane-new key) -> :t | :nil
@@ -508,7 +538,7 @@
 (defun live-ids ()
 	; (live-ids) -> (id ...)
 	;the candidates not dropped, in the order they came
-	(filter (# (nql (elem-get (. cands :find %0) 5) :dropped)) order))
+	(filter (# (nql (elem-get (. cands :find %0) +trainee_state) :dropped)) order))
 
 (defun shown-ids ()
 	; (shown-ids) -> (id ...)
@@ -517,13 +547,14 @@
 	(live-ids))
 
 (defun colour-chart (colour)
-	; (colour-chart colour) -> 0 | 1
+	; (colour-chart colour) -> +chart_mean | +chart_seats
 	;the chart of a new one of a colour: the first, unless one of that
 	;colour, not dropped, is on it
 	(if (some (lambda (id)
-			(bind '(& & & & & state c & & chart &ignore) (. cands :find id))
-			(and (= c colour) (= chart 0) (nql state :dropped)))
-		order) 1 0))
+			(defq c (. cands :find id))
+			(and (= (elem-get c +trainee_colour) colour) (= (elem-get c +trainee_chart) +chart_mean)
+				(nql (elem-get c +trainee_state) :dropped)))
+		order) +chart_seats +chart_mean))
 
 (defun cand-add (id hp description from colour learnt chart before)
 	;a candidate, of its car's colour, the run's, or if it says none one
@@ -533,21 +564,22 @@
 	;each as it is now, its history after; but its join said again, after
 	;the drop of the one it took the place of, gives it that one's chart
 	;and line to go on from, which the start, before, could not
-	(defq old (. cands :find id) colour (if old (elem-get old 6) (ifn colour (chart-colour id))))
-	(. cands :insert id (list hp description (if old (third old) (list)) (if old (elem-get old 3)) (if old (elem-get old 4))
+	(defq old (. cands :find id) colour (if old (elem-get old +trainee_colour) (ifn colour (chart-colour id))))
+	(. cands :insert id (list hp description (if old (elem-get old +trainee_means) (list))
+		(if old (elem-get old +trainee_last)) (if old (elem-get old +trainee_gain))
 		:in colour from (ifn learnt 0)
-		(cond (chart chart) (old (elem-get old 9)) ((colour-chart colour)))
-		(ifn before (if old (elem-get old 10)))))
+		(cond (chart chart) (old (elem-get old +trainee_chart)) ((colour-chart colour)))
+		(ifn before (if old (elem-get old +trainee_before)))))
 	(unless old (push order id)))
 
 (defun table-ids ()
 	; (table-ids) -> (id ...)
 	;the rows' candidates: the best, then the rest by their last gain, the
 	;higher first, then those with none yet, then the dropped
-	(defq live (live-ids) best (filter (# (eql (elem-get (. cands :find %0) 5) :best)) live)
-		gained (filter (# (and (not (find %0 best)) (elem-get (. cands :find %0) 4))) live)
-		none (filter (# (and (not (find %0 best)) (not (elem-get (. cands :find %0) 4)))) live))
-	(cat best (sort gained (lambda (a b) (if (> (elem-get (. cands :find a) 4) (elem-get (. cands :find b) 4)) -1 1)))
+	(defq live (live-ids) best (filter (# (eql (elem-get (. cands :find %0) +trainee_state) :best)) live)
+		gained (filter (# (and (not (find %0 best)) (elem-get (. cands :find %0) +trainee_gain))) live)
+		none (filter (# (and (not (find %0 best)) (not (elem-get (. cands :find %0) +trainee_gain)))) live))
+	(cat best (sort gained (# (if (> (elem-get (. cands :find %0) +trainee_gain) (elem-get (. cands :find %1) +trainee_gain)) -1 1)))
 		none (slice dropped 0 (min (length dropped) +dropped_drawn))))
 
 (defun net-shown-id ()
@@ -564,7 +596,7 @@
 	(each (lambda (row)
 			(defq id (if (< (!) (length ids)) (elem-get ids (!))))
 			(cond
-				(id (bind '(hp & means last gain state colour from learnt &ignore) (. cands :find id))
+				(id (enum-bind +trainee (. cands :find id) hp means last gain state colour from learnt)
 					(bind '(depth width act &ignore) hp)
 					(bind '(mean low high) (ifn last '(:nil :nil :nil)))
 					(def row :ink (case state (:dropped +row_dropped) (:best +row_best) (:t +row_in)))
@@ -589,20 +621,21 @@
 	;far; and one that took its colour from one dropped, that one's line
 	;before its own first, and so back, the colour's line on its chart one
 	;line, unbroken
-	(bind '(& & means & & & & & & & before &ignore) (. cands :find id))
+	(defq c (. cands :find id) means (elem-get c +trainee_means) before (elem-get c +trainee_before))
 	(defq points (filter (lambda ((step &ignore)) (>= step base)) means))
 	;its places so far weighed with its last mean as +live_prior races of
 	;it, the middle place if it has none, so it glides on from where its
 	;line was, a race or two not flinging it to the first or last place
-	(and (defq sc (. live_places :find id)) (> (second sc) 0)
+	(bind '(places_sum places_n) (ifn (. live_places :find id) '(0 0)))
+	(and (> places_n 0)
 		(not (some (lambda ((step &ignore)) (= step trial_step)) means))
 		(defq prior (if (nempty? means) (second (last means)) +live_middle))
-		(push points (list trial_step (/ (+ (first sc) (* prior +live_prior)) (+ (second sc) +live_prior)))))
+		(push points (list trial_step (/ (+ places_sum (* prior +live_prior)) (+ places_n +live_prior)))))
 	;one just joined, of no points yet, the line it takes on whole
 	(while (and before (defq gone (. cands :find before))
 			(> (defq first_step (if (nempty? points) (first (first points)) (inc (max top_step trial_step)))) base))
-		(setq points (cat (filter (lambda ((step &ignore)) (<= base step (dec first_step))) (third gone)) points)
-			before (elem-get gone 10)))
+		(setq points (cat (filter (lambda ((step &ignore)) (<= base step (dec first_step))) (elem-get gone +trainee_means)) points)
+			before (elem-get gone +trainee_before)))
 	points)
 
 (defun charts-show ()
@@ -615,12 +648,12 @@
 	(defq top (max top_step trial_step) base (max (ifn base_step (max 0 trial_step)) (- top (dec +history_steps)))
 		span (list base top)
 		lines (map (lambda (id)
-			(bind '(& & & & & state colour & & chart &ignore) (. cands :find id))
+			(enum-bind +trainee (. cands :find id) state colour chart)
 			(list id (colour-line colour) (place-line id base) (eql state :dropped) chart))
 		(shown-ids))
 		range (chart-range lines base))
-	(. mean_chart :set (filter (# (= (elem-get %0 4) 0)) lines) span range "step")
-	(. seats_chart :set (filter (# (= (elem-get %0 4) 1)) lines) span range "step")
+	(. mean_chart :set (filter (# (= (elem-get %0 +plotted_chart) +chart_mean)) lines) span range "step")
+	(. seats_chart :set (filter (# (= (elem-get %0 +plotted_chart) +chart_seats)) lines) span range "step")
 	;the tests a round each, the last +history_steps of them, each said by
 	;the step it ended at; nought always in range, the line of even, above
 	;it the new were quicker and were published
@@ -679,8 +712,8 @@
 				:out_names (slice '("lane" "foot" "value") 0 (min 3 (nn-outs model))))))
 			(nn-view-links view (nn-net model params))
 			(when (defq c (. cands :find id))
-				(defq colour (colour-line (elem-get c 6)))
-				(bind '(depth width act &ignore) (first c))
+				(defq colour (colour-line (elem-get c +trainee_colour)))
+				(bind '(depth width act &ignore) (elem-get c +trainee_hp))
 				(def *net_name* :ink colour)
 				(. *net_name* :set_text (cat " #" (str id) "  " (shape-words depth width) " " (rest (str act))))))
 		;none yet, its place shown empty, framed and named so
@@ -703,43 +736,57 @@
 (defun race-of-tab (i)
 	; (race-of-tab i) -> :nil | k
 	;the race of tab i, if it is a race's
-	(and i (>= i +race_tab_first) (< (- i +race_tab_first) (length race_tabs)) (- i +race_tab_first)))
+	(and i (>= i +page_races) (< (- i +page_races) (length race_tabs)) (- i +page_races)))
 
 (defun drivers-tab? ()
 	; (drivers-tab?) -> :t | :nil
 	;the exchange's tab shown
-	(eql (. (. *stack* :get_radio_bar) :get_selected) 1))
+	(eql (. (. *stack* :get_radio_bar) :get_selected) +page_drivers))
 
 (defun race-tab? ()
 	; (race-tab?) -> :t | :nil
 	;a Drive's tab shown, not the training's
 	(race-of-tab (. (. *stack* :get_radio_bar) :get_selected)))
 
+(defun race-cars ()
+	; (race-cars) -> ((name argb) ...)
+	;the cars of the race, none if there is none
+	(if race_info (elem-get race_info +race_start_cars) (list)))
+
+(defun frame-cars ()
+	; (frame-cars) -> (racer ...)
+	;the cars as the race last said they are, each a +racer
+	(if race_frame (elem-get race_frame +race_frame_cars) (list)))
+
+(defun racer-first (racers)
+	; (racer-first racers) -> :nil | index
+	;which of them leads
+	(some (# (if (= (elem-get %0 +racer_place) 1) (!))) racers))
+
 (defun race-status ()
 	;the race of the tab shown, at the window's foot: the leader's lap and
 	;how far round it, the leader, the fastest lap and whose, how many cars
 	;and touches; or that it is done, its winner
-	(defq cars (if race_info (elem-get race_info 4) (list)) frames (if race_frame (second race_frame) (list)))
+	(defq cars (race-cars) frames (frame-cars))
 	(cond
 		((not race_info)
 			(def (. *progress* :dirty) :maximum 1 :value 0)
 			(. *pace* :set_text "  no race yet"))
 		(race_result
 			(def (. *progress* :dirty) :maximum 1 :value 1)
-			(bind '(& name time &ignore) (first race_result))
+			(enum-bind +finisher (first race_result) name time)
 			(. *pace* :set_text (cat "  finished, " name " won in " (lap-words time))))
-		(:t (bind '(& laps len &ignore) race_info)
-			(defq at (some (# (if (= (first %0) 1) (!))) frames) lead (if at (elem-get frames at)) fastest 0 who "" hits 0)
+		(:t (defq laps (elem-get race_info +race_start_laps) at (racer-first frames) lead (if at (elem-get frames at)) fastest 0 who "" hits 0)
 			(each (lambda (car (name &ignore))
-					(bind '(& & & & & & & & & best touches &ignore) car)
+					(enum-bind +racer car best touches)
 					(setq hits (+ hits touches))
 					(and (> best 0) (or (= fastest 0) (< best fastest)) (setq fastest best who name)))
 				frames cars)
 			;the bar how far round its lap the car looked at is, else the leader
 			(defq looked (if (< focus (length frames)) (elem-get frames focus) lead))
-			(def (. *progress* :dirty) :maximum 1000 :value (if looked (third looked) 0))
+			(def (. *progress* :dirty) :maximum 1000 :value (if looked (elem-get looked +racer_part) 0))
 			(. *pace* :set_text (cat "  "
-				(if lead (cat "lap " (lap-of (second lead) laps) ", "
+				(if lead (cat "lap " (lap-of (elem-get lead +racer_lap) laps) ", "
 					(first (elem-get cars at)) " leads, ") "")
 				(if (> fastest 0) (cat "fastest " (lap-words fastest) " " who ", ") "")
 				(str (length cars)) " cars, " (str hits) " touches")))))
@@ -800,7 +847,7 @@
 	;each candidate's line drawn on to its places so far
 	(setq trial_new :nil flush_t (pii-time))
 	(races-draw)
-	(. (first (pane :races)) :swap +swap_write)
+	(. (pane-canvas :races) :swap +swap_write)
 	(charts-show)
 	(pace-show))
 
@@ -827,23 +874,19 @@
 	;a thing of the training said, shown as it comes
 	(case (first thing)
 		(:start
-			(bind '(& & tried &ignore) thing)
 			(train-clear)
-			(setq units (if (> (length thing) 3) (elem-get thing 3)))
-			;each (hp description [colour learnt id]): a run resumed has its
+			(setq units (if (> (length thing) +said_start_units) (elem-get thing +said_start_units)))
+			;each a +tried, those of before its hp and description alone: a run resumed has its
 			;candidates' own ids, those its :step and :trial say; one that
 			;says none, their places
-			(each (lambda (tried_one)
-					(cand-add (if (> (length tried_one) 4) (elem-get tried_one 4) (!)) (first tried_one) (second tried_one) :nil
-						(if (> (length tried_one) 2) (third tried_one))
-						(if (> (length tried_one) 3) (elem-get tried_one 3)) :nil :nil))
-				tried)
+			(each (lambda ((hp description &optional argb learnt id))
+					(cand-add (ifn id (!)) hp description :nil argb learnt :nil :nil))
+				(elem-get thing +said_start_tried))
 			(charts-build))
 		(:join
-			;(:join id hp description from [colour])
 			;the chart of the one dropped for it, and its line taken on from it
-			(bind '(& id hp description from &ignore) thing)
-			(cand-add id hp description from (if (> (length thing) 5) (elem-get thing 5)) :nil drop_chart drop_id)
+			(bind '(& id hp description from &optional argb) thing)
+			(cand-add id hp description from argb :nil drop_chart drop_id)
 			(setq drop_chart :nil drop_id :nil))
 		(:step_start
 			(bind '(& step races &ignore) thing)
@@ -857,16 +900,16 @@
 				(setq trial_step step trial_races races trial_done (max trial_done done_n) trial_new :t)))
 		(:step
 			;its mean place in its races, 1000ths, the chart's, if said
-			(bind '(& id step mean low high ms &ignore) thing)
+			(enum-bind +said_step thing id step mean low high ms)
 			(step-seen step)
 			(when (defq c (. cands :find id))
 				;a step said again, its point said again, not another
-				(when (> (length thing) 7)
-					(defq means (third c))
+				(when (> (length thing) +said_step_place)
+					(defq means (elem-get c +trainee_means) point (list step (elem-get thing +said_step_place)))
 					(if (and (nempty? means) (= (first (last means)) step))
-						(elem-set means (dec (length means)) (list step (elem-get thing 7)))
-						(push means (list step (elem-get thing 7)))))
-				(elem-set c 3 (list mean low high))
+						(elem-set means (dec (length means)) point)
+						(push means point)))
+				(elem-set c +trainee_last (list mean low high))
 				;a step's time once, and its races, as its start said them
 				(unless (= step last_step)
 					(setq last_step step step_ms ms trained_ms (+ trained_ms ms) step_races trial_races))))
@@ -879,17 +922,17 @@
 			(bind '(& step gains &ignore) thing)
 			(step-seen step)
 			(push measures (list step gains))
-			(each (lambda ((id gain)) (if (defq c (. cands :find id)) (elem-set c 4 gain))) gains))
+			(each (lambda ((id gain)) (if (defq c (. cands :find id)) (elem-set c +trainee_gain gain))) gains))
 		(:drop
-			(when (and (defq c (. cands :find (second thing))) (nql (elem-get c 5) :dropped))
-				(elem-set c 5 :dropped)
-				(setq drop_chart (elem-get c 9) drop_id (second thing))
-				(setq dropped (cat (list (second thing)) dropped))))
+			(bind '(& id) thing)
+			(when (and (defq c (. cands :find id)) (nql (elem-get c +trainee_state) :dropped))
+				(elem-set c +trainee_state :dropped)
+				(setq drop_chart (elem-get c +trainee_chart) drop_id id dropped (cat (list id) dropped))))
 		(:best
 			(bind '(& id description params &ignore) thing)
-			(and best_id (defq c (. cands :find best_id)) (eql (elem-get c 5) :best) (elem-set c 5 :in))
+			(and best_id (defq c (. cands :find best_id)) (eql (elem-get c +trainee_state) :best) (elem-set c +trainee_state :in))
 			(setq best_id id best_model (nn-model description) best_params params)
-			(if (defq c (. cands :find id)) (elem-set c 5 :best))
+			(if (defq c (. cands :find id)) (elem-set c +trainee_state :best))
 			(net-build))
 		(:nets
 			;every driver's network, by id; the one shown drawn again
@@ -900,7 +943,7 @@
 		;its history cleared: the charts empty, the drivers, the table and
 		;the networks left as they are
 		(:cleared
-			(. cands :each (lambda (id c) (elem-set c 2 (list))))
+			(. cands :each (lambda (id c) (elem-set c +trainee_means (list))))
 			(setq measures (list) benches (list) dropped (list) base_step :nil top_step 0)
 			(charts-build))
 		(:done (setq done :t)))
@@ -918,19 +961,19 @@
 	;each canvas swapped only drawn whole, never seen bare
 	(bind '(canvas w h) (pane :map))
 	(. canvas :fill 0)
-	(. (first (pane :dots)) :fill 0)
+	(. (pane-canvas :dots) :fill 0)
 	(cond
 		(race_info
-			(setq race_map (map-make (elem-get race_info 3) w h))
+			(setq race_map (map-make (elem-get race_info +race_start_plan) w h))
 			(map-plan-draw race_map canvas)
-			(if race_frame (map-cars race_map (second race_frame))))
+			(if race_frame (map-cars race_map (frame-cars))))
 		(:t (setq race_map :nil)
-			(each (# (. (first (pane %0)) :swap +swap_write)) '(:map :dots)))))
+			(each (# (. (pane-canvas %0) :swap +swap_write)) '(:map :dots)))))
 
 (defun race-colours ()
 	; (race-colours) -> (argb ...)
 	;the race's cars' colours
-	(map (const second) (elem-get race_info 4)))
+	(map (const second) (race-cars)))
 
 (defun traces-show ()
 	;the traces of the car looked at
@@ -963,7 +1006,7 @@
 	;car i's lap timed, ms, its gap as it crossed the line, kept once
 	(when (< i (length car_gaps))
 		(defq laps (elem-get car_gaps i))
-		(unless (some (lambda ((l &ignore)) (= l lap)) laps)
+		(unless (some (# (= (elem-get %0 +car_lap_lap) lap)) laps)
 			(push laps (list lap gap ms))
 			(push (elem-get car_laps i) ms))))
 
@@ -980,15 +1023,15 @@
 (defun race-charts-show ()
 	;each car's laps, a line each in its colour, the car looked at bright,
 	;the others faint: its gap to the leader as it ended each, and its time
-	(defq cars (if race_info (elem-get race_info 4) (list)))
+	(defq cars (race-cars))
 	(each (lambda (chart index)
 			(. chart :set (map (lambda ((& colour) laps)
 					(defq i (!))
-					(list i (colour-line colour) (map (lambda (lap) (list (first lap) (elem-get lap index))) laps)
+					(list i (colour-line colour) (map (lambda (lap) (list (elem-get lap +car_lap_lap) (elem-get lap index))) laps)
 						(/= i focus)))
 				cars (if (= (length car_gaps) (length cars)) car_gaps (map (lambda (&ignore) (list)) cars)))
 				:nil :nil "lap"))
-		(list race_gaps_chart race_times_chart) '(1 2)))
+		(list race_gaps_chart race_times_chart) (list +car_lap_gap +car_lap_ms)))
 
 (defun race-charts-build ()
 	;the race's charts made anew, the size of their places
@@ -1001,14 +1044,14 @@
 	;the circuit, its laps, the clock and the leader's lap
 	(cond
 		(race_info
-			(bind '(name laps len &ignore) race_info)
-			(. *race_head* :set_text (cat " " name "   " (str (/ len 1000)) "." (digits (/ (% len 1000) 10) 2) " km   "
+			(enum-bind +race_start race_info name laps lap_len)
+			(. *race_head* :set_text (cat " " name "   " (str (/ lap_len 1000)) "." (digits (/ (% lap_len 1000) 10) 2) " km   "
 				(if (> laps 0) (cat (str laps) " laps   ") "")
 				(cond
 					(race_result "finished")
-					(race_frame (bind '(t cars &optional day) race_frame)
-						(defq lead (some (# (if (= (first %0) 1) %0)) cars))
-						(cat (clock-words t) "   lap " (lap-of (if lead (second lead) 1) laps)
+					(race_frame (bind '(& ms racers &optional day) race_frame)
+						(defq lead (racer-first racers))
+						(cat (clock-words ms) "   lap " (lap-of (if lead (elem-get (elem-get racers lead) +racer_lap) 1) laps)
 							(if day (cat "   " (day-words day)) "")))
 					("")))))
 		((. *race_head* :set_text " no race yet"))))
@@ -1022,7 +1065,7 @@
 	; (chip-set row colour)
 	;a row's chip a car's colour, a shape: a black one in a white rim, as
 	;Drive draws its own car, none the back; round it the row's own back
-	(defq canvas (second (row-cells row)))
+	(defq canvas (elem-get (row-cells row) +chip_col))
 	(. canvas :fill (ifn (def? :paper row) +row_paper))
 	(when colour
 		(defq w (- +chip_w (* 2 +chip_in)))
@@ -1045,7 +1088,7 @@
 	;a button and a row of the tower each car of the race, only when how
 	;many changes, and the window laid out before it is drawn, so nothing
 	;is seen where it is put before it is where it goes
-	(defq n (if race_info (length (elem-get race_info 4)) 0)
+	(defq n (length (race-cars))
 		rows (inc (max n (if race_result (length race_result) 0))))
 	(unless (and (= n cars_n) (= rows rows_n))
 		(setq cars_n n rows_n rows)
@@ -1062,7 +1105,7 @@
 	;a button each car filled with its colour, its name black or white to
 	;be read on it, the leader's first, as the tower has them; the one
 	;looked at marked either side of its name
-	(defq cars (if race_info (elem-get race_info 4) (list))
+	(defq cars (race-cars)
 		order (filter (# %0) row_cars))
 	(setq button_cars (if (= (length order) (length cars)) order (map (lambda (&ignore) (!)) cars)))
 	(each (lambda (button)
@@ -1078,7 +1121,7 @@
 
 (defun tower-show ()
 	;each car by its place, or the result if the race is done
-	(defq cars (if race_info (elem-get race_info 4) (list)) frame_cars (if race_frame (second race_frame) (list)))
+	(defq cars (race-cars) frame_cars (frame-cars))
 	(setq row_cars (list))
 	(cond
 		(race_result
@@ -1086,8 +1129,8 @@
 			(each (lambda (row)
 					(cond
 						((< (!) (length race_result))
-							(bind '(place name time best touches &ignore) (elem-get race_result (!)))
-							(defq i (some (lambda ((n &ignore)) (if (eql n name) (!))) cars))
+							(enum-bind +finisher (elem-get race_result (!)) place name time best touches)
+							(defq i (some (# (if (eql (first %0) name) (!))) cars))
 							(push row_cars i)
 							(def row :ink +row_in)
 							(row-paper row (if (and i (= i focus)) +focus_paper +row_paper))
@@ -1101,31 +1144,31 @@
 					(. row :dirty_all))
 				*tower*))
 		(:t (row-set *tower_heads* (map (const first) +tower))
-			(defq fastest (reduce (lambda (f c) (if (and (> (elem-get c 9) 0) (or (= f 0) (< (elem-get c 9) f))) (elem-get c 9) f))
+			(defq fastest (reduce (lambda (most c) (defq best (elem-get c +racer_best)) (if (and (> best 0) (or (= most 0) (< best most))) best most))
 				frame_cars 0))
 			(defq ahead 0)
 			(each (lambda (row)
-					(defq place_of (inc (!)) i (some (lambda (c) (if (= (first c) place_of) (!))) frame_cars))
+					(defq place_of (inc (!)) i (some (lambda (c) (if (= (elem-get c +racer_place) place_of) (!))) frame_cars))
 					(push row_cars i)
 					(cond
-						(i (bind '(place lap & & & & kmh gap last best touches &ignore) (elem-get frame_cars i))
+						(i (enum-bind +racer (elem-get frame_cars i) place lap kmh gap last best touches)
 							(bind '(name colour &ignore) (elem-get cars i))
 							(def row :ink +row_in)
 							(row-paper row (if (= i focus) +focus_paper +row_paper))
 							(chip-set row colour)
 							;its sectors, the best of all of them purple, its own best green
-							(defq cells (row-cells row) sectors (if (< i (length car_sectors)) (elem-get car_sectors i))
-								now (if sectors (first sectors) '(0 0 0)) bests (if sectors (second sectors) '(0 0 0))
+							(bind '(now bests) (if (< i (length car_sectors)) (elem-get car_sectors i) '((0 0 0) (0 0 0))))
+							(defq cells (row-cells row)
 								from (elem-get start_places i) moved (if from (- from place) 0))
 							(each (lambda (k)
 									(defq ms (elem-get now k))
-									(def (elem-get cells (+ 7 k)) :ink (cond
+									(def (elem-get cells (+ +tower_col_s1 k)) :ink (cond
 										((= ms 0) +row_in)
 										((= ms (elem-get sector_best k)) +row_fastest)
 										((= ms (elem-get bests k)) +sector_own)
 										(+row_in))))
 								'(0 1 2))
-							(def (elem-get cells 11) :ink (if (and (> best 0) (= best fastest)) +row_fastest +row_in))
+							(def (elem-get cells +tower_col_best) :ink (if (and (> best 0) (= best fastest)) +row_fastest +row_in))
 							(row-set row (list place "" name (cond ((> moved 0) (cat "+" (str moved))) ((< moved 0) (str moved)) (""))
 								lap (if (= place 1) "" (gap-words 2 (- gap ahead))) (gap-words place gap)
 								(sector-words (first now)) (sector-words (second now)) (sector-words (third now))
@@ -1139,16 +1182,16 @@
 
 (defun focus-show ()
 	;the readouts of the car looked at, and its laps
-	(defq cars (if race_info (elem-get race_info 4) (list)))
+	(defq cars (race-cars))
 	(cond
-		((and race_frame (< focus (length cars)) (< focus (length (second race_frame))))
+		((and race_frame (< focus (length cars)) (< focus (length (frame-cars))))
 			(bind '(name colour &ignore) (elem-get cars focus))
-			(bind '(place lap & & & & kmh gap last best touches & & & & gone &ignore) (elem-get (second race_frame) focus))
+			(enum-bind +racer (elem-get (frame-cars) focus) place lap kmh gap last best touches gone)
 			(def *focus_name* :ink (readable colour))
 			(. *focus_name* :set_text (cat " " name))
 			(each (lambda (cell word) (. cell :set_text (cat " " word)))
 				(. *readouts* :children)
-				(list (cat "P" (str place)) (cat "lap " (lap-of lap (second race_info))) (cat (str kmh) " km/h")
+				(list (cat "P" (str place)) (cat "lap " (lap-of lap (elem-get race_info +race_start_laps))) (cat (str kmh) " km/h")
 					(gap-words place gap) (cat "last " (if (> last 0) (lap-words last) "-"))
 					(cat "best " (if (> best 0) (lap-words best) "-")) (cat (str (/ gone 1000)) "." (str (/ (% gone 1000) 100)) " km")
 					(cat (str touches) " hits")))
@@ -1215,23 +1258,23 @@
 	(case (first thing)
 		(:race_start
 			;a car named for a candidate, "#id", in that one's colour
-			(setq race_info (rest thing))
-			(elem-set race_info 4 (map (lambda ((name colour))
+			(setq race_info (cat thing))
+			(elem-set race_info +race_start_cars (map (lambda ((name colour))
 					(list name (if (and (starts-with "#" name) (defq c (. cands :find (str-to-num (rest name)))))
-						(elem-get c 6) colour)))
-				(elem-get race_info 4)))
-			(defq n (length (elem-get race_info 4)))
+						(elem-get c +trainee_colour) colour)))
+				(race-cars)))
+			(defq cars (race-cars))
 			(setq race_frame :nil race_result :nil
-				car_samples (map (lambda (&ignore) (list)) (elem-get race_info 4))
-				car_laps (map (lambda (&ignore) (list)) (elem-get race_info 4))
-				car_sectors (map (lambda (&ignore) (list (list 0 0 0) (list 0 0 0))) (elem-get race_info 4))
-				car_gaps (map (lambda (&ignore) (list)) (elem-get race_info 4))
-				sector_best (list 0 0 0) start_places (fill (list) n :nil))
+				car_samples (map (lambda (&ignore) (list)) cars)
+				car_laps (map (lambda (&ignore) (list)) cars)
+				car_sectors (map (lambda (&ignore) (list (list 0 0 0) (list 0 0 0))) cars)
+				car_gaps (map (lambda (&ignore) (list)) cars)
+				sector_best (list 0 0 0) start_places (fill (list) (length cars) :nil))
 			;the car the race says to look at first, as a run is joined, the
 			;player's of a game; after, the one chosen
-			(unless race_seen (setq focus (if (> (length thing) 6) (elem-get thing 6) 0)))
+			(unless race_seen (setq focus (if (> (length thing) +race_start_look) (elem-get thing +race_start_look) 0)))
 			(if (>= focus (length car_samples)) (setq focus 0))
-			(setq race_seen :t race_code (if (> (length race_info) 6) (elem-get race_info 6)))
+			(setq race_seen :t race_code (if (> (length thing) +race_start_code) (elem-get thing +race_start_code)))
 			(unless race_quiet
 				(cars-shown)
 				(map-build)
@@ -1239,13 +1282,13 @@
 				(race-show)))
 		(:race
 			(when race_info
-				(setq race_frame (rest thing))
-				(bind '(t cars &ignore) race_frame)
+				(setq race_frame thing)
+				(enum-bind +race_frame thing ms cars)
 				;each car's sample, the last minute of them, and its place when
 				;first heard
 				(each (lambda (car samples from)
-						(bind '(place & & & & & kmh & & & & across lane pace braking &ignore) car)
-						(push samples (list t kmh lane pace across braking))
+						(enum-bind +racer car place kmh across steer pace braking)
+						(push samples (list ms kmh steer pace across braking))
 						(if (> (length samples) +trace_keep) (elem-set car_samples (!) (setq samples (slice samples 1 -1))))
 						(unless from (elem-set start_places (!) place)))
 					cars car_samples start_places)
@@ -1270,9 +1313,9 @@
 
 (defun focus-on (i)
 	;a car looked at
-	(when (and race_info (< -1 i (length (elem-get race_info 4))))
+	(when (and race_info (< -1 i (length (race-cars))))
 		(setq focus i)
-		(if race_map (elem-set race_map 4 :t))
+		(if race_map (elem-set race_map +car_map_dirty :t))
 		(race-charts-show)
 		(race-show)
 		(rows-show)))
@@ -1285,16 +1328,16 @@
 	;each picture gone on by dt and drawn if it changed
 	(each (lambda ((key draw thing))
 			(when thing
-				(defq canvas (first (pane key)))
+				(defq canvas (pane-canvas key))
 				(and (draw thing canvas dt) (. canvas :swap +swap_write))))
 		(list (list :mean (const chart-draw) mean_chart) (list :seats (const chart-draw) seats_chart) (list :gain (const chart-draw) gain_chart)
 			(list :race_gaps (const chart-draw) race_gaps_chart) (list :race_times (const chart-draw) race_times_chart)
 			(list :traces (const traces-draw) race_traces)))
 	(when (and race_map race_info)
-		(defq canvas (first (pane :dots)))
+		(defq canvas (pane-canvas :dots))
 		(and (map-dots-draw race_map canvas (race-colours) focus) (. canvas :swap +swap_write)))
 	(when view
-		(defq canvas (first (pane :net)))
+		(defq canvas (pane-canvas :net))
 		(and (nn-view-draw view canvas dt :nil) (. canvas :swap +swap_write))))
 
 (defun pictures-whole ()
@@ -1302,11 +1345,11 @@
 	;only then all shown together: the one way pictures made again are
 	;shown, after a resize, a min, a run joined, none seen bare or half made
 	(each (# (. %0 :tick +ease_done)) (cat chart_stages race_stages))
-	(if view (nn-view-draw view (first (pane :net)) +ease_done :nil))
-	(if race_map (map-plan-draw race_map (first (pane :map))))
+	(if view (nn-view-draw view (pane-canvas :net) +ease_done :nil))
+	(if race_map (map-plan-draw race_map (pane-canvas :map)))
 	(pictures-draw 0.0)
 	(races-draw)
-	(each (# (. (first (pane %0)) :swap +swap_write)) '(:dots :traces :mean :seats :gain :net :races :race_gaps :race_times)))
+	(each (# (. (pane-canvas %0) :swap +swap_write)) '(:dots :traces :mean :seats :gain :net :races :race_gaps :race_times)))
 
 (defun panes-fit ()
 	;each picture fitted to its place, once the window has held its size
@@ -1328,8 +1371,8 @@
 	; (record-step h) -> :nil | step
 	;the step a thing of the history is of, if it is of one
 	(case (first h)
-		(:step (third h))
-		((:measure :bench :published) (second h))))
+		(:step (elem-get h +said_step_step))
+		((:measure :bench :published) (elem-get h +said_round_step))))
 
 (defun record-trim (things)
 	; (record-trim things) -> things
@@ -1377,39 +1420,49 @@
 		;a race landed, counted, the step's progress and its pace, and its
 		;place added to its candidate's of the step, its line drawn on to them
 		(:trial
-			(when (= (third thing) trial_step)
-				(when (> (length thing) 5)
-					(defq id (second thing) place (elem-get thing 5) sc (ifn (. live_places :find id) (list 0 0)))
-					(. live_places :insert id (list (+ (first sc) (* place 1000)) (inc (second sc))))
-					(push tiles (list (if (defq c (. cands :find id)) (colour-line (elem-get c 6)) +chart_zero) place)))
+			(when (= (elem-get thing +said_trial_step) trial_step)
+				(when (> (length thing) +said_trial_place)
+					(enum-bind +said_trial thing id place)
+					(bind '(places_sum places_n) (ifn (. live_places :find id) '(0 0)))
+					(. live_places :insert id (list (+ places_sum (* place 1000)) (inc places_n)))
+					(push tiles (list (if (defq c (. cands :find id)) (colour-line (elem-get c +trainee_colour)) +chart_zero) place)))
 				(push trial_times (pii-time))
 				(setq trial_done (inc trial_done) trial_new :t)))
 		(:t (train-heard thing))))
 
+(defun tab-live (entry)
+	; (tab-live entry) -> :nil | mbox
+	;the mailbox of a race tab's run, :nil once it has ended
+	(elem-get (elem-get entry +watched_run) +watch_run_mbox))
+
 (defun unwatch ()
 	;the runs heard told to say no more
-	(if train_run (watch-leave (second train_run) train_mbox))
-	(each (lambda (((& run_mbox) & mbox &ignore)) (if run_mbox (watch-leave run_mbox mbox))) race_tabs))
+	(if train_run (watch-leave (elem-get train_run +watch_run_mbox) train_mbox))
+	(each (lambda (entry)
+			(if (defq run_mbox (tab-live entry)) (watch-leave run_mbox (elem-get entry +watched_mbox))))
+		race_tabs))
 
 (defun train-watch (run)
 	;the training heard, run, :nil none: a mailbox of its own, so nothing
 	;of the last is heard, the last told to say no more
-	(if train_run (watch-leave (second train_run) train_mbox))
+	(if train_run (watch-leave (elem-get train_run +watch_run_mbox) train_mbox))
 	(setq train_run run train_mbox (mail-mbox) train_reader (watch-reader))
 	(elem-set select +select_train train_mbox)
-	(if run (watch-join (second run) train_mbox)))
+	(if run (watch-join (elem-get run +watch_run_mbox) train_mbox)))
 
 (defun record-load ()
 	;the record kept, heard again as the training said it, all shown: a file
 	;that says it is one, (record-save), each thing of it one of a kind kept
 	(when (and (defq f (file-stream +record_file)) (list? (defq file (tree-load f)))
-			(<= 2 (length file) 5) (eql (first file) +record_tag) (list? (defq kept (second file))))
+			(< +record_kept_things (length file) 6) (eql (elem-get file +record_kept_tag) +record_tag)
+			(list? (defq kept (elem-get file +record_kept_things))))
 		;where the window was, if it was kept
-		(and (> (length file) 2) (list? (third file)) (= (length (third file)) 4) (setq kept_bounds (third file)))
+		(and (> (length file) +record_kept_bounds) (list? (defq bounds (elem-get file +record_kept_bounds)))
+			(= (length bounds) 4) (setq kept_bounds bounds))
 		;the user's drivers' own: their bench and those deleted, hashes, the
 		;last of the file; a file of before has the races it kept before it,
 		;not heard, and one older still the races alone, no hashes
-		(when (and (> (length file) 3) (list? (defq own (last file))) (= (length own) 2)
+		(when (and (> (length file) +record_kept_own) (list? (defq own (last file))) (= (length own) 2)
 				(list? (first own)) (list? (second own)) (every (const str?) (second own)))
 			(bind '(b i) own)
 			(setq bench b bench_hashes (map (const driver-hash) b) ignored i))
@@ -1442,7 +1495,7 @@
 	;state
 	(def (defq page (Flow)) :flow_flags +flow_stack_fill)
 	(push race_tabs (list run page mbox reader state))
-	(. *stack* :add_tab (ifn text (cat " " (first run) " ")) page))
+	(. *stack* :add_tab (ifn text (cat " " (elem-get run +watch_run_name) " ")) page))
 
 (defun race-tab-remove (k)
 	; (race-tab-remove k)
@@ -1451,20 +1504,20 @@
 		((eql k race_shown) (setq race_shown :nil race_map :nil) (race-clear))
 		((and race_shown (> race_shown k)) (setq race_shown (dec race_shown))))
 	(setq race_tabs (erase race_tabs k (inc k)))
-	(. *stack* :remove_tab (+ k +race_tab_first)))
+	(. *stack* :remove_tab (+ k +page_races)))
 
 (defun tab-name (k text)
 	; (tab-name k text)
 	;race tab k's button saying other words, the bar laid out again
 	(defq bar (. *stack* :get_radio_bar))
-	(when (defq button (elem-get (. bar :children) (+ k +race_tab_first)))
+	(when (defq button (elem-get (. bar :children) (+ k +page_races)))
 		(. button :set_text text)
 		(.-> bar (:constrain :t) :dirty_all)))
 
 (defun tab-code (entry)
 	; (tab-code entry) -> :nil | str
 	;the code of a race tab's race
-	(if (and race_shown (eql entry (elem-get race_tabs race_shown))) race_code (last (elem-get entry 4))))
+	(if (and race_shown (eql entry (elem-get race_tabs race_shown))) race_code (last (elem-get entry +watched_state))))
 
 (defun races-ended-gone ()
 	;the ended tabs of races found again in a game taken out, the game's
@@ -1472,7 +1525,7 @@
 	(defq i (length race_tabs))
 	(while (> (setq i (dec i)) -1)
 		(defq entry (elem-get race_tabs i))
-		(and (not (second (first entry))) (find (tab-code entry) race_ended) (race-tab-remove i)))
+		(and (not (tab-live entry)) (find (tab-code entry) race_ended) (race-tab-remove i)))
 	(setq race_ended (list)))
 
 (defun race-thing (thing)
@@ -1488,7 +1541,7 @@
 	;tab's race, its state swapped in if it is not the one shown and drawn
 	;not; a Drive joined, all it said before in one bundle, its race begun
 	;again with it, and made whole if shown
-	(bind '(& & & reader state) entry)
+	(enum-bind +watched entry reader state)
 	(bind '(bundle things) (watch-read reader msg))
 	(defq shown (eql entry (if race_shown (elem-get race_tabs race_shown))) was (if shown :nil (race-state)))
 	(unless shown (race-state-set state))
@@ -1498,50 +1551,50 @@
 	(setq race_quiet :nil)
 	(cond
 		(shown (when bundle (race-views) (pictures-whole)))
-		(:t (elem-set entry 4 (race-state)) (race-state-set was)))
+		(:t (elem-set entry +watched_state (race-state)) (race-state-set was)))
 	(if (nempty? race_ended) (races-ended-gone)))
 
 (defun run-named (name)
 	; (run-named name) -> :nil | run
 	;the run of a name there is
-	(some (lambda (run) (if (eql (first run) name) run)) runs))
+	(some (# (if (eql (elem-get %0 +watch_run_name) name) %0)) runs))
 
 (defun same-run? (a b)
 	; (same-run? a b) -> :t | :nil
 	;two runs the same, by their mailboxes: one started again is another
-	(and a b (eql (second a) (second b))))
+	(and a b (eql (elem-get a +watch_run_mbox) (elem-get b +watch_run_mbox))))
 
 (defun races-show ()
 	;a tab each Drive that runs, made as it comes; one gone ended, kept and
 	;its tab so named, if its race has a code, else taken out, the last
 	;first so the places of the rest hold; too many, the oldest ended
 	;taken out
-	(defq races (filter (lambda ((name &ignore)) (nql name +training)) runs) i (length race_tabs))
+	(defq races (filter (# (nql (elem-get %0 +watch_run_name) +training)) runs) i (length race_tabs))
 	(while (> (setq i (dec i)) -1)
 		(defq entry (elem-get race_tabs i))
 		(bind '((name run_mbox) & mbox &ignore) entry)
-		(when (and run_mbox (notany (# (same-run? %0 (first entry))) races))
+		(when (and run_mbox (notany (# (same-run? %0 (elem-get entry +watched_run))) races))
 			(watch-leave run_mbox mbox)
 			(cond
 				((tab-code entry)
-					(elem-set entry 0 (list name :nil))
-					(elem-set entry 2 :nil)
-					(elem-set entry 3 :nil)
+					(elem-set entry +watched_run (list name :nil))
+					(elem-set entry +watched_mbox :nil)
+					(elem-set entry +watched_reader :nil)
 					(tab-name i (cat " " name ", ended ")))
 				((race-tab-remove i)))))
 	(each (lambda (run)
-			(unless (some (lambda ((r &ignore)) (same-run? r run)) race_tabs)
-				(race-tab-add run (mail-mbox) (watch-reader) (race-fresh))
-				(watch-join (second run) (third (last race_tabs)))))
+			(unless (some (lambda (entry) (same-run? (elem-get entry +watched_run) run)) race_tabs)
+				(race-tab-add run (defq mbox (mail-mbox)) (watch-reader) (race-fresh))
+				(watch-join (elem-get run +watch_run_mbox) mbox)))
 		races)
-	(while (and (> (length race_tabs) +races_most) (defq k (some (# (unless (second (first %0)) (!))) race_tabs)))
+	(while (and (> (length race_tabs) +races_most) (defq k (some (# (unless (tab-live %0) (!))) race_tabs)))
 		(race-tab-remove k))
 	(.-> *stack* :layout :dirty_all))
 
 (defun race-forget ()
 	;the race of the ended tab shown let go of, its tab
 	(when (defq k (race-tab?))
-		(unless (second (first (elem-get race_tabs k)))
+		(unless (tab-live (elem-get race_tabs k))
 			(race-tab-remove k))))
 
 (defun race-place (page)
@@ -1556,16 +1609,16 @@
 		(setq layout_t 0 layout_due :t)))
 
 (defun clear-tip ()
-	;the third button's tip, what it does on the tab shown: on an ended
+	;the clear button's tip, what it does on the tab shown: on an ended
 	;race's tab it lets that race go, on a race going nothing, else it
 	;clears the training's history
-	(def (third (. *main_toolbar* :children)) :tip_text (cond
+	(def (elem-get (. *main_toolbar* :children) (const (- +event_clear +event_start))) :tip_text (cond
 		((defq k (race-tab?))
-			(if (second (first (elem-get race_tabs k))) "nothing, the race goes on" "close this ended race"))
+			(if (tab-live (elem-get race_tabs k)) "nothing, the race goes on" "close this ended race"))
 		("clear the training's history"))))
 
 (defun status-show ()
-	;the run of the tab shown named at the window's foot, and the third
+	;the run of the tab shown named at the window's foot, and the clear
 	;button's tip, (clear-tip)
 	(clear-tip)
 	(. *run* :set_text (cond
@@ -1573,7 +1626,7 @@
 			(bind '((name run_mbox) &ignore) (elem-get race_tabs k))
 			(cat " " name (if run_mbox "" ", ended")))
 		((drivers-tab?) (cat " " peer_name))
-		(train_run (cat " " (first train_run)))
+		(train_run (cat " " (elem-get train_run +watch_run_name)))
 		((nempty? record) " no training going, its record")
 		(" no training"))))
 
@@ -1582,11 +1635,11 @@
 	;page and that Drive heard
 	(when (defq k (race-tab?))
 		(defq entry (elem-get race_tabs k))
-		(race-place (second entry))
+		(race-place (elem-get entry +watched_page))
 		;another race's state swapped in, the last's kept, all of it shown
 		(unless (eql k race_shown)
-			(if race_shown (elem-set (elem-get race_tabs race_shown) 4 (race-state)))
-			(race-state-set (elem-get entry 4))
+			(if race_shown (elem-set (elem-get race_tabs race_shown) +watched_state (race-state)))
+			(race-state-set (elem-get entry +watched_state))
 			(setq race_shown k)
 			(race-views)))
 	(if (drivers-tab?) (drivers-show))
@@ -1607,15 +1660,15 @@
 		;its first word lost, a node gone or the mesh split, joined again
 		;with a fresh mailbox and reader, so it says all again
 		((and train_run (watch-stalled? train_reader)) (train-watch train_run))
-		(train_run (watch-join (second train_run) train_mbox)))
+		(train_run (watch-join (elem-get train_run +watch_run_mbox) train_mbox)))
 	;each Drive told again, its lease renewed; one stalled so joined again
 	(each (lambda (entry)
 			(bind '((& run_mbox) & mbox reader &ignore) entry)
 			(when run_mbox
 				(when (watch-stalled? reader)
 					(watch-leave run_mbox mbox)
-					(elem-set entry 2 (setq mbox (mail-mbox)))
-					(elem-set entry 3 (watch-reader)))
+					(elem-set entry +watched_mbox (setq mbox (mail-mbox)))
+					(elem-set entry +watched_reader (watch-reader)))
 				(watch-join run_mbox mbox)))
 		race_tabs)
 	(races-show)
@@ -1624,9 +1677,9 @@
 	(unless tab_chosen
 		(cond
 			(train_run (setq tab_chosen :t))
-			((defq live (some (# (if (second (first %0)) (!))) race_tabs))
+			((defq live (some (# (if (tab-live %0) (!))) race_tabs))
 				(setq tab_chosen :t)
-				(. *stack* :show_tab (+ live +race_tab_first))
+				(. *stack* :show_tab (+ live +page_races))
 				(tab-shown))))
 	(status-show))
 
@@ -1668,7 +1721,7 @@
 	;tab's page as one is shown, (race-place)
 	(bind '(w h) (. *race_page* :pref_size))
 	(def *train_page* :min_width w :min_height h)
-	(. *stack* :remove_tab +race_tab_first)
+	(. *stack* :remove_tab +page_races)
 	(. *window* :connect +event_layout)
 	;the training's record kept, drawn before the window is first seen
 	(record-load)
@@ -1688,7 +1741,7 @@
 	(mail-timeout (elem-get select +select_timer) +frame_rate 0)
 	(while *running*
 		;the app's mailboxes, then each race's heard
-		(defq lives (filter (const third) race_tabs) boxes (cat select (map (const third) lives))
+		(defq lives (filter (# (elem-get %0 +watched_mbox)) race_tabs) boxes (cat select (map (# (elem-get %0 +watched_mbox)) lives))
 			msg (mail-read (elem-get boxes (defq idx (mail-select boxes)))))
 		(cond
 			((>= idx +select_size) (race-msg (elem-get lives (- idx +select_size)) msg))
@@ -1715,7 +1768,7 @@
 			;watched as it comes; asked to stop, whoever started it
 			;a tab shown
 			((= id +event_tab) (setq tab_chosen :t) (tab-shown))
-			((= id +event_start) (watch-start +training_task +training) (setq tab_chosen :t) (. *stack* :show_tab 0))
+			((= id +event_start) (watch-start +training_task +training) (setq tab_chosen :t) (. *stack* :show_tab +page_training))
 			((= id +event_stop) (watch-stop +training))
 			;the training asked to clear its history, kept with it
 			;the drivers: a row of the roster or of those offered picked, the
@@ -1737,7 +1790,7 @@
 					;the training's history cleared here at once, the charts
 					;empty, as its own clear says it, and a training going asked
 					;to clear its own too, its word of it when it comes the same
-					(:t (if train_run (watch-ask (second train_run) '(:clear)))
+					(:t (if train_run (watch-ask (elem-get train_run +watch_run_mbox) '(:clear)))
 						(record-add '(:cleared)) (train-heard '(:cleared)))))
 			;a drag of the window's size, many of these, the pictures made
 			;again once it holds

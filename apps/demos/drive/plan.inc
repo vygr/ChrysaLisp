@@ -9,11 +9,12 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./chunk.inc")
+(import "lib/race/plan.inc")
 
 ;a circuit's plan, (circuit-plan), as lib/race/plan.inc has it, and more,
 ;where its corner is, (x z), and as the map keeps it, its circuit's seed
-(enums +map_plan 0
-	(enum what width height layers lo seed))
+(enums +map_plan +race_plan_size
+	(enum lo seed))
 
 (defq
 	;how far out round the road's middle the plan goes, metres; its colours,

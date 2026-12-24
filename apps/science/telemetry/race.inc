@@ -4,7 +4,17 @@
 ;lib/motion; and how its times are written
 
 (import "lib/race/plan.inc")
+(import "lib/race/records.inc")
 (import "./draw.inc")
+
+;the map of a race, (map-make); the traces of a car, (traces-make); and a
+;sample of a car, what they are of
+(enums +car_map 0
+	(enum plan fit cars when dirty))
+(enums +car_traces 0
+	(enum stage width height speed brakes lane pace across zeros words dirty))
+(enums +car_sample 0
+	(enum ms kmh lane pace across braking))
 
 (defq
 	;the map's margin; a car's dot's rim, Drive's, and of the one looked
@@ -16,7 +26,10 @@
 	;the parts of the picture, speed, asks, across, and their colours
 	+trace_ms 60000 +trace_least 5000 +trace_keep 260 +trace_left 44.0 +trace_right 8.0 +trace_gap 6.0 +trace_top 22.0
 	+trace_speed 0xffffffff +trace_brake 0xffe04848 +trace_lane 0xff40d0d0 +trace_pace 0xffffb040
-	+trace_across 0xff90ff60 +trace_least_kmh 100 +trace_least_across 30)
+	+trace_across 0xff90ff60 +trace_least_kmh 100 +trace_least_across 30
+	;when each part of Drive's day begins, minutes past midnight, as
+	;(day-clock) of lib/gpu/day.inc has them
+	+dawn_from 300 +day_from 420 +dusk_from 1140 +night_from 1260)
 
 ;;;;;;;;;;;;
 ; times
@@ -51,7 +64,8 @@
 	;lib/gpu/day.inc's (day-clock): day 07:00 to 19:00, dusk to 21:00, night
 	;to 05:00, dawn to 07:00
 	(cat (digits (/ minutes 60) 2) ":" (digits (% minutes 60) 2) " "
-		(cond ((<= 420 minutes 1139) "day") ((<= 1140 minutes 1259) "dusk") ((<= 300 minutes 419) "dawn") ("night"))))
+		(cond ((< minutes +dawn_from) "night") ((< minutes +day_from) "dawn") ((< minutes +dusk_from) "day")
+			((< minutes +night_from) "dusk") ("night"))))
 
 (defun secs-words (ms)
 	; (secs-words ms) -> str
@@ -85,32 +99,32 @@
 	; (map-plan-draw race_map canvas)
 	;the plan on the grid of its back, drawn the once for a race and a size
 	(. canvas :fill 0)
-	(plan-draw canvas (first race_map) (second race_map))
+	(plan-draw canvas (elem-get race_map +car_map_plan) (elem-get race_map +car_map_fit))
 	(. canvas :swap +swap_write))
 
 (defun map-u (race_map now)
 	; (map-u race_map now) -> fixed
 	;how far the cars are from where they were to where they were said to
 	;be, 0.0 to 1.0
-	(defq dt (- now (elem-get race_map 3)))
+	(defq dt (- now (elem-get race_map +car_map_when)))
 	(if (>= dt +map_ease) 1.0 (/ (n2q (/ (* dt 1000) +map_ease)) 1000.0)))
 
 (defun map-cars (race_map cars)
 	; (map-cars race_map cars)
-	;each car to go to where a frame says it is, (place lap at x y ...),
-	;x y decimetres on the plan, from where it is now
-	(defq now (pii-time) u (map-u race_map now) olds (third race_map))
-	(elem-set race_map 2 (map (lambda (car)
-			(bind '(& & & x y &ignore) car)
-			(defq tx (/ (n2q x) 10.0) ty (/ (n2q y) 10.0))
+	;each car to go to where a frame says it is, a +racer, decimetres on
+	;the plan, from where it is now
+	(defq now (pii-time) u (map-u race_map now) olds (elem-get race_map +car_map_cars))
+	(elem-set race_map +car_map_cars (map (lambda (car)
+			(enum-bind +racer car x z)
+			(defq tx (/ (n2q x) 10.0) ty (/ (n2q z) 10.0))
 			(cond
 				((< (!) (length olds))
 					(bind '(x0 y0 x1 y1) (elem-get olds (!)))
 					(list (+ x0 (* (- x1 x0) u)) (+ y0 (* (- y1 y0) u)) tx ty))
 				((list tx ty tx ty))))
 		cars))
-	(elem-set race_map 3 now)
-	(elem-set race_map 4 :t))
+	(elem-set race_map +car_map_when now)
+	(elem-set race_map +car_map_dirty :t))
 
 (defun map-dots-draw (race_map canvas colours focus)
 	; (map-dots-draw race_map canvas colours focus) -> :t | :nil
@@ -119,9 +133,9 @@
 	;white as Drive's own car is; :t if it drew, so while any
 	;is on its way or something is new
 	(defq u (map-u race_map (pii-time)))
-	(when (or (elem-get race_map 4) (< u 1.0))
-		(elem-set race_map 4 :nil)
-		(bind '(& fit cars &ignore) race_map)
+	(when (or (elem-get race_map +car_map_dirty) (< u 1.0))
+		(elem-set race_map +car_map_dirty :nil)
+		(enum-bind +car_map race_map fit cars)
 		(. canvas :fill 0)
 		(defq dot (lambda (i)
 			(bind '(x0 y0 x1 y1) (elem-get cars i))
@@ -167,21 +181,21 @@
 
 (defun traces-set (traces samples)
 	; (traces-set traces samples)
-	;the traces of the last minute of samples, each (t kmh lane pace across
-	;braking), the newest at the right
+	;the traces of the last minute of samples, each a +car_sample, the newest at the right
 	(bind '(stage width height speed brakes lane pace across zeros words &ignore) traces)
-	(elem-set traces 10 :t)
+	(elem-set traces +car_traces_dirty :t)
 	(defq w (n2q width) h (n2q height) x0 +trace_left x1 (- w +trace_right)
 		;the strips, top and bottom of each
 		s0 +trace_top s1 (* h 0.45) a0 (+ s1 +trace_gap) a1 (* h 0.72) c0 (+ a1 +trace_gap) c1 (- h +trace_gap)
-		t_last (if (nempty? samples) (first (last samples)) 0)
+		t_last (if (nempty? samples) (elem-get (last samples) +car_sample_ms) 0)
 		most_kmh +trace_least_kmh most_across +trace_least_across
 		ps (path) pl (path) pp (path) pa (path) bs (list))
-	(each (lambda ((& kmh & & across &ignore))
+	(each (lambda (sample)
+			(enum-bind +car_sample sample kmh across)
 			(setq most_kmh (max most_kmh kmh) most_across (max most_across (abs across))))
 		samples)
 	;the width the last minute, or all of it since the start till then
-	(defq span (max +trace_least (min +trace_ms (- t_last (if (nempty? samples) (first (first samples)) 0))))
+	(defq span (max +trace_least (min +trace_ms (- t_last (if (nempty? samples) (elem-get (first samples) +car_sample_ms) 0))))
 		step (/ (- x1 x0) (n2q (/ span 250))))
 	(each (lambda ((t kmh l p across braking))
 			(defq x (- x1 (* (/ (n2q (- t_last t)) (n2q span)) (- x1 x0))))
@@ -203,6 +217,6 @@
 
 (defun traces-draw (traces canvas dt)
 	; (traces-draw traces canvas dt) -> :t | :nil
-	(when (elem-get traces 10)
-		(elem-set traces 10 :nil)
-		(stage-draw (first traces) canvas dt :t)))
+	(when (elem-get traces +car_traces_dirty)
+		(elem-set traces +car_traces_dirty :nil)
+		(stage-draw (elem-get traces +car_traces_stage) canvas dt :t)))
