@@ -1010,7 +1010,7 @@
 		low (party-low) sun_light (nums-scale (mixed +day_light +night_light dark) low)
 		sky_light (nums-add (nums-scale (mixed +day_sky +night_sky dark) low) (party-colour))
 		sun_size (+ (* eye_seen (const (n2d 1.7))) +double_3)
-		sun_lens (sun-lens eye_at sun sun_size +sun_deep +sun_texels) casts (list)
+		sun_lens (sun-lens-floor eye_at sun sun_size +sun_deep +sun_texels) casts (list)
 		dropping (= act +act_drop) gone (drop-gone)
 		;the room is that of the level most seen
 		theme (theme-seen dark)

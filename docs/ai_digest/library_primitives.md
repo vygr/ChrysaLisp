@@ -2637,7 +2637,7 @@ goes round, and stock shapes.
 	`:close`**: The map that is whole, the view it was drawn with, and its
 	render.
 
-*	**`sun-lens` / `sun-near-lens` / `sun-box?` / `sun-picture`**: The
+*	**`sun-lens` / `sun-lens-floor` / `sun-near-lens` / `sun-box?` / `sun-picture`**: The
 	sun's view of a square of the world, whether any of a box is in it,
 	so a draw into the map of what is not may be left out, and a blank
 	map. `sun-near-lens` is the view for `sun-box?` of a map that what is
@@ -2645,6 +2645,10 @@ goes round, and stock shapes.
 	it, one all further than its far face is not.
 
 	*	`(sun-lens centre way size deep texels) -> mat4`
+
+	*	`(sun-lens-floor centre way size deep texels) -> mat4` the same with
+		the map laid on the floor, y 0, for a flat world whose light goes
+		round all the time: the shade on it does not crawl
 
 	*	`(sun-near-lens lens) -> mat4`
 

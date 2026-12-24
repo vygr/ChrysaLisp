@@ -25,7 +25,9 @@
 (defq +sun_depth_file "lib/gpu/shaders/sun_depth.shader"
 	;how near straight up or down the light is, its across and up squared,
 	;for the map to be laid along the world's x
-	+sun_overhead (n2d 0.0001))
+	+sun_overhead (n2d 0.0001)
+	;how far a map laid on the floor is turned from the world's x, 27 degrees
+	+sun_floor_cos (cos (n2d 0.4712)) +sun_floor_sin (sin (n2d 0.4712)))
 
 (defun sun-lens (centre way size deep texels)
 	; (sun-lens centre way size deep texels) -> mat4
@@ -55,6 +57,29 @@
 	(doubles (* ax half) +double_0 (* az half) (neg (* ca half))
 		(* ux half) (* uy half) (* uz half) (neg (* cu half))
 		(/ fx deep) (/ fy deep) (/ fz deep) (- +double_1/2 (/ cf deep))
+		+double_0 +double_0 +double_0 +double_1))
+
+(defun sun-lens-floor (centre way size deep texels)
+	; (sun-lens-floor centre way size deep texels) -> mat4
+	;as (sun-lens), with the map laid on the floor of the world, y 0, and
+	;not across the light: whatever way the light is, a place of the floor is
+	;at the same part of the same pixel, so the shade on it of what is still
+	;does not crawl as the light goes round, where the pixels of the other
+	;turn with it, about the world's middle, and are half of one off from
+	;frame to frame some way from there. It is turned a little to the world's
+	;x and z, as a long edge along the pixels has steps that run down it. For
+	;a light well up, way y no less than a half or so: the lower it is the
+	;more a wall is drawn out on the map
+	(bind '(sx sy sz) way)
+	(bind '(cx cy cz) centre)
+	(defq c +sun_floor_cos s +sun_floor_sin kx (/ sx sy) kz (/ sz sy) half (/ +double_2 size) step (/ size (n2d texels))
+		;how far across and up the map a place is, for each y it is up
+		ay (neg (+ (* c kx) (* s kz))) uy (- (* c kz) (* s kx))
+		ca (* step (floor (/ (+ (* c cx) (* s cz)) step))) cu (* step (floor (/ (- (* s cx) (* c cz)) step)))
+		cf (neg (+ (* sx cx) (* sy cy) (* sz cz))))
+	(doubles (* c half) (* ay half) (* s half) (neg (* ca half))
+		(* s half) (* uy half) (neg (* c half)) (neg (* cu half))
+		(neg (/ sx deep)) (neg (/ sy deep)) (neg (/ sz deep)) (- +double_1/2 (/ cf deep))
 		+double_0 +double_0 +double_0 +double_1))
 
 (ffi "lib/math/lens_box" sun-box?)
@@ -155,6 +180,6 @@
 		this))
 
 ;module
-(export-symbols '(sun-lens sun-box? sun-near-lens sun-picture))
+(export-symbols '(sun-lens sun-lens-floor sun-box? sun-near-lens sun-picture))
 (export-classes '(Sun-map))
 (env-pop)

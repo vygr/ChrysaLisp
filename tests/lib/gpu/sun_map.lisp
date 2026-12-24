@@ -139,6 +139,27 @@
 		(list "leaning, its shadow's way in" sm_lean (sm-box 30 -40 -1 32 -38 1) :t)
 		(list "leaning, across past the edge" sm_lean (sm-box -1 -1 60 1 1 70) :nil)))
 
+;a map laid on the floor: a place of the floor is at the same part of a
+;pixel whatever way the light is, a place up from it is where the light
+;through it meets the floor, and as deep as (sun-lens) has it
+(defq sm_middle (doubles (const (n2d 7.3)) +double_0 (const (n2d 4.1))) +sm_size (n2d 13) +sm_deep (n2d 60) +sm_least (/ +double_1 (n2d 100000))
+	sm_ways (map (# (vec-norm (apply (const doubles) (map (const n2d) %0)))) '((0.6 0.8 0.0) (-0.3 0.8 0.5) (0.1 0.7 -0.6)))
+	sm_floor (lambda (way) (sun-lens-floor sm_middle way +sm_size +sm_deep 2048))
+	sm_at (lambda (lens p) (mat4x4-vec4-mul lens (cat p (doubles +double_1))))
+	sm_place (doubles (const (n2d 11.7)) +double_0 (const (n2d 2.9)))
+	sm_near? (# (< (abs (- %0 %1)) +sm_least)))
+(assert-true "a floor's place is the same on its map in any light" (progn
+	(defq at (sm_at (sm_floor (first sm_ways)) sm_place))
+	(every (# (defq by (sm_at (sm_floor %0) sm_place)) (and (sm_near? (first at) (first by)) (sm_near? (second at) (second by)))) sm_ways)))
+(assert-true "a place in the light's way to another is over it on the map, and nearer the light" (every (lambda (way)
+		(defq lens (sm_floor way) at (sm_at lens sm_place) by (sm_at lens (nums-add sm_place (nums-scale way +double_2))))
+		(and (sm_near? (first at) (first by)) (sm_near? (second at) (second by)) (< (third by) (third at))))
+	sm_ways))
+(assert-true "it is as deep as across the light" (every (lambda (way)
+		(defq by (sm_at (sun-lens sm_middle way +sm_size +sm_deep 2048) sm_place))
+		(sm_near? (third by) (third (sm_at (sm_floor way) sm_place))))
+	sm_ways))
+
 ;boxes at random, against the eight corners of each through the lens: in
 ;it unless all of them are past the one side
 (defun sm-rand (most) (- (/ (n2d (random 200001)) (/ (const (n2d 100000)) most)) most))
