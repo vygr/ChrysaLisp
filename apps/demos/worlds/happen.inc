@@ -43,10 +43,11 @@
 ;sparks for that; a gate opened, and one that is shut knocked on;
 ;and a level with too few switches begun; a help earned, and a try lost by
 ;one who has not asked for any; and a wall of sheet metal, a hedge, a
-;wall of brick, one of enamel, one of granite, one of sand, one of rubber and one of ice knocked on
+;wall of brick, one of enamel, one of granite, one of sand, one of rubber and one of ice
+;knocked on; and a cell of glue gone into
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -104,7 +105,8 @@
 	("" "" ((rock 0.8 1.0) (thud 0.35 2.0 0.0 0.0 0.14)))
 	("" "" ((pat 0.8 1.0)))
 	("" "" ((boing 0.7 1.0)))
-	("" "" ((chime 0.55 1.0) (thud 0.25 2.4 0.0 0.0 0.1)))))
+	("" "" ((chime 0.55 1.0) (thud 0.25 2.4 0.0 0.0 0.1)))
+	("GLUE" "it lets you by, but takes the run out of you" ((squelch 0.6 1.0)))))
 
 ;module
 (env-push)
@@ -114,7 +116,7 @@
 		(ping "sonar/ping") (phase "energy/small_energy_3") (shimmer "energy/small_energy_5") (buzz "energy/shield_hit")
 		(zap "weapons/zap") (step "mechs/step_1") (ring "rolls/steel") (grit "rolls/gravel") (setts "rolls/brick") (tiles "rolls/tile") (tick "rolls/joint") (clink "knocks/china")
 		(slabs "rolls/flags") (rock "knocks/granite") (sift "rolls/sand") (pat "knocks/sand")
-		(damp "rolls/tarmac") (splash "rolls/splash") (rain "rolls/rain") (boing "knocks/rubber") (creak "rolls/snow") (chime "knocks/ice")
+		(damp "rolls/tarmac") (splash "rolls/splash") (rain "rolls/rain") (boing "knocks/rubber") (creak "rolls/snow") (chime "knocks/ice") (squelch "rolls/glue")
 		(block "knocks/wood") (sheet "knocks/tin") (stone "knocks/brick") (leaves "knocks/leaves") (barrier "knocks/barrier")
 		(slide "doors/slide") (smash "doors/break") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
 	happen_sounds :nil
@@ -198,17 +200,23 @@
 		(sfx-play (. happen_sounds :find (elem-get row +rolled_joint)) :volume (* (n2d (elem-get row +rolled_knock)) (min +double_1 (+ +double_1/4 speed)))
 			:pitch (+ (const (n2d 0.93)) (/ (n2d (random 140)) (const (n2d 1000)))) :pan pan)))
 
+(defun happen-around (floor)
+	; (happen-around floor)
+	;what is heard all the time where a +floor is, if anything, the rain:
+	;said each frame, of what is seen, not of where the ball is
+	(when happen_sounds
+		(defq row (elem-get *floors* floor) always (if (> (length row) +rolled_always) (elem-get row +rolled_always)))
+		(cond
+			(always (setq happen_always :t happen_round (sfx-hold happen_round (. happen_sounds :find always) :volume (n2d (elem-get row +rolled_always_loud)))))
+			(happen_always (sfx-release happen_round 0.2) (setq happen_always :nil)))))
+
 (defun happen-roll (floor speed blown pan &optional at)
 	; (happen-roll floor speed blown pan [at])
 	;the ball rolling on a +floor at such a speed, of its most, 0 for not at
 	;all, and is it in a wind: said each frame, as it changes, and where it
 	;is, for the joints there are in it
 	(when happen_sounds
-		(defq row (elem-get *floors* floor) always (if (> (length row) +rolled_always) (elem-get row +rolled_always)))
-		(bind '(sound most low high &ignore) row)
-		(cond
-			(always (setq happen_always :t happen_round (sfx-hold happen_round (. happen_sounds :find always) :volume (n2d (elem-get row +rolled_always_loud)))))
-			(happen_always (sfx-release happen_round 0.5) (setq happen_always :nil)))
+		(bind '(sound most low high &ignore) (elem-get *floors* floor))
 		(defq roar (. happen_sounds :find 'roar) loud (* (n2d most) (min +double_1 speed)))
 		(cond
 			((> loud (const (n2d 0.01)))
@@ -226,6 +234,6 @@
 	(if (nempty? title) (list title words)))
 
 ;module
-(export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-pool? happen-joint? happen-roll happen-told
+(export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-pool? happen-joint? happen-around happen-roll happen-told
 	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked happen_piece happen_round happen_always))
 (env-pop)

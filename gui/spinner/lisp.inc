@@ -27,7 +27,8 @@
 
 	(defmethod :layout ()
 		; (. spinner :layout) -> spinner
-		(set (get :value_label this) :text (str (get :value this)))
+		;the value may have been set from outside, and be longer
+		(. (get :value_label this) :set_text (str (get :value this)))
 		(.super this :layout))
 
 	(defmethod :action (event)

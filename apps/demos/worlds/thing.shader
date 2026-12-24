@@ -3,9 +3,11 @@
 ; ./level_vertex.shader: a low disc for each, its edge brass, its face its
 ; sign, lit of itself so it is seen in any light. What ends a try is red
 ; and nothing else is, in every theme; the two ends of a jump are of one
-; colour, and so are a gate and its key, with as many marks on each.
+; colour, and so are a gate and its key, with as many marks on each. Glue is
+; no disc but a pool, and strings of it hang on to the ball.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/noise.shader")
 (import "./theme.shader")
 
 ;what every shader of a level is given, ./look.inc's: the way to the light,
@@ -25,7 +27,9 @@
 (definput :vec3 colour)
 (definput :float turn bright seconds)
 
-(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0
+(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0 sign_glue 12.0
+	;how wide a pool of glue may be, ./look.inc's +look_glue
+	glue_wide 0.48
 	brass (vec3 0.75 0.56 0.27) face (vec3 0.06 0.06 0.075))
 
 ;1 on a shape of distance d, 0 off it
@@ -41,6 +45,11 @@
 (defun arrow :float (:vec2 p)
 	(defq x (abs (:x p)) y (:y p))
 	(min (max (* 0.72 (- x (* 0.92 (+ y 0.68)))) (+ y 0.08)) (max (- x 0.17) (max (- -0.12 y) (- y 0.62)))))
+
+;a string of gum from a to b, thinner towards the middle the longer it is
+(defun strand :float (:vec2 p a b)
+	(defq to (- b a) long (dot to to) k (clamp (/ (dot (- p a) to) (max long 0.001)) 0.0 1.0) wide (- 0.07 (* 0.2 k (- 1.0 k) (min 1.0 long))))
+	(- 1.0 (ease (- wide 0.02) (+ wide 0.02) (length (- p (+ a (* to k)))))))
 
 (defun signed :float (:vec2 p)
 	(defq r (length p) out 0.0)
@@ -95,11 +104,24 @@
 	(* (- 1.0 (ease 0.018 0.032 off)) (- 1.0 (ease 0.34 0.38 part))))
 
 (defun main :vec4 (:vec2 frag)
-	(when (> sign (+ sign_help 0.5))
+	(when (> sign (+ sign_glue 0.5))
 		(defq gn (normalize facing) bar (barred)
 			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky_light
 				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
 		(return (vec4 (min (+ (* gate (- 1.0 bar)) (* colour lit_up bright (+ (* bar (+ 0.9 (* 0.1 (sin (* seconds 3.0))))) 0.12))) (vec3 1.0)) cover)))
+	(when (> sign (- sign_glue 0.5))
+		;a pool of gum, thick, bubbles in it, and strings from places round it
+		;to the ball, thin half way, out past its edge as the ball goes
+		(defq p (:xz local) to (/ (- (:xz ball) (- (:xz place) (* glue_wide p))) glue_wide) r (length p) round (atan2 (:y p) (:x p))
+			edge (+ 0.66 (* 0.07 (sin (+ 0.6 (* 3.0 round)))) (* 0.045 (sin (+ 2.0 (* 5.0 round)))) (* 0.02 (sin (+ (* 9.0 round) (* 1.3 seconds)))))
+			pool (- 1.0 (ease 0.0 0.04 (- r edge))) thick (clamp (* 3.0 (- edge r)) 0.0 1.0)
+			cell (* 4.0 p) i (floor cell) off (- cell i (vec2 0.5)) bubble (* pool (if (> (lattice2 (+ i (vec2 41.0 17.0))) 0.72) 1.0 0.0) (- 1.0 (ease 0.16 0.24 (length off))))
+			string (* (if (> (:w ball) 0.0) (- 1.0 (ease 1.15 1.3 (length to))) 0.0)
+				(max (strand p (vec2 0.5 0.1) to) (max (strand p (vec2 0.1 0.52) to) (max (strand p (vec2 -0.45 0.3) to) (max (strand p (vec2 -0.4 -0.35) to) (strand p (vec2 0.2 -0.5) to))))))
+			gn (normalize (+ (normalize facing) (vec3 (+ (* 0.9 (- 1.0 thick) (:x p)) (* bubble 1.6 (:x off)) (* 0.3 string)) 0.0 (+ (* 0.9 (- 1.0 thick) (:y p)) (* bubble 1.6 (:y off))))))
+			tint (* colour (+ 0.55 (* 0.3 thick) (* 0.35 string) (* 0.25 bubble))))
+		(return (vec4 (min (* lit_up (+ (lit tint gn (normalize (- eye place)) sun sun_light sky_light
+			(sun-part sun_at gn sun sun_on sun_texels sun_bias) (:y skin) 0.9 70.0) (* 0.1 colour))) (vec3 1.0)) (* cover (max pool string)))))
 	(defq n (normalize facing) p (:xz local) r (length p) spun (if (> sign (- sign_key 0.5)) 0.0 turn) c (cos spun) s (sin spun)
 		q (vec2 (+ (* c (:x p)) (* s (:y p))) (- (* c (:y p)) (* s (:x p))))
 		rim (ease 0.84 0.86 r) mark (* (signed q) (- 1.0 rim))

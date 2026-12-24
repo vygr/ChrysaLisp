@@ -40,6 +40,7 @@
 	(enum-bind +board board w h start hole walls items flips)
 	(defq cell start world (elem-get board +board_world) speed 0 heavy 0 open 0 counted (> flips 0) last_way -1 wrong :nil
 		on-cell (lambda (at) (some (# (if (= (elem-get %0 +item_cell) at) %0)) items))
+		glued (# (and (defq item (on-cell %0)) (= (first item) +trick_glue) (/= 0 (logand (elem-get item +item_world) world))))
 		blown (lambda (at way) (and (defq item (on-cell at)) (= (first item) +trick_wind) (= (elem-get item +item_world) world)
 			(= (% (+ (elem-get item +item_way) 2) 4) way)))
 		come (lambda ()
@@ -72,10 +73,10 @@
 						(defq from (on-cell cell) thrown (and from (= (first from) +trick_wind) (/= 0 (logand (elem-get from +item_world) world)) (= (elem-get from +item_way) step)))
 						(if (/= 0 (logand world (elem-get walls (+ (* to 4) step)))) (setq wrong "a wall past a gap"))
 						(unless thrown
-							(if (or (= speed 0) (/= last_way step) (blown cell step)) (setq wrong "a gap"))
+							(if (or (= speed 0) (/= last_way step) (blown cell step) (glued cell)) (setq wrong "a gap"))
 							(-- speed))
 						(setq to (+ to by)))
-					(setq cell to last_way (if (blown to step) -1 step))
+					(setq cell to last_way (if (or (blown to step) (glued to)) -1 step))
 					(come))))
 		route)
 	(cond (wrong) ((= cell hole) :t) ("not in the hole")))

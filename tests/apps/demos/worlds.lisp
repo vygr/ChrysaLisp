@@ -22,6 +22,17 @@
 (defq ws_gap (board-item +trick_gap 3 +side_both) ws_speed (board-item +trick_speed 1 +side_dark :nil 1)
 	ws_leap (ws-board 6 1 0 5 (list ws_speed ws_gap) 0) ws_blown (ws-board 6 1 0 5 (list ws_speed ws_gap (board-item +trick_wind 2 +side_dark +go_west)) 0))
 (assert-eq "a gap with no speed" "-" (ws-steps (ws-board 6 1 0 5 (list ws_gap) 0)))
+(defq ws_glued (# (ws-board 6 1 0 5 (list ws_speed ws_gap (board-item +trick_glue 2 %0)) 0)))
+(assert-eq "glue before a gap is no place for a run" "-" (ws-steps (ws_glued +side_both)))
+(assert-eq "in the one world only, it is made in the other" "ExEEE" (ws-steps (ws_glued +side_light)))
+(assert-eq "glue lets a ball by" "EEEE" (ws-steps (ws-board 5 1 0 4 (list (board-item +trick_glue 2 +side_both)) 0)))
+(assert-true "at a crawl" (progn
+	;how many steps a tilt takes to go two cells, with and without
+	(defq took (lambda (items)
+		(defq try (Roll (ws-board 5 1 0 4 items 0) (first *feels*)) n 0)
+		(while (< (first (. try :place)) (const (n2d 2.5))) (++ n) (. try :step +roll_dt +double_1 +double_0))
+		n))
+	(> (took (list (board-item +trick_glue 1 +side_light))) (* 2 (took '())))))
 (assert-eq "a wind against it is gone through" "EEEE" (ws-steps (ws-board 5 1 0 4 (list (board-item +trick_wind 2 +side_light +go_west)) 0)))
 (assert-eq "speed taken in the dark" 5 (length (ws-steps ws_leap)))
 (assert-eq "a wind against the run in the dark, so back to the light for it" 6 (length (ws-steps ws_blown)))

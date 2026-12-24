@@ -59,6 +59,9 @@
 	;other way near all of that, so it is got by at a crawl; and how long a
 	;switch is before the next
 	+roll_wind (n2d 2.4) +roll_against (n2d 0.9) +roll_switch (n2d 0.8)
+	;how far from the middle of its cell glue goes, and the share of its
+	;speed a ball in it loses a second, over what it does anyway
+	+roll_glue (n2d 0.4) +roll_stuck (n2d 8)
 	;how near a weak wall a heavy ball goes through it, and how far off it
 	;stands again
 	+roll_touch (n2d 0.32) +roll_clear (n2d 0.6)
@@ -158,8 +161,8 @@
 		;gap from there
 		:thrown :nil
 		;the hardest knock since it was last asked, (:knocked), and is it in
-		;a wind
-		:knock :nil :blown :nil
+		;a wind, or in glue
+		:knock :nil :blown :nil :glued :nil
 		:ball (. physics :add :ball place (list :sphere +ball_radius) :type +type_ball :mask (roll-meets (ifn world (elem-get board +board_world))) :vel vel :bounce +roll_bounce :drag drag))
 
 	(defmethod :place () (get :place this))
@@ -179,6 +182,7 @@
 	(defmethod :ready? () (<= (get :rest this) +double_0))
 
 	(defmethod :blown? () (get :blown this))
+	(defmethod :glued? () (get :glued this))
 	(defmethod :aloft? () (get :aloft this))
 
 	(defmethod :knocked ()
@@ -274,7 +278,7 @@
 		; (. roll :due?) -> :t | :nil
 		;is there a thing under the ball that it has not had yet
 		(defq cell (. this :cell) item (elem-get (get :on this) cell))
-		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
+		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
 
 	(defmethod :danger? ()
 		; (. roll :danger?) -> :t | :nil
@@ -325,7 +329,8 @@
 	(defmethod :lean (lean_x lean_z)
 		; (. roll :lean lean_x lean_z)
 		;the pull of a tilt, each way -1 to 1, and of a wind the ball is in:
-		;faster along it, and slower against it, with no boost
+		;faster along it, and slower against it, with no boost; and glue holds
+		;it back whichever way it goes, with none either
 		(defq far (max +double_1 (sqrt (+ (* lean_x lean_x) (* lean_z lean_z)))) pull (/ (get :pull this) far)
 			ax (* lean_x pull) az (* lean_z pull) vel (get :vel this) item (elem-get (get :on this) (. this :cell))
 			boost (if (> (get :fast this) +double_0) +roll_boost +double_1) push +double_0 wx push wz push)
@@ -347,6 +352,9 @@
 		(unless (and item (= (first item) +trick_gap))
 			(set this :thrown (play-throws? (first (get :board this)) (get :on this) (. this :cell) (. this :world)))
 			(set this :slowed (< (+ (* (first vel) wx) (* (third vel) wz)) +double_0)))
+		(set this :glued (and (play-glued? (get :on this) (. this :cell) (. this :world))
+			(< (roll-far (get :place this) (roll-at (first (get :board this)) (. this :cell))) +roll_glue)))
+		(if (get :glued this) (setq boost +double_1 ax (- ax (* +roll_stuck (first vel))) az (- az (* +roll_stuck (third vel)))))
 		(setq ax (+ (* ax boost) (* wx push)) az (+ (* az boost) (* wz push)))
 		(. (. (get :physics this) :mover) :set (get :ball this) :accel (doubles ax +double_0 az)))
 

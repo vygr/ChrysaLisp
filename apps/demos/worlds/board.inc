@@ -49,7 +49,7 @@
 	(enum wind)
 	(group power
 		(enum speed heavy))
-	(enum jump fill drain key help))
+	(enum jump fill drain key help glue))
 ;a thing of a level: what, a +trick, on which cell, in which world, the way
 ;a wind goes or which gate a key is of, how many uses a power has, and the cell and the world a jump
 ;sends to
@@ -181,15 +181,16 @@
 	;nothing to a state of play, so no way through needs one
 	+said_helped)
 
-;every trick, a +rule each, in the order of +trick. A gap, a wind and a weak
-;wall do nothing as they are come to: they are how the ball may go
+;every trick, a +rule each, in the order of +trick. A gap, a wind, glue and a
+;weak wall do nothing as they are come to: they are how the ball may go
 (defq *tricks* (list
 	(list " " (const take-nothing)) (list "%" (const take-end))
 	(list "t" (const take-end)) (list "e" (const take-end))
 	(list "w" (const take-nothing))
 	(list "s" (const take-power)) (list "h" (const take-power))
 	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))
-	(list "k" (const take-key)) (list "a" (const take-help))))
+	(list "k" (const take-key)) (list "a" (const take-help))
+	(list "g" (const take-nothing))))
 
 (defun board-on (board)
 	; (board-on board) -> (:nil | item ...)
@@ -211,6 +212,12 @@
 	(and (defq item (elem-get on cell)) (= (first item) +trick_wind) (bits? (elem-get item +item_world) world)
 		(defq next (elem-get on (cell-by w (elem-get item +item_way) cell))) (= (first next) +trick_gap)
 		(elem-get item +item_way)))
+
+(defun play-glued? (on cell world)
+	; (play-glued? on cell world) -> :t | :nil
+	;is there glue on a cell in that world: it lets a ball by, slowly, with
+	;no run left in it
+	(and (defq item (elem-get on cell)) (= (first item) +trick_glue) (bits? (elem-get item +item_world) world)))
 
 (defun play-spared? (on play)
 	; (play-spared? on play) -> :t | :nil

@@ -101,8 +101,8 @@
 	; (solve-to-cell play cell way) -> :nil | num
 	;the state of the ball gone on to a cell that way
 	(unless (solve-gap cell)
-		;come to against a wind it has no run
-		(solve-arrive (elem-set (cat play) +play_cell cell) (if (solve-blown cell way (second play)) +go_flip way))))
+		;come to against a wind, or in glue, it has no run
+		(solve-arrive (elem-set (cat play) +play_cell cell) (if (or (solve-blown cell way (second play)) (play-glued? on cell (second play))) +go_flip way))))
 
 (defun solve-roll (play going way)
 	; (solve-roll play going way) -> :nil | num
@@ -114,9 +114,10 @@
 		(cond
 			((not (solve-gap to)) (solve-to-cell play to way))
 			((wall-stops? walls to way (second play) open) :nil)
-			;over a gap, thrown, or at a run with no wind against it, to the cell past it
+			;over a gap, thrown, or at a run with no wind against it nor glue
+			;under it, to the cell past it
 			((eql way (play-throws? w on cell (second play))) (solve-to-cell play (cell-by w way to) way))
-			((and (= going way) (not (solve-blown cell way (second play))) (> (elem-get play (play-power +trick_speed)) 0))
+			((and (= going way) (not (solve-blown cell way (second play))) (not (play-glued? on cell (second play))) (> (elem-get play (play-power +trick_speed)) 0))
 				(solve-to-cell (solve-spend play (play-power +trick_speed)) (cell-by w way to) way)))))
 
 (defun solve-flip (play going)
@@ -235,7 +236,7 @@
 	(setd seek 0)
 	(ifn (unless had
 			(when (defq item (play-item (board-on board) play) route (solve-left board play seek))
-				(if (or (not item) (= (first item) +trick_wind) (<= +trick_gap (first item) +trick_deadly_last)) route
+				(if (or (not item) (= (first item) +trick_wind) (= (first item) +trick_glue) (<= +trick_gap (first item) +trick_deadly_last)) route
 					(cat (list +go_here) route))))
 		(solve-left board play (+ seek +seek_had))))
 

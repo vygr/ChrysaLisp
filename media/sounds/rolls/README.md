@@ -37,6 +37,9 @@
 	creaks, each a run of tiny grains that let go one after another 200 to
 	330 times a second, sliding up or down, and a dull crump under it.
 
+*	`glue.wav`: the ball gone into a pool of glue, made so too: thirty wet
+	pops, each sinking in pitch as it is let go, and a low suck under them.
+
 *	`gravel.wav`: the same ball on gravel, for Worlds' garden, three seconds
 	with no seam, made of pieces of `../impacts/crunch_1.wav` to
 	`crunch_7.wav`, rock on rock, "Impacts 01" by aglinder (Freesound), via

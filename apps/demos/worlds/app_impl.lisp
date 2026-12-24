@@ -181,7 +181,7 @@
 	;bursts there have been, and since when the last, and has a key been
 	;pressed to go on
 	party :nil bursts 0 burst_for +double_10 skipped :nil
-	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil landed :nil)
+	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil landed :nil)
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Worlds" (+sym_close +sym_max +sym_min) +event_close)
@@ -235,7 +235,7 @@
 	;a try at the level begun: its number, so an answer to the last is
 	;known, and the bot that plays it, if one does
 	(setq try_num (inc try_num) asked "" asking :nil behind +double_0 bot :nil helping :nil on_cell -1 off_cell -1
-		was_world (. (try-of level) :world) was_fast :nil was_heavy :nil was_aloft :nil landed :nil)
+		was_world (. (try-of level) :world) was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil landed :nil)
 	(and route (= mode +mode_auto) (setq bot (Bot (board-of level) (try-of level) route +bot_rough))))
 
 (defun fade-to (dark long)
@@ -316,6 +316,17 @@
 	; (theme-now) -> theme
 	;the look of the world the ball is in
 	(look-theme level (= (. (try-of level) :world) +side_dark)))
+
+(defun drop-gone ()
+	; (drop-gone) -> 0 to 1
+	;how far the level the ball drops out of is gone from view
+	(if (= act +act_drop) (eased (/ (- act_for +fall_eye) +fall_fade)) +double_0))
+
+(defun theme-seen (dark)
+	; (theme-seen dark) -> theme
+	;the look most seen, the ball's level's, dark how much of its dark world
+	;is, or that of the next once that is
+	(if (and next_level (> (drop-gone) +double_1/2)) (look-theme next_level (= begun_world +side_dark)) (look-theme level (> dark +double_1/2))))
 
 (defun level-at (i)
 	; (level-at i) -> level
@@ -546,11 +557,12 @@
 	(and aloft (not was_aloft) (happened +hap_leap))
 	(and was_aloft (not aloft) (happened +hap_land))
 	(if (. try :blown?) (happened-told +hap_wind))
+	(and (. try :glued?) (not was_glued) (happened +hap_glue))
 	(if (. try :spared?) (happened-told +hap_spared))
 	(if (switches-left) (happened-told +hap_few))
 	(when (defq knock (. try :knocked))
 		(happened-told (happen-knock (first knock) (second knock) (side-of) (elem-get (theme-now) +theme_knock))))
-	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft))
+	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft was_glued (. try :glued?)))
 
 (defun help-on ()
 	; (help-on)
@@ -947,9 +959,9 @@
 		sky_light (nums-add (nums-scale (mixed +day_sky +night_sky dark) low) (party-colour))
 		sun_size (+ (* eye_seen (const (n2d 1.7))) +double_3)
 		sun_lens (sun-lens eye_at sun sun_size +sun_deep +sun_texels) casts (list)
-		dropping (= act +act_drop) gone (if dropping (eased (/ (- act_for +fall_eye) +fall_fade)) +double_0)
+		dropping (= act +act_drop) gone (drop-gone)
 		;the room is that of the level most seen
-		theme (if (and next_level (> gone +double_1/2)) (look-theme next_level (= begun_world +side_dark)) (look-theme level (> dark +double_1/2)))
+		theme (theme-seen dark)
 		;the light's map is a pass, and only the GPU draws those. What shades
 		;is one world or the other, one level or the next: what changes does
 		;so half way, when there is no shade, so none is seen to come or go
@@ -1032,6 +1044,7 @@
 				(unless waited (act-on dt) (level-ahead)))
 			(when level
 				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
+				(happen-around (elem-get (theme-seen dark_to) +theme_floor))
 				(happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of) (. try :place)))
 			(and level (not (hold-up?)) (draw-frame dt))
 			(setq given start frame_took (- (pii-time) start)))))

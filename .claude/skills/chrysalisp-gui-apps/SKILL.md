@@ -1017,6 +1017,17 @@ Key points:
 	time, each with its own eases, gaps and lead, and every late frame was a
 	click: where an app is doing that, the host is missing something.
 
+*	**A sound made by numbers that goes on is made of taps, never of noise.**
+	Filtered noise held as a loop, however it is coloured, is heard as wind
+	or running water, and more so as its pitch goes up with speed: Worlds'
+	gravel, tiles and flags were each made so once and each was wrong. A
+	roll is many small hits, no two as hard, each ringing what is under it,
+	with gaps; rain is drops and bubbles, a creak grains let go in a run. How
+	rough one is can be measured before anybody hears it, how much its
+	loudness changes from one 6ms to the next, of its mean: noise is 0.13,
+	what is heard as rolling 0.5 and up. A sound of joints is a loop without
+	them and one tick played as each is gone over.
+
 *	**A shot to be seen, not felt, misses in front.** An enemy's aim is at a
 	place on the line straight out from the player's view, most of them near,
 	and its barrel is turned to that very place before it fires: a shot off the

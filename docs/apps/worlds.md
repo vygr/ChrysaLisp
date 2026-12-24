@@ -2,17 +2,19 @@
 
 `Worlds`, in the demos, is a ball in a wooden box. Tilt the box, roll the
 ball through the maze to the hole, and drop to the next level. A stack is ten
-levels. The hole is in both worlds, and the ball comes to the next level in the one
-it went down in. As it falls that level is seen, all of it, then all of its
-other world, and then the view goes back to the ball.
+levels. The hole is in both worlds, and the ball comes to the next level in
+the one it went down in. As it falls that level is seen, all of it, then all
+of its other world, and then the view goes back to the ball.
 
 For a new player, experience 0, the first level is a wooden box and no more.
 Any other may be the steel drawer of a tool chest, worn and gone to rust, a
 garden of gravel and clipped hedges, a yard of brick, a kitchen floor of
-black and white tiles, worn flags in a ring of standing stones, a beach with walls of sand, a rainy day with puddles
-to splash through, or the far north with walls of ice, and more often than not its two worlds are not of the one stuff: wood in the light and steel in the
-dark, or any other two. The ball sounds as what it is rolling on, and as what
-it knocks against.
+black and white tiles, worn flags in a ring of standing stones, a beach with
+walls of sand, a rainy day with puddles to splash through, or the far north
+with walls of ice. More often than not its two worlds are not of the one
+stuff: wood in the light and steel in the dark, or any other two. The ball
+sounds as what it is rolling on, and as what it knocks against. It is slower
+on gravel and on sand, and slides on snow and in the wet.
 
 This page gives the rest away. The game itself has no manual: the first time
 a thing happens to you it says what it was.
@@ -96,6 +98,7 @@ two are the same.
 | a weight | click, and it is on till you roll through a cracked wall |
 | a key | the gate of its colour is open, in both worlds |
 | a spiral | to another cell, to the other world, or both. A small one marks where it sends to; if a whole one of its colour is there, that sends back |
+| a pink pool | glue: it lets you by at a crawl, and there is no run left in you at a pit |
 | a glass | five seconds more of help |
 | plus, minus | from the seventh level on the switches run out, and there are too few to begin with: all of them again, or one less |
 
