@@ -24,7 +24,7 @@
 (defq ;how high a wall is and a post, half how thick a post is, and how much
 	;is taken off the top's edges
 	;a globe's flakes, how many to a cell, and the corners of one, two triangles
-	+shape_flakes 16 *shape_square* (map (# (map (const n2d) %0)) '((-1 -1) (1 -1) (1 1) (-1 -1) (1 1) (-1 1)))
+	+shape_flakes 16 +shape_spill (n2d 0.45) *shape_square* (map (# (map (const n2d) %0)) '((-1 -1) (1 -1) (1 1) (-1 -1) (1 1) (-1 1)))
 	+shape_wall +double_1/2 +shape_post (n2d 0.53) +shape_post_half (n2d 0.085) +shape_bevel (n2d 0.022)
 	;the frame, how high, how wide, and the ground it stands on, how far down
 	;and how far it goes
@@ -290,6 +290,37 @@
 						(each (lambda ((u v)) (shape-flake x soon z u v high round big)) *shape_square*))))
 			'() 0 (* w h)))))
 
+(defun shape-spilt (across line from to)
+	; (shape-spilt across line from to)
+	;the floor by a straight of walls, (shape-spill), to +shape_spill off it:
+	;each corner so far to a side of it, so far along it, and how long it is
+	(defq long (n2d (- to from)) l (n2d line))
+	(each (lambda ((u v))
+			(defq side (* u +shape_spill) at (if (< v +double_0) (neg +shape_spill) (+ long +shape_spill)) by (+ l side) on (+ (n2d from) at))
+			(push out (if across on by) (const (n2d 0.004)) (if across by on) +double_0 +double_1 +double_0 side at long))
+		*shape_square*))
+
+(defun shape-spill (board world)
+	; (shape-spill board world) -> floats
+	;where the light of walls that glow falls, ./spill.shader's, those there
+	;are in a world, but for steel, the weak and gates: one piece for each
+	;straight of them, so there is no more of it where one goes on from another
+	(enum-bind +board board w h start hole walls)
+	(shape-out (lambda ()
+		(each (lambda (way across lines steps)
+				(defq line 1)
+				(while (< line lines)
+					(defq step 0 from :nil)
+					(while (<= step steps)
+						(defq val (if (< step steps) (wall-at walls (if across (+ (* line w) step) (+ (* step w) line)) way) 0)
+							there (and (bits? val world) (not (bits? val +side_weak)) (not (bits? val +side_steel)) (< val +side_gate_a)))
+						(cond
+							((and there (not from)) (setq from step))
+							((and from (not there)) (shape-spilt across line from step) (setq from :nil)))
+						(++ step))
+					(++ line)))
+			(list +go_north +go_west) '(:t :nil) (list h w) (list w h)))))
+
 (defun shape-water (board world)
 	; (shape-water board world) -> floats
 	;the top of the water of a level in one world, ./water_vertex.shader's:
@@ -536,5 +567,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(*shape_square* +shape_flakes shape-flakes shape-ray shape-emitters shape-jaw shape-ram shape-plate shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
+(export-symbols '(*shape_square* +shape_spill shape-spilt shape-spill shape-flake +shape_flakes shape-flakes shape-ray shape-emitters shape-jaw shape-ram shape-plate shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
 (env-pop)

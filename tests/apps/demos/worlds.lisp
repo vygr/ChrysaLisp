@@ -749,3 +749,13 @@
 (defq ws_tune (map (lambda (&ignore) (happen-note happen_knocked)) (str-alloc 11)))
 (assert-true "a wall of it has the next note of a tune each time" (and (not (some! (# (/= %0 (first ws_tune))) (list ws_tune) :nil 0 7)) (> (elem-get ws_tune 7) (first ws_tune) (elem-get ws_tune 8)) (= (elem-get ws_tune 8) +double_1)))
 (assert-eq "and its first after a while" (first *carol*) (happen-note (+ happen_knocked 10000000)))
+
+;a grid: the light its walls throw is one piece for a straight of them,
+;however long, in the worlds they are in, and steel throws none
+(defun ws-spill (side world)
+	; (ws-spill side world) -> pieces
+	;of a board with a straight of two walls of such +side bits, and one by
+	;itself across it
+	(/ (length (shape-spill (ws-board 3 3 0 8 '() 0 (list 0 +go_south side) (list 1 +go_south side) (list 5 +go_east 0) (list 4 +go_east side)) world)) 6 9))
+(assert-list-eq "the light by a straight of walls is one piece, in its own world, of no steel" '(2 0 2 0)
+	(list (ws-spill +side_light +side_light) (ws-spill +side_light +side_dark) (ws-spill +side_both +side_dark) (ws-spill (+ +side_both +side_steel) +side_light)))
