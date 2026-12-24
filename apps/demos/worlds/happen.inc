@@ -13,7 +13,7 @@
 ;
 ; The sounds are of media/sounds/, each credited in its folder's README.md,
 ; all under the Pixabay Content License: knocks and landings, thud.wav, from
-; "Dramatic Thud Stinger" by DRAGON-STUDIO; a wall broken, crunch_2.wav,
+; "Dramatic Thud Stinger" by DRAGON-STUDIO; a cracked wall knocked on, crunch_2.wav,
 ; and the ball on gravel, rolls/gravel.wav, made of pieces of that and six
 ; more, from "Impacts 01" by aglinder (Freesound); the ball rolling and a wind,
 ; thrust.wav, from "thrusters_loop.wav" by DJT4NN3R (Freesound); a leap, a
@@ -24,7 +24,8 @@
 ; impact" by zehendrew; an enemy, zap.wav, from "Laser" by
 ; freesound_community; the ball on steel and brick, rolls/, and the walls
 ; it knocks on, wood, tin, brick, leaves and what stands in both worlds,
-; knocks/, made for it; a weight, step_1.wav, from "mechanized step" via
+; knocks/, made for it; a gate and a weak wall, slide.wav and break.wav of
+; doors/, made of some of these; a weight, step_1.wav, from "mechanized step" via
 ; freesound_community; and a stack cleared, cheer_2.wav, from "Crowd
 ; Cheering" by VoiceBosch, and small_1.wav, from "Clean Explosions" by
 ; unfa (Freesound).
@@ -77,7 +78,7 @@
 	("NO WAY OUT" "from there the hole could not be reached" ((ping 0.35 0.6) (ping 0.35 0.45 0.2)))
 	("" "" ((launch 0.4 1.8)))
 	("" "" ((thud 0.5 1.5 0.0 0.0 0.35)))
-	("SMASHED" "each use of the weight breaks one wall" ((crunch 0.9 0.8) (thud 0.6 1.3 0.0 0.0 0.5)))
+	("SMASHED" "each use of the weight breaks one wall" ((smash 0.9 1.0)))
 	("TWO WORLDS" "tap the ball, or space, to go between them" ((phase 0.35 1.0 0.0 0.3 0.45)))
 	("ASLEEP" "roll off it now, it wakes behind you" ())
 	("" "" ((block 0.75 1.0) (thud 0.25 2.2 0.0 0.0 0.14)))
@@ -87,7 +88,7 @@
 	("" "" ((thud 0.8 1.2) (thud 0.4 1.5 0.41 0.0 0.3) (thud 0.2 1.7 0.62 0.0 0.2)))
 	("" "" ((ping 0.35 1.0 0.7) (ping 0.35 1.25 0.85) (ping 0.35 1.5 1.0) (ping 0.45 2.0 1.15) (cheer 0.6 1.0 0.8 0.5 6.0)))
 	("" "" ((pop 0.3 1.6) (launch 0.25 1.6)))
-	("UNLOCKED" "the gate of that colour is open, wherever it is" ((step 0.7 0.6 0.0 0.42 0.6) (ping 0.3 1.2 0.05) (ping 0.3 1.8 0.18)))
+	("UNLOCKED" "the gate of that colour is open, wherever it is" ((slide 0.55 1.0 0.1) (ping 0.3 1.2 0.0) (ping 0.3 1.8 0.13)))
 	("LOCKED" "find the key of its colour, in either world" ((ping 0.3 1.9 0.0 0.0 0.25) (thud 0.5 2.4 0.0 0.0 0.12)))
 	("COUNT THEM" "too few switches to get there: find a green plus" ())
 	("A HELPER" "hold it, or H, to be shown the way for longer" ((ping 0.3 1.5) (ping 0.3 1.9 0.09) (ping 0.3 2.25 0.18)))
@@ -103,7 +104,8 @@
 	+happen_files ''((thud "impacts/thud") (crunch "impacts/crunch_2") (roar "engines/thrust") (launch "engines/launch")
 		(ping "sonar/ping") (phase "energy/small_energy_3") (shimmer "energy/small_energy_5") (buzz "energy/shield_hit")
 		(zap "weapons/zap") (step "mechs/step_1") (ring "rolls/steel") (grit "rolls/gravel") (setts "rolls/brick")
-		(block "knocks/wood") (sheet "knocks/tin") (stone "knocks/brick") (leaves "knocks/leaves") (barrier "knocks/barrier") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
+		(block "knocks/wood") (sheet "knocks/tin") (stone "knocks/brick") (leaves "knocks/leaves") (barrier "knocks/barrier")
+		(slide "doors/slide") (smash "doors/break") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
 	happen_sounds :nil
 	;one cut short comes and goes over this share of it
 	+happen_in 0.02 +happen_out 0.3
