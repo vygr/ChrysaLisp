@@ -1104,7 +1104,8 @@
 				(cond
 					((= act +act_tunnel) (happen-roll +floor_pipe +double_1/2 :nil (side-of)))
 					((= act +act_bridge) (happen-roll +floor_bridge +double_1/2 :nil (side-of) (first (ball-now))))
-					((happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of) (. try :place)))))
+					((happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of) (. try :place)
+						(board-used? (board-of level) (. try :cell))))))
 			(and level (not (hold-up?)) (draw-frame dt))
 			(setq given start frame_took (- (pii-time) start)))))
 

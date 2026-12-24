@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Worlds, a rainy day, a theme's pixel shader, ./theme.shader: walls as
 ; yellow as a raincoat, beaded with drops, on wet tarmac with a puddle in
-; one cell of four or so, and the rain falling on all of it, a ring for each
+; one cell of four or so, none where there is anything on it, and the rain falling on all of it, a ring for each
 ; drop. In the dark world it is still raining, and what lights the street
 ; is in the puddles, pink and blue.
 ;
@@ -72,7 +72,9 @@
 	(cond
 		((skin-is (:x skin) skin_floor)
 			(defq w (texture gravel (/ at chips)) lean (+ (drops at 2.0 1.1 0.42) (drops (+ at (vec2 0.31 0.77)) 2.7 1.3 0.42)) small (drops at 6.0 1.9 0.3))
-			(setq pool (pool-at at 0.035) wet (pool-at at 0.16) lean (mix (* 0.35 small) lean pool)
+			;./shape.inc's +shape_used, a cell that has something on it
+			(if (< (:z skin) 0.1) (setq pool (pool-at at 0.035) wet (pool-at at 0.16)))
+			(setq lean (mix (* 0.35 small) lean pool)
 				tint (* (- 1.0 (* 0.45 wet) (* 0.3 pool)) (mix (mix tar_deep tar (:z w)) (mix tar_night_deep tar_night (:z w)) dark))
 				bent (normalize (+ (leant n w (mix 0.5 0.0 pool)) (* 0.5 (vec3 (:x lean) 0.0 (:y lean))))) shine (mix 0.3 0.9 pool) gloss (mix 30.0 90.0 pool)))
 		((skin-is (:x skin) skin_pit)

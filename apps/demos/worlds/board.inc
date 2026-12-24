@@ -204,6 +204,13 @@
 	(each (# (elem-set on (elem-get %0 +item_cell) %0)) items)
 	on)
 
+(defun board-used? (board cell)
+	; (board-used? board cell) -> :t | :nil
+	;is there anything on a cell, in either world, the start, the hole and
+	;where a jump comes out with it, so a look leaves its floor plain there
+	(or (= cell (elem-get board +board_start)) (= cell (elem-get board +board_hole))
+		(some (# (or (= cell (elem-get %0 +item_cell)) (= cell (elem-get %0 +item_to)))) (elem-get board +board_items))))
+
 (defun play-item (on play)
 	; (play-item on play) -> :nil | item
 	;what is where the ball is, in the world the player is in

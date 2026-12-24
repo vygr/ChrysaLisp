@@ -387,6 +387,10 @@
 (assert-eq "a puddle is gone into once" 3 (progn
 	(setq happen_piece :nil)
 	(length (filter (# (happen-joint? +floor_rain (doubles (/ (n2d %0) (const (n2d 16))) +double_0 +double_1/2))) (map! (const !) '() 0 176)))))
+(assert-list-eq "a cell with something on it, the start and the hole are used, the rest not, and have no puddle" '((:t :nil :t :nil :t) :nil)
+	(progn (setq happen_piece "out")
+		(list (map (# (if (board-used? (ws-board 5 1 0 4 (list (board-item +trick_glue 2 +side_light)) 0) %0) :t)) '(0 1 2 3 4))
+			(if (happen-joint? +floor_rain (doubles +double_1/2 +double_0 +double_1/2) :t) :t))))
 (assert-true "the ball rolled over the tiles, each of them heard or not" (progn
 	(happen-start)
 	(each (# (happen-roll +floor_tile +double_1/2 :nil +double_0 (doubles (n2d %0) +double_0 +double_0))) (list 0 1 2))

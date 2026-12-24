@@ -194,22 +194,23 @@
 	(defq x (n2i (first at)) z (n2i (third at)) dx (- (first at) (n2d x) +double_1/2) dz (- (third at) (n2d z) +double_1/2))
 	(and (< (% (+ (* 7 x) (* 5 z) (* x z)) 11) 3) (< (+ (* dx dx) (* dz dz)) +pool_wide2)))
 
-(defun happen-joint? (floor at)
-	; (happen-joint? floor at) -> :t | :nil
+(defun happen-joint? (floor at &optional used)
+	; (happen-joint? floor at [used]) -> :t | :nil
 	;has the ball, at a place, come to be on another of the pieces a floor is
 	;laid in, across or down, so over a joint, or into a puddle of one that
-	;has those; never of one with neither
+	;has those; never of one with neither, nor a puddle in a cell that is
+	;used, (board-used?)
 	(defq row (elem-get *floors* floor) was happen_piece across (if (> (length row) +rolled_joint) (elem-get row +rolled_across)))
 	(setq happen_piece (cond
 		((not across) :nil)
-		((= across 0) (if (happen-pool? at) "in" "out"))
+		((= across 0) (if (and (not used) (happen-pool? at)) "in" "out"))
 		((str (map (# (n2i (* %0 (n2d across)))) (list (first at) (third at)))))))
 	(and was happen_piece (nql was happen_piece) (nql happen_piece "out")))
 
-(defun happen-joint (floor speed pan at)
-	; (happen-joint floor speed pan at)
+(defun happen-joint (floor speed pan at used)
+	; (happen-joint floor speed pan at used)
 	;a joint of the floor heard, if one is gone over
-	(when (happen-joint? floor at)
+	(when (happen-joint? floor at used)
 		(defq row (elem-get *floors* floor))
 		(sfx-play (. happen_sounds :find (elem-get row +rolled_joint)) :volume (* (n2d (elem-get row +rolled_knock)) (min +double_1 (+ +double_1/4 speed)))
 			:pitch (+ (const (n2d 0.93)) (/ (n2d (random 140)) (const (n2d 1000)))) :pan pan)))
@@ -229,17 +230,17 @@
 			(setq happen_called (pii-time))
 			(sfx-play (. happen_sounds :find (elem-get row +rolled_call)) :volume (n2d (elem-get row +rolled_call_loud))))))
 
-(defun happen-roll (floor speed blown pan &optional at)
-	; (happen-roll floor speed blown pan [at])
+(defun happen-roll (floor speed blown pan &optional at used)
+	; (happen-roll floor speed blown pan [at used])
 	;the ball rolling on a +floor at such a speed, of its most, 0 for not at
 	;all, and is it in a wind: said each frame, as it changes, and where it
-	;is, for the joints there are in it
+	;is, for the joints there are in it, and is there anything on that cell
 	(when happen_sounds
 		(bind '(sound most low high &ignore) (elem-get *floors* floor))
 		(defq roar (. happen_sounds :find 'roar) loud (* (n2d most) (min +double_1 speed)))
 		(cond
 			((> loud (const (n2d 0.01)))
-				(if at (happen-joint floor speed pan at))
+				(if at (happen-joint floor speed pan at used))
 				(setq happen_rolling :t happen_roller (sfx-hold happen_roller (. happen_sounds :find sound) :volume loud :pitch (+ (n2d low) (* (n2d high) (min +double_2 speed))) :pan pan)))
 			(happen_rolling (sfx-release happen_roller 0.08) (setq happen_rolling :nil)))
 		(cond

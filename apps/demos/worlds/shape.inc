@@ -44,8 +44,9 @@
 	;so many cells across a level is, how high it is at the walls and at its
 	;ridge, and how far out it goes
 	+shape_roof_least 2 +shape_roof_most 4 +shape_roof_cells 5 +shape_eave (n2d 0.505) +shape_ridge (n2d 0.76) +shape_eave_out (n2d 0.55)
-	;the grain across and along
-	+shape_across +double_0 +shape_along +double_1)
+	;the grain across and along, and that of the floor of a cell with
+	;something on it, across but for a look that leaves such a one plain
+	+shape_across +double_0 +shape_along +double_1 +shape_used +double_1/4)
 
 (defun shape-quad (a b c d n skin grain)
 	; (shape-quad a b c d n skin grain)
@@ -181,7 +182,7 @@
 					((= cell hole) (shape-hole x z +skin_silver))
 					((and item (= (first item) +trick_gap))
 						(shape-pit (list (list x z) (list (+ x +double_1) z) (list (+ x +double_1) (+ z +double_1)) (list x (+ z +double_1)))))
-					(:t (defq shut (map (# (if (shuts (wall-at walls cell %0)) +shape_dim +double_1)) (list +go_north +go_east +go_south +go_west))
+					(:t (defq grain (if (board-used? board cell) +shape_used +shape_across) shut (map (# (if (shuts (wall-at walls cell %0)) +shape_dim +double_1)) (list +go_north +go_east +go_south +go_west))
 							xs (list x (+ x e) (- (+ x +double_1) e) (+ x +double_1)) zs (list z (+ z e) (- (+ z +double_1) e) (+ z +double_1))
 							light (lambda (i j)
 								(cond
@@ -191,7 +192,7 @@
 									(+double_1))))
 						(each! (lambda () (defq j (!))
 								(each! (lambda () (defq i (!))
-										(shape-flat (elem-get xs i) (elem-get zs j) (elem-get xs (inc i)) (elem-get zs (inc j)) +double_0 (n2d +skin_floor) +shape_across
+										(shape-flat (elem-get xs i) (elem-get zs j) (elem-get xs (inc i)) (elem-get zs (inc j)) +double_0 (n2d +skin_floor) grain
 											(light i j) (light (inc i) j) (light (inc i) (inc j)) (light i (inc j))))
 									'() 0 3))
 							'() 0 3))))
