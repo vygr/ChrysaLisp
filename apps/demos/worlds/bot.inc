@@ -140,8 +140,9 @@
 						(and (< (roll-far (. try :place) (if knock (bot-into to step +bot_into) to))
 								(if knock (const (- +bot_into +bot_touch)) (if (or run by) +bot_passed +bot_near)))
 							(or run (not (. try :due?))))
-						;or on its cell a while, a wind keeping it from the middle
-						(and (not run) (= (. try :cell) aim) (> since +bot_settled)) (and (/= cell aim) jumped)))
+						;or on its cell a while, a wind keeping it from the middle, but
+						;not if it is only slow to what is there, as out of glue
+						(and (not run) (= (. try :cell) aim) (> since +bot_settled) (not (. try :due?))) (and (/= cell aim) jumped)))
 				(unless (and (/= cell aim) (not jumped) (/= (. try :cell) cell))
 					(if (third (elem-get steps i)) (set this :ran :nil))
 					(set this :pushed :nil :switched :nil :i (min (inc i) (dec (length steps))) :since +double_0))

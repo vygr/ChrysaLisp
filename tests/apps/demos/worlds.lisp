@@ -144,8 +144,13 @@
 (assert-eq "a name makes the one stack" (str (board-stack "First  Light")) (str (ws-stack 0)))
 (assert-true "and another name another" (nql (str (first (board-stack "worlds"))) (str (first (ws-stack 0)))))
 
+(assert-eq "what may have a way through, by its walls, is not one that has none, and one shut in both worlds is" (list :t :nil :t)
+	(map (const board-open?) (list (first (elem-get (ws-stack 1) 4)) (ws-board 5 1 0 4 '() 0 ws_across)
+		;but a jump goes by it, that is come upon by a switch
+		(ws-board 5 1 0 4 (list (board-item +trick_jump 2 +side_dark :nil 0 3 +side_dark)) 0 ws_across))))
+
 ;what a child is asked for, and its answers, as strings
-(defq ws_stack (ws-stack 1) ws_made (elem-get ws_stack 6) ws_level (asked-done (ask-level 3 "first light" 1 6 (elem-get (first ws_made) +board_start) (elem-get (first ws_made) +board_world))))
+(defq ws_stack (ws-stack 1) ws_made (elem-get ws_stack 6) ws_level (asked-done (ask-level 3 "first light" 1 6)))
 (assert-list-eq "an answer has the number of what was asked for" (list +want_level 3) (list (getf ws_level +answer_want) (getf ws_level +answer_num)))
 (defun ws-flat (made)
 	; (ws-flat made) -> str
@@ -153,7 +158,7 @@
 	(bind '(board (route &rest solved) switched) made)
 	(str (map (# (if (num? %0) %0 (map (# (if (num? %0) %0 (map (const identity) %0))) %0))) board) (map (const identity) route) solved switched))
 (assert-eq "a level a child makes is that of the stack" (ws-flat ws_made) (ws-flat (second (answer-level ws_level))))
-(assert-eq "and so is its first, asked for with no start" (ws-flat (first ws_stack)) (ws-flat (second (answer-level (asked-done (ask-level 3 "first light" 1 0 -1 +side_light))))))
+(assert-eq "and so is its first" (ws-flat (first ws_stack)) (ws-flat (second (answer-level (asked-done (ask-level 3 "first light" 1 0))))))
 (defq ws_way (answer-way (asked-done (ask-solve 4 (first ws_made) (board-start (first ws_made))))))
 (assert-true "a child's way through is one" (and (not (first ws_way)) (eql :t (ws-replay (first ws_made) (second ws_way)))))
 (assert-list-eq "a try that is lost is, and has no way" (list :t :nil)

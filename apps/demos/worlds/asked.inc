@@ -4,10 +4,9 @@
 ; tasks to run; and is there still a way through a level from a state of
 ; play, and which, ./solve.inc.
 ;
-; A level is asked for by its stack's name and grade, which it is of it, and
-; the cell and the world it starts at, those of the hole of the one before
-; as the way through that comes to it, so the next can be
-; asked for only once that has come. One to be solved goes whole, so a child
+; A level is asked for by its stack's name and grade and which it is of it,
+; as where each starts and ends is known before any is made, (stack-plan),
+; so all of a stack are asked for at once. One to be solved goes whole, so a child
 ; keeps nothing. Both ways all of it is ints, a string of them, (ints-str).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -19,8 +18,7 @@
 ;num is the app's own number for what it asked, given back, so an answer to
 ;a stack or a try that is over is not taken for one to the next
 (structure +ask +job_size
-	(uint want num grade index world)
-	(int start)
+	(uint want num grade index had)
 	(offset name)
 	(offset ints))
 (structure +answer +job_reply_size
@@ -54,17 +52,16 @@
 	(list w h start hole walls
 		(map! (lambda () (defq from (+ at (* (!) +item_size))) (map! (const identity) (list ints) from (+ from +item_size))) '() 0 count) flips world))
 
-(defun ask-level (num name grade index start world)
-	; (ask-level num name grade index start world) -> job
-	;start -1 for the first of a stack
+(defun ask-level (num name grade index)
+	; (ask-level num name grade index) -> job
 	(cat (setf-> (str-alloc +ask_name)
-			(+ask_want +want_level) (+ask_num num) (+ask_grade grade) (+ask_index index) (+ask_start start) (+ask_world world)) name))
+			(+ask_want +want_level) (+ask_num num) (+ask_grade grade) (+ask_index index)) name))
 
 (defun ask-solve (num board play &optional had)
 	; (ask-solve num board play [had]) -> job
 	;had if what is under the ball has been had, (board-left)
 	(cat (setf-> (str-alloc +ask_ints)
-			(+ask_want +want_way) (+ask_num num) (+ask_start (if had 1 0))) (ints-str play) (ints-str (board-ints board))))
+			(+ask_want +want_way) (+ask_num num) (+ask_had (if had 1 0))) (ints-str play) (ints-str (board-ints board))))
 
 (defun asked-done (msg)
 	; (asked-done msg) -> answer
@@ -74,10 +71,10 @@
 			(+job_reply_key (getf msg +job_key)) (+answer_want want) (+answer_num (getf msg +ask_num)))
 		(cond
 			((= want +want_level)
-				(bind '(board (route states stuck against) switched) (board-level (slice msg +ask_name -1) (getf msg +ask_grade) (getf msg +ask_index) (getf msg +ask_start) (getf msg +ask_world)))
+				(bind '(board (route states stuck against) switched) (board-level (slice msg +ask_name -1) (getf msg +ask_grade) (getf msg +ask_index)))
 				(cat (ints-str (list (getf msg +ask_index) switched states stuck against (length route))) (ints-str route) (ints-str (board-ints board))))
 			(:t (defq ints (str-ints msg +ask_ints) play (slice ints 0 +play_size) board (ints-board ints +play_size)
-					had (= (getf msg +ask_start) 1) route (board-left board play had))
+					had (= (getf msg +ask_had) 1) route (board-left board play had))
 				;none that needs no enemy dodged, so is there one that does
 				(cat (ints-str (list (if (and (not route) (board-lost? board play had)) 1 0))) (ints-str (ifn route '())))))))
 

@@ -117,21 +117,26 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | `make.inc` | levels of a name and a grade |
 | `roll.inc` | the ball, on `lib/physics` |
 | `bot.inc` | what plays when no one does, with a player's controls and no more |
-| `asked.inc`, `child.lisp` | levels made and boards solved by two children, so the play never waits |
+| `asked.inc`, `child.lisp` | levels made and boards solved by children, all of a stack at once, so the play never waits |
 | `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
 | `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day and the far north |
 | `happen.inc` | what is heard, and said the first time, of each thing that happens |
 | `app_impl.lisp` | the app |
 
-A level is made by chance and kept only if the solver finds a way: a maze, a
-second one within the same parts of it, the locks, the pads, and then cuts in
-each world till neither will do alone. Of the first few that will do, the one
-that switches the most is taken, no longer a way than its grade allows,
-`+plan_way`. `*board_grades*` is a line of numbers for each grade.
+The start, the hole and the first world of all ten levels come of the name
+before any is made, so they are made at once, by as many children, the one to
+be played first.
 
-A stack is made to be gone down in one go: each level begins at the cell, and in
-the world, that the way through the one before ends at. A player may come down
-in the other, so there is a way from that as well.
+A level is made by chance and kept only if the solver finds a way: a way
+through is laid, as long and over as much of the board as its grade asks, a
+maze grown round it, a second one within the same parts of it, the locks, the
+pads, and then cuts in each world till neither will do alone. Of the first few
+that will do, the one that switches the most is taken, no longer a way than
+its grade allows, `+plan_way`. `*board_grades*` is a line of numbers for each grade.
+
+A stack is made to be gone down in one go: each level begins at the cell that
+the hole of the one before is over, in the world the player came down in, and
+there is a way through from either.
 
 The solver goes breadth first over the cell, the world, the powers and the
 switches left, and which way the ball runs if a pit is next. The same is asked
