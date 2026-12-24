@@ -21,10 +21,12 @@
 	;are two places, or two turns, the one
 	(< (vec-dist a b) tfl_near))
 
-;every mesh is of whole triangles, each turned as its normal says
+;every mesh is of whole triangles, each turned as its normal says, and
+;none in one plane with one of another kind
 (each (lambda (name mesh)
 		(assert-eq (cat name ": whole triangles") 0 (% (length mesh) (* 3 tfl_stride)))
-		(assert-eq (cat name ": every triangle turned as its normal says") 0 (mesh-misturned (nums-convert mesh (doubles)) tfl_stride)))
+		(assert-eq (cat name ": every triangle turned as its normal says") 0 (mesh-misturned (nums-convert mesh (doubles)) tfl_stride))
+		(assert-eq (cat name ": no two kinds of face in one plane") 0 (mesh-fights (nums-convert mesh (doubles)) tfl_stride +station_vert_kind)))
 	'("spindle" "hub" "bay") (station-meshes))
 
 ;the station's parts

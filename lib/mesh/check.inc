@@ -6,7 +6,8 @@
 ; A solid is closed: every edge of it is an edge of two of its triangles,
 ; once each way, each going round counter clockwise seen from its outside,
 ; so none is open and none faces in among the rest, (mesh-edges). Each
-; triangle goes round the way its normal says, (mesh-misturned). Places
+; triangle goes round the way its normal says, (mesh-misturned), and none
+; is in one plane with one of another kind over it, (mesh-fights). Places
 ; are the same within +mesh_near, a tenth of a millimetre, so two made of
 ; the same corner by two sums are the one place.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -30,6 +31,9 @@
 	;how steep a triangle is a wall, upright, a skirt or the wall of a cut,
 	;not a slope of the land
 	+mesh_wall (n2d 50)
+	;how near two planes are the one, metres, and how many ways to 1 a
+	;normal is told apart by
+	+mesh_fight (/ +double_1 (n2d 50)) +mesh_ways (n2d 50)
 	;the cell and those round it, of a place's grid
 	+mesh_round ''((-1 -1 -1) (-1 -1 0) (-1 -1 1) (-1 0 -1) (-1 0 0) (-1 0 1) (-1 1 -1) (-1 1 0) (-1 1 1)
 		(0 -1 -1) (0 -1 0) (0 -1 1) (0 0 -1) (0 0 0) (0 0 1) (0 1 -1) (0 1 0) (0 1 1)
@@ -210,7 +214,31 @@
 					((< y (- lo tol)) (push out (list (slice verts b (+ b 3)) (- y lo))))))))
 	out)
 
+(defun mesh-fights (verts stride kind)
+	; (mesh-fights verts stride kind) -> num
+	;how many pairs of triangles of two kinds, the double at kind of a
+	;vertex, face one way in one plane, to +mesh_fight, the middle of one
+	;on the other: which of them is seen is by the rounding of their
+	;depths, so the two flicker through each other
+	(defq faces (Fmap 101) fights 0
+		on? (lambda (m n (a b c))
+			(every (lambda (p q) (>= (nums-dot n (vec-cross-3d (nums-sub q p) (nums-sub m p))) (neg +mesh_flat)))
+				(list a b c) (list b c a))))
+	(times (/ (length verts) (* 3 stride))
+		(unless (mesh-flat? verts (!) stride)
+			(defq b (* (!) 3 stride) n (vec-norm (mesh-turn verts (!) stride))
+				tri (map! (# (slice verts (defq o (+ b (* (!) stride))) (+ o 3))) '() 0 3)
+				mid (nums-scale (nums-add (nums-add (first tri) (second tri)) (third tri)) (const (/ +double_1 (n2d 3))))
+				far (nums-dot n mid) sort_of (elem-get verts (+ b kind))
+				key (str (map (# (n2i (floor (+ (* %0 +mesh_ways) +double_1/2)))) n)) same (. faces :find key))
+			(each (lambda ((far1 sort1 tri1 mid1))
+					(and (/= sort_of sort1) (< (abs (- far far1)) +mesh_fight) (or (on? mid n tri1) (on? mid1 n tri))
+						(setq fights (inc fights))))
+				(ifn same '()))
+			(. faces :insert key (push (ifn same (list)) (list far sort_of tri mid)))))
+	fights)
+
 ;module
-(export-symbols '(mesh-edges mesh-misturned mesh-place mesh-open-inside mesh-turn mesh-flat?
+(export-symbols '(mesh-edges mesh-misturned mesh-fights mesh-place mesh-open-inside mesh-turn mesh-flat?
 	mesh-slope mesh-steep mesh-folds mesh-hairs mesh-overshoot))
 (env-pop)

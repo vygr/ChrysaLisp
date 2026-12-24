@@ -10373,6 +10373,17 @@ how many have more than one the same way, doubled: a closed solid none
 of either. A triangle of no area is not counted
 ```
 
+### mesh-fights
+
+```code
+(mesh-fights verts stride kind) -> num
+
+how many pairs of triangles of two kinds, the double at kind of a
+vertex, face one way in one plane, to +mesh_fight, the middle of one
+on the other: which of them is seen is by the rounding of their
+depths, so the two flicker through each other
+```
+
 ### mesh-flat?
 
 ```code

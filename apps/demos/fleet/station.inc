@@ -206,9 +206,10 @@
 	;the elevator's bay: a wall round it, plain hull outside and lit white
 	;inside, a strip of light down each side of that; a pier in from it to
 	;the stalk either side of each track, lit the same; a red lip round the
-	;foot of it all; and over each track, on the spindle's foot, the dark of
-	;a dock's mouth, its rim lit
-	(defq s (solid-make) foot (neg (+ +spindle_half +bay_deep)) wide (bay-wide) mid (+ +bay_in (* +bay_thick +double_1/2))
+	;foot of it all, the wall and the piers ending inside it, so no two of
+	;their faces are in one plane; and over each track, on the spindle's
+	;foot, the dark of a dock's mouth, its rim lit
+	(defq s (solid-make) foot (neg (+ +spindle_half +bay_deep)) end (+ foot (* +bay_lip +double_1/2)) wide (bay-wide) mid (+ +bay_in (* +bay_thick +double_1/2))
 		up_to (- +bay_lap +spindle_half) strip_from (+ foot +bay_lip +double_1) strip_to (- (neg +spindle_half) +double_1)
 		at (lambda (out r z &optional across) (nums-add (nums-add (nums-scale out r) (nums-scale +station_z z))
 			(if across (nums-scale (doubles (neg (second out)) (first out) +double_0) across) (const (doubles +double_0 +double_0 +double_0)))))
@@ -217,14 +218,14 @@
 	(each (lambda ((& out))
 			(defq hw (* wide +double_1/2) hd (* +bay_thick +double_1/2)
 				section (station-round (list (list hw (neg hd) +kind_hull) (list (neg hw) (neg hd) +kind_hull) (list (neg hw) hd +kind_room) (list hw hd +kind_hull))))
-			(sweep-along s (member-spine (at out mid foot) (at out mid up_to) out) 0 1 (lambda (i) section) (const station-marks))
+			(sweep-along s (member-spine (at out mid end) (at out mid up_to) out) 0 1 (lambda (i) section) (const station-marks))
 			(bar out mid foot (+ foot +bay_lip) (+ wide +double_1/2) (+ +bay_thick +double_1) +kind_red)
 			(bar out +bay_in strip_from strip_to +bay_strip +double_1/2 +kind_strip))
 		(bay-ways +bay_sides +double_1/2))
 	(each (lambda ((& out))
 			(defq long (- +bay_in +pier_from) mid (* (+ +bay_in +pier_from) +double_1/2))
-			(bar out mid foot (neg +spindle_half) +pier_wide long +kind_room)
-			(bar out mid foot (+ foot +bay_lip) (+ +pier_wide +double_1) long +kind_red)
+			(bar out mid end (neg +spindle_half) +pier_wide long +kind_room)
+			(bar out mid foot (+ foot +bay_lip) (+ +pier_wide +double_1) (+ long +double_1/2) +kind_red)
 			(each (# (bar out mid strip_from strip_to +double_1/2 (* +bay_strip +double_2) +kind_strip %0))
 				(list (* +pier_wide +double_1/2) (* +pier_wide +double_-1/2))))
 		(bay-ways 3 +double_0))
