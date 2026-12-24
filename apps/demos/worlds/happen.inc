@@ -45,10 +45,10 @@
 ;one who has not asked for any; and a wall of sheet metal, a hedge, a
 ;wall of brick, one of enamel, one of granite, one of sand, one of rubber and one of ice
 ;knocked on; a cell of glue gone into, a tunnel, and a bridge; and a wall of
-;foil, one of straw and one of bamboo knocked on
+;foil, one of straw and one of bamboo knocked on, and a magnet come to
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -113,7 +113,8 @@
 	("BRIDGE" "it goes over the walls, and back" ((block 0.4 0.8)))
 	("" "" ((sheet 0.35 1.7) (leaves 0.3 1.9)))
 	("" "" ((pat 0.6 1.3) (leaves 0.3 1.3)))
-	("" "" ((block 0.6 1.6)))))
+	("" "" ((block 0.6 1.6)))
+	("MAGNET" "it holds you here: go to the other world" ((sheet 0.45 0.7) (buzz 0.16 0.5)))))
 
 ;module
 (env-push)

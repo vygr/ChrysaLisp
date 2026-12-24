@@ -53,10 +53,10 @@
 ;be, how many of the nine parts of the board it is to go over at the least,
 ;(route-cover), how many tunnels, if so many fit, how many cells of glue,
 ;how many tunnels under the floor, how many bridges, how many pits off the
-;way through, and may the ball be
+;way through, how many magnets, and may the ball be
 ;stuck in it
 (enums +plan 0
-	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes bridges pits stuck))
+	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes bridges pits magnets stuck))
 ;a level made: it, solved, a +solved, and how many times its shortest way
 ;switches worlds
 (enums +made 0
@@ -68,14 +68,14 @@
 	;All of a stack are as many cells across, so a hole is over the start
 	;of the next
 	*board_grades* '(
-		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 1 1 :t))
-		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 0 1 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 1 2 :t))
-		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 1 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 2 2 :t))
-		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 1 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 2 3 :t))
-		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 1 2 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 3 4 :t)))
+		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 1 1 1 :t))
+		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 0 1 0 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 1 2 1 :t))
+		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 1 1 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 2 2 2 :t))
+		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 1 1 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 2 3 3 :t))
+		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 1 2 2 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 3 4 4 :t)))
 	;the first level of all, of a player who has cleared none: its two
 	;worlds are the same, (board-alike?), so a switch seems to do nothing
-	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 0 0 :nil)
+	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 0 0 0 :nil)
 	;how many levels a stack is, the first the ball may be stuck in, whose
 	;switches run out, and how many more it has than what ends a try
 	+board_levels 10 +board_hard 6 +board_spare 1
@@ -569,7 +569,7 @@
 	;that world, :nil if the way there is not one that will do, or there was
 	;no room for even one of the tunnels it is to have, and the cells those
 	;are left from
-	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits &ignore) plan)
+	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits magnets &ignore) plan)
 	(defq h w cells (* w h) gated 0 locks (+ locks gates) walls :nil order :nil before :nil
 		items (list) taken (fill (cap cells (nums)) cells 0) path (list))
 	;the way through, no longer than will do, the switches and what is gone
@@ -625,6 +625,12 @@
 				(make-item (if (= (make-pick 2) 0) +trick_trap +trick_enemy) cell world)
 				(setq world (logxor world +side_both))))
 		'() 0 deadlies)
+	;magnets, on the way through, now in one world and now the other, so it
+	;is to be come to in the one they are not in, or left by it
+	(times magnets
+		(when (defq cell (make-one (make-free path)))
+			(make-item +trick_magnet cell world)
+			(setq world (logxor world +side_both))))
 	;winds along the way through, one for each lock and one more, but where
 	;the two worlds are the same
 	(times (if (> cuts 0) (inc locks) 0)

@@ -22,7 +22,8 @@
 ; world, to another cell in the same, or both at once. Sent onto another
 ; jump it stays there, so two may send to each other. A tunnel is a jump
 ; under the floor of the one world, there and back, a mouth at each end, and
-; a bridge is one over its walls, straight, a ramp at each end.
+; a bridge is one over its walls, straight, a ramp at each end. A magnet
+; holds a ball that comes to it: it is rolled off only in the other world.
 ;
 ; Here is what a level is, how one is read, and what each trick does to the
 ; state of play, *tricks*, the once: ./solve.inc finds the way through a
@@ -51,7 +52,7 @@
 	(enum wind)
 	(group power
 		(enum speed heavy))
-	(enum jump fill drain key help glue tunnel bridge))
+	(enum jump fill drain key help glue tunnel bridge magnet))
 ;a thing of a level: what, a +trick, on which cell, in which world, the way
 ;a wind goes or which gate a key is of, how many uses a power has, and the cell and the world a jump
 ;sends to
@@ -183,8 +184,8 @@
 	;nothing to a state of play, so no way through needs one
 	+said_helped)
 
-;every trick, a +rule each, in the order of +trick. A gap, a wind, glue and a
-;weak wall do nothing as they are come to: they are how the ball may go
+;every trick, a +rule each, in the order of +trick. A gap, a wind, glue, a
+;magnet and a weak wall do nothing as they are come to: they are how the ball may go
 (defq *tricks* (list
 	(list " " (const take-nothing)) (list "%" (const take-end))
 	(list "t" (const take-end)) (list "e" (const take-end))
@@ -192,7 +193,8 @@
 	(list "s" (const take-power)) (list "h" (const take-power))
 	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))
 	(list "k" (const take-key)) (list "a" (const take-help))
-	(list "g" (const take-nothing)) (list "u" (const take-jump)) (list "b" (const take-jump))))
+	(list "g" (const take-nothing)) (list "u" (const take-jump)) (list "b" (const take-jump))
+	(list "m" (const take-nothing))))
 
 (defun board-on (board)
 	; (board-on board) -> (:nil | item ...)
@@ -218,13 +220,19 @@
 (defun item-sends? (item)
 	; (item-sends? item) -> :t | :nil
 	;does a thing send the ball elsewhere, a jump, a tunnel or a bridge
-	(or (= (first item) +trick_jump) (>= (first item) +trick_tunnel)))
+	(or (= (first item) +trick_jump) (<= +trick_tunnel (first item) +trick_bridge)))
 
 (defun play-glued? (on cell world)
 	; (play-glued? on cell world) -> :t | :nil
 	;is there glue on a cell in that world: it lets a ball by, slowly, with
 	;no run left in it
 	(and (defq item (elem-get on cell)) (= (first item) +trick_glue) (bits? (elem-get item +item_world) world)))
+
+(defun play-held? (on cell world)
+	; (play-held? on cell world) -> :t | :nil
+	;is there a magnet on a cell in that world: it lets go of no ball that
+	;is there while that is the world it is in
+	(and (defq item (elem-get on cell)) (= (first item) +trick_magnet) (bits? (elem-get item +item_world) world)))
 
 (defun play-spared? (on play)
 	; (play-spared? on play) -> :t | :nil

@@ -22,6 +22,8 @@
 	;or stood still, slower than this, short of the cell it rolls to: it is
 	;off its way, a wall between, as when it slid too far
 	+bot_still +double_1/10 +bot_stuck +double_3
+	;how many times in a level it may ask for another way, (bot-play)
+	+bot_asks 3
 	;seconds on a cell that will do as the middle of it
 	+bot_settled +double_3
 	;how near is there at a run, and too near to have a way to it
@@ -152,11 +154,15 @@
 (defun bot-play (board feel route &optional rough)
 	; (bot-play board feel route [rough]) -> :t | (step said)
 	;a level played along a way from its start, so rough, (Bot), :t if the
-	;ball ends in its hole, else where it failed
-	(defq try (Roll board feel) bot (Bot board try route rough) out :nil)
+	;ball ends in its hole, else where it failed. Off its way, as when it
+	;slid by a turn in the wet, it is given another from where it is, a few
+	;times, as the app does
+	(defq try (Roll board feel) bot (Bot board try route rough) out :nil asks +bot_asks)
 	(until out
 		(bind '(x z) (. bot :lean))
-		(setq out (. bot :on (. try :step +roll_dt x z) +roll_dt)))
+		(when (setq out (. bot :on (. try :step +roll_dt x z) +roll_dt))
+			(and (list? out) (not (second out)) (> asks 0) (defq left (board-left board (. try :play) (. try :had?)))
+				(setq bot (Bot board try left rough) out :nil asks (dec asks)))))
 	out)
 
 ;module

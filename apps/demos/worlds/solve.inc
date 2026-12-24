@@ -108,7 +108,7 @@
 	; (solve-roll play going way) -> :nil | num
 	;the state after a step that way, going the way it was, :nil if it can't
 	(defq cell (first play) open (elem-get play +play_open) stops (wall-stops? walls cell way (second play) open) weak (and stops (bits? (wall-at walls cell way) +side_weak)))
-	(unless (or (and stops (nand weak (> (elem-get play (play-power +trick_heavy)) 0))) (and (bits? seek +seek_with) (solve-against play way)))
+	(unless (or (play-held? on cell (second play)) (and stops (nand weak (> (elem-get play (play-power +trick_heavy)) 0))) (and (bits? seek +seek_with) (solve-against play way)))
 		(if weak (setq play (solve-spend play (play-power +trick_heavy))))
 		(defq to (cell-by w way cell))
 		(cond
@@ -236,7 +236,7 @@
 	(setd seek 0)
 	(ifn (unless had
 			(when (defq item (play-item (board-on board) play) route (solve-left board play seek))
-				(if (or (not item) (= (first item) +trick_wind) (= (first item) +trick_glue) (<= +trick_gap (first item) +trick_deadly_last)) route
+				(if (or (not item) (= (first item) +trick_wind) (= (first item) +trick_glue) (= (first item) +trick_magnet) (<= +trick_gap (first item) +trick_deadly_last)) route
 					(cat (list +go_here) route))))
 		(solve-left board play (+ seek +seek_had))))
 

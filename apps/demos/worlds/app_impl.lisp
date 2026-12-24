@@ -190,7 +190,7 @@
 	;bursts there have been, and since when the last, and has a key been
 	;pressed to go on
 	party :nil bursts 0 burst_for +double_10 skipped :nil
-	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil landed :nil)
+	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil landed :nil)
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Worlds" (+sym_close +sym_max +sym_min) +event_close)
@@ -244,7 +244,7 @@
 	;a try at the level begun: its number, so an answer to the last is
 	;known, and the bot that plays it, if one does
 	(setq try_num (inc try_num) asked "" asking :nil behind +double_0 bot :nil helping :nil on_cell -1 off_cell -1
-		was_world (. (try-of level) :world) was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil landed :nil)
+		was_world (. (try-of level) :world) was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil landed :nil)
 	(and route (= mode +mode_auto) (setq bot (Bot (board-of level) (try-of level) route +bot_rough))))
 
 (defun fade-to (dark long)
@@ -565,11 +565,12 @@
 	(and was_aloft (not aloft) (happened +hap_land))
 	(if (. try :blown?) (happened-told +hap_wind))
 	(and (. try :glued?) (not was_glued) (happened +hap_glue))
+	(and (. try :held?) (not was_held) (happened +hap_magnet))
 	(if (. try :spared?) (happened-told +hap_spared))
 	(if (switches-left) (happened-told +hap_few))
 	(when (defq knock (. try :knocked))
 		(happened-told (happen-knock (first knock) (second knock) (side-of) (elem-get (theme-now) +theme_knock))))
-	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft was_glued (. try :glued?)))
+	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft was_glued (. try :glued?) was_held (. try :held?)))
 
 (defun help-on ()
 	; (help-on)

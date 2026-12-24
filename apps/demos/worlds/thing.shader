@@ -33,7 +33,7 @@
 (definput :vec3 colour)
 (definput :float turn bright seconds)
 
-(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0 sign_glue 12.0 sign_tunnel 13.0
+(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0 sign_glue 12.0 sign_tunnel 13.0 sign_magnet 15.0
 	;how wide a pool of glue may be, ./look.inc's +look_glue
 	glue_wide 0.48
 	;and a mouth of a tunnel, its +look_mouth
@@ -92,6 +92,13 @@
 			;arms winding in
 			(defq a (+ (atan2 (:y p) (:x p)) (* 7.0 r) (* seconds 3.0)))
 			(setq out (* (ease -0.1 0.5 (cos (* 3.0 a))) (- 1.0 (ease 0.7 0.85 r)))))
+		((> sign (- sign_magnet 0.5))
+			;a horseshoe, its ends up and paler, and what it draws coming in
+			;between them
+			(defq q (- p (vec2 0.0 0.12)) x (abs (:x q)) far (if (> (:y q) 0.0) (length q) x)
+				shoe (ink (max (- (abs (- far 0.36)) 0.13) (- -0.62 (:y q)))) tip (ease -0.4 -0.36 (:y q))
+				come (ink (- (abs (- (length (- p (vec2 0.0 0.12))) (- 0.95 (* 0.6 (fract (* 0.7 seconds)))))) 0.03)))
+			(setq out (max (* shoe (mix 1.0 0.6 tip)) (* 0.7 come (- 1.0 (ease -0.6 -0.45 (:y p)))))))
 		((> sign (- sign_help 0.5))
 			;a glass to look with, a glint in it, its handle down to a side
 			(defq q (- p (vec2 -0.14 -0.14)))
@@ -118,12 +125,12 @@
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near
 	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light))
-	(when (> sign (+ sign_tunnel 0.5))
+	(when (> sign (+ sign_magnet 0.5))
 		(defq gn (normalize facing) bar (barred)
 			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
 		(return (vec4 (min (+ (* gate (- 1.0 bar)) (* colour lit_up bright (+ (* bar (+ 0.9 (* 0.1 (sin (* seconds 3.0))))) 0.12))) (vec3 1.0)) cover)))
-	(when (> sign (- sign_tunnel 0.5))
+	(when (< (abs (- sign sign_tunnel)) 0.5)
 		;a lip of brass, a lean face of steel in it, a ring of its colour, and
 		;then a pipe, seen down into as far as there is light
 		(defq p (:xz local) r (length p) v (normalize (- place eye)) along (/ (:xz v) mouth_wide)
@@ -140,7 +147,7 @@
 			(defq bn (/ (- (+ eye (* v (- near (sqrt (- big off))))) (:xyz ball)) (:w ball)))
 			(setq seen (* (exp (* 3.0 (min 0.0 (- (:y ball) 0.1)))) lit_up (lit (vec3 0.5 0.52 0.56) bn (- 0.0 v) sun sun_light sky 0.6 1.0 1.0 90.0))))
 		(return (vec4 (min seen (vec3 1.0)) cover)))
-	(when (> sign (- sign_glue 0.5))
+	(when (< (abs (- sign sign_glue)) 0.5)
 		;a pool of gum, thick, bubbles in it, and strings from places round it
 		;to the ball, thin half way, out past its edge as the ball goes
 		(defq p (:xz local) to (/ (- (:xz ball) (- (:xz place) (* glue_wide p))) glue_wide) r (length p) round (atan2 (:y p) (:x p))

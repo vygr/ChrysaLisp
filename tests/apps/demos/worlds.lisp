@@ -204,6 +204,26 @@
 				lamps)))
 	(ws-stack 1)))
 
+;a magnet lets go of no ball in its own world, however fast it came, and
+;does nothing in the other
+(defq ws_magnet (# (ws-board 6 1 0 5 (list (board-item +trick_magnet 3 %0)) 0)))
+(assert-eq "there is no way by a magnet in both worlds" "-" (ws-steps (ws_magnet +side_both)))
+(assert-eq "one in the one world is a switch more" 6 (length (ws-steps (ws_magnet +side_light))))
+(assert-eq "and none if it is in the other" "EEEEE" (ws-steps (ws_magnet +side_dark)))
+(defq ws_held (lambda (feel fast)
+	;the cell a ball leant along the row is on in the end, is it held, and
+	;where it is once it has been to the other world
+	(defq try (Roll (elem-set (ws_magnet +side_light) +board_items (list (board-item +trick_speed 1 +side_light :nil 1) (board-item +trick_magnet 3 +side_light))) feel) used (not fast))
+	(times 1200
+		(or used (setq used (. try :use +trick_speed)))
+		(. try :step +roll_dt +double_1 +double_0))
+	(defq was (list (. try :cell) (. try :held?)))
+	(. try :switch)
+	(times 1200 (. try :step +roll_dt +double_1 +double_0))
+	(cat was (list (. try :cell) (. try :held?)))))
+(assert-list-eq "a magnet holds the ball, fast or slow, whatever it rolls on, till a switch" '()
+	(reduce (lambda (out feel) (reduce (lambda (out fast) (defq got (ws_held feel fast)) (if (eql (str got) (str (list 3 :t 5 :nil))) out (push out got))) (list :t :nil) out)) *feels* (list)))
+
 ;pits: more of them the higher the grade, in both worlds, never next to the
 ;start, where a ball just come down would go in
 (assert-true "a level has as many pits as it is to have, and none by its start" (every (lambda (grade)
