@@ -17,9 +17,10 @@ a thing happens to you it says what it was.
 |---|---|
 | `W` `A` `S` `D`, or the arrows | tilt the box |
 | space, or a right click | the other world |
-| left click on a power on the panel | use it |
-| left click on the maze | use the power in the bright frame, the last used |
-| `H`, held | be played for, a few seconds |
+| a tap on the ball, or on the sign of two ways | the other world |
+| a tap on a power on the panel | use it |
+| a tap anywhere else | use the power in the bright frame, the last used |
+| the glass or `H`, held | be played for, a few seconds |
 | the wheel | see more of the level, or less |
 | `Esc`, or the first button | hold it, and play on |
 
@@ -35,10 +36,11 @@ is.
 A bar at the right of the view's top is how long speed yet runs, there while
 it does.
 
-Once the switches run out, how many are left is at the right of the view's
-foot, green, or red with none.
+A tap is a left click. At the right of the view's foot is the sign of two
+ways, and once the switches run out, how many are left under it, green, or red
+with none.
 
-Hold `H` and the ball is played on for you from where it is, let go and it is
+Hold the glass, or `H`, and the ball is played on for you from where it is, let go and it is
 yours again. There are five seconds of that a level, and five more for each
 glass come to, a pad that gives it the once. What is not used is kept, fifteen
 at the most, and how much there is is at the left of the view's foot. It
@@ -71,7 +73,7 @@ two are the same.
 * A pad acts as the ball comes to its middle.
 
 * Arrows point the way they blow, any of the four, and no wall is ahead of
-  them. The way through a level never goes against them.
+  them. The way through a level goes with them, never against or aside.
 
 * The hole may be next to where you start. The way to it is never short.
 
@@ -126,8 +128,8 @@ found on paper is one a ball can go.
   how the ball rolls, as a wind does.
 
 * **A look**: a pixel shader that imports `theme.shader`, one for the room
-  round it, and a line of `*themes*`, with its feel and what a knock on its
-  walls sounds like. Its picture is made once, by a script such as
+  round it, and a line of `*themes*`, with its feel, what a knock on its walls
+  sounds like, and what a ball on its floor does, a row of `*floors*`. Its picture is made once, by a script such as
   `bake_steel.lisp`.
 
 * **A sound**: its row of `*happens*`.

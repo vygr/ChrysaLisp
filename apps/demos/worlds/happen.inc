@@ -21,7 +21,8 @@
 ; world and a jump, small_energy_3.wav and small_energy_5.wav, from "Energy
 ; Fields" by unfa (Freesound); a trap, shield_hit.wav, from "Electro
 ; impact" by zehendrew; an enemy, zap.wav, from "Laser" by
-; freesound_community; a weight, step_1.wav, from "mechanized step" via
+; freesound_community; the ball on steel, rolls/steel.wav, made for it; a
+; weight, step_1.wav, from "mechanized step" via
 ; freesound_community; and a stack cleared, cheer_2.wav, from "Crowd
 ; Cheering" by VoiceBosch, and small_1.wav, from "Clean Explosions" by
 ; unfa (Freesound).
@@ -49,10 +50,17 @@
 ;till it is heard, from where in it and for how long, seconds
 (enums +heard 0
 	(enum name loud pitch wait from long))
+;what a ball rolling on each floor is heard as: a sound, how loud it is at
+;most, its pitch at a crawl and how much more at speed
+(enums +floor 0
+	(enum wood steel))
+(enums +rolled 0
+	(enum name loud low high))
+(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55)))
 
 (defq *happens* '(
-	("SPEED" "left click, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
-	("WEIGHT" "left click, and roll at a cracked wall" ((ping 0.4 0.75) (step 0.4 0.8 0.0 0.42 0.4)))
+	("SPEED" "tap it, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
+	("WEIGHT" "tap it, and roll at a cracked wall" ((ping 0.4 0.75) (step 0.4 0.8 0.0 0.42 0.4)))
 	("" "" ((launch 0.4 1.3)))
 	("HEAVY" "till you break a cracked wall, take your time" ((step 0.6 0.7 0.0 0.42 0.5)))
 	("ARROWS" "with them you fly, against them you crawl" ())
@@ -67,7 +75,7 @@
 	("" "" ((launch 0.4 1.8)))
 	("" "" ((thud 0.5 1.5 0.0 0.0 0.35)))
 	("SMASHED" "each use of the weight breaks one wall" ((crunch 0.9 0.8) (thud 0.6 1.3 0.0 0.0 0.5)))
-	("TWO WORLDS" "space or a right click, to go between them" ((phase 0.35 1.0 0.0 0.3 0.45)))
+	("TWO WORLDS" "tap the ball, or space, to go between them" ((phase 0.35 1.0 0.0 0.3 0.45)))
 	("ASLEEP" "roll off it now, it wakes behind you" ())
 	("" "" ((thud 0.7 2.2 0.0 0.0 0.14)))
 	("STEEL" "this wall stands in both worlds" ((ping 0.35 2.6 0.0 0.0 0.3) (thud 0.4 2.8 0.0 0.0 0.1)))
@@ -79,8 +87,8 @@
 	("UNLOCKED" "the gate of that colour is open, wherever it is" ((step 0.7 0.6 0.0 0.42 0.6) (ping 0.3 1.2 0.05) (ping 0.3 1.8 0.18)))
 	("LOCKED" "find the key of its colour, in either world" ((ping 0.3 1.9 0.0 0.0 0.25) (thud 0.5 2.4 0.0 0.0 0.12)))
 	("COUNT THEM" "too few switches to get there: find a green plus" ())
-	("A HELPER" "hold H, and you are shown the way for longer" ((ping 0.3 1.5) (ping 0.3 1.9 0.09) (ping 0.3 2.25 0.18)))
-	("STUCK?" "hold H to be shown the way, a few seconds a level" ())
+	("A HELPER" "hold it, or H, to be shown the way for longer" ((ping 0.3 1.5) (ping 0.3 1.9 0.09) (ping 0.3 2.25 0.18)))
+	("STUCK?" "hold the glass, or H, to be shown the way" ())
 	("" "" ((ping 0.22 3.3 0.0 0.0 0.18) (thud 0.45 2.6 0.0 0.0 0.1)))))
 
 ;module
@@ -89,14 +97,14 @@
 (defq ;the files, by the name a row has them by, and what each is loaded as
 	+happen_files ''((thud "impacts/thud") (crunch "impacts/crunch_2") (roar "engines/thrust") (launch "engines/launch")
 		(ping "sonar/ping") (phase "energy/small_energy_3") (shimmer "energy/small_energy_5") (buzz "energy/shield_hit")
-		(zap "weapons/zap") (step "mechs/step_1") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
+		(zap "weapons/zap") (step "mechs/step_1") (ring "rolls/steel") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
 	happen_sounds :nil
 	;one cut short comes and goes over this share of it
 	+happen_in 0.02 +happen_out 0.3
 	;the ball's roll and the wind's, voices held as they change, was each
-	;heard last, how loud each is at most and its pitch, slow and fast
+	;heard last, and how loud the wind is and its pitch
 	happen_roller :nil happen_wind :nil happen_rolling :nil happen_blowing :nil
-	+roll_loud (n2d 0.3) +roll_low (n2d 1.1) +roll_high (n2d 1.3) +wind_loud (n2d 0.35) +wind_pitch 3.4
+	+wind_loud (n2d 0.35) +wind_pitch 3.4
 	;the shortest time from one knock to the next, us
 	+knock_every 70000 happen_knocked 0)
 
@@ -138,15 +146,16 @@
 		(happen-heard what pan (min +double_1 (* hard hard +double_2))))
 	what)
 
-(defun happen-roll (speed blown pan)
-	; (happen-roll speed blown pan)
-	;the ball rolling at such a speed, of its most, 0 for not at all, and is
-	;it in a wind: said each frame, as it changes
+(defun happen-roll (floor speed blown pan)
+	; (happen-roll floor speed blown pan)
+	;the ball rolling on a +floor at such a speed, of its most, 0 for not at
+	;all, and is it in a wind: said each frame, as it changes
 	(when happen_sounds
-		(defq roar (. happen_sounds :find 'roar) loud (* +roll_loud (min +double_1 speed)))
+		(bind '(sound most low high) (elem-get *floors* floor))
+		(defq roar (. happen_sounds :find 'roar) loud (* (n2d most) (min +double_1 speed)))
 		(cond
 			((> loud (const (n2d 0.01)))
-				(setq happen_rolling :t happen_roller (sfx-hold happen_roller roar :volume loud :pitch (+ +roll_low (* +roll_high (min +double_2 speed))) :pan pan)))
+				(setq happen_rolling :t happen_roller (sfx-hold happen_roller (. happen_sounds :find sound) :volume loud :pitch (+ (n2d low) (* (n2d high) (min +double_2 speed))) :pan pan)))
 			(happen_rolling (sfx-release happen_roller 0.08) (setq happen_rolling :nil)))
 		(cond
 			(blown (setq happen_blowing :t happen_wind (sfx-hold happen_wind roar :volume +wind_loud :pitch +wind_pitch :pan pan)))
@@ -159,6 +168,6 @@
 	(if (nempty? title) (list title words)))
 
 ;module
-(export-symbols '(*happens* happen-start happen-end happen-heard happen-knock happen-roll happen-told
+(export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-roll happen-told
 	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked))
 (env-pop)

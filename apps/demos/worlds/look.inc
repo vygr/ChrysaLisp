@@ -22,15 +22,15 @@
 (import "./happen.inc")
 
 ;a theme: its level's pixel shader and the pictures that reads, its room's
-;pixel shader, its feel, a +feels, and what is heard of a plain wall that
-;is knocked on, a +hap
+;pixel shader, its feel, a +feels, what is heard of a plain wall that is
+;knocked on, a +hap, and of the ball on its floor, a +floor
 (enums +theme 0
-	(enum lit pictures room feel knock))
+	(enum lit pictures room feel knock floor))
 (enums +themes 0
 	(enum wood steel))
 (defq *themes* (list
-	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood)
-	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin)))
+	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood +floor_wood)
+	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel)))
 
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of

@@ -37,9 +37,10 @@
 	(defq to (- b a) k (clamp (/ (dot (- p a) to) (dot to to)) 0.0 1.0))
 	(length (- p (+ a (* to k)))))
 
-;an arrow's head pointing down y, its point at y
-(defun head :float (:vec2 p :float y)
-	(- (line-to (vec2 (abs (:x p)) (:y p)) (vec2 0.0 y) (vec2 0.38 (+ y 0.38))) 0.085))
+;how far p is off an arrow pointing down y, its head and its shaft
+(defun arrow :float (:vec2 p)
+	(defq x (abs (:x p)) y (:y p))
+	(min (max (* 0.72 (- x (* 0.92 (+ y 0.68)))) (+ y 0.08)) (max (- x 0.17) (max (- -0.12 y) (- y 0.62)))))
 
 (defun signed :float (:vec2 p)
 	(defq r (length p) out 0.0)
@@ -53,9 +54,8 @@
 			(defq q (vec2 (abs (:x p)) (:y p)))
 			(setq out (max (ink (- (length (- q (vec2 0.28 -0.16))) 0.15)) (ink (- (line-to q (vec2 0.0 0.24) (vec2 0.4 0.4)) 0.07)))))
 		((< sign (+ sign_wind 0.5))
-			(defq k (fract (* seconds 0.9)))
-			(setq out (max (* (ink (head p (- 0.45 (* 0.9 k)))) (- 1.0 (abs (- (* 2.0 k) 1.0))))
-				(max (ink (head p -0.45)) (* 0.5 (ink (head p 0.1)))))))
+			;an arrow, light running along it to its point
+			(setq out (* (ink (arrow p)) (mix 0.4 1.0 (+ 0.5 (* 0.5 (cos (* 6.2832 (+ (* 0.8 (:y p)) (* seconds 1.1))))))))))
 		((< sign (+ sign_speed 0.5))
 			;a flash of lightning
 			(setq out (ink (- (min (line-to p (vec2 0.18 -0.62) (vec2 -0.2 0.06)) (min (line-to p (vec2 -0.2 0.06) (vec2 0.2 -0.06)) (line-to p (vec2 0.2 -0.06) (vec2 -0.18 0.62)))) 0.09))))

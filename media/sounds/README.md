@@ -15,6 +15,7 @@ clicks. An app makes one as loud as it wants it as it loads or plays it.
 | `energy/` | force fields, big and small, and what strikes one |
 | `alarms/` | warnings |
 | `sonar/` | a ping and its echo |
+| `rolls/` | a ball rolling on a floor |
 | `animals/` | a cow |
 | `crowds/` | a stadium crowd cheering |
 

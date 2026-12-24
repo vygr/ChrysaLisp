@@ -52,8 +52,10 @@
 
 (defun solve-against (play way)
 	; (solve-against play way) -> :t | :nil
-	;does a step that way go against a wind, off a cell with one or on to it
-	(or (solve-blown (first play) way (second play)) (solve-blown (cell-by w way (first play)) way (second play))))
+	;does a step that way go against a wind, on to a cell with one, or off it
+	;any way but that it blows
+	(or (and (defq item (elem-get on (first play))) (= (first item) +trick_wind) (= (elem-get item +item_world) (second play)) (/= (elem-get item +item_way) way))
+		(solve-blown (cell-by w way (first play)) way (second play))))
 
 (defun solve-gap (cell)
 	; (solve-gap cell) -> :t | :nil

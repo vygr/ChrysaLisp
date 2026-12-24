@@ -263,6 +263,7 @@
 ;what may happen has a row each, and every sound of one is there to load
 (import "apps/demos/worlds/happen.inc")
 (assert-eq "each thing that happens has its row" +hap_size (length *happens*))
+(assert-eq "and each floor" +floor_size (length *floors*))
 (assert-true "what is said of one is a title and its words" (every (# (eql (empty? (first %0)) (empty? (second %0)))) *happens*))
 (assert-true "what ends a try is said" (every (const happen-told) (list +hap_trap +hap_enemy +hap_gap +hap_stuck)))
 ;all of it said to no audio service, or to one: begun, each heard, the
@@ -270,8 +271,7 @@
 (assert-list-eq "a wall is known by its knock" (list +hap_wood +hap_steel +hap_weak) (progn
 	(happen-start)
 	(each (lambda (&ignore) (happen-heard (!) +double_0 (const (n2d 0.001)))) *happens*)
-	(happen-roll +double_1/10 :t +double_0)
-	(happen-roll +double_0 :nil +double_0)
+	(each (lambda (&ignore) (happen-roll (!) +double_1/10 :t +double_0) (happen-roll (!) +double_0 :nil +double_0)) *floors*)
 	(defq out (map (# (happen-knock (const (n2d 0.01)) %0 +double_0)) (list +side_light (bit-mask +side_both +side_steel) (bit-mask +side_both +side_weak))))
 	(happen-end)
 	out))

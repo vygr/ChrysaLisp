@@ -59,6 +59,8 @@
 (defq ;how many times what this task took over a frame till the next, if the
 	;nodes draw it
 	+pace 4
+	;how near the ball a finger is on it, at the least, of the view
+	+touch_near (n2d 0.06)
 	;how high the frame is at a distance of 1, half, how near and far it sees
 	+spread (n2d 0.4) +near +double_1/10 +far (n2d 80)
 	;how many cells across the view shows by the ball, the least and by how
@@ -146,7 +148,7 @@
 	;what is going on, and for how long
 	act +act_look act_for +double_0 clock +double_0 frame_last (pii-time) behind +double_0
 	;the keys held, the tilt as it is, and the power the left button uses
-	held (list) pressed 0 lean_x +double_0 lean_z +double_0 chosen +trick_speed
+	held (list) pressed 0 glass_held :nil lean_x +double_0 lean_z +double_0 chosen +trick_speed
 	;the powers this stack has given, what the panel shows
 	had_powers (list)
 	;the eye: the middle of what it sees and how many cells, and how many the
@@ -195,7 +197,7 @@
 		(ui-element *canvas* (make-canvas +small))))
 
 (def *experience* :tip_text "your experience, how big and hard it is")
-(ui-tool-tips *mode* '("it plays" "you play: W A S D, space, left click, H for help"))
+(ui-tool-tips *mode* '("it plays" "you play: W A S D, space or the ball, left click, H for help"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun mixed (a b k)
@@ -486,10 +488,11 @@
 
 (defun help-on ()
 	; (help-on)
-	;is the player to be played for now, H held and some help left: a way
+	;is the player to be played for now, H or the glass held and some help
+	;left: a way
 	;from where the ball is asked for as it begins, and the ball theirs
 	;again as it ends
-	(defq want (and (= mode +mode_manual) (> help +double_0) (find +sc_h held) :t))
+	(defq want (and (= mode +mode_manual) (> help +double_0) (or glass_held (find +sc_h held)) :t))
 	(when (nql want helping)
 		(setq helping want bot :nil asked "" asked_at 0)
 		(if want (setq learnt (logior learnt (const (<< 1 +hap_hint)))))))
@@ -711,29 +714,62 @@
 			(and (<= sx x (+ sx big)) (<= sy y (+ sy big)) power))
 		had_powers))
 
+(defun badge-box (right)
+	; (badge-box right) -> (x y big)
+	;where the badge at a side of the view's foot is, the right or the left
+	(bind '(& y big) (slot-box 0))
+	(list (if right (- (first size) big (/ big 4)) (/ big 4)) y big))
+
+(defun badge-at? (right x y)
+	; (badge-at? right x y) -> :t | :nil
+	;is a pixel of the view in that badge
+	(bind '(bx by big) (badge-box right))
+	(and (<= bx x (+ bx big)) (<= by y (+ by big))))
+
+(defun ball-at? (x y)
+	; (ball-at? x y) -> :t | :nil
+	;is a pixel of the view on the ball, or as near as a finger may be: half
+	;a cell, or so much of the view if all of a level is seen
+	(defq at (. (try-of level) :place) wide (n2d (first size)) cells (/ eye_seen wide)
+		dx (- (* (- (n2d x) (* wide +double_1/2)) cells) (- (first at) (first eye_at)))
+		dz (- (* (- (n2d y) (* wide +double_1/2)) cells) (- (third at) (third eye_at))))
+	(< (sqrt (+ (* dx dx) (* dz dz))) (max +double_1/2 (* eye_seen +touch_near))))
+
 (defun over-badge (*canvas* right text colour signs)
 	; (over-badge *canvas* right text colour signs)
 	;a number at a side of the view's foot, the right or the left, under its
-	;sign, paths of places a hundredth of the badge apart
-	(bind '(& y big) (slot-box 0))
-	(defq x (if right (- (first size) big (/ big 4)) (/ big 4)) edge (max 2 (/ big 24)) q (n2q big) font (create-font +hold_bold (/ big 4)))
-	(defq paths (font-glyph-paths font text))
-	(bind '((x0 y0) (x1 y1)) (vec-bounds-2d paths))
-	(defq mid (* q 0.5) tx (- (+ (n2q x) mid) (* (+ x0 x1) 0.5)) ty (- (+ (n2q y) (* q 0.73)) (* (+ y0 y1) 0.5)))
+	;sign, paths of places a hundredth of the badge apart, or the sign alone
+	;in its middle, text ""
+	(bind '(x y big) (badge-box right))
+	(defq edge (max 2 (/ big 24)) q (n2q big) down (if (eql text "") (* q 0.23) 0.0))
 	(.-> *canvas* (:set_color colour) (:fbox x y big big)
 		(:set_color 0xe0141820) (:fbox (+ x edge) (+ y edge) (- big edge edge) (- big edge edge))
 		(:set_color colour))
 	(each (lambda (ps)
 			(defq out (path))
 			(each (# (push out (* q (n2q %0) 0.01))) ps)
-			(. *canvas* :fpoly (n2q x) (n2q y) +winding_none_zero (list out)))
+			(. *canvas* :fpoly (n2q x) (+ (n2q y) down) +winding_none_zero (list out)))
 		signs)
-	(.-> *canvas* (:set_color +argb_white) (:fpoly tx ty +winding_none_zero paths)))
+	(unless (eql text "")
+		(defq paths (font-glyph-paths (create-font +hold_bold (/ big 4)) text))
+		(bind '((x0 y0) (x1 y1)) (vec-bounds-2d paths))
+		(.-> *canvas* (:set_color +argb_white)
+			(:fpoly (- (+ (n2q x) (* q 0.5)) (* (+ x0 x1) 0.5)) (- (+ (n2q y) (* q 0.73)) (* (+ y0 y1) 0.5)) +winding_none_zero paths))))
+
+(defun switch-shown ()
+	; (switch-shown) -> :nil | str
+	;what the sign of two ways says, how many switches are left, or no more
+	;than that there are two worlds, for who plays, once there are
+	(defq left (switches-left))
+	(cond
+		(left (str left))
+		((and (= mode +mode_manual) (not (elem-get level +level_alike))) "")))
 
 (defun over-switches (*canvas* left)
 	; (over-switches *canvas* left)
-	;how many switches are left, under a sign of two ways, red with none
-	(over-badge *canvas* :t (str left) (if (= left 0) 0xffff4a3a 0xff4dff88)
+	;the sign of two ways, a tap on it a switch, over how many are left if
+	;they run out, (switch-shown), red with none
+	(over-badge *canvas* :t left (if (eql left "0") 0xffff4a3a 0xff4dff88)
 		'((16 15 62 15 62 8 84 20 62 32 62 25 16 25) (84 46 38 46 38 53 16 41 38 29 38 36 84 36))))
 
 (defun help-left ()
@@ -788,7 +824,7 @@
 			(.-> *canvas* (:set_color +argb_white)
 				(:fpoly (n2q (- (+ x big) (* 2 tw) (* 2 edge) 2)) (n2q (- (+ y big) (* 2 edge) 2)) +winding_none_zero (font-glyph-paths font text))))
 		had_powers)
-	(if (defq left (switches-left)) (over-switches *canvas* left))
+	(if (defq left (switch-shown)) (over-switches *canvas* left))
 	(if (defq left (help-left)) (over-help *canvas* left))
 	;a line is so far under the foot of the chrome it goes with, however
 	;big that is; a stack done is all that is said while it is
@@ -806,9 +842,9 @@
 	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for +double_1/4)) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
 		;what a stack cleared has come to
 		under (and words (= act +act_cleared) (cat name ", all ten" (if grown (cat ", experience " (str grade)) "")))
-		says (str (list size words under told chosen (switches-left) (help-left) helping (map (# (list %0 (. try :uses %0) (> (. try :running %0) +double_0))) had_powers))))
+		says (str (list size words under told chosen (switch-shown) (help-left) helping (map (# (list %0 (. try :uses %0) (> (. try :running %0) +double_0))) had_powers))))
 	(cond
-		((and (empty? had_powers) (nor words told (switches-left) (help-left))) '())
+		((and (empty? had_powers) (nor words told (switch-shown) (help-left))) '())
 		(:t (when (nql says over_says)
 				(bind '(w h) size)
 				(unless (and over (eql (. over :pref_size) size)) (setq over (. (ifn (canvas-shared w h 1) (Canvas w h 1)) :set_canvas_flags +canvas_flag_antialias)))
@@ -926,7 +962,7 @@
 				(unless waited (act-on dt) (level-ahead)))
 			(when level
 				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
-				(happen-roll (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of)))
+				(happen-roll (elem-get (elem-get level +level_theme) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of)))
 			(and level (not (hold-up?)) (draw-frame dt))
 			(setq given start frame_took (- (pii-time) start)))))
 
@@ -1038,15 +1074,20 @@
 						(defq turns (n2d (getf msg +ev_msg_wheel_y)))
 						(setq seen_want (max +seen_least (min (whole-seen) (* seen_want (if (> turns +double_0) (recip +seen_step) +seen_step))))))
 					((and on_view (= type +ev_type_mouse))
-						;a press of the right the other world, of the left a use of
-						;what was last, or on the panel of what is there
-						(defq buttons (getf msg +ev_msg_mouse_buttons))
+						;a press of the right the other world, and of the left on the
+						;ball or the sign of two ways; on the glass help, while it is
+						;held; on the panel a use of what is there, and anywhere else
+						;of what was last
+						(defq buttons (getf msg +ev_msg_mouse_buttons) mx (getf msg +ev_msg_mouse_rx) my (getf msg +ev_msg_mouse_ry))
 						(and (= pressed 0) (/= buttons 0)
 							(setq buttons (case buttons (2 +button_middle) (3 +button_right) (:t +button_left))))
 						(cond
-							((or (= buttons 0) (/= pressed 0)))
+							((= buttons 0) (setq glass_held :nil))
+							((or (/= pressed 0) (not level)))
 							((bits? buttons +button_right) (switch-worlds))
-							((defq power (slot-at (getf msg +ev_msg_mouse_rx) (getf msg +ev_msg_mouse_ry))) (setq chosen power) (use-power))
+							((defq power (slot-at mx my)) (setq chosen power) (use-power))
+							((badge-at? :nil mx my) (look-over) (setq glass_held :t))
+							((or (and (badge-at? :t mx my) (switch-shown)) (ball-at? mx my)) (switch-worlds))
 							((bits? buttons +button_left) (use-power)))
 						(setq pressed buttons)
 						(. *window* :event msg))
