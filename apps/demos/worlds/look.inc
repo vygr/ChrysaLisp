@@ -27,7 +27,7 @@
 (enums +theme 0
 	(enum lit pictures room feel knock floor))
 (enums +themes 0
-	(enum wood steel gravel brick kitchen stone sand))
+	(enum wood steel gravel brick kitchen stone sand rain))
 (defq *themes* (list
 	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood +floor_wood)
 	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel)
@@ -35,7 +35,8 @@
 	(list "apps/demos/worlds/brick.shader" '("apps/demos/worlds/data/brick.cpm") "apps/demos/worlds/brick_room.shader" +feels_wood +hap_brick +floor_brick)
 	(list "apps/demos/worlds/kitchen.shader" '("apps/demos/worlds/data/kitchen.cpm") "apps/demos/worlds/kitchen_room.shader" +feels_wood +hap_china +floor_tile)
 	(list "apps/demos/worlds/stone.shader" '("apps/demos/worlds/data/flags.cpm" "apps/demos/worlds/data/granite.cpm") "apps/demos/worlds/stone_room.shader" +feels_wood +hap_granite +floor_flags)
-	(list "apps/demos/worlds/sand.shader" '("apps/demos/worlds/data/sand.cpm") "apps/demos/worlds/sand_room.shader" +feels_gravel +hap_castle +floor_sand)))
+	(list "apps/demos/worlds/sand.shader" '("apps/demos/worlds/data/sand.cpm") "apps/demos/worlds/sand_room.shader" +feels_gravel +hap_castle +floor_sand)
+	(list "apps/demos/worlds/rain.shader" '("apps/demos/worlds/data/gravel.cpm") "apps/demos/worlds/rain_room.shader" +feels_wet +hap_coat +floor_rain)))
 
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of

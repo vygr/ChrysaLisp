@@ -22,8 +22,8 @@
 ; world and a jump, small_energy_3.wav and small_energy_5.wav, from "Energy
 ; Fields" by unfa (Freesound); a trap, shield_hit.wav, from "Electro
 ; impact" by zehendrew; an enemy, zap.wav, from "Laser" by
-; freesound_community; the ball on steel, brick, tiles, flags and sand, rolls/, and the
-; walls it knocks on, wood, tin, brick, leaves, enamel, granite, sand and what stands in both worlds,
+; freesound_community; the ball on steel, brick, tiles, flags, sand and tarmac, the rain, rolls/, and the
+; walls it knocks on, wood, tin, brick, leaves, enamel, granite, sand, rubber and what stands in both worlds,
 ; knocks/, made for it; a gate and a weak wall, slide.wav and break.wav of
 ; doors/, made of some of these; a weight, step_1.wav, from "mechanized step" via
 ; freesound_community; and a stack cleared, cheer_2.wav, from "Crowd
@@ -43,10 +43,10 @@
 ;sparks for that; a gate opened, and one that is shut knocked on;
 ;and a level with too few switches begun; a help earned, and a try lost by
 ;one who has not asked for any; and a wall of sheet metal, a hedge, a
-;wall of brick, one of enamel, one of granite and one of sand knocked on
+;wall of brick, one of enamel, one of granite, one of sand and one of rubber knocked on
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -57,12 +57,14 @@
 ;what a ball rolling on each floor is heard as: a sound, how loud it is at
 ;most, its pitch at a crawl and how much more at speed; and if it is laid in
 ;pieces, what one of the joints is heard as as it is gone over, how loud, and
-;how many of them there are to a cell
+;how many of them there are to a cell, or 0 for one that is not, but has
+;puddles, (happen-pool?), that are heard as they are gone into; and what is
+;heard all the time there, and how loud
 (enums +floor 0
-	(enum wood steel gravel brick tile flags sand))
+	(enum wood steel gravel brick tile flags sand rain))
 (enums +rolled 0
-	(enum name loud low high joint knock across))
-(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2) (slabs 0.42 0.6 0.7) (sift 0.4 0.7 0.55)))
+	(enum name loud low high joint knock across always always_loud))
+(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2) (slabs 0.42 0.6 0.7) (sift 0.4 0.7 0.55) (damp 0.34 0.7 0.7 splash 0.6 0 rain 0.3)))
 
 (defq *happens* '(
 	("SPEED" "tap it, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
@@ -100,7 +102,8 @@
 	("" "" ((stone 0.75 1.0) (thud 0.3 2.8 0.0 0.0 0.1)))
 	("" "" ((clink 0.5 1.0) (thud 0.2 2.6 0.0 0.0 0.1)))
 	("" "" ((rock 0.8 1.0) (thud 0.35 2.0 0.0 0.0 0.14)))
-	("" "" ((pat 0.8 1.0)))))
+	("" "" ((pat 0.8 1.0)))
+	("" "" ((boing 0.7 1.0)))))
 
 ;module
 (env-push)
@@ -110,6 +113,7 @@
 		(ping "sonar/ping") (phase "energy/small_energy_3") (shimmer "energy/small_energy_5") (buzz "energy/shield_hit")
 		(zap "weapons/zap") (step "mechs/step_1") (ring "rolls/steel") (grit "rolls/gravel") (setts "rolls/brick") (tiles "rolls/tile") (tick "rolls/joint") (clink "knocks/china")
 		(slabs "rolls/flags") (rock "knocks/granite") (sift "rolls/sand") (pat "knocks/sand")
+		(damp "rolls/tarmac") (splash "rolls/splash") (rain "rolls/rain") (boing "knocks/rubber")
 		(block "knocks/wood") (sheet "knocks/tin") (stone "knocks/brick") (leaves "knocks/leaves") (barrier "knocks/barrier")
 		(slide "doors/slide") (smash "doors/break") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
 	happen_sounds :nil
@@ -118,11 +122,14 @@
 	;the ball's roll and the wind's, voices held as they change, was each
 	;heard last, and how loud the wind is and its pitch
 	happen_roller :nil happen_wind :nil happen_rolling :nil happen_blowing :nil
+	;how far from the middle of its cell a puddle goes, squared
+	+pool_wide2 (n2d 0.15)
 	+wind_loud (n2d 0.35) +wind_pitch 3.4
 	;the shortest time from one knock to the next, us
 	+knock_every 70000 happen_knocked 0
-	;which of the pieces of a floor the ball was on, across and down
-	happen_piece :nil)
+	;which of the pieces of a floor the ball was on, across and down, or was
+	;it in a puddle; and what is heard all the time, and is it
+	happen_piece :nil happen_round :nil happen_always :nil)
 
 (defun happen-start ()
 	; (happen-start)
@@ -134,6 +141,7 @@
 	; (happen-end)
 	(sfx-release happen_roller)
 	(sfx-release happen_wind)
+	(sfx-release happen_round)
 	(if happen_sounds (each (lambda ((name &ignore)) (sfx-free (. happen_sounds :find name))) +happen_files))
 	(setq happen_sounds :nil))
 
@@ -162,14 +170,24 @@
 		(happen-heard what pan (min +double_1 (* hard hard +double_2))))
 	what)
 
+(defun happen-pool? (at)
+	; (happen-pool? at) -> :t | :nil
+	;is a place in a puddle, where it rains: ./rain.shader's (pool-at) has
+	;the same cells, the two are to be changed together
+	(defq x (n2i (first at)) z (n2i (third at)) dx (- (first at) (n2d x) +double_1/2) dz (- (third at) (n2d z) +double_1/2))
+	(and (< (% (+ (* 7 x) (* 5 z) (* x z)) 11) 3) (< (+ (* dx dx) (* dz dz)) +pool_wide2)))
+
 (defun happen-joint? (floor at)
 	; (happen-joint? floor at) -> :t | :nil
 	;has the ball, at a place, come to be on another of the pieces a floor is
-	;laid in, across or down, so over a joint; never of one not in pieces
-	(defq row (elem-get *floors* floor) was happen_piece)
-	(setq happen_piece (if (> (length row) +rolled_joint)
-		(str (map (# (n2i (* %0 (n2d (elem-get row +rolled_across))))) (list (first at) (third at))))))
-	(and was happen_piece (nql was happen_piece)))
+	;laid in, across or down, so over a joint, or into a puddle of one that
+	;has those; never of one with neither
+	(defq row (elem-get *floors* floor) was happen_piece across (if (> (length row) +rolled_joint) (elem-get row +rolled_across)))
+	(setq happen_piece (cond
+		((not across) :nil)
+		((= across 0) (if (happen-pool? at) "in" "out"))
+		((str (map (# (n2i (* %0 (n2d across)))) (list (first at) (third at)))))))
+	(and was happen_piece (nql was happen_piece) (nql happen_piece "out")))
 
 (defun happen-joint (floor speed pan at)
 	; (happen-joint floor speed pan at)
@@ -185,7 +203,11 @@
 	;all, and is it in a wind: said each frame, as it changes, and where it
 	;is, for the joints there are in it
 	(when happen_sounds
-		(bind '(sound most low high &ignore) (elem-get *floors* floor))
+		(defq row (elem-get *floors* floor) always (if (> (length row) +rolled_always) (elem-get row +rolled_always)))
+		(bind '(sound most low high &ignore) row)
+		(cond
+			(always (setq happen_always :t happen_round (sfx-hold happen_round (. happen_sounds :find always) :volume (n2d (elem-get row +rolled_always_loud)))))
+			(happen_always (sfx-release happen_round 0.5) (setq happen_always :nil)))
 		(defq roar (. happen_sounds :find 'roar) loud (* (n2d most) (min +double_1 speed)))
 		(cond
 			((> loud (const (n2d 0.01)))
@@ -203,6 +225,6 @@
 	(if (nempty? title) (list title words)))
 
 ;module
-(export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-joint? happen-roll happen-told
-	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked happen_piece))
+(export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-pool? happen-joint? happen-roll happen-told
+	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked happen_piece happen_round happen_always))
 (env-pop)

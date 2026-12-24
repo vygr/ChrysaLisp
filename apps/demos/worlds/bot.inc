@@ -19,6 +19,9 @@
 	;yet, how hard it steers, and the seconds it may be at one step
 	;before it has failed
 	+bot_near (n2d 0.09) +bot_hard (n2d 6) +bot_slow (n2d 4) +bot_patience (n2d 20)
+	;or stood still, slower than this, short of the cell it rolls to: it is
+	;off its way, a wall between, as when it slid too far
+	+bot_still +double_1/10 +bot_stuck +double_3
 	;seconds on a cell that will do as the middle of it
 	+bot_settled +double_3
 	;how near is there at a run, and too near to have a way to it
@@ -75,7 +78,7 @@
 	; (Bot board try route [rough]) -> bot
 	;what plays a try on from where it is along a way from there, so rough,
 	;0 to 1, (bot-cells), 0 if not said
-	(def this :board board :try try :steps (bot-cells board (. try :play) route (ifn rough +double_0)) :i 0 :since +double_0
+	(def this :board board :try try :steps (bot-cells board (. try :play) route (ifn rough +double_0)) :i 0 :since +double_0 :still +double_0
 		;has it begun the use of a step's power, and a switch been made
 		:ran :nil :pushed :nil :switched :nil)
 
@@ -124,11 +127,11 @@
 		(raise :board :try :steps :i)
 		(bind '(step aim & cell knock) (elem-get steps i))
 		(defq since (+ (get :since this) dt) to (roll-at (first board) aim) run (. this :run?) by (> (. this :on_by) 0) jumped (find +said_jumped said))
-		(set this :since since)
+		(set this :since since :still (if (or (= step +go_flip) (= step +go_here) (= (. try :cell) aim) (> (vec-length (. try :vel)) +bot_still)) +double_0 (+ (get :still this) dt)))
 		(cond
 			((find +said_won said) :t)
 			((find +said_lost said) (list i +said_lost))
-			((> since +bot_patience) (list i :nil))
+			((or (> since +bot_patience) (> (get :still this) +bot_stuck)) (list i :nil))
 			;there, or sent on from it by a jump
 			((if (= step +go_flip)
 					;what is under it there had, if it is to be

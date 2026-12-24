@@ -196,6 +196,11 @@
 	(length (filter (# (happen-joint? floor (doubles (/ (n2d %0) (const (n2d 64))) +double_0 +double_0))) (map! (const !) '() 0 192))))
 (assert-eq "each joint of the tiles is gone over once" 5 (ws-joints +floor_tile))
 (assert-eq "and wood has none" 0 (ws-joints +floor_wood))
+;the cells of one with puddles, where it rains: 0, 5 and 8 of the first
+;eleven have one, by the rule of it, each gone into once
+(assert-eq "a puddle is gone into once" 3 (progn
+	(setq happen_piece :nil)
+	(length (filter (# (happen-joint? +floor_rain (doubles (/ (n2d %0) (const (n2d 16))) +double_0 +double_1/2))) (map! (const !) '() 0 176)))))
 (assert-true "the ball rolled over the tiles, each of them heard or not" (progn
 	(happen-start)
 	(each (# (happen-roll +floor_tile +double_1/2 :nil +double_0 (doubles (n2d %0) +double_0 +double_0))) (list 0 1 2))

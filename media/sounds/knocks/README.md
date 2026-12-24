@@ -18,6 +18,9 @@ recording: all were made for this tree, and are as free as the rest of it.
 *	`sand.wav`: a wall of wet sand: a dull pat with no ring to it, and some of
 	it running down after.
 
+*	`rubber.wav`: a wall like a raincoat: a round low boing, over in a
+	twentieth of a second, and the drops shaken off it.
+
 *	`leaves.wav`: into a hedge, noise about 3300 and 6200 a second that
 	flutters as it dies, seven twigs in it, and hardly a thud.
 

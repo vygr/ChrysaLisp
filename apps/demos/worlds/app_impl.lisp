@@ -965,7 +965,7 @@
 		none_in (list 'ball (cat at (doubles +double_0)))
 		;all there is but the ball, from an eye
 		draw (lambda (view eye forward right up casts ball_in)
-			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye) ball_in) lit_all) under (> gone +double_1/2))
+			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye) ball_in (list 'seconds clock)) lit_all) under (> gone +double_1/2))
 			(cat (if next_level (look-draws next_level eye view_in (cat lit_in under_in) +double_1 under_dark +drop_far :nil clock (if under casts) sun_lens sun_pic) '())
 				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)))
 		main (draw view eye forward right up casts ball_in)
