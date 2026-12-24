@@ -48,7 +48,7 @@
 ;a rock, where it was, its velocity, the axis and rate of its spin, how
 ;far it reaches, which of the rocks' meshes, and when it was there
 (enums +rock 0
-	(enum from vel axis spin radius shape born))
+	(enum from vel axis rate radius shape born))
 ;a bomb, where it is, its velocity, when let go, its turn, its mark,
 ;the arc it was let go on, from, velocity, pull and time, and its trail
 (enums +bomb 0
@@ -79,6 +79,10 @@
 ;where in the sky it comes from
 (enums +strike 0
 	(enum at lane along due from))
+;our orbital fire called down, on which chunk's building, when it lands
+;and its bolts, each (to from)
+(enums +orbital 0
+	(enum k j due bolts))
 ;what the autopilot may aim at, where, how far ahead, its velocity to
 ;lead it by, :nil none, whether it stands still, and a building's chunk
 ;and number: each to its lead at least, read by name past the end of a
@@ -426,7 +430,7 @@
 	;across the ears, of 255, before its voice is moved, and the fly-by the
 	;next fighter has, each the next in turn, so a wave's all differ
 	+flyby_loudest (doubles (n2d 1.36) (n2d 0.97) (n2d 2.26)) +flyby_pan_step 8 flyby_next 0
-	;the stray rocks out of space: each (from velocity axis spin radius
+	;the stray rocks out of space: each (from vel axis rate radius
 	;shape born), :nil once gone; their meshes, which have come; when the
 	;next strays in, how often and how much more, how long one takes to
 	;cross, how far ahead of the craft it crosses the ring at least and how
@@ -544,14 +548,16 @@
 	(setq turrets (ring-turrets seed level) bomb_mark :nil
 		turret_state (map (lambda (&ignore) (list :t +double_0 +double_0 :nil :nil)) turrets)
 		crossings (filter (lambda ((a t &ignore))
-				(notany (lambda ((at top & standing)) (and (not standing) (= a at) (= t top))) catwalks))
+				(notany (lambda (cw)
+					(enum-bind +catwalk cw at top standing)
+					(and (not standing) (= a at) (= t top))) catwalks))
 			(ring-crossings seed)))
 	(each (lambda ((at side depth across))
 			(if (= side +double_0)
 				(push crossings (list at (- depth +floor_turret_high) depth
 					(- across +floor_turret_half) (+ across +floor_turret_half)))))
 		turrets)
-	(setq crossings (sort crossings (lambda (a b) (if (< (elem-get a +crossing_along) (elem-get b +crossing_along)) -1 1)))))
+	(setq crossings (sort crossings (# (if (< (elem-get %0 +crossing_along) (elem-get %1 +crossing_along)) -1 1)))))
 
 (defun beacons-lit ()
 	; (beacons-lit) -> list
@@ -564,9 +570,9 @@
 	;make them, the nearest ahead first, the app's name up till they are,
 	;(hold-again)
 	(when chunk_ids
-		(each (lambda (got) (if got (. render :unmesh (+ chunk_ids (!))))) had)
-		(each (lambda (id) (if id (. render :unmesh id))) build_ids)
-		(each (lambda (c) (. render :unmesh (elem-get c +collapse_id))) collapses))
+		(each (# (if %0 (. render :unmesh (+ chunk_ids (!))))) had)
+		(each (# (if %0 (. render :unmesh %0))) build_ids)
+		(each (# (. render :unmesh (elem-get %0 +collapse_id))) collapses))
 	(hold-again)
 	(setq chunk_ids (if chunk_ids (+ chunk_ids +ring_chunks) +mesh_chunk))
 	(setq name new_name seed (rnd-name-seed name) sun (ring-sun seed)
@@ -633,15 +639,17 @@
 			(if (< +aim_near ahead +half_look) (- +double_1 (/ ahead +half_look)) +double_0)))
 	(each! (lambda ()
 			(defq k (% (+ c (!)) +ring_chunks) fallen (elem-get build_fallen k))
-			(each (lambda ((at & & & & target green))
+			(each (lambda (b)
+					(enum-bind +building b target green)
 					(and (or target (and green (not (called? k (!))))) (not (find (!) fallen))
-						(setq face (+ face (near at)))))
+						(setq face (+ face (near (elem-get b +building_along))))))
 				(elem-get build_list k)))
 		'() 0 (+ 2 (n2i (/ +half_look +chunk_long))))
 	(each (lambda ((at &ignore) st)
 			(if (elem-get st +gun_live) (setq trench (+ trench (near at)))))
 		turrets turret_state)
-	(each (lambda ((at & & standing))
+	(each (lambda (cw)
+			(enum-bind +catwalk cw at standing)
 			(if standing (setq trench (+ trench (near at)))))
 		catwalks)
 	(list face (* trench +half_trench)))
@@ -679,7 +687,7 @@
 				(setq best (list al ahead))))
 		strikes)
 	(when best
-		(defq al (first best) taken (map (const second) (filter (lambda (s) (< (abs (- (third s) al)) +salvo_spread)) strikes))
+		(defq al (first best) taken (map (# (elem-get %0 +strike_lane)) (filter (# (< (abs (- (elem-get %0 +strike_along) al)) +salvo_spread)) strikes))
 			lanes (filter (lambda (lane) (notany (# (< (abs (- %0 lane)) +double_1)) taken)) *salvo_lanes*))
 		(if (nempty? lanes) (list (first lanes) (- +double_1 (/ (second best) +gap_look))))))
 
@@ -777,7 +785,7 @@
 	;box as near that and where it is now as can be, (box-between), where
 	;it is counted stay as much; for the nearest only a box it can get to
 	;before it meets it, else the one nearest where it is
-	(defq groups (crossing-groups (sort ahead_of (lambda (a b) (if (< (first a) (first b)) -1 1))) full))
+	(defq groups (crossing-groups (sort ahead_of (# (if (< (first %0) (first %1)) -1 1))) full))
 	(reach (lambda (g)
 			(bind '(ahead room) g)
 			(defq boxes (filter (const free-room?) room) pick :nil)
@@ -1001,10 +1009,10 @@
 	;its way: it ends there as on a wall, but on a target sparks and is
 	;counted, a ring of its marks gone, enough of them blowing it up, more
 	;the higher it is
-	(when (defq got (some (lambda (t) (building-at (nums-add was_at (nums-scale (nums-sub now_at was_at) t))))
+	(when (defq got (some (# (building-at (nums-add was_at (nums-scale (nums-sub now_at was_at) %0))))
 			(const (doubles +double_1/4 +double_1/2 (n2d 0.75) +double_1))))
 		(bind '(k j) got)
-		(bind '(& & & & high target green) (elem-get (elem-get build_list k) j))
+		(enum-bind +building (elem-get (elem-get build_list k) j) high target green)
 		(push flashes (list was_at seconds +impact_life +impact_bright))
 		;a green one painted, seen at any range, a band gone each hit till
 		;none is left, its orbital fire called once it has taken enough,
@@ -1288,8 +1296,9 @@
 		(blast (nums-add at (nums-scale (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)
 			(- (rnd-unit) +double_1/2))) (* +bomb_reach +double_1/2 (rnd-unit)))) seconds +burst_shards +burst_sparks))
 	(sounds-boom sounds "boom" at eye right +bomb_heard)
-	(defq in (lambda (p) (< (vec-length (nums-sub p at)) +bomb_reach)))
-	(each (lambda ((i & mid head &ignore))
+	(defq in (# (< (vec-length (nums-sub %0 at)) +bomb_reach)))
+	(each (lambda (t)
+			(enum-bind +near t i head)
 			(defq st (elem-get turret_state i))
 			(when (and (elem-get st +gun_live) (in head))
 				(turret-falls i)
@@ -1311,22 +1320,23 @@
 		'(-1 0 1))
 	(each (lambda ((row n & b))
 			(defq i (+ n (* row +beacon_count)))
-			(when (and (not (elem-get beacons_dark i)) (in (elem-get b +beacon_place)))
+			(when (and (not (elem-get beacons_dark i)) (in (elem-get b +beacon_at)))
 				(elem-set beacons_dark i :t)
-				(blast (elem-get b +beacon_place) seconds)))
+				(blast (elem-get b +beacon_at) seconds)))
 		(beacons-near (neg +bomb_reach) (+ (- (first (ring-place at)) along) +bomb_reach)))
 	;a catwalk if its nearest along it is in reach
 	(bind '(bat bx &ignore) (ring-place at))
 	(defq hw (* +trench_wide +double_1/2))
 	(each (lambda (cw)
-			(bind '(cat_at & bottom standing) cw)
+			(enum-bind +catwalk cw bottom standing)
+			(defq cat_at (elem-get cw +catwalk_at))
 			(and standing (< (abs (- cat_at bat)) +bomb_reach)
 				(in (trench-at cat_at (max (neg hw) (min hw bx)) bottom))
 				(catwalk-break cw seconds eye right)))
 		catwalks)
 	(setq fighters (filter (lambda (f) (if (in (defq p (first (fighter-at f seconds)))) (progn (fighter-burst f p seconds eye right) :nil) :t)) fighters)
 		rocks (filter (lambda (r) (if (in (defq p (rock-at r seconds))) (progn (blast p seconds) :nil) :t)) rocks)
-		strikes (filter (lambda (st) (not (in (first (strike-at st seconds))))) strikes))
+		strikes (filter (# (not (in (first (strike-at %0 seconds))))) strikes))
 	(when (and (not port_done) (< (vec-length (nums-sub (port-at) at)) (+ +bomb_reach +port_hit)))
 		(setq port_done :t ports_hit (inc ports_hit))
 		(defq port (port-at))
@@ -1338,11 +1348,11 @@
 	; (bomb-close? at seconds) -> :t | :nil
 	;is a bomb at a place near enough a turret, a fighter, a rock or a
 	;salvo's bolt to go off
-	(defq near (lambda (p) (< (vec-length (nums-sub p at)) +bomb_near)))
-	(or (some (lambda ((i & & head &ignore)) (and (first (elem-get turret_state i)) (near head))) (turrets-near at))
-		(some (lambda (f) (near (first (fighter-at f seconds)))) fighters)
-		(some (lambda (r) (near (rock-at r seconds))) rocks)
-		(some (lambda (st) (near (first (strike-at st seconds)))) strikes)))
+	(defq near (# (< (vec-length (nums-sub %0 at)) +bomb_near)))
+	(or (some (# (and (elem-get (elem-get turret_state (elem-get %0 +near_i)) +gun_live) (near (elem-get %0 +near_head)))) (turrets-near at))
+		(some (# (near (first (fighter-at %0 seconds)))) fighters)
+		(some (# (near (rock-at %0 seconds))) rocks)
+		(some (# (near (first (strike-at %0 seconds)))) strikes)))
 
 (defun bomb-arc (from to)
 	; (bomb-arc from to) -> (vel fall took)
@@ -1395,8 +1405,11 @@
 		c (n2i (floor (/ (+ start +bomb_build_near) +chunk_long))) last_c (n2i (floor (/ (+ start +bomb_far) +chunk_long))))
 	(while (and (not got) (<= c last_c))
 		(defq k (% c +ring_chunks) fallen (elem-get build_fallen k))
-		(each (lambda ((bat bx & long high target green))
-				(defq ahead (- bat start))
+		(each (lambda (b)
+				;where it is along not by its name, that is the craft's, which
+				;what is called from here looks at
+				(enum-bind +building b long high target green)
+				(defq bat (elem-get b +building_along) bx (elem-get b +building_across) ahead (- bat start))
 				(if (< ahead (neg half)) (setq ahead (+ ahead +ring_round)))
 				(when (and (not got) (or target (and green (not (called? k (!))))) (> ahead +bomb_build_near) (not (find (!) fallen)))
 					(defq to (trench-at (- bat (* long +double_1/2)) bx (* high (const (n2d -0.33)))))
@@ -1413,11 +1426,11 @@
 	; (turret-cluster i near) -> (count middle)
 	;the live turrets near, (turrets-near), within +cluster_reach of turret
 	;i, it too, how many and their middle
-	(defq at :nil n 0 sum (doubles +double_0 +double_0 +double_0))
-	(each (lambda ((j & mid &ignore)) (if (= j i) (setq at mid))) near)
+	(defq at (some (# (if (= (elem-get %0 +near_i) i) (elem-get %0 +near_mid))) near) n 0 sum (doubles +double_0 +double_0 +double_0))
 	(when at
-		(each (lambda ((j & mid &ignore))
-				(and (first (elem-get turret_state j)) (< (vec-length (nums-sub mid at)) +cluster_reach)
+		(each (lambda (t)
+				(defq mid (elem-get t +near_mid))
+				(and (elem-get (elem-get turret_state (elem-get t +near_i)) +gun_live) (< (vec-length (nums-sub mid at)) +cluster_reach)
 					(setq n (inc n) sum (nums-add sum mid))))
 			near))
 	(list n (if (> n 0) (nums-scale sum (/ +double_1 (n2d n))))))
@@ -1469,7 +1482,8 @@
 		meet (lambda (p r)
 			(defq to (nums-sub p eye) far (nums-dot to ray))
 			(and (< +double_0 far best) (< (vec-length (nums-sub to (nums-scale ray far))) r) (setq best far))))
-	(each (lambda ((i & & head &ignore))
+	(each (lambda (t)
+			(enum-bind +near t i head)
 			(if (elem-get (elem-get turret_state i) +gun_live) (meet head +hit_turret))) near)
 	(each (# (meet (first (fighter-at %0 seconds)) +hit_fighter)) fighters)
 	(each (# (meet (rock-at %0 seconds) (elem-get %0 +rock_radius))) rocks)
@@ -1500,14 +1514,14 @@
 	;port bombed even so, while none flying is sent at it
 	(defq port_soon (and (not port_done) (< ahead +port_warn))
 		at_port (and port_soon (> ahead +launch_near) (< ahead +launch_far)
-			(notany (lambda (b) (< (vec-length (nums-sub (elem-get b +bomb_to) port)) +double_1)) bombs)))
+			(notany (# (< (vec-length (nums-sub (elem-get %0 +bomb_to) port)) +double_1)) bombs)))
 	(defq spare (>= (get :level bomb_charge) (* +bomb_cost (+ +double_1 +bomb_kept))) mark :nil kept :nil)
 	(each (lambda ((i at &ignore)) (if (eql i bomb_mark) (setq kept (list at (second (turret-cluster i near)))))) near)
-	(unless (or (nempty? bombs) (and kept (first (elem-get turret_state bomb_mark)) (> (first kept) +bomb_auto_near) spare (not port_soon)))
+	(unless (or (nempty? bombs) (and kept (elem-get (elem-get turret_state bomb_mark) +gun_live) (> (first kept) +bomb_auto_near) spare (not port_soon)))
 		(setq bomb_mark :nil kept :nil))
 	(and (eql mode :auto) (not bomb_mark) (empty? bombs) spare (not port_soon)
 		(each (lambda ((i at &ignore))
-				(and (first (elem-get turret_state i)) (> at +bomb_auto_near) (< at +aim_far)
+				(and (elem-get (elem-get turret_state i) +gun_live) (> at +bomb_auto_near) (< at +aim_far)
 					(or (not kept) (< at (first kept))) (>= (first (turret-cluster i near)) +cluster_least)
 					(setq bomb_mark i kept (list at))))
 			near))
@@ -1589,7 +1603,8 @@
 					:nil)
 				(:t)))
 		painting))
-	(setq calls (filter (lambda ((k j due bolts))
+	(setq calls (filter (lambda (call)
+			(enum-bind +orbital call k j due bolts)
 			(cond
 				((> seconds due)
 					(unless (find j (elem-get build_fallen k))
@@ -2145,7 +2160,8 @@
 									(setq keep :nil) :nil)
 								(:t)))
 						fighters))
-					(each (lambda ((i & mid head &ignore))
+					(each (lambda (t)
+							(enum-bind +near t i head)
 							(defq st (elem-get turret_state i))
 							(when (and keep (elem-get st +gun_live) (< (seg-near head was_at now_at) +hit_turret))
 								(turret-falls i)
@@ -2237,7 +2253,8 @@
 			(glow_at at (elem-get bolt +bolt_way) wide long (bolt-colour bolt)))
 		bolts)
 	(each (lambda ((at vel &ignore)) (glow_at at (vec-norm vel) +bomb_wide +bomb_long +bomb_colour)) bombs)
-	(each (lambda ((& & due bolts))
+	(each (lambda (call)
+			(enum-bind +orbital call due bolts)
 			(each (lambda ((to from))
 					(bind '(head bway) (call-head to from due seconds))
 					(glow_at head bway +strike_drawn +strike_long +call_colour))
@@ -2264,7 +2281,8 @@
 		bombs))
 	;our orbital fire coming down, fat yellow streaks white hot at their
 	;heads
-	(each (lambda ((& & due bolts))
+	(each (lambda (call)
+			(enum-bind +orbital call due bolts)
 			(each (lambda ((to from))
 					(bind '(head bway) (call-head to from due seconds))
 					(push out (bolt-draw +mesh_bolt view eye head bway +strike_drawn +strike_long +call_colour +bolt_files)))
@@ -2273,7 +2291,7 @@
 	;the salvoes coming down, fat red streaks white hot at their heads, and
 	;their marks on the floor
 	(each (lambda (strike)
-			(bind '(at & al &ignore) strike)
+			(defq at (elem-get strike +strike_at) al (elem-get strike +strike_along))
 			(bind '(head bway) (strike-at strike seconds))
 			(defq glow (+ (const (n2d 0.55)) (* (const (n2d 0.45)) (sin (* seconds +port_pulse +double_2)))))
 			(bind '(o2 w2 u2 x2) (ring-frame al))
@@ -2371,8 +2389,9 @@
 		sun_lens (if gpu (sun-lens (nums-add (first sun_frame) (nums-scale (third sun_frame) (neg (* +trench_deep +double_1/2))))
 			(ring-sun-at sun sun_frame) +sun_size +sun_deep :nil) (mat4x4-unity))
 		sun_pic (if gpu "p sun" sun_blank)
-		vertex_in (list (list 'lens view) (list 'eye eye) (list 'sun_lens sun_lens)
-			(list 'sun_push (/ (* +sun_push +sun_size) (n2d +sun_texels))))
+		;a part of the station's too, its model before them
+		part_lens (list 'sun_lens sun_lens) part_push (list 'sun_push (/ (* +sun_push +sun_size) (n2d +sun_texels)))
+		vertex_in (list (list 'lens view) (list 'eye eye) part_lens part_push)
 		pixel_in (list (list 'sun sun) (list 'sun_light sun_light) (list 'pillars_at (sky-from pillars_at))
 			(list 'pillars_light pillars_light) (list 'eye eye) (list 'sky_pixels sky_pixels)
 			(first *sky_axes*) (second *sky_axes*) (third *sky_axes*)
@@ -2385,7 +2404,7 @@
 			(list 'band (+ +face_wide +band_more)) (list 'beacons_off (beacon-mask)))
 		draws (list))
 	(setq pixel_in (cat pixel_in trench_in)
-		part_maps (list sky_map sun_pic) part_lens (third vertex_in) part_push (elem-get vertex_in 3))
+		part_maps (list sky_map sun_pic))
 	;when you shoot, the sight where the pointer is over the picture, its way from
 	;the eye through it and the place it points at
 	(setq sight (and (nql mode :auto) stick
@@ -2463,9 +2482,9 @@
 			fighters))
 	;the stray rocks, tumbling as they drift, their shadows cast while near
 	(each (lambda (r)
-			(enum-bind +rock r axis spin radius shape born)
+			(enum-bind +rock r axis rate radius shape born)
 			(defq at (rock-at r seconds))
-			(bind '(x y z) (spin-axes axis (* spin (- seconds born))))
+			(bind '(x y z) (spin-axes axis (* rate (- seconds born))))
 			(defq m (mat4x4-axes (nums-scale x radius) (nums-scale y radius) (nums-scale z radius) at))
 			(and gpu (< +sun_behind (ring-ahead (- (first (ring-place at)) along)) +sun_reach)
 				(push sun_draws (list (+ +part_rock shape) (list (list 'model m) (list 'sun_lens sun_lens)) '() '() part_sun_files)))
@@ -2481,7 +2500,7 @@
 	(setq draws (cat draws (debris-draws view eye pixel seconds metal_in (ring-sun-at sun (list o way ring_up across)))))
 	(when (every (const identity) turret_had)
 		(each (lambda ((i ahead mid head aim tw tu into frame))
-				(bind '(alive & heat &ignore) (elem-get turret_state i))
+				(enum-bind +gun (elem-get turret_state i) live heat)
 				(defq tsun (list 'sun (ring-sun-at sun frame))
 					h_up (vec-unit (nums-sub tu (nums-scale aim (nums-dot tu aim))) tw)
 					h_back (nums-scale aim +double_-1) h_x (vec-cross-3d h_up h_back))
@@ -2491,12 +2510,12 @@
 					cast (and gpu (< +sun_behind ahead +sun_reach)))
 				(when cast
 					(push sun_draws (list +part_turret_base (list (list 'model mb) (list 'sun_lens sun_lens)) '() '() part_sun_files))
-					(if alive (push sun_draws (list +part_turret_head (list (list 'model mh) (list 'sun_lens sun_lens)) '() '() part_sun_files))))
+					(if live (push sun_draws (list +part_turret_head (list (list 'model mh) (list 'sun_lens sun_lens)) '() '() part_sun_files))))
 				(push draws (list +part_turret_base
 					(list (list 'model mb) (list 'lens view) part_lens part_push)
-					(cat (list tsun (list 'tone (if alive +base_tone +wreck_tone)) (list 'heat +double_0) (list 'glare +double_0))
+					(cat (list tsun (list 'tone (if live +base_tone +wreck_tone)) (list 'heat +double_0) (list 'glare +double_0))
 						metal_in) part_maps turret_files))
-				(if alive (push draws (list +part_turret_head
+				(if live (push draws (list +part_turret_head
 					(list (list 'model mh) (list 'lens view) part_lens part_push)
 					(cat (list tsun (list 'tone +head_tone) (list 'heat heat)
 						(list 'glare (if (and (> ahead +track_near) (< ahead +track_far)) +double_1 +double_1/5))) metal_in)
@@ -2580,8 +2599,8 @@
 	;k j each, the hits on those standing, k j n each, the ports hit and
 	;whether this lap's is
 	(defq dead (list) broken (list) fallen (list) hits (list))
-	(each (lambda (st) (unless (elem-get st +gun_live) (push dead (!)))) turret_state)
-	(each (lambda (cw) (unless (elem-get cw +catwalk_standing) (push broken (!)))) catwalks)
+	(each (# (unless (elem-get %0 +gun_live) (push dead (!)))) turret_state)
+	(each (# (unless (elem-get %0 +catwalk_standing) (push broken (!)))) catwalks)
 	(each (lambda (f) (defq k (!)) (each (lambda (j) (push fallen k j)) f)) build_fallen)
 	(each (lambda (h) (defq k (!)) (each (lambda (n) (if (> n 0) (push hits k (!) n))) h)) build_hits)
 	(list name level dead broken fallen hits ports_hit port_done))
@@ -2592,9 +2611,9 @@
 	;level, before its chunks come, so they are made as they were left
 	(bind '(was_name was_level dead broken fallen hits ports done) saved)
 	(when (and (eql was_name name) (= was_level level))
-		(each (lambda (i) (elem-set (elem-get catwalks i) +catwalk_standing :nil)) broken)
+		(each (# (elem-set (elem-get catwalks %0) +catwalk_standing :nil)) broken)
 		(turrets-set)
-		(each (lambda (i) (turret-falls i)) dead)
+		(each (const turret-falls) dead)
 		(defq i 0)
 		(while (< i (length fallen))
 			(push (elem-get build_fallen (elem-get fallen i)) (elem-get fallen (inc i)))

@@ -35,7 +35,7 @@
 	(enum set_l ledge_l bevel_l set_r ledge_r bevel_r gutter rib))
 ;a beacon, (ring-beacon)
 (enums +beacon 0
-	(enum place way up across side along))
+	(enum at way up across side along))
 ;a building, (ring-buildings)
 (enums +building 0
 	(enum along across wide long high target green))
@@ -179,7 +179,7 @@
 	(list (doubles (* +ring_radius c) (* +ring_radius s) +double_0) way up (vec-cross-3d way up)))
 
 (defun ring-beacon (row n)
-	; (ring-beacon row n) -> (place way up across side along)
+	; (ring-beacon row n) -> (at way up across side along)
 	;beacon n of a row, 0 the left wall's, 1 the right's: where its lamp
 	;is, the trench's frame there, its side, 1 the left and -1 the right,
 	;and how far along it is
@@ -249,8 +249,8 @@
 	;ring: the trench's floor or walls, or the face beside it; far if it
 	;meets none of them before
 	(defq hw (* +trench_wide +double_1/2) deep (+ +ring_radius +trench_deep)
-		best (ring-hit-round p d far deep (lambda (z) (< (abs z) hw))))
-	(setq best (ring-hit-round p d best +ring_radius (lambda (z) (< hw (abs z) +face_wide))))
+		best (ring-hit-round p d far deep (# (< (abs %0) hw))))
+	(setq best (ring-hit-round p d best +ring_radius (# (< hw (abs %0) +face_wide))))
 	(when (> (abs (third d)) +hit_least)
 		(each (lambda (side)
 				(defq t (/ (- (* side hw) (third p)) (third d)))
@@ -286,8 +286,8 @@
 ;of the seed and the stretch, so the same every time
 (defun ring-stretch (seed n)
 	; (ring-stretch seed n) -> (set_l ledge_l bevel_l set_r ledge_r bevel_r gutter ribs)
-	(defq u (lambda (j) (rnd-hash-unit (rnd-hash seed n j)))
-		bevel (lambda (x) (* (n2d (n2i (* x +bevel_steps))) +bevel_step)))
+	(defq u (# (rnd-hash-unit (rnd-hash seed n %0)))
+		bevel (# (* (n2d (n2i (* %0 +bevel_steps))) +bevel_step)))
 	(list (if (< (u 0) +setback_share) (+ +setback_least (* +setback_more (u 1))) +double_0) (+ +ledge_least (* +ledge_more (u 2)))
 		(bevel (u 3))
 		(if (< (u 4) +setback_share) (+ +setback_least (* +setback_more (u 5))) +double_0) (+ +ledge_least (* +ledge_more (u 6)))
@@ -303,7 +303,7 @@
 		t (max +double_0 (min +double_1 (/ (- along (* (n2d n) +stretch_long)) +stretch_ease)))
 		t (* t t (- +double_3 (* +double_2 t)))
 		now (ring-stretch seed n) was (ring-stretch seed (dec n))
-		shape (map (lambda (a b) (+ (* a t) (* b (- +double_1 t)))) now was))
+		shape (map (# (+ (* %0 t) (* %1 (- +double_1 t)))) now was))
 	(elem-set shape +shape_rib (if (and (> (elem-get now +shape_rib) +double_0) (= (% g +rib_every) 0)) +rib_deep +double_0))
 	shape)
 
@@ -399,7 +399,7 @@
 	;way across, from over the lip to the floor or between, a chicane of two
 	;juts, or a pillar, each where along it is, the depths of its top and
 	;bottom, and from and to how far across; none near a spoke's foot
-	(defq u (lambda (j) (rnd-hash-unit (rnd-hash seed k (+ 500 j))))
+	(defq u (# (rnd-hash-unit (rnd-hash seed k (+ 500 %0))))
 		from_foot (abs (- (% k +spoke_every) +spoke_foot))
 		at (+ (* (+ (n2d k) +double_1/2) +chunk_long) (* +furniture_spread (- (* +double_2 (u 1)) +double_1)))
 		pick (u 0))
@@ -474,7 +474,7 @@
 	(defq out (ring-braces seed))
 	(each! (lambda () (each (lambda ((& at top bottom from to)) (push out (list at top bottom from to))) (ring-furniture seed (!))))
 		'() 0 +ring_chunks)
-	(sort out (lambda (a b) (if (< (elem-get a +crossing_along) (elem-get b +crossing_along)) -1 1))))
+	(sort out (# (if (< (elem-get %0 +crossing_along) (elem-get %1 +crossing_along)) -1 1))))
 
 (defun ring-furnish (s seed k)
 	; (ring-furnish s seed k)
@@ -511,7 +511,7 @@
 	;then a tower; none on a spoke's foot
 	(defq out (list) foot (= (% k +spoke_every) +spoke_foot))
 	(each! (lambda ()
-			(defq j (!) u (lambda (n) (rnd-hash-unit (rnd-hash seed k (+ 900 (* j 8) n))))
+			(defq j (!) u (# (rnd-hash-unit (rnd-hash seed k (+ 900 (* j 8) %0))))
 				side (if (< (u 0) +double_1/2) +double_1 +double_-1)
 				out_at (+ (* +trench_wide +double_1/2) +build_near (* (- +build_far +build_near) (u 1) (u 1)))
 				tower (< (u 2) +tower_share)
@@ -547,7 +547,7 @@
 	;foot
 	(defq out (list))
 	(each! (lambda ()
-			(defq k (!) u (lambda (n) (rnd-hash-unit (rnd-hash seed k (+ 1300 n)))) pick (u 0))
+			(defq k (!) u (# (rnd-hash-unit (rnd-hash seed k (+ 1300 %0)))) pick (u 0))
 			(cond
 				((or (= (% k +spoke_every) +spoke_foot) (ring-near-port? k)))
 				;a battery: the share of chunks with one at each level, easy,
@@ -555,7 +555,7 @@
 				;of the gutter, or on a wall
 				((< (u 400) (elem-get (const (doubles (n2d 0.04) +double_1/10 +double_1/4)) level))
 					(defq at (* (+ (n2d k) +double_1/2) +chunk_long))
-					(bind '(sl ll & sr lr & & rib) (ring-shape seed (n2i (/ at +chunk_step))))
+					(enum-bind +shape (ring-shape seed (n2i (/ at +chunk_step))) set_l ledge_l set_r ledge_r rib)
 					(cond
 						((< (u 401) +double_1/2)
 							(each (lambda (across) (push out (list at +double_0 (- +trench_deep rib) across))) (const (doubles (n2d -11) (n2d -5.5) (n2d 5.5) (n2d 11)))))
@@ -563,8 +563,8 @@
 								half (* +battery_apart +double_1/2)
 								least (+ +turret_least half) most (- +turret_most half)
 								depth (+ least (* (- most least) (u 403))))
-							(if (< side +double_0) (setq sl sr ll lr))
-							(and (> sl +double_0) (< (- depth half) (+ ll +turret_clear)) (setq depth (+ ll +turret_clear half)))
+							(if (< side +double_0) (setq set_l set_r ledge_l ledge_r))
+							(and (> set_l +double_0) (< (- depth half) (+ ledge_l +turret_clear)) (setq depth (+ ledge_l +turret_clear half)))
 							(each (lambda (da)
 									(each (lambda (dd)
 											(push out (list (+ at da) side (+ depth dd) (* side +trench_wide +double_1/2))))
@@ -576,13 +576,13 @@
 						(defq at (* (+ (n2d k) (* (+ (n2d (!)) (u (+ j 1))) part)) +chunk_long)
 							side (if (< (u (+ j 2)) +double_1/2) +double_1 +double_-1)
 							depth (+ +turret_least (* (- +turret_most +turret_least) (u (+ j 3)))))
-						(bind '(sl ll & sr lr & & rib) (ring-shape seed (n2i (/ at +chunk_step))))
+						(enum-bind +shape (ring-shape seed (n2i (/ at +chunk_step))) set_l ledge_l set_r ledge_r rib)
 						(cond
 							((< (u (+ 200 (!))) +turret_floor_share)
 								(push out (list at +double_0 (- +trench_deep rib)
 									(* side (+ +turret_floor_least (* (- +turret_floor_most +turret_floor_least) (u (+ 300 (!)))))))))
-							(:t (if (< side +double_0) (setq sl sr ll lr))
-								(and (> sl +double_0) (< depth (+ ll +turret_clear)) (setq depth (+ ll +turret_clear)))
+							(:t (if (< side +double_0) (setq set_l set_r ledge_l ledge_r))
+								(and (> set_l +double_0) (< depth (+ ledge_l +turret_clear)) (setq depth (+ ledge_l +turret_clear)))
 								(push out (list at side depth (* side +trench_wide +double_1/2))))))
 					'() 0 n))))
 		'() 0 +ring_chunks)
@@ -697,8 +697,8 @@
 	;the corners of building j beside chunk k alone, (ring-buildings), a
 	;target or a green one as it stands, no hits left
 	(defq s (solid-make))
-	(bind '(at across wide long high & green) (elem-get (ring-buildings seed k) j))
-	(ring-building-box s at across wide long high (if green (ring-green-kind high 0) (ring-target-kind high 0)))
+	(enum-bind +building (elem-get (ring-buildings seed k) j) along across wide long high green)
+	(ring-building-box s along across wide long high (if green (ring-green-kind high 0) (ring-target-kind high 0)))
 	(nums-convert (solid-verts s) (floats)))
 
 ;module
