@@ -518,7 +518,7 @@
 			(each (# (if (= (elem-get %0 +item_cell) from) (setq jump_colour (ifn %1 jump_colour))))
 				(elem-get (board-of level) +board_items) (elem-get level +level_jumps))
 			(cond
-				((= trick +trick_tunnel)
+				((eql trick +trick_tunnel)
 					(happened +hap_tunnel)
 					;as long as it is far
 					(defq to (roll-at (first (board-of level)) from))
