@@ -554,12 +554,19 @@
 	(setq mode to bot :nil asked "" held (list))
 	(if (= mode +mode_auto) (setq by_hand :nil)))
 
+(defun look-over ()
+	; (look-over)
+	;the look a level begins with over, at a press of anything
+	(and running (= act +act_look) (act-set +act_play)))
+
 (defun switch-worlds ()
 	; (switch-worlds)
+	(look-over)
 	(and running (= act +act_play) (= mode +mode_manual) (not helping) (. (try-of level) :switch)))
 
 (defun use-power ()
 	; (use-power)
+	(look-over)
 	(and running (= act +act_play) (= mode +mode_manual) (not helping) (. (try-of level) :use chosen)))
 
 (defun party-on (dt)
@@ -1014,14 +1021,14 @@
 						(setq seen_want (max +seen_least (min (whole-seen) (* seen_want (if (> turns +double_0) (recip +seen_step) +seen_step))))))
 					((and on_view (= type +ev_type_mouse))
 						;a press of the right the other world, of the left a use of
-						;what is chosen, or on the panel what is
+						;what was last, or on the panel of what is there
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
 						(and (= pressed 0) (/= buttons 0)
 							(setq buttons (case buttons (2 +button_middle) (3 +button_right) (:t +button_left))))
 						(cond
 							((or (= buttons 0) (/= pressed 0)))
 							((bits? buttons +button_right) (switch-worlds))
-							((defq power (slot-at (getf msg +ev_msg_mouse_rx) (getf msg +ev_msg_mouse_ry))) (setq chosen power))
+							((defq power (slot-at (getf msg +ev_msg_mouse_rx) (getf msg +ev_msg_mouse_ry))) (setq chosen power) (use-power))
 							((bits? buttons +button_left) (use-power)))
 						(setq pressed buttons)
 						(. *window* :event msg))

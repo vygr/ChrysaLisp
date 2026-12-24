@@ -88,6 +88,15 @@
 	;the walls of a world, or of both
 	(+ (if (bits? side +side_light) +type_light 0) (if (bits? side +side_dark) +type_dark 0)))
 
+(defun roll-against (place at way)
+	; (roll-against place at way) -> :nil | :t
+	;is a ball at a place up against the wall of a side of a cell that way,
+	;at its middle, (roll-edge), or anywhere along it
+	(defq x (abs (- (first place) (first at))) z (abs (- (third place) (third at))))
+	(if (or (= way +go_north) (= way +go_south))
+		(and (< z +roll_touch) (< x +double_1/2))
+		(and (< x +roll_touch) (< z +double_1/2))))
+
 (defun roll-fix (world w cell way group side)
 	; (roll-fix world w cell way group side)
 	;a wall on a side of a cell, a fixed box as long as the cell and its
@@ -338,7 +347,7 @@
 					(gone (when (> far +roll_clear)
 						(roll-fix physics w cell way group +side_both)
 						(elem-set weak 3 :nil)))
-					((and (> (get :heavy this) +double_0) (< far +roll_touch))
+					((and (> (get :heavy this) +double_0) (roll-against place at way))
 						(. physics :unfix group)
 						;gone, from the cell it was broken from
 						(elem-set weak 3 (. this :cell))

@@ -13,8 +13,8 @@ a thing happens to you it says what it was.
 |---|---|
 | `W` `A` `S` `D`, or the arrows | tilt the box |
 | space, or a right click | the other world |
-| left click | a use of the power chosen |
-| left click on the panel | choose that power |
+| left click on a power on the panel | use it, just before it is wanted |
+| left click on the maze | use the power in the bright frame, the last used |
 | `H`, held | be played for, a few seconds |
 | the wheel | see more of the level, or less |
 | `Esc`, or the first button | hold it, and play on |

@@ -414,3 +414,15 @@
 	(defq bot (Bot ws_edge try (board-left ws_edge (. try :play)) +double_0))
 	(until out (bind '(x z) (. bot :lean)) (setq out (. bot :on (. try :step +roll_dt x z) +roll_dt)))
 	(eql out :t)))
+
+;a cracked wall goes wherever along it a ball that is heavy is against it:
+;off to a side of its middle it stood, and the use was gone
+(defq ws_cracked_wide (ws-board 3 2 4 0 (list) 0 (list 4 +go_north (bit-mask +side_both +side_weak))))
+(assert-list-eq "a cracked wall breaks all along" '(:t :t :t :t :t) (map (lambda (x)
+		(defq try (Roll ws_cracked_wide (first *feels*)))
+		(. try :resume (list x 1500 1 0 1 0 0 0))
+		(. try :use +trick_heavy)
+		(defq out :nil)
+		(times 300 (if (find +said_broke (. try :step +roll_dt +double_0 +double_-1)) (setq out :t)))
+		(and out (= (. try :cell) 1)))
+	'(1290 1350 1500 1650 1710)))
