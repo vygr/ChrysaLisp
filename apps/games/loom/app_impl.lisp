@@ -1346,6 +1346,8 @@
 			hunt (hunt-make (. baked :find :level) (. baked :find :cells) (. baked :find :leaf_sectors))
 			noise_links (hunt-links (. baked :find :level)) deaf (Fset 31)
 			healths (Fmap 101) targets (Fmap 31) sprite_at (Fmap 101) bursts (list) charges (Fmap 7) raise_next +double_0 stuck (Fmap 31) pressed_switches (list)
+			;what flew and burst in the last, whose pictures this may not have
+			flights (list) marks (list)
 			brain_eye :nil brain_spots (list) brain_turn 0 brain_next (+ clock +brain_every)
 			items_got 0 secrets_got 0 level_began clock message :nil tally :nil gun_before :nil bob +double_0
 			items_total (reduce (# (if (find (slice (first (elem-get %1 +baked_thing_keys)) 0 4) +count_items) (inc %0) %0))
@@ -1420,7 +1422,7 @@
 	;up and down, and turned by the arrows to the sides; dead, the level
 	;begun again first, at full health
 	(when died
-		(setq died :nil weapons (weapons-make) flights (list) powers (Fmap 7))
+		(setq died :nil weapons (weapons-make) powers (Fmap 7))
 		(level-load))
 	(defq fx (cos yaw) fy (sin yaw) go +double_0 side +double_0 rise +double_0 spin +double_0)
 	(each (lambda (key)
