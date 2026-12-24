@@ -66,16 +66,16 @@
 		((0 0 1) (0 1 0) (1 0 0)) ((0 0 -1) (0 1 0) (-1 0 0)) ((1 0 0) (0 0 1) (0 1 0))
 		((1 0 0) (0 0 -1) (0 -1 0)) ((-1 0 0) (0 1 0) (0 0 1)) ((1 0 0) (0 1 0) (0 0 -1))))
 	;how big a thing's disc is, how thick, how high an enemy's stands, how
-	;big the end of a jump is, how big a pool of glue, and how wide and high
-	;a beam
-	+look_thing (n2d 0.33) +look_thick (n2d 0.05) +look_enemy (n2d 0.2) +look_end (n2d 0.2) +look_glue (n2d 0.48) +look_beam (n2d 0.3) +look_beam_high (n2d 1.3)
+	;big the end of a jump is, how big a pool of glue, and a tunnel's mouth,
+	;and how wide and high a beam
+	+look_thing (n2d 0.33) +look_thick (n2d 0.05) +look_enemy (n2d 0.2) +look_end (n2d 0.2) +look_glue (n2d 0.48) +look_mouth (n2d 0.38) +look_beam (n2d 0.3) +look_beam_high (n2d 1.3)
 	;how far down a weak wall goes as it is broken
 	+look_hundred (n2d 100)
 	*look_unit* (list (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))
 	;the colours of what is on a level, by its +trick, the first where the
 	;ball began, and of its jumps
 	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
-		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58)))
+		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0)))
 	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(20 85 100) (100 85 35) (85 40 100) (35 100 70) (100 60 85) (60 65 100)))
 	;the gates', by their number, a key as its gate; the sign a gate is drawn
@@ -93,11 +93,11 @@
 
 (defun look-jumps (items)
 	; (look-jumps items) -> (:nil | colour ...)
-	;a colour for each jump, the next there is, and the one that sends back
+	;a colour for each jump or tunnel, the next there is, and the one that sends back
 	;to it the same
 	(defq count 0)
 	(reduce (lambda (out (trick cell world way uses to there))
-			(push out (when (= trick +trick_jump)
+			(push out (when (item-sends? (list trick))
 				(ifn (some (lambda ((trick from & & & back &) colour) (and colour (= from to) (= back cell) (/= to cell) colour)) items out)
 					(elem-get *look_jumps* (% (dec (++ count)) (length *look_jumps*)))))))
 		items (list)))
@@ -217,7 +217,7 @@
 			(when (and (/= trick +trick_gap) (seen here))
 				(bind '(x & z) (roll-at w cell))
 				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (and key (/= 0 (logand open (<< 1 way)))) (and (= trick +trick_help) (find cell (get :helped try))))
-					m (look-model x y z (if (= trick +trick_glue) +look_glue +look_thing) (if (= trick +trick_glue) (const (* +look_thick +double_1/4)) (if enemy (* +look_enemy (if (= cell asleep) +double_1 (+ +double_1 (* +double_1/8 (sin (* +double_4 seconds)))))) +look_thick))))
+					m (look-model x y z (case trick (+trick_glue +look_glue) (+trick_tunnel +look_mouth) (:t +look_thing)) (if (>= trick +trick_glue) (const (* +look_thick +double_1/4)) (if enemy (* +look_enemy (if (= cell asleep) +double_1 (+ +double_1 (* +double_1/8 (sin (* +double_4 seconds)))))) +look_thick))))
 				(look-add +look_puck m (cat (list (list 'cover here) (list 'sign (n2d trick)) (list 'colour (ifn jump (if key (elem-get *look_gates* way) (elem-get *look_colours* trick))))
 						(list 'turn (if key (n2d way) (* +double_hpi (n2d way)))) (list 'bright (if dim (const (n2d 0.15)) +double_1)) (list 'seconds seconds)) lit_in) *look_thing_files* things)
 				(if enemy (look-cast +look_puck m)))

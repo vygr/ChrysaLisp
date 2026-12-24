@@ -43,7 +43,7 @@
 
 ;what is going on
 (enums +act 0
-	(enum look play jump again drop cleared))
+	(enum look play jump tunnel again drop cleared))
 
 ;who plays
 (enums +mode 0
@@ -75,6 +75,10 @@
 	;it is seen, and from when to when its other world, how far down the next level is, and what
 	;of a jump the world changes in
 	+look_long (n2d 4.7) +look_whole (n2d 3.2) +look_other (n2d 0.9) +look_back (n2d 2.5) +look_fade (n2d 0.6) +jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.5) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
+	;how long the ball is going down into a tunnel or coming up, how deep,
+	;how fast it goes along it, cells a second, and the least and the most
+	;time that takes
+	+tunnel_down (n2d 0.35) +tunnel_deep (n2d 0.6) +tunnel_fast +double_5 +tunnel_least (n2d 0.4) +tunnel_most (n2d 1.8)
 	+jump_turn (n2d 0.4) +jump_gone (n2d 0.45) +jump_back (n2d 0.55)
 	;a fall: how long the ball takes to settle to the middle of the hole, when
 	;it begins to go down, and how it gathers speed, and how high it bounces
@@ -157,6 +161,8 @@
 	;the eye: the middle of what it sees and how many cells, and how many the
 	;player wants
 	eye_at (doubles +double_0 +double_0 +double_0) eye_seen +seen_near seen_want +seen_near
+	;the mouth of the tunnel it went in at, and how long it is in it
+	tunnel_mouth :nil tunnel_long +double_1
 	;where the jump took the ball from and to, its colour
 	jump_from :nil jump_to :nil jump_colour (doubles +double_1 +double_1 +double_1)
 	;the fade: which look it goes from and to, 0 light and 1 dark, how far it
@@ -264,7 +270,7 @@
 	;and the one under it if the ball is on its way there, and the try at it
 	(defq falling (= act +act_drop) begun (and level (not falling) (/= act +act_cleared)))
 	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 (if falling (inc index) index))
-		:at (if (and level (or (= act +act_play) (= act +act_look) (= act +act_jump))) (. (try-of level) :kept) '())
+		:at (if (and level (or (= act +act_play) (= act +act_look) (= act +act_jump) (= act +act_tunnel))) (. (try-of level) :kept) '())
 		:start (if (or (= act +act_cleared) (not level)) -1 (elem-get (board-of level) (if falling +board_hole +board_start))) :world (if (or (= act +act_cleared) (not level)) +side_light (if falling (made-ends (elem-get level +level_made)) (elem-get (board-of level) +board_world)))
 		:begun (if (= act +act_cleared) +side_light begun_world) :by_hand by_hand :mode mode :zoom zoom :learnt learnt
 		;the next level's help is had with it
@@ -511,8 +517,15 @@
 			(defq item (elem-get (elem-get level +level_on) (. (try-of level) :cell)) from (+ (* (n2i (third jump_from)) (first (board-of level))) (n2i (first jump_from))))
 			(each (# (if (= (elem-get %0 +item_cell) from) (setq jump_colour (ifn %1 jump_colour))))
 				(elem-get (board-of level) +board_items) (elem-get level +level_jumps))
-			(happened (if (= was_world (. try :world)) +hap_jump +hap_cross))
-			(act-set +act_jump)))
+			(cond
+				((= trick +trick_tunnel)
+					(happened +hap_tunnel)
+					;as long as it is far
+					(defq to (roll-at (first (board-of level)) from))
+					(setq tunnel_mouth to tunnel_long (max +tunnel_least (min +tunnel_most (/ (vec-length (nums-sub jump_to to)) +tunnel_fast))))
+					(act-set +act_tunnel))
+				(:t (happened (if (= was_world (. try :world)) +hap_jump +hap_cross))
+					(act-set +act_jump)))))
 	(when (find +said_took said)
 		(if (defq what (case trick (+trick_speed +hap_speed) (+trick_heavy +hap_heavy) (+trick_fill +hap_fill) (+trick_drain +hap_drain) (:t :nil))) (happened what))
 		(powers-shown)))
@@ -692,6 +705,7 @@
 		((= act +act_look) (if (or (> act_for +look_long) (nempty? held)) (act-set +act_play)))
 		((= act +act_play) (play-on dt))
 		((= act +act_jump) (if (> act_for +jump_long) (act-set +act_play)))
+		((= act +act_tunnel) (if (> act_for (+ tunnel_long +tunnel_down +tunnel_down)) (act-set +act_play)))
 		((= act +act_again) (when (> act_for +again_long)
 			(try-again)
 			(if (> help +double_0) (happened-told +hap_hint))))
@@ -751,6 +765,13 @@
 			(setq at (cat (if going jump_from jump_to))
 				whole (if going (- +double_1 (/ act_for +jump_gone)) (/ (- act_for +jump_back) +jump_gone))
 				beam (list (doubles (first at) +double_0 (third at)) (sin (* +double_pi (min +double_1 (* +double_2 (if going act_for (- act_for +double_1/2)))))))))
+		((= act +act_tunnel)
+			;in at the one mouth, along out of sight, and up out of the other
+			(defq far (- act_for +tunnel_down) low (cond ((< far +double_0) (/ act_for +tunnel_down)) ((> far tunnel_long) (- +double_1 (/ (- far tunnel_long) +tunnel_down))) (+double_1))
+				k (eased (/ far tunnel_long)) in (min +double_1 (/ act_for (* +tunnel_down +double_1/2))) from (nums-add jump_from (nums-scale (nums-sub tunnel_mouth jump_from) in)))
+			(setq at (nums-add from (nums-scale (nums-sub jump_to from) k)))
+			(elem-set at 1 (- +ball_radius (* +tunnel_deep low low)))
+			(unless (< low +double_1) (setq whole +double_0)))
 		((= act +act_drop)
 			(setq at (ball-fallen +drop_far)))
 		((and (= act +act_cleared) (= (. (try-of level) :cell) (elem-get (board-of level) +board_hole)))
@@ -1045,7 +1066,7 @@
 			(when level
 				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
 				(happen-around (elem-get (theme-seen dark_to) +theme_floor))
-				(happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of) (. try :place)))
+				(if (= act +act_tunnel) (happen-roll +floor_pipe +double_1/2 :nil (side-of)) (happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of) (. try :place))))
 			(and level (not (hold-up?)) (draw-frame dt))
 			(setq given start frame_took (- (pii-time) start)))))
 

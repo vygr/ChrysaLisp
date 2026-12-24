@@ -40,6 +40,9 @@
 *	`glue.wav`: the ball gone into a pool of glue, made so too: thirty wet
 	pops, each sinking in pitch as it is let go, and a low suck under them.
 
+*	`pipe.wav`: the ball going through a tunnel under the floor, made so too:
+	small knocks that ring low and hollow, as a pipe does.
+
 *	`gravel.wav`: the same ball on gravel, for Worlds' garden, three seconds
 	with no seam, made of pieces of `../impacts/crunch_1.wav` to
 	`crunch_7.wav`, rock on rock, "Impacts 01" by aglinder (Freesound), via

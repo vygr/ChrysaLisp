@@ -41,10 +41,10 @@
 ;world, 0 if the two are to be the same, the most uses of a power, the
 ;switches it has, 0 as many as wanted, the most steps its way through may
 ;be, how many of the nine parts of the board it is to go over at the least,
-;(route-cover), how many tunnels, if so many fit, how many cells of glue, and
-;may the ball be stuck in it
+;(route-cover), how many tunnels, if so many fit, how many cells of glue,
+;how many tunnels under the floor, and may the ball be stuck in it
 (enums +plan 0
-	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues stuck))
+	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes stuck))
 ;a level made: it, solved, a +solved, and how many times its shortest way
 ;switches worlds
 (enums +made 0
@@ -56,14 +56,14 @@
 	;All of a stack are as many cells across, so a hole is over the start
 	;of the next
 	*board_grades* '(
-		((7 0 0 1 0 1 1 1 0 20 5 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 :t))
-		((9 0 1 2 0 1 1 1 0 28 6 1 0 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 :t))
-		((11 1 1 3 0 2 2 1 0 40 7 1 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 :t))
-		((13 1 1 4 1 2 2 1 0 60 8 1 2 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 :t))
-		((15 1 1 5 1 3 2 1 0 90 9 2 2 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 :t)))
+		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 :t))
+		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 :t))
+		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 :t))
+		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 :t))
+		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 :t)))
 	;the first level of all, of a player who has cleared none: its two
 	;worlds are the same, (board-alike?), so a switch seems to do nothing
-	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 :nil)
+	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 :nil)
 	;how many levels a stack is, the first the ball may be stuck in, whose
 	;switches run out, and how many more it has than what ends a try
 	+board_levels 10 +board_hard 6 +board_spare 1
@@ -111,21 +111,21 @@
 	n)
 
 (defun route-walk (board route)
-	; (route-walk board route) -> (num world)
+	; (route-walk board route) -> (num world cells)
 	;how many of the nine parts of a board, (cell-part), a way through goes
-	;over, and the world it ends in
-	(defq w (first board) cell (elem-get board +board_start) world (elem-get board +board_world) on (board-on board) been 0
-		here (lambda () (setq been (logior been (<< 1 (cell-part w cell))))))
+	;over, the world it ends in, and the cells it goes to
+	(defq w (first board) cell (elem-get board +board_start) world (elem-get board +board_world) on (board-on board) been 0 cells (list)
+		here (lambda () (push cells cell) (setq been (logior been (<< 1 (cell-part w cell))))))
 	(here)
 	(each (lambda (step)
 			(if (= step +go_flip) (setq world (logxor world +side_both))
 				(setq cell (cell-by w step cell)))
 			(and (defq item (elem-get on cell)) (= (first item) +trick_gap) (setq cell (cell-by w step cell)))
-			(and (defq item (elem-get on cell)) (= (first item) +trick_jump) (bits? (elem-get item +item_world) world)
+			(and (defq item (elem-get on cell)) (item-sends? item) (bits? (elem-get item +item_world) world)
 				(setq cell (elem-get item +item_to) world (elem-get item +item_there)))
 			(here))
 		route)
-	(list (count-bits been) world))
+	(list (count-bits been) world cells))
 
 (defun route-cover (board route)
 	; (route-cover board route) -> num
@@ -303,15 +303,25 @@
 	(push items (board-item trick cell world way uses to there))
 	(elem-set taken cell 1))
 
+(defun make-tube (cell world to)
+	; (make-tube cell world to)
+	;a tunnel under the floor of that world, from a cell to another and back
+	(make-item +trick_tunnel cell world :nil 0 to world)
+	(make-item +trick_tunnel to world :nil 0 cell world))
+
 (defun make-jump (cell world to)
 	; (make-jump cell world to)
 	;a jump from a cell in that world to another, into either world, and by
-	;where the two are, not by a pick, half of them send back from there
+	;where the two are, not by a pick, half of them send back from there:
+	;one that does, and is of the one world, is a tunnel
 	(defq there (make-side))
-	(make-item +trick_jump cell world :nil 0 to there)
-	(if (= (logand (+ cell to) 1) 0)
-		(make-item +trick_jump to there :nil 0 cell world)
-		(elem-set taken to 1)))
+	(cond
+		((/= (logand (+ cell to) 1) 0)
+			(make-item +trick_jump cell world :nil 0 to there)
+			(elem-set taken to 1))
+		((= there world) (make-tube cell world to))
+		(:t (make-item +trick_jump cell world :nil 0 to there)
+			(make-item +trick_jump to there :nil 0 cell world))))
 
 (defun make-free (seq)
 	; (make-free seq) -> seq
@@ -409,10 +419,11 @@
 	(list out n))
 
 (defun board-try (plan rnd start world_in)
-	; (board-try plan rnd start world_in) -> :nil | board
+	; (board-try plan rnd start world_in) -> :nil | (board doors)
 	;a likely level, of a +plan and a seed, from that cell in that world,
-	;:nil if there was no room for even one of the tunnels it is to have
-	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues &ignore) plan)
+	;:nil if there was no room for even one of the tunnels it is to have,
+	;and the cells those are left from
+	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes &ignore) plan)
 	(defq h w cells (* w h) gated 0 locks (+ locks gates) walls :nil been :nil
 		items (list) taken (fill (cap cells (nums)) cells 0) path (list))
 	;the hole, one of those furthest across the board from the start, or now
@@ -461,7 +472,17 @@
 	(hang +side_both)
 	(bind '(rooms count_rooms) (make-parts))
 	(hang 0)
-	(defq bored (make-tunnels tunnels))
+	(defq bored (make-tunnels tunnels)
+		;how far along the way through what a cell is on turns off it, and
+		;are two of a room, and both before each tunnel or both after it, so
+		;that to be sent from one to the other goes by none
+		along (lambda (cell)
+			(until (defq at (find cell path)) (setq cell (elem-get before cell)))
+			at)
+		joined (lambda (cell to)
+			(and (= (elem-get rooms to) (elem-get rooms cell))
+				(or (empty? bored) (progn (defq a (along cell) b (along to))
+					(every (lambda ((from long)) (or (< (max a b) from) (>= (min a b) (+ from long)))) bored))))))
 	(each (lambda ((want &optional which))
 			(defq k (!) cells_in (make-free (filter (# (= (elem-get parts %0) k)) order))
 				ends_in (filter (# (= (length (make-open %0)) 1)) cells_in)
@@ -498,11 +519,18 @@
 	(each! (lambda ()
 			;to the other world where it is, or anywhere in its own part
 			(when (defq cell (make-one (make-free order)))
-				(defq side (make-side) to (make-one (filter (# (and (/= %0 cell) (= (elem-get rooms %0) (elem-get rooms cell)))) (make-free order))))
+				(defq side (make-side) to (make-one (filter (# (and (/= %0 cell) (joined cell %0))) (make-free order))))
 				(if (and to (= (make-pick 2) 0))
 					(make-jump cell side to)
 					(make-item +trick_jump cell side :nil 0 cell (logxor side +side_both)))))
 		'() 0 jumps)
+	;tunnels, each to one of the cells furthest over the board from it that
+	;are in its own part, and not next to it
+	(times tubes
+		(when (defq cell (make-one (make-free order)))
+			(defq off (# (+ (abs (- (% %0 w) (% cell w))) (abs (- (/ %0 w) (/ cell w)))))
+				ends (sort (filter (# (and (> (off %0) 2) (joined cell %0))) (make-free order)) (# (- (off %1) (off %0)))))
+			(if (nempty? ends) (make-tube cell (make-side) (elem-get ends (make-pick (min 3 (length ends))))))))
 	;switches that run out have more to be had in every part, in each world
 	(when (> switches 0)
 		(each! (lambda ()
@@ -521,7 +549,8 @@
 		(defq off (make-free (filter (# (and (/= (elem-get parts %0) -1) (not (find %0 path)))) order))
 			cell (ifn (make-one (filter (# (= (length (make-open %0)) 1)) off)) (make-one off)))
 		(if cell (make-item +trick_help cell (make-side))))
-	(if (or (= tunnels 0) (nempty? bored)) (list w h start hole walls items switches world_in)))
+	(if (or (= tunnels 0) (nempty? bored)) (list (list w h start hole walls items switches world_in)
+		(map (lambda ((from long)) (elem-get path (+ from long -1))) bored))))
 
 (defun board-plan (grade index)
 	; (board-plan grade index) -> plan
@@ -572,10 +601,12 @@
 	(while (and (< goods +make_goods) (< tries +make_tries))
 		;the other tasks of the node have a turn between them
 		(task-slice)
-		(defq board (board-try plan (rnd-hash seed (+ (* grade +board_levels) index) (++ tries)) start world) solved (if board (board-solve board (board-start board) (if may_stick 0 +seek_all)) '(:nil 0 0 0))
+		(defq tried (board-try plan (rnd-hash seed (+ (* grade +board_levels) index) (++ tries)) start world) board (if tried (first tried)) solved (if board (board-solve board (board-start board) (if may_stick 0 +seek_all)) '(:nil 0 0 0))
 			route (elem-get solved +solved_route) stuck (elem-get solved +solved_stuck) against (elem-get solved +solved_against))
 		;a ball that goes against the arrows on the way looks to be a fault
 		(when (and route (= against 0) (or may_stick (= stuck 0))
+				;by one of its tunnels, if it has any
+				(or (empty? (second tried)) (progn (defq been (third (route-walk board route))) (some (# (find %0 been)) (second tried))))
 				;where the two are the same, either will do
 				(or (not both) (not (elem-get (board-solve board (board-start board) +seek_alone) +solved_route))))
 			(defq switched (length (filter (# (= %0 +go_flip)) route)) long (length route) rolls (- long switched)

@@ -4,7 +4,8 @@
 ; sign, lit of itself so it is seen in any light. What ends a try is red
 ; and nothing else is, in every theme; the two ends of a jump are of one
 ; colour, and so are a gate and its key, with as many marks on each. Glue is
-; no disc but a pool, and strings of it hang on to the ball.
+; no disc but a pool, and strings of it hang on to the ball; and a tunnel's
+; mouth is seen down into, the ball in it too.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
@@ -27,9 +28,11 @@
 (definput :vec3 colour)
 (definput :float turn bright seconds)
 
-(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0 sign_glue 12.0
+(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0 sign_glue 12.0 sign_tunnel 13.0
 	;how wide a pool of glue may be, ./look.inc's +look_glue
 	glue_wide 0.48
+	;and a mouth of a tunnel, its +look_mouth
+	mouth_wide 0.38
 	brass (vec3 0.75 0.56 0.27) face (vec3 0.06 0.06 0.075))
 
 ;1 on a shape of distance d, 0 off it
@@ -104,11 +107,28 @@
 	(* (- 1.0 (ease 0.018 0.032 off)) (- 1.0 (ease 0.34 0.38 part))))
 
 (defun main :vec4 (:vec2 frag)
-	(when (> sign (+ sign_glue 0.5))
+	(when (> sign (+ sign_tunnel 0.5))
 		(defq gn (normalize facing) bar (barred)
 			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky_light
 				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
 		(return (vec4 (min (+ (* gate (- 1.0 bar)) (* colour lit_up bright (+ (* bar (+ 0.9 (* 0.1 (sin (* seconds 3.0))))) 0.12))) (vec3 1.0)) cover)))
+	(when (> sign (- sign_tunnel 0.5))
+		;a lip of brass, a lean face of steel in it, a ring of its colour, and
+		;then a pipe, seen down into as far as there is light
+		(defq p (:xz local) r (length p) v (normalize (- place eye)) along (/ (:xz v) mouth_wide)
+			a (max (dot along along) 0.0001) b (dot p along) t (/ (- (sqrt (max 0.0 (- (* b b) (* a (- (dot p p) 0.49))))) b) a)
+			q (+ p (* along t)) deep (* t (- 0.0 (:y v))) in (- 1.0 (ease 0.69 0.71 r)) lip (ease 0.86 0.88 r)
+			mn (normalize (mix (mix (vec3 (* -0.9 (:x p)) 0.8 (* -0.9 (:y p))) (normalize facing) lip) (vec3 (- 0.0 (:x q)) 0.25 (- 0.0 (:y q))) in))
+			dim (mix 1.0 (exp (* -3.0 deep)) in) ribbed (mix 1.0 (+ 0.7 (* 0.3 (cos (* 60.0 deep)))) in)
+			band (* (ease 0.7 0.72 r) (- 1.0 (ease 0.76 0.78 r)))
+			seen (* dim lit_up (+ (lit (* ribbed (mix (vec3 0.42 0.44 0.48) brass lip)) mn (- 0.0 v) sun sun_light sky_light
+				(sun-part sun_at (normalize facing) sun sun_on sun_texels sun_bias) (:y skin) 0.7 50.0) (* colour bright (+ band (* 0.35 in)))))
+			;the ball, once some of it is under the floor
+			to (- (:xyz ball) eye) near (dot to v) off (- (dot to to) (* near near)) big (* (:w ball) (:w ball)))
+		(when (and (< off big) (< (:y ball) (* 0.95 (:w ball))) (< r 0.87))
+			(defq bn (/ (- (+ eye (* v (- near (sqrt (- big off))))) (:xyz ball)) (:w ball)))
+			(setq seen (* (exp (* 3.0 (min 0.0 (- (:y ball) 0.1)))) lit_up (lit (vec3 0.5 0.52 0.56) bn (- 0.0 v) sun sun_light sky_light 0.6 1.0 1.0 90.0))))
+		(return (vec4 (min seen (vec3 1.0)) cover)))
 	(when (> sign (- sign_glue 0.5))
 		;a pool of gum, thick, bubbles in it, and strings from places round it
 		;to the ball, thin half way, out past its edge as the ball goes

@@ -62,6 +62,8 @@
 	;how far from the middle of its cell glue goes, and the share of its
 	;speed a ball in it loses a second, over what it does anyway
 	+roll_glue (n2d 0.4) +roll_stuck (n2d 8)
+	;how fast it rolls out of a tunnel, cells a second
+	+roll_out (n2d 0.8)
 	;how near a weak wall a heavy ball goes through it, and how far off it
 	;stands again
 	+roll_touch (n2d 0.32) +roll_clear (n2d 0.6)
@@ -307,6 +309,17 @@
 		;the ball stopped by the walls of the world it is in, no others
 		(. (get :physics this) :mask (get :ball this) (roll-meets (. this :world))))
 
+	(defmethod :out (to)
+		; (. roll :out to) -> :nil | way
+		;which way the ball rolls out of a tunnel's mouth, on as it went in,
+		;or :nil, it stops there, for a wall or what is no place to be rolled to
+		(bind '(x & z) (get :vel this))
+		(defq w (first (get :board this)) walls (elem-get (get :board this) +board_walls)
+			way (if (> (abs x) (abs z)) (if (> x +double_0) +go_east +go_west) (if (> z +double_0) +go_south +go_north)))
+		(unless (or (wall-stops? walls to way (. this :world))
+				(and (defq item (elem-get (get :on this) (cell-by w way to))) (<= +trick_gap (first item) +trick_deadly_last)))
+			way))
+
 	(defmethod :have (cell)
 		; (. roll :have cell) -> :nil | said
 		;what is on the cell the ball has come to done, and the ball put
@@ -318,9 +331,14 @@
 		(. this :unlock +double_0)
 		(when (eql said +said_jumped)
 			(defq to (first play) at (roll-at (first (get :board this)) to) place (get :place this) vel (get :vel this))
+			(defq way (if (= (first (elem-get (get :on this) cell)) +trick_tunnel) (. this :out to)))
 			(elem-set place 0 (first at))
 			(elem-set place 2 (third at))
 			(nums-sub vel vel vel)
+			(when way
+				(bind '(x z) (elem-get *roll_ways* way))
+				(elem-set vel 0 (* +roll_out (n2d x)))
+				(elem-set vel 2 (* +roll_out (n2d z))))
 			(. this :meet)
 			;what is there is had, not taken again till it is come back to
 			(set this :had to))

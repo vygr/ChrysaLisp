@@ -15,7 +15,7 @@
 					(defq back (elem-get on (elem-get item +item_to)))
 					(cond
 						((not back) (++ ws_singles))
-						((and (= (first back) +trick_jump) (= (elem-get back +item_to) (elem-get item +item_cell)) (= (elem-get back +item_there) (elem-get item +item_world))
+						((and (= (first back) (first item)) (= (elem-get back +item_to) (elem-get item +item_cell)) (= (elem-get back +item_there) (elem-get item +item_world))
 								(eql colour (elem-get colours (find back (elem-get board +board_items))))) (++ ws_pairs))
 						((++ ws_wrong)))))
 			(elem-get board +board_items) colours))

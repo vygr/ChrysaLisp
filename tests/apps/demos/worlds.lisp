@@ -57,6 +57,10 @@
 (assert-eq "and not for two" "-" (ws-steps ws_one))
 (assert-eq "one that fills them is" "xEExEE"
 	(ws-steps (ws-board 5 1 0 4 (list (board-item +trick_trap 1 +side_light) (board-item +trick_trap 3 +side_dark) (board-item +trick_fill 2 +side_dark)) 1)))
+(defq ws_tunnel (list (board-item +trick_tunnel 2 +side_light :nil 0 4 +side_light) (board-item +trick_tunnel 4 +side_light :nil 0 2 +side_light)))
+(assert-eq "a tunnel goes by a wall" "EEEE" (ws-steps (ws-board 7 1 0 6 ws_tunnel 0 ws_across)))
+(assert-eq "of the other world, only from there" "EExEE"
+	(ws-steps (ws-board 7 1 0 6 (map (# (elem-set (cat %0) +item_world +side_dark)) (list (first ws_tunnel))) 1 ws_across)))
 (assert-eq "a jump to where it is, in the other world, is a switch for none" "EEEE"
 	(ws-steps (ws-board 5 1 0 4 (list (board-item +trick_jump 1 +side_light :nil 0 1 +side_dark) (board-item +trick_trap 2 +side_light)) 1)))
 (assert-true "a try with a switch left is not lost" (not (board-lost? (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 1 +side_light 0 0 1 0))))
@@ -127,6 +131,13 @@
 	(ws-steps (ws-board 6 1 0 5 (list (board-item +trick_wind 2 +side_light +go_east) (board-item +trick_gap 3 +side_both)) 0)))
 (assert-eq "but by a switch where its world is not the one it is in" "EExEE"
 	(ws-steps (ws-board 6 1 0 5 (list (board-item +trick_wind 2 +side_dark +go_east) (board-item +trick_gap 3 +side_both)) 0)))
+(defq ws_out (lambda (items)
+	;how fast the ball is, along the row, as it comes out of a tunnel
+	(defq try (Roll (ws-board 7 1 0 6 (cat ws_tunnel items) 0 ws_across) (first *feels*)))
+	(until (find +said_jumped (. try :step +roll_dt +double_1 +double_0)))
+	(list (. try :cell) (first (. try :vel)))))
+(assert-true "the ball rolls out of a tunnel on the way it went in" (progn (bind '(cell fast) (ws_out '())) (and (= cell 4) (> fast +double_0))))
+(assert-list-eq "but not at a trap" (list 4 +double_0) (ws_out (list (board-item +trick_trap 5 +side_light))))
 (assert-eq "a jump is taken" +said_jumped
 	(ws-roll (ws-board 5 1 0 4 (list (board-item +trick_jump 2 +side_light :nil 0 3 +side_dark)) 0 ws_across) (list +said_jumped)))
 (assert-true "a feel that goes slower is slower" (< (. (Roll ws_trap (elem-get *feels* +feels_water)) :top) (. (Roll ws_trap (elem-get *feels* +feels_wood)) :top)))

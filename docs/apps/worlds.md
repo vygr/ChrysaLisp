@@ -99,6 +99,7 @@ two are the same.
 | a key | the gate of its colour is open, in both worlds |
 | a spiral | to another cell, to the other world, or both. A small one marks where it sends to; if a whole one of its colour is there, that sends back |
 | a pink pool | glue: it lets you by at a crawl, and there is no run left in you at a pit |
+| a pipe going down | a tunnel under the floor: you roll out of the other mouth of its colour, and can go back |
 | a glass | five seconds more of help |
 | plus, minus | from the seventh level on the switches run out, and there are too few to begin with: all of them again, or one less |
 
