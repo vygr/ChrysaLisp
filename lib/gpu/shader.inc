@@ -6,17 +6,19 @@
 (import "././consts/numbers.inc")
 (import "././crypto/sha256.inc")
 (import "././collections/collections.inc")
+(import "././class/struct.inc")
 (import "gui/pixmap/struct.inc")
 (import "gui/pixmap/lisp.inc")
 
-;a program is (inputs consts globals funcs stage key text). key is a hash
-;of the source, and text the source, of a program from a file that has
-;only had its head read, see (shader-load) and (shader-full)
+;a program is (inputs consts globals funcs stage key text plan),
+;+program. key is a hash of the source, and text the source, of a program
+;from a file that has only had its head read, see (shader-load) and
+;(shader-full), plan what packs its inputs, (sh-pack-plan)
 ;	input, (name type default min max)
 ;	const and global, (name type expr)
 ;	func, (name type ((name type) ...) block)
 ;	stage, (kind attrs varyings textures buffers instances mips seen
-;	reversed),
+;	reversed), +stage,
 ;	kind is
 ;	:pixel, :vertex, :func or :kernel, an attr and a varying are (name
 ;	type), a texture is (name), a buffer is (name type access), access
@@ -97,6 +99,17 @@
 	*sh_words* '(definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defun
 		defq setq if when cond progn for break return elem-set))
 
+(enums +program 0
+	(enum inputs consts globals funcs stage key text plan))
+(enums +stage 0
+	(enum kind attrs varyings textures buffers instances mips seen reversed))
+;what a name is known as, as a program is read, (sh-find): its type, its
+;kind, as an expr has it, or :texture or :buffer, then which of those it
+;is, or of a local yet to have a type its :defq, and a buffer's :read or
+;:write
+(enums +known 0
+	(enum name type kind val access))
+
 (defun sh-err (msg form)
 	(throw (cat "Shader, " msg " !") form))
 
@@ -109,14 +122,19 @@
 	;how many numbers a value of the type is
 	(cond ((eql type :mat4) 16) ((shader-dim type)) (1)))
 
+(defun shader-stage-of (program field)
+	; (shader-stage-of program field) -> val
+	;a field of what a program is, +stage
+	(elem-get (elem-get program +program_stage) field))
+
 (defun shader-stage (program)
 	; (shader-stage program) -> :pixel | :vertex | :func | :kernel
-	(first (elem-get program 4)))
+	(shader-stage-of program +stage_kind))
 
 (defun shader-funcs (program)
 	; (shader-funcs program) -> ((name type ((name type) ...)) ...)
 	;the functions of a program, what each gives and takes
-	(map (# (slice %0 0 3)) (elem-get program 3)))
+	(map (# (slice %0 0 3)) (elem-get program +program_funcs)))
 
 (defun shader-func (program name)
 	; (shader-func program name) -> (name type ((name type) ...))
@@ -130,7 +148,7 @@
 	; (shader-attrs program) -> ((name type) ...)
 	;what a vertex shader reads of each vertex, and then of each instance,
 	;(definstance)
-	(second (elem-get program 4)))
+	(shader-stage-of program +stage_attrs))
 
 (defun shader-instances (program)
 	; (shader-instances program) -> ((name type) ...)
@@ -138,24 +156,24 @@
 	;of its attrs, (definstance): a draw of it is of a mesh and a mesh of
 	;its instances, each drawn as all of the mesh, (gpu-draw-frame)
 	(defq attrs (shader-attrs program))
-	(slice attrs (- (length attrs) (ifn (elem-get (elem-get program 4) 5) 0)) -1))
+	(slice attrs (- (length attrs) (ifn (shader-stage-of program +stage_instances) 0)) -1))
 
 (defun shader-vertex-attrs (program)
 	; (shader-vertex-attrs program) -> ((name type) ...)
 	;what a vertex shader reads of each vertex, its attrs that are not its
 	;instances', (definstance)
 	(defq attrs (shader-attrs program))
-	(slice attrs 0 (- (length attrs) (ifn (elem-get (elem-get program 4) 5) 0))))
+	(slice attrs 0 (- (length attrs) (ifn (shader-stage-of program +stage_instances) 0))))
 
 (defun shader-varyings (program)
 	; (shader-varyings program) -> ((name type) ...)
 	;what a vertex shader sets for the pixel shader, or a pixel shader reads
-	(third (elem-get program 4)))
+	(shader-stage-of program +stage_varyings))
 
 (defun shader-textures (program)
 	; (shader-textures program) -> ((name) ...)
 	;the pictures a pixel shader reads from, in the order it has them
-	(elem-get (elem-get program 4) 3))
+	(shader-stage-of program +stage_textures))
 
 (defun shader-texture-mips (program)
 	; (shader-texture-mips program) -> mask
@@ -165,8 +183,7 @@
 	;the size before, as many as it is far off, so it is as fine far off
 	;as near and never shimmers; the nodes with no GPU blend its four
 	;pixels round a place. The rest are read the one pixel a place is in
-	(defq stage (elem-get program 4))
-	(if (> (length stage) 6) (elem-get stage 6) 0))
+	(shader-stage-of program +stage_mips))
 
 (defun shader-seen (program)
 	; (shader-seen program) -> :t | :nil
@@ -174,8 +191,7 @@
 	;hidden by what is nearer, drawn before, but hides nothing drawn after
 	;it, so specks seen through, a trail, blend whichever order they are
 	;drawn in, back to front or front to back
-	(defq stage (elem-get program 4))
-	(if (> (length stage) 7) (elem-get stage 7)))
+	(shader-stage-of program +stage_seen))
 
 (defun shader-reversed (program)
 	; (shader-reversed program) -> :t | :nil
@@ -186,14 +202,13 @@
 	;round, -1 near to 1 far, leaves far off with steps of centimetres.
 	;Nearer is greater, the depth buffer starts at 0, and every pair of a
 	;frame that is drawn by depth is the one way or every the other
-	(defq stage (elem-get program 4))
-	(if (> (length stage) 8) (elem-get stage 8)))
+	(shader-stage-of program +stage_reversed))
 
 (defun shader-buffers (program)
 	; (shader-buffers program) -> ((name type access) ...)
 	;the buffers of a kernel, in the order it has them, those it reads and
 	;then those it writes, as a GPU binds them
-	(elem-get (elem-get program 4) 4))
+	(shader-stage-of program +stage_buffers))
 
 (defun shader-texture (pixmap)
 	; (shader-texture pixmap) -> (width height pixels)
@@ -381,13 +396,14 @@
 					((and (str? form) (not (sym? form))) (push vs (list :float :lit (sh-decimal form))))
 					((sym? form)
 						(unless (defq e (sh-find form)) (sh-err "unknown name" form))
-						(unless (second e) (sh-err "an if or progn each way of which leaves gives no value" form))
-						(and const_only (nql (third e) :const)
+						(enum-bind +known e type kind)
+						(unless type (sh-err "an if or progn each way of which leaves gives no value" form))
+						(and const_only (nql kind :const)
 							(sh-err "not a constant" form))
-						(push vs (case (third e)
-								(:texture (list :texture :tex form (elem-get e 3)))
-								(:buffer (list (if (eql (second e) :float) :fbuf :ibuf) :buf form (elem-get e 3)))
-								(:t (list (second e) :var form (third e))))))
+						(push vs (case kind
+								(:texture (list :texture :tex form (elem-get e +known_val)))
+								(:buffer (list (if (eql type :float) :fbuf :ibuf) :buf form (elem-get e +known_val)))
+								(:t (list type :var form kind)))))
 					((nand (list? form) (nempty? form) (sym? (defq op (first form))))
 						(sh-err "not an expression" form))
 					((eql (first op) ":")
@@ -541,24 +557,25 @@
 						(setq idxs (first name) name (second name)))
 					(unless (and (sym? name) (defq v (sh-find name)))
 						(sh-err "unknown name" form))
-					(unless (find (third v) '(:local :param :varying))
+					(unless (find (elem-get v +known_kind) '(:local :param :varying))
 						(sh-err "can only set a local, a parameter or a varying" form))
-					(if (eql (third v) :varying) (setq sets_varying :t))
+					(if (eql (elem-get v +known_kind) :varying) (setq sets_varying :t))
 					;a local made for a value, (sh-lift), takes the type of the
 					;first put in it, its defq given a value of that type
-					(unless (second v)
+					(unless (elem-get v +known_type)
 						(unless (find (first e) '(:float :int :bool :vec2 :vec3 :vec4))
 							(sh-err "an if or progn gives a number, a bool or a vector" form))
-						(elem-set v 1 (first e))
-						(elem-set (elem-get v 3) 2 (sh-zero (first e))))
+						(elem-set v +known_type (first e))
+						;its (:defq name expr)
+						(elem-set (elem-get v +known_val) -2 (sh-zero (first e))))
 					(cond
 						(idxs
-							(setq idxs (sh-swizzle idxs (second v) form))
+							(setq idxs (sh-swizzle idxs (elem-get v +known_type) form))
 							(unless (and (eql (first e) (sh-vec (length idxs)))
 									(= (length (unique idxs)) (length idxs)))
 								(sh-err "wrong types" form))
 							(push out (list :setsw name idxs e)))
-						((eql (first e) (second v))
+						((eql (first e) (elem-get v +known_type))
 							(push out (list :setq name e)))
 						((sh-err "wrong types" form)))) (sh-pairs form)))
 		((find op '(if when))
@@ -599,11 +616,11 @@
 		((eql op 'elem-set)
 			;a value into an element of a buffer the kernel writes
 			(unless (= n 3) (sh-err "wrong number of args" form))
-			(unless (and (sym? (defq name (second form))) (defq v (sh-find name)) (eql (third v) :buffer))
+			(unless (and (sym? (defq name (second form))) (defq v (sh-find name)) (eql (elem-get v +known_kind) :buffer))
 				(sh-err "not a buffer" form))
-			(unless (eql (elem-get v 4) :write) (sh-err "a buffer the kernel only reads" form))
+			(unless (eql (elem-get v +known_access) :write) (sh-err "a buffer the kernel only reads" form))
 			(defq i (sh-expr (third form)) e (sh-expr (elem-get form 3)))
-			(unless (and (eql (first i) :int) (eql (first e) (second v))) (sh-err "wrong types" form))
+			(unless (and (eql (first i) :int) (eql (first e) (elem-get v +known_type))) (sh-err "wrong types" form))
 			(push out (list :elemset name i e)))
 		((sh-err "unknown statement" form))))
 
@@ -953,16 +970,17 @@
 	; (shader-full program) -> program
 	;a program with all of it there. One that was loaded with only its
 	;head has the rest read and checked now, into the same program
-	(when (eql (second program) :lazy)
-		(defq full (shader-compile (shader-read (string-stream (elem-get program 6)))))
-		(each (# (elem-set program %0 (elem-get full %0))) '(0 1 2 3 4)))
+	(when (eql (elem-get program +program_consts) :lazy)
+		(defq full (shader-compile (shader-read (string-stream (elem-get program +program_text)))))
+		;all before its key, which is that of the source it was loaded from
+		(times +program_key (elem-set program (!) (elem-get full (!)))))
 	program)
 
 (defun shader-const (program name)
 	; (shader-const program name) -> :nil | num | str
 	;what a constant of a program is, if it is a number written there: an
 	;int a num, a float the str of its decimal
-	(and (defq c (some (# (if (eql (first %0) name) %0)) (second (shader-full program))))
+	(and (defq c (some (# (if (eql (first %0) name) %0)) (elem-get (shader-full program) +program_consts)))
 		(eql (second (defq e (third c))) :lit) (third e)))
 
 (defun sh-pixel-only (program back_end)
@@ -973,7 +991,7 @@
 	(if (eql (shader-stage program) :kernel)
 		(sh-err (cat "a kernel is not a shader, of the " back_end " back end or any") 'main))
 	(when (or (eql (shader-stage program) :vertex) (nempty? (shader-varyings program))
-			(some (# (eql (second %0) :mat4)) (first program)))
+			(some (# (eql (second %0) :mat4)) (elem-get program +program_inputs)))
 		(sh-err (cat "the " back_end " back end has no vertex stage, varyings or matrix yet") 'main)))
 
 (defun shader-pair (vertex pixel)
@@ -1052,8 +1070,8 @@
 	;as (shader-load), from the text of a file that imports nothing, one
 	;read from wherever it is, by @Source say
 	(defq program (shader-compile (shader-read (string-stream text)) :t))
-	(elem-set program 5 (shader-key text))
-	(elem-set program 6 text)
+	(elem-set program +program_key (shader-key text))
+	(elem-set program +program_text text)
 	program)
 
 ;;;;;;;;;;;;;;;;;;
@@ -1081,7 +1099,7 @@
 	(defq offset 0 fields (map (lambda ((name type &ignore))
 				(defq d (shader-size type) a (if (= d 16) 16 (elem-get '(0 4 8 16 16) d)))
 				(setq offset (+ (defq o (align offset a)) (* d 4)))
-				(list name type o)) (first program)))
+				(list name type o)) (elem-get program +program_inputs)))
 	;a kernel's range, from and to, is two ints after the inputs
 	(if (eql (shader-stage program) :kernel) (setq offset (+ offset 8)))
 	(cat (list (align offset 16)) fields))
@@ -1171,14 +1189,14 @@
 	;what packs the inputs of a program, made the first time and kept in
 	;it: a block with the default of each input in it, and where each is
 	;and of what type, by its name
-	(unless (defq plan (elem-get program 7))
+	(unless (defq plan (elem-get program +program_plan))
 		(bind '(size &rest fields) (shader-layout program))
 		(defq block (pad "" size "\x00") names (Fmap 11))
 		(each (lambda ((name type offset) (& & val &ignore))
 				(. names :insert name (list type offset))
 				(sh-pack-val block name type offset val))
-			fields (first program))
-		(elem-set program 7 (setq plan (list block names))))
+			fields (elem-get program +program_inputs))
+		(elem-set program +program_plan (setq plan (list block names))))
 	plan)
 
 (defun sh-pack-input (block names name val)

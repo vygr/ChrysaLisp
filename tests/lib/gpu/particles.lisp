@@ -51,7 +51,7 @@
 ;the vertex shader, on the CPU, as the nodes draw: where a piece is after
 ;so long, by a lens that leaves a place as it is
 (defq tp_vert (shader-load +particle_vertex) tp_native (shader-vp-vertex tp_vert)
-	tp_out_floats (elem-get tp_native 3))
+	tp_out_floats (elem-get tp_native +native_vertex_outs))
 (assert-eq "an instance is a piece" +particle_floats (shader-instance-floats tp_vert))
 
 (defun tp-place (mesh piece vals)

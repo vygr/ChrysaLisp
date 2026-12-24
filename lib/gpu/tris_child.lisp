@@ -122,7 +122,7 @@
 				(cond
 					((eql all :gone) (setq gone :t verts :nil))
 					(:t (. drawn_at :insert key (pii-time)) (setq verts all)))))
-			(and verts (not gone) (shader-vp-draw-tris pipeline verts (shader-vp-order (/ (length verts) (third (third pipeline)))) pixmap depth
+			(and verts (not gone) (shader-vp-draw-tris pipeline verts (shader-vp-order (/ (length verts) (elem-get (elem-get pipeline +pipeline_place) +native_vertex_attrs))) pixmap depth
 				(shader-unpack vertex (slice msg blocks (+ blocks vlen)))
 				;the inputs of the pixel shader, and each of its textures
 				;under its name, the picture it was named as. One that is

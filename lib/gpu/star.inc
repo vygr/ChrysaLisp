@@ -54,7 +54,7 @@
 		(reduce (lambda (v c) (+ (<< v 8) (max 0 (min 255 (n2i (* c +channel_most)))))) rgb 0)))
 
 (defun star-mix (a b t)
-	(map (lambda (x y) (+ x (* t (- y x)))) a b))
+	(map (# (+ %0 (* t (- %1 %0)))) a b))
 
 (defun star-dot (canvas x y stretch r argb)
 	; (star-dot canvas x y stretch r argb)

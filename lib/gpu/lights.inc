@@ -33,7 +33,7 @@
 (defun lights-near (lights n)
 	; (lights-near lights n) -> lights
 	;the nearest n of them, none as many as short
-	(setq lights (slice (sort (cat lights) (lambda (a b) (if (< (first a) (first b)) -1 1))) 0 (min n (length lights))))
+	(setq lights (slice (sort (cat lights) (# (if (< (first %0) (first %1)) -1 1))) 0 (min n (length lights))))
 	(while (< (length lights) n) (push lights +light_none))
 	lights)
 

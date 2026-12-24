@@ -23,7 +23,7 @@
 	;is kept of another make goes, the first time. kind is a word for a
 	;pair made another way of the same two shaders, kept beside it
 	(shader-sweep "gp" (list (shader-make +render_msl_by) (shader-make +render_spirv_by)))
-	(defq name (cat "p" (shader-make by) (ifn kind "") "_" (elem-get vertex 5) "_" (elem-get pixel 5))
+	(defq name (cat "p" (shader-make by) (ifn kind "") "_" (elem-get vertex +program_key) "_" (elem-get pixel +program_key))
 		path (cat (load-path) "lib/gpu/jit/" name))
 	(cond
 		((and (defq fragment (load (cat path ".f" ext))) (defq vertex_stage (load (cat path ".v" ext))))

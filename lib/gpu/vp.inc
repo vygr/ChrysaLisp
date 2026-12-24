@@ -1241,7 +1241,7 @@
 	;the frame starts with the inputs, then slots for the attrs and the
 	;varyings that are never used, they are read and written where they
 	;are, then what the loop keeps
-	(each (lambda ((name type &ignore)) (push vars (list name (sv-slots type)))) (first program))
+	(each (lambda ((name type &ignore)) (push vars (list name (sv-slots type)))) (elem-get program +program_inputs))
 	(defq attr_at frame_size)
 	(each (lambda ((name type)) (push vars (list name (sv-slots type)))) (shader-attrs program))
 	(defq vary_at frame_size attr_slots (/ (- vary_at attr_at) 8))
@@ -1684,7 +1684,7 @@
 		ret_offset 0 ret_label :nil)
 	;the frame starts with the inputs, then the varyings of the pixel
 	;being shaded, then what the walk of the triangles keeps
-	(each (lambda ((name type &ignore)) (push vars (list name (sv-slots type)))) (first program))
+	(each (lambda ((name type &ignore)) (push vars (list name (sv-slots type)))) (elem-get program +program_inputs))
 	(defq tex_at (sv-tex-slots program) tex_mips (shader-texture-mips program))
 	(defq vary_at frame_size)
 	(each (lambda ((name type)) (push vars (list name (sv-slots type)))) (shader-varyings program))
@@ -1979,7 +1979,7 @@
 	(when (= (age obj) 0)
 		(save text (cat obj ".vp"))
 		(within-compile-env (lambda ()
-				(each (lambda (entry) (vp-translate-save entry)) (vp-compile (cat obj ".vp"))))))
+				(each (# (vp-translate-save %0)) (vp-compile (cat obj ".vp"))))))
 	(defq func (if (/= (age obj) 0) (ffi name)))
 	(lock-release-rpc obj)
 	(unless func (sh-err "could not assemble" name))
@@ -1993,12 +1993,22 @@
 	(defq by (cat +sv_made_by (list "lib/asm/ops.inc" "lib/trans/trans.inc"
 				(cat "lib/trans/" (second (split (load-path) "/")) ".vp"))))
 	(shader-sweep "fstvk" (list (shader-make by)))
-	(cat "lib/gpu/jit/" letter (shader-make by) "_" (elem-get program 5)))
+	(cat "lib/gpu/jit/" letter (shader-make by) "_" (elem-get program +program_key)))
+
+(enums +native 0
+	(enum func frame))
+(enums +native_vertex +native_size
+	(enum attrs outs))
+(enums +native_fill +native_size
+	(enum params varys))
+;a vertex shader and a pixel shader as native code, (shader-vp-pipeline)
+(enums +pipeline 0
+	(enum vertex pixel place fill offsets))
 
 (defun sv-kept (name)
-	; (sv-kept name) -> :nil | (func info)
+	; (sv-kept name) -> :nil | native
 	;the native function of that name if it is there from before, and
-	;the numbers that were kept with it. Nothing of the program is read
+	;the numbers that were kept with it, +native. Nothing of the program is read
 	;to find out. The numbers are written last, after the function is
 	;whole, so if they are there it is. Many nodes meet a program at once,
 	;the children of a farm: one may find the function there and its
@@ -2007,12 +2017,12 @@
 	(defq obj (cat (load-path) name) got :nil tries 20)
 	(while (and (not got) (/= (age obj) 0) (> tries 0))
 		(if (and (defq info (load (cat obj ".info"))) (ends-with ")" info))
-			(setq got (list (ffi name) (first (read (string-stream info)))))
+			(setq got (cat (list (ffi name)) (first (read (string-stream info)))))
 			(setq tries (dec tries)) (task-sleep 100000)))
 	got)
 
 (defun sv-keep (name func info)
-	; (sv-keep name func info) -> (func ~info)
+	; (sv-keep name func info) -> native
 	;keep the numbers that go with a native function just made
 	(save (str info) (cat (load-path) name ".info"))
 	(cat (list func) info))
@@ -2022,9 +2032,9 @@
 	;the native function for a pixel shader. It is assembled if this is
 	;the first time this CPU has been given this program.
 	(defq name (sv-name "s" program))
-	(if (defq kept (sv-kept name)) (cat (list (first kept)) (second kept))
+	(or (sv-kept name) (progn
 		(bind '(text frame_size) (sv-source (shader-full program) name))
-		(sv-keep name (sv-native name text) (list frame_size))))
+		(sv-keep name (sv-native name text) (list frame_size)))))
 
 (defun shader-vp-vertex (program)
 	; (shader-vp-vertex program) -> (place frame_size attr_slots out_slots)
@@ -2033,9 +2043,9 @@
 	;out for it is out_slots numbers, where it is, 4, then its varyings.
 	(unless (eql (shader-stage program) :vertex) (sh-err "not a vertex shader" 'main))
 	(defq name (sv-name "v" program))
-	(if (defq kept (sv-kept name)) (cat (list (first kept)) (second kept))
+	(or (sv-kept name) (progn
 		(bind '(text frame_size attr_slots out_slots) (sv-vertex-source (shader-full program) name))
-		(sv-keep name (sv-native name text) (list frame_size attr_slots out_slots))))
+		(sv-keep name (sv-native name text) (list frame_size attr_slots out_slots)))))
 
 (defun sv-func-source (program fname name)
 	; -> text
@@ -2272,9 +2282,9 @@
 	;assembled the first time this CPU meets it, and kept.
 	(unless (eql (shader-stage program) :kernel) (sh-err "not a kernel" 'main))
 	(defq name (sv-name "k" program))
-	(if (defq kept (sv-kept name)) (cat (list (first kept)) (second kept))
+	(or (sv-kept name) (progn
 		(bind '(text frame_size) (sv-kernel-source (shader-full program) name))
-		(sv-keep name (sv-native name text) (list frame_size))))
+		(sv-keep name (sv-native name text) (list frame_size)))))
 
 (defun shader-vp-run (program native frame from to bufs)
 	; (shader-vp-run program native frame from to (str | nums ...)) -> :nil
@@ -2286,7 +2296,7 @@
 	(unless (and (= (length bufs) (length (shader-buffers program)))
 			(every (# (or (str? %0) (nums? %0))) bufs))
 		(sh-err "a str or a vector for each buffer" 'main))
-	((first native) from to frame bufs))
+	((elem-get native +native_func) from to frame bufs))
 
 (defun shader-vp-run-slices (program native frame from to bufs slice)
 	; (shader-vp-run-slices program native frame from to bufs slice) -> :nil
@@ -2312,18 +2322,18 @@
 	;time this CPU meets it, and kept.
 	(shader-func program name)
 	(defq native_name (cat (sv-name "f" program) "_" (str name)))
-	(if (defq kept (sv-kept native_name)) (first kept)
-		(first (sv-keep native_name
-				(sv-native native_name (sv-func-source (shader-full program) name native_name)) (list)))))
+	(elem-get (ifn (sv-kept native_name)
+			(sv-keep native_name (sv-native native_name (sv-func-source (shader-full program) name native_name)) (list)))
+		+native_func))
 
 (defun shader-vp-fill (program)
 	; (shader-vp-fill program) -> (fill frame_size params vary_slots)
 	;the native function for a pixel shader that fills triangles with it
 	(unless (eql (shader-stage program) :pixel) (sh-err "not a pixel shader" 'main))
 	(defq name (sv-name "t" program))
-	(if (defq kept (sv-kept name)) (cat (list (first kept)) (second kept))
+	(or (sv-kept name) (progn
 		(bind '(text frame_size params vary_slots) (sv-fill-source (shader-full program) name))
-		(sv-keep name (sv-native name text) (list frame_size params vary_slots))))
+		(sv-keep name (sv-native name text) (list frame_size params vary_slots)))))
 
 (defun shader-vp-pipeline (vertex pixel)
 	; (shader-vp-pipeline vertex pixel) -> pipeline
@@ -2418,7 +2428,7 @@
 (defun shader-vp-frame (program native &optional vals)
 	; (shader-vp-frame program native [((name val) ...)]) -> frame
 	;the frame the native function works in, with the inputs set
-	(defq frame (str-alloc (second native)) offset 0)
+	(defq frame (str-alloc (elem-get native +native_frame)) offset 0)
 	(each (lambda ((name type val &ignore))
 			(if (defq v (some (# (if (eql (first %0) name) %0)) vals))
 				(setq val (second v)))
@@ -2430,7 +2440,7 @@
 				;a vector not given is 0, as the GPU's block has it, the frame not
 				;being made clear
 				(:t (times (shader-size type) (set-long frame (+ offset (* (!) 8)) 0))))
-			(setq offset (+ offset (* (shader-size type) 8)))) (first program))
+			(setq offset (+ offset (* (shader-size type) 8)))) (elem-get program +program_inputs))
 	;then the textures of a pixel shader, each the pixmap given under its
 	;name: where its pixels are, its width, its height, and the bytes of
 	;a row. The frame does not hold the pixmap, whoever gave it must, for
@@ -2491,15 +2501,15 @@
 	(setd tri_size 3 x 0 y 0 x1 width y1 height depth_y 0)
 	(defq placed (sv-place-again place (shader-vp-frame vertex place vvals) verts)
 		frame (shader-vp-frame pixel fill pvals))
-	(bind '(s_ntris s_stride s_tstride s_vw s_vh s_cx0 s_cy0 s_cx1 s_cy1 s_cull s_dy s_vary) (third fill))
+	(bind '(s_ntris s_stride s_tstride s_vw s_vh s_cx0 s_cy0 s_cx1 s_cy1 s_cull s_dy s_vary) (elem-get fill +native_fill_params))
 	(each (# (set-long frame %0 %1))
 		(list s_ntris s_stride s_tstride s_vw s_vh s_cx0 s_cy0 s_cx1 s_cy1 s_cull s_dy)
-		(list (/ (length tris) tri_size) (* (elem-get place 3) 8) (* tri_size 8) width height
+		(list (/ (length tris) tri_size) (* (elem-get place +native_vertex_outs) 8) (* tri_size 8) width height
 			(max x 0) (max y depth_y 0) (min x1 width) (min y1 height)
 			(cond ((not cull) 0) ((eql cull :front) 2) (1)) depth_y))
 	(each (# (set-long frame (+ s_vary (* (!) 8)) %0)) offsets)
 	(and (nempty? tris) (nempty? placed)
-		((first fill) frame placed tris pixmap depth))
+		((elem-get fill +native_func) frame placed tris pixmap depth))
 	pixmap)
 
 (defun shader-vp-argb (native frame x y x1 y1 &optional height)
@@ -2507,7 +2517,7 @@
 	;the pixels of a tile, row by row, each a 32 bit argb. If the height
 	;of the frame is given then row 0 is the top row, as a canvas has it.
 	(defq out (str-alloc (* (- x1 x) (- y1 y) 4)))
-	((first native) x y x1 y1 frame out 1 (ifn height 0))
+	((elem-get native +native_func) x y x1 y1 frame out 1 (ifn height 0))
 	out)
 
 (defun shader-vp-draw (native frame pixmap x y x1 y1 &optional height alpha)
@@ -2521,7 +2531,7 @@
 	;color times its alpha.
 	(when (and (<= 0 x) (< x x1) (<= x1 (getf pixmap +pixmap_width 0))
 			(<= 0 y) (< y y1) (<= y1 (getf pixmap +pixmap_height 0)))
-		((first native) x y x1 y1 frame pixmap (if alpha 3 2) (ifn height 0))
+		((elem-get native +native_func) x y x1 y1 frame pixmap (if alpha 3 2) (ifn height 0))
 		pixmap))
 
 (defun shader-vp-draw-rows (native frame pixmap x y x1 y1 &optional height alpha)
@@ -2536,7 +2546,7 @@
 			(<= 0 y) (< y y1) (<= y1 (getf pixmap +pixmap_height 0)))
 		(defq row y)
 		(while (< row y1)
-			((first native) x row x1 (inc row) frame pixmap (if alpha 3 2) (ifn height 0))
+			((elem-get native +native_func) x row x1 (inc row) frame pixmap (if alpha 3 2) (ifn height 0))
 			(setq row (inc row))
 			(task-slice))
 		pixmap))
@@ -2545,7 +2555,7 @@
 	; (shader-vp-pixels native frame x y x1 y1) -> (vec4 ...)
 	;the pixels of a tile, row by row, each a doubles of 4
 	(defq out (str-alloc (* (- x1 x) (- y1 y) 32)))
-	((first native) x y x1 y1 frame out 0 0)
+	((elem-get native +native_func) x y x1 y1 frame out 0 0)
 	(map! (lambda ()
 			(defq at (<< (!) 5))
 			(doubles (get-double out at) (get-double out (+ at 8)) (get-double out (+ at 16)) (get-double out (+ at 24))))

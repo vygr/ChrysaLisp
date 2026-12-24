@@ -84,7 +84,7 @@
 			(setq offset (+ offset 4)))
 		(push lines "\tint range_from;" "\tint range_to;"))
 	;a block with nothing in it is still a block
-	(and (empty? (first program)) (nql (shader-stage program) :kernel) (push lines "\tfloat pad_0;"))
+	(and (empty? (elem-get program +program_inputs)) (nql (shader-stage program) :kernel) (push lines "\tfloat pad_0;"))
 	(push lines "};" ""))
 
 (defun msl-struct (program lines)
@@ -122,7 +122,7 @@
 	(each (lambda ((name type &ignore))
 			(push lines (cat "\ts." (msl-name name) " = " (if (shader-dim type)
 						(cat (msl-type type) "(inputs." (msl-name name) ")")
-						(cat "inputs." (msl-name name))) ";"))) (first program)))
+						(cat "inputs." (msl-name name))) ";"))) (elem-get program +program_inputs)))
 
 (defun msl-texture-params (program)
 	;the textures of a pixel shader as they come to its fragment function,

@@ -55,7 +55,7 @@
 	;a mesh of corners each where it is, 1 and its normal, as the vertex
 	;shader has it, each corner where it is, its normal and its form
 	(defq tail (doubles (n2d form)))
-	(nums-convert (apply (const cat) (map (lambda (v) (cat (slice v 0 3) (slice v 4 7) tail)) (partition verts 7)))
+	(nums-convert (apply (const cat) (map (# (cat (slice %0 0 3) (slice %0 4 7) tail)) (partition verts 7)))
 		(floats)))
 
 (defun particle-triangle-mesh (form &optional one)
@@ -64,7 +64,7 @@
 	;one face if one, drawn with no cull, of a form
 	(defq a (list +double_0 +double_1 +double_0) b (list (const (n2d -0.87)) +double_-1/2 +double_0)
 		c (list (const (n2d 0.87)) +double_-1/2 +double_0) up (list +double_0 +double_0 +double_1)
-		down (list +double_0 +double_0 +double_-1) corner (lambda (p n) (cat p (list +double_1) n)))
+		down (list +double_0 +double_0 +double_-1) corner (# (cat %0 (list +double_1) %1)))
 	(particle-mesh (apply (const doubles) (cat (corner a up) (corner b up) (corner c up)
 		(if one '() (cat (corner a down) (corner c down) (corner b down))))) form))
 
@@ -135,7 +135,7 @@
 (defun particle-speck-mesh ()
 	; (particle-speck-mesh) -> floats
 	;a speck, a square from -1 to 1 across and up, facing the eye
-	(defq n (list +double_0 +double_0 +double_1) corner (lambda (x y) (cat (list x y +double_0 +double_1) n)))
+	(defq n (list +double_0 +double_0 +double_1) corner (# (cat (list %0 %1 +double_0 +double_1) n)))
 	(particle-mesh (apply (const doubles) (cat (corner +double_-1 +double_-1) (corner +double_1 +double_-1)
 		(corner +double_1 +double_1) (corner +double_-1 +double_-1) (corner +double_1 +double_1) (corner +double_-1 +double_1)))
 		+particle_speck))
@@ -185,7 +185,7 @@
 	(defmethod :count ()
 		; (. particles :count) -> num
 		;how many are flying
-		(/ (reduce (lambda (n p) (+ n (length p))) (get :pieces this) 0) +particle_floats))
+		(/ (reduce (# (+ %0 (length %1))) (get :pieces this) 0) +particle_floats))
 
 	(defmethod :draws (seconds vvals pvals pictures files &optional cull)
 		; (. particles :draws seconds vvals pvals pictures files [cull]) -> draws
