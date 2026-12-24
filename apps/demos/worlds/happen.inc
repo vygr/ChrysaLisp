@@ -47,10 +47,10 @@
 ;knocked on; a cell of glue gone into, a tunnel, and a bridge; and a wall of
 ;foil, one of straw and one of bamboo knocked on, and a magnet come to; a wall
 ;of coral knocked on, the water of a tank come to the end of its run, a
-;spring and a flipper
+;spring and a flipper; a ball crushed, and a crusher that shuts by it
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -121,7 +121,9 @@
 	("" "" ((rock 0.45 1.5) (pat 0.5 0.8)))
 	("" "" ((splash 0.9 0.45) (splash 0.5 0.75 0.12) (squelch 0.3 0.6 0.05)))
 	("SPRING" "it flings you over the wall, and not back" ((boing 0.9 1.5) (sheet 0.25 2.4)))
-	("FLIPPER" "it bats you down the run, over any pit" ((block 0.8 1.7) (sheet 0.3 1.9 0.02) (launch 0.25 2.2 0.03)))))
+	("FLIPPER" "it bats you down the run, over any pit" ((block 0.8 1.7) (sheet 0.3 1.9 0.02) (launch 0.25 2.2 0.03)))
+	("CRUSHED" "go in just as it opens, or in the other world" ((smash 0.7 1.6) (clink 0.6 0.8 0.05) (clink 0.5 1.3 0.35) (clink 0.4 1.7 0.6)))
+	("" "" ((step 0.5 1.2 0.0 0.42 0.35) (sheet 0.2 0.7)))))
 
 ;module
 (env-push)

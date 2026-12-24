@@ -29,7 +29,7 @@
 
 (defvarying :vec3 place facing local skin sun_at)
 
-;which sign, a +trick of ./board.inc, 0 where the ball began, -1 on a roof that hides something, or -2 for a flipper's bat, its colour, the way a wind goes as a
+;which sign, a +trick of ./board.inc, 0 where the ball began, -1 on a roof that hides something, -2 for a flipper's bat, or -3 for a crusher, its colour, the way a wind goes as a
 ;turn, or which gate or key it is, how it is lit, 1 as it is and more as it flares, and the time
 (definput :float sign)
 (definput :vec3 colour)
@@ -142,6 +142,15 @@
 			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
 		(return (vec4 (min (+ (* gate (- 1.0 bar)) (* colour lit_up bright (+ (* bar (+ 0.9 (* 0.1 (sin (* seconds 3.0))))) 0.12))) (vec3 1.0)) cover)))
+	(when (< sign -2.5)
+		;a crusher's steel: turn 0 a jaw, bars of its colour and ivory along
+		;the top of it by its face, 1 what pushes it, 2 the plate it shuts over
+		(defq cn (normalize facing) top (ease 0.9 0.95 (:y cn)) bar (ease -0.1 0.1 (cos (* 38.0 (+ (:x local) (:z local)))))
+			steel (vec3 0.36 0.38 0.43) painted (mix colour (vec3 0.88 0.86 0.8) bar) tint steel)
+		(if (< turn 0.5) (setq tint (mix steel painted (* top (- 1.0 (ease 0.085 0.095 (:z local)))))))
+		(if (> turn 1.5) (setq tint (mix (vec3 0.13 0.135 0.15) painted (* top (ease 0.17 0.18 (abs (:x local)))))))
+		(return (vec4 (min (* lit_up (lit tint cn (normalize (- eye place)) sun sun_light sky
+			(sun-part sun_at cn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place cn ball)) 0.7 45.0)) (vec3 1.0)) cover)))
 	(when (< sign -1.5)
 		;a bat, ivory, a band of its colour round the edge of it, and a pin
 		;of brass that it turns on

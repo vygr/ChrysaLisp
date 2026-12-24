@@ -83,6 +83,9 @@
 	;to a side, how far back it is at rest and how far round it goes, and how
 	;long it is going up and coming back
 	+bat_behind (n2d 0.33) +bat_aside (n2d 0.3) +bat_rest (n2d 0.1) +bat_swing (n2d 0.65) +bat_up (n2d 0.06) +bat_back (n2d 0.3)
+	;a crusher's jaws: how far off the middle of its cell the face of one is,
+	;open, shut, and shut on a ball, and where the wall behind it is
+	+jaw_open (n2d 0.31) +jaw_shut (n2d 0.004) +jaw_on (n2d 0.16) +jaw_wall (n2d 0.45)
 	;the sign on a roof with something under it, how big, and its colour
 	+look_mystery (n2d 0.28) *look_mystery* (doubles +double_1 (const (n2d 0.8)) (const (n2d 0.3)))
 	;the lamps: the most there are, one to so many cells, none nearer than
@@ -99,7 +102,7 @@
 	;the colours of what is on a level, by its +trick, the first where the
 	;ball began, and of its jumps
 	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
-		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85) (70 100 12) (100 52 8)))
+		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85) (70 100 12) (100 52 8) (0 0 0)))
 	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(20 85 100) (100 85 35) (85 40 100) (35 100 70) (100 60 85) (60 65 100)))
 	;the gates', by their number, a key as its gate; the sign a gate is drawn
@@ -107,13 +110,14 @@
 	*look_gates* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '((100 48 6) (12 100 88) (100 32 74)))
 	+look_gate_sign (n2d 20) +look_gate_down (n2d 0.56)
 	;the meshes that are of no one level
-	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 +look_bat 10 look_next 100)
+	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 +look_bat 10 +look_jaw 11 +look_ram 12 +look_plate 13 look_next 100)
 
 (defun look-start (render)
 	; (look-start render)
 	;the meshes every level is drawn with
 	(.-> render (:mesh +look_ball (shape-ball) +look_vertex) (:mesh +look_puck (shape-puck) +look_vertex)
-		(:mesh +look_weak (shape-weak) +look_vertex) (:mesh +look_gate (shape-gate) +look_vertex) (:mesh +look_bat (shape-bat) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
+		(:mesh +look_weak (shape-weak) +look_vertex) (:mesh +look_gate (shape-gate) +look_vertex) (:mesh +look_bat (shape-bat) +look_vertex)
+		(:mesh +look_jaw (shape-jaw) +look_vertex) (:mesh +look_ram (shape-ram) +look_vertex) (:mesh +look_plate (shape-plate) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
 
 (defun look-jumps (items)
 	; (look-jumps items) -> (:nil | colour ...)
@@ -328,8 +332,25 @@
 	(defq asleep (get :spared try) open (elem-get (get :play try) +play_open))
 	(each (lambda (item jump)
 			(enum-bind +item item trick cell world way uses to there)
-			(defq here (world_cover world))
-			(when (and (/= trick +trick_gap) (/= trick +trick_bridge) (seen here))
+			(defq here (world_cover world) across :nil along :nil)
+			(when (and (= trick +trick_crusher) (seen here))
+				(bind '(x & z) (roll-at w cell))
+				(bind '(ax ay az) *look_unit*)
+				(defq shut (. try :shut cell) face (max (if (= cell (get :crushed try)) +jaw_on +jaw_shut) (* +jaw_open (- +double_1 shut)))
+					part (lambda (mesh m kind)
+						(look-add mesh m (cat (list (list 'cover here) (list 'sign +double_-3) (list 'colour (elem-get *look_colours* +trick_trap))
+							(list 'turn kind) (list 'bright shut) (list 'seconds seconds)) lit_in) *look_thing_files* things)))
+				;across the passage, down the board or along it
+				(if (= way +go_east) (setq across az along ax) (setq across (nums-scale ax +double_-1) along az))
+				(part +look_plate (mat4x4-axes along ay across (list x y z)) +double_2)
+				(each (lambda (side)
+						(defq to (nums-scale across side) from (nums-scale along side) long (- +jaw_wall face (const (n2d 0.12)))
+							at (nums-add (doubles x y z) (nums-scale to face)) m (mat4x4-axes from ay to at))
+						(part +look_jaw m +double_0)
+						(look-cast +look_jaw m)
+						(if (> long +double_0) (part +look_ram (mat4x4-axes from ay (nums-scale to long) (nums-add at (nums-scale to (const (n2d 0.12))))) +double_1)))
+					(const (doubles +double_1 +double_-1))))
+			(when (and (/= trick +trick_gap) (/= trick +trick_bridge) (/= trick +trick_crusher) (seen here))
 				(bind '(x & z) (roll-at w cell))
 				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (and key (/= 0 (logand open (<< 1 way)))) (and (= trick +trick_help) (find cell (get :helped try))))
 					m (look-model x y z (case trick (+trick_glue +look_glue) (+trick_tunnel +look_mouth) (:t +look_thing)) (if (<= +trick_glue trick +trick_tunnel) (const (* +look_thick +double_1/4)) (if enemy (* +look_enemy (if (= cell asleep) +double_1 (+ +double_1 (* +double_1/8 (sin (* +double_4 seconds)))))) +look_thick))))
@@ -352,12 +373,13 @@
 		(elem-get board +board_items) jumps)
 	draws)
 
-(defun look-ball (at size view_in lit_in whole colour seconds casts sun_lens sun_pic)
-	; (look-ball at size view_in lit_in whole colour seconds casts sun_lens sun_pic) -> draws
-	;the ball, whole 1 all of it to 0 none, as a jump of that colour takes it
+(defun look-ball (at size view_in lit_in whole cracked colour seconds casts sun_lens sun_pic)
+	; (look-ball at size view_in lit_in whole cracked colour seconds casts sun_lens sun_pic) -> draws
+	;the ball, whole 1 all of it to 0 none, as a jump of that colour takes it,
+	;or cracked, 0 not to 1, and gone a piece at a time
 	(defq draws (list) m (look-model (first at) (second at) (third at) size))
 	(when (> whole +double_0)
-		(look-add +look_ball m (cat (list (list 'cover +double_1) (list 'whole whole) (list 'colour colour) (list 'seconds seconds)) lit_in) *look_ball_files* (cat (list sun_pic) +look_face_pics))
+		(look-add +look_ball m (cat (list (list 'cover +double_1) (list 'whole whole) (list 'cracked cracked) (list 'colour colour) (list 'seconds seconds)) lit_in) *look_ball_files* (cat (list sun_pic) +look_face_pics))
 		(if (> whole +double_1/2) (look-cast +look_ball m)))
 	draws)
 

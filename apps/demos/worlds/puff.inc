@@ -43,7 +43,7 @@
 	;and what comes of a +hap, and how many
 	*puff_haps* (list (list +hap_steel +puff_spark 16) (list +hap_tin +puff_spark 10) (list +hap_foil +puff_spark 6) (list +hap_magnet +puff_spark 14)
 		(list +hap_leaf +puff_leaf 10) (list +hap_straw +puff_straw 12) (list +hap_castle +puff_sand 18) (list +hap_ice +puff_snow 14)
-		(list +hap_coral +puff_bubble 10) (list +hap_brick +puff_stone 3) (list +hap_granite +puff_stone 3) (list +hap_broke +puff_stone 40)))
+		(list +hap_coral +puff_bubble 10) (list +hap_brick +puff_stone 3) (list +hap_granite +puff_stone 3) (list +hap_broke +puff_stone 40) (list +hap_crush +puff_spark 40)))
 
 ;module
 (env-push)

@@ -30,7 +30,9 @@
 	+bot_passed (n2d 0.3) +bot_there (n2d 0.001)
 	;how far past the middle of a cell it steers to run on into the wall,
 	;and how far is come to it
-	+bot_into +double_1/2 +bot_touch (n2d 0.2))
+	+bot_into +double_1/2 +bot_touch (n2d 0.2)
+	;how long a crusher is to be open yet for it to go in, seconds
+	+bot_through (n2d 1.5))
 
 (defun bot-into (at step far)
 	; (bot-into at step far) -> place
@@ -91,6 +93,8 @@
 		(raise :board :try :steps :i)
 		(bind '(step aim leap & knock) (elem-get steps i))
 		(defq to (roll-at (first board) aim) run (. this :run?))
+		;a crusher next is waited for, where it is
+		(if (. this :waits?) (setq to (roll-at (first board) (. try :cell)) run :nil knock :nil))
 		(if knock (setq to (bot-into to step +bot_into)))
 		(cond
 			;a switch, held where it is till there is one to be had
@@ -102,7 +106,20 @@
 				(and (/= step +go_here) (not (get :pushed this)) (= (cell-by (first board) step (. try :cell)) aim)
 					(bits? (wall-at (elem-get board +board_walls) (. try :cell) step) +side_weak)
 					(set this :pushed (. try :use +trick_heavy)))
-				(bot-lean try to run step (. this :on_by)))))
+				(bot-lean try to run step (if (. this :waits?) 0 (. this :on_by))))))
+
+	(defmethod :crusher? (cell)
+		; (. bot :crusher? cell) -> :t | :nil
+		;is there a crusher ahead, on a cell of the world the ball is in
+		(raise :try)
+		(and (/= cell (. try :cell)) (play-crushes? (get :on try) cell (. try :world))))
+
+	(defmethod :waits? ()
+		; (. bot :waits?) -> :t | :nil
+		;is the cell of its step a crusher that would shut before it is through
+		(raise :try :steps :i)
+		(bind '(step aim &ignore) (elem-get steps i))
+		(and (< step +go_flip) (. this :crusher? aim) (< (crush-left aim (get :clock try)) +bot_through)))
 
 	(defmethod :on_by ()
 		; (. bot :on_by) -> num
@@ -112,7 +129,7 @@
 		(bind '(step aim leap cell &ignore) (elem-get steps i))
 		(defq n 0)
 		(while (and (= cell aim) (< (+ i n 1) (length steps))
-				(= step (first (defq next (elem-get steps (+ i n 1))))) (not (third next)))
+				(= step (first (defq next (elem-get steps (+ i n 1))))) (not (third next)) (not (. this :crusher? (second next))))
 			(setq n (inc n) aim (second next) cell (elem-get next 3)))
 		n)
 
@@ -129,8 +146,8 @@
 		;hole, or the step it failed at and the end that came to, if any
 		(raise :board :try :steps :i)
 		(bind '(step aim & cell knock) (elem-get steps i))
-		(defq since (+ (get :since this) dt) to (roll-at (first board) aim) run (. this :run?) by (> (. this :on_by) 0) jumped (find +said_jumped said))
-		(set this :since since :still (if (or (= step +go_flip) (= step +go_here) (= (. try :cell) aim) (> (vec-length (. try :vel)) +bot_still)) +double_0 (+ (get :still this) dt)))
+		(defq waits (. this :waits?) since (+ (get :since this) (if waits +double_0 dt)) to (roll-at (first board) aim) run (. this :run?) by (> (. this :on_by) 0) jumped (find +said_jumped said))
+		(set this :since since :still (if (or waits (= step +go_flip) (= step +go_here) (= (. try :cell) aim) (> (vec-length (. try :vel)) +bot_still)) +double_0 (+ (get :still this) dt)))
 		(cond
 			((find +said_won said) :t)
 			((find +said_lost said) (list i +said_lost))

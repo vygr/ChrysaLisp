@@ -3,7 +3,8 @@
 ; that is round it seen in it. That is six pictures drawn from its middle
 ; each frame, one each way, ./look.inc, of whatever there is, so nothing
 ; here knows what a level is made of. A way that goes to the floor is
-; looked up where it meets it, near as that is.
+; looked up where it meets it, near as that is. Cracked, it is so many
+; pieces, each a mirror of its own that is turned a little from the rest.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./theme.shader")
@@ -22,7 +23,7 @@
 
 ;how much of the ball there is, less than 1 as a jump takes it, when it is
 ;motes of light, of that colour, and the time
-(definput :float whole seconds)
+(definput :float whole cracked seconds)
 (definput :vec3 colour)
 
 ;what is seen from the ball's middle east, west, up, down, south and north
@@ -53,8 +54,28 @@
 				(setq out (texture see_north (see-at (:x d) (:y d) (:z a)))))))
 	(:xyz out))
 
+(defconst shards 44.0)
+
+;the middle of a piece, a way from the ball's: down a turn round it, evenly
+(defun shard :vec3 (:float i)
+	(defq y (- 1.0 (/ (+ (* 2.0 i) 1.0) shards)) r (sqrt (- 1.0 (* y y))) a (+ (* 2.4 i) (* 0.9 (lattice2 (vec2 i 7.0)))))
+	(vec3 (* r (cos a)) y (* r (sin a))))
+
 (defun main :vec4 (:vec2 frag)
-	(defq n (normalize facing) to_eye (normalize (- eye place)) d (reflect (- to_eye) n)
+	(defq n (normalize facing) line 0.0)
+	(when (> cracked 0.0)
+		;the piece it is of, the nearest, and how near the next is
+		(defq best -2.0 next -2.0 which 0.0 at (normalize (+ (normalize local) (* 0.12 (- (vec3 (noise3 (* local 5.0)) (noise3 (+ (* local 5.0) (vec3 9.0))) (noise3 (+ (* local 5.0) (vec3 19.0)))) (vec3 0.5))))))
+		(for (i 0 44)
+			(defq near (dot at (shard (float i))))
+			(cond
+				((> near best) (setq next best best near which (float i)))
+				((> near next) (setq next near))))
+		;gone, one after another
+		(if (> (+ 0.05 (* 0.9 (lattice2 (vec2 which 3.0)))) whole) (return (vec4 0.0)))
+		(setq line (- 1.0 (ease 0.0 (* 0.035 cracked) (- best next)))
+			n (normalize (+ n (* 0.9 cracked (- (vec3 (lattice2 (vec2 which 11.0)) (lattice2 (vec2 which 23.0)) (lattice2 (vec2 which 31.0))) (vec3 0.5)))))))
+	(defq to_eye (normalize (- eye place)) d (reflect (- to_eye) n)
 		;as far on as the floor, or as a wall may be
 		on (if (< (:y d) -0.02) (min (/ (:y place) (- (:y d))) 6.0) 1.5)
 		seen (see (- (+ place (* d on)) (:xyz ball)))
@@ -63,6 +84,7 @@
 		glint (* reach (+ (* 2.5 (pow (max (dot d sun) 0.0) 600.0)) (* 0.18 (pow (max (dot d sun) 0.0) 24.0)))))
 	;broken up, a grain at a time, those about to go alight
 	(defq grain (noise3 (+ (* local 9.0) (vec3 0.0 (* seconds -3.0) 0.0))) left (- (* whole 1.2) grain))
+	(if (> cracked 0.0) (return (vec4 (min (mix (+ (* seen silver) (* sun_light glint lit_up)) (* 0.9 lit_up (+ sky_light (* 0.5 sun_light))) line) (vec3 1.0)) cover)))
 	(if (< left 0.0) (return (vec4 0.0)))
 	(if (< whole 1.0) (setq seen (mix (+ colour (vec3 0.5)) seen (ease 0.0 0.3 left))))
 	(vec4 (min (+ (* seen (mix silver (vec3 1.0) edge)) (* sun_light glint lit_up)) (vec3 1.0)) cover))

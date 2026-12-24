@@ -31,6 +31,9 @@
 (defq *feels* (list (list +double_4 +double_2 +double_0) (list +double_4 (const (n2d 2.6)) +double_1) (list +double_4 (const (n2d 2.6)) +double_0) (list +double_4 (const (n2d 1.2)) +double_0) (list (const (n2d 2.7)) (const (n2d 1.3)) +double_0))
 	;how big the ball is, half how thick a wall is and how high
 	+ball_radius (n2d 0.22) +roll_hole (n2d 0.34) +wall_half (n2d 0.06) +wall_up (n2d 0.25)
+	;a crusher: how long it is from one time it shuts to the next, seconds,
+	;and of that how long it is open, shutting, shut and opening
+	+crush_every (n2d 3.6) +crush_open (n2d 2.2) +crush_shuts (n2d 0.07) +crush_shut (n2d 0.75)
 	;the longest step, a second's part
 	+roll_dt (/ +double_1 (n2d 120)))
 
@@ -40,7 +43,10 @@
 ;module
 (env-push)
 
-(defq ;the way of the board each +go is, across and down
+(defq ;how far along its passage, each way from its middle, a crusher has a
+	;ball as it shuts, and holds one off that comes to it shut
+	+crush_reach (n2d 0.38) +crush_off (n2d 0.44)
+	;the way of the board each +go is, across and down
 	*roll_ways* '((0 -1) (1 0) (0 1) (-1 0))
 	;how near the middle of a cell the ball is to go in a hole there; to have
 	;any other thing there, on it, or as near as it comes, a ball along a
@@ -90,6 +96,31 @@
 	+roll_kept (n2d 1000)
 	;how long a gate takes to go down, seconds
 	+roll_sink (n2d 0.7))
+
+(defun crush-time (cell seconds)
+	; (crush-time cell seconds) -> double
+	;how long since the crusher on a cell was last open all the way, seconds
+	;into a try: not all at the one time
+	(defq at (+ seconds (* +crush_every (/ (n2d (% (* cell 7) 10)) +double_10))))
+	(- at (* +crush_every (n2d (n2i (/ at +crush_every))))))
+
+(defun crush-shut (cell seconds)
+	; (crush-shut cell seconds) -> double
+	;how far shut it is, 0 open to 1: a start of it a while before it shuts,
+	;then all at once, and slowly open
+	(defq at (- (crush-time cell seconds) +crush_open))
+	(cond
+		((< at (const (n2d -0.45))) +double_0)
+		((< at +double_0) (* (const (n2d 0.12)) (- +double_1 (/ (abs (+ at (const (n2d 0.225)))) (const (n2d 0.225))))))
+		((< at +crush_shuts) (/ at +crush_shuts))
+		((< at (const (+ +crush_shuts +crush_shut))) +double_1)
+		((max +double_0 (- +double_1 (/ (- at (const (+ +crush_shuts +crush_shut))) (const (- +crush_every +crush_open +crush_shuts +crush_shut))))))))
+
+(defun crush-left (cell seconds)
+	; (crush-left cell seconds) -> double
+	;how long a ball may still go through it, seconds, less than 0 while it
+	;is shut
+	(- +crush_open (crush-time cell seconds)))
 
 (defun roll-at (w cell)
 	; (roll-at w cell) -> doubles
@@ -189,7 +220,7 @@
 						((roll-fix physics w cell way :walls val))))
 				(cat (list +go_north +go_west) (if (= (% (inc cell) w) 0) (list +go_east) '()) (if (>= cell (* w (dec h))) (list +go_south) '()))))
 		'() 0 (* w h))
-	(def this :sent :nil :batted '(-1) :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
+	(def this :clock +double_0 :crushed -1 :sent :nil :batted '(-1) :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
 		;each gate: its cell, its way, where it is, its bit of +play_open, and how
 		;far down it has gone, 0 to 1, :nil if it is shut
 		:gates gates :play (board-start board world) :pull pull :drag drag :top (/ pull drag)
@@ -331,7 +362,7 @@
 		; (. roll :due?) -> :t | :nil
 		;is there a thing under the ball that it has not had yet
 		(defq cell (. this :cell) item (elem-get (get :on this) cell))
-		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (first item) +trick_magnet) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
+		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (first item) +trick_magnet) (/= (first item) +trick_crusher) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
 
 	(defmethod :danger? ()
 		; (. roll :danger?) -> :t | :nil
@@ -418,6 +449,34 @@
 								(setq x (+ x dx) z (+ z dz)))))
 					(list +go_north +go_east +go_south +go_west))
 				(list x z))))
+
+	(defmethod :shut (cell)
+		; (. roll :shut cell) -> double
+		;how far shut the crusher on a cell is, 0 one that is asleep
+		(if (= cell (get :spared this)) +double_0 (crush-shut cell (get :clock this))))
+
+	(defmethod :crush (dt)
+		; (. roll :crush dt) -> :nil | said
+		;dt more seconds gone by for the crushers: a ball in one as it shuts
+		;is lost, and one that comes to it shut is held off
+		(defq cell (. this :cell) was (get :clock this) now (+ was dt))
+		(set this :clock now)
+		(when (and (/= cell (get :spared this)) (not (get :aloft this)) (play-crushes? (get :on this) cell (. this :world))
+				(> (crush-shut cell now) +double_1/2))
+			(defq place (get :place this) vel (get :vel this) i (if (= (elem-get (elem-get (get :on this) cell) +item_way) +go_north) 2 0)
+				mid (elem-get (roll-at (first (get :board this)) cell) i) off (- (elem-get place i) mid) side (if (< off +double_0) +double_-1 +double_1))
+			(cond
+				((< (abs off) +crush_reach)
+					(when (<= (crush-shut cell was) +double_1/2)
+						(set this :crushed cell)
+						+said_lost))
+				((< (abs off) +crush_off)
+					(elem-set place i (+ mid (* side +crush_off)))
+					(defq fast (* side (elem-get vel i)))
+					(when (< fast +double_0)
+						(set this :knock (list (/ (abs fast) (get :top this)) +side_steel))
+						(elem-set vel i (* side (abs fast) +roll_bounce)))
+					:nil))))
 
 	(defmethod :slosh (dt lean_x lean_z)
 		; (. roll :slosh dt lean_x lean_z)
@@ -563,6 +622,7 @@
 		(each (# (if (defq down (elem-get %0 4)) (elem-set %0 4 (min +double_1 (+ down (/ dt +roll_sink)))))) (get :gates this))
 		(if (defq one (. this :weak)) (push said one))
 		(if (defq one (. this :over)) (push said one))
+		(if (defq one (. this :crush dt)) (push said one))
 		(defq cell (. this :cell) far (roll-far place (roll-at w cell)) item (elem-get (get :on this) cell) had (get :had this))
 		(if (/= (get :spared this) cell) (set this :spared -1))
 		(and (/= had -1) (or (/= had cell) (> far +roll_off)) (set this :had -1))
@@ -578,5 +638,5 @@
 
 ;module
 (export-classes '(Roll))
-(export-symbols '(roll-at roll-far roll-open roll-run roll-heap *roll_ways*))
+(export-symbols '(crush-shut crush-left roll-at roll-far roll-open roll-run roll-heap *roll_ways*))
 (env-pop)

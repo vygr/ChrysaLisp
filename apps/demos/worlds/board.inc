@@ -26,6 +26,8 @@
 ; holds a ball that comes to it: it is rolled off only in the other world. A
 ; spring is a jump that flings the ball straight on, over the walls, and is
 ; not to be come back by; and a flipper one that bats it along the floor.
+; A crusher shuts across a passage and opens again, all the while: to the
+; solver it is no more than floor, and a ball in it as it shuts is lost.
 ;
 ; Here is what a level is, how one is read, and what each trick does to the
 ; state of play, *tricks*, the once: ./solve.inc finds the way through a
@@ -54,7 +56,7 @@
 	(enum wind)
 	(group power
 		(enum speed heavy))
-	(enum jump fill drain key help glue tunnel bridge magnet spring flipper))
+	(enum jump fill drain key help glue tunnel bridge magnet spring flipper crusher))
 ;a thing of a level: what, a +trick, on which cell, in which world, the way
 ;a wind goes or which gate a key is of, how many uses a power has, and the cell and the world a jump
 ;sends to
@@ -196,7 +198,7 @@
 	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))
 	(list "k" (const take-key)) (list "a" (const take-help))
 	(list "g" (const take-nothing)) (list "u" (const take-jump)) (list "b" (const take-jump))
-	(list "m" (const take-nothing)) (list "p" (const take-jump)) (list "r" (const take-jump))))
+	(list "m" (const take-nothing)) (list "p" (const take-jump)) (list "r" (const take-jump)) (list "c" (const take-nothing))))
 
 (defun board-on (board)
 	; (board-on board) -> (:nil | item ...)
@@ -247,8 +249,13 @@
 (defun play-spared? (on play)
 	; (play-spared? on play) -> :t | :nil
 	;is what is where the ball is, come to by a switch, asleep: what ends a
-	;try
-	(and (defq item (play-item on play)) (<= +trick_deadly_first (first item) +trick_deadly_last)))
+	;try, a crusher too
+	(and (defq item (play-item on play)) (or (<= +trick_deadly_first (first item) +trick_deadly_last) (= (first item) +trick_crusher))))
+
+(defun play-crushes? (on cell world)
+	; (play-crushes? on cell world) -> :t | :nil
+	;is there a crusher on a cell in that world
+	(and (defq item (elem-get on cell)) (= (first item) +trick_crusher) (bits? (elem-get item +item_world) world)))
 
 (defun play-come (board on play)
 	; (play-come board on play) -> :nil | said

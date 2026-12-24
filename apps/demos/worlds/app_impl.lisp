@@ -82,6 +82,11 @@
 	+look_fade (n2d 0.6) +look_home (n2d 1.5) +look_dropped (n2d 0.8)
 	;how far the water of a tank is to have gone, cells, to be heard to turn
 	+slosh_least (n2d 0.2)
+	;how far off a crusher is heard to shut, cells
+	+slam_far (n2d 4.5)
+	;a ball crushed: how long it is cracking, when its pieces begin to go, and
+	;how long that takes
+	+crack_long (n2d 0.35) +crack_from (n2d 0.7) +crack_gone (n2d 0.8)
 	;how long each other act is, seconds, how far down the next level is,
 	;and what of a jump the world changes in
 	+jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.5) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
@@ -535,7 +540,8 @@
 					(fade-to (begun-look) +fade_drop)
 					(act-set +act_drop))))
 		((find +said_lost said)
-			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (:t +hap_gap)))
+			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (:t +hap_gap)))
+			(if (eql trick +trick_crusher) (puffs-of +hap_crush +double_1))
 			(act-set +act_again))
 		((find +said_jumped said)
 			(setq jump_to (cat (. try :place)))
@@ -609,6 +615,17 @@
 			was_wash now (list east south) (list (if (> east +double_0) +double_1/2 +double_-1/2) +double_0)))
 	(setq was_wash now))
 
+(defun slams-heard (try)
+	; (slams-heard try)
+	;each crusher of the world the ball is in that shut this step, the less
+	;the further off it is
+	(defq now (get :clock try) was (- now +roll_dt) w (first (board-of level)) world (. try :world))
+	(each (lambda ((trick cell there &ignore))
+			(and (= trick +trick_crusher) (bits? there world) (< (crush-shut cell was) +double_1) (= (crush-shut cell now) +double_1)
+				(< (defq far (roll-far (. try :place) (roll-at w cell))) +slam_far)
+				(happen-heard +hap_slam (side-of) (- +double_1 (/ far +slam_far)))))
+		(elem-get (board-of level) +board_items)))
+
 (defun step-heard (try said)
 	; (step-heard try said)
 	;what is another way from a step ago, or was knocked on, heard and said
@@ -623,6 +640,7 @@
 	(and (. try :held?) (not was_held) (progn (happened +hap_magnet) (puffs-of +hap_magnet +double_1)))
 	(if (. try :spared?) (happened-told +hap_spared))
 	(slosh-heard try)
+	(slams-heard try)
 	(if (switches-left) (happened-told +hap_few))
 	(when (defq knock (. try :knocked))
 		(defq before happen_knocked what (happen-knock (first knock) (second knock) (side-of) (elem-get (theme-now) +theme_knock)))
@@ -864,6 +882,8 @@
 		;into a gap, or gone where it is
 		((and (= act +act_again) (defq item (elem-get (elem-get level +level_on) (. (try-of level) :cell))) (= (first item) +trick_gap))
 			(setq at (ball-fallen +ground_far)))
+		((and (= act +act_again) (/= (get :crushed (try-of level)) -1))
+			(setq whole (- +double_1 (/ (- act_for +crack_from) +crack_gone))))
 		((= act +act_again)
 			(setq whole (- +double_1 (* +double_2 act_for)))))
 	(list at (max +double_0 (min +double_1 whole)) beam))
@@ -1028,7 +1048,7 @@
 (defun over-draws ()
 	; (over-draws) -> draws
 	;what is written on the view, made again if it says another thing
-	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for +double_1/4)) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
+	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for (if (= (get :crushed try) -1) +double_1/4 (+ +crack_from +crack_gone)))) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
 		;what a stack cleared has come to
 		under (and words (= act +act_cleared) (cat name ", all ten" (if grown (cat ", experience " (str grade)) "")))
 		says (str (list size words under told chosen (switch-shown) (help-left) helping (map (# (list %0 (. try :uses %0) (> (. try :running %0) +double_0))) had_powers))))
@@ -1089,7 +1109,8 @@
 				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)))
 		main (draw view eye forward right up casts ball_in)
 		ball (look-ball at +ball_radius (cat (list (list 'lens view)) place_in)
-			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole jump_colour clock casts sun_lens sun_pic)
+			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole
+			(if (and (= act +act_again) (/= (get :crushed (try-of level)) -1)) (min +double_1 (/ act_for +crack_long)) +double_0) jump_colour clock casts sun_lens sun_pic)
 		faces (if (> whole +double_0)
 			(look-faces at (lambda (view forward right up)
 				(cat (draw view at forward right up :nil none_in)

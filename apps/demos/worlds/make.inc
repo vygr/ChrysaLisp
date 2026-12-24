@@ -57,9 +57,9 @@
 ;how many tunnels under the floor, how many bridges, how many pits off the
 ;way through, how many magnets, how
 ;many of its tunnels have a row of them, how many springs, how
-;many flippers, and may the ball be stuck in it
+;many flippers, how many crushers, and may the ball be stuck in it
 (enums +plan 0
-	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes bridges pits magnets rows springs flippers stuck))
+	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers stuck))
 ;a level made: it, solved, a +solved, and how many times its shortest way
 ;switches worlds
 (enums +made 0
@@ -71,14 +71,14 @@
 	;All of a stack are as many cells across, so a hole is over the start
 	;of the next
 	*board_grades* '(
-		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 0 0 0 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 1 1 1 0 1 1 :t))
-		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 0 1 0 0 1 1 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 1 2 1 1 2 1 :t))
-		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 1 1 1 1 1 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 2 2 2 1 2 2 :t))
-		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 1 1 1 1 2 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 2 3 3 1 3 2 :t))
-		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 1 2 2 1 2 1 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 3 4 4 2 4 3 :t)))
+		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 0 0 0 0 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 1 1 1 0 1 1 1 :t))
+		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 0 1 0 0 1 1 1 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 1 2 1 1 2 1 2 :t))
+		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 1 1 1 1 1 1 2 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 2 2 2 1 2 2 4 :t))
+		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 1 1 1 1 2 1 2 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 2 3 3 1 3 2 5 :t))
+		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 1 2 2 1 2 1 3 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 3 4 4 2 4 3 6 :t)))
 	;the first level of all, of a player who has cleared none: its two
 	;worlds are the same, (board-alike?), so a switch seems to do nothing
-	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 0 0 0 0 0 0 :nil)
+	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 0 0 0 0 0 0 0 :nil)
 	;how many levels a stack is, the first the ball may be stuck in, whose
 	;switches run out, and how many more it has than what ends a try
 	+board_levels 10 +board_hard 6 +board_spare 1
@@ -471,6 +471,27 @@
 		(make-item +trick_flipper cell world way 0 to world)
 		(elem-set taken to 1)))
 
+(defun make-crusher (world)
+	; (make-crusher world) -> :t | :nil
+	;a crusher in a world, if there is a place for one: where the way through
+	;runs straight on between two walls it has there, and nothing is on the
+	;floor, nor on that of the cells before and after, where it is waited for
+	(defq fit (list))
+	(each! (lambda (from cell to)
+			(defq way (make-way from cell) free (# (= 0 (logand (wall-at walls %0 %1) (logior world (const (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c)))))))
+			(and (= way (make-way cell to)) (= 0 (elem-get taken from) (elem-get taken cell) (elem-get taken to))
+				(wall-stops? walls cell (logand (inc way) 3) world) (wall-stops? walls cell (logand (dec way) 3) world)
+				(free from way) (free cell way)
+				(push fit (list from cell to way))))
+		(list path (rest path) (rest (rest path))))
+	(when (nempty? fit)
+		(bind '(from cell to way) (make-one fit))
+		;the way its passage goes, down the board or across
+		(make-item +trick_crusher cell world (if (or (= way +go_north) (= way +go_south)) +go_north +go_east))
+		(elem-set taken from 1)
+		(elem-set taken to 1)
+		:t))
+
 (defun lock-jump (at)
 	; (lock-jump at) -> :nil | lock
 	;now and then, a wall across the way that only a jump goes past
@@ -630,7 +651,7 @@
 	;that world, :nil if the way there is not one that will do, or there was
 	;no room for even one of the tunnels it is to have, and the cells those
 	;are left from
-	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits magnets rows springs flippers &ignore) plan)
+	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers &ignore) plan)
 	(defq h w cells (* w h) gated 0 locks (+ locks gates) walls :nil order :nil before :nil
 		items (list) taken (fill (cap cells (nums)) cells 0) path (list))
 	;the way through, no longer than will do, the switches and what is gone
@@ -739,11 +760,15 @@
 		(defq off (make-free (filter (# (and (/= (elem-get parts %0) -1) (not (find %0 path)))) order))
 			cell (ifn (make-one (filter (# (= (length (make-open %0)) 1)) off)) (make-one off)))
 		(if cell (make-item +trick_help cell (make-side))))
-	;pits, bridges, springs and flippers, once the walls are as they will be
+	;pits, bridges, springs, flippers and crushers, once the walls are as they will be
 	(make-pits pits)
 	(times bridges (make-bridge joined))
 	(times springs (make-spring joined))
 	(times flippers (make-flipper joined))
+	;crushers, now in the one world and now in the other
+	(times crushers
+		(or (make-crusher world) (make-crusher (logxor world +side_both)))
+		(setq world (logxor world +side_both)))
 	(if (or (= tunnels 0) (nempty? bored)) (list (list w h start hole walls items switches world_in)
 		;the way through is to go by one with a row, if there are any
 		(map (lambda ((from long)) (elem-get path (+ from long -1))) (if (> rows 0) (slice bored 0 (min rows (length bored))) bored))))))

@@ -33,6 +33,9 @@
 	+shape_edge (n2d 0.2) +shape_dim (n2d 0.42) +shape_dim_post (n2d 0.6)
 	;how long a flipper's bat is, and how thick at its foot and its tip
 	+bat_long (n2d 0.52) +bat_foot (n2d 0.09) +bat_tip (n2d 0.055)
+	;a crusher's jaw, half how wide, how thick and how high, and half how
+	;wide each of the two that push it is
+	+jaw_half (n2d 0.24) +jaw_thick (n2d 0.13) +jaw_high (n2d 0.4) +ram_half (n2d 0.045)
 	;how many sides the hole has, and its rim, turned, from its inside to
 	;its out, each how far from the edge of the hole and how high
 	+shape_round 48 +shape_rim ''((0 -0.07) (0 0.018) (0.016 0.034) (0.05 0.034) (0.075 0))
@@ -444,6 +447,25 @@
 					(const (doubles +double_0 +double_1 +double_0)) skin one))
 			'() 0 (+ +shape_round 2)))))
 
+(defun shape-jaw ()
+	; (shape-jaw) -> floats
+	;a crusher's jaw, its face along x at z 0 and the rest of it behind
+	(shape-out (lambda ()
+		(shape-box (neg +jaw_half) +double_0 +jaw_half +jaw_thick (const (n2d 0.02)) +jaw_high (n2d +skin_steel) +shape_across))))
+
+(defun shape-ram ()
+	; (shape-ram) -> floats
+	;what pushes a jaw, 1 long from z 0, to be made as long as it is out
+	(shape-out (lambda ()
+		(each (# (shape-box (- %0 +ram_half) +double_0 (+ %0 +ram_half) +double_1 +double_1/10 (const (n2d 0.24)) (n2d +skin_steel) +shape_across :z))
+			(const (doubles (n2d -0.11) (n2d 0.11)))))))
+
+(defun shape-plate ()
+	; (shape-plate) -> floats
+	;the plate a crusher shuts over, from the one wall to the other along z
+	(shape-out (lambda ()
+		(shape-box (neg +jaw_half) (neg (const (n2d 0.44))) +jaw_half (const (n2d 0.44)) +double_0 (const (n2d 0.014)) (n2d +skin_steel) +shape_across))))
+
 (defun shape-puck ()
 	; (shape-puck) -> floats
 	;a disc 1 in radius, its foot at 0 and its top at 1, its edge taken off,
@@ -471,5 +493,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
+(export-symbols '(shape-jaw shape-ram shape-plate shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
 (env-pop)
