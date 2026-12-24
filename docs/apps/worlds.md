@@ -77,6 +77,10 @@ two are the same.
 
 * A pad acts as the ball comes to its middle.
 
+* A long passage with steel down both its sides and across its end is a
+  tunnel, not a dead end: its way out is a door in its side, by the end, that
+  is open only in the world you did not come in by.
+
 * Arrows point the way they blow, any of the four, and no wall is ahead of
   them. The way through a level goes with them, never against or aside.
 

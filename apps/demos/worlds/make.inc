@@ -26,6 +26,10 @@
 ; over too little of the board, (route-cover). As two mazes laid over each
 ; other are full of short ways by a switch, the maze is made rooms along the
 ; way through, each walled round in both worlds but for a door to the next.
+;
+; A tunnel is a stretch of the way through that runs straight and then turns
+; off, (make-tunnels): steel down both its sides and across its end, gone
+; into in the one world and left, by a door in its side, only in the other.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/random.inc")
@@ -37,9 +41,10 @@
 ;world, 0 if the two are to be the same, the most uses of a power, the
 ;switches it has, 0 as many as wanted, the most steps its way through may
 ;be, how many of the nine parts of the board it is to go over at the least,
-;(route-cover), and may the ball be stuck in it
+;(route-cover), how many tunnels, if so many fit, and may the ball be stuck
+;in it
 (enums +plan 0
-	(enum span locks gates deadlies jumps opened cuts uses flips way cover stuck))
+	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels stuck))
 ;a level made: it, solved, a +solved, and how many times its shortest way
 ;switches worlds
 (enums +made 0
@@ -51,14 +56,14 @@
 	;All of a stack are as many cells across, so a hole is over the start
 	;of the next
 	*board_grades* '(
-		((7 0 0 1 0 1 1 1 0 20 5 :nil) (7 2 1 4 1 2 3 1 0 32 6 :t))
-		((9 0 1 2 0 1 1 1 0 28 6 :nil) (9 1 2 6 2 2 4 2 0 48 7 :t))
-		((11 1 1 3 0 2 2 1 0 40 7 :nil) (11 2 2 8 2 3 5 2 0 70 8 :t))
-		((13 1 1 4 1 2 2 1 0 60 8 :nil) (13 2 2 10 3 4 6 2 0 100 9 :t))
-		((15 1 1 5 1 3 2 1 0 90 9 :nil) (15 2 3 12 3 5 7 2 0 140 9 :t)))
+		((7 0 0 1 0 1 1 1 0 20 5 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 :t))
+		((9 0 1 2 0 1 1 1 0 28 6 1 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 :t))
+		((11 1 1 3 0 2 2 1 0 40 7 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 :t))
+		((13 1 1 4 1 2 2 1 0 60 8 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 :t))
+		((15 1 1 5 1 3 2 1 0 90 9 2 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 :t)))
 	;the first level of all, of a player who has cleared none: its two
 	;worlds are the same, (board-alike?), so a switch seems to do nothing
-	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 :nil)
+	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 :nil)
 	;how many levels a stack is, the first the ball may be stuck in, whose
 	;switches run out, and how many more it has than what ends a try
 	+board_levels 10 +board_hard 6 +board_spare 1
@@ -76,7 +81,9 @@
 	;for a door to the next, so a switch is no way by any of them
 	+make_room 8
 	;how many mazes are made for one with a way that goes over enough
-	+make_mazes 20)
+	+make_mazes 20
+	;the fewest cells of a tunnel, the one it is gone into from too
+	+make_tunnel 4)
 
 ;module
 (env-push)
@@ -159,10 +166,12 @@
 	;walls taken out of those of a board that is all walls, from a cell, till
 	;there is one way, and one only, between any two of the cells that may be
 	;gone on to, (on? cell to)
-	(defq trail (list from))
+	(defq trail (list from) last_way -1)
 	(elem-set been from 1)
 	(while (nempty? trail)
-		(defq cell (last trail) way (make-one (filter (# (defq to (cell-by w %0 cell)) (and (= (elem-get been to) 0) (on? cell to))) (make-ways cell))))
+		(defq cell (last trail) ways (filter (# (defq to (cell-by w %0 cell)) (and (= (elem-get been to) 0) (on? cell to))) (make-ways cell))
+			;straight on as likely as not, if it can be, for a tunnel is straight
+			way (if (and (find last_way ways) (= (make-pick 2) 0)) last_way (make-one ways)) last_way way)
 		(cond
 			(way (wall-set walls w cell way 0)
 				(push trail (setq cell (cell-by w way cell)))
@@ -245,6 +254,48 @@
 					((or (= val 0) (bits? val +side_weak) (>= val +side_gate_a)) val)
 					((const (bit-mask +side_light +side_dark +side_steel)))))))
 		'() 0 (length walls)))
+
+(defun tunnel-long (from)
+	; (tunnel-long from) -> num
+	;how many cells of the way through a tunnel would have, from that one of
+	;it, 0 if none fits: straight on by no lock, with nothing on them and no
+	;weak wall or gate by them, and then a turn
+	(defq end (dec (length path)) n 1
+		step (# (make-way (elem-get path %0) (elem-get path (inc %0))))
+		goes (# (and (/= (elem-get parts (elem-get path (inc %0))) -1) (= 0 (wall-at walls (elem-get path %0) (step %0)))))
+		fits (# (defq cell (elem-get path %0)) (and (= (elem-get taken cell) 0)
+			(every (# (< (logand (wall-at walls cell %0) (lognot +side_both)) +side_weak)) (list +go_north +go_east +go_south +go_west)))))
+	(while (and (< (+ from n) end) (goes (+ from n -1)) (= (step from) (step (+ from n -1))) (fits (+ from n))) (++ n))
+	(if (and (>= n +make_tunnel) (goes (+ from n -1)) (/= (step from) (step (+ from n -1)))) n 0))
+
+(defun make-tunnels (many)
+	; (make-tunnels many) -> ((from long) ...)
+	;so many tunnels kept room for on the way through, if they fit, each of
+	;the longest there are
+	(defq out (list))
+	(times many
+		(defq longs (map! (# (tunnel-long (!))) '() 0 (dec (length path))) long (reduce (const max) longs 0))
+		(when (> long 0)
+			(defq from (make-one (filter (# (= (elem-get longs %0) long)) (map! (const !) '() 0 (length longs)))))
+			(each! (# (elem-set taken %0 1)) (list path) from (+ from long))
+			(push out (list from long))))
+	out)
+
+(defun tunnel-walls (from long)
+	; (tunnel-walls from long)
+	;a tunnel's walls, in both worlds, once those have theirs: steel but for a
+	;wall across its mouth in the one, and in the door out of it in the other
+	(defq run (slice path from (+ from long)) in (make-side) way (make-way (first run) (second run)) out (make-way (last run) (elem-get path (+ from long))))
+	(each! (lambda (cell)
+			(defq mouth (= (!) 1))
+			(each (lambda (side)
+					(cond
+						((= side (way-back way)) (wall-set walls w cell side (if mouth (logxor in +side_both) 0)))
+						((and (= side way) (/= cell (last run))))
+						((and (= side out) (= cell (last run))) (wall-set walls w cell side in))
+						((wall-set walls w cell side (const (bit-mask +side_light +side_dark +side_steel))))))
+				(make-ways cell)))
+		(list run) 1))
 
 (defun make-item (trick cell world &optional way uses to there)
 	; (make-item trick cell world [way uses to there])
@@ -360,7 +411,7 @@
 (defun board-try (plan rnd start world_in)
 	; (board-try plan rnd start world_in) -> board
 	;a likely level, of a +plan and a seed, from that cell in that world
-	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover &ignore) plan)
+	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels &ignore) plan)
 	(defq h w cells (* w h) gated 0 locks (+ locks gates) walls :nil been :nil
 		items (list) taken (fill (cap cells (nums)) cells 0) path (list))
 	;the hole, one of those furthest across the board from the start, or now
@@ -409,6 +460,7 @@
 	(hang +side_both)
 	(bind '(rooms count_rooms) (make-parts))
 	(hang 0)
+	(defq bored (make-tunnels tunnels))
 	(each (lambda ((want &optional which))
 			(defq k (!) cells_in (make-free (filter (# (= (elem-get parts %0) k)) order))
 				ends_in (filter (# (= (length (make-open %0)) 1)) cells_in)
@@ -452,7 +504,7 @@
 					(list +side_light +side_dark)))
 			'() 0 count_parts)
 		(if (defq cell (make-one (make-free order))) (make-item +trick_drain cell +side_light)))
-	(if (> cuts 0) (make-worlds))
+	(when (> cuts 0) (make-worlds) (each (# (apply (const tunnel-walls) %0)) bored))
 	(make-winds)
 	;a help to be earned, off the way through, at a dead end if there is one,
 	;where the two worlds are not the same

@@ -1,0 +1,187 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; what the modules of Worlds' tests share: boards that are known, the stacks
+; of a name, and what is so of every level of one. The making of a stack is
+; what takes the time, so the big ones are of modules of their own
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "apps/demos/worlds/make.inc")
+(import "apps/demos/worlds/bot.inc")
+
+(defun ws-board (w h start hole items flips &rest walls)
+	; (ws-board w h start hole items flips [wall] ...) -> board
+	;a board with a wall round it and none in it but those given, each (cell
+	;way bits)
+	(defq all (fill (cap (* w h +ways) (nums)) (* w h +ways) 0))
+	(each! (lambda ()
+			(defq cell (!) x (% cell w) y (/ cell w))
+			(each (lambda ((edge way)) (if edge (elem-set all (+ (* cell +ways) way) +side_both)))
+				(list (list (= y 0) +go_north) (list (= x (dec w)) +go_east) (list (= y (dec h)) +go_south) (list (= x 0) +go_west))))
+		'() 0 (* w h))
+	(each (lambda ((cell way val)) (wall-set all w cell way val)) walls)
+	(list w h start hole all items flips +side_light))
+
+;the stacks made so far, by grade: each is made the once
+(defq ws_stacks (map (const (lambda (&ignore) :nil)) *board_grades*))
+(defun ws-stack (grade)
+	; (ws-stack grade) -> (made ...)
+	(unless (elem-get ws_stacks grade) (elem-set ws_stacks grade (board-stack "first light" grade)))
+	(elem-get ws_stacks grade))
+
+(defun ws-steps (board &optional play seek)
+	; (ws-steps board [play seek]) -> str
+	;the shortest way, a letter a step, x a switch, - for no way
+	(if (defq route (elem-get (board-solve board (ifn play (board-start board)) (ifn seek 0)) +solved_route))
+		(apply (const cat) (cat (list "") (map (# (elem-get "NESWx" %0)) route))) "-"))
+
+(defun ws-replay (board route)
+	; (ws-replay board route) -> :t | str
+	;the steps gone through again by the rules alone, nothing of the
+	;solver's, :t if they end in the hole, else what went wrong
+	(enum-bind +board board w h start hole walls items flips)
+	(defq cell start world (elem-get board +board_world) speed 0 heavy 0 open 0 counted (> flips 0) last_way -1 wrong :nil
+		on-cell (lambda (at) (some (# (if (= (elem-get %0 +item_cell) at) %0)) items))
+		blown (lambda (at way) (and (defq item (on-cell at)) (= (first item) +trick_wind) (= (elem-get item +item_world) world)
+			(= (% (+ (elem-get item +item_way) 2) 4) way)))
+		come (lambda ()
+			(and (defq item (on-cell cell)) (= (first item) +trick_jump) (/= 0 (logand (elem-get item +item_world) world))
+				(setq cell (elem-get item +item_to) world (elem-get item +item_there) last_way -1))
+			(when (and (defq item (on-cell cell)) (/= 0 (logand (elem-get item +item_world) world)))
+				(defq trick (first item) uses (elem-get item +item_uses))
+				(cond
+					((or (= trick +trick_trap) (= trick +trick_enemy) (= trick +trick_gap)) (setq wrong "ended"))
+					((= trick +trick_speed) (setq speed (max speed uses)))
+					((= trick +trick_key) (setq open (logior open (elem-get '(1 2 4) (elem-get item +item_way)))))
+					((= trick +trick_heavy) (setq heavy (max heavy uses)))
+					((= trick +trick_fill) (setq flips (elem-get board +board_flips)))
+					((= trick +trick_drain) (setq flips (max 0 (dec flips))))))))
+	(each (lambda (step)
+			(cond
+				(wrong)
+				((= step +go_flip)
+					(and counted (= flips 0) (setq wrong "no switch left"))
+					(setq flips (max 0 (dec flips)) world (- +side_both world))
+					;what would end it is asleep to a switch
+					(unless (and (defq item (on-cell cell)) (<= +trick_deadly_first (first item) +trick_deadly_last)) (come)))
+				(:t (defq by (elem-get (list (neg w) 1 w -1) step) wall (elem-get walls (+ (* cell 4) step)) to (+ cell by) item (on-cell to))
+					(cond
+						((= (logand wall world) 0))
+						((>= wall 16) (if (= 0 (logand (/ wall 16) open)) (setq wrong "a gate")))
+						((and (>= wall +side_weak) (> heavy 0)) (-- heavy))
+						((setq wrong "a wall")))
+					(when (and item (= (first item) +trick_gap))
+						(defq from (on-cell cell) thrown (and from (= (first from) +trick_wind) (/= 0 (logand (elem-get from +item_world) world)) (= (elem-get from +item_way) step)))
+						(if (/= 0 (logand world (elem-get walls (+ (* to 4) step)))) (setq wrong "a wall past a gap"))
+						(unless thrown
+							(if (or (= speed 0) (/= last_way step) (blown cell step)) (setq wrong "a gap"))
+							(-- speed))
+						(setq to (+ to by)))
+					(setq cell to last_way (if (blown to step) -1 step))
+					(come))))
+		route)
+	(cond (wrong) ((= cell hole) :t) ("not in the hole")))
+
+(defun ws-cells (board route)
+	; (ws-cells board route) -> (cell ...)
+	;the cells a way through stops on, one a step
+	(defq w (first board) cell (elem-get board +board_start) world (elem-get board +board_world) on (board-on board))
+	(map (lambda (step)
+			(if (= step +go_flip) (setq world (logxor world +side_both)) (setq cell (cell-by w step cell)))
+			(and (defq item (elem-get on cell)) (= (first item) +trick_gap) (setq cell (cell-by w step cell)))
+			(and (defq item (elem-get on cell)) (= (first item) +trick_jump) (bits? (elem-get item +item_world) world)
+				(setq cell (elem-get item +item_to) world (elem-get item +item_there)))
+			cell)
+		route))
+
+(defun ws-tunnels (board)
+	; (ws-tunnels board) -> ((cell ...) ...)
+	;the tunnels of a level, by its walls alone: nothing goes by their sides
+	;or their end in either world, but for the last cell's one side, which
+	;is a wall in the world that their mouth is open in
+	(defq w (first board) walls (elem-get board +board_walls) out (list)
+		solid (# (= (logand (wall-at walls %0 %1) +side_both) +side_both)))
+	(each! (lambda ()
+			(defq cell (!))
+			(each (lambda (way)
+					(defq back (way-back way) left (logand (dec way) 3) right (logand (inc way) 3))
+					(each (lambda ((door other))
+							(defq side (wall-at walls cell door))
+							(when (and (<= +side_light side +side_dark) (solid cell way) (solid cell other) (= (wall-at walls cell back) 0))
+								(defq run (list cell) at (cell-by w back cell))
+								(while (and (solid at left) (solid at right) (= (wall-at walls at back) 0))
+									(push run at) (setq at (cell-by w back at)))
+								(and (solid at left) (solid at right) (= (wall-at walls at back) (logxor side +side_both))
+									(push out (reverse (push run at))))))
+						(list (list left right) (list right left))))
+				(list +go_north +go_east +go_south +go_west)))
+		'() 0 (* w w))
+	out)
+
+(defun ws-stack-right (grade)
+	; (ws-stack-right grade)
+	;every level of the stack of a grade of player: its way goes through, it
+	;is not done in one world, and its start is the hole of the one before
+	(defq name (cat "grade " (str grade)) stack (ws-stack grade) before :nil)
+	(test-note name)
+	(assert-eq (cat name ", its levels") +board_levels (length stack))
+	(assert-list-eq (cat name ", each way goes through") (map (lambda (&ignore) :t) stack)
+		(map (# (ws-replay (first %0) (elem-get (elem-get %0 +made_solved) +solved_route))) stack))
+	(assert-true (cat name ", none in one world")
+		(every (# (eql (ws-steps (first %0) :nil +seek_alone) "-")) (if (= grade 0) (rest stack) stack)))
+	(assert-true (cat name ", no short way to a hole") (every (# (>= (route-rolls (first (second %0))) (make-least (board-plan grade (!))))) stack))
+	(assert-true (cat name ", each way over as much of its board as is asked")
+		(every (# (>= (route-cover (first %0) (first (second %0))) (elem-get (board-plan grade (!)) +plan_cover))) stack))
+	(assert-true (cat name ", a way from the other world too")
+		(every (# (first (board-solve (first %0) (board-start (first %0) (logxor (elem-get (first %0) +board_world) +side_both))))) stack))
+	(assert-list-eq (cat name ", each begun in the world the way before it ends in")
+		(cat (list +side_light) (map! (const made-ends) (list stack) 0 -2)) (map (# (elem-get (first %0) +board_world)) stack))
+	(assert-true (cat name ", nowhere stuck where none may be")
+		(every (# (or (elem-get (board-plan grade (!)) +plan_stuck) (= 0 (elem-get (elem-get %0 +made_solved) +solved_stuck)))) stack))
+	(assert-true (cat name ", all of a size, each start the hole before")
+		(every (lambda (made)
+				(enum-bind +board (first made) w h start hole)
+				(defq from before)
+				(setq before hole)
+				(and (= w h (elem-get (board-plan grade 0) +plan_span)) (or (not from) (= from start))))
+			stack))
+	(assert-true (cat name ", a tunnel in each that is to have one, and the way through goes by one")
+		(every (# (defq dug (ws-tunnels (first %0))) (or (= (elem-get (board-plan grade (!)) +plan_tunnels) 0)
+			(and (nempty? dug) (some (lambda (run) (find (last run) (ws-cells (first %0) (first (second %0))))) dug)))) stack)))
+
+(defun ws-pads-wrong (grade)
+	; (ws-pads-wrong grade) -> (cell | :two ...)
+	;the pads of the levels of a stack that share a cell, and the winds with
+	;a wall ahead of them in their world, which would send the ball back
+	(reduce (lambda (out made)
+		(defq board (first made) walls (elem-get board +board_walls) cells (map (const second) (elem-get board +board_items)))
+		(if (/= (length cells) (length (reduce (# (if (find %1 %0) %0 (push %0 %1))) cells (list)))) (push out :two))
+		(each (lambda ((trick cell world way &ignore)) (and (= trick +trick_wind) (wall-stops? walls cell way world) (push out cell)))
+			(elem-get board +board_items))
+		out)
+	(ws-stack grade) (list)))
+
+(defun ws-keys-wrong (grade)
+	; (ws-keys-wrong grade) -> ((gates keys) ...)
+	;the levels of a stack that have a gate with no key
+	(reduce (lambda (out made)
+		(defq board (first made) gates (list) keys (list))
+		(each (# (if (>= %0 +side_gate_a) (if (find %0 gates) :nil (push gates %0)))) (elem-get board +board_walls))
+		(each (# (if (= (first %0) +trick_key) (push keys (wall-gate (elem-get %0 +item_way))))) (elem-get board +board_items))
+		(if (some (# (not (find %0 keys))) gates) (push out (list gates keys)))
+		out)
+	(ws-stack grade) (list)))
+
+(defun ws-plays (&rest feels)
+	; (ws-plays feel ...)
+	;the ball itself, tilted, switched and its powers used by the bot, goes
+	;the way found in every level, however the level feels: each of those
+	;feels, by its place in *feels*, in the stacks of two grades, the one of
+	;that number and the next
+	(each (lambda (feel)
+			(each (lambda (grade)
+					(assert-list-eq (cat "the bot plays them all in " (elem-get '("wood" "water" "gravel" "wet") feel) ", grade " (str grade)) (map! (lambda () :t) '() 0 +board_levels)
+						(map (lambda (made)
+								(task-slice)
+								(bot-play (first made) (elem-get *feels* feel) (elem-get (elem-get made +made_solved) +solved_route) +double_1))
+							(ws-stack grade))))
+				(list feel (inc feel))))
+		feels))
