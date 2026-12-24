@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; what flies up in Worlds: dust behind the ball on the moon, snow, sand and
 ; drops of water, bubbles in a tank, leaves and straw, sparks off steel and
-; the pieces of a wall that is gone through, on lib/gpu/particles.inc
+; the pieces of a wall that is gone through, the sprinkles of a cake, on lib/gpu/particles.inc
 ;
 ; There is a set of pieces of each kind, *puffs*, as each has its own pull
 ; and its own time, and what a floor and what a knock has is a line of a
@@ -21,7 +21,7 @@
 ;pulled down, cells a second a second, or up, how big one is, how fast it
 ;goes out and up, how thick it is at its middle and how soft its edge
 (enums +puff 0
-	(enum dust snow sand drop bubble leaf straw spark stone))
+	(enum dust snow sand drop bubble leaf straw spark stone sprinkle))
 (enums +puff_as 0
 	(enum soft leaf straw chip bubble))
 (enums +puffed 0
@@ -35,15 +35,16 @@
 	((0.5 0.78 0.14) 1 1.3 -1.8 0.1 0.6 1.3 1.0 0.1)
 	((1.1 0.88 0.36) 2 1.1 -2.4 0.085 0.6 1.3 1.0 0.1)
 	((1.0 0.8 0.3) 0 0.5 -5.0 0.035 2.0 1.6 1.0 0.35)
-	((0.85 0.64 0.48) 3 1.1 -7.0 0.1 1.7 2.4 1.0 0.1)))
+	((0.85 0.64 0.48) 3 1.1 -7.0 0.1 1.7 2.4 1.0 0.1)
+	((1.1 0.4 0.75) 2 0.7 -6.0 0.05 0.9 1.8 1.0 0.1)))
 	;what the ball throws up behind it on each +floor, and how many for a
 	;cell of the way, :nil for none
 	*puff_floors* (list :nil :nil :nil :nil :nil :nil (list +puff_sand 18) (list +puff_drop 16) (list +puff_snow 18) (list +puff_dust 24)
-		(list +puff_straw 4) (list +puff_leaf 6) (list +puff_bubble 12) :nil :nil)
+		(list +puff_straw 4) (list +puff_leaf 6) (list +puff_bubble 12) (list +puff_sprinkle 5) :nil :nil)
 	;and what comes of a +hap, and how many
 	*puff_haps* (list (list +hap_steel +puff_spark 16) (list +hap_tin +puff_spark 10) (list +hap_foil +puff_spark 6) (list +hap_magnet +puff_spark 14)
 		(list +hap_leaf +puff_leaf 10) (list +hap_straw +puff_straw 12) (list +hap_castle +puff_sand 18) (list +hap_ice +puff_snow 14)
-		(list +hap_coral +puff_bubble 10) (list +hap_brick +puff_stone 3) (list +hap_granite +puff_stone 3) (list +hap_broke +puff_stone 40) (list +hap_crush +puff_spark 40) (list +hap_burnt +puff_spark 24) (list +hap_melt +puff_spark 14)))
+		(list +hap_coral +puff_bubble 10) (list +hap_brick +puff_stone 3) (list +hap_granite +puff_stone 3) (list +hap_broke +puff_stone 40) (list +hap_crush +puff_spark 40) (list +hap_burnt +puff_spark 24) (list +hap_melt +puff_spark 14) (list +hap_jelly +puff_sprinkle 8)))
 
 ;module
 (env-push)

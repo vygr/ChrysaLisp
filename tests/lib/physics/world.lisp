@@ -538,3 +538,14 @@
 (defq tp_low (reduce (const min) (map (# (second (first (. (. tp_world :collide) :aabb %0)))) tp_legs) +double_10))
 (assert-true "an L lies on the floor" (< (const (n2d -0.3)) tp_low +double_1/4))
 (assert-true "and lies still" (and (< (vec-length (. tp_mover :vel tp_ell)) +double_1/2) (< (vec-length (slice (elem-get (get :spins tp_mover) tp_ell) 0 3)) +double_1/2)))
+
+;what never moves gives back little of what comes to it, and more if both are
+;told to: by the less of the two
+(assert-list-eq "a wall gives back by the less of the two that meet" '(100 100 800)
+	(map (lambda ((ball wall))
+			(defq world (Physics (tw-at 100 100 100) +double_8) thing (. world :add :ball (tw-at 50 50 50) tw_ball :vel (tw-at 1 0 0) :type +type_b :mask +type_a :bounce (n2d ball)))
+			(. world :fix :here :stone (tw-at 52.005 50 50) tw_ball :type +type_a)
+			(if wall (. world :ground :bounce (n2d wall)))
+			(times 4 (. world :step +tw_dt))
+			(n2i (+ +double_1/2 (* (const (n2d -1000)) (first (. (. world :mover) :vel thing))))))
+		'((0.8 :nil) (0.1 0.8) (0.8 0.8))))

@@ -700,3 +700,21 @@
 (assert-list-eq "a hair nearer the eye, along the way it is seen" (list 1000 :t 5000) (progn
 	(defq m (look-nearer (look-model +double_1 +double_1 +double_5) (doubles +double_1 (const (n2d 4000)) +double_5)))
 	(list (n2i (* (elem-get m 3) (const (n2d 1000)))) (< +double_2 (elem-get m 7) +double_4) (n2i (* (elem-get m 11) (const (n2d 1000)))))))
+;walls of jelly lean as the box does and come to rest, shake at a knock, and
+;give back more of it than wood
+(defun ws-bounce (feel)
+	; (ws-bounce feel) -> (try left)
+	;a ball run into the end of a row, and the most speed it has after
+	(defq try (Roll (ws-board 3 1 0 1 '() 0) (elem-get *feels* feel)) left +double_0)
+	(elem-set (. try :vel) 0 +double_-2)
+	(times 40 (. try :step +roll_dt +double_0 +double_0) (setq left (max left (first (. try :vel)))))
+	(list try left))
+(assert-true "a ball comes back off jelly faster than off wood" (> (second (ws-bounce +feels_jelly)) (* +double_2 (second (ws-bounce +feels_wood)))))
+(assert-true "the walls shake at a knock, where it was, and are still again" (progn
+	(defq try (first (ws-bounce +feels_jelly)) shook (vec-length (get :wobble try)) hard (abs (third (get :jolt try))))
+	(times 1200 (. try :step +roll_dt +double_0 +double_0))
+	(and (> shook +double_1/10) (> hard +double_1/4) (< (vec-length (get :wobble try)) (const (n2d 0.01))))))
+(assert-true "and lean as the box does" (progn
+	(defq try (Roll (ws-board 3 1 0 1 '() 0) (elem-get *feels* +feels_jelly)))
+	(times 1200 (. try :step +roll_dt +double_1 +double_0))
+	(< +double_1/20 (first (get :wobble try)) +double_1/8)))

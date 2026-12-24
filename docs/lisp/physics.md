@@ -191,6 +191,11 @@ knows what is near it: the middle of a cluster, a station, a trigger.
 
 *	`(. world :unfix group)`, all of a group gone.
 
+*	`(. world :ground :bounce b)`, the numbers of all that is fixed, as
+	`(. mover :set)` has them. Two that meet bounce by the less of their
+	bounce, and a fixed thing has little, 0.1, so for a wall to throw back
+	what comes to it both are to be told.
+
 A wall may be of one thing the author moves: with `:spin spin` it is turned
 as the last four of that doubles are, and its shape's middle, `(mid turn
 bound)`, is where it is in the thing, at `place`. Both are held, so all the

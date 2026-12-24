@@ -1817,6 +1817,10 @@ shoves, not a solver; what two things do as they meet is the app's.
 	*	`(. physics :fix group kind place shape :type t [:mask m :scale s :turn
 		q]) -> id`
 
+*	**`:ground`**: The numbers all fixed things have, their bounce, as `(. mover :set)`.
+
+	*	`(. physics :ground key val ...) -> physics`
+
 *	**`:near` / `:within` / `:cast` / `:view` / `:ways`**: The things near a
 	place, in a region, along a ray, or seen by an eye.
 

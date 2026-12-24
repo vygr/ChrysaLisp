@@ -27,6 +27,7 @@
 ;
 ;	(. world :fix chunk :stone place stone_shape :scale 2.0 :turn q)
 ;	(. world :unfix chunk)
+;	(. world :ground :bounce b)
 ;
 ; A thing may sleep, still where it is, never due, met only by what
 ; moves, till it is woken, a building's parts till a blast reaches them:
@@ -460,6 +461,15 @@
 		(physics-body-kind this id (physics-kind this kind) id (ifn of (physics-ground this)))
 		(push (. (get :fixed this) :memoize group (const list)) id)
 		id)
+
+	(defmethod :ground (&rest pairs)
+		; (. physics :ground key val ...) -> physics
+		;the numbers of what never moves, (:fix), all that is not :of a thing
+		;alike, as (. mover :set) has them: two that meet bounce by the less
+		;of their bounce, so for a wall to give more back than the Mover's
+		;little, both are to be told
+		(apply (const .) (cat (list (get :mover this) :set (physics-ground this)) pairs))
+		this)
 
 	(defmethod :unfix (group)
 		; (. physics :unfix group) -> physics

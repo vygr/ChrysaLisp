@@ -48,10 +48,11 @@
 ;foil, one of straw and one of bamboo knocked on, and a magnet come to; a wall
 ;of coral knocked on, the water of a tank come to the end of its run, a
 ;spring and a flipper; a ball crushed, and a crusher that shuts by it;
-;one burnt, and a laser that is lit by it; and one melted
+;one burnt, and a laser that is lit by it; one melted, and one that gets
+;hot; and a wall of jelly
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt hot))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt hot jelly))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -68,10 +69,11 @@
 ;then, how loud, and every how many seconds. The last two are no floors but a
 ;tunnel under one, and a bridge over it
 (enums +floor 0
-	(enum wood steel gravel brick tile flags sand rain snow dust grass litter water pipe bridge))
+	(enum wood steel gravel brick tile flags sand rain snow dust grass litter water icing pipe bridge))
 (enums +rolled 0
 	(enum name loud low high joint knock across always always_loud call call_loud call_every))
-(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2) (slabs 0.42 0.6 0.7) (sift 0.4 0.7 0.55) (damp 0.34 0.7 0.7 splash 0.6 0 rain 0.3) (creak 0.36 0.75 0.5) (sift 0.3 0.45 0.35) (sift 0.24 1.0 0.6) (damp 0.34 0.5 0.45) (water 0.3 0.7 0.7 :nil 0 :nil water 0.5 sonar 0.22 11) (hollow 0.6 0.7 0.5) (roar 0.3 1.3 1.0 block 0.22 4)))
+(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2) (slabs 0.42 0.6 0.7) (sift 0.4 0.7 0.55) (damp 0.34 0.7 0.7 splash 0.6 0 rain 0.3) (creak 0.36 0.75 0.5) (sift 0.3 0.45 0.35) (sift 0.24 1.0 0.6) (damp 0.34 0.5 0.45) (water 0.3 0.7 0.7 :nil 0 :nil water 0.5 sonar 0.22 11)
+	(sift 0.2 1.35 0.6 tick 0.12 3) (hollow 0.6 0.7 0.5) (roar 0.3 1.3 1.0 block 0.22 4)))
 
 (defq *happens* '(
 	("SPEED" "tap it, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
@@ -128,7 +130,8 @@
 	("BURNT" "go while the beams are out, or in the other world" ((zap 0.6 1.2) (buzz 0.45 0.6 0.08)))
 	("" "" ((buzz 0.2 1.9 0.0 0.0 0.5) (shimmer 0.16 1.6 0.0 1.0 1.4)))
 	("MELTED" "too long in the heat, cool off before the next" ((squelch 0.8 0.55) (launch 0.35 0.7) (sift 0.5 1.6 0.1 0.0 1.4)))
-	("HOT" "keep rolling, you cool off once you are out" ((launch 0.22 0.6)))))
+	("HOT" "keep rolling, you cool off once you are out" ((launch 0.22 0.6)))
+	("" "" ((squelch 0.6 1.3) (boing 0.5 0.55) (boing 0.25 0.48 0.17)))))
 
 ;module
 (env-push)
