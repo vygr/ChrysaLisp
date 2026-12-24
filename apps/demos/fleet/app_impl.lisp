@@ -1146,11 +1146,13 @@
 (defun wrecks-new ()
 	; (wrecks-new)
 	;every vessel whole again, not to be made till it is hit, and every
-	;turret on its host, the last ones' meshes let go of
+	;turret on its host, the last ones' meshes let go of; and none of what
+	;was loose asked after, (crashes-was), whose numbers were the last
+	;(loose-new)'s
 	(each (# (if %0 (. %0 :unmesh))) wrecks)
 	(setq wrecks_hit (list) isles (list) isle_next (Fmap 11) stood_were (Fmap 11) spokes_broken (list) feet_gone (list) sections_open (map (lambda (&ignore) (list)) vessels) turrets_off (map (lambda (&ignore) (list)) vessels)
 		wrecks (map (lambda (&ignore) :nil) vessels) ripples (list) shields (Shields (length shield_sites)) shield_fell 0 shield_overs (map (lambda (&ignore) 0) shield_sites) shield_domes (list) shield_parts (map (lambda (&ignore) 0) shield_sites)
-		loose :nil holds (Fmap 31) hosts_reach (map (lambda (host)
+		loose :nil crash_things (list) holds (Fmap 31) hosts_reach (map (lambda (host)
 			(+ +turret_reach (reduce (const max) (map (# (vec-length (first (battery-mount %0)))) (elem-get (elem-get *hosts* host) +host_guns)) +double_0))) vessels))
 	(loose-new))
 
@@ -3542,7 +3544,7 @@
 		(setq meridian_at (+ facing +double_hpi (- round +double_1/2))))
 	(bind '(across side &ignore) station_frame)
 	;nothing of the last battle in flight
-	(setq bolts (list) foe_bolts (list) missiles (list) flashes (list) clear_way :nil bomb_charge +charge_start bomb_since :nil hole :nil)
+	(setq bolts (list) foe_bolts (list) missiles (list) flashes (list) clear_way :nil bomb_charge +charge_start bomb_since :nil hole :nil hole_crush (list))
 	(setq name new_name eye (start-place)
 		turn (quat-frame (vec-norm (nums-sub (nums-scale planet_way
 			(if (station?) (const (neg (+ +core_top +berth_tall (* +corvette_long +double_1/2)))) +double_0)) eye)) (const (doubles +double_0 +double_1 +double_0)))
