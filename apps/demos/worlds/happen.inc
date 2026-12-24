@@ -22,8 +22,8 @@
 ; world and a jump, small_energy_3.wav and small_energy_5.wav, from "Energy
 ; Fields" by unfa (Freesound); a trap, shield_hit.wav, from "Electro
 ; impact" by zehendrew; an enemy, zap.wav, from "Laser" by
-; freesound_community; the ball on steel, brick, tiles, flags, sand and tarmac, the rain, rolls/, and the
-; walls it knocks on, wood, tin, brick, leaves, enamel, granite, sand, rubber and what stands in both worlds,
+; freesound_community; the ball on steel, brick, tiles, flags, sand, tarmac and snow, the rain, rolls/, and the
+; walls it knocks on, wood, tin, brick, leaves, enamel, granite, sand, rubber, ice and what stands in both worlds,
 ; knocks/, made for it; a gate and a weak wall, slide.wav and break.wav of
 ; doors/, made of some of these; a weight, step_1.wav, from "mechanized step" via
 ; freesound_community; and a stack cleared, cheer_2.wav, from "Crowd
@@ -43,10 +43,10 @@
 ;sparks for that; a gate opened, and one that is shut knocked on;
 ;and a level with too few switches begun; a help earned, and a try lost by
 ;one who has not asked for any; and a wall of sheet metal, a hedge, a
-;wall of brick, one of enamel, one of granite, one of sand and one of rubber knocked on
+;wall of brick, one of enamel, one of granite, one of sand, one of rubber and one of ice knocked on
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -61,10 +61,10 @@
 ;puddles, (happen-pool?), that are heard as they are gone into; and what is
 ;heard all the time there, and how loud
 (enums +floor 0
-	(enum wood steel gravel brick tile flags sand rain))
+	(enum wood steel gravel brick tile flags sand rain snow))
 (enums +rolled 0
 	(enum name loud low high joint knock across always always_loud))
-(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2) (slabs 0.42 0.6 0.7) (sift 0.4 0.7 0.55) (damp 0.34 0.7 0.7 splash 0.6 0 rain 0.3)))
+(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2) (slabs 0.42 0.6 0.7) (sift 0.4 0.7 0.55) (damp 0.34 0.7 0.7 splash 0.6 0 rain 0.3) (creak 0.36 0.75 0.5)))
 
 (defq *happens* '(
 	("SPEED" "tap it, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
@@ -103,7 +103,8 @@
 	("" "" ((clink 0.5 1.0) (thud 0.2 2.6 0.0 0.0 0.1)))
 	("" "" ((rock 0.8 1.0) (thud 0.35 2.0 0.0 0.0 0.14)))
 	("" "" ((pat 0.8 1.0)))
-	("" "" ((boing 0.7 1.0)))))
+	("" "" ((boing 0.7 1.0)))
+	("" "" ((chime 0.55 1.0) (thud 0.25 2.4 0.0 0.0 0.1)))))
 
 ;module
 (env-push)
@@ -113,7 +114,7 @@
 		(ping "sonar/ping") (phase "energy/small_energy_3") (shimmer "energy/small_energy_5") (buzz "energy/shield_hit")
 		(zap "weapons/zap") (step "mechs/step_1") (ring "rolls/steel") (grit "rolls/gravel") (setts "rolls/brick") (tiles "rolls/tile") (tick "rolls/joint") (clink "knocks/china")
 		(slabs "rolls/flags") (rock "knocks/granite") (sift "rolls/sand") (pat "knocks/sand")
-		(damp "rolls/tarmac") (splash "rolls/splash") (rain "rolls/rain") (boing "knocks/rubber")
+		(damp "rolls/tarmac") (splash "rolls/splash") (rain "rolls/rain") (boing "knocks/rubber") (creak "rolls/snow") (chime "knocks/ice")
 		(block "knocks/wood") (sheet "knocks/tin") (stone "knocks/brick") (leaves "knocks/leaves") (barrier "knocks/barrier")
 		(slide "doors/slide") (smash "doors/break") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
 	happen_sounds :nil

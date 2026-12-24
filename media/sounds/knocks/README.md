@@ -21,6 +21,10 @@ recording: all were made for this tree, and are as free as the rest of it.
 *	`rubber.wav`: a wall like a raincoat: a round low boing, over in a
 	twentieth of a second, and the drops shaken off it.
 
+*	`ice.wav`: a block of ice, made as those were, six pitches from 210 to
+	6100, none in tune with another, a crack at the touch and nine chips let
+	fall.
+
 *	`leaves.wav`: into a hedge, noise about 3300 and 6200 a second that
 	flutters as it dies, seven twigs in it, and hardly a thud.
 

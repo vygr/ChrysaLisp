@@ -33,6 +33,10 @@
 	and the rain, five seconds with no seam, 5600 drops, each on its own, and
 	95 bubbles, their pitch rising, which is what says it is water.
 
+*	`snow.wav`: and on packed snow, for Worlds' far north, made so too: 27
+	creaks, each a run of tiny grains that let go one after another 200 to
+	330 times a second, sliding up or down, and a dull crump under it.
+
 *	`gravel.wav`: the same ball on gravel, for Worlds' garden, three seconds
 	with no seam, made of pieces of `../impacts/crunch_1.wav` to
 	`crunch_7.wav`, rock on rock, "Impacts 01" by aglinder (Freesound), via
