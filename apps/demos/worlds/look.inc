@@ -42,12 +42,12 @@
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of
 ;both worlds and of the one and the other, and their bridges, its colours, one for each jump
-;and where it goes, and the pictures its theme reads
+;and where it goes, the pictures its theme reads, and where its lamps are
 (enums +level 0
 	(enum made try themes on alike)
 	(group mesh
 		(enum floor both light_walls dark_walls light_bridges dark_bridges))
-	(enum jumps pictures))
+	(enum jumps pictures lamps))
 
 ;module
 (env-push)
@@ -56,6 +56,8 @@
 	*look_sun_files* (list (cat +look_dir "level_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	*look_ball_files* (list +look_vertex (cat +look_dir "ball.shader"))
 	*look_thing_files* (list +look_vertex (cat +look_dir "thing.shader"))
+	*look_lamp_files* (list +look_vertex (cat +look_dir "lamp.shader"))
+	*look_glow_files* (list +look_vertex (cat +look_dir "glow.shader"))
 	*look_bridge_files* (list +look_vertex (cat +look_dir "bridge.shader"))
 	*look_beam_files* (list +look_vertex (cat +look_dir "beam.shader"))
 	;the ball's pictures, how many pixels each is, as passes and as what a
@@ -70,6 +72,14 @@
 	;big the end of a jump is, how big a pool of glue, and a tunnel's mouth,
 	;and how wide and high a beam
 	+look_thing (n2d 0.33) +look_thick (n2d 0.05) +look_enemy (n2d 0.2) +look_end (n2d 0.2) +look_glue (n2d 0.48) +look_mouth (n2d 0.38) +look_beam (n2d 0.3) +look_beam_high (n2d 1.3)
+	;the lamps: the most there are, one to so many cells, none nearer than
+	;this to another, squared; how high one is and how big, and the glow about
+	;it; how bright by day and by night, their colour, and how far off
+	;one that is not there is
+	+look_lamps 8 +look_lamp_cells 24 +look_lamps_off 8
+	+look_lamp_high (n2d 0.63) +look_lamp (n2d 0.09) +look_glow (n2d 0.55)
+	+look_lamp_day (n2d 0.7) +look_lamp_night +double_5 *look_lamp_light* (doubles +double_1 (const (n2d 0.62)) (const (n2d 0.28)))
+	+look_lamp_none (n2d 1000)
 	;how far down a weak wall goes as it is broken
 	+look_hundred (n2d 100)
 	*look_unit* (list (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))
@@ -103,6 +113,35 @@
 					(elem-get *look_jumps* (% (dec (++ count)) (length *look_jumps*)))))))
 		items (list)))
 
+(defun look-lamps (board)
+	; (look-lamps board) -> ((x z) ...)
+	;where a level's lamps are, by its walls alone: on posts that are there
+	;in both its worlds, any of them, so many for how big it is, apart
+	(enum-bind +board board w h start hole walls)
+	(defq many (min +look_lamps (inc (/ (* w h) +look_lamp_cells))) posts (list) out (list) seed (rnd-hash (+ (* start 1000) hole) (length (elem-get board +board_items)) 3))
+	(each! (lambda ()
+			(defq cell (!) x (% cell w) z (/ cell w))
+			(when (and (> x 0) (> z 0))
+				;the four walls that meet at its corner
+				(defq by (logior (wall-at walls cell +go_north) (wall-at walls cell +go_west)
+					(wall-at walls (- cell w 1) +go_south) (wall-at walls (- cell w 1) +go_east)))
+				(if (= (logand by +side_both) +side_both) (push posts (list (>> (rnd-hash-next (rnd-hash seed cell 5)) 12) x z)))))
+		'() 0 (* w h))
+	(each (lambda ((& x z))
+			(and (< (length out) many) (notany (lambda ((ox oz)) (< (+ (* (- x ox) (- x ox)) (* (- z oz) (- z oz))) +look_lamps_off)) out)
+				(push out (list x z))))
+		(sort posts (# (- (first %0) (first %1)))))
+	(map (# (map (const n2d) %0)) out))
+
+(defun look-lit (level down dark)
+	; (look-lit level down dark) -> ((name val) ...)
+	;the lamps of a level so far down, as its shaders are given them, one
+	;there is not so far off it lights nothing, brighter in the dark
+	(defq lamps (elem-get level +level_lamps) of (lambda (from axis)
+			(apply (const doubles) (map! (# (if (< (!) (length lamps)) (elem-get (elem-get lamps (!)) axis) +look_lamp_none)) '() from (+ from 4)))))
+	(list (list 'lamps_x (of 0 0)) (list 'lamps_z (of 0 1)) (list 'more_x (of 4 0)) (list 'more_z (of 4 1)) (list 'lamps_y (- +look_lamp_high down))
+		(list 'lamp_light (nums-scale *look_lamp_light* (+ +look_lamp_day (* dark (- +look_lamp_night +look_lamp_day)))))))
+
 (defun look-theme (level dark)
 	; (look-theme level dark) -> theme
 	;that of a level's light world, or its dark one
@@ -120,7 +159,8 @@
 		(look-jumps (elem-get board +board_items))
 		(map (lambda (theme)
 				(map (# (. (shader-strip-picture (canvas-load %0 (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)) (elem-get theme +theme_pictures)))
-			themes)))
+			themes)
+		(look-lamps board)))
 
 (defun look-end (render level)
 	; (look-end render level)
@@ -159,8 +199,8 @@
 	;down how far below 0 it is, left is the ball gone through its hole; what casts shade put in casts, for the
 	;light's eye, if that is not :nil; sun_pic the light's map, the first
 	;picture of every shader that imports ./theme.shader
-	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges jumps pictures)
-	(defq sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
+	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges jumps pictures lamps)
+	(defq lit_in (cat lit_in (look-lit level down dark)) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
 		light_files (list +look_vertex (elem-get (first themes) +theme_lit)) dark_files (list +look_vertex (elem-get (second themes) +theme_lit)) mixed (nql (second light_files) (second dark_files)) at (look-model +double_0 y +double_0)
 		in_light (* cover (- +double_1 dark)) in_dark (* cover dark) board (elem-get made +made_board) w (first board)
 		all (cat (list (list 'cover cover) (list 'only_dark +double_0)) lit_in)
@@ -173,6 +213,7 @@
 				(look-add id (if (< dark +double_1) (look-nearer m eye) m) (cat (list (list 'cover cover) (list 'only_dark (if (< dark +double_1) +double_1 +double_0))) lit_in) dark_files dark_pics)))
 		seen (# (> %0 (const (n2d 0.004)))) world_cover (# (if (= %0 +side_dark) in_dark (if (= %0 +side_light) in_light cover))))
 	(there floor at)
+	(each (lambda ((x z)) (look-add +look_ball (look-model x (+ y +look_lamp_high) z +look_lamp) (cat (list (list 'cover cover) (list 'colour *look_lamp_light*)) lit_in) *look_lamp_files* '())) lamps)
 	(look-cast floor at)
 	;the hole's foot, gone from one that is left for the next
 	(bind '(hx & hz) (roll-at w (elem-get board +board_hole)))
@@ -255,6 +296,16 @@
 			(list (list 'colour colour) (list 'strong strong) (list 'seconds seconds)) *look_beam_files* '() :none))
 	draws)
 
+(defun look-glows (level view_in cover dark)
+	; (look-glows level view_in cover dark) -> draws
+	;the glow about each lamp of a level
+	(defq draws (list) strong (* cover (+ +double_1/4 (* +double_1/2 dark))))
+	(each (lambda ((x z))
+			(look-add +look_puck (look-model x +look_lamp_high z +look_glow (const (n2d 0.001)))
+				(list (list 'colour *look_lamp_light*) (list 'strong strong)) *look_glow_files* '() :none))
+		(if (> strong +double_0) (elem-get level +level_lamps) '()))
+	draws)
+
 (defun look-room (theme forward right up spread sun_room sun_light dark)
 	; (look-room theme forward right up spread sun_room sun_light dark) -> draws
 	;the room a theme's level is in, from an eye whose ways these are
@@ -272,6 +323,6 @@
 		+look_faces *look_ways*))
 
 ;module
-(export-symbols '(look-start look-level look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-room look-faces +look_pictures look-model look-add look-cast
-	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_beam_files* look_next +look_puck +look_sky))
+(export-symbols '(look-start look-level look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
+	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_lamp_light* *look_beam_files* look_next +look_puck +look_sky))
 (env-pop)

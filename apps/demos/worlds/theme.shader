@@ -35,6 +35,16 @@
 	(defq d (- (:xyz ball) at) far2 (max (dot d d) 0.0001))
 	(- 1.0 (* 0.85 (clamp (/ (* (max (dot n d) 0.0) (:w ball) (:w ball)) (* far2 (sqrt far2))) 0.0 1.0))))
 
+;how much light of four lamps, xs east and zs south and all so high, comes
+;to a place of normal n: none past lamp_far, squared, and some of it round
+;corners. All four are worked out at once, as it is for all that is drawn
+(defconst lamp_far 7.3)
+(defun lamps-at :float (:vec4 xs zs :float high :vec3 at n)
+	(defq dx (- xs (:x at)) dz (- zs (:z at)) dy (- high (:y at))
+		far (+ (* dx dx) (* dz dz) (* dy dy)) left (max (- 1.0 (/ far lamp_far)) (vec4 0.0))
+		on (max (+ (* dx (:x n)) (* dz (:z n)) (* dy (:y n))) (vec4 0.0)))
+	(dot (* left left) (/ (+ 0.22 (/ (* 0.78 on) (sqrt (+ far 0.0001)))) (+ far 0.4))))
+
 ;a place's colour in the light: tint its own, n the way it faces, sun the
 ;way to the light, reach how much of that gets there and dim how much of
 ;the light from all round; shine how much it glints, 0 to 1, and gloss how

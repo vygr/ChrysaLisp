@@ -1017,6 +1017,7 @@
 						(list (list 'colour colour) (list 'light colour) (list 'most +double_1) (list 'lit +double_0) (list 'vary +double_0) (list 'hold +double_1)
 							(list 'rounded +double_1/2) (list 'soft (const (n2d 0.4)))) '() *spark_files* :none))
 				party *party_colours*)) '())
+			(look-glows level (cat (list (list 'lens view)) place_in) (- +double_1 gone) dark)
 			(if beam (look-beam (first beam) (second beam) (cat (list (list 'lens view)) place_in) jump_colour clock) '())
 			;how long speed yet runs, while it does
 			(if (<= (. try :running +trick_speed) +double_0) '()

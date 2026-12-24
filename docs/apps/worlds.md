@@ -120,7 +120,7 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | `bot.inc` | what plays when no one does, with a player's controls and no more |
 | `asked.inc`, `child.lisp` | levels made and boards solved by children, all of a stack at once, so the play never waits |
 | `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
-| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `bridge.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day and the far north, and the bridges in them all |
+| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `bridge.shader`, `lamp.shader`, `glow.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day and the far north, and the bridges and the lamps in them all |
 | `happen.inc` | what is heard, and said the first time, of each thing that happens |
 | `app_impl.lisp` | the app |
 
@@ -156,6 +156,8 @@ found on paper is one a ball can go.
 * **A look**: a pixel shader that imports `theme.shader`, one for the room
   round it, and a line of `*themes*`, with its feel, what a knock on its walls
   sounds like, and what a ball on its floor does, a row of `*floors*`.
+  Every look adds the light of the lamps to that from all round,
+  `(lamps-at)`, and what shines takes a quarter of it.
   A level has two, one for each world, never the same but in a new player's
   first, dealt out so none comes again in a stack till all have been, `(board-looks)`: as one gives way to the
   other the floor is drawn by both shaders, the dark world's over the light's

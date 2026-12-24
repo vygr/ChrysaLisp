@@ -19,6 +19,11 @@
 (definput :vec4 ball)
 (definput :float phase dark_from dark_to cover lit_up)
 (definput :float sun_on sun_texels sun_bias)
+;the lamps there are, how far east and south each is, four and four, how
+;high they all are, and their light, ./theme.shader's (lamps-at)
+(definput :vec4 lamps_x lamps_z more_x more_z)
+(definput :float lamps_y)
+(definput :vec3 lamp_light)
 
 (defvarying :vec3 place facing local skin sun_at)
 
@@ -107,9 +112,11 @@
 	(* (- 1.0 (ease 0.018 0.032 off)) (- 1.0 (ease 0.34 0.38 part))))
 
 (defun main :vec4 (:vec2 frag)
+	;the light from all round, and from the lamps near
+	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light))
 	(when (> sign (+ sign_tunnel 0.5))
 		(defq gn (normalize facing) bar (barred)
-			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky_light
+			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
 		(return (vec4 (min (+ (* gate (- 1.0 bar)) (* colour lit_up bright (+ (* bar (+ 0.9 (* 0.1 (sin (* seconds 3.0))))) 0.12))) (vec3 1.0)) cover)))
 	(when (> sign (- sign_tunnel 0.5))
@@ -121,13 +128,13 @@
 			mn (normalize (mix (mix (vec3 (* -0.9 (:x p)) 0.8 (* -0.9 (:y p))) (normalize facing) lip) (vec3 (- 0.0 (:x q)) 0.25 (- 0.0 (:y q))) in))
 			dim (mix 1.0 (exp (* -3.0 deep)) in) ribbed (mix 1.0 (+ 0.7 (* 0.3 (cos (* 60.0 deep)))) in)
 			band (* (ease 0.7 0.72 r) (- 1.0 (ease 0.76 0.78 r)))
-			seen (* dim lit_up (+ (lit (* ribbed (mix (vec3 0.42 0.44 0.48) brass lip)) mn (- 0.0 v) sun sun_light sky_light
+			seen (* dim lit_up (+ (lit (* ribbed (mix (vec3 0.42 0.44 0.48) brass lip)) mn (- 0.0 v) sun sun_light sky
 				(sun-part sun_at (normalize facing) sun sun_on sun_texels sun_bias) (:y skin) 0.7 50.0) (* colour bright (+ band (* 0.35 in)))))
 			;the ball, once some of it is under the floor
 			to (- (:xyz ball) eye) near (dot to v) off (- (dot to to) (* near near)) big (* (:w ball) (:w ball)))
 		(when (and (< off big) (< (:y ball) (* 0.95 (:w ball))) (< r 0.87))
 			(defq bn (/ (- (+ eye (* v (- near (sqrt (- big off))))) (:xyz ball)) (:w ball)))
-			(setq seen (* (exp (* 3.0 (min 0.0 (- (:y ball) 0.1)))) lit_up (lit (vec3 0.5 0.52 0.56) bn (- 0.0 v) sun sun_light sky_light 0.6 1.0 1.0 90.0))))
+			(setq seen (* (exp (* 3.0 (min 0.0 (- (:y ball) 0.1)))) lit_up (lit (vec3 0.5 0.52 0.56) bn (- 0.0 v) sun sun_light sky 0.6 1.0 1.0 90.0))))
 		(return (vec4 (min seen (vec3 1.0)) cover)))
 	(when (> sign (- sign_glue 0.5))
 		;a pool of gum, thick, bubbles in it, and strings from places round it
@@ -140,12 +147,12 @@
 				(max (strand p (vec2 0.5 0.1) to) (max (strand p (vec2 0.1 0.52) to) (max (strand p (vec2 -0.45 0.3) to) (max (strand p (vec2 -0.4 -0.35) to) (strand p (vec2 0.2 -0.5) to))))))
 			gn (normalize (+ (normalize facing) (vec3 (+ (* 0.9 (- 1.0 thick) (:x p)) (* bubble 1.6 (:x off)) (* 0.3 string)) 0.0 (+ (* 0.9 (- 1.0 thick) (:y p)) (* bubble 1.6 (:y off))))))
 			tint (* colour (+ 0.55 (* 0.3 thick) (* 0.35 string) (* 0.25 bubble))))
-		(return (vec4 (min (* lit_up (+ (lit tint gn (normalize (- eye place)) sun sun_light sky_light
+		(return (vec4 (min (* lit_up (+ (lit tint gn (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at gn sun sun_on sun_texels sun_bias) (:y skin) 0.9 70.0) (* 0.1 colour))) (vec3 1.0)) (* cover (max pool string)))))
 	(defq n (normalize facing) p (:xz local) r (length p) spun (if (> sign (- sign_key 0.5)) 0.0 turn) c (cos spun) s (sin spun)
 		q (vec2 (+ (* c (:x p)) (* s (:y p))) (- (* c (:y p)) (* s (:x p))))
 		rim (ease 0.84 0.86 r) mark (* (signed q) (- 1.0 rim))
-		body (* lit_up (lit (mix face brass rim) n (normalize (- eye place)) sun sun_light sky_light
+		body (* lit_up (lit (mix face brass rim) n (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at n sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place n ball)) (mix 0.3 0.9 rim) 50.0))
 		glow (* colour lit_up bright (+ mark (* 0.22 (- 1.0 rim)))))
 	(vec4 (min (+ body glow) (vec3 1.0)) cover))

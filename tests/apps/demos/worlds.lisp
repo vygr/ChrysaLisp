@@ -188,6 +188,22 @@
 	'(0 1 2 3 4))
 (assert-list-eq "a new player's first level is the box, both of its worlds" '(0 0) (board-looks "albert" 0 0 9))
 
+;the lamps of a level are on posts that are there in both its worlds, and
+;no two of them near
+(import "apps/demos/worlds/look.inc")
+(assert-true "a lamp is on a post of both worlds, inside the box, away from the others" (every (lambda (made)
+		(defq board (first made) w (first board) walls (elem-get board +board_walls) lamps (map (# (map (const n2i) %0)) (look-lamps board)))
+		(and (< 0 (length lamps) 9)
+			(every (lambda ((x z))
+					(and (< 0 x w) (< 0 z w)
+						(every (lambda (world)
+								(or (wall-stops? walls (+ (* z w) x) +go_north world) (wall-stops? walls (+ (* z w) x) +go_west world)
+									(wall-stops? walls (+ (* (dec z) w) x -1) +go_south world) (wall-stops? walls (+ (* (dec z) w) x -1) +go_east world)))
+							(list +side_light +side_dark))
+						(= 1 (length (filter (lambda ((ox oz)) (< (+ (* (- x ox) (- x ox)) (* (- z oz) (- z oz))) 8)) lamps)))))
+				lamps)))
+	(ws-stack 1)))
+
 ;a bridge is on the floor at its ends, over the walls between, the same from
 ;either end, and what rolls on it never in it
 (assert-list-eq "a bridge is as high" (list :t :t :t :t)

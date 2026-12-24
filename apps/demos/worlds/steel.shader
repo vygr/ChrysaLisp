@@ -23,6 +23,11 @@
 (definput :vec4 ball)
 (definput :float phase dark_from dark_to cover only_dark lit_up)
 (definput :float sun_on sun_texels sun_bias)
+;the lamps there are, how far east and south each is, four and four, how
+;high they all are, and their light, ./theme.shader's (lamps-at)
+(definput :vec4 lamps_x lamps_z more_x more_z)
+(definput :float lamps_y)
+(definput :vec3 lamp_light)
 
 (defvarying :vec3 place facing local skin sun_at)
 
@@ -41,6 +46,9 @@
 	(texture steel (vec2 (/ along steel_cells) (+ 0.37 (/ (* over 1.7) steel_cells)))))
 
 (defun main :vec4 (:vec2 frag)
+	;the light from all round, and from the lamps near, less of that in
+	;what shines
+	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light) shone (+ sky_light (* 0.25 near_light)))
 	(defq n (normalize facing) dark (dark-at (length (- (:xz place) (:xz ball))) phase dark_from dark_to) shown (* cover (mix 1.0 dark only_dark))
 		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias)
 		tint (vec3 0.0) shine 0.25 gloss 60.0 bare 0.0)
@@ -53,11 +61,11 @@
 		((skin-is (:x skin) skin_pit)
 			(defq w (texture steel (vec2 (* 0.25 (+ (:x local) (:z local))) (* 0.7 (:y local)))) dim (down-dim (:y local)) eaten (ease 0.45 0.6 (:y w)))
 			(setq tint (mix (mix sheet_deep blued_deep dark) (mix (mix rust_deep rust (:z w)) (mix green_deep green (:z w)) dark) eaten))
-			(return (vec4 (min (* lit_up (lit tint n to_eye sun sun_light (* sky_light 1.15 dim) reach 1.0 0.1 20.0)) (vec3 1.0)) shown)))
+			(return (vec4 (min (* lit_up (lit tint n to_eye sun sun_light (* sky 1.15 dim) reach 1.0 0.1 20.0)) (vec3 1.0)) shown)))
 		((skin-is (:x skin) skin_steel)
-			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light sky_light reach))) (vec3 1.0)) shown)))
+			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
 		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light sky_light reach)) (vec3 1.0)) shown)))
+			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
 		((skin-is (:x skin) skin_ground)
 			(defq w (texture steel (/ (:zx local) 9.0)))
 			(setq tint (* (mix bench_deep bench (:y w)) (mix 1.0 0.6 dark)) shine 0.12 gloss 25.0))
@@ -66,7 +74,7 @@
 				worn (max (* (- 1.0 slope) (ease 0.3 0.42 (:y w))) (ease 0.72 0.76 (:y w))) eaten (* worn (ease 0.5 0.62 (:z w))))
 			(setq tint (mix enamel enamel_pale dark) bare (* worn (- 1.0 eaten)) shine (mix 0.55 0.4 worn) gloss (mix 110.0 40.0 worn)
 				tint (mix (* tint (+ 0.9 (* 0.2 (:z w)))) (mix (mix sheet_deep sheet (:x w)) (mix (mix rust_deep rust (:z w)) (mix green_deep green (:z w)) dark) eaten) worn))))
-	(defq colour (lit tint n to_eye sun sun_light sky_light reach (* (:y skin) (ball-dim place n ball)) shine gloss))
+	(defq colour (lit tint n to_eye sun sun_light sky reach (* (:y skin) (ball-dim place n ball)) shine gloss))
 	;what is bare shows the room
-	(if (> bare 0.0) (setq colour (+ colour (* 0.35 bare (:y skin) (metal tint n to_eye sun sun_light sky_light reach)))))
+	(if (> bare 0.0) (setq colour (+ colour (* 0.35 bare (:y skin) (metal tint n to_eye sun sun_light shone reach)))))
 	(vec4 (min (* lit_up colour) (vec3 1.0)) shown))

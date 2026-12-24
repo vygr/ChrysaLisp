@@ -23,6 +23,11 @@
 (definput :vec4 ball)
 (definput :float phase dark_from dark_to cover only_dark lit_up)
 (definput :float sun_on sun_texels sun_bias)
+;the lamps there are, how far east and south each is, four and four, how
+;high they all are, and their light, ./theme.shader's (lamps-at)
+(definput :vec4 lamps_x lamps_z more_x more_z)
+(definput :float lamps_y)
+(definput :vec3 lamp_light)
 
 (defvarying :vec3 place facing local skin sun_at)
 
@@ -49,6 +54,9 @@
 	(if (> (lattice2 (+ i (vec2 29.0 11.0))) 0.87) (- 1.0 (ease 0.85 1.0 (/ far (mix 0.06 0.17 (ease 0.12 0.5 arm))))) 0.0))
 
 (defun main :vec4 (:vec2 frag)
+	;the light from all round, and from the lamps near, less of that in
+	;what shines
+	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light) shone (+ sky_light (* 0.25 near_light)))
 	(defq n (normalize facing) dark (dark-at (length (- (:xz place) (:xz ball))) phase dark_from dark_to) shown (* cover (mix 1.0 dark only_dark))
 		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias) at (over-it local n)
 		tint (vec3 0.0) bent n shine 0.03 gloss 10.0 glint 0.0)
@@ -65,11 +73,11 @@
 				(defq wave (noise2 (* (:xz local) 9.0)))
 				(return (vec4 (min (* lit_up (mix sea sea_night dark) (+ 0.35 (* 0.5 wave) (* 0.8 (ease 0.72 0.9 wave)))) (vec3 1.0)) shown)))
 			(return (vec4 (min (* lit_up (lit (* (mix (mix wet_deep wet (:z w)) (mix wet_night_deep wet_night (:z w)) dark) (mix 0.4 1.0 (down-dim (:y local)))) n to_eye
-				sun sun_light (* sky_light 1.15 (down-dim (:y local))) reach 1.0 0.1 20.0)) (vec3 1.0)) shown)))
+				sun sun_light (* sky 1.15 (down-dim (:y local))) reach 1.0 0.1 20.0)) (vec3 1.0)) shown)))
 		((skin-is (:x skin) skin_steel)
-			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light sky_light reach))) (vec3 1.0)) shown)))
+			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
 		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light sky_light reach)) (vec3 1.0)) shown)))
+			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
 		((skin-is (:x skin) skin_ground)
 			(defq w (texture sand (/ at 9.0)))
 			(setq bent (leant n w 1.2) tint (mix (mix dry_deep dry (:z w)) (mix dry_night_deep dry_night (:z w)) dark)))
@@ -80,5 +88,5 @@
 			(setq bent (normalize (+ n (* 0.35 (vec3 (- fine 0.5) (- coarse 0.5) (- pat 0.5))))) shine (mix 0.03 0.25 stuck)
 				tint (mix (mix (mix wet_deep wet g) (mix wet dry g) (* 0.6 up_it)) (mix (mix wet_night_deep wet_night g) (mix wet_night dry_night g) (* 0.55 up_it)) dark)
 				tint (mix tint (* (if (> own 0.965) shell (vec3 0.3 0.31 0.34)) (mix 1.0 0.4 dark)) stuck))))
-	(defq colour (+ (lit tint bent to_eye sun sun_light sky_light reach (* (:y skin) (ball-dim place n ball)) shine gloss) (* surf glint)))
+	(defq colour (+ (lit tint bent to_eye sun sun_light sky reach (* (:y skin) (ball-dim place n ball)) shine gloss) (* surf glint)))
 	(vec4 (min (* lit_up colour) (vec3 1.0)) shown))

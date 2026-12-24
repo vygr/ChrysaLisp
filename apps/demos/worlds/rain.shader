@@ -24,6 +24,11 @@
 (definput :vec4 ball)
 (definput :float phase dark_from dark_to cover only_dark lit_up)
 (definput :float sun_on sun_texels sun_bias seconds)
+;the lamps there are, how far east and south each is, four and four, how
+;high they all are, and their light, ./theme.shader's (lamps-at)
+(definput :vec4 lamps_x lamps_z more_x more_z)
+(definput :float lamps_y)
+(definput :vec3 lamp_light)
 
 (defvarying :vec3 place facing local skin sun_at)
 
@@ -56,11 +61,14 @@
 	(* (/ off far) (sin (* 44.0 ring)) (- 1.0 (ease 0.0 0.09 (abs ring))) (- 1.0 old)))
 
 (defun main :vec4 (:vec2 frag)
+	;the light from all round, and from the lamps near, less of that in
+	;what shines
+	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light) shone (+ sky_light (* 0.25 near_light)))
 	(defq n (normalize facing) dark (dark-at (length (- (:xz place) (:xz ball))) phase dark_from dark_to) shown (* cover (mix 1.0 dark only_dark))
 		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias) at (over-it local n)
 		tint (vec3 0.0) bent n shine 0.25 gloss 40.0 pool 0.0 wet 0.0
 		;the light of a day with no sun to speak of
-		soft (* sun_light (mix 0.5 0.8 dark)) round (* sky_light (mix 1.35 1.1 dark)))
+		soft (* sun_light (mix 0.5 0.8 dark)) round (* sky (mix 1.35 1.1 dark)))
 	(cond
 		((skin-is (:x skin) skin_floor)
 			(defq w (texture gravel (/ at chips)) lean (+ (drops at 2.0 1.1 0.42) (drops (+ at (vec2 0.31 0.77)) 2.7 1.3 0.42)) small (drops at 6.0 1.9 0.3))
@@ -72,9 +80,9 @@
 			(defq w (texture gravel (/ (vec2 (+ (:x local) (:z local)) (:y local)) 2.0)) down (down-dim (:y local)))
 			(return (vec4 (min (* lit_up (lit (* down (mix (mix tar_deep kerb (:z w)) (mix tar_night_deep kerb_night (:z w)) dark)) (leant n w 0.8) to_eye sun soft (* round 1.1) reach 1.0 0.3 30.0)) (vec3 1.0)) shown)))
 		((skin-is (:x skin) skin_steel)
-			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light sky_light reach))) (vec3 1.0)) shown)))
+			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
 		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light sky_light reach)) (vec3 1.0)) shown)))
+			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
 		((skin-is (:x skin) skin_ground)
 			(defq w (texture gravel (/ at 1.7)))
 			(setq bent (leant n w 0.8) tint (* 0.8 (mix (mix tar_deep tar (:z w)) (mix tar_night_deep tar_night (:z w)) dark))))
