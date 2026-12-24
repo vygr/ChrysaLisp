@@ -20,12 +20,34 @@
 (bits +type 0
 	(bit rock buoy ship visitor))
 
+;a rock, (make-rock): where it is, its velocity, its size, its kind, its
+;tumble, a spin and how it is turned, the patch of the moon's map on it,
+;where and how much, and the shove still to move it out of another
+(enums +asteroid 0
+	(enum at vel bulk kind spin patch shove))
+
+;a marker buoy, (make-buoys): where it is, its velocity, its hazard, 0 to
+;1, its light's colour, its station, a cluster's number, :nil in open
+;space, how many looks running it has read calm, and over how many its
+;cluster has been too crowded, (buoy-look), when it was armed to go
+;nuclear, 0 if not, minus as it rests till after, the app's, when it comes
+;to its station, 0 if it is not coming, (buoys-bring), and the shove as a
+;rock's
+(enums +marker 0
+	(enum at vel hazard colour station calm over armed coming shove))
+
+;a cluster's account of itself, (clusters-summarise): the middle of its
+;mass, its velocity, as big as one rock of all of it, how far it reaches,
+;and its hazard, its mass by its count
+(enums +account 0
+	(enum mid vel bulk reach hazard))
+
 ;module
 (env-push)
 
 ;how many kinds of rock, how many rocks, and how big the box of them
 (defq +rock_kinds 8 +rock_count 450 +field (n2d 1000) +field_round (doubles (n2d 1000) (n2d 1000) (n2d 1000))
-	;the rocks, each (at drift bulk kind spin patch shove), make-rocks, and the
+	;the rocks, each (at vel bulk kind spin patch shove), make-rocks, and the
 	;clusters, each the numbers of its rocks, its big one first
 	rocks (list) clusters (list) cluster_info (list)
 	;the marker buoys, make-buoys, how many, how many at swarms, how far
@@ -191,20 +213,25 @@
 			a (* spread (- (* +double_2 (rnd-unit)) +double_1)) b (* spread (- (* +double_2 (rnd-unit)) +double_1))
 			way (nums-add ahead (nums-add (nums-scale right a) (nums-scale up b)))
 			at (nums-add eye (nums-scale way (/ d (sqrt (nums-dot way way))))))
-		(apply (const doubles) (map (lambda (v) (- v (* +field (floor (/ v +field))))) at))))
+		(apply (const doubles) (map (# (- %0 (* +field (floor (/ %0 +field))))) at))))
 
-(defun make-rock (at drift bulk)
-	; (make-rock at drift bulk) -> rock
-	;a rock (at drift bulk kind spin patch shove) at a place, drifting, of
+(defun make-rock (at vel bulk)
+	; (make-rock at vel bulk) -> rock
+	;a rock (at vel bulk kind spin patch shove) at a place, drifting, of
 	;a size: its kind, its tumble, rock-tumble, the patch of the moon's map
 	;on it, where and how much, at random, and the shove that is still to
 	;move it out of another it has sunk into, none
-	(list at drift bulk (random +rock_kinds) (rock-tumble)
+	(list at vel bulk (random +rock_kinds) (rock-tumble)
 		(doubles (rnd-unit) (rnd-unit) (+ +patch_least (* +patch_spread (rnd-unit))))
 		(doubles +double_0 +double_0 +double_0)))
 
-(defun orbit-at (middle drift big small)
-	; (orbit-at middle drift big small) -> (at drift)
+(defun field-wrap (v)
+	; (field-wrap v) -> double
+	;a place's number back in the box, as the box goes on every way
+	(cond ((< v +double_0) (+ v +field)) ((>= v +field) (- v +field)) (v)))
+
+(defun orbit-at (middle vel big small)
+	; (orbit-at middle vel big small) -> (at vel)
 	;a place and a drift for a small rock in orbit round a big one at
 	;middle, drifting: clear of it, going round it, across the way out at
 	;the speed the big one's pull holds it there, with its softness, a
@@ -213,10 +240,8 @@
 	(defq way (rnd-way) out_by (+ big small +orbit_gap (* +orbit_spread (rnd-unit)))
 		round (vec-norm (vec-cross-3d way (rnd-way)))
 		hold (sqrt (/ (* +pull big big big out_by) (+ (* out_by out_by) +pull_soft))))
-	(list (apply (const doubles) (map (lambda (m w)
-				(defq v (+ m (* w out_by)))
-				(cond ((< v +double_0) (+ v +field)) ((>= v +field) (- v +field)) (v))) middle way))
-		(nums-add (nums-add drift (nums-scale round (* hold (+ +orbit_hold_least (* +orbit_hold_spread (rnd-unit))))))
+	(list (apply (const doubles) (map (# (field-wrap (+ %0 (* %1 out_by)))) middle way))
+		(nums-add (nums-add vel (nums-scale round (* hold (+ +orbit_hold_least (* +orbit_hold_spread (rnd-unit))))))
 			(nums-scale way (* (- (rnd-unit) +double_1/2) +orbit_wander)))))
 
 (defun make-rocks ()
@@ -230,13 +255,13 @@
 	(setq clusters (list) cluster_info (list))
 	(times +clusters
 		(defq middle (field-place)
-			drift (nums-scale (rnd-way) (* +drift_most (rnd-unit)))
+			vel (nums-scale (rnd-way) (* +drift_most (rnd-unit)))
 			big (+ +big_least (* +big_spread (rnd-unit))) members (list (length out)))
-		(push out (make-rock middle (cat drift) big))
+		(push out (make-rock middle (cat vel) big))
 		(push starts +start_big)
 		(times (+ 5 (random 7))
 			(defq small (+ +small_least (* +small_spread (rnd-unit) (rnd-unit))))
-			(bind '(at go) (orbit-at middle drift big small))
+			(bind '(at go) (orbit-at middle vel big small))
 			(push members (length out))
 			(push out (make-rock at go small))
 			(push starts +start_small))
@@ -272,11 +297,6 @@
 	;is a place further from the eye than far
 	(> (nums-dot (defq r (way-from-eye at eye)) r) (* far far)))
 
-(defun field-wrap (v)
-	; (field-wrap v) -> double
-	;a place's number back in the box, as the box goes on every way
-	(cond ((< v +double_0) (+ v +field)) ((>= v +field) (- v +field)) (v)))
-
 (defun field-apart (a b)
 	; (field-apart a b) -> double
 	;how far apart two places are, round the field
@@ -288,23 +308,22 @@
 	;place round the field from the place of the first, the velocity of
 	;its mass, as big as one rock of all of it, and how far it reaches
 	;from its middle, its furthest rock's far side
-	(defq from (first (elem-get rocks (first members))) m +double_0
-		sum (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
+	(defq from (elem-get (elem-get rocks (first members)) +asteroid_at) m +double_0
+		sum (doubles +double_0 +double_0 +double_0) going (doubles +double_0 +double_0 +double_0))
 	(each (lambda (i)
-			(bind '(at drift bulk &ignore) (elem-get rocks i))
+			(enum-bind +asteroid (elem-get rocks i) at vel bulk)
 			(defq w (* bulk bulk bulk))
 			(setq m (+ m w))
 			(nums-add sum (nums-scale (way-from-eye at from) w) sum)
-			(nums-add vel (nums-scale drift w) vel))
+			(nums-add going (nums-scale vel w) going))
 		members)
 	(defq mid (apply (const doubles) (map (const field-wrap) (nums-add from (nums-scale sum (recip m)))))
 		reach +double_0)
 	(each (lambda (i)
-			(bind '(at & bulk kind &ignore) (elem-get rocks i))
+			(enum-bind +asteroid (elem-get rocks i) at bulk kind)
 			(setq reach (max reach (+ (field-apart at mid) (* bulk (elem-get kind_reach kind))))))
 		members)
-	(list mid (nums-scale vel (recip m)) (pow m +third) reach))
-
+	(list mid (nums-scale going (recip m)) (pow m +third) reach))
 
 (defun cluster-of (c)
 	; (cluster-of c) -> :nil | (middle velocity bulk reach hazard)
@@ -331,9 +350,9 @@
 				(defq hazard (* bulk (pow (n2d (length members)) +nuke_count_bias)))
 				(cond
 					(info
-						(each! (lambda (v) (elem-set (first info) (!) v)) (list mid))
-						(each! (lambda (v) (elem-set (second info) (!) v)) (list vel))
-						(elem-set info 2 bulk) (elem-set info 3 reach) (elem-set info 4 hazard))
+						(nums-scale mid +double_1 (elem-get info +account_mid))
+						(nums-scale vel +double_1 (elem-get info +account_vel))
+						(elem-set info +account_bulk bulk) (elem-set info +account_reach reach) (elem-set info +account_hazard hazard))
 					((elem-set cluster_info c (list mid vel bulk reach hazard))))))
 		clusters))
 (defun rock-body (i bulk)
@@ -356,10 +375,10 @@
 	;carries it off before it settles; coming to a station, its own; and of
 	;no cluster, or one gone empty, drawn to rest, so it never coasts on
 	;with the way it had
-	(bind '(& & & & station & & & coming &ignore) (elem-get buoys i))
+	(enum-bind +marker (elem-get buoys i) station coming)
 	(defq info (and station (cluster-of station)))
 	(. mover :set (+ (length rocks) i) :rate +shove_rate :drag (if (= coming 0) +buoy_settle +double_0)
-		:flow (if (= coming 0) (and info (second info)))))
+		:flow (if (= coming 0) (and info (elem-get info +account_vel)))))
 
 (defun rock-shape (kind)
 	; (rock-shape kind) -> shape
@@ -385,7 +404,7 @@
 	;the next, not a jump, ease of it if not all
 	(when (< (defq closing (. mover :hit i j way depth ri rj ease)) +double_0)
 		(++ bumps)
-		(defq at (first (elem-get rocks i)))
+		(defq at (elem-get (elem-get rocks i) +asteroid_at))
 		(push hits (list (+ (first at) (* (first way) ri)) (+ (second at) (* (second way) ri))
 			(+ (third at) (* (third way) ri)) (neg closing) (min ri rj)))))
 
@@ -419,18 +438,20 @@
 		(. physics :on :rock :rock (lambda (i j way depth stands) (rocks-met i j way depth stands)))
 		;the rocks in each pull gathered a step, pulled together, rocks-collide
 		(setq pull_pairs (. physics :gather :pull :rock))
-		(each (lambda ((at drift bulk kind spin & shove))
-				(defq i (. physics :add :rock at (rock-shape kind) :scale bulk :vel drift :spin spin :shove shove
+		(each (lambda (rock)
+				(enum-bind +asteroid rock at vel bulk kind spin shove)
+				(defq i (. physics :add :rock at (rock-shape kind) :scale bulk :vel vel :spin spin :shove shove
 					:type +type_rock :mask (const (bit-mask +type_rock +type_buoy +type_ship +type_visitor))))
 				(rock-body i bulk)
 				(if (>= bulk +pull_least) (rock-pull i)))
 			rocks)
-		(each (lambda ((at drift &ignore) buoy)
-				(. physics :add :buoy at (list :sphere +double_1) :vel drift :shove (elem-get buoy 9)
+		(each (lambda (buoy)
+				(enum-bind +marker buoy at vel shove)
+				(. physics :add :buoy at (list :sphere +double_1) :vel vel :shove shove
 					:mass (* +big_least +big_least +big_least) :type +type_buoy :mask (const (bit-mask +type_rock +type_ship +type_visitor))
 					:pull (* +buoy_pull +buoy_pull +buoy_pull))
 				(buoy-follow (!)))
-			buoys buoys))
+			buoys))
 	physics)
 
 (defun field-mover ()
@@ -453,36 +474,37 @@
 	;middle. Only those out of sight, further from the eye than far, and to
 	;a place out of sight: one blown near the eye stays, not to be seen to
 	;go, nor one seen to come
-	(bind '(at drift big &ignore) (cluster-of c))
-	(defq members (elem-get clusters c) heavy (reduce (lambda (h i) (if (> (third (elem-get rocks i)) (third (elem-get rocks h))) i h))
+	(enum-bind +account (cluster-of c) mid vel bulk)
+	(defq members (elem-get clusters c) heavy (reduce (lambda (h i) (if (> (elem-get (elem-get rocks i) +asteroid_bulk) (elem-get (elem-get rocks h) +asteroid_bulk)) i h))
 		members (first members)))
 	(each (lambda (i)
-			(bind '(rock_at rock_drift small & spin &ignore) (elem-get rocks i))
-			(bind '(new_at new_drift) (orbit-at at drift big small))
-			(when (and (/= i heavy) (out-of-sight? rock_at eye far) (out-of-sight? new_at eye far))
-				(each! (lambda (v) (elem-set rock_at (!) v)) (list new_at))
-				(each! (lambda (v) (elem-set rock_drift (!) v)) (list new_drift))
-				(each! (lambda (v) (elem-set spin (!) v)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))))
+			(defq rock (elem-get rocks i))
+			(bind '(new_at new_vel) (orbit-at mid vel bulk (elem-get rock +asteroid_bulk)))
+			(enum-bind +asteroid rock at vel spin)
+			(when (and (/= i heavy) (out-of-sight? at eye far) (out-of-sight? new_at eye far))
+				(nums-scale new_at +double_1 at)
+				(nums-scale new_vel +double_1 vel)
+				(each! (# (elem-set spin (!) %0)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))))
 		members))
 
 (defun buoy-station (c)
-	; (buoy-station c) -> (at drift)
+	; (buoy-station c) -> (at vel)
 	;where a buoy keeps station at a cluster, just outside the middle of
 	;its mass and the swarm round it, and its drift, its mass's, so it goes
 	;along with the cluster, of its account
-	(bind '(at drift big &ignore) (cluster-of c))
-	(defq way (rnd-way) out_by (+ (* big +station_reach) +station_gap (* +station_spread (rnd-unit))))
-	(list (apply (const doubles) (map (lambda (m w) (field-wrap (+ m (* w out_by)))) at way)) (cat drift)))
+	(enum-bind +account (cluster-of c) mid vel bulk)
+	(defq way (rnd-way) out_by (+ (* bulk +station_reach) +station_gap (* +station_spread (rnd-unit))))
+	(list (apply (const doubles) (map (# (field-wrap (+ %0 (* %1 out_by)))) mid way)) (cat vel)))
 
 (defun buoy-again (cluster eye far)
 	;the buoy of a cluster, if it has one, put back on station, if it is
 	;out of sight, further from the eye than far
 	(each (lambda (buoy)
-			(when (and (eql (elem-get buoy 4) cluster) (nempty? (elem-get clusters cluster))
-					(out-of-sight? (first buoy) eye far))
-				(bind '(at drift) (buoy-station cluster))
-				(each! (lambda (v) (elem-set (first buoy) (!) v)) (list at))
-				(each! (lambda (v) (elem-set (second buoy) (!) v)) (list drift))
+			(when (and (eql (elem-get buoy +marker_station) cluster) (nempty? (elem-get clusters cluster))
+					(out-of-sight? (elem-get buoy +marker_at) eye far))
+				(bind '(at vel) (buoy-station cluster))
+				(nums-scale at +double_1 (elem-get buoy +marker_at))
+				(nums-scale vel +double_1 (elem-get buoy +marker_vel))
 				(field-mover)
 				(buoy-follow (!))))
 		buoys))
@@ -496,7 +518,7 @@
 	(while (> tries 0)
 		(defq cluster (random (length clusters)) members (elem-get clusters cluster))
 		(cond
-			((and (defq info (cluster-of cluster)) (out-of-sight? (first info) eye far))
+			((and (defq info (cluster-of cluster)) (out-of-sight? (elem-get info +account_mid) eye far))
 				(cluster-again cluster eye far) (buoy-again cluster eye far) (setq tries 0))
 			((-- tries)))))
 
@@ -510,7 +532,7 @@
 	;as many as +gather_most of them there, so buoys fall in together but
 	;never seek one another out, any more losing interest. One pair at a
 	;time
-	(defq taken (map (# (elem-get %0 4)) buoys) masses (map (lambda (&ignore) (cluster-of (!))) clusters) pair :nil)
+	(defq taken (map (# (elem-get %0 +marker_station)) buoys) masses (map (lambda (&ignore) (cluster-of (!))) clusters) pair :nil)
 	(each (lambda (a)
 			(when (and (not pair) a)
 				(defq ia (!))
@@ -527,10 +549,10 @@
 		(bind '(keep gone) pair)
 		(elem-set clusters keep (cat (elem-get clusters keep) (elem-get clusters gone)))
 		(elem-set clusters gone (list))
-		(defq there (reduce (lambda (n buoy) (if (eql (elem-get buoy 4) keep) (inc n) n)) buoys 0))
+		(defq there (reduce (lambda (n buoy) (if (eql (elem-get buoy +marker_station) keep) (inc n) n)) buoys 0))
 		(each (lambda (buoy)
-				(when (and (eql (elem-get buoy 4) gone) (< there +gather_most))
-					(elem-set buoy 4 keep)
+				(when (and (eql (elem-get buoy +marker_station) gone) (< there +gather_most))
+					(elem-set buoy +marker_station keep)
 					(++ there)
 					(field-mover)
 					(buoy-follow (!))))
@@ -568,7 +590,7 @@
 	;only the rocks the front can have come to, those the world has near
 	;the place, in their order, not every rock there is
 	(each (lambda (i)
-			(bind '(at drift bulk & spin &ignore) (elem-get rocks i))
+			(enum-bind +asteroid (elem-get rocks i) at vel bulk spin)
 			(defq out (way-from-eye at place) d (sqrt (+ (nums-dot out out) +double_1)))
 			;the pieces of a rock just broken left by a missile's, to be hit again
 			(when (and (>= d from) (< d to) (< d reach) (or calm (not (rock-parting? i now))))
@@ -580,7 +602,7 @@
 				(defq k (- +double_1 (/ d reach))
 					by (min (/ (* strength (if calm k (* k k))) bulk) (if calm +nuke_kick_most +blast_kick_most)))
 				(. (field-mover) :push i out (/ by d))
-				(if calm (each! (lambda (v) (elem-set spin (!) (* v +blast_calm))) (list spin) 0 3))
+				(if calm (each! (# (elem-set spin (!) (* %0 +blast_calm))) (list spin) 0 3))
 				;its tumble along the spin it has, so blast on blast spins it
 				;up, and only one all but still is set going about a way
 				;across the way out, at random
@@ -607,7 +629,7 @@
 	;about the way across from its middle to where it was struck and the
 	;way, as hard as it was struck off its middle, the smaller the faster;
 	;struck through its middle, not spun
-	(bind '(at & bulk kind spin &ignore) rock)
+	(enum-bind +asteroid rock at bulk kind)
 	(bind '(ax ay az) (nums-scale (vec-cross-3d (way-from-eye place at) way)
 		(/ +strike_spin (* bulk bulk (elem-get kind_reach kind)))))
 	(rock-spin (find rock rocks) ax ay az))
@@ -620,11 +642,11 @@
 	;those the world has in the box that far round the eye, in their order
 	(defq out (list) count (length rocks))
 	(each (lambda (i)
-			(bind '(at drift bulk kind &ignore) (elem-get rocks i))
+			(enum-bind +asteroid (elem-get rocks i) at vel bulk kind)
 			(bind '(rx ry rz) (defq r (way-from-eye at eye)))
 			(and (< (abs rx) +look_far) (< (abs ry) +look_far) (< (abs rz) +look_far)
 				(> (nums-dot r ahead) (neg (* bulk +behind_bulks)))
-				(push out (list rx ry rz (first drift) (second drift) (third drift) (* bulk (elem-get kind_reach kind))))))
+				(push out (list rx ry rz (first vel) (second vel) (third vel) (* bulk (elem-get kind_reach kind))))))
 		(sort (filter (# (< %0 count)) (map (const first)
 			(. (field-physics) :within (list :box +look_far +look_far +look_far) eye +type_rock))) (const -)))
 	out)
@@ -695,7 +717,7 @@
 
 (defun make-buoys ()
 	; (make-buoys) -> buoys
-	;the marker buoys of the field, each (at drift hazard colour station
+	;the marker buoys of the field, each (at vel hazard colour station
 	;calm over armed coming shove), calm how many looks running it has read
 	;calm, over how many it has read too crowded, buoy-look, armed when it
 	;was armed to go nuclear, 0 if not, minus when it rests till after
@@ -709,8 +731,8 @@
 	(clusters-summarise)
 	(defq out (list))
 	(each! (lambda (&ignore)
-			(bind '(at drift) (buoy-station (!)))
-			(push out (list at drift +double_0 (cat +buoy_green) (!) 0 0 0 0 (doubles +double_0 +double_0 +double_0))))
+			(bind '(at vel) (buoy-station (!)))
+			(push out (list at vel +double_0 (cat +buoy_green) (!) 0 0 0 0 (doubles +double_0 +double_0 +double_0))))
 		(list clusters) 0 (min +buoys_at_swarms (length clusters)))
 	(while (< (length out) +buoys)
 		(push out (list (doubles (* (rnd-unit) +field) (* (rnd-unit) +field) (* (rnd-unit) +field))
@@ -724,27 +746,28 @@
 	;buoys-bring, kept by its cluster's big rock from then. Where each goes
 	;is the field's mover's, rocks-move
 	(defq now (pii-time) k (min +double_1 (* dt +buoy_ease)))
-	(each (lambda ((at drift hazard colour station & & & coming &ignore) buoy)
+	(each (lambda (buoy)
+			(enum-bind +marker buoy hazard colour station coming)
 			(when (and (/= coming 0) (> now coming))
-				(elem-set buoy 8 0)
+				(elem-set buoy +marker_coming 0)
 				(field-mover)
 				(buoy-follow (!)))
 			(defq want (if (< hazard +double_1/2)
 					(vec-lerp (if station +buoy_green +buoy_blue) +buoy_yellow (* hazard +double_2))
 					(vec-lerp +buoy_yellow +buoy_red (* (- hazard +double_1/2) +double_2))))
-			(each! (lambda (w c) (elem-set colour (!) (+ c (* k (- w c))))) (list want colour)))
-		buoys buoys))
+			(each! (# (elem-set colour (!) (+ %1 (* k (- %0 %1))))) (list want colour)))
+		buoys))
 
 (defun buoy-look (i)
 	;a buoy's hazard, 0 to 1, of the rocks round it, how many within
 	;+buoy_round and how near the nearest, green to red. A rock it is in
 	;the world shoves it out of, buoys-shaped and rocks-collide
-	(bind '(at &ignore) (elem-get buoys i))
-	(defq count 0 nearest +buoy_round n (length rocks))
+	(defq buoy (elem-get buoys i) at (elem-get buoy +marker_at) count 0 nearest +buoy_round n (length rocks))
 	;the rocks round it the world's to find, those whose middles are
 	(each (lambda ((j &ignore))
 			(when (< j n)
-				(bind '(rock_at & bulk kind &ignore) (elem-get rocks j))
+				(defq rock (elem-get rocks j) rock_at (elem-get rock +asteroid_at))
+				(enum-bind +asteroid rock bulk kind)
 				(defq r (way-from-eye rock_at at) d (sqrt (+ (nums-dot r r) +double_1)))
 				(when (< d +buoy_round)
 					(++ count)
@@ -756,14 +779,13 @@
 	;its account's hazard +nuke_hazard or more, its mass by its count, so a
 	;heap shot to pieces is the nearer going, and one nuked, its mass gone,
 	;the further
-	(defq buoy (elem-get buoys i)
-		hazard (max (* +crowd_hazard (max +double_0 (min +double_1 (/ (n2d (- count 1)) +crowd_full))))
+	(defq hazard (max (* +crowd_hazard (max +double_0 (min +double_1 (/ (n2d (- count 1)) +crowd_full))))
 			(if (< nearest +buoy_close) (- +double_1 (/ nearest +close_hazard)) +double_0)))
-	(elem-set buoy 2 hazard)
-	(elem-set buoy 5 (if (< hazard +buoy_calm) (inc (elem-get buoy 5)) 0))
-	(elem-set buoy 6 (if (and (defq station (elem-get buoy 4)) (defq info (cluster-of station))
-			(>= (elem-get info 4) +nuke_hazard))
-		(inc (elem-get buoy 6)) 0)))
+	(elem-set buoy +marker_hazard hazard)
+	(elem-set buoy +marker_calm (if (< hazard +buoy_calm) (inc (elem-get buoy +marker_calm)) 0))
+	(elem-set buoy +marker_over (if (and (defq station (elem-get buoy +marker_station)) (defq info (cluster-of station))
+			(>= (elem-get info +account_hazard) +nuke_hazard))
+		(inc (elem-get buoy +marker_over)) 0)))
 
 (defun buoys-bring (eye far)
 	; (buoys-bring eye far)
@@ -773,32 +795,31 @@
 	;open space; put out past where buoys are drawn, beyond the cluster from
 	;the eye, and flown in to its station, as fast as +bring_speed, so it is
 	;seen to come; one at a time
-	(unless (some (# (/= (elem-get %0 8) 0)) buoys)
-		(defq taken (map (# (elem-get %0 4)) buoys) best :nil best_far +rock_far)
+	(unless (some (# (/= (elem-get %0 +marker_coming) 0)) buoys)
+		(defq taken (map (# (elem-get %0 +marker_station)) buoys) best :nil best_far +rock_far)
 		(each (lambda (members)
 				(when (and (>= (length members) +interest_least) (defq info (cluster-of (!))))
-					(defq to (way-from-eye (first info) eye) by (sqrt (nums-dot to to)))
+					(defq to (way-from-eye (elem-get info +account_mid) eye) by (sqrt (nums-dot to to)))
 					(and (not (find (!) taken)) (< by best_far) (setq best (!) best_far by))))
 			clusters)
 		(defq gone (some (lambda (buoy)
-				(and (elem-get buoy 4) (>= (elem-get buoy 5) +calm_looks) (out-of-sight? (first buoy) eye far) buoy))
+				(and (elem-get buoy +marker_station) (>= (elem-get buoy +marker_calm) +calm_looks) (out-of-sight? (elem-get buoy +marker_at) eye far) buoy))
 			buoys))
 		(unless gone
-			(setq gone (some (lambda (buoy) (and (not (elem-get buoy 4)) (out-of-sight? (first buoy) eye far) buoy))
+			(setq gone (some (lambda (buoy) (and (not (elem-get buoy +marker_station)) (out-of-sight? (elem-get buoy +marker_at) eye far) buoy))
 				buoys)))
 		(when (and best gone)
-			(bind '(at drift) (buoy-station best))
+			(bind '(at vel) (buoy-station best))
 			(defq to (way-from-eye at eye) by (sqrt (nums-dot to to))
 				from (nums-add eye (nums-scale to (/ (+ +rock_far +bring_beyond) (max by +double_1))))
 				long (/ (- (+ +rock_far +bring_beyond) by) +bring_speed))
-			(each! (lambda (v) (elem-set (first gone) (!) (cond ((< v +double_0) (+ v +field)) ((>= v +field) (- v +field)) (v))))
+			(each! (# (elem-set (elem-get gone +marker_at) (!) (field-wrap %0)))
 				(list from))
-			(each! (lambda (v) (elem-set (second gone) (!) v))
-				(list (nums-add drift (nums-scale (nums-sub to (nums-sub from eye)) (recip long)))))
-			(elem-set gone 2 +double_0)
-			(elem-set gone 4 best)
-			(elem-set gone 5 0)
-			(elem-set gone 8 (+ (pii-time) (n2i (* long +micro))))
+			(nums-add vel (nums-scale (nums-sub to (nums-sub from eye)) (recip long)) (elem-get gone +marker_vel))
+			(elem-set gone +marker_hazard +double_0)
+			(elem-set gone +marker_station best)
+			(elem-set gone +marker_calm 0)
+			(elem-set gone +marker_coming (+ (pii-time) (n2i (* long +micro))))
 			(field-mover)
 			(buoy-follow (find gone buoys)))))
 
@@ -812,36 +833,35 @@
 	;both out of sight, further from the eye than far, so it is never seen
 	;to go or come; one at a time. Those in open space stay, the safe way
 	(defq lost (some (lambda (buoy)
-			(and (elem-get buoy 4) (= (elem-get buoy 8) 0)
-				(< (length (elem-get clusters (elem-get buoy 4))) +interest_least) buoy))
+			(and (elem-get buoy +marker_station) (= (elem-get buoy +marker_coming) 0)
+				(< (length (elem-get clusters (elem-get buoy +marker_station))) +interest_least) buoy))
 		buoys)
 		calm (or lost (some (lambda (buoy)
-			(and (elem-get buoy 4) (= (elem-get buoy 8) 0) (>= (elem-get buoy 5) +calm_looks)
-				(out-of-sight? (first buoy) eye far) buoy))
-		buoys)) unseen (and calm (out-of-sight? (first calm) eye far)))
+			(and (elem-get buoy +marker_station) (= (elem-get buoy +marker_coming) 0) (>= (elem-get buoy +marker_calm) +calm_looks)
+				(out-of-sight? (elem-get buoy +marker_at) eye far) buoy))
+		buoys)) unseen (and calm (out-of-sight? (elem-get calm +marker_at) eye far)))
 	(when calm
-		(defq taken (map (# (elem-get %0 4)) buoys) best :nil most -1)
+		(defq taken (map (# (elem-get %0 +marker_station)) buoys) best :nil most -1)
 		(each (lambda (members)
 				(and (not (find (!) taken)) (>= (length members) +interest_least) (defq info (cluster-of (!)))
-					(or (not unseen) (out-of-sight? (first info) eye far))
+					(or (not unseen) (out-of-sight? (elem-get info +account_mid) eye far))
 					(> (length members) most)
 					(setq best (!) most (length members))))
 			clusters)
 		(when best
-			(bind '(at drift) (buoy-station best))
-			(elem-set calm 2 +double_0)
-			(elem-set calm 4 best)
-			(elem-set calm 5 0)
+			(bind '(at vel) (buoy-station best))
+			(elem-set calm +marker_hazard +double_0)
+			(elem-set calm +marker_station best)
+			(elem-set calm +marker_calm 0)
 			(if unseen
 				(progn
-					(each! (lambda (v) (elem-set (first calm) (!) v)) (list at))
-					(each! (lambda (v) (elem-set (second calm) (!) v)) (list drift)))
+					(nums-scale at +double_1 (elem-get calm +marker_at))
+					(nums-scale vel +double_1 (elem-get calm +marker_vel)))
 				;seen to lose interest, it flies off to its new station, as one
 				;brought flies in
-				(defq to (way-from-eye at (first calm)) by (sqrt (nums-dot to to)) long (/ by +bring_speed))
-				(each! (lambda (v) (elem-set (second calm) (!) v))
-					(list (nums-add drift (nums-scale to (recip (max long +double_1/2))))))
-				(elem-set calm 8 (+ (pii-time) (n2i (* long +micro)))))
+				(defq to (way-from-eye at (elem-get calm +marker_at)) by (sqrt (nums-dot to to)) long (/ by +bring_speed))
+				(nums-add vel (nums-scale to (recip (max long +double_1/2))) (elem-get calm +marker_vel))
+				(elem-set calm +marker_coming (+ (pii-time) (n2i (* long +micro)))))
 			(field-mover)
 			(buoy-follow (find calm buoys)))))
 
@@ -874,14 +894,14 @@
 	(elem-set kind_shapes kind shape)
 	(elem-set kind_reach kind reach)
 	(field-physics)
-	(each (lambda (rock) (if (= (elem-get rock 3) kind) (. physics :shape (!) shape))) rocks))
+	(each (lambda (rock) (if (= (elem-get rock +asteroid_kind) kind) (. physics :shape (!) shape))) rocks))
 
 (defun rock-resize (i bulk)
 	; (rock-resize i bulk)
 	;rock i made so big, in the world as big, its pull let go of when it
 	;is too small to pull
 	(defq rock (elem-get rocks i))
-	(elem-set rock 2 bulk)
+	(elem-set rock +asteroid_bulk bulk)
 	(field-physics)
 	(rock-body i bulk)
 	(. physics :scale i bulk)
@@ -905,14 +925,14 @@
 	; (rock-away i eye far)
 	;rock i out of sight, further from the eye than far, drifting and
 	;tumbling a way of its own, no hits taken, its shove gone
-	(bind '(at drift & & spin & shove) (elem-get rocks i))
+	(enum-bind +asteroid (elem-get rocks i) at vel spin shove)
 	(defq to (doubles (* (rnd-unit) +field) (* (rnd-unit) +field) (* (rnd-unit) +field)) tries 10)
 	(while (and (> (-- tries) 0) (not (out-of-sight? to eye far)))
 		(setq to (doubles (* (rnd-unit) +field) (* (rnd-unit) +field) (* (rnd-unit) +field))))
-	(each! (lambda (v) (elem-set at (!) v)) (list to))
-	(each! (lambda (v) (elem-set drift (!) v)) (list (nums-scale (rnd-way) (* +drift_most (rnd-unit)))))
-	(each! (lambda (v) (elem-set spin (!) v)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))
-	(each! (lambda () (elem-set shove (!) +double_0)) '() 0 3)
+	(nums-scale to +double_1 at)
+	(nums-scale (rnd-way) (* +drift_most (rnd-unit)) vel)
+	(each! (# (elem-set spin (!) %0)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))
+	(nums-scale +doubles_zero3 +double_1 shove)
 	(elem-set rock_hits i 0))
 
 (defun rock-donors (n eye far)
@@ -924,7 +944,7 @@
 	(each (lambda (members) (each (lambda (m) (elem-set of m 1)) members)) clusters)
 	(each! (lambda ()
 			(defq i (% (+ from (!)) (length rocks)))
-			(and (out-of-sight? (first (elem-get rocks i)) eye far)
+			(and (out-of-sight? (elem-get (elem-get rocks i) +asteroid_at) eye far)
 				(push (if (= (elem-get of i) 0) loners swarm) i)))
 		'() 0 (length rocks))
 	(slice (cat loners swarm) 0 (min n (+ (length loners) (length swarm)))))
@@ -967,29 +987,30 @@
 	;The strike's owners kept, and each rock made a new size marked in
 	;sized, its world and mover made so the once as the strike ends,
 	;rocks-damage. The pieces, those borrowed, or it alone
-	(defq rock (elem-get rocks i) piece (* (third rock) (pow (recip (n2d k)) +third)))
+	(defq rock (elem-get rocks i) piece (* (elem-get rock +asteroid_bulk) (pow (recip (n2d k)) +third)))
 	(elem-set rock_hits i 0)
 	;where it was and how it went, kept, as it may be sent away
-	(bind '(at drift & kind &ignore) rock)
-	(defq at (cat at) drift (cat drift) donors (list))
+	(enum-bind +asteroid rock at vel kind)
+	(defq from (cat at) going (cat vel) donors (list))
 	(while (and (< (length donors) k) (defq j (pop pool)))
-		(if (out-of-sight? (first (elem-get rocks j)) eye far) (push donors j)))
+		(if (out-of-sight? (elem-get (elem-get rocks j) +asteroid_at) eye far) (push donors j)))
 	(if (empty? donors)
-		(elem-set rock 2 piece)
+		(elem-set rock +asteroid_bulk piece)
 		(strike-leave i owner) (rock-away i eye far) (push pool i)
-		(elem-set rock 2 (rock-start-size i)))
+		(elem-set rock +asteroid_bulk (rock-start-size i)))
 	(elem-set sized i 1)
 	(each (lambda (j)
-			(bind '(at_j drift_j & & spin_j & shove_j) (elem-get rocks j))
+			(defq piece_rock (elem-get rocks j))
+			(enum-bind +asteroid piece_rock at vel spin shove)
 			(defq way (rnd-way) off (* piece (elem-get kind_reach kind) +split_off))
 			(strike-leave j owner)
-			(elem-set (elem-get rocks j) 3 kind)
-			(elem-set (elem-get rocks j) 2 piece)
+			(elem-set piece_rock +asteroid_kind kind)
+			(elem-set piece_rock +asteroid_bulk piece)
 			(elem-set sized j 1)
-			(each! (lambda (c w) (elem-set at_j (!) (+ c (* w off)))) (list at way))
-			(each! (lambda (d w) (elem-set drift_j (!) (+ d (* w +split_kick)))) (list drift way))
-			(each! (lambda (v) (elem-set spin_j (!) v)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))
-			(each! (lambda () (elem-set shove_j (!) +double_0)) '() 0 3)
+			(nums-add from (nums-scale way off) at)
+			(nums-add going (nums-scale way +split_kick) vel)
+			(each! (# (elem-set spin (!) %0)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))
+			(nums-scale +doubles_zero3 +double_1 shove)
 			(elem-set rock_hits j 0)
 			(elem-set rock_parting j (+ (pii-time) +part_long))
 			;of the cluster it broke in, as the clusters are now
@@ -1020,7 +1041,7 @@
 			;one this strike has made already, a piece or one made again,
 			;not struck again
 			(unless (and sized (= (elem-get sized i) 1))
-				(defq rock (elem-get rocks i) bulk (third rock) hits (+ hits (elem-get rock_hits i))
+				(defq rock (elem-get rocks i) bulk (elem-get rock +asteroid_bulk) hits (+ hits (elem-get rock_hits i))
 					need (max 1 (n2i (ceil (/ bulk +hit_bulk)))) k (+ 2 (random 2))
 					piece (* bulk (pow (recip (n2d k)) +third)))
 				(cond
@@ -1028,17 +1049,17 @@
 					;too small to break, shattered, none borrowed to be sent back
 					((< piece +piece_least)
 						(unless owner (setq owner (strike-owners) sized (fill (nums) (length rocks) 0)))
-						(push out (list (cat (first rock)) :shatter))
+						(push out (list (cat (elem-get rock +asteroid_at)) :shatter))
 						(strike-leave i owner)
 						(rock-away i eye far)
-						(elem-set rock 2 (rock-start-size i))
+						(elem-set rock +asteroid_bulk (rock-start-size i))
 						(elem-set sized i 1)
 						(push pool i))
-					(:t (push out (list (cat (first rock)) :split))
+					(:t (push out (list (cat (elem-get rock +asteroid_at)) :split))
 						(unless owner (setq owner (strike-owners) sized (fill (nums) (length rocks) 0)))
 						(rock-split i k eye far (elem-get owner i) pool owner sized)))))
 		struck)
-	(if sized (each! (lambda (s rock) (if (= s 1) (rock-resize (!) (third rock)))) (list sized rocks)))
+	(if sized (each! (lambda (s rock) (if (= s 1) (rock-resize (!) (elem-get rock +asteroid_bulk)))) (list sized rocks)))
 	out)
 
 (defun rocks-in-core (place)
@@ -1050,11 +1071,11 @@
 	(defq out (list) n (length rocks))
 	(each (lambda ((i &ignore))
 			(when (< i n)
-				(bind '(at & bulk &ignore) (elem-get rocks i))
+				(enum-bind +asteroid (elem-get rocks i) at bulk)
 				(if (< (nums-dot (defq d (way-from-eye at place)) d) (const (* +nuke_core +nuke_core)))
 					(push out (list i (max 1 (n2i (ceil (/ bulk +hit_bulk)))))))))
 		(. (field-physics) :near place +nuke_core +type_rock))
-	(sort out (# (if (< (third (elem-get rocks (first %0))) (third (elem-get rocks (first %1)))) -1 1)))
+	(sort out (# (if (< (elem-get (elem-get rocks (first %0)) +asteroid_bulk) (elem-get (elem-get rocks (first %1)) +asteroid_bulk)) -1 1)))
 	out)
 
 (defun clusters-reseed (eye far)
@@ -1076,17 +1097,18 @@
 			(setq middle (doubles (* (rnd-unit) +field) (* (rnd-unit) +field) (* (rnd-unit) +field))))
 		(when (and (out-of-sight? middle eye far)
 				(>= (length (defq donors (rock-donors (+ 6 (random 7)) eye far))) +interest_least))
-			(defq drift (nums-scale (rnd-way) (* +drift_most (rnd-unit))) big (+ +big_least (* +big_spread (rnd-unit))))
+			(defq vel (nums-scale (rnd-way) (* +drift_most (rnd-unit))) big (+ +big_least (* +big_spread (rnd-unit))))
 			(each (lambda (j)
 					(defq n (!))
-					(bind '(at_j drift_j small & spin_j & shove_j) (elem-get rocks j))
+					(defq rock (elem-get rocks j) small (elem-get rock +asteroid_bulk))
 					(rock-leave j)
 					(if (= n 0) (rock-resize j big))
-					(bind '(new_at new_drift) (if (= n 0) (list middle drift) (orbit-at middle drift big small)))
-					(each! (lambda (v) (elem-set at_j (!) v)) (list new_at))
-					(each! (lambda (v) (elem-set drift_j (!) v)) (list new_drift))
-					(each! (lambda (v) (elem-set spin_j (!) v)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))
-					(each! (lambda () (elem-set shove_j (!) +double_0)) '() 0 3)
+					(bind '(new_at new_vel) (if (= n 0) (list middle vel) (orbit-at middle vel big small)))
+					(enum-bind +asteroid rock at vel spin shove)
+					(nums-scale new_at +double_1 at)
+					(nums-scale new_vel +double_1 vel)
+					(each! (# (elem-set spin (!) %0)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))
+					(nums-scale +doubles_zero3 +double_1 shove)
 					(elem-set rock_hits j 0))
 				donors)
 			(elem-set clusters c (cat donors)))))
@@ -1098,18 +1120,18 @@
 	;drifted off, every one each time; and of +tend_sample rocks by chance,
 	;a loose one nearer than +member_near to a cluster's middle of the
 	;nearest such, come in
-	(defq masses (map (lambda (&ignore) (if (defq info (cluster-of (!))) (first info))) clusters)
+	(defq masses (map (lambda (&ignore) (if (defq info (cluster-of (!))) (elem-get info +account_mid))) clusters)
 		of (fill (nums) (length rocks) -1))
 	(each (lambda (members)
 			(defq c (!) mid (elem-get masses c))
 			(elem-set clusters c (filter (lambda (i)
 					(cond
-						((and mid (> (field-apart (first (elem-get rocks i)) mid) +member_far)) :nil)
+						((and mid (> (field-apart (elem-get (elem-get rocks i) +asteroid_at) mid) +member_far)) :nil)
 						((elem-set of i c))))
 				members)))
 		clusters)
 	(times +tend_sample
-		(defq i (random (length rocks)) at (first (elem-get rocks i)) best :nil near +member_near)
+		(defq i (random (length rocks)) at (elem-get (elem-get rocks i) +asteroid_at) best :nil near +member_near)
 		(when (< (elem-get of i) 0)
 			(each (lambda (mid)
 					(and mid (< (defq d (field-apart at mid)) near) (setq best (!) near d)))

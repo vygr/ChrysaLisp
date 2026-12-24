@@ -57,6 +57,13 @@
 ;pixabay.com/sound-effects/film-special-effects-dramatic-thud-stinger-631487/;
 ;all under the Pixabay Content License.
 
+;what has gone off, a missile or a nuke: where, when, how far its front of
+;pressure has got, how far that goes and how hard, how long its light
+;lasts, its light, the most its glow is, and :t if a nuke, which calms
+;what it throws
+(enums +boom 0
+	(enum at born front reach strength life light glow nuke))
+
 (enums +event +event_size
 	(enum mode prev music next))
 
@@ -150,9 +157,9 @@
 	;bombs, a click fires one: each (at way born), where it is, how fast
 	;which way, and when it was fired; how fast it goes out from the ship,
 	;how long its fuse, as long as it takes to go as far as a rock is seen,
-	;how many may be out, and its light; blasts, each
-	;(at born front), how far its front has gone, how long its light lasts,
-	;its light at its brightest, and its glow's size at its least and most;
+	;how many may be out, and its light; blasts, each +boom, how long the
+	;light of a missile's lasts, its light at its brightest, and its glow's
+	;size at its least and most;
 	;the lights of both this frame, which light a rock before any buoy's,
 	;and their glows; and the mouse buttons as they were
 	bombs (list) +bomb_speed (n2d 160) +bomb_fuse (n2i (* (n2d 1000000) (/ +rock_far +bomb_speed))) +bombs_most 5
@@ -372,12 +379,12 @@
 	(bind '(ex ey ez) eye)
 	(and visit (empty? (elem-get clusters visit)) (setq visit :nil))
 	(when (or (> (- now visit_since) (if visit +visit_long +visit_retry))
-			(and visit (cluster-of visit) (< (place-ahead (first (cluster-of visit))) (neg +run_past))))
+			(and visit (cluster-of visit) (< (place-ahead (elem-get (cluster-of visit) +account_mid)) (neg +run_past))))
 		(setq visit :nil visit_since now)
 		(defq best +double_0)
 		(each (lambda (members)
 				(when (and (nempty? members) (defq info (cluster-of (!))))
-					(defq mid (first info) far (place-distance mid) been (. visited :find (!)))
+					(defq mid (elem-get info +account_mid) far (place-distance mid) been (. visited :find (!)))
 					(when (and (< far +visit_far) (or (not been) (> (- now been) +revisit)))
 						(defq facing (/ (place-ahead mid) (max far +double_1))
 							score (+ (n2d (length members)) (/ (* +tie_most (+ +double_1 facing))
@@ -392,8 +399,8 @@
 		((and visit (cluster-of visit))
 			;toward a place just beside it, out from it across the ship's way,
 			;so the ship goes through the swarm round it
-			(bind '(at & bulk &ignore) (cluster-of visit))
-			(defq r (way-from-eye at eye) side (if (>= (nums-dot r right) +double_0) +double_-1 +double_1))
+			(enum-bind +account (cluster-of visit) mid bulk)
+			(defq r (way-from-eye mid eye) side (if (>= (nums-dot r right) +double_0) +double_-1 +double_1))
 			(vec-norm (nums-add r (nums-scale right (* side (+ (* bulk +station_reach) +visit_side))))))
 		((vec-norm (nums-add forward (nums-add (nums-scale right +drift)
 			(nums-scale up (* +bob (sin (/ (n2d now) +bob_long))))))))))
@@ -438,7 +445,7 @@
 	;turns first and goes after, and hardly any as it watches a visitor, the
 	;time it keeps to the rock it visits held as it does
 	(defq watching (find visit_phase '(:come :pace :probe :startled))
-		run (if (and visit (defq info (cluster-of visit)) (< (place-distance (first info)) +swarm_near)) +swarm_speed +cruise)
+		run (if (and visit (defq info (cluster-of visit)) (< (place-distance (elem-get info +account_mid)) +swarm_near)) +swarm_speed +cruise)
 		want (if watching +watch_speed (* run (max +double_0 (nums-dot forward heading)))))
 	(if watching (setq visit_since (+ visit_since (n2i (* dt +second)))))
 	(setq burning (and (eql mode :auto)
@@ -563,7 +570,7 @@
 			(list 'nebula_pixels nebula_pixels)))
 	(defq count (length rocks))
 	(each (lambda (i)
-			(bind '(at drift bulk kind spin patch &ignore) (elem-get rocks i))
+			(enum-bind +asteroid (elem-get rocks i) at bulk kind spin patch)
 			(defq r (way-from-eye at eye) far (sqrt (nums-dot r r)))
 			(when (and (< (- far bulk) (* +rock_far (rock-view bulk)))
 					(defq lod (rock-level kind (/ far bulk)))
@@ -668,7 +675,8 @@
 	;and as bright as it is, a flash of its colour or the dim glow between,
 	;flashing the faster the greater its hazard, each in its own time
 	(defq now (/ (n2d (pii-time)) +second))
-	(setq lamps (map (lambda ((at & hazard colour & & & armed &ignore))
+	(setq lamps (map (lambda (buoy)
+			(enum-bind +marker buoy at hazard colour armed)
 			(defq rate (+ +flash_least (* hazard (- +flash_most +flash_least)))
 				beat (+ (* now rate) (* (n2d (!)) +beat_apart))
 				on (< (- beat (floor beat)) (* rate +flash_long)))
@@ -714,9 +722,9 @@
 	;its body drawn hard to the velocity that takes it there in the time it
 	;has left, as well as its cluster's own, so it goes off in the heart of
 	;the heap
-	(bind '(at & & & station & & armed &ignore) buoy)
+	(enum-bind +marker buoy at station armed)
 	(when (defq info (cluster-of station))
-		(bind '(mid vel &ignore) info)
+		(enum-bind +account info mid vel)
 		(defq left (max +dive_least (/ (n2d (- (+ armed +nuke_fuse) now)) +second)))
 		(. (field-mover) :set (+ (length rocks) i) :drag +dive_drag
 			:flow (nums-add vel (nums-scale (way-from-eye mid at) (recip left))))))
@@ -737,26 +745,26 @@
 	;frame breaks more than one nuke's rocks
 	(defq now (pii-time) boomed :nil)
 	(each (lambda (buoy)
-			(bind '(at & & & & & over armed &ignore) buoy)
+			(enum-bind +marker buoy at over armed)
 			(cond
 				((and (= armed 0) (>= over +nuke_looks)
-						(defq station (elem-get buoy 4)) (defq info (cluster-of station))
-						(or (in-view? at sides) (in-view? (first info) sides)))
-					(elem-set buoy 7 now)
+						(defq station (elem-get buoy +marker_station)) (defq info (cluster-of station))
+						(or (in-view? at sides) (in-view? (elem-get info +account_mid) sides)))
+					(elem-set buoy +marker_armed now)
 					;the klaxon, once, from the side it is on, as loud wherever
 					(if klaxon (sfx-play klaxon :pan (side-of at))))
 				((and (> armed 0) (<= (- now armed) +nuke_fuse)) (buoy-dive (!) buoy now))
 				;its fuse run, its cluster's account looked at again, fresh: no
 				;more too hazardous, its pieces flown, or it and its middle out
 				;of view, it stands down, no boom, back to its station
-				((and (> armed 0) (nand (defq station (elem-get buoy 4)) (defq info (cluster-of station))
-					(>= (elem-get info 4) +nuke_hazard) (or (in-view? at sides) (in-view? (first info) sides))))
-					(elem-set buoy 6 0)
-					(elem-set buoy 7 0)
+				((and (> armed 0) (nand (defq station (elem-get buoy +marker_station)) (defq info (cluster-of station))
+					(>= (elem-get info +account_hazard) +nuke_hazard) (or (in-view? at sides) (in-view? (elem-get info +account_mid) sides))))
+					(elem-set buoy +marker_over 0)
+					(elem-set buoy +marker_armed 0)
 					(buoy-follow (!)))
 				;passed its look again, another of the heap gone off this frame,
 				;it goes the next, -1 its fuse run, not looked at again
-				((and boomed (/= armed 0)) (elem-set buoy 7 -1))
+				((and boomed (/= armed 0)) (elem-set buoy +marker_armed -1))
 				((/= armed 0)
 					(setq boomed :t)
 					(defq nuke_t0 (pii-time) shattered (map (const first) (rocks-damage (rocks-in-core at) eye (+ +rock_far +out_of_sight))))
@@ -778,8 +786,8 @@
 					;is now, its shattered gone, while the blast throws the pieces
 					;out of it; if a heap is there still when it has looked again,
 					;it goes off again, wearing it down
-					(elem-set buoy 6 0)
-					(elem-set buoy 7 0)
+					(elem-set buoy +marker_over 0)
+					(elem-set buoy +marker_armed 0)
 					(buoy-follow (!))
 					(clusters-summarise))))
 		buoys))
@@ -889,10 +897,10 @@
 				(:t)))
 		bombs)
 		blasts (filter (lambda (blast)
-			(bind '(at born from reach strength life & & calm) blast)
+			(enum-bind +boom blast at born front reach strength life nuke)
 			(defq to (* +blast_front (/ (n2d (- now born)) +second)))
-			(if (< from reach) (rocks-blast at from to reach strength calm))
-			(elem-set blast 2 to)
+			(if (< front reach) (rocks-blast at front to reach strength nuke))
+			(elem-set blast +boom_front to)
 			(< (- now born) life))
 		blasts)))
 
@@ -918,11 +926,12 @@
 						'() 0 +trail_glows)
 					(list near +bomb_light))
 				bombs)
-			(map (lambda ((at born & & & life light glow_most &ignore))
+			(map (lambda (blast)
+					(enum-bind +boom blast at born life light glow)
 					(defq near (place-near at)
 						left (max +double_0 (- +double_1 (/ (n2d (- now born)) (n2d life)))) colour (nums-scale light (* left left)))
 					(push glows (list near (nums-scale colour +blast_glow_bright)
-						(+ +blast_glow_least (* (- glow_most +blast_glow_least) (- +double_1 left)))))
+						(+ +blast_glow_least (* (- glow +blast_glow_least) (- +double_1 left)))))
 					(list near colour))
 				blasts))
 		blast_cells (lamp-cells blast_lamps +blast_light_far) blast_glows glows))

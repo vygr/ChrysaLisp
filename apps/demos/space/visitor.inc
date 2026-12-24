@@ -172,7 +172,7 @@
 	; (visit-rock-at eye [i]) -> doubles
 	;where the rock it looks at, or rock i, is seen, as it is drawn: its
 	;place nearest the eye, as the box goes on every way
-	(nums-add (way-from-eye (first (elem-get rocks (ifn i visit_rock))) eye) eye))
+	(nums-add (way-from-eye (elem-get (elem-get rocks (ifn i visit_rock)) +asteroid_at) eye) eye))
 
 (defun visit-blocker (i eye world)
 	; (visit-blocker i eye world) -> :nil | num
@@ -184,7 +184,7 @@
 		way (nums-scale d (/ +double_1 far)) owners (get :owners world) rock i)
 	(while (and (< at far) (defq hit (. world :cast (nums-add visit_at (nums-scale way at)) way (- far at) +beam_ray +type_rock))
 			(/= (setq rock (elem-get owners (first hit))) i)
-			(< (defq bulk (third (elem-get rocks rock))) +block_least))
+			(< (defq bulk (elem-get (elem-get rocks rock) +asteroid_bulk)) +block_least))
 		;past the small one, its width on
 		(setq at (+ at (second hit) (* +double_2 bulk)) rock i))
 	(if (/= rock i) rock))
@@ -198,7 +198,8 @@
 	;that its beam reaches, not so near it its beam would hardly show, and
 	;with no rock between; where each is seen, nearest the eye
 	(defq ins (list))
-	(each (lambda ((at & bulk kind &ignore))
+	(each (lambda (rock)
+			(enum-bind +asteroid rock at bulk kind)
 			(defq seen (way-from-eye at eye)
 				ahead (nums-dot seen forward) by (sqrt (nums-dot seen seen)))
 			(and (> ahead +double_0) (< by rock_far)
@@ -345,7 +346,7 @@
 					(setq visit_phase :pace visit_until (visit-time +pace_least +pace_more))))
 				(:pace (when (> now visit_until)
 					(if (setq visit_rock (visit-rock eye forward right up world))
-						(setq visit_phase :probe visit_until (+ now +probe_long) visit_bulk (third (elem-get rocks visit_rock)))
+						(setq visit_phase :probe visit_until (+ now +probe_long) visit_bulk (elem-get (elem-get rocks visit_rock) +asteroid_bulk))
 						(setq visit_phase :leave visit_way (visit-away eye right up)))))
 				(:startled (when (> now visit_until)
 					(setq visit_phase :leave visit_way (visit-away eye right up))))
@@ -354,8 +355,8 @@
 				;longer drawn, past where rocks are drawn now, its beam off at
 				;once, and it leaves
 				(:probe (when (defq rock (visit-blocker visit_rock eye world))
-						(setq visit_rock rock visit_bulk (third (elem-get rocks rock))))
-					(when (or (> now visit_until) (/= (third (elem-get rocks visit_rock)) visit_bulk)
+						(setq visit_rock rock visit_bulk (elem-get (elem-get rocks rock) +asteroid_bulk)))
+					(when (or (> now visit_until) (/= (elem-get (elem-get rocks visit_rock) +asteroid_bulk) visit_bulk)
 						(> (sqrt (nums-dot (defq d (nums-sub (visit-rock-at eye) visit_at)) d)) +probe_reach)
 						(> (sqrt (nums-dot (defq d (nums-sub (visit-rock-at eye) eye)) d)) rock_far))
 					(setq visit_phase :leave visit_beam +double_0 visit_way (visit-away eye right up))))
@@ -407,7 +408,7 @@
 	;to the rock, a third as wide as the craft, pale blue
 	(cond
 		((and visitor visit_rock (> visit_beam +double_1/20))
-			(bind '(& & bulk kind &ignore) (elem-get rocks visit_rock))
+			(enum-bind +asteroid (elem-get rocks visit_rock) bulk kind)
 			;from its underside to the rock's face, where the rock is seen
 			(defq at (visit-rock-at eye))
 			(defq from (nums-sub visit_at (nums-scale visit_up (* (get :size visitor) +belly))) d (nums-sub at from)
