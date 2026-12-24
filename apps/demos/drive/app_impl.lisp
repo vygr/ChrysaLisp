@@ -596,6 +596,12 @@
 	(. *backdrop* :add_front *hands*)
 	(. *hands* :change +map_in +map_in px px))
 
+(defun map-off ()
+	; (map-off)
+	;the map and the hands off the picture, till (map-place), while the
+	;app's name is up
+	(each (# (. %0 :hide)) (list *map* *marker* *hands*)))
+
 (defun hands-spoke (cx cy a from to w)
 	; (hands-spoke cx cy a from to w) -> path
 	;a bar of the wheel from the middle out, its way a radians round from
@@ -885,14 +891,16 @@
 	;the circuit of a name, from its start; every chunk of the last let
 	;go of, and its farm's jobs, its answers new, (farm-new), and the
 	;circuit asked of a child, made there with its line, as the app goes on,
-	;(circuit-came). The circuit it is on again, or is being made, only
+	;(circuit-came), the app's name up till it and all of it in view have
+	;come, (hold-again). The circuit it is on again, or is being made, only
 	;back to its start, all of it kept
 	(cond
 		((= (rnd-name-seed name) seed)
 			(when circuit
 				(setq ride (ride-start circuit))
 				(grid)))
-		(:t (setq circuit :nil seed (rnd-name-seed name))
+		(:t (hold-again)
+			(setq circuit :nil seed (rnd-name-seed name))
 			(chunks-forget)
 			(farm-new)
 			;its name in the field, and kept, to start on it next time,
@@ -1810,22 +1818,42 @@
 		:riding riding :mode mode :detail_cpu (. (. detail :cpu) :rung) :detail_gpu (. (. detail :gpu) :rung))
 	(config-keep +config_file *config*))
 
+(defun making ()
+	; (making) -> (what left)
+	;what the first frame of a circuit waits for, (hold-on?): the circuit,
+	;then its road, its trees and the land in view from the grid, asked for
+	;here as (draw-frame) does, the eye behind the car. It is not riding for
+	;that, a local, so no crowd is come to
+	(cond
+		(circuit
+			(defq riding :nil asks (list))
+			(ride-on +double_0)
+			(land-cover asks)
+			(if (nempty? asks) (. jobs :add asks))
+			(. jobs :order (const job-far))
+			(list "the road, the trees and the land" (. outs :size)))
+		((list "the circuit" 1))))
+
 (defun next-frame ()
 	;the next frame, if the last is whole; a new canvas goes on show once
-	;a frame of it is whole. Watching the drivers trained race, what the run
+	;a frame of it is whole. The first of a circuit once all that is in view
+	;has come. Watching the drivers trained race, what the run
 	;has said heard first: a race begun takes the app to its circuit, none
 	;while it is made
 	(if (eql mode :train) (live-poll))
-	(unless (or (. render :busy) (not circuit))
-		(defq start (pii-time))
-		(when shown
-			;the map over the new canvas again
-			(show-canvas)
-			(map-place)
-			(. *window* :layout))
-		(new-canvas)
-		(draw-frame)
-		(setq given start frame_took (- (pii-time) start))))
+	(unless (. render :busy)
+		(defq start (pii-time) again shown was_held (hold-up?))
+		(if shown (show-canvas))
+		(cond
+			((hold-on? (const making)) (if (getf *canvas* +canvas_pixmap 0) (map-off)))
+			(circuit
+				;the map over the new canvas again
+				(when (or again was_held)
+					(map-place)
+					(. *window* :layout))
+				(new-canvas)
+				(draw-frame)
+				(setq given start frame_took (- (pii-time) start))))))
 
 (defun pointer-at (id rx ry)
 	; (pointer-at id rx ry) -> :nil | (sx sy)
@@ -1845,6 +1873,12 @@
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Drive" "Drive 1.0"))
+	;the size it was left at, fitted to the room the screen has, the
+	;smallest too, (view-room), and open while the rest is made, the map
+	;put on it with the first frame
+	(config-load)
+	(map-off)
+	(hold-open "Drive" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first land_files) (second land_files)))
 	(.-> render
@@ -1857,13 +1891,17 @@
 			(defq up (if (< level 2) (inc level)))
 			(. render :mesh (+ +mesh_body level)
 				(cache-made "drive" (cat "car body " (str level)) sources
-					(# (shader-verts-str (car-morphed (car-body-verts level) (if up (car-body-verts up)))))
+					(lambda ()
+						(hold-say "the cars")
+						(shader-verts-str (car-morphed (car-body-verts level) (if up (car-body-verts up)))))
 					+cache_kept)
 				(first car_files))
 			(each (lambda (id wide)
 					(. render :mesh (+ id level)
 						(cache-made "drive" (cat "car wheel " (str level) " " (str wide)) sources
-							(# (shader-verts-str (car-morphed (car-wheel-verts level wide) (if up (car-wheel-verts up wide)))))
+							(lambda ()
+								(hold-say "the wheels of the cars")
+								(shader-verts-str (car-morphed (car-wheel-verts level wide) (if up (car-wheel-verts up wide)))))
 							+cache_kept)
 						(first car_files)))
 				(list +mesh_front +mesh_rear) (list +tyre_front +tyre_rear)))
@@ -1872,18 +1910,10 @@
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
-	(config-load)
 	(setq day (Day *day* (n2d (. *config* :find :day)) +day_slow)
 		detail (Details (dec (length +cpu_rungs)) (dec (length +gpu_rungs))
 			(. *config* :find :detail_cpu) (. *config* :find :detail_gpu) +detail_under +detail_over))
 	(detail-set)
-	;the size it was, fitted to the room the screen has, the smallest too,
-	;(view-room), its canvas made that size and on show at once, black,
-	;before the window opens: a canvas the size before, under a view made
-	;bigger, would leave what is past it to be seen through till a frame
-	(set-zoom +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
-	(new-canvas)
-	(if shown (show-canvas))
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(music-show)
@@ -1894,10 +1924,7 @@
 	(unless (find mode '(:auto :manual)) (setq mode :auto))
 	(. *mode* :set_selected (find mode +modes))
 	(sounds-open)
-	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(map-place)
-	(. *window* :open)
 	;the circuit it was on, and what the user had in the name's field back
 	;in it, the one time the app puts anything there
 	;where round it the car was, still there as it comes, on its line, and
@@ -1979,6 +2006,7 @@
 				;GPU's, from given to shown, (Details)
 				(frame-tick took +pace detail (elem-get select +select_timer))
 				(. (. sun_map :render) :tick)
+				(and circuit (hold-up?) (setq frames 0 since (pii-time)))
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
 					(and circuit (. detail :fit rate) (detail-set))

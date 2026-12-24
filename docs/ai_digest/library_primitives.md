@@ -2700,7 +2700,13 @@ goes round, and stock shapes.
 		`(hold-done)`: the window opened what it draws is made, its view saying the
 		app's name and who it is by over stars, a second and a half at the
 		least, and what is being made; and again, `(hold-again)`, running,
-		in place of its last frame, if there is more to make
+		in place of its last frame, if there is more to make. What is said
+		is broken into lines if the window is narrower, at its commas first
+
+	*	`(hold-on? to_make) -> :t | :nil`, `(hold-up?) -> :t | :nil`: for an app
+		whose farm makes what it draws, its loop running: asked by its
+		`(next-frame)`, the name stays up while `(to_make) -> (what left)`
+		has any left, and says which and how many
 
 *	**`planet-of`**: Planets of a name, `lib/gpu/planet.inc`: one of nine
 	kinds, an Earth, a gas giant, a ringed one, a machine, a desert, lava,

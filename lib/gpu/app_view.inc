@@ -30,8 +30,10 @@
 (defq +timer_rate (/ 1000000 60))
 
 ;(hold-say)'s fonts, how long it waits for the GUI to show it, how
-;soon it may say more, and how long the name is up at the least, us
-(defq +hold_bold "fonts/OpenSans-Bold.ctf" +hold_plain "fonts/OpenSans-Regular.ctf" +hold_shown 20000 +hold_least 100000 +hold_name_least 1500000
+;soon it may say more, and how long the name is up at the least, us; how
+;long (hold-on?) is asked before it says what is being made, so what is
+;only read back is not said, and how long it waits for what does not come
+(defq +hold_bold "fonts/OpenSans-Bold.ctf" +hold_plain "fonts/OpenSans-Regular.ctf" +hold_shown 20000 +hold_least 100000 +hold_name_least 1500000 +hold_quiet 250000 +hold_stuck 20000000
 	;the name's sky, its horizon and its sand, and its edge, down it
 	*hold_chrome* '((0.0 0xff0b2f8c) (0.3 0xff3d8fe6) (0.5 0xfff0faff) (0.52 0xff24120a) (0.58 0xff7a4a14) (0.8 0xffe6b03a) (1.0 0xfffff0b8))
 	*hold_edge* '((0.0 0xffffffff) (0.5 0xff8ea4c0) (0.52 0xff3a2410) (1.0 0xffc89a50)))
@@ -98,6 +100,27 @@
 	(.-> *canvas* (:set_color argb)
 		(:fpoly (n2q (- (>> (first size) 1) w)) (n2q y) +winding_none_zero (font-glyph-paths font text))))
 
+(defun hold-fold (font parts most)
+	; (hold-fold font parts most) -> (line ...)
+	;parts of a text as lines, as many on each as are no wider than most,
+	;one that is wider by itself on its own
+	(reduce (lambda (lines part)
+			(defq both (if (nempty? lines) (cat (last lines) " " part)))
+			(cond
+				((and both (<= (* 2 (first (font-glyph-bounds font both))) most))
+					(elem-set lines -2 both))
+				((push lines part)))) parts (list)))
+
+(defun hold-lines (font text most)
+	; (hold-lines font text most) -> (line ...)
+	;a text as lines no wider than most, broken at its commas if that will
+	;do, a part of it yet too wide between its words
+	(defq parts (map (const trim) (split text ",")) end (dec (length parts)))
+	(reduce (lambda (lines line)
+			(cat lines (if (<= (* 2 (first (font-glyph-bounds font line))) most) (list line)
+				(hold-fold font (split line " ") most))))
+		(hold-fold font (map (# (if (< (!) end) (cat %0 ",") %0)) parts) most) (list)))
+
 (defun hold-chrome (name y high edge)
 	; (hold-chrome name y high edge)
 	;a name on the canvas, its font so high, its foot at y, in the chrome
@@ -111,6 +134,18 @@
 		(:set_linear 0.0 top 0.0 foot *hold_chrome*)
 		(:fpoly x y +winding_none_zero paths)))
 
+(defun hold-up? ()
+	; (hold-up?) -> :t | :nil
+	;is the app's name up, or to be if there is more to make, (hold-open),
+	;(hold-again), till (hold-done): no frame is given, so none is counted
+	(if (or (get :hold_again *window*) (getf *canvas* +canvas_pixmap 0)) :t))
+
+(defun hold-start (again)
+	; (hold-start again)
+	;the window's own of a hold, what (hold-on?) goes by: when it was first
+	;asked, how many were left and since when
+	(def *window* :hold_again again :hold_from :nil :hold_left :nil :hold_at 0))
+
 (defun hold-canvas ()
 	; (hold-canvas) -> canvas
 	;one with a pixmap, to say what is being made on, (hold-say), the size
@@ -122,18 +157,21 @@
 (defun hold-show (what)
 	; (hold-show what)
 	;the app's name on the view, over stars, who it is by under it, and
-	;what is being made and to wait under that if what is not :nil, and
-	;the GUI let show it. All of it is drawn each time, the stars the
+	;what is being made and to wait under that if what is not :nil, in as
+	;many lines as its width wants, (hold-lines), and the GUI let show it. All of it is drawn each time, the stars the
 	;same ones, the name their seed
 	(bind '(w h) size)
 	(. *canvas* :fill +argb_black)
 	(stars-view *canvas* w h (rnd-name-seed (defq name (get :hold_name *canvas*))))
-	(hold-chrome name (/ (* h 9) 20) (/ h 7) 4.0)
+	;room between the two for the tail of a p or a g
+	(hold-chrome name (/ (* h 17) 40) (/ h 7) 4.0)
 	(defq font (create-font +hold_plain (/ h 26)))
-	(if (defq by (get :hold_by *canvas*)) (hold-chrome by (/ (* h 23) 40) (/ h 27) 1.25))
+	(if (defq by (get :hold_by *canvas*)) (hold-chrome by (/ (* h 24) 40) (/ h 27) 1.25))
 	(when what
-		(hold-line font (cat "making " what) (/ (* h 14) 20) +argb_grey12)
-		(hold-line font "please wait" (/ (* h 31) 40) +argb_grey8))
+		(defq y (/ (* h 28) 40) step (/ (* h 3) 40))
+		(each (lambda (line) (hold-line font line y +argb_grey12) (setq y (+ y step)))
+			(hold-lines font (cat "making " what) (/ (* w 9) 10)))
+		(hold-line font "please wait" y +argb_grey8))
 	(. *canvas* :swap +swap_write)
 	(task-sleep +hold_shown))
 
@@ -165,7 +203,8 @@
 	(set-zoom sizes at)
 	(setq shown *canvas* size want *canvas* (hold-canvas))
 	;the window's, as its canvas is another with each size of it
-	(def *window* :hold_name name :hold_by by :hold_again :nil)
+	(def *window* :hold_name name :hold_by by)
+	(hold-start :nil)
 	(def *canvas* :said_at 0 :opened_at (pii-time))
 	(show-canvas)
 	(. *window* :open)
@@ -176,8 +215,9 @@
 	;an app that is running may have more to make, as what it draws is to be
 	;another thing: till (hold-done), what (hold-say) says is on show in
 	;place of its last frame, if anything is. To be called between frames,
-	;the render not busy, and no canvas waiting to be shown
-	(def *window* :hold_again :t))
+	;the render not busy, and no canvas waiting to be shown, or before
+	;(hold-on?) is asked between them. Nothing if it is held already
+	(unless (hold-up?) (hold-start :t)))
 
 (defun hold-done ()
 	; (hold-done)
@@ -185,11 +225,42 @@
 	;it was made: the canvas lets go of its pixmap, what it said still on
 	;show, its texture, till the first frame of the render's takes its
 	;place, and it is only ever shown from then on, as (make-canvas)'s.
-	;Nothing if it has none, as nothing was said after (hold-again)
+	;Nothing if it has none, as nothing was said after (hold-again). That
+	;frame is waited for however long the GPU's driver takes to build its
+	;shaders the first time, the name up all the while: the nodes do not
+	;draw meanwhile, :parks, as a big scene's shaders may be more than can
+	;be made as native code
 	(def *window* :hold_again :nil)
+	(def render :parks :nil)
 	(when (getf *canvas* +canvas_pixmap 0)
 		(if (> (defq left (- (+ (get :opened_at *canvas*) +hold_name_least) (pii-time))) 0) (task-sleep left))
 		(. *canvas* :free)))
+
+(defun hold-on? (to_make)
+	; (hold-on? to_make) -> :t | :nil
+	;for an app whose farm makes what it draws, its loop running all the
+	;while, so a (next-frame) asks this in place of (hold-done): is the
+	;name to stay up, and no frame given. (to_make) -> (what left), what is
+	;being made now and how many are left of all the first frame wants, not
+	;what comes and goes as the app runs. It stays till none are, said if
+	;they are not soon here, the last said left up, and till it has been up
+	;long enough; not for
+	;one that has not come in +hold_stuck, the app then as it is without
+	;it. :nil once it is done, and at once, (to_make) not asked, if nothing
+	;is held. To be asked with the render not busy, and no canvas waiting
+	;to be shown
+	(when (hold-up?)
+		(bind '(what left) (to_make))
+		(defq now (pii-time) from (ifn (get :hold_from *window*) now))
+		(def *window* :hold_from from)
+		(if (nql left (get :hold_left *window*)) (def *window* :hold_left left :hold_at now))
+		(cond
+			((and (> left 0) (< (- now (get :hold_at *window*)) +hold_stuck))
+				(if (> (- now from) +hold_quiet)
+					(hold-say (if (> left 1) (cat what ", " (str left) " to go") what)))
+				:t)
+			((and (getf *canvas* +canvas_pixmap 0) (< (- now (get :opened_at *canvas*)) +hold_name_least)))
+			(:t (hold-done) :nil))))
 
 (defun frame-pace (took cpu)
 	; (frame-pace took cpu) -> us
@@ -240,6 +311,6 @@
 
 ;module
 (export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
-	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least *hold_chrome* *hold_edge* hold-line hold-chrome hold-canvas hold-show hold-say hold-open hold-again hold-done
+	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-chrome hold-up? hold-fold hold-lines hold-start hold-canvas hold-show hold-say hold-open hold-again hold-done hold-on?
 	frame-pace frame-due? frame-tick view-stick music-show music-flip))
 (env-pop)

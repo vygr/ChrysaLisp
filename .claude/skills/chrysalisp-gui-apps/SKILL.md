@@ -771,6 +771,17 @@ Key points:
 		canvas made at each event, or shown before it has a frame,
 		flickers or stalls.
 
+	*	An app whose farm makes what it draws, its loop running, asks
+		`(hold-on? (const making))` in `(next-frame)` in place of
+		`(hold-done)`: `(making)` orders what the first frame wants and
+		gives what is being made and how many are left, `(what left)`, of
+		what is there from the start, not what comes and goes. No frame is
+		given while it is held, `(hold-up?)`, so its count of frames, and the
+		detail that goes by them, starts again after it. From there on its
+		first frame waits for the GPU however long its shaders take to be
+		built, `:parks` off: Armour's could not be made as native code,
+		and it stopped, the once its shaders were not kept.
+
 	*	An app that makes much before its first frame opens its window
 		first, `(hold-open name by sizes at)`, before its render, and says
 		what it makes by `(hold-say what)`, in the function that makes

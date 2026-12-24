@@ -625,18 +625,27 @@
 	(scatter *config* :path path :zoom zoom :music music_on :day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
 
+(defun making ()
+	; (making) -> (what left)
+	;what the first frame waits for, (hold-on?): nothing, the land is made
+	;by its shaders, and the craft come by as they are made
+	'("" 0))
+
 (defun next-frame ()
 	;the next frame, if the last is whole: the flight goes on and is drawn.
 	;A new canvas goes on show once a frame of it is whole, before the next
 	;is given, after it the render is busy again. When it was given, and
-	;how long this task took over it, are kept
-	(unless (. render :busy)
-		(defq start (pii-time))
-		(if shown (show-canvas))
-		(new-canvas)
-		(draw-frame)
-		(if (flight-log (pii-time)) (setq log_quit :t))
-		(setq given start frame_took (- (pii-time) start))))
+	;how long this task took over it, are kept. The first once the app's
+	;name has been up, the flight not gone on till then
+	(cond
+		((. render :busy))
+		((hold-on? (const making)) (setq moved (pii-time)))
+		(:t (defq start (pii-time))
+			(if shown (show-canvas))
+			(new-canvas)
+			(draw-frame)
+			(if (flight-log (pii-time)) (setq log_quit :t))
+			(setq given start frame_took (- (pii-time) start)))))
 
 (defun detail-set ()
 	;the detail and the sub-frames of the GPU's rung
@@ -651,6 +660,10 @@
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Flight" "Flight 1.0"))
+	;the size it was left at, fitted to the room the screen has, the
+	;smallest too, (view-room), and open while the rest is made
+	(config-load)
+	(hold-open "Flight" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +land_vertex +land_lit))
 	(def render :clear (argb haze))
@@ -674,7 +687,6 @@
 		crafts (list (make-scout) (make-orb) (make-blob) (make-triangle) (make-jelly) (make-top)))
 	(. jobs :add (map (lambda ((command flat))
 			(cat (setf-> (str-alloc +part_size) (+part_num (!)) (+part_flat (if flat 1 0))) command)) craft_parts))
-	(config-load)
 	;the day goes on from where it was when last closed, seconds into it
 	(setq day (Day *day* (n2d (. *config* :find :day)) +double_1)
 		;the detail it had, the least the first time, to go up from
@@ -685,10 +697,6 @@
 		place (launch-place) way (launch-way))
 	(path-set (. *config* :find :path))
 	(. *path* :set_selected (find path '(:eight :valleys :mouse)))
-	;the size it was closed at
-	;the size it was left at, or the large of before, fitted to the room
-	;the screen has, the smallest too, (view-room)
-	(set-zoom +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music)
 		;the moos of a cow, handles of the audio service, none with no service
@@ -696,10 +704,8 @@
 	(unless (every (const num?) moo_sounds) (setq moo_sounds :nil))
 	(if music_on (. music :start))
 	(music-show)
-	(.-> *canvas* (:fill (argb haze)) (:swap +swap_write))
 	;the tool tips come to a mailbox of their own
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(. *window* :open)
 	(setq due (+ (pii-time) +timer_rate))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id
@@ -771,6 +777,7 @@
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
 				(frame-tick took +pace ladder (elem-get select +select_timer))
+				(if (hold-up?) (setq frames 0 since (pii-time)))
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
 					(detail-fit rate)

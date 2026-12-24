@@ -1284,9 +1284,17 @@
 		:swimming swimming :place (map (# (n2i (* %0 (const (n2d 1000))))) (cat eye forward up)))
 	(config-keep +config_file *config*))
 
+(defun making ()
+	; (making) -> (what left)
+	;what the first frame waits for, (hold-on?): the kinds of stone and
+	;weed, made first, then the chunks in view; not the fish, that come by
+	(defq kinds (length (filter (const nil?) stones_had)) reef (. outs :size))
+	(list (if (> kinds 0) "the stones and the weed" "the reef") (+ kinds reef)))
+
 (defun next-frame ()
-	;the next frame, if the last is whole
-	(unless (. render :busy)
+	;the next frame, if the last is whole, and the first once the reef in
+	;view has come
+	(unless (or (. render :busy) (hold-on? (const making)))
 		(defq start (pii-time))
 		(if shown (show-canvas))
 		(new-canvas)
@@ -1302,6 +1310,10 @@
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Water" "Water 1.0"))
+	;the size it was left at, fitted to the room the screen has, the
+	;smallest too, (view-room), and open while the rest is made
+	(config-load)
+	(hold-open "Water" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first reef_files) (second reef_files)))
 	(def render :clear +argb_black)
@@ -1321,7 +1333,6 @@
 	(setq prop_sound (sfx-load "media/sounds/engines/prop.wav") thud (sfx-load "media/sounds/impacts/thud.wav")
 		ping_sound (sfx-load "media/sounds/sonar/ping.wav") echo_sound (sfx-load "media/sounds/sonar/echo.wav")
 		ping_at (- (pii-time) (- +ping_every +ping_first)))
-	(config-load)
 	(setq detail (min 4 (. *config* :find :detail))
 		ladder (Details 4 +sub_frames_rungs detail (. *config* :find :gpu_rung))
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)) view (elem-get +view_of detail) mode (. *config* :find :mode)
@@ -1345,17 +1356,12 @@
 	(stones-ask)
 	(fishes-ask)
 	(chunks-want)
-	;the size it was left at, or the large of before, fitted to the room
-	;the screen has, the smallest too, (view-room)
-	(set-zoom +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(music-show)
 	(swim-show)
-	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(. *window* :open)
 	(setq due (+ (pii-time) +timer_rate))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id
@@ -1414,6 +1420,7 @@
 				;GPU's, from given to shown, (Details)
 				(frame-tick took +pace ladder (elem-get select +select_timer))
 				(. jobs :refresh 20000000)
+				(if (hold-up?) (setq frames 0 since (pii-time)))
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
 					(detail-fit rate)

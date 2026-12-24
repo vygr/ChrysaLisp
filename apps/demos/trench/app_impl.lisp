@@ -561,11 +561,13 @@
 (defun trench-set (new_name)
 	;the trench of a name: its seed and sun, the chunks it has none
 	;of yet, numbers of their own, the last's let go of, and a farm to
-	;make them, the nearest ahead first
+	;make them, the nearest ahead first, the app's name up till they are,
+	;(hold-again)
 	(when chunk_ids
 		(each (lambda (got) (if got (. render :unmesh (+ chunk_ids (!))))) had)
 		(each (lambda (id) (if id (. render :unmesh id))) build_ids)
 		(each (lambda (c) (. render :unmesh (elem-get c +collapse_id))) collapses))
+	(hold-again)
 	(setq chunk_ids (if chunk_ids (+ chunk_ids +ring_chunks) +mesh_chunk))
 	(setq name new_name seed (rnd-name-seed name) sun (ring-sun seed)
 		had (map! (const (lambda () :nil)) '() 0 +ring_chunks)
@@ -2613,11 +2615,22 @@
 		:station (station-saved))
 	(config-keep +config_file *config*))
 
+(defun making ()
+	; (making) -> (what left)
+	;what the first frame of a trench waits for, (hold-on?), in the order
+	;they are made, (jobs-order); not the fighter nor the rocks, that come
+	;by as it is flown
+	(defq missing (lambda (hads) (length (filter (const nil?) hads)))
+		guns (missing turret_had) spokes (missing (cat shafts_had (list hub_had))))
+	(list (cond ((> guns 0) "the turrets") ((> spokes 0) "the hub and its spokes") ("the trench and its buildings"))
+		(+ guns spokes (missing had))))
+
 (defun next-frame ()
-	;the next frame, if the last is whole
-	(unless (. render :busy)
+	;the next frame, if the last is whole, and the first of a trench once
+	;all of it has come
+	(and shown (not (. render :busy)) (show-canvas))
+	(unless (or (. render :busy) (hold-on? (const making)))
 		(defq start (pii-time))
-		(if shown (show-canvas))
 		(new-canvas)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))
@@ -2631,6 +2644,10 @@
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Trench" "Trench 1.0"))
+	;the size it was left at, fitted to the room the screen has, the
+	;smallest too, (view-room), and open while the rest is made
+	(config-load)
+	(hold-open "Trench" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +trench_vertex +trench_lit))
 	(def render :clear +argb_black)
@@ -2655,7 +2672,6 @@
 			(+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)
 		panel_paint (. (shader-strip-picture (canvas-load (cat *app_root* "data/panel_paint.cpm")
 			(+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
-	(config-load)
 	(setq ladder (Details 0 (+ +sub_frames_rungs +detail_rungs) 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		mode (if (eql (defq kept_mode (. *config* :find :mode)) :hand) :aim kept_mode) level (ifn (. *config* :find :level) 1))
 	(detail-set)
@@ -2669,9 +2685,6 @@
 	(if (defq saved (. *config* :find :station)) (station-restore saved))
 	(setq flying (. *config* :find :flying))
 	(fly-show)
-	;the size it was left at, or the large of before, fitted to the room
-	;the screen has, the smallest too, (view-room)
-	(set-zoom +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
@@ -2679,9 +2692,7 @@
 	;the engine, silent if there is no audio service or recording, and the
 	;guns' and blasts' sounds
 	(setq engine (Loop +engine_file) sounds (sounds-make))
-	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(. *window* :open)
 	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id
@@ -2801,6 +2812,7 @@
 				(next-frame)
 				(defq took (- (pii-time) start))
 				(frame-tick took +pace ladder (elem-get select +select_timer))
+				(if (hold-up?) (setq frames 0 since (pii-time)))
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)) made (reduce (# (if %1 (inc %0) %0)) had 0))
 					(if (. ladder :fit rate) (detail-set))

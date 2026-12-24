@@ -914,7 +914,8 @@
 (defun city-set (new_name)
 	;the city of a name: its seed and plan, the tiles it has none of yet,
 	;numbers of their own, the last's let go of, and a farm to make them,
-	;the nearest first
+	;the nearest first, the app's name up till they are, (hold-again)
+	(hold-again)
 	(when city_ids
 		(each (lambda (got) (if got (. render :unmesh (+ city_ids (!))))) had)
 		(each (lambda (got) (if got (. render :unmesh got))) built)
@@ -2170,11 +2171,21 @@
 	(when (> (- (pii-time) kept_at) +keep_every)
 		(if (eql (str (place-now)) kept) (setq kept_at (pii-time)) (config-save))))
 
+(defun making ()
+	; (making) -> (what left)
+	;what the first frame of a city waits for, (hold-on?): its tiles, their
+	;buildings as seen far off, and the badlands; not the buildings near as
+	;objects, that come in their place as it is walked
+	(defq streets (length (filter (const nil?) had)) towers (length (filter (const nil?) built)))
+	(list (cond ((> streets 0) "the streets and the parks") ((> towers 0) "the buildings") ("the badlands"))
+		(+ streets towers (if bad_had 0 1))))
+
 (defun next-frame ()
-	;the next frame, if the last is whole
-	(unless (. render :busy)
+	;the next frame, if the last is whole, and the first of a city once all
+	;of it has come
+	(and shown (not (. render :busy)) (show-canvas))
+	(unless (or (. render :busy) (hold-on? (const making)))
 		(defq start (pii-time))
-		(if shown (show-canvas))
 		(new-canvas)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))
@@ -2183,6 +2194,10 @@
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Armour" "Armour 1.0"))
+	;the size it was left at, fitted to the room the screen has, the
+	;smallest too, (view-room), and open while the rest is made
+	(config-load)
+	(hold-open "Armour" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) 0))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +ground_vertex +ground_lit)
 		step_sounds (map (const sfx-load) +step_files)
@@ -2215,7 +2230,6 @@
 	(setq smoke (Particles (list +mesh_dust) +smoke_life) embers (Particles (list +mesh_dust) +ember_life) trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life))
 	(setq dust (Particles (list +mesh_dust) +dust_life) leaf_dust (Particles (list +mesh_dust) +dust_life))
 	(setq sun_blank (shader-strip-picture (.-> (Canvas 1 1 1) (:fill +argb_black) (:swap +swap_write))))
-	(config-load)
 	;the ladders, the CPU's of the effects, the GPU's of the sub-frames,
 	;from where they were left
 	(setq ladder (Details (dec (length cpu_rungs)) +sub_frames_rungs (. *config* :find :cpu_rung) (. *config* :find :gpu_rung)
@@ -2239,16 +2253,11 @@
 	(jobs-order)
 	(setq walking (. *config* :find :walking))
 	(walk-show)
-	;the size it was left at, fitted to the room the screen has, the
-	;smallest too, (view-room)
-	(set-zoom +sizes (ifn (. *config* :find :zoom) 0))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(music-show)
-	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(. *window* :open)
 	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id
@@ -2362,6 +2371,7 @@
 				(next-frame)
 				(defq took (- (pii-time) start))
 				(frame-tick took +pace ladder (elem-get select +select_timer))
+				(if (hold-up?) (setq frames 0 since (pii-time)))
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)) made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
 						clock (n2i (day-clock (. day :at))))

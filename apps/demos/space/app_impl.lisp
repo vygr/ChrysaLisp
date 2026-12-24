@@ -1189,12 +1189,20 @@
 	(scatter *config* :mode mode :zoom zoom :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
 
+(defun making ()
+	; (making) -> (what left)
+	;what the first frame waits for, (hold-on?): the buoys and every kind of
+	;rock at every level; not the missile nor the visitor, that come later
+	(defq left (reduce (lambda (n had) (+ n (length (filter (const nil?) had)))) kinds_had 0))
+	(if buoy_had (list "the rocks" left) (list "the buoys" (inc left))))
+
 (defun next-frame ()
-	;the next frame, if the last is whole. A new canvas goes on show once a
+	;the next frame, if the last is whole, and the first once the rocks
+	;have come. A new canvas goes on show once a
 	;frame of it is whole, before the next is given. When it was given, and
 	;how long this task took over it, are kept, and that eased into the time
 	;it paces by, over +pace_ease frames
-	(unless (. render :busy)
+	(unless (or (. render :busy) (hold-on? (const making)))
 		(defq start (pii-time))
 		(if shown (show-canvas))
 		(new-canvas)
@@ -1225,6 +1233,10 @@
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Space" "Space 1.0"))
+	;the size it was left at, fitted to the room the screen has, the
+	;smallest too, (view-room), and open while the rest is made
+	(config-load)
+	(hold-open "Space" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	(if +bench (setq rock_place (bench-place)))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first sky_files) (second sky_files)))
@@ -1273,7 +1285,6 @@
 	(setq buoys (make-buoys) buoy_axes (map (lambda (&ignore) (doubles +double_0 +double_1 +double_0)) buoys)
 		buoy_wobbles (map (lambda (&ignore) (doubles +double_0 +double_0 +double_0)) buoys)
 		buoy_turns (map (lambda (&ignore) (doubles +double_1 +double_0 +double_0 +double_0)) buoys))
-	(config-load)
 	(setq detail (min 4 (. *config* :find :detail))
 		ladder (Details 4 (+ 1 +sub_frames_rungs) detail (. *config* :find :gpu_rung)))
 	(detail-set)
@@ -1293,18 +1304,12 @@
 	(. (field-physics) :on :ship :rock (const ship-met))
 	(. (field-physics) :on :ship :buoy (const ship-met))
 	(. *mode* :set_selected (find mode '(:auto :mouse)))
-	;the size it was closed at
-	;the size it was left at, or the large of before, fitted to the room
-	;the screen has, the smallest too, (view-room)
-	(set-zoom +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (and (not +bench) (. *config* :find :music)))
 	(if music_on (. music :start))
 	(music-show)
-	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	;the tool tips come to a mailbox of their own
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(. *window* :open)
 	(setq due (+ (pii-time) +timer_rate))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id
@@ -1395,6 +1400,7 @@
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
 				(frame-tick took_avg +pace ladder (elem-get select +select_timer))
+				(if (hold-up?) (setq frames 0 since (pii-time)))
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
 					(unless +bench (detail-fit rate))
