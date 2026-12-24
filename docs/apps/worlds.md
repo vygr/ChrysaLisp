@@ -22,8 +22,12 @@ The two buttons of who plays: it plays by itself, to be watched, or you do.
 The name is the stack's, any name, and the same name is the same stack for
 everybody. The number by it is your experience, how big and how hard a stack
 is, 0 to 4: it goes up by one when you clear all ten by hand, and can be
-turned up or back. Turned back to 0 you are a new player, and are told of
-each thing again. The slider is where the light is.
+turned up or back; a new name typed begins at 0. Turned back to 0 you are a
+new player, and are told of each thing again. The slider is where the light
+is.
+
+Close it and it goes on another time from where the ball was, with the powers
+and the switches you had.
 
 ## Two worlds
 
@@ -37,6 +41,9 @@ two are the same.
 
 * What ends a try, red, and every pad is in one world and does nothing in the
   other. A square pit is in both.
+
+* What is red ends a try if the ball rolls onto it. Come to by a switch it is
+  asleep, and dim, till the ball is off it.
 
 * A pad acts as the ball comes to its middle.
 

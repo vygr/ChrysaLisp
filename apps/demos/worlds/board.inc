@@ -12,6 +12,10 @@
 ; weak wall. One taken is there to be taken again, its uses made up to what
 ; they were, so a use wasted is never lost for good.
 ;
+; What ends a try does so to a ball that rolls onto it. One that is under
+; the ball as it comes to its world by a switch is asleep till the ball is
+; off it, (play-spared?): what is there was not to be seen.
+;
 ; A jump sends the ball to a cell and a world: to the same cell in the other
 ; world, to another cell in the same, or both at once. Sent onto another
 ; jump it stays there, so two may send to each other.
@@ -170,6 +174,12 @@
 	; (play-item on play) -> :nil | item
 	;what is where the ball is, in the world the player is in
 	(and (defq item (elem-get on (first play))) (bits? (elem-get item +item_world) (second play)) item))
+
+(defun play-spared? (on play)
+	; (play-spared? on play) -> :t | :nil
+	;is what is where the ball is, come to by a switch, asleep: what ends a
+	;try
+	(and (defq item (play-item on play)) (<= +trick_deadly_first (first item) +trick_deadly_last)))
 
 (defun play-come (board on play)
 	; (play-come board on play) -> :nil | said

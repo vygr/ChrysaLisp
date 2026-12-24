@@ -33,10 +33,10 @@
 ;what may happen: a power taken, its use begun; a wind, switches filled or
 ;one gone; a jump in the one world, and to the other; the end of a try, by a
 ;trap, an enemy, a gap, or no way left; a gap leapt and landed past, a weak
-;wall gone through; the other world; what is knocked on, wood, steel, a weak
+;wall gone through; the other world; on what would end a try, asleep; what is knocked on, wood, steel, a weak
 ;wall; and the hole, the floor under it and the last of a stack
 (enums +hap 0
-	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch
+	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
 		wood steel weak hole floor cleared))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
@@ -64,6 +64,7 @@
 	("" "" ((thud 0.5 1.5 0.0 0.0 0.35)))
 	("SMASHED" "each use of the weight breaks one wall" ((crunch 0.9 0.8) (thud 0.6 1.3 0.0 0.0 0.5)))
 	("TWO WORLDS" "space or a right click, to go between them" ((phase 0.35 1.0 0.0 0.3 0.45)))
+	("ASLEEP" "roll off it now, it wakes behind you" ())
 	("" "" ((thud 0.7 2.2 0.0 0.0 0.14)))
 	("STEEL" "this wall stands in both worlds" ((ping 0.35 2.6 0.0 0.0 0.3) (thud 0.4 2.8 0.0 0.0 0.1)))
 	("CRACKED" "something heavy would go through this" ((thud 0.5 1.8 0.0 0.0 0.14) (crunch 0.25 1.5)))

@@ -111,6 +111,8 @@
 	;its number, so a level of another that comes late is known, and is it
 	;to be shown once the level that is played has come
 	stack_num 0 waited :nil
+	;the try that was kept, for the first level there is, (. roll :kept)
+	resume '()
 	;the level shown and the one under it, as the ball drops, +level
 	level :nil next_level :nil ahead :nil
 	mode +mode_auto running :t bot :nil
@@ -192,8 +194,8 @@
 	;a try at the level begun: its number, so an answer to the last is
 	;known, and the bot that plays it, if one does
 	(setq try_num (inc try_num) asked "" asking :nil behind +double_0 bot :nil
-		was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil landed :nil)
-	(if (= mode +mode_auto) (setq bot (Bot (board-of level) (try-of level) route))))
+		was_world (. (try-of level) :world) was_fast :nil was_heavy :nil was_aloft :nil landed :nil)
+	(and route (= mode +mode_auto) (setq bot (Bot (board-of level) (try-of level) route))))
 
 (defun fade-to (dark long)
 	; (fade-to dark long)
@@ -213,8 +215,11 @@
 
 (defun config-save ()
 	;the stack and the level come to, the first of the next if it is cleared
-	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 index)
-		:start (if (or (= act +act_cleared) (not level)) -1 (elem-get (board-of level) +board_start)) :by_hand by_hand :mode mode :zoom zoom :learnt learnt
+	;and the one under it if the ball is on its way there, and the try at it
+	(defq falling (= act +act_drop))
+	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 (if falling (inc index) index))
+		:at (if (and level (or (= act +act_play) (= act +act_look) (= act +act_jump))) (. (try-of level) :kept) '())
+		:start (if (or (= act +act_cleared) (not level)) -1 (elem-get (board-of level) (if falling +board_hole +board_start))) :by_hand by_hand :mode mode :zoom zoom :learnt learnt
 		:seen (n2i (* seen_want +double_10)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
 		:gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
@@ -240,7 +245,10 @@
 	; (level-begin [played])
 	;the level that is shown to be played, looked over first unless it was
 	;dropped into, played
-	(try-begin (elem-get (elem-get (elem-get level +level_made) +made_solved) +solved_route))
+	;the bot asks its way from anywhere but the start
+	(defq resumed (. (try-of level) :resume resume))
+	(setq resume '())
+	(try-begin (unless resumed (elem-get (elem-get (elem-get level +level_made) +made_solved) +solved_route)))
 	(act-set (if played +act_play +act_look))
 	(config-save))
 
@@ -255,7 +263,7 @@
 	;the stack of a name, for a player of the grade there is, asked for from
 	;the level index is, that starts at a cell, -1 if it is the first. What
 	;there is stays on show till that level has come, (stack-begin)
-	(setq name called stack (map! (const (lambda ())) '() 0 +board_levels) stack_num (inc stack_num) waited :t)
+	(setq name called stack (map! (const (lambda ())) '() 0 +board_levels) stack_num (inc stack_num) waited :t resume '())
 	(. *name* :set_text name)
 	(level-ask index start))
 
@@ -266,6 +274,21 @@
 		(bind '(i made) (answer-level msg))
 		(elem-set stack i made)
 		(if (< (inc i) +board_levels) (level-ask (inc i) (elem-get (elem-get made +made_board) +board_hole)))))
+
+(defun experience-set (to)
+	; (experience-set to)
+	;the player's experience, and its spinner showing it
+	(setq grade to)
+	(def *experience* :value grade)
+	(.-> *experience* :layout :dirty_all))
+
+(defun stack-typed (typed)
+	; (stack-typed typed)
+	;the stack of a name that was typed: one that is another begins with no
+	;experience, the same one again from its first level as it was
+	(if (nql (rnd-name-key typed) (rnd-name-key name)) (experience-set 0))
+	(setq index 0 by_hand (= mode +mode_manual))
+	(stack-set typed))
 
 (defun stack-begin ()
 	; (stack-begin)
@@ -294,13 +317,6 @@
 	(defq try (try-of level))
 	(if (= (. try :uses chosen) 0)
 		(if (defq other (some (# (if (> (. try :uses %0) 0) %0)) had_powers)) (setq chosen other))))
-
-(defun experience-set (to)
-	; (experience-set to)
-	;the player's experience, and its spinner showing it
-	(setq grade to)
-	(def *experience* :value grade)
-	(.-> *experience* :layout :dirty_all))
 
 (defun side-of ()
 	; (side-of) -> double
@@ -398,6 +414,7 @@
 	(and aloft (not was_aloft) (happened +hap_leap))
 	(and was_aloft (not aloft) (happened +hap_land))
 	(if (. try :blown?) (happened-told +hap_wind))
+	(if (. try :spared?) (happened-told +hap_spared))
 	(when (defq knock (. try :knocked))
 		(happened-told (happen-knock (first knock) (second knock) (side-of))))
 	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft))
@@ -689,7 +706,7 @@
 		(if (/= step (get :value *light*)) (def (. *light* :dirty) :value step))))
 
 (defun config-default ()
-	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :start -1 :by_hand :t :mode +mode_auto :zoom 1
+	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :start -1 :at '() :by_hand :t :mode +mode_auto :zoom 1
 		:seen 0 :learnt 0 :light 620 :music :t :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()
@@ -765,6 +782,7 @@
 	(detail-set)
 	(. *mode* :set_selected mode)
 	(stack-set (. *config* :find :name) (. *config* :find :start))
+	(setq resume (. *config* :find :at))
 	(if music_on (. music :start))
 	(music-show)
 	(run-show)
@@ -794,9 +812,7 @@
 					((= id +event_layout) (set-zoom +sizes zoom))
 					((= id +event_name)
 						(defq typed (get :clear_text *name*))
-						(when (nempty? (rnd-name-key typed))
-							(setq index 0 by_hand (= mode +mode_manual))
-							(stack-set typed)))
+						(if (nempty? (rnd-name-key typed)) (stack-typed typed)))
 					((= id +event_experience)
 						;turned up or back by hand: the stack of that name for it
 						(defq to (get :value *experience*))

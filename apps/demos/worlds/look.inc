@@ -139,16 +139,17 @@
 				(look-add +look_weak m all files pictures)
 				(look-cast +look_weak m)))
 		(get :weaks try))
-	;what is on the floor, in its own world
+	;what is on the floor, in its own world, dim if it is asleep
+	(defq asleep (get :spared try))
 	(each (lambda (item jump)
 			(enum-bind +item item trick cell world way uses to there)
 			(defq here (world_cover world))
 			(when (and (/= trick +trick_gap) (seen here))
 				(bind '(x & z) (roll-at w cell))
 				(defq enemy (= trick +trick_enemy)
-					m (look-model x y z +look_thing (if enemy (* +look_enemy (+ +double_1 (* +double_1/8 (sin (* +double_4 seconds))))) +look_thick)))
+					m (look-model x y z +look_thing (if enemy (* +look_enemy (if (= cell asleep) +double_1 (+ +double_1 (* +double_1/8 (sin (* +double_4 seconds)))))) +look_thick)))
 				(look-add +look_puck m (cat (list (list 'cover here) (list 'sign (n2d trick)) (list 'colour (ifn jump (elem-get *look_colours* trick)))
-						(list 'turn (* +double_hpi (n2d way))) (list 'bright +double_1) (list 'seconds seconds)) lit_in) *look_thing_files* things)
+						(list 'turn (* +double_hpi (n2d way))) (list 'bright (if (= cell asleep) (const (n2d 0.15)) +double_1)) (list 'seconds seconds)) lit_in) *look_thing_files* things)
 				(if enemy (look-cast +look_puck m)))
 			;where a jump goes to, a small one of its colour
 			(when (and jump (/= to cell) (not (elem-get on to)) (seen (defq end (world_cover there))))

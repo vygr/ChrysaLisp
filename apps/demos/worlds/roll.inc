@@ -61,7 +61,9 @@
 	+roll_touch (n2d 0.32) +roll_clear (n2d 0.6)
 	;how much of its most speed a knock takes from it, the least that is one:
 	;more than a tilt does in a step, or a wall it rolls along
-	+roll_knock (n2d 0.12))
+	+roll_knock (n2d 0.12)
+	;what a place is kept in, parts of a cell
+	+roll_kept (n2d 1000))
 
 (defun roll-at (w cell)
 	; (roll-at w cell) -> doubles
@@ -124,7 +126,11 @@
 		;the cell whose thing has been had, till the ball is off it, is it
 		;over a gap, has it come against a wind, and how far off the middle
 		;of its cell it was
-		:had -1 :aloft :nil :slowed :nil :far +double_1
+		:had -1
+		;the cell of what would end the try, had it been rolled onto, and is
+		;asleep till the ball is off it, -1 none
+		:spared -1
+		:aloft :nil :slowed :nil :far +double_1
 		;the hardest knock since it was last asked, (:knocked), and is it in
 		;a wind
 		:knock :nil :blown :nil
@@ -180,6 +186,32 @@
 			(list +trick_speed +trick_heavy) '(:fast :heavy))
 		play)
 
+	(defmethod :kept ()
+		; (. roll :kept) -> (num ...)
+		;the try as numbers, to go on with another time, (:resume): where the
+		;ball is, thousandths of a cell, and the state of play but its cell;
+		;none of it while the ball is over a gap
+		(defq place (get :place this) item (elem-get (get :on this) (. this :cell)))
+		(if (or (get :aloft this) (and item (= (first item) +trick_gap))) '()
+			(cat (list (n2i (* (first place) +roll_kept)) (n2i (* (third place) +roll_kept))) (rest (reduce (const push) (. this :play) (list))))))
+
+	(defmethod :resume (kept)
+		; (. roll :resume kept) -> :nil | :t
+		;gone on with from where one of the same level was, (:kept), :nil and
+		;nothing done if that is none or no place on it. What is under the
+		;ball has been had, or is asleep
+		(bind '(w h &ignore) (get :board this))
+		(when (= (length kept) (inc +play_size))
+			(bind '(x z &ignore) kept)
+			(when (and (< 0 x (* w 1000)) (< 0 z (* h 1000)))
+				(defq place (get :place this))
+				(elem-set place 0 (/ (n2d x) +roll_kept))
+				(elem-set place 2 (/ (n2d z) +roll_kept))
+				(defq cell (. this :cell) play (cat (nums cell) (reduce! (const push) (list kept) (nums) 2 -1)))
+				(set this :play play :had cell :spared (if (play-spared? (get :on this) play) cell -1))
+				(. this :meet)
+				:t)))
+
 	(defmethod :use (trick)
 		; (. roll :use trick) -> :nil | :t
 		;a power begun, one of its uses gone, :nil if there is none or it is
@@ -198,14 +230,19 @@
 			(elem-set play +play_world (logxor (second play) +side_both))
 			(. this :meet)
 			(elem-set play +play_flips (max 0 (dec flips)))
-			(set this :rest +roll_switch :had -1)
+			(set this :rest +roll_switch :had -1 :spared (if (play-spared? (get :on this) (elem-set play +play_cell (. this :cell))) (. this :cell) -1))
 			:t))
 
 	(defmethod :due? ()
 		; (. roll :due?) -> :t | :nil
 		;is there a thing under the ball that it has not had yet
 		(defq cell (. this :cell) item (elem-get (get :on this) cell))
-		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (get :had this) cell) (bits? (elem-get item +item_world) (. this :world))))
+		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
+
+	(defmethod :spared? ()
+		; (. roll :spared?) -> :t | :nil
+		;is the ball on what is asleep
+		(/= (get :spared this) -1))
 
 	(defmethod :meet ()
 		; (. roll :meet)
@@ -307,11 +344,12 @@
 		(if (defq one (. this :weak)) (push said one))
 		(if (defq one (. this :over)) (push said one))
 		(defq cell (. this :cell) far (roll-far place (roll-at w cell)) item (elem-get (get :on this) cell) had (get :had this))
+		(if (/= (get :spared this) cell) (set this :spared -1))
 		(and (/= had -1) (or (/= had cell) (> far +roll_off)) (set this :had -1))
 		;nothing under it is come to while it is in the air
 		(when (and (< far +roll_near) (not (get :aloft this)))
 			(if (= cell (elem-get board +board_hole)) (push said +said_won))
-			(and item (/= (get :had this) cell) (bits? (elem-get item +item_world) (. this :world))
+			(and item (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))
 				;on it, or going away from it again
 				(or (< far +roll_on) (and (< far +roll_pass) (> far (get :far this))))
 				(defq one (. this :have cell)) (push said one)))

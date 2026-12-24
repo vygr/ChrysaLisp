@@ -39,7 +39,7 @@
 (assert-eq "and not in its own" "-" (ws-steps ws_trap :nil +seek_alone))
 (assert-eq "a trap in each, a switch between them" "xEExEE"
 	(ws-steps (ws-board 5 1 0 4 (list (board-item +trick_trap 1 +side_light) (board-item +trick_trap 3 +side_dark)) 0)))
-(assert-eq "none between two side by side" "-"
+(assert-eq "two side by side, by a switch onto the first" "xExEEE"
 	(ws-steps (ws-board 5 1 0 4 (list (board-item +trick_trap 1 +side_light) (board-item +trick_trap 2 +side_dark)) 0)))
 (assert-eq "an enemy is no way through" "-" (ws-steps (ws-board 5 1 0 4 (list (board-item +trick_enemy 2 +side_both)) 0)))
 (assert-eq "but may be dodged" "EEEE" (ws-steps (ws-board 5 1 0 4 (list (board-item +trick_enemy 2 +side_both)) 0) :nil +seek_dodge))
@@ -106,7 +106,8 @@
 				((= step +go_flip)
 					(and counted (= flips 0) (setq wrong "no switch left"))
 					(setq flips (max 0 (dec flips)) world (- +side_both world))
-					(come))
+					;what would end it is asleep to a switch
+					(unless (and (defq item (on-cell cell)) (<= +trick_deadly_first (first item) +trick_deadly_last)) (come)))
 				(:t (defq by (elem-get (list (neg w) 1 w -1) step) wall (elem-get walls (+ (* cell 4) step)) to (+ cell by) item (on-cell to))
 					(cond
 						((= (logand wall world) 0))
@@ -271,3 +272,30 @@
 	(defq out (map (# (happen-knock (const (n2d 0.01)) %0 +double_0)) (list +side_light (bit-mask +side_both +side_steel) (bit-mask +side_both +side_weak))))
 	(happen-end)
 	out))
+
+;a switch forced by a wall, onto a trap not to be seen: asleep till the
+;ball is off it, for the solver as for the ball
+(defq ws_asleep (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 0 (list 2 +go_east +side_dark)))
+(assert-eq "a trap switched onto is rolled off" "ExExEE" (ws-steps ws_asleep))
+(assert-eq "the bot does it" :t (bot-play ws_asleep (first *feels*) (first (board-solve ws_asleep (board-start ws_asleep)))))
+(assert-true "a ball on one is not lost" (not (board-lost? ws_asleep (nums 2 +side_light 0 0 0))))
+(assert-list-eq "stood on it is safe, rolled off and back on it is not" (list :nil :t :nil +said_lost) (progn
+	(defq try (Roll ws_asleep (first *feels*)) go (lambda (n lean) (defq out :nil) (times n (setq out (ifn out (some (# (if (= %0 +said_lost) %0)) (. try :step +roll_dt lean +double_0))))) out))
+	(. try :switch)
+	(until (>= (first (. try :place)) (const (n2d 2.4))) (go 1 +double_1))
+	(nums-scale (. try :vel) +double_0 (. try :vel))
+	(until (. try :ready?) (go 1 +double_0))
+	(. try :switch)
+	(list (go 240 +double_0) (. try :spared?) (progn (until (>= (first (. try :place)) (const (n2d 3.1))) (go 1 +double_1)) (if (. try :spared?) :t)) (go 480 +double_-1))))
+
+;a try kept and gone on with: where the ball was, its world, its powers and
+;switches, a power that was running still to be used
+(assert-list-eq "a try goes on from where it was kept" (list :t :t :nil :nil) (progn
+	(defq board (ws-board 5 1 0 4 (list (board-item +trick_speed 1 +side_light :nil 2)) 3) try (Roll board (first *feels*)) more (Roll board (first *feels*)))
+	(until (>= (first (. try :place)) (const (n2d 2.3))) (. try :step +roll_dt +double_1 +double_0))
+	(. try :use +trick_speed)
+	(. try :switch)
+	(defq kept (. try :kept))
+	(. more :resume kept)
+	(list (eql (str (. more :play)) (str (nums 2 +side_dark 2 0 2))) (< (roll-far (. more :place) (. try :place)) (const (n2d 0.002)))
+		(. (Roll board (first *feels*)) :resume '()) (. (Roll board (first *feels*)) :resume '(99000 500 1 0 0 0)))))

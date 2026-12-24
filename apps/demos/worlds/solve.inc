@@ -74,6 +74,12 @@
 	(unless (eql said +said_lost)
 		(solve-state play (if (eql said +said_jumped) +go_flip way))))
 
+(defun solve-switched (play way)
+	; (solve-switched play way) -> :nil | num
+	;as (solve-arrive), of a ball there already as its world came, or as it
+	;is asked of: not ended by what is under it
+	(if (play-spared? on play) (solve-state play way) (solve-arrive play way)))
+
 (defun solve-spend (play i)
 	; (solve-spend play i) -> play
 	;another with a use of a power gone, the one a state has there
@@ -105,7 +111,7 @@
 	(defq flips (elem-get play +play_flips))
 	(when (or (= most 1) (> flips 0))
 		(setq play (elem-set (cat play) +play_flips (max 0 (dec flips))))
-		(solve-arrive (elem-set play +play_world (logxor (second play) +side_both)) going)))
+		(solve-switched (elem-set play +play_world (logxor (second play) +side_both)) going)))
 
 (defun solve-to (next step)
 	; (solve-to next step)
@@ -168,7 +174,7 @@
 		;the states in the order come to, each step from one to another, and
 		;those that end in the hole
 		order (nums) froms (nums) tos (nums) ends (nums)
-		state (solve-arrive (cat (nums) play) +go_flip) i 0)
+		state (solve-switched (cat (nums) play) +go_flip) i 0)
 	(when state
 		(push order state)
 		(elem-set came state state))
