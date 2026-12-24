@@ -9,6 +9,9 @@ recording: all were made for this tree, and are as free as the rest of it.
 	3907, that ring for as long as a fifth; brick five, up to 5200, gone in a
 	hundredth.
 
+*	`china.wav`: enamel, made as those were, five pitches from 780 to 5630,
+	the third the longest, a sixteenth of a second.
+
 *	`leaves.wav`: into a hedge, noise about 3300 and 6200 a second that
 	flutters as it dies, seven twigs in it, and hardly a thud.
 

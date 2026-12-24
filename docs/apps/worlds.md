@@ -8,8 +8,8 @@ other world, and then the view goes back to the ball.
 
 For a new player, experience 0, the first level is a wooden box and no more.
 Any other may be the steel drawer of a tool chest, worn and gone to rust, a
-garden of gravel and clipped hedges, or a yard of brick, and more often than
-not its two worlds are not of the one stuff: wood in the light and steel in the
+garden of gravel and clipped hedges, a yard of brick, or a kitchen floor of
+black and white tiles, and more often than not its two worlds are not of the one stuff: wood in the light and steel in the
 dark, or any other two. The ball sounds as what it is rolling on, and as what
 it knocks against.
 
@@ -113,7 +113,7 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | `bot.inc` | what plays when no one does, with a player's controls and no more |
 | `asked.inc`, `child.lisp` | levels made and boards solved by two children, so the play never waits |
 | `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
-| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader` | what every look shares, the wooden box, the tool drawer, the garden and the yard |
+| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard and the kitchen |
 | `happen.inc` | what is heard, and said the first time, of each thing that happens |
 | `app_impl.lisp` | the app |
 

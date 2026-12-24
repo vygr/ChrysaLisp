@@ -13,6 +13,10 @@
 	as that was, three seconds with no seam: a rumble, and a clack for each
 	of 24 joints gone over, not quite evenly.
 
+*	`tile.wav`: and on glazed tiles, for Worlds' kitchen, made so too: a
+	thinner sound, and a light tick, up to 5200 a second, at each of 42
+	joints, close together and even.
+
 *	`gravel.wav`: the same ball on gravel, for Worlds' garden, three seconds
 	with no seam, made of pieces of `../impacts/crunch_1.wav` to
 	`crunch_7.wav`, rock on rock, "Impacts 01" by aglinder (Freesound), via
