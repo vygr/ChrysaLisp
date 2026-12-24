@@ -46,33 +46,6 @@
 	(.-> (Canvas w h 1 +canvas_flag_free)
 		(:set_flags +view_flag_opaque +view_flag_opaque)))
 
-(defun set-size (wanted)
-	; (set-size wanted)
-	;the window the size of the frame wanted, now; the canvas of it is made
-	;when the next frame is given, (new-canvas). No bigger than the screen
-	;has room for with the window's title and toolbars, its shape kept,
-	;(view-room); its border and shadow may be off the screen
-	(bind '(w h) wanted)
-	(defq edge (+ (abs (get :border *window*)) (get :shadow *window*)))
-	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
-	(bind '(& wh) (. *window* :want_size))
-	(bind '(w h) (view-room w h 0 (- wh h edge edge)))
-	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
-	(bind '(x y) (. *window* :get_pos))
-	(bind '(& wh) (. *window* :want_size))
-	(bind '(x y ww wh) (view-fit x y (+ w edge edge) wh edge))
-	(. *window* :change_dirty x y ww wh)
-	(. (ifn shown *canvas*) :change 0 0 w h)
-	(. *window* :layout)
-	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
-
-(defun set-zoom (sizes at)
-	; (set-zoom sizes at)
-	;the view the size of sizes, ((w h) ...), at, a size up or down, none
-	;past the ends
-	(setq zoom (max 0 (min (dec (length sizes)) at)))
-	(set-size (elem-get sizes zoom)))
-
 (defun new-canvas ()
 	; (new-canvas)
 	;a canvas of the size wanted, if that is not the size there is, not on
@@ -152,7 +125,7 @@
 	; (hold-start again)
 	;the window's own of a hold, what (hold-on?) goes by: when it was first
 	;asked, how many were left and since when
-	(def *window* :hold_again again :hold_from :nil :hold_left :nil :hold_at 0))
+	(def *window* :hold_again again :hold_from :nil :hold_left :nil :hold_at 0 :hold_what :nil :hold_doing :nil))
 
 (defun hold-canvas ()
 	; (hold-canvas) -> canvas
@@ -168,8 +141,10 @@
 	;what is being made, or doing, "fetching" say, and to wait under that
 	;if what is not :nil, in as many lines as its width wants,
 	;(hold-lines), and the GUI let show it. All of it is drawn each time,
-	;the stars the same ones, the name their seed
+	;the stars the same ones, the name their seed. What was said is the
+	;window's, for (hold-resize)
 	(bind '(w h) size)
+	(def *window* :hold_what what :hold_doing doing)
 	(. *canvas* :fill +argb_black)
 	(stars-view *canvas* w h (rnd-name-seed (defq name (get :hold_name *canvas*))))
 	;room between the two for the tail of a p or a g
@@ -183,6 +158,50 @@
 		(hold-line font "please wait" y +argb_grey8))
 	(. *canvas* :swap +swap_write)
 	(task-sleep +hold_shown))
+
+(defun hold-resize ()
+	; (hold-resize)
+	;the size wanted is another, (set-size), and the app's name is up: a
+	;canvas of that size on show in place of the one it is on, the
+	;render's from then on, what that said drawn on it, up as long as that
+	;has been. Nothing if a frame of the render's is on show, or a canvas
+	;waits to be
+	(when (and (not shown) (getf *canvas* +canvas_pixmap 0) (notevery (const =) want size))
+		(defq said (get :said_at *canvas*) opened (get :opened_at *canvas*))
+		(setq shown *canvas* size want *canvas* (hold-canvas))
+		(def *canvas* :said_at said :opened_at opened)
+		(. render :canvas *canvas*)
+		(show-canvas)
+		(hold-show (get :hold_what *window*) (get :hold_doing *window*))))
+
+(defun set-size (wanted)
+	; (set-size wanted)
+	;the window the size of the frame wanted, now; the canvas of it is made
+	;when the next frame is given, (new-canvas). No bigger than the screen
+	;has room for with the window's title and toolbars, its shape kept,
+	;(view-room); its border and shadow may be off the screen. The app's
+	;name, if it is up, is drawn again to fit it, (hold-resize)
+	(bind '(w h) wanted)
+	(defq edge (+ (abs (get :border *window*)) (get :shadow *window*)))
+	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
+	(bind '(& wh) (. *window* :want_size))
+	(bind '(w h) (view-room w h 0 (- wh h edge edge)))
+	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
+	(bind '(x y) (. *window* :get_pos))
+	(bind '(& wh) (. *window* :want_size))
+	(bind '(x y ww wh) (view-fit x y (+ w edge edge) wh edge))
+	(. *window* :change_dirty x y ww wh)
+	(. (ifn shown *canvas*) :change 0 0 w h)
+	(. *window* :layout)
+	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h)))
+	(hold-resize))
+
+(defun set-zoom (sizes at)
+	; (set-zoom sizes at)
+	;the view the size of sizes, ((w h) ...), at, a size up or down, none
+	;past the ends
+	(setq zoom (max 0 (min (dec (length sizes)) at)))
+	(set-size (elem-get sizes zoom)))
 
 (defun hold-say (what &optional doing)
 	; (hold-say what [doing])
@@ -321,6 +340,6 @@
 
 ;module
 (export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
-	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-up? hold-fold hold-lines hold-start hold-canvas hold-show hold-say hold-open hold-again hold-done hold-on?
+	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-up? hold-fold hold-lines hold-start hold-canvas hold-show hold-resize hold-say hold-open hold-again hold-done hold-on?
 	frame-pace frame-due? frame-tick view-stick music-show music-flip))
 (env-pop)

@@ -2706,7 +2706,9 @@ goes round, and stock shapes.
 		app's name and who it is by over stars, a second and a half at the
 		least, and what is being made; and again, `(hold-again)`, running,
 		in place of its last frame, if there is more to make. What is said
-		is broken into lines if the window is narrower, at its commas first
+		is broken into lines if the window is narrower, at its commas first.
+		The size changed while the name is up, `(set-size)`, `(set-zoom)`,
+		has it all drawn again to fit, `(hold-resize)`
 
 	*	`(hold-on? to_make) -> :t | :nil`, `(hold-up?) -> :t | :nil`: for an app
 		whose farm makes what it draws, its loop running: asked by its

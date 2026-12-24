@@ -7908,6 +7908,18 @@ there is something to see at once: its canvas has a pixmap for
 of this canvas
 ```
 
+### hold-resize
+
+```code
+(hold-resize)
+
+the size wanted is another, (set-size), and the app's name is up: a
+canvas of that size on show in place of the one it is on, the
+render's from then on, what that said drawn on it, up as long as that
+has been. Nothing if a frame of the render's is on show, or a canvas
+waits to be
+```
+
 ### hold-say
 
 ```code
@@ -7931,7 +7943,8 @@ the app's name on the view, over stars, who it is by under it, and
 what is being made, or doing, "fetching" say, and to wait under that
 if what is not :nil, in as many lines as its width wants,
 (hold-lines), and the GUI let show it. All of it is drawn each time,
-the stars the same ones, the name their seed
+the stars the same ones, the name their seed. What was said is the
+window's, for (hold-resize)
 ```
 
 ### hold-start
@@ -16737,7 +16750,8 @@ no owner of its own, to be closed, told of a theme or a new size
 the window the size of the frame wanted, now; the canvas of it is made
 when the next frame is given, (new-canvas). No bigger than the screen
 has room for with the window's title and toolbars, its shape kept,
-(view-room); its border and shadow may be off the screen
+(view-room); its border and shadow may be off the screen. The app's
+name, if it is up, is drawn again to fit it, (hold-resize)
 ```
 
 ### set-zoom
