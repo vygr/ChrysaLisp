@@ -15,6 +15,10 @@
 
 (import "././math/vector.inc")
 
+;a path's frame, (path-frames)
+(enums +spine 0
+	(enum origins acrosses unders ways ups banks half alongs n loop))
+
 ;module
 (env-push)
 
@@ -49,7 +53,7 @@
 
 (defun path-n (spine)
 	; (path-n spine) -> num
-	(elem-get spine 8))
+	(elem-get spine +spine_n))
 
 (defun path-index (spine i)
 	; (path-index spine i) -> num
@@ -61,16 +65,16 @@
 	; (path-lift spine i d) -> double
 	;how far the bank at sample i lifts a place d across, as far as half
 	;across and level past that, (path-at)
-	(defq half (elem-get spine 6))
-	(* (elem-get (elem-get spine 5) (path-index spine i)) (max (neg half) (min half d))))
+	(defq half (elem-get spine +spine_half))
+	(* (elem-get (elem-get spine +spine_banks) (path-index spine i)) (max (neg half) (min half d))))
 
 (defun path-level (spine i d rise)
 	; (path-level spine i d rise) -> (p up)
 	;the place at sample i, d across, rise over its origin against its way
 	;under, not banked, and its up
-	(defq k (path-index spine i) o (elem-get (first spine) k))
-	(list (nums-add o (nums-add (nums-scale (elem-get (second spine) k) d) (nums-scale (elem-get (third spine) k) (neg rise))))
-		(elem-get (elem-get spine 4) k)))
+	(defq k (path-index spine i) o (elem-get (elem-get spine +spine_origins) k))
+	(list (nums-add o (nums-add (nums-scale (elem-get (elem-get spine +spine_acrosses) k) d) (nums-scale (elem-get (elem-get spine +spine_unders) k) (neg rise))))
+		(elem-get (elem-get spine +spine_ups) k)))
 
 (defun path-at (spine i d drop)
 	; (path-at spine i d drop) -> (p up)
@@ -81,19 +85,19 @@
 (defun path-way (spine i)
 	; (path-way spine i) -> doubles
 	;the way along at sample i, of length 1
-	(elem-get (elem-get spine 3) (path-index spine i)))
+	(elem-get (elem-get spine +spine_ways) (path-index spine i)))
 
 (defun path-out (spine i side)
 	; (path-out spine i side) -> doubles
 	;the way across at sample i, side 1, or back, -1, of length 1
-	(nums-scale (elem-get (second spine) (path-index spine i)) (n2d side)))
+	(nums-scale (elem-get (elem-get spine +spine_acrosses) (path-index spine i)) (n2d side)))
 
 (defun path-along (spine i t)
 	; (path-along spine i t) -> double
 	;how far along the path sample i is, and t of the way on to the next,
 	;each lap of a loop round it further
-	(defq alongs (elem-get spine 7) n (path-n spine)
-		at (lambda (i) (defq k (path-index spine i)) (+ (elem-get alongs k) (* (n2d (/ (- i k) n)) (elem-get spine 9))))
+	(defq alongs (elem-get spine +spine_alongs) n (path-n spine)
+		at (lambda (i) (defq k (path-index spine i)) (+ (elem-get alongs k) (* (n2d (/ (- i k) n)) (elem-get spine +spine_loop))))
 		a (at i))
 	(if (= t +double_0) a (+ a (* t (- (at (inc i)) a)))))
 

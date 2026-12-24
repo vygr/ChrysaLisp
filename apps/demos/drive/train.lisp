@@ -128,7 +128,7 @@
 	; (hp-description hp) -> description
 	;the network of a driver, a hidden layer each of its widths, then the
 	;outputs of a brain, +race_outs, of no activation, its heads' own
-	(bind '(& widths act &ignore) hp)
+	(bind '(depth widths act &ignore) hp)
 	(cat (list (list :input +sight_size)) (map (# (list :dense %0 act)) widths)
 		`((:dense ,+race_outs :none) (:loss :mse))))
 
@@ -159,7 +159,7 @@
 	; (train-order seed n) -> (i ...)
 	;0 to n, in an order of a seed
 	(defq picks (rnd-picks seed n))
-	(sort (map! (const !) '() 0 n) (lambda (a b) (if (< (elem-get picks a) (elem-get picks b)) -1 1))))
+	(sort (map! (const !) '() 0 n) (# (if (< (elem-get picks %0) (elem-get picks %1)) -1 1))))
 
 (defun train-seats (c seed n)
 	; (train-seats c seed n) -> seats
@@ -177,9 +177,9 @@
 
 (defun train-entries (cands &optional spreads)
 	; (train-entries cands [spreads]) -> (entry ...)
-	;each driver as it is kept, (id hp description kind params learnt gain
-	;argb), argb its colour, and with spreads the logs of its spreads after,
-	;the training's own, which the roster's entries have not
+	;each driver as it is kept, a +entry, lib/race/records.inc, and with
+	;spreads the logs of its spreads, the training's own, as its more,
+	;which the roster's entries have not
 	(map (lambda ((hp model params id n gain argb logs))
 			(defq entry (list id hp (nn-description model) (nn-kind model) params n gain argb))
 			(if spreads (push entry logs) entry))
@@ -187,8 +187,8 @@
 
 (defun train-keep (step round next cands)
 	; (train-keep step round next cands)
-	;the training's own state kept, its working file, (step round next
-	;drivers history published): every driver, (train-entries), the history
+	;the training's own state kept, its working file, a +training,
+	;lib/race/records.inc: every driver, (train-entries), the history
 	;*train_history*, (train-log), and the drivers last published; what the
 	;farm's races seat from then, the drivers then the published, (file
 	;step round keeps), keeps how many times it has been kept, so each is
@@ -297,7 +297,7 @@
 	; (train-nets cands)
 	;every driver's network said, :nets, only the last kept for one that
 	;comes to watch
-	(watch-say *train_watch* (list :nets (map (lambda ((& model params id &ignore)) (list id (nn-description model) (nn-kind model) params)) cands))))
+	(watch-say *train_watch* (list :nets (map (lambda (driver) (enum-bind +driver driver model params id) (list id (nn-description model) (nn-kind model) params)) cands))))
 
 (defun train-step (cands step)
 	; (train-step cands step)
@@ -307,7 +307,8 @@
 	;circuits, the step's; its network and spreads as it ended, and its
 	;races said as times
 	(defq jobs (list) seed (inc (* step 1000)) n (length cands) touch (n2i (* +trial_touch +train_milli)))
-	(each (lambda ((& model params & learnt & & spreads))
+	(each (lambda (driver)
+			(enum-bind +driver driver model params learnt spreads)
 			(push jobs (train-job (list (!)) seed +train_laps (train-seats (!) (+ seed (!)) n)
 				(list model params spreads +train_races (learn-rate (* learnt +train_races +train_laps))))))
 		cands)
@@ -317,14 +318,14 @@
 	(setq *train_ids* :nil)
 	(unless *train_stop*
 		(each (lambda (driver)
-				(bind '(& results & learnt) (. answers :find (str (list (!)))))
+				(bind '(score results recording learnt) (. answers :find (str (list (!)))))
 				(bind '(params spreads &ignore) learnt)
 				(elem-set driver +driver_params params)
 				(elem-set driver +driver_spreads spreads)
 				;its races as times, ms, the less the better, a touch +trial_touch
 				;more, and its mean place, 1000ths
 				(defq times (map (lambda ((t touches &ignore)) (+ t (* touches touch))) results)
-					place (/ (* (reduce (lambda (s (& & p)) (+ s p)) results 0) 1000) (max 1 (length results))))
+					place (/ (* (reduce (lambda (s (t touches p)) (+ s p)) results 0) 1000) (max 1 (length results))))
 				(train-log (list :step (elem-get driver +driver_id) step
 					(/ (reduce (const +) times 0) (max 1 (length times)))
 					(reduce (const min) times (first times)) (reduce (const max) times (first times))
@@ -365,7 +366,7 @@
 		(each (lambda (circuit)
 				(defq times (map (# (n2d (first (first (second (. answers :find (str %0))))))) circuit)
 					mean (/ (reduce (const +) times +double_0) (n2d n)))
-				(setq gains (map (lambda (g t) (+ g (- mean t))) gains times)))
+				(setq gains (map (# (+ %0 (- mean %1))) gains times)))
 			keys)
 		(each (lambda ((key seats))
 				(defq scores (map (lambda ((t touches &ignore)) (+ (n2d t) (* (n2d touches) +trial_touch +train_milli)))
@@ -386,7 +387,7 @@
 	;of it if it has too few; one of an older kind, all one width, so many
 	;of it, and what more it held passed over
 	(bind '(depth width act &ignore) hp)
-	(bind '(least_depth most_depth & least_width most_width) +train_shapes)
+	(bind '(least_depth most_depth width_step least_width most_width) +train_shapes)
 	(defq widths (map (# (max least_width (min most_width %0))) (if (list? width) width (fill (list) depth width))))
 	(setq widths (slice widths 0 (min most_depth (length widths))))
 	(while (< (length widths) least_depth) (push widths (last widths)))
@@ -402,7 +403,7 @@
 	; (train-roulette drivers weights total r) -> driver
 	;a driver picked by roulette, its chance its weight of the total, r 0 to 1
 	(defq at (* r (n2d total)) out (first drivers))
-	(some (lambda (d w) (if (< (setq at (- at (n2d w))) +double_0) (setq out d))) drivers weights)
+	(some (# (if (< (setq at (- at (n2d %1))) +double_0) (setq out %0))) drivers weights)
 	out)
 
 (defun driver-make (hp params id learnt gain argb &optional spreads)
@@ -424,13 +425,14 @@
 	;of the time its shape changed a step, (nn-reshape), what it has learnt
 	;kept as far as its shape lets; its colour argb; and the parent's id
 	(bind '(r0 r1) (rnd-picks seed 2))
-	(bind '(hp model params parent_id learnt & & spreads) (train-roulette parents weights total r0))
+	(defq parent (train-roulette parents weights total r0))
+	(enum-bind +driver parent hp model params learnt spreads)
 	(bind '(description params) (if (< r1 +train_reshape)
 		(nn-reshape model params (+ seed 200) +train_shapes)
 		(list (nn-description model) (cat params))))
 	(defq widths (map! (const second) (list description) 1 (- (length description) 2)))
 	(list (driver-make (list (length widths) widths (third hp)) params id learnt 0 argb (cat spreads))
-		parent_id))
+		(elem-get parent +driver_id)))
 
 (defun train-argb (i)
 	; (train-argb i) -> argb
@@ -441,7 +443,7 @@
 	; (train-argb-least cands) -> argb
 	;the car's colour fewest of the drivers have, the first of those, so no
 	;colour is had by more than its share
-	(defq counts (map (lambda (argb) (reduce (lambda (n d) (if (= (elem-get d +driver_argb) argb) (inc n) n)) cands 0))
+	(defq counts (map (lambda (argb) (reduce (# (if (= (elem-get %1 +driver_argb) argb) (inc %0) %0)) cands 0))
 			+livery_argbs)
 		least (reduce (const min) counts (first counts)))
 	(elem-get +livery_argbs (find least counts)))
@@ -454,7 +456,7 @@
 	(defq share (/ (+ (length cands) (dec (length +livery_argbs))) (length +livery_argbs)) kept (list))
 	(each (lambda (driver)
 			(defq argb (elem-get driver +driver_argb))
-			(if (>= (reduce (lambda (n d) (if (= (elem-get d +driver_argb) argb) (inc n) n)) kept 0) share)
+			(if (>= (reduce (# (if (= (elem-get %1 +driver_argb) argb) (inc %0) %0)) kept 0) share)
 				(elem-set driver +driver_argb (train-argb-least kept)))
 			(push kept driver))
 		cands)
@@ -471,13 +473,13 @@
 		trained (file-stream *train_trained*)
 		published (if (defq f (ifn trained (file-stream *train_drivers*))) (tree-load f))
 		kept (cond
-			((and (list? work) (= (length work) 6))
-				(setq *train_published* (elem-get work 5))
+			((and (list? work) (= (length work) +training_size))
+				(setq *train_published* (elem-get work +training_published))
 				work)
-			((and (list? published) (= (length published) 5))
-				(setq *train_published* (slice (elem-get published 3) 0 (min +trial_cars (length (elem-get published 3)))))
-				(list (if trained (first published) 0) (if trained (second published) 0) (third published)
-					(elem-get published 3) (list)))))
+			((and (list? published) (= (length published) +roster_size))
+				(setq *train_published* (slice (elem-get published +roster_drivers) 0 (min +trial_cars (length (elem-get published +roster_drivers)))))
+				(list (if trained (elem-get published +roster_step) 0) (if trained (elem-get published +roster_round) 0)
+					(elem-get published +roster_next) (elem-get published +roster_drivers) (list)))))
 	(cond
 		(kept
 			(bind '(step round next drivers history &ignore) kept)
@@ -486,9 +488,9 @@
 				;colours its place's colour, its spreads the training's own, an
 				;entry of the roster's who it came from there instead
 				(map (lambda (entry)
-						(bind '(id hp & & params learnt gain &ignore) entry)
-						(driver-make hp params id learnt gain (if (> (length entry) 7) (elem-get entry 7) (train-argb (!)))
-							(and (> (length entry) 8) (doubles? (defq logs (elem-get entry 8))) logs)))
+						(enum-bind +entry entry id hp params learnt gain)
+						(driver-make hp params id learnt gain (if (> (length entry) +entry_argb) (elem-get entry +entry_argb) (train-argb (!)))
+							(and (> (length entry) +entry_more) (doubles? (defq logs (elem-get entry +entry_more))) logs)))
 					drivers)
 				;of the things logged, older kinds of history passed over
 				(filter (lambda (thing) (and (list? thing) (find (first thing) +train_logged))) history)))
@@ -554,19 +556,19 @@
 	;new drivers logged as they join, the population's first too, so the
 	;history has each driver from its start
 	(if (empty? history)
-		(each (lambda ((hp model & id & & argb &ignore)) (push *train_history* (list :join id hp (nn-description model) -1 argb)))
+		(each (lambda (driver) (enum-bind +driver driver hp model id argb) (push *train_history* (list :join id hp (nn-description model) -1 argb)))
 			cands))
 	;grown to the population, drivers new to it of the shapes in turn
 	(while (< (length cands) *train_population*)
 		(defq grown (driver-make (elem-get *train_candidates* (% (length cands) (length *train_candidates*))) :nil next
 			0 0 (train-argb-least cands)))
 		(push cands grown)
-		(push *train_history* (list :join next (first grown) (nn-description (second grown)) -1 (elem-get grown +driver_argb)))
+		(push *train_history* (list :join next (elem-get grown +driver_hp) (nn-description (elem-get grown +driver_model)) -1 (elem-get grown +driver_argb)))
 		(setq next (inc next)))
 	;no colour had by more than its share, a training begun from drivers
 	;published and grown with more
 	(train-argbs-shared cands)
-	(watch-say *train_watch* (list :start +train_name (map (lambda ((hp model & id n & argb &ignore)) (list hp (nn-description model) argb n id)) cands)
+	(watch-say *train_watch* (list :start +train_name (map (lambda (driver) (enum-bind +driver driver hp model id learnt argb) (list hp (nn-description model) argb learnt id)) cands)
 		;what its numbers are: the times of :step and :trial, the gains of
 		;:measure, so many to a second, and which way is better
 		'(:units "s" :scale 1000 :step :low :measure :high)))
@@ -601,15 +603,15 @@
 		(unless *train_stop*
 			(train-keep step round next cands)
 			(if (defq gains (train-measure cands round))
-				(each (lambda (driver gain) (elem-set driver +driver_gain (n2i gain))) cands gains)))
+				(each (# (elem-set %0 +driver_gain (n2i %1))) cands gains)))
 		;stopped, what is kept is as they learnt, not yet measured
 		(unless *train_stop*
 			(each (# (elem-set %0 +driver_learnt (+ (elem-get %0 +driver_learnt) *train_steps*))) cands)
-			(train-log (list :measure step (map (lambda ((& & & id & gain &ignore)) (list id gain)) cands)))
+			(train-log (list :measure step (map (# (list (elem-get %0 +driver_id) (elem-get %0 +driver_gain))) cands)))
 			;best first
-			(setq cands (sort cands (lambda (a b) (if (> (elem-get a +driver_gain) (elem-get b +driver_gain)) -1 1))))
-			(bind '(& best_model best_params best_id &ignore) (first cands))
-			(watch-say *train_watch* (list :best best_id (nn-description best_model) best_params))
+			(setq cands (sort cands (# (if (> (elem-get %0 +driver_gain) (elem-get %1 +driver_gain)) -1 1))))
+			(enum-bind +driver (first cands) model params id)
+			(watch-say *train_watch* (list :best id (nn-description model) params))
 			;the best a grid's worth tested against those published, kept so
 			;first that the farm seats them, best first; published if they are
 			;quicker, or if none are yet
@@ -627,7 +629,7 @@
 			;parents picked of all of them by roulette, as their fitness weighs
 			;them, each child
 			;the colour of the one whose place it takes
-			(setq cands (sort cands (lambda (a b) (if (> (train-fit a) (train-fit b)) -1 1))))
+			(setq cands (sort cands (# (if (> (train-fit %0) (train-fit %1)) -1 1))))
 			(defq fits (map (const train-fit) cands) floor (reduce (const min) fits (first fits))
 				weights (map (# (+ (- %0 floor) +train_roulette_least)) fits)
 				total (reduce (const +) weights 0) parents (cat cands))
@@ -636,7 +638,7 @@
 					(bind '(child parent_id) (train-child parents weights total seed next (elem-get worst +driver_argb)))
 					(train-log (list :drop (elem-get worst +driver_id)))
 					(elem-set cands k child)
-					(train-log (list :join next (first child) (nn-description (second child))
+					(train-log (list :join next (elem-get child +driver_hp) (nn-description (elem-get child +driver_model))
 						parent_id (elem-get child +driver_argb)))
 					(setq next (inc next)))
 				'() (min +train_elite (length cands)) (length cands))

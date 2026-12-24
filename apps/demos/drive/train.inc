@@ -20,6 +20,13 @@
 (import "lib/text/dictionary.inc")
 (import "lib/math/random.inc")
 
+;what a learner's car has not yet been told it earned, (learn-earned):
+;where it was, its place and its touches as it was last told; its steps
+;past the road's edge since, what its laps ended earned, and its steps
+;held against the kerb's outside
+(enums +owed 0
+	(enum s place touch past laps off))
+
 (defq
 	;the seats of a race, the grid; how fast a car breathes; a step of the
 	;race, seconds; what a touch costs, seconds
@@ -158,14 +165,14 @@
 			(ifn home (+ time (/ (- finish (elem-get car +car_s)) +trial_slowest)) home))
 		cars homes))
 	(map (lambda (car t)
-			(list t (elem-get car +car_touch) (inc (reduce (lambda (n u) (if (< u t) (inc n) n)) times 0))))
+			(list t (elem-get car +car_touch) (inc (reduce (# (if (< %1 t) (inc %0) %0)) times 0))))
 		cars times))
 
 (defun trial-place (cars car)
 	; (trial-place cars car) -> place
 	;a car's place, 1 and one more for each car further round
 	(defq s (elem-get car +car_s))
-	(inc (reduce (lambda (n o) (if (> (elem-get o +car_s) s) (inc n) n)) cars 0)))
+	(inc (reduce (# (if (> (elem-get %1 +car_s) s) (inc %0) %0)) cars 0)))
 
 (defun learn-earned (cars me was)
 	; (learn-earned cars me was) -> double
@@ -175,14 +182,15 @@
 	;+learn_limits of the share of its steps past the road's edge and
 	;+learn_off of those held against the kerb's outside, and what its laps
 	;ended since earned, (learn-lap)
-	(bind '(was_s was_place was_touch past laps off) was)
+	(enum-bind +owed was s place touch past laps off)
+	(defq was_s s was_place place was_touch touch)
 	(defq s (elem-get me +car_s) place (trial-place cars me) touch (elem-get me +car_touch))
-	(elem-set was 0 s)
-	(elem-set was 1 place)
-	(elem-set was 2 touch)
-	(elem-set was 3 0)
-	(elem-set was 4 +double_0)
-	(elem-set was 5 0)
+	(elem-set was +owed_s s)
+	(elem-set was +owed_place place)
+	(elem-set was +owed_touch touch)
+	(elem-set was +owed_past 0)
+	(elem-set was +owed_laps +double_0)
+	(elem-set was +owed_off 0)
 	(- (+ (/ (- s was_s) +learn_metres) (* +learn_place (n2d (- was_place place))) laps)
 		(* +learn_touch (n2d (- touch was_touch))) +learn_tick
 		(/ (+ (* +learn_limits (n2d past)) (* +learn_off (n2d off))) (n2d +learn_hold))))
@@ -191,7 +199,7 @@
 	; (learn-lap cars me was lap)
 	;a learner's car across the line at the end of lap: +learn_lap times
 	;lap, all of it first across, none last, owed with what it earns next
-	(elem-set was 4 (+ (elem-get was 4) (/ (* +learn_lap (n2d lap) (n2d (- (length cars) (trial-place cars me))))
+	(elem-set was +owed_laps (+ (elem-get was +owed_laps) (/ (* +learn_lap (n2d lap) (n2d (- (length cars) (trial-place cars me))))
 		(n2d (max 1 (dec (length cars))))))))
 
 (defun trial-learn (seed brains laps at agent)
@@ -232,8 +240,8 @@
 						(elem-set outs (!) :t)
 						(unless (eql car me) (trial-out race car)))))
 			cars stills outs)
-		(if (> (abs (elem-get me +car_across)) edge) (elem-set was 3 (inc (elem-get was 3))))
-		(if (>= (abs (elem-get me +car_across)) (+ edge +kerb_wide)) (elem-set was 5 (inc (elem-get was 5))))
+		(if (> (abs (elem-get me +car_across)) edge) (elem-set was +owed_past (inc (elem-get was +owed_past))))
+		(if (>= (abs (elem-get me +car_across)) (+ edge +kerb_wide)) (elem-set was +owed_off (inc (elem-get was +owed_off))))
 		(when (>= (elem-get me +car_s) line)
 			(learn-lap cars me was lap)
 			(setq lap (inc lap) line (+ line lap_length)))

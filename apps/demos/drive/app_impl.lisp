@@ -48,6 +48,21 @@
 (enums +event +event_size
 	(enum name prev music next day ride mode))
 
+;a chunk known: :out while a child makes it, :mesh once it is the
+;render's; its mesh's number, its kind, level and place, its box, its
+;bytes, and which kinds of tree it has, their meshes the numbers after
+;its own, :nil none
+(enums +chunk_held 0
+	(enum state id kind level x z box bytes trees))
+;a sound played from a place, (spot-play): its voice, how loud it is
+;there and how loud it was last heard, its kind, and when it ends
+(enums +spot 0
+	(enum voice at loud heard kind ends))
+;a crowd: the sample of its stand's first end, where it is, the share of
+;the longest stand it is, and is it to cheer as the car comes to it
+(enums +stand_crowd 0
+	(enum i at share armed))
+
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
 (enums +select 0
@@ -272,10 +287,8 @@
 	;it the ride is; and where round the first the ride was when the app
 	;closed, and was it held, to be there again as it comes
 	circuit :nil seed 0 ride +double_0 ride_was -1 riding_was :t
-	;the chunks known, by key: (state mid kind level x z box bytes trees),
-	;its trees' mesh the number after its own, :t if it has trees; state
-	;:out while a child makes it, :mesh once it is the render's; the
-	;keys of those asked by their mesh numbers; the bytes of the meshes
+	;the chunks known, by key, each a +chunk_held; the keys of those
+	;asked by their mesh numbers; the bytes of the meshes
 	chunks (Fmap 101) outs (Fmap 101) mesh_bytes 0
 	;the eye, its ways, and the view's sides
 	eye (doubles +double_0 +double_0 +double_0) forward (doubles +double_0 +double_0 +double_1)
@@ -424,7 +437,7 @@
 
 (defun argb (rgb)
 	; (argb rgb) -> argb
-	(+ 0xff000000 (reduce (lambda (a c) (+ (<< a 8) (n2i (* c +channel_most)))) rgb 0)))
+	(+ 0xff000000 (reduce (# (+ (<< %0 8) (n2i (* %1 +channel_most)))) rgb 0)))
 
 ;;;;;;;;;;;;;;;;
 ; the map
@@ -448,8 +461,9 @@
 	; (chunks-forget)
 	;every chunk let go of, the render's meshes with them; one a child is
 	;making is for no one when it comes
-	(. chunks :each (lambda (key (state mid & & & & & & trees))
-		(if (eql state :mesh) (chunk-unmesh mid trees))))
+	(. chunks :each (lambda (key held)
+		(enum-bind +chunk_held held state id trees)
+		(if (eql state :mesh) (chunk-unmesh id trees))))
 	(setq chunks (Fmap 101) outs (Fmap 101) mesh_bytes 0))
 
 
@@ -478,12 +492,12 @@
 	;for, trees.inc, each drawn as every tree of that kind of a chunk
 	(times +tree_kinds
 		(defq kind (!))
-		(times +tree_levels (push asks (chunk-ask (unit-key kind (!)) +chunk_unit (!) kind 0)))))
+		(times +tree_levels (push asks (chunk-ask (unit-key kind (!)) +chunk_kind_unit (!) kind 0)))))
 
 (defun unit-of (kind level)
 	; (unit-of kind level) -> :nil | mid
 	;the mesh of a kind of tree at a level, once it has come
-	(and (defq known (. chunks :find (unit-key kind level))) (eql (first known) :mesh) (second known)))
+	(and (defq known (. chunks :find (unit-key kind level))) (eql (elem-get known +chunk_held_state) :mesh) (elem-get known +chunk_held_id)))
 
 (defun farm-new ()
 	; (farm-new)
@@ -568,9 +582,9 @@
 	; (map-draw)
 	;the plan of the circuit on the map, fitted to it, on a dark back,
 	;./plan.inc, drawn the once for a circuit
-	(unless (and map_plan (= (elem-get map_plan 5) seed))
+	(unless (and map_plan (= (elem-get map_plan +map_plan_seed) seed))
 		(setq map_plan (cat (circuit-plan circuit) (list seed))))
-	(setq map_fit (plan-fit map_plan map_px map_px +map_margin) map_lo (elem-get map_plan 4))
+	(setq map_fit (plan-fit map_plan map_px map_px +map_margin) map_lo (elem-get map_plan +map_plan_lo))
 	(. *map* :fill 0)
 	(map-back *map* (n2q (n2d map_px)))
 	(plan-draw *map* map_plan map_fit)
@@ -715,7 +729,7 @@
 	; (spot-loud? kind) -> :nil | spot
 	;a spot of the kind going that was last made more than half as loud as
 	;it is at its place
-	(some (lambda (spot) (and (eql (elem-get spot 4) kind) (> (elem-get spot 3) (* (third spot) +double_1/2)) spot))
+	(some (# (and (eql (elem-get %0 +spot_kind) kind) (> (elem-get %0 +spot_heard) (* (elem-get %0 +spot_loud) +double_1/2)) %0))
 		spots))
 
 (defun spots-move (inside)
@@ -725,11 +739,11 @@
 	;inside; let go of once it has ended
 	(and (nempty? spots) (> (- (defq now (pii-time)) spots_changed) +spot_every)
 		(defq muffle (if inside +spot_tunnel +double_1))
-		(setq spots_changed now spots (filter (# (> (last %0) now)) spots))
+		(setq spots_changed now spots (filter (# (> (elem-get %0 +spot_ends) now)) spots))
 		(each (lambda (spot)
-				(bind '(voice place loud &ignore) spot)
-				(bind '(heard side) (spot-heard place (* loud muffle)))
-				(elem-set spot 3 heard)
+				(enum-bind +spot spot voice at loud)
+				(bind '(heard side) (spot-heard at (* loud muffle)))
+				(elem-set spot +spot_heard heard)
 				(sfx-change voice :pan side :volume heard))
 			spots)))
 
@@ -744,15 +758,15 @@
 	;again once the car is past it
 	(defq step (. circuit :find :step) round (. circuit :find :length) many (length cheers))
 	(each (lambda (crowd)
-			(bind '(i place share armed) crowd)
+			(enum-bind +stand_crowd crowd i at share armed)
 			(defq ahead (- (* (n2d i) step) ride) ahead (- ahead (* round (floor (/ ahead round)))))
 			(cond
-				((> ahead (* round +double_1/2)) (elem-set crowd 3 :t))
+				((> ahead (* round +double_1/2)) (elem-set crowd +stand_crowd_armed :t))
 				((and armed (> many 0))
 					(bind '(sound rise long) (elem-get cheers (n2i (floor (+ (* share (n2d (dec many))) +double_1/2)))))
 					(when (and (<= ahead (* speed rise)) (not (spot-loud? :cheer)))
-						(elem-set crowd 3 :nil)
-						(spot-play sound place +cheer_loud :cheer long)))))
+						(elem-set crowd +stand_crowd_armed :nil)
+						(spot-play sound at +cheer_loud :cheer long)))))
 		crowds))
 
 (defun drivers-load ()
@@ -762,12 +776,13 @@
 	;the first on pole; this car, at the back, in auto by the last
 	(defq kept (if (defq f (file-stream +drivers_file)) (tree-load f)) brains (list))
 	(setq driver_argbs (list))
-	(and (list? kept) (= (length kept) 5)
-		(each (lambda ((& & description kind params & & argb &ignore))
+	(and (list? kept) (= (length kept) +roster_size)
+		(each (lambda (entry)
+				(enum-bind +entry entry description kind params argb)
 				(when (<= (length brains) +cars)
 					(push brains (race-brain (nn-model description kind) params))
 					(push driver_argbs argb)))
-			(elem-get kept 3)))
+			(elem-get kept +roster_drivers)))
 	(setq my_brain (if (nempty? brains) (last brains))
 		car_brains (if (nempty? brains) (slice brains 0 -2) (list))))
 
@@ -907,7 +922,7 @@
 			;drive.tre
 			(. *name* :set_text name)
 			(scatter *config* :circuit name)
-			(. jobs :add (list (chunk-ask "c" +chunk_circuit 0 0 0))))))
+			(. jobs :add (list (chunk-ask "c" +chunk_kind_circuit 0 0 0))))))
 
 (defun circuit-came (sent)
 	; (circuit-came sent)
@@ -940,7 +955,7 @@
 			(defq asks (list))
 			(units-ask asks)
 			(times (/ (+ (. c :find :n) (dec +road_piece)) +road_piece)
-				(push asks (chunk-ask (cat "r" (str (!))) +chunk_road 0 (!) 0)))
+				(push asks (chunk-ask (cat "r" (str (!))) +chunk_kind_road 0 (!) 0)))
 			(. jobs :add asks))))
 
 (defun land-size (level)
@@ -993,7 +1008,7 @@
 		(bind '(l x z d) (pop todo))
 		(defq key (land-key l x z) known (. chunks :find key))
 		(cond
-			((and known (eql (first known) :mesh)) (push out key))
+			((and known (eql (elem-get known +chunk_held_state) :mesh)) (push out key))
 			((and (> l 0) (< d 2))
 				(each (lambda ((a b)) (push todo (list (dec l) (+ (* 2 x) a) (+ (* 2 z) b) (inc d)))) +quads))
 			((setq whole :nil))))
@@ -1021,7 +1036,7 @@
 		(push rows (setq row next)))
 	(reach (lambda (row)
 			(each (lambda ((level cx cz))
-					(defq key (land-key level cx cz) known (. chunks :find key) ready (and known (eql (first known) :mesh)))
+					(defq key (land-key level cx cz) known (. chunks :find key) ready (and known (eql (elem-get known +chunk_held_state) :mesh)))
 					(. covers :insert key (cond
 						((. splits :find key)
 							(defq kids (map (lambda ((a b)) (. covers :find (land-key (dec level) (+ (* 2 cx) a) (+ (* 2 cz) b)))) +quads)
@@ -1029,10 +1044,10 @@
 							(cond
 								((every (const first) kids) (list :t keys))
 								(ready (list :t (list key)))
-								(:t (and (not known) (>= level +cover_level) (push asks (chunk-ask key +chunk_land level cx cz)))
+								(:t (and (not known) (>= level +cover_level) (push asks (chunk-ask key +chunk_kind_land level cx cz)))
 									(list :nil keys))))
 						(ready (list :t (list key)))
-						(:t (unless known (push asks (chunk-ask key +chunk_land level cx cz)))
+						(:t (unless known (push asks (chunk-ask key +chunk_kind_land level cx cz)))
 							(if (defq made (land-made level cx cz)) (list :t made) (list :nil (list)))))))
 				row))
 		rows)
@@ -1049,15 +1064,15 @@
 	(defq kind (getf job +chunk_kind) x (getf job +chunk_x))
 	(cond
 		;the circuit itself first of all, the rest is of it
-		((= kind +chunk_circuit) (- +double_0 +road_first +road_first +road_first))
-		(:t (defq at (if (= kind +chunk_road)
+		((= kind +chunk_kind_circuit) (- +double_0 +road_first +road_first +road_first))
+		(:t (defq at (if (= kind +chunk_kind_road)
 					(road-at (* (n2d (+ (* x +road_piece) (/ +road_piece 2)))
 						(. circuit :find :step)) +double_0)
 					(defq size (land-size (getf job +chunk_level))
 						at (doubles (* (+ (n2d x) +double_1/2) size) (second eye) (* (+ (n2d (getf job +chunk_z)) +double_1/2) size))))
 				d (nums-sub at eye) far (sqrt (nums-dot d d)))
 			(if (< (nums-dot d forward) +double_0) (setq far (+ far +behind)))
-			(cond ((= kind +chunk_unit) (- +double_0 +road_first +road_first)) ((= kind +chunk_road) (- far +road_first)) (far)))))
+			(cond ((= kind +chunk_kind_unit) (- +double_0 +road_first +road_first)) ((= kind +chunk_kind_road) (- far +road_first)) (far)))))
 
 (defun chunk-came (msg)
 	; (chunk-came msg)
@@ -1068,14 +1083,14 @@
 		at (+ 48 (getf msg +chunk_reply_mesh)))
 	(when (defq key (. outs :find mid))
 		(. outs :erase mid)
-		(when (and (defq known (. chunks :find key)) (= (third known) +chunk_circuit))
+		(when (and (defq known (. chunks :find key)) (= (elem-get known +chunk_held_kind) +chunk_kind_circuit))
 			(. chunks :erase key)
 			(circuit-came (slice data 48 at))
 			(setq known :nil))
 		(when known
-			(defq kind (third known) verts (push (floats) (slice data 48 at))
-				files (cond ((= kind +chunk_road) (list road_files road_sun_files))
-					((= kind +chunk_unit) (list tree_files tree_sun_files))
+			(defq kind (elem-get known +chunk_held_kind) verts (push (floats) (slice data 48 at))
+				files (cond ((= kind +chunk_kind_road) (list road_files road_sun_files))
+					((= kind +chunk_kind_unit) (list tree_files tree_sun_files))
 					((list land_files land_sun_files))))
 			(. render :mesh mid verts (first (first files)))
 			(. (. sun_map :render) :mesh mid verts (first (second files)))
@@ -1089,10 +1104,10 @@
 						(push kinds (!)))
 					(setq at (+ at len)))
 				(map! (# (get-long msg (+ +chunk_reply_data (* (!) +long_size)))) '() 0 +tree_kinds))
-			(if (nempty? kinds) (elem-set known 8 kinds))
-			(elem-set known 0 :mesh)
-			(elem-set known 6 (push (doubles) (slice data 0 48)))
-			(elem-set known 7 (defq bytes (- (length data) 48)))
+			(if (nempty? kinds) (elem-set known +chunk_held_trees kinds))
+			(elem-set known +chunk_held_state :mesh)
+			(elem-set known +chunk_held_box (push (doubles) (slice data 0 48)))
+			(elem-set known +chunk_held_bytes (defq bytes (- (length data) 48)))
 			(setq mesh_bytes (+ mesh_bytes bytes)))))
 
 (defun chunks-trim (drawn wanted)
@@ -1104,14 +1119,15 @@
 	;never done and a hole where it is
 	(while (> mesh_bytes +cache_most)
 		(defq far +double_-1 furthest :nil)
-		(. chunks :each (lambda (key (state & kind & & & box &ignore))
-			(when (and (eql state :mesh) (= kind +chunk_land) (not (. wanted :find key)) (not (find key drawn)))
+		(. chunks :each (lambda (key held)
+			(enum-bind +chunk_held held state kind box)
+			(when (and (eql state :mesh) (= kind +chunk_kind_land) (not (. wanted :find key)) (not (find key drawn)))
 				(defq d (nums-sub (nums-scale (nums-add (slice box 0 3) (slice box 3 6)) +double_1/2) eye))
 				(if (> (defq d2 (nums-dot d d)) far) (setq far d2 furthest key)))))
 		(unless furthest (setq mesh_bytes 0))
 		(when furthest
-			(bind '(& mid & & & & & bytes trees) (. chunks :find furthest))
-			(chunk-unmesh mid trees)
+			(enum-bind +chunk_held (. chunks :find furthest) id bytes trees)
+			(chunk-unmesh id trees)
 			(. chunks :erase furthest)
 			(setq mesh_bytes (- mesh_bytes bytes)))))
 
@@ -1122,8 +1138,8 @@
 (defun sun-near? (box at reach)
 	; (sun-near? box at reach) -> :t | :nil
 	;is a chunk's box within reach of at, across the land
-	(and (< (- (first box) reach) (first at) (+ (elem-get box 3) reach))
-		(< (- (third box) reach) (third at) (+ (elem-get box 5) reach))))
+	(bind '(x0 y0 z0 x1 y1 z1) box)
+	(and (< (- x0 reach) (first at) (+ x1 reach)) (< (- z0 reach) (third at) (+ z1 reach))))
 
 (defun sun-on-gpu? ()
 	; (sun-on-gpu?) -> :nil | :t
@@ -1155,20 +1171,21 @@
 		(defq lens (sun-lens at sun_at +sun_size +sun_deep +sun_texels) vals (list (list 'sun_lens lens))
 			draws (list) flat (land-flat) morphs (land-morphs))
 		(each (lambda (key)
-				(bind '(& mid & level & & box & has) (. chunks :find key))
+				(enum-bind +chunk_held (. chunks :find key) id level box trees)
 				(when (sun-near? box at +sun_size)
 					;the land brought to the level up as the eye sees it now,
 					;land_morph.shader, the eye kept with the map's view
-					(push draws (list mid (cat vals (list (list 'eye eye) (list 'morph (elem-get morphs level))
+					(push draws (list id (cat vals (list (list 'eye eye) (list 'morph (elem-get morphs level))
 						(list 'flat_from (first flat)) (list 'flat_to (second flat)) (list 'flat_y flat_y))) '() '() land_sun_files))
 					;each kind of its trees, its mesh drawn as each of them
 					(each (lambda (k) (if (defq unit (unit-of k level))
-							(push draws (list (list unit (+ mid 1 k)) vals '() '() tree_sun_files))))
-						(ifn has '()))))
+							(push draws (list (list unit (+ id 1 k)) vals '() '() tree_sun_files))))
+						(ifn trees '()))))
 			drawn)
-		(. chunks :each (lambda (key (state mid kind & & & box &ignore))
-			(and (eql state :mesh) (= kind +chunk_road) (sun-near? box at +sun_size)
-				(push draws (list mid vals '() '() road_sun_files)))))
+		(. chunks :each (lambda (key held)
+			(enum-bind +chunk_held held state id kind box)
+			(and (eql state :mesh) (= kind +chunk_kind_road) (sun-near? box at +sun_size)
+				(push draws (list id vals '() '() road_sun_files)))))
 		(if gpu (setq sun_pass (list lens (list "sun" +sun_texels +sun_texels :t draws)))
 			(. sun_map :draw lens draws))
 		(setq sun_drawn_at at sun_drawn_way sun_at sun_drawn_time now sun_drawn_look look
@@ -1248,8 +1265,8 @@
 						(bind '(x y) xy)
 						(race-steer race car x y h))
 					cars car_brains))
-			(if my_cast (each (lambda (car) (cast-asked my_cast (!) (elem-get car +car_asked))) cars)))
-		((each (lambda (car) (elem-set car +car_v +double_0)) cars))))
+			(if my_cast (each (# (cast-asked my_cast (!) (elem-get %0 +car_asked))) cars)))
+		((each (# (elem-set %0 +car_v +double_0)) cars))))
 
 (defun my-frame ()
 	; (my-frame) -> (at forward up right)
@@ -1464,8 +1481,8 @@
 	;frame of it
 	(case (first thing)
 		(:race_start
-			(bind '(& name & & & race_cars) thing)
-			(setq live_names (map (const first) race_cars) live_argbs (map (const second) race_cars)
+			(enum-bind +race_start thing name cars)
+			(setq live_names (map (const first) cars) live_argbs (map (const second) cars)
 				live_frames (list) live_play :nil live_seed (rnd-name-seed name))
 			(unless (= live_seed seed) (circuit-set name)))
 		;a frame kept, at its race time, the last few
@@ -1520,7 +1537,7 @@
 	(defq n (length live_names) frames live_frames)
 	(when (and circuit (> (length frames) 1) (= live_seed seed) (= n (inc (length cars)))
 			(< (- (pii-time) live_seen) +live_stale)
-			(every (lambda ((& cs)) (= (length cs) n)) frames))
+			(every (# (= (length (second %0)) n)) frames))
 		(defq newest (first (last frames)) want (- newest +live_delay))
 		;the race's time played, eased toward where it should be, so far
 		;behind it, never past the newest
@@ -1537,17 +1554,17 @@
 		(each (lambda (c0 c1 argb)
 				;so far round, across, its way and its speed, the way the
 				;shorter way round, the lap's end crossed
-				(defq s0 (/ (n2d (elem-get c0 16)) +double_10) s1 (/ (n2d (elem-get c1 16)) +double_10)
-					a0 (* (n2d (elem-get c0 5)) +live_turn) a1 (* (n2d (elem-get c1 5)) +live_turn)
-					x0 (/ (n2d (elem-get c0 11)) +double_10) x1 (/ (n2d (elem-get c1 11)) +double_10))
+				(defq s0 (/ (n2d (elem-get c0 +racer_along)) +double_10) s1 (/ (n2d (elem-get c1 +racer_along)) +double_10)
+					a0 (* (n2d (elem-get c0 +racer_angle)) +live_turn) a1 (* (n2d (elem-get c1 +racer_angle)) +live_turn)
+					x0 (/ (n2d (elem-get c0 +racer_across)) +double_10) x1 (/ (n2d (elem-get c1 +racer_across)) +double_10))
 				(cond ((< (- s1 s0) (neg (/ len +double_2))) (setq s1 (+ s1 len))) ((> (- s1 s0) (/ len +double_2)) (setq s1 (- s1 len))))
 				(cond ((< (- a1 a0) (neg +double_pi)) (setq a1 (+ a1 +double_2pi))) ((> (- a1 a0) +double_pi) (setq a1 (- a1 +double_2pi))))
 				(defq at_s (+ s0 (* (- s1 s0) u)) at_x (+ x0 (* (- x1 x0) u)) at_a (+ a0 (* (- a1 a0) u))
-					v (/ (+ (n2d (elem-get c0 6)) (* (n2d (- (elem-get c1 6) (elem-get c0 6))) u)) +kmh))
+					v (/ (+ (n2d (elem-get c0 +racer_kmh)) (* (n2d (- (elem-get c1 +racer_kmh) (elem-get c0 +racer_kmh))) u)) +kmh))
 				(cond
 					((= (!) follow)
-						(setq ride at_s across at_x angle at_a speed v braking (= (elem-get c1 14) 1)
-							ridden (n2d (elem-get c1 15)) steer +double_0 slide +double_0 yaw +double_0
+						(setq ride at_s across at_x angle at_a speed v braking (= (elem-get c1 +racer_braking) 1)
+							ridden (n2d (elem-get c1 +racer_gone)) steer +double_0 slide +double_0 yaw +double_0
 							my_colours (live-colours argb) my_argb argb)
 						(my-car-is))
 					(:t (defq car (elem-get cars (setq k (inc k))))
@@ -1710,14 +1727,14 @@
 	;list of inputs is packed the once, (:frame)
 	(defq lands (map! (const list) '() 0 +chunk_levels) groves (map! (const list) '() 0 +chunk_levels))
 	(each (lambda (key)
-			(bind '(& mid & level & & box & has) (. chunks :find key))
+			(enum-bind +chunk_held (. chunks :find key) id level box trees)
 			(when (view-box? sides eye (slice box 0 3) (slice box 3 6))
-				(push (elem-get lands level) (list mid (elem-get land_vals level) lit sun_pics))
+				(push (elem-get lands level) (list id (elem-get land_vals level) lit sun_pics))
 				;each kind of its trees, its mesh at its level drawn as each of them
 				(if (<= level trees_to)
 					(each (lambda (k) (if (defq unit (unit-of k level))
-							(push (elem-get groves level) (list (list unit (+ mid 1 k)) (elem-get land_vals level) lit sun_pics tree_files))))
-						(ifn has '())))))
+							(push (elem-get groves level) (list (list unit (+ id 1 k)) (elem-get land_vals level) lit sun_pics tree_files))))
+						(ifn trees '())))))
 		drawn)
 	(setq draws (reduce cat lands draws))
 	(defq trees (reduce cat groves (list)))
@@ -1725,9 +1742,10 @@
 	;the other cars
 	(bind '(cars_seen near_draws fine_draws) (cars-draws sides vvals lit near_pics near_lens fine_lens))
 	(setq draws (cat draws trees cars_seen))
-	(. chunks :each (lambda (key (state mid kind & & & box &ignore))
-		(and (eql state :mesh) (= kind +chunk_road) (view-box? sides eye (slice box 0 3) (slice box 3 6))
-			(push draws (list mid vvals road_p near_pics road_files)))))
+	(. chunks :each (lambda (key held)
+		(enum-bind +chunk_held held state id kind box)
+		(and (eql state :mesh) (= kind +chunk_kind_road) (view-box? sides eye (slice box 0 3) (slice box 3 6))
+			(push draws (list id vvals road_p near_pics road_files)))))
 	(def render :clear (argb haze))
 	(if (= (% frames +map_every) 0) (marker-draw))
 	(hands-draw)

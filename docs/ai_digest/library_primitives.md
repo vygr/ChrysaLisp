@@ -2185,6 +2185,11 @@ Detail: `docs/ai_digest/motion.md`.
 layers)`, each layer `(:fill argb path)` or `(:stroke argb metres pixels least
 join cap path)`, drawn at any size, with its cars as dots.
 
+`lib/race/records.inc`: the records of a race that more than one app reads,
+each an `(enums)`: `+race_start`, a race begun, `+racer`, a car of a frame,
+`+entry`, a driver kept, `+roster`, a file of them, and `+training`, a
+training's file, a roster and what it last published.
+
 *	**`plan-fit` / `plan-point`**: The scale and offset of a plan in a
 	canvas, and a place of it there.
 

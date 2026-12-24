@@ -36,11 +36,12 @@
 	;kept again: the training's, then those it last published, a seat
 	;past the training's one of them
 	(unless (eql (str kept) *child_kept*)
-		(bind '(& & & drivers & published) (tree-load (file-stream (first kept))))
+		(defq training (tree-load (file-stream (first kept))))
 		(setq *child_kept* (str kept)
-			*child_drivers* (map (lambda ((id & description kind params & & argb &ignore))
+			*child_drivers* (map (lambda (entry)
+					(enum-bind +entry entry id description kind params argb)
 					(list id (race-brain (nn-model description kind) params) argb))
-				(cat drivers published))))
+				(cat (elem-get training +roster_drivers) (elem-get training +training_published)))))
 	*child_drivers*)
 
 (defun child-race (seed laps seats record)
@@ -54,8 +55,8 @@
 			(defq recorder (cast-recorder (first pipe)) done (second pipe))
 			(elem-set pipe 0 :nil)
 			(defq results (trial-race seed brains laps :nil
-				(list (first record) (map (lambda (seat) (cat "#" (str (first (elem-get drivers seat))))) seats)
-					(map (lambda (seat) (third (elem-get drivers seat))) seats) recorder)))
+				(list (first record) (map (# (cat "#" (str (first (elem-get drivers %0))))) seats)
+					(map (# (third (elem-get drivers %0))) seats) recorder)))
 			;let go of, its stages see its end and write the last of it, a
 			;recording not all written in a while none
 			(elem-set recorder 1 :nil)
@@ -66,7 +67,7 @@
 	; (child-alone seed laps seats) -> results
 	;each seat's driver alone on the circuit of seed, a time trial, in turn:
 	;its (time touches place), place 1 as it raced none
-	(map (lambda (seat) (first (trial-race seed (list (second (elem-get *child_drivers* seat))) laps)))
+	(map (# (first (trial-race seed (list (second (elem-get *child_drivers* %0))) laps)))
 		seats))
 
 (defun child-learn (seed laps seats learner)
@@ -99,7 +100,7 @@
 			(when learnt
 				(tree-save (defq out (string-stream (cat ""))) learnt)
 				(setq learnt_text (str out)))
-			(defq score (if learnt (n2i (* (/ (reduce (lambda (s r) (+ s (trial-score r))) results +double_0)
+			(defq score (if learnt (n2i (* (/ (reduce (# (+ %0 (trial-score %1))) results +double_0)
 					(n2d (length results))) +child_milli)) 0))
 			(mail-send (getf msg +job_reply)
 				(cat (setf-> (str-alloc +job_reply_size) (+job_reply_key (getf msg +job_key)))

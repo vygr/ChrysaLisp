@@ -86,9 +86,9 @@
 	;sent: how long its mesh is and each kind's trees, longs, then its box, its mesh as the shaders want it and each kind's trees, its
 	;instances
 	(bind '(box mesh places) (cond
-		((= kind +chunk_road) (cat (chunk-road (circuit-of seed) x) (list (list))))
+		((= kind +chunk_kind_road) (cat (chunk-road (circuit-of seed) x) (list (list))))
 		;a kind of tree's mesh, x the kind, at a level of detail
-		((= kind +chunk_unit) (list +no_box (unit-of x level) (list)))
+		((= kind +chunk_kind_unit) (list +no_box (unit-of x level) (list)))
 		((chunk-land (circuit-of seed) level x z))))
 	(defq mesh (shader-verts-str (nums-convert mesh (floats)))
 		trees (map! (lambda () (if (and (< (!) (length places)) (nempty? (elem-get places (!))))
@@ -101,8 +101,8 @@
 	;a chunk of land, a piece of road or a kind of tree's mesh as sent,
 	;kept, so made the once, a tree's by its kind and level alone
 	(cache-made "drive" (cond
-			((= kind +chunk_unit) (cat "tree " (str x) " " (str level)))
-			((cat (if (= kind +chunk_road) "road " "land ") (str seed) " " (str level) " " (str x) " " (str z))))
+			((= kind +chunk_kind_unit) (cat "tree " (str x) " " (str level)))
+			((cat (if (= kind +chunk_kind_road) "road " "land ") (str seed) " " (str level) " " (str x) " " (str z))))
 		(child-sources) (# (chunk-sent kind level seed x z)) +cache_kept))
 
 (defun main ()
@@ -116,7 +116,7 @@
 			(bind '(key reply id kind level seed x z) (getf-> msg +job_key +job_reply +chunk_id
 				+chunk_kind +chunk_level +chunk_seed +chunk_x +chunk_z))
 			(cond
-				((= kind +chunk_circuit)
+				((= kind +chunk_kind_circuit)
 					;the circuit, its tree where a mesh goes, no trees and no box
 					(mail-send reply (cat (slice (setf-> (str-alloc +chunk_reply_size)
 							(+job_reply_key key) (+chunk_reply_id id)

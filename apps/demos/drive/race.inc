@@ -29,6 +29,7 @@
 (import "./circuit.inc")
 (import "./line.inc")
 (import "./livery.inc")
+(import "lib/race/records.inc")
 (import "lib/nn/rl.inc")
 
 (enums +race 0
@@ -776,7 +777,7 @@
 				(push (if (> by +double_0) ahead behind) (list (abs by) o))))
 		(elem-get race +race_cars))
 	(each (lambda (near way)
-			(setq near (sort near (lambda (a b) (if (< (first a) (first b)) -1 1))))
+			(setq near (sort near (# (if (< (first %0) (first %1)) -1 1))))
 			(times +sight_cars
 				(if (< (!) (length near))
 					(bind '(by o) (elem-get near (!)))

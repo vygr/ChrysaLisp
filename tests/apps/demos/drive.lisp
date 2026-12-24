@@ -48,7 +48,7 @@
 	+dr_off_x (n2d 37) +dr_off_z (n2d 23) +dr_roof (n2d 8.5) +dr_ahead (n2d 100))
 (each (lambda (name c)
 		(defq hs (. c :find :hs) n (. c :find :n) step (. c :find :step)
-			grade (elem-get (circuit-spec (. c :find :seed)) 8) steep +double_0 sharp +double_0)
+			grade (elem-get (circuit-spec (. c :find :seed)) +circuit_spec_grade) steep +double_0 sharp +double_0)
 		(times n
 			(defq a (elem-get hs (% (+ (!) n -1) n)) b (elem-get hs (!)) d (elem-get hs (% (inc (!)) n)))
 			(setq steep (max steep (abs (/ (- d a) (* +double_2 step))))

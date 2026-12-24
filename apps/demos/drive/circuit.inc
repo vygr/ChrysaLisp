@@ -54,6 +54,10 @@
 (import "lib/gpu/shader.inc")
 (import "lib/gpu/vp.inc")
 
+;what kind of circuit a seed makes, (circuit-spec)
+(enums +circuit_spec 0
+	(enum seed shape lobes points radius spread skew hills grade width least))
+
 ;module
 (env-push)
 
@@ -186,7 +190,7 @@
 (defun circuit-woods (x z land)
 	; (circuit-woods x z land) -> double
 	;how much of the woods there is at a place, 0 to near 1, land.shader's
-	(bind '(shift & & woods) land)
+	(bind '(shift height ground woods) land)
 	(woods (doubles x z) shift))
 
 (defun circuit-heights (n step hills grade crosses kinds seed)
@@ -268,7 +272,7 @@
 				(each! (lambda () (elem-set flip (% (!) n) lean)) '() i0 i1)))
 		(circuit-runs ks (# (> (abs %0) (const (/ +double_1 +kerb_radius))))))
 	(times +reverse_passes (setq flip (profile-box flip +reverse_ease)))
-	(each (lambda (k f) (push banks (* f (max (neg +bank_max) (min +bank_max (* +bank_gain (neg k))))))) ks flip)
+	(each (# (push banks (* %1 (max (neg +bank_max) (min +bank_max (* +bank_gain (neg %0))))))) ks flip)
 	banks)
 
 (defun circuit-gravel-depth (trap i n)
@@ -276,7 +280,7 @@
 	;how deep a trap is at sample i, deepest at its turn in and narrowing to
 	;its exit, 0 outside it, easing in from 0 over +gravel_in samples and
 	;out to 0 over +gravel_out, so what stands on its edge curves round it
-	(bind '(i0 i1 & deep) trap)
+	(bind '(i0 i1 side deep) trap)
 	(defq at (% (+ (- i i0) n n) n) span (- i1 i0))
 	(cond
 		((> at span) +double_0)
@@ -347,7 +351,7 @@
 (defun circuit-cross-kinds (n txs tzs start crosses gravel seed)
 	; (circuit-cross-kinds n txs tzs start crosses gravel seed) -> (:bridge | :stack ...)
 	(defq picks (iso-picks (+ seed +structure_seed 1) (max 1 (length crosses)))
-		near (lambda (a b) (< (curve-apart a b n) +stack_room))
+		near (# (< (curve-apart %0 %1 n) +stack_room))
 		near_run (lambda (a (g0 g1 &ignore))
 			(defq len (- g1 g0) d (% (+ (- a g0) n n) n))
 			(or (<= d len) (< (min (- d len) (- n d)) +stack_room))))
@@ -433,7 +437,7 @@
 			(defq start 0)
 			(cond
 				((nempty? straights)
-					(bind '(i0 i1) (reduce (lambda (a b) (if (> (- (second b) (first b)) (- (second a) (first a))) b a)) straights))
+					(bind '(i0 i1) (reduce (# (if (> (- (second %1) (first %1)) (- (second %0) (first %0))) %1 %0)) straights))
 					(setq start (% (/ (+ i0 i1) 2) n)))
 				(:t (defq best :nil)
 					(times n

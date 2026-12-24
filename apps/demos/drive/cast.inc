@@ -13,6 +13,7 @@
 
 (import "lib/task/watch.inc")
 (import "./plan.inc")
+(import "lib/race/records.inc")
 
 (enums +cast 0
 	(enum voice names laps lap_len line lo_x lo_z laps_done lap_start lap_last lap_best finish asked say_at
@@ -55,11 +56,11 @@
 	;by again, whenever it was watched before
 	(defq c (elem-get race +race_circuit) cars (elem-get race +race_cars) plan (circuit-plan c)
 		lap_len (. c :find :length) none (map (lambda (&ignore) 0) cars))
-	(cast-say voice (cat (list :race_start name laps (n2i lap_len) (slice plan 0 4)
+	(cast-say voice (cat (list :race_start name laps (n2i lap_len) (slice plan 0 +map_plan_lo)
 		(map (const list) names argbs))
 		(cond (race_code (list (ifn look 0) race_code)) (look (list look)) ('()))))
 	(list voice names laps lap_len (* (n2d (. c :find :start)) (. c :find :step))
-		(first (elem-get plan 4)) (second (elem-get plan 4))
+		(first (elem-get plan +map_plan_lo)) (second (elem-get plan +map_plan_lo))
 		;each car's laps and sectors not yet seen, -2, and when each lap was
 		;first begun, the leader's crossing, by its number
 		(fill (list) (length cars) -2) (fill (list) (length cars) +double_0) (cat none) (cat none)
@@ -81,7 +82,7 @@
 	;of laps. Where a car is first seen, on the grid, is no lap nor sector:
 	;its clocks start as it first crosses, a lap timed line to line, never
 	;from the grid, wherever round the circuit that is
-	(bind '(voice & laps lap_len line & & laps_done lap_start lap_last lap_best finish & & sectors_done sector_start lead_at) cast)
+	(enum-bind +cast cast voice laps lap_len line laps_done lap_start lap_last lap_best finish sectors_done sector_start lead_at)
 	(each (lambda (car)
 			(defq i (!) rel (- (elem-get car +car_s) line)
 				k (n2i (floor (/ rel lap_len))) q (n2i (floor (/ (* rel +double_3) lap_len)))
@@ -124,16 +125,17 @@
 
 (defun cast-frame (cast race clock &optional day)
 	; (cast-frame cast race clock [day])
-	;each car said, as :race says it, if a quarter second has gone since
-	;the last, and the race's time of day, minutes past midnight, if it
-	;has one, (day-clock); and those come to watch told all
+	;each car said, as :race says it, a +racer of lib/race/records.inc, if
+	;a quarter second has gone since the last, and the race's time of day,
+	;minutes past midnight, if it has one, (day-clock); and those come to
+	;watch told all
 	(defq cars (elem-get race +race_cars))
 	(when (>= clock (elem-get cast +cast_say_at))
 		(elem-set cast +cast_say_at (+ clock +cast_every))
-		(bind '(voice & laps lap_len line lo_x lo_z laps_done & lap_last lap_best finish asked &ignore) cast)
+		(enum-bind +cast cast voice laps lap_len line lo_x lo_z laps_done lap_last lap_best finish asked)
 		(defq order (cast-order cast cars) places (map (lambda (&ignore) 0) cars) lead (elem-get cars (first order))
 			lead_s (elem-get lead +car_s) lead_f (elem-get finish (first order)))
-		(each (lambda (i) (elem-set places i (inc (!)))) order)
+		(each (# (elem-set places %0 (inc (!)))) order)
 		(cast-say voice (cat (list :race (n2i (* clock +cast_milli)) (map (lambda (car)
 				(defq i (!) s (elem-get car +car_s) v (elem-get car +car_v) f (elem-get finish i)
 					at (race-at race s (elem-get car +car_across))
@@ -159,7 +161,7 @@
 	; (cast-end cast cars)
 	;the result said: each car by its place, its time home, 0 not home, its
 	;best lap and its touches
-	(bind '(voice names & & & & & & & & lap_best finish &ignore) cast)
+	(enum-bind +cast cast voice names lap_best finish)
 	(cast-say voice (list :race_end (map (lambda (i)
 			(defq f (elem-get finish i))
 			(list (inc (!)) (elem-get names i) (if f (n2i (* f +cast_milli)) 0) (elem-get lap_best i)

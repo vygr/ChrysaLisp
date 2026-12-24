@@ -41,6 +41,8 @@
 ;each level, finest first: how many corners round a cross section, how
 ;many cross sections to each span between two keys, how many round a
 ;wheel, how many spokes, 0 a disc, and are the wishbones there
+(enums +car_level 0
+	(enum m sub segs spokes rods))
 (defq +car_levels ''((32 4 36 10 :t) (18 2 20 10 :t) (10 1 12 0 :nil)))
 
 ;the body's cross sections, nose to tail: where along, how wide each side,
@@ -294,7 +296,7 @@
 	; (car-keys keys sub) -> (doubles ...)
 	;the cross sections of a loft: its keys, and sub of them between each
 	;two, on a curve through them all
-	(defq keys (map (lambda (k) (apply (const doubles) (map (const n2d) k))) keys) n (length keys) out (list))
+	(defq keys (map (# (apply (const doubles) (map (const n2d) %0))) keys) n (length keys) out (list))
 	(each! (lambda (b)
 			(defq i (!) a (elem-get keys (max 0 (dec i))) c (elem-get keys (inc i)) d (elem-get keys (min (dec n) (+ i 2))))
 			(each! (lambda () (push out (car-spline a b c d (/ (n2d (!)) (n2d sub))))) '() 0 sub))
@@ -322,7 +324,7 @@
 	;flat, of the parts front and back. Its rings from the nose back, each
 	;round counter clockwise seen from the nose, as (car-ring) makes them
 	(defq n (length rings) m (length (first rings))
-		mids (map (lambda (r) (nums-scale (reduce (const nums-add) r (doubles +double_0 +double_0 +double_0)) (recip (n2d m)))) rings)
+		mids (map (# (nums-scale (reduce (const nums-add) %0 (doubles +double_0 +double_0 +double_0)) (recip (n2d m)))) rings)
 		norms (map! (lambda ()
 				(defq i (!) r (elem-get rings i) c (elem-get mids i)
 					ra (elem-get rings (max 0 (dec i))) rb (elem-get rings (min (dec n) (inc i))))
@@ -348,13 +350,13 @@
 	; (car-body-at x) -> (w y0 y1)
 	;the body's cross section at x, its half width, bottom and top, on the
 	;curve through its keys, (car-keys), the nose's or the tail's past them
-	(defq keys (car-keys +body_keys 8) i (some (lambda (k) (if (<= (first k) x) (!))) keys)
+	(defq keys (car-keys +body_keys 8) i (some (# (if (<= (first %0) x) (!))) keys)
 		k (cond
 			((not i) (last keys))
 			((= i 0) (first keys))
 			(:t (defq a (elem-get keys (dec i)) b (elem-get keys i))
 				(nums-add a (nums-scale (nums-sub b a) (/ (- (first a) x) (- (first a) (first b))))))))
-	(bind '(& w y0 y1) k)
+	(bind '(at w y0 y1) k)
 	(list w y0 y1))
 
 (defun car-mount (x y s)
@@ -391,7 +393,7 @@
 (defun car-body-verts (level)
 	; (car-body-verts level) -> str
 	;the body's mesh at a level, as the shaders want it
-	(bind '(m sub & & rods) (elem-get +car_levels level))
+	(enum-bind +car_level (elem-get +car_levels level) m sub rods)
 	(defq out (doubles))
 	;the body, its underside carbon, its canopy glass, and its nose and a
 	;stripe down its middle its second colour
@@ -467,7 +469,7 @@
 	;the tyre a profile turned round the axle, smooth, the dark inside of
 	;it closed behind the alloy, and the alloy's lip, its barrel, its hub
 	;and its spokes, or of the coarsest a disc
-	(bind '(& & segs spokes &ignore) (elem-get +car_levels level))
+	(enum-bind +car_level (elem-get +car_levels level) segs spokes)
 	(defq out (doubles) h (* wide +double_1/2)
 		profile (map (lambda ((r side off)) (list (n2d r) (+ (* (n2d side) h) (n2d off)))) +tyre_profile)
 		k (length profile)

@@ -60,7 +60,9 @@
 	(uint id mesh)
 	(offset data))
 
-(defq +chunk_land 0 +chunk_road 1 +chunk_unit 2 +chunk_circuit 3
+(enums +chunk_kind 0
+	(enum land road unit circuit))
+(defq
 	;the cells of a chunk each way, how big one is at level 0, and how many
 	;levels, the last a few chunks to the horizon
 	+chunk_cells 32 +chunk_base (n2d 128) +chunk_levels 7
@@ -500,7 +502,7 @@
 							'() from (+ from n 1)))
 					;none in a tunnel, then every run, however it came to be,
 					;eased down to the track at each end, never a block's end
-					(each! (lambda (in_tube) (if (> in_tube +double_0) (elem-set at (!) +double_0))) (list tunnels))
+					(each! (# (if (> %0 +double_0) (elem-set at (!) +double_0))) (list tunnels))
 					(when (defq from (some (# (if (= (elem-get at %0) +double_0) %0)) (map! (const !) '() 0 n)))
 						(defq run_at :nil)
 						(each! (lambda ()
@@ -784,7 +786,7 @@
 	(bind '(sl sr) (chunk-stands-held c))
 	;where a wall by a road under a crossing stands each side, how far in
 	;under the deck of the road over it is, more than 0 where it stands
-	(defq unders (chunk-underpasses c) ul (third unders) ur (elem-get unders 3))
+	(bind '(top_l top_r ul ur back_l back_r) (chunk-underpasses c))
 	(defq n (length xs) step (. c :find :step) hw (* (. c :find :width) +double_1/2) we (+ hw +bed_edge)
 		stand (+ +stand_gap (* +stand_tread (n2d +stand_steps)))
 		ramps (chunk-ramps c) seats (chunk-seats c)
@@ -799,7 +801,7 @@
 		wing_hold (+ cell +wall_thick)
 		;how much something changes a metre along the road, of its value a
 		;sample either side
-		along (lambda (behind ahead) (/ (- ahead behind) (* +double_2 step)))
+		along (# (/ (- %1 %0) (* +double_2 step)))
 		;how far out the track is each side, its gravel and stand too
 		edges (lambda (i)
 			(list (+ we (max (elem-get gl i) (elem-get rl i)) (if (> (elem-get sl i) +double_0) stand +double_0))
@@ -1035,7 +1037,7 @@
 	;tunnel's roof; los his then all of them, for the trees to keep off
 	(land-fit hs los his hlo hhi roofs +crease_soft +crease_share)
 	(if stages (push stages (land-crop hs v m w)))
-	(map (lambda (a) (land-crop a v m w)) (list hs los his gravels verges roofs)))
+	(map (# (land-crop %0 v m w)) (list hs los his gravels verges roofs)))
 
 (defun land-at (c x z)
 	; (land-at c x z) -> height
@@ -1067,7 +1069,7 @@
 	(defq faces (map (lambda (f w) (cat f (list (reduce (lambda (m tops) (if (nempty? tops) (max m (first (last tops))) m)) w (chunk-mouth c)) w)))
 			(chunk-faces c) (chunk-wings c)))
 	(bind '(out lo hi) (land-mesh fine hs coarse x0 z0 cell cells (list gravels verges) roofs faces
-		(reduce (lambda (m f) (max m (elem-get f 4))) faces (chunk-mouth c)) (chunk-mouth c) +face_eps (defq skirt (* cell +skirt_cells)) +land_flat))
+		(reduce (lambda (m (x z wx wz reach w)) (max m reach)) faces (chunk-mouth c)) (chunk-mouth c) +face_eps (defq skirt (* cell +skirt_cells)) +land_flat))
 	(bind '(places top) (if (< level +tree_levels)
 		(chunk-trees c x0 z0 size cell v hs los his)
 		(list (list) +no_lo)))
@@ -1200,8 +1202,8 @@
 	;where its reach under the deck falls to 0
 	(defq unders (chunk-underpasses c) we (+ hw +bed_edge) wb (+ we +under_thick))
 	(each (lambda (side heights ins backs)
-			(defq wall_reach (lambda (i) (elem-get ins (% (+ i n) n)))
-				seg? (lambda (i) (or (> (wall_reach i) +double_0) (> (wall_reach (inc i)) +double_0)))
+			(defq wall_reach (# (elem-get ins (% (+ %0 n) n)))
+				seg? (# (or (> (wall_reach %0) +double_0) (> (wall_reach (inc %0)) +double_0)))
 				section (lambda (i)
 					(defq u (neg (elem-get heights (% (+ i n) n))) ub (neg (elem-get backs (% (+ i n) n))))
 					(if (> side 0)
@@ -1229,7 +1231,7 @@
 	;(chunk-ramps), or over a tunnel at a crossing down to the tube's
 	;roof, sitting on it, (chunk-seats), and its underside
 	(defq wo (+ hw +bed_edge) wi (- wo +wall_thick)
-		deck-seg? (lambda (i) (and (> (elem-get bridges (% i n)) +double_0) (> (elem-get bridges (% (inc i) n)) +double_0)))
+		deck-seg? (# (and (> (elem-get bridges (% %0 n)) +double_0) (> (elem-get bridges (% (inc %0) n)) +double_0)))
 		deck-section (lambda (i)
 			(defq k (% (+ i n) n) ka (% (+ i n -1) n) kb (% (inc i) n) f (elem-get ramps k) seat (elem-get seats k)
 				wl (* +kerb_wide (max (elem-get kl ka) (elem-get kl k) (elem-get kl kb)))
@@ -1278,16 +1280,16 @@
 		wide (+ tw +portal_side) top (+ st +land_cover +portal_lip) inside (+ +inside +concrete)
 		portals (second (chunk-tunnels c)) profile (tube-profile tw) wings (chunk-wings c)
 		;the track level across, its bank none and its up straight up
-		level (path-frames (first spine) (second spine) (third spine) (elem-get spine 3)
-			(map (lambda (o) (const (doubles +double_0 +double_1 +double_0))) (first spine)) (fill (doubles) n +double_0)
-			hw (elem-get spine 7) (elem-get spine 9))
+		level (path-frames (elem-get spine +spine_origins) (elem-get spine +spine_acrosses) (elem-get spine +spine_unders) (elem-get spine +spine_ways)
+			(map (lambda (o) (const (doubles +double_0 +double_1 +double_0))) (elem-get spine +spine_origins)) (fill (doubles) n +double_0)
+			hw (elem-get spine +spine_alongs) (elem-get spine +spine_loop))
 		;the samples of each portal's block, from its face out of the tunnel to
 		;as far in
 		blocks (map (lambda ((p way)) (list (min (- p (* way +portal_k)) (+ p (* way +portal_k)))
 				(max (- p (* way +portal_k)) (+ p (* way +portal_k))) p way))
 			portals)
 		in-block? (lambda (i) (some (lambda ((lo hi &ignore)) (and (>= i lo) (< i hi))) blocks))
-		in-tunnel? (lambda (i) (and (> (elem-get tunnels (% i n)) +double_0) (> (elem-get tunnels (% (inc i) n)) +double_0)))
+		in-tunnel? (# (and (> (elem-get tunnels (% %0 n)) +double_0) (> (elem-get tunnels (% (inc %0) n)) +double_0)))
 		;an upturned U thick round the bore, its outer box the half width and
 		;top given, its feet +portal_deep under the road: along its foot to
 		;the bore, up round it, along its foot again and round its outside
@@ -1312,10 +1314,10 @@
 				(list (neg tw) +double_0 +concrete))))
 	;the tube level across, as its blocks are, so where they meet their bores
 	;are the one
-	(runs (lambda (i) (and (in-tunnel? i) (not (in-block? i)))) (const (lambda (i) tube_section)) level)
+	(runs (# (and (in-tunnel? %0) (not (in-block? %0)))) (const (lambda (i) tube_section)) level)
 	(runs in-tunnel? floor-section)
 	;under the road at a mouth, past the bed, down to the bore's foot
-	(runs (lambda (i) (and (in-block? i) (not (in-tunnel? i))))
+	(runs (# (and (in-block? %0) (not (in-tunnel? %0))))
 		(const (lambda (i) (list (list (neg tw) +portal_deep +concrete) (list tw +portal_deep +concrete)
 			(list tw +bed_deep +concrete) (list (neg tw) +bed_deep +concrete)))))
 	(each (lambda ((lo hi p way))
@@ -1335,7 +1337,7 @@
 					;band meets the ground whatever the bank
 					edge profile
 					origins (map (lambda ((d y &ignore)) (first (path-level level f d y))) edge)
-					unders (map (lambda ((& & nd ny)) (vec-norm (nums-add (nums-scale left nd) (nums-scale up ny)))) edge)
+					unders (map (lambda ((d y nd ny)) (vec-norm (nums-add (nums-scale left nd) (nums-scale up ny)))) edge)
 					ways (map (lambda (o)
 							(defq j (!) a (elem-get origins (max 0 (dec j))) b (elem-get origins (min (dec (length origins)) (inc j))))
 							(vec-norm (nums-sub b a)))
@@ -1413,16 +1415,15 @@
 			(defq m (length pts) out (list))
 			(each! (lambda (p)
 					(defq e (elem-get pts (% (+ (- m 2 (!)) m m) m)))
-					(push out (if (> (length e) 3)
-						(list (neg (first p)) (second p) (third e) (elem-get e 4) (elem-get e 3))
-						(list (neg (first p)) (second p) (third e)))))
+					(bind '(x y kind &optional from to) e)
+					(push out (cat (list (neg (first p)) (second p) kind) (if from (list to from) '()))))
 				(list (reverse pts)))
 			out)
 		sided (lambda (side pts) (if (> side 0) pts (mirror pts)))
 		stand_t (/ +wall_thick step))
 	(each (lambda (side flags gs rs)
-			(defq on? (lambda (i) (> (elem-get flags (% (+ i n) n)) +double_0))
-				aisle? (lambda (i) (> (elem-get flags (% (+ i n) n)) +double_1))
+			(defq on? (# (> (elem-get flags (% (+ %0 n) n)) +double_0))
+				aisle? (# (> (elem-get flags (% (+ %0 n) n)) +double_1))
 				seats (lambda (i) (sided side (steps-section (front i gs rs) +stand_steps +stand_tread +stand_rise +crowd +concrete)))
 				aisle (lambda (i) (sided side (steps-section (front i gs rs) (* 2 +stand_steps)
 					(* +stand_tread +double_1/2) (* +stand_rise +double_1/2) +rubber +rubber)))
