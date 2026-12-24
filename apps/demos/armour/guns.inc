@@ -21,6 +21,12 @@
 (import "./pilot.inc")
 (import "lib/gpu/bolts.inc")
 
+;a design's bolts, (*gun_bolts*), and its missiles, (*gun_missiles*)
+(enums +gun_bolt 0
+	(enum many quick pause power wide))
+(enums +gun_missile 0
+	(enum every power reach))
+
 ;module
 (env-push)
 
@@ -78,7 +84,7 @@
 	;pass clear
 	(cond
 		((< (rnd-unit) (if blast +gun_true_missile +gun_true))
-			(bolt-near (* (vec-dist from at) (last (elem-get *gun_bolts* (get :design unit))))))
+			(bolt-near (* (vec-dist from at) (elem-get (elem-get *gun_bolts* (get :design unit)) +gun_bolt_wide))))
 		(:t (defq ahead (if blast
 					(nums-scale (vec-norm (doubles (first way) +double_0 (third way)))
 						(* blast (rnd-between (const (n2d 1.15)) (const (n2d 1.7)))))
@@ -99,7 +105,7 @@
 	;what a machine's next shot is: a missile once so many bolts are gone,
 	;if it is not too near the player for one
 	(defq missile (elem-get *gun_missiles* (get :design unit)))
-	(if (and missile (>= (ifn (get :gun_count unit) 0) (first missile)) (> (get :far unit) +gun_near)) :missile :bolt))
+	(if (and missile (>= (ifn (get :gun_count unit) 0) (elem-get missile +gun_missile_every)) (> (get :far unit) +gun_near)) :missile :bolt))
 
 (defun gun-axis (unit what &optional lower)
 	; (gun-axis unit what [lower]) -> (from way)
@@ -131,7 +137,7 @@
 		(defq from (first (gun-axis unit what)) missile (eql what :missile)
 			at (nums-add (if missile at eye) (nums-scale vel (/ (vec-dist from at) (if missile pace_missile pace)))))
 		(when (or (nql (get :gun_kind unit) what) (and (not (get :gun_laid unit)) (>= now (- (get :gun_at unit) +gun_lay))))
-			(def unit :gun_kind what :gun_laid :t :gun_off (gun-wide unit from at way (if missile (third (elem-get *gun_missiles* (get :design unit)))))))
+			(def unit :gun_kind what :gun_laid :t :gun_off (gun-wide unit from at way (if missile (elem-get (elem-get *gun_missiles* (get :design unit)) +gun_missile_reach)))))
 		(defq mark (nums-add at (get :gun_off unit)) dx (- (first mark) (first from)) dz (- (third mark) (third from))
 			aim (atan2 (- (first mark) (get :x unit)) (- (get :z unit) (third mark)))
 			tilt (atan2 (- (if missile (second at) (second mark)) (second from)) (max +double_1 (sqrt (+ (* dx dx) (* dz dz))))))
@@ -174,16 +180,16 @@
 		;no sight of it, so it waits again as it next has
 		((or (not seen) (> (- now seen) +gun_sees)) (def unit :gun_at :nil) :nil)
 		((not (get :gun_at unit))
-			(def unit :gun_at (+ now +gun_wait) :gun_laid :nil :gun_left (first (elem-get *gun_bolts* design)))
+			(def unit :gun_at (+ now +gun_wait) :gun_laid :nil :gun_left (elem-get (elem-get *gun_bolts* design) +gun_bolt_many))
 			:nil)
 		((or (< now (get :gun_at unit)) (not (get :gun_laid unit))) :nil)
 		;not till its gun is on its mark
 		((> (max (abs (unit-near (- (get :gun_yaw unit) (get :aim unit)))) (abs (- (get :gun_tilt unit) (get :pitch unit)))) +gun_on) :nil)
 		((eql (get :gun_kind unit) :missile)
-			(def unit :gun_count 0 :gun_laid :nil :gun_at (+ now (second (elem-get *gun_bolts* design))))
+			(def unit :gun_count 0 :gun_laid :nil :gun_at (+ now (elem-get (elem-get *gun_bolts* design) +gun_bolt_quick)))
 			:missile)
 		(:t
-			(bind '(many quick pause &ignore) (elem-get *gun_bolts* design))
+			(enum-bind +gun_bolt (elem-get *gun_bolts* design) many quick pause)
 			(defq left (dec (get :gun_left unit)))
 			(def unit :gun_count (inc (ifn (get :gun_count unit) 0)))
 			(if (> left 0)

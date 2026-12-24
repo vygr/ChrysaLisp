@@ -111,7 +111,7 @@
 	;block bi bj's lot cut into parcels: each cut across its longer side,
 	;somewhere in its middle part, so long as both halves are at least the
 	;district's least; none in a park or a square
-	(bind '(lanes_x lanes_z districts grounds & seed) plan)
+	(enum-bind +plan plan lanes_x lanes_z districts grounds seed)
 	(bind '(x0 z0) (city-block-at bi bj))
 	(defq at (+ bi (* bj +blocks)) district (elem-get districts at) ground (elem-get grounds at)
 		least (n2d (elem-get '(34 24 20 30 16) district))
@@ -155,9 +155,8 @@
 (defun city-masses (plan bi bj)
 	; (city-masses plan bi bj) -> ((x0 z0 x1 z1 y0 y1 kind h) ...)
 	;the boxes of block bi bj's buildings, a parcel's one or two
-	(bind '(& & districts & & seed) plan)
-	(bind '(& & & & & & & & spread & & office_least office_more office_brick flats_least flats_more flats_brick)
-		(place-sets (city-place seed)))
+	(enum-bind +plan plan districts seed)
+	(enum-bind +sets (place-sets (city-place seed)) spread office_least office_more office_brick flats_least flats_more flats_brick)
 	(defq district (elem-get districts (+ bi (* bj +blocks))) out (list)
 		;how far out, the middle 0 and the edge 1, the core's towers the
 		;taller the nearer the middle
@@ -222,7 +221,7 @@
 		(cat (list +double_0)
 			(sort (map (# (/ (- %0 from) (elem-get e a)))
 					(filter (# (< (+ lo +cut_near) %0 (- hi +cut_near))) (elem-get cuts a)))
-				(lambda (x y) (cond ((< x y) -1) ((> x y) 1) (0))))
+				(# (cond ((< %0 %1) -1) ((> %0 %1) 1) (0))))
 			(list +double_1))))
 
 (defun trim-face (s ps n plane kind id)
@@ -236,12 +235,12 @@
 (defun box-roof (s m)
 	; (box-roof s m)
 	;a building's box's roof, as it is seen far off
-	(bind '(x0 z0 x1 z1 & y1 & h) m)
+	(enum-bind +box m x0 z0 x1 z1 y1 id)
 	(defq up (const (doubles +double_0 +double_1 +double_0)))
 	(city-quad s (list (doubles x0 y1 z0) (doubles x1 y1 z0) (doubles x1 y1 z1) (doubles x0 y1 z1))
 		(list up up up up)
-		(list (doubles +kind_roof x0 z0 h +double_1) (doubles +kind_roof x1 z0 h +double_1)
-			(doubles +kind_roof x1 z1 h +double_1) (doubles +kind_roof x0 z1 h +double_1))
+		(list (doubles +kind_roof x0 z0 id +double_1) (doubles +kind_roof x1 z0 id +double_1)
+			(doubles +kind_roof x1 z1 id +double_1) (doubles +kind_roof x0 z1 id +double_1))
 		up))
 
 (defun trim-box (s x0 y0 z0 x1 y1 z1 kind id &optional under)
@@ -263,10 +262,10 @@
 	; (box-plinth s m)
 	;a building's plinth, if it stands on the ground: stone from its
 	;ground floor down to the lowest of the ground under it
-	(bind '(x0 z0 x1 z1 y0 & & h) m)
+	(enum-bind +box m x0 z0 x1 z1 y0 id)
 	(defq plan *plan_making* foot (foot-of plan x0 z0 x1 z1))
 	(if (< (abs (- y0 (base-of plan x0 z0 x1 z1))) +double_1/10)
-		(trim-box s x0 foot z0 x1 y0 z1 +kind_trim h)))
+		(trim-box s x0 foot z0 x1 y0 z1 +kind_trim id)))
 
 (defun box-faces (s m)
 	; (box-faces s m)
@@ -358,7 +357,7 @@
 (defun mass-top (m)
 	; (mass-top m) -> double
 	;how high a building's mass is, to a shed's ridge, (trim-gable)
-	(bind '(x0 z0 x1 z1 & y1 kind &ignore) m)
+	(enum-bind +box m x0 z0 x1 z1 y1 kind)
 	(if (= kind +kind_shed) (+ y1 (* (min (- x1 x0) (- z1 z0)) +pitch)) y1))
 
 (defun on-face (s face f0 f1 ya yb o0 o1 kind id &optional under)
@@ -399,7 +398,7 @@
 	;one marks it by x or z, the part from its f0 end along the face, so where a
 	;face runs back along its axis the part's begin half a stripe on, the
 	;stripes mirrored
-	(bind '(ax az bx bz & nz) face)
+	(bind '(ax az bx bz nx nz) face)
 	(defq a (face-at face f0 top +awning_in) b (face-at face f1 top +awning_in)
 		c (face-at face f1 foot +awning_out) d (face-at face f0 foot +awning_out)
 		out (- +awning_out +awning_in) high (- top foot)
@@ -637,7 +636,7 @@
 	;a window facing out, of a kind, its frame and bars drawn on it:
 	;marked by which bay and storey it is of, for its light by night, and
 	;where on it each corner is, 0 to all but 1, over them
-	(bind '(& & & & nx nz &ignore) fc)
+	(enum-bind +face fc nx nz)
 	(defq n (doubles nx +double_0 nz) u1 (+ ci +pane_most) v1 (+ cj +pane_most))
 	(city-quad sv (list (fp fc s0 y0 o) (fp fc s1 y0 o) (fp fc s1 y1 o) (fp fc s0 y1 o)) (list n n n n)
 		(list (doubles kind ci cj id +double_0) (doubles kind u1 cj id +double_0)
@@ -655,7 +654,7 @@
 	;a box on a face, as (f-box), of only the sides of it that are seen:
 	;any of :front, out, :back, in, :left at s0, :right at s1, :top and
 	;:bottom
-	(bind '(& & tx tz nx nz &ignore) fc)
+	(enum-bind +face fc tx tz nx nz)
 	(defq c (lambda (s y o m) (list (fp fc s y o) m)))
 	(each (lambda (side)
 			(bind '(ps n ms) (case side
@@ -739,9 +738,9 @@
 	(setq *plan_making* plan)
 	(defq k (n2i kind) floors (max 1 (n2i (floor (+ (/ (- y1 y0) storey) +double_1/2))))
 		shop_floor (and (or (= k +facade_office) (= k +facade_brick)) (< y0 (+ (city-height-near x0 z0) +double_1)))
-		faces (map (lambda (face) (face-of face))
+		faces (map (const face-of)
 			(box-sides x0 z0 x1 z1))
-		splits (map (lambda (fc) (max 1 (n2i (floor (+ (/ (elem-get fc +face_wide) bay) +double_1/2))))) faces)
+		splits (map (# (max 1 (n2i (floor (+ (/ (elem-get %0 +face_wide) bay) +double_1/2))))) faces)
 		perim (reduce + splits 0) cells (list) slabs (list) up (const (doubles +double_0 +double_1 +double_0)))
 	(bind '(& hz) (live-depth k))
 	(times floors

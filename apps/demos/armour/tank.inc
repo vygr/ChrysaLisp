@@ -50,8 +50,8 @@
 	; (tank-along parts r s) -> (z y az ay)
 	;where s along a track is, and the way it goes there
 	(defq got (last parts))
-	(some (lambda (p) (when (< s (+ (first p) (second p))) (setq got p))) parts)
-	(bind '(from & round z y az ay) got)
+	(some (# (when (< s (+ (first %0) (second %0))) (setq got %0))) parts)
+	(bind '(from far round z y az ay) got)
 	(defq t (- s from))
 	;out from the wheels is to the left of the way, up as it goes back
 	;over the top

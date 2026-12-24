@@ -104,6 +104,10 @@
 	(enum cs0 cy0 ci cj))
 (enums +bay 0
 	(enum mid dims at))
+;a kind of place's numbers, (place-sets)
+(enums +sets 0
+	(enum core offices flats depots green_core green_offices green_flats green_depots
+		spread avenue streets office_least office_more office_brick flats_least flats_more flats_brick))
 
 ;module
 (env-push)
@@ -154,7 +158,8 @@
 	;edge's of two; each block's district and the kind of its ground, a
 	;list of +blocks * +blocks, a row of x a z; the phases of the ground's
 	;waves; and the seed
-	(bind '(l0 l1 l2 l3 g0 g1 g2 g3 spread avenue streets &ignore) (place-sets (city-place seed)))
+	(defq sets (place-sets (city-place seed)))
+	(enum-bind +sets sets core offices flats depots spread avenue streets)
 	(defq picks (rnd-picks seed (* 4 (inc +blocks))) avenue (n2i avenue)
 		lanes (lambda (k at)
 			(cond
@@ -173,16 +178,16 @@
 				out (max +double_0 (+ (city-out seed spread bi bj) (* (- r +double_1/2) (const (n2d 0.18)))))
 				district (cond
 					((or (= bi 0) (= bj 0) (= bi (dec +blocks)) (= bj (dec +blocks))) +district_ruins)
-					((< out l0) +district_core)
-					((< out l1) +district_offices)
-					((< out l2) +district_flats)
-					((< out l3) +district_depots)
+					((< out core) +district_core)
+					((< out offices) +district_offices)
+					((< out flats) +district_flats)
+					((< out depots) +district_depots)
 					(+district_ruins))
 				odd (rnd-hash-unit (rnd-hash-next h)))
 			(push districts district)
 			(push grounds (cond
 				((= district +district_ruins) +kind_dirt)
-				((< odd (elem-get (list g0 g1 g2 g3) district)) +kind_grass)
+				((< odd (elem-get sets (+ +sets_green_core district))) +kind_grass)
 				((= district +district_depots) +kind_yard)
 				((= district +district_flats) +kind_yard)
 				(+kind_plaza))))
@@ -240,7 +245,7 @@
 	; (city-quad s ps ns ms out)
 	;a face of four corners in turn round it, each its place, normal and
 	;marks, two triangles going round counter clockwise seen from out
-	(each (lambda (i) (solid-put s (elem-get ps i) (elem-get ns i) (elem-get ms i)))
+	(each (# (solid-put s (elem-get ps %0) (elem-get ns %0) (elem-get ms %0)))
 		(if (solid-outward? (first ps) (second ps) (third ps) (elem-get ps 3) out)
 			'(0 1 2 0 2 3) '(0 2 1 0 3 2))))
 
@@ -277,7 +282,7 @@
 	;block bi bj into the solid s: half of each road round it, its
 	;junctions' quarters, its kerbs, its pavement and its own ground, all
 	;on the ground's waves
-	(bind '(lanes_x lanes_z & grounds &ignore) plan)
+	(enum-bind +plan plan lanes_x lanes_z grounds)
 	(bind '(x0 z0) (city-block-at bi bj))
 	(defq x3 (+ x0 +block) z3 (+ z0 +block)
 		lw (elem-get lanes_x bi) le (elem-get lanes_x (inc bi))
@@ -398,7 +403,7 @@
 	(each (lambda ((sx sz))
 			(defq in_x (* sx +city_half) kerb_x (* sx +rim_kerb) out_x (* sx +rim_out)
 				in_z (* sz +city_half) kerb_z (* sz +rim_kerb) out_z (* sz +rim_out)
-				span (lambda (a b) (list (min a b) (max a b)))
+				span (# (list (min %0 %1) (max %0 %1)))
 				patch (lambda (xa za xb zb rise)
 					(bind '(x0 x1) (span xa xb)) (bind '(z0 z1) (span za zb))
 					(city-drape s plan (list x0 x1) (list z0 z1) x0 z0 x1 z1 rise marks))
@@ -420,8 +425,8 @@
 	;sides each a grid from the rim's edge out to +bad_far, its rows bunched to the edge, each side's ends
 	;its neighbours', so they meet; each corner's normal of the heights
 	;either side of it
-	(defq seed (last plan) rim (solid-make) out (cap (* 4 +bad_along +bad_out 72) (doubles))
-		half_at (lambda (r) (+ +rim_out (* (const (- +bad_far +rim_out)) (pow r +bad_bunch))))
+	(defq seed (elem-get plan +plan_seed) rim (solid-make) out (cap (* 4 +bad_along +bad_out 72) (doubles))
+		half_at (# (+ +rim_out (* (const (- +bad_far +rim_out)) (pow %0 +bad_bunch))))
 		at (lambda (side s r)
 			(defq hh (half_at r) a (* s hh))
 			(case side

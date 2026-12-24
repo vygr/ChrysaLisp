@@ -85,7 +85,7 @@
 		; (. ways :met x0 z0 x1 z1) -> (id ...)
 		;the buildings a line over the ground goes through, as near as a mech
 		;keeps
-		(defq out (list) block_of (lambda (v) (max 0 (min (const (dec +blocks)) (n2i (floor (/ (+ v +city_half) +block))))))
+		(defq out (list) block_of (# (max 0 (min (const (dec +blocks)) (n2i (floor (/ (+ %0 +city_half) +block))))))
 			i0 (block_of (min x0 x1)) i1 (block_of (max x0 x1)) j1 (block_of (max z0 z1)) bj (block_of (min z0 z1)))
 		(while (<= bj j1)
 			(defq bi i0)
@@ -125,11 +125,11 @@
 		(raise :done :crossed :places)
 		(unless (elem-get done b)
 			(elem-set done b :t)
-			(defq on (lambda (v) (/ (+ v +city_half) +ground_apart)))
+			(defq on (# (/ (+ %0 +city_half) +ground_apart)))
 			(each (lambda (m)
-					(bind '(bx0 bz0 bx1 bz1 & & & id &ignore) m)
-					(defq i0 (max 0 (n2i (floor (on (- bx0 +wall_keep))))) j0 (max 0 (n2i (floor (on (- bz0 +wall_keep)))))
-						i1 (min (const (dec +ground_side)) (n2i (ceil (on (+ bx1 +wall_keep))))) j1 (min (const (dec +ground_side)) (n2i (ceil (on (+ bz1 +wall_keep))))) j j0)
+					(enum-bind +box m x0 z0 x1 z1 id)
+					(defq i0 (max 0 (n2i (floor (on (- x0 +wall_keep))))) j0 (max 0 (n2i (floor (on (- z0 +wall_keep)))))
+						i1 (min (const (dec +ground_side)) (n2i (ceil (on (+ x1 +wall_keep))))) j1 (min (const (dec +ground_side)) (n2i (ceil (on (+ z1 +wall_keep))))) j j0)
 					(while (<= j j1)
 						(defq i i0)
 						(while (<= i i1)
@@ -151,7 +151,7 @@
 		;none, '(), if there is no way
 		(raise :places :crossed :broken?)
 		(defq me this node_at (lambda (x z)
-				(defq side (lambda (v) (max 0 (min (const (dec +ground_side)) (n2i (floor (+ (/ (+ v +city_half) +ground_apart) +double_1/2)))))))
+				(defq side (# (max 0 (min (const (dec +ground_side)) (n2i (floor (+ (/ (+ %0 +city_half) +ground_apart) +double_1/2)))))))
 				(+ (side x) (* (side z) +ground_side)))
 			cost (lambda (g a b)
 				(defq lo (min a b) d (abs (- a b)) at (graph-place g lo)

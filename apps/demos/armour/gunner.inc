@@ -58,7 +58,7 @@
 		; (. gunner :choose seconds units eye way seen) -> gunner
 		;the machine to shoot at: the one it has, while it is in sight or was
 		;not long ago, else the nearest in sight, one behind as if further
-		(defq mine (get :unit this) in_sight (lambda (u) (seen eye (. u :eye))))
+		(defq mine (get :unit this) in_sight (# (seen eye (. %0 :eye))))
 		(cond
 			((and mine (> (get :life mine) +double_0) (find mine (get :all units)) (in_sight mine)) (def this :seen seconds))
 			((and mine (> (get :life mine) +double_0) (find mine (get :all units)) (< (- seconds (get :seen this)) +gunner_keep)))

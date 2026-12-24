@@ -42,6 +42,10 @@
 ;its instance, where its middle is, its size and its kind
 (enums +spec 0
 	(enum key inst mid dims kind))
+;a part of a tree standing, (:plant): its shape, which of its tile's
+;instances of that it is, and the instance
+(enums +tree_part 0
+	(enum key at inst))
 (defq +key_trees 0x1000000
 	+stump_high (n2d 0.6) +fell_push +double_2 +fell_turn (n2d 0.9) +crown_body (n2d 0.5) +tree_land (n2d 40)
 	+crown_hold (n2d 0.38) +tree_throw (n2d 0.4) +tree_up +double_3
@@ -101,7 +105,7 @@
 	;is a thing of a tree, a piece of one torn apart or one fallen whole:
 	;its record's second field (:felled ...), where a building's has its
 	;slot or a part of it
-	(and (list? (defq of (second rec))) (nempty? of) (eql (first of) :felled)))
+	(and (list? (defq of (elem-get rec +rec_slot))) (nempty? of) (eql (first of) :felled)))
 
 (defun tree-pieces (this p q o v specs blast)
 	; (tree-pieces this p q o v specs blast)
@@ -128,13 +132,14 @@
 	;a tree's pieces above its stump, of its instances as it stood, its
 	;trunk first: the trunk cut at the stump's top, each clump of its crown;
 	;or a lamp's, its post, its arm and its head, gone dark
-	(defq trunk (nums-convert (third (first parts)) (doubles)) at (slice trunk +inst_at_first (const (inc +inst_at_last))) size (slice trunk +inst_dims_first (const (inc +inst_dims_last)))
+	(defq trunk (nums-convert (elem-get (first parts) +tree_part_inst) (doubles)) at (slice trunk +inst_at_first (const (inc +inst_at_last))) size (slice trunk +inst_dims_first (const (inc +inst_dims_last)))
 		low (+ (second at) +tree_sink +stump_high) top (+ (second at) (second size)))
 	(elem-set trunk +inst_y low) (elem-set trunk +inst_sy (- top low))
 	(cat (list (list "trunk" (nums-convert trunk (floats))
 			(doubles (+ (first at) (* (first size) +double_1/2)) (* (+ low top) +double_1/2) (+ (third at) (* (third size) +double_1/2)))
 			(doubles (first size) (- top low) (third size)) (elem-get trunk +inst_kind)))
-		(map! (lambda ((key & inst))
+		(map! (lambda (part)
+				(enum-bind +tree_part part key inst)
 				(defq d (nums-convert inst (doubles)) q (wreck-inst-turn d)
 					dims (slice d +inst_dims_first (const (inc +inst_dims_last))) kind (elem-get d +inst_kind) inst (nums-convert d (floats)))
 				(when (/= kind (defq down (. this :felled_kind kind)))
@@ -155,7 +160,8 @@
 	;a tree's or a lamp's pieces, as (tree-pieces) has them, all dust: each
 	;clump of a crown a puff of green, its trunk or a lamp's post one all
 	;along it
-	(each (lambda ((& & mid dims kind))
+	(each (lambda (spec)
+			(enum-bind +spec spec mid dims kind)
 			(defq leafy (. this :leafy? kind))
 			(push (get :dusted this) (list (nums-add p (quat-vec3-rot q (nums-sub mid o))) (reduce max dims) (cat v) leafy
 				(unless leafy (list dims q)) :nil)))
@@ -194,9 +200,10 @@
 			(tree-felled-dust this mid (quat-unity) mid (const (doubles +double_0 +double_0 +double_0)) specs))
 		((and blast (< (vec-length (doubles (- x (first from)) (- z (third from)))) (* (get :blast_reach this) +blast_break)))
 			;its leaves blown off in green dust
-			(each! (lambda ((& & at dims kind))
+			(each! (lambda (spec)
+					(enum-bind +spec spec mid dims kind)
 					(if (. this :leafy? kind)
-						(push (get :dusted this) (list at (reduce max dims) (const (doubles +double_0 +double_0 +double_0)) :t :nil :nil))))
+						(push (get :dusted this) (list mid (reduce max dims) (const (doubles +double_0 +double_0 +double_0)) :t :nil :nil))))
 				(list specs) 1)
 			(tree-pieces this mid (quat-unity) mid (const (doubles +double_0 +double_0 +double_0)) specs blast))
 		;a lamp falling as its post, twice as wide, a tree as the middle of
@@ -248,7 +255,7 @@
 	;across, (:tidy) (:effects), (city-seen?)
 	(defq p (. (. (get :world this) :mover) :place thing))
 	(> (/ (vec-length (doubles (- (first p) (get :tidy_x this)) (- (third p) (get :tidy_z this))))
-			(if (= (first rec) +rung_leaf) +double_1 +tidy_section))
+			(if (= (elem-get rec +rec_rung) +rung_leaf) +double_1 +tidy_section))
 		(if (city-seen? this p) (get :tidy_far this) (get :tidy_behind this))))
 
 (defun city-morph (this box)
@@ -284,7 +291,7 @@
 	;ground as it is drawn, corner to corner
 	(defq cx (filter (# (and (>= %0 x0) (<= %0 x1))) xs) cz (filter (# (and (>= %0 z0) (<= %0 z1))) zs))
 	(each (lambda (az bz)
-			(each (lambda (ax bx) (land-tile this ax az bx bz off)) (slice cx 0 -2) (rest cx)))
+			(each (# (land-tile this %0 az %1 bz off)) (slice cx 0 -2) (rest cx)))
 		(slice cz 0 -2) (rest cz)))
 
 (defun city-land-rim (this bi bj x0 z0 x3 z3 xs zs)
@@ -396,9 +403,9 @@
 		;a bay of a shed's roof, its sloped sheets metres over its ceiling's
 		;slabs
 		(defq slot (elem-get rec +rec_slot))
-		(and (= (first rec) +rung_floor)
+		(and (= (elem-get rec +rec_rung) +rung_floor)
 			(defq keys (elem-get (elem-get (get :details this) (elem-get slot +slot_det)) +det_keys))
-			(some (lambda ((k & &)) (if (leaf-corners (elem-get keys k)) :t)) (partition (second slot) 3))))
+			(some (lambda ((k & &)) (if (leaf-corners (elem-get keys k)) :t)) (partition (elem-get slot +slot_at) 3))))
 
 	(defmethod :felled_kind (kind) (if (= kind +kind_head) +kind_head_dark kind))
 
@@ -552,7 +559,7 @@
 		;is: each where it is and the key to ask by, (:burning)
 		(defq recs (get :recs this) mover (. (get :world this) :mover)
 			got (filter (lambda ((thing &ignore))
-					(and (< thing (length recs)) (defq rec (elem-get recs thing)) (within (first rec) +rung_small) (not (elem-get rec +rec_mass))
+					(and (< thing (length recs)) (defq rec (elem-get recs thing)) (within (elem-get rec +rec_rung) +rung_small) (not (elem-get rec +rec_mass))
 						(find (elem-get rec +rec_state) '(:moving :still :shake)) (not (. this :leafy? (elem-get rec +rec_kind)))
 						(> (reduce max (elem-get rec +rec_dims)) +kindle_least)))
 				(. (get :world this) :near at r +type_part))
@@ -577,13 +584,13 @@
 		;inst): its trunk's box and its crown's, which a shot
 		;meets and a blast and the walker fell, (:fell)
 		(defq world (get :world this) group (cat "tree " (str id)) lo :nil hi :nil)
-		(each! (lambda ((& & inst))
-				(defq d (nums-convert inst (doubles)) at (slice d +inst_at_first (const (inc +inst_at_last))) dims (slice d +inst_dims_first (const (inc +inst_dims_last))) r (* (reduce max dims) +double_1/2)
+		(each! (lambda (part)
+				(defq d (nums-convert (elem-get part +tree_part_inst) (doubles)) at (slice d +inst_at_first (const (inc +inst_at_last))) dims (slice d +inst_dims_first (const (inc +inst_dims_last))) r (* (reduce max dims) +double_1/2)
 					c (nums-add at (quat-vec3-rot (wreck-inst-turn d) (nums-scale dims +double_1/2)))
 					a (nums-sub c (doubles r r r)) b (nums-add c (doubles r r r)))
 				(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b)))
 			(list parts) 1)
-		(defq trunk (nums-convert (third (first parts)) (doubles)) at (slice trunk +inst_at_first (const (inc +inst_at_last))) size (slice trunk +inst_dims_first (const (inc +inst_dims_last)))
+		(defq trunk (nums-convert (elem-get (first parts) +tree_part_inst) (doubles)) at (slice trunk +inst_at_first (const (inc +inst_at_last))) size (slice trunk +inst_dims_first (const (inc +inst_dims_last)))
 			bodies (list (. world :fix group :tree (nums-add at (nums-scale size +double_1/2))
 					(list :box (* (first size) +double_1/2) (* (second size) +double_1/2) (* (third size) +double_1/2)) :type +type_city_tree)
 				(. world :fix group :tree (nums-scale (nums-add lo hi) +double_1/2)
@@ -602,7 +609,7 @@
 		(each (lambda ((body &ignore)) (and (defq id (. bodies :find body)) (not (find id ids)) (push ids id)))
 			(. (get :world this) :near at r +type_city_tree))
 		(each (lambda (id)
-				(enum-bind +inst (third (first (first (. trees :find id)))) x z sx sz)
+				(enum-bind +inst (elem-get (first (first (. trees :find id))) +tree_part_inst) x z sx sz)
 				(push out (list (+ (n2d x) (* (n2d sx) +double_1/2)) (+ (n2d z) (* (n2d sz) +double_1/2)))))
 			ids)
 		out)

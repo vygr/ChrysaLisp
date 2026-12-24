@@ -76,7 +76,7 @@
 		; (. damage :grit x z size) -> damage
 		;a piece of rubble's grit where it lay, so big
 		(damage-stamp this x z (max +grit_least (* size +grit_share))
-			(lambda (d old) (damage-add old 8 (n2i (* (- +double_1 d) +grit_most)))))
+			(# (damage-add %1 8 (n2i (* (- +double_1 %0) +grit_most)))))
 		this)
 
 	(defmethod :picture (seconds)

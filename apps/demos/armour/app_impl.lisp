@@ -46,13 +46,13 @@
 	(enum name walk mode prev music next day))
 
 ;a bolt or a missile in flight, lib/gpu/bolts.inc: where it is, how
-;fast, when it was launched, turn 1 or -1 the way it spins, its gun's,
+;fast, when it was launched, hand 1 or -1 the way it spins, its gun's,
 ;where it is sent and from where, how fast then and how long it takes,
 ;(arc-to), what it was aimed at, missile :t if one, a machine's, its
 ;unit and its gun, its trail, and fuse :t if it goes off where it was
 ;sent, as one at a machine does, else only on what it meets, (bolts-fly)
 (enums +bolt 0
-	(enum at vel born turn to from vel0 took best missile foe trail fuse))
+	(enum at vel born hand to from vel0 took best missile foe trail fuse))
 ;a shot of the walker's in the air, (shot-out): the building it was
 ;sent at, where it lands, how far it reaches and when it lands; one that
 ;landed on a building before its sub-objects came, (hit-at): their job,
@@ -70,6 +70,13 @@
 	(enum left objects))
 (enums +near_object 0
 	(enum n lo hi id))
+;a building broken into its sub-objects: its number, its block and which
+;of that block's it is
+(enums +broken 0
+	(enum id b n))
+;one of those blown up to come again, (unit-stood), and when
+(enums +again 0
+	(enum due kind design squad))
 ;a tile of the trees: its draws, its box, lo hi, its bufs, of each of
 ;its shapes, and is it changed, its meshes to be made again; a buf: its
 ;shape's key, its instances and their mesh
@@ -501,7 +508,7 @@
 (defun argb (rgb)
 	; (argb rgb) -> num
 	;a colour of three, 0 to 1, as the render clears to
-	(+ 0xff000000 (reduce (lambda (c v) (+ (* c 256) (max 0 (min 255 (n2i (* v (const (n2d 255)))))))) rgb 0)))
+	(+ 0xff000000 (reduce (# (+ (* %0 256) (max 0 (min 255 (n2i (* %1 (const (n2d 255)))))))) rgb 0)))
 
 (defun angle-near (a)
 	; (angle-near a) -> double
@@ -705,7 +712,8 @@
 				(.-> lamp_pic (:set_color 0xff000000) (:plot i j))
 				(setq dark :t))
 			(. tree_parts :erase id)
-			(each (lambda ((key at &))
+			(each (lambda (part)
+				(enum-bind +tree_part part key at)
 					(defq insts (elem-get (some (# (if (eql (elem-get %0 +tree_buf_key) key) %0)) (elem-get tile +tree_tile_bufs)) +tree_buf_insts)
 						o (* at +inst_size))
 					(cond
@@ -714,7 +722,7 @@
 				parts)
 			(elem-set tile +tree_tile_changed :t))
 		(. wreck :felled))
-	(each (lambda (tile) (if (elem-get tile +tree_tile_changed) (tree-meshes tile))) tree_tiles)
+	(each (# (if (elem-get %0 +tree_tile_changed) (tree-meshes %0))) tree_tiles)
 	(when dark (def lamp_pic :picture_gen (setq lamp_gen (inc lamp_gen)))))
 
 (defun tree-draws (vals pvals pics files &optional sides eye lens)
@@ -740,7 +748,7 @@
 
 (defun broken? (b n)
 	; (broken? b n) -> :t | :nil
-	(some (# (and (= (second %0) b) (= (third %0) n) :t)) broken))
+	(some (# (and (= (elem-get %0 +broken_b) b) (= (elem-get %0 +broken_n) n) :t)) broken))
 
 (defun near-update ()
 	;the buildings of the blocks round, +object_ahead either way, each asked
@@ -796,7 +804,8 @@
 		(elem-set got +near_block_left (dec (elem-get got +near_block_left)))
 		(unless (broken? b n)
 			(defq id (elem-get (parts-ids plan b) n) lo :nil hi :nil)
-			(each (lambda ((x0 z0 x1 z1 & y1 &ignore))
+			(each (lambda (m)
+					(enum-bind +box m x0 z0 x1 z1 y1)
 					(setq lo (if lo (doubles (min (first lo) x0) (neg +wave_high) (min (third lo) z0)) (doubles x0 (neg +wave_high) z0))
 						hi (if hi (doubles (max (first hi) x1) (max (second hi) y1) (max (third hi) z1)) (doubles x1 y1 z1))))
 				(filter (# (= (elem-get %0 +box_id) id)) (city-masses plan (% b +blocks) (/ b +blocks))))
@@ -810,7 +819,8 @@
 (defun tile-ask (t)
 	; (tile-ask t) -> str
 	;the job of tile t's buildings as seen far off, but those broken
-	(defq gone (map (const first) (filter (lambda ((& b &))
+	(defq gone (map (# (elem-get %0 +broken_id)) (filter (lambda (building)
+			(defq b (elem-get building +broken_b))
 			(and (= (/ (% b +blocks) +tile_blocks) (% t +tiles)) (= (/ (/ b +blocks) +tile_blocks) (/ t +tiles))))
 		broken)))
 	(cat (setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num (+ +build_job t)))
@@ -881,7 +891,7 @@
 	;the plan as a picture for the glass to see the streets by: its first
 	;row the lanes of each line across x, its second those across z, then a
 	;row of blocks a row, each its ground's kind, each in 16 steps of grey
-	(bind '(lanes_x lanes_z & grounds &ignore) plan)
+	(enum-bind +plan plan lanes_x lanes_z grounds)
 	(defq c (Canvas (inc +blocks) (+ +blocks 2) 1)
 		put (lambda (x y v) (. c :set_color (+ 0xff000000 (* (* v 16) 0x10101))) (. c :plot x y)))
 	(each (lambda (v) (put (!) 0 v)) lanes_x)
@@ -917,8 +927,8 @@
 	;the nearest first, the app's name up till they are, (hold-again)
 	(hold-again)
 	(when city_ids
-		(each (lambda (got) (if got (. render :unmesh (+ city_ids (!))))) had)
-		(each (lambda (got) (if got (. render :unmesh got))) built)
+		(each (# (if %0 (. render :unmesh (+ city_ids (!))))) had)
+		(each (# (if %0 (. render :unmesh %0))) built)
 		(defq gone (list))
 		(. block_leaves :each (lambda (b &) (push gone b)))
 		(each (const leaf-forget) gone)
@@ -1342,7 +1352,7 @@
 		(sfx-stop (get :voice unit))
 		(. units :burst unit seconds)
 		;as big as it is: its metal in shards, its fire and its smoke
-		(defq big (elem-get *unit_boom* (get :design unit)) many (lambda (n) (n2i (* (n2d n) big big))))
+		(defq big (elem-get *unit_boom* (get :design unit)) many (# (n2i (* (n2d %0) big big))))
 		(shards-throw (tail-tone (. unit :tail)) at seconds (many (first +sparks_burst)) (many (second +sparks_burst)) big)
 		(fireball at foot big seconds)
 		(hit-heard (elem-get burst_sounds (random (length burst_sounds))) at +burst_heard)
@@ -1472,7 +1482,7 @@
 				(defq way (vec-norm (nums-sub at from)))
 				(unless (. units :aim from way (vec-dist from at) unit)
 					(defq best :nil to at
-						foe (if missile (push (list unit) (second (elem-get *gun_missiles* design)) (third (elem-get *gun_missiles* design))) (list unit (elem-get (elem-get *gun_bolts* design) 3) +double_0)))
+						foe (if missile (progn (enum-bind +gun_missile (elem-get *gun_missiles* design) power reach) (list unit power reach)) (list unit (elem-get (elem-get *gun_bolts* design) +gun_bolt_power) +double_0)))
 					(bind '(vel took) (if missile (arc-to from at pace +missile_fall +missile_far) (arc-to from at pace)))
 					;a bolt goes on to what is behind
 					(unless missile
@@ -1489,7 +1499,7 @@
 	;the machines on by a frame, each as its pilot drives it; a mech's foot
 	;heard as it comes down, and what it or a tank goes over crushed; a
 	;tank's tracks heard
-	(defq ground (lambda (x z) (ground-stood plan x z)) at (doubles wx (+ (ground wx wz) +seen_high) wz)
+	(defq ground (# (ground-stood plan %0 %1)) at (doubles wx (+ (ground wx wz) +seen_high) wz)
 		vel (doubles (* speed (sin legs)) +double_0 (neg (* speed (cos legs))))
 		;the walker's eye and the way it looks, its view, that the machines'
 		;bolts go across
@@ -1528,8 +1538,8 @@
 	;the pieces of those blown up, dust once they have lain a while; and
 	;those of their kind that come again
 	(dust-puffs (map (# (list %0 +double_2 (const (doubles +double_0 +double_1 +double_0)) :nil :nil)) (. units :fall dt seconds ground)) seconds +double_0)
-	(when (and (nempty? units_again) (>= seconds (first (first units_again))))
-		(bind '(& kind design squad) (first units_again))
+	(when (and (nempty? units_again) (>= seconds (elem-get (first units_again) +again_due)))
+		(enum-bind +again (first units_again) kind design squad)
 		(setq units_again (rest units_again))
 		(unit-stood kind design squad rnd-unit :nil :t))
 	(. units :place))
@@ -1577,7 +1587,7 @@
 	;to rest, one with nothing under it out, falling to the rubble next
 	;below or the ground to catch there, so none is seen in the air but as
 	;a spark, its embers behind it
-	(. fires :step seconds dt (lambda (key) (if (env? key) (unit-flame key) (. wreck :burning key)))
+	(. fires :step seconds dt (# (if (env? %0) (unit-flame %0) (. wreck :burning %0)))
 		(lambda (at)
 			(cond
 				((nempty? (defq on (. wreck :kindle at +fire_on 1))) (first on))
@@ -1760,7 +1770,7 @@
 			(elem-get select +select_way_reply) '(2 2 0) :t)))
 	(. way_jobs :add (list (cat (setf-> (str-alloc +way_job_size) (+way_job_seed seed) (+way_job_num num))
 		(doubles-str (doubles x0 z0 x1 z1))
-		(if (nempty? broken) (doubles-str (apply (const doubles) (map (# (n2d (first %0))) broken))) "")))))
+		(if (nempty? broken) (doubles-str (apply (const doubles) (map (# (n2d (elem-get %0 +broken_id))) broken))) "")))))
 
 (defun way-come (msg)
 	;one found, its machine's
@@ -1888,8 +1898,8 @@
 	;nearer, and those coming toward it, drawn after, (bolt-coming?)
 	(defq draws (list) going (list) coming (list))
 	(each (lambda (bolt)
-			(enum-bind +bolt bolt at vel born turn from missile foe)
-			(defq way (vec-norm vel) angle (* turn (- seconds born)))
+			(enum-bind +bolt bolt at vel born hand from missile foe)
+			(defq way (vec-norm vel) angle (* hand (- seconds born)))
 			(cond
 				(missile
 					(defq colour (if foe +foe_missile +missile_colour))
@@ -2000,13 +2010,15 @@
 	(dust-puffs puffs seconds dt)
 	;a window's pane burst, its glass thrown as shards, the more the
 	;bigger, no more than the CPU's rung says, glass_most
-	(each (lambda ((at size & & & glass))
-			(if glass (shards-throw +glass_tone at seconds (min glass_most (max 2 (n2i (/ (* size size) +glass_area)))) 0
+	(each (lambda (puff)
+			(enum-bind +dusted puff at big glass)
+			(if glass (shards-throw +glass_tone at seconds (min glass_most (max 2 (n2i (/ (* big big) +glass_area)))) 0
 				+glass_scale)))
 		puffs)
-	(each (lambda ((at size & leafy &ignore))
+	(each (lambda (puff)
+			(enum-bind +dusted puff at big leafy)
 			(and (not leafy) (< (- (second at) (city-height plan (first at) (third at))) +grit_high)
-				(. damage :grit (first at) (third at) size)))
+				(. damage :grit (first at) (third at) big)))
 		puffs)
 	(each (lambda ((x z size)) (. damage :grit x z size)) (. wreck :swept))
 	;the eye in the cockpit, dipping and swaying as the steps go, jolted as

@@ -89,7 +89,7 @@
 (defun parts-face-turn (fc)
 	; (parts-face-turn fc) -> quaternion
 	;the turn of a wall's face, (face-of): along it, up, and out
-	(bind '(& & tx tz nx nz &ignore) fc)
+	(enum-bind +face fc tx tz nx nz)
 	(quat-axes-turn (doubles tx +double_0 tz) (const (doubles +double_0 +double_1 +double_0)) (doubles nx +double_0 nz)))
 
 (defun parts-box-made (name x0 y0 z0 x1 y1 z1 kind id)
@@ -217,7 +217,7 @@
 		square (< (vec-dist (nums-add p1 e2) p2) +cut_square)
 		ss (ifn (parts-sheet-cuts p0 e1 p3 e3 cuts) whole) ts (ifn (parts-sheet-cuts p0 e2 p1 e4 cuts) whole)
 		at (if square
-			(lambda (a b) (nums-add p0 (nums-add (nums-scale e1 a) (nums-scale e2 b))))
+			(# (nums-add p0 (nums-add (nums-scale e1 %0) (nums-scale e2 %1))))
 			(lambda (a b)
 				(defq lo (nums-add p0 (nums-scale e1 a)))
 				(nums-add lo (nums-scale (nums-sub (nums-add p3 (nums-scale e3 a)) lo) b)))))
@@ -403,7 +403,7 @@
 	;other hides each of its faces, (parts-meet), unless known
 	(setd bys (parts-meet parts))
 	(defq lo (doubles +parts_far +parts_far +parts_far) hi (doubles (neg +parts_far) (neg +parts_far) (neg +parts_far)))
-	(each (lambda ((& & & a b &ignore)) (setq lo (nums-min lo a) hi (nums-max hi b))) parts)
+	(each (# (setq lo (nums-min lo (elem-get %0 +built_lo)) hi (nums-max hi (elem-get %0 +built_hi)))) parts)
 	(list name '() 0 lo hi parts '() bys))
 
 (defun parts-whole (name parts)
@@ -506,7 +506,7 @@
 	;of its own, a sheet's
 	(defq lives (map (# (city-live plan %0)) ms))
 	(bind '(keys names masses snames) (wreck-tree (elem-get tree +built_parts)
-		(map (lambda ((floors perim & bays ni nj)) (list floors perim bays ni nj)) lives)))
+		(map (lambda (live) (enum-bind +live live floors perim slabs ni nj) (list floors perim slabs ni nj)) lives)))
 	(each (lambda (mass m live) (push mass (parts-far m live (third mass)))) masses ms lives)
 	(list keys names (map (# (list %0 (nums-convert (leaf-shape %0) (floats))))
 		(filter (# (starts-with "sheet" %0)) keys)) masses snames))
@@ -543,8 +543,8 @@
 	;is a section a bay square of floor, only its slab's pieces, so deep in
 	;one of the insides, (parts-inner), that none of its faces may be seen,
 	;nor hides one that may
-	(bind '(name & & lo hi leaves &ignore) sec)
-	(and (eql name :floor) (= (length leaves) (const (* +slab_pieces +slab_pieces))) (every (# (eql (elem-get %0 +built_name) :slab)) leaves)
+	(enum-bind +built sec name lo hi parts)
+	(and (eql name :floor) (= (length parts) (const (* +slab_pieces +slab_pieces))) (every (# (eql (elem-get %0 +built_name) :slab)) parts)
 		(progn
 			(bind '(ax ay az) lo) (bind '(bx by bz) hi)
 			(some (lambda ((x0 x1 y0 y1 z0 z1))
@@ -568,8 +568,8 @@
 	;drawn, a bit each: those no other leaf's face hides, (parts-meet), and
 	;that may be seen from outside, (parts-seen?)
 	(defq boxes (parts-inner ms))
-	(map (lambda ((& v &ignore) by)
-			(defq mask 0)
+	(map (lambda (leaf by)
+			(defq mask 0 v (elem-get leaf +built_verts))
 			(each (lambda (p)
 					(and (< p 0) (parts-seen? boxes v (* (!) +parts_quad)) (setq mask (logior mask (<< 1 (!))))))
 				by)

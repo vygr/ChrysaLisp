@@ -143,7 +143,11 @@ message says.
 
 *	**The same bits on many inputs.** Old and new over thousands of cases
 	at random, a digest of every answer, `(hash)` over their `str`. The
-	random numbers of a seed, so it runs again the same.
+	random numbers of a seed, so it runs again the same. Code that asks for
+	random numbers itself is given them of a seed too: `(env-push)`, then
+	`(defq random (lambda (n) ...))`, before the `(import)` of it, as one put
+	in after is not the one it calls. Run the old twice first: if it does
+	not repeat itself, a difference says nothing.
 
 *	**The same assembled code.** For a VP generator pulled out of two
 	functions, `obj/vp/...` of both before and after, byte for byte.

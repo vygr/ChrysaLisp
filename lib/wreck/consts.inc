@@ -59,6 +59,11 @@
 	(enum world key at spin type whole moves of))
 (enums +carried 0
 	(enum key insts))
+;what was blasted to dust, for the app to show, (:dusted): the middle it
+;had, how big, how fast it went, is it leaves, its box if a whole thing
+;went at once, (dims turn), else :nil, and is it a window's glass
+(enums +dusted 0
+	(enum at big vel leafy box glass))
 
 ;a thing's rung, what of a building it is, by its groups, (within): all
 ;the library's, built; the small, a leaf and the sections, a section of

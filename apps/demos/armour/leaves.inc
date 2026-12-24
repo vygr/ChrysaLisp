@@ -87,8 +87,8 @@
 	;clockwise seen from the way they face
 	(defq m (const (doubles +double_0 +double_0 +double_0 +double_0 +double_2)))
 	(if (>= (vec-dot (vec-cross-3d (nums-sub b a) (nums-sub c a)) (nums-add na (nums-add nb nc))) +double_0)
-		(each (lambda (p n) (solid-put s p n m)) (list a b c) (list na nb nc))
-		(each (lambda (p n) (solid-put s p n m)) (list a c b) (list na nc nb))))
+		(each (# (solid-put s %0 %1 m)) (list a b c) (list na nb nc))
+		(each (# (solid-put s %0 %1 m)) (list a c b) (list na nc nb))))
 
 (defun leaf-trunk-faces (s)
 	; (leaf-trunk-faces s)

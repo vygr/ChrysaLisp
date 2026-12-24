@@ -207,7 +207,8 @@ A thing its class needs to be made with is made before the class: Armour's
 
 *	`(. wreck :dusted)`, `(. wreck :crashed)`, `(. wreck :swept)` and
 	`(. wreck :felled)`, what has happened since each was last asked, for the
-	app's dust, sounds and stumps. `(. wreck :kindle at r n)` and
+	app's dust, sounds and stumps; a puff of dust is a `+dusted`, read by its
+	names. `(. wreck :kindle at r n)` and
 	`(. wreck :burning key)` are for its fires.
 
 ## Torn By How Far Off

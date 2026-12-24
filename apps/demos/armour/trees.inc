@@ -214,7 +214,7 @@
 	; (block-trees plan bi bj) -> ((x z h big) ...)
 	;where block bi bj's trees stand: along its pavements, and in clumps
 	;if it is a park
-	(bind '(lanes_x lanes_z districts grounds & seed) plan)
+	(enum-bind +plan plan lanes_x lanes_z districts grounds seed)
 	(bind '(x0 z0) (city-block-at bi bj))
 	(defq at (+ bi (* bj +blocks)) district (elem-get districts at) out (list)
 		kept (elem-get +tree_kept district)
