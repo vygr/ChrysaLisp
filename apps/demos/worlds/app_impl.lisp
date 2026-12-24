@@ -9,6 +9,7 @@
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/bolts.inc")
 (import "lib/gpu/charge.inc")
+(import "lib/gpu/particles.inc")
 (import "lib/math/random.inc")
 (import "apps/media/jukebox/music.inc")
 (import "lib/consts/numbers.inc")
@@ -70,7 +71,7 @@
 	+lean_far (n2d 0.17) +lean_ease (n2d 7)
 	;how long each act is, seconds, how far down the next level is, and what
 	;of a jump the world changes in
-	+look_long (n2d 2.6) +look_whole (n2d 1.1) +jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.1) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 3.5)
+	+look_long (n2d 2.6) +look_whole (n2d 1.1) +jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.1) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
 	+jump_turn (n2d 0.4) +jump_gone (n2d 0.45) +jump_back (n2d 0.55)
 	;a fall: how long the ball takes to settle to the middle of the hole, when
 	;it begins to go down, and how it gathers speed, and how high it bounces
@@ -81,6 +82,15 @@
 	;how long what is said of a thing the first time is up, and how long
 	;before another may be said over it
 	+told_long (n2d 5) +told_least (n2d 1.6)
+	;a stack cleared: when each burst of sparks goes up, the first out of
+	;the hole as the ball is gone down it, how many a burst is, how long
+	;one lasts and how big it is; how fast they go up and out, what pulls
+	;them down, and how long a burst lights the box, how much
+	;of the box's own light goes down for them; when a key goes on
+	;from it; and their colours, gold, silver and violet
+	*party_at* (map (const n2d) '(0.7 1.5 2.1 2.8 3.3 3.9 4.4)) +party_sparks 200 +party_life (n2d 1.9) +party_size (n2d 0.075) +party_dim (n2d 0.78)
+	+party_up (n2d 5.5) +party_out (n2d 2.4) +party_pull (doubles +double_0 (n2d -7) +double_0) +party_glow (n2d 0.45) +party_skip (n2d 1.5)
+	*party_colours* (map (# (apply (const doubles) (map (const n2d) %0))) '((1.0 0.74 0.26) (0.88 0.94 1.0) (0.72 0.42 1.0)))
 	;how long the fade to the other world is, and to the next level
 	+fade_long (n2d 0.38) +fade_drop (n2d 0.9)
 	;the light: once round in so many seconds, how high it stands, the
@@ -97,7 +107,8 @@
 	+ask_every 400000
 	+second (n2d 1000000)
 	+rate_least 28 +rate_most 55
-	+mesh_box 5 +mesh_over 6
+	+mesh_box 5 +mesh_over 6 +mesh_spark 8
+	*spark_files* (list +particle_vertex +particle_puff_lit)
 	*over_files* (list "apps/demos/worlds/over_vertex.shader" "apps/demos/worlds/over.shader")
 	+config_version 100 +config_file (cat (get :home *env*) "worlds.tre") *config* :nil)
 
@@ -142,6 +153,10 @@
 	;+hap; the words up, (title words), and for how long; the world, the
 	;powers and the air the ball was in a step ago, to tell when one is
 	;another; and has it been heard to land
+	;the sparks of a stack cleared, a (Particles) for each colour, how many
+	;bursts there have been, and since when the last, and has a key been
+	;pressed to go on
+	party :nil bursts 0 burst_for +double_10 skipped :nil
 	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil landed :nil)
 
 (ui-window *window* (:resizable :nil)
@@ -342,6 +357,7 @@
 	(setq grown (and by_hand (< grade (get :maximum *experience*))))
 	(if grown (experience-set (inc grade)))
 	(happened +hap_cleared)
+	(setq bursts 0 skipped :nil party (map (lambda (&ignore) (Particles (list +mesh_spark) +party_life)) *party_colours*))
 	(act-set +act_cleared))
 
 (defun heard (said)
@@ -474,6 +490,32 @@
 	; (use-power)
 	(and running (= act +act_play) (= mode +mode_manual) (. (try-of level) :use chosen)))
 
+(defun party-on (dt)
+	; (party-on dt)
+	;the bursts whose time has come, each of the next colour: the first out
+	;of the hole, the rest over cells anywhere
+	(setq burst_for (+ burst_for dt))
+	(while (and (< bursts (length *party_at*)) (> act_for (elem-get *party_at* bursts)))
+		(defq board (board-of level) w (first board) cell (if (= bursts 0) (elem-get board +board_hole) (random (* w w)))
+			at (elem-set (roll-at w cell) 1 +double_1/10) pieces (list))
+		(times +party_sparks
+			(defq a (* +double_2pi (rnd-unit)) out (* +party_out (sqrt (rnd-unit))) up (* +party_up (+ +double_1/2 (* +double_1/2 (rnd-unit)))))
+			(push pieces (particle-piece at (doubles (* out (cos a)) up (* out (sin a))) (rnd-way) +double_0 (* +party_size (+ +double_1/2 (rnd-unit))) clock)))
+		(. (elem-get party (% bursts (length party))) :add 0 clock pieces)
+		(happened +hap_burst)
+		(setq bursts (inc bursts) burst_for +double_0)))
+
+(defun party-low ()
+	; (party-low) -> num
+	;how much of the light there is, less as a stack is cleared
+	(if (= act +act_cleared) (- +double_1 (* +party_dim (eased (min +double_1 (/ act_for (first *party_at*)))))) +double_1))
+
+(defun party-colour ()
+	; (party-colour) -> doubles
+	;the light of the last burst there was, dying away
+	(nums-scale (elem-get *party_colours* (% (max 0 (dec bursts)) (length *party_colours*)))
+		(if (= act +act_cleared) (max +double_0 (- +double_1 (/ burst_for +party_glow))) +double_0)))
+
 (defun act-on (dt)
 	; (act-on dt)
 	;whatever is going on, on by dt
@@ -495,7 +537,8 @@
 				(setq level next_level next_level :nil index (inc index) dark_from +double_0 dark_to +double_0 phase +double_1)
 				(elem-set eye_at 1 +double_0)
 				(level-begin :t)))
-		((> act_for +cleared_long) (stack-next)))
+		(:t (party-on dt)
+			(if (or (> act_for +cleared_long) skipped) (stack-next))))
 	(unless (or (= act +act_play) (= act +act_look))
 		(defq k (- +double_1 (min +double_1 (* dt +lean_ease))))
 		(setq lean_x (* lean_x k) lean_z (* lean_z k)))
@@ -550,7 +593,7 @@
 	; (eye-on at dt)
 	;the eye after the ball, all of a level seen as it is looked over, and
 	;never more of what is round it than it must
-	(defq whole (whole-seen) near (min seen_want whole) seen (if (and (= act +act_look) (< act_for +look_whole)) whole near)
+	(defq whole (whole-seen) near (min seen_want whole) seen (if (or (= act +act_cleared) (and (= act +act_look) (< act_for +look_whole))) whole near)
 		k (min +double_1 (* dt (if (= act +act_look) +double_2 +eye_ease))) mid (middle-of))
 	(setq eye_seen (+ eye_seen (* (- seen eye_seen) k)))
 	(defq room (max +double_0 (* (- whole eye_seen) +double_1/2)))
@@ -592,11 +635,11 @@
 		(:fpoly x y +winding_none_zero paths)
 		(:set_color +argb_white) (:fpoly x y +winding_none_zero paths)))
 
-(defun over-write (*canvas* try words)
-	; (over-write *canvas* try words)
-	;what is said of a thing the first time, up the view,
+(defun over-write (*canvas* try words under)
+	; (over-write *canvas* try words under)
 	;the panel, a place for each power with its uses left, that chosen in a
-	;brighter frame, and words over the view, in chrome
+	;brighter frame; words over the view, in chrome, and a line under them;
+	;and up the view what is said of a thing the first time
 	(. *canvas* :fill 0)
 	(each (lambda (power)
 			(bind '(x y big) (slot-box (!)))
@@ -616,6 +659,7 @@
 				(:fpoly (n2q (- (+ x big) (* 2 tw) (* 2 edge) 2)) (n2q (- (+ y big) (* 2 edge) 2)) +winding_none_zero (font-glyph-paths font text))))
 		had_powers)
 	(if words (hold-chrome words (/ (* (second size) 11) 20) (/ (second size) 7) 4.0))
+	(if under (over-line under (/ (* (second size) 63) 100) (/ (second size) 20)))
 	(when told
 		(hold-chrome (first told) (/ (* (second size) 15) 100) (/ (second size) 11) 3.0)
 		(over-line (second told) (/ (* (second size) 22) 100) (/ (second size) 22)))
@@ -624,14 +668,16 @@
 (defun over-draws ()
 	; (over-draws) -> draws
 	;what is written on the view, made again if it says another thing
-	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for +double_1/4)) "TRY AGAIN") ((= act +act_cleared) "CLEARED"))
-		says (str (list size words told chosen (map (# (list %0 (. try :uses %0))) had_powers))))
+	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for +double_1/4)) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
+		;what a stack cleared has come to
+		under (and words (= act +act_cleared) (cat name ", all ten" (if grown (cat ", experience " (str grade)) "")))
+		says (str (list size words under told chosen (map (# (list %0 (. try :uses %0))) had_powers))))
 	(cond
 		((and (empty? had_powers) (nor words told)) '())
 		(:t (when (nql says over_says)
 				(bind '(w h) size)
 				(unless (and over (eql (. over :pref_size) size)) (setq over (ifn (canvas-shared w h 1) (Canvas w h 1))))
-				(over-write over try words)
+				(over-write over try words under)
 				(setq over_says says over_gen (inc over_gen))
 				(def over :picture_gen over_gen))
 			(list (list +mesh_over '() (list (list 'show +double_1)) (list over) *over_files*)))))
@@ -655,7 +701,9 @@
 		round (+ (* light_at +double_2pi) (* +double_pi dark))
 		sun_room (doubles (* +light_out (cos round)) +light_high (* +light_out (sin round)))
 		sun (nums-add (nums-add (nums-scale right (first sun_room)) (nums-scale room_up (second sun_room))) (nums-scale back (third sun_room)))
-		sun_light (mixed +day_light +night_light dark) sky_light (mixed +day_sky +night_sky dark)
+		;a stack cleared, the lights go down, and each burst lights the box
+		low (party-low) sun_light (nums-scale (mixed +day_light +night_light dark) low)
+		sky_light (nums-add (nums-scale (mixed +day_sky +night_sky dark) low) (party-colour))
 		sun_size (+ (* eye_seen (const (n2d 1.7))) +double_3)
 		sun_lens (sun-lens eye_at sun sun_size +sun_deep +sun_texels) casts (list)
 		theme (elem-get level +level_theme) dropping (= act +act_drop) gone (if dropping (eased (/ (- act_for +fall_eye) +fall_fade)) +double_0)
@@ -687,6 +735,12 @@
 		pixel (/ (* +double_2 +spread) (n2d (second size))) try (try-of level))
 	(sub-frames-frame render (cat main ball
 			(look-room theme (in_room forward) (in_room right) (in_room up) +spread sun_room sun_light dark)
+			(if (= act +act_cleared) (apply (const cat) (map (lambda (sparks colour)
+					(. sparks :draws clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'gravity +party_pull)
+							(list 'wrap (const (doubles +double_0 +double_0 +double_0))) (list 'pixel pixel) (list 'pixels +double_1) (list 'long +double_0))
+						(list (list 'colour colour) (list 'light colour) (list 'most +double_1) (list 'lit +double_0) (list 'vary +double_0) (list 'hold +double_1)
+							(list 'rounded +double_1/2) (list 'soft (const (n2d 0.4)))) '() *spark_files* :none))
+				party *party_colours*)) '())
 			(if beam (look-beam (first beam) (second beam) (cat (list (list 'lens view)) place_in) jump_colour clock) '())
 			;the uses left of the power chosen, and how long one yet runs
 			(if (empty? had_powers) '()
@@ -768,7 +822,8 @@
 	(def render :clear +argb_black)
 	(look-start render)
 	(setq sun_blank (sun-picture 1))
-	(.-> render (:mesh +mesh_box (bolt-verts) (first +bar_files)) (:mesh +mesh_over (sky-verts) (first *over_files*)))
+	(.-> render (:mesh +mesh_box (bolt-verts) (first +bar_files)) (:mesh +mesh_over (sky-verts) (first *over_files*))
+		(:mesh +mesh_spark (particle-puff-mesh) +particle_vertex))
 	;two, so what is asked of play never waits for a level to be made
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) '(2 2) :t)
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
@@ -835,6 +890,8 @@
 						(defq key (getf msg +ev_msg_key_scode))
 						(unless (find key held)
 							(push held key)
+							;one held as the ball fell is not a press
+							(and (= act +act_cleared) (> act_for +party_skip) (setq skipped :t))
 							(if (= key +sc_space) (switch-worlds)))
 						(. *window* :event msg))
 					((= type +ev_type_key_up)

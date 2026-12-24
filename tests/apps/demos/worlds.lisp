@@ -299,3 +299,13 @@
 	(. more :resume kept)
 	(list (eql (str (. more :play)) (str (nums 2 +side_dark 2 0 2))) (< (roll-far (. more :place) (. try :place)) (const (n2d 0.002)))
 		(. (Roll board (first *feels*)) :resume '()) (. (Roll board (first *feels*)) :resume '(99000 500 1 0 0 0)))))
+
+;the pads of the levels of two grades: no two on a cell, and none that blows
+;has a wall ahead of it in its world, which would send the ball back
+(assert-list-eq "a wind blows somewhere, and a cell has one thing" '() (reduce (lambda (out made)
+		(defq board (first made) walls (elem-get board +board_walls) cells (map (const second) (elem-get board +board_items)))
+		(if (/= (length cells) (length (reduce (# (if (find %1 %0) %0 (push %0 %1))) cells (list)))) (push out :two))
+		(each (lambda ((trick cell world way &ignore)) (and (= trick +trick_wind) (wall-stops? walls cell way world) (push out cell)))
+			(elem-get board +board_items))
+		out)
+	(cat (ws-stack 0) (ws-stack 2) (ws-stack 4)) (list)))

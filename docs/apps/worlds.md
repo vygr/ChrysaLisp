@@ -47,6 +47,8 @@ two are the same.
 
 * A pad acts as the ball comes to its middle.
 
+* Arrows point the way they blow, and no wall is ahead of them.
+
 | Pad | |
 |---|---|
 | arrows | with them a kick, against them a crawl |
@@ -56,6 +58,9 @@ two are the same.
 | plus, minus | from the seventh level on the switches run out: all of them again, or one less |
 
 If there is no way left to the hole the level says so and starts again.
+
+The tenth level done is the stack cleared: sparks out of the hole and all
+over the box, for seven seconds or till a key is pressed, then the next.
 
 ## How it is made
 

@@ -23,7 +23,8 @@
 ; impact" by zehendrew; an enemy, zap.wav, from "Laser" by
 ; freesound_community; a weight, step_1.wav, from "mechanized step" via
 ; freesound_community; and a stack cleared, cheer_2.wav, from "Crowd
-; Cheering" by VoiceBosch.
+; Cheering" by VoiceBosch, and small_1.wav, from "Clean Explosions" by
+; unfa (Freesound).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "service/audio/app.inc")
@@ -34,10 +35,11 @@
 ;one gone; a jump in the one world, and to the other; the end of a try, by a
 ;trap, an enemy, a gap, or no way left; a gap leapt and landed past, a weak
 ;wall gone through; the other world; on what would end a try, asleep; what is knocked on, wood, steel, a weak
-;wall; and the hole, the floor under it and the last of a stack
+;wall; and the hole, the floor under it, the last of a stack, and a burst of
+;sparks for that
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared))
+		wood steel weak hole floor cleared burst))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -70,7 +72,8 @@
 	("CRACKED" "something heavy would go through this" ((thud 0.5 1.8 0.0 0.0 0.14) (crunch 0.25 1.5)))
 	("" "" ((ping 0.3 1.5) (ping 0.3 2.25 0.12) (launch 0.3 1.0 0.28)))
 	("" "" ((thud 0.8 1.2) (thud 0.4 1.5 0.41 0.0 0.3) (thud 0.2 1.7 0.62 0.0 0.2)))
-	("" "" ((cheer 0.6 1.0 0.0 0.5 5.0)))))
+	("" "" ((ping 0.35 1.0 0.7) (ping 0.35 1.25 0.85) (ping 0.35 1.5 1.0) (ping 0.45 2.0 1.15) (cheer 0.6 1.0 0.8 0.5 6.0)))
+	("" "" ((pop 0.3 1.6) (launch 0.25 1.6)))))
 
 ;module
 (env-push)
@@ -78,7 +81,7 @@
 (defq ;the files, by the name a row has them by, and what each is loaded as
 	+happen_files ''((thud "impacts/thud") (crunch "impacts/crunch_2") (roar "engines/thrust") (launch "engines/launch")
 		(ping "sonar/ping") (phase "energy/small_energy_3") (shimmer "energy/small_energy_5") (buzz "energy/shield_hit")
-		(zap "weapons/zap") (step "mechs/step_1") (cheer "crowds/cheer_2"))
+		(zap "weapons/zap") (step "mechs/step_1") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
 	happen_sounds :nil
 	;one cut short comes and goes over this share of it
 	+happen_in 0.02 +happen_out 0.3
@@ -92,7 +95,7 @@
 (defun happen-start ()
 	; (happen-start)
 	;the sounds loaded, each :nil with no audio service
-	(setq happen_sounds (scatter (Fmap 11)))
+	(setq happen_sounds (scatter (Fmap 13)))
 	(each (lambda ((name file)) (. happen_sounds :insert name (sfx-load (cat "media/sounds/" file ".wav")))) +happen_files))
 
 (defun happen-end ()

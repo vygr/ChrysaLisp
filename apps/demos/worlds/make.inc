@@ -230,6 +230,22 @@
 	; (make-lock at) -> lock
 	(some (# (apply %0 (list at))) *make_locks*))
 
+(defun make-winds ()
+	; (make-winds)
+	;the way each wind blows opened in its own world, for one into a wall
+	;sends the ball back the other way: a wind into the box's edge, or steel
+	;or a weak wall, is taken away. So is one to a cell that ends a try in
+	;that world, no way to be sent with no say in it
+	(setq items (filter (lambda ((trick cell world way &ignore))
+			(or (/= trick +trick_wind)
+				(when (find way (make-ways cell))
+					(defq val (wall-at walls cell way) to (cell-by w way cell))
+					(unless (or (bits? val +side_steel) (bits? val +side_weak)
+							(some (lambda ((trick cell there &ignore)) (and (= cell to) (<= +trick_gap trick +trick_deadly_last) (bits? there world))) items))
+						(wall-set walls w cell way (logand val (logxor +side_both world)))
+						:t))))
+		items)))
+
 (defun board-try (plan rnd start)
 	; (board-try plan rnd start) -> board
 	;a likely level, of a +plan and a seed, from that cell
@@ -310,6 +326,7 @@
 			'() 0 count_parts)
 		(if (defq cell (make-one (make-free order))) (make-item +trick_drain cell +side_light)))
 	(if (> cuts 0) (make-worlds))
+	(make-winds)
 	(list w h start hole walls items switches))
 
 (defun board-plan (grade index)
