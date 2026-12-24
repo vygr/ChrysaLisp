@@ -5,7 +5,8 @@
 ; and nothing else is, in every theme; the two ends of a jump are of one
 ; colour, and so are a gate and its key, with as many marks on each. Glue is
 ; no disc but a pool, and strings of it hang on to the ball; and a tunnel's
-; mouth is seen down into, the ball in it too.
+; mouth is seen down into, the ball in it too. A spring is a coil of steel,
+; along the way it flings, that gives a kick now and then.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
@@ -33,7 +34,7 @@
 (definput :vec3 colour)
 (definput :float turn bright seconds)
 
-(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0 sign_glue 12.0 sign_tunnel 13.0 sign_magnet 15.0
+(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0 sign_glue 12.0 sign_tunnel 13.0 sign_magnet 15.0 sign_spring 16.0
 	;how wide a pool of glue may be, ./look.inc's +look_glue
 	glue_wide 0.48
 	;and a mouth of a tunnel, its +look_mouth
@@ -92,6 +93,9 @@
 			;arms winding in
 			(defq a (+ (atan2 (:y p) (:x p)) (* 7.0 r) (* seconds 3.0)))
 			(setq out (* (ease -0.1 0.5 (cos (* 3.0 a))) (- 1.0 (ease 0.7 0.85 r)))))
+		((> sign (- sign_spring 0.5))
+			;the point of an arrow, its coil drawn as steel
+			(setq out (ink (max (* 0.72 (- (abs (:x p)) (* 0.92 (+ (:y p) 0.72)))) (+ (:y p) 0.3)))))
 		((> sign (- sign_help 0.5))
 			;a glass to look with, a glint in it, its handle down to a side
 			(defq q (- p (vec2 -0.14 -0.14)))
@@ -128,7 +132,7 @@
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near
 	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light))
-	(when (> sign (+ sign_magnet 0.5))
+	(when (> sign (+ sign_spring 0.5))
 		(defq gn (normalize facing) bar (barred)
 			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
@@ -163,13 +167,23 @@
 			tint (* colour (+ 0.55 (* 0.3 thick) (* 0.35 string) (* 0.25 bubble))))
 		(return (vec4 (min (* lit_up (+ (lit tint gn (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at gn sun sun_on sun_texels sun_bias) (:y skin) 0.9 70.0) (* 0.1 colour))) (vec3 1.0)) (* cover (max pool string)))))
-	(defq n (normalize facing) p (:xz local) r (length p) spun (if (> sign (- sign_key 0.5)) 0.0 turn) c (cos spun) s (sin spun)
+	(defq n (normalize facing) p (:xz local) r (length p) spun (if (and (> sign (- sign_key 0.5)) (< sign (- sign_spring 0.5))) 0.0 turn) c (cos spun) s (sin spun)
 		q (vec2 (+ (* c (:x p)) (* s (:y p))) (- (* c (:y p)) (* s (:x p))))
 		rim (ease 0.84 0.86 r) mark (* (signed q) (- 1.0 rim))
 		body (* lit_up (lit (mix face brass rim) n (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at n sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place n ball)) (mix 0.3 0.9 rim) 50.0))
 		glow (* colour lit_up bright (+ mark (* 0.22 (- 1.0 rim)))))
-	(when (> sign (- sign_magnet 0.5))
+	(when (> sign (- sign_spring 0.5))
+		;the coil, to and fro from its foot up to the arrow, drawn in and let
+		;go once in a while, each turn of it round as a wire is
+		(defq beat (fract (* 0.55 seconds)) kick (* 0.22 (- 1.0 (ease 0.0 0.35 beat)) (cos (* 26.0 beat)))
+			long (/ (- 0.62 (:y q)) (- 0.84 kick)) turned (- (fract (* 3.5 long)) 0.5)
+			off (/ (line-to (vec2 (:x q) (* 0.24 (abs turned))) (vec2 -0.3 0.0) (vec2 0.3 0.12)) 0.075)
+			wire (* (ink (- (* 0.075 off) 0.075)) (- 1.0 (ease 1.0 1.03 long)) (ease -0.03 0.0 long))
+			steel (* (- 1.15 (* 0.8 off off)) (lit (vec3 0.4 0.43 0.5) n (normalize (- eye place)) sun sun_light sky
+				(sun-part sun_at n sun sun_on sun_texels sun_bias) 1.0 0.25 30.0)))
+		(setq body (mix body (* lit_up steel) (* wire (- 1.0 rim))) glow (* glow (- 1.0 (* 0.9 wire)))))
+	(when (< (abs (- sign sign_magnet)) 0.5)
 		;a horseshoe, round as a bar is, red but for its two ends, which are
 		;bare steel, sparks at them
 		(defq m (- p (vec2 0.0 0.2)) side (if (< (:x m) 0.0) -1.0 1.0) far (if (> (:y m) 0.0) (length m) (abs (:x m))) off (clamp (/ (- far 0.36) 0.16) -1.0 1.0)

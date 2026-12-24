@@ -63,6 +63,10 @@
 	(ws-steps (ws-board 7 1 0 6 (map (# (elem-set (cat %0) +item_world +side_dark)) (list (first ws_tunnel))) 1 ws_across)))
 (defq ws_bridge (map (# (elem-set (cat %0) +item_trick +trick_bridge)) ws_tunnel))
 (assert-eq "and so does a bridge" "EEEE" (ws-steps (ws-board 7 1 0 6 ws_bridge 0 ws_across)))
+(assert-eq "a spring flings it over a wall" "EEEE"
+	(ws-steps (ws-board 7 1 0 6 (list (board-item +trick_spring 2 +side_light +go_east 0 4 +side_light)) 0 ws_across)))
+(assert-eq "and is not to be come back by" "-"
+	(ws-steps (ws-board 7 1 6 0 (list (board-item +trick_spring 2 +side_light +go_east 0 4 +side_light)) 0 ws_across)))
 (assert-eq "a jump to where it is, in the other world, is a switch for none" "EEEE"
 	(ws-steps (ws-board 5 1 0 4 (list (board-item +trick_jump 1 +side_light :nil 0 1 +side_dark) (board-item +trick_trap 2 +side_light)) 1)))
 (assert-true "a try with a switch left is not lost" (not (board-lost? (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 1 +side_light 0 0 1 0))))
@@ -140,6 +144,20 @@
 	(list (. try :cell) (first (. try :vel)))))
 (assert-true "the ball rolls out of a tunnel on the way it went in" (progn (bind '(cell fast) (ws_out '())) (and (= cell 4) (> fast +double_0))))
 (assert-list-eq "but not at a trap" (list 4 +double_0) (ws_out (list (board-item +trick_trap 5 +side_light))))
+(assert-list-eq "each spring made is by a wall of its world, and flings the way it points, two cells or three" (list :t :t)
+	(progn
+		(defq flings 0 right :t)
+		(each (lambda (made)
+				(defq board (first made) w (first board))
+				(each (lambda ((trick cell world way uses to there))
+						(when (= trick +trick_spring)
+							(++ flings)
+							(defq on (cell-by w way (cell-by w way cell)))
+							(unless (and (= world there) (wall-stops? (elem-get board +board_walls) cell way world) (or (= to on) (= to (cell-by w way on))))
+								(setq right :nil))))
+					(elem-get board +board_items)))
+			(cat (board-stack "alpha" 1) (board-stack "bravo" 2)))
+		(list (> flings 5) right)))
 (assert-true "it rolls on off a bridge" (progn
 	(defq ws_tunnel ws_bridge)
 	(bind '(cell fast) (ws_out '())) (and (= cell 4) (> fast +double_0))))

@@ -23,7 +23,9 @@
 ; jump it stays there, so two may send to each other. A tunnel is a jump
 ; under the floor of the one world, there and back, a mouth at each end, and
 ; a bridge is one over its walls, straight, a ramp at each end. A magnet
-; holds a ball that comes to it: it is rolled off only in the other world.
+; holds a ball that comes to it: it is rolled off only in the other world. A
+; spring is a jump that flings the ball straight on, over the walls, and is
+; not to be come back by.
 ;
 ; Here is what a level is, how one is read, and what each trick does to the
 ; state of play, *tricks*, the once: ./solve.inc finds the way through a
@@ -52,7 +54,7 @@
 	(enum wind)
 	(group power
 		(enum speed heavy))
-	(enum jump fill drain key help glue tunnel bridge magnet))
+	(enum jump fill drain key help glue tunnel bridge magnet spring))
 ;a thing of a level: what, a +trick, on which cell, in which world, the way
 ;a wind goes or which gate a key is of, how many uses a power has, and the cell and the world a jump
 ;sends to
@@ -194,7 +196,7 @@
 	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))
 	(list "k" (const take-key)) (list "a" (const take-help))
 	(list "g" (const take-nothing)) (list "u" (const take-jump)) (list "b" (const take-jump))
-	(list "m" (const take-nothing))))
+	(list "m" (const take-nothing)) (list "p" (const take-jump))))
 
 (defun board-on (board)
 	; (board-on board) -> (:nil | item ...)
@@ -226,8 +228,9 @@
 
 (defun item-sends? (item)
 	; (item-sends? item) -> :t | :nil
-	;does a thing send the ball elsewhere, a jump, a tunnel or a bridge
-	(or (= (first item) +trick_jump) (<= +trick_tunnel (first item) +trick_bridge)))
+	;does a thing send the ball elsewhere, a jump, a tunnel, a bridge or a
+	;spring
+	(or (= (first item) +trick_jump) (<= +trick_tunnel (first item) +trick_bridge) (= (first item) +trick_spring)))
 
 (defun play-glued? (on cell world)
 	; (play-glued? on cell world) -> :t | :nil

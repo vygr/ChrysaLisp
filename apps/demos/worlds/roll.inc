@@ -360,11 +360,11 @@
 	(defmethod :out (from to)
 		; (. roll :out from to) -> :nil | way
 		;which way the ball rolls out of a tunnel's mouth, on as it went in,
-		;or off a bridge, on as that goes, or :nil, it stops there, for a wall
+		;or off a bridge or flung by a spring, on as that goes, or :nil, it stops there, for a wall
 		;or what is no place to be rolled to
 		(bind '(x & z) (get :vel this))
 		(defq w (first (get :board this)) walls (elem-get (get :board this) +board_walls))
-		(when (= (first (elem-get (get :on this) from)) +trick_bridge)
+		(when (or (= (defq by (first (elem-get (get :on this) from))) +trick_bridge) (= by +trick_spring))
 			(setq x (n2d (- (% to w) (% from w))) z (n2d (- (/ to w) (/ from w)))))
 		(defq way (if (> (abs x) (abs z)) (if (> x +double_0) +go_east +go_west) (if (> z +double_0) +go_south +go_north)))
 		(unless (or (wall-stops? walls to way (. this :world))

@@ -122,6 +122,7 @@ two are the same.
 | a red horseshoe, sparks at its ends | a magnet: it draws the ball in as it goes by and holds it there. It is in the one world only: switch, and it lets go |
 | a pipe going down | a tunnel under the floor: you roll out of the other mouth of its colour, and can go back |
 | a bridge | over the walls, whatever is there, and back: roll to the foot of its ramp |
+| a coil and the point of an arrow | a spring: it flings you over the wall it points at, to the ring two or three cells on, and there is no coming back by it |
 | a question on a roof | there is a pad under it, none that ends a try: roll through and see |
 | a glass | five seconds more of help |
 | plus, minus | from the seventh level on the switches run out, and there are too few to begin with: all of them again, or one less |

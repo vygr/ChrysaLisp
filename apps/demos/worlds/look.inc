@@ -95,7 +95,7 @@
 	;the colours of what is on a level, by its +trick, the first where the
 	;ball began, and of its jumps
 	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
-		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85)))
+		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85) (70 100 12)))
 	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(20 85 100) (100 85 35) (85 40 100) (35 100 70) (100 60 85) (60 65 100)))
 	;the gates', by their number, a key as its gate; the sign a gate is drawn
@@ -114,10 +114,11 @@
 (defun look-jumps (items)
 	; (look-jumps items) -> (:nil | colour ...)
 	;a colour for each jump or tunnel, the next there is, and the one that sends back
-	;to it the same, but none for a bridge, whose other end is seen
+	;to it the same, but none for a bridge, whose other end is seen, nor a
+	;spring, that points to it
 	(defq count 0)
 	(reduce (lambda (out (trick cell world way uses to there))
-			(push out (and (item-sends? (list trick)) (/= trick +trick_bridge)
+			(push out (and (item-sends? (list trick)) (/= trick +trick_bridge) (/= trick +trick_spring)
 				(ifn (some (lambda ((trick from & & & back &) colour) (and colour (= from to) (= back cell) (/= to cell) colour)) items out)
 					(elem-get *look_jumps* (% (dec (++ count)) (length *look_jumps*)))))))
 		items (list)))
@@ -310,11 +311,13 @@
 				(look-add +look_puck m (cat (list (list 'cover here) (list 'sign (n2d trick)) (list 'colour (ifn jump (if key (elem-get *look_gates* way) (elem-get *look_colours* trick))))
 						(list 'turn (if key (n2d way) (* +double_hpi (n2d way)))) (list 'bright (if dim (const (n2d 0.15)) +double_1)) (list 'seconds seconds)) lit_in) *look_thing_files* things)
 				(if enemy (look-cast +look_puck m)))
-			;where a jump goes to, a small one of its colour
-			(when (and jump (/= to cell) (not (elem-get on to)) (seen (defq end (world_cover there))))
+			;where a jump goes to, a small one of its colour, and a mark where a
+			;spring flings to
+			(defq flung (= trick +trick_spring))
+			(when (and (or jump flung) (/= to cell) (not (elem-get on to)) (seen (defq end (world_cover there))))
 				(bind '(x & z) (roll-at w to))
 				(look-add +look_puck (look-model x y z +look_end (* +look_thick +double_1/2))
-					(cat (list (list 'cover end) (list 'sign (const (n2d +trick_jump))) (list 'colour jump) (list 'turn +double_0) (list 'bright +double_1/2) (list 'seconds seconds)) lit_in)
+					(cat (list (list 'cover end) (list 'sign (if flung +double_0 (const (n2d +trick_jump)))) (list 'colour (ifn jump (elem-get *look_colours* trick))) (list 'turn +double_0) (list 'bright +double_1/2) (list 'seconds seconds)) lit_in)
 					*look_thing_files* things)))
 		(elem-get board +board_items) jumps)
 	draws)
