@@ -20,7 +20,9 @@ water of that runs to the low side as the box is tilted and back again after:
 it heaps up against the walls it comes to, thins away to bare sand behind it,
 and takes the ball, and the fish, with it. More often than not its two worlds are not of the one
 stuff: wood in the light and steel in the dark, or any other two. The ball
-sounds as what it is rolling on, and as what it knocks against. It is slower
+sounds as what it is rolling on, and as what it knocks against. It throws up
+dust on the moon, snow, sand, leaves and bubbles, and the water of a puddle,
+and strikes sparks from steel. It is slower
 on gravel and on sand, and slides on snow and in the wet.
 
 This page gives the rest away. The game itself has no manual: the first time
@@ -37,7 +39,8 @@ a thing happens to you it says what it was.
 | a tap anywhere else | use the power in the bright frame, the last used |
 | the glass or `H`, held | be played for, a few seconds |
 | the wheel | see more of the level, or less |
-| `Esc`, or the first button | hold it, and play on |
+| `Z` | see as much of it as at first |
+| `Esc`, or the first button | hold it, for a close look at the ball, and play on |
 
 The two buttons of who plays: it plays by itself, to be watched, or you do,
 as you do the first time.

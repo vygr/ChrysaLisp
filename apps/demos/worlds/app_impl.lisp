@@ -18,6 +18,7 @@
 (import "./bot.inc")
 (import "./asked.inc")
 (import "./happen.inc")
+(import "./puff.inc")
 
 ;Worlds, a ball rolled through a maze to the hole in it by tilting the box
 ;it is in, that is two mazes in the one place. A stack is ten levels, made
@@ -63,11 +64,12 @@
 	+touch_near (n2d 0.06)
 	;how high the frame is at a distance of 1, half, how near and far it sees
 	+spread (n2d 0.4) +near +double_1/10 +far (n2d 80)
-	;how many cells across the view shows by the ball, the least and by how
-	;much a turn of the wheel is, how much of the frame round a level is
+	;how many cells across the view shows by the ball, the least, the least
+	;as the play is held, for a close look, and by how much a turn of the
+	;wheel is, how much of the frame round a level is
 	;seen with all of it, and the share of the way there the eye goes a
 	;second
-	+seen_near (n2d 5.5) +seen_least (n2d 2) +seen_step (n2d 1.12) +seen_edge +double_1 +eye_ease (n2d 5)
+	+seen_near (n2d 5.5) +seen_least (n2d 4) +seen_close (n2d 2) +seen_step (n2d 1.12) +seen_edge +double_1 +eye_ease (n2d 5)
 	;how far the box leans for a full tilt, and how fast the tilt follows
 	;the keys, and what is seen of the bot's
 	+lean_far (n2d 0.17) +lean_ease (n2d 7)
@@ -170,7 +172,7 @@
 	had_powers (list)
 	;the eye: the middle of what it sees and how many cells, and how many the
 	;player wants
-	eye_at (doubles +double_0 +double_0 +double_0) eye_seen +seen_near seen_want +seen_near
+	eye_at (doubles +double_0 +double_0 +double_0) eye_seen +seen_near seen_want +seen_near seen_held +seen_close
 	;the mouth of the tunnel it went in at, or the end of the bridge, and how
 	;long it is in it
 	tunnel_mouth :nil tunnel_long +double_1
@@ -198,6 +200,9 @@
 	;bursts there have been, and since when the last, and has a key been
 	;pressed to go on
 	party :nil bursts 0 burst_for +double_10 skipped :nil
+	;what flies up, ./puff.inc's, and the part of a piece a floor still has
+	;for the way that has been rolled
+	puffs (puff-start +mesh_spark) puff_left +double_0
 	;how fast the water went, a step ago, east and south
 	was_wash (list +double_0 +double_0)
 	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil landed :nil)
@@ -368,6 +373,7 @@
 	(try-new)
 	(defq resumed (. (try-of level) :resume resume))
 	(powers-shown)
+	(puff-clear puffs)
 	(if resume_helped (set (try-of level) :helped resume_helped) (setq help (help-more help)))
 	(setq resume '() resume_helped :nil)
 	(try-begin (unless resumed (way-known)))
@@ -484,12 +490,31 @@
 	;which look the world a level is dropped to in has
 	(if (= begun_world +side_dark) +double_1 +double_0))
 
+(defun puffs-of (what hard)
+	; (puffs-of what hard)
+	;what flies as a +hap is, if anything, by the ball, as hard, 0 to 1
+	(when (defq row (puff-hap what))
+		(defq try (try-of level))
+		(puff-burst puffs (first row) (second row) (. try :place) (. try :vel) hard clock)))
+
+(defun puffs-rolled (from)
+	; (puffs-rolled from)
+	;what the ball has thrown up as it rolled here from there, by the floor
+	;it is on: where it rains only out of a puddle
+	(defq try (try-of level) at (. try :place) far (roll-far from at) floor (elem-get (theme-now) +theme_floor))
+	(when (and (= act +act_play) (not (. try :aloft?)) (< far +double_1)
+			(or (/= floor +floor_rain) (and (happen-pool? at) (not (board-used? (board-of level) (. try :cell))))))
+		(bind '(kind many left) (puff-roll floor far puff_left))
+		(setq puff_left left)
+		(if (> many 0) (puff-burst puffs kind many at (. try :vel) (min +double_1 (/ (vec-length (. try :vel)) (. try :top))) clock))))
+
 (defun heard (said)
 	; (heard said)
 	;what came to be as the ball rolled: a jump shown, a try lost, a level won
 	(defq try (try-of level) on (elem-get (elem-get level +level_on) (. try :cell)) trick (if on (first on)))
 	(when (find +said_broke said)
 		(happened +hap_broke)
+		(puffs-of +hap_broke +double_1)
 		;by the weight the player had put on, not a step of the bot's way
 		(and helping bot (not (get :pushed bot)) (setq bot :nil asked "")))
 	(if (find +said_opened said) (happened +hap_unlock))
@@ -582,12 +607,14 @@
 	(and was_aloft (not aloft) (happened +hap_land))
 	(if (. try :blown?) (happened-told +hap_wind))
 	(and (. try :glued?) (not was_glued) (happened +hap_glue))
-	(and (. try :held?) (not was_held) (happened +hap_magnet))
+	(and (. try :held?) (not was_held) (progn (happened +hap_magnet) (puffs-of +hap_magnet +double_1)))
 	(if (. try :spared?) (happened-told +hap_spared))
 	(slosh-heard try)
 	(if (switches-left) (happened-told +hap_few))
 	(when (defq knock (. try :knocked))
-		(happened-told (happen-knock (first knock) (second knock) (side-of) (elem-get (theme-now) +theme_knock))))
+		(defq before happen_knocked what (happen-knock (first knock) (second knock) (side-of) (elem-get (theme-now) +theme_knock)))
+		(if (/= before happen_knocked) (puffs-of what (min +double_1 (first knock))))
+		(happened-told what))
 	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft was_glued (. try :glued?) was_held (. try :held?)))
 
 (defun help-on ()
@@ -618,6 +645,7 @@
 	(defq try (try-of level) k (min +double_1 (* dt +lean_ease)))
 	(help-on)
 	(setq behind (+ behind dt))
+	(defq puff_from (cat (. try :place)))
 	(bind '(want_x want_z) (tilt-wanted))
 	(unless (or helping (= mode +mode_auto))
 		(setq lean_x (+ lean_x (* (- want_x lean_x) k)) lean_z (+ lean_z (* (- want_z lean_z) k))))
@@ -638,6 +666,7 @@
 		(if (nempty? said) (heard said))
 		(step-heard try said)
 		(if helping (help-on)))
+	(puffs-rolled puff_from)
 	(ask-way))
 
 (defun way-come (msg)
@@ -817,9 +846,10 @@
 (defun eye-on (at dt)
 	; (eye-on at dt)
 	;the eye after the ball, all of a level seen as it is looked over or
-	;dropped into, and never more of what is round it than it must
-	(defq whole (whole-seen) near (min seen_want whole) seen (if (or (= act +act_cleared) (and (= act +act_look) (< act_for (look-whole))) (and (= act +act_drop) (> act_for +fall_eye))) whole near)
-		k (min +double_1 (* dt (if (= act +act_look) +double_2 +eye_ease))) mid (middle-of))
+	;dropped into, and never more of what is round it than it must; and as
+	;the play is held, close in on the ball
+	(defq whole (whole-seen) near (min (if running seen_want seen_held) whole) seen (if (and running (or (= act +act_cleared) (and (= act +act_look) (< act_for (look-whole))) (and (= act +act_drop) (> act_for +fall_eye)))) whole near)
+		k (min +double_1 (* dt (if (or (not running) (= act +act_look)) +double_2 +eye_ease))) mid (middle-of))
 	(setq eye_seen (+ eye_seen (* (- seen eye_seen) k)))
 	(defq room (max +double_0 (* (- whole eye_seen) +double_1/2)))
 	(each (lambda (i)
@@ -1049,6 +1079,8 @@
 							(list 'rounded +double_1/2) (list 'soft (const (n2d 0.4)))) '() *spark_files* :none))
 				party *party_colours*)) '())
 			(look-glows level (cat (list (list 'lens view)) place_in) (- +double_1 gone) dark)
+			(puff-draws puffs clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'wrap (const (doubles +double_0 +double_0 +double_0)))
+				(list 'pixel pixel) (list 'pixels +double_1) (list 'long +double_0)) (nums-add sky_light (nums-scale sun_light (const (n2d 0.6)))))
 			(if beam (look-beam (first beam) (second beam) (cat (list (list 'lens view)) place_in) jump_colour clock) '())
 			;how long speed yet runs, while it does
 			(if (<= (. try :running +trick_speed) +double_0) '()
@@ -1150,7 +1182,7 @@
 		light_at (/ (n2d (. *config* :find :light)) (const (n2d +light_steps)))
 		mode (. *config* :find :mode)
 		by_hand (and (= mode +mode_manual) (. *config* :find :by_hand)) index (. *config* :find :index))
-	(if (> (defq kept (. *config* :find :seen)) 0) (setq seen_want (/ (n2d kept) +double_10)))
+	(if (> (defq kept (. *config* :find :seen)) 0) (setq seen_want (max +seen_least (/ (n2d kept) +double_10))))
 	(experience-set (max 0 (min (. *config* :find :grade) (get :maximum *experience*))))
 	(detail-set)
 	(. *mode* :set_selected mode)
@@ -1196,7 +1228,7 @@
 							(stack-set name)))
 					((= id +event_level)
 						(if (/= (defq to (get :value *level*)) index) (level-pick to)))
-					((= id +event_run) (setq running (not running)) (run-show))
+					((= id +event_run) (setq running (not running) seen_held +seen_close) (run-show))
 					((= id +event_mode) (mode-set (. *mode* :get_selected)))
 					((= id +event_light)
 						(setq light_dragged (pii-time) light_at (/ (n2d (get :value *light*)) (const (n2d (inc +light_steps))))))
@@ -1212,14 +1244,22 @@
 							(push held key)
 							;one held as the ball fell is not a press
 							(and (= act +act_cleared) (> act_for +party_skip) (setq skipped :t))
-							(if (= key +sc_space) (switch-worlds)))
+							(cond
+								((= key +sc_space) (switch-worlds))
+								((= key +sc_z) (setq seen_want +seen_near seen_held +seen_close))))
 						(. *window* :event msg))
 					((= type +ev_type_key_up)
 						(if (defq at (find (getf msg +ev_msg_key_scode) held)) (setq held (erase held at (inc at))))
 						(. *window* :event msg))
 					((and on_view level (= type +ev_type_wheel))
-						(defq turns (n2d (getf msg +ev_msg_wheel_y)))
-						(setq seen_want (max +seen_least (min (whole-seen) (* seen_want (if (> turns +double_0) (recip +seen_step) +seen_step))))))
+						(defq turns (getf msg +ev_msg_wheel_y))
+						;none of it for a sweep to the side; held, it is of the look
+						;taken then, and not kept
+						(when (/= turns 0)
+							(defq to (if running seen_want seen_held) step (if (> turns 0) (recip +seen_step) +seen_step))
+							(times (min 8 (abs turns)) (setq to (* to step)))
+							(setq to (max (if running +seen_least +seen_close) (min (whole-seen) to)))
+							(if running (setq seen_want to) (setq seen_held to))))
 					((and on_view (= type +ev_type_mouse))
 						;a press of the right the other world, and of the left on the
 						;ball or the sign of two ways; on the glass help, while it is

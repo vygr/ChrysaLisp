@@ -48,23 +48,26 @@
 		gone (- at (:xy wash)) wave_x (sin (+ (* 13.0 (:x gone)) (* 1.7 seconds) (* 3.0 (noise2 (* 2.3 at))))) wave_z (sin (+ (* 12.0 (:y gone)) (* 1.4 seconds) (* 3.0 (noise2 (+ (vec2 7.0 3.0) (* 2.1 at))))))
 		rough (+ 0.25 (* 0.75 fast)) deep (+ (:y local) (* 0.012 rough (+ wave_x wave_z)) (* 0.03 (- (noise2 (* 7.0 at)) 0.5)))
 		n (normalize (+ (* 2.0 facing) (vec3 (* 0.35 rough (cos (+ (* 13.0 (:x gone)) (* 1.7 seconds)))) 0.0 (* 0.35 rough (cos (+ (* 12.0 (:y gone)) (* 1.4 seconds)))))))
-		reach (sun-part sun_at (normalize facing) sun sun_on sun_texels sun_bias)
+		;a wall's shade is on the sand, that is seen through it, and only a
+		;little on its top, or there would be two of each
+		reach (mix 0.75 1.0 (sun-part sun_at (normalize facing) sun sun_on sun_texels sun_bias))
 		much (- 1.0 (exp (* -4.2 (max deep 0.0)))) there (ease 0.0 0.012 deep)
 		;white: along its edge, and where it is thrown up at the end of a run
 		speck (noise2 (- (* 11.0 at) (* 4.0 (:xy wash)))) edge (* there (- 1.0 (ease 0.012 0.06 deep)) (ease 0.25 0.6 speck))
 		crest (* (ease 0.27 0.42 deep) (+ 0.25 (* 0.75 fast)) (ease 0.28 0.6 (* 1.5 (noise2 (- (* 5.0 at) (* 2.0 (:xy wash)))) (noise2 (+ (* 17.0 at) (* 2.0 (noise2 (* 9.0 at))))))))
 		white (clamp (+ (* 0.9 edge) (* 0.85 crest)) 0.0 1.0)
 		tint (mix (mix thin thick much) (mix thin_night thick_night much) dark) alpha (mix 0.1 1.0 much))
-	;the fish, if it is deep enough, in the runs that are over a cell long
+	;the fish, if it is deep enough, in the runs that are over a cell long,
+	;gone before the wall at the end of one
 	(defq code (floor (+ (:z skin) 0.5)) open_x (mod code 2.0) open_z (floor (/ code 2.0)) over_x (- (fract (:y at)) 0.5) over_z (- (fract (:x at)) 0.5) lane_x (floor (:y at)) lane_z (+ 100.0 (floor (:x at))) one (vec4 0.0))
-	(if (> open_x 0.5) (setq one (fish-at (:x at) over_x (:x wash) lane_x)))
+	(if (> open_x 0.5) (setq one (* (- 1.0 (ease 0.5 0.8 (abs (:x skin)))) (fish-at (:x at) over_x (:x wash) lane_x))))
 	(when (> open_z 0.5)
-		(defq more (fish-at (:y at) over_z (:y wash) lane_z))
+		(defq more (* (- 1.0 (ease 0.5 0.8 (abs (:y skin)))) (fish-at (:y at) over_z (:y wash) lane_z)))
 		(if (> (:w more) (:w one)) (setq one more)))
 	(defq swims (* (:w one) (ease 0.04 0.1 deep)))
 	(defq colour (lit (mix tint foam white) n to_eye sun sun_light sky_light reach 1.0 0.4 90.0))
 	(setq colour (+ colour (* there (net-at (- at (* 0.6 (:xy wash)))) (+ 0.25 (* 0.75 reach)) (mix 0.8 0.35 dark) sun_light (vec3 0.6 0.75 0.7)))
-		alpha (max alpha white) colour (mix colour (* (:xyz one) (+ sky_light (* reach sun_light 0.7))) (* 0.85 swims)) alpha (max alpha (* 0.92 swims)))
+		alpha (max alpha white) colour (mix colour (* (/ (:xyz one) (max (:w one) 0.001)) (+ sky_light (* reach sun_light 0.7))) (* 0.85 swims)) alpha (max alpha (* 0.92 swims)))
 	;the sand it has just gone from is dark
 	(defq wet (* 0.3 (ease -0.05 0.0 deep)))
 	(vec4 (min (* lit_up (mix (* 0.12 tint) colour there)) (vec3 1.0)) (* cover (mix wet alpha there))))

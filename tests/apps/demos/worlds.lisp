@@ -391,6 +391,21 @@
 	(progn (setq happen_piece "out")
 		(list (map (# (if (board-used? (ws-board 5 1 0 4 (list (board-item +trick_glue 2 +side_light)) 0) %0) :t)) '(0 1 2 3 4))
 			(if (happen-joint? +floor_rain (doubles +double_1/2 +double_0 +double_1/2) :t) :t))))
+;what flies up, ./puff.inc: every floor has a line, and every line is of a
+;kind there is; as many of them for a way rolled a bit at a time as at once,
+;and none of any by the time they are old
+(import "apps/demos/worlds/puff.inc")
+(assert-list-eq "a line for each floor, each kind whole" '(:t :t :t) (list (= (length *floors*) (length *puff_floors*))
+	(every (# (= (length %0) (inc +puffed_soft))) *puffs*) (every (# (< -1 (second %0) (length *puffs*))) *puff_haps*)))
+(assert-list-eq "a cell of the moon at once and a hundredth at a time, and wood" '(:t (0 0)) (progn
+	(defq all (second (puff-roll +floor_dust +double_1 +double_0)) bits 0 part +double_0)
+	(times 100 (bind '(& many left) (puff-roll +floor_dust (const (/ +double_1 (n2d 100))) part)) (setq part left bits (+ bits many)))
+	(list (<= -1 (- all bits) 1) (slice (puff-roll +floor_wood +double_1 +double_0) 0 2))))
+(assert-list-eq "they fly, and are gone" '(12 1 0) (progn
+	(defq ws_puffs (puff-start 8) at (doubles +double_1 +double_1/4 +double_1))
+	(puff-burst ws_puffs +puff_snow 12 at (doubles +double_1 +double_0 +double_0) +double_1 +double_0)
+	(list (. (elem-get ws_puffs +puff_snow) :count) (length (puff-draws ws_puffs +double_1/10 '() +double_1))
+		(length (puff-draws ws_puffs +double_9 '() +double_1)))))
 (assert-true "the ball rolled over the tiles, each of them heard or not" (progn
 	(happen-start)
 	(each (# (happen-roll +floor_tile +double_1/2 :nil +double_0 (doubles (n2d %0) +double_0 +double_0))) (list 0 1 2))
