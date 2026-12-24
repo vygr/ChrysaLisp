@@ -522,12 +522,10 @@
 		(setq puff_left left)
 		(if (> many 0) (puff-burst puffs kind many at (. try :vel) (min +double_1 (/ (vec-length (. try :vel)) (. try :top))) clock))))
 
-(defun trail-rolled ()
-	; (trail-rolled)
-	;the light the ball leaves behind it, in a world whose walls glow, none
-	;over what it is thrown over
-	(and (= act +act_play) (look-spill? (theme-now)) (not (. (try-of level) :aloft?))
-		(setq trail (trail-on trail (. (try-of level) :place) clock))))
+(defun trail-left (at)
+	; (trail-left at)
+	;the light the ball at a place leaves behind it, in a world whose walls glow
+	(if (look-spill? (theme-now)) (setq trail (trail-on trail at (- clock behind)))))
 
 (defun heard (said)
 	; (heard said)
@@ -721,9 +719,9 @@
 		(and bot (list? (. bot :on said +roll_dt)) (setq bot :nil asked ""))
 		(if (nempty? said) (heard said))
 		(step-heard try said)
+		(if (= act +act_play) (trail-left (. try :place)))
 		(if helping (help-on)))
 	(puffs-rolled puff_from)
-	(trail-rolled)
 	(ask-way))
 
 (defun way-come (msg)
@@ -1110,6 +1108,8 @@
 	;the level as the player sees it, its light's map, and what is seen from
 	;the ball
 	(bind '(at whole beam) (ball-now))
+	;over a bridge, down a pipe or through the air it goes along, and into a gap
+	(if (<= +act_tunnel act +act_again) (trail-left at))
 	(eye-on at dt)
 	(defq ;up in the room, as the box has it, leaning, and the ways about it
 		room_up (vec-norm (doubles (* lean_x (neg +lean_far)) +double_1 (* lean_z (neg +lean_far))))
@@ -1151,8 +1151,9 @@
 		draw (lambda (view eye forward right up casts ball_in)
 			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye) ball_in (list 'seconds clock)) lit_all) under (> gone +double_1/2))
 			(cat (if next_level (look-draws next_level eye view_in (cat lit_in under_in) +double_1 under_dark +drop_far :nil clock (if under casts) sun_lens sun_pic) '())
-				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)
-				(look-trail trail at (> dark +double_1/2) view eye (- +double_1 gone) clock)))
+				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)))
+		;the light the ball leaves, after the ball, for it comes up over its back
+		left (# (look-trail trail at (> dark +double_1/2) %0 %1 (- +double_1 gone) clock))
 		main (draw view eye forward right up casts ball_in)
 		ball (look-ball at +ball_radius (cat (list (list 'lens view)) place_in)
 			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole
@@ -1161,10 +1162,10 @@
 			(min +double_1 (. (try-of level) :heat)) jump_colour clock casts sun_lens sun_pic)
 		faces (if (> whole +double_0)
 			(look-faces at (lambda (view forward right up)
-				(cat (draw view at forward right up :nil none_in)
+				(cat (draw view at forward right up :nil none_in) (left view at)
 					(look-room theme (in_room forward) (in_room right) (in_room up) +double_1 sun_room sun_light dark)))) '())
 		pixel (/ (* +double_2 +spread) (n2d (second size))) try (try-of level))
-	(sub-frames-frame render (cat main ball
+	(sub-frames-frame render (cat main ball (left view eye)
 			(look-room theme (in_room forward) (in_room right) (in_room up) +spread sun_room sun_light dark)
 			(if (= act +act_cleared) (apply (const cat) (map (lambda (sparks colour)
 					(. sparks :draws clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'gravity +party_pull)

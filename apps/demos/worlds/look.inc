@@ -139,7 +139,7 @@
 		(:mesh +look_weak (shape-weak) +look_vertex) (:mesh +look_gate (shape-gate) +look_vertex) (:mesh +look_bat (shape-bat) +look_vertex)
 		(:mesh +look_jaw (shape-jaw) +look_vertex) (:mesh +look_ram (shape-ram) +look_vertex) (:mesh +look_plate (shape-plate) +look_vertex)
 		(:mesh +look_ray (shape-ray) +look_vertex)
-		(:mesh +look_trail (trail-mesh (list (list +trail_part_floor -1 1 0 0) (list +trail_part_side -1 -1 0 1) (list +trail_part_side 1 1 0 1))) (first *look_trail_files*))
+		(:mesh +look_trail (trail-mesh (list (list +trail_part_glow -1 1 0 0) (list +trail_part_glow -1 1 1 1) (list +trail_part_side -1 -1 0 1) (list +trail_part_side 1 1 0 1))) (first *look_trail_files*))
 		(:mesh +look_trail_top (trail-mesh (list (list +trail_part_top -1 1 1 1))) (first *look_trail_files*)) (:mesh +look_emitters (shape-emitters) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
 
 (defun look-jumps (items)
@@ -518,7 +518,7 @@
 	;night: its top over the rest of it
 	(defq pieces (trail-pieces trail at seconds))
 	(if (empty? pieces) '()
-		(map (# (list (list %0 pieces) (list (list 'lens lens) (list 'eye eye) (list 'seconds seconds) (list 'life +trail_life) (list 'down +double_0))
+		(map (# (list (list %0 pieces) (list (list 'lens lens) (list 'eye eye) (list 'down +double_0))
 				(list (list 'colour (elem-get *look_trail* (if dusk 1 0))) (list 'cover cover)) '() *look_trail_files* :none))
 			(list +look_trail +look_trail_top))))
 
