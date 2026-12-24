@@ -15,6 +15,7 @@ a thing happens to you it says what it was.
 | space, or a right click | the other world |
 | left click | a use of the power chosen |
 | left click on the panel | choose that power |
+| `H`, held | be played for, a few seconds |
 | the wheel | see more of the level, or less |
 | `Esc`, or the first button | hold it, and play on |
 
@@ -30,8 +31,14 @@ is.
 Once the switches run out, how many are left is at the right of the view's
 foot, green, or red with none.
 
-Close it and it goes on another time from where the ball was, with the powers
-and the switches you had.
+Hold `H` and the ball is played on for you from where it is, let go and it is
+yours again. There are five seconds of that a level, and five more for each
+glass come to, a pad that gives it the once. What is not used is kept, fifteen
+at the most, and how much there is is at the left of the view's foot. It
+takes nothing from your experience.
+
+Close it and it goes on another time from where the ball was, with the powers,
+the switches and the help you had.
 
 ## Two worlds
 
@@ -67,6 +74,7 @@ two are the same.
 | a weight | click, and roll through a cracked wall |
 | a key | the gate of its colour is open, in both worlds |
 | a spiral | to another cell, to the other world, or both |
+| a glass | five seconds more of help |
 | plus, minus | from the seventh level on the switches run out, and there are too few to begin with: all of them again, or one less |
 
 If there is no way left to the hole the level says so and starts again.

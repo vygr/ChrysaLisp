@@ -63,13 +63,13 @@
 	*look_unit* (list (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))
 	;the colours of what is on a level, by its +trick, and of its jumps
 	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
-		(0 0 0) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100)))
+		(0 0 0) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80)))
 	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(20 85 100) (100 85 35) (85 40 100) (35 100 70) (100 60 85) (60 65 100)))
 	;the gates', by their number, a key as its gate; the sign a gate is drawn
 	;by, ./thing.shader's, and how far down one that is open goes
 	*look_gates* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '((100 48 6) (12 100 88) (100 32 74)))
-	+look_gate_sign (n2d 11) +look_gate_down (n2d 0.56)
+	+look_gate_sign (n2d 12) +look_gate_down (n2d 0.56)
 	;the meshes that are of no one level
 	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 look_next 100)
 
@@ -156,14 +156,14 @@
 				(if (< down +double_1/2) (look-cast +look_gate m))))
 		(get :gates try))
 	;what is on the floor, in its own world, dim if it is asleep, or a key
-	;whose gate is open
+	;whose gate is open, or a help that has been had
 	(defq asleep (get :spared try) open (elem-get (get :play try) +play_open))
 	(each (lambda (item jump)
 			(enum-bind +item item trick cell world way uses to there)
 			(defq here (world_cover world))
 			(when (and (/= trick +trick_gap) (seen here))
 				(bind '(x & z) (roll-at w cell))
-				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (and key (/= 0 (logand open (<< 1 way)))))
+				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (and key (/= 0 (logand open (<< 1 way)))) (and (= trick +trick_help) (find cell (get :helped try))))
 					m (look-model x y z +look_thing (if enemy (* +look_enemy (if (= cell asleep) +double_1 (+ +double_1 (* +double_1/8 (sin (* +double_4 seconds)))))) +look_thick)))
 				(look-add +look_puck m (cat (list (list 'cover here) (list 'sign (n2d trick)) (list 'colour (ifn jump (if key (elem-get *look_gates* way) (elem-get *look_colours* trick))))
 						(list 'turn (if key (n2d way) (* +double_hpi (n2d way)))) (list 'bright (if dim (const (n2d 0.15)) +double_1)) (list 'seconds seconds)) lit_in) *look_thing_files* things)

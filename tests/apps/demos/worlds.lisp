@@ -390,3 +390,27 @@
 		(elem-set bare +board_items (filter (# (/= (first %0) +trick_fill)) (elem-get bare +board_items)))
 		(not (first (board-solve bare (board-start bare)))))
 	(cat (slice (ws-stack 0) +board_hard -1) (slice (ws-stack 2) +board_hard -1)))) (- +board_levels +board_hard)))
+
+;a help is earned once, however often its pad is come to and by a try after
+;this one, and is nothing to a way through
+(defq ws_help (ws-board 5 1 0 4 (list (board-item +trick_help 2 +side_light)) 0))
+(assert-list-eq "a help is had once, tries after it too" '(1 0 0) (progn
+	(defq helped (list) over (lambda (try)
+		(length (filter (# (= %0 +said_helped)) (cat (ws_rolled try 300 +double_1/2) (ws_rolled try 600 (neg +double_1/2)))))))
+	(defq try (Roll ws_help (first *feels*) helped) one (over try) two (over try))
+	(list one two (over (Roll ws_help (first *feels*) (get :helped try))))))
+(assert-eq "a help is nothing to a way through" "EEEE" (ws-steps ws_help))
+(assert-true "a help in every level but the first of all" (every (lambda (grade)
+		(every (lambda (made) (some (# (= (first %0) +trick_help)) (elem-get (first made) +board_items))) (if (= grade 0) (rest (ws-stack grade)) (ws-stack grade))))
+	'(0 2)))
+
+;a way from a cell whose pad is still to be had begins with having it, and
+;the bot does: it went off with no speed, and into the pit
+(defq ws_edge (ws-board 6 1 0 5 (list (board-item +trick_speed 1 +side_light :nil 1) (board-item +trick_gap 3 +side_both)) 0) ws_on (nums 1 +side_light 0 0 0 0))
+(assert-list-eq "a pad had first" (list +go_here +go_east +go_east +go_east) (board-left ws_edge ws_on))
+(assert-true "and the leap made" (progn
+	(defq try (Roll ws_edge (first *feels*)) out :nil)
+	(. try :resume '(1100 500 1 0 0 0 0 0))
+	(defq bot (Bot ws_edge try (board-left ws_edge (. try :play)) +double_0))
+	(until out (bind '(x z) (. bot :lean)) (setq out (. bot :on (. try :step +roll_dt x z) +roll_dt)))
+	(eql out :t)))

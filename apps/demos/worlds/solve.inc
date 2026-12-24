@@ -208,9 +208,13 @@
 (defun board-left (board play &optional had seek)
 	; (board-left board play [had seek]) -> :nil | (step ...)
 	;a way left from a state of play, had if what is under the ball has been
-	;had. If not, it may be had yet, or gone by at the side of its cell
+	;had. If not, it may be had yet, and the way begins with that,
+	;+go_here, or gone by at the side of its cell
 	(setd seek 0)
-	(ifn (unless had (elem-get (board-solve board play seek) +solved_route))
+	(ifn (unless had
+			(when (defq item (play-item (board-on board) play) route (elem-get (board-solve board play seek) +solved_route))
+				(if (or (not item) (= (first item) +trick_wind) (<= +trick_gap (first item) +trick_deadly_last)) route
+					(cat (list +go_here) route))))
 		(elem-get (board-solve board play (+ seek +seek_had)) +solved_route)))
 
 (defun board-lost? (board play &optional had)

@@ -35,9 +35,10 @@
 (bits +side 0
 	(bit light dark weak steel gate_a gate_b gate_c))
 ;the ways out of a cell, going round, so one's opposite is two on; and the
-;switch to the other world, a step as they are
+;switch to the other world, a step as they are, and so is what is had where
+;the ball is already
 (enums +go 0
-	(enum north east south west flip))
+	(enum north east south west flip here))
 ;what is on a cell: a gap in the floor; what ends a try, a trap and where an
 ;enemy goes; a wind along a way; the two powers; a jump; and what fills the
 ;switches there are left, and takes one; and the key of a gate
@@ -48,7 +49,7 @@
 	(enum wind)
 	(group power
 		(enum speed heavy))
-	(enum jump fill drain key))
+	(enum jump fill drain key help))
 ;a thing of a level: what, a +trick, on which cell, in which world, the way
 ;a wind goes or which gate a key is of, how many uses a power has, and the cell and the world a jump
 ;sends to
@@ -66,9 +67,10 @@
 	(erange power 2)
 	(enum flips open))
 ;what has come to be: a power or a switch taken, a jump, a leap begun, a weak
-;wall gone through, a gate opened; and the end of a try, in the hole or not
+;wall gone through, a gate opened, a help earned; and the end of a try, in
+;the hole or not
 (enums +said 0
-	(enum took jumped leapt broke opened)
+	(enum took jumped leapt broke opened helped)
 	(group ended
 		(enum won lost)))
 ;a trick: its letter in a level as text, and what it does to a state of play
@@ -172,6 +174,11 @@
 		(elem-set play +play_open open)
 		+said_opened))
 
+(defun take-help (&ignore)
+	; (take-help item play board) -> said
+	;nothing to a state of play, so no way through needs one
+	+said_helped)
+
 ;every trick, a +rule each, in the order of +trick. A gap, a wind and a weak
 ;wall do nothing as they are come to: they are how the ball may go
 (defq *tricks* (list
@@ -180,7 +187,7 @@
 	(list "w" (const take-nothing))
 	(list "s" (const take-power)) (list "h" (const take-power))
 	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))
-	(list "k" (const take-key))))
+	(list "k" (const take-key)) (list "a" (const take-help))))
 
 (defun board-on (board)
 	; (board-on board) -> (:nil | item ...)

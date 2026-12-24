@@ -37,10 +37,11 @@
 ;wall gone through; the other world; on what would end a try, asleep; what is knocked on, wood, steel, a weak
 ;wall; and the hole, the floor under it, the last of a stack, and a burst of
 ;sparks for that; a gate opened, and one that is shut knocked on;
-;and a level with too few switches begun
+;and a level with too few switches begun; a help earned, and a try lost by
+;one who has not asked for any
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few))
+		wood steel weak hole floor cleared burst unlock gate few help hint))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -77,7 +78,9 @@
 	("" "" ((pop 0.3 1.6) (launch 0.25 1.6)))
 	("UNLOCKED" "the gate of that colour is open, wherever it is" ((step 0.7 0.6 0.0 0.42 0.6) (ping 0.3 1.2 0.05) (ping 0.3 1.8 0.18)))
 	("LOCKED" "find the key of its colour, in either world" ((ping 0.3 1.9 0.0 0.0 0.25) (thud 0.5 2.4 0.0 0.0 0.12)))
-	("COUNT THEM" "too few switches to get there: find a green plus" ())))
+	("COUNT THEM" "too few switches to get there: find a green plus" ())
+	("A HELPER" "hold H, and you are shown the way for longer" ((ping 0.3 1.5) (ping 0.3 1.9 0.09) (ping 0.3 2.25 0.18)))
+	("STUCK?" "hold H to be shown the way, a few seconds a level" ())))
 
 ;module
 (env-push)

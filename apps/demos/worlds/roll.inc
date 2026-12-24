@@ -102,9 +102,10 @@
 	(defq x (- (first a) (first b)) z (- (third a) (third b)))
 	(sqrt (+ (* x x) (* z z))))
 
-(defclass Roll (board feel) :nil
-	; (Roll board feel) -> roll
-	;a try at a level, its ball at its start
+(defclass Roll (board feel &optional helped) :nil
+	; (Roll board feel [helped]) -> roll
+	;a try at a level, its ball at its start, helped the cells whose help was
+	;had by a try before it, each to be had the once
 	(enum-bind +board board w h start walls)
 	(enum-bind +feel feel pull drag)
 	(defq physics (Physics (doubles +double_0 +double_0 +double_0) +double_1) place (roll-at w start) vel (doubles +double_0 +double_0 +double_0)
@@ -135,7 +136,7 @@
 		;the cell whose thing has been had, till the ball is off it, is it
 		;over a gap, has it come against a wind, and how far off the middle
 		;of its cell it was
-		:had -1
+		:had -1 :helped (ifn helped (list))
 		;the cell of what would end the try, had it been rolled onto, and is
 		;asleep till the ball is off it, -1 none
 		:spared -1
@@ -257,6 +258,11 @@
 		(defq cell (. this :cell) item (elem-get (get :on this) cell))
 		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
 
+	(defmethod :danger? ()
+		; (. roll :danger?) -> :t | :nil
+		;is it on the cell of what will end the try, not come to its middle
+		(and (. this :due?) (<= +trick_deadly_first (first (elem-get (get :on this) (. this :cell))) +trick_deadly_last)))
+
 	(defmethod :spared? ()
 		; (. roll :spared?) -> :t | :nil
 		;is the ball on what is asleep
@@ -285,6 +291,8 @@
 		;where a jump has sent it
 		(defq play (elem-set (get :play this) +play_cell cell) said (play-come (get :board this) (get :on this) play))
 		(set this :had cell)
+		(when (eql said +said_helped)
+			(if (find cell (get :helped this)) (setq said :nil) (push (get :helped this) cell)))
 		(. this :unlock +double_0)
 		(when (eql said +said_jumped)
 			(defq to (first play) at (roll-at (first (get :board this)) to) place (get :place this) vel (get :vel this))

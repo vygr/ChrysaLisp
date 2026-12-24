@@ -374,6 +374,12 @@
 		(if (defq cell (make-one (make-free order))) (make-item +trick_drain cell +side_light)))
 	(if (> cuts 0) (make-worlds))
 	(make-winds)
+	;a help to be earned, off the way through, at a dead end if there is one,
+	;where the two worlds are not the same
+	(when (> cuts 0)
+		(defq off (make-free (filter (# (and (/= (elem-get parts %0) -1) (not (find %0 path)))) order))
+			cell (ifn (make-one (filter (# (= (length (make-open %0)) 1)) off)) (make-one off)))
+		(if cell (make-item +trick_help cell (make-side))))
 	(list w h start hole walls items switches))
 
 (defun board-plan (grade index)

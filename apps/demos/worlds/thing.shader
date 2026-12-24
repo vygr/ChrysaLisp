@@ -25,7 +25,7 @@
 (definput :vec3 colour)
 (definput :float turn bright seconds)
 
-(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0
+(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0
 	brass (vec3 0.75 0.56 0.27) face (vec3 0.06 0.06 0.075))
 
 ;1 on a shape of distance d, 0 off it
@@ -67,6 +67,11 @@
 			;arms winding in
 			(defq a (+ (atan2 (:y p) (:x p)) (* 7.0 r) (* seconds 3.0)))
 			(setq out (* (ease -0.1 0.5 (cos (* 3.0 a))) (- 1.0 (ease 0.7 0.85 r)))))
+		((> sign (- sign_help 0.5))
+			;a glass to look with, a glint in it, its handle down to a side
+			(defq q (- p (vec2 -0.14 -0.14)))
+			(setq out (max (ink (- (abs (- (length q) 0.34)) 0.07)) (ink (- (line-to p (vec2 0.17 0.17) (vec2 0.52 0.52)) 0.11))))
+			(setq out (max out (* 0.6 (ink (- (line-to q (vec2 -0.17 -0.02) (vec2 -0.06 -0.15)) 0.04))))))
 		((> sign (- sign_key 0.5))
 			;a key, a tooth for the first gate, one more for each after it
 			(setq out (max (ink (- (abs (- (length (- p (vec2 0.0 -0.38))) 0.2)) 0.075)) (ink (- (line-to p (vec2 0.0 -0.14) (vec2 0.0 0.6)) 0.07))))
@@ -86,7 +91,7 @@
 	(* (- 1.0 (ease 0.018 0.032 off)) (- 1.0 (ease 0.34 0.38 part))))
 
 (defun main :vec4 (:vec2 frag)
-	(when (> sign (+ sign_key 0.5))
+	(when (> sign (+ sign_help 0.5))
 		(defq gn (normalize facing) bar (barred)
 			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky_light
 				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))

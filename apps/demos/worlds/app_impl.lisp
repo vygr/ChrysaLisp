@@ -105,11 +105,18 @@
 	+bar_at (n2d 0.2) +slot_big (n2d 0.085) +slot_up (n2d 0.03)
 	;how often the way through is asked for, at most, us
 	+ask_every 400000
+	;how long a help is, seconds, and the most there may be, kept as
+	;thousandths
+	+help_long (n2d 5) +help_most (n2d 15) +help_kept (n2d 1000)
 	;how many of the corners it can the bot runs on into the wall of
 	+bot_rough (n2d 0.75)
 	+second (n2d 1000000)
 	+rate_least 28 +rate_most 55
 	+mesh_box 5 +mesh_over 6 +mesh_spark 8
+	;a glass to look with, a ring, out and back round its inside, and its
+	;handle, hundredths of a badge
+	*help_sign* '((57 27 56 32 54 37 50 41 45 43 40 44 35 43 30 41 26 37 24 32 23 27 24 22 26 17 30 13 35 11 40 10 45 11 50 13 54 17 56 22 57 27 51 27 50 24 49 21 46 18 43 17 40 16 37 17 34 18 31 21 30 24 29 27 30 30 31 33 34 36 37 37 40 38 43 37 46 36 49 33 50 30 51 27)
+		(49 41 55 35 73 50 67 56))
 	*spark_files* (list +particle_vertex +particle_puff_lit)
 	*over_files* (list "apps/demos/worlds/over_vertex.shader" "apps/demos/worlds/over.shader")
 	+config_version 100 +config_file (cat (get :home *env*) "worlds.tre") *config* :nil)
@@ -124,8 +131,14 @@
 	;its number, so a level of another that comes late is known, and is it
 	;to be shown once the level that is played has come
 	stack_num 0 waited :nil
-	;the try that was kept, for the first level there is, (. roll :kept)
-	resume '()
+	;the try that was kept, for the first level there is, (. roll :kept), and
+	;the cells whose help was had in it, :nil for a level not begun before
+	resume '() resume_helped :nil
+	;how much help the player has, seconds of being played for, and are they
+	;being, H held
+	help +double_0 helping :nil
+	;the cell the ball is on, and the one it rolled from, -1 none
+	on_cell -1 off_cell -1
 	;the level shown and the one under it, as the ball drops, +level
 	level :nil next_level :nil ahead :nil
 	mode +mode_manual running :t bot :nil
@@ -181,7 +194,7 @@
 		(ui-element *canvas* (make-canvas +small))))
 
 (def *experience* :tip_text "your experience, how big and hard it is")
-(ui-tool-tips *mode* '("it plays" "you play: W A S D, space, left click"))
+(ui-tool-tips *mode* '("it plays" "you play: W A S D, space, left click, H for help"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun mixed (a b k)
@@ -210,7 +223,7 @@
 	; (try-begin route)
 	;a try at the level begun: its number, so an answer to the last is
 	;known, and the bot that plays it, if one does
-	(setq try_num (inc try_num) asked "" asking :nil behind +double_0 bot :nil
+	(setq try_num (inc try_num) asked "" asking :nil behind +double_0 bot :nil helping :nil on_cell -1 off_cell -1
 		was_world (. (try-of level) :world) was_fast :nil was_heavy :nil was_aloft :nil landed :nil)
 	(and route (= mode +mode_auto) (setq bot (Bot (board-of level) (try-of level) route +bot_rough))))
 
@@ -230,13 +243,20 @@
 	(defq half (* (n2d (first (board-of level))) +double_1/2))
 	(doubles half +double_0 half))
 
+(defun help-more (had)
+	; (help-more had) -> double
+	;what help there is with another earned
+	(min +help_most (+ had +help_long)))
+
 (defun config-save ()
 	;the stack and the level come to, the first of the next if it is cleared
 	;and the one under it if the ball is on its way there, and the try at it
-	(defq falling (= act +act_drop))
+	(defq falling (= act +act_drop) begun (and level (not falling) (/= act +act_cleared)))
 	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 (if falling (inc index) index))
 		:at (if (and level (or (= act +act_play) (= act +act_look) (= act +act_jump))) (. (try-of level) :kept) '())
 		:start (if (or (= act +act_cleared) (not level)) -1 (elem-get (board-of level) (if falling +board_hole +board_start))) :by_hand by_hand :mode mode :zoom zoom :learnt learnt
+		;the next level's help is had with it
+		:help (n2i (* +help_kept (if begun help (help-more help)))) :helped (if begun (get :helped (try-of level)) '())
 		:seen (n2i (* seen_want +double_10)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
 		:gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
@@ -244,7 +264,8 @@
 (defun try-again ()
 	; (try-again)
 	;the same level from its start
-	(elem-set level +level_try (Roll (board-of level) (elem-get *feels* (elem-get (elem-get level +level_theme) +theme_feel))))
+	(elem-set level +level_try (Roll (board-of level) (elem-get *feels* (elem-get (elem-get level +level_theme) +theme_feel))
+		(get :helped (try-of level))))
 	(try-begin (elem-get (elem-get (elem-get level +level_made) +made_solved) +solved_route))
 	(fade-to +double_0 +fade_long)
 	(act-set +act_play))
@@ -258,13 +279,32 @@
 	; (level-at i) -> level
 	(look-level render (elem-get stack i) (theme-of i)))
 
+(defun power-next ()
+	; (power-next)
+	;the first power there is a use of chosen, if there is none of that chosen
+	(defq try (try-of level))
+	(if (= (. try :uses chosen) 0)
+		(if (defq other (some (# (if (> (. try :uses %0) 0) %0)) had_powers)) (setq chosen other))))
+
+(defun powers-shown ()
+	; (powers-shown)
+	;a place on the panel for each power there is a use of, and one chosen:
+	;as one is taken, and as a try that was kept is gone on with
+	(defq try (try-of level))
+	(each! (lambda () (defq power (+ (!) +trick_power_first))
+			(and (> (. try :uses power) 0) (not (find power had_powers)) (push had_powers power)))
+		'() 0 (- +play_flips +play_power))
+	(power-next))
+
 (defun level-begin (&optional played)
 	; (level-begin [played])
 	;the level that is shown to be played, looked over first unless it was
 	;dropped into, played
 	;the bot asks its way from anywhere but the start
 	(defq resumed (. (try-of level) :resume resume))
-	(setq resume '())
+	(powers-shown)
+	(if resume_helped (set (try-of level) :helped resume_helped) (setq help (help-more help)))
+	(setq resume '() resume_helped :nil)
 	(try-begin (unless resumed (elem-get (elem-get (elem-get level +level_made) +made_solved) +solved_route)))
 	(act-set (if played +act_play +act_look))
 	(config-save))
@@ -280,7 +320,7 @@
 	;the stack of a name, for a player of the grade there is, asked for from
 	;the level index is, that starts at a cell, -1 if it is the first. What
 	;there is stays on show till that level has come, (stack-begin)
-	(setq name called stack (map! (const (lambda ())) '() 0 +board_levels) stack_num (inc stack_num) waited :t resume '())
+	(setq name called stack (map! (const (lambda ())) '() 0 +board_levels) stack_num (inc stack_num) waited :t resume '() resume_helped :nil)
 	(. *name* :set_text name)
 	(level-ask index start))
 
@@ -304,7 +344,7 @@
 	;the stack of a name that was typed: one that is another begins with no
 	;experience, the same one again from its first level as it was
 	(if (nql (rnd-name-key typed) (rnd-name-key name)) (experience-set 0))
-	(setq index 0 by_hand (= mode +mode_manual))
+	(setq help +double_0 index 0 by_hand (= mode +mode_manual))
 	(stack-set typed))
 
 (defun stack-begin ()
@@ -327,13 +367,6 @@
 	;which look the world the player is in has: that of the light where the
 	;two are the same, for nothing is to tell of the other
 	(if (and (= (. (try-of level) :world) +side_dark) (not (elem-get level +level_alike))) +double_1 +double_0))
-
-(defun power-next ()
-	; (power-next)
-	;the first power there is a use of chosen, if there is none of that chosen
-	(defq try (try-of level))
-	(if (= (. try :uses chosen) 0)
-		(if (defq other (some (# (if (> (. try :uses %0) 0) %0)) had_powers)) (setq chosen other))))
 
 (defun switches-left ()
 	; (switches-left) -> :nil | num
@@ -373,6 +406,9 @@
 	(defq try (try-of level) on (elem-get (elem-get level +level_on) (. try :cell)) trick (if on (first on)))
 	(if (find +said_broke said) (happened +hap_broke))
 	(if (find +said_opened said) (happened +hap_unlock))
+	(when (find +said_helped said)
+		(if (= mode +mode_manual) (setq help (help-more help)))
+		(happened +hap_help))
 	(cond
 		((find +said_won said)
 			(happened +hap_hole)
@@ -393,10 +429,7 @@
 			(act-set +act_jump)))
 	(when (find +said_took said)
 		(if (defq what (case trick (+trick_speed +hap_speed) (+trick_heavy +hap_heavy) (+trick_fill +hap_fill) (+trick_drain +hap_drain) (:t :nil))) (happened what))
-		(each! (lambda () (defq power (+ (!) +trick_power_first))
-				(and (> (. try :uses power) 0) (not (find power had_powers)) (push had_powers power)))
-			'() 0 (- +play_flips +play_power))
-		(power-next)))
+		(powers-shown)))
 
 (defun stack-next ()
 	; (stack-next)
@@ -444,27 +477,53 @@
 		(happened-told (happen-knock (first knock) (second knock) (side-of))))
 	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft))
 
+(defun help-on ()
+	; (help-on)
+	;is the player to be played for now, H held and some help left: a way
+	;from where the ball is asked for as it begins, and the ball theirs
+	;again as it ends
+	(defq want (and (= mode +mode_manual) (> help +double_0) (find +sc_h held) :t))
+	(when (nql want helping)
+		(setq helping want bot :nil asked "" asked_at 0)
+		(if want (setq learnt (logior learnt (const (<< 1 +hap_hint)))))))
+
+(defun played-lean (try)
+	; (played-lean try) -> (x z)
+	;the tilt while the player is played for: the bot's, and with none yet
+	;level, or back the way the ball came if it is by what ends a try
+	(cond
+		(bot (. bot :lean))
+		((and (/= off_cell -1) (. try :danger?))
+			(bind '(dx & dz) (vec-norm (nums-sub (roll-at (first (board-of level)) off_cell) (. try :place))))
+			(list dx dz))
+		((list +double_0 +double_0))))
+
 (defun play-on (dt)
 	; (play-on dt)
 	;the ball rolled on, a step of +roll_dt at a time, till something ends it
 	(defq try (try-of level) k (min +double_1 (* dt +lean_ease)))
+	(help-on)
 	(setq behind (+ behind dt))
 	(bind '(want_x want_z) (tilt-wanted))
-	(when (= mode +mode_manual)
+	(unless (or helping (= mode +mode_auto))
 		(setq lean_x (+ lean_x (* (- want_x lean_x) k)) lean_z (+ lean_z (* (- want_z lean_z) k))))
 	(while (and (= act +act_play) (>= behind +roll_dt))
 		(setq behind (- behind +roll_dt) jump_from (cat (. try :place)))
 		(defq x lean_x z lean_z)
-		(when (= mode +mode_auto)
-			(bind '(bx bz) (if bot (. bot :lean) (list +double_0 +double_0)))
+		(when (or helping (= mode +mode_auto))
+			;help is used up only as it plays
+			(and helping bot (setq help (max +double_0 (- help +roll_dt))))
+			(bind '(bx bz) (played-lean try))
 			(setq x bx z bz)
 			;what is seen of a tilt that jumps about as the bot's does
 			(defq far (max +double_1 (sqrt (+ (* x x) (* z z)))) k (* +roll_dt +lean_ease))
 			(setq lean_x (+ lean_x (* (- (/ x far) lean_x) k)) lean_z (+ lean_z (* (- (/ z far) lean_z) k))))
-		(defq said (. try :step +roll_dt x z))
+		(defq said (. try :step +roll_dt x z) cell (. try :cell))
+		(if (/= cell on_cell) (setq off_cell (if (find +said_jumped said) -1 on_cell) on_cell cell))
 		(and bot (list? (. bot :on said +roll_dt)) (setq bot :nil asked ""))
 		(if (nempty? said) (heard said))
-		(step-heard try said))
+		(step-heard try said)
+		(if helping (help-on)))
 	(ask-way))
 
 (defun way-come (msg)
@@ -476,8 +535,12 @@
 		(cond
 			((/= act +act_play))
 			(lost (happened +hap_stuck) (act-set +act_again))
-			((and route (= mode +mode_auto) (not bot))
-				(setq bot (Bot (board-of level) (try-of level) route +bot_rough))))))
+			((and route (or helping (= mode +mode_auto)) (not bot))
+				;the way is from where the ball was as it was asked, and not over
+				;what ends a try
+				(if (and (eql asked (str (. (try-of level) :play))) (not (. (try-of level) :danger?)))
+					(setq bot (Bot (board-of level) (try-of level) route (if helping +double_0 +bot_rough)))
+					(setq asked ""))))))
 
 (defun answer-come (msg)
 	; (answer-come msg)
@@ -493,11 +556,11 @@
 
 (defun switch-worlds ()
 	; (switch-worlds)
-	(and running (= act +act_play) (= mode +mode_manual) (. (try-of level) :switch)))
+	(and running (= act +act_play) (= mode +mode_manual) (not helping) (. (try-of level) :switch)))
 
 (defun use-power ()
 	; (use-power)
-	(and running (= act +act_play) (= mode +mode_manual) (. (try-of level) :use chosen)))
+	(and running (= act +act_play) (= mode +mode_manual) (not helping) (. (try-of level) :use chosen)))
 
 (defun party-on (dt)
 	; (party-on dt)
@@ -534,7 +597,9 @@
 		((= act +act_look) (if (or (> act_for +look_long) (nempty? held)) (act-set +act_play)))
 		((= act +act_play) (play-on dt))
 		((= act +act_jump) (if (> act_for +jump_long) (act-set +act_play)))
-		((= act +act_again) (if (> act_for +again_long) (try-again)))
+		((= act +act_again) (when (> act_for +again_long)
+			(try-again)
+			(if (> help +double_0) (happened-told +hap_hint))))
 		((= act +act_drop)
 			;held at the rim till the next level is there
 			(unless next_level (level-ahead) (setq next_level ahead ahead :nil act_for (if next_level act_for +double_0)))
@@ -632,22 +697,41 @@
 			(and (<= sx x (+ sx big)) (<= sy y (+ sy big)) power))
 		had_powers))
 
-(defun over-switches (*canvas* left)
-	; (over-switches *canvas* left)
-	;how many switches are left, at the right of the view's foot, under a
-	;sign of two ways, red with none
+(defun over-badge (*canvas* right text colour signs)
+	; (over-badge *canvas* right text colour signs)
+	;a number at a side of the view's foot, the right or the left, under its
+	;sign, paths of places a hundredth of the badge apart
 	(bind '(& y big) (slot-box 0))
-	(defq x (- (first size) big (/ big 4)) edge (max 2 (/ big 24)) q (n2q big) font (create-font +hold_bold (/ big 4)) text (str left)
-		part (lambda (&rest ps) (defq out (path)) (each (# (push out (* q (n2q %0) 0.01))) ps) (list out)) colour (if (= left 0) 0xffff4a3a 0xff4dff88))
+	(defq x (if right (- (first size) big (/ big 4)) (/ big 4)) edge (max 2 (/ big 24)) q (n2q big) font (create-font +hold_bold (/ big 4)))
 	(defq paths (font-glyph-paths font text))
 	(bind '((x0 y0) (x1 y1)) (vec-bounds-2d paths))
 	(defq mid (* q 0.5) tx (- (+ (n2q x) mid) (* (+ x0 x1) 0.5)) ty (- (+ (n2q y) (* q 0.73)) (* (+ y0 y1) 0.5)))
 	(.-> *canvas* (:set_color colour) (:fbox x y big big)
 		(:set_color 0xe0141820) (:fbox (+ x edge) (+ y edge) (- big edge edge) (- big edge edge))
-		(:set_color colour)
-		(:fpoly (n2q x) (n2q y) +winding_none_zero (part 16 15 62 15 62 8 84 20 62 32 62 25 16 25))
-		(:fpoly (n2q x) (n2q y) +winding_none_zero (part 84 46 38 46 38 53 16 41 38 29 38 36 84 36))
-		(:set_color +argb_white) (:fpoly tx ty +winding_none_zero paths)))
+		(:set_color colour))
+	(each (lambda (ps)
+			(defq out (path))
+			(each (# (push out (* q (n2q %0) 0.01))) ps)
+			(. *canvas* :fpoly (n2q x) (n2q y) +winding_none_zero (list out)))
+		signs)
+	(.-> *canvas* (:set_color +argb_white) (:fpoly tx ty +winding_none_zero paths)))
+
+(defun over-switches (*canvas* left)
+	; (over-switches *canvas* left)
+	;how many switches are left, under a sign of two ways, red with none
+	(over-badge *canvas* :t (str left) (if (= left 0) 0xffff4a3a 0xff4dff88)
+		'((16 15 62 15 62 8 84 20 62 32 62 25 16 25) (84 46 38 46 38 53 16 41 38 29 38 36 84 36))))
+
+(defun help-left ()
+	; (help-left) -> :nil | num
+	;how many seconds of help there are, :nil if it is not a player's
+	(if (= mode +mode_manual) (n2i (+ help (const (n2d 0.99))))))
+
+(defun over-help (*canvas* left)
+	; (over-help *canvas* left)
+	;how many seconds of help are left, under a glass, grey with none and
+	;brighter as it is used
+	(over-badge *canvas* :nil (str left) (if (= left 0) 0xff565a64 (if helping 0xffffe08a 0xfff2f2cc)) *help_sign*))
 
 (defun over-line (words y high)
 	; (over-line words y high)
@@ -685,6 +769,7 @@
 				(:fpoly (n2q (- (+ x big) (* 2 tw) (* 2 edge) 2)) (n2q (- (+ y big) (* 2 edge) 2)) +winding_none_zero (font-glyph-paths font text))))
 		had_powers)
 	(if (defq left (switches-left)) (over-switches *canvas* left))
+	(if (defq left (help-left)) (over-help *canvas* left))
 	(if words (hold-chrome words (/ (* (second size) 11) 20) (/ (second size) 7) 4.0))
 	(if under (over-line under (/ (* (second size) 63) 100) (/ (second size) 20)))
 	(when told
@@ -698,12 +783,12 @@
 	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for +double_1/4)) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
 		;what a stack cleared has come to
 		under (and words (= act +act_cleared) (cat name ", all ten" (if grown (cat ", experience " (str grade)) "")))
-		says (str (list size words under told chosen (switches-left) (map (# (list %0 (. try :uses %0))) had_powers))))
+		says (str (list size words under told chosen (switches-left) (help-left) helping (map (# (list %0 (. try :uses %0))) had_powers))))
 	(cond
-		((and (empty? had_powers) (nor words told (switches-left))) '())
+		((and (empty? had_powers) (nor words told (switches-left) (help-left))) '())
 		(:t (when (nql says over_says)
 				(bind '(w h) size)
-				(unless (and over (eql (. over :pref_size) size)) (setq over (ifn (canvas-shared w h 1) (Canvas w h 1))))
+				(unless (and over (eql (. over :pref_size) size)) (setq over (. (ifn (canvas-shared w h 1) (Canvas w h 1)) :set_canvas_flags +canvas_flag_antialias)))
 				(over-write over try words under)
 				(setq over_says says over_gen (inc over_gen))
 				(def over :picture_gen over_gen))
@@ -788,7 +873,7 @@
 
 (defun config-default ()
 	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :start -1 :at '() :by_hand :t :mode +mode_manual :zoom 1
-		:seen 0 :learnt 0 :light 620 :music :t :gpu_rung +sub_frames_rungs))
+		:seen 0 :learnt 0 :help 5000 :helped '() :light 620 :music :t :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -864,7 +949,7 @@
 	(detail-set)
 	(. *mode* :set_selected mode)
 	(stack-set (. *config* :find :name) (. *config* :find :start))
-	(setq resume (. *config* :find :at))
+	(setq resume (. *config* :find :at) resume_helped (. *config* :find :helped) help (min +help_most (/ (n2d (. *config* :find :help)) +help_kept)))
 	(if music_on (. music :start))
 	(music-show)
 	(run-show)
@@ -901,7 +986,7 @@
 						(when (/= to grade)
 							;back to the first game of all is a new player
 							(if (= to 0) (setq learnt 0))
-							(setq grade to index 0 by_hand (= mode +mode_manual))
+							(setq grade to help +double_0 index 0 by_hand (= mode +mode_manual))
 							(stack-set name)))
 					((= id +event_run) (setq running (not running)) (run-show))
 					((= id +event_mode) (mode-set (. *mode* :get_selected)))
