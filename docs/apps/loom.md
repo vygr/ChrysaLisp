@@ -8,6 +8,10 @@ language, or on the nodes of the machine where there is no GPU, the same
 picture. It is a framework for games of that kind, as Drive is for driving
 games: what is built on it is the author's.
 
+It opens at once with its name up over stars, by Chris, Claude and the
+Freedoom team, whose levels, pictures and sounds it plays, till its level is
+there; and the first time, while those are fetched, says so.
+
 ## What is in it
 
 *	The levels: every one of a WAD, its walls, floors, ceilings and sky, as

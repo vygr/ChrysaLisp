@@ -172,6 +172,13 @@
 (assert-true "nor does one that never comes hold it for ever" (not (hold-on? (const av-making))))
 (assert-true "and it is over" (not (hold-up?)))
 
+;a name too wide for the view in a smaller font, one that is not as asked
+(defun av-fits (text high most)
+	; (av-fits text high most) -> width
+	(* 2 (first (font-glyph-bounds (hold-fit +hold_bold text high most) text))))
+(assert-eq "a name there is room for, its font as asked" (av-fits "Av" 40 10000) (av-fits "Av" 40 (av-fits "Av" 40 10000)))
+(assert-true "one too wide, as wide as there is room for, near enough" (<= 180 (av-fits "By us and all of them" 40 200) 200))
+
 ;what is being made in as many lines as its width wants, broken at a comma
 ;first, then between words
 (defq av_font (create-font "fonts/OpenSans-Regular.ctf" 20) av_text "making the road, the trees and the land, 291 to go")

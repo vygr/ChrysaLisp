@@ -49,7 +49,7 @@
 	(enum main tip task reply music music_song music_tick timer))
 
 ;the frame's two sizes, the min and max buttons
-(defq +small ''(640 480) +large ''(1024 768))
+(defq +sizes ''((640 480) (1024 768)) +small ''(640 480))
 
 (defq +second (n2d 1000000)
 	+vertex (cat *app_root* "level_vertex.shader") +lit (cat *app_root* "level_lit.shader")
@@ -233,7 +233,7 @@
 	held (list) drag :nil nudge +double_0
 	;the size wanted, the size of the canvas drawn on, and the canvas still
 	;on show till a frame of a new one is whole
-	want +small size +small shown :nil
+	want +small size +small shown :nil zoom 0
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "loom.tre")
 	;the choices of the toolbar's and the window's kept as each is made
 	kept_events (list +event_max +event_min +event_prev +event_next +event_gpu +event_mode +event_wad +event_music
@@ -1561,9 +1561,16 @@
 			pictures sprite_files :none))))
 	(++ frames))
 
+(defun making ()
+	; (making) -> (what left)
+	;what the first frame waits for, (hold-on?): nothing, once there is a
+	;level it is made
+	'("" 0))
+
 (defun next-frame ()
-	;the next frame, if the last is whole and there is a level
-	(unless (or (. render :busy) (not baked))
+	;the next frame, if the last is whole and there is a level, and the
+	;app's name has been up; with no level yet the name stays up
+	(unless (or (. render :busy) (not baked) (hold-on? (const making)))
 		(if shown (show-canvas))
 		(new-canvas)
 		(draw-frame)
@@ -1646,7 +1653,7 @@
 	; (config-save)
 	(scatter *config* :wad (if (nempty? wads) (elem-get wads wad_at) "")
 		:level (if (nempty? levels) (elem-get levels level_at) "")
-		:mode mode :gpu (eql (. render :mode) :gpu) :music music_on :large (nql want +small) :skill skill
+		:mode mode :gpu (eql (. render :mode) :gpu) :music music_on :large (> zoom 0) :skill skill
 		:state (state-of))
 	(config-keep +config_file *config*))
 
@@ -1695,34 +1702,40 @@
 
 (defun fetch-start ()
 	; (fetch-start)
-	;Freedoom fetched by a child, unless it is being
+	;Freedoom fetched by a child, unless it is being, and said so while
+	;the app's name is up
 	(unless jobs
 		(setq jobs (Jobs (cat *app_root* "fetch_child.lisp")
 				(elem-get select +select_task) (elem-get select +select_reply) 1)
 			fetch_why :nil)
-		(. jobs :add (list (cat (str-alloc +loom_fetch_size) +loom_freedoom)))))
+		(. jobs :add (list (cat (str-alloc +loom_fetch_size) +loom_freedoom)))
+		(hold-say "Freedoom's levels" "fetching")))
 
 (defun fetch-done (msg)
 	; (fetch-done msg)
 	;the child's answer: the WADs kept are found, and the first opened, or
-	;why none was kept
+	;why none was kept, the app's name up yet but nothing to wait for
 	(when (and jobs (. jobs :answered msg))
 		(setq jobs (jobs-end jobs select +select_task +select_reply))
 		(if (= (getf msg +loom_fetched_count) 0)
-			(setq fetch_why (slice msg +loom_fetched_why -1))
+			(progn
+				(setq fetch_why (slice msg +loom_fetched_why -1))
+				(if (hold-up?) (hold-show :nil)))
 			(setq wads (wads-found) wad_at 0)
 			(wad-load))))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Loom" "Loom 1.0"))
+	;the size it was left at, and open while the rest is made
+	(config-load)
+	(hold-open "Loom" "By Chris, Claude and the Freedoom team" +sizes (if (. *config* :find :large) 1 0))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +vertex +lit))
 	(def render :clear +argb_black)
 	;the square of a thing, two triangles of its corners
 	(. render :mesh +mesh_sprite (floats +float_0 +float_1 +float_1 +float_1 +float_1 +float_0
 		+float_0 +float_1 +float_1 +float_0 +float_0 +float_0) (first sprite_files))
-	(config-load)
 	(setq mode (if (eql (. *config* :find :mode) :fly) :fly :walk))
 	(unless (. *config* :find :gpu) (. render :mode :cpu))
 	(setq skill (ifn (. *config* :find :skill) 1) wads (wads-found) wad_at (config-find wads :wad))
@@ -1730,7 +1743,6 @@
 	(when (and wad (> (defq at (config-find levels :level)) 0))
 		(setq level_at at)
 		(level-load))
-	(if (. *config* :find :large) (set-size +large))
 	;the game as it was left, if it was of this level
 	(if (defq state (. *config* :find :state)) (state-restore state))
 	(. *mode* :set_selected (if (eql mode :walk) 0 1))
@@ -1740,9 +1752,7 @@
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(music-show)
-	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(. *window* :open)
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
@@ -1760,8 +1770,8 @@
 				(cond
 					((= (setq id (view-event msg +event_pause)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-size +large))
-					((= id +event_min) (set-size +small))
+					((= id +event_max) (set-zoom +sizes (inc zoom)))
+					((= id +event_min) (set-zoom +sizes (dec zoom)))
 					((= id +event_prev)
 						(when (nempty? levels)
 							(setq level_at (% (+ level_at (dec (length levels))) (length levels)))
@@ -1831,6 +1841,7 @@
 				(next-frame)
 				(. render :tick)
 				(if jobs (. jobs :refresh +fetch_patience))
+				(and baked (hold-up?) (setq frames 0 since (pii-time)))
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(. *status* :set_text (cond
 						(jobs "fetching Freedoom ...")

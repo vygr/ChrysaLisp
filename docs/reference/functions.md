@@ -7820,7 +7820,8 @@ there is, black
 ```code
 (hold-chrome name y high edge)
 
-a name on the canvas, its font so high, its foot at y, in the chrome
+a name on the canvas, its font so high, or less if it is too wide for
+it, (hold-fit), its foot at y, in the chrome
 of old titles: a sky over sand in it, the horizon a dark band
 between, its edge, so wide, light at the top and dark at its foot
 ```
@@ -7839,6 +7840,15 @@ frame is waited for however long the GPU's driver takes to build its
 shaders the first time, the name up all the while: the nodes do not
 draw meanwhile, :parks, as a big scene's shaders may be more than can
 be made as native code
+```
+
+### hold-fit
+
+```code
+(hold-fit path text high most) -> font
+
+a font so high, or as much smaller as a text of it wants to be no
+wider than most
 ```
 
 ### hold-fold
@@ -7901,9 +7911,10 @@ of this canvas
 ### hold-say
 
 ```code
-(hold-say what)
+(hold-say what [doing])
 
 the view, before there is a frame to show, says what is being made,
+or what else is being done with it, doing,
 and to wait, under the app's name, (hold-show). Said in what
 makes a thing, so not at all if that was kept, (cache-made). Nothing
 once the canvas has no pixmap, (hold-done), but after (hold-again),
@@ -7914,12 +7925,13 @@ tenth of a second, as each waits for the GUI
 ### hold-show
 
 ```code
-(hold-show what)
+(hold-show what [doing])
 
 the app's name on the view, over stars, who it is by under it, and
-what is being made and to wait under that if what is not :nil, in as
-many lines as its width wants, (hold-lines), and the GUI let show it. All of it is drawn each time, the stars the
-same ones, the name their seed
+what is being made, or doing, "fetching" say, and to wait under that
+if what is not :nil, in as many lines as its width wants,
+(hold-lines), and the GUI let show it. All of it is drawn each time,
+the stars the same ones, the name their seed
 ```
 
 ### hold-start

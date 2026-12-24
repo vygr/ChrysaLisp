@@ -121,12 +121,20 @@
 				(hold-fold font (split line " ") most))))
 		(hold-fold font (map (# (if (< (!) end) (cat %0 ",") %0)) parts) most) (list)))
 
+(defun hold-fit (path text high most)
+	; (hold-fit path text high most) -> font
+	;a font so high, or as much smaller as a text of it wants to be no
+	;wider than most
+	(defq wide (* 2 (first (font-glyph-bounds (defq font (create-font path high)) text))))
+	(if (> wide most) (create-font path (/ (* high most) wide)) font))
+
 (defun hold-chrome (name y high edge)
 	; (hold-chrome name y high edge)
-	;a name on the canvas, its font so high, its foot at y, in the chrome
+	;a name on the canvas, its font so high, or less if it is too wide for
+	;it, (hold-fit), its foot at y, in the chrome
 	;of old titles: a sky over sand in it, the horizon a dark band
 	;between, its edge, so wide, light at the top and dark at its foot
-	(defq font (create-font +hold_bold high) paths (font-glyph-paths font name))
+	(defq font (hold-fit +hold_bold name high (/ (* (first size) 9) 10)) paths (font-glyph-paths font name))
 	(bind '((x0 y0) (x1 y1)) (vec-bounds-2d paths))
 	(defq x (- (* (n2q (first size)) 0.5) (* (+ x0 x1) 0.5)) y (n2q y) top (+ y y0) foot (+ y y1))
 	(.-> *canvas* (:set_linear 0.0 (- top edge) 0.0 (+ foot edge) *hold_edge*)
@@ -154,12 +162,13 @@
 	(.-> (Canvas w h 1 +canvas_flag_antialias) (:set_flags +view_flag_opaque +view_flag_opaque)
 		(:fill +argb_black) (:swap +swap_write)))
 
-(defun hold-show (what)
-	; (hold-show what)
+(defun hold-show (what &optional doing)
+	; (hold-show what [doing])
 	;the app's name on the view, over stars, who it is by under it, and
-	;what is being made and to wait under that if what is not :nil, in as
-	;many lines as its width wants, (hold-lines), and the GUI let show it. All of it is drawn each time, the stars the
-	;same ones, the name their seed
+	;what is being made, or doing, "fetching" say, and to wait under that
+	;if what is not :nil, in as many lines as its width wants,
+	;(hold-lines), and the GUI let show it. All of it is drawn each time,
+	;the stars the same ones, the name their seed
 	(bind '(w h) size)
 	(. *canvas* :fill +argb_black)
 	(stars-view *canvas* w h (rnd-name-seed (defq name (get :hold_name *canvas*))))
@@ -170,14 +179,15 @@
 	(when what
 		(defq y (/ (* h 28) 40) step (/ (* h 3) 40))
 		(each (lambda (line) (hold-line font line y +argb_grey12) (setq y (+ y step)))
-			(hold-lines font (cat "making " what) (/ (* w 9) 10)))
+			(hold-lines font (cat (ifn doing "making") " " what) (/ (* w 9) 10)))
 		(hold-line font "please wait" y +argb_grey8))
 	(. *canvas* :swap +swap_write)
 	(task-sleep +hold_shown))
 
-(defun hold-say (what)
-	; (hold-say what)
+(defun hold-say (what &optional doing)
+	; (hold-say what [doing])
 	;the view, before there is a frame to show, says what is being made,
+	;or what else is being done with it, doing,
 	;and to wait, under the app's name, (hold-show). Said in what
 	;makes a thing, so not at all if that was kept, (cache-made). Nothing
 	;once the canvas has no pixmap, (hold-done), but after (hold-again),
@@ -190,7 +200,7 @@
 		(. render :canvas *canvas*)
 		(show-canvas))
 	(when (and (getf *canvas* +canvas_pixmap 0) (> (- (pii-time) (get :said_at *canvas*)) +hold_least))
-		(hold-show what)
+		(hold-show what doing)
 		(def *canvas* :said_at (pii-time))))
 
 (defun hold-open (name by sizes at)
@@ -311,6 +321,6 @@
 
 ;module
 (export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
-	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-chrome hold-up? hold-fold hold-lines hold-start hold-canvas hold-show hold-say hold-open hold-again hold-done hold-on?
+	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-up? hold-fold hold-lines hold-start hold-canvas hold-show hold-say hold-open hold-again hold-done hold-on?
 	frame-pace frame-due? frame-tick view-stick music-show music-flip))
 (env-pop)

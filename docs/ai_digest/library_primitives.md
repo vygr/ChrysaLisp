@@ -2701,7 +2701,7 @@ goes round, and stock shapes.
 
 	*	`(view-stick msg) -> (x y)`, `(music-show)`, `(music-flip)`
 
-	*	`(hold-open name by sizes at)`, `(hold-say what)`, `(hold-again)`,
+	*	`(hold-open name by sizes at)`, `(hold-say what [doing])`, `(hold-again)`,
 		`(hold-done)`: the window opened what it draws is made, its view saying the
 		app's name and who it is by over stars, a second and a half at the
 		least, and what is being made; and again, `(hold-again)`, running,
