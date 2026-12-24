@@ -88,6 +88,9 @@ two are the same.
 * Arrows point the way they blow, any of the four, and no wall is ahead of
   them. The way through a level goes with them, never against or aside.
 
+* A roof over a passage hides the ball while it is in it. It is there in the
+  one world only, so a switch shows where the ball is.
+
 * The hole may be next to where you start. The way to it is never short.
 
 | Pad | |
@@ -101,6 +104,7 @@ two are the same.
 | a pink pool | glue: it lets you by at a crawl, and there is no run left in you at a pit |
 | a pipe going down | a tunnel under the floor: you roll out of the other mouth of its colour, and can go back |
 | a bridge | over the walls, whatever is there, and back: roll to the foot of its ramp |
+| a question on a roof | there is a pad under it, none that ends a try: roll through and see |
 | a glass | five seconds more of help |
 | plus, minus | from the seventh level on the switches run out, and there are too few to begin with: all of them again, or one less |
 
@@ -154,7 +158,7 @@ found on paper is one a ball can go.
   how the ball rolls, as a wind does.
 
 * **A look**: a pixel shader that imports `theme.shader`, one for the room
-  round it, and a line of `*themes*`, with its feel, what a knock on its walls
+  round it, and a line of `*themes*`, with its feel, the colour of its lamps, what a knock on its walls
   sounds like, and what a ball on its floor does, a row of `*floors*`.
   Every look adds the light of the lamps to that from all round,
   `(lamps-at)`, and what shines takes a quarter of it.

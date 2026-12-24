@@ -23,31 +23,33 @@
 
 ;a theme: its level's pixel shader and the pictures that reads, its room's
 ;pixel shader, its feel, a +feels, what is heard of a plain wall that is
-;knocked on, a +hap, and of the ball on its floor, a +floor
+;knocked on, a +hap, and of the ball on its floor, a +floor, and the colour
+;of its lamps, near white, hundredths
 (enums +theme 0
-	(enum lit pictures room feel knock floor))
+	(enum lit pictures room feel knock floor lamp))
 (enums +themes 0
 	(enum wood steel gravel brick kitchen stone sand rain ice))
 (defq *themes* (list
-	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood +floor_wood)
-	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel)
-	(list "apps/demos/worlds/gravel.shader" '("apps/demos/worlds/data/gravel.cpm" "apps/demos/worlds/data/leaves.cpm") "apps/demos/worlds/gravel_room.shader" +feels_gravel +hap_leaf +floor_gravel)
-	(list "apps/demos/worlds/brick.shader" '("apps/demos/worlds/data/brick.cpm") "apps/demos/worlds/brick_room.shader" +feels_wood +hap_brick +floor_brick)
-	(list "apps/demos/worlds/kitchen.shader" '("apps/demos/worlds/data/kitchen.cpm") "apps/demos/worlds/kitchen_room.shader" +feels_wood +hap_china +floor_tile)
-	(list "apps/demos/worlds/stone.shader" '("apps/demos/worlds/data/flags.cpm" "apps/demos/worlds/data/granite.cpm") "apps/demos/worlds/stone_room.shader" +feels_wood +hap_granite +floor_flags)
-	(list "apps/demos/worlds/sand.shader" '("apps/demos/worlds/data/sand.cpm") "apps/demos/worlds/sand_room.shader" +feels_gravel +hap_castle +floor_sand)
-	(list "apps/demos/worlds/rain.shader" '("apps/demos/worlds/data/gravel.cpm") "apps/demos/worlds/rain_room.shader" +feels_wet +hap_coat +floor_rain)
-	(list "apps/demos/worlds/ice.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/flags.cpm") "apps/demos/worlds/ice_room.shader" +feels_wet +hap_ice +floor_snow)))
+	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood +floor_wood '(100 88 70))
+	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel '(92 97 100))
+	(list "apps/demos/worlds/gravel.shader" '("apps/demos/worlds/data/gravel.cpm" "apps/demos/worlds/data/leaves.cpm") "apps/demos/worlds/gravel_room.shader" +feels_gravel +hap_leaf +floor_gravel '(97 100 84))
+	(list "apps/demos/worlds/brick.shader" '("apps/demos/worlds/data/brick.cpm") "apps/demos/worlds/brick_room.shader" +feels_wood +hap_brick +floor_brick '(100 91 80))
+	(list "apps/demos/worlds/kitchen.shader" '("apps/demos/worlds/data/kitchen.cpm") "apps/demos/worlds/kitchen_room.shader" +feels_wood +hap_china +floor_tile '(100 98 92))
+	(list "apps/demos/worlds/stone.shader" '("apps/demos/worlds/data/flags.cpm" "apps/demos/worlds/data/granite.cpm") "apps/demos/worlds/stone_room.shader" +feels_wood +hap_granite +floor_flags '(92 100 91))
+	(list "apps/demos/worlds/sand.shader" '("apps/demos/worlds/data/sand.cpm") "apps/demos/worlds/sand_room.shader" +feels_gravel +hap_castle +floor_sand '(100 94 78))
+	(list "apps/demos/worlds/rain.shader" '("apps/demos/worlds/data/gravel.cpm") "apps/demos/worlds/rain_room.shader" +feels_wet +hap_coat +floor_rain '(90 96 100))
+	(list "apps/demos/worlds/ice.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/flags.cpm") "apps/demos/worlds/ice_room.shader" +feels_wet +hap_ice +floor_snow '(82 95 100))))
 
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of
 ;both worlds and of the one and the other, and their bridges, its colours, one for each jump
-;and where it goes, the pictures its theme reads, and where its lamps are
+;and where it goes, the pictures its theme reads, where its
+;lamps are, and its roofs
 (enums +level 0
 	(enum made try themes on alike)
 	(group mesh
 		(enum floor both light_walls dark_walls light_bridges dark_bridges))
-	(enum jumps pictures lamps))
+	(enum jumps pictures lamps roofs))
 
 ;module
 (env-push)
@@ -72,13 +74,15 @@
 	;big the end of a jump is, how big a pool of glue, and a tunnel's mouth,
 	;and how wide and high a beam
 	+look_thing (n2d 0.33) +look_thick (n2d 0.05) +look_enemy (n2d 0.2) +look_end (n2d 0.2) +look_glue (n2d 0.48) +look_mouth (n2d 0.38) +look_beam (n2d 0.3) +look_beam_high (n2d 1.3)
+	;the sign on a roof with something under it, how big, and its colour
+	+look_mystery (n2d 0.28) *look_mystery* (doubles +double_1 (const (n2d 0.8)) (const (n2d 0.3)))
 	;the lamps: the most there are, one to so many cells, none nearer than
 	;this to another, squared; how high one is and how big, and the glow about
-	;it; how bright by day and by night, their colour, and how far off
-	;one that is not there is
+	;it; how bright by day and by night, and how far off one that is
+	;not there is
 	+look_lamps 8 +look_lamp_cells 24 +look_lamps_off 8
 	+look_lamp_high (n2d 0.63) +look_lamp (n2d 0.09) +look_glow (n2d 0.55)
-	+look_lamp_day (n2d 0.7) +look_lamp_night +double_5 *look_lamp_light* (doubles +double_1 (const (n2d 0.62)) (const (n2d 0.28)))
+	+look_lamp_day (n2d 0.6) +look_lamp_night (n2d 3.2)
 	+look_lamp_none (n2d 1000)
 	;how far down a weak wall goes as it is broken
 	+look_hundred (n2d 100)
@@ -133,6 +137,12 @@
 		(sort posts (# (- (first %0) (first %1)))))
 	(map (# (map (const n2d) %0)) out))
 
+(defun look-lamp (level dark)
+	; (look-lamp level dark) -> colour
+	;that of a level's lamps, its light world's look's and its dark one's
+	(bind '(from to) (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) (elem-get %0 +theme_lamp)))) (elem-get level +level_themes)))
+	(nums-add from (nums-scale (nums-sub to from) dark)))
+
 (defun look-lit (level down dark)
 	; (look-lit level down dark) -> ((name val) ...)
 	;the lamps of a level so far down, as its shaders are given them, one
@@ -140,7 +150,7 @@
 	(defq lamps (elem-get level +level_lamps) of (lambda (from axis)
 			(apply (const doubles) (map! (# (if (< (!) (length lamps)) (elem-get (elem-get lamps (!)) axis) +look_lamp_none)) '() from (+ from 4)))))
 	(list (list 'lamps_x (of 0 0)) (list 'lamps_z (of 0 1)) (list 'more_x (of 4 0)) (list 'more_z (of 4 1)) (list 'lamps_y (- +look_lamp_high down))
-		(list 'lamp_light (nums-scale *look_lamp_light* (+ +look_lamp_day (* dark (- +look_lamp_night +look_lamp_day)))))))
+		(list 'lamp_light (nums-scale (look-lamp level dark) (+ +look_lamp_day (* dark (- +look_lamp_night +look_lamp_day)))))))
 
 (defun look-theme (level dark)
 	; (look-theme level dark) -> theme
@@ -160,7 +170,7 @@
 		(map (lambda (theme)
 				(map (# (. (shader-strip-picture (canvas-load %0 (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)) (elem-get theme +theme_pictures)))
 			themes)
-		(look-lamps board)))
+		(look-lamps board) (board-roofs board)))
 
 (defun look-end (render level)
 	; (look-end render level)
@@ -199,7 +209,7 @@
 	;down how far below 0 it is, left is the ball gone through its hole; what casts shade put in casts, for the
 	;light's eye, if that is not :nil; sun_pic the light's map, the first
 	;picture of every shader that imports ./theme.shader
-	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges jumps pictures lamps)
+	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges jumps pictures lamps roofs)
 	(defq lit_in (cat lit_in (look-lit level down dark)) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
 		light_files (list +look_vertex (elem-get (first themes) +theme_lit)) dark_files (list +look_vertex (elem-get (second themes) +theme_lit)) mixed (nql (second light_files) (second dark_files)) at (look-model +double_0 y +double_0)
 		in_light (* cover (- +double_1 dark)) in_dark (* cover dark) board (elem-get made +made_board) w (first board)
@@ -213,7 +223,7 @@
 				(look-add id (if (< dark +double_1) (look-nearer m eye) m) (cat (list (list 'cover cover) (list 'only_dark (if (< dark +double_1) +double_1 +double_0))) lit_in) dark_files dark_pics)))
 		seen (# (> %0 (const (n2d 0.004)))) world_cover (# (if (= %0 +side_dark) in_dark (if (= %0 +side_light) in_light cover))))
 	(there floor at)
-	(each (lambda ((x z)) (look-add +look_ball (look-model x (+ y +look_lamp_high) z +look_lamp) (cat (list (list 'cover cover) (list 'colour *look_lamp_light*)) lit_in) *look_lamp_files* '())) lamps)
+	(each (lambda ((x z)) (look-add +look_ball (look-model x (+ y +look_lamp_high) z +look_lamp) (cat (list (list 'cover cover) (list 'colour (look-lamp level dark))) lit_in) *look_lamp_files* '())) lamps)
 	(look-cast floor at)
 	;the hole's foot, gone from one that is left for the next
 	(bind '(hx & hz) (roll-at w (elem-get board +board_hole)))
@@ -258,6 +268,13 @@
 	(look-add +look_puck (look-model x y z +look_thing (* +look_thick +double_1/2))
 		(cat (list (list 'cover cover) (list 'sign +double_0) (list 'colour (first *look_colours*)) (list 'turn +double_0) (list 'bright (const (n2d 0.6))) (list 'seconds seconds)) lit_in)
 		*look_thing_files* things)
+	;a sign on a roof that hides something
+	(each (lambda ((world cell step long hides))
+			(when (and hides (seen (defq here (world_cover world))))
+				(defq east (= step 1) half (/ (n2d long) +double_2) x (+ (n2d (% cell w)) (if east half +double_1/2)) z (+ (n2d (/ cell w)) (if east +double_1/2 half)))
+				(look-add +look_puck (look-model x (+ y (const (- +shape_ridge (n2d 0.03)))) z +look_mystery +look_thick)
+					(cat (list (list 'cover here) (list 'sign +double_-1) (list 'colour *look_mystery*) (list 'turn +double_0) (list 'bright +double_1) (list 'seconds seconds)) lit_in) *look_thing_files* things)))
+		roofs)
 	(defq asleep (get :spared try) open (elem-get (get :play try) +play_open))
 	(each (lambda (item jump)
 			(enum-bind +item item trick cell world way uses to there)
@@ -302,7 +319,7 @@
 	(defq draws (list) strong (* cover (+ +double_1/4 (* +double_1/2 dark))))
 	(each (lambda ((x z))
 			(look-add +look_puck (look-model x +look_lamp_high z +look_glow (const (n2d 0.001)))
-				(list (list 'colour *look_lamp_light*) (list 'strong strong)) *look_glow_files* '() :none))
+				(list (list 'colour (look-lamp level dark)) (list 'strong strong)) *look_glow_files* '() :none))
 		(if (> strong +double_0) (elem-get level +level_lamps) '()))
 	draws)
 
@@ -324,5 +341,5 @@
 
 ;module
 (export-symbols '(look-start look-level look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
-	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_lamp_light* *look_beam_files* look_next +look_puck +look_sky))
+	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_mystery* *look_beam_files* look_next +look_puck +look_sky))
 (env-pop)

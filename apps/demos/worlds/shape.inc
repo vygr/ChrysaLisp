@@ -11,6 +11,7 @@
 
 (import "lib/consts/numbers.inc")
 (import "lib/gpu/shapes.inc")
+(import "lib/math/random.inc")
 (import "./roll.inc")
 
 ;what a face is part of, ./theme.shader has them too
@@ -39,6 +40,10 @@
 	;thick; and the boards down its sides, from where to where
 	+shape_bridge (n2d 0.6) +shape_ramp (n2d 0.44) +shape_arch (n2d 0.09) +shape_plank +double_1/8 +shape_plank_long (n2d 0.24) +shape_plank_wide (n2d 0.092) +shape_plank_thick (n2d 0.035)
 	+shape_board (n2d 0.24) +shape_board_out (n2d 0.27) +shape_board_up (n2d 0.09) +shape_board_high (n2d 0.15)
+	;a roof over a passage: the fewest and the most cells it is long, one to
+	;so many cells across a level is, how high it is at the walls and at its
+	;ridge, and how far out it goes
+	+shape_roof_least 2 +shape_roof_most 4 +shape_roof_cells 5 +shape_eave (n2d 0.505) +shape_ridge (n2d 0.76) +shape_eave_out (n2d 0.55)
 	;the grain across and along
 	+shape_across +double_0 +shape_along +double_1)
 
@@ -197,12 +202,70 @@
 			(list (list (neg g) (neg g) (+ wide g) (- t f)) (list (neg g) (- (+ deep f) t) (+ wide g) (+ deep g))
 				(list (neg g) (- t f) (- t f) (- (+ deep f) t)) (list (- (+ wide f) t) (- t f) (+ wide g) (- (+ deep f) t)))))))
 
+(defun board-roofs (board)
+	; (board-roofs board) -> ((world cell on long hides) ...)
+	;the passages of a level that have a roof, in one of its worlds: a run of
+	;cells from one on, each so many on from the last, a wall down both its
+	;sides there and none across it. The ball is not seen in it, but is by a
+	;switch, as none has one in both. What is under one is nothing, or what
+	;does no harm, hides, that a sign on the roof tells of: never what ends a
+	;try, or is to be found, or sends the ball away. A few of them, those that
+	;hide something first
+	(enum-bind +board board w h start hole walls items)
+	(defq on (board-on board) runs (list) out (list) under (fill (cap (* w h) (nums)) (* w h) 0) harmless (list +trick_speed +trick_heavy +trick_fill +trick_drain +trick_help)
+		many (max 1 (dec (/ w +shape_roof_cells))) seed (rnd-hash (+ (* start 1000) hole) (length items) 9))
+	;a bridge has no roof under it
+	(each (lambda ((trick cell world way uses to &ignore))
+			(when (= trick +trick_bridge)
+				(defq step (if (= (/ cell w) (/ to w)) 1 w))
+				(times (inc (/ (abs (- to cell)) step)) (elem-set under (+ (min cell to) (* step (!))) 1))))
+		items)
+	(each (lambda (world)
+			(each (lambda (step way)
+					(defq left (logand (dec way) 3) right (logand (inc way) 3)
+						;may a cell have one over it, and is the way on from it clear
+						fits (# (and (/= %0 start) (/= %0 hole) (= (elem-get under %0) 0) (wall-stops? walls %0 left world) (wall-stops? walls %0 right world)
+							(or (not (defq item (elem-get on %0))) (/= (first item) +trick_gap)) (or (not item) (not (bits? (elem-get item +item_world) world)) (find (first item) harmless))))
+						goes (# (= (logand (wall-at walls %0 way) (logior world (const (neg +side_weak)))) 0)))
+					(times (* w h)
+						(defq cell (!) long 0 at cell)
+						(while (and at (< long +shape_roof_most) (fits at))
+							(++ long)
+							(setq at (if (goes at) (+ at step))))
+						(when (>= long +shape_roof_least)
+							(defq hides (some! (# (and (defq item (elem-get on (+ cell (* step (!))))) (bits? (elem-get item +item_world) world) item)) '() :nil 0 long))
+							(push runs (list (+ (if hides 0 1000000) (% (>> (rnd-hash-next (rnd-hash seed cell way)) 12) 1000000)) world cell step long hides)))))
+				(list 1 w) (list +go_east +go_south)))
+		(list +side_light +side_dark))
+	(each (lambda ((& &rest run))
+			(bind '(world cell step long hides) run)
+			(defq mine (map! (# (+ cell (* step (!)))) '() 0 long))
+			(when (and (< (length out) many) (every (# (= (elem-get under %0) 0)) mine))
+				(each (# (elem-set under %0 1)) mine)
+				(push out run)))
+		(sort runs (# (- (first %0) (first %1)))))
+	out)
+
+(defun shape-roof (x z east long)
+	; (shape-roof x z east long)
+	;a roof from the middle of the end of a passage, so many cells along it:
+	;two slopes from its walls up to a ridge, and a gable at each end
+	(defq a +double_0 b (n2d long) e +shape_eave_out k (recip (sqrt (+ (* e e) (* (- +shape_ridge +shape_eave) (- +shape_ridge +shape_eave))))) up (* e k) out_it (* (- +shape_ridge +shape_eave) k)
+		at (lambda (s v y) (list (+ x (if east s (neg v))) y (+ z (if east v s)) +double_1))
+		to_way (lambda (s v y) (if east (list s y v) (list (neg v) y s)))
+		skin (n2d +skin_wall) grain (if east +shape_across +shape_along))
+	(shape-quad (at a a +shape_ridge) (at a e +shape_eave) (at b e +shape_eave) (at b a +shape_ridge) (to_way a out_it up) skin grain)
+	(shape-quad (at a (neg e) +shape_eave) (at a a +shape_ridge) (at b a +shape_ridge) (at b (neg e) +shape_eave) (to_way a (neg out_it) up) skin grain)
+	(shape-quad (at b e +shape_eave) (at b (neg e) +shape_eave) (at b a +shape_ridge) (at b a +shape_ridge) (to_way +double_1 a a) skin grain)
+	(shape-quad (at a (neg e) +shape_eave) (at a e +shape_eave) (at a a +shape_ridge) (at a a +shape_ridge) (to_way +double_-1 a a) skin grain))
+
 (defun shape-walls (board world)
 	; (shape-walls board world) -> floats
 	;the walls inside a level's frame seen in one world only, +side_light or
 	;+side_dark, or in both, +side_both, and the posts between them: one is
 	;of both if walls of each meet there. A weak wall is not one of them,
-	;(shape-weak), nor a gate, (shape-gate), but its posts are
+	;(shape-weak), nor a gate, (shape-gate), but its posts are. The roofs of
+	;that world are
 	(enum-bind +board board w h start hole walls)
 	(shape-out (lambda ()
 		(defq posts (fill (cap (* w h) (nums)) (* w h) 0)
@@ -223,7 +286,11 @@
 					(defq x (n2d (% (!) w)) z (n2d (/ (!) w)) p +shape_post_half)
 					(and (> (% (!) w) 0) (>= (!) w)
 						(shape-box (- x p) (- z p) (+ x p) (+ z p) +double_0 +shape_post (n2d +skin_wall) +shape_across))))
-			posts))))
+			posts)
+		(each (lambda ((there cell step long &ignore))
+				(defq x (n2d (% cell w)) z (n2d (/ cell w)) east (= step 1))
+				(if (= there world) (shape-roof (if east x (+ x +double_1/2)) (if east (+ z +double_1/2) z) east long)))
+			(if (= world +side_both) '() (board-roofs board))))))
 
 (defun bridge-rise (along long)
 	; (bridge-rise along long) -> double
@@ -328,5 +395,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(+shape_wall shape-floor shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
+(export-symbols '(+shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
 (env-pop)

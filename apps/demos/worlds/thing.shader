@@ -27,7 +27,7 @@
 
 (defvarying :vec3 place facing local skin sun_at)
 
-;which sign, a +trick of ./board.inc or 0 where the ball began, its colour, the way a wind goes as a
+;which sign, a +trick of ./board.inc, 0 where the ball began, or -1 on a roof that hides something, its colour, the way a wind goes as a
 ;turn, or which gate or key it is, how it is lit, 1 as it is and more as it flares, and the time
 (definput :float sign)
 (definput :vec3 colour)
@@ -62,6 +62,10 @@
 (defun signed :float (:vec2 p)
 	(defq r (length p) out 0.0)
 	(cond
+		((< sign -0.5)
+			;what is under here: a question, its hook, its stem and its dot
+			(defq q (- p (vec2 0.0 -0.22)) a (atan2 (:x q) (- 0.0 (:y q))))
+			(setq out (max (ink (max (- (abs (- (length q) 0.3)) 0.1) (- (- 0.0 a) 1.35))) (max (ink (- (line-to p (vec2 0.0 0.1) (vec2 0.0 0.26)) 0.1)) (ink (- (length (- p (vec2 0.0 0.56))) 0.12))))))
 		((< sign 0.5)
 			;where the ball began: a ring, a bar in from each side of it, and a dot
 			(defq q (abs p))

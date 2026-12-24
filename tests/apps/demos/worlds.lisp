@@ -204,6 +204,23 @@
 				lamps)))
 	(ws-stack 1)))
 
+;the roofs of a level: over passages, walls down both sides, none across, in
+;one world; and what is hidden under one, that its sign tells of, never does
+;harm, nor is what is to be found, or sends the ball away
+(assert-true "a level has a roof over a passage, and it hides nothing that harms, but says it hides something" (every (lambda (made)
+		(defq board (first made) w (first board) walls (elem-get board +board_walls) on (board-on board) roofs (board-roofs board) all (list))
+		(and (nempty? roofs)
+			(every (lambda ((world cell step long hides))
+					(defq way (if (= step 1) +go_east +go_south) hidden (list) mine (map! (# (+ cell (* step (!)))) '() 0 long))
+					(each (# (and (defq item (elem-get on %0)) (bits? (elem-get item +item_world) world) (push hidden item))) mine)
+					(defq apart (notany (# (find %0 all)) mine) all (cat all mine))
+					(and apart (<= 2 long 4) (= (length hidden) (if hides (max 1 (length hidden)) 0)) (not (find (elem-get board +board_start) mine)) (not (find (elem-get board +board_hole) mine))
+						(every (# (find (first %0) (list +trick_speed +trick_heavy +trick_fill +trick_drain +trick_help))) hidden)
+						(every (# (and (wall-stops? walls %0 (logand (inc way) 3) world) (wall-stops? walls %0 (logand (dec way) 3) world))) mine)
+						(some! (# (not (wall-stops? walls %0 way world))) (list mine) :t 0 -2)))
+				roofs)))
+	(ws-stack 2)))
+
 ;a bridge is on the floor at its ends, over the walls between, the same from
 ;either end, and what rolls on it never in it
 (assert-list-eq "a bridge is as high" (list :t :t :t :t)
