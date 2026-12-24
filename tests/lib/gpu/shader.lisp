@@ -643,12 +643,41 @@
 		"(defun main :vec4 (:vec2 frag)"
 		"(defq a (vec4 1.0 2.0 3.0 4.0))"
 		"(return (+ a (+ (f a) (f (+ a (f (f a))))))))"))
-;one more value held and there is no register for it
-(defq prog (sh-src "(defun f :vec4 (:vec4 a) (return (* a 2.0)))"
+;one more value held and there is no register for it: one that waits gives
+;its up, and has it back
+(assert-pixel "more held than there are registers" '(18.0 36.0 54.0 72.0)
+	(sh-src "(defun f :vec4 (:vec4 a) (return (* a 2.0)))"
 		"(defun main :vec4 (:vec2 frag)"
 		"(defq a (vec4 1.0 2.0 3.0 4.0))"
 		"(return (+ a (+ (f a) (+ (f (f a)) (+ a (f (+ a (f (f a))))))))))"))
-(assert-error "deep expression, VP back end" (shader-vp prog) {Shader, expression needs too many registers !})
+(assert-pixel "more args held than there are registers, the last a call" '(240.0 459.0 678.0 897.0)
+	(sh-src "(defun h :float (:float x) (return (+ x 1.0)))"
+		"(defun g :vec4 (:vec4 a :vec4 b :vec4 c :vec4 d :float e) (return (+ a (* b 10.0) (* c 100.0) (* d e))))"
+		"(defun main :vec4 (:vec2 frag)"
+		"(defq a (vec4 1.0 2.0 3.0 4.0))"
+		"(return (g (+ a 1.0) (+ a 2.0) (* a 2.0) (+ a a) (h 3.0))))"))
+;what is given up is so on each way through what may be jumped over
+(each (lambda (least want)
+		(assert-pixel (cat "args held over a test, " least) want
+			(sh-src "(defun h :float (:float x) (return (+ x 1.0)))"
+				"(defun pick :vec4 (:vec4 a :vec4 b :vec4 c :vec4 d :bool q) (if q (return (+ a b))) (return (+ c d)))"
+				"(defun main :vec4 (:vec2 frag)"
+				"(defq a (vec4 1.0 2.0 3.0 4.0))"
+				"(return (pick (+ a 1.0) (+ a 2.0) (* a 2.0) (+ a a) (and (> (h (:x a)) " least ") (< (h (:y a)) 9.0)))))")))
+	'("5.0" "1.0") '((4.0 8.0 12.0 16.0) (5.0 7.0 9.0 11.0)))
+;a param given the same constant by every call is not passed, but one that
+;is set is its own, the constant as it was after
+(assert-pixel "a param always the same, and one that is set" '(6.0 4.0 4.0 3.0)
+	(sh-src "(defconst k 3.0)"
+		"(defun times_it :float (:float x :float m) (return (* x m)))"
+		"(defun on_one :float (:float m) (setq m (+ m 1.0)) (return m))"
+		"(defun main :vec4 (:vec2 frag)"
+		"(return (vec4 (times_it 2.0 k) (on_one k) (on_one k) k)))"))
+(assert-pixel "a param the same but for one call" '(6.0 8.0 6.0 0.0)
+	(sh-src "(defconst k 3.0 j 4.0)"
+		"(defun times_it :float (:float x :float m) (return (* x m)))"
+		"(defun main :vec4 (:vec2 frag)"
+		"(return (vec4 (times_it 2.0 k) (times_it 2.0 j) (times_it 2.0 k) 0.0)))"))
 (assert-pixel "sin and pow in the middle of a vector" '(1.8415 4.5403 11.0 0.0)
 	(sh-main "(defq a (vec4 1.0 2.0 3.0 4.0))"
 		"(return (vec4 (+ (:x a) (sin (:x a))) (+ (* (:y a) 2.0) (cos (:x a)))"

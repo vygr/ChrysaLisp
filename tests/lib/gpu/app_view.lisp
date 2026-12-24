@@ -100,6 +100,8 @@
 (hold-say "a thing")
 (defq av_said (av-pixels))
 (assert-true "then what is being made" (nql av_said av_named))
+;just said, however long this machine took to look at it
+(def *canvas* :said_at (pii-time))
 (hold-say "another thing")
 (assert-true "not again so soon" (eql av_said (av-pixels)))
 (def *canvas* :said_at 0)

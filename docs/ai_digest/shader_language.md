@@ -1384,10 +1384,25 @@ How the code is laid out.
   double of the single, and the answer is made the nearest single. `floor`,
   `fract` and `mod` are built from a convert to int and back.
 
-It has one limit the others do not. An expression that holds more than 16
-floats at once, counting each component, has no register for the next, and is
-refused with an error. Split it with a `(defq)`. The raymarch shader fits
-as it is written.
+* What a register holds is known, a variable or a constant, till it is
+  written, so one wanted again soon is not loaded again, and a variable of a
+  function that nothing loads is not stored. After a label only what is known
+  each way to it is.
+
+* An expression that holds more than 16 floats at once, counting each
+  component, has some that wait put by in the frame, and had back.
+
+* A param that every call gives the same input, varying or constant is not
+  passed, it is that one. A function given the sun, the sky and the eye by all
+  that call it costs no more than one that reads them.
+
+It has two limits the others do not. The ints of an expression are 9 at once
+at the most, they are never put by. And a native function is 64KB at the most.
+A long material is over that on x86_64, whose code is half as big again as
+ARM64's: of all the shaders of the tree Armour's `building_lit.shader`, 68KB,
+and Fleet's `station_lit.shader`, 77KB, are refused there, and are only for a
+GPU. What is long is what is written out, not what is slow: the raymarch
+shader, its work in loops, is 15KB.
 
 Its maths is IEEE singles, done by the CPU, as a GPU's is, so a divide by
 zero gives an infinity as it does on a GPU.
@@ -1554,8 +1569,9 @@ The app is in the Demos list of the launcher, as surface.
   children are kept to the nodes of its own machine. For a child on another
   machine the native is to come from the originator, by its @Source.
 
-* The VP back end has no register spill, an expression that needs more than
-  16 float registers is refused.
+* The VP back end never puts an int by, an expression that needs more than 9
+  int registers at once is refused, and so is a shader of over 64KB of native
+  code.
 
 * The native functions are never removed from `obj/`, one is left for each
   version of each shader that has been run.

@@ -74,12 +74,73 @@
 	;gives are reached by, (entry (param register) ... (:ret register))
 	*sv_entry* :nil)
 
+;What each float register is known to hold, in known, one for each: the
+;frame offset of a slot whose float it is, a constant's bits as a str, or
+;:nil. A value wanted that a register has yet is taken from it and not
+;loaded again, (sv-want). known is :nil itself where no code can come to,
+;after a jump. A label is come to by the code above it and by jumps that
+;are above it as well, each of which left what was known at it in jumps,
+;and only what all of them agree on is known after it. One that is jumped
+;back to, a loop's top, or called, a function, nothing is known at,
+;(sv-forget)
+(defq +sv_unknown ''(:nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil))
+
+(defun sv-forget ()
+	(setq known (cat +sv_unknown)))
+
+(defun sv-agree (a b)
+	;what is known both ways, either :nil if there is no such way
+	(cond
+		((not a) (if b (cat b)))
+		((not b) (cat a))
+		((map (# (if (eql %0 %1) %0)) a b))))
+
+(defun sv-const-name (val)
+	(cat "c" (str val)))
+
+(defun sv-learn (form)
+	;what an instruction does to what is known of the float registers. The
+	;last arg of an instruction is what it writes
+	(defq op (first form) to (last form) i (find to +sv_fregs))
+	(cond
+		((eql op 'vp-label)
+			(defq label (second to))
+			(setq known (ifn (sv-agree known (. jumps :find label)) (cat +sv_unknown))))
+		((find op '(vp-jmp vp-blt-ff vp-ble-ff vp-bgt-ff vp-bge-ff vp-beq-ff vp-bne-ff
+				vp-blt-rr vp-ble-rr vp-bgt-rr vp-bge-rr vp-beq-rr vp-bne-rr
+				vp-blt-cr vp-ble-cr vp-bgt-cr vp-bge-cr vp-beq-cr vp-bne-cr))
+			(when known
+				(defq label (second to))
+				(. jumps :insert label (sv-agree known (. jumps :find label))))
+			(if (eql op 'vp-jmp) (setq known :nil)))
+		((eql op 'vp-ret) (setq known :nil))
+		((eql op 'vp-call) (sv-forget))
+		((eql op 'call)
+			;of sys/math, what it may trash and no more
+			(if known (setq known (map (# (unless (find %1 *sv_math_trash*) %0)) known +sv_fregs))))
+		((not known))
+		((eql op 'vp-store-frc)
+			;the slot is of this register now, and of no other
+			(bind '(& r base at) form)
+			(when (eql base :r13)
+				(setq known (map (# (if (nql %0 at) %0)) known))
+				(elem-set known (find r +sv_fregs) at)))
+		((eql op 'vp-load-rcf)
+			(bind '(& base at &ignore) form)
+			(elem-set known i (cond
+				((eql base :r13) at)
+				((eql base :r12) (sv-const-name (second at))))))
+		((eql op 'vp-cpy-ff) (elem-set known i (elem-get known (find (second form) +sv_fregs))))
+		(i (elem-set known i :nil))
+		((defq i (find to +sv_dregs)) (elem-set known i :nil))))
+
 (defun sv-emit (&rest form)
 	;a call of the system can lose the registers things are reached by
 	(defq keep (if (eql (first form) 'call)
 			(reduce (# (if (find (third %1) %0) %0 (push %0 (third %1)))) *sv_maps* (list)) (list)))
 	(each (# (push code (list 'vp-push %0))) keep)
 	(push code form)
+	(sv-learn form)
 	(each! (# (push code (list 'vp-pop %0))) (list keep) -1 0))
 
 (defun sv-d (r)
@@ -142,15 +203,11 @@
 (defun sv-new-label ()
 	(sym (cat "sl_" (str (++ label_num)))))
 
-(defun sv-getf ()
-	(if (empty? free_f) (sh-err "expression needs too many registers" :float))
-	(push live (defq r (pop free_f)))
-	r)
-
-(defun sv-getr ()
-	(if (empty? free_r) (sh-err "expression needs too many registers" :int))
-	(push live (defq r (pop free_r)))
-	r)
+(defun sv-slots (type)
+	;room in the frame for a value of this type
+	(defq offset frame_size)
+	(setq frame_size (+ frame_size (* (shader-size type) 8)))
+	offset)
 
 (defun sv-put (r)
 	(setq live (filter (# (nql %0 r)) live))
@@ -159,25 +216,91 @@
 (defun sv-puts (regs)
 	(each (const sv-put) regs))
 
-(defun sv-slots (type)
-	;room in the frame for a value of this type
-	(defq offset frame_size)
-	(setq frame_size (+ frame_size (* (shader-size type) 8)))
-	offset)
+(defun sv-evict ()
+	;a float register given up by the value furthest from being wanted, the
+	;first of those that wait for their op, (sv-run), which goes to a slot
+	;of its own: where the value has its registers it has the slot's
+	;offset, till it is wanted, (sv-back). -> :nil if none waits
+	(defq from (some (lambda (regs)
+			(some (# (cond
+					((find %0 +sv_fregs) (list regs (!)))
+					;an arg that waits, (regs type offset), (:user_arg)
+					((and (list? %0) (defq i (some (# (if (find %0 +sv_fregs) (!))) (first %0))))
+						(list (first %0) i)))) regs)) waiting))
+	(when from
+		(bind '(regs i) from)
+		(sv-emit 'vp-store-frc (defq r (elem-get regs i)) :r13 (defq at (sv-slots :float)))
+		(elem-set regs i at)
+		(sv-put r)
+		:t))
+
+(defun sv-room (n)
+	;n float registers free, or as many as there can be, before code that
+	;may be jumped over, or a call: none may be given up in the one, as it
+	;would be on the one way and not the other, nor between the other and
+	;what is put by round it, (sv-spill), had back
+	(while (and (< (length free_f) n) (sv-evict))))
+
+(defun sv-take (r)
+	;a register that is free, in use
+	(setq free_f (filter (# (nql %0 r)) free_f))
+	(push live r)
+	r)
+
+(defun sv-getf ()
+	;a register to write. One that nothing is known of, as its value may
+	;be wanted again, else the one free the longest
+	(and (empty? free_f) (not (sv-evict)) (sh-err "expression needs too many registers" :float))
+	(sv-take (ifn (if known (some! (# (unless (elem-get known (find %0 +sv_fregs)) %0)) (list free_f) :nil -1 0))
+		(first free_f))))
+
+(defun sv-want (what base at)
+	;what is known by that name, (sv-learn), in a register that is the
+	;caller's to write: a free one that has it yet, a copy of one in use,
+	;or it is loaded from where it is
+	(defq has (if known (filter (# (eql (elem-get known (find %0 +sv_fregs)) what)) +sv_fregs) '()))
+	(cond
+		((defq r (some (# (if (find %0 free_f) %0)) has)) (sv-take r))
+		((nempty? has)
+			(defq r (sv-getf))
+			(unless (eql r (first has)) (sv-emit 'vp-cpy-ff (first has) r))
+			r)
+		(:t (sv-emit 'vp-load-rcf base at (defq r (sv-getf))) r)))
+
+(defun sv-back (regs)
+	;a value that waited, in registers again, any it gave up, (sv-evict)
+	(each (# (if (num? %0) (elem-set regs (!) (sv-want %0 :r13 %0)))) regs)
+	regs)
+
+(defun sv-getr ()
+	(if (empty? free_r) (sh-err "expression needs too many registers" :int))
+	(push live (defq r (pop free_r)))
+	r)
 
 (defun sv-var (name)
 	;the frame offset of a variable, the last one of that name declared
 	(second (some! (# (if (eql (first %0) name) %0)) (list vars) :nil -1 0)))
 
+(defun sv-ldn (offset)
+	;a float from a slot, in a new register
+	(defq where (sv-at offset))
+	(cond
+		((eql (first where) :r13) (sv-want offset :r13 offset))
+		(:t (sv-ldf where (defq r (sv-getf))) r)))
+
 (defun sv-load (type offset)
 	(if (sh-float? type)
-		(map! (# (sv-ldf (sv-at (+ offset (* (!) 8))) (defq r (sv-getf))) r) '() 0 (ifn (shader-dim type) 1))
+		(map! (# (sv-ldn (+ offset (* (!) 8)))) '() 0 (ifn (shader-dim type) 1))
 		(sv-emit 'vp-load-rcr :r13 offset (defq r (sv-getr))) (list r)))
 
-(defun sv-store (regs type offset)
+(defun sv-store-part (r type offset)
+	;one register of a value to its slot
 	(if (sh-float? type)
-		(each (# (sv-stf %0 (sv-at (+ offset (* (!) 8))))) regs)
-		(sv-emit 'vp-store-rrc (first regs) :r13 offset)))
+		(sv-stf r (sv-at offset))
+		(sv-emit 'vp-store-rrc r :r13 offset)))
+
+(defun sv-store (regs type offset)
+	(each (# (sv-store-part %0 type (+ offset (* (!) 8)))) regs))
 
 (defun sv-mat-copy (from to)
 	;a matrix from one place in the frame to another
@@ -245,8 +368,8 @@
 
 (defun sv-const (val)
 	;a float constant, to a new register, the nearest single, kept as one
-	(sv-emit 'vp-load-rcf :r12 (list 'fn-const (sh-double-to-float val)) (defq r (sv-getf)))
-	r)
+	(defq val (sh-double-to-float val))
+	(sv-want (sv-const-name val) :r12 (list 'fn-const val)))
 
 ;what a function of sys/math may trash, sys/math/trashes.inc, its float
 ;registers as the singles they are here
@@ -273,6 +396,7 @@
 
 (defun sv-floor (r)
 	;floor of a register, in place
+	(sv-room 2)
 	(defq ri (sv-getr) rf (sv-getf) skip (sv-new-label))
 	(sv-emit 'vp-cvt-fr r ri)
 	(sv-emit 'vp-cvt-rf ri rf)
@@ -302,6 +426,7 @@
 	;system is of doubles, of the singles, its answer made the nearest single.
 	;Each to its place from where it was put by if it was, it may be where
 	;the other goes, else from its register, which the call leaves
+	(sv-room 1)
 	(defq saved (sv-spill *sv_math_trash*))
 	(each (lambda (r to)
 			(if (defq i (find r saved))
@@ -321,6 +446,7 @@
 	;the angle of the point x y, both kept, to a new register, by the
 	;function of sys/math of the singles, the floats' own. Each to its place
 	;from where it was put by if it was, as sv-pow
+	(sv-room 1)
 	(defq saved (sv-spill *sv_math_trash*))
 	(each (lambda (r to)
 			(if (defq i (find r saved))
@@ -467,6 +593,7 @@
 	;all four at once in one register. The copies each half the size a GPU
 	;reads far off are not had, it is the picture as it is. A picture of
 	;no width is none, and is nothing
+	(sv-room 8)
 	(defq out (map! (lambda () (sv-getf)) '() 0 4) k (sv-const +sv_255)
 		l_none (sv-new-label) l_end (sv-new-label) rw (sv-getr))
 	(sv-emit 'vp-load-rcr :r13 (+ at 8) rw)
@@ -514,6 +641,7 @@
 	;where in the frame the picture is said, uv the two registers of the
 	;place, which are used up. The one pixel the place is in. A picture
 	;of no width is none, and is nothing
+	(sv-room 8)
 	(defq out (map! (lambda () (sv-getf)) '() 0 4) k (sv-const +sv_255)
 		l_none (sv-new-label) l_end (sv-new-label) rw (sv-getr))
 	(sv-emit 'vp-load-rcr :r13 (+ at 8) rw)
@@ -573,7 +701,7 @@
 		(:buf (sv-emit 'vp-load-rcr :r13 (sv-var a) (defq r (sv-getr))) (list r))
 		(:t ;parts of a variable, only the parts asked for are loaded
 			(defq offset (sv-var (third b)))
-			(map (# (sv-ldf (sv-at (+ offset (* %0 8))) (defq r (sv-getf))) r) a))))
+			(map (# (sv-ldn (+ offset (* %0 8)))) a))))
 
 (defun sv-apply (node a b c)
 	;a built in op whose args are all worked out before it, they are in a,
@@ -703,8 +831,9 @@
 		(:swz (if (eql (second b) :var) (list (list :leaf node))
 				(list (list :expr b) (list :swz node))))
 		(:user ;a call of a function of the shader, each arg and what is done with it
-			(defq items (list (list :user_begin)))
-			(each (# (push items (list :expr %0) (list :user_arg node (!)))) b)
+			(defq items (list (list :user_begin)) offsets (third (some (# (if (eql (first %0) a) %0)) finfo)))
+			;but one that is the same variable to every call, (sv-same)
+			(each (# (if %1 (push items (list :expr %0) (list :user_arg node (!))))) b offsets)
 			(push items (list :user_call node)))
 		(:t (bind '(type & op args) node)
 			(defq types (map (const first) args))
@@ -793,28 +922,31 @@
 (defun sv-run (steps)
 	; (sv-run steps) -> values
 	;do the steps, the code comes out as they are done. The values are a
-	;stack, a list, each the registers a value is in
-	(defq vs (list))
+	;stack, a list, each the registers a value is in. While it waits there
+	;it may have to give some up, (sv-evict), so it is had back as it is
+	;taken, (sv-back)
+	(defq waiting (list))
 	(each (lambda ((kind &optional p0 p1 p2))
 			(case kind
-				(:leaf (push vs (sv-leaf p0)))
+				(:leaf (push waiting (sv-leaf p0)))
 				(:swz (bind '(type tag a &optional b) p0)
-					(defq regs (pop vs) used (list)
+					(defq regs (sv-back (pop waiting)) used (list)
 						out (map (# (defq r (elem-get regs %0))
 								(cond
 									((find r used)
 										(sv-emit 'vp-cpy-ff r (defq r (sv-getf))) r)
 									((push used r) r))) a))
 					(sv-puts (filter (# (not (find %0 used))) regs))
-					(push vs out))
-				(:apply (defq c (if (> p1 2) (pop vs)) b (if (> p1 1) (pop vs)) a (pop vs))
-					(push vs (sv-apply p0 a b c)))
-				(:arith (defq b (pop vs) a (pop vs))
-					(push vs (sv-arith p0 a p1 b p2)))
-				(:bits (defq b (pop vs) a (last vs))
+					(push waiting out))
+				(:apply (defq c (if (> p1 2) (sv-back (pop waiting))) b (if (> p1 1) (sv-back (pop waiting)))
+						a (sv-back (pop waiting)))
+					(push waiting (sv-apply p0 a b c)))
+				(:arith (defq b (sv-back (pop waiting)) a (sv-back (pop waiting)))
+					(push waiting (sv-arith p0 a p1 b p2)))
+				(:bits (defq b (pop waiting) a (last waiting))
 					(sv-emit (elem-get '(vp-and-rr vp-or-rr vp-xor-rr) p0) (first b) (first a))
 					(sv-puts b))
-				(:neg (defq a (last vs))
+				(:neg (push waiting (defq a (sv-back (pop waiting))))
 					(cond
 						((eql p0 :int)
 							(sv-emit 'vp-cpy-rr (first a) (defq tmp (sv-getr)))
@@ -823,61 +955,74 @@
 							(sv-put tmp))
 						((each (# (sv-emit 'vp-neg-ff %0 %0)) a))))
 				(:mat4 (bind '(type & op args) p0)
-					(defq v (pop vs))
+					(defq v (sv-back (pop waiting)))
 					;each matrix is applied to the vector in turn, the nearest first
 					(each! (# (setq v (sv-mat-vec (sv-mat %0) v))) (list args) -2 0)
-					(push vs v))
+					(push waiting v))
 				(:bool_begin (defq r (sv-getr))
+					;what waits gives up all it has before the jumps, none can
+					;between them, (sv-room)
+					(sv-room (length +sv_fregs))
 					(elem-set p0 0 (sv-new-label))
 					(sv-emit 'vp-cpy-cr 1 r)
-					(push vs (list r)))
-				(:bool_end (sv-emit 'vp-cpy-cr 0 (first (last vs)))
+					(push waiting (list r)))
+				(:bool_end (sv-emit 'vp-cpy-cr 0 (first (last waiting)))
 					(sv-emit 'vp-label (sv-q (first p0))))
-				(:vec_begin (push vs (list)))
-				(:vec_part (defq a (pop vs) regs (last vs))
+				(:vec_begin (push waiting (list)))
+				(:vec_part (defq a (sv-back (pop waiting)) regs (last waiting))
 					(cond
 						((eql p0 :int)
 							(sv-emit 'vp-cvt-rf (first a) (defq r (sv-getf)))
 							(sv-puts a) (push regs r))
 						((each (# (push regs %0)) a))))
-				(:vec_end (defq regs (last vs))
+				(:vec_end (defq regs (sv-back (last waiting)))
 					(while (< (length regs) (shader-dim p0))
 						(sv-emit 'vp-cpy-ff (first regs) (defq r (sv-getf)))
 						(push regs r)))
-				(:user_begin (push vs (list)))
+				(:user_begin (push waiting (list)))
 				(:user_arg (bind '(type tag a &optional b) p0)
 					(bind '(& label offsets result) (some (# (if (eql (first %0) a) %0)) finfo))
 					;a value can go to its parameter slot at once if no later
 					;arg can call a function, else all are held till the end
-					(defq regs (pop vs) held (last vs) arg (elem-get b p1))
+					(defq regs (pop waiting) held (last waiting) arg (elem-get b p1))
 					(push held (list regs (first arg) (elem-get offsets p1)))
 					(unless (some! sv-calls? (list b) :nil (inc p1))
+						;those in registers first, so there is room for those
+						;that gave theirs up
+						(defq args (cat held))
+						(clear held)
 						(each (lambda ((regs type offset))
-								(sv-store regs type offset)
-								(sv-puts regs)) held)
-						(clear held)))
+								(each (# (unless (num? %0)
+										(sv-store-part %0 type (+ offset (* (!) 8)))
+										(sv-put %0))) regs)) args)
+						(each (lambda ((regs type offset))
+								(each (# (when (num? %0)
+										(defq r (sv-want %0 :r13 %0))
+										(sv-store-part r type (+ offset (* (!) 8)))
+										(sv-put r))) regs)) args)))
 				(:user_call (bind '(type tag a &optional b) p0)
 					(bind '(& label offsets result) (some (# (if (eql (first %0) a) %0)) finfo))
-					(pop vs)
+					(pop waiting)
+					(sv-room (ifn (shader-dim type) 1))
 					(defq saved (sv-spill :t))
 					(sv-emit 'vp-call (sv-q label))
 					(defq regs (sv-load type result))
 					(sv-unspill saved)
-					(push vs regs))
-				(:br_cmp (defq y (pop vs) x (pop vs))
+					(push waiting regs))
+				(:br_cmp (defq y (sv-back (pop waiting)) x (sv-back (pop waiting)))
 					(sv-emit (elem-get (if p1
 								'(vp-blt-ff vp-ble-ff vp-bgt-ff vp-bge-ff vp-beq-ff vp-bne-ff)
 								'(vp-blt-rr vp-ble-rr vp-bgt-rr vp-bge-rr vp-beq-rr vp-bne-rr)) p0)
 						(first y) (first x) (sv-q (first p2)))
 					(sv-puts x) (sv-puts y))
-				(:br_val (defq r (pop vs))
+				(:br_val (defq r (pop waiting))
 					(sv-emit (if p0 'vp-bne-cr 'vp-beq-cr) 0 (first r) (sv-q (first p1)))
 					(sv-puts r))
 				(:new_label (elem-set p0 0 (sv-new-label)))
 				(:jmp (sv-emit 'vp-jmp (sv-q (first p0))))
 				(:label (sv-emit 'vp-label (sv-q (first p0))))))
 		steps)
-	vs)
+	waiting)
 
 (defun sv-expr (node)
 	;code for an expression, the registers that hold the value
@@ -900,6 +1045,8 @@
 			(push vars (list name at)))
 		(:t (defq regs (sv-expr e) offset (sv-slots type))
 			(push vars (list name offset))
+			;a function's own, (sv-unread)
+			(and own (sh-float? type) (times (length regs) (push own (+ offset (* (!) 8)))))
 			(sv-store regs type offset)
 			(sv-puts regs))))
 
@@ -950,6 +1097,7 @@
 						(sv-store regs :int offset)
 						(sv-puts regs)
 						(sv-emit 'vp-label (sv-q l_top))
+						(sv-forget)
 						(defq regs (sv-load :int offset) end (sv-expr c))
 						(sv-emit 'vp-bge-rr (first end) (first regs) (sv-q l_exit))
 						(sv-puts regs) (sv-puts end)
@@ -979,6 +1127,53 @@
 								(sv-puts regs)))
 						(sv-emit 'vp-jmp (sv-q ret_label))))))))
 
+(defun sv-param (func param)
+	(sym (cat func " " param)))
+
+(defun sv-same (funcs entry)
+	; (sv-same funcs entry) -> fmap
+	;the params that need not be passed: each call there is gives the same
+	;input, varying or constant, or a param that is itself one of these,
+	;and nothing sets the one or the other, by (sv-param), which it is. A
+	;light's function is given the sun, the sky and the eye by each that
+	;calls it, and gives them on. A function calls only those before it, so
+	;they are looked at from the last, those that call each known by then
+	(defq same (Fmap 101) args (Fmap 101) blocks (map (const last) funcs))
+	(each! (lambda ((name type params block))
+			(unless (or (eql name 'main) (eql name entry))
+				(each (lambda ((pname ptype))
+						(defq key (sv-param name pname) given (. args :find key))
+						(and given (first given) (not (find :nil given)) (every (# (eql %0 (first given))) given)
+							(not (sv-sets? block pname)) (notany (# (sv-sets? %0 (first given))) blocks)
+							(. same :insert key (first given)))) params))
+			;what each call in it gives, :nil for what is not one
+			(defq stack (list block))
+			(while (defq node (pop stack))
+				(when (and (list? node) (nempty? node))
+					(when (and (= (length node) 4) (eql (second node) :user))
+						(bind '(& & callee vals) node)
+						(each (lambda (val (pname ptype))
+								(bind '(vtype tag &optional var kind) val)
+								(defq from (cond
+										((or (nql tag :var) (nql vtype ptype) (eql ptype :mat4)) :nil)
+										((find kind '(:input :varying :const)) var)
+										((eql kind :param) (. same :find (sv-param name var)))))
+								(. args :update (sv-param callee pname) (# (push (ifn %0 (list)) from))))
+							vals (third (some (# (if (eql (first %0) callee) %0)) funcs))))
+					(each (# (push stack %0)) node))))
+		(list funcs) -1 0)
+	same)
+
+(defun sv-unread ()
+	;the stores of a function's own floats that nothing loads, as whatever
+	;wanted them had them yet in a register, taken out of the code
+	(defq loaded (Fset 101) unread (Fset 101))
+	(each (# (and (> (length %0) 3) (eql (second %0) :r13) (starts-with "vp-load" (first %0))
+			(. loaded :insert (third %0)))) code)
+	(each (# (unless (. loaded :find %0) (. unread :insert %0))) own)
+	(setq code (filter (# (nand (eql (first %0) 'vp-store-frc) (eql (third %0) :r13)
+			(. unread :find (last %0)))) code)))
+
 (defun sv-program (program prefix &optional entry)
 	; -> (main_param_offsets main_ret_offset), or those of the entry named
 	;the code of a program, after its inputs have been given their slots.
@@ -987,14 +1182,19 @@
 	;programs of a pair can be in the one native function.
 	(bind '(inputs consts globals funcs &ignore) (shader-full program))
 	(sv-emit 'vp-label (sv-q (sym (cat prefix "h_init"))))
+	(sv-forget)
 	(each (lambda ((name type e)) (sv-define name type e)) (cat consts globals))
 	(sv-emit 'vp-ret)
-	(defq num_globals (length vars))
+	(defq num_globals (length vars) same (sv-same funcs entry))
+	(setq own (list))
 	(each (lambda ((name type params block))
 			(setq vars (slice vars 0 num_globals))
-			(defq label (sym (cat prefix "f_" name))
-				offsets (map (lambda ((pname ptype))
-						(push vars (list pname (defq offset (sv-slots ptype)))) offset) params))
+			;a param that is always the same variable is that variable, its
+			;slot, and is not passed, its offset :nil to a call
+			(defq label (sym (cat prefix "f_" name)) froms (map (# (. same :find (sv-param name (first %0)))) params)
+				ats (map (# (if %0 (sv-var %0))) froms)
+				offsets (map (lambda ((pname ptype) at)
+						(push vars (list pname (ifn at (defq offset (sv-slots ptype))))) (unless at offset)) params ats))
 			(setq ret_offset (if (eql type :void) 0 (sv-slots type)) ret_label (sv-new-label))
 			(push finfo (list name label offsets ret_offset))
 			;what the main of a vertex shader returns goes where the vertex
@@ -1015,12 +1215,14 @@
 								(push *sv_maps* (list at (+ at (* (shader-size (second (elem-get params which))) 8)) reg 0)))))
 					(list *sv_entry*) 1))
 			(sv-emit 'vp-label (sv-q label))
+			(sv-forget)
 			(sv-block block)
 			;a return that is the last thing has no jump to make
 			(and (eql (first (last code)) 'vp-jmp) (eql (second (second (last code))) ret_label)
 				(pop code))
 			(sv-emit 'vp-label (sv-q ret_label))
 			(sv-emit 'vp-ret)) funcs)
+	(sv-unread)
 	(bind '(& & offsets ret) (some (# (if (eql (first %0) (ifn entry 'main)) %0)) finfo))
 	(list offsets ret))
 
@@ -1032,7 +1234,7 @@
 (defun sv-vertex-source (program name)
 	; -> (text frame_size attr_slots out_slots)
 	;the VP source of the native function that places vertices
-	(defq code (list) live (list) free_f (cat +sv_fregs)
+	(defq code (list) live (list) free_f (cat +sv_fregs) known (cat +sv_unknown) jumps (Fmap 101) waiting (list) own :nil
 		free_r (filter (# (nql %0 :r10)) +sv_rregs)
 		vars (list) finfo (list) loops (list) frame_size 0 label_num 0
 		ret_offset 0 ret_label :nil)
@@ -1169,11 +1371,11 @@
 	(defun T (k j) (+ tv_at (* (+ (* k tv_n) j) 8)))
 	(defun lerp (ka kb da db kd)
 		;vertex kd is where the edge from vertex ka, in front of the near
-		;plane, to vertex kb, behind it, crosses the plane
+		;plane, to vertex kb, behind it, crosses the plane. Few are cut,
+		;so by a loop, sr_lerp, not each number in turn
 		(E 'vp-cpy-dd da :d5) (E 'vp-cpy-dd da :d4) (E 'vp-sub-dd db :d4) (E 'vp-div-dd :d4 :d5)
-		(each! (lambda () (L (T ka (!)) :d6) (L (T kb (!)) :d7)
-				(E 'vp-sub-dd :d6 :d7) (E 'vp-mul-dd :d5 :d7) (E 'vp-add-dd :d6 :d7)
-				(S :d7 (T kd (!)))) '() 0 tv_n))
+		(E 'vp-lea-rcr :r13 (T ka 0) :r3) (E 'vp-lea-rcr :r13 (T kb 0) :r4) (E 'vp-lea-rcr :r13 (T kd 0) :r5)
+		(E 'vp-call (Q 'sr_lerp)))
 	(E 'vp-call (Q 'sh_init))
 	(E 'vp-xor-rr :r2 :r2)
 	(SI :r2 s_pend)
@@ -1184,8 +1386,14 @@
 	(E 'vp-beq-cr 0 :r2 (Q 'sr_fetch))
 	(E 'vp-xor-rr :r2 :r2)
 	(SI :r2 s_pend)
-	(each! (lambda () (L (T 2 (!)) :d6) (S :d6 (T 1 (!)))
-			(L (T 3 (!)) :d6) (S :d6 (T 2 (!)))) '() 0 tv_n)
+	;the two are one after the other, and go down by one
+	(E 'vp-lea-rcr :r13 (T 2 0) :r3) (E 'vp-lea-rcr :r13 (T 1 0) :r4)
+	(E 'vp-cpy-cr (* 2 tv_n) :r2)
+	(E 'vp-label (Q 'sr_down))
+	(E 'vp-load-rcd :r3 0 :d6) (E 'vp-store-drc :d6 :r4 0)
+	(E 'vp-add-cr 8 :r3) (E 'vp-add-cr 8 :r4)
+	(E 'vp-sub-cr 1 :r2)
+	(E 'vp-bne-cr 0 :r2 (Q 'sr_down))
 	(E 'vp-jmp (Q 'sr_setup))
 	(E 'vp-label (Q 'sr_fetch))
 	;the next triangle, its three vertices. A triangle is some work done,
@@ -1450,6 +1658,18 @@
 	(E 'vp-lea-pr (Q 'fn_consts) :r12)
 	(E 'vp-label (Q 'sr_worked))
 	(E 'vp-ret)
+	;each number of a vertex, :d5 of the way from that at :r3 to that at
+	;:r4, to :r5
+	(E 'vp-label (Q 'sr_lerp))
+	(E 'vp-cpy-cr tv_n :r2)
+	(E 'vp-label (Q 'sr_lerp_next))
+	(E 'vp-load-rcd :r3 0 :d6) (E 'vp-load-rcd :r4 0 :d7)
+	(E 'vp-sub-dd :d6 :d7) (E 'vp-mul-dd :d5 :d7) (E 'vp-add-dd :d6 :d7)
+	(E 'vp-store-drc :d7 :r5 0)
+	(E 'vp-add-cr 8 :r3) (E 'vp-add-cr 8 :r4) (E 'vp-add-cr 8 :r5)
+	(E 'vp-sub-cr 1 :r2)
+	(E 'vp-bne-cr 0 :r2 (Q 'sr_lerp_next))
+	(E 'vp-ret)
 	(E 'vp-label (Q 'sr_done)))
 
 (defun sv-fill-source (program name)
@@ -1459,7 +1679,7 @@
 	;(ntris stride tstride vw vh cx0 cy0 cx1 cy1 cull dy vary), vary is the
 	;first of a slot for each number of the varyings, where in a placed
 	;vertex that number is, in bytes
-	(defq code (list) live (list) free_f (cat +sv_fregs) free_r (cat +sv_rregs)
+	(defq code (list) live (list) free_f (cat +sv_fregs) known (cat +sv_unknown) jumps (Fmap 101) waiting (list) own :nil free_r (cat +sv_rregs)
 		vars (list) finfo (list) loops (list) frame_size 0 label_num 0
 		ret_offset 0 ret_label :nil)
 	;the frame starts with the inputs, then the varyings of the pixel
@@ -1550,7 +1770,7 @@
 	;the VP source of the native function for a program
 	(sh-pixel-only program "VP")
 	(bind '(inputs consts globals funcs &ignore) (shader-full program))
-	(defq code (list) live (list) free_f (cat +sv_fregs) free_r (cat +sv_rregs)
+	(defq code (list) live (list) free_f (cat +sv_fregs) known (cat +sv_unknown) jumps (Fmap 101) waiting (list) own :nil free_r (cat +sv_rregs)
 		vars (list) finfo (list) loops (list) frame_size 0 label_num 0
 		ret_offset 0 ret_label :nil)
 	;the frame starts with the inputs, then the textures, then what the
@@ -1834,7 +2054,7 @@
 					(if (and (> (shader-size ptype) 1) (nempty? bases))
 						(push out (list (!) (pop bases))) out)) params (list))
 			(if (> count 1) (list (list :ret :r10)) (list)))
-		code (list) live (list) free_f (cat +sv_fregs)
+		code (list) live (list) free_f (cat +sv_fregs) known (cat +sv_unknown) jumps (Fmap 101) waiting (list) own :nil
 		free_r (filter (# (not (find %0 '(:r8 :r9 :r10)))) +sv_rregs)
 		vars (list) finfo (list) loops (list) frame_size 0 label_num 0
 		ret_offset 0 ret_label :nil)
@@ -1949,7 +2169,7 @@
 	;with the inputs, then where each buffer's elements are, then what
 	;the loop keeps
 	(bind '(inputs consts globals funcs &ignore) program)
-	(defq code (list) live (list) free_f (cat +sv_fregs) free_r (cat +sv_rregs)
+	(defq code (list) live (list) free_f (cat +sv_fregs) known (cat +sv_unknown) jumps (Fmap 101) waiting (list) own :nil free_r (cat +sv_rregs)
 		vars (list) finfo (list) loops (list) frame_size 0 label_num 0
 		ret_offset 0 ret_label :nil)
 	(each (lambda ((name type &ignore)) (push vars (list name (sv-slots type)))) inputs)
