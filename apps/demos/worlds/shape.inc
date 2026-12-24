@@ -269,11 +269,12 @@
 (defun shape-water (board world)
 	; (shape-water board world) -> floats
 	;the top of the water of a level in one world, ./water_vertex.shader's:
-	;at each corner how much it heaps up there, east and south, (roll-heap),
+	;at each corner how much it heaps up there, east and south, (roll-heap)
+	;and (roll-share),
 	;of the cells that meet there and are open to each other, so it has no
 	;step in it from one to the next. None over a pit, nor the hole
 	(enum-bind +board board w h start hole walls)
-	(defq on (board-on board) runs (map! (# (roll-run walls w (!) world)) '() 0 (* w h)) open? (# (not (wall-stops? walls %0 %1 world))))
+	(defq on (board-on board) runs (map! (# (roll-run walls w (!) world)) '() 0 (* w h)) open? (# (not (wall-stops? walls %0 %1 world))) shared (roll-share walls w h world))
 	(shape-out (lambda ()
 		(each! (lambda ()
 				(defq cell (!) item (elem-get on cell) cx (% cell w) cz (/ cell w) x (n2d cx) z (n2d cz) run (elem-get runs cell) ways (roll-open walls cell world)
@@ -285,7 +286,7 @@
 							(if (or to_x (and past_z (open? past way_z_back))) (push meets by_x))
 							(if (or to_z (and past_x (open? past way_x_back))) (push meets by_z))
 							(if (or past_x past_z) (push meets past))
-							(defq all (map (# (roll-heap (elem-get runs %0) (+ x (n2d across)) (+ z (n2d down)))) meets) k (recip (n2d (length all))))
+							(defq all (map (# (map (const +) (roll-heap (elem-get runs %0) (+ x (n2d across)) (+ z (n2d down))) (elem-get shared %0))) meets) k (recip (n2d (length all))))
 							(list (* k (reduce (# (+ %0 (first %1))) all +double_0)) (* k (reduce (# (+ %0 (second %1))) all +double_0))))
 						'((0 0) (1 0) (0 1) (1 1)))
 					put (lambda ((px pz))

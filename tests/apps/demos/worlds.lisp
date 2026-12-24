@@ -388,6 +388,16 @@
 		(elem-set (get :wash try) 0 +double_1)
 		(more? (. try :deep) +double_0))
 	(list (list +feels_water 4 >) (list +feels_water 0 <) (list +feels_wood 4 =))))
+;a run of three rows down one side of a board, a passage open to its foot, and
+;a room open to neither: with it all the way south the foot gives some to the
+;passage, the more the nearer, the room has what it had, and there is as much
+(assert-list-eq "a passage open to the foot of a run has some of what heaps up there" '(:t :t :t :t)
+	(progn
+		(defq more (map (const second) (roll-share (elem-get (ws-board 3 3 0 8 '() 0
+				(list 0 +go_east +side_both) (list 3 +go_east +side_both) (list 4 +go_south +side_both) (list 5 +go_south +side_both)) +board_walls) 3 3 +side_light))
+			sum (reduce (const +) more +double_0))
+		(list (< (elem-get more 6) +double_0) (> (elem-get more 7) (elem-get more 8) +double_0)
+			(every (# (= (elem-get more %0) +double_0)) '(1 2 4 5)) (< (abs sum) +double_1/10))))
 ;its top: the middle of a side between two cells that are open to each other
 ;is as high in the one as in the other, so there is no step in it, and there
 ;is none over a pit

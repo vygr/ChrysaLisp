@@ -19,9 +19,9 @@ grass, a jungle with walls of bamboo, a party cake, or a fish tank with walls of
 coral. The walls of the cake are jelly, seen through: they lean as the box
 is tilted, shake as they are knocked on, and throw the ball back. The
 water of the tank runs to the low side as the box is tilted and back again after:
-it heaps up against the walls it comes to, thins away to bare sand behind it,
-and takes the ball, and the fish, with it. More often than not its two worlds are not of the one
-stuff: wood in the light and steel in the dark, or any other two. The ball
+it heaps up against the walls it comes to, goes over into what is open to it at
+the side, thins away to bare sand behind it, and takes the ball, and the fish,
+with it. More often than not its two worlds are not of the one stuff: wood in the light and steel in the dark, or any other two. The ball
 sounds as what it is rolling on, and as what it knocks against. It throws up
 dust on the moon, snow, sand, leaves and bubbles, and the water of a puddle,
 and strikes sparks from steel. It is slower

@@ -106,6 +106,9 @@
 	;how high it heaps up at the ends of a run, of that of a long one: that
 	;of none, more for each cell, and the most
 	+roll_heap (n2d 0.8) +roll_heap_cell +double_1/10 +roll_heap_most (n2d 1.3)
+	;how hard what heaps up is shared with the cells it is open to, and
+	;how many times over
+	+roll_share +double_3 +roll_shares 16
 	;how much of its most speed a knock takes from it, the least that is one:
 	;more than a tilt does in a step, or a wall it rolls along
 	+roll_knock (n2d 0.12)
@@ -186,6 +189,28 @@
 			(defq long (n2d (- to from -1)))
 			(* (min +roll_heap_most (+ +roll_heap (* +roll_heap_cell long))) (- (/ (* +double_2 (- at (n2d from))) long) +double_1)))
 		(list west north) (list east south) (list x z)))
+
+(defun roll-share (walls w h world)
+	; (roll-share walls w h world) -> ((east south) ...)
+	;how much more the water heaps up in each cell than its own run has it,
+	;(roll-heap), as it goes all the way east, or south: where a run is open
+	;to one at its side that is higher there, or lower, some of it goes over,
+	;to some cells along, so none is dry by one that is full. What one has
+	;more others have less, there is as much of it as there was, or all but
+	(defq cells (map! (const !) '() 0 (* w h)) middles (map (# (roll-heap (roll-run walls w %0 world) (+ (n2d (% %0 w)) +double_1/2) (+ (n2d (/ %0 w)) +double_1/2))) cells)
+		;the cells each is open to, and is it one east or west of it
+		nears (map (lambda (cell) (reduce! (lambda (out way step)
+			(if (wall-stops? walls cell way world) out (push out (list (+ cell step) (= (abs step) 1)))))
+			(list (list +go_west +go_east +go_north +go_south) (list -1 1 (neg w) w)) (list))) cells))
+	(bind '(east south) (map (lambda (axis)
+			(defq mids (map (# (elem-get %0 axis)) middles) more (map (lambda (&ignore) +double_0) cells)
+				;what comes over the sides, once, and what each is over all of them
+				step_in (map (lambda (cell near) (reduce (lambda (sum (by along)) (if (eql along (= axis 0)) sum (+ sum (- (elem-get mids by) (elem-get mids cell))))) near +double_0)) cells nears)
+				part (map (# (/ +roll_share (+ +double_1 (* +roll_share (n2d (length %0)))))) nears))
+			(times +roll_shares (setq more (map (lambda (near in k)
+				(* k (+ in (reduce (# (+ %0 (elem-get more (first %1)))) near +double_0)))) nears step_in part)))
+			more) '(0 1)))
+	(map (const list) east south))
 
 (defun roll-open (walls cell world)
 	; (roll-open walls cell world) -> num
@@ -276,7 +301,7 @@
 		:aloft :nil :slowed :nil :far +double_1
 		;the water: how far it has gone east and south and how fast it goes,
 		;and how hard it takes the ball along in the one world and the other
-		:wash (doubles +double_0 +double_0 +double_0 +double_0) :washes (list wash wash) :run_key :nil :run :nil
+		:wash (doubles +double_0 +double_0 +double_0 +double_0) :washes (list wash wash) :run_key :nil :run :nil :shared_of :nil :shared :nil
 		;is it on a cell that throws it over the gap next to it, or over that
 		;gap from there
 		:thrown :nil
@@ -573,9 +598,12 @@
 			(:t ;the run it is in is found again as it comes to another cell
 				(bind '(w h start hole walls &ignore) (get :board this))
 				(unless (eql (defq key (+ (* cell 4) world)) (get :run_key this))
+					(unless (eql (get :shared_of this) world)
+						(set this :shared_of world :shared (roll-share walls w h world)))
 					(set this :run_key key :run (roll-run walls w cell world)))
 				(bind '(up_x up_z) (roll-heap (get :run this) (first at) (third at)))
-				(+ (* east up_x) (* south up_z)))))
+				(bind '(more_x more_z) (elem-get (get :shared this) cell))
+				(+ (* east (+ up_x more_x)) (* south (+ up_z more_z))))))
 
 	(defmethod :taken ()
 		; (. roll :taken) -> (ax az)
@@ -710,5 +738,5 @@
 
 ;module
 (export-classes '(Roll))
-(export-symbols '(crush-shut laser-lit timed-at timed-left roll-at roll-far roll-open roll-run roll-heap *roll_ways*))
+(export-symbols '(crush-shut laser-lit timed-at timed-left roll-at roll-far roll-open roll-run roll-heap roll-share *roll_ways*))
 (env-pop)
