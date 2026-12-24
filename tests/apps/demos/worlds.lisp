@@ -426,3 +426,11 @@
 		(times 300 (if (find +said_broke (. try :step +roll_dt +double_0 +double_-1)) (setq out :t)))
 		(and out (= (. try :cell) 1)))
 	'(1290 1350 1500 1650 1710)))
+(assert-true "however long the weight has been on" (progn
+	(defq try (Roll ws_cracked_wide (first *feels*)) out (list))
+	(. try :resume '(1500 1500 1 0 1 0 0 0))
+	(. try :use +trick_heavy)
+	(times 3600 (. try :step +roll_dt +double_0 +double_0))
+	(defq still (elem-get (. try :play) (play-power +trick_heavy)))
+	(times 300 (setq out (cat out (. try :step +roll_dt +double_0 +double_-1))))
+	(and (= still 1) (find +said_broke out))))

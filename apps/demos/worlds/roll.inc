@@ -47,7 +47,7 @@
 	;a boost of speed, how many times the pull, how fast it must go to leap a
 	;gap, of the most it goes with none, how far into a gap it has fallen,
 	;and how long it runs, in the time a cell takes at that most
-	+roll_boost (n2d 4) +roll_leap (n2d 1.1) +roll_edge (n2d 0.12) +roll_runs (n2d 5)
+	+roll_boost (n2d 4) +roll_leap (n2d 1.1) +roll_edge (n2d 0.12) +roll_runs (n2d 8)
 	;how fast it lands, of that most, and what is no speed to divide by
 	+roll_land (n2d 0.4) +roll_still (n2d 0.001)
 	;how much it bounces off a wall
@@ -140,7 +140,7 @@
 		;each gate: its cell, its way, where it is, its bit of +play_open, and how
 		;far down it has gone, 0 to 1, :nil if it is shut
 		:gates gates :play (board-start board) :pull pull :drag drag :top (/ pull drag)
-		;the powers running, seconds left of each, and how long till a switch
+		;the powers running, seconds left of speed, the weight 0 or not, and how long till a switch
 		:fast +double_0 :heavy +double_0 :rest +double_0
 		;the cell whose thing has been had, till the ball is off it, is it
 		;over a gap, has it come against a wind, and how far off the middle
@@ -165,7 +165,8 @@
 		(elem-get (get :play this) (play-power trick)))
 	(defmethod :running (trick)
 		; (. roll :running trick) -> double
-		;how much of a power that is running is left, 1 all of it to 0
+		;how much of a power that is running is left, 1 all of it to 0. Speed
+		;runs out; the weight is all there till it breaks a wall
 		(/ (get (if (= trick +trick_speed) :fast :heavy) this) (/ +roll_runs (get :top this))))
 	(defmethod :ready? () (<= (get :rest this) +double_0))
 
@@ -381,7 +382,7 @@
 		;the ball rolled on dt seconds, no more than +roll_dt, with the board
 		;tilted that way, and what came to be
 		(defq said (list) place (get :place this) physics (get :physics this) board (get :board this) w (first board))
-		(each (# (set this %0 (max +double_0 (- (get %0 this) dt)))) '(:fast :heavy :rest))
+		(each (# (set this %0 (max +double_0 (- (get %0 this) dt)))) '(:fast :rest))
 		;in the air it goes on as it was
 		(. (. physics :mover) :set (get :ball this) :drag (if (get :aloft this) +double_0 (get :drag this)))
 		(if (get :aloft this) (. (. physics :mover) :set (get :ball this) :accel :nil) (. this :lean lean_x lean_z))

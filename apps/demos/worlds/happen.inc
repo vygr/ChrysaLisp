@@ -52,9 +52,9 @@
 
 (defq *happens* '(
 	("SPEED" "left click, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
-	("WEIGHT" "left click, then roll through a cracked wall" ((ping 0.4 0.75) (step 0.4 0.8 0.0 0.42 0.4)))
+	("WEIGHT" "left click, and roll at a cracked wall" ((ping 0.4 0.75) (step 0.4 0.8 0.0 0.42 0.4)))
 	("" "" ((launch 0.4 1.3)))
-	("" "" ((step 0.6 0.7 0.0 0.42 0.5)))
+	("HEAVY" "till you break a cracked wall, take your time" ((step 0.6 0.7 0.0 0.42 0.5)))
 	("ARROWS" "with them you fly, against them you crawl" ())
 	("SWITCHES" "all of them yours again" ((ping 0.3 1.25) (ping 0.3 1.6 0.1) (ping 0.3 2.0 0.2)))
 	("ONE LESS" "that pad took a switch from you" ((ping 0.4 0.9) (ping 0.4 0.6 0.14)))

@@ -71,7 +71,7 @@ two are the same.
 |---|---|
 | arrows | with them a kick, against them a crawl |
 | lightning | speed: click, and a run at a pit leaps it |
-| a weight | click, and roll through a cracked wall |
+| a weight | click, and it is on till you roll through a cracked wall |
 | a key | the gate of its colour is open, in both worlds |
 | a spiral | to another cell, to the other world, or both |
 | a glass | five seconds more of help |

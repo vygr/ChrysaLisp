@@ -404,7 +404,10 @@
 	; (heard said)
 	;what came to be as the ball rolled: a jump shown, a try lost, a level won
 	(defq try (try-of level) on (elem-get (elem-get level +level_on) (. try :cell)) trick (if on (first on)))
-	(if (find +said_broke said) (happened +hap_broke))
+	(when (find +said_broke said)
+		(happened +hap_broke)
+		;by the weight the player had put on, not a step of the bot's way
+		(and helping bot (not (get :pushed bot)) (setq bot :nil asked "")))
 	(if (find +said_opened said) (happened +hap_unlock))
 	(when (find +said_helped said)
 		(if (= mode +mode_manual) (setq help (help-more help)))
@@ -451,11 +454,11 @@
 (defun ask-way ()
 	; (ask-way)
 	;is there still a way through, asked of the farm when the state of play is
-	;another, or the bot has none. Not while a power runs or the ball is in
+	;another, or the bot has none. Not while speed runs or the ball is in
 	;the air, which is no state the solver knows
 	(defq try (try-of level) now (pii-time))
 	(when (and (not asking) (= act +act_play) (> (- now asked_at) +ask_every) (not (get :aloft try))
-			(<= (max (. try :running +trick_speed) (. try :running +trick_heavy)) +double_0))
+			(<= (. try :running +trick_speed) +double_0))
 		(defq play (. try :play) state (str play))
 		(when (nql state asked)
 			(setq asked state asked_at now asking :t)
@@ -760,12 +763,13 @@
 	(. *canvas* :fill 0)
 	(each (lambda (power)
 			(bind '(x y big) (slot-box (!)))
-			(defq edge (max 2 (/ big 24)) mine (= power chosen) uses (. try :uses power) q (n2q big))
-			(.-> *canvas* (:set_color (if mine 0xffffe08a 0xff8a8f9c)) (:fbox x y big big)
-				(:set_color 0xe0141820) (:fbox (+ x edge) (+ y edge) (- big edge edge) (- big edge edge)))
+			(defq edge (max 2 (/ big 24)) mine (= power chosen) uses (. try :uses power) q (n2q big) on (> (. try :running power) +double_0))
+			;one that is on is lit
+			(.-> *canvas* (:set_color (if on +argb_white (if mine 0xffffe08a 0xff8a8f9c))) (:fbox x y big big)
+				(:set_color (if on (if (= power +trick_speed) 0xffb07800 0xff2c62d8) 0xe0141820)) (:fbox (+ x edge) (+ y edge) (- big edge edge) (- big edge edge)))
 			;its sign, of places a hundredth of it apart
 			(defq pts (lambda (&rest ps) (defq out (path)) (each (# (push out (* q (n2q %0) 0.01))) ps) (list out)))
-			(. *canvas* :set_color (if (= uses 0) 0xff565a64 (if (= power +trick_speed) 0xffffc21c 0xff8ab4ff)))
+			(. *canvas* :set_color (if on +argb_white (if (= uses 0) 0xff565a64 (if (= power +trick_speed) 0xffffc21c 0xff8ab4ff))))
 			(cond
 				((= power +trick_speed) (. *canvas* :fpoly (n2q x) (n2q y) +winding_none_zero (pts 52 14 24 52 42 52 32 82 64 42 46 42 58 14)))
 				(:t (. *canvas* :fpoly (n2q x) (n2q y) +winding_none_zero (pts 34 34 56 34 68 78 22 78))
@@ -790,7 +794,7 @@
 	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for +double_1/4)) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
 		;what a stack cleared has come to
 		under (and words (= act +act_cleared) (cat name ", all ten" (if grown (cat ", experience " (str grade)) "")))
-		says (str (list size words under told chosen (switches-left) (help-left) helping (map (# (list %0 (. try :uses %0))) had_powers))))
+		says (str (list size words under told chosen (switches-left) (help-left) helping (map (# (list %0 (. try :uses %0) (> (. try :running %0) +double_0))) had_powers))))
 	(cond
 		((and (empty? had_powers) (nor words told (switches-left) (help-left))) '())
 		(:t (when (nql says over_says)
@@ -863,7 +867,7 @@
 			(if beam (look-beam (first beam) (second beam) (cat (list (list 'lens view)) place_in) jump_colour clock) '())
 			;the uses left of the power chosen, and how long one yet runs
 			(if (empty? had_powers) '()
-				(charge-bars (list (min +double_1 (/ (n2d (. try :uses chosen)) +double_2)) (max (. try :running +trick_speed) (. try :running +trick_heavy)))
+				(charge-bars (list (min +double_1 (/ (n2d (. try :uses chosen)) +double_2)) (. try :running +trick_speed))
 					+mesh_box +bar_files view eye right up forward pixel +spread +spread +bar_at))
 			(over-draws))
 		(cat (list (list "sun" +sun_texels +sun_texels :t casts)) faces)
