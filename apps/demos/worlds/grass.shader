@@ -58,13 +58,14 @@
 		tint (vec3 0.0) bent n shine 0.04 gloss 12.0 own_light (vec3 0.0))
 	(cond
 		((skin-is (:x skin) skin_floor)
-			;the wind goes over it in long waves that lay it down
-			(defq wave (noise2 (+ (* at (vec2 0.55 0.3)) (vec2 (* -0.7 seconds) (* 0.2 seconds)))) lean (* 0.1 wave) q (+ at (vec2 lean (* 0.5 lean)))
-				bend (+ q (* 0.09 (vec2 (noise2 (* q 3.1)) (noise2 (+ (vec2 4.0 8.0) (* q 2.7))))))
+			;the wind goes over it in long waves, that are seen as the light on
+			;it changes: the grass stays where it is, and only a flower nods
+			(defq wave (noise2 (+ (* at (vec2 0.55 0.3)) (vec2 (* -0.7 seconds) (* 0.2 seconds)))) gust (ease 0.45 0.8 wave)
+				bend (+ at (* 0.09 (vec2 (noise2 (* at 3.1)) (noise2 (+ (vec2 4.0 8.0) (* at 2.7))))))
 				a (noise2 (vec2 (* 34.0 (dot bend (vec2 0.92 0.39))) (* 7.0 (dot bend (vec2 -0.39 0.92))))) b (noise2 (vec2 (* 29.0 (dot bend (vec2 0.57 -0.82))) (* 6.0 (dot bend (vec2 0.82 0.57)))))
-				high (clamp (- (* 1.5 (mix (max a b) (* 0.5 (+ a b)) 0.35)) 0.3) 0.0 1.0) dry (* 0.45 (ease 0.5 0.85 (noise2 (* at 0.9)))) f (flower (* q 1.9)))
-			(setq bent (normalize (+ n (* 0.8 (vec3 (- a 0.5) 0.0 (- b 0.5)))))
-				tint (* (+ 0.8 (* 0.45 wave)) (mix (mix blade_deep (mix blade blade_dry dry) high) (mix blade_night_deep blade_night high) dark))
+				high (clamp (- (* 1.5 (mix (max a b) (* 0.5 (+ a b)) 0.35)) 0.3) 0.0 1.0) dry (* 0.45 (ease 0.5 0.85 (noise2 (* at 0.9)))) f (flower (* 1.9 (+ at (* 0.012 gust (vec2 (sin (* 5.0 seconds)) 0.5))))))
+			(setq bent (normalize (+ n (* 0.8 (vec3 (- a 0.5 (* 0.35 gust)) 0.0 (- b 0.5)))))
+				tint (* (+ 0.86 (* 0.28 gust)) (mix (mix blade_deep (mix blade blade_dry dry) high) (mix blade_night_deep blade_night high) dark))
 				tint (mix tint (* (:xyz f) (mix 1.0 0.35 dark)) (:w f)))
 			(when (> dark 0.01)
 				(defq i (floor (* at 0.7)) own (lattice2 (+ i (vec2 5.0 23.0))) p (- (* at 0.7) i (vec2 (+ 0.5 (* 0.3 (sin (+ (* 0.7 seconds) (* 40.0 own))))) (+ 0.5 (* 0.3 (cos (+ (* 0.5 seconds) (* 70.0 own)))))))

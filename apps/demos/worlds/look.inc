@@ -28,7 +28,7 @@
 (enums +theme 0
 	(enum lit pictures room feel knock floor lamp))
 (enums +themes 0
-	(enum wood steel gravel brick kitchen stone sand rain ice lunar grass jungle))
+	(enum wood steel gravel brick kitchen stone sand rain ice lunar grass jungle tank))
 (defq *themes* (list
 	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood +floor_wood '(100 88 70))
 	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel '(92 97 100))
@@ -41,7 +41,8 @@
 	(list "apps/demos/worlds/ice.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/flags.cpm") "apps/demos/worlds/ice_room.shader" +feels_wet +hap_ice +floor_snow '(82 95 100))
 	(list "apps/demos/worlds/lunar.shader" '("apps/demos/worlds/data/granite.cpm") "apps/demos/worlds/lunar_room.shader" +feels_moon +hap_foil +floor_dust '(100 97 90))
 	(list "apps/demos/worlds/grass.shader" '() "apps/demos/worlds/grass_room.shader" +feels_gravel +hap_straw +floor_grass '(100 96 80))
-	(list "apps/demos/worlds/jungle.shader" '("apps/demos/worlds/data/leaves.cpm") "apps/demos/worlds/jungle_room.shader" +feels_wood +hap_cane +floor_litter '(90 100 86))))
+	(list "apps/demos/worlds/jungle.shader" '("apps/demos/worlds/data/leaves.cpm") "apps/demos/worlds/jungle_room.shader" +feels_wood +hap_cane +floor_litter '(90 100 86))
+	(list "apps/demos/worlds/tank.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/gravel.cpm") "apps/demos/worlds/tank_room.shader" +feels_water +hap_coral +floor_water '(84 100 100))))
 
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of
@@ -160,6 +161,14 @@
 	;that of a level's light world, or its dark one
 	(elem-get (elem-get level +level_themes) (if dark 1 0)))
 
+(defun look-try (board themes &optional helped world)
+	; (look-try board themes [helped world]) -> roll
+	;a try at a level of two themes, (Roll): how the ball rolls is the light
+	;one's, and the water is where there is some, in the one, or the other
+	(defq feels (map (# (elem-get *feels* (elem-get %0 +theme_feel))) themes) try (Roll board (first feels) helped world))
+	(set try :washes (map (# (elem-get %0 +feel_wash)) feels))
+	try)
+
 (defun look-level (render made themes)
 	; (look-level render made themes) -> level
 	;a level ready to be shown and played, its meshes made, of the two
@@ -168,7 +177,7 @@
 	(setq look_next (+ look_next (- +level_mesh_last +level_mesh_first -1)))
 	(each (# (. render :mesh (+ id (!)) %0 +look_vertex))
 		(list (shape-floor board) (shape-walls board +side_both) (shape-walls board +side_light) (shape-walls board +side_dark) (shape-bridges board +side_light) (shape-bridges board +side_dark)))
-	(list made (Roll board (elem-get *feels* (elem-get (first themes) +theme_feel))) themes (board-on board) (board-alike? board) id (inc id) (+ id 2) (+ id 3) (+ id 4) (+ id 5)
+	(list made (look-try board themes) themes (board-on board) (board-alike? board) id (inc id) (+ id 2) (+ id 3) (+ id 4) (+ id 5)
 		(look-jumps (elem-get board +board_items))
 		(map (lambda (theme)
 				(map (# (. (shader-strip-picture (canvas-load %0 (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)) (elem-get theme +theme_pictures)))
@@ -213,7 +222,8 @@
 	;light's eye, if that is not :nil; sun_pic the light's map, the first
 	;picture of every shader that imports ./theme.shader
 	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges jumps pictures lamps roofs)
-	(defq lit_in (cat lit_in (look-lit level down dark)) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
+	(bind '(wide deep &ignore) (elem-get made +made_board))
+	(defq lit_in (cat lit_in (look-lit level down dark) (list (list 'wash (get :wash try)) (list 'across (doubles (n2d wide) (n2d deep))))) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
 		light_files (list +look_vertex (elem-get (first themes) +theme_lit)) dark_files (list +look_vertex (elem-get (second themes) +theme_lit)) mixed (nql (second light_files) (second dark_files)) at (look-model +double_0 y +double_0)
 		in_light (* cover (- +double_1 dark)) in_dark (* cover dark) board (elem-get made +made_board) w (first board)
 		all (cat (list (list 'cover cover) (list 'only_dark +double_0)) lit_in)
@@ -343,6 +353,6 @@
 		+look_faces *look_ways*))
 
 ;module
-(export-symbols '(look-start look-level look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
+(export-symbols '(look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
 	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_mystery* *look_beam_files* look_next +look_puck +look_sky))
 (env-pop)

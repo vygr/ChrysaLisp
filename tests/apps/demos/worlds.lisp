@@ -236,6 +236,28 @@
 		(some (# (= (length (by %0)) 2)) all))
 	(ws-stack 2)))
 
+;water: it goes the way the box is tilted, comes back as it is not, and is
+;still again; and it takes a ball at rest along a run, never across it, and
+;only in a level that has some
+(assert-list-eq "which ways the cells of a passage and of a square are open" '(1 1 1 3 3 3 3)
+	(cat (map! (# (roll-open (elem-get (ws-board 3 1 0 2 '() 0) +board_walls) (!) +side_light)) '() 0 3)
+		(map! (# (roll-open (elem-get (ws-board 2 2 0 3 '() 0) +board_walls) (!) +side_light)) '() 0 4)))
+(assert-list-eq "water goes with a tilt, however hard, comes back, and is still" '(:t :t :t :t) (progn
+	(defq try (Roll (ws-board 5 1 0 4 '() 0) (elem-get *feels* +feels_water)) more (Roll (ws-board 5 1 0 4 '() 0) (elem-get *feels* +feels_water))
+		ws_tilt (lambda (try secs lean) (times (* secs 120) (. try :slosh +roll_dt (n2d lean) +double_0)) (cat (get :wash try))))
+	(bind '(gone &ignore) (ws_tilt try 1 1))
+	(defq hard (ws_tilt more 1 9))
+	(bind '(& & back &ignore) (ws_tilt try 1 0))
+	(bind '(left & slow &ignore) (ws_tilt try 12 0))
+	(list (> gone +double_1/4) (< (abs (- gone (first hard))) (const (n2d 0.002))) (< back +double_0) (< (+ (abs left) (abs slow)) (const (n2d 0.02))))))
+(assert-list-eq "it takes a ball along a passage, not across, and none where there is none" '(:t :nil :nil)
+	(map (lambda ((feel i))
+			(defq try (Roll (ws-board 5 1 2 4 '() 0) (elem-get *feels* feel)) at (cat (. try :place)))
+			(elem-set (get :wash try) i +double_1)
+			(times 30 (. try :step +roll_dt +double_0 +double_0))
+			(> (roll-far at (. try :place)) (const (n2d 0.02))))
+		(list (list +feels_water 2) (list +feels_water 3) (list +feels_wood 2))))
+
 ;pits: more of them the higher the grade, in both worlds, and none a ball
 ;just come down could roll into from the start, no wall between in a world
 (assert-true "a level has as many pits as it is to have, and none open to its start" (every (lambda (grade)

@@ -18,12 +18,12 @@
 ; more, from "Impacts 01" by aglinder (Freesound); the ball rolling and a wind,
 ; thrust.wav, from "thrusters_loop.wav" by DJT4NN3R (Freesound); a leap, a
 ; fall, launch.wav, from "Missile Explosion" by VoiceBosch; what is taken,
-; and steel, ping.wav, from "Submarine Sonar" by DRAGON-STUDIO; the other
+; and steel, ping.wav, and what is heard in a tank, echo.wav, from "Submarine Sonar" by DRAGON-STUDIO; the other
 ; world and a jump, small_energy_3.wav and small_energy_5.wav, from "Energy
 ; Fields" by unfa (Freesound); a trap, shield_hit.wav, from "Electro
 ; impact" by zehendrew; an enemy, zap.wav, from "Laser" by
-; freesound_community; the ball on steel, brick, tiles, flags, sand, tarmac and snow, the rain, rolls/, and the
-; walls it knocks on, wood, tin, brick, leaves, enamel, granite, sand, rubber, ice and what stands in both worlds,
+; freesound_community; the ball on steel, brick, tiles, flags, sand, tarmac and snow, the rain, a tank's water, rolls/, and the
+; walls it knocks on, wood, tin, brick, leaves, enamel, granite, sand, rubber, ice, what stands in both worlds and a magnet's pull,
 ; knocks/, made for it; a gate and a weak wall, slide.wav and break.wav of
 ; doors/, made of some of these; a weight, step_1.wav, from "mechanized step" via
 ; freesound_community; and a stack cleared, cheer_2.wav, from "Crowd
@@ -45,10 +45,11 @@
 ;one who has not asked for any; and a wall of sheet metal, a hedge, a
 ;wall of brick, one of enamel, one of granite, one of sand, one of rubber and one of ice
 ;knocked on; a cell of glue gone into, a tunnel, and a bridge; and a wall of
-;foil, one of straw and one of bamboo knocked on, and a magnet come to
+;foil, one of straw and one of bamboo knocked on, and a magnet come to; a wall
+;of coral knocked on, and the water of a tank come to the end of its run
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -61,13 +62,14 @@
 ;pieces, what one of the joints is heard as as it is gone over, how loud, and
 ;how many of them there are to a cell, or 0 for one that is not, but has
 ;puddles, (happen-pool?), that are heard as they are gone into; and what is
-;heard all the time there, and how loud. The last two are no floors but a
+;heard all the time there, and how loud; and what is heard there now and
+;then, how loud, and every how many seconds. The last two are no floors but a
 ;tunnel under one, and a bridge over it
 (enums +floor 0
-	(enum wood steel gravel brick tile flags sand rain snow dust grass litter pipe bridge))
+	(enum wood steel gravel brick tile flags sand rain snow dust grass litter water pipe bridge))
 (enums +rolled 0
-	(enum name loud low high joint knock across always always_loud))
-(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2) (slabs 0.42 0.6 0.7) (sift 0.4 0.7 0.55) (damp 0.34 0.7 0.7 splash 0.6 0 rain 0.3) (creak 0.36 0.75 0.5) (sift 0.3 0.45 0.35) (sift 0.24 1.0 0.6) (damp 0.34 0.5 0.45) (hollow 0.6 0.7 0.5) (roar 0.3 1.3 1.0 block 0.22 4)))
+	(enum name loud low high joint knock across always always_loud call call_loud call_every))
+(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2) (slabs 0.42 0.6 0.7) (sift 0.4 0.7 0.55) (damp 0.34 0.7 0.7 splash 0.6 0 rain 0.3) (creak 0.36 0.75 0.5) (sift 0.3 0.45 0.35) (sift 0.24 1.0 0.6) (damp 0.34 0.5 0.45) (water 0.3 0.7 0.7 :nil 0 :nil water 0.5 sonar 0.22 11) (hollow 0.6 0.7 0.5) (roar 0.3 1.3 1.0 block 0.22 4)))
 
 (defq *happens* '(
 	("SPEED" "tap it, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
@@ -114,7 +116,9 @@
 	("" "" ((sheet 0.35 1.7) (leaves 0.3 1.9)))
 	("" "" ((pat 0.6 1.3) (leaves 0.3 1.3)))
 	("" "" ((block 0.6 1.6)))
-	("MAGNET" "it holds you here: go to the other world" ((sheet 0.45 0.7) (buzz 0.16 0.5)))))
+	("MAGNET" "it holds you here: go to the other world" ((pull 0.8 1.0)))
+	("" "" ((rock 0.45 1.5) (pat 0.5 0.8)))
+	("" "" ((splash 0.9 0.45) (splash 0.5 0.75 0.12) (squelch 0.3 0.6 0.05)))))
 
 ;module
 (env-push)
@@ -124,7 +128,7 @@
 		(ping "sonar/ping") (phase "energy/small_energy_3") (shimmer "energy/small_energy_5") (buzz "energy/shield_hit")
 		(zap "weapons/zap") (step "mechs/step_1") (ring "rolls/steel") (grit "rolls/gravel") (setts "rolls/brick") (tiles "rolls/tile") (tick "rolls/joint") (clink "knocks/china")
 		(slabs "rolls/flags") (rock "knocks/granite") (sift "rolls/sand") (pat "knocks/sand")
-		(damp "rolls/tarmac") (splash "rolls/splash") (rain "rolls/rain") (boing "knocks/rubber") (creak "rolls/snow") (chime "knocks/ice") (squelch "rolls/glue") (hollow "rolls/pipe")
+		(damp "rolls/tarmac") (splash "rolls/splash") (rain "rolls/rain") (boing "knocks/rubber") (creak "rolls/snow") (chime "knocks/ice") (pull "knocks/magnet") (squelch "rolls/glue") (hollow "rolls/pipe") (water "rolls/water") (sonar "sonar/echo")
 		(block "knocks/wood") (sheet "knocks/tin") (stone "knocks/brick") (leaves "knocks/leaves") (barrier "knocks/barrier")
 		(slide "doors/slide") (smash "doors/break") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
 	happen_sounds :nil
@@ -140,7 +144,9 @@
 	+knock_every 70000 happen_knocked 0
 	;which of the pieces of a floor the ball was on, across and down, or was
 	;it in a puddle; and what is heard all the time, and is it
-	happen_piece :nil happen_round :nil happen_always :nil)
+	happen_piece :nil happen_round :nil happen_always :nil
+	;when what is heard now and then last was, us
+	happen_called 0)
 
 (defun happen-start ()
 	; (happen-start)
@@ -208,15 +214,20 @@
 		(sfx-play (. happen_sounds :find (elem-get row +rolled_joint)) :volume (* (n2d (elem-get row +rolled_knock)) (min +double_1 (+ +double_1/4 speed)))
 			:pitch (+ (const (n2d 0.93)) (/ (n2d (random 140)) (const (n2d 1000)))) :pan pan)))
 
-(defun happen-around (floor)
-	; (happen-around floor)
-	;what is heard all the time where a +floor is, if anything, the rain:
-	;said each frame, of what is seen, not of where the ball is
+(defun happen-around (floor &optional much)
+	; (happen-around floor [much])
+	;what is heard all the time where a +floor is, if anything, the rain, or
+	;water, much of it 0 to 1, all if not said, and what is heard now and
+	;then: said each frame, of what is seen, not of where the ball is
+	(setd much +double_1)
 	(when happen_sounds
 		(defq row (elem-get *floors* floor) always (if (> (length row) +rolled_always) (elem-get row +rolled_always)))
 		(cond
-			(always (setq happen_always :t happen_round (sfx-hold happen_round (. happen_sounds :find always) :volume (n2d (elem-get row +rolled_always_loud)))))
-			(happen_always (sfx-release happen_round 0.2) (setq happen_always :nil)))))
+			(always (setq happen_always :t happen_round (sfx-hold happen_round (. happen_sounds :find always) :volume (* much (n2d (elem-get row +rolled_always_loud))))))
+			(happen_always (sfx-release happen_round 0.2) (setq happen_always :nil)))
+		(when (and (> (length row) +rolled_call) (> (- (pii-time) happen_called) (* 1000000 (elem-get row +rolled_call_every))))
+			(setq happen_called (pii-time))
+			(sfx-play (. happen_sounds :find (elem-get row +rolled_call)) :volume (n2d (elem-get row +rolled_call_loud))))))
 
 (defun happen-roll (floor speed blown pan &optional at)
 	; (happen-roll floor speed blown pan [at])
@@ -243,5 +254,5 @@
 
 ;module
 (export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-pool? happen-joint? happen-around happen-roll happen-told
-	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked happen_piece happen_round happen_always))
+	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked happen_piece happen_round happen_always happen_called))
 (env-pop)

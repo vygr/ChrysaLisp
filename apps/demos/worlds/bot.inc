@@ -66,15 +66,16 @@
 	; (bot-lean try to fast way more) -> (lean_x lean_z)
 	;the tilt that takes the ball to a place, slower as it nears where it
 	;stops, so many cells more past there, or as fast as it goes along a way,
-	;held to the middle of it
-	(defq place (. try :place) vel (. try :vel) top (. try :top) dx (- (first to) (first place)) dz (- (third to) (third place))
+	;held to the middle of it, and against the water it is in
+	(bind '(east south) (. try :taken))
+	(defq pull (get :pull try) place (. try :place) vel (. try :vel) top (. try :top) dx (- (first to) (first place)) dz (- (third to) (third place))
 		far (max (vec-length (doubles dx dz)) +bot_there) speed (min top (* (+ far (n2d more)) +bot_slow))
 		wx (* speed (/ dx far)) wz (* speed (/ dz far)))
 	(when fast
 		(if (or (= way +go_north) (= way +go_south))
 			(setq wx (* dx +bot_slow) wz (* top (n2d (if (= way +go_south) 8 -8))))
 			(setq wz (* dz +bot_slow) wx (* top (n2d (if (= way +go_east) 8 -8))))))
-	(list (/ (+ wx (/ (* (- wx (first vel)) +bot_hard) +double_2)) top) (/ (+ wz (/ (* (- wz (third vel)) +bot_hard) +double_2)) top)))
+	(list (- (/ (+ wx (/ (* (- wx (first vel)) +bot_hard) +double_2)) top) (/ east pull)) (- (/ (+ wz (/ (* (- wz (third vel)) +bot_hard) +double_2)) top) (/ south pull))))
 
 (defclass Bot (board try route &optional rough) :nil
 	; (Bot board try route [rough]) -> bot

@@ -37,8 +37,8 @@
 (definput :vec4 wash)
 (definput :vec2 across)
 
-(defconst bed (vec3 0.95 0.86 0.64) bed_deep (vec3 0.62 0.54 0.38) bed_night (vec3 0.2 0.32 0.44) bed_night_deep (vec3 0.05 0.11 0.2)
-	water (vec3 0.1 0.55 0.68) water_night (vec3 0.01 0.07 0.18) foam (vec3 0.85 1.0 1.0) glass (vec3 0.5 0.8 0.76) glass_night (vec3 0.1 0.24 0.3))
+(defconst bed (vec3 0.88 0.8 0.58) bed_deep (vec3 0.52 0.47 0.34) bed_night (vec3 0.2 0.32 0.44) bed_night_deep (vec3 0.05 0.11 0.2)
+	water (vec3 0.0 0.62 0.95) water_night (vec3 0.01 0.07 0.18) foam (vec3 0.85 1.0 1.0) glass (vec3 0.5 0.8 0.76) glass_night (vec3 0.1 0.24 0.3))
 
 ;where on a picture a place is, by whichever way its face looks
 (defun over-it :vec2 (:vec3 at n)
@@ -54,12 +54,12 @@
 		b (- 1.0 (abs (- (* 2.0 (noise2 (- (* 3.1 at) (vec2 (* 0.27 seconds) (* -0.33 seconds))))) 1.0))))
 	(pow (* a b) 5.0))
 
-;how far a coral's colour goes round, from pink to orange to violet to a
-;yellow green, in patches a cell or two wide
+;a coral's colour, in patches a cell or two wide: ivory, blush, rose, and
+;ivory again gone to peach
 (defun coral-at :vec3 (:float which)
-	(defq c (mix (vec3 1.0 0.26 0.42) (vec3 1.0 0.5 0.14) (ease 0.3 0.4 which)))
-	(setq c (mix c (vec3 0.62 0.3 0.95) (ease 0.47 0.55 which)))
-	(mix c (vec3 0.62 0.86 0.25) (ease 0.63 0.71 which)))
+	(defq c (mix (vec3 1.0 0.72 0.55) (vec3 0.98 0.92 0.78) (ease 0.3 0.4 which)))
+	(setq c (mix c (vec3 1.0 0.62 0.66) (ease 0.47 0.55 which)))
+	(mix c (vec3 0.93 0.33 0.45) (ease 0.62 0.7 which)))
 
 ;the fish there may be at a place of a run, along it and over it, in the
 ;lane it is, and how much of one, 0 to 1, last. They swim one way in one
@@ -73,6 +73,12 @@
 		tint (mix (mix (vec3 1.0 0.36 0.02) (vec3 1.0 0.85 0.1) (ease 0.6 0.65 own)) (vec3 0.1 0.5 1.0) (ease 0.8 0.85 own)))
 	(setq tint (mix (mix tint (vec3 1.0) (* 0.75 stripe)) (vec3 0.02) (- 1.0 (ease 0.008 0.014 eye_near))))
 	(vec4 tint (if (> own 0.42) (max body tail) 0.0)))
+
+;a lump of coral of a cell of a lattice: how far off its middle a place is,
+;both ways and in all, and a number of its own
+(defun lump-at :vec4 (:vec2 q i)
+	(defq off (- q i (vec2 (+ 0.2 (* 0.6 (lattice2 i))) (+ 0.2 (* 0.6 (lattice2 (+ i (vec2 31.0 17.0))))))))
+	(vec4 off (length off) (lattice2 (+ i (vec2 3.0 8.0)))))
 
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near, less of that in
@@ -90,9 +96,9 @@
 				off (abs (- (fract at) (vec2 0.5))) on_x (* open_x (- 1.0 (* both (ease 0.25 0.5 (:y off))))) on_z (* open_z (- 1.0 (* both (ease 0.25 0.5 (:x off)))))
 				fast_x (min 1.0 (abs (:z wash))) fast_z (min 1.0 (abs (:w wash))) x (- (:x at) (:x wash)) z (- (:y at) (:y wash)) wob (* 2.5 (noise2 (* 2.2 at)))
 				;waves across each run, that go along it
-				wave_x (* on_x (+ 0.05 (* 0.5 fast_x)) (cos (+ (* 11.0 x) wob (* 1.3 seconds)))) wave_z (* on_z (+ 0.05 (* 0.5 fast_z)) (cos (+ (* 11.0 z) wob (* 1.1 seconds))))
+				wave_x (* on_x (+ 0.05 (* 0.8 fast_x)) (cos (+ (* 11.0 x) wob (* 1.3 seconds)))) wave_z (* on_z (+ 0.05 (* 0.8 fast_z)) (cos (+ (* 11.0 z) wob (* 1.1 seconds))))
 				;and what is white on it, drawn out along it
-				white (+ (* on_x fast_x (ease 0.62 0.85 (noise2 (vec2 (* 1.7 x) (* 13.0 (:y at)))))) (* on_z fast_z (ease 0.62 0.85 (noise2 (vec2 (* 13.0 (:x at)) (* 1.7 z))))))
+				white (+ (* on_x (min 1.0 (* 1.6 fast_x)) (ease 0.52 0.8 (noise2 (vec2 (* 1.7 x) (* 13.0 (:y at)))))) (* on_z (min 1.0 (* 1.6 fast_z)) (ease 0.52 0.8 (noise2 (vec2 (* 13.0 (:x at)) (* 1.7 z))))))
 				w (texture sand (/ (+ at (* 0.04 (vec2 wave_x wave_z))) 2.5)))
 			(setq bent (leant-by n (+ (* 0.6 (- (:xy w) (vec2 0.5))) (* 0.55 (vec2 wave_x wave_z)))) shine 0.55 gloss 50.0
 				tint (mix (mix bed_deep bed (:z w)) (mix bed_night_deep bed_night (:z w)) dark))
@@ -104,7 +110,7 @@
 				(defq more (fish-at (:y at) over_z (:y wash) lane_z))
 				(setq shade (max shade (:w (fish-at (- (:y at) 0.06) (- over_z 0.05) (:y wash) lane_z))))
 				(if (> (:w more) (:w fish)) (setq fish more)))
-			(setq tint (mix (* tint (- 1.0 (* 0.4 shade))) (* (:xyz fish) (mix 1.0 0.5 dark)) (:w fish)) tint (mix tint foam (* 0.6 (min white 1.0)))
+			(setq tint (mix (* tint (- 1.0 (* 0.4 shade))) (* (:xyz fish) (mix 1.0 0.5 dark)) (:w fish)) tint (mix tint foam (* 0.8 (min white 1.0)))
 				own_light (* dark (:w fish) 0.12 (:xyz fish))))
 		((skin-is (:x skin) skin_pit)
 			(defq w (texture sand (/ (vec2 (+ (:x local) (:z local)) (:y local)) 2.0)))
@@ -123,14 +129,16 @@
 			(setq shine 0.95 gloss 90.0 tint (* (+ 0.8 (* 0.25 (noise2 (* 1.3 at)))) (mix glass glass_night dark)) own_light (* 0.12 (mix glass glass_night dark))))
 		(:t ;coral: lumps, each with small mouths all over it
 			(defq which (noise2 (+ (* 0.85 (:xz local)) (vec2 7.0 3.0))) hue (coral-at which)
-				p (+ (* 6.5 at) (vec2 (* 1.3 (noise2 (* 3.0 at))) (* 1.3 (noise2 (+ (vec2 9.0 4.0) (* 3.0 at)))))) i (floor p) q (- p i (vec2 0.5)) far (length q) lump (- 1.0 (ease 0.2 0.62 far))
+				;each lump by the nearest of the middles about it, none in a row
+				q (* 5.5 (+ at (* 0.12 (vec2 (noise2 (* 4.0 at)) (noise2 (+ (vec2 9.0 4.0) (* 4.0 at))))))) i (floor q) a (lump-at q i) b (lump-at q (+ i (vec2 (if (> (:x (fract q)) 0.5) 1.0 -1.0) 0.0)))
+				c (lump-at q (+ i (vec2 0.0 (if (> (:y (fract q)) 0.5) 1.0 -1.0)))) nearer (if (< (:z b) (:z a)) b a) near (if (< (:z c) (:z nearer)) c nearer) lump (- 1.0 (ease 0.15 0.75 (:z near)))
 				p2 (* 19.0 at) i2 (floor p2) q2 (- p2 i2 (vec2 (+ 0.35 (* 0.3 (lattice2 i2))) (+ 0.35 (* 0.3 (lattice2 (+ i2 (vec2 5.0 11.0))))))) mouth (- 1.0 (ease 0.1 0.3 (length q2))))
-			(setq bent (leant-by n (+ (* 1.5 q) (* -1.2 mouth q2))) shine 0.2 gloss 18.0
-				tint (* hue (+ 0.35 (* 0.75 lump)) (- 1.0 (* 0.5 mouth)) (+ 0.85 (* 0.3 (lattice2 i))) (mix 1.0 0.42 dark))
-				own_light (* dark hue (+ (* 0.75 mouth (ease 0.35 0.7 (lattice2 (+ i (vec2 3.0 8.0))))) (* 0.05 lump))))))
+			(setq bent (leant-by n (+ (* 1.7 (:xy near)) (* -1.2 mouth q2))) shine 0.2 gloss 18.0
+				tint (* hue (+ 0.4 (* 0.6 lump)) (- 1.0 (* 0.5 mouth)) (+ 0.8 (* 0.4 (:w near))) (mix 1.0 0.42 dark))
+				own_light (* dark hue (+ (* 0.75 mouth (ease 0.2 0.6 (:w near))) (* 0.05 lump))))))
 	(defq colour (+ own_light (lit tint bent to_eye sun sun_light sky reach (* (:y skin) (ball-dim place n ball)) shine gloss)))
 	;the net of light, only where the sun gets to, and the water over it all,
 	;bluer as it is deeper
-	(setq colour (+ colour (* net (+ 0.25 (* 0.75 reach)) (max (:y n) 0.25) (mix 0.9 0.4 dark) sun_light (+ (* 0.7 tint) (vec3 0.05 0.12 0.13))))
-		colour (mix colour (mix water water_night dark) (clamp (+ 0.13 (* 0.3 swell)) 0.03 0.42)))
+	(setq colour (+ colour (* net (+ 0.25 (* 0.75 reach)) (max (:y n) 0.25) (mix 0.9 0.4 dark) sun_light (+ (* 0.6 tint) (vec3 0.03 0.08 0.09))))
+		colour (mix (* colour (mix (if (skin-is (:x skin) skin_floor) (vec3 0.62 1.0 1.12) (vec3 0.94 1.0 1.04)) (vec3 0.9 1.0 1.05) dark)) (mix water water_night dark) (clamp (+ 0.16 (* 0.4 swell)) 0.03 0.5)))
 	(vec4 (min (* lit_up colour) (vec3 1.0)) shown))

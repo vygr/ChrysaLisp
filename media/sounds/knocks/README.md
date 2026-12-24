@@ -31,3 +31,7 @@ recording: all were made for this tree, and are as free as the rest of it.
 *	`barrier.wav`: steel that stands in both worlds, four pitches from 233 a
 	second, and the light in its seam flaring at the touch: two hums a
 	hundredth apart, so they beat, sinking to 131, and a crackle on them.
+
+*	`magnet.wav`: a magnet that takes hold of the ball, for Worlds, made for
+	it and not a recording: a low hum that winds up from 46 to 104 a second
+	and throbs faster as it does, over 0.6 of a second, and a dull clunk.

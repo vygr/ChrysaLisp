@@ -22,12 +22,13 @@
 (import "./board.inc")
 
 ;a feel: how fast a full tilt makes the ball go faster, cells a second a
-;second, and the share of its speed it loses a second; and those there are
+;second, and the share of its speed it loses a second, and how hard the water
+;it is in takes it along, 0 for none; and those there are
 (enums +feel 0
-	(enum pull drag))
+	(enum pull drag wash))
 (enums +feels 0
 	(enum wood water gravel wet moon))
-(defq *feels* (list (list +double_4 +double_2) (list (const (n2d 3.2)) +double_3) (list +double_4 (const (n2d 2.6))) (list +double_4 (const (n2d 1.2))) (list (const (n2d 2.6)) (const (n2d 1.3))))
+(defq *feels* (list (list +double_4 +double_2 +double_0) (list +double_4 (const (n2d 2.6)) +double_1) (list +double_4 (const (n2d 2.6)) +double_0) (list +double_4 (const (n2d 1.2)) +double_0) (list (const (n2d 2.7)) (const (n2d 1.3)) +double_0))
 	;how big the ball is, half how thick a wall is and how high
 	+ball_radius (n2d 0.22) +roll_hole (n2d 0.34) +wall_half (n2d 0.06) +wall_up (n2d 0.25)
 	;the longest step, a second's part
@@ -71,6 +72,14 @@
 	;how near a weak wall a heavy ball goes through it, and how far off it
 	;stands again
 	+roll_touch (n2d 0.32) +roll_clear (n2d 0.6)
+	;the water of a level, one swell across and one down: how hard a full
+	;tilt sends it, cells a second a second, how hard it comes back for each
+	;cell it has gone, and the share of its speed it loses a second. It is
+	;for show: it goes to and fro a time or two, in three seconds each
+	+roll_swell (n2d 4) +roll_ebb (n2d 5) +roll_calm (n2d 0.9)
+	;how much more it drags on a ball for each cell it has run its way: a bit,
+	;the ball is under it all the time and does not drown
+	+roll_deep +double_1/2
 	;how much of its most speed a knock takes from it, the least that is one:
 	;more than a tilt does in a step, or a wall it rolls along
 	+roll_knock (n2d 0.12)
@@ -94,6 +103,13 @@
 		(+go_south (elem-set at 2 (+ (third at) +double_1/2)))
 		(:t (elem-set at 0 (- (first at) +double_1/2))))
 	at)
+
+(defun roll-open (walls cell world)
+	; (roll-open walls cell world) -> num
+	;which ways a cell is open in a world, so which ways water runs in it: 1
+	;east or west, 2 north or south, 3 both
+	(defq open? (# (not (wall-stops? walls cell %0 world))))
+	(+ (if (or (open? +go_east) (open? +go_west)) 1 0) (if (or (open? +go_north) (open? +go_south)) 2 0)))
 
 (defun roll-meets (side)
 	; (roll-meets side) -> +type bits
@@ -129,7 +145,7 @@
 	;if not said which, helped the cells whose help was
 	;had by a try before it, each to be had the once
 	(enum-bind +board board w h start walls)
-	(enum-bind +feel feel pull drag)
+	(enum-bind +feel feel pull drag wash)
 	(defq physics (Physics (doubles +double_0 +double_0 +double_0) +double_1) place (roll-at w start) vel (doubles +double_0 +double_0 +double_0)
 		weaks (list) gates (list))
 	;every wall the once, a weak one and a gate a group of its own, to be
@@ -163,6 +179,9 @@
 		;asleep till the ball is off it, -1 none
 		:spared -1
 		:aloft :nil :slowed :nil :far +double_1
+		;the water: how far it has gone east and south and how fast it goes,
+		;and how hard it takes the ball along in the one world and the other
+		:wash (doubles +double_0 +double_0 +double_0 +double_0) :washes (list wash wash)
 		;is it on a cell that throws it over the gap next to it, or over that
 		;gap from there
 		:thrown :nil
@@ -372,6 +391,39 @@
 					(list +go_north +go_east +go_south +go_west))
 				(list x z))))
 
+	(defmethod :slosh (dt lean_x lean_z)
+		; (. roll :slosh dt lean_x lean_z)
+		;the water on by dt seconds, the box tilted that way, no more than all
+		;the way however hard it is asked to
+		(defq wash (get :wash this) most (/ +roll_swell (max +double_1 (sqrt (+ (* lean_x lean_x) (* lean_z lean_z))))))
+		(each (lambda (i lean)
+				(defq fast (elem-get wash (+ i 2)))
+				(setq fast (+ fast (* dt (- (* lean most) (* (elem-get wash i) +roll_ebb) (* fast +roll_calm)))))
+				(elem-set wash (+ i 2) fast)
+				(elem-set wash i (+ (elem-get wash i) (* dt fast))))
+			'(0 1) (list lean_x lean_z)))
+
+	(defmethod :deep ()
+		; (. roll :deep) -> double
+		;how much more water there is where the ball is than where all of it
+		;is still, about -1 to 1, 0 where there is none: ./tank.shader's swell
+		(bind '(w h &ignore) (get :board this))
+		(bind '(east south &ignore) (get :wash this))
+		(defq at (get :place this))
+		(if (= (elem-get (get :washes this) (if (= (. this :world) +side_dark) 1 0)) +double_0) +double_0
+			(+ (* east (- (/ (first at) (n2d w)) +double_1/2)) (* south (- (/ (third at) (n2d h)) +double_1/2)))))
+
+	(defmethod :taken ()
+		; (. roll :taken) -> (ax az)
+		;how hard the water the ball is in takes it along, 0 0 where there is
+		;none, only the ways its cell is open
+		(defq hard (elem-get (get :washes this) (if (= (. this :world) +side_dark) 1 0)))
+		(cond
+			((= hard +double_0) (list +double_0 +double_0))
+			(:t (bind '(& & east south) (get :wash this))
+				(defq open (roll-open (elem-get (get :board this) +board_walls) (. this :cell) (. this :world)))
+				(list (if (bits? open 1) (* hard east) +double_0) (if (bits? open 2) (* hard south) +double_0)))))
+
 	(defmethod :lean (lean_x lean_z)
 		; (. roll :lean lean_x lean_z)
 		;the pull of a tilt, each way -1 to 1, and of a wind the ball is in:
@@ -403,6 +455,9 @@
 			(< (roll-far (get :place this) (roll-at (first (get :board this)) (. this :cell))) +roll_glue)))
 		(if (get :glued this) (setq boost +double_1 ax (- ax (* +roll_stuck (first vel))) az (- az (* +roll_stuck (third vel)))))
 		(setq ax (+ (* ax boost) (* wx push)) az (+ (* az boost) (* wz push)))
+		;the water takes it along, only the ways its cell is open
+		(bind '(east south) (. this :taken))
+		(setq ax (+ ax east) az (+ az south))
 		(bind '(dx dz) (. this :drawn))
 		(if (get :held this)
 			(setq ax (- (+ (* lean_x pull) (* dx +roll_draw)) (* +roll_damp (first vel))) az (- (+ (* lean_z pull) (* dz +roll_draw)) (* +roll_damp (third vel))))
@@ -463,8 +518,9 @@
 		;tilted that way, and what came to be
 		(defq said (list) place (get :place this) physics (get :physics this) board (get :board this) w (first board))
 		(each (# (set this %0 (max +double_0 (- (get %0 this) dt)))) '(:fast :rest))
+		(. this :slosh dt lean_x lean_z)
 		;in the air it goes on as it was
-		(. (. physics :mover) :set (get :ball this) :drag (if (get :aloft this) +double_0 (get :drag this)))
+		(. (. physics :mover) :set (get :ball this) :drag (if (get :aloft this) +double_0 (* (get :drag this) (+ +double_1 (* +roll_deep (max +double_0 (. this :deep)))))))
 		(if (get :aloft this) (. (. physics :mover) :set (get :ball this) :accel :nil) (. this :lean lean_x lean_z))
 		(defq was (cat (get :vel this)))
 		(. physics :step dt)
@@ -489,5 +545,5 @@
 
 ;module
 (export-classes '(Roll))
-(export-symbols '(roll-at roll-far *roll_ways*))
+(export-symbols '(roll-at roll-far roll-open *roll_ways*))
 (env-pop)

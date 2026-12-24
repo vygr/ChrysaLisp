@@ -78,6 +78,8 @@
 	;go back to the ball, and what has been seen of the first world by one
 	;who dropped into it
 	+look_fade (n2d 0.6) +look_home (n2d 1.5) +look_dropped (n2d 0.8)
+	;how far the water of a tank is to have gone, cells, to be heard to turn
+	+slosh_least (n2d 0.2)
 	;how long each other act is, seconds, how far down the next level is,
 	;and what of a jump the world changes in
 	+jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.5) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
@@ -196,6 +198,8 @@
 	;bursts there have been, and since when the last, and has a key been
 	;pressed to go on
 	party :nil bursts 0 burst_for +double_10 skipped :nil
+	;how fast the water went, a step ago, east and south
+	was_wash (list +double_0 +double_0)
 	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil landed :nil)
 
 (ui-window *window* (:resizable :nil)
@@ -292,7 +296,7 @@
 (defun try-new (&optional helped)
 	; (try-new [helped])
 	;a try at the level from its start, in the world it was dropped to in
-	(elem-set level +level_try (Roll (board-of level) (elem-get *feels* (elem-get (look-theme level :nil) +theme_feel)) helped begun_world)))
+	(elem-set level +level_try (look-try (board-of level) (elem-get level +level_themes) helped begun_world)))
 
 (defun way-known ()
 	; (way-known) -> :nil | route
@@ -556,6 +560,17 @@
 			(setq asked state asked_at now asking :t)
 			(. jobs :add (list (ask-solve try_num (board-of level) play (. try :had?)))))))
 
+(defun slosh-heard (try)
+	; (slosh-heard try)
+	;the water of a tank come to the end of its run and turned, heard there,
+	;the further it went the louder
+	(bind '(east south &rest now) (get :wash try))
+	(when (= (elem-get (theme-now) +theme_floor) +floor_water)
+		(each (lambda (was fast gone side)
+				(and (< (* was fast) +double_0) (> (abs gone) +slosh_least) (happen-heard +hap_slosh side (min +double_1 (abs gone)))))
+			was_wash now (list east south) (list (if (> east +double_0) +double_1/2 +double_-1/2) +double_0)))
+	(setq was_wash now))
+
 (defun step-heard (try said)
 	; (step-heard try said)
 	;what is another way from a step ago, or was knocked on, heard and said
@@ -569,6 +584,7 @@
 	(and (. try :glued?) (not was_glued) (happened +hap_glue))
 	(and (. try :held?) (not was_held) (happened +hap_magnet))
 	(if (. try :spared?) (happened-told +hap_spared))
+	(slosh-heard try)
 	(if (switches-left) (happened-told +hap_few))
 	(when (defq knock (. try :knocked))
 		(happened-told (happen-knock (first knock) (second knock) (side-of) (elem-get (theme-now) +theme_knock))))
@@ -1081,7 +1097,10 @@
 				(unless waited (act-on dt) (level-ahead)))
 			(when level
 				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
-				(happen-around (elem-get (theme-seen dark_to) +theme_floor))
+				(bind '(& & east south) (get :wash try))
+				;water is heard as it goes, and a little when it does not
+				(defq seen_floor (elem-get (theme-seen dark_to) +theme_floor))
+				(happen-around seen_floor (if (= seen_floor +floor_water) (min +double_1 (+ (const (n2d 0.12)) (abs east) (abs south)))))
 				(cond
 					((= act +act_tunnel) (happen-roll +floor_pipe +double_1/2 :nil (side-of)))
 					((= act +act_bridge) (happen-roll +floor_bridge +double_1/2 :nil (side-of) (first (ball-now))))
