@@ -759,3 +759,21 @@
 	(/ (length (shape-spill (ws-board 3 3 0 8 '() 0 (list 0 +go_south side) (list 1 +go_south side) (list 5 +go_east 0) (list 4 +go_east side)) world)) 6 9))
 (assert-list-eq "the light by a straight of walls is one piece, in its own world, of no steel" '(2 0 2 0)
 	(list (ws-spill +side_light +side_light) (ws-spill +side_light +side_dark) (ws-spill +side_both +side_dark) (ws-spill (+ +side_both +side_steel) +side_light)))
+
+;the light a ball leaves: places so far apart, joined but where it jumped, a
+;piece for each two that are and one to the ball, and none that is too old
+(import "apps/demos/worlds/trail.inc")
+(defun ws-trail (places)
+	; (ws-trail places) -> trail
+	;of a ball at each place east, hundredths, one after another a tenth of a second apart
+	(defq trail (list))
+	(each (lambda (x) (setq trail (trail-on trail (doubles (/ (n2d x) (* +double_10 +double_10)) +double_0 +double_1) (/ (n2d (!)) +double_10)))) places)
+	trail)
+(defq ws_way (ws-trail '(0 2 4 6 12 112 118)))
+(assert-list-eq "a place each time it has gone far enough, joined but where it jumped" '(:nil :t :t :nil :t) (map (const last) ws_way))
+(defq ws_at (doubles (const (n2d 1.2)) +double_0 +double_1))
+(assert-eq "a piece for each two that are joined, and one to the ball" (* 4 10) (length (trail-pieces ws_way ws_at +double_1)))
+(assert-eq "none to a ball that has jumped" (* 3 10) (length (trail-pieces ws_way (doubles +double_4 +double_0 +double_1) +double_1)))
+(assert-eq "what is too old is let go of" 1 (length (trail-on ws_way ws_at +double_10)))
+(assert-list-eq "a ball that turns back over it leaves all of it" '(11 1)
+	(progn (defq all (ws-trail '(0 10 20 30 40 50 40 30 20 10 0))) (list (length all) (length (filter (# (not (last %0))) all)))))

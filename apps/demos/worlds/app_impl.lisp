@@ -214,6 +214,8 @@
 	;what flies up, ./puff.inc's, and the part of a piece a floor still has
 	;for the way that has been rolled
 	puffs (puff-start +mesh_spark) puff_left +double_0
+	;the light the ball leaves where the walls glow, ./trail.inc's
+	trail (list)
 	;how fast the water went, a step ago, east and south
 	was_wash (list +double_0 +double_0)
 	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
@@ -385,6 +387,7 @@
 	(defq resumed (. (try-of level) :resume resume))
 	(powers-shown)
 	(puff-clear puffs)
+	(setq trail (list))
 	(if resume_helped (set (try-of level) :helped resume_helped) (setq help (help-more help)))
 	(setq resume '() resume_helped :nil)
 	(try-begin (unless resumed (way-known)))
@@ -519,6 +522,13 @@
 		(setq puff_left left)
 		(if (> many 0) (puff-burst puffs kind many at (. try :vel) (min +double_1 (/ (vec-length (. try :vel)) (. try :top))) clock))))
 
+(defun trail-rolled ()
+	; (trail-rolled)
+	;the light the ball leaves behind it, in a world whose walls glow, none
+	;over what it is thrown over
+	(and (= act +act_play) (look-spill? (theme-now)) (not (. (try-of level) :aloft?))
+		(setq trail (trail-on trail (. (try-of level) :place) clock))))
+
 (defun heard (said)
 	; (heard said)
 	;what came to be as the ball rolled: a jump shown, a try lost, a level won
@@ -641,7 +651,7 @@
 	;what is another way from a step ago, or was knocked on, heard and said
 	(defq world (. try :world) fast (> (. try :running +trick_speed) +double_0) heavy (> (. try :running +trick_heavy) +double_0) aloft (. try :aloft?))
 	;what flies is of the world it was thrown up in
-	(if (/= world was_world) (puff-clear puffs))
+	(when (/= world was_world) (puff-clear puffs) (setq trail (list)))
 	(and (/= world was_world) (not (find +said_jumped said)) (not (elem-get level +level_alike)) (happened +hap_switch))
 	(and fast (not was_fast) (happened +hap_run))
 	(and heavy (not was_heavy) (happened +hap_weigh))
@@ -713,6 +723,7 @@
 		(step-heard try said)
 		(if helping (help-on)))
 	(puffs-rolled puff_from)
+	(trail-rolled)
 	(ask-way))
 
 (defun way-come (msg)
@@ -1140,7 +1151,8 @@
 		draw (lambda (view eye forward right up casts ball_in)
 			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye) ball_in (list 'seconds clock)) lit_all) under (> gone +double_1/2))
 			(cat (if next_level (look-draws next_level eye view_in (cat lit_in under_in) +double_1 under_dark +drop_far :nil clock (if under casts) sun_lens sun_pic) '())
-				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)))
+				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)
+				(look-trail trail at (> dark +double_1/2) view eye (- +double_1 gone) clock)))
 		main (draw view eye forward right up casts ball_in)
 		ball (look-ball at +ball_radius (cat (list (list 'lens view)) place_in)
 			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole

@@ -1,8 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; what flies up in Worlds: dust behind the ball on the moon, snow, sand and
 ; drops of water, bubbles in a tank, leaves and straw, sparks off steel and
-; the pieces of a wall that is gone through, the sprinkles of a cake, the
-; light a ball leaves behind it on a grid, on lib/gpu/particles.inc
+; the pieces of a wall that is gone through, the sprinkles of a cake, on lib/gpu/particles.inc
 ;
 ; There is a set of pieces of each kind, *puffs*, as each has its own pull
 ; and its own time, and what a floor and what a knock has is a line of a
@@ -22,7 +21,7 @@
 ;pulled down, cells a second a second, or up, how big one is, how fast it
 ;goes out and up, how thick it is at its middle and how soft its edge
 (enums +puff 0
-	(enum dust snow sand drop bubble leaf straw spark stone sprinkle trace))
+	(enum dust snow sand drop bubble leaf straw spark stone sprinkle))
 (enums +puff_as 0
 	(enum soft leaf straw chip bubble))
 (enums +puffed 0
@@ -37,12 +36,11 @@
 	((1.1 0.88 0.36) 2 1.1 -2.4 0.085 0.6 1.3 1.0 0.1)
 	((1.0 0.8 0.3) 0 0.5 -5.0 0.035 2.0 1.6 1.0 0.35)
 	((0.85 0.64 0.48) 3 1.1 -7.0 0.1 1.7 2.4 1.0 0.1)
-	((1.1 0.4 0.75) 2 0.7 -6.0 0.05 0.9 1.8 1.0 0.1)
-	((0.25 1.0 1.2) 0 6.0 0.0 0.1 0.0 0.0 0.7 0.45)))
+	((1.1 0.4 0.75) 2 0.7 -6.0 0.05 0.9 1.8 1.0 0.1)))
 	;what the ball throws up behind it on each +floor, and how many for a
 	;cell of the way, :nil for none
 	*puff_floors* (list :nil :nil :nil :nil :nil :nil (list +puff_sand 18) (list +puff_drop 16) (list +puff_snow 18) (list +puff_dust 24)
-		(list +puff_straw 4) (list +puff_leaf 6) (list +puff_bubble 12) (list +puff_sprinkle 5) (list +puff_trace 26) :nil :nil)
+		(list +puff_straw 4) (list +puff_leaf 6) (list +puff_bubble 12) (list +puff_sprinkle 5) :nil :nil :nil)
 	;and what comes of a +hap, and how many
 	*puff_haps* (list (list +hap_steel +puff_spark 16) (list +hap_tin +puff_spark 10) (list +hap_foil +puff_spark 6) (list +hap_magnet +puff_spark 14)
 		(list +hap_leaf +puff_leaf 10) (list +hap_straw +puff_straw 12) (list +hap_castle +puff_sand 18) (list +hap_ice +puff_snow 14) (list +hap_carol +puff_snow 16) (list +hap_neon +puff_spark 14)
@@ -72,13 +70,11 @@
 	;so many of a kind thrown up at a place, x and z of it, now, as hard, 0
 	;to 1, by a ball that goes at vel: all ways, and back from where it goes
 	(enum-bind +puffed (elem-get *puffs* kind) colour as life pull big out up)
-	;what does not fly out is left lying where the ball was
-	(defq lies (= out +double_0) round (if lies +double_0 +puff_round) back (if lies +double_0 +puff_back))
 	(defq pieces (list) hard (+ +puff_least (* (- +double_1 +puff_least) hard)) out (* out hard) up (* up hard))
 	(times many
 		(defq a (* +double_2pi (rnd-unit)) c (cos a) s (sin a) off (* out (sqrt (rnd-unit))))
-		(push pieces (particle-piece (doubles (+ (first at) (* round c)) +puff_low (+ (third at) (* round s)))
-			(doubles (+ (* off c) (* back (first vel))) (* up (+ +double_1/4 (* (const (n2d 0.75)) (rnd-unit)))) (+ (* off s) (* back (third vel))))
+		(push pieces (particle-piece (doubles (+ (first at) (* +puff_round c)) +puff_low (+ (third at) (* +puff_round s)))
+			(doubles (+ (* off c) (* +puff_back (first vel))) (* up (+ +double_1/4 (* (const (n2d 0.75)) (rnd-unit)))) (+ (* off s) (* +puff_back (third vel))))
 			(rnd-way) +double_0 (* big (+ +double_1/2 (rnd-unit))) seconds)))
 	(. (elem-get puffs kind) :add 0 seconds pieces))
 
@@ -104,8 +100,8 @@
 	(reduce! (lambda (draws kind row)
 			(enum-bind +puffed row colour as life pull big out up most soft)
 			(cat draws (. kind :draws seconds (cat (list (list 'gravity (doubles +double_0 pull +double_0))) view)
-				;a spark is as bright in any light, and what a ball leaves on a grid
-				(list (list 'colour colour) (list 'light (if (or (= (!) +puff_spark) (= (!) +puff_trace)) (const (doubles +double_2 +double_2 +double_2)) light)) (list 'most most) (list 'soft soft) (list 'what as))
+				;a spark is as bright in any light
+				(list (list 'colour colour) (list 'light (if (= (!) +puff_spark) (const (doubles +double_2 +double_2 +double_2)) light)) (list 'most most) (list 'soft soft) (list 'what as))
 				'() *puff_files* :none)))
 		(list puffs *puffs*) (list)))
 

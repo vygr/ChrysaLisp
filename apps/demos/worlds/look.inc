@@ -20,6 +20,7 @@
 (import "./shape.inc")
 (import "./make.inc")
 (import "./happen.inc")
+(import "./trail.inc")
 
 ;a theme: its level's pixel shader and the pictures that reads, its room's
 ;pixel shader, its feel, a +feels, what is heard of a plain wall that is
@@ -74,6 +75,9 @@
 	*look_water_files* (list (cat +look_dir "water_vertex.shader") (cat +look_dir "water.shader"))
 	*look_flake_files* (list (cat +look_dir "flake_vertex.shader") (cat +look_dir "flake.shader"))
 	*look_spill_files* (list +look_vertex (cat +look_dir "spill.shader"))
+	*look_trail_files* (list (cat +look_dir "trail_vertex.shader") (cat +look_dir "trail.shader"))
+	;the colour of the light a ball leaves, by day and by night
+	*look_trail* (list (doubles +double_0 +double_1/2 +double_1) (doubles +double_1/20 (const (n2d 0.9)) +double_1))
 	*look_beam_files* (list +look_vertex (cat +look_dir "beam.shader"))
 	;the ball's pictures, how many pixels each is, as passes and as what a
 	;draw names, and the ways across, up and on of the eye of each, as
@@ -126,7 +130,7 @@
 	*look_gates* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '((100 48 6) (12 100 88) (100 32 74)))
 	+look_gate_sign (n2d 20) +look_gate_down (n2d 0.56)
 	;the meshes that are of no one level
-	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 +look_bat 10 +look_jaw 11 +look_ram 12 +look_plate 13 +look_ray 14 +look_emitters 15 look_next 100)
+	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 +look_bat 10 +look_jaw 11 +look_ram 12 +look_plate 13 +look_ray 14 +look_emitters 15 +look_trail 16 +look_trail_top 17 look_next 100)
 
 (defun look-start (render)
 	; (look-start render)
@@ -134,7 +138,9 @@
 	(.-> render (:mesh +look_ball (shape-ball) +look_vertex) (:mesh +look_puck (shape-puck) +look_vertex)
 		(:mesh +look_weak (shape-weak) +look_vertex) (:mesh +look_gate (shape-gate) +look_vertex) (:mesh +look_bat (shape-bat) +look_vertex)
 		(:mesh +look_jaw (shape-jaw) +look_vertex) (:mesh +look_ram (shape-ram) +look_vertex) (:mesh +look_plate (shape-plate) +look_vertex)
-		(:mesh +look_ray (shape-ray) +look_vertex) (:mesh +look_emitters (shape-emitters) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
+		(:mesh +look_ray (shape-ray) +look_vertex)
+		(:mesh +look_trail (trail-mesh (list (list +trail_part_floor -1 1 0 0) (list +trail_part_side -1 -1 0 1) (list +trail_part_side 1 1 0 1))) (first *look_trail_files*))
+		(:mesh +look_trail_top (trail-mesh (list (list +trail_part_top -1 1 1 1))) (first *look_trail_files*)) (:mesh +look_emitters (shape-emitters) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
 
 (defun look-jumps (items)
 	; (look-jumps items) -> (:nil | colour ...)
@@ -506,6 +512,16 @@
 			(list (list 'colour colour) (list 'strong strong) (list 'seconds seconds)) *look_beam_files* '() :none))
 	draws)
 
+(defun look-trail (trail at dusk lens eye cover seconds)
+	; (look-trail trail at dusk lens eye cover seconds) -> draws
+	;the light a ball that is at a place has left, by day or, dusk :t, by
+	;night: its top over the rest of it
+	(defq pieces (trail-pieces trail at seconds))
+	(if (empty? pieces) '()
+		(map (# (list (list %0 pieces) (list (list 'lens lens) (list 'eye eye) (list 'seconds seconds) (list 'life +trail_life) (list 'down +double_0))
+				(list (list 'colour (elem-get *look_trail* (if dusk 1 0))) (list 'cover cover)) '() *look_trail_files* :none))
+			(list +look_trail +look_trail_top))))
+
 (defun look-glows (level view_in cover dark)
 	; (look-glows level view_in cover dark) -> draws
 	;the glow about each lamp of a level
@@ -533,6 +549,6 @@
 		+look_faces *look_ways*))
 
 ;module
-(export-symbols '(look-files look-flakes? look-spill? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
+(export-symbols '(look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
 	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* *look_flake_files* *look_spill_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
 (env-pop)

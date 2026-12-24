@@ -16,7 +16,7 @@ walls of sand, a rainy day with puddles to splash through, the far north
 with walls of ice, the moon, where the ball is slow to get going and to stop
 and the Earth is seen in it, a meadow with walls of straw and the wind in its
 grass, a jungle with walls of bamboo, a party cake, a snow globe, a grid
-of gloss and neon, white by day and black by night, where the ball leaves a line
+of gloss and neon, white by day and black by night, where the ball leaves a wall
 of light behind it, or a fish tank with walls of coral. More often than not its two worlds are not of the
 one stuff: wood in the light and steel in the dark, or any other two.
 
@@ -160,6 +160,7 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | `asked.inc`, `child.lisp` | levels made and boards solved by children, all of a stack at once, so the play never waits |
 | `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
 | `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `lunar.shader`, `grass.shader`, `jungle.shader`, `jelly.shader`, `jelly_vertex.shader`, `globe.shader`, `flake.shader`, `flake_vertex.shader`, `grid.shader`, `neon.shader`, `spill.shader`, `bridge.shader`, `lamp.shader`, `glow.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day, the far north, the moon, the meadow, the jungle, the party cake, whose walls shake, the snow globe and what flies in it, the grid, its neon and the light that throws on the floor, and the bridges and the lamps in them all |
+| `trail.inc`, `trail.shader`, `trail_vertex.shader` | the light a ball leaves behind it on the grid |
 | `happen.inc` | what is heard, and said the first time, of each thing that happens |
 | `app_impl.lisp` | the app |
 
