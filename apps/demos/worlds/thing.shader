@@ -6,7 +6,8 @@
 ; colour, and so are a gate and its key, with as many marks on each. Glue is
 ; no disc but a pool, and strings of it hang on to the ball; and a tunnel's
 ; mouth is seen down into, the ball in it too. A spring is a coil of steel,
-; along the way it flings, that gives a kick now and then.
+; along the way it flings, that gives a kick now and then. A
+; flipper's pad has marks that run the way it bats, and its bat stands on it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
@@ -28,13 +29,13 @@
 
 (defvarying :vec3 place facing local skin sun_at)
 
-;which sign, a +trick of ./board.inc, 0 where the ball began, or -1 on a roof that hides something, its colour, the way a wind goes as a
+;which sign, a +trick of ./board.inc, 0 where the ball began, -1 on a roof that hides something, or -2 for a flipper's bat, its colour, the way a wind goes as a
 ;turn, or which gate or key it is, how it is lit, 1 as it is and more as it flares, and the time
 (definput :float sign)
 (definput :vec3 colour)
 (definput :float turn bright seconds)
 
-(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0 sign_glue 12.0 sign_tunnel 13.0 sign_magnet 15.0 sign_spring 16.0
+(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0 sign_glue 12.0 sign_tunnel 13.0 sign_magnet 15.0 sign_spring 16.0 sign_flipper 17.0
 	;how wide a pool of glue may be, ./look.inc's +look_glue
 	glue_wide 0.48
 	;and a mouth of a tunnel, its +look_mouth
@@ -93,6 +94,10 @@
 			;arms winding in
 			(defq a (+ (atan2 (:y p) (:x p)) (* 7.0 r) (* seconds 3.0)))
 			(setq out (* (ease -0.1 0.5 (cos (* 3.0 a))) (- 1.0 (ease 0.7 0.85 r)))))
+		((> sign (- sign_flipper 0.5))
+			;points, one after another, running the way it goes
+			(setq out (* (ease -0.1 0.25 (cos (* 6.2832 (+ (* 1.9 (- (:y p) (* 0.75 (abs (:x p))))) (* 1.3 seconds)))))
+				(ink (max (- (abs (:x p)) 0.42) (- r 0.76))))))
 		((> sign (- sign_spring 0.5))
 			;the point of an arrow, its coil drawn as steel
 			(setq out (ink (max (* 0.72 (- (abs (:x p)) (* 0.92 (+ (:y p) 0.72)))) (+ (:y p) 0.3)))))
@@ -132,11 +137,17 @@
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near
 	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light))
-	(when (> sign (+ sign_spring 0.5))
+	(when (> sign (+ sign_flipper 0.5))
 		(defq gn (normalize facing) bar (barred)
 			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
 		(return (vec4 (min (+ (* gate (- 1.0 bar)) (* colour lit_up bright (+ (* bar (+ 0.9 (* 0.1 (sin (* seconds 3.0))))) 0.12))) (vec3 1.0)) cover)))
+	(when (< sign -1.5)
+		;a bat, ivory, a band of its colour round the edge of it, and a pin
+		;of brass that it turns on
+		(defq bn (normalize facing) pin (- 1.0 (ease 0.04 0.05 (length (:xz local)))) flat (ease 0.9 0.95 (:y bn)))
+		(return (vec4 (min (* lit_up (lit (mix colour (mix (vec3 0.9 0.88 0.8) brass pin) flat) bn (normalize (- eye place)) sun sun_light sky
+			(sun-part sun_at bn sun sun_on sun_texels sun_bias) 1.0 0.5 40.0)) (vec3 1.0)) cover)))
 	(when (< (abs (- sign sign_tunnel)) 0.5)
 		;a lip of brass, a lean face of steel in it, a ring of its colour, and
 		;then a pipe, seen down into as far as there is light
@@ -173,7 +184,7 @@
 		body (* lit_up (lit (mix face brass rim) n (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at n sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place n ball)) (mix 0.3 0.9 rim) 50.0))
 		glow (* colour lit_up bright (+ mark (* 0.22 (- 1.0 rim)))))
-	(when (> sign (- sign_spring 0.5))
+	(when (< (abs (- sign sign_spring)) 0.5)
 		;the coil, to and fro from its foot up to the arrow, drawn in and let
 		;go once in a while, each turn of it round as a wire is
 		(defq beat (fract (* 0.55 seconds)) kick (* 0.22 (- 1.0 (ease 0.0 0.35 beat)) (cos (* 26.0 beat)))

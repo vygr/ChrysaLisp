@@ -44,7 +44,7 @@
 
 ;what is going on
 (enums +act 0
-	(enum look play jump tunnel bridge spring again drop cleared))
+	(enum look play jump tunnel bridge spring flipper again drop cleared))
 
 ;who plays
 (enums +mode 0
@@ -93,7 +93,8 @@
 	+bridge_fast (n2d 2.6) +bridge_on (n2d 0.18)
 	;how fast a spring has it go over the walls, and how high, and how much
 	;of that for each cell it goes
-	+spring_fast (n2d 3.6) +spring_high +double_1/2 +spring_far (n2d 0.4)
+	;and how fast a flipper has it go
+	+flip_fast (n2d 8) +spring_fast (n2d 3.6) +spring_high +double_1/2 +spring_far (n2d 0.4)
 	+jump_turn (n2d 0.4) +jump_gone (n2d 0.45) +jump_back (n2d 0.55)
 	;a fall: how long the ball takes to settle to the middle of the hole, when
 	;it begins to go down, and how it gathers speed, and how high it bounces
@@ -291,7 +292,7 @@
 	;and the one under it if the ball is on its way there, and the try at it
 	(defq falling (= act +act_drop) begun (and level (not falling) (/= act +act_cleared)))
 	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 (if falling (inc index) index))
-		:at (if (and level (<= +act_look act +act_spring)) (. (try-of level) :kept) '())
+		:at (if (and level (<= +act_look act +act_flipper)) (. (try-of level) :kept) '())
 		:begun (if (= act +act_cleared) +side_light begun_world) :by_hand by_hand :mode mode :zoom zoom :learnt learnt
 		;the next level's help is had with it
 		:help (n2i (* +help_kept (if begun help (help-more help)))) :helped (if begun (get :helped (try-of level)) '())
@@ -556,6 +557,11 @@
 					(happened +hap_spring)
 					(setq tunnel_mouth jump_from tunnel_long (/ (vec-length (nums-sub jump_to jump_from)) +spring_fast))
 					(act-set +act_spring))
+				((eql trick +trick_flipper)
+					(happened +hap_flipper)
+					(set (try-of level) :batted (list from clock))
+					(setq tunnel_mouth jump_from tunnel_long (/ (vec-length (nums-sub jump_to jump_from)) +flip_fast))
+					(act-set +act_flipper))
 				(:t (happened (if (= was_world (. try :world)) +hap_jump +hap_cross))
 					(act-set +act_jump)))))
 	(when (find +said_took said)
@@ -768,7 +774,7 @@
 		((= act +act_jump) (if (> act_for +jump_long) (act-set +act_play)))
 		((= act +act_tunnel) (if (> act_for (+ tunnel_long +tunnel_down +tunnel_down)) (act-set +act_play)))
 		((= act +act_bridge) (if (> act_for tunnel_long) (act-set +act_play)))
-		((= act +act_spring) (when (> act_for tunnel_long)
+		((<= +act_spring act +act_flipper) (when (> act_for tunnel_long)
 			(happened +hap_land)
 			(act-set +act_play)))
 		((= act +act_again) (when (> act_for +again_long)
@@ -847,6 +853,10 @@
 			(defq k (min +double_1 (/ act_for tunnel_long)) over (nums-sub jump_to tunnel_mouth))
 			(setq at (nums-add tunnel_mouth (nums-scale over k)))
 			(elem-set at 1 (+ +ball_radius (* +double_4 k (- +double_1 k) (+ +spring_high (* +spring_far (vec-length over)))))))
+		((= act +act_flipper)
+			;fast at first, and slower as it goes
+			(defq k (min +double_1 (/ act_for tunnel_long)))
+			(setq at (nums-add tunnel_mouth (nums-scale (nums-sub jump_to tunnel_mouth) (* k (- (const (n2d 1.5)) (* k +double_1/2)))))))
 		((= act +act_drop)
 			(setq at (ball-fallen +drop_far)))
 		((and (= act +act_cleared) (= (. (try-of level) :cell) (elem-get (board-of level) +board_hole)))

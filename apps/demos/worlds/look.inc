@@ -79,6 +79,10 @@
 	;big the end of a jump is, how big a pool of glue, and a tunnel's mouth,
 	;and how wide and high a beam
 	+look_thing (n2d 0.33) +look_thick (n2d 0.05) +look_enemy (n2d 0.2) +look_end (n2d 0.2) +look_glue (n2d 0.48) +look_mouth (n2d 0.38) +look_beam (n2d 0.3) +look_beam_high (n2d 1.3)
+	;a flipper's bat: how far behind the middle of its cell its foot is, and
+	;to a side, how far back it is at rest and how far round it goes, and how
+	;long it is going up and coming back
+	+bat_behind (n2d 0.33) +bat_aside (n2d 0.3) +bat_rest (n2d 0.1) +bat_swing (n2d 0.65) +bat_up (n2d 0.06) +bat_back (n2d 0.3)
 	;the sign on a roof with something under it, how big, and its colour
 	+look_mystery (n2d 0.28) *look_mystery* (doubles +double_1 (const (n2d 0.8)) (const (n2d 0.3)))
 	;the lamps: the most there are, one to so many cells, none nearer than
@@ -95,7 +99,7 @@
 	;the colours of what is on a level, by its +trick, the first where the
 	;ball began, and of its jumps
 	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
-		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85) (70 100 12)))
+		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85) (70 100 12) (100 52 8)))
 	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(20 85 100) (100 85 35) (85 40 100) (35 100 70) (100 60 85) (60 65 100)))
 	;the gates', by their number, a key as its gate; the sign a gate is drawn
@@ -103,22 +107,22 @@
 	*look_gates* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '((100 48 6) (12 100 88) (100 32 74)))
 	+look_gate_sign (n2d 20) +look_gate_down (n2d 0.56)
 	;the meshes that are of no one level
-	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 look_next 100)
+	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 +look_bat 10 look_next 100)
 
 (defun look-start (render)
 	; (look-start render)
 	;the meshes every level is drawn with
 	(.-> render (:mesh +look_ball (shape-ball) +look_vertex) (:mesh +look_puck (shape-puck) +look_vertex)
-		(:mesh +look_weak (shape-weak) +look_vertex) (:mesh +look_gate (shape-gate) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
+		(:mesh +look_weak (shape-weak) +look_vertex) (:mesh +look_gate (shape-gate) +look_vertex) (:mesh +look_bat (shape-bat) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
 
 (defun look-jumps (items)
 	; (look-jumps items) -> (:nil | colour ...)
 	;a colour for each jump or tunnel, the next there is, and the one that sends back
 	;to it the same, but none for a bridge, whose other end is seen, nor a
-	;spring, that points to it
+	;spring or a flipper, that point to it
 	(defq count 0)
 	(reduce (lambda (out (trick cell world way uses to there))
-			(push out (and (item-sends? (list trick)) (/= trick +trick_bridge) (/= trick +trick_spring)
+			(push out (and (item-sends? (list trick)) (/= trick +trick_bridge) (< trick +trick_spring)
 				(ifn (some (lambda ((trick from & & & back &) colour) (and colour (= from to) (= back cell) (/= to cell) colour)) items out)
 					(elem-get *look_jumps* (% (dec (++ count)) (length *look_jumps*)))))))
 		items (list)))
@@ -220,6 +224,27 @@
 	; (look-cast id model)
 	(if casts (push casts (list id (list (list 'model model) (list 'sun_lens sun_lens)) '() '() *look_sun_files*))))
 
+(defun bat-swung (batted cell seconds)
+	; (bat-swung batted cell seconds) -> double
+	;how far round a flipper is, 0 at rest to 1, batted the cell of the last
+	;to go and when, seconds: up at once, and slowly back
+	(defq since (if (= (first batted) cell) (- seconds (second batted)) +double_-1))
+	(cond
+		((< since +double_0) +double_0)
+		((< since +bat_up) (/ since +bat_up))
+		((max +double_0 (- +double_1 (/ (- since +bat_up) +bat_back))))))
+
+(defun look-bat (x y z way swung)
+	; (look-bat x y z way swung) -> mat4x4
+	;where a flipper's bat is, on a cell with its middle there: behind it and
+	;across it, turned about its foot towards the way it bats
+	(bind '(fx fz) (map (const n2d) (elem-get *roll_ways* way)))
+	(defq a (- (* swung (+ +bat_rest +bat_swing)) +bat_rest) c (cos a) s (sin a)
+		;along it, and across it
+		dx (- (* s fx) (* c fz)) dz (+ (* c fx) (* s fz)))
+	(mat4x4-axes (doubles dx +double_0 dz) (second *look_unit*) (doubles (neg dz) +double_0 dx)
+		(list (- x (* +bat_behind fx) (* +bat_aside (neg fz))) y (- z (* +bat_behind fz) (* +bat_aside fx)))))
+
 (defun look-draws (level eye view_in lit_in cover dark down left seconds casts sun_lens sun_pic)
 	; (look-draws level eye view_in lit_in cover dark down left seconds casts sun_lens sun_pic) -> draws
 	;a level: view_in its vertex shader's, the eye's, lit_in ./theme.shader's,
@@ -310,10 +335,15 @@
 					m (look-model x y z (case trick (+trick_glue +look_glue) (+trick_tunnel +look_mouth) (:t +look_thing)) (if (<= +trick_glue trick +trick_tunnel) (const (* +look_thick +double_1/4)) (if enemy (* +look_enemy (if (= cell asleep) +double_1 (+ +double_1 (* +double_1/8 (sin (* +double_4 seconds)))))) +look_thick))))
 				(look-add +look_puck m (cat (list (list 'cover here) (list 'sign (n2d trick)) (list 'colour (ifn jump (if key (elem-get *look_gates* way) (elem-get *look_colours* trick))))
 						(list 'turn (if key (n2d way) (* +double_hpi (n2d way)))) (list 'bright (if dim (const (n2d 0.15)) +double_1)) (list 'seconds seconds)) lit_in) *look_thing_files* things)
-				(if enemy (look-cast +look_puck m)))
+				(if enemy (look-cast +look_puck m))
+				(when (= trick +trick_flipper)
+					(defq m (look-bat x y z way (bat-swung (get :batted try) cell seconds)))
+					(look-add +look_bat m (cat (list (list 'cover here) (list 'sign +double_-2) (list 'colour (elem-get *look_colours* trick))
+						(list 'turn +double_0) (list 'bright +double_1) (list 'seconds seconds)) lit_in) *look_thing_files* things)
+					(look-cast +look_bat m)))
 			;where a jump goes to, a small one of its colour, and a mark where a
-			;spring flings to
-			(defq flung (= trick +trick_spring))
+			;spring or a flipper sends to
+			(defq flung (>= trick +trick_spring))
 			(when (and (or jump flung) (/= to cell) (not (elem-get on to)) (seen (defq end (world_cover there))))
 				(bind '(x & z) (roll-at w to))
 				(look-add +look_puck (look-model x y z +look_end (* +look_thick +double_1/2))
@@ -367,6 +397,6 @@
 		+look_faces *look_ways*))
 
 ;module
-(export-symbols '(look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
+(export-symbols '(look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
 	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
 (env-pop)

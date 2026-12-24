@@ -31,6 +31,8 @@
 	+shape_deep (n2d -2.4)
 	;how wide the dark by a wall's foot is, and how dark, and by a post's
 	+shape_edge (n2d 0.2) +shape_dim (n2d 0.42) +shape_dim_post (n2d 0.6)
+	;how long a flipper's bat is, and how thick at its foot and its tip
+	+bat_long (n2d 0.52) +bat_foot (n2d 0.09) +bat_tip (n2d 0.055)
 	;how many sides the hole has, and its rim, turned, from its inside to
 	;its out, each how far from the edge of the hole and how high
 	+shape_round 48 +shape_rim ''((0 -0.07) (0 0.018) (0.016 0.034) (0.05 0.034) (0.075 0))
@@ -418,6 +420,30 @@
 		(defq long (- +double_1/2 +shape_post_half) t (* +wall_half (const (n2d 1.25))))
 		(shape-box (neg long) (neg t) long t +double_0 (* +shape_wall (const (n2d 0.96))) (n2d +skin_steel) +shape_across :x))))
 
+(defun shape-bat ()
+	; (shape-bat) -> floats
+	;a flipper's bat along x, the middle of what it turns on at 0 0, round at
+	;both ends and thinner at its far one, the edge of its top taken off
+	(shape-out (lambda ()
+		(defq k (const (sqrt +double_1/2)) skin (n2d +skin_floor) one +double_1 y (const (n2d 0.16)) top (const (n2d 0.22)) in (const (n2d 0.035))
+			half (/ +shape_round 2)
+			;a point round its edge, half of them round the one end, so far in
+			point (lambda (i off)
+				(defq far (<= i half) a (- (/ (* +double_2pi (n2d (if far i (dec i)))) (n2d +shape_round)) +double_hpi) r (- (if far +bat_tip +bat_foot) off))
+				(list (+ (* r (cos a)) (if far +bat_long +double_0)) (* r (sin a)) (cos a) (sin a))))
+		(each! (lambda ()
+				(defq i (!) j (% (inc i) (+ +shape_round 2)))
+				(bind '(ax az nx nz) (point i +double_0))
+				(bind '(bx bz mx mz) (point j +double_0))
+				(bind '(cx cz &ignore) (point i in))
+				(bind '(dx dz &ignore) (point j in))
+				(defq x (* (+ nx mx) +double_1/2) z (* (+ nz mz) +double_1/2))
+				(shape-quad (list bx +double_0 bz one) (list ax +double_0 az one) (list ax y az one) (list bx y bz one) (list x +double_0 z) skin one)
+				(shape-quad (list bx y bz one) (list ax y az one) (list cx top cz one) (list dx top dz one) (list (* x k) k (* z k)) skin one)
+				(shape-quad (list +double_0 top +double_0 one) (list +double_0 top +double_0 one) (list dx top dz one) (list cx top cz one)
+					(const (doubles +double_0 +double_1 +double_0)) skin one))
+			'() 0 (+ +shape_round 2)))))
+
 (defun shape-puck ()
 	; (shape-puck) -> floats
 	;a disc 1 in radius, its foot at 0 and its top at 1, its edge taken off,
@@ -445,5 +471,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
+(export-symbols '(shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
 (env-pop)
