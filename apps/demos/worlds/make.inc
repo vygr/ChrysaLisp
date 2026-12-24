@@ -60,6 +60,8 @@
 	+board_levels 10 +board_hard 6 +board_spare 1
 	;how many levels that will do are made for one, and the most made in all
 	+make_goods 6 +make_tries 600
+	;the fewest switches one whose switches run out starts with
+	+make_fewest 2
 	;one level in so many has its hole as near its start as there is one with
 	;a long way to it, the rest as far across the board
 	+make_tease 3
@@ -384,6 +386,27 @@
 			(if hard (elem-set plan +plan_flips (+ (elem-get plan +plan_deadlies) +board_spare)))
 			plan)))
 
+(defun make-tight (made way)
+	; (make-tight made way) -> made
+	;a level whose switches run out made to start with too few to get through
+	;it, so a pad that fills them must be gone for: one more than the fewest
+	;there is a way with of no more steps than that, or the fewest if that
+	;one would do without; as it was if it can't be so
+	(defq board (first made) play (board-start board) flips (elem-get board +board_flips) n +make_fewest least :nil
+		bare (filter (# (/= (first %0) +trick_fill)) (elem-get board +board_items))
+		;a try at so many, :nil if no way, and is it with none to be had
+		with (lambda (n items) (task-slice)
+			(defq one (elem-set (elem-set (cat board) +board_flips n) +board_items items) solved (board-solve one (elem-set (cat play) +play_flips n)))
+			(if (first solved) (list one solved (length (filter (# (= %0 +go_flip)) (first solved)))))))
+	(while (and (not least) (< n flips))
+		(and (defq one (with n (elem-get board +board_items))) (<= (length (first (second one))) way) (setq least n))
+		(++ n))
+	(cond
+		((not least) made)
+		((not (with (inc least) bare)) (with (inc least) (elem-get board +board_items)))
+		((not (with least bare)) (with least (elem-get board +board_items)))
+		(made)))
+
 (defun board-make (seed grade index start)
 	; (board-make seed grade index start) -> made
 	;a level of a stack, a +made, that cell its start: of the first few
@@ -408,6 +431,7 @@
 					(if (> worth most) (setq most worth out (list board solved switched))))
 				((> rolls furthest)
 					(setq furthest rolls other (list board solved switched))))))
+	(and out (> (elem-get plan +plan_flips) 0) (setq out (make-tight out way)))
 	(ifn (ifn out other) (throw "No level will do !" (list seed grade index))))
 
 (defun board-level (name grade index start)

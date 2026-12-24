@@ -18,13 +18,17 @@ a thing happens to you it says what it was.
 | the wheel | see more of the level, or less |
 | `Esc`, or the first button | hold it, and play on |
 
-The two buttons of who plays: it plays by itself, to be watched, or you do.
+The two buttons of who plays: it plays by itself, to be watched, or you do,
+as you do the first time.
 The name is the stack's, any name, and the same name is the same stack for
 everybody. The number by it is your experience, how big and how hard a stack
 is, 0 to 4: it goes up by one when you clear all ten by hand, and can be
 turned up or back; a new name typed begins at 0. Turned back to 0 you are a
 new player, and are told of each thing again. The slider is where the light
 is.
+
+Once the switches run out, how many are left is at the right of the view's
+foot, green, or red with none.
 
 Close it and it goes on another time from where the ball was, with the powers
 and the switches you had.
@@ -63,7 +67,7 @@ two are the same.
 | a weight | click, and roll through a cracked wall |
 | a key | the gate of its colour is open, in both worlds |
 | a spiral | to another cell, to the other world, or both |
-| plus, minus | from the seventh level on the switches run out: all of them again, or one less |
+| plus, minus | from the seventh level on the switches run out, and there are too few to begin with: all of them again, or one less |
 
 If there is no way left to the hole the level says so and starts again.
 

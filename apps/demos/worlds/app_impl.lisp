@@ -128,7 +128,7 @@
 	resume '()
 	;the level shown and the one under it, as the ball drops, +level
 	level :nil next_level :nil ahead :nil
-	mode +mode_auto running :t bot :nil
+	mode +mode_manual running :t bot :nil
 	;what is going on, and for how long
 	act +act_look act_for +double_0 clock +double_0 frame_last (pii-time) behind +double_0
 	;the keys held, the tilt as it is, and the power the left button uses
@@ -335,6 +335,11 @@
 	(if (= (. try :uses chosen) 0)
 		(if (defq other (some (# (if (> (. try :uses %0) 0) %0)) had_powers)) (setq chosen other))))
 
+(defun switches-left ()
+	; (switches-left) -> :nil | num
+	;how many switches there are left, :nil if there are as many as wanted
+	(if (> (elem-get (board-of level) +board_flips) 0) (elem-get (get :play (try-of level)) +play_flips)))
+
 (defun side-of ()
 	; (side-of) -> double
 	;how far to a side of the view the ball is, -1 the left to 1 the right,
@@ -434,6 +439,7 @@
 	(and was_aloft (not aloft) (happened +hap_land))
 	(if (. try :blown?) (happened-told +hap_wind))
 	(if (. try :spared?) (happened-told +hap_spared))
+	(if (switches-left) (happened-told +hap_few))
 	(when (defq knock (. try :knocked))
 		(happened-told (happen-knock (first knock) (second knock) (side-of))))
 	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft))
@@ -626,6 +632,23 @@
 			(and (<= sx x (+ sx big)) (<= sy y (+ sy big)) power))
 		had_powers))
 
+(defun over-switches (*canvas* left)
+	; (over-switches *canvas* left)
+	;how many switches are left, at the right of the view's foot, under a
+	;sign of two ways, red with none
+	(bind '(& y big) (slot-box 0))
+	(defq x (- (first size) big (/ big 4)) edge (max 2 (/ big 24)) q (n2q big) font (create-font +hold_bold (/ big 4)) text (str left)
+		part (lambda (&rest ps) (defq out (path)) (each (# (push out (* q (n2q %0) 0.01))) ps) (list out)) colour (if (= left 0) 0xffff4a3a 0xff4dff88))
+	(defq paths (font-glyph-paths font text))
+	(bind '((x0 y0) (x1 y1)) (vec-bounds-2d paths))
+	(defq mid (* q 0.5) tx (- (+ (n2q x) mid) (* (+ x0 x1) 0.5)) ty (- (+ (n2q y) (* q 0.73)) (* (+ y0 y1) 0.5)))
+	(.-> *canvas* (:set_color colour) (:fbox x y big big)
+		(:set_color 0xe0141820) (:fbox (+ x edge) (+ y edge) (- big edge edge) (- big edge edge))
+		(:set_color colour)
+		(:fpoly (n2q x) (n2q y) +winding_none_zero (part 16 15 62 15 62 8 84 20 62 32 62 25 16 25))
+		(:fpoly (n2q x) (n2q y) +winding_none_zero (part 84 46 38 46 38 53 16 41 38 29 38 36 84 36))
+		(:set_color +argb_white) (:fpoly tx ty +winding_none_zero paths)))
+
 (defun over-line (words y high)
 	; (over-line words y high)
 	;a line of plain words on the canvas, white with a dark edge, so it is
@@ -661,6 +684,7 @@
 			(.-> *canvas* (:set_color +argb_white)
 				(:fpoly (n2q (- (+ x big) (* 2 tw) (* 2 edge) 2)) (n2q (- (+ y big) (* 2 edge) 2)) +winding_none_zero (font-glyph-paths font text))))
 		had_powers)
+	(if (defq left (switches-left)) (over-switches *canvas* left))
 	(if words (hold-chrome words (/ (* (second size) 11) 20) (/ (second size) 7) 4.0))
 	(if under (over-line under (/ (* (second size) 63) 100) (/ (second size) 20)))
 	(when told
@@ -674,9 +698,9 @@
 	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for +double_1/4)) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
 		;what a stack cleared has come to
 		under (and words (= act +act_cleared) (cat name ", all ten" (if grown (cat ", experience " (str grade)) "")))
-		says (str (list size words under told chosen (map (# (list %0 (. try :uses %0))) had_powers))))
+		says (str (list size words under told chosen (switches-left) (map (# (list %0 (. try :uses %0))) had_powers))))
 	(cond
-		((and (empty? had_powers) (nor words told)) '())
+		((and (empty? had_powers) (nor words told (switches-left))) '())
 		(:t (when (nql says over_says)
 				(bind '(w h) size)
 				(unless (and over (eql (. over :pref_size) size)) (setq over (ifn (canvas-shared w h 1) (Canvas w h 1))))
@@ -763,7 +787,7 @@
 		(if (/= step (get :value *light*)) (def (. *light* :dirty) :value step))))
 
 (defun config-default ()
-	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :start -1 :at '() :by_hand :t :mode +mode_auto :zoom 1
+	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :start -1 :at '() :by_hand :t :mode +mode_manual :zoom 1
 		:seen 0 :learnt 0 :light 620 :music :t :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()

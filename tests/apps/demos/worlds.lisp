@@ -382,3 +382,11 @@
 (defq ws_drained (ws-board 5 1 0 4 (list (board-item +trick_drain 1 +side_light) (board-item +trick_trap 2 +side_light)) 2))
 (assert-true "a switch gone is not counted twice" (nor (board-lost? ws_drained (nums 1 +side_light 0 0 1 0) :t) (board-lost? ws_drained (nums 1 +side_light 0 0 1 0))))
 (assert-true "with none left it is lost" (board-lost? ws_drained (nums 1 +side_light 0 0 0 0) :t))
+
+;most of the levels whose switches run out can't be done with no pad that
+;fills them
+(assert-true "a plus must be gone for" (>= (length (filter (lambda (made)
+		(defq bare (cat (first made)))
+		(elem-set bare +board_items (filter (# (/= (first %0) +trick_fill)) (elem-get bare +board_items)))
+		(not (first (board-solve bare (board-start bare)))))
+	(cat (slice (ws-stack 0) +board_hard -1) (slice (ws-stack 2) +board_hard -1)))) (- +board_levels +board_hard)))
