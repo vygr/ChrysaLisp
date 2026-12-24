@@ -4,7 +4,9 @@
 ball through the maze to the hole, and drop to the next level. A stack is ten
 levels. The hole is in both worlds, and the ball comes to the next level in
 the one it went down in. As it falls that level is seen, all of it, then all
-of its other world, and then the view goes back to the ball.
+of its other world, and then the view goes back to the ball. Each
+world is seen for three seconds at experience 0, half a second less for each
+more, one second at 4; any key goes straight to the ball.
 
 For a new player, experience 0, the first level is a wooden box and no more.
 Any other may be the steel drawer of a tool chest, worn and gone to rust, a

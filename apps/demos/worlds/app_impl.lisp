@@ -71,10 +71,16 @@
 	;how far the box leans for a full tilt, and how fast the tilt follows
 	;the keys, and what is seen of the bot's
 	+lean_far (n2d 0.17) +lean_ease (n2d 7)
-	;how long each act is, seconds, of the look over a level how long all of
-	;it is seen, and from when to when its other world, how far down the next level is, and what
-	;of a jump the world changes in
-	+look_long (n2d 4.7) +look_whole (n2d 3.2) +look_other (n2d 0.9) +look_back (n2d 2.5) +look_fade (n2d 0.6) +jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.5) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
+	;TO TWEAK: how long all of a level is seen before it is played, seconds
+	;of each of its two worlds, for a player of each experience, 0 first
+	*look_each* (map (const n2d) '(3.0 2.5 2.0 1.5 1.0))
+	;how long it fades from the one world to the other, and the view takes to
+	;go back to the ball, and what has been seen of the first world by one
+	;who dropped into it
+	+look_fade (n2d 0.6) +look_home (n2d 1.5) +look_dropped (n2d 0.8)
+	;how long each other act is, seconds, how far down the next level is,
+	;and what of a jump the world changes in
+	+jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.5) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
 	;how long the ball is going down into a tunnel or coming up, how deep,
 	;how fast it goes along it, cells a second, and the least and the most
 	;time that takes
@@ -362,12 +368,8 @@
 	(setq resume '() resume_helped :nil)
 	(try-begin (unless resumed (way-known)))
 	(act-set +act_look)
-	;the world it is begun in has been seen by one who dropped to it, and there
-	;is no other to see where the two are the same
-	(setq act_for (cond
-		((elem-get level +level_alike) (if played +look_whole +look_back))
-		(played +look_other)
-		(+double_0)))
+	;some of the world it is begun in was seen by one who dropped to it
+	(if played (setq act_for +look_dropped))
 	(config-save))
 
 (defun level-show ()
@@ -691,13 +693,25 @@
 	(nums-scale (elem-get *party_colours* (% (max 0 (dec bursts)) (length *party_colours*)))
 		(if (= act +act_cleared) (max +double_0 (- +double_1 (/ burst_for +party_glow))) +double_0)))
 
+(defun look-each ()
+	; (look-each) -> secs
+	;how long each world of a level is seen, all of it, by this player
+	(elem-get *look_each* (min grade (dec (length *look_each*)))))
+
+(defun look-whole ()
+	; (look-whole) -> secs
+	;how long all of a level is seen: its one world and then its other, if
+	;the two are not the same
+	(defq each_long (look-each))
+	(if (elem-get level +level_alike) each_long (+ each_long +look_fade each_long)))
+
 (defun act-on (dt)
 	; (act-on dt)
 	;whatever is going on, on by dt
 	(setq act_for (+ act_for dt) told_for (+ told_for dt))
 	(if (> told_for +told_long) (setq told :nil))
 	(cond
-		((= act +act_look) (if (or (> act_for +look_long) (nempty? held)) (act-set +act_play)))
+		((= act +act_look) (if (or (> act_for (+ (look-whole) +look_home)) (nempty? held)) (act-set +act_play)))
 		((= act +act_play) (play-on dt))
 		((= act +act_jump) (if (> act_for +jump_long) (act-set +act_play)))
 		((= act +act_tunnel) (if (> act_for (+ tunnel_long +tunnel_down +tunnel_down)) (act-set +act_play)))
@@ -724,7 +738,7 @@
 		(setq lean_x (* lean_x k) lean_z (* lean_z k)))
 	;the look of the world the player is in, in the middle of a jump
 	(unless (or (= act +act_drop) (and (= act +act_jump) (< act_for +jump_turn)))
-		(if (and (= act +act_look) (<= +look_other act_for +look_back) (not (elem-get level +level_alike)))
+		(if (and (= act +act_look) (<= (look-each) act_for (look-whole)) (not (elem-get level +level_alike)))
 			;all of the other world too, before it is played
 			(fade-to (- +double_1 (world-look)) +look_fade)
 			(fade-to (world-look) +fade_long)))
@@ -788,7 +802,7 @@
 	; (eye-on at dt)
 	;the eye after the ball, all of a level seen as it is looked over or
 	;dropped into, and never more of what is round it than it must
-	(defq whole (whole-seen) near (min seen_want whole) seen (if (or (= act +act_cleared) (and (= act +act_look) (< act_for +look_whole)) (and (= act +act_drop) (> act_for +fall_eye))) whole near)
+	(defq whole (whole-seen) near (min seen_want whole) seen (if (or (= act +act_cleared) (and (= act +act_look) (< act_for (look-whole))) (and (= act +act_drop) (> act_for +fall_eye))) whole near)
 		k (min +double_1 (* dt (if (= act +act_look) +double_2 +eye_ease))) mid (middle-of))
 	(setq eye_seen (+ eye_seen (* (- seen eye_seen) k)))
 	(defq room (max +double_0 (* (- whole eye_seen) +double_1/2)))
