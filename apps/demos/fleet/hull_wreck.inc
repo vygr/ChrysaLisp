@@ -57,7 +57,8 @@
 	;the part of a vessel nearest each of some places, its section and
 	;which wall or bay of that: what stands there stands on it
 	(defq best (map (lambda (&ignore) (list :nil :nil)) ats) least (map (const (lambda (&ignore) (n2d 1000000))) ats))
-	(each (lambda ((& & secs & lohi &ignore))
+	(each (lambda (mass)
+			(enum-bind +wreck_mass mass secs lohi)
 			(defq d (!))
 			(times (/ (length secs) +sec_size)
 				(task-slice)
@@ -70,7 +71,7 @@
 								(elem-set least (!) now)
 								(elem-set best (!) (list d p))))
 						ats least))))
-		(third (rest (second tree))))
+		(elem-get (elem-get tree +vessel_tree_tree) +wreck_tree_masses))
 	best)
 
 (defclass Hull-wreck (render files ids mesh) (Wreck render ids (first files) (exec `(lambda (key) (+ ,mesh (ifn (find key ,+hull_keys) 0)))))
@@ -464,7 +465,7 @@
 					(defq d (!) now (reduce (lambda (n (p &ignore)) (if (. this :there? d p) (inc n) n)) (. joints :tolist) 0))
 					(when (/= now was)
 						(elem-set (get :standing this) d now)
-						(each (lambda ((& on)) (each (lambda ((e &ignore)) (. (get :to_ask this) :insert e)) on)) (. joints :tolist))))
+						(each (lambda ((p on)) (each (lambda ((e q)) (. (get :to_ask this) :insert e)) on)) (. joints :tolist))))
 				(get :masses this) (get :joints this) (get :standing this))
 			(. this :firm_up)
 			(each (lambda (e)

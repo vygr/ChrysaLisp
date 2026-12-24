@@ -176,10 +176,10 @@
 		;and each wall cell of its ends whose fellow across the joint, the
 		;next section's the same way round, stands; none once it is let go
 		;of, (:let_go)
-		(bind '(perim floors wcells & ni nj d &ignore) mass)
-		(defq masses (get :masses this) out (if (find d (get :loosed this)) (list) (cat +section_spoke))
-			prev (third (elem-get masses (% (+ d +ring_sections -1) +ring_sections)))
-			next (third (elem-get masses (% (inc d) +ring_sections))))
+		(enum-bind +mass mass perim floors ni nj)
+		(defq d (elem-get mass +mass_det) masses (get :masses this) out (if (find d (get :loosed this)) (list) (cat +section_spoke))
+			prev (elem-get (elem-get masses (% (+ d +ring_sections -1) +ring_sections)) +mass_wcells)
+			next (elem-get (elem-get masses (% (inc d) +ring_sections)) +mass_wcells))
 		(unless (find d (get :loosed this)) (times floors
 			(defq row (* (!) perim))
 			(times nj
@@ -275,9 +275,9 @@
 	;is a thing, a box so big turned so at a place in the ring's frame, all
 	;of it out past the ring's outer face or off its sides, never to come
 	;back to it
-	(bind '(& y z) p)
+	(bind '(x y z) p)
 	(when (or (< y +double_0) (> (abs z) +ring_half_wide))
-		(bind '(& ey ez) (reduce (const nums-add) (map (# (nums-abs (nums-scale %0 (* %1 +double_1/2)))) (quat-axes turn) dims)))
+		(bind '(ex ey ez) (reduce (const nums-add) (map (# (nums-abs (nums-scale %0 (* %1 +double_1/2)))) (quat-axes turn) dims)))
 		(or (< (+ y ey) +double_0) (> (- (abs z) ez) +ring_half_wide))))
 
 (defun section-frame (at frame angle &optional near)

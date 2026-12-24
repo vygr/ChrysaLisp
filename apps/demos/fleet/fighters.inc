@@ -137,7 +137,10 @@
 		;+craft_keys, made again as it loses one
 		(unless (get :own this)
 			(defq leaves (craft-leaves (get :kind this) (get :squad this) *vessel_own* +double_0) out (map (lambda (&ignore) (list)) +craft_keys))
-			(each (lambda ((& & & & & & & (key inst)) stands) (if stands (push (elem-get out (find key +craft_keys)) inst))) leaves (get :standing this))
+			(each (lambda (leaf stands)
+					(bind '(key inst) (elem-get leaf +built_leaf_link))
+					(if stands (push (elem-get out (find key +craft_keys)) inst)))
+				leaves (get :standing this))
 			(def this :own (map (# (if (nempty? %0) (nums-convert (apply (const cat) %0) (floats)))) out)))
 		(get :own this))
 
@@ -185,8 +188,8 @@
 			(if (> (vec-length want) +double_0) (setq want (vec-norm want)))
 			;with its squadron
 			(when (defq flock (. world :flock thing kept +mates_near))
-				(bind '(& middle velocity push) flock)
-				(setq want (nums-add (nums-add want (nums-scale push +mates_apart))
+				(bind '(n middle velocity away) flock)
+				(setq want (nums-add (nums-add want (nums-scale away +mates_apart))
 					(nums-add (nums-scale velocity (const (/ +mates_same +fighter_cruise))) (nums-scale (nums-sub middle at) (const (/ +mates_middle +mates_far)))))))
 			;where the battle is
 			(if (> (vec-length at) +battle_far) (setq want (nums-scale at (/ +double_-1 (vec-length at)))))

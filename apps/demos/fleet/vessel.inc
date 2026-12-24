@@ -26,6 +26,10 @@
 ;its extras, leaves about its own axis from its front end
 (enums +sect 0
 	(enum block at scales extras))
+;a vessel's tree, (vessel-tree): its masses, one a section, the tree of
+;them made flat, +wreck_tree, and what holds each to the next
+(enums +vessel_tree 0
+	(enum masses tree joints))
 
 ;module
 (env-push)
@@ -102,7 +106,8 @@
 	;numbered id: the hull, its decks and its walls inside tapered, a
 	;fitting only stood where that leaves its foot
 	(enum-bind +sect section at scales)
-	(bind '(name & & lo hi & & (key inst)) leaf)
+	(enum-bind +built leaf name lo hi)
+	(bind '(key inst) (elem-get leaf +built_leaf_link))
 	(defq down (doubles +double_0 (neg mid) +double_0) stood (nums-add (slice inst +inst_at_first (const (inc +inst_at_last))) down)
 		turn (wreck-inst-turn inst) size (slice inst +inst_dims_first (const (inc +inst_dims_last))) check (nums-dot at +way_check)
 		own (doubles +double_0 check (const (vessel-pack (list +double_1 +double_1))) (const (vessel-pack (list +double_1 +double_1))))
@@ -158,7 +163,7 @@
 				(defq leaf (section-leaf section extra +double_0 id) lo (elem-get leaf +built_lo) hi (elem-get leaf +built_hi)
 					at (nums-scale (nums-add lo hi) +double_1/2) best :nil least +double_0)
 				(each (lambda (cell)
-						(bind '(& & lo hi) cell)
+						(bind '(name parts lo hi) cell)
 						;the wider of two as near it, the hull's, not a rod in it
 						(defq far (- (box-far at lo hi) (* (vec-dist lo hi) (const (n2d 0.01)))))
 						(if (or (not best) (< far least)) (setq best cell least far)))
@@ -226,8 +231,8 @@
 			'() 1 ni))
 	(push ends ni)
 	(list (map (# (hull-solid (list (ring %0) (ring %1)))) (most ends) (rest ends))
-		(map (lambda ((& & & & & & & (& inst)))
-				(defq c (leaf-corners (nums-add at (slice inst +inst_at_first (const (inc +inst_at_last)))) (wreck-inst-turn inst)
+		(map (lambda (leaf)
+				(defq inst (second (elem-get leaf +built_leaf_link)) c (leaf-corners (nums-add at (slice inst +inst_at_first (const (inc +inst_at_last)))) (wreck-inst-turn inst)
 					(slice inst +inst_dims_first (const (inc +inst_dims_last)))))
 				(hull-solid (list (map (# (elem-get c %0)) '(0 2 6 4)) (map (# (elem-get c %0)) '(1 3 7 5)))))
 			extras)))
@@ -251,7 +256,7 @@
 	(each (lambda (x0 x1)
 			(defq mid (* (+ x0 x1) +double_1/2) in (filter (# (< (first (first %0)) mid (first (second %0)))) all))
 			(when (nempty? in)
-				(bind '((& ly lz) (& hy hz)) (reduce both in))
+				(bind '((lx ly lz) (hx hy hz)) (reduce both in))
 				(push slabs (list (defq lo (doubles x0 ly lz)) (defq hi (doubles x1 hy hz)) (volume (list lo hi))))))
 		(most ends) (rest ends))
 	;all of it no longer than +part_least, a wall across: the one of it all
@@ -275,7 +280,7 @@
 	;bell. A pole, +part_pole times as long as it is wide, is no wall
 	(enum-bind +sect section block at scales)
 	(enum-bind +block block ni wide deep long)
-	(bind '(& extras) (section-solids-of section))
+	(bind '(runs extras) (section-solids-of section))
 	(bind '(ax ay az) at)
 	(defq bay (/ long (n2d ni)) all (list)
 		wall (lambda (x0 x1 up across) (push all (list (doubles (+ ax x0) (- ay (* deep up)) (- az (* wide across))) (doubles (+ ax x1) (+ ay (* deep up)) (+ az (* wide across)))))))
@@ -340,7 +345,8 @@
 	;of each section of a vessel, its tree made flat, the parts that touch another
 	;section's, each with those it touches, p -> ((d p) ...), walls then
 	;bays: what holds one section to the next, whatever they are
-	(defq cells (map (lambda ((& & secs & lohi &ignore))
+	(defq cells (map (lambda (mass)
+				(enum-bind +wreck_mass mass secs lohi)
 				(defq out (list))
 				(times (/ (length secs) +sec_size)
 					(task-slice)
@@ -414,7 +420,8 @@
 	; (vessel-held tree (lo hi)) -> ((p ...) ...)
 	;of each section of a vessel's tree the parts that are in a box, as
 	;(section-joints) numbers them: what is held by something else there
-	(map (lambda ((& & secs & lohi &ignore))
+	(map (lambda (mass)
+			(enum-bind +wreck_mass mass secs lohi)
 			(defq out (list))
 			(times (/ (length secs) +sec_size)
 				(defq p (!) o (* p +lohi_size))
@@ -422,7 +429,7 @@
 					(every (const <=) (slice lohi o (+ o +lohi_hi_first)) hi) (every (const <=) lo (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size)))
 					(push out p)))
 			out)
-		(third (rest (second tree)))))
+		(elem-get (elem-get tree +vessel_tree_tree) +wreck_tree_masses)))
 
 (defun vessel-copy (tree)
 	; (vessel-copy tree) -> tree

@@ -71,6 +71,19 @@
 (enums +flash 0
 	(enum at born life bright colour))
 
+;a design of vessel made, all of it are copies of: its tree, and how one
+;is drawn till it is hit, (moulds-new)
+(enums +mould 0
+	(enum tree look))
+;a vessel's walls in the world of what is loose, (vessel-hold): where
+;they are and how they are turned, both that world's own, the thing
+;there, do they move, and is it one that is knocked
+(enums +vessel_hold 0
+	(enum at spin thing moves lent))
+;a ship's shadow map as it was last drawn: its lens, and is it on the GPU
+(enums +ship_map 0
+	(enum lens drawn))
+
 ;a bolt for show, a battery's or a fighter's, which breaks nothing: where
 ;it was fired from, its way as far as it goes in a second, when, how
 ;wide, its colour, its side, :nil a battery's, when it is next to look
@@ -1054,7 +1067,7 @@
 					(task-slice)
 					(setq mould (list tree (mould-look tree))))
 				(elem-set moulds kind mould)
-				(bind '(turrets mouths) (ifn feet (feet-find kind (first mould))))
+				(bind '(turrets mouths) (ifn feet (feet-find kind (elem-get mould +mould_tree))))
 				(elem-set hull_feet kind turrets)
 				(elem-set mouth_feet kind mouths)))
 		vessels))
@@ -1119,13 +1132,13 @@
 	;round it, (wreck-walls), any other one of the world, (. hull :joins),
 	;its sections hit already walls there as they are
 	(unless (find n wrecks_hit)
-		(elem-set wrecks n (defq wreck (wreck-new (elem-get vessels n) (vessel-copy (first (elem-get moulds (elem-get vessels n)))))))
+		(elem-set wrecks n (defq wreck (wreck-new (elem-get vessels n) (vessel-copy (elem-get (elem-get moulds (elem-get vessels n)) +mould_tree)))))
 		(push wrecks_hit n)
 		(cond
 			((= n craft_n))
 			((vessel-turns? n) (wreck-walls n))
 			(:t (defq frame (elem-get wreck_frames n))
-				(. wreck :joins loose n frame :nil (vessel-adrift? n) (third (vessel-hold n frame)))
+				(. wreck :joins loose n frame :nil (vessel-adrift? n) (elem-get (vessel-hold n frame) +vessel_hold_thing))
 				(each (# (. wreck :stand_open %0)) (elem-get sections_open n))))
 		(vessel-shelter n))
 	(elem-get wrecks n))
@@ -1216,12 +1229,16 @@
 		(defq k (- n (length fleet_ships)) ship (cond ((= k +docks) 0) ((and (< -1 k +docks) (= (% k 2) 1)) (/ (inc k) 2))))
 		(and ship (< ship (first fleet)) ship)))
 
+(defun tree-shown (tree)
+	; (tree-shown tree) -> (num ...)
+	;how many parts are shown of each mass of a vessel's tree
+	(map (# (reduce (const +) (elem-get %0 +wreck_mass_shown) 0)) (elem-get (elem-get tree +vessel_tree_tree) +wreck_tree_masses)))
+
 (defun tree-parts (tree)
 	; (tree-parts tree) -> num
 	;how many parts a vessel's tree is of, those shown of each mass,
 	;(wreck-tree)
-	(bind '(& (& & & flat &ignore) &ignore) tree)
-	(reduce (lambda (n (& & & & & & & & & & shown &ignore)) (reduce (const +) shown n)) flat 0))
+	(reduce (const +) (tree-shown tree) 0))
 
 (defun vessel-left (n sections)
 	; (vessel-left n (section ...)) -> (:nil | section ...)
@@ -1244,7 +1261,7 @@
 	;nothing moves, the station's, and a ship at its berth or on its way
 	;out from it
 	(and (< n (length fleet_ships)) (or (not (defq moor (elem-get moorings n))) (eql (get :state moor) :away))
-		(n2d (tree-parts (first (elem-get moulds (elem-get vessels n)))))))
+		(n2d (tree-parts (elem-get (elem-get moulds (elem-get vessels n)) +mould_tree)))))
 
 (defun lift-loosed (n)
 	; (lift-loosed n)
@@ -1475,7 +1492,7 @@
 	;how far a place is from the eye, and is a thing so big there in view,
 	;or was of late, (views-keep)
 	(defq to (nums-sub at eye))
-	(list (vec-length to) (some (lambda ((& sides)) (every (# (> (nums-dot %0 to) (neg size))) sides)) views_seen)))
+	(list (vec-length to) (some (lambda ((born sides)) (every (# (> (nums-dot %0 to) (neg size))) sides)) views_seen)))
 
 (defun wreck-counted (n)
 	; (wreck-counted n) -> (wreck masses)
@@ -1525,7 +1542,7 @@
 	;met where they were no more, or one never hit left a wall there that
 	;nothing is seen of
 	(if (< n (length vessels)) (each (# (section-open n %0)) ds))
-	(. other :joins loose new_n frame :t :t (third (vessel-hold new_n frame)))
+	(. other :joins loose new_n frame :t :t (elem-get (vessel-hold new_n frame) +vessel_hold_thing))
 	(. hull :part ds other)
 	;the bomb is pulled by them where they are
 	(each (# (and (= (elem-get %0 +pull_ship) n) (find (elem-get %0 +pull_sect) ds) (elem-set %0 +pull_ship new_n))) hole_pulls)
@@ -1601,7 +1618,7 @@
 	(. (. (elem-get wrecks n) :stand_out) :unmesh)
 	(if shoves (. shoves :gone n))
 	(when (defq hold (. holds :find n))
-		(. (get :world loose) :remove (third hold))
+		(. (get :world loose) :remove (elem-get hold +vessel_hold_thing))
 		(. holds :erase n))
 	(setq wrecks_hit (filter (# (/= %0 n)) wrecks_hit)))
 
@@ -1785,7 +1802,7 @@
 					(. isle :knocked vel spin))
 				adrift)
 			(each (# (each! (lambda (n) (if (< -1 n (length fleet_ships)) (shove-knocked n))) (list %0) 0 2)) met)
-			(bind '(& & at closing) (reduce (# (if (> (last %1) (last %0)) %1 %0)) met))
+			(enum-bind +met (reduce (# (if (> (elem-get %1 +met_closing) (elem-get %0 +met_closing)) %1 %0)) met) at closing)
 			(knock-heard at closing seconds +double_1))))
 
 (defun holds-lend ()
@@ -1797,8 +1814,8 @@
 	;a hull would take that with it, all of a ship gone to it in a moment
 	(defq mover (. (get :world loose) :mover))
 	(. holds :each (lambda (n hold)
-		(bind '(at spin thing was &ignore) hold)
-		(defq moves (vessel-adrift? n))
+		(enum-bind +vessel_hold hold at spin thing)
+		(defq was (elem-get hold +vessel_hold_moves) moves (vessel-adrift? n))
 		(when (or moves was)
 			(bind '(to turn) (elem-get wreck_frames n))
 			(nums-add to +zero_way at)
@@ -1806,16 +1823,17 @@
 			(nums-add (first (vessel-going n)) +zero_way (. mover :vel thing))
 			(each (# (elem-set spin (+ 3 (!)) %0)) turn))
 		(when (nql moves was)
-			(elem-set hold 3 moves)
+			(elem-set hold +vessel_hold_moves moves)
 			(if (< n (length vessels)) (times (length (elem-get (get :skins hulls) n)) (. loose :walls_move (skin-key n (!)) moves))))
-		(elem-set hold 4 (defq lent (and shoves (not hole) (or (>= n (length vessels)) (not (vessel-shielded? n))) (. shoves :lend n mover thing))))
+		(elem-set hold +vessel_hold_lent (defq lent (and shoves (not hole) (or (>= n (length vessels)) (not (vessel-shielded? n))) (. shoves :lend n mover thing))))
 		(unless lent (. mover :set thing :kinematic :t)))))
 
 (defun holds-felt ()
 	; (holds-felt)
 	;each that something loose has knocked, (. shoves :felt), goes so
 	(defq mover (. (get :world loose) :mover))
-	(. holds :each (lambda (n (& & thing & lent))
+	(. holds :each (lambda (n hold)
+		(enum-bind +vessel_hold hold thing lent)
 		(and lent (. shoves :felt n mover thing) (cond
 			((< n (length vessels)) (shove-knocked n))
 			(:t (bind '(vel spin) (. shoves :going n))
@@ -2173,10 +2191,9 @@
 
 (defun parts-of (kind)
 	; (parts-of kind) -> (num ...)
-	;how many parts each section of a design is of, (tree-parts)
+	;how many parts each section of a design is of, (tree-shown)
 	(unless (elem-get kind_parts kind)
-		(bind '(& (& & & flat &ignore) &ignore) (first (elem-get moulds kind)))
-		(elem-set kind_parts kind (map (lambda ((& & & & & & & & & & shown &ignore)) (reduce (const +) shown 0)) flat)))
+		(elem-set kind_parts kind (tree-shown (elem-get (elem-get moulds kind) +mould_tree))))
 	(elem-get kind_parts kind))
 
 (defun shield-owed ()
@@ -2715,7 +2732,9 @@
 (defun shots-bend (dt seconds)
 	; (shots-bend dt seconds)
 	;the shots by the bomb that is out turned toward it, (. hole :bend), each
-	;as if it had come straight the way it now goes, and those in it gone
+	;as if it had come straight the way it now goes, and those in it gone.
+	;Every kind of shot has where it was fired from, its way and when
+	;first, as +show has
 	(defq bent (lambda (shots)
 		(filter (lambda (shot)
 				(bind '(from vel born &ignore) shot)
@@ -2723,7 +2742,7 @@
 				(cond
 					((not now))
 					((eql now :in) :nil)
-					(:t (elem-set shot 0 (nums-sub at (nums-scale now t))) (elem-set shot 1 now) :t)))
+					(:t (elem-set shot +show_from (nums-sub at (nums-scale now t))) (elem-set shot +show_vel now) :t)))
 			shots)))
 	(setq bolts (bent bolts) foe_bolts (bent foe_bolts) missiles (bent missiles)))
 
@@ -2778,9 +2797,10 @@
 	;no fighters yet but your own squadron, by where you start, the
 	;enemy's to come
 	(setq fighters (Fighters) craft_insts (list) flyby_next +double_0)
-	(each (lambda ((& & & count &ignore))
+	(each (lambda (flown)
+			(enum-bind +wing flown side count)
 			(defq wing (!))
-			(if (= (elem-get (elem-get +wings wing) +wing_side) +side_ours)
+			(if (= side +side_ours)
 				(times count (progn (bind (quote (at way up speed)) (craft-from wing)) (. fighters :launch wing at way up speed seconds_now)))))
 		+wings))
 
@@ -2841,7 +2861,7 @@
 					(:t)))
 			bolts)
 		foe_bolts (filter (lambda (shot)
-				(bind '(from vel born & colour side &ignore) shot)
+				(enum-bind +show shot from vel born colour side)
 				(defq t (- seconds born) clear_at (if side +double_0 +foe_clear) was (nums-add from (nums-scale vel (max clear_at (- t dt)))) to (nums-add from (nums-scale vel t)))
 				(cond
 					((>= t (if side +craft_bolt_life +foe_life)) :nil)
@@ -3042,18 +3062,18 @@
 		(enum-bind +design (elem-get *designs* (elem-get fleet_ships n)) mid reach)
 		(defq to (nums-sub (nums-add at (quat-vec3-rot turn mid)) eye) round (* reach +ship_round))
 		(cond
-			((or (lift-in? n) (notevery (# (> (nums-dot %0 to) (neg round))) sides)) (elem-set kept 1 :nil))
+			((or (lift-in? n) (notevery (# (> (nums-dot %0 to) (neg round))) sides)) (elem-set kept +ship_map_drawn :nil))
 			;a car going straight along the stalk takes its map with it
-			((and (second kept) (lift-of n) (ship-leaving? n) (not (find n wrecks_hit)))
-				(elem-set kept 0 (ship-lens n))
+			((and (elem-get kept +ship_map_drawn) (lift-of n) (ship-leaving? n) (not (find n wrecks_hit)))
+				(elem-set kept +ship_map_lens (ship-lens n))
 				(push wait n))
-			((or (not (second kept)) (ship-under-way? n) (< (- (vec-length to) round) +ship_near)) (push draw n))
+			((or (not (elem-get kept +ship_map_drawn)) (ship-under-way? n) (< (- (vec-length to) round) +ship_near)) (push draw n))
 			(:t (push wait n))))
 	(when (and far (nempty? wait))
 		(setq ship_turn (ifn (some (# (if (> %0 ship_turn) %0)) wait) (first wait)))
 		(push draw ship_turn))
 	(each (# (elem-set ship_maps %0 (list (ship-lens %0) :t))) draw)
-	(each (# (unless (first %0) (elem-set %0 0 (ship-lens (!))))) ship_maps)
+	(each (# (unless (elem-get %0 +ship_map_lens) (elem-set %0 +ship_map_lens (ship-lens (!))))) ship_maps)
 	draw)
 
 (defun sun-vals (texels size deep &optional close)
@@ -3147,7 +3167,7 @@
 	(defq draws (cond
 		(wreck (. wreck :hull_draws vals pvals pics files turret_files vessel_seen))
 		((vessel_seen (first box) (second box))
-			(list (map (# (list %0 vals pvals pics files)) (second (elem-get moulds (elem-get vessels n)))) '()))
+			(list (map (# (list %0 vals pvals pics files)) (elem-get (elem-get moulds (elem-get vessels n)) +mould_look)) '()))
 		(:t (list '() '()))))
 	(if (and loose (. (get :batches_from loose) :find n))
 		(map (const cat) draws (. loose :hull_draws (cat vvals (list (list 'model craft_model))) pvals pics files turret_files vessel_seen n))
@@ -3329,7 +3349,7 @@
 	(defq to (nums-sub (get :at hole) eye) far (max +double_1 (vec-length to)) way (nums-scale to (/ +double_1 far)) deep (+ far +hole_past)
 		wide (* +hole_bends +hole_ring (get :size hole)) lens (view-matrix (view-lens spread_x +spread_y +near deep) look eye)
 		vals (list (list 'whole_front (- far +hole_front)) (list 'whole_bent (- far +hole_behind))))
-	(cat (map (lambda ((mesh vvals & pics files)) (list mesh vvals vals pics (list (first files) +hole_front_file)))
+	(cat (map (lambda ((mesh vvals pvals pics files)) (list mesh vvals vals pics (list (first files) +hole_front_file)))
 			(sun-draws lens casters :nil
 				(sun-lens (nums-add eye (nums-scale way (* deep +double_1/2))) (nums-scale way +double_-1) (* +double_2 wide) deep :nil)))
 		(shots-mask lens eye way (/ wide far) shots)))
@@ -3389,7 +3409,7 @@
 		close_lens (sun-lens (nums-add eye (nums-scale forward (* +close_size +close_ahead))) sun_way
 			+close_size +close_deep +close_texels)
 		;and each ship's, its own, and what throws shade into them
-		ships_drawn (ship-maps view_sides (not (bits? frames 1))) ship_lenses (map (const first) ship_maps) parts (if (station?) (station-parts station_frame seconds (elem-get world +world_stalk)) '()) insts (station-insts)
+		ships_drawn (ship-maps view_sides (not (bits? frames 1))) ship_lenses (map (# (elem-get %0 +ship_map_lens)) ship_maps) parts (if (station?) (station-parts station_frame seconds (elem-get world +world_stalk)) '()) insts (station-insts)
 		casters (if gpu (sun-casters parts))
 		;the sight where the pointer is, when you aim, a way one long ahead
 		sight (and (nql mode :auto) stick

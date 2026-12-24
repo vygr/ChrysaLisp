@@ -35,6 +35,11 @@
 ;it is in
 (enums +home 0
 	(enum own in id path frame))
+;a section of the ring as it is met: its number in the ring's world, :nil
+;if hit, what is left of it then, its number among those gone, and its
+;model
+(enums +ring_section 0
+	(enum id gone model))
 
 ;module
 (env-push)
@@ -164,14 +169,14 @@
 		; (. hulls :ship_walls n k frame) -> ((shape (at turn)) ...)
 		;the hull of section k of vessel n, but for its extras, as walls in
 		;a frame, (:walls), none if it has been hit
-		(bind '(id & shapes) (elem-get (elem-get (get :skins this) n) k))
+		(enum-bind +skin (elem-get (elem-get (get :skins this) n) k) id shapes)
 		(if id (walls-in frame (list (list shapes (elem-get (elem-get (get :homes this) n) +home_frame)))) '()))
 
 	(defmethod :ring_walls (k frame)
 		; (. hulls :ring_walls k frame) -> ((shape (at turn)) ...)
 		;section k of the ring as walls in a frame in the ring's not turned,
 		;(:walls), none if it has been hit
-		(if (first (elem-get (get :sections this) k))
+		(if (elem-get (elem-get (get :sections this) k) +ring_section_id)
 			(walls-in frame (list (list (get :section_shapes this) (list (const (doubles +double_0 +double_0 +double_0))
 				(quat-axis-angle +station_z (* +double_2pi (/ (n2d k) (n2d +ring_sections))))))))
 			'()))
@@ -186,14 +191,14 @@
 			(bind '(& out &rest path) got)
 			(defq in (str (most path)) id (last path))
 			(if (eql in (str (list (get :station_id this) (get :ring_id this))))
-				(if (defq k (some (# (if (eql (first %0) id) (!))) (get :sections this))) (list -1 k out))
+				(if (defq k (some (# (if (eql (elem-get %0 +ring_section_id) id) (!))) (get :sections this))) (list -1 k out))
 				(if (defq n (some (# (if (eql (elem-get %0 +home_path) in) (!))) (get :homes this)))
-					(list n (some (# (if (eql (first %0) id) (!))) (elem-get (get :skins this) n)) out)))))
+					(list n (some (# (if (eql (elem-get %0 +skin_id) id) (!))) (elem-get (get :skins this) n)) out)))))
 
 	(defmethod :moved (n place)
 		; (. hulls :moved n place) -> hulls
 		;vessel n where it is now, (at turn), in the station's frame
-		(bind '(& in id &ignore) (defq home (elem-get (get :homes this) n)))
+		(enum-bind +home (defq home (elem-get (get :homes this) n)) in id)
 		(elem-set home +home_frame (defq frame (vessel-frame place)))
 		(. in :place id (frame-model frame))
 		;the station's bound too, if it is of it
@@ -203,29 +208,29 @@
 	(defmethod :hit (k)
 		; (. hulls :hit k) -> hulls
 		;section k of the ring met no more, but as what was, (:shell)
-		(bind '(id & model) (defq section (elem-get (get :sections this) k)))
+		(enum-bind +ring_section (defq section (elem-get (get :sections this) k)) id model)
 		(. (get :ring this) :drop id)
-		(elem-set section 0 :nil)
-		(elem-set section 1 (. (get :gone this) :put (get :section this) model))
+		(elem-set section +ring_section_id :nil)
+		(elem-set section +ring_section_gone (. (get :gone this) :put (get :section this) model))
 		this)
 
 	(defmethod :hit_ship (n k)
 		; (. hulls :hit_ship n k) -> hulls
 		;section k of vessel n met no more: what is left of it is its
 		;wreck's, ./hull_wreck.inc
-		(defq skin (elem-get (elem-get (get :skins this) n) k) id (first skin))
+		(defq skin (elem-get (elem-get (get :skins this) n) k) id (elem-get skin +skin_id))
 		(when id
-			(bind '(own in home &ignore) (elem-get (get :homes this) n))
-			(. own :drop id)
-			(. in :refit home)
-			(elem-set skin 0 :nil))
+			(defq home (elem-get (get :homes this) n))
+			(. (elem-get home +home_own) :drop id)
+			(. (elem-get home +home_in) :refit (elem-get home +home_id))
+			(elem-set skin +skin_id :nil))
 		this)
 
 	(defmethod :whole_ship (n)
 		; (. hulls :whole_ship n) -> hulls
 		;every section of vessel n that was hit there again
-		(bind '(own in id &ignore) (elem-get (get :homes this) n))
-		(each (# (unless (first %0) (elem-set %0 0 (. own :put (second %0) (station-turned +hulls_frame +double_0))))) (elem-get (get :skins this) n))
+		(enum-bind +home (elem-get (get :homes this) n) own in id)
+		(each (# (unless (elem-get %0 +skin_id) (elem-set %0 +skin_id (. own :put (elem-get %0 +skin_hull) (station-turned +hulls_frame +double_0))))) (elem-get (get :skins this) n))
 		(. in :refit id)
 		this)
 
@@ -234,11 +239,11 @@
 		;every section of the ring that was hit there again, and of each vessel
 		(times (length (get :skins this)) (. this :whole_ship (!)))
 		(each (lambda (section)
-				(bind '(id was model) section)
-				(when was
-					(. (get :gone this) :drop was)
-					(elem-set section 0 (. (get :ring this) :put (get :section this) model))
-					(elem-set section 1 :nil)))
+				(enum-bind +ring_section section gone model)
+				(when gone
+					(. (get :gone this) :drop gone)
+					(elem-set section +ring_section_id (. (get :ring this) :put (get :section this) model))
+					(elem-set section +ring_section_gone :nil)))
 			(get :sections this))
 		this)
 

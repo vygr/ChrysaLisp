@@ -174,7 +174,7 @@
 	;(at turn), which it goes by, (. lift :place)
 	(bind '(x y z) frame)
 	(cat (slice (corvette-berths frame) 0 (first fleet))
-		(map (lambda ((& px py pz angle))
+		(map (lambda ((kind px py pz angle))
 				(defq a (* (n2d angle) (const (/ +double_pi (n2d 180)))))
 				(list (reduce (const nums-add) (map (const nums-scale) frame (map (const n2d) (list px py pz))))
 					(quat-frame (nums-add (nums-scale x (cos a)) (nums-scale y (sin a))) z)))

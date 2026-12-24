@@ -19,6 +19,15 @@
 (enums +built_sec +built_size
 	(enum bys))
 
+;a tree made flat, (wreck-tree), as it is sent, (:build): the keys of
+;its leaves' shapes, their names, the sheets of them an app adds, its
+;masses, and the names of their sections; and each of those masses, what
+;is seen of it far off on its end
+(enums +wreck_tree 0
+	(enum keys names sheets masses snames))
+(enums +wreck_mass 0
+	(enum bufs hidden secs slots lohi boxes lkeys lplaces cut runs shown rows rboxes))
+
 ;of a tree sent, a section's numbers: its name + 1, 0 where there is
 ;none, where its slots start and how many numbers, its first leaf and
 ;how many; and a box, lo then hi

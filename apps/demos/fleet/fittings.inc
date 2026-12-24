@@ -313,9 +313,9 @@
 	(cond
 		((/= col (/ nj 2)) (fit-bay rooms seed j i col ni nj lo hi id))
 		((= i 1)
-			(bind '(wide & deep) (. *fit_sizes* :find :ladder))
+			(bind '(wide high deep) (. *fit_sizes* :find :ladder))
 			(defq mid (nums-scale (nums-add lo hi) +double_1/2) half (doubles (* wide +double_1/2) +double_0 (* deep +double_1/2)))
-			(bind '(x & z) mid)
+			(bind '(x y z) mid)
 			(list (fit-plate :fitting :ladder (nums-sub (doubles x (second lo) z) half) (nums-add (doubles x (second hi) z) half) id)))
 		('())))
 

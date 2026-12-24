@@ -105,7 +105,7 @@
 	; (craft-parts kind) -> (part ...)
 	;the parts of a kind of craft, +part_of
 	(map (lambda ((key x y z roll yaw scale))
-			(bind '(& size root &ignore) (some (# (if (eql (first %0) key) %0)) +craft_shapes))
+			(bind '(name size root solids) (some (# (if (eql (first %0) key) %0)) +craft_shapes))
 			(defq scale (n2d scale) degree (const (/ +double_pi (n2d 180))) metres (lambda (v) (apply (const doubles) (map (const n2d) v)))
 				turn (quat-mul (quat-axis-angle +station_y (* (n2d yaw) degree)) (quat-axis-angle +station_x (* (n2d roll) degree))))
 			(list key (nums-sub (metres (list x y z)) (quat-vec3-rot turn (nums-scale (metres root) scale))) turn (nums-scale (metres size) scale)))

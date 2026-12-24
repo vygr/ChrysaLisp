@@ -370,6 +370,11 @@ So:
 	Chris's point: a macro does what a compiler would, and each use has
 	the best of it. Measure, then make the macro choose.
 
+*	The `(enums)` of a record a method answers with go before the module's
+	`(env-push)`, with those an app reads: inside it the app does not see
+	them, and neither `check` nor the module's own tests say so, only the
+	app as it loads. Run the app.
+
 *	An `(enum-bind)` that names a record's last field may take a list of
 	just that many and no more, as it has no `&ignore` then. A list that
 	may be longer than its enum, a file's record that another kind goes

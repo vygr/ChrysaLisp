@@ -106,7 +106,7 @@
 	;reaching so far ahead of it, so round and its margin, and across the
 	;axle where each gun's line is
 	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns)
-	(bind '(& high back) (battery-axle type))
+	(bind '(across high back) (battery-axle type))
 	(defq line (- (battery-out type) (* +cradle_wide gun +double_1/2)))
 	(list (neg back) (+ high (* +tub_high scale)) (* (+ +cradle_ahead +emitter_long) gun) (+ (* +lens_radius gun) +clear_margin)
 		(if (= guns 2) (list (neg line) line) (list +double_0))))
@@ -161,8 +161,8 @@
 		host)
 	(each (lambda ((top p0 p1 p2))
 			(defq ps (map (# (quat-vec3-rot turn (nums-sub %0 at))) (list p0 p1 p2))
-				yaws (map (lambda ((x & z)) (atan2 (neg x) (neg z))) ps)
-				rounds (map (lambda ((x & z)) (sqrt (+ (* x x) (* z z)))) ps)
+				yaws (map (lambda ((x y z)) (atan2 (neg x) (neg z))) ps)
+				rounds (map (lambda ((x y z)) (sqrt (+ (* x x) (* z z)))) ps)
 				y0 (first yaws) offs (map (# (rig-slew y0 %0 +double_pi)) yaws)
 				lo (reduce (const min) offs) hi (reduce (const max) offs) near (reduce (const min) rounds))
 			;the ways round it is across a gun's line: all of them if it is
@@ -177,8 +177,8 @@
 			(if (= k k1) (setq k0 k1))
 			(times (- k1 k0)
 				(defq k (+ k0 (!)) a (* (n2d k) +yaw_way) sn (sin a) cs (cos a) way (num-wrap k +yaw_ways)
-					fs (map (lambda ((x & z)) (- (neg (* x sn)) (* z cs))) ps)
-					ss (map (lambda ((x & z)) (- (* x cs) (* z sn))) ps)
+					fs (map (lambda ((x y z)) (- (neg (* x sn)) (* z cs))) ps)
+					ss (map (lambda ((x y z)) (- (* x cs) (* z sn))) ps)
 					hs (map (const second) ps))
 				(each (lambda (line)
 						;its corners between the planes
@@ -335,8 +335,8 @@
 	; (battery-muzzles b host_at host_turn) -> ((at way) ...)
 	;where each of a battery's guns' muzzles is now in the world, its host
 	;there and turned so, and the way its guns look
-	(bind '(& reach & lines) (rest (battery-sweep (elem-get b +battery_type))))
-	(bind '(& guns_at guns_turn) (battery-pose b))
+	(bind '(ahead high reach radius lines) (battery-sweep (elem-get b +battery_type)))
+	(bind '(house guns_at guns_turn) (battery-pose b))
 	(defq turned (quat-mul host_turn guns_turn) from (nums-add host_at (quat-vec3-rot host_turn guns_at))
 		way (quat-vec3-rot turned (const (doubles +double_0 +double_0 +double_-1))))
 	(map (lambda (line) (list (nums-add from (quat-vec3-rot turned (doubles line +double_0 (neg reach)))) way)) lines))

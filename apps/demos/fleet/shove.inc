@@ -20,9 +20,17 @@
 (import "lib/physics/collide.inc")
 (import "apps/demos/fleet/frame.inc")
 
+;two that met, (:meet): their keys, where, and how fast they closed there
+(enums +met 0
+	(enum key_a key_b at closing))
+
 ;module
 (env-push)
 
+;two that were in each other as one was made: their keys, and for how long
+;yet they are let out, seconds
+(enums +let_out 0
+	(enum key_a key_b left))
 (enums +big 0
 	;its middle in the frame its boxes are in, and in the world, its turn,
 	;how it goes and turns, a way as long as how fast; one over its mass and
@@ -307,7 +315,7 @@
 		;and how fast they closed there, each two but once, the hardest. dt
 		;since the last, for how long one cut off is yet let out
 		(defq collide (get :collide this) owners (get :owners collide) inside (get :inside this) still_in (list) met (list))
-		(each (# (elem-set %0 2 (- (last %0) dt))) inside)
+		(each (# (elem-set %0 +let_out_left (- (elem-get %0 +let_out_left) dt))) inside)
 		(each (lambda ((body_a body_b &ignore))
 				(defq key_a (elem-get owners body_a) key_b (elem-get owners body_b) big_a (. this :find key_a) big_b (. this :find key_b)
 					in (some (# (and (> (last %0) +double_0) (or (and (= key_a (first %0)) (= key_b (second %0))) (and (= key_b (first %0)) (= key_a (second %0)))) %0)) inside))
@@ -328,7 +336,7 @@
 									(shove-knock big_a arm_a (nums-scale knock +double_-1))
 									(shove-knock big_b arm_b knock)
 									(if (defq was (some (# (and (= key_a (first %0)) (= key_b (second %0)) %0)) met))
-										(when (< parting (neg (last was))) (elem-set was 2 at) (elem-set was 3 (neg parting)))
+										(when (< parting (neg (elem-get was +met_closing))) (elem-set was +met_at at) (elem-set was +met_closing (neg parting)))
 										(push met (list key_a key_b at (max +double_0 (neg parting)))))))
 							touch))))
 			(. (. collide :refile) :pairs))
