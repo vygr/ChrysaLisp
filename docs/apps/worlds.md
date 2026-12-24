@@ -2,8 +2,8 @@
 
 `Worlds`, in the demos, is a ball in a wooden box. Tilt the box, roll the
 ball through the maze to the hole, and drop to the next level. A stack is ten
-levels. As the ball falls the next level is seen, all of it, and then the view
-goes back to the ball.
+levels. As the ball falls the next level is seen, all of it, then all of its
+other world, and then the view goes back to the ball.
 
 For a new player, experience 0, the first level is a wooden box and no more.
 Any other may be the steel drawer of a tool chest, worn and gone to rust, and
@@ -82,6 +82,7 @@ two are the same.
 
 | Pad | |
 |---|---|
+| a ring with a dot | where the ball began, no more |
 | arrows | with them a kick, against them a crawl. One before a pit throws you over it, in its own world |
 | lightning | speed: click, and a run at a pit leaps it |
 | a weight | click, and it is on till you roll through a cracked wall |

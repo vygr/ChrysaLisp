@@ -64,9 +64,10 @@
 	;how far down a weak wall goes as it is broken
 	+look_hundred (n2d 100)
 	*look_unit* (list (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))
-	;the colours of what is on a level, by its +trick, and of its jumps
+	;the colours of what is on a level, by its +trick, the first where the
+	;ball began, and of its jumps
 	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
-		(0 0 0) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80)))
+		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80)))
 	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(20 85 100) (100 85 35) (85 40 100) (35 100 70) (100 60 85) (60 65 100)))
 	;the gates', by their number, a key as its gate; the sign a gate is drawn
@@ -196,6 +197,11 @@
 		(get :gates try))
 	;what is on the floor, in its own world, dim if it is asleep, or a key
 	;whose gate is open, or a help that has been had
+	;where the ball began, in both
+	(bind '(x & z) (roll-at w (elem-get board +board_start)))
+	(look-add +look_puck (look-model x y z +look_thing (* +look_thick +double_1/2))
+		(cat (list (list 'cover cover) (list 'sign +double_0) (list 'colour (first *look_colours*)) (list 'turn +double_0) (list 'bright (const (n2d 0.6))) (list 'seconds seconds)) lit_in)
+		*look_thing_files* things)
 	(defq asleep (get :spared try) open (elem-get (get :play try) +play_open))
 	(each (lambda (item jump)
 			(enum-bind +item item trick cell world way uses to there)

@@ -71,9 +71,10 @@
 	;how far the box leans for a full tilt, and how fast the tilt follows
 	;the keys, and what is seen of the bot's
 	+lean_far (n2d 0.17) +lean_ease (n2d 7)
-	;how long each act is, seconds, how far down the next level is, and what
+	;how long each act is, seconds, of the look over a level how long all of
+	;it is seen, and from when to when its other world, how far down the next level is, and what
 	;of a jump the world changes in
-	+look_long (n2d 2.6) +look_whole (n2d 1.1) +jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.5) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
+	+look_long (n2d 4.7) +look_whole (n2d 3.2) +look_other (n2d 0.9) +look_back (n2d 2.5) +look_fade (n2d 0.6) +jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.5) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
 	+jump_turn (n2d 0.4) +jump_gone (n2d 0.45) +jump_back (n2d 0.55)
 	;a fall: how long the ball takes to settle to the middle of the hole, when
 	;it begins to go down, and how it gathers speed, and how high it bounces
@@ -322,7 +323,12 @@
 	(setq resume '() resume_helped :nil)
 	(try-begin (unless resumed (elem-get (elem-get (elem-get level +level_made) +made_solved) +solved_route)))
 	(act-set +act_look)
-	(if played (setq act_for +look_whole))
+	;the light world of it has been seen by one who dropped to it, and there
+	;is no other to see where the two are the same
+	(setq act_for (cond
+		((elem-get level +level_alike) (if played +look_whole +look_back))
+		(played +look_other)
+		(+double_0)))
 	(config-save))
 
 (defun level-ask (i start)
@@ -645,7 +651,10 @@
 		(setq lean_x (* lean_x k) lean_z (* lean_z k)))
 	;the look of the world the player is in, in the middle of a jump
 	(unless (or (= act +act_drop) (and (= act +act_jump) (< act_for +jump_turn)))
-		(fade-to (world-look) +fade_long))
+		(if (and (= act +act_look) (<= +look_other act_for +look_back) (not (elem-get level +level_alike)))
+			;all of the other world too, before it is played
+			(fade-to (- +double_1 (world-look)) +look_fade)
+			(fade-to (world-look) +fade_long)))
 	(setq phase (min +double_1 (+ phase (/ dt fade_long)))))
 
 (defun ball-fallen (far)

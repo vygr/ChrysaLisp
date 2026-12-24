@@ -138,6 +138,8 @@
 		(assert-true (cat name ", none in one world")
 			(every (# (eql (ws-steps (first %0) :nil +seek_alone) "-")) (if (= grade 0) (rest stack) stack)))
 		(assert-true (cat name ", no short way to a hole") (every (# (>= (route-rolls (first (second %0))) (make-least (board-plan grade (!))))) stack))
+		(assert-true (cat name ", each way over as much of its board as is asked")
+			(every (# (>= (route-cover (first %0) (first (second %0))) (elem-get (board-plan grade (!)) +plan_cover))) stack))
 		(assert-true (cat name ", nowhere stuck where none may be")
 			(every (# (or (elem-get (board-plan grade (!)) +plan_stuck) (= 0 (elem-get (elem-get %0 +made_solved) +solved_stuck)))) stack))
 		(assert-true (cat name ", all of a size, each start the hole before")
