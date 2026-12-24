@@ -35,15 +35,20 @@
 	;-1 from a child that could not reach the pixels
 	(int drawn))
 
+;the bubbles, (scene-make), each field an array with an element for
+;every bubble: where it starts and its velocity, its radius, its colour;
+;then the box, twice it and four times it, how far back the eye is, the
+;middle of the screen, and 1
+(enums +bubbles 0
+	(enum px py pz vx vy vz rad cr cg cb box box2 box4 eye hsw hsh one))
+
 (defun scene-fill (count val)
 	;an array of that many of a value
 	(fill (fixeds) count val))
 
 (defun scene-make (seed count)
 	; (scene-make seed count) -> scene
-	;the bubbles, from a seed, the same on every node. Each of these is an
-	;array with an element for every bubble
-	;(px py pz vx vy vz rad cr cg cb box box2 box4 eye hsw hsh one)
+	;the bubbles, a +bubbles, from a seed, the same on every node
 	(defq state seed palette '((0.0 1.0 1.0) (1.0 1.0 0.0) (1.0 0.0 1.0)
 			(1.0 0.0 0.0) (0.0 1.0 0.0) (0.0 0.0 1.0)))
 	(defun rnd (range)
@@ -87,7 +92,7 @@
 	; (scene-frame scene time light_x light_y) -> (sx sy sr hx hy z)
 	;every bubble as it is on the screen at a time, an array each. Where
 	;it is, how big, where its highlight is, and how far away
-	(bind '(px py pz vx vy vz rad cr cg cb box box2 box4 eye hsw hsh one) scene)
+	(enum-bind +bubbles scene px py pz vx vy vz rad box box2 box4 eye hsw hsh)
 	(defq time (n2q time)
 		x (scene-bounce px vx time box box2 box4)
 		y (scene-bounce py vy time box box2 box4)
@@ -121,7 +126,7 @@
 	;reach the rows are found, sorted far to near, and drawn, and the clip
 	;of the canvas cuts them to the rows.
 	(bind '(sx sy sr hx hy z) (scene-frame scene time light_x light_y))
-	(bind '(& & & & & & & cr cg cb &ignore) scene)
+	(enum-bind +bubbles scene cr cg cb)
 	(defq fy (n2q y) fy1 (n2q y1) near (list))
 	;the broad phase, the one loop over every bubble there is. A highlight
 	;sits on the edge of its bubble and so reaches a little past it

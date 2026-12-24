@@ -334,7 +334,7 @@
 	; (near-land ahead aside up) -> (x y z)
 	;a place by the flight, so far along its way and to its right, and so
 	;far over the land there: low, for its light to fall on the land
-	(bind '(x & z) (near-flight ahead aside +double_0))
+	(bind '(x y z) (near-flight ahead aside +double_0))
 	(list x (+ (land-at x z) up) z))
 
 (defun swoop-goal (craft t)
@@ -372,10 +372,10 @@
 	(list px pz fx fz))
 
 (defun stop-place ()
-	; (stop-place) -> :nil | (x y z)
-	;where a craft stops to use its beam: in front of the eye as the snatch
-	;ends, over land, cows do not live in water, but now and then over the
-	;water, manatees do; and high enough to be seen over the land between,
+	; (stop-place) -> :nil | (x y z wet)
+	;where a craft stops to use its beam, and is it over water: in front of
+	;the eye as the snatch ends, over land, cows do not live in water, but
+	;now and then over the water, manatees do; and high enough to be seen over the land between,
 	;a hill in the way along the valleys, its beam the longer. As far ahead
 	;as is seen well from how high the eye is over the land: low along the
 	;valleys near, up to twice as far from the eight's height, so it is not
@@ -470,7 +470,7 @@
 	(def nav :turn_most (get :turn_most craft) :turn (quat-frame (doubles hx +double_0 hz) +craft_up))
 	(nav-turn-to nav (quat-frame (doubles (/ dx d) +double_0 (/ dz d)) +craft_up) dt)
 	;its way level, and how fast it turns about up, to the left more
-	(bind '(wx & wz) (get :way nav))
+	(bind '(wx wy wz) (get :way nav))
 	(defq wl (+ (sqrt (+ (* wx wx) (* wz wz))) +d_least) nx (/ wx wl) nz (/ wz wl)
 		turn (second (get :spin nav))
 		pace (case phase
@@ -501,7 +501,7 @@
 			;as the flight comes on; the others keep station ahead
 			;with no land in front for it, no snatch this time
 			(if (and (get :beam craft) (defq stop (stop-place)))
-				(def craft :phase :stopping :stop (slice stop 0 3) :wet (elem-get stop 3))
+				(def craft :phase :stopping :stop (most stop) :wet (last stop))
 				(def craft :phase :pace :beam :nil))))
 		(:pace (if (> now (get :until craft)) (def craft :phase :pass)))
 		(:pass (if (< (+ (* rx fx) (* rz fz)) +double_-10) (def craft :phase :out)))
@@ -622,7 +622,7 @@
 	; (fleet-fly dt)
 	;each craft that is about flies by its kind; one gone comes again when
 	;its time is up, if there are not already as many about as may be
-	(defq now (pii-time) about (reduce (lambda (n c) (if (get :live c) (inc n) n)) crafts 0))
+	(defq now (pii-time) about (reduce (# (if (get :live %1) (inc %0) %0)) crafts 0))
 	(each (lambda (craft)
 			(cond
 				((get :live craft)
@@ -664,11 +664,11 @@
 		(push out (list cn (doubles +double_0 +double_0 +double_0 +double_0)) (list ln (rgb 0 0 0)))
 		(++ i))
 	;the pool of the brightest beam on, where its column meets the land
-	(defq pool (doubles +double_0 +double_0 +double_0 +double_0))
+	(defq pool (doubles +double_0 +double_0 +double_0 +double_0) brightest +double_0)
 	(each (lambda (craft)
-			(when (and (get :live craft) (> (defq power (ifn (get :beam_power craft) +double_0)) (elem-get pool 3)))
-				(bind '(x & z) (get :at craft))
-				(setq pool (doubles x z (* (get :size craft) +pool_size) power))))
+			(when (and (get :live craft) (> (defq power (ifn (get :beam_power craft) +double_0)) brightest))
+				(bind '(x y z) (get :at craft))
+				(setq brightest power pool (doubles x z (* (get :size craft) +pool_size) power))))
 		crafts)
 	(push out (list 'beam pool)))
 

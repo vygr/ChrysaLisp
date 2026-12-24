@@ -25,8 +25,7 @@
 	;closed, (config-save)
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "opcodes.tre"))
 
-; Bouncer Particle: (model pos_v vel_v angle omega scale scale_phase squash_x squash_y)
-; the model is the number of its opcode, see (opcode-model)
+; Bouncer Particle: a +bounce, scene.inc
 (defun create-bouncer (op_sym x y vx vy &optional scale)
 	(defq index (if (num? op_sym) op_sym (opcode-index op_sym))
 		ang (* (n2q (random 628)) 0.01)
@@ -79,15 +78,20 @@
 	(while (< (length bouncers) want) (push bouncers (random-bouncer)))
 	(if (> (length bouncers) want) (setq bouncers (slice bouncers 0 want))))
 
+(defun opcode-morph (b)
+	; (opcode-morph b)
+	;a bouncer that hits a wall is another opcode from then, half the time
+	(if (= (random 2) 0) (elem-set b +bounce_model (random +opcode_count))))
+
 (defun update-physics ()
 	(++ global_tick 0.02)
 	(each (lambda (b)
-			(bind '(model pos vel angle omega scale phase sq_x sq_y) b)
+			(enum-bind +bounce b model at vel angle rate scale phase sq_x sq_y)
 			(bind '(name core_paths outline_paths glow_paths col_outline col_core col_glow hw hh) (opcode-model model))
 
 			; Update position, rotation, and phase
-			(vec-add pos vel pos)
-			(setq angle (+ angle omega))
+			(vec-add at vel at)
+			(setq angle (+ angle rate))
 			(setq phase (+ phase 0.045))
 
 			; Relax squash and stretch smoothly back to 1.0
@@ -99,7 +103,7 @@
 				ext_x (* scale (+ (* hw ca) (* hh sa)))
 				ext_y (* scale (+ (* hw sa) (* hh ca))))
 
-			(bind '(x y) pos)
+			(bind '(x y) at)
 			(bind '(vx vy) vel)
 
 			; Smooth wall reflection with occasional opcode morph on bounce
@@ -108,42 +112,38 @@
 				(setq vx (abs vx)
 					x ext_x
 					sq_x 0.75 sq_y 1.25)
-				(when (= 0 (random 2))
-					(elem-set b 0 (random +opcode_count))))
+				(opcode-morph b))
 
 			; Right wall
 			(when (and (> x (- f_width ext_x)) (> vx 0.0))
 				(setq vx (neg (abs vx))
 					x (- f_width ext_x)
 					sq_x 0.75 sq_y 1.25)
-				(when (= 0 (random 2))
-					(elem-set b 0 (random +opcode_count))))
+				(opcode-morph b))
 
 			; Top wall
 			(when (and (< y ext_y) (< vy 0.0))
 				(setq vy (abs vy)
 					y ext_y
 					sq_x 1.25 sq_y 0.75)
-				(when (= 0 (random 2))
-					(elem-set b 0 (random +opcode_count))))
+				(opcode-morph b))
 
 			; Bottom wall
 			(when (and (> y (- f_height ext_y)) (> vy 0.0))
 				(setq vy (neg (abs vy))
 					y (- f_height ext_y)
 					sq_x 1.25 sq_y 0.75)
-				(when (= 0 (random 2))
-					(elem-set b 0 (random +opcode_count))))
+				(opcode-morph b))
 
 			; Write back updated values
-			(elem-set pos +vec2_x x)
-			(elem-set pos +vec2_y y)
+			(elem-set at +vec2_x x)
+			(elem-set at +vec2_y y)
 			(elem-set vel +vec2_x vx)
 			(elem-set vel +vec2_y vy)
-			(elem-set b 3 angle)
-			(elem-set b 6 phase)
-			(elem-set b 7 sq_x)
-			(elem-set b 8 sq_y)) bouncers))
+			(elem-set b +bounce_angle angle)
+			(elem-set b +bounce_phase phase)
+			(elem-set b +bounce_sq_x sq_x)
+			(elem-set b +bounce_sq_y sq_y)) bouncers))
 
 (defun frame-done (how)
 	;the frame is whole and shown, say how long it took

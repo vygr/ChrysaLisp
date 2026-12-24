@@ -222,7 +222,7 @@
 
 (defun argb (rgb)
 	; (argb rgb) -> argb
-	(+ 0xff000000 (reduce (lambda (a c) (+ (<< a 8) (n2i (* c +channel_most)))) rgb 0)))
+	(+ 0xff000000 (reduce (# (+ (<< %0 8) (n2i (* %1 +channel_most)))) rgb 0)))
 
 (defun blend (a b ka kb)
 	; (blend a b ka kb) -> doubles
@@ -348,13 +348,13 @@
 					'(-1 0 1))))
 		'() 0 (* n n))
 	(defq far_row (* n (dec n)) goal far_row)
-	(each! (lambda (p) (if (< (second p) (second (graph-place g goal))) (setq goal (+ far_row (!)))))
+	(each! (# (if (< (second %0) (second (graph-place g goal))) (setq goal (+ far_row (!)))))
 		(list (slice (first g) far_row -1)))
 	(defq nodes (graph-route g half goal (lambda (g a b)
 			(* (vec-dist (graph-place g a) (graph-place g b))
 				(+ +double_1 (/ (- (second (graph-place g b)) low) +route_rise))))))
 	(nav-path-smooth (nav-path-resample
-		(map (lambda (p) (doubles (first p) +double_0 (third p))) (cat (list (doubles px +double_0 pz)) (graph-places g (rest nodes))))
+		(map (# (doubles (first %0) +double_0 (third %0))) (cat (list (doubles px +double_0 pz)) (graph-places g (rest nodes))))
 		+double_10) 2))
 
 (defun path-steer (dt)
@@ -370,7 +370,7 @@
 	(defq aim (nav-aim-follow path_nav dt) to (nums-sub aim (get :at path_nav)))
 	(elem-set to 1 +double_0)
 	(nav-turn-to path_nav (quat-frame (vec-unit to +nav_up) +valley_up) dt)
-	(bind '(wx & wz) (get :way path_nav))
+	(bind '(wx wy wz) (get :way path_nav))
 	(defq wl (sqrt (+ (* wx wx) (* wz wz))) nx (/ wx wl) nz (/ wz wl))
 	(setq turning (second (get :spin path_nav)) way (doubles nx nz)
 		place (doubles (+ px (* nx +speed dt)) (+ pz (* nz +speed dt))))

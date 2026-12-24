@@ -11,6 +11,12 @@
 (enums +select 0
 	(enum main timer))
 
+;an input of the shader with a slider: its name, its type, its range, its
+;slider, the label its value is shown on, and its default, as it is and
+;as a place of the slider
+(enums +control 0
+	(enum name type lo hi slider label val init))
+
 (defq +width 640 +height 480 +scale 1 +line_batch 8 +steps 1000
 	;the pixels of the canvas are in shared memory if the host has it
 	shared_pixmap (pixmap-shared +width +height 0)
@@ -50,9 +56,10 @@
 ;a second, of (pii-time)
 (defq +second (n2d 1000000))
 
-(defun control-value ((name type lo hi slider label val init))
+(defun control-value (control)
 	;the value of the input, from where its slider is, and the
 	;default to the last digit until the slider is moved
+	(enum-bind +control control type lo hi slider val init)
 	(defq v (get :value slider))
 	(cond
 		((eql type :int) (+ lo v))
@@ -94,7 +101,7 @@
 			(list 'time (/ (n2d (- now start_time)) +second))
 			(list 'resolution (list +width +height))))
 	(each (lambda (control)
-			(bind '(name type lo hi slider label &ignore) control)
+			(enum-bind +control control name type label)
 			(defq val (control-value control))
 			(push vals (list name val))
 			(. label :set_text (control-text type val))) controls)
@@ -133,14 +140,14 @@
 	;longer has is passed over
 	(each (lambda ((name value))
 			(when (defq control (some (# (if (eql (str (first %0)) name) %0)) controls))
-				(defq slider (elem-get control 4))
+				(defq slider (elem-get control +control_slider))
 				(set slider :value (max 0 (min (get :maximum slider) value)))))
 		(. *config* :find :sliders)))
 
 (defun config-save ()
 	;where each slider is, by its input's name, and CPU or GPU
 	(scatter *config* :gpu (= (. *mode* :get_selected) 1)
-		:sliders (map (# (list (str (first %0)) (get :value (elem-get %0 4)))) controls))
+		:sliders (map (# (list (str (first %0)) (get :value (elem-get %0 +control_slider)))) controls))
 	(with-write-lock +config_file
 		(tree-save (file-stream +config_file +file_open_write) *config*)))
 

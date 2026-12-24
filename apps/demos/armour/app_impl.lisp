@@ -1056,7 +1056,7 @@
 (defun day-now (seconds)
 	; (day-now seconds)
 	;the day as it is, so many seconds on from where it started, slowed
-	(bind '(s m l h a d & n) (day-state (. day :tick seconds)))
+	(bind '(s m l h a d sh n) (day-state (. day :tick seconds)))
 	(setq sun_at s moon_way m sun l haze h above a daylight d night n))
 
 (defun near-hole ()

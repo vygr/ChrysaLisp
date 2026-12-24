@@ -23,6 +23,13 @@
 	;-1 from a child that could not reach the pixels
 	(int drawn))
 
+;an opcode as the app moves it: the number of its model, (opcode-model),
+;where it is and its velocity, each a Vec2-q, how far round it is and how
+;fast it goes round, how big, how far on it is in its swell, and how
+;squashed each way
+(enums +bounce 0
+	(enum model at vel angle rate scale phase sq_x sq_y))
+
 ;an opcode as it is for one frame, the numbers are fixeds
 (structure +bouncer 0
 	(long model x y angle scale phase sq_x sq_y))
@@ -115,11 +122,11 @@
 
 (defun scene-pack (bouncers)
 	; (scene-pack bouncers) -> str
-	;where every opcode is, to go out with a slice. A bouncer is
-	;(model pos vel angle omega scale phase sq_x sq_y)
-	(apply (const cat) (cat (list "") (map (lambda ((model pos vel angle omega scale phase sq_x sq_y))
+	;where every opcode is, each a +bounce, to go out with a slice
+	(apply (const cat) (cat (list "") (map (lambda (bouncer)
+					(enum-bind +bounce bouncer model at angle scale phase sq_x sq_y)
 					(apply (const cat) (map (# (char (n2i (* %0 65536.0)) +long_size))
-							(list (/ (n2q model) 65536.0) (first pos) (second pos) angle scale phase sq_x sq_y))))
+							(list (/ (n2q model) 65536.0) (first at) (second at) angle scale phase sq_x sq_y))))
 				bouncers))))
 
 (defun scene-draw (canvas packed y y1)
