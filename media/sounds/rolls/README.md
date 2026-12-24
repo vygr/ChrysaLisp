@@ -14,9 +14,13 @@
 	of 24 joints gone over, not quite evenly.
 
 *	`tile.wav`, `joint.wav`: and on glazed tiles, for Worlds' kitchen, made so
-	too: a thin smooth sound with no joints in it, and one joint gone over, a
-	light tick of four pitches up to 5200 a second, that Worlds plays as the
-	ball comes to each.
+	too: over three hundred small taps a second, no two as hard, each ringing
+	as a tile does, and one joint gone over, a light tick of four pitches up
+	to 5200 a second, that Worlds plays as the ball comes to each. It was
+	smooth noise before, and was heard as wind.
+
+*	`sand.wav`: and on dry sand, for Worlds' beach, made so too: grains in 34
+	small slides, each a tiny dull tap, with a soft low pat under each.
 
 *	`flags.wav`: and on worn flags of stone, for Worlds' ring of stones, made
 	so too, three seconds with no seam: a low grumble that comes and goes,

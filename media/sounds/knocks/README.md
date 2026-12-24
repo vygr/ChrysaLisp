@@ -15,6 +15,9 @@ recording: all were made for this tree, and are as free as the rest of it.
 *	`granite.wav`: a standing stone, made as those were, five pitches from 118
 	to 3900, dull and heavy, gone in a thirtieth of a second.
 
+*	`sand.wav`: a wall of wet sand: a dull pat with no ring to it, and some of
+	it running down after.
+
 *	`leaves.wav`: into a hedge, noise about 3300 and 6200 a second that
 	flutters as it dies, seven twigs in it, and hardly a thud.
 
