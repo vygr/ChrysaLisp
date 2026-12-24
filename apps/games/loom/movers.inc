@@ -23,6 +23,15 @@
 ;module
 (env-push)
 
+;what a line does, a row of +movers_specials past its number; what moves
+;of a level, (movers-make); and a move of a sector's floor or ceiling
+(enums +special 0
+	(enum how what speed))
+(enums +mover_state 0
+	(enum moves heard changed))
+(enums +sector_move 0
+	(enum part state goal speed wait back top pos kind sector after))
+
 ;the specials: (number how what speed), how :door its own door used, :use
 ;a switch, :use1 once, :walk crossed, :walk1 once, :shoot shot, :shoot1
 ;once; speed a quarter of the map's units a tic
@@ -89,11 +98,6 @@
 (defq +movers_tics (n2d 35) +movers_door_speed (n2d 70) +movers_door_wait (n2d 4.3) +movers_lift_wait +double_3
 	+movers_shut_wait (n2d 30) +movers_door_gap 4 +movers_reach (n2d 64) +movers_room 56 +movers_crush_gap 8
 	+movers_light_full 255 +movers_light_dark 35
-	;the teleports one that moves takes, the player's and its own, crossed
-	;from the front, once or every time
-	+movers_monster_teleports ''(39 97 125 126)
-	;a line's flag that it is secret, shown as a wall, never opened by one that moves
-	+movers_secret 32 +movers_two_sided 4
 	;the doors of a key and its switches, by their specials, and its colour
 	+movers_keys ''((26 :blue) (27 :yellow) (28 :red) (32 :blue) (33 :red) (34 :yellow)
 		(99 :blue) (133 :blue) (134 :red) (135 :red) (136 :yellow) (137 :yellow)))
@@ -101,6 +105,11 @@
 (defun movers-special (special)
 	; (movers-special special) -> :nil | (how what speed)
 	(some (# (if (= (first %0) special) (rest %0))) +movers_specials))
+
+(defun movers-key (sector part)
+	; (movers-key sector part) -> num
+	;what a move of a sector's floor or its ceiling is kept by
+	(+ (* sector 2) part))
 
 (defun movers-tagged (sectors tag)
 	; (movers-tagged sectors tag) -> (sector ...)
@@ -135,7 +144,7 @@
 		(defq next :nil k 0 n (/ (length lines) +linedef_size))
 		(while (and (not next) (< k n))
 			(defq at (* k +linedef_size) right (elem-get lines (+ at +linedef_right)) left (elem-get lines (+ at +linedef_left)))
-			(and (/= 0 (logand (elem-get lines (+ at +linedef_flags)) +movers_two_sided))
+			(and (bits? (elem-get lines (+ at +linedef_flags)) +lineflag_two_sided)
 				(< right (length sides)) (< left (length sides))
 				(= (elem-get (elem-get sides right) +sidedef_sector) sector)
 				(defq back (elem-get (elem-get sides left) +sidedef_sector))
@@ -166,7 +175,7 @@
 	(defq at (* line +linedef_size) left (elem-get lines (+ at +linedef_left)))
 	(cond
 		((not (defq special (movers-special (elem-get lines (+ at +linedef_special))))) '())
-		((eql (first special) :door)
+		((eql (elem-get special +special_how) :door)
 			(if (< left (length sides)) (list (elem-get (elem-get sides left) +sidedef_sector)) '()))
 		((= (defq tag (elem-get lines (+ at +linedef_tag))) 0) '())
 		((movers-tagged sectors tag))))
@@ -178,14 +187,14 @@
 	;else 0
 	(bind '(lines sectors) (gather level :lines :sectors))
 	(defq out (fill (nums) (length sectors) 0))
-	(each (lambda (s) (if (find (elem-get s +sectordef_tag) '(666 667)) (elem-set out (!) 1))) sectors)
+	(each (# (if (within (elem-get %0 +sectordef_tag) +boss_tag +boss_tag_up) (elem-set out (!) 1))) sectors)
 	(each! (lambda ()
 			(defq special (movers-special (elem-get lines (+ (* (!) +linedef_size) +linedef_special))))
 			(each (lambda (s)
 					(elem-set out s 1)
-					(if (find (second special) '(:stairs8 :stairs16))
+					(if (find (elem-get special +special_what) '(:stairs8 :stairs16))
 						(each (# (elem-set out (first %0) 1)) (movers-stairs level s 8)))
-					(and (eql (second special) :donut) (defq donut (movers-donut level s))
+					(and (eql (elem-get special +special_what) :donut) (defq donut (movers-donut level s))
 						(elem-set out (first donut) 1)))
 				(movers-targets level (!))))
 		'() 0 (/ (length lines) +linedef_size))
@@ -198,9 +207,9 @@
 	;what :door_open :door_shut :fast_open :fast_shut :lift_start :lift_stop
 	;:switch :crush :exit :secret, the sector :nil for a switch, where the
 	;player is; changed the sectors whose light changed; moves an Fmap of a
-	;sector and its part, (+ (* sector 2) part), to its move, (part state
-	;goal speed wait back top pos kind sector after): part 0 its floor, 1
-	;its ceiling; state :going to goal, or :waiting for so long; back the
+	;sector and its part, (movers-key), to its move, (part state
+	;goal speed wait back top pos kind sector after): part the field of a
+	;sector that moves, its floor or its ceiling; state :going to goal, or :waiting for so long; back the
 	;height it goes to after, if it does; top the height a door opens to;
 	;pos where it is, a double, the sector's height the whole number of it;
 	;kind :once, :back, going back once, :perpetual and :crush, going and
@@ -211,24 +220,24 @@
 (defun movers-heard (movers)
 	; (movers-heard movers) -> ((what sector) ...)
 	;what was done since last asked
-	(defq heard (second movers))
-	(elem-set movers 1 (list))
+	(defq heard (elem-get movers +mover_state_heard))
+	(elem-set movers +mover_state_heard (list))
 	heard)
 
 (defun movers-hear (movers what sector)
 	; (movers-hear movers what sector)
-	(push (second movers) (list what sector)))
+	(push (elem-get movers +mover_state_heard) (list what sector)))
 
 (defun movers-move (movers sector part goal speed back top pos kind &optional wait after)
 	; (movers-move movers sector part goal speed back top pos kind [wait after])
-	(. (first movers) :insert (+ (* sector 2) part)
+	(. (elem-get movers +mover_state_moves) :insert (movers-key sector part)
 		(list part (if wait :waiting :going) goal speed (ifn wait +double_0) back top pos kind sector after)))
 
 (defun movers-start (movers level sector what speed line)
 	; (movers-start movers level sector what speed line)
 	;a sector set going by a line, unless its part is already: speed a
 	;quarter of the map's units a tic
-	(defq sectors (. level :find :sectors) moves (first movers)
+	(defq sectors (. level :find :sectors) moves (elem-get movers +mover_state_moves)
 		round (map (# (elem-get sectors %0)) (movers-round level sector))
 		speed (/ (* (n2d speed) +movers_tics) +double_4) fast (> speed +movers_door_speed)
 		s (elem-get sectors sector))
@@ -239,7 +248,8 @@
 		ceil_low (reduce (lambda (least r) (min least (elem-get r +sectordef_ceiling))) round 32767)
 		ceil_high (reduce (lambda (most r) (max most (elem-get r +sectordef_ceiling))) round ceiling)
 		next (reduce (lambda (least r) (if (> (elem-get r +sectordef_floor) floor) (min least (elem-get r +sectordef_floor)) least)) round 32767)
-		busy_floor (. moves :find (* sector 2)) busy_ceiling (. moves :find (inc (* sector 2))) front :nil)
+		busy_floor (. moves :find (movers-key sector +sectordef_floor))
+		busy_ceiling (. moves :find (movers-key sector +sectordef_ceiling)) front :nil)
 	;the sector in front of the line, the right of it, of a texture taken
 	(when line
 		(bind '(lines sides) (gather level :lines :sides))
@@ -247,7 +257,7 @@
 		(if (< right (length sides)) (setq front (elem-get sectors (elem-get (elem-get sides right) +sidedef_sector)))))
 	(defq floor-to (lambda (goal &optional after)
 		(when (and (not busy_floor) (/= goal floor))
-			(movers-move movers sector 0 goal speed :nil :nil (n2d floor) :once :nil after)
+			(movers-move movers sector +sectordef_floor goal speed :nil :nil (n2d floor) :once :nil after)
 			(movers-hear movers :lift_start sector))))
 	(defq take-flat (lambda ()
 		(when front
@@ -256,22 +266,22 @@
 	(cond
 		((find what '(:open :open_shut))
 			(when (and (not busy_ceiling) (> top ceiling))
-				(movers-move movers sector 1 top speed (if (eql what :open_shut) floor) top (n2d ceiling)
+				(movers-move movers sector +sectordef_ceiling top speed (if (eql what :open_shut) floor) top (n2d ceiling)
 					(if (eql what :open_shut) :back :once))
 				(movers-hear movers (if fast :fast_open :door_open) sector)))
 		((find what '(:shut :shut_open))
 			(when (and (not busy_ceiling) (> ceiling floor))
-				(movers-move movers sector 1 floor speed (if (eql what :shut_open) top) top (n2d ceiling)
+				(movers-move movers sector +sectordef_ceiling floor speed (if (eql what :shut_open) top) top (n2d ceiling)
 					(if (eql what :shut_open) :back :once))
 				(movers-hear movers (if fast :fast_shut :door_shut) sector)))
 		((eql what :lift)
 			(when (and (not busy_floor) (< low floor))
-				(movers-move movers sector 0 low speed floor :nil (n2d floor) :back)
+				(movers-move movers sector +sectordef_floor low speed floor :nil (n2d floor) :back)
 				(movers-hear movers :lift_start sector)))
 		((eql what :perpetual)
 			(defq most (max high floor))
 			(when (and (not busy_floor) (< low most))
-				(movers-move movers sector 0 (if (= floor low) most low) speed (if (= floor low) low most) :nil (n2d floor) :perpetual)
+				(movers-move movers sector +sectordef_floor (if (= floor low) most low) speed (if (= floor low) low most) :nil (n2d floor) :perpetual)
 				(movers-hear movers :lift_start sector)))
 		;the pillar down to the floor outside the ring, the ring up to it,
 		;taking its floor's picture, its special none
@@ -279,13 +289,14 @@
 			(when (and (not busy_floor) (defq donut (movers-donut level sector)))
 				(bind '(ring outside) donut)
 				(defq to (elem-get (elem-get sectors outside) +sectordef_floor) rs (elem-get sectors ring))
-				(unless (. moves :find (* ring 2))
-					(movers-move movers ring 0 to speed :nil :nil (n2d (elem-get rs +sectordef_floor)) :once :nil
+				(unless (. moves :find (movers-key ring +sectordef_floor))
+					(movers-move movers ring +sectordef_floor to speed :nil :nil (n2d (elem-get rs +sectordef_floor)) :once :nil
 						(list (elem-get (elem-get sectors outside) +sectordef_floor_flat) 0)))
-				(movers-move movers sector 0 to speed :nil :nil (n2d floor) :once)
+				(movers-move movers sector +sectordef_floor to speed :nil :nil (n2d floor) :once)
 				(movers-hear movers :lift_start sector)))
 		((eql what :stop)
-			(and busy_floor (eql (elem-get busy_floor 8) :perpetual) (. moves :erase (* sector 2))))
+			(and busy_floor (eql (elem-get busy_floor +sector_move_kind) :perpetual)
+				(. moves :erase (movers-key sector +sectordef_floor))))
 		((eql what :floor_ceiling) (floor-to (min ceil_low ceiling)))
 		((eql what :floor_ceiling8) (floor-to (- (min ceil_low ceiling) +movers_crush_gap)))
 		((eql what :floor_next) (if (< next 32767) (floor-to next)))
@@ -303,23 +314,24 @@
 		((eql what :floor_512) (floor-to (+ floor 512)))
 		((eql what :ceil_highest)
 			(when (and (not busy_ceiling) (> ceil_high ceiling))
-				(movers-move movers sector 1 ceil_high speed :nil :nil (n2d ceiling) :once)
+				(movers-move movers sector +sectordef_ceiling ceil_high speed :nil :nil (n2d ceiling) :once)
 				(movers-hear movers :lift_start sector)))
 		((find what '(:ceil_floor :ceil_floor8))
 			(defq goal (if (eql what :ceil_floor) floor (+ floor +movers_crush_gap)))
 			(when (and (not busy_ceiling) (> ceiling goal))
-				(movers-move movers sector 1 goal speed :nil :nil (n2d ceiling) :once)
+				(movers-move movers sector +sectordef_ceiling goal speed :nil :nil (n2d ceiling) :once)
 				(movers-hear movers :lift_start sector)))
 		((eql what :crush)
 			(when (and (not busy_ceiling) (> ceiling (+ floor +movers_crush_gap)))
-				(movers-move movers sector 1 (+ floor +movers_crush_gap) speed ceiling ceiling (n2d ceiling) :crush)
+				(movers-move movers sector +sectordef_ceiling (+ floor +movers_crush_gap) speed ceiling ceiling (n2d ceiling) :crush)
 				(movers-hear movers :lift_start sector)))
 		((eql what :crush_stop)
-			(and busy_ceiling (eql (elem-get busy_ceiling 8) :crush) (. moves :erase (inc (* sector 2)))))
+			(and busy_ceiling (eql (elem-get busy_ceiling +sector_move_kind) :crush)
+				(. moves :erase (movers-key sector +sectordef_ceiling))))
 		((find what '(:stairs8 :stairs16))
 			(each (lambda ((stair height))
-					(unless (. moves :find (* stair 2))
-						(movers-move movers stair 0 height speed :nil :nil (n2d (elem-get (elem-get sectors stair) +sectordef_floor)) :once)))
+					(unless (. moves :find (movers-key stair +sectordef_floor))
+						(movers-move movers stair +sectordef_floor height speed :nil :nil (n2d (elem-get (elem-get sectors stair) +sectordef_floor)) :once)))
 				(movers-stairs level sector (if (eql what :stairs8) 8 16)))
 			(movers-hear movers :lift_start sector))
 		((find what '(:light_most :light_least :light_full :light_dark))
@@ -328,7 +340,7 @@
 				(:light_dark +movers_light_dark)
 				(:light_most (reduce (lambda (most r) (max most (elem-get r +sectordef_light))) round (elem-get s +sectordef_light)))
 				(:light_least (reduce (lambda (least r) (min least (elem-get r +sectordef_light))) round (elem-get s +sectordef_light)))))
-			(push (third movers) sector))))
+			(push (elem-get movers +mover_state_changed) sector))))
 
 (defun movers-tag (movers level tag what speed)
 	; (movers-tag movers level tag what speed)
@@ -384,8 +396,8 @@
 			(and (/= 0 (elem-get lines (+ at +linedef_special)))
 				(defq special (movers-special (elem-get lines (+ at +linedef_special))))
 				(if specials
-					(and (find (elem-get lines (+ at +linedef_special)) specials) (= 0 (logand (elem-get lines (+ at +linedef_flags)) +movers_secret)))
-					(find (first special) '(:door :use :use1)))
+					(and (find (elem-get lines (+ at +linedef_special)) specials) (not (bits? (elem-get lines (+ at +linedef_flags)) +lineflag_secret)))
+					(find (elem-get special +special_how) '(:door :use :use1)))
 				(defq along (movers-along lines corners at x y qx qy))
 				(< along near) (setq near along best (!))))
 		'() 0 (/ (length lines) +linedef_size))
@@ -405,10 +417,10 @@
 	(defq qx (+ x (* way_x far)) qy (+ y (* way_y far)) best :nil near +double_2 wall +double_2)
 	(each! (lambda ()
 			(defq at (* (!) +linedef_size) special (movers-special (elem-get lines (+ at +linedef_special))))
-			(when (or (>= (elem-get lines (+ at +linedef_left)) (length sides)) (and special (find (first special) '(:shoot :shoot1))))
+			(when (or (>= (elem-get lines (+ at +linedef_left)) (length sides)) (and special (find (elem-get special +special_how) '(:shoot :shoot1))))
 				(when (defq along (movers-along lines corners at x y qx qy))
 					(if (>= (elem-get lines (+ at +linedef_left)) (length sides)) (setq wall (min wall along)))
-					(and special (find (first special) '(:shoot :shoot1)) (< along near) (setq near along best (!))))))
+					(and special (find (elem-get special +special_how) '(:shoot :shoot1)) (< along near) (setq near along best (!))))))
 		'() 0 (/ (length lines) +linedef_size))
 	(and best (<= near wall) (movers-line movers level best)))
 
@@ -424,16 +436,16 @@
 			(defq at (* (!) +linedef_size))
 			(and (/= 0 (elem-get lines (+ at +linedef_special)))
 				(defq special (movers-special (elem-get lines (+ at +linedef_special))))
-				(find (first special) '(:walk :walk1))
+				(find (elem-get special +special_how) '(:walk :walk1))
 				(defq v1 (* 2 (elem-get lines (+ at +linedef_v1))) v2 (* 2 (elem-get lines (+ at +linedef_v2)))
 					ax (elem-get corners v1) ay (elem-get corners (inc v1))
 					bx (elem-get corners v2) by (elem-get corners (inc v2)))
 				(movers-cross? ax ay bx by px py qx qy)
 				(cond
-					((eql (second special) :teleport)
+					((eql (elem-get special +special_what) :teleport)
 						(when (< (- (* (- bx ax) (- py ay)) (* (- by ay) (- px ax))) +double_0)
 							(setq to (elem-get lines (+ at +linedef_tag)))
-							(if (eql (first special) :walk1) (elem-set lines (+ at +linedef_special) 0))))
+							(if (eql (elem-get special +special_how) :walk1) (elem-set lines (+ at +linedef_special) 0))))
 					((movers-line movers level (!))))))
 		'() 0 (/ (length lines) +linedef_size))
 	to)
@@ -457,7 +469,7 @@
 	(defq to :nil)
 	(each! (lambda ()
 			(defq at (* (!) +linedef_size) special (elem-get lines (+ at +linedef_special)))
-			(and (not to) (find special +movers_monster_teleports)
+			(and (not to) (find special +monster_teleports)
 				(defq v1 (* 2 (elem-get lines (+ at +linedef_v1))) v2 (* 2 (elem-get lines (+ at +linedef_v2)))
 					ax (elem-get corners v1) ay (elem-get corners (inc v1))
 					bx (elem-get corners v2) by (elem-get corners (inc v2)))
@@ -465,7 +477,7 @@
 				(or (movers-cross? ax ay bx by px py qx qy)
 					(and (< (defq dq (movers-far ax ay bx by qx qy)) reach) (< dq (movers-far ax ay bx by px py))))
 				(setq to (elem-get lines (+ at +linedef_tag)))
-				(find special '(39 125)) (elem-set lines (+ at +linedef_special) 0)))
+				(find special +monster_teleports_once) (elem-set lines (+ at +linedef_special) 0)))
 		'() 0 (/ (length lines) +linedef_size))
 	to)
 
@@ -476,47 +488,48 @@
 	;down on the player, under it, the sector it is in or :nil, goes up
 	;again, a crusher on it is heard :crush. The sectors moved, and those
 	;whose light changed
-	(defq sectors (. level :find :sectors) moved (third movers) done (list) moves (first movers))
-	(elem-set movers 2 (list))
+	(defq sectors (. level :find :sectors) moved (elem-get movers +mover_state_changed) done (list)
+		moves (elem-get movers +mover_state_moves))
+	(elem-set movers +mover_state_changed (list))
 	(. moves :each (lambda (key move)
 		(bind '(part state goal speed wait back top pos kind sector after) move)
 		(defq s (elem-get sectors sector) at (elem-get s part))
 		(cond
 			((eql state :waiting)
 				(when (<= (setq wait (- wait dt)) +double_0)
-					(movers-hear movers (cond ((or (= part 0) (eql kind :crush)) :lift_start)
+					(movers-hear movers (cond ((or (= part +sectordef_floor) (eql kind :crush)) :lift_start)
 						((> speed +movers_door_speed) :fast_shut) (:door_shut)) sector)
-					(elem-set move 1 :going)
-					(elem-set move 2 back)
-					(elem-set move 5 (if (find kind '(:perpetual :crush)) goal)))
-				(elem-set move 4 wait))
-			((and (= part 1) (< goal at) under (= under sector) (< (- at (elem-get s +sectordef_floor)) +movers_room)
+					(elem-set move +sector_move_state :going)
+					(elem-set move +sector_move_goal back)
+					(elem-set move +sector_move_back (if (find kind '(:perpetual :crush)) goal)))
+				(elem-set move +sector_move_wait wait))
+			((and (= part +sectordef_ceiling) (< goal at) under (= under sector) (< (- at (elem-get s +sectordef_floor)) +movers_room)
 					(nql kind :crush))
 				(movers-hear movers (if (> speed +movers_door_speed) :fast_open :door_open) sector)
-				(elem-set move 2 top)
-				(elem-set move 5 (elem-get s +sectordef_floor)))
+				(elem-set move +sector_move_goal top)
+				(elem-set move +sector_move_back (elem-get s +sectordef_floor)))
 			(:t (and (eql kind :crush) under (= under sector) (< (- at (elem-get s +sectordef_floor)) +movers_room)
 					(movers-hear movers :crush sector))
 				(defq step (* speed dt) to (n2d goal)
 					pos (if (< pos to) (min to (+ pos step)) (max to (- pos step)))
 					now (if (= pos to) goal (n2i pos)))
-				(elem-set move 7 pos)
+				(elem-set move +sector_move_pos pos)
 				(elem-set s part now)
 				(push moved sector)
 				(when (= now goal)
 					(when after
 						(elem-set s +sectordef_floor_flat (first after))
 						(elem-set s +sectordef_special (second after)))
-					(and (= part 0) (nql kind :perpetual) (movers-hear movers :lift_stop sector))
+					(and (= part +sectordef_floor) (nql kind :perpetual) (movers-hear movers :lift_stop sector))
 					(cond
-						(back (elem-set move 1 :waiting)
-							(elem-set move 4 (case kind
+						(back (elem-set move +sector_move_state :waiting)
+							(elem-set move +sector_move_wait (case kind
 								(:crush +double_0)
 								(:perpetual +movers_lift_wait)
 								(:t (cond
 									;a door shut to open again, long; one open to shut
-									((and (= part 1) (> back goal)) +movers_shut_wait)
-									((= part 1) +movers_door_wait)
+									((and (= part +sectordef_ceiling) (> back goal)) +movers_shut_wait)
+									((= part +sectordef_ceiling) +movers_door_wait)
 									(+movers_lift_wait))))))
 						((push done key))))))))
 	(each (# (. moves :erase %0)) done)

@@ -19,15 +19,20 @@
 (import "lib/consts/numbers.inc")
 (import "./level.inc")
 
+;one that moves awake, (hunt-wake), what it does last, and what one does as
+;it hunts, a row of +hunt_attacks past its sprite: the app reads both
+(enums +hunter 0
+	(enum nav mode until next_route attack))
+(enums +hunt_attack 0
+	(enum kind least most pellets sound missile melee_least melee_most melee_sound))
+
 ;module
 (env-push)
 
 ;a step a thing climbs and the room it needs, the flags of a line that
-;keep what moves out, how far past an edge a neighbour is looked for, and
+;keep what moves out, either of them, how far past an edge a neighbour is looked for, and
 ;how near a line a place is on it
-(defq +hunt_step 24 +hunt_room 56 +hunt_blocks 3 +hunt_probe +double_1 +hunt_on +double_1/2
-	;a plain door's special, and a line's flag that it is secret
-	+hunt_door 1 +hunt_secret 32
+(defq +hunt_step 24 +hunt_room 56 +hunt_blocks (logior +lineflag_blocks +lineflag_blocks_monsters) +hunt_probe +double_1 +hunt_on +double_1/2
 	;how fast one goes, its path's places how far apart, how near is there
 	+hunt_cruise (n2d 90) +hunt_spacing (n2d 32) +hunt_near (n2d 32)
 	;how often its route is asked again, how near it shoots from, and how
@@ -54,8 +59,8 @@
 		("BSPI" :missile 0 0 0 :plasma :plasma_ball 0 0 :nil) ("SKEL" :missile 0 0 0 :skel_fire :tracer 6 60 :claw)
 		("FATT" :missile 0 0 0 :man_fire :mancubus 0 0 :nil) ("CYBR" :missile 0 0 0 :rocket :rocket_m 0 0 :nil)
 		("PAIN" :spawn 0 0 0 :skull :nil 0 0 :nil) ("KEEN" :none 0 0 0 :nil :nil 0 0 :nil))
-	;what flies of one that moves: (kind flies bursts speed reach sound
-	;least most), as the player's of weapons.inc, and what it takes off
+	;what flies of one that moves, each a +flyer as the player's are,
+	;weapons.inc, and what it takes off
 	+hunt_missiles ''(
 		(:imp_ball ("BAL1A" "BAL1B") ("BAL1C" "BAL1D" "BAL1E") 350 0 :zap 3 24)
 		(:caco_ball ("BAL2A" "BAL2B") ("BAL2C" "BAL2D" "BAL2E") 350 0 :zap 5 40)
@@ -71,12 +76,11 @@
 	;how near one that bites or claws must be, middle to middle, and how
 	;near one of only that comes
 	+hunt_melee (n2d 60) +hunt_bite_close (n2d 44)
-	;the teleports one that moves takes, the thing a teleport sends to, how
-	;far in front of its line the place a route goes to it is, twice, and what the
-	;jump costs a route
-	+hunt_teleports ''(39 97 125 126) +hunt_teleport_thing 14 +hunt_past (n2d 16) +hunt_jump (n2d 64)
-	;a line's flag that it blocks sound, and how many such a noise passes
-	+hunt_sound_block 64 +hunt_sound_most 1)
+	;how far in front of a teleport's line the place a route goes to it is,
+	;twice, and what the jump costs a route
+	+hunt_past (n2d 16) +hunt_jump (n2d 64)
+	;how many lines that block sound a noise passes
+	+hunt_sound_most 1)
 
 (defun hunt-open? (level leaf x y)
 	; (hunt-open? level leaf x y) -> :t | :nil
@@ -141,7 +145,7 @@
 	(defq jumps (Fset 31))
 	(each! (lambda ()
 			(defq at (* (!) +linedef_size) tag (elem-get lines (+ at +linedef_tag)))
-			(when (and (find (elem-get lines (+ at +linedef_special)) +hunt_teleports) (/= tag 0))
+			(when (and (find (elem-get lines (+ at +linedef_special)) +monster_teleports) (/= tag 0))
 				(defq v1 (* 2 (elem-get lines (+ at +linedef_v1))) v2 (* 2 (elem-get lines (+ at +linedef_v2)))
 					ax (elem-get corners v1) ay (elem-get corners (inc v1))
 					dx (- (elem-get corners v2) ax) dy (- (elem-get corners (inc v2)) ay)
@@ -153,7 +157,7 @@
 						front_sector (elem-get leaf_sectors (bsp-leaf bsp (+ mx rx) (+ my ry)))
 						dest (some! (lambda ()
 								(defq t (* (!) +thingdef_size) x (n2d (elem-get things (+ t +thingdef_x))) y (n2d (elem-get things (+ t +thingdef_y))))
-								(and (= (elem-get things (+ t +thingdef_kind)) +hunt_teleport_thing)
+								(and (= (elem-get things (+ t +thingdef_kind)) +teleport_kind)
 									(= (elem-get (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp x y))) +sectordef_tag) tag)
 									(elem-get leaf_nodes (bsp-leaf bsp x y))))
 							'() :nil 0 (/ (length things) +thingdef_size)))
@@ -175,7 +179,8 @@
 	(defq out (fill (nums) (length sectors) 0))
 	(each! (lambda ()
 			(defq at (* (!) +linedef_size) left (elem-get lines (+ at +linedef_left)))
-			(and (= (elem-get lines (+ at +linedef_special)) +hunt_door) (= 0 (logand (elem-get lines (+ at +linedef_flags)) +hunt_secret))
+			(and (= (elem-get lines (+ at +linedef_special)) +plain_door)
+				(not (bits? (elem-get lines (+ at +linedef_flags)) +lineflag_secret))
 				(< left (length sides))
 				(elem-set out (elem-get (elem-get sides left) +sidedef_sector) 1)))
 		'() 0 (/ (length lines) +linedef_size))
@@ -242,7 +247,7 @@
 			(each (lambda ((other line))
 					(bind '(other_floor other_ceiling &ignore) (elem-get sectors other))
 					(when (> (min ceiling other_ceiling) (max floor other_floor))
-						(defq passed (+ blocks (if (bits? (elem-get lines (+ (* line +linedef_size) +linedef_flags)) +hunt_sound_block) 1 0)))
+						(defq passed (+ blocks (if (bits? (elem-get lines (+ (* line +linedef_size) +linedef_flags)) +lineflag_blocks_sound) 1 0)))
 						(and (<= passed +hunt_sound_most)
 							(or (not (defq had (. best :find other))) (< passed had))
 							(progn (. best :insert other passed) (push todo (list other passed))))))
@@ -360,13 +365,13 @@
 					((eql kind :spawn) '(:spawn))
 					((eql kind :hit) (hunt-hurt far aim least most pellets))
 					(0)))
-				(elem-set hunter 1 :chase)
-				(elem-set hunter 2 (+ now +hunt_rest_least (* +hunt_rest_more (rnd-unit))))))
+				(elem-set hunter +hunter_mode :chase)
+				(elem-set hunter +hunter_until (+ now +hunt_rest_least (* +hunt_rest_more (rnd-unit))))))
 		((and sees (>= now until))
 			(walk-run walk thing +double_0 +double_0)
 			(setq angle (hunt-face at player))
-			(elem-set hunter 1 :aim)
-			(elem-set hunter 2 (+ now +hunt_aim_for)))
+			(elem-set hunter +hunter_mode :aim)
+			(elem-set hunter +hunter_until (+ now +hunt_aim_for)))
 		;near enough, it stands and faces the player, resting till it shoots,
 		;one that only bites nearer
 		((< far (if (eql kind :melee) +hunt_bite_close +hunt_close))
@@ -374,7 +379,7 @@
 			(setq angle (hunt-face at player)))
 		(:t (when (>= now next_route)
 				(. nav :go (doubles (first player) (second spot) (third player)))
-				(elem-set hunter 3 (+ now +hunt_route_every))
+				(elem-set hunter +hunter_next_route (+ now +hunt_route_every))
 				(setq event :route))
 			(. nav :step dt)
 			(defq way (get :way nav))

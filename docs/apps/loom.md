@@ -214,7 +214,8 @@ too, put beside them.
 *	`app.lisp`: one Loom on the system, else none; `app_impl.lisp`: the window, the eye, walking and flying, and the frame.
 
 *	`level.inc`: the records of a level, a line, a side, a sector, a seg, a
-	leaf and a thing, a picture and a WAD, by the names of their fields.
+	leaf and a thing, a picture and a WAD, by the names of their fields, the
+	flags of a line and a thing, and a thing and a frame as they are baked.
 
 *	`wad.inc`: a WAD read, its directory and its lumps as wanted; a level's
 	things, lines, sides, corners, sectors and its tree, a bsp of

@@ -49,6 +49,35 @@
 (enums +select 0
 	(enum main tip task reply music music_song music_tick timer))
 
+;a thing of the level as it is played, of all_things: where its feet are,
+;how lit, the rotations of each of its frames, the way it faces, the
+;sprite it is taken as by walking over it, the rotations of the frames it
+;falls by, when it was shot, the seconds of (seconds-now), or :nil, those
+;it moves by, the hunter of one awake, hunt.inc, the sprite it drops, and
+;whether it is a shadow
+(enums +actor 0
+	(enum spot light frames angle taken falls fell moves hunter drops shadow))
+;what flies, of flights: where, its velocity, what it is, +flyer, when it
+;began, the number of the thing that fired it, not the player, and where
+;one that is sent somewhere goes to
+(enums +in_flight 0
+	(enum at vel flyer born owner goal))
+;one that moves that may be stuck, of stuck: where it was, when it looks
+;again, and while it wanders, till when and which way
+(enums +strayed 0
+	(enum was check wander_to vx vy))
+;the tally of a level ended: how it was, when it may be put away and when
+;it is, and the seconds the level took
+(enums +tallied 0
+	(enum how from till seconds))
+;a switch pressed that goes back: its line, which part of its side, the
+;field of a +sidedef, and when
+(enums +pressed 0
+	(enum line part back_at))
+;the skills, as the toolbar has them
+(enums +skill 0
+	(enum easy normal hard))
+
 ;the frame's two sizes, the min and max buttons
 (defq +sizes ''((640 480) (1024 768)) +small ''(640 480))
 
@@ -90,10 +119,7 @@
 	;the WAD's sounds, sounds.inc, and the middle of each sector, x y of the
 	;map, where its sounds are heard from
 	sounds :nil middles (list)
-	;the things of the level, each its spot, how lit, the rotations of
-	;each of its frames, the way it faces, whether it is taken by walking
-	;over it, the rotations of the frames it falls by, if it moves, and
-	;when it was shot, the seconds of (seconds-now), or :nil; those not
+	;the things of the level, each an +actor, those not
 	;taken, and all of them, by their number; the turn of a rotation, how
 	;near it is taken, and how many frames a second its frames go round
 	;and it falls by
@@ -117,6 +143,8 @@
 	;the numbers of the things that wake only by seeing the player
 	noise_links (list) deaf (Fset 31)
 	+thing_middle (n2d 40) +walk_rate (n2d 6) +aim_last (n2d 0.2)
+	;the frames of one that moves: so many walking, then those it aims by
+	+walk_frames 4 +aim_frame 4
 	weapons (weapons-make) died :nil +thousand (n2d 1000)
 	;the powers the player has, each to when, of the game's seconds, the
 	;map's as long as the level; how much likelier one that moves hits a
@@ -147,8 +175,7 @@
 	+cube_flight ''(:cube ("BOSFA" "BOSFB" "BOSFC" "BOSFD")
 		("FIREA" "FIREB" "FIREC" "FIRED" "FIREE" "FIREF" "FIREG" "FIREH") 350 0 :teleport 0 0)
 	+brain_roll ''((50 3001) (90 3002) (120 58) (130 71) (160 3005) (162 64) (172 66) (192 68) (222 67) (246 69) (256 3003))
-	;one that moves stuck: of each, (place check until vx vy), where it was
-	;and when it looks again, and while it wanders, which way; how often it
+	;one that moves stuck: of each a +strayed; how often it
 	;looks, how little moved is stuck, how far off it must be to go on,
 	;how long and fast it wanders, how far ahead a way must be clear, and
 	;the ways it may take
@@ -157,8 +184,8 @@
 	*wander_ways* (map (lambda (i) (* (n2d i) (const (/ +double_pi +double_4)))) '(0 1 2 3 4 5 6 7))
 	;a message, till when, how long; what of the level is counted: the
 	;things of +count_items taken, its secret sectors, their special, and
-	;found, when it began; the tally shown at its end, (how least most
-	;seconds), how long at least and at most; what each pickup says
+	;found, when it began; the tally shown at its end, a +tallied,
+	;how long at least and at most; what each pickup says
 	message :nil message_until +double_0 +message_for (n2d 4)
 	items_total 0 items_got 0 secrets_total 0 secrets_got 0 level_began +double_0 +secret_special 9
 	tally :nil +tally_least +double_1 +tally_most (n2d 12)
@@ -179,8 +206,10 @@
 	;each lowers and raises, and how far down
 	bob +double_0 +bob_most (n2d 16) +bob_round (n2d 1.83) +bob_ease (n2d 8)
 	gun_now :nil gun_before :nil chose_at +double_-10 +gun_change +double_1/4 +gun_drop (n2d 128)
-	;switches pressed that go back, each (line part back_at), and after how long
+	;switches pressed that go back, each a +pressed, and after how long, and
+	;the parts of a side looked at for a switch, in turn
 	pressed_switches (list) +switch_back +double_1
+	*switch_parts* (list +sidedef_upper +sidedef_middle +sidedef_lower)
 	+tracer_turn (n2d 2.5) +unraised ''("SKUL" "PAIN" "CYBR" "SPID" "VILE" "KEEN" "BBRN") +crush_hurt 10 +crush_every (/ +double_4 (n2d 35))
 	;the sectors the player has been in, the automap's, whether it shows,
 	;its canvas, and how many of its pixels a unit of the map is, how wide
@@ -188,16 +217,16 @@
 	;a ceiling's height, one only the computer map shows, and the player
 	visited (Fset 101) mapping :nil *automap* :nil +map_scale (n2d 0.4) +map_line (n2d 0.8)
 	+map_back 0xff000000 +map_walls 0xffff3030 +map_steps 0xffc08040 +map_ceilings 0xffffe040 +map_known 0xff909090
-	+map_player 0xffffffff +map_secret 32
-	+floor_hurts ''((5 10) (7 5) (16 20) (4 20) (11 20)) +floor_every (/ (n2d 32) (n2d 35)) floor_next +double_0
+	+map_player 0xffffffff
+	+floor_hurts ''((5 10) (7 5) (16 20) (4 20) (11 20)) +floor_ends 11 +floor_every (/ (n2d 32) (n2d 35)) floor_next +double_0
 	;how long ago a thing fell that fell before the game was gone on with
 	+long_ago (n2d 1000)
-	;the kind of thing a teleport sends the player to
-	+teleport_thing 14 +teleport_touch (n2d 24)
+	;how near a teleport's line one that moves is taken
+	+teleport_touch (n2d 24)
 	;the gun: when it last fired, the seconds of (seconds-now), and which
 	;fired, how each is seen as it fires is weapons.inc's; and what a shot has
 	;left, a puff or blood, each (spot keys when), and their frames a second
-	;what flies, each (at velocity flight born), weapons.inc, how far in
+	;what flies, each an +in_flight, how far in
 	;front of the eye it starts, how long it flies at most, and how much a
 	;burst hurts the player for each unit nearer than its reach
 	flights (list) +flight_start (n2d 24) +flight_most (n2d 10) +burst_hurt +double_1/2
@@ -239,9 +268,9 @@
 	;the choices of the toolbar's and the window's kept as each is made
 	kept_events (list +event_max +event_min +event_prev +event_next +event_gpu +event_mode +event_wad +event_music
 		+event_skill)
-	;the skill, 0 easy, 1 normal, 2 hard, the flag of a thing's of each, and
+	;the skill, the flag of a thing's of each, and
 	;the ammo given twice when easy, as the game's easiest did
-	skill 1 +skill_flags ''(1 2 4) +twice_sprites ''("CLIP" "AMMO" "SHEL" "SBOX" "ROCK" "BROK" "CELL" "CELP")
+	skill +skill_normal *skill_flags* (list +thingflag_easy +thingflag_normal +thingflag_hard) +twice_sprites ''("CLIP" "AMMO" "SHEL" "SBOX" "ROCK" "BROK" "CELL" "CELP")
 	;the user's Jukebox favourites played behind it, and whether they are
 	music :nil music_on :t)
 
@@ -290,12 +319,13 @@
 	;way
 	(defq out (walk-make (. baked :find :level) (. baked :find :leaf_sectors) (. baked :find :moving)
 		(. baked :find :things) (first eye) (neg (third eye))))
-	(each (lambda ((spot & & & & & fell & hunter &ignore))
+	(each (lambda (thing)
+			(enum-bind +actor thing spot fell hunter)
 			(cond
 				(fell (walk-gone out (!)))
 				;one awake moving again from where it is
 				(hunter (walk-wake out (!) (first spot) (neg (third spot)))
-					(def (first hunter) :walk out))))
+					(def (elem-get hunter +hunter_nav) :walk out))))
 		all_things)
 	out)
 
@@ -307,7 +337,7 @@
 	(defq leaf_sectors (. baked :find :leaf_sectors))
 	(some! (lambda ()
 			(defq at (* (!) +thingdef_size) x (n2d (elem-get things (+ at +thingdef_x))) y (n2d (elem-get things (+ at +thingdef_y))))
-			(and (= (elem-get things (+ at +thingdef_kind)) +teleport_thing)
+			(and (= (elem-get things (+ at +thingdef_kind)) +teleport_kind)
 				(= (elem-get (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp x y))) +sectordef_tag) tag)
 				(list x y (elem-get things (+ at +thingdef_angle)))))
 		'() :nil 0 (/ (length things) +thingdef_size)))
@@ -331,8 +361,8 @@
 	; (wake thing at)
 	;a thing that moves, of all_things at its number, awake and hunting,
 	;what it does as it hunts with it, (hunt-attack), heard from where it is
-	(bind '(spot & & angle &ignore) thing)
-	(elem-set thing 8 (cat (hunt-wake hunt walk at spot (doubles (cos angle) +double_0 (neg (sin angle))))
+	(enum-bind +actor thing spot angle)
+	(elem-set thing +actor_hunter (cat (hunt-wake hunt walk at spot (doubles (cos angle) +double_0 (neg (sin angle))))
 		(list (hunt-attack (. sprite_at :find at)))))
 	(sounds-play sounds :wake (first spot) (neg (third spot)) (first eye) (neg (third eye)) yaw))
 
@@ -367,7 +397,7 @@
 	;a lost soul in front of it, an angle of the map, no wall between, and
 	;it flies at what the pain elemental hunts: none if there are the most
 	(when (and (. (. baked :find :spawns) :find +lost_soul)
-			(< (reduce (lambda (n th) (if (and (eql (. sprite_at :find (!)) "SKUL") (not (elem-get th 6))) (inc n) n))
+			(< (reduce (lambda (n th) (if (and (eql (. sprite_at :find (!)) "SKUL") (not (elem-get th +actor_fell))) (inc n) n))
 				all_things 0) +souls_most))
 		(defq to (nums-add from (doubles (* (cos angle) +spit_ahead) +double_0 (neg (* (sin angle) +spit_ahead)))))
 		(when (walk-sees walk from to)
@@ -383,17 +413,18 @@
 	(when (>= now raise_next)
 		(setq raise_next (+ now +raise_every))
 		(each (lambda (vile)
-				(when (and (eql (. sprite_at :find (!)) "VILE") (not (elem-get vile 6)) (defq hunter (elem-get vile 8))
-						(eql (second hunter) :chase) (defq at (walk-at walk (!)))
+				(when (and (eql (. sprite_at :find (!)) "VILE") (not (elem-get vile +actor_fell)) (defq hunter (elem-get vile +actor_hunter))
+						(eql (elem-get hunter +hunter_mode) :chase) (defq at (walk-at walk (!)))
 						(defq dead (some (lambda (th)
-							(and (elem-get th 6) (nempty? (elem-get th 7)) (not (find (. sprite_at :find (!)) +unraised))
-								(< (vec-dist (first th) (doubles (first at) (second (first th)) (third at))) +raise_near)
-								(> (vec-dist (first th) (doubles (first eye) (second (first th)) (third eye))) +raise_near)
+							(and (elem-get th +actor_fell) (nempty? (elem-get th +actor_moves)) (not (find (. sprite_at :find (!)) +unraised))
+								(defq spot (elem-get th +actor_spot))
+								(< (vec-dist spot (doubles (first at) (second spot) (third at))) +raise_near)
+								(> (vec-dist spot (doubles (first eye) (second spot) (third eye))) +raise_near)
 								(!)))
 							all_things)))
-					(defq th (elem-get all_things dead) spot (first th))
-					(elem-set th 6 :nil)
-					(elem-set th 8 :nil)
+					(defq th (elem-get all_things dead) spot (elem-get th +actor_spot))
+					(elem-set th +actor_fell :nil)
+					(elem-set th +actor_hunter :nil)
 					(. healths :erase dead)
 					(. targets :erase dead)
 					(wake th dead)
@@ -420,7 +451,7 @@
 	;the boss brain's eye, while the brain lives, sends a cube at the next of
 	;its places, every +brain_every, heard
 	(when (and brain_eye (nempty? brain_spots) (>= now brain_next)
-			(some (lambda (th) (and (eql (. sprite_at :find (!)) "BBRN") (not (elem-get th 6)))) all_things))
+			(some (lambda (th) (and (eql (. sprite_at :find (!)) "BBRN") (not (elem-get th +actor_fell)))) all_things))
 		(setq brain_next (+ now +brain_every))
 		(defq to (elem-get brain_spots brain_turn) d (nums-sub to brain_eye) far (sqrt (nums-dot d d)))
 		(setq brain_turn (% (inc brain_turn) (length brain_spots)))
@@ -431,7 +462,7 @@
 	; (cube-lands to now)
 	;a cube of the eye come to its place: fire there, heard, and one that
 	;moves of a kind by +brain_roll, awake
-	(push marks (list to (third +cube_flight) now))
+	(push marks (list to (elem-get +cube_flight +flyer_bursts) now))
 	(sounds-play sounds :teleport (first to) (neg (third to)) (first eye) (neg (third eye)) yaw)
 	(defq roll (random 256) kind (some (# (if (< roll (first %0)) (second %0))) +brain_roll)
 		p (walk-at walk) level (. baked :find :level)
@@ -508,7 +539,7 @@
 					bs (if (< left (length sides)) (elem-get (elem-get sides left) +sidedef_sector))
 					seen (or (and fs (. visited :find fs)) (and bs (. visited :find bs))))
 				(cond
-					((and seen (or (not fs) (not bs) (/= 0 (logand flags +map_secret))))
+					((and seen (or (not fs) (not bs) (bits? flags +lineflag_secret)))
 						(automap-line walls ax ay bx by))
 					(seen
 						(bind '(ff fc &ignore) (elem-get sectors fs))
@@ -559,7 +590,7 @@
 	;the player shot, so much health less, heard; none left, dead, the
 	;level begun again at the next step, (move); the face hurt hard, or
 	;looking to where it was hurt from, a place of the world
-	(if (= skill 0) (setq n (/ n 2)))
+	(if (= skill +skill_easy) (setq n (/ n 2)))
 	(unless (power? :invuln)
 		(cond
 			((> n +face_ouch) (face-set :ouch))
@@ -589,20 +620,20 @@
 					(walk-run walk at vx vy)
 					(list (atan2 vy vx) :nil))
 				((>= now check)
-					(elem-set st 0 place)
-					(elem-set st 1 (+ now +stuck_every))
-					(elem-set st 2 :nil)
+					(elem-set st +strayed_was place)
+					(elem-set st +strayed_check (+ now +stuck_every))
+					(elem-set st +strayed_wander_to :nil)
 					(when (and (< (vec-dist was place) +stuck_moved) (> (vec-dist place to) +stuck_far)
-							(eql (second (elem-get (elem-get all_things at) 8)) :chase)
+							(eql (elem-get (elem-get (elem-get all_things at) +actor_hunter) +hunter_mode) :chase)
 							(nempty? (defq ways (filter (lambda (a)
 								(walk-sees walk place (nums-add place
 									(doubles (* (cos a) +wander_look) +double_0 (neg (* (sin a) +wander_look))))))
 								*wander_ways*))))
 						(defq a (elem-get ways (random (length ways))))
-						(elem-set st 2 (+ now +wander_for))
-						(elem-set st 3 (* (cos a) +wander_speed))
-						(elem-set st 4 (* (sin a) +wander_speed))
-						(walk-run walk at (elem-get st 3) (elem-get st 4))
+						(elem-set st +strayed_wander_to (+ now +wander_for))
+						(elem-set st +strayed_vx (* (cos a) +wander_speed))
+						(elem-set st +strayed_vy (* (sin a) +wander_speed))
+						(walk-run walk at (elem-get st +strayed_vx) (elem-get st +strayed_vy))
 						(list a :nil)))))))
 
 (defun boss-dead (sprite)
@@ -613,18 +644,18 @@
 	;666 open; the spider of E4M8, 666 down; MAP07's mancubi, 666 down, its
 	;arachnotrons, 667 up; the brain of MAP30, the end
 	(defq name (elem-get levels level_at) level (. baked :find :level))
-	(when (notany (lambda (thing) (and (eql (. sprite_at :find (!)) sprite) (not (elem-get thing 6)))) all_things)
+	(when (notany (lambda (thing) (and (eql (. sprite_at :find (!)) sprite) (not (elem-get thing +actor_fell)))) all_things)
 		(cond
 			((eql sprite "BBRN")
 				(sounds-play sounds :brain_death (first eye) (neg (third eye)) (first eye) (neg (third eye)) yaw)
 				(setq exiting :exit))
-			((and (eql name "E1M8") (eql sprite "BOSS")) (movers-tag movers level 666 :floor_lowest 4))
+			((and (eql name "E1M8") (eql sprite "BOSS")) (movers-tag movers level +boss_tag :floor_lowest 4))
 			((and (eql name "E2M8") (eql sprite "CYBR")) (setq exiting :exit))
 			((and (eql name "E3M8") (eql sprite "SPID")) (setq exiting :exit))
-			((and (eql name "E4M6") (eql sprite "CYBR")) (movers-tag movers level 666 :open 32))
-			((and (eql name "E4M8") (eql sprite "SPID")) (movers-tag movers level 666 :floor_lowest 4))
-			((and (eql name "MAP07") (eql sprite "FATT")) (movers-tag movers level 666 :floor_lowest 4))
-			((and (eql name "MAP07") (eql sprite "BSPI")) (movers-tag movers level 667 :floor_24 4)))))
+			((and (eql name "E4M6") (eql sprite "CYBR")) (movers-tag movers level +boss_tag :open 32))
+			((and (eql name "E4M8") (eql sprite "SPID")) (movers-tag movers level +boss_tag :floor_lowest 4))
+			((and (eql name "MAP07") (eql sprite "FATT")) (movers-tag movers level +boss_tag :floor_lowest 4))
+			((and (eql name "MAP07") (eql sprite "BSPI")) (movers-tag movers level +boss_tag_up :floor_24 4)))))
 
 (defun topple (at now)
 	; (topple at now)
@@ -632,27 +663,27 @@
 	;from where it is, and is in the way no longer, and what it drops lies
 	;where it fell, to be picked up; nothing if it cannot fall, or has
 	(defq thing (elem-get all_things at))
-	(when (and (nempty? (elem-get thing 5)) (not (elem-get thing 6)))
-		(elem-set thing 6 now)
+	(when (and (nempty? (elem-get thing +actor_falls)) (not (elem-get thing +actor_fell)))
+		(elem-set thing +actor_fell now)
 		(walk-gone walk at)
-		(when (defq drop (elem-get thing 9))
-			(defq dropped (list (cat (first thing)) (second thing)
-				(list (. (. baked :find :frames) :find (cat drop "A"))) (elem-get thing 3) drop '() :nil '() :nil :nil))
+		(enum-bind +actor thing spot light angle drops)
+		(when drops
+			(defq dropped (list (cat spot) light
+				(list (. (. baked :find :frames) :find (cat drops "A"))) angle drops '() :nil '() :nil :nil))
 			(push things dropped)
 			(push all_things dropped))
-		(sounds-play sounds :fall (first (first thing)) (neg (third (first thing))) (first eye) (neg (third eye)) yaw)
+		(sounds-play sounds :fall (first spot) (neg (third spot)) (first eye) (neg (third eye)) yaw)
 		(defq sprite (. sprite_at :find at))
 		;a barrel bursts, the player its cause: its burst waits its turn,
 		;(bursts-run), a list the stack of a chain of them, no function
 		;calling round to itself
 		(when (eql sprite "BAR1")
-			(defq spot (first thing))
 			(sounds-play sounds :boom (first spot) (neg (third spot)) (first eye) (neg (third eye)) yaw)
 			(push bursts (list (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) +barrel_reach :barrel)))
 		;a pain elemental's last, three lost souls, round it
 		(when (eql sprite "PAIN")
-			(defq spot (first thing) from (doubles (first spot) (+ (second spot) +thing_middle) (third spot)))
-			(each (# (spit at from (+ (elem-get thing 3) %0) (second thing) now)) *souls_round*))
+			(defq from (doubles (first spot) (+ (second spot) +thing_middle) (third spot)))
+			(each (# (spit at from (+ angle %0) light now)) *souls_round*))
 		(boss-dead sprite)))
 
 (defun damage (at n by now)
@@ -662,7 +693,7 @@
 	;moves hurt wakes, and turns on what hurt it, by: :player, or another
 	;that moves by its number, not one of its own kind
 	(defq thing (elem-get all_things at) sprite (. sprite_at :find at))
-	(when (and (nempty? (elem-get thing 5)) (not (elem-get thing 6)))
+	(when (and (nempty? (elem-get thing +actor_falls)) (not (elem-get thing +actor_fell)))
 		(defq left (- (ifn (. healths :find at) (hunt-health sprite)) n))
 		(cond
 			((<= left 0)
@@ -670,8 +701,8 @@
 				(. charges :erase at)
 				(topple at now))
 			(:t (. healths :insert at left)
-				(when (nempty? (elem-get thing 7))
-					(unless (elem-get thing 8) (wake thing at))
+				(when (nempty? (elem-get thing +actor_moves))
+					(unless (elem-get thing +actor_hunter) (wake thing at))
 					(cond
 						((eql by :player) (. targets :erase at))
 						((and (num? by) (/= by at) (nql (. sprite_at :find by) sprite)) (. targets :insert at by))))))))
@@ -704,7 +735,7 @@
 	(defq now (seconds-now) player (walk-at walk) level (. baked :find :level))
 	(setq look_turn (% (inc look_turn) +look_share))
 	(each (lambda (thing)
-			(bind '(spot & & & & & fell moves hunter &ignore) thing)
+			(enum-bind +actor thing spot fell moves hunter)
 			(cond
 				((or fell (empty? moves)))
 				(hunter
@@ -721,19 +752,19 @@
 								(push marks (list (doubles tx (- (second at) +thing_middle) (neg ty)) (. baked :find :fog) now))
 								(sounds-play sounds :teleport tx ty (first eye) (neg (third eye)) yaw)))
 						(setq spot (doubles (first at) (- (second at) +thing_middle) (third at)))
-						(elem-set thing 0 spot)
+						(elem-set thing +actor_spot spot)
 						(bind '(angle event) (cond
 							((defq flying_at (. charges :find (!)))
 								(charging (!) flying_at at (ifn prey_at player) prey now))
 							((wandering (!) at (ifn prey_at player) now))
 							((hunt-step walk hunter (!) at spot now dt (ifn prey_at player)
 								(if (and (not prey) (power? :invis)) +invis_aim +double_1)))))
-						(elem-set thing 3 angle)
+						(elem-set thing +actor_angle angle)
 						(cond
 							((eql event :route)
-								(movers-use movers level (first at) (neg (third at)) (cos angle) (sin angle) '(1)))
+								(movers-use movers level (first at) (neg (third at)) (cos angle) (sin angle) (list +plain_door)))
 							((num? event)
-								(sounds-play sounds (if (defq attack (last hunter)) (elem-get attack 4) :shot)
+								(sounds-play sounds (if (defq attack (elem-get hunter +hunter_attack)) (elem-get attack +hunt_attack_sound) :shot)
 									(first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
 								(if (> event 0) (if prey (damage prey event (!) now) (hurt event at))))
 							((eql (first event) :charge)
@@ -741,7 +772,7 @@
 								(sounds-play sounds sound (first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
 								(charge (!) (ifn prey_at player) least most now))
 							((eql (first event) :spawn)
-								(spit (!) at angle (second thing) now))
+								(spit (!) at angle (elem-get thing +actor_light) now))
 							((eql (first event) :melee)
 								(bind '(& harm sound) event)
 								(sounds-play sounds sound (first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
@@ -752,7 +783,7 @@
 									(sounds-play sounds sound (first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
 									(defq d (nums-sub (ifn prey_at player) at) way (nums-scale d (recip (max (sqrt (nums-dot d d)) +double_1))))
 									(push flights (list (nums-add at (nums-scale way +missile_start))
-										(nums-scale way (n2d (elem-get flight 3))) flight now (!))))))))
+										(nums-scale way (n2d (elem-get flight +flyer_speed))) flight now (!))))))))
 				((and (= (% (!) +look_share) look_turn)
 						(hunt-sees? walk (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) player +wake_sight))
 					(wake thing (!)))))
@@ -775,7 +806,8 @@
 	;or down no more than +aim_slope of how far, seen from the eye; :nil
 	;if there is none
 	(defq cy (cos yaw) sy (sin yaw) best :nil near +shot_far)
-	(each (lambda ((spot & & & & falls fell &ignore))
+	(each (lambda (thing)
+			(enum-bind +actor thing spot falls fell)
 			(when (and (nempty? falls) (not fell))
 				(defq mid (doubles (first spot) (+ (second spot) +thing_middle) (third spot))
 					d (nums-sub mid eye) ahead (- (* (first d) cy) (* (third d) sy))
@@ -793,7 +825,8 @@
 	;in reach hurt the less the further, reach less how far, (damage), the
 	;player too, of a burst not the player's own
 	(defq far (n2d reach))
-	(each (lambda ((spot & & & & falls fell &ignore))
+	(each (lambda (thing)
+			(enum-bind +actor thing spot falls fell)
 			(when (and (nempty? falls) (not fell))
 				(defq mid (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) d (vec-dist mid at))
 				(and (< d far) (walk-sees walk at mid) (damage (!) (n2i (- far d)) by now))))
@@ -814,13 +847,14 @@
 	;number, or :nil: its frames there, its sound, the thing hit falling,
 	;and in reach of its burst each thing that moves seen from it falling
 	;too, and the player hurt the nearer the more, but for the BFG's
-	(bind '(kind & bursts & reach sound least most) flight)
+	(enum-bind +flyer flight kind bursts reach sound least most)
 	(push marks (list at bursts now))
 	(sounds-play sounds sound (first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
 	(if thing (damage thing (+ least (random (inc (- most least)))) :player now))
 	(when (> reach 0)
 		(defq far (n2d reach))
-		(each (lambda ((spot & & & & falls fell &ignore))
+		(each (lambda (thing)
+			(enum-bind +actor thing spot falls fell)
 				(when (and (nempty? falls) (not fell))
 					(defq mid (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) d (vec-dist mid at))
 					(and (< d far) (walk-sees walk at mid) (damage (!) (n2i (- far d)) :player now))))
@@ -834,7 +868,7 @@
 	;the world: its frames and sound there, what it hit, :player, :wall or
 	;another that moves by its number, hurt as much as it takes, one of the
 	;owner's own kind not, and in reach of a burst the nearer the more
-	(bind '(kind & bursts & reach sound least most) flight)
+	(enum-bind +flyer flight kind bursts reach sound least most)
 	(push marks (list at bursts now))
 	(sounds-play sounds sound (first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
 	(defq n (+ least (random (inc (- most least)))))
@@ -853,36 +887,38 @@
 	(defq now (seconds-now) level (. baked :find :level) sectors (. level :find :sectors) bsp (. level :find :bsp)
 		leaf_sectors (. baked :find :leaf_sectors))
 	(setq flights (filter (lambda (flight)
-			(bind '(at v kind born &optional owner place) flight)
-			(defq speed (sqrt (nums-dot v v)) step (* speed dt) way (nums-scale v (recip speed)))
+			(bind '(at v flyer born &optional owner goal) flight)
+			(defq kind (elem-get flyer +flyer_kind) speed (sqrt (nums-dot v v)) step (* speed dt) way (nums-scale v (recip speed)))
 			;a revenant's homes, turning its way to the player's, so fast
-			(when (eql (first kind) :tracer)
+			(when (eql kind :tracer)
 				(defq to (nums-sub (walk-at walk) at) far (sqrt (nums-dot to to)))
 				(when (> far +double_0)
 					(setq way (nums-add way (nums-scale (nums-sub (nums-scale to (recip far)) way) (min +double_1 (* +tracer_turn dt))))
 						way (nums-scale way (recip (sqrt (nums-dot way way)))) v (nums-scale way speed))
-					(elem-set flight 1 v)))
+					(elem-set flight +in_flight_vel v)))
 			(defq
 				to (nums-add at (nums-scale v dt))
 				sector (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp (first to) (neg (third to))))))
 			(cond
 				;a cube of the eye passes through all, to its place
-				((eql (first kind) :cube)
+				((eql kind :cube)
 					(cond
-						((<= (vec-dist at place) step) (cube-lands place now) :nil)
-						(:t (elem-set flight 0 to) :t)))
+						((<= (vec-dist at goal) step) (cube-lands goal now) :nil)
+						(:t (elem-set flight +in_flight_at to) :t)))
 				((> (- now born) +flight_most) :nil)
 				;one that moves fired it: walls, the player and others that move
 				((and owner (defq hit (walk-missile walk at way step)))
-					(missile-burst (nums-add at (nums-scale way (- (second hit) +double_2))) kind (first hit) owner now)
+					(bind '(what along) hit)
+					(missile-burst (nums-add at (nums-scale way (- along +double_2))) flyer what owner now)
 					:nil)
 				((and (not owner) (defq hit (walk-shot walk at way step)))
-					(burst (nums-add at (nums-scale way (- (second hit) +double_2))) kind (first hit) now)
+					(bind '(what along) hit)
+					(burst (nums-add at (nums-scale way (- along +double_2))) flyer what now)
 					:nil)
 				((or (< (second to) (n2d (elem-get sector +sectordef_floor))) (> (second to) (n2d (elem-get sector +sectordef_ceiling))))
-					(if owner (missile-burst at kind :wall owner now) (burst at kind :nil now))
+					(if owner (missile-burst at flyer :wall owner now) (burst at flyer :nil now))
 					:nil)
-				(:t (elem-set flight 0 to) :t)))
+				(:t (elem-set flight +in_flight_at to) :t)))
 		flights)))
 
 (defun pellet (way spread reach now least most)
@@ -906,9 +942,10 @@
 	;ammo: at what (aim) finds, the way the game aimed, else the way the eye
 	;looks, its pellets, (pellet), or what it fires that flies, from just in
 	;front of the eye, (flying)
-	(bind '(key & & & sound gap pellets spread reach & & kind least most &ignore) (weapons-of (first weapons)))
+	(defq weapon (weapons-of (elem-get weapons +arsenal_held)))
+	(enum-bind +weapon weapon key sound gap pellets spread reach fires least most)
 	;the fist ten times as hard with berserk
-	(and (= key 1) (power? :berserk) (setq least (* least 10) most (* most 10)))
+	(and (= key +held_fist) (power? :berserk) (setq least (* least 10) most (* most 10)))
 	(defq now (seconds-now))
 	(when (and (or (not shot_at) (>= (- now shot_at) (/ (n2d gap) +thousand)))
 			(>= (- clock chose_at) (const (* +double_2 +gun_change))) (weapons-spend weapons))
@@ -918,14 +955,14 @@
 		(setq shot_at now shot_gun key)
 		(sounds-play sounds sound ex ey ex ey yaw)
 		;a line of a shot its way sets going, a shot not of what flies
-		(when (and walk (not kind))
+		(when (and walk (not fires))
 			(defq flat (sqrt (+ (* (first way) (first way)) (* (third way) (third way)))))
 			(if (> flat +double_0)
 				(movers-shoot movers (. baked :find :level) ex ey (/ (first way) flat) (/ (neg (third way)) flat) (n2d reach))))
 		(when walk
-			(if kind
+			(if fires
 				(push flights (list (nums-add eye (nums-scale way +flight_start))
-					(nums-scale way (n2d (elem-get (defq flight (weapons-flight kind)) 3))) flight now))
+					(nums-scale way (n2d (elem-get (defq flight (weapons-flight fires)) +flyer_speed))) flight now))
 				(times pellets (pellet way (/ (n2d spread) +thousand) (n2d reach) now least most)))))
 	;those asleep it reaches hear it, and wake: the sectors the noise goes
 	;to from the player's, (hunt-noise), the deaf not
@@ -933,7 +970,7 @@
 		(defq level (. baked :find :level) bsp (. level :find :bsp) leaf_sectors (. baked :find :leaf_sectors)
 			heard (hunt-noise level noise_links (elem-get leaf_sectors (bsp-leaf bsp (first eye) (neg (third eye))))))
 		(each (lambda (thing)
-				(bind '(spot & & & & & fell moves hunter &ignore) thing)
+				(enum-bind +actor thing spot fell moves hunter)
 				(and (not fell) (not hunter) (nempty? moves) (not (. deaf :find (!)))
 					(. heard :find (elem-get leaf_sectors (bsp-leaf bsp (first spot) (neg (third spot)))))
 					(wake thing (!))))
@@ -947,9 +984,9 @@
 	;screen 0 0, the gun's own units its pixels, (draw-frame) making them
 	;the screen's
 	(when (defq pic (first (. (. baked :find :frames) :find key)))
-		(bind '(left top w h &ignore) (map (const n2i) pic))
-		(push out (doubles (+ (- (n2d (- 1 left)) +gun_screen) dx) (- +gun_middle (n2d (- +gun_top top)) dy) (neg +gun_screen))
-			(doubles +double_0 +double_0 (third pic) (elem-get pic 3)) (slice pic 4 8) lit (last pic))))
+		(enum-bind +frame_pic pic left top w h flip)
+		(push out (doubles (+ (- (n2d (- 1 (n2i left))) +gun_screen) dx) (- +gun_middle (n2d (- +gun_top (n2i top))) dy) (neg +gun_screen))
+			(doubles +double_0 +double_0 w h) (slice pic +frame_pic_bx +frame_pic_flip) lit flip)))
 
 (defun hud-picture (out name x y &optional far)
 	; (hud-picture out name x y [far])
@@ -957,9 +994,9 @@
 	;game's screen of 320 by 200, less its offsets, as the game drew it, at
 	;full light, so far in front of the eye, +hud_screen if not said
 	(when (defq pic (. (. baked :find :hud) :find name))
-		(bind '(left top &ignore) (map (const n2i) pic))
-		(push out (doubles (- (n2d (- x left)) +gun_screen) (- +gun_middle (n2d (- y top))) (neg (ifn far +hud_screen)))
-			(doubles +double_0 +double_0 (third pic) (elem-get pic 3)) (slice pic 4 8) +gun_lit +double_0)))
+		(enum-bind +frame_pic pic left top w h)
+		(push out (doubles (- (n2d (- x (n2i left))) +gun_screen) (- +gun_middle (n2d (- y (n2i top)))) (neg (ifn far +hud_screen)))
+			(doubles +double_0 +double_0 w h) (slice pic +frame_pic_bx +frame_pic_flip) +gun_lit +double_0)))
 
 (defun hud-text (out text x y)
 	; (hud-text out text x y)
@@ -970,7 +1007,7 @@
 			(cond
 				((and (<= 33 n 95) (defq pic (. (. baked :find :hud) :find name)))
 					(hud-picture out name x y)
-					(setq x (+ x (n2i (third pic)))))
+					(setq x (+ x (n2i (elem-get pic +frame_pic_w)))))
 				((setq x (+ x 4)))))
 		(to-upper text)))
 
@@ -979,7 +1016,7 @@
 	;a number of a font of digits, "STTNUM" or "STYSNUM", its right at
 	;right, no more than digits of it, 3 if not said
 	(defq s (str (max 0 n)) s (slice s (max 0 (- (length s) (ifn digits 3))) -1)
-		w (n2i (third (. (. baked :find :hud) :find (cat font "0")))) x (- right (* w (length s))))
+		w (n2i (elem-get (. (. baked :find :hud) :find (cat font "0")) +frame_pic_w)) x (- right (* w (length s))))
 	(each (lambda (c) (hud-picture out (cat font c) (+ x (* w (!))) y)) s))
 
 (defun hud-bar (out seconds health ammo)
@@ -1030,8 +1067,8 @@
 	;a picture across the middle of the screen at y, how high it is, 0 if none
 	(cond
 		((defq pic (. (. baked :find :hud) :find name))
-			(hud-picture out name (+ (/ (- 320 (n2i (third pic))) 2) (n2i (first pic))) y)
-			(n2i (elem-get pic 3)))
+			(hud-picture out name (+ (/ (- 320 (n2i (elem-get pic +frame_pic_w))) 2) (n2i (elem-get pic +frame_pic_left))) y)
+			(n2i (elem-get pic +frame_pic_h)))
 		(0)))
 
 (defun tally-seen (out)
@@ -1041,14 +1078,14 @@
 	;taken, of its secrets found, each a percent, and its time
 	(defq name (elem-get levels level_at) kills 0 kill_all 0
 		h (hud-centre out (level-picture name) 2)
-		lh (/ (* 3 (n2i (elem-get (ifn (. (. baked :find :hud) :find "WINUM0") (doubles +double_0 +double_0 +double_0 +double_8)) 3))) 2))
+		lh (/ (* 3 (n2i (elem-get (ifn (. (. baked :find :hud) :find "WINUM0") (doubles +double_0 +double_0 +double_0 +double_8)) +frame_pic_h))) 2))
 	(hud-picture out "INTERPIC" 0 0 +hud_bar)
 	(if (= h 0) (hud-text out name 140 2))
 	(hud-centre out "WIF" (+ 2 (/ (* (max h 10) 5) 4)))
 	(each! (lambda (th)
-			(when (nempty? (elem-get th 7))
+			(when (nempty? (elem-get th +actor_moves))
 				(++ kill_all)
-				(if (elem-get th 6) (++ kills))))
+				(if (elem-get th +actor_fell) (++ kills))))
 		(list all_things) 0 (length (. baked :find :things)))
 	(each (lambda (pic got all y)
 			(hud-picture out pic 50 y)
@@ -1056,12 +1093,11 @@
 			(hud-number out "WINUM" (if (> all 0) (/ (* 100 got) all) 100) 270 y))
 		'("WIOSTK" "WIOSTI" "WISCRT2") (list kills items_got secrets_got) (list kill_all items_total secrets_total)
 		(list 50 (+ 50 lh) (+ 50 (* 2 lh))))
-	(bind '(& & & seconds) tally)
-	(defq secs (n2i seconds) w (n2i (third (ifn (. (. baked :find :hud) :find "WINUM0") (doubles +double_0 +double_0 +double_8)))))
+	(defq secs (n2i (elem-get tally +tallied_seconds)) w (n2i (elem-get (ifn (. (. baked :find :hud) :find "WINUM0") (doubles +double_0 +double_0 +double_8)) +frame_pic_w)))
 	(hud-picture out "WITIME" 16 168)
 	(hud-number out "WINUM" (% secs 60) 144 168 2)
 	(if (< (% secs 60) 10) (hud-number out "WINUM" 0 (- 144 w) 168))
-	(defq colon (- 144 (* 2 w) (n2i (third (ifn (. (. baked :find :hud) :find "WICOLON") (doubles +double_0 +double_0 +double_0))))))
+	(defq colon (- 144 (* 2 w) (n2i (elem-get (ifn (. (. baked :find :hud) :find "WICOLON") (doubles +double_0 +double_0 +double_0)) +frame_pic_w))))
 	(hud-picture out "WICOLON" colon 168)
 	(hud-number out "WINUM" (/ secs 60) colon 168))
 
@@ -1072,7 +1108,7 @@
 	;grey, the face, hurt as the health is low and looking round now and
 	;then, the armour, the keys had, and each ammo and its most
 	(defq out (doubles) health (weapons-stock weapons :health)
-		ammo (elem-get (weapons-of (first weapons)) 9))
+		ammo (elem-get (weapons-of (elem-get weapons +arsenal_held)) +weapon_ammo))
 	(if tally (tally-seen out) (hud-bar out seconds health ammo))
 	(nums-convert out (floats)))
 
@@ -1084,8 +1120,9 @@
 	;one changed to since; bobbing as the player walks, as the game's did,
 	;and a weapon changed the one before lowered and the new raised
 	(cond
-		((not gun_now) (setq gun_now (first weapons)))
-		((/= gun_now (first weapons)) (setq gun_before gun_now gun_now (first weapons) chose_at clock)))
+		((not gun_now) (setq gun_now (elem-get weapons +arsenal_held)))
+		((/= gun_now (elem-get weapons +arsenal_held))
+			(setq gun_before gun_now gun_now (elem-get weapons +arsenal_held) chose_at clock)))
 	(defq turn (* (/ clock +bob_round) (const (* +double_2 +double_pi)))
 		dx (* bob (cos turn)) dy (* bob (abs (sin turn))) changing (- clock chose_at))
 	(cond
@@ -1160,10 +1197,12 @@
 	; (take)
 	;the things the player walks over that are taken gone, with a sound
 	(defq ex (first eye) ez (third eye) ey (- (second eye) +eye_high))
-	(when (some (lambda ((spot & & & taken &ignore))
+	(when (some (lambda (thing)
+			(enum-bind +actor thing spot taken)
 			(and taken (< (abs (- (first spot) ex)) +take_near) (< (abs (- (third spot) ez)) +take_near)
 				(< (abs (- (second spot) ey)) +take_high))) things)
-		(setq things (filter (lambda ((spot & & & taken &ignore))
+		(setq things (filter (lambda (thing)
+				(enum-bind +actor thing spot taken)
 				(cond
 					((and taken (< (abs (- (first spot) ex)) +take_near) (< (abs (- (third spot) ez)) +take_near)
 							(< (abs (- (second spot) ey)) +take_high))
@@ -1172,10 +1211,10 @@
 						;a weapon, a power kept to when it ends, or the rest,
 						;and what it was said, a weapon grinned at
 						(defq got (weapons-pickup weapons taken))
-						(and (= skill 0) (find taken +twice_sprites) (weapons-pickup weapons taken))
+						(and (= skill +skill_easy) (find taken +twice_sprites) (weapons-pickup weapons taken))
 						(say (cond
 							((eql got :weapon) (face-set :evil)
-								(cat "YOU GOT THE " (to-upper (elem-get (weapons-of (first weapons)) 3)) "!"))
+								(cat "YOU GOT THE " (to-upper (elem-get (weapons-of (elem-get weapons +arsenal_held)) +weapon_name)) "!"))
 							((defq says (some (# (if (eql (first %0) taken) (second %0))) +pickup_says))
 								(cat "PICKED UP " says "."))
 							("PICKED UP SOMETHING.")))
@@ -1192,7 +1231,7 @@
 
 (defun switch-swap (line part)
 	; (switch-swap line part) -> :t | :nil
-	;the picture of a part of a line's front, 2 upper, 3 lower, 4 middle,
+	;the picture of a part of a line's front, a field of a +sidedef,
 	;its other, (bake-switch), if the atlas has it
 	(bind '(lines sides) (gather (. baked :find :level) :lines :sides))
 	(defq right (elem-get lines (+ (* line +linedef_size) +linedef_right)))
@@ -1208,20 +1247,20 @@
 	;upper, middle and lower that is one, as the game did; one that may be
 	;again goes back after +switch_back, heard
 	(bind '(line again) pressed)
-	(when (defq part (some (# (if (switch-swap line %0) %0)) '(2 4 3)))
+	(when (defq part (some (# (if (switch-swap line %0) %0)) *switch_parts*))
 		(if again (push pressed_switches (list line part (+ clock +switch_back))))
 		(moving-mesh)))
 
 (defun switches-back ()
 	; (switches-back)
 	;each switch pressed whose time is up back as it was, heard
-	(when (some (# (>= clock (third %0))) pressed_switches)
+	(when (some (# (>= clock (elem-get %0 +pressed_back_at))) pressed_switches)
 		(setq pressed_switches (filter (lambda ((line part back_at))
 				(cond
 					((>= clock back_at)
 						(switch-swap line part)
-						(bind '(x y) (elem-get middles (last (elem-get (. (. baked :find :level) :find :sides)
-							(elem-get (. (. baked :find :level) :find :lines) (+ (* line +linedef_size) +linedef_right))))))
+						(bind '(x y) (elem-get middles (elem-get (elem-get (. (. baked :find :level) :find :sides)
+							(elem-get (. (. baked :find :level) :find :lines) (+ (* line +linedef_size) +linedef_right))) +sidedef_sector)))
 						(sounds-play sounds :switch x y (first eye) (neg (third eye)) yaw)
 						:nil)
 					(:t)))
@@ -1276,7 +1315,7 @@
 	;the level that is wanted baked, its mesh and pictures given to the
 	;render, the old let go of, and the eye where the player starts
 	(defq name (elem-get levels level_at))
-	(when (setq baked (bake-level wad name (elem-get +skill_flags skill)))
+	(when (setq baked (bake-level wad name (elem-get *skill_flags* skill)))
 		(bind '(verts atlas colormap start) (gather baked :verts :atlas :colormap :start))
 		(bind '(aw ah pixels) atlas)
 		(if mesh_id (. render :unmesh mesh_id))
@@ -1289,7 +1328,8 @@
 			sky_bottom (n2d (. baked :find :sky_bottom)))
 		(. render :mesh mesh_id (nums-convert verts (floats)))
 		(defq frames (. baked :find :frames))
-		(setq things (map (lambda ((x y z light keys angle & taken falls moves gone & shadow))
+		(setq things (map (lambda (thing)
+				(enum-bind +baked_thing thing x y z light keys angle taken falls moves gone shadow)
 				(list (doubles (n2d x) (n2d z) (neg (n2d y))) (* (n2d light) +light_scale)
 					;one taken, by the name of its sprite, weapons.inc
 					(map (# (. frames :find %0)) keys) (/ (* (n2d angle) +double_pi) +half_turn)
@@ -1308,16 +1348,17 @@
 			healths (Fmap 101) targets (Fmap 31) sprite_at (Fmap 101) bursts (list) charges (Fmap 7) raise_next +double_0 stuck (Fmap 31) pressed_switches (list)
 			brain_eye :nil brain_spots (list) brain_turn 0 brain_next (+ clock +brain_every)
 			items_got 0 secrets_got 0 level_began clock message :nil tally :nil gun_before :nil bob +double_0
-			items_total (reduce (lambda (n (& & & & keys &ignore)) (if (find (slice (first keys) 0 4) +count_items) (inc n) n))
+			items_total (reduce (# (if (find (slice (first (elem-get %1 +baked_thing_keys)) 0 4) +count_items) (inc %0) %0))
 				(. baked :find :things) 0)
 			secrets_total (reduce (lambda (n s) (if (= (elem-get s +sectordef_special) +secret_special) (inc n) n))
 				(. (. baked :find :level) :find :sectors) 0))
 		(brain-find)
 		;the sprite of each that may be shot, not of what only lies there
-		(each (lambda ((& & & & keys & & & falls &ignore))
+		(each (lambda (thing)
+				(enum-bind +baked_thing thing keys falls)
 				(if (nempty? falls) (. sprite_at :insert (!) (slice (first keys) 0 4))))
 			(. baked :find :things))
-		(each (lambda ((& & & & & & & & & & & of_deaf &ignore)) (if of_deaf (. deaf :insert (!)))) (. baked :find :things))
+		(each (# (if (elem-get %0 +baked_thing_deaf) (. deaf :insert (!)))) (. baked :find :things))
 		(bind '(x y z angle) start)
 		(setq eye (doubles (n2d x) (+ (n2d z) +eye_high) (neg (n2d y)))
 			yaw (/ (* (n2d angle) +double_pi) +half_turn) pitch +double_0
@@ -1364,14 +1405,14 @@
 (defun tally-done ()
 	; (tally-done)
 	;the tally put away and the next level gone to
-	(defq how (first tally))
+	(defq how (elem-get tally +tallied_how))
 	(setq tally :nil)
 	(level-next how))
 
 (defun tally-key ()
 	; (tally-key)
 	;a key or a click at the tally, once it has been shown long enough
-	(if (>= clock (second tally)) (tally-done)))
+	(if (>= clock (elem-get tally +tallied_from)) (tally-done)))
 
 (defun move (dt)
 	; (move dt)
@@ -1427,8 +1468,8 @@
 				(when (and hurts (not (power? :suit)) (<= (- (second eye) +eye_high) (+ (n2d (elem-get sector +sectordef_floor)) +double_1)))
 					(hurt hurts)
 					;the end of E1M8's kind: 10 or less, the level ends, not the player
-					(when (and (= (elem-get sector +sectordef_special) 11) (<= (weapons-stock weapons :health) 10))
-						(. (third weapons) :insert :health (max 1 (weapons-stock weapons :health)))
+					(when (and (= (elem-get sector +sectordef_special) +floor_ends) (<= (weapons-stock weapons :health) 10))
+						(. (elem-get weapons +arsenal_stock) :insert :health (max 1 (weapons-stock weapons :health)))
 						(setq died :nil exiting :exit))))
 			;the space held, the weapon fires as often as it may
 			(if (or firing (find +sc_space held)) (fire))
@@ -1464,18 +1505,19 @@
 		frames_of (. baked :find :frames))
 	;what flies, its frames in turn, of the rotation it is seen from, the
 	;way it flies, at full light
-	(each (lambda ((at v (& flies &ignore) &ignore))
-			(defq rots (. frames_of :find (elem-get flies (% tick (length flies))))
-				rel (+ (- (atan2 (- (neg (third at)) ey) (- (first at) ex)) (atan2 (neg (third v)) (first v)))
+	(each (lambda (flight)
+			(enum-bind +in_flight flight at vel flyer)
+			(defq flies (elem-get flyer +flyer_flies) rots (. frames_of :find (elem-get flies (% tick (length flies))))
+				rel (+ (- (atan2 (- (neg (third at)) ey) (- (first at) ex)) (atan2 (neg (third vel)) (first vel)))
 					+double_pi +rotation_half)
 				rot (% (+ (% (n2i (floor (/ rel +rotation))) 8) 8) 8)
 				pic (ifn (elem-get rots (inc rot)) (first rots)))
-			(if pic (push out at (slice pic 0 8) +gun_lit (last pic))))
+			(if pic (push out at (slice pic +frame_pic_left +frame_pic_flip) +gun_lit (elem-get pic +frame_pic_flip))))
 		flights)
 	;what shots have left, each its frames in turn, then gone, at full light
 	(setq marks (filter (lambda ((spot keys when))
 			(when (< (defq at (n2i (* (- seconds when) +mark_rate))) (length keys))
-				(push out spot (slice (first (. frames_of :find (elem-get keys at))) 0 8) +gun_lit +double_0)))
+				(push out spot (slice (first (. frames_of :find (elem-get keys at))) +frame_pic_left +frame_pic_flip) +gun_lit +double_0)))
 		marks))
 	(each (lambda ((spot light frames angle & falls fell moves hunter & &optional shadow))
 			;one shot is the frame it has fallen to, and lies on the last, or
@@ -1483,17 +1525,18 @@
 			;last for the end of its aim, else walks by its first four
 			(when (defq rots (cond
 					(fell (elem-get falls (min (dec (length falls)) (n2i (* (- seconds fell) +fall_rate)))))
-					(hunter (bind '(& mode until &ignore) hunter)
+					(hunter (enum-bind +hunter hunter mode until)
 						(defq n (length moves))
 						(elem-get moves (if (eql mode :aim)
-							(min (dec n) (if (< (- until seconds) +aim_last) 5 4))
-							(% (n2i (* seconds +walk_rate)) (min 4 n)))))
+							(min (dec n) (if (< (- until seconds) +aim_last) (const (inc +aim_frame)) +aim_frame))
+							(% (n2i (* seconds +walk_rate)) (min +walk_frames n)))))
 					((elem-get frames (% tick (length frames))))))
 				(defq rel (+ (- (atan2 (- (neg (third spot)) ey) (- (first spot) ex)) angle) +double_pi +rotation_half)
 					rot (% (+ (% (n2i (floor (/ rel +rotation))) 8) 8) 8)
 					pic (ifn (elem-get rots (inc rot)) (first rots)))
 				(when pic
-					(push out spot (slice pic 0 8) light (if shadow (+ (last pic) +double_2) (last pic))))))
+					(defq flip (elem-get pic +frame_pic_flip))
+					(push out spot (slice pic +frame_pic_left +frame_pic_flip) light (if shadow (+ flip +double_2) flip)))))
 		things)
 	(nums-convert out (floats)))
 
@@ -1511,7 +1554,7 @@
 	(when (> dt +double_0)
 		(cond
 			((not tally) (move dt))
-			((>= clock (third tally)) (tally-done))))
+			((>= clock (elem-get tally +tallied_till)) (tally-done))))
 	(defq cy (cos yaw) sy (sin yaw) cp (cos pitch) sp (sin pitch)
 		forward (doubles (* cp cy) sp (neg (* cp sy)))
 		right (doubles sy +double_0 cy)
@@ -1586,22 +1629,24 @@
 	;(sprite x y z), and the heights of the sectors that move, each (sector
 	;floor ceiling); whole numbers, as (tree-save) keeps them
 	(when baked
-		(defq count (length (. baked :find :things)) dead (list) taken (list) awake (list) drops (list)
+		(defq count (length (. baked :find :things)) dead (list) gone (list) awake (list) drops (list)
 			heights (list) stock (list))
 		(each (lambda (thing)
-				(bind '(spot & & & taken_by & fell & hunter &ignore) thing)
+				(enum-bind +actor thing spot taken fell hunter)
 				(defq at (map (const n2i) spot))
 				(cond
-					((>= (!) count) (if (find thing things) (push drops (cat (list taken_by) at))))
-					((not (find thing things)) (push taken (!)))
+					((>= (!) count) (if (find thing things) (push drops (cat (list taken) at))))
+					((not (find thing things)) (push gone (!)))
 					(fell (push dead (!)))
 					(hunter (push awake (cat (list (!)) at)))))
 			all_things)
-		(each (lambda ((floor ceiling &ignore) moves) (if (/= moves 0) (push heights (list (!) floor ceiling))))
+		(each (lambda (sector moves)
+				(enum-bind +sectordef sector floor ceiling)
+				(if (/= moves 0) (push heights (list (!) floor ceiling))))
 			(. (. baked :find :level) :find :sectors) (. baked :find :moving))
-		(. (third weapons) :each (lambda (what n) (push stock (list what n))))
+		(. (elem-get weapons +arsenal_stock) :each (lambda (what n) (push stock (list what n))))
 		(list (elem-get levels level_at) (map (const n2i) eye) (n2i (* yaw +thousand)) (n2i (* pitch +thousand))
-			(first weapons) (cat (second weapons)) stock (cat keys_had) dead taken awake drops heights
+			(elem-get weapons +arsenal_held) (cat (elem-get weapons +arsenal_had)) stock (cat keys_had) dead gone awake drops heights
 			(power-list))))
 
 (defun state-restore (state)
@@ -1615,7 +1660,7 @@
 		(defq sectors (. (. baked :find :level) :find :sectors) frames (. baked :find :frames)
 			;a fresh player's stock, what was kept over it, a stock kept before
 			;there was more to it whole
-			store (third (weapons-make)))
+			store (elem-get (weapons-make) +arsenal_stock))
 		(each (lambda ((s floor ceiling))
 				(defq sector (elem-get sectors s))
 				(elem-set sector +sectordef_floor floor)
@@ -1627,7 +1672,7 @@
 			weapons (list held (cat had) store) keys_had (cat keys) powers (Fmap 7))
 		(each (lambda ((kind left)) (. powers :insert kind (if (< left 0) +forever (+ clock (n2d left)))))
 			(ifn kept '()))
-		(each (# (elem-set (elem-get all_things %0) 6 (- clock +long_ago))) dead)
+		(each (# (elem-set (elem-get all_things %0) +actor_fell (- clock +long_ago))) dead)
 		(setq things (filter (lambda (&ignore) (not (find (!) taken))) things))
 		(each (lambda ((sprite x y z))
 				(defq dropped (list (doubles (n2d x) (n2d y) (n2d z)) +double_1/2 (list (. frames :find (cat sprite "A")))
@@ -1637,7 +1682,7 @@
 			drops)
 		(setq walk (walk-start))
 		(each (lambda ((i x y z))
-				(elem-set (defq thing (elem-get all_things i)) 0 (doubles (n2d x) (n2d y) (n2d z)))
+				(elem-set (defq thing (elem-get all_things i)) +actor_spot (doubles (n2d x) (n2d y) (n2d z)))
 				(wake thing i))
 			awake)))
 
@@ -1647,7 +1692,7 @@
 	;them later is no matter; walking or flying, the GPU or the nodes, the
 	;size of the window, and the game as it was, (state-of)
 	(setq *config* (config-kept +config_file +config_version
-		(scatter (Emap) :version +config_version :wad "" :level "" :mode :walk :gpu :t :music :t :large :nil :skill 1
+		(scatter (Emap) :version +config_version :wad "" :level "" :mode :walk :gpu :t :music :t :large :nil :skill +skill_normal
 			:state :nil))))
 
 (defun config-save ()
@@ -1739,7 +1784,7 @@
 		+float_0 +float_1 +float_1 +float_0 +float_0 +float_0) (first sprite_files))
 	(setq mode (if (eql (. *config* :find :mode) :fly) :fly :walk))
 	(unless (. *config* :find :gpu) (. render :mode :cpu))
-	(setq skill (ifn (. *config* :find :skill) 1) wads (wads-found) wad_at (config-find wads :wad))
+	(setq skill (ifn (. *config* :find :skill) +skill_normal) wads (wads-found) wad_at (config-find wads :wad))
 	(if (empty? wads) (fetch-start) (wad-load))
 	(when (and wad (> (defq at (config-find levels :level)) 0))
 		(setq level_at at)
@@ -1849,8 +1894,8 @@
 						(fetch_why (cat "Freedoom not fetched: " fetch_why))
 						((not baked) "no WAD: press the fetch button")
 						((cat "health " (str (weapons-stock weapons :health)) ", "
-							(elem-get (defq w (weapons-of (first weapons))) 3)
-							(if (defq ammo (elem-get w 9)) (cat " " (str (weapons-stock weapons ammo))) "") ", "
+							(elem-get (defq w (weapons-of (elem-get weapons +arsenal_held))) +weapon_name)
+							(if (defq ammo (elem-get w +weapon_ammo)) (cat " " (str (weapons-stock weapons ammo))) "") ", "
 							(str (/ (* frames 1000000) (- now since))) " frames a second, "
 							(. render :how) ", " (elem-get levels level_at) ", " (str tris) " triangles"
 							(if (defq song (. music :title)) (cat ", " song) "")))))

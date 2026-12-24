@@ -11,6 +11,19 @@
 
 (import "lib/consts/numbers.inc")
 
+;a weapon, a row of +weapons, fires what it fires that flies and digit its
+;number key; what flies, a row of +weapons_flights, and of what moves,
+;hunt.inc; and the player's own, (weapons-make): the app reads all three
+(enums +weapon 0
+	(enum key held flash name sound gap pellets spread reach ammo cost fires least most digit))
+(enums +flyer 0
+	(enum kind flies bursts speed reach sound least most))
+(enums +arsenal 0
+	(enum held had stock))
+;the weapons told apart here and by the app, by their number
+(enums +held 1
+	(enum fist pistol))
+
 ;module
 (env-push)
 
@@ -85,7 +98,7 @@
 	+weapons_drops ''(("POSS" "CLIP") ("SPOS" "SHOT") ("CPOS" "MGUN")))
 
 (defun weapons-of (key)
-	; (weapons-of key) -> :nil | (key held flash name sound gap pellets spread reach ammo cost flight)
+	; (weapons-of key) -> :nil | (key held flash name sound gap pellets spread reach ammo cost fires least most digit)
 	(some (# (if (= (first %0) key) %0)) +weapons))
 
 (defun weapons-letter (frames tic)
@@ -106,7 +119,7 @@
 		(list (ifn (weapons-letter gun tic) "A") (weapons-letter flash tic))))
 
 (defun weapons-flight (kind)
-	; (weapons-flight kind) -> :nil | (kind flies bursts speed reach sound)
+	; (weapons-flight kind) -> :nil | (kind flies bursts speed reach sound least most)
 	(some (# (if (eql (first %0) kind) %0)) +weapons_flights))
 
 (defun weapons-drop (sprite)
@@ -116,17 +129,20 @@
 
 (defun weapons-make ()
 	; (weapons-make) -> weapons
-	;the player's: (key had stock), the weapon held, the keys of those it
+	;the player's: (held had stock), the weapon held, the keys of those it
 	;has, and an Fmap of its ammo and health
 	(defq stock (Fmap 7))
 	(each (lambda ((what n)) (. stock :insert what n)) +weapons_start)
-	(list 2 (cat +weapons_had) stock))
+	(list +held_pistol (cat +weapons_had) stock))
 
-(defun weapons-of-key (weapons key)
-	; (weapons-of-key weapons key) -> (number ...)
+(defun weapons-of-key (weapons pressed)
+	; (weapons-of-key weapons pressed) -> (number ...)
 	;the numbers of the weapons had of a number key, in turn
-	(defq out (list))
-	(each (lambda (row) (and (= (last row) key) (find (first row) (second weapons)) (push out (first row)))) +weapons)
+	(defq out (list) had (elem-get weapons +arsenal_had))
+	(each (lambda (row)
+			(enum-bind +weapon row key digit)
+			(and (= digit pressed) (find key had) (push out key)))
+		+weapons)
 	out)
 
 (defun weapons-choose (weapons key)
@@ -135,7 +151,7 @@
 	;the one held is of it, the chainsaw after the fist, the super shotgun
 	;after the shotgun, else the first
 	(when (nempty? (defq had (weapons-of-key weapons key)))
-		(elem-set weapons 0 (if (defq at (find (first weapons) had))
+		(elem-set weapons +arsenal_held (if (defq at (find (elem-get weapons +arsenal_held) had))
 			(elem-get had (% (inc at) (length had))) (first had)))
 		:t))
 
@@ -143,7 +159,7 @@
 	; (weapons-give weapons what n [most]) -> :t | :nil
 	;so much more of an ammo or of health, no more than its most, or most,
 	;an ammo's twice with the backpack; :nil if it was full
-	(defq stock (third weapons) had (. stock :find what))
+	(defq stock (elem-get weapons +arsenal_stock) had (. stock :find what))
 	(unless most
 		(setq most (second (some (# (if (eql (first %0) what) %0)) +weapons_most))))
 	(and (find what +weapons_ammos) (> (. stock :find :backpack) 0) (setq most (* most 2)))
@@ -154,14 +170,14 @@
 (defun weapons-most (weapons what)
 	; (weapons-most weapons what) -> num
 	;the most of an ammo there may be, twice with the backpack
-	(* (second (some (# (if (eql (first %0) what) %0)) +weapons_most)) (if (> (. (third weapons) :find :backpack) 0) 2 1)))
+	(* (second (some (# (if (eql (first %0) what) %0)) +weapons_most)) (if (> (. (elem-get weapons +arsenal_stock) :find :backpack) 0) 2 1)))
 
 (defun weapons-pickup (weapons sprite)
 	; (weapons-pickup weapons sprite) -> :nil | :weapon | :taken | (power seconds)
 	;what a thing picked up of a sprite gives given: a weapon had and held,
 	;:weapon, or ammo, health or armour, :taken, or a power of a while,
 	;(:invuln 30), for the app to keep; :nil if it gives nothing here
-	(defq stock (third weapons))
+	(defq stock (elem-get weapons +arsenal_stock))
 	(cond
 		((defq got (some (# (if (eql (first %0) sprite) %0)) +weapons_powers))
 			(bind '(& power seconds) got)
@@ -177,7 +193,7 @@
 					:taken)
 				((eql power :berserk)
 					(. stock :insert :health (max 100 (. stock :find :health)))
-					(elem-set weapons 0 1)
+					(elem-set weapons +arsenal_held +held_fist)
 					;a power of the level, the fist ten times as hard
 					(list :berserk 0))
 				((list power seconds))))
@@ -193,8 +209,9 @@
 			(bind '(& key what n &optional most) got)
 			(if what (weapons-give weapons what n most))
 			(cond
-				(key (unless (find key (second weapons)) (push (second weapons) key))
-					(elem-set weapons 0 key)
+				(key (defq had (elem-get weapons +arsenal_had))
+					(unless (find key had) (push had key))
+					(elem-set weapons +arsenal_held key)
 					:weapon)
 				(:taken)))))
 
@@ -202,21 +219,21 @@
 	; (weapons-spend weapons) -> :t | :nil
 	;a shot's ammo of the held weapon used, if it uses any: :nil if there is
 	;not enough left
-	(bind '(& & & & & & & & & ammo cost &ignore) (weapons-of (first weapons)))
-	(defq stock (third weapons))
+	(enum-bind +weapon (weapons-of (elem-get weapons +arsenal_held)) ammo cost)
+	(defq stock (elem-get weapons +arsenal_stock))
 	(cond
 		((not ammo))
 		((>= (defq had (. stock :find ammo)) cost) (. stock :insert ammo (- had cost)) :t)))
 
 (defun weapons-stock (weapons what)
 	; (weapons-stock weapons what) -> num
-	(. (third weapons) :find what))
+	(. (elem-get weapons +arsenal_stock) :find what))
 
 (defun weapons-hurt (weapons n)
 	; (weapons-hurt weapons n) -> num
 	;so much hurt: of it the part armour takes, as much as there is of it,
 	;off the armour, the rest off the health, and what health is left
-	(defq stock (third weapons) armour (. stock :find :armour)
+	(defq stock (elem-get weapons +arsenal_stock) armour (. stock :find :armour)
 		saved (min armour (/ n (. stock :find :takes))))
 	(. stock :insert :armour (- armour saved))
 	(. stock :insert :health (- (. stock :find :health) (- n saved)))

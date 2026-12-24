@@ -36,9 +36,14 @@
 ;module
 (env-push)
 
-;a line's flags: pegged at its top, at its bottom, and how much less or
-;more lit a wall is that runs along x or along y, as the game drew them
-(defq +bake_upper_unpegged 8 +bake_lower_unpegged 16 +bake_contrast 16
+;a picture's box of the atlas, count how many are in it, one after
+;another, of one that takes turns
+(enums +atlas_place 0
+	(enum x y w h count))
+
+;how much less or more lit a wall is that runs along x or along y, as the
+;game drew them
+(defq +bake_contrast 16
 	;the widest the atlas is made, and how much of the area of its square
 	;its pictures may fill before it is made wider, of ten
 	+bake_atlas_least 512 +bake_atlas_most 4096 +bake_atlas_fill 7
@@ -55,10 +60,9 @@
 	;one is, and a square's x and y made one number
 	+bake_weld_snap (n2d 1.5) +bake_weld_cell (n2d 64) +bake_weld_round (doubles (n2d -64) +double_0 (n2d 64))
 	+bake_weld_near (n2d 1.5) +bake_weld_whole (n2d 0.001) +bake_weld_half 1048576 +bake_weld_span 4194304
-	;a thing's flags, of the middle skill, only of a game of many, and deaf,
-	;waking only by sight; and how far round a thing that stands about may
-	;be, things.inc, one further a thing that moves
-	+bake_skill_mid 2 +bake_many 16 +bake_stands 16 +bake_deaf 8
+	;how far round a thing that stands about may be, things.inc, one
+	;further a thing that moves
+	+bake_stands 16
 	;how much less than its cells a sector's triangles may cover, a part
 	;of them and twice an area, (bake-sector-flats)
 	+bake_flat_short (n2d 0.02) +bake_flat_least (n2d 256)
@@ -251,8 +255,9 @@
 	;slides along it, a wall's, 0 if not said; look is (lit dark how) of
 	;(bake-look), place (x y w h [count])
 	(bind '(px py pw ph &optional pn) place)
-	(push out x z (neg y) u v (n2d px) (n2d py) (n2d pw) (n2d ph) (first look) kind
-		(n2d (ifn pn 1)) (second look) (third look) (ifn slide +double_0)))
+	(bind '(lit dark how) look)
+	(push out x z (neg y) u v (n2d px) (n2d py) (n2d pw) (n2d ph) lit kind
+		(n2d (ifn pn 1)) dark how (ifn slide +double_0)))
 
 (defun bake-light (light)
 	; (bake-light light) -> double
@@ -314,12 +319,12 @@
 	(defq contrast (cond ((= ay by) (neg +bake_contrast)) ((= ax bx) +bake_contrast) (0))
 		light (list (+ light contrast) (+ dark contrast) how)
 		slide (if (= special +bake_slides) +bake_slide +double_0))
-	(defq lower_unpegged (/= 0 (logand flags +bake_lower_unpegged))
-		upper_unpegged (/= 0 (logand flags +bake_upper_unpegged)))
+	(defq lower_unpegged (bits? flags +lineflag_lower_unpegged)
+		upper_unpegged (bits? flags +lineflag_upper_unpegged))
 	(ifn back
 		(when (defq place (. places :find middle))
 			(bake-wall out ax ay bx by floor ceiling
-				(if lower_unpegged (+ floor (third place)) ceiling) xoff yoff place light slide))
+				(if lower_unpegged (+ floor (elem-get place +atlas_place_w)) ceiling) xoff yoff place light slide))
 		(defq back_floor (elem-get back +sectordef_floor) back_ceiling (elem-get back +sectordef_ceiling)
 			back_ceiling_flat (elem-get back +sectordef_ceiling_flat))
 		(and (> back_floor floor) (defq place (. places :find lower))
@@ -328,11 +333,11 @@
 		(and (< back_ceiling ceiling) (defq place (. places :find upper))
 			(nand (eql ceiling_flat +bake_sky_flat) (eql back_ceiling_flat +bake_sky_flat))
 			(bake-wall out ax ay bx by back_ceiling ceiling
-				(if upper_unpegged ceiling (+ back_ceiling (third place))) xoff yoff place light slide))
+				(if upper_unpegged ceiling (+ back_ceiling (elem-get place +atlas_place_w))) xoff yoff place light slide))
 		(when (defq place (. places :find middle))
 			(defq lo (max floor back_floor) hi (min ceiling back_ceiling)
-				top (if lower_unpegged (+ lo (third place)) hi))
-			(bake-wall out ax ay bx by (max lo (- top (third place))) (min hi top)
+				top (if lower_unpegged (+ lo (elem-get place +atlas_place_w)) hi))
+			(bake-wall out ax ay bx by (max lo (- top (elem-get place +atlas_place_w))) (min hi top)
 				top xoff yoff place light slide)))
 	out)
 
@@ -779,9 +784,8 @@
 
 (defun bake-hud (pictures places)
 	; (bake-hud pictures places) -> Fmap
-	;each of the status bar's pictures by its name, a doubles of its shape,
-	;left top width height, and its box of the atlas, as a frame's rotation
-	;is, (bake-frames)
+	;each of the status bar's pictures by its name, a +frame_pic, as a
+	;frame's rotation is, (bake-frames)
 	(defq out (Fmap 31))
 	(each (lambda (name)
 			(when (defq pic (. pictures :find (defq pname (cat "H:" name))))
@@ -816,8 +820,7 @@
 
 (defun bake-things (wad level leaf_sectors pictures skill)
 	; (bake-things wad level leaf_sectors pictures skill) -> (things frames shot spawns)
-	;the things of a level shown, each (x y z light keys angle radius
-	;taken falls moves gone deaf shadow), shadow of a spectre, keys its frames in turn, (bake-turn), falls
+	;the things of a level shown, each a +baked_thing, shadow of a spectre, keys its frames in turn, (bake-turn), falls
 	;those it falls by, (bake-falls), moves of one that falls those seen
 	;from round it, (bake-moves), gone if it is gone after its fall, deaf
 	;if the level has it wake only by seeing the player, its ambush flag, z
@@ -831,7 +834,7 @@
 	(defq names (bake-sprite-names wad) frames (Fmap 31) out (list))
 	(each! (lambda ()
 			(defq at (* (!) +thingdef_size) flags (elem-get things (+ at +thingdef_flags)))
-			(when (and (/= 0 (logand flags skill)) (= 0 (logand flags +bake_many))
+			(when (and (/= 0 (logand flags skill)) (not (bits? flags +thingflag_many))
 					(defq look (things-look (elem-get things (+ at +thingdef_kind)))))
 				(bind '(sprite frame hangs radius &optional taken falls gone) look)
 				(when (nempty? (defq keys (bake-turn names sprite frame radius)))
@@ -844,14 +847,14 @@
 					(when pic
 						(push out (list x y (if hangs (- (elem-get sector +sectordef_ceiling) (elem-get pic +picdef_top)) (elem-get sector +sectordef_floor))
 							(elem-get sector +sectordef_light) keys (elem-get things (+ at +thingdef_angle)) radius taken falls moves gone
-							(bits? flags +bake_deaf) (= (elem-get things (+ at +thingdef_kind)) +bake_spectre)))))))
+							(bits? flags +thingflag_deaf) (= (elem-get things (+ at +thingdef_kind)) +bake_spectre)))))))
 		'() 0 (/ (length things) +thingdef_size))
 	(defq shot (map (# (bake-letters names %0)) +bake_shot_sprites) spawns (Fmap 7))
 	(each (lambda (keys) (each (# (bake-frame wad names frames pictures %0)) keys)) shot)
 	;what may come of what is here, +bake_spawns: each kind's sprite, keys,
 	;falls, moves and if gone after its fall, by its number
 	(each (lambda ((of kinds extras))
-			(when (some (# (eql (slice (first (elem-get %0 4)) 0 4) of)) out)
+			(when (some (# (eql (slice (first (elem-get %0 +baked_thing_keys)) 0 4) of)) out)
 				(each (lambda (kind)
 						(bind '(sprite frame & radius &optional & falls gone) (things-look kind))
 						(when (and (not (. spawns :find kind)) (nempty? (defq keys (bake-turn names sprite frame radius))))
@@ -867,9 +870,8 @@
 
 (defun bake-frames (frames pictures places)
 	; (bake-frames frames pictures places) -> Fmap
-	;each frame's 9 rotations as an instance has them, each a doubles of
-	;its picture's shape, left top width height, its box of the atlas, and
-	;whether it is turned over, or :nil
+	;each frame's 9 rotations as an instance has them, each a
+	;+frame_pic, or :nil
 	(defq out (Fmap 31))
 	(. frames :each (lambda (key rots)
 		(. out :insert key (map (lambda (rot)
@@ -913,27 +915,29 @@
 		(. level :insert :looks (bake-looks level))
 		(defq sky (bake-sky-name name) anims (bake-anims wad) pictures (bake-pictures wad level sky anims)
 			pack :nil places :nil sky_place :nil
-			leaf_sectors (bake-leaf-sectors level) out (doubles)
-			things (bake-things wad level leaf_sectors pictures (ifn skill +bake_skill_mid)))
+			leaf_sectors (bake-leaf-sectors level) out (doubles))
+		(bind '(things frames shot spawns) (bake-things wad level leaf_sectors pictures (ifn skill +thingflag_normal)))
+		(defq sprites (reduce (lambda (m (s k)) (. m :insert s k)) (map (const list) +bake_shot_sprites shot) (Fmap 17)))
 		(bake-hud-pictures wad pictures)
-		(setq pack (bake-pack pictures) places (bake-alias (third pack) anims) sky_place (. places :find sky))
+		(setq pack (bake-pack pictures))
+		(bind '(atlas_w atlas_h boxes) pack)
+		(setq places (bake-alias boxes anims) sky_place (. places :find sky))
 		(defq moving (movers-sectors level) cells (bake-weld (bake-cells level)) flats (bake-sector-flats level cells leaf_sectors))
 		(bake-walls out level places sky_place moving :still)
 		(bake-flats out level cells leaf_sectors flats places sky_place moving :still)
 		(.-> (Fmap 17)
 			(:insert :verts out)
-			(:insert :atlas (list (first pack) (second pack) (bake-atlas pictures pack)))
+			(:insert :atlas (list atlas_w atlas_h (bake-atlas pictures pack)))
 			(:insert :colormap (bake-colormap (wad-palette wad) (wad-colormap wad)))
 			(:insert :start (bake-start level leaf_sectors))
-			(:insert :things (first things))
-			(:insert :spawns (elem-get things 3))
-			(:insert :frames (bake-frames (second things) pictures places))
+			(:insert :things things)
+			(:insert :spawns spawns)
+			(:insert :frames (bake-frames frames pictures places))
 			(:insert :hud (bake-hud pictures places))
-			(:insert :puff (third (third things)))
-			(:insert :blood (elem-get (third things) 3))
-			(:insert :fog (elem-get (third things) 4))
-			(:insert :sprites (reduce (lambda (m (s k)) (. m :insert s k))
-				(map (const list) +bake_shot_sprites (third things)) (Fmap 17)))
+			(:insert :puff (. sprites :find "PUFF"))
+			(:insert :blood (. sprites :find "BLUD"))
+			(:insert :fog (. sprites :find "TFOG"))
+			(:insert :sprites sprites)
 			(:insert :level level)
 			(:insert :leaf_sectors leaf_sectors)
 			(:insert :moving moving)
