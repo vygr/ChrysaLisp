@@ -35,7 +35,7 @@
 ;takes when it plays.
 
 (enums +event +event_size
-	(enum name experience run mode light prev music next))
+	(enum name experience level run mode light prev music next))
 
 ;the timer is last, what is first in the list is what is read first
 (enums +select 0
@@ -134,7 +134,9 @@
 	name "first light" grade 0 stack (list) index 0 by_hand :t grown :nil
 	;its number, so a level of another that comes late is known, and is it
 	;to be shown once the level that is played has come
-	stack_num 0 waited :nil
+	;the cell and the world the level asked for starts at, a cell of -1 if it
+	;is come to from the first of the stack
+	stack_num 0 waited :nil begins (list -1 +side_light)
 	;the try that was kept, for the first level there is, (. roll :kept), and
 	;the cells whose help was had in it, :nil for a level not begun before
 	resume '() resume_helped :nil
@@ -184,11 +186,12 @@
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Worlds" (+sym_close +sym_max +sym_min) +event_close)
 	;the stack by its name, any name; the player's experience, how big and
-	;how hard a stack is; the play, held and let go; who plays;
+	;how hard a stack is; which of its levels; the play, held and let go; who plays;
 	;the music, the song last, cut off where the row ends
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
 		(. (ui-spinner *experience* (:value 0 :minimum 0 :maximum (dec (length *board_grades*)))) :connect +event_experience)
+		(. (ui-spinner *level* (:value 1 :minimum 1 :maximum +board_levels)) :connect +event_level)
 		(ui-tool-bar *run* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_run))
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual)) :connect +event_mode)
@@ -201,6 +204,7 @@
 		(ui-element *canvas* (make-canvas +small))))
 
 (def *experience* :tip_text "your experience, how big and hard it is")
+(def *level* :tip_text "the level of the stack, to go to any of them")
 (ui-tool-tips *mode* '("it plays" "you play: W A S D, space or the ball, left click, H for help"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
@@ -267,6 +271,8 @@
 		:help (n2i (* +help_kept (if begun help (help-more help)))) :helped (if begun (get :helped (try-of level)) '())
 		:seen (n2i (* seen_want +double_10)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
 		:gpu_rung (. (. ladder :gpu) :rung))
+	;one that is still to come is not the one on show
+	(if waited (scatter *config* :index index :at resume :start (first begins) :world (second begins) :begun begun_world :helped (ifn resume_helped '())))
 	(config-keep +config_file *config*))
 
 (defun try-new (&optional helped)
@@ -352,6 +358,12 @@
 		(+double_0)))
 	(config-save))
 
+(defun level-show ()
+	; (level-show)
+	;the spinner of the level showing which it is
+	(def *level* :value (inc index))
+	(.-> *level* :layout :dirty_all))
+
 (defun level-ask (i start world)
 	; (level-ask i start world)
 	;a level of the stack asked for, from a cell in a world
@@ -361,12 +373,25 @@
 	; (stack-set called [start world])
 	(setd start -1 world +side_light)
 	;the stack of a name, for a player of the grade there is, asked for from
-	;the level index is, that starts at a cell, -1 if it is the first, and in
-	;a world, the light if not said. What
-	;there is stays on show till that level has come, (stack-begin)
-	(setq name called stack (map! (const (lambda ())) '() 0 +board_levels) stack_num (inc stack_num) begun_world world waited :t resume '() resume_helped :nil)
+	;the level index is, that starts at a cell in a world; or from its first,
+	;up to that one, if the cell is -1 or not said, for where a level starts
+	;is where the last one ended. What there is stays on show till that level
+	;has come, (stack-begin)
+	(setq name called stack (map! (const (lambda ())) '() 0 +board_levels) stack_num (inc stack_num) begun_world world begins (list start world) waited :t resume '() resume_helped :nil)
 	(. *name* :set_text name)
-	(level-ask index start world))
+	(level-show)
+	(level-ask (if (= start -1) 0 index) start world))
+
+(defun level-pick (to)
+	; (level-pick to)
+	;another level of the stack gone to by hand: begun if it has been made,
+	;waited for if it is to come, or the stack made again up to one before
+	;the first there is. To go on by it is not to have done those between
+	(if (> to index) (setq by_hand :nil))
+	(defq on (or (> to index) (elem-get stack to)))
+	(setq index to help +double_0)
+	(level-show)
+	(if on (setq begins (list -1 +side_light) waited :t resume '() resume_helped :nil) (stack-set name)))
 
 (defun level-come (msg)
 	; (level-come msg)
@@ -396,6 +421,8 @@
 	;the stack asked for begun, once its level is there, in place of the last
 	(when (and waited (elem-get stack index))
 		(each (# (if %0 (look-end render %0))) (list level next_level ahead))
+		;come to from the first, it begins where the last one's way ends
+		(if (= (first begins) -1) (setq begun_world (elem-get (elem-get (elem-get stack index) +made_board) +board_world)))
 		(setq waited :nil had_powers (list) level (level-at index) next_level :nil ahead :nil
 			phase +double_1 eye_seen (whole-seen) eye_at (middle-of))
 		(level-begin)
@@ -665,6 +692,7 @@
 			(when (> act_for +drop_long)
 				(look-end render level)
 				(setq level next_level next_level :nil index (inc index) dark_from (begun-look) dark_to dark_from phase +double_1)
+				(level-show)
 				(elem-set eye_at 1 +double_0)
 				(level-begin :t)))
 		(:t (party-on dt)
@@ -1004,7 +1032,7 @@
 				(unless waited (act-on dt) (level-ahead)))
 			(when level
 				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
-				(happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of)))
+				(happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of) (. try :place)))
 			(and level (not (hold-up?)) (draw-frame dt))
 			(setq given start frame_took (- (pii-time) start)))))
 
@@ -1091,6 +1119,8 @@
 							(if (= to 0) (setq learnt 0))
 							(setq grade to help +double_0 index 0 by_hand (= mode +mode_manual))
 							(stack-set name)))
+					((= id +event_level)
+						(if (/= (defq to (dec (get :value *level*))) index) (level-pick to)))
 					((= id +event_run) (setq running (not running)) (run-show))
 					((= id +event_mode) (mode-set (. *mode* :get_selected)))
 					((= id +event_light)

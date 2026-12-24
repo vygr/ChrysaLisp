@@ -53,9 +53,10 @@
 				tint (* (+ 0.85 (* 0.3 low)) (mix (mix joint (mix sett_deep sett own) face) (mix joint_wet (mix wet_deep wet own) face) dark))
 				shine (mix 0.08 0.5 dark) gloss (mix 20.0 70.0 dark)))
 		((skin-is (:x skin) skin_pit)
-			(defq w (texture brick (vec2 (* 0.5 (+ (:x local) (:z local))) (* 0.5 (:y local)))) face (ease 0.2 0.32 (:z w)))
-			(return (vec4 (min (* lit_up (lit (mix (mix (* 0.5 mortar) (mix red_deep red (:z w)) face) (mix (* 0.5 mortar_dark) (mix plum_deep plum (:z w)) face) dark) n to_eye
-				sun sun_light (* sky_light 1.15 (down-dim (:y local))) reach 1.0 0.05 15.0)) (vec3 1.0)) shown)))
+			;courses of brick as big as the setts, gone into the dark on the way down
+			(defq w (texture brick (/ (vec2 (+ (:x local) (:z local)) (:y local)) yard_cells)) face (ease 0.2 0.32 (:z w)) down (down-dim (:y local)))
+			(return (vec4 (min (* lit_up (lit (* down (mix (mix (* 0.6 red_deep) (mix red_deep red (:z w)) face) (mix (* 0.6 plum_deep) (mix plum_deep plum (:z w)) face) dark)) (leant n w 0.5) to_eye
+				sun sun_light (* sky_light 1.3) reach 1.0 0.05 15.0)) (vec3 1.0)) shown)))
 		((skin-is (:x skin) skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light sky_light reach))) (vec3 1.0)) shown)))
 		((> (:x skin) (- skin_silver 0.5))

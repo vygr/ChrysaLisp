@@ -110,9 +110,10 @@
 (defun shape-pit (points)
 	; (shape-pit points)
 	;the sides of a gap in the floor, down from the points round it, (x z)
-	;each, that go round clockwise as seen from above, and its foot
+	;each, that go round clockwise as seen from above, facing in, and its
+	;foot
 	(each (lambda (p q)
-			(shape-side (first q) (second q) (first p) (second p) +shape_deep +double_0 (n2d +skin_pit) +shape_across +double_1))
+			(shape-side (first p) (second p) (first q) (second q) +shape_deep +double_0 (n2d +skin_pit) +shape_across +double_1))
 		points (cat (rest points) (list (first points))))
 	(bind '(x0 z0) (reduce (lambda ((x z) p) (list (min x (first p)) (min z (second p)))) points (first points)))
 	(bind '(x1 z1) (reduce (lambda ((x z) p) (list (max x (first p)) (max z (second p)))) points (first points)))

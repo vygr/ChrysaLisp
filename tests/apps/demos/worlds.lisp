@@ -148,6 +148,14 @@
 		(partition mesh 9))
 	(length out))
 (assert-eq "a wall has the two long sides it is seen by" 2 (ws-uprights (shape-walls (ws-board 2 1 0 1 '() 0 (list 0 +go_east +side_both)) +side_both) (n2f +skin_wall)))
+;what is seen in a pit is the sides of it that face in: they faced out, and
+;the room was seen past them
+(assert-list-eq "the sides of a pit face into it" (map! (lambda () :t) '() 0 24)
+	(reduce (lambda (out (x y z nx ny nz part &ignore))
+			(bind '(x z nx nz) (map (const n2d) (list x z nx nz)))
+			(if (and (= part (n2f +skin_pit)) (= (n2d ny) +double_0) (<= +double_1 x +double_2))
+				(push out (> (+ (* nx (- +double_1 (- x +double_1/2))) (* nz (- +double_1/2 z))) +double_0)) out))
+		(partition (shape-floor (ws-board 3 1 0 2 (list (board-item +trick_gap 1 +side_both)) 0)) 9) (list)))
 (assert-eq "the box's edge has all four sides" 4 (ws-uprights (shape-floor (ws-board 2 2 0 1 '() 0)) (n2f +skin_frame)))
 
 ;a ball rolled into a wall knocks on it, by what it is made of, and one
@@ -182,6 +190,16 @@
 	(defq out (map (# (happen-knock (const (n2d 0.01)) %0 +double_0)) (list +side_light (bit-mask +side_both +side_steel) (bit-mask +side_both +side_weak))))
 	(happen-end)
 	out))
+;three cells of tiles, two to a cell, have five joints, wood none
+(defun ws-joints (floor)
+	(setq happen_piece :nil)
+	(length (filter (# (happen-joint? floor (doubles (/ (n2d %0) (const (n2d 64))) +double_0 +double_0))) (map! (const !) '() 0 192))))
+(assert-eq "each joint of the tiles is gone over once" 5 (ws-joints +floor_tile))
+(assert-eq "and wood has none" 0 (ws-joints +floor_wood))
+(assert-true "the ball rolled over the tiles, each of them heard or not" (progn
+	(happen-start)
+	(each (# (happen-roll +floor_tile +double_1/2 :nil +double_0 (doubles (n2d %0) +double_0 +double_0))) (list 0 1 2))
+	(happen-end) :t))
 
 ;a switch forced by a wall, onto a trap not to be seen: asleep till the
 ;ball is off it, for the solver as for the ball

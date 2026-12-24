@@ -55,12 +55,14 @@
 (enums +heard 0
 	(enum name loud pitch wait from long))
 ;what a ball rolling on each floor is heard as: a sound, how loud it is at
-;most, its pitch at a crawl and how much more at speed
+;most, its pitch at a crawl and how much more at speed; and if it is laid in
+;pieces, what one of the joints is heard as as it is gone over, how loud, and
+;how many of them there are to a cell
 (enums +floor 0
 	(enum wood steel gravel brick tile))
 (enums +rolled 0
-	(enum name loud low high))
-(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.3 0.6 0.75)))
+	(enum name loud low high joint knock across))
+(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2)))
 
 (defq *happens* '(
 	("SPEED" "tap it, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
@@ -104,7 +106,7 @@
 (defq ;the files, by the name a row has them by, and what each is loaded as
 	+happen_files ''((thud "impacts/thud") (crunch "impacts/crunch_2") (roar "engines/thrust") (launch "engines/launch")
 		(ping "sonar/ping") (phase "energy/small_energy_3") (shimmer "energy/small_energy_5") (buzz "energy/shield_hit")
-		(zap "weapons/zap") (step "mechs/step_1") (ring "rolls/steel") (grit "rolls/gravel") (setts "rolls/brick") (tiles "rolls/tile") (clink "knocks/china")
+		(zap "weapons/zap") (step "mechs/step_1") (ring "rolls/steel") (grit "rolls/gravel") (setts "rolls/brick") (tiles "rolls/tile") (tick "rolls/joint") (clink "knocks/china")
 		(block "knocks/wood") (sheet "knocks/tin") (stone "knocks/brick") (leaves "knocks/leaves") (barrier "knocks/barrier")
 		(slide "doors/slide") (smash "doors/break") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
 	happen_sounds :nil
@@ -115,7 +117,9 @@
 	happen_roller :nil happen_wind :nil happen_rolling :nil happen_blowing :nil
 	+wind_loud (n2d 0.35) +wind_pitch 3.4
 	;the shortest time from one knock to the next, us
-	+knock_every 70000 happen_knocked 0)
+	+knock_every 70000 happen_knocked 0
+	;which of the pieces of a floor the ball was on, across and down
+	happen_piece :nil)
 
 (defun happen-start ()
 	; (happen-start)
@@ -155,15 +159,34 @@
 		(happen-heard what pan (min +double_1 (* hard hard +double_2))))
 	what)
 
-(defun happen-roll (floor speed blown pan)
-	; (happen-roll floor speed blown pan)
+(defun happen-joint? (floor at)
+	; (happen-joint? floor at) -> :t | :nil
+	;has the ball, at a place, come to be on another of the pieces a floor is
+	;laid in, across or down, so over a joint; never of one not in pieces
+	(defq row (elem-get *floors* floor) was happen_piece)
+	(setq happen_piece (if (> (length row) +rolled_joint)
+		(str (map (# (n2i (* %0 (n2d (elem-get row +rolled_across))))) (list (first at) (third at))))))
+	(and was happen_piece (nql was happen_piece)))
+
+(defun happen-joint (floor speed pan at)
+	; (happen-joint floor speed pan at)
+	;a joint of the floor heard, if one is gone over
+	(when (happen-joint? floor at)
+		(defq row (elem-get *floors* floor))
+		(sfx-play (. happen_sounds :find (elem-get row +rolled_joint)) :volume (* (n2d (elem-get row +rolled_knock)) (min +double_1 (+ +double_1/4 speed)))
+			:pitch (+ (const (n2d 0.93)) (/ (n2d (random 140)) (const (n2d 1000)))) :pan pan)))
+
+(defun happen-roll (floor speed blown pan &optional at)
+	; (happen-roll floor speed blown pan [at])
 	;the ball rolling on a +floor at such a speed, of its most, 0 for not at
-	;all, and is it in a wind: said each frame, as it changes
+	;all, and is it in a wind: said each frame, as it changes, and where it
+	;is, for the joints there are in it
 	(when happen_sounds
-		(bind '(sound most low high) (elem-get *floors* floor))
+		(bind '(sound most low high &ignore) (elem-get *floors* floor))
 		(defq roar (. happen_sounds :find 'roar) loud (* (n2d most) (min +double_1 speed)))
 		(cond
 			((> loud (const (n2d 0.01)))
+				(if at (happen-joint floor speed pan at))
 				(setq happen_rolling :t happen_roller (sfx-hold happen_roller (. happen_sounds :find sound) :volume loud :pitch (+ (n2d low) (* (n2d high) (min +double_2 speed))) :pan pan)))
 			(happen_rolling (sfx-release happen_roller 0.08) (setq happen_rolling :nil)))
 		(cond
@@ -177,6 +200,6 @@
 	(if (nempty? title) (list title words)))
 
 ;module
-(export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-roll happen-told
-	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked))
+(export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-joint? happen-roll happen-told
+	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked happen_piece))
 (env-pop)

@@ -35,8 +35,9 @@ The name is the stack's, any name, and the same name is the same stack for
 everybody. The number by it is your experience, how big and how hard a stack
 is, 0 to 4: it goes up by one when you clear all ten by hand, and can be
 turned up or back; a new name typed begins at 0. Turned back to 0 you are a
-new player, and are told of each thing again. The slider is where the light
-is.
+new player, and are told of each thing again. The next number is the level, 1 to
+10, to go to any of them; the experience goes up only if none was gone past by
+it. The slider is where the light is.
 
 A bar at the right of the view's top is how long speed yet runs, there while
 it does.
