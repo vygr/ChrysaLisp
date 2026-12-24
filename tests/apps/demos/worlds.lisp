@@ -175,6 +175,12 @@
 (assert-list-eq "its bat goes up at once, and back" (list +double_0 +double_0 +double_1 +double_0)
 	(map (# (bat-swung (list 5 +double_1) (first %0) (second %0)))
 		(map (# (list (first %0) (n2d (second %0)))) '((4 1.06) (5 0.5) (5 1.06) (5 2.0)))))
+(assert-list-eq "a ball sent elsewhere knows what sent it, with nothing where it has come to" (list +trick_jump +trick_spring +trick_flipper)
+	(map (lambda (trick)
+			(defq try (Roll (ws-board 7 1 0 6 (list (board-item trick 2 +side_light +go_east 0 4 +side_light)) 0) (first *feels*)) sent :nil)
+			(times 1000 (unless sent (if (find +said_jumped (. try :step +roll_dt +double_1/2 +double_0)) (setq sent (. try :sent)))))
+			sent)
+		(list +trick_jump +trick_spring +trick_flipper)))
 (assert-true "it rolls on off a bridge" (progn
 	(defq ws_tunnel ws_bridge)
 	(bind '(cell fast) (ws_out '())) (and (= cell 4) (> fast +double_0))))

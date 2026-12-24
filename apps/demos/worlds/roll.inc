@@ -189,7 +189,7 @@
 						((roll-fix physics w cell way :walls val))))
 				(cat (list +go_north +go_west) (if (= (% (inc cell) w) 0) (list +go_east) '()) (if (>= cell (* w (dec h))) (list +go_south) '()))))
 		'() 0 (* w h))
-	(def this :batted '(-1) :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
+	(def this :sent :nil :batted '(-1) :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
 		;each gate: its cell, its way, where it is, its bit of +play_open, and how
 		;far down it has gone, 0 to 1, :nil if it is shut
 		:gates gates :play (board-start board world) :pull pull :drag drag :top (/ pull drag)
@@ -234,6 +234,9 @@
 	(defmethod :glued? () (get :glued this))
 	(defmethod :held? () (get :held this))
 	(defmethod :aloft? () (get :aloft this))
+	;what last sent it elsewhere, a +trick: where it has come to may have
+	;nothing on it, or another thing
+	(defmethod :sent () (get :sent this))
 
 	(defmethod :knocked ()
 		; (. roll :knocked) -> :nil | (hard side)
@@ -382,6 +385,7 @@
 			(if (find cell (get :helped this)) (setq said :nil) (push (get :helped this) cell)))
 		(. this :unlock +double_0)
 		(when (eql said +said_jumped)
+			(set this :sent (first (elem-get (get :on this) cell)))
 			(defq to (first play) at (roll-at (first (get :board this)) to) place (get :place this) vel (get :vel this))
 			(defq way (if (>= (first (elem-get (get :on this) cell)) +trick_tunnel) (. this :out cell to)))
 			(elem-set place 0 (first at))

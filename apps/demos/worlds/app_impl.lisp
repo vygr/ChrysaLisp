@@ -539,7 +539,7 @@
 			(act-set +act_again))
 		((find +said_jumped said)
 			(setq jump_to (cat (. try :place)))
-			(defq item (elem-get (elem-get level +level_on) (. (try-of level) :cell)) from (+ (* (n2i (third jump_from)) (first (board-of level))) (n2i (first jump_from))))
+			(defq trick (. try :sent) from (+ (* (n2i (third jump_from)) (first (board-of level))) (n2i (first jump_from))))
 			(each (# (if (= (elem-get %0 +item_cell) from) (setq jump_colour (ifn %1 jump_colour))))
 				(elem-get (board-of level) +board_items) (elem-get level +level_jumps))
 			(cond
