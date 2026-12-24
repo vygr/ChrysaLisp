@@ -40,6 +40,8 @@
 ; A tunnel is a stretch of the way through that runs straight and then turns
 ; off, (make-tunnels): steel down both its sides and across its end, gone
 ; into in the one world and left, by a door in its side, only in the other.
+; Some have a row of magnets in them, one in the one world and the next in
+; the other, each to be got out of by a switch that has the next take hold.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/random.inc")
@@ -53,10 +55,11 @@
 ;be, how many of the nine parts of the board it is to go over at the least,
 ;(route-cover), how many tunnels, if so many fit, how many cells of glue,
 ;how many tunnels under the floor, how many bridges, how many pits off the
-;way through, how many magnets, and may the ball be
+;way through, how many magnets, how
+;many of its tunnels have a row of them, and may the ball be
 ;stuck in it
 (enums +plan 0
-	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes bridges pits magnets stuck))
+	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes bridges pits magnets rows stuck))
 ;a level made: it, solved, a +solved, and how many times its shortest way
 ;switches worlds
 (enums +made 0
@@ -68,14 +71,14 @@
 	;All of a stack are as many cells across, so a hole is over the start
 	;of the next
 	*board_grades* '(
-		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 1 1 1 :t))
-		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 0 1 0 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 1 2 1 :t))
-		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 1 1 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 2 2 2 :t))
-		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 1 1 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 2 3 3 :t))
-		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 1 2 2 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 3 4 4 :t)))
+		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 0 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 1 1 1 0 :t))
+		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 0 1 0 0 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 1 2 1 1 :t))
+		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 1 1 1 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 2 2 2 1 :t))
+		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 1 1 1 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 2 3 3 1 :t))
+		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 1 2 2 1 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 3 4 4 2 :t)))
 	;the first level of all, of a player who has cleared none: its two
 	;worlds are the same, (board-alike?), so a switch seems to do nothing
-	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 0 0 0 :nil)
+	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 0 0 0 0 :nil)
 	;how many levels a stack is, the first the ball may be stuck in, whose
 	;switches run out, and how many more it has than what ends a try
 	+board_levels 10 +board_hard 6 +board_spare 1
@@ -100,6 +103,8 @@
 	+make_bulges 300 +make_run 6 +make_out 4 +make_branch 12
 	;the fewest cells of a tunnel, the one it is gone into from too
 	+make_tunnel 4
+	;one more than the most magnets there are in a row
+	+make_row 6
 	;how many cells past a wind have no pit off the way, for a ball is fast
 	;there, and slides if it is wet
 	+make_clear 4
@@ -301,10 +306,20 @@
 			(push out (list from long))))
 	out)
 
-(defun tunnel-walls (from long)
-	; (tunnel-walls from long)
+(defun make-item (trick cell world &optional way uses to there)
+	; (make-item trick cell world [way uses to there])
+	;a thing put on a cell, no other put there after
+	(push items (board-item trick cell world way uses to there))
+	(elem-set taken cell 1))
+
+(defun tunnel-walls (from long row)
+	; (tunnel-walls from long row)
 	;a tunnel's walls, in both worlds, once those have theirs: steel but for a
-	;wall across its mouth in the one, and in the door out of it in the other
+	;wall across its mouth in the one, and in the door out of it in the other;
+	;and in it a row of magnets, if it is to have one, now in the world it is
+	;gone into in and now in the other, so each switch that has one let go is
+	;to the world of the next. There are an odd number, the last let go to
+	;the world the door is open in
 	(defq run (slice path from (+ from long)) in (make-side) way (make-way (first run) (second run)) out (make-way (last run) (elem-get path (+ from long))))
 	(each! (lambda (cell)
 			(defq mouth (= (!) 1))
@@ -315,13 +330,10 @@
 						((and (= side out) (= cell (last run))) (wall-set walls w cell side in))
 						((wall-set walls w cell side (const (bit-mask +side_light +side_dark +side_steel))))))
 				(make-ways cell)))
-		(list run) 1))
-
-(defun make-item (trick cell world &optional way uses to there)
-	; (make-item trick cell world [way uses to there])
-	;a thing put on a cell, no other put there after
-	(push items (board-item trick cell world way uses to there))
-	(elem-set taken cell 1))
+		(list run) 1)
+	(if row
+		(each! (# (make-item +trick_magnet %0 (if (= (% (!) 2) 1) in (logxor in +side_both))))
+			(list run) 1 (min +make_row (- long (% long 2))))))
 
 (defun make-tube (cell world to)
 	; (make-tube cell world to)
@@ -569,7 +581,7 @@
 	;that world, :nil if the way there is not one that will do, or there was
 	;no room for even one of the tunnels it is to have, and the cells those
 	;are left from
-	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits magnets &ignore) plan)
+	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits magnets rows &ignore) plan)
 	(defq h w cells (* w h) gated 0 locks (+ locks gates) walls :nil order :nil before :nil
 		items (list) taken (fill (cap cells (nums)) cells 0) path (list))
 	;the way through, no longer than will do, the switches and what is gone
@@ -670,7 +682,7 @@
 					(list +side_light +side_dark)))
 			'() 0 count_parts)
 		(if (defq cell (make-one (make-free order))) (make-item +trick_drain cell +side_light)))
-	(when (> cuts 0) (make-worlds) (each (# (apply (const tunnel-walls) %0)) bored))
+	(when (> cuts 0) (make-worlds) (each! (# (tunnel-walls (first %0) (second %0) (< (!) rows))) (list bored)))
 	(make-winds)
 	;a help to be earned, off the way through, at a dead end if there is one,
 	;where the two worlds are not the same
@@ -682,7 +694,8 @@
 	(make-pits pits)
 	(times bridges (make-bridge joined))
 	(if (or (= tunnels 0) (nempty? bored)) (list (list w h start hole walls items switches world_in)
-		(map (lambda ((from long)) (elem-get path (+ from long -1))) bored)))))
+		;the way through is to go by one with a row, if there are any
+		(map (lambda ((from long)) (elem-get path (+ from long -1))) (if (> rows 0) (slice bored 0 (min rows (length bored))) bored))))))
 
 (defun board-plan (grade index)
 	; (board-plan grade index) -> plan
@@ -770,6 +783,8 @@
 		;does a way through go by one of the tunnels a level has, if any
 		fits (lambda (board route)
 			(or (empty? doors) (some (# (find %0 (route-cells board route))) doors))))
+	;a row of magnets in one level and not the next, but in the last
+	(and (/= index (dec +board_levels)) (= (% (+ seed index) 2) 0) (setq plan (elem-set (cat plan) +plan_rows 0)))
 	(while (and (< goods +make_goods) (< tries +make_tries))
 		;the other tasks of the node have a turn between them
 		(task-slice)

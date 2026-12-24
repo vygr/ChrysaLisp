@@ -93,6 +93,10 @@ two are the same.
 * There are pits beside the way through as well as across it, more of them the
   higher the experience. Nothing you need is past one of those.
 
+* Magnets come in rows as well, down a passage of steel, one in the one world
+  and the next in the other: each switch that has one let go is to the world of
+  the next. There are always enough switches to be had for it.
+
 * A roof over a passage hides the ball while it is in it. It is there in the
   one world only, so a switch shows where the ball is.
 

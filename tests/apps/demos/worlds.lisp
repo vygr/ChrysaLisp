@@ -224,15 +224,30 @@
 (assert-list-eq "a magnet holds the ball, fast or slow, whatever it rolls on, till a switch" '()
 	(reduce (lambda (out feel) (reduce (lambda (out fast) (defq got (ws_held feel fast)) (if (eql (str got) (str (list 3 :t 5 :nil))) out (push out got))) (list :t :nil) out)) *feels* (list)))
 
-;pits: more of them the higher the grade, in both worlds, never next to the
-;start, where a ball just come down would go in
-(assert-true "a level has as many pits as it is to have, and none by its start" (every (lambda (grade)
+;a row of them, one in the one world and the next in the other: each switch
+;that has one let go is to the world of the next, so it takes as many as
+;there are, and with one too few there is no way
+(defq ws_row (# (ws-board 7 1 0 6 (map! (# (board-item +trick_magnet %0 (if (= (% (!) 2) 0) +side_light +side_dark))) (list '(2 3 4))) %0)))
+(assert-list-eq "a row of three magnets takes three switches, and no fewer will do" '(9 9 1)
+	(map (# (length (ws-steps (ws_row %0)))) '(0 3 2)))
+(assert-true "some levels have a row of magnets, each next to one in the other world" (some (lambda (made)
+		(defq board (first made) w (first board) all (filter (# (= (first %0) +trick_magnet)) (elem-get board +board_items))
+			by (lambda (item) (filter (# (and (/= (third %0) (third item)) (= 1 (+ (abs (- (% (second %0) w) (% (second item) w))) (abs (- (/ (second %0) w) (/ (second item) w))))))) all)))
+		(some (# (= (length (by %0)) 2)) all))
+	(ws-stack 2)))
+
+;pits: more of them the higher the grade, in both worlds, and none a ball
+;just come down could roll into from the start, no wall between in a world
+(assert-true "a level has as many pits as it is to have, and none open to its start" (every (lambda (grade)
 		(some! (lambda (made)
-				(defq board (first made) w (first board) start (elem-get board +board_start)
+				(defq board (first made) w (first board) start (elem-get board +board_start) walls (elem-get board +board_walls)
 					pits (filter (# (= (first %0) +trick_gap)) (elem-get board +board_items)))
 				(and (>= (length pits) (elem-get (board-plan grade (!)) +plan_pits))
 					(every (# (= (elem-get %0 +item_world) +side_both)) pits)
-					(notany (# (= 1 (+ (abs (- (% (elem-get %0 +item_cell) w) (% start w))) (abs (- (/ (elem-get %0 +item_cell) w) (/ start w)))))) pits)))
+					(every (lambda (way)
+							(or (>= (logand (wall-at walls start way) +side_both) +side_both)
+								(not (some (# (= (elem-get %0 +item_cell) (cell-by w way start))) pits))))
+						(list +go_north +go_east +go_south +go_west))))
 			(list (ws-stack grade)) :t))
 	'(0 1 2)))
 
