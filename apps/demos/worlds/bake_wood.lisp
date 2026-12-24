@@ -3,7 +3,7 @@
 ; data/wood.cpm, that ./wood.shader reads, by ./wood_bake.shader. Run it
 ; after a change to that:
 ;
-;	lisp -r (import "apps/demos/worlds/bake_wood.lisp")
+;	lisp -r (import {apps/demos/worlds/bake_wood.lisp})
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/sheet.inc")

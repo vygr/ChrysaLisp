@@ -21,7 +21,9 @@
 ; world and a jump, small_energy_3.wav and small_energy_5.wav, from "Energy
 ; Fields" by unfa (Freesound); a trap, shield_hit.wav, from "Electro
 ; impact" by zehendrew; an enemy, zap.wav, from "Laser" by
-; freesound_community; the ball on steel, rolls/steel.wav, made for it; a
+; freesound_community; the ball on steel, gravel and brick, rolls/, and the
+; walls it knocks on, wood, tin, brick, leaves and what stands in both
+; worlds, knocks/, made for it; a
 ; weight, step_1.wav, from "mechanized step" via
 ; freesound_community; and a stack cleared, cheer_2.wav, from "Crowd
 ; Cheering" by VoiceBosch, and small_1.wav, from "Clean Explosions" by
@@ -39,10 +41,11 @@
 ;wall; and the hole, the floor under it, the last of a stack, and a burst of
 ;sparks for that; a gate opened, and one that is shut knocked on;
 ;and a level with too few switches begun; a help earned, and a try lost by
-;one who has not asked for any; and a wall of sheet metal knocked on
+;one who has not asked for any; and a wall of sheet metal, a hedge and a
+;wall of brick knocked on
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -53,10 +56,10 @@
 ;what a ball rolling on each floor is heard as: a sound, how loud it is at
 ;most, its pitch at a crawl and how much more at speed
 (enums +floor 0
-	(enum wood steel))
+	(enum wood steel gravel brick))
 (enums +rolled 0
 	(enum name loud low high))
-(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55)))
+(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8)))
 
 (defq *happens* '(
 	("SPEED" "tap it, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
@@ -77,8 +80,8 @@
 	("SMASHED" "each use of the weight breaks one wall" ((crunch 0.9 0.8) (thud 0.6 1.3 0.0 0.0 0.5)))
 	("TWO WORLDS" "tap the ball, or space, to go between them" ((phase 0.35 1.0 0.0 0.3 0.45)))
 	("ASLEEP" "roll off it now, it wakes behind you" ())
-	("" "" ((thud 0.7 2.2 0.0 0.0 0.14)))
-	("STEEL" "this wall stands in both worlds" ((ping 0.35 2.6 0.0 0.0 0.3) (thud 0.4 2.8 0.0 0.0 0.1)))
+	("" "" ((block 0.75 1.0) (thud 0.25 2.2 0.0 0.0 0.14)))
+	("STEEL" "this wall stands in both worlds" ((barrier 0.7 1.0)))
 	("CRACKED" "something heavy would go through this" ((thud 0.5 1.8 0.0 0.0 0.14) (crunch 0.25 1.5)))
 	("" "" ((ping 0.3 1.5) (ping 0.3 2.25 0.12) (launch 0.3 1.0 0.28)))
 	("" "" ((thud 0.8 1.2) (thud 0.4 1.5 0.41 0.0 0.3) (thud 0.2 1.7 0.62 0.0 0.2)))
@@ -89,7 +92,9 @@
 	("COUNT THEM" "too few switches to get there: find a green plus" ())
 	("A HELPER" "hold it, or H, to be shown the way for longer" ((ping 0.3 1.5) (ping 0.3 1.9 0.09) (ping 0.3 2.25 0.18)))
 	("STUCK?" "hold the glass, or H, to be shown the way" ())
-	("" "" ((ping 0.22 3.3 0.0 0.0 0.18) (thud 0.45 2.6 0.0 0.0 0.1)))))
+	("" "" ((sheet 0.6 1.0)))
+	("" "" ((leaves 0.7 1.0)))
+	("" "" ((stone 0.75 1.0) (thud 0.3 2.8 0.0 0.0 0.1)))))
 
 ;module
 (env-push)
@@ -97,7 +102,8 @@
 (defq ;the files, by the name a row has them by, and what each is loaded as
 	+happen_files ''((thud "impacts/thud") (crunch "impacts/crunch_2") (roar "engines/thrust") (launch "engines/launch")
 		(ping "sonar/ping") (phase "energy/small_energy_3") (shimmer "energy/small_energy_5") (buzz "energy/shield_hit")
-		(zap "weapons/zap") (step "mechs/step_1") (ring "rolls/steel") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
+		(zap "weapons/zap") (step "mechs/step_1") (ring "rolls/steel") (grit "rolls/gravel") (setts "rolls/brick")
+		(block "knocks/wood") (sheet "knocks/tin") (stone "knocks/brick") (leaves "knocks/leaves") (barrier "knocks/barrier") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
 	happen_sounds :nil
 	;one cut short comes and goes over this share of it
 	+happen_in 0.02 +happen_out 0.3
@@ -111,7 +117,7 @@
 (defun happen-start ()
 	; (happen-start)
 	;the sounds loaded, each :nil with no audio service
-	(setq happen_sounds (scatter (Fmap 13)))
+	(setq happen_sounds (scatter (Fmap 19)))
 	(each (lambda ((name file)) (. happen_sounds :insert name (sfx-load (cat "media/sounds/" file ".wav")))) +happen_files))
 
 (defun happen-end ()

@@ -3,7 +3,7 @@
 ; data/steel.cpm, that ./steel.shader reads, by ./steel_bake.shader. Run it
 ; after a change to that:
 ;
-;	lisp -r (import "apps/demos/worlds/bake_steel.lisp")
+;	lisp -r (import {apps/demos/worlds/bake_steel.lisp})
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/sheet.inc")

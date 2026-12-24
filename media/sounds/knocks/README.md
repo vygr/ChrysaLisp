@@ -1,0 +1,17 @@
+# Knocks
+
+A ball against a wall, for Worlds, one for what each wall is of. None is a
+recording: all were made for this tree, and are as free as the rest of it.
+
+*	`wood.wav`, `tin.wav`, `brick.wav`: one touch, a click of noise, and the
+	pitches of what is struck, each dying away in its own time. Wood is five
+	from 172 a second, over in a twentieth of a second; tin seven, 231 to
+	3907, that ring for as long as a fifth; brick five, up to 5200, gone in a
+	hundredth.
+
+*	`leaves.wav`: into a hedge, noise about 3300 and 6200 a second that
+	flutters as it dies, seven twigs in it, and hardly a thud.
+
+*	`barrier.wav`: steel that stands in both worlds, four pitches from 233 a
+	second, and the light in its seam flaring at the touch: two hums a
+	hundredth apart, so they beat, sinking to 131, and a crackle on them.

@@ -27,10 +27,12 @@
 (enums +theme 0
 	(enum lit pictures room feel knock floor))
 (enums +themes 0
-	(enum wood steel))
+	(enum wood steel gravel brick))
 (defq *themes* (list
 	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood +floor_wood)
-	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel)))
+	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel)
+	(list "apps/demos/worlds/gravel.shader" '("apps/demos/worlds/data/gravel.cpm" "apps/demos/worlds/data/leaves.cpm") "apps/demos/worlds/gravel_room.shader" +feels_gravel +hap_leaf +floor_gravel)
+	(list "apps/demos/worlds/brick.shader" '("apps/demos/worlds/data/brick.cpm") "apps/demos/worlds/brick_room.shader" +feels_wood +hap_brick +floor_brick)))
 
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of
