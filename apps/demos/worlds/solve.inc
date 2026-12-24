@@ -25,27 +25,35 @@
 
 ;a level solved: the steps of the shortest way, each a +go, :nil if there
 ;is none; how many states were found, and of those how many have no way to
-;the hole, stuck, 0 if not asked for
+;the hole, stuck, 0 if not asked for; and how many of its steps go against
+;a wind
 (enums +solved 0
-	(enum route states stuck))
+	(enum route states stuck against))
 ;how it is solved: all its states found, and those stuck counted, not only
 ;those as near as the hole; with no switch of worlds by the player; with
-;an enemy gone by; and with what is under the ball had already, or not to
-;be had
+;an enemy gone by; with what is under the ball had already, or not to be
+;had; and with no step against a wind
 (bits +seek 0
-	(bit all alone dodge had))
+	(bit all alone dodge had with))
 
 ;module
 (env-push)
 
 ;the worlds there are, and how many ways a ball goes, +go_flip for none
-(defq +solve_worlds 2 +solve_ways +go_size)
+(defq +solve_worlds 2 +solve_ways +go_size
+	;how many steps longer a way with no wind against it may be
+	+solve_round 12)
 
 (defun solve-blown (cell way world)
 	; (solve-blown cell way world) -> :t | :nil
 	;is there a wind on a cell, in that world, against going that way
 	(and (defq item (elem-get on cell)) (= (first item) +trick_wind) (= (elem-get item +item_world) world)
 		(= (elem-get item +item_way) (way-back way))))
+
+(defun solve-against (play way)
+	; (solve-against play way) -> :t | :nil
+	;does a step that way go against a wind, off a cell with one or on to it
+	(or (solve-blown (first play) way (second play)) (solve-blown (cell-by w way (first play)) way (second play))))
 
 (defun solve-gap (cell)
 	; (solve-gap cell) -> :t | :nil
@@ -98,7 +106,7 @@
 	; (solve-roll play going way) -> :nil | num
 	;the state after a step that way, going the way it was, :nil if it can't
 	(defq cell (first play) open (elem-get play +play_open) stops (wall-stops? walls cell way (second play) open) weak (and stops (bits? (wall-at walls cell way) +side_weak)))
-	(unless (and stops (nand weak (> (elem-get play (play-power +trick_heavy)) 0)))
+	(unless (or (and stops (nand weak (> (elem-get play (play-power +trick_heavy)) 0))) (and (bits? seek +seek_with) (solve-against play way)))
 		(if weak (setq play (solve-spend play (play-power +trick_heavy))))
 		(defq to (cell-by w way cell))
 		(cond
@@ -127,10 +135,12 @@
 
 (defun solve-route (state)
 	; (solve-route state) -> (step ...)
-	;the steps that came to a state from the first
+	;the steps that came to a state from the first, those against a wind
+	;counted
 	(defq out (list))
 	(while (/= (defq before (elem-get came state)) state)
-		(push out (elem-get by state))
+		(push out (defq step (elem-get by state)))
+		(and (<= 0 step (const (dec +ways))) (solve-against (first (solve-play before)) step) (++ against))
 		(setq state before))
 	(reverse out))
 
@@ -177,7 +187,7 @@
 		came (fill (cap all (nums)) all -1) by (fill (cap all (nums)) all -1)
 		;the states in the order come to, each step from one to another, and
 		;those that end in the hole
-		order (nums) froms (nums) tos (nums) ends (nums)
+		order (nums) froms (nums) tos (nums) ends (nums) against 0
 		state (if (bits? seek +seek_had) (solve-state play +go_flip) (solve-switched (cat (nums) play) +go_flip)) i 0)
 	(when state
 		(push order state)
@@ -203,7 +213,15 @@
 						(if (> left 0) (solve-to (solve-state (solve-spend play (!)) going) -1)))
 					(list play) +play_power +play_flips))))
 	(list (if (nempty? ends) (solve-route (first ends))) (length order)
-		(if (bits? seek +seek_all) (- (length order) (solve-back)) 0)))
+		(if (bits? seek +seek_all) (- (length order) (solve-back)) 0) against))
+
+(defun solve-left (board play seek)
+	; (solve-left board play seek) -> :nil | (step ...)
+	;the shortest way, or if that goes against a wind one that goes against
+	;none, where there is one not much longer
+	(bind '(route & & against) (board-solve board play seek))
+	(if (and route (> against 0) (defq calm (first (board-solve board play (+ seek +seek_with)))) (<= (length calm) (+ (length route) +solve_round)))
+		calm route))
 
 (defun board-left (board play &optional had seek)
 	; (board-left board play [had seek]) -> :nil | (step ...)
@@ -212,10 +230,10 @@
 	;+go_here, or gone by at the side of its cell
 	(setd seek 0)
 	(ifn (unless had
-			(when (defq item (play-item (board-on board) play) route (elem-get (board-solve board play seek) +solved_route))
+			(when (defq item (play-item (board-on board) play) route (solve-left board play seek))
 				(if (or (not item) (= (first item) +trick_wind) (<= +trick_gap (first item) +trick_deadly_last)) route
 					(cat (list +go_here) route))))
-		(elem-get (board-solve board play (+ seek +seek_had)) +solved_route)))
+		(solve-left board play (+ seek +seek_had))))
 
 (defun board-lost? (board play &optional had)
 	; (board-lost? board play [had]) -> :t | :nil

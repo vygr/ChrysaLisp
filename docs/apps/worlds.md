@@ -2,7 +2,11 @@
 
 `Worlds`, in the demos, is a ball in a wooden box. Tilt the box, roll the
 ball through the maze to the hole, and drop to the next level. A stack is ten
-levels.
+levels. As the ball falls the next level is seen, all of it, and then the view
+goes back to the ball.
+
+The first level of a stack is always the wooden box. After that it may be the
+steel drawer of a tool chest, worn and gone to rust.
 
 This page gives the rest away. The game itself has no manual: the first time
 a thing happens to you it says what it was.
@@ -13,7 +17,7 @@ a thing happens to you it says what it was.
 |---|---|
 | `W` `A` `S` `D`, or the arrows | tilt the box |
 | space, or a right click | the other world |
-| left click on a power on the panel | use it, just before it is wanted |
+| left click on a power on the panel | use it |
 | left click on the maze | use the power in the bright frame, the last used |
 | `H`, held | be played for, a few seconds |
 | the wheel | see more of the level, or less |
@@ -27,6 +31,9 @@ is, 0 to 4: it goes up by one when you clear all ten by hand, and can be
 turned up or back; a new name typed begins at 0. Turned back to 0 you are a
 new player, and are told of each thing again. The slider is where the light
 is.
+
+A bar at the right of the view's top is how long speed yet runs, there while
+it does.
 
 Once the switches run out, how many are left is at the right of the view's
 foot, green, or red with none.
@@ -63,7 +70,8 @@ two are the same.
 
 * A pad acts as the ball comes to its middle.
 
-* Arrows point the way they blow, and no wall is ahead of them.
+* Arrows point the way they blow, any of the four, and no wall is ahead of
+  them. The way through a level never goes against them.
 
 * The hole may be next to where you start. The way to it is never short.
 
@@ -93,7 +101,7 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | `bot.inc` | what plays when no one does, with a player's controls and no more |
 | `asked.inc`, `child.lisp` | levels made and boards solved by two children, so the play never waits |
 | `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
-| `theme.shader`, `wood.shader` | what every look shares, and the wooden box |
+| `theme.shader`, `wood.shader`, `steel.shader` | what every look shares, the wooden box, and the tool drawer |
 | `happen.inc` | what is heard, and said the first time, of each thing that happens |
 | `app_impl.lisp` | the app |
 
@@ -118,6 +126,8 @@ found on paper is one a ball can go.
   how the ball rolls, as a wind does.
 
 * **A look**: a pixel shader that imports `theme.shader`, one for the room
-  round it, and a line of `*themes*`.
+  round it, and a line of `*themes*`, with its feel and what a knock on its
+  walls sounds like. Its picture is made once, by a script such as
+  `bake_steel.lisp`.
 
 * **A sound**: its row of `*happens*`.

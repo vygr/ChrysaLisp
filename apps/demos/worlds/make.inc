@@ -407,11 +407,11 @@
 	(while (and (not least) (< n flips))
 		(and (defq one (with n (elem-get board +board_items))) (<= (length (first (second one))) way) (setq least n))
 		(++ n))
-	(cond
-		((not least) made)
+	(defq tight (cond
+		((not least) :nil)
 		((not (with (inc least) bare)) (with (inc least) (elem-get board +board_items)))
-		((not (with least bare)) (with least (elem-get board +board_items)))
-		(made)))
+		((not (with least bare)) (with least (elem-get board +board_items)))))
+	(if (and tight (= (elem-get (elem-get tight +made_solved) +solved_against) 0)) tight made))
 
 (defun board-make (seed grade index start)
 	; (board-make seed grade index start) -> made
@@ -424,8 +424,9 @@
 		;the other tasks of the node have a turn between them
 		(task-slice)
 		(defq board (board-try plan (rnd-hash seed (+ (* grade +board_levels) index) (++ tries)) start) solved (board-solve board (board-start board) (if may_stick 0 +seek_all)))
-		(enum-bind +solved solved route stuck)
-		(when (and route (or may_stick (= stuck 0))
+		(enum-bind +solved solved route stuck against)
+		;a ball that goes against the arrows on the way looks to be a fault
+		(when (and route (= against 0) (or may_stick (= stuck 0))
 				;where the two are the same, either will do
 				(or (not both) (not (elem-get (board-solve board (board-start board) +seek_alone) +solved_route))))
 			(defq switched (length (filter (# (= %0 +go_flip)) route)) long (length route) rolls (- long switched)

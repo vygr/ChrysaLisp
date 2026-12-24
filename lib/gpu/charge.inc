@@ -97,7 +97,8 @@
 	; (charge-bars levels mesh files lens eye right up forward pixel spread_x spread_y at [scales]) -> draws
 	;two charges, 0 to 1, as bars along the top of the view, the first
 	;growing in from the left, the second from the right, and a third if
-	;given in the middle, from its left; pixel how big one
+	;given in the middle, from its left, none drawn of one that is :nil;
+	;pixel how big one
 	;is at 1 from the eye, spread_x and spread_y half the view's width and
 	;height there, and at how far in front of it they are, no nearer than
 	;the view begins; scales what the whole of each stands for, 1 if not
@@ -108,7 +109,7 @@
 	(each (lambda (level s rows scale)
 			;the edge the bar grows in from, and the way in
 			(defq edge (if (= (!) 2) (* long +double_-1/2) (* s (- wx (* px +bar_in)))))
-			(each (lambda ((from to colour))
+			(if level (each (lambda ((from to colour))
 					(defq a (/ (* long from) scale) b (/ (* long (min (if (= to +double_1) scale to) level)) scale))
 					(if (eql colour +bar_spent) (setq a (/ (* long level) scale) b long))
 					(when (> b a)
@@ -118,7 +119,7 @@
 									(nums-add mid (nums-scale along +double_1/2))))
 								(list 'lens lens))
 							(list (list 'colour colour)) '() files))))
-				rows))
+				rows)))
 		levels (list +double_-1 +double_1 +double_-1) (list +bar_levels +bar_levels +bar_gathered)
 		(ifn scales (list +double_1 +double_1 +double_1)))
 	out)

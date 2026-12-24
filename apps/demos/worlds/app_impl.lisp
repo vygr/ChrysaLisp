@@ -71,14 +71,15 @@
 	+lean_far (n2d 0.17) +lean_ease (n2d 7)
 	;how long each act is, seconds, how far down the next level is, and what
 	;of a jump the world changes in
-	+look_long (n2d 2.6) +look_whole (n2d 1.1) +jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.1) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
+	+look_long (n2d 2.6) +look_whole (n2d 1.1) +jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.5) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
 	+jump_turn (n2d 0.4) +jump_gone (n2d 0.45) +jump_back (n2d 0.55)
 	;a fall: how long the ball takes to settle to the middle of the hole, when
 	;it begins to go down, and how it gathers speed, and how high it bounces
-	;off the next floor; when the eye goes after it, and the level fades
+	;off the next floor; when the eye goes after it, back from the ball to
+	;see all of the next level, how long that takes, and the level fades
 	+fall_settle (n2d 0.26) +fall_from (n2d 0.08) +fall_pull (n2d 14) +fall_bounce (n2d 0.3)
 	+fall_lands (+ +fall_from (sqrt (/ (* +double_2 +drop_far) +fall_pull)))
-	+fall_eye (n2d 0.4) +fall_eye_ease (n2d 6) +fall_fade +double_1
+	+fall_eye (n2d 0.4) +fall_eye_long (n2d 1.3) +fall_eye_ease (n2d 6) +fall_fade +double_1
 	;how long what is said of a thing the first time is up, and how long
 	;before another may be said over it
 	+told_long (n2d 5) +told_least (n2d 1.6)
@@ -272,8 +273,10 @@
 
 (defun theme-of (i)
 	; (theme-of i) -> theme
-	;the look of a level of the stack: the first is always the wooden box
-	(if (= i 0) (first *themes*) (elem-get *themes* (% (rnd-hash (rnd-name-seed name) i 7) (length *themes*)))))
+	;the look of a level of the stack: the first is always the wooden box,
+	;and the next never is
+	(defq n (length *themes*) pick (rnd-hash (rnd-name-seed name) i 7))
+	(elem-get *themes* (case i (0 0) (1 (inc (% pick (dec n)))) (:t (% pick n)))))
 
 (defun level-at (i)
 	; (level-at i) -> level
@@ -298,15 +301,16 @@
 
 (defun level-begin (&optional played)
 	; (level-begin [played])
-	;the level that is shown to be played, looked over first unless it was
-	;dropped into, played
+	;the level that is shown to be played, looked over first, or if it was
+	;dropped into, played, and so all seen, the eye gone back to the ball
 	;the bot asks its way from anywhere but the start
 	(defq resumed (. (try-of level) :resume resume))
 	(powers-shown)
 	(if resume_helped (set (try-of level) :helped resume_helped) (setq help (help-more help)))
 	(setq resume '() resume_helped :nil)
 	(try-begin (unless resumed (elem-get (elem-get (elem-get level +level_made) +made_solved) +solved_route)))
-	(act-set (if played +act_play +act_look))
+	(act-set +act_look)
+	(if played (setq act_for +look_whole))
 	(config-save))
 
 (defun level-ask (i start)
@@ -477,7 +481,7 @@
 	(if (. try :spared?) (happened-told +hap_spared))
 	(if (switches-left) (happened-told +hap_few))
 	(when (defq knock (. try :knocked))
-		(happened-told (happen-knock (first knock) (second knock) (side-of))))
+		(happened-told (happen-knock (first knock) (second knock) (side-of) (elem-get (elem-get level +level_theme) +theme_knock))))
 	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft))
 
 (defun help-on ()
@@ -675,9 +679,9 @@
 
 (defun eye-on (at dt)
 	; (eye-on at dt)
-	;the eye after the ball, all of a level seen as it is looked over, and
-	;never more of what is round it than it must
-	(defq whole (whole-seen) near (min seen_want whole) seen (if (or (= act +act_cleared) (and (= act +act_look) (< act_for +look_whole))) whole near)
+	;the eye after the ball, all of a level seen as it is looked over or
+	;dropped into, and never more of what is round it than it must
+	(defq whole (whole-seen) near (min seen_want whole) seen (if (or (= act +act_cleared) (and (= act +act_look) (< act_for +look_whole)) (and (= act +act_drop) (> act_for +fall_eye))) whole near)
 		k (min +double_1 (* dt (if (= act +act_look) +double_2 +eye_ease))) mid (middle-of))
 	(setq eye_seen (+ eye_seen (* (- seen eye_seen) k)))
 	(defq room (max +double_0 (* (- whole eye_seen) +double_1/2)))
@@ -687,9 +691,9 @@
 		'(0 2))
 	;over the hole as the ball goes down it, and then after it
 	(when (= act +act_drop)
-		(defq k (min +double_1 (* dt +fall_eye_ease)) mid (roll-at (first (board-of level)) (. (try-of level) :cell)))
-		(each (# (elem-set eye_at %0 (+ (elem-get eye_at %0) (* k (- (elem-get mid %0) (elem-get eye_at %0)))))) '(0 2))
-		(elem-set eye_at 1 (neg (* +drop_far (eased (/ (- act_for +fall_eye) (const (- +drop_long +fall_eye)))))))))
+		(unless (> act_for +fall_eye) (defq k (min +double_1 (* dt +fall_eye_ease)) mid (roll-at (first (board-of level)) (. (try-of level) :cell)))
+		(each (# (elem-set eye_at %0 (+ (elem-get eye_at %0) (* k (- (elem-get mid %0) (elem-get eye_at %0)))))) '(0 2)))
+		(elem-set eye_at 1 (neg (* +drop_far (eased (/ (- act_for +fall_eye) +fall_eye_long)))))))
 
 (defun slot-box (i)
 	; (slot-box i) -> (x y big)
@@ -743,15 +747,20 @@
 	;brighter as it is used
 	(over-badge *canvas* :nil (str left) (if (= left 0) 0xff565a64 (if helping 0xffffe08a 0xfff2f2cc)) *help_sign*))
 
+(defun over-edge (wide)
+	; (over-edge wide) -> fixed
+	;an edge so wide where the view is 700 high, as much of any other
+	(max 1.0 (/ (* wide (n2q (second size))) 700.0)))
+
 (defun over-line (words y high)
 	; (over-line words y high)
 	;a line of plain words on the canvas, white with a dark edge, so it is
-	;read over anything, its font so high, its foot at y
+	;read over anything, its font so high, the top of its letters at y
 	(defq font (hold-fit +hold_bold words high (/ (* (first size) 9) 10)) paths (font-glyph-paths font words))
-	(bind '((x0 &ignore) (x1 &ignore)) (vec-bounds-2d paths))
-	(defq x (- (* (n2q (first size)) 0.5) (* (+ x0 x1) 0.5)) y (n2q y))
+	(bind '((x0 y0) (x1 &ignore)) (vec-bounds-2d paths))
+	(defq x (- (* (n2q (first size)) 0.5) (* (+ x0 x1) 0.5)) y (- (n2q y) y0))
 	(.-> *canvas* (:set_color 0xe0101418)
-		(:fpoly x y +winding_none_zero (path-stroke-polygons (list) 4.0 +join_round paths))
+		(:fpoly x y +winding_none_zero (path-stroke-polygons (list) (over-edge 4.0) +join_round paths))
 		(:fpoly x y +winding_none_zero paths)
 		(:set_color +argb_white) (:fpoly x y +winding_none_zero paths)))
 
@@ -781,11 +790,14 @@
 		had_powers)
 	(if (defq left (switches-left)) (over-switches *canvas* left))
 	(if (defq left (help-left)) (over-help *canvas* left))
-	(if words (hold-chrome words (/ (* (second size) 11) 20) (/ (second size) 7) 4.0))
-	(if under (over-line under (/ (* (second size) 63) 100) (/ (second size) 20)))
-	(when told
-		(hold-chrome (first told) (/ (* (second size) 15) 100) (/ (second size) 11) 3.0)
-		(over-line (second told) (/ (* (second size) 22) 100) (/ (second size) 22)))
+	;a line is so far under the foot of the chrome it goes with, however
+	;big that is; a stack done is all that is said while it is
+	(defq high (second size))
+	(if words (hold-chrome words (/ (* high 11) 20) (/ high 7) (over-edge 4.0)))
+	(if under (over-line under (/ (* high 59) 100) (/ high 20)))
+	(when (and told (not under))
+		(hold-chrome (first told) (/ (* high 15) 100) (/ high 11) (over-edge 3.0))
+		(over-line (second told) (/ (* high 18) 100) (/ high 22)))
 	(. *canvas* :swap +swap_write))
 
 (defun over-draws ()
@@ -829,7 +841,9 @@
 		sky_light (nums-add (nums-scale (mixed +day_sky +night_sky dark) low) (party-colour))
 		sun_size (+ (* eye_seen (const (n2d 1.7))) +double_3)
 		sun_lens (sun-lens eye_at sun sun_size +sun_deep +sun_texels) casts (list)
-		theme (elem-get level +level_theme) dropping (= act +act_drop) gone (if dropping (eased (/ (- act_for +fall_eye) +fall_fade)) +double_0)
+		dropping (= act +act_drop) gone (if dropping (eased (/ (- act_for +fall_eye) +fall_fade)) +double_0)
+		;the room is that of the level most seen
+		theme (elem-get (if (and next_level (> gone +double_1/2)) next_level level) +level_theme)
 		;the light's map is a pass, and only the GPU draws those. What shades
 		;is one world or the other, one level or the next: what changes does
 		;so half way, when there is no shade, so none is seen to come or go
@@ -865,9 +879,9 @@
 							(list 'rounded +double_1/2) (list 'soft (const (n2d 0.4)))) '() *spark_files* :none))
 				party *party_colours*)) '())
 			(if beam (look-beam (first beam) (second beam) (cat (list (list 'lens view)) place_in) jump_colour clock) '())
-			;the uses left of the power chosen, and how long one yet runs
-			(if (empty? had_powers) '()
-				(charge-bars (list (min +double_1 (/ (n2d (. try :uses chosen)) +double_2)) (. try :running +trick_speed))
+			;how long speed yet runs, while it does
+			(if (<= (. try :running +trick_speed) +double_0) '()
+				(charge-bars (list :nil (. try :running +trick_speed))
 					+mesh_box +bar_files view eye right up forward pixel +spread +spread +bar_at))
 			(over-draws))
 		(cat (list (list "sun" +sun_texels +sun_texels :t casts)) faces)

@@ -3355,7 +3355,8 @@ can be searched with (bfind)
 
 two charges, 0 to 1, as bars along the top of the view, the first
 growing in from the left, the second from the right, and a third if
-given in the middle, from its left; pixel how big one
+given in the middle, from its left, none drawn of one that is :nil;
+pixel how big one
 is at 1 from the eye, spread_x and spread_y half the view's width and
 height there, and at how far in front of it they are, no nearer than
 the view begins; scales what the whole of each stands for, 1 if not

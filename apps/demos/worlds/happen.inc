@@ -38,10 +38,10 @@
 ;wall; and the hole, the floor under it, the last of a stack, and a burst of
 ;sparks for that; a gate opened, and one that is shut knocked on;
 ;and a level with too few switches begun; a help earned, and a try lost by
-;one who has not asked for any
+;one who has not asked for any; and a wall of sheet metal knocked on
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -80,7 +80,8 @@
 	("LOCKED" "find the key of its colour, in either world" ((ping 0.3 1.9 0.0 0.0 0.25) (thud 0.5 2.4 0.0 0.0 0.12)))
 	("COUNT THEM" "too few switches to get there: find a green plus" ())
 	("A HELPER" "hold H, and you are shown the way for longer" ((ping 0.3 1.5) (ping 0.3 1.9 0.09) (ping 0.3 2.25 0.18)))
-	("STUCK?" "hold H to be shown the way, a few seconds a level" ())))
+	("STUCK?" "hold H to be shown the way, a few seconds a level" ())
+	("" "" ((ping 0.22 3.3 0.0 0.0 0.18) (thud 0.45 2.6 0.0 0.0 0.1)))))
 
 ;module
 (env-push)
@@ -127,11 +128,11 @@
 				(apply (const sfx-play) (cat (list sound) opts)))
 			(elem-get (elem-get *happens* what) +happen_sounds))))
 
-(defun happen-knock (hard side pan)
-	; (happen-knock hard side pan) -> +hap
+(defun happen-knock (hard side pan &optional plain)
+	; (happen-knock hard side pan [plain]) -> +hap
 	;the ball knocked on a wall of such +side bits, as hard, and by which
-	;it was, wood, steel, cracked or a gate
-	(defq what (if (>= side +side_gate_a) +hap_gate (if (bits? side +side_steel) +hap_steel (if (bits? side +side_weak) +hap_weak +hap_wood))) now (pii-time))
+	;it was, plain, wood if not said, steel, cracked or a gate
+	(defq what (if (>= side +side_gate_a) +hap_gate (if (bits? side +side_steel) +hap_steel (if (bits? side +side_weak) +hap_weak (ifn plain +hap_wood)))) now (pii-time))
 	(when (> (- now happen_knocked) +knock_every)
 		(setq happen_knocked now)
 		(happen-heard what pan (min +double_1 (* hard hard +double_2))))

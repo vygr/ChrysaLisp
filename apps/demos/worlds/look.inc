@@ -19,15 +19,18 @@
 (import "lib/gpu/sun.inc")
 (import "./shape.inc")
 (import "./make.inc")
+(import "./happen.inc")
 
 ;a theme: its level's pixel shader and the pictures that reads, its room's
-;pixel shader, and its feel, a +feels
+;pixel shader, its feel, a +feels, and what is heard of a plain wall that
+;is knocked on, a +hap
 (enums +theme 0
-	(enum lit pictures room feel))
+	(enum lit pictures room feel knock))
 (enums +themes 0
-	(enum wood))
+	(enum wood steel))
 (defq *themes* (list
-	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood)))
+	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood)
+	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin)))
 
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of

@@ -73,8 +73,8 @@
 			(+job_reply_key (getf msg +job_key)) (+answer_want want) (+answer_num (getf msg +ask_num)))
 		(cond
 			((= want +want_level)
-				(bind '(board (route states stuck) switched) (board-level (slice msg +ask_name -1) (getf msg +ask_grade) (getf msg +ask_index) (getf msg +ask_start)))
-				(cat (ints-str (list (getf msg +ask_index) switched states stuck (length route))) (ints-str route) (ints-str (board-ints board))))
+				(bind '(board (route states stuck against) switched) (board-level (slice msg +ask_name -1) (getf msg +ask_grade) (getf msg +ask_index) (getf msg +ask_start)))
+				(cat (ints-str (list (getf msg +ask_index) switched states stuck against (length route))) (ints-str route) (ints-str (board-ints board))))
 			(:t (defq ints (str-ints msg +ask_ints) play (slice ints 0 +play_size) board (ints-board ints +play_size)
 					had (= (getf msg +ask_start) 1) route (board-left board play had))
 				;none that needs no enemy dodged, so is there one that does
@@ -83,8 +83,8 @@
 (defun answer-level (msg)
 	; (answer-level msg) -> (index made)
 	(defq ints (str-ints msg +answer_ints))
-	(bind '(index switched states stuck steps) (slice ints 0 5))
-	(list index (list (ints-board ints (+ 5 steps)) (list (slice ints 5 (+ 5 steps)) states stuck) switched)))
+	(bind '(index switched states stuck against steps) (slice ints 0 6))
+	(list index (list (ints-board ints (+ 6 steps)) (list (slice ints 6 (+ 6 steps)) states stuck against) switched)))
 
 (defun answer-way (msg)
 	; (answer-way msg) -> (lost route)
