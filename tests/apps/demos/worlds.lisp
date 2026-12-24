@@ -500,6 +500,8 @@
 	(happen-start)
 	(each (lambda (&ignore) (happen-heard (!) +double_0 (const (n2d 0.001)))) *happens*)
 	(each (lambda (&ignore) (happen-roll (!) +double_1/10 :t +double_0) (happen-roll (!) +double_0 :nil +double_0)) *floors*)
+	(each (# (happen-heat %0 +double_0)) (list +double_1/10 +double_1/2 +double_0))
+	(each (lambda (&ignore) (happen-around (!) +double_1/10) (happen-around +floor_wood)) *floors*)
 	(defq out (map (# (happen-knock (const (n2d 0.01)) %0 +double_0)) (list +side_light (bit-mask +side_both +side_steel) (bit-mask +side_both +side_weak))))
 	(happen-end)
 	out))

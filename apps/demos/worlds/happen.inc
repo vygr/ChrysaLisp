@@ -172,6 +172,7 @@
 	(sfx-release happen_roller)
 	(sfx-release happen_wind)
 	(sfx-release happen_round)
+	(sfx-release happen_hiss)
 	(if happen_sounds (each (lambda ((name &ignore)) (sfx-free (. happen_sounds :find name))) +happen_files))
 	(setq happen_sounds :nil))
 
@@ -278,5 +279,5 @@
 
 ;module
 (export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-pool? happen-joint? happen-around happen-roll happen-heat happen-told
-	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked happen_piece happen_round happen_always happen_called))
+	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked happen_piece happen_round happen_always happen_called happen_hiss happen_hot))
 (env-pop)
