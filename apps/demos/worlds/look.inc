@@ -267,16 +267,16 @@
 	(mat4x4-axes (doubles (* k +ray_long) +double_0 (* s +ray_long)) (doubles +double_0 high +double_0) (doubles (* (neg s) wide) +double_0 (* k wide))
 		(list x (+ y +ray_high) z)))
 
-(defun look-bars (board cell world wide high)
-	; (look-bars board cell world wide high) -> (mat4x4 ...)
+(defun look-bars (board cell world y wide high)
+	; (look-bars board cell world y wide high) -> (mat4x4 ...)
 	;the hot bars of a furnace's cell, one along each wall it has in its
-	;world, half so wide and so high
+	;world, of a level whose floor is at y, half so wide and so high
 	(bind '(x & z) (roll-at (first board) cell))
 	(reduce! (lambda (out way)
 			(when (wall-stops? (elem-get board +board_walls) cell way world)
 				(bind '(east south) (map (const n2d) (elem-get '((0 -1) (1 0) (0 1) (-1 0)) way)))
 				(push out (mat4x4-axes (doubles (* south +bar_long) +double_0 (* east +bar_long)) (doubles +double_0 high +double_0)
-					(doubles (* (neg east) wide) +double_0 (* south wide)) (list (+ x (* east +bar_off)) +ray_high (+ z (* south +bar_off))))))
+					(doubles (* (neg east) wide) +double_0 (* south wide)) (list (+ x (* east +bar_off)) (+ y +ray_high) (+ z (* south +bar_off))))))
 			out)
 		(list (list +go_north +go_east +go_south +go_west)) (list)))
 
@@ -294,7 +294,7 @@
 					(look-add +look_puck (look-model x +double_1/10 z (const (n2d 0.95)) +look_flat)
 						(list hot (list 'strong strong)) *look_glow_files* '() :none)
 					(each (# (look-add +look_ray %0 (list hot (list 'strong (* +double_3 strong)) (list 'seconds seconds)) *look_ray_files* '() :none))
-						(look-bars board cell world +bar_glow +look_flat))))
+						(look-bars board cell world +double_0 +bar_glow +look_flat))))
 			(when (= trick +trick_laser)
 				(defq strong (* cover (. try :lit cell) (if (= world +side_dark) dark (- +double_1 dark))))
 				(when (> strong +double_0)
@@ -425,7 +425,7 @@
 						(list 'turn +double_6) (list 'bright +double_1) (list 'seconds seconds)) lit_in) *look_thing_files* things)
 				(each (# (look-add +look_ray %0 (cat (list (list 'cover here) (list 'sign +double_-3) (list 'colour (elem-get *look_colours* trick))
 						(list 'turn +double_5) (list 'bright (const (n2d 0.35))) (list 'seconds seconds)) lit_in) *look_thing_files* things))
-					(look-bars board cell world +bar_thick +bar_thick)))
+					(look-bars board cell world y +bar_thick +bar_thick)))
 			(when (and (/= trick +trick_gap) (/= trick +trick_bridge) (< trick +trick_crusher) (seen here))
 				(bind '(x & z) (roll-at w cell))
 				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (and key (/= 0 (logand open (<< 1 way)))) (and (= trick +trick_help) (find cell (get :helped try))))
