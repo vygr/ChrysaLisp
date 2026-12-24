@@ -28,7 +28,7 @@
 (enums +theme 0
 	(enum lit pictures room feel knock floor lamp))
 (enums +themes 0
-	(enum wood steel gravel brick kitchen stone sand rain ice))
+	(enum wood steel gravel brick kitchen stone sand rain ice lunar grass jungle))
 (defq *themes* (list
 	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood +floor_wood '(100 88 70))
 	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel '(92 97 100))
@@ -38,7 +38,10 @@
 	(list "apps/demos/worlds/stone.shader" '("apps/demos/worlds/data/flags.cpm" "apps/demos/worlds/data/granite.cpm") "apps/demos/worlds/stone_room.shader" +feels_wood +hap_granite +floor_flags '(92 100 91))
 	(list "apps/demos/worlds/sand.shader" '("apps/demos/worlds/data/sand.cpm") "apps/demos/worlds/sand_room.shader" +feels_gravel +hap_castle +floor_sand '(100 94 78))
 	(list "apps/demos/worlds/rain.shader" '("apps/demos/worlds/data/gravel.cpm") "apps/demos/worlds/rain_room.shader" +feels_wet +hap_coat +floor_rain '(90 96 100))
-	(list "apps/demos/worlds/ice.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/flags.cpm") "apps/demos/worlds/ice_room.shader" +feels_wet +hap_ice +floor_snow '(82 95 100))))
+	(list "apps/demos/worlds/ice.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/flags.cpm") "apps/demos/worlds/ice_room.shader" +feels_wet +hap_ice +floor_snow '(82 95 100))
+	(list "apps/demos/worlds/lunar.shader" '("apps/demos/worlds/data/granite.cpm") "apps/demos/worlds/lunar_room.shader" +feels_moon +hap_foil +floor_dust '(100 97 90))
+	(list "apps/demos/worlds/grass.shader" '() "apps/demos/worlds/grass_room.shader" +feels_gravel +hap_straw +floor_grass '(100 96 80))
+	(list "apps/demos/worlds/jungle.shader" '("apps/demos/worlds/data/leaves.cpm") "apps/demos/worlds/jungle_room.shader" +feels_wood +hap_cane +floor_litter '(90 100 86))))
 
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of

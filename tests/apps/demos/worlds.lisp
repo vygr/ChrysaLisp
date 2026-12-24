@@ -176,17 +176,17 @@
 ;the looks of a stack's levels: never one twice in a level, nor in the next,
 ;nor again till all have been; but a new player's first is the box
 (each (lambda (grade)
-		(defq ws_looks (map! (# (board-looks "first light" grade (!) 9)) '() 0 +board_levels) ws_from (if (= grade 0) 1 0))
+		(defq ws_looks (map! (# (board-looks "first light" grade (!) 12)) '() 0 +board_levels) ws_from (if (= grade 0) 1 0))
 		(assert-true (cat "grade " (str grade) ", the two worlds of a level never look the same")
 			(not (some! (# (= (first %0) (second %0))) (list ws_looks) :t ws_from -1)))
 		(assert-true (cat "grade " (str grade) ", nor as those of the level before")
 			(every (# (notany (lambda (look) (find look %1)) %0)) (slice ws_looks ws_from -2) (slice ws_looks (inc ws_from) -1)))
 		;as they are dealt, a new player's first level the one look
 		(defq ws_dealt (reduce (const cat) ws_looks (list)) ws_dealt (if (= grade 0) (rest ws_dealt) ws_dealt))
-		(assert-list-eq (cat "grade " (str grade) ", none comes again till all have been, and again") '(9 9)
-			(map (lambda (from) (length (reduce! (# (if (find %1 %0) %0 (push %0 %1))) (list ws_dealt) (list) from (+ from 9)))) '(0 9))))
+		(assert-list-eq (cat "grade " (str grade) ", none comes again till all have been, and again") (list 12 (- (length ws_dealt) 12))
+			(map (lambda (from) (length (reduce! (# (if (find %1 %0) %0 (push %0 %1))) (list ws_dealt) (list) from (min (+ from 12) (length ws_dealt))))) '(0 12))))
 	'(0 1 2 3 4))
-(assert-list-eq "a new player's first level is the box, both of its worlds" '(0 0) (board-looks "albert" 0 0 9))
+(assert-list-eq "a new player's first level is the box, both of its worlds" '(0 0) (board-looks "albert" 0 0 12))
 
 ;the lamps of a level are on posts that are there in both its worlds, and
 ;no two of them near
@@ -203,6 +203,18 @@
 						(= 1 (length (filter (lambda ((ox oz)) (< (+ (* (- x ox) (- x ox)) (* (- z oz) (- z oz))) 8)) lamps)))))
 				lamps)))
 	(ws-stack 1)))
+
+;pits: more of them the higher the grade, in both worlds, never next to the
+;start, where a ball just come down would go in
+(assert-true "a level has as many pits as it is to have, and none by its start" (every (lambda (grade)
+		(some! (lambda (made)
+				(defq board (first made) w (first board) start (elem-get board +board_start)
+					pits (filter (# (= (first %0) +trick_gap)) (elem-get board +board_items)))
+				(and (>= (length pits) (elem-get (board-plan grade (!)) +plan_pits))
+					(every (# (= (elem-get %0 +item_world) +side_both)) pits)
+					(notany (# (= 1 (+ (abs (- (% (elem-get %0 +item_cell) w) (% start w))) (abs (- (/ (elem-get %0 +item_cell) w) (/ start w)))))) pits)))
+			(list (ws-stack grade)) :t))
+	'(0 1 2)))
 
 ;the roofs of a level: over passages, walls down both sides, none across, in
 ;one world; and what is hidden under one, that its sign tells of, never does

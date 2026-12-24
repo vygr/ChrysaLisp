@@ -10,8 +10,10 @@ For a new player, experience 0, the first level is a wooden box and no more.
 Any other may be the steel drawer of a tool chest, worn and gone to rust, a
 garden of gravel and clipped hedges, a yard of brick, a kitchen floor of
 black and white tiles, worn flags in a ring of standing stones, a beach with
-walls of sand, a rainy day with puddles to splash through, or the far north
-with walls of ice. More often than not its two worlds are not of the one
+walls of sand, a rainy day with puddles to splash through, the far north
+with walls of ice, the moon, where the ball is slow to get going and to stop
+and the Earth is seen in it, a meadow with walls of straw and the wind in its
+grass, or a jungle with walls of bamboo. More often than not its two worlds are not of the one
 stuff: wood in the light and steel in the dark, or any other two. The ball
 sounds as what it is rolling on, and as what it knocks against. It is slower
 on gravel and on sand, and slides on snow and in the wet.
@@ -88,6 +90,9 @@ two are the same.
 * Arrows point the way they blow, any of the four, and no wall is ahead of
   them. The way through a level goes with them, never against or aside.
 
+* There are pits beside the way through as well as across it, more of them the
+  higher the experience. Nothing you need is past one of those.
+
 * A roof over a passage hides the ball while it is in it. It is there in the
   one world only, so a switch shows where the ball is.
 
@@ -124,7 +129,7 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | `bot.inc` | what plays when no one does, with a player's controls and no more |
 | `asked.inc`, `child.lisp` | levels made and boards solved by children, all of a stack at once, so the play never waits |
 | `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
-| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `bridge.shader`, `lamp.shader`, `glow.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day and the far north, and the bridges and the lamps in them all |
+| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `lunar.shader`, `grass.shader`, `jungle.shader`, `bridge.shader`, `lamp.shader`, `glow.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day, the far north, the moon, the meadow and the jungle, and the bridges and the lamps in them all |
 | `happen.inc` | what is heard, and said the first time, of each thing that happens |
 | `app_impl.lisp` | the app |
 

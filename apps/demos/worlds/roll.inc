@@ -26,8 +26,8 @@
 (enums +feel 0
 	(enum pull drag))
 (enums +feels 0
-	(enum wood water gravel wet))
-(defq *feels* (list (list +double_4 +double_2) (list (const (n2d 3.2)) +double_3) (list +double_4 (const (n2d 2.6))) (list +double_4 (const (n2d 1.2))))
+	(enum wood water gravel wet moon))
+(defq *feels* (list (list +double_4 +double_2) (list (const (n2d 3.2)) +double_3) (list +double_4 (const (n2d 2.6))) (list +double_4 (const (n2d 1.2))) (list (const (n2d 2.6)) (const (n2d 1.3))))
 	;how big the ball is, half how thick a wall is and how high
 	+ball_radius (n2d 0.22) +roll_hole (n2d 0.34) +wall_half (n2d 0.06) +wall_up (n2d 0.25)
 	;the longest step, a second's part

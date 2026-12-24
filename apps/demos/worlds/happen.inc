@@ -44,10 +44,11 @@
 ;and a level with too few switches begun; a help earned, and a try lost by
 ;one who has not asked for any; and a wall of sheet metal, a hedge, a
 ;wall of brick, one of enamel, one of granite, one of sand, one of rubber and one of ice
-;knocked on; a cell of glue gone into, a tunnel, and a bridge
+;knocked on; a cell of glue gone into, a tunnel, and a bridge; and a wall of
+;foil, one of straw and one of bamboo knocked on
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -63,10 +64,10 @@
 ;heard all the time there, and how loud. The last two are no floors but a
 ;tunnel under one, and a bridge over it
 (enums +floor 0
-	(enum wood steel gravel brick tile flags sand rain snow pipe bridge))
+	(enum wood steel gravel brick tile flags sand rain snow dust grass litter pipe bridge))
 (enums +rolled 0
 	(enum name loud low high joint knock across always always_loud))
-(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2) (slabs 0.42 0.6 0.7) (sift 0.4 0.7 0.55) (damp 0.34 0.7 0.7 splash 0.6 0 rain 0.3) (creak 0.36 0.75 0.5) (hollow 0.6 0.7 0.5) (roar 0.3 1.3 1.0 block 0.22 4)))
+(defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2) (slabs 0.42 0.6 0.7) (sift 0.4 0.7 0.55) (damp 0.34 0.7 0.7 splash 0.6 0 rain 0.3) (creak 0.36 0.75 0.5) (sift 0.3 0.45 0.35) (sift 0.24 1.0 0.6) (damp 0.34 0.5 0.45) (hollow 0.6 0.7 0.5) (roar 0.3 1.3 1.0 block 0.22 4)))
 
 (defq *happens* '(
 	("SPEED" "tap it, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
@@ -109,7 +110,10 @@
 	("" "" ((chime 0.55 1.0) (thud 0.25 2.4 0.0 0.0 0.1)))
 	("GLUE" "it lets you by, but takes the run out of you" ((squelch 0.6 1.0)))
 	("TUNNEL" "it goes under the floor, and back" ((thud 0.45 1.6 0.0 0.0 0.2)))
-	("BRIDGE" "it goes over the walls, and back" ((block 0.4 0.8)))))
+	("BRIDGE" "it goes over the walls, and back" ((block 0.4 0.8)))
+	("" "" ((sheet 0.35 1.7) (leaves 0.3 1.9)))
+	("" "" ((pat 0.6 1.3) (leaves 0.3 1.3)))
+	("" "" ((block 0.6 1.6)))))
 
 ;module
 (env-push)
