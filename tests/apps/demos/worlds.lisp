@@ -156,7 +156,7 @@
 				(assert-list-eq (cat "the bot plays them all in " ws_feel ", grade " (str grade)) (map! (lambda () :t) '() 0 +board_levels)
 					(map (lambda (made)
 							(task-slice)
-							(bot-play (first made) feel (elem-get (elem-get made +made_solved) +solved_route)))
+							(bot-play (first made) feel (elem-get (elem-get made +made_solved) +solved_route) +double_1))
 						(ws-stack grade))))
 			(list (!) (inc (!)))))
 	*feels* '("wood" "water" "gravel" "wet"))
@@ -309,3 +309,15 @@
 			(elem-get board +board_items))
 		out)
 	(cat (ws-stack 0) (ws-stack 2) (ws-stack 4)) (list)))
+
+;so rough, the bot knocks on the walls it comes to at a corner, and on none
+;if not
+(defun ws-knocks (made rough)
+	(defq board (first made) try (Roll board (first *feels*)) bot (Bot board try (elem-get (elem-get made +made_solved) +solved_route) rough) out :nil knocks 0)
+	(until out
+		(bind '(x z) (. bot :lean))
+		(setq out (. bot :on (. try :step +roll_dt x z) +roll_dt))
+		(if (. try :knocked) (setq knocks (inc knocks))))
+	knocks)
+(assert-eq "a bot not rough knocks on no wall" 0 (reduce (# (+ %0 (ws-knocks %1 :nil))) (ws-stack 2) 0))
+(assert-true "a rough one does" (> (reduce (# (+ %0 (ws-knocks %1 +double_1))) (ws-stack 2) 0) 0))

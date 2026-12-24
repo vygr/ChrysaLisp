@@ -105,6 +105,8 @@
 	+bar_at (n2d 0.2) +slot_big (n2d 0.085) +slot_up (n2d 0.03)
 	;how often the way through is asked for, at most, us
 	+ask_every 400000
+	;how many of the corners it can the bot runs on into the wall of
+	+bot_rough (n2d 0.75)
 	+second (n2d 1000000)
 	+rate_least 28 +rate_most 55
 	+mesh_box 5 +mesh_over 6 +mesh_spark 8
@@ -210,7 +212,7 @@
 	;known, and the bot that plays it, if one does
 	(setq try_num (inc try_num) asked "" asking :nil behind +double_0 bot :nil
 		was_world (. (try-of level) :world) was_fast :nil was_heavy :nil was_aloft :nil landed :nil)
-	(and route (= mode +mode_auto) (setq bot (Bot (board-of level) (try-of level) route))))
+	(and route (= mode +mode_auto) (setq bot (Bot (board-of level) (try-of level) route +bot_rough))))
 
 (defun fade-to (dark long)
 	; (fade-to dark long)
@@ -468,7 +470,7 @@
 			((/= act +act_play))
 			(lost (happened +hap_stuck) (act-set +act_again))
 			((and route (= mode +mode_auto) (not bot))
-				(setq bot (Bot (board-of level) (try-of level) route))))))
+				(setq bot (Bot (board-of level) (try-of level) route +bot_rough))))))
 
 (defun answer-come (msg)
 	; (answer-come msg)
