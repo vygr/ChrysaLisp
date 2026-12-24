@@ -630,6 +630,8 @@
 	; (step-heard try said)
 	;what is another way from a step ago, or was knocked on, heard and said
 	(defq world (. try :world) fast (> (. try :running +trick_speed) +double_0) heavy (> (. try :running +trick_heavy) +double_0) aloft (. try :aloft?))
+	;what flies is of the world it was thrown up in
+	(if (/= world was_world) (puff-clear puffs))
 	(and (/= world was_world) (not (find +said_jumped said)) (not (elem-get level +level_alike)) (happened +hap_switch))
 	(and fast (not was_fast) (happened +hap_run))
 	(and heavy (not was_heavy) (happened +hap_weigh))
