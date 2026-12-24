@@ -3351,14 +3351,15 @@ can be searched with (bfind)
 ### charge-bars
 
 ```code
-(charge-bars levels mesh files lens eye right up forward pixel spread_x spread_y at) -> draws
+(charge-bars levels mesh files lens eye right up forward pixel spread_x spread_y at [scales]) -> draws
 
 two charges, 0 to 1, as bars along the top of the view, the first
 growing in from the left, the second from the right, and a third if
 given in the middle, from its left; pixel how big one
 is at 1 from the eye, spread_x and spread_y half the view's width and
 height there, and at how far in front of it they are, no nearer than
-the view begins
+the view begins; scales what the whole of each stands for, 1 if not
+said, its last colour on to that
 ```
 
 ### chart-label
@@ -3646,6 +3647,18 @@ the defaults, an Emap, with what was kept in file laid over them but
 its :version. A file of a later version than this, from a newer copy,
 or older than +config_since, of the .tre encoding before, or none,
 gives the defaults
+```
+
+### count-bars
+
+```code
+(count-bars counts colours mesh files lens eye right up forward pixel spread_x spread_y at) -> draws
+
+counts going down, ((left from) ...), nums, as bars in the middle of
+the view under what is gathered, (charge-bars), the first highest:
+each from its left as far as what is left is of what it was counted
+from, and past that; none left, all of it lit; colours, (left past
+lit). The rest as (charge-bars) has it
 ```
 
 ### cpu
@@ -7233,8 +7246,9 @@ mesh vblock pblock [pictures inst]): a pair, a mesh, the blocks of the
 inputs of the pair's two shaders, a list of the pictures its pixel
 shader reads from, in the order it has them, as many as it has, and
 for a pair with instance attrs, (definstance), the mesh of the
-instances, each drawn as all of the mesh. It is not moved,
-(gpu-frame-jitter)
+instances, each drawn as all of the mesh. A list of meshes, and one
+as long of their instances, 0 for none, is a draw of each, all else
+of them the same. It is not moved, (gpu-frame-jitter)
 ```
 
 ### gpu-format
@@ -7780,6 +7794,152 @@ who has the key can make it, or check it. A key longer than a block
 is hashed first, and one that is shorter is made up with 0.
 ```
 
+### hold-again
+
+```code
+(hold-again)
+
+an app that is running may have more to make, as what it draws is to be
+another thing: till (hold-done), what (hold-say) says is on show in
+place of its last frame, if anything is. To be called between frames,
+the render not busy, and no canvas waiting to be shown, or before
+(hold-on?) is asked between them. Nothing if it is held already
+```
+
+### hold-canvas
+
+```code
+(hold-canvas) -> canvas
+
+one with a pixmap, to say what is being made on, (hold-say), the size
+there is, black
+```
+
+### hold-chrome
+
+```code
+(hold-chrome name y high edge)
+
+a name on the canvas, its font so high, its foot at y, in the chrome
+of old titles: a sky over sand in it, the horizon a dark band
+between, its edge, so wide, light at the top and dark at its foot
+```
+
+### hold-done
+
+```code
+(hold-done)
+
+all is made, and the name has been up +hold_name_least, however soon
+it was made: the canvas lets go of its pixmap, what it said still on
+show, its texture, till the first frame of the render's takes its
+place, and it is only ever shown from then on, as (make-canvas)'s.
+Nothing if it has none, as nothing was said after (hold-again). That
+frame is waited for however long the GPU's driver takes to build its
+shaders the first time, the name up all the while: the nodes do not
+draw meanwhile, :parks, as a big scene's shaders may be more than can
+be made as native code
+```
+
+### hold-fold
+
+```code
+(hold-fold font parts most) -> (line ...)
+
+parts of a text as lines, as many on each as are no wider than most,
+one that is wider by itself on its own
+```
+
+### hold-line
+
+```code
+(hold-line font text y argb)
+
+a line of text on the canvas, in the middle across it, its foot at y,
+twice the font's size, as the outlines a font gives are
+```
+
+### hold-lines
+
+```code
+(hold-lines font text most) -> (line ...)
+
+a text as lines no wider than most, broken at its commas if that will
+do, a part of it yet too wide between its words
+```
+
+### hold-on?
+
+```code
+(hold-on? to_make) -> :t | :nil
+
+for an app whose farm makes what it draws, its loop running all the
+while, so a (next-frame) asks this in place of (hold-done): is the
+name to stay up, and no frame given. (to_make) -> (what left), what is
+being made now and how many are left of all the first frame wants, not
+what comes and goes as the app runs. It stays till none are, said if
+they are not soon here, the last said left up, and till it has been up
+long enough; not for
+one that has not come in +hold_stuck, the app then as it is without
+it. :nil once it is done, and at once, (to_make) not asked, if nothing
+is held. To be asked with the render not busy, and no canvas waiting
+to be shown
+```
+
+### hold-open
+
+```code
+(hold-open name by sizes at)
+
+the window opened, the view the size of sizes at, the app's name on
+it and who it is by, or :nil, before what the app draws is made, so
+there is something to see at once: its canvas has a pixmap for
+(hold-say), till (hold-done). To be called before the render is made,
+of this canvas
+```
+
+### hold-say
+
+```code
+(hold-say what)
+
+the view, before there is a frame to show, says what is being made,
+and to wait, under the app's name, (hold-show). Said in what
+makes a thing, so not at all if that was kept, (cache-made). Nothing
+once the canvas has no pixmap, (hold-done), but after (hold-again),
+when one that has goes on show in place of it; nor again within a
+tenth of a second, as each waits for the GUI
+```
+
+### hold-show
+
+```code
+(hold-show what)
+
+the app's name on the view, over stars, who it is by under it, and
+what is being made and to wait under that if what is not :nil, in as
+many lines as its width wants, (hold-lines), and the GUI let show it. All of it is drawn each time, the stars the
+same ones, the name their seed
+```
+
+### hold-start
+
+```code
+(hold-start again)
+
+the window's own of a hold, what (hold-on?) goes by: when it was first
+asked, how many were left and since when
+```
+
+### hold-up?
+
+```code
+(hold-up?) -> :t | :nil
+
+is the app's name up, or to be if there is more to make, (hold-open),
+(hold-again), till (hold-done): no frame is given, so none is counted
+```
+
 ### host-new?
 
 ```code
@@ -8000,12 +8160,33 @@ the order of their codes
 (huffman-write-book out_stream book)
 ```
 
+### hull-bake
+
+```code
+(hull-bake solids [deep]) -> (shape shapes planes)
+
+what a hull is worked out to be of its solids, most of what it takes to
+make one, lists and arrays alone, so it can be kept, and a (Hull) made
+of it: the bound of them all, and the bound of each and its planes. The
+other tasks of the node given a turn between its solids
+```
+
 ### hull-behind
 
 ```code
 (hull-behind solid plane) -> doubles
 
 the triangles of a solid cut off at a plane, those behind it
+```
+
+### hull-boxes
+
+```code
+(hull-boxes ((mid half [turn]) ...)) -> (shape shapes planes)
+
+what a hull is, as (hull-bake) gives it, of boxes, each its middle,
+half its size and its turn, square to the axes if none: nothing to work
+out, so a thing that is only boxes, a building, is a (Hull) of them
 ```
 
 ### hull-faces
@@ -9323,7 +9504,8 @@ from the first; as long in the air as (arc-to), straight or lobbed
 ```code
 vertex kd is where the edge from vertex ka, in front of the near
 
-plane, to vertex kb, behind it, crosses the plane
+plane, to vertex kb, behind it, crosses the plane. Few are cut,
+so by a loop, sr_lerp, not each number in turn
 ```
 
 ### light-of
@@ -9386,9 +9568,11 @@ as near ahead as that lets it be
 ### line-region
 
 ```code
-(line-region from way) -> (region middle)
+(line-region from way) -> (region middle turn)
 
-the box square to the axes a line is in, for a Collide's :within
+the box a line is in, for a Collide's :within: as long as it is, along
+it, and +hull_line thick, so it meets what the line goes by, not all
+there is in the box square to the axes a long one is in
 ```
 
 ### link-text
@@ -13204,6 +13388,15 @@ the letters of some words, the left of them at 0 and the line they sit
 on at their foot. The outlines a font gives are twice its size
 ```
 
+### over-draw
+
+```code
+(over-draw mesh n (files pvals pictures draws)) -> draw
+
+the mean by the app's own shader, told of each but the first if it is
+counted, and its own pictures after the four
+```
+
 ### own-pixels?
 
 ```code
@@ -14065,6 +14258,116 @@ the planes, 0 if it starts so
 (planes-off planes p) -> doubles
 
 how far a place is out from each plane, less than 0 behind it
+```
+
+### planet-bake
+
+```code
+(planet-bake w h ((name val) ...)) -> str
+
+a planet's map, w by h pixels, 4 bytes each, of its inputs: the bake
+made a kernel and run over the map, on the GPU if this machine has one
+and builds it in a while, else on the CPU
+the CPU's made only if it is to be run
+```
+
+### planet-look-vals
+
+```code
+(planet-look-vals planet maps) -> ((name val) ...)
+
+the inputs of shaders/planet.shader that are the planet's own: its
+storms, its air's colours and its maps' sizes. The rest are the app's:
+its pole, its meridian, the time of its clouds, and the sun
+```
+
+### planet-looks
+
+```code
+(planet-looks name planet) -> (vals storms facing)
+
+what a name's planet is baked by, the bake's inputs: where in the
+noise, its sea from 50 to 55 hundredths of it, how red its deserts, and
+its three great storms, each 10 to 30 degrees north or south, a third
+of the way round from the last, give or take, so none is in another;
+the storms, a way out and a radius each; and the longitude of a giant's
+greatest, or of the canyon of one of rock, which does not turn, so an
+app can have it on the side that is seen. By 15 picks of the name, the
+first four an app's own, for where it is seen from
+```
+
+### planet-map
+
+```code
+(planet-map key layer ((name val) ...) [say]) -> canvas
+
+a planet's map of its key and its inputs, its colours, layer 0, what it
+is, layer 1, or its clouds, layer 2, made the once and kept, (say)
+called first if it is to be made; a picture for its texture, its pixels
+in shared memory if the host has it, so the GPU's task and the nodes
+that draw a strip each can read them
+```
+
+### planet-maps
+
+```code
+(planet-maps name planet [say]) -> maps
+
+the maps of a name's planet, +planet_maps, kept, and by who asks for it
+first, (say) called before each that is to be made
+```
+
+### planet-named
+
+```code
+(planet-named name) -> :nil | kind
+
+the kind of planet a name says it is, *planet_named*
+```
+
+### planet-of
+
+```code
+(planet-of name) -> planet
+
+the planet of a name, +globe, the same for anyone given it, but those
+named for what they are, *planet_named*
+```
+
+### planet-picks
+
+```code
+(planet-picks name) -> (pick ...)
+
+the eight picks of a name its planet is by, two of them, the second
+and the fourth, for an app to say by what else there is at it
+```
+
+### planet-ring-vals
+
+```code
+(planet-ring-vals planet) -> ((name val) ...)
+
+the inputs of shaders/planet_rings.shader that are the planet's own,
+of one with no rings as well
+```
+
+### planet-rings
+
+```code
+(planet-rings (from to look)) -> (ring light dark)
+
+a planet's rings, by three picks, as the shader has them: from and to,
+in its radii, where in the noise, and how thick, and their colours
+```
+
+### planet-row
+
+```code
+(planet-row kind [picks]) -> planet
+
+a planet of a kind, by four picks, its colours and the rings of one
+that has them; with none, as the first of its kind there was
 ```
 
 ### pmap?
@@ -17421,6 +17724,14 @@ entry point is vertex_main.
 (shader-stage program) -> :pixel | :vertex | :func | :kernel
 ```
 
+### shader-stage-of
+
+```code
+(shader-stage-of program field) -> val
+
+a field of what a program is, +stage
+```
+
 ### shader-strip
 
 ```code
@@ -20104,6 +20415,23 @@ the galaxy's band if bright_band; where it is on the map, pu and pv its
 pixels to a radian, and how much the map stretches the sky across there
 ```
 
+### star-bright
+
+```code
+(star-bright canvas x y stretch k warm long spikes)
+
+a core, rings of glow, and spikes so long that thin to nothing, each
+its way across and down, (dx dy), a pixel of sky long
+```
+
+### star-dot
+
+```code
+(star-dot canvas x y stretch r argb)
+
+a round dot of the sky, r pixels, stretched across
+```
+
 ### star-draw
 
 ```code
@@ -20111,6 +20439,22 @@ pixels to a radian, and how much the map stretches the sky across there
 
 fn draws a star at x across the map, and again a map's width over if it
 reaches past an edge
+```
+
+### star-faint
+
+```code
+(star-faint canvas x y stretch k warm)
+
+a pixel or so, k 0 to 1 how bright, warm 0 to 1 how warm
+```
+
+### star-middling
+
+```code
+(star-middling canvas x y stretch k warm)
+
+a little bigger, and a glow round it
 ```
 
 ### star-shape
@@ -20121,10 +20465,28 @@ reaches past an edge
 an ellipse of eight sides, enough for a dot a pixel or two across
 ```
 
+### star-spike
+
+```code
+(star-spike k part) -> pixels
+
+how long a bright one's spikes are, of many lengths, part 0 to 1
+```
+
 ### stars-draw
 
 ```code
 (stars-draw) -> canvas
+```
+
+### stars-view
+
+```code
+(stars-view canvas w h seed)
+
+a flat view of stars over a canvas w by h, as many to an area as the
+sky's map has, the same of the same seed, so a view drawn again has
+them where they were
 ```
 
 ### start
@@ -22602,7 +22964,9 @@ the draws of a strip, or of a pass, each as +strip_draw and its blocks
 
 and names, and its own cull if it says one, :none to draw every
 triangle of an open mesh in a frame that culls. One that is the draw
-before but for its mesh and its instances says so, and no more
+before but for its mesh and its instances says so, and no more; and
+the run of one, (mesh inst run), a nums of the meshes and instances of
+those after that are the same, is put after it
 ```
 
 ### stripes-apply
@@ -22666,7 +23030,7 @@ unions that are open are a list, each (lines next base longest)
 ### sub-frames-frame
 
 ```code
-(sub-frames-frame render draws passes n frame mesh) -> :nil | :t
+(sub-frames-frame render draws passes n frame mesh [over]) -> :nil | :t
 
 a frame given to the render, (. render :frame), as the mean of n
 sub-frames if the GPU draws it and n is more than one, after the
@@ -22674,7 +23038,11 @@ passes, else as it is: no sub-frames on the CPU. mesh is the number of
 the render's square, (sub-frames-mesh), frame the count of frames.
 The draws are as (. render :frame) takes them, their blocks made or
 not; each is named the render's files, a pass having no pair of its
-own, and one whose blocks are made all the rows
+own, and one whose blocks are made all the rows. over, for the GPU
+alone, is (files pvals pictures draws), to change the whole picture
+before it is shown, one sub-frame or more: the mean drawn by files, a
+pixel shader with textures for the four and then for pictures, and
+floats second third fourth, 1 for each counted, and then draws, over it
 ```
 
 ### sub-frames-mesh
@@ -22764,6 +23132,12 @@ a map, texels square, its pixels in shared memory where the host has
 it, black, as far as can be
 ```
 
+### sv-agree
+
+```code
+what is known both ways, either :nil if there is no such way
+```
+
 ### sv-apply
 
 ```code
@@ -22794,6 +23168,12 @@ the angle of the point x y, both kept, to a new register, by the
 
 function of sys/math of the singles, the floats' own. Each to its place
 from where it was put by if it was, as sv-pow
+```
+
+### sv-back
+
+```code
+a value that waited, in registers again, any it gave up, (sv-evict)
 ```
 
 ### sv-block
@@ -22856,6 +23236,16 @@ a doubles of n numbers, all 0
 a call of the system can lose the registers things are reached by
 ```
 
+### sv-evict
+
+```code
+a float register given up by the value furthest from being wanted, the
+
+first of those that wait for their op, (sv-run), which goes to a slot
+of its own: where the value has its registers it has the slot's
+offset, till it is wanted, (sv-back). -> :nil if none waits
+```
+
 ### sv-expr
 
 ```code
@@ -22902,10 +23292,18 @@ new double, num or doubles, and a doubles is made first and written
 straight into.
 ```
 
+### sv-getf
+
+```code
+a register to write. One that nothing is known of, as its value may
+
+be wanted again, else the one free the longest
+```
+
 ### sv-keep
 
 ```code
-(sv-keep name func info) -> (func ~info)
+(sv-keep name func info) -> native
 
 keep the numbers that go with a native function just made
 ```
@@ -22913,10 +23311,10 @@ keep the numbers that go with a native function just made
 ### sv-kept
 
 ```code
-(sv-kept name) -> :nil | (func info)
+(sv-kept name) -> :nil | native
 
 the native function of that name if it is there from before, and
-the numbers that were kept with it. Nothing of the program is read
+the numbers that were kept with it, +native. Nothing of the program is read
 to find out. The numbers are written last, after the function is
 whole, so if they are there it is. Many nodes meet a program at once,
 the children of a farm: one may find the function there and its
@@ -22948,10 +23346,24 @@ a float to a register, where it is, (sv-at): of the frame or a floats
 the single it is, of a doubles the nearest single to its double
 ```
 
+### sv-ldn
+
+```code
+a float from a slot, in a new register
+```
+
 ### sv-leaf
 
 ```code
 a value with nothing under it, the registers that hold it
+```
+
+### sv-learn
+
+```code
+what an instruction does to what is known of the float registers. The
+
+last arg of an instruction is what it writes
 ```
 
 ### sv-lin
@@ -23064,13 +23476,38 @@ label of its own. The labels start with the prefix, so that the two
 programs of a pair can be in the one native function.
 ```
 
+### sv-room
+
+```code
+n float registers free, or as many as there can be, before code that
+
+may be jumped over, or a call: none may be given up in the one, as it
+would be on the one way and not the other, nor between the other and
+what is put by round it, (sv-spill), had back
+```
+
 ### sv-run
 
 ```code
 (sv-run steps) -> values
 
 do the steps, the code comes out as they are done. The values are a
-stack, a list, each the registers a value is in
+stack, a list, each the registers a value is in. While it waits there
+it may have to give some up, (sv-evict), so it is had back as it is
+taken, (sv-back)
+```
+
+### sv-same
+
+```code
+(sv-same funcs entry) -> fmap
+
+the params that need not be passed: each call there is gives the same
+input, varying or constant, or a param that is itself one of these,
+and nothing sets the one or the other, by (sv-param), which it is. A
+light's function is given the sun, the sky and the eye by each that
+calls it, and gives them on. A function calls only those before it, so
+they are looked at from the last, those that call each known by then
 ```
 
 ### sv-sets?
@@ -23115,6 +23552,18 @@ a float register to the frame or a floats as the single, to a doubles
 as the double of it. Then the register is the double, every store is
 of a register that is given up after, or loaded again before it is
 used
+```
+
+### sv-store-part
+
+```code
+one register of a value to its slot
+```
+
+### sv-take
+
+```code
+a register that is free, in use
 ```
 
 ### sv-tex-coord
@@ -23192,6 +23641,14 @@ reads far off are not had, it is the picture as it is. A picture of
 no width is none, and is nothing
 ```
 
+### sv-unread
+
+```code
+the stores of a function's own floats that nothing loads, as whatever
+
+wanted them had them yet in a register, taken out of the code
+```
+
 ### sv-var
 
 ```code
@@ -23210,6 +23667,15 @@ the VP source of the native function that places vertices
 
 ```code
 how many vertices of a floats
+```
+
+### sv-want
+
+```code
+what is known by that name, (sv-learn), in a register that is the
+
+caller's to write: a free one that has it yet, a copy of one in use,
+or it is loaded from where it is
 ```
 
 ### svg-alpha
@@ -25243,6 +25709,17 @@ p made of length 1, or a copy of none where p has no length
 is any of a ball seen, (view-way?)
 ```
 
+### view-event
+
+```code
+(view-event msg event) -> id
+
+what a message is for, its target, or event, that of the button that
+runs and holds the app, if it is Esc pressed: once a press, as a key
+held down comes again and again, and not one typed in a text field of
+the app's *window*
+```
+
 ### view-fit
 
 ```code
@@ -25790,8 +26267,9 @@ run between two of those is still too long, after any character
 ```code
 (wreck-adrift? this rec) -> :t | :nil
 
-is this a mass whole and loose with no floor to land on, which any
-blast opens into its parts, a missile's too, and none makes dust of
+is this a mass whole and loose with no floor to land on, which a
+shot's blast opens into its parts and a missile's makes dust of, all
+of it
 ```
 
 ### wreck-aim-cols
@@ -25895,8 +26373,8 @@ is room for them among those moving, else to dust, a section
 into its leaves, a leaf to dust if blasted, its glass shattered if a
 window's; :nil if a leaf not blasted, or of a shape spared; one of the app's own rung its
 own to break, (:break_own); a missile's blast making dust of
-a section or a whole fallen at once, (wreck-pulverise), but not of one
-adrift, (wreck-adrift?)
+a section or a whole fallen at once, (wreck-pulverise), and of one
+adrift, (wreck-adrift?), with nothing of it left
 ```
 
 ### wreck-burst
@@ -25958,12 +26436,12 @@ what holds cell p of a mass, -1 if nothing stands there
 ### wreck-celled
 
 ```code
-(wreck-celled this ((key insts) ...)) -> ((key insts cell) ...)
+(wreck-celled this ((key insts) ...) [from]) -> ((key insts cell) ...)
 
 a thing's leaves, as (wreck-carry) takes them: their instances
 floats, a tree's pieces doubles, and with them the cell of their key,
 all the wreck's of it the one, (key placed), where those that move are
-placed each frame, (:batches)
+placed each frame, (:batches), those from each other wreck apart
 ```
 
 ### wreck-clump
@@ -26001,7 +26479,9 @@ all let fall this step, (wreck-fall), those near each other together,
 by the cells of +clump_cell they are in, those beside each other
 joined: so many or more a clump, (wreck-clump), unless +clump_most
 are falling, fewer woken each to fall for itself, or dust if there
-is no room for it among those moving
+is no room for it among those moving. With no weight none is a clump,
+which only falls, and nothing meets: all are woken, and go as one,
+slowly off from the last blast, turning, (wreck-parted)
 ```
 
 ### wreck-clumps-blast
@@ -26178,6 +26658,14 @@ or the roof of the mass under it, its bay square under the cell's
 middle, so long as +carry_share of the wall ring of that mass's top
 storey stands, for a roof carried across from a few walls carries
 itself, never a mass on it
+```
+
+### wreck-from
+
+```code
+(wreck-from this d) -> :nil | from
+
+where mass d of it came from, (:take_loose), :nil its own
 ```
 
 ### wreck-gap
@@ -26422,6 +26910,34 @@ the leaves of a section of a mass's details, each (name at d lo hi
 key), of its mass's, (wreck-tree)
 ```
 
+### wreck-legged
+
+```code
+(wreck-legged this thing rec)
+
+a patch come loose, one box till now, of the few that fit it,
+(wreck-legs), if those are less: what flies through where there is
+none of it goes by, and what hits an end of it turns it
+```
+
+### wreck-legs
+
+```code
+(wreck-legs this rec) -> (box ...)
+
+the boxes, (lo hi), as it was built, a patch of a storey is of, one of
+its walls along each face and one of its floor, if it is not filled
+well by the one round it all, +leg_waste; else none
+```
+
+### wreck-levels
+
+```code
+(wreck-levels) -> (num ...)
+
+a count of none for each rung, and for all of an app's own
+```
+
 ### wreck-link
 
 ```code
@@ -26451,6 +26967,16 @@ thrown whole, one in +pulverise_loose of them: the same each time it
 is asked, as it is opened and as it is blasted
 ```
 
+### wreck-loosen
+
+```code
+(wreck-loosen this thing rec)
+
+a thing one of those that move, as fast as it goes: what the wreck
+pulls it by, and what it meets to turn it; a patch by boxes that fit
+it, (wreck-legged)
+```
+
 ### wreck-lost-rows
 
 ```code
@@ -26465,6 +26991,15 @@ blast loses hundreds of cells of a few storeys, so what is done for a
 storey is done the once, not for each
 ```
 
+### wreck-many
+
+```code
+(wreck-many this) -> num
+
+how many things move, of it and of the wreck that takes what comes
+loose of it, (:beside), if one does: no more than +moving_most of all
+```
+
 ### wreck-mask
 
 ```code
@@ -26472,6 +27007,16 @@ storey is done the once, not for each
 
 an instance of a shape hiding its faces not of the bits of shown, 0
 none, as its vertex shaders are to
+```
+
+### wreck-mirror
+
+```code
+(wreck-mirror this thing rec)
+
+a part that stands met where it is in the world this wreck stands in,
+(:stand_in), if it does: its box a wall there; one of a mass whole
+only if it is said so
 ```
 
 ### wreck-near-open
@@ -26534,6 +27079,17 @@ none yet if it is to come, ready, (:ready)
 
 as (wreck-spares?), of a part not made yet, a section's node or a leaf
 of one, (wreck-leaves)
+```
+
+### wreck-parted
+
+```code
+(wreck-parted this got)
+
+things nothing holds, each (thing lo hi), of a wreck with no weight,
+let go together: all of them off from the last blast, +parted_speed,
+turning about their middle, so slowly they go as one, each a body yet;
+dust, the smallest first, if there is no room among those moving
 ```
 
 ### wreck-parts
@@ -26693,7 +27249,8 @@ kept till a cell it goes by is lost, (wreck-stale)
 (wreck-room this)
 
 room made among what moves for what a blast of :blast_reach throws,
-what is out of the app's view the first to go, (wreck-thin)
+what is out of the app's view the first to go, (wreck-thin), of the
+wreck that takes what comes loose of this, if one does
 ```
 
 ### wreck-row-loose
@@ -26758,6 +27315,14 @@ section p of a mass standing in its cell
 (wreck-shake this thing rec)
 
 a still part shaken a while where it is
+```
+
+### wreck-sheltered?
+
+```code
+(wreck-sheltered? this rec) -> :nil | index
+
+is a part of a mass that no blast breaks, (:shelter)
 ```
 
 ### wreck-show
@@ -26909,7 +27474,8 @@ is it a part standing as built, still in its cells, met by its leaves,
 (wreck-strayed this)
 
 what drifts, (wreck-weightless?), gone once it is as far any way from
-where it stood as (:floor) says a thing falls before it is lost
+where it stood as (:floor) says a thing falls before it is lost, a puff
+of dust if the app sees it go, (:seen?)
 ```
 
 ### wreck-thin
@@ -27061,6 +27627,14 @@ them to be looked at, (wreck-carrying)
 rubble no longer on what held it, each of those told so, but for any
 of by, what holds it now: a list of what lies on a thing is of what
 does, not of all that ever did
+```
+
+### wreck-unmirror
+
+```code
+(wreck-unmirror this thing)
+
+a part that stands no more met no more there, (wreck-mirror)
 ```
 
 ### wreck-unrubble

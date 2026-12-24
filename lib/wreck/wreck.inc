@@ -731,7 +731,7 @@
 		;one of boxes off its middle is as hard to turn as the one round it
 		:gyre (if (. world :body thing) +gyre (sqrt (* (nums-dot dims dims) +leg_gyre))) :drag (if (get :floor this) +drag +double_0))
 	(elem-set rec +rec_state :moving)
-	(defq track (wreck-track rec) v (. mover :velocity thing))
+	(defq track (wreck-track rec) v (. mover :vel thing))
 	(elem-set track +track_vx (first v)) (elem-set track +track_vy (second v)) (elem-set track +track_vz (third v))
 	(elem-set track +track_rest +double_0))
 
@@ -848,7 +848,7 @@
 	;particles: where it was, its size, how fast it went, if leaves, a
 	;whole's box as it lay, (dims turn), and if glass, a window's pane
 	;burst
-	(defq mover (. (get :world this) :mover) p (cat (. mover :place thing)) v (cat (. mover :velocity thing))
+	(defq mover (. (get :world this) :mover) p (cat (. mover :place thing)) v (cat (. mover :vel thing))
 		dims (elem-get rec +rec_dims) leafy (. this :leafy? (elem-get rec +rec_kind))
 		box (if (within (first rec) +rung_whole) (list dims (. mover :turned thing))))
 	(wreck-gone this thing rec)
@@ -1543,7 +1543,7 @@
 	;made only to be thinned, (wreck-thin); or no more than few, spread
 	;through it, the rest gone, its dust the caller's, (wreck-crushed)
 	(defq world (get :world this) mover (. world :mover) p (cat (. mover :place thing))
-		q (. mover :turned thing) v (cat (. mover :velocity thing))
+		q (. mover :turned thing) v (cat (. mover :vel thing))
 		o (elem-get rec +rec_origin) lay (elem-get rec +rec_lay) id (elem-get rec +rec_id) storey (within (first rec) +rung_whole) slot (elem-get rec +rec_slot)
 		d (if storey (elem-get slot +whole_det) (elem-get slot +slot_det)) det (elem-get (get :details this) d)
 		parts (cond
@@ -1617,7 +1617,7 @@
 		few (max 0 (min (/ (+ n (dec +pulverise)) +pulverise) (- +moving_most (wreck-many this)))))
 	(cond
 		((and (<= few 0) (not (wreck-spares? this rec))) (wreck-puff this thing rec))
-		(:t (push (get :dusted this) (list (cat (. mover :place thing)) (reduce max dims) (cat (. mover :velocity thing)) :nil
+		(:t (push (get :dusted this) (list (cat (. mover :place thing)) (reduce max dims) (cat (. mover :vel thing)) :nil
 				(if whole (list dims (. mover :turned thing))) :nil))
 			(wreck-tree-break this thing rec blast few))))
 
@@ -1871,7 +1871,7 @@
 			(cond
 				;a whole broken, never laid as one
 				((within (first rec) +rung_whole)
-					(elem-set (. mover :velocity thing) 1 (neg vel))
+					(elem-set (. mover :vel thing) 1 (neg vel))
 					(defq all (wreck-parts-in rec) few (min room (max 1 (/ all 3))))
 					(if (< few all) (setq dust :t))
 					(wreck-tree-break this thing rec blast few)
@@ -2065,7 +2065,7 @@
 				((> give 0)
 					(setq due (- due (n2d give)))
 					(wreck-unhold this h rec)
-					(elem-set (. mover :velocity h) 1 (neg vel))
+					(elem-set (. mover :vel h) 1 (neg vel))
 					(cond
 						((within (first rec) +rung_whole) (wreck-tree-break this h rec blast give))
 						(:t (. world :shape h (first (elem-get (get :forms world) h)))
@@ -2625,7 +2625,7 @@
 		;turning frame or a black hole has. Each thing moving given it now
 		(def this :gravity gravity :pull pull)
 		(defq mover (. (get :world this) :mover))
-		(each (# (. mover :set %0 :accel (if pull (pull (. mover :place %0) (. mover :velocity %0)) gravity)))
+		(each (# (. mover :set %0 :accel (if pull (pull (. mover :place %0) (. mover :vel %0)) gravity)))
 			(get :moving this))
 		this)
 
@@ -2711,7 +2711,7 @@
 			near (* size +draw_near) slow (min +double_1 (* dt +draw_slow)) since (- (get :now this) +draw_held)
 			kept (lambda (rec) (and keep (some (lambda ((key &ignore)) (if (find key keep) :t)) (wreck-groups this rec)))))
 		(each (lambda (thing)
-				(defq way (nums-sub at (. mover :place thing)) off (vec-length way) rec (elem-get recs thing) leaf (= (first rec) +rung_leaf) vel (. mover :velocity thing)
+				(defq way (nums-sub at (. mover :place thing)) off (vec-length way) rec (elem-get recs thing) leaf (= (first rec) +rung_leaf) vel (. mover :vel thing)
 					;where it reaches into it, by its half size, the mean of its sides'
 					size (+ size (* (reduce + (elem-get rec +rec_dims)) +double_1/6)))
 				(when (< off far)
@@ -3150,10 +3150,10 @@
 				to))
 		(each (lambda (h)
 				(defq rec (elem-get theirs h) dims (elem-get rec +rec_dims) half (nums-scale dims (* +double_1/2 +shrink)) slot (cat (elem-get rec +rec_slot))
-					place (nums-add at (quat-vec3-rot turn (. their_mover :place h))) v (quat-vec3-rot turn (. their_mover :velocity h))
+					place (nums-add at (quat-vec3-rot turn (. their_mover :place h))) v (quat-vec3-rot turn (. their_mover :vel h))
 					spin (quat-vec3-rot turn (slice (elem-get (get :spins their_mover) h) 0 3)) new_rec (cat rec) d (if (within (first rec) +rung_whole) +whole_det +slot_det))
 				(if vel (setq v (nums-add v (nums-add vel (vec-cross-3d round (nums-sub place mid)))) spin (nums-add spin round)))
-				(defq thing (. to_world :add :part place (list :box (first half) (second half) (third half)) :type +type_part :drift v
+				(defq thing (. to_world :add :part place (list :box (first half) (second half) (third half)) :type +type_part :vel v
 					:spin (cat spin (quat-mul turn (. their_mover :turned h))) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most))
 				(elem-set slot d (kin_of (elem-get slot d)))
 				(elem-set new_rec +rec_slot slot)
@@ -3373,7 +3373,7 @@
 		(when (nempty? moving)
 			;what pulls each, if more than the wreck's gravity, (:gravity)
 			(when (defq pull (get :pull this))
-				(each (# (. mover :set %0 :accel (pull (. mover :place %0) (. mover :velocity %0)))) moving))
+				(each (# (. mover :set %0 :accel (pull (. mover :place %0) (. mover :vel %0)))) moving))
 			(. world :step dt)
 			;each slowed as it rolls, counted as it crashes, turned over
 			;toward lying flat as it slows leaning, and told by: broken,

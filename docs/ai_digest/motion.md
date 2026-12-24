@@ -291,7 +291,7 @@ has its turn, so a figure reads where its thing is now:
 
 ```vdu
 (def stage :ros_world (Physics (doubles (n2d 640) (n2d 480) +double_0) (n2d 64)))
-(defq ball (. (get :ros_world stage) :add :ball place (list :sphere (n2d 12)) :drift vel))
+(defq ball (. (get :ros_world stage) :add :ball place (list :sphere (n2d 12)) :vel vel))
 (. figure :add (Body (get :ros_world stage) ball))
 ```
 

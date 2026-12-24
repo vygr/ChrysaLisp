@@ -19,19 +19,21 @@ chunks come round again
 
 ```code
 (. physics :aabb thing) -> (lo hi)
+
+its body's, or of a thing of none all its parts'
 ```
 
 ### :add
 
 ```code
-(. physics :add kind place shape :type t [:mask m :every n :scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...]) -> thing
+(. physics :add kind place shape :type t [:mask m :every n :scale s :vel v :tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...]) -> thing
 
 a thing of a kind, the author's, at its place, held, of a shape,
 (:bake), or a bound alone, (:sphere r) or (:box hx hy hz), or of
 none, :nil, one that only moves, and meets nothing:
-:scale its size, 1 if not said; :drift its velocity; :tumble :t to
+:scale its size, 1 if not said; :vel its velocity; :tumble :t to
 turn as it spins, the world following it, or :spin its tumble, the
-author's own to share, as :drift and :shove may be; or :follow a
+author's own to share, as :vel and :shove may be; or :follow a
 quaternion of the author's it is turned as, held, turned in place by
 the author; else :turn still, or not turned; :type what it is, the
 author's bits, always said, and :mask the types it meets, all if not
@@ -103,12 +105,20 @@ of other kinds is told
 ### :fix
 
 ```code
-(. physics :fix group kind place shape :type t [:mask m :scale s :turn q]) -> id
+(. physics :fix group kind place shape :type t [:mask m :scale s :turn q :spin spin :still :nil :of thing]) -> id
 
 a thing that never moves, of the world's static environment, a
 stone, a wall: a body, no more, of a kind, at its place, of a shape
 as (:add) takes, :scale so big, :turn turned, of a :type and a :mask
-as (:add) has them; and of a
+as (:add) has them; or turned as the last four of :spin are, a
+doubles held, as its place is, so walls that are of one thing the
+author moves go as it does, each where its shape's middle is in it,
+told so by :still :nil, or by (. collide :still) from when it does,
+the author's to change in place before a step; and of a
+:of a thing, one with no body of its own the author moves, a ship its
+hull's walls are, what meets it, by (:boxes) or the Mover's hit,
+knocks that thing by its mass, about its middle, by its :gyre, not
+nothing at all, the author's to look at after a step; and of a
 group, the author's key, a chunk of an environment made as it is
 wanted and let go of together, (:unfix). Fixed things never meet
 each other. A thing that meets one, with no handler of their kinds,
@@ -261,7 +271,7 @@ kinds with no handler. A kind may be a sense's
 ### :part
 
 ```code
-(. physics :part thing bound [turn]) -> part
+(. physics :part thing bound [turn offset]) -> part
 
 one more body of a thing, a bound, (:sphere r) or (:box hx hy hz),
 turned if said, that the author places, (:part_at): a thing of
@@ -271,7 +281,13 @@ each where its own matrix has it, the thing itself of no shape,
 meets a part meets the thing, the handler of its kind told, and
 which part it was is (:met), for a hit off the thing's middle to
 turn it; its parts never meet each other. At the thing's place
-till it is placed. Its body's number, to place it by and (:unpart)
+till it is placed. Or, offset said, a vec3 in the thing's own frame,
+it is there on it for good, moved and turned as the thing is, by the
+world, each step, nothing to place: a thing of several boxes, an L of
+two. Two such of kinds that are boxes, (:boxes), are kicked and turned
+about their things' middles, not their own, as hard to turn as a
+thing's :gyre says, if it has one. Its body's number, to
+place it by and (:unpart)
 ```
 
 ### :part_at
@@ -337,7 +353,8 @@ the senses round a thing
 (. physics :shape thing shape [scale]) -> physics
 
 a thing of another shape from now, its mesh come, or as big as scale,
-as it was if not said; its body made again of it, what it senses kept
+as it was if not said; its body made again of it, what it senses
+kept; or of none, :nil, its parts, (:part), all there is of it
 ```
 
 ### :sleep

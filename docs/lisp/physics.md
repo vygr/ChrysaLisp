@@ -17,7 +17,7 @@ heavy and the same in every app, in VP, and the app scripts what happens.
 (bits +type 0 (bit rock ship))
 (defq world (Physics (doubles (n2d 1000) (n2d 1000) (n2d 1000)) (n2d 62.5)))
 (defq rock_shape (. world :bake verts 7))
-(defq rock (. world :add :rock place rock_shape :type +type_rock :scale +double_3 :drift vel :tumble :t :mass (n2d 27)))
+(defq rock (. world :add :rock place rock_shape :type +type_rock :scale +double_3 :vel vel :tumble :t :mass (n2d 27)))
 (. world :on :rock :ship (lambda (rock ship way depth stands) ...))
 (. world :step dt)
 ```
@@ -77,7 +77,7 @@ shape only moves, and meets nothing.
 | Key | What it is |
 |---|---|
 | `:scale` | its size, 1 if not said |
-| `:drift` | its velocity, a doubles the author may share, or new |
+| `:vel` | its velocity, a doubles the author may share, or new |
 | `:tumble` | `:t` to spin, its bound turning with it |
 | `:spin` | its spin, a doubles the author may share |
 | `:shove` | what it still has to be moved by, a doubles the author may share |

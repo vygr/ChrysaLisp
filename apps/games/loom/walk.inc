@@ -212,7 +212,7 @@
 	;the player put at x y of the map, still, on the floor there; where its
 	;eye is, of the world
 	(bind '(world player & & level leaf_sectors &ignore) walk)
-	(defq mover (. world :mover) at (. mover :place player) v (. mover :velocity player)
+	(defq mover (. world :mover) at (. mover :place player) v (. mover :vel player)
 		floor (walk-ground level leaf_sectors x y))
 	(elem-set at 0 x)
 	(elem-set at 1 (+ floor +walk_middle))
@@ -228,7 +228,7 @@
 	;as a teleport sends it
 	(bind '(world & & & level leaf_sectors & & runners) walk)
 	(when (defq run (. runners :find thing))
-		(defq mover (. world :mover) at (. mover :place (first run)) v (. mover :velocity (first run)))
+		(defq mover (. world :mover) at (. mover :place (first run)) v (. mover :vel (first run)))
 		(elem-set at 0 x)
 		(elem-set at 1 (+ (walk-ground level leaf_sectors x y) +walk_middle))
 		(elem-set at 2 (neg y))
@@ -276,7 +276,7 @@
 	;is in its way, in steps of no more than +walk_stride each, then on the
 	;floor under it, or falling to it; where its eye is, of the world
 	(bind '(world player floor fall level leaf_sectors & & runners) walk)
-	(defq mover (. world :mover) drift (. mover :velocity player)
+	(defq mover (. world :mover) drift (. mover :vel player)
 		fast (sqrt (+ (* vx vx) (* vy vy))))
 	(. runners :each (lambda (& (& rx ry)) (setq fast (max fast (sqrt (+ (* rx rx) (* ry ry)))))))
 	(defq steps (max 1 (n2i (ceil (/ (* fast dt) +walk_stride)))) part (/ dt (n2d steps)))
@@ -285,7 +285,7 @@
 		(elem-set drift 1 +double_0)
 		(elem-set drift 2 (neg vy))
 		(. runners :each (lambda (& (at rx ry))
-			(defq v (. mover :velocity at))
+			(defq v (. mover :vel at))
 			(elem-set v 0 rx)
 			(elem-set v 1 +double_0)
 			(elem-set v 2 (neg ry))))

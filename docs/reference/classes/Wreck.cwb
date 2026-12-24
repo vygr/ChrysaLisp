@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
-	:width 298
-	:height 735
+	:width 308
+	:height 922
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 114
+	:next_id 147
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,13 +19,13 @@
 					:id
 					2
 					:items
-					((:list 111)
+					((:list 144)
 						((:list 11)
 							:shape
 							:id
 							3
 							:d
-							"M 8 0 L 263.87549 0 A 8 8 0 0 1 271.87549 8 L 271.87549 701 A 8 8 0 0 1 263.87549 709 L 8 709 A 8 8 0 0 1 0 701 L 0 8 A 8 8 0 0 1 8 0 Z"
+							"M 8 0 L 273.98145 0 A 8 8 0 0 1 281.98145 8 L 281.98145 888 A 8 8 0 0 1 273.98145 896 L 8 896 A 8 8 0 0 1 0 888 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"M 0 50 L 0 8 Q 0 0 8 0 L 263.87549 0 Q 271.87549 0 271.87549 8 L 271.87549 50 Z"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 273.98145 0 Q 281.98145 0 281.98145 8 L 281.98145 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"M 0 50 L 271.87549 50"
+							"M 0 50 L 281.98145 50"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							":blast_reach"
+							":batches_from"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							":blasted"
+							":beside"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							":carried"
+							":blast_at"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							":cells"
+							":blast_reach"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							":clumps"
+							":blasted"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							":crash_at"
+							":carried"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							":crashes"
+							":carried_from"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							":details"
+							":cells"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							":dusted"
+							":clear_at"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							":fallers"
+							":clumps"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							":fixed_types"
+							":could_be"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							":floor"
+							":crash_at"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							":fresh"
+							":crashes"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							":gravity"
+							":details"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							":ground"
+							":drawn"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							":holds"
+							":dusted"
 							:font_size
 							12
 							:pos
@@ -496,7 +496,7 @@
 							:stroke
 							0
 							:text
-							":ids"
+							":fallers"
 							:font_size
 							12
 							:pos
@@ -516,7 +516,7 @@
 							:stroke
 							0
 							:text
-							":isles"
+							":fixed_types"
 							:font_size
 							12
 							:pos
@@ -536,13 +536,13 @@
 							:stroke
 							0
 							:text
-							":joined"
+							":floor"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								85.00000
+								12.00000
+								425.00000
 							)
 						)
 						((:list 15)
@@ -556,13 +556,13 @@
 							:stroke
 							0
 							:text
-							":kind_plain"
+							":fresh"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								102.00000
+								12.00000
+								442.00000
 							)
 						)
 						((:list 15)
@@ -576,13 +576,13 @@
 							:stroke
 							0
 							:text
-							":laid"
+							":froms"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								119.00000
+								12.00000
+								459.00000
 							)
 						)
 						((:list 15)
@@ -596,13 +596,13 @@
 							:stroke
 							0
 							:text
-							":lap"
+							":gravity"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								136.00000
+								12.00000
+								476.00000
 							)
 						)
 						((:list 15)
@@ -616,13 +616,13 @@
 							:stroke
 							0
 							:text
-							":loose_types"
+							":ground"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								153.00000
+								12.00000
+								493.00000
 							)
 						)
 						((:list 15)
@@ -636,13 +636,13 @@
 							:stroke
 							0
 							:text
-							":lost"
+							":holds"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								170.00000
+								12.00000
+								510.00000
 							)
 						)
 						((:list 15)
@@ -656,13 +656,13 @@
 							:stroke
 							0
 							:text
-							":lost_under"
+							":ids"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								187.00000
+								108.32764
+								85.00000
 							)
 						)
 						((:list 15)
@@ -676,13 +676,13 @@
 							:stroke
 							0
 							:text
-							":masses"
+							":isles"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								204.00000
+								108.32764
+								102.00000
 							)
 						)
 						((:list 15)
@@ -696,13 +696,13 @@
 							:stroke
 							0
 							:text
-							":meshes"
+							":joined"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								221.00000
+								108.32764
+								119.00000
 							)
 						)
 						((:list 15)
@@ -716,13 +716,13 @@
 							:stroke
 							0
 							:text
-							":moving"
+							":kin"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								238.00000
+								108.32764
+								136.00000
 							)
 						)
 						((:list 15)
@@ -736,13 +736,13 @@
 							:stroke
 							0
 							:text
-							":next"
+							":kind_plain"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								255.00000
+								108.32764
+								153.00000
 							)
 						)
 						((:list 15)
@@ -756,13 +756,13 @@
 							:stroke
 							0
 							:text
-							":now"
+							":laid"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								272.00000
+								108.32764
+								170.00000
 							)
 						)
 						((:list 15)
@@ -776,13 +776,13 @@
 							:stroke
 							0
 							:text
-							":on"
+							":lap"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								289.00000
+								108.32764
+								187.00000
 							)
 						)
 						((:list 15)
@@ -796,13 +796,13 @@
 							:stroke
 							0
 							:text
-							":on_by"
+							":levels"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								306.00000
+								108.32764
+								204.00000
 							)
 						)
 						((:list 15)
@@ -816,13 +816,13 @@
 							:stroke
 							0
 							:text
-							":pull"
+							":looks"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								323.00000
+								108.32764
+								221.00000
 							)
 						)
 						((:list 15)
@@ -836,13 +836,13 @@
 							:stroke
 							0
 							:text
-							":put_off"
+							":loose_types"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								340.00000
+								108.32764
+								238.00000
 							)
 						)
 						((:list 15)
@@ -856,13 +856,13 @@
 							:stroke
 							0
 							:text
-							":reach"
+							":losses"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								357.00000
+								108.32764
+								255.00000
 							)
 						)
 						((:list 15)
@@ -876,13 +876,13 @@
 							:stroke
 							0
 							:text
-							":recs"
+							":lost"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								374.00000
+								108.32764
+								272.00000
 							)
 						)
 						((:list 15)
@@ -896,13 +896,13 @@
 							:stroke
 							0
 							:text
-							":render"
+							":lost_under"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								391.00000
+								108.32764
+								289.00000
 							)
 						)
 						((:list 15)
@@ -916,13 +916,13 @@
 							:stroke
 							0
 							:text
-							":rings"
+							":masses"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								98.22168
-								408.00000
+								108.32764
+								306.00000
 							)
 						)
 						((:list 15)
@@ -936,13 +936,13 @@
 							:stroke
 							0
 							:text
-							":rubble"
+							":meshes"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								85.00000
+								108.32764
+								323.00000
 							)
 						)
 						((:list 15)
@@ -956,13 +956,13 @@
 							:stroke
 							0
 							:text
-							":shakes"
+							":mirrored"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								102.00000
+								108.32764
+								340.00000
 							)
 						)
 						((:list 15)
@@ -976,13 +976,13 @@
 							:stroke
 							0
 							:text
-							":shape"
+							":moving"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								119.00000
+								108.32764
+								357.00000
 							)
 						)
 						((:list 15)
@@ -996,13 +996,13 @@
 							:stroke
 							0
 							:text
-							":shot_reach"
+							":next"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								136.00000
+								108.32764
+								374.00000
 							)
 						)
 						((:list 15)
@@ -1016,13 +1016,13 @@
 							:stroke
 							0
 							:text
-							":spared"
+							":now"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								153.00000
+								108.32764
+								391.00000
 							)
 						)
 						((:list 15)
@@ -1036,13 +1036,13 @@
 							:stroke
 							0
 							:text
-							":turn"
+							":on"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								170.00000
+								108.32764
+								408.00000
 							)
 						)
 						((:list 15)
@@ -1056,13 +1056,13 @@
 							:stroke
 							0
 							:text
-							":unmeshed"
+							":on_by"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								187.00000
+								108.32764
+								425.00000
 							)
 						)
 						((:list 15)
@@ -1076,13 +1076,13 @@
 							:stroke
 							0
 							:text
-							":vertex"
+							":pull"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								204.00000
+								108.32764
+								442.00000
 							)
 						)
 						((:list 15)
@@ -1096,13 +1096,13 @@
 							:stroke
 							0
 							:text
-							":walled"
+							":put_off"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								221.00000
+								108.32764
+								459.00000
 							)
 						)
 						((:list 15)
@@ -1116,13 +1116,13 @@
 							:stroke
 							0
 							:text
-							":waved"
+							":reach"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								238.00000
+								108.32764
+								476.00000
 							)
 						)
 						((:list 15)
@@ -1136,13 +1136,13 @@
 							:stroke
 							0
 							:text
-							":waves"
+							":recs"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								255.00000
+								108.32764
+								493.00000
 							)
 						)
 						((:list 15)
@@ -1156,13 +1156,13 @@
 							:stroke
 							0
 							:text
-							":weak_now"
+							":render"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								272.00000
+								108.32764
+								510.00000
 							)
 						)
 						((:list 15)
@@ -1176,13 +1176,13 @@
 							:stroke
 							0
 							:text
-							":weaks"
+							":rings"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								289.00000
+								195.37109
+								85.00000
 							)
 						)
 						((:list 15)
@@ -1196,13 +1196,13 @@
 							:stroke
 							0
 							:text
-							":went"
+							":rubble"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								306.00000
+								195.37109
+								102.00000
 							)
 						)
 						((:list 15)
@@ -1216,13 +1216,13 @@
 							:stroke
 							0
 							:text
-							":whole_bodies"
+							":shakes"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								323.00000
+								195.37109
+								119.00000
 							)
 						)
 						((:list 15)
@@ -1236,13 +1236,13 @@
 							:stroke
 							0
 							:text
-							":whole_tops"
+							":shape"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								340.00000
+								195.37109
+								136.00000
 							)
 						)
 						((:list 15)
@@ -1256,13 +1256,13 @@
 							:stroke
 							0
 							:text
-							":wholes"
+							":sheltered"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								357.00000
+								195.37109
+								153.00000
 							)
 						)
 						((:list 15)
@@ -1276,21 +1276,381 @@
 							:stroke
 							0
 							:text
+							":shot_reach"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								170.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							67
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":spared"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								187.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							68
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":stands_in"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								204.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							69
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":stood_at"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								221.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							70
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":stood_parts"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								238.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							71
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":tally"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								255.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							72
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":turn"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								272.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							73
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":unmeshed"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								289.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							74
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":vertex"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								306.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							75
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":walled"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								323.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							76
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":waved"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								340.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							77
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":waves"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								357.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							78
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":weak_now"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								374.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							79
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":weaks"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								391.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							80
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":went"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								408.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							81
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":whole_bodies"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								425.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							82
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":whole_tops"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								442.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							83
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":wholes"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								195.37109
+								459.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							84
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
 							":world"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								185.26514
-								374.00000
+								195.37109
+								476.00000
 							)
 						)
 						((:list 13)
 							:shape
 							:id
-							67
+							85
 							:d
-							"M 0 422 L 271.87549 422"
+							"M 0 524 L 281.98145 524"
 							:stroke
 							4282140240
 							:width
@@ -1303,7 +1663,7 @@
 						((:list 17)
 							:shape
 							:id
-							68
+							86
 							:kind
 							:text
 							:fill
@@ -1319,367 +1679,7 @@
 							:pos
 							((:list 2)
 								12.00000
-								438.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							69
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:aim
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								457.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							70
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:aim_small
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								474.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							71
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:anchors
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								491.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							72
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:apart?
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								508.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							73
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:batches
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								525.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							74
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:blast
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								542.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							75
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:blast_own
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								559.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							76
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:blown
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								576.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							77
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:break
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								593.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							78
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:break_own
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								610.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							79
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:crashed
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								627.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							80
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:draw_in
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								644.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							81
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:draws
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								661.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							82
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:dusted
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								678.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							83
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:far?
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								695.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							84
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:fixed_key
-							:font_size
-							12
-							:pos
-							((:list 2)
-								93.55176
-								457.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							85
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:floor
-							:font_size
-							12
-							:pos
-							((:list 2)
-								93.55176
-								474.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							86
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:gravity
-							:font_size
-							12
-							:pos
-							((:list 2)
-								93.55176
-								491.00000
+								540.00000
 							)
 						)
 						((:list 15)
@@ -1693,13 +1693,13 @@
 							:stroke
 							0
 							:text
-							:height
+							:aim
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								508.00000
+								12.00000
+								559.00000
 							)
 						)
 						((:list 15)
@@ -1713,13 +1713,13 @@
 							:stroke
 							0
 							:text
-							:leaf_verts
+							:aim_small
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								525.00000
+								12.00000
+								576.00000
 							)
 						)
 						((:list 15)
@@ -1733,13 +1733,13 @@
 							:stroke
 							0
 							:text
-							:leafy?
+							:anchors
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								542.00000
+								12.00000
+								593.00000
 							)
 						)
 						((:list 15)
@@ -1753,13 +1753,13 @@
 							:stroke
 							0
 							:text
-							:let_go
+							:apart?
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								559.00000
+								12.00000
+								610.00000
 							)
 						)
 						((:list 15)
@@ -1773,13 +1773,13 @@
 							:stroke
 							0
 							:text
-							:live?
+							:batches
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								576.00000
+								12.00000
+								627.00000
 							)
 						)
 						((:list 15)
@@ -1793,13 +1793,13 @@
 							:stroke
 							0
 							:text
-							:look
+							:beside
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								593.00000
+								12.00000
+								644.00000
 							)
 						)
 						((:list 15)
@@ -1813,13 +1813,13 @@
 							:stroke
 							0
 							:text
-							:look_at?
+							:blast
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								610.00000
+								12.00000
+								661.00000
 							)
 						)
 						((:list 15)
@@ -1833,13 +1833,13 @@
 							:stroke
 							0
 							:text
-							:made
+							:blast_own
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								627.00000
+								12.00000
+								678.00000
 							)
 						)
 						((:list 15)
@@ -1853,13 +1853,13 @@
 							:stroke
 							0
 							:text
-							:make-tree
+							:blown
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								644.00000
+								12.00000
+								695.00000
 							)
 						)
 						((:list 15)
@@ -1873,13 +1873,13 @@
 							:stroke
 							0
 							:text
-							:mesh_of
+							:break
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								661.00000
+								12.00000
+								712.00000
 							)
 						)
 						((:list 15)
@@ -1893,13 +1893,13 @@
 							:stroke
 							0
 							:text
-							:morph
+							:break_own
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								678.00000
+								12.00000
+								729.00000
 							)
 						)
 						((:list 15)
@@ -1913,13 +1913,13 @@
 							:stroke
 							0
 							:text
-							:ready
+							:clear_far
 							:font_size
 							12
 							:pos
 							((:list 2)
-								93.55176
-								695.00000
+								12.00000
+								746.00000
 							)
 						)
 						((:list 15)
@@ -1933,13 +1933,13 @@
 							:stroke
 							0
 							:text
-							:rested
+							:crashed
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								457.00000
+								12.00000
+								763.00000
 							)
 						)
 						((:list 15)
@@ -1953,13 +1953,13 @@
 							:stroke
 							0
 							:text
-							:seen?
+							:crush
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								474.00000
+								12.00000
+								780.00000
 							)
 						)
 						((:list 15)
@@ -1973,13 +1973,13 @@
 							:stroke
 							0
 							:text
-							:shots
+							:draw_in
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								491.00000
+								12.00000
+								797.00000
 							)
 						)
 						((:list 15)
@@ -1993,13 +1993,13 @@
 							:stroke
 							0
 							:text
-							:spare
+							:draws
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								508.00000
+								12.00000
+								814.00000
 							)
 						)
 						((:list 15)
@@ -2013,13 +2013,13 @@
 							:stroke
 							0
 							:text
-							:steep
+							:dusted
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								525.00000
+								12.00000
+								831.00000
 							)
 						)
 						((:list 15)
@@ -2033,13 +2033,13 @@
 							:stroke
 							0
 							:text
-							:step
+							:far?
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								542.00000
+								12.00000
+								848.00000
 							)
 						)
 						((:list 15)
@@ -2053,13 +2053,13 @@
 							:stroke
 							0
 							:text
-							:stepping
+							:fixed_key
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								559.00000
+								12.00000
+								865.00000
 							)
 						)
 						((:list 15)
@@ -2073,13 +2073,13 @@
 							:stroke
 							0
 							:text
-							:take
+							:floor
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								576.00000
+								12.00000
+								882.00000
 							)
 						)
 						((:list 15)
@@ -2093,13 +2093,13 @@
 							:stroke
 							0
 							:text
-							:top
+							:give
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								593.00000
+								93.55176
+								559.00000
 							)
 						)
 						((:list 15)
@@ -2113,13 +2113,13 @@
 							:stroke
 							0
 							:text
-							:unmesh
+							:gravity
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								610.00000
+								93.55176
+								576.00000
 							)
 						)
 						((:list 15)
@@ -2133,13 +2133,13 @@
 							:stroke
 							0
 							:text
-							:unwhole
+							:height
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								627.00000
+								93.55176
+								593.00000
 							)
 						)
 						((:list 15)
@@ -2153,13 +2153,13 @@
 							:stroke
 							0
 							:text
-							:wave
+							:leaf_verts
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								644.00000
+								93.55176
+								610.00000
 							)
 						)
 						((:list 15)
@@ -2173,13 +2173,13 @@
 							:stroke
 							0
 							:text
-							:waved
+							:leafy?
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								661.00000
+								93.55176
+								627.00000
 							)
 						)
 						((:list 15)
@@ -2193,13 +2193,13 @@
 							:stroke
 							0
 							:text
-							:whole
+							:let_go
 							:font_size
 							12
 							:pos
 							((:list 2)
-								171.25684
-								678.00000
+								93.55176
+								644.00000
 							)
 						)
 						((:list 15)
@@ -2213,13 +2213,673 @@
 							:stroke
 							0
 							:text
-							:whole_boxes
+							:live?
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								661.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							114
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:look
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								678.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							115
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:look_at?
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								695.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							116
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:looked
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								712.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							117
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:made
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								729.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							118
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:make-tree
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								746.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							119
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:mesh_of
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								763.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							120
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:morph
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								780.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							121
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:parts
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								797.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							122
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:ready
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								814.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							123
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:rested
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								831.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							124
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:seen?
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								848.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							125
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:shelter
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								865.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							126
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:shots
+							:font_size
+							12
+							:pos
+							((:list 2)
+								93.55176
+								882.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							127
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:spare
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								559.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							128
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:stand_in
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								576.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							129
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:stand_moved
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								593.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							130
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:stand_open
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								610.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							131
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:stand_out
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								627.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							132
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:standing
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								644.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							133
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:steep
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								661.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							134
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:step
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								678.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							135
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:stepping
 							:font_size
 							12
 							:pos
 							((:list 2)
 								171.25684
 								695.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							136
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:stood
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								712.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							137
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:take
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								729.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							138
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:take_loose
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								746.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							139
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:tear
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								763.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							140
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:top
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								780.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							141
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:unmesh
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								797.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							142
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:unwhole
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								814.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							143
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:wave
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								831.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							144
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:waved
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								848.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							145
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:whole
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								865.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							146
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:whole_boxes
+							:font_size
+							12
+							:pos
+							((:list 2)
+								171.25684
+								882.00000
 							)
 						)
 					)

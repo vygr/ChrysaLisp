@@ -77,6 +77,16 @@ far off its leaves are brought to nothing, (:morph), is drawn as
 the square is, (wreck-cell), as every one is in the wide map
 ```
 
+### :beside
+
+```code
+(. wreck :beside other) -> wreck
+
+what comes loose of it is another's from now on, that takes it,
+(:take_loose), so there is room for no more than are loose of both,
+and what has to go to make some goes of that
+```
+
 ### :blast
 
 ```code
@@ -121,6 +131,29 @@ a thing of a rung of the app's own, from +rung_size, broken, as a
 blast at blast, if one, does it, (wreck-break)
 ```
 
+### :clear_far
+
+```code
+(. wreck :clear_far near far over) -> count
+
+the sections and leaves moving that are too far off to matter let
+go of, as the app sees them, (:looked): one in its view further than
+far times its size, a puff of dust, (wreck-puff), one out of it
+than near times, nothing left; +clear_look of them looked at a
+call, the next the next, and +clear_most let go of at most. And
+over of them more, whatever their distance, those out of view
+first, then those in it, of each the furthest first. A whole only out
+of view and that far off, as if no bigger than +clear_whole, all of
+a mass as big as +clear_mass or bigger that, as it is looked for
+where it went. What
+is spared, (:spare), goes as the rest does out of view; in it, never
+for how far off it is, and the last of all. How many went. As it looks it
+counts what moves, as of the last time it had been through it all:
+:levels, how many of each rung, an app's own the last, (wreck-levels),
+and :could_be, how many bodies they may yet come to, a whole as many
+as the parts it is of, (wreck-parts-in)
+```
+
 ### :crashed
 
 ```code
@@ -131,32 +164,48 @@ the things that met what they fell on or into, a jolt over
 middle of where they met it
 ```
 
+### :crush
+
+```code
+(. wreck :crush d at fast few room) -> :nil | parts
+
+what still stands of mass d falling in to a place, a few things of
+it a step, till none is left, :nil: each torn loose and off toward
+it so fast, while no more than room of the wreck are moving, the
+rest gone, no dust, how many parts of it
+```
+
 ### :draw_in
 
 ```code
-(. wreck :draw_in at size far k dt [keep]) -> num
+(. wreck :draw_in at size far k dt [keep torn]) -> num
 
 what is loose within far of a place drawn to it for dt seconds, k
 metres a second squared at most, as hard as that half as far off as
-far or nearer, less further out, and round it as it comes, slowed so
-it spirals in: what comes within size of it gone, with no dust, but
-a part of more than a leaf broken; what is held from it by what
+far or nearer, less further out, and round it as it comes, what it
+goes wide of it slowed, so it spirals in: what it reaches into, size about it, gone, with no dust,
+however big, but one with what is kept in it broken; what is held from it by what
 stands, still for +draw_held, crushed where it is, broken or a puff
 of dust, +draw_crush a step; and leaves of the shapes of keep left.
-How many went
+With torn a section that comes that near is broken into its leaves,
+and a whole twice as far off into its sections, +draw_crush a step.
+How many parts went; and :drawn, how many are left within half of
+far, a whole as many as it is of, but none of those of keep
 ```
 
 ### :draws
 
 ```code
-(. wreck :draws vals pvals pics files own_files [seen wide]) -> draws
+(. wreck :draws vals pvals pics files own_files [seen wide from]) -> draws
 
 this frame's batches as draws of the render, (:batches), each its
 mesh and its instances, a mesh's number or carried, the leaves with
 the shaders of files, the app's own batches of own_files; only those whose box
 (seen lo hi) says is seen, if it is given, and those of no box; the
 leaves in a box each their morph, (:morph); for a wide map of
-the light if wide, what is far off as all of it is
+the light if wide, what is far off as all of it is; and of what it
+has taken from other wrecks, (:take_loose), only that from one, if
+said, else none of it
 ```
 
 ### :dusted
@@ -196,10 +245,24 @@ never go
 (. wreck :floor floor lost) -> wreck
 
 has it a floor, :t as built: :nil, in space, nothing it falls on or
-is laid flat on,
+is laid flat on, nor any air to slow it,
 said before a building is made live; and how far under its ground,
 what (:foot) says, a thing goes before it is lost, +lost as built,
 or with no gravity either, any way from where it stood
+```
+
+### :give
+
+```code
+(. wreck :give ds other) -> other
+
+its masses of those numbers made another wreck's, as they stand,
+all that is gone of them gone, their meshes and all, drawn and met
+there just as they were here: a part of it that goes its own way,
+the app moving all of that wreck as one. The other is new, given
+none before, or was given of this one; each mass has the number it
+had, and there is none of it here from then on. What is loose
+stays
 ```
 
 ### :gravity
@@ -274,6 +337,16 @@ of, (:let_go): air how much more of falling it gains a step than it
 has landed: never, as built
 ```
 
+### :looked
+
+```code
+(. wreck :looked look) -> wreck
+
+how the app sees what is loose of it, for one adrift with no ground
+to look across: (look p size) -> (far seen), how far a place is from
+its eye, and is a thing so big there in its view, or was of late
+```
+
 ### :made
 
 ```code
@@ -320,6 +393,14 @@ how far the leaves in a box, (lo hi), are brought to what they are
 far off, 0 to 1, live.shader's (leaf-morphed): never, as built
 ```
 
+### :parts
+
+```code
+(. wreck :parts d) -> num
+
+how many parts mass d has as it is built
+```
+
 ### :ready
 
 ```code
@@ -345,8 +426,18 @@ section, for the app to know
 ```code
 (. wreck :seen? p) -> :t | :nil
 
-is a place in the app's view, what is not the first to go when
-more move than +moving_most, (wreck-thin): none, as built
+is a place in the app's view, for what goes first when more move
+than +moving_most, (wreck-thin), and if one gone is to leave dust:
+as (:looked) says, none if it has not been
+```
+
+### :shelter
+
+```code
+(. wreck :shelter ds) -> wreck
+
+the masses of these numbers broken by no blast, (:blast) (:tear),
+till said again: what a shield is round
 ```
 
 ### :shots
@@ -367,6 +458,54 @@ of most of what it breaks, (wreck-pulverise?)
 the shapes of leaf, by their keys, no blast makes dust of, only
 throws, nor are gone to make room: what an app has more to do
 with, (:take)
+```
+
+### :stand_in
+
+```code
+(. wreck :stand_in world key frame type [whole moves of]) -> wreck
+
+what stands of it stands in another world too, a wall there of a
+type to what is loose in it, each of its parts by its box, where
+the frame it is made in is there; and what comes to stand of it
+from now on, and none of what no longer does. By a key, a number
+as far from any other's as there may be things in it. A mass whole
+only if whole, else as it is opened, (:stand_open); and moves is
+whether it is moved there, (:stand_moved), and of the thing of that
+world it is, (. world :fix) :of, knocked by what meets it, if any
+```
+
+### :stand_moved
+
+```code
+(. wreck :stand_moved frame moves) -> wreck
+
+where its frame is in the world it stands in now, (:stand_in), and
+is it still to move, before that world's next step
+```
+
+### :stand_open
+
+```code
+(. wreck :stand_open d) -> wreck
+
+mass d a wall there too, though it is whole, (:stand_in)
+```
+
+### :stand_out
+
+```code
+(. wreck :stand_out) -> wreck
+
+it stands in no other world any more, (:stand_in)
+```
+
+### :standing
+
+```code
+(. wreck :standing d) -> num
+
+how many parts of mass d stand
 ```
 
 ### :steep
@@ -396,6 +535,16 @@ while asleep where it lies; the shaken still again
 what the app does each step, (:step), before what moves is moved
 ```
 
+### :stood
+
+```code
+(. wreck :stood [ds]) -> num
+
+how many parts of the masses of those numbers stand, all if none are
+given, as they were last counted: each the first time it is asked
+of, and one of them again a call, in turn
+```
+
 ### :take
 
 ```code
@@ -403,6 +552,32 @@ what the app does each step, (:step), before what moves is moved
 
 the leaves loose, of the shapes of keys, within reach of a place,
 taken, gone with no dust: how many
+```
+
+### :take_loose
+
+```code
+(. wreck :take_loose other key from frame [vel round mid only]) -> wreck
+
+all that is loose of another wreck, that is made in a frame, (at
+turn), of this one's, taken from it, where it is and going as it
+goes: so what comes loose of many is met, moved and counted as one.
+If that frame goes, how fast, and turns, round, a way as long as
+how fast, radians a second, about mid; or only those things of it.
+The other is by its key, a
+number no other has, and what is of it drawn apart by from,
+(:draws)
+```
+
+### :tear
+
+```code
+(. wreck :tear at near mid far few) -> num
+
+what stands round a place, past what a blast there has broken,
+(:blast), torn off whole, the nearest first and the further off the
+bigger: from near to mid patches of a storey, few of them at most, and
+from mid to far a storey, one. How many came away
 ```
 
 ### :top

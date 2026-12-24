@@ -193,9 +193,9 @@ no flow of their own
 how one that spins is turned now, a quaternion
 ```
 
-### :velocity
+### :vel
 
 ```code
-(. mover :velocity id) -> doubles
+(. mover :vel id) -> doubles
 ```
 

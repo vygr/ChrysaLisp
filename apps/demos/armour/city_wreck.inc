@@ -166,7 +166,7 @@
 	;a tree fallen broken, its trunk and each clump of its crown a piece, or
 	;by a missile's blast dust
 	(defq mover (. (get :world this) :mover) p (cat (. mover :place thing))
-		q (. mover :turned thing) v (cat (. mover :velocity thing)))
+		q (. mover :turned thing) v (cat (. mover :vel thing)))
 	(wreck-gone this thing rec)
 	(if (wreck-pulverise? this blast)
 		(tree-felled-dust this p q (elem-get rec +rec_origin) v (second (elem-get rec +rec_slot)))
@@ -450,7 +450,7 @@
 		;seen to go in the air
 		(and (city-far? this thing rec)
 			(or (not (city-seen-since? this p))
-				(and (> (- (second (. (. (get :world this) :mover) :velocity thing)) (elem-get (elem-get rec +rec_track) +track_vy)) air)
+				(and (> (- (second (. (. (get :world this) :mover) :vel thing)) (elem-get (elem-get rec +rec_track) +track_vy)) air)
 					(city-seen? this p)))))
 
 	(defmethod :far? (thing rec) (city-far? this thing rec))

@@ -316,7 +316,7 @@
 			;where it would be its body's velocity, the mover's to move it; and
 			;off the rocks it meets, a hit of the mover each, the lighter by far,
 			;so it slides round them
-			(if (> dt +double_0) (nums-scale (nums-sub visit_at from) (recip dt) (. mover :velocity visit_body)))
+			(if (> dt +double_0) (nums-scale (nums-sub visit_at from) (recip dt) (. mover :vel visit_body)))
 			;off each rock and buoy the world's sweep found a part of it meets,
 			;visit-met, by the part's own bound, of the one body, a hit off its
 			;middle setting it wobbling; then its parts where they are now, for

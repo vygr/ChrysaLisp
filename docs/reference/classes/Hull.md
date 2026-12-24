@@ -5,13 +5,13 @@ docs/reference/classes/Hull.cwb
 ```
 
 ```code
-(Hull solids [deep]) -> hull
+(Hull solids [deep baked]) -> hull
 
 a mesh as what may be met, of its closed solids, (mesh-solids): the
 bound of each and its planes, and the bound of them all, in the
 mesh's own space, hollows no deeper than deep filled, +hull_fill of
-its size if not said. The other tasks of the node given a turn between
-its solids
+its size if not said; or of what (hull-bake) gave of them, baked, when
+they are not looked at
 ```
 
 ### :meet

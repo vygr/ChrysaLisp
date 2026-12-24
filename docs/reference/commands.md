@@ -197,6 +197,17 @@ Usage: check [options] [path] ...
             the number, +double_3, +double_1/4. (n2i 60) and
             (n2q 60) are 60 and 60.0, written so. A +name's own
             value in a defq is not looked into.
+    kind    (fixeds 1 2), a number of another kind than the
+            vector's: it is taken by its bits, as it is, so
+            that is 0.00002 and not 1.0. Of (nums), (fixeds),
+            (path), (doubles), (floats), (bytes), (shorts)
+            and (ints), and of a (push), an (elem-set) or a
+            (fill) to one made there, or to a name that is
+            given nothing else in the function, or at the top.
+            Of a number written there, a (n2d) or its like of
+            one, or a +double_ or +float_ name. A 0 is one too.
+            One no fixed can hold is (const (str-to-double
+            "1.0717967697244912")), never its bits as a number.
     glyph   a number of the symbol font's, 0xe000 to 0xf8ff,
             in the buttons of a (ui-title-bar) or (ui-buttons):
             it is drawn as nothing if the font has no such
@@ -1811,20 +1822,25 @@ Usage: tca [options] [path] ...
     tests command has it: tests/lib/math/bsp.lisp is that of
     lib/math/bsp. A function is
 
-        named, if a module of the file uses its name.
-        only reached, if it is not named but what is named uses
-            it, or what that uses, in the files those modules
-            assure, or if it is called as the file is loaded.
-        not tested, if it is neither.
+        tested, if a module of the file calls it in a check,
+            in the form of an (assert-eq) or its like or in a
+            (test-cases), or in a function of the module's own
+            that is called there. The call is what says what
+            is tested, there is no other name or mark for it.
+        only used, if a module names it, but in no check.
+        only reached, if it is neither, but what is uses it, or
+            what that uses, in the files those modules assure,
+            or if it is called as the file is loaded.
+        not tested, if it is none of these.
 
     It reads the source and runs nothing. So a function that is
-    named may have paths no test takes, and one that is reached
+    tested may have paths no test takes, and one that is reached
     may never be called. What is not tested by the file's own
     modules may be by another's. A method goes by its name, of
     whatever class it is.
 
-    A native, of a .vp file, is named if a name (ffi) gives it is,
-    and reached by the natives that call it.
+    A native, of a .vp file, is tested or used if a name (ffi)
+    gives it is, and reached by the natives that call it.
 
     It is for making a test module better. What tests runs does
     not go by it.

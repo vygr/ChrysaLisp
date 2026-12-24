@@ -799,7 +799,7 @@
 	(defq come (. ship_touches :update (pii-time) (map (const first) touching)))
 	(when (and clunk (nempty? come))
 		(bind '(id & way &ignore) (some (# (if (= (first %0) (first come)) %0)) touching))
-		(defq closing (nums-dot (. mover :velocity ship) way)
+		(defq closing (nums-dot (. mover :vel ship) way)
 			loud (max +double_0 (min +double_1 (/ (- closing +clunk_least) (- +clunk_most +clunk_least)))))
 		(sfx-play clunk :pan (side-of (. mover :place id)) :volume (+ +clunk_soft (* (- +double_1 +clunk_soft) loud)))))
 
@@ -1125,7 +1125,7 @@
 			(and (eql mode :auto) (> (nums-dot forward way) +bump_head_on)
 				(setq bumped (pii-time) bump_way way visit :nil visit_since 0 thread :nil)))
 		touching)
-	(setq ship_speed (sqrt (nums-dot (defq v (. mover :velocity ship)) v)))
+	(setq ship_speed (sqrt (nums-dot (defq v (. mover :vel ship)) v)))
 	(defq right (vec-cross-3d forward up)
 		;the frame's width at a distance of 1, of the shape of the canvas
 		spread_x (view-spread +spread_y (first size) (second size))
@@ -1298,7 +1298,7 @@
 	;step, as the rocks, met a part a step, are not, with each rock and
 	;buoy it touches, which the world's sweep tells of, ship-met
 	(setq ship (. (field-physics) :add :ship eye (list :sphere +ship_reach)
-		:drift (nums-scale forward (if +bench +double_0 ship_speed))
+		:vel (nums-scale forward (if +bench +double_0 ship_speed))
 		:type +type_ship :mask (const (bit-mask +type_rock +type_buoy)) :every 1
 		:mass +ship_mass :drag +drag :align +ship_align :rate +ship_shove))
 	(. (field-physics) :on :ship :rock (const ship-met))

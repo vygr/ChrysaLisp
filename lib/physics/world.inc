@@ -9,7 +9,7 @@
 ;
 ;	(defq world (Physics (doubles 1000.0 1000.0 1000.0) 16.0))
 ;	(defq rock_shape (. world :bake verts 7))
-;	(defq rock (. world :add :rock place rock_shape :scale 3.0 :drift vel :tumble :t :mass 27.0))
+;	(defq rock (. world :add :rock place rock_shape :scale 3.0 :vel vel :tumble :t :mass 27.0))
 ;	(. world :on :rock :ship (lambda (rock ship way depth stands) ...))
 ;	(. world :step dt)
 ;
@@ -177,13 +177,13 @@
 		(bound-bake verts stride))
 
 	(defmethod :add (kind place shape &rest props)
-		; (. physics :add kind place shape :type t [:mask m :every n :scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...]) -> thing
+		; (. physics :add kind place shape :type t [:mask m :every n :scale s :vel v :tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...]) -> thing
 		;a thing of a kind, the author's, at its place, held, of a shape,
 		;(:bake), or a bound alone, (:sphere r) or (:box hx hy hz), or of
 		;none, :nil, one that only moves, and meets nothing:
-		;:scale its size, 1 if not said; :drift its velocity; :tumble :t to
+		;:scale its size, 1 if not said; :vel its velocity; :tumble :t to
 		;turn as it spins, the world following it, or :spin its tumble, the
-		;author's own to share, as :drift and :shove may be; or :follow a
+		;author's own to share, as :vel and :shove may be; or :follow a
 		;quaternion of the author's it is turned as, held, turned in place by
 		;the author; else :turn still, or not turned; :type what it is, the
 		;author's bits, always said, and :mask the types it meets, all if not
@@ -195,12 +195,12 @@
 		;has it carry, (:info); and any of the
 		;Mover's numbers, :mass :drag :bounce :grind :grip :gyre and the rest,
 		;(. mover :set). Its number, the Mover's body's
-		(defq scale +double_1 drift :nil spin :nil shove :nil turn :nil follow :nil type :nil mask +collide_all info :nil every :nil sets (list))
+		(defq scale +double_1 vel :nil spin :nil shove :nil turn :nil follow :nil type :nil mask +collide_all info :nil every :nil sets (list))
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
 					(:info (setq info val))
-					(:drift (setq drift val))
+					(:vel (setq vel val))
 					(:tumble (if val (setq spin (doubles +double_0 +double_0 +double_0
 						+double_1 +double_0 +double_0 +double_0))))
 					(:spin (setq spin val))
@@ -214,7 +214,7 @@
 			(partition props 2))
 		(collide-bits type)
 		(collide-bits mask)
-		(defq mover (get :mover this) thing (. mover :add place drift spin shove))
+		(defq mover (get :mover this) thing (. mover :add place vel spin shove))
 		(each (lambda ((key val)) (. mover :set thing key val)) (partition sets 2))
 		(each (lambda (key v)
 				(defq l (get key this))

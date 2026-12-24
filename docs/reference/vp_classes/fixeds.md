@@ -119,20 +119,6 @@ trashes
 :r1-:r5
 ```
 
-### :mod -> class/fixeds/mod
-
-```code
-inputs
-:r0 = fixeds object (ptr)
-:r1 = source1 fixeds object, can be same (ptr)
-:r2 = source2 fixeds object, can be same (ptr)
-outputs
-:r0 = fixeds object (ptr)
-:r1 = 0 if error, else ok
-trashes
-:r1, :r3-:r9
-```
-
 ### :mul -> class/fixeds/mul
 
 ```code

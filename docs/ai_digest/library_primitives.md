@@ -1784,7 +1784,7 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 	*	`(. physics :bake verts [stride]) -> shape`
 
-	*	`(. physics :add kind place shape :type t [:mask m :scale s :drift v
+	*	`(. physics :add kind place shape :type t [:mask m :scale s :vel v
 		:tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...])
 		-> thing`
 
@@ -1850,7 +1850,7 @@ shoves, not a solver; what two things do as they meet is the app's.
 	*	`(. mover :step dt) -> mover`
 
 *	**`:push` / `:spin` / `:face` / `:attract` / `:remove` / `:place` /
-	`:velocity` / `:mass` / `:block`**: The Mover's other methods; with
+	`:vel` / `:mass` / `:block`**: The Mover's other methods; with
 	`move-add-to`, and the natives `move-step`, `move-attract`,
 	`move-flock`, `move-hit` and `move-boxes`.
 

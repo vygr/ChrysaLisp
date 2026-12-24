@@ -330,8 +330,8 @@
 						body (if solid
 							;solid to the diver, the sub's thing of the world met with it
 							(. world :add :fish p (fish-box kind) :scale long :follow turn
-								:drift (nums-scale heading speed) :rate +stone_rate :type type :mask (logior type +type_sub))
-							(. world :add :fish p ball :drift (nums-scale heading speed) :rate +stone_rate :type type :mask type)))
+								:vel (nums-scale heading speed) :rate +stone_rate :type type :mask (logior type +type_sub))
+							(. world :add :fish p ball :vel (nums-scale heading speed) :rate +stone_rate :type type :mask type)))
 					(list p heading speed (* (rnd-unit) +double_2pi) body
 						(. world :keep (. world :sense body :mates (* +sees long) type)) turn))
 				'() 0 (+ n (random (inc more))))
@@ -395,7 +395,7 @@
 	(setq way (vec-unit way +fish_ahead))
 	(elem-set fish 1 way)
 	(if turn (fish-turn turn way))
-	(nums-scale way speed (. mover :velocity body))
+	(nums-scale way speed (. mover :vel body))
 	(. mover :shove body out_of :t)
 	scared)
 

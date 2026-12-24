@@ -1093,7 +1093,7 @@
 							:stroke
 							0
 							:text
-							:velocity
+							:vel
 							:font_size
 							12
 							:pos

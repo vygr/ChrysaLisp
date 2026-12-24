@@ -100,8 +100,8 @@
 (setq rocks (list (sf-rock 100 100 100 40 0 0 10) (sf-rock 600 600 600 0 2 0 10)) buoys (list) buoy_turns (list))
 (times 1200 (rocks-move +sf_0_0166))
 (assert-true "a rock blasted away down to its cruise in time"
-	(< (const (n2d 12)) (first (. (field-mover) :velocity 0)) (const (n2d 12.1))))
-(assert-true "one drifting slower than its cruise as it was" (eql (. (field-mover) :velocity 1) (doubles +double_0 +double_2 +double_0)))
+	(< (const (n2d 12)) (first (. (field-mover) :vel 0)) (const (n2d 12.1))))
+(assert-true "one drifting slower than its cruise as it was" (eql (. (field-mover) :vel 1) (doubles +double_0 +double_2 +double_0)))
 
 ;a buoy's gravity: a small rock off in its reach, too small to pull, drawn
 ;in toward it
@@ -112,7 +112,7 @@
 (defq sf_gw (rocks-world))
 (buoys-shaped (list (doubles +double_0 +double_0 +double_0) :nil (list :box +double_1/2 +double_1 +double_1/2)) +double_1 +double_0)
 (times 80 (rocks-move +sf_0_0166) (. sf_gw :refile) (rocks-collide +sf_0_0166))
-(assert-true "a rock in a buoy's reach drawn toward it" (< (third (. (field-mover) :velocity 0)) +double_0))
+(assert-true "a rock in a buoy's reach drawn toward it" (< (third (. (field-mover) :vel 0)) +double_0))
 
 ;a blast: its front throws the rocks it goes over out from it, a small
 ;one faster than a big one, and leaves one out of its reach as it was
@@ -326,7 +326,7 @@
 (. (field-mover) :push 1 (doubles +double_10 +double_0 +double_0))
 (buoy-follow 0)
 (times 120 (rocks-move +frame_dt))
-(assert-true "a buoy of no cluster comes to rest" (< (first (. (field-mover) :velocity 1)) +double_5))
+(assert-true "a buoy of no cluster comes to rest" (< (first (. (field-mover) :vel 1)) +double_5))
 
 ;a buoy whose cluster is too small to hold its interest, seen, flies off
 ;to a cluster with rocks enough and none, seen to go

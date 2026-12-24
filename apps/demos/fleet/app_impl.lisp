@@ -1196,7 +1196,7 @@
 			(when (= (logand thing 3) quarter)
 				(defq p (. mover :place thing))
 				(when (section-clear? p (. mover :turned thing) (elem-get (elem-get recs thing) +rec_dims))
-					(bind '(at turn vel round) (section-going p (defq v (. mover :velocity thing)) station_frame turn_now))
+					(bind '(at turn vel round) (section-going p (defq v (. mover :vel thing)) station_frame turn_now))
 					(. loose :take_loose ring +taken_ring +taken_ring (list (nums-sub at (quat-vec3-rot turn p)) turn)
 						(nums-sub vel (quat-vec3-rot turn v)) round at (list thing)))))
 		(cat (get :moving ring)))
@@ -1737,7 +1737,7 @@
 	(defq recs (get :recs loose) mover (. (get :world loose) :mover))
 	(if (= (% frames +crash_every) 0)
 		(setq crash_things (filter (# (> (reduce (const max) (elem-get (elem-get recs %0) +rec_dims)) +crash_big)) (get :moving loose))))
-	(map (# (list %0 (elem-get recs %0) (cat (. mover :place %0)) (cat (. mover :velocity %0))))
+	(map (# (list %0 (elem-get recs %0) (cat (. mover :place %0)) (cat (. mover :vel %0))))
 		(filter (# (elem-get recs %0)) crash_things)))
 
 (defun crashes-heard (was seconds)
@@ -1748,7 +1748,7 @@
 	;side of it that was going there
 	(defq recs (get :recs loose) mover (. (get :world loose) :mover) most +crash_least hit :nil)
 	(each (lambda ((thing rec at vel))
-			(defq on (eql (elem-get recs thing) rec) turned (if on (nums-sub vel (. mover :velocity thing)) vel) closing (vec-length turned)
+			(defq on (eql (elem-get recs thing) rec) turned (if on (nums-sub vel (. mover :vel thing)) vel) closing (vec-length turned)
 				size (reduce (const max) (elem-get rec +rec_dims)))
 			;one that has turned is few of them, so its walls are asked for then
 			(and (> closing most) (. loose :at_wall? at (* size +double_1/2))
@@ -1803,7 +1803,7 @@
 			(bind '(to turn) (elem-get wreck_frames n))
 			(nums-add to +zero_way at)
 			(nums-add to +zero_way (. mover :place thing))
-			(nums-add (first (vessel-going n)) +zero_way (. mover :velocity thing))
+			(nums-add (first (vessel-going n)) +zero_way (. mover :vel thing))
 			(each (# (elem-set spin (+ 3 (!)) %0)) turn))
 		(when (nql moves was)
 			(elem-set hold 3 moves)
@@ -2421,7 +2421,7 @@
 (defun craft-blown (fighter seconds)
 	; (craft-blown fighter seconds)
 	;a fighter blown up: its fire flung out, its flash, and heard
-	(defq at (. fighter :at) pieces (list) vel (. (. (get :world fighter) :mover) :velocity (get :thing fighter)))
+	(defq at (. fighter :at) pieces (list) vel (. (. (get :world fighter) :mover) :vel (get :thing fighter)))
 	(bind '(heard pan) (heard-at at +missile_heard))
 	(push flashes (list at seconds +burst_life +burst_bright +missile_colour))
 	(sfx-play (elem-get burst_sounds (n2i (* (rnd-unit) (n2d (length burst_sounds))))) :volume heard :pan pan)
@@ -2799,7 +2799,7 @@
 	;knocked by the big pieces adrift
 	(defq mover (. (get :world fighters) :mover))
 	(each (lambda (fighter)
-			(when (defq got (loose-bump (. fighter :at) (. mover :velocity (get :thing fighter))))
+			(when (defq got (loose-bump (. fighter :at) (. mover :vel (get :thing fighter))))
 				(. fighter :knocked (first got) (second got))))
 		(get :all fighters))
 	(defq puffs (list) near :nil)

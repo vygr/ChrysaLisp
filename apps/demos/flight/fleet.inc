@@ -413,7 +413,7 @@
 	(unless (eql (get :at craft) place)
 		(nums-scale (get :at craft) +double_1 place)
 		(def craft :at place))
-	(if (> dt +double_0) (nums-scale (nums-sub (doubles x y z) place) (recip dt) (. mover :velocity id))))
+	(if (> dt +double_0) (nums-scale (nums-sub (doubles x y z) place) (recip dt) (. mover :vel id))))
 
 (defun hover-fly (craft dt)
 	; (hover-fly craft dt)

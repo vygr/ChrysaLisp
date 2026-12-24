@@ -20,7 +20,7 @@ then moves, takes a knock and is kept out of what it meets is the Mover's.
 (. mover :set rock :mass (n2d 8) :drag +double_1/10)
 (. mover :impulse rock (doubles +double_0 (n2d 8) +double_0))
 (. mover :step (/ +double_1 (n2d 60)))
-(. mover :velocity rock)
+(. mover :vel rock)
 ```
 
 ## Bodies
@@ -35,7 +35,7 @@ then moves, takes a knock and is kept out of what it meets is the Mover's.
 
 *	`(. mover :remove id)`, its id used again; none follows it after.
 
-*	`(. mover :place id)` `(. mover :velocity id)` `(. mover :turned id)`
+*	`(. mover :place id)` `(. mover :vel id)` `(. mover :turned id)`
 	`(. mover :mass id)`.
 
 ## Its Numbers

@@ -420,13 +420,13 @@
 		;the rocks in each pull gathered a step, pulled together, rocks-collide
 		(setq pull_pairs (. physics :gather :pull :rock))
 		(each (lambda ((at drift bulk kind spin & shove))
-				(defq i (. physics :add :rock at (rock-shape kind) :scale bulk :drift drift :spin spin :shove shove
+				(defq i (. physics :add :rock at (rock-shape kind) :scale bulk :vel drift :spin spin :shove shove
 					:type +type_rock :mask (const (bit-mask +type_rock +type_buoy +type_ship +type_visitor))))
 				(rock-body i bulk)
 				(if (>= bulk +pull_least) (rock-pull i)))
 			rocks)
 		(each (lambda ((at drift &ignore) buoy)
-				(. physics :add :buoy at (list :sphere +double_1) :drift drift :shove (elem-get buoy 9)
+				(. physics :add :buoy at (list :sphere +double_1) :vel drift :shove (elem-get buoy 9)
 					:mass (* +big_least +big_least +big_least) :type +type_buoy :mask (const (bit-mask +type_rock +type_ship +type_visitor))
 					:pull (* +buoy_pull +buoy_pull +buoy_pull))
 				(buoy-follow (!)))

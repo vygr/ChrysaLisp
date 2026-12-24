@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 246
-	:height 293
+	:height 310
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 20
+	:next_id 21
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,13 +19,13 @@
 					:id
 					2
 					:items
-					((:list 17)
+					((:list 18)
 						((:list 11)
 							:shape
 							:id
 							3
 							:d
-							"M 8 0 L 211.62329 0 A 8 8 0 0 1 219.62329 8 L 219.62329 259 A 8 8 0 0 1 211.62329 267 L 8 267 A 8 8 0 0 1 0 259 L 0 8 A 8 8 0 0 1 8 0 Z"
+							"M 8 0 L 211.62329 0 A 8 8 0 0 1 219.62329 8 L 219.62329 276 A 8 8 0 0 1 211.62329 284 L 8 284 A 8 8 0 0 1 0 276 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -245,12 +245,32 @@
 								170.00000
 							)
 						)
-						((:list 13)
+						((:list 15)
 							:shape
 							:id
 							15
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":scale"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								12.00000
+								187.00000
+							)
+						)
+						((:list 13)
+							:shape
+							:id
+							16
 							:d
-							"M 0 184 L 219.62329 184"
+							"M 0 201 L 219.62329 201"
 							:stroke
 							4282140240
 							:width
@@ -263,7 +283,7 @@
 						((:list 17)
 							:shape
 							:id
-							16
+							17
 							:kind
 							:text
 							:fill
@@ -279,27 +299,7 @@
 							:pos
 							((:list 2)
 								12.00000
-								200.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							17
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:ready?
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								219.00000
+								217.00000
 							)
 						)
 						((:list 15)
@@ -313,7 +313,7 @@
 							:stroke
 							0
 							:text
-							:spend
+							:ready?
 							:font_size
 							12
 							:pos
@@ -333,13 +333,33 @@
 							:stroke
 							0
 							:text
-							:step
+							:spend
 							:font_size
 							12
 							:pos
 							((:list 2)
 								12.00000
 								253.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							20
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:step
+							:font_size
+							12
+							:pos
+							((:list 2)
+								12.00000
+								270.00000
 							)
 						)
 					)

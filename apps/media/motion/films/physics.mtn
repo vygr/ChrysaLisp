@@ -70,7 +70,7 @@
 	;a ball of the picture's numbers, a thing of the world of a kind, its
 	;doubles, and the figure that follows it
 	(defq rd (n2d r) thing (. (get :ros_world stage) :add kind (doubles (n2d x) (n2d y) +double_0) (list :sphere rd)
-			:type +type_ball :drift (doubles (n2d vx) (n2d vy) +double_0) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce)
+			:type +type_ball :vel (doubles (n2d vx) (n2d vy) +double_0) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce)
 		fig (Figure "ball"))
 	(. fig :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 r r (path)))))
 	(def fig :fig_fill colour :colour colour :fig_stroke 0xc0ffffff :fig_width 1.0 :fig_x x :fig_y y)
@@ -196,7 +196,7 @@
 	(def (elem-get (get :figs stage) (get :focus stage)) :fig_fill +phys_gold :fig_width 2.0)
 	;put left of the middle and sent slowly across it, so its cells stay
 	;in the picture
-	(defq mover (phys-mover) at (. mover :place (get :focus stage)) going (. mover :velocity (get :focus stage)))
+	(defq mover (phys-mover) at (. mover :place (get :focus stage)) going (. mover :vel (get :focus stage)))
 	(elem-set at 0 +phys_focus_x)
 	(elem-set at 1 +phys_focus_y)
 	(elem-set going 0 +phys_focus_vx)
@@ -278,7 +278,7 @@
 	(each (lambda ((px py)) (push verts (n2d px) (n2d py) +double_0)) (partition outline 2))
 	(defq shape (. world :bake verts 3) r (n2d (max rx ry))
 		thing (. world :add :rock (doubles (n2d x) (n2d y) +double_0) shape :type +type_rock
-			:drift (doubles (n2d vx) (n2d vy) +double_0) :spin (doubles +double_0 +double_0 (n2d wz) +double_1 +double_0 +double_0 +double_0)
+			:vel (doubles (n2d vx) (n2d vy) +double_0) :spin (doubles +double_0 +double_0 (n2d wz) +double_1 +double_0 +double_0 +double_0)
 			:mass (* r r r +phys_mass) :bounce +phys_bounce)
 		fig (Figure "rock"))
 	(. fig :set_outline (list (list :t outline)))
@@ -294,9 +294,9 @@
 	(defq dx (n2d hx) dy (n2d hy) r (max dx dy) world (get :ros_world stage)
 		at (doubles (n2d x) (n2d y) +double_0) drift (doubles (n2d vx) (n2d vy) +double_0)
 		thing (if (/= wz 0.0)
-			(. world :add :crate at (list :box dx dy dy) :type +type_crate :drift drift :mass (* r r r +phys_mass) :bounce +phys_bounce
+			(. world :add :crate at (list :box dx dy dy) :type +type_crate :vel drift :mass (* r r r +phys_mass) :bounce +phys_bounce
 				:spin (doubles +double_0 +double_0 (n2d wz) +double_1 +double_0 +double_0 +double_0))
-			(. world :add :crate at (list :box dx dy dy) :type +type_crate :drift drift :mass (* r r r +phys_mass) :bounce +phys_bounce))
+			(. world :add :crate at (list :box dx dy dy) :type +type_crate :vel drift :mass (* r r r +phys_mass) :bounce +phys_bounce))
 		fig (Figure "crate"))
 	(. fig :set_outline (list (list :t (path (neg hx) (neg hy) hx (neg hy) hx hy (neg hx) hy))))
 	(def fig :fig_fill colour :colour colour :fig_x x :fig_y y)
@@ -406,7 +406,7 @@
 	;narrow test the app's, and the outline kept for it
 	(defq world (get :ros_world stage) rd (n2d r)
 		thing (. world :add :spiky (doubles (n2d x) (n2d y) +double_0) (list :sphere rd) :type +type_spiky
-			:drift (doubles (n2d vx) (n2d vy) +double_0) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce
+			:vel (doubles (n2d vx) (n2d vy) +double_0) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce
 			:spin (doubles +double_0 +double_0 (n2d wz) +double_1 +double_0 +double_0 +double_0))
 		fig (Figure "spiky") bound (Figure "bound"))
 	(. fig :set_outline (list (list :t outline)))

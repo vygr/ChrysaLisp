@@ -116,7 +116,7 @@
 (defun tfo-flung (y)
 	; (tfo-flung y) -> (felt vel spin)
 	;a box thrown at it from the right, so high, as heavy as 1/8 of it
-	(defq thing (. (get :world tfo_loose) :add :part (first (tfo-at 14.9 y 0)) (list :box +double_5 +double_5 +double_5) :type +type_part :drift (tfo-vel -8 0 0)
+	(defq thing (. (get :world tfo_loose) :add :part (first (tfo-at 14.9 y 0)) (list :box +double_5 +double_5 +double_5) :type +type_part :vel (tfo-vel -8 0 0)
 		:spin (cat (tfo-vel 0 0 0) (quat-unity)) :mass (const (n2d 2000))))
 	(. tfo_shoves :place 1 (tfo-at 0 0 0) (cat +tfo_still) (cat +tfo_still))
 	(defq lent (. tfo_shoves :lend 1 tfo_mover (third tfo_held)))

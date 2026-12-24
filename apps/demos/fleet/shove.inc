@@ -286,7 +286,7 @@
 		(when (and (defq big (. this :find key)) (> (elem-get big +big_light) +double_0) (> (elem-get big +big_heavy) +double_0))
 			(. mover :set thing :kinematic :nil :mass (elem-get big +big_heavy) :gyre (sqrt (/ (elem-get big +big_round) (const (n2d 4.5)))))
 			(nums-add (elem-get big +big_at) +shove_still (. mover :place thing))
-			(nums-add (elem-get big +big_vel) +shove_still (. mover :velocity thing))
+			(nums-add (elem-get big +big_vel) +shove_still (. mover :vel thing))
 			(defq spin (elem-get (get :spins mover) thing))
 			(each (# (elem-set spin (!) %0)) (cat (elem-get big +big_spin) (elem-get big +big_turn)))
 			:t))
@@ -295,7 +295,7 @@
 		; (. shoves :felt key mover thing) -> :t | :nil
 		;has what is loose changed how one goes, in the step since it was
 		;lent, (:lend): it goes so now, (:going)
-		(defq big (. this :find key) vel (. mover :velocity thing) spin (slice (elem-get (get :spins mover) thing) 0 3))
+		(defq big (. this :find key) vel (. mover :vel thing) spin (slice (elem-get (get :spins mover) thing) 0 3))
 		(when (> (+ (vec-dist vel (elem-get big +big_vel)) (vec-dist spin (elem-get big +big_spin))) +shove_least)
 			(elem-set big +big_vel (cat vel))
 			(elem-set big +big_spin spin)

@@ -33,6 +33,8 @@ a shot of it fired
 ```code
 (. charge :step seconds dt) -> charge
 
-it comes back by dt, if it has been still long enough
+it comes back by dt, if it has been still long enough and is not
+full, or over it; and what its bar stands for eased to what it
+has while over full, or to 1
 ```
 

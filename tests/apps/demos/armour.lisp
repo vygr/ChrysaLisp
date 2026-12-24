@@ -178,11 +178,11 @@
 (defq ta_mover (. (get :world ta_torn) :mover)
 	ta_pieces (filter (# (bind '(& of &ignore) (elem-get (get :recs ta_torn) %0)) (and (list? of) (eql (first of) :felled)))
 		(get :moving ta_torn))
-	ta_was (map (# (cat (. ta_mover :velocity %0))) ta_pieces))
+	ta_was (map (# (cat (. ta_mover :vel %0))) ta_pieces))
 (assert-true "a tree torn apart by a blast, its pieces flying" (nempty? ta_pieces))
 (. ta_torn :blast (doubles +double_6 (+ ta_g +double_5) (const (n2d -10.5))))
 (assert-true "blasted again, thrown as heavy as they are, not as bricks"
-	(every (# (< (vec-length (nums-sub (. ta_mover :velocity %0) %1)) +double_5)) ta_pieces ta_was))
+	(every (# (< (vec-length (nums-sub (. ta_mover :vel %0) %1)) +double_5)) ta_pieces ta_was))
 
 ;each kind of tree the city grows, trees.inc, pushed over whole and torn
 ;apart: of the shapes it stood as, all of one in one lot, and what falls

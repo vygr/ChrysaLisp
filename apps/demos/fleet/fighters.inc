@@ -110,7 +110,7 @@
 	(enum-bind +wing (elem-get +wings wing) kind squad side shield)
 	(defq nav (Nav at way up) flies (elem-get +wing_flies wing) parts (elem-get *flown_parts* kind))
 	(def nav :k +fighter_k :zeta +double_1 :turn_most +fighter_turn :lean +fighter_lean :lean_most +fighter_lean_most :world_up up)
-	(defq thing (. world :add :fighter (cat at) (list :sphere +fighter_wide) :type flies :mask +collide_all :drift (nums-scale (get :way nav) speed) :mass +double_1))
+	(defq thing (. world :add :fighter (cat at) (list :sphere +fighter_wide) :type flies :mask +collide_all :vel (nums-scale (get :way nav) speed) :mass +double_1))
 	(def this :world world :wing wing :kind kind :squad squad :side side :shield shield :nav nav :thing thing :speed speed
 		:kept (. world :keep (. world :sense thing :mates +mates_far flies)) :parts parts :standing (map (const (lambda (&ignore) :t)) parts)
 		:own :nil :hits 0 :body_hits 0 :state +flying_launch :since seconds :until (+ seconds +launch_time) :target :nil :goal :nil
@@ -206,7 +206,7 @@
 		(def nav :turn_most (* +fighter_turn (pow +fighter_lame (n2d (- 4 (min 4 wings))))))
 		(nav-turn-to nav (quat-frame want (nav-up-lean nav want dt)) dt)
 		(setq speed (+ speed (* (- (* fast most) speed) (min +double_1 dt))))
-		(. mover :push thing (nums-scale (nums-sub (nums-scale (get :way nav) speed) (. mover :velocity thing)) (min +double_1 (* +fighter_grip dt))))
+		(. mover :push thing (nums-scale (nums-sub (nums-scale (get :way nav) speed) (. mover :vel thing)) (min +double_1 (* +fighter_grip dt))))
 		(def this :state state :until until :since since :target target :goal goal :speed speed :around around :around_till around_till)
 		shot)
 
@@ -216,7 +216,7 @@
 		(raise :world :thing :nav)
 		(defq mover (. world :mover))
 		(nums-add at +flies_none (. mover :place thing))
-		(. mover :push thing (nums-sub vel (. mover :velocity thing)))
+		(. mover :push thing (nums-sub vel (. mover :vel thing)))
 		(def nav :at (cat at))
 		this)
 
@@ -242,7 +242,7 @@
 		;tree where it is, and how fast it goes, as the fighter did and out
 		;from a place
 		(defq leaves (craft-leaves (get :kind this) (get :squad this) (frame-on (. this :frame) *vessel_own*) +double_0)
-			vel (cat (. (. (get :world this) :mover) :velocity (get :thing this))) standing (cat (get :standing this)))
+			vel (cat (. (. (get :world this) :mover) :vel (get :thing this))) standing (cat (get :standing this)))
 		(def this :own :nil :standing standing)
 		(map (lambda (n)
 				(elem-set standing n :nil)
@@ -332,7 +332,7 @@
 		(defq mover (. world :mover) shots (list) target_at (lambda (target)
 			(cond
 				((eql target :player) (list eye vel))
-				((find target all) (list (. target :at) (. mover :velocity (get :thing target)))))))
+				((find target all) (list (. target :at) (. mover :vel (get :thing target)))))))
 		(. this :targets eye)
 		(nums-add eye (const (doubles +double_0 +double_0 +double_0)) (. mover :place player))
 		(each (lambda (fighter)

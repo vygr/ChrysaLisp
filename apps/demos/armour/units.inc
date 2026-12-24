@@ -163,7 +163,7 @@
 			speed (if (> want speed) (min want (+ speed (* quick dt))) (max want (- speed (* quick +double_2 dt))))
 			round (+ round (unit-near (- yaw was)))
 			spin (unit-near (- spin (* +unit_spin dt))))
-		(nums-scale (doubles (sin yaw) +double_0 (neg (cos yaw))) speed (. (. world :mover) :velocity thing))
+		(nums-scale (doubles (sin yaw) +double_0 (neg (cos yaw))) speed (. (. world :mover) :vel thing))
 		(def this :x x :z z :y (ground x z))
 		(lower :spin :yaw :aim :pitch :speed :gone :round)
 		(def this :hidden hidden)
@@ -178,7 +178,7 @@
 	(defmethod :going ()
 		; (. unit :going) -> doubles
 		;how fast it goes, and which way, for a shot to be sent ahead of it
-		(. (. (get :world this) :mover) :velocity (get :thing this)))
+		(. (. (get :world this) :mover) :vel (get :thing this)))
 
 	(defmethod :beacon ()
 		; (. unit :beacon) -> :nil | (at beam)

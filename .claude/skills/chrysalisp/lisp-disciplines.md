@@ -683,11 +683,52 @@ states from ever occurring, rather than catching errors after the fact.
 
 *	`(slice list 1 -2)` returns the list minus first and last items.
 
+## One Name for One Thing, in Every Record
+
+A field, a property, a method, a key of a call: what is the same thing has
+the same name in every library and app, Chris, 2026-12-24, "we need a
+consolidated naming scheme in these libs". The names are those most of the
+tree had already:
+
+*	`at`, where it is; `mid`, the middle of its box or of its mass, where
+	it has one of its own; `place` is a function's or a method's arg, or
+	its getter, `(. mover :place id)`, never a new record's field.
+*	`vel`, its velocity, never `drift` or `velocity`: `(. physics :add
+	... :vel v)`, `(. mover :vel id)`. `speed` is a number, how fast, and
+	`way` a direction of length 1.
+*	`turn`, which way it is turned, a quaternion or a frame; `spin`, how
+	fast it turns about each way, a vector, the Mover's with its turn after
+	it, `+whirl`; `axis` and `rate`, the same as a way and a number.
+*	`born`, when it began.
+*	`kind`, which of an app's own kinds; `type`, its bits of a `(bits
+	+type)`, what the physics meets by.
+*	`colour` in a record of ours; `color` only where the GUI or a file's
+	format has it so.
+
+Before a new `(enums)`, look at what its like is called in the library it
+is given to, and that its prefix is free: `+rock_size`, a message's, and
+`+buoy_size`, how big a buoy is, were there before a record of either.
+
 ## Pragmatic Lambda Usage (`#` vs `lambda`)
 
 *	Use `(# ...)` for compact, performance-critical callbacks. Positional
 	symbols `%0`, `%1`, etc., are globally interned with permanent
 	`str_hashslot` cache indices.
+
+*	A `(# ...)` is no faster than a `(lambda (k v) ...)` whose names are
+	its own, 22 ns a call each, `(const f)` 10; but a name that is also a
+	local of the function round it, in another place there, has its
+	`str_hashslot` moved to and fro, and each is looked for again: 73 ns
+	against 62 with `x` and `y` 20 names down, measured 2026-12-24. So `(#)`
+	for a short quick one, above all where its names would be the
+	function's round it.
+
+*	One that wants only the second of two is `(lambda (k v) ...)`, never a
+	`(#)` with only `%1`, which takes one arg, its first. Having `(#)` put a
+	`&` for each `%n` not in it was thought of, 2026-12-24, and is not
+	done: `%1` would be bound first, in slot 0, and looked for again by
+	every `(#)` with a `%0`, and a `&` is not bound by the fast way, 29 ns
+	where `(lambda (k v) ...)` is 24.
 
 *	Use `(lambda ...)` when destructuring arguments or when explicit
 	naming clarifies complex logic.

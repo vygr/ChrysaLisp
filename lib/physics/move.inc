@@ -8,7 +8,7 @@
 ; moves all of it:
 ;
 ;	(defq m (Mover (doubles 1000.0 1000.0 1000.0)))
-;	(defq rock (. m :add at drift spin))
+;	(defq rock (. m :add at vel spin))
 ;	(. m :set rock :mass (* bulk bulk bulk) :spin_top (/ +rim bulk))
 ;	(. m :impulse rock dv)	a kick, by its mass
 ;	(. m :push rock dv)	a change of velocity, mass or not
@@ -134,8 +134,8 @@
 		; (. mover :place id) -> doubles
 		(elem-get (get :places this) id))
 
-	(defmethod :velocity (id)
-		; (. mover :velocity id) -> doubles
+	(defmethod :vel (id)
+		; (. mover :vel id) -> doubles
 		(elem-get (get :vels this) id))
 
 	(defmethod :turned (id)

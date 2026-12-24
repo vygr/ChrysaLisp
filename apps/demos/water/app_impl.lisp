@@ -859,7 +859,7 @@
 			+swim)))
 	(. mover :face sub forward)
 	(. mover :set sub :flow (nums-scale forward want) :drag (if sprinting +sprint_up +sprint_down))
-	(setq speed (sqrt (nums-dot (defq v (. mover :velocity sub)) v)))
+	(setq speed (sqrt (nums-dot (defq v (. mover :vel sub)) v)))
 	;touching the rock, shoved off it, and out of the stones, a shark and a
 	;ray: a thud as a new thing comes in to what it touches, the rock, or the
 	;rock facing well round, or a stone or a fish, by its number, never as
@@ -1346,7 +1346,7 @@
 	;sweep with each stone, shark and ray it touches, sub-met
 	(setq sub (. physics :add :sub eye (list :sphere +stone_clear) :type +type_sub
 		:mask (const (bit-mask +type_stone +type_shark +type_ray))
-		:drift (nums-scale forward speed) :align +sub_align :rate +sub_shove))
+		:vel (nums-scale forward speed) :align +sub_align :rate +sub_shove))
 	(. physics :on :sub :stone (lambda (s stone way depth stands) (sub-met stone s stone way depth)))
 	(. physics :on :sub :fish (lambda (s fish way depth stands) (sub-met (- -1 fish) s fish way depth)))
 	(. *mode* :set_selected (find mode '(:auto :mouse)))
