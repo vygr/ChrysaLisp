@@ -62,7 +62,7 @@
 	;how far from the middle of its cell glue goes, and the share of its
 	;speed a ball in it loses a second, over what it does anyway
 	+roll_glue (n2d 0.4) +roll_stuck (n2d 8)
-	;how fast it rolls out of a tunnel, cells a second
+	;how fast it rolls out of a tunnel, or off a bridge, cells a second
 	+roll_out (n2d 0.8)
 	;how near a weak wall a heavy ball goes through it, and how far off it
 	;stands again
@@ -309,13 +309,16 @@
 		;the ball stopped by the walls of the world it is in, no others
 		(. (get :physics this) :mask (get :ball this) (roll-meets (. this :world))))
 
-	(defmethod :out (to)
-		; (. roll :out to) -> :nil | way
+	(defmethod :out (from to)
+		; (. roll :out from to) -> :nil | way
 		;which way the ball rolls out of a tunnel's mouth, on as it went in,
-		;or :nil, it stops there, for a wall or what is no place to be rolled to
+		;or off a bridge, on as that goes, or :nil, it stops there, for a wall
+		;or what is no place to be rolled to
 		(bind '(x & z) (get :vel this))
-		(defq w (first (get :board this)) walls (elem-get (get :board this) +board_walls)
-			way (if (> (abs x) (abs z)) (if (> x +double_0) +go_east +go_west) (if (> z +double_0) +go_south +go_north)))
+		(defq w (first (get :board this)) walls (elem-get (get :board this) +board_walls))
+		(when (= (first (elem-get (get :on this) from)) +trick_bridge)
+			(setq x (n2d (- (% to w) (% from w))) z (n2d (- (/ to w) (/ from w)))))
+		(defq way (if (> (abs x) (abs z)) (if (> x +double_0) +go_east +go_west) (if (> z +double_0) +go_south +go_north)))
 		(unless (or (wall-stops? walls to way (. this :world))
 				(and (defq item (elem-get (get :on this) (cell-by w way to))) (<= +trick_gap (first item) +trick_deadly_last)))
 			way))
@@ -331,7 +334,7 @@
 		(. this :unlock +double_0)
 		(when (eql said +said_jumped)
 			(defq to (first play) at (roll-at (first (get :board this)) to) place (get :place this) vel (get :vel this))
-			(defq way (if (= (first (elem-get (get :on this) cell)) +trick_tunnel) (. this :out to)))
+			(defq way (if (>= (first (elem-get (get :on this) cell)) +trick_tunnel) (. this :out cell to)))
 			(elem-set place 0 (first at))
 			(elem-set place 2 (third at))
 			(nums-sub vel vel vel)

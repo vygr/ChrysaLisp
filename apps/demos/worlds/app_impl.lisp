@@ -43,7 +43,7 @@
 
 ;what is going on
 (enums +act 0
-	(enum look play jump tunnel again drop cleared))
+	(enum look play jump tunnel bridge again drop cleared))
 
 ;who plays
 (enums +mode 0
@@ -79,6 +79,8 @@
 	;how fast it goes along it, cells a second, and the least and the most
 	;time that takes
 	+tunnel_down (n2d 0.35) +tunnel_deep (n2d 0.6) +tunnel_fast +double_5 +tunnel_least (n2d 0.4) +tunnel_most (n2d 1.8)
+	;how fast it goes over a bridge, and how long it is getting to its middle
+	+bridge_fast (n2d 2.6) +bridge_on (n2d 0.18)
 	+jump_turn (n2d 0.4) +jump_gone (n2d 0.45) +jump_back (n2d 0.55)
 	;a fall: how long the ball takes to settle to the middle of the hole, when
 	;it begins to go down, and how it gathers speed, and how high it bounces
@@ -161,7 +163,8 @@
 	;the eye: the middle of what it sees and how many cells, and how many the
 	;player wants
 	eye_at (doubles +double_0 +double_0 +double_0) eye_seen +seen_near seen_want +seen_near
-	;the mouth of the tunnel it went in at, and how long it is in it
+	;the mouth of the tunnel it went in at, or the end of the bridge, and how
+	;long it is in it
 	tunnel_mouth :nil tunnel_long +double_1
 	;where the jump took the ball from and to, its colour
 	jump_from :nil jump_to :nil jump_colour (doubles +double_1 +double_1 +double_1)
@@ -270,7 +273,7 @@
 	;and the one under it if the ball is on its way there, and the try at it
 	(defq falling (= act +act_drop) begun (and level (not falling) (/= act +act_cleared)))
 	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 (if falling (inc index) index))
-		:at (if (and level (or (= act +act_play) (= act +act_look) (= act +act_jump) (= act +act_tunnel))) (. (try-of level) :kept) '())
+		:at (if (and level (or (= act +act_play) (= act +act_look) (= act +act_jump) (= act +act_tunnel) (= act +act_bridge))) (. (try-of level) :kept) '())
 		:begun (if (= act +act_cleared) +side_light begun_world) :by_hand by_hand :mode mode :zoom zoom :learnt learnt
 		;the next level's help is had with it
 		:help (n2i (* +help_kept (if begun help (help-more help)))) :helped (if begun (get :helped (try-of level)) '())
@@ -307,15 +310,8 @@
 
 (defun themes-of (i)
 	; (themes-of i) -> (theme theme)
-	;the looks of a level of the stack, of its light world and its dark,
-	;three times in four not the same. For a new player, grade 0, the first
-	;is the wooden box and no more, as its two worlds are one, and the next
-	;is not that in its light
-	;by a hash's high bits, as its low ones go round and round with i
-	(defq n (length *themes*) seed (rnd-name-seed name) pick (>> (rnd-hash-next (rnd-hash seed i 7)) 12) other (>> (rnd-hash-next (rnd-hash seed i 11)) 12)
-		new (if (= grade 0) i -1) light (case new (0 0) (1 (inc (% pick (dec n)))) (:t (% pick n)))
-		dark (if (or (= new 0) (= (% other 4) 0)) light (% (+ light 1 (% (/ other 4) (dec n))) n)))
-	(list (elem-get *themes* light) (elem-get *themes* dark)))
+	;the looks of a level of the stack, of its light world and its dark
+	(map (# (elem-get *themes* %0)) (board-looks name grade i (length *themes*))))
 
 (defun theme-now ()
 	; (theme-now) -> theme
@@ -518,6 +514,10 @@
 					(defq to (roll-at (first (board-of level)) from))
 					(setq tunnel_mouth to tunnel_long (max +tunnel_least (min +tunnel_most (/ (vec-length (nums-sub jump_to to)) +tunnel_fast))))
 					(act-set +act_tunnel))
+				((eql trick +trick_bridge)
+					(happened +hap_bridge)
+					(setq tunnel_mouth (roll-at (first (board-of level)) from) tunnel_long (/ (vec-length (nums-sub jump_to tunnel_mouth)) +bridge_fast))
+					(act-set +act_bridge))
 				(:t (happened (if (= was_world (. try :world)) +hap_jump +hap_cross))
 					(act-set +act_jump)))))
 	(when (find +said_took said)
@@ -700,6 +700,7 @@
 		((= act +act_play) (play-on dt))
 		((= act +act_jump) (if (> act_for +jump_long) (act-set +act_play)))
 		((= act +act_tunnel) (if (> act_for (+ tunnel_long +tunnel_down +tunnel_down)) (act-set +act_play)))
+		((= act +act_bridge) (if (> act_for tunnel_long) (act-set +act_play)))
 		((= act +act_again) (when (> act_for +again_long)
 			(try-again)
 			(if (> help +double_0) (happened-told +hap_hint))))
@@ -766,6 +767,11 @@
 			(setq at (nums-add from (nums-scale (nums-sub jump_to from) k)))
 			(elem-set at 1 (- +ball_radius (* +tunnel_deep low low)))
 			(unless (< low +double_1) (setq whole +double_0)))
+		((= act +act_bridge)
+			;up the ramp, over, and down the other
+			(defq k (eased (/ act_for tunnel_long)) over (nums-sub jump_to tunnel_mouth) off (max +double_0 (- +double_1 (/ act_for +bridge_on))) long (vec-length over))
+			(setq at (nums-add (nums-add tunnel_mouth (nums-scale over k)) (nums-scale (nums-sub jump_from tunnel_mouth) off)))
+			(elem-set at 1 (+ +ball_radius (bridge-ride (* k long) long))))
 		((= act +act_drop)
 			(setq at (ball-fallen +drop_far)))
 		((and (= act +act_cleared) (= (. (try-of level) :cell) (elem-get (board-of level) +board_hole)))
@@ -1060,7 +1066,10 @@
 			(when level
 				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
 				(happen-around (elem-get (theme-seen dark_to) +theme_floor))
-				(if (= act +act_tunnel) (happen-roll +floor_pipe +double_1/2 :nil (side-of)) (happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of) (. try :place))))
+				(cond
+					((= act +act_tunnel) (happen-roll +floor_pipe +double_1/2 :nil (side-of)))
+					((= act +act_bridge) (happen-roll +floor_bridge +double_1/2 :nil (side-of) (first (ball-now))))
+					((happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of) (. try :place)))))
 			(and level (not (hold-up?)) (draw-frame dt))
 			(setq given start frame_took (- (pii-time) start)))))
 

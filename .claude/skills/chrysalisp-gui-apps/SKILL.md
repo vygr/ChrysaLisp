@@ -639,6 +639,11 @@ Key points:
 		at once: an app that draws now and then, the sun's map, waits on
 		that one (2026-12-03, Pi `tests/lib/gpu/sun_map` drew an empty map).
 
+	*	**No vector picked by an `(if)` in an `(if)` from three
+		constants**, `(if a one (if b two three))` of `(defconst)`s: Metal's own
+		compiler makes it black, with nothing wrong in what it is given. Of two
+		it is right, and so is a `(setq)` in each branch (2026-12-24, M4).
+
 	*	**A draw names exactly the pictures its pixel shader declares,**
 		in order. One more than its `deftexture`s and it is not drawn at
 		all, with no error: the land vanished so in an A/B that gave old

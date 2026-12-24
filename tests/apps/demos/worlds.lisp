@@ -61,6 +61,8 @@
 (assert-eq "a tunnel goes by a wall" "EEEE" (ws-steps (ws-board 7 1 0 6 ws_tunnel 0 ws_across)))
 (assert-eq "of the other world, only from there" "EExEE"
 	(ws-steps (ws-board 7 1 0 6 (map (# (elem-set (cat %0) +item_world +side_dark)) (list (first ws_tunnel))) 1 ws_across)))
+(defq ws_bridge (map (# (elem-set (cat %0) +item_trick +trick_bridge)) ws_tunnel))
+(assert-eq "and so does a bridge" "EEEE" (ws-steps (ws-board 7 1 0 6 ws_bridge 0 ws_across)))
 (assert-eq "a jump to where it is, in the other world, is a switch for none" "EEEE"
 	(ws-steps (ws-board 5 1 0 4 (list (board-item +trick_jump 1 +side_light :nil 0 1 +side_dark) (board-item +trick_trap 2 +side_light)) 1)))
 (assert-true "a try with a switch left is not lost" (not (board-lost? (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 1 +side_light 0 0 1 0))))
@@ -138,6 +140,9 @@
 	(list (. try :cell) (first (. try :vel)))))
 (assert-true "the ball rolls out of a tunnel on the way it went in" (progn (bind '(cell fast) (ws_out '())) (and (= cell 4) (> fast +double_0))))
 (assert-list-eq "but not at a trap" (list 4 +double_0) (ws_out (list (board-item +trick_trap 5 +side_light))))
+(assert-true "it rolls on off a bridge" (progn
+	(defq ws_tunnel ws_bridge)
+	(bind '(cell fast) (ws_out '())) (and (= cell 4) (> fast +double_0))))
 (assert-eq "a jump is taken" +said_jumped
 	(ws-roll (ws-board 5 1 0 4 (list (board-item +trick_jump 2 +side_light :nil 0 3 +side_dark)) 0 ws_across) (list +said_jumped)))
 (assert-true "a feel that goes slower is slower" (< (. (Roll ws_trap (elem-get *feels* +feels_water)) :top) (. (Roll ws_trap (elem-get *feels* +feels_wood)) :top)))
@@ -168,6 +173,30 @@
 ;upright faces of a level one cell deep with a wall across it, by the way
 ;they face, each where it is
 (import "apps/demos/worlds/shape.inc")
+;the looks of a stack's levels: never one twice in a level, nor in the next,
+;nor again till all have been; but a new player's first is the box
+(each (lambda (grade)
+		(defq ws_looks (map! (# (board-looks "first light" grade (!) 9)) '() 0 +board_levels) ws_from (if (= grade 0) 1 0))
+		(assert-true (cat "grade " (str grade) ", the two worlds of a level never look the same")
+			(not (some! (# (= (first %0) (second %0))) (list ws_looks) :t ws_from -1)))
+		(assert-true (cat "grade " (str grade) ", nor as those of the level before")
+			(every (# (notany (lambda (look) (find look %1)) %0)) (slice ws_looks ws_from -2) (slice ws_looks (inc ws_from) -1)))
+		;as they are dealt, a new player's first level the one look
+		(defq ws_dealt (reduce (const cat) ws_looks (list)) ws_dealt (if (= grade 0) (rest ws_dealt) ws_dealt))
+		(assert-list-eq (cat "grade " (str grade) ", none comes again till all have been, and again") '(9 9)
+			(map (lambda (from) (length (reduce! (# (if (find %1 %0) %0 (push %0 %1))) (list ws_dealt) (list) from (+ from 9)))) '(0 9))))
+	'(0 1 2 3 4))
+(assert-list-eq "a new player's first level is the box, both of its worlds" '(0 0) (board-looks "albert" 0 0 9))
+
+;a bridge is on the floor at its ends, over the walls between, the same from
+;either end, and what rolls on it never in it
+(assert-list-eq "a bridge is as high" (list :t :t :t :t)
+	(progn (defq long +double_4)
+		(list (= (bridge-rise +double_0 long) (bridge-rise long long) +double_0)
+			(every (# (> (bridge-rise (n2d %0) long) +shape_wall)) (list 0.44 1 2 3 3.55))
+			(every (# (< (abs (- (bridge-rise (n2d %0) long) (bridge-rise (- long (n2d %0)) long))) (const (n2d 0.001)))) (list 0.2 0.5 1.3))
+			(every (# (>= (bridge-ride (n2d %0) long) (bridge-rise (n2d %0) long))) (list 0 0.2 0.44 2 3.7)))))
+
 (defun ws-uprights (mesh skin)
 	(defq out (list))
 	(each (lambda ((x y z nx ny nz part &ignore))

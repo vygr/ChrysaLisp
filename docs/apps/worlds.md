@@ -100,6 +100,7 @@ two are the same.
 | a spiral | to another cell, to the other world, or both. A small one marks where it sends to; if a whole one of its colour is there, that sends back |
 | a pink pool | glue: it lets you by at a crawl, and there is no run left in you at a pit |
 | a pipe going down | a tunnel under the floor: you roll out of the other mouth of its colour, and can go back |
+| a bridge | over the walls, whatever is there, and back: roll to the foot of its ramp |
 | a glass | five seconds more of help |
 | plus, minus | from the seventh level on the switches run out, and there are too few to begin with: all of them again, or one less |
 
@@ -119,7 +120,7 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | `bot.inc` | what plays when no one does, with a player's controls and no more |
 | `asked.inc`, `child.lisp` | levels made and boards solved by children, all of a stack at once, so the play never waits |
 | `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
-| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day and the far north |
+| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `bridge.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day and the far north, and the bridges in them all |
 | `happen.inc` | what is heard, and said the first time, of each thing that happens |
 | `app_impl.lisp` | the app |
 
@@ -155,7 +156,8 @@ found on paper is one a ball can go.
 * **A look**: a pixel shader that imports `theme.shader`, one for the room
   round it, and a line of `*themes*`, with its feel, what a knock on its walls
   sounds like, and what a ball on its floor does, a row of `*floors*`.
-  A level has two, one for each world, `(themes-of)`: as one gives way to the
+  A level has two, one for each world, never the same but in a new player's
+  first, dealt out so none comes again in a stack till all have been, `(board-looks)`: as one gives way to the
   other the floor is drawn by both shaders, the dark world's over the light's
   as far as that is come, `only_dark`. Its picture is made once, by a script such as
   `bake_steel.lisp`.

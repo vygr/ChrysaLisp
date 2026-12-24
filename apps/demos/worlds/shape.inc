@@ -33,6 +33,12 @@
 	;how many sides the hole has, and its rim, turned, from its inside to
 	;its out, each how far from the edge of the hole and how high
 	+shape_round 48 +shape_rim ''((0 -0.07) (0 0.018) (0.016 0.034) (0.05 0.034) (0.075 0))
+	;a bridge: how high it is where it is over a wall, how far from the middle
+	;of its end that is, and how much higher it goes for each cell it is long;
+	;how far apart its planks are, half how long and how wide one is, and how
+	;thick; and the boards down its sides, from where to where
+	+shape_bridge (n2d 0.6) +shape_ramp (n2d 0.44) +shape_arch (n2d 0.09) +shape_plank +double_1/8 +shape_plank_long (n2d 0.24) +shape_plank_wide (n2d 0.092) +shape_plank_thick (n2d 0.035)
+	+shape_board (n2d 0.24) +shape_board_out (n2d 0.27) +shape_board_up (n2d 0.09) +shape_board_high (n2d 0.15)
 	;the grain across and along
 	+shape_across +double_0 +shape_along +double_1)
 
@@ -219,6 +225,65 @@
 						(shape-box (- x p) (- z p) (+ x p) (+ z p) +double_0 +shape_post (n2d +skin_wall) +shape_across))))
 			posts))))
 
+(defun bridge-rise (along long)
+	; (bridge-rise along long) -> double
+	;how high a bridge so long is that far along it: a ramp up, an arch, and a
+	;ramp down
+	(defq in (min along (- long along)) arch (- long (* +double_2 +shape_ramp)))
+	(cond
+		((<= in +double_0) +double_0)
+		((< in +shape_ramp) (/ (* +shape_bridge in) +shape_ramp))
+		(:t (+ +shape_bridge (* +shape_arch long (sin (/ (* +double_pi (- along +shape_ramp)) arch)))))))
+
+(defun bridge-ride (along long)
+	; (bridge-ride along long) -> double
+	;how high what rolls on it is over the floor: on the higher of what is
+	;just ahead of it and just behind
+	(reduce (# (max %0 (bridge-rise (+ along %1) long))) (const (doubles (n2d -0.1) +double_0 (n2d 0.1))) +double_0))
+
+(defun shape-bridges (board world)
+	; (shape-bridges board world) -> floats
+	;the bridges there are in one world, +side_light or +side_dark, each once
+	(defq w (first board) count 0)
+	(shape-out (lambda ()
+		(each (lambda ((trick cell there way uses to &ignore))
+				;which of the level's it is, by which its boards have a colour
+				(and (= trick +trick_bridge) (< cell to) (++ count))
+				(when (and (= trick +trick_bridge) (= there world) (< cell to))
+					(defq east (= (/ cell w) (/ to w)) long (n2d (if east (- to cell) (/ (- to cell) w)))
+						cx (+ (n2d (% cell w)) +double_1/2) cz (+ (n2d (/ cell w)) +double_1/2) none +double_0
+						;a place and a way by how far along it, how far to its right,
+						;and how high
+						at (lambda (s v y) (list (+ cx (if east s (neg v))) (max none y) (+ cz (if east v s)) +double_1))
+						to_way (lambda (s v y) (if east (list s y v) (list (neg v) y s)))
+						;a piece of it, from there to there along and across, its top so
+						;far over the bridge's and so thick
+						piece (lambda (s0 s1 v0 v1 up thick skin grain ends)
+							(defq y0 (+ (bridge-rise s0 long) up) y1 (+ (bridge-rise s1 long) up) l0 (- y0 thick) l1 (- y1 thick)
+								slope (/ (- y1 y0) (- s1 s0)) k (recip (sqrt (+ +double_1 (* slope slope)))))
+							(shape-quad (at s0 v0 y0) (at s0 v1 y0) (at s1 v1 y1) (at s1 v0 y1) (to_way (neg (* slope k)) none k) skin grain)
+							(shape-quad (at s0 v1 l0) (at s1 v1 l1) (at s1 v1 y1) (at s0 v1 y0) (to_way none +double_1 none) skin grain)
+							(shape-quad (at s1 v0 l1) (at s0 v0 l0) (at s0 v0 y0) (at s1 v0 y1) (to_way none +double_-1 none) skin grain)
+							(when ends
+								(shape-quad (at s1 v1 l1) (at s1 v0 l1) (at s1 v0 y1) (at s1 v1 y1) (to_way +double_1 none none) skin grain)
+								(shape-quad (at s0 v0 l0) (at s0 v1 l0) (at s0 v1 y0) (at s0 v0 y0) (to_way +double_-1 none none) skin grain))))
+					(times (* 8 (n2i long))
+						(defq s (* (n2d (!)) +shape_plank) gap (* (- +shape_plank +shape_plank_wide) +double_1/2)
+							;a tone of its own, and which way its grain runs
+							tone (+ (/ (n2d (% (* (+ (!) cell) 37) 53)) (const (n2d 54))) (if east none +double_1)))
+						(piece (+ s gap) (- (+ s +shape_plank) gap) (neg +shape_plank_long) +shape_plank_long none +shape_plank_thick (n2d +skin_wall) tone :t)
+						(piece s (+ s +shape_plank) +shape_board +shape_board_out +shape_board_up +shape_board_high (n2d +skin_steel) (n2d count) :nil)
+						(piece s (+ s +shape_plank) (neg +shape_board_out) (neg +shape_board) +shape_board_up +shape_board_high (n2d +skin_steel) (n2d count) :nil))
+					;a post at each of its corners
+					(each (lambda (s)
+							(each (lambda (v)
+									(bind '(x & z &ignore) (at s v none))
+									(defq p (const (n2d 0.03)))
+									(shape-box (- x p) (- z p) (+ x p) (+ z p) none +double_1/5 (n2d +skin_gold) none))
+								(list +shape_board_out (neg +shape_board_out))))
+						(list none long))))
+			(elem-get board +board_items)))))
+
 (defun shape-weak ()
 	; (shape-weak) -> floats
 	;a weak wall along x, by the middle of its foot: three boards with the
@@ -263,5 +328,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(+shape_wall shape-floor shape-walls shape-weak shape-gate shape-foot shape-puck shape-ball))
+(export-symbols '(+shape_wall shape-floor shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
 (env-pop)

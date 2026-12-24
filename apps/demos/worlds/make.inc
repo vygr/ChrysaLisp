@@ -51,9 +51,10 @@
 ;switches it has, 0 as many as wanted, the most steps its way through may
 ;be, how many of the nine parts of the board it is to go over at the least,
 ;(route-cover), how many tunnels, if so many fit, how many cells of glue,
-;how many tunnels under the floor, and may the ball be stuck in it
+;how many tunnels under the floor, how many bridges, and may the ball be
+;stuck in it
 (enums +plan 0
-	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes stuck))
+	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes bridges stuck))
 ;a level made: it, solved, a +solved, and how many times its shortest way
 ;switches worlds
 (enums +made 0
@@ -65,14 +66,14 @@
 	;All of a stack are as many cells across, so a hole is over the start
 	;of the next
 	*board_grades* '(
-		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 :t))
-		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 :t))
-		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 :t))
-		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 :t))
-		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 :t)))
+		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 1 :t))
+		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 0 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 1 :t))
+		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 2 :t))
+		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 2 :t))
+		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 1 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 3 :t)))
 	;the first level of all, of a player who has cleared none: its two
 	;worlds are the same, (board-alike?), so a switch seems to do nothing
-	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 :nil)
+	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 0 :nil)
 	;how many levels a stack is, the first the ball may be stuck in, whose
 	;switches run out, and how many more it has than what ends a try
 	+board_levels 10 +board_hard 6 +board_spare 1
@@ -96,7 +97,9 @@
 	;of it is and how far out, and how long a branch off it
 	+make_bulges 300 +make_run 6 +make_out 4 +make_branch 12
 	;the fewest cells of a tunnel, the one it is gone into from too
-	+make_tunnel 4)
+	+make_tunnel 4
+	;the fewest and the most cells a bridge is long
+	+make_span 2 +make_span_most 5)
 
 ;module
 (env-push)
@@ -340,6 +343,37 @@
 	;those cells of some with nothing on them
 	(filter (# (= (elem-get taken %0) 0)) seq))
 
+(defun make-bridge (joined)
+	; (make-bridge joined)
+	;a bridge over the walls of the one world, there and back, one of the
+	;longest there is a place for: from a cell to one in line with it,
+	;(joined cell to), a wall for each of its ramps to go up over, so none is
+	;rolled into from behind, and nothing on the floor under it, then or after
+	(defq spans (list)
+		;is there a wall there in a world, and one to stay
+		over (# (and (bits? %0 %1) (not (bits? %0 +side_weak)) (< %0 +side_gate_a)))
+		free (make-free order))
+	(each (lambda (cell)
+			(each (lambda (way on left)
+					(when (/= 0 (defq near (logand (wall-at walls cell way) (const (bit-mask +side_light +side_dark)))))
+						(defq val (wall-at walls cell way) n 1 to (+ cell on))
+						;as far as there is nothing on the floor
+						(while (and (<= n (min left +make_span_most)) (= (elem-get taken to) 0))
+							(and (>= n +make_span) (/= 0 (logand near (wall-at walls to (way-back way)))) (joined cell to)
+								(each (lambda (world)
+										(and (over val world) (over (wall-at walls to (way-back way)) world)
+											(push spans (list n cell on world))))
+									(list +side_light +side_dark)))
+							(++ n) (setq to (+ to on)))))
+				(list +go_east +go_south) (list 1 w) (list (- w 1 (% cell w)) (- h 1 (/ cell w)))))
+		free)
+	(when (nempty? spans)
+		(bind '(n cell on world) (elem-get (sort spans (# (- (first %1) (first %0)))) (make-pick (min 6 (length spans)))))
+		(defq to (+ cell (* n on)))
+		(make-item +trick_bridge cell world :nil 0 to world)
+		(make-item +trick_bridge to world :nil 0 cell world)
+		(each (# (elem-set taken (+ cell (* on %0)) 1)) (map! (const !) '() 0 (inc n)))))
+
 (defun lock-jump (at)
 	; (lock-jump at) -> :nil | lock
 	;now and then, a wall across the way that only a jump goes past
@@ -499,7 +533,7 @@
 	;that world, :nil if the way there is not one that will do, or there was
 	;no room for even one of the tunnels it is to have, and the cells those
 	;are left from
-	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes &ignore) plan)
+	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges &ignore) plan)
 	(defq h w cells (* w h) gated 0 locks (+ locks gates) walls :nil order :nil before :nil
 		items (list) taken (fill (cap cells (nums)) cells 0) path (list))
 	;the way through, no longer than will do, the switches and what is gone
@@ -602,6 +636,8 @@
 		(defq off (make-free (filter (# (and (/= (elem-get parts %0) -1) (not (find %0 path)))) order))
 			cell (ifn (make-one (filter (# (= (length (make-open %0)) 1)) off)) (make-one off)))
 		(if cell (make-item +trick_help cell (make-side))))
+	;bridges, once the walls are as they will be
+	(times bridges (make-bridge joined))
 	(if (or (= tunnels 0) (nempty? bored)) (list (list w h start hole walls items switches world_in)
 		(map (lambda ((from long)) (elem-get path (+ from long -1))) bored)))))
 
@@ -731,6 +767,24 @@
 			(list from start (if (or (= i 0) (= (pick 2 103) 0)) +side_light +side_dark)))
 		'() 0 +board_levels))
 
+(defun board-looks (name grade index many)
+	; (board-looks name grade index many) -> (light dark)
+	;which of so many looks, more than 6, the two worlds of a level of a
+	;stack have: dealt two to a level from a pack of them all, shuffled by
+	;the name, and that again once it is out, so none comes again till all
+	;have been. What was dealt last goes to the foot of the next pack, so a
+	;level has two that differ, and neither is one of the last level's. For a
+	;new player, grade 0, the first level is in look 0 and no other, as its
+	;two worlds are one, and that is out of the first pack
+	(defq seed (rnd-name-seed name) dealt (if (= grade 0) (list 0 0) (list)) packs 0)
+	(while (<= (length dealt) (inc (* index 2)))
+		(defq held (slice dealt (max 0 (- (length dealt) 4)) -1)
+			keys (map! (# (list (>> (rnd-hash-next (rnd-hash seed (+ (* (+ (* grade +board_levels) packs) many) (!)) 7)) 12) (!))) '() 0 many)
+			pack (map (const second) (sort keys (# (- (first %0) (first %1))))))
+		(setq dealt (cat dealt (filter (# (not (find %0 held))) pack) (if (= grade packs 0) '() (filter (# (find %0 held)) pack))))
+		(++ packs))
+	(slice dealt (* index 2) (+ (* index 2) 2)))
+
 (defun board-level (name grade index)
 	; (board-level name grade index) -> made
 	;a level of the stack of a name, for a player of a grade
@@ -745,5 +799,5 @@
 	(map! (# (board-level name grade (!))) '() 0 +board_levels))
 
 ;module
-(export-symbols '(route-cover *board_grades* *board_first* *make_locks* +board_levels board-plan stack-plan board-open? board-level board-stack make-least route-rolls))
+(export-symbols '(route-cover *board_grades* *board_first* *make_locks* +board_levels board-plan board-looks stack-plan board-open? board-level board-stack make-least route-rolls))
 (env-pop)

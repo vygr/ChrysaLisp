@@ -41,12 +41,12 @@
 
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of
-;both worlds and of the one and the other, its colours, one for each jump
+;both worlds and of the one and the other, and their bridges, its colours, one for each jump
 ;and where it goes, and the pictures its theme reads
 (enums +level 0
 	(enum made try themes on alike)
 	(group mesh
-		(enum floor both light_walls dark_walls))
+		(enum floor both light_walls dark_walls light_bridges dark_bridges))
 	(enum jumps pictures))
 
 ;module
@@ -56,6 +56,7 @@
 	*look_sun_files* (list (cat +look_dir "level_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	*look_ball_files* (list +look_vertex (cat +look_dir "ball.shader"))
 	*look_thing_files* (list +look_vertex (cat +look_dir "thing.shader"))
+	*look_bridge_files* (list +look_vertex (cat +look_dir "bridge.shader"))
 	*look_beam_files* (list +look_vertex (cat +look_dir "beam.shader"))
 	;the ball's pictures, how many pixels each is, as passes and as what a
 	;draw names, and the ways across, up and on of the eye of each, as
@@ -94,10 +95,10 @@
 (defun look-jumps (items)
 	; (look-jumps items) -> (:nil | colour ...)
 	;a colour for each jump or tunnel, the next there is, and the one that sends back
-	;to it the same
+	;to it the same, but none for a bridge, whose other end is seen
 	(defq count 0)
 	(reduce (lambda (out (trick cell world way uses to there))
-			(push out (when (item-sends? (list trick))
+			(push out (and (item-sends? (list trick)) (/= trick +trick_bridge)
 				(ifn (some (lambda ((trick from & & & back &) colour) (and colour (= from to) (= back cell) (/= to cell) colour)) items out)
 					(elem-get *look_jumps* (% (dec (++ count)) (length *look_jumps*)))))))
 		items (list)))
@@ -114,8 +115,8 @@
 	(defq board (elem-get made +made_board) id look_next)
 	(setq look_next (+ look_next (- +level_mesh_last +level_mesh_first -1)))
 	(each (# (. render :mesh (+ id (!)) %0 +look_vertex))
-		(list (shape-floor board) (shape-walls board +side_both) (shape-walls board +side_light) (shape-walls board +side_dark)))
-	(list made (Roll board (elem-get *feels* (elem-get (first themes) +theme_feel))) themes (board-on board) (board-alike? board) id (inc id) (+ id 2) (+ id 3)
+		(list (shape-floor board) (shape-walls board +side_both) (shape-walls board +side_light) (shape-walls board +side_dark) (shape-bridges board +side_light) (shape-bridges board +side_dark)))
+	(list made (Roll board (elem-get *feels* (elem-get (first themes) +theme_feel))) themes (board-on board) (board-alike? board) id (inc id) (+ id 2) (+ id 3) (+ id 4) (+ id 5)
 		(look-jumps (elem-get board +board_items))
 		(map (lambda (theme)
 				(map (# (. (shader-strip-picture (canvas-load %0 (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)) (elem-get theme +theme_pictures)))
@@ -158,7 +159,7 @@
 	;down how far below 0 it is, left is the ball gone through its hole; what casts shade put in casts, for the
 	;light's eye, if that is not :nil; sun_pic the light's map, the first
 	;picture of every shader that imports ./theme.shader
-	(enum-bind +level level made try themes on alike floor both light_walls dark_walls jumps pictures)
+	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges jumps pictures)
 	(defq sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
 		light_files (list +look_vertex (elem-get (first themes) +theme_lit)) dark_files (list +look_vertex (elem-get (second themes) +theme_lit)) mixed (nql (second light_files) (second dark_files)) at (look-model +double_0 y +double_0)
 		in_light (* cover (- +double_1 dark)) in_dark (* cover dark) board (elem-get made +made_board) w (first board)
@@ -184,6 +185,12 @@
 	(when (seen in_dark)
 		(look-add dark_walls at of_dark dark_files dark_pics)
 		(if (> in_dark +double_1/2) (look-cast dark_walls at)))
+	;the bridges of each world, if it has any
+	(each (lambda (id world here)
+			(when (and (seen here) (some (# (and (= (first %0) +trick_bridge) (= (elem-get %0 +item_world) world))) (elem-get board +board_items)))
+				(look-add id at (cat (list (list 'cover here)) lit_in) *look_bridge_files* things)
+				(if (> here +double_1/2) (look-cast id at))))
+		(list light_bridges dark_bridges) (list +side_light +side_dark) (list in_light in_dark))
 	;the weak walls that stand
 	(each (lambda ((cell way (px & pz) gone))
 			(unless gone
@@ -214,7 +221,7 @@
 	(each (lambda (item jump)
 			(enum-bind +item item trick cell world way uses to there)
 			(defq here (world_cover world))
-			(when (and (/= trick +trick_gap) (seen here))
+			(when (and (/= trick +trick_gap) (/= trick +trick_bridge) (seen here))
 				(bind '(x & z) (roll-at w cell))
 				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (and key (/= 0 (logand open (<< 1 way)))) (and (= trick +trick_help) (find cell (get :helped try))))
 					m (look-model x y z (case trick (+trick_glue +look_glue) (+trick_tunnel +look_mouth) (:t +look_thing)) (if (>= trick +trick_glue) (const (* +look_thick +double_1/4)) (if enemy (* +look_enemy (if (= cell asleep) +double_1 (+ +double_1 (* +double_1/8 (sin (* +double_4 seconds)))))) +look_thick))))
@@ -266,5 +273,5 @@
 
 ;module
 (export-symbols '(look-start look-level look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-room look-faces +look_pictures look-model look-add look-cast
-	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_beam_files* look_next +look_puck +look_sky))
+	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_beam_files* look_next +look_puck +look_sky))
 (env-pop)
