@@ -6,7 +6,9 @@ levels. As the ball falls the next level is seen, all of it, and then the view
 goes back to the ball.
 
 The first level of a stack is always the wooden box. After that it may be the
-steel drawer of a tool chest, worn and gone to rust.
+steel drawer of a tool chest, worn and gone to rust, and more often than not
+its two worlds are not of the one stuff: wood in the light and steel in the
+dark, or the other way about. The ball sounds as what it is rolling on.
 
 This page gives the rest away. The game itself has no manual: the first time
 a thing happens to you it says what it was.
@@ -83,7 +85,7 @@ two are the same.
 | lightning | speed: click, and a run at a pit leaps it |
 | a weight | click, and it is on till you roll through a cracked wall |
 | a key | the gate of its colour is open, in both worlds |
-| a spiral | to another cell, to the other world, or both |
+| a spiral | to another cell, to the other world, or both. A small one marks where it sends to; if a whole one of its colour is there, that sends back |
 | a glass | five seconds more of help |
 | plus, minus | from the seventh level on the switches run out, and there are too few to begin with: all of them again, or one less |
 
@@ -129,7 +131,10 @@ found on paper is one a ball can go.
 
 * **A look**: a pixel shader that imports `theme.shader`, one for the room
   round it, and a line of `*themes*`, with its feel, what a knock on its walls
-  sounds like, and what a ball on its floor does, a row of `*floors*`. Its picture is made once, by a script such as
+  sounds like, and what a ball on its floor does, a row of `*floors*`.
+  A level has two, one for each world, `(themes-of)`: as one gives way to the
+  other the floor is drawn by both shaders, the dark world's over the light's
+  as far as that is come, `only_dark`. Its picture is made once, by a script such as
   `bake_steel.lisp`.
 
 * **A sound**: its row of `*happens*`.

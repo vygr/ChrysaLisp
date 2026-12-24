@@ -267,22 +267,30 @@
 (defun try-again ()
 	; (try-again)
 	;the same level from its start
-	(elem-set level +level_try (Roll (board-of level) (elem-get *feels* (elem-get (elem-get level +level_theme) +theme_feel))
+	(elem-set level +level_try (Roll (board-of level) (elem-get *feels* (elem-get (look-theme level :nil) +theme_feel))
 		(get :helped (try-of level))))
 	(try-begin (elem-get (elem-get (elem-get level +level_made) +made_solved) +solved_route))
 	(fade-to +double_0 +fade_long)
 	(act-set +act_play))
 
-(defun theme-of (i)
-	; (theme-of i) -> theme
-	;the look of a level of the stack: the first is always the wooden box,
-	;and the next never is
-	(defq n (length *themes*) pick (rnd-hash (rnd-name-seed name) i 7))
-	(elem-get *themes* (case i (0 0) (1 (inc (% pick (dec n)))) (:t (% pick n)))))
+(defun themes-of (i)
+	; (themes-of i) -> (theme theme)
+	;the looks of a level of the stack, of its light world and its dark:
+	;the first is always the wooden box, and the next never is; and three
+	;times in four the two worlds are not alike
+	(defq n (length *themes*) seed (rnd-name-seed name) pick (rnd-hash seed i 7) other (rnd-hash seed i 11)
+		light (case i (0 0) (1 (inc (% pick (dec n)))) (:t (% pick n)))
+		dark (if (or (= i 0) (= (% other 4) 0)) light (% (+ light 1 (% (/ other 4) (dec n))) n)))
+	(list (elem-get *themes* light) (elem-get *themes* dark)))
+
+(defun theme-now ()
+	; (theme-now) -> theme
+	;the look of the world the ball is in
+	(look-theme level (= (. (try-of level) :world) +side_dark)))
 
 (defun level-at (i)
 	; (level-at i) -> level
-	(look-level render (elem-get stack i) (theme-of i)))
+	(look-level render (elem-get stack i) (themes-of i)))
 
 (defun power-next ()
 	; (power-next)
@@ -483,7 +491,7 @@
 	(if (. try :spared?) (happened-told +hap_spared))
 	(if (switches-left) (happened-told +hap_few))
 	(when (defq knock (. try :knocked))
-		(happened-told (happen-knock (first knock) (second knock) (side-of) (elem-get (elem-get level +level_theme) +theme_knock))))
+		(happened-told (happen-knock (first knock) (second knock) (side-of) (elem-get (theme-now) +theme_knock))))
 	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft))
 
 (defun help-on ()
@@ -879,7 +887,7 @@
 		sun_lens (sun-lens eye_at sun sun_size +sun_deep +sun_texels) casts (list)
 		dropping (= act +act_drop) gone (if dropping (eased (/ (- act_for +fall_eye) +fall_fade)) +double_0)
 		;the room is that of the level most seen
-		theme (elem-get (if (and next_level (> gone +double_1/2)) next_level level) +level_theme)
+		theme (if (and next_level (> gone +double_1/2)) (look-theme next_level :nil) (look-theme level (> dark +double_1/2)))
 		;the light's map is a pass, and only the GPU draws those. What shades
 		;is one world or the other, one level or the next: what changes does
 		;so half way, when there is no shade, so none is seen to come or go
@@ -896,8 +904,8 @@
 		;all there is but the ball, from an eye
 		draw (lambda (view eye forward right up casts ball_in)
 			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye) ball_in) lit_all) under (> gone +double_1/2))
-			(cat (if next_level (look-draws next_level view_in (cat lit_in under_in) +double_1 +double_0 +drop_far :nil clock (if under casts) sun_lens sun_pic) '())
-				(look-draws level view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)))
+			(cat (if next_level (look-draws next_level eye view_in (cat lit_in under_in) +double_1 +double_0 +drop_far :nil clock (if under casts) sun_lens sun_pic) '())
+				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)))
 		main (draw view eye forward right up casts ball_in)
 		ball (look-ball at +ball_radius (cat (list (list 'lens view)) place_in)
 			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole jump_colour clock casts sun_lens sun_pic)
@@ -962,7 +970,7 @@
 				(unless waited (act-on dt) (level-ahead)))
 			(when level
 				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
-				(happen-roll (elem-get (elem-get level +level_theme) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of)))
+				(happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of)))
 			(and level (not (hold-up?)) (draw-frame dt))
 			(setq given start frame_took (- (pii-time) start)))))
 

@@ -445,3 +445,24 @@
 (assert-list-eq "and with none" (list +go_south +go_east +go_east +go_north)
 	(elem-get (board-solve ws_round (board-start ws_round) (+ +seek_with +seek_alone)) +solved_route))
 (assert-true "no level's own way goes against one" (every (# (= (elem-get (second %0) +solved_against) 0)) (cat (board-stack "first light 4" 1) (board-stack "first light" 2))))
+;a jump that sends back is there both ways, each to where the other is, and
+;the two are of a colour
+(import "apps/demos/worlds/look.inc")
+(defq ws_pairs 0 ws_singles 0 ws_wrong 0)
+(each (lambda ((board &rest &ignore)) (task-slice)
+		(defq on (board-on board) colours (look-jumps (elem-get board +board_items)))
+		(each (lambda (item colour)
+				(when (and colour (/= (elem-get item +item_to) (elem-get item +item_cell)))
+					(defq back (elem-get on (elem-get item +item_to)))
+					(cond
+						((not back) (++ ws_singles))
+						((and (= (first back) +trick_jump) (= (elem-get back +item_to) (elem-get item +item_cell)) (= (elem-get back +item_there) (elem-get item +item_world))
+								(eql colour (elem-get colours (find back (elem-get board +board_items))))) (++ ws_pairs))
+						((++ ws_wrong)))))
+			(elem-get board +board_items) colours))
+	(cat (board-stack "first light" 2) (board-stack "albert" 3)))
+(assert-list-eq "jumps of one way and of two, none to any other thing" (list :t :t 0) (list (> ws_pairs 0) (> ws_singles 0) ws_wrong))
+;what goes over a thing from an eye is on the line from it to there
+(assert-list-eq "a hair nearer the eye, along the way it is seen" (list 1000 :t 5000) (progn
+	(defq m (look-nearer (look-model +double_1 +double_1 +double_5) (doubles +double_1 (const (n2d 4000)) +double_5)))
+	(list (n2i (* (elem-get m 3) (const (n2d 1000)))) (< +double_2 (elem-get m 7) +double_4) (n2i (* (elem-get m 11) (const (n2d 1000)))))))

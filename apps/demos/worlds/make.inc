@@ -211,6 +211,16 @@
 	(push items (board-item trick cell world way uses to there))
 	(elem-set taken cell 1))
 
+(defun make-jump (cell world to)
+	; (make-jump cell world to)
+	;a jump from a cell in that world to another, into either world, and by
+	;where the two are, not by a pick, half of them send back from there
+	(defq there (make-side))
+	(make-item +trick_jump cell world :nil 0 to there)
+	(if (= (logand (+ cell to) 1) 0)
+		(make-item +trick_jump to there :nil 0 cell world)
+		(elem-set taken to 1)))
+
 (defun make-free (seq)
 	; (make-free seq) -> seq
 	;those cells of some with nothing on them
@@ -335,8 +345,7 @@
 				(if (= want +trick_jump)
 					;into the next part, in either world
 					(when (defq to (make-one (make-free (filter (# (= (elem-get parts %0) (inc k))) order))))
-						(make-item want cell world :nil 0 to (make-side))
-						(elem-set taken to 1))
+						(make-jump cell world to))
 					(make-item want cell world :nil (inc (make-pick uses))))
 				;a wind against the run in the world its power is in
 				(and (/= run -1) (= (elem-get taken run) 0) (make-item +trick_wind run world (way-back run_way)))))
@@ -359,7 +368,7 @@
 			(when (defq cell (make-one (make-free order)))
 				(defq side (make-side) to (make-one (filter (# (and (/= %0 cell) (= (elem-get parts %0) (elem-get parts cell)))) (make-free order))))
 				(if (and to (= (make-pick 2) 0))
-					(progn (make-item +trick_jump cell side :nil 0 to (make-side)) (elem-set taken to 1))
+					(make-jump cell side to)
 					(make-item +trick_jump cell side :nil 0 cell (logxor side +side_both)))))
 		'() 0 jumps)
 	;switches that run out have more to be had in every part, in each world

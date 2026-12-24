@@ -16,11 +16,12 @@
 
 ;what every shader of a level is given, ./look.inc's: the way to the light,
 ;its colour, the light from all round, the eye; the ball, its place and how
-;big it is; the fade, how much there is of what is drawn and how lit the
-;level is, ./theme.shader; and the light's map
+;big it is; the fade, how much there is of what is drawn, is that only as
+;far as the dark world is come, 1, over another theme's light one, and how
+;lit the level is, ./theme.shader; and the light's map
 (definput :vec3 sun sun_light sky_light eye)
 (definput :vec4 ball)
-(definput :float phase dark_from dark_to cover lit_up)
+(definput :float phase dark_from dark_to cover only_dark lit_up)
 (definput :float sun_on sun_texels sun_bias)
 
 (defvarying :vec3 place facing local skin sun_at)
@@ -40,7 +41,7 @@
 	(texture wood (vec2 (/ along wood_cells) (+ 0.37 (/ (* over 1.7) wood_cells)))))
 
 (defun main :vec4 (:vec2 frag)
-	(defq n (normalize facing) dark (dark-at (length (- (:xz place) (:xz ball))) phase dark_from dark_to) tint (vec3 0.0) shine 0.25 gloss 60.0)
+	(defq n (normalize facing) dark (dark-at (length (- (:xz place) (:xz ball))) phase dark_from dark_to) shown (* cover (mix 1.0 dark only_dark)) tint (vec3 0.0) shine 0.25 gloss 60.0)
 	(cond
 		((skin-is (:x skin) skin_floor)
 			(defq w (texture wood (/ (:xz local) wood_cells)) grain (:x w) own (- (:z w) 0.5))
@@ -51,17 +52,17 @@
 				w (texture wood (vec2 (* 0.25 (+ (:x local) (:z local))) (* 0.7 (:y local)))) dim (down-dim (:y local)))
 			(setq tint (* (mix (mix honey pale (mix 0.15 0.85 odd)) (mix stain_deep stain (mix 0.2 0.9 odd)) dark) (+ 0.75 (* 0.5 (:y w))) (- 1.0 (* 0.6 (ease 0.42 0.49 line)))))
 			(return (vec4 (min (* lit_up (lit tint n (normalize (- eye place)) sun sun_light (* sky_light 1.15 dim)
-				(sun-part sun_at n sun sun_on sun_texels sun_bias) 1.0 0.1 20.0)) (vec3 1.0)) cover)))
+				(sun-part sun_at n sun sun_on sun_texels sun_bias) 1.0 0.1 20.0)) (vec3 1.0)) shown)))
 		((skin-is (:x skin) skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n (normalize (- eye place)) sun sun_light sky_light
-				(sun-part sun_at n sun sun_on sun_texels sun_bias)))) (vec3 1.0)) cover)))
+				(sun-part sun_at n sun sun_on sun_texels sun_bias)))) (vec3 1.0)) shown)))
 		((> (:x skin) (- skin_silver 0.5))
 			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n (normalize (- eye place)) sun sun_light sky_light
-				(sun-part sun_at n sun sun_on sun_texels sun_bias))) (vec3 1.0)) cover)))
+				(sun-part sun_at n sun sun_on sun_texels sun_bias))) (vec3 1.0)) shown)))
 		((skin-is (:x skin) skin_ground)
 			(defq w (texture wood (/ (:zx local) 9.0)))
 			(setq tint (* (mix table_deep table_top (:y w)) (mix 1.0 0.6 dark)) shine 0.12 gloss 25.0))
 		(:t (defq w (grain-at n))
 			(setq tint (mix (mix cherry walnut (:y w)) (mix ash_deep ash (:y w)) dark) shine 0.4 gloss 90.0)))
 	(vec4 (min (* lit_up (lit tint n (normalize (- eye place)) sun sun_light sky_light
-		(sun-part sun_at n sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place n ball)) shine gloss)) (vec3 1.0)) cover))
+		(sun-part sun_at n sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place n ball)) shine gloss)) (vec3 1.0)) shown))
