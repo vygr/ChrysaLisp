@@ -791,3 +791,8 @@
 		(list (< (second (last ws_way)) (neg +double_1/5)) (every (# (= (elem-get %0 10) +float_0)) (partition all 18))
 			;level, its up is up, and down, ahead
 			(and (= (elem-get all 13) +float_1) (> (elem-get all -4) (const (n2f 0.99)))))))
+(assert-list-eq "it comes out of nothing where it begins, and after a jump" '(:t :t :t :t)
+	(progn (defq all (partition (trail-pieces (ws-trail '(0 10 20 30 200 210 220)) (doubles (const (n2d 2.3)) +double_0 +double_1) (const (n2d 0.7))) 18))
+		(list (= (elem-get (first all) 3) +float_0) (> (elem-get (first all) 7) +float_0) (= (elem-get (elem-get all 3) 3) +float_0)
+			;short, and whole at the ball
+			(progn (defq all (trail-pieces (ws-trail '(0 10 20)) (doubles (/ +double_3 +double_10) +double_0 +double_1) +double_1/5)) (> (elem-get all (- (length all) 11)) (const (n2f 0.99)))))))

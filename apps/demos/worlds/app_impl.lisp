@@ -805,11 +805,23 @@
 	(defq each_long (look-each))
 	(if (elem-get level +level_alike) each_long (+ each_long +look_fade each_long)))
 
+(defun stir-on (dt)
+	; (stir-on dt)
+	;the water, the snow and the jelly on, as they are while the ball is
+	;played, while it is taken through a pipe or whatever else goes on, and
+	;those of the level under it as it drops to that
+	(setq behind (+ behind dt))
+	(while (>= behind +roll_dt)
+		(setq behind (- behind +roll_dt))
+		(. (try-of level) :slosh +roll_dt lean_x lean_z)
+		(if next_level (. (try-of next_level) :slosh +roll_dt lean_x lean_z))))
+
 (defun act-on (dt)
 	; (act-on dt)
 	;whatever is going on, on by dt
 	(setq act_for (+ act_for dt) told_for (+ told_for dt))
 	(if (> told_for +told_long) (setq told :nil))
+	(if (/= act +act_play) (stir-on dt))
 	(cond
 		((= act +act_look) (if (or (> act_for (+ (look-whole) +look_home)) (nempty? held)) (act-set +act_play)))
 		((= act +act_play) (play-on dt))

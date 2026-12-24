@@ -32,7 +32,7 @@
 
 (defun main :vec4 ()
 	(defq at (mix from to (:x corner)) glow (< (:w corner) 0.5) side (mix (:xy sides) (:zw sides) (:x corner)) up (normalize (mix up_from up_to (:x corner))) rest (clamp (:w at) 0.0 1.0) tail (min 1.0 (* 2.4 rest)) old (* tail tail (- 3.0 (* 2.0 tail)))
-		high (* tall old (+ 0.3 (* 0.7 rest)) (if glow (mix 0.4 1.0 (:z corner)) (:z corner))) along (- (* 2.0 (:x corner)) 1.0)
+		high (* tall (pow rest 0.25) (if glow (mix 0.4 1.0 (:z corner)) (:z corner))) along (- (* 2.0 (:x corner)) 1.0)
 		middle (if glow (+ (* 0.5 (+ (:xyz from) (:xyz to))) (* (- high foot) (normalize (+ up_from up_to)))) (+ (:xyz at) (* (- high foot) up)))
 		flat (if glow (+ (:xz middle) (* (mix wide_far near_far (:z corner)) (vec2 along (:y corner)))) (+ (:xz middle) (* half (mix 0.2 1.0 old) (:y corner) side)))
 		where (vec3 (:x flat) (- (:y middle) down) (:y flat)))

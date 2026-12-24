@@ -102,21 +102,25 @@
 	;an instance for each two places that are joined, and the ball the last of
 	;them: the two, with how much of each is left, and the way to the side and
 	;the way up at each, the same for the next one there, so it has no gap in it
-	;as it turns
+	;as it turns. However short it is it comes out of nothing where it begins,
+	;and is whole at the ball
 	(defq far (if (nempty? trail) (trail-far (last trail) at) +trail_gap)
 		places (if (< far +trail_gap) (cat trail (list (list (first at) (second at) (third at) seconds (+ (elem-get (last trail) +trailed_gone) far) :t))) trail)
 		gone (if (nempty? places) (elem-get (last places) +trailed_gone) +double_0)
-		out (doubles) many (length places) was :nil was_frame (list (const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0))))
+		out (doubles) many (length places) was :nil was_rest +double_0 begun +double_0 was_frame (list (const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0))))
 	(each (lambda (place)
-			(defq i (!) joined (and was (elem-get place +trailed_joined)) next (if (< (inc i) many) (elem-get places (inc i)))
+			(defq i (!) joined (and was (elem-get place +trailed_joined)))
+			(unless joined (setq begun (elem-get place +trailed_gone)))
+			(defq next (if (< (inc i) many) (elem-get places (inc i)))
+				rest (min (trail-rest place seconds gone) (/ (- (elem-get place +trailed_gone) begun) (max +trail_apart (- gone begun))))
 				from (if joined was place) to (if (and next (elem-get next +trailed_joined)) next place)
 				frame (trail-frame from to (if (> (- (second to) (second from)) +trail_apart) (trail-ahead places i was_frame) was_frame)))
 			;turned right about in one, as by a wall: held as it is after
 			(if (< (nums-dot (first was_frame) (first frame)) +double_0) (setq was_frame frame))
-			(when joined (push out (first was) (second was) (third was) (trail-rest was seconds gone) (first place) (second place) (third place) (trail-rest place seconds gone)
+			(when joined (push out (first was) (second was) (third was) was_rest (first place) (second place) (third place) rest
 				(first (first was_frame)) (third (first was_frame)) (first (first frame)) (third (first frame)))
 				(each (# (push out (first %0) (second %0) (third %0))) (list (second was_frame) (second frame))))
-			(setq was place was_frame frame))
+			(setq was place was_rest rest was_frame frame))
 		places)
 	(nums-convert out (floats)))
 
