@@ -25,11 +25,11 @@
 ;pixel shader, its feel, a +feels, what is heard of a plain wall that is
 ;knocked on, a +hap, and of the ball on its floor, a +floor, and the colour
 ;of its lamps, near white, hundredths; and its vertex shader, if it has one
-;of its own, whose walls shake
+;of its own, whose walls shake, or :nil; and is there snow that flies
 (enums +theme 0
-	(enum lit pictures room feel knock floor lamp vertex))
+	(enum lit pictures room feel knock floor lamp vertex flakes))
 (enums +themes 0
-	(enum wood steel gravel brick kitchen stone sand rain ice lunar grass jungle tank jelly))
+	(enum wood steel gravel brick kitchen stone sand rain ice lunar grass jungle tank jelly globe))
 (defq *themes* (list
 	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood +floor_wood '(100 88 70))
 	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel '(92 97 100))
@@ -44,7 +44,8 @@
 	(list "apps/demos/worlds/grass.shader" '() "apps/demos/worlds/grass_room.shader" +feels_gravel +hap_straw +floor_grass '(100 96 80))
 	(list "apps/demos/worlds/jungle.shader" '("apps/demos/worlds/data/leaves.cpm") "apps/demos/worlds/jungle_room.shader" +feels_wood +hap_cane +floor_litter '(90 100 86))
 	(list "apps/demos/worlds/tank.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/gravel.cpm") "apps/demos/worlds/tank_room.shader" +feels_water +hap_coral +floor_water '(84 100 100))
-	(list "apps/demos/worlds/jelly.shader" '() "apps/demos/worlds/jelly_room.shader" +feels_jelly +hap_jelly +floor_icing '(100 90 84) "apps/demos/worlds/jelly_vertex.shader")))
+	(list "apps/demos/worlds/jelly.shader" '() "apps/demos/worlds/jelly_room.shader" +feels_jelly +hap_jelly +floor_icing '(100 90 84) "apps/demos/worlds/jelly_vertex.shader")
+	(list "apps/demos/worlds/globe.shader" '() "apps/demos/worlds/globe_room.shader" +feels_wet +hap_carol +floor_snow '(100 84 58) :nil :t)))
 
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of
@@ -54,7 +55,7 @@
 (enums +level 0
 	(enum made try themes on alike)
 	(group mesh
-		(enum floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water))
+		(enum floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water flakes))
 	(enum jumps pictures lamps roofs))
 
 ;module
@@ -69,6 +70,7 @@
 	*look_glow_files* (list +look_vertex (cat +look_dir "glow.shader"))
 	*look_bridge_files* (list +look_vertex (cat +look_dir "bridge.shader"))
 	*look_water_files* (list (cat +look_dir "water_vertex.shader") (cat +look_dir "water.shader"))
+	*look_flake_files* (list (cat +look_dir "flake_vertex.shader") (cat +look_dir "flake.shader"))
 	*look_beam_files* (list +look_vertex (cat +look_dir "beam.shader"))
 	;the ball's pictures, how many pixels each is, as passes and as what a
 	;draw names, and the ways across, up and on of the eye of each, as
@@ -186,7 +188,11 @@
 (defun look-files (theme)
 	; (look-files theme) -> (vertex pixel)
 	;the shaders a level is drawn with in a theme
-	(list (if (> (length theme) +theme_vertex) (elem-get theme +theme_vertex) +look_vertex) (elem-get theme +theme_lit)))
+	(list (ifn (if (> (length theme) +theme_vertex) (elem-get theme +theme_vertex)) +look_vertex) (elem-get theme +theme_lit)))
+
+(defun look-flakes? (theme)
+	; (look-flakes? theme) -> :t | :nil
+	(if (> (length theme) +theme_flakes) (elem-get theme +theme_flakes)))
 
 (defun look-try (board themes &optional helped world)
 	; (look-try board themes [helped world]) -> roll
@@ -208,7 +214,8 @@
 	(each (lambda (id world hard)
 			(if (> hard +double_0) (. render :mesh id (shape-water board world) (first *look_water_files*))))
 		(list (+ id 6) (+ id 7)) (list +side_light +side_dark) (get :washes try))
-	(list made try themes (board-on board) (board-alike? board) id (inc id) (+ id 2) (+ id 3) (+ id 4) (+ id 5) (+ id 6) (+ id 7)
+	(if (some look-flakes? themes) (. render :mesh (+ id 8) (shape-flakes board) (first *look_flake_files*)))
+	(list made try themes (board-on board) (board-alike? board) id (inc id) (+ id 2) (+ id 3) (+ id 4) (+ id 5) (+ id 6) (+ id 7) (+ id 8)
 		(look-jumps (elem-get board +board_items))
 		(map (lambda (theme)
 				(map (# (. (shader-strip-picture (canvas-load %0 (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)) (elem-get theme +theme_pictures)))
@@ -319,8 +326,8 @@
 	;down how far below 0 it is, left is the ball gone through its hole; what casts shade put in casts, for the
 	;light's eye, if that is not :nil; sun_pic the light's map, the first
 	;picture of every shader that imports ./theme.shader
-	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water jumps pictures lamps roofs)
-	(defq lit_in (cat lit_in (look-lit level down dark) (list (list 'wash (get :wash try)))) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
+	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water flakes jumps pictures lamps roofs)
+	(defq lit_in (cat lit_in (look-lit level down dark) (list (list 'wash (get :wash try)) (list 'stirred (elem-get (get :flurry try) 4)))) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
 		light_files (look-files (first themes)) dark_files (look-files (second themes))
 		;what walls that shake go by
 		view_in (cat (list (list 'wobble (doubles (first (get :wobble try)) (second (get :wobble try)) (- (get :clock try) (get :jolted try)) +double_0)) (list 'jolt (get :jolt try))) view_in) mixed (nql (second light_files) (second dark_files)) at (look-model +double_0 y +double_0)
@@ -456,6 +463,13 @@
 					(cat (list (list 'cover end) (list 'sign (if flung +double_0 (const (n2d +trick_jump)))) (list 'colour (ifn jump (elem-get *look_colours* trick))) (list 'turn +double_0) (list 'bright +double_1/2) (list 'seconds seconds)) lit_in)
 					*look_thing_files* things)))
 		(elem-get board +board_items) jumps)
+	;the snow of a world that is in a globe, flying over all that
+	(each (lambda (theme here)
+			(when (and (look-flakes? theme) (seen here))
+				(bind '(east south & & up round) (get :flurry try))
+				(defq view_in (cat (list (list 'eye eye) (list 'flurry (doubles east south up round))) view_in))
+				(look-add flakes at (cat (list (list 'cover here)) lit_in) *look_flake_files* '() :none)))
+		themes (list in_light in_dark))
 	draws)
 
 (defun look-ball (at size view_in lit_in whole cracked melted heat colour seconds casts sun_lens sun_pic)
@@ -505,6 +519,6 @@
 		+look_faces *look_ways*))
 
 ;module
-(export-symbols '(look-files look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
-	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
+(export-symbols '(look-files look-flakes? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
+	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* *look_flake_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
 (env-pop)

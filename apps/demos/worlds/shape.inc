@@ -23,6 +23,8 @@
 
 (defq ;how high a wall is and a post, half how thick a post is, and how much
 	;is taken off the top's edges
+	;a globe's flakes, how many to a cell, and the corners of one, two triangles
+	+shape_flakes 16 *shape_square* (map (# (map (const n2d) %0)) '((-1 -1) (1 -1) (1 1) (-1 -1) (1 1) (-1 1)))
 	+shape_wall +double_1/2 +shape_post (n2d 0.53) +shape_post_half (n2d 0.085) +shape_bevel (n2d 0.022)
 	;the frame, how high, how wide, and the ground it stands on, how far down
 	;and how far it goes
@@ -265,6 +267,28 @@
 	; (shape-corner x z east south ways)
 	;a corner of the water's top, (shape-water)
 	(push out x +double_0 z +double_0 +double_1 +double_0 east south (n2d ways)))
+
+(defun shape-flake (x soon z u v high round big)
+	; (shape-flake x soon z u v high round big)
+	;a corner of a flake, (shape-flakes)
+	(push out x soon z u v high round big +double_0))
+
+(defun shape-flakes (board)
+	; (shape-flakes board) -> floats
+	;the snow of a level in a globe, ./flake_vertex.shader's, each flake a
+	;square: where it lies, and with that how soon it is shaken up; which
+	;corner, and how high it goes; how far round, and how big, all 0 to 1.
+	;None lies over a pit, nor the hole
+	(enum-bind +board board w h start hole)
+	(defq on (board-on board) part (# (/ (n2d (random 1000)) (const (n2d 1000)))))
+	(shape-out (lambda ()
+		(each! (lambda ()
+				(defq cell (!) item (elem-get on cell) cx (n2d (% cell w)) cz (n2d (/ cell w)))
+				(unless (or (= cell hole) (and item (= (first item) +trick_gap)))
+					(times +shape_flakes
+						(defq x (+ cx (part)) z (+ cz (part)) soon (part) high (part) round (part) big (part))
+						(each (lambda ((u v)) (shape-flake x soon z u v high round big)) *shape_square*))))
+			'() 0 (* w h)))))
 
 (defun shape-water (board world)
 	; (shape-water board world) -> floats
@@ -512,5 +536,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(shape-ray shape-emitters shape-jaw shape-ram shape-plate shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
+(export-symbols '(*shape_square* +shape_flakes shape-flakes shape-ray shape-emitters shape-jaw shape-ram shape-plate shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
 (env-pop)

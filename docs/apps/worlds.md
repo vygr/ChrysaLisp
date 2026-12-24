@@ -15,13 +15,22 @@ black and white tiles, worn flags in a ring of standing stones, a beach with
 walls of sand, a rainy day with puddles to splash through, the far north
 with walls of ice, the moon, where the ball is slow to get going and to stop
 and the Earth is seen in it, a meadow with walls of straw and the wind in its
-grass, a jungle with walls of bamboo, a party cake, or a fish tank with walls of
-coral. The walls of the cake are jelly, seen through: they lean as the box
-is tilted, shake as they are knocked on, and throw the ball back. The
-water of the tank runs to the low side as the box is tilted and back again after:
-it heaps up against the walls it comes to, goes over into what is open to it at
-the side, thins away to bare sand behind it, and takes the ball, and the fish,
-with it. More often than not its two worlds are not of the one stuff: wood in the light and steel in the dark, or any other two. The ball
+grass, a jungle with walls of bamboo, a party cake, a snow globe, or a fish
+tank with walls of coral. More often than not its two worlds are not of the
+one stuff: wood in the light and steel in the dark, or any other two.
+
+Three of them move as the box does. The walls of the cake are jelly, seen
+through: they lean as the box is tilted, shake as they are knocked on, and
+throw the ball back. The water of the tank runs to the low side as the box is
+tilted and back again after: it heaps up against the walls it comes to, goes
+over into what is open to it at the side, thins away to bare sand behind it,
+and takes the ball, and the fish, with it. The globe is a village, its walls
+streets of small houses, their windows lit by night: tilt it one way and then
+another and its snow flies up, the more the harder, so there is less to be
+seen, and hold it still and that settles. Each knock on a house is the next
+note of a tune, and what looks down into it is in the ball.
+
+The ball
 sounds as what it is rolling on, and as what it knocks against. It throws up
 dust on the moon, snow, sand, leaves and bubbles, and the water of a puddle,
 and strikes sparks from steel. It is slower
@@ -149,7 +158,7 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | `bot.inc` | what plays when no one does, with a player's controls and no more |
 | `asked.inc`, `child.lisp` | levels made and boards solved by children, all of a stack at once, so the play never waits |
 | `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
-| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `lunar.shader`, `grass.shader`, `jungle.shader`, `jelly.shader`, `jelly_vertex.shader`, `bridge.shader`, `lamp.shader`, `glow.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day, the far north, the moon, the meadow, the jungle, and the party cake, whose walls shake, and the bridges and the lamps in them all |
+| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `lunar.shader`, `grass.shader`, `jungle.shader`, `jelly.shader`, `jelly_vertex.shader`, `globe.shader`, `flake.shader`, `flake_vertex.shader`, `bridge.shader`, `lamp.shader`, `glow.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day, the far north, the moon, the meadow, the jungle, the party cake, whose walls shake, the snow globe and what flies in it, and the bridges and the lamps in them all |
 | `happen.inc` | what is heard, and said the first time, of each thing that happens |
 | `app_impl.lisp` | the app |
 

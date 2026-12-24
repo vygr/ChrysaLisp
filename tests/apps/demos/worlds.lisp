@@ -728,3 +728,24 @@
 	(defq try (Roll (ws-board 3 1 0 1 '() 0) (elem-get *feels* +feels_jelly)))
 	(times 1200 (. try :step +roll_dt +double_1 +double_0))
 	(< +double_1/20 (first (get :wobble try)) +double_1/8)))
+
+;a globe: its snow comes down if the box is held at a tilt, however far, and
+;is kept up if it is rocked; most of it flies as a try begins
+(defun ws-snow (steps)
+	; (ws-snow steps) -> double
+	;how much flies after ten seconds, the tilt the other way every so many steps
+	(defq try (Roll (ws-board 3 1 0 1 '() 0) (first *feels*)) began (elem-get (get :flurry try) 4) step 0)
+	(times 1200
+		(. try :slosh +roll_dt (if (= (% (/ step steps) 2) 0) +double_1 +double_-1) +double_0)
+		(++ step))
+	(list began (elem-get (get :flurry try) 4)))
+(bind '((ws_began ws_held) (& ws_rocked)) (list (ws-snow 2000) (ws-snow 90)))
+(assert-true "the snow of a globe flies as a try begins, and settles if it is held" (> ws_began +double_1/2 +double_1/4 ws_held))
+(assert-true "and flies if it is rocked" (> ws_rocked +double_1/2))
+(defq ws_flakes (nums-convert (shape-flakes (ws-board 3 3 0 8 (list (board-item +trick_gap 4 +side_both)) 0)) (doubles)))
+(assert-eq "so many to a cell, but for a pit and the hole" (* 7 +shape_flakes 6 9) (length ws_flakes))
+(assert-true "and none over those" (notany (lambda ((x & z &ignore)) (find (+ (n2i x) (* 3 (n2i z))) '(4 8))) (partition ws_flakes 9)))
+(setq happen_note 0)
+(defq ws_tune (map (lambda (&ignore) (happen-note happen_knocked)) (str-alloc 11)))
+(assert-true "a wall of it has the next note of a tune each time" (and (not (some! (# (/= %0 (first ws_tune))) (list ws_tune) :nil 0 7)) (> (elem-get ws_tune 7) (first ws_tune) (elem-get ws_tune 8)) (= (elem-get ws_tune 8) +double_1)))
+(assert-eq "and its first after a while" (first *carol*) (happen-note (+ happen_knocked 10000000)))

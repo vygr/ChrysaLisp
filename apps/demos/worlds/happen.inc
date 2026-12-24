@@ -49,10 +49,10 @@
 ;of coral knocked on, the water of a tank come to the end of its run, a
 ;spring and a flipper; a ball crushed, and a crusher that shuts by it;
 ;one burnt, and a laser that is lit by it; one melted, and one that gets
-;hot; and a wall of jelly
+;hot; a wall of jelly; and a house in a globe, that has the next note of a tune
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt hot jelly))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt hot jelly carol))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -131,7 +131,8 @@
 	("" "" ((buzz 0.2 1.9 0.0 0.0 0.5) (shimmer 0.16 1.6 0.0 1.0 1.4)))
 	("MELTED" "too long in the heat, cool off before the next" ((squelch 0.8 0.55) (launch 0.35 0.7) (sift 0.5 1.6 0.1 0.0 1.4)))
 	("HOT" "keep rolling, you cool off once you are out" ((launch 0.22 0.6)))
-	("" "" ((squelch 0.6 1.3) (boing 0.5 0.55) (boing 0.25 0.48 0.17)))))
+	("" "" ((squelch 0.6 1.3) (boing 0.5 0.55) (boing 0.25 0.48 0.17)))
+	("" "" ((ping 0.5 1.5) (chime 0.16 1.4)))))
 
 ;module
 (env-push)
@@ -158,6 +159,13 @@
 	+wind_loud (n2d 0.35) +wind_pitch 3.4
 	;the shortest time from one knock to the next, us
 	+knock_every 70000 happen_knocked 0
+	;Jingle Bells, J. Pierpont, 1857: its notes, by how much higher each is
+	;than the lowest, which is next, and how long till it is from the top
+	;again, us
+	*carol* (map (# (n2d (elem-get '(1.0 1.1225 1.2599 1.3348 1.4983) %0))) '(
+		2 2 2 2 2 2 2 4 0 1 2 3 3 3 3 3 2 2 2 2 1 1 2 1 4
+		2 2 2 2 2 2 2 4 0 1 2 3 3 3 3 3 2 2 2 4 4 3 1 0))
+	happen_note 0 +carol_over 9000000
 	;which of the pieces of a floor the ball was on, across and down, or was
 	;it in a puddle; and what is heard all the time, and is it
 	happen_piece :nil happen_round :nil happen_always :nil
@@ -179,13 +187,14 @@
 	(if happen_sounds (each (lambda ((name &ignore)) (sfx-free (. happen_sounds :find name))) +happen_files))
 	(setq happen_sounds :nil))
 
-(defun happen-heard (what side &optional loud)
-	; (happen-heard what side [loud])
+(defun happen-heard (what side &optional loud note)
+	; (happen-heard what side [loud note])
 	;what is heard as it happens, side -1 the left to 1 the right, loud 1 if
-	;not said, all doubles; no two the same, a little up or down
+	;not said, all doubles; no two the same, a little up or down,
+	;but for a note, that is as much higher as it is
 	(setd loud +double_1)
 	(when happen_sounds
-		(defq vary (+ (const (n2d 0.95)) (/ (n2d (random 100)) (const (n2d 1000)))))
+		(defq vary (ifn note (+ (const (n2d 0.95)) (/ (n2d (random 100)) (const (n2d 1000))))))
 		(each (lambda (row)
 				(defq sound (. happen_sounds :find (first row)) pitch (* (n2d (elem-get row +heard_pitch)) vary) long (if (> (length row) +heard_long) (elem-get row +heard_long))
 					opts (list :volume (* loud (n2d (elem-get row +heard_loud))) :pitch pitch :pan side))
@@ -194,14 +203,22 @@
 				(apply (const sfx-play) (cat (list sound) opts)))
 			(elem-get (elem-get *happens* what) +happen_sounds))))
 
+(defun happen-note (now)
+	; (happen-note now) -> double
+	;the next note of the tune, from its first if none was for a while, now
+	;us, before that is put in happen_knocked
+	(if (or (> (- now happen_knocked) +carol_over) (>= happen_note (length *carol*))) (setq happen_note 0))
+	(elem-get *carol* (dec (++ happen_note))))
+
 (defun happen-knock (hard side pan &optional plain)
 	; (happen-knock hard side pan [plain]) -> +hap
 	;the ball knocked on a wall of such +side bits, as hard, and by which
 	;it was, plain, wood if not said, steel, cracked or a gate
 	(defq what (if (>= side +side_gate_a) +hap_gate (if (bits? side +side_steel) +hap_steel (if (bits? side +side_weak) +hap_weak (ifn plain +hap_wood)))) now (pii-time))
 	(when (> (- now happen_knocked) +knock_every)
+		(defq note (if (= what +hap_carol) (happen-note now)))
 		(setq happen_knocked now)
-		(happen-heard what pan (min +double_1 (* hard hard +double_2))))
+		(happen-heard what pan (min +double_1 (* hard hard +double_2)) note))
 	what)
 
 (defun happen-pool? (at)
@@ -281,6 +298,6 @@
 	(if (nempty? title) (list title words)))
 
 ;module
-(export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-pool? happen-joint? happen-around happen-roll happen-heat happen-told
+(export-symbols '(*happens* *floors* *carol* happen_note happen-note happen-start happen-end happen-heard happen-knock happen-pool? happen-joint? happen-around happen-roll happen-heat happen-told
 	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked happen_piece happen_round happen_always happen_called happen_hiss happen_hot))
 (env-pop)

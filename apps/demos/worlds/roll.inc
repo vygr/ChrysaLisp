@@ -100,6 +100,12 @@
 	;cell they have gone, the share of their speed they lose a second, and
 	;how much of its speed a ball that knocks on one gives them
 	+roll_push (n2d 13) +roll_back (n2d 150) +roll_settle (n2d 3.4) +roll_shove (n2d 0.45)
+	;the snow of a globe: how hard the box's tilt pushes what flies, how
+	;hard it comes back and slows, how much of what lies is shaken up by how
+	;fast it goes, squared, how much of what flies comes down, each a
+	;second, and how fast it goes round, at rest and when all of it flies
+	+flurry_push +double_3 +flurry_back +double_2 +flurry_calm +double_2
+	+flurry_shake (n2d 0.8) +flurry_fall (n2d 0.24) +flurry_round +double_1/2 +flurry_whirl (n2d 2.2)
 	;how much more it drags on a ball where it has heaped up, for each of
 	;(:deep): a bit, the ball does not drown
 	+roll_deep +double_1/2
@@ -252,6 +258,16 @@
 			(elem-set at i (+ (elem-get at i) (* dt fast))))
 		'(0 1) leans))
 
+(defun roll-flurry (at dt leans)
+	; (roll-flurry at dt leans)
+	;the snow of a globe on by dt seconds: shaken up by how fast it is sent
+	;to a side, so by a box that is tilted another way, and not by one held
+	;at a tilt, and down again in its own time
+	(roll-spring at dt leans +flurry_push +flurry_back +flurry_calm)
+	(bind '(& & east south up round) at)
+	(elem-set at 4 (max +double_0 (min +double_1 (+ up (* dt (- (* +flurry_shake (+ (* east east) (* south south)) (- +double_1 up)) (* up +flurry_fall)))))))
+	(elem-set at 5 (+ round (* dt (+ +flurry_round (* up +flurry_whirl))))))
+
 (defun roll-far (a b)
 	; (roll-far a b) -> double
 	;how far apart two places are, across the board
@@ -309,6 +325,10 @@
 		;fast they go; and the last knock, where it was, which way it went
 		;and how hard, 0 to 1, and when
 		:wobble (doubles +double_0 +double_0 +double_0 +double_0) :jolt (doubles +double_0 +double_0 +double_0 +double_0) :jolted +double_0
+		;the snow of a globe: how far what flies has gone east and south, how
+		;fast it goes, how much of it flies, 0 to 1, most of it as a try
+		;begins, and how far round it has gone
+		:flurry (doubles +double_0 +double_0 +double_0 +double_0 (const (n2d 0.9)) +double_0)
 		;how hot it is, 0 cold to 1 melted
 		:heat +double_0
 		;the hardest knock since it was last asked, (:knocked), and is it in
@@ -585,7 +605,8 @@
 		;box tilted that way, no more than all the way however hard it is asked to
 		(defq most (max +double_1 (sqrt (+ (* lean_x lean_x) (* lean_z lean_z)))) leans (list (/ lean_x most) (/ lean_z most)))
 		(roll-spring (get :wash this) dt leans +roll_swell +roll_ebb +roll_calm)
-		(roll-spring (get :wobble this) dt leans +roll_push +roll_back +roll_settle))
+		(roll-spring (get :wobble this) dt leans +roll_push +roll_back +roll_settle)
+		(roll-flurry (get :flurry this) dt leans))
 
 	(defmethod :deep ()
 		; (. roll :deep) -> double

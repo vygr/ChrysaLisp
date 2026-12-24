@@ -1106,7 +1106,9 @@
 		back (vec-cross-3d right room_up) forward (nums-scale room_up +double_-1) up (nums-scale back +double_-1)
 		eye (nums-add eye_at (nums-scale room_up (/ eye_seen (const (* +double_2 +spread)))))
 		view (view-matrix (view-lens +spread +spread +near +far) (view-look right up forward) eye)
-		in_room (# (doubles (nums-dot %0 right) (nums-dot %0 room_up) (nums-dot %0 back)))
+		;a way as the room has it: asked with each of the ball's pictures' own
+		;right as well, so the box's has another name
+		room_right right in_room (# (doubles (nums-dot %0 room_right) (nums-dot %0 room_up) (nums-dot %0 back)))
 		;how much of the dark world there is, and the light, that swings to the
 		;other side for it
 		dark (+ dark_from (* (- dark_to dark_from) (eased phase)))
