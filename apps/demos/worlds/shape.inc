@@ -195,7 +195,7 @@
 	;the walls inside a level's frame seen in one world only, +side_light or
 	;+side_dark, or in both, +side_both, and the posts between them: one is
 	;of both if walls of each meet there. A weak wall is not one of them,
-	;(shape-weak), but its posts are
+	;(shape-weak), nor a gate, (shape-gate), but its posts are
 	(enum-bind +board board w h start hole walls)
 	(shape-out (lambda ()
 		(defq posts (fill (cap (* w h) (nums)) (* w h) 0)
@@ -207,7 +207,7 @@
 							(post cell (logand val +side_both))
 							(defq on (+ cell (if across 1 w)))
 							(if (< (if across cx cz) (dec (if across w h))) (post on (logand val +side_both)))
-							(and (not (bits? val +side_weak)) (= (logand val +side_both) world)
+							(and (not (bits? val +side_weak)) (< val +side_gate_a) (= (logand val +side_both) world)
 								(shape-wall (if across (+ x +double_1/2) x) (if across z (+ z +double_1/2)) across (if (bits? val +side_steel) +skin_steel +skin_wall)))))
 					(list +go_north +go_west) '(:t :nil)))
 			'() 0 (* w h))
@@ -227,6 +227,13 @@
 		(times 3
 			(defq x (+ (neg long) (* (n2d (!)) step)))
 			(shape-box (+ x gap) (neg t) (- (+ x step) gap) t +double_0 (* +shape_wall (const (n2d 0.86))) (n2d +skin_wall) +shape_along)))))
+
+(defun shape-gate ()
+	; (shape-gate) -> floats
+	;a gate along x, by the middle of its foot, a little thicker than a wall
+	(shape-out (lambda ()
+		(defq long (- +double_1/2 +shape_post_half) t (* +wall_half (const (n2d 1.25))))
+		(shape-box (neg long) (neg t) long t +double_0 (* +shape_wall (const (n2d 0.96))) (n2d +skin_steel) +shape_across :x))))
 
 (defun shape-puck ()
 	; (shape-puck) -> floats
@@ -255,5 +262,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(+shape_wall shape-floor shape-walls shape-weak shape-foot shape-puck shape-ball))
+(export-symbols '(+shape_wall shape-floor shape-walls shape-weak shape-gate shape-foot shape-puck shape-ball))
 (env-pop)

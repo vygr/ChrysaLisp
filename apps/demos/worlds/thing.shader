@@ -3,7 +3,7 @@
 ; ./level_vertex.shader: a low disc for each, its edge brass, its face its
 ; sign, lit of itself so it is seen in any light. What ends a try is red
 ; and nothing else is, in every theme; the two ends of a jump are of one
-; colour.
+; colour, and so are a gate and its key, with as many marks on each.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./theme.shader")
@@ -20,12 +20,12 @@
 (defvarying :vec3 place facing local skin sun_at)
 
 ;which sign, a +trick of ./board.inc, its colour, the way a wind goes as a
-;turn, how it is lit, 1 as it is and more as it flares, and the time
+;turn, or which gate or key it is, how it is lit, 1 as it is and more as it flares, and the time
 (definput :float sign)
 (definput :vec3 colour)
 (definput :float turn bright seconds)
 
-(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0
+(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0
 	brass (vec3 0.75 0.56 0.27) face (vec3 0.06 0.06 0.075))
 
 ;1 on a shape of distance d, 0 off it
@@ -67,13 +67,31 @@
 			;arms winding in
 			(defq a (+ (atan2 (:y p) (:x p)) (* 7.0 r) (* seconds 3.0)))
 			(setq out (* (ease -0.1 0.5 (cos (* 3.0 a))) (- 1.0 (ease 0.7 0.85 r)))))
+		((> sign (- sign_key 0.5))
+			;a key, a tooth for the first gate, one more for each after it
+			(setq out (max (ink (- (abs (- (length (- p (vec2 0.0 -0.38))) 0.2)) 0.075)) (ink (- (line-to p (vec2 0.0 -0.14) (vec2 0.0 0.6)) 0.07))))
+			(setq out (max out (ink (- (line-to p (vec2 0.0 0.56) (vec2 0.27 0.56)) 0.065))))
+			(if (> turn 0.5) (setq out (max out (ink (- (line-to p (vec2 0.0 0.34) (vec2 0.27 0.34)) 0.065)))))
+			(if (> turn 1.5) (setq out (max out (ink (- (line-to p (vec2 0.0 0.12) (vec2 0.27 0.12)) 0.065))))))
 		(:t ;more of what there is, or less
 			(setq out (ink (- (line-to p (vec2 -0.45 0.0) (vec2 0.45 0.0)) 0.1)))
 			(if (< sign (+ sign_fill 0.5)) (setq out (max out (ink (- (line-to p (vec2 0.0 -0.45) (vec2 0.0 0.45)) 0.1)))))))
 	out)
 
+;a gate: along its top and its sides a line of light, in as many parts as
+;its key has teeth
+(defun barred :float ()
+	(defq part (abs (- (fract (* (+ turn 1.0) (+ (/ (:x local) 0.83) 0.5))) 0.5))
+		off (if (> (:y facing) 0.9) (abs (:z local)) (abs (- (:y local) 0.3))))
+	(* (- 1.0 (ease 0.018 0.032 off)) (- 1.0 (ease 0.34 0.38 part))))
+
 (defun main :vec4 (:vec2 frag)
-	(defq n (normalize facing) p (:xz local) r (length p) c (cos turn) s (sin turn)
+	(when (> sign (+ sign_key 0.5))
+		(defq gn (normalize facing) bar (barred)
+			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky_light
+				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
+		(return (vec4 (min (+ (* gate (- 1.0 bar)) (* colour lit_up bright (+ (* bar (+ 0.9 (* 0.1 (sin (* seconds 3.0))))) 0.12))) (vec3 1.0)) cover)))
+	(defq n (normalize facing) p (:xz local) r (length p) spun (if (> sign (- sign_key 0.5)) 0.0 turn) c (cos spun) s (sin spun)
 		q (vec2 (+ (* c (:x p)) (* s (:y p))) (- (* c (:y p)) (* s (:x p))))
 		rim (ease 0.84 0.86 r) mark (* (signed q) (- 1.0 rim))
 		body (* lit_up (lit (mix face brass rim) n (normalize (- eye place)) sun sun_light sky_light

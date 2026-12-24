@@ -59,20 +59,25 @@
 	;big the end of a jump is, and how wide and high a beam
 	+look_thing (n2d 0.33) +look_thick (n2d 0.05) +look_enemy (n2d 0.2) +look_end (n2d 0.2) +look_beam (n2d 0.3) +look_beam_high (n2d 1.3)
 	;how far down a weak wall goes as it is broken
+	+look_hundred (n2d 100)
 	*look_unit* (list (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))
 	;the colours of what is on a level, by its +trick, and of its jumps
-	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) (const (n2d 100)))) %0))) '(
+	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(0 0 0) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100)))
-	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) (const (n2d 100)))) %0))) '(
+	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(20 85 100) (100 85 35) (85 40 100) (35 100 70) (100 60 85) (60 65 100)))
+	;the gates', by their number, a key as its gate; the sign a gate is drawn
+	;by, ./thing.shader's, and how far down one that is open goes
+	*look_gates* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '((100 48 6) (12 100 88) (100 32 74)))
+	+look_gate_sign (n2d 11) +look_gate_down (n2d 0.56)
 	;the meshes that are of no one level
-	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 look_next 100)
+	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 look_next 100)
 
 (defun look-start (render)
 	; (look-start render)
 	;the meshes every level is drawn with
 	(.-> render (:mesh +look_ball (shape-ball) +look_vertex) (:mesh +look_puck (shape-puck) +look_vertex)
-		(:mesh +look_weak (shape-weak) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
+		(:mesh +look_weak (shape-weak) +look_vertex) (:mesh +look_gate (shape-gate) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
 
 (defun look-level (render made theme)
 	; (look-level render made theme) -> level
@@ -139,17 +144,29 @@
 				(look-add +look_weak m all files pictures)
 				(look-cast +look_weak m)))
 		(get :weaks try))
-	;what is on the floor, in its own world, dim if it is asleep
-	(defq asleep (get :spared try))
+	;the gates, going down as they are opened
+	(each (lambda ((cell way (px & pz) bit down))
+			(setd down +double_0)
+			(when (< down +double_1)
+				(bind '(ax ay az) *look_unit*)
+				(defq which (find bit '(1 2 4)) py (- y (* +look_gate_down down down))
+					m (if (or (= way +go_north) (= way +go_south)) (look-model px py pz) (mat4x4-axes az ay (nums-scale ax +double_-1) (list px py pz))))
+				(look-add +look_gate m (cat (list (list 'cover cover) (list 'sign +look_gate_sign) (list 'colour (elem-get *look_gates* which))
+						(list 'turn (n2d which)) (list 'bright +double_1) (list 'seconds seconds)) lit_in) *look_thing_files* things)
+				(if (< down +double_1/2) (look-cast +look_gate m))))
+		(get :gates try))
+	;what is on the floor, in its own world, dim if it is asleep, or a key
+	;whose gate is open
+	(defq asleep (get :spared try) open (elem-get (get :play try) +play_open))
 	(each (lambda (item jump)
 			(enum-bind +item item trick cell world way uses to there)
 			(defq here (world_cover world))
 			(when (and (/= trick +trick_gap) (seen here))
 				(bind '(x & z) (roll-at w cell))
-				(defq enemy (= trick +trick_enemy)
+				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (and key (/= 0 (logand open (<< 1 way)))))
 					m (look-model x y z +look_thing (if enemy (* +look_enemy (if (= cell asleep) +double_1 (+ +double_1 (* +double_1/8 (sin (* +double_4 seconds)))))) +look_thick)))
-				(look-add +look_puck m (cat (list (list 'cover here) (list 'sign (n2d trick)) (list 'colour (ifn jump (elem-get *look_colours* trick)))
-						(list 'turn (* +double_hpi (n2d way))) (list 'bright (if (= cell asleep) (const (n2d 0.15)) +double_1)) (list 'seconds seconds)) lit_in) *look_thing_files* things)
+				(look-add +look_puck m (cat (list (list 'cover here) (list 'sign (n2d trick)) (list 'colour (ifn jump (if key (elem-get *look_gates* way) (elem-get *look_colours* trick))))
+						(list 'turn (if key (n2d way) (* +double_hpi (n2d way)))) (list 'bright (if dim (const (n2d 0.15)) +double_1)) (list 'seconds seconds)) lit_in) *look_thing_files* things)
 				(if enemy (look-cast +look_puck m)))
 			;where a jump goes to, a small one of its colour
 			(when (and jump (/= to cell) (not (elem-get on to)) (seen (defq end (world_cover there))))
@@ -196,5 +213,5 @@
 
 ;module
 (export-symbols '(look-start look-level look-end look-draws look-ball look-beam look-room look-faces +look_pictures look-model look-add look-cast
-	*look_colours* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_beam_files* look_next +look_puck +look_sky))
+	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_beam_files* look_next +look_puck +look_sky))
 (env-pop)

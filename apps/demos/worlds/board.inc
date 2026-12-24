@@ -5,7 +5,9 @@
 ;
 ; Each world is a maze of its own: a wall stops the ball in the world it is
 ; of, and is not there in the other. One of steel is there in both, so no
-; switch goes by it, as a gap in the floor and a weak wall are. All else, a
+; switch goes by it, as a gap in the floor and a weak wall are; and a gate
+; is, till the ball comes to the key of it, a pad in one world that opens
+; it in both, for as long as the try lasts. All else, a
 ; trap, an enemy, a wind, a power, is in one world too. A
 ; power is taken in its own world, has so many uses, and is used in either
 ; as the player clicks: speed over a gap, taken at a run, weight through a
@@ -29,16 +31,16 @@
 (import "lib/class/struct.inc")
 
 ;which world a thing or a wall is of, one or both, and the one the player
-;is in; a wall may be weak as well, or of steel
+;is in; a wall may be weak as well, or of steel, or one of the gates
 (bits +side 0
-	(bit light dark weak steel))
+	(bit light dark weak steel gate_a gate_b gate_c))
 ;the ways out of a cell, going round, so one's opposite is two on; and the
 ;switch to the other world, a step as they are
 (enums +go 0
 	(enum north east south west flip))
 ;what is on a cell: a gap in the floor; what ends a try, a trap and where an
 ;enemy goes; a wind along a way; the two powers; a jump; and what fills the
-;switches there are left, and takes one
+;switches there are left, and takes one; and the key of a gate
 (enums +trick 0
 	(enum none gap)
 	(group deadly
@@ -46,9 +48,9 @@
 	(enum wind)
 	(group power
 		(enum speed heavy))
-	(enum jump fill drain))
+	(enum jump fill drain key))
 ;a thing of a level: what, a +trick, on which cell, in which world, the way
-;a wind goes, how many uses a power has, and the cell and the world a jump
+;a wind goes or which gate a key is of, how many uses a power has, and the cell and the world a jump
 ;sends to
 (enums +item 0
 	(enum trick cell world way uses to there))
@@ -58,15 +60,15 @@
 (enums +board 0
 	(enum w h start hole walls items flips))
 ;a state of play: the cell the ball is on, the world the player is in, the
-;uses left of each power, and the switches left
+;uses left of each power, the switches left, and the gates open, a bit each
 (enums +play 0
 	(enum cell world)
 	(erange power 2)
-	(enum flips))
+	(enum flips open))
 ;what has come to be: a power or a switch taken, a jump, a leap begun, a weak
-;wall gone through; and the end of a try, in the hole or not
+;wall gone through, a gate opened; and the end of a try, in the hole or not
 (enums +said 0
-	(enum took jumped leapt broke)
+	(enum took jumped leapt broke opened)
 	(group ended
 		(enum won lost)))
 ;a trick: its letter in a level as text, and what it does to a state of play
@@ -74,7 +76,9 @@
 (enums +rule 0
 	(enum mark take))
 
-(defq +side_both (bit-mask +side_light +side_dark) +ways +go_flip)
+(defq +side_both (bit-mask +side_light +side_dark) +ways +go_flip
+	;how many gates a level may have, and how far up a wall's bits theirs are
+	+gates_most 3 +gate_shift 4)
 
 (defun board-item (trick cell world &optional way uses to there)
 	; (board-item trick cell world [way uses to there]) -> item
@@ -95,10 +99,17 @@
 	; (wall-at walls cell way) -> num
 	(elem-get walls (+ (* cell +ways) way)))
 
-(defun wall-stops? (walls cell way world)
-	; (wall-stops? walls cell way world) -> :t | :nil
-	;is there a wall there in that world
-	(bits? (wall-at walls cell way) world))
+(defun wall-stops? (walls cell way world &optional open)
+	; (wall-stops? walls cell way world [open]) -> :t | :nil
+	;is there a wall there in that world, the gates open, a +play_open, not
+	;counted, none if not said
+	(defq val (wall-at walls cell way))
+	(and (bits? val world) (or (not open) (= 0 (logand (>> val +gate_shift) open)))))
+
+(defun wall-gate (which)
+	; (wall-gate which) -> +side bits
+	;a gate, by its number from 0
+	(+ +side_both (<< +side_gate_a which)))
 
 (defun board-alike? (board)
 	; (board-alike? board) -> :t | :nil
@@ -115,7 +126,7 @@
 (defun board-start (board)
 	; (board-start board) -> play
 	;the state of play a level begins in
-	(nums (elem-get board +board_start) +side_light 0 0 (elem-get board +board_flips)))
+	(nums (elem-get board +board_start) +side_light 0 0 (elem-get board +board_flips) 0))
 
 (defun play-power (trick)
 	; (play-power trick) -> num
@@ -153,6 +164,14 @@
 	(elem-set play +play_flips (max 0 (dec (elem-get play +play_flips))))
 	+said_took)
 
+(defun take-key (item play &ignore)
+	; (take-key item play board) -> :nil | said
+	;its gate opened, nothing said of one that is
+	(defq was (elem-get play +play_open) open (logior was (<< 1 (elem-get item +item_way))))
+	(when (/= open was)
+		(elem-set play +play_open open)
+		+said_opened))
+
 ;every trick, a +rule each, in the order of +trick. A gap, a wind and a weak
 ;wall do nothing as they are come to: they are how the ball may go
 (defq *tricks* (list
@@ -160,7 +179,8 @@
 	(list "t" (const take-end)) (list "e" (const take-end))
 	(list "w" (const take-nothing))
 	(list "s" (const take-power)) (list "h" (const take-power))
-	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))))
+	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))
+	(list "k" (const take-key))))
 
 (defun board-on (board)
 	; (board-on board) -> (:nil | item ...)
@@ -196,8 +216,8 @@
 (defun board-text (board)
 	; (board-text board) -> str
 	;a level as text: S its start and O its hole; a wall of both worlds #,
-	;of the light alone - or |, of the dark alone = or !, a weak one ~; and a
-	;thing by the letter of its trick, *tricks*, a capital in the dark
+	;of the light alone - or |, of the dark alone = or !, a weak one ~, a
+	;gate its bit; and a thing by the letter of its trick, *tricks*, a capital in the dark
 	(enum-bind +board board w h start hole walls items)
 	(defq marks (map! (const (lambda () " ")) '() 0 (* w h)) lines (list))
 	(each (lambda (item)
@@ -211,6 +231,7 @@
 		(cond
 			((= val 0) " ")
 			((bits? val +side_weak) "~")
+			((>= val +side_gate_a) (str (>> val +gate_shift)))
 			((= val +side_both) "#")
 			((= val +side_light) (if across "-" "|"))
 			(across "=")

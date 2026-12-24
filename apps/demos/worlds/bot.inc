@@ -52,7 +52,7 @@
 			(defq turn (if (< (inc (!)) (length route)) (elem-get route (inc (!))) step))
 			(list step aim leap cell (and (nor item leap (= step +go_flip) (= turn +go_flip) (= turn step))
 				(wall-stops? (elem-get board +board_walls) cell step world)
-				(not (bits? (wall-at (elem-get board +board_walls) cell step) +side_weak))
+				(= 0 (logand (wall-at (elem-get board +board_walls) cell step) (const (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c))))
 				(< (rnd-unit) rough))))
 		route))
 
@@ -129,7 +129,9 @@
 			((find +said_lost said) (list i +said_lost))
 			((> since +bot_patience) (list i :nil))
 			;there, or sent on from it by a jump
-			((if (= step +go_flip) (get :switched this)
+			((if (= step +go_flip)
+					;what is under it there had, if it is to be
+					(and (get :switched this) (or (not (. try :due?)) (> since +bot_settled)))
 					(or (and (< (roll-far (. try :place) (if knock (bot-into to step +bot_into) to))
 								(if knock (const (- +bot_into +bot_touch)) (if (or run by) +bot_passed +bot_near)))
 							(or run (not (. try :due?))))

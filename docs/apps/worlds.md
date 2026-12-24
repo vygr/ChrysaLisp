@@ -39,6 +39,11 @@ two are the same.
 * A wall of steel, a violet seam along it, is there in both, and so is a
   cracked one.
 
+* A gate, a bar of coloured light along it, is there in both, till its key is
+  come to: a pad of the same colour, with as many teeth as the bar has parts,
+  in one of the worlds. Then it goes down, wherever it is, and stays down for
+  that try. The better the player the further off the key.
+
 * What ends a try, red, and every pad is in one world and does nothing in the
   other. A square pit is in both.
 
@@ -54,6 +59,7 @@ two are the same.
 | arrows | with them a kick, against them a crawl |
 | lightning | speed: click, and a run at a pit leaps it |
 | a weight | click, and roll through a cracked wall |
+| a key | the gate of its colour is open, in both worlds |
 | a spiral | to another cell, to the other world, or both |
 | plus, minus | from the seventh level on the switches run out: all of them again, or one less |
 

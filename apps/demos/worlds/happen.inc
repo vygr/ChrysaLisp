@@ -36,10 +36,10 @@
 ;trap, an enemy, a gap, or no way left; a gap leapt and landed past, a weak
 ;wall gone through; the other world; on what would end a try, asleep; what is knocked on, wood, steel, a weak
 ;wall; and the hole, the floor under it, the last of a stack, and a burst of
-;sparks for that
+;sparks for that; a gate opened, and one that is shut knocked on
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst))
+		wood steel weak hole floor cleared burst unlock gate))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -73,7 +73,9 @@
 	("" "" ((ping 0.3 1.5) (ping 0.3 2.25 0.12) (launch 0.3 1.0 0.28)))
 	("" "" ((thud 0.8 1.2) (thud 0.4 1.5 0.41 0.0 0.3) (thud 0.2 1.7 0.62 0.0 0.2)))
 	("" "" ((ping 0.35 1.0 0.7) (ping 0.35 1.25 0.85) (ping 0.35 1.5 1.0) (ping 0.45 2.0 1.15) (cheer 0.6 1.0 0.8 0.5 6.0)))
-	("" "" ((pop 0.3 1.6) (launch 0.25 1.6)))))
+	("" "" ((pop 0.3 1.6) (launch 0.25 1.6)))
+	("UNLOCKED" "the gate of that colour is open, wherever it is" ((step 0.7 0.6 0.0 0.42 0.6) (ping 0.3 1.2 0.05) (ping 0.3 1.8 0.18)))
+	("LOCKED" "find the key of its colour, in either world" ((ping 0.3 1.9 0.0 0.0 0.25) (thud 0.5 2.4 0.0 0.0 0.12)))))
 
 ;module
 (env-push)
@@ -123,8 +125,8 @@
 (defun happen-knock (hard side pan)
 	; (happen-knock hard side pan) -> +hap
 	;the ball knocked on a wall of such +side bits, as hard, and by which
-	;it was, wood, steel or cracked
-	(defq what (if (bits? side +side_steel) +hap_steel (if (bits? side +side_weak) +hap_weak +hap_wood)) now (pii-time))
+	;it was, wood, steel, cracked or a gate
+	(defq what (if (>= side +side_gate_a) +hap_gate (if (bits? side +side_steel) +hap_steel (if (bits? side +side_weak) +hap_weak +hap_wood))) now (pii-time))
 	(when (> (- now happen_knocked) +knock_every)
 		(setq happen_knocked now)
 		(happen-heard what pan (min +double_1 (* hard hard +double_2))))

@@ -6,7 +6,8 @@
 ; A maze with one way between any two cells is made, and its hole put at the
 ; far end of it. Locks are put along the way there, a gap or a weak wall,
 ; each with its power somewhere before it, or a wall that only a jump
-; somewhere before it goes past; then what is in one world only,
+; somewhere before it goes past, or a gate, its key somewhere before it, on a
+; big board far off; then what is in one world only,
 ; so that the way through must go from one to the other: what ends a try
 ; now in the light and now in the dark, and a wind against the run at a gap
 ; in the world its power is taken in.
@@ -26,13 +27,13 @@
 (import "./solve.inc")
 
 ;how a level of a stack is: how many cells across and down, the locks on
-;the way, how many of what ends a try are on it, how many jumps are,
+;the way, how many more of them are gates, how many of what ends a try are on it, how many jumps are,
 ;and with none no lock is one, the walls taken out, how many cut each
 ;world, 0 if the two are to be the same, the most uses of a power, the
 ;switches it has, 0 as many as wanted, the most steps its way through may
 ;be, and may the ball be stuck in it
 (enums +plan 0
-	(enum span locks deadlies jumps opened cuts uses flips way stuck))
+	(enum span locks gates deadlies jumps opened cuts uses flips way stuck))
 ;a level made: it, solved, a +solved, and how many times its shortest way
 ;switches worlds
 (enums +made 0
@@ -44,19 +45,22 @@
 	;All of a stack are as many cells across, so a hole is over the start
 	;of the next
 	*board_grades* '(
-		((7 0 1 0 1 1 1 0 12 :nil) (7 2 4 1 2 3 1 0 20 :t))
-		((9 0 2 0 1 1 1 0 15 :nil) (9 2 6 2 2 4 2 0 25 :t))
-		((11 1 3 0 2 2 1 0 19 :nil) (11 3 8 2 3 5 2 0 32 :t))
-		((13 1 4 1 2 2 1 0 23 :nil) (13 3 10 3 4 6 2 0 38 :t))
-		((15 1 5 1 3 2 1 0 27 :nil) (15 4 12 3 5 7 2 0 45 :t)))
+		((7 0 0 1 0 1 1 1 0 12 :nil) (7 2 1 4 1 2 3 1 0 22 :t))
+		((9 0 1 2 0 1 1 1 0 18 :nil) (9 1 2 6 2 2 4 2 0 28 :t))
+		((11 1 1 3 0 2 2 1 0 22 :nil) (11 2 2 8 2 3 5 2 0 36 :t))
+		((13 1 1 4 1 2 2 1 0 26 :nil) (13 2 2 10 3 4 6 2 0 43 :t))
+		((15 1 1 5 1 3 2 1 0 30 :nil) (15 2 3 12 3 5 7 2 0 50 :t)))
 	;the first level of all, of a player who has cleared none: its two
 	;worlds are the same, (board-alike?), so a switch seems to do nothing
-	*board_first* '(7 0 0 0 1 0 1 0 14 :nil)
+	*board_first* '(7 0 0 0 0 1 0 1 0 14 :nil)
 	;how many levels a stack is, the first the ball may be stuck in, whose
 	;switches run out, and how many more it has than what ends a try
 	+board_levels 10 +board_hard 6 +board_spare 1
 	;how many levels that will do are made for one, and the most made in all
-	+make_goods 6 +make_tries 600)
+	+make_goods 6 +make_tries 600
+	;the least span whose keys may be before an earlier lock than the one
+	;before their gate, and are of the furthest from it, so many to pick of
+	+make_far 11 +make_furthest 6)
 
 ;module
 (env-push)
@@ -179,7 +183,7 @@
 				(elem-set walls i (cond
 					((and (/= part -1) (= part (elem-get parts (cell-by w way cell))))
 						(+ (if (= val 0) 0 (first sides)) (if (= (elem-get other i) 0) 0 (second sides))))
-					((or (= val 0) (bits? val +side_weak)) val)
+					((or (= val 0) (bits? val +side_weak) (>= val +side_gate_a)) val)
 					((const (bit-mask +side_light +side_dark +side_steel)))))))
 		'() 0 (length walls)))
 
@@ -220,27 +224,49 @@
 	(wall-set walls w cell (make-way cell (elem-get path (inc at))) (const (bit-mask +side_light +side_dark +side_weak)))
 	(list +trick_heavy -1 -1))
 
+(defun lock-gate (at)
+	; (lock-gate at) -> lock
+	;a gate, and which it is, of those there are so far
+	(defq cell (elem-get path at) which gated)
+	(wall-set walls w cell (make-way cell (elem-get path (inc at))) (wall-gate which))
+	(setq gated (inc gated))
+	(list +trick_key -1 -1 which))
+
+(defun make-key (which part)
+	; (make-key which part)
+	;the key of a gate, in one world or the other, somewhere before it: where
+	;the way to it comes last, or, on a big board, anywhere before that and
+	;one of those furthest from it
+	(defq gate (some! (# (if (= (wall-at walls %0 +go_north) (wall-gate which)) %0 (if (= (wall-at walls %0 +go_west) (wall-gate which)) %0))) (list order))
+		from (if (>= w +make_far) (make-pick (inc part)) part)
+		off (# (+ (abs (- (% %0 w) (% gate w))) (abs (- (/ %0 w) (/ gate w)))))
+		cells_in (make-free (filter (# (= (elem-get parts %0) from)) order)))
+	(if (>= w +make_far) (setq cells_in (sort cells_in (# (- (off %1) (off %0)))) cells_in (slice cells_in 0 (min +make_furthest (length cells_in)))))
+	(if (defq cell (make-one cells_in))
+		(make-item +trick_key cell (if (= (make-pick 4) 0) +side_light +side_dark) which)))
+
 ;the locks there are, each (lock at) -> :nil | (trick run way): one put across
 ;the way through near the cell so far along it, the trick that goes past it,
 ;and the cell and the way of the run it needs, -1 none; :nil if it does not
 ;fit there. The first that does is the one
 (defq *make_locks* (list (const lock-jump) (const lock-gap) (const lock-weak)))
 
-(defun make-lock (at)
-	; (make-lock at) -> lock
-	(some (# (apply %0 (list at))) *make_locks*))
+(defun make-lock (at left)
+	; (make-lock at left) -> lock
+	;a gate, as likely as there are of them to come, or another
+	(if (< (make-pick left) (- gates gated)) (lock-gate at) (some (# (apply %0 (list at))) *make_locks*)))
 
 (defun make-winds ()
 	; (make-winds)
 	;the way each wind blows opened in its own world, for one into a wall
 	;sends the ball back the other way: a wind into the box's edge, or steel
-	;or a weak wall, is taken away. So is one to a cell that ends a try in
+	;or a weak wall or a gate, is taken away. So is one to a cell that ends a try in
 	;that world, no way to be sent with no say in it
 	(setq items (filter (lambda ((trick cell world way &ignore))
 			(or (/= trick +trick_wind)
 				(when (find way (make-ways cell))
 					(defq val (wall-at walls cell way) to (cell-by w way cell))
-					(unless (or (bits? val +side_steel) (bits? val +side_weak)
+					(unless (or (> val +side_both)
 							(some (lambda ((trick cell there &ignore)) (and (= cell to) (<= +trick_gap trick +trick_deadly_last) (bits? there world))) items))
 						(wall-set walls w cell way (logand val (logxor +side_both world)))
 						:t))))
@@ -249,18 +275,18 @@
 (defun board-try (plan rnd start)
 	; (board-try plan rnd start) -> board
 	;a likely level, of a +plan and a seed, from that cell
-	(bind '(w locks deadlies jumps opened cuts uses switches way &ignore) plan)
-	(defq h w cells (* w h) walls (make-all +side_both) been (fill (cap cells (nums)) cells 0)
+	(bind '(w locks gates deadlies jumps opened cuts uses switches way &ignore) plan)
+	(defq h w cells (* w h) gated 0 locks (+ locks gates) walls (make-all +side_both) been (fill (cap cells (nums)) cells 0)
 		items (list) taken (fill (cap cells (nums)) cells 0) path (list))
 	(make-maze walls start (const (lambda (&ignore) :t)))
 	(bind '(order before) (make-flood start '()))
 	;the hole, one of those furthest across the board from the start that are
 	;no longer a way off than will do, the switches and what is gone round
-	;to come, and the way to it
+	;to come, nor too near for its locks, and the way to it
 	(defq deep (fill (cap cells (nums)) cells 0) most (/ (* way 3) 4)
 		apart (# (+ (abs (- (% %0 w) (% start w))) (abs (- (/ %0 w) (/ start w))))))
 	(each (# (if (/= %0 start) (elem-set deep %0 (inc (elem-get deep (elem-get before %0)))))) order)
-	(defq near (sort (filter (# (<= 1 (elem-get deep %0) most)) order) (# (- (apart %1) (apart %0))))
+	(defq near (sort (filter (# (< locks (elem-get deep %0) most)) order) (# (- (apart %1) (apart %0))))
 		hole (elem-get near (make-pick (min 4 (length near)))) cell hole)
 	(while (/= cell start)
 		(push path cell)
@@ -270,7 +296,7 @@
 	(elem-set taken start 1)
 	(elem-set taken hole 1)
 	;the locks, evenly along the way, and the powers they need
-	(defq locked (map! (lambda () (make-lock (/ (* (inc (!)) (length path)) (inc locks)))) '() 0 locks)
+	(defq locked (map! (lambda () (make-lock (/ (* (inc (!)) (dec (length path))) (inc locks)) (- locks (!)))) '() 0 locks)
 		gaps (map (# (elem-get %0 +item_cell)) (filter (# (= (elem-get %0 +item_trick) +trick_gap)) items))
 		;which part of the maze each cell is in, how many locks are before
 		;it, a gap in none, and how many parts there are
@@ -280,11 +306,12 @@
 				(each (# (elem-set parts %0 count_parts)) (first (make-flood from gaps)))
 				(++ count_parts)))
 		path)
-	(each (lambda ((want run run_way))
+	(each (lambda ((want run run_way &optional which))
 			(defq k (!) cells_in (make-free (filter (# (and (/= run %0) (= (elem-get parts %0) k))) order))
 				ends_in (filter (# (= (length (make-open %0)) 1)) cells_in)
 				world (if (= (make-pick 4) 0) +side_light +side_dark))
-			(when (defq cell (ifn (make-one ends_in) (make-one cells_in)))
+			(if which (make-key which k))
+			(when (and (not which) (defq cell (ifn (make-one ends_in) (make-one cells_in))))
 				(if (= want +trick_jump)
 					;into the next part, in either world
 					(when (defq to (make-one (make-free (filter (# (= (elem-get parts %0) (inc k))) order))))

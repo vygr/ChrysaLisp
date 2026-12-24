@@ -367,6 +367,7 @@
 	;what came to be as the ball rolled: a jump shown, a try lost, a level won
 	(defq try (try-of level) on (elem-get (elem-get level +level_on) (. try :cell)) trick (if on (first on)))
 	(if (find +said_broke said) (happened +hap_broke))
+	(if (find +said_opened said) (happened +hap_unlock))
 	(cond
 		((find +said_won said)
 			(happened +hap_hole)

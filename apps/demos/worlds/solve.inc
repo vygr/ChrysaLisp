@@ -9,7 +9,8 @@
 ;
 ; A state is the cell the ball is on, the world the player is in, the uses
 ; left of each power, the switches left, and the way it is going if a gap
-; is next that way, as a gap is taken only at a run. Nothing else is needed,
+; is next that way, as a gap is taken only at a run, and the gates open.
+; Nothing else is needed,
 ; as what is taken is there to be taken again. A step rolls to the next
 ; cell, leaps a gap, or switches worlds; and a use may be wasted anywhere,
 ; which no way through needs, but leaves a state that must have one too.
@@ -53,19 +54,19 @@
 	; (solve-state play way) -> num
 	;the number of a state, the way it goes kept only if a gap is next
 	(defq cell (first play) n (+ (* cell +solve_worlds) (if (= (second play) +side_dark) 1 0)))
-	(and (/= way +go_flip) (or (wall-stops? walls cell way (second play)) (not (solve-gap (cell-by w way cell))))
+	(and (/= way +go_flip) (or (wall-stops? walls cell way (second play) (elem-get play +play_open)) (not (solve-gap (cell-by w way cell))))
 		(setq way +go_flip))
 	(each! (# (setq n (+ (* n held) %0))) (list play) +play_power +play_flips)
-	(+ (* (+ (* n +solve_ways) way) most) (elem-get play +play_flips)))
+	(+ (* (+ (* (+ (* n +solve_ways) way) most) (elem-get play +play_flips)) opens) (elem-get play +play_open)))
 
 (defun solve-play (state)
 	; (solve-play state) -> (play way)
 	;the state of play of a number, and the way the ball goes
-	(defq play (cap +play_size (nums)) flips (% state most) n (/ state most) way (% n +solve_ways) n (/ n +solve_ways) powers (nums))
+	(defq play (cap +play_size (nums)) open (% state opens) state (/ state opens) flips (% state most) n (/ state most) way (% n +solve_ways) n (/ n +solve_ways) powers (nums))
 	(times (const (- +play_flips +play_power)) (push powers (% n held)) (setq n (/ n held)))
 	(push play (/ n +solve_worlds) (if (= (% n +solve_worlds) 0) +side_light +side_dark))
 	(reach (# (push play %0)) powers)
-	(list (push play flips) way))
+	(list (push play flips open) way))
 
 (defun solve-arrive (play way)
 	; (solve-arrive play way) -> :nil | num
@@ -95,14 +96,14 @@
 (defun solve-roll (play going way)
 	; (solve-roll play going way) -> :nil | num
 	;the state after a step that way, going the way it was, :nil if it can't
-	(defq cell (first play) stops (wall-stops? walls cell way (second play)) weak (and stops (bits? (wall-at walls cell way) +side_weak)))
+	(defq cell (first play) open (elem-get play +play_open) stops (wall-stops? walls cell way (second play) open) weak (and stops (bits? (wall-at walls cell way) +side_weak)))
 	(unless (and stops (nand weak (> (elem-get play (play-power +trick_heavy)) 0)))
 		(if weak (setq play (solve-spend play (play-power +trick_heavy))))
 		(defq to (cell-by w way cell))
 		(cond
 			((not (solve-gap to)) (solve-to-cell play to way))
 			;over a gap, at a run with no wind against it, to the cell past it
-			((and (= going way) (not (solve-blown cell way (second play))) (> (elem-get play (play-power +trick_speed)) 0) (not (wall-stops? walls to way (second play))))
+			((and (= going way) (not (solve-blown cell way (second play))) (> (elem-get play (play-power +trick_speed)) 0) (not (wall-stops? walls to way (second play) open)))
 				(solve-to-cell (solve-spend play (play-power +trick_speed)) (cell-by w way to) way)))))
 
 (defun solve-flip (play going)
@@ -162,14 +163,16 @@
 	(setd seek 0)
 	(defq cells (* w h) on (board-on board)
 		;one more than the most switches there can be, and uses of a power
-		most (inc (elem-get board +board_flips)) held 1)
+		most (inc (elem-get board +board_flips)) held 1
+		;how many ways the gates may be, each open or not
+		opens (<< 1 (reduce (# (if (= (first %1) +trick_key) (max %0 (inc (elem-get %1 +item_way))) %0)) items 0)))
 	(if (bits? seek +seek_dodge)
 		(setq on (map (# (and %0 (/= (first %0) +trick_enemy) %0)) on)))
 	(each! (# (setq held (max held (inc %0)))) (list play) +play_power +play_flips)
 	(each (# (setq held (max held (inc (elem-get %0 +item_uses))))) items)
 	(defq ;how many states there may be, and of each the one it was first
 		;come to from, and by which step, -1 not come to
-		all (reduce! (lambda (n &ignore) (* n held)) (list play) (* cells +solve_worlds +solve_ways most) +play_power +play_flips)
+		all (reduce! (lambda (n &ignore) (* n held)) (list play) (* cells +solve_worlds +solve_ways most opens) +play_power +play_flips)
 		came (fill (cap all (nums)) all -1) by (fill (cap all (nums)) all -1)
 		;the states in the order come to, each step from one to another, and
 		;those that end in the hole

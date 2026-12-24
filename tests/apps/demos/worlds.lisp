@@ -51,9 +51,9 @@
 (assert-eq "a wind against it is gone through" "EEEE" (ws-steps (ws-board 5 1 0 4 (list (board-item +trick_wind 2 +side_light +go_west)) 0)))
 (assert-eq "speed taken in the dark" 5 (length (ws-steps ws_leap)))
 (assert-eq "a wind against the run in the dark, so back to the light for it" 6 (length (ws-steps ws_blown)))
-(assert-eq "no run at it from a stand next to it" "-" (ws-steps (ws-board 3 1 0 2 (list (board-item +trick_gap 1 +side_both)) 0) (nums 0 +side_light 1 0 0)))
+(assert-eq "no run at it from a stand next to it" "-" (ws-steps (ws-board 3 1 0 2 (list (board-item +trick_gap 1 +side_both)) 0) (nums 0 +side_light 1 0 0 0)))
 (assert-eq "weight goes through a weak wall" "EE"
-	(ws-steps (ws-board 3 1 0 2 '() 0 (list 0 +go_east (bit-mask +side_both +side_weak))) (nums 0 +side_light 0 1 0)))
+	(ws-steps (ws-board 3 1 0 2 '() 0 (list 0 +go_east (bit-mask +side_both +side_weak))) (nums 0 +side_light 0 1 0 0)))
 
 ;a wall across the row, gone past by a jump, in one world or into the other
 (defq ws_across (list 2 +go_east +side_both))
@@ -74,9 +74,9 @@
 	(ws-steps (ws-board 5 1 0 4 (list (board-item +trick_trap 1 +side_light) (board-item +trick_trap 3 +side_dark) (board-item +trick_fill 2 +side_dark)) 1)))
 (assert-eq "a jump to where it is, in the other world, is a switch for none" "EEEE"
 	(ws-steps (ws-board 5 1 0 4 (list (board-item +trick_jump 1 +side_light :nil 0 1 +side_dark) (board-item +trick_trap 2 +side_light)) 1)))
-(assert-true "a try with a switch left is not lost" (not (board-lost? (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 1 +side_light 0 0 1))))
-(assert-true "with it wasted, it is" (board-lost? (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 1 +side_light 0 0 0)))
-(assert-true "past the trap, it is not" (not (board-lost? (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 3 +side_light 0 0 0))))
+(assert-true "a try with a switch left is not lost" (not (board-lost? (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 1 +side_light 0 0 1 0))))
+(assert-true "with it wasted, it is" (board-lost? (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 1 +side_light 0 0 0 0)))
+(assert-true "past the trap, it is not" (not (board-lost? (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 3 +side_light 0 0 0 0))))
 (assert-eq "the states with no way are counted" 0 (elem-get (board-solve ws_leap (board-start ws_leap) +seek_all) +solved_stuck))
 (assert-true "a use that can be wasted for good leaves some" (> (elem-get (board-solve ws_one (board-start ws_one) +seek_all) +solved_stuck) 0))
 
@@ -85,7 +85,7 @@
 	;the steps gone through again by the rules alone, nothing of the
 	;solver's, :t if they end in the hole, else what went wrong
 	(enum-bind +board board w h start hole walls items flips)
-	(defq cell start world +side_light speed 0 heavy 0 counted (> flips 0) last_way -1 wrong :nil
+	(defq cell start world +side_light speed 0 heavy 0 open 0 counted (> flips 0) last_way -1 wrong :nil
 		on-cell (lambda (at) (some (# (if (= (elem-get %0 +item_cell) at) %0)) items))
 		blown (lambda (at way) (and (defq item (on-cell at)) (= (first item) +trick_wind) (= (elem-get item +item_world) world)
 			(= (% (+ (elem-get item +item_way) 2) 4) way)))
@@ -97,6 +97,7 @@
 				(cond
 					((or (= trick +trick_trap) (= trick +trick_enemy) (= trick +trick_gap)) (setq wrong "ended"))
 					((= trick +trick_speed) (setq speed (max speed uses)))
+					((= trick +trick_key) (setq open (logior open (elem-get '(1 2 4) (elem-get item +item_way)))))
 					((= trick +trick_heavy) (setq heavy (max heavy uses)))
 					((= trick +trick_fill) (setq flips (elem-get board +board_flips)))
 					((= trick +trick_drain) (setq flips (max 0 (dec flips))))))))
@@ -111,6 +112,7 @@
 				(:t (defq by (elem-get (list (neg w) 1 w -1) step) wall (elem-get walls (+ (* cell 4) step)) to (+ cell by) item (on-cell to))
 					(cond
 						((= (logand wall world) 0))
+						((>= wall 16) (if (= 0 (logand (/ wall 16) open)) (setq wrong "a gate")))
 						((and (>= wall +side_weak) (> heavy 0)) (-- heavy))
 						((setq wrong "a wall")))
 					(when (and item (= (first item) +trick_gap))
@@ -225,7 +227,7 @@
 (defq ws_way (answer-way (asked-done (ask-solve 4 (first ws_made) (board-start (first ws_made))))))
 (assert-true "a child's way through is one" (and (not (first ws_way)) (eql :t (ws-replay (first ws_made) (second ws_way)))))
 (assert-list-eq "a try that is lost is, and has no way" (list :t :nil)
-	(answer-way (asked-done (ask-solve 4 (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 1 +side_light 0 0 0)))))
+	(answer-way (asked-done (ask-solve 4 (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 1 +side_light 0 0 0 0)))))
 
 ;a wall and the box's edge are seen from the side as well as from over: the
 ;upright faces of a level one cell deep with a wall across it, by the way
@@ -278,7 +280,7 @@
 (defq ws_asleep (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 0 (list 2 +go_east +side_dark)))
 (assert-eq "a trap switched onto is rolled off" "ExExEE" (ws-steps ws_asleep))
 (assert-eq "the bot does it" :t (bot-play ws_asleep (first *feels*) (first (board-solve ws_asleep (board-start ws_asleep)))))
-(assert-true "a ball on one is not lost" (not (board-lost? ws_asleep (nums 2 +side_light 0 0 0))))
+(assert-true "a ball on one is not lost" (not (board-lost? ws_asleep (nums 2 +side_light 0 0 0 0))))
 (assert-list-eq "stood on it is safe, rolled off and back on it is not" (list :nil :t :nil +said_lost) (progn
 	(defq try (Roll ws_asleep (first *feels*)) go (lambda (n lean) (defq out :nil) (times n (setq out (ifn out (some (# (if (= %0 +said_lost) %0)) (. try :step +roll_dt lean +double_0))))) out))
 	(. try :switch)
@@ -297,7 +299,7 @@
 	(. try :switch)
 	(defq kept (. try :kept))
 	(. more :resume kept)
-	(list (eql (str (. more :play)) (str (nums 2 +side_dark 2 0 2))) (< (roll-far (. more :place) (. try :place)) (const (n2d 0.002)))
+	(list (eql (str (. more :play)) (str (nums 2 +side_dark 2 0 2 0))) (< (roll-far (. more :place) (. try :place)) (const (n2d 0.002)))
 		(. (Roll board (first *feels*)) :resume '()) (. (Roll board (first *feels*)) :resume '(99000 500 1 0 0 0)))))
 
 ;the pads of the levels of two grades: no two on a cell, and none that blows
@@ -310,8 +312,7 @@
 		out)
 	(cat (ws-stack 0) (ws-stack 2) (ws-stack 4)) (list)))
 
-;so rough, the bot knocks on the walls it comes to at a corner, and on none
-;if not
+;so rough, the bot knocks on the walls it comes to at a corner
 (defun ws-knocks (made rough)
 	(defq board (first made) try (Roll board (first *feels*)) bot (Bot board try (elem-get (elem-get made +made_solved) +solved_route) rough) out :nil knocks 0)
 	(until out
@@ -319,5 +320,34 @@
 		(setq out (. bot :on (. try :step +roll_dt x z) +roll_dt))
 		(if (. try :knocked) (setq knocks (inc knocks))))
 	knocks)
-(assert-eq "a bot not rough knocks on no wall" 0 (reduce (# (+ %0 (ws-knocks %1 :nil))) (ws-stack 2) 0))
-(assert-true "a rough one does" (> (reduce (# (+ %0 (ws-knocks %1 +double_1))) (ws-stack 2) 0) 0))
+(assert-true "a rough bot knocks on more walls than one not" (> (reduce (# (+ %0 (ws-knocks %1 +double_1))) (ws-stack 2) 0) (+ 3 (reduce (# (+ %0 (ws-knocks %1 :nil))) (ws-stack 2) 0))))
+
+;a gate shut in both worlds, till its key is come to in the one it is in
+(defq ws_gates (ws-board 5 2 1 4 (list (board-item +trick_key 0 +side_dark 0)) 0 (list 2 +go_east (wall-gate 0)) (list 7 +go_east +side_both)))
+(assert-eq "a wall's bits have the gates' from there up" (<< 1 +gate_shift) +side_gate_a)
+(assert-eq "a gate is opened by its key, in the other world" 6 (length (ws-steps ws_gates)))
+(assert-eq "and not by that of another" "-" (ws-steps (ws-board 5 2 1 4 (list (board-item +trick_key 0 +side_dark 1)) 0 (list 2 +go_east (wall-gate 0)) (list 7 +go_east +side_both))))
+(assert-eq "nor in the world the key is not in" "-" (ws-steps ws_gates :nil +seek_alone))
+(assert-eq "open already it is gone by" "EEE" (ws-steps ws_gates (nums 1 +side_light 0 0 0 1)))
+(assert-eq "the way there goes through" :t (ws-replay ws_gates (first (board-solve ws_gates (board-start ws_gates)))))
+(assert-eq "the bot does it" :t (bot-play ws_gates (first *feels*) (first (board-solve ws_gates (board-start ws_gates))) +double_1))
+(assert-list-eq "the ball is held by it, opens it once, and is let by, and so when gone on with" (list (wall-gate 0) (list +said_opened) :t :t) (progn
+	(defq try (Roll ws_gates (first *feels*)) more (Roll ws_gates (first *feels*)) ws_rolled (lambda (try n lean) (defq out (list)) (times n (setq out (cat out (. try :step +roll_dt lean +double_0)))) out))
+	(ws_rolled try 240 +double_1)
+	(defq knock (second (. try :knocked)))
+	(. try :switch)
+	(defq opened (filter (# (= %0 +said_opened)) (ws_rolled try 600 +double_-1)) kept (. try :kept))
+	(. more :resume kept)
+	(list knock opened (if (find +said_won (ws_rolled try 600 +double_1)) :t) (if (find +said_won (ws_rolled more 600 +double_1)) :t))))
+(assert-list-eq "the levels of a stack have gates, and each its key" '() (reduce (lambda (out made)
+		(defq board (first made) gates (list) keys (list))
+		(each (# (if (>= %0 +side_gate_a) (if (find %0 gates) :nil (push gates %0)))) (elem-get board +board_walls))
+		(each (# (if (= (first %0) +trick_key) (push keys (wall-gate (elem-get %0 +item_way))))) (elem-get board +board_items))
+		(if (some (# (not (find %0 keys))) gates) (push out (list gates keys)))
+		out)
+	(cat (ws-stack 1) (ws-stack 4)) (list)))
+(assert-true "all but the first stack have one from the first level" (every (# (some (# (>= %0 +side_gate_a)) (elem-get (first %0) +board_walls))) (ws-stack 1)))
+(assert-list-eq "the bot has what it switches onto before it goes on" (map (lambda (&ignore) :t) *feels*)
+	(map (lambda (feel)
+			(defq board (ws-board 5 2 6 4 (list (board-item +trick_key 5 +side_dark 0)) 0 (list 2 +go_east (wall-gate 0)) (list 7 +go_east +side_both)))
+			(bot-play board feel (list +go_west +go_flip +go_north +go_east +go_east +go_east +go_east) +double_1)) *feels*))

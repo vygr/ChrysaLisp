@@ -63,7 +63,9 @@
 	;more than a tilt does in a step, or a wall it rolls along
 	+roll_knock (n2d 0.12)
 	;what a place is kept in, parts of a cell
-	+roll_kept (n2d 1000))
+	+roll_kept (n2d 1000)
+	;how long a gate takes to go down, seconds
+	+roll_sink (n2d 0.7))
 
 (defun roll-at (w cell)
 	; (roll-at w cell) -> doubles
@@ -106,8 +108,9 @@
 	(enum-bind +board board w h start walls)
 	(enum-bind +feel feel pull drag)
 	(defq physics (Physics (doubles +double_0 +double_0 +double_0) +double_1) place (roll-at w start) vel (doubles +double_0 +double_0 +double_0)
-		weaks (list))
-	;every wall the once, a weak one a group of its own, to be taken away
+		weaks (list) gates (list))
+	;every wall the once, a weak one and a gate a group of its own, to be
+	;taken away
 	(each! (lambda ()
 			(defq cell (!))
 			(each (lambda (way)
@@ -117,10 +120,16 @@
 						((bits? val +side_weak)
 							(push weaks (list cell way (roll-edge w cell way) :nil))
 							(roll-fix physics w cell way (+ (* cell +ways) way) val))
+						((>= val +side_gate_a)
+							(push gates (list cell way (roll-edge w cell way) (>> val +gate_shift) :nil))
+							(roll-fix physics w cell way (+ (* cell +ways) way) val))
 						((roll-fix physics w cell way :walls val))))
 				(cat (list +go_north +go_west) (if (= (% (inc cell) w) 0) (list +go_east) '()) (if (>= cell (* w (dec h))) (list +go_south) '()))))
 		'() 0 (* w h))
-	(def this :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks :play (board-start board) :pull pull :drag drag :top (/ pull drag)
+	(def this :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
+		;each gate: its cell, its way, where it is, its bit of +play_open, and how
+		;far down it has gone, 0 to 1, :nil if it is shut
+		:gates gates :play (board-start board) :pull pull :drag drag :top (/ pull drag)
 		;the powers running, seconds left of each, and how long till a switch
 		:fast +double_0 :heavy +double_0 :rest +double_0
 		;the cell whose thing has been had, till the ball is off it, is it
@@ -210,6 +219,7 @@
 				(defq cell (. this :cell) play (cat (nums cell) (reduce! (const push) (list kept) (nums) 2 -1)))
 				(set this :play play :had cell :spared (if (play-spared? (get :on this) play) cell -1))
 				(. this :meet)
+				(. this :unlock +double_1)
 				:t)))
 
 	(defmethod :use (trick)
@@ -244,6 +254,18 @@
 		;is the ball on what is asleep
 		(/= (get :spared this) -1))
 
+	(defmethod :unlock (down)
+		; (. roll :unlock down)
+		;the gates that are open in its state of play and were not let by,
+		;so far down as they begin
+		(defq open (elem-get (get :play this) +play_open))
+		(each (lambda (gate)
+				(bind '(cell way & bit was) gate)
+				(when (and (not was) (/= 0 (logand bit open)))
+					(. (get :physics this) :unfix (+ (* cell +ways) way))
+					(elem-set gate 4 down)))
+			(get :gates this)))
+
 	(defmethod :meet ()
 		; (. roll :meet)
 		;the ball stopped by the walls of the world it is in, no others
@@ -255,6 +277,7 @@
 		;where a jump has sent it
 		(defq play (elem-set (get :play this) +play_cell cell) said (play-come (get :board this) (get :on this) play))
 		(set this :had cell)
+		(. this :unlock +double_0)
 		(when (eql said +said_jumped)
 			(defq to (first play) at (roll-at (first (get :board this)) to) place (get :place this) vel (get :vel this))
 			(elem-set place 0 (first at))
@@ -341,6 +364,7 @@
 		(elem-set place 1 +ball_radius)
 		(elem-set (get :vel this) 1 +double_0)
 		(. this :hit was)
+		(each (# (if (defq down (elem-get %0 4)) (elem-set %0 4 (min +double_1 (+ down (/ dt +roll_sink)))))) (get :gates this))
 		(if (defq one (. this :weak)) (push said one))
 		(if (defq one (. this :over)) (push said one))
 		(defq cell (. this :cell) far (roll-far place (roll-at w cell)) item (elem-get (get :on this) cell) had (get :had this))
