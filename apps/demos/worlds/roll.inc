@@ -114,9 +114,10 @@
 	(defq x (- (first a) (first b)) z (- (third a) (third b)))
 	(sqrt (+ (* x x) (* z z))))
 
-(defclass Roll (board feel &optional helped) :nil
-	; (Roll board feel [helped]) -> roll
-	;a try at a level, its ball at its start, helped the cells whose help was
+(defclass Roll (board feel &optional helped world) :nil
+	; (Roll board feel [helped world]) -> roll
+	;a try at a level, its ball at its start, in the world it is to begin in
+	;if not said which, helped the cells whose help was
 	;had by a try before it, each to be had the once
 	(enum-bind +board board w h start walls)
 	(enum-bind +feel feel pull drag)
@@ -142,7 +143,7 @@
 	(def this :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
 		;each gate: its cell, its way, where it is, its bit of +play_open, and how
 		;far down it has gone, 0 to 1, :nil if it is shut
-		:gates gates :play (board-start board) :pull pull :drag drag :top (/ pull drag)
+		:gates gates :play (board-start board world) :pull pull :drag drag :top (/ pull drag)
 		;the powers running, seconds left of speed, the weight 0 or not, and how long till a switch
 		:fast +double_0 :heavy +double_0 :rest +double_0
 		;the cell whose thing has been had, till the ball is off it, is it
@@ -159,7 +160,7 @@
 		;the hardest knock since it was last asked, (:knocked), and is it in
 		;a wind
 		:knock :nil :blown :nil
-		:ball (. physics :add :ball place (list :sphere +ball_radius) :type +type_ball :mask (roll-meets +side_light) :vel vel :bounce +roll_bounce :drag drag))
+		:ball (. physics :add :ball place (list :sphere +ball_radius) :type +type_ball :mask (roll-meets (ifn world (elem-get board +board_world))) :vel vel :bounce +roll_bounce :drag drag))
 
 	(defmethod :place () (get :place this))
 	(defmethod :vel () (get :vel this))

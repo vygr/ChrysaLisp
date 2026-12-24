@@ -15,7 +15,7 @@
 				(list (list (= y 0) +go_north) (list (= x (dec w)) +go_east) (list (= y (dec h)) +go_south) (list (= x 0) +go_west))))
 		'() 0 (* w h))
 	(each (lambda ((cell way val)) (wall-set all w cell way val)) walls)
-	(list w h start hole all items flips))
+	(list w h start hole all items flips +side_light))
 
 ;the stacks made so far, by grade: each is made the once
 (defq ws_stacks (map (const (lambda (&ignore) :nil)) *board_grades*))
@@ -85,7 +85,7 @@
 	;the steps gone through again by the rules alone, nothing of the
 	;solver's, :t if they end in the hole, else what went wrong
 	(enum-bind +board board w h start hole walls items flips)
-	(defq cell start world +side_light speed 0 heavy 0 open 0 counted (> flips 0) last_way -1 wrong :nil
+	(defq cell start world (elem-get board +board_world) speed 0 heavy 0 open 0 counted (> flips 0) last_way -1 wrong :nil
 		on-cell (lambda (at) (some (# (if (= (elem-get %0 +item_cell) at) %0)) items))
 		blown (lambda (at way) (and (defq item (on-cell at)) (= (first item) +trick_wind) (= (elem-get item +item_world) world)
 			(= (% (+ (elem-get item +item_way) 2) 4) way)))
@@ -140,6 +140,10 @@
 		(assert-true (cat name ", no short way to a hole") (every (# (>= (route-rolls (first (second %0))) (make-least (board-plan grade (!))))) stack))
 		(assert-true (cat name ", each way over as much of its board as is asked")
 			(every (# (>= (route-cover (first %0) (first (second %0))) (elem-get (board-plan grade (!)) +plan_cover))) stack))
+		(assert-true (cat name ", a way from the other world too")
+			(every (# (first (board-solve (first %0) (board-start (first %0) (logxor (elem-get (first %0) +board_world) +side_both))))) stack))
+		(assert-list-eq (cat name ", each begun in the world the way before it ends in")
+			(cat (list +side_light) (map! (const made-ends) (list stack) 0 -2)) (map (# (elem-get (first %0) +board_world)) stack))
 		(assert-true (cat name ", nowhere stuck where none may be")
 			(every (# (or (elem-get (board-plan grade (!)) +plan_stuck) (= 0 (elem-get (elem-get %0 +made_solved) +solved_stuck)))) stack))
 		(assert-true (cat name ", all of a size, each start the hole before")
@@ -233,7 +237,7 @@
 (assert-true "and another name another" (nql (str (first (board-stack "worlds"))) (str (first (ws-stack 0)))))
 
 ;what a child is asked for, and its answers, as strings
-(defq ws_stack (ws-stack 1) ws_made (elem-get ws_stack 6) ws_level (asked-done (ask-level 3 "first light" 1 6 (elem-get (first ws_made) +board_start))))
+(defq ws_stack (ws-stack 1) ws_made (elem-get ws_stack 6) ws_level (asked-done (ask-level 3 "first light" 1 6 (elem-get (first ws_made) +board_start) (elem-get (first ws_made) +board_world))))
 (assert-list-eq "an answer has the number of what was asked for" (list +want_level 3) (list (getf ws_level +answer_want) (getf ws_level +answer_num)))
 (defun ws-flat (made)
 	; (ws-flat made) -> str
@@ -241,7 +245,7 @@
 	(bind '(board (route &rest solved) switched) made)
 	(str (map (# (if (num? %0) %0 (map (# (if (num? %0) %0 (map (const identity) %0))) %0))) board) (map (const identity) route) solved switched))
 (assert-eq "a level a child makes is that of the stack" (ws-flat ws_made) (ws-flat (second (answer-level ws_level))))
-(assert-eq "and so is its first, asked for with no start" (ws-flat (first ws_stack)) (ws-flat (second (answer-level (asked-done (ask-level 3 "first light" 1 0 -1))))))
+(assert-eq "and so is its first, asked for with no start" (ws-flat (first ws_stack)) (ws-flat (second (answer-level (asked-done (ask-level 3 "first light" 1 0 -1 +side_light))))))
 (defq ws_way (answer-way (asked-done (ask-solve 4 (first ws_made) (board-start (first ws_made))))))
 (assert-true "a child's way through is one" (and (not (first ws_way)) (eql :t (ws-replay (first ws_made) (second ws_way)))))
 (assert-list-eq "a try that is lost is, and has no way" (list :t :nil)

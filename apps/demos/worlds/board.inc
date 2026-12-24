@@ -57,9 +57,10 @@
 	(enum trick cell world way uses to there))
 ;a level: how many cells across and down, the cells it starts at and its
 ;hole, its walls, a cell's four, its ways, one after another, each 0 or its
-;+side bits, its things, and how many switches it has, 0 as many as wanted
+;+side bits, its things, how many switches it has, 0 as many as wanted, and
+;the world it begins in
 (enums +board 0
-	(enum w h start hole walls items flips))
+	(enum w h start hole walls items flips world))
 ;a state of play: the cell the ball is on, the world the player is in, the
 ;uses left of each power, the switches left, and the gates open, a bit each
 (enums +play 0
@@ -125,10 +126,11 @@
 	(elem-set walls (+ (* cell +ways) way) val)
 	(elem-set walls (+ (* (cell-by w way cell) +ways) (way-back way)) val))
 
-(defun board-start (board)
-	; (board-start board) -> play
-	;the state of play a level begins in
-	(nums (elem-get board +board_start) +side_light 0 0 (elem-get board +board_flips) 0))
+(defun board-start (board &optional world)
+	; (board-start board [world]) -> play
+	;the state of play a level begins in, in the world it is to, or in that
+	;its ball dropped to it in
+	(nums (elem-get board +board_start) (ifn world (elem-get board +board_world)) 0 0 (elem-get board +board_flips) 0))
 
 (defun play-power (trick)
 	; (play-power trick) -> num

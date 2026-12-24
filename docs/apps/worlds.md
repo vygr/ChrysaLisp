@@ -2,7 +2,8 @@
 
 `Worlds`, in the demos, is a ball in a wooden box. Tilt the box, roll the
 ball through the maze to the hole, and drop to the next level. A stack is ten
-levels. As the ball falls the next level is seen, all of it, then all of its
+levels. The hole is in both worlds, and the ball comes to the next level in the one
+it went down in. As it falls that level is seen, all of it, then all of its
 other world, and then the view goes back to the ball.
 
 For a new player, experience 0, the first level is a wooden box and no more.
@@ -116,6 +117,10 @@ second one within the same parts of it, the locks, the pads, and then cuts in
 each world till neither will do alone. Of the first few that will do, the one
 that switches the most is taken, no longer a way than its grade allows,
 `+plan_way`. `*board_grades*` is a line of numbers for each grade.
+
+A stack is made to be gone down in one go: each level begins at the cell, and in
+the world, that the way through the one before ends at. A player may come down
+in the other, so there is a way from that as well.
 
 The solver goes breadth first over the cell, the world, the powers and the
 switches left, and which way the ball runs if a pit is next. The same is asked
