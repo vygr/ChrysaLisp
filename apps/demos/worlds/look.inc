@@ -93,7 +93,7 @@
 	;the colours of what is on a level, by its +trick, the first where the
 	;ball began, and of its jumps
 	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
-		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (100 45 85)))
+		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85)))
 	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(20 85 100) (100 85 35) (85 40 100) (35 100 70) (100 60 85) (60 65 100)))
 	;the gates', by their number, a key as its gate; the sign a gate is drawn

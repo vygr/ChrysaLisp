@@ -92,13 +92,6 @@
 			;arms winding in
 			(defq a (+ (atan2 (:y p) (:x p)) (* 7.0 r) (* seconds 3.0)))
 			(setq out (* (ease -0.1 0.5 (cos (* 3.0 a))) (- 1.0 (ease 0.7 0.85 r)))))
-		((> sign (- sign_magnet 0.5))
-			;a horseshoe, its ends up and paler, and what it draws coming in
-			;between them
-			(defq q (- p (vec2 0.0 0.12)) x (abs (:x q)) far (if (> (:y q) 0.0) (length q) x)
-				shoe (ink (max (- (abs (- far 0.36)) 0.13) (- -0.62 (:y q)))) tip (ease -0.4 -0.36 (:y q))
-				come (ink (- (abs (- (length (- p (vec2 0.0 0.12))) (- 0.95 (* 0.6 (fract (* 0.7 seconds)))))) 0.03)))
-			(setq out (max (* shoe (mix 1.0 0.6 tip)) (* 0.7 come (- 1.0 (ease -0.6 -0.45 (:y p)))))))
 		((> sign (- sign_help 0.5))
 			;a glass to look with, a glint in it, its handle down to a side
 			(defq q (- p (vec2 -0.14 -0.14)))
@@ -114,6 +107,16 @@
 			(setq out (ink (- (line-to p (vec2 -0.45 0.0) (vec2 0.45 0.0)) 0.1)))
 			(if (< sign (+ sign_fill 0.5)) (setq out (max out (ink (- (line-to p (vec2 0.0 -0.45) (vec2 0.0 0.45)) 0.1)))))))
 	out)
+
+;a little spark, a Z of three strokes, up from the end of a magnet, leant
+;so much to a side
+(defun spark :float (:vec2 p :float lean)
+	(defq c (cos lean) s (sin lean) q (vec2 (- (* c (:x p)) (* s (:y p))) (+ (* s (:x p)) (* c (:y p)))))
+	(- 1.0 (ease 0.013 0.036 (min (line-to q (vec2 0.05 -0.3) (vec2 -0.055 -0.17)) (min (line-to q (vec2 -0.055 -0.17) (vec2 0.055 -0.19)) (line-to q (vec2 0.055 -0.19) (vec2 -0.04 -0.05)))))))
+
+;is one of the sparks there now: each comes and goes by itself
+(defun sparks :float (:float which)
+	(if (> (lattice2 (vec2 (floor (+ (* 9.0 seconds) (* 0.37 which))) which)) 0.35) 1.0 0.0))
 
 ;a gate: along its top and its sides a line of light, in as many parts as
 ;its key has teeth
@@ -166,4 +169,17 @@
 		body (* lit_up (lit (mix face brass rim) n (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at n sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place n ball)) (mix 0.3 0.9 rim) 50.0))
 		glow (* colour lit_up bright (+ mark (* 0.22 (- 1.0 rim)))))
+	(when (> sign (- sign_magnet 0.5))
+		;a horseshoe, round as a bar is, red but for its two ends, which are
+		;bare steel, sparks at them
+		(defq m (- p (vec2 0.0 0.2)) side (if (< (:x m) 0.0) -1.0 1.0) far (if (> (:y m) 0.0) (length m) (abs (:x m))) off (clamp (/ (- far 0.36) 0.16) -1.0 1.0)
+			out (if (> (:y m) 0.0) (/ m (max far 0.001)) (vec2 side 0.0)) mn (normalize (vec3 (* off (:x out)) (sqrt (max 0.05 (- 1.0 (* off off)))) (* off (:y out))))
+			shoe (ink (max (- (abs (- far 0.36)) 0.16) (- -0.58 (:y m)))) bare (- 1.0 (ease -0.3 -0.28 (:y m))) line (ink (- (abs (+ (:y m) 0.29)) 0.012))
+			view (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias)
+			red (+ (lit (vec3 0.9 0.03 0.02) mn view sun sun_light sky reach 1.0 0.9 40.0) (vec3 0.3 0.01 0.01))
+			steel (* (+ 0.5 (* 0.5 (:y mn))) (+ (* 0.42 (metal silver_tint mn view sun sun_light sky reach)) (* 0.2 silver_tint)))
+			e (- (vec2 (* side (:x m)) (:y m)) (vec2 0.36 -0.58)) own (+ side 2.0)
+			lights (max (* (sparks own) (spark e 0.75)) (max (* (sparks (+ own 5.0)) (spark e 0.0)) (* (sparks (+ own 9.0)) (spark e -0.75)))))
+		(setq body (mix body (* lit_up (- 1.0 (* 0.7 line)) (mix red steel bare)) shoe)
+			glow (* lit_up bright (- 1.0 rim) (+ (* 0.22 (- 1.0 shoe) colour) (* 1.5 lights (- 1.0 shoe) (vec3 0.65 0.9 1.0))))))
 	(vec4 (min (+ body glow) (vec3 1.0)) cover))
