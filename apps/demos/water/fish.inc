@@ -40,12 +40,24 @@
 ;least and more, how long a fish is, how fast it swims at least and most,
 ;and how deep and wide it is of its length
 (defq +fish_kinds 4)
+(enums +kind 0
+	(enum schools fish more long slow fast deep wide))
+
+;a school: the place it wanders to and when it set out for it, its fish,
+;the stones near it, each (centre reach), and when they were looked for,
+;and when it was last scared
+(enums +school 0
+	(enum kind goal goal_at fish near_stones stones_at scared_at))
+;a fish: the way it swims and how fast, where its tail's beat begins, its
+;body, a thing of the world, what its sense keeps, the fish it sees, and
+;its body's turn, a shark's or a ray's, :nil for the rest
+(enums +fish 0
+	(enum at way speed phase body kept turn))
 
 ;module
 (env-push)
 
 (defq +kinds ''(
-		;schools fish more long slow fast deep wide
 		(3 15 10 0.5 1.6 3.4 0.24 0.12)
 		(2 4 4 0.9 1.2 2.6 0.34 0.13)
 		(1 1 0 3.0 0.8 1.5 0.19 0.17)
@@ -144,7 +156,7 @@
 	;a quaternion, turn, set in place to the turn of a fish swimming a way,
 	;as (fish-matrix) turns it, for its body in the world to follow
 	(bind '(up side) (fish-axes way))
-	(each! (lambda (v) (elem-set turn (!) v)) (list (quat-axes-turn way up side)))
+	(each! (# (elem-set turn (!) %0)) (list (quat-axes-turn way up side)))
 	turn)
 
 (defun fish-corner (p n &optional paint)
@@ -228,7 +240,7 @@
 
 (defun body-mesh (kind)
 	; (body-mesh kind) -> str
-	(bind '(& & & & & & deep wide) (elem-get +kinds kind))
+	(enum-bind +kind (elem-get +kinds kind) deep wide)
 	(defq deep (n2d deep) wide (n2d wide) out (list) shark (= kind +shark)
 		rings (map! (lambda ()
 				(defq t (/ (n2d (!)) (n2d +rings)) x (- +double_1/2 (* t +body_long))
@@ -309,15 +321,13 @@
 
 (defun school-new (water eye forward far kind world)
 	; (school-new water eye forward far kind world) -> :nil | school
-	;a school of a kind far off ahead of the eye: (kind goal goal_at fish
-	;stones stones_at scared_at), each fish (at way speed phase body kept turn), a thing of
-	;the world, lib/physics, a small ball of its kind's bit, a shark's or a
-	;ray's a box about it, turned as it swims by turn, :nil for the rest, and what its
-	;sense keeps, the fish of its kind it sees, of any school, so schools
-	;that meet are one, (. world :flock); the stones near it and when they
-	;were looked for
+	;a school of a kind far off ahead of the eye, a +school of +fish: each
+	;a thing of the world, lib/physics, a small ball of its kind's bit, a
+	;shark's or a ray's a box about it, turned as it swims by turn, and its
+	;sense keeping the fish of its kind it sees, of any school, so schools
+	;that meet are one, (. world :flock)
 	(when (defq at (fish-spot water eye forward far))
-		(bind '(& n more long slow fast &ignore) (elem-get +kinds kind))
+		(enum-bind +kind (elem-get +kinds kind) fish more long slow fast)
 		(defq long (n2d long) type (fish-type kind) solid (find kind (list +shark +ray))
 			ball (list (doubles +double_0 +double_0 +double_0) :nil (list :sphere (* long +body_part))))
 		(defq heading (vec-unit (doubles (- (rnd-unit) +double_1/2) +double_0 (- (rnd-unit) +double_1/2)) +fish_ahead))
@@ -334,7 +344,7 @@
 							(. world :add :fish p ball :vel (nums-scale heading speed) :rate +stone_rate :type type :mask type)))
 					(list p heading speed (* (rnd-unit) +double_2pi) body
 						(. world :keep (. world :sense body :mates (* +sees long) type)) turn))
-				'() 0 (+ n (random (inc more))))
+				'() 0 (+ fish (random (inc more))))
 			'() 0 0)))
 
 (defun fish-steer (water eye fish world long dt sharks low shy curious stones goal surface)
@@ -345,13 +355,13 @@
 	;shoved out of a stone it is in, eased; stones, those near its school,
 	;each (centre reach), goal where its school goes, surface how high the
 	;water is; :t if the diver or a shark scared it
-	(bind '(at way speed & body kept turn) fish)
+	(enum-bind +fish fish at way speed body kept turn)
 	(defq mover (. world :mover) want (nums-scale way +double_1) scared :nil)
 	(when (defq flock (. world :flock body kept (* +too_near long)))
-		(bind '(& middle velocity push) flock)
+		(bind '(n mid vel push) flock)
 		(setq want (nums-add want (nums-add (nums-scale push +apart)
-			(nums-add (nums-scale (vec-unit velocity +fish_ahead) +same)
-				(nums-scale (vec-unit (nums-sub middle at) +fish_ahead) +middle))))))
+			(nums-add (nums-scale (vec-unit vel +fish_ahead) +same)
+				(nums-scale (vec-unit (nums-sub mid at) +fish_ahead) +middle))))))
 	(setq want (nums-add want (nums-scale (vec-unit (nums-sub goal at) +fish_ahead) +goal)))
 	;a ray down to keep near the floor
 	(defq h (water at))
@@ -393,7 +403,7 @@
 	(elem-set way 1 (max (neg +steep_most) (min +steep_most (* (second way) +level_by))))
 	(if (> (second at) (- surface +surface_near +double_1)) (elem-set way 1 (min (second way) (neg +double_1/4))))
 	(setq way (vec-unit way +fish_ahead))
-	(elem-set fish 1 way)
+	(elem-set fish +fish_way way)
 	(if turn (fish-turn turn way))
 	(nums-scale way speed (. mover :vel body))
 	(. mover :shove body out_of :t)
@@ -404,17 +414,17 @@
 	;a school's fish in groups, each of those that see one another, by what
 	;their senses keep, the largest first
 	(defq of (Fmap 31) taken (Fmap 31) groups (list))
-	(each (lambda (f) (. of :insert (elem-get f 4) f)) fish)
+	(each (# (. of :insert (elem-get %0 +fish_body) %0)) fish)
 	(each (lambda (f)
-			(unless (. taken :find (elem-get f 4))
-				(. taken :insert (elem-get f 4) :t)
+			(unless (. taken :find (elem-get f +fish_body))
+				(. taken :insert (elem-get f +fish_body) :t)
 				(defq group (list f) i 0)
 				(while (< i (length group))
 					(each (lambda (id)
 							(when (and (defq g (. of :find id)) (not (. taken :find id)))
 								(. taken :insert id :t)
 								(push group g)))
-						(elem-get (elem-get group i) 5))
+						(elem-get (elem-get group i) +fish_kept))
 					(++ i))
 				(push groups group)))
 		fish)
@@ -430,44 +440,44 @@
 	;the larger's goal theirs. Not the sharks and rays, each alone
 	(defq out (list))
 	(each (lambda (school)
-			(bind '(kind & & fish & & scared_at) school)
+			(enum-bind +school school kind fish scared_at)
 			(push out school)
 			(when (and (< kind +shark) (< (- now scared_at) +scared_long)
-					(> (length fish) (defq least (max +split_least (/ (second (elem-get +kinds kind)) 3)))))
+					(> (length fish) (defq least (max +split_least (/ (elem-get (elem-get +kinds kind) +kind_fish) 3)))))
 				(defq groups (fish-groups fish) keep (first groups))
 				(each! (lambda (group)
 						(if (< (length group) least)
 							(setq keep (cat keep group))
-							(push out (list kind (nums-scale (first (first group)) +double_1) 0 group (list) 0 scared_at))))
+							(push out (list kind (nums-scale (elem-get (first group) +fish_at) +double_1) 0 group (list) 0 scared_at))))
 					(list groups) 1 -1)
-				(elem-set school 3 keep)))
+				(elem-set school +school_fish keep)))
 		schools)
 	;each fish's school, by its body
-	(defq owner (Fmap 101) gone (map (lambda (s) :nil) out))
+	(defq owner (Fmap 101) gone (map (const (lambda (&ignore) :nil)) out))
 	(each (lambda (school)
 			(defq i (!))
-			(each (lambda (f) (. owner :insert (elem-get f 4) i)) (elem-get school 3)))
+			(each (# (. owner :insert (elem-get %0 +fish_body) i)) (elem-get school +school_fish)))
 		out)
 	(each (lambda (school)
 			(defq i (!))
-			(bind '(kind & & fish & & scared_at) school)
+			(enum-bind +school school kind fish scared_at)
 			(when (and (< kind +shark) (not (elem-get gone i)) (>= (- now scared_at) +scared_long)
 					(defq j (some (lambda (f)
 							(some (lambda (id)
 									(and (defq o (. owner :find id)) (/= o i) (not (elem-get gone o))
-										(>= (- now (elem-get (elem-get out o) 6)) +scared_long) o))
-								(elem-get f 5)))
+										(>= (- now (elem-get (elem-get out o) +school_scared_at)) +scared_long) o))
+								(elem-get f +fish_kept)))
 						fish)))
 				;the smaller's fish to the larger
 				(defq other (elem-get out j))
-				(bind '(big small b s) (if (>= (length fish) (length (elem-get other 3)))
+				(bind '(big small b s) (if (>= (length fish) (length (elem-get other +school_fish)))
 					(list school other i j) (list other school j i)))
-				(each (lambda (f) (. owner :insert (elem-get f 4) b)) (elem-get small 3))
-				(elem-set big 3 (cat (elem-get big 3) (elem-get small 3)))
+				(each (# (. owner :insert (elem-get %0 +fish_body) b)) (elem-get small +school_fish))
+				(elem-set big +school_fish (cat (elem-get big +school_fish) (elem-get small +school_fish)))
 				(elem-set gone s :t)))
 		out)
 	(defq kept (list))
-	(each (lambda (s g) (unless g (push kept s))) out gone)
+	(each (# (unless %1 (push kept %0))) out gone)
 	kept)
 
 (defun schools-move (schools water eye forward view dt surface noise world &optional stones)
@@ -481,21 +491,22 @@
 	;of each kind as there should be. The
 	;louder the diver's scooter, noise 0 to 1, the further off they flee it
 	(defq out (list) now (pii-time) sharks (list) shy (* +diver_near (+ +double_1 (* noise +noise_shy))))
-	(each (lambda ((kind & & fish &ignore))
-			(if (= kind +shark) (push sharks (first (first fish)))))
+	(each (lambda (school)
+			(enum-bind +school school kind fish)
+			(if (= kind +shark) (push sharks (elem-get (first fish) +fish_at))))
 		schools)
 	(each (lambda (school)
-			(bind '(kind goal goal_at fish near_stones stones_at &ignore) school)
-			(defq long (n2d (elem-get (elem-get +kinds kind) 3)) mid (doubles +double_0 +double_0 +double_0))
-			(each (# (setq mid (nums-add mid (first %0)))) fish)
+			(enum-bind +school school kind goal goal_at fish near_stones stones_at)
+			(defq long (n2d (elem-get (elem-get +kinds kind) +kind_long)) mid (doubles +double_0 +double_0 +double_0))
+			(each (# (setq mid (nums-add mid (elem-get %0 +fish_at)))) fish)
 			(setq mid (nums-scale mid (recip (n2d (length fish)))))
 			(when (< (sqrt (nums-dot (defq d (nums-sub mid eye)) d)) (* view +goes))
 				;the stones near the school, as far as its fish spread and see them,
 				;looked for again now and then, as it moves on
 				(when (and stones (> (- now stones_at) +stones_look))
 					(setq near_stones (stones mid (* long (+ +school_spread +stone_sees))))
-					(elem-set school 4 near_stones)
-					(elem-set school 5 now))
+					(elem-set school +school_near_stones near_stones)
+					(elem-set school +school_stones_at now))
 				;a new place to wander to now and then
 				(when (or (> (- now goal_at) +wander_long) (< (nums-dot (defq g (nums-sub goal mid)) g) +double_4))
 					;somewhere ahead of the diver, so schools cross its way
@@ -504,8 +515,8 @@
 							(* (- (rnd-unit) +double_1/2) +double_4) (* (- (rnd-unit) +double_1/2) +double_2 +wander_most))))
 					(elem-set to 1 (min (second to) (- surface +surface_near)))
 					(if (> (water to) +goal_clear) (setq goal to goal_at now))
-					(elem-set school 1 goal)
-					(elem-set school 2 goal_at))
+					(elem-set school +school_goal goal)
+					(elem-set school +school_goal_at goal_at))
 				(each (lambda (f)
 						;a shark curious of the diver, more of a louder scooter, a ray
 						;minding it not at all, the rest shy of it
@@ -513,28 +524,28 @@
 								(if (or (= kind +shark) (= kind +ray)) +double_0 shy)
 								(if (= kind +shark) (* +shark_curious (+ +double_1 (* noise +noise_curious)))) near_stones
 								goal surface)
-							(elem-set school 6 now))
-						(defq at (first f))
+							(elem-set school +school_scared_at now))
+						(defq at (elem-get f +fish_at))
 						(if (> (second at) (- surface +surface_near)) (elem-set at 1 (- surface +surface_near))))
 					fish)
 				(push out school)))
 		schools)
 	;the schools let go of, their fish's bodies let go of
 	(each (lambda (school)
-			(unless (find school out) (each (lambda ((& & & & body &ignore)) (. world :remove body)) (elem-get school 3))))
+			(unless (find school out) (each (# (. world :remove (elem-get %0 +fish_body))) (elem-get school +school_fish))))
 		schools)
 	(setq out (schools-regroup out now))
 	;as many fish of each kind as there should be, as many schools of the
 	;least of them, new schools till then
 	(each! (lambda ()
-			(defq kind (!) have (reduce (lambda (n s) (if (= (first s) kind) (+ n (length (elem-get s 3))) n)) out 0))
-			(bind '(most least &ignore) (elem-get +kinds kind))
-			(while (and (< have (* most least)) (or (< kind +shark) (= (random +shark_seldom) 0))
+			(defq kind (!) have (reduce (# (if (= (elem-get %1 +school_kind) kind) (+ %0 (length (elem-get %1 +school_fish))) %0)) out 0))
+			(defq due (* (elem-get (elem-get +kinds kind) +kind_schools) (elem-get (elem-get +kinds kind) +kind_fish)))
+			(while (and (< have due) (or (< kind +shark) (= (random +shark_seldom) 0))
 					;at first round the diver, after out where the water hides them
 					(defq s (school-new water eye forward
 						(* view (if (empty? schools) (+ +first_least (* (rnd-unit) +first_more)) +comes)) kind world)))
 				(push out s)
-				(setq have (+ have (length (elem-get s 3))))))
+				(setq have (+ have (length (elem-get s +school_fish))))))
 		'() 0 +fish_kinds)
 	out)
 
@@ -550,9 +561,10 @@
 	;way, its tail beating as fast as it swims, the pixel shader's inputs the
 	;one list for all
 	(defq out (list) time_val (list 'time seconds))
-	(each (lambda ((kind & & fish &ignore))
+	(each (lambda (school)
+			(enum-bind +school school kind fish)
 			(when (elem-get had kind)
-				(defq long (n2d (elem-get (elem-get +kinds kind) 3))
+				(defq long (n2d (elem-get (elem-get +kinds kind) +kind_long))
 					swing (cond ((= kind +shark) +shark_swing) ((= kind +ray) +ray_flap) (+swing)))
 				(each (lambda ((at way speed phase &ignore))
 						(defq d (nums-sub at eye) far (sqrt (nums-dot d d)))

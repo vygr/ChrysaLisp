@@ -709,6 +709,12 @@ Before a new `(enums)`, look at what its like is called in the library it
 is given to, and that its prefix is free: `+rock_size`, a message's, and
 `+buoy_size`, how big a buoy is, were there before a record of either.
 
+`check` does not see a name taken twice in files that meet only in an app:
+`+known` was the shader compiler's and Water's too, and only running the app
+said so, `Enum redefined !`. So `git grep '(enums +name'` over the whole tree
+before a new one, and a field is never `size`, that is the count `(enums)`
+makes itself.
+
 ## Pragmatic Lambda Usage (`#` vs `lambda`)
 
 *	Use `(# ...)` for compact, performance-critical callbacks. Positional

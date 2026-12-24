@@ -37,7 +37,7 @@
 	;its mesh
 	(unless kernels (setq kernels (chunk-kernels)))
 	(bind '(stones mesh) (chunk-mesh kernels x y z cubes))
-	(cat (char (/ (length stones) +stone_size) +long_size) (doubles-str stones)
+	(cat (char (/ (length stones) +lying_size) +long_size) (doubles-str stones)
 		(shader-verts-str (nums-convert mesh (floats)))))
 
 (defun make-chunk (key mbox id x y z cubes)

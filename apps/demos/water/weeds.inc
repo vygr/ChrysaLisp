@@ -30,6 +30,8 @@
 ;their spread, how far from the middle of the base, how tall at least and
 ;the spread, how wide, how far it leans out at least and the spread, and
 ;how far it turns about itself
+(enums +weed_form 0
+	(enum blades blades_spread base high high_spread wide lean lean_spread turn))
 (defq +weed_steps ''(10 5 3)
 	+kelp_form ''(5 5 0.14 0.55 0.45 0.085 0.15 0.4 1.6)
 	+grass_form ''(12 8 0.15 0.5 0.5 0.035 0.15 0.4 0.6)
@@ -55,7 +57,7 @@
 	; (weed-blade out picks at form steps) -> out
 	;one blade of picks from at on, triangles pushed on out, each corner x y
 	;z 1 and its normal
-	(bind '(& & base high high_spread wide lean lean_spread turn) form)
+	(enum-bind +weed_form form base high high_spread wide lean lean_spread turn)
 	(defq a (* (elem-get picks at) +double_2pi) far (* base (elem-get picks (inc at)))
 		bx (* far (cos a)) bz (* far (sin a))
 		lean_way (* (elem-get picks (+ at 2)) +double_2pi) lx (cos lean_way) lz (sin lean_way)
@@ -87,7 +89,7 @@
 	;normal; fine, 0 near to, 1 further off, 2 far off, fewer steps up
 	;each blade
 	(defq picks (rnd-picks (+ 4111 (* kind 7919)) 200) form (if (< kind +kelps) +kelp_form +grass_form)
-		blades (+ (first form) (n2i (* (first picks) (n2d (second form)))))
+		blades (+ (elem-get form +weed_form_blades) (n2i (* (first picks) (n2d (elem-get form +weed_form_blades_spread)))))
 		form (map (const n2d) form) out (list) steps (elem-get +weed_steps fine))
 	(each! (lambda () (weed-blade out picks (inc (* (!) 6)) form steps)) '() 0 blades)
 	(nums-convert (apply (const cat) out) (floats)))

@@ -64,6 +64,8 @@
 	+column_apart (n2d 0.28) +column_high (n2d 0.95) +column_low (n2d -0.1) +column_askew (n2d 0.3)
 	+column_kept (n2d 0.35) +hex_across (n2d 0.866) +column_rise (n2d 0.8) +column_jitter (n2d 0.5))
 
+(enums +stone_form 0
+	(enum wide wide_spread deep deep_spread high high_spread beds beds_spread bed_in square cut cut_spread steep))
 (defq +slab_form ''(0.85 0.15 0.6 0.4 0.25 0.15 8 8 0.04 2.8 0.7 0.25 0.3)
 	+piece_form ''(0.6 0.3 0.5 0.35 0.3 0.3 3 4 0.06 3.0 0.35 0.3 0.35))
 
@@ -75,8 +77,8 @@
 	;broken off one, blockier, of fewer beds, cut more. The field's inputs
 	;and its buffers, each bed's inset and the planes it is cut by
 	(defq form (map (const n2d) (if broken +piece_form +slab_form))
-		beds (n2i (+ (elem-get form 6) (* (elem-get picks 3) (elem-get form 7)))))
-	(bind '(wide wide_spread deep deep_spread high high_spread & & bed_in square cut cut_spread steep) form)
+		beds (n2i (+ (elem-get form +stone_form_beds) (* (elem-get picks 3) (elem-get form +stone_form_beds_spread)))))
+	(enum-bind +stone_form form wide wide_spread deep deep_spread high high_spread bed_in square cut cut_spread steep)
 	(list
 		(list (list 'wide (+ wide (* (first picks) wide_spread)))
 			(list 'deep (+ deep (* (second picks) deep_spread)))

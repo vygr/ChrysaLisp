@@ -52,6 +52,24 @@
 (enums +event +event_size
 	(enum swim mode prev music next))
 
+;a chunk known: :out as a child makes it, :none when it has no surface,
+;:mesh when its mesh is the render's; its mesh's number, its place, how
+;many cubes it was made of, when it was asked for, and the stones on its
+;floors and its mesh
+(enums +chunk_known 0
+	(enum state id cx cy cz cubes asked lying verts))
+;a chunk let go of, kept: its middle, and how many bytes it counts as
+(enums +kept 0
+	(enum cubes verts lying mid bytes))
+;a stone or a clump of weed as it is drawn, (stones-of)
+(enums +stone 0
+	(enum mesh own at bulk weed kind axes))
+;a leg of the auto pilot's way: its number, the places of its line, :t
+;once a child has sent them, is it of the caves, and which place of it
+;the eye is at
+(enums +leg 0
+	(enum id pts lined cave cursor))
+
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
 (enums +select 0
@@ -107,15 +125,11 @@
 	;lattice is and how far apart its levels are, field.shader
 	+world (n2d 18496) +chunk (n2d +chunk_side) +chunks_round 1088 +chunk_low -6 +chunk_high 2
 	+cell (n2d 68) +level (n2d 36) +surface (n2d 30) +under_surface (n2d 5)
-	;the chunks known, by their place, each (state id cx cy cz cubes asked
-	;stones mesh):
-	;:out as a child makes it, :none when it has no surface, :mesh when its
-	;mesh is the render's, how many cubes it was made of, and when it was
-	;asked for, the stones on its floors and its mesh; and the places of
+	;the chunks known, by their place, each a +chunk_known; and the places of
 	;those out, by their mesh's number
 	chunks (Fmap 101) outs (Fmap 31)
-	;the chunks let go of, kept, by their place, each (cubes mesh stones
-	;middle bytes): a chunk is all of its place in the grid, the same made
+	;the chunks let go of, kept, by their place, each a
+	;+kept: a chunk is all of its place in the grid, the same made
 	;again, so one kept is put back with no work, (chunk-reload), and one
 	;not kept is only made again. The bytes kept, the most, past which the
 	;one furthest from the eye is let go of for good, as the nearest are
@@ -202,8 +216,7 @@
 	+stick_reach (n2d 0.3) +dead (n2d 0.08) +stick_turn (n2d 0.25) +point_rate +double_2
 	;how near the rock it may come, and how hard it is pushed off
 	+clear (n2d 1.3) +push (n2d 3)
-	;the auto pilot: the way ahead, legs of it, each (id places centred
-	;cave), the rough curve of a tunnel till a child sends the line down
+	;the auto pilot: the way ahead, legs of it, each a +leg, the rough curve of a tunnel till a child sends the line down
 	;its middle, route.inc, and those asked for by their numbers; the junction
 	;it is going to, and the one it came from, and how far ahead of the eye
 	;it aims along the way; the way out of the caves it is following, and
@@ -411,7 +424,7 @@
 				'() (dec cz) (+ cz 2)))
 		'() low 3)
 	(sort all (lambda ((a &ignore) (b &ignore)) (if (< a b) -1 (if (> a b) 1 0))))
-	(second (ifn (some (lambda (one) (if (clear-to (third one)) one)) all) (first all))))
+	(second (ifn (some (# (if (clear-to (third %0)) %0)) all) (first all))))
 
 (defun way-out (start &optional avoid)
 	; (way-out start [avoid]) -> cells
@@ -465,10 +478,10 @@
 	;the line down the middle of a leg, from a child, in place of its curve,
 	;the place along it the eye is at found again, the nearest of it
 	(defq pts (partition (push (doubles) data) 3) at 0 near +far_clear)
-	(each (lambda (p) (when (< (defq d (far-from p)) near) (setq near d at (!)))) pts)
-	(elem-set leg 1 pts)
-	(elem-set leg 2 :t)
-	(elem-set leg 4 at))
+	(each (# (when (< (defq d (far-from %0)) near) (setq near d at (!)))) pts)
+	(elem-set leg +leg_pts pts)
+	(elem-set leg +leg_lined :t)
+	(elem-set leg +leg_cursor at))
 
 (defun pinnacle-near (a)
 	; (pinnacle-near a) -> :nil | doubles
@@ -542,7 +555,7 @@
 	;other. Over the reef a shaft down pulls hard, so it goes caving now and
 	;then; in the caves it follows the way out, (way-out). The way to it put
 	;on the route
-	(defq here going came_key (str came) all (filter (lambda (option) (open-way? here option)) (links-of here)))
+	(defq here going came_key (str came) all (filter (# (open-way? here %0)) (links-of here)))
 	(if (empty? all) (setq all (links-of here)))
 	(defq options (filter (lambda ((to &ignore)) (nql (str to) came_key)) all))
 	(if (empty? options) (setq options all))
@@ -634,22 +647,22 @@
 	;yet lined is lifted over the rock here, as the ways of the open water
 	;carve nothing
 	(while (< (length legs) 2) (choose-next))
-	(defq leg (first legs) pts (second leg) n (length pts))
-	(while (and (>= (elem-get leg 4) (- n 2)) (< (far-from (last pts)) +lead))
+	(defq leg (first legs) pts (elem-get leg +leg_pts) n (length pts))
+	(while (and (>= (elem-get leg +leg_cursor) (- n 2)) (< (far-from (last pts)) +lead))
 		(setq legs (slice legs 1 -1))
 		(if (< (length legs) 2) (choose-next))
-		(setq leg (first legs) pts (second leg) n (length pts)))
-	(def nav :path (cat pts (second (second legs))) :cursor (elem-get leg 4)
+		(setq leg (first legs) pts (elem-get leg +leg_pts) n (length pts)))
+	(def nav :path (cat pts (elem-get (second legs) +leg_pts)) :cursor (elem-get leg +leg_cursor)
 		:look (n2i (* (n2d +look_on) (max +double_1 (/ speed +swim)))))
 	(defq p (nav-aim-follow nav dt) cursor (get :cursor nav))
 	;its place gone on into the next leg: this one done, the next from there
 	(cond
 		((>= cursor n)
 			(setq legs (slice legs 1 -1))
-			(elem-set (first legs) 4 (- cursor n))
+			(elem-set (first legs) +leg_cursor (- cursor n))
 			(if (< (length legs) 2) (choose-next)))
-		((elem-set leg 4 cursor)))
-	(unless (or (third leg) (elem-get leg 3))
+		((elem-set leg +leg_cursor cursor)))
+	(unless (or (elem-get leg +leg_lined) (elem-get leg +leg_cave))
 		(times 8 (if (< (field_water p) +over_rock) (elem-set p 1 (+ (second p) +double_2))))
 		(elem-set p 1 (min (second p) (- +surface +under_surface))))
 	p)
@@ -690,7 +703,7 @@
 	;straight up or down its own kept, the more the nearer, so it is the
 	;same down a shaft as level, and never left upside down. The eye is
 	;where the Nav is, it swims as it did, swim
-	(defq aim (pilot-avoid pilot (pilot-aim pilot dt)) cave (elem-get (first legs) 3))
+	(defq aim (pilot-avoid pilot (pilot-aim pilot dt)) cave (elem-get (first legs) +leg_cave))
 	(setq aim_way (vec-norm (nums-sub aim eye)))
 	;as nimble the faster it goes, so it follows a curve as well at speed:
 	;stiffer and no less fast to turn, by how much faster than it swims
@@ -738,7 +751,8 @@
 	; (stone-attach key stone)
 	;a stone of a chunk put in the world of them, its kind's bound baked
 	;placed as it lies: its middle and its turn its own three ways', sized
-	(bind '(& & at bulk & kind (a up b)) stone)
+	(enum-bind +stone stone at bulk kind axes)
+	(bind '(a up b) axes)
 	(. stone_of :insert (. physics :fix key :stone at (elem-get stone_bakes kind) :scale bulk :turn (quat-axes-turn a up b) :type +type_stone)
 		stone))
 
@@ -746,7 +760,7 @@
 	; (weed-attach key weed)
 	;a clump of weed of a chunk put in the world, a ball about its root, of
 	;the weed's type, in no mask, so met by nothing
-	(bind '(& & at bulk &ignore) weed)
+	(enum-bind +stone weed at bulk)
 	(. stone_of :insert (. physics :fix key :weed at (list :sphere (* bulk +weed_bound)) :type +type_weed)
 		weed))
 
@@ -802,8 +816,8 @@
 				(push heard (list d (max +double_-1 (min +double_1 (/ (nums-dot way right) (* ahead spread))))
 					(* ahead (/ reach (+ reach +ping_size)))))))
 		seen)
-	(defq loudness (lambda ((d & loud)) (defq near (- +double_1 (/ d +ping_reach))) (* near near loud)))
-	(slice (sort heard (lambda (a b) (if (> (loudness a) (loudness b)) -1 1))) 0 (min +ping_stones (length heard))))
+	(defq loudness (lambda ((d pan loud)) (defq near (- +double_1 (/ d +ping_reach))) (* near near loud)))
+	(slice (sort heard (# (if (> (loudness %0) (loudness %1)) -1 1))) 0 (min +ping_stones (length heard))))
 
 (defun sonar-heard ()
 	; (sonar-heard)
@@ -855,7 +869,7 @@
 	;a new line from where it is
 	(defq want (if sprinting +sprint (if (and (eql mode :auto) aim_way)
 			(* +swim (max +least_speed (nums-dot forward aim_way))
-				(if (and (elem-get (first legs) 3) (not (third (first legs)))) +unlined_speed +double_1))
+				(if (and (elem-get (first legs) +leg_cave) (not (elem-get (first legs) +leg_lined))) +unlined_speed +double_1))
 			+swim)))
 	(. mover :face sub forward)
 	(. mover :set sub :flow (nums-scale forward want) :drag (if sprinting +sprint_up +sprint_down))
@@ -885,7 +899,7 @@
 		(if frame_log (. frame_log :add :touches))
 		(defq way (nums-scale (defq d (nums-sub p q)) (recip (max (sqrt (nums-dot d d)) +dt_least))))
 		(setq hard (max hard (neg (nums-dot v way))))
-		(each (lambda (id) (push keys id) (push ways :nil)) ids))
+		(each (# (push keys %0) (push ways :nil)) ids))
 	(when (nempty? (. touches :update (pii-time) keys ways))
 		(if frame_log (. frame_log :add :thuds))
 		(thud-play hard))
@@ -924,7 +938,7 @@
 	; (chunk-forget key)
 	;a chunk kept let go of for good, or to be put back
 	(when (defq kept (. chunk_cache :find key))
-		(setq cache_bytes (- cache_bytes (elem-get kept 4)))
+		(setq cache_bytes (- cache_bytes (elem-get kept +kept_bytes)))
 		(. chunk_cache :erase key)))
 
 (defun chunk-keep (key cubes verts lying middle)
@@ -939,8 +953,8 @@
 	(setq cache_bytes (+ cache_bytes bytes))
 	(while (> cache_bytes +cache_most)
 		(defq far +double_-1 furthest :nil)
-		(. chunk_cache :each (lambda (kept_key (& & & at &ignore))
-			(when (> (defq d2 (nums-dot (defq d (nums-sub at eye)) d)) far) (setq far d2 furthest kept_key))))
+		(. chunk_cache :each (lambda (kept_key kept)
+			(when (> (defq d2 (nums-dot (defq d (nums-sub (elem-get kept +kept_mid) eye)) d)) far) (setq far d2 furthest kept_key))))
 		(chunk-forget furthest)))
 
 (defun chunk-stones (key lying)
@@ -950,7 +964,7 @@
 	(defq baked (every (const identity) stone_bakes))
 	(each (lambda (stone)
 			(cond
-				((elem-get stone 4) (weed-attach key stone))
+				((elem-get stone +stone_weed) (weed-attach key stone))
 				(baked (stone-attach key stone))
 				((push stones_waiting (list key stone)))))
 		lying))
@@ -960,8 +974,8 @@
 	;a chunk made before, of as many cubes, and kept since it was let go
 	;of, put back: its mesh the render's again, a new number, its stones in
 	;the world again, with no job of the farm
-	(when (and (defq kept (. chunk_cache :find key)) (= (first kept) cubes))
-		(bind '(& verts lying &ignore) kept)
+	(when (and (defq kept (. chunk_cache :find key)) (= (elem-get kept +kept_cubes) cubes))
+		(enum-bind +kept kept verts lying)
 		(chunk-forget key)
 		(cond
 			(verts
@@ -1028,13 +1042,14 @@
 	(defq gone (list) out_of (+ view +let_go))
 	;one a child is still making stays known till it comes, then goes the
 	;next sweep, kept: never asked of the farm twice, its making not lost
-	(. chunks :each (lambda (key (state mid cx cy cz cubes & lying verts))
+	(. chunks :each (lambda (key known)
+			(enum-bind +chunk_known known state id cx cy cz cubes lying verts)
 			(defq d (nums-sub (chunk-centre cx cy cz) eye))
 			(when (and (nql state :out) (> (nums-dot d d) (* out_of out_of)))
 				(push gone key)
 				(case state
 					(:mesh
-						(. render :unmesh mid)
+						(. render :unmesh id)
 						(. physics :unfix key)
 						(chunk-keep key cubes verts lying (chunk-centre cx cy cz)))
 					(:none (chunk-keep key cubes :nil '() (chunk-centre cx cy cz)))))))
@@ -1078,7 +1093,7 @@
 	(map! (lambda ()
 			(defq i (!))
 			(bind '(x y z ux uy uz yaw bulk kind sun sky basalt floor)
-				(slice data (* i +stone_size) (* (inc i) +stone_size)))
+				(slice data (* i +lying_size) (* (inc i) +lying_size)))
 			(defq up (doubles ux uy uz) a (doubles (cos yaw) +double_0 (sin yaw))
 				a (vec-norm (nums-sub a (nums-scale up (nums-dot a up)))) b (vec-cross-3d a up))
 			(bind '(ax ay az) (nums-scale a bulk))
@@ -1119,13 +1134,13 @@
 	(when (defq key (. outs :find mid))
 		(. outs :erase mid)
 		(when (defq known (. chunks :find key))
-			(defq n (getf msg +chunk_reply_stones) at (* n +stone_size 8))
+			(defq n (getf msg +chunk_reply_stones) at (* n +lying_size 8))
 			(cond
-				((= (length data) at) (elem-set known 0 :none))
+				((= (length data) at) (elem-set known +chunk_known_state :none))
 				(:t (. render :mesh mid (defq verts (push (floats) (slice data at -1))) (first reef_files))
-					(elem-set known 0 :mesh)
-					(elem-set known 7 (defq lying (stones-of (push (doubles) (slice data 0 at)) n)))
-					(elem-set known 8 verts)
+					(elem-set known +chunk_known_state :mesh)
+					(elem-set known +chunk_known_lying (defq lying (stones-of (push (doubles) (slice data 0 at)) n)))
+					(elem-set known +chunk_known_verts verts)
 					(chunk-stones key lying))))))
 
 (defun chunk-draws (view_mat sides pvals)
@@ -1150,7 +1165,7 @@
 					(. groups :insert id (setq group (list))))
 				(push group own (floats (n2f sx) (n2f sy) (n2f sz)))
 				(++ shown))))
-	(each (lambda (id) (if (defq stone (. stone_of :find id)) (lay stone)))
+	(each (# (if (defq stone (. stone_of :find %0)) (lay stone)))
 		(. stone_world :view eye sides reach (const (bit-mask +type_stone +type_weed))))
 	(. chunks :each (lambda (key (state mid cx cy cz &ignore))
 			(when (eql state :mesh)

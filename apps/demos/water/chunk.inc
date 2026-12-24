@@ -27,7 +27,7 @@
 	(uint id cubes)
 	(int x y z))
 
-;its answer, the stones on its floors, +stone_size numbers each, and then
+;its answer, the stones on its floors, +lying_size numbers each, and then
 ;the mesh as the shaders want it, a vertex where it is in the chunk, 0 to
 ;its size each way, its normal, and the light of the sun and of the sky
 ;there
@@ -38,7 +38,11 @@
 ;a stone: where it lies, the way that is up for it, how far it is turned
 ;about that, how big, which kind, stones.inc, the sun's and the sky's
 ;light there, 0 sandstone or 1 basalt, and how high the floor is
-(defq +stone_size 13)
+(enums +lying 0
+	(enum x y z ux uy uz yaw bulk kind sun sky basalt floor))
+;what a child makes a chunk by, (chunk-kernels)
+(enums +kernels 0
+	(enum grid_prog grid_native grid_gpu case_prog case_native light_prog light_native light_gpu water noise cave cells))
 
 ;how big a chunk is
 (defq +chunk_side 17
@@ -200,7 +204,7 @@
 			(task-slice)
 			(each! (lambda ()
 					(when (defq slab (slab-at noise (!) j))
-						(bind '(sx sz & bulk &ignore) slab)
+						(bind '(sx sz kind bulk h) slab)
 						(defq dx (- x sx) dz (- z sz) clear (+ (* bulk reach) more))
 						(if (< (+ (* dx dx) (* dz dz)) (* clear clear)) (setq under :t))))
 				'() (- ci +slab_near) (+ ci +slab_near 1)))
@@ -322,12 +326,12 @@
 	;no weed in a stone: a clump as far from each as the stone reaches, and
 	;from a slab as far as all of it reaches and the clump's blades spread
 	(each (lambda (w)
-			(bind '(wx & wz & & & & wbulk &ignore) w)
-			(defq at (slice w 0 3))
+			(enum-bind +lying w x z bulk)
+			(defq at (slice w 0 3) spread (* bulk +weed_spread))
 			(and (every (lambda ((sp bulk))
 						(> (nums-dot (defq d (nums-sub at sp)) d) (* bulk bulk +weed_off_stone +weed_off_stone)))
 					stones)
-				(not (under-slab? noise wx wz +weed_off_slab (* wbulk +weed_spread)))
+				(not (under-slab? noise x z +weed_off_slab spread))
 				(push out w)))
 		weeds)
 	(apply (const cat) out))
