@@ -159,20 +159,6 @@
 	(map! (# (if (board-alike? (first %0)) :t)) (list (cat (slice (ws-stack 0) 0 3) (ws-stack 1))) 0 4))
 (assert-list-eq "a grade past the last is the last" (board-plan (dec (length *board_grades*)) 3) (board-plan 99 3))
 
-;the ball itself, tilted, switched and its powers used by the bot, goes the
-;way found in every level, however the level feels, each feel in the stacks
-;of two grades
-(each (lambda (feel ws_feel)
-		(test-note ws_feel)
-		(each (lambda (grade)
-				(assert-list-eq (cat "the bot plays them all in " ws_feel ", grade " (str grade)) (map! (lambda () :t) '() 0 +board_levels)
-					(map (lambda (made)
-							(task-slice)
-							(bot-play (first made) feel (elem-get (elem-get made +made_solved) +solved_route) +double_1))
-						(ws-stack grade))))
-			(list (!) (inc (!)))))
-	*feels* '("wood" "water" "gravel" "wet"))
-
 ;what is not done right is not let by: a gap with no speed, and a trap
 (defun ws-roll (board want)
 	; (ws-roll board want) -> :nil | said

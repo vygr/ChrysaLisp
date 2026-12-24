@@ -14,17 +14,17 @@
 ; The sounds are of media/sounds/, each credited in its folder's README.md,
 ; all under the Pixabay Content License: knocks and landings, thud.wav, from
 ; "Dramatic Thud Stinger" by DRAGON-STUDIO; a wall broken, crunch_2.wav,
-; from "Impacts 01" by aglinder (Freesound); the ball rolling and a wind,
+; and the ball on gravel, rolls/gravel.wav, made of pieces of that and six
+; more, from "Impacts 01" by aglinder (Freesound); the ball rolling and a wind,
 ; thrust.wav, from "thrusters_loop.wav" by DJT4NN3R (Freesound); a leap, a
 ; fall, launch.wav, from "Missile Explosion" by VoiceBosch; what is taken,
 ; and steel, ping.wav, from "Submarine Sonar" by DRAGON-STUDIO; the other
 ; world and a jump, small_energy_3.wav and small_energy_5.wav, from "Energy
 ; Fields" by unfa (Freesound); a trap, shield_hit.wav, from "Electro
 ; impact" by zehendrew; an enemy, zap.wav, from "Laser" by
-; freesound_community; the ball on steel, gravel and brick, rolls/, and the
-; walls it knocks on, wood, tin, brick, leaves and what stands in both
-; worlds, knocks/, made for it; a
-; weight, step_1.wav, from "mechanized step" via
+; freesound_community; the ball on steel and brick, rolls/, and the walls
+; it knocks on, wood, tin, brick, leaves and what stands in both worlds,
+; knocks/, made for it; a weight, step_1.wav, from "mechanized step" via
 ; freesound_community; and a stack cleared, cheer_2.wav, from "Crowd
 ; Cheering" by VoiceBosch, and small_1.wav, from "Clean Explosions" by
 ; unfa (Freesound).
@@ -81,7 +81,7 @@
 	("TWO WORLDS" "tap the ball, or space, to go between them" ((phase 0.35 1.0 0.0 0.3 0.45)))
 	("ASLEEP" "roll off it now, it wakes behind you" ())
 	("" "" ((block 0.75 1.0) (thud 0.25 2.2 0.0 0.0 0.14)))
-	("STEEL" "this wall stands in both worlds" ((barrier 0.7 1.0)))
+	("STEEL" "this wall stands in both worlds" ((barrier 0.4 1.0)))
 	("CRACKED" "something heavy would go through this" ((thud 0.5 1.8 0.0 0.0 0.14) (crunch 0.25 1.5)))
 	("" "" ((ping 0.3 1.5) (ping 0.3 2.25 0.12) (launch 0.3 1.0 0.28)))
 	("" "" ((thud 0.8 1.2) (thud 0.4 1.5 0.41 0.0 0.3) (thud 0.2 1.7 0.62 0.0 0.2)))

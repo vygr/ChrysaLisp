@@ -9,9 +9,15 @@
 	steady, and the last time round kept. Its peak is under 2dB below full
 	and it is not faded, as it has no ends. Worlds holds it, louder and higher as the ball is faster.
 
-*	`gravel.wav`, `brick.wav`: the same ball on gravel, and on a pavement of
-	brick, for Worlds' garden and its yard, made as that was, three seconds
-	with no seam. Gravel is nine hundred clicks, each a few thousandths of a
-	second of its own pitch, 1100 to 6200 a second, and a grind under them;
-	brick a rumble, and a clack for each of 24 joints gone over, not quite
-	evenly.
+*	`brick.wav`: the same ball on a pavement of brick, for Worlds' yard, made
+	as that was, three seconds with no seam: a rumble, and a clack for each
+	of 24 joints gone over, not quite evenly.
+
+*	`gravel.wav`: the same ball on gravel, for Worlds' garden, three seconds
+	with no seam, made of pieces of `../impacts/crunch_1.wav` to
+	`crunch_7.wav`, rock on rock, "Impacts 01" by aglinder (Freesound), via
+	freesound_community on Pixabay, under the Pixabay Content License. Each
+	is the start of one, a sixth of a second at the most, played up to three
+	times as high for a smaller stone: 26 clumps of them, not evenly, a few
+	stones over and between, and what is under 220 a second taken out. It is
+	the gaps that make it a crunch; with none it was heard as water running.
