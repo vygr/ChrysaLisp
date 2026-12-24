@@ -113,8 +113,10 @@
 		(defq to (cell-by w way cell))
 		(cond
 			((not (solve-gap to)) (solve-to-cell play to way))
-			;over a gap, at a run with no wind against it, to the cell past it
-			((and (= going way) (not (solve-blown cell way (second play))) (> (elem-get play (play-power +trick_speed)) 0) (not (wall-stops? walls to way (second play) open)))
+			((wall-stops? walls to way (second play) open) :nil)
+			;over a gap, thrown, or at a run with no wind against it, to the cell past it
+			((eql way (play-throws? w on cell (second play))) (solve-to-cell play (cell-by w way to) way))
+			((and (= going way) (not (solve-blown cell way (second play))) (> (elem-get play (play-power +trick_speed)) 0))
 				(solve-to-cell (solve-spend play (play-power +trick_speed)) (cell-by w way to) way)))))
 
 (defun solve-flip (play going)

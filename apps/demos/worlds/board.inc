@@ -202,6 +202,14 @@
 	;what is where the ball is, in the world the player is in
 	(and (defq item (elem-get on (first play))) (bits? (elem-get item +item_world) (second play)) item))
 
+(defun play-throws? (w on cell world)
+	; (play-throws? w on cell world) -> :nil | way
+	;does a cell throw the ball over a gap, in that world: a wind that blows
+	;at one, and the way it does
+	(and (defq item (elem-get on cell)) (= (first item) +trick_wind) (bits? (elem-get item +item_world) world)
+		(defq next (elem-get on (cell-by w (elem-get item +item_way) cell))) (= (first next) +trick_gap)
+		(elem-get item +item_way)))
+
 (defun play-spared? (on play)
 	; (play-spared? on play) -> :t | :nil
 	;is what is where the ball is, come to by a switch, asleep: what ends a

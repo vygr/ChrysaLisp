@@ -36,7 +36,7 @@
 (defun bot-cells (board play route rough)
 	; (bot-cells board play route rough) -> ((step aim leap cell knock) ...)
 	;the steps of a way from a state of play, the cell each rolls to, is it
-	;over a gap, the cell it ends on, and does it run on into the wall: one
+	;over a gap, :t by speed, or the way it is thrown, the cell it ends on, and does it run on into the wall: one
 	;of rough, 0 none to 1 all, of those to a corner with a wall ahead that
 	;stays there, and nothing on it
 	(defq w (first board) cell (first play) world (second play) on (board-on board))
@@ -47,7 +47,7 @@
 				((/= step +go_here) (setq cell (cell-by w step cell))))
 			(defq item (elem-get on cell) aim cell)
 			(and item (= (first item) +trick_gap)
-				(setq cell (cell-by w step cell) leap :t aim cell item (elem-get on cell)))
+				(setq leap (if (eql step (play-throws? w on (cell-by w (way-back step) cell) world)) step :t) cell (cell-by w step cell) aim cell item (elem-get on cell)))
 			(and item (= (first item) +trick_jump) (bits? (elem-get item +item_world) world)
 				(setq cell (elem-get item +item_to) world (elem-get item +item_there)))
 			(defq turn (if (< (inc (!)) (length route)) (elem-get route (inc (!))) step))
@@ -92,7 +92,7 @@
 				(and (not (get :switched this)) (. try :switch) (set this :switched :t))
 				(bot-lean try to :nil step 0))
 			(:t ;one use to a leap, begun with its run
-				(and run (not (get :ran this)) (set this :ran (. try :use +trick_speed)))
+				(and (eql run :t) (not (get :ran this)) (set this :ran (. try :use +trick_speed)))
 				(and (/= step +go_here) (not (get :pushed this)) (= (cell-by (first board) step (. try :cell)) aim)
 					(bits? (wall-at (elem-get board +board_walls) (. try :cell) step) +side_weak)
 					(set this :pushed (. try :use +trick_heavy)))
@@ -111,11 +111,11 @@
 		n)
 
 	(defmethod :run? ()
-		; (. bot :run?) -> :nil | :t
-		;is its step a leap, or the run at one
+		; (. bot :run?) -> :nil | :t | way
+		;is its step a leap, or the run at one, by speed or thrown
 		(raise :steps :i)
 		(bind '(step & leap &ignore) (elem-get steps i))
-		(or leap (and (< (inc i) (length steps)) (third (defq next (elem-get steps (inc i)))) (= (first next) step))))
+		(or leap (and (< (inc i) (length steps)) (defq next (elem-get steps (inc i)) by (third next)) (= (first next) step) by)))
 
 	(defmethod :on (said dt)
 		; (. bot :on said dt) -> :nil | :t | (step said)
@@ -133,7 +133,8 @@
 			((if (= step +go_flip)
 					;what is under it there had, if it is to be
 					(and (get :switched this) (or (not (. try :due?)) (> since +bot_settled)))
-					(or (and (< (roll-far (. try :place) (if knock (bot-into to step +bot_into) to))
+					(or (and (. try :thrown?) (= (. try :cell) aim))
+						(and (< (roll-far (. try :place) (if knock (bot-into to step +bot_into) to))
 								(if knock (const (- +bot_into +bot_touch)) (if (or run by) +bot_passed +bot_near)))
 							(or run (not (. try :due?))))
 						;or on its cell a while, a wind keeping it from the middle

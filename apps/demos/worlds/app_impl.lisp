@@ -275,12 +275,14 @@
 
 (defun themes-of (i)
 	; (themes-of i) -> (theme theme)
-	;the looks of a level of the stack, of its light world and its dark:
-	;the first is always the wooden box, and the next never is; and three
-	;times in four the two worlds are not alike
-	(defq n (length *themes*) seed (rnd-name-seed name) pick (rnd-hash seed i 7) other (rnd-hash seed i 11)
-		light (case i (0 0) (1 (inc (% pick (dec n)))) (:t (% pick n)))
-		dark (if (or (= i 0) (= (% other 4) 0)) light (% (+ light 1 (% (/ other 4) (dec n))) n)))
+	;the looks of a level of the stack, of its light world and its dark,
+	;three times in four not the same. For a new player, grade 0, the first
+	;is the wooden box and no more, as its two worlds are one, and the next
+	;is not that in its light
+	;by a hash's high bits, as its low ones go round and round with i
+	(defq n (length *themes*) seed (rnd-name-seed name) pick (>> (rnd-hash-next (rnd-hash seed i 7)) 12) other (>> (rnd-hash-next (rnd-hash seed i 11)) 12)
+		new (if (= grade 0) i -1) light (case new (0 0) (1 (inc (% pick (dec n)))) (:t (% pick n)))
+		dark (if (or (= new 0) (= (% other 4) 0)) light (% (+ light 1 (% (/ other 4) (dec n))) n)))
 	(list (elem-get *themes* light) (elem-get *themes* dark)))
 
 (defun theme-now ()

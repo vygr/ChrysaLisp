@@ -70,7 +70,7 @@
 	("THROWN" "this pad sends you to the other world" ((shimmer 0.5 1.7 0.0 0.0 1.0)))
 	("TRAPPED" "go by it in the other world" ((buzz 0.5 0.8)))
 	("CAUGHT" "go by it in the other world" ((zap 0.6 0.6)))
-	("THE PIT" "only speed, at a run, will leap it" ((launch 0.4 0.6)))
+	("THE PIT" "an arrow throws you over, or speed at a run" ((launch 0.4 0.6)))
 	("NO WAY OUT" "from there the hole could not be reached" ((ping 0.35 0.6) (ping 0.35 0.45 0.2)))
 	("" "" ((launch 0.4 1.8)))
 	("" "" ((thud 0.5 1.5 0.0 0.0 0.35)))

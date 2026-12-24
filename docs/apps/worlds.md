@@ -5,10 +5,11 @@ ball through the maze to the hole, and drop to the next level. A stack is ten
 levels. As the ball falls the next level is seen, all of it, and then the view
 goes back to the ball.
 
-The first level of a stack is always the wooden box. After that it may be the
-steel drawer of a tool chest, worn and gone to rust, and more often than not
-its two worlds are not of the one stuff: wood in the light and steel in the
-dark, or the other way about. The ball sounds as what it is rolling on.
+For a new player, experience 0, the first level is a wooden box and no more.
+Any other may be the steel drawer of a tool chest, worn and gone to rust, and
+more often than not its two worlds are not of the one stuff: wood in the light
+and steel in the dark, or the other way about. The ball sounds as what it is
+rolling on.
 
 This page gives the rest away. The game itself has no manual: the first time
 a thing happens to you it says what it was.
@@ -81,7 +82,7 @@ two are the same.
 
 | Pad | |
 |---|---|
-| arrows | with them a kick, against them a crawl |
+| arrows | with them a kick, against them a crawl. One before a pit throws you over it, in its own world |
 | lightning | speed: click, and a run at a pit leaps it |
 | a weight | click, and it is on till you roll through a cracked wall |
 | a key | the gate of its colour is open, in both worlds |

@@ -39,15 +39,18 @@
 ;module
 (env-push)
 
-(defq ;how near the middle of a cell the ball is to go in a hole there; to have
+(defq ;the way of the board each +go is, across and down
+	*roll_ways* '((0 -1) (1 0) (0 1) (-1 0))
+	;how near the middle of a cell the ball is to go in a hole there; to have
 	;any other thing there, on it, or as near as it comes, a ball along a
 	;wall no nearer than 0.22; how far off to have it again, and how far off
 	;a wind blows
 	+roll_near (n2d 0.3) +roll_pass (n2d 0.25) +roll_on (n2d 0.05) +roll_off (n2d 0.45) +roll_blow (n2d 0.38)
 	;a boost of speed, how many times the pull, how fast it must go to leap a
-	;gap, of the most it goes with none, how far into a gap it has fallen,
+	;gap, of the most it goes with none, how fast it is thrown over one, how
+	;far into a gap it has fallen,
 	;and how long it runs, in the time a cell takes at that most
-	+roll_boost (n2d 4) +roll_leap (n2d 1.1) +roll_edge (n2d 0.12) +roll_runs (n2d 8)
+	+roll_boost (n2d 4) +roll_leap (n2d 1.1) +roll_hurl (n2d 1.6) +roll_edge (n2d 0.12) +roll_runs (n2d 8)
 	;how fast it lands, of that most, and what is no speed to divide by
 	+roll_land (n2d 0.4) +roll_still (n2d 0.001)
 	;how much it bounces off a wall
@@ -150,6 +153,9 @@
 		;asleep till the ball is off it, -1 none
 		:spared -1
 		:aloft :nil :slowed :nil :far +double_1
+		;is it on a cell that throws it over the gap next to it, or over that
+		;gap from there
+		:thrown :nil
 		;the hardest knock since it was last asked, (:knocked), and is it in
 		;a wind
 		:knock :nil :blown :nil
@@ -159,6 +165,7 @@
 	(defmethod :vel () (get :vel this))
 	(defmethod :world () (second (get :play this)))
 	(defmethod :top () (get :top this))
+	(defmethod :thrown? () (and (get :thrown this) (get :blown this)))
 	(defmethod :uses (trick)
 		; (. roll :uses trick) -> num
 		;the uses left of a power
@@ -323,15 +330,21 @@
 			boost (if (> (get :fast this) +double_0) +roll_boost +double_1) push +double_0 wx push wz push)
 		(set this :blown :nil)
 		(when (and item (= (first item) +trick_wind) (bits? (elem-get item +item_world) (. this :world)))
-			(bind '(x z) (elem-get '((0 -1) (1 0) (0 1) (-1 0)) (elem-get item +item_way)))
+			(bind '(x z) (elem-get *roll_ways* (elem-get item +item_way)))
 			(setq wx (n2d x) wz (n2d z))
 			(when (< (roll-far (get :place this) (roll-at (first (get :board this)) (. this :cell))) +roll_blow)
 				(defq against (< (+ (* ax wx) (* az wz)) +double_0))
 				(setq push (* (get :pull this) (if against +roll_against +roll_wind)))
 				(set this :blown :t)
-				(if against (setq boost +double_1))))
+				(if against (setq boost +double_1))
+				;thrown, straight and to the middle, whichever way it leans
+				(when (play-throws? (first (get :board this)) (get :on this) (. this :cell) (. this :world))
+					(defq place (get :place this) mid (roll-at (first (get :board this)) (. this :cell)) hurl (* (get :top this) +roll_hurl) side (* hurl +double_2))
+					(elem-set vel 0 (+ (* hurl wx) (* side (abs wz) (- (first mid) (first place)))))
+					(elem-set vel 2 (+ (* hurl wz) (* side (abs wx) (- (third mid) (third place))))))))
 		;against one it has no run at a gap that is next, as the solver has it
 		(unless (and item (= (first item) +trick_gap))
+			(set this :thrown (play-throws? (first (get :board this)) (get :on this) (. this :cell) (. this :world)))
 			(set this :slowed (< (+ (* (first vel) wx) (* (third vel) wz)) +double_0)))
 		(setq ax (+ (* ax boost) (* wx push)) az (+ (* az boost) (* wz push)))
 		(. (. (get :physics this) :mover) :set (get :ball this) :accel (doubles ax +double_0 az)))
@@ -371,6 +384,13 @@
 					(set this :aloft :nil))
 				:nil)
 			((get :aloft this) :nil)
+			((defq way (get :thrown this))
+				;as straight and as fast as it is thrown, wherever it left from
+				(bind '(x z) (elem-get *roll_ways* way))
+				(elem-set vel 0 (* (get :top this) +roll_hurl (n2d x)))
+				(elem-set vel 2 (* (get :top this) +roll_hurl (n2d z)))
+				(set this :aloft :t :thrown :nil)
+				+said_leapt)
 			((and (> (get :fast this) +double_0) (not (get :slowed this)) (>= speed (* (get :top this) +roll_leap)))
 				(set this :aloft :t :fast +double_0)
 				+said_leapt)
@@ -409,5 +429,5 @@
 
 ;module
 (export-classes '(Roll))
-(export-symbols '(roll-at roll-far))
+(export-symbols '(roll-at roll-far *roll_ways*))
 (env-pop)

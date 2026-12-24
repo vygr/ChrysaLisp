@@ -231,11 +231,13 @@
 	;now and then, a wall across the way that only a jump goes past
 	(when (and (> jumps 0) (= (make-pick 3) 0))
 		(wall-set walls w (elem-get path at) (make-way (elem-get path at) (elem-get path (inc at))) +side_both)
-		(list +trick_jump -1 -1)))
+		(list +trick_jump)))
 
 (defun lock-gap (at)
 	; (lock-gap at) -> :nil | lock
-	;a gap, near there, where the way runs straight and nothing turns off it
+	;a gap, near there, where the way runs straight and nothing turns off it:
+	;as likely as not a wind before it throws the ball over, in the one
+	;world, and if not speed is wanted, and nothing is before it
 	(when (defq gap (some! (lambda ()
 				(defq k (!) cell (elem-get path k) way (make-way (elem-get path (dec k)) cell))
 				(and (= (length (make-open cell)) 2) (some! (# (= (elem-get taken %0) 0)) (list path) :t (- k 2) (+ k 2))
@@ -243,14 +245,16 @@
 			'() :nil (max 2 (- at 2)) (min (+ at 3) (dec (length path)))))
 		(make-item +trick_gap (elem-get path gap) +side_both)
 		(elem-set taken (elem-get path (inc gap)) 1)
-		(list +trick_speed (elem-get path (dec gap)) (make-way (elem-get path (dec gap)) (elem-get path gap)))))
+		(defq run (elem-get path (dec gap)) throw (and (= (elem-get taken run) 0) (= (make-pick 2) 0)))
+		(if throw (make-item +trick_wind run (make-side) (make-way run (elem-get path gap))) (elem-set taken run 1))
+		(list (if throw +trick_wind +trick_speed))))
 
 (defun lock-weak (at)
 	; (lock-weak at) -> lock
 	;a weak wall
 	(defq cell (elem-get path at))
 	(wall-set walls w cell (make-way cell (elem-get path (inc at))) (const (bit-mask +side_light +side_dark +side_weak)))
-	(list +trick_heavy -1 -1))
+	(list +trick_heavy))
 
 (defun lock-gate (at)
 	; (lock-gate at) -> lock
@@ -258,7 +262,7 @@
 	(defq cell (elem-get path at) which gated)
 	(wall-set walls w cell (make-way cell (elem-get path (inc at))) (wall-gate which))
 	(setq gated (inc gated))
-	(list +trick_key -1 -1 which))
+	(list +trick_key which))
 
 (defun make-key (which part)
 	; (make-key which part)
@@ -273,10 +277,10 @@
 	(if (defq cell (make-one cells_in))
 		(make-item +trick_key cell (if (= (make-pick 4) 0) +side_light +side_dark) which)))
 
-;the locks there are, each (lock at) -> :nil | (trick run way): one put across
-;the way through near the cell so far along it, the trick that goes past it,
-;and the cell and the way of the run it needs, -1 none; :nil if it does not
-;fit there. The first that does is the one
+;the locks there are, each (lock at) -> :nil | (trick [which]): one put across
+;the way through near the cell so far along it, and the trick that goes past
+;it, a wind if that is there already; :nil if it does not fit there. The first
+;that does is the one
 (defq *make_locks* (list (const lock-jump) (const lock-gap) (const lock-weak)))
 
 (defun make-lock (at left)
@@ -295,7 +299,7 @@
 				(when (find way (make-ways cell))
 					(defq val (wall-at walls cell way) to (cell-by w way cell))
 					(unless (or (> val +side_both)
-							(some (lambda ((trick cell there &ignore)) (and (= cell to) (<= +trick_gap trick +trick_deadly_last) (bits? there world))) items))
+							(some (lambda ((trick cell there &ignore)) (and (= cell to) (<= +trick_deadly_first trick +trick_deadly_last) (bits? there world))) items))
 						(wall-set walls w cell way (logand val (logxor +side_both world)))
 						:t))))
 		items)))
@@ -336,19 +340,17 @@
 				(each (# (elem-set parts %0 count_parts)) (first (make-flood from gaps)))
 				(++ count_parts)))
 		path)
-	(each (lambda ((want run run_way &optional which))
-			(defq k (!) cells_in (make-free (filter (# (and (/= run %0) (= (elem-get parts %0) k))) order))
+	(each (lambda ((want &optional which))
+			(defq k (!) cells_in (make-free (filter (# (= (elem-get parts %0) k)) order))
 				ends_in (filter (# (= (length (make-open %0)) 1)) cells_in)
 				world (if (= (make-pick 4) 0) +side_light +side_dark))
 			(if which (make-key which k))
-			(when (and (not which) (defq cell (ifn (make-one ends_in) (make-one cells_in))))
+			(and (not which) (/= want +trick_wind) (defq cell (ifn (make-one ends_in) (make-one cells_in)))
 				(if (= want +trick_jump)
 					;into the next part, in either world
 					(when (defq to (make-one (make-free (filter (# (= (elem-get parts %0) (inc k))) order))))
 						(make-jump cell world to))
-					(make-item want cell world :nil (inc (make-pick uses))))
-				;a wind against the run in the world its power is in
-				(and (/= run -1) (= (elem-get taken run) 0) (make-item +trick_wind run world (way-back run_way)))))
+					(make-item want cell world :nil (inc (make-pick uses))))))
 		locked)
 	;what ends a try, on the way through, now in one world and now the other
 	(defq world (make-side))

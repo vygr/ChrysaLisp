@@ -116,8 +116,11 @@
 						((and (>= wall +side_weak) (> heavy 0)) (-- heavy))
 						((setq wrong "a wall")))
 					(when (and item (= (first item) +trick_gap))
-						(if (or (= speed 0) (/= last_way step) (blown cell step) (/= 0 (logand world (elem-get walls (+ (* to 4) step))))) (setq wrong "a gap"))
-						(-- speed)
+						(defq from (on-cell cell) thrown (and from (= (first from) +trick_wind) (/= 0 (logand (elem-get from +item_world) world)) (= (elem-get from +item_way) step)))
+						(if (/= 0 (logand world (elem-get walls (+ (* to 4) step)))) (setq wrong "a wall past a gap"))
+						(unless thrown
+							(if (or (= speed 0) (/= last_way step) (blown cell step)) (setq wrong "a gap"))
+							(-- speed))
 						(setq to (+ to by)))
 					(setq cell to last_way (if (blown to step) -1 step))
 					(come))))
@@ -209,6 +212,18 @@
 				(if (> (. try :uses +trick_speed) 0) (. try :use +trick_speed))
 				(setq out (some (# (if (find %0 (list +said_won +said_lost)) %0)) (. try :step +roll_dt +double_1 +double_0)))))
 			out) *feels*))
+(defq ws_throw (# (ws-board 5 5 %0 24 (list (board-item +trick_wind %0 +side_light %1) (board-item +trick_gap (cell-by 5 %1 %0) +side_both)) 0)))
+(assert-list-eq "an arrow before a pit throws the ball over it, whatever its tilt, with no power" '(2 2 2 2 2 2 2 2)
+	(map (lambda ((lean way))
+			(defq try (Roll (ws_throw 12 way) (first *feels*)) to (cell-by 5 way (cell-by 5 way 12)) said (list))
+			(times 90 (each (# (push said %0)) (. try :step +roll_dt (n2d (* lean (elem-get '(0 1 0 -1) way))) (n2d (* lean (elem-get '(-1 0 1 0) way))))))
+			(+ (if (find +said_leapt said) 1 0) (if (and (= (. try :cell) to) (not (find +said_lost said))) 1 0)))
+		(list (list 0 +go_north) (list 0 +go_east) (list 0 +go_south) (list 0 +go_west) (list -1 +go_north) (list -1 +go_east) (list -1 +go_south) (list -1 +go_west))))
+(assert-eq "not in the other world" +said_lost (ws-roll (ws-board 5 1 0 4 (list (board-item +trick_wind 1 +side_dark +go_east) (board-item +trick_gap 2 +side_both)) 0) (list +said_lost +said_won)))
+(assert-eq "it is a way for the solver, with no speed" "EEEE"
+	(ws-steps (ws-board 6 1 0 5 (list (board-item +trick_wind 2 +side_light +go_east) (board-item +trick_gap 3 +side_both)) 0)))
+(assert-eq "but by a switch where its world is not the one it is in" "EExEE"
+	(ws-steps (ws-board 6 1 0 5 (list (board-item +trick_wind 2 +side_dark +go_east) (board-item +trick_gap 3 +side_both)) 0)))
 (assert-eq "a jump is taken" +said_jumped
 	(ws-roll (ws-board 5 1 0 4 (list (board-item +trick_jump 2 +side_light :nil 0 3 +side_dark)) 0 ws_across) (list +said_jumped)))
 (assert-true "a feel that goes slower is slower" (< (. (Roll ws_trap (elem-get *feels* +feels_water)) :top) (. (Roll ws_trap (elem-get *feels* +feels_wood)) :top)))
