@@ -1,0 +1,35 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Worlds, the top of the water of a level, a vertex shader for
+; ./water.shader: ./shape.inc's (shape-water), each corner as high as the
+; water has heaped up there, or run away from. mark is where a corner is
+; along the run it is in, east and south, below 0 one end to over it the
+; other, and which ways it is open, ./roll.inc's (roll-open). local's y is
+; how deep it is, below 0 where there is none.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/gpu/shaders/sun_place.shader")
+
+(definput :mat4 model lens sun_lens)
+(definput :float sun_push)
+;how far the water has gone east and south, and how fast
+(definput :vec4 wash)
+
+(defattr :vec3 position normal mark)
+
+(defvarying :vec3 place facing local skin sun_at)
+
+;how deep it is at rest, how much more for all of a run's way, and the most,
+;just under the top of a wall
+(defconst rest 0.17 heap 0.32 most 0.46)
+
+(defun main :vec4 ()
+	(defq deep (+ rest (* heap (dot (:xy mark) (:xy wash))))
+		;as it comes to the top it goes up less and less
+		high (if (> deep 0.3) (- most (* (- most 0.3) (exp (/ (- 0.3 deep) (- most 0.3))))) deep)
+		at (* model (vec4 (:x position) (max high 0.004) (:z position) 1.0)))
+	(setq place (:xyz at) local (vec3 (:x position) high (:z position)) skin mark
+		;the way its top faces, the same all over a level, or where one cell
+		;meets the next would show
+		facing (- normal (* 0.1 (vec3 (:x wash) 0.0 (:y wash))))
+		sun_at (:xyz (* sun_lens (sun-place place (normalize facing) sun_push))))
+	(* lens at))

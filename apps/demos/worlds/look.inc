@@ -52,7 +52,7 @@
 (enums +level 0
 	(enum made try themes on alike)
 	(group mesh
-		(enum floor both light_walls dark_walls light_bridges dark_bridges))
+		(enum floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water))
 	(enum jumps pictures lamps roofs))
 
 ;module
@@ -65,6 +65,7 @@
 	*look_lamp_files* (list +look_vertex (cat +look_dir "lamp.shader"))
 	*look_glow_files* (list +look_vertex (cat +look_dir "glow.shader"))
 	*look_bridge_files* (list +look_vertex (cat +look_dir "bridge.shader"))
+	*look_water_files* (list (cat +look_dir "water_vertex.shader") (cat +look_dir "water.shader"))
 	*look_beam_files* (list +look_vertex (cat +look_dir "beam.shader"))
 	;the ball's pictures, how many pixels each is, as passes and as what a
 	;draw names, and the ways across, up and on of the eye of each, as
@@ -177,7 +178,11 @@
 	(setq look_next (+ look_next (- +level_mesh_last +level_mesh_first -1)))
 	(each (# (. render :mesh (+ id (!)) %0 +look_vertex))
 		(list (shape-floor board) (shape-walls board +side_both) (shape-walls board +side_light) (shape-walls board +side_dark) (shape-bridges board +side_light) (shape-bridges board +side_dark)))
-	(list made (look-try board themes) themes (board-on board) (board-alike? board) id (inc id) (+ id 2) (+ id 3) (+ id 4) (+ id 5)
+	(defq try (look-try board themes))
+	(each (lambda (id world hard)
+			(if (> hard +double_0) (. render :mesh id (shape-water board world) (first *look_water_files*))))
+		(list (+ id 6) (+ id 7)) (list +side_light +side_dark) (get :washes try))
+	(list made try themes (board-on board) (board-alike? board) id (inc id) (+ id 2) (+ id 3) (+ id 4) (+ id 5) (+ id 6) (+ id 7)
 		(look-jumps (elem-get board +board_items))
 		(map (lambda (theme)
 				(map (# (. (shader-strip-picture (canvas-load %0 (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)) (elem-get theme +theme_pictures)))
@@ -221,9 +226,8 @@
 	;down how far below 0 it is, left is the ball gone through its hole; what casts shade put in casts, for the
 	;light's eye, if that is not :nil; sun_pic the light's map, the first
 	;picture of every shader that imports ./theme.shader
-	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges jumps pictures lamps roofs)
-	(bind '(wide deep &ignore) (elem-get made +made_board))
-	(defq lit_in (cat lit_in (look-lit level down dark) (list (list 'wash (get :wash try)) (list 'across (doubles (n2d wide) (n2d deep))))) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
+	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water jumps pictures lamps roofs)
+	(defq lit_in (cat lit_in (look-lit level down dark) (list (list 'wash (get :wash try)))) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
 		light_files (list +look_vertex (elem-get (first themes) +theme_lit)) dark_files (list +look_vertex (elem-get (second themes) +theme_lit)) mixed (nql (second light_files) (second dark_files)) at (look-model +double_0 y +double_0)
 		in_light (* cover (- +double_1 dark)) in_dark (* cover dark) board (elem-get made +made_board) w (first board)
 		all (cat (list (list 'cover cover) (list 'only_dark +double_0)) lit_in)
@@ -288,6 +292,13 @@
 				(look-add +look_puck (look-model x (+ y (const (- +shape_ridge (n2d 0.03)))) z +look_mystery +look_thick)
 					(cat (list (list 'cover here) (list 'sign +double_-1) (list 'colour *look_mystery*) (list 'turn +double_0) (list 'bright +double_1) (list 'seconds seconds)) lit_in) *look_thing_files* things)))
 		roofs)
+	;the water of each world that has some, seen through, so over all that
+	(each (lambda (id hard here)
+			(when (and (> hard +double_0) (seen here))
+				;what is as high as the water says is for the vertices to know
+				(defq view_in (cat (list (list 'wash (get :wash try))) view_in))
+				(look-add id at (cat (list (list 'cover here)) lit_in) *look_water_files* things :none)))
+		(list light_water dark_water) (get :washes try) (list in_light in_dark))
 	(defq asleep (get :spared try) open (elem-get (get :play try) +play_open))
 	(each (lambda (item jump)
 			(enum-bind +item item trick cell world way uses to there)
@@ -354,5 +365,5 @@
 
 ;module
 (export-symbols '(look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
-	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_mystery* *look_beam_files* look_next +look_puck +look_sky))
+	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
 (env-pop)

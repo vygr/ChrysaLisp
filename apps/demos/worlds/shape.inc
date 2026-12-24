@@ -5,8 +5,7 @@
 ;
 ; A vertex is its place, its normal, and its mark, ./level_vertex.shader's:
 ; what it is part of, a +skin, how much of the light from all round reaches
-; it, 1 all, less in a corner, and which way its grain runs, or of the
-; floor which ways its cell is open, (shape-ways). How any of it
+; it, 1 all, less in a corner, and which way its grain runs. How any of it
 ; looks is a theme's, a pixel shader's, and no matter of this file's.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -139,25 +138,25 @@
 		(defq r +roll_hole)
 		(shape-flat (neg r) (neg r) r r +shape_deep (n2d +skin_pit) +shape_across +double_1 +double_1 +double_1 +double_1))))
 
-(defun shape-ways (walls cell)
-	; (shape-ways walls cell) -> double
-	;the mark of a cell's floor, less than a half, as +shape_across is: 32nds,
-	;(roll-open) of the light world and 4 times that of the dark
-	(/ (n2d (+ (roll-open walls cell +side_light) (* 4 (roll-open walls cell +side_dark)))) (const (n2d 32))))
+(defun shape-ring (cx cz)
+	; (shape-ring cx cz) -> (((x z) (x z)) ...)
+	;round a hole in the middle of a cell: a place on its edge, and the one
+	;on the cell's that is the same way from the middle
+	(map! (lambda ()
+			(defq a (/ (* +double_2pi (n2d (!))) (n2d +shape_round)) c (cos a) s (sin a) k (/ +double_1/2 (max (abs c) (abs s))))
+			(list (list (+ cx (* c +roll_hole)) (+ cz (* s +roll_hole))) (list (+ cx (* c k)) (+ cz (* s k)))))
+		'() 0 +shape_round))
 
-(defun shape-hole (x z metal ways)
-	; (shape-hole x z metal ways)
+(defun shape-hole (x z metal)
+	; (shape-hole x z metal)
 	;a cell's floor with the hole in it, its corner at x z, its sides down to
 	;its foot, (shape-foot), and its rim, +skin_silver or +skin_gold
 	(defq cx (+ x +double_1/2) cz (+ z +double_1/2)
-		ring (map! (lambda ()
-				(defq a (/ (* +double_2pi (n2d (!))) (n2d +shape_round)) c (cos a) s (sin a) k (/ +double_1/2 (max (abs c) (abs s))))
-				(list (list (+ cx (* c +roll_hole)) (+ cz (* s +roll_hole))) (list (+ cx (* c k)) (+ cz (* s k)))))
-			'() 0 +shape_round))
+		ring (shape-ring cx cz))
 	(each (lambda ((p po) (q qo))
 			(defq y +double_0 l +double_1)
 			(shape-quad (list (first p) y (second p) l) (list (first q) y (second q) l) (list (first qo) y (second qo) l) (list (first po) y (second po) l)
-				(const (doubles +double_0 +double_1 +double_0)) (n2d +skin_floor) ways))
+				(const (doubles +double_0 +double_1 +double_0)) (n2d +skin_floor) +shape_across))
 		ring (cat (rest ring) (list (first ring))))
 	(shape-turned cx cz (list (list +roll_hole +shape_deep) (list +roll_hole +double_0)) (n2d +skin_pit))
 	(shape-turned cx cz (map (lambda ((r y)) (list (+ +roll_hole (n2d r)) (n2d y))) +shape_rim) (n2d metal)))
@@ -179,10 +178,10 @@
 		(each! (lambda ()
 				(defq cell (!) cx (% cell w) cz (/ cell w) x (n2d cx) z (n2d cz) item (elem-get on cell))
 				(cond
-					((= cell hole) (shape-hole x z +skin_silver (shape-ways walls cell)))
+					((= cell hole) (shape-hole x z +skin_silver))
 					((and item (= (first item) +trick_gap))
 						(shape-pit (list (list x z) (list (+ x +double_1) z) (list (+ x +double_1) (+ z +double_1)) (list x (+ z +double_1)))))
-					(:t (defq ways (shape-ways walls cell) shut (map (# (if (shuts (wall-at walls cell %0)) +shape_dim +double_1)) (list +go_north +go_east +go_south +go_west))
+					(:t (defq shut (map (# (if (shuts (wall-at walls cell %0)) +shape_dim +double_1)) (list +go_north +go_east +go_south +go_west))
 							xs (list x (+ x e) (- (+ x +double_1) e) (+ x +double_1)) zs (list z (+ z e) (- (+ z +double_1) e) (+ z +double_1))
 							light (lambda (i j)
 								(cond
@@ -192,7 +191,7 @@
 									(+double_1))))
 						(each! (lambda () (defq j (!))
 								(each! (lambda () (defq i (!))
-										(shape-flat (elem-get xs i) (elem-get zs j) (elem-get xs (inc i)) (elem-get zs (inc j)) +double_0 (n2d +skin_floor) ways
+										(shape-flat (elem-get xs i) (elem-get zs j) (elem-get xs (inc i)) (elem-get zs (inc j)) +double_0 (n2d +skin_floor) +shape_across
 											(light i j) (light (inc i) j) (light (inc i) (inc j)) (light i (inc j))))
 									'() 0 3))
 							'() 0 3))))
@@ -252,6 +251,49 @@
 				(push out run)))
 		(sort runs (# (- (first %0) (first %1)))))
 	out)
+
+(defun shape-corner (x z east south ways)
+	; (shape-corner x z east south ways)
+	;a corner of the water's top, (shape-water)
+	(push out x +double_0 z +double_0 +double_1 +double_0 east south (n2d ways)))
+
+(defun shape-water (board world)
+	; (shape-water board world) -> floats
+	;the top of the water of a level in one world, ./water_vertex.shader's:
+	;at each corner how much it heaps up there, east and south, (roll-heap),
+	;of the cells that meet there and are open to each other, so it has no
+	;step in it from one to the next. None over a pit, nor the hole
+	(enum-bind +board board w h start hole walls)
+	(defq on (board-on board) runs (map! (# (roll-run walls w (!) world)) '() 0 (* w h)) open? (# (not (wall-stops? walls %0 %1 world))))
+	(shape-out (lambda ()
+		(each! (lambda ()
+				(defq cell (!) item (elem-get on cell) cx (% cell w) cz (/ cell w) x (n2d cx) z (n2d cz) run (elem-get runs cell) ways (roll-open walls cell world)
+					;how much at its corners, by row
+					heaps (map (lambda ((across down))
+							(defq way_x (if (= across 0) +go_west +go_east) way_z (if (= down 0) +go_north +go_south) way_x_back (if (= across 0) +go_east +go_west) way_z_back (if (= down 0) +go_south +go_north) by_x (if (= across 0) (dec cell) (inc cell)) by_z (if (= down 0) (- cell w) (+ cell w))
+								to_x (open? cell way_x) to_z (open? cell way_z) past_x (and to_x (open? by_x way_z)) past_z (and to_z (open? by_z way_x))
+								past (+ by_x (- by_z cell)) meets (list cell))
+							(if (or to_x (and past_z (open? past way_z_back))) (push meets by_x))
+							(if (or to_z (and past_x (open? past way_x_back))) (push meets by_z))
+							(if (or past_x past_z) (push meets past))
+							(defq all (map (# (roll-heap (elem-get runs %0) (+ x (n2d across)) (+ z (n2d down)))) meets) k (recip (n2d (length all))))
+							(list (* k (reduce (# (+ %0 (first %1))) all +double_0)) (* k (reduce (# (+ %0 (second %1))) all +double_0))))
+						'((0 0) (1 0) (0 1) (1 1)))
+					put (lambda ((px pz))
+						(defq u (- px x) v (- pz z) at (lambda (i) (defq each_of (map (# (elem-get %0 i)) heaps))
+								(bind '(a b c d) each_of)
+								(+ (* (- +double_1 v) (+ a (* u (- b a)))) (* v (+ c (* u (- d c)))))))
+						(shape-corner px pz (at 0) (at 1) ways))
+					quad (lambda (a b c d) (each put (list a b c a c d))))
+				(cond
+					((= cell hole) (defq ring (shape-ring (+ x +double_1/2) (+ z +double_1/2)))
+						(each (lambda ((p po) (q qo)) (quad p q qo po)) ring (cat (rest ring) (list (first ring)))))
+					((and item (= (first item) +trick_gap)))
+					(:t (each (lambda ((i j))
+								(defq x0 (+ x (* +double_1/2 (n2d i))) z0 (+ z (* +double_1/2 (n2d j))) x1 (+ x0 +double_1/2) z1 (+ z0 +double_1/2))
+								(quad (list x0 z0) (list x0 z1) (list x1 z1) (list x1 z0)))
+							'((0 0) (1 0) (0 1) (1 1))))))
+			'() 0 (* w h)))))
 
 (defun shape-roof (x z east long)
 	; (shape-roof x z east long)
@@ -402,5 +444,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(+shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
+(export-symbols '(shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
 (env-pop)

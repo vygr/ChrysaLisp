@@ -77,9 +77,12 @@
 	;cell it has gone, and the share of its speed it loses a second. It is
 	;for show: it goes to and fro a time or two, in three seconds each
 	+roll_swell (n2d 4) +roll_ebb (n2d 5) +roll_calm (n2d 0.9)
-	;how much more it drags on a ball for each cell it has run its way: a bit,
-	;the ball is under it all the time and does not drown
+	;how much more it drags on a ball where it has heaped up, for each of
+	;(:deep): a bit, the ball does not drown
 	+roll_deep +double_1/2
+	;how high it heaps up at the ends of a run, of that of a long one: that
+	;of none, more for each cell, and the most
+	+roll_heap (n2d 0.8) +roll_heap_cell +double_1/10 +roll_heap_most (n2d 1.3)
 	;how much of its most speed a knock takes from it, the least that is one:
 	;more than a tilt does in a step, or a wall it rolls along
 	+roll_knock (n2d 0.12)
@@ -103,6 +106,27 @@
 		(+go_south (elem-set at 2 (+ (third at) +double_1/2)))
 		(:t (elem-set at 0 (- (first at) +double_1/2))))
 	at)
+
+(defun roll-run (walls w cell world)
+	; (roll-run walls w cell world) -> (west east north south)
+	;how far the water of a cell can run in a world, the last column each way
+	;and the last row, a gate as shut
+	(map (lambda (way step)
+			(defq at cell)
+			(until (wall-stops? walls at way world) (setq at (+ at step)))
+			(if (= (abs step) 1) (% at w) (/ at w)))
+		(list +go_west +go_east +go_north +go_south) (list -1 1 (neg w) w)))
+
+(defun roll-heap (run x z)
+	; (roll-heap run x z) -> (east south)
+	;how much the water heaps up at a place of a run, (roll-run), as it goes
+	;all the way east, or south: below 0 at the end it goes from, 0 in the
+	;middle, and as much over it at the wall it comes to
+	(bind '(west east north south) run)
+	(map (lambda (from to at)
+			(defq long (n2d (- to from -1)))
+			(* (min +roll_heap_most (+ +roll_heap (* +roll_heap_cell long))) (- (/ (* +double_2 (- at (n2d from))) long) +double_1)))
+		(list west north) (list east south) (list x z)))
 
 (defun roll-open (walls cell world)
 	; (roll-open walls cell world) -> num
@@ -181,7 +205,7 @@
 		:aloft :nil :slowed :nil :far +double_1
 		;the water: how far it has gone east and south and how fast it goes,
 		;and how hard it takes the ball along in the one world and the other
-		:wash (doubles +double_0 +double_0 +double_0 +double_0) :washes (list wash wash)
+		:wash (doubles +double_0 +double_0 +double_0 +double_0) :washes (list wash wash) :run_key :nil :run :nil
 		;is it on a cell that throws it over the gap next to it, or over that
 		;gap from there
 		:thrown :nil
@@ -406,12 +430,17 @@
 	(defmethod :deep ()
 		; (. roll :deep) -> double
 		;how much more water there is where the ball is than where all of it
-		;is still, about -1 to 1, 0 where there is none: ./tank.shader's swell
-		(bind '(w h &ignore) (get :board this))
+		;is still, about -1 to 1, 0 where there is none
 		(bind '(east south &ignore) (get :wash this))
-		(defq at (get :place this))
-		(if (= (elem-get (get :washes this) (if (= (. this :world) +side_dark) 1 0)) +double_0) +double_0
-			(+ (* east (- (/ (first at) (n2d w)) +double_1/2)) (* south (- (/ (third at) (n2d h)) +double_1/2)))))
+		(defq at (get :place this) world (. this :world) cell (. this :cell))
+		(cond
+			((= (elem-get (get :washes this) (if (= world +side_dark) 1 0)) +double_0) +double_0)
+			(:t ;the run it is in is found again as it comes to another cell
+				(bind '(w h start hole walls &ignore) (get :board this))
+				(unless (eql (defq key (+ (* cell 4) world)) (get :run_key this))
+					(set this :run_key key :run (roll-run walls w cell world)))
+				(bind '(up_x up_z) (roll-heap (get :run this) (first at) (third at)))
+				(+ (* east up_x) (* south up_z)))))
 
 	(defmethod :taken ()
 		; (. roll :taken) -> (ax az)
@@ -545,5 +574,5 @@
 
 ;module
 (export-classes '(Roll))
-(export-symbols '(roll-at roll-far roll-open *roll_ways*))
+(export-symbols '(roll-at roll-far roll-open roll-run roll-heap *roll_ways*))
 (env-pop)
