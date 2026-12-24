@@ -63,6 +63,7 @@
 	*look_ball_files* (list +look_vertex (cat +look_dir "ball.shader"))
 	*look_thing_files* (list +look_vertex (cat +look_dir "thing.shader"))
 	*look_lamp_files* (list +look_vertex (cat +look_dir "lamp.shader"))
+	*look_ray_files* (list +look_vertex (cat +look_dir "ray.shader"))
 	*look_glow_files* (list +look_vertex (cat +look_dir "glow.shader"))
 	*look_bridge_files* (list +look_vertex (cat +look_dir "bridge.shader"))
 	*look_water_files* (list (cat +look_dir "water_vertex.shader") (cat +look_dir "water.shader"))
@@ -86,6 +87,9 @@
 	;a crusher's jaws: how far off the middle of its cell the face of one is,
 	;open, shut, and shut on a ball, and where the wall behind it is
 	+jaw_open (n2d 0.31) +jaw_shut (n2d 0.004) +jaw_on (n2d 0.16) +jaw_wall (n2d 0.45)
+	;a laser's beams: how high, half how long and how thick, and how far the
+	;glow of one goes to each side
+	+ray_high (n2d 0.2) +ray_long (n2d 0.52) +ray_thick (n2d 0.011) +ray_glow (n2d 0.17)
 	;the sign on a roof with something under it, how big, and its colour
 	+look_mystery (n2d 0.28) *look_mystery* (doubles +double_1 (const (n2d 0.8)) (const (n2d 0.3)))
 	;the lamps: the most there are, one to so many cells, none nearer than
@@ -102,7 +106,7 @@
 	;the colours of what is on a level, by its +trick, the first where the
 	;ball began, and of its jumps
 	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
-		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85) (70 100 12) (100 52 8) (0 0 0)))
+		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85) (70 100 12) (100 52 8) (0 0 0) (0 0 0)))
 	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(20 85 100) (100 85 35) (85 40 100) (35 100 70) (100 60 85) (60 65 100)))
 	;the gates', by their number, a key as its gate; the sign a gate is drawn
@@ -110,14 +114,15 @@
 	*look_gates* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '((100 48 6) (12 100 88) (100 32 74)))
 	+look_gate_sign (n2d 20) +look_gate_down (n2d 0.56)
 	;the meshes that are of no one level
-	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 +look_bat 10 +look_jaw 11 +look_ram 12 +look_plate 13 look_next 100)
+	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 +look_bat 10 +look_jaw 11 +look_ram 12 +look_plate 13 +look_ray 14 +look_emitters 15 look_next 100)
 
 (defun look-start (render)
 	; (look-start render)
 	;the meshes every level is drawn with
 	(.-> render (:mesh +look_ball (shape-ball) +look_vertex) (:mesh +look_puck (shape-puck) +look_vertex)
 		(:mesh +look_weak (shape-weak) +look_vertex) (:mesh +look_gate (shape-gate) +look_vertex) (:mesh +look_bat (shape-bat) +look_vertex)
-		(:mesh +look_jaw (shape-jaw) +look_vertex) (:mesh +look_ram (shape-ram) +look_vertex) (:mesh +look_plate (shape-plate) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
+		(:mesh +look_jaw (shape-jaw) +look_vertex) (:mesh +look_ram (shape-ram) +look_vertex) (:mesh +look_plate (shape-plate) +look_vertex)
+		(:mesh +look_ray (shape-ray) +look_vertex) (:mesh +look_emitters (shape-emitters) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
 
 (defun look-jumps (items)
 	; (look-jumps items) -> (:nil | colour ...)
@@ -249,6 +254,29 @@
 	(mat4x4-axes (doubles dx +double_0 dz) (second *look_unit*) (doubles (neg dz) +double_0 dx)
 		(list (- x (* +bat_behind fx) (* +bat_aside (neg fz))) y (- z (* +bat_behind fz) (* +bat_aside fx)))))
 
+(defun look-ray (x y z side wide high)
+	; (look-ray x y z side wide high) -> mat4x4
+	;a beam of a laser on a cell with its middle there, from corner to corner,
+	;side 1 or -1 the one or the other, half so wide and so high
+	(defq k (const (sqrt +double_1/2)) s (* k side))
+	(mat4x4-axes (doubles (* k +ray_long) +double_0 (* s +ray_long)) (doubles +double_0 high +double_0) (doubles (* (neg s) wide) +double_0 (* k wide))
+		(list x (+ y +ray_high) z)))
+
+(defun look-rays (level view_in cover dark seconds)
+	; (look-rays level view_in cover dark seconds) -> draws
+	;the glow of each laser's beams, over all that is under them
+	(defq draws (list) board (first (elem-get level +level_made)) try (elem-get level +level_try) w (first board))
+	(each (lambda ((trick cell world &ignore))
+			(when (= trick +trick_laser)
+				(defq strong (* cover (. try :lit cell) (if (= world +side_dark) dark (- +double_1 dark))))
+				(when (> strong +double_0)
+					(bind '(x & z) (roll-at w cell))
+					(each (# (look-add +look_ray (look-ray x +double_0 z %0 +ray_glow (const (n2d 0.001)))
+							(list (list 'colour (elem-get *look_colours* +trick_trap)) (list 'strong strong) (list 'seconds seconds)) *look_ray_files* '() :none))
+						(list +double_1 +double_-1)))))
+		(elem-get board +board_items))
+	draws)
+
 (defun look-draws (level eye view_in lit_in cover dark down left seconds casts sun_lens sun_pic)
 	; (look-draws level eye view_in lit_in cover dark down left seconds casts sun_lens sun_pic) -> draws
 	;a level: view_in its vertex shader's, the eye's, lit_in ./theme.shader's,
@@ -350,7 +378,18 @@
 						(look-cast +look_jaw m)
 						(if (> long +double_0) (part +look_ram (mat4x4-axes from ay (nums-scale to long) (nums-add at (nums-scale to (const (n2d 0.12))))) +double_1)))
 					(const (doubles +double_1 +double_-1))))
-			(when (and (/= trick +trick_gap) (/= trick +trick_bridge) (/= trick +trick_crusher) (seen here))
+			(when (and (= trick +trick_laser) (seen here))
+				(bind '(x & z) (roll-at w cell))
+				(defq lit (. try :lit cell)
+					part (lambda (mesh m kind)
+						(look-add mesh m (cat (list (list 'cover here) (list 'sign +double_-3) (list 'colour (elem-get *look_colours* +trick_trap))
+							(list 'turn kind) (list 'bright lit) (list 'seconds seconds)) lit_in) *look_thing_files* things)))
+				(bind '(ax ay az) *look_unit*)
+				(part +look_plate (mat4x4-axes (nums-scale ax (const (n2d 1.8))) ay az (list x y z)) +double_3)
+				(part +look_emitters (look-model x y z) +double_4)
+				(look-cast +look_emitters (look-model x y z))
+				(if (> lit +double_1/2) (each (# (part +look_ray (look-ray x y z %0 +ray_thick +ray_thick) +double_5)) (list +double_1 +double_-1))))
+			(when (and (/= trick +trick_gap) (/= trick +trick_bridge) (< trick +trick_crusher) (seen here))
 				(bind '(x & z) (roll-at w cell))
 				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (and key (/= 0 (logand open (<< 1 way)))) (and (= trick +trick_help) (find cell (get :helped try))))
 					m (look-model x y z (case trick (+trick_glue +look_glue) (+trick_tunnel +look_mouth) (:t +look_thing)) (if (<= +trick_glue trick +trick_tunnel) (const (* +look_thick +double_1/4)) (if enemy (* +look_enemy (if (= cell asleep) +double_1 (+ +double_1 (* +double_1/8 (sin (* +double_4 seconds)))))) +look_thick))))
@@ -420,5 +459,5 @@
 
 ;module
 (export-symbols '(look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
-	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
+	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
 (env-pop)

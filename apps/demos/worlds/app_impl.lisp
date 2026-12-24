@@ -82,7 +82,7 @@
 	+look_fade (n2d 0.6) +look_home (n2d 1.5) +look_dropped (n2d 0.8)
 	;how far the water of a tank is to have gone, cells, to be heard to turn
 	+slosh_least (n2d 0.2)
-	;how far off a crusher is heard to shut, cells
+	;how far off a crusher is heard to shut, and a laser to be lit, cells
 	+slam_far (n2d 4.5)
 	;a ball crushed: how long it is cracking, when its pieces begin to go, and
 	;how long that takes
@@ -540,8 +540,12 @@
 					(fade-to (begun-look) +fade_drop)
 					(act-set +act_drop))))
 		((find +said_lost said)
-			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (:t +hap_gap)))
+			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (+trick_laser +hap_burnt) (:t +hap_gap)))
 			(if (eql trick +trick_crusher) (puffs-of +hap_crush +double_1))
+			;gone in motes of the beam's colour
+			(when (eql trick +trick_laser)
+				(puffs-of +hap_burnt +double_1)
+				(setq jump_colour (elem-get *look_colours* +trick_trap)))
 			(act-set +act_again))
 		((find +said_jumped said)
 			(setq jump_to (cat (. try :place)))
@@ -617,13 +621,14 @@
 
 (defun slams-heard (try)
 	; (slams-heard try)
-	;each crusher of the world the ball is in that shut this step, the less
-	;the further off it is
+	;each crusher of the world the ball is in that shut this step, and each
+	;laser that was lit, the less the further off it is
 	(defq now (get :clock try) was (- now +roll_dt) w (first (board-of level)) world (. try :world))
 	(each (lambda ((trick cell there &ignore))
-			(and (= trick +trick_crusher) (bits? there world) (< (crush-shut cell was) +double_1) (= (crush-shut cell now) +double_1)
-				(< (defq far (roll-far (. try :place) (roll-at w cell))) +slam_far)
-				(happen-heard +hap_slam (side-of) (- +double_1 (/ far +slam_far)))))
+			(when (and (<= +trick_crusher trick +trick_laser) (bits? there world) (< (defq far (roll-far (. try :place) (roll-at w cell))) +slam_far))
+				(defq how (if (= trick +trick_crusher) (const crush-shut) (const laser-lit)))
+				(and (< (how cell was) +double_1) (= (how cell now) +double_1)
+					(happen-heard (if (= trick +trick_crusher) +hap_slam +hap_beam) (side-of) (- +double_1 (/ far +slam_far))))))
 		(elem-get (board-of level) +board_items)))
 
 (defun step-heard (try said)
@@ -1127,6 +1132,7 @@
 							(list 'rounded +double_1/2) (list 'soft (const (n2d 0.4)))) '() *spark_files* :none))
 				party *party_colours*)) '())
 			(look-glows level (cat (list (list 'lens view)) place_in) (- +double_1 gone) dark)
+			(look-rays level (cat (list (list 'lens view)) place_in) (- +double_1 gone) dark clock)
 			(puff-draws puffs clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'wrap (const (doubles +double_0 +double_0 +double_0)))
 				(list 'pixel pixel) (list 'pixels +double_1) (list 'long +double_0)) (nums-add sky_light (nums-scale sun_light (const (n2d 0.6)))))
 			(if beam (look-beam (first beam) (second beam) (cat (list (list 'lens view)) place_in) jump_colour clock) '())

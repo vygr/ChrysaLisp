@@ -31,7 +31,7 @@
 	;how far past the middle of a cell it steers to run on into the wall,
 	;and how far is come to it
 	+bot_into +double_1/2 +bot_touch (n2d 0.2)
-	;how long a crusher is to be open yet for it to go in, seconds
+	;how long a crusher or a laser is to let it by yet for it to go in, seconds
 	+bot_through (n2d 1.5))
 
 (defun bot-into (at step far)
@@ -93,7 +93,7 @@
 		(raise :board :try :steps :i)
 		(bind '(step aim leap & knock) (elem-get steps i))
 		(defq to (roll-at (first board) aim) run (. this :run?))
-		;a crusher next is waited for, where it is
+		;a crusher or a laser next is waited for, where it is
 		(if (. this :waits?) (setq to (roll-at (first board) (. try :cell)) run :nil knock :nil))
 		(if knock (setq to (bot-into to step +bot_into)))
 		(cond
@@ -108,18 +108,18 @@
 					(set this :pushed (. try :use +trick_heavy)))
 				(bot-lean try to run step (if (. this :waits?) 0 (. this :on_by))))))
 
-	(defmethod :crusher? (cell)
-		; (. bot :crusher? cell) -> :t | :nil
-		;is there a crusher ahead, on a cell of the world the ball is in
+	(defmethod :timed? (cell)
+		; (. bot :timed? cell) -> :nil | trick
+		;is there a crusher or a laser ahead, on a cell of the world the ball is in
 		(raise :try)
-		(and (/= cell (. try :cell)) (play-crushes? (get :on try) cell (. try :world))))
+		(and (/= cell (. try :cell)) (play-timed? (get :on try) cell (. try :world))))
 
 	(defmethod :waits? ()
 		; (. bot :waits?) -> :t | :nil
-		;is the cell of its step a crusher that would shut before it is through
+		;is the cell of its step one that would have it before it is through
 		(raise :try :steps :i)
 		(bind '(step aim &ignore) (elem-get steps i))
-		(and (< step +go_flip) (. this :crusher? aim) (< (crush-left aim (get :clock try)) +bot_through)))
+		(and (< step +go_flip) (defq trick (. this :timed? aim)) (< (timed-left trick aim (get :clock try)) +bot_through)))
 
 	(defmethod :on_by ()
 		; (. bot :on_by) -> num
@@ -129,7 +129,7 @@
 		(bind '(step aim leap cell &ignore) (elem-get steps i))
 		(defq n 0)
 		(while (and (= cell aim) (< (+ i n 1) (length steps))
-				(= step (first (defq next (elem-get steps (+ i n 1))))) (not (third next)) (not (. this :crusher? (second next))))
+				(= step (first (defq next (elem-get steps (+ i n 1))))) (not (third next)) (not (. this :timed? (second next))))
 			(setq n (inc n) aim (second next) cell (elem-get next 3)))
 		n)
 

@@ -125,6 +125,7 @@ two are the same.
 | a coil and the point of an arrow | a spring: it flings you over the wall it points at, to the ring two or three cells on, and there is no coming back by it |
 | marks that run one way, a bat by them | a flipper: it bats you down the run they point along, over any pit on it, to the ring at the far end |
 | two steel jaws with red bars | a crusher: it shuts, and opens again, all the while, after a twitch. Go in just as it opens. It is in the one world only, and one you switch on to waits till you are off it |
+| two red beams, crossed, between four posts | a laser: it comes and goes, with a flicker before it is lit. Go through while it is out. It is in the one world only, and one you switch on to waits till you are off it |
 | a question on a roof | there is a pad under it, none that ends a try: roll through and see |
 | a glass | five seconds more of help |
 | plus, minus | from the seventh level on the switches run out, and there are too few to begin with: all of them again, or one less |

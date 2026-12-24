@@ -36,6 +36,9 @@
 	;a crusher's jaw, half how wide, how thick and how high, and half how
 	;wide each of the two that push it is
 	+jaw_half (n2d 0.24) +jaw_thick (n2d 0.13) +jaw_high (n2d 0.4) +ram_half (n2d 0.045)
+	;how far off the middle of its cell, each way, a laser's posts are, and
+	;half how wide
+	+ray_corner (n2d 0.38) +ray_post (n2d 0.05)
 	;how many sides the hole has, and its rim, turned, from its inside to
 	;its out, each how far from the edge of the hole and how high
 	+shape_round 48 +shape_rim ''((0 -0.07) (0 0.018) (0.016 0.034) (0.05 0.034) (0.075 0))
@@ -466,6 +469,21 @@
 	(shape-out (lambda ()
 		(shape-box (neg +jaw_half) (neg (const (n2d 0.44))) +jaw_half (const (n2d 0.44)) +double_0 (const (n2d 0.014)) (n2d +skin_steel) +shape_across))))
 
+(defun shape-ray ()
+	; (shape-ray) -> floats
+	;a beam along x, 1 each way from its middle, to be made as thin as it is
+	(shape-out (lambda ()
+		(shape-box +double_-1 +double_-1 +double_1 +double_1 +double_-1 +double_1 (n2d +skin_steel) +shape_across))))
+
+(defun shape-emitters ()
+	; (shape-emitters) -> floats
+	;what a laser's beams come out of and go to, one in each corner of its cell
+	(shape-out (lambda ()
+		(each (lambda ((x z))
+				(defq cx (* x +ray_corner) cz (* z +ray_corner))
+				(shape-box (- cx +ray_post) (- cz +ray_post) (+ cx +ray_post) (+ cz +ray_post) +double_0 (const (n2d 0.3)) (n2d +skin_steel) +shape_across))
+			(list (list +double_-1 +double_-1) (list +double_1 +double_-1) (list +double_-1 +double_1) (list +double_1 +double_1))))))
+
 (defun shape-puck ()
 	; (shape-puck) -> floats
 	;a disc 1 in radius, its foot at 0 and its top at 1, its edge taken off,
@@ -493,5 +511,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(shape-jaw shape-ram shape-plate shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
+(export-symbols '(shape-ray shape-emitters shape-jaw shape-ram shape-plate shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
 (env-pop)

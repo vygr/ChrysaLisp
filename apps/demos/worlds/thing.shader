@@ -29,7 +29,8 @@
 
 (defvarying :vec3 place facing local skin sun_at)
 
-;which sign, a +trick of ./board.inc, 0 where the ball began, -1 on a roof that hides something, -2 for a flipper's bat, or -3 for a crusher, its colour, the way a wind goes as a
+;which sign, a +trick of ./board.inc, 0 where the ball began, -1 on a roof that hides something, -2 for a flipper's bat, or -3 for a crusher
+;or a laser, its colour, the way a wind goes as a
 ;turn, or which gate or key it is, how it is lit, 1 as it is and more as it flares, and the time
 (definput :float sign)
 (definput :vec3 colour)
@@ -144,11 +145,21 @@
 		(return (vec4 (min (+ (* gate (- 1.0 bar)) (* colour lit_up bright (+ (* bar (+ 0.9 (* 0.1 (sin (* seconds 3.0))))) 0.12))) (vec3 1.0)) cover)))
 	(when (< sign -2.5)
 		;a crusher's steel: turn 0 a jaw, bars of its colour and ivory along
-		;the top of it by its face, 1 what pushes it, 2 the plate it shuts over
+		;the top of it by its face, 1 what pushes it, 2 the plate it shuts over;
+		;and a laser's, 3 its plate, burnt where the beams go, 4 a post, a
+		;light on it, and 5 a beam, hot
+		(if (> turn 4.5) (return (vec4 (min (* lit_up (+ (* 0.9 colour) (vec3 0.75 0.6 0.55))) (vec3 1.0)) cover)))
 		(defq cn (normalize facing) top (ease 0.9 0.95 (:y cn)) bar (ease -0.1 0.1 (cos (* 38.0 (+ (:x local) (:z local)))))
 			steel (vec3 0.36 0.38 0.43) painted (mix colour (vec3 0.88 0.86 0.8) bar) tint steel)
 		(if (< turn 0.5) (setq tint (mix steel painted (* top (- 1.0 (ease 0.085 0.095 (:z local)))))))
 		(if (> turn 1.5) (setq tint (mix (vec3 0.13 0.135 0.15) painted (* top (ease 0.17 0.18 (abs (:x local)))))))
+		(when (> turn 2.5)
+			(defq q (abs (:xz local)) wide (vec2 (/ (:x q) 0.24) (/ (:y q) 0.44)) burnt (- 1.0 (ease 0.03 0.12 (abs (- (:x wide) (:y wide)))))
+				edge (ease 0.93 0.95 (:x wide)))
+			(setq tint (mix (vec3 0.17 0.175 0.19) (vec3 0.03 0.025 0.025) (* top burnt)))
+			(setq tint (mix tint (* 0.7 colour) (* top edge))))
+		(when (> turn 3.5)
+			(setq tint (mix steel (+ (* 0.25 colour) (* bright colour 2.0)) (* top (- 1.0 (ease 0.022 0.028 (length (- (abs (:xz local)) (vec2 0.38)))))))))
 		(return (vec4 (min (* lit_up (lit tint cn (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at cn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place cn ball)) 0.7 45.0)) (vec3 1.0)) cover)))
 	(when (< sign -1.5)

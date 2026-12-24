@@ -34,6 +34,9 @@
 	;a crusher: how long it is from one time it shuts to the next, seconds,
 	;and of that how long it is open, shutting, shut and opening
 	+crush_every (n2d 3.6) +crush_open (n2d 2.2) +crush_shuts (n2d 0.07) +crush_shut (n2d 0.75)
+	;a laser: how long from one time it is lit to the next, and of that how
+	;long it is out
+	+laser_every (n2d 3.4) +laser_out (n2d 2.2)
 	;the longest step, a second's part
 	+roll_dt (/ +double_1 (n2d 120)))
 
@@ -46,6 +49,8 @@
 (defq ;how far along its passage, each way from its middle, a crusher has a
 	;ball as it shuts, and holds one off that comes to it shut
 	+crush_reach (n2d 0.38) +crush_off (n2d 0.44)
+	;how near a beam of a laser the middle of the ball is as it touches it
+	+laser_touch (n2d 0.2)
 	;the way of the board each +go is, across and down
 	*roll_ways* '((0 -1) (1 0) (0 1) (-1 0))
 	;how near the middle of a cell the ball is to go in a hole there; to have
@@ -97,18 +102,18 @@
 	;how long a gate takes to go down, seconds
 	+roll_sink (n2d 0.7))
 
-(defun crush-time (cell seconds)
-	; (crush-time cell seconds) -> double
-	;how long since the crusher on a cell was last open all the way, seconds
-	;into a try: not all at the one time
-	(defq at (+ seconds (* +crush_every (/ (n2d (% (* cell 7) 10)) +double_10))))
-	(- at (* +crush_every (n2d (n2i (/ at +crush_every))))))
+(defun timed-at (cell seconds every)
+	; (timed-at cell seconds every) -> double
+	;how far a crusher or a laser on a cell is into its round, of so many
+	;seconds, that long into a try: not all at the one time
+	(defq at (+ seconds (* every (/ (n2d (% (* cell 7) 10)) +double_10))))
+	(- at (* every (n2d (n2i (/ at every))))))
 
 (defun crush-shut (cell seconds)
 	; (crush-shut cell seconds) -> double
 	;how far shut it is, 0 open to 1: a start of it a while before it shuts,
 	;then all at once, and slowly open
-	(defq at (- (crush-time cell seconds) +crush_open))
+	(defq at (- (timed-at cell seconds +crush_every) +crush_open))
 	(cond
 		((< at (const (n2d -0.45))) +double_0)
 		((< at +double_0) (* (const (n2d 0.12)) (- +double_1 (/ (abs (+ at (const (n2d 0.225)))) (const (n2d 0.225))))))
@@ -116,11 +121,22 @@
 		((< at (const (+ +crush_shuts +crush_shut))) +double_1)
 		((max +double_0 (- +double_1 (/ (- at (const (+ +crush_shuts +crush_shut))) (const (- +crush_every +crush_open +crush_shuts +crush_shut))))))))
 
-(defun crush-left (cell seconds)
-	; (crush-left cell seconds) -> double
-	;how long a ball may still go through it, seconds, less than 0 while it
-	;is shut
-	(- +crush_open (crush-time cell seconds)))
+(defun laser-lit (cell seconds)
+	; (laser-lit cell seconds) -> double
+	;how bright a laser is, 0 out to 1: a flicker for a while before it is lit
+	(defq at (- (timed-at cell seconds +laser_every) +laser_out))
+	(cond
+		((>= at +double_0) +double_1)
+		((< at (const (n2d -0.45))) +double_0)
+		((* (const (n2d 0.15)) (+ +double_1 (sin (* at (const (n2d 60)))))))))
+
+(defun timed-left (trick cell seconds)
+	; (timed-left trick cell seconds) -> double
+	;how long a ball may still go through a crusher or a laser, seconds, less
+	;than 0 while it may not
+	(if (= trick +trick_crusher)
+		(- +crush_open (timed-at cell seconds +crush_every))
+		(- +laser_out (timed-at cell seconds +laser_every))))
 
 (defun roll-at (w cell)
 	; (roll-at w cell) -> doubles
@@ -362,7 +378,7 @@
 		; (. roll :due?) -> :t | :nil
 		;is there a thing under the ball that it has not had yet
 		(defq cell (. this :cell) item (elem-get (get :on this) cell))
-		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (first item) +trick_magnet) (/= (first item) +trick_crusher) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
+		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (first item) +trick_magnet) (< (first item) +trick_crusher) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
 
 	(defmethod :danger? ()
 		; (. roll :danger?) -> :t | :nil
@@ -461,7 +477,7 @@
 		;is lost, and one that comes to it shut is held off
 		(defq cell (. this :cell) was (get :clock this) now (+ was dt))
 		(set this :clock now)
-		(when (and (/= cell (get :spared this)) (not (get :aloft this)) (play-crushes? (get :on this) cell (. this :world))
+		(when (and (/= cell (get :spared this)) (not (get :aloft this)) (eql (play-timed? (get :on this) cell (. this :world)) +trick_crusher)
 				(> (crush-shut cell now) +double_1/2))
 			(defq place (get :place this) vel (get :vel this) i (if (= (elem-get (elem-get (get :on this) cell) +item_way) +go_north) 2 0)
 				mid (elem-get (roll-at (first (get :board this)) cell) i) off (- (elem-get place i) mid) side (if (< off +double_0) +double_-1 +double_1))
@@ -477,6 +493,20 @@
 						(set this :knock (list (/ (abs fast) (get :top this)) +side_steel))
 						(elem-set vel i (* side (abs fast) +roll_bounce)))
 					:nil))))
+
+	(defmethod :lit (cell)
+		; (. roll :lit cell) -> double
+		;how bright the laser on a cell is, 0 one that is asleep
+		(if (= cell (get :spared this)) +double_0 (laser-lit cell (get :clock this))))
+
+	(defmethod :burn ()
+		; (. roll :burn) -> :nil | said
+		;lost if it touches a beam of a laser that is lit: they go from corner
+		;to corner of its cell
+		(defq cell (. this :cell))
+		(when (and (eql (play-timed? (get :on this) cell (. this :world)) +trick_laser) (not (get :aloft this)) (> (. this :lit cell) +double_1/2))
+			(defq place (get :place this) mid (roll-at (first (get :board this)) cell) x (- (first place) (first mid)) z (- (third place) (third mid)))
+			(if (< (* (min (abs (- x z)) (abs (+ x z))) (const (sqrt +double_1/2))) +laser_touch) +said_lost)))
 
 	(defmethod :slosh (dt lean_x lean_z)
 		; (. roll :slosh dt lean_x lean_z)
@@ -622,7 +652,7 @@
 		(each (# (if (defq down (elem-get %0 4)) (elem-set %0 4 (min +double_1 (+ down (/ dt +roll_sink)))))) (get :gates this))
 		(if (defq one (. this :weak)) (push said one))
 		(if (defq one (. this :over)) (push said one))
-		(if (defq one (. this :crush dt)) (push said one))
+		(if (defq one (ifn (. this :crush dt) (. this :burn))) (push said one))
 		(defq cell (. this :cell) far (roll-far place (roll-at w cell)) item (elem-get (get :on this) cell) had (get :had this))
 		(if (/= (get :spared this) cell) (set this :spared -1))
 		(and (/= had -1) (or (/= had cell) (> far +roll_off)) (set this :had -1))
@@ -638,5 +668,5 @@
 
 ;module
 (export-classes '(Roll))
-(export-symbols '(crush-shut crush-left roll-at roll-far roll-open roll-run roll-heap *roll_ways*))
+(export-symbols '(crush-shut laser-lit timed-at timed-left roll-at roll-far roll-open roll-run roll-heap *roll_ways*))
 (env-pop)
