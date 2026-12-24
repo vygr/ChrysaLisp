@@ -51,6 +51,8 @@
 	+crush_reach (n2d 0.38) +crush_off (n2d 0.44)
 	;how near a beam of a laser the middle of the ball is as it touches it
 	+laser_touch (n2d 0.2)
+	;and how far off the middle of a furnace, each way, it is in it
+	+furnace_wide (n2d 0.36)
 	;the way of the board each +go is, across and down
 	*roll_ways* '((0 -1) (1 0) (0 1) (-1 0))
 	;how near the middle of a cell the ball is to go in a hole there; to have
@@ -378,12 +380,12 @@
 		; (. roll :due?) -> :t | :nil
 		;is there a thing under the ball that it has not had yet
 		(defq cell (. this :cell) item (elem-get (get :on this) cell))
-		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (first item) +trick_magnet) (< (first item) +trick_crusher) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
+		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (first item) +trick_magnet) (not (<= +trick_crusher (first item) +trick_laser)) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
 
 	(defmethod :danger? ()
 		; (. roll :danger?) -> :t | :nil
 		;is it on the cell of what will end the try, not come to its middle
-		(and (. this :due?) (<= +trick_deadly_first (first (elem-get (get :on this) (. this :cell))) +trick_deadly_last)))
+		(and (. this :due?) (item-ends? (elem-get (get :on this) (. this :cell)))))
 
 	(defmethod :spared? ()
 		; (. roll :spared?) -> :t | :nil
@@ -418,7 +420,7 @@
 			(setq x (n2d (- (% to w) (% from w))) z (n2d (- (/ to w) (/ from w)))))
 		(defq way (if (> (abs x) (abs z)) (if (> x +double_0) +go_east +go_west) (if (> z +double_0) +go_south +go_north)))
 		(unless (or (wall-stops? walls to way (. this :world))
-				(and (defq item (elem-get (get :on this) (cell-by w way to))) (<= +trick_gap (first item) +trick_deadly_last))
+				(and (defq item (elem-get (get :on this) (cell-by w way to))) (or (= (first item) +trick_gap) (item-ends? item)))
 				(play-held? (get :on this) (cell-by w way to) (. this :world)))
 			way))
 
@@ -502,11 +504,14 @@
 	(defmethod :burn ()
 		; (. roll :burn) -> :nil | said
 		;lost if it touches a beam of a laser that is lit: they go from corner
-		;to corner of its cell
+		;to corner of its cell; or if it is in a furnace
 		(defq cell (. this :cell))
-		(when (and (eql (play-timed? (get :on this) cell (. this :world)) +trick_laser) (not (get :aloft this)) (> (. this :lit cell) +double_1/2))
+		(when (and (defq item (elem-get (get :on this) cell)) (<= +trick_laser (first item) +trick_furnace) (bits? (elem-get item +item_world) (. this :world))
+				(not (get :aloft this)) (/= cell (get :spared this)))
 			(defq place (get :place this) mid (roll-at (first (get :board this)) cell) x (- (first place) (first mid)) z (- (third place) (third mid)))
-			(if (< (* (min (abs (- x z)) (abs (+ x z))) (const (sqrt +double_1/2))) +laser_touch) +said_lost)))
+			(if (if (= (first item) +trick_furnace) (< (max (abs x) (abs z)) +furnace_wide)
+					(and (> (. this :lit cell) +double_1/2) (< (* (min (abs (- x z)) (abs (+ x z))) (const (sqrt +double_1/2))) +laser_touch)))
+				+said_lost)))
 
 	(defmethod :slosh (dt lean_x lean_z)
 		; (. roll :slosh dt lean_x lean_z)

@@ -569,7 +569,7 @@
 				(when (find way (make-ways cell))
 					(defq val (wall-at walls cell way) to (cell-by w way cell))
 					(unless (or (> val +side_both)
-							(some (lambda ((trick cell there &ignore)) (and (= cell to) (<= +trick_deadly_first trick +trick_deadly_last) (bits? there world))) items))
+							(some (# (and (= (elem-get %0 +item_cell) to) (item-ends? %0) (bits? (elem-get %0 +item_world) world))) items))
 						(wall-set walls w cell way (logand val (logxor +side_both world)))
 						:t))))
 		items)))
@@ -708,7 +708,7 @@
 	(defq world (make-side))
 	(each! (lambda ()
 			(when (defq cell (make-one (make-free (slice path (/ (* (!) (length path)) deadlies) (/ (* (inc (!)) (length path)) deadlies)))))
-				(make-item (if (= (make-pick 2) 0) +trick_trap +trick_enemy) cell world)
+				(make-item (case (make-pick 3) (0 +trick_trap) (1 +trick_enemy) (:t +trick_furnace)) cell world)
 				(setq world (logxor world +side_both))))
 		'() 0 deadlies)
 	;magnets, on the way through, now in one world and now the other, so it
@@ -810,7 +810,7 @@
 		come (lambda (cell world &optional flipped)
 			(defq item (elem-get on cell) here (and item (bits? (elem-get item +item_world) world)))
 			(cond
-				((and here (<= +trick_deadly_first (first item) +trick_deadly_last)) (if flipped (seen cell world)))
+				((and here (item-ends? item)) (if flipped (seen cell world)))
 				((and here (item-sends? item)) (seen (elem-get item +item_to) (elem-get item +item_there)))
 				(:t (seen cell world))))
 		seen (lambda (cell world)

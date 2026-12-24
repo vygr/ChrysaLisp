@@ -62,7 +62,7 @@
 					(and counted (= flips 0) (setq wrong "no switch left"))
 					(setq flips (max 0 (dec flips)) world (- +side_both world))
 					;what would end it is asleep to a switch
-					(unless (and (defq item (on-cell cell)) (<= +trick_deadly_first (first item) +trick_deadly_last)) (come)))
+					(unless (and (defq item (on-cell cell)) (item-ends? item)) (come)))
 				(:t (defq by (elem-get (list (neg w) 1 w -1) step) wall (elem-get walls (+ (* cell 4) step)) to (+ cell by) item (on-cell to))
 					(cond
 						((= (logand wall world) 0))

@@ -28,7 +28,8 @@
 ; not to be come back by; and a flipper one that bats it along the floor.
 ; A crusher shuts across a passage and opens again, all the while: to the
 ; solver it is no more than floor, and a ball in it as it shuts is lost. So
-; is a laser, two beams that come and go, and a ball that touches one.
+; is a laser, two beams that come and go, and a ball that touches one. A furnace is a trap
+; that is the whole of its cell.
 ;
 ; Here is what a level is, how one is read, and what each trick does to the
 ; state of play, *tricks*, the once: ./solve.inc finds the way through a
@@ -57,7 +58,7 @@
 	(enum wind)
 	(group power
 		(enum speed heavy))
-	(enum jump fill drain key help glue tunnel bridge magnet spring flipper crusher laser))
+	(enum jump fill drain key help glue tunnel bridge magnet spring flipper crusher laser furnace))
 ;a thing of a level: what, a +trick, on which cell, in which world, the way
 ;a wind goes or which gate a key is of, how many uses a power has, and the cell and the world a jump
 ;sends to
@@ -199,7 +200,7 @@
 	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))
 	(list "k" (const take-key)) (list "a" (const take-help))
 	(list "g" (const take-nothing)) (list "u" (const take-jump)) (list "b" (const take-jump))
-	(list "m" (const take-nothing)) (list "p" (const take-jump)) (list "r" (const take-jump)) (list "c" (const take-nothing)) (list "l" (const take-nothing))))
+	(list "m" (const take-nothing)) (list "p" (const take-jump)) (list "r" (const take-jump)) (list "c" (const take-nothing)) (list "l" (const take-nothing)) (list "o" (const take-end))))
 
 (defun board-on (board)
 	; (board-on board) -> (:nil | item ...)
@@ -229,6 +230,11 @@
 		(defq next (elem-get on (cell-by w (elem-get item +item_way) cell))) (= (first next) +trick_gap)
 		(elem-get item +item_way)))
 
+(defun item-ends? (item)
+	; (item-ends? item) -> :t | :nil
+	;does a thing end the try of a ball that rolls onto it
+	(or (<= +trick_deadly_first (first item) +trick_deadly_last) (= (first item) +trick_furnace)))
+
 (defun item-sends? (item)
 	; (item-sends? item) -> :t | :nil
 	;does a thing send the ball elsewhere, a jump, a tunnel, a bridge, a
@@ -251,7 +257,7 @@
 	; (play-spared? on play) -> :t | :nil
 	;is what is where the ball is, come to by a switch, asleep: what ends a
 	;try, a crusher and a laser too
-	(and (defq item (play-item on play)) (or (<= +trick_deadly_first (first item) +trick_deadly_last) (<= +trick_crusher (first item) +trick_laser))))
+	(and (defq item (play-item on play)) (or (item-ends? item) (<= +trick_crusher (first item) +trick_laser))))
 
 (defun play-timed? (on cell world)
 	; (play-timed? on cell world) -> :nil | trick

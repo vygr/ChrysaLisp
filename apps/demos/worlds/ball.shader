@@ -5,6 +5,7 @@
 ; here knows what a level is made of. A way that goes to the floor is
 ; looked up where it meets it, near as that is. Cracked, it is so many
 ; pieces, each a mirror of its own that is turned a little from the rest.
+; Melted, it is red hot from its foot up, and then all of it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./theme.shader")
@@ -23,7 +24,7 @@
 
 ;how much of the ball there is, less than 1 as a jump takes it, when it is
 ;motes of light, of that colour, and the time
-(definput :float whole cracked seconds)
+(definput :float whole cracked melted seconds)
 (definput :vec3 colour)
 
 ;what is seen from the ball's middle east, west, up, down, south and north
@@ -85,6 +86,9 @@
 	;broken up, a grain at a time, those about to go alight
 	(defq grain (noise3 (+ (* local 9.0) (vec3 0.0 (* seconds -3.0) 0.0))) left (- (* whole 1.2) grain))
 	(if (> cracked 0.0) (return (vec4 (min (mix (+ (* seen silver) (* sun_light glint lit_up)) (* 0.9 lit_up (+ sky_light (* 0.5 sun_light))) line) (vec3 1.0)) cover)))
+	(when (> melted 0.0)
+		(defq hot (clamp (- (* 2.6 melted) (* 0.8 (+ (:y local) 1.0)) (* 0.5 (noise3 (* local 4.0)))) 0.0 1.0))
+		(setq seen (mix seen (mix colour (vec3 1.0 0.86 0.5) (* hot hot 0.7)) (* 0.85 hot)) glint (* glint (- 1.0 hot))))
 	(if (< left 0.0) (return (vec4 0.0)))
 	(if (< whole 1.0) (setq seen (mix (+ colour (vec3 0.5)) seen (ease 0.0 0.3 left))))
 	(vec4 (min (+ (* seen (mix silver (vec3 1.0) edge)) (* sun_light glint lit_up)) (vec3 1.0)) cover))

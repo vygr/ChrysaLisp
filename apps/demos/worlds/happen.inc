@@ -48,10 +48,10 @@
 ;foil, one of straw and one of bamboo knocked on, and a magnet come to; a wall
 ;of coral knocked on, the water of a tank come to the end of its run, a
 ;spring and a flipper; a ball crushed, and a crusher that shuts by it;
-;one burnt, and a laser that is lit by it
+;one burnt, and a laser that is lit by it; and one melted
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -126,7 +126,8 @@
 	("CRUSHED" "go in just as it opens, or in the other world" ((smash 0.7 1.6) (clink 0.6 0.8 0.05) (clink 0.5 1.3 0.35) (clink 0.4 1.7 0.6)))
 	("" "" ((step 0.5 1.2 0.0 0.42 0.35) (sheet 0.2 0.7)))
 	("BURNT" "go while the beams are out, or in the other world" ((zap 0.6 1.2) (buzz 0.45 0.6 0.08)))
-	("" "" ((buzz 0.2 1.9 0.0 0.0 0.5)))))
+	("" "" ((buzz 0.2 1.9 0.0 0.0 0.5) (shimmer 0.16 1.6 0.0 1.0 1.4)))
+	("MELTED" "go by it in the other world" ((squelch 0.8 0.55) (launch 0.35 0.7) (sift 0.5 1.6 0.1 0.0 1.4)))))
 
 ;module
 (env-push)

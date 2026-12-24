@@ -87,6 +87,8 @@
 	;a ball crushed: how long it is cracking, when its pieces begin to go, and
 	;how long that takes
 	+crack_long (n2d 0.35) +crack_from (n2d 0.7) +crack_gone (n2d 0.8)
+	;and how long one is melting
+	+melt_long (n2d 1.3)
 	;how long each other act is, seconds, how far down the next level is,
 	;and what of a jump the world changes in
 	+jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.5) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
@@ -540,12 +542,15 @@
 					(fade-to (begun-look) +fade_drop)
 					(act-set +act_drop))))
 		((find +said_lost said)
-			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (+trick_laser +hap_burnt) (:t +hap_gap)))
+			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (+trick_laser +hap_burnt) (+trick_furnace +hap_melt) (:t +hap_gap)))
 			(if (eql trick +trick_crusher) (puffs-of +hap_crush +double_1))
 			;gone in motes of the beam's colour
 			(when (eql trick +trick_laser)
 				(puffs-of +hap_burnt +double_1)
 				(setq jump_colour (elem-get *look_colours* +trick_trap)))
+			(when (eql trick +trick_furnace)
+				(puffs-of +hap_melt +double_1)
+				(setq jump_colour (elem-get *look_colours* trick)))
 			(act-set +act_again))
 		((find +said_jumped said)
 			(setq jump_to (cat (. try :place)))
@@ -850,6 +855,20 @@
 			(setq since (- since long) high (* high +double_1/4))))
 	(doubles (way 0) (+ (- (second from) down) y) (way 2)))
 
+(defun melting? ()
+	; (melting?) -> :t | :nil
+	;is the ball lost to a furnace, and not there yet
+	(and (= act +act_again) (defq item (play-item (elem-get level +level_on) (. (try-of level) :play))) (= (first item) +trick_furnace)))
+
+(defun lost-long ()
+	; (lost-long) -> double
+	;how long the end of a ball that was lost takes before it is said to be:
+	;one that cracks or melts is to be seen to
+	(cond
+		((/= (get :crushed (try-of level)) -1) (+ +crack_from +crack_gone))
+		((melting?) +melt_long)
+		(+double_1/4)))
+
 (defun ball-now ()
 	; (ball-now) -> (place whole beam)
 	;where the ball is seen, how much of it, and the beam a jump has it in,
@@ -891,6 +910,9 @@
 			(setq at (ball-fallen +ground_far)))
 		((and (= act +act_again) (/= (get :crushed (try-of level)) -1))
 			(setq whole (- +double_1 (/ (- act_for +crack_from) +crack_gone))))
+		((melting?)
+			(elem-set at 1 (* +ball_radius (- +double_1 (min +double_1 (/ act_for +melt_long)))))
+			(setq whole (- +double_1 (/ (- act_for +melt_long) +double_1/2))))
 		((= act +act_again)
 			(setq whole (- +double_1 (* +double_2 act_for)))))
 	(list at (max +double_0 (min +double_1 whole)) beam))
@@ -1055,7 +1077,7 @@
 (defun over-draws ()
 	; (over-draws) -> draws
 	;what is written on the view, made again if it says another thing
-	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for (if (= (get :crushed try) -1) +double_1/4 (+ +crack_from +crack_gone)))) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
+	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for (lost-long))) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
 		;what a stack cleared has come to
 		under (and words (= act +act_cleared) (cat name ", all ten" (if grown (cat ", experience " (str grade)) "")))
 		says (str (list size words under told chosen (switch-shown) (help-left) helping (map (# (list %0 (. try :uses %0) (> (. try :running %0) +double_0))) had_powers))))
@@ -1117,7 +1139,8 @@
 		main (draw view eye forward right up casts ball_in)
 		ball (look-ball at +ball_radius (cat (list (list 'lens view)) place_in)
 			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole
-			(if (and (= act +act_again) (/= (get :crushed (try-of level)) -1)) (min +double_1 (/ act_for +crack_long)) +double_0) jump_colour clock casts sun_lens sun_pic)
+			(if (and (= act +act_again) (/= (get :crushed (try-of level)) -1)) (min +double_1 (/ act_for +crack_long)) +double_0)
+			(if (melting?) (min +double_1 (/ act_for +melt_long)) +double_0) jump_colour clock casts sun_lens sun_pic)
 		faces (if (> whole +double_0)
 			(look-faces at (lambda (view forward right up)
 				(cat (draw view at forward right up :nil none_in)

@@ -87,6 +87,8 @@
 	;a crusher's jaws: how far off the middle of its cell the face of one is,
 	;open, shut, and shut on a ball, and where the wall behind it is
 	+jaw_open (n2d 0.31) +jaw_shut (n2d 0.004) +jaw_on (n2d 0.16) +jaw_wall (n2d 0.45)
+	;how high what is flat is made
+	+look_flat (n2d 0.001)
 	;a laser's beams: how high, half how long and how thick, and how far the
 	;glow of one goes to each side
 	+ray_high (n2d 0.2) +ray_long (n2d 0.52) +ray_thick (n2d 0.011) +ray_glow (n2d 0.17)
@@ -106,7 +108,7 @@
 	;the colours of what is on a level, by its +trick, the first where the
 	;ball began, and of its jumps
 	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
-		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85) (70 100 12) (100 52 8) (0 0 0) (0 0 0)))
+		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85) (70 100 12) (100 52 8) (0 0 0) (0 0 0) (100 34 5)))
 	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(20 85 100) (100 85 35) (85 40 100) (35 100 70) (100 60 85) (60 65 100)))
 	;the gates', by their number, a key as its gate; the sign a gate is drawn
@@ -264,14 +266,21 @@
 
 (defun look-rays (level view_in cover dark seconds)
 	; (look-rays level view_in cover dark seconds) -> draws
-	;the glow of each laser's beams, over all that is under them
+	;the glow of each laser's beams, and of each furnace, over all that is
+	;under them
 	(defq draws (list) board (first (elem-get level +level_made)) try (elem-get level +level_try) w (first board))
 	(each (lambda ((trick cell world &ignore))
+			(when (and (= trick +trick_furnace) (/= cell (get :spared try)))
+				(defq strong (* cover (if (= world +side_dark) dark (- +double_1 dark)) (+ (const (n2d 0.42)) (* (const (n2d 0.06)) (sin (* +double_3 seconds))))))
+				(when (> strong +double_0)
+					(bind '(x & z) (roll-at w cell))
+					(look-add +look_puck (look-model x +double_1/10 z (const (n2d 0.95)) +look_flat)
+						(list (list 'colour (elem-get *look_colours* trick)) (list 'strong strong)) *look_glow_files* '() :none)))
 			(when (= trick +trick_laser)
 				(defq strong (* cover (. try :lit cell) (if (= world +side_dark) dark (- +double_1 dark))))
 				(when (> strong +double_0)
 					(bind '(x & z) (roll-at w cell))
-					(each (# (look-add +look_ray (look-ray x +double_0 z %0 +ray_glow (const (n2d 0.001)))
+					(each (# (look-add +look_ray (look-ray x +double_0 z %0 +ray_glow +look_flat)
 							(list (list 'colour (elem-get *look_colours* +trick_trap)) (list 'strong strong) (list 'seconds seconds)) *look_ray_files* '() :none))
 						(list +double_1 +double_-1)))))
 		(elem-get board +board_items))
@@ -389,6 +398,12 @@
 				(part +look_emitters (look-model x y z) +double_4)
 				(look-cast +look_emitters (look-model x y z))
 				(if (> lit +double_1/2) (each (# (part +look_ray (look-ray x y z %0 +ray_thick +ray_thick) +double_5)) (list +double_1 +double_-1))))
+			(when (and (= trick +trick_furnace) (seen here))
+				(bind '(x & z) (roll-at w cell))
+				(bind '(ax ay az) *look_unit*)
+				(look-add +look_plate (mat4x4-axes (nums-scale ax (const (n2d 1.8))) ay az (list x y z))
+					(cat (list (list 'cover here) (list 'sign +double_-3) (list 'colour (elem-get *look_colours* trick))
+						(list 'turn +double_6) (list 'bright (if (= cell asleep) +double_0 +double_1)) (list 'seconds seconds)) lit_in) *look_thing_files* things))
 			(when (and (/= trick +trick_gap) (/= trick +trick_bridge) (< trick +trick_crusher) (seen here))
 				(bind '(x & z) (roll-at w cell))
 				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (and key (/= 0 (logand open (<< 1 way)))) (and (= trick +trick_help) (find cell (get :helped try))))
@@ -412,13 +427,14 @@
 		(elem-get board +board_items) jumps)
 	draws)
 
-(defun look-ball (at size view_in lit_in whole cracked colour seconds casts sun_lens sun_pic)
-	; (look-ball at size view_in lit_in whole cracked colour seconds casts sun_lens sun_pic) -> draws
+(defun look-ball (at size view_in lit_in whole cracked melted colour seconds casts sun_lens sun_pic)
+	; (look-ball at size view_in lit_in whole cracked melted colour seconds casts sun_lens sun_pic) -> draws
 	;the ball, whole 1 all of it to 0 none, as a jump of that colour takes it,
-	;or cracked, 0 not to 1, and gone a piece at a time
-	(defq draws (list) m (look-model (first at) (second at) (third at) size))
+	;or cracked, 0 not to 1, and gone a piece at a time, or melted, 0 not to 1
+	;a pool
+	(defq draws (list) m (look-model (first at) (second at) (third at) (* size (+ +double_1 (* melted (const (n2d 0.45))))) (* size (- +double_1 (* melted (const (n2d 0.8)))))))
 	(when (> whole +double_0)
-		(look-add +look_ball m (cat (list (list 'cover +double_1) (list 'whole whole) (list 'cracked cracked) (list 'colour colour) (list 'seconds seconds)) lit_in) *look_ball_files* (cat (list sun_pic) +look_face_pics))
+		(look-add +look_ball m (cat (list (list 'cover +double_1) (list 'whole whole) (list 'cracked cracked) (list 'melted melted) (list 'colour colour) (list 'seconds seconds)) lit_in) *look_ball_files* (cat (list sun_pic) +look_face_pics))
 		(if (> whole +double_1/2) (look-cast +look_ball m)))
 	draws)
 
@@ -436,7 +452,7 @@
 	;the glow about each lamp of a level
 	(defq draws (list) strong (* cover (+ +double_1/4 (* +double_1/2 dark))))
 	(each (lambda ((x z))
-			(look-add +look_puck (look-model x +look_lamp_high z +look_glow (const (n2d 0.001)))
+			(look-add +look_puck (look-model x +look_lamp_high z +look_glow +look_flat)
 				(list (list 'colour (look-lamp level dark)) (list 'strong strong)) *look_glow_files* '() :none))
 		(if (> strong +double_0) (elem-get level +level_lamps) '()))
 	draws)
