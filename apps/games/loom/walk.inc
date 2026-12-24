@@ -19,6 +19,7 @@
 (import "lib/math/quaternion.inc")
 (import "lib/math/bsp.inc")
 (import "lib/consts/numbers.inc")
+(import "./level.inc")
 
 ;module
 (env-push)
@@ -69,16 +70,16 @@
 	; (walk-line world level line group)
 	;the boxes of a line in the way, in a group, as its sectors are now
 	(bind '(lines sides sectors corners) (gather level :lines :sides :sectors :corners))
-	(defq at (* line 7) v1 (* 2 (elem-get lines at)) v2 (* 2 (elem-get lines (inc at)))
-		flags (elem-get lines (+ at 2)) right (elem-get lines (+ at 5)) left (elem-get lines (+ at 6))
+	(defq at (* line +linedef_size) v1 (* 2 (elem-get lines (+ at +linedef_v1))) v2 (* 2 (elem-get lines (+ at +linedef_v2)))
+		flags (elem-get lines (+ at +linedef_flags)) right (elem-get lines (+ at +linedef_right)) left (elem-get lines (+ at +linedef_left))
 		ax (elem-get corners v1) ay (elem-get corners (inc v1))
 		bx (elem-get corners v2) by (elem-get corners (inc v2)))
 	(cond
 		((or (>= right (length sides)) (>= left (length sides)))
-			(defq front (elem-get sectors (last (elem-get sides (if (< right (length sides)) right left)))))
-			(walk-box world group ax ay bx by (first front) (second front)))
-		(:t (bind '(f0 c0 &ignore) (elem-get sectors (last (elem-get sides right))))
-			(bind '(f1 c1 &ignore) (elem-get sectors (last (elem-get sides left))))
+			(defq front (elem-get sectors (elem-get (elem-get sides (if (< right (length sides)) right left)) +sidedef_sector)))
+			(walk-box world group ax ay bx by (elem-get front +sectordef_floor) (elem-get front +sectordef_ceiling)))
+		(:t (bind '(f0 c0 &ignore) (elem-get sectors (elem-get (elem-get sides right) +sidedef_sector)))
+			(bind '(f1 c1 &ignore) (elem-get sectors (elem-get (elem-get sides left) +sidedef_sector)))
 			;flagged to keep the player out, a fence over the open part of it
 			(if (/= 0 (logand flags +walk_blocks))
 				(walk-box world group ax ay bx by (max f0 f1) (min c0 c1) +walk_type_fence))
@@ -98,12 +99,12 @@
 	(bind '(lines sides) (gather level :lines :sides))
 	(defq out (map (lambda (&ignore) (list)) moving))
 	(each! (lambda ()
-			(defq at (* (!) 7) line (!))
+			(defq at (* (!) +linedef_size) line (!))
 			(each (lambda (side)
-					(and (< side (length sides)) (/= 0 (elem-get moving (defq s (last (elem-get sides side)))))
+					(and (< side (length sides)) (/= 0 (elem-get moving (defq s (elem-get (elem-get sides side) +sidedef_sector))))
 						(not (find line (elem-get out s))) (push (elem-get out s) line)))
-				(list (elem-get lines (+ at 5)) (elem-get lines (+ at 6)))))
-		'() 0 (/ (length lines) 7))
+				(list (elem-get lines (+ at +linedef_right)) (elem-get lines (+ at +linedef_left)))))
+		'() 0 (/ (length lines) +linedef_size))
 	out)
 
 (defun walk-walls (world level sector_lines)
@@ -115,7 +116,7 @@
 	(each (lambda (lines) (each (# (. own :insert %0)) lines)) sector_lines)
 	(each! (lambda ()
 			(walk-line world level (!) (if (. own :find (!)) (!) :walls)))
-		'() 0 (/ (length (. level :find :lines)) 7)))
+		'() 0 (/ (length (. level :find :lines)) +linedef_size)))
 
 (defun walk-moved (walk sectors)
 	; (walk-moved walk sectors)

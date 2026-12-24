@@ -23,6 +23,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/bsp.inc")
+(import "./level.inc")
 
 ;module
 (env-push)
@@ -81,12 +82,12 @@
 (defun wad-find (wad name)
 	; (wad-find wad name) -> :nil | lump
 	;the last lump of a name, as a game takes it
-	(. (elem-get wad 4) :find name))
+	(. (elem-get wad +wad_file_index) :find name))
 
 (defun wad-lump (wad lump)
 	; (wad-lump wad lump) -> str
 	;the bytes of a lump by its index
-	(bind '(stream & ats sizes &ignore) wad)
+	(enum-bind +wad_file wad stream ats sizes)
 	(stream-seek stream (elem-get ats lump) 0)
 	(ifn (read-blk stream (elem-get sizes lump)) ""))
 
@@ -94,7 +95,7 @@
 	; (wad-range wad from to) -> Fmap
 	;the lumps between two markers, F_START and F_END say, each name its
 	;last there; empty if there are none
-	(bind '(& names &ignore) wad)
+	(enum-bind +wad_file wad names)
 	(defq out (Fmap 101) inside :nil)
 	(each (lambda (name)
 			(cond
@@ -108,7 +109,7 @@
 (defun wad-order (wad from to)
 	; (wad-order wad from to) -> (name ...)
 	;the names of the lumps between two markers, in the order they are
-	(bind '(& names &ignore) wad)
+	(enum-bind +wad_file wad names)
 	(defq out (list) inside :nil)
 	(each (lambda (name)
 			(cond
@@ -134,7 +135,7 @@
 (defun wad-levels (wad)
 	; (wad-levels wad) -> (name ...)
 	;the levels, each a name with its THINGS after it
-	(bind '(& names &ignore) wad)
+	(enum-bind +wad_file wad names)
 	(defq out (list))
 	(each (lambda (name)
 			(if (eql (elem-get names (min (inc (!)) (dec (length names)))) "THINGS") (push out name)))
@@ -185,8 +186,8 @@
 	;there +wad_none, :sides and :sectors as (wad-sides) and (wad-sectors),
 	;:corners a doubles of x y each, :segs a nums of v1 v2 angle line side
 	;offset each, :leaves a nums of count first each, and :bsp
-	(when (and (defq at (wad-find wad name)) (< (+ at 8) (length (second wad))))
-		(defq level (Fmap 11) names (second wad))
+	(when (and (defq at (wad-find wad name)) (< (+ at 8) (length (elem-get wad +wad_file_names))))
+		(defq level (Fmap 11) names (elem-get wad +wad_file_names))
 		(when (every (# (eql %0 (elem-get names (+ at (!) 1)))) +wad_level_lumps)
 			(bind '(things lines sides corners segs leaves nodes sectors)
 				(map! (lambda (&ignore) (wad-lump wad (+ at (!) 1))) (list +wad_level_lumps)))

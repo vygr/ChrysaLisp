@@ -10,6 +10,7 @@
 (import "lib/consts/scodes.inc")
 (import "lib/consts/numbers.inc")
 (import "./bake.inc")
+(import "./level.inc")
 (import "./fetch.inc")
 (import "./walk.inc")
 (import "./movers.inc")
@@ -305,11 +306,11 @@
 	(bind '(things sectors bsp) (gather (. baked :find :level) :things :sectors :bsp))
 	(defq leaf_sectors (. baked :find :leaf_sectors))
 	(some! (lambda ()
-			(defq at (* (!) 5) x (n2d (elem-get things at)) y (n2d (elem-get things (inc at))))
-			(and (= (elem-get things (+ at 3)) +teleport_thing)
-				(= (last (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp x y)))) tag)
-				(list x y (elem-get things (+ at 2)))))
-		'() :nil 0 (/ (length things) 5)))
+			(defq at (* (!) +thingdef_size) x (n2d (elem-get things (+ at +thingdef_x))) y (n2d (elem-get things (+ at +thingdef_y))))
+			(and (= (elem-get things (+ at +thingdef_kind)) +teleport_thing)
+				(= (elem-get (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp x y))) +sectordef_tag) tag)
+				(list x y (elem-get things (+ at +thingdef_angle)))))
+		'() :nil 0 (/ (length things) +thingdef_size)))
 
 (defun seconds-now ()
 	; (seconds-now) -> double
@@ -406,13 +407,13 @@
 	(bind '(level_things sectors bsp) (gather (. baked :find :level) :things :sectors :bsp))
 	(defq leaf_sectors (. baked :find :leaf_sectors))
 	(each! (lambda ()
-			(defq at (* (!) 5) x (n2d (elem-get level_things at)) y (n2d (elem-get level_things (inc at)))
-				type (elem-get level_things (+ at 3))
-				floor (n2d (first (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp x y))))))
+			(defq at (* (!) +thingdef_size) x (n2d (elem-get level_things (+ at +thingdef_x))) y (n2d (elem-get level_things (+ at +thingdef_y)))
+				type (elem-get level_things (+ at +thingdef_kind))
+				floor (n2d (elem-get (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp x y))) +sectordef_floor)))
 			(cond
 				((= type +brain_eye_type) (setq brain_eye (doubles x (+ floor +brain_eye_up) (neg y))))
 				((= type +brain_spot_type) (push brain_spots (doubles x (+ floor +thing_middle) (neg y))))))
-		'() 0 (/ (length level_things) 5)))
+		'() 0 (/ (length level_things) +thingdef_size)))
 
 (defun brain-step (now)
 	; (brain-step now)
@@ -438,7 +439,7 @@
 			(bsp-leaf (. level :find :bsp) (first to) (neg (third to))))))
 	(if (. (. baked :find :spawns) :find kind)
 		(spawn kind to (atan2 (neg (- (third p) (third to))) (- (first p) (first to)))
-			(* (n2d (elem-get sector 4)) +light_scale))))
+			(* (n2d (elem-get sector +sectordef_light)) +light_scale))))
 
 (defun power? (kind)
 	; (power? kind) -> :t | :nil
@@ -496,15 +497,15 @@
 	(defq c (automap-canvas w h) cx (n2d (/ w 2)) cy (n2d (/ h 2)) px (first eye) py (neg (third eye))
 		full (power? :map) walls (list) steps (list) ceilings (list) known (list) far (n2d (+ w h)))
 	(each! (lambda ()
-			(defq at (* (!) 7) v1 (* 2 (elem-get lines at)) v2 (* 2 (elem-get lines (inc at)))
-				flags (elem-get lines (+ at 2)) right (elem-get lines (+ at 5)) left (elem-get lines (+ at 6))
+			(defq at (* (!) +linedef_size) v1 (* 2 (elem-get lines (+ at +linedef_v1))) v2 (* 2 (elem-get lines (+ at +linedef_v2)))
+				flags (elem-get lines (+ at +linedef_flags)) right (elem-get lines (+ at +linedef_right)) left (elem-get lines (+ at +linedef_left))
 				ax (+ cx (* (- (elem-get corners v1) px) +map_scale)) ay (- cy (* (- (elem-get corners (inc v1)) py) +map_scale))
 				bx (+ cx (* (- (elem-get corners v2) px) +map_scale)) by (- cy (* (- (elem-get corners (inc v2)) py) +map_scale)))
 			;only what is on the view, or near it
 			(unless (or (and (< ax (neg far)) (< bx (neg far))) (and (> ax far) (> bx far))
 					(and (< ay (neg far)) (< by (neg far))) (and (> ay far) (> by far)))
-				(defq fs (if (< right (length sides)) (last (elem-get sides right)))
-					bs (if (< left (length sides)) (last (elem-get sides left)))
+				(defq fs (if (< right (length sides)) (elem-get (elem-get sides right) +sidedef_sector))
+					bs (if (< left (length sides)) (elem-get (elem-get sides left) +sidedef_sector))
 					seen (or (and fs (. visited :find fs)) (and bs (. visited :find bs))))
 				(cond
 					((and seen (or (not fs) (not bs) (/= 0 (logand flags +map_secret))))
@@ -516,7 +517,7 @@
 							((/= ff bf) (automap-line steps ax ay bx by))
 							((/= fc bc) (automap-line ceilings ax ay bx by))))
 					(full (automap-line known ax ay bx by)))))
-		'() 0 (/ (length lines) 7))
+		'() 0 (/ (length lines) +linedef_size))
 	(. c :fill 0)
 	(. c :set_color +map_back)
 	(. c :fbox 0 0 w h)
@@ -878,7 +879,7 @@
 				((and (not owner) (defq hit (walk-shot walk at way step)))
 					(burst (nums-add at (nums-scale way (- (second hit) +double_2))) kind (first hit) now)
 					:nil)
-				((or (< (second to) (n2d (first sector))) (> (second to) (n2d (second sector))))
+				((or (< (second to) (n2d (elem-get sector +sectordef_floor))) (> (second to) (n2d (elem-get sector +sectordef_ceiling))))
 					(if owner (missile-burst at kind :wall owner now) (burst at kind :nil now))
 					:nil)
 				(:t (elem-set flight 0 to) :t)))
@@ -1097,7 +1098,7 @@
 	(defq out (doubles) frames (. baked :find :frames)
 		lit (if flashing +gun_lit
 			(* (n2d (elem-get (elem-get (. (. baked :find :level) :find :sectors)
-				(elem-get (. baked :find :leaf_sectors) (bsp-leaf (. (. baked :find :level) :find :bsp) (first eye) (neg (third eye))))) 4))
+				(elem-get (. baked :find :leaf_sectors) (bsp-leaf (. (. baked :find :level) :find :bsp) (first eye) (neg (third eye))))) +sectordef_light))
 				+light_scale)))
 	;a WAD may lack a weapon's pictures, the super shotgun's not of the
 	;first, or a frame of its firing, its first then
@@ -1194,7 +1195,7 @@
 	;the picture of a part of a line's front, 2 upper, 3 lower, 4 middle,
 	;its other, (bake-switch), if the atlas has it
 	(bind '(lines sides) (gather (. baked :find :level) :lines :sides))
-	(defq right (elem-get lines (+ (* line 7) 5)))
+	(defq right (elem-get lines (+ (* line +linedef_size) +linedef_right)))
 	(when (< right (length sides))
 		(defq side (elem-get sides right) other (bake-switch (elem-get side part)))
 		(when (and other (. (. baked :find :places) :find other))
@@ -1220,7 +1221,7 @@
 					((>= clock back_at)
 						(switch-swap line part)
 						(bind '(x y) (elem-get middles (last (elem-get (. (. baked :find :level) :find :sides)
-							(elem-get (. (. baked :find :level) :find :lines) (+ (* line 7) 5))))))
+							(elem-get (. (. baked :find :level) :find :lines) (+ (* line +linedef_size) +linedef_right))))))
 						(sounds-play sounds :switch x y (first eye) (neg (third eye)) yaw)
 						:nil)
 					(:t)))
@@ -1309,7 +1310,7 @@
 			items_got 0 secrets_got 0 level_began clock message :nil tally :nil gun_before :nil bob +double_0
 			items_total (reduce (lambda (n (& & & & keys &ignore)) (if (find (slice (first keys) 0 4) +count_items) (inc n) n))
 				(. baked :find :things) 0)
-			secrets_total (reduce (lambda (n s) (if (= (elem-get s 5) +secret_special) (inc n) n))
+			secrets_total (reduce (lambda (n s) (if (= (elem-get s +sectordef_special) +secret_special) (inc n) n))
 				(. (. baked :find :level) :find :sectors) 0))
 		(brain-find)
 		;the sprite of each that may be shot, not of what only lies there
@@ -1413,20 +1414,20 @@
 				(min +double_1 (* +bob_ease dt)))))
 			;a secret sector found, counted once
 			(when (= (elem-get (defq here (elem-get (. level :find :sectors)
-					(elem-get (. baked :find :leaf_sectors) (bsp-leaf (. level :find :bsp) (first eye) (neg (third eye)))))) 5)
+					(elem-get (. baked :find :leaf_sectors) (bsp-leaf (. level :find :bsp) (first eye) (neg (third eye)))))) +sectordef_special)
 					+secret_special)
-				(elem-set here 5 0)
+				(elem-set here +sectordef_special 0)
 				(++ secrets_got))
 			;a floor that hurts, every so often, the player on it, unless suited
 			(when (>= clock floor_next)
 				(setq floor_next (+ clock +floor_every))
 				(defq sector (elem-get (. level :find :sectors)
 						(elem-get (. baked :find :leaf_sectors) (bsp-leaf (. level :find :bsp) (first eye) (neg (third eye)))))
-					hurts (some (# (if (= (first %0) (elem-get sector 5)) (second %0))) +floor_hurts))
-				(when (and hurts (not (power? :suit)) (<= (- (second eye) +eye_high) (+ (n2d (first sector)) +double_1)))
+					hurts (some (# (if (= (first %0) (elem-get sector +sectordef_special)) (second %0))) +floor_hurts))
+				(when (and hurts (not (power? :suit)) (<= (- (second eye) +eye_high) (+ (n2d (elem-get sector +sectordef_floor)) +double_1)))
 					(hurt hurts)
 					;the end of E1M8's kind: 10 or less, the level ends, not the player
-					(when (and (= (elem-get sector 5) 11) (<= (weapons-stock weapons :health) 10))
+					(when (and (= (elem-get sector +sectordef_special) 11) (<= (weapons-stock weapons :health) 10))
 						(. (third weapons) :insert :health (max 1 (weapons-stock weapons :health)))
 						(setq died :nil exiting :exit))))
 			;the space held, the weapon fires as often as it may
@@ -1617,8 +1618,8 @@
 			store (third (weapons-make)))
 		(each (lambda ((s floor ceiling))
 				(defq sector (elem-get sectors s))
-				(elem-set sector 0 floor)
-				(elem-set sector 1 ceiling))
+				(elem-set sector +sectordef_floor floor)
+				(elem-set sector +sectordef_ceiling ceiling))
 			heights)
 		(moving-mesh)
 		(each (lambda ((what n)) (. store :insert what n)) stock)

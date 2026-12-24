@@ -112,8 +112,8 @@
 	;pictures of one size as the one, their columns one after another
 	(bind '(w h &ignore) (first pics))
 	(list (* w (length pics)) h 0 0
-		(apply (const cat) (map (# (elem-get %0 4)) pics))
-		(apply (const cat) (map (# (elem-get %0 5)) pics))))
+		(apply (const cat) (map (# (elem-get %0 +picdef_cols)) pics))
+		(apply (const cat) (map (# (elem-get %0 +picdef_masks)) pics))))
 
 (defun bake-alias (places anims)
 	; (bake-alias places anims) -> places
@@ -158,13 +158,15 @@
 						(defq pics (map (# (bake-picture wad textures flats %0)) keys))
 						(if (every (const identity) pics) (. out :insert group (bake-group pics)))))
 				((defq pic (bake-picture wad textures flats key)) (. out :insert key pic))))
-		(cat (reduce (lambda (names (& & upper lower middle &ignore))
+		(cat (reduce (lambda (names side)
+				(enum-bind +sidedef side upper lower middle)
 				(push names upper lower middle)
 				(each (# (if (defq other (bake-switch %0)) (push names other))) (list upper lower middle))
 				names)
 			(. level :find :sides) (list sky))
-			(reduce (lambda (names (& & floor ceiling &ignore))
-				(push names (cat "F:" floor) (cat "F:" ceiling)))
+			(reduce (lambda (names sector)
+				(enum-bind +sectordef sector floor_flat ceiling_flat)
+				(push names (cat "F:" floor_flat) (cat "F:" ceiling_flat)))
 			(. level :find :sectors) (list))))
 	out)
 
@@ -175,8 +177,9 @@
 	;and w high: in shelves, the highest first, each as high as its first
 	(defq order (list) area 0)
 	(. pictures :each (lambda (name pic)
-		(push order (list name (first pic) (second pic)))
-		(setq area (+ area (* (first pic) (second pic))))))
+		(enum-bind +picdef pic w h)
+		(push order (list name w h))
+		(setq area (+ area (* w h)))))
 	(setq order (sort order (lambda (a b) (- (second b) (second a)))))
 	(defq width +bake_atlas_least)
 	(while (and (< width +bake_atlas_most) (> (* area 10) (* width width +bake_atlas_fill)))
@@ -221,7 +224,7 @@
 	(. places :each (lambda (name (x y &ignore))
 		;a picture of a turn has the box of its group, which is laid in
 		(when (defq pic (. pictures :find name))
-			(bind '(& & & & cols masks) pic)
+			(enum-bind +picdef pic cols masks)
 			(each (lambda (col mask)
 					(push (elem-get idx_rows (+ y (!))) (list x col))
 					(push (elem-get mask_rows (+ y (!))) (list x mask)))
@@ -268,17 +271,17 @@
 	;darkest of the sectors round it, or none if none is darker for a
 	;blink, +bake_effects
 	(bind '(lines sides sectors) (gather level :lines :sides :sectors))
-	(defq darks (apply (const nums) (map (# (elem-get %0 4)) sectors)))
+	(defq darks (apply (const nums) (map (# (elem-get %0 +sectordef_light)) sectors)))
 	(each! (lambda ()
-			(defq at (* (!) 7) right (elem-get lines (+ at 5)) left (elem-get lines (+ at 6)))
+			(defq at (* (!) +linedef_size) right (elem-get lines (+ at +linedef_right)) left (elem-get lines (+ at +linedef_left)))
 			(when (and (< right (length sides)) (< left (length sides)))
-				(defq a (last (elem-get sides right)) b (last (elem-get sides left)))
-				(elem-set darks a (min (elem-get darks a) (elem-get (elem-get sectors b) 4)))
-				(elem-set darks b (min (elem-get darks b) (elem-get (elem-get sectors a) 4)))))
-		'() 0 (/ (length lines) 7))
+				(defq a (elem-get (elem-get sides right) +sidedef_sector) b (elem-get (elem-get sides left) +sidedef_sector))
+				(elem-set darks a (min (elem-get darks a) (elem-get (elem-get sectors b) +sectordef_light)))
+				(elem-set darks b (min (elem-get darks b) (elem-get (elem-get sectors a) +sectordef_light)))))
+		'() 0 (/ (length lines) +linedef_size))
 	(map (lambda (sector dark)
-			(defq light (elem-get sector 4)
-				how (ifn (some (# (if (= (first %0) (elem-get sector 5)) (second %0))) +bake_effects) 0))
+			(defq light (elem-get sector +sectordef_light)
+				how (ifn (some (# (if (= (first %0) (elem-get sector +sectordef_special)) (second %0))) +bake_effects) 0))
 			(list light (cond ((= how 0) light) ((and (<= 2 how 3) (= dark light)) 0) (dark)) how))
 		sectors darks))
 
@@ -305,7 +308,7 @@
 	;other's or :nil, look its front's light, (bake-looks); a line of
 	;special +bake_slides its texture sliding along it
 	(bind '(xoff yoff upper lower middle &ignore) side)
-	(bind '(floor ceiling & ceiling_flat &ignore) front)
+	(enum-bind +sectordef front floor ceiling ceiling_flat)
 	(bind '(light dark how) look)
 	;the walls that run along x are darker, along y lighter
 	(defq contrast (cond ((= ay by) (neg +bake_contrast)) ((= ax bx) +bake_contrast) (0))
@@ -317,7 +320,8 @@
 		(when (defq place (. places :find middle))
 			(bake-wall out ax ay bx by floor ceiling
 				(if lower_unpegged (+ floor (third place)) ceiling) xoff yoff place light slide))
-		(bind '(back_floor back_ceiling & back_ceiling_flat &ignore) back)
+		(defq back_floor (elem-get back +sectordef_floor) back_ceiling (elem-get back +sectordef_ceiling)
+			back_ceiling_flat (elem-get back +sectordef_ceiling_flat))
 		(and (> back_floor floor) (defq place (. places :find lower))
 			(bake-wall out ax ay bx by floor back_floor
 				(if lower_unpegged ceiling back_floor) xoff yoff place light slide))
@@ -340,23 +344,23 @@
 	;picture changes
 	(bind '(lines sides sectors corners looks) (gather level :lines :sides :sectors :corners :looks))
 	(each! (lambda ()
-			(defq at (* (!) 7) v1 (* 2 (elem-get lines at)) v2 (* 2 (elem-get lines (inc at)))
-				flags (elem-get lines (+ at 2)) special (elem-get lines (+ at 3))
-				right (elem-get lines (+ at 5)) left (elem-get lines (+ at 6))
+			(defq at (* (!) +linedef_size) v1 (* 2 (elem-get lines (+ at +linedef_v1))) v2 (* 2 (elem-get lines (+ at +linedef_v2)))
+				flags (elem-get lines (+ at +linedef_flags)) special (elem-get lines (+ at +linedef_special))
+				right (elem-get lines (+ at +linedef_right)) left (elem-get lines (+ at +linedef_left))
 				ax (elem-get corners v1) ay (elem-get corners (inc v1))
 				bx (elem-get corners v2) by (elem-get corners (inc v2))
 				front (if (< right (length sides)) (elem-get sides right))
 				back (if (< left (length sides)) (elem-get sides left))
-				front_sector (if front (elem-get sectors (last front)))
-				back_sector (if back (elem-get sectors (last back)))
-				moves (or (and front (/= 0 (elem-get moving (last front)))) (and back (/= 0 (elem-get moving (last back))))
-					(and front (some! (const bake-switch) (list front) :nil 2 5) :t)))
+				front_sector (if front (elem-get sectors (elem-get front +sidedef_sector)))
+				back_sector (if back (elem-get sectors (elem-get back +sidedef_sector)))
+				moves (or (and front (/= 0 (elem-get moving (elem-get front +sidedef_sector)))) (and back (/= 0 (elem-get moving (elem-get back +sidedef_sector))))
+					(and front (some! (const bake-switch) (list front) :nil +sidedef_upper (inc +sidedef_middle)) :t)))
 			(when (eql moves (eql pick :moving))
 				(if front (bake-side out ax ay bx by flags special front front_sector back_sector places sky_place
-					(elem-get looks (last front))))
+					(elem-get looks (elem-get front +sidedef_sector))))
 				(if back (bake-side out bx by ax ay flags special back back_sector front_sector places sky_place
-					(elem-get looks (last back))))))
-		'() 0 (/ (length lines) 7))
+					(elem-get looks (elem-get back +sidedef_sector))))))
+		'() 0 (/ (length lines) +linedef_size))
 	out)
 
 (defun bake-leaf-sectors (level)
@@ -364,9 +368,9 @@
 	;the sector of each leaf, of the side of the line of its first seg
 	(bind '(lines sides segs leaves) (gather level :lines :sides :segs :leaves))
 	(apply (const nums) (map! (lambda ()
-			(defq seg (* 6 (elem-get leaves (inc (* (!) 2)))) line (* 7 (elem-get segs (+ seg 3))))
-			(last (elem-get sides (elem-get lines (+ line 5 (elem-get segs (+ seg 4)))))))
-		'() 0 (/ (length leaves) 2))))
+			(defq seg (* +segdef_size (elem-get leaves (+ (* (!) +leafdef_size) +leafdef_first))) line (* +linedef_size (elem-get segs (+ seg +segdef_line))))
+			(elem-get (elem-get sides (elem-get lines (+ line +linedef_right (elem-get segs (+ seg +segdef_side))))) +sidedef_sector))
+		'() 0 (/ (length leaves) +leafdef_size))))
 
 (defun bake-area (poly)
 	; (bake-area poly) -> double
@@ -393,11 +397,11 @@
 	;floor beside it, one too little is a crack
 	(bind '(segs leaves corners lines bsp) (gather level :segs :leaves :corners :lines :bsp))
 	(map (lambda (cell)
-			(defq leaf (* (!) 2) count (elem-get leaves leaf) first_seg (elem-get leaves (inc leaf)))
+			(defq leaf (* (!) +leafdef_size) count (elem-get leaves (+ leaf +leafdef_count)) first_seg (elem-get leaves (+ leaf +leafdef_first)))
 			(each! (lambda ()
-					(defq s (* (!) 6) a (* 2 (elem-get segs s)) b (* 2 (elem-get segs (inc s)))
-						at (* 7 (elem-get segs (+ s 3))) v1 (* 2 (elem-get lines at)) v2 (* 2 (elem-get lines (inc at))))
-					(if (= (elem-get segs (+ s 4)) 1) (defq v v1 v1 v2 v2 v))
+					(defq s (* (!) +segdef_size) a (* 2 (elem-get segs (+ s +segdef_v1))) b (* 2 (elem-get segs (+ s +segdef_v2)))
+						at (* +linedef_size (elem-get segs (+ s +segdef_line))) v1 (* 2 (elem-get lines (+ at +linedef_v1))) v2 (* 2 (elem-get lines (+ at +linedef_v2))))
+					(if (= (elem-get segs (+ s +segdef_side)) 1) (defq v v1 v1 v2 v2 v))
 					(defq ax (elem-get corners a) ay (elem-get corners (inc a))
 						lx (elem-get corners v1) ly (elem-get corners (inc v1))
 						by_seg (bsp-cut cell ax ay (- (elem-get corners b) ax) (- (elem-get corners (inc b)) ay))
@@ -518,16 +522,16 @@
 	(bind '(lines sides sectors corners) (gather level :lines :sides :sectors :corners))
 	(defq n (length sectors) edges (map (lambda (&ignore) (list)) sectors) out (list))
 	(each! (lambda ()
-			(defq at (* (!) 7) v1 (elem-get lines at) v2 (elem-get lines (inc at))
-				right (elem-get lines (+ at 5)) left (elem-get lines (+ at 6))
-				sr (if (< right (length sides)) (last (elem-get sides right)))
-				sl (if (< left (length sides)) (last (elem-get sides left))))
+			(defq at (* (!) +linedef_size) v1 (elem-get lines (+ at +linedef_v1)) v2 (elem-get lines (+ at +linedef_v2))
+				right (elem-get lines (+ at +linedef_right)) left (elem-get lines (+ at +linedef_left))
+				sr (if (< right (length sides)) (elem-get (elem-get sides right) +sidedef_sector))
+				sl (if (< left (length sides)) (elem-get (elem-get sides left) +sidedef_sector)))
 			(unless (or (eql sr sl)
 					(and (= (elem-get corners (* 2 v1)) (elem-get corners (* 2 v2)))
 						(= (elem-get corners (inc (* 2 v1))) (elem-get corners (inc (* 2 v2))))))
 				(if sr (push (elem-get edges sr) (list v1 v2)))
 				(if sl (push (elem-get edges sl) (list v2 v1)))))
-		'() 0 (/ (length lines) 7))
+		'() 0 (/ (length lines) +linedef_size))
 	(each (lambda (own)
 			(defq from (Fmap 31) used (Fset 31) rings (list) whole :t)
 			(each (lambda ((a b)) (defq k (bake-key (elem-get corners (* 2 a)) (elem-get corners (inc (* 2 a)))))
@@ -650,14 +654,14 @@
 	;the map if there is none
 	(bind '(things sectors bsp) (gather level :things :sectors :bsp))
 	(defq start (some! (lambda ()
-			(defq at (* (!) 5))
-			(if (= (elem-get things (+ at 3)) +bake_start_thing)
-				(list (elem-get things at) (elem-get things (inc at)) (elem-get things (+ at 2)))))
-		'() :nil 0 (/ (length things) 5)))
+			(defq at (* (!) +thingdef_size))
+			(if (= (elem-get things (+ at +thingdef_kind)) +bake_start_thing)
+				(list (elem-get things (+ at +thingdef_x)) (elem-get things (+ at +thingdef_y)) (elem-get things (+ at +thingdef_angle)))))
+		'() :nil 0 (/ (length things) +thingdef_size)))
 	(unless start (setq start (list 0 0 0)))
 	(bind '(x y angle) start)
 	(defq leaf (bsp-leaf bsp (n2d x) (n2d y)))
-	(list x y (first (elem-get sectors (elem-get leaf_sectors leaf))) angle))
+	(list x y (elem-get (elem-get sectors (elem-get leaf_sectors leaf)) +sectordef_floor) angle))
 
 (defun bake-sprite-names (wad)
 	; (bake-sprite-names wad) -> Fmap
@@ -826,22 +830,22 @@
 	(bind '(things sectors bsp) (gather level :things :sectors :bsp))
 	(defq names (bake-sprite-names wad) frames (Fmap 31) out (list))
 	(each! (lambda ()
-			(defq at (* (!) 5) flags (elem-get things (+ at 4)))
+			(defq at (* (!) +thingdef_size) flags (elem-get things (+ at +thingdef_flags)))
 			(when (and (/= 0 (logand flags skill)) (= 0 (logand flags +bake_many))
-					(defq look (things-look (elem-get things (+ at 3)))))
+					(defq look (things-look (elem-get things (+ at +thingdef_kind)))))
 				(bind '(sprite frame hangs radius &optional taken falls gone) look)
 				(when (nempty? (defq keys (bake-turn names sprite frame radius)))
 					(setq falls (bake-falls names sprite falls))
 					(defq moves (if (nempty? falls) (bake-moves names sprite) '()))
 					(each (# (bake-frame wad names frames pictures %0)) (cat keys falls moves))
-					(defq x (elem-get things at) y (elem-get things (inc at))
+					(defq x (elem-get things (+ at +thingdef_x)) y (elem-get things (+ at +thingdef_y))
 						sector (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp (n2d x) (n2d y))))
 						pic (. pictures :find (cat "S:" (first (some (const identity) (. frames :find (first keys)))))))
 					(when pic
-						(push out (list x y (if hangs (- (second sector) (elem-get pic 3)) (first sector))
-							(elem-get sector 4) keys (elem-get things (+ at 2)) radius taken falls moves gone
-							(bits? flags +bake_deaf) (= (elem-get things (+ at 3)) +bake_spectre)))))))
-		'() 0 (/ (length things) 5))
+						(push out (list x y (if hangs (- (elem-get sector +sectordef_ceiling) (elem-get pic +picdef_top)) (elem-get sector +sectordef_floor))
+							(elem-get sector +sectordef_light) keys (elem-get things (+ at +thingdef_angle)) radius taken falls moves gone
+							(bits? flags +bake_deaf) (= (elem-get things (+ at +thingdef_kind)) +bake_spectre)))))))
+		'() 0 (/ (length things) +thingdef_size))
 	(defq shot (map (# (bake-letters names %0)) +bake_shot_sprites) spawns (Fmap 7))
 	(each (lambda (keys) (each (# (bake-frame wad names frames pictures %0)) keys)) shot)
 	;what may come of what is here, +bake_spawns: each kind's sprite, keys,
@@ -881,7 +885,7 @@
 (defun bake-sky-row (picture row)
 	; (bake-sky-row picture row) -> num
 	;the index of the palette a row of the sky's picture has most
-	(bind '(& & & & cols masks) picture)
+	(enum-bind +picdef picture cols masks)
 	(defq counts (fill (nums) 256 0) best 0)
 	(each (lambda (col mask)
 			(when (> (code mask 1 row) 0)
@@ -938,7 +942,7 @@
 			(:insert :places places)
 			(:insert :sky_place sky_place)
 			(:insert :sky_top (if (defq sky_picture (. pictures :find sky)) (bake-sky-row sky_picture 0) 0))
-			(:insert :sky_bottom (if sky_picture (bake-sky-row sky_picture (dec (second sky_picture))) 0)))))
+			(:insert :sky_bottom (if sky_picture (bake-sky-row sky_picture (dec (elem-get sky_picture +picdef_h))) 0)))))
 
 (defun bake-moving (baked)
 	; (bake-moving baked) -> doubles
