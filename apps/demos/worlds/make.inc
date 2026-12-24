@@ -57,10 +57,10 @@
 ;how many tunnels under the floor, how many bridges, how many pits off the
 ;way through, how many magnets, how
 ;many of its tunnels have a row of them, how many springs, how
-;many flippers, how many crushers, how many lasers, and may the ball be
+;many flippers, how many crushers, how many lasers, how many furnaces, and may the ball be
 ;stuck in it
 (enums +plan 0
-	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers lasers stuck))
+	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers lasers furnaces stuck))
 ;a level made: it, solved, a +solved, and how many times its shortest way
 ;switches worlds
 (enums +made 0
@@ -72,14 +72,14 @@
 	;All of a stack are as many cells across, so a hole is over the start
 	;of the next
 	*board_grades* '(
-		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 0 0 0 0 0 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 1 1 1 0 1 1 1 1 :t))
-		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 0 1 0 0 1 1 1 1 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 1 2 1 1 2 1 2 2 :t))
-		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 1 1 1 1 1 1 2 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 2 2 2 1 2 2 4 4 :t))
-		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 1 1 1 1 2 1 2 2 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 2 3 3 1 3 2 5 5 :t))
-		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 1 2 2 1 2 1 3 2 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 3 4 4 2 4 3 6 6 :t)))
+		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 0 0 0 0 0 0 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 1 1 1 0 1 1 1 1 1 :t))
+		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 0 1 0 0 1 1 1 1 0 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 1 2 1 1 2 1 2 2 3 :t))
+		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 1 1 1 1 1 1 2 1 0 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 2 2 2 1 2 2 4 4 3 :t))
+		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 1 1 1 1 2 1 2 2 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 2 3 3 1 3 2 5 5 3 :t))
+		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 1 2 2 1 2 1 3 2 1 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 3 4 4 2 4 3 6 6 4 :t)))
 	;the first level of all, of a player who has cleared none: its two
 	;worlds are the same, (board-alike?), so a switch seems to do nothing
-	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 0 0 0 0 0 0 0 0 :nil)
+	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 0 0 0 0 0 0 0 0 0 :nil)
 	;how many levels a stack is, the first the ball may be stuck in, whose
 	;switches run out, and how many more it has than what ends a try
 	+board_levels 10 +board_hard 6 +board_spare 1
@@ -87,6 +87,8 @@
 	+make_goods 6 +make_tries 600
 	;the fewest switches one whose switches run out starts with
 	+make_fewest 2
+	;the most cells and turns there are in a furnace
+	+make_hot 5
 	;one level in so many has its hole as near its start as there is one with
 	;a long way to it, the rest as far across the board
 	+make_tease 3
@@ -472,6 +474,29 @@
 		(make-item +trick_flipper cell world way 0 to world)
 		(elem-set taken to 1)))
 
+(defun make-furnace (world)
+	; (make-furnace world) -> :t | :nil
+	;a furnace in a world, if there is a place for one: a stretch of the way
+	;through, as long as it may be, with nothing on the floor, that may be
+	;rolled along from end to end in that world, and is not on from another.
+	;A turn in it takes a ball as long as a cell or more, so with one it is
+	;the shorter for it
+	(defq hot? (lambda (i) (and (<= 0 i) (< i (length path)) (some (# (and (= (first %0) +trick_furnace) (= (elem-get %0 +item_cell) (elem-get path i)))) items))))
+	(some (lambda (long)
+			(defq fit (list))
+			(each! (lambda ()
+					(defq from (!) cells_in (slice path from (+ from long)) ways (map (const make-way) (most cells_in) (rest cells_in)))
+					(and (every (# (= (elem-get taken %0) 0)) cells_in)
+						(every (# (= 0 (logand (wall-at walls %0 %1) (logior world (const (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c)))))) (most cells_in) ways)
+						(<= (+ long (length (filter (const identity) (map (const /=) (most ways) (rest ways))))) +make_hot)
+						(not (hot? (dec from))) (not (hot? (+ from long)))
+						(push fit cells_in)))
+				'() 0 (max 0 (- (length path) long -1)))
+			(when (nempty? fit)
+				(each (# (make-item +trick_furnace %0 world)) (make-one fit))
+				:t))
+		'(5 4 3 2)))
+
 (defun make-timed (trick world)
 	; (make-timed trick world) -> :t | :nil
 	;a crusher or a laser in a world, if there is a place for one: where the
@@ -655,7 +680,7 @@
 	;that world, :nil if the way there is not one that will do, or there was
 	;no room for even one of the tunnels it is to have, and the cells those
 	;are left from
-	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers lasers &ignore) plan)
+	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers lasers furnaces &ignore) plan)
 	(defq h w cells (* w h) gated 0 locks (+ locks gates) walls :nil order :nil before :nil
 		items (list) taken (fill (cap cells (nums)) cells 0) path (list))
 	;the way through, no longer than will do, the switches and what is gone
@@ -708,7 +733,7 @@
 	(defq world (make-side))
 	(each! (lambda ()
 			(when (defq cell (make-one (make-free (slice path (/ (* (!) (length path)) deadlies) (/ (* (inc (!)) (length path)) deadlies)))))
-				(make-item (case (make-pick 3) (0 +trick_trap) (1 +trick_enemy) (:t +trick_furnace)) cell world)
+				(make-item (if (= (make-pick 2) 0) +trick_trap +trick_enemy) cell world)
 				(setq world (logxor world +side_both))))
 		'() 0 deadlies)
 	;magnets, on the way through, now in one world and now the other, so it
@@ -764,11 +789,12 @@
 		(defq off (make-free (filter (# (and (/= (elem-get parts %0) -1) (not (find %0 path)))) order))
 			cell (ifn (make-one (filter (# (= (length (make-open %0)) 1)) off)) (make-one off)))
 		(if cell (make-item +trick_help cell (make-side))))
-	;pits, bridges, springs, flippers, crushers and lasers, once the walls are as they will be
+	;pits, bridges, springs, flippers, furnaces, crushers and lasers, once the walls are as they will be
 	(make-pits pits)
 	(times bridges (make-bridge joined))
 	(times springs (make-spring joined))
 	(times flippers (make-flipper joined))
+	(times furnaces (or (make-furnace (make-side)) (make-furnace +side_light) (make-furnace +side_dark)))
 	;crushers and lasers by turns, now in the one world and now in the other
 	(each! (lambda ()
 			(defq turn (!))

@@ -37,6 +37,9 @@
 	;a laser: how long from one time it is lit to the next, and of that how
 	;long it is out
 	+laser_every (n2d 3.4) +laser_out (n2d 2.2)
+	;a furnace: how long a ball is in one till it melts, and one near that
+	;is out of it till it is cold, seconds
+	+heat_up (n2d 6) +heat_down (n2d 4)
 	;the longest step, a second's part
 	+roll_dt (/ +double_1 (n2d 120)))
 
@@ -51,8 +54,6 @@
 	+crush_reach (n2d 0.38) +crush_off (n2d 0.44)
 	;how near a beam of a laser the middle of the ball is as it touches it
 	+laser_touch (n2d 0.2)
-	;and how far off the middle of a furnace, each way, it is in it
-	+furnace_wide (n2d 0.36)
 	;the way of the board each +go is, across and down
 	*roll_ways* '((0 -1) (1 0) (0 1) (-1 0))
 	;how near the middle of a cell the ball is to go in a hole there; to have
@@ -258,6 +259,8 @@
 		;is it on a cell that throws it over the gap next to it, or over that
 		;gap from there
 		:thrown :nil
+		;how hot it is, 0 cold to 1 melted
+		:heat +double_0
 		;the hardest knock since it was last asked, (:knocked), and is it in
 		;a wind, in glue, or held by a magnet
 		:knock :nil :blown :nil :glued :nil :held :nil
@@ -282,6 +285,7 @@
 	(defmethod :blown? () (get :blown this))
 	(defmethod :glued? () (get :glued this))
 	(defmethod :held? () (get :held this))
+	(defmethod :heat () (get :heat this))
 	(defmethod :aloft? () (get :aloft this))
 	;what last sent it elsewhere, a +trick: where it has come to may have
 	;nothing on it, or another thing
@@ -380,7 +384,7 @@
 		; (. roll :due?) -> :t | :nil
 		;is there a thing under the ball that it has not had yet
 		(defq cell (. this :cell) item (elem-get (get :on this) cell))
-		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (first item) +trick_magnet) (not (<= +trick_crusher (first item) +trick_laser)) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
+		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (first item) +trick_magnet) (not (<= +trick_crusher (first item) +trick_furnace)) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
 
 	(defmethod :danger? ()
 		; (. roll :danger?) -> :t | :nil
@@ -504,14 +508,21 @@
 	(defmethod :burn ()
 		; (. roll :burn) -> :nil | said
 		;lost if it touches a beam of a laser that is lit: they go from corner
-		;to corner of its cell; or if it is in a furnace
+		;to corner of its cell
 		(defq cell (. this :cell))
-		(when (and (defq item (elem-get (get :on this) cell)) (<= +trick_laser (first item) +trick_furnace) (bits? (elem-get item +item_world) (. this :world))
+		(when (and (eql (play-timed? (get :on this) cell (. this :world)) +trick_laser)
 				(not (get :aloft this)) (/= cell (get :spared this)))
 			(defq place (get :place this) mid (roll-at (first (get :board this)) cell) x (- (first place) (first mid)) z (- (third place) (third mid)))
-			(if (if (= (first item) +trick_furnace) (< (max (abs x) (abs z)) +furnace_wide)
-					(and (> (. this :lit cell) +double_1/2) (< (* (min (abs (- x z)) (abs (+ x z))) (const (sqrt +double_1/2))) +laser_touch)))
+			(and (> (. this :lit cell) +double_1/2) (< (* (min (abs (- x z)) (abs (+ x z))) (const (sqrt +double_1/2))) +laser_touch)
 				+said_lost)))
+
+	(defmethod :warm (dt)
+		; (. roll :warm dt) -> :nil | said
+		;dt seconds hotter in a furnace, or cooler out of one, lost if it melts
+		(defq hot (play-hot? (get :on this) (. this :cell) (. this :world))
+			heat (if (and hot (not (get :aloft this))) (+ (get :heat this) (/ dt +heat_up)) (max +double_0 (- (get :heat this) (/ dt +heat_down)))))
+		(set this :heat heat)
+		(if (>= heat +double_1) +said_lost))
 
 	(defmethod :slosh (dt lean_x lean_z)
 		; (. roll :slosh dt lean_x lean_z)
@@ -657,7 +668,7 @@
 		(each (# (if (defq down (elem-get %0 4)) (elem-set %0 4 (min +double_1 (+ down (/ dt +roll_sink)))))) (get :gates this))
 		(if (defq one (. this :weak)) (push said one))
 		(if (defq one (. this :over)) (push said one))
-		(if (defq one (ifn (. this :crush dt) (. this :burn))) (push said one))
+		(if (defq one (ifn (ifn (. this :crush dt) (. this :burn)) (. this :warm dt))) (push said one))
 		(defq cell (. this :cell) far (roll-far place (roll-at w cell)) item (elem-get (get :on this) cell) had (get :had this))
 		(if (/= (get :spared this) cell) (set this :spared -1))
 		(and (/= had -1) (or (/= had cell) (> far +roll_off)) (set this :had -1))

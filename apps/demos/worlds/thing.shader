@@ -147,19 +147,20 @@
 		;a crusher's steel: turn 0 a jaw, bars of its colour and ivory along
 		;the top of it by its face, 1 what pushes it, 2 the plate it shuts over;
 		;and a laser's, 3 its plate, burnt where the beams go, 4 a post, a
-		;light on it, and 5 a beam, hot
+		;light on it, and 5 a beam, hot, whiter the brighter it is
 		(when (> turn 5.5)
-			;6, a furnace: metal that has run, a crust on it that is slow to go
-			;by, white hot where that has opened, all crust if it is asleep,
-			;and a rim of iron
-			(defq p (vec2 (* 1.8 (:x local)) (:z local)) slow (* 0.12 seconds) q (abs p) rim (ease 0.345 0.36 (max (:x q) (:y q)))
+			;6, a furnace: coals under a grate, a crust on them that is slow
+			;to go by, white hot where that has opened, and a rim of iron
+			(defq p (vec2 (* 1.8 (:x local)) (:z local)) slow (* 0.12 seconds) q (abs p) rim (ease 0.375 0.39 (max (:x q) (:y q)))
 				bend (vec2 (noise3 (vec3 (* 5.0 p) slow)) (noise3 (vec3 (+ (* 5.0 p) (vec2 17.0)) slow)))
 				vein (abs (- (noise3 (vec3 (+ (* 7.0 p) (* 1.6 bend)) (* 1.7 slow))) 0.5)) open (- 1.0 (ease 0.02 0.22 vein))
-				heat (* (mix 0.12 1.0 bright) (+ 0.3 (* 0.7 open) (* 0.12 (sin (+ (* 2.2 seconds) (* 9.0 (:x bend)))))))
-				hot (+ (* colour heat 1.15) (* (vec3 0.25 0.62 0.3) (* bright open open)) (vec3 0.05 0.008 0.0)))
+				heat (* bright (+ 0.3 (* 0.7 open) (* 0.12 (sin (+ (* 2.2 seconds) (* 9.0 (:x bend)))))))
+				hot (+ (* colour heat 1.15) (* (vec3 0.25 0.62 0.3) (* bright open open)) (vec3 0.05 0.008 0.0))
+				g (abs (- (fract (+ (* 9.0 p) (vec2 0.5))) (vec2 0.5))))
+			(setq rim (max rim (ease 0.2 0.26 (max (:x g) (:y g)))))
 			(return (vec4 (min (* lit_up (mix hot (lit (vec3 0.2 0.19 0.19) (normalize facing) (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at (normalize facing) sun sun_on sun_texels sun_bias) (:y skin) 0.5 30.0) rim)) (vec3 1.0)) cover)))
-		(if (> turn 4.5) (return (vec4 (min (* lit_up (+ (* 0.9 colour) (vec3 0.75 0.6 0.55))) (vec3 1.0)) cover)))
+		(if (> turn 4.5) (return (vec4 (min (* lit_up (+ (* 0.9 colour) (* bright (vec3 0.75 0.6 0.55)))) (vec3 1.0)) cover)))
 		(defq cn (normalize facing) top (ease 0.9 0.95 (:y cn)) bar (ease -0.1 0.1 (cos (* 38.0 (+ (:x local) (:z local)))))
 			steel (vec3 0.36 0.38 0.43) painted (mix colour (vec3 0.88 0.86 0.8) bar) tint steel)
 		(if (< turn 0.5) (setq tint (mix steel painted (* top (- 1.0 (ease 0.085 0.095 (:z local)))))))

@@ -51,7 +51,7 @@
 ;one burnt, and a laser that is lit by it; and one melted
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt hot))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -127,7 +127,8 @@
 	("" "" ((step 0.5 1.2 0.0 0.42 0.35) (sheet 0.2 0.7)))
 	("BURNT" "go while the beams are out, or in the other world" ((zap 0.6 1.2) (buzz 0.45 0.6 0.08)))
 	("" "" ((buzz 0.2 1.9 0.0 0.0 0.5) (shimmer 0.16 1.6 0.0 1.0 1.4)))
-	("MELTED" "go by it in the other world" ((squelch 0.8 0.55) (launch 0.35 0.7) (sift 0.5 1.6 0.1 0.0 1.4)))))
+	("MELTED" "too long in the heat, cool off before the next" ((squelch 0.8 0.55) (launch 0.35 0.7) (sift 0.5 1.6 0.1 0.0 1.4)))
+	("HOT" "keep rolling, you cool off once you are out" ((launch 0.22 0.6)))))
 
 ;module
 (env-push)
@@ -143,6 +144,9 @@
 	happen_sounds :nil
 	;one cut short comes and goes over this share of it
 	+happen_in 0.02 +happen_out 0.3
+	;how loud a ball about to melt hisses, and its pitch when it is cold
+	+hiss_loud (n2d 0.6) +hiss_pitch (n2d 1.3)
+	happen_hiss :nil happen_hot :nil
 	;the ball's roll and the wind's, voices held as they change, was each
 	;heard last, and how loud the wind is and its pitch
 	happen_roller :nil happen_wind :nil happen_rolling :nil happen_blowing :nil
@@ -256,6 +260,16 @@
 			(blown (setq happen_blowing :t happen_wind (sfx-hold happen_wind roar :volume +wind_loud :pitch +wind_pitch :pan pan)))
 			(happen_blowing (sfx-release happen_wind 0.25) (setq happen_blowing :nil)))))
 
+(defun happen-heat (heat pan)
+	; (happen-heat heat pan)
+	;a hot ball, 0 cold to 1, that hisses, and more the nearer it is to
+	;melting: said each frame
+	(when happen_sounds
+		(cond
+			((> heat +double_1/10)
+				(setq happen_hot :t happen_hiss (sfx-hold happen_hiss (. happen_sounds :find 'sift) :volume (* heat heat +hiss_loud) :pitch (+ +hiss_pitch (* heat +double_1/2)) :pan pan)))
+			(happen_hot (sfx-release happen_hiss 0.3) (setq happen_hot :nil)))))
+
 (defun happen-told (what)
 	; (happen-told what) -> :nil | (title words)
 	;what is said of it the first time, if anything is
@@ -263,6 +277,6 @@
 	(if (nempty? title) (list title words)))
 
 ;module
-(export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-pool? happen-joint? happen-around happen-roll happen-told
+(export-symbols '(*happens* *floors* happen-start happen-end happen-heard happen-knock happen-pool? happen-joint? happen-around happen-roll happen-heat happen-told
 	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked happen_piece happen_round happen_always happen_called))
 (env-pop)

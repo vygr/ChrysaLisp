@@ -28,8 +28,9 @@
 ; not to be come back by; and a flipper one that bats it along the floor.
 ; A crusher shuts across a passage and opens again, all the while: to the
 ; solver it is no more than floor, and a ball in it as it shuts is lost. So
-; is a laser, two beams that come and go, and a ball that touches one. A furnace is a trap
-; that is the whole of its cell.
+; is a laser, two beams that come and go, and a ball that touches one. A furnace is
+; floor as well, of a stretch of cells: it heats the ball, which melts if
+; it is too long in there, and cools once it is out.
 ;
 ; Here is what a level is, how one is read, and what each trick does to the
 ; state of play, *tricks*, the once: ./solve.inc finds the way through a
@@ -200,7 +201,7 @@
 	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))
 	(list "k" (const take-key)) (list "a" (const take-help))
 	(list "g" (const take-nothing)) (list "u" (const take-jump)) (list "b" (const take-jump))
-	(list "m" (const take-nothing)) (list "p" (const take-jump)) (list "r" (const take-jump)) (list "c" (const take-nothing)) (list "l" (const take-nothing)) (list "o" (const take-end))))
+	(list "m" (const take-nothing)) (list "p" (const take-jump)) (list "r" (const take-jump)) (list "c" (const take-nothing)) (list "l" (const take-nothing)) (list "o" (const take-nothing))))
 
 (defun board-on (board)
 	; (board-on board) -> (:nil | item ...)
@@ -233,7 +234,7 @@
 (defun item-ends? (item)
 	; (item-ends? item) -> :t | :nil
 	;does a thing end the try of a ball that rolls onto it
-	(or (<= +trick_deadly_first (first item) +trick_deadly_last) (= (first item) +trick_furnace)))
+	(<= +trick_deadly_first (first item) +trick_deadly_last))
 
 (defun item-sends? (item)
 	; (item-sends? item) -> :t | :nil
@@ -252,6 +253,11 @@
 	;is there a magnet on a cell in that world: it lets go of no ball that
 	;is there while that is the world it is in
 	(and (defq item (elem-get on cell)) (= (first item) +trick_magnet) (bits? (elem-get item +item_world) world)))
+
+(defun play-hot? (on cell world)
+	; (play-hot? on cell world) -> :t | :nil
+	;is a cell one of a furnace in that world
+	(and (defq item (elem-get on cell)) (= (first item) +trick_furnace) (bits? (elem-get item +item_world) world)))
 
 (defun play-spared? (on play)
 	; (play-spared? on play) -> :t | :nil

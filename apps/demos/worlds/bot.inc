@@ -32,7 +32,9 @@
 	;and how far is come to it
 	+bot_into +double_1/2 +bot_touch (n2d 0.2)
 	;how long a crusher or a laser is to let it by yet for it to go in, seconds
-	+bot_through (n2d 1.5))
+	+bot_through (n2d 1.5)
+	;and how hot it may be, of melted, to go into a furnace
+	+bot_warm (n2d 0.15))
 
 (defun bot-into (at step far)
 	; (bot-into at step far) -> place
@@ -117,9 +119,13 @@
 	(defmethod :waits? ()
 		; (. bot :waits?) -> :t | :nil
 		;is the cell of its step one that would have it before it is through
+		;it, or is it to cool before it goes into a furnace
 		(raise :try :steps :i)
 		(bind '(step aim &ignore) (elem-get steps i))
-		(and (< step +go_flip) (defq trick (. this :timed? aim)) (< (timed-left trick aim (get :clock try)) +bot_through)))
+		(defq on (get :on try) world (. try :world))
+		(and (< step +go_flip)
+			(or (and (defq trick (. this :timed? aim)) (< (timed-left trick aim (get :clock try)) +bot_through))
+				(and (> (. try :heat) +bot_warm) (play-hot? on aim world) (not (play-hot? on (. try :cell) world))))))
 
 	(defmethod :on_by ()
 		; (. bot :on_by) -> num

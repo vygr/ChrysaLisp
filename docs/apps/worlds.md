@@ -125,7 +125,7 @@ two are the same.
 | a coil and the point of an arrow | a spring: it flings you over the wall it points at, to the ring two or three cells on, and there is no coming back by it |
 | marks that run one way, a bat by them | a flipper: it bats you down the run they point along, over any pit on it, to the ring at the far end |
 | two steel jaws with red bars | a crusher: it shuts, and opens again, all the while, after a twitch. Go in just as it opens. It is in the one world only, and one you switch on to waits till you are off it |
-| a square of glowing metal | a furnace: the ball melts as it rolls in |
+| coals under a grate, hot bars along the walls | a furnace, a stretch of it: the ball gets hot, glows and hisses, and melts if you hang about. Keep rolling, and it cools once it is out |
 | two red beams, crossed, between four posts | a laser: it comes and goes, with a flicker before it is lit. Go through while it is out. It is in the one world only, and one you switch on to waits till you are off it |
 | a question on a roof | there is a pad under it, none that ends a try: roll through and see |
 | a glass | five seconds more of help |

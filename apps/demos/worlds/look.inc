@@ -92,6 +92,9 @@
 	;a laser's beams: how high, half how long and how thick, and how far the
 	;glow of one goes to each side
 	+ray_high (n2d 0.2) +ray_long (n2d 0.52) +ray_thick (n2d 0.011) +ray_glow (n2d 0.17)
+	;and a furnace's bars: half how long, how far from the middle of the
+	;cell, how thick, and half how wide the glow over one is
+	+bar_long (n2d 0.38) +bar_off (n2d 0.415) +bar_thick (n2d 0.016) +bar_glow (n2d 0.13)
 	;the sign on a roof with something under it, how big, and its colour
 	+look_mystery (n2d 0.28) *look_mystery* (doubles +double_1 (const (n2d 0.8)) (const (n2d 0.3)))
 	;the lamps: the most there are, one to so many cells, none nearer than
@@ -264,18 +267,34 @@
 	(mat4x4-axes (doubles (* k +ray_long) +double_0 (* s +ray_long)) (doubles +double_0 high +double_0) (doubles (* (neg s) wide) +double_0 (* k wide))
 		(list x (+ y +ray_high) z)))
 
+(defun look-bars (board cell world wide high)
+	; (look-bars board cell world wide high) -> (mat4x4 ...)
+	;the hot bars of a furnace's cell, one along each wall it has in its
+	;world, half so wide and so high
+	(bind '(x & z) (roll-at (first board) cell))
+	(reduce! (lambda (out way)
+			(when (wall-stops? (elem-get board +board_walls) cell way world)
+				(bind '(east south) (map (const n2d) (elem-get '((0 -1) (1 0) (0 1) (-1 0)) way)))
+				(push out (mat4x4-axes (doubles (* south +bar_long) +double_0 (* east +bar_long)) (doubles +double_0 high +double_0)
+					(doubles (* (neg east) wide) +double_0 (* south wide)) (list (+ x (* east +bar_off)) +ray_high (+ z (* south +bar_off))))))
+			out)
+		(list (list +go_north +go_east +go_south +go_west)) (list)))
+
 (defun look-rays (level view_in cover dark seconds)
 	; (look-rays level view_in cover dark seconds) -> draws
-	;the glow of each laser's beams, and of each furnace, over all that is
-	;under them
+	;the glow of each laser's beams, of each furnace, and of the bars on its
+	;walls, over all that is under them
 	(defq draws (list) board (first (elem-get level +level_made)) try (elem-get level +level_try) w (first board))
 	(each (lambda ((trick cell world &ignore))
-			(when (and (= trick +trick_furnace) (/= cell (get :spared try)))
-				(defq strong (* cover (if (= world +side_dark) dark (- +double_1 dark)) (+ (const (n2d 0.42)) (* (const (n2d 0.06)) (sin (* +double_3 seconds))))))
+			(when (= trick +trick_furnace)
+				(defq strong (* cover (if (= world +side_dark) dark (- +double_1 dark)) (+ (const (n2d 0.3)) (* (const (n2d 0.04)) (sin (* +double_3 seconds)))))
+					hot (list 'colour (elem-get *look_colours* trick)))
 				(when (> strong +double_0)
 					(bind '(x & z) (roll-at w cell))
 					(look-add +look_puck (look-model x +double_1/10 z (const (n2d 0.95)) +look_flat)
-						(list (list 'colour (elem-get *look_colours* trick)) (list 'strong strong)) *look_glow_files* '() :none)))
+						(list hot (list 'strong strong)) *look_glow_files* '() :none)
+					(each (# (look-add +look_ray %0 (list hot (list 'strong (* +double_3 strong)) (list 'seconds seconds)) *look_ray_files* '() :none))
+						(look-bars board cell world +bar_glow +look_flat))))
 			(when (= trick +trick_laser)
 				(defq strong (* cover (. try :lit cell) (if (= world +side_dark) dark (- +double_1 dark))))
 				(when (> strong +double_0)
@@ -403,7 +422,10 @@
 				(bind '(ax ay az) *look_unit*)
 				(look-add +look_plate (mat4x4-axes (nums-scale ax (const (n2d 1.8))) ay az (list x y z))
 					(cat (list (list 'cover here) (list 'sign +double_-3) (list 'colour (elem-get *look_colours* trick))
-						(list 'turn +double_6) (list 'bright (if (= cell asleep) +double_0 +double_1)) (list 'seconds seconds)) lit_in) *look_thing_files* things))
+						(list 'turn +double_6) (list 'bright +double_1) (list 'seconds seconds)) lit_in) *look_thing_files* things)
+				(each (# (look-add +look_ray %0 (cat (list (list 'cover here) (list 'sign +double_-3) (list 'colour (elem-get *look_colours* trick))
+						(list 'turn +double_5) (list 'bright (const (n2d 0.35))) (list 'seconds seconds)) lit_in) *look_thing_files* things))
+					(look-bars board cell world +bar_thick +bar_thick)))
 			(when (and (/= trick +trick_gap) (/= trick +trick_bridge) (< trick +trick_crusher) (seen here))
 				(bind '(x & z) (roll-at w cell))
 				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (and key (/= 0 (logand open (<< 1 way)))) (and (= trick +trick_help) (find cell (get :helped try))))
@@ -427,14 +449,14 @@
 		(elem-get board +board_items) jumps)
 	draws)
 
-(defun look-ball (at size view_in lit_in whole cracked melted colour seconds casts sun_lens sun_pic)
-	; (look-ball at size view_in lit_in whole cracked melted colour seconds casts sun_lens sun_pic) -> draws
+(defun look-ball (at size view_in lit_in whole cracked melted heat colour seconds casts sun_lens sun_pic)
+	; (look-ball at size view_in lit_in whole cracked melted heat colour seconds casts sun_lens sun_pic) -> draws
 	;the ball, whole 1 all of it to 0 none, as a jump of that colour takes it,
 	;or cracked, 0 not to 1, and gone a piece at a time, or melted, 0 not to 1
-	;a pool
+	;a pool, and how hot, 0 to 1
 	(defq draws (list) m (look-model (first at) (second at) (third at) (* size (+ +double_1 (* melted (const (n2d 0.45))))) (* size (- +double_1 (* melted (const (n2d 0.8)))))))
 	(when (> whole +double_0)
-		(look-add +look_ball m (cat (list (list 'cover +double_1) (list 'whole whole) (list 'cracked cracked) (list 'melted melted) (list 'colour colour) (list 'seconds seconds)) lit_in) *look_ball_files* (cat (list sun_pic) +look_face_pics))
+		(look-add +look_ball m (cat (list (list 'cover +double_1) (list 'whole whole) (list 'cracked cracked) (list 'melted melted) (list 'heat heat) (list 'colour colour) (list 'seconds seconds)) lit_in) *look_ball_files* (cat (list sun_pic) +look_face_pics))
 		(if (> whole +double_1/2) (look-cast +look_ball m)))
 	draws)
 

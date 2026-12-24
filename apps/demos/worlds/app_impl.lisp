@@ -216,7 +216,7 @@
 	puffs (puff-start +mesh_spark) puff_left +double_0
 	;how fast the water went, a step ago, east and south
 	was_wash (list +double_0 +double_0)
-	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil landed :nil)
+	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Worlds" (+sym_close +sym_max +sym_min) +event_close)
@@ -270,7 +270,7 @@
 	;a try at the level begun: its number, so an answer to the last is
 	;known, and the bot that plays it, if one does
 	(setq try_num (inc try_num) asked "" asking :nil behind +double_0 bot :nil helping :nil on_cell -1 off_cell -1
-		was_world (. (try-of level) :world) was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil landed :nil)
+		was_world (. (try-of level) :world) was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
 	(and route (= mode +mode_auto) (setq bot (Bot (board-of level) (try-of level) route +bot_rough))))
 
 (defun fade-to (dark long)
@@ -649,6 +649,9 @@
 	(and was_aloft (not aloft) (happened +hap_land))
 	(if (. try :blown?) (happened-told +hap_wind))
 	(and (. try :glued?) (not was_glued) (happened +hap_glue))
+	(when (> (. try :heat) +double_0)
+		(unless was_hot (happen-heard +hap_hot (side-of)))
+		(happened-told +hap_hot))
 	(and (. try :held?) (not was_held) (progn (happened +hap_magnet) (puffs-of +hap_magnet +double_1)))
 	(if (. try :spared?) (happened-told +hap_spared))
 	(slosh-heard try)
@@ -658,7 +661,7 @@
 		(defq before happen_knocked what (happen-knock (first knock) (second knock) (side-of) (elem-get (theme-now) +theme_knock)))
 		(if (/= before happen_knocked) (puffs-of what (min +double_1 (first knock))))
 		(happened-told what))
-	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft was_glued (. try :glued?) was_held (. try :held?)))
+	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft was_glued (. try :glued?) was_held (. try :held?) was_hot (> (. try :heat) +double_0)))
 
 (defun help-on ()
 	; (help-on)
@@ -858,7 +861,7 @@
 (defun melting? ()
 	; (melting?) -> :t | :nil
 	;is the ball lost to a furnace, and not there yet
-	(and (= act +act_again) (defq item (play-item (elem-get level +level_on) (. (try-of level) :play))) (= (first item) +trick_furnace)))
+	(and (= act +act_again) (>= (. (try-of level) :heat) +double_1)))
 
 (defun lost-long ()
 	; (lost-long) -> double
@@ -1140,7 +1143,8 @@
 		ball (look-ball at +ball_radius (cat (list (list 'lens view)) place_in)
 			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole
 			(if (and (= act +act_again) (/= (get :crushed (try-of level)) -1)) (min +double_1 (/ act_for +crack_long)) +double_0)
-			(if (melting?) (min +double_1 (/ act_for +melt_long)) +double_0) jump_colour clock casts sun_lens sun_pic)
+			(if (melting?) (min +double_1 (/ act_for +melt_long)) +double_0)
+			(min +double_1 (. (try-of level) :heat)) jump_colour clock casts sun_lens sun_pic)
 		faces (if (> whole +double_0)
 			(look-faces at (lambda (view forward right up)
 				(cat (draw view at forward right up :nil none_in)
@@ -1210,6 +1214,7 @@
 				;water is heard as it goes, and a little when it does not
 				(defq seen_floor (elem-get (theme-seen dark_to) +theme_floor))
 				(happen-around seen_floor (if (= seen_floor +floor_water) (min +double_1 (+ (const (n2d 0.12)) (abs east) (abs south)))))
+				(happen-heat (if rolls (min +double_1 (. try :heat)) +double_0) (side-of))
 				(cond
 					((= act +act_tunnel) (happen-roll +floor_pipe +double_1/2 :nil (side-of)))
 					((= act +act_bridge) (happen-roll +floor_bridge +double_1/2 :nil (side-of) (first (ball-now))))
