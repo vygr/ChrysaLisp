@@ -20,7 +20,9 @@
 ; That is only a likely level. One will do if it has a way through, if it
 ; can not be done in one world, and, but for the last of a stack, if there
 ; is nowhere in it to be stuck; and of the first few that will do, the one
-; whose shortest way switches worlds the most is the level.
+; whose shortest way switches worlds the most, and of those the longest, is
+; the level. The hole may be next to the start, and now and then is put
+; there, but none will do whose way to it is short, (make-least).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/random.inc")
@@ -52,18 +54,32 @@
 		((15 1 1 5 1 3 2 1 0 30 :nil) (15 2 3 12 3 5 7 2 0 50 :t)))
 	;the first level of all, of a player who has cleared none: its two
 	;worlds are the same, (board-alike?), so a switch seems to do nothing
-	*board_first* '(7 0 0 0 0 1 0 1 0 14 :nil)
+	*board_first* '(7 0 0 0 0 1 0 1 0 18 :nil)
 	;how many levels a stack is, the first the ball may be stuck in, whose
 	;switches run out, and how many more it has than what ends a try
 	+board_levels 10 +board_hard 6 +board_spare 1
 	;how many levels that will do are made for one, and the most made in all
 	+make_goods 6 +make_tries 600
+	;one level in so many has its hole as near its start as there is one with
+	;a long way to it, the rest as far across the board
+	+make_tease 3
 	;the least span whose keys may be before an earlier lock than the one
 	;before their gate, and are of the furthest from it, so many to pick of
 	+make_far 11 +make_furthest 6)
 
 ;module
 (env-push)
+
+(defun make-least (plan)
+	; (make-least plan) -> num
+	;the fewest cells the shortest way of a level may roll over: a board's
+	;width, or half the most steps it may be if that is more
+	(max (first plan) (/ (elem-get plan +plan_way) 2)))
+
+(defun route-rolls (route)
+	; (route-rolls route) -> num
+	;how many steps of a way are not switches
+	(- (length route) (length (filter (# (= %0 +go_flip)) route))))
 
 (defun make-pick (n)
 	; (make-pick n) -> num
@@ -280,13 +296,15 @@
 		items (list) taken (fill (cap cells (nums)) cells 0) path (list))
 	(make-maze walls start (const (lambda (&ignore) :t)))
 	(bind '(order before) (make-flood start '()))
-	;the hole, one of those furthest across the board from the start that are
-	;no longer a way off than will do, the switches and what is gone round
-	;to come, nor too near for its locks, and the way to it
-	(defq deep (fill (cap cells (nums)) cells 0) most (/ (* way 3) 4)
+	;the hole, one of those furthest across the board from the start, or now
+	;and then nearest, that are no longer a way off than will do, the switches
+	;and what is gone round to come, nor so short or too near for its locks,
+	;and the way to it
+	(defq deep (fill (cap cells (nums)) cells 0) most (/ (* way 3) 4) least (min (dec most) (max locks (dec (make-least plan))))
+		sign (if (= (make-pick +make_tease) 0) -1 1)
 		apart (# (+ (abs (- (% %0 w) (% start w))) (abs (- (/ %0 w) (/ start w))))))
 	(each (# (if (/= %0 start) (elem-set deep %0 (inc (elem-get deep (elem-get before %0)))))) order)
-	(defq near (sort (filter (# (< locks (elem-get deep %0) most)) order) (# (- (apart %1) (apart %0))))
+	(defq near (sort (filter (# (< least (elem-get deep %0) most)) order) (# (* sign (- (apart %1) (apart %0)))))
 		hole (elem-get near (make-pick (min 4 (length near)))) cell hole)
 	(while (/= cell start)
 		(push path cell)
@@ -370,8 +388,9 @@
 	; (board-make seed grade index start) -> made
 	;a level of a stack, a +made, that cell its start: of the first few
 	;likely ones that will do, the one whose way through switches the most,
-	;and if none has a way as short as was asked, the shortest there was
-	(defq plan (board-plan grade index) may_stick (elem-get plan +plan_stuck) way (elem-get plan +plan_way) both (> (elem-get plan +plan_cuts) 0) tries 0 goods 0 out :nil longer :nil)
+	;and then is the longest; and if none is as long and as short as was
+	;asked, the one that rolls the furthest
+	(defq plan (board-plan grade index) may_stick (elem-get plan +plan_stuck) way (elem-get plan +plan_way) both (> (elem-get plan +plan_cuts) 0) tries 0 goods 0 out :nil other :nil most 0 furthest 0)
 	(while (and (< goods +make_goods) (< tries +make_tries))
 		;the other tasks of the node have a turn between them
 		(task-slice)
@@ -380,14 +399,16 @@
 		(when (and route (or may_stick (= stuck 0))
 				;where the two are the same, either will do
 				(or (not both) (not (elem-get (board-solve board (board-start board) +seek_alone) +solved_route))))
-			(defq switched (length (filter (# (= %0 +go_flip)) route)) long (length route))
+			(defq switched (length (filter (# (= %0 +go_flip)) route)) long (length route) rolls (- long switched)
+				;switches first, then how long, less than a hundred
+				worth (+ (* switched 100) long))
 			(cond
-				((<= long way)
+				((and (<= long way) (>= rolls (make-least plan)))
 					(++ goods)
-					(if (or (not out) (> switched (elem-get out +made_switched))) (setq out (list board solved switched))))
-				((or (not longer) (< long (length (elem-get (elem-get longer +made_solved) +solved_route))))
-					(setq longer (list board solved switched))))))
-	(ifn (ifn out longer) (throw "No level will do !" (list seed grade index))))
+					(if (> worth most) (setq most worth out (list board solved switched))))
+				((> rolls furthest)
+					(setq furthest rolls other (list board solved switched))))))
+	(ifn (ifn out other) (throw "No level will do !" (list seed grade index))))
 
 (defun board-level (name grade index start)
 	; (board-level name grade index start) -> made
@@ -409,5 +430,5 @@
 		'() 0 +board_levels))
 
 ;module
-(export-symbols '(*board_grades* *board_first* *make_locks* +board_levels board-plan board-level board-stack))
+(export-symbols '(*board_grades* *board_first* *make_locks* +board_levels board-plan board-level board-stack make-least route-rolls))
 (env-pop)

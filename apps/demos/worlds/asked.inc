@@ -59,10 +59,11 @@
 	(cat (setf-> (str-alloc +ask_name)
 			(+ask_want +want_level) (+ask_num num) (+ask_grade grade) (+ask_index index) (+ask_start start)) name))
 
-(defun ask-solve (num board play)
-	; (ask-solve num board play) -> job
+(defun ask-solve (num board play &optional had)
+	; (ask-solve num board play [had]) -> job
+	;had if what is under the ball has been had, (board-left)
 	(cat (setf-> (str-alloc +ask_ints)
-			(+ask_want +want_way) (+ask_num num)) (ints-str play) (ints-str (board-ints board))))
+			(+ask_want +want_way) (+ask_num num) (+ask_start (if had 1 0))) (ints-str play) (ints-str (board-ints board))))
 
 (defun asked-done (msg)
 	; (asked-done msg) -> answer
@@ -75,9 +76,9 @@
 				(bind '(board (route states stuck) switched) (board-level (slice msg +ask_name -1) (getf msg +ask_grade) (getf msg +ask_index) (getf msg +ask_start)))
 				(cat (ints-str (list (getf msg +ask_index) switched states stuck (length route))) (ints-str route) (ints-str (board-ints board))))
 			(:t (defq ints (str-ints msg +ask_ints) play (slice ints 0 +play_size) board (ints-board ints +play_size)
-					route (elem-get (board-solve board play) +solved_route))
+					had (= (getf msg +ask_start) 1) route (board-left board play had))
 				;none that needs no enemy dodged, so is there one that does
-				(cat (ints-str (list (if (and (not route) (board-lost? board play)) 1 0))) (ints-str (ifn route '())))))))
+				(cat (ints-str (list (if (and (not route) (board-lost? board play had)) 1 0))) (ints-str (ifn route '())))))))
 
 (defun answer-level (msg)
 	; (answer-level msg) -> (index made)

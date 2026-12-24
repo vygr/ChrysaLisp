@@ -421,7 +421,7 @@
 		(defq play (. try :play) state (str play))
 		(when (nql state asked)
 			(setq asked state asked_at now asking :t)
-			(. jobs :add (list (ask-solve try_num (board-of level) play))))))
+			(. jobs :add (list (ask-solve try_num (board-of level) play (. try :had?)))))))
 
 (defun step-heard (try said)
 	; (step-heard try said)

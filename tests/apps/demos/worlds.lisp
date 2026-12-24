@@ -134,6 +134,7 @@
 			(map (# (ws-replay (first %0) (elem-get (elem-get %0 +made_solved) +solved_route))) stack))
 		(assert-true (cat name ", none in one world")
 			(every (# (eql (ws-steps (first %0) :nil +seek_alone) "-")) (if (= grade 0) (rest stack) stack)))
+		(assert-true (cat name ", no short way to a hole") (every (# (>= (route-rolls (first (second %0))) (make-least (board-plan grade (!))))) stack))
 		(assert-true (cat name ", nowhere stuck where none may be")
 			(every (# (or (elem-get (board-plan grade (!)) +plan_stuck) (= 0 (elem-get (elem-get %0 +made_solved) +solved_stuck)))) stack))
 		(assert-true (cat name ", all of a size, each start the hole before")
@@ -351,3 +352,33 @@
 	(map (lambda (feel)
 			(defq board (ws-board 5 2 6 4 (list (board-item +trick_key 5 +side_dark 0)) 0 (list 2 +go_east (wall-gate 0)) (list 7 +go_east +side_both)))
 			(bot-play board feel (list +go_west +go_flip +go_north +go_east +go_east +go_east +go_east) +double_1)) *feels*))
+
+;a winning try is never said to be lost: asked at every state of play it
+;goes through, as the app asks at any, a weak wall just broken and not gone
+;through yet among them
+(defun ws-lost (board route)
+	(defq try (Roll board (first *feels*)) bot (Bot board try route +double_1) out :nil was "" lost (list))
+	(until out
+		(bind '(x z) (. bot :lean))
+		(setq out (. bot :on (. try :step +roll_dt x z) +roll_dt))
+		(when (and (not out) (not (. try :aloft?)) (<= (max (. try :running +trick_speed) (. try :running +trick_heavy)) +double_0)
+				(nql was (defq state (str (defq play (. try :play))))))
+			(setq was state)
+			(if (board-lost? board play (. try :had?)) (push lost state))))
+	(if (eql out :t) lost out))
+(defq ws_cracked (ws-board 5 1 0 4 (list (board-item +trick_heavy 1 +side_light :nil 1)) 0 (list 2 +go_east (bit-mask +side_both +side_weak)) (list 1 +go_west +side_dark)))
+(assert-list-eq "a wall broken and not yet gone through is no try lost" '() (ws-lost ws_cracked (first (board-solve ws_cracked (board-start ws_cracked)))))
+(assert-list-eq "nor is any state of a stack's ways through" '() (reduce (lambda (out made) (task-slice) (cat out (ws-lost (first made) (first (second made))))) (ws-stack 2) (list)))
+
+;what is under the ball when a try is kept is as it was when gone on with:
+;a pad not come to the middle of is still to be had, one that was is not
+;had again; and one that takes a switch is not taken as had twice
+(assert-list-eq "a pad is had once, kept before it or after" '((1 1) (1 1)) (map (lambda (far)
+		(defq board (ws-board 5 1 0 4 (list (board-item +trick_drain 2 +side_light)) 2) try (Roll board (first *feels*)) more (Roll board (first *feels*)) n 0)
+		(until (>= (first (. try :place)) far) (. try :step +roll_dt +double_1 +double_0))
+		(. more :resume (. try :kept))
+		(map (lambda (roll) (times 600 (. roll :step +roll_dt +double_1/4 +double_0)) (elem-get (. roll :play) +play_flips)) (list try more)))
+	(map (const n2d) '(2.1 2.7))))
+(defq ws_drained (ws-board 5 1 0 4 (list (board-item +trick_drain 1 +side_light) (board-item +trick_trap 2 +side_light)) 2))
+(assert-true "a switch gone is not counted twice" (nor (board-lost? ws_drained (nums 1 +side_light 0 0 1 0) :t) (board-lost? ws_drained (nums 1 +side_light 0 0 1 0))))
+(assert-true "with none left it is lost" (board-lost? ws_drained (nums 1 +side_light 0 0 0 0) :t))

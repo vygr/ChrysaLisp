@@ -54,6 +54,8 @@ two are the same.
 
 * Arrows point the way they blow, and no wall is ahead of them.
 
+* The hole may be next to where you start. The way to it is never short.
+
 | Pad | |
 |---|---|
 | arrows | with them a kick, against them a crawl |

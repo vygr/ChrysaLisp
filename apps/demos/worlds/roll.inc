@@ -188,36 +188,44 @@
 
 	(defmethod :play ()
 		; (. roll :play) -> play
-		;the state of play, a power that is running still to be used
-		(defq play (elem-set (cat (get :play this)) +play_cell (. this :cell)))
+		;the state of play, a power that is running still to be used, and so
+		;is the weight that broke a wall till the ball is through it
+		(defq cell (. this :cell) play (elem-set (cat (get :play this)) +play_cell cell) heavy (play-power +trick_heavy))
+		(if (some (# (eql (elem-get %0 3) cell)) (get :weaks this)) (elem-set play heavy (inc (elem-get play heavy))))
 		(each (lambda (trick key)
 				(if (> (get key this) +double_0) (elem-set play (play-power trick) (inc (elem-get play (play-power trick))))))
 			(list +trick_speed +trick_heavy) '(:fast :heavy))
 		play)
 
+	(defmethod :had? ()
+		; (. roll :had?) -> :t | :nil
+		;has what is under the ball been had, or is it asleep
+		(defq cell (. this :cell))
+		(or (= cell (get :had this)) (= cell (get :spared this))))
+
 	(defmethod :kept ()
 		; (. roll :kept) -> (num ...)
 		;the try as numbers, to go on with another time, (:resume): where the
-		;ball is, thousandths of a cell, and the state of play but its cell;
-		;none of it while the ball is over a gap
+		;ball is, thousandths of a cell, the state of play but its cell, and 1
+		;if what is under it has been had, else 0; none of it while the ball
+		;is over a gap
 		(defq place (get :place this) item (elem-get (get :on this) (. this :cell)))
 		(if (or (get :aloft this) (and item (= (first item) +trick_gap))) '()
-			(cat (list (n2i (* (first place) +roll_kept)) (n2i (* (third place) +roll_kept))) (rest (reduce (const push) (. this :play) (list))))))
+			(cat (list (n2i (* (first place) +roll_kept)) (n2i (* (third place) +roll_kept))) (rest (reduce (const push) (. this :play) (list))) (list (if (. this :had?) 1 0)))))
 
 	(defmethod :resume (kept)
 		; (. roll :resume kept) -> :nil | :t
 		;gone on with from where one of the same level was, (:kept), :nil and
-		;nothing done if that is none or no place on it. What is under the
-		;ball has been had, or is asleep
+		;nothing done if that is none or no place on it
 		(bind '(w h &ignore) (get :board this))
-		(when (= (length kept) (inc +play_size))
+		(when (= (length kept) (+ +play_size 2))
 			(bind '(x z &ignore) kept)
 			(when (and (< 0 x (* w 1000)) (< 0 z (* h 1000)))
 				(defq place (get :place this))
 				(elem-set place 0 (/ (n2d x) +roll_kept))
 				(elem-set place 2 (/ (n2d z) +roll_kept))
-				(defq cell (. this :cell) play (cat (nums cell) (reduce! (const push) (list kept) (nums) 2 -1)))
-				(set this :play play :had cell :spared (if (play-spared? (get :on this) play) cell -1))
+				(defq cell (. this :cell) play (cat (nums cell) (reduce! (const push) (list kept) (nums) 2 -2)) had (= (last kept) 1))
+				(set this :play play :had (if had cell -1) :spared (if (play-spared? (get :on this) play) cell -1))
 				(. this :meet)
 				(. this :unlock +double_1)
 				:t)))
@@ -324,7 +332,8 @@
 						(elem-set weak 3 :nil)))
 					((and (> (get :heavy this) +double_0) (< far +roll_touch))
 						(. physics :unfix group)
-						(elem-set weak 3 :t)
+						;gone, from the cell it was broken from
+						(elem-set weak 3 (. this :cell))
 						(set this :heavy +double_0)
 						(setq said +said_broke))))
 			(get :weaks this))

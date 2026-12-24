@@ -29,10 +29,11 @@
 (enums +solved 0
 	(enum route states stuck))
 ;how it is solved: all its states found, and those stuck counted, not only
-;those as near as the hole; with no switch of worlds by the player; and
-;with an enemy gone by
+;those as near as the hole; with no switch of worlds by the player; with
+;an enemy gone by; and with what is under the ball had already, or not to
+;be had
 (bits +seek 0
-	(bit all alone dodge))
+	(bit all alone dodge had))
 
 ;module
 (env-push)
@@ -177,7 +178,7 @@
 		;the states in the order come to, each step from one to another, and
 		;those that end in the hole
 		order (nums) froms (nums) tos (nums) ends (nums)
-		state (solve-switched (cat (nums) play) +go_flip) i 0)
+		state (if (bits? seek +seek_had) (solve-state play +go_flip) (solve-switched (cat (nums) play) +go_flip)) i 0)
 	(when state
 		(push order state)
 		(elem-set came state state))
@@ -204,12 +205,20 @@
 	(list (if (nempty? ends) (solve-route (first ends))) (length order)
 		(if (bits? seek +seek_all) (- (length order) (solve-back)) 0)))
 
-(defun board-lost? (board play)
-	; (board-lost? board play) -> :t | :nil
-	;is there no way left to the hole from a state of play, an enemy gone
-	;by or not
-	(not (elem-get (board-solve board play +seek_dodge) +solved_route)))
+(defun board-left (board play &optional had seek)
+	; (board-left board play [had seek]) -> :nil | (step ...)
+	;a way left from a state of play, had if what is under the ball has been
+	;had. If not, it may be had yet, or gone by at the side of its cell
+	(setd seek 0)
+	(ifn (unless had (elem-get (board-solve board play seek) +solved_route))
+		(elem-get (board-solve board play (+ seek +seek_had)) +solved_route)))
+
+(defun board-lost? (board play &optional had)
+	; (board-lost? board play [had]) -> :t | :nil
+	;is there no way left to the hole from a state of play, (board-left), an
+	;enemy gone by or not
+	(not (board-left board play had +seek_dodge)))
 
 ;module
-(export-symbols '(board-solve board-lost?))
+(export-symbols '(board-solve board-left board-lost?))
 (env-pop)
