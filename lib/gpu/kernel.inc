@@ -60,9 +60,10 @@
 					(save (str layout) (cat at ".layout"))
 					(defq built (cat at ".built") until (+ (pii-time) +sh_trial_budget))
 					(pii-remove built)
-					;the words of the form split by tabs, as the args of a process are
-					;split at its spaces, (rack-fresh)
-					(defq tab "\t"
+					;the words of the form split by vertical tabs, as the args of a
+					;process are split at its spaces, and on Windows at tabs as well,
+					;(rack-fresh)
+					(defq tab "\v"
 						pid (pii-spawn (cat "-run (progn" tab "(def" tab "*root_env*" tab "'*env_node_solo*" tab ":t)"
 							tab "(def" tab "*root_env*" tab "'*sh_trial*" tab "{" at "})"
 							tab "(import" tab "{lib/gpu/kernel_trial.lisp}))")))
