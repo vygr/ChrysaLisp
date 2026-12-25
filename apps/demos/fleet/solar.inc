@@ -9,7 +9,7 @@
 ; z across. It turns about the mast to face the sun, (solar-place).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/vessel.inc")
+(import "./vessel.inc")
 
 ;module
 (env-push)

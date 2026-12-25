@@ -20,7 +20,7 @@
 ; comes apart.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/yard.inc")
+(import "./yard.inc")
 
 ;its sections, in the order of (corvette-sections)
 (enums +corvette 0

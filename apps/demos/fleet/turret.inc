@@ -16,7 +16,7 @@
 ; one of them shot is dust.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/station.inc")
+(import "./station.inc")
 (import "lib/math/quaternion.inc")
 (import "lib/wreck/tree.inc")
 

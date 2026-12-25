@@ -1,5 +1,5 @@
-(import "apps/demos/fleet/farm.inc")
-(import "apps/demos/fleet/ships.inc")
+(import "./farm.inc")
+(import "./ships.inc")
 (import "lib/files/cache.inc")
 (import "lib/streams/nums.inc")
 

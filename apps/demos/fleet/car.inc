@@ -9,7 +9,7 @@
 ; out from the stalk, z across. Where each is by the clock is ./lift.inc's.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/yard.inc")
+(import "./yard.inc")
 
 ;module
 (env-push)

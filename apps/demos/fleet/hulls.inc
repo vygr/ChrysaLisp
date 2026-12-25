@@ -21,8 +21,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/physics/hull.inc")
-(import "apps/demos/fleet/ships.inc")
-(import "apps/demos/fleet/frame.inc")
+(import "./ships.inc")
+(import "./frame.inc")
 (import "lib/gpu/bolts.inc")
 
 ;a vessel's section as it is met: its number in its world, :nil if hit,

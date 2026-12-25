@@ -1,9 +1,8 @@
 (include "lib/asm/func.inc")
-(include "class/lisp/class.inc")
-(include "class/doubles/class.inc")
-(include "class/floats/class.inc")
 (include "sys/math/class.inc")
-(include "lib/math/place.inc")
+(include "class/lisp/class.inc")
+(include "class/floats/class.inc")
+(include "././math/place.inc")
 (include "./consts.inc")
 
 ;the natives of lib/wreck/wreck.inc: what is done for each thing that

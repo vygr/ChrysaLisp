@@ -18,7 +18,7 @@
 (import "lib/math/vector.inc")
 (import "lib/math/quaternion.inc")
 (import "lib/physics/collide.inc")
-(import "apps/demos/fleet/frame.inc")
+(import "./frame.inc")
 
 ;two that met, (:meet): their keys, where, and how fast they closed there
 (enums +met 0

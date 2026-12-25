@@ -1,9 +1,7 @@
 (include "lib/asm/func.inc")
 (include "gui/path/class.inc")
 (include "class/lisp/class.inc")
-(include "class/doubles/class.inc")
 (include "class/floats/class.inc")
-(include "class/double/class.inc")
 (include "./place.inc")
 
 ;an edge, as lib/math/polygon.inc has it, longs

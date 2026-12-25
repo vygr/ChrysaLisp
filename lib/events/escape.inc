@@ -7,7 +7,7 @@
 (env-push)
 
 (import "gui/lisp.inc")
-(import "lib/consts/scodes.inc")
+(import "././consts/scodes.inc")
 
 ;is Esc down
 (defq *esc_down* :nil)

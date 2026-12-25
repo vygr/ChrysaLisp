@@ -15,9 +15,9 @@
 ; parts, so it is seen as the same thing.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/fittings.inc")
+(import "./fittings.inc")
 (import "lib/math/vector.inc")
-(import "apps/demos/fleet/vessel.inc")
+(import "./vessel.inc")
 
 ;the kinds of craft, yours and theirs; the squads' colours, as
 ;./station_lit.shader has them; and a part of a craft: its shape's key,

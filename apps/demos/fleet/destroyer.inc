@@ -11,7 +11,7 @@
 ; one out to each side.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/yard.inc")
+(import "./yard.inc")
 
 ;its sections, in the order of (destroyer-sections)
 (enums +destroyer 0

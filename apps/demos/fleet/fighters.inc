@@ -19,8 +19,8 @@
 ; that it had left thrown out.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/craft.inc")
-(import "apps/demos/fleet/vessel.inc")
+(import "./craft.inc")
+(import "./vessel.inc")
 (import "lib/physics/world.inc")
 (import "lib/nav/nav.inc")
 (import "lib/math/random.inc")

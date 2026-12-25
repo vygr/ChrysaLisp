@@ -17,9 +17,9 @@
 ; an app.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/fittings.inc")
+(import "./fittings.inc")
 (import "lib/math/vector.inc")
-(import "apps/demos/fleet/frame.inc")
+(import "./frame.inc")
 
 ;a section: its block, where the middle of its front end is, its scales
 ;up and across at each of its bays' ends, :nil if it does not taper, and

@@ -37,8 +37,8 @@
 ; trees and lamps are so, apps/demos/armour/city_wreck.inc.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/physics/world.inc")
-(import "lib/physics/bake.inc")
+(import "././physics/world.inc")
+(import "././physics/bake.inc")
 
 ;the types of what is in its world: a part, loose, the ground and a
 ;building whole, fixed; an app's own types from +type_size,
@@ -87,8 +87,8 @@
 	(enum key))
 (enums +whole +slot_size
 	(enum det row parts))
-(import "lib/math/quaternion.inc")
-(import "lib/math/random.inc")
+(import "././math/quaternion.inc")
+(import "././math/random.inc")
 (import "./format.inc")
 
 ;the grid's cell, several pieces wide, as a piece over many small cells

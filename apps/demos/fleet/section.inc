@@ -28,7 +28,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/quaternion.inc")
-(import "apps/demos/fleet/station.inc")
+(import "./station.inc")
 (import "./fittings.inc")
 (import "lib/wreck/tree.inc")
 (import "lib/wreck/wreck.inc")

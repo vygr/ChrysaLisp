@@ -371,6 +371,13 @@ echo "files | brackets -q" | ./run_tui.sh -f
 echo "files | check" | ./run_tui.sh -f
 ```
 
+`imports` is run on what was changed too, as the import of a new file is
+written by hand, and both it and `includes` over the whole tree now and
+then, `git ls-files` for the list: with no `-w` they only say what they
+would do. By 2026-12-25 37 files and 4 `.vp` files had got by. A `.vp` file
+that loses an include assembles to the same bytes in `obj/vp`, or it was
+needed.
+
 `check` reads each file as a tree, `lib/text/tree.inc`, and says what can be
 seen to be wrong from the source alone, a line each, the file, the line, the
 check and what it found. It must say nothing. `-c` names the checks to run:

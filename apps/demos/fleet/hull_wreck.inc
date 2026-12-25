@@ -10,9 +10,9 @@
 ; comes loose, whole, as it is turned then, (:turret_loose).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/vessel.inc")
-(import "apps/demos/fleet/craft.inc")
-(import "apps/demos/fleet/turret.inc")
+(import "./vessel.inc")
+(import "./craft.inc")
+(import "./turret.inc")
 (import "lib/wreck/wreck.inc")
 
 ;module

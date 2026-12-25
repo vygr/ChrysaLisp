@@ -18,8 +18,8 @@
 ; section is. What is here makes doubles of them.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/vessel.inc")
-(import "apps/demos/fleet/battery.inc")
+(import "./vessel.inc")
+(import "./battery.inc")
 
 ;the form of a hull: its half width, half its depth and its bays across
 (enums +hullform 0

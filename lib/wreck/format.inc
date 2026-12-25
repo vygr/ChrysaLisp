@@ -4,7 +4,7 @@
 ; round some sections of it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "./consts.inc")
 
 ;the tree an app builds, (wreck-tree), of nodes, each a list: its name,

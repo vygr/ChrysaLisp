@@ -10,10 +10,10 @@
 ; same planet to every app, anywhere.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
-(import "lib/math/random.inc")
-(import "lib/files/cache.inc")
-(import "lib/gpu/kernel.inc")
+(import "././consts/numbers.inc")
+(import "././math/random.inc")
+(import "././files/cache.inc")
+(import "./kernel.inc")
 
 ;the kinds, shaders/planet_bake.shader's planet_kind; what a planet is; and
 ;its maps, its colours, what it is and its clouds, its three great storms,

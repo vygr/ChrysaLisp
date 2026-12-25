@@ -14,7 +14,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/quaternion.inc")
-(import "apps/demos/fleet/station.inc")
+(import "./station.inc")
 (import "lib/wreck/tree.inc")
 
 ;the kinds of a face inside, ./station_lit.shader's, all lit by the

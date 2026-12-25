@@ -12,7 +12,7 @@
 ; across; a wedge's: x out from the axis, y up it, z round it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/yard.inc")
+(import "./yard.inc")
 
 ;how many wedges the hub is of
 (defq +wedges 8)

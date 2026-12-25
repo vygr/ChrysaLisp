@@ -15,8 +15,8 @@
 ; each of the two faces with ports.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/vessel.inc")
-(import "apps/demos/fleet/battery.inc")
+(import "./vessel.inc")
+(import "./battery.inc")
 
 ;its sections, in the order of (spoke-sections)
 (enums +spoke 0

@@ -12,8 +12,8 @@
 (import "lib/math/quaternion.inc")
 (import "lib/math/random.inc")
 (import "lib/class/struct.inc")
-(import "apps/demos/fleet/frame.inc")
-(import "apps/demos/fleet/field.inc")
+(import "./frame.inc")
+(import "./field.inc")
 
 ;module
 (env-push)

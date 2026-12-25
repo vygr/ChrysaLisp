@@ -13,8 +13,8 @@
 ; the berth's: x up the axis, y the way the back of a ship at it is.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/vessel.inc")
-(import "apps/demos/fleet/battery.inc")
+(import "./vessel.inc")
+(import "./battery.inc")
 
 ;a clamp's sections, in the order of (clamp-sections), a dock's the first
 (enums +clamp 0

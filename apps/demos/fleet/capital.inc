@@ -12,7 +12,7 @@
 ; one under the keel.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/yard.inc")
+(import "./yard.inc")
 
 ;its sections, in the order of (capital-sections)
 (enums +capital 0

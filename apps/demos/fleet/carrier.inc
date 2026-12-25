@@ -16,8 +16,8 @@
 ; that, over and under it, is ship as any other.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/yard.inc")
-(import "apps/demos/fleet/craft.inc")
+(import "./yard.inc")
+(import "./craft.inc")
 
 ;its sections, in the order of (carrier-sections)
 (enums +carrier 0

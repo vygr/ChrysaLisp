@@ -22,17 +22,17 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/random.inc")
-(import "apps/demos/fleet/craft.inc")
-(import "apps/demos/fleet/corvette.inc")
-(import "apps/demos/fleet/destroyer.inc")
-(import "apps/demos/fleet/carrier.inc")
-(import "apps/demos/fleet/capital.inc")
-(import "apps/demos/fleet/dock.inc")
-(import "apps/demos/fleet/spoke.inc")
-(import "apps/demos/fleet/solar.inc")
-(import "apps/demos/fleet/car.inc")
-(import "apps/demos/fleet/core.inc")
-(import "apps/demos/fleet/lift.inc")
+(import "./craft.inc")
+(import "./corvette.inc")
+(import "./destroyer.inc")
+(import "./carrier.inc")
+(import "./capital.inc")
+(import "./dock.inc")
+(import "./spoke.inc")
+(import "./solar.inc")
+(import "./car.inc")
+(import "./core.inc")
+(import "./lift.inc")
 
 (enums +host 0
 	(enum name guns host file))

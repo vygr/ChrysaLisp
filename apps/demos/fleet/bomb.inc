@@ -23,7 +23,7 @@
 (import "lib/math/vector.inc")
 (import "lib/math/random.inc")
 (import "lib/class/struct.inc")
-(import "apps/demos/fleet/frame.inc")
+(import "./frame.inc")
 
 ;what pulls it, a section of a ship: its middle in the world; how hard,
 ;its size, a cube's side, by how much of it is left; its box, and the

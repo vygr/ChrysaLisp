@@ -18,7 +18,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/consts/numbers.inc")
-(import "apps/demos/fleet/frame.inc")
+(import "./frame.inc")
 (import "lib/math/random.inc")
 
 ;the tracks, the cars, how long between one in and the next, how long one

@@ -25,7 +25,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/quaternion.inc")
-(import "apps/demos/fleet/block.inc")
+(import "./block.inc")
 (import "lib/wreck/tree.inc")
 
 ;module

@@ -17,14 +17,14 @@
 ;				apps/media/jukebox/music.inc; and is it to play
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/random.inc")
+(import "././math/random.inc")
 (import "./star.inc")
 
 ;module
 (env-push)
 
 (import "gui/lisp.inc")
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 ;a frame a tick at most, 60 a second
 (defq +timer_rate (/ 1000000 60))

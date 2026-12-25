@@ -10,7 +10,7 @@
 ; that has fallen stays down. Nothing it stands on can break till it has.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/station.inc")
+(import "./station.inc")
 
 ;where a generator is: the vessel it stands on, its place and its turn, y
 ;out of the hull, in that one's frame, and how big its dome is; and which

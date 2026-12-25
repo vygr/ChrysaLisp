@@ -9,7 +9,7 @@
 ; apart too, (:room?).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/wreck/wreck.inc")
+(import "./wreck.inc")
 
 ;module
 (env-push)

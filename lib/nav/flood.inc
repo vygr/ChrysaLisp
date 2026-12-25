@@ -20,7 +20,7 @@
 ; It is in VP, ./lisp.vp.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/class/struct.inc")
+(import "././class/struct.inc")
 (import "./consts.inc")
 
 (ffi "lib/nav/flood_on" flood-on)

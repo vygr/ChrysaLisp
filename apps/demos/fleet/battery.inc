@@ -28,7 +28,7 @@
 ; fighter, and tracks it a while, then lets it go, (battery-step).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/fleet/turret.inc")
+(import "./turret.inc")
 (import "lib/rig/bones.inc")
 (import "lib/gpu/bolts.inc")
 (import "lib/math/random.inc")

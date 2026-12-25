@@ -7,8 +7,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "gui/lisp.inc")
-(import "lib/consts/numbers.inc")
-(import "lib/math/random.inc")
+(import "././consts/numbers.inc")
+(import "././math/random.inc")
 
 ;module
 (env-push)
