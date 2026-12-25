@@ -529,7 +529,7 @@
 	;what flies as a +hap is, if anything, by the ball, as hard, 0 to 1
 	(when (defq row (puff-hap what))
 		(defq try (try-of level))
-		(puff-burst puffs (first row) (second row) (. try :place) (. try :vel) hard clock)))
+		(puff-burst puffs (first row) (second row) (. try :stands) (. try :vel) hard clock)))
 
 (defun puffs-rolled (from)
 	; (puffs-rolled from)
@@ -540,7 +540,7 @@
 			(or (/= floor +floor_rain) (and (happen-pool? at) (not (board-used? (board-of level) (. try :cell))))))
 		(bind '(kind many left) (puff-roll floor far puff_left))
 		(setq puff_left left)
-		(if (> many 0) (puff-burst puffs kind many at (. try :vel) (min +double_1 (/ (vec-length (. try :vel)) (. try :top))) clock))))
+		(if (> many 0) (puff-burst puffs kind many (. try :stands) (. try :vel) (min +double_1 (/ (vec-length (. try :vel)) (. try :top))) clock))))
 
 (defun trail-left (at)
 	; (trail-left at)
@@ -632,9 +632,9 @@
 	; (ask-way)
 	;is there still a way through, asked of the farm when the state of play is
 	;another, or the bot has none. Not while speed runs or the ball is in
-	;the air, which is no state the solver knows
+	;the air, or on the lip of a pit, which is no state the solver knows
 	(defq try (try-of level) now (pii-time))
-	(when (and (not asking) (= act +act_play) (> (- now asked_at) +ask_every) (not (get :aloft try))
+	(when (and (not asking) (= act +act_play) (> (- now asked_at) +ask_every) (not (get :aloft try)) (not (. try :lip?))
 			(<= (. try :running +trick_speed) +double_0))
 		(defq play (. try :play) state (str play))
 		(when (nql state asked)
@@ -669,13 +669,13 @@
 	;what the black ball did, heard and said, and the light it leaves
 	(when (defq foe (get :foe try))
 		(each (lambda (what)
-				(defq hap (case what (wind +hap_foe) (shove +hap_shove) ((cross sink rise) +hap_follow) (:t +hap_rid)) at (. foe :place))
+				(defq hap (case what (wind +hap_foe) (shove +hap_shove) ((cross sink rise) +hap_follow) (:t +hap_rid)) at (. foe :stands))
 				(happened hap)
 				(if (= hap +hap_follow) (setq foe_trail (list)))
 				(if (defq row (puff-hap hap)) (puff-burst puffs (first row) (second row) at (. foe :vel) +double_1 clock)))
 			(. foe :said))
 		(and (not (. foe :gone)) (= (. foe :world) (. try :world)) (look-spill? (theme-now))
-			(setq foe_trail (trail-on foe_trail (. foe :place) (- clock behind))))))
+			(setq foe_trail (trail-on foe_trail (. foe :stands) (- clock behind))))))
 
 (defun step-heard (try said)
 	; (step-heard try said)
@@ -720,9 +720,11 @@
 (defun played-lean (try)
 	; (played-lean try) -> (x z)
 	;the tilt while the player is played for: the bot's, and with none yet
-	;level, or back the way the ball came if it is by what ends a try
+	;level, or off the lip of a pit it is on, or back the way the ball came if
+	;it is by what ends a try
 	(cond
 		(bot (. bot :lean))
+		((. try :lip?) (bot-off try))
 		((and (/= off_cell -1) (. try :danger?))
 			(bind '(dx & dz) (vec-norm (nums-sub (roll-at (first (board-of level)) off_cell) (. try :place))))
 			(list dx dz))
@@ -754,7 +756,7 @@
 		(and bot (list? (. bot :on said +roll_dt)) (setq bot :nil asked ""))
 		(if (nempty? said) (heard said))
 		(step-heard try said)
-		(if (= act +act_play) (trail-left (. try :place)))
+		(if (= act +act_play) (trail-left (. try :stands)))
 		(if helping (help-on)))
 	(puffs-rolled puff_from)
 	(ask-way))
@@ -978,7 +980,7 @@
 					(setq whole (- +double_1 (/ (- act_for +melt_long) +double_1/2))))
 				((setq whole (- +double_1 (* +double_2 act_for)))))
 			;as high as the slope it is on, as it goes too
-			(if (defq slope (. (try-of level) :slope)) (elem-set at 1 (+ (second at) (second slope))))))
+			(setq at (slope-up at (. (try-of level) :slope)))))
 	(list at (max +double_0 (min +double_1 whole)) beam))
 
 (defun eye-on (at dt)
@@ -1209,7 +1211,7 @@
 		;the light the ball leaves, after the ball, for it comes up over its back
 		left (# (look-trail trail at (> dark +double_1/2) %0 %1 (- +double_1 gone) clock))
 		foe_left (# (if (and foe (not (. foe :gone)) (nempty? foe_trail))
-			(look-trail foe_trail (. foe :place) (> dark +double_1/2) %0 %1 (- +double_1 gone) clock (if (get :super foe) *look_super_trail* *look_foe_trail*)) '()))
+			(look-trail foe_trail (. foe :stands) (> dark +double_1/2) %0 %1 (- +double_1 gone) clock (if (get :super foe) *look_super_trail* *look_foe_trail*)) '()))
 		;the snow of a globe, after all else but what is seen through too
 		snow (lambda (view eye)
 			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye)) lit_all))

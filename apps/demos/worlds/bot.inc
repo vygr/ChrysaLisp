@@ -55,7 +55,7 @@
 				((= step +go_flip) (setq world (world-other world)))
 				((/= step +go_here) (setq cell (cell-by w step cell))))
 			(defq item (elem-get on cell) aim cell)
-			(and item (= (first item) +trick_gap)
+			(and item (< step +go_flip) (= (first item) +trick_gap)
 				(setq leap (if (eql step (play-throws? w on (cell-by w (way-back step) cell) world)) step :t) cell (cell-by w step cell) aim cell item (elem-get on cell)))
 			(and item (item-is? item +trait_sends) (bits? (elem-get item +item_world) world)
 				(setq cell (elem-get item +item_to) world (elem-get item +item_there)))
@@ -183,6 +183,14 @@
 				:nil)))
 	)
 
+(defun bot-off (try)
+	; (bot-off try) -> (lean_x lean_z)
+	;the tilt that takes a ball on the lip of a pit back off it, for a bot
+	;that has lost its way there
+	(defq at (. try :place) mid (roll-at (first (get :board try)) (. try :cell)) dx (- (first at) (first mid)) dz (- (third at) (third mid)))
+	(if (> (abs dx) (abs dz)) (list (if (> dx +double_0) +double_1 +double_-1) +double_0)
+		(list +double_0 (if (> dz +double_0) +double_1 +double_-1))))
+
 (defun bot-play (board feel route &optional rough)
 	; (bot-play board feel route [rough]) -> :t | (step said)
 	;a level played along a way from its start, so rough, (Bot), :t if the
@@ -193,11 +201,18 @@
 	(until out
 		(bind '(x z) (. bot :lean))
 		(when (setq out (. bot :on (. try :step +roll_dt x z) +roll_dt))
-			(and (list? out) (not (second out)) (> asks 0) (defq left (board-left board (. try :play) (. try :had?)))
-				(setq bot (Bot board try left rough) out :nil asks (dec asks)))))
+			(when (and (list? out) (not (second out)) (> asks 0))
+				(defq said '())
+				(while (and (. try :lip?) (not (find +said_lost said)))
+					(bind '(x z) (bot-off try))
+					(setq said (. try :step +roll_dt x z)))
+				(cond
+					((find +said_lost said) (setq out (list (first out) +said_lost)))
+					((defq left (board-left board (. try :play) (. try :had?)))
+						(setq bot (Bot board try left rough) out :nil asks (dec asks)))))))
 	out)
 
 ;module
 (export-classes '(Bot))
-(export-symbols '(bot-play))
+(export-symbols '(bot-play bot-cells bot-off))
 (env-pop)

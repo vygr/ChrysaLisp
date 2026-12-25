@@ -170,6 +170,11 @@
 	(defmethod :vel () (get :vel this))
 	(defmethod :world () (get :world this))
 	(defmethod :gone () (get :gone this))
+	(defmethod :stands ()
+		; (. foe :stands) -> place
+		;where it is seen, as high as what it is on, (slope-up)
+		(defq try (get :try this) at (get :place this))
+		(slope-up at (slope-at (first (get :board try)) (get :on try) at (get :world this))))
 	(defmethod :cell ()
 		; (. foe :cell) -> cell
 		(defq at (get :place this))

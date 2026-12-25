@@ -621,9 +621,9 @@
 	;the black ball, ./foe.inc, here how much there is of its world, 0 to 1:
 	;down a hole if that had it, and drawn in to nothing by what else did, and
 	;as far into the floor as it has sunk
-	(defq draws (list) try (get :try foe) slope (slope-at (first (get :board try)) (get :on try) (. foe :place) (. foe :world)) by (. foe :gone) k (if by (/ (get :gone_for foe) +look_foe_gone) +double_0) at (. foe :place) falls (eql by +trick_gap))
+	(defq draws (list) by (. foe :gone) k (if by (/ (get :gone_for foe) +look_foe_gone) +double_0) at (. foe :stands) falls (eql by +trick_gap))
 	(when (and (< k +double_1) (> here +look_seen))
-		(defq m (look-model (first at) (- (+ (second at) (const (- +foe_radius +foe_body)) (if slope (second slope) +double_0)) (if falls (* +look_foe_falls k k) (* +look_foe_sinks (- +double_1 (get :up foe))))) (third at) (* +foe_radius (if falls +double_1 (- +double_1 (* k k))))))
+		(defq m (look-model (first at) (- (+ (second at) (const (- +foe_radius +foe_body))) (if falls (* +look_foe_falls k k) (* +look_foe_sinks (- +double_1 (get :up foe))))) (third at) (* +foe_radius (if falls +double_1 (- +double_1 (* k k))))))
 		(look-add +look_ball m (cat (list (list 'cover here) (list 'looks (doubles (first (get :look foe)) +double_0 (second (get :look foe))))
 			(list 'ember (if (get :super foe) *look_super_glow* *look_foe_glow*)) (list 'angry (get :lit foe)) (list 'seconds seconds)) lit_in) *look_foe_files* (list sun_pic))
 		(if (> here +double_1/2) (look-cast +look_ball m)))

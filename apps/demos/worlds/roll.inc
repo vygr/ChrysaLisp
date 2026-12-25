@@ -46,11 +46,19 @@
 	+heat_up (n2d 4.5) +heat_down (n2d 4)
 	;a slope: how high its floor is by the wall it leans from, down to none
 	;by the one across from it; how far those are from the middle of it; and
-	;how hard it pulls, of what a tilt does
-	+slope_high (n2d 0.3) +slope_wall (n2d 0.44) +slope_pull (n2d 0.36)
-	;a chute: how high the top of it is, how far on that is, and how hard it
-	;pulls down it; up to the top it pulls back as a slope does
-	+chute_high (n2d 0.34) +chute_rise (n2d 0.375) +chute_pull (n2d 0.55)
+	;how hard it pulls, of what a tilt does: it is to be leant against all
+	;the way along, and with two keys held, one along it and one against it,
+	;0.707 of a tilt each, a ball goes straight and no more
+	+slope_high (n2d 0.3) +slope_wall (n2d 0.44) +slope_pull (n2d 0.7)
+	;a chute: how high the top of it is, how far on that is; how hard it
+	;pulls back what climbs it, from either end, so a whole tilt does so
+	;slowly; and how hard it pulls what runs down it, as that begins to, and
+	;less the faster it goes, to 1 at the speed a whole tilt takes it to, that
+	;it so comes to with no tilt at all
+	+chute_high (n2d 0.34) +chute_rise (n2d 0.375) +chute_climb (n2d 0.75) +chute_run +double_2
+	;how far it rolls on from the foot of one at that speed, with no tilt, at
+	;least, cells: over the edge of what is past the next cell
+	+chute_on (n2d 1.3)
 	;the longest step, a second's part
 	+roll_dt (/ +double_1 (n2d 120)))
 
@@ -325,7 +333,14 @@
 				(defq much (slope-much w on cell world (by (way-right way))))
 				(list way (slope-high much over) (* +slope_pull much)))
 			(:t (defq back (slope-runs w on cell world (logand (+ way 2) 3)) s (+ (n2d back) over +double_1/2))
-				(list way (chute-high s (n2d (+ back 1 (slope-runs w on cell world way)))) (if (< s +chute_rise) (neg +slope_pull) +chute_pull))))))
+				(list way (chute-high s (n2d (+ back 1 (slope-runs w on cell world way)))) (if (< s +chute_rise) (neg +chute_climb) +chute_climb))))))
+
+(defun slope-up (place slope)
+	; (slope-up place slope) -> place
+	;where what rolls at a place is seen, up by the slope it is on, (slope-at)
+	(defq at (cat place))
+	(if slope (elem-set at 1 (+ (second at) (second slope))))
+	at)
 
 (defclass Roll (board feel &optional helped world) :nil
 	; (Roll board feel [helped world]) -> roll
@@ -370,6 +385,9 @@
 		;asleep till the ball is off it, -1 none
 		:spared -1
 		:aloft :nil :slowed :nil :far +double_1
+		;the way of the chute it ran down last, and the cell at its foot, -1
+		;while it is on it yet
+		:foot_way :nil :foot -1
 		;the water: how far it has gone east and south and how fast it goes,
 		;and how hard it takes the ball along in the one world and the other
 		:wash (doubles +double_0 +double_0 +double_0 +double_0) :washes (list wash wash) :run_key :nil :run :nil :shared_of :nil :shared :nil
@@ -414,6 +432,11 @@
 	(defmethod :held? () (get :held this))
 	(defmethod :heat () (get :heat this))
 	(defmethod :aloft? () (get :aloft this))
+	(defmethod :lip? ()
+		; (. roll :lip?) -> :t | :nil
+		;is it on the lip of a pit, its middle over it: in a moment it is off it
+		;or in it, and till then there is no way to ask for from there
+		(and (not (get :aloft this)) (gap-at? (get :on this) (. this :cell))))
 	;what last sent it elsewhere, a +trick: where it has come to may have
 	;nothing on it, or another thing
 	(defmethod :sent () (get :sent this))
@@ -657,16 +680,42 @@
 		;the slope or the chute the ball is on, (slope-at)
 		(unless (get :aloft this) (slope-at (first (get :board this)) (get :on this) (get :place this) (. this :world))))
 
+	(defmethod :stands ()
+		; (. roll :stands) -> place
+		;where the ball is seen, as high as what it is on, (slope-up)
+		(slope-up (get :place this) (. this :slope)))
+
 	(defmethod :slid ()
 		; (. roll :slid) -> (ax az)
-		;how hard what the ball is on pulls it down, 0 0 if it is level
+		;how hard what the ball is on pulls it down, 0 0 if it is level: a
+		;chute the more if it runs down it, and the lip of a pit, that its
+		;middle is over, in as a slope does, so it hangs on none
+		(defq place (get :place this) w (first (get :board this)) cell (. this :cell))
 		(cond
 			((defq slope (. this :slope))
 				(bind '(way & hard) slope)
-				(bind '(x z) (elem-get *roll_ways* way))
+				(bind '(x z) (map (const n2d) (elem-get *roll_ways* way)))
+				(defq vel (get :vel this) down (/ (+ (* x (first vel)) (* z (third vel))) (get :top this)))
+				(and (= (first (play-slope (get :on this) cell (. this :world))) +trick_chute) (> hard +double_0) (> down +double_0)
+					(progn (setq hard (- +chute_run (* down (const (- +chute_run +double_1)))))
+						(set this :foot_way way :foot -1)))
 				(setq hard (* (get :pull this) hard))
-				(list (* hard (n2d x)) (* hard (n2d z))))
-			((list +double_0 +double_0))))
+				(list (* hard x) (* hard z)))
+			((. this :lip?)
+				(defq mid (roll-at w cell) dx (- (first mid) (first place)) dz (- (third mid) (third place))
+					hard (/ (* (get :pull this) +slope_pull) (max +roll_still (sqrt (+ (* dx dx) (* dz dz))))))
+				(list (* hard dx) (* hard dz)))
+			;off the foot of a chute it is to get to the end of the next cell if
+			;it is not braked: so much of what its floor takes of its speed is
+			;made up, none where it slides as far by itself
+			((and (defq way (get :foot_way this)) (find (get :foot this) (list -1 cell)))
+				(set this :foot cell)
+				(bind '(x z) (map (const n2d) (elem-get *roll_ways* way)))
+				(defq vel (get :vel this) down (max +double_0 (+ (* x (first vel)) (* z (third vel)))) drag (get :drag this)
+					hard (* down (max +double_0 (- drag (/ (get :top this) +chute_on)))))
+				(list (* hard x) (* hard z)))
+			(:t (set this :foot_way :nil)
+				(list +double_0 +double_0))))
 
 	(defmethod :warm (dt)
 		; (. roll :warm dt) -> :nil | said
@@ -843,5 +892,5 @@
 
 ;module
 (export-classes '(Roll))
-(export-symbols '(slope-at slope-high slope-much slope-runs chute-high +chute_rise +slope_wall +slope_high crush-shut laser-lit timed-at timed-left roll-at roll-far roll-open roll-run roll-heap roll-share roll-meets +roll_hold +roll_draw +roll_damp *roll_ways*))
+(export-symbols '(slope-at slope-up slope-high slope-much slope-runs chute-high +chute_rise +slope_wall +slope_high crush-shut laser-lit timed-at timed-left roll-at roll-far roll-open roll-run roll-heap roll-share roll-meets +roll_hold +roll_draw +roll_damp *roll_ways*))
 (env-pop)

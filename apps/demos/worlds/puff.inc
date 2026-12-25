@@ -15,6 +15,7 @@
 (import "lib/gpu/particles.inc")
 (import "lib/math/random.inc")
 (import "./happen.inc")
+(import "./roll.inc")
 
 ;the kinds there are; what each is drawn as, ./puff.shader's; and of each its
 ;colour, what it is drawn as, how long one lasts, seconds, how hard it is
@@ -70,13 +71,14 @@
 
 (defun puff-burst (puffs kind many at vel hard seconds)
 	; (puff-burst puffs kind many at vel hard seconds)
-	;so many of a kind thrown up at a place, x and z of it, now, as hard, 0
-	;to 1, by a ball that goes at vel: all ways, and back from where it goes
+	;so many of a kind thrown up at a place, now, as hard, 0 to 1, by a ball
+	;whose middle is there and that goes at vel: from the floor under it, all
+	;ways, and back from where it goes
 	(enum-bind +puffed (elem-get *puffs* kind) colour as life pull big out up)
-	(defq pieces (list) hard (+ +puff_least (* (- +double_1 +puff_least) hard)) out (* out hard) up (* up hard))
+	(defq pieces (list) low (+ +puff_low (max +double_0 (- (second at) +ball_radius))) hard (+ +puff_least (* (- +double_1 +puff_least) hard)) out (* out hard) up (* up hard))
 	(times many
 		(defq a (* +double_2pi (rnd-unit)) c (cos a) s (sin a) off (* out (sqrt (rnd-unit))))
-		(push pieces (particle-piece (doubles (+ (first at) (* +puff_round c)) +puff_low (+ (third at) (* +puff_round s)))
+		(push pieces (particle-piece (doubles (+ (first at) (* +puff_round c)) low (+ (third at) (* +puff_round s)))
 			(doubles (+ (* off c) (* +puff_back (first vel))) (* up (+ +double_1/4 (* (const (n2d 0.75)) (rnd-unit)))) (+ (* off s) (* +puff_back (third vel))))
 			(rnd-way) +double_0 (* big (+ +double_1/2 (rnd-unit))) seconds)))
 	(. (elem-get puffs kind) :add 0 seconds pieces))

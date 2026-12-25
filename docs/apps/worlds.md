@@ -140,8 +140,8 @@ two are the same.
 | marks that run one way, a bat by them | a flipper: it bats you down the run they point along, over any pit on it, to the ring at the far end |
 | two steel jaws with red bars | a crusher: it shuts, and opens again, all the while, after a twitch. Go in just as it opens. It is in the one world only, and one you switch on to waits till you are off it |
 | coals under a grate, hot bars along the walls | a furnace, a stretch of it: the ball gets hot, glows and hisses, and melts if you hang about. Keep rolling, and it cools once it is out |
-| arrows of brass let into the floor, across a passage | a slope: the floor leans the way they point, and pulls the ball that way. It ends no try, but what it is open to at its low side does, a pit or a trap: tilt against it as you go along |
-| arrows of brass let into the floor, along a passage | a chute: up a step, and then down the way they point, faster than you may like. The way turns off at the foot of it, and there may be a pit or a trap straight on: tilt back to brake |
+| arrows of brass let into the floor, across a passage | a slope: the floor leans the way they point, and pulls the ball that way, hard. It ends no try, but what it is open to at its low side does, a pit or a trap: tilt against it all the way along. With one key held along it and one against it the ball goes straight |
+| arrows of brass let into the floor, along a passage | a chute: up a step, and then down the way they point, at full speed with no tilt at all. The way turns off at the foot of it, and there may be a pit or a trap straight on: tilt back to brake, or you go straight in. A whole tilt climbs one the other way, slowly |
 | two red beams, crossed, between four posts | a laser: it comes and goes, with a flicker before it is lit. Go through while it is out. It is in the one world only, and one you switch on to waits till you are off it |
 | a question on a roof | there is a pad under it, none that ends a try: roll through and see |
 | a glass | five seconds more of help |
