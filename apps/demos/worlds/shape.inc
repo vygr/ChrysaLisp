@@ -61,6 +61,8 @@
 	;each way, and an arm of an arrow on it of so many, all of them so near
 	;the true height that no arrow is under the floor
 	+slope_pieces 8 +slope_arm_pieces 4
+	;how far in from its edge a cell is asked how high its floor is
+	+shape_within (n2d 0.0001)
 	;the grain across and along, and that of the floor of a cell with
 	;something on it, across but for a look that leaves such a one plain
 	+shape_across +double_0 +shape_along +double_1 +shape_used +double_1/4)
@@ -270,10 +272,10 @@
 		(sort runs (# (- (first %0) (first %1)))))
 	out)
 
-(defun shape-corner (x z east south ways)
-	; (shape-corner x z east south ways)
-	;a corner of the water's top, (shape-water)
-	(push out x +double_0 z +double_0 +double_1 +double_0 east south (n2d ways)))
+(defun shape-corner (x floor z east south ways)
+	; (shape-corner x floor z east south ways)
+	;a corner of the water's top, (shape-water), so high as the floor there
+	(push out x floor z +double_0 +double_1 +double_0 east south (n2d ways)))
 
 (defun shape-flake (x soon z u v high round big)
 	; (shape-flake x soon z u v high round big)
@@ -334,7 +336,9 @@
 	;at each corner how much it heaps up there, east and south, (roll-heap)
 	;and (roll-share),
 	;of the cells that meet there and are open to each other, so it has no
-	;step in it from one to the next. None over a pit, nor the hole
+	;step in it from one to the next. None over a pit, nor the hole. Each is
+	;as high as the floor under it, so what is over a slope or a chute, in
+	;smaller pieces, is as deep as it is there
 	(enum-bind +board board w h start hole walls)
 	(defq on (board-on board) runs (map! (# (roll-run walls w (!) world)) '() 0 (* w h)) open? (# (not (wall-stops? walls %0 %1 world))) shared (roll-share walls w h world))
 	(shape-out (lambda ()
@@ -355,16 +359,18 @@
 						(defq u (- px x) v (- pz z) at (lambda (i) (defq each_of (map (# (elem-get %0 i)) heaps))
 								(bind '(a b c d) each_of)
 								(+ (* (- +double_1 v) (+ a (* u (- b a)))) (* v (+ c (* u (- d c)))))))
-						(shape-corner px pz (at 0) (at 1) ways))
-					quad (lambda (a b c d) (each put (list a b c a c d))))
+						;what is on the edge of a cell is of this one
+						(defq slope (if leans (slope-at w on (list (+ x (max +shape_within (min (- +double_1 +shape_within) u))) +double_0 (+ z (max +shape_within (min (- +double_1 +shape_within) v)))) world)))
+						(shape-corner px (if slope (second slope) +double_0) pz (at 0) (at 1) ways))
+					quad (lambda (a b c d) (each put (list a b c a c d)))
+					leans (play-slope on cell world) pieces (if leans +slope_pieces 2) size (recip (n2d pieces)))
 				(cond
 					((= cell hole) (defq ring (shape-ring (+ x +double_1/2) (+ z +double_1/2)))
 						(each (lambda ((p po) (q qo)) (quad p q qo po)) ring (cat (rest ring) (list (first ring)))))
 					((and item (= (first item) +trick_gap)))
-					(:t (each (lambda ((i j))
-								(defq x0 (+ x (* +double_1/2 (n2d i))) z0 (+ z (* +double_1/2 (n2d j))) x1 (+ x0 +double_1/2) z1 (+ z0 +double_1/2))
-								(quad (list x0 z0) (list x0 z1) (list x1 z1) (list x1 z0)))
-							'((0 0) (1 0) (0 1) (1 1))))))
+					(:t (times (* pieces pieces)
+							(defq x0 (+ x (* size (n2d (% (!) pieces)))) z0 (+ z (* size (n2d (/ (!) pieces)))) x1 (+ x0 size) z1 (+ z0 size))
+							(quad (list x0 z0) (list x0 z1) (list x1 z1) (list x1 z0))))))
 			'() 0 (* w h)))))
 
 (defun shape-roof (x z east long)
