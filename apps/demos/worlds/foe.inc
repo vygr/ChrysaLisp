@@ -386,6 +386,7 @@
 		(when (defq by (. this :ended))
 			(. (get :physics (get :try this)) :remove (get :thing this))
 			(set this :gone by :meets :nil)
+			(if (= by +trick_trapdoor) (set (get :try this) :dropped (. this :cell)))
 			(push (get :said this) 'gone)))
 	)
 

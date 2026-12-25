@@ -50,11 +50,13 @@
 ;spring and a flipper; a ball crushed, and a crusher that shuts by it;
 ;one burnt, and a laser that is lit by it; one melted, and one that gets
 ;hot; a wall of jelly; and a house in a globe, that has the next note of a tune;
-;and one of glass with neon in it
+;and one of glass with neon in it; the evil ball, and what it does; a slope
+;and a chute; and what makes the ball light taken, it light, and as it was,
+;a trapdoor gone through, and what a ball is too heavy for, or too light
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
 		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt hot jelly carol neon
-		foe shove follow rid slope chute))
+		foe shove follow rid slope chute light float even door sinks floats))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -81,7 +83,7 @@
 	("SPEED" "tap it, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
 	("WEIGHT" "tap it, and roll at a cracked wall" ((ping 0.4 0.75) (step 0.4 0.8 0.0 0.42 0.4)))
 	("" "" ((launch 0.4 1.3)))
-	("HEAVY" "till you break a cracked wall, take your time" ((step 0.6 0.7 0.0 0.42 0.5)))
+	("HEAVY" "slow to go and to stop, till you break a cracked wall" ((step 0.6 0.7 0.0 0.42 0.5)))
 	("ARROWS" "with them you fly, against them you crawl" ())
 	("SWITCHES" "all of them yours again" ((ping 0.3 1.25) (ping 0.3 1.6 0.1) (ping 0.3 2.0 0.2)))
 	("ONE LESS" "that pad took a switch from you" ((ping 0.4 0.9) (ping 0.4 0.6 0.14)))
@@ -141,7 +143,13 @@
 	("IT FOLLOWS" "up out of the floor, or if its eyes are red, between worlds" ((shimmer 0.4 0.5 0.0 0.0 0.9)))
 	("RID OF IT" "until you try again" ((launch 0.5 0.6) (chime 0.4 0.7 0.1)))
 	("SLOPE" "the floor leans to one side: tilt against it, all the way" ())
-	("DOWNHILL" "it runs away with you: tilt back to brake" ())))
+	("DOWNHILL" "it runs away with you: tilt back to brake" ())
+	("BALLOON" "tap it, and a trapdoor will bear you" ((ping 0.35 1.7) (boing 0.25 2.4 0.05)))
+	("LIGHT AS AIR" "a trapdoor bears you; wind and slope have you, pipes do not" ((launch 0.3 2.4) (chime 0.3 1.6 0.05)))
+	("YOURSELF AGAIN" "heavy and light undo each other" ((ping 0.3 1.2) (ping 0.25 1.0 0.1)))
+	("TRAPDOOR" "it bears nothing but a light ball" ((slide 0.6 1.6) (launch 0.4 0.6 0.05)))
+	("TOO HEAVY" "bridges, springs, pits and ramps want a lighter ball" ((step 0.5 0.6 0.0 0.42 0.4) (creak 0.3 0.6 0.0 0.0 0.4)))
+	("TOO LIGHT" "you have not the weight to get through a pipe" ((boing 0.4 1.9) (hollow 0.4 1.3 0.0 0.0 0.4)))))
 
 ;module
 (env-push)
@@ -157,6 +165,9 @@
 	happen_sounds :nil
 	;one cut short comes and goes over this share of it
 	+happen_in 0.02 +happen_out 0.3
+	;which bit each is of those it is known have been said, as only those
+	;that have words want one
+	happen_bits (progn (defq bit -1) (map (# (if (nempty? (first %0)) (<< 1 (++ bit)) 0)) *happens*))
 	;how loud a ball about to melt hisses, and its pitch when it is cold
 	+hiss_loud (n2d 0.6) +hiss_pitch (n2d 1.3)
 	happen_hiss :nil happen_hot :nil
@@ -300,6 +311,11 @@
 				(setq happen_hot :t happen_hiss (sfx-hold happen_hiss (. happen_sounds :find 'sift) :volume (* heat heat +hiss_loud) :pitch (+ +hiss_pitch (* heat +double_1/2)) :pan pan)))
 			(happen_hot (sfx-release happen_hiss 0.3) (setq happen_hot :nil)))))
 
+(defun happen-bit (what)
+	; (happen-bit what) -> num
+	;its bit of what has been said, 0 if there is nothing to be said of it
+	(elem-get happen_bits what))
+
 (defun happen-told (what)
 	; (happen-told what) -> :nil | (title words)
 	;what is said of it the first time, if anything is
@@ -307,6 +323,6 @@
 	(if (nempty? title) (list title words)))
 
 ;module
-(export-symbols '(*happens* *floors* *carol* happen_note happen-note happen-start happen-end happen-heard happen-knock happen-pool? happen-joint? happen-around happen-roll happen-heat happen-told
+(export-symbols '(*happens* *floors* *carol* happen_note happen-note happen-start happen-end happen-heard happen-knock happen-pool? happen-joint? happen-around happen-roll happen-heat happen-told happen-bit happen_bits
 	happen_sounds happen_roller happen_wind happen_rolling happen_blowing happen_knocked happen_piece happen_round happen_always happen_called happen_hiss happen_hot))
 (env-pop)

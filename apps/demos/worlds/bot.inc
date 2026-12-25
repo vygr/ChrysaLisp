@@ -70,11 +70,12 @@
 	; (bot-lean try to fast way more) -> (lean_x lean_z)
 	;the tilt that takes the ball to a place, slower as it nears where it
 	;stops, so many cells more past there, or as fast as it goes along a way,
-	;held to the middle of it, and against the water it is in, or the slope
+	;held to the middle of it, and against the water it is in, or the slope.
+	;A heavy ball is as much longer in stopping, so it is slower sooner
 	(bind '((east south) (down_x down_z)) (list (. try :taken) (. try :slid)))
 	(setq east (+ east down_x) south (+ south down_z))
-	(defq pull (get :pull try) place (. try :place) vel (. try :vel) top (. try :top) dx (- (first to) (first place)) dz (- (third to) (third place))
-		far (max (vec-length (doubles dx dz)) +bot_there) speed (min top (* (+ far (n2d more)) +bot_slow))
+	(defq pull (. try :pull) place (. try :place) vel (. try :vel) top (. try :top) dx (- (first to) (first place)) dz (- (third to) (third place))
+		far (max (vec-length (doubles dx dz)) +bot_there) slow (* +bot_slow (min +double_1 (. try :weigh +weigh_quick))) speed (min top (* (+ far (n2d more)) slow))
 		wx (* speed (/ dx far)) wz (* speed (/ dz far)))
 	(when fast
 		(if (or (= way +go_north) (= way +go_south))
@@ -109,14 +110,22 @@
 		(cond
 			;a switch, held where it is till there is one to be had
 			((= step +go_flip)
+				(unless (get :switched this) (. this :weigh step))
 				(and (not (get :switched this)) (. try :switch) (set this :switched :t))
 				(bot-lean try to :nil step 0))
 			(:t ;one use to a leap, begun with its run
 				(and (eql run :t) (not (get :ran this)) (set this :ran (. try :use +trick_speed)))
 				(and (/= step +go_here) (not (get :pushed this)) (= (cell-by (first board) step (. try :cell)) aim)
-					(bits? (wall-at (elem-get board +board_walls) (. try :cell) step) +side_weak)
-					(set this :pushed (. try :use +trick_heavy)))
+					(. this :weigh step) (bits? (wall-at (elem-get board +board_walls) (. try :cell) step) +side_weak)
+					(set this :pushed :t))
 				(bot-lean try to run step (if (. this :waits?) 0 (. this :on_by))))))
+
+	(defmethod :weigh (step)
+		; (. bot :weigh step) -> :nil | :t
+		;the ball made heavier or lighter if a step from its cell is to have it
+		;so, (play-wants)
+		(raise :board :try)
+		(if (defq trick (play-wants board (get :on try) (elem-set (cat (get :play try)) +play_cell (. try :cell)) step)) (. try :use trick)))
 
 	(defmethod :timed? (cell)
 		; (. bot :timed? cell) -> :nil | trick
@@ -208,7 +217,7 @@
 					(setq said (. try :step +roll_dt x z)))
 				(cond
 					((find +said_lost said) (setq out (list (first out) +said_lost)))
-					((defq left (board-left board (. try :play) (. try :had?)))
+					((defq left (board-left (. try :board_left) (. try :play) (. try :had?)))
 						(setq bot (Bot board try left rough) out :nil asks (dec asks)))))))
 	out)
 

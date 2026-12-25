@@ -157,6 +157,11 @@ Options:
 	the one module. The lock service tests are one module for that reason,
 	they read back the history of the one `@Lock` service.
 
+*	A function a test keeps in a `(defq)` is a name of the whole module, as
+	the asserts are at its top level, and a later test that has another by
+	the same name calls the first: prebind put it there before the second
+	was made. Each has a name no other test has.
+
 *	`tests -f` records stack frames, with `lib/debug/frames.inc`, in every
 	function a module defines or imports. An error then says what was
 	running, where it normally says `Frame: :nil`:

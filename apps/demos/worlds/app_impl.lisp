@@ -235,7 +235,10 @@
 	foe_trail (list)
 	;how fast the water went, a step ago, east and south
 	was_wash (list +double_0 +double_0)
-	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
+	;what the ball is seen to weigh, on its way to what it does, so much of
+	;what is left a second
+	seen_weight +double_0 +weight_ease (n2d 6)
+	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_weight 0 was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Worlds" (+sym_close +sym_max +sym_min) +event_close)
@@ -285,7 +288,7 @@
 	;a try at the level begun: its number, so an answer to the last is
 	;known, and the bot that plays it, if one does
 	(setq try_num (inc try_num) asked "" asking :nil behind +double_0 bot :nil helping :nil on_cell -1 off_cell -1
-		was_world (. (try-of level) :world) was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
+		was_world (. (try-of level) :world) was_fast :nil was_weight (. (try-of level) :weight) was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
 	(and route (= mode +mode_auto) (setq bot (Bot (board-of level) (try-of level) route +bot_rough))))
 
 (defun fade-to (dark long)
@@ -315,7 +318,7 @@
 	(defq falling (= act +act_drop) begun (and level (not falling) (/= act +act_cleared)))
 	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 (if falling (inc index) index))
 		:at (if (and level (<= +act_look act +act_flipper)) (. (try-of level) :kept) '())
-		:begun (if (= act +act_cleared) +side_light begun_world) :by_hand by_hand :mode mode :zoom zoom :learnt learnt
+		:begun (if (= act +act_cleared) +side_light begun_world) :by_hand by_hand :mode mode :zoom zoom :known learnt
 		;the next level's help is had with it
 		:help (n2i (* +help_kept (if begun help (help-more help)))) :helped (if begun (get :helped (try-of level)) '())
 		:seen (n2i (* seen_want +double_10)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
@@ -500,8 +503,8 @@
 
 (defun happened-told (what)
 	; (happened-told what)
-	(and (= mode +mode_manual) (not (bits? learnt (<< 1 what))) (or (not told) (> told_for +told_least)) (defq words (happen-told what))
-		(setq learnt (+ learnt (<< 1 what)) told words told_for +double_0)))
+	(and (= mode +mode_manual) (= 0 (logand learnt (happen-bit what))) (or (not told) (> told_for +told_least)) (defq words (happen-told what))
+		(setq learnt (+ learnt (happen-bit what)) told words told_for +double_0)))
 
 (defun happened (what)
 	; (happened what)
@@ -570,7 +573,8 @@
 					(fade-to (begun-look) +fade_drop)
 					(act-set +act_drop))))
 		((find +said_lost said)
-			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (+trick_laser +hap_burnt) (+trick_furnace +hap_melt) (:t +hap_gap)))
+			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (+trick_laser +hap_burnt) (+trick_furnace +hap_melt) (+trick_trapdoor +hap_door) (:t +hap_gap)))
+			(if (eql trick +trick_trapdoor) (set try :dropped (. try :cell)))
 			(if (eql trick +trick_crusher) (puffs-of +hap_crush +double_1))
 			;gone in motes of the beam's colour
 			(when (eql trick +trick_laser)
@@ -607,8 +611,10 @@
 					(act-set +act_flipper))
 				(:t (happened (if (= was_world (. try :world)) +hap_jump +hap_cross))
 					(act-set +act_jump)))))
+	(when (find +said_refused said)
+		(happened (if (> (. try :weight) 0) +hap_sinks +hap_floats)))
 	(when (find +said_took said)
-		(if (defq what (case trick (+trick_speed +hap_speed) (+trick_heavy +hap_heavy) (+trick_fill +hap_fill) (+trick_drain +hap_drain) (:t :nil))) (happened what))
+		(if (defq what (case trick (+trick_speed +hap_speed) ((+trick_heavy +trick_light) (if (/= 0 (elem-get on +item_uses)) (if (= trick +trick_heavy) +hap_heavy +hap_light))) (+trick_fill +hap_fill) (+trick_drain +hap_drain) (:t :nil))) (happened what))
 		(powers-shown)))
 
 (defun stack-next ()
@@ -639,7 +645,7 @@
 		(defq play (. try :play) state (str play))
 		(when (nql state asked)
 			(setq asked state asked_at now asking :t)
-			(. ways :add (list (ask-solve try_num (board-of level) play (. try :had?)))))))
+			(. ways :add (list (ask-solve try_num (. try :board_left) play (. try :had?)))))))
 
 (defun slosh-heard (try)
 	; (slosh-heard try)
@@ -680,12 +686,14 @@
 (defun step-heard (try said)
 	; (step-heard try said)
 	;what is another way from a step ago, or was knocked on, heard and said
-	(defq world (. try :world) fast (> (. try :running +trick_speed) +double_0) heavy (> (. try :running +trick_heavy) +double_0) aloft (. try :aloft?))
+	(defq world (. try :world) fast (> (. try :running +trick_speed) +double_0) weight (. try :weight) aloft (. try :aloft?))
 	;what flies is of the world it was thrown up in
 	(when (/= world was_world) (puff-clear puffs) (setq trail (list) foe_trail (list)))
 	(and (/= world was_world) (not (find +said_jumped said)) (not (elem-get level +level_alike)) (happened +hap_switch))
 	(and fast (not was_fast) (happened +hap_run))
-	(and heavy (not was_heavy) (happened +hap_weigh))
+	;what it weighs is another, but as a wall or a trapdoor has had that
+	(and (/= weight was_weight) (or (/= weight 0) (nor (find +said_broke said) (trick-at? +trick_trapdoor (elem-get level +level_on) (. try :cell) world)))
+		(happened (case weight (1 +hap_weigh) (-1 +hap_float) (:t +hap_even))))
 	(and aloft (not was_aloft) (happened +hap_leap))
 	(and was_aloft (not aloft) (happened +hap_land))
 	(if (. try :blown?) (happened-told +hap_wind))
@@ -704,7 +712,7 @@
 		(defq before happen_knocked what (happen-knock (first knock) (second knock) (side-of) (elem-get (theme-now) +theme_knock)))
 		(if (/= before happen_knocked) (puffs-of what (min +double_1 (first knock))))
 		(happened-told what))
-	(setq was_world world was_fast fast was_heavy heavy was_aloft aloft was_glued (. try :glued?) was_held (. try :held?) was_hot (> (. try :heat) +double_0)))
+	(setq was_world world was_fast fast was_weight weight was_aloft aloft was_glued (. try :glued?) was_held (. try :held?) was_hot (> (. try :heat) +double_0)))
 
 (defun help-on ()
 	; (help-on)
@@ -715,7 +723,7 @@
 	(defq want (and (= mode +mode_manual) (> help +double_0) (or glass_held (find +sc_h held)) :t))
 	(when (nql want helping)
 		(setq helping want bot :nil asked "" asked_at 0)
-		(if want (setq learnt (logior learnt (const (<< 1 +hap_hint)))))))
+		(if want (setq learnt (logior learnt (happen-bit +hap_hint))))))
 
 (defun played-lean (try)
 	; (played-lean try) -> (x z)
@@ -971,7 +979,7 @@
 		(:t (cond
 				;into a gap, or gone where it is
 				((/= act +act_again))
-				((and (defq item (elem-get (elem-get level +level_on) (. (try-of level) :cell))) (= (first item) +trick_gap))
+				((and (defq item (elem-get (elem-get level +level_on) (. (try-of level) :cell))) (or (= (first item) +trick_gap) (= (get :dropped (try-of level)) (. (try-of level) :cell))))
 					(setq at (ball-fallen +ground_far)))
 				((/= (get :crushed (try-of level)) -1)
 					(setq whole (- +double_1 (/ (- act_for +crack_from) +crack_gone))))
@@ -1115,12 +1123,16 @@
 			(defq edge (max 2 (/ big 24)) mine (= power chosen) uses (. try :uses power) q (n2q big) on (> (. try :running power) +double_0))
 			;one that is on is lit
 			(.-> *canvas* (:set_color (if on +argb_white (if mine 0xffffe08a 0xff8a8f9c))) (:fbox x y big big)
-				(:set_color (if on (if (= power +trick_speed) 0xffb07800 0xff2c62d8) 0xe0141820)) (:fbox (+ x edge) (+ y edge) (- big edge edge) (- big edge edge)))
+				(:set_color (if on (case power (+trick_speed 0xffb07800) (+trick_heavy 0xff2c62d8) (:t 0xffc04a7c)) 0xe0141820)) (:fbox (+ x edge) (+ y edge) (- big edge edge) (- big edge edge)))
 			;its sign, of places a hundredth of it apart
 			(defq pts (lambda (&rest ps) (defq out (path)) (each (# (push out (* q (n2q %0) 0.01))) ps) (list out)))
-			(. *canvas* :set_color (if on +argb_white (if (= uses 0) 0xff565a64 (if (= power +trick_speed) 0xffffc21c 0xff8ab4ff))))
+			(. *canvas* :set_color (if on +argb_white (if (= uses 0) 0xff565a64 (case power (+trick_speed 0xffffc21c) (+trick_heavy 0xff8ab4ff) (:t 0xffffa8d0)))))
 			(cond
 				((= power +trick_speed) (. *canvas* :fpoly (n2q x) (n2q y) +winding_none_zero (pts 52 14 24 52 42 52 32 82 64 42 46 42 58 14)))
+				((= power +trick_light)
+					;a balloon and its string
+					(. *canvas* :fpoly (n2q x) (n2q y) +winding_none_zero (pts 50 14 62 18 69 28 69 40 62 52 53 60 56 65 44 65 47 60 38 52 31 40 31 28 38 18))
+					(. *canvas* :fbox (+ x (/ (* big 49) 100)) (+ y (/ (* big 65) 100)) (max 1 (/ (* big 3) 100)) (/ (* big 18) 100)))
 				(:t (. *canvas* :fpoly (n2q x) (n2q y) +winding_none_zero (pts 34 34 56 34 68 78 22 78))
 					(. *canvas* :fbox (+ x (/ (* big 38) 100)) (+ y (/ (* big 18) 100)) (/ (* big 14) 100) (/ (* big 12) 100))))
 			(defq font (create-font +hold_bold (/ big 5)) text (str uses))
@@ -1224,7 +1236,7 @@
 			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole
 			(if (and (= act +act_again) (/= (get :crushed (try-of level)) -1)) (min +double_1 (/ act_for +crack_long)) +double_0)
 			(if (melting?) (min +double_1 (/ act_for +melt_long)) +double_0)
-			(min +double_1 (. (try-of level) :heat)) jump_colour clock casts sun_lens sun_pic)
+			(min +double_1 (. (try-of level) :heat)) seen_weight jump_colour clock casts sun_lens sun_pic)
 		faces (if (> whole +double_0)
 			(look-faces at (lambda (view forward right up)
 				(cat (draw view at forward right up :nil none_in (list (first at) (third at) +faces_far)) (left view at) (foe_left view at)
@@ -1269,7 +1281,7 @@
 
 (defun config-default ()
 	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :begun 0 :maze 0 :at '() :by_hand :t :mode +mode_manual :zoom 1
-		:seen 0 :learnt 0 :help 5000 :helped '() :light 620 :music :t :gpu_rung +sub_frames_rungs))
+		:seen 0 :known 0 :help 5000 :helped '() :light 620 :music :t :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -1293,6 +1305,7 @@
 			(new-canvas)
 			(when (and running level)
 				(setq clock (+ clock dt))
+				(if level (setq seen_weight (+ seen_weight (* (min +double_1 (* dt +weight_ease)) (- (n2d (. (try-of level) :weight)) seen_weight)))))
 				(light-on dt)
 				(unless waited (act-on dt) (level-ahead)))
 			;from the one world to the other goes on as the play is held
@@ -1357,7 +1370,7 @@
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) (list +board_levels 0 1) :t)
 		ways (Jobs (cat *app_root* "child.lisp") (elem-get select +select_way_task) (elem-get select +select_way_reply) '(1 1 0) :t)
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
-		learnt (. *config* :find :learnt)
+		learnt (ifn (. *config* :find :known) 0)
 		music (Music select +select_music) music_on (. *config* :find :music)
 		light_at (/ (n2d (. *config* :find :light)) (const (n2d +light_steps)))
 		mode (. *config* :find :mode)

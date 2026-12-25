@@ -5,6 +5,7 @@
 ; here knows what a level is made of. A way that goes to the floor is
 ; looked up where it meets it, near as that is. Cracked, it is so many
 ; pieces, each a mirror of its own that is turned a little from the rest.
+; Heavy, it is of dull iron, never as dark as the black ball, and light, a bubble of pearl.
 ; Hot, it glows, more and more; melted, it is red hot from its foot up, and then all of it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -23,8 +24,8 @@
 
 
 ;how much of the ball there is, less than 1 as a jump takes it, when it is
-;motes of light, of that colour, and the time
-(definput :float whole cracked melted heat seconds)
+;motes of light, of that colour, how heavy, 1, or light, -1, and the time
+(definput :float whole cracked melted heat weight seconds)
 (definput :vec3 colour)
 
 ;what is seen from the ball's middle east, west, up, down, south and north
@@ -83,6 +84,12 @@
 		edge (pow (- 1.0 (max (dot n to_eye) 0.0)) 5.0)
 		reach (sun-part sun_at n sun sun_on sun_texels sun_bias)
 		glint (* reach (+ (* 2.5 (pow (max (dot d sun) 0.0) 600.0)) (* 0.18 (pow (max (dot d sun) 0.0) 24.0)))))
+	(when (> weight 0.0)
+		(setq seen (mix seen (+ (* seen (vec3 0.36 0.37 0.4)) (* lit_up (vec3 0.09 0.095 0.11) (+ (* 0.5 sky_light) (* 0.8 sun_light (max 0.0 (dot n sun)))))) weight) glint (* glint (- 1.0 (* 0.5 weight)))))
+	(when (< weight 0.0)
+		;bands of pale colour that go round it, the more to its edge
+		(defq round (* 6.2832 (+ (* 0.9 edge) (* 0.7 (:y local)) (* 0.3 (noise3 (+ (* local 2.0) (vec3 0.0 (* 0.3 seconds) 0.0)))))) sheen (+ (vec3 0.78 0.74 0.8) (* 0.2 (vec3 (cos round) (cos (- round 2.1)) (cos (- round 4.2))))))
+		(setq seen (mix seen (+ (* 0.45 seen) (* lit_up sheen (+ (* 0.55 sky_light) (* 0.4 sun_light (max 0.0 (dot n sun)))))) (* -0.85 weight))))
 	;broken up, a grain at a time, those about to go alight
 	(defq grain (noise3 (+ (* local 9.0) (vec3 0.0 (* seconds -3.0) 0.0))) left (- (* whole 1.2) grain))
 	(if (> cracked 0.0) (return (vec4 (min (mix (+ (* seen silver) (* sun_light glint lit_up)) (* 0.9 lit_up (+ sky_light (* 0.5 sun_light))) line) (vec3 1.0)) cover)))

@@ -95,7 +95,8 @@ two are the same.
 * A gate, a bar of coloured light along it, is there in both, till its key is
   come to: a pad of the same colour, with as many teeth as the bar has parts,
   in one of the worlds. Then it goes down, wherever it is, and stays down for
-  that try. The better the player the further off the key.
+  that try. A key is at the end of a branch of the way, and with more than one
+  it is for you to pick which to go for first.
 
 * What ends a try, red, and every pad is in one world and does nothing in the
   other. A square pit is in both.
@@ -115,6 +116,11 @@ two are the same.
 * There are pits beside the way through as well as across it, more of them the
   higher the experience. Nothing you need is past one of those.
 
+* A trapdoor is in both worlds too, right across the way.
+
+* A pad that gives you something, a power, a weight or switches, does so once
+  in a try, and then it is dim.
+
 * Magnets come in rows as well, down a passage of steel, one in the one world
   and the next in the other: each switch that has one let go is to the world of
   the next. There are always enough switches to be had for it.
@@ -129,7 +135,9 @@ two are the same.
 | a ring with a dot | where the ball began, no more |
 | arrows | with them a kick, against them a crawl. One before a pit throws you over it, in its own world |
 | lightning | speed: click, and a run at a pit leaps it |
-| a weight | click, and it is on till you roll through a cracked wall |
+| a weight | a step heavier, there and then or when you click, below |
+| a balloon | a step lighter, the same way |
+| two leaves of planks in a striped frame | a trapdoor: it bears a light ball, and drops any other |
 | a key | the gate of its colour is open, in both worlds |
 | a spiral | to another cell, to the other world, or both. A small one marks where it sends to; if a whole one of its colour is there, that sends back |
 | a pink pool | glue: it lets you by at a crawl, and there is no run left in you at a pit |
@@ -146,6 +154,38 @@ two are the same.
 | a question on a roof | there is a pad under it, none that ends a try: roll through and see |
 | a glass | five seconds more of help |
 | plus, minus | from the seventh level on the switches run out, and there are too few to begin with: all of them again, or one less |
+
+## What the ball weighs
+
+It is heavy, as it is, or light. A weight takes it a step one way and a balloon
+a step the other, so a weight makes a light ball as it was, and no more than
+that. A heavy ball is dull iron, a light one pearl.
+
+Some of those pads give you a use of it, on the panel, for when you want it, and
+some take hold as you roll onto them. They look the same, and there may be both
+in a level: which is which is for you to find out. A use of a weight by a ball
+that is heavy already is gone for nothing.
+
+| | heavy | light |
+|---|---|---|
+| gets going, and stops | slowly | quickly |
+| a slope | pulls it harder | is easy to hold |
+| arrows | hardly move it, and never throw it over a pit | throw it about |
+| glue | holds it longer | lets it go sooner |
+| the black ball | is shoved by it | shoves it |
+| a pit, at a run with speed | no | yes |
+| a chute, up it | no | easily |
+| a bridge, a spring | no | yes |
+| a pipe | yes | no |
+| a cracked wall | goes through it | no |
+| a trapdoor | falls through it | rolls over it |
+
+A ball as it is does all of those but the last two. What it is too heavy or too
+light for sends it back. It stays as it is till another pad or a use changes it,
+or till it is spent: a cracked wall takes the weight of the ball that goes
+through it, and a trapdoor the lightness of the one it bears.
+
+There are weights from experience 1, and balloons and trapdoors from 2.
 
 ## The black ball
 
@@ -198,29 +238,38 @@ of the play has a child to itself, or it would wait on a level being made. A
 level made is kept under `cache/worlds/`, sixteen megabytes of them, the least
 lately played let go of first, till the code that makes it is changed.
 
-A level is made by chance and kept only if the solver finds a way: a way
-through is laid, as long and over as much of the board as its grade asks, a
-maze grown round it, a second one within the same parts of it, the locks, the
+A level is made by chance and kept only if the solver finds a way. The way
+through is laid first, a trunk from the start to the hole and an arm off it for
+each key, over three cells in five of the board, `(make-pieces)`: the gates are
+at the end of the trunk and a key at the end of each arm, so all of it is to be
+gone over, in the order you pick. A maze is grown round it, a second one within the same parts of it, the locks, the
 pads, and then cuts in each world till neither will do alone. What is asked of
 the board, where may a spring go, is asked of all its cells at once, a `nums`
 with a 1 for yes, `(ways-hits)`, and picked from those kept. The mazes are
 `lib/nav/maze.inc`. A cut goes only where what it parts are still joined by way
 of the other world, `(make-cut)`. Where the traps on the way leave none through,
 those that shut it are taken off and the rest are kept, `(make-passed)`, so that
-board is mended and not made again. Of the first few that will do, six at
-experience 0 and one less for each up to two at 4, the one that switches the
-most is taken, no longer a way than its grade allows, `+plan_way`. `*board_grades*` is a line of numbers for each grade.
+board is mended and not made again. What is met on the way, the slopes, the
+winds, the crushers and the rest, is put where the solver says the way really
+goes, and then walls are put across every way round each, `(make-forced)`, and
+what is still off it is taken away, `(make-pruned)`. One level in four
+has a few such things left yet. The way is gone along once
+more with each pad working the once, `(board-once?)`. Of the first few that will do, six at
+experience 0 and one less for each up to two at 4, the one whose way goes over
+the most of the board is taken, and then the one that switches the most, no longer a way than its grade allows, `+plan_way`. `*board_grades*` is a line of numbers for each grade.
 
 A stack is made to be gone down in one go: each level begins at the cell that
 the hole of the one before is over, in the world the player came down in, and
 there is a way through from either.
 
 The solver goes breadth first over the cell, the world, the powers and the
-switches left, and which way the ball runs if a pit is next; a cell come to
+switches left, what the ball weighs, and which way it runs if a pit is next; a cell come to
 with fewer switches left than it was before is not gone on from. That is a
 flood, `lib/nav/flood.inc`, that has what most steps do in a table and asks the
 rules for the rest, `(solve-row)`. The same is asked
-of it as you play, from where you are.
+of it as you play, from where you are, with the pads that are spent left off,
+`(board-less)`. What a step wants of a weight, `(play-suited)`, and so when the
+bot is to use one, `(play-wants)`, is in `board.inc` with the rest of the rules.
 
 The suite has the bot play the levels it makes with the real ball, so a way
 found on paper is one a ball can go.

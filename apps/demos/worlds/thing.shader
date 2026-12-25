@@ -36,10 +36,10 @@
 (definput :vec3 colour)
 (definput :float turn bright seconds)
 
-(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0 sign_glue 12.0 sign_tunnel 13.0 sign_magnet 15.0 sign_spring 16.0 sign_flipper 17.0
+(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_light 7.0 sign_jump 8.0 sign_fill 9.0 sign_drain 10.0 sign_key 11.0 sign_help 12.0 sign_glue 13.0 sign_tunnel 14.0 sign_magnet 16.0 sign_spring 17.0 sign_flipper 18.0
 	;those that are of no trick, and the parts of a machine
-	sign_ring 0.0 sign_hidden -1.0 sign_bat -2.0 sign_machine -3.0 sign_gate 20.0
-	part_jaw 0.0 part_ram 1.0 part_plate 2.0 part_burnt 3.0 part_post 4.0 part_beam 5.0 part_fire 6.0
+	sign_ring 0.0 sign_hidden -1.0 sign_bat -2.0 sign_machine -3.0 sign_gate 40.0
+	part_jaw 0.0 part_ram 1.0 part_plate 2.0 part_burnt 3.0 part_post 4.0 part_beam 5.0 part_fire 6.0 part_door 7.0
 	;how wide a pool of glue may be, ./look.inc's +look_glue
 	glue_wide 0.48
 	;and a mouth of a tunnel, its +look_mouth
@@ -94,6 +94,11 @@
 			;a weight, its ring over it
 			(defq wide (+ 0.3 (* 0.28 (:y p))))
 			(setq out (max (ink (max (- (abs (- (:y p) 0.16)) 0.36) (- (abs (:x p)) wide))) (ink (- (abs (- (length (- p (vec2 0.0 -0.4))) 0.16)) 0.06)))))
+		((< sign (+ sign_light 0.5))
+			;a balloon, a glint on it, its string down from it
+			(defq round (ink (- (length (* (- p (vec2 0.0 -0.2)) (vec2 1.12 1.0))) 0.4)))
+			(setq out (max (* round (- 1.0 (* 0.75 (ink (- (line-to p (vec2 -0.2 -0.24) (vec2 -0.08 -0.42)) 0.05)))))
+				(max (ink (- (line-to p (vec2 -0.06 0.27) (vec2 0.06 0.27)) 0.05)) (ink (- (max (abs (- (:x p) (* 0.07 (sin (* 11.0 (:y p)))))) (- (abs (- (:y p) 0.47)) 0.2)) 0.035))))))
 		((< sign (+ sign_jump 0.5))
 			;arms winding in
 			(defq a (+ (atan2 (:y p) (:x p)) (* 7.0 r) (* seconds 3.0)))
@@ -151,6 +156,19 @@
 		;of it by its face, what pushes it, the plate it shuts over; and a
 		;laser's, its plate, burnt where the beams go, a post, a light on it,
 		;and a beam, hot, whiter the brighter it is
+		(when (> turn (- part_door 0.5))
+			;a trapdoor: two leaves of planks, a gap between, held by bands of
+			;iron, in a frame with bars of its colour; gone, the more it is
+			;open, and dark under it
+			(defq p (vec2 (* 1.8 (:x local)) (:z local)) q (abs p) dn (normalize facing) frame (ease 0.375 0.385 (max (:x q) (:y q))) open (ease (- 0.39 (* 0.4 bright)) (- 0.4 (* 0.4 bright)) (:x q))
+				plank (floor (* 7.0 (:y p))) groove (- 1.0 (ease 0.03 0.09 (abs (- (fract (* 7.0 (:y p))) 0.0)))) between (- 1.0 (ease 0.006 0.014 (:x q)))
+				band (- 1.0 (ease 0.026 0.032 (abs (- (:y q) 0.24)))) bar (ease -0.1 0.1 (cos (* 42.0 (+ (:x p) (:y p)))))
+				grained (noise3 (vec3 (* 7.0 (:x p)) (* 40.0 (:y p)) (* 3.0 plank)))
+				leaf (mix (* (vec3 0.4 0.25 0.13) (+ 0.65 (* 0.3 grained) (* 0.25 (lattice2 (vec2 plank 5.0))))) (vec3 0.17 0.175 0.19) band))
+			(setq leaf (* leaf (- 1.0 (* 0.85 (max between (* groove (- 1.0 band)))))))
+			(defq seen (lit (mix leaf (mix (vec3 0.05 0.05 0.055) colour bar) frame) dn (normalize (- eye place)) sun sun_light sky
+				(sun-part sun_at dn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place dn ball)) (mix 0.15 0.4 frame) 30.0))
+			(return (vec4 (min (* lit_up (mix seen (vec3 0.004 0.004 0.006) (* bright (- 1.0 frame)))) (vec3 1.0)) cover)))
 		(when (> turn (- part_fire 0.5))
 			;a furnace: coals under a grate, a crust on them that is slow
 			;to go by, white hot where that has opened, and a rim of iron

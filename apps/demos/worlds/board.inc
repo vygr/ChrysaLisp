@@ -53,7 +53,8 @@
 (enums +go 0
 	(enum north east south west flip here))
 ;what is on a cell: a gap in the floor; what ends a try, a trap and where an
-;enemy goes; a wind along a way; the two powers; a jump; and what fills the
+;enemy goes; a wind along a way; the powers, a ball quick, heavier or
+;lighter; a jump; and what fills the
 ;switches there are left, and takes one; and the key of a gate
 (enums +trick 0
 	(enum none gap)
@@ -61,11 +62,12 @@
 		(enum trap enemy))
 	(enum wind)
 	(group power
-		(enum speed heavy))
-	(enum jump fill drain key help glue tunnel bridge magnet spring flipper crusher laser furnace slope chute))
+		(enum speed heavy light))
+	(enum jump fill drain key help glue tunnel bridge magnet spring flipper crusher laser furnace slope chute trapdoor))
 ;a thing of a level: what, a +trick, on which cell, in which world, the way
-;a wind goes or which gate a key is of, how many uses a power has, and the cell and the world a jump
-;sends to
+;a wind goes or which gate a key is of, how many uses a power has, 0
+;one that is not kept to be used but takes hold there and then, and the cell
+;and the world a jump sends to
 (enums +item 0
 	(enum trick cell world way uses to there))
 ;a level: how many cells across and down, the cells it starts at and its
@@ -75,25 +77,26 @@
 (enums +board 0
 	(enum w h start hole walls items flips world))
 ;a state of play: the cell the ball is on, the world the player is in, the
-;uses left of each power, the switches left, and the gates open, a bit each
+;uses left of each power, the switches left, the gates open, a bit each,
+;and what the ball weighs, 1 heavy, 0 as it is, -1 light
 (enums +play 0
 	(enum cell world)
-	(erange power 2)
-	(enum flips open))
+	(erange power 3)
+	(enum flips open weight))
 ;what has come to be: a power or a switch taken, a jump, a leap begun, a weak
-;wall gone through, a gate opened, a help earned; and the end of a try, in
-;the hole or not
+;wall gone through, a gate opened, a help earned, a thing that does nothing
+;for a ball of that weight; and the end of a try, in the hole or not
 (enums +said 0
-	(enum took jumped leapt broke opened helped)
+	(enum took jumped leapt broke opened helped refused)
 	(group ended
 		(enum won lost)))
 ;what a trick is: it ends a try; it sends the ball elsewhere, and in a
 ;straight line from it, so it goes on that way; it comes and goes, so it is
 ;waited for; it leans; it is no more than how the ball may go, so nothing is
-;had by coming to it; it is to be taken and does no harm; and it is shown
-;by its sign
+;had by coming to it; it is to be taken and does no harm; it is shown by its
+;sign; and it is taken the once in a try
 (bits +trait 0
-	(bit ends sends straight timed leans floor gives sign))
+	(bit ends sends straight timed leans floor gives sign once))
 ;a trick: what it does to a state of play as the ball comes to it in its
 ;world, (take item play board) -> :nil | said, and its traits
 (enums +rule 0
@@ -103,7 +106,9 @@
 	;what of a wall is one that a ball breaks or a key opens
 	+side_opens (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c)
 	;how many gates a level may have, and how far up a wall's bits theirs are
-	+gates_most 3 +gate_shift 4)
+	+gates_most 3 +gate_shift 4
+	;the most uses of a power there are to be had at once
+	+uses_most 3)
 
 (defun board-item (trick cell world &optional way uses to there)
 	; (board-item trick cell world [way uses to there]) -> item
@@ -185,7 +190,7 @@
 	; (board-start board [world]) -> play
 	;the state of play a level begins in, in the world it is to, or in that
 	;its ball dropped to it in
-	(nums (elem-get board +board_start) (ifn world (elem-get board +board_world)) 0 0 (elem-get board +board_flips) 0))
+	(nums (elem-get board +board_start) (ifn world (elem-get board +board_world)) 0 0 0 (elem-get board +board_flips) 0 0))
 
 (defun play-power (trick)
 	; (play-power trick) -> num
@@ -200,12 +205,27 @@
 	; (take-end item play board) -> said
 	+said_lost)
 
+(defun play-weigh (play trick)
+	; (play-weigh play trick) -> play
+	;the ball a step heavier or lighter, by that power, in place, and no more
+	;than heavy nor less than light
+	(elem-set play +play_weight (max -1 (min 1 (+ (elem-get play +play_weight) (if (= trick +trick_heavy) 1 -1))))))
+
 (defun take-power (item play &ignore)
 	; (take-power item play board) -> said
-	;its uses made up to as many as it gives
-	(defq i (play-power (first item)))
-	(elem-set play i (max (elem-get play i) (elem-get item +item_uses)))
+	;its uses kept, with those there are, or if it has none it takes hold
+	(defq i (play-power (first item)) uses (elem-get item +item_uses))
+	(cond
+		((> uses 0) (elem-set play i (min +uses_most (+ (elem-get play i) uses))))
+		((/= (first item) +trick_speed) (play-weigh play (first item))))
 	+said_took)
+
+(defun take-trapdoor (item play &ignore)
+	; (take-trapdoor item play board) -> :nil | said
+	;a light ball is borne, and is light no more; any other goes through it
+	(cond
+		((< (elem-get play +play_weight) 0) (elem-set play +play_weight 0) :nil)
+		(+said_lost)))
 
 (defun take-jump (item play &ignore)
 	; (take-jump item play board) -> said
@@ -244,14 +264,15 @@
 	;trap, enemy
 	(list (const take-end) (bit-mask +trait_ends +trait_sign))
 	(list (const take-end) (bit-mask +trait_ends +trait_sign))
-	;wind, speed, heavy
+	;wind, speed, heavy, light
 	(list (const take-nothing) (bit-mask +trait_floor +trait_sign))
-	(list (const take-power) (bit-mask +trait_gives +trait_sign))
-	(list (const take-power) (bit-mask +trait_gives +trait_sign))
+	(list (const take-power) (bit-mask +trait_gives +trait_sign +trait_once))
+	(list (const take-power) (bit-mask +trait_gives +trait_sign +trait_once))
+	(list (const take-power) (bit-mask +trait_gives +trait_sign +trait_once))
 	;jump, fill, drain, key, help
 	(list (const take-jump) (bit-mask +trait_sends +trait_sign))
-	(list (const take-fill) (bit-mask +trait_gives +trait_sign))
-	(list (const take-drain) (bit-mask +trait_gives +trait_sign))
+	(list (const take-fill) (bit-mask +trait_gives +trait_sign +trait_once))
+	(list (const take-drain) (bit-mask +trait_gives +trait_sign +trait_once))
 	(list (const take-key) (bit-mask +trait_gives +trait_sign))
 	(list (const take-help) (bit-mask +trait_gives +trait_sign))
 	;glue, tunnel, bridge, magnet
@@ -262,12 +283,13 @@
 	;spring, flipper
 	(list (const take-jump) (bit-mask +trait_sends +trait_straight +trait_sign))
 	(list (const take-jump) (bit-mask +trait_sends +trait_straight +trait_sign))
-	;crusher, laser, furnace, slope, chute
+	;crusher, laser, furnace, slope, chute, trapdoor
 	(list (const take-nothing) (bit-mask +trait_floor +trait_timed))
 	(list (const take-nothing) (bit-mask +trait_floor +trait_timed))
 	(list (const take-nothing) +trait_floor)
 	(list (const take-nothing) (bit-mask +trait_floor +trait_leans))
-	(list (const take-nothing) (bit-mask +trait_floor +trait_leans))))
+	(list (const take-nothing) (bit-mask +trait_floor +trait_leans))
+	(list (const take-trapdoor) +trait_ends)))
 
 (defun item-is? (item trait)
 	; (item-is? item trait) -> :t | :nil
@@ -329,17 +351,80 @@
 	;laser
 	(and (defq item (item-at on cell world)) (item-is? item +trait_timed) (first item)))
 
-(defun play-come (board on play)
-	; (play-come board on play) -> :nil | said
+(defun item-weights (item)
+	; (item-weights item) -> (low high)
+	;the least and the most a ball weighs for a thing to do for it what it
+	;does: a heavy one goes over no gap, up no bridge and off no spring, a
+	;light one has not the run to get through a tunnel, and no other is borne
+	;by a trapdoor
+	(case (first item)
+		((+trick_gap +trick_bridge +trick_spring) '(-1 0))
+		(+trick_tunnel '(0 1))
+		(+trick_trapdoor '(-1 -1))
+		(:t '(-1 1))))
+
+(defun play-fits? (play item)
+	; (play-fits? play item) -> :t | :nil
+	;does the ball weigh what a thing asks, (item-weights)
+	(bind '(low high) (item-weights item))
+	(<= low (elem-get play +play_weight) high))
+
+(defun play-suited (play low high)
+	; (play-suited play low high) -> play
+	;another with as few uses of the weights gone as have the ball weigh no
+	;less than one and no more than the other, itself if it does, or if there
+	;are too few
+	(defq weight (elem-get play +play_weight) by (cond ((< weight low) (- low weight)) ((> weight high) (- weight high)) (0))
+		trick (if (< weight low) +trick_heavy +trick_light) i (play-power trick))
+	(cond
+		((or (= by 0) (< (elem-get play i) by)) play)
+		((elem-set (elem-set (cat play) i (- (elem-get play i) by)) +play_weight (if (< weight low) low high)))))
+
+(defun play-climbs? (w on cell way world)
+	; (play-climbs? w on cell way world) -> :t | :nil
+	;is a step that way out of a cell one up a chute, as no heavy ball goes
+	(defq up? (# (and (defq item (item-at on %0 world)) (= (first item) +trick_chute) (= (elem-get item +item_way) (way-back way)))))
+	(or (up? cell) (up? (cell-by w way cell))))
+
+(defun play-wants (board on play way)
+	; (play-wants board on play way) -> :nil | trick
+	;the power of a weight there is a use of that a step, a +go, asks for
+	;first: to break the wall there, to go over the gap or up the chute that
+	;way, or for what is on the cell, or in the world, it goes to
+	(bind '(w & & & walls &ignore) board)
+	(bind '(cell world &ignore) play)
+	(defq flip? (= way +go_flip) to (if flip? cell (cell-by w way cell)) item (item-at on to (if flip? (world-other world) world)) weight (elem-get play +play_weight))
+	(bind '(low high) (cond
+		((and (not flip?) (wall-stops? walls cell way world) (bits? (wall-at walls cell way) +side_weak)) '(1 1))
+		((and (not flip?) (or (gap-at? on to) (play-climbs? w on cell way world))) '(-1 0))
+		(item (item-weights item))
+		('(-1 1))))
+	(defq trick (cond ((< weight low) +trick_heavy) ((> weight high) +trick_light)))
+	(and trick (> (elem-get play (play-power trick)) 0) trick))
+
+(defun play-come (board on play &optional had)
+	; (play-come board on play [had]) -> :nil | said
 	;the ball come to a cell, or to its world: what is there done to the
 	;state of play, in place; sent on by a jump, what is where it lands
-	;too, but for another jump
+	;too, but for another jump. What would send a ball of another weight does
+	;nothing. The cells of what is taken the once are put in had, if given
 	(when (defq item (item-at on (first play) (second play)))
-		(defq said (apply (elem-get (elem-get *tricks* (first item)) +rule_take) (list item play board)))
-		(and (eql said +said_jumped) (defq item (item-at on (first play) (second play))) (not (item-is? item +trait_sends))
-			(eql (apply (elem-get (elem-get *tricks* (first item)) +rule_take) (list item play board)) +said_lost)
-			(setq said +said_lost))
-		said))
+		(defq take (lambda (item)
+			(and had (item-is? item +trait_once) (push had (elem-get item +item_cell)))
+			(apply (elem-get (elem-get *tricks* (first item)) +rule_take) (list item play board))))
+		(cond
+			((and (item-is? item +trait_sends) (not (play-fits? play item))) +said_refused)
+			(:t (defq said (take item))
+				(and (eql said +said_jumped) (defq item (item-at on (first play) (second play))) (not (item-is? item +trait_sends))
+					(eql (take item) +said_lost)
+					(setq said +said_lost))
+				said))))
+
+(defun board-less (board cells)
+	; (board-less board cells) -> board
+	;a level with nothing on some of its cells, as what is there is spent
+	(if (empty? cells) board
+		(elem-set (cat board) +board_items (filter (# (not (find (elem-get %0 +item_cell) cells))) (elem-get board +board_items)))))
 
 (defun ways-all (w h)
 	; (ways-all w h) -> ((way ...) ...)

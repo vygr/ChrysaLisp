@@ -136,7 +136,7 @@
 	;the colours of what is on a level, by its +trick, the first where the
 	;ball began, and of its jumps
 	*look_colours* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
-		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85) (70 100 12) (100 52 8) (0 0 0) (0 0 0) (100 34 5) (0 0 0) (0 0 0)))
+		(75 85 100) (0 0 0) (100 8 5) (100 8 5) (55 85 95) (100 72 10) (45 60 100) (100 66 84) (0 0 0) (25 100 45) (85 45 100) (0 0 0) (95 95 80) (100 34 58) (0 0 0) (0 0 0) (30 50 85) (70 100 12) (100 52 8) (0 0 0) (0 0 0) (100 34 5) (0 0 0) (0 0 0) (100 62 6)))
 	*look_jumps* (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))) '(
 		(20 85 100) (100 85 35) (85 40 100) (35 100 70) (100 60 85) (60 65 100)))
 	;the gates', by their number, a key as its gate, and how far down one
@@ -146,11 +146,13 @@
 	;the signs that ./thing.shader draws by that are of no +trick: where the
 	;ball began, or is flung to, a roof that hides something, a flipper's
 	;bat, a machine, a gate
-	+look_sign_ring +double_0 +look_sign_hidden +double_-1 +look_sign_bat +double_-2 +look_sign_machine +double_-3 +look_sign_gate (n2d 20)
+	+look_sign_ring +double_0 +look_sign_hidden +double_-1 +look_sign_bat +double_-2 +look_sign_machine +double_-3 +look_sign_gate (n2d 40)
 	;and its parts of a machine: a crusher's jaw, what pushes it and the
 	;plate it shuts over, a laser's plate, its post and a beam, the last a
-	;hot bar too, and a furnace's fire
-	+look_part_jaw +double_0 +look_part_ram +double_1 +look_part_plate +double_2 +look_part_burnt +double_3 +look_part_post +double_4 +look_part_beam +double_5 +look_part_fire +double_6
+	;hot bar too, a furnace's fire, and a trapdoor
+	+look_part_jaw +double_0 +look_part_ram +double_1 +look_part_plate +double_2 +look_part_burnt +double_3 +look_part_post +double_4 +look_part_beam +double_5 +look_part_fire +double_6 +look_part_door (n2d 7)
+	;how much wider that plate is than it is, to be square
+	+look_square (n2d 1.8)
 	;the meshes that are of no one level
 	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 +look_bat 10 +look_jaw 11 +look_ram 12 +look_plate 13 +look_ray 14 +look_emitters 15 +look_trail 16 +look_trail_top 17 look_next 100)
 
@@ -464,7 +466,7 @@
 				(if (< down +double_1/2) (look-cast +look_gate m))))
 		(get :gates try))
 	;what is on the floor, in its own world, dim if it is asleep, or a key
-	;whose gate is open, or a help that has been had
+	;whose gate is open, or a help that has been had, or a pad that is spent
 	;where the ball began, in both
 	(bind '(x & z) (roll-at w (elem-get board +board_start)))
 	(look-thing +look_puck (look-model x y z +look_thing (* +look_thick +double_1/2)) cover +look_sign_ring (first *look_colours*) +double_0 (const (n2d 0.6)))
@@ -503,19 +505,24 @@
 				(bind '(x & z) (roll-at w cell))
 				(defq bright (. try :lit cell))
 				(bind '(ax ay az) *look_unit*)
-				(part +look_plate (mat4x4-axes (nums-scale ax (const (n2d 1.8))) ay az (list x y z)) +look_part_burnt)
+				(part +look_plate (mat4x4-axes (nums-scale ax +look_square) ay az (list x y z)) +look_part_burnt)
 				(part +look_emitters (look-model x y z) +look_part_post)
 				(look-cast +look_emitters (look-model x y z))
 				(if (> bright +double_1/2) (each (# (part +look_ray (look-ray x y z %0 +ray_thick +ray_thick) +look_part_beam)) (list +double_1 +double_-1))))
 			(when (and (= trick +trick_furnace) (seen here))
 				(bind '(x & z) (roll-at w cell))
 				(bind '(ax ay az) *look_unit*)
-				(look-thing +look_plate (mat4x4-axes (nums-scale ax (const (n2d 1.8))) ay az (list x y z)) here +look_sign_machine (elem-get *look_colours* trick) +look_part_fire +double_1)
+				(look-thing +look_plate (mat4x4-axes (nums-scale ax +look_square) ay az (list x y z)) here +look_sign_machine (elem-get *look_colours* trick) +look_part_fire +double_1)
 				(each (# (look-thing +look_ray %0 here +look_sign_machine (elem-get *look_colours* trick) +look_part_beam (const (n2d 0.35))))
 					(look-bars board cell world y +bar_thick +bar_thick)))
+			(when (and (= trick +trick_trapdoor) (seen here))
+				(bind '(x & z) (roll-at w cell))
+				(bind '(ax ay az) *look_unit*)
+				(look-thing +look_plate (mat4x4-axes (nums-scale ax +look_square) ay az (list x y z)) here +look_sign_machine (elem-get *look_colours* trick) +look_part_door
+					(if (= cell (get :dropped try)) +double_1 +double_0)))
 			(when (and (item-is? (list trick) +trait_sign) (seen here))
 				(bind '(x & z) (roll-at w cell))
-				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (and key (/= 0 (logand open (<< 1 way)))) (and (= trick +trick_help) (find cell (get :helped try))))
+				(defq enemy (= trick +trick_enemy) key (= trick +trick_key) dim (or (= cell asleep) (find cell (. try :spent)) (and key (/= 0 (logand open (<< 1 way)))) (and (= trick +trick_help) (find cell (get :helped try))))
 					m (look-model x y z (case trick (+trick_glue +look_glue) (+trick_tunnel +look_mouth) (:t +look_thing)) (if (or (= trick +trick_glue) (= trick +trick_tunnel)) (const (* +look_thick +double_1/4)) (if enemy (* +look_enemy (if (= cell asleep) +double_1 (+ +double_1 (* +double_1/8 (sin (* +double_4 seconds)))))) +look_thick))))
 				(look-thing +look_puck m here (n2d trick) (ifn jump (if key (elem-get *look_gates* way) (elem-get *look_colours* trick))) (if key (n2d way) (* +double_hpi (n2d way))) (if dim (const (n2d 0.15)) +double_1))
 				(if enemy (look-cast +look_puck m))
@@ -552,14 +559,14 @@
 		themes (list (* cover (- +double_1 dark)) (* cover dark)))
 	draws)
 
-(defun look-ball (at size view_in lit_in whole cracked melted heat colour seconds casts sun_lens sun_pic)
-	; (look-ball at size view_in lit_in whole cracked melted heat colour seconds casts sun_lens sun_pic) -> draws
+(defun look-ball (at size view_in lit_in whole cracked melted heat weight colour seconds casts sun_lens sun_pic)
+	; (look-ball at size view_in lit_in whole cracked melted heat weight colour seconds casts sun_lens sun_pic) -> draws
 	;the ball, whole 1 all of it to 0 none, as a jump of that colour takes it,
 	;or cracked, 0 not to 1, and gone a piece at a time, or melted, 0 not to 1
-	;a pool, and how hot, 0 to 1
+	;a pool, and how hot, 0 to 1, and how heavy, 1, or light, -1
 	(defq draws (list) m (look-model (first at) (second at) (third at) (* size (+ +double_1 (* melted (const (n2d 0.45))))) (* size (- +double_1 (* melted (const (n2d 0.8)))))))
 	(when (> whole +double_0)
-		(look-add +look_ball m (cat (list (list 'cover +double_1) (list 'whole whole) (list 'cracked cracked) (list 'melted melted) (list 'heat heat) (list 'colour colour) (list 'seconds seconds)) lit_in) *look_ball_files* (cat (list sun_pic) +look_face_pics))
+		(look-add +look_ball m (cat (list (list 'cover +double_1) (list 'whole whole) (list 'cracked cracked) (list 'melted melted) (list 'heat heat) (list 'weight weight) (list 'colour colour) (list 'seconds seconds)) lit_in) *look_ball_files* (cat (list sun_pic) +look_face_pics))
 		(if (> whole +double_1/2) (look-cast +look_ball m)))
 	draws)
 
@@ -621,7 +628,7 @@
 	;the black ball, ./foe.inc, here how much there is of its world, 0 to 1:
 	;down a hole if that had it, and drawn in to nothing by what else did, and
 	;as far into the floor as it has sunk
-	(defq draws (list) by (. foe :gone) k (if by (/ (get :gone_for foe) +look_foe_gone) +double_0) at (. foe :stands) falls (eql by +trick_gap))
+	(defq draws (list) by (. foe :gone) k (if by (/ (get :gone_for foe) +look_foe_gone) +double_0) at (. foe :stands) falls (or (eql by +trick_gap) (eql by +trick_trapdoor)))
 	(when (and (< k +double_1) (> here +look_seen))
 		(defq m (look-model (first at) (- (+ (second at) (const (- +foe_radius +foe_body))) (if falls (* +look_foe_falls k k) (* +look_foe_sinks (- +double_1 (get :up foe))))) (third at) (* +foe_radius (if falls +double_1 (- +double_1 (* k k))))))
 		(look-add +look_ball m (cat (list (list 'cover here) (list 'looks (doubles (first (get :look foe)) +double_0 (second (get :look foe))))
