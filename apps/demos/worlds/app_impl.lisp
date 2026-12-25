@@ -184,6 +184,10 @@
 	;how much help the player has, seconds of being played for, and are they
 	;being, H held
 	help +double_0 helping :nil
+	;where the ball was as help was asked for, (:kept), and what help there
+	;was, to be given back if the ball is lost while it is not the player's,
+	;and is it to be
+	help_from '() help_had +double_0 help_lost :nil
 	;the cell the ball is on, and the one it rolled from, -1 none
 	on_cell -1 off_cell -1
 	;the level shown and the one under it, as the ball drops, +level
@@ -349,14 +353,6 @@
 	;two are the same, for nothing is to tell of the other
 	(if (and (= (. (try-of level) :world) +side_dark) (not (elem-get level +level_alike))) +double_1 +double_0))
 
-(defun try-again ()
-	; (try-again)
-	;the same level from its start
-	(try-new (get :helped (try-of level)))
-	(try-begin (way-known))
-	(fade-to (world-look) +fade_long)
-	(act-set +act_play))
-
 (defun themes-of (i)
 	; (themes-of i) -> (theme theme)
 	;the looks of a level of the stack, of its light world and its dark
@@ -398,6 +394,19 @@
 			(and (> (. try :uses power) 0) (not (find power had_powers)) (push had_powers power)))
 		'() 0 (- +play_flips +play_power))
 	(power-next))
+
+(defun try-again ()
+	; (try-again)
+	;the same level from its start, or if it was not the player who lost the
+	;ball, from where they asked for help, with what help they had
+	(try-new (get :helped (try-of level)))
+	(when (defq back (and help_lost (. (try-of level) :resume help_from)))
+		(setq help help_had)
+		(powers-shown))
+	(setq help_lost :nil)
+	(try-begin (unless back (way-known)))
+	(fade-to (world-look) +fade_long)
+	(act-set +act_play))
 
 (defun level-begin (&optional played)
 	; (level-begin [played])
@@ -574,6 +583,7 @@
 					(fade-to (begun-look) +fade_drop)
 					(act-set +act_drop))))
 		((find +said_lost said)
+			(setq help_lost helping)
 			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (+trick_laser +hap_burnt) (+trick_furnace (if (play-fits? (. try :play) on) +hap_melt +hap_scorch)) (+trick_trapdoor +hap_door) (:t +hap_gap)))
 			(if (eql trick +trick_trapdoor) (set try :dropped (. try :cell)))
 			(if (eql trick +trick_crusher) (puffs-of +hap_crush +double_1))
@@ -724,7 +734,10 @@
 	(defq want (and (= mode +mode_manual) (> help +double_0) (or glass_held (find +sc_h held)) :t))
 	(when (nql want helping)
 		(setq helping want bot :nil asked "" asked_at 0)
-		(if want (setq learnt (logior learnt (happen-bit +hap_hint))))))
+		(when want
+			(defq try (try-of level))
+			(setq help_from (if (or (. try :danger?) (. try :lip?)) '() (. try :kept)) help_had help
+				learnt (logior learnt (happen-bit +hap_hint))))))
 
 (defun played-lean (try)
 	; (played-lean try) -> (x z)

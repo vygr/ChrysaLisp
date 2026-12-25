@@ -77,7 +77,8 @@ Hold the glass, or `H`, and the ball is played on for you from where it is, let 
 yours again. There are five seconds of that a level, and five more for each
 glass come to, a pad that gives it the once. What is not used is kept, fifteen
 at the most, and how much there is is at the left of the view's foot. It
-takes nothing from your experience.
+takes nothing from your experience. If the ball is lost while it is played on
+for you, you have it back where it was as you asked, with the help you had then.
 
 Close it and it goes on another time from where the ball was, with the powers,
 the switches and the help you had.

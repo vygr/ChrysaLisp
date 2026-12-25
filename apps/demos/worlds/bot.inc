@@ -39,8 +39,17 @@
 	+bot_through (n2d 0.4) +bot_past +double_1/2 +bot_through_most +double_2
 	;how much of the fastest it may be stopped from it goes at
 	+bot_sure (n2d 0.85)
-	;and how hot it may be, of melted, to go into a furnace
-	+bot_warm (n2d 0.15))
+	;how hot it may be, of melted, to go into a furnace
+	+bot_warm (n2d 0.15)
+	;the black ball: how near it is to be in the way, how slow is held up by
+	;it, how long that may be, and how long it then draws back, seconds, by
+	;as much more each time at the one step, and how long it lets it be
+	;before a crusher or a laser, and how far off the middle it goes round
+	;it, as near a wall as there is
+	+bot_by (n2d 1.3) +bot_held +double_1/4 +bot_holds (n2d 0.5) +bot_draws (n2d 0.7) +bot_lets +double_10 +bot_round (n2d 0.21)
+	;how far on it steers for as it does, and how far up a ramp or down a
+	;furnace it looks for it, cells
+	+bot_ahead (n2d 0.6) +bot_looks (n2d 4.5))
 
 (defun bot-into (at step far)
 	; (bot-into at step far) -> place
@@ -107,14 +116,18 @@
 		;has it begun the use of a step's power, and a switch been made
 		:ran :nil :pushed :nil :switched :nil
 		;the step it has gone for a crusher or a laser in, -1 none
-		:goes -1)
+		:goes -1
+		;how long the black ball has held it up, how often at this step, how
+		;long it is yet to draw back from it, and has let it be, and the side
+		;it goes round it by, 0.0 none
+		:held_for +double_0 :held_times 0 :draws +double_0 :let_be +double_0 :side +double_0)
 
 	(defmethod :lean ()
 		; (. bot :lean) -> (lean_x lean_z)
 		;the tilt it wants now, its switch or its use of a power made
 		(raise :board :try :steps :i)
 		(bind '(step aim leap & knock) (elem-get steps i))
-		(defq to (roll-at (first board) aim) run (. this :run?))
+		(defq to (roll-at (first board) aim) run (. this :run?) round (. this :round step))
 		;a crusher or a laser next is waited for, where it is
 		(cond
 			((. this :waits?) (setq to (roll-at (first board) (. this :waits_on)) run :nil knock :nil))
@@ -132,7 +145,81 @@
 					(. this :weigh step) (bits? (wall-at (elem-get board +board_walls) (. try :cell) step) +side_weak)
 					(set this :pushed :t))
 				(defq more (if (. this :waits?) 0 (. this :on_by)))
-				(bot-lean try to run step more (. this :down more)))))
+				(cond
+					((> (get :draws this) +double_0) (bot-lean try (roll-at (first board) (. this :back)) :nil step 0 +double_0))
+					((and round (not run) (not (. this :waits?)))
+						;by the side of the black ball, a little on at a time
+						(bind '(x z) (map (const n2d) (elem-get *roll_ways* step)))
+						(defq at (. try :place) left (+ (* x (- (first to) (first at))) (* z (- (third to) (third at)))) on (max +double_0 (min +bot_ahead left)))
+						(bot-lean try (doubles (if (= x +double_0) (+ (first to) round) (+ (first at) (* x on))) (second to)
+								(if (= z +double_0) (+ (third to) round) (+ (third at) (* z on)))) :nil step (inc more) (. this :down more)))
+					((bot-lean try to run step more (. this :down more)))))))
+
+	(defmethod :foe ()
+		; (. bot :foe) -> :nil | foe
+		;the black ball, if it is one that the ball can meet now
+		(and (defq foe (get :foe (get :try this))) (not (. foe :gone)) (get :meets foe) foe))
+
+	(defmethod :lets? (step)
+		; (. bot :lets? step) -> :nil | :t
+		;is the black ball in the way of a step into a crusher, a laser, a
+		;furnace or up a ramp, from a cell that is none, and not let be for too
+		;long: pushed along it is too slow a way through those, and it knocks
+		;what climbs down again. It comes to the ball if that waits
+		(raise :board :try)
+		(when (and (< step +go_flip) (< (get :let_be this) +bot_lets) (defq foe (. this :foe)))
+			(bind '(x z) (map (const n2d) (elem-get *roll_ways* step)))
+			(defq on (get :on try) world (. try :world) cell (. try :cell) aim (cell-by (first board) step cell)
+				long? (# (or (trick-at? +trick_furnace on %0 world) (trick-at? +trick_chute on %0 world)))
+				at (. try :place) by (. foe :place) far_x (- (first by) (first at)) far_z (- (third by) (third at)) along (+ (* x far_x) (* z far_z)))
+			(and (< -1 aim (length on)) (or (long? aim) (play-timed? on aim world)) (not (long? cell))
+				(< +double_0 along (if (long? aim) +bot_looks +bot_by)) (< (abs (if (= x +double_0) far_x far_z)) +double_1/2))))
+
+	(defmethod :round (step)
+		; (. bot :round step) -> :nil | off
+		;how far off the middle of its way it goes round the black ball, if
+		;that is in the way: by the side with the more room, and by that one
+		;till it is past it
+		(raise :board :try)
+		(defq out :nil)
+		(when (and (< step +go_flip) (defq foe (. this :foe)))
+			(bind '(x z) (map (const n2d) (elem-get *roll_ways* step)))
+			(defq at (. try :place) by (. foe :place) mid (roll-at (first board) (. try :cell)) on (+ (* x (- (first by) (first at))) (* z (- (third by) (third at))))
+				across (if (= x +double_0) (- (first by) (first mid)) (- (third by) (third mid))))
+			(when (and (< (neg +ball_radius) on +bot_by) (< (abs across) +double_1/2))
+				(if (= (get :side this) +double_0) (set this :side (if (> across +double_0) +double_-1 +double_1)))
+				(setq out (* (get :side this) +bot_round))))
+		(unless out (set this :side +double_0))
+		out)
+
+	(defmethod :back ()
+		; (. bot :back) -> cell
+		;where it draws back to from the black ball: the cell next to its own
+		;that is most the other way, with no wall between and nothing on it, its
+		;own if there is none
+		(raise :board :try)
+		(defq w (first board) cell (. try :cell) world (. try :world) on (get :on try) open (elem-get (get :play try) +play_open) out cell most +double_1/4)
+		(when (defq foe (. this :foe))
+			(bind '(ax & az) (vec-norm (nums-sub (. try :place) (. foe :place))))
+			(each (# (bind '(x z) (map (const n2d) (elem-get *roll_ways* %0)))
+					(unless (or (<= (defq much (+ (* ax x) (* az z))) most) (wall-stops? (elem-get board +board_walls) cell %0 world open)
+							(elem-get on (cell-by w %0 cell)))
+						(setq most much out (cell-by w %0 cell))))
+				(list +go_north +go_east +go_south +go_west)))
+		out)
+
+	(defmethod :met (dt)
+		; (. bot :met dt)
+		;dt more seconds, how it goes with the black ball: held up by it for
+		;long it is to draw back, and to go round it by the side there is then
+		(raise :try :draws)
+		(set this :draws (max +double_0 (- draws dt))
+			:held_for (if (and (defq foe (. this :foe)) (= draws +double_0) (. foe :touches?) (< (vec-length (. try :vel)) +bot_held)) (+ (get :held_for this) dt) +double_0))
+		(bind '(step aim &ignore) (elem-get (get :steps this) (get :i this)))
+		(and (. this :lets? step) (set this :let_be (+ (get :let_be this) dt)))
+		(when (> (get :held_for this) +bot_holds)
+			(defq times (inc (get :held_times this)))
+			(set this :held_for +double_0 :held_times times :draws (* +bot_draws (n2d (min times 4))) :side +double_0)))
 
 	(defmethod :weigh (step)
 		; (. bot :weigh step) -> :nil | :t
@@ -187,7 +274,9 @@
 		(bind '(step aim &ignore) (elem-get steps i))
 		(defq on (get :on try) world (. try :world))
 		(and (< step +go_flip)
-			(or (and (defq trick (. this :timed? aim)) (/= (get :goes this) i) (< (timed-left trick aim (get :clock try)) (. this :needs aim)))
+			(or (and (defq trick (. this :timed? aim)) (/= (get :goes this) i)
+					(< (timed-left trick aim (get :clock try)) (. this :needs aim)))
+				(and (/= (get :goes this) i) (. this :lets? step))
 				(and (> (. try :heat) +bot_warm) (trick-at? +trick_furnace on aim world) (not (trick-at? +trick_furnace on (. try :cell) world))))))
 
 	(defmethod :on_by ()
@@ -227,6 +316,7 @@
 		(raise :board :try :steps :i)
 		(bind '(step aim & cell knock) (elem-get steps i))
 		(defq waits (. this :waits?) since (+ (get :since this) (if waits +double_0 dt)) to (roll-at (first board) aim) run (. this :run?) by (> (. this :on_by) 0) jumped (find +said_jumped said))
+		(. this :met dt)
 		(set this :since since :still (if (or waits (= step +go_flip) (= step +go_here) (= (. try :cell) aim) (> (vec-length (. try :vel)) +bot_still)) +double_0 (+ (get :still this) dt)))
 		(cond
 			((find +said_won said) :t)
@@ -238,14 +328,14 @@
 					(and (get :switched this) (or (not (. try :due?)) (> since +bot_settled)))
 					(or (and (. try :thrown?) (= (. try :cell) aim))
 						(and (< (roll-far (. try :place) (if knock (bot-into to step +bot_into) to))
-								(if knock (const (- +bot_into +bot_touch)) (if (or run by (play-timed? (get :on try) aim (. try :world))) +bot_passed +bot_near)))
+								(if knock (const (- +bot_into +bot_touch)) (if (or run by (/= (get :side this) +double_0) (play-timed? (get :on try) aim (. try :world))) +bot_passed +bot_near)))
 							(or run (not (. try :due?))))
 						;or on its cell a while, a wind keeping it from the middle, but
 						;not if it is only slow to what is there, as out of glue
 						(and (not run) (= (. try :cell) aim) (> since +bot_settled) (not (. try :due?))) (and (/= cell aim) jumped)))
 				(unless (and (/= cell aim) (not jumped) (/= (. try :cell) cell))
 					(if (third (elem-get steps i)) (set this :ran :nil))
-					(set this :pushed :nil :switched :nil :i (min (inc i) (dec (length steps))) :since +double_0))
+					(set this :pushed :nil :switched :nil :i (min (inc i) (dec (length steps))) :since +double_0 :held_times 0 :let_be +double_0))
 				:nil)))
 	)
 
