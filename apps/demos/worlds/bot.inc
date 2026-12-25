@@ -70,8 +70,9 @@
 	; (bot-lean try to fast way more) -> (lean_x lean_z)
 	;the tilt that takes the ball to a place, slower as it nears where it
 	;stops, so many cells more past there, or as fast as it goes along a way,
-	;held to the middle of it, and against the water it is in
-	(bind '(east south) (. try :taken))
+	;held to the middle of it, and against the water it is in, or the slope
+	(bind '((east south) (down_x down_z)) (list (. try :taken) (. try :slid)))
+	(setq east (+ east down_x) south (+ south down_z))
 	(defq pull (get :pull try) place (. try :place) vel (. try :vel) top (. try :top) dx (- (first to) (first place)) dz (- (third to) (third place))
 		far (max (vec-length (doubles dx dz)) +bot_there) speed (min top (* (+ far (n2d more)) +bot_slow))
 		wx (* speed (/ dx far)) wz (* speed (/ dz far)))
@@ -79,7 +80,14 @@
 		(if (or (= way +go_north) (= way +go_south))
 			(setq wx (* dx +bot_slow) wz (* top (n2d (if (= way +go_south) 8 -8))))
 			(setq wz (* dz +bot_slow) wx (* top (n2d (if (= way +go_east) 8 -8))))))
-	(list (- (/ (+ wx (/ (* (- wx (first vel)) +bot_hard) +double_2)) top) (/ east pull)) (- (/ (+ wz (/ (* (- wz (third vel)) +bot_hard) +double_2)) top) (/ south pull))))
+	(defq lean_x (- (/ (+ wx (/ (* (- wx (first vel)) +bot_hard) +double_2)) top) (/ east pull)) lean_z (- (/ (+ wz (/ (* (- wz (third vel)) +bot_hard) +double_2)) top) (/ south pull)))
+	;on a slope what holds it against that comes first, and what is left of
+	;a tilt takes it on
+	(when (defq slope (. try :slope))
+		(defq across (odd? (first slope)) first_of (max +double_-1 (min +double_1 (if across lean_x lean_z)))
+			left (sqrt (- +double_1 (* first_of first_of))) onward (max (neg left) (min left (if across lean_z lean_x))))
+		(setq lean_x (if across first_of onward) lean_z (if across onward first_of)))
+	(list lean_x lean_z))
 
 (defclass Bot (board try route &optional rough) :nil
 	; (Bot board try route [rough]) -> bot

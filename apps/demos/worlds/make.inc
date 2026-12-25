@@ -57,10 +57,10 @@
 ;how many tunnels under the floor, how many bridges, how many pits off the
 ;way through, how many magnets, how
 ;many of its tunnels have a row of them, how many springs, how
-;many flippers, how many crushers, how many lasers, how many furnaces, and may the ball be
+;many flippers, how many crushers, how many lasers, how many furnaces, how many slopes, how many chutes, and may the ball be
 ;stuck in it
 (enums +plan 0
-	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers lasers furnaces stuck))
+	(enum span locks gates deadlies jumps opened cuts uses flips way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers lasers furnaces slopes chutes stuck))
 ;a level made: it, solved, a +solved, and how many times its shortest way
 ;switches worlds
 (enums +made 0
@@ -72,14 +72,14 @@
 	;All of a stack are as many cells across, so a hole is over the start
 	;of the next
 	*board_grades* '(
-		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 0 0 0 0 0 0 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 1 1 1 0 1 1 1 1 1 :t))
-		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 0 1 0 0 1 1 1 1 0 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 1 2 1 1 2 1 2 2 3 :t))
-		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 1 1 1 1 1 1 2 1 0 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 2 2 2 1 2 2 4 4 3 :t))
-		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 1 1 1 1 2 1 2 2 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 2 3 3 1 3 2 5 5 3 :t))
-		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 1 2 2 1 2 1 3 2 1 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 3 4 4 2 4 3 6 6 4 :t)))
+		((7 0 0 1 0 1 1 1 0 20 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 :nil) (7 2 1 4 1 2 3 1 0 32 6 1 1 1 1 1 1 0 1 1 1 1 1 1 1 :t))
+		((9 0 1 2 0 1 1 1 0 28 6 1 0 1 0 1 0 0 1 1 1 1 0 1 1 :nil) (9 1 2 6 2 2 4 2 0 48 7 1 2 1 1 2 1 1 2 1 2 2 3 2 1 :t))
+		((11 1 1 3 0 2 2 1 0 40 7 1 1 1 1 1 1 1 1 1 2 1 0 2 1 :nil) (11 2 2 8 2 3 5 2 0 70 8 2 3 2 2 2 2 1 2 2 4 4 3 3 2 :t))
+		((13 1 1 4 1 2 2 1 0 60 8 1 2 1 1 1 1 1 2 1 2 2 1 2 1 :nil) (13 2 2 10 3 4 6 2 0 100 9 3 4 2 2 3 3 1 3 2 5 5 3 3 3 :t))
+		((15 1 1 5 1 3 2 1 0 90 9 2 2 1 1 2 2 1 2 1 3 2 1 3 2 :nil) (15 2 3 12 3 5 7 2 0 140 9 4 5 3 3 4 4 2 4 3 6 6 4 4 3 :t)))
 	;the first level of all, of a player who has cleared none: its two
 	;worlds are the same, (board-alike?), so a switch seems to do nothing
-	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 0 0 0 0 0 0 0 0 0 :nil)
+	*board_first* '(7 0 0 0 0 1 0 1 0 26 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 :nil)
 	;how many levels a stack is, the first the ball may be stuck in, whose
 	;switches run out, and how many more it has than what ends a try
 	+board_levels 10 +board_hard 6 +board_spare 1
@@ -374,12 +374,11 @@
 	;those cells of some with nothing on them
 	(filter (# (= (elem-get taken %0) 0)) seq))
 
-(defun make-pits (many)
-	; (make-pits many)
-	;so many pits off the way through, each next to it if there is a place,
-	;so it is rolled by: where nothing on the floor is come to only over it,
-	;it is not in the run of a wind, and it is not next to the start or
-	;another
+(defun make-needed ()
+	; (make-needed) -> nums
+	;1 for each cell a pit is not to be on: one of the way through, or what
+	;something on the floor is come to by, or in the run of a wind, or next to
+	;the start
 	(defq needed (fill (cap cells (nums)) cells 0)
 		mark (lambda (cell)
 			(while (and (/= cell -1) (= (elem-get needed cell) 0))
@@ -395,6 +394,15 @@
 						(elem-set needed cell 1)))))
 		items)
 	(each (# (elem-set needed (cell-by w %0 start) 1)) (make-ways start))
+	needed)
+
+(defun make-pits (many)
+	; (make-pits many)
+	;so many pits off the way through, each next to it if there is a place,
+	;so it is rolled by: where nothing on the floor is come to only over it,
+	;it is not in the run of a wind, and it is not next to the start or
+	;another
+	(defq needed (make-needed))
 	(times many
 		(defq fit (filter (# (= (elem-get needed %0) 0)) (make-free order))
 			;is there a way in one world at the least to it from the way through
@@ -503,6 +511,102 @@
 				(each (# (make-item +trick_furnace %0 world)) (make-one fit))
 				:t))
 		'(5 4 3 2)))
+
+(defun make-through? (cell way world)
+	; (make-through? cell way world) -> :t | :nil
+	;is it always open from a cell that way in a world
+	(= 0 (logand (wall-at walls cell way) (logior world (const (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c))))))
+
+(defun make-straight? (from long way world)
+	; (make-straight? from long way world) -> :t | :nil
+	;are so many cells of the way through, from one on, a straight passage in
+	;a world, with nothing on the floor, and a wall down each side of it, or
+	;one that may be put there, (make-walled): none that a ball breaks or a
+	;key opens, and not where the way through comes in
+	(defq cells_in (slice path from (+ from long)) come (if (> from 0) (elem-get path (dec from)) -1))
+	(and (every (lambda (cell)
+				(and (= (elem-get taken cell) 0)
+					(every (# (and (= 0 (logand (wall-at walls cell %0) (const (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c))))
+							(or (wall-stops? walls cell %0 world) (/= (cell-by w %0 cell) come))))
+						(list (logand (inc way) 3) (logand (dec way) 3)))))
+			cells_in)
+		(every (# (and (= way (make-way %0 %1)) (make-through? %0 way world))) (most cells_in) (rest cells_in))))
+
+(defun make-walled (cells_in way world)
+	; (make-walled cells_in way world)
+	;a wall put down each side of a passage in a world, where it has none
+	(each (lambda (cell)
+			(each (# (defq val (wall-at walls cell %0)) (unless (bits? val world) (wall-set walls w cell %0 (logior val world))))
+				(list (logand (inc way) 3) (logand (dec way) 3))))
+		cells_in))
+
+(defun make-past? (cell way)
+	; (make-past? cell way) -> :t | :nil
+	;may what ends a try be put next to a cell that way: with nothing on the
+	;floor there, and off the way through
+	(and (find way (make-ways cell)) (= (elem-get taken (defq to (cell-by w way cell))) 0) (not (find to path))
+		(= 0 (logand (wall-at walls cell way) (const (bit-mask +side_weak +side_steel +side_gate_a +side_gate_b +side_gate_c))))))
+
+(defun make-past (cell way world)
+	; (make-past cell way world)
+	;a pit next to a cell that way if one may be, or a trap of that world,
+	;(make-past?), the wall gone, for a ball that rolls off down a slope
+	(defq to (cell-by w way cell) val (wall-at walls cell way))
+	(cond
+		((and (= (elem-get (make-needed) to) 0)
+				(notany (lambda ((trick at &ignore)) (and (= trick +trick_gap) (find at (map (# (cell-by w %0 to)) (make-ways to))))) items))
+			(wall-set walls w cell way 0)
+			(make-item +trick_gap to +side_both))
+		(:t (wall-set walls w cell way (logand val (logxor +side_both world)))
+			(make-item +trick_trap to world))))
+
+(defun make-slope (world)
+	; (make-slope world) -> :t | :nil
+	;a slope in a world, if there is a place for one: a stretch of the way
+	;through, as long as it may be, (make-straight?), that is not on from
+	;another; and one or two things that end a try along the low side of it,
+	;if they may be, for a ball that is not held against it
+	(defq leans? (lambda (i) (and (<= 0 i) (< i (length path)) (some (# (and (= (first %0) +trick_slope) (= (elem-get %0 +item_cell) (elem-get path i)))) items))))
+	(some (lambda (long)
+			(defq fit (list))
+			(each! (lambda ()
+					(defq from (!) cells_in (slice path from (+ from long)) way (make-way (first cells_in) (second cells_in)))
+					(and (make-straight? from long way world) (not (leans? (dec from))) (not (leans? (+ from long)))
+						(each (# (defq low (logand (+ way %0) 3)) (push fit (list way cells_in low (filter (# (make-past? %0 low)) cells_in)))) '(1 3))))
+				'() 0 (max 0 (- (length path) long -1)))
+			(when (nempty? fit)
+				(bind '(way cells_in low by) (ifn (make-one (filter (# (nempty? (elem-get %0 3))) fit)) (make-one fit)))
+				(make-walled cells_in way world)
+				(each (# (make-item +trick_slope %0 world low)) cells_in)
+				(times (min 2 (length by))
+					(defq cell (make-one by))
+					(setq by (filter (# (/= %0 cell)) by))
+					(make-past cell low world))
+				:t))
+		'(4 3 2)))
+
+(defun make-chute (world)
+	; (make-chute world) -> :t | :nil
+	;a chute in a world, if there is a place for one: a straight of the way
+	;through, walled as a slope is, down to where the way turns off, and
+	;straight on from there, for a ball that does not brake, a pit if one may
+	;be, or what ends a try in that world, if it is off the way through
+	(defq fits (lambda (long)
+			(defq fit (list))
+			(each! (lambda ()
+					(defq from (!) cells_in (slice path from (+ from long)) foot (elem-get path (+ from long)) way (make-way (first cells_in) (second cells_in)))
+					(and (= way (make-way (last cells_in) foot)) (/= way (make-way foot (elem-get path (+ from long 1)))) (= (elem-get taken foot) 0)
+						(make-through? (last cells_in) way world) (make-straight? from long way world)
+						(push fit (list way cells_in foot))))
+				'() 0 (max 0 (- (length path) long 1)))
+			fit)
+		all (cat (fits 3) (fits 2)) deep (filter (lambda ((way & foot)) (make-past? foot way)) all))
+	(when (defq picked (ifn (make-one deep) (make-one all)))
+		(bind '(way cells_in foot) picked)
+		(make-walled cells_in way world)
+		(each (# (make-item +trick_chute %0 world way)) cells_in)
+		(if (make-past? foot way) (make-past foot way world))
+		:t))
 
 (defun make-timed (trick world)
 	; (make-timed trick world) -> :t | :nil
@@ -728,7 +832,7 @@
 	;that world, :nil if the way there is not one that will do, or there was
 	;no room for even one of the tunnels it is to have, and the cells those
 	;are left from
-	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers lasers furnaces &ignore) plan)
+	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers lasers furnaces slopes chutes &ignore) plan)
 	(defq h w cells (* w h) gated 0 locks (+ locks gates) walls :nil order :nil before :nil
 		items (list) taken (fill (cap cells (nums)) cells 0) path (list))
 	;the way through, no longer than will do, the switches and what is gone
@@ -845,13 +949,16 @@
 		(defq off (make-free (filter (# (and (/= (elem-get parts %0) -1) (not (find %0 path)))) order))
 			cell (ifn (make-one (filter (# (= (length (make-open %0)) 1)) off)) (make-one off)))
 		(if cell (make-item +trick_help cell (make-side))))
-	;pits, bridges, springs, flippers, furnaces, crushers and lasers, once the walls are as they will be
-	(make-pits pits)
-	(times bridges (make-bridge joined))
-	(times springs (make-spring joined))
-	(times flippers (make-flipper joined))
-	(times furnaces (or (make-furnace (make-side)) (make-furnace +side_light) (make-furnace +side_dark)))
-	;crushers and lasers by turns, now in the one world and now in the other
+	(defq world (make-side))
+	;chutes, as they are the hardest to find a place for, then crushers and
+	;lasers by turns, and slopes, each now in the one world and now in the
+	;other, and then pits, bridges, springs, flippers and furnaces, once the
+	;walls are as they will be
+	(defq leant (lambda (made many)
+		(times many
+			(or (made world) (made (logxor world +side_both)))
+			(setq world (logxor world +side_both)))))
+	(leant (const make-chute) chutes)
 	(each! (lambda ()
 			(defq turn (!))
 			(each (# (when (< turn %1)
@@ -859,6 +966,12 @@
 					(setq world (logxor world +side_both))))
 				(list +trick_crusher +trick_laser) (list crushers lasers)))
 		'() 0 (max crushers lasers))
+	(leant (const make-slope) slopes)
+	(make-pits pits)
+	(times bridges (make-bridge joined))
+	(times springs (make-spring joined))
+	(times flippers (make-flipper joined))
+	(times furnaces (or (make-furnace (make-side)) (make-furnace +side_light) (make-furnace +side_dark)))
 	(if (or (= tunnels 0) (nempty? bored)) (list (list w h start hole walls items switches world_in)
 		;the way through is to go by one with a row, if there are any
 		(map (lambda ((from long)) (elem-get path (+ from long -1))) (if (> rows 0) (slice bored 0 (min rows (length bored))) bored)))))))

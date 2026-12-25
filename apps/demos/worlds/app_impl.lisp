@@ -681,6 +681,7 @@
 	(and aloft (not was_aloft) (happened +hap_leap))
 	(and was_aloft (not aloft) (happened +hap_land))
 	(if (. try :blown?) (happened-told +hap_wind))
+	(if (defq slope (. try :slope)) (happened-told (if (= (first (play-slope (elem-get level +level_on) (. try :cell) (. try :world))) +trick_slope) +hap_slope +hap_chute)))
 	(and (. try :glued?) (not was_glued) (happened +hap_glue))
 	(when (> (. try :heat) +double_0)
 		(unless was_hot (happen-heard +hap_hot (side-of)))
@@ -958,6 +959,9 @@
 		((and (= act +act_cleared) (= (. (try-of level) :cell) (elem-get (board-of level) +board_hole)))
 			(setq at (ball-fallen +ground_far)))
 		;into a gap, or gone where it is
+		;as high as the slope it is on
+		((defq slope (. (try-of level) :slope))
+			(elem-set at 1 (+ (second at) (second slope))))
 		((and (= act +act_again) (defq item (elem-get (elem-get level +level_on) (. (try-of level) :cell))) (= (first item) +trick_gap))
 			(setq at (ball-fallen +ground_far)))
 		((and (= act +act_again) (/= (get :crushed (try-of level)) -1))

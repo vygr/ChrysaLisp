@@ -30,7 +30,10 @@
 ; solver it is no more than floor, and a ball in it as it shuts is lost. So
 ; is a laser, two beams that come and go, and a ball that touches one. A furnace is
 ; floor as well, of a stretch of cells: it heats the ball, which melts if
-; it is too long in there, and cools once it is out.
+; it is too long in there, and cools once it is out. A slope is floor of a
+; stretch of cells too, that leans to one side, and a chute leans the way it
+; goes, up a step and then down all along it. Neither ends a try: what does is
+; what a ball that is not leant against it rolls off into.
 ;
 ; Here is what a level is, how one is read, and what each trick does to the
 ; state of play, *tricks*, the once: ./solve.inc finds the way through a
@@ -59,7 +62,7 @@
 	(enum wind)
 	(group power
 		(enum speed heavy))
-	(enum jump fill drain key help glue tunnel bridge magnet spring flipper crusher laser furnace))
+	(enum jump fill drain key help glue tunnel bridge magnet spring flipper crusher laser furnace slope chute))
 ;a thing of a level: what, a +trick, on which cell, in which world, the way
 ;a wind goes or which gate a key is of, how many uses a power has, and the cell and the world a jump
 ;sends to
@@ -201,7 +204,7 @@
 	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))
 	(list "k" (const take-key)) (list "a" (const take-help))
 	(list "g" (const take-nothing)) (list "u" (const take-jump)) (list "b" (const take-jump))
-	(list "m" (const take-nothing)) (list "p" (const take-jump)) (list "r" (const take-jump)) (list "c" (const take-nothing)) (list "l" (const take-nothing)) (list "o" (const take-nothing))))
+	(list "m" (const take-nothing)) (list "p" (const take-jump)) (list "r" (const take-jump)) (list "c" (const take-nothing)) (list "l" (const take-nothing)) (list "o" (const take-nothing)) (list "/" (const take-nothing)) (list "v" (const take-nothing))))
 
 (defun board-on (board)
 	; (board-on board) -> (:nil | item ...)
@@ -253,6 +256,12 @@
 	;is there a magnet on a cell in that world: it lets go of no ball that
 	;is there while that is the world it is in
 	(and (defq item (elem-get on cell)) (= (first item) +trick_magnet) (bits? (elem-get item +item_world) world)))
+
+(defun play-slope (on cell world)
+	; (play-slope on cell world) -> :nil | item
+	;the slope or the chute a cell of a board is of in that world, if it is
+	(and (<= 0 cell) (< cell (length on)) (defq item (elem-get on cell)) (>= (first item) +trick_slope)
+		(bits? (elem-get item +item_world) world) item))
 
 (defun play-hot? (on cell world)
 	; (play-hot? on cell world) -> :t | :nil

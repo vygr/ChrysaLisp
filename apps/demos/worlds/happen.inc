@@ -54,7 +54,7 @@
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
 		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt hot jelly carol neon
-		foe shove follow rid))
+		foe shove follow rid slope chute))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -139,7 +139,9 @@
 	("THE BLACK BALL" "lead it over a pit; if its eyes are purple, change worlds" ((buzz 0.3 0.5 0.0 0.0 0.5)))
 	("" "" ((clink 0.8 0.7) (thud 0.6 1.4 0.0 0.0 0.15)))
 	("IT FOLLOWS" "up out of the floor, or if its eyes are red, between worlds" ((shimmer 0.4 0.5 0.0 0.0 0.9)))
-	("RID OF IT" "until you try again" ((launch 0.5 0.6) (chime 0.4 0.7 0.1)))))
+	("RID OF IT" "until you try again" ((launch 0.5 0.6) (chime 0.4 0.7 0.1)))
+	("SLOPE" "the floor leans to one side: tilt against it, all the way" ())
+	("DOWNHILL" "it runs away with you: tilt back to brake" ())))
 
 ;module
 (env-push)

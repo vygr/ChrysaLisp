@@ -247,7 +247,7 @@
 	(setd seek 0)
 	(ifn (unless had
 			(when (defq item (play-item (board-on board) play) route (solve-left board play seek))
-				(if (or (not item) (= (first item) +trick_wind) (= (first item) +trick_glue) (= (first item) +trick_magnet) (= (first item) +trick_gap) (<= +trick_crusher (first item) +trick_furnace) (item-ends? item)) route
+				(if (or (not item) (= (first item) +trick_wind) (= (first item) +trick_glue) (= (first item) +trick_magnet) (= (first item) +trick_gap) (>= (first item) +trick_crusher) (item-ends? item)) route
 					(cat (list +go_here) route))))
 		(solve-left board play (+ seek +seek_had))))
 

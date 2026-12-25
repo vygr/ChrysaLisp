@@ -247,6 +247,50 @@
 					hot))
 			(cat (board-stack "alpha" 2) (board-stack "bravo" 3)))
 		(list (> many 5) right)))
+;a slope and a chute are floor to the solver, and end no try: they pull at
+;the ball, and what it rolls off into does
+(defun ws-lean (trick way)
+	; (ws-lean trick way) -> board
+	;a passage along the top of a board of two rows, two cells of it leaning,
+	;and a pit below the first of those, open to it
+	(defq board (ws-board 6 2 0 5 (list (board-item trick 2 +side_light way) (board-item trick 3 +side_light way) (board-item +trick_gap 8 +side_both)) 0))
+	(each (# (wall-set (elem-get board +board_walls) 6 %0 +go_south (if (= %0 2) 0 +side_both))) '(0 1 2 3 4 5))
+	board)
+(defun ws-leant (board cell lean_x lean_z secs)
+	; (ws-leant board cell lean_x lean_z secs) -> :t | cell
+	;the ball put on a cell and leant for so long: :t if it was lost, or the
+	;cell it is in then
+	(defq try (Roll board (first *feels*)) lost :nil)
+	(bind '(x & z) (roll-at 6 cell))
+	(elem-set (. try :place) 0 x)
+	(elem-set (. try :place) 2 z)
+	(times (n2i (* (n2d secs) (const (n2d 120))))
+		(unless lost (setq lost (find +said_lost (. try :step +roll_dt (n2d lean_x) (n2d lean_z))))))
+	(if lost :t (. try :cell)))
+(assert-eq "a slope is gone along" "EEEEE" (ws-steps (ws-lean +trick_slope +go_south)))
+(assert-eq "a ball left on a slope rolls off it into the pit" :t (ws-leant (ws-lean +trick_slope +go_south) 2 0 0 4))
+(assert-eq "one that is leant against it stays" 2 (ws-leant (ws-lean +trick_slope +go_south) 2 0 -0.5 4))
+(assert-eq "it leans in its own world alone" 2 (ws-leant (elem-set (ws-lean +trick_slope +go_south) +board_world +side_dark) 2 0 0 4))
+(assert-true "a slope with nothing by it ends no try" (nql :t (ws-leant (ws-lean +trick_slope +go_south) 3 0 0 4)))
+(assert-true "a ball let go on a chute runs down it" (>= (ws-leant (ws-lean +trick_chute +go_east) 3 0 0 2) 4))
+(assert-list-eq "a chute goes up to its top, and down to the floor" (list +double_0 :t +double_0)
+	(list (chute-high +double_0 +double_2) (> (chute-high +chute_rise +double_2) (chute-high +double_1 +double_2)) (chute-high +double_2 +double_2)))
+(assert-list-eq "a slope and a chute have a floor, whole triangles, in their own world alone" '((0 :t 0) (0 :t 0))
+	(map (lambda (trick)
+			(defq board (ws-lean trick (if (= trick +trick_slope) +go_south +go_east)) there (length (shape-slopes board +side_light)))
+			(list (% there 27) (> there 0) (length (shape-slopes board +side_dark))))
+		(list +trick_slope +trick_chute)))
+(assert-list-eq "each slope and chute made is of two cells or more that lean the one way, in one world" (list :t :t :t)
+	(progn
+		(defq slopes 0 chutes 0 right :t)
+		(each (lambda (made)
+				(defq board (first made) w (first board) leant (filter (# (>= (first %0) +trick_slope)) (elem-get board +board_items)))
+				(each (lambda ((trick cell world way &ignore))
+						(if (= trick +trick_slope) (++ slopes) (++ chutes))
+						(unless (some (# (and (= trick (first %0)) (= world (elem-get %0 +item_world)) (= way (elem-get %0 +item_way)) (find (abs (- cell (elem-get %0 +item_cell))) (list 1 w)))) leant) (setq right :nil)))
+					leant))
+			(cat (board-stack "alpha" 2) (board-stack "bravo" 2)))
+		(list (> slopes 20) (> chutes 4) right)))
 (assert-eq "the bot waits for a laser, from any time of it" 12 (length (filter (lambda (i)
 	(defq try (Roll ws_laser (first *feels*)) bot (Bot ws_laser try (list 1 1 1 1)) out :nil)
 	(set try :clock (* (n2d i) (const (n2d 0.3))))

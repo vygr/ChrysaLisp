@@ -54,6 +54,9 @@
 	;so many cells across a level is, how high it is at the walls and at its
 	;ridge, and how far out it goes
 	+shape_roof_least 2 +shape_roof_most 4 +shape_roof_cells 5 +shape_eave (n2d 0.505) +shape_ridge (n2d 0.76) +shape_eave_out (n2d 0.55)
+	;a chute's arrows: half how wide, how far on the point is, how thick an
+	;arm is, and how far over the floor
+	+chute_arrow (n2d 0.24) +chute_point (n2d 0.14) +chute_arm (n2d 0.055) +chute_up (n2d 0.004)
 	;the grain across and along, and that of the floor of a cell with
 	;something on it, across but for a look that leaves such a one plain
 	+shape_across +double_0 +shape_along +double_1 +shape_used +double_1/4)
@@ -422,6 +425,66 @@
 	;just ahead of it and just behind
 	(reduce (# (max %0 (bridge-rise (+ along %1) long))) (const (doubles (n2d -0.1) +double_0 (n2d 0.1))) +double_0))
 
+(defun shape-chute (put back on lx lz)
+	; (shape-chute put back on lx lz)
+	;a cell of a chute, with so many of it behind and so many on, put as
+	;(shape-slopes) has it: its floor, up to the top if it is the first and
+	;down, and its arrows
+	(defq long (n2d (+ back 1 on)) wide +slope_wall
+		high (# (chute-high (+ (n2d back) %0 +double_1/2) long))
+		normal (lambda (from to)
+			(defq lean (/ (- (high from) (high to)) (- to from)) k (recip (sqrt (+ +double_1 (* lean lean)))))
+			(list (* lx lean k) k (* lz lean k)))
+		;a face from side to side, or an arm of an arrow, its foot and its tip
+		;so far on
+		face (lambda (t0 t1 from0 from1 deep up skin)
+			(defq at (# (put %0 %1 (+ (high %1) up) +double_1)))
+			(shape-quad (at t0 from0) (at t1 from1) (at t1 (+ from1 deep)) (at t0 (+ from0 deep)) (normal (max +double_-1/2 (min from0 from1)) (+ (max from0 from1) deep)) (n2d skin) +shape_across))
+		top (if (= back 0) (- +chute_rise +double_1/2) +double_-1/2))
+	(if (= back 0) (face (neg wide) wide +double_-1/2 +double_-1/2 +chute_rise +double_0 +skin_floor))
+	(face (neg wide) wide top top (- +double_1/2 top) +double_0 +skin_floor)
+	(each (lambda (from)
+			(when (>= from top)
+				(face (neg +chute_arrow) +double_0 from (+ from +chute_point) +chute_arm +chute_up +skin_gold)
+				(face +double_0 +chute_arrow (+ from +chute_point) from +chute_arm +chute_up +skin_gold)))
+		(const (doubles (n2d -0.45) (n2d -0.117) (n2d 0.216)))))
+
+(defun shape-slopes (board world)
+	; (shape-slopes board world) -> floats
+	;the floor of each slope there is in a world, over the level's own: high
+	;by the one wall and down to nothing at the other side, and up from
+	;nothing at either end of it; and of each chute, from wall to wall. Arrows
+	;of brass let into them point the way they lean
+	(defq w (first board) on (board-on board))
+	(shape-out (lambda ()
+		(each (lambda (item)
+				(when (and (>= (first item) +trick_slope) (bits? (elem-get item +item_world) world))
+					(defq cell (second item) way (elem-get item +item_way) mid (roll-at w cell) side (logand (inc way) 3))
+					(bind '(lx lz) (map (const n2d) (elem-get *roll_ways* way)))
+					(bind '(ax az) (map (const n2d) (elem-get *roll_ways* side)))
+					;a corner so far along the passage and so far over to where a
+					;slope leans, or so far to a side and so far down a chute
+					(defq put (lambda (t over y light) (list (+ (first mid) (* ax t) (* lx over)) y (+ (third mid) (* az t) (* lz over)) light)))
+					(if (= (first item) +trick_slope)
+						(progn
+							(defq much (# (slope-much w on cell world %0)) wall +slope_wall
+								;a face, its corners each so far along and over
+								face (lambda (up skin &rest at)
+									(bind '(k0 k1) (map (# (much (first %0))) (list (first at) (second at))))
+									(defq lean (* (/ +slope_high (const (* +double_2 +slope_wall))) +double_1/2 (+ k0 k1)) k (recip (sqrt (+ +double_1 (* lean lean)))))
+									(bind '(a b c d) (map (lambda ((t over)) (put t over (+ up (slope-high (much t) over)) +double_1)) at))
+									(shape-quad a b c d (list (* lx lean k) k (* lz lean k)) (n2d skin) +shape_across)))
+							(each (lambda (from)
+									(defq to (+ from +double_1/4))
+									(face +double_0 +skin_floor (list from (neg wall)) (list to (neg wall)) (list to wall) (list from wall)))
+								(const (doubles +double_-1/2 (neg +double_1/4) +double_0 +double_1/4)))
+							(each (lambda (from)
+									(face +chute_up +skin_gold (list (neg +chute_arrow) from) (list +double_0 (+ from +chute_point)) (list +double_0 (+ from +chute_point +chute_arm)) (list (neg +chute_arrow) (+ from +chute_arm)))
+									(face +chute_up +skin_gold (list +double_0 (+ from +chute_point)) (list +chute_arrow from) (list +chute_arrow (+ from +chute_arm)) (list +double_0 (+ from +chute_point +chute_arm))))
+								(const (doubles (n2d -0.32) (n2d 0.05)))))
+						(shape-chute put (slope-runs w on cell world (logand (+ way 2) 3)) (slope-runs w on cell world way) lx lz))))
+			(elem-get board +board_items)))))
+
 (defun shape-bridges (board world)
 	; (shape-bridges board world) -> floats
 	;the bridges there are in one world, +side_light or +side_dark, each once
@@ -567,5 +630,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(*shape_square* +shape_spill shape-spilt shape-spill shape-flake +shape_flakes shape-flakes shape-ray shape-emitters shape-jaw shape-ram shape-plate shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
+(export-symbols '(*shape_square* +shape_spill shape-spilt shape-spill shape-chute shape-slopes shape-flake +shape_flakes shape-flakes shape-ray shape-emitters shape-jaw shape-ram shape-plate shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
 (env-pop)

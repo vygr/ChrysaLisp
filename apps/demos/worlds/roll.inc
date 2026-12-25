@@ -44,6 +44,13 @@
 	;a furnace: how long a ball is in one till it melts, and one near that
 	;is out of it till it is cold, seconds
 	+heat_up (n2d 4.5) +heat_down (n2d 4)
+	;a slope: how high its floor is by the wall it leans from, down to none
+	;by the one across from it; how far those are from the middle of it; and
+	;how hard it pulls, of what a tilt does
+	+slope_high (n2d 0.3) +slope_wall (n2d 0.44) +slope_pull (n2d 0.36)
+	;a chute: how high the top of it is, how far on that is, and how hard it
+	;pulls down it; up to the top it pulls back as a slope does
+	+chute_high (n2d 0.34) +chute_rise (n2d 0.375) +chute_pull (n2d 0.55)
 	;the longest step, a second's part
 	+roll_dt (/ +double_1 (n2d 120)))
 
@@ -274,6 +281,52 @@
 	(defq x (- (first a) (first b)) z (- (third a) (third b)))
 	(sqrt (+ (* x x) (* z z))))
 
+(defun slope-high (much over)
+	; (slope-high much over) -> y
+	;how high the floor of a slope is so far over to its low side from the
+	;middle, there being so much of it, 0 where it begins to 1
+	(* much +slope_high (max +double_0 (min +double_1 (/ (- +slope_wall over) (const (* +double_2 +slope_wall)))))))
+
+(defun slope-runs (w on cell world way)
+	; (slope-runs w on cell world way) -> num
+	;how many cells that way from one that is of a slope or a chute are of the
+	;same one
+	(defq item (play-slope on cell world) count 0)
+	(while (and (defq next (play-slope on (setq cell (cell-by w way cell)) world)) (= (first next) (first item)) (= (elem-get next +item_way) (elem-get item +item_way)))
+		(++ count))
+	count)
+
+(defun slope-much (w on cell world along)
+	; (slope-much w on cell world along) -> much
+	;how much of a slope there is so far along a cell of it from the middle:
+	;it comes up over the half of a cell at either end
+	(defq way (elem-get (play-slope on cell world) +item_way))
+	(max +double_0 (min +double_1
+		(if (= (slope-runs w on cell world (logand (dec way) 3)) 0) (+ +double_1 (* +double_2 along)) +double_1)
+		(if (= (slope-runs w on cell world (logand (inc way) 3)) 0) (- +double_1 (* +double_2 along)) +double_1))))
+
+(defun chute-high (s long)
+	; (chute-high s long) -> y
+	;how high a chute so many cells long is so far along it
+	(if (< s +chute_rise) (* +chute_high (/ (max +double_0 s) +chute_rise))
+		(* +chute_high (/ (max +double_0 (- long s)) (- long +chute_rise)))))
+
+(defun slope-at (w on place world)
+	; (slope-at w on place world) -> :nil | (way high hard)
+	;the slope or the chute a place of a board is on in a world: which way it
+	;leans, how high the floor is there, and how hard it pulls that way, of
+	;what a tilt does
+	(defq cell (+ (* w (n2i (third place))) (n2i (first place))))
+	(when (defq item (play-slope on cell world))
+		(defq way (elem-get item +item_way) mid (roll-at w cell) x (- (first place) (first mid)) z (- (third place) (third mid))
+			by (lambda (way) (bind '(wx wz) (elem-get *roll_ways* way)) (+ (* x (n2d wx)) (* z (n2d wz)))) over (by way))
+		(cond
+			((= (first item) +trick_slope)
+				(defq much (slope-much w on cell world (by (logand (inc way) 3))))
+				(list way (slope-high much over) (* +slope_pull much)))
+			(:t (defq back (slope-runs w on cell world (logand (+ way 2) 3)) s (+ (n2d back) over +double_1/2))
+				(list way (chute-high s (n2d (+ back 1 (slope-runs w on cell world way)))) (if (< s +chute_rise) (neg +slope_pull) +chute_pull))))))
+
 (defclass Roll (board feel &optional helped world) :nil
 	; (Roll board feel [helped world]) -> roll
 	;a try at a level, its ball at its start, in the world it is to begin in
@@ -465,7 +518,7 @@
 		; (. roll :due?) -> :t | :nil
 		;is there a thing under the ball that it has not had yet
 		(defq cell (. this :cell) item (elem-get (get :on this) cell))
-		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (first item) +trick_magnet) (not (<= +trick_crusher (first item) +trick_furnace)) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
+		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (first item) +trick_magnet) (< (first item) +trick_crusher) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
 
 	(defmethod :danger? ()
 		; (. roll :danger?) -> :t | :nil
@@ -597,6 +650,22 @@
 			(and (> (. this :lit cell) +double_1/2) (< (* (min (abs (- x z)) (abs (+ x z))) (const (sqrt +double_1/2))) +laser_touch)
 				+said_lost)))
 
+	(defmethod :slope ()
+		; (. roll :slope) -> :nil | (way high hard)
+		;the slope or the chute the ball is on, (slope-at)
+		(unless (get :aloft this) (slope-at (first (get :board this)) (get :on this) (get :place this) (. this :world))))
+
+	(defmethod :slid ()
+		; (. roll :slid) -> (ax az)
+		;how hard what the ball is on pulls it down, 0 0 if it is level
+		(cond
+			((defq slope (. this :slope))
+				(bind '(way & hard) slope)
+				(bind '(x z) (elem-get *roll_ways* way))
+				(setq hard (* (get :pull this) hard))
+				(list (* hard (n2d x)) (* hard (n2d z))))
+			((list +double_0 +double_0))))
+
 	(defmethod :warm (dt)
 		; (. roll :warm dt) -> :nil | said
 		;dt seconds hotter in a furnace, or cooler out of one, lost if it melts
@@ -677,6 +746,8 @@
 		;the water takes it along, only the ways its cell is open
 		(bind '(east south) (. this :taken))
 		(setq ax (+ ax east) az (+ az south))
+		(bind '(down_x down_z) (. this :slid))
+		(setq ax (+ ax down_x) az (+ az down_z))
 		(bind '(dx dz) (. this :drawn))
 		(if (get :held this)
 			(setq ax (- (+ (* lean_x pull) (* dx +roll_draw)) (* +roll_damp (first vel))) az (- (+ (* lean_z pull) (* dz +roll_draw)) (* +roll_damp (third vel))))
@@ -770,5 +841,5 @@
 
 ;module
 (export-classes '(Roll))
-(export-symbols '(crush-shut laser-lit timed-at timed-left roll-at roll-far roll-open roll-run roll-heap roll-share roll-meets +roll_hold +roll_draw +roll_damp *roll_ways*))
+(export-symbols '(slope-at slope-high slope-much slope-runs chute-high +chute_rise +slope_wall +slope_high crush-shut laser-lit timed-at timed-left roll-at roll-far roll-open roll-run roll-heap roll-share roll-meets +roll_hold +roll_draw +roll_damp *roll_ways*))
 (env-pop)
