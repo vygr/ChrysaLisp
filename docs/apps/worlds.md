@@ -204,11 +204,12 @@ maze grown round it, a second one within the same parts of it, the locks, the
 pads, and then cuts in each world till neither will do alone. What is asked of
 the board, where may a spring go, is asked of all its cells at once, a `nums`
 with a 1 for yes, `(ways-hits)`, and picked from those kept. The mazes are
-`lib/nav/maze.inc`. Two in three have no way through, and most of those are known
-as soon as their walls are up, with all that is still to come taken to help,
-`(board-open?)`, so no more is laid on them. Of the first few
-that will do, the one that switches the most is taken, no longer a way than
-its grade allows, `+plan_way`. `*board_grades*` is a line of numbers for each grade.
+`lib/nav/maze.inc`. A cut goes only where what it parts are still joined by way
+of the other world, `(make-cut)`. Where the traps on the way leave none through,
+those that shut it are taken off and the rest are kept, `(make-passed)`, so that
+board is mended and not made again. Of the first few that will do, six at
+experience 0 and one less for each up to two at 4, the one that switches the
+most is taken, no longer a way than its grade allows, `+plan_way`. `*board_grades*` is a line of numbers for each grade.
 
 A stack is made to be gone down in one go: each level begins at the cell that
 the hole of the one before is over, in the world the player came down in, and

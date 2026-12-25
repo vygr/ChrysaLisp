@@ -267,6 +267,14 @@ In this order, each measured before the next:
 	tables of the search and its steps for nothing, were wrong, and shown to
 	be by timing each. The levels of eight stacks were hashed before and
 	after every step.
+	And what is thrown away, ask what would have saved it: each kind of
+	thing taken off a board that failed, and does it pass? Walls were the
+	guess, and 10%; it was the traps, four times in five. Those that shut
+	it taken off and the rest kept, `(make-passed)`, 24 boards made for one
+	that will do were 10. Then a choice of the best of six was measured by
+	what it gave, not by its time alone: of two, a tenth fewer switches.
+	A change that alters no count at all has not run: look, before it is
+	believed.
 
 2.	**Do it in one call.** A loop of Lisp round a native, each call a
 	place, made one call over all of them: a vector op over the column, a

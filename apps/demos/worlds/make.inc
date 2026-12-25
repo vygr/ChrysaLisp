@@ -85,8 +85,10 @@
 	;how many levels a stack is, the first the ball may be stuck in, whose
 	;switches run out, and how many more it has than what ends a try
 	+board_levels 10 +board_hard 6 +board_spare 1
-	;how many levels that will do are made for one, and the most made in all
-	+make_goods 6 +make_tries 600
+	;how many levels that will do are made for one, the best of them kept,
+	;of a player who has cleared none, one less a grade as a level is longer
+	;in the making, the fewest, and the most made in all
+	+make_goods 6 +make_goods_least 2 +make_tries 600
 	;the fewest switches one whose switches run out starts with
 	+make_fewest 2
 	;the most cells and turns there are in a furnace
@@ -329,10 +331,25 @@
 		from (nums-max (nums-gather (elem-get flood +flood_visits) (nums-add at grid_own_one)) grid_none))
 	(list order (nums-gather order (nums-gather from (elem-get flood +flood_came)))))
 
-(defun make-cut (walls adds from to)
-	; (make-cut walls adds from to)
+(defun either-adds (adds other_adds)
+	; (either-adds adds other_adds) -> nums
+	;the (maze-adds) of what is open in the one world or the other
+	(cat (nums-mul (is-any (slice (nums-abs (nums-add adds other_adds)) 0 (length grid_step))) grid_step) grid_none))
+
+(defun still-joined? (from to adds)
+	; (still-joined? from to adds) -> :t | :nil
+	;is there a way from one cell to another, (maze-adds) being what is open
+	(elem-set adds (* to +ways) +flood_each)
+	(defq flood (flood-from (flood adds cells) from))
+	(flood-go flood)
+	(/= (elem-get (elem-get flood +flood_came) to) -1))
+
+(defun make-cut (walls adds from to other_adds)
+	; (make-cut walls adds from to other_adds)
 	;a wall across the way between two cells of a room of a world, if there
-	;is one, never by a door of it, and out of its (maze-adds) too
+	;is one, never by a door of it, and out of its (maze-adds) too. It is
+	;where what it parts are still joined, by way of the other world as well,
+	;so no wall shuts the way there is
 	(when (/= from to)
 		(defq flood (flood-from (flood adds cells) from) at (* to +ways) kept (elem-get adds at) trail (list to))
 		;as far as that to go to and no further
@@ -341,10 +358,17 @@
 		(elem-set adds at kept)
 		(when (/= (defq i (elem-get (elem-get flood +flood_came) to)) -1)
 			(while (/= (setq i (flood-visit flood i +flood_visit_from)) -1) (push trail (flood-visit flood i +flood_visit_state)))
-			(when (defq at (make-one (filter (# (= (elem-get rooms (elem-get trail %0)) (elem-get rooms (elem-get trail (inc %0))))) (map! (const !) '() 0 (dec (length trail))))))
-				(defq cell (elem-get trail at) way (way-to w cell (elem-get trail (inc at))))
-				(wall-set walls w cell way +side_both)
-				(wall-set adds w cell way 0)))))
+			(defq places (filter (# (= (elem-get rooms (elem-get trail %0)) (elem-get rooms (elem-get trail (inc %0))))) (map! (const !) '() 0 (dec (length trail)))))
+			(while (defq at (make-one places))
+				(defq cell (elem-get trail at) next (elem-get trail (inc at)) way (way-to w cell next))
+				(wall-set adds w cell way 0)
+				(cond
+					((still-joined? cell next (either-adds adds other_adds))
+						(wall-set walls w cell way +side_both)
+						(setq places '()))
+					(:t (elem-set adds (+ (* cell +ways) way) (elem-get steps way))
+						(elem-set adds (+ (* next +ways) (way-back way)) (elem-get steps (way-back way)))
+						(setq places (filter (# (/= %0 at)) places))))))))
 
 (defun make-sorted (seq by many)
 	; (make-sorted seq by many) -> ((cell ...) ...)
@@ -359,19 +383,19 @@
 	;the walls of the maze made those of two
 	(defq other (make-other) sides (if (= (make-pick 2) 0) (list +side_light +side_dark) (list +side_dark +side_light))
 		room_path (make-sorted path rooms count_rooms) room_cells (make-sorted order rooms count_rooms))
-	(each (lambda (walls)
-			(defq adds (maze-adds walls))
+	(each (lambda (walls in_other)
+			(defq adds (maze-adds walls) other_adds (maze-adds in_other))
 			;the way through all of a room cut first, then from anywhere on it
 			(times (+ cuts (/ count_rooms 2))
 				(defq cell (make-one path) room (elem-get rooms cell))
 				(unless (= room -1)
 					(defq mine (elem-get room_path room))
-					(make-cut walls adds (if (= (!) 0) (first mine) cell) (if (= (!) 0) (last mine) (make-one (elem-get room_cells room))))))
+					(make-cut walls adds (if (= (!) 0) (first mine) cell) (if (= (!) 0) (last mine) (make-one (elem-get room_cells room))) other_adds)))
 			(times opened
 				(defq cell (make-pick cells) way (make-one (make-ways cell)))
 				(and (/= (elem-get rooms cell) -1) (= (elem-get rooms cell) (elem-get rooms (+ cell (elem-get steps way))))
 					(wall-set walls w cell way 0))))
-		(list walls other))
+		(list walls other) (list other walls))
 	;in a room those of each maze in its world, and those between two that
 	;are to stay in both, steel, but not the box's own
 	(defq in_room (same-room) solid (nums-mul (nums-sub grid_inside in_room) (nums-mul (is-any walls) (is-none (may-open walls)))))
@@ -973,6 +997,22 @@
 	(defq flood (flood-from (flood adds (* cells +worlds)) (node start (elem-get board +board_world))))
 	(< (flood-go flood) (flood-count flood)))
 
+(defun make-passed (&optional groups)
+	; (make-passed [groups]) -> :t | :nil
+	;may there be a way through, (board-open?), those of what ends a try on
+	;the way that shut it taken off if they alone do: all are, and then each
+	;that leaves a way is put back
+	(defq open? (lambda (seq) (board-open? (list w h start hole walls seq switches world_in) groups)) ends (list) kept (list))
+	(or (open? items) (progn
+		(each (# (push (if (and (or (= (first %0) +trick_trap) (= (first %0) +trick_enemy)) (/= (elem-get on_path (elem-get %0 +item_cell)) 0)) ends kept) %0)) items)
+		(when (and (nempty? ends) (open? kept))
+			(each (# (unless (open? (push kept %0))
+					(pop kept)
+					(elem-set taken (elem-get %0 +item_cell) 0)
+					(elem-set kinds (elem-get %0 +item_cell) 0))) ends)
+			(setq items kept)
+			:t))))
+
 (defun board-try (plan rnd start hole world_in)
 	; (board-try plan rnd start hole world_in) -> :nil | (board doors)
 	;a likely level, of a +plan and a seed, from that cell to that, begun in
@@ -1095,10 +1135,9 @@
 		(if (defq cell (make-one (make-free order))) (make-item +trick_drain cell +side_light)))
 	(when (> cuts 0) (make-worlds) (each! (# (tunnel-walls (first %0) (second %0) (< (!) rows))) (list bored)))
 	(make-winds)
-	;no more laid on one there can be no way through whatever is: most of
-	;those that will not do, and what is still to come is the most of the work.
-	;Those of a group may be joined yet
-	(when (board-open? (list w h start hole walls items switches world_in) groups)
+	;no more laid on one there can be no way through whatever is, as what is
+	;still to come is the most of the work. Those of a group may be joined yet
+	(when (make-passed groups)
 	;a help to be earned, off the way through, at a dead end if there is one,
 	;where the two worlds are not the same
 	(when (> cuts 0)
@@ -1129,7 +1168,7 @@
 	(times springs (make-spring))
 	(times flippers (make-flipper))
 	(times furnaces (or (make-furnace (make-side)) (make-furnace +side_light) (make-furnace +side_dark)))
-	(if (or (= tunnels 0) (nempty? bored)) (list (list w h start hole walls items switches world_in)
+	(and (or (= tunnels 0) (nempty? bored)) (make-passed) (list (list w h start hole walls items switches world_in)
 		;the way through is to go by one with a row, if there are any
 		(map (lambda ((from long)) (elem-get path (+ from long -1))) (if (> rows 0) (slice bored 0 (min rows (length bored))) bored)))))))
 
@@ -1180,17 +1219,17 @@
 	;likely ones that will do, the one whose way through switches the most,
 	;and then is the longest; and if none is as long and as short as was
 	;asked, the one that rolls the furthest
-	(defq plan (board-plan grade index) cell_ways (ways-all (first plan) (first plan)) steps (way-steps (first plan)) may_stick (elem-get plan +plan_stuck) way (elem-get plan +plan_way) both (> (elem-get plan +plan_cuts) 0) tries 0 goods 0 doors '() out_doors '() out :nil other :nil most 0 furthest 0
+	(defq plan (board-plan grade index) cell_ways (ways-all (first plan) (first plan)) steps (way-steps (first plan)) may_stick (elem-get plan +plan_stuck) way (elem-get plan +plan_way) both (> (elem-get plan +plan_cuts) 0) tries 0 goods 0 enough (max +make_goods_least (- +make_goods grade)) doors '() out_doors '() out :nil other :nil most 0 furthest 0
 		;does a way through go by one of the tunnels a level has, if any
 		fits (lambda (board route)
 			(or (empty? doors) (some (# (find %0 (route-cells board route))) doors))))
 	(bind '(grid_step grid_here grid_there grid_inside grid_one grid_way grid_next grid_back grid_count grid_none grid_own_one grid_own grid_by_step) (board-grid (first plan) (first plan)))
 	;a row of magnets in one level and not the next, but in the last
 	(and (/= index (dec +board_levels)) (= (% (+ seed index) 2) 0) (setq plan (elem-set (cat plan) +plan_rows 0)))
-	(while (and (< goods +make_goods) (< tries +make_tries))
+	(while (and (< goods enough) (< tries +make_tries))
 		;the other tasks of the node have a turn between them
 		(task-slice)
-		(defq tried (board-try plan (rnd-hash seed (+ (* grade +board_levels) index) (++ tries)) start hole world) board (if tried (first tried)) doors (if tried (second tried)) solved (if (and board (board-open? board)) (board-solve board (board-start board)) '(:nil 0 0 0))
+		(defq tried (board-try plan (rnd-hash seed (+ (* grade +board_levels) index) (++ tries)) start hole world) board (if tried (first tried)) doors (if tried (second tried)) solved (if board (board-solve board (board-start board)) '(:nil 0 0 0))
 			route (elem-get solved +solved_route) against (elem-get solved +solved_against))
 		;a ball that goes against the arrows on the way looks to be a fault
 		(when (and route (= against 0)

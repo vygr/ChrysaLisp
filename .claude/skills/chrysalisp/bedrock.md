@@ -86,6 +86,8 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 
 *	**A quoted list is one list,** the same every time the code runs:
 	`(list)` for one to change.
+	And a name in it stays a name, a `+constant` too: `(find n '(+a +b))`
+	of a number finds nothing, and says nothing. `(list +a +b)`.
 	And `(apply list x)` is `x` itself, not a copy, a `push` to it is a
 	push to `x`: `(cat x)` is another.
 
