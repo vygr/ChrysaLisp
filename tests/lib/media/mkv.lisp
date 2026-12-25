@@ -69,6 +69,18 @@
 (assert-eq "a packet of sound had by its time is the one there"
 	(progn (stream-seek mk_stream (elem-get (. mk_sound :find :offsets) 10) 0) (read-blk mk_stream (elem-get (. mk_sound :find :sizes) 10)))
 	(mkv-track-packet mk_reel mk_sound 10))
+;a recorder may not say how long a packet of sound is, its DefaultDuration
+;made a Void here: known by what the sound is, or of one that is not, all
+;of the film is read
+(defq mk_at (first (second (substr mk_data (cat (char 0x23) (char 0xe3) (char 0x83)))))
+	mk_void (cat (slice mk_data 0 (first mk_at)) (char 0xec) (char 0x86) (slice mk_data (+ (first mk_at) 2) -1))
+	mk_un (mkv-reel (string-stream mk_void)) mk_track (some (# (if (eql (. %0 :find :kind) "soun") %0)) (. mk_un :find :tracks)))
+(assert-list-eq "no length of a packet of AAC said, it is 1024 samples" (list (. mk_sound :find :frame_ns) 47 :t)
+	(list (. mk_track :find :frame_ns) (. mk_track :find :samples) (if (. mk_un :find :lazy) :t)))
+(assert-eq "and a packet of it is had by its time" (mkv-track-packet mk_reel mk_sound 10) (mkv-track-packet mk_un mk_track 10))
+(defq mk_un (mkv-reel (string-stream (cat (slice mk_void 0 (defq mk_id (first (first (first (substr mk_void "A_AAC")))))) "A_XYZ" (slice mk_void (+ mk_id 5) -1)))) mk_track (some (# (if (eql (. %0 :find :kind) "soun") %0)) (. mk_un :find :tracks)))
+(assert-list-eq "nor of a kind not known, the whole of it is read" '(:nil 48 25)
+	(list (. mk_un :find :lazy) (. mk_track :find :samples) (. mk_un :find :frames)))
 (assert-true "a frame's time by its number, 25 a second" (< (abs (- (mkv-frame-time mk_reel 10) 0.4)) 0.002))
 (defq mk_at (mkv-locate mk_reel (some (# (if (eql %0 mk_video) (!))) (. mk_reel :find :tracks)) 3))
 (assert-eq "a frame is found in its Cluster by its time, 40 ms a frame" 120

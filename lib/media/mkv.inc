@@ -40,7 +40,10 @@
 	:tops (list 0x1f43b675 0x1c53bb6b 0x1549a966 0x1654ae6b 0x114d9b74 0x1941a469 0x1043a770 0x1254c367)
 	;of each codec of Matroska's, the name of it an mp4 has
 	:codecs (list "V_MPEG4/ISO/AVC" "avc1" "V_MPEGH/ISO/HEVC" "hvc1" "A_AAC" "mp4a" "A_AC3" "ac-3"
-		"A_EAC3" "ec-3" "A_MPEG/L3" "mp3" "A_FLAC" "flac" "A_OPUS" "opus"))
+		"A_EAC3" "ec-3" "A_MPEG/L3" "mp3" "A_FLAC" "flac" "A_OPUS" "opus")
+	;how many samples a packet of each of these is, of one with no
+	;DefaultDuration, as a recorder may leave it out
+	:packets (list "mp4a" 1024 "ac-3" 1536 "ec-3" 1536 "mp3" 1152))
 
 (defun mkv-vint (s at)
 	; (mkv-vint str at) -> (value bytes marked)
@@ -135,6 +138,10 @@
 	;rate and channels, and if its id says SBR, of a core of half the rate
 	(and (eql (. track :find :codec) "mp4a") (not private) (. track :find :sample_rate)
 		(. track :insert :asc (mkv-asc (. track :find :matroska) (. track :find :sample_rate) (ifn (. track :find :channels) 2))))
+	;how long a packet of it is if that is not said, by what it is
+	(and (not (. track :find :frame_ns)) (defq rate (. track :find :sample_rate)) (> rate 0)
+		(defq packets (. +mkv :find :packets) i (find (. track :find :codec) packets))
+		(. track :insert :frame_ns (/ (* 1000000000 (if (and (eql (. track :find :codec) "mp3") (< rate 32000)) 576 (elem-get packets (inc i)))) rate)))
 	track)
 
 (defun mkv-laced (s at end lacing)
@@ -346,7 +353,7 @@
 	;
 	;Every Cluster read is the whole of a big film, and so a film whose
 	;Cues say where its keys are, and whose frames are each of one length,
-	;its Duration said, is read as it is played: the first Cluster now, the
+	;those of its sound too, its Duration said, is read as it is played: the first Cluster now, the
 	;reel :lazy, and a frame's Cluster found by its time when it is wanted,
 	;(mkv-locate). Of any other every Cluster is read now
 	(defq end (stream-seek stream 0 2) head (mkv-head stream 0) tracks (list) scale 1000000
@@ -385,6 +392,7 @@
 					(unless tried
 						(setq tried :t)
 						(and duration (defq picture (some (# (and (eql (. %0 :find :kind) "vide") (. %0 :find :frame_ns) %0)) tracks))
+							(notany (# (and (eql (. %0 :find :kind) "soun") (not (. %0 :find :frame_ns)))) tracks)
 							(or cues_place (and (defq seek (some (# (if (= (first %0) +mkv_cues) %0)) seeks))
 									(defq cues_el (mkv-head stream (+ seg (second seek)))) (= (first cues_el) +mkv_cues)
 									(setq cues_place (list (third cues_el) (+ (third cues_el) (second cues_el))))))
