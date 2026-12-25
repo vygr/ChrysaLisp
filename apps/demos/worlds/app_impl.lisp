@@ -37,7 +37,7 @@
 ;over. The same answer is the way the bot, ./bot.inc, takes when it plays.
 
 (enums +event +event_size
-	(enum name experience level run mode light prev music next))
+	(enum name experience level run mode light prev music next train))
 
 ;the timer is last, what is first in the list is what is read first
 (enums +select 0
@@ -188,6 +188,10 @@
 	;was, to be given back if the ball is lost while it is not the player's,
 	;and is it to be
 	help_from '() help_had +double_0 help_lost :nil
+	;is it the training rooms, ./rooms.inc, what the player had learnt before
+	;them, and where the ball is put back to in one, (:kept), the beginning
+	;of the lane it is in
+	training :nil learnt_own 0 room_from '()
 	;the cell the ball is on, and the one it rolled from, -1 none
 	on_cell -1 off_cell -1
 	;the level shown and the one under it, as the ball drops, +level
@@ -253,6 +257,8 @@
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
 		(. (ui-spinner *experience* (:value 0 :minimum 0 :maximum (dec (length *board_grades*)))) :connect +event_experience)
 		(. (ui-spinner *level* (:value 0 :minimum 0 :maximum (dec +board_levels))) :connect +event_level)
+		(ui-tool-bar *train* (:paper :paper_toolbar2)
+			(ui-buttons (+sym_layers) +event_train))
 		(ui-tool-bar *run* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_run))
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual)) :connect +event_mode)
@@ -266,6 +272,7 @@
 
 (def *experience* :tip_text "your experience, how big and hard it is")
 (def *level* :tip_text "the level of the stack, to go to any of them")
+(ui-tool-tips *train* '("training"))
 (ui-tool-tips *mode* '("it plays" "you play: W A S D, space or the ball, left click, H for help"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
@@ -318,7 +325,9 @@
 
 (defun config-save ()
 	;the stack and the level come to, the first of the next if it is cleared
-	;and the one under it if the ball is on its way there, and the try at it
+	;and the one under it if the ball is on its way there, and the try at it.
+	;Nothing of the training is kept, it is the player's own that is there
+	(unless training
 	(defq falling (= act +act_drop) begun (and level (not falling) (/= act +act_cleared)))
 	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 (if falling (inc index) index))
 		:at (if (and level (<= +act_look act +act_flipper)) (. (try-of level) :kept) '())
@@ -330,7 +339,7 @@
 	(scatter *config* :maze (if begun (board-mark (board-of level)) 0))
 	;one that is still to come is not the one on show
 	(if waited (scatter *config* :index index :maze resume_maze :at resume :begun (if begun_own 0 begun_world) :helped (ifn resume_helped '())))
-	(config-keep +config_file *config*))
+	(config-keep +config_file *config*)))
 
 (defun try-new (&optional helped)
 	; (try-new [helped])
@@ -338,8 +347,9 @@
 	(elem-set level +level_try (look-try (board-of level) (elem-get level +level_themes) helped begun_world))
 	(setq foe_trail (list))
 	;the black ball, where there is one
-	(when (defq at (foe-lair (board-of level) grade))
-		(set (try-of level) :foe (Foe (try-of level) (first at) (second at) grade (foe-super? (board-of level) grade)))))
+	(defq of_grade (if training (room-foe-grade index) grade))
+	(when (defq at (foe-lair (board-of level) of_grade))
+		(set (try-of level) :foe (Foe (try-of level) (first at) (second at) of_grade (and (not training) (foe-super? (board-of level) of_grade))))))
 
 (defun way-known ()
 	; (way-known) -> :nil | route
@@ -355,8 +365,9 @@
 
 (defun themes-of (i)
 	; (themes-of i) -> (theme theme)
-	;the looks of a level of the stack, of its light world and its dark
-	(map (# (elem-get *themes* %0)) (board-looks name grade i (length *themes*))))
+	;the looks of a level of the stack, of its light world and its dark, that
+	;differ in all of the training
+	(map (# (elem-get *themes* %0)) (board-looks name (if training 1 grade) i (length *themes*))))
 
 (defun theme-now ()
 	; (theme-now) -> theme
@@ -398,10 +409,11 @@
 (defun try-again ()
 	; (try-again)
 	;the same level from its start, or if it was not the player who lost the
-	;ball, from where they asked for help, with what help they had
+	;ball, from where they asked for help, with what help they had. In a
+	;training room, from the beginning of the lane it was in
 	(try-new (get :helped (try-of level)))
-	(when (defq back (and help_lost (. (try-of level) :resume help_from)))
-		(setq help help_had)
+	(when (defq back (if help_lost (. (try-of level) :resume help_from) (. (try-of level) :resume room_from)))
+		(if help_lost (setq help help_had))
 		(powers-shown))
 	(setq help_lost :nil)
 	(try-begin (unless back (way-known)))
@@ -418,7 +430,9 @@
 	(defq same (= resume_maze (board-mark (board-of level))) resumed (. (try-of level) :resume (if same resume '())))
 	(powers-shown)
 	(puff-clear puffs)
-	(setq trail (list))
+	(setq trail (list) room_from '())
+	;each thing in a room is told of there, and what the room is
+	(if training (setq learnt 0 told (slice (elem-get *rooms* index) 0 2) told_for +double_0))
 	(if resume_helped (set (try-of level) :helped (if same resume_helped (list))) (setq help (help-more help)))
 	(setq resume '() resume_helped :nil)
 	(try-begin (unless resumed (way-known)))
@@ -447,7 +461,7 @@
 	(. ways :clear)
 	(setq asking :nil asked "")
 	;the last added is the first to go
-	(. jobs :add (map! (# (ask-level stack_num name grade (% (+ index (- +board_levels (!) 1)) +board_levels))) '() 0 +board_levels)))
+	(. jobs :add (map! (# (ask-level stack_num name (if training +room_grade grade) (% (+ index (- +board_levels (!) 1)) +board_levels))) '() 0 +board_levels)))
 
 (defun level-pick (to)
 	; (level-pick to)
@@ -473,13 +487,37 @@
 	(def *experience* :value grade)
 	(.-> *experience* :layout :dirty_all))
 
+(defun training-end ()
+	; (training-end)
+	;no more of it, what was learnt there learnt
+	(setq training :nil learnt (logior learnt learnt_own)))
+
 (defun stack-typed (typed)
 	; (stack-typed typed)
 	;the stack of a name that was typed: one that is another begins with no
 	;experience, the same one again from its first level as it was
+	(if training (training-end))
 	(if (nql (rnd-name-key typed) (rnd-name-key name)) (experience-set 0))
 	(setq help +double_0 index 0 by_hand (= mode +mode_manual))
 	(stack-set typed))
+
+(defun stack-kept ()
+	; (stack-kept)
+	;the player's own game, as it was kept: its stack, and the try at it
+	(setq index (. *config* :find :index))
+	(experience-set (max 0 (min (. *config* :find :grade) (get :maximum *experience*))))
+	(stack-set (. *config* :find :name) (if (/= (defq begun (. *config* :find :begun)) 0) begun))
+	(setq resume_maze (. *config* :find :maze) resume (. *config* :find :at) resume_helped (. *config* :find :helped)
+		by_hand (and (= mode +mode_manual) (. *config* :find :by_hand)) help (min +help_most (/ (n2d (. *config* :find :help)) +help_kept))))
+
+(defun training-flip ()
+	; (training-flip)
+	;to the training rooms, the player's own game kept as it is, or back to it
+	(cond
+		(training (training-end) (stack-kept))
+		(:t (config-save)
+			(setq training :t learnt_own learnt index 0 by_hand :nil help +double_0)
+			(stack-set "training"))))
 
 (defun stack-begin ()
 	; (stack-begin)
@@ -525,7 +563,7 @@
 	; (stack-won)
 	;the last level done: a player who did all of it has more experience,
 	;up to the most there is, and the next stack is of that
-	(setq grown (and by_hand (< grade (get :maximum *experience*))))
+	(setq grown (and by_hand (not training) (< grade (get :maximum *experience*))))
 	(if grown (experience-set (inc grade)))
 	(happened +hap_cleared)
 	(setq bursts 0 skipped :nil party (map (lambda (&ignore) (Particles (list +mesh_spark) +party_life)) *party_colours*))
@@ -631,13 +669,16 @@
 (defun stack-next ()
 	; (stack-next)
 	;the stack after one that is cleared: the same name in a bigger box, or
-	;with a number on it once there is none bigger, or for the bot
+	;with a number on it once there is none bigger, or for the bot. After the
+	;training it is the player's own again
 	(defq called name)
-	(unless grown
+	(unless (or grown training)
 		(defq words (split name " ") n (catch (str-to-num (last words)) :nil) n (and n (> n 0) (> (length words) 1) n))
 		(setq called (if n (join (push (most words) (str (inc n))) " ") (cat name " 2"))))
-	(setq index 0 by_hand (= mode +mode_manual))
-	(stack-set called))
+	(cond
+		(training (training-flip))
+		(:t (setq index 0 by_hand (= mode +mode_manual))
+			(stack-set called))))
 
 (defun tilt-wanted ()
 	; (tilt-wanted) -> (x z)
@@ -775,6 +816,7 @@
 			(setq lean_x (+ lean_x (* (- (/ x far) lean_x) k)) lean_z (+ lean_z (* (- (/ z far) lean_z) k))))
 		(defq said (. try :step +roll_dt x z) cell (. try :cell))
 		(if (/= cell on_cell) (setq off_cell (if (find +said_jumped said) -1 on_cell) on_cell cell))
+		(and training (= act +act_play) (< (second (room-lane cell)) 2) (nor (. try :aloft?) (. try :lip?)) (setq room_from (. try :kept)))
 		(and bot (list? (. bot :on said +roll_dt)) (setq bot :nil asked ""))
 		(if (nempty? said) (heard said))
 		(step-heard try said)
@@ -791,7 +833,8 @@
 		(setq asking :nil)
 		(cond
 			((/= act +act_play))
-			(lost (happened +hap_stuck) (act-set +act_again))
+			;what was used up is had again only from the start
+			(lost (setq room_from '()) (happened +hap_stuck) (act-set +act_again))
 			((and route (or helping (= mode +mode_auto)) (not bot))
 				;the way is from where the ball was as it was asked, and not over
 				;what ends a try
@@ -1362,7 +1405,7 @@
 (defun status-text (rate)
 	; (status-text rate) -> str
 	(defq w (str (first (board-of level))) flips (elem-get (board-of level) +board_flips))
-	(cat name " " w "x" w ", level " (str index) " of " (str (dec +board_levels))
+	(cat name (if training (cat ", " (first (elem-get *rooms* index)) ", room ") (cat " " w "x" w ", level ")) (str index) " of " (str (dec +board_levels))
 		(if (> flips 0) (cat ", " (str (elem-get (get :play (try-of level)) +play_flips)) " switches left") "")
 		", " (str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
 		(if (defq song (. music :title)) (cat ", " song) "")))
@@ -1387,14 +1430,11 @@
 		learnt (ifn (. *config* :find :known) 0)
 		music (Music select +select_music) music_on (. *config* :find :music)
 		light_at (/ (n2d (. *config* :find :light)) (const (n2d +light_steps)))
-		mode (. *config* :find :mode)
-		by_hand (and (= mode +mode_manual) (. *config* :find :by_hand)) index (. *config* :find :index))
+		mode (. *config* :find :mode))
 	(if (> (defq kept (. *config* :find :seen)) 0) (setq seen_want (max +seen_least (/ (n2d kept) +double_10))))
-	(experience-set (max 0 (min (. *config* :find :grade) (get :maximum *experience*))))
 	(detail-set)
 	(. *mode* :set_selected mode)
-	(stack-set (. *config* :find :name) (if (/= (defq begun (. *config* :find :begun)) 0) begun))
-	(setq resume_maze (. *config* :find :maze) resume (. *config* :find :at) resume_helped (. *config* :find :helped) help (min +help_most (/ (n2d (. *config* :find :help)) +help_kept)))
+	(stack-kept)
 	(if music_on (. music :start))
 	(music-show)
 	(run-show)
@@ -1431,6 +1471,7 @@
 						;turned up or back by hand: the stack of that name for it
 						(defq to (get :value *experience*))
 						(when (/= to grade)
+							(if training (training-end))
 							;back to the first game of all is a new player
 							(if (= to 0) (setq learnt 0))
 							(setq grade to help +double_0 index 0 by_hand (= mode +mode_manual))
@@ -1438,6 +1479,7 @@
 					((= id +event_level)
 						(if (/= (defq to (get :value *level*)) index) (level-pick to)))
 					((= id +event_run) (run-flip))
+					((= id +event_train) (training-flip))
 					((= id +event_mode) (mode-set (. *mode* :get_selected)))
 					((= id +event_light)
 						(setq light_dragged (pii-time) light_at (/ (n2d (get :value *light*)) (const (n2d (inc +light_steps))))))

@@ -54,7 +54,7 @@ a thing happens to you it says what it was.
 | the glass or `H`, held | be played for, a few seconds |
 | the wheel | see more of the level, or less |
 | `Z` | see as much of it as at first |
-| `Esc`, or the first button | hold it, for a close look at the ball, and play on. As all of a level is seen it is that which is held, and space goes from its one world to the other |
+| `Esc`, or the play button | hold it, for a close look at the ball, and play on. As all of a level is seen it is that which is held, and space goes from its one world to the other |
 
 The two buttons of who plays: it plays by itself, to be watched, or you do,
 as you do the first time.
@@ -82,6 +82,30 @@ for you, you have it back where it was as you asked, with the help you had then.
 
 Close it and it goes on another time from where the ball was, with the powers,
 the switches and the help you had.
+
+## Training
+
+The button of the toolbar with the sheets on it goes to the training, a stack
+of ten rooms made by hand, `apps/demos/worlds/rooms.inc`. Each is for one
+family of what there is in a level:
+
+*	two worlds; pits and speed; keys; slopes and ramps; wind, glue and
+	magnets;
+
+*	senders; crushers, lasers and furnaces; weight; counted switches; and the
+	black ball.
+
+A room is one way that winds from its start to its hole, a lane to a row, and
+each lane has one thing to learn in it. All of them are open: the spinner of
+the level goes to any. What a thing is, is said each time it is met in a room,
+not only the first time of all.
+
+A ball lost is put back to the beginning of the lane it was in, with what it
+had there. One with no way out left goes back to the start of the room, as
+what it has used up is only there again from that.
+
+No experience is had from it. Your own game is kept as you leave it, and the
+button again, or the last room done, goes back to it as it was.
 
 ## Two worlds
 

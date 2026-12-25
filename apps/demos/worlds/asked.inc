@@ -12,6 +12,7 @@
 
 (import "lib/task/jobs.inc")
 (import "./make.inc")
+(import "./rooms.inc")
 
 (enums +want 0
 	(enum level way))
@@ -71,9 +72,10 @@
 
 (defun asked-level (name grade index)
 	; (asked-level name grade index) -> str
-	;a level of a stack made, what there is of it in an answer: the same each
+	;a level of a stack made, or a training room, for a grade of +room_grade,
+	;what there is of it in an answer: the same each
 	;time, so a child may keep it
-	(bind '(board (route states stuck against) switched) (board-level name grade index))
+	(bind '(board (route states stuck against) switched) (if (= grade +room_grade) (room-made index) (board-level name grade index)))
 	(cat (ints-str (list index switched states stuck against (length route))) (ints-str route) (ints-str (board-ints board))))
 
 (defun asked-done (msg &optional level_of)
