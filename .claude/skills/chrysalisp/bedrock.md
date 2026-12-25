@@ -239,6 +239,10 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 		looked at. Give such a local a name no function has, or call it by
 		`(apply op (list a b))`. A file's short helper names are the ones
 		that do it, see the VP assembler's notes on a file's prefix.
+		A test on its own in `(and x ...)`, `(or x ...)` or a `cond` is
+		the head of a form too, `(condn (x) ...)`: a local `main` tested so
+		in a library is the `main` of the command that imports it, never
+		`:nil`, and the test always passes.
 
 	*	A key of `case` that starts with `+` is that value. A name in a
 		parameter list must not be a macro's. In a module a function calls

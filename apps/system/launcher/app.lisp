@@ -33,7 +33,7 @@
 			'Media (scatter (Emap) :collapsed :nil
 				:apps '("images" "films" "jukebox" "whiteboard" "voice" "motion"))
 			'Games (scatter (Emap) :collapsed :nil
-				:apps '("chess" "minefield" "slider" "pairs" "solitaire" "onslaught" "spectrum" "loom"))
+				:apps '("chess" "minefield" "slider" "pairs" "solitaire" "onslaught" "spectrum" "loom" "low_water"))
 			'Demos (scatter (Emap) :collapsed :nil
 				:apps '("boing" "freeball" "bubbles" "opcodes" "canvas" "raymarch" "surface" "flight" "space" "water" "drive" "trench" "armour" "fleet" "worlds"))
 			'Science (scatter (Emap) :collapsed :nil
