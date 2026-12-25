@@ -119,8 +119,11 @@
 	(defq kind (:x marks) u (:y marks) v (:z marks) id (:w marks)
 		n (normalize facing) d (normalize (- place eye))
 		cell (vec2 (fract u) (fract v)) which (vec2 (floor u) (floor v))
-		;how lit a window is by night, by which window of which building
-		lit (lattice2 (+ which (vec2 (* id 131.0) (* id 71.0))))
+		;how lit a window is by night, by which window of which building: its
+		;hash made whole first, as it comes to each pixel a little off in its
+		;last bits, and (lattice2) is of whole numbers only
+		who (floor (+ (* id 1024.0) 0.5))
+		lit (lattice2 (+ which (vec2 (mod who 289.0) (floor (/ who 289.0)))))
 		;how much the glass is a mirror: more seen flat
 		glance (- 1.0 (abs (dot d n))) mirror (+ 0.4 (* 0.5 (* glance glance)))
 		glass (mix dark_glass (sky-in d n place sun daylight above haze waves pixel far) mirror)
@@ -176,7 +179,7 @@
 			(setq lit_most 0.45 wall paint window (- 1.0 fr))
 			(if (< v 1.0) (setq lit_most 0.85))
 			(if (> kind 22.5)
-				(setq glass (mix (* wood (+ 0.9 (* 0.2 (lattice2 (vec2 (* (:x p) 3.0) (* (:y p) 30.0)))))) glass
+				(setq glass (mix (* wood (+ 0.9 (* 0.2 (noise2 (vec2 (* (:x p) 3.0) (* (:y p) 30.0)))))) glass
 						(* (span (:x p) 0.15 0.85 0.02) (span (:y p) 0.5 0.9 0.02))) wall paint_dark)))
 		((< kind 24.5) ;the dark of an opening
 			(setq wall (vec3 0.02 0.02 0.02) window 0.0))
