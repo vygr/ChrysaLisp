@@ -380,21 +380,58 @@
 	'(0 1 2 3 4))
 (assert-list-eq "a new player's first level is the box, both of its worlds" '(0 0) (board-looks "albert" 0 0 12))
 
-;the lamps of a level are on posts that are there in both its worlds, and
-;no two of them near
+;the arrows of a slope are over its floor, all of each, at its ends too,
+;where the floor comes up from nothing and is not flat: each corner and the
+;middle of every triangle of brass, above the floor there
+(defun ws-triangles (mesh skin)
+	; (ws-triangles mesh skin) -> ((a b c) ...)
+	;those of a mesh of a skin, their corners (x y z)
+	(filter (const identity) (map! (lambda ()
+			(defq at (* (!) 27))
+			(if (= (n2i (elem-get mesh (+ at 6))) skin)
+				(map (# (map! (const n2d) (list mesh) (+ at (* %0 9)) (+ at (* %0 9) 3))) '(0 1 2)))) '() 0 (/ (length mesh) 27))))
+(defun ws-floor-high (floor x z)
+	; (ws-floor-high floor x z) -> y
+	;how high the highest of some triangles is there, far down if none is
+	(reduce (lambda (high ((ax ay az) (bx by bz) (cx cy cz)))
+			(defq area (- (* (- bx ax) (- cz az)) (* (- cx ax) (- bz az))))
+			(when (/= area +double_0)
+				(defq v (/ (- (* (- x ax) (- cz az)) (* (- cx ax) (- z az))) area) w (/ (- (* (- bx ax) (- z az)) (* (- x ax) (- bz az))) area) y (+ ay (* v (- by ay)) (* w (- cy ay))))
+				(and (>= v +double_0) (>= w +double_0) (<= (+ v w) +double_1) (setq high (max high y))))
+			high) floor (const (n2d -1000))))
+(assert-list-eq "the arrows of a slope and a chute are over their floor" '(:t :t) (map (lambda (trick)
+		(defq mesh (shape-slopes (ws-lean trick (if (= trick +trick_slope) +go_south +go_east)) +side_light) floor (ws-triangles mesh +skin_floor) brass (ws-triangles mesh +skin_gold))
+		(and (nempty? brass) (every (lambda (corners)
+				(every (lambda ((x y z)) (> y (ws-floor-high floor x z)))
+					(cat corners (list (map (# (/ (+ %0 %1 %2) +double_3)) (first corners) (second corners) (third corners))))))
+			brass)))
+	(list +trick_slope +trick_chute)))
+
+;the lamps of each world of a level are on posts that are there in it, and
+;no two of them near; the two worlds have not the same ones, but where they
+;are the same themselves; and one world's are out before the other's are lit
 (import "apps/demos/worlds/look.inc")
-(assert-true "a lamp is on a post of both worlds, inside the box, away from the others" (every (lambda (made)
-		(defq board (first made) w (first board) walls (elem-get board +board_walls) lamps (map (# (map (const n2i) %0)) (look-lamps board)))
-		(and (< 0 (length lamps) 9)
-			(every (lambda ((x z))
-					(and (< 0 x w) (< 0 z w)
-						(every (lambda (world)
+(assert-true "a lamp is on a post of its world, inside the box, away from the others" (every (lambda (made)
+		(defq board (first made) w (first board) walls (elem-get board +board_walls))
+		(every (lambda (world)
+				(defq lamps (map (# (map (const n2i) %0)) (look-lamps board world)))
+				(and (< 0 (length lamps) 9)
+					(every (lambda ((x z))
+							(and (< 0 x w) (< 0 z w)
 								(or (wall-stops? walls (+ (* z w) x) +go_north world) (wall-stops? walls (+ (* z w) x) +go_west world)
-									(wall-stops? walls (+ (* (dec z) w) x -1) +go_south world) (wall-stops? walls (+ (* (dec z) w) x -1) +go_east world)))
-							(list +side_light +side_dark))
-						(= 1 (length (filter (lambda ((ox oz)) (< (+ (* (- x ox) (- x ox)) (* (- z oz) (- z oz))) 8)) lamps)))))
-				lamps)))
+									(wall-stops? walls (+ (* (dec z) w) x -1) +go_south world) (wall-stops? walls (+ (* (dec z) w) x -1) +go_east world))
+								(= 1 (length (filter (lambda ((ox oz)) (< (+ (* (- x ox) (- x ox)) (* (- z oz) (- z oz))) 8)) lamps)))))
+						lamps)))
+			(list +side_light +side_dark)))
 	(ws-stack 1)))
+(assert-true "each world has its own" (every (# (nql (str (look-lamps (first %0) +side_light)) (str (look-lamps (first %0) +side_dark)))) (ws-stack 1)))
+(defq ws_same (first (first (board-stack "albert" 0))))
+(assert-eq "but where the two are the same" (str (look-lamps ws_same +side_light)) (str (look-lamps ws_same +side_dark)))
+(defq ws_lamps (elem-set (elem-set (fill (list) (inc +level_lamps) :nil) +level_lamps '((:day) (:night))) +level_alike :nil))
+(assert-eq "by day the light world's" (str (list '(:day) +double_1)) (str (look-lamps-lit ws_lamps +double_0)))
+(assert-eq "by night the dark world's" (str (list '(:night) +double_1)) (str (look-lamps-lit ws_lamps +double_1)))
+(assert-eq "half way none" +double_0 (second (look-lamps-lit ws_lamps +double_1/2)))
+(assert-eq "and all along where they are the same" (str (list '(:day) +double_1)) (str (look-lamps-lit (elem-set ws_lamps +level_alike :t) +double_1/2)))
 
 ;a magnet lets go of no ball in its own world, however fast it came, and
 ;does nothing in the other

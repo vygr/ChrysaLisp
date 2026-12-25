@@ -236,7 +236,11 @@ found on paper is one a ball can go.
   round it, and a line of `*themes*`, with its feel, the colour of its lamps, what a chip off its walls
   is of, by day and by night, what a knock on them sounds like, and what a ball on its floor does, a row of `*floors*`.
   Every look adds the light of the lamps to that from all round,
-  `(lamps-at)`, and what shines takes a quarter of it.
+  `(lamps-at)`, and what shines takes a quarter of it. Each world of a level
+  has its own lamps, on posts that are there in it, `(look-lamps)`, and only
+  one world's are lit at a time: those of the one are out half way to the
+  other, and then its own come up, `(look-lamps-lit)`. Two worlds that are the
+  same have the same lamps.
   A level has two, one for each world, never the same but in a new player's
   first, dealt out so none comes again in a stack till all have been, `(board-looks)`: as one gives way to the
   other the floor is drawn by both shaders, the dark world's over the light's

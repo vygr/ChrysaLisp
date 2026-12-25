@@ -57,6 +57,10 @@
 	;a chute's arrows: half how wide, how far on the point is, how thick an
 	;arm is, and how far over the floor
 	+chute_arrow (n2d 0.24) +chute_point (n2d 0.14) +chute_arm (n2d 0.055) +chute_up (n2d 0.004)
+	;a slope's floor is twisted where it comes up, so it is of so many pieces
+	;each way, and an arm of an arrow on it of so many, all of them so near
+	;the true height that no arrow is under the floor
+	+slope_pieces 8 +slope_arm_pieces 4
 	;the grain across and along, and that of the floor of a cell with
 	;something on it, across but for a look that leaves such a one plain
 	+shape_across +double_0 +shape_along +double_1 +shape_used +double_1/4)
@@ -474,13 +478,18 @@
 									(defq lean (* (/ +slope_high (const (* +double_2 +slope_wall))) +double_1/2 (+ k0 k1)) k (recip (sqrt (+ +double_1 (* lean lean)))))
 									(bind '(a b c d) (map (lambda ((t over)) (put t over (+ up (slope-high (much t) over)) +double_1)) at))
 									(shape-quad a b c d (list (* lx lean k) k (* lz lean k)) (n2d skin) +shape_across)))
+							(times (* +slope_pieces +slope_pieces)
+								(defq size (const (recip (n2d +slope_pieces))) from (- (* (n2d (% (!) +slope_pieces)) size) +double_1/2) to (+ from size)
+									near (* wall (- (* (n2d (/ (!) +slope_pieces)) size +double_2) +double_1)) far (+ near (* wall size +double_2)))
+								(face +double_0 +skin_floor (list from near) (list to near) (list to far) (list from far)))
+							(defq arm (lambda (t0 from0 t1 from1)
+								(times +slope_arm_pieces
+									(defq size (const (recip (n2d +slope_arm_pieces))) k (* (n2d (!)) size)
+										ta (+ t0 (* (- t1 t0) k)) tb (+ ta (* (- t1 t0) size)) fa (+ from0 (* (- from1 from0) k)) fb (+ fa (* (- from1 from0) size)))
+									(face +chute_up +skin_gold (list ta fa) (list tb fb) (list tb (+ fb +chute_arm)) (list ta (+ fa +chute_arm))))))
 							(each (lambda (from)
-									(defq to (+ from +double_1/4))
-									(face +double_0 +skin_floor (list from (neg wall)) (list to (neg wall)) (list to wall) (list from wall)))
-								(const (doubles +double_-1/2 (neg +double_1/4) +double_0 +double_1/4)))
-							(each (lambda (from)
-									(face +chute_up +skin_gold (list (neg +chute_arrow) from) (list +double_0 (+ from +chute_point)) (list +double_0 (+ from +chute_point +chute_arm)) (list (neg +chute_arrow) (+ from +chute_arm)))
-									(face +chute_up +skin_gold (list +double_0 (+ from +chute_point)) (list +chute_arrow from) (list +chute_arrow (+ from +chute_arm)) (list +double_0 (+ from +chute_point +chute_arm))))
+									(arm (neg +chute_arrow) from +double_0 (+ from +chute_point))
+									(arm +double_0 (+ from +chute_point) +chute_arrow from))
 								(const (doubles (n2d -0.32) (n2d 0.05)))))
 						(shape-chute put (slope-runs w on cell world (logand (+ way 2) 3)) (slope-runs w on cell world way) lx lz))))
 			(elem-get board +board_items)))))

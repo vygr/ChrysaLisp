@@ -174,19 +174,20 @@
 					(elem-get *look_jumps* (% (dec (++ count)) (length *look_jumps*)))))))
 		items (list)))
 
-(defun look-lamps (board)
-	; (look-lamps board) -> ((x z) ...)
-	;where a level's lamps are, by its walls alone: on posts that are there
-	;in both its worlds, any of them, so many for how big it is, apart
+(defun look-lamps (board world)
+	; (look-lamps board world) -> ((x z) ...)
+	;where the lamps of a world of a level are, by its walls alone: on posts
+	;that are there in it, any of them, so many for how big it is, apart. Not
+	;those of its other world, but where the two are the same
 	(enum-bind +board board w h start hole walls)
-	(defq many (min +look_lamps (inc (/ (* w h) +look_lamp_cells))) posts (list) out (list) seed (rnd-hash (+ (* start 1000) hole) (length (elem-get board +board_items)) 3))
+	(defq many (min +look_lamps (inc (/ (* w h) +look_lamp_cells))) posts (list) out (list) seed (rnd-hash (+ (* start 1000) hole) (length (elem-get board +board_items)) (if (and (= world +side_dark) (not (board-alike? board))) 4 3)))
 	(each! (lambda ()
 			(defq cell (!) x (% cell w) z (/ cell w))
 			(when (and (> x 0) (> z 0))
 				;the four walls that meet at its corner
 				(defq by (logior (wall-at walls cell +go_north) (wall-at walls cell +go_west)
 					(wall-at walls (- cell w 1) +go_south) (wall-at walls (- cell w 1) +go_east)))
-				(if (= (logand by +side_both) +side_both) (push posts (list (>> (rnd-hash-next (rnd-hash seed cell 5)) 12) x z)))))
+				(if (bits? by world) (push posts (list (>> (rnd-hash-next (rnd-hash seed cell 5)) 12) x z)))))
 		'() 0 (* w h))
 	(each (lambda ((& x z))
 			(and (< (length out) many) (notany (lambda ((ox oz)) (< (+ (* (- x ox) (- x ox)) (* (- z oz) (- z oz))) +look_lamps_off)) out)
@@ -200,6 +201,15 @@
 	(bind '(from to) (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) (elem-get %0 +theme_lamp)))) (elem-get level +level_themes)))
 	(nums-add from (nums-scale (nums-sub to from) dark)))
 
+(defun look-lamps-lit (level dark)
+	; (look-lamps-lit level dark) -> (((x z) ...) much)
+	;the lamps of a level that are lit, so much of the dark world there, and
+	;how much, 0 to 1: those of the light world go down till half way to the
+	;dark one, and then its own come up. All of it where the two are the same
+	(bind '(in_light in_dark) (elem-get level +level_lamps))
+	(if (elem-get level +level_alike) (list in_light +double_1)
+		(list (if (< dark +double_1/2) in_light in_dark) (abs (- (* dark +double_2) +double_1)))))
+
 (defun look-chip (theme night)
 	; (look-chip theme night) -> ((name val) ...)
 	;what a chip off a theme's wall is of, by day or by night, ./chip.shader's
@@ -211,10 +221,11 @@
 	; (look-lit level down dark) -> ((name val) ...)
 	;the lamps of a level so far down, as its shaders are given them, one
 	;there is not so far off it lights nothing, brighter in the dark
-	(defq lamps (elem-get level +level_lamps) of (lambda (from axis)
+	(bind '(lamps much) (look-lamps-lit level dark))
+	(defq of (lambda (from axis)
 			(apply (const doubles) (map! (# (if (< (!) (length lamps)) (elem-get (elem-get lamps (!)) axis) +look_lamp_none)) '() from (+ from 4)))))
 	(list (list 'lamps_x (of 0 0)) (list 'lamps_z (of 0 1)) (list 'more_x (of 4 0)) (list 'more_z (of 4 1)) (list 'lamps_y (- +look_lamp_high down))
-		(list 'lamp_light (nums-scale (look-lamp level dark) (+ +look_lamp_day (* dark (- +look_lamp_night +look_lamp_day)))))))
+		(list 'lamp_light (nums-scale (look-lamp level dark) (* much (+ +look_lamp_day (* dark (- +look_lamp_night +look_lamp_day))))))))
 
 (defun look-theme (level dark)
 	; (look-theme level dark) -> theme
@@ -269,7 +280,7 @@
 		(map (lambda (theme)
 				(map (# (. (shader-strip-picture (canvas-load %0 (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)) (elem-get theme +theme_pictures)))
 			themes)
-		(look-lamps board) (board-roofs board)))
+		(map (# (look-lamps board %0)) (list +side_light +side_dark)) (board-roofs board)))
 
 (defun look-end (render level)
 	; (look-end render level)
@@ -406,7 +417,8 @@
 		;of a crusher or a laser, in the red of what ends a try
 		part (lambda (mesh m kind) (look-thing mesh m here +look_sign_machine (elem-get *look_colours* +trick_trap) kind bright)))
 	(there floor at)
-	(each (lambda ((x z)) (if (near? x z) (look-add +look_ball (look-model x (+ y +look_lamp_high) z +look_lamp) (cat (list (list 'cover cover) (list 'colour (look-lamp level dark))) lit_in) *look_lamp_files* '()))) lamps)
+	(bind '(lamps_on much) (look-lamps-lit level dark))
+	(each (lambda ((x z)) (if (near? x z) (look-add +look_ball (look-model x (+ y +look_lamp_high) z +look_lamp) (cat (list (list 'cover (* cover much)) (list 'colour (look-lamp level dark))) lit_in) *look_lamp_files* '()))) (if (seen much) lamps_on '()))
 	(look-cast floor at)
 	;the hole's foot, gone from one that is left for the next
 	(bind '(hx & hz) (roll-at w (elem-get board +board_hole)))
@@ -563,12 +575,13 @@
 
 (defun look-glows (level view_in cover dark)
 	; (look-glows level view_in cover dark) -> draws
-	;the glow about each lamp of a level
-	(defq draws (list) strong (* cover (+ +double_1/4 (* +double_1/2 dark))))
+	;the glow about each lamp of a level that is lit
+	(bind '(lamps much) (look-lamps-lit level dark))
+	(defq draws (list) strong (* cover much (+ +double_1/4 (* +double_1/2 dark))))
 	(each (lambda ((x z))
 			(look-add +look_puck (look-model x +look_lamp_high z +look_glow +look_flat)
 				(list (list 'colour (look-lamp level dark)) (list 'strong strong)) *look_glow_files* '() :none))
-		(if (> strong +double_0) (elem-get level +level_lamps) '()))
+		(if (> strong +double_0) lamps '()))
 	draws)
 
 (defun look-room (theme forward right up spread sun_room sun_light dark)
@@ -606,6 +619,6 @@
 		(if (> here +double_1/2) (look-cast +look_ball m)))
 	draws)
 
-(export-symbols '(look-slopes? look-chip look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces look-model look-add look-cast
+(export-symbols '(look-slopes? look-lamps-lit look-chip look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces look-model look-add look-cast
 	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* *look_flake_files* *look_spill_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
 (env-pop)
