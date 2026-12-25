@@ -44,6 +44,8 @@
 	;a furnace: how long a ball is in one till it melts, and one near that
 	;is out of it till it is cold, seconds
 	+heat_up (n2d 4.5) +heat_down (n2d 4)
+	;and how far a light one rolls in a long one, cells, whatever the floor
+	+heat_far (n2d 3.5)
 	;a slope: how high its floor is by the wall it leans from, down to none
 	;by the one across from it; how far those are from the middle of it; and
 	;how hard it pulls, of what a tilt does: it is to be leant against all
@@ -66,7 +68,7 @@
 	(bit ball light dark foe))
 ;how a ball of a weight goes, *weighs*
 (enums +weigh 0
-	(enum quick slope climb wind glue mass))
+	(enum quick slope climb wind glue mass heat))
 
 ;module
 (env-push)
@@ -75,13 +77,16 @@
 	;as it is and a heavy one: how quick it is to get going and to stop, of
 	;what one as it is does, its most speed the same; how hard a slope pulls
 	;it and a chute pulls back what climbs, of its own tilt; how hard a wind
-	;takes it and glue holds it; and its mass, for the black ball that shoves it
-	*weighs* (list (list (const (n2d 1.4)) (const (n2d 0.45)) (const (n2d 0.45)) (const (n2d 1.6)) (const (n2d 0.6)) (const (n2d 0.4)))
-		(list +double_1 +slope_pull +chute_climb +double_1 +double_1 +double_1)
-		(list (const (n2d 0.65)) (const (n2d 0.9)) (const (n2d 1.15)) +double_1/4 (const (n2d 1.1)) +double_4))
+	;takes it and glue holds it; its mass, for the black ball that shoves it;
+	;and how fast it gets hot, and cools
+	*weighs* (list (list (const (n2d 1.4)) (const (n2d 0.45)) (const (n2d 0.45)) (const (n2d 1.6)) (const (n2d 0.6)) (const (n2d 0.4)) (const (n2d 1.3)))
+		(list +double_1 +slope_pull +chute_climb +double_1 +double_1 +double_1 +double_1)
+		(list (const (n2d 0.65)) (const (n2d 0.9)) (const (n2d 1.15)) +double_1/4 (const (n2d 1.1)) +double_4 +double_1/2))
 	;how far along its passage, each way from its middle, a crusher has a
 	;ball as it shuts, and holds one off that comes to it shut
 	+crush_reach (n2d 0.38) +crush_off (n2d 0.44)
+	;how far shut one is that a heavy ball has stopped
+	+crush_braced (n2d 0.3)
 	;how near a beam of a laser the middle of the ball is as it touches it
 	+laser_touch (n2d 0.2)
 	;the way of the board each +go is, across and down
@@ -383,7 +388,7 @@
 				(cat (list +go_north +go_west) (if (= (% (inc cell) w) 0) (list +go_east) '()) (if (>= cell (* w (dec h))) (list +go_south) '()))))
 		'() 0 (* w h))
 	(. physics :ground :bounce bounce)
-	(def this :clock +double_0 :crushed -1 :dropped -1 :sent :nil :batted '(-1) :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
+	(def this :clock +double_0 :crushed -1 :braced -1 :dropped -1 :sent :nil :batted '(-1) :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
 		;the crushers and the lasers, things of the board
 		:timed (filter (# (item-is? %0 +trait_timed)) (elem-get board +board_items))
 		;each gate: its cell, its way, where it is, its bit of +play_open, and how
@@ -679,24 +684,36 @@
 
 	(defmethod :shut (cell)
 		; (. roll :shut cell) -> double
-		;how far shut the crusher on a cell is, 0 one that is asleep
-		(if (= cell (get :spared this)) +double_0 (crush-shut cell (get :clock this))))
+		;how far shut the crusher on a cell is, 0 one that is asleep, and no
+		;further than the ball that stopped it
+		(cond
+			((= cell (get :spared this)) +double_0)
+			((defq shut (crush-shut cell (get :clock this)))
+				(if (= cell (get :braced this)) (min shut +crush_braced) shut))))
 
 	(defmethod :crush (dt)
 		; (. roll :crush dt) -> :nil | said
 		;dt more seconds gone by for the crushers: a ball in one as it shuts
-		;is lost, and one that comes to it shut is held off
+		;is lost, but a heavy one that stops it, the once, and is as it was
+		;before it was heavy; and one that comes to it shut is held off
 		(defq cell (. this :cell) was (get :clock this) now (+ was dt))
 		(set this :clock now)
-		(when (and (/= cell (get :spared this)) (not (get :aloft this)) (eql (play-timed? (get :on this) cell (. this :world)) +trick_crusher)
+		;opened again, it is a crusher like any other
+		(and (/= (defq braced (get :braced this)) -1) (= (crush-shut braced now) +double_0) (set this :braced -1))
+		(when (and (/= cell (get :spared this)) (/= cell (get :braced this)) (not (get :aloft this)) (eql (play-timed? (get :on this) cell (. this :world)) +trick_crusher)
 				(> (crush-shut cell now) +double_1/2))
 			(defq place (get :place this) vel (get :vel this) i (if (= (elem-get (elem-get (get :on this) cell) +item_way) +go_north) 2 0)
 				mid (elem-get (roll-at (first (get :board this)) cell) i) off (- (elem-get place i) mid) side (if (< off +double_0) +double_-1 +double_1))
 			(cond
 				((< (abs off) +crush_reach)
 					(when (<= (crush-shut cell was) +double_1/2)
-						(set this :crushed cell)
-						+said_lost))
+						(cond
+							((> (. this :weight) 0)
+								(elem-set (get :play this) +play_weight 0)
+								(set this :braced cell)
+								+said_braced)
+							(:t (set this :crushed cell)
+								+said_lost))))
 				((< (abs off) +crush_off)
 					(elem-set place i (+ mid (* side +crush_off)))
 					(defq fast (* side (elem-get vel i)))
@@ -769,9 +786,14 @@
 
 	(defmethod :warm (dt)
 		; (. roll :warm dt) -> :nil | said
-		;dt seconds hotter in a furnace, or cooler out of one, lost if it melts
-		(defq hot (trick-at? +trick_furnace (get :on this) (. this :cell) (. this :world))
-			heat (if (and hot (not (get :aloft this))) (+ (get :heat this) (/ dt +heat_up)) (max +double_0 (- (get :heat this) (/ dt +heat_down)))))
+		;dt seconds hotter in a furnace, or cooler out of one, lost if it
+		;melts. What a long one is too much for gets hot as it rolls as well,
+		;so no floor is quick enough to get it through
+		(defq hot (trick-at? +trick_furnace (get :on this) (. this :cell) (. this :world)) rate (* dt (. this :weigh +weigh_heat))
+			by (/ rate +heat_up))
+		(and hot (not (play-fits? (get :play this) (elem-get (get :on this) (. this :cell))))
+			(setq by (max by (/ (* dt (vec-length (get :vel this))) +heat_far))))
+		(defq heat (if (and hot (not (get :aloft this))) (+ (get :heat this) by) (max +double_0 (- (get :heat this) (/ rate +heat_down)))))
 		(set this :heat heat)
 		(if (>= heat +double_1) +said_lost))
 

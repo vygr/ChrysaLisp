@@ -76,6 +76,28 @@
 	(. more :resume (. try :kept))
 	(list one (length (. try :spent)) (used more))))
 
+;a long furnace is no way for a light ball, a use of a weight or a balloon
+;before it is; and what a ball weighs is how soon it is hot, on any floor
+(defq ws_hot (lambda (long &rest pads) (ws-board 7 1 0 6 (cat pads (map! (# (board-item +trick_furnace %0 +side_both :nil long)) (list '(2 3 4 5)) 0 long)) 0)))
+(assert-list-eq "a light ball goes through a short furnace, a long one only as it is" '("EEEEEE" "-" "EEEEEE" "EEEEEE")
+	(map (const ws-steps) (list (ws_hot 3 (ws_weighs +trick_light 1 0)) (ws_hot 4 (ws_weighs +trick_light 1 0)) (ws_hot 4 (ws_weighs +trick_light 1 1)) (ws_hot 4))))
+(assert-eq "a use of a weight before a long furnace" :t (bot-play (ws_hot 4 (ws_weighs +trick_heavy 0 1)) (first *feels*) '(1 1 1 1 1 1)))
+(assert-list-eq "a light ball that goes on is melted in a long one on every floor, and in a short one on none" '(:t :t)
+	(map (lambda (long want)
+		(every (lambda (feel)
+			(defq board (ws_hot long) try (Roll board feel) bot (Bot board try '(1 1 1 1 1 1)) out :nil)
+			(elem-set (get :play try) +play_weight -1)
+			(until out (bind '(x z) (. bot :lean)) (setq out (. bot :on (. try :step +roll_dt x z) +roll_dt)))
+			(eql want (eql out :t))) *feels*)) '(3 4) '(:t :nil)))
+(assert-list-eq "a crusher is stopped by a heavy ball, that is then as it was, and crushes any other" '((:t :nil 0) (:nil :t 0) (:nil :t -1))
+	(map (lambda (weight)
+		(defq try (Roll (ws-board 5 1 0 4 (list (board-item +trick_crusher 2 +side_light +go_east)) 0) (first *feels*)) said (list))
+		(elem-set (get :play try) +play_weight weight)
+		;in its middle as it is open, and there as it shuts
+		(elem-set (get :place try) 0 (+ +double_2 +double_1/2))
+		(until (or (find +said_braced said) (find +said_lost said) (> (get :clock try) +double_4)) (setq said (. try :step +roll_dt +double_0 +double_0)))
+		(list (if (find +said_braced said) :t) (if (find +said_lost said) :t) (. try :weight))) '(1 0 -1)))
+
 ;a wall across the row, gone past by a jump, in one world or into the other
 (defq ws_across (list 2 +go_east +side_both))
 (assert-eq "a jump to another cell" "EEE"

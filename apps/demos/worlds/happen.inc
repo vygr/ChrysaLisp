@@ -52,11 +52,12 @@
 ;hot; a wall of jelly; and a house in a globe, that has the next note of a tune;
 ;and one of glass with neon in it; the evil ball, and what it does; a slope
 ;and a chute; and what makes the ball light taken, it light, and as it was,
-;a trapdoor gone through, and what a ball is too heavy for, or too light
+;a trapdoor gone through, and what a ball is too heavy for, or too light;
+;a crusher stopped, and a light ball melted in a long furnace
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
 		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt hot jelly carol neon
-		foe shove follow rid slope chute light float even door sinks floats))
+		foe shove follow rid slope chute light float even door sinks floats brace scorch))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -149,7 +150,9 @@
 	("YOURSELF AGAIN" "heavy and light undo each other" ((ping 0.3 1.2) (ping 0.25 1.0 0.1)))
 	("TRAPDOOR" "it bears nothing but a light ball" ((slide 0.6 1.6) (launch 0.4 0.6 0.05)))
 	("TOO HEAVY" "bridges, springs, pits and ramps want a lighter ball" ((step 0.5 0.6 0.0 0.42 0.4) (creak 0.3 0.6 0.0 0.0 0.4)))
-	("TOO LIGHT" "you have not the weight to get through a pipe" ((boing 0.4 1.9) (hollow 0.4 1.3 0.0 0.0 0.4)))))
+	("TOO LIGHT" "you have not the weight to get through a pipe" ((boing 0.4 1.9) (hollow 0.4 1.3 0.0 0.0 0.4)))
+	("BRACED" "your weight stopped the jaws, but only the once" ((clink 0.8 0.6) (barrier 0.6 0.7) (creak 0.3 0.6 0.05 0.0 0.4)))
+	("BURNT UP" "a long furnace is too much for a light ball" ((squelch 0.8 0.75) (launch 0.4 0.9) (sift 0.5 1.8 0.1 0.0 1.4)))))
 
 ;module
 (env-push)

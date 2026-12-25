@@ -749,7 +749,7 @@
 		'(3 4 5))
 	(some (lambda (long)
 			(when (defq from (make-one (nums-keep (slice grid_count 0 (length path)) (nums-mul (elem-get fits (- long 2)) (not-beside hot long)))))
-				(each! (# (make-item +trick_furnace %0 world)) (list path) from (+ from long))
+				(each! (# (make-item +trick_furnace %0 world :nil long)) (list path) from (+ from long))
 				:t))
 		'(5 4 3 2)))
 

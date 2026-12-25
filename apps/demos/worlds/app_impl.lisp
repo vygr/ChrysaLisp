@@ -559,6 +559,7 @@
 		(puffs-of +hap_broke +double_1)
 		;by the weight the player had put on, not a step of the bot's way
 		(and helping bot (not (get :pushed bot)) (setq bot :nil asked "")))
+	(if (find +said_braced said) (happened +hap_brace))
 	(if (find +said_opened said) (happened +hap_unlock))
 	(when (find +said_helped said)
 		(if (= mode +mode_manual) (setq help (help-more help)))
@@ -573,7 +574,7 @@
 					(fade-to (begun-look) +fade_drop)
 					(act-set +act_drop))))
 		((find +said_lost said)
-			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (+trick_laser +hap_burnt) (+trick_furnace +hap_melt) (+trick_trapdoor +hap_door) (:t +hap_gap)))
+			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (+trick_laser +hap_burnt) (+trick_furnace (if (play-fits? (. try :play) on) +hap_melt +hap_scorch)) (+trick_trapdoor +hap_door) (:t +hap_gap)))
 			(if (eql trick +trick_trapdoor) (set try :dropped (. try :cell)))
 			(if (eql trick +trick_crusher) (puffs-of +hap_crush +double_1))
 			;gone in motes of the beam's colour
@@ -691,8 +692,8 @@
 	(when (/= world was_world) (puff-clear puffs) (setq trail (list) foe_trail (list)))
 	(and (/= world was_world) (not (find +said_jumped said)) (not (elem-get level +level_alike)) (happened +hap_switch))
 	(and fast (not was_fast) (happened +hap_run))
-	;what it weighs is another, but as a wall or a trapdoor has had that
-	(and (/= weight was_weight) (or (/= weight 0) (nor (find +said_broke said) (trick-at? +trick_trapdoor (elem-get level +level_on) (. try :cell) world)))
+	;what it weighs is another, but as a wall, a crusher or a trapdoor has had that
+	(and (/= weight was_weight) (or (/= weight 0) (nor (find +said_broke said) (find +said_braced said) (trick-at? +trick_trapdoor (elem-get level +level_on) (. try :cell) world)))
 		(happened (case weight (1 +hap_weigh) (-1 +hap_float) (:t +hap_even))))
 	(and aloft (not was_aloft) (happened +hap_leap))
 	(and was_aloft (not aloft) (happened +hap_land))

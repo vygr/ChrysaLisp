@@ -179,11 +179,14 @@ that is heavy already is gone for nothing.
 | a pipe | yes | no |
 | a cracked wall | goes through it | no |
 | a trapdoor | falls through it | rolls over it |
+| a crusher | stops the jaws, the once | is crushed |
+| a furnace | gets hot slowly, and cools slowly | gets hot sooner, and cools sooner: one of four cells or more melts it, on any floor |
 
-A ball as it is does all of those but the last two. What it is too heavy or too
+A ball as it is does all of those but a cracked wall and a trapdoor, and is
+crushed as a light one is. What it is too heavy or too
 light for sends it back. It stays as it is till another pad or a use changes it,
 or till it is spent: a cracked wall takes the weight of the ball that goes
-through it, and a trapdoor the lightness of the one it bears.
+through it, a crusher that of the ball it shuts on, and a trapdoor the lightness of the one it bears.
 
 There are weights from experience 1, and balloons and trapdoors from 2.
 

@@ -30,7 +30,8 @@
 ; solver it is no more than floor, and a ball in it as it shuts is lost. So
 ; is a laser, two beams that come and go, and a ball that touches one. A furnace is
 ; floor as well, of a stretch of cells: it heats the ball, which melts if
-; it is too long in there, and cools once it is out. A slope is floor of a
+; it is too long in there, and cools once it is out. A long one, +item_uses its
+; cells, melts a light ball before its end. A slope is floor of a
 ; stretch of cells too, that leans to one side, and a chute leans the way it
 ; goes, up a step and then down all along it. Neither ends a try: what does is
 ; what a ball that is not leant against it rolls off into.
@@ -85,9 +86,10 @@
 	(enum flips open weight))
 ;what has come to be: a power or a switch taken, a jump, a leap begun, a weak
 ;wall gone through, a gate opened, a help earned, a thing that does nothing
-;for a ball of that weight; and the end of a try, in the hole or not
+;for a ball of that weight, the jaws of a crusher stopped by a heavy one; and
+;the end of a try, in the hole or not
 (enums +said 0
-	(enum took jumped leapt broke opened helped refused)
+	(enum took jumped leapt broke opened helped refused braced)
 	(group ended
 		(enum won lost)))
 ;what a trick is: it ends a try; it sends the ball elsewhere, and in a
@@ -103,6 +105,9 @@
 	(enum take traits))
 
 (defq +side_both (bit-mask +side_light +side_dark) +worlds 2 +ways +go_flip
+	;how many cells of furnace, one after another, are more than a light ball
+	;is to get through
+	+hot_long 4
 	;what of a wall is one that a ball breaks or a key opens
 	+side_opens (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c)
 	;how many gates a level may have, and how far up a wall's bits theirs are
@@ -355,11 +360,12 @@
 	; (item-weights item) -> (low high)
 	;the least and the most a ball weighs for a thing to do for it what it
 	;does: a heavy one goes over no gap, up no bridge and off no spring, a
-	;light one has not the run to get through a tunnel, and no other is borne
-	;by a trapdoor
+	;light one has not the run to get through a tunnel, and melts in a long
+	;furnace, and no other is borne by a trapdoor
 	(case (first item)
 		((+trick_gap +trick_bridge +trick_spring) '(-1 0))
 		(+trick_tunnel '(0 1))
+		(+trick_furnace (if (>= (elem-get item +item_uses) +hot_long) '(0 1) '(-1 1)))
 		(+trick_trapdoor '(-1 -1))
 		(:t '(-1 1))))
 

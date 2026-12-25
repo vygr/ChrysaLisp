@@ -94,11 +94,13 @@
 (defun solve-arrive (play way)
 	; (solve-arrive play way) -> :nil | num
 	;the state of the ball come to a cell, or to its world, :nil a try ended
-	(and swaps? (defq item (item-at on (first play) (second play))) (setq play (apply (const play-suited) (cat (list play) (item-weights item)))))
+	(and (defq item (item-at on (first play) (second play))) swaps? (setq play (apply (const play-suited) (cat (list play) (item-weights item)))))
+	(defq melts (and item (= (first item) +trick_furnace) (not (play-fits? play item))))
 	(defq said (play-come board on play had_once))
 	;by what should send it, but does not for what it weighs, is no way
-	;through, but a try that has none but that is not lost
-	(unless (or (eql said +said_lost) (and (eql said +said_refused) (not (bits? seek +seek_dodge))))
+	;through, nor is by what melts it if it stays, but a try that has none but
+	;that is not lost
+	(unless (or (eql said +said_lost) (and (or melts (eql said +said_refused)) (not (bits? seek +seek_dodge))))
 		(solve-state play (if (eql said +said_jumped) +go_flip way))))
 
 (defun solve-switched (play way)
@@ -236,6 +238,11 @@
 										(and (<= 0 from (dec cells)) (/= (elem-get adds (defq at (solve-at from dark up))) 0)
 											(elem-set adds at val)))
 									(list cell (cell-by w (elem-get item +item_way) cell))))
+							;no light ball goes into a long furnace, but by a use of a weight
+							((and (= trick +trick_furnace) (< weight (first (item-weights item))) (not (bits? seek +seek_dodge)))
+								(defq barred (if swaps? +flood_each 0))
+								(in_to cell dark (lambda (&ignore) barred))
+								(unless alone? (elem-set adds (solve-at cell (- 1 dark) +go_flip) barred)))
 							((item-is? item +trait_floor))
 							(:t (defq play (nums cell world 0 0 0 (dec most) 0 weight) to (if (solve-tame? cell world) (solve-arrive (cat play) +go_flip) +flood_each)
 									add (lambda (from dark &ignore) (if to (if (= to +flood_each) to (- to (* (solve-node from dark weight) unit) rest)) 0)))
