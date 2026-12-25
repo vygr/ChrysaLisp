@@ -34,10 +34,11 @@
 ;what glass at n at p shows, seen along d, from so far: above the
 ;horizon the sky, the haze low down, a little of the day's light, the
 ;flatter the more; below it the street it looks down on, painted, lit by
-;the day and the sky, into the haze as far as the eye and it are; the
-;light as the app has it, the phases of the ground's waves, city.inc's
-;(city-height), and how big a pixel is at a distance of 1
-(defun sky-in :vec3 (:vec3 d n p sun daylight above haze :vec4 waves :float pixel dist)
+;the day and the sky, and the street lamps by night, into the haze as far
+;as the eye and it are; the light as the app has it, the phases of the
+;ground's waves, city.inc's (city-height), how big a pixel is at a
+;distance of 1, and how much the lamps are on
+(defun sky-in :vec3 (:vec3 d n p sun daylight above haze :vec4 waves :float pixel dist lamps_on)
 	(defq r (- d (* (* 2.0 (dot d n)) n)) up (clamp (* (:y r) 2.5) 0.0 1.0)
 		down (clamp (* (+ (:y r) 0.02) -50.0) 0.0 1.0) shine (* (max (dot r sun) 0.0) (max (dot r sun) 0.0))
 		sky (+ (mix haze above up) (* daylight (* 0.3 (* shine shine)))) seen sky)
@@ -48,5 +49,7 @@
 		(setq t (/ (- (ground-y hit waves) (:y p)) (:y r)) hit (+ (:xz p) (* (:xz r) t)))
 		(defq grey (mix (vec3 (dot above (vec3 0.3 0.59 0.11))) above 0.4)
 			lit (+ (* daylight (* 0.9 (max (:y sun) 0.0))) (* grey 0.7) (vec3 0.04)))
+		(if (> lamps_on 0.0) (setq lit (+ lit (* lamps_on
+			(lamps (vec3 (:x hit) (ground-y hit waves) (:y hit)) (vec3 0.0 1.0 0.0) waves)))))
 		(setq seen (mix sky (mix (* (street hit (* pixel (+ dist t))) lit) haze (ease haze_near haze_far (+ dist t))) down)))
 	seen)

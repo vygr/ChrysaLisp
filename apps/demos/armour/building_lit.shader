@@ -126,7 +126,7 @@
 		lit (lattice2 (+ which (vec2 (mod who 289.0) (floor (/ who 289.0)))))
 		;how much the glass is a mirror: more seen flat
 		glance (- 1.0 (abs (dot d n))) mirror (+ 0.4 (* 0.5 (* glance glance)))
-		glass (mix dark_glass (sky-in d n place sun daylight above haze waves pixel far) mirror)
+		glass (mix dark_glass (sky-in d n place sun daylight above haze waves pixel far lamps_on) mirror)
 		colour roof wall panel window 0.0 lamp warm lit_most 0.0 ground_floor 0.0 glow 0.0 through 0.0)
 	;a pixel's foot in cells, by the cell's size near its kind's
 	(defq foot (vec2 (/ (* pixel far) 3.5) (/ (* pixel far) 3.5)))
