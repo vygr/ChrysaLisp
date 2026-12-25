@@ -1614,8 +1614,8 @@
 	;clears the training's history
 	(def (elem-get (. *main_toolbar* :children) (const (- +event_clear +event_start))) :tip_text (cond
 		((defq k (race-tab?))
-			(if (tab-live (elem-get race_tabs k)) "nothing, the race goes on" "close this ended race"))
-		("clear the training's history"))))
+			(if (tab-live (elem-get race_tabs k)) "still racing" "close race"))
+		("clear history"))))
 
 (defun status-show ()
 	;the run of the tab shown named at the window's foot, and the clear

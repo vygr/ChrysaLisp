@@ -199,7 +199,7 @@
 	(defq select (task-mboxes +select_size) *running* :t
 		refresh_interval (* 60 1000000)) ; 60 seconds
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(ui-tool-tips *ctrl_bar* '("refresh market data" ""))
+	(ui-tool-tips *ctrl_bar* '("refresh" ""))
 	(. *window* :open)
 	(render-sparkline *chart_canvas* :nil 0.0)
 	(trigger-fetch (elem-get select +select_worker) (elem-get select +select_trash))

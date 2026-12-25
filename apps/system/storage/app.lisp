@@ -118,16 +118,17 @@
 		(ui-canvas *canvas* +grid_w +height 1)
 		(ui-canvas *log* +log_w +height 1)))
 
-(ui-tool-tips *debug*
-	'("play, at the speed it was made" "stop, and stay here" "to the start" "an event back" "an event on"
-		"to the end, and follow what comes" "the store of this system, live"
-		"keep all the store of this system does, or the last few thousand" "trace the object shown"
-		"make this machine a member of the store of its mesh, now and each time it starts"
-		"this machine is taken away, a laptop: it holds all of its user's area"))
-(ui-tool-tips *tests* '("run the scene chosen" "open a recording, of storage -r or saved here"
-		"save what is recorded, to play again or send"))
-(ui-tool-tips *snapbar* '("a snapshot of the whole store, by the name written, or the time"
-		"put the store back as it was in the snapshot picked" "drop the snapshot picked"))
+;a recording is played at the speed it was made, stopped where it is, gone to
+;either end of, or an event back or on, and at its end it follows what comes.
+;Live is the store of this system, all it does kept, or the last few thousand
+;events, and the object shown traced. Then this machine made a member of the
+;store of its mesh, now and each time it starts, and one that is taken away,
+;a laptop, which holds all of its user's area
+(ui-tool-tips *debug* '("play" "stop" "start" "back" "forward" "end" "live" "keep all" "trace" "join store" "laptop"))
+;the scene chosen run, and a recording, of storage -r or saved here
+(ui-tool-tips *tests* '("run scene" "open" "save"))
+;of the whole store, by the name written, or the time; and the one picked
+(ui-tool-tips *snapbar* '("snapshot" "put back" "drop"))
 ;each scene's own first line, what it is for
 (ui-tool-tips *scene* (map (const second) *scene_list*))
 

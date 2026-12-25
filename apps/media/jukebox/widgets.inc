@@ -74,4 +74,4 @@
 
 (ui-tool-tips *controls* '("prev" "play" "pause" "stop" "next"))
 (ui-tool-tips *favourite* '("favourite" "open"))
-(ui-tool-tips *places* '("up a folder"))
+(ui-tool-tips *places* '("folder up"))

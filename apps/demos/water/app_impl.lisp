@@ -1278,7 +1278,7 @@
 	;while it swims, gone through it, while it is held
 	(defq button (first (. *swim* :children)))
 	(. button :set_text (num-to-utf8 (if swimming +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if swimming "hold the swim, Esc" "swim on, Esc"))
+	(def button :tip_text (if swimming "pause, Esc" "play, Esc"))
 	(.-> *window* :layout :dirty_all))
 
 (defun config-default ()

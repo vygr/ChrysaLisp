@@ -26,7 +26,7 @@
 						:style :lines :spacing :erase))))))
 
 (ui-tool-tips *stack_flow*
-	'("yet to do" "have done" "to be deleted"))
+	'("to do" "done" "deleted"))
 
 (ui-tool-tips *main_toolbar*
 	'("new todo"))

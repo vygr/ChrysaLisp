@@ -82,7 +82,7 @@
 
 (ui-tool-tips *buffer_toolbar*
 	'("previous" "next" "scratchpad" "close" "close all"
-		"save" "save all" "load selected" "load all depends" "new"))
+		"save" "save all" "load selected" "load depends" "new"))
 
 (ui-tool-tips *find_toolbar*
 	'("global search" "select region" "whole words"

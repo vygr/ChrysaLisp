@@ -264,7 +264,9 @@ Key points:
 *	Use `(const ...)` for compile-time values and reference other
 	widgets' properties directly, e.g. `(:paper (get :paper *other*))`.
 
-*	`ui-tool-tips` attaches a list of hover tips to a toolbar or stack.
+*	`ui-tool-tips` attaches a list of hover tips to a toolbar or stack. A
+	tip is a hint of one or two words, `"play, Esc"`, never a sentence: what
+	a button does in full is in the app's doc.
 
 *	The user's look is variants of the plain `:font :paper :ink :border
 	:shadow`, named, never copied: `(:font :font_small)` or `(:paper

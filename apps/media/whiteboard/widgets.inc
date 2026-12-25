@@ -94,7 +94,7 @@
 	'("thin" "medium" "thick"))
 
 (ui-tool-tips *tool_toolbar*
-	'("ruler" "protractor" "full protractor" "set square 30" "set square 45" "menu" "palette"))
+	'("ruler" "protractor" "full protractor" "square 30" "square 45" "menu" "palette"))
 
 (ui-tool-tips *selection_toolbar*
 	'("group" "ungroup" "delete" "duplicate" "to front" "to back"

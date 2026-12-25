@@ -502,7 +502,7 @@
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
 		(ui-element *canvas* (make-canvas +small))))
 
-(ui-tool-tips *mode* '("autopilot" "it walks, you aim" "manual"))
+(ui-tool-tips *mode* '("autopilot" "you aim" "manual"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun argb (rgb)
@@ -2150,7 +2150,7 @@
 	;while it is held
 	(defq button (first (. *walk* :children)))
 	(. button :set_text (num-to-utf8 (if walking +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if walking "hold the walk, Esc" "walk on, Esc"))
+	(def button :tip_text (if walking "pause, Esc" "play, Esc"))
 	(.-> *window* :layout :dirty_all))
 
 (defun config-default ()

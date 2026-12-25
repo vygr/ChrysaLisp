@@ -311,7 +311,7 @@
 	(defq select (task-mboxes +select_size) *running* :t
 		tick_interval 1000000) ; 1 second normal tick
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(ui-tool-tips *time_bar* '("step back 1 day" "step back 1 hour" "jump to now" "step forward 1 hour" "step forward 1 day" "animate daylight"))
+	(ui-tool-tips *time_bar* '("day back" "hour back" "now" "hour on" "day on" "animate daylight"))
 	;what it shows first, so the window is the size for it
 	(update-ui)
 	(. *window* :open)

@@ -544,7 +544,7 @@
 
 (defun tooltips ()
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(ui-tool-tips *main_toolbar* '("dial / join" "hangup / leave"))
+	(ui-tool-tips *main_toolbar* '("join" "leave"))
 	(ui-tool-tips *attach_toolbar* '("attach")))
 
 ;;;; ── main ───────────────────────────────────────────────────────────────────

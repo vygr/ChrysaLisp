@@ -362,7 +362,7 @@
 	(setq select (task-mboxes +select_size))
 	(render-new)
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(ui-tool-tips *main_toolbar* '("play, Esc" "pause, Esc" "restart" "open a film"))
+	(ui-tool-tips *main_toolbar* '("play, Esc" "pause, Esc" "restart" "open"))
 	(ui-tool-tips *film_bar* (map (const to-lower) film_names))
 	(def *timeline* :tip_text "seek")
 	;the film it was showing, if it is there still, its seed, at the step

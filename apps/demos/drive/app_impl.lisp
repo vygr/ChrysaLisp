@@ -898,7 +898,7 @@
 	;while it is held: not the music's play and pause
 	(defq button (first (. *ride* :children)))
 	(. button :set_text (num-to-utf8 (if riding +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if riding "hold the ride, Esc" "ride on, Esc"))
+	(def button :tip_text (if riding "pause, Esc" "play, Esc"))
 	(bar-show))
 
 (defun circuit-set (name)

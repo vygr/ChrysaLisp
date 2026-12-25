@@ -527,7 +527,7 @@
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
 		(ui-element *canvas* (make-canvas +small))))
 
-(ui-tool-tips *mode* '("autopilot" "it flies, you shoot"))
+(ui-tool-tips *mode* '("autopilot" "you shoot"))
 (ui-tool-tips *level* '("easy" "normal" "hard"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
@@ -2575,7 +2575,7 @@
 	;circle while it is held
 	(defq button (first (. *fly* :children)))
 	(. button :set_text (num-to-utf8 (if flying +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if flying "hold the flight, Esc" "fly on, Esc"))
+	(def button :tip_text (if flying "pause, Esc" "play, Esc"))
 	(.-> *window* :layout :dirty_all))
 
 (defun place-start ()

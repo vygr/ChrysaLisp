@@ -270,10 +270,10 @@
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
 		(ui-element *canvas* (make-canvas +small))))
 
-(def *experience* :tip_text "your experience, how big and hard it is")
-(def *level* :tip_text "the level of the stack, to go to any of them")
+(def *experience* :tip_text "experience")
+(def *level* :tip_text "level")
 (ui-tool-tips *train* '("training"))
-(ui-tool-tips *mode* '("it plays" "you play: W A S D, space or the ball, left click, H for help"))
+(ui-tool-tips *mode* '("autopilot" "manual"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun eased (k)
@@ -1391,7 +1391,7 @@
 	;while it is held
 	(defq button (first (. *run* :children)))
 	(. button :set_text (num-to-utf8 (if running +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if running "hold it, Esc" "play on, Esc"))
+	(def button :tip_text (if running "pause, Esc" "play, Esc"))
 	(.-> *window* :layout :dirty_all))
 
 (defun run-flip ()

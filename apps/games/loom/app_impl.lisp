@@ -299,9 +299,9 @@
 		(ui-element *canvas* (make-canvas +small))))
 
 (ui-tool-tips *levels* '("level before" "level after"))
-(ui-tool-tips *wads* '("next WAD, or fetch Freedoom"))
-(ui-tool-tips *music* '("song before" "play the music" "song after"))
-(ui-tool-tips *time* '("pause the game, Esc" "step the game"))
+(ui-tool-tips *wads* '("next WAD"))
+(ui-tool-tips *music* '("prev" "play" "next"))
+(ui-tool-tips *time* '("pause, Esc" "step"))
 
 (defun picture-of (w h pixels)
 	; (picture-of w h pixels) -> canvas
@@ -796,7 +796,7 @@
 	;the pause button a play while paused, to go on
 	(defq button (first (. *time* :children)))
 	(. button :set_text (num-to-utf8 (if paused +sym_play +sym_pause)))
-	(def button :tip_text (if paused "play the game, Esc" "pause the game, Esc")))
+	(def button :tip_text (if paused "play, Esc" "pause, Esc")))
 
 (defun aim ()
 	; (aim) -> :nil | doubles
