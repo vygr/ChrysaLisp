@@ -966,19 +966,19 @@
 			(setq at (ball-fallen +drop_far)))
 		((and (= act +act_cleared) (= (. (try-of level) :cell) (elem-get (board-of level) +board_hole)))
 			(setq at (ball-fallen +ground_far)))
-		;into a gap, or gone where it is
-		;as high as the slope it is on
-		((defq slope (. (try-of level) :slope))
-			(elem-set at 1 (+ (second at) (second slope))))
-		((and (= act +act_again) (defq item (elem-get (elem-get level +level_on) (. (try-of level) :cell))) (= (first item) +trick_gap))
-			(setq at (ball-fallen +ground_far)))
-		((and (= act +act_again) (/= (get :crushed (try-of level)) -1))
-			(setq whole (- +double_1 (/ (- act_for +crack_from) +crack_gone))))
-		((melting?)
-			(elem-set at 1 (* +ball_radius (- +double_1 (min +double_1 (/ act_for +melt_long)))))
-			(setq whole (- +double_1 (/ (- act_for +melt_long) +double_1/2))))
-		((= act +act_again)
-			(setq whole (- +double_1 (* +double_2 act_for)))))
+		(:t (cond
+				;into a gap, or gone where it is
+				((/= act +act_again))
+				((and (defq item (elem-get (elem-get level +level_on) (. (try-of level) :cell))) (= (first item) +trick_gap))
+					(setq at (ball-fallen +ground_far)))
+				((/= (get :crushed (try-of level)) -1)
+					(setq whole (- +double_1 (/ (- act_for +crack_from) +crack_gone))))
+				((melting?)
+					(elem-set at 1 (* +ball_radius (- +double_1 (min +double_1 (/ act_for +melt_long)))))
+					(setq whole (- +double_1 (/ (- act_for +melt_long) +double_1/2))))
+				((setq whole (- +double_1 (* +double_2 act_for)))))
+			;as high as the slope it is on, as it goes too
+			(if (defq slope (. (try-of level) :slope)) (elem-set at 1 (+ (second at) (second slope))))))
 	(list at (max +double_0 (min +double_1 whole)) beam))
 
 (defun eye-on (at dt)
