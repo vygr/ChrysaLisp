@@ -256,6 +256,17 @@ In this order, each measured before the next:
 1.	**Do not do it.** The value read once and kept while what it is of is
 	the same; the table made once for a grid, not for each place of it;
 	the list every caller made for itself, kept in the one place.
+	And what is made to be thrown away: count how many of a thing are made
+	for one that is kept, and at which step it is known that one will not
+	do. Two boards in three of Worlds' levels had no way through, known only
+	once each was whole: asked as soon as the walls are up, with all that is
+	still to come taken to help, `(board-open?)`, more than half of those go
+	there, and never one that would have done. With a search that leaves
+	out what can be no better, a place come to with less than before, the
+	same levels in half the time, 2026-12-25. Two guesses before that, the
+	tables of the search and its steps for nothing, were wrong, and shown to
+	be by timing each. The levels of eight stacks were hashed before and
+	after every step.
 
 2.	**Do it in one call.** A loop of Lisp round a native, each call a
 	place, made one call over all of them: a vector op over the column, a

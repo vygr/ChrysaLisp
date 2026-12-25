@@ -21,6 +21,7 @@
 (import "./make.inc")
 (import "./happen.inc")
 (import "./trail.inc")
+(import "./foe.inc")
 
 ;a theme: its level's pixel shader and the pictures that reads, its room's
 ;pixel shader, its feel, a +feels, what is heard of a plain wall that is
@@ -76,6 +77,15 @@
 	*look_flake_files* (list (cat +look_dir "flake_vertex.shader") (cat +look_dir "flake.shader"))
 	*look_spill_files* (list +look_vertex (cat +look_dir "spill.shader"))
 	*look_trail_files* (list (cat +look_dir "trail_vertex.shader") (cat +look_dir "trail.shader"))
+	*look_foe_files* (list +look_vertex (cat +look_dir "foe.shader"))
+	;how long the black ball takes to be gone, seconds, how far it falls, and
+	;how far down it is out of sight in the floor
+	+look_foe_gone (n2d 0.6) +look_foe_falls (n2d 1.6) +look_foe_sinks +double_1/2
+	;what glows of the black ball, that of one world and that which may go to
+	;the other, and the colour of the light each leaves, by day and by night
+	*look_foe_glow* (doubles +double_1/2 (const (n2d 0.06)) +double_1) *look_super_glow* (doubles +double_1 (const (n2d 0.07)) (const (n2d 0.02)))
+	*look_foe_trail* (list (doubles +double_1/2 (const (n2d 0.14)) +double_1) (doubles (const (n2d 0.66)) (const (n2d 0.32)) +double_1))
+	*look_super_trail* (list (doubles +double_1 (const (n2d 0.13)) +double_1/20) (doubles +double_1 (const (n2d 0.24)) +double_1/10))
 	;the colour of the light a ball leaves, by day and by night
 	*look_trail* (list (doubles +double_0 +double_1/2 +double_1) (doubles +double_1/20 (const (n2d 0.9)) +double_1))
 	*look_beam_files* (list +look_vertex (cat +look_dir "beam.shader"))
@@ -512,14 +522,15 @@
 			(list (list 'colour colour) (list 'strong strong) (list 'seconds seconds)) *look_beam_files* '() :none))
 	draws)
 
-(defun look-trail (trail at dusk lens eye cover seconds)
-	; (look-trail trail at dusk lens eye cover seconds) -> draws
+(defun look-trail (trail at dusk lens eye cover seconds &optional colours)
+	; (look-trail trail at dusk lens eye cover seconds [colours]) -> draws
 	;the light a ball that is at a place has left, by day or, dusk :t, by
-	;night: its top over the rest of it
+	;night, of two colours, *look_trail* if not said: its top over the rest of it
+	(setd colours *look_trail*)
 	(defq pieces (trail-pieces trail at seconds))
 	(if (empty? pieces) '()
 		(map (# (list (list %0 pieces) (list (list 'lens lens) (list 'eye eye) (list 'down +double_0))
-				(list (list 'colour (elem-get *look_trail* (if dusk 1 0))) (list 'cover cover)) '() *look_trail_files* :none))
+				(list (list 'colour (elem-get colours (if dusk 1 0))) (list 'cover cover)) '() *look_trail_files* :none))
 			(list +look_trail +look_trail_top))))
 
 (defun look-glows (level view_in cover dark)
@@ -549,6 +560,19 @@
 		+look_faces *look_ways*))
 
 ;module
-(export-symbols '(look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
+(defun look-foe (foe view_in lit_in here seconds casts sun_lens sun_pic)
+	; (look-foe foe view_in lit_in here seconds casts sun_lens sun_pic) -> draws
+	;the black ball, ./foe.inc, here how much there is of its world, 0 to 1:
+	;down a hole if that had it, and drawn in to nothing by what else did, and
+	;as far into the floor as it has sunk
+	(defq draws (list) by (. foe :gone) k (if by (/ (get :gone_for foe) +look_foe_gone) +double_0) at (. foe :place) falls (eql by +trick_gap))
+	(when (and (< k +double_1) (> here (const (n2d 0.004))))
+		(defq m (look-model (first at) (- (+ (second at) (const (- +foe_radius +foe_body))) (if falls (* +look_foe_falls k k) (* +look_foe_sinks (- +double_1 (get :up foe))))) (third at) (* +foe_radius (if falls +double_1 (- +double_1 (* k k))))))
+		(look-add +look_ball m (cat (list (list 'cover here) (list 'looks (doubles (first (get :look foe)) +double_0 (second (get :look foe))))
+			(list 'ember (if (get :super foe) *look_super_glow* *look_foe_glow*)) (list 'angry (get :lit foe)) (list 'seconds seconds)) lit_in) *look_foe_files* (list sun_pic))
+		(if (> here +double_1/2) (look-cast +look_ball m)))
+	draws)
+
+(export-symbols '(look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
 	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* *look_flake_files* *look_spill_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
 (env-pop)

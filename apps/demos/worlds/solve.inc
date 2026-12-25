@@ -130,10 +130,17 @@
 
 (defun solve-to (next step)
 	; (solve-to next step)
-	;a step from this state to the next, come to first by it or not
-	(push froms state)
-	(push tos next)
-	(when (= (elem-get came next) -1)
+	;a step from this state to the next, come to first by it or not. One
+	;come to already with as many switches left or more, and all else the
+	;same, was as near to the hole by that, so it is not gone on from, but
+	;where those stuck are to be counted
+	(when (bits? seek +seek_all)
+		(push froms state)
+		(push tos next))
+	(when (and (= (elem-get came next) -1)
+			(or (bits? seek +seek_all)
+				(progn (defq left (% (/ next opens) most) but (+ (* (/ next (* most opens)) opens) (% next opens)))
+					(if (> left (elem-get lefts but)) (elem-set lefts but left)))))
 		(elem-set came next state)
 		(elem-set by next step)
 		(push order next)))
@@ -190,6 +197,8 @@
 		;come to from, and by which step, -1 not come to
 		all (reduce! (lambda (n &ignore) (* n held)) (list play) (* cells +solve_worlds +solve_ways most opens) +play_power +play_flips)
 		came (fill (cap all (nums)) all -1) by (fill (cap all (nums)) all -1)
+		;of each but for its switches, the most it was come to with
+		lefts (if (bits? seek +seek_all) '() (fill (cap (/ all most) (nums)) (/ all most) -1))
 		;the states in the order come to, each step from one to another, and
 		;those that end in the hole
 		order (nums) froms (nums) tos (nums) ends (nums) against 0
@@ -212,11 +221,13 @@
 					'() 0 +ways)
 				(unless (bits? seek +seek_alone)
 					(if (defq next (solve-flip play going)) (solve-to next +go_flip)))
-				;stopped, or a use wasted, no step of a way through
-				(if (/= going +go_flip) (solve-to (solve-state play +go_flip) -1))
-				(each! (lambda (left)
-						(if (> left 0) (solve-to (solve-state (solve-spend play (!)) going) -1)))
-					(list play) +play_power +play_flips))))
+				;stopped, or a use wasted, no step of a way through: with less to
+				;use the hole is never nearer, so only those stuck are found by it
+				(when (bits? seek +seek_all)
+					(if (/= going +go_flip) (solve-to (solve-state play +go_flip) -1))
+					(each! (lambda (left)
+							(if (> left 0) (solve-to (solve-state (solve-spend play (!)) going) -1)))
+						(list play) +play_power +play_flips)))))
 	(list (if (nempty? ends) (solve-route (first ends))) (length order)
 		(if (bits? seek +seek_all) (- (length order) (solve-back)) 0) against))
 

@@ -53,7 +53,8 @@
 ;and one of glass with neon in it
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
-		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt hot jelly carol neon))
+		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt hot jelly carol neon
+		foe shove follow rid))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -134,7 +135,11 @@
 	("HOT" "keep rolling, you cool off once you are out" ((launch 0.22 0.6)))
 	("" "" ((squelch 0.6 1.3) (boing 0.5 0.55) (boing 0.25 0.48 0.17)))
 	("" "" ((ping 0.5 1.5) (chime 0.16 1.4)))
-	("" "" ((zap 0.35 1.7) (ping 0.25 2.4 0.02)))))
+	("" "" ((zap 0.35 1.7) (ping 0.25 2.4 0.02)))
+	("THE BLACK BALL" "lead it over a pit; if its eyes are purple, change worlds" ((buzz 0.3 0.5 0.0 0.0 0.5)))
+	("" "" ((clink 0.8 0.7) (thud 0.6 1.4 0.0 0.0 0.15)))
+	("IT FOLLOWS" "up out of the floor, or if its eyes are red, between worlds" ((shimmer 0.4 0.5 0.0 0.0 0.9)))
+	("RID OF IT" "until you try again" ((launch 0.5 0.6) (chime 0.4 0.7 0.1)))))
 
 ;module
 (env-push)

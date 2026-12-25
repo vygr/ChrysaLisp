@@ -63,16 +63,23 @@
 	(cat (setf-> (str-alloc +ask_ints)
 			(+ask_want +want_way) (+ask_num num) (+ask_had (if had 1 0))) (ints-str play) (ints-str (board-ints board))))
 
-(defun asked-done (msg)
-	; (asked-done msg) -> answer
-	;what is asked for made, by a child
+(defun asked-level (name grade index)
+	; (asked-level name grade index) -> str
+	;a level of a stack made, what there is of it in an answer: the same each
+	;time, so a child may keep it
+	(bind '(board (route states stuck against) switched) (board-level name grade index))
+	(cat (ints-str (list index switched states stuck against (length route))) (ints-str route) (ints-str (board-ints board))))
+
+(defun asked-done (msg &optional level_of)
+	; (asked-done msg [level_of]) -> answer
+	;what is asked for made, by a child, a level by (level_of name grade
+	;index), (asked-level) if not said
 	(defq want (getf msg +ask_want))
 	(cat (setf-> (str-alloc +answer_ints)
 			(+job_reply_key (getf msg +job_key)) (+answer_want want) (+answer_num (getf msg +ask_num)))
 		(cond
 			((= want +want_level)
-				(bind '(board (route states stuck against) switched) (board-level (slice msg +ask_name -1) (getf msg +ask_grade) (getf msg +ask_index)))
-				(cat (ints-str (list (getf msg +ask_index) switched states stuck against (length route))) (ints-str route) (ints-str (board-ints board))))
+				((ifn level_of asked-level) (slice msg +ask_name -1) (getf msg +ask_grade) (getf msg +ask_index)))
 			(:t (defq ints (str-ints msg +ask_ints) play (slice ints 0 +play_size) board (ints-board ints +play_size)
 					had (= (getf msg +ask_had) 1) route (board-left board play had))
 				;none that needs no enemy dodged, so is there one that does
@@ -91,5 +98,5 @@
 	(list (/= 0 (first ints)) (if (> (length ints) 1) (rest ints))))
 
 ;module
-(export-symbols '(ask-level ask-solve asked-done answer-level answer-way))
+(export-symbols '(ask-level ask-solve asked-level asked-done answer-level answer-way))
 (env-pop)

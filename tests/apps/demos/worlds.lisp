@@ -74,6 +74,11 @@
 (assert-true "past the trap, it is not" (not (board-lost? (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) (nums 3 +side_light 0 0 0 0))))
 (assert-eq "the states with no way are counted" 0 (elem-get (board-solve ws_leap (board-start ws_leap) +seek_all) +solved_stuck))
 (assert-true "a use that can be wasted for good leaves some" (> (elem-get (board-solve ws_one (board-start ws_one) +seek_all) +solved_stuck) 0))
+;the shortest way, by the fewest states there are to look at, is that with all
+;of them found
+(assert-true "the short search has the way the long one has"
+	(every (# (eql (str (first (board-solve %0 (board-start %0)))) (str (first (board-solve %0 (board-start %0) +seek_all)))))
+		(cat (list ws_leap ws_one) (map (const first) (ws-stack 1)))))
 
 (each (const ws-stack-right) (list 0 1 2))
 (assert-list-eq "the first level of all is the same in both worlds, and no other is" (list :t :nil :nil :nil)
@@ -276,6 +281,10 @@
 (assert-eq "a name makes the one stack" (str (board-stack "First  Light")) (str (ws-stack 0)))
 (assert-true "and another name another" (nql (str (first (board-stack "worlds"))) (str (first (ws-stack 0)))))
 
+;a board not done: closed as it is, and not if what is yet to come may join
+;the two sides of its wall, but then not if they are of no one group
+(assert-list-eq "what may be joined yet is not taken for closed" (list :nil :t :nil)
+	(map (# (board-open? (ws-board 5 1 0 4 '() 0 ws_across) %0)) (list :nil (nums 0 0 0 0 0) (nums 0 0 0 1 1))))
 (assert-eq "what may have a way through, by its walls, is not one that has none, and one shut in both worlds is" (list :t :nil :t)
 	(map (const board-open?) (list (first (elem-get (ws-stack 1) 4)) (ws-board 5 1 0 4 '() 0 ws_across)
 		;but a jump goes by it, that is come upon by a switch

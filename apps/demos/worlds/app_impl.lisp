@@ -15,6 +15,7 @@
 (import "lib/consts/numbers.inc")
 (import "lib/consts/scodes.inc")
 (import "./look.inc")
+(import "./foe.inc")
 (import "./bot.inc")
 (import "./asked.inc")
 (import "./happen.inc")
@@ -31,16 +32,16 @@
 ;level, or the stack cleared. The levels are made by the children of a
 ;farm, ./asked.inc, all of a stack at once, the one to be played first, so
 ;the rest are there by the time they are come to. As one
-;is played a child is asked whether there is still a way through: once there is
-;none the try is over. The same answer is the way the bot, ./bot.inc,
-;takes when it plays.
+;is played a child of its own is asked whether there is still a way through,
+;so it never waits on a level being made: once there is none the try is
+;over. The same answer is the way the bot, ./bot.inc, takes when it plays.
 
 (enums +event +event_size
 	(enum name experience level run mode light prev music next))
 
 ;the timer is last, what is first in the list is what is read first
 (enums +select 0
-	(enum main tip task reply music music_song music_tick timer))
+	(enum main tip task reply way_task way_reply music music_song music_tick timer))
 
 ;what is going on
 (enums +act 0
@@ -136,6 +137,9 @@
 	+bar_at (n2d 0.2) +slot_big (n2d 0.085) +slot_up (n2d 0.03)
 	;how often the way through is asked for, at most, us
 	+ask_every 400000
+	;the patience to start with, us, with a child that makes a level, as an
+	;emulated node may take a minute and more over one, and one asked of play
+	+patience_level 240000000 +patience_way 30000000
 	;how long a help is, seconds, and the most there may be, kept as
 	;thousandths
 	+help_long (n2d 5) +help_most (n2d 15) +help_kept (n2d 1000)
@@ -197,9 +201,10 @@
 	begun_world +side_light begun_own :nil
 	;where round the light is, 0 to 1, and when a hand last moved it
 	light_at +double_0 light_dragged 0
-	;the farm of one, the number of the try it is asked about, the state last
-	;asked, when, and is an answer out
-	jobs :nil try_num 0 asked "" asked_at 0 asking :nil
+	;the farm that makes levels, that which is asked of the one played, the
+	;number of the try it is asked about, the state last asked, when, and is
+	;an answer out
+	jobs :nil ways :nil try_num 0 asked "" asked_at 0 asking :nil
 	;what is written on the view, and what it says, so it is drawn again only
 	;when that is another
 	over :nil sun_blank :nil over_says "" over_gen 0
@@ -216,6 +221,8 @@
 	puffs (puff-start +mesh_spark) puff_left +double_0
 	;the light the ball leaves where the walls glow, ./trail.inc's
 	trail (list)
+	;and that the black ball leaves, ./foe.inc's
+	foe_trail (list)
 	;how fast the water went, a step ago, east and south
 	was_wash (list +double_0 +double_0)
 	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_heavy :nil was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
@@ -314,7 +321,11 @@
 (defun try-new (&optional helped)
 	; (try-new [helped])
 	;a try at the level from its start, in the world it was dropped to in
-	(elem-set level +level_try (look-try (board-of level) (elem-get level +level_themes) helped begun_world)))
+	(elem-set level +level_try (look-try (board-of level) (elem-get level +level_themes) helped begun_world))
+	(setq foe_trail (list))
+	;the black ball, where there is one
+	(when (defq at (foe-lair (board-of level) grade))
+		(set (try-of level) :foe (Foe (try-of level) (first at) (second at) grade (foe-super? (board-of level) grade)))))
 
 (defun way-known ()
 	; (way-known) -> :nil | route
@@ -413,6 +424,7 @@
 	(level-show)
 	;what is left of a stack that is not wanted now is not made
 	(. jobs :clear)
+	(. ways :clear)
 	(setq asking :nil asked "")
 	;the last added is the first to go
 	(. jobs :add (map! (# (ask-level stack_num name grade (% (+ index (- +board_levels (!) 1)) +board_levels))) '() 0 +board_levels)))
@@ -425,7 +437,7 @@
 	(if (> to index) (setq by_hand :nil))
 	(setq index to help +double_0 begun_own :t waited :t resume '() resume_helped :nil)
 	(level-show)
-	(. jobs :order (# (if (and (= (getf %0 +ask_want) +want_level) (= (getf %0 +ask_index) index)) 0 1))))
+	(. jobs :order (# (if (= (getf %0 +ask_index) index) 0 1))))
 
 (defun level-come (msg)
 	; (level-come msg)
@@ -619,7 +631,7 @@
 		(defq play (. try :play) state (str play))
 		(when (nql state asked)
 			(setq asked state asked_at now asking :t)
-			(. jobs :add (list (ask-solve try_num (board-of level) play (. try :had?)))))))
+			(. ways :add (list (ask-solve try_num (board-of level) play (. try :had?)))))))
 
 (defun slosh-heard (try)
 	; (slosh-heard try)
@@ -644,12 +656,25 @@
 					(happen-heard (if (= trick +trick_crusher) +hap_slam +hap_beam) (side-of) (- +double_1 (/ far +slam_far))))))
 		(elem-get (board-of level) +board_items)))
 
+(defun foe-heard (try)
+	; (foe-heard try)
+	;what the black ball did, heard and said, and the light it leaves
+	(when (defq foe (get :foe try))
+		(each (lambda (what)
+				(defq hap (case what (wind +hap_foe) (shove +hap_shove) ((cross sink rise) +hap_follow) (:t +hap_rid)) at (. foe :place))
+				(happened hap)
+				(if (= hap +hap_follow) (setq foe_trail (list)))
+				(if (defq row (puff-hap hap)) (puff-burst puffs (first row) (second row) at (. foe :vel) +double_1 clock)))
+			(. foe :said))
+		(and (not (. foe :gone)) (= (. foe :world) (. try :world)) (look-spill? (theme-now))
+			(setq foe_trail (trail-on foe_trail (. foe :place) (- clock behind))))))
+
 (defun step-heard (try said)
 	; (step-heard try said)
 	;what is another way from a step ago, or was knocked on, heard and said
 	(defq world (. try :world) fast (> (. try :running +trick_speed) +double_0) heavy (> (. try :running +trick_heavy) +double_0) aloft (. try :aloft?))
 	;what flies is of the world it was thrown up in
-	(when (/= world was_world) (puff-clear puffs) (setq trail (list)))
+	(when (/= world was_world) (puff-clear puffs) (setq trail (list) foe_trail (list)))
 	(and (/= world was_world) (not (find +said_jumped said)) (not (elem-get level +level_alike)) (happened +hap_switch))
 	(and fast (not was_fast) (happened +hap_run))
 	(and heavy (not was_heavy) (happened +hap_weigh))
@@ -664,6 +689,7 @@
 	(if (. try :spared?) (happened-told +hap_spared))
 	(slosh-heard try)
 	(slams-heard try)
+	(foe-heard try)
 	(if (switches-left) (happened-told +hap_few))
 	(when (defq knock (. try :knocked))
 		(defq before happen_knocked what (happen-knock (first knock) (second knock) (side-of) (elem-get (theme-now) +theme_knock)))
@@ -740,12 +766,6 @@
 					(setq bot (Bot (board-of level) (try-of level) route (if helping +double_0 +bot_rough)))
 					(setq asked ""))))))
 
-(defun answer-come (msg)
-	; (answer-come msg)
-	;what a child was asked for
-	(when (. jobs :answered msg)
-		(if (= (getf msg +answer_want) +want_level) (level-come msg) (way-come msg))))
-
 (defun mode-set (to)
 	; (mode-set to)
 	;who plays from now on
@@ -757,8 +777,28 @@
 	;the look a level begins with over, at a press of anything
 	(and running (= act +act_look) (act-set +act_play)))
 
+(defun look-each ()
+	; (look-each) -> secs
+	;how long each world of a level is seen, all of it, by this player
+	(elem-get *look_each* (min grade (dec (length *look_each*)))))
+
+(defun look-whole ()
+	; (look-whole) -> secs
+	;how long all of a level is seen: its one world and then its other, if
+	;the two are not the same
+	(defq each_long (look-each))
+	(if (elem-get level +level_alike) each_long (+ each_long +look_fade each_long)))
+
+(defun look-held? ()
+	; (look-held?) -> :t | :nil
+	;is all of a level seen, and the play held as it is
+	(and level (not running) (= act +act_look) (< act_for (look-whole))))
+
 (defun switch-worlds ()
 	; (switch-worlds)
+	;the ball to the other world, or the look to it where all of a level is
+	;held to be looked at
+	(and (look-held?) (not (elem-get level +level_alike)) (fade-to (- +double_1 dark_to) +look_fade))
 	(look-over)
 	(and running (= act +act_play) (= mode +mode_manual) (not helping) (. (try-of level) :switch)))
 
@@ -792,18 +832,6 @@
 	;the light of the last burst there was, dying away
 	(nums-scale (elem-get *party_colours* (% (max 0 (dec bursts)) (length *party_colours*)))
 		(if (= act +act_cleared) (max +double_0 (- +double_1 (/ burst_for +party_glow))) +double_0)))
-
-(defun look-each ()
-	; (look-each) -> secs
-	;how long each world of a level is seen, all of it, by this player
-	(elem-get *look_each* (min grade (dec (length *look_each*)))))
-
-(defun look-whole ()
-	; (look-whole) -> secs
-	;how long all of a level is seen: its one world and then its other, if
-	;the two are not the same
-	(defq each_long (look-each))
-	(if (elem-get level +level_alike) each_long (+ each_long +look_fade each_long)))
 
 (defun stir-on (dt)
 	; (stir-on dt)
@@ -1159,13 +1187,17 @@
 		under_dark (begun-look) under_in (list (list 'phase +double_1) (list 'dark_from under_dark) (list 'dark_to under_dark) (list 'lit_up gone))
 		ball_in (list 'ball (cat at (doubles (if (> whole +double_1/2) +ball_radius +double_0))))
 		none_in (list 'ball (cat at (doubles +double_0)))
+		foe (get :foe (try-of level))
 		;all there is but the ball, from an eye
 		draw (lambda (view eye forward right up casts ball_in)
 			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye) ball_in (list 'seconds clock)) lit_all) under (> gone +double_1/2))
 			(cat (if next_level (look-draws next_level eye view_in (cat lit_in under_in) +double_1 under_dark +drop_far :nil clock (if under casts) sun_lens sun_pic) '())
-				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)))
+				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)
+				(if foe (look-foe foe view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (* (- +double_1 gone) (if (= (. foe :world) +side_dark) dark (- +double_1 dark))) clock (unless under casts) sun_lens sun_pic) '())))
 		;the light the ball leaves, after the ball, for it comes up over its back
 		left (# (look-trail trail at (> dark +double_1/2) %0 %1 (- +double_1 gone) clock))
+		foe_left (# (if (and foe (not (. foe :gone)) (nempty? foe_trail))
+			(look-trail foe_trail (. foe :place) (> dark +double_1/2) %0 %1 (- +double_1 gone) clock (if (get :super foe) *look_super_trail* *look_foe_trail*)) '()))
 		main (draw view eye forward right up casts ball_in)
 		ball (look-ball at +ball_radius (cat (list (list 'lens view)) place_in)
 			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole
@@ -1174,10 +1206,10 @@
 			(min +double_1 (. (try-of level) :heat)) jump_colour clock casts sun_lens sun_pic)
 		faces (if (> whole +double_0)
 			(look-faces at (lambda (view forward right up)
-				(cat (draw view at forward right up :nil none_in) (left view at)
+				(cat (draw view at forward right up :nil none_in) (left view at) (foe_left view at)
 					(look-room theme (in_room forward) (in_room right) (in_room up) +double_1 sun_room sun_light dark)))) '())
 		pixel (/ (* +double_2 +spread) (n2d (second size))) try (try-of level))
-	(sub-frames-frame render (cat main ball (left view eye)
+	(sub-frames-frame render (cat main ball (left view eye) (foe_left view eye)
 			(look-room theme (in_room forward) (in_room right) (in_room up) +spread sun_room sun_light dark)
 			(if (= act +act_cleared) (apply (const cat) (map (lambda (sparks colour)
 					(. sparks :draws clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'gravity +party_pull)
@@ -1235,6 +1267,8 @@
 				(setq clock (+ clock dt))
 				(light-on dt)
 				(unless waited (act-on dt) (level-ahead)))
+			;from the one world to the other goes on as the play is held
+			(unless running (setq phase (min +double_1 (+ phase (/ dt fade_long)))))
 			(when level
 				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
 				(bind '(& & east south) (get :wash try))
@@ -1262,6 +1296,14 @@
 	(def button :tip_text (if running "hold it, Esc" "play on, Esc"))
 	(.-> *window* :layout :dirty_all))
 
+(defun run-flip ()
+	; (run-flip)
+	;the play held, or on again: close in on the ball, or all of the level if
+	;that is what was seen
+	(setq running (not running) seen_held +seen_close)
+	(if (look-held?) (setq seen_held (whole-seen)))
+	(run-show))
+
 (defun status-text (rate)
 	; (status-text rate) -> str
 	(defq w (str (first (board-of level))) flips (elem-get (board-of level) +board_flips))
@@ -1281,10 +1323,11 @@
 	(setq sun_blank (sun-picture 1))
 	(.-> render (:mesh +mesh_box (bolt-verts) (first +bar_files)) (:mesh +mesh_over (sky-verts) (first *over_files*))
 		(:mesh +mesh_spark (particle-puff-mesh) +particle_vertex))
-	;a level each, on nodes of their own, and on a machine with but one no
-	;more than two, or the play would wait on them. What is asked of play is
-	;the next to go, before any level still to be made
-	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) (list +board_levels 2 1) :t)
+	;a level each, on nodes of their own, one to a node: two on one would
+	;both be late, and the first of them is waited for. What is asked of
+	;play has a child to itself, ./child.lisp
+	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) (list +board_levels 0 1) :t)
+		ways (Jobs (cat *app_root* "child.lisp") (elem-get select +select_way_task) (elem-get select +select_way_reply) '(1 1 0) :t)
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		learnt (. *config* :find :learnt)
 		music (Music select +select_music) music_on (. *config* :find :music)
@@ -1313,7 +1356,9 @@
 				(if (frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
-			((= idx +select_reply) (answer-come msg))
+			((= idx +select_reply) (if (. jobs :answered msg) (level-come msg)))
+			((= idx +select_way_task) (. ways :launched msg))
+			((= idx +select_way_reply) (if (. ways :answered msg) (way-come msg)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
 				(defq on_view (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)))
@@ -1337,7 +1382,7 @@
 							(stack-set name)))
 					((= id +event_level)
 						(if (/= (defq to (get :value *level*)) index) (level-pick to)))
-					((= id +event_run) (setq running (not running) seen_held +seen_close) (run-show))
+					((= id +event_run) (run-flip))
 					((= id +event_mode) (mode-set (. *mode* :get_selected)))
 					((= id +event_light)
 						(setq light_dragged (pii-time) light_at (/ (n2d (get :value *light*)) (const (n2d (inc +light_steps))))))
@@ -1399,11 +1444,13 @@
 					(if (. ladder :fit rate) (detail-set))
 					(if level (. *status* :set_text (status-text rate)))
 					(setq frames 0 since now)
-					(. jobs :refresh 30000000)))))
+					(. jobs :refresh +patience_level)
+					(. ways :refresh +patience_way)))))
 	(config-save)
 	(happen-end)
 	(. music :stop)
 	(. jobs :close)
+	(. ways :close)
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

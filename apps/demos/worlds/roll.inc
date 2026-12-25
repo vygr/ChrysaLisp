@@ -48,7 +48,7 @@
 	+roll_dt (/ +double_1 (n2d 120)))
 
 (bits +type 0
-	(bit ball light dark))
+	(bit ball light dark foe))
 
 ;module
 (env-push)
@@ -334,7 +334,9 @@
 		;the hardest knock since it was last asked, (:knocked), and is it in
 		;a wind, in glue, or held by a magnet
 		:knock :nil :blown :nil :glued :nil :held :nil
-		:ball (. physics :add :ball place (list :sphere +ball_radius) :type +type_ball :mask (roll-meets (ifn world (elem-get board +board_world))) :vel vel :bounce bounce :drag drag))
+		;the black ball, ./foe.inc's, if there is one here
+		:foe :nil
+		:ball (. physics :add :ball place (list :sphere +ball_radius) :type +type_ball :mask (+ +type_foe (roll-meets (ifn world (elem-get board +board_world)))) :vel vel :bounce bounce :drag drag))
 
 	(defmethod :place () (get :place this))
 	(defmethod :vel () (get :vel this))
@@ -374,6 +376,10 @@
 		;is what has become of its speed, from what it was, a knock
 		(defq vel (get :vel this) x (- (first vel) (first was)) z (- (third vel) (third was))
 			hard (/ (sqrt (+ (* x x) (* z z))) (get :top this)) last_one (get :knock this))
+		;the black ball against it is no wall
+		(when (and (> hard +roll_knock) (get :foe this) (. (get :foe this) :touches?))
+			(. (get :foe this) :shoved)
+			(setq hard +double_0))
 		(when (> hard +roll_knock)
 			(defq place (get :place this) wobble (get :wobble this) top (get :top this))
 			(set this :jolt (doubles (first place) (third place) (neg (/ x top)) (neg (/ z top))) :jolted (get :clock this))
@@ -486,7 +492,7 @@
 	(defmethod :meet ()
 		; (. roll :meet)
 		;the ball stopped by the walls of the world it is in, no others
-		(. (get :physics this) :mask (get :ball this) (roll-meets (. this :world))))
+		(. (get :physics this) :mask (get :ball this) (+ +type_foe (roll-meets (. this :world)))))
 
 	(defmethod :out (from to)
 		; (. roll :out from to) -> :nil | way
@@ -735,8 +741,13 @@
 		;in the air it goes on as it was
 		(. (. physics :mover) :set (get :ball this) :drag (if (get :aloft this) +double_0 (* (get :drag this) (+ +double_1 (* +roll_deep (max +double_0 (. this :deep)))))))
 		(if (get :aloft this) (. (. physics :mover) :set (get :ball this) :accel :nil) (. this :lean lean_x lean_z))
-		(defq was (cat (get :vel this)))
+		(defq was (cat (get :vel this)) foe (get :foe this))
+		(cond
+			((not foe))
+			((. foe :gone) (set foe :gone_for (+ (get :gone_for foe) dt)) (setq foe :nil))
+			((. foe :lean dt lean_x lean_z)))
 		(. physics :step dt)
+		(if foe (. foe :on dt))
 		(elem-set place 1 +ball_radius)
 		(elem-set (get :vel this) 1 +double_0)
 		(. this :hit was)
@@ -759,5 +770,5 @@
 
 ;module
 (export-classes '(Roll))
-(export-symbols '(crush-shut laser-lit timed-at timed-left roll-at roll-far roll-open roll-run roll-heap roll-share *roll_ways*))
+(export-symbols '(crush-shut laser-lit timed-at timed-left roll-at roll-far roll-open roll-run roll-heap roll-share roll-meets +roll_hold +roll_draw +roll_damp *roll_ways*))
 (env-pop)

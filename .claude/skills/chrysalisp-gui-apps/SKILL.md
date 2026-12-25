@@ -537,6 +537,16 @@ Key points:
 	tick of its own to send, and the player goes a few seconds after the
 	app does. Flight has it.
 
+*	**What is waited for has a child to itself.** A farm of long work,
+	levels made ahead of need, that is asked a short question too, is there
+	still a way through, keeps it waiting behind the long: one node, 17
+	seconds, however high in the queue, as no child is free. Two `(Jobs)`,
+	each with its own two mailboxes, as their keys are the same; the child
+	says by the job which band it is in, `(task-band)`, `:background` for what
+	is ahead of need. Pass a message to `(. jobs :answered msg)` before a field
+	of the app's own is read: a child that says it has gone sends no more
+	than a `+job_reply`. Worlds, 2026-12-25.
+
 *	**A world of chunks made by a farm, Water's and Drive's.** Each chunk
 	of its place and a seed alone, so any child makes it the same. The farm
 	is a herd on this machine, `(Jobs path task reply (list n) :t)`, its

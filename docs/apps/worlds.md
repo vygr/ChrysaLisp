@@ -6,7 +6,8 @@ levels. The hole is in both worlds, and the ball comes to the next level in
 the one it went down in. As it falls that level is seen, all of it, then all
 of its other world, and then the view goes back to the ball. Each
 world is seen for three seconds at experience 0, half a second less for each
-more, one second at 4; any key goes straight to the ball.
+more, one second at 4; any key goes straight to the ball, and `Esc` holds it there
+for as long a look as you like.
 
 For a new player, experience 0, the first level is a wooden box and no more.
 Any other may be the steel drawer of a tool chest, worn and gone to rust, a
@@ -52,7 +53,7 @@ a thing happens to you it says what it was.
 | the glass or `H`, held | be played for, a few seconds |
 | the wheel | see more of the level, or less |
 | `Z` | see as much of it as at first |
-| `Esc`, or the first button | hold it, for a close look at the ball, and play on |
+| `Esc`, or the first button | hold it, for a close look at the ball, and play on. As all of a level is seen it is that which is held, and space goes from its one world to the other |
 
 The two buttons of who plays: it plays by itself, to be watched, or you do,
 as you do the first time.
@@ -60,8 +61,8 @@ The name is the stack's, any name, and the same name is the same stack for
 everybody. The number by it is your experience, how big and how hard a stack
 is, 0 to 4: it goes up by one when you clear all ten by hand, and can be
 turned up or back; a new name typed begins at 0. Turned back to 0 you are a
-new player, and are told of each thing again. The next number is the level, 1 to
-10, to go to any of them; the experience goes up only if none was gone past by
+new player, and are told of each thing again. The next number is the level, 0 to
+9, to go to any of them; the experience goes up only if none was gone past by
 it. The slider is where the light is.
 
 A bar at the right of the view's top is how long speed yet runs, there while
@@ -143,6 +144,28 @@ two are the same.
 | a glass | five seconds more of help |
 | plus, minus | from the seventh level on the switches run out, and there are too few to begin with: all of them again, or one less |
 
+## The black ball
+
+From experience 3 there is another ball in most levels, black, as big as yours,
+and against you. It comes to you round the walls, draws back, its eyes wide,
+and goes at you, the way that has something deadly beyond you if there is one.
+Then it lets you be for a moment. The tilt of the box moves it too, though it
+leans against it.
+
+* One with purple eyes is of one world. Go to the other and it can't touch you,
+  though it keeps near in its own.
+
+* One with red eyes comes after you, once you have been in the other world for
+  seven seconds. One in four is of that kind at experience 3, and half at 4,
+  the same for a level each time.
+
+* It goes only where it can roll. With no way to you it comes as near as it
+  can, and if that lasts it sinks into the floor, and comes up again some
+  cells from you.
+
+* A pit, a trap, a crusher, a laser and the hole are the end of it, till you
+  try again. It keeps off them, but not as it goes at you.
+
 If there is no way left to the hole the level says so and starts again.
 
 The tenth level done is the stack cleared: sparks out of the hole and all
@@ -157,6 +180,7 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | `make.inc` | levels of a name and a grade |
 | `roll.inc` | the ball, on `lib/physics` |
 | `bot.inc` | what plays when no one does, with a player's controls and no more |
+| `foe.inc`, `foe.shader` | the black ball |
 | `asked.inc`, `child.lisp` | levels made and boards solved by children, all of a stack at once, so the play never waits |
 | `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
 | `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `lunar.shader`, `grass.shader`, `jungle.shader`, `jelly.shader`, `jelly_vertex.shader`, `globe.shader`, `flake.shader`, `flake_vertex.shader`, `grid.shader`, `neon.shader`, `spill.shader`, `bridge.shader`, `lamp.shader`, `glow.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day, the far north, the moon, the meadow, the jungle, the party cake, whose walls shake, the snow globe and what flies in it, the grid, its neon and the light that throws on the floor, and the bridges and the lamps in them all |
@@ -166,12 +190,17 @@ over the box, for seven seconds or till a key is pressed, then the next.
 
 The start, the hole and the first world of all ten levels come of the name
 before any is made, so they are made at once, by as many children, the one to
-be played first.
+be played first, in the background, so they give way to the play. What is asked
+of the play has a child to itself, or it would wait on a level being made. A
+level made is kept under `cache/worlds/`, sixteen megabytes of them, the least
+lately played let go of first, till the code that makes it is changed.
 
 A level is made by chance and kept only if the solver finds a way: a way
 through is laid, as long and over as much of the board as its grade asks, a
 maze grown round it, a second one within the same parts of it, the locks, the
-pads, and then cuts in each world till neither will do alone. Of the first few
+pads, and then cuts in each world till neither will do alone. Two in three have no way through, and most of those are known
+as soon as their walls are up, with all that is still to come taken to help,
+`(board-open?)`, so no more is laid on them. Of the first few
 that will do, the one that switches the most is taken, no longer a way than
 its grade allows, `+plan_way`. `*board_grades*` is a line of numbers for each grade.
 
@@ -180,7 +209,8 @@ the hole of the one before is over, in the world the player came down in, and
 there is a way through from either.
 
 The solver goes breadth first over the cell, the world, the powers and the
-switches left, and which way the ball runs if a pit is next. The same is asked
+switches left, and which way the ball runs if a pit is next; a cell come to
+with fewer switches left than it was before is not gone on from. The same is asked
 of it as you play, from where you are.
 
 The suite has the bot play the levels it makes with the real ball, so a way
