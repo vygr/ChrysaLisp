@@ -179,6 +179,8 @@ older Mac or Pi, and for what each gives you.
 
   * Nothing to install, `install.bat` fetches `SDL3.dll`.
 
+  * Cloned before 26 December 2026? If `tests` fails with "Expected: a file that is there", Git changed the line endings. Clone again, or, in the ChrysaLisp folder, `git pull`, then `git rm --cached -r -q .` and `git reset --hard`. This throws away any changes you have not committed.
+
   * **macOS Cross-Compile**: To build Windows executables on macOS: `brew install mingw-w64` then `make -f Makefile.mingw windows_all`.
 
 * **Raspberry Pi (Framebuffer mode)**:

@@ -1,0 +1,3 @@
+# every file is as it was committed, on every system: Git never changes the
+# line endings of one, whatever core.autocrlf says, as Git for Windows would
+* -text
