@@ -26,30 +26,32 @@
 ;a theme: its level's pixel shader and the pictures that reads, its room's
 ;pixel shader, its feel, a +feels, what is heard of a plain wall that is
 ;knocked on, a +hap, and of the ball on its floor, a +floor, and the colour
-;of its lamps, near white, hundredths; and its vertex shader, if it has one
+;of its lamps, near white, hundredths; what a chip off its wall is of, two
+;colours by day and two by night, hundredths, each a shade lighter than the
+;wall's, and how much of its light is its own; and its vertex shader, if it has one
 ;of its own, whose walls shake, or :nil; is there snow that
 ;flies; and do its walls light the floor by them
 (enums +theme 0
-	(enum lit pictures room feel knock floor lamp vertex flakes spill))
+	(enum lit pictures room feel knock floor lamp chip vertex flakes spill))
 (enums +themes 0
 	(enum wood steel gravel brick kitchen stone sand rain ice lunar grass jungle tank jelly globe grid))
 (defq *themes* (list
-	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood +floor_wood '(100 88 70))
-	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel '(92 97 100))
-	(list "apps/demos/worlds/gravel.shader" '("apps/demos/worlds/data/gravel.cpm" "apps/demos/worlds/data/leaves.cpm") "apps/demos/worlds/gravel_room.shader" +feels_gravel +hap_leaf +floor_gravel '(97 100 84))
-	(list "apps/demos/worlds/brick.shader" '("apps/demos/worlds/data/brick.cpm") "apps/demos/worlds/brick_room.shader" +feels_wood +hap_brick +floor_brick '(100 91 80))
-	(list "apps/demos/worlds/kitchen.shader" '("apps/demos/worlds/data/kitchen.cpm") "apps/demos/worlds/kitchen_room.shader" +feels_wood +hap_china +floor_tile '(100 98 92))
-	(list "apps/demos/worlds/stone.shader" '("apps/demos/worlds/data/flags.cpm" "apps/demos/worlds/data/granite.cpm") "apps/demos/worlds/stone_room.shader" +feels_wood +hap_granite +floor_flags '(92 100 91))
-	(list "apps/demos/worlds/sand.shader" '("apps/demos/worlds/data/sand.cpm") "apps/demos/worlds/sand_room.shader" +feels_gravel +hap_castle +floor_sand '(100 94 78))
-	(list "apps/demos/worlds/rain.shader" '("apps/demos/worlds/data/gravel.cpm") "apps/demos/worlds/rain_room.shader" +feels_wet +hap_coat +floor_rain '(90 96 100))
-	(list "apps/demos/worlds/ice.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/flags.cpm") "apps/demos/worlds/ice_room.shader" +feels_wet +hap_ice +floor_snow '(82 95 100))
-	(list "apps/demos/worlds/lunar.shader" '("apps/demos/worlds/data/granite.cpm") "apps/demos/worlds/lunar_room.shader" +feels_moon +hap_foil +floor_dust '(100 97 90))
-	(list "apps/demos/worlds/grass.shader" '() "apps/demos/worlds/grass_room.shader" +feels_gravel +hap_straw +floor_grass '(100 96 80))
-	(list "apps/demos/worlds/jungle.shader" '("apps/demos/worlds/data/leaves.cpm") "apps/demos/worlds/jungle_room.shader" +feels_wood +hap_cane +floor_litter '(90 100 86))
-	(list "apps/demos/worlds/tank.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/gravel.cpm") "apps/demos/worlds/tank_room.shader" +feels_water +hap_coral +floor_water '(84 100 100))
-	(list "apps/demos/worlds/jelly.shader" '() "apps/demos/worlds/jelly_room.shader" +feels_jelly +hap_jelly +floor_icing '(100 90 84) "apps/demos/worlds/jelly_vertex.shader")
-	(list "apps/demos/worlds/globe.shader" '() "apps/demos/worlds/globe_room.shader" +feels_wet +hap_carol +floor_snow '(100 84 58) :nil :t)
-	(list "apps/demos/worlds/grid.shader" '() "apps/demos/worlds/grid_room.shader" +feels_wood +hap_neon +floor_grid '(70 94 100) :nil :nil :t)))
+	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood +floor_wood '(100 88 70) '((40 18 9) (60 32 17) (50 54 66) (82 86 94) 0))
+	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel '(92 97 100) '((5 25 46) (14 36 58) (56 72 66) (74 90 84) 0))
+	(list "apps/demos/worlds/gravel.shader" '("apps/demos/worlds/data/gravel.cpm" "apps/demos/worlds/data/leaves.cpm") "apps/demos/worlds/gravel_room.shader" +feels_gravel +hap_leaf +floor_gravel '(97 100 84) '((22 42 11) (60 88 28) (12 42 42) (38 90 82) 0))
+	(list "apps/demos/worlds/brick.shader" '("apps/demos/worlds/data/brick.cpm") "apps/demos/worlds/brick_room.shader" +feels_wood +hap_brick +floor_brick '(100 91 80) '((52 18 12) (80 36 23) (24 15 32) (46 32 54) 0))
+	(list "apps/demos/worlds/kitchen.shader" '("apps/demos/worlds/data/kitchen.cpm") "apps/demos/worlds/kitchen_room.shader" +feels_wood +hap_china +floor_tile '(100 98 92) '((36 78 60) (50 88 72) (10 48 37) (18 60 48) 0))
+	(list "apps/demos/worlds/stone.shader" '("apps/demos/worlds/data/flags.cpm" "apps/demos/worlds/data/granite.cpm") "apps/demos/worlds/stone_room.shader" +feels_wood +hap_granite +floor_flags '(92 100 91) '((36 36 37) (74 74 72) (18 21 28) (48 53 61) 0))
+	(list "apps/demos/worlds/sand.shader" '("apps/demos/worlds/data/sand.cpm") "apps/demos/worlds/sand_room.shader" +feels_gravel +hap_castle +floor_sand '(100 94 78) '((78 62 41) (100 94 76) (22 26 40) (48 54 70) 0))
+	(list "apps/demos/worlds/rain.shader" '("apps/demos/worlds/data/gravel.cpm") "apps/demos/worlds/rain_room.shader" +feels_wet +hap_coat +floor_rain '(90 96 100) '((92 54 5) (100 82 14) (32 22 12) (56 45 19) 0))
+	(list "apps/demos/worlds/ice.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/flags.cpm") "apps/demos/worlds/ice_room.shader" +feels_wet +hap_ice +floor_snow '(82 95 100) '((26 58 76) (72 92 100) (12 32 48) (42 64 80) 12))
+	(list "apps/demos/worlds/lunar.shader" '("apps/demos/worlds/data/granite.cpm") "apps/demos/worlds/lunar_room.shader" +feels_moon +hap_foil +floor_dust '(100 97 90) '((82 50 14) (100 80 38) (38 31 30) (64 55 53) 0))
+	(list "apps/demos/worlds/grass.shader" '() "apps/demos/worlds/grass_room.shader" +feels_gravel +hap_straw +floor_grass '(100 96 80) '((62 42 14) (100 88 50) (18 18 24) (48 49 55) 0))
+	(list "apps/demos/worlds/jungle.shader" '("apps/demos/worlds/data/leaves.cpm") "apps/demos/worlds/jungle_room.shader" +feels_wood +hap_cane +floor_litter '(90 100 86) '((54 68 25) (92 82 38) (17 32 36) (32 50 55) 0))
+	(list "apps/demos/worlds/tank.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/gravel.cpm") "apps/demos/worlds/tank_room.shader" +feels_water +hap_coral +floor_water '(84 100 100) '((93 40 50) (100 84 68) (42 18 23) (48 40 33) 6))
+	(list "apps/demos/worlds/jelly.shader" '() "apps/demos/worlds/jelly_room.shader" +feels_jelly +hap_jelly +floor_icing '(100 90 84) '((100 16 22) (100 52 14) (36 100 20) (68 22 100) 25) "apps/demos/worlds/jelly_vertex.shader")
+	(list "apps/demos/worlds/globe.shader" '() "apps/demos/worlds/globe_room.shader" +feels_wet +hap_carol +floor_snow '(100 84 58) '((74 28 21) (92 84 68) (24 9 7) (32 28 22) 0) :nil :t)
+	(list "apps/demos/worlds/grid.shader" '() "apps/demos/worlds/grid_room.shader" +feels_wood +hap_neon +floor_grid '(70 94 100) '((6 62 100) (100 40 6) (10 85 100) (100 42 5) 85) :nil :nil :t)))
 
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of
@@ -189,6 +191,13 @@
 	;that of a level's lamps, its light world's look's and its dark one's
 	(bind '(from to) (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) (elem-get %0 +theme_lamp)))) (elem-get level +level_themes)))
 	(nums-add from (nums-scale (nums-sub to from) dark)))
+
+(defun look-chip (theme night)
+	; (look-chip theme night) -> ((name val) ...)
+	;what a chip off a theme's wall is of, by day or by night, ./chip.shader's
+	(bind '(day_deep day_pale night_deep night_pale own) (elem-get theme +theme_chip))
+	(defq colour (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) %0))))
+	(list (list 'deep (colour (if night night_deep day_deep))) (list 'pale (colour (if night night_pale day_pale))) (list 'own (/ (n2d own) +look_hundred))))
 
 (defun look-lit (level down dark)
 	; (look-lit level down dark) -> ((name val) ...)
@@ -573,6 +582,6 @@
 		(if (> here +double_1/2) (look-cast +look_ball m)))
 	draws)
 
-(export-symbols '(look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
+(export-symbols '(look-chip look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces +look_pictures look-model look-add look-cast
 	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* *look_flake_files* *look_spill_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
 (env-pop)

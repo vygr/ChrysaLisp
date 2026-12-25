@@ -1220,7 +1220,11 @@
 			(look-glows level (cat (list (list 'lens view)) place_in) (- +double_1 gone) dark)
 			(look-rays level (cat (list (list 'lens view)) place_in) (- +double_1 gone) dark clock)
 			(puff-draws puffs clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'wrap (const (doubles +double_0 +double_0 +double_0)))
-				(list 'pixel pixel) (list 'pixels +double_1) (list 'long +double_0)) (nums-add sky_light (nums-scale sun_light (const (n2d 0.6)))))
+				(list 'pixel pixel) (list 'pixels +double_1) (list 'long +double_0)) (nums-add sky_light (nums-scale sun_light (const (n2d 0.6))))
+				;a chip off a wall in the light that wall is in
+				(cat (look-chip (theme-now) (= (. try :world) +side_dark)) lit_all (look-lit level +double_0 dark)
+					(list (list 'sun_lens sun_lens) (list 'eye eye) (list 'right right) (list 'up up)))
+				(list sun_pic))
 			(if beam (look-beam (first beam) (second beam) (cat (list (list 'lens view)) place_in) jump_colour clock) '())
 			;how long speed yet runs, while it does
 			(if (<= (. try :running +trick_speed) +double_0) '()

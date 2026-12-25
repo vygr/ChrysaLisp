@@ -35,7 +35,8 @@ note of a tune, and what looks down into it is in the ball.
 The ball
 sounds as what it is rolling on, and as what it knocks against. It throws up
 dust on the moon, snow, sand, leaves and bubbles, and the water of a puddle,
-and strikes sparks from steel. It is slower
+and strikes sparks from steel, and a wall broken goes to pieces of its own
+colours, `chip.shader`. It is slower
 on gravel and on sand, and slides on snow and in the wet.
 
 This page gives the rest away. The game itself has no manual: the first time
@@ -224,8 +225,8 @@ found on paper is one a ball can go.
   how the ball rolls, as a wind does.
 
 * **A look**: a pixel shader that imports `theme.shader`, one for the room
-  round it, and a line of `*themes*`, with its feel, the colour of its lamps, what a knock on its walls
-  sounds like, and what a ball on its floor does, a row of `*floors*`.
+  round it, and a line of `*themes*`, with its feel, the colour of its lamps, what a chip off its walls
+  is of, by day and by night, what a knock on them sounds like, and what a ball on its floor does, a row of `*floors*`.
   Every look adds the light of the lamps to that from all round,
   `(lamps-at)`, and what shines takes a quarter of it.
   A level has two, one for each world, never the same but in a new player's

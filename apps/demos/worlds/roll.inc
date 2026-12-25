@@ -43,7 +43,7 @@
 	+laser_every (n2d 3.4) +laser_out (n2d 2.2)
 	;a furnace: how long a ball is in one till it melts, and one near that
 	;is out of it till it is cold, seconds
-	+heat_up (n2d 6) +heat_down (n2d 4)
+	+heat_up (n2d 4.5) +heat_down (n2d 4)
 	;the longest step, a second's part
 	+roll_dt (/ +double_1 (n2d 120)))
 

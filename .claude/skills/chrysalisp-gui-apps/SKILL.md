@@ -1032,6 +1032,13 @@ Key points:
 	time, each with its own eases, gaps and lead, and every late frame was a
 	click: where an app is doing that, the host is missing something.
 
+*	**A sound the user can't place is found by a log, not by a guess.** Each
+	`(sfx-play)` written to a file with its time, the app run from the user's
+	own save for 40 seconds: the clanking of Worlds' tank was no knock at
+	all but its slosh, once a second, a splash at a pitch of 0.45. A sound
+	slowed to half rings, and hits at once: one that is to be big and wet is
+	made so, not slowed.
+
 *	**A sound made by numbers that goes on is made of taps, never of noise.**
 	Filtered noise held as a loop, however it is coloured, is heard as wind
 	or running water, and more so as its pitch goes up with speed: Worlds'

@@ -124,7 +124,7 @@
 	("" "" ((block 0.6 1.6)))
 	("MAGNET" "it holds you here: go to the other world" ((pull 0.8 1.0)))
 	("" "" ((rock 0.45 1.5) (pat 0.5 0.8)))
-	("" "" ((splash 0.9 0.45) (splash 0.5 0.75 0.12) (squelch 0.3 0.6 0.05)))
+	("" "" ((slosh 0.35 1.0)))
 	("SPRING" "it flings you over the wall, and not back" ((boing 0.9 1.5) (sheet 0.25 2.4)))
 	("FLIPPER" "it bats you down the run, over any pit" ((block 0.8 1.7) (sheet 0.3 1.9 0.02) (launch 0.25 2.2 0.03)))
 	("CRUSHED" "go in just as it opens, or in the other world" ((smash 0.7 1.6) (clink 0.6 0.8 0.05) (clink 0.5 1.3 0.35) (clink 0.4 1.7 0.6)))
@@ -149,7 +149,7 @@
 		(ping "sonar/ping") (phase "energy/small_energy_3") (shimmer "energy/small_energy_5") (buzz "energy/shield_hit")
 		(zap "weapons/zap") (step "mechs/step_1") (ring "rolls/steel") (grit "rolls/gravel") (setts "rolls/brick") (tiles "rolls/tile") (tick "rolls/joint") (clink "knocks/china")
 		(slabs "rolls/flags") (rock "knocks/granite") (sift "rolls/sand") (pat "knocks/sand")
-		(damp "rolls/tarmac") (splash "rolls/splash") (rain "rolls/rain") (boing "knocks/rubber") (creak "rolls/snow") (chime "knocks/ice") (pull "knocks/magnet") (squelch "rolls/glue") (hollow "rolls/pipe") (water "rolls/water") (sonar "sonar/echo")
+		(damp "rolls/tarmac") (splash "rolls/splash") (rain "rolls/rain") (boing "knocks/rubber") (creak "rolls/snow") (chime "knocks/ice") (pull "knocks/magnet") (squelch "rolls/glue") (hollow "rolls/pipe") (water "rolls/water") (slosh "rolls/slosh") (sonar "sonar/echo")
 		(block "knocks/wood") (sheet "knocks/tin") (stone "knocks/brick") (leaves "knocks/leaves") (barrier "knocks/barrier")
 		(slide "doors/slide") (smash "doors/break") (cheer "crowds/cheer_2") (pop "explosions/small_1"))
 	happen_sounds :nil

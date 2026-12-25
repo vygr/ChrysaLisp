@@ -44,6 +44,11 @@
 	too: 150 bubbles in 4 seconds, each a small ring that rises as it dies,
 	over a low wash. It goes round with no seam.
 
+*	`slosh.wav`: that water as it breaks on the side and turns, made so too: a
+	short run up, a burst of spray and 95 drops that patter back, all of it
+	noise. Nothing in it rings: a splash slowed down, that was used for it,
+	was heard as something clanking.
+
 *	`pipe.wav`: the ball going through a tunnel under the floor, made so too:
 	small knocks that ring low and hollow, as a pipe does.
 

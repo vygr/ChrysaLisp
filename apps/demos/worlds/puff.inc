@@ -19,11 +19,12 @@
 ;the kinds there are; what each is drawn as, ./puff.shader's; and of each its
 ;colour, what it is drawn as, how long one lasts, seconds, how hard it is
 ;pulled down, cells a second a second, or up, how big one is, how fast it
-;goes out and up, how thick it is at its middle and how soft its edge
+;goes out and up, how thick it is at its middle and how soft its edge. A
+;chip is of the wall's colours, in its light, ./chip.shader, not of its own
 (enums +puff 0
 	(enum dust snow sand drop bubble leaf straw spark stone sprinkle))
 (enums +puff_as 0
-	(enum soft leaf straw chip bubble))
+	(enum soft leaf straw bubble chip))
 (enums +puffed 0
 	(enum colour as life pull big out up most soft))
 (defq *puffs* (map (lambda ((colour &rest nums)) (cat (list (apply (const doubles) (map (const n2d) colour))) (map (const n2d) nums))) '(
@@ -31,11 +32,11 @@
 	((1.0 1.0 1.0) 0 1.0 -2.6 0.065 0.5 1.1 0.9 0.45)
 	((1.1 0.95 0.68) 0 0.8 -4.5 0.05 0.6 1.3 0.9 0.4)
 	((0.9 0.98 1.0) 0 0.6 -7.0 0.035 0.9 1.9 0.9 0.3)
-	((0.85 1.0 1.0) 4 1.4 0.6 0.055 0.15 0.35 0.9 0.1)
+	((0.85 1.0 1.0) 3 1.4 0.6 0.055 0.15 0.35 0.9 0.1)
 	((0.5 0.78 0.14) 1 1.3 -1.8 0.1 0.6 1.3 1.0 0.1)
 	((1.1 0.88 0.36) 2 1.1 -2.4 0.085 0.6 1.3 1.0 0.1)
 	((1.0 0.8 0.3) 0 0.5 -5.0 0.035 2.0 1.6 1.0 0.35)
-	((0.85 0.64 0.48) 3 1.1 -7.0 0.1 1.7 2.4 1.0 0.1)
+	((1.0 1.0 1.0) 4 1.1 -7.0 0.1 1.7 2.4 1.0 0.1)
 	((1.1 0.4 0.75) 2 0.7 -6.0 0.05 0.9 1.8 1.0 0.1)))
 	;what the ball throws up behind it on each +floor, and how many for a
 	;cell of the way, :nil for none
@@ -55,7 +56,8 @@
 	+puff_back (n2d -0.25) +puff_low (n2d 0.03) +puff_round (n2d 0.14)
 	;how much of its speed a piece has that is thrown up by next to nothing
 	+puff_least (n2d 0.3)
-	*puff_files* (list +particle_vertex "apps/demos/worlds/puff.shader"))
+	*puff_files* (list +particle_vertex "apps/demos/worlds/puff.shader")
+	*chip_files* (list +particle_vertex "apps/demos/worlds/chip.shader"))
 
 (defun puff-start (mesh)
 	; (puff-start mesh) -> puffs
@@ -94,18 +96,22 @@
 	;what flies as a +hap is
 	(if (defq row (some (# (if (= (first %0) what) %0)) *puff_haps*)) (rest row)))
 
-(defun puff-draws (puffs seconds view light)
-	; (puff-draws puffs seconds view light) -> draws
+(defun puff-draws (puffs seconds view light chips pictures)
+	; (puff-draws puffs seconds view light chips pictures) -> draws
 	;all that fly: view what the vertex shader has of the eye, light the
-	;light there is on them
+	;light there is on them, chips what ./chip.shader has of the wall they
+	;are off and of its light, and its pictures
 	(reduce! (lambda (draws kind row)
 			(enum-bind +puffed row colour as life pull big out up most soft)
-			(cat draws (. kind :draws seconds (cat (list (list 'gravity (doubles +double_0 pull +double_0))) view)
-				;a spark is as bright in any light
-				(list (list 'colour colour) (list 'light (if (= (!) +puff_spark) (const (doubles +double_2 +double_2 +double_2)) light)) (list 'most most) (list 'soft soft) (list 'what as))
-				'() *puff_files* :none)))
+			(defq view (cat (list (list 'gravity (doubles +double_0 pull +double_0))) view))
+			(cat draws (if (= (!) +puff_stone)
+				(. kind :draws seconds view chips pictures *chip_files* :none)
+				(. kind :draws seconds view
+					;a spark is as bright in any light
+					(list (list 'colour colour) (list 'light (if (= (!) +puff_spark) (const (doubles +double_2 +double_2 +double_2)) light)) (list 'most most) (list 'soft soft) (list 'what as))
+					'() *puff_files* :none))))
 		(list puffs *puffs*) (list)))
 
 ;module
-(export-symbols '(puff-start puff-clear puff-burst puff-roll puff-hap puff-draws *puff_files*))
+(export-symbols '(puff-start puff-clear puff-burst puff-roll puff-hap puff-draws *puff_files* *chip_files*))
 (env-pop)

@@ -230,7 +230,7 @@
 		(unless lost (setq lost (find +said_lost (. try :step +roll_dt (n2d lean) +double_0)) most (max most (. try :heat)))))
 	(list (if lost :t) (. try :heat) most))
 (assert-true "a ball that hangs about in a furnace melts, no sooner than it should" (progn
-	(and (first (ws-heat ws_furnace 0 6.1)) (not (first (ws-heat ws_furnace 0 5.8))))))
+	(and (first (ws-heat ws_furnace 0 4.6)) (not (first (ws-heat ws_furnace 0 4.3))))))
 (assert-true "one that keeps rolling is hot, and cools once it is out" (progn
 	(bind '(lost heat most) (ws-heat ws_furnace 0.8 8))
 	(and (not lost) (= heat +double_0) (> most +double_1/10))))
@@ -552,8 +552,8 @@
 (assert-list-eq "they fly, and are gone" '(12 1 0) (progn
 	(defq ws_puffs (puff-start 8) at (doubles +double_1 +double_1/4 +double_1))
 	(puff-burst ws_puffs +puff_snow 12 at (doubles +double_1 +double_0 +double_0) +double_1 +double_0)
-	(list (. (elem-get ws_puffs +puff_snow) :count) (length (puff-draws ws_puffs +double_1/10 '() +double_1))
-		(length (puff-draws ws_puffs +double_9 '() +double_1)))))
+	(list (. (elem-get ws_puffs +puff_snow) :count) (length (puff-draws ws_puffs +double_1/10 '() +double_1 '() '()))
+		(length (puff-draws ws_puffs +double_9 '() +double_1 '() '())))))
 (assert-true "the ball rolled over the tiles, each of them heard or not" (progn
 	(happen-start)
 	(each (# (happen-roll +floor_tile +double_1/2 :nil +double_0 (doubles (n2d %0) +double_0 +double_0))) (list 0 1 2))
