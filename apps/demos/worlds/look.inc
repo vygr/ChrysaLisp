@@ -128,6 +128,8 @@
 	+look_lamp_high (n2d 0.63) +look_lamp (n2d 0.09) +look_glow (n2d 0.55)
 	+look_lamp_day (n2d 0.6) +look_lamp_night (n2d 3.2)
 	+look_lamp_none (n2d 1000)
+	;how much of a world there is to be for what is in it to be drawn
+	+look_seen (n2d 0.004)
 	;how far down a weak wall goes as it is broken
 	+look_hundred (n2d 100)
 	*look_unit* (list (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))
@@ -412,7 +414,7 @@
 				(look-add id (if (< dark +double_1) (look-nearer m eye) m) (cat (list (list 'cover cover) (list 'only_dark (if (< dark +double_1) +double_1 +double_0))) lit_in) dark_files dark_pics)))
 		near? (lambda (x z) (or (not near) (and (< (abs (- x (first near))) (third near)) (< (abs (- z (second near))) (third near)))))
 		near_cell? (lambda (cell) (near? (+ (n2d (% cell w)) +double_1/2) (+ (n2d (/ cell w)) +double_1/2)))
-		seen (# (> %0 (const (n2d 0.004)))) world_cover (# (if (= %0 +side_dark) in_dark (if (= %0 +side_light) in_light cover))))
+		seen (# (> %0 +look_seen)) world_cover (# (if (= %0 +side_dark) in_dark (if (= %0 +side_light) in_light cover))))
 	(defq of_things (cat (list (list 'seconds seconds)) lit_in)
 		;of a crusher or a laser, in the red of what ends a try
 		part (lambda (mesh m kind) (look-thing mesh m here +look_sign_machine (elem-get *look_colours* +trick_trap) kind bright)))
@@ -533,13 +535,21 @@
 			(and (look-spill? theme) (seen here)
 				(look-add id at (list (list 'cover here) (list 'dusk dusk) (list 'seconds seconds)) *look_spill_files* '() :none)))
 		(list light_spill dark_spill) themes (list in_light in_dark) (list +double_0 +double_1))
-	;the snow of a world that is in a globe, flying over all that
+	draws)
+
+(defun look-snow (level eye view_in lit_in cover dark down)
+	; (look-snow level eye view_in lit_in cover dark down) -> draws
+	;the snow of each world of a level that is in a globe, as (look-draws) has
+	;them. It is seen through, so it is to be drawn after all it may fly
+	;over: the level, the balls and the room
+	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water flakes)
+	(defq draws (list))
 	(each (lambda (theme here)
-			(when (and (look-flakes? theme) (seen here))
+			(when (and (look-flakes? theme) (> here +look_seen))
 				(bind '(east south & & up round) (get :flurry try))
 				(defq view_in (cat (list (list 'eye eye) (list 'flurry (doubles east south up round))) view_in))
-				(look-add flakes at (cat (list (list 'cover here)) lit_in) *look_flake_files* '() :none)))
-		themes (list in_light in_dark))
+				(look-add flakes (look-model +double_0 (neg down) +double_0) (cat (list (list 'cover here)) lit_in) *look_flake_files* '() :none)))
+		themes (list (* cover (- +double_1 dark)) (* cover dark)))
 	draws)
 
 (defun look-ball (at size view_in lit_in whole cracked melted heat colour seconds casts sun_lens sun_pic)
@@ -612,13 +622,13 @@
 	;down a hole if that had it, and drawn in to nothing by what else did, and
 	;as far into the floor as it has sunk
 	(defq draws (list) try (get :try foe) slope (slope-at (first (get :board try)) (get :on try) (. foe :place) (. foe :world)) by (. foe :gone) k (if by (/ (get :gone_for foe) +look_foe_gone) +double_0) at (. foe :place) falls (eql by +trick_gap))
-	(when (and (< k +double_1) (> here (const (n2d 0.004))))
+	(when (and (< k +double_1) (> here +look_seen))
 		(defq m (look-model (first at) (- (+ (second at) (const (- +foe_radius +foe_body)) (if slope (second slope) +double_0)) (if falls (* +look_foe_falls k k) (* +look_foe_sinks (- +double_1 (get :up foe))))) (third at) (* +foe_radius (if falls +double_1 (- +double_1 (* k k))))))
 		(look-add +look_ball m (cat (list (list 'cover here) (list 'looks (doubles (first (get :look foe)) +double_0 (second (get :look foe))))
 			(list 'ember (if (get :super foe) *look_super_glow* *look_foe_glow*)) (list 'angry (get :lit foe)) (list 'seconds seconds)) lit_in) *look_foe_files* (list sun_pic))
 		(if (> here +double_1/2) (look-cast +look_ball m)))
 	draws)
 
-(export-symbols '(look-slopes? look-lamps-lit look-chip look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-ball look-beam look-glows look-lamps look-lit look-room look-faces look-model look-add look-cast
+(export-symbols '(look-slopes? look-lamps-lit look-chip look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-snow look-ball look-beam look-glows look-lamps look-lit look-room look-faces look-model look-add look-cast
 	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* *look_flake_files* *look_spill_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
 (env-pop)
