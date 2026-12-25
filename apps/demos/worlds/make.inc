@@ -35,7 +35,7 @@
 ; whose shortest way goes over the most cells, and of those switches worlds
 ; the most, is the level, once walls are put across the ways that miss what is
 ; on that way, (make-forced), and what is still off it is taken away,
-; (make-pruned). The way is to be there with each pad working the once,
+; (make-pruned) (make-bare). The way is to be there with each pad working the once,
 ; (board-once?). The hole may be next to the start, and now and then is put
 ; there, but none will do whose way to it is short, (make-least), or goes
 ; over too little of the board, (route-cover). As two mazes laid over each
@@ -1444,6 +1444,24 @@
 		((not (with least bare)) (with least (elem-get board +board_items)))))
 	(if (and tight (= (elem-get (elem-get tight +made_solved) +solved_against) 0)) tight made))
 
+(defun make-bare (made fits may_stick)
+	; (make-bare made fits may_stick) -> :nil | made
+	;a level with less that is off its way through, :nil if there is none to
+	;be had: walls put across the ways round may have given it another way
+	;than the one it was pruned by. All that is off it goes, or if it is not
+	;as long a way then, as a magnet may be what shuts a shorter one, the
+	;first thing that can
+	(bind '(board solved &ignore) made)
+	(defq route (first solved) items (elem-get board +board_items) kept (elem-get (make-pruned board route) +board_items)
+		off (filter (# (not (find %0 kept))) items)
+		less (lambda (gone) (task-slice)
+			(defq one (elem-set (cat board) +board_items (filter (# (not (find %0 gone))) items)) next (board-solve one (board-start one)) way (first next))
+			(and way (= (length way) (length route)) (= (elem-get next +solved_against) 0) (fits one way) (other-too? one)
+				(or may_stick (= (elem-get (board-solve one (board-start one) +seek_all) +solved_stuck) 0))
+				(list one next (- (length way) (route-rolls way))))))
+	(and (nempty? off) (or (less off)
+		(some (# (less (filter (lambda (item) (or (eql item %0) (= (elem-get item +item_to) (second %0)) (= (elem-get %0 +item_to) (second item)))) off))) off))))
+
 (defun board-make (seed grade index start hole world)
 	; (board-make seed grade index start hole world) -> made
 	;a level of a stack, a +made, from that cell to that, begun in that
@@ -1492,6 +1510,9 @@
 					(setq out (list forced solved (- (length route) (route-rolls route))))))
 			(if may_stick '(:nil) '(:nil :t))))
 	(and out (> (elem-get plan +plan_flips) 0) (setq doors out_doors out (make-tight out way fits)))
+	(when (and out both)
+		(setq doors out_doors)
+		(while (and out (defq bare (make-bare out fits may_stick))) (setq out bare)))
 	(ifn (ifn out other) (throw "No level will do !" (list seed grade index))))
 
 (defun stack-plan (name grade)

@@ -666,7 +666,7 @@
 	(defmethod :drawn ()
 		; (. roll :drawn) -> (dx dz)
 		;which way a magnet draws the ball, and is it held: how far off the
-		;middle of its cell it is if it is, else a cell's length towards those
+		;middle of its cell it is if it is, else a cell's length at most towards those
 		;next to it with no wall between, 0 0 if none
 		(defq board (get :board this) w (first board) walls (elem-get board +board_walls) on (get :on this) place (get :place this)
 			cell (. this :cell) world (. this :world) x +double_0 z +double_0
@@ -678,7 +678,7 @@
 						(unless (wall-stops? walls cell way world)
 							(when (trick-at? +trick_magnet on (defq by (cell-by w way cell)) world)
 								(bind '(dx dz) (to by))
-								(setq x (+ x dx) z (+ z dz)))))
+								(setq x (+ x (max +double_-1 (min +double_1 dx))) z (+ z (max +double_-1 (min +double_1 dz)))))))
 					(list +go_north +go_east +go_south +go_west))
 				(list x z))))
 
@@ -827,8 +827,9 @@
 	(defmethod :taken ()
 		; (. roll :taken) -> (ax az)
 		;how hard the water the ball is in takes it along, 0 0 where there is
-		;none, only the ways its cell is open
-		(defq hard (elem-get (get :washes this) (if (= (. this :world) +side_dark) 1 0)))
+		;none, only the ways its cell is open: no harder on a heavy ball, for
+		;what a tilt does to it, than on any
+		(defq hard (* (. this :weigh +weigh_quick) (elem-get (get :washes this) (if (= (. this :world) +side_dark) 1 0))))
 		(cond
 			((= hard +double_0) (list +double_0 +double_0))
 			(:t (bind '(& & east south) (get :wash this))

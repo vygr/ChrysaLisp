@@ -831,6 +831,23 @@
 			(setq was state)
 			(if (board-lost? board play (. try :had?)) (push lost state))))
 	(if (eql out :t) lost out))
+(assert-list-eq "nor is one that a crusher makes light enough, or a pad gone round at a corner, or a leap from a stand" '(:nil :nil :nil :nil :t)
+	(progn
+		(defq crushed (ws-board 7 1 0 6 (list (board-item +trick_crusher 1 +side_both +go_east) (board-item +trick_bridge 3 +side_both :nil 0 4 +side_light)) 0 (list 3 +go_east +side_both))
+			;heavy taken at the turn, no bridge has it, but it may be gone round
+			turned (# (ws-board 5 2 0 9 (list (board-item +trick_heavy 1 +side_both) (board-item +trick_bridge 7 +side_both :nil 0 8 +side_light)) 0 (list 7 +go_east +side_both) (list 1 +go_east +side_both) (list 0 +go_south +side_both) (list 7 +go_north +side_both) (list 6 +go_west %0)))
+			leapt (ws-board 3 1 0 2 (list (board-item +trick_gap 1 +side_both)) 0))
+		(list (board-lost? crushed (nums 0 +side_light 0 0 0 0 0 1) :t)
+			(board-lost? (turned 0) (nums 0 +side_light 0 0 0 0 0 0) :t)
+			(board-lost? (turned 0) (nums 1 +side_light 0 0 0 0 0 0))
+			(board-lost? leapt (nums 0 +side_light 1 0 0 0 0 0) :t)
+			;but had already it is lost
+			(board-lost? (turned 0) (nums 1 +side_light 0 0 0 0 0 1) :t))))
+(assert-list-eq "between two walls none is gone by, and what holds it holds it" '(:t :t :nil :t)
+	(progn
+		(defq on_way (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) held (# (ws-board 5 1 0 4 (list (board-item +trick_magnet 2 +side_light)) 1)))
+		(list (board-lost? on_way (nums 1 +side_light 0 0 0 0 0 0)) (board-lost? (held) (nums 2 +side_light 0 0 0 0 0 0) :t)
+			(board-lost? (held) (nums 2 +side_light 0 0 0 1 0 0) :t) (board-lost? (held) (nums 0 +side_light 0 0 0 0 0 0) :t))))
 (defq ws_cracked (ws-board 5 1 0 4 (list (board-item +trick_heavy 1 +side_light :nil 1)) 0 (list 2 +go_east (bit-mask +side_both +side_weak)) (list 1 +go_west +side_dark)))
 (assert-list-eq "a wall broken and not yet gone through is no try lost" '() (ws-lost ws_cracked (first (board-solve ws_cracked (board-start ws_cracked)))))
 (assert-list-eq "nor is any state of a stack's ways through" '() (reduce (lambda (out made) (task-slice) (cat out (ws-lost (first made) (first (second made))))) (ws-stack 2) (list)))

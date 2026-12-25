@@ -21,7 +21,7 @@
 	+bot_near (n2d 0.09) +bot_hard (n2d 6) +bot_slow (n2d 4) +bot_patience (n2d 20)
 	;or stood still, slower than this, short of the cell it rolls to: it is
 	;off its way, a wall between, as when it slid too far
-	+bot_still +double_1/10 +bot_stuck +double_3
+	+bot_still (n2d 0.05) +bot_stuck +double_3
 	;how many times in a level it may ask for another way, (bot-play)
 	+bot_asks 3
 	;seconds on a cell that will do as the middle of it
@@ -31,8 +31,14 @@
 	;how far past the middle of a cell it steers to run on into the wall,
 	;and how far is come to it
 	+bot_into +double_1/2 +bot_touch (n2d 0.2)
-	;how long a crusher or a laser is to let it by yet for it to go in, seconds
-	+bot_through (n2d 1.5)
+	;how long a crusher or a laser is to let it by yet for it to go in,
+	;seconds, more than it takes to be so far past its middle, and never
+	;more than the most, as they are open for little longer
+	;how far off the middle of a crusher or a laser neither touches it
+	+bot_edge (n2d 0.4)
+	+bot_through (n2d 0.4) +bot_past +double_1/2 +bot_through_most +double_2
+	;how much of the fastest it may be stopped from it goes at
+	+bot_sure (n2d 0.85)
 	;and how hot it may be, of melted, to go into a furnace
 	+bot_warm (n2d 0.15))
 
@@ -66,16 +72,19 @@
 				(< (rnd-unit) rough))))
 		route))
 
-(defun bot-lean (try to fast way more)
-	; (bot-lean try to fast way more) -> (lean_x lean_z)
+(defun bot-lean (try to fast way more down)
+	; (bot-lean try to fast way more down) -> (lean_x lean_z)
 	;the tilt that takes the ball to a place, slower as it nears where it
 	;stops, so many cells more past there, or as fast as it goes along a way,
 	;held to the middle of it, and against the water it is in, or the slope.
-	;A heavy ball is as much longer in stopping, so it is slower sooner
+	;It goes no faster than a tilt the other way will stop it from in what
+	;there is to go, on this floor and as heavy as it is, less so many cells
+	;down a chute, where a tilt holds it to half of its most and no less
 	(bind '((east south) (down_x down_z)) (list (. try :taken) (. try :slid)))
 	(setq east (+ east down_x) south (+ south down_z))
 	(defq pull (. try :pull) place (. try :place) vel (. try :vel) top (. try :top) dx (- (first to) (first place)) dz (- (third to) (third place))
-		far (max (vec-length (doubles dx dz)) +bot_there) slow (* +bot_slow (min +double_1 (. try :weigh +weigh_quick))) speed (min top (* (+ far (n2d more)) slow))
+		far (max (vec-length (doubles dx dz)) +bot_there) slow (* +bot_slow (min +double_1 (. try :weigh +weigh_quick))) left (+ far (n2d more)) speed (min top (* left slow)
+			(max (if (> down +double_0) (* top +double_1/2) +double_0) (* +bot_sure (sqrt (* +double_2 pull (max +bot_there (- left down)))))))
 		wx (* speed (/ dx far)) wz (* speed (/ dz far)))
 	(when fast
 		(if (or (= way +go_north) (= way +go_south))
@@ -96,7 +105,9 @@
 	;0 to 1, (bot-cells), 0 if not said
 	(def this :board board :try try :steps (bot-cells board (. try :play) route (ifn rough +double_0)) :i 0 :since +double_0 :still +double_0
 		;has it begun the use of a step's power, and a switch been made
-		:ran :nil :pushed :nil :switched :nil)
+		:ran :nil :pushed :nil :switched :nil
+		;the step it has gone for a crusher or a laser in, -1 none
+		:goes -1)
 
 	(defmethod :lean ()
 		; (. bot :lean) -> (lean_x lean_z)
@@ -105,20 +116,23 @@
 		(bind '(step aim leap & knock) (elem-get steps i))
 		(defq to (roll-at (first board) aim) run (. this :run?))
 		;a crusher or a laser next is waited for, where it is
-		(if (. this :waits?) (setq to (roll-at (first board) (. try :cell)) run :nil knock :nil))
+		(cond
+			((. this :waits?) (setq to (roll-at (first board) (. this :waits_on)) run :nil knock :nil))
+			((and (< step +go_flip) (. this :timed? aim)) (set this :goes i)))
 		(if knock (setq to (bot-into to step +bot_into)))
 		(cond
 			;a switch, held where it is till there is one to be had
 			((= step +go_flip)
 				(unless (get :switched this) (. this :weigh step))
 				(and (not (get :switched this)) (. try :switch) (set this :switched :t))
-				(bot-lean try to :nil step 0))
+				(bot-lean try to :nil step 0 +double_0))
 			(:t ;one use to a leap, begun with its run
 				(and (eql run :t) (not (get :ran this)) (set this :ran (. try :use +trick_speed)))
 				(and (/= step +go_here) (not (get :pushed this)) (= (cell-by (first board) step (. try :cell)) aim)
 					(. this :weigh step) (bits? (wall-at (elem-get board +board_walls) (. try :cell) step) +side_weak)
 					(set this :pushed :t))
-				(bot-lean try to run step (if (. this :waits?) 0 (. this :on_by))))))
+				(defq more (if (. this :waits?) 0 (. this :on_by)))
+				(bot-lean try to run step more (. this :down more)))))
 
 	(defmethod :weigh (step)
 		; (. bot :weigh step) -> :nil | :t
@@ -129,19 +143,51 @@
 
 	(defmethod :timed? (cell)
 		; (. bot :timed? cell) -> :nil | trick
-		;is there a crusher or a laser ahead, on a cell of the world the ball is in
+		;is there a crusher or a laser ahead, on a cell of the world the ball
+		;is in, or on the one it is no more than over the edge of
 		(raise :try)
-		(and (/= cell (. try :cell)) (play-timed? (get :on try) cell (. try :world))))
+		(and (or (/= cell (. try :cell)) (. this :edge? cell)) (play-timed? (get :on try) cell (. try :world))))
+
+	(defmethod :edge? (cell)
+		; (. bot :edge? cell) -> :nil | :t
+		;has it slid just over the edge of a cell it rolls to and has not gone
+		;for, where nothing there touches it yet
+		(raise :board :try :steps :i)
+		(bind '(step aim leap &ignore) (elem-get steps i))
+		(and (= cell aim (. try :cell)) (not leap) (< step +go_flip) (/= (get :goes this) i)
+			(> (roll-far (roll-at (first board) cell) (. try :place)) +bot_edge)))
+
+	(defmethod :waits_on ()
+		; (. bot :waits_on) -> cell
+		;the cell it waits on the middle of: its own, or the last if it is
+		;over the edge of the next
+		(raise :board :try :steps :i)
+		(defq cell (. try :cell))
+		(if (. this :edge? cell) (cell-by (first board) (logand (+ (first (elem-get steps i)) 2) 3) cell) cell))
+
+	(defmethod :needs (cell)
+		; (. bot :needs cell) -> seconds
+		;how long it takes to be through a crusher or a laser on a cell, as
+		;fast as it goes now and as hard as it is pulled, with the water it
+		;is in, and from a stand again if it turns there
+		(raise :board :try)
+		(defq vel (. try :vel) far (nums-sub (roll-at (first board) cell) (. try :place)) long (max +bot_there (vec-length far))
+			fast (/ (vec-dot vel far) long) to_go (+ long +bot_past))
+		(bind '(east south) (. try :taken))
+		(defq pull (max +double_1/2 (+ (* (. try :pull) +bot_sure) (/ (vec-dot (doubles east +double_0 south) far) long)))
+			turns (if (= (. this :on_by) 0) (sqrt (/ (const (* +double_2 +bot_past)) pull)) +double_0))
+		(min +bot_through_most (+ +bot_through turns (max (/ to_go (. try :top)) (/ (- (sqrt (+ (* fast fast) (* +double_2 pull to_go))) fast) pull)))))
 
 	(defmethod :waits? ()
 		; (. bot :waits?) -> :t | :nil
 		;is the cell of its step one that would have it before it is through
-		;it, or is it to cool before it goes into a furnace
+		;it, or is it to cool before it goes into a furnace. Once it goes for a
+		;crusher or a laser it goes: to turn back is to be in it as it shuts
 		(raise :try :steps :i)
 		(bind '(step aim &ignore) (elem-get steps i))
 		(defq on (get :on try) world (. try :world))
 		(and (< step +go_flip)
-			(or (and (defq trick (. this :timed? aim)) (< (timed-left trick aim (get :clock try)) +bot_through))
+			(or (and (defq trick (. this :timed? aim)) (/= (get :goes this) i) (< (timed-left trick aim (get :clock try)) (. this :needs aim)))
 				(and (> (. try :heat) +bot_warm) (trick-at? +trick_furnace on aim world) (not (trick-at? +trick_furnace on (. try :cell) world))))))
 
 	(defmethod :on_by ()
@@ -155,6 +201,17 @@
 				(= step (first (defq next (elem-get steps (+ i n 1))))) (not (third next)) (not (. this :timed? (second next))))
 			(setq n (inc n) aim (second next) cell (elem-get next 3)))
 		n)
+
+	(defmethod :down (more)
+		; (. bot :down more) -> cells
+		;how much of the way to where it stops, so many steps past the next
+		;cell, is down a chute
+		(raise :board :try :steps :i)
+		(defq on (get :on try) world (. try :world) step (first (elem-get steps i)) from (. try :cell)
+			down? (# (and (trick-at? +trick_chute on %0 world) (= (elem-get (elem-get on %0) +item_way) step)))
+			out (if (and (down? from) (/= from (second (elem-get steps i)))) +double_1/2 +double_0))
+		(each! (lambda ((& aim &ignore)) (if (down? aim) (setq out (+ out +double_1)))) (list steps) i (+ i more 1))
+		out)
 
 	(defmethod :run? ()
 		; (. bot :run?) -> :nil | :t | way
@@ -181,7 +238,7 @@
 					(and (get :switched this) (or (not (. try :due?)) (> since +bot_settled)))
 					(or (and (. try :thrown?) (= (. try :cell) aim))
 						(and (< (roll-far (. try :place) (if knock (bot-into to step +bot_into) to))
-								(if knock (const (- +bot_into +bot_touch)) (if (or run by) +bot_passed +bot_near)))
+								(if knock (const (- +bot_into +bot_touch)) (if (or run by (play-timed? (get :on try) aim (. try :world))) +bot_passed +bot_near)))
 							(or run (not (. try :due?))))
 						;or on its cell a while, a wind keeping it from the middle, but
 						;not if it is only slow to what is there, as out of glue

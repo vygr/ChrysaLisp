@@ -212,7 +212,9 @@ leans against it.
 * A pit, a trap, a crusher, a laser and the hole are the end of it, till you
   try again. It keeps off them, but not as it goes at you.
 
-If there is no way left to the hole the level says so and starts again.
+If there is no way left to the hole the level says so and starts again. It says
+so only when nothing a ball could do would get it there, by a corner cut round a
+pad or a trap, a leap, a run up a chute or a crusher that takes a weight.
 
 The tenth level done is the stack cleared: sparks out of the hole and all
 over the box, for seven seconds or till a key is pressed, then the next.
@@ -255,8 +257,8 @@ those that shut it are taken off and the rest are kept, `(make-passed)`, so that
 board is mended and not made again. What is met on the way, the slopes, the
 winds, the crushers and the rest, is put where the solver says the way really
 goes, and then walls are put across every way round each, `(make-forced)`, and
-what is still off it is taken away, `(make-pruned)`. One level in four
-has a few such things left yet. The way is gone along once
+what is still off it is taken away, `(make-pruned)`, and again
+from the way there is then, `(make-bare)`, but for one that shuts a shorter way. The way is gone along once
 more with each pad working the once, `(board-once?)`. Of the first few that will do, six at
 experience 0 and one less for each up to two at 4, the one whose way goes over
 the most of the board is taken, and then the one that switches the most, no longer a way than its grade allows, `+plan_way`. `*board_grades*` is a line of numbers for each grade.
@@ -271,7 +273,9 @@ with fewer switches left than it was before is not gone on from. That is a
 flood, `lib/nav/flood.inc`, that has what most steps do in a table and asks the
 rules for the rest, `(solve-row)`. The same is asked
 of it as you play, from where you are, with the pads that are spent left off,
-`(board-less)`. What a step wants of a weight, `(play-suited)`, and so when the
+`(board-less)`. With no way found, a try is lost only if there is none by
+`(solve-loose)` either, where a ball may do all it can and not only what a level
+may ask of it. What a step wants of a weight, `(play-suited)`, and so when the
 bot is to use one, `(play-wants)`, is in `board.inc` with the rest of the rules.
 
 The suite has the bot play the levels it makes with the real ball, so a way

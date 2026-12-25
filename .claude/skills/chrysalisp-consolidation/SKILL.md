@@ -162,6 +162,13 @@ message says.
 	things, depths and ways. A probe goes into the clone only and comes
 	out before anything is staged.
 
+*	**A rule against the thing itself.** Where one part says what another
+	can't do, a solver of a physical thing, play the thing at random and see
+	that it never does what was said to be out of reach. Worlds' check for
+	a lost try was wrong 6 times in 6,500 so, 2026-12-25, when every test of
+	it passed, as those were of ways a level was made with. Run the old one
+	beside it: if that is not caught, the play has no teeth.
+
 *	**A frozen answer.** A count, a hash, in a test, where the old is gone.
 
 *	**Where the bits may change,** by the user's word, say how much did:

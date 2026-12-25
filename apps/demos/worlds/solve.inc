@@ -24,9 +24,15 @@
 ; (board-once?).
 ;
 ; The ways into what ends a try are left out, so the way found never needs
-; an enemy timed, and is there however they move. But a player may dodge
-; one, so a try in play is lost only if there is no way with the enemies
-; gone by, +seek_dodge, either.
+; an enemy timed, and is there however they move. But a try in play is lost
+; only if a player can do nothing more, +seek_dodge, and that is never to be
+; said of one who can: there the enemies are gone by, and all else a ball
+; may do is allowed it, (solve-loose), though the way found asks none of it.
+; What acts at the middle of its cell may be left at the side it came in by
+; or at a corner, but not gone past between two walls; speed takes it over
+; any gap, whichever way it came; a heavy one may climb a chute at a run; and
+; a crusher may take its weight. What is allowed that can't be done costs no
+; more than a try that is lost and not said to be.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/nav/flood.inc")
@@ -77,7 +83,8 @@
 	;the number of a state, the way it goes kept only if a gap is next and
 	;there is speed to be had, to take it at a run
 	(defq cell (first play) n (solve-node cell (if (= (second play) +side_dark) 1 0) (elem-get play +play_weight)))
-	(and (/= way +go_flip) (or (not run?) (wall-stops? walls cell way (second play) (elem-get play +play_open)) (not (gap-at? on (cell-by w way cell))))
+	;or of a try that may be lost the way it came onto what is there
+	(and (/= way +go_flip) (not loose?) (or (not run?) (wall-stops? walls cell way (second play) (elem-get play +play_open)) (not (gap-at? on (cell-by w way cell))))
 		(setq way +go_flip))
 	(each! (# (setq n (+ (* n %1) (min %0 (dec %1))))) (list (slice play +play_power +play_flips) holds))
 	(+ (* (+ (* (+ (* n +solve_ways) way) most) (elem-get play +play_flips)) opens) (elem-get play +play_open)))
@@ -95,12 +102,12 @@
 	; (solve-arrive play way) -> :nil | num
 	;the state of the ball come to a cell, or to its world, :nil a try ended
 	(and (defq item (item-at on (first play) (second play))) swaps? (setq play (apply (const play-suited) (cat (list play) (item-weights item)))))
-	(defq melts (and item (= (first item) +trick_furnace) (not (play-fits? play item))))
+	(defq melts (and item (not loose?) (= (first item) +trick_furnace) (not (play-fits? play item))))
 	(defq said (play-come board on play had_once))
 	;by what should send it, but does not for what it weighs, is no way
 	;through, nor is by what melts it if it stays, but a try that has none but
 	;that is not lost
-	(unless (or (eql said +said_lost) (and (or melts (eql said +said_refused)) (not (bits? seek +seek_dodge))))
+	(unless (or (eql said +said_lost) melts (and (eql said +said_refused) (not loose?)))
 		(solve-state play (if (eql said +said_jumped) +go_flip way))))
 
 (defun solve-switched (play way)
@@ -168,6 +175,65 @@
 	(defq node (solve-node cell dark weight))
 	(if (= way +go_flip) (+ (* cells +worlds layers +flood_ways) node) (+ (* node +flood_ways) way)))
 
+(defun solve-acts? (item)
+	; (solve-acts? item) -> :t | :nil
+	;does a thing act on a ball that comes to its middle, or hold or drop it
+	(or (not (item-is? item +trait_floor)) (= (first item) +trick_gap) (= (first item) +trick_magnet)))
+
+(defun solve-step (play way)
+	; (solve-step play way) -> :nil | num
+	;the state of a ball that may do all it can gone on to the next cell that
+	;way, what is there to be had yet
+	(bind '(cell world &ignore) play)
+	(defq open (elem-get play +play_open) weak :nil)
+	(unless (and (wall-stops? walls cell way world open)
+			(or (not (setq weak (bits? (wall-at walls cell way) +side_weak)))
+				(/= (elem-get (setq play (play-suited play 1 1)) +play_weight) 1)))
+		(setq play (elem-set (cat play) +play_cell (defq to (cell-by w way cell))))
+		(if weak (elem-set play +play_weight 0))
+		(solve-state play (if (and (defq item (item-at on to world)) (solve-acts? item)) way +go_flip))))
+
+(defun solve-leap (play way)
+	; (solve-leap play way) -> :nil | num
+	;the state of a ball at the edge of a gap gone over it, and over any past
+	;it, thrown there or with a use of speed
+	(bind '(cell world &ignore) play)
+	(defq open (elem-get play +play_open) play (play-suited play -1 0) thrown (eql way (play-throws? w on (cell-by w (way-back way) cell) world)))
+	(when (and (<= (elem-get play +play_weight) 0) (or thrown (> (elem-get play (play-power +trick_speed)) 0)))
+		(unless thrown (setq play (solve-spend play (play-power +trick_speed))))
+		(while (and cell (gap-at? on cell))
+			(setq cell (unless (wall-stops? walls cell way world open) (cell-by w way cell))))
+		(if cell (solve-state (elem-set (cat play) +play_cell cell)
+			(if (and (defq item (item-at on cell world)) (solve-acts? item)) way +go_flip)))))
+
+(defun solve-loose (state)
+	; (solve-loose state) -> nums
+	;as (solve-row), of a try that may be lost: every step a ball could take,
+	;what is not a step put with those to be gone on from, as no way is asked.
+	;The way it came is kept while what is on its cell is not had: it may
+	;have that, or go back, or off at a side that is open
+	(bind '(play came) (solve-play state))
+	(bind '(cell world &ignore) play)
+	(defq item (item-at on cell world) act (and item (solve-acts? item)) near (and act (/= came +go_flip)) gap (and act (= (first item) +trick_gap))
+		open (elem-get play +play_open) shut? (# (wall-stops? walls cell %0 world open))
+		between (and near (shut? (way-left came)) (shut? (way-right came)))
+		row (cap +flood_row (nums)) add (# (if %0 (- %0 state) 0)))
+	(times +ways (push row (cond
+		((nand near (= (!) came)) (add (solve-step play (!))))
+		(gap (add (solve-leap play (!))))
+		(between 0)
+		((add (solve-step play (!)))))))
+	;to the other world, and what is there had, or not; what is here had; and
+	;the weight gone to a crusher
+	(defq flips (elem-get play +play_flips) other :nil)
+	(when (or (= most 1) (> flips 0))
+		(setq other (elem-set (elem-set (cat play) +play_flips (max 0 (dec flips))) +play_world (world-other world))))
+	(each (# (if %0 (flood-from flood %0))) (list
+		(and near (not (item-is? item +trait_floor)) (solve-arrive play +go_flip))
+		(and item (= (first item) +trick_crusher) (> (elem-get play +play_weight) 0) (solve-state (elem-set (cat play) +play_weight 0) came))
+		(if other (solve-state other came))))
+	(push row (if other (add (solve-switched other +go_flip)) 0) 0 0 0))
+
 (defun solve-row (state)
 	; (solve-row state) -> nums
 	;what every step from a state adds to it, 0 if there is none, for
@@ -217,6 +283,12 @@
 			(each (lambda (world dark)
 					(when (bits? (elem-get item +item_world) world)
 						(cond
+							;all of it asked, (solve-loose)
+							(loose?
+								(when (or (solve-acts? item) (= trick +trick_crusher))
+									(out_of cell dark +flood_each)
+									(in_to cell dark (lambda (&ignore) +flood_each))
+									(elem-set adds (solve-at cell (- 1 dark) +go_flip) +flood_each)))
 							((= trick +trick_gap)
 								(if run? (each (lambda (step)
 										(when (<= 0 (defq near (+ cell step)) (dec cells))
@@ -239,7 +311,7 @@
 											(elem-set adds at val)))
 									(list cell (cell-by w (elem-get item +item_way) cell))))
 							;no light ball goes into a long furnace, but by a use of a weight
-							((and (= trick +trick_furnace) (< weight (first (item-weights item))) (not (bits? seek +seek_dodge)))
+							((and (= trick +trick_furnace) (< weight (first (item-weights item))))
 								(defq barred (if swaps? +flood_each 0))
 								(in_to cell dark (lambda (&ignore) barred))
 								(unless alone? (elem-set adds (solve-at cell (- 1 dark) +go_flip) barred)))
@@ -282,14 +354,15 @@
 		route)
 	(and state (= (first (first (solve-play state))) hole)))
 
-(defun board-solve (board play &optional seek walk)
-	; (board-solve board play [seek walk]) -> solved | :t | :nil
+(defun board-solve (board play &optional seek walk came)
+	; (board-solve board play [seek walk came]) -> solved | :t | :nil
 	;the shortest way through a level from a state of play, a +play, as a
 	;+solved; seek its +seek bits, none if not given. Or with a way through,
-	;is it one that is there with each pad working the once
+	;is it one that is there with each pad working the once. Or the way the
+	;ball came onto what is on its cell, that is not had yet, with +seek_dodge
 	(enum-bind +board board w h start hole walls items)
 	(setd seek 0)
-	(defq cells (* w h) on (board-on board) all? (bits? seek +seek_all) alone? (bits? seek +seek_alone)
+	(defq cells (* w h) on (board-on board) all? (bits? seek +seek_all) alone? (bits? seek +seek_alone) loose? (bits? seek +seek_dodge)
 		;one more than the most switches there can be, and uses of a power
 		most (inc (elem-get board +board_flips))
 		;of each power one more than the most there can be, and is any of a
@@ -307,7 +380,7 @@
 		run? (or (> (elem-get play (play-power +trick_speed)) 0) (some (# (= (first %0) +trick_speed)) items))
 		;how many ways the gates may be, each open or not
 		opens (<< 1 (reduce (# (if (= (first %1) +trick_key) (max %0 (inc (elem-get %1 +item_way))) %0)) items 0)))
-	(if (bits? seek +seek_dodge)
+	(if loose?
 		(setq on (map (# (and %0 (/= (first %0) +trick_enemy) %0)) on)))
 	;the flood has one number for how many of any there may be, to waste them
 	(if all? (setq holds (map (# (if (= %0 1) 1 held)) holds)))
@@ -317,7 +390,7 @@
 		apart unit strides (map (# (setq apart (/ apart %0))) holds)
 		;of the powers there are to be had, no more than two are wasted
 		wasted (reduce! (# (if (> %1 1) (push %0 %2) %0)) (list holds strides) (list))
-		state (if (bits? seek +seek_had) (solve-state play +go_flip) (solve-switched (cat (nums) play) +go_flip)))
+		state (cond (came (solve-state play came)) ((bits? seek +seek_had) (solve-state play +go_flip)) ((solve-switched (cat (nums) play) +go_flip))))
 	(if walk (solve-walk state walk)
 	(defq adds (solve-adds)
 		;a use of a power wasted is no step of a way through: with less to
@@ -336,7 +409,7 @@
 			((= (% (/ state unit) cells) hole)
 				(push ends i)
 				(elem-set flood +flood_at (inc i)))
-			((setq row (solve-row state)))))
+			((setq row (if loose? (solve-loose state) (solve-row state))))))
 	(list (if (nempty? ends) (solve-route flood (first ends))) (flood-count flood)
 		(if all? (flood-lost flood ends) 0) against)))
 
@@ -368,9 +441,19 @@
 
 (defun board-lost? (board play &optional had)
 	; (board-lost? board play [had]) -> :t | :nil
-	;is there no way left to the hole from a state of play, (board-left), an
-	;enemy gone by or not
-	(not (board-left board play had +seek_dodge)))
+	;is there nothing left that a ball could do to get to the hole from a
+	;state of play, (solve-loose). If what is under it is not had, it may be
+	;near any side of its cell
+	(defq item (item-at (board-on board) (first play) (second play)) flips (elem-get play +play_flips)
+		out? (# (first (board-solve board play (const (bit-mask +seek_dodge +seek_had)) :nil %0))))
+	(cond
+		;held, it goes nowhere but to the other world
+		((and had item (= (first item) +trick_magnet))
+			(or (and (> (elem-get board +board_flips) 0) (= flips 0))
+				(progn (setq play (elem-set (elem-set (cat play) +play_world (world-other (second play))) +play_flips (max 0 (dec flips))))
+					(not (out? +go_flip)))))
+		((or had (not item) (not (solve-acts? item))) (not (out? +go_flip)))
+		((notany out? (list +go_north +go_east +go_south +go_west)))))
 
 ;module
 (export-symbols '(board-solve board-once? board-left board-lost?))

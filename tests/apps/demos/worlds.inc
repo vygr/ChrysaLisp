@@ -150,15 +150,15 @@
 		(stack-plan "first light" grade) (map (# (map (lambda (field) (elem-get (first %0) field)) (list +board_start +board_hole +board_world))) stack))
 	(assert-true (cat name ", each way there with a pad working the once")
 		(every (# (board-once? (first %0) (first (second %0)))) stack))
-	;there are a few left yet that are, in one level of four
-	(assert-true (cat name ", of what is met on a way nine in ten are on it")
+	;but for one that shuts a shorter way
+	(assert-true (cat name ", of what is met on a way all but one in fifty are on it")
 		(progn (defq met 0 off 0) (each (lambda (made)
 			(defq board (first made) on (board-on board) cell_ways (ways-all (first board) (first board)) been (ws-cells board (first (second made))))
 			(each (lambda (item)
 					(when (find (first item) *make_forced*)
 						(++ met)
 						(if (notany (# (find %0 been)) (cat (list (elem-get item +item_to)) (item-run (first board) on item))) (++ off))))
-				(elem-get board +board_items))) stack) (<= (* off 10) met)))
+				(elem-get board +board_items))) stack) (<= (* off 50) met)))
 	(assert-true (cat name ", nowhere stuck where none may be")
 		(every (# (or (elem-get (board-plan grade (!)) +plan_stuck) (= 0 (elem-get (elem-get %0 +made_solved) +solved_stuck)))) stack))
 	(assert-true (cat name ", all of a size, each start the hole before")
