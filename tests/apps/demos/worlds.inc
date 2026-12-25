@@ -20,12 +20,17 @@
 	(each (lambda ((cell way val)) (wall-set all w cell way val)) walls)
 	(list w h start hole all items flips +side_light))
 
-;the stacks made so far, by grade: each is made the once
-(defq ws_stacks (map (const (lambda (&ignore) :nil)) *board_grades*))
-(defun ws-stack (grade)
-	; (ws-stack grade) -> (made ...)
-	(unless (elem-get ws_stacks grade) (elem-set ws_stacks grade (board-stack "first light" grade)))
-	(elem-get ws_stacks grade))
+;the stacks made so far, by name and grade: each is made the once in a
+;module, so what asks of a stack is in the module that has it made
+(defq ws_stacks (list))
+(defun ws-stack (grade &optional name)
+	; (ws-stack grade [name]) -> (made ...)
+	;"first light" if no name is said
+	(setd name "first light")
+	(defq key (cat name " " (str grade)))
+	(unless (defq had (some (# (if (eql (first %0) key) (second %0))) ws_stacks))
+		(push ws_stacks (list key (setq had (board-stack name grade)))))
+	had)
 
 (defun ws-steps (board &optional play seek)
 	; (ws-steps board [play seek]) -> str
@@ -206,18 +211,17 @@
 		out)
 	(ws-stack grade) (list)))
 
-(defun ws-plays (&rest feels)
-	; (ws-plays feel ...)
+(defun ws-plays (&rest pairs)
+	; (ws-plays (feel grade ...) ...)
 	;the ball itself, tilted, switched and its powers used by the bot, goes
-	;the way found in every level, however the level feels: each of those
-	;feels, by its place in *feels*, in the stacks of two grades, the one of
-	;that number and the next
-	(each (lambda (feel)
+	;the way found in every level, however the level feels: in each of those
+	;feels, by its place in *feels*, every level of the stacks of those grades
+	(each (lambda ((feel &rest grades))
 			(each (lambda (grade)
 					(assert-list-eq (cat "the bot plays them all in " (elem-get '("wood" "water" "gravel" "wet") feel) ", grade " (str grade)) (map! (lambda () :t) '() 0 +board_levels)
 						(map (lambda (made)
 								(task-slice)
 								(bot-play (first made) (elem-get *feels* feel) (elem-get (elem-get made +made_solved) +solved_route) +double_1))
 							(ws-stack grade))))
-				(list feel (inc feel))))
-		feels))
+				grades))
+		pairs))

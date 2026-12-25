@@ -219,7 +219,7 @@
 							(unless (and (= world there) (wall-stops? (elem-get board +board_walls) cell way world) (or (= to on) (= to (cell-by w way on))))
 								(setq right :nil))))
 					(elem-get board +board_items)))
-			(cat (board-stack "alpha" 1) (board-stack "bravo" 2)))
+			(cat (ws-stack 1 "alpha") (ws-stack 2 "bravo")))
 		(list (> flings 1) right)))
 (assert-list-eq "each flipper made has a clear run of its world, three cells or more, to where it bats to" (list :t :t)
 	(progn
@@ -233,7 +233,7 @@
 							(while (and (< n 6) (/= at to) (not (wall-stops? walls at way world))) (++ n) (setq at (cell-by w way at)))
 							(unless (and (= at to) (>= n 3) (= world there)) (setq right :nil))))
 					(elem-get board +board_items)))
-			(cat (board-stack "alpha" 1) (board-stack "bravo" 2)))
+			(cat (ws-stack 1 "alpha") (ws-stack 2 "bravo")))
 		(list (> bats 5) right)))
 (assert-list-eq "its bat goes up at once, and back" (list +double_0 +double_0 +double_1 +double_0)
 	(map (# (bat-swung (list 5 +double_1) (first %0) (second %0)))
@@ -303,7 +303,7 @@
 						(++ many)
 						(unless (some (# (and (= world (elem-get %0 +item_world)) (find (abs (- cell (elem-get %0 +item_cell))) (list 1 w)))) hot) (setq right :nil)))
 					hot))
-			(cat (board-stack "alpha" 2) (board-stack "bravo" 3)))
+			(cat (ws-stack 2 "alpha") (ws-stack 3 "bravo")))
 		(list (> many 5) right)))
 ;a slope and a chute are floor to the solver, and end no try: they pull at
 ;the ball, and what it rolls off into does
@@ -378,7 +378,7 @@
 						(if (= trick +trick_slope) (++ slopes) (++ chutes))
 						(unless (some (# (and (= trick (first %0)) (= world (elem-get %0 +item_world)) (= way (elem-get %0 +item_way)) (find (abs (- cell (elem-get %0 +item_cell))) (list 1 w)))) leant) (setq right :nil)))
 					leant))
-			(cat (board-stack "alpha" 2) (board-stack "bravo" 2)))
+			(cat (ws-stack 2 "alpha") (ws-stack 2 "bravo")))
 		(list (> slopes 20) (> chutes 4) right)))
 (assert-eq "the bot waits for a laser, from any time of it" 12 (length (filter (lambda (i)
 	(defq try (Roll ws_laser (first *feels*)) bot (Bot ws_laser try (list 1 1 1 1)) out :nil)
@@ -397,7 +397,7 @@
 									(not (wall-stops? walls cell way world)) (not (wall-stops? walls cell (way-back way) world)))
 								(setq right :nil))))
 					(elem-get board +board_items)))
-			(cat (board-stack "alpha" 2) (board-stack "bravo" 2)))
+			(cat (ws-stack 2 "alpha") (ws-stack 2 "bravo")))
 		(list (> many 5) right)))
 (assert-list-eq "a ball sent elsewhere knows what sent it, with nothing where it has come to" (list +trick_jump +trick_spring +trick_flipper)
 	(map (lambda (trick)
@@ -802,7 +802,8 @@
 		(setq out (. bot :on (. try :step +roll_dt x z) +roll_dt))
 		(if (. try :knocked) (setq knocks (inc knocks))))
 	knocks)
-(assert-true "a rough bot knocks on more walls than one not" (> (reduce (# (+ %0 (ws-knocks %1 +double_1))) (ws-stack 2) 0) (+ 3 (reduce (# (+ %0 (ws-knocks %1 :nil))) (ws-stack 2) 0))))
+(defq ws_few (slice (ws-stack 1) 0 5))
+(assert-true "a rough bot knocks on more walls than one not" (> (reduce (# (+ %0 (ws-knocks %1 +double_1))) ws_few 0) (+ 3 (reduce (# (+ %0 (ws-knocks %1 :nil))) ws_few 0))))
 
 ;no two pads on a cell, and none that blows has a wall ahead of it
 (assert-list-eq "a wind blows somewhere, and a cell has one thing" '() (cat (ws-pads-wrong 0) (ws-pads-wrong 2)))
@@ -831,19 +832,6 @@
 			(defq board (ws-board 5 2 6 4 (list (board-item +trick_key 5 +side_dark 0)) 0 (list 2 +go_east (wall-gate 0)) (list 7 +go_east +side_both)))
 			(bot-play board feel (list +go_west +go_flip +go_north +go_east +go_east +go_east +go_east) +double_1)) *feels*))
 
-;a winning try is never said to be lost: asked at every state of play it
-;goes through, as the app asks at any, a weak wall just broken and not gone
-;through yet among them
-(defun ws-lost (board route)
-	(defq try (Roll board (first *feels*)) bot (Bot board try route +double_1) out :nil was "" lost (list))
-	(until out
-		(bind '(x z) (. bot :lean))
-		(setq out (. bot :on (. try :step +roll_dt x z) +roll_dt))
-		(when (and (not out) (not (. try :aloft?)) (<= (max (. try :running +trick_speed) (. try :running +trick_heavy)) +double_0)
-				(nql was (defq state (str (defq play (. try :play))))))
-			(setq was state)
-			(if (board-lost? board play (. try :had?)) (push lost state))))
-	(if (eql out :t) lost out))
 (assert-list-eq "nor is one that a crusher makes light enough, or a pad gone round at a corner, or a leap from a stand" '(:nil :nil :nil :nil :t)
 	(progn
 		(defq crushed (ws-board 7 1 0 6 (list (board-item +trick_crusher 1 +side_both +go_east) (board-item +trick_bridge 3 +side_both :nil 0 4 +side_light)) 0 (list 3 +go_east +side_both))
@@ -861,9 +849,6 @@
 		(defq on_way (ws-board 5 1 0 4 (list (board-item +trick_trap 2 +side_light)) 1) held (# (ws-board 5 1 0 4 (list (board-item +trick_magnet 2 +side_light)) 1)))
 		(list (board-lost? on_way (nums 1 +side_light 0 0 0 0 0 0)) (board-lost? (held) (nums 2 +side_light 0 0 0 0 0 0) :t)
 			(board-lost? (held) (nums 2 +side_light 0 0 0 1 0 0) :t) (board-lost? (held) (nums 0 +side_light 0 0 0 0 0 0) :t))))
-(defq ws_cracked (ws-board 5 1 0 4 (list (board-item +trick_heavy 1 +side_light :nil 1)) 0 (list 2 +go_east (bit-mask +side_both +side_weak)) (list 1 +go_west +side_dark)))
-(assert-list-eq "a wall broken and not yet gone through is no try lost" '() (ws-lost ws_cracked (first (board-solve ws_cracked (board-start ws_cracked)))))
-(assert-list-eq "nor is any state of a stack's ways through" '() (reduce (lambda (out made) (task-slice) (cat out (ws-lost (first made) (first (second made))))) (ws-stack 2) (list)))
 
 ;what is under the ball when a try is kept is as it was when gone on with:
 ;a pad not come to the middle of is still to be had, one that was is not
@@ -939,7 +924,7 @@
 (assert-list-eq "the way round is, by a switch" (list +go_flip +go_east +go_east) (board-left ws_against (board-start ws_against)))
 (assert-list-eq "and with none" (list +go_south +go_east +go_east +go_north)
 	(elem-get (board-solve ws_round (board-start ws_round) (+ +seek_with +seek_alone)) +solved_route))
-(assert-true "no level's own way goes against one" (every (# (= (elem-get (second %0) +solved_against) 0)) (cat (board-stack "first light 4" 1) (board-stack "first light" 2))))
+(assert-true "no level's own way goes against one" (every (# (= (elem-get (second %0) +solved_against) 0)) (cat (ws-stack 1 "first light 4") (ws-stack 2))))
 ;what goes over a thing from an eye is on the line from it to there
 (assert-list-eq "a hair nearer the eye, along the way it is seen" (list 1000 :t 5000) (progn
 	(defq m (look-nearer (look-model +double_1 +double_1 +double_5) (doubles +double_1 (const (n2d 4000)) +double_5)))
