@@ -77,7 +77,7 @@
 				over (* (- 1.0 chipped) (- 1.0 seams) (coat-seen hue daylight over_it (* stood flake) (coat-edge on) toward glinted (- 1.0 (ease (* 0.4 flake_far) flake_far far))))))
 		((< of 2.5) (setq metal 1.0))
 		((< of 3.5) (setq wall glass_dark lit_up 0.5 metal 0.0
-			over (* (sky-in d n place sun daylight above haze waves pixel far) (+ 0.4 (* 0.5 (* (- 1.0 on) (- 1.0 on)))))))
+			over (* (sky-in d n place sun daylight above haze waves pixel far lamps_on) (+ 0.4 (* 0.5 (* (- 1.0 on) (- 1.0 on)))))))
 		((< of 4.5) (setq glow (vec3 2.2 0.3 0.12) wall (vec3 0.0) metal 0.0))
 		((< of 5.5) (setq glow (vec3 0.25 1.5 0.15) wall (vec3 0.0) metal 0.0))
 		(:t ;amber as it looks about, and with the walker seen the colour of
@@ -89,7 +89,7 @@
 	;roughness a little over it, and the sun's glint
 	(if (> metal 0.0)
 		(setq wall (mix wall (* steel (+ 0.25 (* 0.2 speck))) metal)
-			over (+ over (* metal (+ (* (sky-in d n place sun daylight above haze waves pixel far) steel (+ 0.55 (* 0.35 (* (- 1.0 on) (- 1.0 on)))) (+ 0.8 (* 0.4 speck)))
+			over (+ over (* metal (+ (* (sky-in d n place sun daylight above haze waves pixel far lamps_on) steel (+ 0.55 (* 0.35 (* (- 1.0 on) (- 1.0 on)))) (+ 0.8 (* 0.4 speck)))
 				(* daylight (* glinted (pow toward 60.0) 2.0)))))))
 	;scorched where it is hurt
 	(setq wall (mix soot wall clean) over (* over clean))
