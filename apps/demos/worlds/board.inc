@@ -87,12 +87,21 @@
 	(enum took jumped leapt broke opened helped)
 	(group ended
 		(enum won lost)))
-;a trick: its letter in a level as text, and what it does to a state of play
-;as the ball comes to it in its world, (take item play board) -> :nil | said
+;what a trick is: it ends a try; it sends the ball elsewhere, and in a
+;straight line from it, so it goes on that way; it comes and goes, so it is
+;waited for; it leans; it is no more than how the ball may go, so nothing is
+;had by coming to it; it is to be taken and does no harm; and it is shown
+;by its sign
+(bits +trait 0
+	(bit ends sends straight timed leans floor gives sign))
+;a trick: what it does to a state of play as the ball comes to it in its
+;world, (take item play board) -> :nil | said, and its traits
 (enums +rule 0
-	(enum mark take))
+	(enum take traits))
 
-(defq +side_both (bit-mask +side_light +side_dark) +ways +go_flip
+(defq +side_both (bit-mask +side_light +side_dark) +worlds 2 +ways +go_flip
+	;what of a wall is one that a ball breaks or a key opens
+	+side_opens (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c)
 	;how many gates a level may have, and how far up a wall's bits theirs are
 	+gates_most 3 +gate_shift 4)
 
@@ -106,10 +115,33 @@
 	;the opposite way
 	(logxor way 2))
 
+(defun way-left (way)
+	; (way-left way) -> way
+	;the way to the left of one
+	(logand (dec way) (const (dec +ways))))
+
+(defun way-right (way)
+	; (way-right way) -> way
+	(logand (inc way) (const (dec +ways))))
+
+(defun world-other (world)
+	; (world-other world) -> world
+	(logxor world +side_both))
+
+(defun way-steps (w)
+	; (way-steps w) -> (num ...)
+	;how far on the next cell is each way, on a board w across
+	(list (neg w) 1 w -1))
+
 (defun cell-by (w way cell)
 	; (cell-by w way cell) -> cell
 	;the cell next to one, on a board w across, that way
-	(+ cell (elem-get (list (neg w) 1 w -1) way)))
+	(+ cell (elem-get (way-steps w) way)))
+
+(defun way-to (w cell to)
+	; (way-to w cell to) -> :nil | way
+	;the way from a cell to one next to it, :nil if it is not
+	(find (- to cell) (way-steps w)))
 
 (defun wall-at (walls cell way)
 	; (wall-at walls cell way) -> num
@@ -121,6 +153,16 @@
 	;counted, none if not said
 	(defq val (wall-at walls cell way))
 	(and (bits? val world) (or (not open) (= 0 (logand (>> val +gate_shift) open)))))
+
+(defun wall-open? (walls cell way world)
+	; (wall-open? walls cell way world) -> :t | :nil
+	;is there no wall there in that world, nor one that opens or breaks
+	(= 0 (logand (wall-at walls cell way) (logior world +side_opens))))
+
+(defun wall-stays? (val world)
+	; (wall-stays? val world) -> :t | :nil
+	;is a wall, by its bits, there in that world, and to stay
+	(and (bits? val world) (= 0 (logand val +side_opens))))
 
 (defun wall-gate (which)
 	; (wall-gate which) -> +side bits
@@ -194,17 +236,43 @@
 	;nothing to a state of play, so no way through needs one
 	+said_helped)
 
-;every trick, a +rule each, in the order of +trick. A gap, a wind, glue, a
-;magnet and a weak wall do nothing as they are come to: they are how the ball may go
+;every trick, a +rule each, in the order of +trick
 (defq *tricks* (list
-	(list " " (const take-nothing)) (list "%" (const take-end))
-	(list "t" (const take-end)) (list "e" (const take-end))
-	(list "w" (const take-nothing))
-	(list "s" (const take-power)) (list "h" (const take-power))
-	(list "j" (const take-jump)) (list "f" (const take-fill)) (list "d" (const take-drain))
-	(list "k" (const take-key)) (list "a" (const take-help))
-	(list "g" (const take-nothing)) (list "u" (const take-jump)) (list "b" (const take-jump))
-	(list "m" (const take-nothing)) (list "p" (const take-jump)) (list "r" (const take-jump)) (list "c" (const take-nothing)) (list "l" (const take-nothing)) (list "o" (const take-nothing)) (list "/" (const take-nothing)) (list "v" (const take-nothing))))
+	;none, gap
+	(list (const take-nothing) 0)
+	(list (const take-end) +trait_floor)
+	;trap, enemy
+	(list (const take-end) (bit-mask +trait_ends +trait_sign))
+	(list (const take-end) (bit-mask +trait_ends +trait_sign))
+	;wind, speed, heavy
+	(list (const take-nothing) (bit-mask +trait_floor +trait_sign))
+	(list (const take-power) (bit-mask +trait_gives +trait_sign))
+	(list (const take-power) (bit-mask +trait_gives +trait_sign))
+	;jump, fill, drain, key, help
+	(list (const take-jump) (bit-mask +trait_sends +trait_sign))
+	(list (const take-fill) (bit-mask +trait_gives +trait_sign))
+	(list (const take-drain) (bit-mask +trait_gives +trait_sign))
+	(list (const take-key) (bit-mask +trait_gives +trait_sign))
+	(list (const take-help) (bit-mask +trait_gives +trait_sign))
+	;glue, tunnel, bridge, magnet
+	(list (const take-nothing) (bit-mask +trait_floor +trait_sign))
+	(list (const take-jump) (bit-mask +trait_sends +trait_sign))
+	(list (const take-jump) (bit-mask +trait_sends +trait_straight))
+	(list (const take-nothing) (bit-mask +trait_floor +trait_sign))
+	;spring, flipper
+	(list (const take-jump) (bit-mask +trait_sends +trait_straight +trait_sign))
+	(list (const take-jump) (bit-mask +trait_sends +trait_straight +trait_sign))
+	;crusher, laser, furnace, slope, chute
+	(list (const take-nothing) (bit-mask +trait_floor +trait_timed))
+	(list (const take-nothing) (bit-mask +trait_floor +trait_timed))
+	(list (const take-nothing) +trait_floor)
+	(list (const take-nothing) (bit-mask +trait_floor +trait_leans))
+	(list (const take-nothing) (bit-mask +trait_floor +trait_leans))))
+
+(defun item-is? (item trait)
+	; (item-is? item trait) -> :t | :nil
+	;is a thing, or a list that begins with its trick, of any of some +trait
+	(/= 0 (logand (elem-get (elem-get *tricks* (first item)) +rule_traits) trait)))
 
 (defun board-on (board)
 	; (board-on board) -> (:nil | item ...)
@@ -221,108 +289,102 @@
 	(or (= cell (elem-get board +board_start)) (= cell (elem-get board +board_hole))
 		(some (# (or (= cell (elem-get %0 +item_cell)) (= cell (elem-get %0 +item_to)))) (elem-get board +board_items))))
 
-(defun play-item (on play)
-	; (play-item on play) -> :nil | item
-	;what is where the ball is, in the world the player is in
-	(and (defq item (elem-get on (first play))) (bits? (elem-get item +item_world) (second play)) item))
+(defun item-at (on cell world)
+	; (item-at on cell world) -> :nil | item
+	;what is on a cell in that world
+	(and (defq item (elem-get on cell)) (bits? (elem-get item +item_world) world) item))
+
+(defun trick-at? (trick on cell world)
+	; (trick-at? trick on cell world) -> :t | :nil
+	;is a trick on a cell in that world
+	(and (defq item (item-at on cell world)) (= (first item) trick)))
+
+(defun gap-at? (on cell)
+	; (gap-at? on cell) -> :t | :nil
+	;is a cell a gap, as it is in both worlds
+	(and (defq item (elem-get on cell)) (= (first item) +trick_gap)))
 
 (defun play-throws? (w on cell world)
 	; (play-throws? w on cell world) -> :nil | way
 	;does a cell throw the ball over a gap, in that world: a wind that blows
 	;at one, and the way it does
-	(and (defq item (elem-get on cell)) (= (first item) +trick_wind) (bits? (elem-get item +item_world) world)
-		(defq next (elem-get on (cell-by w (elem-get item +item_way) cell))) (= (first next) +trick_gap)
+	(and (defq item (item-at on cell world)) (= (first item) +trick_wind)
+		(gap-at? on (cell-by w (elem-get item +item_way) cell))
 		(elem-get item +item_way)))
-
-(defun item-ends? (item)
-	; (item-ends? item) -> :t | :nil
-	;does a thing end the try of a ball that rolls onto it
-	(<= +trick_deadly_first (first item) +trick_deadly_last))
-
-(defun item-sends? (item)
-	; (item-sends? item) -> :t | :nil
-	;does a thing send the ball elsewhere, a jump, a tunnel, a bridge, a
-	;spring or a flipper
-	(or (= (first item) +trick_jump) (<= +trick_tunnel (first item) +trick_bridge) (<= +trick_spring (first item) +trick_flipper)))
-
-(defun play-glued? (on cell world)
-	; (play-glued? on cell world) -> :t | :nil
-	;is there glue on a cell in that world: it lets a ball by, slowly, with
-	;no run left in it
-	(and (defq item (elem-get on cell)) (= (first item) +trick_glue) (bits? (elem-get item +item_world) world)))
-
-(defun play-held? (on cell world)
-	; (play-held? on cell world) -> :t | :nil
-	;is there a magnet on a cell in that world: it lets go of no ball that
-	;is there while that is the world it is in
-	(and (defq item (elem-get on cell)) (= (first item) +trick_magnet) (bits? (elem-get item +item_world) world)))
 
 (defun play-slope (on cell world)
 	; (play-slope on cell world) -> :nil | item
 	;the slope or the chute a cell of a board is of in that world, if it is
-	(and (<= 0 cell) (< cell (length on)) (defq item (elem-get on cell)) (>= (first item) +trick_slope)
-		(bits? (elem-get item +item_world) world) item))
-
-(defun play-hot? (on cell world)
-	; (play-hot? on cell world) -> :t | :nil
-	;is a cell one of a furnace in that world
-	(and (defq item (elem-get on cell)) (= (first item) +trick_furnace) (bits? (elem-get item +item_world) world)))
+	(and (<= 0 cell) (< cell (length on)) (defq item (item-at on cell world)) (item-is? item +trait_leans) item))
 
 (defun play-spared? (on play)
 	; (play-spared? on play) -> :t | :nil
 	;is what is where the ball is, come to by a switch, asleep: what ends a
 	;try, a crusher and a laser too
-	(and (defq item (play-item on play)) (or (item-ends? item) (<= +trick_crusher (first item) +trick_laser))))
+	(and (defq item (item-at on (first play) (second play))) (item-is? item (const (bit-mask +trait_ends +trait_timed)))))
 
 (defun play-timed? (on cell world)
 	; (play-timed? on cell world) -> :nil | trick
 	;what there is on a cell in that world to be waited for, a crusher or a
 	;laser
-	(and (defq item (elem-get on cell)) (<= +trick_crusher (first item) +trick_laser) (bits? (elem-get item +item_world) world) (first item)))
+	(and (defq item (item-at on cell world)) (item-is? item +trait_timed) (first item)))
 
 (defun play-come (board on play)
 	; (play-come board on play) -> :nil | said
 	;the ball come to a cell, or to its world: what is there done to the
 	;state of play, in place; sent on by a jump, what is where it lands
 	;too, but for another jump
-	(when (defq item (play-item on play))
+	(when (defq item (item-at on (first play) (second play)))
 		(defq said (apply (elem-get (elem-get *tricks* (first item)) +rule_take) (list item play board)))
-		(and (eql said +said_jumped) (defq item (play-item on play)) (not (item-sends? item))
+		(and (eql said +said_jumped) (defq item (item-at on (first play) (second play))) (not (item-is? item +trait_sends))
 			(eql (apply (elem-get (elem-get *tricks* (first item)) +rule_take) (list item play board)) +said_lost)
 			(setq said +said_lost))
 		said))
 
-(defun board-text (board)
-	; (board-text board) -> str
-	;a level as text: S its start and O its hole; a wall of both worlds #,
-	;of the light alone - or |, of the dark alone = or !, a weak one ~, a
-	;gate its bit; and a thing by the letter of its trick, *tricks*, a capital in the dark
-	(enum-bind +board board w h start hole walls items)
-	(defq marks (map! (const (lambda () " ")) '() 0 (* w h)) lines (list))
-	(each (lambda (item)
-			(enum-bind +item item trick cell world)
-			(defq mark (elem-get (elem-get *tricks* trick) +rule_mark))
-			(elem-set marks cell (if (= world +side_dark) (to-upper mark) mark)))
-		items)
-	(elem-set marks start "S")
-	(elem-set marks hole "O")
-	(defq side (lambda (val across)
-		(cond
-			((= val 0) " ")
-			((bits? val +side_weak) "~")
-			((>= val +side_gate_a) (str (>> val +gate_shift)))
-			((= val +side_both) "#")
-			((= val +side_light) (if across "-" "|"))
-			(across "=")
-			("!"))))
-	(each! (lambda ()
-			(defq row (* (!) w) top "" mid "")
-			(each! (lambda ()
-					(defq cell (+ row (!)) mark (side (wall-at walls cell +go_north) :t))
-					(setq top (cat top "+" mark mark mark)
-						mid (cat mid (side (wall-at walls cell +go_west) :nil) " " (elem-get marks cell) " ")))
-				'() 0 w)
-			(push lines (cat top "+") (cat mid (side (wall-at walls (+ row w -1) +go_east) :nil))))
-		'() 0 h)
-	(push lines (cat (apply (const cat) (map! (const (lambda () "+###")) '() 0 w)) "+"))
-	(join lines "\n"))
+(defun ways-all (w h)
+	; (ways-all w h) -> ((way ...) ...)
+	;the ways from each cell of a board that stay on it
+	(map! (lambda ()
+			(defq x (% (!) w) y (/ (!) w))
+			(filter (lambda (way)
+					(case way (+go_north (> y 0)) (+go_east (< x (dec w))) (+go_south (< y (dec h))) (:t (> x 0))))
+				(list +go_north +go_east +go_south +go_west)))
+		'() 0 (* w h)))
+
+(defun grid-tables (w h)
+	; (grid-tables w h) -> (nums ...)
+	;of each way out of each cell of a board, four to a cell: how far on it
+	;goes; the cell it is from; the one it goes to, its own if it is off the
+	;board; is it on it, 1 or 0; a 1 for each; which way it is; the same way
+	;out of the cell it goes to; the way back from there; and its number.
+	;Then of each cell a 0, a 1, and itself; and by how far on a step goes,
+	;from the least there is, which way that is
+	(defq by (way-steps w) step (nums) here (nums) there (nums) inside (nums) own (nums)
+		which (nums) next (nums) back (nums) count (nums) by_step (fill (cap (inc (* w 2)) (nums)) (inc (* w 2)) 0))
+	(each (# (elem-set by_step (+ w %0) (!))) by)
+	(each! (lambda (ways)
+			(defq cell (!))
+			(push own cell)
+			(each! (lambda (on)
+					(defq in (if (find (!) ways) 1 0))
+					(push step on) (push here cell) (push inside in)
+					(push there (defq to (+ cell (* on in)))) (push which (!)) (push count (+ (* cell +ways) (!)))
+					(push next (+ (* to +ways) (!))) (push back (+ (* to +ways) (way-back (!)))))
+				(list by)))
+		(list (ways-all w h)))
+	(list step here there inside (fill (cap (length step) (nums)) (length step) 1) which next back count
+		(fill (cap (length own) (nums)) (length own) 0) (fill (cap (length own) (nums)) (length own) 1) own by_step))
+
+;the last board's, (board-grid), and what it is across and down
+(defq *grid_kept* (list 0 0 :nil))
+
+(defun board-grid (w h)
+	; (board-grid w h) -> (nums ...)
+	;the (grid-tables) of a board, kept, for the next asked for is most often
+	;as large. Not to be changed
+	(bind '(kept_w kept_h kept) *grid_kept*)
+	(cond
+		((and (= w kept_w) (= h kept_h)) kept)
+		(:t (elem-set *grid_kept* 2 (defq out (grid-tables w h)))
+			(elem-set (elem-set *grid_kept* 0 w) 1 h)
+			out)))

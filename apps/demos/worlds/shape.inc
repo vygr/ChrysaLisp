@@ -232,7 +232,7 @@
 	;try, or is to be found, or sends the ball away. A few of them, those that
 	;hide something first
 	(enum-bind +board board w h start hole walls items)
-	(defq on (board-on board) runs (list) out (list) under (fill (cap (* w h) (nums)) (* w h) 0) harmless (list +trick_speed +trick_heavy +trick_fill +trick_drain +trick_help)
+	(defq on (board-on board) runs (list) out (list) under (fill (cap (* w h) (nums)) (* w h) 0)
 		many (max 1 (dec (/ w +shape_roof_cells))) seed (rnd-hash (+ (* start 1000) hole) (length items) 9))
 	;a bridge has no roof under it
 	(each (lambda ((trick cell world way uses to &ignore))
@@ -242,10 +242,10 @@
 		items)
 	(each (lambda (world)
 			(each (lambda (step way)
-					(defq left (logand (dec way) 3) right (logand (inc way) 3)
+					(defq left (way-left way) right (way-right way)
 						;may a cell have one over it, and is the way on from it clear
 						fits (# (and (/= %0 start) (/= %0 hole) (= (elem-get under %0) 0) (wall-stops? walls %0 left world) (wall-stops? walls %0 right world)
-							(or (not (defq item (elem-get on %0))) (/= (first item) +trick_gap)) (or (not item) (not (bits? (elem-get item +item_world) world)) (find (first item) harmless))))
+							(not (gap-at? on %0)) (or (not (defq item (item-at on %0 world))) (and (item-is? item +trait_gives) (/= (first item) +trick_key)))))
 						goes (# (= (logand (wall-at walls %0 way) (logior world (const (neg +side_weak)))) 0)))
 					(times (* w h)
 						(defq cell (!) long 0 at cell)
@@ -316,7 +316,7 @@
 					(defq step 0 from :nil)
 					(while (<= step steps)
 						(defq val (if (< step steps) (wall-at walls (if across (+ (* line w) step) (+ (* step w) line)) way) 0)
-							there (and (bits? val world) (not (bits? val +side_weak)) (not (bits? val +side_steel)) (< val +side_gate_a)))
+							there (and (wall-stays? val world) (not (bits? val +side_steel))))
 						(cond
 							((and there (not from)) (setq from step))
 							((and from (not there)) (shape-spilt across line from step) (setq from :nil)))
@@ -394,7 +394,7 @@
 							(post cell (logand val +side_both))
 							(defq on (+ cell (if across 1 w)))
 							(if (< (if across cx cz) (dec (if across w h))) (post on (logand val +side_both)))
-							(and (not (bits? val +side_weak)) (< val +side_gate_a) (= (logand val +side_both) world)
+							(and (= (logand val (const (logior +side_both +side_opens))) world)
 								(shape-wall (if across (+ x +double_1/2) x) (if across z (+ z +double_1/2)) across (if (bits? val +side_steel) +skin_steel +skin_wall)))))
 					(list +go_north +go_west) '(:t :nil)))
 			'() 0 (* w h))
@@ -458,8 +458,8 @@
 	(defq w (first board) on (board-on board))
 	(shape-out (lambda ()
 		(each (lambda (item)
-				(when (and (>= (first item) +trick_slope) (bits? (elem-get item +item_world) world))
-					(defq cell (second item) way (elem-get item +item_way) mid (roll-at w cell) side (logand (inc way) 3))
+				(when (and (item-is? item +trait_leans) (bits? (elem-get item +item_world) world))
+					(defq cell (second item) way (elem-get item +item_way) mid (roll-at w cell) side (way-right way))
 					(bind '(lx lz) (map (const n2d) (elem-get *roll_ways* way)))
 					(bind '(ax az) (map (const n2d) (elem-get *roll_ways* side)))
 					;a corner so far along the passage and so far over to where a

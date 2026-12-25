@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 235
-	:height 399
+	:height 382
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 43
+	:next_id 42
 	:items
 	((:list 1)
 		((:list 7)
@@ -252,13 +252,13 @@
 							:id
 							15
 							:items
-							((:list 21)
+							((:list 20)
 								((:list 11)
 									:shape
 									:id
 									22
 									:d
-									"M 8 0 L 143.42114 0 A 8 8 0 0 1 151.42114 8 L 151.42114 325 A 8 8 0 0 1 143.42114 333 L 8 333 A 8 8 0 0 1 0 325 L 0 8 A 8 8 0 0 1 8 0 Z"
+									"M 8 0 L 143.42114 0 A 8 8 0 0 1 151.42114 8 L 151.42114 308 A 8 8 0 0 1 143.42114 316 L 8 316 A 8 8 0 0 1 0 308 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -506,7 +506,7 @@
 									:stroke
 									0
 									:text
-									":text"
+									":up_id"
 									:font_size
 									12
 									:pos
@@ -526,7 +526,7 @@
 									:stroke
 									0
 									:text
-									":up_id"
+									":value"
 									:font_size
 									12
 									:pos
@@ -546,7 +546,7 @@
 									:stroke
 									0
 									:text
-									":value"
+									":value_label"
 									:font_size
 									12
 									:pos
@@ -555,32 +555,12 @@
 										236.00000
 									)
 								)
-								((:list 15)
-									:shape
-									:id
-									38
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":value_label"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										253.00000
-									)
-								)
 								((:list 13)
 									:shape
 									:id
-									39
+									38
 									:d
-									"M 0 267 L 151.42114 267"
+									"M 0 250 L 151.42114 250"
 									:stroke
 									4282140240
 									:width
@@ -593,7 +573,7 @@
 								((:list 17)
 									:shape
 									:id
-									40
+									39
 									:kind
 									:text
 									:fill
@@ -609,13 +589,13 @@
 									:pos
 									((:list 2)
 										12.00000
-										283.00000
+										266.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									41
+									40
 									:kind
 									:text
 									:fill
@@ -629,13 +609,13 @@
 									:pos
 									((:list 2)
 										12.00000
-										302.00000
+										285.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									42
+									41
 									:kind
 									:text
 									:fill
@@ -649,7 +629,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										319.00000
+										302.00000
 									)
 								)
 							)

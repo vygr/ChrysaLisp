@@ -45,7 +45,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/random.inc")
+(import "lib/nav/maze.inc")
 (import "./solve.inc")
+(import "lib/math/vector.inc")
 
 ;how a level of a stack is: how many cells across and down, the locks on
 ;the way, how many more of them are gates, how many of what ends a try are on it, how many jumps are,
@@ -89,12 +91,9 @@
 	+make_fewest 2
 	;the most cells and turns there are in a furnace
 	+make_hot 5
-	;one level in so many has its hole as near its start as there is one with
-	;a long way to it, the rest as far across the board
-	+make_tease 3
-	;and a hole is one of the furthest or the nearest cells from its start,
-	;one in so many of all there are
-	+make_across 6 +make_nearest 8
+	;a hole is one of the furthest cells from its start, one in so many of all
+	;there are
+	+make_across 6
 	;the least span whose keys may be before an earlier lock than the one
 	;before their gate, and are of the furthest from it, so many to pick of
 	+make_far 11 +make_furthest 6
@@ -137,21 +136,15 @@
 	;which of the nine parts of a board, three across and three down, it is in
 	(+ (* (/ (* (/ cell w) 3) w) 3) (/ (* (% cell w) 3) w)))
 
-(defun count-bits (val)
-	; (count-bits val) -> num
-	(defq n 0)
-	(while (/= val 0) (setq n (+ n (logand val 1)) val (>> val 1)))
-	n)
-
 (defun route-cells (board route)
 	; (route-cells board route) -> (cell ...)
 	;the cells a way through goes to
 	(defq w (first board) cell (elem-get board +board_start) world (elem-get board +board_world) on (board-on board) cells (list cell))
 	(each (lambda (step)
-			(if (= step +go_flip) (setq world (logxor world +side_both))
+			(if (= step +go_flip) (setq world (world-other world))
 				(setq cell (cell-by w step cell)))
-			(and (defq item (elem-get on cell)) (= (first item) +trick_gap) (setq cell (cell-by w step cell)))
-			(and (defq item (elem-get on cell)) (item-sends? item) (bits? (elem-get item +item_world) world)
+			(and (gap-at? on cell) (setq cell (cell-by w step cell)))
+			(and (defq item (elem-get on cell)) (item-is? item +trait_sends) (bits? (elem-get item +item_world) world)
 				(setq cell (elem-get item +item_to) world (elem-get item +item_there)))
 			(push cells cell))
 		route)
@@ -161,14 +154,14 @@
 	; (route-cover board route) -> num
 	;how many of the nine parts of a board, (cell-part), a way through goes
 	;over
-	(count-bits (reduce (# (logior %0 (<< 1 (cell-part (first board) %1)))) (route-cells board route) 0)))
+	(bitcnt (reduce (# (logior %0 (<< 1 (cell-part (first board) %1)))) (route-cells board route) 0)))
 
 (defun make-pick (n)
 	; (make-pick n) -> num
 	;a number from 0 to n less one, the next of the level's
-	(bind '(r s) (rnd-next rnd))
-	(setq rnd s)
-	(n2i (* r (n2d n))))
+	;as (rnd-next) does it, in whole numbers
+	(setq rnd (rnd-hash-next rnd))
+	(>> (* (>> rnd 8) n) 23))
 
 (defun make-one (seq)
 	; (make-one seq) -> :nil | elem
@@ -180,16 +173,6 @@
 	;the one world or the other
 	(if (= (make-pick 2) 0) +side_light +side_dark))
 
-(defun ways-all (w)
-	; (ways-all w) -> ((way ...) ...)
-	;the ways from each cell of a board that stay on it
-	(map! (lambda ()
-			(defq x (% (!) w) y (/ (!) w))
-			(filter (lambda (way)
-					(case way (+go_north (> y 0)) (+go_east (< x (dec w))) (+go_south (< y (dec w))) (:t (> x 0))))
-				(list +go_north +go_east +go_south +go_west)))
-		'() 0 (* w w)))
-
 (defun make-ways (cell)
 	; (make-ways cell) -> (way ...)
 	;the ways from a cell that stay on the board, (ways-all), not to be changed
@@ -200,120 +183,312 @@
 	;the ways from a cell with no wall
 	(filter (# (= (wall-at walls cell %0) 0)) (make-ways cell)))
 
-(defun make-maze (walls from on?)
-	; (make-maze walls from on?)
-	;walls taken out of those of a board that is all walls, from a cell, till
-	;there is one way, and one only, between any two of the cells that may be
-	;gone on to, (on? cell to)
-	(defq trail (list from) last_way -1)
-	(elem-set been from 1)
-	(while (nempty? trail)
-		(defq cell (last trail) ways (filter (# (defq to (cell-by w %0 cell)) (and (= (elem-get been to) 0) (on? cell to))) (make-ways cell))
-			;straight on as likely as not, if it can be, for a tunnel is straight
-			way (if (and (find last_way ways) (= (make-pick 2) 0)) last_way (make-one ways)) last_way way)
-		(cond
-			(way (wall-set walls w cell way 0)
-				(push trail (setq cell (cell-by w way cell)))
-				(elem-set been cell 1))
-			((pop trail)))))
-
 (defun make-all (val)
 	; (make-all val) -> nums
 	;a number for each side of each cell
 	(fill (cap (* cells +ways) (nums)) (* cells +ways) val))
 
-(defun make-flood (from shut)
-	; (make-flood from shut) -> (nums nums)
-	;the cells that can be come to from one with none of those shut gone
-	;through, in order, those furthest last, and of every cell the one
-	;before it, -1 not come to
-	(defq out (nums from) before (fill (cap cells (nums)) cells -1) i 0)
-	(elem-set before from from)
-	(while (< i (length out))
-		(defq cell (elem-get out i))
-		(each (lambda (way)
-				(defq on (cell-by w way cell))
-				(when (and (= (elem-get before on) -1) (not (find on shut)))
-					(elem-set before on cell)
-					(push out on)))
-			(make-open cell))
-		(++ i))
-	(list out before))
+;what is asked of every cell, or every way out of one, or every place on
+;the way through, is asked of all of them at once: a nums with a 1 for yes
+;and a 0 for no
 
-(defun make-way (from to)
-	; (make-way from to) -> way
-	;the way from a cell to one next to it
-	(find (- to from) (list (neg w) 1 w -1)))
+;does each trick give, to be taken; and how far apart the ways out are in
+;a (ways-hits), more than the steps of any
+(defq trick_gives (reduce (# (push %0 (if (bits? (second %1) +trait_gives) 1 0))) *tricks* (nums)) +way_hits 8)
+
+(defun ones (n)
+	; (ones n) -> nums
+	;a 1 for each of so many
+	(slice grid_one 0 n))
+
+(defun is-any (vals)
+	; (is-any vals) -> nums
+	;is each more than 0, none less
+	(nums-min vals (ones (length vals))))
+
+(defun is-none (vals)
+	; (is-none vals) -> nums
+	;is each 0, none less
+	(nums-sub (ones (length vals)) (is-any vals)))
+
+(defun is-num (vals n)
+	; (is-num vals n) -> nums
+	;is each that number
+	(is-none (nums-abs (nums-sub vals (nums-scale (ones (length vals)) n)))))
+
+(defun has-side (vals side)
+	; (has-side vals side) -> nums
+	;has each that one of the +side bits
+	(defq each_one (ones (length vals)))
+	(nums-mod (nums-div vals (nums-scale each_one side)) (nums-scale each_one 2)))
+
+(defun may-open (vals)
+	; (may-open vals) -> nums
+	;is each a wall that breaks or a key opens, +side_opens
+	(is-any (nums-add (has-side vals +side_weak) (nums-div vals (nums-scale (ones (length vals)) +side_gate_a)))))
+
+(defun cells-free ()
+	; (cells-free) -> nums
+	;is there nothing on each cell
+	(nums-sub grid_own_one taken))
+
+(defun way-of (vals way)
+	; (way-of vals way) -> nums
+	;of each cell what it has that way, of those of every way out of one
+	(nums-gather vals (nums-add (nums-scale grid_own +ways) (nums-scale grid_own_one way))))
+
+(defun dead-ends ()
+	; (dead-ends) -> nums
+	;is there but one way out of each cell with no wall
+	(defq out (nums-mul grid_inside (is-none walls)))
+	(is-num (reduce (# (nums-add %0 (way-of out %1))) '(1 2 3) (way-of out 0)) 1))
+
+(defun any-way (vals)
+	; (any-way vals) -> nums
+	;the most of the four of each cell, of those of every way out of one
+	(reduce (# (nums-max %0 (way-of vals %1))) '(1 2 3) (way-of vals 0)))
+
+(defun cells-off (cell)
+	; (cells-off cell) -> nums
+	;how far each cell is from one, across and down
+	(defq wide (nums-scale grid_own_one w) off (# (nums-abs (nums-sub %0 (nums-scale grid_own_one %1)))))
+	(nums-add (off (nums-mod grid_own wide) (% cell w)) (off (nums-div grid_own wide) (/ cell w))))
+
+(defun make-free (seq)
+	; (make-free seq) -> nums
+	;those cells of some with nothing on them
+	(nums-keep seq (nums-gather (cells-free) seq)))
+
+(defun free-of (mask)
+	; (free-of mask) -> nums
+	;the cells of a mask with nothing on them, as (make-order) has them
+	(nums-keep order (nums-gather (nums-mul mask (cells-free)) order)))
+
+(defun as-list (vals)
+	; (as-list vals) -> list
+	;a nums as a list, that can be sorted
+	(map (const identity) vals))
+
+(defun ahead (vals n)
+	; (ahead vals n) -> nums
+	;of each place the one that is so many further on, 0 off the end
+	(defq many (length vals) n (min n many))
+	(cat (slice vals n many) (slice grid_none 0 n)))
+
+(defun maze-adds (walls)
+	; (maze-adds walls) -> nums
+	;what each step in a maze of one world adds to a cell, 0 where there is
+	;a wall of any kind, for (flood), and no last step
+	(cat (nums-mul (nums-sub grid_one (nums-min walls grid_one)) grid_step) grid_none))
+
+(defun make-parts ()
+	; (make-parts) -> (nums num)
+	;which part of the maze each cell is in, -1 a gap's, those the way comes
+	;to first the least, and how many there are
+	(defq flood (flood (maze-adds walls) cells) came (elem-get flood +flood_came) labels (nums) n 0)
+	(each (# (elem-set came %0 -2)) gaps)
+	(each (lambda (from)
+			(when (= (elem-get came from) -1)
+				(defq was (flood-count flood))
+				(flood-from flood from)
+				(times (- (flood-go flood) was) (push labels n))
+				(++ n)))
+		path)
+	;of each cell by where in the flood it was come to, -1 one that was not
+	(push labels -1)
+	(defq off (nums-min (nums-max (nums-scale came -1) grid_none) grid_own_one))
+	(list (nums-gather labels (nums-add (nums-mul came (nums-sub grid_own_one off)) (nums-scale off (dec (length labels))))) n))
+
+(defun maze-walls (made)
+	; (maze-walls made) -> walls
+	;the walls of a maze made, (maze-dug), one in both worlds wherever it is
+	;not open, and the next number of the seed for those to come
+	(bind '(opened next_rnd) made)
+	(setq rnd next_rnd)
+	(nums-scale (nums-sub grid_one opened) +side_both))
+
+(defun same-room ()
+	; (same-room) -> nums
+	;is each way out of a cell to another of the same room
+	(defq mine (nums-gather rooms grid_here))
+	(nums-mul (nums-mul grid_inside (is-any (nums-add mine grid_one))) (is-num (nums-sub (nums-gather rooms grid_there) mine) 0)))
 
 (defun make-other ()
 	; (make-other) -> walls
 	;the other world's maze: another in each room of the first, the same as it
 	;from one room to another and by a gap
-	(defq been (fill (cap cells (nums)) cells 0) other (make-all +side_both))
-	(each! (lambda ()
-			(defq from (!))
-			(and (= (elem-get been from) 0) (/= (elem-get rooms from) -1)
-				(make-maze other from (# (= (elem-get rooms %0) (elem-get rooms %1))))))
-		'() 0 cells)
-	other)
+	(maze-walls (maze-dug (nums-mul grid_step (same-room)) (is-none (nums-add rooms grid_own_one)) rnd)))
 
-(defun make-cut (walls from to)
-	; (make-cut walls from to)
-	;a wall across the way between two cells of a world, if there is one
-	(defq before (second (make-flood from '())) trail (list to))
-	(when (and (/= from to) (/= (elem-get before to) -1))
-		(while (/= (last trail) from) (push trail (elem-get before (last trail))))
-		;never from one room to another, nor by a gap
-		(when (defq at (make-one (filter (# (= (elem-get rooms (elem-get trail %0)) (elem-get rooms (elem-get trail (inc %0))))) (map! (const !) '() 0 (dec (length trail))))))
-			(defq cell (elem-get trail at))
-			(wall-set walls w cell (make-way cell (elem-get trail (inc at))) +side_both))))
+(defun make-order ()
+	; (make-order) -> (nums nums)
+	;every cell in the order they are come to from the start, those furthest
+	;last, and of each the one before it, its own the start's
+	(defq flood (flood-from (flood (maze-adds walls) cells) start))
+	(flood-go flood)
+	(defq at (nums-scale grid_own +flood_visit_size) order (nums-gather (elem-get flood +flood_visits) at)
+		from (nums-max (nums-gather (elem-get flood +flood_visits) (nums-add at grid_own_one)) grid_none))
+	(list order (nums-gather order (nums-gather from (elem-get flood +flood_came)))))
+
+(defun make-cut (walls adds from to)
+	; (make-cut walls adds from to)
+	;a wall across the way between two cells of a room of a world, if there
+	;is one, never by a door of it, and out of its (maze-adds) too
+	(when (/= from to)
+		(defq flood (flood-from (flood adds cells) from) at (* to +ways) kept (elem-get adds at) trail (list to))
+		;as far as that to go to and no further
+		(elem-set adds at +flood_each)
+		(flood-go flood)
+		(elem-set adds at kept)
+		(when (/= (defq i (elem-get (elem-get flood +flood_came) to)) -1)
+			(while (/= (setq i (flood-visit flood i +flood_visit_from)) -1) (push trail (flood-visit flood i +flood_visit_state)))
+			(when (defq at (make-one (filter (# (= (elem-get rooms (elem-get trail %0)) (elem-get rooms (elem-get trail (inc %0))))) (map! (const !) '() 0 (dec (length trail))))))
+				(defq cell (elem-get trail at) way (way-to w cell (elem-get trail (inc at))))
+				(wall-set walls w cell way +side_both)
+				(wall-set adds w cell way 0)))))
+
+(defun make-sorted (seq by many)
+	; (make-sorted seq by many) -> ((cell ...) ...)
+	;some cells by a number each has, 0 to many less one, those with none
+	;left out
+	(defq out (map! (const list) '() 0 many))
+	(each (# (defq n (elem-get by %0)) (if (>= n 0) (push (elem-get out n) %0))) seq)
+	out)
 
 (defun make-worlds ()
 	; (make-worlds)
 	;the walls of the maze made those of two
-	(defq other (make-other) sides (if (= (make-pick 2) 0) (list +side_light +side_dark) (list +side_dark +side_light)))
+	(defq other (make-other) sides (if (= (make-pick 2) 0) (list +side_light +side_dark) (list +side_dark +side_light))
+		room_path (make-sorted path rooms count_rooms) room_cells (make-sorted order rooms count_rooms))
 	(each (lambda (walls)
+			(defq adds (maze-adds walls))
 			;the way through all of a room cut first, then from anywhere on it
 			(times (+ cuts (/ count_rooms 2))
-				(defq cell (make-one path) room (elem-get rooms cell) mine (filter (# (= (elem-get rooms %0) room)) path))
+				(defq cell (make-one path) room (elem-get rooms cell))
 				(unless (= room -1)
-					(make-cut walls (if (= (!) 0) (first mine) cell) (if (= (!) 0) (last mine) (make-one (filter (# (= (elem-get rooms %0) room)) order))))))
+					(defq mine (elem-get room_path room))
+					(make-cut walls adds (if (= (!) 0) (first mine) cell) (if (= (!) 0) (last mine) (make-one (elem-get room_cells room))))))
 			(times opened
 				(defq cell (make-pick cells) way (make-one (make-ways cell)))
-				(and (/= (elem-get rooms cell) -1) (= (elem-get rooms cell) (elem-get rooms (cell-by w way cell)))
+				(and (/= (elem-get rooms cell) -1) (= (elem-get rooms cell) (elem-get rooms (+ cell (elem-get steps way))))
 					(wall-set walls w cell way 0))))
 		(list walls other))
-	(each! (lambda ()
-			(defq i (!) cell (/ i +ways) way (% i +ways) val (elem-get walls i))
-			(when (find way (make-ways cell))
-				(defq room (elem-get rooms cell))
-				(elem-set walls i (cond
-					((and (/= room -1) (= room (elem-get rooms (cell-by w way cell))))
-						(+ (if (= val 0) 0 (first sides)) (if (= (elem-get other i) 0) 0 (second sides))))
-					((or (= val 0) (bits? val +side_weak) (>= val +side_gate_a)) val)
-					((const (bit-mask +side_light +side_dark +side_steel)))))))
-		'() 0 (length walls)))
+	;in a room those of each maze in its world, and those between two that
+	;are to stay in both, steel, but not the box's own
+	(defq in_room (same-room) solid (nums-mul (nums-sub grid_inside in_room) (nums-mul (is-any walls) (is-none (may-open walls)))))
+	(setq walls (nums-add (nums-add (nums-mul in_room (nums-add (nums-scale (is-any walls) (first sides)) (nums-scale (is-any other) (second sides))))
+			(nums-scale solid (const (bit-mask +side_light +side_dark +side_steel))))
+		(nums-mul walls (nums-sub (nums-sub grid_one in_room) solid)))))
 
-(defun tunnel-long (from)
-	; (tunnel-long from) -> num
-	;how many cells of the way through a tunnel would have, from that one of
-	;it, 0 if none fits: straight on by no lock, with nothing on them and no
-	;weak wall or gate by them, and then a turn
-	(defq end (dec (length path)) n 1
-		step (# (make-way (elem-get path %0) (elem-get path (inc %0))))
-		goes (# (and (/= (elem-get parts (elem-get path (inc %0))) -1) (= 0 (wall-at walls (elem-get path %0) (step %0)))))
-		fits (# (defq cell (elem-get path %0)) (and (= (elem-get taken cell) 0)
-			(every (# (< (logand (wall-at walls cell %0) (lognot +side_both)) +side_weak)) (list +go_north +go_east +go_south +go_west)))))
-	(while (and (< (+ from n) end) (goes (+ from n -1)) (= (step from) (step (+ from n -1))) (fits (+ from n))) (++ n))
-	(if (and (>= n +make_tunnel) (goes (+ from n -1)) (/= (step from) (step (+ from n -1)))) n 0))
+(defun path-table ()
+	; (path-table) -> (nums ...)
+	;of each place on the way through: which way it goes on and which it came
+	;by; is there a next; and of each but the first and last does it go
+	;straight on there, and does it turn
+	(defq many (length path) goes (nums-gather grid_by_step (nums-add (nums-sub (rest path) (most path)) (nums-scale (ones (dec many)) w)))
+		way_on (cat goes (nums 0)) way_in (cat (nums (first goes)) goes) is_on (cat (ones (dec many)) (nums 0))
+		inner (cat (nums 0) (ones (- many 2)) (nums 0)) on_same (nums-mul inner (is-num (nums-sub way_on way_in) 0)))
+	(list way_on way_in is_on on_same (nums-sub inner on_same)))
+
+(defun path-doors (ways turn)
+	; (path-doors ways turn) -> nums
+	;the way out of each place on the way through, so far round from some
+	;ways, by its place in the walls
+	(defq each_one (ones (length path)))
+	(nums-add (nums-scale path +ways) (nums-mod (nums-add ways (nums-scale each_one turn)) (nums-scale each_one +ways))))
+
+(defun path-walls (ways turn)
+	; (path-walls ways turn) -> nums
+	;what wall is there, by each, (path-doors)
+	(nums-gather walls (path-doors ways turn)))
+
+(defun path-open (world)
+	; (path-open world) -> nums
+	;is there a next on the way through, and no wall to it in that world nor
+	;one that opens or breaks, (wall-open?)
+	(defq vals (path-walls way_on 0))
+	(nums-mul is_on (is-none (nums-add (has-side vals world) (may-open vals)))))
+
+(defun path-straights (world)
+	; (path-straights world) -> ((nums nums nums) nums)
+	;may a straight passage of two, three or four cells begin at each place of
+	;the way through in a world, with nothing on the floor, and a wall down
+	;each side of it, or one that may be put there, (make-walled): none that
+	;a ball breaks or a key opens, and not where the way through comes in.
+	;And may each be gone straight on from
+	(defq open (path-open world) free (nums-gather (cells-free) path) go_on (nums-mul open on_same)
+		each_one (ones (length path)) turned (nums-mod (nums-add (nums-sub way_on way_in) (nums-scale each_one +ways)) (nums-scale each_one +ways))
+		shut (# (is-none (may-open (path-walls %0 %1))))
+		;a side of the first, the way comes in by it if it turned so
+		side (lambda (turn) (nums-mul (shut way_on turn)
+			(is-any (nums-add (has-side (path-walls way_on turn) world) (is-none (is-num turned turn))))))
+		later (nums-mul free (nums-mul (shut way_in 1) (shut way_in 3)))
+		two (nums-mul (nums-mul (nums-mul free open) (nums-mul (side 1) (side 3))) (ahead later 1))
+		three (nums-mul two (nums-mul (ahead go_on 1) (ahead later 2))))
+	(list (list two three (nums-mul three (nums-mul (ahead go_on 2) (ahead later 3)))) go_on))
+
+(defun path-past (ways turn)
+	; (path-past ways turn) -> nums
+	;(make-past?) of each place on the way through, so far round from some
+	;ways
+	(defq at (path-doors ways turn) vals (nums-gather walls at))
+	(nums-mul (nums-mul (nums-gather grid_inside at)
+			(nums-gather (nums-mul (cells-free) (nums-sub grid_own_one on_path)) (nums-gather grid_there at)))
+		(is-none (nums-add (has-side vals +side_steel) (may-open vals)))))
+
+(defun path-of (trick)
+	; (path-of trick) -> nums
+	;is each place on the way through one with that on it
+	(is-num (nums-gather kinds path) trick))
+
+(defun not-beside (vals long)
+	; (not-beside vals long) -> nums
+	;is a stretch so long from each place on from none of some, nor before one
+	(is-none (nums-add (cat (nums 0) (most vals)) (ahead vals long))))
+
+(defun ways-from (mask)
+	; (ways-from mask) -> nums
+	;the ways of a mask out of cells with nothing on them, those of a group,
+	;in the order of (make-order), each its place in the walls
+	(nums-keep order_ways (nums-gather
+		(nums-mul mask (nums-gather (nums-mul (cells-free) (is-any (nums-add groups grid_own_one))) grid_here)) order_ways)))
+
+(defun ways-hits (from most_n least_n goes_on lands)
+	; (ways-hits from most_n least_n goes_on lands) -> nums
+	;of ways out of cells, and each number of steps on from there, up to the
+	;most: is it to a cell of the same group, that has a 1 in lands for the
+	;last way gone, every one of them having a 1 in goes_on. Each by which
+	;of the ways it is, times +way_hits, and how many steps
+	(defq at from out (nums))
+	(when (nempty? from)
+		(defq open (ones (length from)) each_way (nums-scale (slice grid_count 0 (length from)) +way_hits) group (nums-gather groups (nums-gather grid_here from)))
+		(times most_n
+		(defq n (inc (!)))
+		(setq open (nums-mul open (nums-gather goes_on at)))
+		(when (>= n least_n)
+			(defq to (nums-gather grid_there at))
+			(setq out (cat out (nums-keep (nums-add each_way (nums-scale (ones (length from)) n))
+				(nums-mul (nums-mul open (nums-gather lands at)) (is-num (nums-sub (nums-gather groups to) group) 0))))))
+		(setq at (nums-gather grid_next at))))
+	out)
 
 (defun make-tunnels (many)
 	; (make-tunnels many) -> ((from long) ...)
 	;so many tunnels kept room for on the way through, if they fit, each of
-	;the longest there are
-	(defq out (list))
-	(times many
-		(defq longs (map! (# (tunnel-long (!))) '() 0 (dec (length path))) long (reduce (const max) longs 0))
+	;the longest there are: straight on by no lock, with nothing on them and
+	;no weak wall or gate by them, and then a turn
+	(defq out (list) end (dec (length path))
+		;is each open to the next, no gap; and has each no wall that opens
+		goes (nums-mul (nums-mul is_on (is-none (path-walls way_on 0))) (ahead (is-any (nums-add (nums-gather parts path) (ones (length path)))) 1))
+		plain (nums-gather (is-none (any-way (may-open walls))) path))
+	(times (if (>= end +make_tunnel) many 0)
+		;the longest from each, back from the end: how many go straight on
+		;from it that way, each to one that is not the last of all
+		(defq on_to (nums-mul (nums-mul goes (ahead is_on 1)) (ahead (nums-mul plain (nums-gather (cells-free) path)) 1)) more 0 long 0
+			longs (reverse (map! (lambda (goes_on same way)
+				(defq n (if (= goes_on 0) 1 (+ 2 more)) at (+ (!) n -1))
+				(setq more (if (= same goes_on 1) (inc more) 0))
+				(if (and (>= n +make_tunnel) (/= (elem-get goes at) 0) (/= way (elem-get way_on at))) (progn (setq long (max long n)) n) 0))
+			(list on_to on_same way_on) end 0)))
 		(when (> long 0)
 			(defq from (make-one (filter (# (= (elem-get longs %0) long)) (map! (const !) '() 0 (length longs)))))
 			(each! (# (elem-set taken %0 1)) (list path) from (+ from long))
@@ -324,6 +499,7 @@
 	; (make-item trick cell world [way uses to there])
 	;a thing put on a cell, no other put there after
 	(push items (board-item trick cell world way uses to there))
+	(elem-set kinds cell trick)
 	(elem-set taken cell 1))
 
 (defun tunnel-walls (from long row)
@@ -334,19 +510,19 @@
 	;gone into in and now in the other, so each switch that has one let go is
 	;to the world of the next. There are an odd number, the last let go to
 	;the world the door is open in
-	(defq run (slice path from (+ from long)) in (make-side) way (make-way (first run) (second run)) out (make-way (last run) (elem-get path (+ from long))))
+	(defq run (slice path from (+ from long)) in (make-side) way (way-to w (first run) (second run)) out (way-to w (last run) (elem-get path (+ from long))))
 	(each! (lambda (cell)
 			(defq mouth (= (!) 1))
 			(each (lambda (side)
 					(cond
-						((= side (way-back way)) (wall-set walls w cell side (if mouth (logxor in +side_both) 0)))
+						((= side (way-back way)) (wall-set walls w cell side (if mouth (world-other in) 0)))
 						((and (= side way) (/= cell (last run))))
 						((and (= side out) (= cell (last run))) (wall-set walls w cell side in))
 						((wall-set walls w cell side (const (bit-mask +side_light +side_dark +side_steel))))))
 				(make-ways cell)))
 		(list run) 1)
 	(if row
-		(each! (# (make-item +trick_magnet %0 (if (= (% (!) 2) 1) in (logxor in +side_both))))
+		(each! (# (make-item +trick_magnet %0 (if (= (% (!) 2) 1) in (world-other in))))
 			(list run) 1 (min +make_row (- long (% long 2))))))
 
 (defun make-tube (cell world to)
@@ -368,11 +544,6 @@
 		((= there world) (make-tube cell world to))
 		(:t (make-item +trick_jump cell world :nil 0 to there)
 			(make-item +trick_jump to there :nil 0 cell world))))
-
-(defun make-free (seq)
-	; (make-free seq) -> seq
-	;those cells of some with nothing on them
-	(filter (# (= (elem-get taken %0) 0)) seq))
 
 (defun make-needed ()
 	; (make-needed) -> nums
@@ -396,97 +567,92 @@
 	(each (# (elem-set needed (cell-by w %0 start) 1)) (make-ways start))
 	needed)
 
+(defun walls-over (from most_n least_n goes_on lands)
+	; (walls-over from most_n least_n goes_on lands) -> list
+	;the (ways-hits) of ways out of cells over a wall that is there, and to
+	;stay, in each world, lands one for each: every one twice, and one more if
+	;it is of the dark world, in order
+	(defq out (nums))
+	(each (lambda (stays land world)
+			(when (nempty? (defq found (ways-hits from most_n least_n goes_on land)))
+				(defq each_one (ones (length found)))
+				(setq out (cat out (nums-keep (nums-add (nums-scale found 2) (nums-scale each_one world))
+					(nums-gather (nums-gather stays from) (nums-div found (nums-scale each_one +way_hits))))))))
+		wall_stays lands '(0 1))
+	(sort (as-list out) (const -)))
+
+(defun over-at (from over)
+	; (over-at from over) -> (cell way to world)
+	;one of (walls-over)
+	(defq out (elem-get from (/ over (const (* 2 +way_hits)))) cell (elem-get grid_here out))
+	(list cell (elem-get grid_way out) (+ cell (* (% (/ over 2) +way_hits) (elem-get grid_step out))) (if (= (% over 2) 0) +side_light +side_dark)))
+
 (defun make-pits (many)
 	; (make-pits many)
 	;so many pits off the way through, each next to it if there is a place,
 	;so it is rolled by: where nothing on the floor is come to only over it,
 	;it is not in the run of a wind, and it is not next to the start or
 	;another
-	(defq needed (make-needed))
+	(defq needed (make-needed)
+		;is there a way in one world at the least to each from the way through
+		by_way (nums-mul (nums-gather on_path grid_there) (nums-mul grid_inside (is-none (nums-div walls (nums-scale grid_one +side_both)))))
+		by (any-way by_way))
 	(times many
-		(defq fit (filter (# (= (elem-get needed %0) 0)) (make-free order))
-			;is there a way in one world at the least to it from the way through
-			by (filter (lambda (cell)
-					(some (# (and (find (cell-by w %0 cell) path) (< (wall-at walls cell %0) +side_both))) (make-ways cell)))
-				fit))
-		(when (defq cell (ifn (make-one by) (make-one fit)))
+		(defq fit (nums-sub grid_own_one needed))
+		(when (defq cell (ifn (make-one (free-of (nums-mul fit by))) (make-one (free-of fit))))
 			(make-item +trick_gap cell +side_both)
 			(each (# (elem-set needed (cell-by w %0 cell) 1)) (make-ways cell)))))
 
-(defun make-bridge (joined)
-	; (make-bridge joined)
+(defun make-bridge ()
+	; (make-bridge)
 	;a bridge over the walls of the one world, there and back, one of the
 	;longest there is a place for: from a cell to one in line with it,
-	;(joined cell to), a wall for each of its ramps to go up over, so none is
-	;rolled into from behind, and nothing on the floor under it, then or after
-	(defq spans (list)
-		;is there a wall there in a world, and one to stay
-		over (# (and (bits? %0 %1) (not (bits? %0 +side_weak)) (< %0 +side_gate_a)))
-		free (make-free order))
-	(each (lambda (cell)
-			(each (lambda (way on left)
-					(when (/= 0 (defq near (logand (wall-at walls cell way) (const (bit-mask +side_light +side_dark)))))
-						(defq val (wall-at walls cell way) n 1 to (+ cell on))
-						;as far as there is nothing on the floor
-						(while (and (<= n (min left +make_span_most)) (= (elem-get taken to) 0))
-							(and (>= n +make_span) (/= 0 (logand near (wall-at walls to (way-back way)))) (joined cell to)
-								(each (lambda (world)
-										(and (over val world) (over (wall-at walls to (way-back way)) world)
-											(push spans (list n cell on world))))
-									(list +side_light +side_dark)))
-							(++ n) (setq to (+ to on)))))
-				(list +go_east +go_south) (list 1 w) (list (- w 1 (% cell w)) (- h 1 (/ cell w)))))
-		free)
+	;a wall for each of its ramps to go up over, so none is
+	;rolled into from behind, both of the same group, and nothing on the floor
+	;under it, then or after
+	(defq free (nums-gather (cells-free) grid_there) goes_on (nums-mul grid_inside free)
+		ways (nums-max (is-num grid_way +go_east) (is-num grid_way +go_south))
+		from (ways-from (nums-mul ways (nums-max (first wall_stays) (second wall_stays)))))
+	(defq spans (walls-over from +make_span_most +make_span goes_on (map (# (nums-gather %0 grid_back)) wall_stays)))
 	(when (nempty? spans)
-		(bind '(n cell on world) (elem-get (sort spans (# (- (first %1) (first %0)))) (make-pick (min 6 (length spans)))))
-		(defq to (+ cell (* n on)))
+		(defq steps_of (# (% (/ %0 2) +way_hits)))
+		(bind '(cell way to world) (over-at from (elem-get (sort spans (# (- (steps_of %1) (steps_of %0)))) (make-pick (min 6 (length spans))))))
+		(defq on (elem-get steps way) n (/ (- to cell) on))
 		(make-item +trick_bridge cell world :nil 0 to world)
 		(make-item +trick_bridge to world :nil 0 cell world)
 		(each (# (elem-set taken (+ cell (* on %0)) 1)) (map! (const !) '() 0 (inc n)))))
 
-(defun make-spring (joined)
-	; (make-spring joined)
+(defun make-spring ()
+	; (make-spring)
 	;a spring, if there is a place for one: by a wall of its own world that is
-	;to stay, and over it to a cell in line with it that it may send to,
-	;(joined cell to)
-	(defq flings (list))
-	(each (lambda (cell)
-			(each (lambda (way)
-					(defq val (wall-at walls cell way) n 0 to cell)
-					(and (/= val 0) (not (bits? val +side_weak)) (< val +side_gate_a)
-						(while (and (< n +make_fling_most) (find way (make-ways to)))
-							(++ n) (setq to (cell-by w way to))
-							(and (>= n +make_fling) (= (elem-get taken to) 0) (joined cell to)
-								(each (# (if (bits? val %0) (push flings (list cell way to %0)))) (list +side_light +side_dark))))))
-				(make-ways cell)))
-		(make-free order))
+	;to stay, and over it to a cell in line with it that it may send to, of
+	;the same group
+	(defq from (ways-from (nums-mul grid_inside (nums-max (first wall_stays) (second wall_stays)))) free (nums-gather (cells-free) grid_there)
+		flings (walls-over from +make_fling_most +make_fling grid_inside (list free free)))
 	(when (nempty? flings)
-		(bind '(cell way to world) (make-one flings))
+		(bind '(cell way to world) (over-at from (make-one flings)))
 		(make-item +trick_spring cell world way 0 to world)
 		(elem-set taken to 1)))
 
-(defun make-flipper (joined)
-	; (make-flipper joined)
+(defun make-flipper ()
+	; (make-flipper)
 	;a flipper, if there is a place for one: at the end of a clear run in its
 	;own world, nothing on it but pits, one of the longest there are, that it
-	;bats the ball along, to a cell it may send to, (joined cell to)
-	(defq runs (list))
-	(each (lambda (cell)
-			(each (lambda (way)
-					(each (lambda (world)
-							(defq n 0 to cell)
-							(while (and (< n +make_bat_most) (not (wall-stops? walls to way world)) (find way (make-ways to))
-									(or (= (elem-get taken (defq next (cell-by w way to))) 0)
-										(some (# (and (= (first %0) +trick_gap) (= (elem-get %0 +item_cell) next))) items)))
-								(++ n) (setq to next)
-								(and (>= n +make_bat) (= (elem-get taken to) 0) (joined cell to)
-									(push runs (list n cell way to world)))))
-						(list +side_light +side_dark)))
-				(make-ways cell)))
-		(make-free order))
+	;bats the ball along, to a cell it may send to, of the same group
+	(defq from (ways-from grid_one) free (nums-gather (cells-free) grid_there)
+		clear (nums-gather (is-none (nums-mul taken (is-none (is-num kinds +trick_gap)))) grid_there)
+		;of each, by which way and world, and how many steps
+		runs (reduce! (lambda (out side world)
+			(cond
+				((empty? (defq found (ways-hits from +make_bat_most +make_bat (nums-mul clear (is-none (has-side walls side))) free))) out)
+				(:t (defq n (nums-mod found (nums-scale (ones (length found)) +way_hits)))
+					(cat out (nums-add (nums-scale (nums-sub found n) 2) (nums-add n (nums-scale (ones (length found)) (* world +way_hits))))))))
+		(list (list +side_light +side_dark) '(0 1)) (nums)))
 	(when (nempty? runs)
-		(bind '(n cell way to world) (elem-get (sort runs (# (- (first %1) (first %0)))) (make-pick (min 6 (length runs)))))
-		(make-item +trick_flipper cell world way 0 to world)
+		(defq picked (elem-get (sort (sort (as-list runs) (const -)) (# (- (% %1 +way_hits) (% %0 +way_hits)))) (make-pick (min 6 (length runs))))
+			out (elem-get from (/ picked (const (* 2 +way_hits)))) cell (elem-get grid_here out) to (+ cell (* (% picked +way_hits) (elem-get grid_step out)))
+			world (if (= (% (/ picked +way_hits) 2) 0) +side_light +side_dark))
+		(make-item +trick_flipper cell world (elem-get grid_way out) 0 to world)
 		(elem-set taken to 1)))
 
 (defun make-furnace (world)
@@ -496,48 +662,27 @@
 	;rolled along from end to end in that world, and is not on from another.
 	;A turn in it takes a ball as long as a cell or more, so with one it is
 	;the shorter for it
-	(defq hot? (lambda (i) (and (<= 0 i) (< i (length path)) (some (# (and (= (first %0) +trick_furnace) (= (elem-get %0 +item_cell) (elem-get path i)))) items))))
+	(defq hot (path-of +trick_furnace) free (nums-gather (cells-free) path) open (path-open world)
+		;how long each stretch of so many is, its turns with it, a cell too
+		;long 0 and all under it more, and is it clear
+		clear (nums-mul (nums-mul free open) (ahead free 1)) left (nums-scale (ones (length path)) (- (inc +make_hot) 2)) fits (list (cat clear)))
+	(each (lambda (long)
+			(setq clear (nums-mul clear (nums-mul (ahead open (- long 2)) (ahead free (dec long))))
+				left (nums-sub (nums-sub left (ones (length path))) (ahead on_turn (- long 2))))
+			(push fits (nums-mul clear (is-any (nums-max left (slice grid_none 0 (length path)))))))
+		'(3 4 5))
 	(some (lambda (long)
-			(defq fit (list))
-			(each! (lambda ()
-					(defq from (!) cells_in (slice path from (+ from long)) ways (map (const make-way) (most cells_in) (rest cells_in)))
-					(and (every (# (= (elem-get taken %0) 0)) cells_in)
-						(every (# (= 0 (logand (wall-at walls %0 %1) (logior world (const (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c)))))) (most cells_in) ways)
-						(<= (+ long (length (filter (const identity) (map (const /=) (most ways) (rest ways))))) +make_hot)
-						(not (hot? (dec from))) (not (hot? (+ from long)))
-						(push fit cells_in)))
-				'() 0 (max 0 (- (length path) long -1)))
-			(when (nempty? fit)
-				(each (# (make-item +trick_furnace %0 world)) (make-one fit))
+			(when (defq from (make-one (nums-keep (slice grid_own 0 (length path)) (nums-mul (elem-get fits (- long 2)) (not-beside hot long)))))
+				(each! (# (make-item +trick_furnace %0 world)) (list path) from (+ from long))
 				:t))
 		'(5 4 3 2)))
-
-(defun make-through? (cell way world)
-	; (make-through? cell way world) -> :t | :nil
-	;is it always open from a cell that way in a world
-	(= 0 (logand (wall-at walls cell way) (logior world (const (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c))))))
-
-(defun make-straight? (from long way world)
-	; (make-straight? from long way world) -> :t | :nil
-	;are so many cells of the way through, from one on, a straight passage in
-	;a world, with nothing on the floor, and a wall down each side of it, or
-	;one that may be put there, (make-walled): none that a ball breaks or a
-	;key opens, and not where the way through comes in
-	(defq cells_in (slice path from (+ from long)) come (if (> from 0) (elem-get path (dec from)) -1))
-	(and (every (lambda (cell)
-				(and (= (elem-get taken cell) 0)
-					(every (# (and (= 0 (logand (wall-at walls cell %0) (const (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c))))
-							(or (wall-stops? walls cell %0 world) (/= (cell-by w %0 cell) come))))
-						(list (logand (inc way) 3) (logand (dec way) 3)))))
-			cells_in)
-		(every (# (and (= way (make-way %0 %1)) (make-through? %0 way world))) (most cells_in) (rest cells_in))))
 
 (defun make-walled (cells_in way world)
 	; (make-walled cells_in way world)
 	;a wall put down each side of a passage in a world, where it has none
 	(each (lambda (cell)
 			(each (# (defq val (wall-at walls cell %0)) (unless (bits? val world) (wall-set walls w cell %0 (logior val world))))
-				(list (logand (inc way) 3) (logand (dec way) 3))))
+				(list (way-right way) (way-left way))))
 		cells_in))
 
 (defun make-past? (cell way)
@@ -545,7 +690,7 @@
 	;may what ends a try be put next to a cell that way: with nothing on the
 	;floor there, and off the way through
 	(and (find way (make-ways cell)) (= (elem-get taken (defq to (cell-by w way cell))) 0) (not (find to path))
-		(= 0 (logand (wall-at walls cell way) (const (bit-mask +side_weak +side_steel +side_gate_a +side_gate_b +side_gate_c))))))
+		(= 0 (logand (wall-at walls cell way) (const (logior +side_steel +side_opens))))))
 
 (defun make-past (cell way world)
 	; (make-past cell way world)
@@ -566,16 +711,24 @@
 	;through, as long as it may be, (make-straight?), that is not on from
 	;another; and one or two things that end a try along the low side of it,
 	;if they may be, for a ball that is not held against it
-	(defq leans? (lambda (i) (and (<= 0 i) (< i (length path)) (some (# (and (= (first %0) +trick_slope) (= (elem-get %0 +item_cell) (elem-get path i)))) items))))
+	(bind '(runs &ignore) (path-straights world))
+	(defq leans (path-of +trick_slope) count (slice grid_own 0 (length path))
+		;to each side, may what ends a try be put by the first cell, and by
+		;those after it
+		sides (map (# (list (path-past way_on %0) (path-past way_in %0))) '(1 3)))
 	(some (lambda (long)
-			(defq fit (list))
-			(each! (lambda ()
-					(defq from (!) cells_in (slice path from (+ from long)) way (make-way (first cells_in) (second cells_in)))
-					(and (make-straight? from long way world) (not (leans? (dec from))) (not (leans? (+ from long)))
-						(each (# (defq low (logand (+ way %0) 3)) (push fit (list way cells_in low (filter (# (make-past? %0 low)) cells_in)))) '(1 3))))
-				'() 0 (max 0 (- (length path) long -1)))
-			(when (nempty? fit)
-				(bind '(way cells_in low by) (ifn (make-one (filter (# (nempty? (elem-get %0 3))) fit)) (make-one fit)))
+			(defq fit (nums-mul (elem-get runs (- long 2)) (not-beside leans long)))
+			(when (> (defq many (nums-sum fit)) 0)
+				;each twice, once for the low side to the right and once to the
+				;left, those with such a place first
+				(defq by (reduce! (lambda (out (at_first later) side)
+						(cat out (nums-keep (nums-add (nums-scale count 2) (nums-scale (ones (length path)) side))
+							(nums-mul fit (reduce! (# (nums-max %0 (ahead later %1))) '((1 2 3)) at_first 0 (dec long))))))
+					(list sides '(0 1)) (nums))
+					picked (if (nempty? by) (make-one (sort (as-list by) (const -)))
+						(+ (* 2 (elem-get (nums-keep count fit) (/ (defq at (make-pick (* 2 many))) 2))) (% at 2)))
+					from (/ picked 2) cells_in (slice path from (+ from long)) way (elem-get way_on from)
+					low (logand (+ way (if (= (% picked 2) 0) 1 3)) (const (dec +ways))) by (filter (# (make-past? %0 low)) cells_in))
 				(make-walled cells_in way world)
 				(each (# (make-item +trick_slope %0 world low)) cells_in)
 				(times (min 2 (length by))
@@ -591,18 +744,15 @@
 	;through, walled as a slope is, down to where the way turns off, and
 	;straight on from there, for a ball that does not brake, a pit if one may
 	;be, or what ends a try in that world, if it is off the way through
-	(defq fits (lambda (long)
-			(defq fit (list))
-			(each! (lambda ()
-					(defq from (!) cells_in (slice path from (+ from long)) foot (elem-get path (+ from long)) way (make-way (first cells_in) (second cells_in)))
-					(and (= way (make-way (last cells_in) foot)) (/= way (make-way foot (elem-get path (+ from long 1)))) (= (elem-get taken foot) 0)
-						(make-through? (last cells_in) way world) (make-straight? from long way world)
-						(push fit (list way cells_in foot))))
-				'() 0 (max 0 (- (length path) long 1)))
-			fit)
-		all (cat (fits 3) (fits 2)) deep (filter (lambda ((way & foot)) (make-past? foot way)) all))
+	(bind '(runs go_on) (path-straights world))
+	(defq free (nums-gather (cells-free) path) past (path-past way_in 0) all (nums) deep (nums))
+	(each (lambda (long)
+			(defq fit (nums-mul (nums-mul (elem-get runs (- long 2)) (ahead go_on (dec long))) (nums-mul (ahead on_turn long) (ahead free long)))
+				each_one (nums-add (nums-scale (slice grid_own 0 (length path)) +ways) (nums-scale (ones (length path)) long)))
+			(setq all (cat all (nums-keep each_one fit)) deep (cat deep (nums-keep each_one (nums-mul fit (ahead past long))))))
+		'(3 2))
 	(when (defq picked (ifn (make-one deep) (make-one all)))
-		(bind '(way cells_in foot) picked)
+		(defq from (/ picked +ways) long (% picked +ways) way (elem-get way_on from) cells_in (slice path from (+ from long)) foot (elem-get path (+ from long)))
 		(make-walled cells_in way world)
 		(each (# (make-item +trick_chute %0 world way)) cells_in)
 		(if (make-past? foot way) (make-past foot way world))
@@ -614,18 +764,12 @@
 	;way through runs straight on, for a crusher between two walls it has
 	;there, and nothing is on the floor, nor on that of the cells before and
 	;after, where it is waited for, but what is only to be taken
-	(defq fit (list)
-		calm (lambda (cell) (or (= (elem-get taken cell) 0)
-			(some (# (and (= (elem-get %0 +item_cell) cell) (or (<= +trick_power_first (first %0) +trick_power_last) (<= +trick_fill (first %0) +trick_help)))) items))))
-	(each! (lambda (from cell to)
-			(defq way (make-way from cell) free (# (= 0 (logand (wall-at walls %0 %1) (logior world (const (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c)))))))
-			(and (= way (make-way cell to)) (= 0 (elem-get taken cell)) (calm from) (calm to)
-				(or (= trick +trick_laser) (and (wall-stops? walls cell (logand (inc way) 3) world) (wall-stops? walls cell (logand (dec way) 3) world)))
-				(free from way) (free cell way)
-				(push fit (list from cell to way))))
-		(list path (rest path) (rest (rest path))))
-	(when (nempty? fit)
-		(bind '(from cell to way) (make-one fit))
+	(defq open (path-open world) calm (nums-max (nums-gather (cells-free) path) (nums-gather trick_gives (nums-gather kinds path)))
+		walled (# (has-side (path-walls way_in %0) world))
+		fit (nums-mul (nums-mul (nums-mul open (ahead (nums-mul open on_same) 1)) (ahead (nums-gather (cells-free) path) 1)) (nums-mul calm (ahead calm 2))))
+	(if (/= trick +trick_laser) (setq fit (nums-mul fit (ahead (nums-mul (walled 1) (walled 3)) 1))))
+	(when (defq at (make-one (nums-keep (slice grid_own 0 (length path)) fit)))
+		(defq from (elem-get path at) cell (elem-get path (inc at)) to (elem-get path (+ at 2)) way (elem-get way_on at))
 		;the way its passage goes, down the board or across
 		(make-item trick cell world (if (or (= way +go_north) (= way +go_south)) +go_north +go_east))
 		(elem-set taken from 1)
@@ -636,7 +780,7 @@
 	; (lock-jump at) -> :nil | lock
 	;now and then, a wall across the way that only a jump goes past
 	(when (and (> jumps 0) (= (make-pick 3) 0))
-		(wall-set walls w (elem-get path at) (make-way (elem-get path at) (elem-get path (inc at))) +side_both)
+		(wall-set walls w (elem-get path at) (way-to w (elem-get path at) (elem-get path (inc at))) +side_both)
 		(list +trick_jump)))
 
 (defun lock-gap (at)
@@ -645,28 +789,28 @@
 	;as likely as not a wind before it throws the ball over, in the one
 	;world, and if not speed is wanted, and nothing is before it
 	(when (defq gap (some! (lambda ()
-				(defq k (!) cell (elem-get path k) way (make-way (elem-get path (dec k)) cell))
+				(defq k (!) cell (elem-get path k) way (way-to w (elem-get path (dec k)) cell))
 				(and (= (length (make-open cell)) 2) (some! (# (= (elem-get taken %0) 0)) (list path) :t (- k 2) (+ k 2))
-					(= way (make-way (elem-get path (- k 2)) (elem-get path (dec k))) (make-way cell (elem-get path (inc k)))) k))
+					(= way (way-to w (elem-get path (- k 2)) (elem-get path (dec k))) (way-to w cell (elem-get path (inc k)))) k))
 			'() :nil (max 2 (- at 2)) (min (+ at 3) (dec (length path)))))
 		(make-item +trick_gap (elem-get path gap) +side_both)
 		(elem-set taken (elem-get path (inc gap)) 1)
 		(defq run (elem-get path (dec gap)) throw (and (= (elem-get taken run) 0) (= (make-pick 2) 0)))
-		(if throw (make-item +trick_wind run (make-side) (make-way run (elem-get path gap))) (elem-set taken run 1))
+		(if throw (make-item +trick_wind run (make-side) (way-to w run (elem-get path gap))) (elem-set taken run 1))
 		(list (if throw +trick_wind +trick_speed))))
 
 (defun lock-weak (at)
 	; (lock-weak at) -> lock
 	;a weak wall
 	(defq cell (elem-get path at))
-	(wall-set walls w cell (make-way cell (elem-get path (inc at))) (const (bit-mask +side_light +side_dark +side_weak)))
+	(wall-set walls w cell (way-to w cell (elem-get path (inc at))) (const (bit-mask +side_light +side_dark +side_weak)))
 	(list +trick_heavy))
 
 (defun lock-gate (at)
 	; (lock-gate at) -> lock
 	;a gate, and which it is, of those there are so far
 	(defq cell (elem-get path at) which gated)
-	(wall-set walls w cell (make-way cell (elem-get path (inc at))) (wall-gate which))
+	(wall-set walls w cell (way-to w cell (elem-get path (inc at))) (wall-gate which))
 	(setq gated (inc gated))
 	(list +trick_key which))
 
@@ -675,11 +819,12 @@
 	;the key of a gate, in one world or the other, somewhere before it: where
 	;the way to it comes last, or, on a big board, anywhere before that and
 	;one of those furthest from it
-	(defq gate (some! (# (if (= (wall-at walls %0 +go_north) (wall-gate which)) %0 (if (= (wall-at walls %0 +go_west) (wall-gate which)) %0))) (list order))
+	(defq gated_by (is-num walls (wall-gate which))
+		gate (first (nums-keep order (nums-gather (nums-max (way-of gated_by +go_north) (way-of gated_by +go_west)) order)))
 		from (if (>= w +make_far) (make-pick (inc part)) part)
-		off (# (+ (abs (- (% %0 w) (% gate w))) (abs (- (/ %0 w) (/ gate w)))))
-		cells_in (make-free (filter (# (= (elem-get parts %0) from)) order)))
-	(if (>= w +make_far) (setq cells_in (sort cells_in (# (- (off %1) (off %0)))) cells_in (slice cells_in 0 (min +make_furthest (length cells_in)))))
+		off (cells-off gate)
+		cells_in (as-list (free-of (is-num parts from))))
+	(if (>= w +make_far) (setq cells_in (sort cells_in (# (- (elem-get off %1) (elem-get off %0)))) cells_in (slice cells_in 0 (min +make_furthest (length cells_in)))))
 	(if (defq cell (make-one cells_in))
 		(make-item +trick_key cell (if (= (make-pick 4) 0) +side_light +side_dark) which)))
 
@@ -705,22 +850,10 @@
 				(when (find way (make-ways cell))
 					(defq val (wall-at walls cell way) to (cell-by w way cell))
 					(unless (or (> val +side_both)
-							(some (# (and (= (elem-get %0 +item_cell) to) (item-ends? %0) (bits? (elem-get %0 +item_world) world))) items))
+							(some (# (and (= (elem-get %0 +item_cell) to) (item-is? %0 +trait_ends) (bits? (elem-get %0 +item_world) world))) items))
 						(wall-set walls w cell way (logand val (logxor +side_both world)))
 						:t))))
 		items)))
-
-(defun make-parts ()
-	; (make-parts) -> (nums num)
-	;which part of the maze each cell is in, -1 a gap's, those the way comes
-	;to first the least, and how many there are
-	(defq out (fill (cap cells (nums)) cells -1) n 0)
-	(each (lambda (from)
-			(when (and (= (elem-get out from) -1) (not (find from gaps)))
-				(each (# (elem-set out %0 n)) (first (make-flood from gaps)))
-				(++ n)))
-		path)
-	(list out n))
 
 (defun way-been (way_cells)
 	; (way-been way_cells) -> num
@@ -738,29 +871,41 @@
 	out)
 
 (defun make-path (least long_most cover)
-	; (make-path least long_most cover) -> (cell ...)
+	; (make-path least long_most cover) -> nums
 	;a way from the start to the hole, laid before there is a maze round it:
 	;a line, and then a stretch of it that runs straight put out to a side,
 	;time and again. First each goes as far as a part of the board the way is
 	;not in yet, till it is in as many as is asked, and then any will do, till
 	;it is of a length picked from the shorter half of those it may be
-	(defq path (make-line start hole) used (fill (cap cells (nums)) cells 0) want (+ least (make-pick (inc (/ (- long_most least) 2)))) tries 0
-		been (way-been path) wide (/ (+ w 2) 3))
-	(each (# (elem-set used %0 1)) path)
-	(while (and (< (++ tries) +make_bulges) (or (defq short (< (count-bits been) cover)) (< (dec (length path)) want)))
-		(defq i (make-pick (dec (length path))) way (make-way (elem-get path i) (elem-get path (inc i))) n 1 long (inc (make-pick +make_run))
-			side (logand (+ way (if (= (make-pick 2) 0) 1 3)) 3))
-		(while (and (< n long) (< (+ i n 1) (length path)) (= way (make-way (elem-get path (+ i n)) (elem-get path (+ i n 1))))) (++ n))
+	(defq path (reduce (const push) (make-line start hole) (nums)) used (cat grid_none) want (+ least (make-pick (inc (/ (- long_most least) 2)))) tries 0
+		;how many of it are in each part of the board, and which that is in
+		;a bit each
+		counts (fill (cap 9 (nums)) 9 0) been 0 wide (/ (+ w 2) 3)
+		put (lambda (cell)
+			(elem-set used cell 1)
+			(defq part (cell-part w cell) n (inc (elem-get counts part)))
+			(elem-set counts part n)
+			(if (= n 1) (setq been (+ been (<< 1 part)))))
+		take (lambda (cell)
+			(elem-set used cell 0)
+			(defq part (cell-part w cell) n (dec (elem-get counts part)))
+			(elem-set counts part n)
+			(if (= n 0) (setq been (- been (<< 1 part))))))
+	(each put path)
+	(while (and (< (++ tries) +make_bulges) (or (defq short (< (bitcnt been) cover)) (< (dec (length path)) want)))
+		(defq i (make-pick (dec (length path))) step (- (elem-get path (inc i)) (elem-get path i)) way (elem-get grid_by_step (+ step w)) n 1 long (inc (make-pick +make_run))
+			side (if (= (make-pick 2) 0) (way-right way) (way-left way)))
+		(while (and (< n long) (< (+ i n 1) (length path)) (= step (- (elem-get path (+ i n 1)) (elem-get path (+ i n))))) (++ n))
 		;how far out it can go, all of it, and is to
-		(defq run (slice path i (+ i n 1)) outs (list) far (min (if short (* 2 wide) (inc (make-pick +make_out))) (/ (- long_most (dec (length path))) 2)) there :nil)
-		(while (and (> far 0) (not there) (every (# (and (find side (make-ways %0)) (= (elem-get used (cell-by w side %0)) 0))) run))
-			(setq far (dec far) run (map (# (cell-by w side %0)) run) there (and short (/= (logior been (way-been run)) been)))
+		(defq run (slice path i (+ i n 1)) outs (list) far (min (if short (* 2 wide) (inc (make-pick +make_out))) (/ (- long_most (dec (length path))) 2)) there :nil out_by (elem-get steps side))
+		(while (and (> far 0) (not there) (every (# (and (/= (elem-get grid_inside (+ (* %0 +ways) side)) 0) (= (elem-get used (+ %0 out_by)) 0))) run))
+			(setq far (dec far) run (nums-add run (nums-scale (ones (length run)) out_by)) there (and short (/= (logior been (way-been run)) been)))
 			(push outs run))
 		(when (and (nempty? outs) (or there (not short)))
-			(defq lefts (map (const first) outs) rights (map (const last) outs))
-			(setq path (cat (slice path 0 (inc i)) lefts (slice run 1 -2) (reverse rights) (slice path (+ i n) -1)) been (way-been path))
-			(fill used cells 0)
-			(each (# (elem-set used %0 1)) path)))
+			(defq lefts (reduce (# (push %0 (first %1))) outs (nums)) rights (reverse (reduce (# (push %0 (last %1))) outs (nums))))
+			(each! take (list path) (inc i) (+ i n))
+			(setq run (slice run 1 -2) path (cat (slice path 0 (inc i)) lefts run rights (slice path (+ i n) -1)))
+			(each (# (each put %0)) (list lefts run rights))))
 	path)
 
 (defun make-grown (path)
@@ -768,21 +913,8 @@
 	;a maze round a way through, one way and no more between any two of its
 	;cells: from any of those there are a branch is grown, a few cells long,
 	;straight on as likely as not, till no cell is left
-	(defq walls (make-all +side_both) been (fill (cap cells (nums)) cells 0) live (cat path))
-	(each (# (elem-set been %0 1)) path)
-	(each! (lambda (from to) (wall-set walls w from (make-way from to) 0)) (list (most path) (rest path)))
-	(while (nempty? live)
-		(defq i (make-pick (length live)) cell (elem-get live i) left (inc (make-pick +make_branch)) last_way -1 grew :nil)
-		(while (and (> left 0) (nempty? (defq ways (filter (# (= (elem-get been (cell-by w %0 cell)) 0)) (make-ways cell)))))
-			(defq way (if (and (find last_way ways) (= (make-pick 2) 0)) last_way (make-one ways)))
-			(wall-set walls w cell way 0)
-			(setq cell (cell-by w way cell) last_way way grew :t left (dec left))
-			(elem-set been cell 1)
-			(push live cell))
-		;nowhere to go from there
-		(unless grew
-			(elem-set live i (last live))
-			(pop live)))
+	(defq walls (maze-walls (maze-grown (nums-mul grid_step grid_inside) (cat grid_none) path +make_branch rnd)))
+	(each! (lambda (from to) (wall-set walls w from (way-to w from to) 0)) (list (most path) (rest path)))
 	walls)
 
 (defun board-open? (board &optional groups)
@@ -790,41 +922,56 @@
 	;may there be a way to the hole, were every gate open, every power had
 	;and the switches without end: by the walls of the two worlds and what
 	;ends a try alone. If not, (board-solve) would find none either, and
-	;would be long about it. With groups, a number for each cell, -1 none, as
-	;if all of a group could be come to in a world from any of it there: so of
-	;a board that is not done, whose bridges and the like, that join only
-	;those of a group, are yet to come, there is no way if this says there is none
-	(enum-bind +board board w h start hole walls)
-	(defq on (board-on board) been (fill (cap (* w h 4) (nums)) (* w h 4) 0) i 0 out (list) joined_up (list)
-		;to a cell, or to a world there: what would end a try is asleep then
-		come (lambda (cell world &optional flipped)
-			(defq item (elem-get on cell) here (and item (bits? (elem-get item +item_world) world)))
+	;would be long about it. With groups, a number for each cell, below 0
+	;none, as if all of a group, that are side by side, could be come to in a
+	;world from any of it there: so of a board that is not done, whose
+	;bridges and the like, that join only those of a group, are yet to come,
+	;there is no way if this says there is none
+	(enum-bind +board board w h start hole walls items)
+	(bind '(grid_step grid_here grid_there grid_inside grid_one &ignore) (board-grid w h))
+	(defq cells (* w h) on (board-on board) twos (nums-scale grid_one 2)
+		;may each wall be gone through, and is each step within a group
+		opens (nums-min (nums-add (nums-mod (nums-div walls (nums-scale grid_one +side_weak)) twos) (nums-div walls (nums-scale grid_one +side_gate_a))) grid_one)
+		within (if groups (progn (defq mine (nums-gather groups grid_here))
+				(nums-mul (nums-mul grid_inside (nums-sub grid_one (nums-min (nums-abs (nums-sub mine (nums-gather groups grid_there))) grid_one)))
+					(nums-min (nums-max (nums-add mine grid_one) (nums-sub grid_one grid_one)) grid_one)))
+			(nums-sub grid_one grid_one))
+		shut (nums-sub grid_one opens)
+		adds (apply (const cat) (map (# (nums-mul grid_step (nums-max within (nums-sub grid_one (nums-mul %0 shut)))))
+			(list (nums-mod walls twos) (nums-mod (nums-div walls twos) twos)))))
+	(each (lambda (to) (times cells (push adds to))) (list cells (neg cells)))
+	;the node a ball ends at that comes to a cell in a world, :nil none
+	(defq node (lambda (cell world) (if (= world +side_dark) (+ cell cells) cell))
+		come (lambda (cell world)
 			(cond
-				((and here (item-ends? item)) (if flipped (seen cell world)))
-				((and here (item-sends? item)) (seen (elem-get item +item_to) (elem-get item +item_there)))
-				(:t (seen cell world))))
-		seen (lambda (cell world)
-			(when (= (elem-get been (defq at (+ (* cell 4) world))) 0)
-				(elem-set been at 1)
-				(push out at)
-				(when (and groups (/= (defq group (elem-get groups cell)) -1) (not (find (defq one (+ (* group 4) world)) joined_up)))
-					(push joined_up one)
-					(each! (# (if (= %0 group) (seen (!) world))) (list groups))))))
-	(seen start (elem-get board +board_world))
-	(while (and (< i (length out)) (= (elem-get been (+ (* hole 4) +side_light)) (elem-get been (+ (* hole 4) +side_dark)) 0))
-		(defq at (elem-get out i) cell (/ at 4) world (% at 4))
-		(come cell (logxor world +side_both) :t)
-		(each (lambda (way)
-				(defq val (wall-at walls cell way))
-				(when (or (= 0 (logand val world)) (/= 0 (logand val (const (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c)))))
-					(defq to (cell-by w way cell))
-					;over a pit, but into it if a wall is past it
-					(and (defq item (elem-get on to)) (= (first item) +trick_gap)
-						(setq to (if (= 0 (logand (wall-at walls to way) world)) (cell-by w way to))))
-					(if to (come to world))))
-			(list +go_north +go_east +go_south +go_west))
-		(++ i))
-	(< i (length out)))
+				((not (defq item (item-at on cell world))) (node cell world))
+				((item-is? item +trait_ends) :nil)
+				((item-is? item +trait_sends) (node (elem-get item +item_to) (elem-get item +item_there)))
+				((node cell world)))))
+	(each (lambda (item)
+			(defq cell (elem-get item +item_cell))
+			(when (or (= (first item) +trick_gap) (item-is? item (const (bit-mask +trait_ends +trait_sends))))
+				(each (lambda (world)
+						(when (bits? (elem-get item +item_world) world)
+							(each! (lambda (step)
+									(defq way (!) from (- cell step) at (+ (* (node from world) +ways) way))
+									(and (<= 0 from) (< from cells) (/= (elem-get adds at) 0) (= (elem-get within (+ (* from +ways) way)) 0)
+										(elem-set adds at
+											;over a pit, but not into it if a wall is past it
+											(if (defq to (if (= (first item) +trick_gap)
+													(if (= 0 (logand (wall-at walls cell way) world)) (come (+ cell step) world))
+													(come cell world)))
+												(- to (node from world)) 0))))
+								(list (way-steps w)))
+							;what would end a try is asleep as its world comes
+							(if (item-is? item +trait_sends)
+								(elem-set adds (+ (* cells +worlds +ways) (node cell (world-other world))) (- (come cell world) (node cell (world-other world)))))))
+					(list +side_light +side_dark))))
+		items)
+	;no further than the hole
+	(each (# (elem-set adds (* (+ hole %0) +ways) +flood_each)) (list 0 cells))
+	(defq flood (flood-from (flood adds (* cells +worlds)) (node start (elem-get board +board_world))))
+	(< (flood-go flood) (flood-count flood)))
 
 (defun board-try (plan rnd start hole world_in)
 	; (board-try plan rnd start hole world_in) -> :nil | (board doors)
@@ -834,14 +981,18 @@
 	;are left from
 	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers lasers furnaces slopes chutes &ignore) plan)
 	(defq h w cells (* w h) gated 0 locks (+ locks gates) walls :nil order :nil before :nil
-		items (list) taken (fill (cap cells (nums)) cells 0) path (list))
+		items (list) taken (cat grid_none) kinds (cat grid_none) path (list))
 	;the way through, no longer than will do, the switches and what is gone
 	;round to come, nor so short or too near for its locks, and then a maze
 	;round it
 	(defq most (/ (* way 3) 4) least (min (dec most) (max locks (make-least plan))) path (make-path least most cover))
-	(when (and (<= least (dec (length path)) most) (>= (count-bits (way-been path)) cover))
+	(when (and (<= least (dec (length path)) most) (>= (bitcnt (way-been path)) cover))
 	(setq walls (make-grown path))
-	(bind '(order before) (make-flood start '()))
+	(bind '(order before) (make-order))
+	(bind '(way_on way_in is_on on_same on_turn) (path-table))
+	;is each cell on the way through, and every way out of each, in that order
+	(defq on_path (reduce (# (elem-set %0 %1 1)) path (cat grid_none))
+		order_ways (nums-add (nums-scale (nums-gather order grid_here) +ways) grid_way))
 	(elem-set taken start 1)
 	(elem-set taken hole 1)
 	;the locks, evenly along the way, and the powers they need
@@ -852,9 +1003,9 @@
 		parts :nil count_parts 0 rooms :nil count_rooms 0)
 	(bind '(parts count_parts) (make-parts))
 	;and which room, the doors along the way shut while they are found
-	(defq doors (filter (# (= (wall-at walls (elem-get path %0) (make-way (elem-get path %0) (elem-get path (inc %0)))) 0))
+	(defq doors (filter (# (= (wall-at walls (elem-get path %0) (way-to w (elem-get path %0) (elem-get path (inc %0)))) 0))
 			(map! (# (* (inc (!)) +make_room)) '() 0 (/ (- (length path) 2) +make_room)))
-		hang (lambda (val) (each (# (wall-set walls w (elem-get path %0) (make-way (elem-get path %0) (elem-get path (inc %0))) val)) doors)))
+		hang (lambda (val) (each (# (wall-set walls w (elem-get path %0) (way-to w (elem-get path %0) (elem-get path (inc %0))) val)) doors)))
 	(hang +side_both)
 	(bind '(rooms count_rooms) (make-parts))
 	(hang 0)
@@ -862,22 +1013,31 @@
 		;how far along the way through what a cell is on turns off it, and
 		;are two of a room, and both before each tunnel or both after it, so
 		;that to be sent from one to the other goes by none
-		alongs (reduce (lambda (out cell)
-				(if (= (elem-get out cell) -1) (elem-set out cell (elem-get out (elem-get before cell))) out))
-			order (reduce! (# (elem-set %0 %1 (!))) (list path) (fill (cap cells (nums)) cells -1)))
-		joined (lambda (cell to)
-			(and (= (elem-get rooms to) (elem-get rooms cell))
-				(or (empty? bored) (progn (defq a (elem-get alongs cell) b (elem-get alongs to))
-					(every (lambda ((from long)) (or (< (max a b) from) (>= (min a b) (+ from long)))) bored))))))
+		;from each the one before it, till all are at one on the way, twice as
+		;many at a time
+		alongs (nums-gather (reduce! (# (elem-set %0 %1 (!))) (list path) (cat grid_none)) (progn
+			(defq from (nums-add (nums-mul grid_own on_path) (nums-mul before (is-none on_path))) far 1)
+			(while (< far cells) (setq from (nums-gather from from) far (* far 2)))
+			from))
+		;a number for each cell, the same for those that are joined so, -1 one
+		;of a tunnel, that is with none
+		groups (nums-scale rooms (inc (length bored))) in_one grid_none
+		from_on (# (nums-min (nums-max (nums-sub alongs (nums-scale grid_own_one (dec %0))) grid_none) grid_own_one)))
+	(each (lambda ((from long))
+			(defq past (from_on (+ from long)))
+			(setq groups (nums-add groups past) in_one (nums-add in_one (nums-sub (from_on from) past))))
+		bored)
+	(setq groups (nums-sub (nums-mul groups (nums-sub grid_own_one in_one)) in_one))
+	;those joined to a cell, itself with them, none if it is with none
+	(defq joined-to (# (if (= (defq group (elem-get groups %0)) -1) grid_none (is-num groups group))))
 	(each (lambda ((want &optional which))
-			(defq k (!) cells_in (make-free (filter (# (= (elem-get parts %0) k)) order))
-				ends_in (filter (# (= (length (make-open %0)) 1)) cells_in)
+			(defq k (!) cells_in (free-of (is-num parts k))
 				world (if (= (make-pick 4) 0) +side_light +side_dark))
 			(if which (make-key which k))
-			(and (not which) (/= want +trick_wind) (defq cell (ifn (make-one ends_in) (make-one cells_in)))
+			(and (not which) (/= want +trick_wind) (defq cell (ifn (make-one (free-of (nums-mul (is-num parts k) (dead-ends)))) (make-one cells_in)))
 				(if (= want +trick_jump)
 					;into the next part, in either world
-					(when (defq to (make-one (make-free (filter (# (= (elem-get parts %0) (inc k))) order))))
+					(when (defq to (make-one (free-of (is-num parts (inc k)))))
 						(make-jump cell world to))
 					(make-item want cell world :nil (inc (make-pick uses))))))
 		locked)
@@ -886,20 +1046,20 @@
 	(each! (lambda ()
 			(when (defq cell (make-one (make-free (slice path (/ (* (!) (length path)) deadlies) (/ (* (inc (!)) (length path)) deadlies)))))
 				(make-item (if (= (make-pick 2) 0) +trick_trap +trick_enemy) cell world)
-				(setq world (logxor world +side_both))))
+				(setq world (world-other world))))
 		'() 0 deadlies)
 	;magnets, on the way through, now in one world and now the other, so it
 	;is to be come to in the one they are not in, or left by it
 	(times magnets
 		(when (defq cell (make-one (make-free path)))
 			(make-item +trick_magnet cell world)
-			(setq world (logxor world +side_both))))
+			(setq world (world-other world))))
 	;winds along the way through, one for each lock and one more, but where
 	;the two worlds are the same
 	(times (if (> cuts 0) (inc locks) 0)
 		(defq i (make-pick (dec (length path))) at (elem-get path i))
 		(and (= (elem-get taken at) 0) (/= (elem-get parts at) -1)
-			(make-item +trick_wind at (make-side) (make-way at (elem-get path (inc i))))))
+			(make-item +trick_wind at (make-side) (way-to w at (elem-get path (inc i))))))
 	;glue, first where a run at a gap would be, in one world, so that is to
 	;be made in the other, then on the way through and off it by turns
 	(defq runs (filter (# (and (> cuts 0) (= (make-pick 2) 0) (not (some (lambda ((& cell &ignore)) (= cell %0)) items))))
@@ -911,24 +1071,24 @@
 	(each! (lambda ()
 			;to the other world where it is, or anywhere in its own part
 			(when (defq cell (make-one (make-free order)))
-				(defq side (make-side) to (make-one (filter (# (and (/= %0 cell) (joined cell %0))) (make-free order))))
+				(defq side (make-side) to (make-one (free-of (nums-mul (joined-to cell) (is-none (is-num grid_own cell))))))
 				(if (and to (= (make-pick 2) 0))
 					(make-jump cell side to)
-					(make-item +trick_jump cell side :nil 0 cell (logxor side +side_both)))))
+					(make-item +trick_jump cell side :nil 0 cell (world-other side)))))
 		'() 0 jumps)
 	;tunnels, each to one of the cells furthest over the board from it that
 	;are in its own part, and not next to it
 	(times tubes
 		(when (defq cell (make-one (make-free order)))
-			(defq off (# (+ (abs (- (% %0 w) (% cell w))) (abs (- (/ %0 w) (/ cell w)))))
-				ends (sort (filter (# (and (> (off %0) 2) (joined cell %0))) (make-free order)) (# (- (off %1) (off %0)))))
+			(defq off (cells-off cell)
+				ends (sort (filter (# (> (elem-get off %0) 2)) (free-of (joined-to cell))) (# (- (elem-get off %1) (elem-get off %0)))))
 			(if (nempty? ends) (make-tube cell (make-side) (elem-get ends (make-pick (min 3 (length ends))))))))
 	;switches that run out have more to be had in every part, in each world
 	(when (> switches 0)
 		(each! (lambda ()
 				(defq part (!))
 				(each (lambda (world)
-						(if (defq cell (make-one (make-free (filter (# (= (elem-get parts %0) part)) order))))
+						(if (defq cell (make-one (free-of (is-num parts part))))
 							(make-item +trick_fill cell world)))
 					(list +side_light +side_dark)))
 			'() 0 count_parts)
@@ -937,17 +1097,12 @@
 	(make-winds)
 	;no more laid on one there can be no way through whatever is: most of
 	;those that will not do, and what is still to come is the most of the work.
-	;Those of a room and between the same tunnels may be joined yet, (joined)
-	(when (board-open? (list w h start hole walls items switches world_in)
-			(map (lambda (room at)
-					(if (some (lambda ((from long)) (and (<= from at) (< at (+ from long)))) bored) -1
-						(+ (* room (inc (length bored))) (length (filter (lambda ((from long)) (>= at (+ from long))) bored)))))
-				rooms alongs))
+	;Those of a group may be joined yet
+	(when (board-open? (list w h start hole walls items switches world_in) groups)
 	;a help to be earned, off the way through, at a dead end if there is one,
 	;where the two worlds are not the same
 	(when (> cuts 0)
-		(defq off (make-free (filter (# (and (/= (elem-get parts %0) -1) (not (find %0 path)))) order))
-			cell (ifn (make-one (filter (# (= (length (make-open %0)) 1)) off)) (make-one off)))
+		(defq off (nums-mul (is-any (nums-add parts grid_own_one)) (is-none on_path)) cell (ifn (make-one (free-of (nums-mul off (dead-ends)))) (make-one (free-of off))))
 		(if cell (make-item +trick_help cell (make-side))))
 	(defq world (make-side))
 	;chutes, as they are the hardest to find a place for, then crushers and
@@ -956,21 +1111,23 @@
 	;walls are as they will be
 	(defq leant (lambda (made many)
 		(times many
-			(or (made world) (made (logxor world +side_both)))
-			(setq world (logxor world +side_both)))))
+			(or (made world) (made (world-other world)))
+			(setq world (world-other world)))))
 	(leant (const make-chute) chutes)
 	(each! (lambda ()
 			(defq turn (!))
 			(each (# (when (< turn %1)
-					(or (make-timed %0 world) (make-timed %0 (logxor world +side_both)))
-					(setq world (logxor world +side_both))))
+					(or (make-timed %0 world) (make-timed %0 (world-other world)))
+					(setq world (world-other world))))
 				(list +trick_crusher +trick_laser) (list crushers lasers)))
 		'() 0 (max crushers lasers))
 	(leant (const make-slope) slopes)
 	(make-pits pits)
-	(times bridges (make-bridge joined))
-	(times springs (make-spring joined))
-	(times flippers (make-flipper joined))
+	;is each a wall that is there to stay in the one world, and in the other
+	(defq wall_stays (map (# (nums-mul (has-side walls %0) (is-none (may-open walls)))) (list +side_light +side_dark)))
+	(times bridges (make-bridge))
+	(times springs (make-spring))
+	(times flippers (make-flipper))
 	(times furnaces (or (make-furnace (make-side)) (make-furnace +side_light) (make-furnace +side_dark)))
 	(if (or (= tunnels 0) (nempty? bored)) (list (list w h start hole walls items switches world_in)
 		;the way through is to go by one with a row, if there are any
@@ -991,7 +1148,7 @@
 	;has a level a way through for a ball that drops to it in the world it is
 	;not to begin in, as one may that went another way: with as many switches
 	;as are wanted it need but switch
-	(or (= (elem-get board +board_flips) 0) (first (board-solve board (board-start board (logxor (elem-get board +board_world) +side_both))))))
+	(or (= (elem-get board +board_flips) 0) (first (board-solve board (board-start board (world-other (elem-get board +board_world)))))))
 
 (defun make-tight (made way fits)
 	; (make-tight made way fits) -> made
@@ -1006,7 +1163,7 @@
 		;a try at so many, :nil if no way, and is it with none to be had
 		with (lambda (n items) (task-slice)
 			(defq one (elem-set (elem-set (cat board) +board_flips n) +board_items items) solved (board-solve one (elem-set (cat play) +play_flips n)))
-			(and (first solved) (fits one (first solved)) (other-too? one) (list one solved (length (filter (# (= %0 +go_flip)) (first solved)))))))
+			(and (first solved) (fits one (first solved)) (other-too? one) (list one solved (- (length (first solved)) (route-rolls (first solved)))))))
 	(while (and (not least) (< n flips))
 		(and (defq one (with n (elem-get board +board_items))) (<= (length (first (second one))) way) (setq least n))
 		(++ n))
@@ -1023,10 +1180,11 @@
 	;likely ones that will do, the one whose way through switches the most,
 	;and then is the longest; and if none is as long and as short as was
 	;asked, the one that rolls the furthest
-	(defq plan (board-plan grade index) cell_ways (ways-all (first plan)) may_stick (elem-get plan +plan_stuck) way (elem-get plan +plan_way) both (> (elem-get plan +plan_cuts) 0) tries 0 goods 0 doors '() out_doors '() out :nil other :nil most 0 furthest 0
+	(defq plan (board-plan grade index) cell_ways (ways-all (first plan) (first plan)) steps (way-steps (first plan)) may_stick (elem-get plan +plan_stuck) way (elem-get plan +plan_way) both (> (elem-get plan +plan_cuts) 0) tries 0 goods 0 doors '() out_doors '() out :nil other :nil most 0 furthest 0
 		;does a way through go by one of the tunnels a level has, if any
 		fits (lambda (board route)
 			(or (empty? doors) (some (# (find %0 (route-cells board route))) doors))))
+	(bind '(grid_step grid_here grid_there grid_inside grid_one grid_way grid_next grid_back grid_count grid_none grid_own_one grid_own grid_by_step) (board-grid (first plan) (first plan)))
 	;a row of magnets in one level and not the next, but in the last
 	(and (/= index (dec +board_levels)) (= (% (+ seed index) 2) 0) (setq plan (elem-set (cat plan) +plan_rows 0)))
 	(while (and (< goods +make_goods) (< tries +make_tries))
@@ -1041,7 +1199,7 @@
 				(or (not both) (not (elem-get (board-solve board (board-start board) +seek_alone) +solved_route)))
 				;the longest to tell, so the last
 				(or may_stick (= (elem-get (board-solve board (board-start board) +seek_all) +solved_stuck) 0)))
-			(defq switched (length (filter (# (= %0 +go_flip)) route)) long (length route) rolls (- long switched)
+			(defq long (length route) rolls (route-rolls route) switched (- long rolls)
 				;switches first, then how long, less than a hundred
 				worth (+ (* switched 100) long))
 			(cond
@@ -1066,10 +1224,9 @@
 				;a hash's high bits, as its low ones go round and round
 				pick (lambda (n k) (% (>> (rnd-hash-next (rnd-hash seed (+ (* grade +board_levels) i) k)) 12) n))
 				apart (# (+ (abs (- (% %0 w) (% from w))) (abs (- (/ %0 w) (/ from w)))))
-				near (= (pick +make_tease 101) 0)
-				;the furthest across the board, or the nearest there are
-				off (sort (filter (# (/= %0 from)) (map! (const !) '() 0 cells)) (# (* (if near 1 -1) (- (apart %0) (apart %1))))))
-			(setq start (elem-get off (pick (/ cells (if near +make_nearest +make_across)) 102)))
+				;the furthest across the board first
+				off (sort (filter (# (/= %0 from)) (map! (const !) '() 0 cells)) (# (- (apart %1) (apart %0)))))
+			(setq start (elem-get off (pick (/ cells +make_across) 102)))
 			(list from start (if (or (= i 0) (= (pick 2 103) 0)) +side_light +side_dark)))
 		'() 0 +board_levels))
 
@@ -1105,5 +1262,5 @@
 	(map! (# (board-level name grade (!))) '() 0 +board_levels))
 
 ;module
-(export-symbols '(route-cover *board_grades* *board_first* *make_locks* +board_levels board-plan board-looks stack-plan board-open? board-level board-stack make-least route-rolls))
+(export-symbols '(trick_gives route-cover *board_grades* *board_first* *make_locks* +board_levels board-plan board-looks stack-plan board-open? board-level board-stack make-least route-rolls))
 (env-pop)

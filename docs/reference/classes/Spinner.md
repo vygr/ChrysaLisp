@@ -20,5 +20,7 @@ docs/reference/classes/Spinner.cwb
 
 ```code
 (. spinner :layout) -> spinner
+
+the value may have been set from outside, and be longer
 ```
 

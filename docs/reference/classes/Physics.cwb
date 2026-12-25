@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 73
+	:next_id 74
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,7 +19,7 @@
 					:id
 					2
 					:items
-					((:list 70)
+					((:list 71)
 						((:list 11)
 							:shape
 							:id
@@ -873,7 +873,7 @@
 							:stroke
 							0
 							:text
-							:info
+							:ground
 							:font_size
 							12
 							:pos
@@ -893,7 +893,7 @@
 							:stroke
 							0
 							:text
-							:keep
+							:info
 							:font_size
 							12
 							:pos
@@ -913,7 +913,7 @@
 							:stroke
 							0
 							:text
-							:kind
+							:keep
 							:font_size
 							12
 							:pos
@@ -933,7 +933,7 @@
 							:stroke
 							0
 							:text
-							:mask
+							:kind
 							:font_size
 							12
 							:pos
@@ -953,7 +953,7 @@
 							:stroke
 							0
 							:text
-							:meet
+							:mask
 							:font_size
 							12
 							:pos
@@ -973,7 +973,7 @@
 							:stroke
 							0
 							:text
-							:met
+							:meet
 							:font_size
 							12
 							:pos
@@ -993,7 +993,7 @@
 							:stroke
 							0
 							:text
-							:move
+							:met
 							:font_size
 							12
 							:pos
@@ -1013,7 +1013,7 @@
 							:stroke
 							0
 							:text
-							:mover
+							:move
 							:font_size
 							12
 							:pos
@@ -1033,7 +1033,7 @@
 							:stroke
 							0
 							:text
-							:near
+							:mover
 							:font_size
 							12
 							:pos
@@ -1053,7 +1053,7 @@
 							:stroke
 							0
 							:text
-							:on
+							:near
 							:font_size
 							12
 							:pos
@@ -1073,7 +1073,7 @@
 							:stroke
 							0
 							:text
-							:part
+							:on
 							:font_size
 							12
 							:pos
@@ -1093,7 +1093,7 @@
 							:stroke
 							0
 							:text
-							:part_at
+							:part
 							:font_size
 							12
 							:pos
@@ -1113,7 +1113,7 @@
 							:stroke
 							0
 							:text
-							:reach
+							:part_at
 							:font_size
 							12
 							:pos
@@ -1133,7 +1133,7 @@
 							:stroke
 							0
 							:text
-							:remove
+							:reach
 							:font_size
 							12
 							:pos
@@ -1153,7 +1153,7 @@
 							:stroke
 							0
 							:text
-							:scale
+							:remove
 							:font_size
 							12
 							:pos
@@ -1173,7 +1173,7 @@
 							:stroke
 							0
 							:text
-							:sense
+							:scale
 							:font_size
 							12
 							:pos
@@ -1193,7 +1193,7 @@
 							:stroke
 							0
 							:text
-							:senses
+							:sense
 							:font_size
 							12
 							:pos
@@ -1213,7 +1213,7 @@
 							:stroke
 							0
 							:text
-							:shape
+							:senses
 							:font_size
 							12
 							:pos
@@ -1233,7 +1233,7 @@
 							:stroke
 							0
 							:text
-							:sleep
+							:shape
 							:font_size
 							12
 							:pos
@@ -1253,7 +1253,7 @@
 							:stroke
 							0
 							:text
-							:step
+							:sleep
 							:font_size
 							12
 							:pos
@@ -1273,7 +1273,7 @@
 							:stroke
 							0
 							:text
-							:unfix
+							:step
 							:font_size
 							12
 							:pos
@@ -1293,7 +1293,7 @@
 							:stroke
 							0
 							:text
-							:unpart
+							:unfix
 							:font_size
 							12
 							:pos
@@ -1313,7 +1313,7 @@
 							:stroke
 							0
 							:text
-							:unsense
+							:unpart
 							:font_size
 							12
 							:pos
@@ -1333,7 +1333,7 @@
 							:stroke
 							0
 							:text
-							:view
+							:unsense
 							:font_size
 							12
 							:pos
@@ -1353,7 +1353,7 @@
 							:stroke
 							0
 							:text
-							:wake
+							:view
 							:font_size
 							12
 							:pos
@@ -1373,7 +1373,7 @@
 							:stroke
 							0
 							:text
-							:ways
+							:wake
 							:font_size
 							12
 							:pos
@@ -1393,13 +1393,33 @@
 							:stroke
 							0
 							:text
-							:within
+							:ways
 							:font_size
 							12
 							:pos
 							((:list 2)
 								138.01221
 								491.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							73
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:within
+							:font_size
+							12
+							:pos
+							((:list 2)
+								138.01221
+								508.00000
 							)
 						)
 					)

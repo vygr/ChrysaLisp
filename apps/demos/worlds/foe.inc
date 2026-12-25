@@ -79,9 +79,9 @@
 	;by a crusher and a laser, as they let it
 	(or (= cell (elem-get board +board_hole))
 		(and (defq item (elem-get on cell))
-			(or (= (defq trick (first item)) +trick_gap)
+			(or (= (first item) +trick_gap)
 				(and (bits? (elem-get item +item_world) world)
-					(or (item-ends? item) (= trick +trick_magnet)))))))
+					(or (item-is? item +trait_ends) (= (first item) +trick_magnet)))))))
 
 (defun foe-field (board on world open to &optional from shut)
 	; (foe-field board on world open to [from shut]) -> (num | :nil ...)
@@ -89,7 +89,7 @@
 	;gates open, till it is come to from, if that is said, and not through
 	;shut; :nil one it has not come to
 	(defq w (first board) walls (elem-get board +board_walls) out (map! (const (lambda ())) '() 0 (* w (second board)))
-		edge (list to) far 0 steps (list (neg w) 1 w -1))
+		edge (list to) far 0 steps (way-steps w))
 	(elem-set out to 0)
 	(while (and (nempty? edge) (< far +foe_reach) (nand from (elem-get out from)))
 		(++ far)
@@ -217,10 +217,10 @@
 				(each (lambda (step)
 						(defq way (!))
 						(unless (or behind (wall-stops? walls to way world open) (wall-stops? walls to (way-back way) world open))
-							(and (defq item (elem-get on (+ to step))) (or (= (first item) +trick_gap) (and (bits? (elem-get item +item_world) world) (item-ends? item)))
+							(and (defq item (elem-get on (+ to step))) (or (= (first item) +trick_gap) (and (bits? (elem-get item +item_world) world) (item-is? item +trait_ends)))
 								(not (foe-shuns? board on (- to step) world))
 								(setq behind (- to step)))))
-					(list (neg w) 1 w -1)))
+					(way-steps w)))
 			(setq field :nil)
 			(when behind
 				(setq field (foe-field board on world open behind from to))
@@ -245,7 +245,7 @@
 		(if here (each (lambda (step)
 				(defq far (if (wall-stops? walls cell (!) world open) :nil (elem-get field (+ cell step))))
 				(and far (if off (> far here) (< far here)) (setq best (!))))
-			(list (neg w) 1 w -1)))
+			(way-steps w)))
 		;held till what is to be waited for lets it by
 		(and best (play-timed? on (defq next (cell-by w best cell)) world) (> (max (. try :shut next) (. try :lit next)) +double_1/20) (setq best :nil))
 		(bind '(x z) (if best (elem-get *roll_ways* best) '(0 0)))
@@ -261,7 +261,7 @@
 		; (. foe :near?) -> :t | :nil
 		;is the ball so near, with no wall between, that it can go at it
 		(raise :board :world :place :try)
-		(defq w (first board) cell (. this :cell) to (. try :cell) step (find (- to cell) (list (neg w) 1 w -1)))
+		(defq w (first board) cell (. this :cell) to (. try :cell) step (way-to w cell to))
 		(and (< (roll-far place (. try :place)) +foe_near)
 			(or (= cell to) (and step (not (wall-stops? (elem-get board +board_walls) cell step world (elem-get (get :play try) +play_open)))))))
 
@@ -347,7 +347,7 @@
 			(set this :meets meets)
 			(. physics :mask (get :thing this) (+ (roll-meets world) (if meets +type_ball 0))))
 		(bind '(want_x want_z drive) (if still (list +double_0 +double_0 +foe_drive) (. this :wants dt)))
-		(defq most (* pull drive) tilts (if still +double_0 +foe_tilts) held (and (play-held? on cell world) (< (roll-far place (defq mid (roll-at (first board) cell))) +roll_hold))
+		(defq most (* pull drive) tilts (if still +double_0 +foe_tilts) held (and (trick-at? +trick_magnet on cell world) (< (roll-far place (defq mid (roll-at (first board) cell))) +roll_hold))
 			go (lambda (want v) (max (neg most) (min most (+ (* drag want) (* +foe_holds (- want v)))))))
 		(set this :held held)
 		(. (. physics :mover) :set (get :thing this) :accel (if held
@@ -369,7 +369,7 @@
 			((not item) :nil)
 			((= (defq trick (first item)) +trick_gap) (if (< far +foe_falls) trick))
 			((not (bits? (elem-get item +item_world) world)) :nil)
-			((item-ends? item) (if (< far +foe_ends) trick))
+			((item-is? item +trait_ends) (if (< far +foe_ends) trick))
 			((= trick +trick_crusher) (and (> (. try :shut cell) +double_1/2) (< far +foe_falls) trick))
 			((= trick +trick_laser) (and (> (. try :lit cell) +double_1/2) (< far +foe_falls) trick))))
 

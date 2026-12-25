@@ -562,18 +562,23 @@
 		;the once, and the very list of pictures of the one before named the
 		;once; a list of inputs not the very same is packed from the one
 		;before, only what is not the same of it, (shader-repack)
-		(defq had_v :nil had_p :nil had_files :nil pair :nil vblock :nil pblock :nil had_pics :nil named '()
+		(defq had_files :nil had_pics :nil named '() packed_by :nil kept (Fmap 11)
 			pack (lambda (draw)
 						(bind '(id vvals pvals &optional pictures files dcull &rest _) draw)
 						(if (str? vvals) draw
-							;the pair of the draw before, if it names the very same
-							(unless (and pair (eql files had_files))
-								(setq pair (. this :pair files) had_files files vblock :nil pblock :nil))
+							;the pair of the draw before, if it names the very same, or
+							;what was last packed for it, (pair vvals vblock pvals
+							;pblock)
+							(unless (and packed_by (eql files had_files))
+								(setq had_files files packed_by (. kept :find (defq key (join (ifn files '()) "\n"))))
+								(unless packed_by (. kept :insert key (setq packed_by (list (. this :pair files) :nil :nil :nil :nil)))))
+							(bind '((vprog pprog &ignore) had_v vblock had_p pblock) packed_by)
 							(unless (and vblock (eql vvals had_v))
-								(setq vblock (if vblock (shader-repack (first pair) vblock had_v vvals) (shader-pack (first pair) vvals))
-									had_v vvals))
+								(setq vblock (if vblock (shader-repack vprog vblock had_v vvals) (shader-pack vprog vvals)))
+								(elem-set (elem-set packed_by 1 vvals) 2 vblock))
 							(unless (and pblock (eql pvals had_p))
-								(setq had_p pvals pblock (shader-pack (second pair) pvals)))
+								(setq pblock (if pblock (shader-repack pprog pblock had_p pvals) (shader-pack pprog pvals)))
+								(elem-set (elem-set packed_by 3 pvals) 4 pblock))
 							(unless (eql pictures had_pics)
 								(setq had_pics pictures named (map (# (if (str? %0) %0 (ifn (shader-strip-texture %0) "")))
 									(ifn pictures '()))))

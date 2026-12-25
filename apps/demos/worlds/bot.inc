@@ -52,17 +52,17 @@
 	(map (lambda (step)
 			(defq leap :nil)
 			(cond
-				((= step +go_flip) (setq world (logxor world +side_both)))
+				((= step +go_flip) (setq world (world-other world)))
 				((/= step +go_here) (setq cell (cell-by w step cell))))
 			(defq item (elem-get on cell) aim cell)
 			(and item (= (first item) +trick_gap)
 				(setq leap (if (eql step (play-throws? w on (cell-by w (way-back step) cell) world)) step :t) cell (cell-by w step cell) aim cell item (elem-get on cell)))
-			(and item (item-sends? item) (bits? (elem-get item +item_world) world)
+			(and item (item-is? item +trait_sends) (bits? (elem-get item +item_world) world)
 				(setq cell (elem-get item +item_to) world (elem-get item +item_there)))
 			(defq turn (if (< (inc (!)) (length route)) (elem-get route (inc (!))) step))
 			(list step aim leap cell (and (nor item leap (>= step +go_flip) (>= turn +go_flip) (= turn step))
 				(wall-stops? (elem-get board +board_walls) cell step world)
-				(= 0 (logand (wall-at (elem-get board +board_walls) cell step) (const (bit-mask +side_weak +side_gate_a +side_gate_b +side_gate_c))))
+				(= 0 (logand (wall-at (elem-get board +board_walls) cell step) +side_opens))
 				(< (rnd-unit) rough))))
 		route))
 
@@ -133,7 +133,7 @@
 		(defq on (get :on try) world (. try :world))
 		(and (< step +go_flip)
 			(or (and (defq trick (. this :timed? aim)) (< (timed-left trick aim (get :clock try)) +bot_through))
-				(and (> (. try :heat) +bot_warm) (play-hot? on aim world) (not (play-hot? on (. try :cell) world))))))
+				(and (> (. try :heat) +bot_warm) (trick-at? +trick_furnace on aim world) (not (trick-at? +trick_furnace on (. try :cell) world))))))
 
 	(defmethod :on_by ()
 		; (. bot :on_by) -> num

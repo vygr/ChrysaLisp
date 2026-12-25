@@ -98,7 +98,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r14, :d0-:d15
+	;:r1-:r8, :r10-:r14, :d0-:d15
 
 	(nums-lisp-op :nums :mod 2 "(nums-mod nums nums [nums])")
 

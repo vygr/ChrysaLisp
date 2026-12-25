@@ -172,6 +172,15 @@
 ;Ritter's ball points a stride apart in a doubles are in, its middle and
 ;radius to out, a doubles of 4, (vec-bounds-sphere). In VP
 
+(ffi "lib/math/nums_gather" nums-gather)
+; (nums-gather src at) -> nums
+;the numbers of a nums that are at each of some places in it, a nums too,
+;as many as there are places: a table looked up many times at once. In VP
+
+(ffi "lib/math/nums_keep" nums-keep)
+; (nums-keep src mask) -> nums
+;those of a nums, in order, whose own of the mask, as long, is not 0. In VP
+
 (ffi "class/nums/lisp_cross" nums-cross)
 ; (nums-cross nums nums [nums]) -> nums
 ;the cross product of each vec3 of the first with that of the second, a

@@ -44,6 +44,12 @@
 	(enum-bind +board board w h start hole walls items flips world)
 	(cat (nums w h start hole flips world (length items)) walls (reduce (lambda (out item) (each (# (push out %0)) item) out) items (nums))))
 
+(defun board-mark (board)
+	; (board-mark board) -> num
+	;a number that tells one level from another, for a place kept in one to be
+	;gone back to in no other
+	(hash (ints-str (board-ints board))))
+
 (defun ints-board (ints at)
 	; (ints-board ints at) -> board
 	;one from there on
@@ -98,5 +104,5 @@
 	(list (/= 0 (first ints)) (if (> (length ints) 1) (rest ints))))
 
 ;module
-(export-symbols '(ask-level ask-solve asked-level asked-done answer-level answer-way))
+(export-symbols '(board-mark ask-level ask-solve asked-level asked-done answer-level answer-way))
 (env-pop)

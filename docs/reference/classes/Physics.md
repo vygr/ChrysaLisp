@@ -163,6 +163,17 @@ itself puts them there, in VP, no list made of a pair nor any Lisp
 run for it, (. collide :routes)
 ```
 
+### :ground
+
+```code
+(. physics :ground key val ...) -> physics
+
+the numbers of what never moves, (:fix), all that is not :of a thing
+alike, as (. mover :set) has them: two that meet bounce by the less
+of their bounce, so for a wall to give more back than the Mover's
+little, both are to be told
+```
+
 ### :info
 
 ```code

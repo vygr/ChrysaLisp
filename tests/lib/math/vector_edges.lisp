@@ -213,6 +213,18 @@
 (assert-error "an out of another kind" (nums-cross ve_x ve_y (floats +float_1 +float_1 +float_1)) ve_cross_sig)
 (assert-error "a list" (nums-cross ve_x (list 1 2 3)) ve_cross_sig)
 
+;numbers of a nums by their places, and those a mask keeps
+(defq ve_src (nums 7 -3 0 9) ve_at_sig {(nums-gather src at) wrong_types} ve_keep_sig {(nums-keep src mask) wrong_types})
+(assert-true "each place looked up, in any order and again" (eql (nums-gather ve_src (nums 3 0 0 1)) (nums 9 7 7 -3)))
+(assert-true "no places, no numbers" (eql (nums-gather ve_src (nums)) (nums)))
+(assert-error "a place past the end" (nums-gather ve_src (nums 0 4)) ve_at_sig)
+(assert-error "or before the first" (nums-gather ve_src (nums -1)) ve_at_sig)
+(assert-true "kept where the mask is not 0" (eql (nums-keep ve_src (nums 1 0 -5 2)) (nums 7 0 9)))
+(assert-true "none kept" (eql (nums-keep ve_src (nums 0 0 0 0)) (nums)))
+(assert-true "none to keep" (eql (nums-keep (nums) (nums)) (nums)))
+(assert-error "a mask of another length" (nums-keep ve_src (nums 1 0)) ve_keep_sig)
+(assert-error "a mask of doubles" (nums-keep ve_src (doubles +double_1 +double_1 +double_1 +double_1)) ve_keep_sig)
+
 ;a vector of length 1, or a copy of another where it has none; and the
 ;place part of the way from one to another
 (assert-true "unit" (eql (vec-unit ve_v ve_up) (vec-norm ve_v)))

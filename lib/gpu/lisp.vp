@@ -1,0 +1,107 @@
+(include "lib/asm/func.inc")
+(include "class/lisp/class.inc")
+(include "class/list/class.inc")
+(include "class/nums/class.inc")
+
+;the natives of the GPU library
+
+(structure moved 0
+	(ptr this args out)
+	(long n))
+
+(def-func (path-to-absolute "./inputs_moved"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r12, :r14, :d0-:d15
+	;info
+	;(inputs-moved had vals) -> :nil | nums
+	;which of the inputs of a draw, each a list of a name and a value, do not
+	;have the very object for a value that the same of those before had, from
+	;the last to the first, and with each those before it of its name. :nil
+	;if they are not of the same names in the same order, ./shader.inc
+
+	(vp-rdef (had vals i out len a b class t0 t1 name j) '(:r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11 :r12))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 2)
+
+	(vp-alloc moved_size)
+	(assign '(:r0 :r1) '((:rsp moved_this) (:rsp moved_args)))
+	(call :nums :create :nil '(:r0))
+	(assign '(:r0 (:rsp moved_args)) '((:rsp moved_out) :r1))
+	(assign '((:r1 +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) `(0 ,+ptr_size) '(:r2 :r3))
+	(assign '((:r2 +array_length) (:r3 +array_length)) '(:r1 :r4))
+	(gotoif '(:r1 /= :r4) 'other)
+	(assign '(:r1) '((:rsp moved_n)))
+	(vpif '(:r1 /= 0))
+		(call :nums :set_cap '(:r0 :r1))
+	(endif)
+
+	(assign '((:rsp moved_args) (:rsp moved_out) (:rsp moved_n)) `(,had ,out ,i))
+	(assign `((,had +array_begin) (,out +array_begin)) `(,had ,out))
+	(vp-simd vp-load-rcr `(,had) `(,+ptr_size 0) `(,vals ,t0))
+	(assign `((,vals +array_begin) (,t0 +array_begin)) `(,vals ,had))
+	(f-bind :list :vtable class)
+	(vp-shl-cr (log2 +ptr_size) i)
+	(vp-xor-rr len len)
+	(loop-while `(,i /= 0) 'inputs)
+		(vp-sub-cr +ptr_size i)
+		(vp-simd vp-load-rrr `(,had ,vals) `(,i ,i) `(,a ,b))
+		(assign `((,a +obj_vtable) (,b +obj_vtable)) `(,t0 ,t1))
+		(gotoif `(,t0 /= ,class) 'other)
+		(gotoif `(,t1 /= ,class) 'other)
+		(assign `((,a +array_length) (,b +array_length)) `(,t0 ,t1))
+		(gotoif `(,t0 < 2) 'other)
+		(gotoif `(,t1 < 2) 'other)
+		(assign `((,a +array_begin) (,b +array_begin)) `(,a ,b))
+		(vp-simd vp-load-rcr `(,a ,b) '(0 0) `(,name ,t0))
+		(gotoif `(,name /= ,t0) 'other)
+		(vp-simd vp-load-rcr `(,a ,b) `(,+ptr_size ,+ptr_size) `(,t0 ,t1))
+		(vpif `(,t0 = ,t1))
+			;the same, but wanted yet if one after it of its name is
+			(vp-xor-rr j j)
+			(loop-start 'after)
+				(continueif `(,j = ,len) 'inputs)
+				(vp-load-rrr out j t0)
+				(vp-shl-cr (log2 +ptr_size) t0)
+				(vp-load-rrr vals t0 t0)
+				(assign `((,t0 +array_begin)) `(,t0))
+				(vp-load-rcr t0 0 t0)
+				(vp-add-cr +long_size j)
+			(loop-until `(,t0 = ,name))
+		(endif)
+		(vp-cpy-rr i t0)
+		(vp-shr-cr (log2 +ptr_size) t0)
+		(vp-store-rrr t0 out len)
+		(vp-add-cr +long_size len)
+	(loop-end)
+
+	(vp-shr-cr (log2 +long_size) len)
+	(assign '((:rsp moved_out)) '(:r1))
+	(assign `(,len) '((:r1 +array_length)))
+	(assign '((:rsp moved_this)) '(:r0))
+	(exit '(:r0 :r1))
+	(vp-free moved_size)
+	(vp-ret)
+
+(vp-label 'other)
+	(call :obj :deref '((:rsp moved_out)))
+	(assign '((:rsp moved_this)) '(:r0))
+	(call :obj :ref '((:r0 +lisp_sym_nil)) '(:r1))
+	(assign '((:rsp moved_this)) '(:r0))
+	(exit '(:r0 :r1))
+	(vp-free moved_size)
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(inputs-moved had vals)" +error_msg_wrong_types))
+	(signature '(:list :list))
+
+(def-func-end)

@@ -302,8 +302,8 @@
 	;it comes up over the half of a cell at either end
 	(defq way (elem-get (play-slope on cell world) +item_way))
 	(max +double_0 (min +double_1
-		(if (= (slope-runs w on cell world (logand (dec way) 3)) 0) (+ +double_1 (* +double_2 along)) +double_1)
-		(if (= (slope-runs w on cell world (logand (inc way) 3)) 0) (- +double_1 (* +double_2 along)) +double_1))))
+		(if (= (slope-runs w on cell world (way-left way)) 0) (+ +double_1 (* +double_2 along)) +double_1)
+		(if (= (slope-runs w on cell world (way-right way)) 0) (- +double_1 (* +double_2 along)) +double_1))))
 
 (defun chute-high (s long)
 	; (chute-high s long) -> y
@@ -322,7 +322,7 @@
 			by (lambda (way) (bind '(wx wz) (elem-get *roll_ways* way)) (+ (* x (n2d wx)) (* z (n2d wz)))) over (by way))
 		(cond
 			((= (first item) +trick_slope)
-				(defq much (slope-much w on cell world (by (logand (inc way) 3))))
+				(defq much (slope-much w on cell world (by (way-right way))))
 				(list way (slope-high much over) (* +slope_pull much)))
 			(:t (defq back (slope-runs w on cell world (logand (+ way 2) 3)) s (+ (n2d back) over +double_1/2))
 				(list way (chute-high s (n2d (+ back 1 (slope-runs w on cell world way)))) (if (< s +chute_rise) (neg +slope_pull) +chute_pull))))))
@@ -355,6 +355,8 @@
 		'() 0 (* w h))
 	(. physics :ground :bounce bounce)
 	(def this :clock +double_0 :crushed -1 :sent :nil :batted '(-1) :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
+		;the crushers and the lasers, things of the board
+		:timed (filter (# (item-is? %0 +trait_timed)) (elem-get board +board_items))
 		;each gate: its cell, its way, where it is, its bit of +play_open, and how
 		;far down it has gone, 0 to 1, :nil if it is shut
 		:gates gates :play (board-start board world) :pull pull :drag drag :top (/ pull drag)
@@ -508,7 +510,7 @@
 		;the other world, :nil if it is too soon or there is no switch left
 		(defq counted (> (elem-get (get :board this) +board_flips) 0) play (get :play this) flips (elem-get play +play_flips))
 		(when (and (. this :ready?) (or (not counted) (> flips 0)))
-			(elem-set play +play_world (logxor (second play) +side_both))
+			(elem-set play +play_world (world-other (second play)))
 			(. this :meet)
 			(elem-set play +play_flips (max 0 (dec flips)))
 			(set this :rest +roll_switch :had -1 :spared (if (play-spared? (get :on this) (elem-set play +play_cell (. this :cell))) (. this :cell) -1))
@@ -518,12 +520,12 @@
 		; (. roll :due?) -> :t | :nil
 		;is there a thing under the ball that it has not had yet
 		(defq cell (. this :cell) item (elem-get (get :on this) cell))
-		(and item (/= (first item) +trick_gap) (/= (first item) +trick_wind) (/= (first item) +trick_glue) (/= (first item) +trick_magnet) (< (first item) +trick_crusher) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
+		(and item (not (item-is? item +trait_floor)) (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))))
 
 	(defmethod :danger? ()
 		; (. roll :danger?) -> :t | :nil
 		;is it on the cell of what will end the try, not come to its middle
-		(and (. this :due?) (item-ends? (elem-get (get :on this) (. this :cell)))))
+		(and (. this :due?) (item-is? (elem-get (get :on this) (. this :cell)) +trait_ends)))
 
 	(defmethod :spared? ()
 		; (. roll :spared?) -> :t | :nil
@@ -554,12 +556,12 @@
 		;or what is no place to be rolled to
 		(bind '(x & z) (get :vel this))
 		(defq w (first (get :board this)) walls (elem-get (get :board this) +board_walls))
-		(when (or (= (defq by (first (elem-get (get :on this) from))) +trick_bridge) (>= by +trick_spring))
+		(when (item-is? (elem-get (get :on this) from) +trait_straight)
 			(setq x (n2d (- (% to w) (% from w))) z (n2d (- (/ to w) (/ from w)))))
 		(defq way (if (> (abs x) (abs z)) (if (> x +double_0) +go_east +go_west) (if (> z +double_0) +go_south +go_north)))
 		(unless (or (wall-stops? walls to way (. this :world))
-				(and (defq item (elem-get (get :on this) (cell-by w way to))) (or (= (first item) +trick_gap) (item-ends? item)))
-				(play-held? (get :on this) (cell-by w way to) (. this :world)))
+				(and (defq item (elem-get (get :on this) (cell-by w way to))) (or (= (first item) +trick_gap) (item-is? item +trait_ends)))
+				(trick-at? +trick_magnet (get :on this) (cell-by w way to) (. this :world)))
 			way))
 
 	(defmethod :have (cell)
@@ -574,7 +576,7 @@
 		(when (eql said +said_jumped)
 			(set this :sent (first (elem-get (get :on this) cell)))
 			(defq to (first play) at (roll-at (first (get :board this)) to) place (get :place this) vel (get :vel this))
-			(defq way (if (>= (first (elem-get (get :on this) cell)) +trick_tunnel) (. this :out cell to)))
+			(defq way (if (/= (first (elem-get (get :on this) cell)) +trick_jump) (. this :out cell to)))
 			(elem-set place 0 (first at))
 			(elem-set place 2 (third at))
 			(nums-sub vel vel vel)
@@ -595,12 +597,12 @@
 		(defq board (get :board this) w (first board) walls (elem-get board +board_walls) on (get :on this) place (get :place this)
 			cell (. this :cell) world (. this :world) x +double_0 z +double_0
 			to (# (defq mid (roll-at w %0)) (list (- (first mid) (first place)) (- (third mid) (third place)))))
-		(set this :held (and (play-held? on cell world) (< (roll-far place (roll-at w cell)) +roll_hold)))
+		(set this :held (and (trick-at? +trick_magnet on cell world) (< (roll-far place (roll-at w cell)) +roll_hold)))
 		(cond
 			((get :held this) (to cell))
 			(:t (each (lambda (way)
 						(unless (wall-stops? walls cell way world)
-							(when (play-held? on (defq by (cell-by w way cell)) world)
+							(when (trick-at? +trick_magnet on (defq by (cell-by w way cell)) world)
 								(bind '(dx dz) (to by))
 								(setq x (+ x dx) z (+ z dz)))))
 					(list +go_north +go_east +go_south +go_west))
@@ -669,7 +671,7 @@
 	(defmethod :warm (dt)
 		; (. roll :warm dt) -> :nil | said
 		;dt seconds hotter in a furnace, or cooler out of one, lost if it melts
-		(defq hot (play-hot? (get :on this) (. this :cell) (. this :world))
+		(defq hot (trick-at? +trick_furnace (get :on this) (. this :cell) (. this :world))
 			heat (if (and hot (not (get :aloft this))) (+ (get :heat this) (/ dt +heat_up)) (max +double_0 (- (get :heat this) (/ dt +heat_down)))))
 		(set this :heat heat)
 		(if (>= heat +double_1) +said_lost))
@@ -719,28 +721,28 @@
 		;it back whichever way it goes, with none either; and a magnet draws
 		;it, and lets it lean no more than a little off once it has it
 		(defq far (max +double_1 (sqrt (+ (* lean_x lean_x) (* lean_z lean_z)))) pull (/ (get :pull this) far)
-			ax (* lean_x pull) az (* lean_z pull) vel (get :vel this) item (elem-get (get :on this) (. this :cell))
+			ax (* lean_x pull) az (* lean_z pull) vel (get :vel this) cell (. this :cell) world (. this :world) w (first (get :board this)) on (get :on this) item (elem-get on cell)
 			boost (if (> (get :fast this) +double_0) +roll_boost +double_1) push +double_0 wx push wz push)
 		(set this :blown :nil)
-		(when (and item (= (first item) +trick_wind) (bits? (elem-get item +item_world) (. this :world)))
+		(when (and item (= (first item) +trick_wind) (bits? (elem-get item +item_world) world))
 			(bind '(x z) (elem-get *roll_ways* (elem-get item +item_way)))
 			(setq wx (n2d x) wz (n2d z))
-			(when (< (roll-far (get :place this) (roll-at (first (get :board this)) (. this :cell))) +roll_blow)
+			(when (< (roll-far (get :place this) (roll-at w cell)) +roll_blow)
 				(defq against (< (+ (* ax wx) (* az wz)) +double_0))
 				(setq push (* (get :pull this) (if against +roll_against +roll_wind)))
 				(set this :blown :t)
 				(if against (setq boost +double_1))
 				;thrown, straight and to the middle, whichever way it leans
-				(when (play-throws? (first (get :board this)) (get :on this) (. this :cell) (. this :world))
-					(defq place (get :place this) mid (roll-at (first (get :board this)) (. this :cell)) hurl (* (get :top this) +roll_hurl) side (* hurl +double_2))
+				(when (play-throws? w on cell world)
+					(defq place (get :place this) mid (roll-at w cell) hurl (* (get :top this) +roll_hurl) side (* hurl +double_2))
 					(elem-set vel 0 (+ (* hurl wx) (* side (abs wz) (- (first mid) (first place)))))
 					(elem-set vel 2 (+ (* hurl wz) (* side (abs wx) (- (third mid) (third place))))))))
 		;against one it has no run at a gap that is next, as the solver has it
 		(unless (and item (= (first item) +trick_gap))
-			(set this :thrown (play-throws? (first (get :board this)) (get :on this) (. this :cell) (. this :world)))
+			(set this :thrown (play-throws? w on cell world))
 			(set this :slowed (< (+ (* (first vel) wx) (* (third vel) wz)) +double_0)))
-		(set this :glued (and (play-glued? (get :on this) (. this :cell) (. this :world))
-			(< (roll-far (get :place this) (roll-at (first (get :board this)) (. this :cell))) +roll_glue)))
+		(set this :glued (and (trick-at? +trick_glue on cell world)
+			(< (roll-far (get :place this) (roll-at w cell)) +roll_glue)))
 		(if (get :glued this) (setq boost +double_1 ax (- ax (* +roll_stuck (first vel))) az (- az (* +roll_stuck (third vel)))))
 		(setq ax (+ (* ax boost) (* wx push)) az (+ (* az boost) (* wz push)))
 		;the water takes it along, only the ways its cell is open

@@ -1702,6 +1702,17 @@ matrices, and more vector helpers.
 
 	*	`(nums-cross nums nums [nums]) -> nums`
 
+*	**`nums-gather` / `nums-keep`**: Numbers of a `nums` picked out by
+	another, native: a table looked up at many places at once, an error if
+	one is off it; and those whose own of a mask is not 0, in order. With
+	`nums-min` and the like a question asked of every cell of a board is a
+	few calls, not a loop. `nums-scale` and the like refuse an empty vector,
+	these two do not.
+
+	*	`(nums-gather src at) -> nums`
+
+	*	`(nums-keep src mask) -> nums`
+
 *	**`vec-unit` / `vec-lerp`**: A vector made of length 1, or a copy of
 	another where it has none; and the place part of the way from one
 	vector to another.
@@ -2078,6 +2089,26 @@ its own.
 
 *	**`nav-path-way-at` / `nav-path-length` / `nav-path-past`**: Path
 	helpers.
+
+*	**`flood` / `flood-from` / `flood-go` / `flood-way` / `flood-count` /
+	`flood-visit` / `flood-lost`**: All that can be come to from a start,
+	the nearest first, by a table of what each step adds to a state,
+	`lib/nav/flood.inc`, native; a step that is `+flood_each` is asked for.
+
+	*	`(flood adds nodes [unit most opens held spends edged]) -> flood`
+
+	*	`(flood-from flood state) -> flood`
+
+	*	`(flood-go flood [row many]) -> num`
+
+	*	`(flood-way flood i) -> (step ...)`
+
+*	**`maze-dug` / `maze-grown`**: Mazes on such a table, of a seed,
+	`lib/nav/maze.inc`, native.
+
+	*	`(maze-dug adds been rnd) -> (opened rnd)`
+
+	*	`(maze-grown adds been live branch rnd) -> (opened rnd)`
 
 Detail: `docs/lisp/nav.md`.
 

@@ -6768,6 +6768,72 @@ floats one after another from at of base, to doubles
 (floats?? form) -> :t | :nil
 ```
 
+### flood
+
+```code
+(flood adds nodes [unit most opens held spends edged]) -> flood
+
+a flood by a table of steps, of so many nodes, unit states to each, 1
+if not given. A rest of the last step's uses left, 0 to most less one,
+is times opens in it: that step takes one, in what it adds, and is not
+gone by with none, and a state come to with no more of them than it was
+before is not gone on from. With spends, two numbers, a use of each,
+0 to held less one of them, may be wasted; and edged if every step is
+to be kept, for (flood-back), and then all states are gone on from
+```
+
+### flood-count
+
+```code
+(flood-count flood) -> num
+
+how many states have been come to
+```
+
+### flood-from
+
+```code
+(flood-from flood state) -> flood
+
+a state to go from, if it has not been come to
+```
+
+### flood-go
+
+```code
+(flood-go flood [row many]) -> num
+
+on from where it was, no more than so many states, 4096 if not given,
+and how many have been gone on from: all of them, or the next of them
+is one whose steps are to be asked. With a row, +flood_row numbers,
+those are what the steps add to the first
+```
+
+### flood-lost
+
+```code
+(flood-lost flood ends) -> num
+
+of a flood that was edged, how many of the states come to have no way
+to any of some, each by how many were come to before it
+```
+
+### flood-visit
+
+```code
+(flood-visit flood i field) -> num
+
+of the state come to so many after the first, a +flood_visit field
+```
+
+### flood-way
+
+```code
+(flood-way flood i) -> (step ...)
+
+the steps that came to a state from the one it was all begun from
+```
+
 ### flow-advance
 
 ```code
@@ -9959,6 +10025,29 @@ the matches of each line, as matches gives them, every line in one call
 
 ```code
 (max-length list) -> max
+```
+
+### maze-dug
+
+```code
+(maze-dug adds been rnd) -> (opened rnd)
+
+a maze of the cells not been in, been a 0 for each, or a 1, and all are
+after: dug from the first of them on, straight on as likely as not if it
+can be, till there is no way on, then from the last cell that has one,
+and from the next cell not come to so. A 1 for each way out of a cell
+that is open, both ways, and the next number of the seed
+```
+
+### maze-grown
+
+```code
+(maze-grown adds been live branch rnd) -> (opened rnd)
+
+a maze grown round some cells, that are been in by this: from any of
+them a branch no longer than so many cells, straight on as likely as not
+if it can be, and then from any of those there are. As (maze-dug) gives
+it, but what is between the first cells is not said
 ```
 
 ### md-anchor
@@ -17643,9 +17732,9 @@ the range of a kernel's run, its first index and the one past its last
 (shader-repack program block had vals) -> block
 
 vals packed as (shader-pack) packs them, from the block had was packed
-to: of the same names in the same order, only those not eql to had's
-in the same place packed, over a copy of the block, else packed
-whole. Draws one after another, as many rocks, most of whose inputs
+to: of the same names in the same order, only those whose value is not
+the very same object packed, over a copy of the block, the block itself
+if there are none, else packed whole. Draws one after another, as many rocks, most of whose inputs
 are the very same, the view, the eye, are packed the quicker. An
 input whose name is given again before it packed, the one before is
 packed again, so the first still wins
@@ -23148,6 +23237,22 @@ the map at a time, texels of them across, so the map of a world that
 is still is the same wherever the square is, and its shade does not
 crawl as it moves; texels :nil, its middle is centre, for a map of a
 thing that moves, that it stays still in
+```
+
+### sun-lens-floor
+
+```code
+(sun-lens-floor centre way size deep texels) -> mat4
+
+as (sun-lens), with the map laid on the floor of the world, y 0, and
+not across the light: whatever way the light is, a place of the floor is
+at the same part of the same pixel, so the shade on it of what is still
+does not crawl as the light goes round, where the pixels of the other
+turn with it, about the world's middle, and are half of one off from
+frame to frame some way from there. It is turned a little to the world's
+x and z, as a long edge along the pixels has steps that run down it. For
+a light well up, way y no less than a half or so: the lower it is the
+more a wall is drawn out on the map
 ```
 
 ### sun-near-lens

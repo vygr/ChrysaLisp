@@ -182,11 +182,14 @@ width said, `(:rsp (+ slot_rect host_gui_rect_x) i)`. An address is
 	or `gotoif`s to the part they lead to. A `vpif` or `elseif` test may use
 	registers that are live at the test. `break` and `breakif` leave the
 	innermost `switch`, and a `vpif` is one: inside a `vpif` in a loop name
-	the loop, or `goto` a label.
+	the loop, `(loop-start 'name)` and `(breakif ... 'name)`, or `goto` a
+	label.
 
 *	**Constants.** A fixed point or float constant is its bits,
 	`,(logior 0 +fp_2pi)` or `(logior 0 0.5)`. One of more than 31 bits goes
 	in a register first, x64 has no larger immediate.
+	None goes to memory by itself: `(assign '(0) '((:rsp x)))` does not
+	assemble, put it in a register first.
 
 ## Field Helpers & Sorted Memory Transfers (`load-fields`, `save-fields`, `assign-fields`)
 

@@ -1,0 +1,651 @@
+(include "lib/asm/func.inc")
+(include "class/lisp/class.inc")
+(include "class/num/class.inc")
+(include "class/nums/class.inc")
+(include "./consts.inc")
+
+;the natives of ./flood.inc
+
+(defun flood-nums (args i data many)
+	;vector i of the args, a nums by the signature: its data and its length.
+	;Trashes :r14
+	(vp-load-rcr args (* i +long_size) :r14)
+	(assign `((:r14 +array_length) (:r14 +array_begin)) `(,many ,data)))
+
+(defun flood-room (id more obj many room)
+	;room for so many more in the nums that slot of the frame has. Trashes
+	;all if it has to grow
+	(assign `((:rsp ,id)) `(,obj))
+	(assign `((,obj +array_length) (,obj +array_capacity)) `(,many ,room))
+	(vp-add-cr more many)
+	(vpif `(,many > ,room))
+		(vp-add-rr many many)
+		(call :nums :set_cap `(,obj ,many))
+	(endif))
+
+(structure flood 0
+	(ptr this args adds visits came edges lefts)
+	(long came_n i many rowed)
+	;the +param, in their order
+	(long nodes unit most opens held spend_a spend_b edged)
+	(struct row (* +flood_row +long_size)))
+
+(def-func (path-to-absolute "./flood_on"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;(flood-on adds visits came edges lefts params row i many) -> i
+	;a flood gone on with from the state i of those come to, each state there
+	;is a step to from it and not come to yet put on the end, and then from
+	;the next, till so many have been, or there are no more, or one is come
+	;to with a step to be asked for. With a row, what each step adds to the
+	;first, it is not asked. ./flood.inc
+
+	(vp-rdef (args data n work) '(:r1 :r2 :r3 :r4))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 9)
+
+	(vp-alloc flood_size)
+	(assign '(:r0 :r1) '((:rsp flood_this) (:rsp flood_args)))
+	(assign `((,args +array_begin)) `(,args))
+
+	;its numbers, none less than 1 but the last
+	(flood-nums args 5 data n)
+	(gotoif `(,n /= ,+flood_param_size) 'error_frame)
+	(each! (lambda ()
+			(vp-load-rcr data (* (!) +long_size) work)
+			(if (/= (!) +flood_param_edged) (gotoif `(,work <= 0) 'error_frame))
+			(vp-store-rrc work :rsp (+ flood_nodes (* (!) +long_size))))
+		'() 0 +flood_param_size)
+	;a row of steps for each node and one more, and a place for each state
+	(flood-nums args 0 data n)
+	(assign '((:rsp flood_nodes)) `(,work))
+	(vp-mul-cr (inc +flood_ways) work)
+	(gotoif `(,n < ,work) 'error_frame)
+	(assign `(,data) '((:rsp flood_adds)))
+	(flood-nums args 2 data n)
+	(assign `(,data ,n) '((:rsp flood_came) (:rsp flood_came_n)))
+	(vp-rdef (unit most) '(:r5 :r6))
+	(assign '((:rsp flood_nodes) (:rsp flood_unit) (:rsp flood_most)) `(,work ,unit ,most))
+	(vp-mul-rr unit work)
+	(gotoif `(,n /= ,work) 'error_frame)
+	;what is left of the last step, if it runs out
+	(flood-nums args 4 data n)
+	(vpif `(,n /= 0))
+		(vp-mul-rr most n)
+		(gotoif `(,n /= ,work) 'error_frame)
+		(assign '((:rsp flood_opens)) `(,n))
+		(vp-mul-rr most n)
+		(vp-rem-rr-u n work)
+		(gotoif `(,work /= 0) 'error_frame)
+	(else)
+		(vp-xor-rr data data)
+	(endif)
+	(assign `(,data) '((:rsp flood_lefts)))
+	(flood-nums args 6 data n)
+	(assign `(,n) '((:rsp flood_rowed)))
+	(vpif `(,n /= 0))
+		(gotoif `(,n /= ,+flood_row) 'error_frame)
+		(each! (lambda ()
+				(vp-load-rcr data (* (!) +long_size) work)
+				(vp-store-rrc work :rsp (+ flood_row (* (!) +long_size))))
+			'() 0 +flood_row)
+	(endif)
+	(vp-load-rcr args (* 1 +long_size) data)
+	(vp-load-rcr args (* 3 +long_size) n)
+	(assign `(,data ,n) '((:rsp flood_visits) (:rsp flood_edges)))
+	(vp-load-rcr args (* 7 +long_size) data)
+	(vp-load-rcr args (* 8 +long_size) n)
+	(assign `((,data +num_value) (,n +num_value)) `(,data ,n))
+	(gotoif `(,data < 0) 'error_frame)
+	(assign `(,data ,n) '((:rsp flood_i) (:rsp flood_many)))
+
+	(vp-rdef (i state k add at came visits vlen steps elen t0 t1 t2 t3)
+		'(:r0 :r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11 :r12 :r13))
+	(loop-start 'states)
+		;room for all one state may bring, no call from there on
+		(flood-room flood_visits (* +flood_row +flood_visit_size) :r0 :r1 :r2)
+		(flood-room flood_edges (* +flood_row +flood_edge_size) :r0 :r1 :r2)
+		(assign '((:rsp flood_i) (:rsp flood_many) (:rsp flood_visits) (:rsp flood_edges) (:rsp flood_came)) `(,i ,t0 ,visits ,elen ,came))
+		(assign `((,visits +array_length) (,visits +array_begin) (,elen +array_length)) `(,vlen ,visits ,elen))
+		(breakif `(,t0 <= 0) 'states)
+		(vp-sub-cr 1 t0)
+		(assign `(,t0) '((:rsp flood_many)))
+		(vp-cpy-rr i t0)
+		(vp-shl-cr (log2 +flood_visit_size) t0)
+		(breakif `(,t0 >= ,vlen) 'states)
+		(vp-shl-cr (log2 +long_size) t0)
+		(vp-load-rrr visits t0 state)
+		(assign '((:rsp flood_came_n)) `(,t1))
+		(gotoif `(,state < 0) 'error_frame)
+		(gotoif `(,state >= ,t1) 'error_frame)
+
+		;what each step adds, if it was not given
+		(assign '((:rsp flood_rowed)) `(,t0))
+		(vpif `(,t0 = 0))
+			(assign '((:rsp flood_unit) (:rsp flood_adds) (:rsp flood_nodes)) `(,t1 ,steps ,t2))
+			(vp-cpy-rr state t0)
+			(vp-div-rr-u t1 t0)
+			(vp-add-rr t0 t2)
+			(vp-shl-cr (log2 (* +flood_ways +long_size)) t0)
+			(vp-add-rr steps t0)
+			;the last steps are after all the rest, one for each node
+			(vp-simd vp-load-rcr `(,t0) (list 0 8 16 24) (list k add at t1))
+			(vp-cpy-cr (/ +flood_ask 2) t3)
+			(breakif `(,k < ,t3) 'states)
+			(breakif `(,add < ,t3) 'states)
+			(breakif `(,at < ,t3) 'states)
+			(breakif `(,t1 < ,t3) 'states)
+			(vp-simd vp-store-rrc (list k add at t1) `(:rsp) (list flood_row (+ flood_row 8) (+ flood_row 16) (+ flood_row 24)))
+			(assign '((:rsp flood_nodes)) `(,t0))
+			(vp-mul-cr (dec +flood_ways) t0)
+			(vp-add-rr t0 t2)
+			(vp-shl-cr (log2 +long_size) t2)
+			(vp-load-rrr steps t2 add)
+			(assign '((:rsp flood_most)) `(,t1))
+			(vpif `(,t1 /= 1))
+				;none left of it ?
+				(assign '((:rsp flood_opens)) `(,t2))
+				(vp-cpy-rr state t0)
+				(vp-div-rr-u t2 t0)
+				(vp-rem-rr-u t1 t0)
+				(vpif `(,t0 = 0))
+					(vp-xor-rr add add)
+				(endif)
+			(endif)
+			(breakif `(,add < ,t3) 'states)
+			(vp-xor-rr t0 t0)
+			(vp-store-rrc add :rsp (+ flood_row (* +flood_ways +long_size)))
+			(vp-store-rrc t0 :rsp (+ flood_row (* (dec +flood_row) +long_size)))
+		(endif)
+		(vp-xor-rr t0 t0)
+		(assign `(,t0) '((:rsp flood_rowed)))
+		;a use of either wasted, if there is one
+		(assign '((:rsp flood_held)) `(,t1))
+		(each (lambda (spend to)
+				(vp-xor-rr t0 t0)
+				(vpif `(,t1 /= 1))
+					(assign `((:rsp ,spend)) `(,t2))
+					(vp-cpy-rr state t3)
+					(vp-div-rr-u t2 t3)
+					(vp-rem-rr-u t1 t3)
+					(vpif `(,t3 /= 0))
+						(vp-sub-rr t2 t0)
+					(endif)
+				(endif)
+				(vp-store-rrc t0 :rsp (+ flood_row (* (+ +flood_ways to) +long_size))))
+			(list flood_spend_a flood_spend_b) '(1 2))
+
+		;to each
+		(assign '((:rsp flood_edges)) `(,steps))
+		(assign `((,steps +array_begin)) `(,steps))
+		(vp-xor-rr k k)
+		(loop-start 'ways)
+			(vp-lea-rcr :rsp flood_row t0)
+			(vp-load-rrr t0 k add)
+			(gotoif `(,add = 0) 'way_next)
+			(vp-add-rr state add)
+			(assign '((:rsp flood_came_n)) `(,t1))
+			(gotoif `(,add < 0) 'error_frame)
+			(gotoif `(,add >= ,t1) 'error_frame)
+			(vp-cpy-rr add t2)
+			(vp-shl-cr (log2 +long_size) t2)
+			(vp-load-rrr came t2 at)
+			(vpif `(,at = -1))
+				;as many of the last step left before, and all else the same ?
+				(assign '((:rsp flood_lefts)) `(,t3))
+				(vpif `(,t3 /= 0))
+					(assign '((:rsp flood_opens) (:rsp flood_most)) `(,t0 ,t1))
+					(vp-cpy-rr add at)
+					(vp-rem-rr-u t0 at)
+					(vp-cpy-rr add t2)
+					(vp-div-rr-u t0 t2)
+					(vp-push t2)
+					(vp-div-rr-u t1 t2)
+					(vp-mul-rr t0 t2)
+					(vp-add-rr t2 at)
+					(vp-pop t2)
+					(vp-rem-rr-u t1 t2)
+					(vp-shl-cr (log2 +long_size) at)
+					(vp-load-rrr t3 at t0)
+					(gotoif `(,t2 <= ,t0) 'way_next)
+					(vp-store-rrr t2 t3 at)
+					(vp-cpy-rr add t2)
+					(vp-shl-cr (log2 +long_size) t2)
+				(endif)
+				(vp-cpy-rr vlen at)
+				(vp-shr-cr (log2 +flood_visit_size) at)
+				(vp-store-rrr at came t2)
+				(vp-cpy-rr vlen t0)
+				(vp-shl-cr (log2 +long_size) t0)
+				(vp-add-rr visits t0)
+				(vp-cpy-rr k t1)
+				(vp-shr-cr (log2 +long_size) t1)
+				(vp-cpy-cr -1 t2)
+				(vp-simd vp-store-rrc (list add i t1 t2) `(,t0) '(0 8 16 24))
+				(vp-add-cr +flood_visit_size vlen)
+			(endif)
+			;and the step kept
+			(assign '((:rsp flood_edged)) `(,t0))
+			(gotoif `(,t0 = 0) 'way_next)
+			(gotoif `(,at < 0) 'way_next)
+			(vp-shl-cr (log2 +flood_visit_size) at)
+			(gotoif `(,at >= ,vlen) 'error_frame)
+			(vp-shl-cr (log2 +long_size) at)
+			(vp-add-rr visits at)
+			(vp-cpy-rr elen t0)
+			(vp-shl-cr (log2 +long_size) t0)
+			(vp-add-rr steps t0)
+			(vp-cpy-rr elen t2)
+			(vp-shr-cr (log2 +flood_edge_size) t2)
+			(vp-load-rcr at (* +flood_visit_head +long_size) t1)
+			(vp-simd vp-store-rrc (list i t1) `(,t0) '(0 8))
+			(vp-store-rrc t2 at (* +flood_visit_head +long_size))
+			(vp-add-cr +flood_edge_size elen)
+		(vp-label 'way_next)
+			(vp-add-cr +long_size k)
+		(loop-until `(,k = ,(* +flood_row +long_size)))
+		(assign '((:rsp flood_visits) (:rsp flood_edges)) `(,t0 ,t1))
+		(assign `(,vlen) `((,t0 +array_length)))
+		(assign `(,elen) `((,t1 +array_length)))
+		(vp-add-cr 1 i)
+		(assign `(,i) '((:rsp flood_i)))
+	(loop-end)
+
+	(call :num :create '((:rsp flood_i)) '(:r1))
+	(assign '((:rsp flood_this)) '(:r0))
+	(exit '(:r0 :r1))
+	(vp-free flood_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp flood_this) (:rsp flood_args)) '(:r0 :r1))
+	(vp-free flood_size)
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(flood-on adds visits came edges lefts params row i many)" +error_msg_wrong_types))
+	(signature '(:NUMS :NUMS :NUMS :NUMS :NUMS :NUMS :NUMS :num :num))
+
+(def-func-end)
+
+(structure back 0
+	(ptr this args visits edges seen queue)
+	(long many elen))
+
+(def-func (path-to-absolute "./flood_back"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r11, :r14, :d0-:d15
+	;info
+	;(flood-back visits edges seen queue) -> num
+	;how many of the states a flood came to have a way, by its edges, to one
+	;of those in the queue, each its place in the order; seen, a 0 for each
+	;state, and the queue are used up. ./flood.inc
+
+	(vp-rdef (args data n work) '(:r1 :r2 :r3 :r4))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 4)
+
+	(vp-alloc back_size)
+	(assign '(:r0 :r1) '((:rsp back_this) (:rsp back_args)))
+	(assign `((,args +array_begin)) `(,args))
+	(flood-nums args 0 data n)
+	(vp-shr-cr (log2 +flood_visit_size) n)
+	(assign `(,data ,n) '((:rsp back_visits) (:rsp back_many)))
+	(vp-cpy-rr n work)
+	(flood-nums args 2 data n)
+	(gotoif `(,n < ,work) 'error_frame)
+	(assign `(,data) '((:rsp back_seen)))
+	(flood-nums args 1 data n)
+	(vp-shr-cr (log2 +flood_edge_size) n)
+	(assign `(,data ,n) '((:rsp back_edges) (:rsp back_elen)))
+	;no more in the queue than there are, each once
+	(vp-load-rcr args (* 3 +long_size) data)
+	(assign `(,data) '((:rsp back_queue)))
+	(assign `((,data +array_length)) `(,n))
+	(gotoif `(,n > ,work) 'error_frame)
+	(vpif `(,work /= 0))
+		(call :nums :set_cap `(,data ,work))
+	(endif)
+
+	(vp-rdef (j qlen queue visits edges seen many elen at link from t0)
+		'(:r0 :r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11))
+	(assign '((:rsp back_queue) (:rsp back_visits) (:rsp back_edges) (:rsp back_seen) (:rsp back_many) (:rsp back_elen))
+		`(,queue ,visits ,edges ,seen ,many ,elen))
+	(assign `((,queue +array_length) (,queue +array_begin)) `(,qlen ,queue))
+	(vp-shl-cr (log2 +long_size) qlen)
+	(vp-shl-cr (log2 +long_size) many)
+	(vp-xor-rr j j)
+	(loop-while `(,j /= ,qlen))
+		(vp-load-rrr queue j at)
+		(vp-shl-cr (log2 +long_size) at)
+		(gotoif `(,at < 0) 'error_frame)
+		(gotoif `(,at >= ,many) 'error_frame)
+		(vp-load-rrr seen at t0)
+		(gotoif `(,t0 /= 0) 'error_frame)
+		(vp-cpy-cr 1 t0)
+		(vp-store-rrr t0 seen at)
+		(vp-add-cr +long_size j)
+	(loop-end)
+	(vp-xor-rr j j)
+	(loop-while `(,j /= ,qlen))
+		(vp-load-rrr queue j at)
+		(vp-add-cr +long_size j)
+		(vp-shl-cr (log2 (* +flood_visit_size +long_size)) at)
+		(vp-add-rr visits at)
+		(vp-load-rcr at (* +flood_visit_head +long_size) link)
+		(loop-while `(,link /= -1))
+			(gotoif `(,link < 0) 'error_frame)
+			(gotoif `(,link >= ,elen) 'error_frame)
+			(vp-shl-cr (log2 (* +flood_edge_size +long_size)) link)
+			(vp-add-rr edges link)
+			(vp-simd vp-load-rcr `(,link) '(0 8) (list from t0))
+			(vp-cpy-rr t0 link)
+			(vp-cpy-rr from at)
+			(vp-shl-cr (log2 +long_size) at)
+			(gotoif `(,at < 0) 'error_frame)
+			(gotoif `(,at >= ,many) 'error_frame)
+			(vp-load-rrr seen at t0)
+			(vpif `(,t0 = 0))
+				(vp-cpy-cr 1 t0)
+				(vp-store-rrr t0 seen at)
+				(vp-store-rrr from queue qlen)
+				(vp-add-cr +long_size qlen)
+			(endif)
+		(loop-end)
+	(loop-end)
+
+	(vp-shr-cr (log2 +long_size) qlen)
+	(call :num :create `(,qlen) '(:r1))
+	(assign '((:rsp back_this)) '(:r0))
+	(exit '(:r0 :r1))
+	(vp-free back_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp back_this) (:rsp back_args)) '(:r0 :r1))
+	(vp-free back_size)
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(flood-back visits edges seen queue)" +error_msg_wrong_types))
+	(signature '(:NUMS :NUMS :NUMS :NUMS))
+
+(def-func-end)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; mazes: the natives of ./maze.inc
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(structure maze 0
+	(ptr this args)
+	(long i branch left grew))
+
+(defmacro maze-regs ()
+	;what is in which register for both of them
+	'(vp-rdef (adds been opened trail tlen cells rnd cell last_way way n pack straight t0 t1)
+		'(:r0 :r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11 :r12 :r13 :r14)))
+
+(defun maze-pick (many d)
+	;one of so many, 0 to one less, of the next number of the seed, to d, as
+	;(rnd-hash-next) of lib/math/random.inc has it
+	(vp-mul-cr 1103515245 rnd)
+	(vp-add-cr 12345 rnd)
+	(vp-and-cr 0x7fffffff rnd)
+	(vp-cpy-rr rnd d)
+	(vp-shr-cr 8 d)
+	(vp-mul-rr many d)
+	(vp-shr-cr 23 d))
+
+(defun maze-ways ()
+	;the ways on from the cell to one not been in: how many, n, and packed two
+	;bits each, the first the highest, pack; and is the last way gone one of
+	;them, straight. Trashes t0 t1
+	(vp-simd vp-xor-rr `(,n ,pack ,straight) `(,n ,pack ,straight))
+	(times +flood_ways
+		(defq go (!))
+		(vp-cpy-rr cell t1)
+		(vp-shl-cr (log2 (* +flood_ways +long_size)) t1)
+		(vp-add-rr adds t1)
+		(vp-load-rcr t1 (* go +long_size) t0)
+		(vpif `(,t0 /= 0))
+			(vp-add-rr cell t0)
+			(gotoif `(,t0 < 0) 'error_frame)
+			(gotoif `(,t0 >= ,cells) 'error_frame)
+			(vp-shl-cr (log2 +long_size) t0)
+			(vp-load-rrr been t0 t0)
+			(vpif `(,t0 = 0))
+				(vp-shl-cr 2 pack)
+				(vp-add-cr go pack)
+				(vp-add-cr 1 n)
+				(vpif `(,last_way = ,go))
+					(vp-cpy-cr 1 straight)
+				(endif)
+			(endif)
+		(endif)))
+
+(defun maze-dig ()
+	;gone on to one of the (maze-ways), one at the least: straight on as
+	;likely as not if that is one, or any. It is open from both sides, been
+	;in, and the cell. Trashes t0 t1
+	(vpif `(,straight /= 0))
+		(vp-cpy-cr 2 t1)
+		(maze-pick t1 t0)
+		(vpif `(,t0 = 0))
+			(vp-cpy-rr last_way way)
+			(vp-cpy-cr 0 n)
+		(endif)
+	(endif)
+	(vpif `(,n /= 0))
+		(maze-pick n t0)
+		(vp-sub-rr t0 n)
+		(vp-sub-cr 1 n)
+		(vp-add-rr n n)
+		(vp-shr-rr n pack)
+		(vp-cpy-rr pack way)
+		(vp-and-cr (dec +flood_ways) way)
+	(endif)
+	(vp-cpy-rr way last_way)
+	(vp-cpy-cr 1 t1)
+	(vp-cpy-rr cell t0)
+	(vp-shl-cr (log2 +flood_ways) t0)
+	(vp-add-rr way t0)
+	(vp-shl-cr (log2 +long_size) t0)
+	(vp-store-rrr t1 opened t0)
+	(vp-load-rrr adds t0 t0)
+	(vp-add-rr t0 cell)
+	(vp-cpy-rr cell t0)
+	(vp-shl-cr (log2 +long_size) t0)
+	(vp-store-rrr t1 been t0)
+	;the way back is the one two on
+	(vp-xor-cr (/ +flood_ways 2) way)
+	(vp-shl-cr (log2 +flood_ways) t0)
+	(vp-shl-cr (log2 +long_size) way)
+	(vp-add-rr way t0)
+	(vp-store-rrr t1 opened t0))
+
+(defun maze-push ()
+	;the cell put on the end of the trail, that has room for each cell once.
+	;Trashes t0
+	(gotoif `(,tlen >= ,cells) 'error_frame)
+	(vp-cpy-rr tlen t0)
+	(vp-shl-cr (log2 +long_size) t0)
+	(vp-store-rrr cell trail t0)
+	(vp-add-cr 1 tlen))
+
+(defun maze-args ()
+	;the four nums there are first of all: been, as many as there are cells,
+	;adds and opened +flood_ways for each, and the trail as many
+	(vp-rdef (args data size work) '(:r4 :r7 :r8 :r9))
+	(assign '(:r0 :r1) '((:rsp maze_this) (:rsp maze_args)))
+	(vp-cpy-rr :r1 args)
+	(assign `((,args +array_begin)) `(,args))
+	(flood-nums args 1 :r1 :r5)
+	(vp-cpy-rr :r5 work)
+	(vp-shl-cr (log2 +flood_ways) work)
+	(each (lambda (i data least)
+			(flood-nums args i data size)
+			(gotoif `(,size < ,least) 'error_frame))
+		'(0 2 3) '(:r0 :r2 :r3) (list work work :r5)))
+
+(defun maze-done (usage sig)
+	;the next number of the seed is what it gives, or the error
+	(call :num :create '(:r6) '(:r1))
+	(assign '((:rsp maze_this)) '(:r0))
+	(exit '(:r0 :r1))
+	(vp-free maze_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp maze_this) (:rsp maze_args)) '(:r0 :r1))
+	(vp-free maze_size)
+(vp-label 'error)
+	(jump :lisp :repl_error `(:r1 ,usage +error_msg_wrong_types))
+	(signature sig))
+
+(def-func (path-to-absolute "./maze_dig"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;(maze-dig adds been opened trail rnd) -> rnd
+	;a maze dug from every cell not been in yet, down as far as it goes and
+	;then from the last cell with a way on, and the next number of the seed.
+	;./maze.inc
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 5)
+
+	(vp-alloc maze_size)
+	(maze-args)
+	(vp-load-rcr :r4 (* 4 +long_size) :r6)
+	(assign '((:r6 +num_value)) '(:r6))
+
+	(maze-regs)
+	(vp-xor-rr t0 t0)
+	(assign `(,t0) '((:rsp maze_i)))
+	(loop-start)
+		(assign '((:rsp maze_i)) `(,cell))
+		(breakif `(,cell >= ,cells))
+		(vp-cpy-rr cell t0)
+		(vp-add-cr 1 t0)
+		(assign `(,t0) '((:rsp maze_i)))
+		(vp-cpy-rr cell t0)
+		(vp-shl-cr (log2 +long_size) t0)
+		(vp-load-rrr been t0 t1)
+		(continueif `(,t1 /= 0))
+		(vp-cpy-cr 1 t1)
+		(vp-store-rrr t1 been t0)
+		(vp-xor-rr tlen tlen)
+		(maze-push)
+		(vp-cpy-cr -1 last_way)
+		(loop-start 'down)
+			(maze-ways)
+			(vpif `(,n = 0))
+				;back to the one before
+				(vp-sub-cr 1 tlen)
+				(breakif `(,tlen = 0) 'down)
+				(vp-cpy-rr tlen t0)
+				(vp-sub-cr 1 t0)
+				(vp-shl-cr (log2 +long_size) t0)
+				(vp-load-rrr trail t0 cell)
+				(vp-cpy-cr -1 last_way)
+			(else)
+				(maze-dig)
+				(maze-push)
+			(endif)
+		(loop-end)
+	(loop-end)
+
+	(maze-done "(maze-dig adds been opened trail rnd)" '(:NUMS :NUMS :NUMS :NUMS :num))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./maze_grow"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;(maze-grow adds been opened live rnd many branch) -> rnd
+	;a maze grown from the first so many cells of live, all been in: a
+	;branch no longer than that from any of them, and then from any of those
+	;and of the cells of it, till none has a way on, and the next number of
+	;the seed. ./maze.inc
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 7)
+
+	(vp-alloc maze_size)
+	(maze-args)
+	(vp-simd vp-load-rcr '(:r4) `(,(* 4 +long_size) ,(* 6 +long_size)) '(:r6 :r7))
+	(vp-load-rcr :r4 (* 5 +long_size) :r4)
+	(assign '((:r6 +num_value) (:r7 +num_value) (:r4 +num_value)) '(:r6 :r7 :r4))
+	(gotoif '(:r7 < 1) 'error_frame)
+	(gotoif '(:r4 < 0) 'error_frame)
+	(gotoif '(:r4 > :r5) 'error_frame)
+	(assign '(:r7) '((:rsp maze_branch)))
+
+	(maze-regs)
+	(loop-while `(,tlen /= 0))
+		(maze-pick tlen t0)
+		(assign `(,t0) '((:rsp maze_i)))
+		(vp-shl-cr (log2 +long_size) t0)
+		(vp-load-rrr trail t0 cell)
+		(gotoif `(,cell < 0) 'error_frame)
+		(gotoif `(,cell >= ,cells) 'error_frame)
+		(assign '((:rsp maze_branch)) `(,t1))
+		(maze-pick t1 t0)
+		(vp-add-cr 1 t0)
+		(vp-xor-rr t1 t1)
+		(assign `(,t0 ,t1) '((:rsp maze_left) (:rsp maze_grew)))
+		(vp-cpy-cr -1 last_way)
+		(loop-start)
+			(maze-ways)
+			(breakif `(,n = 0))
+			(maze-dig)
+			(maze-push)
+			(assign '((:rsp maze_left)) `(,t0))
+			(vp-sub-cr 1 t0)
+			(vp-cpy-cr 1 t1)
+			(assign `(,t0 ,t1) '((:rsp maze_left) (:rsp maze_grew)))
+		(loop-until `(,t0 = 0))
+		(assign '((:rsp maze_grew)) `(,t0))
+		(vpif `(,t0 = 0))
+			;nowhere to go from there, the last put in its place
+			(vp-sub-cr 1 tlen)
+			(vp-cpy-rr tlen t0)
+			(vp-shl-cr (log2 +long_size) t0)
+			(vp-load-rrr trail t0 t1)
+			(assign '((:rsp maze_i)) `(,t0))
+			(vp-shl-cr (log2 +long_size) t0)
+			(vp-store-rrr t1 trail t0)
+		(endif)
+	(loop-end)
+
+	(maze-done "(maze-grow adds been opened live rnd many branch)" '(:NUMS :NUMS :NUMS :NUMS :num :num :num))
+
+(def-func-end)

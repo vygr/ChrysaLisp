@@ -2475,3 +2475,139 @@
 	(signature '(:FLOATS :num :doubles :doubles))
 
 (def-func-end)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; numbers of a nums picked out by others: (nums-gather), (nums-keep)
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(structure pick 0
+	(ptr this args out)
+	(long n))
+
+(defun pick-args (args n)
+	;two nums of the args, checked, as many of the second as n, and a new one
+	;for the answer with room for as many, in the frame. Trashes all
+	(assign '((:rsp pick_args)) `(,args))
+	(assign `((,args +array_begin)) `(,args))
+	(vp-load-rcr args +ptr_size n)
+	(assign `((,n +array_length)) `(,n))
+	(assign `(,n) '((:rsp pick_n)))
+	(call :nums :create :nil '(:r0))
+	(assign '(:r0) '((:rsp pick_out)))
+	(assign '((:rsp pick_n)) '(:r1))
+	(vpif '(:r1 /= 0))
+		(call :nums :set_cap '(:r0 :r1))
+	(endif))
+
+(def-func (path-to-absolute "./nums_gather"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r7, :r14, :d0-:d15
+	;info
+	;(nums-gather src at) -> nums
+	;the numbers of a nums that are at each of some places in it, as many as
+	;there are places, an error if one is off either end
+
+	(vp-rdef (args src src_n at at_end out v) '(:r1 :r2 :r3 :r4 :r5 :r6 :r7))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 2)
+
+	(vp-alloc pick_size)
+	(assign '(:r0 :r1) '((:rsp pick_this) (:rsp pick_args)))
+	(pick-args args at_end)
+	(assign '((:rsp pick_args) (:rsp pick_out) (:rsp pick_n)) `(,args ,out ,at_end))
+	(assign `(,at_end) `((,out +array_length)))
+	(assign `((,args +array_begin) (,out +array_begin)) `(,args ,out))
+	(vp-simd vp-load-rcr `(,args) `(0 ,+ptr_size) `(,src ,at))
+	(assign `((,src +array_length) (,src +array_begin) (,at +array_begin)) `(,src_n ,src ,at))
+	(vp-shl-cr (log2 +long_size) at_end)
+	(vp-add-rr at at_end)
+	(loop-while `(,at /= ,at_end))
+		(assign `((,at 0)) `(,v))
+		(gotoif `(,v < 0) 'error_frame)
+		(gotoif `(,v >= ,src_n) 'error_frame)
+		(vp-shl-cr (log2 +long_size) v)
+		(vp-load-rrr src v v)
+		(assign `(,v) `((,out 0)))
+		(vp-simd vp-add-cr `(,+long_size) `(,at ,out))
+	(loop-end)
+
+	(assign '((:rsp pick_this) (:rsp pick_out)) '(:r0 :r1))
+	(exit '(:r0 :r1))
+	(vp-free pick_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(call :obj :deref '((:rsp pick_out)))
+	(assign '((:rsp pick_this) (:rsp pick_args)) '(:r0 :r1))
+	(vp-free pick_size)
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(nums-gather src at)" +error_msg_wrong_types))
+	(signature '(:NUMS :NUMS))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./nums_keep"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r8, :r14, :d0-:d15
+	;info
+	;(nums-keep src mask) -> nums
+	;those numbers of a nums, in order, whose own of the mask, as long, is
+	;not 0
+
+	(vp-rdef (args src mask end out v m obj) '(:r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 2)
+
+	(assign `((:r1 +array_begin)) `(,src))
+	(vp-simd vp-load-rcr `(,src) `(0 ,+ptr_size) `(,mask ,end))
+	(assign `((,mask +array_length) (,end +array_length)) `(,mask ,end))
+	(gotoif `(,mask /= ,end) 'error)
+
+	(vp-alloc pick_size)
+	(assign '(:r0 :r1) '((:rsp pick_this) (:rsp pick_args)))
+	(pick-args args end)
+	(assign '((:rsp pick_args) (:rsp pick_out) (:rsp pick_n)) `(,args ,obj ,end))
+	(assign `((,args +array_begin) (,obj +array_begin)) `(,args ,out))
+	(vp-simd vp-load-rcr `(,args) `(0 ,+ptr_size) `(,src ,mask))
+	(assign `((,src +array_begin) (,mask +array_begin)) `(,src ,mask))
+	(vp-shl-cr (log2 +long_size) end)
+	(vp-add-rr src end)
+	(loop-while `(,src /= ,end))
+		(assign `((,src 0) (,mask 0)) `(,v ,m))
+		(vp-simd vp-add-cr `(,+long_size) `(,src ,mask))
+		(vpif `(,m /= 0))
+			(assign `(,v) `((,out 0)))
+			(vp-add-cr +long_size out)
+		(endif)
+	(loop-end)
+	(assign `((,obj +array_begin)) `(,v))
+	(vp-sub-rr v out)
+	(vp-shr-cr (log2 +long_size) out)
+	(assign `(,out) `((,obj +array_length)))
+
+	(assign '((:rsp pick_this) (:rsp pick_out)) '(:r0 :r1))
+	(exit '(:r0 :r1))
+	(vp-free pick_size)
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(nums-keep src mask)" +error_msg_wrong_types))
+	(signature '(:NUMS :NUMS))
+
+(def-func-end)

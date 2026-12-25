@@ -147,6 +147,13 @@
 	+bot_rough (n2d 0.75)
 	+second (n2d 1000000)
 	+rate_least 28 +rate_most 55
+	;how much of a second the Lisp of its frames may take, microseconds, for
+	;the GPU to be what holds them back, where there is no native code
+	+rate_lisp 400000
+	;the Lisp of a frame that is slow, microseconds, for which the ball's
+	;pictures are drawn by turns, how many frames they are all drawn first,
+	;and how far from the ball what is seen in it is, cells
+	+faces_slow 20000 +faces_all 4 +faces_far +double_4
 	+mesh_box 5 +mesh_over 6 +mesh_spark 8
 	;a glass to look with, a ring, out and back round its inside, and its
 	;handle, hundredths of a badge
@@ -157,6 +164,9 @@
 	+config_version 100 +config_file (cat (get :home *env*) "worlds.tre") *config* :nil)
 
 (defq select :nil id :t render :nil frames 0 since (pii-time) given 0 frame_took 0 due 0
+	;how many frames there have been whose ball had all of its pictures drawn,
+	;or since, by turns, while the Lisp of a frame is slow
+	faces_turn 0
 	want +small size +small shown :nil zoom 0 sub_frames 1 ladder :nil
 	music :nil music_on :t
 	;the stack: its name, its grade, which is the player's experience, its
@@ -170,7 +180,7 @@
 	stack_num 0 waited :nil
 	;the try that was kept, for the first level there is, (. roll :kept), and
 	;the cells whose help was had in it, :nil for a level not begun before
-	resume '() resume_helped :nil
+	resume '() resume_helped :nil resume_maze 0
 	;how much help the player has, seconds of being played for, and are they
 	;being, H held
 	help +double_0 helping :nil
@@ -252,10 +262,6 @@
 (ui-tool-tips *mode* '("it plays" "you play: W A S D, space or the ball, left click, H for help"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
-(defun mixed (a b k)
-	; (mixed a b k) -> doubles
-	(nums-add (nums-scale a (- +double_1 k)) (nums-scale b k)))
-
 (defun eased (k)
 	; (eased k) -> double
 	;0 to 1, slow at both ends
@@ -314,8 +320,9 @@
 		:help (n2i (* +help_kept (if begun help (help-more help)))) :helped (if begun (get :helped (try-of level)) '())
 		:seen (n2i (* seen_want +double_10)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
 		:gpu_rung (. (. ladder :gpu) :rung))
+	(scatter *config* :maze (if begun (board-mark (board-of level)) 0))
 	;one that is still to come is not the one on show
-	(if waited (scatter *config* :index index :at resume :begun (if begun_own 0 begun_world) :helped (ifn resume_helped '())))
+	(if waited (scatter *config* :index index :maze resume_maze :at resume :begun (if begun_own 0 begun_world) :helped (ifn resume_helped '())))
 	(config-keep +config_file *config*))
 
 (defun try-new (&optional helped)
@@ -395,11 +402,12 @@
 	;dropped into, played, and so all seen, the eye gone back to the ball
 	;the bot asks its way from anywhere but the start it was made to have
 	(try-new)
-	(defq resumed (. (try-of level) :resume resume))
+	;what was kept is of the level as it was made then, which may not be this one
+	(defq same (= resume_maze (board-mark (board-of level))) resumed (. (try-of level) :resume (if same resume '())))
 	(powers-shown)
 	(puff-clear puffs)
 	(setq trail (list))
-	(if resume_helped (set (try-of level) :helped resume_helped) (setq help (help-more help)))
+	(if resume_helped (set (try-of level) :helped (if same resume_helped (list))) (setq help (help-more help)))
 	(setq resume '() resume_helped :nil)
 	(try-begin (unless resumed (way-known)))
 	(act-set +act_look)
@@ -650,11 +658,11 @@
 	;laser that was lit, the less the further off it is
 	(defq now (get :clock try) was (- now +roll_dt) w (first (board-of level)) world (. try :world))
 	(each (lambda ((trick cell there &ignore))
-			(when (and (<= +trick_crusher trick +trick_laser) (bits? there world) (< (defq far (roll-far (. try :place) (roll-at w cell))) +slam_far))
+			(when (and (bits? there world) (< (defq far (roll-far (. try :place) (roll-at w cell))) +slam_far))
 				(defq how (if (= trick +trick_crusher) (const crush-shut) (const laser-lit)))
 				(and (< (how cell was) +double_1) (= (how cell now) +double_1)
 					(happen-heard (if (= trick +trick_crusher) +hap_slam +hap_beam) (side-of) (- +double_1 (/ far +slam_far))))))
-		(elem-get (board-of level) +board_items)))
+		(get :timed try)))
 
 (defun foe-heard (try)
 	; (foe-heard try)
@@ -1171,8 +1179,8 @@
 		sun_room (doubles (* +light_out (cos round)) +light_high (* +light_out (sin round)))
 		sun (nums-add (nums-add (nums-scale right (first sun_room)) (nums-scale room_up (second sun_room))) (nums-scale back (third sun_room)))
 		;a stack cleared, the lights go down, and each burst lights the box
-		low (party-low) sun_light (nums-scale (mixed +day_light +night_light dark) low)
-		sky_light (nums-add (nums-scale (mixed +day_sky +night_sky dark) low) (party-colour))
+		low (party-low) sun_light (nums-scale (vec-lerp +day_light +night_light dark) low)
+		sky_light (nums-add (nums-scale (vec-lerp +day_sky +night_sky dark) low) (party-colour))
 		sun_size (+ (* eye_seen (const (n2d 1.7))) +double_3)
 		sun_lens (sun-lens-floor eye_at sun sun_size +sun_deep +sun_texels) casts (list)
 		dropping (= act +act_drop) gone (drop-gone)
@@ -1193,16 +1201,18 @@
 		none_in (list 'ball (cat at (doubles +double_0)))
 		foe (get :foe (try-of level))
 		;all there is but the ball, from an eye
-		draw (lambda (view eye forward right up casts ball_in)
+		draw (lambda (view eye forward right up casts ball_in near)
 			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye) ball_in (list 'seconds clock)) lit_all) under (> gone +double_1/2))
-			(cat (if next_level (look-draws next_level eye view_in (cat lit_in under_in) +double_1 under_dark +drop_far :nil clock (if under casts) sun_lens sun_pic) '())
-				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic)
+			(cat (if next_level (look-draws next_level eye view_in (cat lit_in under_in) +double_1 under_dark +drop_far :nil clock (if under casts) sun_lens sun_pic near) '())
+				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic near)
 				(if foe (look-foe foe view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (* (- +double_1 gone) (if (= (. foe :world) +side_dark) dark (- +double_1 dark))) clock (unless under casts) sun_lens sun_pic) '())))
 		;the light the ball leaves, after the ball, for it comes up over its back
 		left (# (look-trail trail at (> dark +double_1/2) %0 %1 (- +double_1 gone) clock))
 		foe_left (# (if (and foe (not (. foe :gone)) (nempty? foe_trail))
 			(look-trail foe_trail (. foe :place) (> dark +double_1/2) %0 %1 (- +double_1 gone) clock (if (get :super foe) *look_super_trail* *look_foe_trail*)) '()))
-		main (draw view eye forward right up casts ball_in)
+		;what can be seen: about the eye, but as one drops, and about the ball
+		main (draw view eye forward right up casts ball_in (unless dropping (list (first eye_at) (third eye_at) (+ (/ eye_seen +double_2) +double_1))))
+		faces_slow (> frame_took +faces_slow)
 		ball (look-ball at +ball_radius (cat (list (list 'lens view)) place_in)
 			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole
 			(if (and (= act +act_again) (/= (get :crushed (try-of level)) -1)) (min +double_1 (/ act_for +crack_long)) +double_0)
@@ -1210,8 +1220,8 @@
 			(min +double_1 (. (try-of level) :heat)) jump_colour clock casts sun_lens sun_pic)
 		faces (if (> whole +double_0)
 			(look-faces at (lambda (view forward right up)
-				(cat (draw view at forward right up :nil none_in) (left view at) (foe_left view at)
-					(look-room theme (in_room forward) (in_room right) (in_room up) +double_1 sun_room sun_light dark)))) '())
+				(cat (draw view at forward right up :nil none_in (list (first at) (third at) +faces_far)) (left view at) (foe_left view at)
+					(look-room theme (in_room forward) (in_room right) (in_room up) +double_1 sun_room sun_light dark))) (and faces_slow (> faces_turn +faces_all) faces_turn)) '())
 		pixel (/ (* +double_2 +spread) (n2d (second size))) try (try-of level))
 	(sub-frames-frame render (cat main ball (left view eye) (foe_left view eye)
 			(look-room theme (in_room forward) (in_room right) (in_room up) +spread sun_room sun_light dark)
@@ -1237,7 +1247,9 @@
 			(over-draws))
 		(cat (list (list "sun" +sun_texels +sun_texels :t casts)) faces)
 		sub_frames frames +look_sky)
-	(++ frames))
+	(++ frames)
+	;all of them are drawn again before they go by turns once more
+	(setq faces_turn (if faces_slow (inc faces_turn) 0)))
 
 (defun light-on (dt)
 	; (light-on dt)
@@ -1248,7 +1260,7 @@
 		(if (/= step (get :value *light*)) (def (. *light* :dirty) :value step))))
 
 (defun config-default ()
-	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :begun 0 :at '() :by_hand :t :mode +mode_manual :zoom 1
+	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :begun 0 :maze 0 :at '() :by_hand :t :mode +mode_manual :zoom 1
 		:seen 0 :learnt 0 :help 5000 :helped '() :light 620 :music :t :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()
@@ -1347,7 +1359,7 @@
 	(detail-set)
 	(. *mode* :set_selected mode)
 	(stack-set (. *config* :find :name) (if (/= (defq begun (. *config* :find :begun)) 0) begun))
-	(setq resume (. *config* :find :at) resume_helped (. *config* :find :helped) help (min +help_most (/ (n2d (. *config* :find :help)) +help_kept)))
+	(setq resume_maze (. *config* :find :maze) resume (. *config* :find :at) resume_helped (. *config* :find :helped) help (min +help_most (/ (n2d (. *config* :find :help)) +help_kept)))
 	(if music_on (. music :start))
 	(music-show)
 	(run-show)
@@ -1449,7 +1461,7 @@
 				(if (hold-up?) (setq frames 0 since (pii-time)))
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
-					(if (. ladder :fit rate) (detail-set))
+					(and (< (* frame_took rate) +rate_lisp) (. ladder :fit rate) (detail-set))
 					(if level (. *status* :set_text (status-text rate)))
 					(setq frames 0 since now)
 					(. jobs :refresh +patience_level)

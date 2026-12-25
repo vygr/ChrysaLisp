@@ -10,6 +10,13 @@
 (import "gui/pixmap/struct.inc")
 (import "gui/pixmap/lisp.inc")
 
+(ffi "lib/gpu/inputs_moved" inputs-moved)
+; (inputs-moved had vals) -> :nil | nums
+;which of the inputs of a draw, each (name value), do not have the very
+;object for a value that those before had, the last first, and with each
+;those before it of its name; :nil if they are not of the same names in the
+;same order. In VP, ./lisp.vp
+
 ;a program is (inputs consts globals funcs stage key text plan),
 ;+program. key is a hash of the source, and text the source, of a program
 ;from a file that has only had its head read, see (shader-load) and
@@ -1224,21 +1231,20 @@
 (defun shader-repack (program block had vals)
 	; (shader-repack program block had vals) -> block
 	;vals packed as (shader-pack) packs them, from the block had was packed
-	;to: of the same names in the same order, only those not eql to had's
-	;in the same place packed, over a copy of the block, else packed
-	;whole. Draws one after another, as many rocks, most of whose inputs
+	;to: of the same names in the same order, only those whose value is not
+	;the very same object packed, over a copy of the block, the block itself
+	;if there are none, else packed whole. Draws one after another, as many rocks, most of whose inputs
 	;are the very same, the view, the eye, are packed the quicker. An
 	;input whose name is given again before it packed, the one before is
 	;packed again, so the first still wins
 	(cond
-		((and (= (length had) (length vals)) (every (# (eql (first %0) (first %1))) had vals))
+		((defq moved (inputs-moved had vals))
 			(bind '(& names) (sh-pack-plan program))
-			(defq block (cat block) packed (list))
-			(each! (lambda ((name val &ignore) (& old &ignore))
-					(when (or (nql val old) (find name packed))
-						(push packed name)
-						(sh-pack-input block names name val)))
-				(list vals had) (length vals) 0)
+			(if (nempty? moved) (setq block (cat block)))
+			(each (lambda (at)
+					(bind '(name val &ignore) (elem-get vals at))
+					(sh-pack-input block names name val))
+				moved)
 			block)
 		((shader-pack program vals))))
 

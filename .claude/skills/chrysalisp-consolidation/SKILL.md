@@ -277,6 +277,26 @@ In this order, each measured before the next:
 	a tower of 15,158 leaves went from 976 us to 105, 2026-12-22, with the
 	world's own cast asked first if any of it is in the way at all.
 
+	**A question asked of every cell of a board** is one of whole vectors
+	too: a `nums` with a 1 for yes and a 0 for no, `nums-mul` for and,
+	`nums-max` for or, a table of the cell each way out goes to and
+	`(nums-gather)` for what is next door, a stretch of n in line n such
+	steps, and `(nums-keep)` for the cells it is true of, in their order.
+	Worlds asked where a spring, a bridge, a slope, a furnace may go by a
+	loop over the cells in a loop over the ways in a loop over how far:
+	asked so, seven of its placers took a fifth of what they had,
+	`(ways-hits)` `(path-straights)` of `apps/demos/worlds/make.inc`,
+	2026-12-25. A random pick is made as it was, from a list in the same
+	order, or it is another level: `(sort)` is a quicksort, not stable, so
+	what it is given is to be in the very same order too.
+
+	**Rules asked once for each thing, not at each step.** A search that
+	asks the rules of the game at every state of every step, most of them
+	the same as at the state before: what each step adds to the number of a
+	state is a table, made by asking once a thing on the board, with a mark
+	where it is not the same for all, `lib/nav/flood.inc`. Then the search
+	is a loop over numbers, that can be a native, and the rules stay in Lisp.
+
 3.	**Write it as a shader, for work that is all numbers at each of many
 	places.** `lib/gpu/vp.inc` makes it native code on the CPU: a field,
 	`lib/mesh/field.inc`. It stays readable and is the same on every CPU.
@@ -319,6 +339,16 @@ In this order, each measured before the next:
 *	The whole suite on the other machines, `chrysalisp-dev-cycle`, "The
 	Whole Suite Runs On The Other Machines", while the next piece is
 	begun; what was staged is what is committed.
+
+*	**The real app is run after each piece, not the tests alone.** A test
+	module loads the one file; the app loads all it uses. Two new names,
+	`+edge_size` and `path-out`, were already another library's, and both
+	went by every test of their own files. Look for each new name over the
+	tree, `grep` for its `defun`, `enum` and `structure`, before it is kept.
+
+*	**A line of `check` is put right before anything is run.** "shadow: last
+	is taken as the function" was read as a matter of style and gone past:
+	two demos of seven would not start.
 
 *	With each piece, in its commit: the release note, the docs of the
 	library and of each app, the skill if a rule was learnt, and the

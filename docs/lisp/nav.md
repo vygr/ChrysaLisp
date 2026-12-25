@@ -6,7 +6,7 @@ It is told where a thing is, which way it faces, where it is to go and by
 where, and it finds a route and keeps to it, turning as a thing of weight
 does.
 
-It has three parts, each usable alone:
+It has these parts, each usable alone:
 
 *	`lib/nav/graph.inc`, a graph of places and links, and the route of least
 	cost between two of them.
@@ -16,6 +16,11 @@ It has three parts, each usable alone:
 
 *	`lib/nav/nav.inc`, the `Nav` class, which routes and follows, its parts
 	that differ from one use to another given to it as functions, plugins.
+
+*	`lib/nav/flood.inc`, all that can be come to from a start, the nearest
+	first, and the way to each: of a board, or of the states of a game.
+
+*	`lib/nav/maze.inc`, mazes of a seed, on a board or in the rooms of one.
 
 ## Graphs
 
@@ -160,6 +165,49 @@ swings past. Its up is level and leant into the turn, `nav-up-lean`, so
 is the one Nav, `nav-turn-pointer` for the one and `nav-turn-to` for the
 other.
 
+## Floods
+
+`(graph-route)` is for places a way apart and the one way of least cost
+between two. A flood is for a board, where each step is as long as any other
+and all that can be come to is wanted, or for a game, where what is come to is
+a cell and what is left to use there, thousands of them.
+
+What is come to is a state, a number: a node, such as a cell, times how many
+states each may be in, and which of those it is. What a step does is kept as
+what it adds to the number of a state, in one table: `+flood_ways` numbers for
+each node, 0 for no such step, and then one more for each, a last step that is
+not to a cell beside it, 0 if there is none.
+
+```lisp
+(import "lib/nav/flood.inc")
+;three cells in a row, their ways up, right, down and left
+(defq f (flood (cat (nums 0 1 0 0  0 1 0 -1  0 0 0 -1) (nums 0 0 0)) 3))
+(flood-from f 0)
+(flood-go f)		;how many it came to, 3
+(flood-way f 2)		;the steps to the third of them, (1 1)
+```
+
+A step that does not do the same to every state of its node is
+`+flood_each` in the table. The flood stops at a state with one, `(flood-go)`
+gives which it is, less than `(flood-count)`, and is called again with a row,
+what each step from that one state adds. So the rules of a game are in Lisp,
+asked only where they matter, and the going round is native. A switch or a
+key that runs out, uses that may be wasted, and `(flood-lost)`, how many of
+the states have no way to an end, are in the header of the file and shown at
+work in `apps/demos/worlds/solve.inc`.
+
+## Mazes
+
+A maze is made on the same table of steps, without the last ones: so it may be
+of any shape, and is one of its own in each room if no step is from one to
+another. Each has one way, and one only, between any two of its cells.
+
+`(maze-dug adds been rnd)` goes on as far as it can and then back to the last
+cell with a way on, long passages. `(maze-grown adds been live branch rnd)`
+grows branches from any of the cells there are, round a way already laid say.
+Each gives a 1 for every way out of a cell that is open, and the next number
+of the seed: the same maze for a seed every time and on every machine.
+
 ## Uses
 
 | A thing | Its plugins |
@@ -169,6 +217,8 @@ other.
 | map routing | `nav-route-graph` with a `:cost_fn`, `nav-aim-follow` |
 | a tunnel | `nav-route-graph`, a `:refine_fn` to the middle of the tunnel, heavy damping |
 | a tour guide | `nav-next-tour` and a route between its stops |
+
+A maze game, Worlds, is made and solved by the floods and the mazes.
 
 ## Tasks
 

@@ -29,14 +29,17 @@
 
 (defvarying :vec3 place facing local skin sun_at)
 
-;which sign, a +trick of ./board.inc, 0 where the ball began, -1 on a roof that hides something, -2 for a flipper's bat, or -3 for a crusher,
-;a laser or a furnace, its colour, the way a wind goes as a
-;turn, or which gate or key it is, how it is lit, 1 as it is and more as it flares, and the time
+;which sign, a +trick of ./board.inc, or one of ./look.inc's +look_sign, sign_ring where the ball began, sign_hidden on a roof that hides something, sign_bat for a flipper's, sign_machine for a crusher,
+;a laser or a furnace, sign_gate, its colour, the way a wind goes as a
+;turn, or which gate or key it is, or which part of a machine, a +look_part, how it is lit, 1 as it is and more as it flares, and the time
 (definput :float sign)
 (definput :vec3 colour)
 (definput :float turn bright seconds)
 
 (defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_jump 7.0 sign_fill 8.0 sign_drain 9.0 sign_key 10.0 sign_help 11.0 sign_glue 12.0 sign_tunnel 13.0 sign_magnet 15.0 sign_spring 16.0 sign_flipper 17.0
+	;those that are of no trick, and the parts of a machine
+	sign_ring 0.0 sign_hidden -1.0 sign_bat -2.0 sign_machine -3.0 sign_gate 20.0
+	part_jaw 0.0 part_ram 1.0 part_plate 2.0 part_burnt 3.0 part_post 4.0 part_beam 5.0 part_fire 6.0
 	;how wide a pool of glue may be, ./look.inc's +look_glue
 	glue_wide 0.48
 	;and a mouth of a tunnel, its +look_mouth
@@ -65,11 +68,11 @@
 (defun signed :float (:vec2 p)
 	(defq r (length p) out 0.0)
 	(cond
-		((< sign -0.5)
+		((< sign (+ sign_hidden 0.5))
 			;what is under here: a question, its hook, its stem and its dot
 			(defq q (- p (vec2 0.0 -0.22)) a (atan2 (:x q) (- 0.0 (:y q))))
 			(setq out (max (ink (max (- (abs (- (length q) 0.3)) 0.1) (- (- 0.0 a) 1.35))) (max (ink (- (line-to p (vec2 0.0 0.1) (vec2 0.0 0.26)) 0.1)) (ink (- (length (- p (vec2 0.0 0.56))) 0.12))))))
-		((< sign 0.5)
+		((< sign (+ sign_ring 0.5))
 			;where the ball began: a ring, a bar in from each side of it, and a dot
 			(defq q (abs p))
 			(setq out (max (ink (- (abs (- r 0.55)) 0.06)) (max (ink (max (- (min (:x q) (:y q)) 0.06) (- (abs (- r 0.42)) 0.16))) (ink (- r 0.12))))))
@@ -138,18 +141,18 @@
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near
 	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light))
-	(when (> sign (+ sign_flipper 0.5))
+	(when (> sign (- sign_gate 0.5))
 		(defq gn (normalize facing) bar (barred)
 			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
 		(return (vec4 (min (+ (* gate (- 1.0 bar)) (* colour lit_up bright (+ (* bar (+ 0.9 (* 0.1 (sin (* seconds 3.0))))) 0.12))) (vec3 1.0)) cover)))
-	(when (< sign -2.5)
-		;a crusher's steel: turn 0 a jaw, bars of its colour and ivory along
-		;the top of it by its face, 1 what pushes it, 2 the plate it shuts over;
-		;and a laser's, 3 its plate, burnt where the beams go, 4 a post, a
-		;light on it, and 5 a beam, hot, whiter the brighter it is
-		(when (> turn 5.5)
-			;6, a furnace: coals under a grate, a crust on them that is slow
+	(when (< sign (+ sign_machine 0.5))
+		;a crusher's steel: a jaw, bars of its colour and ivory along the top
+		;of it by its face, what pushes it, the plate it shuts over; and a
+		;laser's, its plate, burnt where the beams go, a post, a light on it,
+		;and a beam, hot, whiter the brighter it is
+		(when (> turn (- part_fire 0.5))
+			;a furnace: coals under a grate, a crust on them that is slow
 			;to go by, white hot where that has opened, and a rim of iron
 			(defq p (vec2 (* 1.8 (:x local)) (:z local)) slow (* 0.12 seconds) q (abs p) rim (ease 0.375 0.39 (max (:x q) (:y q)))
 				bend (vec2 (noise3 (vec3 (* 5.0 p) slow)) (noise3 (vec3 (+ (* 5.0 p) (vec2 17.0)) slow)))
@@ -160,21 +163,21 @@
 			(setq rim (max rim (ease 0.2 0.26 (max (:x g) (:y g)))))
 			(return (vec4 (min (* lit_up (mix hot (lit (vec3 0.2 0.19 0.19) (normalize facing) (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at (normalize facing) sun sun_on sun_texels sun_bias) (:y skin) 0.5 30.0) rim)) (vec3 1.0)) cover)))
-		(if (> turn 4.5) (return (vec4 (min (* lit_up (+ (* 0.9 colour) (* bright (vec3 0.75 0.6 0.55)))) (vec3 1.0)) cover)))
+		(if (> turn (- part_beam 0.5)) (return (vec4 (min (* lit_up (+ (* 0.9 colour) (* bright (vec3 0.75 0.6 0.55)))) (vec3 1.0)) cover)))
 		(defq cn (normalize facing) top (ease 0.9 0.95 (:y cn)) bar (ease -0.1 0.1 (cos (* 38.0 (+ (:x local) (:z local)))))
 			steel (vec3 0.36 0.38 0.43) painted (mix colour (vec3 0.88 0.86 0.8) bar) tint steel)
-		(if (< turn 0.5) (setq tint (mix steel painted (* top (- 1.0 (ease 0.085 0.095 (:z local)))))))
-		(if (> turn 1.5) (setq tint (mix (vec3 0.13 0.135 0.15) painted (* top (ease 0.17 0.18 (abs (:x local)))))))
-		(when (> turn 2.5)
+		(if (< turn (+ part_jaw 0.5)) (setq tint (mix steel painted (* top (- 1.0 (ease 0.085 0.095 (:z local)))))))
+		(if (> turn (- part_plate 0.5)) (setq tint (mix (vec3 0.13 0.135 0.15) painted (* top (ease 0.17 0.18 (abs (:x local)))))))
+		(when (> turn (- part_burnt 0.5))
 			(defq q (abs (:xz local)) wide (vec2 (/ (:x q) 0.24) (/ (:y q) 0.44)) burnt (- 1.0 (ease 0.03 0.12 (abs (- (:x wide) (:y wide)))))
 				edge (ease 0.93 0.95 (:x wide)))
 			(setq tint (mix (vec3 0.17 0.175 0.19) (vec3 0.03 0.025 0.025) (* top burnt)))
 			(setq tint (mix tint (* 0.7 colour) (* top edge))))
-		(when (> turn 3.5)
+		(when (> turn (- part_post 0.5))
 			(setq tint (mix steel (+ (* 0.25 colour) (* bright colour 2.0)) (* top (- 1.0 (ease 0.022 0.028 (length (- (abs (:xz local)) (vec2 0.38)))))))))
 		(return (vec4 (min (* lit_up (lit tint cn (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at cn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place cn ball)) 0.7 45.0)) (vec3 1.0)) cover)))
-	(when (< sign -1.5)
+	(when (< sign (+ sign_bat 0.5))
 		;a bat, ivory, a band of its colour round the edge of it, and a pin
 		;of brass that it turns on
 		(defq bn (normalize facing) pin (- 1.0 (ease 0.04 0.05 (length (:xz local)))) flat (ease 0.9 0.95 (:y bn)))

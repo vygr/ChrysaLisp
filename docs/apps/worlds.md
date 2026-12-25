@@ -201,7 +201,10 @@ lately played let go of first, till the code that makes it is changed.
 A level is made by chance and kept only if the solver finds a way: a way
 through is laid, as long and over as much of the board as its grade asks, a
 maze grown round it, a second one within the same parts of it, the locks, the
-pads, and then cuts in each world till neither will do alone. Two in three have no way through, and most of those are known
+pads, and then cuts in each world till neither will do alone. What is asked of
+the board, where may a spring go, is asked of all its cells at once, a `nums`
+with a 1 for yes, `(ways-hits)`, and picked from those kept. The mazes are
+`lib/nav/maze.inc`. Two in three have no way through, and most of those are known
 as soon as their walls are up, with all that is still to come taken to help,
 `(board-open?)`, so no more is laid on them. Of the first few
 that will do, the one that switches the most is taken, no longer a way than
@@ -213,7 +216,9 @@ there is a way through from either.
 
 The solver goes breadth first over the cell, the world, the powers and the
 switches left, and which way the ball runs if a pit is next; a cell come to
-with fewer switches left than it was before is not gone on from. The same is asked
+with fewer switches left than it was before is not gone on from. That is a
+flood, `lib/nav/flood.inc`, that has what most steps do in a table and asks the
+rules for the rest, `(solve-row)`. The same is asked
 of it as you play, from where you are.
 
 The suite has the bot play the levels it makes with the real ball, so a way

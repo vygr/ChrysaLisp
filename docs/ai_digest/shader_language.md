@@ -1521,9 +1521,10 @@ bits, a vector is 2, 3 or 4 floats, with a `vec2` on an 8 byte boundary and a
 
 * `(shader-repack program block had vals)` gives what `(shader-pack
   program vals)` does, from the block `had` was packed to: when the two
-  lists name the same inputs in the same order, only those whose values
-  are not `eql` to `had`'s are packed, over a copy of the block, else it
-  packs whole. Draws one after another whose inputs are mostly the very
+  lists name the same inputs in the same order, only those whose value is
+  not the very object that `had`'s is are packed, over a copy of the block,
+  else it packs whole. Which those are is found by a native,
+  `(inputs-moved)`, so what does not change is best kept, not made again. Draws one after another whose inputs are mostly the very
   same, many rocks under one view and eye, are packed the quicker.
 
 * `(shader-unpack program block)` gives the `(name value)` pairs back.

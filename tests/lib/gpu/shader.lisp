@@ -614,6 +614,19 @@
 (assert-true "of other names, packed whole" (eql (shader-repack prog rp_blk rp_had rp_other) (shader-pack prog rp_other)))
 (assert-true "of fewer, packed whole" (eql (shader-repack prog rp_blk rp_had (list '(c 2))) (shader-pack prog (list '(c 2)))))
 
+(assert-eq "none of them other, the block itself" rp_blk (shader-repack prog rp_blk rp_had (cat rp_had)))
+(defq im_a (list 'a +double_1) im_b (list 'b rp_b) im_sig {(inputs-moved had vals) wrong_types})
+(assert-eq "none moved" (nums) (inputs-moved (list im_a im_b) (list (list 'a (second im_a)) im_b)))
+(assert-eq "none of none" (nums) (inputs-moved (list) (list)))
+(assert-eq "those that are, the last first" (nums 2 0) (inputs-moved (list im_a im_b im_a) (list (list 'a rp_b) im_b (list 'a rp_b))))
+(assert-eq "with one after it its name's first" (nums 2 0) (inputs-moved (list im_a im_b im_a) (list im_a im_b (list 'a rp_b))))
+(assert-eq "but not one after it" (nums 0) (inputs-moved (list im_a im_b im_a) (list (list 'a rp_b) im_b im_a)))
+(assert-true "fewer are not the same" (not (inputs-moved (list im_a im_b) (list im_a))))
+(assert-true "nor other names" (not (inputs-moved (list im_a) (list (list 'c (second im_a))))))
+(assert-true "nor what is no pair" (not (inputs-moved (list im_a) (list (list 'a)))))
+(assert-true "nor no list" (not (inputs-moved (list im_a) (list "a"))))
+(assert-error "nums for them" (inputs-moved (nums 1) (list im_a)) im_sig)
+
 (report-header "GPU: shader language, VP back end")
 
 ;a tile as 32 bit argb pixels, clamped, and with the top row first. A
