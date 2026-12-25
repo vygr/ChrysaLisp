@@ -3475,11 +3475,14 @@ checking X.509 certificates, as TLS and the storage service need them.
 
 	*	`(x509-chain-check certs host [roots now checked]) -> :nil | why not`
 
-*	**`x509-roots` / `x509-checked`**: The roots the host keeps, read once a
-	task into `*x509_roots*`, and the pairs found signed, kept in
-	`*x509_checked*` and the file `lib/crypto/x509_checked`.
+*	**`x509-roots` / `x509-root-file` / `x509-checked`**: The roots the
+	host keeps, read once a task into `*x509_roots*`, the file they are
+	read from, and the pairs found signed, kept in `*x509_checked*` and the
+	file `lib/crypto/x509_checked`.
 
 	*	`(x509-roots) -> (cert ...)`
+
+	*	`(x509-root-file) -> :nil | path`
 
 	*	`(x509-checked) -> Fset`
 

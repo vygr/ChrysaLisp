@@ -399,7 +399,9 @@ A connection is refused unless:
 
 * the roots are those the host machine keeps, read once per task from the
   first of `/etc/ssl/cert.pem`, `/etc/ssl/certs/ca-certificates.crt` or
-  `/etc/pki/tls/certs/ca-bundle.crt`;
+  `/etc/pki/tls/certs/ca-bundle.crt`. Windows keeps none in a file, so
+  there those of Git for Windows are looked for first, under
+  `C:\Program Files\Git`, `(x509-root-file)`;
 
 * every certificate on the way is in date, and every one above the server's
   may issue others;
@@ -415,7 +417,9 @@ the node.
 **Not checked:** whether a certificate has been revoked, name constraints,
 key usage limits and path length limits. A host with no roots in any of
 the files above can check no server, and every `https://` fetch fails
-with that reason.
+with that reason. On Windows that is one without Git for Windows, or with
+it somewhere else: install it, or copy its `usr\ssl\cert.pem` to
+`C:\etc\ssl\cert.pem`.
 
 ### 5.4. The API
 

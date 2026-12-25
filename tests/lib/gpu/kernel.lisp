@@ -101,7 +101,18 @@
 		(assert-eq (cat "the GPU writes the same floats" kt_why) kt_cdst kt_got)
 		(assert-eq "and the same ints" kt_cpk (gpu-read (third kt_bufs) 0 (* kt_n 4)))
 		(each (const gpu-buffer-free) kt_bufs)
-		(gpu-kernel-free kt_kernel)))
+		(gpu-kernel-free kt_kernel)
+		;a trial that runs: a kernel so small that any GPU builds it, one not
+		;met before, as the time is in it, so what is kept is of this trial. The
+		;CPU's way kept for it is of a trial that never began
+		(defq kt_new (kt-src "(defbuffer b :int :write)"
+				(cat "(defun main :void (:int i) (elem-set b i (+ i " (str (% (pii-time) 1000000000)) ")))"))
+			kt_at (cat "cache/gpu_ways/" (str (gpu-format)) "_" (str (hash (first (shader-gpu-code kt_new)))))
+			kt_kernel (shader-gpu-kernel-tried kt_new))
+		(assert-eq "a small kernel's trial finds the GPU's way" "gpu" (load (cat kt_at ".way")))
+		(assert-true "and it is had" (num? kt_kernel))
+		(if kt_kernel (gpu-kernel-free kt_kernel))
+		(each (# (pii-remove (cat kt_at %0))) '(".way" ".code" ".layout" ".built"))))
 
 ;sin cos exp log tanh: the VP back end calls the f_ functions of sys/math,
 ;which those of a float in Lisp are too, so the two are the same to the bit;
@@ -166,5 +177,5 @@
 		(gpu-kernel-free kt_pkernel)))
 
 (undef (env) 'kt-src 'kt-refused 'kt-zeros 'kt-fzeros 'kt_prog 'kt_n 'kt_from 'kt_to 'kt_vals 'kt_src 'kt_cols
-	'kt_cdst 'kt_cpk 'kt_native 'kt_vdst 'kt_vpk 'kt_kernel 'kt_bufs
+	'kt_cdst 'kt_cpk 'kt_native 'kt_vdst 'kt_vpk 'kt_kernel 'kt_bufs 'kt_new 'kt_at
 	'kt-math)

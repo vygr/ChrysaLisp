@@ -120,8 +120,12 @@ make -f Makefile.mingw windows_all
    [SDL releases page](https://github.com/libsdl-org/SDL/releases). There is
    no mixer library, and none of its DLLs, any more.
 
-4. **Git (Optional)**: If you plan to clone the repository, install Git for 
-   Windows from [git-scm.com](https://git-scm.com).
+4. **Git**: Install Git for Windows from [git-scm.com](https://git-scm.com),
+   to clone the repository, and for `https`: Windows keeps no file of the
+   root certificates a server is checked by, so the one that comes with Git
+   is read. Without it everything runs but what fetches by `https`, the
+   Jukebox's Modland list for one. If Git is not in `C:\Program Files\Git`,
+   copy its `usr\ssl\cert.pem` to `C:\etc\ssl\cert.pem`.
 
 ### Raspberry Pi Framebuffer Mode (Advanced)
 

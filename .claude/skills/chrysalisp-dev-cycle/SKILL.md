@@ -812,7 +812,13 @@ run too far without a good known milestone."
 	"(progn (node-net :full 0) (import {apps/tui/install.lisp}))"`, a run
 	as a `-run` file that `pipe-run`s the command and `(pii-exit 0)`s.
 	Log to a file, never a pipe, the other nodes hold it, and kill them
-	after. A pass under Wine is not a pass on Windows.
+	after. A pass under Wine is not a pass on Windows. Have the tree under
+	it be a new clone by a Git with `core.autocrlf=true`, not a copy of the
+	Mac's, whose line endings and `cache/` hide what one on Windows meets,
+	and put `SDL3.dll` in it, or there is no GPU and its tests are skipped.
+	Any path that starts with `/` is the Mac's own, whatever the drive: a
+	test of what the host keeps, its root certificates, is to say which file
+	it found.
 	A new host function is put at the end of the table, the host says how
 	new it is in the fourth word of `(pii-host)`, and the kernel asks
 	before it calls one an older host has not.

@@ -10,6 +10,7 @@
 ; (x509-chain-check certs host [roots now]) -> :nil | why not
 ; (x509-sig-check kind key scheme hash_name data signature) -> :t | :nil
 ; (x509-roots) -> the roots the host keeps, read once a task
+; (x509-root-file) -> :nil | path, the file they are read from
 ; (x509-issued? cert issuer [checked]) -> :t | :nil
 ; (x509-checked) -> the pairs whose signatures were found good, kept
 ;
@@ -41,9 +42,15 @@
 ;module
 (env-push)
 
-;where the hosts keep their roots, the first found is read
+;where the hosts keep their roots, the first found is read. Windows keeps
+;none in a file: there it is the one Git for Windows has, in one of three
+;places by how old it is, and those first, as only an administrator may
+;write there, where anyone may make a C:\etc
 (defq +x509_root_files ''("/etc/ssl/cert.pem" "/etc/ssl/certs/ca-certificates.crt"
 		"/etc/pki/tls/certs/ca-bundle.crt")
+	+x509_windows_files ''("C:/Program Files/Git/usr/ssl/cert.pem"
+		"C:/Program Files/Git/mingw64/etc/ssl/certs/ca-bundle.crt"
+		"C:/Program Files/Git/mingw64/ssl/certs/ca-bundle.crt")
 	*x509_roots* :nil
 	;the pairs found signed, kept, and how many before the file starts again
 	+x509_checked_file "lib/crypto/x509_checked" +x509_checked_max 4096 *x509_checked* :nil)
@@ -204,12 +211,18 @@
 		stream)
 	out)
 
+(defun x509-root-file ()
+	; (x509-root-file) -> :nil | path
+	;the file the host's roots are read from, the first there is
+	(some (# (and (/= (age %0) 0) %0))
+		(if (eql (os) 'Windows) (cat +x509_windows_files +x509_root_files) +x509_root_files)))
+
 (defun x509-roots ()
 	; (x509-roots) -> (cert ...)
 	;the roots the host keeps, read the first time they are wanted
 	(unless *x509_roots*
 		(setq *x509_roots* (list))
-		(when (defq file (some (# (and (/= (age %0) 0) %0)) +x509_root_files))
+		(when (defq file (x509-root-file))
 			(each (# (task-slice) (if (defq cert (x509-parse %0)) (push *x509_roots* cert)))
 				(x509-pem (file-stream file)))))
 	*x509_roots*)
@@ -306,7 +319,8 @@
 	(defq why :nil done :nil at 0)
 	(cond
 		((or (empty? certs) (some (# (not %0)) certs)) (setq why "a certificate that does not read"))
-		((empty? roots) (setq why "no roots, the host keeps none where they are looked for"))
+		((empty? roots) (setq why (cat "no roots, the host keeps none where they are looked for"
+				(if (eql (os) 'Windows) ", install Git for Windows, which has them" ""))))
 		((not (x509-host? (first certs) host)) (setq why (cat "the certificate is not for " host))))
 	(while (and (not why) (not done))
 		(defq cert (elem-get certs at))
@@ -326,6 +340,6 @@
 	why)
 
 ;module
-(export-symbols '(x509-parse x509-pem x509-roots x509-sig-check x509-signed? x509-issued? x509-checked x509-host?
+(export-symbols '(x509-parse x509-pem x509-root-file x509-roots x509-sig-check x509-signed? x509-issued? x509-checked x509-host?
 		x509-chain-check der-at der-in der-bytes der-oid *x509_roots* *x509_checked*))
 (env-pop)

@@ -177,7 +177,7 @@ older Mac or Pi, and for what each gives you.
 
 * **Windows**:
 
-  * Nothing to install, `install.bat` fetches `SDL3.dll`.
+  * Nothing to install, `install.bat` fetches `SDL3.dll`. What fetches by `https` needs [Git for Windows](https://git-scm.com), for the root certificates that come with it.
 
   * Cloned before 26 December 2026? If `tests` fails with "Expected: a file that is there", Git changed the line endings. Clone again, or, in the ChrysaLisp folder, `git pull`, then `git rm --cached -r -q .` and `git reset --hard`. This throws away any changes you have not committed.
 

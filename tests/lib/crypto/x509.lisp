@@ -69,6 +69,6 @@
 (assert-true "nor one named for another issuer" (not (x509-issued? tx_leaf tx_root tx_two)))
 
 ;the host's own roots, where it keeps them
-(when (some (# (/= (age %0) 0)) '("/etc/ssl/cert.pem" "/etc/ssl/certs/ca-certificates.crt" "/etc/pki/tls/certs/ca-bundle.crt"))
+(when (x509-root-file)
 	(assert-true "the host's roots read" (> (length (x509-roots)) 50))
 	(assert-true "and nearly all of a kind of key known here" (> (length (filter (# (. %0 :find :key_kind)) (x509-roots))) 50)))

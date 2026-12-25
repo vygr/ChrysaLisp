@@ -28008,6 +28008,14 @@ their DER, :from :until in seconds, :key_kind :key :names :ca
 the certificates of a PEM file, each between its BEGIN and END lines
 ```
 
+### x509-root-file
+
+```code
+(x509-root-file) -> :nil | path
+
+the file the host's roots are read from, the first there is
+```
+
 ### x509-roots
 
 ```code
