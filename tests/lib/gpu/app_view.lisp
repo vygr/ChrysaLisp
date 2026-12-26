@@ -108,6 +108,24 @@
 (hold-say "another thing")
 (assert-true "but then what is made now" (nql av_said (av-pixels)))
 
+;what is done to its window while it is busy, its loop not running yet: a size up
+;and down, by its title's buttons, and all else left for the app, in its order
+(defq zoom 0 av_sizes '((320 180) (480 270)) av_press (lambda (id) (mail-send (task-mbox) (setf-> (str-alloc +ev_msg_action_size) (+ev_msg_type +ev_type_action) (+ev_msg_target_id id))))
+	av_left (lambda () (defq out (list)) (while (mail-poll (list (task-mbox))) (push out (getf (mail-read (task-mbox)) +ev_msg_target_id))) out))
+(def *window* :hold_name "Av" :hold_by "By us" :hold_sizes av_sizes)
+(def *canvas* :said_at 5 :opened_at 7)
+(each av_press (list +event_size +event_max +event_close))
+(hold-say "another thing")
+(assert-list-eq "a size up, asked for as it makes a thing" '(1 480 270) (cat (list zoom) size))
+(assert-list-eq "the rest is there for the app" (list +event_size +event_close) (av_left))
+(av_press +event_min)
+(hold-events)
+(assert-list-eq "and down" '(0 320 180) (cat (list zoom) size))
+(def *window* :hold_sizes :nil)
+(av_press +event_max)
+(hold-events)
+(assert-list-eq "but once its loop runs, that has them all" (list +event_max) (av_left))
+
 ;the size changed while it is up: a canvas of the new size, all that was
 ;said on it, up since the first was
 (defq av_last *canvas* av_big '(480 270))

@@ -135,6 +135,26 @@
 	(.-> (Canvas w h 1 +canvas_flag_antialias) (:set_flags +view_flag_opaque +view_flag_opaque)
 		(:fill +argb_black) (:swap +swap_write)))
 
+(defun hold-events ()
+	; (hold-events)
+	;an app busy making what it draws reads no events, so till its loop runs,
+	;(hold-on?), (hold-done), what is done to its window is done here: it is dragged by its
+	;title, its buttons are pressed, it goes a size up or down, and it is hidden
+	;if it is closed, the app then told as its loop starts. All else that has
+	;come is left, in its order, for the app
+	(when (defq sizes (get :hold_sizes *window*))
+		(defq mbox (task-mbox) left (list))
+		(while (mail-poll (list mbox))
+			(defq msg (mail-read mbox) type (if msg (getf msg +ev_msg_type)) id (if msg (getf msg +ev_msg_target_id)))
+			(cond
+				((not msg))
+				((and (= type +ev_type_action) (= id +event_max)) ((get 'set-zoom) sizes (inc zoom)))
+				((and (= type +ev_type_action) (= id +event_min)) ((get 'set-zoom) sizes (dec zoom)))
+				((and (find type (const (nums +ev_type_mouse +ev_type_enter +ev_type_exit))) (/= id (. *canvas* :get_id))) (. *window* :event msg))
+				(:t (and (= type +ev_type_action) (= id +event_close) (. *window* :hide))
+					(push left msg))))
+		(each (# (mail-send mbox %0)) left)))
+
 (defun hold-show (what &optional doing)
 	; (hold-show what [doing])
 	;the app's name on the view, over stars, who it is by under it, and
@@ -157,7 +177,8 @@
 			(hold-lines font (cat (ifn doing "making") " " what) (/ (* w 9) 10)))
 		(hold-line font "please wait" y +argb_grey8))
 	(. *canvas* :swap +swap_write)
-	(task-sleep +hold_shown))
+	(task-sleep +hold_shown)
+	(hold-events))
 
 (defun hold-resize ()
 	; (hold-resize)
@@ -211,16 +232,20 @@
 	;makes a thing, so not at all if that was kept, (cache-made). Nothing
 	;once the canvas has no pixmap, (hold-done), but after (hold-again),
 	;when one that has goes on show in place of it; nor again within a
-	;tenth of a second, as each waits for the GUI
+	;tenth of a second, as each waits for the GUI. Its window can be moved
+	;meanwhile, as often as this is called, (hold-events)
 	(when (get :hold_again *window*)
 		(setq shown *canvas* *canvas* (hold-canvas))
 		(def *canvas* :said_at 0 :opened_at 0)
 		(def *window* :hold_again :nil)
 		(. render :canvas *canvas*)
 		(show-canvas))
-	(when (and (getf *canvas* +canvas_pixmap 0) (> (- (pii-time) (get :said_at *canvas*)) +hold_least))
-		(hold-show what doing)
-		(def *canvas* :said_at (pii-time))))
+	(when (getf *canvas* +canvas_pixmap 0)
+		(cond
+			((> (- (pii-time) (get :said_at *canvas*)) +hold_least)
+				(hold-show what doing)
+				(def *canvas* :said_at (pii-time)))
+			((hold-events)))))
 
 (defun hold-open (name by sizes at)
 	; (hold-open name by sizes at)
@@ -232,7 +257,7 @@
 	(set-zoom sizes at)
 	(setq shown *canvas* size want *canvas* (hold-canvas))
 	;the window's, as its canvas is another with each size of it
-	(def *window* :hold_name name :hold_by by)
+	(def *window* :hold_name name :hold_by by :hold_sizes sizes)
 	(hold-start :nil)
 	(def *canvas* :said_at 0 :opened_at (pii-time))
 	(show-canvas)
@@ -259,7 +284,7 @@
 	;shaders the first time, the name up all the while: the nodes do not
 	;draw meanwhile, :parks, as a big scene's shaders may be more than can
 	;be made as native code
-	(def *window* :hold_again :nil)
+	(def *window* :hold_again :nil :hold_sizes :nil)
 	(def render :parks :nil)
 	(when (getf *canvas* +canvas_pixmap 0)
 		(if (> (defq left (- (+ (get :opened_at *canvas*) +hold_name_least) (pii-time))) 0) (task-sleep left))
@@ -278,6 +303,7 @@
 	;it. :nil once it is done, and at once, (to_make) not asked, if nothing
 	;is held. To be asked with the render not busy, and no canvas waiting
 	;to be shown
+	(def *window* :hold_sizes :nil)
 	(when (hold-up?)
 		(bind '(what left) (to_make))
 		(defq now (pii-time) from (ifn (get :hold_from *window*) now))
@@ -340,6 +366,6 @@
 
 ;module
 (export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
-	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-up? hold-fold hold-lines hold-start hold-canvas hold-show hold-resize hold-say hold-open hold-again hold-done hold-on?
+	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-on?
 	frame-pace frame-due? frame-tick view-stick music-show music-flip))
 (env-pop)
