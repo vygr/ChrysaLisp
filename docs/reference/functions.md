@@ -1825,7 +1825,8 @@ goes through its host, (battery-host), its mount turned so, or as
 meets it so far out from the axle, its line of fire clear: of each
 triangle near it, not all below the least its guns lift, the highest
 it could lift them first, and none that could not lift them more than
-they are each way round it is across, cut
+they are each way round it is across, the other tasks of the node given a
+turn between them, (task-slice), cut
 by the planes along each gun, its line and either side of it by its
 radius, the most of the lift that takes the gun over each end of the
 cut, where along the gun it is, and of each corner between those
@@ -3846,13 +3847,15 @@ whoever made the Md gave it one
 ### crowd-make
 
 ```code
-(crowd-make worlds many solids dt steps) -> :nil | crowd
+(crowd-make worlds many solids dt steps [joints_least]) -> :nil | crowd
 
 so many of the things that are in some Jointeds, a kind in each, among
 solids, a list as (. jointed :solids) has it, a step of dt seconds cut into
 so many small ones. Which kind each is, is its +ground_row's design, a
 number of +crowd_kinds, the first's if not said. There may be more solids
-than in a Jointed, but no more of them in the range of one. :nil with no
+than in a Jointed, but no more of them in the range of one. The +aim_rows of
+each thing are as many as the most joints of a kind, or as joints_least, for
+a kernel that writes them so far apart whatever kinds there are. :nil with no
 GPU, or one that does not build the solver in a while, a Pi 4's would be
 most of an hour at it: the first time a machine is asked it is tried
 ```
@@ -8117,6 +8120,18 @@ draw meanwhile, :parks, as a big scene's shaders may be more than can
 be made as native code
 ```
 
+### hold-events
+
+```code
+(hold-events)
+
+an app busy making what it draws reads no events, so till its loop runs,
+(hold-on?), (hold-done), what is done to its window is done here: it is dragged by its
+title, its buttons are pressed, it goes a size up or down, and it is hidden
+if it is closed, the app then told as its loop starts. All else that has
+come is left, in its order, for the app
+```
+
 ### hold-fit
 
 ```code
@@ -8151,6 +8166,15 @@ twice the font's size, as the outlines a font gives are
 
 a text as lines no wider than most, broken at its commas if that will
 do, a part of it yet too wide between its words
+```
+
+### hold-made
+
+```code
+(hold-made)
+
+nothing is being made now, the name only up till it has been long enough:
+what was being made is taken off, or it is taken for what takes the time
 ```
 
 ### hold-on?
@@ -8206,7 +8230,8 @@ and to wait, under the app's name, (hold-show). Said in what
 makes a thing, so not at all if that was kept, (cache-made). Nothing
 once the canvas has no pixmap, (hold-done), but after (hold-again),
 when one that has goes on show in place of it; nor again within a
-tenth of a second, as each waits for the GUI
+tenth of a second, as each waits for the GUI. Its window can be moved
+meanwhile, as often as this is called, (hold-events)
 ```
 
 ### hold-show

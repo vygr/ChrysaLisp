@@ -421,7 +421,7 @@ among, the first of them and how many: a course of its own, or all of them. For 
 | the kernel on the GPU, 4,096 in a run | 0.5 |
 
 `lib/physics/jointed_gpu.inc` is that run on the GPU: `(crowd-make worlds many solids
-dt steps)`, a list of worlds, a kind of thing each, so not all of a crowd need be
+dt steps [joints_least])`, a list of worlds, a kind of thing each, so not all of a crowd need be
 alike, each thing's kind in `grounds`, one of `+crowd_kinds`, `(crowd-step crowd)` and
 `(crowd-free crowd)`, its buffers `+crowd_buf`, for an app's own kernels to read and
 write. There is no crowd, `:nil`, on a node with no GPU, or where the GPU's driver

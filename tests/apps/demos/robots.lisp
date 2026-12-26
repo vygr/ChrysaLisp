@@ -578,7 +578,9 @@
 ;its school, a small one: all of its lessons are met, a turn is learnt from, and
 ;an exam says of each kind how it went
 (import "apps/demos/robots/school.inc")
-(defq rb_crew (list +crew_worker +crew_crab))
+;one of them on two legs, that is soonest down if it is put on its feet badly, or
+;its motors are told what another's are: none here has as many legs as there may be
+(defq rb_crew (list +crew_worker +crew_scout))
 (ifn (defq rb_school (school-make rb_crew 32 1)) (test-skip "the school of robots" "this node has no GPU that builds it")
 	(defq rb_to (last (elem-get rb_school +school_levels)) rb_said (school-turn rb_school 0 (map (const (lambda (&ignore) (const (n2d 0.0005)))) rb_crew) rb_to) rb_minds (school-minds rb_school))
 	(assert-eq "as many robots as there are squads of as many" 64 (school-many rb_school))
@@ -595,6 +597,8 @@
 			(assert-true "and no more are marked than sat it" (<= 1 (reduce (# (+ %0 (elem-get %1 +marks_cleared) (elem-get %1 +marks_fell) (elem-get %1 +marks_stuck))) marks 0) 32)))
 		rb_marks)
 	(assert-true "in an exam each is to do all it can, with nothing to carry" (every (# (every (# (and (= (elem-get %0 +keep_pace) +double_1) (= (elem-get %0 +keep_load) +double_0))) %0)) (school-minds rb_school)))
+	(assert-true (cat "and none falls over and over where it is put: " (str (map (# (reduce (# (max %0 (elem-get %1 +keep_falls))) %0 +double_0)) (school-minds rb_school))))
+		(every (# (every (# (< (elem-get %0 +keep_falls) +double_10)) %0)) (school-minds rb_school)))
 	(assert-list-eq "its networks are of the length theirs is" (map (const (lambda (&ignore) (length (nn-init rb_model)))) rb_crew) (map (# (length (first %0))) (school-nets rb_school)))
 	;one begun again from what it had learnt is as it was, and the other let be
 	(defq rb_had (school-nets rb_school))

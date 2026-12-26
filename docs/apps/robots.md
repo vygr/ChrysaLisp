@@ -259,7 +259,9 @@ ones: in a game they are native code for the one robot, in the school they are t
 GPU's for all, so what is learnt there is what is done here.
 
 It earns a metre for a metre, up to a third more with mates near, a treat for each piece it clears, and loses by a
-fall. Its courses have every kind of piece in them, in eight levels from next to
+fall. One whose trot is slow earns more a metre, by its own pace, else it would do
+better to stand, and learn to. What it tries is a little off what it thinks best,
+less so for those on two feet, that are soonest down by it. Its courses have every kind of piece in them, in eight levels from next to
 nothing, a gap of no width, to as hard as they come, a gap as wide as a long step,
 for none of them can leap, and it starts on any piece of
 them, so none is met less than another, or where one of its

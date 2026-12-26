@@ -18,10 +18,10 @@
 (env-push)
 
 ;how long its motors take to come up, seconds; how far under the floor it has
-;fallen; how long it lies there; how long it may get no further, and how often it may fall at one
-;square, before it is helped to the next; how high over the floor it is put
+;fallen; how long it lies there; how long it may get no further, and how often it
+;may fall at one square, before it is helped to the next
 (defq +firm_rate +double_1 +firm_least (n2d 0.08)
-	+fallen_deep (n2d 0.9) +fallen_most (n2d 1.2) +stuck_most (n2d 7) +tries_most 2 +put_up (n2d 0.05)
+	+fallen_deep (n2d 0.9) +fallen_most (n2d 1.2) +stuck_most (n2d 7) +tries_most 2
 	;those of a squad are put so many abreast: how far to a side each is of the next, and
 	;how far apart along the course those one behind another are, each a little behind
 	;the one beside it, so that all are clear of each other
@@ -65,7 +65,7 @@
 				(if (> off (first best)) (list off side) best)) +put_sides (list +double_-1 +double_0)))))
 		(if side (setq at (nums-add at (doubles (* side (cos round)) +double_0 (neg (* side (sin round)))))))
 		(. world :clear)
-		(def this :robot (robot-make world kind (nums-add at (const (doubles +double_0 +put_up +double_0)))
+		(def this :robot (robot-make world kind (nums-add at (const (doubles +double_0 (n2d +put_up) +double_0)))
 				(quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) round))
 			:far far :best far :down +double_0 :stuck +double_0 :firm +double_1)
 		(robot-mate world)

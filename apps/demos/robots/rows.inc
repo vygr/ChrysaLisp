@@ -8,10 +8,11 @@
 
 ;how long a square of a course is, metres; how many legs a robot may have; how
 ;far each number of an act may go; how many places it feels the ground at, across and
-;along; how many a squad may be; and how many lanes a course has, how far apart, metres
+;along; how high over the course's line it is put, clear of a floor that is over
+;that, as the top of a climb down is; how many a squad may be; and how many lanes a course has, how far apart, metres
 (defq +piece_metres 8.0 +legs_most 6 +act_most 1.5
 	+feel_across 3 +feel_along 7 +feel_places (* +feel_across +feel_along)
-	+squad_most 12
+	+put_up 0.05 +squad_most 12
 	+lanes_many 7 +lane_apart 0.8)
 
 ;the parts of a robot, its body and then those of each leg, and the joints of

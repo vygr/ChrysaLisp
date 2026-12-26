@@ -23,7 +23,7 @@
 	;how many squads, and courses of each level; how many turns a step that is
 	;told of is, how many of those from exam to exam, how long an exam is,
 	;seconds, and of which levels, the first of them and the last
-	+train_squads 512 +train_names 24 +train_turns 10 +train_exam 24 +train_secs 12 +train_levels ''(3 7)
+	+train_squads 512 +train_names 24 +train_turns 10 +train_exam 24 +train_secs 20 +train_levels ''(3 7)
 	;how far a turn's acts are to move, by which each kind's rate is set, how
 	;much it is changed by, and the least, the first and the most of it
 	+train_moved_least (n2d 0.006) +train_moved_most (n2d 0.02) +train_change (n2d 1.5)

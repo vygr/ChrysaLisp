@@ -44,10 +44,11 @@
 ;new network's last layer is, so its first acts are next to nothing; how many
 ;batches a run is learnt in, and how many times over; and what an act a step
 ;later counts for, how much it is to go on trying things, and
-;the log of how far off its likeliest a new network's acts are
+;the log of how far off its likeliest a new network's acts are, and one's on two
+;feet, that is down in two seconds by as much as the others are
 (defq +school_halves 2 +school_half (/ +robot_dt (n2d +school_halves)) +school_steps 16
 	+school_tiers 8 +school_hard (n2d 1.25) +school_easy +double_1/4 +school_timid (n2f 0.02)
-	+school_batches 6 +school_passes 4 +school_gamma (n2d 0.985) +school_entropy (n2d 0.002) +school_spread (n2d -1.7))
+	+school_batches 6 +school_passes 4 +school_gamma (n2d 0.985) +school_entropy (n2d 0.002) +school_spread (n2d -1.7) +school_spread_two (n2d -3.2))
 
 (defun school-plan (name level)
 	; (school-plan name level) -> (piece ...)
@@ -81,13 +82,13 @@
 	(for at (+ at (* ins outs)) (elem-set params (!) (* (elem-get params (!)) +school_timid)))
 	params)
 
-(defun school-learner (squads net)
-	; (school-learner squads net) -> rlg
-	;of so many robots, of a (params spreads), or new
+(defun school-learner (squads kind net)
+	; (school-learner squads kind net) -> rlg
+	;of so many robots of a kind, of a (params spreads), or new
 	(bind '(params spreads) (ifn net '(:nil :nil)))
 	(defq model (robot-model))
 	(rl-gpu model (ifn params (school-net model)) squads +school_run (/ (* squads +school_run) +school_batches)
-		(ifn spreads (fill (cap +act_size (doubles)) +act_size +school_spread))))
+		(ifn spreads (fill (cap +act_size (doubles)) +act_size (if (and (= (crew-legs kind) 2) (= (elem-get (crew-plan kind) +plan_roll) +double_0)) +school_spread_two +school_spread)))))
 ;module
 
 (defun school-make (crew squads names &optional nets)
@@ -116,8 +117,8 @@
 						(robot-make world kind (doubles +double_0 +double_0 +double_0) (quat-unity))
 						(robot-mate world)
 						(push worlds (mate-as world mate))) crew)) crew)
-		(when (defq crowd (crowd-make worlds many solids +school_half +school_steps))
-			(list (map (# (school-learner squads %0)) (ifn nets (map (const (lambda (&ignore) :nil)) crew)))
+		(when (defq crowd (crowd-make worlds many solids +school_half +school_steps +robot_joint_size))
+			(list (map (const (lambda (kind net) (school-learner squads kind net))) crew (ifn nets (map (const (lambda (&ignore) :nil)) crew)))
 				crowd (shader-gpu-kernel sense) (shader-gpu-kernel drive) (shader-gpu-kernel meet) sense drive meet
 				(list (floats-put rows) (floats-put (apply (const cat) (map (const crew-plan) crew))) (floats-put (fill (cap (* many +keep_size) (floats)) (* many +keep_size) +float_0))
 					(ints-put (map! (# (% (!) (length crew))) '() 0 many)) (ints-put (elem-get crowd +crowd_kinds)))
@@ -216,7 +217,7 @@
 	;(params spreads), one that has come apart say
 	(defq learners (elem-get school +school_learners))
 	(rl-gpu-free (elem-get learners who))
-	(elem-set learners who (school-learner (elem-get school +school_squads) net))
+	(elem-set learners who (school-learner (elem-get school +school_squads) (elem-get (elem-get school +school_crew) who) net))
 	school)
 
 (defun school-free (school)

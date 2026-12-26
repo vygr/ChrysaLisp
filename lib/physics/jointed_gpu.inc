@@ -17,17 +17,19 @@
 (enums +crowd_buf 0
 	(enum state middles near meets design aims solids grounds))
 
-(defun crowd-make (worlds many solids dt steps)
-	; (crowd-make worlds many solids dt steps) -> :nil | crowd
+(defun crowd-make (worlds many solids dt steps &optional joints_least)
+	; (crowd-make worlds many solids dt steps [joints_least]) -> :nil | crowd
 	;so many of the things that are in some Jointeds, a kind in each, among
 	;solids, a list as (. jointed :solids) has it, a step of dt seconds cut into
 	;so many small ones. Which kind each is, is its +ground_row's design, a
 	;number of +crowd_kinds, the first's if not said. There may be more solids
-	;than in a Jointed, but no more of them in the range of one. :nil with no
+	;than in a Jointed, but no more of them in the range of one. The +aim_rows of
+	;each thing are as many as the most joints of a kind, or as joints_least, for
+	;a kernel that writes them so far apart whatever kinds there are. :nil with no
 	;GPU, or one that does not build the solver in a while, a Pi 4's would be
 	;most of an hour at it: the first time a machine is asked it is tried
 	(if (> (length solids) +crowd_solids_most) (throw "A crowd, too many solids !" (length solids)))
-	(defq most_of (lambda (field) (reduce (# (max %0 (length (get field %1)))) worlds 0)) kinds (nums) parts (most_of :places) joints (most_of :joints)
+	(defq most_of (lambda (field) (reduce (# (max %0 (length (get field %1)))) worlds 0)) kinds (nums) parts (most_of :places) joints (max (most_of :joints) (ifn joints_least 0))
 		design (reduce (lambda (out world) (push kinds (length out)) (cat out (. world :design))) worlds (floats)) flat (stands-floats (map (const solid-stand) solids))
 		program (shader-load "lib/physics/jointed.shader") kernel (shader-gpu-kernel-tried program))
 	(when kernel

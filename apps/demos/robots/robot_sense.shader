@@ -62,13 +62,15 @@
 	;leans and how much it is not the act before
 	;how much more a metre is with its mates near, that many of them
 	;and how much each metre it is out of its lane is, up to stray_most
-	treat 1.0 fall 2.0 with_mates 0.3 lean_cost 0.02 change_cost 0.004 stray_cost 0.01 stray_most 1.5
+	;and how fast a trot is that a metre is paid as a metre for, a slower one's
+	;more, else it earns less by going than its falls cost it, and stands
+	treat 1.0 fall 2.0 trot_paid 1.4 with_mates 0.3 lean_cost 0.02 change_cost 0.004 stray_cost 0.01 stray_most 1.5
 	;how it is started: how near the start of a course and of any other piece,
-	;how far to the side and turned at most, how high it is let go of, and how
-	;far on it is looked where that is; and how far on it is looked for at a
+	;how far to the side and turned at most, and how far on it
+	;is looked where that is; and how far on it is looked for at a
 	;time, and how often at most
 	;and how often it is turned much further than that, up to how far
-	start_on 1.0 start_in 0.25 start_side 1.0 start_turn 0.4 start_far_odds 0.3 start_far 2.6 start_up 0.02 far_step 0.1 look_step 0.05 looks 20
+	start_on 1.0 start_in 0.25 start_side 1.0 start_turn 0.4 start_far_odds 0.3 start_far 2.6 far_step 0.1 look_step 0.05 looks 20
 	;how often it joins a mate as it is put down, and not on a piece by itself
 	join_odds 0.75
 	;how often it is shoved, an act, and how hard at most, metres a second
@@ -204,7 +206,7 @@
 (defun put-at :int (:int thing :float far off round)
 	(defq place (course-at far) way (- (course-at (+ far far_step)) place) heading (+ (atan2 (:x way) (:z way)) round)
 		q (vec4 (cos (* 0.5 heading)) 0.0 (sin (* 0.5 heading)) 0.0) first (* thing +thing_part_size +state_row_size) m (* thing +middle_row_size) n (* thing near_size) i 0)
-	(setq place (+ place (vec3 (* off (cos heading)) start_up (- (* off (sin heading))))))
+	(setq place (+ place (vec3 (* off (cos heading)) +put_up (- (* off (sin heading))))))
 	(elem-set middles m (:x place))
 	(elem-set middles (+ m 1) (:y place))
 	(elem-set middles (+ m 2) (:z place))
@@ -270,7 +272,7 @@
 				((or (>= (+ far near_end) (* last +piece_metres)) (> age age_most)) (setq ended +rl_end_short)))
 			;asked for less than all it can, it earns by how near it is to that: how
 			;fast it is to go, and the way it is to face
-			(defq earns (* gain (+ 1.0 (* with_mates (elem-get minds (+ m +keep_seen +mates_many))))))
+			(defq earns (* gain (max 1.0 (/ trot_paid (elem-get plans (+ plan +plan_quick)))) (+ 1.0 (* with_mates (elem-get minds (+ m +keep_seen +mates_many))))))
 			(when (not free)
 				(defq way (- (course-at (+ far far_step)) (course-at far)) to (* pace (elem-get plans (+ plan +plan_quick)) (normalize (vec3 (:x way) 0.0 (:z way)))) goes (at3 (+ first_at +state_row_vel))
 					near_it (- 1.0 (/ (length (- (vec3 (:x goes) 0.0 (:z goes)) to)) ask_wide)) does (mix (max near_it (- ask_worst)) (cos (elem-get minds (+ m +keep_astray))) ask_facing)
