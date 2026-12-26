@@ -500,7 +500,7 @@
 		(defq vel (get :vel this) x (- (first vel) (first was)) z (- (third vel) (third was))
 			hard (/ (sqrt (+ (* x x) (* z z))) (get :top this)) last_one (get :knock this))
 		;the black ball against it is no wall
-		(when (and (> hard +roll_knock) (get :foe this) (. (get :foe this) :touches?))
+		(when (and (> hard +roll_knock) (get :foe this) (. (get :foe this) :touches? this))
 			(. (get :foe this) :shoved)
 			(setq hard +double_0))
 		(when (> hard +roll_knock)
@@ -950,9 +950,9 @@
 		(cond
 			((not foe))
 			((. foe :gone) (setq foe :nil))
-			((. foe :lean dt lean_x lean_z)))
+			((. foe :lean this dt lean_x lean_z)))
 		(. physics :step dt)
-		(if foe (. foe :on dt))
+		(if foe (. foe :on this dt))
 		(elem-set place 1 +ball_radius)
 		(elem-set (get :vel this) 1 +double_0)
 		(. this :hit was)

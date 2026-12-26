@@ -145,10 +145,11 @@
 (defclass Foe (try world home grade &optional super) :nil
 	; (Foe try world home grade [super]) -> foe
 	;the black ball of a try, (Roll), in a world, at its home, and may it go
-	;to the other
+	;to the other. The try holds it, so it does not hold the try, or neither
+	;would ever be let go of: what it asks of the try it is given
 	(defq board (get :board try) place (roll-at (first board) home) vel (doubles +double_0 +double_0 +double_0))
 	(elem-set place 1 +foe_body)
-	(def this :try try :board board :on (get :on try) :world world :home home :place place :vel vel
+	(def this :board board :on (get :on try) :world world :home home :place place :vel vel
 		:fast (if (>= grade +foe_able) +foe_faster +foe_fast) :super super
 		:mood +mood_lurk :since +double_0 :away +double_0 :held :nil
 		;has it no way to the ball, for how long, is it sinking, and how much
@@ -173,8 +174,8 @@
 	(defmethod :stands ()
 		; (. foe :stands) -> place
 		;where it is seen, as high as what it is on, (slope-up)
-		(defq try (get :try this) at (get :place this))
-		(slope-up at (slope-at (first (get :board try)) (get :on try) at (get :world this))))
+		(defq at (get :place this))
+		(slope-up at (slope-at (first (get :board this)) (get :on this) at (get :world this))))
 	(defmethod :cell ()
 		; (. foe :cell) -> cell
 		(defq at (get :place this))
@@ -189,10 +190,10 @@
 		(if (nempty? out) (set this :said (list)))
 		out)
 
-	(defmethod :touches? ()
-		; (. foe :touches?) -> :t | :nil
+	(defmethod :touches? (try)
+		; (. foe :touches? try) -> :t | :nil
 		;is it up against the ball
-		(and (get :meets this) (< (roll-far (get :place this) (. (get :try this) :place)) (const (+ +ball_radius +foe_body (n2d 0.05))))))
+		(and (get :meets this) (< (roll-far (get :place this) (. try :place)) (const (+ +ball_radius +foe_body (n2d 0.05))))))
 
 	(defmethod :shoved ()
 		; (. foe :shoved)
@@ -207,14 +208,14 @@
 		(set this :mood mood :since +double_0)
 		(if (= mood +mood_wind) (push (get :said this) 'wind)))
 
-	(defmethod :to_field (to from)
-		; (. foe :to_field to from) -> field
+	(defmethod :to_field (try to from)
+		; (. foe :to_field try to from) -> field
 		;the cells by how far each is from one, worked out again only as that,
 		;the world or the gates are others, or it is where the last had not
 		;come to. For the ball, from the side of it across from what is
 		;deadly, if it can get there but by the ball. If it has no way to
 		;it, to where it is the nearest to it that it can be
-		(raise :board :on :world :try)
+		(raise :board :on :world)
 		(defq open (elem-get (get :play try) +play_open) key (str (list to world open)) field (get :field this))
 		(unless (and (eql key (get :key this)) (elem-get field from))
 			(defq w (first board) walls (elem-get board +board_walls) behind :nil)
@@ -240,12 +241,12 @@
 			(set this :field field :key key))
 		field)
 
-	(defmethod :along (field speed &optional off)
-		; (. foe :along field speed [off]) -> (vx vz)
+	(defmethod :along (try field speed &optional off)
+		; (. foe :along try field speed [off]) -> (vx vz)
 		;the speed it is to have to go on to the next cell nearer to where a
 		;field is from, or with off further from it, held to the middle of the
 		;passage; none if there is no such cell
-		(raise :board :on :world :place :try)
+		(raise :board :on :world :place)
 		(defq w (first board) walls (elem-get board +board_walls) cell (. this :cell) here (elem-get field cell) best :nil open (elem-get (get :play try) +play_open))
 		(if here (each (lambda (step)
 				(defq far (if (wall-stops? walls cell (!) world open) :nil (elem-get field (+ cell step))))
@@ -262,25 +263,25 @@
 			((/= z 0) (list (* dx +foe_back) (* speed (n2d z) (slow dx))))
 			((list (* dx +double_2) (* dz +double_2)))))
 
-	(defmethod :near? ()
-		; (. foe :near?) -> :t | :nil
+	(defmethod :near? (try)
+		; (. foe :near? try) -> :t | :nil
 		;is the ball so near, with no wall between, that it can go at it
-		(raise :board :world :place :try)
+		(raise :board :world :place)
 		(defq w (first board) cell (. this :cell) to (. try :cell) step (way-to w cell to))
 		(and (< (roll-far place (. try :place)) +foe_near)
 			(or (= cell to) (and step (not (wall-stops? (elem-get board +board_walls) cell step world (elem-get (get :play try) +play_open)))))))
 
-	(defmethod :up_at ()
-		; (. foe :up_at) -> :nil | cell
+	(defmethod :up_at (try)
+		; (. foe :up_at try) -> :nil | cell
 		;where it may come up: with nothing on it, some cells from the ball
-		(raise :board :on :world :try)
+		(raise :board :on :world)
 		(defq at :nil)
 		(each (# (and %0 (not at) (<= +foe_up_least %0 +foe_up_most) (not (board-used? board (!))) (setq at (!))))
 			(foe-field board on world (elem-get (get :play try) +play_open) (. try :cell)))
 		at)
 
-	(defmethod :sinks (dt)
-		; (. foe :sinks dt) -> :t | :nil
+	(defmethod :sinks (try dt)
+		; (. foe :sinks try dt) -> :t | :nil
 		;dt more seconds: has it had no way to the ball for so long that it
 		;sinks into the floor, to come up elsewhere, and is it on its way down
 		;or up. It is no body to the ball then, and stays where it is
@@ -291,24 +292,24 @@
 					:strand (if (get :cut this) (+ (get :strand this) dt) +double_0))
 				(when (> (get :strand this) +foe_strands)
 					(set this :strand +double_0)
-					(when (. this :up_at)
+					(when (. this :up_at try)
 						(set this :under :t)
 						(. this :feels +mood_lurk)
 						(push (get :said this) 'sink))))
 			((> (setq up (- up (/ dt +foe_sinks))) +double_0) (set this :up up))
 			(:t ;under: the ball may be elsewhere by now, and nowhere is near it
-				(when (defq at (. this :up_at))
+				(when (defq at (. this :up_at try))
 					(defq to (roll-at (first (get :board this)) at) place (get :place this) vel (get :vel this))
 					(each (# (elem-set place %0 (elem-get to %0)) (elem-set vel %0 +double_0)) '(0 2)))
 				(set this :up +double_0 :under :nil :cut :nil :key "")
 				(push (get :said this) 'rise)))
 		(or (get :under this) (< (get :up this) +double_1)))
 
-	(defmethod :wants (dt)
-		; (. foe :wants dt) -> (vx vz drive)
+	(defmethod :wants (try dt)
+		; (. foe :wants try dt) -> (vx vz drive)
 		;what it is about now, the speed it is to have for that, and how hard it
 		;may go for it, of the pull
-		(raise :try :world :place :mood)
+		(raise :world :place :mood)
 		(defq here (= world (. try :world)) since (+ (get :since this) dt) top (. try :top) at (. try :place)
 			dx (- (first at) (first place)) dz (- (third at) (third place)) far (max (const (n2d 0.01)) (sqrt (+ (* dx dx) (* dz dz)))))
 		(set this :since since)
@@ -316,25 +317,25 @@
 			((not here) (if (/= mood +mood_lurk) (. this :feels +mood_lurk)))
 			((get :aloft try) (if (>= mood +mood_wind) (. this :feels +mood_hunt)))
 			((= mood +mood_lurk) (if (> since +double_1) (. this :feels +mood_hunt)))
-			((= mood +mood_hunt) (if (. this :near?) (. this :feels +mood_wind)))
-			((= mood +mood_wind) (if (> since +foe_winds) (. this :feels (if (. this :near?) +mood_charge +mood_hunt))))
+			((= mood +mood_hunt) (if (. this :near? try) (. this :feels +mood_wind)))
+			((= mood +mood_wind) (if (> since +foe_winds) (. this :feels (if (. this :near? try) +mood_charge +mood_hunt))))
 			((= mood +mood_charge) (if (> since +foe_goes) (. this :feels +mood_back)))
 			((> since +foe_rests) (. this :feels +mood_hunt)))
 		(setq mood (get :mood this))
 		(cond
 			((= mood +mood_lurk)
-				(defq field (. this :to_field (. try :cell) (. this :cell)) left (elem-get field (. this :cell)))
-				(cat (. this :along field (if (and left (<= left (if (get :cut this) 0 +foe_keeps))) +double_0 (* top +foe_home))) (list +foe_drive)))
+				(defq field (. this :to_field try (. try :cell) (. this :cell)) left (elem-get field (. this :cell)))
+				(cat (. this :along try field (if (and left (<= left (if (get :cut this) 0 +foe_keeps))) +double_0 (* top +foe_home))) (list +foe_drive)))
 			((= mood +mood_wind) (list (* (neg top) +foe_draws (/ dx far)) (* (neg top) +foe_draws (/ dz far)) +foe_drive))
 			((= mood +mood_charge) (list (* top +double_2 (/ dx far)) (* top +double_2 (/ dz far)) +foe_charge))
-			((= mood +mood_back) (cat (. this :along (. this :to_field (. try :cell) (. this :cell)) (* top +foe_home) :t) (list +foe_drive)))
-			((cat (. this :along (. this :to_field (. try :cell) (. this :cell)) (* top (get :fast this))) (list +foe_drive)))))
+			((= mood +mood_back) (cat (. this :along try (. this :to_field try (. try :cell) (. this :cell)) (* top +foe_home) :t) (list +foe_drive)))
+			((cat (. this :along try (. this :to_field try (. try :cell) (. this :cell)) (* top (get :fast this))) (list +foe_drive)))))
 
-	(defmethod :lean (dt lean_x lean_z)
-		; (. foe :lean dt lean_x lean_z)
+	(defmethod :lean (try dt lean_x lean_z)
+		; (. foe :lean try dt lean_x lean_z)
 		;before the step of dt seconds of the Physics they are in: how it is
 		;sent, by the tilt of the board and by itself
-		(raise :try :world :place :vel :on :board)
+		(raise :world :place :vel :on :board)
 		(defq physics (get :physics try) here (= world (. try :world)) cell (. this :cell) pull (get :pull try)
 			far (max +double_1 (sqrt (+ (* lean_x lean_x) (* lean_z lean_z)))) drag (get :drag try))
 		(set this :away (if here +double_0 (+ (get :away this) dt)))
@@ -347,11 +348,11 @@
 			(push (get :said this) 'cross))
 		;it meets the ball only in its world, up out of the floor, and once it
 		;is clear of it
-		(defq still (. this :sinks dt) meets (and here (not still) (not (get :aloft try)) (or (get :meets this) (> (roll-far place (. try :place)) (const (+ +ball_radius +foe_body))))))
+		(defq still (. this :sinks try dt) meets (and here (not still) (not (get :aloft try)) (or (get :meets this) (> (roll-far place (. try :place)) (const (+ +ball_radius +foe_body))))))
 		(when (nql (not meets) (not (get :meets this)))
 			(set this :meets meets)
 			(. physics :mask (get :thing this) (+ (roll-meets world) (if meets +type_ball 0))))
-		(bind '(want_x want_z drive) (if still (list +double_0 +double_0 +foe_drive) (. this :wants dt)))
+		(bind '(want_x want_z drive) (if still (list +double_0 +double_0 +foe_drive) (. this :wants try dt)))
 		(defq most (* pull drive) tilts (if still +double_0 +foe_tilts) held (and (trick-at? +trick_magnet on cell world) (< (roll-far place (defq mid (roll-at (first board) cell))) +roll_hold))
 			go (lambda (want v) (max (neg most) (min most (+ (* drag want) (* +foe_holds (- want v)))))))
 		(set this :held held)
@@ -364,10 +365,10 @@
 		(if (> long +double_1/20) (set this :look (map (# (+ %0 (* k (- (/ %1 long) %0)))) look to)))
 		(set this :lit (+ (get :lit this) (* k (- (elem-get *foe_lit* (get :mood this)) (get :lit this))))))
 
-	(defmethod :ended ()
-		; (. foe :ended) -> :nil | trick
+	(defmethod :ended (try)
+		; (. foe :ended try) -> :nil | trick
 		;what has it, where it is now
-		(raise :board :on :world :place :try)
+		(raise :board :on :world :place)
 		(defq cell (. this :cell) item (elem-get on cell) far (roll-far place (roll-at (first board) cell)))
 		(cond
 			((board-out? board cell world) (if (< far +foe_ends) +trick_gap))
@@ -378,15 +379,15 @@
 			((= trick +trick_crusher) (and (> (. try :shut cell) +double_1/2) (< far +foe_falls) trick))
 			((= trick +trick_laser) (and (> (. try :lit cell) +double_1/2) (< far +foe_falls) trick))))
 
-	(defmethod :on (dt)
-		; (. foe :on dt)
+	(defmethod :on (try dt)
+		; (. foe :on try dt)
 		;after the step: held to the floor, and gone if something has it
 		(elem-set (get :place this) 1 +foe_body)
 		(elem-set (get :vel this) 1 +double_0)
-		(when (defq by (. this :ended))
-			(. (get :physics (get :try this)) :remove (get :thing this))
+		(when (defq by (. this :ended try))
+			(. (get :physics try) :remove (get :thing this))
 			(set this :gone by :meets :nil)
-			(if (= by +trick_trapdoor) (set (get :try this) :dropped (. this :cell)))
+			(if (= by +trick_trapdoor) (set try :dropped (. this :cell)))
 			(push (get :said this) 'gone)))
 	)
 

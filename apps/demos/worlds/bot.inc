@@ -224,7 +224,7 @@
 		;long it is to draw back, and to go round it by the side there is then
 		(raise :try :draws)
 		(set this :draws (max +double_0 (- draws dt))
-			:held_for (if (and (defq foe (. this :foe)) (= draws +double_0) (. foe :touches?) (< (vec-length (. try :vel)) +bot_held)) (+ (get :held_for this) dt) +double_0))
+			:held_for (if (and (defq foe (. this :foe)) (= draws +double_0) (. foe :touches? try) (< (vec-length (. try :vel)) +bot_held)) (+ (get :held_for this) dt) +double_0))
 		(bind '(step aim &ignore) (elem-get (get :steps this) (get :i this)))
 		(and (. this :lets? step) (set this :let_be (+ (get :let_be this) dt)))
 		;gone for a crusher or a laser and held up short of it till there is no

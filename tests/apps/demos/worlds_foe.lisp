@@ -37,6 +37,9 @@
 (assert-true "the two are never in one place"
 	(> (roll-far (. ws_try :place) (. (get :foe ws_try) :place)) (const (* (+ +ball_radius +foe_radius) (n2d 0.8)))))
 
+;the try holds it: were it to hold the try, neither would ever be let go of
+(assert-true "it does not hold the try that holds it" (notany (# (eql (second %0) ws_try)) (tolist (get :foe ws_try))))
+
 ;in the other world it keeps off, and does not touch the ball
 (setq ws_try (ws-foe ws_row +side_dark 8) ws_said (ws-run ws_try +double_6))
 (assert-list-eq "it lets a ball of the other world be" '() ws_said)

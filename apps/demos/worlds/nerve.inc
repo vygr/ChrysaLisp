@@ -83,7 +83,7 @@
 	(sees (first vel) (third vel) (const (n2d 0.4)))
 	(sees (- (first by) (first at)) (- (third by) (third at)) +double_1)
 	(sees (first foe_vel) (third foe_vel) (const (n2d 0.4)))
-	(is (get :meets foe)) (is (. foe :touches?))
+	(is (get :meets foe)) (is (. foe :touches? try))
 	(times 5 (is (= mood (!))))
 	(each (# (is (wall-stops? walls cell %0 world open))) ways)
 	(each (lambda (to)
