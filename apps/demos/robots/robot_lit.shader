@@ -19,19 +19,22 @@
 ;the light's map, is it on, how many texels it is across and its bias
 (definput :float sun_on sun_texels sun_bias)
 
-;the lamps that light it, how much they are on, and the light a robot has in
-;its head, where it is, the way it shines and its colour
+;the lamps that light it, how much they are on
 (definput :vec4 lamp0 lamp1 lamp2 lamp3)
 (definput :vec3 tone0 tone1 tone2 tone3)
 (definput :float lamps_on)
-(definput :vec3 beam_at beam_way beam_tone)
+;the lights of the squad, two each, lib/gpu/shaders/beacon.shader: that in a
+;head, and the beacon on a back
+(definput :vec4 ray0 ray1 ray2 ray3 ray4 ray5 ray6 ray7 ray8 ray9 ray10 ray11)
+(definput :vec3 ray_way0 ray_way1 ray_way2 ray_way3 ray_way4 ray_way5 ray_way6 ray_way7 ray_way8 ray_way9 ray_way10 ray_way11
+	ray_tone0 ray_tone1 ray_tone2 ray_tone3 ray_tone4 ray_tone5 ray_tone6 ray_tone7 ray_tone8 ray_tone9 ray_tone10 ray_tone11)
 
 (defvarying :vec3 place facing made sun_at along_u)
 
 (defconst skin_steel 1.0 skin_stripe 2.0 skin_stone 3.0 skin_ground 4.0 skin_earth 5.0 skin_pole 6.0 skin_glow 7.0
 	deck_tint (vec3 0.56 0.57 0.58) steel_tint (vec3 0.30 0.35 0.42) stone_tint (vec3 0.45 0.38 0.31)
 	ground_tint (vec3 0.20 0.25 0.20) earth_tint (vec3 0.34 0.29 0.25) stripe_dark (vec3 0.05 0.05 0.06) stripe_pale (vec3 0.90 0.68 0.08)
-	pole_tint (vec3 0.16 0.17 0.19) glow_tint (vec3 0.85 0.83 0.76) glow_lit (vec3 1.6 1.35 0.9) beam_reach 5.0 stripe_glow 0.22
+	pole_tint (vec3 0.16 0.17 0.19) glow_tint (vec3 0.85 0.83 0.76) glow_lit (vec3 1.6 1.35 0.9) stripe_glow 0.22
 	haze_far 220.0 sun_strong 1.35 sky_strong 0.75 joint_least 0.015)
 
 (defun skin-is :bool (:float skin which)
@@ -68,8 +71,11 @@
 	(defq reach (sun-reach sun_at n sun sun_on sun_texels sun_bias)
 		round_light (* sky_strong (mix (* 0.5 haze) above (+ 0.5 (* 0.5 (:y n)))))
 		light (+ round_light (* daylight (* sun_strong reach (max (dot n sun) 0.0)))))
-	(if (> lamps_on 0.0) (setq light (+ light (* lamps_on
-		(+ (lamps-four lamp0 lamp1 lamp2 lamp3 tone0 tone1 tone2 tone3 place n) (beacon-beam (- place beam_at) n beam_way beam_tone 1.0 beam_reach))))))
+	(setq light (+ light
+		(beacons-four ray0 ray1 ray2 ray3 ray_way0 ray_way1 ray_way2 ray_way3 ray_tone0 ray_tone1 ray_tone2 ray_tone3 place n)
+		(beacons-four ray4 ray5 ray6 ray7 ray_way4 ray_way5 ray_way6 ray_way7 ray_tone4 ray_tone5 ray_tone6 ray_tone7 place n)
+		(beacons-four ray8 ray9 ray10 ray11 ray_way8 ray_way9 ray_way10 ray_way11 ray_tone8 ray_tone9 ray_tone10 ray_tone11 place n)))
+	(if (> lamps_on 0.0) (setq light (+ light (* lamps_on (lamps-four lamp0 lamp1 lamp2 lamp3 tone0 tone1 tone2 tone3 place n)))))
 	;what is lit from inside, and stripes that glow as the night comes
 	(defq col (+ (* tint (- 1.0 (* 0.55 joint)) light) (* lamps_on own)))
 	(vec4 (min (mix haze col (exp (/ (max 0.0 (- away eye_off)) (- 0.0 haze_far)))) (vec3 1.0)) 1.0))

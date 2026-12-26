@@ -238,8 +238,8 @@
 	rb_looks)
 
 (defq rb_drawn (droid-instances (list (. rb_run :pose))) rb_pairs (droid-instances (list (. rb_run :pose) (. rb_run :pose))) rb_eight (# (/ (length (second %0)) 8)))
-(assert-list-eq "a robot is a body, a head and four of all else" '(1 1 4 4 4 4 4) (map rb_eight rb_drawn))
-(assert-list-eq "two robots are as many draws, of twice as many" '(2 2 8 8 8 8 8) (map rb_eight rb_pairs))
+(assert-list-eq "a robot is a body, a head, a beacon and four of all else" '(1 1 4 4 4 4 4 1) (map rb_eight rb_drawn))
+(assert-list-eq "two robots are as many draws, of twice as many" '(2 2 8 8 8 8 8 2) (map rb_eight rb_pairs))
 ;the tracks of the tracker: both of all their links, those on the ground still
 ;as it goes over them, those on top going on ahead of it, each side by itself.
 ;By no network, as one that has learnt may push off hard enough to slip
@@ -263,7 +263,13 @@
 (assert-list-eq "two tracks of 26 links" '(:t 52) (list (every (# (= %0 52)) rb_links) (first rb_links)))
 (assert-true (cat "those on the ground lie still, " (str (length (rb-way :down)))) (and (nempty? (rb-way :down)) (every (# (< (abs %0) (const (n2d 0.3)))) (rb-way :down))))
 (assert-true (cat "those on top go ahead twice as fast as it does, " (str (length (rb-way :top)))) (and (nempty? (rb-way :top)) (every (# (< (const (n2d 1.5)) %0 (const (n2d 2.5)))) (rb-way :top))))
-(assert-list-eq "in the order of its meshes" '(0 1 2 3 4 5 6) (map (const first) rb_pairs))
+(assert-list-eq "in the order of its meshes" '(0 1 2 3 4 5 6 7) (map (const first) rb_pairs))
+(defq rb_rig (. rb_run :pose))
+(bind '((rb_head rb_head_way) (rb_beacon rb_beacon_way)) (droid-lights rb_rig))
+(assert-true "it has a light ahead of its head, that looks ahead" (> (vec-dot rb_head_way (nums-sub rb_head (. rb_rig :place +bone_head))) (const (n2d 0.19))))
+(assert-true "and a beacon over its body, that looks down a little" (and (> (second rb_beacon) (second (. rb_rig :place +bone_body))) (< (second rb_beacon_way) +double_0)))
+(times 30 (. rb_run :step rb_dt))
+(assert-true "that goes round" (> (vec-dist rb_beacon_way (second (elem-get (droid-lights (. rb_run :pose)) +shine_beacon))) +double_1/2))
 (defq rb_joined +double_0 rb_held +double_0 rb_long +double_10 rb_most +double_0
 	rb_turned +double_0
 	;the turn of an instance, that is x y z w for the shader, w x y z
@@ -296,7 +302,7 @@
 	;or not stood but held so far up, and where its sole is
 	(defq world (. (Jointed) :solids solids) robot (robot-make world +crew_worker (doubles +double_0 (ifn up +double_0) +double_0) turn) rig (droid-rig +crew_worker) mind (mind-make +crew_worker) out (list))
 	(unless up (times 90 (mind-on mind world robot rb_dt +double_0 +double_1) (. world :step rb_dt)))
-	(droid-pose rig world robot +double_0 +double_0)
+	(droid-pose rig world robot +double_0 +double_0 +double_0)
 	(. rig :each (lambda (bone at turn)
 		(when (and (>= bone +bone_leg) (= (% (- bone +bone_leg) +leg_size) +leg_foot))
 			(defq way (second (quat-axes turn)))

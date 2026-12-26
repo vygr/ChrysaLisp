@@ -15,11 +15,11 @@
 (defattr :vec3 position normal mark spare)
 (definstance :vec4 stands turn)
 
-(defvarying :vec3 place facing made sun_at stood)
+(defvarying :vec3 place facing made sun_at stood ahead)
 
 (defun main :vec4 ()
 	(defq at (+ (:xyz stands) (quat-turn turn (vec3 (:x position) (:y position) (* (:z position) (:w stands))))))
 	(setq place at made mark stood position
-		facing (quat-turn turn normal)
+		facing (quat-turn turn normal) ahead (quat-turn turn (vec3 0.0 0.0 1.0))
 		sun_at (:xyz (* sun_lens (sun-place place (normalize facing) sun_push))))
 	(* lens (vec4 at 1.0)))

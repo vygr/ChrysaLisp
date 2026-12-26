@@ -7,6 +7,7 @@
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/lamps.shader")
+(import "lib/gpu/shaders/beacon.shader")
 
 (definput :vec3 sun daylight haze above eye)
 (definput :float eye_off pixel)
@@ -16,15 +17,21 @@
 (definput :vec4 lamp0 lamp1 lamp2 lamp3)
 (definput :vec3 tone0 tone1 tone2 tone3)
 (definput :float lamps_on)
+;the lights of the squad, two each, lib/gpu/shaders/beacon.shader: that in a
+;head, and the beacon on a back
+(definput :vec4 ray0 ray1 ray2 ray3 ray4 ray5 ray6 ray7 ray8 ray9 ray10 ray11)
+(definput :vec3 ray_way0 ray_way1 ray_way2 ray_way3 ray_way4 ray_way5 ray_way6 ray_way7 ray_way8 ray_way9 ray_way10 ray_way11
+	ray_tone0 ray_tone1 ray_tone2 ray_tone3 ray_tone4 ray_tone5 ray_tone6 ray_tone7 ray_tone8 ray_tone9 ray_tone10 ray_tone11)
 
-;where it is on its part, and what it is made of, how worn, and which part
-(defvarying :vec3 place facing made sun_at stood)
+;where it is on its part, what it is made of, how worn, and which part, and the
+;way its part looks
+(defvarying :vec3 place facing made sun_at stood ahead)
 
 ;its own paint, and how wide the glass of its eye is
 (definput :vec3 coat_tint)
 (definput :float eye_wide)
 
-(defconst hide_coat 0.0 hide_pale 1.0 hide_steel 2.0 hide_rubber 3.0 hide_chrome 4.0 hide_eye 5.0 hide_stripe 6.0 hide_lamp 7.0 hide_stencil 8.0
+(defconst hide_coat 0.0 hide_pale 1.0 hide_steel 2.0 hide_rubber 3.0 hide_chrome 4.0 hide_eye 5.0 hide_stripe 6.0 hide_lamp 7.0 hide_stencil 8.0 hide_beacon 9.0
 	pale_tint (vec3 0.70 0.66 0.54) steel_tint (vec3 0.42 0.43 0.45) rubber_tint (vec3 0.045 0.045 0.05)
 	chrome_tint (vec3 0.80 0.82 0.85) stripe_dark (vec3 0.05 0.05 0.06) stripe_pale (vec3 0.90 0.68 0.08) rust_tint (vec3 0.27 0.12 0.05) dirt_tint (vec3 0.23 0.19 0.14)
 	eye_glow (vec3 0.35 1.35 1.60) lamp_glow (vec3 1.8 0.25 0.10) land_seen (vec3 0.30 0.32 0.33)
@@ -63,15 +70,21 @@
 				ring (* (ease 0.30 0.38 far) (- 1.0 (ease 0.62 0.74 far))) spoke (+ 0.75 (* 0.25 (sin (* round 18.0)))))
 			(setq tint (vec3 0.02 0.03 0.04) metal 0.25 gloss 140.0 shine 1.6
 				glow (* eye_glow (+ (* ring spoke) (* 0.10 (- 1.0 far)) (* 0.9 (- 1.0 (ease 0.05 0.11 far)))))))
+		;its lamp, flaring as it comes round to the eye
+		((hide-is skin hide_beacon) (setq tint (* 0.4 beacon_colour) gloss 60.0 shine 0.5
+			glow (* 1.6 (beacon-lamp beacon_colour n (- d) (pow (max (- (dot (normalize ahead) d)) 0.0) 12.0)))))
 		(:t (setq tint (vec3 0.25 0.05 0.03) glow (* lamp_glow (+ 0.55 (* 0.45 (max 0.0 (- (dot n d)))))) gloss 60.0 shine 0.5)))
 	;the dust of the course, on the parts that go near it
-	(when (not (or (hide-is skin hide_eye) (hide-is skin hide_lamp)))
+	(when (not (or (hide-is skin hide_eye) (hide-is skin hide_lamp) (hide-is skin hide_beacon)))
 		(defq dusty (* (if (> (:z made) 2.5) 0.75 0.30) (ease 0.02 -0.16 (:y stood)) (ease 0.25 0.65 rough)))
 		(setq tint (mix tint dirt_tint dusty) metal (* metal (- 1.0 dusty)) shine (* shine (- 1.0 (* 0.8 dusty)))))
 	(defq on (max 0.0 (- (dot n d))) r (reflect d n) edge (pow (- 1.0 on) 5.0) reach (sun-reach sun_at n sun sun_on sun_texels sun_bias)
 		seen (mix (* land_seen (+ daylight (* 0.35 lamps_on))) (mix haze above (clamp (:y r) 0.0 1.0)) (ease -0.15 0.15 (:y r)))
 		round_light (* sky_strong (mix (* 0.5 haze) above (+ 0.5 (* 0.5 (:y n))))) light (+ round_light (* daylight (* sun_strong reach (max (dot n sun) 0.0))))
 		by_lamps (if (> lamps_on 0.0) (* lamps_on (lamps-four lamp0 lamp1 lamp2 lamp3 tone0 tone1 tone2 tone3 place n)) (vec3 0.0))
+		by_rays (+ (beacons-four ray0 ray1 ray2 ray3 ray_way0 ray_way1 ray_way2 ray_way3 ray_tone0 ray_tone1 ray_tone2 ray_tone3 place n)
+			(beacons-four ray4 ray5 ray6 ray7 ray_way4 ray_way5 ray_way6 ray_way7 ray_tone4 ray_tone5 ray_tone6 ray_tone7 place n)
+			(beacons-four ray8 ray9 ray10 ray11 ray_way8 ray_way9 ray_way10 ray_way11 ray_tone8 ray_tone9 ray_tone10 ray_tone11 place n))
 		glint (* reach shine (pow (max (dot r sun) 0.0) gloss) (ease 0.0 0.1 (dot n sun)))
-		col (+ (* tint (+ light by_lamps) (- 1.0 (* 0.75 metal))) (* seen (mix tint (vec3 1.0) edge) (+ metal (* edge 0.35 (min 1.0 (* 2.0 shine))))) (* daylight glint) glow))
+		col (+ (* tint (+ light by_lamps by_rays) (- 1.0 (* 0.75 metal))) (* seen (mix tint (vec3 1.0) edge) (+ metal (* edge 0.35 (min 1.0 (* 2.0 shine))))) (* daylight glint) glow))
 	(vec4 (min (mix haze col (exp (/ (max 0.0 (- away eye_off)) (- 0.0 haze_far)))) (vec3 1.0)) 1.0))

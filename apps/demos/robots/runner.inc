@@ -30,8 +30,8 @@
 	;mates, or that which is furthest from them; and how far off they are then
 	+put_sides ''(0.0 -1.1 1.1) +put_clear (n2d 1.3)
 	;how far its head turns and how quickly, radians, how much it nods and how
-	;often, and how far it hangs
-	+look_most (n2d 0.7) +look_rate (n2d 5) +nod_most (n2d 0.05) +nod_rate (n2d 11.3) +nod_down (n2d 0.55))
+	;often, and how far it hangs; and how fast its beacon goes round
+	+look_most (n2d 0.7) +look_rate (n2d 5) +nod_most (n2d 0.05) +nod_rate (n2d 11.3) +nod_down (n2d 0.55) +beacon_rate (n2d 3.6))
 
 (defclass Runner (course kind) :nil
 	; (Runner course kind) -> runner
@@ -76,9 +76,10 @@
 	(defmethod :pose ()
 		; (. runner :pose) -> rig
 		;its bones as it is now: its head to where it is steered, and nodding
-		;as it goes, or hung as it lies or is limp
-		(raise :rig :world :robot :look :nod)
-		(droid-pose rig world robot look nod))
+		;as it goes, or hung as it lies or is limp, and its beacon going
+		;round, each of a squad at a place of its own
+		(raise :rig :world :robot :look :nod :clock :kind)
+		(droid-pose rig world robot look nod (+ (* clock +beacon_rate) (n2d kind))))
 
 	(defmethod :step (dt &optional mates)
 		; (. runner :step dt [mates]) -> runner

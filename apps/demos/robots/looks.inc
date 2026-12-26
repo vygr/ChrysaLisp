@@ -14,24 +14,25 @@
 (import "./crew.inc")
 
 ;the meshes of one: its body and its head, the two parts of a leg, the two of a
-;piston, its foot, or its wheel, and a link of its track, if it has one
+;piston, its foot, or its wheel, the beacon that turns on its back, and a link
+;of its track, if it has one
 (enums +droid 0
-	(enum body head upper lower barrel rod foot link))
+	(enum body head upper lower barrel rod foot beacon link))
 
 ;how one of the crew is put together: its paint; where its head turns on its
 ;body; the sides of its knee a piston is fixed to, each from the middle of its
-;part; how wide the glass of its eye is; and its tracks, how many links each has
+;part; how wide the glass of its eye is; where its beacon stands on its body; and its tracks, how many links each has
 ;and how far their middles are out from those of its wheels, or nothing
 (enums +look 0
-	(enum coat neck piston_top piston_foot glass track))
+	(enum coat neck piston_top piston_foot glass beacon track))
 ;in the order of a +crew
 (defq +crew_looks ''(
-	((0.80 0.30 0.05) (0.0 0.085 0.52) (0.0 0.06 -0.085) (0.0 0.06 -0.055) (0.086) ())
-	((0.10 0.42 0.45) (0.0 0.26 0.3) (0.0 0.0 -0.07) (0.0 0.1 -0.045) (0.055) ())
-	((0.55 0.60 0.12) (0.0 0.02 0.4) (0.0 0.02 -0.075) (0.0 0.03 -0.055) (0.039) ())
-	((0.34 0.07 0.06) (0.0 0.12 0.46) (0.0 0.04 -0.135) (0.0 0.03 -0.105) (0.05) ())
-	((0.13 0.24 0.55) (0.0 0.17 0.14) (0.0 0.02 -0.08) (0.0 0.03 -0.06) (0.05) ())
-	((0.85 0.58 0.06) (0.0 0.42 0.2) (0.0 0.03 -0.075) (0.0 0.02 -0.06) (0.037) (26 0.112)))
+	((0.80 0.30 0.05) (0.0 0.085 0.52) (0.0 0.06 -0.085) (0.0 0.06 -0.055) (0.086) (0.0 0.235 -0.24) ())
+	((0.10 0.42 0.45) (0.0 0.26 0.3) (0.0 0.0 -0.07) (0.0 0.1 -0.045) (0.055) (0.0 0.08 -0.18) ())
+	((0.55 0.60 0.12) (0.0 0.02 0.4) (0.0 0.02 -0.075) (0.0 0.03 -0.055) (0.039) (0.0 0.158 0.0) ())
+	((0.34 0.07 0.06) (0.0 0.12 0.46) (0.0 0.04 -0.135) (0.0 0.03 -0.105) (0.05) (0.0 0.225 -0.12) ())
+	((0.13 0.24 0.55) (0.0 0.17 0.14) (0.0 0.02 -0.08) (0.0 0.03 -0.06) (0.05) (0.0 0.139 -0.15) ())
+	((0.85 0.58 0.06) (0.0 0.42 0.2) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.037) (0.1 0.149 -0.2) (26 0.112)))
 	;how long the barrel of a piston is, and the least of its rod
 	+piston_long (n2d 0.12) +piston_least (n2d 0.0001))
 
@@ -39,9 +40,10 @@
 (env-push)
 
 ;what a face is made of, droid_lit.shader's: its paint, its second, bare metal,
-;rubber, a piston's rod, its eye, hazard stripes, a lamp, and stencilled black
+;rubber, a piston's rod, its eye, hazard stripes, a lamp, stencilled black, and
+;the lamp of a beacon
 (enums +hide 0
-	(enum coat pale steel rubber chrome eye stripe lamp stencil))
+	(enum coat pale steel rubber chrome eye stripe lamp stencil beacon))
 
 (defq ;how worn a flat face is, and a bevelled edge
 	+wear_flat 0.0 +wear_edge 0.4
@@ -129,11 +131,11 @@
 			(pipe +hide_steel (* radius 0.7) (list (* side from) y z) (list (* side (- x 0.05)) y z))
 			(bearing (* side (- x 0.055)) y z radius 0.014)) '(1.0 -1.0)))
 
-(defun pin (y z skin)
-	; (pin y z skin)
+(defun pin (x y z skin)
+	; (pin x y z skin)
 	;what an end of a piston is fixed to, behind a leg
-	(block skin -0.014 0.014 (- y 0.018) (+ y 0.018) (- z 0.006) (+ z 0.05) 0.004)
-	(pipe +hide_steel 0.008 (list -0.025 y z) (list 0.025 y z)))
+	(block skin (- x 0.014) (+ x 0.014) (- y 0.018) (+ y 0.018) (- z 0.006) (+ z 0.05) 0.004)
+	(pipe +hide_steel 0.008 (list (- x 0.025) y z) (list (+ x 0.025) y z)))
 
 (defun limb-upper (hip knee wide deep piston)
 	; (limb-upper hip knee wide deep piston)
@@ -144,8 +146,8 @@
 	(block +hide_pale (* wide -0.65) (* wide 0.65) (+ down 0.03) (- up 0.04) (* deep 0.8) (+ deep 0.006) 0.004)
 	(bearing 0.0 hip 0.0 (* deep 1.05) (+ wide 0.006))
 	(bearing 0.0 knee 0.0 (* deep 0.9) (+ wide 0.004))
-	(bind '(& y z) piston)
-	(pin y z +hide_steel))
+	(bind '(x y z) piston)
+	(pin x y z +hide_steel))
 
 (defun limb-lower (knee ankle wide deep piston)
 	; (limb-lower knee ankle wide deep piston)
@@ -154,8 +156,8 @@
 		(list (- knee 0.04) wide wide (neg deep) deep (* wide 0.25)) (list (- knee 0.005) (* wide 0.9) (* wide 0.9) (* deep -0.8) (* deep 0.8) (* wide 0.25)))
 	(hull 1 +hide_coat (list (+ ankle 0.025) (* wide 0.75) (* wide 0.6) (* deep 0.5) (* deep 1.1) (* wide 0.2)) (list (- knee 0.05) (* wide 1.15) (* wide 0.9) (* deep 0.7) (* deep 1.35) (* wide 0.25))
 		(list (- knee 0.025) (* wide 0.9) (* wide 0.7) (* deep 0.7) (* deep 1.1) (* wide 0.2)))
-	(bind '(& y z) piston)
-	(pin y z +hide_steel))
+	(bind '(x y z) piston)
+	(pin x y z +hide_steel))
 
 (defun wheel (radius half)
 	; (wheel radius half)
@@ -397,8 +399,26 @@
 	(eye 0.037 0.1)
 	(each (lambda (x) (drum 2 +hide_lamp x 0.0 0.07 '(0.0 0.0) '(0.014 0.0) '(0.014 0.016) '(0.0 0.02))) '(-0.066 0.066)))
 
-(defun tracker-upper () (limb-upper 0.075 -0.085 0.034 0.042 '(0.0 0.03 -0.075)))
-(defun tracker-lower () (limb-lower 0.08 -0.08 0.028 0.034 '(0.0 0.02 -0.06)) (pipe +hide_steel 0.02 '(-0.03 -0.08 0.0) '(0.03 -0.08 0.0)))
+;its legs are forks, a plate on each side of its track, that goes between them
+;however low it stands: nothing is across from the one to the other but over the
+;track, what they hang by, and in the wheel, its axle
+(defun tracker-upper ()
+	(pipe +hide_steel 0.026 '(-0.084 0.075 0.0) '(0.084 0.075 0.0))
+	(each (lambda (side)
+			(defq x (* side 0.084))
+			(block +hide_coat (- x 0.008) (+ x 0.008) -0.1 0.105 -0.032 0.032 0.006)
+			(bearing x 0.075 0.0 0.036 0.011)
+			(bearing (* side 0.078) -0.085 0.0 0.034 0.014))
+		'(1.0 -1.0))
+	(pin 0.075 0.03 -0.075 +hide_steel))
+(defun tracker-lower ()
+	(pipe +hide_steel 0.014 '(-0.07 -0.08 0.0) '(0.07 -0.08 0.0))
+	(each (lambda (side)
+			(defq x (* side 0.067))
+			(block +hide_pale (- x 0.006) (+ x 0.006) -0.105 0.1 -0.028 0.028 0.005)
+			(bearing x -0.08 0.0 0.026 0.009))
+		'(1.0 -1.0))
+	(pin 0.075 0.02 -0.06 +hide_steel))
 ;as much less than it is met by as its track is thick
 (defun tracker-foot () (wheel 0.1 0.045))
 (defun tracker-link ()
@@ -407,14 +427,22 @@
 	(pipe +hide_steel 0.008 '(-0.058 0.0 0.034) '(0.058 0.0 0.034))
 	(block +hide_rubber -0.05 0.05 0.006 0.018 -0.016 0.016 0.003))
 
+(defun droid-beacon ()
+	;what turns on its foot, all together: a lamp, looking along z, the
+	;reflector behind it, and a cap over both
+	(drum 1 +hide_steel 0 0 0 '(0.0 -0.012) '(0.034 -0.012) '(0.034 0.008 2 0.4) '(0.03 0.014) '(0.0 0.014))
+	(block +hide_beacon -0.022 0.022 0.013 0.058 -0.012 0.022 0.005)
+	(block +hide_steel -0.03 0.03 0.013 0.062 -0.022 -0.011 0.004)
+	(drum 1 +hide_rubber 0 0.057 0 '(0.0 0.0) '(0.03 0.0) '(0.03 0.007) '(0.024 0.011) '(0.0 0.011)))
+
 ;the makers of each of the crew, a +droid each
 (defq +look_makers `',(list
-	(list worker-body worker-head worker-upper worker-lower droid-barrel droid-rod cup-foot)
-	(list stilts-body stilts-head stilts-upper stilts-lower droid-barrel droid-rod cup-foot)
-	(list crab-body crab-head crab-upper crab-lower droid-barrel droid-rod cup-foot)
-	(list bruiser-body bruiser-head bruiser-upper bruiser-lower droid-barrel droid-rod bruiser-foot)
-	(list roller-body roller-head roller-upper roller-lower droid-barrel droid-rod roller-foot)
-	(list tracker-body tracker-head tracker-upper tracker-lower droid-barrel droid-rod tracker-foot tracker-link)))
+	(list worker-body worker-head worker-upper worker-lower droid-barrel droid-rod cup-foot droid-beacon)
+	(list stilts-body stilts-head stilts-upper stilts-lower droid-barrel droid-rod cup-foot droid-beacon)
+	(list crab-body crab-head crab-upper crab-lower droid-barrel droid-rod cup-foot droid-beacon)
+	(list bruiser-body bruiser-head bruiser-upper bruiser-lower droid-barrel droid-rod bruiser-foot droid-beacon)
+	(list roller-body roller-head roller-upper roller-lower droid-barrel droid-rod roller-foot droid-beacon)
+	(list tracker-body tracker-head tracker-upper tracker-lower droid-barrel droid-rod tracker-foot droid-beacon tracker-link)))
 ;module
 
 (defun look-meshes (kind)

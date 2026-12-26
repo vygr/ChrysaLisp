@@ -69,7 +69,15 @@
 	+ground_under (n2d 0.02)
 	;how much night it is as the lamps come on, and how much more as they are
 	;all on; and a robot's own light, where in its head, and its colour
-	+lamps_from (n2d 0.3) +lamps_over (n2d 0.4) +beam_at (doubles +double_0 +double_0 (n2d 0.2)) +beam_tone (doubles (n2d 1.5) (n2d 2.3) (n2d 2.6))
+	+lamps_from (n2d 0.3) +lamps_over (n2d 0.4)
+	;the lights of a robot: the one in its head, its colour and how far off it
+	;is half as bright, on by night; and its beacon, that is on by day a little
+	+head_tone (doubles (n2d 1.5) (n2d 2.3) (n2d 2.6)) +head_reach +double_5
+	+beacon_tone (doubles +double_1 +double_1/2 (n2d 0.08)) +beacon_reach (n2d 1.8) +beacon_bright (n2d 1.4) +beacon_day +double_1/5
+	;the shaders' names for those of a squad, two each
+	+ray_names `'((ray0 ray_way0 ray_tone0) (ray1 ray_way1 ray_tone1) (ray2 ray_way2 ray_tone2) (ray3 ray_way3 ray_tone3)
+		(ray4 ray_way4 ray_tone4) (ray5 ray_way5 ray_tone5) (ray6 ray_way6 ray_tone6) (ray7 ray_way7 ray_tone7)
+		(ray8 ray_way8 ray_tone8) (ray9 ray_way9 ray_tone9) (ray10 ray_way10 ray_tone10) (ray11 ray_way11 ray_tone11))
 	;the eye: how far off what it looks at it may be, how much of that a turn
 	;of the wheel is, how far up it may look down from, radians, how much a
 	;drag over all of the view turns it, how high what it looks at is, and how
@@ -317,6 +325,15 @@
 	; (eye-wheel turns)
 	(times (min 8 (abs turns)) (eye-zoom (if (> turns 0) +eye_step (recip +eye_step)))))
 
+(defun squad-lights (rigs eye dark)
+	; (squad-lights rigs eye dark) -> ((name val) ...)
+	;what each of the squad lights with, all of it on all there is, dark 0 to 1
+	(beacons-as (apply (const cat) (map (lambda (rig)
+			(bind '((head_at head_way) (beacon_at beacon_way)) (droid-lights rig))
+			(list (push (light-of eye head_at dark (nums-scale head_way +head_reach)) +head_tone)
+				(push (light-of eye beacon_at (* +beacon_bright (+ +beacon_day (* dark (const (- +double_1 +beacon_day))))) (nums-scale beacon_way +beacon_reach)) +beacon_tone))) rigs))
+		+ray_names))
+
 (defun draw-frame ()
 	; (draw-frame)
 	;the course, the ground and the robot, lit by the day as it is, the
@@ -336,12 +353,10 @@
 		maps (list (if gpu "p sun" sun_blank))
 		;what there is, a mesh and where it is
 		;of each robot a mesh, all there are of it, and how it is lit
-		runners (get :runners squad) rigs (map (# (. %0 :pose)) runners) rig (elem-get rigs who)
+		runners (get :runners squad) rigs (map (# (. %0 :pose)) runners) lit_in (cat (squad-lights rigs eye (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))) lit_in)
 		parts (apply (const cat) (map (lambda (runner rig)
 			(defq kind (get :kind runner) by_robot (cat (look-vals kind) (lamps-vals lamps (. runner :place)) lit_in))
 			(map (lambda ((shape them)) (list (+ +mesh_crew (* kind +droid_size) shape) them by_robot)) (droid-instances (list rig)))) runners rigs))
-		;the light in its head, on all but itself
-		lit_in (cat (list (list 'beam_at (. rig :place +bone_head +beam_at)) (list 'beam_way (nums-scale (. rig :way +bone_head) +double_-1)) (list 'beam_tone +beam_tone)) lit_in)
 		drawn (lambda (them) (map (lambda ((mesh model lit)) (list mesh (cat (list (list 'model model)) view_in) (cat lit lit_in) maps +box_files)) them)))
 	(sub-frames-frame render
 		(cat (map (lambda ((mesh them by_robot)) (list (list mesh them) view_in by_robot maps +droid_files)) parts) (drawn things) (drawn tiles)

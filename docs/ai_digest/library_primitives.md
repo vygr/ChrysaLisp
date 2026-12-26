@@ -2435,6 +2435,10 @@ CPU of a node that has none.
 	*	`(beacons-vals four_beacons) -> ((name val) ...)`, lamps with a beam,
 		for `beacon.shader`.
 
+	*	`(beacons-as beacons ((at_name beam_name tone_name) ...)) -> ((name
+		val) ...)`, few of them, each as inputs by an app's own names, for its
+		`(beacon-one)`, so none comes or goes as others come near.
+
 	*	`(lamps-vals lamps at) -> ((name val) ...)`, the four nearest a place of
 		lamps that stay, `(at reach colour)`, for `lamps.shader`.
 

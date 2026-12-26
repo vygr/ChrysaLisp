@@ -4,7 +4,7 @@
 ;
 ; It is bones, a Rig of lib/rig/bones.inc, as a mech of Armour is: those of its
 ; parts held where the physics has them, (droid-pose), and what moves of itself,
-; its head and its pistons, joined on to those. Each bone is an instance of its
+; its head, its beacon and its pistons, joined on to those. Each bone is an instance of its
 ; mesh, (droid-instances), so all the robots there are, are a draw a mesh.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -13,10 +13,13 @@
 (import "lib/mesh/track.inc")
 (import "./looks.inc")
 
-;its bones by their names, numbers: the body, the head, and those of each leg
-;in turn, as many as +leg_size
+;its bones by their names, numbers: the body, the head, the beacon on its back,
+;and those of each leg in turn, as many as +leg_size
 (enums +bone 0
-	(enum body head leg))
+	(enum body head beacon leg))
+;the lights of one, (droid-lights): that in its head, and its beacon
+(enums +shine 0
+	(enum head beacon))
 (enums +leg 0
 	(enum upper lower barrel rod foot))
 
@@ -24,7 +27,10 @@
 (env-push)
 
 ;which mesh each bone of one is seen as, of as many legs as there may be
-(defq +droid_shapes `',(cat (list +droid_body +droid_head) (apply (const cat) (map! (lambda () (list +droid_upper +droid_lower +droid_barrel +droid_rod +droid_foot)) '() 0 +legs_most))))
+(defq +droid_shapes `',(cat (list +droid_body +droid_head +droid_beacon) (apply (const cat) (map! (lambda () (list +droid_upper +droid_lower +droid_barrel +droid_rod +droid_foot)) '() 0 +legs_most)))
+	;where the light in a head is, by its neck, and in a beacon, by its foot; and
+	;how far down that looks, of how far ahead
+	+head_shine (doubles +double_0 +double_0 +double_1/5) +beacon_shine (doubles +double_0 (n2d 0.036) (n2d 0.024)) +beacon_down (doubles +double_0 (n2d -0.45) +double_0))
 
 (defun foot-drop (kind)
 	; (foot-drop kind) -> doubles
@@ -50,10 +56,10 @@
 (defun droid-rig (kind)
 	; (droid-rig kind) -> rig
 	;the bones of one of the crew
-	(bind '(& neck piston_top piston_foot &ignore) (map (const doubles-of) (elem-get +crew_looks kind)))
+	(bind '(& neck piston_top piston_foot & beacon &ignore) (map (const doubles-of) (elem-get +crew_looks kind)))
 	(defq none (doubles +double_0 +double_0 +double_0))
 	;and how far the track of each side has gone, if it has them
-	(def (defq rig (Rig (bones-make (cat (list (list +bone_body :nil none) (list +bone_head +bone_body neck))
+	(def (defq rig (Rig (bones-make (cat (list (list +bone_body :nil none) (list +bone_head +bone_body neck) (list +bone_beacon +bone_body beacon))
 			(apply (const cat) (map! (lambda ()
 				(defq leg (+ +bone_leg (* (!) +leg_size)) upper (+ leg +leg_upper) lower (+ leg +leg_lower))
 				(list (list upper +bone_body none) (list lower upper none)
@@ -72,14 +78,15 @@
 			(elem-get robot +robot_feet)))
 	rig)
 
-(defun droid-pose (rig world robot look nod)
-	; (droid-pose rig world robot look nod) -> rig
+(defun droid-pose (rig world robot look nod spin)
+	; (droid-pose rig world robot look nod spin) -> rig
 	;its bones as the parts of a robot, (robot-make), are in its world, its
-	;head turned by look, more for left, and down by nod, its pistons each
-	;from the one part of a leg to the other
+	;head turned by look, more for left, and down by nod, its
+	;beacon round by spin, its pistons each from the one part of a leg to the other
 	(defq held (# (list (. world :place %0) (. world :turn %0))) body (held (first robot)) drop (get :foot_drop rig))
 	(. rig :turn +bone_head (quat-mul (quat-axis-angle +rig_up look) (quat-axis-angle +rig_right nod)))
-	(. rig :pose (first body) (second body) (cat (list body :nil)
+	(. rig :turn +bone_beacon (quat-axis-angle +rig_up spin))
+	(. rig :pose (first body) (second body) (cat (list body :nil :nil)
 		(apply (const cat) (map (lambda (upper lower foot)
 				;a cup is about the ball in it
 				(bind '(at turn) (held foot))
@@ -94,6 +101,12 @@
 	(if (nempty? (elem-get (elem-get +crew_looks (get :kind rig)) +look_track))
 		(def rig :links (cat (track-side rig world robot 0) (track-side rig world robot 1))))
 	rig)
+
+(defun droid-lights (rig)
+	; (droid-lights rig) -> ((at way) ...)
+	;where each of its lights is, in the order of +shine, and the way it shines
+	(list (list (. rig :place +bone_head +head_shine) (nums-scale (. rig :way +bone_head) +double_-1))
+		(list (. rig :place +bone_beacon +beacon_shine) (vec-norm (nums-sub +beacon_down (. rig :way +bone_beacon))))))
 
 (defun droid-instances (rigs)
 	; (droid-instances rigs) -> ((shape floats) ...)
@@ -116,5 +129,5 @@
 	(filter (# (nempty? (second %0))) (map (# (list (!) (nums-convert %0 (floats)))) all)))
 
 ;module
-(export-symbols '(droid-rig droid-roll droid-pose droid-instances))
+(export-symbols '(droid-rig droid-roll droid-pose droid-lights droid-instances))
 (env-pop)

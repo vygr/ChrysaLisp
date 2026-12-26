@@ -115,6 +115,12 @@
 (assert-true "lit if any is" (= (second (last tb_vals)) +double_1))
 (assert-true "and not if none is" (= (second (last (lights-vals (lights-near (list) 8)))) +double_0))
 
+;beacons by an app's own names, none for a name that has no beacon
+(defq tb_rays (beacons-as (list (push (light-of (doubles +double_0 +double_0 +double_0) (doubles +double_1 +double_2 +double_3) +double_4 (doubles +double_0 +double_0 +double_5)) (doubles +double_1 +double_0 +double_0)))
+	'((ray0 way0 hue0) (ray1 way1 hue1))))
+(assert-list-eq "a beacon as its app names it, and one there is not" '(ray0 (1 2 3 4) way0 (0 0 5) hue0 (1 0 0) ray1 (0 0 0 0) way1 (0 0 0) hue1 (0 0 0))
+	(reduce (lambda (out (name val)) (push out name (map (const n2i) val))) tb_rays (list)))
+
 ;lamps, the four nearest a place, each with its reach, none as many as short
 (defq tb_lamps (lamps-vals (map (# (list (doubles (n2d %0) +double_0 +double_0) +double_9 (doubles (n2d %0) +double_1 +double_1))) '(8 -1 3)) (doubles +double_0 +double_0 +double_0)))
 (assert-list-eq "a mesh's lamps, the nearest first" '((-1 9) (3 9) (8 9) (0 0)) (map! (lambda ((& (x & & reach))) (list (n2i x) (n2i reach))) (list tb_lamps) 0 4))

@@ -17,6 +17,11 @@
 ;
 ;	(beacons-vals (lights-near beacons 4))
 ;
+; An app of few of them, a squad's say, may have them all, each its own
+; inputs by names of its own, and none comes or goes as others come near:
+;
+;	(beacons-as beacons '((ray0 ray_way0 ray_tone0) ...))
+;
 ; A lamp, one that stays, is (at reach colour): there is none of its light
 ; past its reach, so what does not move is given the four nearest it the
 ; once, each mesh its own, and any number of them light a town:
@@ -65,6 +70,14 @@
 			'(tone0 tone1 tone2 tone3) beacons)
 		(list (list 'beacons_on (if (some (lambda ((& & k &ignore)) (> k +double_0)) beacons) +double_1 +double_0)))))
 
+(defun beacons-as (beacons names)
+	; (beacons-as beacons ((at_name beam_name tone_name) ...)) -> ((name val) ...)
+	;each beacon as its own inputs of (beacon-one), by an app's names for
+	;them, none for those names there is no beacon for
+	(apply (const cat) (map (lambda ((at_name beam_name tone_name) (& at k beam &optional colour))
+			(list (list at_name (cat at (doubles k))) (list beam_name beam) (list tone_name (ifn colour beam))))
+		names (cat beacons (map! (const (lambda (&ignore) +light_none)) (list names) (min (length beacons) (length names)))))))
+
 (defun lamps-vals (lamps at)
 	; (lamps-vals lamps at) -> ((name val) ...)
 	;the four of the lamps nearest a place, as the inputs of lamps.shader,
@@ -74,5 +87,5 @@
 		(map (lambda (name (& & & colour)) (list name colour)) '(tone0 tone1 tone2 tone3) near)))
 
 ;module
-(export-symbols '(lamps-vals light-of lights-near lights-vals beacons-vals))
+(export-symbols '(lamps-vals light-of lights-near lights-vals beacons-vals beacons-as))
 (env-pop)

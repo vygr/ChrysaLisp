@@ -82,9 +82,10 @@ goes. The kernels have it as a `+plan`, `(crew-plan kind)`, so the one pair of
 shaders is the mind of all of them, and a new kind is one more frame and one more
 look.
 
-The tracker's tracks are looks: it is its wheels that bear and drive it, and the
-links go round them as they ride up and down, `lib/mesh/track.inc`, each side as far
-as its own wheels have rolled.
+The tracker's legs are forks, a plate on each side of a track, which goes between
+them however low it stands. Its tracks are looks: it is its wheels that bear and
+drive it, and the links go round them as they ride up and down,
+`lib/mesh/track.inc`, each side as far as its own wheels have rolled.
 
 `mind.inc` is what goes on in it, thirty times a second. It senses where it is on
 its course, how it leans and goes, its legs, how hard its feet are pressed and how
@@ -176,7 +177,9 @@ senses, does and keeps is in its row. No number of a row is written in either.
 As the day goes down the course lights itself, `(course-lamps)`: floodlights
 under each gate, warm lamps on posts from the ground, by turns at the one side
 and the other and on the outside of every corner, stripes that glow, and a light
-in the robot's head that goes where it looks. Each piece, and each square of the
+in each robot's head that goes where it looks. Each has a beacon on its back too,
+an amber lamp that turns, on by day a little: `(droid-lights)` says where the two
+are, and all of the squad's light all there is, by `(beacons-as)`. Each piece, and each square of the
 ground by it, is given the four lamps nearest it as the course is laid, by
 `lib/gpu/lights.inc`, so a longer course costs no more a pixel. They cast no
 shade; that is the moon's. No robot can walk into a post: they stand off the
