@@ -6,7 +6,7 @@
 
 (definput :mat4 model sun_lens)
 
-(defattr :vec3 position normal mark)
+(defattr :vec3 position normal mark across)
 
 (defvarying :float sun_depth)
 

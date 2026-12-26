@@ -757,7 +757,19 @@ Key points:
 		as `sun-lit` does, the jitter having moved that already: moved
 		again, a near shade's edge steps as the sub-frames turn. A pass is given the render's cull: one given `:nil`
 		drew the backs of Mesh's see-through meshes, bands and a dot
-		(2026-12-03). Every pixel shader's colour leaves multiplied by
+		(2026-12-03). The ring is turned half a step every other frame, so
+		what is finer than a pixel changes 30 times a second, seen as a
+		shimmer. A line painted on a face is as wide as a pixel covers of
+		that face, which is more the more it is seen slantwise: for a way
+		`a` along it, `d` the way to the eye and `n` its normal, a pixel
+		facing it times `(sqrt (+ 1.0 (* s s)))`, s `(/ (dot d a) (dot d
+		n))`, and it fades as that nears how far apart the lines are.
+		Robots' decks shimmered along the crests of hills until they had
+		it, `joints` of `robot_lit.shader`, and it was taken for the
+		shade's (2026-12-26). To measure a shimmer: shots of a still eye,
+		nothing moving, the sun held or not, and the frame's oddness held,
+		or two shots differ by chance; then odd against even.
+		Every pixel shader's colour leaves multiplied by
 		its alpha, so a picture a pass drew holds colour times alpha, and
 		a shader that reads such pictures and writes what it read, the
 		mean, divides its colour by its alpha first, else see-through is

@@ -191,6 +191,24 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 * The first is the laser. It needs no bodies thrown about, only a line and a
   beat, so it can be trained against as soon as a robot walks.
 
+### Lights
+
+* The day goes round, so a course is run at night too, and it lights itself:
+  lamp posts at the corners and beside the hard squares, floodlights on the
+  gates, a glow on the stripes that mark an edge.
+
+* A robot has its own lamps, a part of the bin like another: an eye that
+  throws a beam sees further at night, and uses the battery to do it.
+
+* A light is a thing of the match. A station and an emplacement each has its
+  own colour, seen from across the board; a lamp may be broken, and a square
+  gone dark is a harder one for what sees by a camera, not for what feels its
+  way or has a lidar.
+
+* A pool of light is worked out in the pixel shader from a short list of the
+  lamps nearest a square, Armour's `lamps.shader` the pattern, and casts no
+  shade at first: the moon's is the only map.
+
 ### Stations And Power Ups
 
 * A station stays, and is used by standing at it: a recharge station fills

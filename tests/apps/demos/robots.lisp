@@ -52,7 +52,7 @@
 (assert-true "every box of a piece has a size, and is within it, end to end and side to side"
 	(every (lambda (piece)
 		(defq verts (boxes-verts (piece-boxes piece)))
-		(bind '(lo hi) (vec-bounds-box verts 9))
+		(bind '(lo hi) (vec-bounds-box verts +corner_size))
 		(and (every (lambda ((& half &ignore)) (every (# (> %0 +double_0)) half)) (piece-boxes piece))
 			(<= (- (neg +piece_half) rb_near) (first lo)) (<= (first hi) (+ +piece_half rb_near))
 			(<= (abs (third lo)) rb_near) (<= (abs (- (third hi) +piece_long)) rb_near)
@@ -69,11 +69,11 @@
 ;the faces of a box, turned or not: each triangle goes round the way its
 ;normal is, and that is out of the box
 (defq rb_box (list (doubles +double_1 +double_2 +double_3) (doubles +double_1/2 +double_1 +double_2) (const (n2d 0.4)) +skin_steel)
-	rb_verts (boxes-verts (list rb_box)) rb_tri (* 3 9))
+	rb_verts (boxes-verts (list rb_box)) rb_tri (* 3 +corner_size))
 (assert-eq "a box is twelve triangles" (* 12 rb_tri) (length rb_verts))
 (assert-true "each wound as its way out, of length 1, out of the box"
 	(some! (lambda ()
-		(defq at (* (!) rb_tri) p (# (slice rb_verts (+ at (* %0 9)) (+ at (* %0 9) 3))) a (p 0) n (slice rb_verts (+ at 3) (+ at 6))
+		(defq at (* (!) rb_tri) p (# (slice rb_verts (+ at (* %0 +corner_size)) (+ at (* %0 +corner_size) 3))) a (p 0) n (slice rb_verts (+ at 3) (+ at 6))
 			around (vec-cross-3d (nums-sub (p 1) a) (nums-sub (p 2) a)))
 		(and (> (vec-dot around n) +double_0) (< (abs (- (vec-length n) +double_1)) rb_near) (> (vec-dot (nums-sub a (first rb_box)) n) +double_0)))
 		'() :t 0 12))
@@ -91,8 +91,8 @@
 				(defq model (piece-model piece))
 				(map (lambda (box)
 					(defq out (doubles) verts (boxes-verts (list box)))
-					(each! (lambda () (defq v (mat4x4-vec4-mul model (cat (slice verts (* (!) 9) (+ (* (!) 9) 3)) (const (doubles +double_1)))))
-						(push out (first v) (second v) (third v))) '() 0 (/ (length verts) 9))
+					(each! (lambda () (defq v (mat4x4-vec4-mul model (cat (slice verts (* (!) +corner_size) (+ (* (!) +corner_size) 3)) (const (doubles +double_1)))))
+						(push out (first v) (second v) (third v))) '() 0 (/ (length verts) +corner_size))
 					(vec-bounds-box out 3)) (piece-boxes piece))) plan)))
 		(every (lambda ((at half turn) (lo hi))
 			(defq reach (reduce! (lambda (out axis along) (nums-add-scaled out (nums-abs axis) along)) (list (quat-axes turn) half) (doubles +double_0 +double_0 +double_0)))

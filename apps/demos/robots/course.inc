@@ -53,8 +53,9 @@
 
 ;how wide a square is and half of that, metres, how thick its deck, how far
 ;under level 0 the ground is, how high a level is and how many there are, and how many grades there are, and pieces between
-;the gates at grade 0 and more for each grade
-(defq +piece_long +double_8 +piece_half +double_4 +deck_thick (n2d 0.3) +ground_down (n2d 1.5)
+;the gates at grade 0 and more for each grade, and how many numbers a
+;corner of a mesh is, (box-verts)
+(defq +corner_size 12 +piece_long +double_8 +piece_half +double_4 +deck_thick (n2d 0.3) +ground_down (n2d 1.5)
 	+level_high (n2d 1.2) +levels 4
 	+grades 5 +course_least 8 +course_more 3)
 
@@ -269,8 +270,8 @@
 	; (box-verts out box) -> out
 	;the faces of a box, each two triangles that go round counter clockwise
 	;seen from outside, put on the end of a doubles: of each corner where it
-	;is, the way out, what it is made of, and where on its face it is, metres
-	;from the middle of that
+	;is, the way out, what it is made of, where on its face it is, metres
+	;from the middle of that, and the way the first of those two goes
 	(enum-bind +box box at half pitch skin)
 	(defq c (cos pitch) s (sin pitch) made (n2d skin)
 		axes (list (doubles +double_1 +double_0 +double_0) (doubles +double_0 c (neg s)) (doubles +double_0 s c)))
@@ -282,7 +283,8 @@
 					(each (lambda (corner)
 							(bind '(u v) (elem-get +corner_ways corner))
 							(defq u (* (n2d u) half_a) v (* (n2d v) half_b) p (nums-add mid (nums-add (nums-scale across u) (nums-scale along v))))
-							(push out (first p) (second p) (third p) (first face) (second face) (third face) made u v))
+							(push out (first p) (second p) (third p) (first face) (second face) (third face) made u v
+								(first across) (second across) (third across)))
 						(if (> side +double_0) +corners_out +corners_in)))
 				(list +double_1 +double_-1)))
 		(list axes) 0 +box_axes)
@@ -290,7 +292,7 @@
 
 (defun boxes-verts (boxes)
 	; (boxes-verts boxes) -> doubles
-	;all their faces, nine numbers a corner, robot_vertex.shader's
+	;all their faces, twelve numbers a corner, robot_vertex.shader's
 	(reduce (const box-verts) boxes (doubles)))
 
 (defun boxes-mesh (boxes)

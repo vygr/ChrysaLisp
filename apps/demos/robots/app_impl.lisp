@@ -58,6 +58,10 @@
 	;the eye is, and the least, how deep it is for how wide, and how far out of
 	;its face a place is looked up, in its texels
 	+sun_texels 4096 +sun_wide (n2d 1.3) +sun_least (n2d 12) +sun_deep (n2d 1.5) +sun_push (n2d 1.5)
+	;how much the light is lifted, over the day's own, that is never far up: a
+	;board is seen better by a high one, and the light's map is laid on the
+	;floor, where a low one draws it out, (sun-lens-floor)
+	+sun_lift (doubles +double_0 (n2d 0.6) +double_0)
 	;the ground, half how wide and how thick
 	+ground_half (n2d 900) +ground_thick +double_1/2
 	;the eye: how far off what it looks at it may be, how much of that a turn
@@ -257,9 +261,9 @@
 	;light's map of them a pass of the GPU's, and the sky behind them
 	(bind '(forward right up) (eye-ways))
 	(bind '(sun_at moon_way sun haze above daylight & night) (day-state (. day :tick clock)))
-	(defq eye (nums-sub eye_look (nums-scale forward eye_off)) spread_x (view-spread +spread_y (first size) (second size))
+	(defq sun (vec-norm (nums-add sun +sun_lift)) eye (nums-sub eye_look (nums-scale forward eye_off)) spread_x (view-spread +spread_y (first size) (second size))
 		view (view-matrix (view-lens spread_x +spread_y (* eye_off +near) +far) (view-look right up forward) eye)
-		sun_size (max +sun_least (* eye_off +sun_wide)) sun_deep (* sun_size +sun_deep) sun_lens (sun-lens eye_look sun sun_size sun_deep +sun_texels)
+		sun_size (max +sun_least (* eye_off +sun_wide)) sun_deep (* sun_size +sun_deep) sun_lens (sun-lens-floor eye_look sun sun_size sun_deep +sun_texels)
 		;the map is a pass, and only the GPU draws those
 		gpu (. render :gpu?)
 		view_in (list (list 'lens view) (list 'sun_lens sun_lens) (list 'sun_push (/ (* +sun_push sun_size) (n2d +sun_texels))))

@@ -51,6 +51,12 @@ the grades 1 to 4 on. Between them come corners, and climbs, a slope or steps.
   drawn is their faces, `(boxes-mesh boxes)`, and what a robot is to stand on
   will be the same boxes, so the two can not disagree.
 
+* The light's map is laid on the floor, `(sun-lens-floor)`, so the shade does not
+  crawl as the sun goes round, and the light is lifted above the day's own, which
+  is low, for that and for the board to be seen by. The joints painted on a deck
+  are never narrower than a pixel of it as it slants, so they do not break into
+  dots on the far side of a hill.
+
 ## The Robot
 
 `plain.inc` is a body with a head and four legs of two parts, a motor at each hip
