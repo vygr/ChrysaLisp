@@ -18,9 +18,9 @@
 
 (defvarying :vec3 place facing made sun_at along_u)
 
-(defconst skin_steel 1.0 skin_stripe 2.0 skin_stone 3.0 skin_coat 4.0 skin_ground 5.0 skin_earth 6.0
+(defconst skin_steel 1.0 skin_stripe 2.0 skin_stone 3.0 skin_ground 4.0 skin_earth 5.0
 	deck_tint (vec3 0.56 0.57 0.58) steel_tint (vec3 0.30 0.35 0.42) stone_tint (vec3 0.45 0.38 0.31)
-	coat_tint (vec3 0.86 0.36 0.08) ground_tint (vec3 0.20 0.25 0.20) earth_tint (vec3 0.34 0.29 0.25) stripe_dark (vec3 0.05 0.05 0.06) stripe_pale (vec3 0.90 0.68 0.08)
+	ground_tint (vec3 0.20 0.25 0.20) earth_tint (vec3 0.34 0.29 0.25) stripe_dark (vec3 0.05 0.05 0.06) stripe_pale (vec3 0.90 0.68 0.08)
 	haze_far 220.0 sun_strong 1.35 sky_strong 0.75 joint_least 0.015)
 
 (defun skin-is :bool (:float skin which)
@@ -49,7 +49,6 @@
 			(defq band (abs (- (fract (* 1.6 (+ (:x at) (:y at)))) 0.5)))
 			(setq tint (mix stripe_dark stripe_pale (ease 0.23 0.27 band))))
 		((skin-is skin skin_stone) (setq tint stone_tint))
-		((skin-is skin skin_coat) (setq tint coat_tint))
 		((skin-is skin skin_ground) (setq tint ground_tint joint (* 0.5 (joints at foot 4.0 (* 2.0 joint_least)))))
 		((skin-is skin skin_earth) (setq tint earth_tint))
 		(:t (setq joint (joints at foot 2.0 joint_least))))

@@ -51,12 +51,7 @@
 	;either way its low side is and its high, how low and how high, its
 	;corners cut off, and how far to a side: along :z, ahead minus, low and
 	;high its floor and top; along :y, a limb, low its back, high its front
-	(solid-loft s (map (lambda ((along low_wide high_wide low high cut &optional side))
-			(setd side 0.0)
-			(map (lambda ((x h)) (if (eql axis :z) (mech-d (+ side x) h along) (mech-d (+ side x) along (neg h))))
-				(list (list (- cut low_wide) low) (list (- low_wide cut) low) (list low_wide (+ low cut)) (list high_wide (- high cut))
-					(list (- high_wide cut) high) (list (- cut high_wide) high) (list (neg high_wide) (- high cut)) (list (neg low_wide) (+ low cut)))))
-		rings) kind))
+	(solid-hull s (if (eql axis :z) (const mech-d) (lambda (x h along) (mech-d x along (neg h)))) rings kind))
 
 (defun mech-pipe (s kind radius sides from to)
 	; (mech-pipe s kind radius sides (x y z) (x y z))

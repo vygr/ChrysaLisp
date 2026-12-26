@@ -1,0 +1,66 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; The droid, its pixel shader: paint worn through to the metal, most at the
+; edges, rust round each worn place, dents, dirt from the ground up, rubber,
+; bare steel that has the sky in it, and an eye that is lit from inside.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/gpu/shaders/noise.shader")
+(import "lib/gpu/shaders/sun.shader")
+
+(definput :vec3 sun daylight haze above eye)
+(definput :float eye_off pixel)
+(definput :float sun_on sun_texels sun_bias)
+
+;where it is on its part, and what it is made of, how worn, and which part
+(defvarying :vec3 place facing made sun_at stood)
+
+(defconst hide_coat 0.0 hide_pale 1.0 hide_steel 2.0 hide_rubber 3.0 hide_chrome 4.0 hide_eye 5.0 hide_stripe 6.0 hide_lamp 7.0 hide_stencil 8.0
+	coat_tint (vec3 0.80 0.30 0.05) pale_tint (vec3 0.70 0.66 0.54) steel_tint (vec3 0.42 0.43 0.45) rubber_tint (vec3 0.045 0.045 0.05)
+	chrome_tint (vec3 0.80 0.82 0.85) stripe_dark (vec3 0.05 0.05 0.06) stripe_pale (vec3 0.90 0.68 0.08) rust_tint (vec3 0.27 0.12 0.05) dirt_tint (vec3 0.23 0.19 0.14)
+	eye_glow (vec3 0.35 1.35 1.60) lamp_glow (vec3 1.8 0.25 0.10) land_seen (vec3 0.30 0.32 0.33)
+	eye_wide 0.086 haze_far 220.0 sun_strong 1.35 sky_strong 0.75)
+
+(defun hide-is :bool (:float skin which)
+	(< (abs (- skin which)) 0.5))
+
+(defun main :vec4 (:vec2 frag)
+	(defq away (length (- eye place)) d (/ (- place eye) away) skin (:x made) dot_wide (/ (* pixel away) eye_off)
+		;the small grain goes as a pixel covers it
+		own (+ stood (vec3 (* 3.7 (:z made)))) near (clamp (- 1.4 (* dot_wide 60.0)) 0.0 1.0)
+		rough (+ (* 0.60 (noise3 (* own 14.0))) (* 0.40 (noise3 (* own 47.0)))) grain (mix 0.5 (noise3 (* own 70.0)) near)
+		;knocked about: its way out off by a little here and there
+		dent (- (vec3 (noise3 (* own 9.0)) (noise3 (+ (* own 9.0) (vec3 17.0))) (noise3 (+ (* own 9.0) (vec3 41.0)))) (vec3 0.5))
+		painted (or (hide-is skin hide_coat) (hide-is skin hide_pale) (hide-is skin hide_stripe) (hide-is skin hide_stencil))
+		tint steel_tint metal 0.0 gloss 24.0 shine 0.25 glow (vec3 0.0) n (normalize facing))
+	(if (or painted (hide-is skin hide_steel)) (setq n (normalize (+ n (* 0.16 dent)))))
+	(cond
+		(painted
+			(cond
+				((hide-is skin hide_coat) (setq tint coat_tint))
+				((hide-is skin hide_pale) (setq tint pale_tint))
+				((hide-is skin hide_stencil) (setq tint stripe_dark))
+				(:t (setq tint (mix stripe_dark stripe_pale (ease 0.23 0.27 (abs (- (fract (* 11.0 (+ (:x stood) (:y stood) (:z stood)))) 0.5)))))))
+			(defq worn (+ (* 0.5 (:y made)) (* 0.8 rough) (* 0.2 grain)) bare (ease 0.71 0.75 worn) rust (* (ease 0.60 0.73 worn) (- 1.0 bare)))
+			(setq tint (mix (mix (* tint (+ 0.80 (* 0.35 grain))) rust_tint (* 0.6 rust)) (* steel_tint (+ 0.7 (* 0.5 grain))) bare)
+				metal (* 0.8 bare)))
+		((hide-is skin hide_steel) (setq tint (mix (* steel_tint (+ 0.70 (* 0.5 grain))) rust_tint (* 0.55 (ease 0.56 0.78 rough))) metal (- 0.75 (* 0.6 (ease 0.56 0.78 rough)))))
+		((hide-is skin hide_rubber) (setq tint (* rubber_tint (+ 0.7 (* 0.6 grain))) shine 0.06 gloss 8.0))
+		((hide-is skin hide_chrome) (setq tint chrome_tint metal 1.0 gloss 90.0 shine 0.9))
+		((hide-is skin hide_eye)
+			;a dark glass, a ring lit in it, brighter spokes round it, and a
+			;pupil, all behind the glass
+			(defq off (/ (:xy stood) (vec2 eye_wide)) far (length off) round (atan2 (:y off) (:x off))
+				ring (* (ease 0.30 0.38 far) (- 1.0 (ease 0.62 0.74 far))) spoke (+ 0.75 (* 0.25 (sin (* round 18.0)))))
+			(setq tint (vec3 0.02 0.03 0.04) metal 0.25 gloss 140.0 shine 1.6
+				glow (* eye_glow (+ (* ring spoke) (* 0.10 (- 1.0 far)) (* 0.9 (- 1.0 (ease 0.05 0.11 far)))))))
+		(:t (setq tint (vec3 0.25 0.05 0.03) glow (* lamp_glow (+ 0.55 (* 0.45 (max 0.0 (- (dot n d)))))) gloss 60.0 shine 0.5)))
+	;the dust of the course, on the parts that go near it
+	(when (not (or (hide-is skin hide_eye) (hide-is skin hide_lamp)))
+		(defq dusty (* (if (> (:z made) 2.5) 0.75 0.30) (ease 0.02 -0.16 (:y stood)) (ease 0.25 0.65 rough)))
+		(setq tint (mix tint dirt_tint dusty) metal (* metal (- 1.0 dusty)) shine (* shine (- 1.0 (* 0.8 dusty)))))
+	(defq on (max 0.0 (- (dot n d))) r (reflect d n) edge (pow (- 1.0 on) 5.0) reach (sun-reach sun_at n sun sun_on sun_texels sun_bias)
+		seen (mix (* land_seen daylight) (mix haze above (clamp (:y r) 0.0 1.0)) (ease -0.15 0.15 (:y r)))
+		round_light (* sky_strong (mix (* 0.5 haze) above (+ 0.5 (* 0.5 (:y n))))) light (+ round_light (* daylight (* sun_strong reach (max (dot n sun) 0.0))))
+		glint (* reach shine (pow (max (dot r sun) 0.0) gloss) (ease 0.0 0.1 (dot n sun)))
+		col (+ (* tint light (- 1.0 (* 0.75 metal))) (* seen (mix tint (vec3 1.0) edge) (+ metal (* edge 0.35 (min 1.0 (* 2.0 shine))))) (* daylight glint) glow))
+	(vec4 (min (mix haze col (exp (/ (max 0.0 (- away eye_off)) (- 0.0 haze_far)))) (vec3 1.0)) 1.0))

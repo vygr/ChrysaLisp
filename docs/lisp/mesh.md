@@ -70,6 +70,22 @@ face is ever turned in by hand.
 *	`(solid-prism s corners lo hi attrs)`, an upright prism of a polygon, a
 	column.
 
+*	`(solid-loft s rings attrs [edge])`, a skin over rings of as many places
+	each, its ends filled, flat faced.
+
+*	`(solid-hull s put rings attrs [edge])`, a loft of rings of eight, each
+	`(along low_wide high_wide low high cut [side])`, its corners cut: a hull,
+	a limb, a box with its edges off. `(put x h along)` gives the place of a
+	corner, so it lies which way it says. `edge` is what its bevels are drawn
+	with, for paint that is worn there. Armour's machines and Robots' droid
+	are of it.
+
+*	`(solid-turned s sides axis at profile attrs [soft])`, what is turned on a
+	lathe about an axis, 0 x, 1 y or 2 z, through a place: a drum, a bearing,
+	a piston, a lens. The profile is `(radius along [attrs])` a ring, along
+	going up, a radius of 0 at both ends for it to be closed; `soft` has its
+	rings smooth too.
+
 *	`(solid-verts s) -> doubles`, its triangles; `(solid-box s) -> (lo
 	hi)`, its box.
 

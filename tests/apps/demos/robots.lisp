@@ -115,3 +115,21 @@
 (times 90 (. rb_run :step rb_dt))
 (assert-true "limp, it is down on its body, and that is no fall"
 	(and (< (- (second (. rb_run :place)) (second (course-at (get :course rb_run) (get :far rb_run)))) (const (n2d 0.4))) (= (get :falls rb_run) 0)))
+
+;what it is seen as: each mesh of the droid closed, and its pistons joining the
+;two parts of each leg however it is bent
+(import "lib/mesh/check.inc")
+(defq rb_droid (droid-meshes))
+(assert-true "each mesh of the droid is closed"
+	(every (lambda (mesh) (every (const =) (mesh-edges (nums-convert mesh (doubles)) +corner_size) '(0 0))) rb_droid))
+(assert-true "it is drawn with every one of them" (= (length (unique (sort (map (const first) (. rb_run :draws)) (const -)))) +droid_size))
+(defq rb_joined +double_0 rb_from (lambda (model z) (slice (mat4x4-vec4-mul model (doubles +double_0 +double_0 z +double_1)) 0 3)))
+(. rb_run :tell +told_walk)
+(times 60
+	(. rb_run :step rb_dt)
+	(defq rb_drawn (. rb_run :draws) rb_lowers (filter (# (= (first %0) +droid_lower)) rb_drawn))
+	(each (lambda (rod lower)
+			(setq rb_joined (max rb_joined (vec-dist (rb_from (second rod) +double_1)
+				(slice (mat4x4-vec4-mul (second lower) (doubles +double_0 (const (n2d 0.06)) (const (n2d -0.055)) +double_1)) 0 3)))))
+		(filter (# (= (first %0) +droid_rod)) rb_drawn) rb_lowers))
+(assert-true "the end of each piston's rod is where it is pinned" (< rb_joined (const (n2d 0.001))))

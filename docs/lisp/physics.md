@@ -356,9 +356,22 @@ stand on what holds them up:
 A step is cut into small ones, 960 a second. In each the parts go on alone, the
 joints pull them together again and the solids push them out, each by moving
 them, and how fast they go is how far they were moved. So it does not burst,
-however it is pulled. A robot of nine parts and eight motors takes some 1.5
-milliseconds a frame at 60 a second on an M4, all of it in Lisp yet. The parts
-do not meet each other, only the solids.
+however it is pulled. The parts do not meet each other, only the solids. A
+thing has 32 parts and 32 joints at most.
+
+The small steps are a kernel, `lib/physics/jointed.shader`, native on the CPU. An
+index of it is one thing, so many made alike can be stepped in one run, each on
+its own among the same solids, on the CPU or on the GPU. For a robot of nine
+parts and eight motors on an M4, a frame of 60 a second:
+
+| Stepped by | Microseconds a robot |
+|---|---|
+| `(:step)`, one robot, the walking and all | 175 |
+| the kernel on one core, 256 in a run | 120 |
+| the kernel on the GPU, 16,384 in a run | 0.15 |
+
+The same robots on the CPU and on the GPU are some 5 millimetres apart after a
+second, as a single is rounded a little differently on each.
 
 ## Touches
 

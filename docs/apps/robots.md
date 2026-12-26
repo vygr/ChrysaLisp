@@ -71,6 +71,15 @@ learn. One that has fallen is put back at the start of its square, and one that
 falls twice there, or gets no further for seven seconds, is helped to the next.
 The line of status counts both.
 
+`droid.inc` is what it is seen as, a working droid of our own: its paint worn
+through at the edges, a drum on its back, a number on its flanks, and one big eye
+over a jaw. Each mesh is about the middle of a part, so it can be made finer and
+nothing changes of how it walks. Three things move of themselves, worked out as
+it is drawn from how its parts are: a piston behind each knee, its rod as long as
+is left, and its head, that looks where it is steered to, nods as it goes, and
+hangs as it lies or is limp. `droid_lit.shader` is its paint, rust, dents, dust,
+steel with the sky in it, and the eye, that is lit from inside, day and night.
+
 ## The View
 
 From a corner of the squares, high up and far off, by a long lens: near things

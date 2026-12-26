@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; the plain robot: a body with a head and an eye, and four legs of two parts
 ; each, a motor at every hip and knee. Its parts are lib/physics/jointed.inc's,
-; and what is drawn of each is boxes, ./course.inc's.
+; and what is drawn of it is ./droid.inc's.
 ;
 ; It knows nothing yet. It is told where to put its feet, by a rhythm, two
 ; legs across from each other at a time, till a network does,
@@ -9,7 +9,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/physics/jointed.inc")
-(import "./course.inc")
 
 ;a robot: its body, its legs' upper and lower parts, and its hips and knees,
 ;each four, left and right at the back, then at the front
@@ -33,16 +32,6 @@
 	;how far it goes to each side of the hip at a full stride, and how many
 	;strides a second
 	+stand_high (n2d 0.48) +step_high (n2d 0.1) +step_far (n2d 0.14) +strides (n2d 1.8))
-
-(defun plain-shapes ()
-	; (plain-shapes) -> (body upper lower), each (box ...)
-	;what is drawn of its parts, each about its own middle
-	(defq between (lambda (x0 x1 y0 y1 z0 z1 skin) (box-between (n2d x0) (n2d x1) (n2d y0) (n2d y1) (n2d z0) (n2d z1) skin)))
-	(list (list (between -0.2 0.2 -0.125 0.125 -0.42 0.42 +skin_coat)
-			(between -0.13 0.13 -0.005 0.235 0.42 0.7 +skin_steel)
-			(between -0.09 0.09 0.075 0.155 0.7 0.73 +skin_stripe))
-		(list (between -0.055 0.055 -0.15 0.15 -0.08 0.08 +skin_coat))
-		(list (between -0.04 0.04 -0.15 0.15 -0.05 0.05 +skin_steel))))
 
 (defun plain-make (world at turn)
 	; (plain-make world at turn) -> plain
@@ -94,14 +83,6 @@
 	;all its motors let go of
 	(each (# (. world :drive %0 :nil :nil :nil (const (n2d 0.3)))) (cat (elem-get robot +plain_hips) (elem-get robot +plain_knees))))
 
-(defun plain-places (world robot)
-	; (plain-places world robot) -> ((shape model) ...)
-	;what of (plain-shapes) each of its parts is, and where
-	(map (lambda (part)
-			(bind '(x y z) (. world :place part))
-			(list (cond ((= (!) 0) 0) ((< (!) 5) 1) (2)) (mat4x4-mul (mat4x4-translate x y z) (quat-mat4x4 (. world :turn part)))))
-		(cat (nums (first robot)) (elem-get robot +plain_uppers) (elem-get robot +plain_lowers))))
-
 ;module
-(export-symbols '(plain-shapes plain-make plain-foot plain-walk plain-limp plain-places))
+(export-symbols '(plain-make plain-foot plain-walk plain-limp))
 (env-pop)

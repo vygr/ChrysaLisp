@@ -41,7 +41,7 @@
 ;the meshes by their numbers, a piece of a course one of its own from the
 ;last on, never given again
 (enums +mesh 1
-	(enum sky ground body upper lower piece))
+	(enum sky ground body head upper lower barrel rod piece))
 
 ;the sizes of the view
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
@@ -68,7 +68,7 @@
 	;of the wheel is, how far up it may look down from, radians, how much a
 	;drag over all of the view turns it, how high what it looks at is, and how
 	;fast the keys move it, of how far off it is, a second
-	+eye_least +double_5 +eye_most (n2d 600) +eye_step (n2d 1.12) +eye_low (n2d 0.12) +eye_high (n2d 1.5)
+	+eye_least +double_2 +eye_most (n2d 600) +eye_step (n2d 1.12) +eye_low (n2d 0.12) +eye_high (n2d 1.5)
 	+eye_drag +double_3 +eye_up +double_1/2 +eye_speed (n2d 0.35)
 	;how fast the tour goes along the course, metres a second, and how much of
 	;the way to where it is the eye has come in a second
@@ -82,6 +82,7 @@
 	;the rates the ladder of detail goes by, frames a second
 	+rate_least 28 +rate_most 50
 	+box_files `'(,(cat *app_root* "robot_vertex.shader") ,(cat *app_root* "robot_lit.shader"))
+	+droid_files `'(,(cat *app_root* "droid_vertex.shader") ,(cat *app_root* "droid_lit.shader"))
 	+cast_files `'(,(cat *app_root* "robot_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	+sky_files ''("lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
 	+config_version 102 +config_file (cat (get :home *env*) "robots.tre"))
@@ -272,18 +273,18 @@
 			(list 'eye_off eye_off) (list 'pixel (/ (* +double_2 +spread_y eye_off) (n2d (second size)))))
 		maps (list (if gpu "p sun" sun_blank))
 		;what there is, a mesh and where it is
-		things (cat (map (lambda ((shape model)) (list (+ +mesh_body shape) model)) (. runner :draws))
-			(map (lambda (piece) (list (+ course_mesh (!)) (piece-model piece))) course)))
+		parts (map (lambda ((shape model)) (list (+ +mesh_body shape) model)) (. runner :draws))
+		things (map (lambda (piece) (list (+ course_mesh (!)) (piece-model piece))) course)
+		drawn (lambda (them files) (map (lambda ((mesh model)) (list mesh (cat (list (list 'model model)) view_in) lit_in maps files)) them)))
 	(sub-frames-frame render
-		(cat (map (lambda ((mesh model)) (list mesh (cat (list (list 'model model)) view_in) lit_in maps +box_files))
-				(cat things (list (list +mesh_ground (const (mat4x4-unity))))))
+		(cat (drawn parts +droid_files) (drawn things +box_files) (drawn (list (list +mesh_ground (const (mat4x4-unity)))) +box_files)
 			(list (list +mesh_sky '()
 				(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y))
 					(list 'sun sun_at) (list 'haze haze) (list 'above above) (list 'moon moon_way) (list 'night night)
 					(list 'time clock) (list 'starry +double_1))
 				'() +sky_files)))
 		(list (list "sun" +sun_texels +sun_texels :t
-			(map (lambda ((mesh model)) (list mesh (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +cast_files)) things)))
+			(map (lambda ((mesh model)) (list mesh (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +cast_files)) (cat parts things))))
 		sub_frames frames +mesh_sky)
 	(++ frames))
 
@@ -355,7 +356,7 @@
 	(.-> render (:mesh +mesh_sky (sky-verts) (first +sky_files))
 		(:mesh +mesh_ground (boxes-mesh (list (box-between (neg +ground_half) +ground_half (neg (+ +ground_down +ground_thick)) (neg +ground_down)
 			(neg +ground_half) +ground_half +skin_ground)))))
-	(each (# (. render :mesh (+ +mesh_body (!)) (boxes-mesh %0))) (plain-shapes))
+	(each (# (. render :mesh (+ +mesh_body (!)) %0 (first +droid_files))) (droid-meshes))
 	;the farm, a herd on this machine's nodes, off this one: it dissolves
 	;when it has nothing to do and comes back with its work, (Jobs)
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) '(4 0 2) :t)

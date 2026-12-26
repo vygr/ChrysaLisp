@@ -1411,7 +1411,10 @@ of the maths: a `+name` is put into the code where it is used.
 	*	`solid.inc`: `(solid-make)`, `(solid-face s a b c d n0 n1 attrs_a
 		attrs_b attrs_c attrs_d [out])` two triangles turned as out says,
 		`(solid-prism s corners lo hi attrs)`, `(solid-verts s)`, `(solid-box
-		s)`, and `(solid-loft s rings attrs)`, a solid skinned over rings of as
+		s)`, `(solid-hull s put rings attrs [edge])`, a hull of rings of eight,
+		its corners cut, its bevels drawn with `edge`, `(solid-turned s sides
+		axis at profile attrs [soft])`, what is turned on a lathe, a drum, a
+		bearing, a dome, and `(solid-loft s rings attrs [edge])`, a solid skinned over rings of as
 		many places each, a hull, a limb, flat faced, its ends filled.
 
 	*	`sweep.inc`: `(sweep-along s spine i0 i1 section attrs [open t0 t1])`,
@@ -1940,14 +1943,16 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 	*	`(Touches [hold turn]) -> touches`
 
+	*	`(. touches :update now keys [ways]) -> (key ...)`
+
 *	**`Jointed`**: Things made of parts held together by hinges, with motors,
 	`lib/physics/jointed.inc`: a robot, a crane, a trailer. A solver, where a
 	`Mover` is none: boxes that stand on boxes, `:part` `:hinge` `:drive`
-	`:solids` `:kick` `:step`. `docs/lisp/physics.md`.
+	`:solids` `:kick` `:step`. Its small steps are a kernel,
+	`lib/physics/jointed.shader`, that steps many alike in one run, on the CPU
+	or the GPU. `docs/lisp/physics.md`.
 
 	*	`(Jointed [pull]) -> jointed`
-
-	*	`(. touches :update now keys [ways]) -> (key ...)`
 
 Detail: `docs/lisp/physics.md`, `docs/lisp/move.md`, `docs/lisp/collide.md`.
 

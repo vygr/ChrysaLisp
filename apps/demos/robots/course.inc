@@ -49,7 +49,7 @@
 
 ;what a box is made of, robot_lit.shader's
 (enums +skin 0
-	(enum deck steel stripe stone coat ground earth))
+	(enum deck steel stripe stone ground earth))
 
 ;how wide a square is and half of that, metres, how thick its deck, how far
 ;under level 0 the ground is, how high a level is and how many there are, and how many grades there are, and pieces between

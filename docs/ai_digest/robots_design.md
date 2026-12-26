@@ -88,7 +88,8 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 * **Three families to begin with,** that any part belongs to, and that mix:
 
   * Working droids: worn paint over metal, panels, a dome or a drum, one big
-    eye, dents, and a job that can be read off the shape.
+    eye, dents, and a job that can be read off the shape. The first of them is
+    made, `apps/demos/robots/droid.inc`, and is how good a part is to look.
 
   * Chrome soldiers: smooth plate in long curves, a visor with a light that
     sweeps, nothing showing between the plates but black.
@@ -149,6 +150,28 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 
 * The network does the body and when to use a skill. Which place to go for
   is a simple plan above it: attack, guard, escort, fetch.
+
+### Watched From Telemetry
+
+* Robots draws and plays, Telemetry manages and watches, as it is with Drive.
+  Both speak by `lib/task/watch.inc`, so any machine of the mesh can watch, and
+  one that joins late is told all that went before.
+
+* A training run is started, stopped and watched there, as Drive's and Worlds'
+  are: how far the robots get, how often they fall, what each piece of a course
+  is passed by, the rewards, and the network itself. The report card of a gym,
+  before and after, is there too.
+
+* A match has a tab of its own, live: the score and the clock, a plan of the
+  board with who holds which square, where each robot and the core are, and for
+  each robot its battery, its parts whole, worn or lost, its falls, and what it
+  has carried, taken and harmed.
+
+* The team is kept there, as Drive's roster is: which robots go, which wait, and
+  what each has been trained in.
+
+* A Robots app says what happens and shows none of this over the board, but for
+  the score.
 
 ### A Match
 
@@ -245,10 +268,11 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 
 * **Joints and motors are begun**, `lib/physics/jointed.inc`: parts held
   together by hinges, each with ends and a motor, that stand on boxes. The
-  plain robot walks by it, by a rhythm and not by anything learnt. It is Lisp
-  yet, 1.5 milliseconds a frame for a robot. Missing: its inner loop in VP, a
-  robot's parts meeting each other and other robots, a joint that breaks, and
-  one that slides or turns every way.
+  plain robot walks by it, by a rhythm and not by anything learnt. Its small
+  steps are a kernel: 0.17 milliseconds a frame for a robot in the app, and on
+  the GPU 16,384 of them in 2.5. So a training is not held up by the bodies, but
+  by the nets that drive them. Missing: a robot's parts meeting each other and
+  other robots, a joint that breaks, and one that slides or turns every way.
 
 * `lib/nn/rl.inc` learns from what is earned, and trains the bot of Worlds.
   Telemetry shows a training as it goes on.
