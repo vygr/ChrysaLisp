@@ -1,63 +1,95 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; the names that Robots' kernels and its Lisp share: what a robot is made of,
 ; what it senses, does and keeps, how a piece of its course is told to it, and
-; what it is asked. ./robot_sense.shader, ./robot_drive.shader, ./mind.inc,
-; ./school.inc, ./plain.inc and ./course.inc import it. The rows of its body
+; what it is asked. ./robot_sense.shader, ./robot_drive.shader,
+; ./robot_squad.shader, ./mind.inc, ./school.inc, ./crew.inc and ./course.inc import it. The rows of its body
 ; are lib/physics/jointed_rows.inc's, of its learning lib/nn/rl_rows.inc's
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;how long a square of a course is, metres; how high the middle of a robot's
-;body is as it stands with its legs straight, and how long the two parts of a
-;leg are, hip to knee and knee to ankle; how many legs it has; how far each
-;number of an act may go; and how many places it feels the ground at, across
-;and along
-(defq +piece_metres 8.0 +robot_up 0.635 +robot_upper 0.28 +robot_lower 0.255 +robot_legs 4 +act_most 1.5
-	+feel_across 3 +feel_along 7 +feel_places (* +feel_across +feel_along))
+;how long a square of a course is, metres; how many legs a robot may have; how
+;far each number of an act may go; how many places it feels the ground at, across and
+;along; and how many a squad may be
+(defq +piece_metres 8.0 +legs_most 6 +act_most 1.5
+	+feel_across 3 +feel_along 7 +feel_places (* +feel_across +feel_along)
+	+squad_most 8)
 
 ;the parts of a robot, its body and then those of each leg, and the joints of
-;each leg, as ./plain.inc makes them
+;each leg, as ./crew.inc makes them
 (enums +leg_part 0
 	(enum upper lower foot))
 (enums +leg_joint 0
 	(enum ankle hip knee))
 (enums +robot_part 0
 	(enum body)
-	(erange legs (* +robot_legs +leg_part_size)))
+	(erange legs (* +legs_most +leg_part_size)))
 (enums +robot_joint 0
-	(erange legs (* +robot_legs +leg_joint_size)))
+	(erange legs (* +legs_most +leg_joint_size)))
+;a kind of robot, ./crew.inc's: how many legs it has; how high its body is as it
+;stands straight; how long the two parts of a leg are, hip to knee and knee to
+;ankle, how far a leg may reach and how near, and what a foot's press is times,
+;to be about 1 at most; its motors, a leg's and a foot's, how hard, how stiff and
+;how slowed; how it goes, how high a hip is over its ankle, how high and how far
+;a step is, strides a second, how much further and higher an act may put a foot,
+;and how fast its wheels turn, 0 for feet; where in a stride each leg is; and
+;where each of its parts is as it stands
+(enums +plan 0
+	(enum legs up upper lower leg_far leg_near press_part)
+	(enum leg_most leg_stiff leg_damp foot_most foot_stiff foot_damp)
+	(enum stand_high step_high step_far strides foot_on foot_up roll)
+	(erange phase +legs_most)
+	(erange stand (* 3 +robot_part_size)))
+;what is stepped as one: a robot, and the parts of the mate that is nearest it,
+;as that has them
+(enums +thing_part 0
+	(erange own +robot_part_size)
+	(erange mate +robot_part_size))
+;what it senses of its mates, all to its side and ahead of it, 0 all of it for
+;none: the nearest, how near, 1 to 0, where, and how fast it goes over how fast
+;it does itself; then what a flock steers by, as (. physics :flock) has it, of
+;those near: how many, 1 for all, where their middle is, how fast they go, the
+;same, and the way out from those that are too near
+(enums +mates 0
+	(enum near side ahead side_vel ahead_vel)
+	(enum many mid_side mid_ahead mid_side_vel mid_ahead_vel push_side push_ahead))
 
 ;an act, what is added to its trot: how far on and how high each foot is, how
 ;long a stride is, how hard it turns, and how quick a stride is
 (enums +act 0
-	(erange on +robot_legs)
-	(erange up +robot_legs)
+	(erange on +legs_most)
+	(erange up +legs_most)
 	(enum stride turn tempo))
 
 ;what it senses, all as they are to itself: which way is up, how it goes and
 ;spins; how far off its way a place near ahead looks and one further on, each
 ;the sine and the cosine; how far round a stride it is, the same; of each leg
 ;how far its hip and knee are bent and how fast, and how hard its foot is
-;pressed; its last act; and how high the ground is about it
+;pressed; its last act; how high the ground is about it; and its mates, a
+;+mates
 (enums +sense 0
 	(erange up 3)
 	(erange vel 3)
 	(erange spin 3)
 	(enum near_sin near_cos later_sin later_cos phase_sin phase_cos)
-	(erange hip +robot_legs)
-	(erange knee +robot_legs)
-	(erange hip_rate +robot_legs)
-	(erange knee_rate +robot_legs)
-	(erange press +robot_legs)
+	(erange hip +legs_most)
+	(erange knee +legs_most)
+	(erange hip_rate +legs_most)
+	(erange knee_rate +legs_most)
+	(erange press +legs_most)
 	(erange acts +act_size)
-	(erange ground +feel_places))
+	(erange ground +feel_places)
+	(erange mates +mates_size))
 
 ;what it keeps. Of this try: how far round a stride it is, how far along the
 ;pieces, how long it has got no further, how long since it was put there, how
-;far off its way it looks. Of its school: the metres it went, how often it
+;far off its way it looks, and is it solid to its mates, 1 once it has been clear
+;of them all. Of its squad: is a mate in its way now, how far along the one it
+;may join is, -1 for none, which it is given to meet, -1 for none, and what it
+;senses of them. Of its school: the metres it went, how often it
 ;fell, was stuck and cleared a piece, how its exam went, an +exam, and how long
 ;that took. And its last act
 (enums +keep 0
-	(group try (enum phase far stuck age astray))
+	(group try (enum phase far stuck age astray solid))
+	(group squad (enum crowded join mate) (erange seen +mates_size))
 	(group school (enum metres falls stucks treats exam took))
 	(erange acts +act_size))
 ;an exam is of the first piece it is put on
@@ -77,3 +109,7 @@
 ;first, or to start afresh
 (enums +how 0
 	(enum look pay start))
+
+;which of the chances of a robot at a step is which
+(enums +chance 1
+	(enum shove shove_x shove_z piece side turn phase join joins))

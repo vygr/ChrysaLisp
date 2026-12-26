@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; the mind of a robot, ./plain.inc's: what it senses, what its network makes
+; the mind of a robot, ./crew.inc's: what it senses, what its network makes
 ; of that, and what its motors are then to do.
 ;
 ; What it senses is a kernel, ./robot_sense.shader, and what it does with an
@@ -13,27 +13,27 @@
 (import "lib/nn/model.inc")
 (import "lib/nn/rl_rows.inc")
 (import "./rows.inc")
-(import "./plain.inc")
+(import "./crew.inc")
 (import "./course.inc")
 
-;a mind: what it keeps, its act, what it senses, the pieces of its course,
-;what each part stands from and which solids are by it, each a buffer of the
-;kernels; its model, its net and room to work that in, :nil with none; and how
-;long since it last thought
+;a mind: what it keeps, its act, what it senses, the pieces of its course, its
+;+plan and which solids are by it, each a buffer of the kernels; its model, its
+;net and room to work that in, :nil with none; how long since it last thought;
+;which of the crew it is of, and what kind the mate is that it was last given
 (enums +mind 0
-	(enum keeps told obs pieces stand grounds model net work since))
+	(enum keeps told obs pieces plan grounds model net work since kind mate))
 
-;how long an act is, seconds
-(defq +robot_dt (const (/ +double_1 (n2d 30))))
+;how long an act is, seconds; and the widths of its network
+(defq +robot_dt (const (/ +double_1 (n2d 30))) +robot_wide ''(192 128))
 
 ;module
 (env-push)
 
-;its network's widths, where the best it has learnt is, how near the time for
-;it a thought is had; and the way each +way of the grid goes
-(defq +robot_wide ''(128 96) +robot_net "apps/demos/robots/droid.tre" +robot_early (n2d 0.001)
-	;which of a +plain each +leg_joint is
-	+robot_moves `',(list +plain_ankles +plain_hips +plain_knees)
+;where the best a kind has learnt is, by its name, how near the time for it a
+;thought is had; and the way each +way of the grid goes
+(defq +robot_nets "apps/demos/robots/nets/" +robot_early (n2d 0.001)
+	;which of a +robot each +leg_joint is
+	+robot_moves `',(list +robot_ankles +robot_hips +robot_knees)
 	+piece_ways ''((0 1) (1 0) (0 -1) (-1 0)))
 
 (defun mind-kernel (name)
@@ -42,19 +42,20 @@
 		(defq program (shader-load (cat "apps/demos/robots/" name ".shader")))
 		(list program (shader-vp-kernel program))) 11))
 
-(defun mind-run (name vals bufs)
-	; (mind-run name vals bufs)
-	;a kernel run for the one robot
+(defun mind-run (name vals bufs &optional many)
+	; (mind-run name vals bufs [many])
+	;a kernel run for so many robots, the one if not said
 	(bind '(program native) (mind-kernel name))
-	(shader-vp-run program native (shader-vp-frame program native vals) 0 1 bufs))
+	(shader-vp-run program native (shader-vp-frame program native vals) 0 (ifn many 1) bufs))
 
 (defun zeros (n)
 	; (zeros n) -> floats
 	(fill (cap n (floats)) n +float_0))
 
-(defun doubles-of (vals)
-	; (doubles-of (num ...)) -> doubles
-	(apply (const doubles) (map (const n2d) vals)))
+(defun ints-of (vals)
+	; (ints-of (num ...)) -> str
+	;whole numbers as a kernel has them
+	(apply (const cat) (map (# (char %0 +int_size)) vals)))
 ;module
 
 (defun robot-model ()
@@ -62,10 +63,14 @@
 	;the network of a robot: what it senses, to its act and what it is worth
 	(nn-model (cat (list (list :input +sense_size)) (map (# (list :dense %0 :tanh)) +robot_wide) (list (list :dense (inc +act_size) :none) (list :loss :mse))) :floats))
 
-(defun robot-net ()
-	; (robot-net) -> :nil | (model params)
-	;the best that it has learnt, if it has
-	(if (defq stream (file-stream +robot_net)) (nn-load stream)))
+(defun robot-net-file (kind)
+	; (robot-net-file kind) -> path
+	(cat +robot_nets (first (elem-get +crew_frames kind)) ".tre"))
+
+(defun robot-net (kind)
+	; (robot-net kind) -> :nil | (model params)
+	;the best that one of the crew has learnt, if it has
+	(if (defq stream (file-stream (robot-net-file kind))) (nn-load stream)))
 
 (defun pieces-rows (plan from solid)
 	; (pieces-rows plan from solid) -> (rows solids)
@@ -79,12 +84,12 @@
 			(setq all (cat all own))) plan)
 	(list rows all))
 
-(defun mind-make (&optional plan net)
-	; (mind-make [plan net]) -> mind
-	;a mind on a course, a list of pieces, or on none, to stand and trot
-	;straight on; net a (model params), (robot-net)
-	(list (zeros +keep_size) (zeros (+ +act_size +rl_more_size)) (zeros +sense_size) (if plan (nums-convert (first (pieces-rows plan 0 0)) (floats))) (zeros 1) (str-alloc (* +int_size +ground_row_size))
-		(first net) (if net (nn-net (first net) (second net))) (if net (nn-scratch (first net))) +robot_dt))
+(defun mind-make (kind &optional plan net)
+	; (mind-make kind [plan net]) -> mind
+	;the mind of one of the crew on a course, a list of pieces, or on none, to
+	;stand and trot straight on; net a (model params), (robot-net)
+	(list (zeros +keep_size) (zeros (+ +act_size +rl_more_size)) (zeros +sense_size) (if plan (nums-convert (first (pieces-rows plan 0 0)) (floats))) (nums-convert (crew-plan kind) (floats)) (str-alloc (* +int_size +ground_row_size))
+		(first net) (if net (nn-net (first net) (second net))) (if net (nn-scratch (first net))) +robot_dt kind :nil))
 
 (defun mind-keep (mind which)
 	; (mind-keep mind which) -> double
@@ -96,18 +101,49 @@
 	;put somewhere else so far along its course: all it kept forgotten
 	(elem-set mind +mind_keeps (elem-set (zeros +keep_size) +keep_far (n2f far)))
 	(elem-set mind +mind_told (zeros (+ +act_size +rl_more_size)))
+	(elem-set mind +mind_mate :nil)
 	(elem-set mind +mind_since +robot_dt))
+
+(defun squad-meet (minds worlds)
+	; (squad-meet minds worlds)
+	;the robots of a squad, all on the one course, each alone in a world of its
+	;own but for the parts of (robot-mate): its nearest mate is put in those, as
+	;it is now, and where its mates are is told to its mind
+	(defq many (length minds) states (list) middles (list) keeps (list) pieces (elem-get (first minds) +mind_pieces) mate_at (* +thing_part_mate +state_row_size))
+	(when pieces
+		(each (lambda (world mind)
+				(bind '(state middle) (. world :state))
+				(push states state)
+				(push middles middle)
+				(push keeps (first mind))) worlds minds)
+		(setq states (apply (const cat) states) keeps (apply (const cat) keeps))
+		;a world has the one design, that of its mate as it is, (mate-as)
+		(mind-run "robot_squad" (list (list 'squad many)) (list states (apply (const cat) middles) pieces keeps (ints-of (map (const (lambda (&ignore) 0)) minds))
+			(ints-of '(0)) (str-alloc (* many +int_size +ground_row_size))) many)
+		(each (lambda (world mind middle state keep)
+				(elem-set mind +mind_keeps keep)
+				(when (>= (defq mate (n2i (elem-get keep +keep_mate))) 0)
+					(defq kind (elem-get (elem-get minds mate) +mind_kind))
+					(when (nql kind (elem-get mind +mind_mate))
+						(mate-as world kind)
+						(elem-set mind +mind_mate kind)))
+				(defq middle (nums-convert middle (doubles)))
+				(each (lambda (row)
+					(. world :send (+ (!) +thing_part_mate) (nums-add middle (nums-add (slice row +state_row_at +state_row_on) (slice row +state_row_on +state_row_turn)))
+						(slice row +state_row_turn +state_row_vel) (slice row +state_row_vel +state_row_spin) (slice row +state_row_spin +state_row_was)))
+					(partition (nums-convert (slice state mate_at -1) (doubles)) +state_row_size)))
+			worlds minds middles (partition states (* +thing_part_size +state_row_size)) (partition keeps +keep_size))))
 
 (defun mind-on (mind world robot dt go firm)
 	; (mind-on mind world robot dt go firm) -> mind
 	;on by dt seconds: thirty times a second it looks, and thinks, then its
 	;motors are told what to do, go 1 to go along its course, 0 to stand; firm,
 	;0 to 1, how much of what they can they are to do, :nil to be told nothing
-	(enum-bind +mind mind keeps told obs pieces stand grounds model net work since)
+	(enum-bind +mind mind keeps told obs pieces plan grounds model net work since)
 	(when (and pieces (>= (+ since +robot_early) +robot_dt))
 		(setq since +double_0)
 		(bind '(state middles) (. world :state))
-		(mind-run "robot_sense" (list (list 'how +how_look)) (list state middles (str-alloc (* +int_size +near_row_keys)) grounds (get :solids world) pieces stand keeps told obs (zeros +rl_earned_size)))
+		(mind-run "robot_sense" (list (list 'how +how_look)) (list state middles (str-alloc (* +int_size +near_row_keys)) grounds (get :solids world) pieces plan keeps told obs (zeros +rl_earned_size)))
 		(when net
 			(defq outs (nn-forward model net obs work))
 			(times +act_size
@@ -117,15 +153,17 @@
 	(elem-set mind +mind_since (+ since dt))
 	(when firm
 		(defq aims (zeros (* +robot_joint_size +aim_row_size)) joints (map (# (elem-get robot %0)) +robot_moves))
-		(mind-run "robot_drive" (list (list 'dt dt) (list 'go go)) (list told keeps aims))
+		(mind-run "robot_drive" (list (list 'dt dt) (list 'go go)) (list told keeps aims plan))
 		;the joints of each leg are in the order of a +leg_joint
 		(each (lambda (aim)
 				(bind '(a b most stiff damp) aim)
 				(defq kind (% (!) +leg_joint_size))
-				(. world :drive (elem-get (elem-get joints kind) (/ (!) +leg_joint_size)) (if (= kind +leg_joint_ankle) (doubles a b) a) (* most firm) stiff damp))
-			(partition (nums-convert aims (doubles)) +aim_row_size)))
+				(defq joint (elem-get (elem-get joints kind) (/ (!) +leg_joint_size)))
+				(if (= stiff +double_0) (. world :roll joint a (* most firm))
+					(. world :drive joint (if (= kind +leg_joint_ankle) (doubles a b) a) (* most firm) stiff damp)))
+			(partition (slice (nums-convert aims (doubles)) 0 (* (crew-legs (elem-get mind +mind_kind)) +leg_joint_size +aim_row_size)) +aim_row_size)))
 	mind)
 
 ;module
-(export-symbols '(+robot_net robot-model robot-net pieces-rows mind-make mind-keep mind-put mind-on))
+(export-symbols '(robot-model robot-net-file robot-net pieces-rows mind-make mind-keep mind-put squad-meet mind-on))
 (env-pop)

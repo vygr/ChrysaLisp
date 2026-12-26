@@ -39,22 +39,21 @@
 (defbuffer near :int :write)
 ;the meets themselves, a +meets_row
 (defbuffer meets :float :write)
-;how the things are made: its parts, a +part_row, its joints, a +joint_row, the
-;shapes of its parts, a +shape_row, and the pairs of parts that may meet, a
-;+pair_row
+;how the things are made, each a +made_row, its parts, a +part_row, its joints,
+;a +joint_row, the shapes of its parts, a +shape_row, and the pairs of parts that
+;may meet, a +pair_row
 (defbuffer design :float :read)
 ;what each joint's motor is told, a +aim_row
 (defbuffer aims :float :read)
 ;what there is to stand on, a +solid_row, and which of them each thing is
-;among, a +ground_row: a course of its own, or all of them
+;among and how it is made, a +ground_row: a course of its own, or all of them
 (defbuffer solids :float :read)
 (defbuffer grounds :int :read)
 
-;how many parts and joints a thing has, and how many small steps to do
+;how many parts and joints a thing has room for in state and in aims, and how
+;many small steps to do
 (definput :int parts 9)
 (definput :int joints 8)
-(definput :int shapes 9)
-(definput :int pairs 0)
 (definput :int steps 16)
 ;how long a small step is, seconds, and the pull on all
 (definput :float h 0.001)
@@ -108,7 +107,8 @@
 	(defq u (:yzw a) v (:yzw b))
 	(vec4 (- (* (:x a) (:x b)) (dot u v)) (+ (* v (:x a)) (* u (:x b)) (cross u v))))
 
-;a part is known by where it is in state, p, and in design, d
+;a part is known by where it is in state, p, and in design, d; the first of a
+;thing's, in design, is parts_at
 
 ;where a part is now
 (defun part-at :vec3 (:int p)
@@ -187,13 +187,13 @@
 	(joint-close pa da pb db (made3 (+ j +joint_row_arm_a)) (made3 (+ j +joint_row_arm_b))))
 
 ;a hinge for one small step: its motor, its ends, its axis and its place
-(defun joint-hold :int (:int first j aim)
+(defun joint-hold :int (:int first parts_at j aim)
 	(defq a (int (elem-get design j)) b (int (elem-get design (+ j +joint_row_b))) pa (+ first (* a +state_row_size)) pb (+ first (* b +state_row_size))
-		da (* a +part_row_size) db (* b +part_row_size))
+		da (+ parts_at (* a +part_row_size)) db (+ parts_at (* b +part_row_size)))
 	(if (> (elem-get design (+ j +joint_row_ball)) 0.0) (return (ball-hold pa da pb db j aim)))
 	(defq angle (joint-angle pa pb j) way (part-out pa (made3 (+ j +joint_row_axis_a)))
 		most (elem-get aims (+ aim +aim_row_most)) low (elem-get design (+ j +joint_row_low)) high (elem-get design (+ j +joint_row_high)) i 0)
-	(if (> most 0.0)
+	(if (and (> most 0.0) (> (elem-get aims (+ aim +aim_row_stiff)) 0.0))
 		(setq i (joint-turn pa da pb db way (- angle (elem-get aims aim)) (/ 1.0 (* (elem-get aims (+ aim +aim_row_stiff)) h h)) (* most h h))))
 	(cond
 		((< angle low) (setq i (joint-turn pa da pb db way (- angle low) 0.0 1000000.0)))
@@ -211,10 +211,11 @@
 (defun part-goes :vec3 (:int p :vec3 arm)
 	(+ (at3 (+ p +state_row_vel)) (cross (at3 (+ p +state_row_spin)) arm)))
 
-;the turning of a joint slowed, never turned round
-(defun joint-slow :int (:int first j aim)
-	(defq damp (elem-get aims (+ aim +aim_row_damp)) i 0)
-	(when (> damp 0.0)
+;the turning of a joint slowed, never turned round; or a wheel's motor, that
+;brings it to how fast it is to turn, as hard as it may
+(defun joint-slow :int (:int first parts_at j aim)
+	(defq damp (elem-get aims (+ aim +aim_row_damp)) most (elem-get aims (+ aim +aim_row_most)) wheel (and (> most 0.0) (<= (elem-get aims (+ aim +aim_row_stiff)) 0.0)) i 0)
+	(when (or wheel (> damp 0.0))
 		(defq a (int (elem-get design j)) b (int (elem-get design (+ j +joint_row_b))) pa (+ first (* a +state_row_size)) pb (+ first (* b +state_row_size))
 			way (part-out pa (made3 (+ j +joint_row_axis_a))))
 		;a ball's is whichever way it is turning
@@ -222,9 +223,10 @@
 			(setq way (- (at3 (+ pb +state_row_spin)) (at3 (+ pa +state_row_spin))))
 			(if (< (length way) tiny) (return i))
 			(setq way (normalize way)))
-		(defq ease_a (part-ease pa (* a +part_row_size) way) ease_b (part-ease pb (* b +part_row_size) way)
+		(defq ease_a (part-ease pa (+ parts_at (* a +part_row_size)) way) ease_b (part-ease pb (+ parts_at (* b +part_row_size)) way)
 			light (+ (dot way ease_a) (dot way ease_b)) spin_a (at3 (+ pa +state_row_spin)) spin_b (at3 (+ pb +state_row_spin))
-			push (/ (* (dot (- spin_b spin_a) way) (min 1.0 (* damp h light))) light))
+			by (dot (- spin_b spin_a) way) push (/ (* by (min 1.0 (* damp h light))) light))
+		(if wheel (setq push (clamp (/ (- by (elem-get aims aim)) light) (* -1.0 most h) (* most h))))
 		(setq i (set3 (+ pa +state_row_spin) (+ spin_a (* ease_a push))))
 		(setq i (set3 (+ pb +state_row_spin) (- spin_b (* ease_b push)))))
 	i)
@@ -412,8 +414,9 @@
 
 ;all that a thing's shapes meet, looked for again: the solids near each part,
 ;and its own parts, each pair that may and is near
-(defun look-close :int (:int first base room :vec3 middle)
-	(defq bank (- 1 (elem-get near base)) shape_first (+ (* parts +part_row_size) (* joints +joint_row_size)) pair_first (+ shape_first (* shapes +shape_row_size)) w (+ room +meets_row_work) i 0)
+(defun look-close :int (:int first parts_at base room :vec3 middle)
+	(defq bank (- 1 (elem-get near base)) made (- parts_at +made_row_size) shapes (int (elem-get design (+ made +made_row_shapes))) pairs (int (elem-get design (+ made +made_row_pairs)))
+		shape_first (+ parts_at (* (int (elem-get design made)) +part_row_size) (* (int (elem-get design (+ made +made_row_joints))) +joint_row_size)) pair_first (+ shape_first (* shapes +shape_row_size)) w (+ room +meets_row_work) i 0)
 	(elem-set near (+ base +near_row_many bank) 0)
 	(for (k 0 +jointed_shapes_most)
 		(when (>= k shapes) (break))
@@ -435,10 +438,10 @@
 	(for (n 0 +jointed_pairs_most)
 		(when (>= n pairs) (break))
 		(defq a (int (elem-get design (+ pair_first (* n +pair_row_size)))) b (int (elem-get design (+ pair_first (* n +pair_row_size) +pair_row_b))) pa (+ first (* a +state_row_size)) pb (+ first (* b +state_row_size))
-			far (+ (elem-get design (+ (* a +part_row_size) +part_row_reach)) (elem-get design (+ (* b +part_row_size) +part_row_reach)) meet_near))
+			far (+ (elem-get design (+ parts_at (* a +part_row_size) +part_row_reach)) (elem-get design (+ parts_at (* b +part_row_size) +part_row_reach)) meet_near))
 		(when (< (length (- (part-at pa) (at3 pb) (at3 (+ pb +state_row_on)))) far)
-			(defq from_a (int (elem-get design (+ (* a +part_row_size) +part_row_shape_first))) from_b (int (elem-get design (+ (* b +part_row_size) +part_row_shape_first)))
-				many_a (int (elem-get design (+ (* a +part_row_size) +part_row_shapes))) many_b (int (elem-get design (+ (* b +part_row_size) +part_row_shapes))))
+			(defq from_a (int (elem-get design (+ parts_at (* a +part_row_size) +part_row_shape_first))) from_b (int (elem-get design (+ parts_at (* b +part_row_size) +part_row_shape_first)))
+				many_a (int (elem-get design (+ parts_at (* a +part_row_size) +part_row_shapes))) many_b (int (elem-get design (+ parts_at (* b +part_row_size) +part_row_shapes))))
 			(for (ka 0 +jointed_shapes_most)
 				(when (>= ka many_a) (break))
 				(defq sa (+ shape_first (* (+ from_a ka) +shape_row_size)))
@@ -464,8 +467,8 @@
 ;a meet for one small step: its two brought out of each other, and held where
 ;they took their grip, by as much as they are pressed; past that they slide,
 ;and what they are held to goes with them
-(defun meet-hold :int (:int first m :vec3 middle)
-	(defq a (int (elem-get meets m)) b (int (elem-get meets (+ m +meet_row_other))) pa (+ first (* a +state_row_size)) pb (+ first (* b +state_row_size)) da (* a +part_row_size) db (* b +part_row_size)
+(defun meet-hold :int (:int first parts_at m :vec3 middle)
+	(defq a (int (elem-get meets m)) b (int (elem-get meets (+ m +meet_row_other))) pa (+ first (* a +state_row_size)) pb (+ first (* b +state_row_size)) da (+ parts_at (* a +part_row_size)) db (+ parts_at (* b +part_row_size))
 		on (meet3 (+ m +meet_row_on)) other (meet3 (+ m +meet_row_held)) way (meet3 (+ m +meet_row_way)) from (vec3 0.0) arm_a (part-out pa on) arm_b other i 0)
 	(if (< b 0) (setq from (- (solid3 (* (int (elem-get meets (+ m +meet_row_solid))) +solid_row_size)) middle))
 		(setq way (part-out pb way) arm_b (part-out pb other) from (part-at pb)))
@@ -493,10 +496,10 @@
 
 ;what was brought out of another is not to fly off from it, and how hard it is
 ;pressed, newtons, is for the part to feel
-(defun meet-rest :int (:int first m)
+(defun meet-rest :int (:int first parts_at m)
 	(defq i 0 now (elem-get meets (+ m +meet_row_now)))
 	(if (<= now 0.0) (return 0))
-	(defq a (int (elem-get meets m)) b (int (elem-get meets (+ m +meet_row_other))) pa (+ first (* a +state_row_size)) pb (+ first (* b +state_row_size)) da (* a +part_row_size) db (* b +part_row_size)
+	(defq a (int (elem-get meets m)) b (int (elem-get meets (+ m +meet_row_other))) pa (+ first (* a +state_row_size)) pb (+ first (* b +state_row_size)) da (+ parts_at (* a +part_row_size)) db (+ parts_at (* b +part_row_size))
 		way (meet3 (+ m +meet_row_way)) arm_a (part-out pa (meet3 (+ m +meet_row_on))) arm_b (vec3 0.0) goes (part-goes pa arm_a))
 	(when (>= b 0)
 		(setq way (part-out pb way) arm_b (part-out pb (meet3 (+ m +meet_row_held)))
@@ -517,12 +520,14 @@
 	(set3 (+ p +state_row_spin) (* (:yzw gone) (/ (if (< (:x gone) 0.0) -2.0 2.0) h))))
 
 ;the solids near a thing, and of those the ones near each part of it
-(defun look-round :int (:int first all from count :vec3 middle)
-	(defq low (vec3 1000000.0) top (vec3 -1000000.0) many 0)
+(defun look-round :int (:int first parts_at all from count :vec3 middle)
+	(defq low (vec3 1000000.0) top (vec3 -1000000.0) many 0 own (int (elem-get design (- parts_at +made_row_size))))
 	(for (i 0 +jointed_parts_most)
-		(when (>= i parts) (break))
-		(defq at (+ (at3 (+ first (* i +state_row_size))) (at3 (+ first (* i +state_row_size) +state_row_on)) middle) r (vec3 (+ (elem-get design (+ (* i +part_row_size) +part_row_reach)) reach_more)))
-		(setq low (min low (- at r)) top (max top (+ at r))))
+		(when (>= i own) (break))
+		;one that nothing moves stands on nothing
+		(when (> (elem-get design (+ parts_at (* i +part_row_size))) 0.0)
+			(defq at (+ (at3 (+ first (* i +state_row_size))) (at3 (+ first (* i +state_row_size) +state_row_on)) middle) r (vec3 (+ (elem-get design (+ parts_at (* i +part_row_size) +part_row_reach)) reach_more)))
+			(setq low (min low (- at r)) top (max top (+ at r)))))
 	(for (n 0 +jointed_solids_most)
 		(when (or (>= n count) (>= many +jointed_about_most)) (break))
 		(when (solid-near (* (+ from n) +solid_row_size) (* 0.5 (+ low top)) (* 0.5 (- top low)))
@@ -530,60 +535,63 @@
 			(setq many (+ many 1))))
 	(elem-set near all many)
 	(for (i 0 +jointed_parts_most)
-		(when (>= i parts) (break))
-		(defq at (+ (at3 (+ first (* i +state_row_size))) (at3 (+ first (* i +state_row_size) +state_row_on)) middle) r (vec3 (+ (elem-get design (+ (* i +part_row_size) +part_row_reach)) reach_more))
-			beside (+ all +about_row_size (* i +beside_row_size)) some 0)
+		(when (>= i own) (break))
+		(defq at (+ (at3 (+ first (* i +state_row_size))) (at3 (+ first (* i +state_row_size) +state_row_on)) middle) r (vec3 (+ (elem-get design (+ parts_at (* i +part_row_size) +part_row_reach)) reach_more))
+			beside (+ all +about_row_size (* i +beside_row_size)) some (if (> (elem-get design (+ parts_at (* i +part_row_size))) 0.0) 0 +jointed_beside_most))
 		(for (n 0 +jointed_about_most)
 			(when (or (>= n many) (>= some +jointed_beside_most)) (break))
 			(defq s (elem-get near (+ all +about_row_which n)))
 			(when (solid-near (* s +solid_row_size) at r)
 				(elem-set near (+ beside +beside_row_which some) s)
 				(setq some (+ some 1))))
-		(elem-set near beside some))
+		(elem-set near beside (if (> (elem-get design (+ parts_at (* i +part_row_size))) 0.0) some 0)))
 	many)
 
 (defun main :void (:int thing)
 	(defq first (* thing parts +state_row_size) m (* thing +middle_row_size) base (* thing (+ +near_row_about +about_row_size (* parts +beside_row_size))) room (* thing +meets_row_size) aim_first (* thing joints +aim_row_size)
-		joint_first (* parts +part_row_size) middle (vec3 (elem-get middles m) (elem-get middles (+ m 1)) (elem-get middles (+ m 2))) body (at3 first) i 0)
+		made (elem-get grounds (+ (* thing +ground_row_size) +ground_row_design)) parts_at (+ made +made_row_size) own (int (elem-get design made)) hold (int (elem-get design (+ made +made_row_joints)))
+		joint_first (+ parts_at (* (int (elem-get design made)) +part_row_size)) middle (vec3 (elem-get middles m) (elem-get middles (+ m 1)) (elem-get middles (+ m 2))) body (at3 first) i 0)
 	;its middle brought near it again, a square at a time, exact
 	(when (> (max (abs (:x body)) (abs (:z body))) square_far)
 		(defq to (* square (floor (+ (/ body square) (vec3 0.5)))))
 		(setq (:y to) 0.0)
 		(for (k 0 +jointed_parts_most)
-			(when (>= k parts) (break))
+			(when (>= k own) (break))
 			(setq i (set3 (+ first (* k +state_row_size)) (- (at3 (+ first (* k +state_row_size))) to))))
 		(setq middle (+ middle to))
 		(elem-set middles m (:x middle))
 		(elem-set middles (+ m 1) (:y middle))
 		(elem-set middles (+ m 2) (:z middle)))
-	(setq i (look-round first (+ base +near_row_about) (elem-get grounds (* thing +ground_row_size)) (elem-get grounds (+ (* thing +ground_row_size) +ground_row_many)) middle))
+	(setq i (look-round first parts_at (+ base +near_row_about) (elem-get grounds (* thing +ground_row_size)) (elem-get grounds (+ (* thing +ground_row_size) +ground_row_many)) middle))
 	(for (k 0 +jointed_parts_most)
-		(when (>= k parts) (break))
+		(when (>= k own) (break))
 		(elem-set state (+ first (* k +state_row_size) +state_row_press) 0.0))
 	(for (s 0 +jointed_steps_most)
 		(when (>= s steps) (break))
-		(if (= (logand s look_mask) 0) (setq i (look-close first base room middle)))
+		(if (= (logand s look_mask) 0) (setq i (look-close first parts_at base room middle)))
 		(defq bank (elem-get near base) many (elem-get near (+ base +near_row_many bank)) from (+ room (* bank +meets_bank)))
 		(for (k 0 +jointed_parts_most)
-			(when (>= k parts) (break))
-			(defq p (+ first (* k +state_row_size)) light (elem-get design (* k +part_row_size)))
+			(when (>= k own) (break))
+			(defq p (+ first (* k +state_row_size)) light (elem-get design (+ parts_at (* k +part_row_size))))
 			(setq i (set3 p (part-at p)))
 			(setq i (set4 (+ p +state_row_was) (at4 (+ p +state_row_turn))))
-			(defq vel (if (> light 0.0) (+ (at3 (+ p +state_row_vel)) (* pull h)) (vec3 0.0)))
+			;one of no lightness falls for nothing, and goes on as it was going
+			(defq vel (at3 (+ p +state_row_vel)))
+			(if (> light 0.0) (setq vel (+ vel (* pull h))))
 			(setq i (set3 (+ p +state_row_on) (* vel h)))
-			(if (> light 0.0) (setq i (part-spun p (* (at3 (+ p +state_row_spin)) h)))))
+			(setq i (part-spun p (* (at3 (+ p +state_row_spin)) h))))
 		(for (k 0 +jointed_joints_most)
-			(when (>= k joints) (break))
-			(setq i (joint-hold first (+ joint_first (* k +joint_row_size)) (+ aim_first (* k +aim_row_size)))))
+			(when (>= k hold) (break))
+			(setq i (joint-hold first parts_at (+ joint_first (* k +joint_row_size)) (+ aim_first (* k +aim_row_size)))))
 		(for (k 0 +jointed_meets_most)
 			(when (>= k many) (break))
-			(setq i (meet-hold first (+ from (* k +meet_row_size)) middle)))
+			(setq i (meet-hold first parts_at (+ from (* k +meet_row_size)) middle)))
 		(for (k 0 +jointed_parts_most)
-			(when (>= k parts) (break))
+			(when (>= k own) (break))
 			(setq i (part-rates (+ first (* k +state_row_size)))))
 		(for (k 0 +jointed_meets_most)
 			(when (>= k many) (break))
-			(setq i (meet-rest first (+ from (* k +meet_row_size)))))
+			(setq i (meet-rest first parts_at (+ from (* k +meet_row_size)))))
 		(for (k 0 +jointed_joints_most)
-			(when (>= k joints) (break))
-			(setq i (joint-slow first (+ joint_first (* k +joint_row_size)) (+ aim_first (* k +aim_row_size)))))))
+			(when (>= k hold) (break))
+			(setq i (joint-slow first parts_at (+ joint_first (* k +joint_row_size)) (+ aim_first (* k +aim_row_size)))))))

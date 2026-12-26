@@ -8,9 +8,9 @@
 ;the most parts, joints, shapes and pairs of shapes a thing may have, solids a
 ;Jointed and a crowd may have, and small steps in a step; the most a thing
 ;meets at once; and the most solids near a thing, and near a part
-(defq +jointed_parts_most 32 +jointed_joints_most 32 +jointed_shapes_most 64 +jointed_pairs_most 512
+(defq +jointed_parts_most 48 +jointed_joints_most 48 +jointed_shapes_most 96 +jointed_pairs_most 1024
 	+jointed_solids_most 8192 +crowd_solids_most 32768 +jointed_steps_most 256
-	+jointed_meets_most 64 +jointed_about_most 64 +jointed_beside_most 8)
+	+jointed_meets_most 96 +jointed_about_most 64 +jointed_beside_most 8)
 
 ;state, a part as it is: where it was as the small step began, how far on it
 ;is, its turn, w x y z, its velocity and spin, the turn it had, and how hard it
@@ -27,8 +27,12 @@
 (enums +middle_row 0
 	(erange at 3))
 
-;design, how a thing is made, all its parts, then its joints, the shapes of its
-;parts and the pairs of parts that may meet. A part: how easily it is moved, 0
+;design, how a thing is made: how many parts, joints, shapes of its parts and
+;pairs of parts that may meet it has, then all of those. Things not made alike
+;each have a design of their own in it, their +ground_row says where
+(enums +made_row 0
+	(enum parts joints shapes pairs))
+;a part: how easily it is moved, 0
 ;never, and turned about each way of its own, its first shape and how many, and
 ;how far from its middle they reach
 (enums +part_row 0
@@ -58,7 +62,8 @@
 	(enum a b))
 
 ;aims, what the motor of a joint is told: its angle, or the two a ball joint
-;leans by, how hard it may turn, 0 limp, how stiff it is and how slowed
+;leans by, how hard it may turn, 0 limp, how stiff it is and how slowed. With no
+;stiffness it is a wheel's: a is how fast it is to turn, radians a second
 (enums +aim_row 0
 	(enum a b most stiff damp))
 ;solids, what there is to stand on: a box, its middle, half its sizes and its
@@ -69,9 +74,9 @@
 	(erange turn 4)
 	(erange low 3)
 	(erange high 3))
-;grounds, which of the solids a thing is among
+;grounds, which of the solids a thing is among, and where in design its own is
 (enums +ground_row 0
-	(enum first many))
+	(enum first many design))
 
 ;a box that is looked at for what it meets
 (enums +box_row 0

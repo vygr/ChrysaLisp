@@ -143,6 +143,25 @@
 (assert-true "on runners of rubber it stays on a slope" (< (jt-slid 0.9) (const (n2d 0.02))))
 (assert-true "and of steel it goes down it" (> (jt-slid 0.1) +double_1))
 
+;a part that nothing moves goes as it is sent, and what it meets gives way to it
+(defq jt_world (. (Jointed) :solids jt_ground) jt_lift (. jt_world :part (jt_at 0 0.5 0) (jt_at 0.5 0.1 0.5) +double_0) jt_load (. jt_world :part (jt_at 0 0.8 0) (jt_at 0.2 0.2 0.2) +double_2)
+	jt_still (. jt_world :part (jt_at 5 -0.5 0) (jt_at 0.5 0.1 0.5) +double_0))
+(. jt_world :send jt_lift (jt_at 0 0.5 0) (quat-unity) (jt_at 0 0.5 0) (jt_at 0 0 0))
+(jt-run jt_world 1)
+(assert-true "a lift goes up as it was sent, its load no weight to it" (< (vec-dist (. jt_world :place jt_lift) (jt_at 0 1 0)) (const (n2d 0.002))))
+(assert-true "and its load goes with it" (< (vec-dist (. jt_world :place jt_load) (jt_at 0 1.3 0)) +double_1/20))
+(assert-list-eq "one that was not sent, in the ground, is where it was to the bit" '(:t :t) (list (every (const eql) (. jt_world :place jt_still) (jt_at 5 -0.5 0)) (= (. jt_world :press jt_still) +double_0)))
+
+;a wheel turns as fast as it is told, whatever its angle, and what it is on goes
+(defq jt_world (. (Jointed) :solids jt_ground) jt_cart (. jt_world :part (jt_at 0 0.3 0) (jt_at 0.2 0.05 0.4) +double_8)
+	jt_wheels (map (lambda ((x z))
+			(defq wheel (. jt_world :part (jt_at x 0.15 z) (jt_at 0.03 0.1 0.1) +double_1))
+			(. jt_world :shapes wheel (map (# (list (jt_at 0 0 0) (jt_at 0.03 0.106 0.106) (quat-axis-angle (jt_at 1 0 0) (n2d %0)) +double_1)) '(0.0 0.5236 1.0472)))
+			(. jt_world :hinge jt_cart wheel (jt_at x 0.15 z) (jt_at 1 0 0))) '((-0.3 -0.3) (0.3 -0.3) (-0.3 0.3) (0.3 0.3))))
+(each (# (. jt_world :roll %0 +double_10 +double_10)) jt_wheels)
+(jt-run jt_world 3)
+(assert-true "a cart goes as its wheels turn" (< (const (n2d 1.3)) (third (. jt_world :vel jt_cart)) (const (n2d 1.7))))
+
 ;its native code is made here for each CPU this machine has the translator to,
 ;and no piece of it is more than a function may be: an x86_64's is half as big again as an
 ;ARM64's, and one too big there runs well here

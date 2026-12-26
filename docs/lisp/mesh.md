@@ -120,6 +120,32 @@ face is ever turned in by hand.
 A solid is of the samples it is swept along, so what is built along a
 line in pieces is built once, by the piece that holds its samples.
 
+## Tracks
+
+`lib/mesh/track.inc` is the way of a track round its wheels, a tank's, a tracked
+robot's, a conveyor's, and where its links are along it.
+
+```vdu
+(defq way (track-path (list (list z y) ...) out))
+(each (lambda ((z y az ay)) ...) (track-links way 26 gone))
+```
+
+* It is in one plane, `z` along and `y` up, all doubles. The wheels may be in any
+  order and may move: a way is made again as they do. `out` is how far the middle
+  of the track is from theirs. A wheel that is inside of the others is not touched.
+
+* The way goes over the top toward more `z` and back along the bottom. So of a
+  machine that goes toward more `z`, `gone` is how far its wheels have rolled, and
+  the links on the ground lie still. Each side of it has its own.
+
+* A link is where its middle is and the way it goes, `az` along and `ay` up. Out
+  from the wheels is `(neg ay)` along and `az` up.
+
+* `(track-at way s)` is the one place `s` along it.
+
+Armour's tanks have their links made into a mesh at some phases, and Robots'
+tracker has each link an instance, as its wheels ride up and down.
+
 ## Land
 
 Land is one height for each place of a grid, fitted to bounds, made a mesh

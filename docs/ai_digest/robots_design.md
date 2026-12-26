@@ -58,6 +58,15 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 
 * **Pits and hills.** The ground is not only even.
 
+* **A squad is a crew.** Not so many of one robot, but a kind each, of their own
+  plans: the worker, the stilts, the crab, the bruiser, the roller and the
+  tracker. They learn together, in mixed squads, each kind a network of its own.
+  Made, `apps/demos/robots/crew.inc`. Armour's tanks and its little mech may
+  join them; a two legged one needs hips that go sideways first.
+
+* **They sense each other as a flock does**, where their mates are and how they
+  go, and learn what to make of it.
+
 * **Emplacements on the courses:** traps, lasers, mines, turrets.
 
 * **Good things on the courses too:** power ups, recharge stations, oil
@@ -89,7 +98,7 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 
   * Working droids: worn paint over metal, panels, a dome or a drum, one big
     eye, dents, and a job that can be read off the shape. The first of them is
-    made, `apps/demos/robots/droid.inc`, and is how good a part is to look.
+    made, `apps/demos/robots/looks.inc`, and is how good a part is to look.
 
   * Chrome soldiers: smooth plate in long curves, a visor with a light that
     sweeps, nothing showing between the plates but black.
@@ -119,8 +128,8 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 | Sensors | camera, distance beam, touch, balance, microphone |
 | Trim | aerials, pistons, cables, lamps, rust, stripes, numbers |
 
-* **Tracks are Armour's**, its links run round the wheels, moved to the library
-  for both. A tracked body is good on slopes, rubble and oil, and poor at gaps
+* **Tracks are Armour's**, its links run round the wheels, in the library for
+  both, `lib/mesh/track.inc`. A tracked body is good on slopes, rubble and oil, and poor at gaps
   and steps, so it is another way to run a course and not a better one.
 
 * **A body is right before anything is learnt on it**: its joints, how its
@@ -129,8 +138,8 @@ Build, train, look at the ground, pick a team and supplies, help from above.
   part is of, a drum, a jaw, a sole, each with its own grip, rubber that holds
   and bare steel that slides. By that a robot meets the course and its own parts,
   and what is not near costs nothing. One that stands on a slope does not creep.
-  Two robots of one world meet; a crowd of them, each a run of its own, is to be
-  given the others as solids that move.
+  Two robots of one world meet; of a squad, each a run of its own, each is given
+  the nearest of the others as parts that move.
 
 * **It feels its feet.** Every part is rigid, so how hard each is pressed is a
   number the physics has, `(. jointed :press part)`, and is a sense of the robot's:

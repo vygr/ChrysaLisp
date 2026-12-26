@@ -1,28 +1,32 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; the school of Robots: thousands of ./plain.inc's robot at once on the GPU,
-; each on a course of its own of many, that learn to go over them by what
-; they earn, lib/nn/rl_gpu.inc. What each senses is ./robot_sense.shader's,
-; what its motors do ./robot_drive.shader's, its body lib/physics/jointed.inc's.
+; the school of Robots: thousands of the crew, ./crew.inc, at once on the
+; GPU, in squads, one of each kind in each, on courses of their own, that
+; learn to go over them by what they earn, lib/nn/rl_gpu.inc, each kind a
+; network of its own. What each senses is ./robot_sense.shader's, what its
+; motors do ./robot_drive.shader's, who it meets ./robot_squad.shader's, its
+; body lib/physics/jointed.inc's.
 ;
 ; It begins with a trot, and what it learns is what to add to that. It earns a
-; metre for a metre, a treat for each piece it clears, and loses by a fall.
-; Its courses are its own: as (course-plan) lays them, but
+; metre for a metre, more of it in company, a treat for each piece it clears,
+; and loses by a fall. Its courses are its own: as (course-plan) lays them, but
 ; with every kind there is on them, from next to nothing up to as hard as they
 ; come, for no one learns to leap from a gap too wide to. It starts on any
-; piece of them, so the hardest are as often met as the first.
+; piece of them, or where a mate is, so the hardest are as often met as the
+; first.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/physics/jointed_gpu.inc")
 (import "lib/nn/rl_gpu.inc")
 (import "./mind.inc")
 
-;a school: its learner, its crowd, the two kernels and their programs, its
-;buffers, a +school_buf each, how many are in it, how many pieces there are
-;up to the end of each level, what kind each is, and the piece each starts from
+;a school: the learner of each of its crew, its crowd, the three kernels and
+;their programs, its buffers, a +school_buf each, which kinds its crew is of,
+;the order they are in in each squad, how many squads, how many pieces there are
+;up to the end of each level, and what kind each is
 (enums +school 0
-	(enum learner crowd sense drive sense_by drive_by bufs many levels kinds))
+	(enum learners crowd sense drive meet sense_by drive_by meet_by bufs crew squads levels pieces))
 (enums +school_buf 0
-	(enum pieces stand minds))
+	(enum pieces plans minds kinds designs))
 ;what is said of a kind of piece by an exam: how many cleared it, fell and were
 ;stuck, each where its +exam is, and the mean seconds it took
 (enums +marks 0
@@ -39,10 +43,11 @@
 ;easier the first than a course's own easiest; how much of what it is made as a
 ;new network's last layer is, so its first acts are next to nothing; how many
 ;batches a run is learnt in, and how many times over; and what an act a step
-;later counts for, and how much it is to go on trying things
+;later counts for, how much it is to go on trying things, and
+;the log of how far off its likeliest a new network's acts are
 (defq +school_halves 2 +school_half (/ +robot_dt (n2d +school_halves)) +school_steps 16
 	+school_tiers 8 +school_hard (n2d 1.25) +school_easy +double_1/4 +school_timid (n2f 0.02)
-	+school_batches 6 +school_passes 4 +school_gamma (n2d 0.985) +school_entropy (n2d 0.002))
+	+school_batches 6 +school_passes 4 +school_gamma (n2d 0.985) +school_entropy (n2d 0.002) +school_spread (n2d -1.7))
 
 (defun school-plan (name level)
 	; (school-plan name level) -> (piece ...)
@@ -61,15 +66,40 @@
 	(defq fs (nums-convert vals (floats)) b (gpu-buffer (* +int_size (length fs))))
 	(gpu-write b 0 fs)
 	b)
+
+(defun ints-put (vals)
+	; (ints-put vals) -> buffer
+	(defq b (gpu-buffer (* +int_size (length vals))))
+	(gpu-write b 0 (apply (const cat) (map (# (char %0 +int_size)) vals)))
+	b)
+
+(defun school-net (model)
+	; (school-net model) -> params
+	;a new one, its last layer's so small that its acts are nothing much
+	(defq params (nn-init model))
+	(bind '(& ins outs & & at &ignore) (last (nn-layers model)))
+	(for at (+ at (* ins outs)) (elem-set params (!) (* (elem-get params (!)) +school_timid)))
+	params)
+
+(defun school-learner (squads net)
+	; (school-learner squads net) -> rlg
+	;of so many robots, of a (params spreads), or new
+	(bind '(params spreads) (ifn net '(:nil :nil)))
+	(defq model (robot-model))
+	(rl-gpu model (ifn params (school-net model)) squads +school_run (/ (* squads +school_run) +school_batches)
+		(ifn spreads (fill (cap +act_size (doubles)) +act_size +school_spread))))
 ;module
 
-(defun school-make (many names &optional params spreads)
-	; (school-make many names [params spreads]) -> :nil | school
-	;so many robots, on the courses of so many names, one of each level each,
-	;the easier first; its network's numbers, and the logs of its spreads, new
-	;ones if not said, whose acts are at first of nothing. :nil with no GPU
+(defun school-make (crew squads names &optional nets)
+	; (school-make crew squads names [nets]) -> :nil | school
+	;so many squads, one in each of every kind that crew, a list, has, on the
+	;courses of so many names, one of each level each, the easier first; nets a
+	;(params spreads) for each of the crew, the numbers of its network and the
+	;logs of its spreads, or :nil for a new one, whose acts are at first of
+	;nothing. :nil with no GPU
 	(when (> (gpu-format) 0)
-		(defq solids (list) rows (doubles) levels (nums) kinds (nums) model (robot-model))
+		(defq solids (list) rows (doubles) levels (nums) kinds (nums) many (* squads (length crew)))
+		(if (> (length crew) +squad_most) (throw "A squad of more than there may be !" crew))
 		(times +school_tiers
 			(defq level (!))
 			(times names
@@ -78,85 +108,124 @@
 				(each (# (push kinds (first %0))) plan)
 				(setq rows (cat rows more) solids (cat solids own)))
 			(push levels (length kinds)))
-		(unless params
-			(setq params (nn-init model))
-			;its last layer's so small that its acts are nothing much
-			(bind '(& ins outs & & at &ignore) (last (nn-layers model)))
-			(for at (+ at (* ins outs)) (elem-set params (!) (* (elem-get params (!)) +school_timid))))
-		(defq world (Jointed) robot (plain-make world (doubles +double_0 +double_0 +double_0) (quat-unity))
-			sense (shader-load "apps/demos/robots/robot_sense.shader") drive (shader-load "apps/demos/robots/robot_drive.shader"))
-		(list (rl-gpu model params many +school_run (/ (* many +school_run) +school_batches) (ifn spreads (fill (cap +act_size (doubles)) +act_size +double_-1)))
-			(crowd-make world many solids +school_half +school_steps)
-			(shader-gpu-kernel sense) (shader-gpu-kernel drive) sense drive
-			(list (floats-put rows) (floats-put (apply (const cat) (get :places world))) (floats-put (fill (cap (* many +keep_size) (floats)) (* many +keep_size) +float_0)))
-			many levels kinds)))
+		;each of the crew with each of it for a mate
+		(defq worlds (list) meet (shader-load "apps/demos/robots/robot_squad.shader") sense (shader-load "apps/demos/robots/robot_sense.shader") drive (shader-load "apps/demos/robots/robot_drive.shader"))
+		(each (lambda (kind)
+				(each (lambda (mate)
+						(defq world (Jointed))
+						(robot-make world kind (doubles +double_0 +double_0 +double_0) (quat-unity))
+						(robot-mate world)
+						(push worlds (mate-as world mate))) crew)) crew)
+		(defq crowd (crowd-make worlds many solids +school_half +school_steps))
+		(list (map (# (school-learner squads %0)) (ifn nets (map (const (lambda (&ignore) :nil)) crew)))
+			crowd (shader-gpu-kernel sense) (shader-gpu-kernel drive) (shader-gpu-kernel meet) sense drive meet
+			(list (floats-put rows) (floats-put (apply (const cat) (map (const crew-plan) crew))) (floats-put (fill (cap (* many +keep_size) (floats)) (* many +keep_size) +float_0))
+				(ints-put (map! (# (% (!) (length crew))) '() 0 many)) (ints-put (elem-get crowd +crowd_kinds)))
+			crew squads levels kinds)))
+
+(defun school-many (school)
+	; (school-many school) -> count
+	;how many robots there are in it
+	(* (elem-get school +school_squads) (length (elem-get school +school_crew))))
+
+(defun school-meet (school seed &optional exam)
+	; (school-meet school seed [exam]) -> ticket
+	;each given the nearest of its mates, none of them in an exam
+	(defq program (elem-get school +school_meet_by) crowd (elem-get (elem-get school +school_crowd) +crowd_bufs) crew (length (elem-get school +school_crew)))
+	(enum-bind +school_buf (elem-get school +school_bufs) pieces plans minds kinds designs)
+	(shader-gpu-dispatch program (elem-get school +school_meet) (shader-pack program (list (list 'squad (if exam 1 crew)) (list 'kinds_many crew) (list 'seed seed))) 0 (school-many school)
+		(list (elem-get crowd +crowd_buf_state) (elem-get crowd +crowd_buf_middles) pieces minds kinds designs (elem-get crowd +crowd_buf_grounds))))
 
 (defun school-sense (school how step seed from to &optional exam)
-	; (school-sense school how step seed from to [exam]) -> ticket
+	; (school-sense school how step seed from to [exam]) -> (ticket ...)
 	;what each senses at a step of a run, a +how, those put on their feet on a
 	;piece from from up to to
-	(enum-bind +school school learner crowd sense drive sense_by drive_by bufs many)
+	(enum-bind +school school learners crowd sense drive meet sense_by drive_by meet_by bufs crew squads)
 	(bind '(state middles near & & & solids grounds) (elem-get crowd +crowd_bufs))
+	(enum-bind +school_buf bufs pieces plans minds)
 	(defq was (if (= how +how_pay) (dec step) step))
-	(shader-gpu-dispatch sense_by sense (shader-pack sense_by (list (list 'told_from (rl-gpu-done learner was)) (list 'told_row (rl-gpu-row learner)) (list 'obs_from (rl-gpu-seen learner step))
-				(list 'paid_from (rl-gpu-paid learner was)) (list 'how how) (list 'exam (if exam 1 0)) (list 'seed seed) (list 'piece_from from) (list 'piece_to to) (list 'dt +robot_dt))) 0 many
-		(list state middles near grounds solids (elem-get bufs +school_buf_pieces) (elem-get bufs +school_buf_stand) (elem-get bufs +school_buf_minds)
-			(rl-gpu-buf learner +rl_buf_told) (rl-gpu-buf learner +rl_buf_obs) (rl-gpu-buf learner +rl_buf_earned))))
+	(map (lambda (learner)
+			(shader-gpu-dispatch sense_by sense (shader-pack sense_by (list (list 'kind (!)) (list 'thing_from (!)) (list 'thing_step (length crew))
+					(list 'told_from (rl-gpu-done learner was)) (list 'told_row (rl-gpu-row learner)) (list 'obs_from (rl-gpu-seen learner step))
+					(list 'paid_from (rl-gpu-paid learner was)) (list 'how how) (list 'exam (if exam 1 0)) (list 'seed seed) (list 'piece_from from) (list 'piece_to to) (list 'dt +robot_dt))) 0 squads
+				(list state middles near grounds solids pieces plans minds (rl-gpu-buf learner +rl_buf_told) (rl-gpu-buf learner +rl_buf_obs) (rl-gpu-buf learner +rl_buf_earned))))
+		learners))
 
 (defun school-act (school step seed from to &optional best exam)
 	; (school-act school step seed from to [best exam])
 	;an act of each, and what it earned by it and senses then
-	(enum-bind +school school learner crowd sense drive sense_by drive_by bufs many)
-	(defq tickets (rl-gpu-act learner step seed best) block (shader-pack drive_by (list (list 'told_from (rl-gpu-done learner step)) (list 'told_row (rl-gpu-row learner)) (list 'dt +school_half))))
+	(enum-bind +school school learners crowd sense drive meet sense_by drive_by meet_by bufs crew squads)
+	(enum-bind +school_buf bufs pieces plans minds)
+	(defq tickets (apply (const cat) (map (# (rl-gpu-act %0 step (+ (* seed (length crew)) (!)) best)) learners)) aims (elem-get (elem-get crowd +crowd_bufs) +crowd_buf_aims)
+		blocks (map (lambda (learner)
+			(shader-pack drive_by (list (list 'kind (!)) (list 'thing_from (!)) (list 'thing_step (length crew)) (list 'told_from (rl-gpu-done learner step)) (list 'told_row (rl-gpu-row learner)) (list 'dt +school_half)))) learners))
 	(times +school_halves
-		(push tickets (shader-gpu-dispatch drive_by drive block 0 many (list (rl-gpu-buf learner +rl_buf_told) (elem-get bufs +school_buf_minds) (elem-get (elem-get crowd +crowd_bufs) +crowd_buf_aims))))
+		(each (lambda (learner block)
+				(push tickets (shader-gpu-dispatch drive_by drive block 0 squads (list (rl-gpu-buf learner +rl_buf_told) minds aims plans)))) learners blocks)
+		(push tickets (school-meet school seed exam))
 		(push tickets (crowd-step crowd)))
-	(push tickets (school-sense school +how_pay (inc step) seed from to exam))
-	(rl-gpu-wait tickets))
+	(push tickets (school-meet school seed exam))
+	(rl-gpu-wait (cat tickets (school-sense school +how_pay (inc step) seed from to exam))))
 
 (defun school-minds (school)
-	; (school-minds school) -> (doubles ...)
-	;what each keeps, a +keep
-	(defq n (* (elem-get school +school_many) +keep_size))
-	(partition (nums-convert (gpu-read (elem-get (elem-get school +school_bufs) +school_buf_minds) 0 (fill (cap n (floats)) n +float_0)) (doubles)) +keep_size))
+	; (school-minds school) -> ((doubles ...) ...)
+	;what each keeps, a +keep, those of each of the crew
+	(defq n (* (school-many school) +keep_size) crew (length (elem-get school +school_crew))
+		all (partition (nums-convert (gpu-read (elem-get (elem-get school +school_bufs) +school_buf_minds) 0 (fill (cap n (floats)) n +float_0)) (doubles)) +keep_size) out (lists crew))
+	(each (# (push (elem-get out (% (!) crew)) %0)) all)
+	out)
 
-(defun school-turn (school turn rate to)
-	; (school-turn school turn rate to) -> (loss moved earned value)
-	;a run of them all on the pieces up to to, and what is learnt from it; the
-	;first starts them
-	(defq learner (first school) seed (* turn (inc +school_run)))
-	(rl-gpu-wait (list (school-sense school (if (= turn 0) +how_start +how_look) 0 seed 0 to)))
+(defun school-turn (school turn rates to)
+	; (school-turn school turn rates to) -> ((loss moved earned value) ...)
+	;a run of them all on the pieces up to to, and what each of the crew learns
+	;from it, at a rate of its own; the first starts them
+	(defq seed (* turn (inc +school_run)))
+	(rl-gpu-wait (school-sense school (if (= turn 0) +how_start +how_look) 0 seed 0 to))
 	(times +school_run (school-act school (!) (+ seed (!) 1) 0 to))
-	(rl-gpu-learn learner turn rate +school_passes +school_gamma :nil +school_entropy))
+	(map (lambda (learner rate) (rl-gpu-learn learner (+ turn (!)) rate +school_passes +school_gamma :nil +school_entropy)) (elem-get school +school_learners) rates))
 
 (defun school-exam (school from to seconds)
-	; (school-exam school from to seconds) -> (marks ...)
-	;each piece from from up to to tried by as many of them as there are to
-	;each, by the likeliest acts, no chance in it, for so long: a +marks of
-	;each kind
-	(enum-bind +school school learner crowd sense drive sense_by drive_by bufs many levels kinds)
-	(defq out (map! (# (list (!) 0 0 0 +double_0)) '() 0 +kind_size))
-	(rl-gpu-wait (list (school-sense school +how_start 0 0 from to :t)))
+	; (school-exam school from to seconds) -> ((marks ...) ...)
+	;each piece from from up to to tried by as many of each of the crew as there
+	;are to each, alone, by the likeliest acts, no chance in it, for so long: of
+	;each of the crew a +marks of each kind of piece
+	(defq pieces (elem-get school +school_pieces))
+	(rl-gpu-wait (school-sense school +how_start 0 0 from to :t))
 	(times (n2i (/ (n2d seconds) +robot_dt))
-		(if (= (% (!) +school_run) 0) (rl-gpu-wait (list (school-sense school +how_look 0 0 from to :t))))
+		(if (= (% (!) +school_run) 0) (rl-gpu-wait (school-sense school +how_look 0 0 from to :t)))
 		(school-act school (% (!) +school_run) (!) from to :t :t))
-	(each (lambda (mind)
-			(defq piece (+ from (% (!) (- to from))) row (elem-get out (elem-get kinds piece)) went (n2i (elem-get mind +keep_exam)))
-			(when (/= went +exam_none)
-				(elem-set row went (inc (elem-get row went)))
-				(if (= went +exam_cleared) (elem-set row +marks_took (+ (elem-get row +marks_took) (elem-get mind +keep_took))))))
-		(school-minds school))
-	(each (# (elem-set %0 +marks_took (/ (elem-get %0 +marks_took) (n2d (max 1 (elem-get %0 +marks_cleared)))))) out)
-	out)
+	(map (lambda (minds)
+			(defq out (map! (# (list (!) 0 0 0 +double_0)) '() 0 +kind_size))
+			(each (lambda (mind)
+					(defq piece (+ from (% (!) (- to from))) row (elem-get out (elem-get pieces piece)) went (n2i (elem-get mind +keep_exam)))
+					(when (/= went +exam_none)
+						(elem-set row went (inc (elem-get row went)))
+						(if (= went +exam_cleared) (elem-set row +marks_took (+ (elem-get row +marks_took) (elem-get mind +keep_took))))))
+				minds)
+			(each (# (elem-set %0 +marks_took (/ (elem-get %0 +marks_took) (n2d (max 1 (elem-get %0 +marks_cleared)))))) out)
+			out) (school-minds school)))
+
+(defun school-nets (school)
+	; (school-nets school) -> ((params spreads) ...)
+	;the network of each of the crew as it is
+	(map (const rl-gpu-read) (elem-get school +school_learners)))
+
+(defun school-again (school who net)
+	; (school-again school who net) -> school
+	;the learner of one of the crew, by its place in it, begun again from a
+	;(params spreads), one that has come apart say
+	(defq learners (elem-get school +school_learners))
+	(rl-gpu-free (elem-get learners who))
+	(elem-set learners who (school-learner (elem-get school +school_squads) net))
+	school)
 
 (defun school-free (school)
 	; (school-free school) -> :nil
-	(rl-gpu-free (elem-get school +school_learner))
+	(each (const rl-gpu-free) (elem-get school +school_learners))
 	(crowd-free (elem-get school +school_crowd))
-	(gpu-kernel-free (elem-get school +school_sense))
-	(gpu-kernel-free (elem-get school +school_drive))
+	(each (# (gpu-kernel-free (elem-get school %0))) (list +school_sense +school_drive +school_meet))
 	(each (const gpu-buffer-free) (elem-get school +school_bufs)))
 
 ;module
-(export-symbols '(school-make school-sense school-act school-minds school-turn school-exam school-free))
+(export-symbols '(school-make school-many school-sense school-act school-minds school-turn school-exam school-nets school-again school-free))
 (env-pop)

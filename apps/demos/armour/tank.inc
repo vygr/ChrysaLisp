@@ -11,6 +11,7 @@
 ; it, (tank-mark).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/mesh/track.inc")
 (import "./mech.inc")
 
 ;what (tank-make) gives after a mech's own, mech.inc: how long a link is
@@ -28,37 +29,9 @@
 	+tank_across 2.15 +tank_along 1.95 +tank_marks 4.1)
 
 (defun tank-track ()
-	; (tank-track) -> (long run)
-	;the way of a track round its wheels, clockwise seen from its right, and
-	;how long it is: (run s) -> (z y az ay) where a link s along it is and
-	;the way it goes
-	(defq ws (map (lambda ((z y)) (list (n2d z) (n2d y))) +tank_wheels) r (n2d (+ +tank_wheel 0.06)) parts (list) all +double_0)
-	(each (lambda ((z0 y0))
-			(bind '(z1 y1) (elem-get ws (% (inc (!)) (length ws))))
-			(bind '(z2 y2) (elem-get ws (% (+ (!) 2) (length ws))))
-			(defq dz (- z1 z0) dy (- y1 y0) far (sqrt (+ (* dz dz) (* dy dy))) az (/ dz far) ay (/ dy far)
-				ez (- z2 z1) ey (- y2 y1) e (sqrt (+ (* ez ez) (* ey ey)))
-				;how far it turns round the next wheel
-				turn (acos (max +double_-1 (min +double_1 (/ (+ (* az ez) (* ay ey)) e)))))
-			;straight, then round the wheel it comes to
-			(push parts (list all far :nil z0 y0 az ay) (list (+ all far) (* turn r) :t z1 y1 az ay))
-			(setq all (+ all far (* turn r))))
-		ws)
-	(list all parts r))
-
-(defun tank-along (parts r s)
-	; (tank-along parts r s) -> (z y az ay)
-	;where s along a track is, and the way it goes there
-	(defq got (last parts))
-	(some (# (when (< s (+ (first %0) (second %0))) (setq got %0))) parts)
-	(bind '(from far round z y az ay) got)
-	(defq t (- s from))
-	;out from the wheels is to the left of the way, up as it goes back
-	;over the top
-	(when round
-		(defq a (/ t r) c (cos a) n (sin a))
-		(setq az (+ (* (defq was az) c) (* ay n)) ay (- (* ay c) (* was n)) t +double_0))
-	(list (+ z (* az t) (* (neg ay) r)) (+ y (* ay t) (* az r)) az ay))
+	; (tank-track) -> way
+	;the way of a track round a pod's wheels, lib/mesh/track.inc's
+	(track-path (map (lambda ((z y)) (list (n2d z) (n2d y))) +tank_wheels) (n2d (+ +tank_wheel 0.06))))
 
 (defun tank-mark (s from fn)
 	; (tank-mark s from fn)
@@ -77,11 +50,10 @@
 	;a pod's frame, and its wheels and track at a phase, its joint on the
 	;ground under its middle
 	(defq s (solid-make) track (tank-track))
-	(bind '(all parts r) track)
-	(defq links (n2i (+ (/ all (n2d +tank_link)) +double_1/2)) long (/ all (n2d links)) on (* long (/ (n2d phase) (n2d +tank_phases)))
+	(defq all (first track) links (n2i (+ (/ all (n2d +tank_link)) +double_1/2)) long (/ all (n2d links)) on (* long (/ (n2d phase) (n2d +tank_phases)))
 		metal (lambda (&ignore) +mech_metal) wide (const (n2d 0.95)))
 	(times links
-		(defq at (tank-along parts r (+ on (* long (n2d (!))))))
+		(defq at (track-at track (+ on (* long (n2d (!))))))
 		(bind '(z y az ay) at)
 		(defq h (* long (const (n2d 0.48))) from (length (solid-verts s)))
 		(member-box s (doubles +double_0 (- y (* ay h)) (- z (* az h))) (doubles +double_0 (+ y (* ay h)) (+ z (* az h)))
@@ -150,7 +122,7 @@
 		mesh (# (nums-convert (solid-verts %0) (floats))) a +tank_across l +tank_along
 		bones (bones-make (list (joint :hull :nil 0.0 0.0 0.0) (joint :turret :hull 0.0 2.3 0.5) (joint :gun :turret 0.0 0.55 -0.35)
 			(joint :pod_fl :hull (neg a) 0.0 (neg l)) (joint :pod_fr :hull a 0.0 (neg l)) (joint :pod_bl :hull (neg a) 0.0 l) (joint :pod_br :hull a 0.0 l))))
-	(bind '(all &ignore) (tank-track))
+	(defq all (first (tank-track)))
 	(list bones (list (list '(:hull) (mesh (tank-hull))) (list '(:turret) (mesh (tank-turret))) (list '(:gun) (mesh (tank-gun)))
 			(list '(:pod_fl :pod_fr :pod_bl :pod_br) (map! (lambda () (mesh (tank-pod (!)))) '() 0 +tank_phases)))
 		(/ all (floor (+ (/ all (const (n2d +tank_link))) +double_1/2)))

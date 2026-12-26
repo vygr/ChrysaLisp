@@ -129,12 +129,12 @@
 	;earth's if not said
 	(def this :pull (ifn pull (apply (const doubles) (map (const n2d) +earth_pull))) :grip +part_grip
 		:places (list) :turns (list) :vels (list) :spins (list) :lights (doubles) :inerts (list) :shapes (list) :presses (doubles)
-		:joints (list) :solids (floats) :stands (list) :design :nil :near :nil :meets :nil :counts :nil)
+		:joints (list) :solids (floats) :stands (list) :design :nil :near :nil :meets :nil)
 
 	(defmethod :part (place half mass &optional turn)
 		; (. jointed :part place half mass [turn]) -> id
-		;a box, half its sizes, of so many kilograms, 0 one that is never
-		;moved
+		;a box, half its sizes, of so many kilograms, 0 one that nothing
+		;moves: it stands, or goes as (:send) says, and what it meets gives way
 		(bind '(hx hy hz) half)
 		(defq third_of (/ mass +double_3) inert (# (if (> mass +double_0) (recip (* third_of (+ (* %0 %0) (* %1 %1)))) +double_0)))
 		(push (get :places this) (cat place))
@@ -186,6 +186,16 @@
 		(if most (elem-set joint +joint_most most))
 		(if (or stiff new?) (elem-set joint +joint_stiff (ifn stiff +motor_stiff)))
 		(if (or damp new? (not aim)) (elem-set joint +joint_damp (ifn damp (if aim +motor_damp +double_0))))
+		this)
+
+	(defmethod :roll (joint speed most)
+		; (. jointed :roll joint speed most) -> jointed
+		;the motor of a wheel, a hinge with no ends: to turn so fast, radians
+		;a second, turning no harder than most
+		(defq joint (elem-get (get :joints this) joint))
+		(elem-set joint +joint_aim speed)
+		(elem-set joint +joint_most most)
+		(elem-set joint +joint_stiff +double_0)
 		this)
 
 	(defmethod :angle (joint)
@@ -241,6 +251,17 @@
 		;how hard it was pressed on in the last step, newtons, by all it met
 		(elem-get (get :presses this) part))
 
+	(defmethod :send (part place turn vel spin)
+		; (. jointed :send part place turn vel spin) -> jointed
+		;a part put at a place, turned, going so fast and spinning so: one of
+		;0 kilograms goes on so whatever it meets, a lift, a hammer, or
+		;another's robot
+		(elem-set (get :places this) part (cat place))
+		(elem-set (get :turns this) part (cat turn))
+		(elem-set (get :vels this) part (cat vel))
+		(elem-set (get :spins this) part (cat spin))
+		this)
+
 	(defmethod :kick (part push &optional at)
 		; (. jointed :kick part push [at]) -> jointed
 		;a part hit, by so many newton seconds, at a place in the world, its
@@ -273,10 +294,9 @@
 				(defq a (!))
 				(for (inc a) many
 					(and (free? a (!)) (> (+ (elem-get lights a) (elem-get lights (!))) +double_0) (push pairs (doubles (n2d a) (n2d (!)))))))
-			(def this :counts (list (length flat) (length pairs))
-				:near (cat (apply (const cat) (map! (# (char 0 +int_size)) '() 0 +near_row_keys)) (str-alloc (* +int_size (- (+ +near_row_size (* many +beside_row_size)) +near_row_keys))))
+			(def this :near (cat (apply (const cat) (map! (# (char 0 +int_size)) '() 0 +near_row_keys)) (str-alloc (* +int_size (- (+ +near_row_size (* many +beside_row_size)) +near_row_keys))))
 				:meets (str-alloc (* +int_size +meets_row_size))
-				:design (setq design (floats-of (cat (map (lambda (light inert own from)
+				:design (setq design (floats-of (cat (list (doubles (n2d many) (n2d (length joints)) (n2d (length flat)) (n2d (length pairs)))) (map (lambda (light inert own from)
 						(cat (doubles light) inert (doubles (n2d from) (n2d (length own))
 							(reduce (lambda (far (at half &ignore)) (max far (+ (vec-length at) (vec-length half)))) own +double_0)))) lights inerts shapes firsts)
 					(map (lambda (joint)
@@ -304,15 +324,15 @@
 			(defq steps (max 1 (min +small_most (n2i (+ (* dt +small_steps) (const (n2d 0.99)))))))
 			(bind '(state middles) (. this :state))
 			(shader-vp-run program native (shader-vp-frame program native
-					(list (list 'parts many) (list 'joints (length joints)) (list 'shapes (first (get :counts this))) (list 'pairs (second (get :counts this))) (list 'steps steps)
+					(list (list 'parts many) (list 'joints (length joints)) (list 'steps steps)
 						(list 'h (/ dt (n2d steps))) (list 'pull pull)))
 				0 1 (list state middles (get :near this) (get :meets this) design (floats-of (map (const joint-aim) joints)) solids
-					(cat (char 0 +int_size) (char (/ (length solids) +solid_row_size) +int_size))))
+					(cat (char 0 +int_size) (char (/ (length solids) +solid_row_size) +int_size) (char 0 +int_size))))
 			(defq now (nums-convert state (doubles)) middle (nums-convert middles (doubles)))
 			;one that is never moved is where it was put, to the bit
 			(each (lambda (light)
 				(elem-set presses (!) (elem-get now (+ (* (!) +state_row_size) +state_row_press)))
-				(when (> light +double_0)
+				(when (or (> light +double_0) (some (# (/= %0 +double_0)) (elem-get vels (!))) (some (# (/= %0 +double_0)) (elem-get spins (!))))
 					(defq i (!) at (* i +state_row_size) some-of (# (slice now (+ at %0) (+ at %1))))
 					(elem-set places i (nums-add middle (nums-add (some-of +state_row_at +state_row_on) (some-of +state_row_on +state_row_turn))))
 					(elem-set turns i (some-of +state_row_turn +state_row_vel))

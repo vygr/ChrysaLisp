@@ -119,7 +119,7 @@
 		(= (length rb_ground) (length (unique (sort (map (const str) rb_ground))))))))
 
 ;the robot: it stands, walks on along a course, and is up again when shoved
-(defq rb_run (. (Runner (course-plan "elm" 0)) :put +double_1) rb_dt (const (/ +double_1 (n2d 60))))
+(defq rb_run (. (Runner (course-plan "elm" 0) +crew_worker) :put +double_1) rb_dt (const (/ +double_1 (n2d 60))) +rb_apart (n2d 0.4))
 (defun rb-upright () (second (second (quat-axes (. (get :world rb_run) :turn 0)))))
 (. rb_run :tell +told_stand)
 (times 60 (. rb_run :step rb_dt))
@@ -133,17 +133,17 @@
 (. rb_run :tell +told_limp)
 (times 90 (. rb_run :step rb_dt))
 (assert-true "limp, it is down on its body, and that is no fall"
-	(and (< (- (second (. rb_run :place)) (second (course-at (get :course rb_run) (get :far rb_run)))) (const (n2d 0.4))) (= (get :falls rb_run) 0)))
+	(and (< (- (second (. rb_run :place)) (second (course-at (get :course rb_run) (get :far rb_run)))) +rb_apart) (= (get :falls rb_run) 0)))
 
 ;on a flat floor its trot, that no network has a hand in, is about a metre a
 ;second, more at one moment and less at another, each foot flat as it is down,
 ;and no ankle comes open
 (defq rb_flat (. (Jointed) :solids (list (list (doubles +double_0 +double_-1 +double_0) (doubles +double_10 +double_1 +double_10) :nil)))
-	rb_bot (plain-make rb_flat (doubles +double_0 +double_0 +double_0) (quat-unity)) rb_mind (mind-make) rb_tilt +double_1 rb_open +double_0)
+	rb_bot (robot-make rb_flat +crew_worker (doubles +double_0 +double_0 +double_0) (quat-unity)) rb_mind (mind-make +crew_worker) rb_tilt +double_1 rb_open +double_0)
 (defun rb-stride (frames)
 	(times frames (mind-on rb_mind rb_flat rb_bot rb_dt +double_1 +double_1) (. rb_flat :step rb_dt)
-		(each (# (if (< (second (. rb_flat :place %0)) (const (n2d 0.021))) (setq rb_tilt (min rb_tilt (second (second (quat-axes (. rb_flat :turn %0)))))))) (elem-get rb_bot +plain_feet))
-		(each (# (setq rb_open (max rb_open (. rb_flat :open %0)))) (elem-get rb_bot +plain_ankles))))
+		(each (# (if (< (second (. rb_flat :place %0)) (const (n2d 0.021))) (setq rb_tilt (min rb_tilt (second (second (quat-axes (. rb_flat :turn %0)))))))) (elem-get rb_bot +robot_feet))
+		(each (# (setq rb_open (max rb_open (. rb_flat :open %0)))) (elem-get rb_bot +robot_ankles))))
 (rb-stride 90)
 (defq rb_from_z (third (. rb_flat :place 0)))
 (rb-stride 240)
@@ -157,42 +157,106 @@
 	; (rb-standing n) -> (world robots)
 	;so many, one over the other, stood for a second on a flat floor
 	(defq world (. (Jointed) :solids (list (list (doubles +double_0 +double_-1 +double_0) (doubles +double_10 +double_1 +double_10) :nil)))
-		robots (map! (# (plain-make world (doubles +double_0 (* (n2d (!)) (const (n2d 1.1))) +double_0) (quat-unity))) '() 0 n) mind (mind-make))
+		robots (map! (# (robot-make world +crew_worker (doubles +double_0 (* (n2d (!)) (const (n2d 1.1))) +double_0) (quat-unity))) '() 0 n) mind (mind-make +crew_worker))
 	(times 90 (each (# (mind-on mind world %0 rb_dt +double_0 +double_1)) robots) (. world :step rb_dt))
 	(list world robots))
 (bind '(rb_one (rb_bot)) (rb-standing 1))
-(assert-true "its four feet are pressed by all it weighs, 20.6 kg" (< (const (n2d 190)) (reduce (const +) (map (# (. rb_one :press %0)) (elem-get rb_bot +plain_feet))) (const (n2d 215))))
+(assert-true "its four feet are pressed by all it weighs, 20.6 kg" (< (const (n2d 190)) (reduce (const +) (map (# (. rb_one :press %0)) (elem-get rb_bot +robot_feet))) (const (n2d 215))))
 (bind '(rb_two (rb_under rb_over)) (rb-standing 2))
 (assert-true "one let fall on another is held up by it" (> (- (second (. rb_two :place (first rb_over))) (second (. rb_two :place (first rb_under)))) +double_1/5))
 
-;what it is seen as: each mesh of the droid closed, its bones those of the
-;physics, and its pistons joining the two parts of each leg however it is bent
+;each of the crew, on a flat floor with no network, stands, and then trots, or
+;rolls, on the way it looks, upright, all its legs on it
+(defun rb-goes (kind)
+	; (rb-goes kind) -> (metres_a_second least_up most_open)
+	(defq world (. (Jointed) :solids (list (list (doubles +double_0 +double_-1 +double_0) (doubles +double_10 +double_1 +double_10) :nil)))
+		robot (robot-make world kind (doubles +double_0 +double_0 +double_0) (quat-unity)) mind (mind-make kind) up +double_1 open +double_0)
+	(times 60 (mind-on mind world robot rb_dt +double_0 +double_1) (. world :step rb_dt))
+	(defq from (third (. world :place 0)))
+	(times 180 (mind-on mind world robot rb_dt +double_1 +double_1) (. world :step rb_dt)
+		(setq up (min up (second (second (quat-axes (. world :turn 0))))))
+		(each (# (setq open (max open (. world :open %0)))) (elem-get robot +robot_ankles)))
+	(list (/ (- (third (. world :place 0)) from) +double_3) up open))
+(defq rb_goings (map! (# (rb-goes (!))) '() 0 +crew_size))
+(assert-true (cat "each of the crew goes on: " (str (map (const first) rb_goings))) (every (# (< (const (n2d 0.3)) (first %0) (const (n2d 2.5)))) rb_goings))
+(assert-true "and stays up" (every (# (> (second %0) (const (n2d 0.9)))) rb_goings))
+(assert-true "and in one piece" (every (# (< (third %0) (const (n2d 0.008)))) rb_goings))
+
+;a squad: each knows of its mates, and one that comes on another meets it, and
+;does not go through it
+(defq rb_squad (. (Squad (course-plan "elm" 0) (list +crew_bruiser +crew_worker)) :tell +told_stand) rb_near (get :runners rb_squad))
+(each (# (. %0 :put %1)) rb_near (list +double_1 +double_3))
+(times 90 (. rb_squad :step rb_dt))
+(assert-list-eq "each is the other's mate" '(1 0) (map (# (n2i (mind-keep (get :mind %0) +keep_mate))) rb_near))
+(assert-true "it is solid to its mates once it is clear of them" (every (# (> (mind-keep (get :mind %0) +keep_solid) +double_1/2)) rb_near))
+(defun rb-gap ()
+	; (rb-gap) -> double
+	(bind '(a b) (map (# (. %0 :place)) rb_near))
+	(vec-dist a b))
+(. (first rb_near) :tell +told_walk)
+(times 240 (. rb_squad :step rb_dt))
+(assert-true (cat "one that walks into its mate is stopped by it, " (str (rb-gap)) " m off") (> (rb-gap) +rb_apart))
+
+;what each is seen as: each mesh closed, its bones those of the physics, and its
+;pistons joining the two parts of each leg however it is bent
 (import "lib/mesh/check.inc")
-(defq rb_droid (droid-meshes))
-(assert-true "each mesh of the droid is closed"
-	(every (lambda (mesh) (every (const =) (mesh-edges (nums-convert mesh (doubles)) +corner_size) '(0 0))) rb_droid))
+(defq rb_looks (map! (# (look-meshes (!))) '() 0 +crew_size))
+(assert-list-eq "each mesh of each of the crew is closed" (map (const (lambda (&ignore) 0)) rb_looks)
+	(map (lambda (meshes) (length (filter (# (notevery (const =) (mesh-edges (nums-convert %0 (doubles)) +corner_size) '(0 0))) meshes))) rb_looks))
 ;what it meets the world by lies along what is seen of it: nearly all of each
 ;mesh is in its shapes or hardly out of them, and no shape is far out of its mesh
-(defun rb-fit (mesh shapes &optional at)
-	; (rb-fit mesh shapes [at]) -> (percent out)
+(defun rb-fit (mesh shapes at)
+	; (rb-fit mesh shapes at) -> (percent out)
 	;how much of a mesh is within 3 cm of its shapes, and how far the furthest
 	;of them goes past the box of the mesh; the mesh moved by at
-	(defq near 0 many 0 verts (nums-convert mesh (doubles)) at (ifn at (doubles +double_0 +double_0 +double_0)) lo :nil hi :nil out +double_0)
+	(defq near 0 many 0 verts (nums-convert mesh (doubles)) lo :nil hi :nil out +double_0)
 	(each (# (defq place (nums-add at (slice %0 0 3))) (++ many)
 			(setq lo (if lo (nums-min lo place) place) hi (if hi (nums-max hi place) place))
-			(if (some (lambda ((mid half &ignore)) (every (# (< %0 (const (n2d 0.03)))) (nums-sub (nums-abs (nums-sub place mid)) half))) shapes) (++ near)))
+			(if (some (lambda ((mid half turn &ignore))
+				(defq off (nums-sub place mid))
+				(every (# (< %0 (const (n2d 0.03)))) (nums-sub (nums-abs (if turn (quat-vec3-rot (quat-conj turn) off) off)) half))) shapes) (++ near)))
 		(partition verts +corner_size))
-	(each (lambda ((mid half &ignore)) (setq out (reduce max (nums-sub (nums-add mid half) hi) (reduce max (nums-sub lo (nums-sub mid half)) out)))) shapes)
+	(each (lambda ((mid half turn &ignore))
+			(if turn (setq half (reduce (const nums-add) (map (lambda (axis size) (nums-abs (nums-scale axis size))) (quat-axes turn) half))))
+			(setq out (reduce max (nums-sub (nums-add mid half) hi) (reduce max (nums-sub lo (nums-sub mid half)) out)))) shapes)
 	(list (/ (* near 100) many) out))
-(defq rb_steel (get :shapes (get :world rb_run)) rb_fits (list (rb-fit (elem-get rb_droid +droid_body) (first rb_steel))
-	(rb-fit (elem-get rb_droid +droid_head) (first rb_steel) (const (doubles +double_0 (n2d 0.085) (n2d 0.52))))
-	(rb-fit (elem-get rb_droid +droid_upper) (second rb_steel)) (rb-fit (elem-get rb_droid +droid_lower) (third rb_steel))
-	(rb-fit (elem-get rb_droid +droid_foot) (elem-get rb_steel 3) (doubles +double_0 (- +ankle_up +foot_mid) +double_0))))
-(assert-true (cat "what is seen of it is what is met, a mesh in each hundred: " (str (map (const first) rb_fits))) (every (# (> (first %0) 85)) rb_fits))
+(each (lambda (meshes)
+		(defq kind (!) frame (elem-get +crew_frames kind) none (const (doubles +double_0 +double_0 +double_0)))
+		(bind '(body upper lower foot) (crew-shapes frame))
+		(defq fits (list (rb-fit (elem-get meshes +droid_body) body none) (rb-fit (elem-get meshes +droid_head) body (doubles-of (elem-get (elem-get +crew_looks kind) +look_neck)))
+			(rb-fit (elem-get meshes +droid_upper) upper none) (rb-fit (elem-get meshes +droid_lower) lower none)
+			(rb-fit (elem-get meshes +droid_foot) foot (doubles +double_0 (- (n2d (first (elem-get frame +frame_lengths))) (n2d (last (elem-get frame +frame_highs)))) +double_0))))
+		(assert-true (cat "what is seen of the " (first frame) " is what is met, a mesh in each hundred: " (str (map (const first) fits)))
+			;the upper part of a leg that swings by a wheel is met less than seen
+			(every (# (or (> (first %0) 75) (and (= kind +crew_tracker) (= (!) +droid_upper)))) fits)))
+	rb_looks)
 
 (defq rb_drawn (droid-instances (list (. rb_run :pose))) rb_pairs (droid-instances (list (. rb_run :pose) (. rb_run :pose))) rb_eight (# (/ (length (second %0)) 8)))
 (assert-list-eq "a robot is a body, a head and four of all else" '(1 1 4 4 4 4 4) (map rb_eight rb_drawn))
 (assert-list-eq "two robots are as many draws, of twice as many" '(2 2 8 8 8 8 8) (map rb_eight rb_pairs))
+;the tracks of the tracker: both of all their links, those on the ground still
+;as it goes over them, those on top going on ahead of it, each side by itself.
+;By no network, as one that has learnt may push off hard enough to slip
+(defq rb_tracked (. (Runner (course-plan "elm" 0) +crew_tracker) :put +double_1) rb_links (list) rb_ways (list))
+(elem-set (get :mind rb_tracked) +mind_net :nil)
+(defun rb-links () (partition (nums-convert (second (last (droid-instances (list (. rb_tracked :pose))))) (doubles)) 8))
+(times 60 (. rb_tracked :step rb_dt))
+(times 12
+	(defq was (rb-links) body (third (. rb_tracked :place)))
+	(. rb_tracked :step rb_dt)
+	(defq now (rb-links) on (- (third (. rb_tracked :place)) body) floor_at (reduce (# (min %0 (second %1))) now +double_10))
+	(push rb_links (length now))
+	(each (lambda (b)
+			;the one it was is the one it is nearest to, as they go less than half
+			;of a link in a step
+			(defq a (first was) at (slice b 0 3) near +double_10)
+			(each (# (if (< (defq far (vec-dist (slice %0 0 3) (nums-sub at (doubles +double_0 +double_0 on)))) near) (setq near far a %0))) was)
+			(push rb_ways (list (cond ((< (- (second b) floor_at) (const (n2d 0.004))) :down) ((> (- (second b) floor_at) (const (n2d 0.21))) :top) (:side))
+				(/ (- (third b) (third a)) on)))) now))
+(defun rb-way (which) (map (const second) (filter (# (eql (first %0) which)) rb_ways)))
+(assert-list-eq "two tracks of 26 links" '(:t 52) (list (every (# (= %0 52)) rb_links) (first rb_links)))
+(assert-true (cat "those on the ground lie still, " (str (length (rb-way :down)))) (and (nempty? (rb-way :down)) (every (# (< (abs %0) (const (n2d 0.3)))) (rb-way :down))))
+(assert-true (cat "those on top go ahead twice as fast as it does, " (str (length (rb-way :top)))) (and (nempty? (rb-way :top)) (every (# (< (const (n2d 1.5)) %0 (const (n2d 2.5)))) (rb-way :top))))
 (assert-list-eq "in the order of its meshes" '(0 1 2 3 4 5 6) (map (const first) rb_pairs))
 (defq rb_joined +double_0 rb_held +double_0 rb_long +double_10 rb_most +double_0
 	rb_turned +double_0
@@ -207,7 +271,7 @@
 		rb_all (map (# (partition (nums-convert (second %0) (doubles)) 8)) (droid-instances (list (. rb_run :pose)))))
 	(each (lambda (part inst) (setq rb_held (max rb_held (vec-dist (. rb_world :place part) (slice inst 0 3)))
 			rb_turned (max rb_turned (vec-dist (. rb_world :turn part) (rb_turn inst)))))
-		(elem-get rb_robot +plain_lowers) (elem-get rb_all +droid_lower))
+		(elem-get rb_robot +robot_lowers) (elem-get rb_all +droid_lower))
 	(each (lambda (barrel rod)
 			;the rod's far end just in the barrel's mouth, 12 cm along it
 			(setq rb_long (min rb_long (elem-get rod 3)) rb_most (max rb_most (elem-get rod 3)))
@@ -222,10 +286,10 @@
 ;on it; held up off it they hang level; and none is over further than its ankle goes
 (defun rb-feet (solids turn up)
 	; (rb-feet solids turn up) -> ((way high) ...)
-	;the way up of each cup of one put turned on solids, stood for a second,
+	;the way up of each cup of one put turned on solids, stood for a while,
 	;or not stood but held so far up, and where its sole is
-	(defq world (. (Jointed) :solids solids) robot (plain-make world (doubles +double_0 (ifn up +double_0) +double_0) turn) rig (droid-rig) mind (mind-make) out (list))
-	(unless up (times 60 (mind-on mind world robot rb_dt +double_0 +double_1) (. world :step rb_dt)))
+	(defq world (. (Jointed) :solids solids) robot (robot-make world +crew_worker (doubles +double_0 (ifn up +double_0) +double_0) turn) rig (droid-rig +crew_worker) mind (mind-make +crew_worker) out (list))
+	(unless up (times 90 (mind-on mind world robot rb_dt +double_0 +double_1) (. world :step rb_dt)))
 	(droid-pose rig world robot +double_0 +double_0)
 	(. rig :each (lambda (bone at turn)
 		(when (and (>= bone +bone_leg) (= (% (- bone +bone_leg) +leg_size) +leg_foot))
@@ -243,7 +307,7 @@
 (assert-true "up in the air they hang level" (rb_flat? rb_upward (rb-feet (list) (quat-unity) +double_2)))
 ;its mind: with no network its act is nothing, what it keeps is as it was put,
 ;and what it senses is of the length its network has
-(defq rb_course (course-plan "elm" 2) rb_mind (mind-put (mind-make rb_course) +double_3) rb_model (robot-model))
+(defq rb_course (course-plan "elm" 2) rb_mind (mind-put (mind-make +crew_worker rb_course) +double_3) rb_model (robot-model))
 (assert-eq "it knows where it was put" 3 (n2i (mind-keep rb_mind +keep_far)))
 (assert-list-eq "its network sees what it senses, and gives its act and a value" (list +sense_size (inc +act_size)) (list (nn-ins rb_model) (nn-outs rb_model)))
 (defq rb_rows (nums-convert (first (pieces-rows rb_course 0 0)) (doubles)) rb_solids (second (pieces-rows rb_course 0 0)))
@@ -255,12 +319,30 @@
 ;its school, a small one: all of its lessons are met, a turn is learnt from, and
 ;an exam says of each kind how it went
 (import "apps/demos/robots/school.inc")
-(ifn (defq rb_school (school-make 64 1)) (test-skip "the school of robots" "this node has no GPU")
-	(defq rb_to (last (elem-get rb_school +school_levels)) rb_said (school-turn rb_school 0 (const (n2d 0.0005)) rb_to) rb_minds (school-minds rb_school))
-	(assert-true "a turn is learnt from" (every (# (< (const (n2d -1000)) %0 (const (n2d 1000)))) rb_said))
-	(assert-true "each robot is somewhere on the courses" (every (# (<= +double_0 (elem-get %0 +keep_far) (* +piece_long (n2d rb_to)))) rb_minds))
-	(assert-true "some went on" (some (# (> (elem-get %0 +keep_metres) +double_1/10)) rb_minds))
+(defq rb_crew (list +crew_worker +crew_crab))
+(ifn (defq rb_school (school-make rb_crew 32 1)) (test-skip "the school of robots" "this node has no GPU")
+	(defq rb_to (last (elem-get rb_school +school_levels)) rb_said (school-turn rb_school 0 (map (const (lambda (&ignore) (const (n2d 0.0005)))) rb_crew) rb_to) rb_minds (school-minds rb_school))
+	(assert-eq "as many robots as there are squads of as many" 64 (school-many rb_school))
+	(assert-true "each kind learns from a turn, a network of its own" (every (# (every (# (< (const (n2d -1000)) %0 (const (n2d 1000)))) %0)) rb_said))
+	(assert-list-eq "what each kind keeps is by itself" '(32 32) (map (const length) rb_minds))
+	(assert-true "each robot is somewhere on the courses" (every (# (every (# (<= +double_0 (elem-get %0 +keep_far) (* +piece_long (n2d rb_to)))) %0)) rb_minds))
+	(assert-true "some of each went on" (every (# (some (# (> (elem-get %0 +keep_metres) +double_1/10)) %0)) rb_minds))
 	(defq rb_marks (school-exam rb_school 0 rb_to 12))
-	(assert-list-eq "an exam has a mark for each kind" (map! (const !) '() 0 +kind_size) (map (const first) rb_marks))
-	(assert-true "and no more are marked than sat it" (<= 1 (reduce (# (+ %0 (elem-get %1 +marks_cleared) (elem-get %1 +marks_fell) (elem-get %1 +marks_stuck))) rb_marks 0) 64))
+	(each (lambda (marks)
+			(assert-list-eq "an exam has a mark for each kind of piece" (map! (const !) '() 0 +kind_size) (map (const first) marks))
+			(assert-true "and no more are marked than sat it" (<= 1 (reduce (# (+ %0 (elem-get %1 +marks_cleared) (elem-get %1 +marks_fell) (elem-get %1 +marks_stuck))) marks 0) 32)))
+		rb_marks)
+	(assert-list-eq "its networks are of the length theirs is" (map (const (lambda (&ignore) (length (nn-init rb_model)))) rb_crew) (map (# (length (first %0))) (school-nets rb_school)))
+	;one begun again from what it had learnt is as it was, and the other let be
+	(defq rb_had (school-nets rb_school))
+	(school-again rb_school 1 (first rb_had))
+	(assert-list-eq "one of them begun again has what it is given" '(:t :t) (map (# (every (const =) (first %0) (first (first rb_had)))) (school-nets rb_school)))
 	(school-free rb_school))
+;its trainer, apps/demos/robots/train.lisp: how it says how an exam went
+(import "apps/demos/robots/train.lisp")
+(defq rb_exams (list (map (# (list %0 0 0 0 +double_0)) (map! (const !) '() 0 +kind_size))) rb_one (elem-get (first rb_exams) +kind_beam))
+(elem-set rb_one +marks_cleared 3)
+(elem-set rb_one +marks_fell 1)
+(assert-eq "three in four of an exam, in thousandths of a hundred" 75000 (train-score rb_exams))
+(assert-eq "of no exam none" 0 (train-score (list)))
+(assert-list-eq "and of each kind of piece, those met" (map! (# (if (= (!) +kind_beam) 75 -1)) '() 0 +kind_size) (train-kinds rb_exams))

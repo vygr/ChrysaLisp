@@ -20,8 +20,8 @@
 (defbuffer solids :float :read)
 ;the pieces of all the courses, a +tell each
 (defbuffer pieces :float :read)
-;where each part is as it stands, from the place it stands on
-(defbuffer stand :float :read)
+;the kinds, a +plan each
+(defbuffer plans :float :read)
 ;what each robot keeps, a +keep
 (defbuffer minds :float :write)
 ;what each did, its first numbers an +act, what each senses, a +sense, and what
@@ -36,6 +36,11 @@
 (definput :int told_row 0)
 (definput :int obs_from 0)
 (definput :int paid_from 0)
+;the kind these are, the first of them and how far apart they are, of all there
+;are: the rows of told, obs and earned are of these alone
+(definput :int kind 0)
+(definput :int thing_from 0)
+(definput :int thing_step 1)
 ;what it is asked, a +how; exam 1 for a piece each in turn and no chance in it
 (definput :int how 0)
 (definput :int exam 0)
@@ -46,7 +51,7 @@
 ;how long an act is, seconds
 (definput :float dt 0.0333)
 
-(defconst near_size (+ +near_row_size (* +robot_part_size +beside_row_size))
+(defconst near_size (+ +near_row_size (* +thing_part_size +beside_row_size))
 	;how far ahead it is steered for, and looks; how upright, 1 all of it, or
 	;it has fallen, and how far under the floor; how long it may be stuck, and
 	;how long a try is, seconds
@@ -55,12 +60,15 @@
 	near_end 1.0
 	;what a piece cleared earns, a fall costs, and each act for how far it
 	;leans and how much it is not the act before
-	treat 1.0 fall 2.0 lean_cost 0.02 change_cost 0.004
+	;how much more a metre is with its mates near, that many of them
+	treat 1.0 fall 2.0 with_mates 0.3 lean_cost 0.02 change_cost 0.004
 	;how it is started: how near the start of a course and of any other piece,
 	;how far to the side and turned at most, how high it is let go of, and how
 	;far on it is looked where that is; and how far on it is looked for at a
 	;time, and how often at most
 	start_on 1.0 start_in 0.25 start_side 1.0 start_turn 0.4 start_up 0.02 far_step 0.1 look_step 0.05 looks 20
+	;how often it joins a mate as it is put down, and not on a piece by itself
+	join_odds 0.75
 	;how often it is shoved, an act, and how hard at most, metres a second
 	shove_odds 0.01 shove_most 0.8
 	;how far over its body it feels down for the ground from, how far under it,
@@ -68,14 +76,11 @@
 	;far over a floor under none is taken to be
 	see_over 0.25 feel_side 0.26 feel_step 0.3 feel_back 0.45 feel_deep 4.0
 	;what each of what it senses is times, to be about 1 at most: a spin, how
-	;fast a joint turns, how hard a foot is pressed and at most, how high the
-	;ground is; and how far a knee is bent as it stands
-	spin_part 0.25 rate_part 0.1 press_part 0.01 press_top 2.0 ground_part 2.0 knee_rests 0.8
+	;fast a joint turns and how high the ground is; the most a press is and any of
+	;them is sensed as; how fast it goes that has been flung, and is as good as
+	;fallen; and how far a knee is bent as it stands
+	spin_part 0.25 rate_part 0.1 press_top 2.0 sense_most 4.0 burst 60.0 ground_part 2.0 knee_rests 0.8
 	pi "3.1415926536" near_most 256 tiny "0.000001")
-
-;which of the chances of a robot at a step is which
-(enums +chance 1
-	(enum shove shove_x shove_z piece side turn phase))
 
 (defun at3 :vec3 (:int i)
 	(vec3 (elem-get state i) (elem-get state (+ i 1)) (elem-get state (+ i 2))))
@@ -93,7 +98,7 @@
 	(vec3 (elem-get middles i) (elem-get middles (+ i 1)) (elem-get middles (+ i 2))))
 
 (defun stand3 :vec3 (:int i)
-	(vec3 (elem-get stand i) (elem-get stand (+ i 1)) (elem-get stand (+ i 2))))
+	(vec3 (elem-get plans i) (elem-get plans (+ i 1)) (elem-get plans (+ i 2))))
 
 (defun set3 :int (:int i :vec3 v)
 	(elem-set state i (:x v))
@@ -159,7 +164,7 @@
 ;goes, nothing it met before met now
 (defun put-at :int (:int thing :float far off round)
 	(defq place (course-at far) way (- (course-at (+ far far_step)) place) heading (+ (atan2 (:x way) (:z way)) round)
-		q (vec4 (cos (* 0.5 heading)) 0.0 (sin (* 0.5 heading)) 0.0) first (* thing +robot_part_size +state_row_size) m (* thing +middle_row_size) n (* thing near_size) i 0)
+		q (vec4 (cos (* 0.5 heading)) 0.0 (sin (* 0.5 heading)) 0.0) first (* thing +thing_part_size +state_row_size) m (* thing +middle_row_size) n (* thing near_size) i 0)
 	(setq place (+ place (vec3 (* off (cos heading)) start_up (- (* off (sin heading))))))
 	(elem-set middles m (:x place))
 	(elem-set middles (+ m 1) (:y place))
@@ -167,7 +172,7 @@
 	(for (k 0 +robot_part_size)
 		(defq p (+ first (* k +state_row_size)))
 		(for (j 0 +state_row_size) (elem-set state (+ p j) 0.0))
-		(setq i (set3 p (quatw-turn q (stand3 (* k 3)))))
+		(setq i (set3 p (quatw-turn q (stand3 (+ (* kind +plan_size) +plan_stand (* k 3))))))
 		(setq i (set4 (+ p +state_row_turn) q))
 		(setq i (set4 (+ p +state_row_was) q)))
 	(for (j 0 +near_row_keys) (elem-set near (+ n j) 0))
@@ -177,8 +182,8 @@
 (defun either-way :float (:int thing which)
 	(- (* 2.0 (chance seed thing which)) 1.0))
 
-(defun main :void (:int thing)
-	(defq first_at (* thing +robot_part_size +state_row_size) m (* thing +keep_size) t (+ told_from (* thing told_row)) g (* thing +middle_row_size) o (+ obs_from (* thing +sense_size)) e (+ paid_from (* thing +rl_earned_size))
+(defun main :void (:int row_of)
+	(defq thing (+ thing_from (* row_of thing_step)) plan (* kind +plan_size) first_at (* thing +thing_part_size +state_row_size) m (* thing +keep_size) t (+ told_from (* row_of told_row)) g (* thing +middle_row_size) o (+ obs_from (* row_of +sense_size)) e (+ paid_from (* row_of +rl_earned_size))
 		body (+ (middle3 g) (at3 first_at) (at3 (+ first_at +state_row_on)))
 		q (at4 (+ first_at +state_row_turn)) far (elem-get minds (+ m +keep_far)) fresh (= how +how_start) ended +rl_end_on i 0)
 	(when (not fresh)
@@ -189,11 +194,13 @@
 			(if (or (>= off_next off) (>= (+ far far_step) (* last +piece_metres))) (break))
 			(setq far (+ far look_step) off off_next))
 		(elem-set minds (+ m +keep_far) far)
+		;clear of its mates it is solid to them from then on
+		(if (= (elem-get minds (+ m +keep_crowded)) 0.0) (elem-set minds (+ m +keep_solid) 1.0))
 		(when (= how +how_pay)
-			(defq gain (- far was) up (:y (quatw-turn q (vec3 0.0 1.0 0.0))) change 0.0
+			(defq gain (- far was) flung (not (< (length (at3 (+ first_at +state_row_vel))) burst)) up (:y (quatw-turn q (vec3 0.0 1.0 0.0))) change 0.0
 				cleared (if (> (floor (/ far +piece_metres)) (floor (/ was +piece_metres))) 1.0 0.0)
 				stuck (if (> gain 0.0) 0.0 (+ (elem-get minds (+ m +keep_stuck)) dt)) age (+ (elem-get minds (+ m +keep_age)) dt)
-				fallen (or (< up upright_least) (< (:y body) (- (:y (course-at far)) fallen_deep))))
+				fallen (or flung (< up upright_least) (< (:y body) (- (:y (course-at far)) fallen_deep))))
 			(for (k 0 +act_size)
 				(defq now (clamp (elem-get told (+ t k)) (- +act_most) +act_most) step (- now (elem-get minds (+ m +keep_acts k))))
 				(setq change (+ change (* step step)))
@@ -201,7 +208,7 @@
 			(cond
 				((or fallen (> stuck stuck_most)) (setq ended +rl_end_good))
 				((or (>= (+ far near_end) (* last +piece_metres)) (> age age_most)) (setq ended +rl_end_short)))
-			(elem-set earned (+ e +rl_earned_paid) (- (+ gain (* treat cleared)) (if (= ended +rl_end_good) fall 0.0) (* lean_cost (- 1.0 up)) (* change_cost change)))
+			(elem-set earned (+ e +rl_earned_paid) (- (+ (* gain (+ 1.0 (* with_mates (elem-get minds (+ m +keep_seen +mates_many))))) (* treat cleared)) (if (= ended +rl_end_good) fall 0.0) (* lean_cost (- 1.0 up)) (* change_cost change)))
 			(elem-set earned (+ e +rl_earned_end) (float ended))
 			(elem-set minds (+ m +keep_stuck) stuck)
 			(elem-set minds (+ m +keep_age) age)
@@ -218,8 +225,12 @@
 				(setq i (set3 (+ first_at +state_row_vel) (+ (at3 (+ first_at +state_row_vel))
 					(* shove_most (vec3 (either-way thing +chance_shove_x) 0.0 (either-way thing +chance_shove_z)))))))))
 	(when (or fresh (/= ended +rl_end_on))
-		(defq wide (- piece_to piece_from) piece (+ piece_from (if (= exam 1) (- thing (* wide (/ thing wide))) (least-of (- wide 1) (int (* (float wide) (chance seed thing +chance_piece))))))
+		(defq wide (- piece_to piece_from) piece (+ piece_from (if (= exam 1) (- row_of (* wide (/ row_of wide))) (least-of (- wide 1) (int (* (float wide) (chance seed thing +chance_piece))))))
 			at_last (int (elem-get pieces (+ (* piece +tell_size) +tell_course_last))) at_first (int (elem-get pieces (+ (* piece +tell_size) +tell_course_first))))
+		;or where a mate of its is
+		(defq join (elem-get minds (+ m +keep_join)) join_piece (int (floor (/ join +piece_metres))))
+		(when (and (= exam 0) (not fresh) (>= join 0.0) (>= join_piece piece_from) (< join_piece piece_to) (< (chance seed thing +chance_joins) join_odds))
+			(setq piece join_piece at_last (int (elem-get pieces (+ (* piece +tell_size) +tell_course_last))) at_first (int (elem-get pieces (+ (* piece +tell_size) +tell_course_first)))))
 		;the last of a course is where it ends
 		(if (= piece at_last) (setq piece (- piece 1)))
 		;at the start of a course there is nothing behind it to stand on
@@ -243,8 +254,8 @@
 		astray (astray-of body (course-at (min end (+ far look_ahead))) facing) later (astray-of body (course-at (min end (+ far look_on))) facing) phase (* 2.0 pi (elem-get minds (+ m +keep_phase))))
 	(elem-set minds (+ m +keep_astray) astray)
 	(setq i (sense3 (+ o +sense_up) up_in))
-	(setq i (sense3 (+ o +sense_vel) vel))
-	(setq i (sense3 (+ o +sense_spin) (* spin_part spin)))
+	(setq i (sense3 (+ o +sense_vel) (clamp vel (vec3 (- sense_most)) (vec3 sense_most))))
+	(setq i (sense3 (+ o +sense_spin) (clamp (* spin_part spin) (vec3 (- sense_most)) (vec3 sense_most))))
 	(elem-set obs (+ o +sense_near_sin) (sin astray))
 	(elem-set obs (+ o +sense_near_cos) (cos astray))
 	(elem-set obs (+ o +sense_later_sin) (sin later))
@@ -252,19 +263,22 @@
 	(elem-set obs (+ o +sense_phase_sin) (sin phase))
 	(elem-set obs (+ o +sense_phase_cos) (cos phase))
 	;its legs
-	(for (leg 0 +robot_legs)
+	(for (k +sense_hip +sense_acts) (elem-set obs (+ o k) 0.0))
+	(for (leg 0 +legs_most)
+		(if (>= leg (int (elem-get plans (+ plan +plan_legs)))) (break))
 		(defq limb (+ first_at (* (+ +robot_part_legs (* leg +leg_part_size)) +state_row_size))
 			upper (+ limb (* +leg_part_upper +state_row_size)) lower (+ limb (* +leg_part_lower +state_row_size)) foot (+ limb (* +leg_part_foot +state_row_size)) hip (bend-of first_at upper) knee (bend-of upper lower))
 		(elem-set obs (+ o +sense_hip leg) (:x hip))
 		(elem-set obs (+ o +sense_knee leg) (- (:x knee) knee_rests))
-		(elem-set obs (+ o +sense_hip_rate leg) (* rate_part (:y hip)))
-		(elem-set obs (+ o +sense_knee_rate leg) (* rate_part (:y knee)))
-		(elem-set obs (+ o +sense_press leg) (min press_top (* press_part (elem-get state (+ foot +state_row_press))))))
+		(elem-set obs (+ o +sense_hip_rate leg) (clamp (* rate_part (:y hip)) (- sense_most) sense_most))
+		(elem-set obs (+ o +sense_knee_rate leg) (clamp (* rate_part (:y knee)) (- sense_most) sense_most))
+		(elem-set obs (+ o +sense_press leg) (min press_top (* (elem-get plans (+ plan +plan_press_part)) (elem-get state (+ foot +state_row_press))))))
 	(for (k 0 +act_size) (elem-set obs (+ o +sense_acts k) (elem-get minds (+ m +keep_acts k))))
 	;how high the ground is about it, a row across at a time, from just behind its
 	;back feet on
-	(defq side (vec3 (cos facing) 0.0 (- (sin facing))) on (vec3 (sin facing) 0.0 (cos facing)) floor_at (- (:y body) +robot_up))
+	(defq side (vec3 (cos facing) 0.0 (- (sin facing))) on (vec3 (sin facing) 0.0 (cos facing)) floor_at (- (:y body) (elem-get plans (+ plan +plan_up))))
 	(for (k 0 +feel_places)
 		(defq along (/ k +feel_across) across (- k (* along +feel_across))
 			from (+ body (* side (* feel_side (float (- across (/ +feel_across 2))))) (* on (- (* feel_step (float along)) feel_back)) (vec3 0.0 see_over 0.0)))
-		(elem-set obs (+ o +sense_ground k) (* ground_part (clamp (- (ground-under from solid_first solid_many) floor_at) -1.0 1.0)))))
+		(elem-set obs (+ o +sense_ground k) (* ground_part (clamp (- (ground-under from solid_first solid_many) floor_at) -1.0 1.0))))
+	(for (k 0 +mates_size) (elem-set obs (+ o +sense_mates k) (elem-get minds (+ m +keep_seen k)))))

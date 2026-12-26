@@ -19,16 +19,16 @@
 (import "./jobs.inc")
 (import "./runner.inc")
 
-;Robots, a demo that is begun: robots of a bin of parts that are to learn to
-;use their bodies, docs/ai_digest/robots_design.md. What there is of it is
+;Robots, a demo that is begun: a squad of robots that are to learn to use their
+;bodies, docs/ai_digest/robots_design.md. What there is of it is
 ;its framework: a course made of a name and a grade, ./course.inc, its
 ;pieces made by the children of a farm, ./child.lisp, drawn under a day that
-;goes round, and an eye that goes with the robot, along the course, or is
-;moved by hand; and a plain robot of joints and motors on it, ./runner.inc,
-;that knows how to walk and nothing more.
+;goes round, and an eye that goes with one of the robots, along the course, or
+;is moved by hand; and one of each of the crew, ./crew.inc, on it,
+;./runner.inc, that know how to trot and what they have learnt.
 
 (enums +event +event_size
-	(enum name grade run told eye day prev music next))
+	(enum name grade run who told eye day prev music next))
 
 ;the timer is last, what is first in the list is what is read first
 (enums +select 0
@@ -39,17 +39,17 @@
 (enums +eye 0
 	(enum robot tour hand))
 
-;the meshes by their numbers, a piece of a course one of its own from the
-;last on, never given again
+;the meshes by their numbers: those of the crew a +droid each for each of them,
+;and after them a piece of a course one of its own, never given again
 (enums +mesh 1
-	(enum sky ground body head upper lower barrel rod foot pole head_of tile piece))
+	(enum sky ground pole head_of tile crew))
 
 ;the sizes of the view
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
 
-;how many times what this task took over a frame till the next, if the nodes
-;draw it
-(defq +pace 4 +second (n2d 1000000)
+;the first of the meshes of the pieces; how many times what this task took over
+;a frame till the next, if the nodes draw it
+(defq +mesh_piece (+ +mesh_crew (* +crew_size +droid_size)) +pace 4 +second (n2d 1000000)
 	;the frame: how high it is at a distance of 1, a long lens, so what is
 	;near and what is far are much of a size, a board seen from its corner,
 	;with a little perspective; and how near it sees, of how far off what is
@@ -79,8 +79,8 @@
 	;how fast the tour goes along the course, metres a second, and how much of
 	;the way to where it is the eye has come in a second
 	+tour_speed +double_3 +tour_ease +double_2
-	;how hard a shove is, newton seconds, and how much of that is up
-	+shove (n2d 18) +shove_up +double_1/5
+	;how hard a shove is, newton seconds a kilogram, and how much of that is up
+	+shove (n2d 0.87) +shove_up +double_1/5
 	;how much slower the day goes round than (day-state)'s
 	+day_slow +double_2
 	;how long a child may be over a piece, to start with, in us
@@ -92,7 +92,7 @@
 	+droid_cast_files `'(,(cat *app_root* "droid_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	+cast_files `'(,(cat *app_root* "robot_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	+sky_files ''("lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
-	+config_version 102 +config_file (cat (get :home *env*) "robots.tre"))
+	+config_version 103 +config_file (cat (get :home *env*) "robots.tre"))
 
 (defq *config* :nil select :nil id :t render :nil ladder :nil sub_frames 1 frames 0 since (pii-time)
 	;when the last frame was given, how long this task took over it, and when
@@ -117,8 +117,9 @@
 	;up over it, from a corner of the squares at first, how far off it is, and
 	;how far along the course the tour is and which way it goes
 	eye_by +eye_robot eye_look (doubles +double_0 +eye_up +double_0) eye_round (const (n2d -2.36)) eye_over (const (n2d 0.62)) eye_off +double_10 tour_at +double_0 tour_way +double_1
-	;the robot on the course, and which side it was shoved from last
-	runner :nil shove_way +double_1
+	;the robots on the course, which of them the eye goes with, and which side
+	;it was shoved from last
+	squad :nil who +crew_worker shove_way +double_1
 	;the keys held, and where the pointer was, as it drags
 	held (list) dragged :nil
 	sun_blank :nil)
@@ -132,7 +133,7 @@
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
 		(. (ui-spinner *grade* (:value 0 :minimum 0 :maximum (dec +grades))) :connect +event_grade)
 		(ui-tool-bar *run* (:paper :paper_toolbar2)
-			(ui-buttons (+sym_run_hold) +event_run))
+			(ui-buttons (+sym_run_hold +sym_next) +event_run))
 		(. (ui-radio-bar *told* (+sym_play +sym_pause +sym_down)) :connect +event_told)
 		(. (ui-radio-bar *eye* (+sym_find +sym_full_auto +sym_manual)) :connect +event_eye)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
@@ -194,7 +195,7 @@
 	(when (and (nempty? coming) (= coming_left 0))
 		(each! (lambda () (. render :unmesh (+ course_mesh (!)))) '() 0 (length course))
 		(setq course coming course_mesh mesh_next mesh_next (+ mesh_next (length coming)) tour_at +double_0 tour_way +double_1
-			eye_look (eye-place +double_0) runner (. (. (Runner course) :tell (. *told* :get_selected)) :put +double_1))
+			eye_look (eye-place +double_0) squad (. (Squad course (map! (const !) '() 0 +crew_size)) :tell (. *told* :get_selected)))
 		(each (# (. render :mesh (+ course_mesh (!)) %0 (first +box_files))) coming_verts)
 		(course-light)
 		(setq coming (list) coming_verts (list))))
@@ -232,13 +233,26 @@
 	(defq any (lambda (keys) (if (some (# (find %0 held)) keys) +double_1 +double_0)))
 	(- (any more) (any less)))
 
+(defun followed ()
+	; (followed) -> runner
+	;the robot the eye goes with
+	(elem-get (get :runners squad) who))
+
+(defun follow (which)
+	; (follow which)
+	;the eye with another of them
+	(setq who (% which +crew_size))
+	(eye-set +eye_robot))
+
 (defun robot-shove ()
 	; (robot-shove)
-	;the robot shoved over, from the one side and then the other
-	(when runner
+	;the robot that is followed shoved over, from the one side and then the
+	;other, as hard as it is heavy
+	(when squad
+		(defq runner (followed) hard (* +shove (crew-weight who)))
 		(setq shove_way (neg shove_way))
-		(. runner :shove (nums-add (nums-scale (first (quat-axes (. (get :world runner) :turn 0))) (* shove_way +shove))
-			(const (doubles +double_0 (* +shove +shove_up) +double_0))))))
+		(. runner :shove (nums-add (nums-scale (first (quat-axes (. (get :world runner) :turn 0))) (* shove_way hard))
+			(doubles +double_0 (* hard +shove_up) +double_0)))))
 
 (defun eye-move (dt)
 	; (eye-move dt)
@@ -252,7 +266,7 @@
 			(defq far (* eye_off +eye_speed dt) s (sin eye_round) c (cos eye_round))
 			(setq eye_look (nums-add eye_look (doubles (* far (- (* side c) (* on s))) +double_0 (* far (- +double_0 (* side s) (* on c)))))))
 		((= eye_by +eye_robot)
-			(setq eye_look (vec-lerp eye_look (. runner :place) (min +double_1 (* dt +tour_ease)))))
+			(setq eye_look (vec-lerp eye_look (. (followed) :place) (min +double_1 (* dt +tour_ease)))))
 		((and running (= eye_by +eye_tour))
 			(setq tour_at (+ tour_at (* tour_way dt +tour_speed)))
 			(cond
@@ -300,14 +314,16 @@
 			(list 'lamps_on (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))))
 		maps (list (if gpu "p sun" sun_blank))
 		;what there is, a mesh and where it is
-		;of a robot, a mesh and all there are of it
-		rig (. runner :pose) parts (map (lambda ((shape them)) (list (+ +mesh_body shape) them)) (droid-instances (list rig)))
-		by_robot (cat (lamps-vals lamps (. runner :place)) lit_in)
+		;of each robot a mesh, all there are of it, and how it is lit
+		runners (get :runners squad) rigs (map (# (. %0 :pose)) runners) rig (elem-get rigs who)
+		parts (apply (const cat) (map (lambda (runner rig)
+			(defq kind (get :kind runner) by_robot (cat (look-vals kind) (lamps-vals lamps (. runner :place)) lit_in))
+			(map (lambda ((shape them)) (list (+ +mesh_crew (* kind +droid_size) shape) them by_robot)) (droid-instances (list rig)))) runners rigs))
 		;the light in its head, on all but itself
 		lit_in (cat (list (list 'beam_at (. rig :place +bone_head +beam_at)) (list 'beam_way (nums-scale (. rig :way +bone_head) +double_-1)) (list 'beam_tone +beam_tone)) lit_in)
 		drawn (lambda (them) (map (lambda ((mesh model lit)) (list mesh (cat (list (list 'model model)) view_in) (cat lit lit_in) maps +box_files)) them)))
 	(sub-frames-frame render
-		(cat (map (# (list %0 view_in by_robot maps +droid_files)) parts) (drawn things) (drawn tiles)
+		(cat (map (lambda ((mesh them by_robot)) (list (list mesh them) view_in by_robot maps +droid_files)) parts) (drawn things) (drawn tiles)
 			(drawn (list (list +mesh_ground (const (mat4x4-unity)) (lamps-vals '() eye_look))))
 			(list (list +mesh_sky '()
 				(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y))
@@ -315,14 +331,14 @@
 					(list 'time clock) (list 'starry +double_1))
 				'() +sky_files)))
 		(list (list "sun" +sun_texels +sun_texels :t
-			(cat (map (# (list %0 (list (list 'sun_lens sun_lens)) '() '() +droid_cast_files)) parts)
+			(cat (map (lambda ((mesh them &ignore)) (list (list mesh them) (list (list 'sun_lens sun_lens)) '() '() +droid_cast_files)) parts)
 				(map (lambda ((mesh model &ignore)) (list mesh (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +cast_files)) things))))
 		sub_frames frames +mesh_sky)
 	(++ frames))
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :name name :grade 0 :eye +eye_robot :off 250 :zoom 1 :music :t :day 60 :gpu_rung +sub_frames_rungs))
+	(scatter (Emap) :version +config_version :name name :grade 0 :eye +eye_robot :who +crew_worker :off 250 :zoom 1 :music :t :day 60 :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -330,7 +346,7 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :name name :grade grade :eye eye_by :off (n2i (* eye_off +double_10)) :zoom zoom :music music_on
+	(scatter *config* :name name :grade grade :eye eye_by :who who :off (n2i (* eye_off +double_10)) :zoom zoom :music music_on
 		:day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
 
@@ -351,7 +367,7 @@
 			(new-canvas)
 			(when running
 				(setq clock (+ clock dt))
-				(. runner :step dt))
+				(. squad :step dt))
 			(eye-move dt)
 			(draw-frame))
 		(setq frame_last start given start frame_took (- (pii-time) start))))
@@ -372,7 +388,7 @@
 	; (status-text rate) -> str
 	;what is on show, what the farm has yet to make, and how it is drawn
 	(cat (str (length course)) " pieces, "
-		(if runner (cat (str (get :falls runner)) " falls, " (str (get :helped runner)) " helped, ") "")
+		(if squad (cat "the " (first (elem-get +crew_frames who)) ", " (str (get :falls (followed))) " falls, " (str (get :helped (followed))) " helped, ") "")
 		(if (> (defq out (. jobs :out)) 0) (cat (str out) " being made, ") "")
 		(str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
 		(if (defq song (. music :title)) (cat ", " song) "")))
@@ -388,7 +404,9 @@
 	(.-> render (:mesh +mesh_sky (sky-verts) (first +sky_files))
 		(:mesh +mesh_ground (boxes-mesh (list (box-between (neg +ground_half) +ground_half (neg (+ +ground_down +ground_thick)) (neg (+ +ground_down +ground_under))
 			(neg +ground_half) +ground_half +skin_ground)))))
-	(each (# (. render :mesh (+ +mesh_body (!)) %0 (first +droid_files))) (droid-meshes))
+	(times +crew_size
+		(defq kind (!))
+		(each (# (. render :mesh (+ +mesh_crew (* kind +droid_size) (!)) %0 (first +droid_files))) (look-meshes kind)))
 	(each (# (. render :mesh %0 (boxes-mesh %1) (first +box_files))) (list +mesh_pole +mesh_head_of) (post-boxes))
 	;a square of the ground, the top of a box and no more, its third face
 	(defq side (const (* 6 +corner_size)))
@@ -400,6 +418,7 @@
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		day (Day *day* (n2d (. *config* :find :day)) +day_slow)
 		eye_off (/ (n2d (. *config* :find :off)) +double_10)
+		who (. *config* :find :who)
 		music (Music select +select_music) music_on (. *config* :find :music))
 	(detail-set)
 	(eye-set (. *config* :find :eye))
@@ -439,7 +458,8 @@
 					((= id +event_grade)
 						(if (/= (defq to (get :value *grade*)) grade) (course-set name to)))
 					((= id +event_run) (setq running (not running)) (run-show))
-					((= id +event_told) (if runner (. runner :tell (. *told* :get_selected))))
+					((= id +event_who) (follow (inc who)))
+					((= id +event_told) (if squad (. squad :tell (. *told* :get_selected))))
 					((= id +event_eye) (setq eye_by (. *eye* :get_selected)))
 					((= id +event_day) (. day :drag))
 					((= id +event_prev) (. music :move -1))
@@ -448,8 +468,10 @@
 					;what is typed in the name is the name's alone
 					((. *window* :typing msg) (. *window* :event msg))
 					((= type +ev_type_key_down)
-						(if (= (getf msg +ev_msg_key_scode) +sc_space) (robot-shove))
-						(unless (find (defq key (getf msg +ev_msg_key_scode)) held) (push held key))
+						(defq key (getf msg +ev_msg_key_scode))
+						(if (= key +sc_space) (robot-shove))
+						(if (<= +sc_1 key (+ +sc_1 +crew_size -1)) (follow (- key +sc_1)))
+						(unless (find key held) (push held key))
 						(. *window* :event msg))
 					((= type +ev_type_key_up)
 						(if (defq at (find (getf msg +ev_msg_key_scode) held)) (setq held (erase held at (inc at))))

@@ -356,6 +356,13 @@ stand on what holds them up:
   told two angles, a doubles: how far its second part leans about `across`, and
   about the way ahead, `across` x `axis`.
 
+* `(. world :roll hinge speed most)` has the motor of a hinge keep turning, so
+  many radians a second, no harder than `most`: a wheel's.
+
+* A part of 0 kilograms goes just as `(. world :send part place turn vel spin)`
+  says, and is moved by nothing: a lift, a door, or a thing that is in another
+  world. What stands on it goes with it.
+
 * `(:kick part push [at])` hits a part. `(:place)` `(:turn)` `(:vel)` `(:spin)`
   are of a part, `(:angle)` `(:open)` of a hinge, the last how far apart its two
   places have come, which a load can make a hair or so.
@@ -366,7 +373,7 @@ stand on what holds them up:
 A step is cut into small ones, 960 a second. In each the parts go on alone, the
 joints pull them together again and the solids push them out, each by moving
 them, and how fast they go is how far they were moved. So it does not burst,
-however it is pulled. A world has 32 parts, 32 joints and 64 shapes at most.
+however it is pulled. A world has 48 parts, 48 joints and 96 shapes at most.
 
 A part meets the world by its shapes, boxes, each with a grip of its own:
 
@@ -396,7 +403,7 @@ near costs nothing. To step many worlds alike in one run, each has its own
 `near` and `meets`, starting as 0 and kept from step to step.
 
 The small steps are a kernel, `lib/physics/jointed.shader`, native on the CPU. An
-index of it is one thing, so many made alike can be stepped in one run, each on
+index of it is one thing, so many can be stepped in one run, each on
 its own, on the CPU or on the GPU, `grounds` saying which of the solids each is
 among, the first of them and how many: a course of its own, or all of them. For a robot of 13 parts,
 12 motors and 19 shapes on an M4, a frame of 60 a second:
@@ -407,8 +414,9 @@ among, the first of them and how many: a course of its own, or all of them. For 
 | the kernel on one core, 256 in a run | 180 |
 | the kernel on the GPU, 4,096 in a run | 0.5 |
 
-`lib/physics/jointed_gpu.inc` is that run on the GPU: `(crowd-make world many solids
-dt steps)`, `(crowd-step crowd)` and `(crowd-free crowd)`, its buffers `+crowd_buf`,
+`lib/physics/jointed_gpu.inc` is that run on the GPU: `(crowd-make worlds many solids
+dt steps)`, a list of worlds, a kind of thing each, so not all of a crowd need be
+alike, each thing's kind in `grounds`, one of `+crowd_kinds`, `(crowd-step crowd)` and `(crowd-free crowd)`, its buffers `+crowd_buf`,
 for an app's own kernels to read and write. What is where in a row of them is in
 `lib/physics/jointed_rows.inc`, for Lisp and for kernels, `+state_row` a part,
 `+joint_row`, `+aim_row` and the rest.

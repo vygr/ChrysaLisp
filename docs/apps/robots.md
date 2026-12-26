@@ -4,8 +4,9 @@
 bin of parts, that learn to use the bodies they are given, race over courses
 made from a seed, and capture a core in teams:
 [robots_design.md](../ai_digest/robots_design.md). What there is now is its
-framework: the courses, the farm that makes them, and the eye, and a plain robot
-of joints and motors that walks along them. It has learnt nothing yet.
+framework: the courses, the farm that makes them, and the eye, and a squad of six
+robots of joints and motors, no two of a kind, that go along them together. They
+have had a minute and a half of school, and are to have a night of it.
 
 ## The Window
 
@@ -14,16 +15,17 @@ of joints and motors that walks along them. It has learnt nothing yet.
 | the name | a course's seed, any name; the same name is the same course for everybody |
 | the number | its grade, 0 to 4, how long and how hard it is |
 | `Esc`, or the first button | hold it, and let it go on |
-| the three buttons of the robot | walk, stand, or go limp, its motors let go of |
-| the space bar | shoves the robot over, from one side and then the other |
-| the three buttons of the eye | it follows the robot, tours the course by itself, or a hand moves it |
+| `1` to `6`, or the second button | which of the squad is followed, or the next of them |
+| the three buttons of the robots | walk, stand, or go limp, their motors let go of |
+| the space bar | shoves the one that is followed, from one side and then the other |
+| the three buttons of the eye | it follows a robot, tours the course by itself, or a hand moves it |
 | `W` `A` `S` `D`, or the arrows | move over the ground, and the eye is then moved by hand |
 | a drag, or a finger | turn round what is looked at |
 | the wheel, or two fingers pinched | nearer, or further |
 | the three buttons of the music | your Jukebox favourites, the one before, play and the next |
 | the slider | the time of day, which goes on, and can be dragged |
 
-The name, the grade, the eye, the size, the music and the time of day are kept
+The name, the grade, the eye and whom it follows, the size, the music and the time of day are kept
 in `robots.tre` of the user's folder.
 
 ## A Course
@@ -57,62 +59,111 @@ the grades 1 to 4 on. Between them come corners, and climbs, a slope or steps.
   are never narrower than a pixel of it as it slants, so they do not break into
   dots on the far side of a hill.
 
-## The Robot
+## The Crew
 
-`plain.inc` is a body with a head and four legs of two parts, a motor at each hip
-and knee, 19 kilograms, held together by `lib/physics/jointed.inc`. What it
-stands on is the same boxes the course is drawn of, `(course-solids)`.
+`crew.inc` is who they are. Each is a body on legs of two parts, a motor at every
+hip and knee, and at the end of each a foot or a wheel, held together by
+`lib/physics/jointed.inc`. What they stand on is the same boxes the course is
+drawn of, `(course-solids)`.
+
+| | | Legs | Kilograms |
+|---|---|---|---|
+| 1 | the worker, No 7, a drum on its back | 4 | 21 |
+| 2 | the stilts, tall, narrow and light, a head up on a neck | 4 | 12 |
+| 3 | the crab, low and wide, under a shell of three plates | 6 | 18 |
+| 4 | the bruiser, great shoulders and a small head sunk between them | 4 | 73 |
+| 5 | the roller, a hull like a boat on four driven wheels | 4 | 25 |
+| 6 | the tracker, on two tracks, three driven wheels in each, an eye on a mast | 6 | 36 |
+
+A kind is a `+frame`, no more than numbers: where its legs are and how long, what
+each part weighs and meets the world by, how strong its motors are, and how it
+goes. The kernels have it as a `+plan`, `(crew-plan kind)`, so the one pair of
+shaders is the mind of all of them, and a new kind is one more frame and one more
+look.
+
+The tracker's tracks are looks: it is its wheels that bear and drive it, and the
+links go round them as they ride up and down, `lib/mesh/track.inc`, each side as far
+as its own wheels have rolled.
 
 `mind.inc` is what goes on in it, thirty times a second. It senses where it is on
 its course, how it leans and goes, its legs, how hard its feet are pressed and how
-high the ground is about it, `robot_sense.shader`. A network makes an act of that,
-eleven numbers. Its motors trot, two legs across from each other at a time, and
+high the ground is about it, `robot_sense.shader`, and where its mates are. A
+network makes an act of that, fifteen numbers. Its motors trot, two legs across from each other at a time, and
 the act is added to the trot: how far on and how high each foot is, how long and
-how quick a stride, and how hard it turns, `robot_drive.shader`. The network is
-`droid.tre`, when there is one; with none the act is nothing, and a trot does for
-the flats and the corners. At steps, gaps and pits it falls or gets no further,
+how quick a stride, and how hard it turns, `robot_drive.shader`. One on
+wheels rolls, and its legs carry it. The network is a file for each kind in
+`apps/demos/robots/nets/`, when there is one; with none the act is nothing, and a
+trot does for the flats and the corners. At steps, gaps and pits it falls or gets no further,
 and that is what it is to learn.
 
-`runner.inc` takes it along the course. One that has fallen is put back at the start of its square, and one that
-falls twice there, or gets no further for seven seconds, is helped to the next.
-The line of status counts both.
+`runner.inc` takes it along the course. One that has fallen is put back at the
+start of its square, and one that falls twice there, or gets no further for seven
+seconds, is helped to the next. The line of status counts both, of the one that
+is followed.
 
-`droid.inc` is what it is seen as, a working droid of our own: its paint worn
-through at the edges, a drum on its back, a number on its flanks, and one big eye
-over a jaw. Each mesh is about the middle of a part, so it can be made finer and
-nothing changes of how it walks. Three things move of themselves, worked out as
-it is drawn from how its parts are: a piston behind each knee, its rod as long as
+## The Squad
+
+`Squad` of `runner.inc` is some of them on the one course. Each is in a world of
+its own, stepped by itself, with the parts of its nearest mate in it as things
+that move and are not moved, `robot_squad.shader`: so they meet, climb on each
+other and push past, and any number of squads can be stepped at once. One that is
+put down among others meets none of them till it is clear of them all.
+
+Each senses its mates as a bird of a flock does: how far off the nearest is and
+how it goes, the middle of those near it and how that goes, and which way is away
+from those too close. No rule of flocking moves them. They earn a little more for
+a metre in company, and what they make of it is theirs to learn.
+
+## Their Looks
+
+`looks.inc` is what each is seen as, working droids of our own: their paint worn
+through at the edges, a number on their flanks, bearings, pistons, hoses and
+rivets, and a lit eye. Each mesh is about the middle of a part, so it can be made finer and
+nothing changes of how it walks. `droid.inc` puts it together. Three things move
+of themselves, worked out as it is drawn from how its parts are: a piston behind each knee, its rod as long as
 is left, and its head, that looks where it is steered to, nods as it goes, and
 hangs as it lies or is limp. It is bones, a `Rig` of `lib/rig/bones.inc` as
 Armour's mechs are, those of its parts held where the physics has them, and each
-bone an instance of its mesh, so any number of robots are seven draws. Each foot
+bone an instance of its mesh, so any number of a kind are seven draws, or eight with tracks. Each foot
 is a cup on the ball of an ankle, a part of its own that bears him: a real ball
 joint, that leans as far as the ball lets it, and a soft motor. The leg works out
 the hip, the knee and the ankle at once, `robot_drive.shader`, the ankle to keep the
 sole as level as his body, and as it is soft it lies as the ground does. On a flat
 floor he goes as fast as his stride and his rhythm say. What he meets the world
-by is `+body_shapes` and those after it of `plain.inc`, 19 boxes that lie along his
-meshes: his hull, the drum on his back, his head and jaw, the bearings of his
-hips, his legs and his soles,
-the soles of rubber that grips and the rest of steel that slides. His own legs
+by is the boxes of his frame, 19 of them, that lie along his meshes: his hull, the
+drum on his back, his head and jaw, the bearings of his hips, his legs and his
+soles, the soles of rubber that grips and the rest of steel that slides. His own legs
 meet each other, and his body, by them. `droid_lit.shader` is
 its paint, rust, dents, dust, steel with the sky in it, and the eye, that is lit
 from inside, day and night.
 
 ## The School
 
-`school.inc`. Some two thousand robots at once learn on the GPU, by
-`lib/nn/rl_gpu.inc`, each on a course of its own among many, their bodies
+`school.inc`. Some three thousand robots at once learn on the GPU, by
+`lib/nn/rl_gpu.inc`, in squads of one of each kind, each kind a network of its own
+and each squad on a course of its own among many, their bodies
 stepped by `lib/physics/jointed_gpu.inc`. The two shaders of the mind are the same
 ones: in a game they are native code for the one robot, in the school they are the
 GPU's for all, so what is learnt there is what is done here.
 
-It earns a metre for a metre, a treat for each piece it clears, and loses by a
+It earns a metre for a metre, up to a third more with mates near, a treat for each piece it clears, and loses by a
 fall. Its courses have every kind of piece in them, in eight levels from next to
 nothing, a gap of no width, to as hard as they come, and it starts on any piece of
-them, so none is met less than another. Now and then it is shoved. `(school-exam)`
-has them each try one piece, no chance in it, and says of each kind how many
+them, so none is met less than another, or where one of its
+mates is. Now and then it is shoved. `(school-exam)`
+has them each try one piece alone, no chance in it, and says of each kind how many
 cleared it, fell or were stuck.
+
+`train.lisp` runs it, by hand, on a machine with a GPU, for so many seconds:
+
+```vdu
+lisp -r (import {apps/demos/robots/train.lisp}) (robots-train 28800)
+```
+
+It goes on from where the last left off, kept in `cache/robots/`. Every few minutes
+each kind sits an exam, always on the same pieces, from the middling levels and the
+hardest, and is kept in `apps/demos/robots/nets/` if it has cleared more of them than
+ever before. The Telemetry app shows it as it goes, and may stop it.
 
 `rows.inc` has the names that the shaders and the Lisp share: where each thing it
 senses, does and keeps is in its row. No number of a row is written in either.
