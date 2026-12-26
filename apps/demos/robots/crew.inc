@@ -97,7 +97,11 @@
 	+hip_far (n2d 1.6) +knee_far (n2d 2.4) +ankle_far (n2d 1.3)
 	;how near straight a leg may be, and how far folded, of how long it is; and
 	;the weight a foot's press is as much to feel of
-	+leg_reach (n2d 0.989) +leg_fold (n2d 0.225) +press_weight (n2d 0.206))
+	+leg_reach (n2d 0.989) +leg_fold (n2d 0.225) +press_weight (n2d 0.206)
+	;how much of a robot is behind a limb of it, that gives way at its joints,
+	;as another meets it: what has the light push the heavy, and two alike each
+	;other, about as far as when both are in the one world
+	+limb_part (n2d 0.3))
 
 (defun crew-shapes (frame)
 	; (crew-shapes frame) -> (body upper lower foot)
@@ -173,8 +177,10 @@
 
 (defun mate-as (world kind)
 	; (mate-as world kind) -> world
-	;the mate that may be met one of a kind
-	(each (# (. world :shapes (+ +thing_part_mate (!)) %0)) (part-shapes (elem-get +crew_frames kind)))
+	;the mate that may be met one of a kind, its body as heavy as
+	;all of it
+	(defq weight (crew-weight kind))
+	(each (# (.-> world (:shapes (+ +thing_part_mate (!)) %0) (:away (+ +thing_part_mate (!)) (if (= (!) 0) weight (* weight +limb_part))))) (part-shapes (elem-get +crew_frames kind)))
 	world)
 
 (defun crew-plan (kind)
@@ -191,6 +197,13 @@
 	(put +plan_stand_high (doubles-of (elem-get frame +frame_gait)))
 	(put +plan_phase (doubles-of (map (const third) (elem-get frame +frame_legs))))
 	(put +plan_stand (apply (const cat) (slice (get :places world) 0 +robot_part_size)))
+	;how far it reaches to a side and ahead, as it stands
+	(each! (lambda (place shapes)
+			(each (lambda ((at half &ignore))
+					(defq reach (nums-add (nums-abs (nums-add place at)) half))
+					(elem-set out +plan_wide (max (elem-get out +plan_wide) (first reach)))
+					(elem-set out +plan_long (max (elem-get out +plan_long) (third reach)))) shapes))
+		(list (get :places world) (get :shapes world)) 0 (inc (* (crew-legs kind) 3)))
 	out)
 
 (defun robot-limp (world robot)

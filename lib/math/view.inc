@@ -52,6 +52,12 @@
 	;h, and how far up
 	(/ (* spread_y (n2d w)) (n2d h)))
 
+(defun view-ray (right up forward spread_x spread_y x y)
+	; (view-ray right up forward spread_x spread_y x y) -> way
+	;the way, of length 1, from an eye of those ways and spreads through a place
+	;of its frame, x from -1, its left edge, to 1, y from -1, its foot, to 1
+	(vec-norm (nums-add forward (nums-add (nums-scale right (* x spread_x)) (nums-scale up (* y spread_y))))))
+
 (defun view-look (right up forward)
 	; (view-look right up forward) -> mat4x4
 	;how an eye looks, its rows the eye's ways, it looks along minus z
@@ -81,5 +87,5 @@
 		(mat4x4-mul lens look)))
 
 ;module
-(export-symbols '(view-sides view-box? view-ball? view-way? view-spread view-look view-lens view-matrix))
+(export-symbols '(view-sides view-box? view-ball? view-way? view-spread view-ray view-look view-lens view-matrix))
 (env-pop)

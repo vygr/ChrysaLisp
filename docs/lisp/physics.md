@@ -363,6 +363,12 @@ stand on what holds them up:
   says, and is moved by nothing: a lift, a door, or a thing that is in another
   world. What stands on it goes with it.
 
+* `(. world :away part mass)` says that a part is of another world, where a thing
+  of so many kilograms has it. It goes on as it was sent, falls for nothing and
+  stands on nothing, but gives way to what meets it as all of that thing would. So
+  two things, each in a world of its own, may meet, each sent the parts of the
+  other every frame: a light one does not push a heavy one far.
+
 * `(:kick part push [at])` hits a part. `(:place)` `(:turn)` `(:vel)` `(:spin)`
   are of a part, `(:angle)` `(:open)` of a hinge, the last how far apart its two
   places have come, which a load can make a hair or so.

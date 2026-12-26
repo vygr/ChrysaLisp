@@ -33,12 +33,13 @@
 (enums +made_row 0
 	(enum parts joints shapes pairs))
 ;a part: how easily it is moved, 0
-;never, and turned about each way of its own, its first shape and how many, and
-;how far from its middle they reach
+;never, and turned about each way of its own, does it fall and stand on the
+;solids, 1.0 or 0.0, its first shape and how many, and how far from its middle
+;they reach
 (enums +part_row 0
 	(enum light)
 	(erange ease 3)
-	(enum shape_first shapes reach))
+	(enum stands shape_first shapes reach))
 ;a joint: its two parts, where it is on each, its axis and the way across that
 ;to each, how far it goes, and is it a ball, 1.0 or 0.0
 (enums +joint_row 0

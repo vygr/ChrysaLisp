@@ -19,7 +19,7 @@
 (import "./looks.inc")
 (import "./school.inc")
 
-(defq +train_name "Robots" +train_state "cache/robots/school.tre"
+(defq +train_name "Robots crew" +train_state "cache/robots/school.tre"
 	;how many squads, and courses of each level; how many turns a step that is
 	;told of is, how many of those from exam to exam, how long an exam is,
 	;seconds, and of which levels, the first of them and the last

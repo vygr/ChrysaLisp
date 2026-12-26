@@ -128,7 +128,7 @@
 	;nothing yet; pull how fast what is let go falls faster, a vec3, the
 	;earth's if not said
 	(def this :pull (ifn pull (apply (const doubles) (map (const n2d) +earth_pull))) :grip +part_grip
-		:places (list) :turns (list) :vels (list) :spins (list) :lights (doubles) :inerts (list) :shapes (list) :presses (doubles)
+		:places (list) :turns (list) :vels (list) :spins (list) :lights (doubles) :inerts (list) :stands_on (doubles) :shapes (list) :presses (doubles)
 		:joints (list) :solids (floats) :stands (list) :design :nil :near :nil :meets :nil)
 
 	(defmethod :part (place half mass &optional turn)
@@ -142,11 +142,24 @@
 		(push (get :vels this) (doubles +double_0 +double_0 +double_0))
 		(push (get :spins this) (doubles +double_0 +double_0 +double_0))
 		(push (get :lights this) (if (> mass +double_0) (recip mass) +double_0))
+		(push (get :stands_on this) (if (> mass +double_0) +double_1 +double_0))
 		(push (get :inerts this) (doubles (inert hy hz) (inert hx hz) (inert hx hy)))
 		(push (get :shapes this) (list (list (doubles +double_0 +double_0 +double_0) (cat half) :nil :nil)))
 		(push (get :presses this) +double_0)
 		(def this :design :nil)
 		(dec (length (get :places this))))
+
+	(defmethod :away (part mass)
+		; (. jointed :away part mass) -> jointed
+		;a part that is of another world, where a thing of so many kilograms
+		;has it, all of that behind it: it goes on as (:send) says, falls for
+		;nothing and stands on nothing, but what meets it is met as by the
+		;whole thing, and gives way as that would. 0 for one that gives none
+		(def this :design :nil)
+		(elem-set (get :lights this) part (if (> mass +double_0) (recip mass) +double_0))
+		(elem-set (get :inerts this) part (doubles +double_0 +double_0 +double_0))
+		(elem-set (get :stands_on this) part +double_0)
+		this)
 
 	(defmethod :shapes (part shapes)
 		; (. jointed :shapes part ((at half [turn grip]) ...)) -> jointed
@@ -239,7 +252,7 @@
 		; (. jointed :clear) -> jointed
 		;all its parts and joints gone, the solids kept
 		(each (# (def this %0 (list))) '(:places :turns :vels :spins :inerts :shapes :joints))
-		(def this :lights (doubles) :presses (doubles) :design :nil)
+		(def this :lights (doubles) :stands_on (doubles) :presses (doubles) :design :nil)
 		this)
 
 	(defmethod :place (part) (elem-get (get :places this) part))
@@ -254,8 +267,7 @@
 	(defmethod :send (part place turn vel spin)
 		; (. jointed :send part place turn vel spin) -> jointed
 		;a part put at a place, turned, going so fast and spinning so: one of
-		;0 kilograms goes on so whatever it meets, a lift, a hammer, or
-		;another's robot
+		;0 kilograms goes on so whatever it meets, a lift, a hammer
 		(elem-set (get :places this) part (cat place))
 		(elem-set (get :turns this) part (cat turn))
 		(elem-set (get :vels this) part (cat vel))
@@ -275,9 +287,9 @@
 		; (. jointed :design) -> floats
 		;how it is made, as the kernel has it, its parts, its joints, the shapes
 		;of its parts and the pairs of parts that may meet, all but those a
-		;joint holds together; made again only as one is added, and what it
+		;joint holds together, or two that stand on nothing; made again only as one is added, and what it
 		;meets then is as nothing
-		(raise :design :lights :inerts :shapes :joints :grip)
+		(raise :design :lights :inerts :stands_on :shapes :joints :grip)
 		(unless design
 			(defq many (length lights) none (doubles +double_0 +double_0 +double_0) flat (list) firsts (list) pairs (list)
 				held (map (# (list (first %0) (second %0))) joints) free? (lambda (a b) (notany (# (or (every (const =) %0 (list a b)) (every (const =) %0 (list b a)))) held)))
@@ -293,12 +305,12 @@
 			(times many
 				(defq a (!))
 				(for (inc a) many
-					(and (free? a (!)) (> (+ (elem-get lights a) (elem-get lights (!))) +double_0) (push pairs (doubles (n2d a) (n2d (!)))))))
+					(and (free? a (!)) (> (+ (elem-get stands_on a) (elem-get stands_on (!))) +double_0) (push pairs (doubles (n2d a) (n2d (!)))))))
 			(def this :near (cat (apply (const cat) (map! (# (char 0 +int_size)) '() 0 +near_row_keys)) (str-alloc (* +int_size (- (+ +near_row_size (* many +beside_row_size)) +near_row_keys))))
 				:meets (str-alloc (* +int_size +meets_row_size))
-				:design (setq design (floats-of (cat (list (doubles (n2d many) (n2d (length joints)) (n2d (length flat)) (n2d (length pairs)))) (map (lambda (light inert own from)
-						(cat (doubles light) inert (doubles (n2d from) (n2d (length own))
-							(reduce (lambda (far (at half &ignore)) (max far (+ (vec-length at) (vec-length half)))) own +double_0)))) lights inerts shapes firsts)
+				:design (setq design (floats-of (cat (list (doubles (n2d many) (n2d (length joints)) (n2d (length flat)) (n2d (length pairs)))) (map (lambda (light inert stands own from)
+						(cat (doubles light) inert (doubles stands (n2d from) (n2d (length own))
+							(reduce (lambda (far (at half &ignore)) (max far (+ (vec-length at) (vec-length half)))) own +double_0)))) lights inerts stands_on shapes firsts)
 					(map (lambda (joint)
 						(cat (reduce! (const cat) (list joint) (doubles (n2d (first joint)) (n2d (second joint))) +joint_arm_a +joint_low)
 							(doubles (elem-get joint +joint_low) (elem-get joint +joint_high) (if (elem-get joint +joint_ball) +double_1 +double_0)))) joints)

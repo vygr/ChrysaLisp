@@ -25,6 +25,8 @@
 (defbuffer kinds :int :read)
 (defbuffer designs :int :read)
 (defbuffer grounds :int :write)
+;what each kind is, a +plan
+(defbuffer plans :float :read)
 
 ;how many are in a squad, 1 for each alone
 (definput :int squad 1)
@@ -36,9 +38,10 @@
 	meet_far 3.0 see_far 6.0
 	;how near one is too near, to be pushed from
 	near_far 2.0
-	;how near one is, to the side and ahead or behind, to be in its way as it is
-	;put down, and how much higher or lower
-	clear_side 0.95 clear_ahead 1.5 clear_up 1.0
+	;how much room there is to be between two, over how far each reaches, for the
+	;one not to be in the way of the other as it is put down, and how much higher
+	;or lower one is that is not
+	clear_room 0.05 clear_up 1.0
 	;what how fast a mate goes is times, to be about 1 at most; and where one that
 	;is not there is put, under it all
 	vel_part 0.5 gone -100.0)
@@ -59,7 +62,7 @@
 	(int (elem-get pieces (+ (* (int (floor (/ (elem-get minds (+ (* which +keep_size) +keep_far)) +piece_metres))) +tell_size) +tell_course_first))))
 
 (defun main :void (:int thing)
-	(defq first (* thing +thing_part_size +state_row_size) m (* thing +keep_size) mates_from (* squad (/ thing squad)) body (robot-at thing) course (course-of thing)
+	(defq first (* thing +thing_part_size +state_row_size) m (* thing +keep_size) plan (* (elem-get kinds thing) +plan_size) mates_from (* squad (/ thing squad)) body (robot-at thing) course (course-of thing)
 		ahead (quatw-turn (vec4 (elem-get state (+ first +state_row_turn)) (at3 (+ first +state_row_turn 1))) (vec3 0.0 0.0 1.0)) facing (atan2 (:x ahead) (:z ahead))
 		side (vec3 (cos facing) 0.0 (- (sin facing))) on (vec3 (sin facing) 0.0 (cos facing))
 		vel (at3 (+ first +state_row_vel)) o (+ m +keep_seen) meets -1 meets_far meet_far crowded 0.0
@@ -74,7 +77,12 @@
 				(if (< far one_far) (setq one_far far one_off off one_goes its))
 				;the more the nearer, 1 at a touch
 				(if (< far near_far) (setq push (- push (* off (/ (- 1.0 (/ far near_far)) (max far 0.01)))))))
-			(if (and (< (abs (dot off side)) clear_side) (< (abs (dot off on)) clear_ahead) (< (abs (:y off)) clear_up)) (setq crowded 1.0))
+			;the one that is there reaches as far as it does as it is turned
+			(defq theirs (* (elem-get kinds other) +plan_size) q (* other +thing_part_size +state_row_size)
+				looks (quatw-turn (vec4 (elem-get state (+ q +state_row_turn)) (at3 (+ q +state_row_turn 1))) (vec3 0.0 0.0 1.0)) flat (/ (vec2 (abs (dot looks side)) (abs (dot looks on))) (max 0.01 (length (:xz looks))))
+				wide (+ (* (:y flat) (elem-get plans (+ theirs +plan_wide))) (* (:x flat) (elem-get plans (+ theirs +plan_long))))
+				long (+ (* (:x flat) (elem-get plans (+ theirs +plan_wide))) (* (:y flat) (elem-get plans (+ theirs +plan_long)))))
+			(if (and (< (abs (dot off side)) (+ (elem-get plans (+ plan +plan_wide)) wide clear_room)) (< (abs (dot off on)) (+ (elem-get plans (+ plan +plan_long)) long clear_room)) (< (abs (:y off)) clear_up)) (setq crowded 1.0))
 			(when (and (< far meets_far) (> (elem-get minds (+ (* other +keep_size) +keep_solid)) 0.0))
 				(setq meets other meets_far far))))
 	(if (= (elem-get minds (+ m +keep_solid)) 0.0) (setq meets -1))

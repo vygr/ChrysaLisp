@@ -184,8 +184,8 @@
 
 ;a squad: each knows of its mates, and one that comes on another meets it, and
 ;does not go through it
-(defq rb_squad (. (Squad (course-plan "elm" 0) (list +crew_bruiser +crew_worker)) :tell +told_stand) rb_near (get :runners rb_squad))
-(each (# (. %0 :put %1)) rb_near (list +double_1 +double_3))
+(defq rb_squad (. (Squad (course-plan "elm" 0) (list +crew_stilts +crew_bruiser)) :tell +told_stand) rb_near (get :runners rb_squad))
+(each (# (. %0 :put %1) (elem-set (get :mind %0) +mind_net :nil)) rb_near (list +double_1 +double_3))
 (times 90 (. rb_squad :step rb_dt))
 (assert-list-eq "each is the other's mate" '(1 0) (map (# (n2i (mind-keep (get :mind %0) +keep_mate))) rb_near))
 (assert-true "it is solid to its mates once it is clear of them" (every (# (> (mind-keep (get :mind %0) +keep_solid) +double_1/2)) rb_near))
@@ -193,9 +193,15 @@
 	; (rb-gap) -> double
 	(bind '(a b) (map (# (. %0 :place)) rb_near))
 	(vec-dist a b))
+(defq rb_stood (. (second rb_near) :place))
 (. (first rb_near) :tell +told_walk)
 (times 240 (. rb_squad :step rb_dt))
+(assert-true "the light one hardly moves the heavy one" (< (vec-dist rb_stood (. (second rb_near) :place)) +double_1/10))
 (assert-true (cat "one that walks into its mate is stopped by it, " (str (rb-gap)) " m off") (> (rb-gap) +rb_apart))
+
+;one is pointed at: the line to it finds it, that to the sky none
+(each (# (assert-eq "the one that is pointed at" (!) (. rb_squad :under (doubles +double_0 +double_10 +double_10) (vec-norm (nums-sub (. %0 :place) (doubles +double_0 +double_10 +double_10))) +double_0))) rb_near)
+(assert-eq "and none where there is none" :nil (. rb_squad :under (doubles +double_0 +double_10 +double_10) (doubles +double_0 +double_1 +double_0) +double_0))
 
 ;what each is seen as: each mesh closed, its bones those of the physics, and its
 ;pistons joining the two parts of each leg however it is bent

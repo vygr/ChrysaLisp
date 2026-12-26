@@ -8,13 +8,15 @@
 (defun jt-run (world secs) (times (* secs 60) (. world :step jt_dt)))
 
 ;a box let go of
+;how near is near, and how far is well away
+(defq jt_hair (const (n2d 0.02)) jt_apart (const (n2d 0.4)))
 (defq jt_world (Jointed) jt_box (. jt_world :part (jt_at 0 10 0) (jt_at 0.2 0.2 0.2) +double_5))
 (jt-run jt_world 1)
 (assert-true "it falls as all things do" (jt_near (second (. jt_world :place jt_box)) 5.095 0.02))
 (. (. jt_world :solids jt_ground) :step jt_dt)
 (jt-run jt_world 3)
 (assert-true "and lies on the ground" (jt_near (second (. jt_world :place jt_box)) 0.2 0.005))
-(assert-true "still" (and (< (vec-length (. jt_world :vel jt_box)) (const (n2d 0.01))) (< (vec-length (. jt_world :spin jt_box)) (const (n2d 0.02)))))
+(assert-true "still" (and (< (vec-length (. jt_world :vel jt_box)) (const (n2d 0.01))) (< (vec-length (. jt_world :spin jt_box)) jt_hair)))
 
 ;on a slope it grips one, and slides on a steep one
 (defun jt-slope (angle)
@@ -69,7 +71,7 @@
 		(bind '(most open off) (jt-hung (jt_at x 0 z) :nil))
 		(list (< +double_1/2 most +double_1) (< open (const (n2d 0.005))) (< off (const (n2d 0.01)))))
 	'((2.0 0.0) (0.0 2.0) (-1.5 1.5))))
-(assert-true "and no further than it leans, but for the hair a hinge gives too" (jt_near (first (jt-hung (jt_at 3 0 1) (const (n2d 0.4)))) 0.4 0.04))
+(assert-true "and no further than it leans, but for the hair a hinge gives too" (jt_near (first (jt-hung (jt_at 3 0 1) jt_apart)) 0.4 0.04))
 (defun jt-foot (axis angle)
 	; (jt-foot axis angle) -> (flat upright)
 	;how near a foot lies to a slope, 1 flat, and how near upright its leg is
@@ -83,7 +85,7 @@
 		(every (# (> %0 (const (n2d 0.995)))) (jt-foot axis 0.3))) (list (jt_at 1 0 0) (jt_at 0 0 1) (vec-norm (jt_at 1 0 1)))))
 
 ;what is straight under a place: a floor, a box on it, a slope
-(defq jt_tip (quat-axis-angle (jt_at 1 0 0) (const (n2d 0.4))) jt_steps (. (Jointed) :solids (list (list (jt_at 0 -1 0) (jt_at 9 1 9) :nil)
+(defq jt_tip (quat-axis-angle (jt_at 1 0 0) jt_apart) jt_steps (. (Jointed) :solids (list (list (jt_at 0 -1 0) (jt_at 9 1 9) :nil)
 		(list (jt_at 2 0.25 0) (jt_at 0.5 0.25 0.5) :nil) (list (jt_at -4 0 0) (jt_at 1 0.5 2) jt_tip))))
 (defun jt-under? (at far way)
 	; (jt-under? at far way) -> :t | :nil
@@ -140,7 +142,7 @@
 	(. world :shapes sled (map (# (list (jt_at %0 -0.1 0) (jt_at 0.04 0.04 0.2) :nil (n2d grip))) '(-0.15 0.15)))
 	(jt-run world 2)
 	(vec-dist from (. world :place sled)))
-(assert-true "on runners of rubber it stays on a slope" (< (jt-slid 0.9) (const (n2d 0.02))))
+(assert-true "on runners of rubber it stays on a slope" (< (jt-slid 0.9) jt_hair))
 (assert-true "and of steel it goes down it" (> (jt-slid 0.1) +double_1))
 
 ;a part that nothing moves goes as it is sent, and what it meets gives way to it
@@ -151,6 +153,22 @@
 (assert-true "a lift goes up as it was sent, its load no weight to it" (< (vec-dist (. jt_world :place jt_lift) (jt_at 0 1 0)) (const (n2d 0.002))))
 (assert-true "and its load goes with it" (< (vec-dist (. jt_world :place jt_load) (jt_at 0 1.3 0)) +double_1/20))
 (assert-list-eq "one that was not sent, in the ground, is where it was to the bit" '(:t :t) (list (every (const eql) (. jt_world :place jt_still) (jt_at 5 -0.5 0)) (= (. jt_world :press jt_still) +double_0)))
+
+;a part of another world falls for nothing and stands on nothing, and what runs
+;into it is met by all that is behind it, and moves it as little as that
+(defun jt-away (mass)
+	; (jt-away mass) -> (its_speed other_speed high)
+	(defq jt_world (. (Jointed) :solids jt_ground) jt_box (. jt_world :part (jt_at 0 0.1 0) (jt_at 0.1 0.1 0.1) +double_1) jt_other (. jt_world :part (jt_at 0 0.1 0.3) (jt_at 0.1 0.1 0.1) +double_1))
+	(. jt_world :away jt_other mass)
+	(. jt_world :kick jt_box (jt_at 0 0 2))
+	(times 15 (. jt_world :step jt_dt))
+	(list (third (. jt_world :vel jt_box)) (third (. jt_world :vel jt_other)) (second (. jt_world :place jt_other))))
+(bind '(jt_slow jt_shoved jt_high) (jt-away (const (n2d 20))))
+(assert-true "one far heavier than what hits it hardly moves" (< +double_0 jt_shoved (const (n2d 0.15))))
+(assert-true "and stops it" (< (abs jt_slow) +double_1/5))
+(assert-true "it does not fall, or stand" (< (abs (- jt_high +double_1/10)) jt_hair))
+(assert-true "one no heavier is sent on" (> (second (jt-away +double_1)) jt_apart))
+(assert-eq "one that gives nothing is as it was" 0 (n2i (* (second (jt-away +double_0)) (const (n2d 1000000)))))
 
 ;a wheel turns as fast as it is told, whatever its angle, and what it is on goes
 (defq jt_world (. (Jointed) :solids jt_ground) jt_cart (. jt_world :part (jt_at 0 0.3 0) (jt_at 0.2 0.05 0.4) +double_8)

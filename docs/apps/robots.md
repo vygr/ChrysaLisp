@@ -15,7 +15,8 @@ have had a minute and a half of school, and are to have a night of it.
 | the name | a course's seed, any name; the same name is the same course for everybody |
 | the number | its grade, 0 to 4, how long and how hard it is |
 | `Esc`, or the first button | hold it, and let it go on |
-| `1` to `6`, or the second button | which of the squad is followed, or the next of them |
+| a click on one of the squad, or a tap | that one is followed |
+| `1` to `6`, or the second button | which of them is followed, or the next |
 | the three buttons of the robots | walk, stand, or go limp, their motors let go of |
 | the space bar | shoves the one that is followed, from one side and then the other |
 | the three buttons of the eye | it follows a robot, tours the course by itself, or a hand moves it |
@@ -104,10 +105,12 @@ is followed.
 ## The Squad
 
 `Squad` of `runner.inc` is some of them on the one course. Each is in a world of
-its own, stepped by itself, with the parts of its nearest mate in it as things
-that move and are not moved, `robot_squad.shader`: so they meet, climb on each
-other and push past, and any number of squads can be stepped at once. One that is
-put down among others meets none of them till it is clear of them all.
+its own, stepped by itself, with the parts of its nearest mate in it, sent there as
+they are and as heavy as the mate is, `robot_squad.shader`: so they meet by the
+boxes of their parts, climb on each other and push past, the light one giving way
+to the heavy, and any number of squads can be stepped at once. One that is put back
+on its feet is put to the side if a mate is in the way, and meets none of them till
+it is clear of them all.
 
 Each senses its mates as a bird of a flock does: how far off the nearest is and
 how it goes, the middle of those near it and how that goes, and which way is away

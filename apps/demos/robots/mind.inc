@@ -117,9 +117,10 @@
 				(push middles middle)
 				(push keeps (first mind))) worlds minds)
 		(setq states (apply (const cat) states) keeps (apply (const cat) keeps))
-		;a world has the one design, that of its mate as it is, (mate-as)
-		(mind-run "robot_squad" (list (list 'squad many)) (list states (apply (const cat) middles) pieces keeps (ints-of (map (const (lambda (&ignore) 0)) minds))
-			(ints-of '(0)) (str-alloc (* many +int_size +ground_row_size))) many)
+		;each is a kind by itself here, and its world has the one design, that
+		;of its mate as it is, (mate-as)
+		(mind-run "robot_squad" (list (list 'squad many) (list 'kinds_many 0)) (list states (apply (const cat) middles) pieces keeps (ints-of (map! (const !) '() 0 many))
+			(ints-of (map (const (lambda (&ignore) 0)) minds)) (str-alloc (* many +int_size +ground_row_size)) (apply (const cat) (map (# (elem-get %0 +mind_plan)) minds))) many)
 		(each (lambda (world mind middle state keep)
 				(elem-set mind +mind_keeps keep)
 				(when (>= (defq mate (n2i (elem-get keep +keep_mate))) 0)

@@ -134,7 +134,7 @@
 	(defq program (elem-get school +school_meet_by) crowd (elem-get (elem-get school +school_crowd) +crowd_bufs) crew (length (elem-get school +school_crew)))
 	(enum-bind +school_buf (elem-get school +school_bufs) pieces plans minds kinds designs)
 	(shader-gpu-dispatch program (elem-get school +school_meet) (shader-pack program (list (list 'squad (if exam 1 crew)) (list 'kinds_many crew) (list 'seed seed))) 0 (school-many school)
-		(list (elem-get crowd +crowd_buf_state) (elem-get crowd +crowd_buf_middles) pieces minds kinds designs (elem-get crowd +crowd_buf_grounds))))
+		(list (elem-get crowd +crowd_buf_state) (elem-get crowd +crowd_buf_middles) pieces minds kinds designs (elem-get crowd +crowd_buf_grounds) plans)))
 
 (defun school-sense (school how step seed from to &optional exam)
 	; (school-sense school how step seed from to [exam]) -> (ticket ...)

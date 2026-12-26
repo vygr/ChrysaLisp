@@ -33,7 +33,7 @@
 ;and how fast its wheels turn, 0 for feet; where in a stride each leg is; and
 ;where each of its parts is as it stands
 (enums +plan 0
-	(enum legs up upper lower leg_far leg_near press_part)
+	(enum legs up upper lower leg_far leg_near press_part wide long)
 	(enum leg_most leg_stiff leg_damp foot_most foot_stiff foot_damp)
 	(enum stand_high step_high step_far strides foot_on foot_up roll)
 	(erange phase +legs_most)

@@ -1634,6 +1634,10 @@ matrices, and more vector helpers.
 
 	*	`(view-matrix lens look [eye]) -> mat4x4`
 
+	*	`(view-ray right up forward spread_x spread_y x y) -> way`, from the
+		eye through a place of the frame, -1 to 1 across and up: what the
+		pointer is over.
+
 *	**`rnd-next` / `rnd-picks` / `rnd-normals`**: Numbers at random of a
 	seed, the same on every node, `lib/math/random.inc`.
 

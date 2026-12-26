@@ -524,8 +524,8 @@
 	(defq low (vec3 1000000.0) top (vec3 -1000000.0) many 0 own (int (elem-get design (- parts_at +made_row_size))))
 	(for (i 0 +jointed_parts_most)
 		(when (>= i own) (break))
-		;one that nothing moves stands on nothing
-		(when (> (elem-get design (+ parts_at (* i +part_row_size))) 0.0)
+		;one that nothing moves, or is of another world, stands on nothing
+		(when (> (elem-get design (+ parts_at (* i +part_row_size) +part_row_stands)) 0.0)
 			(defq at (+ (at3 (+ first (* i +state_row_size))) (at3 (+ first (* i +state_row_size) +state_row_on)) middle) r (vec3 (+ (elem-get design (+ parts_at (* i +part_row_size) +part_row_reach)) reach_more)))
 			(setq low (min low (- at r)) top (max top (+ at r)))))
 	(for (n 0 +jointed_solids_most)
@@ -537,14 +537,14 @@
 	(for (i 0 +jointed_parts_most)
 		(when (>= i own) (break))
 		(defq at (+ (at3 (+ first (* i +state_row_size))) (at3 (+ first (* i +state_row_size) +state_row_on)) middle) r (vec3 (+ (elem-get design (+ parts_at (* i +part_row_size) +part_row_reach)) reach_more))
-			beside (+ all +about_row_size (* i +beside_row_size)) some (if (> (elem-get design (+ parts_at (* i +part_row_size))) 0.0) 0 +jointed_beside_most))
+			beside (+ all +about_row_size (* i +beside_row_size)) some (if (> (elem-get design (+ parts_at (* i +part_row_size) +part_row_stands)) 0.0) 0 +jointed_beside_most))
 		(for (n 0 +jointed_about_most)
 			(when (or (>= n many) (>= some +jointed_beside_most)) (break))
 			(defq s (elem-get near (+ all +about_row_which n)))
 			(when (solid-near (* s +solid_row_size) at r)
 				(elem-set near (+ beside +beside_row_which some) s)
 				(setq some (+ some 1))))
-		(elem-set near beside (if (> (elem-get design (+ parts_at (* i +part_row_size))) 0.0) some 0)))
+		(elem-set near beside (if (> (elem-get design (+ parts_at (* i +part_row_size) +part_row_stands)) 0.0) some 0)))
 	many)
 
 (defun main :void (:int thing)
@@ -572,12 +572,12 @@
 		(defq bank (elem-get near base) many (elem-get near (+ base +near_row_many bank)) from (+ room (* bank +meets_bank)))
 		(for (k 0 +jointed_parts_most)
 			(when (>= k own) (break))
-			(defq p (+ first (* k +state_row_size)) light (elem-get design (+ parts_at (* k +part_row_size))))
+			(defq p (+ first (* k +state_row_size)) stands (elem-get design (+ parts_at (* k +part_row_size) +part_row_stands)))
 			(setq i (set3 p (part-at p)))
 			(setq i (set4 (+ p +state_row_was) (at4 (+ p +state_row_turn))))
-			;one of no lightness falls for nothing, and goes on as it was going
+			;one that stands on nothing falls for nothing, and goes on as it was going
 			(defq vel (at3 (+ p +state_row_vel)))
-			(if (> light 0.0) (setq vel (+ vel (* pull h))))
+			(if (> stands 0.0) (setq vel (+ vel (* pull h))))
 			(setq i (set3 (+ p +state_row_on) (* vel h)))
 			(setq i (part-spun p (* (at3 (+ p +state_row_spin)) h))))
 		(for (k 0 +jointed_joints_most)

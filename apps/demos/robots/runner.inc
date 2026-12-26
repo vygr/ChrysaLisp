@@ -24,6 +24,11 @@
 	;those of a squad are put two abreast: how far each is off the middle, and how
 	;far apart along the course the twos are, so that all are clear of each other
 	+squad_side (n2d 0.65) +squad_apart (n2d 1.7)
+	;how far from its middle one is to be pointed at
+	+robot_big (n2d 0.7)
+	;where one is put back, off the middle, the first of them that is clear of its
+	;mates, or that which is furthest from them; and how far off they are then
+	+put_sides ''(0.0 -1.1 1.1) +put_clear (n2d 1.3)
 	;how far its head turns and how quickly, radians, how much it nods and how
 	;often, and how far it hangs
 	+look_most (n2d 0.7) +look_rate (n2d 5) +nod_most (n2d 0.05) +nod_rate (n2d 11.3) +nod_down (n2d 0.55))
@@ -35,14 +40,18 @@
 	(def this :course course :kind kind :rig (droid-rig kind) :world (. (Jointed) :solids (course-solids course)) :mind (mind-make kind course (robot-net kind)) :robot :nil :told +told_walk
 		:far +double_0 :best +double_0 :clock +double_0 :firm +double_1 :down +double_0 :stuck +double_0 :falls 0 :tries 0 :helped 0 :look +double_0 :nod +double_0)
 
-	(defmethod :put (far &optional side)
-		; (. runner :put far [side]) -> runner
+	(defmethod :put (far &optional side mates)
+		; (. runner :put far [side mates]) -> runner
 		;set on its feet so far along the course, the way it goes, in its middle
-		;or so far to its left
+		;or so far to its left, or where it is clear of mates, their places
 		(raise :course :kind :world :mind)
 		(mind-put mind far)
 		(defq at (course-at course far) ahead (nums-sub (course-at course (+ far +double_1/10)) at)
 			round (atan2 (first ahead) (third ahead)))
+		(if mates (setq side (last (reduce (lambda (best side)
+				(defq side (n2d side) to (nums-add at (doubles (* side (cos round)) +double_0 (neg (* side (sin round)))))
+					off (reduce (# (min %0 (vec-dist to %1))) mates +put_clear))
+				(if (> off (first best)) (list off side) best)) +put_sides (list +double_-1 +double_0)))))
 		(if side (setq at (nums-add at (doubles (* side (cos round)) +double_0 (neg (* side (sin round)))))))
 		(. world :clear)
 		(def this :robot (robot-make world kind (nums-add at (const (doubles +double_0 +put_up +double_0)))
@@ -71,8 +80,9 @@
 		(raise :rig :world :robot :look :nod)
 		(droid-pose rig world robot look nod))
 
-	(defmethod :step (dt)
-		; (. runner :step dt) -> runner
+	(defmethod :step (dt &optional mates)
+		; (. runner :step dt [mates]) -> runner
+		;on by dt, among mates, their places
 		(raise :course :world :mind :robot :told :far :best :clock :firm :down :stuck :falls :tries :helped :look :nod)
 		(setq clock (+ clock dt))
 		(if (= told +told_limp) (progn (robot-limp world robot) (setq firm +double_0))
@@ -100,7 +110,7 @@
 				(setq to (+ square +piece_long) tries 0)))
 		(if to (setq to (+ to +double_1/4)))
 		(lower :far :best :clock :firm :down :stuck :falls :tries :helped)
-		(if to (. this :put (if (< to (- long +double_1)) to +double_1)))
+		(if to (. this :put (if (< to (- long +double_1)) to +double_1) :nil mates))
 		this)
 )
 
@@ -118,12 +128,26 @@
 		(each (# (. %0 :tell told)) (get :runners this))
 		this)
 
+	(defmethod :under (eye way slack)
+		; (. squad :under eye way slack) -> :nil | num
+		;which of them a line from an eye goes to, a way of length 1: the one
+		;whose middle it goes nearest, if by no more than one is big, or
+		;slack of how far off it is, that a far one can be pointed at
+		(defq best :nil least +double_1)
+		(each (# (defq to (nums-sub (. %0 :place) eye) far (vec-dot to way))
+				(when (> far +double_0)
+					(defq off (/ (vec-dist to (nums-scale way far)) (max +robot_big (* far slack))))
+					(if (< off least) (setq least off best (!)))))
+			(get :runners this))
+		best)
+
 	(defmethod :step (dt)
 		; (. squad :step dt) -> squad
 		;each met by the nearest of its mates, then all of them on by dt
 		(defq runners (get :runners this))
 		(squad-meet (map (# (get :mind %0)) runners) (map (# (get :world %0)) runners))
-		(each (# (. %0 :step dt)) runners)
+		(defq places (map (# (. %0 :place)) runners))
+		(each (# (. %0 :step dt (cat (slice places 0 (!)) (slice places (inc (!)) -1)))) runners)
 		this)
 )
 

@@ -58,3 +58,10 @@
 (assert-true "no sides, all seen" (view-box? (list) tv_eye tv_eye tv_eye))
 (assert-error "a place of two" (view-box? tv_sides (doubles +double_0 +double_0) tv_eye tv_eye) {(view-box? sides eye lo hi) wrong_types})
 (assert-error "a side not a doubles" (view-box? (list 1) tv_eye tv_eye tv_eye) {(view-box? sides eye lo hi) wrong_types})
+
+;the way through a place of the frame, and back by its own matrix
+(assert-true "through its middle, ahead" (tv-same? (view-ray tv_right tv_up tv_forward +double_1 +double_1/2 +double_0 +double_0) tv_forward))
+(defq tv_way (view-ray tv_right tv_up tv_forward +double_1 +double_1/2 +double_1/2 +double_-1)
+	tv_seen_at (mat4x4-vec4-mul (view-matrix (view-lens +double_1 +double_1/2 tv_near tv_far) (view-look tv_right tv_up tv_forward) tv_eye)
+		(cat (nums-add-scaled tv_eye tv_way +double_10) (doubles +double_1))))
+(assert-true "what is along it is seen at that place" (< (+ (abs (- (/ (first tv_seen_at) (last tv_seen_at)) +double_1/2)) (abs (- (/ (second tv_seen_at) (last tv_seen_at)) +double_-1))) (const (n2d 0.0001))))

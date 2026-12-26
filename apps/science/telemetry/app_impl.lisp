@@ -95,7 +95,7 @@
 	;the training this app starts, and keeps the record of, its name and the
 	;task that is it, one at a time; and all it shows, the first that is
 	;going
-	+training "Drive drivers" +training_task "apps/demos/drive/train_task.lisp" *trainings* (list +training "Worlds bot")
+	+training "Drive drivers" +training_task "apps/demos/drive/train_task.lisp" *trainings* (list +training "Worlds bot" "Robots crew")
 	;the least sizes of the pictures
 	+map_w 420 +map_h 300 +race_chart_h 150 +traces_w 450 +traces_h 180 +chart_w 560 +mean_h 180 +gain_h 170 +net_w 320 +net_h 250 +races_h 200
 	;a race's slot before it lands, and as it is done, no more known of it

@@ -76,6 +76,9 @@
 	;fast the keys move it, of how far off it is, a second
 	+eye_least +double_2 +eye_most (n2d 600) +eye_step (n2d 1.12) +eye_low (n2d 0.12) +eye_high (n2d 1.5)
 	+eye_drag +double_3 +eye_up +double_1/2 +eye_speed (n2d 0.35)
+	;how far the pointer may go, of the view, and it be a click; and how near a
+	;robot that is to be, of how far off it is
+	+click_least (n2d 0.012) +click_slack (n2d 0.006)
 	;how fast the tour goes along the course, metres a second, and how much of
 	;the way to where it is the eye has come in a second
 	+tour_speed +double_3 +tour_ease +double_2
@@ -122,6 +125,8 @@
 	squad :nil who +crew_worker shove_way +double_1
 	;the keys held, and where the pointer was, as it drags
 	held (list) dragged :nil
+	;where the button went down, till the pointer has gone from there: a click
+	clicked :nil
 	sun_blank :nil)
 
 (ui-window *window* (:resizable :nil)
@@ -277,15 +282,31 @@
 	;never further from its start than the course is long
 	(setq eye_look (doubles (max (neg long) (min long (first eye_look))) (second eye_look) (max (neg long) (min long (third eye_look))))))
 
+(defun robot-under (x y)
+	; (robot-under x y) -> :nil | num
+	;which of the squad is at a place of the view
+	(when squad
+		(bind '(forward right up) (eye-ways))
+		(. squad :under (nums-sub eye_look (nums-scale forward eye_off)) (view-ray right up forward (view-spread +spread_y (first size) (second size)) +spread_y x y) +click_slack)))
+
 (defun eye-drag (msg)
 	; (eye-drag msg)
 	;the eye turned by the pointer, a button down, as far as it has gone
-	;since the last
+	;since the last; one let go of where it went down is a click, that has the
+	;eye go with the robot that is there
 	(bind '(x y) (view-stick msg))
+	(defq down (/= (getf msg +ev_msg_mouse_buttons) 0))
+	(cond
+		((and down (not dragged)) (setq clicked (list x y)))
+		((not clicked))
+		((> (max (abs (- x (first clicked))) (abs (- y (second clicked)))) +click_least) (setq clicked :nil))
+		((not down)
+			(setq clicked :nil)
+			(if (defq which (robot-under x y)) (follow which))))
 	(when dragged
 		(setq eye_round (turn-round (- eye_round (* +double_1/2 +eye_drag (- x (first dragged)))))
 			eye_over (max +eye_low (min +eye_high (- eye_over (* +double_1/2 +eye_drag (- y (second dragged))))))))
-	(setq dragged (if (/= (getf msg +ev_msg_mouse_buttons) 0) (list x y))))
+	(setq dragged (if down (list x y))))
 
 (defun eye-zoom (ratio)
 	; (eye-zoom ratio)
