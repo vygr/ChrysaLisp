@@ -22,8 +22,8 @@
 ;
 ; All of that is a kernel, ./jointed.shader, run on the CPU here, some eleven
 ; times as fast as the same in Lisp was. An index of it is one thing, so many
-; made alike, each among the same solids and on its own, are one run of it,
-; and on a GPU sixteen thousand robots are.
+; made alike, each on its own among solids of its own or the same ones, are
+; one run of it, and on a GPU thousands of robots are.
 ;
 ; The places and turns are the parts' own doubles for as long as a step, new
 ; ones after it.
@@ -295,9 +295,10 @@
 				none (const (doubles +double_0 +double_0 +double_0))
 				state (floats-of (map (lambda (place turn vel spin) (cat (nums-sub place middle) none turn vel spin turn (const (doubles +double_0)))) places turns vels spins)))
 			(shader-vp-run program native (shader-vp-frame program native
-					(list (list 'parts many) (list 'joints (length joints)) (list 'shapes (first (get :counts this))) (list 'pairs (second (get :counts this))) (list 'solid_count (/ (length solids) +jointed_ground_size)) (list 'steps steps)
+					(list (list 'parts many) (list 'joints (length joints)) (list 'shapes (first (get :counts this))) (list 'pairs (second (get :counts this))) (list 'steps steps)
 						(list 'h (/ dt (n2d steps))) (list 'pull pull)))
-				0 1 (list state middles (get :near this) (get :meets this) design (floats-of (map (const joint-aim) joints)) solids))
+				0 1 (list state middles (get :near this) (get :meets this) design (floats-of (map (const joint-aim) joints)) solids
+					(cat (char 0 +int_size) (char (/ (length solids) +jointed_ground_size) +int_size))))
 			(defq now (nums-convert state (doubles)) middle (nums-convert middles (doubles)))
 			;one that is never moved is where it was put, to the bit
 			(each (lambda (light)

@@ -1,6 +1,7 @@
 (report-header "Jointed, parts held together by hinges with motors, lib/physics/jointed.inc")
 
 (import "lib/physics/jointed.inc")
+(import "lib/boot/image.inc")
 
 (defq +jt_least (const (n2d 0.001)) +jt_fold (const (n2d 1.2)) jt_at (lambda (x y z) (doubles (n2d x) (n2d y) (n2d z))) jt_dt (const (/ +double_1 (n2d 60)))
 	jt_ground (list (list (jt_at 0 -1 0) (jt_at 50 1 50) :nil)) jt_near (lambda (a b far) (< (abs (- a (n2d b))) (n2d far))))
@@ -141,3 +142,19 @@
 	(vec-dist from (. world :place sled)))
 (assert-true "on runners of rubber it stays on a slope" (< (jt-slid 0.9) (const (n2d 0.02))))
 (assert-true "and of steel it goes down it" (> (jt-slid 0.1) +double_1))
+
+;its native code is made here for each CPU this machine has the translator to,
+;and no piece of it is more than a function may be: an x86_64's is half as big again as an
+;ARM64's, and one too big there runs well here
+(bind '(& *cpu* *abi*) (map (const sym) (split (load-path) "/")))
+(defq jt_vp "tests/scratch/jointed.vp" jt_least 1024)
+(save (first (sv-kernel-source (shader-full (shader-load "lib/physics/jointed.shader")) "jointed")) jt_vp)
+(within-compile-env (lambda ()
+	(defq jt_texts (map (# ((get 'vp-entry-text) %0)) (vp-compile jt_vp)))
+	(each (lambda ((cpu abi))
+			(defq jt_trans (trans-name cpu abi) name (cat "its native code fits, " (str cpu) " " (str abi)))
+			(if (> (age (cat (load-path) jt_trans)) 0)
+				(assert-true name (every (# (< jt_least (length ((ffi jt_trans) %0)) 0xffff)) jt_texts))
+				(test-skip name "no translator to it here")))
+		'((x86_64 AMD64) (x86_64 WIN64) (arm64 ARM64)))))
+(pii-remove jt_vp)

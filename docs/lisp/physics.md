@@ -397,7 +397,8 @@ near costs nothing. To step many worlds alike in one run, each has its own
 
 The small steps are a kernel, `lib/physics/jointed.shader`, native on the CPU. An
 index of it is one thing, so many made alike can be stepped in one run, each on
-its own among the same solids, on the CPU or on the GPU. For a robot of 13 parts,
+its own, on the CPU or on the GPU, `grounds` saying which of the solids each is
+among, the first of them and how many: a course of its own, or all of them. For a robot of 13 parts,
 12 motors and 19 shapes on an M4, a frame of 60 a second:
 
 | Stepped by | Microseconds a robot |
@@ -405,6 +406,15 @@ its own among the same solids, on the CPU or on the GPU. For a robot of 13 parts
 | `(:step)`, one robot, the walking and all | 210 |
 | the kernel on one core, 256 in a run | 180 |
 | the kernel on the GPU, 4,096 in a run | 0.5 |
+
+Which to use is by how many there are, as an app wants the places back each
+frame, and to wait for the GPU is over a millisecond however few it did:
+
+| Robots | Native, a frame | The GPU, read back |
+|---|---|---|
+| 1 | 0.21 ms | 1.3 ms |
+| 8 | 1.6 ms | 1.5 ms |
+| 64 | 12.8 ms | 1.6 ms |
 
 The same robots on the CPU and on the GPU are under half a millimetre apart
 after half a second, 3 at the most, as a single is rounded a little differently
