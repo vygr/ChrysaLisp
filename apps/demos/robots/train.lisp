@@ -89,7 +89,7 @@
 		began (pii-time) turn 0 step 0 on :t)
 	(cond
 		((not watch) (train-tell "One is going already !"))
-		((not school) (train-tell "This machine has no GPU to train on !"))
+		((not school) (train-tell "This machine has no GPU that can train them !"))
 		(:t
 		(defq to (last (elem-get school +school_levels)) rates (map (const (lambda (&ignore) +train_rate)) crew) sound (school-nets school)
 			description (nn-description (robot-model)) kind_of (nn-kind (robot-model)) was (map (const (lambda (&ignore) (list +double_0 +double_0 +double_0 +double_0))) crew))

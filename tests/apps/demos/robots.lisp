@@ -332,7 +332,7 @@
 ;an exam says of each kind how it went
 (import "apps/demos/robots/school.inc")
 (defq rb_crew (list +crew_worker +crew_crab))
-(ifn (defq rb_school (school-make rb_crew 32 1)) (test-skip "the school of robots" "this node has no GPU")
+(ifn (defq rb_school (school-make rb_crew 32 1)) (test-skip "the school of robots" "this node has no GPU that builds it")
 	(defq rb_to (last (elem-get rb_school +school_levels)) rb_said (school-turn rb_school 0 (map (const (lambda (&ignore) (const (n2d 0.0005)))) rb_crew) rb_to) rb_minds (school-minds rb_school))
 	(assert-eq "as many robots as there are squads of as many" 64 (school-many rb_school))
 	(assert-true "each kind learns from a turn, a network of its own" (every (# (every (# (< (const (n2d -1000)) %0 (const (n2d 1000)))) %0)) rb_said))

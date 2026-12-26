@@ -96,7 +96,7 @@
 	;courses of so many names, one of each level each, the easier first; nets a
 	;(params spreads) for each of the crew, the numbers of its network and the
 	;logs of its spreads, or :nil for a new one, whose acts are at first of
-	;nothing. :nil with no GPU
+	;nothing. :nil with no GPU, or one that can not build the solver
 	(when (> (gpu-format) 0)
 		(defq solids (list) rows (doubles) levels (nums) kinds (nums) many (* squads (length crew)))
 		(if (> (length crew) +squad_most) (throw "A squad of more than there may be !" crew))
@@ -116,12 +116,12 @@
 						(robot-make world kind (doubles +double_0 +double_0 +double_0) (quat-unity))
 						(robot-mate world)
 						(push worlds (mate-as world mate))) crew)) crew)
-		(defq crowd (crowd-make worlds many solids +school_half +school_steps))
-		(list (map (# (school-learner squads %0)) (ifn nets (map (const (lambda (&ignore) :nil)) crew)))
-			crowd (shader-gpu-kernel sense) (shader-gpu-kernel drive) (shader-gpu-kernel meet) sense drive meet
-			(list (floats-put rows) (floats-put (apply (const cat) (map (const crew-plan) crew))) (floats-put (fill (cap (* many +keep_size) (floats)) (* many +keep_size) +float_0))
-				(ints-put (map! (# (% (!) (length crew))) '() 0 many)) (ints-put (elem-get crowd +crowd_kinds)))
-			crew squads levels kinds)))
+		(when (defq crowd (crowd-make worlds many solids +school_half +school_steps))
+			(list (map (# (school-learner squads %0)) (ifn nets (map (const (lambda (&ignore) :nil)) crew)))
+				crowd (shader-gpu-kernel sense) (shader-gpu-kernel drive) (shader-gpu-kernel meet) sense drive meet
+				(list (floats-put rows) (floats-put (apply (const cat) (map (const crew-plan) crew))) (floats-put (fill (cap (* many +keep_size) (floats)) (* many +keep_size) +float_0))
+					(ints-put (map! (# (% (!) (length crew))) '() 0 many)) (ints-put (elem-get crowd +crowd_kinds)))
+				crew squads levels kinds))))
 
 (defun school-many (school)
 	; (school-many school) -> count

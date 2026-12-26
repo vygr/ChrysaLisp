@@ -14,8 +14,9 @@
 
 (assert-error "a crowd has so many solids at most" (crowd-make (list jg_world) 1 (fill (cap (inc +crowd_solids_most) (list)) (inc +crowd_solids_most) jg_floor) jg_dt 16) {A crowd, too many solids !})
 (cond
-	((= (gpu-format) 0) (test-skip "a crowd on the GPU" "this node has no GPU"))
-	(:t (defq jg_crowd (crowd-make (list jg_world jg_other) jg_many (list jg_floor jg_floor) jg_dt 16) jg_bufs (elem-get jg_crowd +crowd_bufs) jg_row (* 2 +state_row_size)
+	((not (defq jg_crowd (crowd-make (list jg_world jg_other) jg_many (list jg_floor jg_floor) jg_dt 16)))
+		(test-skip "a crowd on the GPU" "this node has no GPU that builds it"))
+	(:t (defq jg_bufs (elem-get jg_crowd +crowd_bufs) jg_row (* 2 +state_row_size)
 			jg_zeros (# (fill (cap %0 (floats)) %0 +float_0)) jg_states (map (# (first (. %0 :state))) (list jg_world jg_other)) jg_middles (map (# (second (. %0 :state))) (list jg_world jg_other))
 			jg_ints (lambda (&rest vals) (apply (const cat) (map (# (char %0 +int_size)) vals))))
 		;two of the one kind, then two of the other; the odd ones have no solid

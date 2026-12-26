@@ -422,8 +422,10 @@ among, the first of them and how many: a course of its own, or all of them. For 
 
 `lib/physics/jointed_gpu.inc` is that run on the GPU: `(crowd-make worlds many solids
 dt steps)`, a list of worlds, a kind of thing each, so not all of a crowd need be
-alike, each thing's kind in `grounds`, one of `+crowd_kinds`, `(crowd-step crowd)` and `(crowd-free crowd)`, its buffers `+crowd_buf`,
-for an app's own kernels to read and write. What is where in a row of them is in
+alike, each thing's kind in `grounds`, one of `+crowd_kinds`, `(crowd-step crowd)` and
+`(crowd-free crowd)`, its buffers `+crowd_buf`, for an app's own kernels to read and
+write. There is no crowd, `:nil`, on a node with no GPU, or where the GPU's driver
+does not build so big a kernel within a minute, as a Pi 4's does not. What is where in a row of them is in
 `lib/physics/jointed_rows.inc`, for Lisp and for kernels, `+state_row` a part,
 `+joint_row`, `+aim_row` and the rest.
 
