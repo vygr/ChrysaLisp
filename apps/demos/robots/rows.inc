@@ -29,13 +29,13 @@
 ;stands straight; how long the two parts of a leg are, hip to knee and knee to
 ;ankle, how far a leg may reach and how near, and what a foot's press is times,
 ;to be about 1 at most, how far it reaches to a side and ahead, and how fast its
-;trot is, metres a second; its motors, a leg's and a foot's, how hard, how stiff and
+;trot is, metres a second; how upright, 1 all of it, or it has fallen; its motors, a leg's and a foot's, how hard, how stiff and
 ;how slowed; how it goes, how high a hip is over its ankle, how high and how far
 ;a step is, strides a second, how much further and higher an act may put a foot,
 ;and how fast its wheels turn, 0 for feet; where in a stride each leg is; and
 ;where each of its parts is as it stands
 (enums +plan 0
-	(enum legs up upper lower leg_far leg_near press_part wide long quick)
+	(enum legs up upper lower leg_far leg_near press_part wide long quick upright)
 	(enum leg_most leg_stiff leg_damp foot_most foot_stiff foot_damp)
 	(enum stand_high step_high step_far strides foot_on foot_up roll)
 	(erange phase +legs_most)

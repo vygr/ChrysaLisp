@@ -52,10 +52,10 @@
 (definput :float dt 0.0333)
 
 (defconst near_size (+ +near_row_size (* +thing_part_size +beside_row_size))
-	;how far ahead it is steered for, and looks; how upright, 1 all of it, or
-	;it has fallen, and how far under the floor; how long it may be stuck, and
+	;how far ahead it is steered for, and looks; how far under the floor it has
+	;fallen; how long it may be stuck, and
 	;how long a try is, seconds
-	look_ahead 1.2 look_on 3.0 upright_least 0.35 fallen_deep 0.9 stuck_most 5.0 age_most 24.0
+	look_ahead 1.2 look_on 3.0 fallen_deep 0.9 stuck_most 5.0 age_most 24.0
 	;how near the end of a course it has done it
 	near_end 1.0
 	;what a piece cleared earns, a fall costs, and each act for how far it
@@ -260,7 +260,7 @@
 			(defq gain (- far was) free (= pace 1.0) flung (not (< (length (at3 (+ first_at +state_row_vel))) burst)) up (:y (quatw-turn q (vec3 0.0 1.0 0.0))) change 0.0
 				cleared (if (and (> pace 0.0) (> (floor (/ far +piece_metres)) (floor (/ was +piece_metres)))) 1.0 0.0)
 				stuck (if (or (> gain 0.0) (<= pace 0.0)) 0.0 (+ (elem-get minds (+ m +keep_stuck)) dt)) age (+ (elem-get minds (+ m +keep_age)) dt)
-				fallen (or flung (< up upright_least) (< (:y body) (- (:y (course-at far)) fallen_deep))))
+				fallen (or flung (< up (elem-get plans (+ plan +plan_upright))) (< (:y body) (- (:y (course-at far)) fallen_deep))))
 			(for (k 0 +act_size)
 				(defq now (clamp (elem-get told (+ t k)) (- +act_most) +act_most) step (- now (elem-get minds (+ m +keep_acts k))))
 				(setq change (+ change (* step step)))

@@ -90,12 +90,12 @@
 	("scout" ((-0.13 0.0 0.0) (0.13 0.0 0.5)) (0.82 0.51 0.21 0.025) (0.06 0.3 0.3) (14.0 1.6 0.9 1.0)
 		;a narrow hull, an engine along each side, its hips under it, its head and
 		;its fin. Its feet are as broad as there is room for, so its middle is over
-		;the edge of the one it stands on, and its ankles stiff: it goes a little by
-		;itself, with short steps
+		;the edge of the one it stands on, and its ankles stiff, that keep it up,
+		;robot_drive.shader
 		((((0.0 -0.005 0.03) (0.13 0.12 0.32)) ((0.0 -0.005 -0.08) (0.195 0.055 0.25)) ((0.0 -0.175 0.0) (0.11 0.065 0.14)) ((0.0 -0.045 0.47) (0.075 0.06 0.09))
 			((0.0 0.13 -0.25) (0.018 0.07 0.13)) ((0.0 -0.004 0.08) (0.285 0.035 0.13)))
 			(((0.0 0.0 0.0) (0.05 0.17 0.062))) (((0.0 0.0 0.0) (0.04 0.15 0.055))) (((0.0 0.0 0.025) (0.125 0.025 0.18))))
-		(0.3 0.3 0.3 0.8) (220.0 1500.0 22.0) (45.0 450.0 9.0) (0.54 0.04 0.07 1.4 0.1 0.12 0.0))
+		(0.3 0.3 0.3 0.8) (220.0 1500.0 22.0) (45.0 450.0 9.0) (0.535 0.044 0.049 3.36 0.1 0.12 0.0))
 	("launcher" ((-0.31 -0.36 0.0) (0.31 -0.36 0.5) (-0.31 0.07 0.5) (0.31 0.07 0.0) (-0.31 0.36 0.0) (0.31 0.36 0.5)) (0.49 0.375 0.21 0.13) (0.13 0.16 0.16) (27.0 0.8 0.6 1.0)
 		;the tracker's legs under a hull as low, a deck out over its tracks, two boxes
 		;of missiles side by side on that, and its eye before them
@@ -133,7 +133,7 @@
 		((((0.0 0.052 0.0) (0.221 0.169 0.325)) ((0.0 -0.2275 0.0) (0.143 0.0845 0.182)) ((0.0 0.0 0.416) (0.13 0.104 0.13)) ((0.0 0.234 -0.26) (0.169 0.117 0.065))
 			((0.0 0.065 0.09) (0.39 0.08 0.17)))
 			(((0.0 0.0 0.0) (0.0754 0.221 0.091))) (((0.0 0.0 0.0) (0.06 0.195 0.08))) (((0.0 0.0 0.0325) (0.1625 0.0325 0.234))))
-		(0.3 0.3 0.3 0.8) (630.0 4300.0 63.0) (130.0 1300.0 26.0) (0.702 0.052 0.09 1.25 0.13 0.156 0.0))))
+		(0.3 0.3 0.3 0.8) (630.0 4300.0 63.0) (130.0 1300.0 26.0) (0.688 0.052 0.114 1.68 0.13 0.156 0.0))))
 
 ;module
 (env-push)
@@ -183,6 +183,12 @@
 (defun crew-legs (kind)
 	; (crew-legs kind) -> count
 	(length (elem-get (elem-get +crew_frames kind) +frame_legs)))
+
+(defun crew-upright (kind)
+	; (crew-upright kind) -> double
+	;how upright it is, 1 all of it, or it has fallen: one on two legs that lies on
+	;its nose is not on its feet, and shuffles on so if it is let
+	(if (= (crew-legs kind) 2) (const (n2d 0.7)) (const (n2d 0.35))))
 
 (defun crew-weight (kind)
 	; (crew-weight kind) -> kilograms
@@ -249,6 +255,7 @@
 	;wheels round
 	(bind '(& step_far strides & & roll) (rest (doubles-of (elem-get frame +frame_gait))))
 	(elem-set out +plan_quick (if (> roll +double_0) (* roll (last (doubles-of (elem-get frame +frame_highs)))) (* +double_4 step_far strides)))
+	(elem-set out +plan_upright (crew-upright kind))
 	(put +plan_leg_most (doubles-of (elem-get frame +frame_leg_motor)))
 	(put +plan_foot_most (doubles-of (elem-get frame +frame_foot_motor)))
 	(put +plan_stand_high (doubles-of (elem-get frame +frame_gait)))
@@ -270,5 +277,5 @@
 	(each (# (. world :drive %0 :nil :nil :nil +foot_drag)) (elem-get robot +robot_ankles)))
 
 ;module
-(export-symbols '(doubles-of crew-shapes part-shapes crew-legs crew-weight robot-make robot-mate mate-as crew-plan robot-limp))
+(export-symbols '(doubles-of crew-shapes part-shapes crew-legs crew-upright crew-weight robot-make robot-mate mate-as crew-plan robot-limp))
 (env-pop)

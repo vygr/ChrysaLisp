@@ -17,12 +17,11 @@
 ;module
 (env-push)
 
-;how long its motors take to come up, seconds; how upright it is, 1
-;all of it, or it has fallen, and how far under the floor; how long it lies
-;there; how long it may get no further, and how often it may fall at one
+;how long its motors take to come up, seconds; how far under the floor it has
+;fallen; how long it lies there; how long it may get no further, and how often it may fall at one
 ;square, before it is helped to the next; how high over the floor it is put
 (defq +firm_rate +double_1 +firm_least (n2d 0.08)
-	+upright_least (n2d 0.35) +fallen_deep (n2d 0.9) +fallen_most (n2d 1.2) +stuck_most (n2d 7) +tries_most 2 +put_up (n2d 0.05)
+	+fallen_deep (n2d 0.9) +fallen_most (n2d 1.2) +stuck_most (n2d 7) +tries_most 2 +put_up (n2d 0.05)
 	;those of a squad are put so many abreast: how far to a side each is of the next, and
 	;how far apart along the course those one behind another are, each a little behind
 	;the one beside it, so that all are clear of each other
@@ -161,7 +160,7 @@
 		; (. runner :on dt mates ends) -> runner
 		;on by dt, one that is there: limp if it burns, and if that ends, and it has
 		;been gone, back at the start, whole
-		(raise :wreck :laps :lap_time :lap_last :lap_best :course :world :mind :robot :told :far :best :clock :firm :down :stuck :falls :tries :helped :look :nod)
+		(raise :kind :wreck :laps :lap_time :lap_last :lap_best :course :world :mind :robot :told :far :best :clock :firm :down :stuck :falls :tries :helped :look :nod)
 		(setq clock (+ clock dt))
 		(if (or ends (> wreck +double_0)) (setq told +told_limp))
 		(if (= told +told_limp) (progn (robot-limp world robot) (setq firm +double_0))
@@ -175,7 +174,7 @@
 		(. world :step dt)
 		(droid-roll (get :rig this) world robot dt)
 		;fallen, or no further on
-		(defq fallen (or (< (second (second axes)) +upright_least) (< (second at) (- (second (course-at course far)) +fallen_deep)))
+		(defq fallen (or (< (second (second axes)) (crew-upright kind)) (< (second at) (- (second (course-at course far)) +fallen_deep)))
 			down (if (and fallen (/= told +told_limp)) (+ down dt) +double_0)
 			stuck (if (or (/= told +told_walk) (> far (+ best +double_1/4))) +double_0 (+ stuck dt)) best (if (= stuck +double_0) far best) to :nil
 			;where the square it is on starts

@@ -99,7 +99,8 @@ network makes an act of that, fifteen numbers. Its motors trot, two legs across 
 the act is added to the trot: how far on and how high each foot is, how long and
 how quick a stride, and how hard it turns, `robot_drive.shader`. One on
 wheels rolls, and its legs carry it. One on two wheels would fall, so those go to be
-under it, and to go on faster it leans that way first. The network is a file for each kind in
+under it, and to go on faster it leans that way first. One on two feet would too:
+its toes push against the way it tips, and it steps on to catch itself. The network is a file for each kind in
 `apps/demos/robots/nets/`, when there is one; with none the act is nothing, and a
 trot does for the flats and the corners. At steps, gaps and pits it falls or gets no further,
 and that is what it is to learn.

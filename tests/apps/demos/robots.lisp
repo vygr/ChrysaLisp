@@ -182,10 +182,24 @@
 		(each (# (setq open (max open (. world :open %0)))) (elem-get robot +robot_ankles)))
 	(list (/ (- (third (. world :place 0)) from) +double_3) up open))
 (defq rb_goings (map! (# (rb-goes (!))) '() 0 +crew_size))
-;one on two legs goes with short steps, till it has learnt
-(assert-true (cat "each of the crew goes on: " (str (map (const first) rb_goings))) (every (# (< (if (and (= (crew-legs (!)) 2) (nql (!) +crew_balancer)) +double_1/10 (const (n2d 0.3))) (first %0) (const (n2d 2.5)))) rb_goings))
+(assert-true (cat "each of the crew goes on: " (str (map (const first) rb_goings))) (every (# (< (const (n2d 0.3)) (first %0) (const (n2d 2.5)))) rb_goings))
 (assert-true "and stays up" (every (# (> (second %0) (const (n2d 0.9)))) rb_goings))
 (assert-true "and in one piece" (every (# (< (third %0) (const (n2d 0.008)))) rb_goings))
+;one on two feet is kept up by them, with no net, though it is shoved each way
+(defun rb-shoved (kind)
+	; (rb-shoved kind) -> double
+	;the least upright it was
+	(defq runner (Runner (map! (# (list +kind_flat 7 +double_0 0 0 0 (!) +way_north 1 0)) '() 0 8) kind) world (get :world runner) up +double_1)
+	(def runner :mind (mind-make kind (get :course runner)))
+	(. runner :put +double_2)
+	(each (lambda (way)
+			(. runner :shove (nums-scale (doubles-of way) (* (crew-weight kind) (const (n2d 0.35)))))
+			(times 120 (. runner :step rb_dt)
+				(setq up (min up (second (second (quat-axes (. world :turn 0))))))))
+		'((0 0 0) (0 0 1) (1 0 0) (0 0 -1) (-1 0 0)))
+	up)
+(defq rb_shoved (map (const rb-shoved) (list +crew_scout +crew_brawler)))
+(assert-true (cat "two feet are enough, though it is shoved: " (str rb_shoved)) (every (# (> %0 (const (n2d 0.85)))) rb_shoved))
 
 ;a squad: each knows of its mates, and one that comes on another meets it, and
 ;does not go through it
