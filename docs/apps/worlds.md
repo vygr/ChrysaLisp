@@ -18,7 +18,8 @@ with walls of ice, the moon, where the ball is slow to get going and to stop
 and the Earth is seen in it, a meadow with walls of straw and the wind in its
 grass, a jungle with walls of bamboo, a party cake, a snow globe, a grid
 of gloss and neon, white by day and black by night, where the ball leaves a wall
-of light behind it, or a fish tank with walls of coral. More often than not its two worlds are not of the
+of light behind it, a fish tank with walls of coral, a space station, a geode,
+a hall of mirrors, a pinball table, or a toy box. More often than not its two worlds are not of the
 one stuff: wood in the light and steel in the dark, or any other two.
 
 Three of them move as the box does. The walls of the cake are jelly, seen
@@ -31,6 +32,19 @@ streets of small houses, their windows lit by night: tilt it one way and then
 another and its snow flies up, the more the harder, so there is less to be
 seen, and hold it still and that settles. Each knock on a house is the next
 note of a tune, and what looks down into it is in the ball.
+
+Five are one thing in the light and another in the dark. The station is white
+gloss panels, and by night its floor is glass, with the stars and a planet
+under it, a level's own: an Earth, a gas giant, one with rings, any that
+`(planet-of)` of `lib/gpu/planet.inc` makes of the stack's name and the
+level's number, `station 2`, so type that in Fleet and it is the planet there.
+The level's light is its sun, so day goes round it as that is moved. The geode
+is rough stone with a glint in its cracks, and then cracked open, its floor
+agate, lit from within, and its walls cut amethyst. The mirrors of the hall
+show the floor by them, and the ball as it goes by, and by night, their bulbs
+out, they bend it. The table's rubber walls throw the ball back, and its lamps
+come on in turn. The toy box is soft mats and building bricks, with stars on
+the mats that glow in the dark; what looks down into it is in the ball.
 
 The ball
 sounds as what it is rolling on, and as what it knocks against. It throws up
@@ -256,7 +270,7 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | `foe.inc`, `foe.shader` | the black ball |
 | `asked.inc`, `child.lisp` | levels made and boards solved by children, all of a stack at once, so the play never waits |
 | `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
-| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `lunar.shader`, `grass.shader`, `jungle.shader`, `jelly.shader`, `jelly_vertex.shader`, `globe.shader`, `flake.shader`, `flake_vertex.shader`, `grid.shader`, `neon.shader`, `spill.shader`, `bridge.shader`, `lamp.shader`, `glow.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day, the far north, the moon, the meadow, the jungle, the party cake, whose walls shake, the snow globe and what flies in it, the grid, its neon and the light that throws on the floor, and the bridges and the lamps in them all |
+| `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `lunar.shader`, `grass.shader`, `jungle.shader`, `jelly.shader`, `jelly_vertex.shader`, `globe.shader`, `flake.shader`, `flake_vertex.shader`, `grid.shader`, `neon.shader`, `spill.shader`, `station.shader`, `space.shader`, `geode.shader`, `gem.shader`, `mirror.shader`, `pinball.shader`, `toys.shader`, `bridge.shader`, `lamp.shader`, `glow.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day, the far north, the moon, the meadow, the jungle, the party cake, whose walls shake, the snow globe and what flies in it, the grid, its neon and the light that throws on the floor, the station and what is out of its windows, the geode and what its crystal and agate are made of, the hall of mirrors, the pinball table, the toy box, and the bridges and the lamps in them all |
 | `trail.inc`, `trail.shader`, `trail_vertex.shader` | the light a ball leaves behind it on the grid |
 | `happen.inc` | what is heard, and said the first time, of each thing that happens |
 | `app_impl.lisp` | the app |

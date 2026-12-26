@@ -17,6 +17,9 @@
 (import "lib/math/matrix.inc")
 (import "lib/math/view.inc")
 (import "lib/gpu/sun.inc")
+(import "lib/math/quaternion.inc")
+(import "lib/math/random.inc")
+(import "lib/gpu/planet.inc")
 (import "./shape.inc")
 (import "./make.inc")
 (import "./happen.inc")
@@ -30,11 +33,12 @@
 ;colours by day and two by night, hundredths, each a shade lighter than the
 ;wall's, and how much of its light is its own; and its vertex shader, if it has one
 ;of its own, whose walls shake, or :nil; is there snow that
-;flies; and do its walls light the floor by them
+;flies; do its walls light the floor by them; and is there a planet past
+;its glass, a level's own, ./space.shader
 (enums +theme 0
-	(enum lit pictures room feel knock floor lamp chip vertex flakes spill))
+	(enum lit pictures room feel knock floor lamp chip vertex flakes spill planet))
 (enums +themes 0
-	(enum wood steel gravel brick kitchen stone sand rain ice lunar grass jungle tank jelly globe grid))
+	(enum wood steel gravel brick kitchen stone sand rain ice lunar grass jungle tank jelly globe grid station geode mirror pinball toys))
 (defq *themes* (list
 	(list "apps/demos/worlds/wood.shader" '("apps/demos/worlds/data/wood.cpm") "apps/demos/worlds/wood_room.shader" +feels_wood +hap_wood +floor_wood '(100 88 70) '((40 18 9) (60 32 17) (50 54 66) (82 86 94) 0))
 	(list "apps/demos/worlds/steel.shader" '("apps/demos/worlds/data/steel.cpm") "apps/demos/worlds/steel_room.shader" +feels_wood +hap_tin +floor_steel '(92 97 100) '((5 25 46) (14 36 58) (56 72 66) (74 90 84) 0))
@@ -51,18 +55,23 @@
 	(list "apps/demos/worlds/tank.shader" '("apps/demos/worlds/data/sand.cpm" "apps/demos/worlds/data/gravel.cpm") "apps/demos/worlds/tank_room.shader" +feels_water +hap_coral +floor_water '(84 100 100) '((93 40 50) (100 84 68) (42 18 23) (48 40 33) 6))
 	(list "apps/demos/worlds/jelly.shader" '() "apps/demos/worlds/jelly_room.shader" +feels_jelly +hap_jelly +floor_icing '(100 90 84) '((100 16 22) (100 52 14) (36 100 20) (68 22 100) 25) "apps/demos/worlds/jelly_vertex.shader")
 	(list "apps/demos/worlds/globe.shader" '() "apps/demos/worlds/globe_room.shader" +feels_wet +hap_carol +floor_snow '(100 84 58) '((74 28 21) (92 84 68) (24 9 7) (32 28 22) 0) :nil :t)
-	(list "apps/demos/worlds/grid.shader" '() "apps/demos/worlds/grid_room.shader" +feels_wood +hap_neon +floor_grid '(70 94 100) '((6 62 100) (100 40 6) (10 85 100) (100 42 5) 85) :nil :nil :t)))
+	(list "apps/demos/worlds/grid.shader" '() "apps/demos/worlds/grid_room.shader" +feels_wood +hap_neon +floor_grid '(70 94 100) '((6 62 100) (100 40 6) (10 85 100) (100 42 5) 85) :nil :nil :t)
+	(list "apps/demos/worlds/station.shader" '() "apps/demos/worlds/station_room.shader" +feels_wood +hap_hull +floor_deck '(94 98 100) '((62 64 66) (92 94 96) (12 14 18) (26 50 80) 0) :nil :nil :nil :t)
+	(list "apps/demos/worlds/geode.shader" '() "apps/demos/worlds/geode_room.shader" +feels_wood +hap_gem +floor_flags '(100 90 96) '((30 26 22) (54 48 42) (34 10 60) (80 58 100) 15))
+	(list "apps/demos/worlds/mirror.shader" '() "apps/demos/worlds/mirror_room.shader" +feels_wood +hap_china +floor_tile '(100 86 62) '((62 68 72) (96 98 100) (20 22 34) (60 66 84) 0))
+	(list "apps/demos/worlds/pinball.shader" '() "apps/demos/worlds/pinball_room.shader" +feels_jelly +hap_bumper +floor_deck '(100 92 80) '((60 4 6) (88 84 76) (60 10 20) (100 30 44) 30))
+	(list "apps/demos/worlds/toys.shader" '() "apps/demos/worlds/toys_room.shader" +feels_wood +hap_toy +floor_mat '(100 92 78) '((70 6 5) (86 58 6) (8 12 30) (30 36 60) 0))))
 
 ;a level as it is shown: it, a +made, the try at it, a (Roll), its theme,
 ;what is on its cells, are its worlds the same, the numbers of its meshes, its floor, its walls of
 ;both worlds and of the one and the other, and their bridges, its colours, one for each jump
 ;and where it goes, the pictures its theme reads, where its
-;lamps are, and its roofs
+;lamps are, its roofs, and the planet it is over, (look-planet), or :nil
 (enums +level 0
 	(enum made try themes on alike)
 	(group mesh
 		(enum floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water flakes light_spill dark_spill light_slopes dark_slopes))
-	(enum jumps pictures lamps roofs))
+	(enum jumps pictures lamps roofs planet))
 
 ;module
 (env-push)
@@ -130,6 +139,10 @@
 	+look_lamp_none (n2d 1000)
 	;how much of a world there is to be for what is in it to be drawn
 	+look_seen (n2d 0.004)
+	;a planet's maps, how big, pixels; how fast it turns, radians a second,
+	;and how long its weather takes to go round, seconds; and how far on it
+	;is seen to slide for each cell the eye goes, as ./space.shader has it
+	+look_planet_size ''(2048 1024) +look_planet_turns (n2d 0.01) +look_planet_weather (n2d 120) +look_space_slides (n2d 0.045)
 	;how far down a weak wall goes as it is broken
 	+look_hundred (n2d 100)
 	*look_unit* (list (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))
@@ -254,6 +267,48 @@
 	; (look-spill? theme) -> :t | :nil
 	(if (> (length theme) +theme_spill) (elem-get theme +theme_spill)))
 
+(defun look-planet? (theme)
+	; (look-planet? theme) -> :t | :nil
+	(if (> (length theme) +theme_planet) (elem-get theme +theme_planet)))
+
+(defun look-planet (name w h)
+	; (look-planet name w h) -> (pictures vals pole base facing)
+	;the planet a level of w by h cells is over, that of its name, the same
+	;one that name is to every app: its maps, and what ./space.shader is
+	;given of it that stays as it is, where it is, about under the middle
+	;of the level, how near, how its pole leans and how high over it the
+	;level's light is, all by the name; and its pole, a way across that, and what longitude of it
+	;is seen at first. One with rings is further off, so they are seen, and
+	;leans to show them
+	(bind '(near round off roll lean sun_up turned) (rnd-picks (rnd-name-seed (cat name " window")) 7))
+	(defq planet (planet-of name) maps (planet-maps name planet :nil +look_planet_size) ringed (elem-get planet +globe_rings)
+		mix (lambda (at from to) (+ from (* at (- to from))))
+		round (* +double_2pi round) off (mix off +double_1/10 (const (n2d 0.4)))
+		way (vec-norm (doubles (+ (* (n2d w) +look_space_slides +double_1/2) (* off (cos round))) +double_-1 (+ (* (n2d h) +look_space_slides +double_1/2) (* off (sin round)))))
+		;north is up the view, and rolled, and leaned to the eye
+		north (quat-vec3-rot (quat-axis-angle way (mix roll (const (n2d -0.7)) (const (n2d 0.7)))) (const (doubles +double_0 +double_0 +double_-1)))
+		across (vec-norm (vec-cross-3d north way))
+		pole (vec-norm (quat-vec3-rot (quat-axis-angle across (if ringed (mix lean +double_1/4 (const (n2d 0.7))) (mix lean (const (n2d -0.4)) (const (n2d 0.4)))))
+			(vec-cross-3d way across)))
+		facing (elem-get maps +planet_maps_facing))
+	(list (slice maps +planet_maps_colour (inc +planet_maps_cloud))
+		(cat (list (list 'planet (nums-scale way (if ringed (mix near (const (n2d 3.2)) (const (n2d 4.2))) (mix near (const (n2d 1.7)) (const (n2d 2.6))))))
+				(list 'pole pole) (list 'space_high (mix sun_up +double_1/10 +double_1)))
+			(planet-look-vals planet maps) (planet-ring-vals planet))
+		pole (vec-norm (vec-cross-3d pole way))
+		(if facing (+ facing (* +double_hpi (- turned +double_1/2))) (* +double_2pi turned))))
+
+(defun look-planet-vals (level seconds)
+	; (look-planet-vals level seconds) -> ((name val) ...)
+	;what ./space.shader is given of a level's planet, turned so far and its
+	;weather gone so far, none if it is over none
+	(if (defq over (elem-get level +level_planet)) (progn
+			(bind '(& vals pole base facing) over)
+			(defq clock (/ seconds +look_planet_weather))
+			(cat vals (list (list 'cloud_clock (- clock (floor clock)))
+				(list 'meridian (quat-vec3-rot (quat-axis-angle pole (+ facing (* seconds +look_planet_turns))) base)))))
+		'()))
+
 (defun look-try (board themes &optional helped world)
 	; (look-try board themes [helped world]) -> roll
 	;a try at a level of two themes, (Roll): how the ball rolls is the light
@@ -262,10 +317,11 @@
 	(set try :washes (map (# (elem-get %0 +feel_wash)) feels))
 	try)
 
-(defun look-level (render made themes)
-	; (look-level render made themes) -> level
+(defun look-level (render made themes name)
+	; (look-level render made themes name) -> level
 	;a level ready to be shown and played, its meshes made, of the two
-	;themes its worlds are, the light's and the dark's
+	;themes its worlds are, the light's and the dark's, over the planet of
+	;its name if one of those is
 	(defq board (elem-get made +made_board) id look_next)
 	(setq look_next (+ look_next (- +level_mesh_last +level_mesh_first -1)))
 	(each (# (. render :mesh (+ id (!)) %0 +look_vertex))
@@ -279,12 +335,13 @@
 		(list (+ id 9) (+ id 10)) themes (list +side_light +side_dark))
 	(each (lambda (id world) (if (look-slopes? board world) (. render :mesh id (shape-slopes board world) +look_vertex)))
 		(list (+ id 11) (+ id 12)) (list +side_light +side_dark))
+	(defq planet (if (some look-planet? themes) (look-planet name (elem-get board +board_w) (elem-get board +board_h))))
 	(list made try themes (board-on board) (board-alike? board) id (inc id) (+ id 2) (+ id 3) (+ id 4) (+ id 5) (+ id 6) (+ id 7) (+ id 8) (+ id 9) (+ id 10) (+ id 11) (+ id 12)
 		(look-jumps (elem-get board +board_items))
 		(map (lambda (theme)
-				(map (# (. (shader-strip-picture (canvas-load %0 (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)) (elem-get theme +theme_pictures)))
+				(if (look-planet? theme) (first planet) (map (# (. (shader-strip-picture (canvas-load %0 (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)) (elem-get theme +theme_pictures))))
 			themes)
-		(map (# (look-lamps board %0)) (list +side_light +side_dark)) (board-roofs board)))
+		(map (# (look-lamps board %0)) (list +side_light +side_dark)) (board-roofs board) planet))
 
 (defun look-end (render level)
 	; (look-end render level)
@@ -401,7 +458,7 @@
 	;the things further off than that, east or south, left out, all there if
 	;not said
 	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water flakes light_spill dark_spill light_slopes dark_slopes jumps pictures lamps roofs)
-	(defq lit_in (cat lit_in (look-lit level down dark) (list (list 'wash (get :wash try)) (list 'stirred (elem-get (get :flurry try) 4)))) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
+	(defq lit_in (cat lit_in (look-lit level down dark) (look-planet-vals level seconds) (list (list 'wash (get :wash try)) (list 'stirred (elem-get (get :flurry try) 4)))) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
 		light_files (look-files (first themes)) dark_files (look-files (second themes))
 		;what walls that shake go by
 		view_in (cat (list (list 'wobble (doubles (first (get :wobble try)) (second (get :wobble try)) (- (get :clock try) (get :jolted try)) +double_0)) (list 'jolt (get :jolt try))) view_in) mixed (nql (second light_files) (second dark_files)) at (look-model +double_0 y +double_0)
@@ -601,12 +658,12 @@
 		(if (> strong +double_0) lamps '()))
 	draws)
 
-(defun look-room (theme forward right up spread sun_room sun_light dark)
-	; (look-room theme forward right up spread sun_room sun_light dark) -> draws
-	;the room a theme's level is in, from an eye whose ways these are
-	(list (list +look_sky '() (list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread spread))
-			(list 'sun_room sun_room) (list 'sun_light sun_light) (list 'dark dark) (list 'lit_up +double_1))
-		'() (list "lib/gpu/shaders/sky_vertex.shader" (elem-get theme +theme_room)))))
+(defun look-room (level theme seconds forward right up spread sun_room sun_light dark)
+	; (look-room level theme seconds forward right up spread sun_room sun_light dark) -> draws
+	;the room a level is in, its theme's, from an eye whose ways these are
+	(list (list +look_sky '() (cat (if (look-planet? theme) (look-planet-vals level seconds) '()) (list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread spread))
+			(list 'sun_room sun_room) (list 'sun_light sun_light) (list 'dark dark) (list 'lit_up +double_1)))
+		(if (look-planet? theme) (first (elem-get level +level_planet)) '()) (list "lib/gpu/shaders/sky_vertex.shader" (elem-get theme +theme_room)))))
 
 (defun look-faces (middle seen_by &optional turn)
 	; (look-faces middle seen_by [turn]) -> passes
@@ -636,6 +693,6 @@
 		(if (> here +double_1/2) (look-cast +look_ball m)))
 	draws)
 
-(export-symbols '(look-slopes? look-lamps-lit look-chip look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-snow look-ball look-beam look-glows look-lamps look-lit look-room look-faces look-model look-add look-cast
+(export-symbols '(look-slopes? look-lamps-lit look-chip look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-planet? look-planet look-planet-vals look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-snow look-ball look-beam look-glows look-lamps look-lit look-room look-faces look-model look-add look-cast
 	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* *look_flake_files* *look_spill_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
 (env-pop)

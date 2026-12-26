@@ -50,14 +50,14 @@
 ;spring and a flipper; a ball crushed, and a crusher that shuts by it;
 ;one burnt, and a laser that is lit by it; one melted, and one that gets
 ;hot; a wall of jelly; and a house in a globe, that has the next note of a tune;
-;and one of glass with neon in it; the evil ball, and what it does; a slope
+;and one of glass with neon in it, and at the end a station's hull , a geode's crystal, a pinball table's bumper and toy bricks; the evil ball, and what it does; a slope
 ;and a chute; and what makes the ball light taken, it light, and as it was,
 ;a trapdoor gone through, and what a ball is too heavy for, or too light;
 ;a crusher stopped, and a light ball melted in a long furnace
 (enums +hap 0
 	(enum speed heavy run weigh wind fill drain jump cross trap enemy gap stuck leap land broke switch spared
 		wood steel weak hole floor cleared burst unlock gate few help hint tin leaf brick china granite castle coat ice glue tunnel bridge foil straw cane magnet coral slosh spring flipper crush slam burnt beam melt hot jelly carol neon
-		foe shove follow rid slope chute light float even door sinks floats brace scorch))
+		foe shove follow rid slope chute light float even door sinks floats brace scorch hull gem bumper toy))
 ;one: its title and words, "" for none, and its sounds
 (enums +happen 0
 	(enum title words sounds))
@@ -74,11 +74,11 @@
 ;then, how loud, and every how many seconds. The last two are no floors but a
 ;tunnel under one, and a bridge over it
 (enums +floor 0
-	(enum wood steel gravel brick tile flags sand rain snow dust grass litter water icing grid pipe bridge))
+	(enum wood steel gravel brick tile flags sand rain snow dust grass litter water icing grid deck mat pipe bridge))
 (enums +rolled 0
 	(enum name loud low high joint knock across always always_loud call call_loud call_every))
 (defq *floors* '((roar 0.3 1.1 1.3) (ring 0.11 0.7 0.55) (grit 0.34 0.75 0.5) (setts 0.4 0.55 0.8) (tiles 0.26 0.6 0.75 tick 0.32 2) (slabs 0.42 0.6 0.7) (sift 0.4 0.7 0.55) (damp 0.34 0.7 0.7 splash 0.6 0 rain 0.3) (creak 0.36 0.75 0.5) (sift 0.3 0.45 0.35) (sift 0.24 1.0 0.6) (damp 0.34 0.5 0.45) (water 0.3 0.7 0.7 :nil 0 :nil water 0.5 sonar 0.22 11)
-	(sift 0.2 1.35 0.6 tick 0.12 3) (ring 0.07 1.9 0.9 ping 0.06 1) (hollow 0.6 0.7 0.5) (roar 0.3 1.3 1.0 block 0.22 4)))
+	(sift 0.2 1.35 0.6 tick 0.12 3) (ring 0.07 1.9 0.9 ping 0.06 1) (hollow 0.34 1.3 0.7 block 0.1 1) (sift 0.16 0.55 0.4) (hollow 0.6 0.7 0.5) (roar 0.3 1.3 1.0 block 0.22 4)))
 
 (defq *happens* '(
 	("SPEED" "tap it, then take a run at a pit" ((ping 0.35 1.5) (ping 0.25 2.0 0.1)))
@@ -152,7 +152,11 @@
 	("TOO HEAVY" "bridges, springs, pits and ramps want a lighter ball" ((step 0.5 0.6 0.0 0.42 0.4) (creak 0.3 0.6 0.0 0.0 0.4)))
 	("TOO LIGHT" "you have not the weight to get through a pipe" ((boing 0.4 1.9) (hollow 0.4 1.3 0.0 0.0 0.4)))
 	("BRACED" "your weight stopped the jaws, but only the once" ((clink 0.8 0.6) (barrier 0.6 0.7) (creak 0.3 0.6 0.05 0.0 0.4)))
-	("BURNT UP" "a long furnace is too much for a light ball" ((squelch 0.8 0.75) (launch 0.4 0.9) (sift 0.5 1.8 0.1 0.0 1.4)))))
+	("BURNT UP" "a long furnace is too much for a light ball" ((squelch 0.8 0.75) (launch 0.4 0.9) (sift 0.5 1.8 0.1 0.0 1.4)))
+	("" "" ((block 0.45 1.5) (sheet 0.2 1.5) (hollow 0.3 1.9 0.0 0.0 0.18)))
+	("" "" ((chime 0.5 1.45) (clink 0.25 1.9) (ping 0.12 2.7 0.03)))
+	("" "" ((boing 0.45 1.5) (ping 0.22 1.9) (ping 0.12 2.4 0.06)))
+	("" "" ((block 0.6 1.9) (clink 0.15 1.5)))))
 
 ;module
 (env-push)

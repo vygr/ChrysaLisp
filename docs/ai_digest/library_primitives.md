@@ -2763,9 +2763,11 @@ goes round, and stock shapes.
 	*	`(planet-of name) -> planet`, `(planet-row kind [picks]) -> planet`,
 		`(planet-named name) -> :nil | kind`
 
-	*	`(planet-maps name planet [say]) -> (colour info cloud storms
-		facing)`: three canvases, for its `planet_map`, `planet_info` and
-		`planet_cloud`; `facing` the longitude of what is to be seen of it
+	*	`(planet-maps name planet [say (w h)]) -> (colour info cloud storms
+		facing pixels)`: three canvases, for its `planet_map`, `planet_info` and
+		`planet_cloud`; `facing` the longitude of what is to be seen of it.
+		4096 by 2048 if not said, 32 MB each; half that each way is enough for
+		one that is not looked at closely, or for an app with one a level
 
 	*	`(planet-look-vals planet maps)`, `(planet-ring-vals planet) -> ((name
 		val) ...)`: the shaders' inputs that are the planet's own

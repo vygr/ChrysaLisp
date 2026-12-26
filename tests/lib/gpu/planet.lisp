@@ -37,9 +37,11 @@
 (assert-true "an Earth has nothing that is" (not (third (planet-looks "blue marble" (planet-row +planet_earth)))))
 
 ;the inputs of the shaders that draw it
-(defq tpl_maps (list :nil :nil :nil tpl_storms tpl_facing))
+(defq tpl_maps (list :nil :nil :nil tpl_storms tpl_facing '(2048 1024)))
 (assert-list-eq "the planet's own, all there" '("air_blue" "air_red" "cloud_pixels" "planet_pixels" "storm0" "storm1" "storm2")
 	(sort (map (# (str (first %0))) (planet-look-vals (planet-of "jupiter") tpl_maps))))
+(assert-list-eq "its maps as big as they were made" (list (const (doubles (n2d 2048) (n2d 1024))) (const (doubles (n2d 2048) (n2d 1024))))
+	(map second (filter (# (find (first %0) '(planet_pixels cloud_pixels))) (planet-look-vals (planet-of "jupiter") tpl_maps))))
 (assert-true "rings of one with none, not thick" (= +double_0 (last (second (first (planet-ring-vals (planet-of "mars")))))))
 (assert-true "of one with rings, its own" (> (last (second (first (planet-ring-vals (planet-of "saturn"))))) +double_0))
 

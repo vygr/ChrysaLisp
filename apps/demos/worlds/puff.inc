@@ -42,10 +42,10 @@
 	;what the ball throws up behind it on each +floor, and how many for a
 	;cell of the way, :nil for none
 	*puff_floors* (list :nil :nil :nil :nil :nil :nil (list +puff_sand 18) (list +puff_drop 16) (list +puff_snow 18) (list +puff_dust 24)
-		(list +puff_straw 4) (list +puff_leaf 6) (list +puff_bubble 12) (list +puff_sprinkle 5) :nil :nil :nil)
+		(list +puff_straw 4) (list +puff_leaf 6) (list +puff_bubble 12) (list +puff_sprinkle 5) :nil :nil :nil :nil :nil)
 	;and what comes of a +hap, and how many
 	*puff_haps* (list (list +hap_steel +puff_spark 16) (list +hap_tin +puff_spark 10) (list +hap_foil +puff_spark 6) (list +hap_magnet +puff_spark 14)
-		(list +hap_leaf +puff_leaf 10) (list +hap_straw +puff_straw 12) (list +hap_castle +puff_sand 18) (list +hap_ice +puff_snow 14) (list +hap_carol +puff_snow 16) (list +hap_neon +puff_spark 14)
+		(list +hap_leaf +puff_leaf 10) (list +hap_straw +puff_straw 12) (list +hap_castle +puff_sand 18) (list +hap_ice +puff_snow 14) (list +hap_carol +puff_snow 16) (list +hap_neon +puff_spark 14) (list +hap_gem +puff_spark 8)
 		(list +hap_coral +puff_bubble 10) (list +hap_brick +puff_stone 3) (list +hap_granite +puff_stone 3) (list +hap_broke +puff_stone 40) (list +hap_crush +puff_spark 40) (list +hap_burnt +puff_spark 24) (list +hap_melt +puff_spark 14) (list +hap_jelly +puff_sprinkle 8)
 		(list +hap_shove +puff_spark 14) (list +hap_rid +puff_spark 36)))
 

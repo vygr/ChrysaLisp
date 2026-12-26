@@ -17,13 +17,14 @@
 
 ;the kinds, shaders/planet_bake.shader's planet_kind; what a planet is; and
 ;its maps, its colours, what it is and its clouds, its three great storms,
-;and the longitude of what it has that is to be seen, or :nil
+;the longitude of what it has that is to be seen, or :nil, and how many
+;pixels wide and high each map is
 (enums +planet 0
 	(enum earth giant machine desert lava ice moon rocky ringed))
 (enums +globe 0
 	(enum kind tints air_high air_low rings))
 (enums +planet_maps 0
-	(enum colour info cloud storms facing))
+	(enum colour info cloud storms facing pixels))
 
 ;module
 (env-push)
@@ -78,9 +79,9 @@
 	+planet_ringed_most (n2d 45) +planet_rocky_most (n2d 40)
 	*planet_rings* (list (planet_rgb '(88 78 60) '(42 33 24)) (planet_rgb '(84 86 90) '(38 40 47)) (planet_rgb '(90 68 54) '(45 26 22))
 		(planet_rgb '(80 80 70) '(34 38 32)) (planet_rgb '(94 90 82) '(52 40 34)))
-	;the size of each map, pixels, how many bytes of them are kept, and what
-	;they are made by
-	+planet_map_sizes ''((4096 2048) (4096 2048) (4096 2048)) +planet_keep (* 256 1024 1024)
+	;the size of a map, pixels, if an app does not say, how many bytes of
+	;them are kept, and what they are made by
+	+planet_map_size ''(4096 2048) +planet_keep (* 256 1024 1024)
 	+planet_bake "lib/gpu/shaders/planet_bake.shader" +moon_map "lib/gpu/data/moon.cpm"
 	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader" "lib/gpu/planet.inc" +moon_map)
 	;how far each of its three great storms goes from its middle, radians
@@ -149,14 +150,14 @@
 		0 (* w h) (list (third (shader-texture (getf (canvas-load +moon_map +load_flag_noswap) +canvas_pixmap 0))) out) w)
 	out)
 
-(defun planet-map (key layer vals &optional say)
-	; (planet-map key layer ((name val) ...) [say]) -> canvas
+(defun planet-map (key layer vals size &optional say)
+	; (planet-map key layer ((name val) ...) (w h) [say]) -> canvas
 	;a planet's map of its key and its inputs, its colours, layer 0, what it
 	;is, layer 1, or its clouds, layer 2, made the once and kept, (say)
 	;called first if it is to be made; a picture for its texture, its pixels
 	;in shared memory if the host has it, so the GPU's task and the nodes
 	;that draw a strip each can read them
-	(bind '(w h) (elem-get +planet_map_sizes layer))
+	(bind '(w h) size)
 	(defq pixels (cache-made "planets" (cat "planet " (str layer) " " (str w) " " (str h) " " key) *planet_sources*
 			(# (if say (say)) (planet-bake w h (cat vals (list (list 'layer (n2d layer)))))) +planet_keep)
 		canvas (ifn (canvas-shared w h 1) (Canvas w h 1)))
@@ -193,24 +194,25 @@
 		'(storm0 storm1 storm2) *storm_radii*)
 	(list vals storms facing))
 
-(defun planet-maps (name planet &optional say)
-	; (planet-maps name planet [say]) -> maps
+(defun planet-maps (name planet &optional say size)
+	; (planet-maps name planet [say (w h)]) -> maps
 	;the maps of a name's planet, +planet_maps, kept, and by who asks for it
-	;first, (say) called before each that is to be made
+	;first, (say) called before each that is to be made; so big, twice as
+	;wide as high, for one seen small or many of them, +planet_map_size if not said
+	(setd size +planet_map_size)
 	(bind '(vals storms facing) (planet-looks name planet))
 	(defq key (cat (rnd-name-key name) " " (str (first planet)) " " (str (second planet))))
-	(list (planet-map key 0 vals say) (planet-map key 1 vals say) (planet-map key 2 vals say) storms facing))
+	(list (planet-map key 0 vals size say) (planet-map key 1 vals size say) (planet-map key 2 vals size say) storms facing size))
 
 (defun planet-look-vals (planet maps)
 	; (planet-look-vals planet maps) -> ((name val) ...)
 	;the inputs of shaders/planet.shader that are the planet's own: its
 	;storms, its air's colours and its maps' sizes. The rest are the app's:
 	;its pole, its meridian, the time of its clouds, and the sun
-	(bind '(w h) (first +planet_map_sizes))
-	(bind '(cw ch) (last +planet_map_sizes))
+	(defq pixels (apply (const doubles) (map (const n2d) (elem-get maps +planet_maps_pixels))))
 	(cat (map (const list) '(storm0 storm1 storm2) (elem-get maps +planet_maps_storms))
 		(list (list 'air_blue (elem-get planet +globe_air_high)) (list 'air_red (elem-get planet +globe_air_low))
-			(list 'planet_pixels (doubles (n2d w) (n2d h))) (list 'cloud_pixels (doubles (n2d cw) (n2d ch))))))
+			(list 'planet_pixels pixels) (list 'cloud_pixels pixels))))
 
 (defun planet-ring-vals (planet)
 	; (planet-ring-vals planet) -> ((name val) ...)

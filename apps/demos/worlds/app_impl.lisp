@@ -379,15 +379,20 @@
 	;how far the level the ball drops out of is gone from view
 	(if (= act +act_drop) (eased (/ (- act_for +fall_eye) +fall_fade)) +double_0))
 
+(defun next-seen? ()
+	; (next-seen?) -> :t | :nil
+	;is the next level the one most seen, as the ball drops to it
+	(and next_level (> (drop-gone) +double_1/2)))
+
 (defun theme-seen (dark)
 	; (theme-seen dark) -> theme
 	;the look most seen, the ball's level's, dark how much of its dark world
 	;is, or that of the next once that is
-	(if (and next_level (> (drop-gone) +double_1/2)) (look-theme next_level (= begun_world +side_dark)) (look-theme level (> dark +double_1/2))))
+	(if (next-seen?) (look-theme next_level (= begun_world +side_dark)) (look-theme level (> dark +double_1/2))))
 
 (defun level-at (i)
 	; (level-at i) -> level
-	(look-level render (elem-get stack i) (themes-of i)))
+	(look-level render (elem-get stack i) (themes-of i) (cat name " " (str i))))
 
 (defun power-next ()
 	; (power-next)
@@ -1256,7 +1261,7 @@
 		sun_lens (sun-lens-floor eye_at sun sun_size +sun_deep +sun_texels) casts (list)
 		dropping (= act +act_drop) gone (drop-gone)
 		;the room is that of the level most seen
-		theme (theme-seen dark)
+		theme (theme-seen dark) room_of (if (next-seen?) next_level level)
 		;the light's map is a pass, and only the GPU draws those. What shades
 		;is one world or the other, one level or the next: what changes does
 		;so half way, when there is no shade, so none is seen to come or go
@@ -1297,10 +1302,10 @@
 		faces (if (> whole +double_0)
 			(look-faces at (lambda (view forward right up)
 				(cat (draw view at forward right up :nil none_in (list (first at) (third at) +faces_far)) (left view at) (foe_left view at)
-					(look-room theme (in_room forward) (in_room right) (in_room up) +double_1 sun_room sun_light dark) (snow view at))) (and faces_slow (> faces_turn +faces_all) faces_turn)) '())
+					(look-room room_of theme clock (in_room forward) (in_room right) (in_room up) +double_1 sun_room sun_light dark) (snow view at))) (and faces_slow (> faces_turn +faces_all) faces_turn)) '())
 		pixel (/ (* +double_2 +spread) (n2d (second size))) try (try-of level))
 	(sub-frames-frame render (cat main ball (left view eye) (foe_left view eye)
-			(look-room theme (in_room forward) (in_room right) (in_room up) +spread sun_room sun_light dark)
+			(look-room room_of theme clock (in_room forward) (in_room right) (in_room up) +spread sun_room sun_light dark)
 			(snow view eye)
 			(if (= act +act_cleared) (apply (const cat) (map (lambda (sparks colour)
 					(. sparks :draws clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'gravity +party_pull)
