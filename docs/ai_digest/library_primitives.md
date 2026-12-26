@@ -2430,6 +2430,9 @@ CPU of a node that has none.
 	*	`(beacons-vals four_beacons) -> ((name val) ...)`, lamps with a beam,
 		for `beacon.shader`.
 
+	*	`(lamps-vals lamps at) -> ((name val) ...)`, the four nearest a place of
+		lamps that stay, `(at reach colour)`, for `lamps.shader`.
+
 *	**`sparks-throw`**: The shower off metal that is hit or blown up, shards
 	that tumble and hot streaks, pieces of a `Particles`,
 	`lib/gpu/sparks.inc`.

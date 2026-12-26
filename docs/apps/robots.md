@@ -82,9 +82,20 @@ Armour's mechs are, those of its parts held where the physics has them, and each
 bone an instance of its mesh, so any number of robots are seven draws. Each foot
 is a cup on the ball of an ankle, `(droid-stand)`: laid flat on what is under it,
 a floor or a slope, hung level as it is lifted, and never over further than the
-ball lets it. What bears him is still the end of the shin.
-`droid_lit.shader` is its paint, rust, dents, dust,
-steel with the sky in it, and the eye, that is lit from inside, day and night.
+ball lets it. What bears him is still the end of the shin. `droid_lit.shader` is
+its paint, rust, dents, dust, steel with the sky in it, and the eye, that is lit
+from inside, day and night.
+
+## The Night
+
+As the day goes down the course lights itself, `(course-lamps)`: floodlights
+under each gate, warm lamps on posts from the ground, by turns at the one side
+and the other and on the outside of every corner, stripes that glow, and a light
+in the robot's head that goes where it looks. Each piece, and each square of the
+ground by it, is given the four lamps nearest it as the course is laid, by
+`lib/gpu/lights.inc`, so a longer course costs no more a pixel. They cast no
+shade; that is the moon's. No robot can walk into a post: they stand off the
+side of the course.
 
 ## The View
 

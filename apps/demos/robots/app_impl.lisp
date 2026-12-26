@@ -13,6 +13,7 @@
 (import "lib/gpu/shapes.inc")
 (import "lib/gpu/sun.inc")
 (import "lib/gpu/day.inc")
+(import "lib/gpu/lights.inc")
 (import "apps/media/jukebox/music.inc")
 (import "lib/consts/scodes.inc")
 (import "./jobs.inc")
@@ -41,7 +42,7 @@
 ;the meshes by their numbers, a piece of a course one of its own from the
 ;last on, never given again
 (enums +mesh 1
-	(enum sky ground body head upper lower barrel rod foot piece))
+	(enum sky ground body head upper lower barrel rod foot pole head_of tile piece))
 
 ;the sizes of the view
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
@@ -64,6 +65,11 @@
 	+sun_lift (doubles +double_0 (n2d 0.6) +double_0)
 	;the ground, half how wide and how thick
 	+ground_half (n2d 900) +ground_thick +double_1/2
+	;the squares of it by the course, that its lamps light, are a hair over it
+	+ground_under (n2d 0.02)
+	;how much night it is as the lamps come on, and how much more as they are
+	;all on; and a robot's own light, where in its head, and its colour
+	+lamps_from (n2d 0.3) +lamps_over (n2d 0.4) +beam_at (doubles +double_0 +double_0 (n2d 0.2)) +beam_tone (doubles (n2d 1.5) (n2d 2.3) (n2d 2.6))
 	;the eye: how far off what it looks at it may be, how much of that a turn
 	;of the wheel is, how far up it may look down from, radians, how much a
 	;drag over all of the view turns it, how high what it looks at is, and how
@@ -99,6 +105,9 @@
 	;the course: its name and grade, its pieces, and the number of the mesh of
 	;the first of them; and the next number there is
 	name "first light" grade 0 course (list) course_mesh 0 mesh_next +mesh_piece
+	;what is drawn of it, (mesh model lamps), and of the ground by it, and its
+	;lamps
+	things (list) tiles (list) lamps (list)
 	;that being made: its number, so a piece of one that has been left is
 	;known, its pieces, their corners as they come, and how many are to come
 	jobs :nil coming_num 0 coming (list) coming_verts (list) coming_left 0
@@ -162,6 +171,21 @@
 	;what the eye looks at so far along the course, a little over its floor
 	(nums-add (course-at course far) (const (doubles +double_0 +eye_up +double_0))))
 
+(defun course-light ()
+	; (course-light)
+	;what there is of the course to be drawn, and by which lamps each of it is
+	;lit: its pieces, its lamps' posts, and the ground by it
+	(defq all (course-lamps course) posts (filter (# %0) (map (const second) all)))
+	(setq lamps (map (const first) all)
+		things (cat (map (# (list (+ course_mesh (!)) (piece-model %0) (lamps-vals lamps (piece-middle %0)))) course)
+			(apply (const cat) (map (lambda ((foot high turn))
+					(defq round (mat4x4-roty turn) lit (lamps-vals lamps (nums-add foot (doubles +double_0 high +double_0))))
+					(bind '(x y z) foot)
+					(list (list +mesh_pole (mat4x4-mul (mat4x4-translate x y z) (mat4x4-mul round (mat4x4-scale +double_1 high +double_1))) lit)
+						(list +mesh_head_of (mat4x4-mul (mat4x4-translate x (+ y high) z) round) lit)))
+				posts)))
+		tiles (map (lambda ((x z)) (list +mesh_tile (mat4x4-translate x +double_0 z) (lamps-vals lamps (doubles x (neg +ground_down) z)))) (course-around course))))
+
 (defun course-lay ()
 	; (course-lay)
 	;the course that was asked for on show once all of it is here, the last
@@ -172,6 +196,7 @@
 		(setq course coming course_mesh mesh_next mesh_next (+ mesh_next (length coming)) tour_at +double_0 tour_way +double_1
 			eye_look (eye-place +double_0) runner (. (. (Runner course) :tell (. *told* :get_selected)) :put +double_1))
 		(each (# (. render :mesh (+ course_mesh (!)) %0 (first +box_files))) coming_verts)
+		(course-light)
 		(setq coming (list) coming_verts (list))))
 
 (defun course-set (to_name to_grade)
@@ -271,15 +296,19 @@
 		view_in (list (list 'lens view) (list 'sun_lens sun_lens) (list 'sun_push (/ (* +sun_push sun_size) (n2d +sun_texels))))
 		lit_in (list (list 'sun sun) (list 'daylight daylight) (list 'haze haze) (list 'above above) (list 'eye eye)
 			(list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ sun_size (* (n2d +sun_texels) sun_deep)))
-			(list 'eye_off eye_off) (list 'pixel (/ (* +double_2 +spread_y eye_off) (n2d (second size)))))
+			(list 'eye_off eye_off) (list 'pixel (/ (* +double_2 +spread_y eye_off) (n2d (second size))))
+			(list 'lamps_on (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))))
 		maps (list (if gpu "p sun" sun_blank))
 		;what there is, a mesh and where it is
 		;of a robot, a mesh and all there are of it
-		parts (map (lambda ((shape them)) (list (+ +mesh_body shape) them)) (droid-instances (list (. runner :pose))))
-		things (map (lambda (piece) (list (+ course_mesh (!)) (piece-model piece))) course)
-		drawn (lambda (them files) (map (lambda ((mesh model)) (list mesh (cat (list (list 'model model)) view_in) lit_in maps files)) them)))
+		rig (. runner :pose) parts (map (lambda ((shape them)) (list (+ +mesh_body shape) them)) (droid-instances (list rig)))
+		by_robot (cat (lamps-vals lamps (. runner :place)) lit_in)
+		;the light in its head, on all but itself
+		lit_in (cat (list (list 'beam_at (. rig :place +bone_head +beam_at)) (list 'beam_way (nums-scale (. rig :way +bone_head) +double_-1)) (list 'beam_tone +beam_tone)) lit_in)
+		drawn (lambda (them) (map (lambda ((mesh model lit)) (list mesh (cat (list (list 'model model)) view_in) (cat lit lit_in) maps +box_files)) them)))
 	(sub-frames-frame render
-		(cat (map (# (list %0 view_in lit_in maps +droid_files)) parts) (drawn things +box_files) (drawn (list (list +mesh_ground (const (mat4x4-unity)))) +box_files)
+		(cat (map (# (list %0 view_in by_robot maps +droid_files)) parts) (drawn things) (drawn tiles)
+			(drawn (list (list +mesh_ground (const (mat4x4-unity)) (lamps-vals '() eye_look))))
 			(list (list +mesh_sky '()
 				(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y))
 					(list 'sun sun_at) (list 'haze haze) (list 'above above) (list 'moon moon_way) (list 'night night)
@@ -287,7 +316,7 @@
 				'() +sky_files)))
 		(list (list "sun" +sun_texels +sun_texels :t
 			(cat (map (# (list %0 (list (list 'sun_lens sun_lens)) '() '() +droid_cast_files)) parts)
-				(map (lambda ((mesh model)) (list mesh (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +cast_files)) things))))
+				(map (lambda ((mesh model &ignore)) (list mesh (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +cast_files)) things))))
 		sub_frames frames +mesh_sky)
 	(++ frames))
 
@@ -357,9 +386,14 @@
 		sun_blank (sun-picture 1))
 	(def render :clear +argb_black)
 	(.-> render (:mesh +mesh_sky (sky-verts) (first +sky_files))
-		(:mesh +mesh_ground (boxes-mesh (list (box-between (neg +ground_half) +ground_half (neg (+ +ground_down +ground_thick)) (neg +ground_down)
+		(:mesh +mesh_ground (boxes-mesh (list (box-between (neg +ground_half) +ground_half (neg (+ +ground_down +ground_thick)) (neg (+ +ground_down +ground_under))
 			(neg +ground_half) +ground_half +skin_ground)))))
 	(each (# (. render :mesh (+ +mesh_body (!)) %0 (first +droid_files))) (droid-meshes))
+	(each (# (. render :mesh %0 (boxes-mesh %1) (first +box_files))) (list +mesh_pole +mesh_head_of) (post-boxes))
+	;a square of the ground, the top of a box and no more, its third face
+	(defq side (const (* 6 +corner_size)))
+	(. render :mesh +mesh_tile (nums-convert (slice (boxes-verts (list (box-between (neg +piece_half) +piece_half (neg (+ +ground_down +ground_thick)) (neg +ground_down)
+			(neg +piece_half) +piece_half +skin_ground))) (* 2 side) (* 3 side)) (floats)) (first +box_files))
 	;the farm, a herd on this machine's nodes, off this one: it dissolves
 	;when it has nothing to do and comes back with its work, (Jobs)
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) '(4 0 2) :t)

@@ -99,6 +99,25 @@
 			(and (< (vec-dist lo (nums-sub at reach)) rb_near) (< (vec-dist hi (nums-add at reach)) rb_near))) (course-solids plan) drawn))
 		(list (course-plan "elm" 0) (course-plan "ash" 4))))
 
+;what lights a course: two under each gate, posts by turns at either side, one
+;at every corner, each by its square and out of the way of the course, its foot on
+;the ground and its lamp in over the floor
+(defq rb_plan (course-plan "elm" 3) rb_lamps (course-lamps rb_plan) rb_posts (filter (const second) rb_lamps) rb_mid (lambda (at) (list (n2i (floor (+ (/ (first at) +piece_long) +double_1/2))) (n2i (floor (+ (/ (third at) +piece_long) +double_1/2)))))
+	rb_squares (map (# (slice %0 +piece_east +piece_way)) rb_plan))
+(assert-eq "two lamps under each gate" 4 (- (length rb_lamps) (length rb_posts)))
+(assert-true "a post for every few squares" (<= (/ (length rb_plan) 3) (length rb_posts) (length rb_plan)))
+(assert-true "every corner is lit" (every (lambda (piece square)
+		(or (/= (first piece) +kind_corner) (some (lambda (((at &ignore) &ignore)) (every (const =) square (rb_mid at))) rb_posts))) rb_plan rb_squares))
+(assert-list-eq "the lamps are over the course, and no post is in its way" '(:t :t) (list
+	(every (lambda (((at &ignore) &ignore)) (some (# (every (const =) %0 (rb_mid at))) rb_squares)) rb_lamps)
+	(every (lambda ((& (foot &ignore))) (notany (# (every (const =) %0 (rb_mid foot))) rb_squares)) rb_posts)))
+(assert-true "a post is from the ground up to its lamp" (every (lambda (((at &ignore) (foot high &ignore)))
+		(and (< (abs (+ (second foot) +ground_down)) rb_near) (< +double_0 (- (+ (second foot) high) (second at)) +double_1/2))) rb_posts))
+(assert-true "the ground under every square of it is lit, each once" (progn
+	(defq rb_ground (course-around rb_plan))
+	(and (every (lambda (square) (some (# (every (const =) square (rb_mid (list (first %0) +double_0 (second %0))))) rb_ground)) rb_squares)
+		(= (length rb_ground) (length (unique (sort (map (const str) rb_ground))))))))
+
 ;the robot: it stands, walks on along a course, and is up again when shoved
 (defq rb_run (. (Runner (course-plan "elm" 0)) :put +double_1) rb_dt (const (/ +double_1 (n2d 60))))
 (defun rb-upright () (second (second (quat-axes (. (get :world rb_run) :turn 0)))))

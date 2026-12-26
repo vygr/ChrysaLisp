@@ -217,8 +217,8 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 ### Lights
 
 * The day goes round, so a course is run at night too, and it lights itself:
-  lamp posts at the corners and beside the hard squares, floodlights on the
-  gates, a glow on the stripes that mark an edge.
+  lamp posts at the corners and beside the squares, floodlights on the
+  gates, a glow on the stripes that mark an edge. Made, `(course-lamps)`.
 
 * A robot has its own lamps, a part of the bin like another: an eye that
   throws a beam sees further at night, and uses the battery to do it.
@@ -229,7 +229,7 @@ Build, train, look at the ground, pick a team and supplies, help from above.
   way or has a lidar.
 
 * A pool of light is worked out in the pixel shader from a short list of the
-  lamps nearest a square, Armour's `lamps.shader` the pattern, and casts no
+  lamps nearest a square, `lib/gpu/shaders/lamps.shader`, and casts no
   shade at first: the moon's is the only map.
 
 ### Stations And Power Ups

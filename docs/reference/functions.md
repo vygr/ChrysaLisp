@@ -9518,6 +9518,15 @@ for the switch that k is a case or the end of
 (lambda? form) -> :t | :nil
 ```
 
+### lamps-vals
+
+```code
+(lamps-vals lamps at) -> ((name val) ...)
+
+the four of the lamps nearest a place, as the inputs of lamps.shader,
+none for as many as there are short
+```
+
 ### land-crop
 
 ```code

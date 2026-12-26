@@ -719,6 +719,13 @@ light a place has, as its head says. An app takes the nearest of each sort,
 so a blast far off is lit however many bolts fly near.
 `tests/lib/gpu/bolts.lisp`.
 
+Lamps that stay are lit another way. A lamp is `(at reach colour)`, there is
+none of its light past its reach, and `(lamps-vals lamps at)` is the four
+nearest a place, for `lib/gpu/shaders/lamps.shader`. Each mesh that does not move
+is given its own the once, so any number of them light a town, and as none is
+cut off short of its reach one mesh meets the next with no seam: keep what is
+drawn in pieces small for how far a lamp goes. Robots' courses are lit so.
+
 ### Fires left burning
 
 `lib/gpu/fires.inc` is the flames of what was hit. `(Fires mesh most)` holds

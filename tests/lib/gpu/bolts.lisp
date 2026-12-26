@@ -114,3 +114,8 @@
 (assert-true "none has no brightness" (some! (# (= (elem-get (second %0) 3) +double_0)) (list tb_vals) :t 4 8))
 (assert-true "lit if any is" (= (second (last tb_vals)) +double_1))
 (assert-true "and not if none is" (= (second (last (lights-vals (lights-near (list) 8)))) +double_0))
+
+;lamps, the four nearest a place, each with its reach, none as many as short
+(defq tb_lamps (lamps-vals (map (# (list (doubles (n2d %0) +double_0 +double_0) +double_9 (doubles (n2d %0) +double_1 +double_1))) '(8 -1 3)) (doubles +double_0 +double_0 +double_0)))
+(assert-list-eq "a mesh's lamps, the nearest first" '((-1 9) (3 9) (8 9) (0 0)) (map! (lambda ((& (x & & reach))) (list (n2i x) (n2i reach))) (list tb_lamps) 0 4))
+(assert-list-eq "and the colour of each" '(tone0 -1 tone1 3 tone2 8 tone3 0) (reduce! (lambda (out (name (r &ignore))) (push out name (n2i r))) (list tb_lamps) (list) 4 8))

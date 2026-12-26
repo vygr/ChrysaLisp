@@ -25,6 +25,7 @@
 (import "lib/math/matrix.inc")
 (import "lib/math/quaternion.inc")
 (import "lib/math/random.inc")
+(import "lib/collections/fmap.inc")
 
 ;a piece: what kind it is, what its own numbers are made of, how hard it is,
 ;0 to 1, which side holds it, 0 none, what has become of it, 0 as made, its
@@ -49,7 +50,7 @@
 
 ;what a box is made of, robot_lit.shader's
 (enums +skin 0
-	(enum deck steel stripe stone ground earth))
+	(enum deck steel stripe stone ground earth pole glow))
 
 ;how wide a square is and half of that, metres, how thick its deck, how far
 ;under level 0 the ground is, how high a level is and how many there are, and how many grades there are, and pieces between
@@ -71,6 +72,12 @@
 ;the floor's, and of a slope's of those, so no two faces are in one place
 (defq +kinds_least 6 +corner_odds (n2d 0.35) +climb_odds (n2d 0.35) +climb_steps 8 +hard_grade (n2d 0.75) +rubble_many 14 +stairs_many 4
 	+hills_slopes 16 +hills_many +double_2 +inset (n2d 0.02)
+	;the lamps: how far out from the side of a square a post stands, how high
+	;its lamp is over the floor and how far in over it, how far apart they are
+	;at least, squares, and how far one lights, metres; a gate's, how high; and
+	;the colours of the two
+	+lamp_out (n2d 0.3) +lamp_high (n2d 4.2) +lamp_arm (n2d 0.95) +lamps_apart 2 +lamp_reach (n2d 13) +lamp_gate (n2d 2.85) +lamp_gate_side (n2d 1.6)
+	+lamp_tone (doubles (n2d 8) (n2d 5.4) (n2d 2.8)) +lamp_gate_tone (doubles (n2d 1.3) (n2d 1.7) (n2d 2.1))
 	;how far each way goes along x and z
 	+way_steps ''((0 1) (1 0) (0 -1) (-1 0))
 	+box_axes 3 +corner_ways ''((-1 -1) (1 -1) (1 1) (-1 1)) +corners_out ''(0 1 2 0 2 3) +corners_in ''(0 2 1 0 3 2))
@@ -179,7 +186,10 @@
 			(cat floor_all (list
 				(box-between (neg wide) (neg out) +double_0 high (- mid post) (+ mid post) +skin_steel)
 				(box-between out wide +double_0 high (- mid post) (+ mid post) +skin_steel)
-				(box-between (neg wide) wide high (+ high +double_1/2) (- mid post) (+ mid post) +skin_stripe))))
+				(box-between (neg wide) wide high (+ high +double_1/2) (- mid post) (+ mid post) +skin_stripe))
+				;its floodlights, under it
+				(map (# (box-between (- %0 +double_1/2) (+ %0 +double_1/2) (- high +double_1/10) (+ high +double_1/10) (- mid post +double_1/10) (+ mid post +double_1/10) +skin_glow))
+					(list (neg +lamp_gate_side) +lamp_gate_side))))
 		(+kind_climb
 			;a slope or steps, by its seed, from the lower side to the higher,
 			;the harder the shorter
@@ -252,6 +262,58 @@
 				(box-between (neg wide) wide high (+ high thick) +double_1 (- long +double_1) +skin_steel))))
 		(:t floor_all)))
 
+(defun course-lamps (pieces)
+	; (course-lamps pieces) -> ((lamp post) ...)
+	;what lights a course by night, each a lamp of lib/gpu/lights.inc, and
+	;where its post is, (foot high turn), :nil a gate's, that has none: two
+	;under each gate, and one on a post from the ground at the side of a
+	;square, by turns the one side and the other, some squares from the last,
+	;and at every corner, on the outside of it
+	(defq out (list) since 0 side +double_1)
+	(each (lambda (piece next)
+			(enum-bind +piece piece kind seed hard held state east north way level rise)
+			(defq model (piece-model piece) turn (* (const (/ +double_pi +double_2)) (n2d way))
+				at (lambda (x y) (slice (mat4x4-vec4-mul model (doubles x y +piece_half +double_1)) 0 3)))
+			(++ since)
+			(cond
+				((= kind +kind_gate)
+					(setq since 0)
+					(each (# (push out (list (list (at %0 +lamp_gate) +lamp_reach +lamp_gate_tone) :nil))) (list (neg +lamp_gate_side) +lamp_gate_side)))
+				((or (= kind +kind_corner) (>= since +lamps_apart))
+					(when (= kind +kind_corner)
+						(bind '(x z) (elem-get +way_steps (elem-get next +piece_way)))
+						(bind '(ax & az) (nums-sub (at +double_1 +double_0) (at +double_0 +double_0)))
+						(setq side (if (> (+ (* ax (n2d x)) (* az (n2d z))) +double_0) +double_-1 +double_1)))
+					(defq down (neg (+ +ground_down (* +level_high (n2d level)))) top (+ +lamp_high (* +level_high (n2d (max 0 rise)))) edge (* side (+ +piece_half +lamp_out)))
+					(push out (list (list (at (* side (- (+ +piece_half +lamp_out) +lamp_arm)) (- top +double_1/4)) +lamp_reach +lamp_tone)
+							;it reaches the way of its x, in over the floor
+							(list (at edge down) (- top down) (if (> side +double_0) (+ turn +double_pi) turn))))
+					(setq since 0 side (neg side)))))
+		pieces (cat (rest pieces) (list (last pieces))))
+	out)
+
+(defun post-boxes ()
+	; (post-boxes) -> ((box ...) (box ...))
+	;a lamp's post, a metre of it, up from its foot, and what is on the top
+	;of it: an arm along x, and the lamp under the end of that
+	(defq box (lambda (x0 x1 y0 y1 z skin) (box-between (n2d x0) (n2d x1) (n2d y0) (n2d y1) (n2d (neg z)) (n2d z) skin)))
+	(list (list (box -0.06 0.06 0.0 1.0 0.06 +skin_pole))
+		(list (box -0.09 1.0 -0.04 0.04 0.045 +skin_pole) (box 0.64 1.26 -0.09 -0.04 0.14 +skin_pole) (box 0.6 1.3 -0.19 -0.09 0.19 +skin_glow))))
+
+(defun course-around (pieces)
+	; (course-around pieces) -> ((x z) ...)
+	;the middles of the squares of the ground under a course and next to it
+	(defq seen (Fmap 101) out (list))
+	(each (lambda (piece)
+			(each (lambda (dx) (each (lambda (dz)
+					(defq x (+ (elem-get piece +piece_east) dx) z (+ (elem-get piece +piece_north) dz) key (+ (* x 1000) z))
+					(unless (. seen :find key)
+						(. seen :insert key :t)
+						(push out (list (* +piece_long (n2d x)) (* +piece_long (n2d z))))))
+				'(-1 0 1))) '(-1 0 1)))
+		pieces)
+	out)
+
 (defun course-solids (pieces)
 	; (course-solids pieces) -> ((at half turn) ...)
 	;what there is to stand on, lib/physics/jointed.inc's, every box of every
@@ -301,5 +363,5 @@
 	(nums-convert (boxes-verts boxes) (floats)))
 
 ;module
-(export-symbols '(course-plan course-long piece-middle piece-model course-at box-between piece-boxes course-solids boxes-verts boxes-mesh))
+(export-symbols '(course-plan course-long piece-middle piece-model course-at box-between piece-boxes course-lamps post-boxes course-around course-solids boxes-verts boxes-mesh))
 (env-pop)

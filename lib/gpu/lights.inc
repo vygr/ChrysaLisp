@@ -16,6 +16,13 @@
 ; light.
 ;
 ;	(beacons-vals (lights-near beacons 4))
+;
+; A lamp, one that stays, is (at reach colour): there is none of its light
+; past its reach, so what does not move is given the four nearest it the
+; once, each mesh its own, and any number of them light a town:
+; lib/gpu/shaders/lamps.shader.
+;
+;	(lamps-vals lamps at)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
@@ -58,6 +65,14 @@
 			'(tone0 tone1 tone2 tone3) beacons)
 		(list (list 'beacons_on (if (some (lambda ((& & k &ignore)) (> k +double_0)) beacons) +double_1 +double_0)))))
 
+(defun lamps-vals (lamps at)
+	; (lamps-vals lamps at) -> ((name val) ...)
+	;the four of the lamps nearest a place, as the inputs of lamps.shader,
+	;none for as many as there are short
+	(defq near (lights-near (map (lambda ((lamp_at reach colour)) (list (vec-sdist lamp_at at) lamp_at reach colour)) lamps) 4))
+	(cat (map (lambda (name (& (x y z) reach &ignore)) (list name (doubles x y z reach))) '(lamp0 lamp1 lamp2 lamp3) near)
+		(map (lambda (name (& & & colour)) (list name colour)) '(tone0 tone1 tone2 tone3) near)))
+
 ;module
-(export-symbols '(light-of lights-near lights-vals beacons-vals))
+(export-symbols '(lamps-vals light-of lights-near lights-vals beacons-vals))
 (env-pop)
