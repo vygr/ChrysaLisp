@@ -19,6 +19,14 @@
 	with no seam, 1.16 seconds. Water writes it to a stream as the diver
 	sprints, rising quickly and dying away after.
 
+*	`drone_fans.wav`: the buzz of a drone's four fans, Robots', a loop of two
+	seconds, made and not recorded, so with no licence but the tree's own. Four
+	shafts at 47 to 51.5 turns a second, each with four blades, the partials of
+	the blades strong and those of the shaft faint, falling away over 2 kHz, and
+	a little air through them, 500 Hz to 4.5 kHz. Every partial goes a whole
+	number of times round in the loop, so it has no seam. Robots has a voice of
+	it for each drone, its pitch by how hard the fans push.
+
 *	`launch.wav`: a missile fired, Space's, the whoosh of "Missile
 	Explosion" by VoiceBosch, published on Pixabay on 28 September 2023,
 	pixabay.com/sound-effects/film-special-effects-missile-explosion-168600/,

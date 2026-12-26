@@ -1796,6 +1796,15 @@ the most the matrix of its object stretches anything
 (base64-encode data) -> str
 ```
 
+### beacons-as
+
+```code
+(beacons-as beacons ((at_name beam_name tone_name) ...)) -> ((name val) ...)
+
+each beacon as its own inputs of (beacon-one), by an app's names for
+them, none for those names there is no beacon for
+```
+
 ### beacons-vals
 
 ```code
@@ -3701,6 +3710,34 @@ tail is what follows the word, a space, or nothing for a part of a
 word that goes on in the next line. With a link, where it goes, the
 word is a Link, and is connected to the :link_event of the Md, if
 whoever made the Md gave it one
+```
+
+### crowd-free
+
+```code
+(crowd-free crowd) -> :nil
+```
+
+### crowd-make
+
+```code
+(crowd-make worlds many solids dt steps) -> :nil | crowd
+
+so many of the things that are in some Jointeds, a kind in each, among
+solids, a list as (. jointed :solids) has it, a step of dt seconds cut into
+so many small ones. Which kind each is, is its +ground_row's design, a
+number of +crowd_kinds, the first's if not said. There may be more solids
+than in a Jointed, but no more of them in the range of one. :nil with no
+GPU, or one that does not build the solver in a while, a Pi 4's would be
+most of an hour at it: the first time a machine is asked it is tried
+```
+
+### crowd-step
+
+```code
+(crowd-step crowd) -> ticket
+
+all of them on by a step, given to the GPU and not waited for
 ```
 
 ### crypto-same?
@@ -12878,6 +12915,15 @@ name weights biases shape), the kind of its numbers :doubles, or
 :floats, its loss :cross_entropy or :mse
 ```
 
+### nn-more-ins
+
+```code
+(nn-more-ins layers more) -> layers
+
+so many inputs more, after those it has, that it takes no notice of
+till it learns to, so whatever they are the network is as it was
+```
+
 ### nn-narrow
 
 ```code
@@ -15966,9 +16012,8 @@ earned and was thought worth, of the run
 ```code
 (rl-gpu-paid rlg step) -> index
 
-which number of :earned what the first actor earned at a step is, two an
-actor from there: that, and 0 if it goes on, 1 if it ended there for
-good, 2 if it was cut short, and then what is seen next is a new start
+which number of :earned what the first actor earned at a step is, an
++rl_earned an actor from there
 ```
 
 ### rl-gpu-params
@@ -17223,6 +17268,18 @@ needs more is written as a str, and is taken as it stands.
 the bits of the nearest float, as a number, for a constant of the code
 ```
 
+### sh-enums
+
+```code
+(sh-enums form)
+
+the names of an (enums) or a (bits), as Lisp has them, each its number
+wherever it is met: so a file of them is imported by a shader and by the
+Lisp that fills its buffers, and neither writes a number. The macro itself
+makes them, under a name no one has, so those of an app that calls this
+are not in its way
+```
+
 ### sh-expr
 
 ```code
@@ -17385,6 +17442,24 @@ the offset of a kernel's range in the inputs block
 does every path through the block end at a return ? The arms of an
 
 if that is last are blocks to ask it of in turn, on a list
+```
+
+### sh-shared
+
+```code
+(sh-shared form)
+
+the names of a (defq) outside any function, as Lisp has them, for a file
+that is imported by both: each a number, whole an int and with a point a
+float, that may be worked out of the names before it
+```
+
+### sh-shares
+
+```code
+(sh-shares) -> ((name ...) (num ...))
+
+the names shared with Lisp so far, and what each is there
 ```
 
 ### sh-stmt
@@ -18765,6 +18840,14 @@ Each face of four is drawn with (attrs_of normal place), the middle of
 the normals of two of its corners and the first of its places, and its
 ends, flat, with front and back. attrs_of runs in the caller's scope,
 never this one's, so no name here hides one of its own, (callback)
+```
+
+### solid-stand
+
+```code
+(solid-stand solid) -> (low high at half turn)
+
+a solid, and the box square to the world that it is in
 ```
 
 ### solid-turned
@@ -20784,6 +20867,14 @@ and saying when it is done, and the stream to the first the caller's;
 the CPU's children are ready: the GPU that stood in for them is let go
 
 of, and a frame it had out is not waited for
+```
+
+### stands-floats
+
+```code
+(stands-floats (stand ...)) -> floats
+
+as the kernel has them
 ```
 
 ### star-argb
@@ -25312,6 +25403,42 @@ a thing touched now, of :update, in its frame: come in if new, or a
 surface facing well round from where it did when it last came in
 ```
 
+### track-at
+
+```code
+(track-at way s) -> (z y az ay)
+
+where s along a way is, and the way it goes there. Out from the wheels is
+(neg ay) of z and az of y
+```
+
+### track-half
+
+```code
+(track-half wheels) -> wheels
+
+those of them, in order along, that a track over them touches, but for the
+last, that the other half begins with
+```
+
+### track-links
+
+```code
+(track-links way many gone) -> ((z y az ay) ...)
+
+the middles of so many links, spread evenly along a way, once they have gone
+so far along it
+```
+
+### track-path
+
+```code
+(track-path ((z y) ...) out) -> way
+
+the way round some wheels, doubles, two or more, out from their middles. One
+that is inside of the others is not touched
+```
+
 ### tracker-at
 
 ```code
@@ -26232,6 +26359,17 @@ With edge so much of each side may be off it, a window's border and
 shadow, what is within them on it
 ```
 
+### view-follow
+
+```code
+(view-follow look pace at vel dt ease) -> (look pace)
+
+a place looked at, that moves at a pace, on by dt after a thing at a place
+and a velocity: it comes to go as that does, and to be where it is, ease of
+the way in a second, so one that runs steadily is in the middle of the
+view, and not ahead of it as far as it runs in that while
+```
+
 ### view-lens
 
 ```code
@@ -26279,6 +26417,26 @@ check off, View? is the GUI's, there when there are views to look at
 
 a place of the world to the frame, through an eye at a place; of no
 eye, its turn only, for what is placed from the eye
+```
+
+### view-nearest
+
+```code
+(view-nearest places eye way big slack) -> :nil | num
+
+which of some things a line from an eye goes to, a way of length 1, what
+the pointer is on: the one whose middle it goes nearest, if by no more
+than one is big, or slack of how far off it is, that a far one can be
+pointed at
+```
+
+### view-ray
+
+```code
+(view-ray right up forward spread_x spread_y x y) -> way
+
+the way, of length 1, from an eye of those ways and spreads through a place
+of its frame, x from -1, its left edge, to 1, y from -1, its foot, to 1
 ```
 
 ### view-resolve

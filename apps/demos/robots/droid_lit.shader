@@ -27,14 +27,14 @@
 ;way its part looks
 (defvarying :vec3 place facing made sun_at stood ahead)
 
-;its own paint, and how wide the glass of its eye is
-(definput :vec3 coat_tint)
+;its own paint, what is lit in its eye, and how wide the glass of that is
+(definput :vec3 coat_tint eye_glow)
 (definput :float eye_wide)
 
 (defconst hide_coat 0.0 hide_pale 1.0 hide_steel 2.0 hide_rubber 3.0 hide_chrome 4.0 hide_eye 5.0 hide_stripe 6.0 hide_lamp 7.0 hide_stencil 8.0 hide_beacon 9.0
 	pale_tint (vec3 0.70 0.66 0.54) steel_tint (vec3 0.42 0.43 0.45) rubber_tint (vec3 0.045 0.045 0.05)
 	chrome_tint (vec3 0.80 0.82 0.85) stripe_dark (vec3 0.05 0.05 0.06) stripe_pale (vec3 0.90 0.68 0.08) rust_tint (vec3 0.27 0.12 0.05) dirt_tint (vec3 0.23 0.19 0.14)
-	eye_glow (vec3 0.35 1.35 1.60) lamp_glow (vec3 1.8 0.25 0.10) land_seen (vec3 0.30 0.32 0.33)
+	lamp_glow (vec3 1.8 0.25 0.10) land_seen (vec3 0.30 0.32 0.33)
 	haze_far 220.0 sun_strong 1.35 sky_strong 0.75)
 
 (defun hide-is :bool (:float skin which)

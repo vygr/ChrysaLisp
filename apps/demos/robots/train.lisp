@@ -30,6 +30,9 @@
 	+train_rate_least (n2d 0.00003) +train_rate (n2d 0.0005) +train_rate_most (n2d 0.0015)
 	;a hundred of a hundred, as it is told
 	+train_all 100000
+	;how much of what the best are chosen by is how well they do as asked, the rest
+	;being the pieces cleared, one part of so many
+	+train_obeys 4
 	*train_units* '(:units "%" :scale 1000 :step :low :measure :high :things "pieces"
 		:step_title "of each hundred pieces those not cleared as it learns, the fewer the better, at the top"
 		:measure_title "of each hundred pieces of its exam, alone, those cleared"
@@ -57,6 +60,17 @@
 	(defq good 0 all 0)
 	(each (# (each (lambda ((& cleared fell stuck &ignore)) (setq good (+ good cleared) all (+ all cleared fell stuck))) %0)) exams)
 	(/ (* good +train_all) (max 1 all)))
+
+(defun train-obeyed (minds)
+	; (train-obeyed minds) -> (num ...)
+	;of each +ask how near the robots of a kind did to it, +train_all just so
+	(defq sum (lambda (which) (reduce (# (+ %0 (elem-get %1 which))) minds +double_0)))
+	(map! (# (n2i (/ (* (sum (+ +keep_obeyed (!))) (const (n2d +train_all))) (max +double_1 (sum (+ +keep_asked (!))))))) '() 0 +ask_size))
+
+(defun train-worth (score obeyed)
+	; (train-worth score (num ...)) -> num
+	;what the best are chosen by, of pieces cleared and of doing as asked
+	(/ (+ (* score (dec +train_obeys)) (/ (reduce (const +) obeyed 0) +ask_size)) +train_obeys))
 
 (defun train-kinds (exams)
 	; (train-kinds (marks ...)) -> (num ...)
@@ -109,7 +123,7 @@
 		(train-tell "T " (school-many school) " robots, " (cond (had "on from the last") ((some (const identity) nets) "on from the best") ("from new")))
 		(watch-say watch (list :start +train_name
 			(map (lambda (kind) (list (list (length +robot_wide) +robot_wide (sym (cat ":" (first (elem-get +crew_frames kind))))) description (train-argb kind) 0 (!))) crew) *train_units*))
-		(while (and on (< (- (pii-time) began) (* secs 1000000)))
+		(while on
 			(defq step_t (pii-time))
 			(watch-say watch (list :step_start step +train_turns))
 			(times +train_turns
@@ -131,24 +145,24 @@
 					(watch-say watch (list :step (!) step bad bad bad ms bad))) was now)
 			(setq was now)
 			(++ step)
-			(when (= (% step +train_exam) 0)
-				(defq exams (train-exam school) scores (map (const train-score) exams) nets (school-nets school))
+			;it ends with an exam, so all that it did is told of and kept
+			(if (or (>= (- (pii-time) began) (* secs 1000000)) (some (# (eql (first %0) :stop)) (watch-asked watch))) (setq on :nil))
+			(when (or (not on) (= (% step +train_exam) 0))
+				(defq obeyed (map (const train-obeyed) (school-minds school)) exams (train-exam school) scores (map (const train-score) exams) nets (school-nets school))
 				(watch-say watch (list :measure (dec step) (map (# (list (!) %0)) scores)))
-				(each (lambda (kind score exam net best)
-						(defq name (first (elem-get +crew_frames kind)) better (> score best))
-						(train-tell "T " (/ (- (pii-time) began) 1000000) " s turn " turn " " name " cleared " (/ score 1000) " of 100 " (train-kinds exam) (if better " BEST" ""))
+				(each (lambda (kind score obeys exam net best)
+						(defq name (first (elem-get +crew_frames kind)) worth (train-worth score obeys) better (> worth best))
+						(train-tell "T " (/ (- (pii-time) began) 1000000) " s turn " turn " " name " cleared " (/ score 1000) " of 100 " (train-kinds exam) " holds slows backs " (map (# (/ %0 1000)) obeys) (if better " BEST" ""))
 						(when better
-							(elem-set bests (!) score)
+							(elem-set bests (!) worth)
 							(nn-save (robot-model) (first net) (file-stream (robot-net-file kind) +file_open_write))
 							(watch-say watch (list :best (!) description (first net)))))
-					crew scores exams nets (cat bests))
+					crew scores obeyed exams nets (cat bests))
 				(watch-say watch (list :nets (map (# (list (!) description kind_of (first %0))) nets)))
 				(setq sound nets)
 				;what they have done is counted afresh after an exam
 				(setq was (map (const train-counts) (school-minds school)))
-				(train-keep school bests))
-			(if (some (# (eql (first %0) :stop)) (watch-asked watch)) (setq on :nil)))
-		(train-keep school bests)
+				(train-keep school bests)))
 		(school-free school)
 		(watch-say watch '(:done))
 		(watch-close watch)

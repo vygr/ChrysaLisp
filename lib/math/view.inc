@@ -58,6 +58,29 @@
 	;of its frame, x from -1, its left edge, to 1, y from -1, its foot, to 1
 	(vec-norm (nums-add forward (nums-add (nums-scale right (* x spread_x)) (nums-scale up (* y spread_y))))))
 
+(defun view-nearest (places eye way big slack)
+	; (view-nearest places eye way big slack) -> :nil | num
+	;which of some things a line from an eye goes to, a way of length 1, what
+	;the pointer is on: the one whose middle it goes nearest, if by no more
+	;than one is big, or slack of how far off it is, that a far one can be
+	;pointed at
+	(defq best :nil least +double_1)
+	(each (# (defq to (nums-sub %0 eye) far (vec-dot to way))
+			(when (> far +double_0)
+				(defq off (/ (vec-dist to (nums-scale way far)) (max big (* far slack))))
+				(if (< off least) (setq least off best (!)))))
+		places)
+	best)
+
+(defun view-follow (look pace at vel dt ease)
+	; (view-follow look pace at vel dt ease) -> (look pace)
+	;a place looked at, that moves at a pace, on by dt after a thing at a place
+	;and a velocity: it comes to go as that does, and to be where it is, ease of
+	;the way in a second, so one that runs steadily is in the middle of the
+	;view, and not ahead of it as far as it runs in that while
+	(defq part (min +double_1 (* dt ease)) pace (vec-lerp pace vel part))
+	(list (vec-lerp (nums-add look (nums-scale pace dt)) at part) pace))
+
 (defun view-look (right up forward)
 	; (view-look right up forward) -> mat4x4
 	;how an eye looks, its rows the eye's ways, it looks along minus z
@@ -87,5 +110,5 @@
 		(mat4x4-mul lens look)))
 
 ;module
-(export-symbols '(view-sides view-box? view-ball? view-way? view-spread view-ray view-look view-lens view-matrix))
+(export-symbols '(view-sides view-box? view-ball? view-way? view-spread view-ray view-nearest view-follow view-look view-lens view-matrix))
 (env-pop)

@@ -44,6 +44,11 @@
 (assert-eq "params as many as the shape has"
 	(nn-params (nn-model (first ns_wide))) (length (second ns_wide)))
 
+;more inputs, whatever they are, till it learns of them
+(bind '(ns_descr ns_more) (nn-dense-net 8 (nn-more-ins ns_layers 2) :mse))
+(defq ns_model_more (nn-model ns_descr))
+(assert-true "of more inputs, as it was" (ns-same? ns_was (cat (nn-forward ns_model_more (nn-net ns_model_more ns_more) (cat ns_x (doubles +double_3 +double_-1)) (nn-scratch ns_model_more)))))
+
 ;narrowed and taken out, of the shape asked, and still a network
 (defq ns_thin (ns-of (nn-narrow ns_layers 0 2)) ns_flat (ns-of (nn-shallow ns_layers 0)))
 (assert-eq "narrowed by two" 6 (second (second (first ns_thin))))

@@ -71,6 +71,17 @@
 	join_odds 0.75
 	;how often it is shoved, an act, and how hard at most, metres a second
 	shove_odds 0.01 shove_most 0.8
+	;where what it carries is, and what hits it, over its body's middle, and how
+	;easily that turns it, a metre a second there to radians a second
+	load_up 0.25 load_ease 15.0 load_most 0.4 load_odds 0.5 gravity 9.81
+	;how often it is asked for something else, an act; how often that is to hold,
+	;to go slower and to back, else to go all it can; how fast slower is, the
+	;least and the most; what doing just as it is asked earns, as a metre a second
+	;does, how much of that is to face as it is to, how far off the speed it is
+	;asked for earns nothing, metres a second, and the most that loses, for less
+	;far off is always better; and how near the start of a course it backs
+	ask_odds 0.0133 ask_hold 0.15 ask_slow 0.3 ask_back 0.4 ask_least 0.25 ask_most 0.75
+	ask_pay 2.0 ask_facing 0.3 ask_wide 0.7 ask_worst 4.0 back_near 1.5
 	;how far over its body it feels down for the ground from, how far under it,
 	;how far apart each way, and how far behind its middle the first are; and how
 	;far over a floor under none is taken to be
@@ -150,10 +161,18 @@
 (defun most-of :int (:int a b)
 	(if (> a b) a b))
 
+;a turn as the least it is, up to half round either way
+(defun turned-by :float (:float a)
+	(- a (* 2.0 pi (floor (+ (/ a (* 2.0 pi)) 0.5)))))
+
 ;how far off the way it faces a place is, radians, left or right
 (defun astray-of :float (:vec3 body to :float facing)
-	(defq a (- (atan2 (- (:x to) (:x body)) (- (:z to) (:z body))) facing))
-	(cond ((> a pi) (- a (* 2.0 pi))) ((< a (- pi)) (+ a (* 2.0 pi))) (:t a)))
+	(turned-by (- (atan2 (- (:x to) (:x body)) (- (:z to) (:z body))) facing)))
+
+;the way it faces, radians
+(defun heading-of :float (:vec4 q)
+	(defq ahead (quatw-turn q (vec3 0.0 0.0 1.0)))
+	(atan2 (:x ahead) (:z ahead)))
 
 ;how far part b is turned about x from part a, and how fast
 (defun bend-of :vec2 (:int a b)
@@ -182,6 +201,18 @@
 (defun either-way :float (:int thing which)
 	(- (* 2.0 (chance seed thing which)) 1.0))
 
+;hit where it carries things, a change of its speed there
+(defun hit-at :int (:int first_at :vec4 q :vec3 by)
+	(defq i (set3 (+ first_at +state_row_spin) (+ (at3 (+ first_at +state_row_spin)) (* load_ease (cross (quatw-turn q (vec3 0.0 load_up 0.0)) by)))))
+	(set3 (+ first_at +state_row_vel) (+ (at3 (+ first_at +state_row_vel)) by)))
+
+;asked for something, facing as it does: all it can, or to hold and face
+;another way, to go slower, or to back
+(defun ask-of :float (:int thing :float facing)
+	(defq m (* thing +keep_size) which (chance seed thing +chance_asks) part (mix ask_least ask_most (chance seed thing +chance_ask_pace)))
+	(elem-set minds (+ m +keep_face) (+ facing (* pi (either-way thing +chance_ask_face))))
+	(cond ((< which ask_hold) 0.0) ((< which ask_slow) part) ((< which ask_back) (- part)) (:t 1.0)))
+
 (defun main :void (:int row_of)
 	(defq thing (+ thing_from (* row_of thing_step)) plan (* kind +plan_size) first_at (* thing +thing_part_size +state_row_size) m (* thing +keep_size) t (+ told_from (* row_of told_row)) g (* thing +middle_row_size) o (+ obs_from (* row_of +sense_size)) e (+ paid_from (* row_of +rl_earned_size))
 		body (+ (middle3 g) (at3 first_at) (at3 (+ first_at +state_row_on)))
@@ -193,13 +224,20 @@
 			(defq off_next (length (- (course-at (+ far look_step)) body)))
 			(if (or (>= off_next off) (>= (+ far far_step) (* last +piece_metres))) (break))
 			(setq far (+ far look_step) off off_next))
+		;or back, as it is asked to
+		(defq pace (elem-get minds (+ m +keep_pace)) back_to (+ (* (elem-get pieces (+ (* (int (floor (/ far +piece_metres))) +tell_size) +tell_course_first)) +piece_metres) back_near))
+		(when (< pace 0.0)
+			(for (k 0 looks)
+				(defq off_next (length (- (course-at (- far look_step)) body)))
+				(if (or (>= off_next off) (<= (- far look_step) back_to)) (break))
+				(setq far (- far look_step) off off_next)))
 		(elem-set minds (+ m +keep_far) far)
 		;clear of its mates it is solid to them from then on
 		(if (= (elem-get minds (+ m +keep_crowded)) 0.0) (elem-set minds (+ m +keep_solid) 1.0))
 		(when (= how +how_pay)
-			(defq gain (- far was) flung (not (< (length (at3 (+ first_at +state_row_vel))) burst)) up (:y (quatw-turn q (vec3 0.0 1.0 0.0))) change 0.0
-				cleared (if (> (floor (/ far +piece_metres)) (floor (/ was +piece_metres))) 1.0 0.0)
-				stuck (if (> gain 0.0) 0.0 (+ (elem-get minds (+ m +keep_stuck)) dt)) age (+ (elem-get minds (+ m +keep_age)) dt)
+			(defq gain (- far was) free (= pace 1.0) flung (not (< (length (at3 (+ first_at +state_row_vel))) burst)) up (:y (quatw-turn q (vec3 0.0 1.0 0.0))) change 0.0
+				cleared (if (and (> pace 0.0) (> (floor (/ far +piece_metres)) (floor (/ was +piece_metres)))) 1.0 0.0)
+				stuck (if (or (> gain 0.0) (<= pace 0.0)) 0.0 (+ (elem-get minds (+ m +keep_stuck)) dt)) age (+ (elem-get minds (+ m +keep_age)) dt)
 				fallen (or flung (< up upright_least) (< (:y body) (- (:y (course-at far)) fallen_deep))))
 			(for (k 0 +act_size)
 				(defq now (clamp (elem-get told (+ t k)) (- +act_most) +act_most) step (- now (elem-get minds (+ m +keep_acts k))))
@@ -208,7 +246,17 @@
 			(cond
 				((or fallen (> stuck stuck_most)) (setq ended +rl_end_good))
 				((or (>= (+ far near_end) (* last +piece_metres)) (> age age_most)) (setq ended +rl_end_short)))
-			(elem-set earned (+ e +rl_earned_paid) (- (+ (* gain (+ 1.0 (* with_mates (elem-get minds (+ m +keep_seen +mates_many))))) (* treat cleared)) (if (= ended +rl_end_good) fall 0.0) (* lean_cost (- 1.0 up)) (* change_cost change)))
+			;asked for less than all it can, it earns by how near it is to that: how
+			;fast it is to go, and the way it is to face
+			(defq earns (* gain (+ 1.0 (* with_mates (elem-get minds (+ m +keep_seen +mates_many))))))
+			(when (not free)
+				(defq way (- (course-at (+ far far_step)) (course-at far)) to (* pace (elem-get plans (+ plan +plan_quick)) (normalize (vec3 (:x way) 0.0 (:z way)))) goes (at3 (+ first_at +state_row_vel))
+					near_it (- 1.0 (/ (length (- (vec3 (:x goes) 0.0 (:z goes)) to)) ask_wide)) does (mix (max near_it (- ask_worst)) (cos (elem-get minds (+ m +keep_astray))) ask_facing)
+					ask (cond ((= pace 0.0) +ask_hold) ((> pace 0.0) +ask_slow) (:t +ask_back)))
+				(setq earns (* dt ask_pay does))
+				(elem-set minds (+ m +keep_asked ask) (+ (elem-get minds (+ m +keep_asked ask)) 1.0))
+				(elem-set minds (+ m +keep_obeyed ask) (+ (elem-get minds (+ m +keep_obeyed ask)) (max does 0.0))))
+			(elem-set earned (+ e +rl_earned_paid) (- (+ earns (* treat cleared)) (if (= ended +rl_end_good) fall 0.0) (* lean_cost (- 1.0 up)) (* change_cost change)))
 			(elem-set earned (+ e +rl_earned_end) (float ended))
 			(elem-set minds (+ m +keep_stuck) stuck)
 			(elem-set minds (+ m +keep_age) age)
@@ -222,8 +270,12 @@
 				(elem-set minds (+ m +keep_took) age))
 			;now and then it is shoved
 			(when (and (= exam 0) (= ended +rl_end_on) (< (chance seed thing +chance_shove) shove_odds))
-				(setq i (set3 (+ first_at +state_row_vel) (+ (at3 (+ first_at +state_row_vel))
-					(* shove_most (vec3 (either-way thing +chance_shove_x) 0.0 (either-way thing +chance_shove_z)))))))))
+				(setq i (hit-at first_at q (* shove_most (vec3 (either-way thing +chance_shove_x) 0.0 (either-way thing +chance_shove_z))))))
+			;what it carries bears down on it, and it is asked for something else
+			(when (and (= exam 0) (= ended +rl_end_on))
+				(setq i (hit-at first_at q (vec3 0.0 (- (* dt gravity (elem-get minds (+ m +keep_load)))) 0.0)))
+				(if (or (< (chance seed thing +chance_ask) ask_odds) (and (< pace 0.0) (<= far (+ back_to look_step))))
+					(elem-set minds (+ m +keep_pace) (ask-of thing (heading-of q)))))))
 	(when (or fresh (/= ended +rl_end_on))
 		(defq wide (- piece_to piece_from) piece (+ piece_from (if (= exam 1) (- row_of (* wide (/ row_of wide))) (least-of (- wide 1) (int (* (float wide) (chance seed thing +chance_piece))))))
 			at_last (int (elem-get pieces (+ (* piece +tell_size) +tell_course_last))) at_first (int (elem-get pieces (+ (* piece +tell_size) +tell_course_first))))
@@ -241,7 +293,9 @@
 		(if fresh (for (k +keep_school_first +keep_acts) (elem-set minds (+ m k) 0.0)))
 		(if (= exam 0) (elem-set minds (+ m +keep_phase) (chance seed thing +chance_phase)))
 		(elem-set minds (+ m +keep_far) far)
-		(setq q (at4 (+ first_at +state_row_turn)) body (+ (middle3 g) (at3 first_at))))
+		(setq q (at4 (+ first_at +state_row_turn)) body (+ (middle3 g) (at3 first_at)))
+		(elem-set minds (+ m +keep_pace) (if (= exam 0) (ask-of thing (heading-of q)) 1.0))
+		(if (and (= exam 0) (< (chance seed thing +chance_loads) load_odds)) (elem-set minds (+ m +keep_load) (* load_most (chance seed thing +chance_load)))))
 	;what it stands on is the piece it is on, and the one each side of that
 	(defq here (int (floor (/ far +piece_metres))) row (* here +tell_size) course_first (int (elem-get pieces (+ row +tell_course_first))) course_last (int (elem-get pieces (+ row +tell_course_last)))
 		one (* (most-of course_first (- here 1)) +tell_size) two (* (least-of course_last (+ here 1)) +tell_size)
@@ -249,9 +303,12 @@
 	(elem-set grounds (+ (* thing +ground_row_size) +ground_row_first) solid_first)
 	(elem-set grounds (+ (* thing +ground_row_size) +ground_row_many) solid_many)
 	;how it leans, goes and spins, as it is to itself
-	(defq ahead (quatw-turn q (vec3 0.0 0.0 1.0)) facing (atan2 (:x ahead) (:z ahead)) up_in (quatw-back q (vec3 0.0 1.0 0.0)) vel (quatw-back q (at3 (+ first_at +state_row_vel))) spin (quatw-back q (at3 (+ first_at +state_row_spin)))
+	(defq facing (heading-of q) up_in (quatw-back q (vec3 0.0 1.0 0.0)) vel (quatw-back q (at3 (+ first_at +state_row_vel))) spin (quatw-back q (at3 (+ first_at +state_row_spin)))
 		end (- (* (float (+ course_last 1)) +piece_metres) far_step)
 		astray (astray-of body (course-at (min end (+ far look_ahead))) facing) later (astray-of body (course-at (min end (+ far look_on))) facing) phase (* 2.0 pi (elem-get minds (+ m +keep_phase))))
+	;holding, it is to face as it is asked
+	(when (= (elem-get minds (+ m +keep_pace)) 0.0)
+		(setq astray (turned-by (- (elem-get minds (+ m +keep_face)) facing)) later astray))
 	(elem-set minds (+ m +keep_astray) astray)
 	(setq i (sense3 (+ o +sense_up) up_in))
 	(setq i (sense3 (+ o +sense_vel) (clamp vel (vec3 (- sense_most)) (vec3 sense_most))))
@@ -281,4 +338,6 @@
 		(defq along (/ k +feel_across) across (- k (* along +feel_across))
 			from (+ body (* side (* feel_side (float (- across (/ +feel_across 2))))) (* on (- (* feel_step (float along)) feel_back)) (vec3 0.0 see_over 0.0)))
 		(elem-set obs (+ o +sense_ground k) (* ground_part (clamp (- (ground-under from solid_first solid_many) floor_at) -1.0 1.0))))
-	(for (k 0 +mates_size) (elem-set obs (+ o +sense_mates k) (elem-get minds (+ m +keep_seen k)))))
+	(for (k 0 +mates_size) (elem-set obs (+ o +sense_mates k) (elem-get minds (+ m +keep_seen k))))
+	(elem-set obs (+ o +sense_pace) (elem-get minds (+ m +keep_pace)))
+	(elem-set obs (+ o +sense_load) (elem-get minds (+ m +keep_load))))

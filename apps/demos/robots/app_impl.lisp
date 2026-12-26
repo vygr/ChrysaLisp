@@ -18,6 +18,7 @@
 (import "lib/consts/scodes.inc")
 (import "./jobs.inc")
 (import "./runner.inc")
+(import "./drone.inc")
 
 ;Robots, a demo that is begun: a squad of robots that are to learn to use their
 ;bodies, docs/ai_digest/robots_design.md. What there is of it is
@@ -28,7 +29,7 @@
 ;./runner.inc, that know how to trot and what they have learnt.
 
 (enums +event +event_size
-	(enum name grade run who told eye day prev music next))
+	(enum name grade run who told eye day prev music next drones))
 
 ;the timer is last, what is first in the list is what is read first
 (enums +select 0
@@ -39,10 +40,12 @@
 (enums +eye 0
 	(enum robot tour hand))
 
-;the meshes by their numbers: those of the crew a +droid each for each of them,
-;and after them a piece of a course one of its own, never given again
+;the meshes by their numbers: those of a drone, a +drone each, those of the crew
+;a +droid each for each of them, and after them a piece of a course one of its own, never given again
 (enums +mesh 1
-	(enum sky ground pole head_of tile crew))
+	(enum sky ground pole head_of tile)
+	(erange drone +drone_size)
+	(enum crew))
 
 ;the sizes of the view
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
@@ -87,9 +90,11 @@
 	;how far the pointer may go, of the view, and it be a click; and how near a
 	;robot that is to be, of how far off it is
 	+click_least (n2d 0.012) +click_slack (n2d 0.006)
+	;how hard one hits a drone by a click, newton seconds, along the way it looks
+	+click_push (n2d 25)
 	;how fast the tour goes along the course, metres a second, and how much of
-	;the way to where it is the eye has come in a second
-	+tour_speed +double_3 +tour_ease +double_2
+	;the way to where it is the eye has come in a second, and to a robot
+	+tour_speed +double_3 +tour_ease +double_2 +follow_ease +double_4
 	;how hard a shove is, newton seconds a kilogram, and how much of that is up
 	+shove (n2d 0.87) +shove_up +double_1/5
 	;how much slower the day goes round than (day-state)'s
@@ -103,7 +108,7 @@
 	+droid_cast_files `'(,(cat *app_root* "droid_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	+cast_files `'(,(cat *app_root* "robot_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	+sky_files ''("lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
-	+config_version 103 +config_file (cat (get :home *env*) "robots.tre"))
+	+config_version 104 +config_file (cat (get :home *env*) "robots.tre"))
 
 (defq *config* :nil select :nil id :t render :nil ladder :nil sub_frames 1 frames 0 since (pii-time)
 	;when the last frame was given, how long this task took over it, and when
@@ -126,11 +131,16 @@
 	running :t clock +double_0 frame_last (pii-time)
 	;the eye: who moves it, what it looks at, how it is turned round that and
 	;up over it, from a corner of the squares at first, how far off it is, and
-	;how far along the course the tour is and which way it goes
-	eye_by +eye_robot eye_look (doubles +double_0 +eye_up +double_0) eye_round (const (n2d -2.36)) eye_over (const (n2d 0.62)) eye_off +double_10 tour_at +double_0 tour_way +double_1
+	;how far along the course the tour is and which way it goes; and how fast it
+	;goes with a robot
+	eye_by +eye_robot eye_look (doubles +double_0 +eye_up +double_0) eye_round (const (n2d -2.36)) eye_over (const (n2d 0.62)) eye_off +double_10 tour_at +double_0 tour_way +double_1 eye_pace (doubles +double_0 +double_0 +double_0)
 	;the robots on the course, which of them the eye goes with, and which side
 	;it was shoved from last
 	squad :nil who +crew_worker shove_way +double_1
+	;the drones about them, and how many there are to be
+	drones :nil drones_many 4
+	;the buzz of their fans, and the voice of each
+	+buzz_file "media/sounds/engines/drone_fans.wav" +buzz_shape ''(0.15 0.0 1.0 0.3) +buzz_least (n2d 0.002) buzz_sound :nil buzz_voices (list)
 	;the keys held, and where the pointer was, as it drags
 	held (list) dragged :nil
 	;where the button went down, till the pointer has gone from there: a click
@@ -145,6 +155,7 @@
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
 		(. (ui-spinner *grade* (:value 0 :minimum 0 :maximum (dec +grades))) :connect +event_grade)
+		(. (ui-spinner *drones* (:value 0 :minimum 0 :maximum +drones_most)) :connect +event_drones)
 		(ui-tool-bar *run* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold +sym_next) +event_run))
 		(. (ui-radio-bar *told* (+sym_play +sym_pause +sym_down)) :connect +event_told)
@@ -158,6 +169,7 @@
 		(ui-element *canvas* (make-canvas +small))))
 
 (def *grade* :tip_text "grade")
+(def *drones* :tip_text "drones")
 (ui-tool-tips *told* '("walk" "stand" "limp"))
 (ui-tool-tips *eye* '("follow" "tour" "by hand"))
 (ui-tool-tips *music* '("prev" "play" "next"))
@@ -208,7 +220,8 @@
 	(when (and (nempty? coming) (= coming_left 0))
 		(each! (lambda () (. render :unmesh (+ course_mesh (!)))) '() 0 (length course))
 		(setq course coming course_mesh mesh_next mesh_next (+ mesh_next (length coming)) tour_at +double_0 tour_way +double_1
-			eye_look (eye-place +double_0) squad (. (Squad course (map! (const !) '() 0 +crew_size)) :tell (. *told* :get_selected)))
+			eye_look (eye-place +double_0) squad (. (Squad course (map! (const !) '() 0 +crew_size)) :tell (. *told* :get_selected))
+			drones (. (Drones course (rnd-name-seed name)) :many drones_many +double_0))
 		(each (# (. render :mesh (+ course_mesh (!)) %0 (first +box_files))) coming_verts)
 		(course-light)
 		(setq coming (list) coming_verts (list))))
@@ -279,7 +292,9 @@
 			(defq far (* eye_off +eye_speed dt) s (sin eye_round) c (cos eye_round))
 			(setq eye_look (nums-add eye_look (doubles (* far (- (* side c) (* on s))) +double_0 (* far (- +double_0 (* side s) (* on c)))))))
 		((= eye_by +eye_robot)
-			(setq eye_look (vec-lerp eye_look (. (followed) :place) (min +double_1 (* dt +tour_ease)))))
+			(defq runner (followed) vel (if running (. (get :world runner) :vel 0) (const (doubles +double_0 +double_0 +double_0))))
+			(bind '(look pace) (view-follow eye_look eye_pace (. runner :place) vel dt +follow_ease))
+			(setq eye_look look eye_pace pace))
 		((and running (= eye_by +eye_tour))
 			(setq tour_at (+ tour_at (* tour_way dt +tour_speed)))
 			(cond
@@ -290,18 +305,21 @@
 	;never further from its start than the course is long
 	(setq eye_look (doubles (max (neg long) (min long (first eye_look))) (second eye_look) (max (neg long) (min long (third eye_look))))))
 
-(defun robot-under (x y)
-	; (robot-under x y) -> :nil | num
-	;which of the squad is at a place of the view
+(defun eye-click (x y)
+	; (eye-click x y)
+	;what is at a place of the view clicked on: a drone is shot down, and the eye
+	;goes with a robot
 	(when squad
 		(bind '(forward right up) (eye-ways))
-		(. squad :under (nums-sub eye_look (nums-scale forward eye_off)) (view-ray right up forward (view-spread +spread_y (first size) (second size)) +spread_y x y) +click_slack)))
+		(defq eye (nums-sub eye_look (nums-scale forward eye_off)) way (view-ray right up forward (view-spread +spread_y (first size) (second size)) +spread_y x y))
+		(cond
+			((defq which (. drones :under eye way +click_slack)) (. drones :hit which (nums-scale way +click_push)))
+			((defq which (. squad :under eye way +click_slack)) (follow which)))))
 
 (defun eye-drag (msg)
 	; (eye-drag msg)
 	;the eye turned by the pointer, a button down, as far as it has gone
-	;since the last; one let go of where it went down is a click, that has the
-	;eye go with the robot that is there
+	;since the last; one let go of where it went down is a click, (eye-click)
 	(bind '(x y) (view-stick msg))
 	(defq down (/= (getf msg +ev_msg_mouse_buttons) 0))
 	(cond
@@ -310,7 +328,7 @@
 		((> (max (abs (- x (first clicked))) (abs (- y (second clicked)))) +click_least) (setq clicked :nil))
 		((not down)
 			(setq clicked :nil)
-			(if (defq which (robot-under x y)) (follow which))))
+			(eye-click x y)))
 	(when dragged
 		(setq eye_round (turn-round (- eye_round (* +double_1/2 +eye_drag (- x (first dragged)))))
 			eye_over (max +eye_low (min +eye_high (- eye_over (* +double_1/2 +eye_drag (- y (second dragged))))))))
@@ -357,6 +375,7 @@
 		parts (apply (const cat) (map (lambda (runner rig)
 			(defq kind (get :kind runner) by_robot (cat (look-vals kind) (lamps-vals lamps (. runner :place)) lit_in))
 			(map (lambda ((shape them)) (list (+ +mesh_crew (* kind +droid_size) shape) them by_robot)) (droid-instances (list rig)))) runners rigs))
+		parts (cat parts (map (lambda ((shape them)) (list (+ +mesh_drone shape) them (cat (drone-vals (get :side drones)) (lamps-vals lamps eye_look) lit_in))) (. drones :instances)))
 		drawn (lambda (them) (map (lambda ((mesh model lit)) (list mesh (cat (list (list 'model model)) view_in) (cat lit lit_in) maps +box_files)) them)))
 	(sub-frames-frame render
 		(cat (map (lambda ((mesh them by_robot)) (list (list mesh them) view_in by_robot maps +droid_files)) parts) (drawn things) (drawn tiles)
@@ -374,7 +393,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :name name :grade 0 :eye +eye_robot :who +crew_worker :off 250 :zoom 1 :music :t :day 60 :gpu_rung +sub_frames_rungs))
+	(scatter (Emap) :version +config_version :name name :grade 0 :eye +eye_robot :who +crew_worker :drones 4 :off 250 :zoom 1 :music :t :day 60 :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -382,7 +401,7 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :name name :grade grade :eye eye_by :who who :off (n2i (* eye_off +double_10)) :zoom zoom :music music_on
+	(scatter *config* :name name :grade grade :eye eye_by :who who :drones drones_many :off (n2i (* eye_off +double_10)) :zoom zoom :music music_on
 		:day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
 
@@ -390,6 +409,15 @@
 	; (making) -> (what left)
 	;what the first frame waits for, (hold-on?): all of the first course
 	(list "the course" (if (empty? course) (max 1 coming_left) 0)))
+
+(defun drones-buzz ()
+	; (drones-buzz)
+	;each heard from where the eye is, in a voice of its own, said each frame:
+	;one too far off to hear takes none, and one that is gone is let go
+	(bind '(forward right &ignore) (eye-ways))
+	(setq buzz_voices (map (lambda ((loud side pitch))
+			(sfx-hold (if (< (!) (length buzz_voices)) (elem-get buzz_voices (!))) buzz_sound :volume (if (> loud +buzz_least) loud +double_0) :pan side :pitch pitch :adsr +buzz_shape))
+		(. drones :heard (nums-sub eye_look (nums-scale forward eye_off)) right))))
 
 (defun next-frame ()
 	; (next-frame)
@@ -403,8 +431,10 @@
 			(new-canvas)
 			(when running
 				(setq clock (+ clock dt))
-				(. squad :step dt))
+				(. squad :step dt)
+				(. drones :step dt (get :far (followed)) (map (# (. %0 :place)) (get :runners squad))))
 			(eye-move dt)
+			(and running drones (drones-buzz))
 			(draw-frame))
 		(setq frame_last start given start frame_took (- (pii-time) start))))
 
@@ -443,6 +473,7 @@
 	(times +crew_size
 		(defq kind (!))
 		(each (# (. render :mesh (+ +mesh_crew (* kind +droid_size) (!)) %0 (first +droid_files))) (look-meshes kind)))
+	(each (# (. render :mesh (+ +mesh_drone (!)) %0 (first +droid_files))) (drone-meshes))
 	(each (# (. render :mesh %0 (boxes-mesh %1) (first +box_files))) (list +mesh_pole +mesh_head_of) (post-boxes))
 	;a square of the ground, the top of a box and no more, its third face
 	(defq side (const (* 6 +corner_size)))
@@ -454,12 +485,15 @@
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		day (Day *day* (n2d (. *config* :find :day)) +day_slow)
 		eye_off (/ (n2d (. *config* :find :off)) +double_10)
-		who (. *config* :find :who)
+		who (. *config* :find :who) drones_many (. *config* :find :drones)
 		music (Music select +select_music) music_on (. *config* :find :music))
 	(detail-set)
 	(eye-set (. *config* :find :eye))
 	(. *told* :set_selected +told_walk)
+	(def *drones* :value drones_many)
+	(.-> *drones* :layout :dirty_all)
 	(course-set (. *config* :find :name) (. *config* :find :grade))
+	(setq buzz_sound (sfx-load +buzz_file))
 	(if music_on (. music :start))
 	(music-show)
 	(run-show)
@@ -493,6 +527,9 @@
 						(if (nempty? (rnd-name-key typed)) (course-set typed grade)))
 					((= id +event_grade)
 						(if (/= (defq to (get :value *grade*)) grade) (course-set name to)))
+					((= id +event_drones)
+						(setq drones_many (get :value *drones*))
+						(if drones (. drones :many drones_many (get :far (followed)))))
 					((= id +event_run) (setq running (not running)) (run-show))
 					((= id +event_who) (follow (inc who)))
 					((= id +event_told) (if squad (. squad :tell (. *told* :get_selected))))
@@ -531,6 +568,8 @@
 					(. jobs :refresh +patience)))))
 	(config-save)
 	(. music :stop)
+	(each (const sfx-stop) buzz_voices)
+	(sfx-free buzz_sound)
 	(. jobs :close)
 	(. render :close)
 	(setq service :nil)

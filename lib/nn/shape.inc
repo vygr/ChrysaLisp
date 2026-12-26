@@ -5,7 +5,8 @@
 ; is given, so the network is as it was; one taken out, the two either
 ; side of it made one, as near as straight lines are; a layer widened,
 ; units of it copied, each copy and its first sharing what they pass on,
-; so it is as it was; or narrowed, those it passes least on taken out.
+; so it is as it was; or narrowed, those it passes least on taken out; or
+; more inputs given it, that it takes no notice of yet.
 ; As Chen, Goodfellow and Shlens's Net2Net widens and deepens.
 ;
 ; Of a model of dense layers only, (nn-model), its hidden layers relu, so
@@ -32,6 +33,13 @@
 	(list (cat (list (list :input ins)) (map (lambda ((act rows &ignore)) (list :dense (length rows) act)) layers)
 			(if (eql loss :mse) '((:loss :mse)) '()))
 		(reduce (lambda (out (& rows biases)) (cat out (reduce (const cat) rows (doubles)) biases)) layers (doubles))))
+
+(defun nn-more-ins (layers more)
+	; (nn-more-ins layers more) -> layers
+	;so many inputs more, after those it has, that it takes no notice of
+	;till it learns to, so whatever they are the network is as it was
+	(bind '(act rows biases) (first layers))
+	(cat (list (list act (map (# (cat %0 (fill (cap more (doubles)) more +double_0))) rows) biases)) (rest layers)))
 
 (defun nn-widen (layers l picks)
 	; (nn-widen layers l picks) -> layers

@@ -1634,6 +1634,12 @@ matrices, and more vector helpers.
 
 	*	`(view-matrix lens look [eye]) -> mat4x4`
 
+	*	`(view-follow look pace at vel dt ease) -> (look pace)`, a place looked
+		at that goes after a thing and has it in the middle as it runs.
+
+	*	`(view-nearest places eye way big slack) -> :nil | num`, which of some
+		things the pointer is on.
+
 	*	`(view-ray right up forward spread_x spread_y x y) -> way`, from the
 		eye through a place of the frame, -1 to 1 across and up: what the
 		pointer is over.
@@ -3286,7 +3292,7 @@ GPU, by gradient or by reinforcement (`lib/nn/`).
 		(loss moved earned value)`
 
 *	**`nn-reshape` / `nn-widen` / `nn-narrow` / `nn-deepen` / `nn-shallow` /
-	`nn-dense-layers` / `nn-dense-net`**: A network of dense layers changed
+	`nn-more-ins` / `nn-dense-layers` / `nn-dense-net`**: A network of dense layers changed
 	in shape, what it has learnt kept, as Net2Net.
 
 	*	`(nn-reshape model params seed limits) -> (description params)`

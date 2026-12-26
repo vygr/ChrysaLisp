@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Robots, what a robot's motors are to do, a kernel, an index for each robot,
 ; ./school.inc: a trot, two legs across from each other at a time, steered
-; for its course, and what its act adds to that, how far on and how high
+; for its course, as fast as it is asked, and what its act adds to that, how far on and how high
 ; each foot is, how long and how quick a stride is, and how hard it turns.
 ; An act of nothing is the trot and no more. One on wheels does not step: they
 ; turn as its stride would have gone
@@ -33,8 +33,9 @@
 
 (defconst pi "3.1415926536"
 	;how hard it turns for how far astray it is, and how much of its stride, its
-	;turn and its tempo an act may add
-	turn_hard 1.6 stride_more 0.7 turn_more 0.7 tempo_more 0.35)
+	;turn and its tempo an act may add; and how much of what it may do with its
+	;feet it has to stand with, that has all of it at its fastest
+	turn_hard 1.6 stride_more 0.7 turn_more 0.7 tempo_more 0.35 feet_least 0.25)
 
 (defun aim-put :int (:int i :float a b most stiff damp)
 	(elem-set aims (+ i +aim_row_a) a)
@@ -50,7 +51,8 @@
 (defun main :void (:int row)
 	(defq thing (+ thing_from (* row thing_step)) m (* thing +keep_size) t (+ told_from (* row told_row)) first (* thing +robot_joint_size +aim_row_size) p (* kind +plan_size)
 		turn (* go (clamp (- (* turn_more (act-of (+ t +act_turn))) (* turn_hard (elem-get minds (+ m +keep_astray)))) -1.0 1.0))
-		stride (* go (- 1.0 (abs turn)) (+ 1.0 (* stride_more (act-of (+ t +act_stride)))))
+		pace (elem-get minds (+ m +keep_pace)) feet (mix feet_least 1.0 (min 1.0 (abs pace)))
+		stride (* go pace (- 1.0 (abs turn)) (+ 1.0 (* stride_more (act-of (+ t +act_stride)))))
 		phase (fract (+ (elem-get minds (+ m +keep_phase)) (* dt (elem-get plans (+ p +plan_strides)) (+ 1.0 (* tempo_more (act-of (+ t +act_tempo)))))))
 		upper (elem-get plans (+ p +plan_upper)) lower (elem-get plans (+ p +plan_lower)) leg_far (elem-get plans (+ p +plan_leg_far)) leg_near (elem-get plans (+ p +plan_leg_near))
 		most (elem-get plans (+ p +plan_leg_most)) stiff (elem-get plans (+ p +plan_leg_stiff)) damp (elem-get plans (+ p +plan_leg_damp)) roll (elem-get plans (+ p +plan_roll))
@@ -64,7 +66,7 @@
 			(setq on (* reach (- (* 4.0 round) 3.0))
 				;up from the ground and down on it at no speed
 				up (* (elem-get plans (+ p +plan_step_high)) (min 1.0 (* 2.0 (+ (abs stride) (abs turn)))) 0.5 (- 1.0 (cos (* 4.0 pi (- round 0.5)))))))
-		(setq on (+ on (* (elem-get plans (+ p +plan_foot_on)) (act-of (+ t +act_on leg)))) up (+ up (* (elem-get plans (+ p +plan_foot_up)) (act-of (+ t +act_up leg)))))
+		(setq on (+ on (* feet (elem-get plans (+ p +plan_foot_on)) (act-of (+ t +act_on leg)))) up (+ up (* feet (elem-get plans (+ p +plan_foot_up)) (act-of (+ t +act_up leg)))))
 		(defq down (max leg_near (- (elem-get plans (+ p +plan_stand_high)) up)) far (clamp (sqrt (+ (* on on) (* down down))) leg_near leg_far)
 			knee (acos (clamp (/ (- (* far far) (+ (* upper upper) (* lower lower))) (* 2.0 upper lower)) -1.0 1.0))
 			hip (- (atan2 (- on) down) (atan2 (* lower (sin knee)) (+ upper (* lower (cos knee))))) at (+ first (* leg +leg_joint_size +aim_row_size)) i 0)

@@ -17,6 +17,17 @@ earth's if not said
 (. jointed :angle joint) -> angle
 ```
 
+### :away
+
+```code
+(. jointed :away part mass) -> jointed
+
+a part that is of another world, where a thing of so many kilograms
+has it, all of that behind it: it goes on as (:send) says, falls for
+nothing and stands on nothing, but what meets it is met as by the
+whole thing, and gives way as that would. 0 for one that gives none
+```
+
 ### :ball
 
 ```code
@@ -43,7 +54,7 @@ all its parts and joints gone, the solids kept
 
 how it is made, as the kernel has it, its parts, its joints, the shapes
 of its parts and the pairs of parts that may meet, all but those a
-joint holds together; made again only as one is added, and what it
+joint holds together, or two that stand on nothing; made again only as one is added, and what it
 meets then is as nothing
 ```
 
@@ -91,8 +102,8 @@ how far apart its two places are, metres
 ```code
 (. jointed :part place half mass [turn]) -> id
 
-a box, half its sizes, of so many kilograms, 0 one that is never
-moved
+a box, half its sizes, of so many kilograms, 0 one that nothing
+moves: it stands, or goes as (:send) says, and what it meets gives way
 ```
 
 ### :place
@@ -103,6 +114,24 @@ moved
 (. jointed :press part) -> double
 
 how hard it was pressed on in the last step, newtons, by all it met
+```
+
+### :roll
+
+```code
+(. jointed :roll joint speed most) -> jointed
+
+the motor of a wheel, a hinge with no ends: to turn so fast, radians
+a second, turning no harder than most
+```
+
+### :send
+
+```code
+(. jointed :send part place turn vel spin) -> jointed
+
+a part put at a place, turned, going so fast and spinning so: one of
+0 kilograms goes on so whatever it meets, a lift, a hammer
 ```
 
 ### :shapes
@@ -124,6 +153,15 @@ what the parts stand on, a list of +solid
 ```
 
 ### :spin
+
+### :state
+
+```code
+(. jointed :state) -> (state middles)
+
+how its parts are, as the kernel has it, floats: places are from the
+first part's, as near as a single is, so they are small and exact
+```
 
 ### :step
 

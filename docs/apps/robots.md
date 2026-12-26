@@ -16,6 +16,7 @@ have had an hour of school, and are to have a night of it.
 | the number | its grade, 0 to 4, how long and how hard it is |
 | `Esc`, or the first button | hold it, and let it go on |
 | a click on one of the squad, or a tap | that one is followed |
+| a click on a drone, or a tap | it is shot down |
 | `1` to `6`, or the second button | which of them is followed, or the next |
 | the three buttons of the robots | walk, stand, or go limp, their motors let go of |
 | the space bar | shoves the one that is followed, from one side and then the other |
@@ -26,7 +27,7 @@ have had an hour of school, and are to have a night of it.
 | the three buttons of the music | your Jukebox favourites, the one before, play and the next |
 | the slider | the time of day, which goes on, and can be dragged |
 
-The name, the grade, the eye and whom it follows, the size, the music and the time of day are kept
+The name, the grade, how many drones there are, the eye and whom it follows, the size, the music and the time of day are kept
 in `robots.tre` of the user's folder.
 
 ## A Course
@@ -99,6 +100,13 @@ wheels rolls, and its legs carry it. The network is a file for each kind in
 trot does for the flats and the corners. At steps, gaps and pits it falls or gets no further,
 and that is what it is to learn.
 
+It does as it is asked, `(mind-ask mind pace [face])`: 1 is as fast as it can along
+its course, less is that much of its trot's speed, 0 is to hold where it is and face
+a way, and below 0 to back. What its act may do with its feet goes by that too, a
+quarter of it as it holds, to keep its balance by. It senses its pace, and how much it carries. Who asks is
+not the legs' to know: a course now, and in the games to come a captain, who hears
+what a gunner wants, a network each, `docs/ai_digest/robots_design.md`.
+
 `runner.inc` takes it along the course. One that has fallen is put back at the
 start of its square, and one that falls twice there, or gets no further for seven
 seconds, is helped to the next. The line of status counts both, of the one that
@@ -118,6 +126,23 @@ Each senses its mates as a bird of a flock does: how far off the nearest is and
 how it goes, the middle of those near it and how that goes, and which way is away
 from those too close. No rule of flocking moves them. They earn a little more for
 a metre in company, and what they make of it is theirs to learn.
+
+## The Drones
+
+`drone.inc` is what flies about them, as many as the toolbar's second number says,
+and is what a gunner is to learn to shoot at. One comes in from far off, from any
+side, then holds, drifts from place to place or goes round the squad. It has four
+fans, and can only be pushed the way they face: so it leans to go, rears back to
+stop, banks as it turns, and at a steady speed leans a little against the air. It keeps clear of the others and of the robots, looks at
+the one nearest it, and its gun, one short barrel slung under it, turns and tilts
+to that by itself.
+
+Its fans are heard, a quiet buzz, louder the nearer the eye is and from the side it
+is on, higher as it pushes harder: `(. drones :heard)`.
+
+Click on one and it is shot down: from then on it is a box of the physics, that
+tumbles down over the course and lies there, till another comes in for it. They
+are painted by whose they are, a `+side`.
 
 ## Their Looks
 
@@ -156,7 +181,11 @@ fall. Its courses have every kind of piece in them, in eight levels from next to
 nothing, a gap of no width, to as hard as they come, a gap as wide as a long step,
 for none of them can leap, and it starts on any piece of
 them, so none is met less than another, or where one of its
-mates is. Now and then it is shoved. `(school-exam)`
+mates is. Now and then it is shoved, where a gun on its back would kick. Half of them
+carry something, up to two fifths of what their body weighs, and two in five are
+asked for less than all they can, to hold and face a way, to go slower or to back,
+and earn then by how near they do to that. What is asked changes every two or three
+seconds. `(school-exam)`
 has them each try one piece alone, no chance in it, and says of each kind how many
 cleared it, fell or were stuck.
 
@@ -169,8 +198,8 @@ lisp -r (import {apps/demos/robots/train.lisp}) (robots-train 28800)
 It goes on from where the last left off, kept in `cache/robots/`, the time before
 beside it, or from the best there are if nothing is kept. Every few minutes
 each kind sits an exam, always on the same pieces, from the middling levels and the
-hardest, and is kept in `apps/demos/robots/nets/` if it has cleared more of them than
-ever before. The Telemetry app shows it as it goes, and may stop it.
+hardest, and is kept in `apps/demos/robots/nets/` if it is better than ever before, by the
+pieces it cleared, three parts, and how well it did as it was asked, one. The Telemetry app shows it as it goes, and may stop it.
 
 `rows.inc` has the names that the shaders and the Lisp share: where each thing it
 senses, does and keeps is in its row. No number of a row is written in either.

@@ -5,6 +5,7 @@
 ; course, that see and meet each other.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/math/view.inc")
 (import "./mind.inc")
 (import "./droid.inc")
 
@@ -131,16 +132,8 @@
 
 	(defmethod :under (eye way slack)
 		; (. squad :under eye way slack) -> :nil | num
-		;which of them a line from an eye goes to, a way of length 1: the one
-		;whose middle it goes nearest, if by no more than one is big, or
-		;slack of how far off it is, that a far one can be pointed at
-		(defq best :nil least +double_1)
-		(each (# (defq to (nums-sub (. %0 :place) eye) far (vec-dot to way))
-				(when (> far +double_0)
-					(defq off (/ (vec-dist to (nums-scale way far)) (max +robot_big (* far slack))))
-					(if (< off least) (setq least off best (!)))))
-			(get :runners this))
-		best)
+		;which of them a line from an eye goes to, (view-nearest)
+		(view-nearest (map (# (. %0 :place)) (get :runners this)) eye way +robot_big slack))
 
 	(defmethod :step (dt)
 		; (. squad :step dt) -> squad

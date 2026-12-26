@@ -3,6 +3,8 @@
 (import "apps/demos/robots/runner.inc")
 (import "lib/mesh/check.inc")
 
+;as good as nothing
+(defq +rb_trace (n2d 0.0001))
 (defq rb_plan (course-plan "first light" 2))
 (assert-eq "a course of a name and a grade is the same every time" (str rb_plan) (str (course-plan "First  Light" 2)))
 (assert-true "and another of another grade, or another name" (and (nql (str rb_plan) (str (course-plan "first light" 3)))
@@ -290,8 +292,8 @@
 			(if (> (elem-get rod 3) (const (n2d 0.001)))
 				(setq rb_joined (max rb_joined (vec-dist (rb_from rod +double_1) (rb_from barrel (const (n2d 0.12))))))))
 		(elem-get rb_all +droid_barrel) (elem-get rb_all +droid_rod)))
-(assert-true "each part is drawn where the physics has it" (< rb_held (const (n2d 0.0001))))
-(assert-true "and turned as it has it" (< rb_turned (const (n2d 0.0001))))
+(assert-true "each part is drawn where the physics has it" (< rb_held +rb_trace))
+(assert-true "and turned as it has it" (< rb_turned +rb_trace))
 (assert-true "each piston's rod goes from its pin into its barrel" (< rb_joined (const (n2d 0.001))))
 (assert-true "and slides as it walks" (> (- rb_most rb_long) (const (n2d 0.005))))
 ;its feet: stood on a floor, and on a slope, each cup is flat on it, its sole
@@ -328,6 +330,57 @@
 (assert-eq "and all of them are some piece's" (length rb_solids)
 	(reduce (# (+ %0 (n2i (elem-get %1 +tell_solids)))) (partition rb_rows +tell_size) 0))
 
+;asked for half its trot it goes about half as fast, to back one on wheels
+;backs, and to hold and face another way it stays where it is and turns, by its
+;trot alone; one on feet is to learn to back, and not to wander as it turns
+(defun rb-heading (world)
+	(defq ahead (third (quat-axes (. world :turn 0))))
+	(atan2 (first ahead) (third ahead)))
+(defun rb-asked (kind pace face)
+	; (rb-asked kind pace face) -> (metres_a_second turned)
+	(defq world (. (Jointed) :solids (list (list (doubles +double_0 +double_-1 +double_0) (doubles +double_10 +double_1 +double_10) :nil)))
+		robot (robot-make world kind (doubles +double_0 +double_0 +double_0) (quat-unity)) mind (mind-ask (mind-make kind) pace face))
+	(times 240 (elem-set (first mind) +keep_astray (n2f (if (= pace +double_0) (- face (rb-heading world)) +double_0)))
+		(mind-on mind world robot rb_dt +double_1 +double_1) (. world :step rb_dt))
+	(list (/ (third (. world :place 0)) +double_4) (rb-heading world)))
+(bind '((rb_all &ignore) (rb_half &ignore) (rb_back &ignore) (rb_held rb_turned) (& rb_stepped))
+	(map (lambda ((kind pace face)) (rb-asked kind pace face)) (list (list +crew_worker +double_1 +double_0) (list +crew_worker +double_1/2 +double_0) (list +crew_roller +double_-1/2 +double_0)
+		(list +crew_roller +double_0 +double_1) (list +crew_worker +double_0 +double_1))))
+(assert-true "half its pace is about half as fast" (< +double_1/3 (/ rb_half rb_all) (const (n2d 0.7))))
+(assert-true "one on wheels backs" (< rb_back +double_-1/2))
+(assert-true "it holds, and turns to face as it is asked" (and (< (abs rb_held) +double_1/10) (< (abs (- rb_turned +double_1)) +double_1/4)))
+(assert-true "and one on feet turns so" (< (abs (- rb_stepped +double_1)) +double_1/4))
+
+;the drones: they come in from far off, keep about the squad, clear of each
+;other and over the course, and one that is hit falls, till another comes for it
+(import "apps/demos/robots/drone.inc")
+(assert-list-eq "a drone has a mesh for each of its parts" (map! (const (lambda () 0)) '() 0 +drone_size) (map (# (% (length %0) (* 3 +corner_size))) (drone-meshes)))
+(defq rb_sky (. (Drones rb_course 7) :many 4 +double_0) rb_mates (list (course-at rb_course +double_2) (course-at rb_course +double_4)) rb_apart_least +double_10 rb_low +double_10)
+(defun rb-fly (frames)
+	(times frames (. rb_sky :step rb_dt +double_3 rb_mates)))
+(assert-true "they come in from far off" (every (# (> (vec-dist (first %0) (first rb_mates)) (const (n2d 25)))) (get :fliers rb_sky)))
+(rb-fly 500)
+(times 60
+	(rb-fly 5)
+	(defq places (map (const first) (get :fliers rb_sky)))
+	(each (lambda (a) (defq i (!)) (setq rb_low (min rb_low (- (second a) (second (first rb_mates)))))
+		(each (# (if (/= i (!)) (setq rb_apart_least (min rb_apart_least (vec-dist a %0))))) places)) places))
+(assert-true "and keep about the squad" (every (# (< (vec-dist (first %0) (first rb_mates)) (const (n2d 20)))) (get :fliers rb_sky)))
+(assert-true "clear of each other" (> rb_apart_least (const (n2d 0.75))))
+(assert-true "and over the course" (> rb_low +double_1/2))
+(assert-true "it is the one it is pointed at by" (= 2 (. rb_sky :under (nums-add (first (third (get :fliers rb_sky))) (doubles +double_0 +double_10 +double_0)) (doubles +double_0 +double_-1 +double_0) +double_0)))
+(defq rb_near (. rb_sky :heard (first (third (get :fliers rb_sky))) (doubles +double_1 +double_0 +double_0)) rb_far (. rb_sky :heard (const (doubles (n2d 400) +double_0 +double_0)) (doubles +double_1 +double_0 +double_0)))
+(assert-true "the one that is near is the loudest" (every (# (>= (first (third rb_near)) (first %0))) rb_near))
+(assert-true "one far off is not heard, and is on its side" (every (# (and (< (first %0) +rb_trace) (< (second %0) (const (n2d -0.9))))) rb_far))
+(. rb_sky :hit 2 (doubles +double_5 +double_0 +double_0))
+(assert-eq "one that is hit flies no more" :nil (. rb_sky :flying? 2))
+(rb-fly 240)
+(assert-true "its fans have run down" (< (first (third (. rb_sky :heard (first (third (get :fliers rb_sky))) (doubles +double_1 +double_0 +double_0)))) +rb_trace))
+(assert-true "it is down, and at rest" (and (< (second (first (third (get :fliers rb_sky)))) (+ (second (first rb_mates)) +double_1)) (< (vec-length (second (third (get :fliers rb_sky)))) +double_1/2)))
+(rb-fly 90)
+(assert-true "and another comes in for it" (. rb_sky :flying? 2))
+(assert-eq "there are as many as are asked for" 1 (length (get :fliers (. rb_sky :many 1 +double_0))))
+
 ;its school, a small one: all of its lessons are met, a turn is learnt from, and
 ;an exam says of each kind how it went
 (import "apps/demos/robots/school.inc")
@@ -339,11 +392,15 @@
 	(assert-list-eq "what each kind keeps is by itself" '(32 32) (map (const length) rb_minds))
 	(assert-true "each robot is somewhere on the courses" (every (# (every (# (<= +double_0 (elem-get %0 +keep_far) (* +piece_long (n2d rb_to)))) %0)) rb_minds))
 	(assert-true "some of each went on" (every (# (some (# (> (elem-get %0 +keep_metres) +double_1/10)) %0)) rb_minds))
+	(assert-true "some of each are asked for less than all they can" (every (# (some (# (> (elem-get %0 (+ +keep_asked +ask_hold)) +double_0)) %0)) rb_minds))
+	(assert-true "and none does better than just as it is asked" (every (# (every (# (every (const <=) (slice %0 +keep_obeyed (+ +keep_obeyed +ask_size)) (slice %0 +keep_asked (+ +keep_asked +ask_size)))) %0)) rb_minds))
+	(assert-true "some carry something" (some (# (some (# (> (elem-get %0 +keep_load) +double_0)) %0)) rb_minds))
 	(defq rb_marks (school-exam rb_school 0 rb_to 12))
 	(each (lambda (marks)
 			(assert-list-eq "an exam has a mark for each kind of piece" (map! (const !) '() 0 +kind_size) (map (const first) marks))
 			(assert-true "and no more are marked than sat it" (<= 1 (reduce (# (+ %0 (elem-get %1 +marks_cleared) (elem-get %1 +marks_fell) (elem-get %1 +marks_stuck))) marks 0) 32)))
 		rb_marks)
+	(assert-true "in an exam each is to do all it can, with nothing to carry" (every (# (every (# (and (= (elem-get %0 +keep_pace) +double_1) (= (elem-get %0 +keep_load) +double_0))) %0)) (school-minds rb_school)))
 	(assert-list-eq "its networks are of the length theirs is" (map (const (lambda (&ignore) (length (nn-init rb_model)))) rb_crew) (map (# (length (first %0))) (school-nets rb_school)))
 	;one begun again from what it had learnt is as it was, and the other let be
 	(defq rb_had (school-nets rb_school))
@@ -357,6 +414,11 @@
 (elem-set rb_one +marks_fell 1)
 (assert-eq "three in four of an exam, in thousandths of a hundred" 75000 (train-score rb_exams))
 (assert-eq "of no exam none" 0 (train-score (list)))
+;how near they did to what they were asked, and what the best are chosen by
+(defq rb_two (map (lambda (asked obeyed) (elem-set (elem-set (fill (cap +keep_size (doubles)) +keep_size +double_0) (+ +keep_asked +ask_slow) asked) (+ +keep_obeyed +ask_slow) obeyed)) (list +double_3 +double_1) (list +double_1 +double_1)))
+(assert-list-eq "two in four done as asked" '(0 50000 0) (train-obeyed rb_two))
+(assert-list-eq "none asked, none done" '(0 0 0) (train-obeyed (list)))
+(assert-eq "three parts of what is cleared and one of doing as asked" 80000 (train-worth 90000 '(60000 50000 40000)))
 ;what it goes on from is as many as it is to train
 (assert-eq "one that has kept nothing of so many goes on from nothing" :nil (train-had (map! (const !) '() 0 (inc +crew_size))))
 (assert-list-eq "and of each kind of piece, those met" (map! (# (if (= (!) +kind_beam) 75 -1)) '() 0 +kind_size) (train-kinds rb_exams))

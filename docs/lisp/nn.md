@@ -97,9 +97,11 @@ goes on from what each has learnt, not from nothing.
   most_width)`: a hidden layer added, as it passes on what it is given, so
   the network is as it was; one taken out, the two either side of it made
   one; a layer widened by copies of its units, so it is as it was; or
-  narrowed, those it passes least on taken out.
+  narrowed, those it passes least on taken out; or more inputs given it,
+  that it takes no notice of till it learns to.
 
-* `(nn-widen)` `(nn-narrow)` `(nn-deepen)` `(nn-shallow)`: each step, of
+* `(nn-widen)` `(nn-narrow)` `(nn-deepen)` `(nn-shallow)`
+  `(nn-more-ins)`: each step, of
   its layers, `(nn-dense-layers model params)`, made a network again by
   `(nn-dense-net ins layers loss)`.
 

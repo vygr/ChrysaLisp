@@ -18,6 +18,11 @@
 ;of its track, if it has one
 (enums +droid 0
 	(enum body head upper lower barrel rod foot beacon link))
+;and of a drone, ./drone.inc: its pod with the ducts its fans are in, its eye,
+;that turns, a fan and its beacon, and its gun, slung under it: what turns, and
+;what tilts in that
+(enums +drone 0
+	(enum pod eye fan beacon house gun))
 
 ;how one of the crew is put together: its paint; where its head turns on its
 ;body; the sides of its knee a piston is fixed to, each from the middle of its
@@ -34,7 +39,15 @@
 	((0.13 0.24 0.55) (0.0 0.17 0.14) (0.0 0.02 -0.08) (0.0 0.03 -0.06) (0.05) (0.0 0.139 -0.15) ())
 	((0.85 0.58 0.06) (0.0 0.42 0.2) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.037) (0.1 0.149 -0.2) (26 0.112)))
 	;how long the barrel of a piston is, and the least of its rod
-	+piston_long (n2d 0.12) +piston_least (n2d 0.0001))
+	+piston_long (n2d 0.12) +piston_least (n2d 0.0001)
+	;where each fan of a drone is, its eye, its beacon and what its gun turns on,
+	;and the gun in that; how wide its glass is; and its paint, and what is lit in an eye, of the crew's side and of the
+	;other
+	+drone_fans ''((-0.24 0.02 -0.18) (0.24 0.02 -0.18) (-0.24 0.02 0.18) (0.24 0.02 0.18)) +drone_eye_at ''(0.0 -0.012 0.2) +drone_beacon_at ''(0.0 0.075 -0.06) +drone_house_at ''(0.0 -0.082 -0.03) +drone_gun_at ''(0.0 -0.062 0.0)
+	+drone_glass (n2d 0.046) +side_coats ''((0.10 0.30 0.58) (0.42 0.09 0.07)) +side_eyes ''((0.35 1.35 1.60) (2.1 0.22 0.10)))
+;whose a thing is, the crew's or the other's
+(enums +side 0
+	(enum ours theirs))
 
 ;module
 (env-push)
@@ -435,8 +448,67 @@
 	(block +hide_steel -0.03 0.03 0.013 0.062 -0.022 -0.011 0.004)
 	(drum 1 +hide_rubber 0 0.057 0 '(0.0 0.0) '(0.03 0.0) '(0.03 0.007) '(0.024 0.011) '(0.0 0.011)))
 
-;the makers of each of the crew, a +droid each
-(defq +look_makers `',(list
+;a drone: a pod between four fans in ducts, a fork before it that holds its eye
+(defun drone-pod ()
+	(hull 2 +hide_coat '(-0.19 0.045 0.04 -0.025 0.035 0.014) '(-0.14 0.1 0.088 -0.055 0.062 0.025) '(0.07 0.108 0.095 -0.062 0.066 0.026) '(0.15 0.07 0.06 -0.035 0.045 0.018))
+	(hull 2 +hide_pale '(-0.1 0.05 0.045 0.05 0.07 0.008) '(-0.085 0.062 0.056 0.05 0.078 0.01) '(0.02 0.062 0.056 0.05 0.078 0.01) '(0.035 0.05 0.045 0.05 0.07 0.008))
+	(block +hide_steel -0.055 0.055 -0.082 -0.05 -0.12 0.06 0.008)
+	(hull 2 +hide_stripe '(0.072 0.1095 0.0965 -0.0635 0.0675 0.026) '(0.092 0.1035 0.0905 -0.0595 0.0645 0.025))
+	(number 1 3 0.106 0.0 -0.03 0.55)
+	(each (lambda (z) (block +hide_rubber -0.04 0.04 -0.088 -0.08 (- z 0.006) (+ z 0.006) 0.002)) '(-0.09 -0.065 -0.04 -0.015))
+	(each (lambda ((x y z))
+			(defq side (if (> x 0.0) 1.0 -1.0) in (* side 0.085) way (/ z 0.18))
+			;an arm, a joint on it, and the duct, a ring, its lip pale
+			(pipe +hide_steel 0.017 (list in 0.0 (* way 0.09)) (list (- x (* side 0.08)) y (- z (* way 0.07))))
+			(bearing (* side 0.112) 0.004 (* way 0.1) 0.026 0.014)
+			(drum 1 +hide_coat x y z (list 0.106 -0.034 +hide_steel +wear_edge) (list 0.118 -0.036 +hide_steel) (list 0.127 -0.022 +hide_coat +wear_edge) (list 0.127 0.02 +hide_coat)
+				(list 0.119 0.036 +hide_pale +wear_edge) (list 0.108 0.034 +hide_steel) (list 0.106 -0.034 +hide_steel))
+			;what turns the fan, held by three vanes under it
+			(drum 1 +hide_steel x y z '(0.0 -0.034) '(0.02 -0.034) '(0.028 -0.024 2 0.5) '(0.028 0.0) '(0.02 0.006) '(0.0 0.006))
+			(times 3
+				(defq a (* (+ (n2q (!)) 0.25) 2.0944))
+				(pipe +hide_steel 0.005 (list x (- y 0.024) z) (list (+ x (* 0.11 (cos a))) (- y 0.024) (+ z (* 0.11 (sin a)))))))
+		+drone_fans)
+	;the fork of its eye, two aerials swept back, and a lamp at its tail
+	(each (lambda (x)
+			(block +hide_steel (- x 0.008) (+ x 0.008) -0.035 0.018 0.1 0.215 0.004)
+			(bearing x -0.012 0.2 0.024 0.01)
+			(pipe +hide_rubber 0.004 (list (* x 0.8) 0.04 -0.15) (list (* x 1.3) 0.17 -0.27))) '(-0.078 0.078))
+	(drum 2 +hide_lamp 0 0.005 -0.19 '(0.0 -0.012) '(0.012 -0.008) '(0.014 0.004) '(0.0 0.004)))
+
+(defun drone-eye ()
+	;a ball, its glass before it, that nods and turns in its fork
+	(drum 2 +hide_coat 0 0 0 '(0.0 -0.062) '(0.03 -0.056 2 0.5) '(0.052 -0.036 0 0.4) '(0.064 0.0) '(0.06 0.026) '(0.058 0.044 2 0.55) '(0.05 0.052 3) '(0.046 0.04 3) '(0.0 0.04))
+	(eye 0.046 0.038)
+	(block +hide_steel -0.03 0.03 0.05 0.066 -0.01 0.05 0.004))
+
+(defun drone-fan ()
+	;four blades, their tips pale, about y
+	(drum 1 +hide_rubber 0 0.008 0 '(0.0 0.0) '(0.022 0.0) '(0.018 0.014) '(0.0 0.018))
+	(each (lambda (side)
+			(defq span (lambda (skin from to) (block skin (min (* side from) (* side to)) (max (* side from) (* side to)) 0.01 0.016 -0.013 0.013 0.002)
+					(block skin -0.013 0.013 0.01 0.016 (min (* side from) (* side to)) (max (* side from) (* side to)) 0.002)))
+			(span +hide_rubber 0.015 0.08)
+			(span +hide_pale 0.08 0.1)) '(1.0 -1.0)))
+
+(defun drone-house ()
+	;under it: what it turns on, and a cheek each side of the gun, its pin through
+	;them
+	(drum 1 +hide_steel 0 0 0 '(0.0 -0.022) '(0.05 -0.022 2 0.5) '(0.056 -0.014) '(0.056 0.0) '(0.0 0.0))
+	(each (lambda (x)
+			(hull 1 +hide_coat (list -0.09 0.007 0.007 -0.018 0.018 0.004 x) (list -0.076 0.01 0.01 -0.03 0.03 0.005 x) (list -0.03 0.01 0.01 -0.038 0.034 0.005 x) (list -0.016 0.008 0.008 -0.034 0.03 0.004 x))
+			(bearing x -0.062 0.0 0.02 0.013)) '(-0.042 0.042)))
+
+(defun drone-gun ()
+	;one short barrel, its breech behind, a charge on it, burnt at its end
+	(hull 2 +hide_coat '(-0.075 0.018 0.016 -0.02 0.02 0.006) '(-0.06 0.027 0.025 -0.027 0.028 0.008) '(0.03 0.027 0.025 -0.027 0.028 0.008) '(0.045 0.02 0.018 -0.02 0.02 0.006))
+	(drum 2 +hide_steel 0 0 0 '(0.0 0.03) '(0.017 0.03) '(0.017 0.05 2 0.5) '(0.012 0.055) '(0.012 0.15) '(0.019 0.153 2 0.55) '(0.019 0.185 3) '(0.012 0.185 3) '(0.011 0.16 3) '(0.0 0.16))
+	(drum 2 +hide_stripe 0 0 0 '(0.0 0.075) '(0.0145 0.075) '(0.0145 0.1) '(0.0 0.1))
+	(drum 1 +hide_pale 0 0.02 -0.02 '(0.0 0.0) '(0.016 0.0) '(0.016 0.022 2 0.5) '(0.0 0.026)))
+
+;the makers of a drone, a +drone each, and of each of the crew, a +droid each
+(defq +drone_makers `',(list drone-pod drone-eye drone-fan droid-beacon drone-house drone-gun)
+	+look_makers `',(list
 	(list worker-body worker-head worker-upper worker-lower droid-barrel droid-rod cup-foot droid-beacon)
 	(list stilts-body stilts-head stilts-upper stilts-lower droid-barrel droid-rod cup-foot droid-beacon)
 	(list crab-body crab-head crab-upper crab-lower droid-barrel droid-rod cup-foot droid-beacon)
@@ -445,22 +517,35 @@
 	(list tracker-body tracker-head tracker-upper tracker-lower droid-barrel droid-rod tracker-foot droid-beacon tracker-link)))
 ;module
 
-(defun look-meshes (kind)
-	; (look-meshes kind) -> (floats ...)
-	;of one of the crew, in the order of +droid, the last only of one with tracks
+(defun looks-made (makers)
+	; (looks-made makers) -> (floats ...)
 	(map (lambda (made)
 			;bare, as a corner of the course has no 1 after its place
 			(defq solid (solid-make :t) part_mark (n2d (!)))
 			(made)
-			(nums-convert (solid-verts solid) (floats)))
-		(elem-get +look_makers kind)))
+			(nums-convert (solid-verts solid) (floats))) makers))
+
+(defun look-meshes (kind)
+	; (look-meshes kind) -> (floats ...)
+	;of one of the crew, in the order of +droid, the last only of one with tracks
+	(looks-made (elem-get +look_makers kind)))
+
+(defun drone-meshes ()
+	; (drone-meshes) -> (floats ...)
+	;of a drone, in the order of +drone
+	(looks-made +drone_makers))
 
 (defun look-vals (kind)
 	; (look-vals kind) -> ((name val) ...)
 	;what droid_lit.shader is told of one of the crew
 	(defq look (elem-get +crew_looks kind))
-	(list (list 'coat_tint (doubles-of (elem-get look +look_coat))) (list 'eye_wide (n2d (first (elem-get look +look_glass))))))
+	(list (list 'coat_tint (doubles-of (elem-get look +look_coat))) (list 'eye_wide (n2d (first (elem-get look +look_glass)))) (list 'eye_glow (doubles-of (elem-get +side_eyes +side_ours)))))
+
+(defun drone-vals (side)
+	; (drone-vals side) -> ((name val) ...)
+	;what droid_lit.shader is told of a drone, a +side's
+	(list (list 'coat_tint (doubles-of (elem-get +side_coats side))) (list 'eye_wide +drone_glass) (list 'eye_glow (doubles-of (elem-get +side_eyes side)))))
 
 ;module
-(export-symbols '(look-meshes look-vals))
+(export-symbols '(look-meshes look-vals drone-meshes drone-vals))
 (env-pop)

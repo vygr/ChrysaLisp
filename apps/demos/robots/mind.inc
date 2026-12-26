@@ -52,6 +52,11 @@
 	; (zeros n) -> floats
 	(fill (cap n (floats)) n +float_0))
 
+(defun keeps-new (far)
+	; (keeps-new far) -> floats
+	;what one keeps as it is put so far along: nothing, asked for all it can do
+	(elem-set (elem-set (zeros +keep_size) +keep_far (n2f far)) +keep_pace +float_1))
+
 (defun ints-of (vals)
 	; (ints-of (num ...)) -> str
 	;whole numbers as a kernel has them
@@ -88,7 +93,7 @@
 	; (mind-make kind [plan net]) -> mind
 	;the mind of one of the crew on a course, a list of pieces, or on none, to
 	;stand and trot straight on; net a (model params), (robot-net)
-	(list (zeros +keep_size) (zeros (+ +act_size +rl_more_size)) (zeros +sense_size) (if plan (nums-convert (first (pieces-rows plan 0 0)) (floats))) (nums-convert (crew-plan kind) (floats)) (str-alloc (* +int_size +ground_row_size))
+	(list (keeps-new +double_0) (zeros (+ +act_size +rl_more_size)) (zeros +sense_size) (if plan (nums-convert (first (pieces-rows plan 0 0)) (floats))) (nums-convert (crew-plan kind) (floats)) (str-alloc (* +int_size +ground_row_size))
 		(first net) (if net (nn-net (first net) (second net))) (if net (nn-scratch (first net))) +robot_dt kind :nil))
 
 (defun mind-keep (mind which)
@@ -99,10 +104,18 @@
 (defun mind-put (mind far)
 	; (mind-put mind far) -> mind
 	;put somewhere else so far along its course: all it kept forgotten
-	(elem-set mind +mind_keeps (elem-set (zeros +keep_size) +keep_far (n2f far)))
+	(elem-set mind +mind_keeps (keeps-new far))
 	(elem-set mind +mind_told (zeros (+ +act_size +rl_more_size)))
 	(elem-set mind +mind_mate :nil)
 	(elem-set mind +mind_since +robot_dt))
+
+(defun mind-ask (mind pace &optional face)
+	; (mind-ask mind pace [face]) -> mind
+	;asked to go on along its course, 1 as fast as it can, less that much of
+	;its trot's, 0 to hold where it is and face a way, radians, below 0 to back
+	(elem-set (first mind) +keep_pace (n2f pace))
+	(if face (elem-set (first mind) +keep_face (n2f face)))
+	mind)
 
 (defun squad-meet (minds worlds)
 	; (squad-meet minds worlds)
@@ -166,5 +179,5 @@
 	mind)
 
 ;module
-(export-symbols '(robot-model robot-net-file robot-net pieces-rows mind-make mind-keep mind-put squad-meet mind-on))
+(export-symbols '(robot-model robot-net-file robot-net pieces-rows mind-make mind-keep mind-put mind-ask squad-meet mind-on))
 (env-pop)

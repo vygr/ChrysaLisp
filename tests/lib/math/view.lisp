@@ -65,3 +65,16 @@
 	tv_seen_at (mat4x4-vec4-mul (view-matrix (view-lens +double_1 +double_1/2 tv_near tv_far) (view-look tv_right tv_up tv_forward) tv_eye)
 		(cat (nums-add-scaled tv_eye tv_way +double_10) (doubles +double_1))))
 (assert-true "what is along it is seen at that place" (< (+ (abs (- (/ (first tv_seen_at) (last tv_seen_at)) +double_1/2)) (abs (- (/ (second tv_seen_at) (last tv_seen_at)) +double_-1))) (const (n2d 0.0001))))
+
+;one that runs steadily is in the middle of the view that follows it, and one
+;that stands is come to
+(defq tv_run (doubles +double_3 +double_0 +double_4) tv_dt (const (/ +double_1 (n2d 60))) tv_look (doubles +double_0 +double_0 +double_0) tv_pace (cat tv_look) tv_at (cat tv_look))
+(times 240
+	(setq tv_at (nums-add tv_at (nums-scale tv_run tv_dt)))
+	(bind '(look pace) (view-follow tv_look tv_pace tv_at tv_run tv_dt +double_4))
+	(setq tv_look look tv_pace pace))
+(assert-true "it runs in the middle" (< (vec-dist tv_look tv_at) (const (n2d 0.02))))
+(times 240
+	(bind '(look pace) (view-follow tv_look tv_pace tv_at (doubles +double_0 +double_0 +double_0) tv_dt +double_4))
+	(setq tv_look look tv_pace pace))
+(assert-true "and is stopped at" (< (vec-dist tv_look tv_at) (const (n2d 0.02))))

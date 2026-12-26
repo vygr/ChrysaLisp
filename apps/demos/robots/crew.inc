@@ -194,6 +194,10 @@
 	(robot-mate world)
 	(bind '(& upper lower) (doubles-of (elem-get frame +frame_lengths)))
 	(put 0 (doubles (n2d (crew-legs kind)) (n2d (first (elem-get frame +frame_highs))) upper lower (* +leg_reach (+ upper lower)) (* +leg_fold (+ upper lower)) (/ +press_weight (crew-weight kind))))
+	;how fast its trot goes: a foot back all of its stride in half of it, or its
+	;wheels round
+	(bind '(& step_far strides & & roll) (rest (doubles-of (elem-get frame +frame_gait))))
+	(elem-set out +plan_quick (if (> roll +double_0) (* roll (last (doubles-of (elem-get frame +frame_highs)))) (* +double_4 step_far strides)))
 	(put +plan_leg_most (doubles-of (elem-get frame +frame_leg_motor)))
 	(put +plan_foot_most (doubles-of (elem-get frame +frame_foot_motor)))
 	(put +plan_stand_high (doubles-of (elem-get frame +frame_gait)))
