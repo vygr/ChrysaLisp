@@ -8,10 +8,11 @@
 
 ;how long a square of a course is, metres; how many legs a robot may have; how
 ;far each number of an act may go; how many places it feels the ground at, across and
-;along; and how many a squad may be
+;along; how many a squad may be; and how many lanes a course has, how far apart, metres
 (defq +piece_metres 8.0 +legs_most 6 +act_most 1.5
 	+feel_across 3 +feel_along 7 +feel_places (* +feel_across +feel_along)
-	+squad_most 8)
+	+squad_most 8
+	+lanes_many 7 +lane_apart 0.8)
 
 ;the parts of a robot, its body and then those of each leg, and the joints of
 ;each leg, as ./crew.inc makes them
@@ -88,18 +89,19 @@
 ;what it keeps. Of this try: how far round a stride it is, how far along the
 ;pieces, how long it has got no further, how long since it was put there, how
 ;far off its way it looks, and is it solid to its mates, 1 once it has been clear
-;of them all. What it is asked for: its pace, 1 as fast as it can along its
+;of them all; how far to the side of the middle of its course it is, how far to
+;the side it is to go, and how fast it gets on, metres a second. What it is asked for: its pace, 1 as fast as it can along its
 ;course, less that much of its trot's, 0 to hold where it is and face a way,
 ;radians, below 0 to back; and what it carries, that much of its body's weight. Of its squad: is a mate in its way now, how far along the one it
 ;may join is, -1 for none, which it is given to meet, -1 for none, and what it
-;senses of them. Of its school: the metres it went, how often it
+;senses of them, and how much each lane is taken by those it would come up with. Of its school: the metres it went, how often it
 ;fell, was stuck and cleared a piece, how its exam went, an +exam, how long
 ;that took, and of each +ask how many acts it was asked for it, and how well it
 ;did as asked in them, 1 each at best. And its last act
 (enums +keep 0
-	(group try (enum phase far stuck age astray solid))
+	(group try (enum phase far stuck age astray solid beside lane rate))
 	(group order (enum pace face load))
-	(group squad (enum crowded join mate) (erange seen +mates_size))
+	(group squad (enum crowded join mate) (erange seen +mates_size) (erange taken +lanes_many))
 	(group school (enum metres falls stucks treats exam took) (erange asked +ask_size) (erange obeyed +ask_size))
 	(erange acts +act_size))
 ;an exam is of the first piece it is put on

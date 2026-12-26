@@ -30,19 +30,19 @@
 ;and tilts, radians a second, the least it tilts and the most; its charge,
 ;(Charge) of lib/gpu/charge.inc: what a shot takes of that, how long between two,
 ;seconds, how long after the last it begins to come back, and how fast; does it fire all its guns at once, or one after another;
-;how fast a shot goes, metres a second, how far, how wide and how long it is, a bolt a hair narrower than its barrel; what
-;it takes off what it hits, 1 a light gun's, how hard it knocks that, newton
+;how fast a shot goes, metres a second, how far, how wide and how long it is, a bolt a hair narrower than its barrel, and what
+;it takes off what it hits is by that, (gun-harm); how hard it knocks that, newton
 ;seconds, how hard its own kicks, and how far off its aim it may go, radians
 (enums +gun 0
-	(enum high reach radius lines tiers rate low top cost every pause back salvo pace far wide long harm knock kick stray))
+	(enum high reach radius lines tiers rate low top cost every pause back salvo pace far wide long knock kick stray))
 (defun weapon-rows ()
 	; (weapon-rows) -> ((num | list ...) ...)
 	(map (lambda (row) (map (# (if (num? %0) (n2d %0) %0)) row)) '(
-		(0.066 0.185 0.022 (0.0) (0.0) 5.0 -0.6 1.4 0.12 0.25 0.4 0.3 :t 30.0 45.0 0.021 0.55 1.0 1.5 1.0 0.012)
-		(0.062 0.2 0.024 (-0.034 0.034) (0.0) 4.0 -0.6 1.4 0.16 0.3 0.4 0.3 :t 30.0 45.0 0.021 0.55 1.0 1.5 1.2 0.014)
-		(0.08 0.4 0.036 (-0.043 0.043) (0.0) 2.4 -0.35 1.2 0.33 0.9 0.8 0.2 :t 36.0 60.0 0.033 0.9 2.0 6.0 8.0 0.006)
-		(0.1 0.135 0.03 (-0.068 0.0 0.068) (0.036 -0.03) 2.2 -0.3 1.35 0.17 0.35 0.5 0.1 :nil 11.0 40.0 0.05 0.24 3.0 12.0 4.0 0.0)
-		(0.062 0.185 0.022 (0.0) (0.0) 2.6 -0.15 1.45 0.33 0.45 0.5 0.3 :t 22.0 35.0 0.021 0.5 1.0 2.5 0.4 0.03))))
+		(0.066 0.185 0.022 (0.0) (0.0) 5.0 -0.6 1.4 0.12 0.25 0.4 0.3 :t 30.0 45.0 0.021 0.55 1.5 1.0 0.012)
+		(0.062 0.2 0.024 (-0.034 0.034) (0.0) 4.0 -0.6 1.4 0.16 0.3 0.4 0.3 :t 30.0 45.0 0.021 0.55 1.5 1.2 0.014)
+		(0.08 0.4 0.036 (-0.043 0.043) (0.0) 2.4 -0.35 1.2 0.33 0.9 0.8 0.2 :t 36.0 60.0 0.033 0.9 6.0 8.0 0.006)
+		(0.1 0.135 0.03 (-0.068 0.0 0.068) (0.036 -0.03) 2.2 -0.3 1.35 0.17 0.35 0.5 0.1 :nil 11.0 40.0 0.05 0.24 12.0 4.0 0.0)
+		(0.062 0.185 0.022 (0.0) (0.0) 2.6 -0.15 1.45 0.33 0.45 0.5 0.3 :t 22.0 35.0 0.021 0.5 2.5 0.4 0.03))))
 (defq +weapons `',(weapon-rows)
 	;which each of the crew has, and where it stands on it
 	+crew_arms `'((,+weapon_light (0.0 0.122 0.13)) (,+weapon_light (0.0 0.087 0.02)) (,+weapon_twin (0.0 0.133 -0.24)) (,+weapon_missiles (0.0 0.212 0.1)) (,+weapon_light (0.0 0.262 -0.03)) (,+weapon_cannon (0.05 0.152 -0.11)))
@@ -73,6 +73,13 @@
 	;how it is turned on what it is on, that all have ahead along z: about y, and
 	;one that hangs, about x
 	+mount_up (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_pi) +mount_down (quat-axis-angle (doubles +double_1 +double_0 +double_0) +double_pi))
+
+(defun gun-harm (weapon)
+	; (gun-harm weapon) -> double
+	;what one shot of a weapon takes off what it hits: as big round as it is, 1 a
+	;light gun's, so one twice as wide is four of those
+	(defq wide (/ (elem-get (elem-get +weapons weapon) +gun_wide) (elem-get (elem-get +weapons +weapon_light) +gun_wide)))
+	(* wide wide))
 
 (defun arm-make (weapon)
 	; (arm-make weapon) -> make
@@ -243,6 +250,6 @@
 )
 
 ;module
-(export-symbols '(crew-battery drone-battery battery-turns))
+(export-symbols '(gun-harm crew-battery drone-battery battery-turns))
 (export-classes '(Gunner Shots))
 (env-pop)

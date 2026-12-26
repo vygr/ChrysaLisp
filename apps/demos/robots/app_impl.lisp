@@ -40,6 +40,10 @@
 (enums +eye 0
 	(enum robot tour hand))
 
+;a button as a press names it, by its number and not its bit
+(enums +press 1
+	(enum left middle right))
+
 ;the noises there are, and what each is
 (enums +noise 0
 	(enum laser zap low launch clang burst))
@@ -98,6 +102,8 @@
 	+click_least (n2d 0.012) +click_slack (n2d 0.006)
 	;how hard one hits a drone by a click, newton seconds, along the way it looks
 	+click_push (n2d 25)
+	;how many showers of sparks one that is mended gives off
+	+mend_sparks 4
 	;the noises' files, and how loud each is by the eye, and half as loud how far
 	;off; which of them each +weapon makes, and how much its pitch is not always
 	;the same
@@ -172,8 +178,9 @@
 	+buzz_file "media/sounds/engines/drone_fans.wav" +buzz_shape ''(0.15 0.0 1.0 0.3) +buzz_least (n2d 0.002) buzz_sound :nil buzz_voices (list)
 	;the keys held, and where the pointer was, as it drags
 	held (list) dragged :nil
-	;where the button went down, till the pointer has gone from there: a click
-	clicked :nil
+	;where the button went down, till the pointer has gone from there: a click,
+	;and is it the right one
+	clicked :nil clicked_right :nil
 	sun_blank :nil)
 
 (ui-window *window* (:resizable :nil)
@@ -199,6 +206,7 @@
 
 (def *grade* :tip_text "grade")
 (def *drones* :tip_text "drones")
+(ui-tool-tips *run* '("pause, Esc" "next robot"))
 (ui-tool-tips *told* '("walk" "stand" "limp"))
 (ui-tool-tips *eye* '("follow" "tour" "by hand"))
 (ui-tool-tips *music* '("prev" "play" "next"))
@@ -335,30 +343,33 @@
 	;never further from its start than the course is long
 	(setq eye_look (doubles (max (neg long) (min long (first eye_look))) (second eye_look) (max (neg long) (min long (third eye_look))))))
 
-(defun eye-click (x y)
-	; (eye-click x y)
-	;what is at a place of the view clicked on: a drone is shot down, and the eye
-	;goes with a robot
+(defun eye-click (x y right_one)
+	; (eye-click x y right_one)
+	;what is at a place of the view clicked on. The right button is the eye's, that
+	;goes with a robot; the left is a hand from above, a drone shot down and a
+	;robot made whole
 	(when squad
 		(bind '(forward right up) (eye-ways))
 		(defq eye (nums-sub eye_look (nums-scale forward eye_off)) way (view-ray right up forward (view-spread +spread_y (first size) (second size)) +spread_y x y))
 		(cond
+			(right_one (if (defq which (. squad :under eye way +click_slack)) (follow which)))
 			((defq which (. drones :under eye way +click_slack)) (. fight :hit which (first (elem-get (get :fliers drones) which)) (nums-scale way +click_push)))
-			((defq which (. squad :under eye way +click_slack)) (follow which)))))
+			((defq which (. squad :under eye way +click_slack)) (. fight :mend which)))))
 
 (defun eye-drag (msg)
 	; (eye-drag msg)
 	;the eye turned by the pointer, a button down, as far as it has gone
 	;since the last; one let go of where it went down is a click, (eye-click)
 	(bind '(x y) (view-stick msg))
-	(defq down (/= (getf msg +ev_msg_mouse_buttons) 0))
+	;a press gives the number of its button, not its bit
+	(defq button (getf msg +ev_msg_mouse_buttons) down (/= button 0))
 	(cond
-		((and down (not dragged)) (setq clicked (list x y)))
+		((and down (not dragged)) (setq clicked (list x y) clicked_right (= button +press_right)))
 		((not clicked))
 		((> (max (abs (- x (first clicked))) (abs (- y (second clicked)))) +click_least) (setq clicked :nil))
 		((not down)
 			(setq clicked :nil)
-			(eye-click x y)))
+			(eye-click x y clicked_right)))
 	(when dragged
 		(setq eye_round (turn-round (- eye_round (* +double_1/2 +eye_drag (- x (first dragged)))))
 			eye_over (max +eye_low (min +eye_high (- eye_over (* +double_1/2 +eye_drag (- y (second dragged))))))))
@@ -482,6 +493,7 @@
 				(+deed_downed
 					(. blasts :spark at clock (nums-scale way +double_-1))
 					(noise-heard +noise_clang at))
+				(+deed_mends (times +mend_sparks (. blasts :spark (nums-add at +hurt_at) clock way)))
 				(+deed_lies (. blasts :burn at +burn_big +burn_long clock of))
 				(+deed_blows
 					(. blasts :blow (paint of) at clock (if (find of runners) (elem-get +crew_blast (get :kind of)) +double_1))
@@ -495,7 +507,7 @@
 			(and (> hurt +hurt_burns) (not (. blasts :burning? runner)) (. blasts :burn at +hurt_burn +burn_long clock runner))) runners)
 	(. blasts :step clock dt
 		(# (cond
-			((find %0 runners) (and (> (. %0 :hurt) +hurt_burns) (not (. %0 :gone?)) (list (nums-add (. %0 :place) +hurt_at) :t)))
+			((find %0 runners) (unless (. %0 :gone?) (list (nums-add (. %0 :place) +hurt_at) (> (. %0 :hurt) +hurt_burns))))
 			((find %0 seen) (list (elem-get %0 +flier_at) (elem-get %0 +flier_burning)))))
 		(# (if (. (get :world drones) :cast %0 (const (doubles +double_0 +double_-1 +double_0)) +burn_under) (list %0 :ground)))))
 

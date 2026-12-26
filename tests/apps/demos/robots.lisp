@@ -201,6 +201,16 @@
 (assert-true "the light one hardly moves the heavy one" (< (vec-dist rb_stood (. (second rb_near) :place)) +double_1/10))
 (assert-true (cat "one that walks into its mate is stopped by it, " (str (rb-gap)) " m off") (> (rb-gap) +rb_apart))
 
+;one that comes on a slower one goes round it, by a lane that is not taken
+(defq rb_pair (Squad (course-plan "elm" 0) (list +crew_crab +crew_worker)) rb_two (get :runners rb_pair))
+(each (# (. %0 :put %1 +double_0 (list))) rb_two (list +double_1 +double_5))
+(def (second rb_two) :told +told_stand)
+(. rb_pair :step rb_dt)
+(defq rb_taken (map! (# (mind-keep (get :mind (first rb_two)) (+ +keep_taken (!)))) '() 0 +lanes_many))
+(assert-true "the lane of the one ahead is taken, and those out by the sides are not" (and (> (elem-get rb_taken (/ +lanes_many 2)) +double_1/10) (= (first rb_taken) (last rb_taken) +double_0)))
+(times 600 (if (< (get :far (first rb_two)) (+ (get :far (second rb_two)) +double_1)) (. rb_pair :step rb_dt)))
+(assert-true "it goes round one that stands in its way, by itself" (and (> (get :far (first rb_two)) (+ (get :far (second rb_two)) +double_1)) (= (get :helped (first rb_two)) 0)))
+
 ;one is pointed at: the line to it finds it, that to the sky none
 (each (# (assert-eq "the one that is pointed at" (!) (. rb_squad :under (doubles +double_0 +double_10 +double_10) (vec-norm (nums-sub (. %0 :place) (doubles +double_0 +double_10 +double_10))) +double_0))) rb_near)
 (assert-eq "and none where there is none" :nil (. rb_squad :under (doubles +double_0 +double_10 +double_10) (doubles +double_0 +double_1 +double_0) +double_0))
@@ -417,6 +427,8 @@
 (assert-list-eq "the nearest of two, or one a little further that it favours" '(1 0) (map (# (. rb_gunner :pick (doubles +double_0 +double_4 +double_0) (quat-unity) rb_two rb_open_sky %0)) (list 1 0)))
 (assert-eq "never through its own fans" :nil (. rb_gunner :pick (doubles +double_0 +double_0 +double_0) (quat-unity) (list (list (doubles +double_0 +double_8 +double_1) rb_up +double_1/3)) rb_open_sky))
 (assert-eq "nor through a wall" :nil (. rb_gunner :pick (doubles +double_0 +double_0 +double_0) (quat-unity) (list (list (doubles +double_0 +double_-1 +double_4) rb_up +double_1/3)) rb_wall))
+(assert-list-eq "a shot takes as much as it is big round: a light one, a twin's, a heavy one, a missile and a drone's, tenths" '(10 10 24 56 10)
+	(map! (# (n2i (* (gun-harm (!)) +double_10))) '() 0 +weapon_size))
 ;what each fires leaves from the ends of its barrels, as they are drawn, all of
 ;those that go together side by side
 (times +crew_size
@@ -455,6 +467,10 @@
 (. rb_hit :hit (. rb_hit :place) (doubles +double_0 +double_-1 +double_0) (const (n2d 100)))
 (. rb_hit :step rb_dt)
 (assert-true "but not one that is done for, that blows up there" (and (= (. rb_hit :hurt) +double_1) (> (get :far rb_hit) +double_10)))
+(assert-true "one that burns is made whole by a hand from above, and is seen to be" (and (. rb_fight :mend 0) (= (. rb_hit :hurt) +double_0) (. rb_hit :target)
+	(some (# (= (first %0) +deed_mends)) (. rb_fight :deeds))))
+(assert-true "one that is whole is not mended" (not (. rb_fight :mend 0)))
+(elem-set rb_did +deed_mends 1)
 (assert-true "all there is to a fight comes of it" (every (# (> %0 0)) rb_did))
 
 ;its school, a small one: all of its lessons are met, a turn is learnt from, and

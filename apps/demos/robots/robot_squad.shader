@@ -44,7 +44,11 @@
 	clear_room 0.05 clear_up 1.0
 	;what how fast a mate goes is times, to be about 1 at most; and where one that
 	;is not there is put, under it all
-	vel_part 0.5 gone -100.0)
+	vel_part 0.5 gone -100.0
+	;how far ahead a mate is in the way of a lane, and how much room there is to be
+	;beside it; and how much of the trot of the one behind it gets on at that is in
+	;no one's way
+	pass_far 5.0 pass_room 0.2 pass_rate 0.8)
 
 (defun at3 :vec3 (:int i)
 	(vec3 (elem-get state i) (elem-get state (+ i 1)) (elem-get state (+ i 2))))
@@ -66,7 +70,9 @@
 		ahead (quatw-turn (vec4 (elem-get state (+ first +state_row_turn)) (at3 (+ first +state_row_turn 1))) (vec3 0.0 0.0 1.0)) facing (atan2 (:x ahead) (:z ahead))
 		side (vec3 (cos facing) 0.0 (- (sin facing))) on (vec3 (sin facing) 0.0 (cos facing))
 		vel (at3 (+ first +state_row_vel)) o (+ m +keep_seen) meets -1 meets_far meet_far crowded 0.0
+		far_on (elem-get minds (+ m +keep_far)) quick (* pass_rate (elem-get plans (+ plan +plan_quick))) taken (+ m +keep_taken)
 		one_far see_far one_off (vec3 0.0) one_goes (vec3 0.0) many 0.0 middle (vec3 0.0) goes (vec3 0.0) push (vec3 0.0))
+	(for (k 0 +lanes_many) (elem-set minds (+ taken k) 0.0))
 	(for (k 0 +squad_most)
 		(when (>= k squad) (break))
 		(defq other (+ mates_from k))
@@ -83,6 +89,14 @@
 				wide (+ (* (:y flat) (elem-get plans (+ theirs +plan_wide))) (* (:x flat) (elem-get plans (+ theirs +plan_long))))
 				long (+ (* (:x flat) (elem-get plans (+ theirs +plan_wide))) (* (:y flat) (elem-get plans (+ theirs +plan_long)))))
 			(if (and (< (abs (dot off side)) (+ (elem-get plans (+ plan +plan_wide)) wide clear_room)) (< (abs (dot off on)) (+ (elem-get plans (+ plan +plan_long)) long clear_room)) (< (abs (:y off)) clear_up)) (setq crowded 1.0))
+			;the lanes it takes: all of those it is beside, and of those behind it the
+			;more the nearer and the slower it gets on
+			(defq mind (* other +keep_size) long_both (+ (elem-get plans (+ plan +plan_long)) long) room (+ (elem-get plans (+ plan +plan_wide)) wide pass_room) before (- (elem-get minds (+ mind +keep_far)) far_on))
+			(when (and (> before (- long_both)) (< before pass_far) (< (abs (:y off)) clear_up))
+				(defq much (if (< before long_both) 1.0 (* (- 1.0 (/ (- before long_both) pass_far)) (clamp (* 2.0 (- 1.0 (/ (elem-get minds (+ mind +keep_rate)) quick))) 0.0 1.0))))
+				(for (l 0 +lanes_many)
+					(defq apart (abs (- (* +lane_apart (float (- l (/ +lanes_many 2)))) (elem-get minds (+ mind +keep_beside)))))
+					(elem-set minds (+ taken l) (+ (elem-get minds (+ taken l)) (* much (clamp (* 2.0 (- 1.0 (/ apart room))) 0.0 1.0))))))
 			(when (and (< far meets_far) (> (elem-get minds (+ (* other +keep_size) +keep_solid)) 0.0))
 				(setq meets other meets_far far))))
 	(if (= (elem-get minds (+ m +keep_solid)) 0.0) (setq meets -1))

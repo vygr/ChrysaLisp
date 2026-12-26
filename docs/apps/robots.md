@@ -15,14 +15,15 @@ have had an hour of school, and are to have a night of it.
 | the name | a course's seed, any name; the same name is the same course for everybody |
 | the number | its grade, 0 to 4, how long and how hard it is |
 | `Esc`, or the first button | hold it, and let it go on |
-| a click on one of the squad, or a tap | that one is followed |
-| a click on a drone, or a tap | it is shot down |
+| a right click on one of the squad | that one is followed |
+| a left click on one of the squad, or a tap | it is mended, whole again, even as it burns |
+| a left click on a drone, or a tap | it is shot down |
 | `1` to `6`, or the second button | which of them is followed, or the next |
 | the three buttons of the robots | walk, stand, or go limp, their motors let go of |
 | the space bar | shoves the one that is followed, from one side and then the other |
 | the three buttons of the eye | it follows a robot, tours the course by itself, or a hand moves it |
 | `W` `A` `S` `D`, or the arrows | move over the ground, and the eye is then moved by hand |
-| a drag, or a finger | turn round what is looked at |
+| a drag, the right button's say, or a finger | turn round what is looked at |
 | the wheel, or two fingers pinched | nearer, or further |
 | the three buttons of the music | your Jukebox favourites, the one before, play and the next |
 | the slider | the time of day, which goes on, and can be dragged |
@@ -127,6 +128,14 @@ how it goes, the middle of those near it and how that goes, and which way is awa
 from those too close. No rule of flocking moves them. They earn a little more for
 a metre in company, and what they make of it is theirs to learn.
 
+A course has seven lanes, `+lanes_many`, and each of them chooses one thirty times
+a second, that which costs it least: by the mates ahead that get on slower than its
+own trot, the more the nearer, and those beside it; by how much up and down there is
+along it, or no floor; and a little by how far it is from the one it is in and from
+the middle. It moves over to it, and where it is steered to is on that and not on
+the middle of the course, so it goes round a slower mate, or a boulder, with the
+network it has. In the school it pays a little for each metre it is out of its lane.
+
 ## The Drones
 
 `drone.inc` is what flies about them, as many as the toolbar's second number says,
@@ -156,8 +165,10 @@ whichever way its legs go: the worker, the stilts and the roller a light one, th
 crab two together, the tracker two heavy cannon, slow and hard, that rock it back, and the
 bruiser a box of missiles that turn after what they are sent to. A drone's is small
 and slow to load, so they do best as a pack. A weapon is a row of numbers,
-`+weapons`: how fast it turns, its charge, how fast it flies, what it takes off what it hits, how
-hard it knocks that and how hard it kicks.
+`+weapons`: how fast it turns, its charge, how fast it flies, how wide its shot is, how hard that knocks
+what it hits and how hard it kicks. What a shot takes off what it hits is by how big
+round it is, `(gun-harm)`: 1 a light bolt, twice that a pair, two and a half a heavy
+one, near five a pair, and between five and six a missile.
 
 Each is a battery of `lib/rig/battery.inc`, Fleet's, with a field of fire made of
 the meshes of what it is on, so none shoots its own head, or a drone its own fans.

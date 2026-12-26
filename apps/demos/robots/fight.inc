@@ -9,9 +9,10 @@
 (import "./drone.inc")
 
 ;what may come of it: a gun fires, a shot meets something, and a drone or one of
-;the squad is shot down, a drone comes to lie on the ground, and either blows up
+;the squad is shot down, a drone comes to lie on the ground, either blows up, and
+;one of the squad is mended
 (enums +deed 0
-	(enum fires strikes downed lies blows))
+	(enum fires strikes downed lies blows mends))
 ;each: what it is, where, the way of the shot, whose, a +side, and of which
 ;+weapon, or which +flier, or Runner
 (enums +did 0
@@ -43,6 +44,14 @@
 		(if falls (push deeds (list +deed_downed at (vec-norm push) (get :side drones) (elem-get (get :fliers drones) which))))
 		falls)
 
+	(defmethod :mend (which)
+		; (. fight :mend which) -> :t | :nil
+		;one of the squad made whole, (. runner :mend), and was it hurt
+		(raise :squad :deeds)
+		(defq runner (elem-get (get :runners squad) which) mended (. runner :mend))
+		(if mended (push deeds (list +deed_mends (. runner :place) (const (doubles +double_0 +double_1 +double_0)) +side_ours runner)))
+		mended)
+
 	(defmethod :many (many far)
 		; (. fight :many many far) -> fight
 		;how many drones there are to be, (. drones :many): one too many is shot
@@ -64,7 +73,7 @@
 		(each (lambda (runner) (fires +side_ours (get :weapon (get :gunner runner)) (. runner :shoot dt at_theirs world))) runners)
 		(fires side (first +drone_arm) (. drones :shoot dt at_ours favoured))
 		(each (lambda ((side weapon at way which))
-				(enum-bind +gun (elem-get +weapons weapon) harm knock)
+				(defq harm (gun-harm weapon) knock (elem-get (elem-get +weapons weapon) +gun_knock))
 				(push deeds (list +deed_strikes at way side weapon))
 				(defq push_by (nums-scale way knock))
 				(cond

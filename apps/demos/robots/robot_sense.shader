@@ -61,7 +61,8 @@
 	;what a piece cleared earns, a fall costs, and each act for how far it
 	;leans and how much it is not the act before
 	;how much more a metre is with its mates near, that many of them
-	treat 1.0 fall 2.0 with_mates 0.3 lean_cost 0.02 change_cost 0.004
+	;and how much each metre it is out of its lane is, up to stray_most
+	treat 1.0 fall 2.0 with_mates 0.3 lean_cost 0.02 change_cost 0.004 stray_cost 0.01 stray_most 1.5
 	;how it is started: how near the start of a course and of any other piece,
 	;how far to the side and turned at most, how high it is let go of, and how
 	;far on it is looked where that is; and how far on it is looked for at a
@@ -91,6 +92,11 @@
 	;them is sensed as; how fast it goes that has been flung, and is as good as
 	;fallen; and how far a knee is bent as it stands
 	spin_part 0.25 rate_part 0.1 press_top 2.0 sense_most 4.0 burst 60.0 ground_part 2.0 knee_rests 0.8
+	;how it chooses a lane: how far on it looks along each, so many places so far
+	;apart; what a mate in it costs, a metre of up and down, that much at most a
+	;place, a metre from the one it is in and one from the middle; how fast it goes
+	;over to another, metres a second; and how soon how fast it gets on is known
+	lane_looks 5 lane_step 0.6 lane_mate 2.0 lane_rough 3.0 lane_drop 1.5 lane_change 0.25 lane_out 0.1 lane_rate 1.5 rate_soon 2.0
 	pi "3.1415926536" near_most 256 tiny "0.000001")
 
 (defun at3 :vec3 (:int i)
@@ -137,6 +143,11 @@
 	(vec3 (+ (elem-get pieces p) (* off (elem-get pieces w))) (+ (elem-get pieces (+ p 1)) (* (/ off +piece_metres) (elem-get pieces (+ p +tell_rise))))
 		(+ (elem-get pieces (+ p 2)) (* off (elem-get pieces (+ w 1))))))
 
+;to the side of the course, so far along the pieces
+(defun course-side :vec3 (:float far)
+	(defq i (int (floor (/ far +piece_metres))) w (+ (* i +tell_size) (if (> (- far (* (float i) +piece_metres)) (* 0.5 +piece_metres)) +tell_out +tell_into)))
+	(vec3 (elem-get pieces (+ w 1)) 0.0 (- (elem-get pieces w))))
+
 ;how high the first solid under a place is, feel_deep under it for none so near
 (defun ground-under :float (:vec3 from :int first many)
 	(defq best feel_deep)
@@ -160,6 +171,14 @@
 
 (defun most-of :int (:int a b)
 	(if (> a b) a b))
+
+;how much up and down there is along a lane, from the floor it is on
+(defun rough-of :float (:float far beside floor_at high :int first many)
+	(defq was floor_at all 0.0)
+	(for (k 0 lane_looks)
+		(defq to (+ far (* lane_step (float (+ k 1)))) at (+ (course-at to) (* beside (course-side to))) now (ground-under (vec3 (:x at) high (:z at)) first many))
+		(setq all (+ all (min lane_drop (abs (- now was)))) was now))
+	all)
 
 ;a turn as the least it is, up to half round either way
 (defun turned-by :float (:float a)
@@ -232,6 +251,8 @@
 				(if (or (>= off_next off) (<= (- far look_step) back_to)) (break))
 				(setq far (- far look_step) off off_next)))
 		(elem-set minds (+ m +keep_far) far)
+		(defq way_side (course-side far))
+		(elem-set minds (+ m +keep_rate) (mix (elem-get minds (+ m +keep_rate)) (dot (at3 (+ first_at +state_row_vel)) (vec3 (- (:z way_side)) 0.0 (:x way_side))) (min 1.0 (* dt rate_soon))))
 		;clear of its mates it is solid to them from then on
 		(if (= (elem-get minds (+ m +keep_crowded)) 0.0) (elem-set minds (+ m +keep_solid) 1.0))
 		(when (= how +how_pay)
@@ -256,7 +277,8 @@
 				(setq earns (* dt ask_pay does))
 				(elem-set minds (+ m +keep_asked ask) (+ (elem-get minds (+ m +keep_asked ask)) 1.0))
 				(elem-set minds (+ m +keep_obeyed ask) (+ (elem-get minds (+ m +keep_obeyed ask)) (max does 0.0))))
-			(elem-set earned (+ e +rl_earned_paid) (- (+ earns (* treat cleared)) (if (= ended +rl_end_good) fall 0.0) (* lean_cost (- 1.0 up)) (* change_cost change)))
+			(elem-set earned (+ e +rl_earned_paid) (- (+ earns (* treat cleared)) (if (= ended +rl_end_good) fall 0.0) (* lean_cost (- 1.0 up)) (* change_cost change)
+				(if (> pace 0.0) (* stray_cost (min stray_most (abs (- (dot (- body (course-at far)) (course-side far)) (elem-get minds (+ m +keep_lane)))))) 0.0)))
 			(elem-set earned (+ e +rl_earned_end) (float ended))
 			(elem-set minds (+ m +keep_stuck) stuck)
 			(elem-set minds (+ m +keep_age) age)
@@ -304,8 +326,21 @@
 	(elem-set grounds (+ (* thing +ground_row_size) +ground_row_many) solid_many)
 	;how it leans, goes and spins, as it is to itself
 	(defq facing (heading-of q) up_in (quatw-back q (vec3 0.0 1.0 0.0)) vel (quatw-back q (at3 (+ first_at +state_row_vel))) spin (quatw-back q (at3 (+ first_at +state_row_spin)))
-		end (- (* (float (+ course_last 1)) +piece_metres) far_step)
-		astray (astray-of body (course-at (min end (+ far look_ahead))) facing) later (astray-of body (course-at (min end (+ far look_on))) facing) phase (* 2.0 pi (elem-get minds (+ m +keep_phase))))
+		end (- (* (float (+ course_last 1)) +piece_metres) far_step) lane (elem-get minds (+ m +keep_lane)) to_lane 0.0)
+	;the lane it is to be in, that which costs least, the middle as it holds or backs
+	(elem-set minds (+ m +keep_beside) (dot (- body (course-at far)) (course-side far)))
+	(when (> (elem-get minds (+ m +keep_pace)) 0.0)
+		(defq floor_now (- (:y body) (elem-get plans (+ plan +plan_up))) high (+ (:y body) see_over) least 1000.0 on_far (min far (- end (* lane_step (float lane_looks))))
+			out (* +lane_apart (float (+ (/ +lanes_many 2) 1))) before (rough-of on_far (- out) floor_now high solid_first solid_many) its (rough-of on_far (- +lane_apart out) floor_now high solid_first solid_many))
+		(for (l 0 +lanes_many)
+			(defq x (* +lane_apart (float (- l (/ +lanes_many 2)))) after (rough-of on_far (+ x +lane_apart) floor_now high solid_first solid_many)
+				cost (+ (* lane_mate (elem-get minds (+ m +keep_taken l))) (* lane_rough (+ its (* 0.5 (max before after)))) (* lane_change (abs (- x lane))) (* lane_out (abs x))))
+			(if (< cost least) (setq least cost to_lane x))
+			(setq before its its after)))
+	(setq lane (+ lane (clamp (- to_lane lane) (- (* dt lane_rate)) (* dt lane_rate))))
+	(elem-set minds (+ m +keep_lane) lane)
+	(defq near_at (min end (+ far look_ahead)) later_at (min end (+ far look_on))
+		astray (astray-of body (+ (course-at near_at) (* lane (course-side near_at))) facing) later (astray-of body (+ (course-at later_at) (* lane (course-side later_at))) facing) phase (* 2.0 pi (elem-get minds (+ m +keep_phase))))
 	;holding, it is to face as it is asked
 	(when (= (elem-get minds (+ m +keep_pace)) 0.0)
 		(setq astray (turned-by (- (elem-get minds (+ m +keep_face)) facing)) later astray))

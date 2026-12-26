@@ -105,6 +105,14 @@
 		(lower :armour :wreck)
 		ends)
 
+	(defmethod :mend ()
+		; (. runner :mend) -> :t | :nil
+		;whole again, one that burns as well, and was it hurt; none of it is there
+		;to be mended once it has blown up
+		(when (and (not (. this :gone?)) (> (. this :hurt) +double_0))
+			(def this :armour (elem-get +crew_armour (get :kind this)) :wreck +double_0)
+			:t))
+
 	(defmethod :gone? ()
 		; (. runner :gone?) -> :t | :nil
 		;has it blown up, and is not back yet: it is not to be seen or met, and its
@@ -168,7 +176,7 @@
 		;back to the start, whole again, as it blew up or came to the end
 		(when ends
 			(setq to +double_1)
-			(def this :armour (elem-get +crew_armour (get :kind this))))
+			(. this :mend))
 		(lower :far :best :clock :firm :down :stuck :falls :tries :helped)
 		(if to (. this :put (if (< to (- long +double_1)) to +double_1) :nil mates))
 		this)
