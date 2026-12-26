@@ -332,7 +332,7 @@
 	(cat (doubles) (apply (const doubles) (map! (lambda () lift) '() 0 +yaw_ways))))
 (defun tfl-battery (type clear)
 	; (tfl-battery type clear) -> battery
-	(battery-new type (doubles +double_10 +double_2 (const (n2d -30))) (battery-facing (vec-norm (doubles +double_1 +double_2 +double_0))) clear (tfl-free +lift_least)))
+	(battery-scanner (elem-get *battery_makes* type) (doubles +double_10 +double_2 (const (n2d -30))) (battery-facing (vec-norm (doubles +double_1 +double_2 +double_0))) clear (tfl-free +lift_least)))
 (defq tfl_at (doubles +tfl_100 (const (n2d -40)) (const (n2d 250))) tfl_turn (quat-unit (doubles +double_1 +double_1/2 (const (n2d -0.3)) +double_1/5)))
 (each! (lambda ()
 		(defq type (!) b (tfl-battery type (tfl-free +lift_least)))
@@ -345,7 +345,7 @@
 			(:turn :guns (quat-axis-angle +rig_right +tfl_0.4))
 			(:pose (nums-add tfl_at (quat-vec3-rot tfl_turn (elem-get b +battery_at))) tfl_turn))
 		(defq muzzles (battery-muzzles b tfl_at tfl_turn) insts (battery-insts (list :nil b) tfl_at tfl_turn))
-		(bind '(& reach & lines) (rest (battery-sweep type)))
+		(enum-bind +make (elem-get *battery_makes* type) reach lines)
 		(assert-eq (cat "a muzzle a gun, type " (str type)) (elem-get (elem-get +gun_types type) +gun_type_guns) (length muzzles))
 		(assert-true "the muzzles where its bones have them, looking their way" (every (lambda ((from way) line)
 				(and (tfl-near? from (. rig :place :guns (doubles line +double_0 (neg reach)))) (tfl-near? way (. rig :way :guns))))
@@ -567,7 +567,7 @@
 ;nothing till they have and then all, and two guns go either side of it
 (each (lambda (type)
 		(defq hull (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build :nil) world (get :world hull) mover (. world :mover) at (const (doubles +double_0 +double_0 +double_0))
-			places (battery-places (battery-new type at +turned_no (tfl-free +lift_least) (tfl-free +lift_least)) (list at +turned_no)))
+			places (battery-places (battery-scanner (elem-get *battery_makes* type) at +turned_no (tfl-free +lift_least) (tfl-free +lift_least)) (list at +turned_no)))
 		(. hull :turret_loose 0 type places tfl_0 tfl_0)
 		(. hull :blast (doubles +double_3 +double_2 +double_1) +double_9)
 		(defq parts (cat (get :moving hull)) masks (lambda () (map (# (elem-get (elem-get (get :forms world) %0) +form_mask)) parts)))
@@ -892,13 +892,13 @@
 	; (tfl-track target vel n) -> (battery shots)
 	;a battery locked on to a place, n frames on, and how often it fired
 	(defq b (tfl-battery +gun_point (tfl-free +lift_least)) shots 0)
-	(elem-set b +battery_tracking :t)
-	(elem-set b +battery_until +tfl_1000)
+	(elem-set (elem-get b +battery_own) +scan_tracking :t)
+	(elem-set (elem-get b +battery_own) +scan_until +tfl_1000)
 	(times n
 		(battery-step b tfl_0 (quat-unity) tfl_dt (* (n2d (!)) tfl_dt) target +station_z vel +tfl_300)
-		(if (elem-get b +battery_firing) (++ shots))
+		(if (elem-get (elem-get b +battery_own) +scan_firing) (++ shots))
 		;its mark at the target itself, not by it
-		(elem-set b +battery_mark tfl_0))
+		(elem-set (elem-get b +battery_own) +scan_mark tfl_0))
 	(list b shots))
 (defq tfl_target (doubles +tfl_most (const (n2d 500)) (const (n2d -300))) tfl_vel (doubles +tfl_rate +double_0 +tfl_40))
 (each (lambda (vel what)
@@ -909,7 +909,7 @@
 		(assert-true "and fired" (> shots 0)))
 	(list tfl_0 tfl_vel) '("what stands" "where what moves will be"))
 (bind '(tfl_b tfl_shots) (tfl-track (nums-scale tfl_target +double_10) tfl_0 60))
-(assert-true "what is out of reach let go of, not shot at" (and (not (elem-get tfl_b +battery_tracking)) (= tfl_shots 0)))
+(assert-true "what is out of reach let go of, not shot at" (and (not (elem-get (elem-get tfl_b +battery_own) +scan_tracking)) (= tfl_shots 0)))
 
 ;a design's tree kept in the cache is an I-frame of it, the same read back
 (defq tfl_made (vessel-tree (clamp-sections 0)) tfl_kept (string-stream (cat "")))

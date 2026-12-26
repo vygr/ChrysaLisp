@@ -64,6 +64,39 @@ a limb goes down from its joint, minus y along it.
 	`(rig-slew from to most) -> angle`, an angle toward another, the short
 	way round, no further than `most`, as fast as it turns.
 
+## Batteries
+
+`lib/rig/battery.inc`, guns that turn and lift on what carries them, a ship's, a
+station's, a robot's, over what of it is in the way and never through it. Fleet's
+are these.
+
+*	A make, a `+make`, is what is the same of all of a kind: how high its house
+	turns, where its guns' axle is, how fast it turns, and what its guns sweep. A
+	battery, a `+battery`, is one of them on its host, `+battery_own` what the
+	app keeps of it.
+
+*	`(battery-host verts stride) -> host`, a host's triangles, of a mesh's
+	corners.
+
+*	`(battery-clear make at up host [out mount]) -> doubles`, its field of fire:
+	the least its guns lift each of `+yaw_ways` ways round to clear its host, or
+	with `out` to have so far of their line of fire clear of it. More than
+	`+lift_most` is a way it can not face. `(battery-between ways)` is that for a
+	yaw between two of them, `(battery-least ways yaw)`.
+
+*	`(battery-facing up) -> quat`, `(battery-new make at mount clear fire [own])
+	-> battery`.
+
+*	`(battery-turn b yaw lift dt) -> b`, turned toward there, no faster than its
+	make does: its guns lifted over what is in the way before it turns across it,
+	and the long way round a way it can not face.
+
+*	`(battery-muzzles b host_at host_turn) -> ((at way) ...)`, where its bolts
+	leave it, `(battery-pose b)`, `(battery-places b [frame]) -> ((at turn)
+	...)`, where its base, its house and its guns are, to be drawn.
+
+`tests/lib/rig/battery.lisp`.
+
 ## The Walk
 
 *	`(Gait apart stride lift high) -> gait`, feet so far either side of the

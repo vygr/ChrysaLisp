@@ -2036,6 +2036,14 @@ mesh a bone, so nothing is skinned.
 		place in its frame; `(rig-slew from to most) -> angle`, the short way
 		round, no faster than it turns.
 
+*	**`battery-...`**: Guns that turn and lift on a host, clear of it by a table
+	made of its own triangles, `lib/rig/battery.inc`, `docs/lisp/rig.md`.
+
+	*	`(battery-host verts stride)`, `(battery-clear make at up host [out
+		mount])`, `(battery-between ways)`, `(battery-new make at mount clear
+		fire [own])`, `(battery-turn b yaw lift dt)`, `(battery-muzzles b at
+		turn)`, `(battery-places b [frame])`
+
 *	**`Gait`**: A walk whose feet are set on the ground and left there till
 	they are lifted, so none slides, and how the hips ride on them,
 	`lib/rig/gait.inc`.

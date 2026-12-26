@@ -704,7 +704,7 @@
 				(setq left_most (list (first got) (quat-vec3-rot (second frame) (second got))))))
 		wrecks_hit)
 	(turrets-each at r (lambda (n row b host)
-		(enum-bind +gun_type (elem-get +gun_types (elem-get b +battery_type)) scale)
+		(enum-bind +gun_type (elem-get +gun_types (battery-type b)) scale)
 		(defq mid (frame-out (elem-get b +battery_base) host) off (nums-sub at mid) far (vec-length off) depth (- (+ r (* +tub_radius scale)) far))
 		(and (> depth +double_0) (> far +double_0) (or (not left_most) (> depth (first left_most)))
 			(setq left_most (list depth (nums-scale off (/ +double_1 far)))))))
@@ -1310,7 +1310,7 @@
 	(defq out (nums-scale (quat-vec3-rot turn +battery_y) +loose_out))
 	(if blast (setq out (nums-add out (nums-scale (vec-norm (nums-sub at (if own (frame-in blast frame) blast))) +loose_away))))
 	(unless own (setq out (nums-add out (first (vessel-going n)))))
-	(. (if own (wreck-hit n) loose) :turret_loose (+ (* n +turret_rows) row) (elem-get b +battery_type) places
+	(. (if own (wreck-hit n) loose) :turret_loose (+ (* n +turret_rows) row) (battery-type b) places
 		out (nums-scale (rnd-way) +loose_spin) (if own :nil n)))
 
 (defun turrets-loose (n &optional blast)
@@ -1349,7 +1349,7 @@
 	;has the bomb, bites, whatever it is by
 	(defq met (if bites :nil (shield-at at)))
 	(turrets-each at reach (lambda (n row b host)
-		(when (< (defq far (turret-far (elem-get b +battery_type) (battery-places b host) at)) (* reach +turret_share))
+		(when (< (defq far (turret-far (battery-type b) (battery-places b host) at)) (* reach +turret_share))
 			(cond
 				((not (vessel-shielded? n (first (elem-get (elem-get hull_feet (elem-get vessels n)) row))))
 					(ship-attacked n)
@@ -1395,7 +1395,7 @@
 		wrecks_hit)
 	(and (not show) (defq hit (shields-aim from way far)) (setq along hit far hit))
 	(unless show (turrets-each from far (lambda (n row b host)
-		(if (defq hit (turret-aim (elem-get b +battery_type) (battery-places b host) from way far)) (setq along hit far hit)))))
+		(if (defq hit (turret-aim (battery-type b) (battery-places b host) from way far)) (setq along hit far hit)))))
 	along)
 
 (defun dust-puff (mid vel size n seconds)
@@ -3144,7 +3144,7 @@
 			(each (lambda (b)
 				(when (and b (not (find (!) off)))
 					(battery-step b at host dt seconds eye looks going +foe_speed)
-					(when (elem-get b +battery_firing)
+					(when (elem-get (elem-get b +battery_own) +scan_firing)
 						(defq muzzles (battery-muzzles b at host) wide (battery-bolt b))
 						(each (lambda ((from way)) (push foe_bolts (list from (nums-scale way +foe_speed) seconds wide colour :nil +foe_clear :nil))) muzzles)
 						(bind '(heard pan) (heard-at (first (first muzzles)) +foe_heard))

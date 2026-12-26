@@ -1796,6 +1796,122 @@ the most the matrix of its object stretches anything
 (base64-encode data) -> str
 ```
 
+### battery-between
+
+```code
+(battery-between ways) -> doubles
+
+of the least its guns lift each way round, (battery-clear), the most
+of each way and the next, for a yaw between them, (battery-least)
+```
+
+### battery-clear
+
+```code
+(battery-clear make at up host [out mount]) -> doubles
+
+the least a battery's guns lift, each of +yaw_ways ways round, so none
+goes through its host, (battery-host), its mount turned so, or as
+(battery-facing) has it, or with out, so no line of them
+meets it so far out from the axle, its line of fire clear: of each
+triangle near it, not all below the least its guns lift, the highest
+it could lift them first, and none that could not lift them more than
+they are each way round it is across, cut
+by the planes along each gun, its line and either side of it by its
+radius, the most of the lift that takes the gun over each end of the
+cut, where along the gun it is, and of each corner between those
+planes; more than +lift_most, a way it can not face
+```
+
+### battery-facing
+
+```code
+(battery-facing up) -> quat
+
+the turn of a battery's mount on its host, standing out of it the way
+up, its guns ahead at no turn the host's -z, or its x if it stands
+along z, which is no way across it
+```
+
+### battery-host
+
+```code
+(battery-host verts stride) -> ((middle radius p0 p1 p2) ...)
+
+a host's triangles, of the corners of a solid, verts, each stride long,
+its place first: each its middle, how far its corners are from it at
+most, and its corners, (battery-clear)
+```
+
+### battery-least
+
+```code
+(battery-least ways yaw) -> double
+
+the least a battery's guns lift turned yaw, no more than a turn and a
+half either way, of ways, its +battery_clear, or its +battery_fire, to
+fire, each of (battery-between)
+```
+
+### battery-muzzles
+
+```code
+(battery-muzzles b host_at host_turn) -> ((at way) ...)
+
+where each of a battery's guns' muzzles is now in the world, its host
+there and turned so, and the way its guns look
+```
+
+### battery-new
+
+```code
+(battery-new make at mount clear fire [own]) -> battery
+
+a battery of a make at at on its host, its mount turned so, the least
+its guns lift each way round, and to fire, (battery-between): its guns
+ahead, lifted as little as they may there; own the app's
+```
+
+### battery-path
+
+```code
+(battery-path ways from off) -> double
+
+the most its guns must lift turning from from by off, of every way
+round on the way, more than +lift_most if one of them it can not face
+```
+
+### battery-places
+
+```code
+(battery-places b [frame]) -> ((at turn) ...)
+
+where each storey of a battery is now, its base, its house and its
+guns, and how it is turned, in its host's frame, or in the one that
+frame is there, the host's place in it, (at turn)
+```
+
+### battery-pose
+
+```code
+(battery-pose b) -> (house_turn guns_at guns_turn)
+
+a battery as it is now in its host's frame: how its house is turned,
+on its +battery_base, where its guns' axle is and how they are turned
+```
+
+### battery-turn
+
+```code
+(battery-turn b to_yaw to_lift dt) -> b
+
+a battery turned toward to_yaw and lifted toward to_lift, no faster
+than its make does: the short way round, or the long way if the short
+crosses a way it can not face, or not at all if both do; its guns
+lifted over all that is in the way first, and never lower than they
+clear where they are
+```
+
 ### beacons-as
 
 ```code
