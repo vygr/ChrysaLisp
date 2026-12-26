@@ -15,11 +15,15 @@
 (defbuffer state :float :write)
 ;where the middle of each thing is, in the world
 (defbuffer middles :float :write)
-;room for the solids near each thing, and near each part, a count and which
+;what each thing meets, whole numbers: which of its two banks of meets is the
+;one that is, how many each has, a word to work in, and the key of each; then
+;the solids near the thing, and near each part, a count and which. It starts
+;as 0, and is kept from step to step
 (defbuffer near :int :write)
-;room for the ways out of what its corners are in
-(defbuffer ways :float :write)
-;how the things are made: its parts, then its joints
+;the meets themselves, the two banks, and room to work in
+(defbuffer meets :float :write)
+;how the things are made: its parts, its joints, the shapes of its parts, and
+;the pairs of parts that may meet
 (defbuffer design :float :read)
 ;what each joint's motor is told: an angle, or the two a ball joint leans by,
 ;how hard it may turn, 0 limp, how stiff it is and how slowed
@@ -31,16 +35,28 @@
 ;many small steps to do
 (definput :int parts 9)
 (definput :int joints 8)
+(definput :int shapes 9)
+(definput :int pairs 0)
 (definput :int solid_count 1)
 (definput :int steps 16)
-;how long a small step is, seconds, how well a part grips, and the pull on all
+;how long a small step is, seconds, and the pull on all
 (definput :float h 0.001)
-(definput :float grip 0.9)
 (definput :vec3 pull)
 
-(defconst state_size 20 part_size 7 joint_size 23 solid_size 16 aim_size 5 way_size 32
+(defconst state_size 21 part_size 7 joint_size 23 solid_size 16 aim_size 5 shape_size 13
+	;a meet: its part, the other, -1 for a solid, and which solid; the way out of
+	;the other; the place on each, in their own spaces; the grip, how hard it
+	;has been pressed, and how hard it is in this small step
+	meet_size 15 meet_way 3 meet_on 6 meet_other 9 meet_grip 12 meet_press 13 meet_now 14 bank_size 960 meets_size 1952 work_at 1920
+	keys_at 4 round_at 132
+	;how near two are looked at as if they met; the small steps they are not
+	;looked for again in, bits of the count; how much lower than the top of a
+	;solid a sole may be and be on it, not against its side; how much worse a
+	;face must be for an edge to be taken; how far a place may be from where it
+	;was and be the one place; and how much of a press is kept, a small step
+	meet_near 0.01 look_mask 3 step_up 0.003 edge_worse 0.002 same_place 0.01 press_kept 0.7
 	;the most of each there may be
-	parts_most 32 joints_most 32 solids_most 8192 steps_most 256
+	parts_most 32 joints_most 32 shapes_most 64 pairs_most 512 meets_most 64 solids_most 8192 steps_most 256
 	;the most solids near a thing, and near a part
 	about_most 64 beside_most 8 about_size 65 beside_size 9
 	reach_more 0.1 square 8.0 square_far 6.0 tiny "0.000000001")
@@ -183,55 +199,282 @@
 		(setq i (set3 (+ pb 13) (- spin_b (* ease_b push)))))
 	i)
 
-;how far in a solid a place is, and the shortest way out of it, 0 if it is
-;not in it
-(defun solid-out :vec4 (:int s :vec3 at)
-	(defq q (vec4 (elem-get solids (+ s 6)) (solid3 (+ s 7))) off (turned-back q (- at (solid3 s))) deep (- (solid3 (+ s 3)) (abs off))
-		least (min (:x deep) (min (:y deep) (:z deep))) way (vec3 0.0))
-	(cond
-		((<= least 0.0) (setq least 0.0))
-		((<= (:y deep) (min (:x deep) (:z deep))) (setq way (vec3 0.0 (if (< (:y off) 0.0) -1.0 1.0) 0.0)))
-		((<= (:x deep) (:z deep)) (setq way (vec3 (if (< (:x off) 0.0) -1.0 1.0) 0.0 0.0)))
-		(:t (setq way (vec3 0.0 0.0 (if (< (:z off) 0.0) -1.0 1.0)))))
-	(vec4 (turned q way) least))
+;is a solid within reach of a place, each way
+(defun solid-near :bool (:int s :vec3 at reach)
+	(defq low (- (solid3 (+ s 10)) (+ at reach)) top (- (- at reach) (solid3 (+ s 13))))
+	(<= (max (max (:x low) (max (:y low) (:z low))) (max (:x top) (max (:y top) (:z top)))) 0.0))
 
-;a corner of a part, by its number, a bit for each way
-(defun corner :vec3 (:int d k)
-	(* (made3 (+ d 4)) (vec3 (if (= (logand k 1) 0) -1.0 1.0) (if (= (logand k 4) 0) -1.0 1.0) (if (= (logand k 2) 0) -1.0 1.0))))
+;what is in meets, and in the room to work in: the two boxes that are looked
+;at, where each is, its turn and half its size, then the parts they are of,
+;the solid and the grip
+(defun meet3 :vec3 (:int i)
+	(vec3 (elem-get meets i) (elem-get meets (+ i 1)) (elem-get meets (+ i 2))))
 
-;the corners of a part that are in a solid brought out, and held from
-;sliding by as much as they were pressed
-(defun part-stand :int (:int p d beside way_at :vec3 middle)
-	(defq many (elem-get near beside) low 1000000.0 i 0)
-	(if (> many 0)
-		;no corner is lower than this
-		(setq low (- (+ (elem-get state (+ p 1)) (elem-get state (+ p 4)) (:y middle)) (length (made3 (+ d 4))))))
-	(for (k 0 8)
-		(elem-set ways (+ way_at (* k 4) 3) 0.0))
-	(defq high -1000000.0)
-	(for (n 0 beside_most)
-		(when (>= n many) (break))
-		(setq high (max high (elem-get solids (+ (* (elem-get near (+ beside 1 n)) solid_size) 14)))))
-	(when (> high low)
-		(for (k 0 8)
-			(defq own (corner d k) arm (turned (at4 (+ p 6)) own) at (+ (at3 p) (at3 (+ p 3)) arm middle) hit (vec4 0.0))
+(defun meet4 :vec4 (:int i)
+	(vec4 (elem-get meets i) (elem-get meets (+ i 1)) (elem-get meets (+ i 2)) (elem-get meets (+ i 3))))
+
+(defun meet-set3 :int (:int i :vec3 v)
+	(elem-set meets i (:x v))
+	(elem-set meets (+ i 1) (:y v))
+	(elem-set meets (+ i 2) (:z v))
+	i)
+
+(defun box-set :int (:int r :vec3 at :vec4 q :vec3 half)
+	(defq i (meet-set3 r at))
+	(elem-set meets (+ r 3) (:x q))
+	(setq i (meet-set3 (+ r 4) (:yzw q)))
+	(meet-set3 (+ r 7) half))
+
+(defun unit :vec3 (:int i)
+	(vec3 (if (= i 0) 1.0 0.0) (if (= i 1) 1.0 0.0) (if (= i 2) 1.0 0.0)))
+
+(defun along :float (:vec3 v :int i)
+	(if (= i 0) (:x v) (if (= i 1) (:y v) (:z v))))
+
+(defun side :float (:float v)
+	(if (< v 0.0) -1.0 1.0))
+
+(defun sides :vec3 (:vec3 v)
+	(vec3 (side (:x v)) (side (:y v)) (side (:z v))))
+
+;the way two boxes are least in each other, or furthest apart: -1 if they are
+;not near, 0 to 2 an axis of the first, 3 to 5 of the second, from 6 one across
+;an edge of each. A face that is up, the second's, that the first is on or
+;hardly under is taken whatever is nearer: a floor of many boxes has no seams
+(defun boxes-way :int (:int one two :vec3 up)
+	(defq qa (meet4 (+ one 3)) ha (meet3 (+ one 7)) hb (meet3 (+ two 7)) qb (meet4 (+ two 3))
+		q (turn-after (vec4 (:x qa) (- (:yzw qa))) qb) d (turned-back qa (- (meet3 two) (meet3 one)))
+		b0 (turned q (unit 0)) b1 (turned q (unit 1)) b2 (turned q (unit 2)) db (vec3 (dot d b0) (dot d b1) (dot d b2))
+		out_a (- (abs d) ha (+ (* (:x hb) (abs b0)) (* (:y hb) (abs b1)) (* (:z hb) (abs b2))))
+		out_b (- (abs db) hb (vec3 (dot ha (abs b0)) (dot ha (abs b1)) (dot ha (abs b2)))) best -1000000.0 way -1)
+	(if (> (max (max (:x out_a) (max (:y out_a) (:z out_a))) (max (:x out_b) (max (:y out_b) (:z out_b)))) meet_near) (return -1))
+	(defq rise (* (turned-back qb up) (- (sides db))))
+	(for (i 0 3)
+		(if (and (> (along rise i) 0.7) (> (along out_b i) (- step_up))) (return (+ i 3)))
+		(when (> (along out_b i) best) (setq best (along out_b i) way (+ i 3))))
+	(for (i 0 3)
+		(when (> (along out_a i) (+ best 0.0005)) (setq best (along out_a i) way i)))
+	(setq best (+ best edge_worse))
+	(for (i 0 3)
+		(for (j 0 3)
+			(defq across (cross (unit i) (if (= j 0) b0 (if (= j 1) b1 b2))) long (length across))
+			(when (> long 0.05)
+				(setq across (/ across long))
+				(defq out (- (abs (dot d across)) (+ (dot ha (abs across)) (* (:x hb) (abs (dot b0 across))) (* (:y hb) (abs (dot b1 across))) (* (:z hb) (abs (dot b2 across))))))
+				(if (> out meet_near) (return -1))
+				(when (> out best) (setq best out way (+ 6 (* i 3) j))))))
+	way)
+
+;a meet put in the bank to be, a place on each of the two and the way from the
+;second to the first. One that was in the bank that is, by its key, is still
+;held to where it took its grip
+(defun meet-add :int (:int first base room id :vec3 at_a at_b way middle)
+	(defq bank (- 1 (elem-get near base)) many (elem-get near (+ base 1 bank)))
+	(if (>= many meets_most) (return 0))
+	(defq w (+ room work_at) a (int (elem-get meets (+ w 20))) b (int (elem-get meets (+ w 21))) s (int (elem-get meets (+ w 22)))
+		pa (+ first (* a state_size)) pb (+ first (* b state_size)) key (+ (elem-get near (+ base 3)) id)
+		on (turned-back (at4 (+ pa 6)) (- at_a (at3 pa) (at3 (+ pa 3)))) other (vec3 0.0) out way press 0.0
+		old (+ room (* (- 1 bank) bank_size)) m (+ room (* bank bank_size) (* many meet_size)) i 0)
+	(if (< b 0) (setq other (- at_b (- (solid3 (* s solid_size)) middle)))
+		(setq other (turned-back (at4 (+ pb 6)) (- at_b (at3 pb) (at3 (+ pb 3)))) out (turned-back (at4 (+ pb 6)) way)))
+	(for (k 0 meets_most)
+		(when (>= k (elem-get near (+ base 2 (- bank)))) (break))
+		(when (= (elem-get near (+ base keys_at (* (- 1 bank) meets_most) k)) key)
+			(defq o (+ old (* k meet_size)) was (meet3 (+ o meet_on)) held (meet3 (+ o meet_other)))
+			(when (< (length (- on was)) same_place)
+				(setq on was other (+ held (* out (dot (- other held) out))) press (elem-get meets (+ o meet_press))))
+			(break)))
+	(elem-set meets m (float a))
+	(elem-set meets (+ m 1) (float b))
+	(elem-set meets (+ m 2) (float s))
+	(setq i (meet-set3 (+ m meet_way) out))
+	(setq i (meet-set3 (+ m meet_on) on))
+	(setq i (meet-set3 (+ m meet_other) other))
+	(elem-set meets (+ m meet_grip) (elem-get meets (+ w 23)))
+	(elem-set meets (+ m meet_press) press)
+	(elem-set meets (+ m meet_now) 0.0)
+	(elem-set near (+ base keys_at (* bank meets_most) many) key)
+	(elem-set near (+ base 1 bank) (+ many 1))
+	1)
+
+;a place of the one face, so far out from the other, the one it is held by,
+;put in as a meet if it is near enough
+(defun face-add :int (:int first base room id :bool second :vec3 at way :float out :vec3 middle)
+	(if (> out meet_near) (return 0))
+	(if second (meet-add first base room id at (- at (* way out)) way middle)
+		(meet-add first base room id (- at (* way out)) at (- way) middle)))
+
+;a corner of a face from its middle, by its number: + +, - +, - - and + -
+(defun face-corner :vec3 (:int e :vec3 eu ev)
+	(+ (if (or (= e 0) (= e 3)) eu (- eu)) (if (< e 2) ev (- ev))))
+
+;two boxes that meet by a face, axis k of the box at ref, of the one at inc:
+;the face of inc that looks at it, cut to the sides of it: its corners that are
+;over the face, where its edges cross the sides, and the corners of the face
+;that are under it
+(defun faces-meet :int (:int first base room ref inc k :bool second :vec3 middle)
+	(defq q (meet4 (+ ref 3)) half (meet3 (+ ref 7)) at (meet3 ref) qi (meet4 (+ inc 3)) hi (meet3 (+ inc 7))
+		d (turned-back q (- (meet3 inc) at)) sign (side (along d k)) way (turned q (* sign (unit k)))
+		u (if (= k 2) 0 (+ k 1)) v (if (= u 2) 0 (+ u 1)) far_u (along half u) far_v (along half v) far (along half k)
+		looks (turned-back qi way) size (abs looks)
+		m (if (and (>= (:x size) (:y size)) (>= (:x size) (:z size))) 0 (if (>= (:y size) (:z size)) 1 2))
+		m1 (if (= m 2) 0 (+ m 1)) m2 (if (= m1 2) 0 (+ m1 1))
+		;the middle of that face and half its sides, in the space of ref
+		mid (+ d (turned-back q (turned qi (* (unit m) (- (* (side (along looks m)) (along hi m)))))))
+		eu (turned-back q (turned qi (* (unit m1) (along hi m1)))) ev (turned-back q (turned qi (* (unit m2) (along hi m2)))) i 0)
+	(for (e 0 4)
+		(defq from (+ mid (face-corner e eu ev)) gone (- (+ mid (face-corner (logand (+ e 1) 3) eu ev)) from) t0 0.0 t1 1.0)
+		(for (s 0 4)
+			(defq sign_s (if (= (logand s 1) 0) 1.0 -1.0) by (* sign_s (if (< s 2) (along gone u) (along gone v)))
+				left (- (if (< s 2) far_u far_v) (* sign_s (if (< s 2) (along from u) (along from v)))))
+			(cond
+				((> by tiny) (setq t1 (min t1 (/ left by))))
+				((< by (- tiny)) (setq t0 (max t0 (/ left by))))
+				((< left 0.0) (setq t1 -1.0))))
+		(when (<= t0 t1)
+			(defq p (+ from (* gone t0)))
+			(setq i (face-add first base room (if (> t0 0.0) (+ e 4) e) second (+ at (turned q p)) way (- (* sign (along p k)) far) middle))
+			(when (< t1 1.0)
+				(setq p (+ from (* gone t1)))
+				(setq i (face-add first base room (+ e 8) second (+ at (turned q p)) way (- (* sign (along p k)) far) middle)))))
+	(defq face (cross eu ev) lean (along face k))
+	(when (> (abs lean) tiny)
+		(for (c 0 4)
+			(defq flat (+ (* (unit u) (if (= (logand c 1) 0) far_u (- far_u))) (* (unit v) (if (< c 2) far_v (- far_v))) (* (unit k) (* sign far)))
+				;along k from the corner to that face
+				up (/ (dot (- mid flat) face) lean) p (+ flat (* (unit k) up)) off (- p mid))
+			(if (and (< (abs (dot off eu)) (dot eu eu)) (< (abs (dot off ev)) (dot ev ev)))
+				(setq i (face-add first base room (+ c 12) second (+ at (turned q p)) way (* sign up) middle)))))
+	i)
+
+;two boxes that meet edge to edge, axis i of the first and j of the second:
+;the one place, where the two edges are nearest
+(defun edges-meet :int (:int first base room one two i j :vec3 middle)
+	(defq qa (meet4 (+ one 3)) qb (meet4 (+ two 3)) ha (meet3 (+ one 7)) hb (meet3 (+ two 7)) at_a (meet3 one) at_b (meet3 two)
+		ea (turned qa (unit i)) eb (turned qb (unit j)) way (normalize (cross ea eb)))
+	(if (< (dot way (- at_a at_b)) 0.0) (setq way (- way)))
+	(defq pa (+ at_a (turned qa (* ha (sides (turned-back qa (- way))) (- (vec3 1.0) (unit i)))))
+		pb (+ at_b (turned qb (* hb (sides (turned-back qb way)) (- (vec3 1.0) (unit j)))))
+		d (- pb pa) c (dot ea eb) s (- 1.0 (* c c)) ta (/ (- (dot d ea) (* c (dot d eb))) s) tb (/ (- (* c (dot d ea)) (dot d eb)) s)
+		on_a (+ pa (* ea (clamp ta (- (along ha i)) (along ha i)))) on_b (+ pb (* eb (clamp tb (- (along hb j)) (along hb j)))))
+	(meet-add first base room (+ 16 (* i 3) j) on_a on_b way middle))
+
+;the two boxes in the room to work in looked at, and what meets put in
+(defun boxes-meet :int (:int first base room :vec3 up middle)
+	(defq one (+ room work_at) two (+ one 10) way (boxes-way one two up))
+	(if (< way 0) (return 0))
+	(if (< way 3) (return (faces-meet first base room one two way :nil middle)))
+	(if (< way 6) (return (faces-meet first base room two one (- way 3) :t middle)))
+	(edges-meet first base room one two (/ (- way 6) 3) (- way 6 (* 3 (/ (- way 6) 3))) middle))
+
+;a shape of a part put in the room to work in, as the first of the two or the
+;second
+(defun shape-set :int (:int first room which shape)
+	(defq p (+ first (* (int (elem-get design shape)) state_size)) q (at4 (+ p 6)))
+	(box-set (+ room work_at (* which 10)) (+ (at3 p) (at3 (+ p 3)) (turned q (made3 (+ shape 1))))
+		(turn-after q (vec4 (elem-get design (+ shape 4)) (made3 (+ shape 5)))) (made3 (+ shape 8))))
+
+;all that a thing's shapes meet, looked for again: the solids near each part,
+;and its own parts, each pair that may and is near
+(defun look-close :int (:int first base room :vec3 middle)
+	(defq bank (- 1 (elem-get near base)) shape_first (+ (* parts part_size) (* joints joint_size)) pair_first (+ shape_first (* shapes shape_size)) w (+ room work_at) i 0)
+	(elem-set near (+ base 1 bank) 0)
+	(for (k 0 shapes_most)
+		(when (>= k shapes) (break))
+		(defq shape (+ shape_first (* k shape_size)) a (int (elem-get design shape)) beside (+ base round_at about_size (* a beside_size)) many (elem-get near beside))
+		(when (> many 0)
+			(setq i (shape-set first room 0 shape))
+			(defq at (+ (meet3 w) middle) r (vec3 (+ (elem-get design (+ shape 12)) meet_near)))
 			(for (n 0 beside_most)
 				(when (>= n many) (break))
-				(setq hit (solid-out (* (elem-get near (+ beside 1 n)) solid_size) at))
-				(when (> (:w hit) 0.0) (break)))
-			(when (> (:w hit) 0.0)
-				(defq way (:xyz hit) press (/ (:w hit) (part-light p d arm way)))
-				(setq i (part-moved p d arm (* way press)))
-				;how far along it has gone since the small step began
-				(defq arm_now (turned (at4 (+ p 6)) own) slid (+ (at3 (+ p 3)) (- arm_now (turned (at4 (+ p 16)) own))) flat (- slid (* way (dot slid way))) long (length flat))
-				(when (> long tiny)
-					(defq along (/ flat long) hold (min (/ long (part-light p d arm_now along)) (* press grip)))
-					(setq i (part-moved p d arm_now (* along (- hold)))))
-				(defq w (+ way_at (* k 4)))
-				(elem-set ways w (:x way))
-				(elem-set ways (+ w 1) (:y way))
-				(elem-set ways (+ w 2) (:z way))
-				(elem-set ways (+ w 3) 1.0))))
+				(defq s (elem-get near (+ beside 1 n)) solid (* s solid_size))
+				(when (solid-near solid at r)
+					(setq i (box-set (+ w 10) (- (solid3 solid) middle) (vec4 (elem-get solids (+ solid 6)) (solid3 (+ solid 7))) (solid3 (+ solid 3))))
+					(elem-set meets (+ w 20) (float a))
+					(elem-set meets (+ w 21) -1.0)
+					(elem-set meets (+ w 22) (float s))
+					(elem-set meets (+ w 23) (elem-get design (+ shape 11)))
+					(elem-set near (+ base 3) (* 32 (+ (* k 16384) s)))
+					(setq i (boxes-meet first base room (vec3 0.0 1.0 0.0) middle))))))
+	(for (n 0 pairs_most)
+		(when (>= n pairs) (break))
+		(defq a (int (elem-get design (+ pair_first (* n 2)))) b (int (elem-get design (+ pair_first (* n 2) 1))) pa (+ first (* a state_size)) pb (+ first (* b state_size))
+			far (+ (elem-get design (+ (* a part_size) 6)) (elem-get design (+ (* b part_size) 6)) meet_near))
+		(when (< (length (- (+ (at3 pa) (at3 (+ pa 3))) (at3 pb) (at3 (+ pb 3)))) far)
+			(defq from_a (int (elem-get design (+ (* a part_size) 4))) from_b (int (elem-get design (+ (* b part_size) 4)))
+				many_a (int (elem-get design (+ (* a part_size) 5))) many_b (int (elem-get design (+ (* b part_size) 5))))
+			(for (ka 0 shapes_most)
+				(when (>= ka many_a) (break))
+				(defq sa (+ shape_first (* (+ from_a ka) shape_size)))
+				(setq i (shape-set first room 0 sa))
+				(for (kb 0 shapes_most)
+					(when (>= kb many_b) (break))
+					(defq sb (+ shape_first (* (+ from_b kb) shape_size)))
+					(setq i (shape-set first room 1 sb))
+					(when (< (length (- (meet3 w) (meet3 (+ w 10)))) (+ (elem-get design (+ sa 12)) (elem-get design (+ sb 12)) meet_near))
+						(elem-set meets (+ w 20) (float a))
+						(elem-set meets (+ w 21) (float b))
+						(elem-set meets (+ w 22) 0.0)
+						(elem-set meets (+ w 23) (min (elem-get design (+ sa 11)) (elem-get design (+ sb 11))))
+						(elem-set near (+ base 3) (* 32 (+ (* (+ from_a ka) 16384) 8192 from_b kb)))
+						(setq i (boxes-meet first base room (vec3 0.0) middle)))))))
+	(elem-set near base bank)
+	i)
+
+;how easily the two of a meet are moved apart a way
+(defun meet-light :float (:int pa da pb db b :vec3 arm_a arm_b way)
+	(+ (part-light pa da arm_a way) (if (< b 0) 0.0 (part-light pb db arm_b way))))
+
+;a meet for one small step: its two brought out of each other, and held where
+;they took their grip, by as much as they are pressed; past that they slide,
+;and what they are held to goes with them
+(defun meet-hold :int (:int first m :vec3 middle)
+	(defq a (int (elem-get meets m)) b (int (elem-get meets (+ m 1))) pa (+ first (* a state_size)) pb (+ first (* b state_size)) da (* a part_size) db (* b part_size)
+		on (meet3 (+ m meet_on)) other (meet3 (+ m meet_other)) way (meet3 (+ m meet_way)) from (vec3 0.0) arm_a (turned (at4 (+ pa 6)) on) arm_b other i 0)
+	(if (< b 0) (setq from (- (solid3 (* (int (elem-get meets (+ m 2))) solid_size)) middle))
+		(setq way (turned (at4 (+ pb 6)) way) arm_b (turned (at4 (+ pb 6)) other) from (+ (at3 pb) (at3 (+ pb 3)))))
+	(defq out (dot (- (+ (at3 pa) (at3 (+ pa 3)) arm_a) from arm_b) way) press 0.0 kept (* press_kept (elem-get meets (+ m meet_press))))
+	(when (< out 0.0)
+		(setq press (/ (- out) (meet-light pa da pb db b arm_a arm_b way)))
+		(setq i (part-moved pa da arm_a (* way press)))
+		(if (>= b 0) (setq i (part-moved pb db arm_b (* way (- press))))))
+	(elem-set meets (+ m meet_now) press)
+	(setq press (max press kept))
+	(if (< press tiny) (setq press 0.0))
+	(elem-set meets (+ m meet_press) press)
+	(if (>= b 0) (setq arm_b (turned (at4 (+ pb 6)) other) from (+ (at3 pb) (at3 (+ pb 3)))))
+	(setq arm_a (turned (at4 (+ pa 6)) on))
+	(defq off (- (+ (at3 pa) (at3 (+ pa 3)) arm_a) from arm_b) flat (- off (* way (dot off way))) long (length flat))
+	(when (> long tiny)
+		(defq slip (/ flat long) light (meet-light pa da pb db b arm_a arm_b slip) hold (min (/ long light) (* press (elem-get meets (+ m meet_grip)))) left (- long (* hold light)))
+		(when (> hold 0.0)
+			(setq i (part-moved pa da arm_a (* slip (- hold))))
+			(if (>= b 0) (setq i (part-moved pb db arm_b (* slip hold)))))
+		(when (> left tiny)
+			(setq slip (* slip left))
+			(setq i (meet-set3 (+ m meet_other) (+ other (if (< b 0) slip (turned-back (at4 (+ pb 6)) slip)))))))
+	i)
+
+;what was brought out of another is not to fly off from it, and how hard it is
+;pressed, newtons, is for the part to feel
+(defun meet-rest :int (:int first m)
+	(defq i 0 now (elem-get meets (+ m meet_now)))
+	(if (<= now 0.0) (return 0))
+	(defq a (int (elem-get meets m)) b (int (elem-get meets (+ m 1))) pa (+ first (* a state_size)) pb (+ first (* b state_size)) da (* a part_size) db (* b part_size)
+		way (meet3 (+ m meet_way)) arm_a (turned (at4 (+ pa 6)) (meet3 (+ m meet_on))) arm_b (vec3 0.0) goes (+ (at3 (+ pa 10)) (cross (at3 (+ pa 13)) arm_a)))
+	(when (>= b 0)
+		(setq way (turned (at4 (+ pb 6)) way) arm_b (turned (at4 (+ pb 6)) (meet3 (+ m meet_other)))
+			goes (- goes (+ (at3 (+ pb 10)) (cross (at3 (+ pb 13)) arm_b)))))
+	(defq away (dot goes way) felt (/ now (* h h (float steps))))
+	(when (> away 0.0)
+		(defq push (* way (/ (- away) (meet-light pa da pb db b arm_a arm_b way))))
+		(setq i (set3 (+ pa 10) (+ (at3 (+ pa 10)) (* push (elem-get design da)))))
+		(setq i (set3 (+ pa 13) (+ (at3 (+ pa 13)) (part-ease pa da (cross arm_a push)))))
+		(when (>= b 0)
+			(setq i (set3 (+ pb 10) (- (at3 (+ pb 10)) (* push (elem-get design db)))))
+			(setq i (set3 (+ pb 13) (- (at3 (+ pb 13)) (part-ease pb db (cross arm_b push)))))))
+	(elem-set state (+ pa 20) (+ (elem-get state (+ pa 20)) felt))
+	(if (>= b 0) (elem-set state (+ pb 20) (+ (elem-get state (+ pb 20)) felt)))
 	i)
 
 ;how fast a part goes and turns, by how far it was moved
@@ -240,45 +483,26 @@
 		i (set3 (+ p 10) (/ (at3 (+ p 3)) h)))
 	(set3 (+ p 13) (* (:yzw gone) (/ (if (< (:x gone) 0.0) -2.0 2.0) h))))
 
-;what was brought out of a solid is not to fly off from it
-(defun part-rest :int (:int p d way_at)
-	(defq i 0)
-	(for (k 0 8)
-		(defq w (+ way_at (* k 4)))
-		(when (> (elem-get ways (+ w 3)) 0.0)
-			(defq way (vec3 (elem-get ways w) (elem-get ways (+ w 1)) (elem-get ways (+ w 2))) arm (turned (at4 (+ p 6)) (corner d k))
-				vel (at3 (+ p 10)) spin (at3 (+ p 13)) away (dot (+ vel (cross spin arm)) way))
-			(when (> away 0.0)
-				(defq push (* way (/ (- away) (part-light p d arm way))))
-				(setq i (set3 (+ p 10) (+ vel (* push (elem-get design d)))))
-				(setq i (set3 (+ p 13) (+ spin (part-ease p d (cross arm push))))))))
-	i)
-
-;is a solid within reach of a place, each way
-(defun solid-near :bool (:int s :vec3 at reach)
-	(defq low (- (solid3 (+ s 10)) (+ at reach)) top (- (- at reach) (solid3 (+ s 13))))
-	(<= (max (max (:x low) (max (:y low) (:z low))) (max (:x top) (max (:y top) (:z top)))) 0.0))
-
 ;the solids near a thing, and of those the ones near each part of it
-(defun look-round :int (:int first about :vec3 middle)
+(defun look-round :int (:int first all :vec3 middle)
 	(defq low (vec3 1000000.0) top (vec3 -1000000.0) many 0)
 	(for (i 0 parts_most)
 		(when (>= i parts) (break))
-		(defq at (+ (at3 (+ first (* i state_size))) (at3 (+ first (* i state_size) 3)) middle) r (vec3 (+ (length (made3 (+ (* i part_size) 4))) reach_more)))
+		(defq at (+ (at3 (+ first (* i state_size))) (at3 (+ first (* i state_size) 3)) middle) r (vec3 (+ (elem-get design (+ (* i part_size) 6)) reach_more)))
 		(setq low (min low (- at r)) top (max top (+ at r))))
 	(for (n 0 solids_most)
 		(when (or (>= n solid_count) (>= many about_most)) (break))
 		(when (solid-near (* n solid_size) (* 0.5 (+ low top)) (* 0.5 (- top low)))
-			(elem-set near (+ about 1 many) n)
+			(elem-set near (+ all 1 many) n)
 			(setq many (+ many 1))))
-	(elem-set near about many)
+	(elem-set near all many)
 	(for (i 0 parts_most)
 		(when (>= i parts) (break))
-		(defq at (+ (at3 (+ first (* i state_size))) (at3 (+ first (* i state_size) 3)) middle) r (vec3 (+ (length (made3 (+ (* i part_size) 4))) reach_more))
-			beside (+ about about_size (* i beside_size)) some 0)
+		(defq at (+ (at3 (+ first (* i state_size))) (at3 (+ first (* i state_size) 3)) middle) r (vec3 (+ (elem-get design (+ (* i part_size) 6)) reach_more))
+			beside (+ all about_size (* i beside_size)) some 0)
 		(for (n 0 about_most)
 			(when (or (>= n many) (>= some beside_most)) (break))
-			(defq s (elem-get near (+ about 1 n)))
+			(defq s (elem-get near (+ all 1 n)))
 			(when (solid-near (* s solid_size) at r)
 				(elem-set near (+ beside 1 some) s)
 				(setq some (+ some 1))))
@@ -286,7 +510,7 @@
 	many)
 
 (defun main :void (:int thing)
-	(defq first (* thing parts state_size) m (* thing 3) about (* thing (+ about_size (* parts beside_size))) way_first (* thing parts way_size) aim_first (* thing joints aim_size)
+	(defq first (* thing parts state_size) m (* thing 3) base (* thing (+ round_at about_size (* parts beside_size))) room (* thing meets_size) aim_first (* thing joints aim_size)
 		joint_first (* parts part_size) middle (vec3 (elem-get middles m) (elem-get middles (+ m 1)) (elem-get middles (+ m 2))) body (at3 first) i 0)
 	;its middle brought near it again, a square at a time, exact
 	(when (> (max (abs (:x body)) (abs (:z body))) square_far)
@@ -299,9 +523,14 @@
 		(elem-set middles m (:x middle))
 		(elem-set middles (+ m 1) (:y middle))
 		(elem-set middles (+ m 2) (:z middle)))
-	(setq i (look-round first about middle))
+	(setq i (look-round first (+ base round_at) middle))
+	(for (k 0 parts_most)
+		(when (>= k parts) (break))
+		(elem-set state (+ first (* k state_size) 20) 0.0))
 	(for (s 0 steps_most)
 		(when (>= s steps) (break))
+		(if (= (logand s look_mask) 0) (setq i (look-close first base room middle)))
+		(defq bank (elem-get near base) many (elem-get near (+ base 1 bank)) from (+ room (* bank bank_size)))
 		(for (k 0 parts_most)
 			(when (>= k parts) (break))
 			(defq p (+ first (* k state_size)) light (elem-get design (* k part_size)))
@@ -313,13 +542,15 @@
 		(for (k 0 joints_most)
 			(when (>= k joints) (break))
 			(setq i (joint-hold first (+ joint_first (* k joint_size)) (+ aim_first (* k aim_size)))))
+		(for (k 0 meets_most)
+			(when (>= k many) (break))
+			(setq i (meet-hold first (+ from (* k meet_size)) middle)))
 		(for (k 0 parts_most)
 			(when (>= k parts) (break))
-			(setq i (part-stand (+ first (* k state_size)) (* k part_size) (+ about about_size (* k beside_size)) (+ way_first (* k way_size)) middle)))
-		(for (k 0 parts_most)
-			(when (>= k parts) (break))
-			(setq i (part-rates (+ first (* k state_size))))
-			(setq i (part-rest (+ first (* k state_size)) (* k part_size) (+ way_first (* k way_size)))))
+			(setq i (part-rates (+ first (* k state_size)))))
+		(for (k 0 meets_most)
+			(when (>= k many) (break))
+			(setq i (meet-rest first (+ from (* k meet_size)))))
 		(for (k 0 joints_most)
 			(when (>= k joints) (break))
 			(setq i (joint-slow first (+ joint_first (* k joint_size)) (+ aim_first (* k aim_size)))))))

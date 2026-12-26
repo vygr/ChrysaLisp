@@ -150,12 +150,45 @@
 (assert-true "a foot that is down is flat" (> rb_tilt (const (n2d 0.95))))
 (assert-true "and no ankle comes open by more than a hair" (< rb_open (const (n2d 0.005))))
 
+;it feels what it weighs, by its feet, and two of them do not go through each
+;other: one let fall on another lies on it
+(defun rb-standing (n)
+	; (rb-standing n) -> (world robots)
+	;so many, one over the other, stood for a second on a flat floor
+	(defq world (. (Jointed) :solids (list (list (doubles +double_0 +double_-1 +double_0) (doubles +double_10 +double_1 +double_10) :nil)))
+		robots (map! (# (plain-make world (doubles +double_0 (* (n2d (!)) (const (n2d 1.1))) +double_0) (quat-unity))) '() 0 n))
+	(times 90 (each (# (plain-walk world %0 +double_0 +double_0 +double_0)) robots) (. world :step rb_dt))
+	(list world robots))
+(bind '(rb_one (rb_bot)) (rb-standing 1))
+(assert-true "its four feet are pressed by all it weighs, 20.6 kg" (< (const (n2d 190)) (reduce (const +) (map (# (. rb_one :press %0)) (elem-get rb_bot +plain_feet))) (const (n2d 215))))
+(bind '(rb_two (rb_under rb_over)) (rb-standing 2))
+(assert-true "one let fall on another is held up by it" (> (- (second (. rb_two :place (first rb_over))) (second (. rb_two :place (first rb_under)))) +double_1/5))
+
 ;what it is seen as: each mesh of the droid closed, its bones those of the
 ;physics, and its pistons joining the two parts of each leg however it is bent
 (import "lib/mesh/check.inc")
 (defq rb_droid (droid-meshes))
 (assert-true "each mesh of the droid is closed"
 	(every (lambda (mesh) (every (const =) (mesh-edges (nums-convert mesh (doubles)) +corner_size) '(0 0))) rb_droid))
+;what it meets the world by lies along what is seen of it: nearly all of each
+;mesh is in its shapes or hardly out of them, and no shape is far out of its mesh
+(defun rb-fit (mesh shapes &optional at)
+	; (rb-fit mesh shapes [at]) -> (percent out)
+	;how much of a mesh is within 3 cm of its shapes, and how far the furthest
+	;of them goes past the box of the mesh; the mesh moved by at
+	(defq near 0 many 0 verts (nums-convert mesh (doubles)) at (ifn at (doubles +double_0 +double_0 +double_0)) lo :nil hi :nil out +double_0)
+	(each (# (defq place (nums-add at (slice %0 0 3))) (++ many)
+			(setq lo (if lo (nums-min lo place) place) hi (if hi (nums-max hi place) place))
+			(if (some (lambda ((mid half &ignore)) (every (# (< %0 (const (n2d 0.03)))) (nums-sub (nums-abs (nums-sub place mid)) half))) shapes) (++ near)))
+		(partition verts +corner_size))
+	(each (lambda ((mid half &ignore)) (setq out (reduce max (nums-sub (nums-add mid half) hi) (reduce max (nums-sub lo (nums-sub mid half)) out)))) shapes)
+	(list (/ (* near 100) many) out))
+(defq rb_steel (get :shapes (get :world rb_run)) rb_fits (list (rb-fit (elem-get rb_droid +droid_body) (first rb_steel))
+	(rb-fit (elem-get rb_droid +droid_head) (first rb_steel) (const (doubles +double_0 (n2d 0.085) (n2d 0.52))))
+	(rb-fit (elem-get rb_droid +droid_upper) (second rb_steel)) (rb-fit (elem-get rb_droid +droid_lower) (third rb_steel))
+	(rb-fit (elem-get rb_droid +droid_foot) (elem-get rb_steel 3) (doubles +double_0 (- +ankle_up +foot_mid) +double_0))))
+(assert-true (cat "what is seen of it is what is met, a mesh in each hundred: " (str (map (const first) rb_fits))) (every (# (> (first %0) 85)) rb_fits))
+
 (defq rb_drawn (droid-instances (list (. rb_run :pose))) rb_pairs (droid-instances (list (. rb_run :pose) (. rb_run :pose))) rb_eight (# (/ (length (second %0)) 8)))
 (assert-list-eq "a robot is a body, a head and four of all else" '(1 1 4 4 4 4 4) (map rb_eight rb_drawn))
 (assert-list-eq "two robots are as many draws, of twice as many" '(2 2 8 8 8 8 8) (map rb_eight rb_pairs))

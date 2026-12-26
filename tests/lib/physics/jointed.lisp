@@ -48,7 +48,7 @@
 (assert-true "a motor holds a weight up near the angle it is told" (jt_near jt_held 0.3 0.05))
 (assert-true "the joint shut" (< jt_gap +jt_least))
 (bind '(jt_limp jt_gap) (jt-leg :nil))
-(assert-true "limp, it folds as far as it goes and no further" (<= (const (n2d 1.1)) (abs jt_limp) (const (n2d 1.21))))
+(assert-true "limp, it folds as far as it goes and no further" (<= +double_1 (abs jt_limp) (const (n2d 1.21))))
 (assert-true "shut too" (< jt_gap +jt_least))
 
 ;a ball joint: a weight that hangs by one swings any way, no further than it
@@ -93,3 +93,51 @@
 (assert-true "a slope's way out is as it leans" (jt-under? (jt_at -4 2 0) (- 2.0 (/ 0.5 (cos 0.4))) (quat-vec3-rot jt_tip (jt_at 0 1 0))))
 (assert-true "just in the floor is none, and up out of it" (jt-under? (jt_at 0 -0.01 0) 0.0 (jt_at 0 1 0)))
 (assert-list-eq "none over the edge, nor further than was asked" '(:nil :nil) (list (. jt_steps :under (jt_at 20 1 0) +double_3) (. jt_steps :under (jt_at 0 4 0) +double_3)))
+
+;what is met: a face, an edge or a corner of either, and what is stood on is
+;stood on, still
+(defun jt-rest (solids half mass at &optional turn secs)
+	; (jt-rest solids half mass at [turn secs]) -> (world box from)
+	;a box let go of over solids, for so long, and where it was a second in
+	(defq world (. (Jointed) :solids solids) box (. world :part at half mass turn))
+	(jt-run world 1)
+	(defq from (. world :place box))
+	(jt-run world (ifn secs 2))
+	(list world box from))
+(defun jt-crept (rest) (bind '(world box from) rest) (vec-dist from (. world :place box)))
+(assert-true "a box on a floor does not creep, not a hair" (< (jt-crept (jt-rest jt_ground (jt_at 0.05 0.1 0.05) +double_4 (jt_at 0 0.11 0))) (const (n2d 0.0002))))
+(defq jt_lean (quat-axis-angle (jt_at 1 0 0) (const (n2d 0.3))) jt_up (quat-vec3-rot jt_lean (jt_at 0 1 0)) jt_hill (list (list (nums-scale jt_up +double_-1) (jt_at 20 1 20) jt_lean)))
+(assert-true "nor on a slope" (< (jt-crept (jt-rest jt_hill (jt_at 0.1 0.1 0.1) +double_4 (nums-scale jt_up (const (n2d 0.101))) jt_lean)) (const (n2d 0.0005))))
+(bind '(jt_world jt_plate &ignore) (jt-rest (list (list (jt_at 0 0.5 0) (jt_at 0.02 0.5 5) :nil)) (jt_at 0.5 0.05 0.5) +double_4 (jt_at 0 1.06 0)))
+(assert-true "a plate lies on a thin wall no corner of it is near" (jt_near (second (. jt_world :place jt_plate)) 1.05 0.003))
+(assert-true "and is pressed as hard as it weighs" (jt_near (. jt_world :press jt_plate) 39.2 2))
+(defq jt_edge (quat-axis-angle (jt_at 0 0 1) (const (/ +double_pi +double_4))))
+(defq jt_ridge (quat-axis-angle (jt_at 1 0 0) (const (/ +double_pi +double_4))) jt_ridges (map (# (list (jt_at 0 0 %0) (jt_at 1 0.1 0.1) jt_ridge)) '(-0.6 0.6)))
+(bind '(jt_world jt_bar &ignore) (jt-rest jt_ridges (jt_at 0.02 0.02 1) +double_1 (jt_at 0 0.18 0) jt_edge))
+(assert-true "a bar let down on its edge is held up by the edges of two ridges, 14 cm high, none of its corners near" (< (const (n2d 0.158)) (second (. jt_world :place jt_bar)) (const (n2d 0.172))))
+(defq jt_tiles (map (# (list (jt_at (* %0 0.5) -1 0) (jt_at 0.25 1 1) :nil)) '(-2.0 -1.0 0.0 1.0 2.0 3.0 4.0 5.0 6.0)) jt_world (. (Jointed) :solids jt_tiles) jt_box (. jt_world :part (jt_at -0.6 0.1 0) (jt_at 0.1 0.1 0.1) +double_1))
+(. (. jt_world :shapes jt_box (list (list (jt_at 0 0 0) (jt_at 0.1 0.1 0.1) :nil +double_1/10))) :step jt_dt)
+(. jt_world :kick jt_box (jt_at 2 0 0))
+(jt-run jt_world 3)
+(assert-true "it slides as far as it should over a floor of many boxes, no seam stops it" (jt_near (first (. jt_world :place jt_box)) 1.44 0.15))
+(assert-true "and stays flat" (jt_near (second (. jt_world :place jt_box)) 0.1 0.001))
+
+;parts meet each other, but those a joint holds together
+(defq jt_world (. (Jointed) :solids jt_ground) jt_low (. jt_world :part (jt_at 0 0.1 0) (jt_at 0.2 0.1 0.2) +double_3) jt_high (. jt_world :part (jt_at 0.1 0.32 0) (jt_at 0.2 0.1 0.2) +double_2))
+(jt-run jt_world 3)
+(assert-true "a box lies on a box" (jt_near (second (. jt_world :place jt_high)) 0.3 0.003))
+(assert-true "the low one pressed by both, and by the floor for both" (jt_near (. jt_world :press jt_low) 68.7 4))
+(defq jt_world (Jointed (jt_at 0 0 0)) jt_a (. jt_world :part (jt_at 0 0 0) (jt_at 0.2 0.1 0.2) +double_1) jt_b (. jt_world :part (jt_at 0.1 0 0) (jt_at 0.2 0.1 0.2) +double_1))
+(. jt_world :hinge jt_a jt_b (jt_at 0.05 0 0) (jt_at 0 1 0))
+(jt-run jt_world 1)
+(assert-true "two held by a joint are let be in each other" (jt_near (first (. jt_world :place jt_b)) 0.1 0.0001))
+
+;a part of more shapes than one, each with a grip of its own
+(defun jt-slid (grip)
+	; (jt-slid grip) -> metres down a slope in 2 seconds
+	(defq world (. (Jointed) :solids jt_hill) sled (. world :part (nums-scale jt_up (const (n2d 0.15))) (jt_at 0.2 0.1 0.2) +double_3 jt_lean) from (. world :place sled))
+	(. world :shapes sled (map (# (list (jt_at %0 -0.1 0) (jt_at 0.04 0.04 0.2) :nil (n2d grip))) '(-0.15 0.15)))
+	(jt-run world 2)
+	(vec-dist from (. world :place sled)))
+(assert-true "on runners of rubber it stays on a slope" (< (jt-slid 0.9) (const (n2d 0.02))))
+(assert-true "and of steel it goes down it" (> (jt-slid 0.1) +double_1))

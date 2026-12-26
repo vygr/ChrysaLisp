@@ -366,22 +366,49 @@ stand on what holds them up:
 A step is cut into small ones, 960 a second. In each the parts go on alone, the
 joints pull them together again and the solids push them out, each by moving
 them, and how fast they go is how far they were moved. So it does not burst,
-however it is pulled. The parts do not meet each other, only the solids. A
-thing has 32 parts and 32 joints at most.
+however it is pulled. A world has 32 parts, 32 joints and 64 shapes at most.
+
+A part meets the world by its shapes, boxes, each with a grip of its own:
+
+```vdu
+(. world :shapes foot (list (list at half turn grip) ...))
+```
+
+* `at` and `turn` are in the part's own space, `:nil` for no turn, and for the
+  world's grip. Till it is told, a part is the one box it was made as.
+
+* They meet the solids and the shapes of other parts, but for two parts a joint
+  holds together. So two robots of one world meet each other.
+
+* They meet by faces, by edges and by corners, whichever is so: a plate lies on
+  a wall thinner than it is wide, and a bar lies across a ridge.
+
+* What stands does not creep. Each place that meets is kept from step to step,
+  with where it took its grip, and is held there till it is pushed harder than
+  it grips; then it slides. A floor of many boxes has no seams to trip on.
+
+* `(. world :press part)` is how hard a part was pressed on in the last step,
+  newtons: what a foot feels.
+
+They are looked for from the whole down, the solids near the thing, near each
+part and near each shape, four times in a sixtieth of a second, so what is not
+near costs nothing. To step many worlds alike in one run, each has its own
+`near` and `meets`, starting as 0 and kept from step to step.
 
 The small steps are a kernel, `lib/physics/jointed.shader`, native on the CPU. An
 index of it is one thing, so many made alike can be stepped in one run, each on
-its own among the same solids, on the CPU or on the GPU. For a robot of nine
-parts and eight motors on an M4, a frame of 60 a second:
+its own among the same solids, on the CPU or on the GPU. For a robot of 13 parts,
+12 motors and 19 shapes on an M4, a frame of 60 a second:
 
 | Stepped by | Microseconds a robot |
 |---|---|
-| `(:step)`, one robot, the walking and all | 175 |
-| the kernel on one core, 256 in a run | 120 |
-| the kernel on the GPU, 16,384 in a run | 0.15 |
+| `(:step)`, one robot, the walking and all | 210 |
+| the kernel on one core, 256 in a run | 180 |
+| the kernel on the GPU, 4,096 in a run | 0.5 |
 
-The same robots on the CPU and on the GPU are some 5 millimetres apart after a
-second, as a single is rounded a little differently on each.
+The same robots on the CPU and on the GPU are under half a millimetre apart
+after half a second, 3 at the most, as a single is rounded a little differently
+on each.
 
 ## Touches
 

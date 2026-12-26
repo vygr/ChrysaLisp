@@ -84,7 +84,12 @@ is a cup on the ball of an ankle, a part of its own that bears him: a real ball
 joint, that leans as far as the ball lets it, and a soft motor. The leg works out
 the hip, the knee and the ankle at once, `(plain-foot)`, the ankle to keep the
 sole as level as his body, and as it is soft it lies as the ground does. On a flat
-floor he goes as fast as his stride and his rhythm say. `droid_lit.shader` is
+floor he goes as fast as his stride and his rhythm say. What he meets the world
+by is `+body_shapes` and those after it of `plain.inc`, 19 boxes that lie along his
+meshes: his hull, the drum on his back, his head and jaw, the bearings of his
+hips, his legs and his soles,
+the soles of rubber that grips and the rest of steel that slides. His own legs
+meet each other, and his body, by them. `droid_lit.shader` is
 its paint, rust, dents, dust, steel with the sky in it, and the eye, that is lit
 from inside, day and night.
 

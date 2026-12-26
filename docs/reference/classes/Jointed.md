@@ -41,8 +41,10 @@ all its parts and joints gone, the solids kept
 ```code
 (. jointed :design) -> floats
 
-how it is made, as the kernel has it, its parts and then its joints,
-made again only as one is added; and room for the kernel to work in
+how it is made, as the kernel has it, its parts, its joints, the shapes
+of its parts and the pairs of parts that may meet, all but those a
+joint holds together; made again only as one is added, and what it
+meets then is as nothing
 ```
 
 ### :drive
@@ -94,6 +96,24 @@ moved
 ```
 
 ### :place
+
+### :press
+
+```code
+(. jointed :press part) -> double
+
+how hard it was pressed on in the last step, newtons, by all it met
+```
+
+### :shapes
+
+```code
+(. jointed :shapes part ((at half [turn grip]) ...)) -> jointed
+
+what a part meets the world by, boxes, each its middle and turn in
+the part's own space, half its sizes and how well it grips, the
+world's grip if not said: the one box it was made as, till this
+```
 
 ### :solids
 

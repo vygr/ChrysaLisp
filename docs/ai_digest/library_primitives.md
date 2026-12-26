@@ -1955,7 +1955,8 @@ shoves, not a solver; what two things do as they meet is the app's.
 	with motors,
 	`lib/physics/jointed.inc`: a robot, a crane, a trailer. A solver, where a
 	`Mover` is none: boxes that stand on boxes, `:part` `:hinge` `:ball` `:drive`
-	`:solids` `:kick` `:step`, and `:under`, what solid is straight under a
+	`:solids` `:kick` `:step`, `:shapes`, what a part meets the solids and the
+	other parts by, `:press`, how hard it is pressed, and `:under`, what solid is straight under a
 	place and the way out of it. Its small steps are a kernel,
 	`lib/physics/jointed.shader`, that steps many alike in one run, on the CPU
 	or the GPU. `docs/lisp/physics.md`.
