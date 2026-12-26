@@ -67,7 +67,8 @@
 	;how far to the side and turned at most, how high it is let go of, and how
 	;far on it is looked where that is; and how far on it is looked for at a
 	;time, and how often at most
-	start_on 1.0 start_in 0.25 start_side 1.0 start_turn 0.4 start_up 0.02 far_step 0.1 look_step 0.05 looks 20
+	;and how often it is turned much further than that, up to how far
+	start_on 1.0 start_in 0.25 start_side 1.0 start_turn 0.4 start_far_odds 0.3 start_far 2.6 start_up 0.02 far_step 0.1 look_step 0.05 looks 20
 	;how often it joins a mate as it is put down, and not on a piece by itself
 	join_odds 0.75
 	;how often it is shoved, an act, and how hard at most, metres a second
@@ -81,8 +82,8 @@
 	;does, how much of that is to face as it is to, how far off the speed it is
 	;asked for earns nothing, metres a second, and the most that loses, for less
 	;far off is always better; and how near the start of a course it backs
-	ask_odds 0.0133 ask_hold 0.15 ask_slow 0.3 ask_back 0.4 ask_least 0.25 ask_most 0.75
-	ask_pay 2.0 ask_facing 0.3 ask_wide 0.7 ask_worst 4.0 back_near 1.5
+	ask_odds 0.0133 ask_hold 0.2 ask_slow 0.35 ask_back 0.5 ask_least 0.25 ask_most 0.75
+	ask_pay 2.5 ask_facing 0.3 ask_wide 0.7 ask_worst 4.0 back_near 1.5
 	;how far over its body it feels down for the ground from, how far under it,
 	;how far apart each way, and how far behind its middle the first are; and how
 	;far over a floor under none is taken to be
@@ -309,7 +310,7 @@
 		(if (= piece at_last) (setq piece (- piece 1)))
 		;at the start of a course there is nothing behind it to stand on
 		(setq far (+ (* (float piece) +piece_metres) (if (= piece at_first) start_on start_in)))
-		(setq i (put-at thing far (if (= exam 1) 0.0 (* start_side (either-way thing +chance_side))) (if (= exam 1) 0.0 (* start_turn (either-way thing +chance_turn)))))
+		(setq i (put-at thing far (if (= exam 1) 0.0 (* start_side (either-way thing +chance_side))) (if (= exam 1) 0.0 (* (if (< (chance seed thing +chance_turns) start_far_odds) start_far start_turn) (either-way thing +chance_turn)))))
 		(for (k +keep_try_first +keep_school_first) (elem-set minds (+ m k) 0.0))
 		(for (k 0 +act_size) (elem-set minds (+ m +keep_acts k) 0.0))
 		(if fresh (for (k +keep_school_first +keep_acts) (elem-set minds (+ m k) 0.0)))

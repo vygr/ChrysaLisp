@@ -229,8 +229,9 @@ fall. Its courses have every kind of piece in them, in eight levels from next to
 nothing, a gap of no width, to as hard as they come, a gap as wide as a long step,
 for none of them can leap, and it starts on any piece of
 them, so none is met less than another, or where one of its
-mates is. Now and then it is shoved, where a gun on its back would kick. Half of them
-carry something, up to two fifths of what their body weighs, and two in five are
+mates is. Three in ten times it is put down
+facing any way, up to nearly right round, to learn to turn. Now and then it is shoved, where a gun on its back would kick. Half of them
+carry something, up to two fifths of what their body weighs, and half of them are
 asked for less than all they can, to hold and face a way, to go slower or to back,
 and earn then by how near they do to that. What is asked changes every two or three
 seconds. `(school-exam)`

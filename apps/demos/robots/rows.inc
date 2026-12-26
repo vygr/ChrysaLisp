@@ -124,4 +124,4 @@
 
 ;which of the chances of a robot at a step is which
 (enums +chance 1
-	(enum shove shove_x shove_z piece side turn phase join joins ask asks ask_pace ask_face load loads))
+	(enum shove shove_x shove_z piece side turn phase join joins ask asks ask_pace ask_face load loads turns))
