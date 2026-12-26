@@ -51,6 +51,36 @@
 (assert-true "limp, it folds as far as it goes and no further" (<= (const (n2d 1.1)) (abs jt_limp) (const (n2d 1.21))))
 (assert-true "shut too" (< jt_gap +jt_least))
 
+;a ball joint: a weight that hangs by one swings any way, no further than it
+;leans; and a foot under a leg lies flat on a slope of either way, the leg
+;stood up on it by a motor told to lean as much
+(defun jt-hung (push lean)
+	; (jt-hung push lean) -> (most open across)
+	;the most a weight hung from a post leans, pushed, how far the joint
+	;opened and how far off the way of the push it went
+	(defq world (Jointed) post (. world :part (jt_at 0 5 0) (jt_at 0.1 0.1 0.1) +double_0) bob (. world :part (jt_at 0 4 0) (jt_at 0.1 0.1 0.1) +double_1)
+		ball (. world :ball post bob (jt_at 0 5 0) (jt_at 0 1 0) (jt_at 1 0 0) lean) most +double_0 open +double_0 off +double_0 side (vec-norm (nums-cross push (jt_at 0 1 0))))
+	(. world :kick bob push)
+	(times 120 (. world :step jt_dt)
+		(setq most (max most (. world :angle ball)) open (max open (. world :open ball)) off (max off (abs (nums-dot side (. world :place bob))))))
+	(list most open off))
+(assert-list-eq "hung by a ball joint a weight swings the way it is pushed, whichever that is" '((:t :t :t) (:t :t :t) (:t :t :t)) (map (lambda ((x z))
+		(bind '(most open off) (jt-hung (jt_at x 0 z) :nil))
+		(list (< +double_1/2 most +double_1) (< open (const (n2d 0.005))) (< off (const (n2d 0.01)))))
+	'((2.0 0.0) (0.0 2.0) (-1.5 1.5))))
+(assert-true "and no further than it leans, but for the hair a hinge gives too" (jt_near (first (jt-hung (jt_at 3 0 1) (const (n2d 0.4)))) 0.4 0.04))
+(defun jt-foot (axis angle)
+	; (jt-foot axis angle) -> (flat upright)
+	;how near a foot lies to a slope, 1 flat, and how near upright its leg is
+	(defq turn (quat-axis-angle axis (n2d angle)) world (. (Jointed) :solids (list (list (quat-vec3-rot turn (jt_at 0 -1 0)) (jt_at 20 1 20) turn)))
+		foot (. world :part (jt_at 0 0.1 0) (jt_at 0.2 0.04 0.2) +double_1) leg (. world :part (jt_at 0 0.4 0) (jt_at 0.05 0.25 0.05) +double_2)
+		ball (. world :ball leg foot (jt_at 0 0.15 0) (jt_at 0 1 0) (jt_at 1 0 0) +double_1))
+	(. world :drive ball (doubles (* (first axis) (n2d angle)) (* (third axis) (n2d angle))) (const (n2d 60)) (const (n2d 900)) +double_4)
+	(jt-run world 2)
+	(list (nums-dot (second (quat-axes (. world :turn foot))) (quat-vec3-rot turn (jt_at 0 1 0))) (second (second (quat-axes (. world :turn leg))))))
+(assert-list-eq "a foot on a ball joint lies flat on a slope, whichever way that is, and its motor keeps the leg up" '(:t :t :t) (map (lambda (axis)
+		(every (# (> %0 (const (n2d 0.995)))) (jt-foot axis 0.3))) (list (jt_at 1 0 0) (jt_at 0 0 1) (vec-norm (jt_at 1 0 1)))))
+
 ;what is straight under a place: a floor, a box on it, a slope
 (defq jt_tip (quat-axis-angle (jt_at 1 0 0) (const (n2d 0.4))) jt_steps (. (Jointed) :solids (list (list (jt_at 0 -1 0) (jt_at 9 1 9) :nil)
 		(list (jt_at 2 0.25 0) (jt_at 0.5 0.25 0.5) :nil) (list (jt_at -4 0 0) (jt_at 1 0.5 2) jt_tip))))

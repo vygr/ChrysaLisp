@@ -48,11 +48,6 @@ a limb goes down from its joint, minus y along it.
 	they are long: the foot where the ground is, not where a turn leaves it.
 	`(limb-reach)` and `(limb-turn)` are its sums, for a limb of no rig.
 
-*	`(limb-within way about most) -> doubles`, a ball joint: a way, or as near it
-	as is within so many radians of the way it leans from. `(. rig :put name turn
-	[at])` then sets the bone, a foot laid on the ground, `[at]` where it is if
-	that is not its joint.
-
 *	`(. rig :place name [at]) -> doubles`, where a place on a bone is in the
 	world, its joint if not said, a muzzle, a lamp; `(. rig :way name)`, the
 	way it faces.

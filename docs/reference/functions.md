@@ -9255,6 +9255,14 @@ and so does a read that gives nothing, the task told to go
 (join seqs seq [mode]) -> seq
 ```
 
+### joint-add
+
+```code
+(joint-add world a b at axis ref low high ball) -> id
+
+two parts held together at a place, as they are now
+```
+
 ### joint-aim
 
 ```code
@@ -9268,7 +9276,7 @@ what the kernel is told of a joint's motor, no strength for none
 ```code
 (joint-angle joint) -> angle
 
-how far its second part is turned from its first
+how far its second part is turned from its first, or a ball joint leans
 ```
 
 ### jointed-kernel
@@ -9704,15 +9712,6 @@ near as they go
 
 the turn of a limb's bone, its minus y from from to to, and its minus z
 as near ahead as that lets it be
-```
-
-### limb-within
-
-```code
-(limb-within way about most) -> doubles
-
-a way, or as near it as is within most, radians, of the way about it
-leans from, both of length 1: how far a ball joint lets a foot over
 ```
 
 ### line-region

@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Things made of parts held together by hinges, a step of them, a
+; Things made of parts held together by joints, a step of them, a
 ; kernel: each index is one thing, a robot, all of a run made alike, and
 ; each on its own among the same solids. ./jointed.inc says what is done
 ; and has the layouts of the buffers.
@@ -21,8 +21,8 @@
 (defbuffer ways :float :write)
 ;how the things are made: its parts, then its joints
 (defbuffer design :float :read)
-;what each joint's motor is told: an angle, how hard it may turn, 0 limp, how
-;stiff it is and how slowed
+;what each joint's motor is told: an angle, or the two a ball joint leans by,
+;how hard it may turn, 0 limp, how stiff it is and how slowed
 (defbuffer aims :float :read)
 ;what there is to stand on
 (defbuffer solids :float :read)
@@ -38,7 +38,7 @@
 (definput :float grip 0.9)
 (definput :vec3 pull)
 
-(defconst state_size 20 part_size 7 joint_size 22 solid_size 16 aim_size 4 way_size 32
+(defconst state_size 20 part_size 7 joint_size 23 solid_size 16 aim_size 5 way_size 32
 	;the most of each there may be
 	parts_most 32 joints_most 32 solids_most 8192 steps_most 256
 	;the most solids near a thing, and near a part
@@ -127,13 +127,37 @@
 	(defq qa (at4 (+ pa 6)) axis (turned qa (made3 (+ j 8))) ra (turned qa (made3 (+ j 14))) rb (turned (at4 (+ pb 6)) (made3 (+ j 17))))
 	(atan2 (dot (cross ra rb) axis) (dot ra rb)))
 
-;a joint for one small step: its motor, its ends, its axis and its place
+;how far the second part of a ball joint leans from a way of the first's own,
+;and about which way, none if it is that way
+(defun ball-lean :vec4 (:int pa pb j :vec3 way)
+	(defq way_a (turned (at4 (+ pa 6)) way) way_b (turned (at4 (+ pb 6)) (made3 (+ j 11))) off (cross way_a way_b) long (length off))
+	(vec4 (/ off (max long tiny)) (if (> long tiny) (atan2 long (dot way_a way_b)) 0.0)))
+
+;the way a ball joint's motor is to have its second part, the first's own: the
+;straight way, leant about the way across it and about the way ahead
+(defun ball-way :vec3 (:int j :float across ahead)
+	(defq axis (made3 (+ j 8)) ref (made3 (+ j 14)) about (+ (* ref across) (* (cross ref axis) ahead)) long (length about))
+	(+ (* axis (cos long)) (* (cross about axis) (if (> long 0.0001) (/ (sin long) long) 1.0))))
+
+;a ball joint for one small step: its motor, how far it goes, and its place
+(defun ball-hold :int (:int pa da pb db j aim)
+	(defq most (elem-get aims (+ aim 2)) high (elem-get design (+ j 21)) lean (vec4 0.0) i 0)
+	(when (> most 0.0)
+		(setq lean (ball-lean pa pb j (ball-way j (elem-get aims aim) (elem-get aims (+ aim 1)))))
+		(if (> (:w lean) 0.0) (setq i (joint-turn pa da pb db (:xyz lean) (:w lean) (/ 1.0 (* (elem-get aims (+ aim 3)) h h)) (* most h h)))))
+	(setq lean (ball-lean pa pb j (made3 (+ j 8))))
+	(if (> (:w lean) high) (setq i (joint-turn pa da pb db (:xyz lean) (- (:w lean) high) 0.0 1000000.0)))
+	(joint-close pa da pb db (made3 (+ j 2)) (made3 (+ j 5))))
+
+;a hinge for one small step: its motor, its ends, its axis and its place
 (defun joint-hold :int (:int first j aim)
 	(defq a (int (elem-get design j)) b (int (elem-get design (+ j 1))) pa (+ first (* a state_size)) pb (+ first (* b state_size))
-		da (* a part_size) db (* b part_size) angle (joint-angle pa pb j) way (turned (at4 (+ pa 6)) (made3 (+ j 8)))
-		most (elem-get aims (+ aim 1)) low (elem-get design (+ j 20)) high (elem-get design (+ j 21)) i 0)
+		da (* a part_size) db (* b part_size))
+	(if (> (elem-get design (+ j 22)) 0.0) (return (ball-hold pa da pb db j aim)))
+	(defq angle (joint-angle pa pb j) way (turned (at4 (+ pa 6)) (made3 (+ j 8)))
+		most (elem-get aims (+ aim 2)) low (elem-get design (+ j 20)) high (elem-get design (+ j 21)) i 0)
 	(if (> most 0.0)
-		(setq i (joint-turn pa da pb db way (- angle (elem-get aims aim)) (/ 1.0 (* (elem-get aims (+ aim 2)) h h)) (* most h h))))
+		(setq i (joint-turn pa da pb db way (- angle (elem-get aims aim)) (/ 1.0 (* (elem-get aims (+ aim 3)) h h)) (* most h h))))
 	(cond
 		((< angle low) (setq i (joint-turn pa da pb db way (- angle low) 0.0 1000000.0)))
 		((> angle high) (setq i (joint-turn pa da pb db way (- angle high) 0.0 1000000.0))))
@@ -143,10 +167,16 @@
 
 ;the turning of a joint slowed, never turned round
 (defun joint-slow :int (:int first j aim)
-	(defq damp (elem-get aims (+ aim 3)) i 0)
+	(defq damp (elem-get aims (+ aim 4)) i 0)
 	(when (> damp 0.0)
 		(defq a (int (elem-get design j)) b (int (elem-get design (+ j 1))) pa (+ first (* a state_size)) pb (+ first (* b state_size))
-			way (turned (at4 (+ pa 6)) (made3 (+ j 8))) ease_a (part-ease pa (* a part_size) way) ease_b (part-ease pb (* b part_size) way)
+			way (turned (at4 (+ pa 6)) (made3 (+ j 8))))
+		;a ball's is whichever way it is turning
+		(when (> (elem-get design (+ j 22)) 0.0)
+			(setq way (- (at3 (+ pb 13)) (at3 (+ pa 13))))
+			(if (< (length way) tiny) (return i))
+			(setq way (normalize way)))
+		(defq ease_a (part-ease pa (* a part_size) way) ease_b (part-ease pb (* b part_size) way)
 			light (+ (dot way ease_a) (dot way ease_b)) spin_a (at3 (+ pa 13)) spin_b (at3 (+ pb 13))
 			push (/ (* (dot (- spin_b spin_a) way) (min 1.0 (* damp h light))) light))
 		(setq i (set3 (+ pa 13) (+ spin_a (* ease_a push))))

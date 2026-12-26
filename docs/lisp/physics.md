@@ -346,15 +346,22 @@ stand on what holds them up:
 * A hinge holds two parts together at a place and lets them turn about an axis,
   from `low` to `high`. How they stand as it is made is its angle 0.
 
+* A ball joint turns every way about its place, an ankle, a shoulder, a tow bar:
+  `(. world :ball leg foot at axis across [lean])`. `axis` is the way that is
+  straight as they are now, `across` one square to it, and it leans off straight
+  no further than `lean`. Its angle is how far it leans.
+
 * `(:drive)` has a motor bring a hinge to an angle, turning no harder than
-  `most` newton metres. `:nil` lets go of it, and it is limp.
+  `most` newton metres. `:nil` lets go of it, and it is limp. A ball joint is
+  told two angles, a doubles: how far its second part leans about `across`, and
+  about the way ahead, `across` x `axis`.
 
 * `(:kick part push [at])` hits a part. `(:place)` `(:turn)` `(:vel)` `(:spin)`
   are of a part, `(:angle)` `(:open)` of a hinge, the last how far apart its two
   places have come, which a load can make a hair or so.
 
 * `(:under place most)` is how far straight under a place the first solid is and
-  the way out of its face, `(far way)`, or `:nil`: for a foot to be laid on it.
+  the way out of its face, `(far way)`, or `:nil`: to feel for the ground.
 
 A step is cut into small ones, 960 a second. In each the parts go on alone, the
 joints pull them together again and the solids push them out, each by moving

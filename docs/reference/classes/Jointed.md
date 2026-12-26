@@ -17,6 +17,17 @@ earth's if not said
 (. jointed :angle joint) -> angle
 ```
 
+### :ball
+
+```code
+(. jointed :ball a b at axis across [lean]) -> id
+
+two parts held together at a place, turning every way about it, an
+ankle, a shoulder: axis is the way that is straight, across one square
+to it, as they are now, and it leans off straight no further than
+lean, all the way if not said. Its angle is how far it leans
+```
+
 ### :clear
 
 ```code
@@ -41,7 +52,9 @@ made again only as one is added; and room for the kernel to work in
 
 the motor of a joint to bring it to an angle, turning no harder than
 most; :nil to let go of it, and then damp is the drag of the joint,
-none if not said. The rest is as it was, if not said
+none if not said. The rest is as it was, if not said. The aim of a
+ball joint is two angles, a doubles: its second part leant about the
+way across, and about the way ahead, that is across x axis
 ```
 
 ### :hinge

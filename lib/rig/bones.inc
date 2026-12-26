@@ -73,15 +73,6 @@
 		back (vec-unit (nums-sub (nums-scale up (nums-dot ahead up)) ahead) (vec-unit (vec-cross-3d +rig_right up) +rig_back)))
 	(quat-axes-turn (vec-cross-3d up back) up back))
 
-(defun limb-within (way about most)
-	; (limb-within way about most) -> doubles
-	;a way, or as near it as is within most, radians, of the way about it
-	;leans from, both of length 1: how far a ball joint lets a foot over
-	(defq far (nums-dot way about))
-	(if (>= far (cos most)) way
-		(nums-add (nums-scale about (cos most))
-			(nums-scale (vec-unit (nums-sub way (nums-scale about far)) (vec-unit (vec-cross-3d about +rig_right) +rig_back)) (sin most)))))
-
 (defun rig-slew (from to most)
 	; (rig-slew from to most) -> double
 	;an angle from from toward to, the short way round, no further than most
@@ -154,14 +145,11 @@
 		(elem-set at e foot)
 		foot)
 
-	(defmethod :put (name turn &optional at)
-		; (. rig :put name turn [at]) -> rig
-		;once posed, a bone's turn in the world, and where it is if that is
-		;not its joint, what is joined on by it as it was: a foot's, laid on
-		;the ground
-		(defq i (. this :bone name))
-		(elem-set (get :turned this) i turn)
-		(if at (elem-set (get :at this) i at))
+	(defmethod :put (name turn)
+		; (. rig :put name turn) -> rig
+		;once posed, a bone's turn in the world, what is joined on by it as it
+		;was: a foot's, laid on the ground
+		(elem-set (get :turned this) (. this :bone name) turn)
 		this)
 
 	(defmethod :place (name &optional at)
@@ -205,6 +193,6 @@
 	)
 
 ;module
-(export-symbols '(+rig_right +rig_up +rig_back bones-make limb-reach limb-turn limb-within rig-slew rig-aim))
+(export-symbols '(+rig_right +rig_up +rig_back bones-make limb-reach limb-turn rig-slew rig-aim))
 (export-classes '(Rig))
 (env-pop)

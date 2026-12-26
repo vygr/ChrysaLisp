@@ -135,6 +135,21 @@
 (assert-true "limp, it is down on its body, and that is no fall"
 	(and (< (- (second (. rb_run :place)) (second (course-at (get :course rb_run) (get :far rb_run)))) (const (n2d 0.4))) (= (get :falls rb_run) 0)))
 
+;on a flat floor its feet get all of its stride, that is 1.4 metres a second,
+;each flat as it is down, and no ankle comes open
+(defq rb_flat (. (Jointed) :solids (list (list (doubles +double_0 +double_-1 +double_0) (doubles +double_10 +double_1 +double_10) :nil)))
+	rb_bot (plain-make rb_flat (doubles +double_0 +double_0 +double_0) (quat-unity)) rb_time +double_0 rb_tilt +double_1 rb_open +double_0)
+(defun rb-stride (frames stride)
+	(times frames (plain-walk rb_flat rb_bot rb_time stride +double_0) (. rb_flat :step rb_dt) (setq rb_time (+ rb_time rb_dt))
+		(each (# (if (< (second (. rb_flat :place %0)) (const (n2d 0.021))) (setq rb_tilt (min rb_tilt (second (second (quat-axes (. rb_flat :turn %0)))))))) (elem-get rb_bot +plain_feet))
+		(each (# (setq rb_open (max rb_open (. rb_flat :open %0)))) (elem-get rb_bot +plain_ankles))))
+(rb-stride 90 +double_1)
+(defq rb_from_z (third (. rb_flat :place 0)))
+(rb-stride 120 +double_1)
+(assert-true "it goes as fast as its stride says" (< (const (n2d 1.2)) (/ (- (third (. rb_flat :place 0)) rb_from_z) +double_2) (const (n2d 1.6))))
+(assert-true "a foot that is down is flat" (> rb_tilt (const (n2d 0.95))))
+(assert-true "and no ankle comes open by more than a hair" (< rb_open (const (n2d 0.005))))
+
 ;what it is seen as: each mesh of the droid closed, its bones those of the
 ;physics, and its pistons joining the two parts of each leg however it is bent
 (import "lib/mesh/check.inc")

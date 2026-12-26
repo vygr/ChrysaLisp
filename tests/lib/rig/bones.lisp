@@ -38,10 +38,6 @@
 (. tr_rig :pose tr_at (quat-unity))
 (assert-true "the muzzle goes with the turret" (tr-at? (. tr_rig :place :gun tr_muzzle) (doubles +double_-6 +double_3 +double_5)))
 (assert-true "the hull's wheel does not" (tr-at? (. tr_rig :place :wheel) (doubles +double_8 +double_0 +double_5)))
-;a ball joint: a way it lets be is as it is, one too far over is brought back
-;to as far as it goes, the same way over
-(assert-true "a ball joint lets a way be that is near enough" (tr-at? (limb-within (vec-norm (doubles +double_1/10 +double_1 +double_0)) +rig_up +double_1/2) (vec-norm (doubles +double_1/10 +double_1 +double_0))))
-(assert-true "and no further over than it goes" (tr-at? (limb-within +rig_right +rig_up +double_1/2) (doubles (sin +double_1/2) (cos +double_1/2) +double_0)))
 ;its turret held by something else, tipped onto its back and up in the air:
 ;the gun on it goes with it, the hull and its wheel do not
 (. tr_rig :pose tr_at (quat-unity) (list :nil (list (doubles +double_0 +double_9 +double_0) (quat-axis-angle +rig_right +double_hpi)) :nil :nil))

@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 41
+	:next_id 42
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,7 +19,7 @@
 					:id
 					2
 					:items
-					((:list 38)
+					((:list 39)
 						((:list 11)
 							:shape
 							:id
@@ -493,7 +493,7 @@
 							:stroke
 							0
 							:text
-							:clear
+							:ball
 							:font_size
 							12
 							:pos
@@ -513,7 +513,7 @@
 							:stroke
 							0
 							:text
-							:design
+							:clear
 							:font_size
 							12
 							:pos
@@ -533,7 +533,7 @@
 							:stroke
 							0
 							:text
-							:drive
+							:design
 							:font_size
 							12
 							:pos
@@ -553,7 +553,7 @@
 							:stroke
 							0
 							:text
-							:hinge
+							:drive
 							:font_size
 							12
 							:pos
@@ -573,7 +573,7 @@
 							:stroke
 							0
 							:text
-							:kick
+							:hinge
 							:font_size
 							12
 							:pos
@@ -593,7 +593,7 @@
 							:stroke
 							0
 							:text
-							:open
+							:kick
 							:font_size
 							12
 							:pos
@@ -613,7 +613,7 @@
 							:stroke
 							0
 							:text
-							:part
+							:open
 							:font_size
 							12
 							:pos
@@ -633,7 +633,7 @@
 							:stroke
 							0
 							:text
-							:place
+							:part
 							:font_size
 							12
 							:pos
@@ -653,7 +653,7 @@
 							:stroke
 							0
 							:text
-							:solids
+							:place
 							:font_size
 							12
 							:pos
@@ -673,7 +673,7 @@
 							:stroke
 							0
 							:text
-							:spin
+							:solids
 							:font_size
 							12
 							:pos
@@ -693,7 +693,7 @@
 							:stroke
 							0
 							:text
-							:step
+							:spin
 							:font_size
 							12
 							:pos
@@ -713,7 +713,7 @@
 							:stroke
 							0
 							:text
-							:turn
+							:step
 							:font_size
 							12
 							:pos
@@ -733,7 +733,7 @@
 							:stroke
 							0
 							:text
-							:under
+							:turn
 							:font_size
 							12
 							:pos
@@ -753,13 +753,33 @@
 							:stroke
 							0
 							:text
-							:vel
+							:under
 							:font_size
 							12
 							:pos
 							((:list 2)
 								69.84766
 								355.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							41
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:vel
+							:font_size
+							12
+							:pos
+							((:list 2)
+								69.84766
+								372.00000
 							)
 						)
 					)

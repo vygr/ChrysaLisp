@@ -63,11 +63,10 @@ by a held one goes with it
 ### :put
 
 ```code
-(. rig :put name turn [at]) -> rig
+(. rig :put name turn) -> rig
 
-once posed, a bone's turn in the world, and where it is if that is
-not its joint, what is joined on by it as it was: a foot's, laid on
-the ground
+once posed, a bone's turn in the world, what is joined on by it as it
+was: a foot's, laid on the ground
 ```
 
 ### :reach

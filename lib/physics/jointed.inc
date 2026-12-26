@@ -1,6 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Jointed, things made of parts held together by hinges, and motors to
-; turn them: a robot, a crane, a trailer, a door. Where a Mover, ./move.inc,
+; Jointed, things made of parts held together by hinges and ball joints, and
+; motors to turn them: a robot, a crane, a trailer, a door. Where a Mover, ./move.inc,
 ; has bodies that go each its own way and bounce, here is a solver: a part
 ; is a box with a mass, that falls, and is held up by what it stands on.
 ;
@@ -9,6 +9,7 @@
 ;	(defq body (. world :part place half mass) leg (. world :part ...))
 ;	(defq hip (. world :hinge body leg at axis low high))
 ;	(. world :drive hip angle most)
+;	(defq ankle (. world :ball leg foot at axis across lean))
 ;	(. world :step dt)
 ;
 ; A step is cut into many small ones. In each every part goes on alone as it
@@ -38,9 +39,11 @@
 ;each's own space, and a way across the axis, the two the one way as the
 ;angle is 0; the least and the most it turns; the angle its motor is to
 ;bring it to, :nil for none, how hard it may turn at most, newton metres, how
-;stiff it is, newton metres a radian, and how much it is slowed
+;stiff it is, newton metres a radian, and how much it is slowed; and is it a
+;ball joint, its axis then the way that is straight, high how far it leans off
+;that, and aim two angles, about the way across and about the way ahead
 (enums +joint 0
-	(enum a b arm_a arm_b axis_a axis_b ref_a ref_b low high aim most stiff damp))
+	(enum a b arm_a arm_b axis_a axis_b ref_a ref_b low high aim most stiff damp ball))
 ;what a part stands on: its middle, half its sizes, and its turn, :nil if
 ;square to the world
 (enums +solid 0
@@ -76,16 +79,27 @@
 
 (defun joint-angle (joint)
 	; (joint-angle joint) -> angle
-	;how far its second part is turned from its first
+	;how far its second part is turned from its first, or a ball joint leans
 	(defq qa (elem-get turns (first joint)) qb (elem-get turns (second joint)) axis (quat-vec3-rot qa (elem-get joint +joint_axis_a))
 		ra (quat-vec3-rot qa (elem-get joint +joint_ref_a)) rb (quat-vec3-rot qb (elem-get joint +joint_ref_b)))
-	(atan2 (nums-dot (nums-cross ra rb) axis) (nums-dot ra rb)))
+	(if (elem-get joint +joint_ball)
+		(defq along (quat-vec3-rot qb (elem-get joint +joint_axis_b)) angle (atan2 (vec-length (nums-cross axis along)) (nums-dot axis along)))
+		(atan2 (nums-dot (nums-cross ra rb) axis) (nums-dot ra rb))))
 
 (defun joint-aim (joint)
 	; (joint-aim joint) -> doubles
 	;what the kernel is told of a joint's motor, no strength for none
-	(enum-bind +joint joint a b arm_a arm_b axis_a axis_b ref_a ref_b low high aim most stiff damp)
-	(if aim (doubles aim most stiff damp) (doubles +double_0 +double_0 +double_1 damp)))
+	(enum-bind +joint joint a b arm_a arm_b axis_a axis_b ref_a ref_b low high aim most stiff damp ball)
+	(if aim (cat (if ball aim (doubles aim +double_0)) (doubles most stiff damp)) (doubles +double_0 +double_0 +double_0 +double_1 damp)))
+
+(defun joint-add (world a b at axis ref low high ball)
+	; (joint-add world a b at axis ref low high ball) -> id
+	;two parts held together at a place, as they are now
+	(defq joints (get :joints world) qa (quat-conj (. world :turn a)) qb (quat-conj (. world :turn b)))
+	(def world :design :nil)
+	(push joints (list a b (quat-vec3-rot qa (nums-sub at (. world :place a))) (quat-vec3-rot qb (nums-sub at (. world :place b)))
+		(quat-vec3-rot qa axis) (quat-vec3-rot qb axis) (quat-vec3-rot qa ref) (quat-vec3-rot qb ref) low high :nil +double_0 +double_0 +double_0 ball))
+	(dec (length joints)))
 
 (defun floats-of (parts)
 	; (floats-of (doubles ...)) -> floats
@@ -122,19 +136,24 @@
 		;length 1, both in the world as the parts are now, and that its angle
 		;0; from low to high if said
 		(bind '(x y z) axis)
-		(defq qa (quat-conj (. this :turn a)) qb (quat-conj (. this :turn b))
-			ref (vec-norm (nums-cross axis (if (< (abs x) (const (n2d 0.7))) (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0)))))
-		(def this :design :nil)
-		(push (get :joints this) (list a b (quat-vec3-rot qa (nums-sub at (. this :place a))) (quat-vec3-rot qb (nums-sub at (. this :place b)))
-			(quat-vec3-rot qa axis) (quat-vec3-rot qb axis) (quat-vec3-rot qa ref) (quat-vec3-rot qb ref)
-			(ifn low (neg +double_pi)) (ifn high +double_pi) :nil +double_0 +double_0 +double_0))
-		(dec (length (get :joints this))))
+		(joint-add this a b at axis (vec-norm (nums-cross axis (if (< (abs x) (const (n2d 0.7))) (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0))))
+			(ifn low (neg +double_pi)) (ifn high +double_pi) :nil))
+
+	(defmethod :ball (a b at axis across &optional lean)
+		; (. jointed :ball a b at axis across [lean]) -> id
+		;two parts held together at a place, turning every way about it, an
+		;ankle, a shoulder: axis is the way that is straight, across one square
+		;to it, as they are now, and it leans off straight no further than
+		;lean, all the way if not said. Its angle is how far it leans
+		(joint-add this a b at axis across +double_0 (ifn lean +double_pi) :t))
 
 	(defmethod :drive (joint aim &optional most stiff damp)
 		; (. jointed :drive joint aim [most stiff damp]) -> jointed
 		;the motor of a joint to bring it to an angle, turning no harder than
 		;most; :nil to let go of it, and then damp is the drag of the joint,
-		;none if not said. The rest is as it was, if not said
+		;none if not said. The rest is as it was, if not said. The aim of a
+		;ball joint is two angles, a doubles: its second part leant about the
+		;way across, and about the way ahead, that is across x axis
 		(defq joint (elem-get (get :joints this) joint) new? (= (elem-get joint +joint_stiff) +double_0))
 		(elem-set joint +joint_aim aim)
 		(if most (elem-set joint +joint_most most))
@@ -217,7 +236,7 @@
 				:design (setq design (floats-of (cat (map (lambda (light inert half) (cat (doubles light) inert half)) lights inerts halves)
 					(map (lambda (joint)
 						(cat (reduce! (const cat) (list joint) (doubles (n2d (first joint)) (n2d (second joint))) +joint_arm_a +joint_low)
-							(doubles (elem-get joint +joint_low) (elem-get joint +joint_high)))) joints))))))
+							(doubles (elem-get joint +joint_low) (elem-get joint +joint_high) (if (elem-get joint +joint_ball) +double_1 +double_0)))) joints))))))
 		design)
 
 	(defmethod :step (dt)

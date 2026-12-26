@@ -119,6 +119,22 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 | Sensors | camera, distance beam, touch, balance, microphone |
 | Trim | aerials, pistons, cables, lamps, rust, stripes, numbers |
 
+* **Tracks are Armour's**, its links run round the wheels, moved to the library
+  for both. A tracked body is good on slopes, rubble and oil, and poor at gaps
+  and steps, so it is another way to run a course and not a better one.
+
+* **A body is right before anything is learnt on it**: its joints, how its
+  limbs work out where to be, and what it meets. The joints are made, a real
+  ball joint at each ankle. What a part meets the world by is to be a hierarchy:
+  the whole robot, each part, and the shapes a part is of, a drum, a jaw, a
+  sole. By that robots meet the course, their own parts and each other, and what
+  is not near costs nothing. Each shape has its own grip, rubber that holds and
+  bare steel that slides. One that stands on a slope is not to creep.
+
+* **It feels its feet.** Every part is rigid, so how hard each is pressed is a
+  number the physics has already, and is to be given to the robot as a sense:
+  which feet bear it, and which has begun to slip.
+
 ### A Course
 
 * It is made of pieces laid end to end: ramps, stairs, rubble, gaps, beams,

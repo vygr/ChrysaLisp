@@ -48,12 +48,9 @@
 	;a leg's sides of its knee a piston is fixed to, each from the middle of
 	;its part, and how long the barrel is
 	+piston_top (doubles +double_0 (n2d 0.06) (n2d -0.085)) +piston_foot (doubles +double_0 (n2d 0.06) (n2d -0.055)) +piston_long (n2d 0.12) +piston_least (n2d 0.0001)
-	;the ball of an ankle, from the middle of its shin, and how thick, how far
-	;over the ground the ball is in its cup, and how far the cup slides on it;
-	;how far it lets the cup lean, radians, and how far over the ground it is
-	;laid flat to that, and hangs
-	+ankle_at (doubles +double_0 (n2d -0.105) +double_0) +ankle_ball 0.03 +foot_deep (n2d 0.055) +foot_slide (n2d 0.016) +foot_lean (n2d 0.9)
-	+foot_flat (n2d 0.08) +foot_hangs (n2d 0.16)
+	;the ball of an ankle, from the middle of its shin, and from
+	;that of its foot, and how thick
+	+ankle_at (doubles +double_0 (n2d -0.105) +double_0) +cup_at (doubles +double_0 (- +ankle_up +foot_mid) +double_0) +ankle_ball 0.03
 	;where the head turns on the body
 	+neck_at (doubles +double_0 (n2d 0.085) (n2d 0.52))
 	;the bars of a figure, across and up from its middle, half how wide and
@@ -210,37 +207,25 @@
 	;the bones of one
 	(Rig +droid_bones))
 
-(defun droid-stand (rig world lower foot)
-	; (droid-stand rig world lower foot)
-	;the cup of a foot, on the ball of its ankle: laid flat on what is close
-	;under it, its sole on it, and hung level as it is lifted off, as far as
-	;the ball lets it lean from its shin
-	(defq at (. rig :place foot) shin (vec-norm (nums-sub (. rig :place lower) at)) under (. world :under at +foot_hangs) up +rig_up to at)
-	(when under
-		(bind '(far way) under)
-		(defq near (min +double_1 (/ (- +foot_hangs far) (const (- +foot_hangs +foot_flat)))) high (* far (nums-dot way +rig_up)))
-		(setq up (vec-unit (vec-lerp up way near) +rig_up)
-			to (nums-add-scaled at way (* near (max (neg +foot_slide) (min +foot_slide (- +foot_deep high)))))))
-	(setq up (limb-within up shin +foot_lean))
-	(. rig :put foot (limb-turn at (nums-sub at up) (. rig :way lower)) to))
-
 (defun droid-pose (rig world robot look nod)
 	; (droid-pose rig world robot look nod) -> rig
 	;its bones as the parts of a robot, (plain-make), are in its world, its
 	;head turned by look, more for left, and down by nod, its pistons each
-	;from the one part of a leg to the other, and its feet on what is under
-	;them
+	;from the one part of a leg to the other
 	(defq held (# (list (. world :place %0) (. world :turn %0))) body (held (first robot)))
 	(. rig :turn +bone_head (quat-mul (quat-axis-angle +rig_up look) (quat-axis-angle +rig_right nod)))
 	(. rig :pose (first body) (second body) (cat (list body :nil)
-		(apply (const cat) (map (lambda (upper lower) (list (held upper) (held lower) :nil :nil :nil)) (elem-get robot +plain_uppers) (elem-get robot +plain_lowers)))))
+		(apply (const cat) (map (lambda (upper lower foot)
+				;a cup is about the ball in it
+				(bind '(at turn) (held foot))
+				(list (held upper) (held lower) :nil :nil (list (nums-add at (quat-vec3-rot turn +cup_at)) turn)))
+			(elem-get robot +plain_uppers) (elem-get robot +plain_lowers) (elem-get robot +plain_feet)))))
 	(times (length +plain_legs)
 		(defq leg (+ +bone_leg (* (!) +leg_size)) barrel (+ leg +leg_barrel) rod (+ leg +leg_rod)
 			way (vec-norm (nums-sub (. rig :place rod) (. rig :place barrel))) side (. rig :way (+ leg +leg_upper))
 			across (vec-norm (vec-cross-3d side way)) up (vec-cross-3d way across))
 		(. rig :put barrel (quat-axes-turn across up way))
-		(. rig :put rod (quat-axes-turn across (nums-scale up +double_-1) (nums-scale way +double_-1)))
-		(droid-stand rig world (+ leg +leg_lower) (+ leg +leg_foot)))
+		(. rig :put rod (quat-axes-turn across (nums-scale up +double_-1) (nums-scale way +double_-1))))
 	rig)
 
 (defun droid-instances (rigs)

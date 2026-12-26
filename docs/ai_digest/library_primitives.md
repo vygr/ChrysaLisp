@@ -1951,9 +1951,10 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 	*	`(. touches :update now keys [ways]) -> (key ...)`
 
-*	**`Jointed`**: Things made of parts held together by hinges, with motors,
+*	**`Jointed`**: Things made of parts held together by hinges and ball joints,
+	with motors,
 	`lib/physics/jointed.inc`: a robot, a crane, a trailer. A solver, where a
-	`Mover` is none: boxes that stand on boxes, `:part` `:hinge` `:drive`
+	`Mover` is none: boxes that stand on boxes, `:part` `:hinge` `:ball` `:drive`
 	`:solids` `:kick` `:step`, and `:under`, what solid is straight under a
 	place and the way out of it. Its small steps are a kernel,
 	`lib/physics/jointed.shader`, that steps many alike in one run, on the CPU
@@ -2018,8 +2019,7 @@ mesh a bone, so nothing is skinned.
 		and all joined on by it.
 
 	*	`(limb-reach from to a b way) -> (joint end)`, `(limb-turn from to
-		ahead) -> doubles`, `(limb-within way about most) -> doubles`, a ball
-		joint's lean kept to as far as it goes
+		ahead) -> doubles`
 
 	*	`(rig-aim at) -> (turn lift)`, a turret's turn and lift to look at a
 		place in its frame; `(rig-slew from to most) -> angle`, the short way
