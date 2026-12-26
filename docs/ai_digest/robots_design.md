@@ -100,6 +100,11 @@ Build, train, look at the ground, pick a team and supplies, help from above.
   mesh it is seen as. So looks cost the training nothing, and a part can be
   made finer with no robot having to learn again.
 
+* **Each is a character,** as Ro-Jaws of 2000 AD is, a sewer droid and no war
+  machine, and the one that is remembered. A humble worker with a big jaw is
+  worth as much in the bin as a war bot. How one carries itself, the tilt of its
+  head, what it bleeps as it falls, comes of its seed as its parts do.
+
 * **It is the joints that sell it.** A bearing at each, a piston that slides as
   a knee bends, a cable that follows: all of them drawn from the angle the joint
   is at already.
