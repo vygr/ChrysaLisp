@@ -154,3 +154,12 @@
 (assert-true "its running mean of a level line is the line"
 	(every (# (tc-near %0 +double_3 tc_tiny)) (profile-box (fill (doubles) 50 +double_3) 5)))
 
+
+;an open curve through keys of any many numbers: at each key it is the key,
+;and of keys on a line, evenly apart, it is that line
+(defq tc_keys '((0 5 1) (1 2 1) (4 0 3) (4 -3 9)) tc_way (curve-through tc_keys 4))
+(assert-eq "a curve through four keys, four steps each" 13 (length tc_way))
+(assert-true "is at each of them" (every (lambda (key) (every (const =) (map (const n2d) key) (elem-get tc_way (* 4 (!))))) tc_keys))
+(assert-true "along a line it is that line, inside its ends"
+	(some! (# (< (abs (- (first %0) (* (n2d (!)) +double_1/2))) (const (n2d 0.0001)))) (list (curve-through '((0) (2) (4) (6)) 4)) :t 4 9))
+(assert-eq "one key is itself" 1 (length (curve-through '((1 2)) 4)))

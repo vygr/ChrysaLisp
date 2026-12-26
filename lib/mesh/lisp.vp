@@ -4,6 +4,99 @@
 
 ;the natives of lib/mesh/: what a mesh is made of most often, made in VP
 
+(def-func (path-to-absolute "./mesh_put"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r10, :r14, :d0-:d15
+	;info
+	;(mesh-put verts lo hi p w n attrs) -> :nil
+	;a vertex on the end of verts, for lib/mesh/solid.inc: its place p, then
+	;all of w, n and attrs, and the box lo hi grown in place to hold p
+
+	(structure slot 0
+		(ptr this args))
+
+	(vp-rdef (this args argv verts arg total len from count num to))
+	(vp-ddef (px py pz qx qy qz))
+
+	(vp-alloc slot_size)
+	(entry `(,this ,args))
+
+	(gotoif-lisp-args-sig 'error args 7)
+
+	;a corner of the box and a place are three numbers, or more
+	(assign `((,args +array_begin)) `(,argv))
+	(vp-load-rcr argv 0 verts)
+	(assign `((,verts +array_length)) `(,total))
+	(each (lambda (i)
+			(vp-load-rcr argv (* i +long_size) arg)
+			(assign `((,arg +array_length)) `(,len))
+			(gotoif `(,len < 3) 'error))
+		'(1 2 3))
+	;room for it all, its length said only once all is there, so verts may be
+	;one of those put on it
+	(each (lambda (i)
+			(vp-load-rcr argv (* i +long_size) arg)
+			(assign `((,arg +array_length)) `(,len))
+			(vp-add-rr len total))
+		'(3 4 5 6))
+	(save-fields :rsp '(slot_this slot_args) `(,this ,args))
+	(call :doubles :set_cap `(,verts ,total))
+
+	(assign '((:rsp slot_args)) `(,args))
+	(assign `((,args +array_begin)) `(,argv))
+	(vp-load-rcr argv 0 verts)
+	(assign `((,verts +array_length) (,verts +array_begin)) `(,total ,to))
+	(vp-shl-cr (log2 +long_size) total)
+	(vp-add-rr total to)
+	(vp-shr-cr (log2 +long_size) total)
+	(each (lambda (i)
+			(vp-load-rcr argv (* i +long_size) arg)
+			(assign `((,arg +array_length) (,arg +array_begin)) `(,count ,from))
+			(vp-add-rr count total)
+			(vpif `(,count /= 0))
+				(loop-start)
+					(vp-load-rcr from 0 num)
+					(vp-add-cr +long_size from)
+					(vp-store-rrc num to 0)
+					(vp-add-cr +long_size to)
+					(vp-sub-cr 1 count)
+				(loop-until `(,count = 0))
+			(endif))
+		'(3 4 5 6))
+	(assign `(,total) `((,verts +array_length)))
+
+	;the box
+	(vp-load-rcr argv (* 3 +long_size) from)
+	(assign `((,from +array_begin)) `(,from))
+	(vp-simd vp-load-rcd `(,from) `(0 ,+long_size ,(* 2 +long_size)) `(,px ,py ,pz))
+	(each (lambda (i op)
+			(vp-load-rcr argv (* i +long_size) arg)
+			(assign `((,arg +array_begin)) `(,arg))
+			(vp-simd vp-load-rcd `(,arg) `(0 ,+long_size ,(* 2 +long_size)) `(,qx ,qy ,qz))
+			(vp-simd op `(,px ,py ,pz) `(,qx ,qy ,qz))
+			(vp-simd vp-store-drc `(,qx ,qy ,qz) `(,arg) `(0 ,+long_size ,(* 2 +long_size))))
+		'(1 2) (list vp-min-dd vp-max-dd))
+
+	(assign '((:rsp slot_this)) '(:r0))
+	(vp-free slot_size)
+	(assign '((:r0 +lisp_sym_nil)) '(:r1))
+	(class/obj/ref :r1 :r2)
+	(exit '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(vp-free slot_size)
+	(jump :lisp :repl_error `(,args "(mesh-put verts lo hi p w n attrs)" +error_msg_wrong_types))
+	(signature '(:DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES))
+
+(def-func-end)
+
 (defun land-ease ()
 	;fit less the crease eased over the shoulder, into^2 over 4 shoulder
 	(vp-ddef (drop den) '(:d7 :d8))

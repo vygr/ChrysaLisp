@@ -19,6 +19,7 @@
 
 (import "./fittings.inc")
 (import "lib/math/vector.inc")
+(import "lib/mesh/solid.inc")
 (import "./frame.inc")
 
 ;a section: its block, where the middle of its front end is, its scales
@@ -198,21 +199,11 @@
 
 (defun hull-solid (rings)
 	; (hull-solid (ring ring)) -> doubles
-	;a closed solid between two rings of as many places, its triangles, 3
-	;numbers a corner, each faced out from its middle
-	(bind '(a b) rings)
-	(defq n (length a) mid (nums-scale (reduce (const nums-add) (cat a b)) (/ +double_1 (n2d (* 2 n)))) out (list)
-		put (lambda (p q r)
-			(if (< (nums-dot (vec-cross-3d (nums-sub q p) (nums-sub r p)) (nums-sub p mid)) +double_0)
-				(push out p r q) (push out p q r))))
-	(times n
-		(defq i (!) j (% (inc i) n))
-		(put (elem-get a i) (elem-get a j) (elem-get b j))
-		(put (elem-get a i) (elem-get b j) (elem-get b i))
-		(when (< 0 i (dec n))
-			(put (first a) (elem-get a i) (elem-get a j))
-			(put (first b) (elem-get b i) (elem-get b j))))
-	(apply (const cat) out))
+	;a closed solid between two rings of as many places, (solid-loft), its
+	;triangles, 3 numbers a corner
+	(defq solid (solid-make :t))
+	(solid-loft solid rings (const (doubles)))
+	(apply (const cat) (map (# (slice %0 0 3)) (partition (solid-verts solid) 6))))
 
 (defun section-solids-of (section)
 	; (section-solids-of section) -> (runs extras)

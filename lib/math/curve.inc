@@ -17,7 +17,8 @@
 ; way along at each sample and how sharp it bends,
 ; (curve-ways); where it crosses itself, (curve-crosses), of a grid of its
 ; samples, (curve-grid), and whether parts far apart along it stay apart,
-; (curve-clear?).
+; (curve-clear?). And one curve that is not closed, nor of the plane, through
+; keys of any many numbers each, (curve-through).
 ;
 ; lib/math/profile.inc gives a closed curve its heights. Drive's circuits
 ; are made of the two, apps/demos/drive/circuit.inc.
@@ -98,6 +99,24 @@
 			(push xs x)
 			(push zs z)))
 	(list xs zs))
+
+(defun curve-through (keys sub)
+	; (curve-through (key ...) sub) -> (doubles ...)
+	;the keys, lists of as many numbers, and sub steps from each to the next,
+	;on the Catmull-Rom curve through them all, not closed, its keys evenly
+	;apart: the cross sections of a hull, a camera's path
+	(defq keys (map (# (apply (const doubles) (map (const n2d) %0))) keys) n (length keys) out (list))
+	(times (dec n)
+		(defq i (!) a (elem-get keys (max 0 (dec i))) b (elem-get keys i) c (elem-get keys (inc i)) d (elem-get keys (min (dec n) (+ i 2)))
+			;what t, its square and its cube are times
+			k1 (nums-sub c a)
+			k2 (nums-add (nums-sub (nums-scale a +double_2) (nums-scale b +double_5)) (nums-sub (nums-scale c +double_4) d))
+			k3 (nums-add (nums-sub (nums-scale b +double_3) a) (nums-sub d (nums-scale c +double_3)))
+			k0 (nums-scale b +double_2))
+		(times sub
+			(defq t (/ (n2d (!)) (n2d sub)) t2 (* t t))
+			(push out (nums-scale (nums-add k0 (nums-add (nums-scale k1 t) (nums-add (nums-scale k2 t2) (nums-scale k3 (* t2 t))))) +double_1/2))))
+	(push out (last keys)))
 
 ;;;;;;;;;;;;;;;;
 ; samples
@@ -355,6 +374,6 @@
 	ok)
 
 ;module
-(export-symbols '(curve-mix curve-mixes curve-angle curve-hermite curve-controls curve-dense curve-resample curve-resample-spline curve-turn curve-round
+(export-symbols '(curve-mix curve-mixes curve-angle curve-hermite curve-controls curve-dense curve-through curve-resample curve-resample-spline curve-turn curve-round
 	curve-ways curve-smooth? curve-apart curve-grid curve-near curve-sine curve-crosses curve-clear?))
 (env-pop)

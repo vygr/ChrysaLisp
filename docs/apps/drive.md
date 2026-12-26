@@ -428,7 +428,8 @@ Drive's sources are in `apps/demos/drive/`:
   `+tree`, and a line in each table by kind, there, in `chunk.inc` and in
   `tree_lit.shader`.
 
-* `car.inc`: the car's meshes, its body and its wheels, made from tables of
+* `car.inc`: the car's meshes, its body and its wheels, of the shapes of
+  `lib/mesh/solid.inc` and `lib/mesh/member.inc`, made from tables of
   its shape.
 
 * `line.inc`: the line round a circuit, its speed plan, and how hard a car

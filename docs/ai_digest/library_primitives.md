@@ -1243,6 +1243,9 @@ Macros for assembling declarative widget hierarchies.
 		(twice round, crossing itself lobes times), each wandered by two picks
 		from 0 to 1, `(iso-picks)`.
 
+	*	`(curve-through keys sub) -> (doubles ...)`: an open curve through
+		keys of any many numbers each, sub steps from one to the next.
+
 	*	`(curve-dense controls fine fine_most) -> (xs zs)`: the closed
 		centripetal Catmull-Rom spline through them, no loops or cusps.
 
@@ -1408,11 +1411,14 @@ of the maths: a `+name` is put into the code where it is used.
 		`(path-way spine i)`, `(path-out spine i side)`, `(path-along spine i
 		t)`, `(path-lift spine i d)`, `(path-index spine i)`.
 
-	*	`solid.inc`: `(solid-make)`, `(solid-face s a b c d n0 n1 attrs_a
+	*	`solid.inc`: `(solid-make [bare])`, `(solid-face s a b c d n0 n1 attrs_a
 		attrs_b attrs_c attrs_d [out])` two triangles turned as out says,
 		`(solid-prism s corners lo hi attrs)`, `(solid-verts s)`, `(solid-box
 		s)`, `(solid-hull s put rings attrs [edge])`, a hull of rings of eight,
-		its corners cut, its bevels drawn with `edge`, `(solid-turned s sides
+		its corners cut, its bevels drawn with `edge`, `(solid-skin s rings
+		attrs_of front back)`, a smooth one, and `(solid-oval many put along
+		wide low high top bottom [side])` a rounded ring for it, a car's
+		body, `(solid-turned s sides
 		axis at profile attrs [soft])`, what is turned on a lathe, a drum, a
 		bearing, a dome, and `(solid-loft s rings attrs [edge])`, a solid skinned over rings of as
 		many places each, a hull, a limb, flat faced, its ends filled.

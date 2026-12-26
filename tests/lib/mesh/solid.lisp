@@ -57,3 +57,50 @@
 (assert-true "a ball is closed" (sd-closed? sd_ball))
 (assert-true "soft, its normals are near those of a ball"
 	(every (# (> (vec-dot (slice %0 0 3) (slice %0 4 7)) (const (n2d 0.98)))) (partition (solid-verts sd_ball) sd_stride)))
+
+;a skin, smooth: a ball of ovals along x, closed and out whichever way its
+;rings are given or go round, its normals near a ball's; what draws it is
+;found by the caller's own names, whatever the library's are
+(defun sd-ovals (n back)
+	(map! (lambda ()
+		(defq a (* (n2d (inc (!))) (/ +double_pi (n2d (inc n)))) r (sin a))
+		(solid-oval 16 (lambda (x h along) (doubles along h (if back (neg x) x))) (cos a) r (neg r) r +double_2 +double_2)) '() 0 n))
+(each (lambda ((name rings))
+	(defq s (solid-make) seen 0 m +double_2)
+	(solid-skin s rings (lambda (n p) (setq seen (inc seen)) (doubles m)) sd_flat sd_flat)
+	(assert-true (cat "a skin of rings " name " is closed") (sd-closed? s))
+	(assert-eq "each of its fours is asked for once" (* 16 10) seen)
+	(assert-eq "and drawn as the caller says" (* 16 10 6) (sd-count s +double_2))
+	(assert-true "it goes round the way its normals say" (= (mesh-misturned (solid-verts s) sd_stride) 0))
+	(assert-true "and is smooth" (every (# (or (= (last %0) +double_1) (> (vec-dot (vec-norm (slice %0 0 3)) (slice %0 4 7)) (const (n2d 0.95))))) (partition (solid-verts s) sd_stride))))
+	(list (list "one way" (sd-ovals 11 :nil)) (list "the other way round" (sd-ovals 11 :t)) (list "back to front" (reverse (sd-ovals 11 :nil)))))
+(defq sd_ring (solid-oval 8 (const doubles) +double_5 +double_2 +double_1 +double_4 +double_2 (const (n2d 200)) +double_10))
+(assert-true "an oval starts at its top, in the middle of its side"
+	(every (# (< (abs (- %0 %1)) sd_near)) (first sd_ring) (doubles +double_10 +double_4 +double_5)))
+(assert-true "and is nearly square where its power is high"
+	(every (# (< (abs (- %0 %1)) (const (n2d 0.02)))) (elem-get sd_ring 3) (doubles (const (n2d 12)) +double_1 +double_5)))
+
+;bare, a corner has no 1 after its place; a box given is not grown after
+(defq sd_bare (solid-make :t))
+(solid-put sd_bare sd_at sd_at sd_flat)
+(assert-list-eq "a corner of a bare solid" (cat sd_at sd_at sd_flat) (solid-verts sd_bare))
+(defq sd_was (solid-box sd_bare))
+(solid-put sd_bare sd_none sd_at sd_flat)
+(assert-list-eq "a box is what it was when it was asked for" sd_at (first sd_was))
+(assert-list-eq "and the solid's has grown" sd_none (first (solid-box sd_bare)))
+
+;the native they are all put in by
+(defq sd_put_raw (ffi "lib/mesh/mesh_put") sd_v (doubles +double_7) sd_lo (cat sd_at) sd_hi (cat sd_at) sd_empty (doubles))
+(sd_put_raw sd_v sd_lo sd_hi sd_none sd_empty sd_empty sd_empty)
+(assert-list-eq "a place alone" (cat (doubles +double_7) sd_none) sd_v)
+(assert-list-eq "its box grown down" sd_none sd_lo)
+(assert-list-eq "and not up" sd_at sd_hi)
+(sd_put_raw sd_v sd_lo sd_hi sd_at sd_v sd_v sd_empty)
+(assert-list-eq "onto a list of itself" (cat (doubles +double_7) sd_none sd_at (doubles +double_7) sd_none (doubles +double_7) sd_none) sd_v)
+(defq sd_many (doubles))
+(times 5000 (sd_put_raw sd_many sd_lo sd_hi sd_at sd_flat sd_none sd_edge))
+(assert-true "five thousand, each whole" (and (= (length sd_many) 40000) (every (# (eql %0 (cat sd_at sd_flat sd_none sd_edge))) (partition sd_many 8))))
+(assert-error "a place of two numbers" (sd_put_raw sd_v sd_lo sd_hi (doubles +double_1 +double_1) sd_empty sd_empty sd_empty) "wrong_types")
+(assert-error "a box side of none" (sd_put_raw sd_v sd_empty sd_hi sd_at sd_empty sd_empty sd_empty) "wrong_types")
+(assert-error "a list for a doubles" (sd_put_raw sd_v sd_lo sd_hi sd_at sd_empty sd_empty '()) "wrong_types")
+(assert-error "one too few" (sd_put_raw sd_v sd_lo sd_hi sd_at sd_empty sd_empty) "wrong_types")

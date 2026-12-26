@@ -32,9 +32,7 @@
 (enums +hide 0
 	(enum coat pale steel rubber chrome eye stripe lamp stencil))
 
-(defq ;how many numbers a corner of a solid is here, (solid-put)'s and (hide)'s
-	+corner_solid 13
-	;how worn a flat face is, and a bevelled edge
+(defq ;how worn a flat face is, and a bevelled edge
 	+wear_flat 0.0 +wear_edge 0.4
 	;a leg's sides of its knee a piston is fixed to, each from the middle of
 	;its part, and how long the barrel is
@@ -168,10 +166,10 @@
 	; (droid-meshes) -> (floats ...)
 	;in the order of +droid
 	(map (lambda (made)
-			(defq solid (solid-make) part_mark (n2d (!)))
+			;bare, as a corner of the course has no 1 after its place
+			(defq solid (solid-make :t) part_mark (n2d (!)))
 			(made)
-			;a solid's corner has a 1 after its place, one of the course none
-			(nums-convert (apply (const cat) (map (# (cat (slice %0 0 3) (slice %0 4 -1))) (partition (solid-verts solid) +corner_solid))) (floats)))
+			(nums-convert (solid-verts solid) (floats)))
 		(list (const droid-body) (const droid-head) (const droid-upper) (const droid-lower) (const droid-barrel) (const droid-rod))))
 
 (defun droid-draws (world robot look nod)

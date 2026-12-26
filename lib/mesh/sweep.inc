@@ -122,6 +122,15 @@
 					tri))
 			(sweep-ears banked))))
 
+(defun sweep-ring (spine k t section)
+	; (sweep-ring spine k t section) -> (left up (place ...))
+	;the path's way across and its up at the sample nearest, and where each
+	;point of the section is t of the way from sample k to the next, the
+	;first again after the last: worked out the once for all the faces that
+	;meet there
+	(defq f (if (< t +double_1/2) k (inc k)) places (map (lambda ((d drop &ignore)) (sweep-at spine k t d drop)) section))
+	(list (path-out spine f 1) (second (path-at spine f +double_0 +double_0)) (push places (first places))))
+
 (defun sweep-along (s spine i0 i1 section attrs &optional open t0 t1)
 	; (sweep-along s spine i0 i1 section attrs [open t0 t1])
 	;the section run along the path from sample i0 to i1 into the solid s:
@@ -143,13 +152,13 @@
 	(each! (lambda () (push stations (list (!) +double_0))) '() (inc i0) i1)
 	(push stations (if (>= t1 +double_1) (list i1 +double_0) (list (dec i1) t1)))
 	(bind '(k t) (first stations))
-	(defq prev (sweep-section section k t) at (list k t))
+	(defq prev (sweep-section section k t) at (list k t) along0 (path-along spine k t) ring0 (sweep-ring spine k t prev))
 	(if (< (sweep-area prev) +double_0) (throw "sweep: a section must go counter clockwise" prev))
 	(unless (first open) (sweep-cap s spine k t prev -1 attrs (path-along spine k t)))
 	(each! (lambda ((k1 t1))
-			(bind '(k0 t0) at)
-			(defq next (sweep-section section k1 t1) a0 (path-along spine k0 t0) a1 (path-along spine k1 t1)
-				m (length prev) f0 (if (< t0 +double_1/2) k0 (inc k0)) f1 (if (< t1 +double_1/2) k1 (inc k1)))
+			(defq next (sweep-section section k1 t1) along1 (path-along spine k1 t1) ring1 (sweep-ring spine k1 t1 next) m (length prev))
+			(bind '(left0 up0 places0) ring0)
+			(bind '(left1 up1 places1) ring1)
 			(each (lambda ((d0 y0 kind &ignore))
 					(defq j (!) p (elem-get prev j) q (elem-get next j)
 						;what the edge is drawn with across at its start and its end
@@ -168,14 +177,13 @@
 						(setq ex (- e1 e0) ey (- z0 z1) len (sqrt (+ (* ex ex) (* ey ey)))))
 					(when (> len +double_0)
 						(defq nd (/ ey len) nu (neg (/ ex len))
-							n0 (vec-norm (nums-add (nums-scale (path-out spine f0 1) nd) (nums-scale (second (path-at spine f0 +double_0 +double_0)) nu)))
-							n1 (vec-norm (nums-add (nums-scale (path-out spine f1 1) nd) (nums-scale (second (path-at spine f1 +double_0 +double_0)) nu))))
-						(solid-face s (sweep-at spine k0 t0 d0 y0) (sweep-at spine k0 t0 d1 y1)
-							(sweep-at spine k1 t1 e1 z1) (sweep-at spine k1 t1 e0 z0) n0 n1
-							(callback attrs caller a0 ap kind) (callback attrs caller a0 bp kind)
-							(callback attrs caller a1 bq kind) (callback attrs caller a1 aq kind))))
+							n0 (vec-norm (nums-add (nums-scale left0 nd) (nums-scale up0 nu)))
+							n1 (vec-norm (nums-add (nums-scale left1 nd) (nums-scale up1 nu))))
+						(solid-face s (elem-get places0 j) (elem-get places0 (inc j)) (elem-get places1 (inc j)) (elem-get places1 j) n0 n1
+							(callback attrs caller along0 ap kind) (callback attrs caller along0 bp kind)
+							(callback attrs caller along1 bq kind) (callback attrs caller along1 aq kind))))
 				prev)
-			(setq prev next at (list k1 t1)))
+			(setq prev next at (list k1 t1) along0 along1 ring0 ring1))
 		(list stations) 1 -1)
 	(bind '(k t) at)
 	(unless (second open) (sweep-cap s spine k t prev 1 attrs (path-along spine k t))))

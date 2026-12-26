@@ -60,7 +60,10 @@ under, along, an up its faces are lit by, a bank and how far along it is.
 A solid is built a face at a time, each turned by the normal given, so no
 face is ever turned in by hand.
 
-*	`(solid-make) -> solid`.
+*	`(solid-make [bare]) -> solid`. A vertex is its place, 1, its normal and
+	its attrs, or bare, with no 1, for a shader that has no use for it. Each
+	goes in by one native, `(mesh-put)`, so all that is made of these is as
+	quick as that is.
 
 *	`(solid-face s a b c d n0 n1 attrs_a attrs_b attrs_c attrs_d [out])`,
 	four places, or three with the fourth the third, an outward normal at
@@ -72,6 +75,15 @@ face is ever turned in by hand.
 
 *	`(solid-loft s rings attrs [edge])`, a skin over rings of as many places
 	each, its ends filled, flat faced.
+
+*	`(solid-skin s rings attrs_of front back)`, a loft that is smooth, for what
+	is all curves, a car's body: `(attrs_of normal place)` is what each face
+	of four is drawn with, front and back its two flat ends.
+
+*	`(solid-oval many put along wide low high top bottom [side]) -> ring`, a
+	cross section for either, as square above and below as the powers top and
+	bottom, 2 an ellipse. The rings between a few of them are
+	`(curve-through keys sub)` of `lib/math/curve.inc`.
 
 *	`(solid-hull s put rings attrs [edge])`, a loft of rings of eight, each
 	`(along low_wide high_wide low high cut [side])`, its corners cut: a hull,

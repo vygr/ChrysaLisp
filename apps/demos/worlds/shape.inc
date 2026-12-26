@@ -11,6 +11,7 @@
 
 (import "lib/consts/numbers.inc")
 (import "lib/gpu/shapes.inc")
+(import "lib/mesh/solid.inc")
 (import "lib/math/random.inc")
 (import "./roll.inc")
 
@@ -123,27 +124,18 @@
 
 (defun shape-out (fnc)
 	; (shape-out fnc) -> floats
-	;the vertices of all (fnc) makes
-	(defq out (cap 65536 (doubles)))
+	;the vertices of all (fnc) makes: a corner put into out is one of solid,
+	;a bare one, that the library's shapes go into
+	(defq solid (solid-make :t) out (cap 65536 (solid-verts solid)))
 	(fnc)
 	(nums-convert out (floats)))
 
-(defun shape-turned (cx cz profile skin)
-	; (shape-turned cx cz profile skin)
-	;a shape turned about an upright through cx cz: the places of its
-	;profile, (radius y) each, are gone along with what is seen of it on the
-	;left as it is looked down on, so up the inside, out, and down the outside
-	(defq round (map! (lambda ()
-			(defq a (/ (* +double_2pi (n2d (!))) (n2d +shape_round)))
-			(list (cos a) (sin a))) '() 0 +shape_round))
-	(each (lambda ((r0 y0) (r1 y1))
-			(defq dr (- r1 r0) dy (- y1 y0) k (recip (sqrt (+ (* dr dr) (* dy dy)))) nr (neg (* dy k)) ny (* dr k)
-				put (lambda ((c s) r y) (push out (+ cx (* c r)) y (+ cz (* s r)) (* c nr) ny (* s nr) skin +double_1 +shape_across)))
-			(each (lambda (a b)
-					(put a r0 y0) (put b r0 y0) (put b r1 y1)
-					(put a r0 y0) (put b r1 y1) (put a r1 y1))
-				round (cat (rest round) (list (first round)))))
-		(most profile) (rest profile)))
+(defun shape-turned (x z profile skin)
+	; (shape-turned x z profile skin)
+	;a shape turned about an upright through x z, (solid-turned): its
+	;profile, (radius y) each, goes up the outside of it, so in over its top
+	;and down where it is seen from inside
+	(solid-turned solid +shape_round 1 (doubles x +double_0 z) profile (doubles skin +double_1 +shape_across)))
 
 (defun shape-pit (points)
 	; (shape-pit points)
@@ -187,8 +179,8 @@
 			(shape-quad (list (first p) y (second p) l) (list (first q) y (second q) l) (list (first qo) y (second qo) l) (list (first po) y (second po) l)
 				(const (doubles +double_0 +double_1 +double_0)) (n2d +skin_floor) +shape_used))
 		ring (cat (rest ring) (list (first ring))))
-	(shape-turned cx cz (list (list +roll_hole +shape_deep) (list +roll_hole (n2d (second (first +shape_rim))))) (n2d +skin_pit))
-	(shape-turned cx cz (map (lambda ((r y)) (list (+ +roll_hole (n2d r)) (n2d y))) +shape_rim) (n2d metal)))
+	(shape-turned cx cz (list (list +roll_hole (n2d (second (first +shape_rim)))) (list +roll_hole +shape_deep)) (n2d +skin_pit))
+	(shape-turned cx cz (rmap (lambda ((r y)) (list (+ +roll_hole (n2d r)) (n2d y))) +shape_rim) (n2d metal)))
 
 (defun shape-floor (board)
 	; (shape-floor board) -> floats
@@ -647,7 +639,8 @@
 (defun shape-puck ()
 	; (shape-puck) -> floats
 	;a disc 1 in radius, its foot at 0 and its top at 1, its edge taken off,
-	;what a thing of a level stands on or is
+	;what a thing of a level stands on or is; its edge is lit as a rounder one
+	;than it is, so it is not (shape-turned)'s
 	(shape-out (lambda ()
 		(defq r (const (n2d 0.93)) y (const (n2d 0.75)) k (const (sqrt +double_1/2)) skin (n2d +skin_floor) one +double_1)
 		(each! (lambda ()

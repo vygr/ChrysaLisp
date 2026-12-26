@@ -25,6 +25,10 @@ A curve is two doubles, its xs and zs, the samples in turn round it.
 	twice round, crossing itself lobes times, each wandered by picks from
 	0 to 1, `(iso-picks seed n)`.
 
+*	`(curve-through keys sub) -> (doubles ...)`, an open curve through keys of
+	any many numbers each, sub steps from one to the next: the cross sections
+	of a hull.
+
 *	`(curve-dense controls fine fine_most) -> (xs zs)`, the closed
 	centripetal Catmull-Rom spline through them, no loops or cusps.
 
