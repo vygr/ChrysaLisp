@@ -11,7 +11,7 @@
 ;along; how many a squad may be; and how many lanes a course has, how far apart, metres
 (defq +piece_metres 8.0 +legs_most 6 +act_most 1.5
 	+feel_across 3 +feel_along 7 +feel_places (* +feel_across +feel_along)
-	+squad_most 8
+	+squad_most 12
 	+lanes_many 7 +lane_apart 0.8)
 
 ;the parts of a robot, its body and then those of each leg, and the joints of
@@ -90,7 +90,8 @@
 ;pieces, how long it has got no further, how long since it was put there, how
 ;far off its way it looks, and is it solid to its mates, 1 once it has been clear
 ;of them all; how far to the side of the middle of its course it is, how far to
-;the side it is to go, and how fast it gets on, metres a second. What it is asked for: its pace, 1 as fast as it can along its
+;the side it is to go, and how fast it gets on, metres a second; and how far it tips the way it
+;looks, radians, how fast, and how fast it goes that way. What it is asked for: its pace, 1 as fast as it can along its
 ;course, less that much of its trot's, 0 to hold where it is and face a way,
 ;radians, below 0 to back; and what it carries, that much of its body's weight. Of its squad: is a mate in its way now, how far along the one it
 ;may join is, -1 for none, which it is given to meet, -1 for none, and what it
@@ -99,7 +100,7 @@
 ;that took, and of each +ask how many acts it was asked for it, and how well it
 ;did as asked in them, 1 each at best. And its last act
 (enums +keep 0
-	(group try (enum phase far stuck age astray solid beside lane rate))
+	(group try (enum phase far stuck age astray solid beside lane rate tip tip_by along))
 	(group order (enum pace face load))
 	(group squad (enum crowded join mate) (erange seen +mates_size) (erange taken +lanes_many))
 	(group school (enum metres falls stucks treats exam took) (erange asked +ask_size) (erange obeyed +ask_size))

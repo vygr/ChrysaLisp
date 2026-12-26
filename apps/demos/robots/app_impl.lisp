@@ -15,10 +15,12 @@
 (import "lib/gpu/day.inc")
 (import "lib/gpu/lights.inc")
 (import "lib/gpu/blasts.inc")
+(import "lib/gpu/trails.inc")
 (import "apps/media/jukebox/music.inc")
 (import "lib/consts/scodes.inc")
 (import "./jobs.inc")
 (import "./fight.inc")
+(import "./race.inc")
 
 ;Robots, a demo that is begun: a squad of robots that are to learn to use their
 ;bodies, docs/ai_digest/robots_design.md. What there is of it is
@@ -26,10 +28,12 @@
 ;pieces made by the children of a farm, ./child.lisp, drawn under a day that
 ;goes round, and an eye that goes with one of the robots, along the course, or
 ;is moved by hand; and one of each of the crew, ./crew.inc, on it,
-;./runner.inc, that know how to trot and what they have learnt.
+;./runner.inc, that know how to trot and what they have learnt, and race round
+;it, ./race.inc.
 
 (enums +event +event_size
-	(enum name grade run who told eye day prev music next drones))
+	(enum name grade run who again told eye day prev music next drones)
+	(erange rank +squad_most))
 
 ;the timer is last, what is first in the list is what is read first
 (enums +select 0
@@ -52,7 +56,7 @@
 ;(. shots :draws) has them, those of a blast, those of a drone, a +drone each, those of the crew
 ;a +droid each for each of them, and after them a piece of a course one of its own, never given again
 (enums +mesh 1
-	(enum sky ground pole head_of tile bolt missile glow bar)
+	(enum sky ground pole head_of tile bolt missile glow bar trail)
 	(erange blast +blast_size)
 	(erange drone +drone_size)
 	(enum crew))
@@ -62,7 +66,7 @@
 
 ;the first of the meshes of the pieces; how many times what this task took over
 ;a frame till the next, if the nodes draw it
-(defq +mesh_piece (+ +mesh_crew (* +crew_size +droid_size)) +pace 4 +second (n2d 1000000)
+(defq +mesh_arms (+ +mesh_crew (* +crew_size +droid_size)) +mesh_piece (+ +mesh_arms (* +weapon_size +mount_size)) +pace 4 +second (n2d 1000000)
 	;the frame: how high it is at a distance of 1, a long lens, so what is
 	;near and what is far are much of a size, a board seen from its corner,
 	;with a little perspective; and how near it sees, of how far off what is
@@ -88,9 +92,7 @@
 	+head_tone (doubles (n2d 1.5) (n2d 2.3) (n2d 2.6)) +head_reach +double_5
 	+beacon_tone (doubles +double_1 +double_1/2 (n2d 0.08)) +beacon_reach (n2d 1.8) +beacon_bright (n2d 1.4) +beacon_day +double_1/5
 	;the shaders' names for those of a squad, two each
-	+ray_names `'((ray0 ray_way0 ray_tone0) (ray1 ray_way1 ray_tone1) (ray2 ray_way2 ray_tone2) (ray3 ray_way3 ray_tone3)
-		(ray4 ray_way4 ray_tone4) (ray5 ray_way5 ray_tone5) (ray6 ray_way6 ray_tone6) (ray7 ray_way7 ray_tone7)
-		(ray8 ray_way8 ray_tone8) (ray9 ray_way9 ray_tone9) (ray10 ray_way10 ray_tone10) (ray11 ray_way11 ray_tone11))
+	+ray_names `',(ray-names)
 	;the eye: how far off what it looks at it may be, how much of that a turn
 	;of the wheel is, how far up it may look down from, radians, how much a
 	;drag over all of the view turns it, how high what it looks at is, and how
@@ -110,7 +112,7 @@
 	+noise_files ''("media/sounds/weapons/laser.wav" "media/sounds/weapons/zap.wav" "media/sounds/weapons/laser_low.wav"
 		"media/sounds/engines/launch.wav" "media/sounds/explosions/small_2.wav" "media/sounds/explosions/mid_1.wav")
 	+noise_loud (doubles (n2d 0.16) (n2d 0.13) (n2d 0.24) (n2d 0.2) (n2d 0.12) (n2d 0.4)) +noise_half +double_6 +noise_vary (n2d 0.12)
-	+weapon_noise (nums +noise_laser +noise_laser +noise_low +noise_launch +noise_zap)
+	+weapon_noise (nums +noise_laser +noise_laser +noise_launch +noise_low +noise_low +noise_launch +noise_zap)
 	;how big a drone is to a blast of lib/gpu/blasts.inc's, whose own is of a
 	;thing five metres long; how big
 	;the fire on one is and how long it lasts; and how big a missile's burst is
@@ -130,6 +132,9 @@
 	+tour_speed +double_3 +tour_ease +double_2 +follow_ease +double_4
 	;how hard a shove is, newton seconds a kilogram, and how much of that is up
 	+shove (n2d 0.87) +shove_up +double_1/5
+	;how often round the course a race is, and how often the board of it is looked
+	;at, us
+	+race_laps 3 +board_rate 250000 +board_wide 6
 	;how much slower the day goes round than (day-state)'s
 	+day_slow +double_2
 	;how long a child may be over a piece, to start with, in us
@@ -159,7 +164,7 @@
 	things (list) tiles (list) lamps (list)
 	;that being made: its number, so a piece of one that has been left is
 	;known, its pieces, their corners as they come, and how many are to come
-	jobs :nil coming_num 0 coming (list) coming_verts (list) coming_left 0
+	jobs :nil coming_num 0 coming (list) coming_verts (list) coming_left 0 arms_asked (list)
 	;the play, on or held, for how long it has gone, and when it was moved on
 	running :t clock +double_0 frame_last (pii-time)
 	;the eye: who moves it, what it looks at, how it is turned round that and
@@ -170,10 +175,12 @@
 	;the robots on the course, which of them the eye goes with, and which side
 	;it was shoved from last
 	squad :nil who +crew_worker shove_way +double_1
+	;their race, when its board was last looked at, and who is at each place of it
+	race :nil board_at 0 board_order (list)
 	;the drones about them, and how many there are to be
 	drones :nil drones_many 4
 	;their fight, what is blown up in it, and its noises
-	fight :nil blasts (Blasts +blast_scale +mesh_blast) noises (list)
+	fight :nil blasts (Blasts +blast_scale +mesh_blast) trails (Trails +mesh_trail) noises (list)
 	;the buzz of their fans, and the voice of each
 	+buzz_file "media/sounds/engines/drone_fans.wav" +buzz_shape ''(0.15 0.0 1.0 0.3) +buzz_least (n2d 0.002) buzz_sound :nil buzz_voices (list)
 	;the keys held, and where the pointer was, as it drags
@@ -193,7 +200,7 @@
 		(. (ui-spinner *grade* (:value 0 :minimum 0 :maximum (dec +grades))) :connect +event_grade)
 		(. (ui-spinner *drones* (:value 0 :minimum 0 :maximum +drones_most)) :connect +event_drones)
 		(ui-tool-bar *run* (:paper :paper_toolbar2)
-			(ui-buttons (+sym_run_hold +sym_next) +event_run))
+			(ui-buttons (+sym_run_hold +sym_next +sym_reset) +event_run))
 		(. (ui-radio-bar *told* (+sym_play +sym_pause +sym_down)) :connect +event_told)
 		(. (ui-radio-bar *eye* (+sym_find +sym_full_auto +sym_manual)) :connect +event_eye)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
@@ -201,12 +208,16 @@
 		(ui-label *status* (:text "..." :font :font_body)))
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+	;the board of the race, the first of them first, each a button to follow it, in
+	;rows of so many that the most any says goes in one at the smallest size
+	(ui-grid *board* (:grid_width +board_wide :grid_height (/ (+ (length +squad_first) +board_wide -1) +board_wide) :font :font_small :ink +argb_black)
+		(times (length +squad_first) (. (ui-button __ (:text "")) :connect (+ +event_rank (!)))))
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
 		(ui-element *canvas* (make-canvas +small))))
 
 (def *grade* :tip_text "grade")
 (def *drones* :tip_text "drones")
-(ui-tool-tips *run* '("pause, Esc" "next robot"))
+(ui-tool-tips *run* '("pause, Esc" "next robot" "new race"))
 (ui-tool-tips *told* '("walk" "stand" "limp"))
 (ui-tool-tips *eye* '("follow" "tour" "by hand"))
 (ui-tool-tips *music* '("prev" "play" "next"))
@@ -215,19 +226,28 @@
 	; (course-ask)
 	;the course of the name and the grade asked of the farm, a piece a job,
 	;the first of them the first to go, any of another left. That on show
-	;stays till all of it have come, (course-lay)
+	;stays till all of it have come, (course-lay). Before them, whatever arms are
+	;not made yet
 	(setq coming_num (inc coming_num) coming (course-plan name grade) coming_left (length coming)
-		coming_verts (map (const (lambda (&ignore) :nil)) coming))
+		coming_verts (map (const (lambda (&ignore) :nil)) coming)
+		arms_asked (arms-wanted +squad_first))
 	(.-> jobs :clear (:add (reverse (map (lambda (&)
-			(cat (setf-> (str-alloc +lay_size) (+lay_num coming_num) (+lay_grade grade) (+lay_index (!))) name)) coming)))))
+			(cat (setf-> (str-alloc +lay_size) (+farm_ask_work +work_course) (+lay_num coming_num) (+lay_grade grade) (+lay_index (!))) name)) coming)))
+		(:add (map (lambda ((kind weapons))
+			(cat (setf-> (str-alloc +arm_ask_size) (+farm_ask_work +work_arms) (+arm_ask_index (!)) (+arm_ask_kind kind)) (apply (const cat) (cat '("") (map (const char) (ifn weapons '())))))) arms_asked))))
 
-(defun piece-come (msg)
-	; (piece-come msg)
-	;a piece made, its corners kept till all have come
-	(when (= (getf msg +laid_num) coming_num)
-		(unless (elem-get coming_verts (defq index (getf msg +laid_index)))
-			(setq coming_left (dec coming_left))
-			(elem-set coming_verts index (push (floats) (slice msg +laid_verts -1))))))
+(defun work-come (msg)
+	; (work-come msg)
+	;the farm's: arms for whoever has them, or a piece made, its corners kept till
+	;all have come
+	(cond
+		((= (getf msg +farm_told_work) +work_arms)
+			(bind '(kind weapons) (elem-get arms_asked (getf msg +arm_told_index)))
+			(arms-had kind weapons (push (doubles) (slice msg +arm_told_ways -1))))
+		((= (getf msg +laid_num) coming_num)
+			(unless (elem-get coming_verts (defq index (getf msg +laid_index)))
+				(setq coming_left (dec coming_left))
+				(elem-set coming_verts index (push (floats) (slice msg +laid_verts -1)))))))
 
 (defun eye-place (far)
 	; (eye-place far) -> doubles
@@ -249,17 +269,59 @@
 				posts)))
 		tiles (map (lambda ((x z)) (list +mesh_tile (mat4x4-translate x +double_0 z) (lamps-vals lamps (doubles x (neg +ground_down) z)))) (course-around course))))
 
+(defun race-tell ()
+	; (race-tell)
+	;the squad told what the buttons say, but to stand while it is at the grid
+	(defq told (. *told* :get_selected))
+	(. squad :tell (if (and (= told +told_walk) (= (get :stage race) +heat_ready)) +told_stand told)))
+
+(defun race-again ()
+	; (race-again)
+	;another race, from the grid, now
+	(when race
+		(. race :again)
+		(race-tell)))
+
+(defun board-show ()
+	; (board-show)
+	;who is where in the race, how far round, and what their last time round was,
+	;or the whole of it once they are home; the best of each is its tip
+	(setq board_order (. race :order))
+	(each (lambda (which button)
+			(defq runner (elem-get (get :runners squad) which) took (. race :time_of which)
+				text (cat (if (= which who) ">" "") (str (inc (!))) " " (first (elem-get +crew_frames (get :kind runner))) " "
+					(cond
+						(took (time-text took))
+						(:t (cat (str (min +race_laps (inc (get :laps runner)))) "/" (str +race_laps)
+							(if (> (get :laps runner) 0) (cat " " (time-text (get :lap_last runner))) ""))))))
+			(unless (eql text (get :text button))
+				(def button :paper (look-argb (get :kind runner)) :tip_text (if (> (get :laps runner) 0) (cat "best " (time-text (get :lap_best runner))) "follow"))
+				(. button :set_text text)
+				(.-> button :layout :dirty_all)))
+		board_order (. *board* :children)))
+
+(defun race-text ()
+	; (race-text) -> str
+	;how the race goes, in a few words
+	(defq ahead (first (. race :order)))
+	(cat "race " (str (get :number race)) ", " (case (get :stage race)
+		(+heat_ready "ready, ")
+		(+heat_over (cat "the " (first (elem-get +crew_frames (get :kind (elem-get (get :runners squad) ahead)))) " won, "))
+		(:t (cat "lap " (str (min +race_laps (inc (get :laps (elem-get (get :runners squad) ahead))))) " of " (str +race_laps) ", ")))))
+
 (defun course-lay ()
 	; (course-lay)
 	;the course that was asked for on show once all of it is here, the last
 	;one's meshes let go of, and the eye brought to its start. To be called
 	;between frames
-	(when (and (nempty? coming) (= coming_left 0))
+	(when (and (nempty? coming) (= coming_left 0) (empty? (arms-wanted +squad_first)))
 		(each! (lambda () (. render :unmesh (+ course_mesh (!)))) '() 0 (length course))
 		(setq course coming course_mesh mesh_next mesh_next (+ mesh_next (length coming)) tour_at +double_0 tour_way +double_1
-			eye_look (eye-place +double_0) squad (. (Squad course (map! (const !) '() 0 +crew_size)) :tell (. *told* :get_selected))
+			eye_look (eye-place +double_0) squad (Squad course +squad_first) race (Race squad +race_laps)
 			drones (Drones course (rnd-name-seed name)) fight (. (Fight squad drones) :many drones_many +double_0))
+		(race-tell)
 		(. blasts :clear)
+		(. trails :clear)
 		(each (# (. render :mesh (+ course_mesh (!)) %0 (first +box_files))) coming_verts)
 		(course-light)
 		(setq coming (list) coming_verts (list))))
@@ -305,7 +367,7 @@
 (defun follow (which)
 	; (follow which)
 	;the eye with another of them
-	(setq who (% which +crew_size))
+	(setq who (% which (length (get :runners squad))))
 	(eye-set +eye_robot))
 
 (defun robot-shove ()
@@ -313,7 +375,7 @@
 	;the robot that is followed shoved over, from the one side and then the
 	;other, as hard as it is heavy
 	(when squad
-		(defq runner (followed) hard (* +shove (crew-weight who)))
+		(defq runner (followed) hard (* +shove (crew-weight (get :kind runner))))
 		(setq shove_way (neg shove_way))
 		(. runner :shove (nums-add (nums-scale (first (quat-axes (. (get :world runner) :turn 0))) (* shove_way hard))
 			(doubles +double_0 (* hard +shove_up) +double_0)))))
@@ -416,16 +478,17 @@
 			(squad-lights rigs eye (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))) lit_in)
 		parts (apply (const cat) (map (lambda (runner rig)
 			(defq kind (get :kind runner) by_robot (cat (look-vals kind) (lamps-vals lamps (. runner :place)) lit_in))
-			(map (lambda ((shape them)) (list (+ +mesh_crew (* kind +droid_size) shape) them by_robot)) (droid-instances (list rig)))) runners rigs))
+			(map (lambda ((shape them)) (list (if (< shape +droid_size) (+ +mesh_crew (* kind +droid_size) shape) (+ +mesh_arms (- shape +droid_size))) them by_robot)) (droid-instances (list rig)))) runners rigs))
 		parts (cat parts (map (lambda ((shape them)) (list (+ +mesh_drone shape) them (cat (drone-vals (get :side drones)) (lamps-vals lamps eye_look) lit_in))) (. drones :instances)))
 		drawn (lambda (them) (map (lambda ((mesh model lit)) (list mesh (cat (list (list 'model model)) view_in) (cat lit lit_in) maps +box_files)) them)))
-	;the charge of the gun of the one that is followed, bolts from the left and
-	;missiles from the right
-	(defq gunner (get :gunner (followed)) level (get :level (get :charge gunner)) missile (= (get :weapon gunner) +weapon_missiles) wide_1 (/ (* +double_2 +spread_y) (n2d (second size))))
-	(bind '(bolts glows) (. (get :shots fight) :draws +mesh_bolt view eye))
+	;the charge of the guns of the one that is followed, the least of its bolts' from
+	;the left and of its missiles' from the right
+	(defq gunners (get :gunners (followed)) left_of (lambda (them) (if (nempty? them) (reduce min (map (# (get :level (get :charge %0))) them))))
+		missile? (# (gun-homes? (get :weapon %0))) wide_1 (/ (* +double_2 +spread_y) (n2d (second size))))
+	(bind '(bolts going coming) (. (get :shots fight) :draws +mesh_bolt view eye))
 	(sub-frames-frame render
 		(cat (map (lambda ((mesh them by_robot)) (list (list mesh them) view_in by_robot maps +droid_files)) parts) (drawn things) (drawn tiles) bolts
-			(charge-bars (list (if missile :nil level) (if missile level)) +mesh_bar +bar_files view eye right up forward wide_1 spread_x +spread_y (* eye_off +bar_at))
+			(charge-bars (list (left_of (filter (# (not (missile? %0))) gunners)) (left_of (filter missile? gunners))) +mesh_bar +bar_files view eye right up forward wide_1 spread_x +spread_y (* eye_off +bar_at))
 			(drawn (list (list +mesh_ground (const (mat4x4-unity)) (lamps-vals '() eye_look))))
 			(list (list +mesh_sky '()
 				(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y))
@@ -433,7 +496,7 @@
 					(list 'time clock) (list 'starry +double_1))
 				'() +sky_files))
 			;what is seen through, after all that is not
-			(. blasts :draws clock view eye right up wide_1 sun daylight above) glows)
+			(. blasts :draws clock view eye right up wide_1 sun daylight above) going (. trails :draws clock view eye right up wide_1) coming)
 		(list (list "sun" +sun_texels +sun_texels :t
 			(cat (map (lambda ((mesh them &ignore)) (list (list mesh them) (list (list 'sun_lens sun_lens)) '() '() +droid_cast_files)) parts)
 				(map (lambda ((mesh model &ignore)) (list mesh (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +cast_files)) things))))
@@ -456,8 +519,9 @@
 
 (defun making ()
 	; (making) -> (what left)
-	;what the first frame waits for, (hold-on?): all of the first course
-	(list (cat "the course, " name) (if (empty? course) (max 1 coming_left) 0)))
+	;what the first frame waits for, (hold-on?): the arms, and all of the first course
+	(defq arms (length (arms-wanted +squad_first)))
+	(list (if (> arms 0) "their arms" (cat "the course, " name)) (cond ((/= arms 0) arms) ((empty? course) (max 1 coming_left)) (0))))
 
 (defun drones-buzz ()
 	; (drones-buzz)
@@ -487,7 +551,7 @@
 				(+deed_fires (noise-heard (elem-get +weapon_noise of) at))
 				(+deed_strikes
 					(. blasts :spark at clock (nums-scale way +double_-1))
-					(when (= of +weapon_missiles)
+					(when (gun-homes? of)
 						(. blasts :blow +shard_tone at clock +missile_big)
 						(noise-heard +noise_burst at)))
 				(+deed_downed
@@ -505,6 +569,7 @@
 			(if (. runner :gone?) (setq hurt +double_0))
 			(if (> hurt +hurt_smokes) (. blasts :fume at +hurt_puff clock dt hurt))
 			(and (> hurt +hurt_burns) (not (. blasts :burning? runner)) (. blasts :burn at +hurt_burn +burn_long clock runner))) runners)
+	(. (get :shots fight) :trails trails clock dt)
 	(. blasts :step clock dt
 		(# (cond
 			((find %0 runners) (unless (. %0 :gone?) (list (nums-add (. %0 :place) +hurt_at) (> (. %0 :hurt) +hurt_burns))))
@@ -524,11 +589,15 @@
 			(when running
 				(setq clock (+ clock dt))
 				(. squad :step dt)
+				(if (. race :step dt) (race-tell))
 				(. drones :step dt (get :far (followed)) (map (# (. %0 :place)) (get :runners squad)))
 				(. fight :step dt who)
 				(fight-show dt))
 			(eye-move dt)
 			(and running drones (drones-buzz))
+			(when (and race (> (- start board_at) +board_rate))
+				(setq board_at start)
+				(board-show))
 			(draw-frame))
 		(setq frame_last start given start frame_took (- (pii-time) start))))
 
@@ -547,8 +616,8 @@
 (defun status-text (rate)
 	; (status-text rate) -> str
 	;what is on show, what the farm has yet to make, and how it is drawn
-	(cat (str (length course)) " pieces, "
-		(if squad (cat "the " (first (elem-get +crew_frames who)) ", " (str (n2i (* (- +double_1 (. (followed) :hurt)) (const (n2d 100))))) "% whole, " (str (get :falls (followed))) " falls, " (str (get :helped (followed))) " helped, ") "")
+	(cat (str (length course)) " pieces, " (if race (race-text) "")
+		(if squad (cat "the " (first (elem-get +crew_frames (get :kind (followed)))) ", " (str (n2i (* (- +double_1 (. (followed) :hurt)) (const (n2d 100))))) "% whole, " (str (get :falls (followed))) " falls, " (str (get :helped (followed))) " helped, ") "")
 		(if (> (defq out (. jobs :out)) 0) (cat (str out) " being made, ") "")
 		(str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
 		(if (defq song (. music :title)) (cat ", " song) "")))
@@ -568,14 +637,15 @@
 	;drones', kept for those that are to come
 	(times +crew_size
 		(defq kind (!))
-		(hold-say (cat "the " (first (elem-get +crew_frames kind)) " and its gun"))
-		(crew-battery kind)
+		(hold-say (cat "the " (first (elem-get +crew_frames kind))))
 		(each (# (. render :mesh (+ +mesh_crew (* kind +droid_size) (!)) %0 (first +droid_files))) (look-meshes kind)))
+	(hold-say "their arms")
+	(each (# (. render :mesh (+ +mesh_arms (!)) %0 (first +droid_files))) (arm-meshes))
 	(hold-say "the drones")
-	(drone-battery)
 	(each (# (. render :mesh (+ +mesh_drone (!)) %0 (first +droid_files))) (drone-meshes))
 	(.-> render (:mesh +mesh_bolt (bolt-verts 6) (first +bolt_files)) (:mesh +mesh_missile (missile-verts) (first +bolt_files)) (:mesh +mesh_glow (glow-verts) (first +glow_files)) (:mesh +mesh_bar (bolt-verts) (first +bar_files)))
 	(. blasts :meshes render)
+	(. trails :meshes render)
 	(each (# (. render :mesh %0 (boxes-mesh %1) (first +box_files))) (list +mesh_pole +mesh_head_of) (post-boxes))
 	;a square of the ground, the top of a box and no more, its third face
 	(defq side (const (* 6 +corner_size)))
@@ -611,7 +681,7 @@
 				(if (frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
-			((= idx +select_reply) (if (. jobs :answered msg) (piece-come msg)))
+			((= idx +select_reply) (if (. jobs :answered msg) (work-come msg)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
 				;a finger's as the mouse's, two of them the zoom
@@ -634,7 +704,9 @@
 						(if fight (. fight :many drones_many (get :far (followed)))))
 					((= id +event_run) (setq running (not running)) (run-show))
 					((= id +event_who) (follow (inc who)))
-					((= id +event_told) (if squad (. squad :tell (. *told* :get_selected))))
+					((= id +event_again) (race-again))
+					((<= +event_rank id (+ +event_rank +squad_most -1)) (if (nempty? board_order) (follow (elem-get board_order (- id +event_rank)))))
+					((= id +event_told) (if squad (race-tell)))
 					((= id +event_eye) (setq eye_by (. *eye* :get_selected)))
 					((= id +event_day) (. day :drag))
 					((= id +event_prev) (. music :move -1))
@@ -645,7 +717,7 @@
 					((= type +ev_type_key_down)
 						(defq key (getf msg +ev_msg_key_scode))
 						(if (= key +sc_space) (robot-shove))
-						(if (<= +sc_1 key (+ +sc_1 +crew_size -1)) (follow (- key +sc_1)))
+						(cond ((<= +sc_1 key +sc_9) (follow (- key +sc_1))) ((= key +sc_0) (follow 9)))
 						(unless (find key held) (push held key))
 						(. *window* :event msg))
 					((= type +ev_type_key_up)

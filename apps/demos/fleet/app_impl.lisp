@@ -1005,12 +1005,12 @@
 	(. (. (Hull-wreck render +hull_files (ids-new) +mesh_hull) :shots +bolt_reach) :build tree
 		(elem-get design +design_pull) (elem-get design +design_held)))
 
-(defun feet-find (kind tree)
-	; (feet-find kind tree) -> (turret_feet mouth_feet)
+(defun feet-find (kind tree &optional on_part)
+	; (feet-find kind tree [on_part]) -> (turret_feet mouth_feet)
 	;the parts of a design its turrets stand on and those its engines'
-	;plasma is of, (hull-feet)
-	(list (hull-feet tree (battery-ats (elem-get (elem-get *hosts* kind) +host_guns)))
-		(hull-feet tree (map (# (frame-in (first %0) *vessel_own*)) ((elem-get (elem-get *designs* kind) +design_mouths))))))
+	;plasma is of, (hull-feet), (on_part) as it goes
+	(list (hull-feet tree (battery-ats (elem-get (elem-get *hosts* kind) +host_guns)) on_part)
+		(hull-feet tree (map (# (frame-in (first %0) *vessel_own*)) ((elem-get (elem-get *designs* kind) +design_mouths))) on_part)))
 
 (defun mould-look (tree)
 	; (mould-look tree) -> ((mesh insts) ...)
@@ -1049,8 +1049,8 @@
 	;stands on what of it, (feet-find), kept, (kept-made)
 	(kept-made (cat "tree " (first (elem-get *hosts* kind)) " " (str kind)) (cat "the " (first (elem-get *hosts* kind))) '("apps/demos/fleet/ships.inc" "apps/demos/fleet/hull_wreck.inc")
 		(lambda ()
-			(defq tree (vessel-tree ((elem-get (elem-get *designs* kind) +design_sections) kind)))
-			(cat (list tree) (feet-find kind tree)))))
+			(defq said (cat "the " (first (elem-get *hosts* kind))) tree (vessel-tree ((elem-get (elem-get *designs* kind) +design_sections) kind) (# (hold-say said))))
+			(cat (list tree) (feet-find kind tree (# (hold-say said)))))))
 
 (defun moulds-new ()
 	; (moulds-new)
@@ -3570,13 +3570,16 @@
 			(if (station?) (const (neg (+ +core_top +berth_tall (* +corvette_long +double_1/2)))) +double_0)) eye)) (const (doubles +double_0 +double_1 +double_0)))
 		spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
 	(ships-berth)
-	(when render (ring-new) (wrecks-new))
+	(hold-events)
+	(when render (ring-new) (hold-events) (wrecks-new) (hold-events))
 	(unless armed_guns (guns-new))
+	(hold-events)
 	;each ship's name, of the battle's name
 	(defq named (- (length fleet_ships) (fleet-lifts fleet)))
 	(setq name_vals (map (const name-vals) (cat (split (cache-made "fleet" (cat "names " (str named) " " new_name)
 			(cat (cache-imports "apps/demos/fleet/names.inc") (list +name_words))
 			(# (join (ship-names (rnd-name-seed (cat new_name " ships")) named) " ")) +cache_most) " ") (map! (const (lambda () "")) '() named (length fleet_ships))) fleet_ships))
+	(hold-events)
 	(guns-step +double_0 seconds_now)
 	(shoves-new)
 	(fighters-new)

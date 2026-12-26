@@ -52,16 +52,18 @@
 	;turrets', whose own come after them, *turret_meshes*
 	(cat (list (block-leaf-mesh)) (map (const second) (fit-meshes))))
 
-(defun hull-feet (tree ats)
-	; (hull-feet tree ats) -> ((d p) ...)
+(defun hull-feet (tree ats &optional on_part)
+	; (hull-feet tree ats [on_part]) -> ((d p) ...)
 	;the part of a vessel nearest each of some places, its section and
-	;which wall or bay of that: what stands there stands on it
+	;which wall or bay of that: what stands there stands on it. (on_part) as it
+	;goes, the other tasks given a turn by default
+	(setd on_part (const task-slice))
 	(defq best (map (lambda (&ignore) (list :nil :nil)) ats) least (map (const (lambda (&ignore) (n2d 1000000))) ats))
 	(each (lambda (mass)
 			(enum-bind +wreck_mass mass secs lohi)
 			(defq d (!))
 			(times (/ (length secs) +sec_size)
-				(task-slice)
+				(on_part)
 				(defq p (!) o (* p +lohi_size))
 				(when (/= (elem-get secs (+ (* p +sec_size) +sec_leaves)) 0)
 					(defq lo (slice lohi o (+ o +lohi_hi_first)) hi (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size)))

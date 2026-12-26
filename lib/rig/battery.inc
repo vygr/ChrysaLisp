@@ -77,6 +77,7 @@
 	;most, and its corners, (battery-clear)
 	(defq out (list) tri (* stride 3))
 	(times (/ (length verts) tri)
+		(if (= (logand (!) 31) 0) (task-slice))
 		(defq o (* (!) tri) p0 (slice verts o (+ o 3)) o (+ o stride) p1 (slice verts o (+ o 3))
 			o (+ o stride) p2 (slice verts o (+ o 3)) mid (nums-scale (nums-add (nums-add p0 p1) p2) (const (/ +double_1 +double_3))))
 		(push out (list mid (max (vec-dist mid p0) (vec-dist mid p1) (vec-dist mid p2)) p0 p1 p2)))
@@ -90,7 +91,8 @@
 	;meets it so far out from the axle, its line of fire clear: of each
 	;triangle near it, not all below the least its guns lift, the highest
 	;it could lift them first, and none that could not lift them more than
-	;they are each way round it is across, cut
+	;they are each way round it is across, the other tasks of the node given a
+	;turn between them, (task-slice), cut
 	;by the planes along each gun, its line and either side of it by its
 	;radius, the most of the lift that takes the gun over each end of the
 	;cut, where along the gun it is, and of each corner between those
@@ -116,11 +118,13 @@
 				(atan2 top (max (- (min tip (+ d size)) ahead) near_least))))
 		near (list))
 	(each (lambda ((mid size &rest corners))
+			(if (= (logand (!) 31) 0) (task-slice))
 			(and (< (defq d (vec-dist mid at)) (+ far size))
 				(> (+ (defq v (nums-dot (nums-sub mid at) up)) size) (- high radius (* (+ d size) below)))
 				(push near (cat (list (could d v size)) corners))))
 		host)
 	(each (lambda ((top p0 p1 p2))
+			(task-slice)
 			(defq ps (map (# (quat-vec3-rot turn (nums-sub %0 at))) (list p0 p1 p2))
 				yaws (map (lambda ((x y z)) (atan2 (neg x) (neg z))) ps)
 				rounds (map (lambda ((x y z)) (sqrt (+ (* x x) (* z z)))) ps)
@@ -173,7 +177,7 @@
 	; (battery-between ways) -> doubles
 	;of the least its guns lift each way round, (battery-clear), the most
 	;of each way and the next, for a yaw between them, (battery-least)
-	(map (# (max %0 (elem-get ways (% (inc (!)) +yaw_ways)))) ways))
+	(apply (const doubles) (map (# (max %0 (elem-get ways (% (inc (!)) +yaw_ways)))) ways)))
 
 (defun battery-least (ways yaw)
 	; (battery-least ways yaw) -> double

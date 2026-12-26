@@ -4,7 +4,8 @@
 ; for its course, as fast as it is asked, and what its act adds to that, how far on and how high
 ; each foot is, how long and how quick a stride is, and how hard it turns.
 ; An act of nothing is the trot and no more. One on wheels does not step: they
-; turn as its stride would have gone
+; turn as its stride would have gone. One on two wheels would fall, so those go to be
+; under it, and to go on faster it tips that way first
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/physics/jointed_rows.inc")
@@ -35,7 +36,11 @@
 	;how hard it turns for how far astray it is, and how much of its stride, its
 	;turn and its tempo an act may add; and how much of what it may do with its
 	;feet it has to stand with, that has all of it at its fastest
-	turn_hard 1.6 stride_more 0.7 turn_more 0.7 tempo_more 0.35 feet_least 0.25)
+	turn_hard 1.6 stride_more 0.7 turn_more 0.7 tempo_more 0.35 feet_least 0.25
+	;one on two wheels: how hard it goes after where it tips, metres a second a
+	;second for a radian, and for how fast it does; how far it tips to go so much
+	;faster, and at most; and how long till it is asked again
+	poise_tip 140.0 poise_by 14.0 poise_lean 0.1 poise_most 0.22 poise_dt 0.0333)
 
 (defun aim-put :int (:int i :float a b most stiff damp)
 	(elem-set aims (+ i +aim_row_a) a)
@@ -56,7 +61,12 @@
 		phase (fract (+ (elem-get minds (+ m +keep_phase)) (* dt (elem-get plans (+ p +plan_strides)) (+ 1.0 (* tempo_more (act-of (+ t +act_tempo)))))))
 		upper (elem-get plans (+ p +plan_upper)) lower (elem-get plans (+ p +plan_lower)) leg_far (elem-get plans (+ p +plan_leg_far)) leg_near (elem-get plans (+ p +plan_leg_near))
 		most (elem-get plans (+ p +plan_leg_most)) stiff (elem-get plans (+ p +plan_leg_stiff)) damp (elem-get plans (+ p +plan_leg_damp)) roll (elem-get plans (+ p +plan_roll))
-		legs (int (elem-get plans (+ p +plan_legs))))
+		legs (int (elem-get plans (+ p +plan_legs))) quick (elem-get plans (+ p +plan_quick)) poise 0.0)
+	(when (and (= legs 2) (> roll 0.0))
+		;its wheels on by what is left of its stride, once it is as fast as that
+		(defq tip (elem-get minds (+ m +keep_tip)) tip_by (elem-get minds (+ m +keep_tip_by)) along (elem-get minds (+ m +keep_along)) round_of (/ quick roll)
+			lean (clamp (* poise_lean (- (* quick stride) along)) (- poise_most) poise_most) axle (- along (* tip_by (- (elem-get plans (+ p +plan_up)) round_of))))
+		(setq poise (- (/ (+ axle (* poise_dt (+ (* poise_tip (- tip lean)) (* poise_by tip_by)))) round_of) tip_by (* roll stride))))
 	(elem-set minds (+ m +keep_phase) phase)
 	(for (leg 0 +legs_most)
 		(if (>= leg legs) (break))
@@ -70,7 +80,7 @@
 		(defq down (max leg_near (- (elem-get plans (+ p +plan_stand_high)) up)) far (clamp (sqrt (+ (* on on) (* down down))) leg_near leg_far)
 			knee (acos (clamp (/ (- (* far far) (+ (* upper upper) (* lower lower))) (* 2.0 upper lower)) -1.0 1.0))
 			hip (- (atan2 (- on) down) (atan2 (* lower (sin knee)) (+ upper (* lower (cos knee))))) at (+ first (* leg +leg_joint_size +aim_row_size)) i 0)
-		(setq i (aim-put (+ at (* +leg_joint_ankle +aim_row_size)) (if (> roll 0.0) (* roll side_stride) (- (+ hip knee))) 0.0
+		(setq i (aim-put (+ at (* +leg_joint_ankle +aim_row_size)) (if (> roll 0.0) (+ poise (* roll side_stride)) (- (+ hip knee))) 0.0
 			(elem-get plans (+ p +plan_foot_most)) (elem-get plans (+ p +plan_foot_stiff)) (elem-get plans (+ p +plan_foot_damp))))
 		(setq i (aim-put (+ at (* +leg_joint_hip +aim_row_size)) hip 0.0 most stiff damp))
 		(setq i (aim-put (+ at (* +leg_joint_knee +aim_row_size)) knee 0.0 most stiff damp))))

@@ -59,10 +59,16 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 * **Pits and hills.** The ground is not only even.
 
 * **A squad is a crew.** Not so many of one robot, but a kind each, of their own
-  plans: the worker, the stilts, the crab, the bruiser, the roller and the
-  tracker. They learn together, in mixed squads, each kind a network of its own.
-  Made, `apps/demos/robots/crew.inc`. Armour's tanks and its little mech may
-  join them; a two legged one needs hips that go sideways first.
+  plans, a dozen: light, the worker, the stilts, the scout and the balancer;
+  medium, the crab, the roller, the buggy and the half track; heavy, the bruiser,
+  the tracker, the launcher and the brawler. None has fewer than two legs or
+  wheels, or more than six. They learn together, in mixed squads, each kind a
+  network of its own. Made, `apps/demos/robots/crew.inc`. A hovercraft may join
+  them.
+
+* **A robot is a body and what is fitted to it.** Any weapon goes in any place of
+  a body that is as heavy as it is, or heavier. Made, `arms.inc`. A part of the game
+  is to be where a player builds a squad, mixing and matching.
 
 * **They sense each other as a flock does**, where their mates are and how they
   go, and learn what to make of it.
@@ -174,43 +180,24 @@ Build, train, look at the ground, pick a team and supplies, help from above.
   thing alone forgets others. A report card of the same trials before and
   after says what was gained and lost, and the old network is kept.
 
-### Three Minds In One Robot
+### Two Minds In One Robot, And A Rule
 
-Each a network of its own, trained in this order, those under it held as they
-are, so to learn to shoot spoils no one's walk:
+Each mind a network of its own, trained in this order, those under it held as they
+are:
 
 * **The legs** go where they are asked, as fast as they are asked, over anything,
   or hold and face a way, with a load on their back and a kick from it. This is
   what the school teaches now.
 
-* **The gunner** turns and tilts the weapon, chooses which and when to fire. It
-  senses the nearest targets, their way, how far and how they go, is the shot
-  clear, its mates in the way of it, where its weapon points, heat, what is left
-  and how long to load, and how its own body moves.
+* **The guns** are no network's: a fixed rule aims and fires each, `(Gunner)` of
+  `arms.inc`.
 
 * **The captain** says which place to go for: attack, guard, escort, fetch,
-  recharge. It hears what the gunner wants, a clear shot from over there, sets it
-  against the course, its mates and its energy, and asks the legs.
+  recharge. It weighs the course, its mates and its energy, and asks the legs.
 
 They meet by asking and by telling, and none moves another's motors. A network
 is given a new sense by `(nn-more-ins)`, taking no notice of it till it learns to,
 so nothing that was learnt is lost when a thing is added.
-
-The gunner's lessons, each from where the last left off:
-
-* A range: its body still, targets that stand, then that move, then behind cover.
-
-* The same, its body walking.
-
-* The gym: targets along the courses, shot as they come in range, with mates
-  about that are not to be.
-
-* Targets that shoot back.
-
-A hit earns, a shot wasted costs and a mate hit costs more. Weapons are by kind,
-missiles for the bruiser, bolts for the one on stilts, and several gunners learn
-each weapon and have a shoot-off, the best few of them going to the squads, so two
-with the one weapon need not be alike.
 
 ### Watched From Telemetry
 

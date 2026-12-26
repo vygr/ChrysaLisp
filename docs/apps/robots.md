@@ -4,9 +4,9 @@
 bin of parts, that learn to use the bodies they are given, race over courses
 made from a seed, and capture a core in teams:
 [robots_design.md](../ai_digest/robots_design.md). What there is now is its
-framework: the courses, the farm that makes them, and the eye, and a squad of six
-robots of joints and motors, no two of a kind, that go along them together. They
-have had an hour of school, and are to have a night of it.
+framework: the courses, the farm that makes them, and the eye, and a squad of a dozen
+robots of joints and motors, no two of a kind, that go along them together. Half of
+them have had an evening of school, and all are to have a night of it.
 
 ## The Window
 
@@ -18,7 +18,9 @@ have had an hour of school, and are to have a night of it.
 | a right click on one of the squad | that one is followed |
 | a left click on one of the squad, or a tap | it is mended, whole again, even as it burns |
 | a left click on a drone, or a tap | it is shot down |
-| `1` to `6`, or the second button | which of them is followed, or the next |
+| `1` to `9` and `0`, or the second button | which of them is followed, or the next |
+| the third button | another race, now |
+| a name on the board | that one is followed |
 | the three buttons of the robots | walk, stand, or go limp, their motors let go of |
 | the space bar | shoves the one that is followed, from one side and then the other |
 | the three buttons of the eye | it follows a robot, tours the course by itself, or a hand moves it |
@@ -96,7 +98,8 @@ high the ground is about it, `robot_sense.shader`, and where its mates are. A
 network makes an act of that, fifteen numbers. Its motors trot, two legs across from each other at a time, and
 the act is added to the trot: how far on and how high each foot is, how long and
 how quick a stride, and how hard it turns, `robot_drive.shader`. One on
-wheels rolls, and its legs carry it. The network is a file for each kind in
+wheels rolls, and its legs carry it. One on two wheels would fall, so those go to be
+under it, and to go on faster it leans that way first. The network is a file for each kind in
 `apps/demos/robots/nets/`, when there is one; with none the act is nothing, and a
 trot does for the flats and the corners. At steps, gaps and pits it falls or gets no further,
 and that is what it is to learn.
@@ -105,8 +108,8 @@ It does as it is asked, `(mind-ask mind pace [face])`: 1 is as fast as it can al
 its course, less is that much of its trot's speed, 0 is to hold where it is and face
 a way, and below 0 to back. What its act may do with its feet goes by that too, a
 quarter of it as it holds, to keep its balance by. It senses its pace, and how much it carries. Who asks is
-not the legs' to know: a course now, and in the games to come a captain, who hears
-what a gunner wants, a network each, `docs/ai_digest/robots_design.md`.
+not the legs' to know: a course now, and in the games to come a captain,
+a network of its own, `docs/ai_digest/robots_design.md`.
 
 `runner.inc` takes it along the course. One that has fallen is put back at the
 start of its square, and one that falls twice there, or gets no further for seven
@@ -136,10 +139,23 @@ the middle. It moves over to it, and where it is steered to is on that and not o
 the middle of the course, so it goes round a slower mate, or a boulder, with the
 network it has. In the school it pays a little for each metre it is out of its lane.
 
+## The Race
+
+`Race` of `race.inc`: they stand at the start for three seconds, two abreast, and go
+three times round. It is over once all are home, or a minute after the first is;
+eight seconds later there is another, those who came in last at the front. One that
+crosses the line is mended, one that is blown up begins that time round again, and
+one that is helped over it has been round as well. It knows of no view.
+
+The board over the view has them in order, `(. race :order)`, in the colours of
+their paint: how often each has been round and what the last took, then its time once
+it is home. The one that is followed is marked, and a name pressed is the one
+followed. The best time of each is the tip of its name.
+
 ## The Drones
 
 `drone.inc` is what flies about them, as many as the toolbar's second number says,
-and is what a gunner is to learn to shoot at. One comes in from far off, from any
+the other side's in a game. One comes in from far off, from any
 side, then holds, drifts from place to place or goes round the squad. It has four
 fans, and can only be pushed the way they face: so it leans to go, rears back to
 stop, banks as it turns, and at a steady speed leans a little against the air. It keeps clear of the others, of the
@@ -160,25 +176,42 @@ painted by whose they are, a `+side`.
 
 ## Their Guns
 
-`arms.inc`. Each of the crew has a gun on its back, that turns and tilts by itself
-whichever way its legs go: the worker, the stilts and the roller a light one, the
-crab two together, the tracker two heavy cannon, slow and hard, that rock it back, and the
-bruiser a box of missiles that turn after what they are sent to. A drone's is small
+`arms.inc`. A robot is a body, a `+crew`, and what is fitted to it. Each body has
+its places for a gun, `+crew_mounts`, one on its back, or two, out from its sides as
+arms are or side by side on its deck, and any weapon goes in any of them that is no
+heavier than the body is, `+crew_class`:
+
+| | bodies | weapons |
+|---|---|---|
+| light | worker, stilts, scout, balancer | one light gun, two together, a pod of missiles |
+| medium | crab, roller, buggy, half track | a lance, one heavy gun |
+| heavy | bruiser, tracker, launcher, brawler | two heavy guns together, a big box of missiles |
+
+So a heavy one may have a pair of light guns, and a light one no cannon. What each has
+if nothing is said is `+crew_fits`: the scout a pair of guns on one arm and a pod on the
+other, the brawler cannon and missiles. A squad is a list of `(kind [weapons])`,
+`+squad_first` the one the app has, `(Squad course members)`. A network is of a body
+alone, so what is fitted to it can be changed and it goes as it did.
+
+Each gun turns and tilts by itself, whichever way the legs go, with an aim and a charge
+of its own. The missiles turn after what they are sent to, and leave a trail as
+Fleet's do, by `lib/gpu/trails.inc`, as big as they are. A drone's gun is small
 and slow to load, so they do best as a pack. A weapon is a row of numbers,
 `+weapons`: how fast it turns, its charge, how fast it flies, how wide its shot is, how hard that knocks
 what it hits and how hard it kicks. What a shot takes off what it hits is by how big
 round it is, `(gun-harm)`: 1 a light bolt, twice that a pair, two and a half a heavy
-one, near five a pair, and between five and six a missile.
+one, near five a pair, between three and four a pod's missile, and between five and six
+a big one.
 
 Each is a battery of `lib/rig/battery.inc`, Fleet's, with a field of fire made of
-the meshes of what it is on, so none shoots its own head, or a drone its own fans.
+the meshes of what it is on, so none shoots its own head, or a drone its own fans; and of two guns on one body each
+has a field of its own, that has the other in it whichever way that is turned.
 A `Gunner` has one: it takes the nearest it can turn to and see, leads it by how fast
 it goes, and fires once it is on it. Its charge is
 `lib/gpu/charge.inc`'s, as in our other demos: a few shots spend it, and it waits till
 that has come back. The gauge at the top of the view is that of the one you follow,
-bolts from the left, the bruiser's missiles from the right. The drones take the robot you follow
-to be a little nearer than it is. That is a rule, and what a trained gunner is to be
-better than.
+bolts from the left, missiles from the right. The drones take the robot you follow
+to be a little nearer than it is.
 
 Each of the squad can take so many hits, `+crew_armour`, the bruiser the most, and
 the toolbar says how whole the one you follow is. One that is hurt smokes, then it
@@ -188,7 +221,7 @@ start line, whole. One that crosses the finish is mended too, and goes round aga
 
 `fight.inc` is the two sides at it: `(. fight :step dt)`, and what came of that is
 `(. fight :deeds)`, a gun fired, a shot that struck, a drone or a robot brought down, for the
-app to show and to be heard. It knows of no view, so a gunner can learn in it. The
+app to show and to be heard. It knows of no view. The
 squad's bolts are blue, the drones' red, and they, the missiles' motors, the fires and
 the blasts light all that is round them, `lib/gpu/shaders/lights.shader`.
 
@@ -202,7 +235,7 @@ of themselves, worked out as it is drawn from how its parts are: a piston behind
 is left, and its head, that looks where it is steered to, nods as it goes, and
 hangs as it lies or is limp. It is bones, a `Rig` of `lib/rig/bones.inc` as
 Armour's mechs are, those of its parts held where the physics has them, and each
-bone an instance of its mesh, so any number of a kind are seven draws, or eight with tracks. Each foot
+bone an instance of its mesh, so any number of a kind are a draw a mesh. Each foot
 is a cup on the ball of an ankle, a part of its own that bears him: a real ball
 joint, that leans as far as the ball lets it, and a soft motor. The leg works out
 the hip, the knee and the ankle at once, `robot_drive.shader`, the ankle to keep the

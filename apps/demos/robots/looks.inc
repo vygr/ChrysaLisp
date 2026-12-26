@@ -14,10 +14,18 @@
 (import "./crew.inc")
 
 ;the meshes of one: its body and its head, the two parts of a leg, the two of a
-;piston, its foot, or its wheel, the beacon that turns on its back, what its gun
-;turns on and the gun, that tilts in that, and a link of its track, if it has one
+;piston, its foot, or its wheel, the beacon that turns on its back, a link of its
+;track, if it has one, and a wheel that is before that
 (enums +droid 0
-	(enum body head upper lower barrel rod foot beacon house gun link))
+	(enum body head upper lower barrel rod foot beacon link tyre))
+;the weapons: one light gun, two together, a small box of missiles, one heavy gun, two
+;of those together, a big box of missiles, and a drone's, small and slow to load, so
+;that they do best as a pack
+(enums +weapon 0
+	(enum light twin pod lance cannon missiles sting))
+;the meshes of each: what it turns on, and the gun, that tilts in that
+(enums +mount 0
+	(enum house gun))
 ;and of a drone, ./drone.inc: its pod with the ducts its fans are in, its eye,
 ;that turns, a fan and its beacon, and its gun, slung under it: what turns, and
 ;what tilts in that
@@ -27,7 +35,8 @@
 ;how one of the crew is put together: its paint; where its head turns on its
 ;body; the sides of its knee a piston is fixed to, each from the middle of its
 ;part; how wide the glass of its eye is; where its beacon stands on its body; and its tracks, how many links each has
-;and how far their middles are out from those of its wheels, or nothing
+;how far their middles are out from those of its wheels, and how many wheels a side go
+;before it with none, or nothing
 (enums +look 0
 	(enum coat neck piston_top piston_foot glass beacon track))
 ;in the order of a +crew
@@ -37,7 +46,13 @@
 	((0.55 0.60 0.12) (0.0 0.02 0.4) (0.0 0.02 -0.075) (0.0 0.03 -0.055) (0.039) (0.0 0.158 0.0) ())
 	((0.34 0.07 0.06) (0.0 0.12 0.46) (0.0 0.04 -0.135) (0.0 0.03 -0.105) (0.05) (0.0 0.225 -0.12) ())
 	((0.13 0.24 0.55) (0.0 0.17 0.14) (0.0 0.02 -0.08) (0.0 0.03 -0.06) (0.05) (0.0 0.139 -0.2) ())
-	((0.85 0.58 0.06) (-0.155 0.42 0.2) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.037) (0.115 0.149 -0.285) (26 0.112)))
+	((0.85 0.58 0.06) (-0.155 0.42 0.2) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.037) (0.115 0.149 -0.285) (26 0.112 0))
+	((0.32 0.11 0.42) (0.0 -0.045 0.42) (0.0 0.03 -0.095) (0.0 0.06 -0.075) (0.05) (0.15 0.06 -0.2) ())
+	((0.13 0.32 0.17) (0.0 0.155 0.32) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.037) (0.0 0.145 -0.36) (26 0.112 0))
+	((0.72 0.12 0.34) (0.0 0.115 0.2) (0.097 0.03 -0.075) (0.097 0.02 -0.06) (0.044) (0.0 0.135 -0.24) ())
+	((0.58 0.52 0.40) (0.0 0.185 0.31) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.037) (0.0 0.15 -0.42) (18 0.112 1))
+	((0.10 0.62 0.60) (0.0 0.04 0.12) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.042) (0.122 0.146 -0.015) ())
+	((0.66 0.63 0.56) (0.0 0.0 0.364) (0.0 0.04 -0.133) (0.0 0.08 -0.106) (0.065) (0.0 0.225 -0.08) ()))
 	;how long the barrel of a piston is, and the least of its rod
 	+piston_long (n2d 0.12) +piston_least (n2d 0.0001)
 	;where each fan of a drone is, its eye, and its beacon; how wide its glass is; and its paint, and what is lit in an eye, of the crew's side and of the
@@ -48,14 +63,14 @@
 (enums +side 0
 	(enum ours theirs))
 
-;module
-(env-push)
-
 ;what a face is made of, droid_lit.shader's: its paint, its second, bare metal,
 ;rubber, a piston's rod, its eye, hazard stripes, a lamp, stencilled black, and
 ;the lamp of a beacon
 (enums +hide 0
 	(enum coat pale steel rubber chrome eye stripe lamp stencil beacon))
+
+;module
+(env-push)
 
 (defq ;how worn a flat face is, and a bevelled edge
 	+wear_flat 0.0 +wear_edge 0.4
@@ -136,6 +151,12 @@
 			(list (if (= (!) 0) +double_0 (n2d r)) (n2d (* 0.35 (- (sqrt (- (* 1.2 radius radius) (* r r))) (* 0.447 radius)))))) '(1.0 1.0 0.86 0.7 0.5 0.3 0.0))
 		(hide +hide_eye +wear_flat) :t))
 
+(defun hood (radius from to)
+	; (hood radius from to)
+	;over an eye so big, from so far on to so far, and all of it above the glass
+	(hull 2 +hide_coat (list from radius (* radius 0.88) (* radius 0.9) (* radius 1.32) 0.006) (list (+ from 0.04) (* radius 1.08) (* radius 0.96) (* radius 1.06) (* radius 1.42) 0.006)
+		(list to (* radius 0.84) (* radius 0.72) (* radius 1.12) (* radius 1.34) 0.004)))
+
 (defun shaft (x y z radius from)
 	; (shaft x y z radius from)
 	;what a leg turns on, out of the body from so far out to so far, both sides
@@ -192,6 +213,7 @@
 	;its frame, showing under it, and a bumper behind
 	(block +hide_steel -0.11 0.11 -0.135 -0.09 -0.36 0.34 0.01)
 	(pipe +hide_rubber 0.018 '(-0.13 -0.03 -0.445) '(0.13 -0.03 -0.445))
+	(each (lambda (x) (block +hide_steel (- x 0.012) (+ x 0.012) -0.042 -0.018 -0.445 -0.39 0.004)) '(-0.09 0.09))
 	;a panel on each flank, a number on it
 	(number 0 7 0.186 0.0 0.0 1.0)
 	(each (lambda (side)
@@ -226,7 +248,7 @@
 	(hull 2 +hide_steel '(-0.05 0.05 0.06 -0.135 -0.09 0.01) '(0.0 0.07 0.082 -0.158 -0.1 0.014) '(0.16 0.078 0.092 -0.166 -0.118 0.014) '(0.19 0.06 0.078 -0.156 -0.124 0.01))
 	(each (lambda (x) (block +hide_rubber (- x 0.006) (+ x 0.006) -0.152 -0.128 0.17 0.192 0.002)) '(-0.045 -0.015 0.015 0.045))
 	(each (lambda (x) (bearing x -0.01 0.0 0.045 0.016)) '(-0.108 0.108))
-	(drum 1 +hide_lamp 0.05 0.1 -0.02 '(0.0 0.0) '(0.014 0.0) '(0.014 0.02) '(0.008 0.028) '(0.0 0.028)))
+	(drum 1 +hide_lamp 0.05 0.09 -0.02 '(0.0 0.0) '(0.014 0.0) '(0.014 0.02) '(0.008 0.028) '(0.0 0.028)))
 
 (defun worker-upper ()
 	(hull 1 +hide_coat '(-0.125 0.026 0.03 -0.03 0.035 0.01) '(-0.1 0.036 0.04 -0.042 0.05 0.014) '(0.09 0.042 0.046 -0.055 0.068 0.018) '(0.14 0.03 0.034 -0.04 0.05 0.012))
@@ -284,7 +306,8 @@
 
 (defun stilts-head ()
 	;long and narrow, a hood over the eye, a lamp on each side
-	(hull 2 +hide_coat '(-0.1 0.04 0.035 -0.03 0.03 0.012) '(-0.06 0.06 0.055 -0.05 0.05 0.018) '(0.1 0.07 0.062 -0.056 0.066 0.018) '(0.17 0.06 0.05 0.03 0.07 0.012))
+	(hull 2 +hide_coat '(-0.1 0.04 0.035 -0.03 0.03 0.012) '(-0.06 0.06 0.055 -0.05 0.05 0.018) '(0.09 0.07 0.062 -0.056 0.066 0.018) '(0.11 0.056 0.05 -0.044 0.056 0.012))
+	(hood 0.055 0.05 0.185)
 	(drum 2 +hide_steel 0 0 0 '(0.0 0.0) '(0.066 0.0) '(0.066 0.128 2 0.55) '(0.058 0.134 3) '(0.055 0.12 3) '(0.0 0.12))
 	(eye 0.055 0.117)
 	(each (lambda (x) (bearing x 0.0 0.0 0.034 0.012)) '(-0.07 0.07))
@@ -299,6 +322,7 @@
 	(each (lambda ((z0 z1 wide high)) (hull 2 +hide_coat (list z0 (* wide 1.05) (* wide 0.45) 0.03 (- high 0.03) 0.02) (list (+ z0 0.03) (* wide 1.12) (* wide 0.55) 0.035 high 0.025)
 			(list (- z1 0.02) (* wide 1.12) (* wide 0.6) 0.035 high 0.025) (list z1 (* wide 1.02) (* wide 0.5) 0.035 (- high 0.015) 0.02)))
 		'((-0.37 -0.11 0.2 0.13) (-0.13 0.13 0.215 0.15) (0.11 0.34 0.195 0.125)))
+	(each (lambda (x) (block +hide_pale (- x 0.026) (+ x 0.026) -0.042 0.042 0.045 0.155 0.005)) '(-0.216 0.216))
 	(number 6 6 0.242 0.0 0.1 0.8)
 	(each (lambda (z) (shaft (if (= z 0.0) 0.4 0.36) -0.015 z 0.055 0.15)) '(-0.36 0.0 0.36))
 	;vents down its back, and a whip
@@ -338,9 +362,12 @@
 			;a stack behind each shoulder, burnt at its end
 			(drum 1 +hide_steel (* side 0.17) 0.0 -0.26 '(0.0 0.17) '(0.032 0.17) '(0.032 0.33 2 0.5) '(0.038 0.33) '(0.038 0.37 3) '(0.026 0.37 3) '(0.026 0.3 3) '(0.0 0.3)))
 		'(1.0 -1.0))
-	(rivets 0.266 0.13 -0.36 0.04 8)
+	(rivets 0.2485 0.13 -0.36 0.04 8)
 	(rivets 0.266 -0.13 -0.2 0.2 8)
-	(number 9 0 0.266 0.0 -0.05 1.7)
+	(each (lambda (x) (block +hide_pale (- x 0.026) (+ x 0.026) -0.085 0.085 -0.15 0.05 0.006)) '(-0.244 0.244))
+	(number 9 0 0.27 0.0 -0.05 1.7)
+	;the rubber of its neck
+	(drum 2 +hide_rubber 0 0.115 0 '(0.0 0.33) '(0.05 0.33) '(0.056 0.35) '(0.05 0.365) '(0.056 0.38) '(0.05 0.395) '(0.056 0.41) '(0.0 0.42))
 	(shaft 0.42 -0.11 -0.34 0.09 0.2)
 	(shaft 0.42 -0.11 0.34 0.09 0.15)
 	(block +hide_rubber -0.12 0.12 0.18 0.215 -0.2 -0.02 0.01)
@@ -411,26 +438,32 @@
 	(eye 0.037 0.1)
 	(each (lambda (x) (drum 2 +hide_lamp x 0.0 0.07 '(0.0 0.0) '(0.014 0.0) '(0.014 0.016) '(0.0 0.02))) '(-0.066 0.066)))
 
-;its legs are forks, a plate on each side of its track, that goes between them
-;however low it stands: nothing is across from the one to the other but over the
-;track, what they hang by, and in the wheel, its axle
-(defun tracker-upper ()
-	(pipe +hide_steel 0.026 '(-0.084 0.075 0.0) '(0.084 0.075 0.0))
+;legs that are forks, a plate on each side of a wheel, so far out, that goes between
+;them however low it stands: nothing is across from the one to the other but over the
+;wheel, what they hang by, and in it, its axle
+(defun fork-upper (out)
+	; (fork-upper out)
+	(pipe +hide_steel 0.026 (list (neg out) 0.075 0.0) (list out 0.075 0.0))
 	(each (lambda (side)
-			(defq x (* side 0.084))
+			(defq x (* side out))
 			(block +hide_coat (- x 0.008) (+ x 0.008) -0.1 0.105 -0.032 0.032 0.006)
 			(bearing x 0.075 0.0 0.036 0.011)
-			(bearing (* side 0.078) -0.085 0.0 0.034 0.014))
+			(bearing (* side (- out 0.006)) -0.085 0.0 0.034 0.014))
 		'(1.0 -1.0))
-	(pin 0.075 0.03 -0.075 +hide_steel))
-(defun tracker-lower ()
-	(pipe +hide_steel 0.014 '(-0.07 -0.08 0.0) '(0.07 -0.08 0.0))
+	(pin (- out 0.009) 0.03 -0.075 +hide_steel))
+(defun fork-lower (out)
+	; (fork-lower out)
+	;of an upper part that is so far out
+	(defq own (- out 0.017))
+	(pipe +hide_steel 0.014 (list (neg own) -0.08 0.0) (list own -0.08 0.0))
 	(each (lambda (side)
-			(defq x (* side 0.067))
+			(defq x (* side own))
 			(block +hide_pale (- x 0.006) (+ x 0.006) -0.105 0.1 -0.028 0.028 0.005)
 			(bearing x -0.08 0.0 0.026 0.009))
 		'(1.0 -1.0))
-	(pin 0.075 0.02 -0.06 +hide_steel))
+	(pin (- out 0.009) 0.02 -0.06 +hide_steel))
+(defun tracker-upper () (fork-upper 0.084))
+(defun tracker-lower () (fork-lower 0.084))
 ;as much less than it is met by as its track is thick
 (defun tracker-foot () (wheel 0.1 0.045))
 (defun tracker-link ()
@@ -438,6 +471,201 @@
 	(block +hide_steel -0.055 0.055 -0.008 0.007 -0.03 0.03 0.003)
 	(pipe +hide_steel 0.008 '(-0.058 0.0 0.034) '(0.058 0.0 0.034))
 	(block +hide_rubber -0.05 0.05 0.006 0.018 -0.016 0.016 0.003))
+
+(defun launcher-body ()
+	;the launcher: the tracker's hull with a glacis, a deck out over its tracks and
+	;a guard along each, a plate for each box to turn on, a blast shield behind them
+	(hull 2 +hide_coat '(-0.42 0.16 0.16 -0.05 0.06 0.03) '(-0.37 0.19 0.19 -0.085 0.085 0.035) '(0.3 0.19 0.19 -0.085 0.095 0.035) '(0.44 0.17 0.15 -0.07 -0.02 0.02))
+	(hull 2 +hide_coat '(-0.43 0.27 0.26 0.09 0.125 0.012) '(-0.4 0.3 0.29 0.09 0.135 0.014) '(0.12 0.3 0.29 0.09 0.135 0.014) '(0.17 0.25 0.24 0.09 0.115 0.01))
+	(each (lambda (x)
+			(block +hide_pale (- x 0.078) (+ x 0.078) 0.097 0.111 -0.42 0.36 0.004)
+			(block +hide_stripe (- x 0.079) (+ x 0.079) 0.096 0.112 0.36 0.415 0.004)
+			(each (lambda (z) (block +hide_steel (- x 0.02) (+ x 0.02) 0.109 0.12 (- z 0.03) (+ z 0.03) 0.003)) '(0.22 0.3)))
+		'(-0.31 0.31))
+	(each (lambda (x) (drum 1 +hide_steel x 0.0 -0.1 '(0.0 0.13) '(0.108 0.13) '(0.108 0.14) '(0.1 0.143) '(0.0 0.143))) '(-0.18 0.18))
+	(block +hide_steel -0.29 0.29 0.13 0.19 -0.415 -0.4 0.004)
+	(each (lambda (x) (block +hide_rubber (- x 0.03) (+ x 0.03) 0.132 0.142 0.05 0.11 0.004)) '(-0.2 -0.1 0.1 0.2))
+	(drum 1 +hide_steel 0 0 0.32 '(0.0 0.07) '(0.055 0.07) '(0.05 0.12) '(0.0 0.12))
+	(number 4 0 0.192 0.0 -0.2 1.0)
+	(each (lambda (z) (shaft 0.31 -0.04 z 0.04 0.15)) '(-0.36 0.07 0.36))
+	(pipe +hide_rubber 0.004 '(0.24 0.12 -0.38) '(0.26 0.42 -0.43)))
+
+(defun launcher-head ()
+	;a low cupola, slots about it, its eye before, a lamp each side
+	(hull 2 +hide_coat '(-0.08 0.05 0.04 -0.04 0.02 0.012) '(-0.04 0.085 0.07 -0.045 0.035 0.018) '(0.05 0.085 0.07 -0.045 0.035 0.018) '(0.08 0.06 0.05 -0.04 0.025 0.012))
+	(block +hide_rubber -0.088 0.088 0.0 0.012 -0.03 0.04 0.002)
+	(drum 2 +hide_steel 0 0 0 '(0.0 0.05) '(0.045 0.05) '(0.045 0.11 2 0.55) '(0.039 0.116 3) '(0.037 0.102 3) '(0.0 0.102))
+	(eye 0.037 0.1)
+	(each (lambda (x) (drum 2 +hide_lamp x -0.01 0.06 '(0.0 0.0) '(0.012 0.0) '(0.012 0.022) '(0.0 0.026))) '(-0.062 0.062)))
+
+(defun biped-hips ()
+	;what one on two legs has under it: a ring, and the hips it turns its legs on
+	(drum 1 +hide_steel 0 0 0 '(0.0 -0.16) '(0.085 -0.16) '(0.09 -0.15) '(0.09 -0.12) '(0.0 -0.12))
+	(hull 2 +hide_steel '(-0.13 0.05 0.06 -0.215 -0.15 0.014) '(-0.04 0.075 0.085 -0.235 -0.13 0.02) '(0.06 0.075 0.085 -0.235 -0.13 0.02) '(0.13 0.05 0.06 -0.215 -0.15 0.014))
+	(pipe +hide_steel 0.034 '(-0.09 -0.16 0.0) '(0.09 -0.16 0.0)))
+
+(defun balancer-body ()
+	;the balancer, a post on two wheels: a body taller than it is deep, a cell low
+	;in its back, what its wheels hang by, and a deck for its gun
+	(hull 1 +hide_coat '(-0.15 0.07 0.07 -0.055 0.055 0.02) '(-0.11 0.115 0.115 -0.08 0.08 0.03) '(0.03 0.12 0.115 -0.085 0.085 0.03) '(0.11 0.15 0.14 -0.08 0.075 0.03) '(0.145 0.12 0.11 -0.06 0.055 0.02))
+	(hull 1 +hide_stripe '(0.0 0.1215 0.1165 -0.0865 0.0865 0.03) '(0.025 0.1215 0.1165 -0.0865 0.0865 0.03))
+	(block +hide_steel -0.07 0.07 -0.11 0.01 -0.115 -0.07 0.008)
+	(each (lambda (x) (block +hide_rubber (- x 0.008) (+ x 0.008) -0.1 0.0 -0.121 -0.1 0.003)) '(-0.04 0.0 0.04))
+	(shaft 0.25 -0.14 0.0 0.045 0.08)
+	(drum 1 +hide_steel 0 0 0 '(0.0 0.135) '(0.085 0.135) '(0.085 0.15) '(0.075 0.156) '(0.0 0.156))
+	(each (lambda (x) (drum 2 +hide_lamp x -0.07 0.07 '(0.0 0.0) '(0.017 0.0) '(0.017 0.02) '(0.0 0.027))) '(-0.06 0.06))
+	(number 1 2 0.148 0.085 0.0 0.65)
+	;what its beacon stands on, on a shoulder
+	(block +hide_steel 0.084 0.16 0.12 0.146 -0.053 0.023 0.006)
+	(pipe +hide_rubber 0.004 '(-0.1 0.1 -0.06) '(-0.13 0.46 -0.11)))
+
+(defun balancer-head ()
+	;out before its chest, an eye with a hood
+	(drum 2 +hide_steel 0 0 0 '(0.0 -0.05) '(0.035 -0.05) '(0.035 0.0) '(0.0 0.0))
+	(hull 2 +hide_coat '(-0.02 0.055 0.05 -0.045 0.045 0.014) '(0.01 0.07 0.062 -0.052 0.058 0.018) '(0.045 0.07 0.062 -0.052 0.06 0.018) '(0.06 0.058 0.052 -0.042 0.05 0.012))
+	(hood 0.042 0.0 0.1)
+	(drum 2 +hide_steel 0 0 0 '(0.0 0.03) '(0.05 0.03) '(0.05 0.075 2 0.55) '(0.044 0.08 3) '(0.042 0.066 3) '(0.0 0.066))
+	(eye 0.042 0.064))
+
+(defun balancer-foot () (wheel 0.2 0.045))
+
+(defun brawler-body ()
+	;the brawler, after Armour's, hunched over its legs: a deep hull, a brow over its
+	;head, a plate at each shoulder, a grille between two stacks, and the hips under it
+	(hull 2 +hide_coat '(-0.325 0.13 0.117 -0.065 0.156 0.039) '(-0.234 0.2015 0.182 -0.117 0.2145 0.052) '(0.104 0.221 0.1885 -0.13 0.221 0.0585) '(0.26 0.182 0.156 -0.091 0.195 0.0455) '(0.338 0.13 0.117 -0.052 0.143 0.026))
+	(hull 2 +hide_pale '(0.156 0.169 0.143 0.169 0.2236 0.0182) '(0.286 0.169 0.143 0.1495 0.2145 0.0182) '(0.429 0.13 0.104 0.117 0.1625 0.013))
+	(each (lambda (side)
+			(drum 0 +hide_steel (* side 0.234) 0.065 0.052 (list 0.0 -0.039) (list 0.1495 -0.039) (list 0.1495 0.0156 +hide_steel +wear_edge) (list 0.0 0.0156))
+			(drum 1 +hide_steel (* side 0.1235) 0.0 -0.26 '(0.0 0.13) '(0.0338 0.13) '(0.0338 0.286 2 0.5) '(0.0403 0.286) '(0.0403 0.338 3) '(0.0286 0.338 3) '(0.0286 0.26 3) '(0.0 0.26)))
+		'(1.0 -1.0))
+	(block +hide_stripe -0.156 0.156 0.0 0.052 -0.3406 -0.3055 0.0065)
+	(each (lambda (y) (block +hide_rubber -0.104 0.104 y (+ y 0.0182) -0.3406 -0.299 0.0039)) '(0.078 0.1105 0.143))
+	(number 2 7 0.1976 0.039 -0.1885 0.845)
+	(drum 1 +hide_steel 0 0 0 '(0.0 -0.208) '(0.1105 -0.208) '(0.117 -0.195) '(0.117 -0.156) '(0.0 -0.156))
+	(hull 2 +hide_steel '(-0.169 0.065 0.078 -0.2795 -0.195 0.0182) '(-0.052 0.0975 0.1105 -0.3055 -0.169 0.026) '(0.078 0.0975 0.1105 -0.3055 -0.169 0.026) '(0.169 0.065 0.078 -0.2795 -0.195 0.0182))
+	(pipe +hide_steel 0.0442 '(-0.117 -0.208 0.0) '(0.117 -0.208 0.0)))
+
+(defun brawler-head ()
+	;its jaw out before it, the eye in a cage, a lamp each side
+	(hull 2 +hide_coat '(-0.078 0.078 0.065 -0.078 0.065 0.0208) '(0.0 0.117 0.0975 -0.091 0.0845 0.0286) '(0.091 0.1105 0.091 -0.0845 0.0715 0.026) '(0.13 0.078 0.065 -0.065 0.039 0.0182))
+	(drum 2 +hide_steel 0 0 0 '(0.0 0.078) '(0.078 0.078) '(0.078 0.1586 2 0.55) '(0.0689 0.1664 3) '(0.065 0.1456 3) '(0.0 0.1456))
+	(eye 0.065 0.1404)
+	(hull 2 +hide_steel '(0.03 0.1 0.115 -0.13 -0.07 0.016) '(0.155 0.095 0.11 -0.135 -0.08 0.018) '(0.195 0.07 0.085 -0.125 -0.085 0.013))
+	(each (lambda (x) (drum 2 +hide_lamp x 0.026 0.091 '(0.0 0.0) '(0.0169 0.0) '(0.0169 0.0312) '(0.0 0.039))) '(-0.0962 0.0962)))
+
+(defun brawler-upper () (limb-upper 0.195 -0.195 0.072 0.09 '(0.0 0.04 -0.133)))
+(defun brawler-lower () (limb-lower 0.195 -0.195 0.056 0.072 '(0.0 0.08 -0.106)) (ball -0.195))
+(defun brawler-foot ()
+	;as the scout's, for one of twice its weight
+	(hull 2 +hide_rubber '(-0.195 0.104 0.0975 -0.078 -0.0585 0.0052) '(-0.13 0.1495 0.143 -0.078 -0.0546 0.0052) '(0.13 0.156 0.1495 -0.078 -0.0546 0.0052) '(0.221 0.1365 0.13 -0.078 -0.0585 0.0052))
+	(hull 2 +hide_coat '(-0.169 0.065 0.052 -0.0598 -0.0442 0.0052) '(-0.078 0.117 0.078 -0.0598 -0.0208 0.013) '(0.078 0.117 0.078 -0.0598 -0.0208 0.013) '(0.156 0.091 0.065 -0.0598 -0.0442 0.0052))
+	(each (lambda (x) (hull 2 +hide_steel (list 0.104 0.0312 0.026 -0.065 -0.0338 0.0078 x) (list 0.195 0.0286 0.0221 -0.0676 -0.039 0.0065 x) (list 0.2665 0.0117 0.0091 -0.0754 -0.0598 0.0026 x))) '(-0.0975 0.0 0.0975))
+	(drum 1 +hide_steel 0 0 0 '(0.0 -0.0585) '(0.078 -0.0585) '(0.062 -0.022) (list 0.042 0.0 +hide_steel +wear_edge) '(0.033 0.0) '(0.029 -0.014) '(0.017 -0.028) '(0.0 -0.033)))
+
+(defun half-body ()
+	;the half track, a lorry: a bonnet with a grille and lamps, a cab with a dark
+	;screen, and a bed with sides for its gun
+	(hull 2 +hide_coat '(-0.46 0.13 0.14 -0.05 0.07 0.02) '(-0.42 0.16 0.17 -0.075 0.08 0.03) '(0.18 0.16 0.17 -0.075 0.08 0.03) '(0.43 0.12 0.13 -0.05 0.07 0.02))
+	(hull 2 +hide_coat '(0.17 0.12 0.11 0.06 0.145 0.02) '(0.38 0.11 0.1 0.06 0.125 0.02) '(0.44 0.1 0.09 0.05 0.1 0.015))
+	(hull 2 +hide_coat '(-0.01 0.18 0.16 0.07 0.265 0.02) '(0.02 0.19 0.17 0.07 0.275 0.025) '(0.13 0.19 0.165 0.07 0.27 0.025) '(0.19 0.18 0.13 0.07 0.16 0.02))
+	(hull 2 +hide_rubber '(0.145 0.14 0.13 0.18 0.25 0.01) '(0.174 0.145 0.13 0.17 0.215 0.01))
+	(each (lambda (x)
+			(block +hide_rubber (- (* x 0.184) 0.008) (+ (* x 0.184) 0.004) 0.17 0.235 0.04 0.11 0.003)
+			(drum 2 +hide_lamp (* x 0.085) 0.07 0.425 '(0.0 0.0) '(0.02 0.0) '(0.02 0.022) '(0.0 0.03))
+			;the sides of its bed, and a stripe at each end
+			(block +hide_coat (- (* x 0.245) 0.008) (+ (* x 0.245) 0.008) 0.085 0.155 -0.46 -0.03 0.004)
+			(block +hide_stripe (- (* x 0.245) 0.01) (+ (* x 0.245) 0.01) 0.09 0.15 -0.455 -0.415 0.004))
+		'(1.0 -1.0))
+	(each (lambda (y) (block +hide_rubber -0.06 0.06 y (+ y 0.01) 0.425 0.445 0.002)) '(0.0 0.022 0.044))
+	(pipe +hide_steel 0.014 '(-0.15 -0.02 0.45) '(0.15 -0.02 0.45))
+	(block +hide_steel -0.24 0.24 0.08 0.1 -0.46 -0.02 0.005)
+	(drum 1 +hide_steel 0 0 -0.23 '(0.0 0.095) '(0.105 0.095) '(0.1 0.115) '(0.06 0.13) '(0.06 0.2) '(0.095 0.215) '(0.095 0.226) '(0.0 0.226))
+	(block +hide_steel -0.05 0.05 0.1 0.14 -0.455 -0.385 0.006)
+	(number 5 1 0.255 0.12 -0.22 0.65)
+	;two rails under it, and an axle through them at each end
+	(each (lambda (x) (block +hide_steel (- x 0.022) (+ x 0.022) -0.085 -0.002 -0.42 0.48 0.006)) '(-0.095 0.095))
+	(each (lambda (z) (shaft 0.31 -0.04 z 0.04 -0.01)) '(-0.38 0.01 0.44))
+	(pipe +hide_rubber 0.004 '(-0.15 0.25 0.05) '(-0.18 0.56 -0.02)))
+
+(defun half-head ()
+	;a turning lamp of an eye, on the bonnet, under what its gun shoots over
+	(drum 1 +hide_steel 0 0 0 '(0.0 -0.065) '(0.05 -0.065) '(0.045 -0.02) '(0.0 -0.02))
+	(hull 2 +hide_coat '(-0.07 0.05 0.045 -0.03 0.035 0.012) '(-0.04 0.075 0.068 -0.04 0.048 0.018) '(0.05 0.075 0.068 -0.04 0.048 0.018) '(0.07 0.06 0.055 -0.035 0.04 0.012))
+	(drum 2 +hide_steel 0 0 0 '(0.0 0.05) '(0.045 0.05) '(0.045 0.1 2 0.55) '(0.039 0.106 3) '(0.037 0.092 3) '(0.0 0.092))
+	(eye 0.037 0.09))
+
+(defun half-tyre () (wheel 0.13 0.05))
+
+(defun buggy-body ()
+	;the buggy: a shallow hull, up at its nose, a cage over that, its engine bare
+	;behind with a pipe each side, and lamps and a bar before
+	(hull 2 +hide_coat '(-0.4 0.12 0.14 -0.02 0.05 0.02) '(-0.34 0.17 0.19 -0.07 0.065 0.03) '(0.24 0.17 0.19 -0.07 0.07 0.03) '(0.44 0.09 0.11 0.0 0.045 0.018))
+	(hull 2 +hide_stripe '(-0.1 0.172 0.192 -0.068 0.072 0.03) '(-0.04 0.172 0.192 -0.068 0.072 0.03))
+	(block +hide_steel -0.12 0.12 -0.095 -0.06 -0.3 0.26 0.01)
+	(number 6 6 0.186 0.0 0.08 0.75)
+	;two rails under it, out past its ends, and an axle through them at each end
+	(each (lambda (x) (block +hide_steel (- x 0.022) (+ x 0.022) -0.068 0.012 -0.445 0.445 0.006)) '(-0.1 0.1))
+	(each (lambda (z) (shaft 0.36 -0.035 z 0.04 -0.01)) '(-0.4 0.0 0.4))
+	;its cage, a plate on that for a gun
+	(each (lambda (x)
+			(pipe +hide_steel 0.013 (list (* x 0.15) 0.05 0.2) (list (* x 0.12) 0.25 0.07))
+			(pipe +hide_steel 0.013 (list (* x 0.12) 0.25 0.07) (list (* x 0.12) 0.25 -0.18))
+			(pipe +hide_steel 0.013 (list (* x 0.12) 0.25 -0.18) (list (* x 0.15) 0.05 -0.35))
+			(pipe +hide_steel 0.01 (list (* x 0.12) 0.25 -0.18) (list (* x 0.15) 0.05 -0.02))
+			(drum 2 +hide_steel (* x 0.11) 0.08 -0.36 '(0.0 -0.09 3) '(0.018 -0.09 3) '(0.022 -0.08 3) '(0.022 -0.02 2 0.5) '(0.016 0.0) '(0.016 0.12) '(0.0 0.12))
+			(drum 2 +hide_lamp (* x 0.075) 0.055 0.4 '(0.0 0.0) '(0.02 0.0) '(0.02 0.022) '(0.0 0.03)))
+		'(1.0 -1.0))
+	(each (lambda (z) (pipe +hide_steel 0.013 (list -0.12 0.25 z) (list 0.12 0.25 z))) '(0.07 0.0 -0.1 -0.18))
+	(block +hide_steel -0.09 0.09 0.253 0.272 -0.13 0.03 0.006)
+	(pipe +hide_steel 0.014 '(-0.13 0.0 0.45) '(0.13 0.0 0.45))
+	;its engine, ribbed
+	(block +hide_steel -0.08 0.08 0.05 0.13 -0.32 -0.16 0.01)
+	(each (lambda (z) (block +hide_rubber -0.09 0.09 0.07 0.145 (- z 0.008) (+ z 0.008) 0.003)) '(-0.29 -0.26 -0.22 -0.19))
+	(pipe +hide_rubber 0.004 '(-0.16 0.06 -0.3) '(-0.19 0.5 -0.38)))
+
+(defun buggy-head ()
+	;a visor under the cage, the eye in it
+	(hull 2 +hide_coat '(-0.09 0.05 0.04 -0.04 0.04 0.014) '(-0.05 0.078 0.066 -0.048 0.055 0.02) '(0.05 0.082 0.07 -0.05 0.06 0.02) '(0.08 0.07 0.06 -0.04 0.05 0.016))
+	(drum 2 +hide_steel 0 0 0 '(0.0 0.05) '(0.052 0.05) '(0.052 0.108 2 0.55) '(0.046 0.114 3) '(0.044 0.1 3) '(0.0 0.1))
+	(eye 0.044 0.098)
+	(each (lambda (x) (bearing x 0.0 -0.01 0.03 0.012)) '(-0.082 0.082)))
+
+(defun buggy-upper () (fork-upper 0.106))
+(defun buggy-lower () (fork-lower 0.106))
+(defun buggy-foot () (wheel 0.16 0.074))
+
+(defun scout-body ()
+	;the scout, on two legs: a narrow hull, a fin along its back, an engine each
+	;side, and hips under a ring, as Armour's has them
+	(hull 2 +hide_coat '(-0.34 0.063 0.054 -0.045 0.063 0.018) '(-0.16 0.13 0.108 -0.112 0.112 0.034) '(0.07 0.145 0.128 -0.13 0.13 0.038) '(0.3 0.1 0.09 -0.108 0.06 0.026) '(0.4 0.06 0.055 -0.09 0.015 0.014))
+	(hull 2 +hide_pale '(-0.4 0.007 0.006 0.045 0.205 0.002) '(-0.22 0.011 0.008 0.08 0.19 0.003) '(-0.1 0.009 0.007 0.1 0.13 0.002))
+	(each (lambda (side)
+			(hull 2 +hide_pale (list -0.34 0.03 0.034 -0.045 0.036 0.01 (* side 0.13)) (list -0.23 0.04 0.045 -0.062 0.052 0.013 (* side 0.15)) (list 0.12 0.034 0.04 -0.062 0.04 0.01 (* side 0.155)) (list 0.17 0.02 0.024 -0.04 0.02 0.007 (* side 0.135)))
+			(hull 2 +hide_stripe (list -0.2 0.042 0.047 -0.064 0.054 0.013 (* side 0.15)) (list -0.15 0.042 0.047 -0.064 0.054 0.013 (* side 0.15)))
+			(drum 2 +hide_steel (* side 0.13) -0.004 -0.34 '(0.0 -0.06) '(0.014 -0.06 3) '(0.018 -0.075 3) '(0.027 -0.075) '(0.03 -0.06) '(0.022 0.0) '(0.0 0.0)))
+		'(1.0 -1.0))
+	(number 1 3 0.186 -0.002 -0.09 0.65)
+	(biped-hips)
+	(pipe +hide_rubber 0.004 '(-0.05 0.06 -0.3) '(-0.07 0.34 -0.36)))
+
+(defun scout-head ()
+	;its cockpit, and the eye in the end of it, a brow over that and a lamp under
+	;each side
+	(hull 2 +hide_coat '(-0.05 0.05 0.045 -0.045 0.04 0.014) '(0.01 0.07 0.062 -0.056 0.055 0.02) '(0.075 0.067 0.059 -0.053 0.055 0.018) '(0.095 0.055 0.048 -0.043 0.047 0.012))
+	(hood 0.05 0.04 0.145)
+	(drum 2 +hide_steel 0 0 0 '(0.0 0.0) '(0.06 0.0) '(0.06 0.112 2 0.55) '(0.053 0.118 3) '(0.05 0.105 3) '(0.0 0.105))
+	(eye 0.05 0.102)
+	(each (lambda (x) (drum 2 +hide_lamp x -0.05 0.06 '(0.0 0.0) '(0.012 0.0) '(0.012 0.022) '(0.0 0.028))) '(-0.05 0.05)))
+
+(defun scout-upper () (limb-upper 0.15 -0.15 0.046 0.06 '(0.0 0.03 -0.095)))
+(defun scout-lower () (limb-lower 0.15 -0.15 0.036 0.048 '(0.0 0.06 -0.075)) (ball -0.15))
+(defun scout-foot ()
+	;broad and flat, a sole of rubber, three claws before and a heel, and the cup
+	;its ankle turns in
+	(hull 2 +hide_rubber '(-0.15 0.08 0.075 -0.06 -0.045 0.004) '(-0.1 0.115 0.11 -0.06 -0.042 0.004) '(0.1 0.12 0.115 -0.06 -0.042 0.004) '(0.17 0.105 0.1 -0.06 -0.045 0.004))
+	(hull 2 +hide_coat '(-0.13 0.05 0.04 -0.046 -0.034 0.004) '(-0.06 0.09 0.06 -0.046 -0.016 0.01) '(0.06 0.09 0.06 -0.046 -0.016 0.01) '(0.12 0.07 0.05 -0.046 -0.034 0.004))
+	(each (lambda (x) (hull 2 +hide_steel (list 0.08 0.024 0.02 -0.05 -0.026 0.006 x) (list 0.15 0.022 0.017 -0.052 -0.03 0.005 x) (list 0.205 0.009 0.007 -0.058 -0.046 0.002 x))) '(-0.075 0.0 0.075))
+	(drum 1 +hide_steel 0 0 0 '(0.0 -0.045) '(0.058 -0.045) '(0.05 -0.018) (list 0.038 0.0 +hide_steel +wear_edge) '(0.033 0.0) '(0.029 -0.014) '(0.017 -0.028) '(0.0 -0.033)))
 
 (defun droid-beacon ()
 	;what turns on its foot, all together: a lamp, looking along z, the
@@ -449,9 +677,10 @@
 
 (defun gun-house (ring wide high deep)
 	; (gun-house ring wide high deep)
-	;what a gun turns on: a ring so big, on what it stands on, and a cheek each
-	;side so far out, a pin through both so high, that the gun tilts on
+	;what a gun turns on: a ring so big, on what it stands on, a plate across it, and
+	;a cheek on each end of that, so far out, a pin through both so high, that the gun tilts on
 	(drum 1 +hide_steel 0 0 0 (list 0.0 -0.012) (list ring -0.012) (list ring 0.01 +hide_steel +wear_edge) (list (* ring 0.9) 0.02) (list 0.0 0.02))
+	(block +hide_steel (neg wide) wide 0.006 0.024 (* deep -0.8) (* deep 0.8) 0.003)
 	(each (lambda (x)
 			(hull 1 +hide_coat (list 0.012 0.009 0.009 (neg deep) deep 0.004 x) (list 0.028 0.011 0.011 (* deep -0.95) (* deep 0.95) 0.005 x)
 				(list (+ high 0.004) 0.011 0.011 (* deep -0.6) (* deep 0.6) 0.005 x) (list (+ high 0.02) 0.008 0.008 (* deep -0.35) (* deep 0.35) 0.004 x))
@@ -477,28 +706,41 @@
 	(block +hide_pale -0.02 0.02 0.022 0.05 -0.05 0.02 0.005)
 	(block +hide_steel -0.05 0.05 -0.008 0.008 0.09 0.1 0.003))
 
-(defun gun-cannon ()
-	;two, long and heavy, their breech deep, a sleeve half along each and what
-	;takes its kick over it
-	(hull 2 +hide_coat '(-0.13 0.07 0.064 -0.036 0.036 0.012) '(-0.105 0.086 0.08 -0.048 0.05 0.016) '(0.05 0.086 0.08 -0.048 0.05 0.016) '(0.09 0.07 0.064 -0.034 0.034 0.012))
+(defun gun-heavy (xs wide)
+	; (gun-heavy xs wide)
+	;a barrel at each of xs, long and heavy, their breech deep and so wide, a sleeve
+	;half along each and what takes its kick over it
+	(defq low (- wide 0.006) end (- wide 0.016) end_low (- wide 0.022))
+	(hull 2 +hide_coat (list -0.13 end end_low -0.036 0.036 0.012) (list -0.105 wide low -0.048 0.05 0.016) (list 0.05 wide low -0.048 0.05 0.016) (list 0.09 end end_low -0.034 0.034 0.012))
 	(each (lambda (x)
 			(gun-barrel x 0.019 0.07 0.4)
 			(drum 2 +hide_coat x 0 0 '(0.0 0.15) '(0.028 0.15) '(0.031 0.156 0 0.5) '(0.031 0.24 0 0.5) '(0.028 0.246) '(0.0 0.246))
 			(drum 2 +hide_chrome x 0.052 0 '(0.0 0.04) '(0.009 0.04) '(0.009 0.17) '(0.0 0.17))
-			(drum 2 +hide_steel x 0.052 0 '(0.0 -0.06) '(0.015 -0.06) '(0.015 0.07 2 0.5) '(0.0 0.075))) '(-0.043 0.043))
-	(block +hide_steel -0.055 0.055 -0.01 0.01 -0.145 -0.125 0.004))
+			(drum 2 +hide_steel x 0.052 0 '(0.0 -0.06) '(0.015 -0.06) '(0.015 0.07 2 0.5) '(0.0 0.075))) xs)
+	(block +hide_steel (- 0.031 wide) (- wide 0.031) -0.01 0.01 -0.145 -0.125 0.004))
 
-(defun gun-missiles ()
-	;a box of six tubes, a missile's nose in each, stripes round its mouth
-	(hull 2 +hide_coat '(-0.13 0.1 0.095 -0.055 0.06 0.012) '(-0.115 0.112 0.106 -0.066 0.072 0.014) '(0.1 0.112 0.106 -0.066 0.072 0.014) '(0.115 0.108 0.102 -0.062 0.068 0.012))
-	(hull 2 +hide_stripe '(0.075 0.1145 0.1085 -0.0685 0.0745 0.014) '(0.096 0.1145 0.1085 -0.0685 0.0745 0.014))
+(defun gun-cannon () (gun-heavy '(-0.043 0.043) 0.086))
+(defun gun-lance () (gun-heavy '(0.0) 0.05))
+
+(defun gun-box (xs wide)
+	; (gun-box xs wide)
+	;a box so wide of tubes, two rows of one at each of xs, a missile's nose in each,
+	;stripes round its mouth
+	(defq low (- wide 0.006) round (+ wide 0.0025))
+	(hull 2 +hide_coat (list -0.13 (- wide 0.012) (- wide 0.017) -0.055 0.06 0.012) (list -0.115 wide low -0.066 0.072 0.014) (list 0.1 wide low -0.066 0.072 0.014) (list 0.115 (- wide 0.004) (- wide 0.01) -0.062 0.068 0.012))
+	(hull 2 +hide_stripe (list 0.075 round (- round 0.006) -0.0685 0.0745 0.014) (list 0.096 round (- round 0.006) -0.0685 0.0745 0.014))
 	(each (lambda (x) (each (lambda (y)
 			(drum 2 +hide_rubber x y 0 '(0.0 0.1) '(0.028 0.1) '(0.028 0.122 2 0.5) '(0.022 0.122) '(0.022 0.119) '(0.0 0.119))
-			(drum 2 +hide_lamp x y 0 '(0.0 0.11) '(0.015 0.11) '(0.012 0.124) '(0.005 0.133) '(0.0 0.134))) '(-0.03 0.036))) '(-0.068 0.0 0.068))
-	(each (lambda (x) (drum 2 +hide_steel x 0.003 0 '(0.0 -0.15) '(0.014 -0.15 3) '(0.018 -0.125) '(0.0 -0.125))) '(-0.05 0.05)))
+			(drum 2 +hide_lamp x y 0 '(0.0 0.11) '(0.015 0.11) '(0.012 0.124) '(0.005 0.133) '(0.0 0.134))) '(-0.03 0.036))) xs)
+	(each (lambda (x) (drum 2 +hide_steel x 0.003 0 '(0.0 -0.15) '(0.014 -0.15 3) '(0.018 -0.125) '(0.0 -0.125))) (list (* wide -0.45) (* wide 0.45))))
+
+(defun gun-missiles () (gun-box '(-0.068 0.0 0.068) 0.112))
+(defun gun-pod () (gun-box '(-0.034 0.034) 0.077))
 
 (defun house-light () (gun-house 0.062 0.042 0.066 0.04))
 (defun house-twin () (gun-house 0.08 0.072 0.062 0.045))
+(defun house-pod () (gun-house 0.075 0.093 0.09 0.045))
+(defun house-lance () (gun-house 0.09 0.068 0.08 0.065))
 (defun house-cannon () (gun-house 0.115 0.104 0.08 0.075))
 (defun house-missiles () (gun-house 0.1 0.13 0.1 0.055))
 
@@ -560,15 +802,28 @@
 	(drum 2 +hide_stripe 0 0 0 '(0.0 0.075) '(0.0145 0.075) '(0.0145 0.1) '(0.0 0.1))
 	(drum 1 +hide_pale 0 0.02 -0.02 '(0.0 0.0) '(0.016 0.0) '(0.016 0.022 2 0.5) '(0.0 0.026)))
 
-;the makers of a drone, a +drone each, and of each of the crew, a +droid each
+(defun crew-makers (body head upper lower foot &rest link)
+	; (crew-makers body head upper lower foot [link tyre]) -> (maker ...)
+	;those of one of the crew, a +droid each: the pistons and the beacons are alike
+	(cat (list body head upper lower droid-barrel droid-rod foot droid-beacon) link))
+
+;the makers of a drone, a +drone each, and of each of the crew
 (defq +drone_makers `',(list drone-pod drone-eye drone-fan droid-beacon drone-house drone-gun)
 	+look_makers `',(list
-	(list worker-body worker-head worker-upper worker-lower droid-barrel droid-rod cup-foot droid-beacon house-light gun-light)
-	(list stilts-body stilts-head stilts-upper stilts-lower droid-barrel droid-rod cup-foot droid-beacon house-light gun-light)
-	(list crab-body crab-head crab-upper crab-lower droid-barrel droid-rod cup-foot droid-beacon house-twin gun-twin)
-	(list bruiser-body bruiser-head bruiser-upper bruiser-lower droid-barrel droid-rod bruiser-foot droid-beacon house-missiles gun-missiles)
-	(list roller-body roller-head roller-upper roller-lower droid-barrel droid-rod roller-foot droid-beacon house-light gun-light)
-	(list tracker-body tracker-head tracker-upper tracker-lower droid-barrel droid-rod tracker-foot droid-beacon house-cannon gun-cannon tracker-link)))
+		(crew-makers worker-body worker-head worker-upper worker-lower cup-foot)
+		(crew-makers stilts-body stilts-head stilts-upper stilts-lower cup-foot)
+		(crew-makers crab-body crab-head crab-upper crab-lower cup-foot)
+		(crew-makers bruiser-body bruiser-head bruiser-upper bruiser-lower bruiser-foot)
+		(crew-makers roller-body roller-head roller-upper roller-lower roller-foot)
+		(crew-makers tracker-body tracker-head tracker-upper tracker-lower tracker-foot tracker-link)
+		(crew-makers scout-body scout-head scout-upper scout-lower scout-foot)
+		(crew-makers launcher-body launcher-head tracker-upper tracker-lower tracker-foot tracker-link)
+		(crew-makers buggy-body buggy-head buggy-upper buggy-lower buggy-foot)
+		(crew-makers half-body half-head tracker-upper tracker-lower tracker-foot tracker-link half-tyre)
+		(crew-makers balancer-body balancer-head tracker-upper tracker-lower balancer-foot)
+		(crew-makers brawler-body brawler-head brawler-upper brawler-lower brawler-foot))
+	;and of each +weapon the crew has, the last, a drone's, of that's own meshes
+	+arm_makers `',(list house-light gun-light house-twin gun-twin house-pod gun-pod house-lance gun-lance house-cannon gun-cannon house-missiles gun-missiles))
 ;module
 
 (defun looks-made (makers)
@@ -581,8 +836,28 @@
 
 (defun look-meshes (kind)
 	; (look-meshes kind) -> (floats ...)
-	;of one of the crew, in the order of +droid, the last only of one with tracks
+	;of one of the crew, in the order of +droid, the last two only of one with those
 	(looks-made (elem-get +look_makers kind)))
+
+(defun arm-shape (weapon part)
+	; (arm-shape weapon part) -> num
+	;the number of a mesh of a weapon, a +mount, past all of a +droid
+	(+ +droid_size (* weapon +mount_size) part))
+
+(defun arm-meshes ()
+	; (arm-meshes) -> (floats ...)
+	;of all the crew's weapons, a +mount each of each +weapon
+	(looks-made +arm_makers))
+
+(defun arm-about (weapon)
+	; (arm-about weapon) -> floats
+	;a drum that a weapon is in however it turns and tilts, but for what of its
+	;barrels is further ahead than it goes behind
+	(defq corners (# (partition (nums-convert %0 (doubles)) 12)) meshes (looks-made (slice +arm_makers (* weapon +mount_size) (* (inc weapon) +mount_size)))
+		house (corners (elem-get meshes +mount_house)) gun (corners (elem-get meshes +mount_gun)) back (reduce (# (min %0 (third %1))) gun +double_0)
+		wide (reduce (# (max %0 (vec-length (doubles (first %1) (third %1))))) house +double_0) high (reduce (# (max %0 (second %1))) house +double_0)
+		round (reduce (# (if (> (third %1) (neg back)) %0 (max %0 (vec-length (slice %1 0 3))))) gun wide) top (+ high round))
+	(first (looks-made (list (lambda () (drum 1 +hide_steel 0 0 0 (list 0.0 0.0) (list round 0.0) (list round top) (list 0.0 top)))))))
 
 (defun drone-meshes ()
 	; (drone-meshes) -> (floats ...)
@@ -595,11 +870,17 @@
 	(defq look (elem-get +crew_looks kind))
 	(list (list 'coat_tint (doubles-of (elem-get look +look_coat))) (list 'eye_wide (n2d (first (elem-get look +look_glass)))) (list 'eye_glow (doubles-of (elem-get +side_eyes +side_ours)))))
 
+(defun look-argb (kind)
+	; (look-argb kind) -> argb
+	;the paint of one of the crew, a little lighter, for a line of a graph or a
+	;name of a board
+	(reduce (# (+ (* %0 256) (n2i (* (const (n2d 255)) (min +double_1 (+ (* %1 (const (n2d 0.8))) +double_1/5)))))) (doubles-of (elem-get (elem-get +crew_looks kind) +look_coat)) 0xff))
+
 (defun drone-vals (side)
 	; (drone-vals side) -> ((name val) ...)
 	;what droid_lit.shader is told of a drone, a +side's
 	(list (list 'coat_tint (doubles-of (elem-get +side_coats side))) (list 'eye_wide +drone_glass) (list 'eye_glow (doubles-of (elem-get +side_eyes side)))))
 
 ;module
-(export-symbols '(look-meshes look-vals drone-meshes drone-vals))
+(export-symbols '(arm-shape arm-meshes arm-about look-meshes look-vals look-argb drone-meshes drone-vals))
 (env-pop)

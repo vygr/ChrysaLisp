@@ -1,7 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; The drones: fliers on four fans that keep about the squad, what a gunner is
-; to learn to shoot at, and the other side's in a game. Each goes by how it
-; flies, a +flight: it comes in from far off, holds, drifts from place to
+; The drones: fliers on four fans that keep about the squad, the other side's in
+; a game. Each goes by how it flies, a +flight: it comes in from far off, holds, drifts from place to
 ; place, or goes round the squad; and one that is hit falls, a box of
 ; lib/physics/jointed.inc's, tumbling down over the course, burning and
 ; then blowing up, and another comes in for it.
@@ -64,10 +63,10 @@
 	;how fast its fans go round and its beacon, how it bobs and how often, and
 	;how fast it turns to what it looks at
 	+fan_rate (n2d 37) +blink_rate (n2d 5) +bob_high (n2d 0.05) +bob_rate (n2d 2.1) +look_ease (n2d 3)
-	;where its gun tilts, under what that turns on, and how many shots of a light
+	;how many shots of a light
 	;gun it takes to bring it down; and how long one falls before it can be said
 	;to lie there, of what is left of its time
-	+gun_hangs (doubles +double_0 (neg (first (elem-get +weapons +weapon_sting))) +double_0) +drone_armour +double_6 +drone_falls (n2d 4.3)
+	+drone_armour +double_6 +drone_falls (n2d 4.3)
 	;how far from its middle one is to be pointed at; what it falls as: half its sizes, its weight and how hard it is hit
 	+drone_big (n2d 0.4) +drone_half (doubles (n2d 0.34) (n2d 0.07) (n2d 0.28)) +drone_weight (n2d 5) +drone_spin (n2d 7)
 	;a lamp post's arm, from its top, and how it is turned
@@ -337,9 +336,9 @@
 					(if (= flight +flight_fall) (const (n2d 0.7)) (max (const (n2d -0.6)) (min (const (n2d 1.2)) (atan2 (neg (second own)) (max +double_1/10 (third own))))))))
 				(each (lambda (fan) (put +drone_fan (doubles-of fan) (quat-axis-angle +drone_up (if (even? (!)) fans (neg fans))))) +drone_fans)
 				(bind '(house gun) (battery-turns (get :battery gunner)))
-				(defq stands (doubles-of (second +drone_arm)))
+				(bind '(stands gun_hangs) (fitted-base +drone_arm))
 				(put +drone_house stands house)
-				(put +drone_gun (nums-add stands (quat-vec3-rot house +gun_hangs)) (quat-mul house gun))
+				(put +drone_gun (nums-add stands (quat-vec3-rot house gun_hangs)) (quat-mul house gun))
 				(put +drone_beacon (doubles-of +drone_beacon_at) (quat-axis-angle +drone_up beacon)))
 			fliers)
 		(filter (# (nempty? (second %0))) (map (# (list (!) (nums-convert (reduce (const cat) %0 (doubles)) (floats)))) all)))

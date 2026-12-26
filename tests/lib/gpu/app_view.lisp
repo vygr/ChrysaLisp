@@ -153,6 +153,7 @@
 (def *canvas* :opened_at (- (+ av_from 100000) +hold_name_least))
 (hold-done)
 (assert-true "its name is up a while, however soon all is made" (>= (- (pii-time) av_from) 100000))
+(assert-true "and no word of what was being made, as nothing is" (not (get :hold_what *window*)))
 (assert-true "all made, it has no pixmap" (not (getf *canvas* +canvas_pixmap 0)))
 (setq want av_big av_last *canvas*)
 (hold-resize)

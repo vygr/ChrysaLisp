@@ -534,3 +534,10 @@ something to copy.
 (if (> n 0) (obj-set out +str_data n v))
 ```
 
+## A Constant List Is Its Quoted Form In A Backquote
+
+`(defq +names ''(a b c))` is `'(a b c)`, a list of two, `quote` and the list, so
+that the pre-binder can put it in place of the name. What is worked out in a
+`` `', `` of a `(defq)` is not pre-bound: `(length +names)` there is 2, not 3. Have
+the size from the enum it goes by, or work it out in a function of its own, which
+is pre-bound. Robots' twelve had the lights of two of them by it, with no error.

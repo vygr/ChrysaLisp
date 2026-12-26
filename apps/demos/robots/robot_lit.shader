@@ -26,9 +26,12 @@
 (definput :float lamps_on)
 ;the lights of the squad, two each, lib/gpu/shaders/beacon.shader: that in a
 ;head, and the beacon on a back
-(definput :vec4 ray0 ray1 ray2 ray3 ray4 ray5 ray6 ray7 ray8 ray9 ray10 ray11)
+(definput :vec4 ray0 ray1 ray2 ray3 ray4 ray5 ray6 ray7 ray8 ray9 ray10 ray11
+	ray12 ray13 ray14 ray15 ray16 ray17 ray18 ray19 ray20 ray21 ray22 ray23)
 (definput :vec3 ray_way0 ray_way1 ray_way2 ray_way3 ray_way4 ray_way5 ray_way6 ray_way7 ray_way8 ray_way9 ray_way10 ray_way11
-	ray_tone0 ray_tone1 ray_tone2 ray_tone3 ray_tone4 ray_tone5 ray_tone6 ray_tone7 ray_tone8 ray_tone9 ray_tone10 ray_tone11)
+	ray_way12 ray_way13 ray_way14 ray_way15 ray_way16 ray_way17 ray_way18 ray_way19 ray_way20 ray_way21 ray_way22 ray_way23
+	ray_tone0 ray_tone1 ray_tone2 ray_tone3 ray_tone4 ray_tone5 ray_tone6 ray_tone7 ray_tone8 ray_tone9 ray_tone10 ray_tone11
+	ray_tone12 ray_tone13 ray_tone14 ray_tone15 ray_tone16 ray_tone17 ray_tone18 ray_tone19 ray_tone20 ray_tone21 ray_tone22 ray_tone23)
 
 ;the lights that come and go, bolts, motors, fires and blasts, the nearest
 ;eight, lib/gpu/shaders/lights.shader, and how far off one is half as bright
@@ -81,7 +84,10 @@
 	(setq light (+ light
 		(beacons-four ray0 ray1 ray2 ray3 ray_way0 ray_way1 ray_way2 ray_way3 ray_tone0 ray_tone1 ray_tone2 ray_tone3 place n)
 		(beacons-four ray4 ray5 ray6 ray7 ray_way4 ray_way5 ray_way6 ray_way7 ray_tone4 ray_tone5 ray_tone6 ray_tone7 place n)
-		(beacons-four ray8 ray9 ray10 ray11 ray_way8 ray_way9 ray_way10 ray_way11 ray_tone8 ray_tone9 ray_tone10 ray_tone11 place n)))
+		(beacons-four ray8 ray9 ray10 ray11 ray_way8 ray_way9 ray_way10 ray_way11 ray_tone8 ray_tone9 ray_tone10 ray_tone11 place n)
+		(beacons-four ray12 ray13 ray14 ray15 ray_way12 ray_way13 ray_way14 ray_way15 ray_tone12 ray_tone13 ray_tone14 ray_tone15 place n)
+		(beacons-four ray16 ray17 ray18 ray19 ray_way16 ray_way17 ray_way18 ray_way19 ray_tone16 ray_tone17 ray_tone18 ray_tone19 place n)
+		(beacons-four ray20 ray21 ray22 ray23 ray_way20 ray_way21 ray_way22 ray_way23 ray_tone20 ray_tone21 ray_tone22 ray_tone23 place n)))
 	(if (> lights_on 0.0) (setq light (+ light
 		(lights-within light0 light1 light2 light3 hue0 hue1 hue2 hue3 place n light_far)
 		(lights-within light4 light5 light6 light7 hue4 hue5 hue6 hue7 place n light_far))))

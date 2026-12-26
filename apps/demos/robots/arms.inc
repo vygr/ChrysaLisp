@@ -1,13 +1,14 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Arms: what the crew and the drones shoot with. A weapon is a row of numbers,
-; +weapons; who has which, and where on it, +crew_arms and +drone_arm. Each is a
+; +weapons; where each of the crew may have one, +crew_mounts, and what it has there
+; if nothing else is said, +crew_fits: any goes anywhere. Each is a
 ; battery of lib/rig/battery.inc's, that turns and lifts over what of its own
-; it stands on is in the way, by a table of that one's own meshes.
+; it stands on is in the way, by a table of that one's own meshes. One may have
+; two, out from its sides as arms are, or side by side on its back.
 ;
 ; A Gunner has one, and shoots it at what it is told of: the nearest it can turn
 ; to and see, led by how fast that goes, once its gun is on it, till its charge is
-; spent, and then waits for that to come back. It is
-; the rule its trained mind is to be better than.
+; spent, and then waits for that to come back.
 ;
 ; Shots are what has been fired, all sides': each flies till it meets something of
 ; the other side, or of the course, and says so.
@@ -18,13 +19,16 @@
 (import "lib/gpu/bolts.inc")
 (import "lib/gpu/charge.inc")
 (import "lib/gpu/lights.inc")
+(import "lib/gpu/trails.inc")
 (import "./looks.inc")
 
-;the weapons: one light gun, two together, two heavy together, a box of missiles, and a
-;drone's, small and slow to load, so that they do best as a pack
-(enums +weapon 0
-	(enum light twin cannon missiles sting))
-;of each: how high its guns tilt over what it stands on, how far their ends are
+;a gun on one: its weapon, how it stands there, and where: on top, hung under, or
+;out from a side
+(enums +fitted 0
+	(enum weapon stand at))
+(enums +stand 0
+	(enum top under left right))
+;of each +weapon: how high its guns tilt over what it stands on, how far their ends are
 ;ahead of that, how round one is, how far each is to the side, and over the middle, all
 ;where ./looks.inc's barrels are; how fast it turns
 ;and tilts, radians a second, the least it tilts and the most; its charge,
@@ -32,32 +36,46 @@
 ;seconds, how long after the last it begins to come back, and how fast; does it fire all its guns at once, or one after another;
 ;how fast a shot goes, metres a second, how far, how wide and how long it is, a bolt a hair narrower than its barrel, and what
 ;it takes off what it hits is by that, (gun-harm); how hard it knocks that, newton
-;seconds, how hard its own kicks, and how far off its aim it may go, radians
+;seconds, how hard its own kicks, and how far off its aim it may go, radians; how
+;heavy it is, a +class; and is it a missile, that follows what it is shot at
 (enums +gun 0
-	(enum high reach radius lines tiers rate low top cost every pause back salvo pace far wide long knock kick stray))
+	(enum high reach radius lines tiers rate low top cost every pause back salvo pace far wide long knock kick stray class homes))
+;how heavy a gun is, and one of the crew, that has none heavier than it is itself
+(enums +class 0
+	(enum light medium heavy))
 (defun weapon-rows ()
 	; (weapon-rows) -> ((num | list ...) ...)
-	(map (lambda (row) (map (# (if (num? %0) (n2d %0) %0)) row)) '(
-		(0.066 0.185 0.022 (0.0) (0.0) 5.0 -0.6 1.4 0.12 0.25 0.4 0.3 :t 30.0 45.0 0.021 0.55 1.5 1.0 0.012)
-		(0.062 0.2 0.024 (-0.034 0.034) (0.0) 4.0 -0.6 1.4 0.16 0.3 0.4 0.3 :t 30.0 45.0 0.021 0.55 1.5 1.2 0.014)
-		(0.08 0.4 0.036 (-0.043 0.043) (0.0) 2.4 -0.35 1.2 0.33 0.9 0.8 0.2 :t 36.0 60.0 0.033 0.9 6.0 8.0 0.006)
-		(0.1 0.135 0.03 (-0.068 0.0 0.068) (0.036 -0.03) 2.2 -0.3 1.35 0.17 0.35 0.5 0.1 :nil 11.0 40.0 0.05 0.24 12.0 4.0 0.0)
-		(0.062 0.185 0.022 (0.0) (0.0) 2.6 -0.15 1.45 0.33 0.45 0.5 0.3 :t 22.0 35.0 0.021 0.5 2.5 0.4 0.03))))
+	(map (lambda (row) (map (# (if (num? %0) (n2d %0) %0)) row)) `(
+		(0.066 0.185 0.022 (0.0) (0.0) 5.0 -0.6 1.4 0.12 0.25 0.4 0.3 :t 30.0 45.0 0.021 0.55 1.5 1.0 0.012 ,+class_light :nil)
+		(0.062 0.2 0.024 (-0.034 0.034) (0.0) 4.0 -0.6 1.4 0.16 0.3 0.4 0.3 :t 30.0 45.0 0.021 0.55 1.5 1.2 0.014 ,+class_light :nil)
+		(0.09 0.135 0.03 (-0.034 0.034) (0.036 -0.03) 3.0 -0.3 1.35 0.24 0.4 0.5 0.1 :nil 12.0 36.0 0.04 0.16 8.0 2.0 0.0 ,+class_light :t)
+		(0.08 0.4 0.036 (0.0) (0.0) 3.0 -0.35 1.2 0.22 0.6 0.6 0.25 :t 36.0 60.0 0.033 0.9 6.0 4.0 0.006 ,+class_medium :nil)
+		(0.08 0.4 0.036 (-0.043 0.043) (0.0) 2.4 -0.35 1.2 0.33 0.9 0.8 0.2 :t 36.0 60.0 0.033 0.9 6.0 8.0 0.006 ,+class_heavy :nil)
+		(0.1 0.135 0.03 (-0.068 0.0 0.068) (0.036 -0.03) 2.2 -0.3 1.35 0.17 0.35 0.5 0.1 :nil 11.0 40.0 0.05 0.2 12.0 4.0 0.0 ,+class_heavy :t)
+		(0.062 0.185 0.022 (0.0) (0.0) 2.6 -0.15 1.45 0.33 0.45 0.5 0.3 :t 22.0 35.0 0.021 0.5 2.5 0.4 0.03 ,+class_light :nil))))
 (defq +weapons `',(weapon-rows)
-	;which each of the crew has, and where it stands on it
-	+crew_arms `'((,+weapon_light (0.0 0.122 0.13)) (,+weapon_light (0.0 0.087 0.02)) (,+weapon_twin (0.0 0.133 -0.24)) (,+weapon_missiles (0.0 0.212 0.1)) (,+weapon_light (0.0 0.262 -0.03)) (,+weapon_cannon (0.05 0.152 -0.11)))
+	;the places each of the crew has for a gun, how it stands there and where, any
+	;+weapon in any of them, and what is in them if nothing is said
+	+crew_mounts `'(((,+stand_top (0.0 0.122 0.13))) ((,+stand_top (0.0 0.087 0.02))) ((,+stand_top (0.0 0.133 -0.24))) ((,+stand_top (0.0 0.212 0.1))) ((,+stand_top (0.0 0.262 -0.03))) ((,+stand_top (0.05 0.152 -0.11)))
+		((,+stand_left (0.196 -0.004 0.05)) (,+stand_right (-0.196 -0.004 0.05))) ((,+stand_top (0.18 0.147 -0.1)) (,+stand_top (-0.18 0.147 -0.1))) ((,+stand_top (0.0 0.272 -0.05))) ((,+stand_top (0.0 0.238 -0.23)))
+		((,+stand_top (0.0 0.168 0.0))) ((,+stand_left (0.255 0.065 0.065)) (,+stand_right (-0.255 0.065 0.065))))
+	+crew_fits `'((,+weapon_light) (,+weapon_light) (,+weapon_twin) (,+weapon_missiles) (,+weapon_light) (,+weapon_cannon) (,+weapon_twin ,+weapon_pod) (,+weapon_missiles ,+weapon_missiles) (,+weapon_lance) (,+weapon_pod) (,+weapon_light) (,+weapon_cannon ,+weapon_missiles))
+	;how heavy each is, a +class: four of each
+	+crew_class (nums +class_light +class_light +class_medium +class_heavy +class_medium +class_heavy +class_light +class_heavy +class_medium +class_medium +class_light +class_heavy)
+	;a squad, each a (kind [weapons]): one of each of the crew, a dozen
+	+squad_first `'((,+crew_worker) (,+crew_stilts) (,+crew_scout) (,+crew_balancer) (,+crew_crab) (,+crew_roller) (,+crew_buggy) (,+crew_half) (,+crew_bruiser) (,+crew_tracker) (,+crew_launcher) (,+crew_brawler))
 	;what each can take, 1 a light gun's shot, and how big it blows up, 1 a drone
-	+crew_armour (doubles +double_10 +double_8 (n2d 12) (n2d 20) +double_10 (n2d 18)) +crew_blast (doubles (n2d 1.2) (n2d 1.1) (n2d 1.3) (n2d 1.8) (n2d 1.2) (n2d 1.6))
-	;the drones', and the colour of a shot of each side's, and of a missile's motor
-	+drone_arm `'(,+weapon_sting (0.0 -0.082 -0.03)) +shot_colours `',(list (doubles (n2d 0.25) (n2d 0.6) +double_1) (doubles +double_1 (n2d 0.16) (n2d 0.08))) +motor_colour (doubles +double_1 (n2d 0.55) (n2d 0.2))
+	+crew_armour (doubles +double_10 +double_8 (n2d 12) (n2d 20) +double_10 (n2d 18) (n2d 9) (n2d 16) (n2d 13) (n2d 15) +double_8 (n2d 20)) +crew_blast (doubles (n2d 1.2) (n2d 1.1) (n2d 1.3) (n2d 1.8) (n2d 1.2) (n2d 1.6) (n2d 1.2) (n2d 1.8) (n2d 1.4) (n2d 1.5) (n2d 1.1) (n2d 1.8))
+	;the drones', and the colour of a shot of each side's
+	+drone_arm `'(,+weapon_sting ,+stand_under (0.0 -0.082 -0.03)) +shot_colours `',(list (doubles (n2d 0.25) (n2d 0.6) +double_1) (doubles +double_1 (n2d 0.16) (n2d 0.08)))
 	;the fields of fire made so far, of the crew's and the drones'
 	*arm_ways* (list))
 
 ;a shot in the air: where it is, the way it goes, how far it has yet to go,
-;whose, a +side, of which +weapon, and what it follows, the number of one of the
-;other side's, or :nil
+;whose, a +side, of which +weapon, what it follows, the number of one of the
+;other side's, or :nil, and what a missile's trail goes on from, (. trails :lay)
 (enums +shot 0
-	(enum at way far side weapon mark))
+	(enum at way far side weapon mark trail))
 
 ;module
 (env-push)
@@ -69,10 +87,25 @@
 (defq +aim_near (n2d 0.035) +think_every (n2d 0.4) +gun_favours (n2d 0.7) +gun_again (n2d 0.95) +arm_clear (n2d 0.012) +arm_near (n2d 0.03) +look_stride 12
 	;how fast a missile turns to what it follows, a second; how bright a bolt is
 	;to what is round it, and a missile's motor
-	+missile_turns (n2d 4) +bolt_shines (n2d 1.3) +motor_shines (n2d 1.8) +arm_rest (n2d 0.12)
+	+missile_turns (n2d 4) +bolt_shines (n2d 1.3) +motor_shines (n2d 1.8) +arm_rest (n2d 0.12) +drone_key "drone"
 	;how it is turned on what it is on, that all have ahead along z: about y, and
 	;one that hangs, about x
-	+mount_up (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_pi) +mount_down (quat-axis-angle (doubles +double_1 +double_0 +double_0) +double_pi))
+	+mount_up (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_pi) +mount_down (quat-axis-angle (doubles +double_1 +double_0 +double_0) +double_pi)
+	;and over on to its left side, and its right
+	+mount_over (doubles +double_0 +double_0 +double_1))
+
+(defun stand-mount (stand)
+	; (stand-mount stand) -> (mount made)
+	;how a gun that stands so is turned on what has it, and how the meshes of one
+	;are made to be
+	(case stand
+		(+stand_top (list +mount_up +mount_up))
+		(+stand_under (list +mount_down +mount_down))
+		(:t (list (quat-mul (quat-axis-angle +mount_over (if (= stand +stand_left) (const (neg +double_hpi)) +double_hpi)) +mount_up) +mount_up))))
+
+(defun gun-homes? (weapon)
+	; (gun-homes? weapon) -> :t | :nil
+	(elem-get (elem-get +weapons weapon) +gun_homes))
 
 (defun gun-harm (weapon)
 	; (gun-harm weapon) -> double
@@ -89,45 +122,109 @@
 
 (defun arm-ways (key make at mount meshes)
 	; (arm-ways key make at mount meshes) -> (clear fire)
-	;its field of fire, made the once: of the meshes of what it is on, (mesh at)
-	;each, and how far one of its shots may go by that
+	;its field of fire, made the once: of the meshes of what it is on, (meshes) ->
+	;((mesh at) ...), not asked for if it is made, and how far one of its shots may go by that
 	(defq got (some (# (if (eql (first %0) key) (rest %0))) *arm_ways*))
 	(unless got
 		;of a mesh that is off from it, its arm is off the other way
-		(defq up (quat-vec3-rot mount +battery_y) hosts (map (# (battery-host (nums-convert (first %0) (doubles)) +look_stride)) meshes)
+		(defq meshes (meshes) up (quat-vec3-rot mount +battery_y) hosts (map (# (battery-host (nums-convert (first %0) (doubles)) +look_stride)) meshes)
 			ways (lambda (out) (battery-between (reduce (const nums-max) (map (lambda (host (& off)) (battery-clear make (nums-sub at off) up host out mount)) hosts meshes))))
 			got (list (ways :nil) (ways +double_1)))
 		(push *arm_ways* (cat (list key) got)))
 	got)
 
-(defun arm-battery (key arm mount meshes)
-	; (arm-battery key arm mount meshes) -> battery
-	;an arm, (weapon at), on what its meshes are of
-	(bind '(weapon at) arm)
+(defun arm-battery (key fitted meshes)
+	; (arm-battery key fitted meshes) -> battery
+	;a gun, a +fitted, on what (meshes) -> ((mesh at) ...) are of, its own what its meshes were made
+	;to be
+	(bind '(weapon stand at) fitted)
+	(bind '(mount made) (stand-mount stand))
 	(defq make (arm-make weapon) at (doubles-of at))
 	(bind '(clear fire) (arm-ways key make at mount meshes))
-	(battery-new make at mount clear fire))
+	(battery-new make at mount clear fire made))
 ;module
 
-(defun crew-battery (kind)
-	; (crew-battery kind) -> battery
-	;what one of the crew has, on its body, its head before it
-	(defq meshes (look-meshes kind))
-	(arm-battery kind (elem-get +crew_arms kind) +mount_up (list (list (elem-get meshes +droid_body) (doubles +double_0 +double_0 +double_0))
-		(list (elem-get meshes +droid_head) (doubles-of (elem-get (elem-get +crew_looks kind) +look_neck))))))
+(defun fitted-base (fitted)
+	; (fitted-base fitted) -> (at high)
+	;where a gun stands, and from there, as its meshes are made, to where it tilts
+	(bind '(weapon stand at) fitted)
+	(defq high (first (elem-get +weapons weapon)))
+	(list (doubles-of at) (doubles +double_0 (if (= stand +stand_under) (neg high) high) +double_0)))
+
+(defun crew-fitted (kind &optional weapons)
+	; (crew-fitted kind [weapons]) -> ((weapon stand at) ...)
+	;the guns of one of the crew, a +fitted each: a +weapon for each of its places,
+	;or those of +crew_fits, none heavier than that one may have
+	(each (# (if (> (elem-get (elem-get +weapons %0) +gun_class) (n2d (elem-get +crew_class kind))) (throw "A gun too heavy for what it is on !" (list kind %0)))) (ifn weapons '()))
+	(map (const cat) (map (const list) (ifn weapons (elem-get +crew_fits kind))) (elem-get +crew_mounts kind)))
+
+(defun gun-about (fitted)
+	; (gun-about fitted) -> (doubles at)
+	;what is to be clear of a gun, a +fitted, by any beside it, (arm-about) as it
+	;stands there, and where that is
+	(bind '(weapon stand at) fitted)
+	(bind '(mount &ignore) (stand-mount stand))
+	(list (reduce (# (cat %0 (quat-vec3-rot mount (slice %1 0 3)) (slice %1 3 +look_stride))) (partition (nums-convert (arm-about weapon) (doubles)) +look_stride) (doubles)) (doubles-of at)))
+
+(defun crew-keys (kind fitted)
+	; (crew-keys kind fitted) -> (key ...)
+	;of each of those guns, by which its field of fire is known, that is by them all
+	(defq all (reduce (# (cat %0 " " (str (elem-get %1 +fitted_weapon)))) fitted (str kind)))
+	(map! (# (cat all " " (str (!)))) '() 0 (length fitted)))
+
+(defun crew-batteries (kind fitted)
+	; (crew-batteries kind fitted) -> (battery ...)
+	;those guns, on the body of one of the crew, its head before it and any other
+	;gun beside it, whichever way that is turned
+	(defq all_fitted fitted)
+	(map (lambda (key fit)
+			(defq which (!))
+			(arm-battery key fit (lambda ()
+				(defq meshes (look-meshes kind))
+				(cat (list (list (elem-get meshes +droid_body) (doubles +double_0 +double_0 +double_0)) (list (elem-get meshes +droid_head) (doubles-of (elem-get (elem-get +crew_looks kind) +look_neck))))
+					(map (const gun-about) (filter (lambda (&ignore) (/= (!) which)) all_fitted))))))
+		(crew-keys kind fitted) fitted))
 
 (defun drone-battery ()
 	; (drone-battery) -> battery
 	;a drone's, hung under it
-	(arm-battery :drone +drone_arm +mount_down (list (list (first (drone-meshes)) (doubles +double_0 +double_0 +double_0)))))
+	(arm-battery +drone_key +drone_arm (lambda () (list (list (first (drone-meshes)) (doubles +double_0 +double_0 +double_0))))))
+
+(defun arms-keys (kind weapons)
+	; (arms-keys kind weapons) -> (key ...)
+	;of the guns of one of the crew, weapons as (crew-fitted), or a drone's if kind
+	;is +crew_size
+	(if (= kind +crew_size) (list +drone_key) (crew-keys kind (crew-fitted kind weapons))))
+
+(defun arms-ways (kind weapons)
+	; (arms-ways kind weapons) -> doubles
+	;the fields of fire of those guns, one after another, for (arms-had) of another
+	;task, so a farm may make them
+	(apply (const cat) (map (# (cat (elem-get %0 +battery_clear) (elem-get %0 +battery_fire)))
+		(if (= kind +crew_size) (list (drone-battery)) (crew-batteries kind (crew-fitted kind weapons))))))
+
+(defun arms-had (kind weapons ways)
+	; (arms-had kind weapons ways)
+	;those another task has made, so they are not made here
+	(each (lambda (key both)
+			(unless (some (# (eql (first %0) key)) *arm_ways*)
+				(push *arm_ways* (cat (list key) (partition both +yaw_ways)))))
+		(arms-keys kind weapons) (partition ways (* 2 +yaw_ways))))
+
+(defun arms-wanted (members)
+	; (arms-wanted members) -> ((kind weapons) ...)
+	;of a squad's members, (kind [weapons]) each, and a drone, those whose fields of
+	;fire are not made yet
+	(filter (lambda ((kind weapons)) (notevery (lambda (key) (some (# (eql (first %0) key)) *arm_ways*)) (arms-keys kind weapons)))
+		(cat (map (lambda ((kind &optional weapons)) (list kind weapons)) members) (list (list +crew_size :nil)))))
 
 (defun battery-turns (b)
 	; (battery-turns b) -> (house gun)
-	;how its house is turned on what it is on, and its gun in that, as meshes
-	;made looking along z are
-	(enum-bind +battery b mount yaw lift)
-	(defq back (quat-conj mount))
-	(list (quat-mul (quat-mul mount (quat-axis-angle +battery_y yaw)) back) (quat-mul (quat-mul mount (quat-axis-angle +battery_x lift)) back)))
+	;how its house is turned on what it is on, and its gun in that, as their
+	;meshes, that look along z, are
+	(enum-bind +battery b mount yaw lift own)
+	(defq back (quat-conj own))
+	(list (quat-mul (quat-mul mount (quat-axis-angle +battery_y yaw)) back) (quat-mul (quat-mul own (quat-axis-angle +battery_x lift)) back)))
 
 (defclass Gunner (battery) :nil
 	; (Gunner battery) -> gunner
@@ -194,7 +291,7 @@
 
 	(defmethod :fire (at way side weapon mark)
 		; (. shots :fire at way side weapon mark) -> shots
-		(push (get :all this) (list at way (elem-get (elem-get +weapons weapon) +gun_far) side weapon (if (= weapon +weapon_missiles) mark)))
+		(push (get :all this) (list at way (elem-get (elem-get +weapons weapon) +gun_far) side weapon (if (gun-homes? weapon) mark) :nil))
 		this)
 
 	(defmethod :step (dt targets world)
@@ -230,26 +327,36 @@
 		;missile's at its tail
 		(map (lambda (shot)
 				(enum-bind +shot shot at way far side weapon)
-				(defq long (elem-get (elem-get +weapons weapon) +gun_long) tail? (= weapon +weapon_missiles))
+				(defq long (elem-get (elem-get +weapons weapon) +gun_long) tail? (gun-homes? weapon))
 				(light-of eye (nums-sub at (nums-scale way (if tail? long (* long +double_1/2)))) (if tail? +motor_shines +bolt_shines) (if tail? +motor_colour (elem-get +shot_colours side))))
 			(get :all this)))
 
+	(defmethod :trails (trails seconds dt)
+		; (. shots :trails trails seconds dt) -> shots
+		;what the missiles' motors have left in the last dt, laid in trails
+		(each (lambda (shot)
+				(enum-bind +shot shot at way weapon trail)
+				(if (gun-homes? weapon) (elem-set shot +shot_trail (. trails :lay at way (elem-get (elem-get +weapons weapon) +gun_long) trail seconds dt))))
+			(get :all this))
+		this)
+
 	(defmethod :draws (mesh lens eye)
-		; (. shots :draws mesh lens eye) -> (draws glows)
-		;each as it is seen, a bolt or a missile, meshes mesh and the next, and the
-		;glow of it, mesh the one after
-		(defq draws (list) glows (list))
+		; (. shots :draws mesh lens eye) -> (draws going coming)
+		;each as it is seen, a bolt or a missile, that spins, meshes mesh and the next,
+		;and the glow of it, mesh the one after, of those going away from the eye and
+		;of those coming toward it, their trails between, (bolt-coming?)
+		(defq draws (list) going (list) coming (list))
 		(each (lambda (shot)
 				(enum-bind +shot shot at way far side weapon)
-				(enum-bind +gun (elem-get +weapons weapon) wide long)
-				(defq tail? (= weapon +weapon_missiles) colour (if tail? +motor_colour (elem-get +shot_colours side)))
-				(push draws (bolt-draw (if tail? (inc mesh) mesh) lens eye at way wide long colour +bolt_files (* far +double_2) (if tail? +double_-1 +double_1)))
-				(push glows (bolt-glow (+ mesh 2) lens eye at way wide long colour +glow_files)))
+				(enum-bind +gun (elem-get +weapons weapon) pace wide long)
+				(defq tail? (gun-homes? weapon) colour (if tail? +motor_colour (elem-get +shot_colours side)))
+				(push draws (bolt-draw (if tail? (inc mesh) mesh) lens eye at way wide long colour +bolt_files (* far (/ +motor_spin (neg pace))) (if tail? +double_-1 +double_1)))
+				(push (if (bolt-coming? eye at way) coming going) (bolt-glow (+ mesh 2) lens eye at way wide long colour +glow_files)))
 			(get :all this))
-		(list draws glows))
+		(list draws going coming))
 )
 
 ;module
-(export-symbols '(gun-harm crew-battery drone-battery battery-turns))
+(export-symbols '(gun-harm gun-homes? fitted-base crew-fitted crew-batteries drone-battery arms-ways arms-had arms-wanted battery-turns))
 (export-classes '(Gunner Shots))
 (env-pop)

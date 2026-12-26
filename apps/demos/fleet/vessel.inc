@@ -373,16 +373,18 @@
 			'() (inc d) (length cells)))
 	joints)
 
-(defun vessel-tree (sections)
-	; (vessel-tree sections) -> (masses tree joints)
+(defun vessel-tree (sections &optional on_part)
+	; (vessel-tree sections [on_part]) -> (masses tree joints)
 	;a vessel's sections, each a mass, its tree made flat, (wreck-tree),
 	;and as each is drawn while it is whole, its leaves that are seen,
 	;joined; of sections alike, (section-alike?), one made and the rest it
 	;moved. And its joints, (section-joints), which no hit changes, so all
-	;of a design share them
+	;of a design share them. It is long work: (on_part) between each part of it,
+	;the other tasks given a turn by default
+	(setd on_part (const task-slice))
 	(defq masses (list) nodes (list) cuts (list) looks (list) firsts (list) of (list))
 	(each (lambda (section)
-			(task-slice)
+			(on_part)
 			(defq k (!) id (n2d (inc k)))
 			(bind '(lo hi) (section-box section))
 			(push masses (list (first lo) (third lo) (first hi) (third hi) (second lo) (second hi) +vessel_kind id))
@@ -390,18 +392,20 @@
 			(unless m
 				(defq storeys (section-nodes section id))
 				(push nodes (list :mass '() 0 :nil :nil storeys))
-				(task-slice)
+				(on_part)
 				(push cuts (section-cuts section))
-				(task-slice)
+				(on_part)
 				(push looks (look-floats (block-look storeys '(0 2))))
 				(setq m (length firsts))
 				(push firsts k))
 			(push of m))
 		sections)
+	(on_part)
 	(bind '(keys names made snames) (wreck-tree nodes cuts))
+	(on_part)
 	(each (# (push %0 (floats) %1)) made looks)
 	(defq flat (map (lambda (m)
-			(task-slice)
+			(on_part)
 			(defq k (!) n (elem-get firsts m))
 			(if (= k n) (elem-get made m)
 				(section-moved (elem-get made m) (nums-sub (elem-get (elem-get sections k) +sect_at) (elem-get (elem-get sections n) +sect_at)) (n2d (- k n))))) of))

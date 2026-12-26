@@ -44,11 +44,6 @@
 	(print (apply (const cat) (map (const str) words)))
 	(stream-flush (io-stream 'stdout)))
 
-(defun train-argb (kind)
-	; (train-argb kind) -> argb
-	;the paint of one of the crew, a little lighter, as a line on black
-	(reduce (# (+ (* %0 256) (n2i (* (const (n2d 255)) (min +double_1 (+ (* %1 (const (n2d 0.8))) +double_1/5)))))) (doubles-of (first (elem-get +crew_looks kind))) 0xff))
-
 (defun train-counts (minds)
 	; (train-counts minds) -> (metres falls stucks treats)
 	;what the robots of a kind have done since they started
@@ -122,7 +117,7 @@
 			description (nn-description (robot-model)) kind_of (nn-kind (robot-model)) was (map (const (lambda (&ignore) (list +double_0 +double_0 +double_0 +double_0))) crew))
 		(train-tell "T " (school-many school) " robots, " (cond (had "on from the last") ((some (const identity) nets) "on from the best") ("from new")))
 		(watch-say watch (list :start +train_name
-			(map (lambda (kind) (list (list (length +robot_wide) +robot_wide (sym (cat ":" (first (elem-get +crew_frames kind))))) description (train-argb kind) 0 (!))) crew) *train_units*))
+			(map (lambda (kind) (list (list (length +robot_wide) +robot_wide (sym (cat ":" (first (elem-get +crew_frames kind))))) description (look-argb kind) 0 (!))) crew) *train_units*))
 		(while on
 			(defq step_t (pii-time))
 			(watch-say watch (list :step_start step +train_turns))

@@ -346,6 +346,10 @@
 	(when (= (elem-get minds (+ m +keep_pace)) 0.0)
 		(setq astray (turned-by (- (elem-get minds (+ m +keep_face)) facing)) later astray))
 	(elem-set minds (+ m +keep_astray) astray)
+	;what one on two wheels keeps its feet by
+	(elem-set minds (+ m +keep_tip) (- (:z up_in)))
+	(elem-set minds (+ m +keep_tip_by) (:x spin))
+	(elem-set minds (+ m +keep_along) (:z vel))
 	(setq i (sense3 (+ o +sense_up) up_in))
 	(setq i (sense3 (+ o +sense_vel) (clamp vel (vec3 (- sense_most)) (vec3 sense_most))))
 	(setq i (sense3 (+ o +sense_spin) (clamp (* spin_part spin) (vec3 (- sense_most)) (vec3 sense_most))))

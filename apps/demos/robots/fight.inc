@@ -70,7 +70,7 @@
 				(each (lambda ((at way mark))
 						(. shots :fire at way side weapon mark)
 						(push deeds (list +deed_fires at way side weapon))) fired)))
-		(each (lambda (runner) (fires +side_ours (get :weapon (get :gunner runner)) (. runner :shoot dt at_theirs world))) runners)
+		(each (lambda (runner) (each (lambda ((weapon fired)) (fires +side_ours weapon fired)) (. runner :shoot dt at_theirs world))) runners)
 		(fires side (first +drone_arm) (. drones :shoot dt at_ours favoured))
 		(each (lambda ((side weapon at way which))
 				(defq harm (gun-harm weapon) knock (elem-get (elem-get +weapons weapon) +gun_knock))

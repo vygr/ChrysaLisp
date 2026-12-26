@@ -2485,6 +2485,17 @@ CPU of a node that has none.
 
 	*	`(shot-vel from to own speed) -> doubles`
 
+*	**`Trails`**: What a missile's motor leaves behind it, discs of exhaust as big
+	and as far apart as it is long, `lib/gpu/trails.inc`.
+
+	*	`(Trails mesh)`, `(. trails :meshes render)`, `(. trails :clear)`,
+		`(. trails :count)`
+
+	*	`(. trails :lay at way long last seconds dt) -> last`, each frame,
+		last `:nil` for a new one
+
+	*	`(. trails :draws seconds lens eye right up pixel) -> draws`
+
 *	**`Blasts`**: What comes of a thing hit, burning and blown up, sparks,
 	shards of its paint, a ball of fire, `Fires` and their smoke, in one,
 	`lib/gpu/blasts.inc`.
@@ -2815,7 +2826,7 @@ goes round, and stock shapes.
 
 	*	`(hold-open name by sizes at)`, `(hold-say what [doing])`, `(hold-again)`,
 		`(hold-done)`: the window opened what it draws is made, its view saying the
-		app's name and who it is by over stars, a second and a half at the
+		app's name and who it is by over stars, a second at the
 		least, and what is being made; and again, `(hold-again)`, running,
 		in place of its last frame, if there is more to make. What is said
 		is broken into lines if the window is narrower, at its commas first.

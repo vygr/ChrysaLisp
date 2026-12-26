@@ -1,6 +1,7 @@
 (report-header "Robots: a course made of its name and its grade, and the boxes its pieces are made of")
 
 (import "apps/demos/robots/runner.inc")
+(import "apps/demos/robots/race.inc")
 (import "lib/mesh/check.inc")
 
 ;as good as nothing
@@ -172,7 +173,8 @@
 (defun rb-goes (kind)
 	; (rb-goes kind) -> (metres_a_second least_up most_open)
 	(defq world (. (Jointed) :solids (list (list (doubles +double_0 +double_-1 +double_0) (doubles +double_10 +double_1 +double_10) :nil)))
-		robot (robot-make world kind (doubles +double_0 +double_0 +double_0) (quat-unity)) mind (mind-make kind) up +double_1 open +double_0)
+		robot (robot-make world kind (doubles +double_0 +double_0 +double_0) (quat-unity)) mind (mind-make kind (course-plan "elm" 0)) up +double_1 open +double_0)
+	(mind-put mind +double_0)
 	(times 60 (mind-on mind world robot rb_dt +double_0 +double_1) (. world :step rb_dt))
 	(defq from (third (. world :place 0)))
 	(times 180 (mind-on mind world robot rb_dt +double_1 +double_1) (. world :step rb_dt)
@@ -180,13 +182,14 @@
 		(each (# (setq open (max open (. world :open %0)))) (elem-get robot +robot_ankles)))
 	(list (/ (- (third (. world :place 0)) from) +double_3) up open))
 (defq rb_goings (map! (# (rb-goes (!))) '() 0 +crew_size))
-(assert-true (cat "each of the crew goes on: " (str (map (const first) rb_goings))) (every (# (< (const (n2d 0.3)) (first %0) (const (n2d 2.5)))) rb_goings))
+;one on two legs goes with short steps, till it has learnt
+(assert-true (cat "each of the crew goes on: " (str (map (const first) rb_goings))) (every (# (< (if (and (= (crew-legs (!)) 2) (nql (!) +crew_balancer)) +double_1/10 (const (n2d 0.3))) (first %0) (const (n2d 2.5)))) rb_goings))
 (assert-true "and stays up" (every (# (> (second %0) (const (n2d 0.9)))) rb_goings))
 (assert-true "and in one piece" (every (# (< (third %0) (const (n2d 0.008)))) rb_goings))
 
 ;a squad: each knows of its mates, and one that comes on another meets it, and
 ;does not go through it
-(defq rb_squad (. (Squad (course-plan "elm" 0) (list +crew_stilts +crew_bruiser)) :tell +told_stand) rb_near (get :runners rb_squad))
+(defq rb_squad (. (Squad (course-plan "elm" 0) (list (list +crew_stilts) (list +crew_bruiser))) :tell +told_stand) rb_near (get :runners rb_squad))
 (each (# (. %0 :put %1) (elem-set (get :mind %0) +mind_net :nil)) rb_near (list +double_1 +double_3))
 (times 90 (. rb_squad :step rb_dt))
 (assert-list-eq "each is the other's mate" '(1 0) (map (# (n2i (mind-keep (get :mind %0) +keep_mate))) rb_near))
@@ -202,7 +205,7 @@
 (assert-true (cat "one that walks into its mate is stopped by it, " (str (rb-gap)) " m off") (> (rb-gap) +rb_apart))
 
 ;one that comes on a slower one goes round it, by a lane that is not taken
-(defq rb_pair (Squad (course-plan "elm" 0) (list +crew_crab +crew_worker)) rb_two (get :runners rb_pair))
+(defq rb_pair (Squad (course-plan "elm" 0) (list (list +crew_crab) (list +crew_worker))) rb_two (get :runners rb_pair))
 (each (# (. %0 :put %1 +double_0 (list))) rb_two (list +double_1 +double_5))
 (def (second rb_two) :told +told_stand)
 (. rb_pair :step rb_dt)
@@ -219,6 +222,21 @@
 ;pistons joining the two parts of each leg however it is bent
 (import "lib/mesh/check.inc")
 (defq rb_looks (map! (# (look-meshes (!))) '() 0 +crew_size))
+;the skin that is seen from before a head, in a line with a place on it
+(defun rb-seen (verts x y)
+	(defq most +double_-10 skin :nil)
+	(each (lambda (tri)
+			(bind '(a b c) (map (# (slice tri (* %0 12) (+ (* %0 12) 3))) '(0 1 2)))
+			(defq side (lambda (p q) (- (* (- (first q) (first p)) (- y (second p))) (* (- (second q) (second p)) (- x (first p))))) u (side b c) v (side c a) w (side a b) all (+ u v w))
+			(when (and (/= all +double_0) (or (<= +double_0 (min u v w)) (>= +double_0 (max u v w))))
+				(defq z (/ (+ (* u (third a)) (* v (third b)) (* w (third c))) all))
+				(if (> z most) (setq most z skin (n2i (elem-get tri 6)))))) (partition verts 36))
+	skin)
+(assert-true "nothing is over the eye of any, that has one" (every (lambda (look)
+	(defq verts (nums-convert (elem-get look +droid_head) (doubles)) glass (filter (# (= (n2i (elem-get %0 6)) +hide_eye)) (partition verts 12)))
+	(or (empty? glass) (progn
+		(defq most (reduce (const nums-max) (map (# (slice %0 0 3)) glass)) least (reduce (const nums-min) (map (# (slice %0 0 3)) glass)) mid (nums-scale (nums-add most least) +double_1/2) off (* (- (first most) (first mid)) (const (n2d 0.63))))
+		(every (lambda ((x y)) (eql (rb-seen verts (+ (first mid) (* off (n2d x))) (+ (second mid) (* off (n2d y)))) +hide_eye)) '((0.1 0.2) (1.0 0.1) (-1.0 0.1) (0.1 1.0) (0.1 -1.0)))))) rb_looks))
 (assert-list-eq "each mesh of each of the crew is closed" (map (const (lambda (&ignore) 0)) rb_looks)
 	(map (lambda (meshes) (length (filter (# (notevery (const =) (mesh-edges (nums-convert %0 (doubles)) +corner_size) '(0 0))) meshes))) rb_looks))
 ;what it meets the world by lies along what is seen of it: nearly all of each
@@ -246,7 +264,7 @@
 			(rb-fit (elem-get meshes +droid_foot) foot (doubles +double_0 (- (n2d (first (elem-get frame +frame_lengths))) (n2d (last (elem-get frame +frame_highs)))) +double_0))))
 		(assert-true (cat "what is seen of the " (first frame) " is what is met, a mesh in each hundred: " (str (map (const first) fits)))
 			;the upper part of a leg that swings by a wheel is met less than seen
-			(every (# (or (> (first %0) 75) (and (= kind +crew_tracker) (= (!) +droid_upper)))) fits)))
+			(every (# (or (> (first %0) 75) (and (= (!) +droid_upper) (find kind (list +crew_tracker +crew_launcher +crew_buggy +crew_half +crew_balancer))))) fits)))
 	rb_looks)
 
 (defq rb_drawn (droid-instances (list (. rb_run :pose))) rb_pairs (droid-instances (list (. rb_run :pose) (. rb_run :pose))) rb_eight (# (/ (length (second %0)) 8)))
@@ -257,7 +275,7 @@
 ;By no network, as one that has learnt may push off hard enough to slip
 (defq rb_tracked (. (Runner (course-plan "elm" 0) +crew_tracker) :put +double_1) rb_links (list) rb_ways (list))
 (elem-set (get :mind rb_tracked) +mind_net :nil)
-(defun rb-links () (partition (nums-convert (second (last (droid-instances (list (. rb_tracked :pose))))) (doubles)) 8))
+(defun rb-links () (partition (nums-convert (second (some (# (if (= (first %0) +droid_link) %0)) (droid-instances (list (. rb_tracked :pose))))) (doubles)) 8))
 (times 60 (. rb_tracked :step rb_dt))
 (times 12
 	(defq was (rb-links) body (third (. rb_tracked :place)))
@@ -275,11 +293,20 @@
 (assert-list-eq "two tracks of 26 links" '(:t 52) (list (every (# (= %0 52)) rb_links) (first rb_links)))
 (assert-true (cat "those on the ground lie still, " (str (length (rb-way :down)))) (and (nempty? (rb-way :down)) (every (# (< (abs %0) (const (n2d 0.3)))) (rb-way :down))))
 (assert-true (cat "those on top go ahead twice as fast as it does, " (str (length (rb-way :top)))) (and (nempty? (rb-way :top)) (every (# (< (const (n2d 1.5)) %0 (const (n2d 2.5)))) (rb-way :top))))
-(assert-list-eq "in the order of its meshes" '(0 1 2 3 4 5 6 7 8 9) (map (const first) rb_pairs))
+(assert-list-eq "in the order of its meshes" (list +droid_body +droid_head +droid_upper +droid_lower +droid_barrel +droid_rod +droid_foot +droid_beacon (arm-shape +weapon_light +mount_house) (arm-shape +weapon_light +mount_gun)) (map (const first) rb_pairs))
 (defq rb_rig (. rb_run :pose))
 (bind '((rb_head rb_head_way) (rb_beacon rb_beacon_way)) (droid-lights rb_rig))
 (assert-true "it has a light ahead of its head, that looks ahead" (> (vec-dot rb_head_way (nums-sub rb_head (. rb_rig :place +bone_head))) (const (n2d 0.19))))
 (assert-true "and a beacon over its body, that looks down a little" (and (> (second rb_beacon) (second (. rb_rig :place +bone_body))) (< (vec-dot rb_beacon_way (second (quat-axes (. (get :world rb_run) :turn 0)))) +double_0)))
+;each of a squad's lights is an input of both the shaders, and they have no more
+(defq rb_rays (map (const str) (reduce (const cat) (ray-names) (list))) rb_inputs (# (filter (# (and (starts-with "ray" %0) (<= (code "0") (code (last %0)) (code "9"))))
+	(split (load (cat "apps/demos/robots/" %0)) (const (char-class " ()\t\n"))))))
+(assert-eq "each of the crew has two lights" (* 3 +shine_size (length (const +squad_first))) (length rb_rays))
+(each (lambda (file)
+		(defq inputs (rb_inputs file))
+		(assert-true (cat "all of them are lit by in " file) (every (# (find %0 inputs)) rb_rays))
+		(assert-true (cat "and no more in " file) (every (# (find %0 rb_rays)) inputs)))
+	'("droid_lit.shader" "robot_lit.shader"))
 (times 30 (. rb_run :step rb_dt))
 (assert-true "that goes round" (> (vec-dist rb_beacon_way (second (elem-get (droid-lights (. rb_run :pose)) +shine_beacon))) +double_1/2))
 (defq rb_joined +double_0 rb_held +double_0 rb_long +double_10 rb_most +double_0
@@ -312,7 +339,7 @@
 	; (rb-feet solids turn up) -> ((way high) ...)
 	;the way up of each cup of one put turned on solids, stood for a while,
 	;or not stood but held so far up, and where its sole is
-	(defq world (. (Jointed) :solids solids) robot (robot-make world +crew_worker (doubles +double_0 (ifn up +double_0) +double_0) turn) rig (droid-rig +crew_worker) mind (mind-make +crew_worker) out (list))
+	(defq world (. (Jointed) :solids solids) robot (robot-make world +crew_worker (doubles +double_0 (ifn up +double_0) +double_0) turn) rig (droid-rig +crew_worker (crew-fitted +crew_worker)) mind (mind-make +crew_worker) out (list))
 	(unless up (times 90 (mind-on mind world robot rb_dt +double_0 +double_1) (. world :step rb_dt)))
 	(droid-pose rig world robot +double_0 +double_0 +double_0)
 	(. rig :each (lambda (bone at turn)
@@ -360,6 +387,37 @@
 (assert-true "one on wheels backs" (< rb_back +double_-1/2))
 (assert-true "it holds, and turns to face as it is asked" (and (< (abs rb_held) +double_1/10) (< (abs (- rb_turned +double_1)) +double_1/4)))
 (assert-true "and one on feet turns so" (< (abs (- rb_stepped +double_1)) +double_1/4))
+
+;a race: three at the grid, that stand, go, come home and are at another grid.
+;They are moved on by hand, who comes in when being said here
+(defq rb_long (course-long rb_course) rb_racers (Squad rb_course (list (list +crew_crab) (list +crew_roller) (list +crew_stilts))) rb_them (get :runners rb_racers) rb_race (Race rb_racers 2)
+	rb_stages (lambda (secs) (defq turns 0) (times (n2i (/ secs rb_dt)) (if (. rb_race :step rb_dt) (++ turns))) turns))
+(assert-list-eq "at the grid the first is at the front" '(0 1 2) (sort (. rb_race :order) (const -)))
+(assert-true "and all are clear of each other" (every (lambda (a) (every (lambda (b) (or (eql a b) (> (vec-dist (. a :place) (. b :place)) +double_1))) rb_them)) rb_them))
+(assert-eq "they stand at it for a while" +heat_ready (progn (rb_stages +double_1) (get :stage rb_race)))
+(assert-eq "and are off, once" 1 (rb_stages +double_3))
+;over the line by itself
+(defq rb_first (second rb_them))
+(. rb_first :put (- rb_long (const (n2d 1.2))) +double_0 (list))
+(def rb_first :lap_time +double_10)
+(times 240 (if (= (get :laps rb_first) 0) (. rb_first :step rb_dt)))
+(assert-true "one that crosses the line has been round, and in what time is known" (and (= (get :laps rb_first) 1) (> (get :lap_last rb_first) +double_10) (= (get :lap_best rb_first) (get :lap_last rb_first)) (< (get :far rb_first) +double_2)))
+(def (third rb_them) :far +double_10)
+(assert-list-eq "who has been round is ahead, then who is further on" '(1 2 0) (. rb_race :order))
+(def rb_first :laps 2)
+(rb_stages +double_1)
+(def (first rb_them) :laps 2)
+(rb_stages +double_1)
+(assert-list-eq "those who are home are in the order they came" '(1 0 2) (. rb_race :order))
+(assert-true "with their times" (< (. rb_race :time_of 1) (. rb_race :time_of 0)))
+(assert-eq "one that is not has none" :nil (. rb_race :time_of 2))
+(def (third rb_them) :laps 2 :armour +double_1)
+(rb_stages +double_1)
+(assert-eq "it is over once all are home" +heat_over (get :stage rb_race))
+(rb_stages +double_10)
+(assert-true "and there is another, all of them fresh" (and (= (get :number rb_race) 2) (every (# (and (= (get :laps %0) 0) (= (. %0 :hurt) +double_0))) rb_them)))
+(assert-true "the last at the front, the first at the back" (> (get :far (third rb_them)) (get :far rb_first)))
+(assert-list-eq "a time is told to a tenth" '("0.0" "41.2" "1:04.5") (map (# (time-text (n2d %0))) '(0.0 41.25 64.53)))
 
 ;the drones: they come in from far off, keep about the squad, clear of each
 ;other and over the course, and one that is hit falls, till another comes for it
@@ -410,39 +468,69 @@
 ;turns to what it is told of and hits that, and one on either side does not
 (import "apps/demos/robots/fight.inc")
 (defq rb_open_sky (course-world (list)) rb_up (doubles +double_0 +double_1 +double_0))
+(assert-true "any squad has no more than there may be" (<= (length +squad_first) +squad_most))
+(assert-true "none has a gun too heavy for it" (every (lambda (fits class) (every (# (<= (elem-get (elem-get +weapons %0) +gun_class) (n2d class))) fits)) +crew_fits +crew_class))
+(assert-error "and can not be given one" (crew-fitted +crew_worker (list +weapon_cannon)) "A gun too heavy")
+(assert-list-eq "as many guns as places on each of the crew" (map (const length) +crew_mounts) (map (const length) +crew_fits))
 (times +crew_size
-	(defq gunner (Gunner (crew-battery (!))) shots (Shots) hit :nil at (doubles +double_0 +double_1 +double_0)
-		weapon (get :weapon gunner) targets (list (list (doubles +double_4 +double_4 +double_6) (doubles +double_0 +double_0 +double_0) +double_1/3)))
-	;full, and never more shots at once than its charge has
-	(def (get :charge gunner) :level +double_1)
-	(defq fired 0)
-	(times 240
-		(each (lambda ((from way mark)) (++ fired) (. shots :fire from way +side_ours weapon mark)) (. gunner :step rb_dt at (quat-unity) targets rb_open_sky))
-		(each (lambda ((side of place way which)) (if (eql which 0) (setq hit :t))) (. shots :step rb_dt (list targets (list)) rb_open_sky)))
-	(assert-true (cat "the " (first (elem-get +crew_frames (!))) " hits what flies by it") hit)
-	(assert-true "and has spent its charge" (and (> fired 0) (< (get :level (get :charge gunner)) +double_1))))
+	(defq kind (!) reached (list))
+	(each (lambda (battery fit)
+			(defq gunner (Gunner battery) shots (Shots) hit :nil at (doubles +double_0 +double_1 +double_0) weapon (get :weapon gunner)
+				;one of two has what is on its own side
+				targets (list (list (doubles (if (< (n2d (first (elem-get fit +fitted_at))) +double_0) +double_-4 +double_4) +double_4 +double_6) (doubles +double_0 +double_0 +double_0) +double_1/3)))
+			;full, and never more shots at once than its charge has
+			(def (get :charge gunner) :level +double_1)
+			(defq fired 0)
+			(times 240
+				(each (lambda ((from way mark)) (++ fired) (. shots :fire from way +side_ours weapon mark)) (. gunner :step rb_dt at (quat-unity) targets rb_open_sky))
+				(each (lambda ((side of place way which)) (if (eql which 0) (setq hit :t))) (. shots :step rb_dt (list targets (list)) rb_open_sky)))
+			(push reached (and hit (> fired 0) (< (get :level (get :charge gunner)) +double_1))))
+		(crew-batteries kind (crew-fitted kind)) (crew-fitted kind))
+	(assert-true (cat "each gun of the " (first (elem-get +crew_frames kind)) " hits what flies by it, and spends its charge") (every (# %0) reached)))
+(defq rb_boxes (crew-batteries +crew_launcher (crew-fitted +crew_launcher)) rb_alone (first (crew-batteries +crew_launcher (list (first (crew-fitted +crew_launcher)))))
+	rb_least (lambda (battery x) (battery-least (elem-get battery +battery_fire) (first (battery-aim battery (doubles +double_0 +double_0 +double_0) (quat-unity) (doubles x +double_0 +double_-1/10))))))
+(assert-true "one of two boxes side by side fires over the other, and level where that is not" (and (> (rb_least (first rb_boxes) +double_-10) +double_1/4) (> (rb_least (second rb_boxes) +double_10) +double_1/4)
+	(< (rb_least (first rb_boxes) +double_10) +double_1/10) (< (rb_least (second rb_boxes) +double_-10) +double_1/10)))
+(assert-true "and one alone is as it was" (< (rb_least rb_alone +double_-10) +double_1/10))
+(assert-true "nor does either turn into the other, or lift not to" (every (# (= (reduce (const max) (elem-get %0 +battery_clear)) (reduce (const max) (elem-get rb_alone +battery_clear)))) rb_boxes))
+;the fields of fire a farm makes, as another task has them: none asked for twice,
+;and the guns the same by them
+(defq rb_two (list +crew_brawler +crew_scout) rb_had (map (# (arms-ways %0 :nil)) rb_two) rb_guns (map (# (str (crew-batteries %0 (crew-fitted %0)))) rb_two))
+(assert-true "of arms made none are wanted" (empty? (arms-wanted (map (const list) rb_two))))
+(clear *arm_ways*)
+(assert-list-eq "of none made, all, and a drone's" (push (map (const identity) rb_two) +crew_size) (map (const first) (arms-wanted (map (const list) rb_two))))
+(each (# (arms-had %0 :nil %1)) rb_two rb_had)
+(assert-list-eq "given, only the drone's" (list +crew_size) (map (const first) (arms-wanted (map (const list) rb_two))))
+(assert-list-eq "and their guns are the same" rb_guns (map (# (str (crew-batteries %0 (crew-fitted %0)))) rb_two))
+
 (defq rb_gunner (Gunner (drone-battery)) rb_wall (course-world (list (list (doubles +double_0 +double_0 +double_2) (doubles +double_10 +double_10 +double_1/10) :nil))))
 (assert-eq "a drone shoots at what is under it" 0 (. rb_gunner :pick (doubles +double_0 +double_4 +double_0) (quat-unity) (list (list (doubles +double_0 +double_0 +double_4) rb_up +double_1/3)) rb_open_sky))
 (defq rb_two (list (list (doubles +double_2 +double_0 +double_5) rb_up +double_1/3) (list (doubles +double_-2 +double_0 +double_4) rb_up +double_1/3)))
 (assert-list-eq "the nearest of two, or one a little further that it favours" '(1 0) (map (# (. rb_gunner :pick (doubles +double_0 +double_4 +double_0) (quat-unity) rb_two rb_open_sky %0)) (list 1 0)))
 (assert-eq "never through its own fans" :nil (. rb_gunner :pick (doubles +double_0 +double_0 +double_0) (quat-unity) (list (list (doubles +double_0 +double_8 +double_1) rb_up +double_1/3)) rb_open_sky))
 (assert-eq "nor through a wall" :nil (. rb_gunner :pick (doubles +double_0 +double_0 +double_0) (quat-unity) (list (list (doubles +double_0 +double_-1 +double_4) rb_up +double_1/3)) rb_wall))
-(assert-list-eq "a shot takes as much as it is big round: a light one, a twin's, a heavy one, a missile and a drone's, tenths" '(10 10 24 56 10)
+(assert-list-eq "a shot takes as much as it is big round: a light one, a twin's, a small missile, a heavy one, one of two, a missile and a drone's, tenths" '(10 10 36 24 24 56 10)
 	(map! (# (n2i (* (gun-harm (!)) +double_10))) '() 0 +weapon_size))
-;what each fires leaves from the ends of its barrels, as they are drawn, all of
-;those that go together side by side
-(times +crew_size
-	(defq kind (!) runner (. (Runner rb_course kind) :put +double_2 +double_0 (list)) gunner (get :gunner runner) place (. runner :place) shots (list))
-	(def (get :charge gunner) :level +double_1)
-	(times 400 (if (empty? shots) (setq shots (. runner :shoot rb_dt (list (list (nums-add place (doubles +double_3 +double_3 +double_4)) (doubles +double_0 +double_0 +double_0) +double_1/3)) rb_open_sky))))
-	(enum-bind +gun (elem-get +weapons (get :weapon gunner)) reach lines tiers rate low top cost every pause back salvo)
-	(defq gun (nums-convert (second (elem-get (droid-instances (list (. runner :pose))) +droid_gun)) (doubles)) at (slice gun 0 3) turn (cat (slice gun 7 8) (slice gun 4 7)) far +double_0)
-	(each (lambda ((from & &ignore))
-			(setq far (max far (reduce (lambda (near barrel) (min near (vec-dist from (nums-add at (quat-vec3-rot turn barrel))))) (apply (const cat) (map (lambda (x) (map (# (doubles (n2d x) (n2d %0) reach)) tiers)) lines)) +double_10)))) shots)
-	(assert-true (cat "the " (first (elem-get +crew_frames kind)) " shoots from its barrels") (and (= (length shots) (if salvo (length lines) 1)) (< far (const (n2d 0.004))))))
-;the fight, of all of them: shots of both sides, and drones brought down that lie
-;and then blow up, no view there
-(defq rb_squad (Squad rb_course (map! (const !) '() 0 +crew_size)) rb_fight (. (Fight rb_squad (Drones rb_course 5)) :many 4 +double_0) rb_did (map! (const (lambda () 0)) '() 0 +deed_size) rb_both (list 0 0))
+;what each gun fires leaves from the ends of its own barrels, as they are drawn, all
+;of those that go together side by side
+(each (lambda ((kind &optional weapons))
+	(defq runner (. (Runner rb_course kind weapons) :put +double_2 +double_0 (list)) place (. runner :place) near (list))
+	(each (# (def (get :charge %0) :level +double_1)) (get :gunners runner))
+	(times 400
+		(each (lambda ((weapon shots))
+				(when (nempty? shots)
+					(enum-bind +gun (elem-get +weapons weapon) reach lines tiers salvo)
+					(defq guns (nums-convert (second (some (# (if (= (first %0) (arm-shape weapon +mount_gun)) %0)) (droid-instances (list (. runner :pose))))) (doubles))
+						ends (apply (const cat) (map (lambda (gun)
+							(defq at (slice gun 0 3) turn (cat (slice gun 7 8) (slice gun 4 7)))
+							(apply (const cat) (map (lambda (x) (map (# (nums-add at (quat-vec3-rot turn (doubles (n2d x) (n2d %0) reach)))) tiers)) lines))) (partition guns 8))))
+					(push near (and (= (length shots) (if salvo (length lines) 1))
+						(every (lambda ((from & &ignore)) (some (# (< (vec-dist from %0) (const (n2d 0.004)))) ends)) shots)))))
+			(. runner :shoot rb_dt (map (# (list (nums-add place (doubles %0 +double_3 +double_4)) (doubles +double_0 +double_0 +double_0) +double_1/3)) (list +double_-3 +double_0 +double_3)) rb_open_sky)))
+	(assert-true (cat "the " (first (elem-get +crew_frames kind)) " shoots from its barrels") (and (nempty? near) (every (# %0) near)))) +squad_first)
+;the fight, of the light ones, as all of them leave the drones no time: shots of both
+;sides, and drones brought down that lie and then blow up, no view there
+(defq rb_squad (Squad rb_course (slice +squad_first 0 4)) rb_fight (. (Fight rb_squad (Drones rb_course 5)) :many 4 +double_0) rb_did (map! (const (lambda () 0)) '() 0 +deed_size) rb_both (list 0 0))
 (times 900
 	(defq at (map (# (. %0 :place)) (get :runners rb_squad)))
 	(. (get :drones rb_fight) :step rb_dt +double_0 at)
