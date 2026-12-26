@@ -5,8 +5,8 @@
 ;
 ;	lisp -r (import {apps/demos/robots/train.lisp}) (robots-train 28800)
 ;
-; It goes on from where the last one left off, kept in +train_state, or from new
-; networks if there is none. Every so many turns each kind sits an exam, on
+; It goes on from where the last one left off, kept in +train_state, else from
+; the best there are, or new networks if there are none. Every so many turns each kind sits an exam, on
 ; pieces that are always the same ones, alone and at its likeliest, and what it
 ; has learnt is kept as its best if it cleared more of them than any before. It
 ; may be stopped at any time and has lost no more than what it learnt since the
@@ -19,7 +19,7 @@
 (import "./looks.inc")
 (import "./school.inc")
 
-(defq +train_name "Robots crew" +train_state "cache/robots/school.tre"
+(defq +train_name "Robots crew" +train_state "cache/robots/school.tre" +train_before "cache/robots/school_before.tre"
 	;how many squads, and courses of each level; how many turns a step that is
 	;told of is, how many of those from exam to exam, how long an exam is,
 	;seconds, and of which levels, the first of them and the last
@@ -74,17 +74,30 @@
 
 (defun train-keep (school bests)
 	; (train-keep school bests)
-	;all of it as it is, to go on from
-	(tree-save (file-stream +train_state +file_open_write) (list bests (school-nets school))))
+	;all of it as it is, to go on from, what was there before kept beside it.
+	;It is there under its name only once it is whole, however it is stopped
+	(defq made (cat +train_state ".new"))
+	(tree-save (file-stream made +file_open_write) (list bests (school-nets school)))
+	(pii-rename +train_state +train_before)
+	(pii-rename made +train_state))
+
+(defun train-had (crew)
+	; (train-had crew) -> :nil | (bests nets)
+	;what was kept last, or the time before if that is gone, of as many kinds
+	(some (lambda (file)
+			(defq stream (file-stream file) had (if stream (tree-load stream)))
+			(and had (= (length (second had)) (length crew)) had))
+		(list +train_state +train_before)))
 
 (defun robots-train (secs &optional crew)
 	; (robots-train secs [crew])
 	;so many seconds of it, for all of the crew or those kinds
 	(setd crew (map! (const !) '() 0 +crew_size))
-	(defq had (if (defq stream (file-stream +train_state)) (tree-load stream)) had (and had (= (length (second had)) (length crew)) had)
+	(defq had (train-had crew)
 		;one whose numbers are of another make is begun again
-		long (length (nn-init (robot-model))) nets (if had (map (# (if (= (length (first %0)) long) %0)) (second had)))
-		bests (if (and nets (every (const identity) nets)) (first had) (map (const (lambda (&ignore) 0)) crew))
+		long (length (nn-init (robot-model))) nets (map (# (and %0 (= (length (first %0)) long) %0))
+			(if had (second had) (map (lambda (kind) (if (defq net (robot-net kind)) (list (second net) :nil))) crew)))
+		bests (if (and had (every (const identity) nets)) (first had) (map (const (lambda (&ignore) 0)) crew))
 		school (school-make crew +train_squads +train_names nets) watch (watch-alone +train_name)
 		began (pii-time) turn 0 step 0 on :t)
 	(cond
@@ -93,7 +106,7 @@
 		(:t
 		(defq to (last (elem-get school +school_levels)) rates (map (const (lambda (&ignore) +train_rate)) crew) sound (school-nets school)
 			description (nn-description (robot-model)) kind_of (nn-kind (robot-model)) was (map (const (lambda (&ignore) (list +double_0 +double_0 +double_0 +double_0))) crew))
-		(train-tell "T " (school-many school) " robots, " (if nets "on from the last" "from new"))
+		(train-tell "T " (school-many school) " robots, " (cond (had "on from the last") ((some (const identity) nets) "on from the best") ("from new")))
 		(watch-say watch (list :start +train_name
 			(map (lambda (kind) (list (list (length +robot_wide) +robot_wide (sym (cat ":" (first (elem-get +crew_frames kind))))) description (train-argb kind) 0 (!))) crew) *train_units*))
 		(while (and on (< (- (pii-time) began) (* secs 1000000)))

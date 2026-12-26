@@ -357,4 +357,6 @@
 (elem-set rb_one +marks_fell 1)
 (assert-eq "three in four of an exam, in thousandths of a hundred" 75000 (train-score rb_exams))
 (assert-eq "of no exam none" 0 (train-score (list)))
+;what it goes on from is as many as it is to train
+(assert-eq "one that has kept nothing of so many goes on from nothing" :nil (train-had (map! (const !) '() 0 (inc +crew_size))))
 (assert-list-eq "and of each kind of piece, those met" (map! (# (if (= (!) +kind_beam) 75 -1)) '() 0 +kind_size) (train-kinds rb_exams))

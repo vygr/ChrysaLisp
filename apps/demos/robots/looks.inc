@@ -379,7 +379,7 @@
 	(block +hide_pale -0.15 0.15 0.08 0.15 -0.33 0.08 0.015)
 	(block +hide_stripe -0.17 0.17 -0.03 0.03 -0.432 -0.4 0.006)
 	(number 8 8 0.192 0.0 -0.2 1.0)
-	(each (lambda (z) (shaft 0.31 -0.04 z 0.04 0.15)) '(-0.29 0.0 0.29))
+	(each (lambda (z) (shaft 0.31 -0.04 z 0.04 0.15)) '(-0.36 0.07 0.36))
 	;its mast, stayed from behind, and a hose up it
 	(pipe +hide_steel 0.022 '(0.0 0.08 0.2) '(0.0 0.39 0.2))
 	(pipe +hide_steel 0.009 '(0.06 0.14 0.02) '(0.0 0.32 0.2))

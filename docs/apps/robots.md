@@ -85,7 +85,8 @@ look.
 The tracker's legs are forks, a plate on each side of a track, which goes between
 them however low it stands. Its tracks are looks: it is its wheels that bear and
 drive it, and the links go round them as they ride up and down,
-`lib/mesh/track.inc`, each side as far as its own wheels have rolled.
+`lib/mesh/track.inc`, each side as far as its own wheels have rolled. Any one wheel
+may have all of its side's motor, as a track gives it to those that bear.
 
 `mind.inc` is what goes on in it, thirty times a second. It senses where it is on
 its course, how it leans and goes, its legs, how hard its feet are pressed and how
@@ -165,7 +166,8 @@ cleared it, fell or were stuck.
 lisp -r (import {apps/demos/robots/train.lisp}) (robots-train 28800)
 ```
 
-It goes on from where the last left off, kept in `cache/robots/`. Every few minutes
+It goes on from where the last left off, kept in `cache/robots/`, the time before
+beside it, or from the best there are if nothing is kept. Every few minutes
 each kind sits an exam, always on the same pieces, from the middling levels and the
 hardest, and is kept in `apps/demos/robots/nets/` if it has cleared more of them than
 ever before. The Telemetry app shows it as it goes, and may stop it.
