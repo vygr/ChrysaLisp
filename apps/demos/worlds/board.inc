@@ -73,10 +73,11 @@
 	(enum trick cell world way uses to there))
 ;a level: how many cells across and down, the cells it starts at and its
 ;hole, its walls, a cell's four, its ways, one after another, each 0 or its
-;+side bits, its things, how many switches it has, 0 as many as wanted, and
-;the world it begins in
+;+side bits, its things, how many switches it has, 0 as many as wanted, the
+;world it begins in, and the one its hole is open in, that or the other: there
+;is a lid on it in the one it is not
 (enums +board 0
-	(enum w h start hole walls items flips world))
+	(enum w h start hole walls items flips world exit_in))
 ;a state of play: the cell the ball is on, the world the player is in, the
 ;uses left of each power, the switches left, the gates open, a bit each,
 ;and what the ball weighs, 1 heavy, 0 as it is, -1 light
@@ -119,6 +120,12 @@
 	; (board-item trick cell world [way uses to there]) -> item
 	;a thing of a level, a +item, what it has no need of left out
 	(list trick cell world (ifn way +go_north) (ifn uses 0) (ifn to cell) (ifn there world)))
+
+(defun item-sends (item world)
+	; (item-sends item world) -> world
+	;the world a ball that is in one is sent to: the same, by a thing of both
+	;that is of no one world to send to
+	(if (= (defq there (elem-get item +item_there)) +side_both) world there))
 
 (defun way-back (way)
 	; (way-back way) -> way
@@ -191,11 +198,10 @@
 	(elem-set walls (+ (* cell +ways) way) val)
 	(elem-set walls (+ (* (cell-by w way cell) +ways) (way-back way)) val))
 
-(defun board-start (board &optional world)
-	; (board-start board [world]) -> play
-	;the state of play a level begins in, in the world it is to, or in that
-	;its ball dropped to it in
-	(nums (elem-get board +board_start) (ifn world (elem-get board +board_world)) 0 0 0 (elem-get board +board_flips) 0 0))
+(defun board-start (board)
+	; (board-start board) -> play
+	;the state of play a level begins in
+	(nums (elem-get board +board_start) (elem-get board +board_world) 0 0 0 (elem-get board +board_flips) 0 0))
 
 (defun play-power (trick)
 	; (play-power trick) -> num
@@ -235,7 +241,7 @@
 (defun take-jump (item play &ignore)
 	; (take-jump item play board) -> said
 	(elem-set play +play_cell (elem-get item +item_to))
-	(elem-set play +play_world (elem-get item +item_there))
+	(elem-set play +play_world (item-sends item (elem-get play +play_world)))
 	+said_jumped)
 
 (defun take-fill (item play board)
@@ -315,6 +321,11 @@
 	;where a jump comes out with it, so a look leaves its floor plain there
 	(or (= cell (elem-get board +board_start)) (= cell (elem-get board +board_hole))
 		(some (# (or (= cell (elem-get %0 +item_cell)) (= cell (elem-get %0 +item_to)))) (elem-get board +board_items))))
+
+(defun board-out? (board cell world)
+	; (board-out? board cell world) -> :t | :nil
+	;is a cell the hole, open in that world
+	(and (= cell (elem-get board +board_hole)) (= world (elem-get board +board_exit_in))))
 
 (defun item-at (on cell world)
 	; (item-at on cell world) -> :nil | item

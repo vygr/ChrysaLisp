@@ -74,6 +74,10 @@
 		(enum floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water flakes light_spill dark_spill light_slopes dark_slopes))
 	(enum jumps pictures lamps roofs planet waters))
 
+;the meshes that are of no one level, the app's own after them
+(enums +look 1
+	(enum ball puck weak sky foot lid gate bat jaw ram plate ray emitters trail trail_top))
+
 ;the water of a world: its mesh's number, and the world
 (enums +water 0
 	(enum id world))
@@ -171,8 +175,8 @@
 	+look_part_jaw +double_0 +look_part_ram +double_1 +look_part_plate +double_2 +look_part_burnt +double_3 +look_part_post +double_4 +look_part_beam +double_5 +look_part_fire +double_6 +look_part_door (n2d 7)
 	;how much wider that plate is than it is, to be square
 	+look_square (n2d 1.8)
-	;the meshes that are of no one level
-	+look_ball 1 +look_puck 2 +look_weak 3 +look_sky 4 +look_foot 7 +look_gate 9 +look_bat 10 +look_jaw 11 +look_ram 12 +look_plate 13 +look_ray 14 +look_emitters 15 +look_trail 16 +look_trail_top 17 look_next 100)
+	;where the meshes of the next level begin
+	look_next 100)
 
 (defun look-start (render)
 	; (look-start render)
@@ -182,7 +186,7 @@
 		(:mesh +look_jaw (shape-jaw) +look_vertex) (:mesh +look_ram (shape-ram) +look_vertex) (:mesh +look_plate (shape-plate) +look_vertex)
 		(:mesh +look_ray (shape-ray) +look_vertex)
 		(:mesh +look_trail (trail-mesh (list (list +trail_part_glow -1 1 0 0) (list +trail_part_glow -1 1 1 1) (list +trail_part_side -1 -1 0 1) (list +trail_part_side 1 1 0 1))) (first *look_trail_files*))
-		(:mesh +look_trail_top (trail-mesh (list (list +trail_part_top -1 1 1 1))) (first *look_trail_files*)) (:mesh +look_emitters (shape-emitters) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
+		(:mesh +look_trail_top (trail-mesh (list (list +trail_part_top -1 1 1 1))) (first *look_trail_files*)) (:mesh +look_emitters (shape-emitters) +look_vertex) (:mesh +look_foot (shape-foot) +look_vertex) (:mesh +look_lid (shape-lid) +look_vertex) (:mesh +look_sky (sky-verts) "lib/gpu/shaders/sky_vertex.shader")))
 
 (defun look-jumps (items)
 	; (look-jumps items) -> (:nil | colour ...)
@@ -314,11 +318,11 @@
 				(list 'meridian (quat-vec3-rot (quat-axis-angle pole (+ facing (* seconds +look_planet_turns))) base)))))
 		'()))
 
-(defun look-try (board themes &optional helped world)
-	; (look-try board themes [helped world]) -> roll
+(defun look-try (board themes &optional helped)
+	; (look-try board themes [helped]) -> roll
 	;a try at a level of two themes, (Roll): how the ball rolls is the light
 	;one's, and the water is where there is some, in the one, or the other
-	(defq feels (map (# (elem-get *feels* (elem-get %0 +theme_feel))) themes) try (Roll board (first feels) helped world))
+	(defq feels (map (# (elem-get *feels* (elem-get %0 +theme_feel))) themes) try (Roll board (first feels) helped))
 	(set try :washes (map (# (elem-get %0 +feel_wash)) feels))
 	try)
 
@@ -494,6 +498,12 @@
 	;the hole's foot, gone from one that is left for the next
 	(bind '(hx & hz) (roll-at w (elem-get board +board_hole)))
 	(unless left (there +look_foot (look-model hx y hz)))
+	;its lid, in the world it is not open in
+	(defq lidded (world-other (elem-get board +board_exit_in)) here (world_cover lidded))
+	(when (seen here)
+		(bind '(files pics vals) (if (= lidded +side_dark) (list dark_files dark_pics of_dark) (list light_files light_pics of_light)))
+		(look-add +look_lid (look-model hx y hz) vals files pics)
+		(look-cast +look_lid (look-model hx y hz) here))
 	(there both at)
 	(look-cast both at)
 	(when (seen in_light)
@@ -534,9 +544,9 @@
 		(get :gates try))
 	;what is on the floor, in its own world, dim if it is asleep, or a key
 	;whose gate is open, or a help that has been had, or a pad that is spent
-	;where the ball began, in both
+	;where the ball comes down, in the world it begins in
 	(bind '(x & z) (roll-at w (elem-get board +board_start)))
-	(look-thing +look_puck (look-model x y z +look_thing (* +look_thick +double_1/2)) cover +look_sign_ring (first *look_colours*) +double_0 (const (n2d 0.6)))
+	(look-thing +look_puck (look-model x y z +look_thing (* +look_thick +double_1/2)) (world_cover (elem-get board +board_world)) +look_sign_ring (first *look_colours*) +double_0 (const (n2d 0.6)))
 	;a sign on a roof that hides something, that goes with it where walls
 	;shake: drawn by the look of the world the roof is in
 	(each (lambda ((world cell step long hides))

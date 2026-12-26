@@ -166,7 +166,7 @@
 			(and swaps? (/= 2 (reduce (const -) (reverse (item-weights %0)))))))
 		item (item-at on cell world))
 	(or (not item) (and (tame? item)
-		(or (not (item-is? item +trait_sends)) (not (defq item (item-at on (elem-get item +item_to) (elem-get item +item_there)))) (tame? item)))))
+		(or (not (item-is? item +trait_sends)) (not (defq item (item-at on (elem-get item +item_to) (item-sends item world)))) (tame? item)))))
 
 (defun solve-at (cell dark way)
 	; (solve-at cell dark way) -> num
@@ -326,7 +326,7 @@
 				(list +side_light +side_dark) '(0 1)))
 		;the gaps last, as theirs stand
 		(sort (filter (const identity) (cat on)) (# (- (if (= (first %1) +trick_gap) 0 1) (if (= (first %0) +trick_gap) 0 1)))))
-			(each (# (out_of hole %0 +flood_each)) '(0 1)))
+			(out_of hole (if (= exit_in +side_dark) 1 0) +flood_each))
 		(if (= layers 1) '(0) '(-1 0 1)))
 	adds)
 
@@ -352,7 +352,7 @@
 				(setq state (if (= step +go_flip) (solve-flip play going) (solve-roll play going step)))
 				(spend :nil)))
 		route)
-	(and state (= (first (first (solve-play state))) hole)))
+	(and state (progn (bind '((cell world &ignore) &ignore) (solve-play state)) (board-out? board cell world))))
 
 (defun board-solve (board play &optional seek walk came)
 	; (board-solve board play [seek walk came]) -> solved | :t | :nil
@@ -360,9 +360,9 @@
 	;+solved; seek its +seek bits, none if not given. Or with a way through,
 	;is it one that is there with each pad working the once. Or the way the
 	;ball came onto what is on its cell, that is not had yet, with +seek_dodge
-	(enum-bind +board board w h start hole walls items)
+	(enum-bind +board board w h start hole walls items flips world exit_in)
 	(setd seek 0)
-	(defq cells (* w h) on (board-on board) all? (bits? seek +seek_all) alone? (bits? seek +seek_alone) loose? (bits? seek +seek_dodge)
+	(defq cells (* w h) exit_node (if (= exit_in +side_dark) (+ hole cells) hole) on (board-on board) all? (bits? seek +seek_all) alone? (bits? seek +seek_alone) loose? (bits? seek +seek_dodge)
 		;one more than the most switches there can be, and uses of a power
 		most (inc (elem-get board +board_flips))
 		;of each power one more than the most there can be, and is any of a
@@ -406,7 +406,7 @@
 		(setq state (flood-visit flood i +flood_visit_state) row :nil)
 		(cond
 			;nor gone on from, and the first come to is the nearest
-			((= (% (/ state unit) cells) hole)
+			((= (% (/ state unit) (* cells +worlds)) exit_node)
 				(push ends i)
 				(elem-set flood +flood_at (inc i)))
 			((setq row (if loose? (solve-loose state) (solve-row state))))))

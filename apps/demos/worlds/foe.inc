@@ -77,7 +77,7 @@
 	; (foe-shuns? board on cell world) -> :t | :nil
 	;does it keep off a cell: what would end it there, or hold it. It goes
 	;by a crusher and a laser, as they let it
-	(or (= cell (elem-get board +board_hole))
+	(or (board-out? board cell world)
 		(and (defq item (elem-get on cell))
 			(or (= (first item) +trick_gap)
 				(and (bits? (elem-get item +item_world) world)
@@ -370,7 +370,7 @@
 		(raise :board :on :world :place :try)
 		(defq cell (. this :cell) item (elem-get on cell) far (roll-far place (roll-at (first board) cell)))
 		(cond
-			((= cell (elem-get board +board_hole)) (if (< far +foe_ends) +trick_gap))
+			((board-out? board cell world) (if (< far +foe_ends) +trick_gap))
 			((not item) :nil)
 			((= (defq trick (first item)) +trick_gap) (if (< far +foe_falls) trick))
 			((not (bits? (elem-get item +item_world) world)) :nil)

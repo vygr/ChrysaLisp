@@ -168,7 +168,7 @@
 				((= step +go_flip) (setq world (world-other world)))
 				(:t (roll step) (if (gap-at? on cell) (roll step))))
 			(and (defq item (item-at on cell world)) (item-is? item +trait_sends)
-				(setq cell (elem-get item +item_to) world (elem-get item +item_there))))
+				(setq cell (elem-get item +item_to) world (item-sends item world))))
 		route)
 	out)
 
@@ -1022,7 +1022,7 @@
 	;switches without end, none out of the hole. With groups, a number for
 	;each cell, below 0 none, as if all of a group, that are side by side,
 	;could be come to in a world from any of it there
-	(enum-bind +board board w h start hole walls items)
+	(enum-bind +board board w h start hole walls items flips world exit_in)
 	(bind '(grid_step grid_here grid_there grid_inside grid_one &ignore) (board-grid w h))
 	(defq cells (* w h) on (board-on board) twos (nums-scale grid_one 2)
 		;may each wall be gone through, and is each step within a group
@@ -1041,7 +1041,7 @@
 			(cond
 				((not (defq item (item-at on cell world))) (node cell world))
 				((and (item-is? item +trait_ends) (/= (first item) +trick_trapdoor)) :nil)
-				((item-is? item +trait_sends) (node (elem-get item +item_to) (elem-get item +item_there)))
+				((item-is? item +trait_sends) (node (elem-get item +item_to) (item-sends item world)))
 				((node cell world)))))
 	(each (lambda (item)
 			(defq cell (elem-get item +item_cell))
@@ -1063,7 +1063,8 @@
 								(elem-set adds (+ (* cells +worlds +ways) (node cell (world-other world))) (- (come cell world) (node cell (world-other world)))))))
 					(list +side_light +side_dark))))
 		items)
-	(each (# (times (inc +ways) (elem-set adds (if (= (!) +ways) (+ (* cells +worlds +ways) hole %0) (+ (* (+ hole %0) +ways) (!))) 0))) (list 0 cells))
+	(defq exit_node (node hole exit_in))
+	(times (inc +ways) (elem-set adds (if (= (!) +ways) (+ (* cells +worlds +ways) exit_node) (+ (* exit_node +ways) (!))) 0))
 	adds)
 
 (defun board-open? (board &optional groups)
@@ -1078,7 +1079,7 @@
 			(+ (elem-get board +board_start) (if (= (elem-get board +board_world) +side_dark) cells 0))))
 	(flood-go flood)
 	(defq came (elem-get flood +flood_came) been? (# (/= (elem-get came %0) -1)))
-	(and (or (been? hole) (been? (+ hole cells)))
+	(and (been? (if (= (elem-get board +board_exit_in) +side_dark) (+ hole cells) hole))
 		(every (lambda ((trick cell world &ignore))
 				(or (not (find trick *make_wanted*)) (and (bits? world +side_light) (been? cell)) (and (bits? world +side_dark) (been? (+ cell cells)))))
 			(elem-get board +board_items))))
@@ -1088,7 +1089,7 @@
 	;may there be a way through, (board-open?), those of what ends a try on
 	;the way that shut it taken off if they alone do: all are, and then each
 	;that leaves a way is put back
-	(defq open? (lambda (seq) (board-open? (list w h start hole walls seq switches world_in) groups)) ends (list) kept (list))
+	(defq open? (lambda (seq) (board-open? (list w h start hole walls seq switches world_in exit_in) groups)) ends (list) kept (list))
 	(or (open? items) (progn
 		(each (# (push (if (and (or (= (first %0) +trick_trap) (= (first %0) +trick_enemy)) (/= (elem-get on_path (elem-get %0 +item_cell)) 0)) ends kept) %0)) items)
 		(when (and (nempty? ends) (open? kept))
@@ -1125,10 +1126,10 @@
 		(route-steps board route))
 	(elem-set (cat board) +board_items (filter (# (or (not (find (first %0) *make_forced*)) (find (second %0) kept))) (elem-get board +board_items))))
 
-(defun board-try (plan rnd start hole world_in)
-	; (board-try plan rnd start hole world_in) -> :nil | (board doors)
+(defun board-try (plan rnd start hole world_in exit_in)
+	; (board-try plan rnd start hole world_in exit_in) -> :nil | (board doors)
 	;a likely level, of a +plan and a seed, from that cell to that, begun in
-	;that world, :nil if the way there is not one that will do, or there was
+	;the one world, its hole open in the other said, :nil if the way there is not one that will do, or there was
 	;no room for even one of the tunnels it is to have, and the cells those
 	;are left from
 	(bind '(w locks gates deadlies jumps opened cuts uses switches way cover tunnels glues tubes bridges pits magnets rows springs flippers crushers lasers furnaces slopes chutes &ignore) plan)
@@ -1261,7 +1262,7 @@
 	;no more laid on one there can be no way through whatever is, as what is
 	;still to come is the most of the work. Those of a group may be joined yet
 	(when (and whole (make-passed groups)
-			(defq real (first (board-solve (defq bare (list w h start hole walls items switches world_in)) (board-start bare)))))
+			(defq real (first (board-solve (defq bare (list w h start hole walls items switches world_in exit_in)) (board-start bare)))))
 	;what is still to come goes along the way there really is, in the world
 	;it goes in at each place
 	(defq steps_in (route-steps bare real) laid path)
@@ -1313,7 +1314,7 @@
 	(leant (const make-slope) slopes)
 	(make-pits pits)
 	(times furnaces (or (make-furnace (make-side)) (make-furnace +side_light) (make-furnace +side_dark)))
-	(and (or (= tunnels 0) (nempty? bored)) (make-passed) (list (list w h start hole walls items switches world_in)
+	(and (or (= tunnels 0) (nempty? bored)) (make-passed) (list (list w h start hole walls items switches world_in exit_in)
 		;the way through is to go by one with a row, if there are any
 		(map (lambda ((from long)) (slice laid from (+ from long))) (if (> rows 0) (slice bored 0 (min rows (length bored))) bored)))))))
 
@@ -1326,13 +1327,6 @@
 			(defq hard (>= index +board_hard) plan (map (# (if (num? %0) (+ %0 (/ (* (- %1 %0) index) (dec +board_levels))) hard)) from to))
 			(if hard (elem-set plan +plan_flips (+ (elem-get plan +plan_deadlies) +board_spare)))
 			plan)))
-
-(defun other-too? (board)
-	; (other-too? board) -> :t | :nil
-	;has a level a way through for a ball that drops to it in the world it is
-	;not to begin in, as one may that went another way: with as many switches
-	;as are wanted it need but switch
-	(or (= (elem-get board +board_flips) 0) (first (board-solve board (board-start board (world-other (elem-get board +board_world)))))))
 
 (defun edge-key (w cell way world)
 	; (edge-key w cell way world) -> num
@@ -1384,7 +1378,7 @@
 			(when (and item (find (first item) *make_forced*) (not (find to done)))
 				(defq at (!) run (item-run w on item) walls (cat (elem-get board +board_walls)) kept_base (cat base) adds (cat base) tries 0 put 0
 					from (node cell world) past (some! (lambda ((cell way in)) (if (nand (= in world) (find cell run)) (node cell in))) (list steps) :nil (inc at))
-					ends (if past (list past) (list (node (elem-get board +board_hole) +side_light) (node (elem-get board +board_hole) +side_dark))))
+					ends (if past (list past) (list (node (elem-get board +board_hole) (elem-get board +board_exit_in)))))
 				(each (# (push done %0)
 						(defq here (node %0 world) there (node %0 (world-other world)))
 						(each (lambda (way)
@@ -1426,15 +1420,14 @@
 	;a level whose switches run out made to start with too few to get through
 	;it, so a pad that fills them must be gone for: one more than the fewest
 	;there is a way with of no more steps than that, or the fewest if that
-	;one would do without; as it was if it can't be so. It is to have a way
-	;from either world, as the ball may drop to it in either, and its way
+	;one would do without; as it was if it can't be so. Its way
 	;through is still to be one that will do, (suits board route)
 	(defq board (first made) play (board-start board) flips (elem-get board +board_flips) n +make_fewest least :nil
 		bare (filter (# (/= (first %0) +trick_fill)) (elem-get board +board_items))
 		;a try at so many, :nil if no way, and is it with none to be had
 		with (lambda (n items) (task-slice)
 			(defq one (elem-set (elem-set (cat board) +board_flips n) +board_items items) solved (board-solve one (elem-set (cat play) +play_flips n)))
-			(and (first solved) (suits one (first solved)) (other-too? one) (list one solved (- (length (first solved)) (route-rolls (first solved)))))))
+			(and (first solved) (suits one (first solved)) (list one solved (- (length (first solved)) (route-rolls (first solved)))))))
 	(while (and (not least) (< n flips))
 		(and (defq one (with n (elem-get board +board_items))) (<= (length (first (second one))) way) (setq least n))
 		(++ n))
@@ -1456,16 +1449,16 @@
 		off (filter (# (not (find %0 kept))) items)
 		less (lambda (gone) (task-slice)
 			(defq one (elem-set (cat board) +board_items (filter (# (not (find %0 gone))) items)) next (board-solve one (board-start one)) way (first next))
-			(and way (= (length way) (length route)) (= (elem-get next +solved_against) 0) (fits one way) (other-too? one)
+			(and way (= (length way) (length route)) (= (elem-get next +solved_against) 0) (fits one way)
 				(or may_stick (= (elem-get (board-solve one (board-start one) +seek_all) +solved_stuck) 0))
 				(list one next (- (length way) (route-rolls way))))))
 	(and (nempty? off) (or (less off)
 		(some (# (less (filter (lambda (item) (or (eql item %0) (= (elem-get item +item_to) (second %0)) (= (elem-get %0 +item_to) (second item)))) off))) off))))
 
-(defun board-make (seed grade index start hole world)
-	; (board-make seed grade index start hole world) -> made
-	;a level of a stack, a +made, from that cell to that, begun in that
-	;world: of the first few
+(defun board-make (seed grade index start hole world exit_in)
+	; (board-make seed grade index start hole world exit_in) -> made
+	;a level of a stack, a +made, from that cell to that, begun in the one
+	;world and its hole open in the other said: of the first few
 	;likely ones that will do, the one whose way through goes over the most
 	;of the board, and then switches the most; and if none is as long and as short as was
 	;asked, the one that rolls the furthest
@@ -1477,12 +1470,11 @@
 	(bind '(grid_step grid_here grid_there grid_inside grid_one grid_way grid_next grid_back grid_count grid_none grid_own_one grid_own grid_by_step) (board-grid (first plan) (first plan)))
 	;a row of magnets in one level and not the next, but in the last
 	(and (/= index (dec +board_levels)) (= (% (+ seed index) 2) 0) (setq plan (elem-set (cat plan) +plan_rows 0)))
-	;never none: past that many the first there is a way through from both
-	;worlds of will do
+	;never none: past that many the first there is a way through will do
 	(while (and (< goods enough) (or (< tries +make_tries) (nor out other)))
 		;the other tasks of the node have a turn between them
 		(task-slice)
-		(defq tried (board-try plan (rnd-hash seed (+ (* grade +board_levels) index) (++ tries)) start hole world) board (if tried (first tried)) doors (if tried (second tried)) solved (if board (board-solve board (board-start board)) '(:nil 0 0 0))
+		(defq tried (board-try plan (rnd-hash seed (+ (* grade +board_levels) index) (++ tries)) start hole world exit_in) board (if tried (first tried)) doors (if tried (second tried)) solved (if board (board-solve board (board-start board)) '(:nil 0 0 0))
 			route (elem-get solved +solved_route) against (elem-get solved +solved_against))
 		;a ball that goes against the arrows on the way looks to be a fault
 		(when (and route (= against 0)
@@ -1496,10 +1488,10 @@
 				;how much of the board is gone over, and then the switches
 				worth (+ (* (nums-sum (reduce (# (elem-set %0 %1 1)) (route-cells board route) (cat grid_none))) 100) switched))
 			(cond
-				((and (<= long way) (>= rolls (make-least plan)) (>= (route-cover board route) (elem-get plan +plan_cover)) (other-too? board))
+				((and (<= long way) (>= rolls (make-least plan)) (>= (route-cover board route) (elem-get plan +plan_cover)))
 					(++ goods)
 					(if (> worth most) (setq most worth out (list board solved switched) out_doors doors)))
-				((and (> rolls furthest) (other-too? board))
+				((> rolls furthest)
 					(setq furthest rolls other (list board solved switched))))))
 	;what is on its way through is not to be missed, all of it if that will
 	;do, and if not what leaves nowhere to be stuck
@@ -1507,7 +1499,7 @@
 		(setq doors out_doors)
 		(some (lambda (sure)
 				(defq forced (make-forced (first out) (first (second out)) doors sure) solved (board-solve forced (board-start forced)) route (first solved))
-				(and route (= (elem-get solved +solved_against) 0) (<= (length route) way) (fits forced route) (other-too? forced)
+				(and route (= (elem-get solved +solved_against) 0) (<= (length route) way) (fits forced route)
 						(or may_stick (= (elem-get (board-solve forced (board-start forced) +seek_all) +solved_stuck) 0))
 					(setq out (list forced solved (- (length route) (route-rolls route))))))
 			(if may_stick '(:nil) '(:nil :t))))
@@ -1520,13 +1512,14 @@
 	(ifn out other))
 
 (defun stack-plan (name grade)
-	; (stack-plan name grade) -> ((start hole world) ...)
+	; (stack-plan name grade) -> ((start hole world exit_in) ...)
 	;where each level of the stack of a name is from and to, for a player of
-	;a grade, the hole of each over the start of the next, and the world its
-	;way through begins in: a player may come down to it in the other, and
-	;there is a way from that as well, (other-too?). All of it is known before any is made, so each can be made with no
-	;other, in any order, and all at once
-	(defq seed (rnd-name-seed name) w (elem-get (board-plan grade 0) +plan_span) cells (* w w) start (% seed cells))
+	;a grade: the hole of each over the start of the next, and open in the
+	;world that one begins in, so there is but one way to come down to it. The
+	;first of all is of one world, so its hole is open in that. All of it is
+	;known before any is made, so each can be made with no other, in any
+	;order, and all at once
+	(defq seed (rnd-name-seed name) w (elem-get (board-plan grade 0) +plan_span) cells (* w w) start (% seed cells) world +side_light)
 	(map! (lambda ()
 			(defq i (!) from start
 				;a hash's high bits, as its low ones go round and round
@@ -1535,7 +1528,7 @@
 				;the furthest across the board first
 				off (sort (filter (# (/= %0 from)) (map! (const !) '() 0 cells)) (# (- (apart %1) (apart %0)))))
 			(setq start (elem-get off (pick (/ cells +make_across) 102)))
-			(list from start (if (or (= i 0) (= (pick 2 103) 0)) +side_light +side_dark)))
+			(list from start world (setq world (if (or (= grade i 0) (= (pick 2 103) 0)) +side_light +side_dark))))
 		'() 0 +board_levels))
 
 (defun board-looks (name grade index many)
@@ -1559,8 +1552,8 @@
 (defun board-level (name grade index)
 	; (board-level name grade index) -> made
 	;a level of the stack of a name, for a player of a grade
-	(bind '(start hole world) (elem-get (stack-plan name grade) index))
-	(board-make (rnd-name-seed name) grade index start hole world))
+	(bind '(start hole world exit_in) (elem-get (stack-plan name grade) index))
+	(board-make (rnd-name-seed name) grade index start hole world exit_in))
 
 (defun board-stack (name &optional grade)
 	; (board-stack name [grade]) -> (made ...)

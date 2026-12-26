@@ -42,8 +42,8 @@
 
 (defun board-ints (board)
 	; (board-ints board) -> nums
-	(enum-bind +board board w h start hole walls items flips world)
-	(cat (nums w h start hole flips world (length items)) walls (reduce (lambda (out item) (each (# (push out %0)) item) out) items (nums))))
+	(enum-bind +board board w h start hole walls items flips world exit_in)
+	(cat (nums w h start hole flips world exit_in (length items)) walls (reduce (lambda (out item) (each (# (push out %0)) item) out) items (nums))))
 
 (defun board-mark (board)
 	; (board-mark board) -> num
@@ -54,10 +54,10 @@
 (defun ints-board (ints at)
 	; (ints-board ints at) -> board
 	;one from there on
-	(bind '(w h start hole flips world count) (slice ints at (setq at (+ at 7))))
+	(bind '(w h start hole flips world exit_in count) (slice ints at (setq at (+ at 8))))
 	(defq walls (slice ints at (setq at (+ at (* w h +ways)))))
 	(list w h start hole walls
-		(map! (lambda () (defq from (+ at (* (!) +item_size))) (map! (const identity) (list ints) from (+ from +item_size))) '() 0 count) flips world))
+		(map! (lambda () (defq from (+ at (* (!) +item_size))) (map! (const identity) (list ints) from (+ from +item_size))) '() 0 count) flips world exit_in))
 
 (defun ask-level (num name grade index)
 	; (ask-level num name grade index) -> job

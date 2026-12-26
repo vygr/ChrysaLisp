@@ -49,6 +49,8 @@
 	;how many sides the hole has, and its rim, turned, from its inside to
 	;its out, each how far from the edge of the hole and how high
 	+shape_round 48 +shape_rim ''((0 -0.07) (0 0.018) (0.016 0.034) (0.05 0.034) (0.075 0))
+	;its lid, turned, from its edge in, how far from the middle and how high
+	+shape_plate `',(rows-of '((0.34 0.0) (0.34 0.02) (0.27 0.026) (0.25 0.004) (0.22 0.004) (0.2 0.03) (0.09 0.034) (0.075 0.052) (0 0.056)))
 	;the water over that: how far from the middle, and how much has gone there
 	+shape_lip `',(rows-of '((0.34 1.0) (0.38 0.5) (0.42 0.15) (0.46 0.0)))
 	;a bridge: how high it is where it is over a wall, how far from the middle
@@ -159,6 +161,12 @@
 	(shape-out (lambda ()
 		(defq r +roll_hole)
 		(shape-flat (neg r) (neg r) r r +shape_deep (n2d +skin_pit) +shape_across +double_1 +double_1 +double_1 +double_1))))
+
+(defun shape-lid ()
+	; (shape-lid) -> floats
+	;the lid of the hole in the world it is not open in, the middle of it at
+	;0 0: a plate inside its rim, with a groove round it and a boss
+	(shape-out (lambda () (shape-turned +double_0 +double_0 +shape_plate (n2d +skin_silver)))))
 
 (defun shape-ring (cx cz)
 	; (shape-ring cx cz) -> (((x z) (x z)) ...)
@@ -344,9 +352,9 @@
 	;step in it from one to the next. None over a pit, nor the hole. Each is
 	;as high as the floor under it, so what is over a slope or a chute, in
 	;smaller pieces, is as deep as it is there. It goes down to nothing at
-	;the side of a pit, over half a cell, as it falls in, and at the hole all
-	;at its rim, +shape_lip: it stands up to that, or it is a bare strip by
-	;the water next to it. A gate leaks, (water-stops?), so it is the same
+	;the side of a pit, over half a cell, as it falls in, and at the hole, in
+	;the world that is open in, all at its rim, +shape_lip: it stands up to
+	;that, or it is a bare strip by the water next to it. A gate leaks, (water-stops?), so it is the same
 	;with one shut or open
 	(enum-bind +board board w h start hole walls)
 	(defq on (board-on board) runs (map! (# (roll-run walls w (!) world)) '() 0 (* w h)) open? (# (not (water-stops? walls %0 %1 world))) shared (roll-share walls w h world)
@@ -384,7 +392,7 @@
 					quad (lambda (a b c d) (each put (list a b c a c d)))
 					leans (play-slope on cell world) pieces (if leans +slope_pieces 2) size (recip (n2d pieces)))
 				(cond
-					((= cell hole)
+					((board-out? board cell world)
 						;out from the edge of the hole, a ring at a time, each so far and with so much of it gone
 						(defq ring (shape-ring (+ x +double_1/2) (+ z +double_1/2)) mid (list (+ x +double_1/2) (+ z +double_1/2))
 							at (lambda ((far fallen) p) (cat (map (# (+ %0 (* (- %1 %0) (/ far +roll_hole)))) mid p) (list fallen))))
@@ -677,5 +685,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(*shape_square* +shape_spill shape-spilt shape-spill shape-chute shape-slopes shape-flake +shape_flakes shape-flakes shape-ray shape-emitters shape-jaw shape-ram shape-plate shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-puck shape-ball))
+(export-symbols '(*shape_square* +shape_spill shape-spilt shape-spill shape-chute shape-slopes shape-flake +shape_flakes shape-flakes shape-ray shape-emitters shape-jaw shape-ram shape-plate shape-bat shape-water +shape_wall shape-floor +shape_ridge board-roofs shape-walls shape-bridges bridge-rise bridge-ride shape-weak shape-gate shape-foot shape-lid shape-puck shape-ball))
 (env-pop)

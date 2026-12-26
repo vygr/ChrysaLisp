@@ -10,7 +10,7 @@
 (defun ws-board (w h start hole items flips &rest walls)
 	; (ws-board w h start hole items flips [wall] ...) -> board
 	;a board with a wall round it and none in it but those given, each (cell
-	;way bits)
+	;way bits), that begins, and ends, in the light
 	(defq all (fill (cap (* w h +ways) (nums)) (* w h +ways) 0))
 	(each! (lambda ()
 			(defq cell (!) x (% cell w) y (/ cell w))
@@ -18,7 +18,12 @@
 				(list (list (= y 0) +go_north) (list (= x (dec w)) +go_east) (list (= y (dec h)) +go_south) (list (= x 0) +go_west))))
 		'() 0 (* w h))
 	(each (lambda ((cell way val)) (wall-set all w cell way val)) walls)
-	(list w h start hole all items flips +side_light))
+	(list w h start hole all items flips +side_light +side_light))
+
+(defun ws-dark (board)
+	; (ws-dark board) -> board
+	;with its hole open in the dark
+	(elem-set (cat board) +board_exit_in +side_dark))
 
 ;the stacks made so far, by name and grade: each is made the once in a
 ;module, so what asks of a stack is in the module that has it made
@@ -97,7 +102,7 @@
 					(setq cell to last_way (if (or (blown to step) (glued to)) -1 step))
 					(come))))
 		route)
-	(cond (wrong) ((= cell hole) :t) ("not in the hole")))
+	(cond (wrong) ((board-out? board cell world) :t) ("not in the hole")))
 
 (defun ws-cells (board route)
 	; (ws-cells board route) -> (cell ...)
@@ -149,10 +154,10 @@
 	(assert-true (cat name ", no short way to a hole") (every (# (>= (route-rolls (first (second %0))) (make-least (board-plan grade (!))))) stack))
 	(assert-true (cat name ", each way over as much of its board as is asked")
 		(every (# (>= (route-cover (first %0) (first (second %0))) (elem-get (board-plan grade (!)) +plan_cover))) stack))
-	(assert-true (cat name ", a way from the other world too")
-		(every (# (first (board-solve (first %0) (board-start (first %0) (logxor (elem-get (first %0) +board_world) +side_both))))) stack))
+	(assert-true (cat name ", each hole open in one world, that the next begins in")
+		(every (# (= (elem-get (first %0) +board_exit_in) (elem-get (first %1) +board_world))) (most stack) (rest stack)))
 	(assert-list-eq (cat name ", each from and to where it was said to be before any was made")
-		(stack-plan "first light" grade) (map (# (map (lambda (field) (elem-get (first %0) field)) (list +board_start +board_hole +board_world))) stack))
+		(stack-plan "first light" grade) (map (# (map (lambda (field) (elem-get (first %0) field)) (list +board_start +board_hole +board_world +board_exit_in))) stack))
 	(assert-true (cat name ", each way there with a pad working the once")
 		(every (# (board-once? (first %0) (first (second %0)))) stack))
 	;but for one that shuts a shorter way

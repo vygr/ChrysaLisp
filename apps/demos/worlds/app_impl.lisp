@@ -44,6 +44,10 @@
 (enums +select 0
 	(enum main tip task reply way_task way_reply music music_song music_tick timer))
 
+;its own meshes, after those of a level's look
+(enums +mesh +look_size
+	(enum box over spark))
+
 ;what is going on
 (enums +act 0
 	(enum look play jump tunnel bridge spring flipper again drop cleared))
@@ -125,7 +129,7 @@
 	+party_up (n2d 5.5) +party_out (n2d 2.4) +party_pull (doubles +double_0 (n2d -7) +double_0) +party_glow (n2d 0.45) +party_skip (n2d 1.5)
 	*party_colours* (map (# (apply (const doubles) (map (const n2d) %0))) '((1.0 0.74 0.26) (0.88 0.94 1.0) (0.72 0.42 1.0)))
 	;how long the fade to the other world is, and to the next level
-	+fade_long (n2d 0.38) +fade_drop (n2d 0.9)
+	+fade_long (n2d 0.38)
 	;the light: once round in so many seconds, how high it stands, the
 	;colour of it and of the light from all round, by day and by night
 	+light_round (n2d 300) +light_high (n2d 0.8) +light_out (n2d 0.6) +light_steps 1000
@@ -155,7 +159,6 @@
 	;pictures are drawn by turns, how many frames they are all drawn first,
 	;and how far from the ball what is seen in it is, cells
 	+faces_slow 20000 +faces_all 4 +faces_far +double_4
-	+mesh_box 5 +mesh_over 6 +mesh_spark 8
 	;a glass to look with, a ring, out and back round its inside, and its
 	;handle, hundredths of a badge
 	*help_sign* '((57 27 56 32 54 37 50 41 45 43 40 44 35 43 30 41 26 37 24 32 23 27 24 22 26 17 30 13 35 11 40 10 45 11 50 13 54 17 56 22 57 27 51 27 50 24 49 21 46 18 43 17 40 16 37 17 34 18 31 21 30 24 29 27 30 30 31 33 34 36 37 37 40 38 43 37 46 36 49 33 50 30 51 27)
@@ -217,9 +220,6 @@
 	;the fade: which look it goes from and to, 0 light and 1 dark, how far it
 	;has gone, and how long it is
 	dark_from +double_0 dark_to +double_0 phase +double_1 fade_long +fade_long
-	;the world the level was begun in, that which the ball went down the last
-	;one's hole in
-	begun_world +side_light begun_own :nil
 	;where round the light is, 0 to 1, and when a hand last moved it
 	light_at +double_0 light_dragged 0
 	;the farm that makes levels, that which is asked of the one played, the
@@ -334,21 +334,20 @@
 	(defq falling (= act +act_drop) begun (and level (not falling) (/= act +act_cleared)))
 	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 (if falling (inc index) index))
 		:at (if (and level (<= +act_look act +act_flipper)) (. (try-of level) :kept) '())
-		:begun (if (= act +act_cleared) +side_light begun_world) :by_hand by_hand :mode mode :zoom zoom :known learnt
+		:by_hand by_hand :mode mode :zoom zoom :known learnt
 		;the next level's help is had with it
 		:help (n2i (* +help_kept (if begun help (help-more help)))) :helped (if begun (get :helped (try-of level)) '())
 		:seen (n2i (* seen_want +double_10)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
 		:gpu_rung (. (. ladder :gpu) :rung))
 	(scatter *config* :maze (if begun (board-mark (board-of level)) 0))
 	;one that is still to come is not the one on show
-	(if waited (scatter *config* :index index :maze resume_maze :at resume :begun (if begun_own 0 begun_world) :helped (ifn resume_helped '())))
+	(if waited (scatter *config* :index index :maze resume_maze :at resume :helped (ifn resume_helped '())))
 	(config-keep +config_file *config*)))
 
 (defun try-new (&optional helped)
 	; (try-new [helped])
-	;a try at the level from its start, in the world it was dropped to in,
-	;with nothing left of the last one, the light it left and what flew up
-	(elem-set level +level_try (look-try (board-of level) (elem-get level +level_themes) helped begun_world))
+	;a try at the level from its start, with nothing left of the last one, the light it left and what flew up
+	(elem-set level +level_try (look-try (board-of level) (elem-get level +level_themes) helped))
 	(setq trail (list) foe_trail (list))
 	(puff-clear puffs)
 	;the black ball, where there is one
@@ -358,9 +357,14 @@
 
 (defun way-known ()
 	; (way-known) -> :nil | route
-	;the way through that a level was made with, if it is begun in the world
-	;that begins in
-	(if (= begun_world (elem-get (board-of level) +board_world)) (elem-get (elem-get (elem-get level +level_made) +made_solved) +solved_route)))
+	;the way through that the level was made with
+	(elem-get (elem-get (elem-get level +level_made) +made_solved) +solved_route))
+
+(defun lands-look ()
+	; (lands-look) -> double
+	;which look the world this level's hole is open in has, and so the one the
+	;ball lands in of the next
+	(if (= (elem-get (board-of level) +board_exit_in) +side_dark) +double_1 +double_0))
 
 (defun world-look ()
 	; (world-look) -> double
@@ -393,7 +397,7 @@
 	; (theme-seen dark) -> theme
 	;the look most seen, the ball's level's, dark how much of its dark world
 	;is, or that of the next once that is
-	(if (next-seen?) (look-theme next_level (= begun_world +side_dark)) (look-theme level (> dark +double_1/2))))
+	(if (next-seen?) (look-theme next_level (= (lands-look) +double_1)) (look-theme level (> dark +double_1/2))))
 
 (defun level-at (i)
 	; (level-at i) -> level
@@ -448,13 +452,13 @@
 	(def *level* :value index)
 	(.-> *level* :layout :dirty_all))
 
-(defun stack-set (called &optional begun)
-	; (stack-set called [begun])
+(defun stack-set (called)
+	; (stack-set called)
 	;the stack of a name, for a player of the grade there is, asked for, all
 	;of it at once: the level index is to go first, then those after it and
-	;then those before. That is begun in a world, its own if not said. What
+	;then those before. What
 	;there is stays on show till it has come, (stack-begin)
-	(setq name called stack (map! (const (lambda ())) '() 0 +board_levels) stack_num (inc stack_num) begun_own (not begun) begun_world (ifn begun begun_world) waited :t resume '() resume_helped :nil)
+	(setq name called stack (map! (const (lambda ())) '() 0 +board_levels) stack_num (inc stack_num) waited :t resume '() resume_helped :nil)
 	(. *name* :set_text name)
 	(level-show)
 	;what is left of a stack that is not wanted now is not made
@@ -470,7 +474,7 @@
 	;or waited for, the next to be. To go on by it is not to have done those
 	;between
 	(if (> to index) (setq by_hand :nil))
-	(setq index to help +double_0 begun_own :t waited :t resume '() resume_helped :nil)
+	(setq index to help +double_0 waited :t resume '() resume_helped :nil)
 	(level-show)
 	(. jobs :order (# (if (= (getf %0 +ask_index) index) 0 1))))
 
@@ -507,7 +511,7 @@
 	;the player's own game, as it was kept: its stack, and the try at it
 	(setq index (. *config* :find :index))
 	(experience-set (max 0 (min (. *config* :find :grade) (get :maximum *experience*))))
-	(stack-set (. *config* :find :name) (if (/= (defq begun (. *config* :find :begun)) 0) begun))
+	(stack-set (. *config* :find :name))
 	(setq resume_maze (. *config* :find :maze) resume (. *config* :find :at) resume_helped (. *config* :find :helped)
 		by_hand (and (= mode +mode_manual) (. *config* :find :by_hand)) help (min +help_most (/ (n2d (. *config* :find :help)) +help_kept))))
 
@@ -525,8 +529,6 @@
 	;the stack asked for begun, once its level is there, in place of the last
 	(when (and waited (elem-get stack index))
 		(each (# (if %0 (look-end render %0))) (list level next_level ahead))
-		;the one it is made to begin in, if not said
-		(if begun_own (setq begun_own :nil begun_world (elem-get (elem-get (elem-get stack index) +made_board) +board_world)))
 		(setq waited :nil had_powers (list) level (level-at index) next_level :nil ahead :nil
 			phase +double_1 eye_seen (whole-seen) eye_at (middle-of))
 		(level-begin)
@@ -569,11 +571,6 @@
 	(happened +hap_cleared)
 	(setq bursts 0 skipped :nil party (map (lambda (&ignore) (Particles (list +mesh_spark) +party_life)) *party_colours*))
 	(act-set +act_cleared))
-
-(defun begun-look ()
-	; (begun-look) -> double
-	;which look the world a level is dropped to in has
-	(if (= begun_world +side_dark) +double_1 +double_0))
 
 (defun puffs-of (what hard)
 	; (puffs-of what hard)
@@ -618,9 +615,7 @@
 			(defq last_one (= index (dec +board_levels)))
 			(cond
 				(last_one (stack-won))
-				(:t (setq begun_world (. try :world))
-					(fade-to (begun-look) +fade_drop)
-					(act-set +act_drop))))
+				((act-set +act_drop))))
 		((find +said_lost said)
 			(setq help_lost helping)
 			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (+trick_laser +hap_burnt) (+trick_furnace (if (play-fits? (. try :play) on) +hap_melt +hap_scorch)) (+trick_trapdoor +hap_door) (:t +hap_gap)))
@@ -948,7 +943,7 @@
 				(setq landed :t))
 			(when (> act_for +drop_long)
 				(look-end render level)
-				(setq level next_level next_level :nil index (inc index) dark_from (begun-look) dark_to dark_from phase +double_1)
+				(setq dark_from (lands-look) dark_to dark_from phase +double_1 level next_level next_level :nil index (inc index))
 				(level-show)
 				(elem-set eye_at 1 +double_0)
 				(level-begin :t)))
@@ -1274,7 +1269,7 @@
 			(list 'sun_on shade) (list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ sun_size (* (n2d +sun_texels) +sun_deep))))
 		fade_in (list (list 'phase phase) (list 'dark_from dark_from) (list 'dark_to dark_to))
 		;the level under it, in the world the ball drops in
-		under_dark (begun-look) under_in (list (list 'phase +double_1) (list 'dark_from under_dark) (list 'dark_to under_dark) (list 'lit_up gone))
+		under_dark (lands-look) under_in (list (list 'phase +double_1) (list 'dark_from under_dark) (list 'dark_to under_dark) (list 'lit_up gone))
 		ball_in (list 'ball (cat at (doubles (if (> whole +double_1/2) +ball_radius +double_0))))
 		none_in (list 'ball (cat at (doubles +double_0)))
 		foe (get :foe (try-of level))
@@ -1348,7 +1343,7 @@
 		(if (/= step (get :value *light*)) (def (. *light* :dirty) :value step))))
 
 (defun config-default ()
-	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :begun 0 :maze 0 :at '() :by_hand :t :mode +mode_manual :zoom 1
+	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :maze 0 :at '() :by_hand :t :mode +mode_manual :zoom 1
 		:seen 0 :known 0 :help 5000 :helped '() :light 620 :music :t :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()

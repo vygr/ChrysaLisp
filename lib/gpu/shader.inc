@@ -103,7 +103,7 @@
 	*sh_others* '(not float int pow atan2 clamp mix dot cross length normalize reflect texture elem-get jitter)
 	;of ints, and >> keeps the sign, as a GPU's does
 	*sh_bits* '(logand logior logxor << >>)
-	*sh_words* '(definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defun
+	*sh_words* '(enums bits definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defun
 		defq setq if when cond progn for break return elem-set))
 
 (enums +program 0
@@ -113,7 +113,7 @@
 ;what a name is known as, as a program is read, (sh-find): its type, its
 ;kind, as an expr has it, or :texture or :buffer, then which of those it
 ;is, or of a local yet to have a type its :defq, and a buffer's :read or
-;:write
+;:write, or of an :enum, a name of an (enums) or a (bits), its number
 (enums +known 0
 	(enum name type kind val access))
 
@@ -251,6 +251,27 @@
 		((or (sh-op? name) (find name *sh_words*)) (sh-err "name is a reserved word" form))
 		((or (sh-find name) (sh-func name)) (sh-err "name is already in use" form)))
 	name)
+
+(defun sh-enums (form)
+	; (sh-enums form)
+	;the names of an (enums) or a (bits), as Lisp has them, each its number
+	;wherever it is met: so a file of them is imported by a shader and by the
+	;Lisp that fills its buffers, and neither writes a number. The macro itself
+	;makes them, under a name no one has, so those of an app that calls this
+	;are not in its way
+	(bind '(op name &optional base &ignore) form)
+	(unless (and (sym? name) (starts-with "+" name) base) (sh-err "a set has a name that begins with +, and a base" form))
+	;those before it are there for its base and its counts
+	(defq had (filter (# (eql (third %0) :enum)) syms) goes_on (eql base (sym (cat name "_size"))))
+	(bind (map (const first) had) (map (const last) had))
+	(bind '(& (& names) (& vals)) (macroexpand (cat (list op (sym (cat ":sh" name))) (slice form 2 -1))))
+	(each (lambda (field val)
+			(defq field (sym (slice field 3 -1)) was (sh-find field))
+			(cond
+				((not was) (push syms (list field :int :enum val)))
+				;a set that goes on has a new end
+				((and goes_on (eql field base)) (elem-set was +known_val val))
+				((sh-err "name is already in use" form)))) names vals))
 
 (defun sh-type (type form)
 	(unless (find type *sh_types*) (sh-err "unknown type" form))
@@ -407,9 +428,10 @@
 						(unless (defq e (sh-find form)) (sh-err "unknown name" form))
 						(enum-bind +known e type kind)
 						(unless type (sh-err "an if or progn each way of which leaves gives no value" form))
-						(and const_only (nql kind :const)
+						(and const_only (not (find kind '(:const :enum)))
 							(sh-err "not a constant" form))
 						(push vs (case kind
+								(:enum (list type :lit (elem-get e +known_val)))
 								(:texture (list :texture :tex form (elem-get e +known_val)))
 								(:buffer (list (if (eql type :float) :fbuf :ibuf) :buf form (elem-get e +known_val)))
 								(:t (list type :var form kind)))))
@@ -829,6 +851,7 @@
 			(cond
 				;an import is read in its place before this, (shader-text)
 				((eql op 'import))
+				((find op '(enums bits)) (unless head_only (sh-enums form)))
 				((eql op 'definput)
 					;the type, then the names of that type, or one name and its
 					;default, and the least and most it may be
@@ -1058,8 +1081,8 @@
 						(when lib
 							;a texture too, so a library of functions that read one, the
 							;sun's map, lib/gpu/shaders/sun.shader, has it with them
-							(unless (and (list? form) (find (first form) '(defconst defglobal deftexture defun)))
-								(sh-err "an imported file has only functions, consts, globals and textures" form))
+							(unless (and (list? form) (find (first form) '(enums bits defconst defglobal deftexture defun)))
+								(sh-err "an imported file has only functions, consts, enums, bits, globals and textures" form))
 							(if (eql (second form) 'main) (sh-err "an imported file has no main" form)))))))))
 
 (defun shader-text (file)

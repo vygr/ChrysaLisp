@@ -142,7 +142,10 @@
 								(board-item trick (room-cell lane to) world (turned +room_back) 0 (room-cell lane at))))))
 				things))
 		lanes)
-	(list w w 0 (dec cells) walls items flips +side_light))
+	;its hole is open in the world that is the shortest way to
+	(defq light (list w w 0 (dec cells) walls items flips +side_light +side_light) dark (elem-set (cat light) +board_exit_in +side_dark)
+		long (# (if (defq route (first (board-solve %0 (board-start %0)))) (length route) +max_int)))
+	(if (<= (long light) (long dark)) light dark))
 
 (defun room-made (index)
 	; (room-made index) -> made

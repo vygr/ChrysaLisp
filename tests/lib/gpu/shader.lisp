@@ -123,6 +123,17 @@
 (assert-error "wrong main" (sh-src "(defun main :vec3 (:vec2 frag) (return (vec3 1.0)))") {Shader, no (defun main :vec4 (:vec2 frag) ...), or (defun main :vec4 () ...) for a vertex shader !})
 (assert-error "vector input with a default" (sh-src "(definput :vec2 v 1.0)" "(defun main :vec4 (:vec2 frag) (return (vec4 1.0)))") {Shader, a vector or matrix input has no default !})
 (assert-error "float input with an int default" (sh-src "(definput :float k 1)" "(defun main :vec4 (:vec2 frag) (return (vec4 1.0)))") {Shader, wrong input value !})
+;an (enums) and a (bits) are as Lisp has them, each name its number, whatever
+;the program that compiles the shader has of that name
+(enums +shen 7 (enum other x))
+(defq prog (sh-src "(enums +shen 0 (enum x y) (erange r 3) (group g (enum p q)))" "(enums +shen +shen_size (enum z))" "(bits +shbt 0 (bit m n))"
+	"(defconst k (* 2 +shen_size))" "(defun main :vec4 (:vec2 frag) (vec4 (float (+ +shen_y +shen_r_last +shen_g_first +shen_z +shbt_n k))))"))
+(assert-list-eq "a const of the names of a set" '((:int :lit 2) (:int :lit 8)) (elem-get (third (first (second prog))) 3))
+(assert-list-eq "the names of a set are its numbers" '((:int :lit 1) (:int :lit 4) (:int :lit 5) (:int :lit 7) (:int :lit 2) (:int :var k :const))
+	(elem-get (first (elem-get (first (elem-get (second (first (last (last (elem-get prog 3))))) 3)) 3)) 3))
+(assert-error "a set again" (sh-src "(enums +shen 0 (enum x))" "(enums +shen 0 (enum x))" "(defun main :vec4 (:vec2 frag) (vec4 1.0))") {Shader, name is already in use !})
+(assert-error "a set with no +" (sh-src "(enums shen 0 (enum x))" "(defun main :vec4 (:vec2 frag) (vec4 1.0))") {Shader, a set has a name that begins with +, and a base !})
+(assert-error "a name of a set is not set" (sh-src "(enums +shen 0 (enum x))" "(defun main :vec4 (:vec2 frag) (setq +shen_x 1) (vec4 1.0))") {Shader, can only set a local, a parameter or a varying !})
 (assert-error "not a number" (sh-main {(return (vec4 "1.0e3"))}) {Shader, not a number !})
 ;the declarations were once input, const and global
 (assert-error "input is not a declaration" (sh-src "(input k :float)" "(defun main :vec4 (:vec2 frag) (return (vec4 k)))") {Shader, unknown declaration !})
@@ -1406,7 +1417,7 @@
 (assert-error "a loop of imports" (shader-load si_a) {Shader, a loop of imports !})
 (save "(definput :float level)" si_bad)
 (save (cat (si-imp si_bad) si_body) si_use_bad)
-(assert-error "an imported file has no inputs" (shader-load si_use_bad) {Shader, an imported file has only functions, consts, globals and textures !})
+(assert-error "an imported file has no inputs" (shader-load si_use_bad) {Shader, an imported file has only functions, consts, enums, bits, globals and textures !})
 (save (cat si_twice sh_lf (si-imp si_lib2) si_body) si_late)
 (assert-error "an import comes first" (shader-load si_late) {Shader, an import comes before any other declaration !})
 ;a function and a local that differ by a - and a _ alone

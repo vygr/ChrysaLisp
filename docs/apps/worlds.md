@@ -2,8 +2,11 @@
 
 `Worlds`, in the demos, is a ball in a wooden box. Tilt the box, roll the
 ball through the maze to the hole, and drop to the next level. A stack is ten
-levels. The hole is in both worlds, and the ball comes to the next level in
-the one it went down in. As it falls that level is seen, all of it, then all
+levels. The ball begins each level in the world it comes down in, and where it
+begins is marked in that world alone. The hole is open in the one world only,
+that or the other, and in the other there is a steel lid on it. A switch of
+worlds on the lid opens it, if you have a switch left. The next level begins in
+the world that the hole was open in. As it falls that level is seen, all of it, then all
 of its other world, and then the view goes back to the ball. Each
 world is seen for three seconds at experience 0, half a second less for each
 more, one second at 4; any key goes straight to the ball, and `Esc` holds it there
@@ -168,6 +171,9 @@ two are the same.
 
 * The hole may be next to where you start. The way to it is never short.
 
+* A ball rolls over the lid of the hole. A way that ends by a switch there has
+  that switch counted, so there is always one to be had for it.
+
 | Pad | |
 |---|---|
 | a ring with a dot | where the ball began, no more |
@@ -318,8 +324,9 @@ experience 0 and one less for each up to two at 4, the one whose way goes over
 the most of the board is taken, and then the one that switches the most, no longer a way than its grade allows, `+plan_way`. `*board_grades*` is a line of numbers for each grade.
 
 A stack is made to be gone down in one go: each level begins at the cell that
-the hole of the one before is over, in the world the player came down in, and
-there is a way through from either.
+the hole of the one before is over, in the world that hole is open in,
+`+board_exit_in`, which is of the name too. A board is asked for one way, to the
+hole in that world, and a way that comes to it in the other has a switch more.
 
 The solver goes breadth first over the cell, the world, the powers and the
 switches left, what the ball weighs, and which way it runs if a pit is next; a cell come to

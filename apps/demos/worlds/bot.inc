@@ -75,7 +75,7 @@
 			(and item (< step +go_flip) (= (first item) +trick_gap)
 				(setq leap (if (eql step (play-throws? w on (cell-by w (way-back step) cell) world)) step :t) cell (cell-by w step cell) aim cell item (elem-get on cell)))
 			(and item (item-is? item +trait_sends) (bits? (elem-get item +item_world) world)
-				(setq cell (elem-get item +item_to) world (elem-get item +item_there)))
+				(setq cell (elem-get item +item_to) world (item-sends item world)))
 			(defq turn (if (< (inc (!)) (length route)) (elem-get route (inc (!))) step))
 			(list step aim leap cell (and (nor item leap (>= step +go_flip) (>= turn +go_flip) (= turn step))
 				(wall-stops? (elem-get board +board_walls) cell step world)

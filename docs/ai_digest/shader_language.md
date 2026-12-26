@@ -132,6 +132,26 @@ as there are: `(definput :vec3 sun daylight)`, a function's `(:vec3 p n
   a name and its value in pairs as `defq` has them, each able to use the
   names before it: `(defconst two 2.0 four (* two two))`.
 
+* `(enums name base ...)` and `(bits name base ...)`. Sets of names, just as
+  Lisp has them, `(enum)`, `(erange)`, `(group)` and a set that goes on with
+  another included: each name is its number, an int, wherever it is met. The
+  rows of a kernel's buffers are named so, never numbered by hand. A file of
+  nothing but those is imported by the shader and by the Lisp that fills its
+  buffers, so the two can not differ:
+
+```vdu
+;in rows.inc
+(enums +row 0
+	(erange at 3)
+	(enum mass kind))
+
+;in the shader, and in the Lisp
+(import "./rows.inc")
+
+(elem-get rows (+ i +row_mass))
+(for (j 0 +row_size) ...)
+```
+
 * `(defglobal name expr ...)`. Values worked out once a frame from the
   inputs, before any pixel is shaded, in pairs as `defconst`. They can not
   be set by a function.
@@ -192,7 +212,7 @@ folder of the file with `./`.
 ```
 
 A file that is imported is a library: it has only `defun`, `defconst`,
-`defglobal` and `deftexture`, no inputs, attrs or varyings, and no `main`,
+`enums`, `bits`, `defglobal` and `deftexture`, no inputs, attrs or varyings, and no `main`,
 those are the shader's own. A texture is there for its functions to read,
 the sun's map of `lib/gpu/shaders/sun.shader`, and is the shader's as if it
 were written there. A library may be imported under a name, `(import path

@@ -368,10 +368,9 @@
 	(if slope (elem-set at 1 (+ (second at) (second slope))))
 	at)
 
-(defclass Roll (board feel &optional helped world) :nil
-	; (Roll board feel [helped world]) -> roll
-	;a try at a level, its ball at its start, in the world it is to begin in
-	;if not said which, helped the cells whose help was
+(defclass Roll (board feel &optional helped) :nil
+	; (Roll board feel [helped]) -> roll
+	;a try at a level, its ball at its start, helped the cells whose help was
 	;had by a try before it, each to be had the once
 	(enum-bind +board board w h start walls)
 	(enum-bind +feel feel pull drag wash bounce)
@@ -400,7 +399,7 @@
 		:timed (filter (# (item-is? %0 +trait_timed)) (elem-get board +board_items))
 		;each gate: its cell, its way, where it is, its bit of +play_open, and how
 		;far down it has gone, 0 to 1, :nil if it is shut
-		:gates gates :play (board-start board world) :pull pull :drag drag :top (/ pull drag)
+		:gates gates :play (board-start board) :pull pull :drag drag :top (/ pull drag)
 		;the speed that is running, seconds left, how long till a switch, and
 		;the cells of the pads that are spent
 		:fast +double_0 :rest +double_0 :spent (list)
@@ -436,7 +435,7 @@
 		:knock :nil :blown :nil :glued :nil :held :nil
 		;the black ball, ./foe.inc's, if there is one here
 		:foe :nil
-		:ball (. physics :add :ball place (list :sphere +ball_radius) :type +type_ball :mask (+ +type_foe (roll-meets (ifn world (elem-get board +board_world)))) :vel vel :bounce bounce :drag drag))
+		:ball (. physics :add :ball place (list :sphere +ball_radius) :type +type_ball :mask (+ +type_foe (roll-meets (elem-get board +board_world))) :vel vel :bounce bounce :drag drag))
 
 	(defmethod :place () (get :place this))
 	(defmethod :vel () (get :vel this))
@@ -965,7 +964,7 @@
 		(and (/= had -1) (or (/= had cell) (> far +roll_off)) (set this :had -1))
 		;nothing under it is come to while it is in the air
 		(when (and (< far +roll_near) (not (get :aloft this)))
-			(if (= cell (elem-get board +board_hole)) (push said +said_won))
+			(if (board-out? board cell (. this :world)) (push said +said_won))
 			(and item (/= (get :had this) cell) (/= (get :spared this) cell) (bits? (elem-get item +item_world) (. this :world))
 				;on it, or going away from it again
 				(or (< far +roll_on) (and (< far +roll_pass) (> far (get :far this))))
