@@ -1,0 +1,412 @@
+(defq *app_root* (path-to-file))
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+(import "lib/files/config.inc")
+(import "lib/math/matrix.inc")
+(import "lib/math/view.inc")
+(import "lib/gpu/render_farm.inc")
+(import "lib/gpu/app_view.inc")
+(import "lib/events/escape.inc")
+(import "lib/events/touch.inc")
+(import "lib/gpu/detail.inc")
+(import "lib/gpu/sub_frames.inc")
+(import "lib/gpu/shapes.inc")
+(import "lib/gpu/sun.inc")
+(import "lib/gpu/day.inc")
+(import "apps/media/jukebox/music.inc")
+(import "lib/consts/scodes.inc")
+(import "./jobs.inc")
+(import "./plain.inc")
+
+;Robots, a demo that is begun: robots of a bin of parts that are to learn to
+;use their bodies, docs/ai_digest/robots_design.md. What there is of it is
+;its framework: a course made of a name and a grade, ./course.inc, its
+;pieces made by the children of a farm, ./child.lisp, drawn under a day that
+;goes round, and an eye that goes along it or is moved by hand.
+
+(enums +event +event_size
+	(enum name grade run eye day prev music next))
+
+;the timer is last, what is first in the list is what is read first
+(enums +select 0
+	(enum main tip task reply music music_song music_tick timer))
+
+;who moves the eye: it goes along the course by itself, or a hand does
+(enums +eye 0
+	(enum tour hand))
+
+;the meshes by their numbers, a piece of a course one of its own from the
+;last on, never given again
+(enums +mesh 1
+	(enum sky ground robot piece))
+
+;the sizes of the view
+(defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
+
+;how many times what this task took over a frame till the next, if the nodes
+;draw it
+(defq +pace 4 +second (n2d 1000000)
+	;the frame: how high it is at a distance of 1, a long lens, so what is
+	;near and what is far are much of a size, a board seen from its corner,
+	;with a little perspective; and how near it sees, of how far off what is
+	;looked at is, and how far
+	+spread_y +double_1/5 +near +double_1/10 +far (n2d 1600)
+	;the light's map: its texels, how wide the ground it is of for how far off
+	;the eye is, and the least, how deep it is for how wide, and how far out of
+	;its face a place is looked up, in its texels
+	+sun_texels 4096 +sun_wide (n2d 1.3) +sun_least (n2d 12) +sun_deep (n2d 1.5) +sun_push (n2d 1.5)
+	;the ground, half how wide and how thick
+	+ground_half (n2d 900) +ground_thick +double_1/2
+	;the eye: how far off what it looks at it may be, how much of that a turn
+	;of the wheel is, how far up it may look down from, radians, how much a
+	;drag over all of the view turns it, how high what it looks at is, and how
+	;fast the keys move it, of how far off it is, a second
+	+eye_least +double_5 +eye_most (n2d 600) +eye_step (n2d 1.12) +eye_low (n2d 0.12) +eye_high (n2d 1.5)
+	+eye_drag +double_3 +eye_up +double_1/2 +eye_speed (n2d 0.35)
+	;how fast the tour goes along the course, metres a second, and how much of
+	;the way to where it is the eye has come in a second
+	+tour_speed +double_3 +tour_ease +double_2
+	;how much slower the day goes round than (day-state)'s
+	+day_slow +double_2
+	;how long a child may be over a piece, to start with, in us
+	+patience 5000000
+	;the rates the ladder of detail goes by, frames a second
+	+rate_least 28 +rate_most 50
+	+box_files `'(,(cat *app_root* "robot_vertex.shader") ,(cat *app_root* "robot_lit.shader"))
+	+cast_files `'(,(cat *app_root* "robot_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	+sky_files ''("lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
+	+config_version 101 +config_file (cat (get :home *env*) "robots.tre"))
+
+(defq *config* :nil select :nil id :t render :nil ladder :nil sub_frames 1 frames 0 since (pii-time)
+	;when the last frame was given, how long this task took over it, and when
+	;the next tick is due
+	given 0 frame_took 0 due 0
+	;the size wanted, that of the canvas, and the canvas still on show till a
+	;frame of a new one is whole
+	want +small size +small shown :nil zoom 0
+	music :nil music_on :t day :nil
+	;the course: its name and grade, its pieces, and the number of the mesh of
+	;the first of them; and the next number there is
+	name "first light" grade 0 course (list) course_mesh 0 mesh_next +mesh_piece
+	;that being made: its number, so a piece of one that has been left is
+	;known, its pieces, their corners as they come, and how many are to come
+	jobs :nil coming_num 0 coming (list) coming_verts (list) coming_left 0
+	;the play, on or held, for how long it has gone, and when it was moved on
+	running :t clock +double_0 frame_last (pii-time)
+	;the eye: who moves it, what it looks at, how it is turned round that and
+	;up over it, from a corner of the squares at first, how far off it is, and
+	;how far along the course the tour is and which way it goes
+	eye_by +eye_tour eye_look (doubles +double_0 +eye_up +double_0) eye_round (const (n2d -2.36)) eye_over (const (n2d 0.62)) eye_off +double_10 tour_at +double_0 tour_way +double_1
+	;the keys held, and where the pointer was, as it drags
+	held (list) dragged :nil
+	sun_blank :nil)
+
+(ui-window *window* (:resizable :nil)
+	(ui-title-bar _ "Robots" (+sym_close +sym_max +sym_min) +event_close)
+	;the course by its name, any name, and how hard it is; the play, held and
+	;let go; who moves the eye; the music, the song last, cut off where the
+	;row ends
+	(ui-flow _ (:flow_flags +flow_right_fill)
+		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
+		(. (ui-spinner *grade* (:value 0 :minimum 0 :maximum (dec +grades))) :connect +event_grade)
+		(ui-tool-bar *run* (:paper :paper_toolbar2)
+			(ui-buttons (+sym_run_hold) +event_run))
+		(. (ui-radio-bar *eye* (+sym_full_auto +sym_manual)) :connect +event_eye)
+		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
+			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
+		(ui-label *status* (:text "..." :font :font_body)))
+	;the time of day, which goes on, and is dragged to another
+	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
+		(ui-element *canvas* (make-canvas +small))))
+
+(def *grade* :tip_text "grade")
+(ui-tool-tips *eye* '("tour" "by hand"))
+(ui-tool-tips *music* '("prev" "play" "next"))
+
+(defun course-ask ()
+	; (course-ask)
+	;the course of the name and the grade asked of the farm, a piece a job,
+	;the first of them the first to go, any of another left. That on show
+	;stays till all of it have come, (course-lay)
+	(setq coming_num (inc coming_num) coming (course-plan name grade) coming_left (length coming)
+		coming_verts (map (const (lambda (&ignore) :nil)) coming))
+	(.-> jobs :clear (:add (reverse (map (lambda (&)
+			(cat (setf-> (str-alloc +lay_size) (+lay_num coming_num) (+lay_grade grade) (+lay_index (!))) name)) coming)))))
+
+(defun piece-come (msg)
+	; (piece-come msg)
+	;a piece made, its corners kept till all have come
+	(when (= (getf msg +laid_num) coming_num)
+		(unless (elem-get coming_verts (defq index (getf msg +laid_index)))
+			(setq coming_left (dec coming_left))
+			(elem-set coming_verts index (push (floats) (slice msg +laid_verts -1))))))
+
+(defun eye-place (far)
+	; (eye-place far) -> doubles
+	;what the eye looks at so far along the course, a little over its floor
+	(nums-add (course-at course far) (const (doubles +double_0 +eye_up +double_0))))
+
+(defun course-lay ()
+	; (course-lay)
+	;the course that was asked for on show once all of it is here, the last
+	;one's meshes let go of, and the eye brought to its start. To be called
+	;between frames
+	(when (and (nempty? coming) (= coming_left 0))
+		(each! (lambda () (. render :unmesh (+ course_mesh (!)))) '() 0 (length course))
+		(setq course coming course_mesh mesh_next mesh_next (+ mesh_next (length coming)) tour_at +double_0 tour_way +double_1
+			eye_look (eye-place +double_0))
+		(each (# (. render :mesh (+ course_mesh (!)) %0 (first +box_files))) coming_verts)
+		(setq coming (list) coming_verts (list))))
+
+(defun course-set (to_name to_grade)
+	; (course-set to_name to_grade)
+	;another course asked for, and shown in the toolbar
+	(setq name to_name grade to_grade)
+	(. *name* :set_text name)
+	(def *grade* :value grade)
+	(.-> *grade* :layout :dirty_all)
+	(course-ask))
+
+(defun turn-round (a)
+	; (turn-round a) -> double
+	;an angle brought into one turn, from 0
+	(- a (* +double_2pi (floor (/ a +double_2pi)))))
+
+(defun eye-ways ()
+	; (eye-ways) -> (forward right up)
+	;the ways of the eye, from how it is turned round what it looks at
+	(defq c (cos eye_over) forward (doubles (neg (* c (sin eye_round))) (neg (sin eye_over)) (neg (* c (cos eye_round))))
+		right (vec-norm (vec-cross-3d forward (const (doubles +double_0 +double_1 +double_0)))))
+	(list forward right (vec-cross-3d right forward)))
+
+(defun eye-set (by)
+	; (eye-set by)
+	;who moves the eye, and the button of it
+	(setq eye_by by)
+	(. *eye* :set_selected by))
+
+(defun held-way (more less)
+	; (held-way more less) -> double
+	;which way the keys held ask for, 1, -1 or 0 for none or both
+	(defq any (lambda (keys) (if (some (# (find %0 held)) keys) +double_1 +double_0)))
+	(- (any more) (any less)))
+
+(defun eye-move (dt)
+	; (eye-move dt)
+	;the eye on by dt: by the keys held, over the ground the way it looks, or
+	;along the course and back, while the play goes on
+	(defq on (held-way (list +sc_w +sc_up) (list +sc_s +sc_down))
+		side (held-way (list +sc_d +sc_right) (list +sc_a +sc_left)) long (course-long course))
+	(cond
+		((or (/= on +double_0) (/= side +double_0))
+			(if (/= eye_by +eye_hand) (eye-set +eye_hand))
+			(defq far (* eye_off +eye_speed dt) s (sin eye_round) c (cos eye_round))
+			(setq eye_look (nums-add eye_look (doubles (* far (- (* side c) (* on s))) +double_0 (* far (- +double_0 (* side s) (* on c)))))))
+		((and running (= eye_by +eye_tour))
+			(setq tour_at (+ tour_at (* tour_way dt +tour_speed)))
+			(cond
+				((> tour_at long) (setq tour_way +double_-1))
+				((< tour_at +double_0) (setq tour_way +double_1)))
+			;brought back over its middle, if a hand had moved it off
+			(setq eye_look (vec-lerp eye_look (eye-place tour_at) (min +double_1 (* dt +tour_ease))))))
+	;never further from its start than the course is long
+	(setq eye_look (doubles (max (neg long) (min long (first eye_look))) (second eye_look) (max (neg long) (min long (third eye_look))))))
+
+(defun eye-drag (msg)
+	; (eye-drag msg)
+	;the eye turned by the pointer, a button down, as far as it has gone
+	;since the last
+	(bind '(x y) (view-stick msg))
+	(when dragged
+		(setq eye_round (turn-round (- eye_round (* +double_1/2 +eye_drag (- x (first dragged)))))
+			eye_over (max +eye_low (min +eye_high (- eye_over (* +double_1/2 +eye_drag (- y (second dragged))))))))
+	(setq dragged (if (/= (getf msg +ev_msg_mouse_buttons) 0) (list x y))))
+
+(defun eye-zoom (ratio)
+	; (eye-zoom ratio)
+	;nearer what it looks at, over 1, or further: two fingers', and the wheel's
+	(setq eye_off (max +eye_least (min +eye_most (/ eye_off ratio)))))
+
+(defun eye-wheel (turns)
+	; (eye-wheel turns)
+	(times (min 8 (abs turns)) (eye-zoom (if (> turns 0) +eye_step (recip +eye_step)))))
+
+(defun draw-frame ()
+	; (draw-frame)
+	;the course, the ground and the robot, lit by the day as it is, the
+	;light's map of them a pass of the GPU's, and the sky behind them
+	(bind '(forward right up) (eye-ways))
+	(bind '(sun_at moon_way sun haze above daylight & night) (day-state (. day :tick clock)))
+	(defq eye (nums-sub eye_look (nums-scale forward eye_off)) spread_x (view-spread +spread_y (first size) (second size))
+		view (view-matrix (view-lens spread_x +spread_y (* eye_off +near) +far) (view-look right up forward) eye)
+		sun_size (max +sun_least (* eye_off +sun_wide)) sun_deep (* sun_size +sun_deep) sun_lens (sun-lens eye_look sun sun_size sun_deep +sun_texels)
+		;the map is a pass, and only the GPU draws those
+		gpu (. render :gpu?)
+		view_in (list (list 'lens view) (list 'sun_lens sun_lens) (list 'sun_push (/ (* +sun_push sun_size) (n2d +sun_texels))))
+		lit_in (list (list 'sun sun) (list 'daylight daylight) (list 'haze haze) (list 'above above) (list 'eye eye)
+			(list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ sun_size (* (n2d +sun_texels) sun_deep)))
+			(list 'eye_off eye_off) (list 'pixel (/ (* +double_2 +spread_y eye_off) (n2d (second size)))))
+		maps (list (if gpu "p sun" sun_blank))
+		;what there is, a mesh and where it is
+		things (cat (list (list +mesh_robot (apply (const mat4x4-translate) (map (# %0) (course-at course +double_2)))))
+			(map (lambda (piece) (list (+ course_mesh (!)) (piece-model piece))) course)))
+	(sub-frames-frame render
+		(cat (map (lambda ((mesh model)) (list mesh (cat (list (list 'model model)) view_in) lit_in maps +box_files))
+				(cat things (list (list +mesh_ground (const (mat4x4-unity))))))
+			(list (list +mesh_sky '()
+				(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y))
+					(list 'sun sun_at) (list 'haze haze) (list 'above above) (list 'moon moon_way) (list 'night night)
+					(list 'time clock) (list 'starry +double_1))
+				'() +sky_files)))
+		(list (list "sun" +sun_texels +sun_texels :t
+			(map (lambda ((mesh model)) (list mesh (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +cast_files)) things)))
+		sub_frames frames +mesh_sky)
+	(++ frames))
+
+(defun config-default ()
+	;the first time
+	(scatter (Emap) :version +config_version :name name :grade 0 :eye +eye_tour :off 600 :zoom 1 :music :t :day 60 :gpu_rung +sub_frames_rungs))
+
+(defun config-load ()
+	;the defaults with what was kept laid over them,
+	;docs/ai_digest/app_configuration.md
+	(setq *config* (config-kept +config_file +config_version (config-default))))
+
+(defun config-save ()
+	(scatter *config* :name name :grade grade :eye eye_by :off (n2i (* eye_off +double_10)) :zoom zoom :music music_on
+		:day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
+	(config-keep +config_file *config*))
+
+(defun making ()
+	; (making) -> (what left)
+	;what the first frame waits for, (hold-on?): all of the first course
+	(list "the course" (if (empty? course) (max 1 coming_left) 0)))
+
+(defun next-frame ()
+	; (next-frame)
+	;the next frame, if the last is whole
+	(unless (. render :busy)
+		(if shown (show-canvas))
+		(course-lay)
+		(defq start (pii-time))
+		(unless (hold-on? (const making))
+			(defq dt (min +double_1/10 (/ (n2d (- start frame_last)) +second)))
+			(new-canvas)
+			(if running (setq clock (+ clock dt)))
+			(eye-move dt)
+			(draw-frame))
+		(setq frame_last start given start frame_took (- (pii-time) start))))
+
+(defun detail-set ()
+	;the sub-frames of the GPU's rung
+	(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
+
+(defun run-show ()
+	;the play's button a filled circle while it goes, to hold it, a circle
+	;while it is held
+	(defq button (first (. *run* :children)))
+	(. button :set_text (num-to-utf8 (if running +sym_run_hold +sym_run_go)))
+	(def button :tip_text (if running "pause, Esc" "play, Esc"))
+	(.-> *window* :layout :dirty_all))
+
+(defun status-text (rate)
+	; (status-text rate) -> str
+	;what is on show, what the farm has yet to make, and how it is drawn
+	(cat (str (length course)) " pieces, "
+		(if (> (defq out (. jobs :out)) 0) (cat (str out) " being made, ") "")
+		(str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
+		(if (defq song (. music :title)) (cat ", " song) "")))
+
+(defun main ()
+	;one of it on this system, ./app.lisp: what is sent to it is not read
+	(defq service (mail-declare (mail-mbox) "@Robots" "Robots 1.0"))
+	(config-load)
+	(hold-open "Robots" "By Chris and Claude" +sizes (. *config* :find :zoom))
+	(setq select (task-mboxes +select_size) render (Render-tris *canvas* (first +box_files) (second +box_files))
+		sun_blank (sun-picture 1))
+	(def render :clear +argb_black)
+	(.-> render (:mesh +mesh_sky (sky-verts) (first +sky_files))
+		(:mesh +mesh_robot (boxes-mesh (plain-boxes)))
+		(:mesh +mesh_ground (boxes-mesh (list (box-between (neg +ground_half) +ground_half (neg (+ +ground_down +ground_thick)) (neg +ground_down)
+			(neg +ground_half) +ground_half +skin_ground)))))
+	;the farm, a herd on this machine's nodes, off this one: it dissolves
+	;when it has nothing to do and comes back with its work, (Jobs)
+	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) '(4 0 2) :t)
+		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
+		day (Day *day* (n2d (. *config* :find :day)) +day_slow)
+		eye_off (/ (n2d (. *config* :find :off)) +double_10)
+		music (Music select +select_music) music_on (. *config* :find :music))
+	(detail-set)
+	(eye-set (. *config* :find :eye))
+	(course-set (. *config* :find :name) (. *config* :find :grade))
+	(if music_on (. music :start))
+	(music-show)
+	(run-show)
+	(def *window* :tip_mbox (elem-get select +select_tip))
+	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
+	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(while id
+		(bind '(idx msg) (. render :read select +select_timer))
+		(cond
+			((not idx)
+				;a frame that was out is whole: the next at once if it took a
+				;tick or more
+				(if (frame-due? frame_took +pace) (next-frame)))
+			((. music :mail idx msg))
+			((= idx +select_task) (. jobs :launched msg))
+			((= idx +select_reply) (if (. jobs :answered msg) (piece-come msg)))
+			((= idx +select_tip) (. *window* :tip msg))
+			((= idx +select_main)
+				;a finger's as the mouse's, two of them the zoom
+				(setq msg (touch-event msg (const eye-zoom)))
+				(defq on_view (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) type (getf msg +ev_msg_type))
+				(cond
+					((= (setq id (view-event msg +event_run)) +event_close)
+						(setq id :nil))
+					((= id +event_max) (set-zoom +sizes (inc zoom)))
+					((= id +event_min) (set-zoom +sizes (dec zoom)))
+					;the GUI resized, the size it is set to fitted again, (view-room)
+					((= id +event_layout) (set-zoom +sizes zoom))
+					((= id +event_name)
+						(defq typed (get :clear_text *name*))
+						(if (nempty? (rnd-name-key typed)) (course-set typed grade)))
+					((= id +event_grade)
+						(if (/= (defq to (get :value *grade*)) grade) (course-set name to)))
+					((= id +event_run) (setq running (not running)) (run-show))
+					((= id +event_eye) (setq eye_by (. *eye* :get_selected)))
+					((= id +event_day) (. day :drag))
+					((= id +event_prev) (. music :move -1))
+					((= id +event_next) (. music :move 1))
+					((= id +event_music) (music-flip))
+					;what is typed in the name is the name's alone
+					((. *window* :typing msg) (. *window* :event msg))
+					((= type +ev_type_key_down)
+						(unless (find (defq key (getf msg +ev_msg_key_scode)) held) (push held key))
+						(. *window* :event msg))
+					((= type +ev_type_key_up)
+						(if (defq at (find (getf msg +ev_msg_key_scode) held)) (setq held (erase held at (inc at))))
+						(. *window* :event msg))
+					((and on_view (= type +ev_type_wheel)) (eye-wheel (getf msg +ev_msg_wheel_y)))
+					((and on_view (= type +ev_type_mouse))
+						(eye-drag msg)
+						(. *window* :event msg))
+					((. *window* :event msg))))
+			(:t ;the timer, a frame a tick, if the last frame is not still out
+				(defq start (pii-time))
+				(next-frame)
+				(frame-tick (- (pii-time) start) +pace ladder (elem-get select +select_timer))
+				(if (hold-up?) (setq frames 0 since (pii-time)))
+				(when (>= (- (defq now (pii-time)) since) 1000000)
+					(defq rate (/ (* frames 1000000) (- now since)))
+					(if (. ladder :fit rate) (detail-set))
+					(. *status* :set_text (status-text rate))
+					(setq frames 0 since now)
+					;a child that has died or is too slow is started again
+					(. jobs :refresh +patience)))))
+	(config-save)
+	(. music :stop)
+	(. jobs :close)
+	(. render :close)
+	(setq service :nil)
+	(. *window* :close))

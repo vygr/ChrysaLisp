@@ -2727,6 +2727,14 @@ goes round, and stock shapes.
 
 	*	`(view-event msg event) -> id`
 
+*	**`touch-event`**: Fingers for an app whose loop reads the mouse itself,
+	`lib/events/touch.inc`: one finger as the mouse, two as a pinch. A finger is a
+	pointer event, `+ev_type_pointer`, and a loop that asks for `+ev_type_mouse`
+	hears none of it. `pinched` is called with how much further apart the two
+	went, over 1 for further, to zoom by as the wheel does.
+
+	*	`(touch-event msg pinched) -> msg`
+
 *	**`set-zoom` / `frame-tick` / `view-stick`**: The window of an app a
 	render draws, `lib/gpu/app_view.inc`, by the app's own vars: its
 	canvas made and shown as its size changes, when a frame is due and the

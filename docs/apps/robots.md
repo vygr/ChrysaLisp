@@ -1,0 +1,69 @@
+# Robots
+
+`Robots`, in the demos, is begun and not done. It is to be robots made of a
+bin of parts, that learn to use the bodies they are given, race over courses
+made from a seed, and capture a core in teams:
+[robots_design.md](../ai_digest/robots_design.md). What there is now is its
+framework: the courses, the farm that makes them, and the eye. A plain robot of
+boxes stands at the start, to show how big one is. It does not move yet.
+
+## The Window
+
+| | |
+|---|---|
+| the name | a course's seed, any name; the same name is the same course for everybody |
+| the number | its grade, 0 to 4, how long and how hard it is |
+| `Esc`, or the first button | hold it, and let it go on |
+| the two buttons of the eye | it tours the course by itself, or a hand moves it |
+| `W` `A` `S` `D`, or the arrows | move over the ground, and take the eye from the tour |
+| a drag, or a finger | turn round what is looked at |
+| the wheel, or two fingers pinched | nearer, or further |
+| the three buttons of the music | your Jukebox favourites, the one before, play and the next |
+| the slider | the time of day, which goes on, and can be dragged |
+
+The name, the grade, the eye, the size, the music and the time of day are kept
+in `robots.tre` of the user's folder.
+
+## A Course
+
+`apps/demos/robots/course.inc`. A course is a list of pieces, `(course-plan name
+grade)`, a gate first and last and eight between them at grade 0, three more for
+each grade. They are a flat, a ramp, hills, rubble, a pit and stairs at any
+grade, and a gap, hurdles, a beam and a tunnel, one more of those from each of
+the grades 1 to 4 on. Between them come corners, and climbs, a slope or steps.
+
+* Each piece fills a square of 8 metres, and is flat where it begins and ends,
+  so any may follow any. A corner turns the course across, or back along; it
+  never doubles back, so no two parts of it are side by side.
+
+* A square is at one of four levels, 1.2 metres apart, the ground solid under
+  it. Only a climb goes to another, one up or one down.
+
+* A pit can be gone through, or round by its rim, which is narrower the harder
+  the piece is.
+
+* Each is a record of its own, with who holds it and what has become of it, so
+  that a piece can later be taken by a side, or change.
+
+* A piece is made of boxes, `(piece-boxes piece)`, and nothing else. What is
+  drawn is their faces, `(boxes-mesh boxes)`, and what a robot is to stand on
+  will be the same boxes, so the two can not disagree.
+
+## The View
+
+From a corner of the squares, high up and far off, by a long lens: near things
+and far ones are much of a size, as on a board, with a little perspective, so
+how high a step is can be seen and which is the nearer. `+spread_y` of
+`app_impl.lisp` is how long the lens is.
+
+A finger is the mouse to the app and two are the wheel, by
+`lib/events/touch.inc`, for any app that reads the mouse in its own loop.
+
+## The Farm
+
+`jobs.inc` and `child.lisp`. A piece is a job, asked for by the course's name and
+grade and which it is of it. The children are on this machine's other nodes, in
+the background; they go when there is nothing for them, and come back with the
+next work. A course that is asked for stays off show till all its pieces have
+come, the last one drawn meanwhile, and the line of status says how many are
+still being made. The trainings are to be jobs of such a farm too.

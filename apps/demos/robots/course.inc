@@ -1,0 +1,288 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; a course of Robots: pieces laid on the squares of a grid, one after another,
+; made of a name and a grade, so the same for anyone given both. Every piece
+; fills a square, and is flat where it begins and ends, so any may follow
+; any. Each is a record of its own with a state, so one may come to be held
+; by a side, or to change, and the rest of the course be as it was.
+;
+; A course goes along z, and turns across to either side and back again at a
+; corner, a piece with nothing on it. It never goes back along z, nor turns at
+; two pieces running, so it is never beside itself, and no way is shorter than
+; the course.
+;
+; A square is so many levels up, the ground solid under it, and a climb is a
+; piece that ends a level over where it began, or under. The rest end where
+; they began, whatever hills and pits are in them.
+;
+; A piece is made of boxes, (piece-boxes), and nothing else: what is drawn of
+; it is their faces, (box-verts), and what a robot is to stand on are the
+; same boxes, so the two can not disagree.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/class/struct.inc")
+(import "lib/consts/numbers.inc")
+(import "lib/math/vector.inc")
+(import "lib/math/matrix.inc")
+(import "lib/math/random.inc")
+
+;a piece: what kind it is, what its own numbers are made of, how hard it is,
+;0 to 1, which side holds it, 0 none, what has become of it, 0 as made, its
+;square, along x and along z, the way it is come onto, a +way, how many
+;levels up that is, and how many more it is left at, 1, 0 or -1
+(enums +piece 0
+	(enum kind seed hard held state east north way level rise))
+
+;the ways over the grid, a quarter turn each from z round to x, but back
+(enums +way 0
+	(enum north east back west))
+
+;the kinds, the gate at each end, a corner and a climb, that come as they
+;may, and then the easiest first, a grade having so many of them
+(enums +kind 0
+	(enum gate corner climb flat ramp hills rubble pit stairs gap hurdles beam tunnel))
+
+;a box: its middle, half its sizes, how far it is turned about x, up along
+;z for more, and what it is made of
+(enums +box 0
+	(enum at half pitch skin))
+
+;what a box is made of, robot_lit.shader's
+(enums +skin 0
+	(enum deck steel stripe stone coat ground earth))
+
+;how wide a square is and half of that, metres, how thick its deck, how far
+;under level 0 the ground is, how high a level is and how many there are, and how many grades there are, and pieces between
+;the gates at grade 0 and more for each grade
+(defq +piece_long +double_8 +piece_half +double_4 +deck_thick (n2d 0.3) +ground_down (n2d 1.5)
+	+level_high (n2d 1.2) +levels 4
+	+grades 5 +course_least 8 +course_more 3)
+
+;module
+(env-push)
+
+;how many kinds past the climb there are at grade 0, one more for each grade;
+;how likely a corner is once there has been a piece since the last, and a
+;climb where there is no corner, and how many steps one of steps has;
+;how much of how hard a piece is comes of its grade, the rest by chance;
+;how many bits of rubble, and steps of a stair; how many slopes the hills
+;are made of, and how many hills; how far in the sides of the ground are of
+;the floor's, and of a slope's of those, so no two faces are in one place
+(defq +kinds_least 6 +corner_odds (n2d 0.35) +climb_odds (n2d 0.35) +climb_steps 8 +hard_grade (n2d 0.75) +rubble_many 14 +stairs_many 4
+	+hills_slopes 16 +hills_many +double_2 +inset (n2d 0.02)
+	;how far each way goes along x and z
+	+way_steps ''((0 1) (1 0) (0 -1) (-1 0))
+	+box_axes 3 +corner_ways ''((-1 -1) (1 -1) (1 1) (-1 1)) +corners_out ''(0 1 2 0 2 3) +corners_in ''(0 2 1 0 3 2))
+
+(defun course-plan (name grade)
+	; (course-plan name grade) -> (piece ...)
+	;the pieces of a course in order, a gate first and last, no kind next to
+	;its like, and what comes before the last is no corner
+	(defq state (rnd-name-seed (cat name " " (str grade))) out (list) was +kind_gate way +way_north east 0 north 0 rise 0
+		many (+ +course_least (* grade +course_more)) kinds (min (- +kind_size +kind_flat) (+ +kinds_least grade))
+		pick (lambda () (bind '(r s) (rnd-next state)) (setq state s) r) level (n2i (* (pick) (const (n2d +levels))))
+		piece (lambda (kind) (list kind (n2i (* (pick) (const (n2d 1000000))))
+			(+ (* +hard_grade (/ (n2d grade) (const (n2d (dec +grades))))) (* (- +double_1 +hard_grade) (pick))) 0 0 east north way level rise))
+		;on to the next square, the way it is going
+		on (lambda () (bind '(x z) (elem-get +way_steps way)) (setq east (+ east x) north (+ north z))))
+	(push out (piece +kind_gate))
+	(times many
+		(on)
+		(defq kind was)
+		(cond
+			((and (> (length out) 1) (< (length out) many) (/= was +kind_corner) (< (pick) +corner_odds))
+				(push out (piece (setq was +kind_corner)))
+				(setq way (if (= way +way_north) (if (< (pick) +double_1/2) +way_east +way_west) +way_north)))
+			((and (/= was +kind_climb) (< (pick) +climb_odds))
+				;down from the top, up from the bottom, else either
+				(setq rise (cond ((= level 0) 1) ((= level (dec +levels)) -1) ((< (pick) +double_1/2) 1) (-1)))
+				(push out (piece (setq was +kind_climb)))
+				(setq level (+ level rise) rise 0))
+			(:t (while (= kind was) (setq kind (+ +kind_flat (n2i (* (pick) (n2d kinds))))))
+				(push out (piece (setq was kind))))))
+	(on)
+	(push out (piece +kind_gate)))
+
+(defun course-long (pieces)
+	; (course-long pieces) -> double
+	;how far it is from its start to its end, along the middle of it
+	(* +piece_long (n2d (length pieces))))
+
+(defun piece-middle (piece)
+	; (piece-middle piece) -> doubles
+	;how high it is there is between where it is come onto and left
+	(enum-bind +piece piece kind seed hard held state east north way level rise)
+	(doubles (* +piece_long (n2d east)) (* +level_high (+ (n2d level) (* +double_1/2 (n2d rise)))) (* +piece_long (n2d north))))
+
+(defun piece-model (piece)
+	; (piece-model piece) -> mat4x4
+	;where a piece is and how it is turned: (piece-boxes) has it come onto
+	;along z at 0, its floor there at 0
+	(bind '(x & z) (piece-middle piece))
+	(mat4x4-mul (mat4x4-translate x (* +level_high (n2d (elem-get piece +piece_level))) z) (mat4x4-mul (mat4x4-roty (* (const (/ +double_pi +double_2)) (n2d (elem-get piece +piece_way))))
+		(const (mat4x4-translate +double_0 +double_0 (neg +piece_half))))))
+
+(defun course-at (pieces far)
+	; (course-at pieces far) -> doubles
+	;the place so far along the middle of a course: into a square to its
+	;middle, and out of it the way of the next
+	(defq far (max +double_0 (min far (- (course-long pieces) (const (n2d 0.001))))) i (n2i (/ far +piece_long)) off (- far (* (n2d i) +piece_long) +piece_half)
+		piece (elem-get pieces i) next (if (> off +double_0) (ifn (if (< (inc i) (length pieces)) (elem-get pieces (inc i))) piece) piece))
+	(bind '(x z) (elem-get +way_steps (elem-get next +piece_way)))
+	(nums-add (piece-middle piece) (doubles (* off (n2d x))
+			(* (/ off +piece_long) +level_high (n2d (elem-get piece +piece_rise))) (* off (n2d z)))))
+
+(defun box-between (x0 x1 y0 y1 z0 z1 skin)
+	; (box-between x0 x1 y0 y1 z0 z1 skin) -> box
+	;one that is not turned, from side to side
+	(defq mid (# (* +double_1/2 (+ %0 %1))) half (# (* +double_1/2 (- %1 %0))))
+	(list (doubles (mid x0 x1) (mid y0 y1) (mid z0 z1)) (doubles (half x0 x1) (half y0 y1) (half z0 z1)) +double_0 skin))
+
+(defun box-slope (wide z0 y0 z1 y1 thick skin)
+	; (box-slope wide z0 y0 z1 y1 thick skin) -> box
+	;one half so wide whose top goes from one height to another along z
+	(defq dy (- y1 y0) dz (- z1 z0) long (sqrt (+ (* dy dy) (* dz dz))) under (/ (* thick +double_1/2) long))
+	(list (doubles +double_0 (- (* +double_1/2 (+ y0 y1)) (* dz under)) (+ (* +double_1/2 (+ z0 z1)) (* dy under)))
+		(doubles wide (* thick +double_1/2) (* long +double_1/2)) (atan2 dy dz) skin))
+
+(defun deck (z0 z1 &optional wide skin)
+	; (deck z0 z1 [wide skin]) -> box
+	;some of a piece's floor, its top at 0, nothing under it
+	(setd wide +piece_half skin +skin_deck)
+	(box-between (neg wide) wide (neg +deck_thick) +double_0 z0 z1 skin))
+
+(defun land (down z0 z1 &optional top skin x0 x1)
+	; (land down z0 z1 [top skin x0 x1]) -> (box box)
+	;floor and the solid ground under it, to down, its top at 0 or top, all
+	;the way across, or from x0 to x1
+	(setd top +double_0 skin +skin_deck x0 (neg +piece_half) x1 +piece_half)
+	(defq under (- top +deck_thick))
+	(list (box-between x0 x1 under top z0 z1 skin)
+		(box-between (+ x0 +inset) (- x1 +inset) down under z0 z1 +skin_earth)))
+
+(defun bank (wide z0 y0 z1 y1 skin)
+	; (bank wide z0 y0 z1 y1 skin) -> box
+	;a slope with no gap under it, down to the lower of its two ends
+	(defq dy (- y1 y0) dz (- z1 z0))
+	(box-slope (- wide (* +double_2 +inset)) z0 y0 z1 y1 (/ (* (abs dy) (sqrt (+ (* dy dy) (* dz dz)))) dz) skin))
+
+(defun piece-boxes (piece)
+	; (piece-boxes piece) -> (box ...)
+	;what a piece is made of, where it starts at z 0
+	(enum-bind +piece piece kind seed hard held state east north way level rise)
+	(defq wide +piece_half long +piece_long mid (* long +double_1/2) down (neg (+ +ground_down (* +level_high (n2d level)))) floor_all (land down +double_0 long)
+		more (# (+ (n2d %0) (* hard (n2d %1)))))
+	(case kind
+		(+kind_gate
+			(defq high +double_3 post (const (n2d 0.15)) out (- wide post post))
+			(cat floor_all (list
+				(box-between (neg wide) (neg out) +double_0 high (- mid post) (+ mid post) +skin_steel)
+				(box-between out wide +double_0 high (- mid post) (+ mid post) +skin_steel)
+				(box-between (neg wide) wide high (+ high +double_1/2) (- mid post) (+ mid post) +skin_stripe))))
+		(+kind_climb
+			;a slope or steps, by its seed, from the lower side to the higher,
+			;the harder the shorter
+			(defq run (more 6.0 -2.5) z0 (* +double_1/2 (- long run)) z1 (- long z0)
+				high (* +level_high (n2d rise)) low (min +double_0 high) top (max +double_0 high))
+			(cat (land down +double_0 z0) (land down z1 long high) (land down z0 z1 low)
+				(if (even? seed) (list (bank wide z0 +double_0 z1 high +skin_steel))
+					(map! (lambda ()
+							(defq tread (/ run (const (n2d +climb_steps))) in (* (n2d (!)) tread) y (* +level_high (/ (n2d (!)) (const (n2d +climb_steps))))
+								side (- wide +inset))
+							(box-between (neg side) side (+ low y) (+ low y (const (/ +level_high (n2d +climb_steps))))
+								(if (> rise 0) (+ z0 in) z0) (if (> rise 0) z1 (- z1 in)) (if (even? (!)) +skin_stone +skin_steel)))
+						'() 0 +climb_steps))))
+		(+kind_ramp
+			(defq high (more 0.4 0.9) z0 +double_1/2 z1 +double_3)
+			(cat floor_all (list
+				(bank wide z0 +double_0 z1 high +skin_steel)
+				(box-between (neg wide) wide +double_0 high z1 (- long z1) +skin_deck)
+				(bank wide (- long z1) high (- long z0) +double_0 +skin_steel))))
+		(+kind_hills
+			;as a wave goes, from its foot to its foot
+			(defq high (more 0.3 0.6) edge +double_1/2 step (/ (- long +double_1) (const (n2d +hills_slopes)))
+				at (# (* high +double_1/2 (- +double_1 (cos (* (const (/ (* +double_2pi +hills_many) (n2d +hills_slopes))) (n2d %0)))))))
+			(cat floor_all (map! (lambda ()
+					(defq z (+ edge (* step (n2d (!)))))
+					(box-slope (- wide +inset) z (at (!)) (+ z step) (at (inc (!))) +deck_thick +skin_deck))
+				'() 0 +hills_slopes)
+				;solid under the slopes, as high as the lower end of each
+				(map! (lambda ()
+						(defq z (+ edge (* step (n2d (!)))) under (min (at (!)) (at (inc (!)))) in (* +double_2 +inset))
+						(box-between (- in wide) (- wide in) (neg +inset) (max +double_0 (- under +inset)) z (+ z step) +skin_earth))
+					'() 0 +hills_slopes)))
+		(+kind_pit
+			;a way round it at each side, the harder the narrower
+			(defq deep (more 0.4 0.5) rim (more 1.1 -0.7) in (- wide rim) z0 (const (n2d 0.8)) z1 (more 3.0 -0.9))
+			(cat (land down +double_0 z0) (land down (- long z0) long)
+				(land down z0 (- long z0) +double_0 +skin_deck (neg wide) (neg in)) (land down z0 (- long z0) +double_0 +skin_deck in wide)
+				(land down z0 (- long z0) (neg deep) +skin_earth (neg in) in)
+				(list (bank in z0 +double_0 z1 (neg deep) +skin_steel) (bank in (- long z1) (neg deep) (- long z0) +double_0 +skin_steel))))
+		(+kind_rubble
+			(defq big (more 0.12 0.25) inside (- wide +double_1/2))
+			(cat floor_all (map! (lambda ()
+					(bind '(x z w h d a) (rnd-picks (rnd-hash seed (!) 1) 6))
+					(defq size (# (* big (+ +double_1/2 %0))))
+					(list (doubles (* inside (- (* +double_2 x) +double_1)) (* big +double_1/4) (+ +double_1 (* z (- long +double_2))))
+						(doubles (size w) (size h) (size d)) (* (const (n2d 0.8)) (- a +double_1/2)) +skin_stone))
+				'() 0 +rubble_many)))
+		(+kind_stairs
+			(defq rise (more 0.1 0.12) tread (more 0.55 -0.15))
+			(cat floor_all (map! (lambda ()
+					(defq in (+ +double_1 (* (n2d (!)) tread)) y (* (n2d (!)) rise))
+					(box-between (neg wide) wide y (+ y rise) in (- long in) (if (even? (!)) +skin_stone +skin_steel)))
+				'() 0 +stairs_many)))
+		(+kind_gap
+			(defq half (more 0.2 0.7) edge +double_1/5)
+			(cat (land down +double_0 (- mid half edge)) (land down (- mid half edge) (- mid half) +double_0 +skin_stripe)
+				(land down (+ mid half) (+ mid half edge) +double_0 +skin_stripe) (land down (+ mid half edge) long)))
+		(+kind_hurdles
+			(defq high (more 0.12 0.35) thin (const (n2d 0.06)))
+			(cat floor_all (map (# (box-between (neg wide) wide +double_0 high (- %0 thin) (+ %0 thin) +skin_stripe))
+				(list +double_2 mid (- long +double_2)))))
+		(+kind_beam
+			(defq end (const (n2d 1.2)))
+			(cat (land down +double_0 end) (list (deck end (- long end) (more 0.45 -0.28) +skin_steel)) (land down (- long end) long)))
+		(+kind_tunnel
+			(defq high (more 1.5 -0.6) in (- wide +double_1) thick +double_1/4)
+			(cat floor_all (list
+				(box-between (neg wide) (neg in) +double_0 high +double_1 (- long +double_1) +skin_stone)
+				(box-between in wide +double_0 high +double_1 (- long +double_1) +skin_stone)
+				(box-between (neg wide) wide high (+ high thick) +double_1 (- long +double_1) +skin_steel))))
+		(:t floor_all)))
+
+(defun box-verts (out box)
+	; (box-verts out box) -> out
+	;the faces of a box, each two triangles that go round counter clockwise
+	;seen from outside, put on the end of a doubles: of each corner where it
+	;is, the way out, what it is made of, and where on its face it is, metres
+	;from the middle of that
+	(enum-bind +box box at half pitch skin)
+	(defq c (cos pitch) s (sin pitch) made (n2d skin)
+		axes (list (doubles +double_1 +double_0 +double_0) (doubles +double_0 c (neg s)) (doubles +double_0 s c)))
+	(each! (lambda (way)
+			(defq i (!) a (% (inc i) +box_axes) b (% (+ i 2) +box_axes) across (elem-get axes a) along (elem-get axes b)
+				half_a (elem-get half a) half_b (elem-get half b))
+			(each (lambda (side)
+					(defq face (nums-scale way side) mid (nums-add at (nums-scale face (elem-get half i))))
+					(each (lambda (corner)
+							(bind '(u v) (elem-get +corner_ways corner))
+							(defq u (* (n2d u) half_a) v (* (n2d v) half_b) p (nums-add mid (nums-add (nums-scale across u) (nums-scale along v))))
+							(push out (first p) (second p) (third p) (first face) (second face) (third face) made u v))
+						(if (> side +double_0) +corners_out +corners_in)))
+				(list +double_1 +double_-1)))
+		(list axes) 0 +box_axes)
+	out)
+
+(defun boxes-verts (boxes)
+	; (boxes-verts boxes) -> doubles
+	;all their faces, nine numbers a corner, robot_vertex.shader's
+	(reduce (const box-verts) boxes (doubles)))
+
+(defun boxes-mesh (boxes)
+	; (boxes-mesh boxes) -> floats
+	;the same as a render's (:mesh) takes them
+	(nums-convert (boxes-verts boxes) (floats)))
+
+;module
+(export-symbols '(course-plan course-long piece-middle piece-model course-at box-between piece-boxes boxes-verts boxes-mesh))
+(env-pop)

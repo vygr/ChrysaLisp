@@ -401,6 +401,11 @@ Deep dives into meta-commentary and design philosophy:
     the toolbars' font of a symbol for each thing a button does, and how it is
     made.
 
+94. **[Robots, Design Notes](docs/ai_digest/robots_design.md)** - A demo to
+    come, nothing of it built: robots of a bin of parts that learn to use
+    their bodies, race over courses made from a seed, and capture a core in
+    teams helped from above.
+
 ---
 
 ## Reading Paths
@@ -409,7 +414,7 @@ Depending on your goals, you might follow different reading paths:
 
 ### For Understanding the System
 
-Follow the order above from 0–93 for a complete understanding.
+Follow the order above from 0–94 for a complete understanding.
 
 ### For Application Development
 

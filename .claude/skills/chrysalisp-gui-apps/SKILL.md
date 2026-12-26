@@ -824,6 +824,11 @@ Key points:
 		message's id by `(view-event msg +event_fly)`,
 		`lib/events/escape.inc`, the event of its button, not by `(getf msg +ev_msg_target_id)`.
 
+	*	What the wheel does a pinch does too, for a phone. A loop that reads
+		the mouse on its own view takes each message of its window through
+		`(touch-event msg pinched)` first, `lib/events/touch.inc`: one finger
+		is the mouse, two call `pinched`.
+
 	*	The GPU never draws into a canvas that is on show. It draws into
 		one that is not, `(canvas-target)`, and they `:exchange` when the
 		frame is whole. The render does this.

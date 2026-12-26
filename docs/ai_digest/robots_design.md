@@ -1,0 +1,215 @@
+# Robots, Design Notes
+
+A demo to come: robots made from a bin of parts, that learn to use the
+bodies they are given, race over courses made from a seed, and fight for a
+core in teams the player picks and helps from above. Talked over on
+2026-12-26. **Nothing of it is built.** It waits till Worlds is finished.
+
+What is under "Settled" is the author's. What is under "Proposed" was put to
+them and not yet marked, and may change. The name is open: Foundry,
+Scrapyard, Gauntlet and Garage have been said.
+
+## The Game In A Line
+
+Build, train, look at the ground, pick a team and supplies, help from above.
+
+## Settled
+
+* **Robots, not animals.** Mechanical constructions with joints and sensors,
+  from a great bin of parts, with the looks people know from films: disposal
+  droids to war bots, and combinations of them.
+
+* **Obstacle courses are built automatically**, for robots to train on and
+  to race over.
+
+* **Skills:** shields, weapons, speed, self repair.
+
+* **The course is not only ground.** It may be territory to take, or a flag
+  to capture.
+
+* **The blind pick.** A level says how many robots are to be entered. The
+  player looks at the ground and chooses which of their trained robots to
+  field, not knowing what the other player, or the computer, picks. The
+  level starts, and the other side's choice is seen in the action.
+
+* **Help from above.** The player drops weapon packs, energy packs, boosters
+  and the like from a limited supply. It is help only: a player can not
+  attack the other side.
+
+* **The robots do all the fighting or avoiding on their own**, by their
+  training.
+
+* **Two trainings.** A background one, perhaps run overnight, tunes the
+  networks on automatically built courses of everything mixed. Then the
+  player trains their own robots further, in gyms they customise.
+
+* **A board editor.** A generated board is taken and customised. A custom
+  board is its seed and the changes made to it. The player's list of custom
+  boards for training is kept in their config file.
+
+* **Squares.** The ground is of square cells.
+
+* **The view is isometric with a little perspective.** The wheel goes nearer
+  and further, and on a phone a pinch does.
+
+* **Pits and hills.** The ground is not only even.
+
+* **Emplacements on the courses:** traps, lasers, mines, turrets.
+
+## Proposed
+
+### A Robot
+
+* It is a tree of parts plugged together at sockets, chosen by a seed or by
+  hand: what it moves on, its body, its head, its arms, its sensors and its
+  trim. A seed and the parts changed are enough to share its body; its
+  trained network is a file.
+
+* Weight, power and the strength of the motors are real. Everything runs off
+  one battery, and nothing is free: a bubble shield drains, a plate is
+  heavy, a weapon kicks.
+
+* A sensor is what the network can know. With no camera it is blind.
+
+* Damage is to parts and not to a health bar: a knee goes stiff, a camera
+  goes dark, an arm comes off, and it goes on without it.
+
+* The looks are the types everybody knows in designs of our own. The tree is
+  public, so no robot of a film is copied.
+
+| Bin | Parts |
+|---|---|
+| Moving | legs, wheels, tracks, a ball, hover pads, rotors |
+| Bodies | drum, box, egg, insect shell, armoured hull, bare frame |
+| Heads | dome, camera on a stalk, visor, lenses, turret |
+| Arms | gripper, claw, welder, saw, drill, crane, blaster |
+| Sensors | camera, distance beam, touch, balance, microphone |
+| Trim | aerials, pistons, cables, lamps, rust, stripes, numbers |
+
+### A Course
+
+* It is made of pieces laid end to end: ramps, stairs, rubble, gaps, beams,
+  hammers, seesaws, mud, ice, a tunnel, a wall to push down, a crate to
+  move. **Each piece has a state of its own from the start**, so that later
+  it can be owned, and can change.
+
+* It mixes them, so that no one body is the best everywhere. Some fork, a
+  short hard way and a long easy one.
+
+* For teams it is mirrored about its middle, with a base at each end and at
+  least two ways through.
+
+### Training
+
+* The base training is for each kind of body, and its results are part of
+  the app, so a new player's robot walks at once.
+
+* A course gets harder as the robot manages it, over many seeds, and a race
+  is on one it has not met.
+
+* A gym is its ground, who else is in it, and what is praised, by a few
+  sliders: speed, staying whole, saving power, keeping by the team, going
+  for the core.
+
+* General courses are always mixed in with a gym's, as a network taught one
+  thing alone forgets others. A report card of the same trials before and
+  after says what was gained and lost, and the old network is kept.
+
+* The network does the body and when to use a skill. Which place to go for
+  is a simple plan above it: attack, guard, escort, fetch.
+
+### A Match
+
+* The level gives a limit of weight beside the number of robots, and the
+  supplies come out of the same limit. The best of three on one ground, one
+  robot changed between rounds.
+
+* The flag is a heavy glowing core, that has to be carried by a robot with
+  the parts for it, and can be dropped, passed and knocked loose. A base
+  whose core is gone loses its power. A middle that is held gives its
+  charging pad and its bridge.
+
+* Drops come down slowly and either side can take them, so they are aimed at
+  where a robot will be, and can be bait.
+
+* The computer picks by the ground alone. Between two machines, each sends a
+  hash of its pick, salted, and the pick itself only when both hashes are
+  in, so neither can look.
+
+### Emplacements
+
+* An emplacement is a thing on a square, beside the piece the square is, not a
+  piece of its own: any may be on any piece with room for it, and the maker
+  puts more and harder ones on the higher grades.
+
+* Each has a tell, something a sensor can know before it does harm, or there
+  is nothing to learn: a trap's plate is seen by a camera, a laser goes on and
+  off in a beat, a mine is found by a sensor for it, a turret turns before it
+  fires.
+
+* Each has an answer in the bin of parts and not only in the driving: a shield
+  for the laser, a light robot over the mine, a weapon or a quick run for the
+  turret.
+
+* It harms parts, as all damage does.
+
+* Where a square is held by a side its emplacements are too, and a turret
+  taken fires on those it was guarding.
+
+* The first is the laser. It needs no bodies thrown about, only a line and a
+  beat, so it can be trained against as soon as a robot walks.
+
+### Custom Boards
+
+* Beside the seed and the changes is the mark of the board they were made
+  on, as `(board-mark)` of Worlds is, so that a board of a maker that has
+  changed since is refused and not quietly made wrong.
+
+* A player's own are kept with the whole board as well, so that they
+  outlive a change of the maker.
+
+* The editor is made first in Worlds, which has the maker, the solver, the
+  mark and the trainer, and which wants a code to share a level by.
+
+## What The Tree Has, And Has Not
+
+* **Joints are missing.** `lib/physics/` has bodies, boxes, casts and senses,
+  and nothing that holds two bodies together. Armour's machines are posed,
+  by `lib/rig/bones.inc`, and not moved by motors. Joints with motors belong
+  in the library, and give everyone cranes, trailers, doors and chains.
+
+* `lib/nn/rl.inc` learns from what is earned, and trains the bot of Worlds.
+  Telemetry shows a training as it goes on.
+
+* `lib/wreck/` takes things to pieces.
+
+* Armour's `mech.inc` makes the parts of three machines in code.
+
+## The Order
+
+1. Joints and motors in `lib/physics/`, shown with a plain robot of boxes.
+
+2. One four-legged robot learns to stand and walk on the flat, and then to
+   take one step up.
+
+3. The bin of parts, the sockets and the workshop.
+
+4. Courses, races, gyms.
+
+5. Carrying, and capture the core with teams, the pick and the drops.
+
+6. Ground that is held.
+
+## What Has To Be Known First
+
+* **How many jointed robots the physics runs at once**, as that is how long
+  a training takes.
+
+* **How long a plain robot takes to learn to walk, and how long one that
+  walks takes to learn one thing more.** The second is a player's gym. If it
+  is minutes, the game works as it is written here. If it is hours, the
+  bodies are to be simpler or the networks smaller, or the legs move to a
+  rhythm that the network only adjusts.
+
+Both are answered by the first two steps of the order, before anything is
+drawn well.
