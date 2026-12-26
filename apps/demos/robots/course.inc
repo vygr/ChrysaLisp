@@ -245,16 +245,19 @@
 					(box-between (neg wide) wide y (+ y rise) in (- long in) (if (even? (!)) +skin_stone +skin_steel)))
 				'() 0 +stairs_many)))
 		(+kind_gap
-			(defq half (more 0.2 0.7) edge +double_1/5)
+			;the widest is as far as a long step, no one can leap it
+			(defq half (more 0.12 0.18) edge +double_1/5)
 			(cat (land down +double_0 (- mid half edge)) (land down (- mid half edge) (- mid half) +double_0 +skin_stripe)
 				(land down (+ mid half) (+ mid half edge) +double_0 +skin_stripe) (land down (+ mid half edge) long)))
 		(+kind_hurdles
-			(defq high (more 0.12 0.35) thin (const (n2d 0.06)))
+			;the highest is about as high as a foot is lifted
+			(defq high (more 0.1 0.2) thin (const (n2d 0.06)))
 			(cat floor_all (map (# (box-between (neg wide) wide +double_0 high (- %0 thin) (+ %0 thin) +skin_stripe))
 				(list +double_2 mid (- long +double_2)))))
 		(+kind_beam
+			;the narrowest is a little wider than the widest of the crew stands
 			(defq end (const (n2d 1.2)))
-			(cat (land down +double_0 end) (list (deck end (- long end) (more 0.45 -0.28) +skin_steel)) (land down (- long end) long)))
+			(cat (land down +double_0 end) (list (deck end (- long end) (more 0.75 -0.2) +skin_steel)) (land down (- long end) long)))
 		(+kind_tunnel
 			(defq high (more 1.5 -0.6) in (- wide +double_1) thick +double_1/4)
 			(cat floor_all (list

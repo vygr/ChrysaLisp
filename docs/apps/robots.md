@@ -6,7 +6,7 @@ made from a seed, and capture a core in teams:
 [robots_design.md](../ai_digest/robots_design.md). What there is now is its
 framework: the courses, the farm that makes them, and the eye, and a squad of six
 robots of joints and motors, no two of a kind, that go along them together. They
-have had a minute and a half of school, and are to have a night of it.
+have had an hour of school, and are to have a night of it.
 
 ## The Window
 
@@ -152,7 +152,8 @@ GPU's for all, so what is learnt there is what is done here.
 
 It earns a metre for a metre, up to a third more with mates near, a treat for each piece it clears, and loses by a
 fall. Its courses have every kind of piece in them, in eight levels from next to
-nothing, a gap of no width, to as hard as they come, and it starts on any piece of
+nothing, a gap of no width, to as hard as they come, a gap as wide as a long step,
+for none of them can leap, and it starts on any piece of
 them, so none is met less than another, or where one of its
 mates is. Now and then it is shoved. `(school-exam)`
 has them each try one piece alone, no chance in it, and says of each kind how many

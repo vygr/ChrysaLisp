@@ -267,7 +267,7 @@
 (defq rb_rig (. rb_run :pose))
 (bind '((rb_head rb_head_way) (rb_beacon rb_beacon_way)) (droid-lights rb_rig))
 (assert-true "it has a light ahead of its head, that looks ahead" (> (vec-dot rb_head_way (nums-sub rb_head (. rb_rig :place +bone_head))) (const (n2d 0.19))))
-(assert-true "and a beacon over its body, that looks down a little" (and (> (second rb_beacon) (second (. rb_rig :place +bone_body))) (< (second rb_beacon_way) +double_0)))
+(assert-true "and a beacon over its body, that looks down a little" (and (> (second rb_beacon) (second (. rb_rig :place +bone_body))) (< (vec-dot rb_beacon_way (second (quat-axes (. (get :world rb_run) :turn 0)))) +double_0)))
 (times 30 (. rb_run :step rb_dt))
 (assert-true "that goes round" (> (vec-dist rb_beacon_way (second (elem-get (droid-lights (. rb_run :pose)) +shine_beacon))) +double_1/2))
 (defq rb_joined +double_0 rb_held +double_0 rb_long +double_10 rb_most +double_0
