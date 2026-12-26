@@ -606,6 +606,28 @@
 	(list steps (length corners)))
 (assert-list-eq "the water's top goes from cell to cell with no step in it" (list 0 (+ (* 5 24) (* 48 6)) 0)
 	(cat (ws-tops (ws-board 6 1 0 5 '() 0)) (list (reduce (# (+ %0 (first (ws-tops (first %1))))) (ws-stack 2) 0))))
+;a gate across a passage: shut, it heaps up at the gate on the one side and
+;runs from it on the other, and opened it is one water with no step in it,
+;that knows how it was before; and what is felt of it is the same
+(defq +ws_thousand (n2d 1000) ws_gated (ws-board 6 1 0 5 '() 0 (list 2 +go_east (wall-gate 0))))
+(defun ws-sides (corners)
+	; (ws-sides corners) -> (east ...)
+	;how much it heaps up on the line the gate is on, each once
+	(unique (sort (map (# (n2i (* (elem-get %0 6) +ws_thousand))) (filter (# (= (first %0) +double_3)) corners)) (const -))))
+(assert-list-eq "the water of a gate that is opened is one, with no step" '(2 1 :t :t) (progn
+	(defq corners (# (partition (nums-convert %0 (doubles)) 9)) shut (shape-water ws_gated +side_light) open (shape-water ws_gated +side_light 1 shut)
+		plain (shape-water (ws-board 6 1 0 5 '() 0) +side_light))
+	(list (length (ws-sides (corners shut))) (length (ws-sides (corners open)))
+		(every (lambda ((x y z & & & & & ways) (px py pz & & & & & pways)) (and (= x px) (= y py) (= z pz) (= ways pways))) (corners open) (corners plain))
+		(every (lambda ((& & & east floor south & & &) (& y & & & & was_east was_south &)) (and (= east was_east) (= floor y) (= south was_south)))
+			(corners open) (corners shut)))))
+(assert-list-eq "a ball by a gate is as deep as the water that is let through" '(:t :t) (progn
+	(defq try (Roll (elem-set (cat ws_gated) +board_start 3) (elem-get *feels* +feels_water)))
+	(elem-set (get :wash try) 0 +double_1)
+	(defq shut (. try :deep))
+	(elem-set (get :play try) +play_open 1)
+	(list (< shut +double_0) (> (. try :deep) shut))))
+
 ;the hole's sides begin where its rim ends: no part of the one is in the
 ;same place as the other, which would flicker
 (assert-true "the hole's side is not behind its rim" (progn

@@ -276,8 +276,12 @@
 (defun shape-corner (x floor z east south ways)
 	; (shape-corner x floor z east south ways)
 	;a corner of the water's top, (shape-water), so high as the floor there,
-	;or below 0 by how much of it has gone down a hole, -1 all
-	(push out x floor z +double_0 +double_1 +double_0 east south (n2d ways)))
+	;or below 0 by how much of it has gone down a hole, -1 all, and how it
+	;was there before, was, the same if there is none
+	(defq i (length out))
+	(push out x floor z)
+	(if was (push out (elem-get was (+ i 6)) (elem-get was (inc i)) (elem-get was (+ i 7))) (push out east floor south))
+	(push out east south (n2d ways)))
 
 (defun shape-flake (x soon z u v high round big)
 	; (shape-flake x soon z u v high round big)
@@ -332,8 +336,8 @@
 					(++ line)))
 			(list +go_north +go_west) '(:t :nil) (list h w) (list w h)))))
 
-(defun shape-water (board world)
-	; (shape-water board world) -> floats
+(defun shape-water (board world &optional open was)
+	; (shape-water board world [open was]) -> floats
 	;the top of the water of a level in one world, ./water_vertex.shader's:
 	;at each corner how much it heaps up there, east and south, (roll-heap)
 	;and (roll-share),
@@ -342,13 +346,15 @@
 	;as high as the floor under it, so what is over a slope or a chute, in
 	;smaller pieces, is as deep as it is there. It goes down to nothing at
 	;the rim of the hole and at the side of a pit, over half a cell, as it
-	;falls in: it ended there with a cut edge as deep as it was
+	;falls in: it ended there with a cut edge as deep as it was. It is one
+	;water past the gates that are open, a +play_open, none if not said; was
+	;is what it was of those before, for it to go from the one to the other
 	(enum-bind +board board w h start hole walls)
-	(defq on (board-on board) runs (map! (# (roll-run walls w (!) world)) '() 0 (* w h)) open? (# (not (wall-stops? walls %0 %1 world))) shared (roll-share walls w h world)
+	(defq on (board-on board) runs (map! (# (roll-run walls w (!) world open)) '() 0 (* w h)) open? (# (not (wall-stops? walls %0 %1 world open))) shared (roll-share walls w h world open) was (if was (nums-convert was (doubles)))
 		gap? (# (and (elem-get on %0) (= (first (elem-get on %0)) +trick_gap))))
 	(shape-out (lambda ()
 		(each! (lambda ()
-				(defq cell (!) item (elem-get on cell) cx (% cell w) cz (/ cell w) x (n2d cx) z (n2d cz) run (elem-get runs cell) ways (roll-open walls cell world)
+				(defq cell (!) item (elem-get on cell) cx (% cell w) cz (/ cell w) x (n2d cx) z (n2d cz) run (elem-get runs cell) ways (roll-open walls cell world open)
 					;how much at its corners, by row, and is it by a pit
 					heaps (map (lambda ((across down))
 							(defq way_x (if (= across 0) +go_west +go_east) way_z (if (= down 0) +go_north +go_south) way_x_back (if (= across 0) +go_east +go_west) way_z_back (if (= down 0) +go_south +go_north) by_x (if (= across 0) (dec cell) (inc cell)) by_z (if (= down 0) (- cell w) (+ cell w))

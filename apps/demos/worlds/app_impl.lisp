@@ -1241,6 +1241,7 @@
 	;over a bridge, down a pipe or through the air it goes along, and into a gap
 	(if (<= +act_tunnel act +act_again) (trail-left at))
 	(eye-on at dt)
+	(look-waters render level)
 	(defq ;up in the room, as the box has it, leaning, and the ways about it
 		room_up (vec-norm (doubles (* lean_x (neg +lean_far)) +double_1 (* lean_z (neg +lean_far))))
 		right (vec-norm (nums-sub (doubles +double_1 +double_0 +double_0) (nums-scale room_up (first room_up))))

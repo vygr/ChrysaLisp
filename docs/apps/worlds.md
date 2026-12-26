@@ -26,8 +26,8 @@ Three of them move as the box does. The walls of the cake are jelly, seen
 through: they lean as the box is tilted, shake as they are knocked on, and
 throw the ball back. The water of the tank runs to the low side as the box is
 tilted and back again after: it heaps up against the walls it comes to, goes
-over into what is open to it at the side, thins away to bare sand behind it,
-and takes the ball, and the fish, with it. The globe is a village, its walls
+over into what is open to it at the side, and through a gate as that goes down,
+thins away to bare sand behind it, and takes the ball, and the fish, with it. The globe is a village, its walls
 streets of small houses, their windows lit by night: tilt it one way and then
 another and its snow flies up, the more the harder, so there is less to be
 seen, and hold it still and that settles. Each knock on a house is the next
