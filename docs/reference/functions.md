@@ -801,6 +801,12 @@ the host window is a new size
 the host window is on show again
 ```
 
+### adam-go
+
+```code
+(adam-go rlg vals to bufs rate least most)
+```
+
 ### adam-make
 
 ```code
@@ -6760,6 +6766,14 @@ film, and says how many frames there were
 (float?? form) -> :t | :nil
 ```
 
+### floats-buffer
+
+```code
+(floats-buffer n [val]) -> buffer
+
+of so many floats, each val if said, else each 0
+```
+
 ### floats-in
 
 ```code
@@ -6916,6 +6930,14 @@ runs of indices as the prefix and their ends, "r" (1 2 3 5) -> ("r1-r3" "r5")
 the source laid out afresh, in the house style, from its forms and its
 comments alone. limit is the line length that brings pressure to break,
 default 120
+```
+
+### forward-go
+
+```code
+(forward-go rlg n in from) -> buffer
+
+so many rows of in, from that number on, taken through the network
 ```
 
 ### found?
@@ -7251,6 +7273,14 @@ of a program, onto the lines of whoever calls
 
 ```code
 its - is _0, as (msl-name)'s
+```
+
+### go
+
+```code
+(go rlg kernel vals to bufs)
+
+a kernel given to the GPU, after what it was given before
 ```
 
 ### going
@@ -15875,6 +15905,112 @@ told a run of acts has ended, value what it would have earned on from
 there: 0 if the run ended for good, its value there if it was cut short
 ```
 
+### rl-gpu
+
+```code
+(rl-gpu model params actors run batch [spreads]) -> :nil | rlg
+
+a learner of a model of dense layers and its params, so many actors, run
+steps of them learnt from at a time, batch acts at once; the logs of its
+spreads, each +rl_spread if not said. :nil with no GPU
+```
+
+### rl-gpu-act
+
+```code
+(rl-gpu-act rlg step seed [best]) -> (ticket ...)
+
+what each actor does seeing what it does at a step of the run, into
+:told: drawn by its chances, of a seed no other step has, or its
+likeliest if best. Not waited for: (rl-gpu-wait) of its tickets
+```
+
+### rl-gpu-buf
+
+```code
+(rl-gpu-buf rlg which) -> buffer
+
+a +rl_buf of it, for the app's own kernels
+```
+
+### rl-gpu-done
+
+```code
+(rl-gpu-done rlg step) -> index
+
+which number of :told the first actor's act of a step starts at, a row
+of (rl-gpu-row) an actor from there
+```
+
+### rl-gpu-free
+
+```code
+(rl-gpu-free rlg) -> :nil
+```
+
+### rl-gpu-learn
+
+```code
+(rl-gpu-learn rlg seed rate [passes gamma lambda entropy]) -> (loss moved earned value)
+
+a run learnt from, all of what each actor saw, did and earned: so many
+passes over it, each act in one batch of each, a step of Adam a batch;
+what an act a step later counts for, GAE's lambda, and how much it is to
+go on trying things, ./rl.inc's if not said. Its mean loss; how far its
+acts' chances moved, by which its rate may be set; and what an act
+earned and was thought worth, of the run
+```
+
+### rl-gpu-paid
+
+```code
+(rl-gpu-paid rlg step) -> index
+
+which number of :earned what the first actor earned at a step is, two an
+actor from there: that, and 0 if it goes on, 1 if it ended there for
+good, 2 if it was cut short, and then what is seen next is a new start
+```
+
+### rl-gpu-params
+
+```code
+(rl-gpu-params rlg params [spreads]) -> rlg
+
+its network, and the logs of its spreads, put there, of any kind
+```
+
+### rl-gpu-read
+
+```code
+(rl-gpu-read rlg) -> (params spreads)
+
+its network and spreads as they are, the params of the model's kind,
+the spreads doubles
+```
+
+### rl-gpu-row
+
+```code
+(rl-gpu-row rlg) -> count
+```
+
+### rl-gpu-seen
+
+```code
+(rl-gpu-seen rlg step) -> index
+
+which number of :obs what the first actor sees at a step starts at, a
+row an actor from there
+```
+
+### rl-gpu-wait
+
+```code
+(rl-gpu-wait tickets)
+
+what was given to the GPU waited for, and let go of
+```
+
 ### rl-heads-size
 
 ```code
@@ -23459,6 +23595,14 @@ block that was put there before it
 code to jump to the label if the bool is as sense says
 ```
 
+### sv-calls
+
+```code
+(sv-calls code) -> (label ...)
+
+the functions code calls, each once
+```
+
 ### sv-calls?
 
 ```code
@@ -23470,7 +23614,15 @@ list as the stack of what is still to be looked at
 ### sv-code-text
 
 ```code
-the code so far as lines of VP source
+(sv-code-text) -> str
+
+the code so far as lines of VP source, all of it if a native function
+can hold it on any CPU, +sv_piece_most. If not its biggest functions
+are each made a native function of its own, with a copy of the small
+ones it calls, till what is left is no more than that: those are put
+in pieces, (sv-pieces-text), and what calls one has its constants
+had back after. All of a frame's slots are the one function's
+whichever native it is in, as none calls itself
 ```
 
 ### sv-const
@@ -23567,6 +23719,25 @@ a register to write. One that nothing is known of, as its value may
 be wanted again, else the one free the longest
 ```
 
+### sv-index
+
+```code
+(sv-index node) -> (node num)
+
+where an element of a buffer is, as what is to be worked out and how
+many on from there, that goes in the load or the store: the numbers
+of a sum of ints
+```
+
+### sv-int
+
+```code
+(sv-int node) -> :nil | num
+
+the number an int expression is, if it is one written there, or a
+constant that is one: it goes in the instruction, and is not loaded
+```
+
 ### sv-keep
 
 ```code
@@ -23656,6 +23827,14 @@ is in a cell, a list of it, it may not be made till the steps are done
 the steps of an expression, those under it still to be laid out
 ```
 
+### sv-lines
+
+```code
+(sv-lines code) -> str
+
+code as lines of VP source
+```
+
 ### sv-mat
 
 ```code
@@ -23710,6 +23889,15 @@ were numbered before is not the function now
 
 the native function of this name, assembled from the text if this
 CPU has not got it yet
+```
+
+### sv-pieces-text
+
+```code
+(sv-pieces-text) -> str
+
+the native functions of the pieces of a program, (sv-code-text), each
+with its constants to hand
 ```
 
 ### sv-place-again
@@ -23943,6 +24131,14 @@ what is known by that name, (sv-learn), in a register that is the
 
 caller's to write: a free one that has it yet, a copy of one in use,
 or it is loaded from where it is
+```
+
+### sv-with
+
+```code
+(sv-with label parts apart) -> (label ...)
+
+a function and all it calls, and those call, but for those apart
 ```
 
 ### svg-alpha

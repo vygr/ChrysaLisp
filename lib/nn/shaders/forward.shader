@@ -11,10 +11,12 @@
 (definput :int outs 128)
 ;0 none, 1 ReLU, 2 sigmoid, 3 tanh
 (definput :int act 1)
+;where in x the batch starts
+(definput :int x_from 0)
 (defconst max_ins 8192)
 
 (defun main :void (:int i)
-	(defq s (/ i outs) j (- i (* s outs)) xr (* s ins) wr (* j ins) acc (elem-get b j))
+	(defq s (/ i outs) j (- i (* s outs)) xr (+ x_from (* s ins)) wr (* j ins) acc (elem-get b j))
 	(for (k 0 max_ins)
 		(when (>= k ins) (break))
 		(setq acc (+ acc (* (elem-get w (+ wr k)) (elem-get x (+ xr k))))))

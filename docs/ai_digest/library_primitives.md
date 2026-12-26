@@ -3264,6 +3264,19 @@ GPU, by gradient or by reinforcement (`lib/nn/`).
 
 	*	`(rl-learn agent) -> (loss acts)`
 
+*	**`rl-gpu` / `rl-gpu-act` / `rl-gpu-learn` / `rl-gpu-read` /
+	`rl-gpu-params` / `rl-gpu-free`**: The same of thousands of actors at
+	once, on the GPU, what they are the app's own kernels; `rl-gpu-buf`,
+	`rl-gpu-seen`, `rl-gpu-done`, `rl-gpu-paid`, `rl-gpu-row` and
+	`rl-gpu-wait` what those kernels are given.
+
+	*	`(rl-gpu model params actors run batch [spreads]) -> :nil | rlg`
+
+	*	`(rl-gpu-act rlg step seed [best]) -> (ticket ...)`
+
+	*	`(rl-gpu-learn rlg seed rate [passes gamma lambda entropy]) ->
+		(loss moved earned value)`
+
 *	**`nn-reshape` / `nn-widen` / `nn-narrow` / `nn-deepen` / `nn-shallow` /
 	`nn-dense-layers` / `nn-dense-net`**: A network of dense layers changed
 	in shape, what it has learnt kept, as Net2Net.

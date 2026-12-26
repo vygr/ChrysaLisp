@@ -361,7 +361,9 @@
 					(<= (length (split form ".")) 2) (not (find "-" (rest form))))
 				(sh-err "not a number" form))
 			(if (find "." form) form (cat form ".0")))
-		(:t (defq n (n2i (+ (* (abs form) 10000.0) 0.5)))
+		;the whole apart from the rest, a fixed of a big number times 10000 is
+		;past what it can hold
+		(:t (defq whole (n2i (abs form)) n (+ (* whole 10000) (n2i (+ (* (- (abs form) (n2q whole)) 10000.0) 0.5))))
 			(cat (if (< form 0) "-" "") (str (/ n 10000)) "."
 				(pad (str (% n 10000)) 4 "0000")))))
 

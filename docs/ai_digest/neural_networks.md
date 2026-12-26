@@ -32,6 +32,9 @@ kernels, what each does to the sums and why it was the one chosen.
 
 * `lib/nn/rl.inc`, reinforcement learning, PPO, an agent learnt from what
   its acts earn.
+
+* `lib/nn/rl_gpu.inc`, the same of thousands of actors at once on the GPU,
+  its kernels `lib/nn/shaders/rl_*.shader` and `adam.shader`.
   The library's reference, every function of it, is `docs/lisp/nn.md`.
 
 * `apps/science/digits/`, the app, `child.lisp` a child of its farm and

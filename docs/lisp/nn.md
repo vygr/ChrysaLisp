@@ -158,6 +158,57 @@ activation, `:none`, and its loss `:mse`.
   weights of the value and the entropy, the passes, batch and rate, are
   fixed, `+rl_` at its head, the usual of PPO.
 
+### Thousands at once, on the GPU
+
+`lib/nn/rl_gpu.inc` is the same learning by the same sums for many actors
+that share one network, all of it on the GPU: thousands of robots that learn
+to walk. What the actors are and what their acts do is the app's own
+kernels, an index an actor, and nothing they see or do comes back to the
+CPU. Its network is of dense layers, its acts numbers, one `(:gauss n)` head.
+
+A run is so many steps of all of them. At each step a kernel of the app
+writes what each sees, the network says what each does, and the app's
+kernels do it and write what it earned.
+
+```vdu
+(import "lib/nn/rl_gpu.inc")
+(defq rlg (rl-gpu model params 2048 16 8192))
+(times turns
+	(defq turn (!))
+	(times 16
+		;the app's kernel writes at (rl-gpu-seen rlg (!)) of :obs
+		(defq tickets (rl-gpu-act rlg (!) (+ (* turn 16) (!))))
+		;the app's kernels do what is at (rl-gpu-done rlg (!)) of :told,
+		;and write at (rl-gpu-paid rlg (!)) of :earned
+		(rl-gpu-wait tickets))
+	;the app's kernel writes what each sees now, at (rl-gpu-seen rlg 16)
+	(rl-gpu-learn rlg turn +rl_rate))
+(bind '(params spreads) (rl-gpu-read rlg))
+```
+
+* `(rl-gpu model params actors run batch [spreads]) -> :nil | rlg`: so many
+  actors, `run` steps of them learnt from at a time, `batch` acts at once.
+  `:nil` with no GPU. `(rl-gpu-params rlg params [spreads])` gives it another
+  network, `(rl-gpu-read rlg) -> (params spreads)` has its own back, and
+  `(rl-gpu-free rlg)` lets go of it.
+
+* `(rl-gpu-buf rlg which) -> buffer`: a buffer of it for the app's kernels,
+  `+rl_buf_obs`, `+rl_buf_told` or `+rl_buf_earned`, and `(rl-gpu-seen rlg
+  step)`, `(rl-gpu-done rlg step)` and `(rl-gpu-paid rlg step)` which number
+  of each the first actor's of a step starts at. A row of `:told` is
+  `(rl-gpu-row rlg)` numbers, the act first. Of `:earned` it is two: what was
+  earned, and 0 if it goes on, 1 if it ended there for good, 2 if it was cut
+  short.
+
+* `(rl-gpu-act rlg step seed [best]) -> (ticket ...)`: what each does,
+  drawn by its chances, of a seed no other step has, or its likeliest.
+  `(rl-gpu-wait tickets)` waits for it.
+
+* `(rl-gpu-learn rlg seed rate [passes gamma lambda entropy]) -> (loss moved
+  earned value)`: the run learnt from. Its loss, how far the chances of its
+  acts moved, by which a rate may be set, and what an act earned and was
+  thought worth.
+
 ## Tests
 
 `tests/lib/nn/model.lisp`: every gradient against the slope of its loss,
@@ -167,4 +218,6 @@ same, a model kept and made again to the bit;
 network gave before; `tests/lib/nn/rl.lisp`, Adam to the foot of a
 bowl, every slope of the PPO loss against the loss either side of it, GAE
 by hand, and an agent learning the acts that earn;
-`tests/lib/nn/gpu.lisp`, the GPU against the Lisp.
+`tests/lib/nn/gpu.lisp`, the GPU against the Lisp;
+`tests/lib/nn/rl_gpu.lisp`, the gains and the gradient of the actors on the
+GPU against the CPU's agent, and that they learn.

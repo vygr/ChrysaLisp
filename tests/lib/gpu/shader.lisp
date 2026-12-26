@@ -64,8 +64,9 @@
 
 ;float literals are decimals, to 4 places from the reader, or as given in a str
 (defq prog (sh-src "(defconst a 0.001)" "(defconst b -43758.5453)" {(defconst c "3.1415926535898")} {(defconst d "7")}
+		"(defconst e 1048576.0)" "(defconst f -1000000.25)" "(defconst g 214748.9)" "(defconst h 1.99999)"
 		"(defun main :vec4 (:vec2 frag) (return (vec4 a b c d)))"))
-(assert-list-eq "decimal literals" '("0.0010" "-43758.5453" "3.1415926535898" "7.0")
+(assert-list-eq "decimal literals" '("0.0010" "-43758.5453" "3.1415926535898" "7.0" "1048576.0000" "-1000000.2500" "214748.9000" "2.0000")
 	(map (# (third (third %0))) (second prog)))
 
 ;a pixel shader seen through, (defseen), and one not
