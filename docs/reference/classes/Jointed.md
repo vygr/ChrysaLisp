@@ -102,5 +102,14 @@ all of it on by dt, seconds
 
 ### :turn
 
+### :under
+
+```code
+(. jointed :under place most) -> :nil | (far way)
+
+how far straight under a place the first of the solids is, 0 if it
+is in one, no further than most, and the way out of its face there
+```
+
 ### :vel
 

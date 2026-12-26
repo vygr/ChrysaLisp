@@ -98,7 +98,7 @@
 	;earth's if not said
 	(def this :pull (ifn pull (apply (const doubles) (map (const n2d) +earth_pull))) :grip +part_grip
 		:places (list) :turns (list) :vels (list) :spins (list) :lights (doubles) :inerts (list) :halves (list)
-		:joints (list) :solids (floats) :design :nil :near :nil :ways :nil)
+		:joints (list) :solids (floats) :stands (list) :design :nil :near :nil :ways :nil)
 
 	(defmethod :part (place half mass &optional turn)
 		; (. jointed :part place half mass [turn]) -> id
@@ -158,11 +158,30 @@
 		; (. jointed :solids solids) -> jointed
 		;what the parts stand on, a list of +solid
 		(if (> (length solids) +jointed_solids_most) (throw "Jointed, too many solids !" (length solids)))
-		(def this :solids (floats-of (map (lambda ((at half turn))
+		(def this :stands (defq stands (list)) :solids (floats-of (map (lambda ((at half turn))
 				(defq turn (ifn turn (quat-unity))
 					reach (reduce! (lambda (out axis along) (nums-add-scaled out (nums-abs axis) along)) (list (quat-axes turn) half) (doubles +double_0 +double_0 +double_0)))
+				(push stands (list (nums-sub at reach) (nums-add at reach) at half turn))
 				(cat at half turn (nums-sub at reach) (nums-add at reach))) solids)))
 		this)
+
+	(defmethod :under (place most)
+		; (. jointed :under place most) -> :nil | (far way)
+		;how far straight under a place the first of the solids is, 0 if it
+		;is in one, no further than most, and the way out of its face there
+		(bind '(x y z) place)
+		(defq best :nil least (- y most))
+		(each (lambda (((x0 & z0) (x1 y1 z1) at half turn))
+				(when (and (<= x0 x x1) (<= z0 z z1) (<= least y1))
+					(defq axes (quat-axes turn) off (nums-sub place at) in (# (apply (const doubles) (map (lambda (axis) (nums-dot axis %0)) axes)))
+						from (in off) way (in (const (doubles +double_0 +double_-1 +double_0))) far (ray-box from way (nums-scale half +double_-1) half most))
+					(when (and far (or (not best) (< far (first best))))
+						;the face it is on, or that it is the least way in by
+						(defq hit (nums-add-scaled from way far) deep (nums-sub (nums-abs hit) half) face 0)
+						(each! (# (if (> %0 (elem-get deep face)) (setq face (!)))) (list deep) 1)
+						(setq best (list far (nums-scale (elem-get axes face) (if (< (elem-get hit face) +double_0) +double_-1 +double_1)))))))
+			(get :stands this))
+		best)
 
 	(defmethod :clear ()
 		; (. jointed :clear) -> jointed

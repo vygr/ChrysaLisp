@@ -123,9 +123,9 @@
 (assert-true "each mesh of the droid is closed"
 	(every (lambda (mesh) (every (const =) (mesh-edges (nums-convert mesh (doubles)) +corner_size) '(0 0))) rb_droid))
 (defq rb_drawn (droid-instances (list (. rb_run :pose))) rb_pairs (droid-instances (list (. rb_run :pose) (. rb_run :pose))) rb_eight (# (/ (length (second %0)) 8)))
-(assert-list-eq "a robot is a body, a head and four of all else" '(1 1 4 4 4 4) (map rb_eight rb_drawn))
-(assert-list-eq "two robots are as many draws, of twice as many" '(2 2 8 8 8 8) (map rb_eight rb_pairs))
-(assert-list-eq "in the order of its meshes" '(0 1 2 3 4 5) (map (const first) rb_pairs))
+(assert-list-eq "a robot is a body, a head and four of all else" '(1 1 4 4 4 4 4) (map rb_eight rb_drawn))
+(assert-list-eq "two robots are as many draws, of twice as many" '(2 2 8 8 8 8 8) (map rb_eight rb_pairs))
+(assert-list-eq "in the order of its meshes" '(0 1 2 3 4 5 6) (map (const first) rb_pairs))
 (defq rb_joined +double_0 rb_held +double_0 rb_long +double_10 rb_most +double_0
 	rb_turned +double_0
 	;the turn of an instance, that is x y z w for the shader, w x y z
@@ -150,3 +150,26 @@
 (assert-true "and turned as it has it" (< rb_turned (const (n2d 0.0001))))
 (assert-true "each piston's rod goes from its pin into its barrel" (< rb_joined (const (n2d 0.001))))
 (assert-true "and slides as it walks" (> (- rb_most rb_long) (const (n2d 0.005))))
+;its feet: stood on a floor, and on a slope, each cup is flat on it, its sole
+;on it; held up off it they hang level; and none is over further than its ankle goes
+(defun rb-feet (solids turn up)
+	; (rb-feet solids turn up) -> ((way high) ...)
+	;the way up of each cup of one put turned on solids, stood for a second,
+	;or not stood but held so far up, and where its sole is
+	(defq world (. (Jointed) :solids solids) robot (plain-make world (doubles +double_0 (ifn up +double_0) +double_0) turn) rig (droid-rig) out (list))
+	(unless up (times 60 (plain-walk world robot +double_0 +double_0 +double_0) (. world :step rb_dt)))
+	(droid-pose rig world robot +double_0 +double_0)
+	(. rig :each (lambda (bone at turn)
+		(when (and (>= bone +bone_leg) (= (% (- bone +bone_leg) +leg_size) +leg_foot))
+			(defq way (second (quat-axes turn)))
+			(push out (list way (nums-add-scaled at way (const (n2d -0.055))))))))
+	out)
+(defq rb_lean (quat-axis-angle (doubles +double_1 +double_0 +double_0) +double_1/5) rb_upward (doubles +double_0 +double_1 +double_0) rb_out (quat-vec3-rot rb_lean rb_upward)
+	rb_flat? (lambda (way feet) (every (# (> (nums-dot (first %0) way) (const (n2d 0.9999)))) feet)))
+(defq rb_feet (rb-feet (list (list (doubles +double_0 +double_-1 +double_0) (doubles +double_9 +double_1 +double_9) :nil)) (quat-unity) :nil))
+(assert-list-eq "stood on a floor its four cups are flat, their soles on it" '(4 :t :t) (list (length rb_feet) (rb_flat? rb_upward rb_feet)
+	(every (# (< (abs (second (second %0))) (const (n2d 0.012)))) rb_feet)))
+(defq rb_feet (rb-feet (list (list (nums-scale rb_out +double_-1) (doubles +double_9 +double_1 +double_9) rb_lean)) rb_lean :nil))
+(assert-list-eq "on a slope they lie as it does" '(:t :t) (list (rb_flat? rb_out rb_feet)
+	(every (# (< (abs (nums-dot (second %0) rb_out)) (const (n2d 0.012)))) rb_feet)))
+(assert-true "up in the air they hang level" (rb_flat? rb_upward (rb-feet (list) (quat-unity) +double_2)))

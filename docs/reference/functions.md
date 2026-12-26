@@ -9697,6 +9697,15 @@ the turn of a limb's bone, its minus y from from to to, and its minus z
 as near ahead as that lets it be
 ```
 
+### limb-within
+
+```code
+(limb-within way about most) -> doubles
+
+a way, or as near it as is within most, radians, of the way about it
+leans from, both of length 1: how far a ball joint lets a foot over
+```
+
 ### line-region
 
 ```code

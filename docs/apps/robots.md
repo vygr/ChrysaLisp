@@ -79,7 +79,10 @@ it is drawn from how its parts are: a piston behind each knee, its rod as long a
 is left, and its head, that looks where it is steered to, nods as it goes, and
 hangs as it lies or is limp. It is bones, a `Rig` of `lib/rig/bones.inc` as
 Armour's mechs are, those of its parts held where the physics has them, and each
-bone an instance of its mesh, so any number of robots are six draws.
+bone an instance of its mesh, so any number of robots are seven draws. Each foot
+is a cup on the ball of an ankle, `(droid-stand)`: laid flat on what is under it,
+a floor or a slope, hung level as it is lifted, and never over further than the
+ball lets it. What bears him is still the end of the shin.
 `droid_lit.shader` is its paint, rust, dents, dust,
 steel with the sky in it, and the eye, that is lit from inside, day and night.
 

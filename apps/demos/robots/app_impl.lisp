@@ -41,7 +41,7 @@
 ;the meshes by their numbers, a piece of a course one of its own from the
 ;last on, never given again
 (enums +mesh 1
-	(enum sky ground body head upper lower barrel rod piece))
+	(enum sky ground body head upper lower barrel rod foot piece))
 
 ;the sizes of the view
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))

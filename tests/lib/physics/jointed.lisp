@@ -50,3 +50,16 @@
 (bind '(jt_limp jt_gap) (jt-leg :nil))
 (assert-true "limp, it folds as far as it goes and no further" (<= (const (n2d 1.1)) (abs jt_limp) (const (n2d 1.21))))
 (assert-true "shut too" (< jt_gap +jt_least))
+
+;what is straight under a place: a floor, a box on it, a slope
+(defq jt_tip (quat-axis-angle (jt_at 1 0 0) (const (n2d 0.4))) jt_steps (. (Jointed) :solids (list (list (jt_at 0 -1 0) (jt_at 9 1 9) :nil)
+		(list (jt_at 2 0.25 0) (jt_at 0.5 0.25 0.5) :nil) (list (jt_at -4 0 0) (jt_at 1 0.5 2) jt_tip))))
+(defun jt-under? (at far way)
+	; (jt-under? at far way) -> :t | :nil
+	(defq under (. jt_steps :under at +double_3))
+	(and under (jt_near (first under) far 0.0001) (< (vec-dist (second under) way) (const (n2d 0.0001)))))
+(assert-true "a floor is as far under a place as it is high" (jt-under? (jt_at 0 1.5 0) 1.5 (jt_at 0 1 0)))
+(assert-true "a box on it is nearer" (jt-under? (jt_at 2.4 1.5 0) 1.0 (jt_at 0 1 0)))
+(assert-true "a slope's way out is as it leans" (jt-under? (jt_at -4 2 0) (- 2.0 (/ 0.5 (cos 0.4))) (quat-vec3-rot jt_tip (jt_at 0 1 0))))
+(assert-true "just in the floor is none, and up out of it" (jt-under? (jt_at 0 -0.01 0) 0.0 (jt_at 0 1 0)))
+(assert-list-eq "none over the edge, nor further than was asked" '(:nil :nil) (list (. jt_steps :under (jt_at 20 1 0) +double_3) (. jt_steps :under (jt_at 0 4 0) +double_3)))

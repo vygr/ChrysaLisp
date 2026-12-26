@@ -353,6 +353,9 @@ stand on what holds them up:
   are of a part, `(:angle)` `(:open)` of a hinge, the last how far apart its two
   places have come, which a load can make a hair or so.
 
+* `(:under place most)` is how far straight under a place the first solid is and
+  the way out of its face, `(far way)`, or `:nil`: for a foot to be laid on it.
+
 A step is cut into small ones, 960 a second. In each the parts go on alone, the
 joints pull them together again and the solids push them out, each by moving
 them, and how fast they go is how far they were moved. So it does not burst,
