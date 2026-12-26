@@ -143,9 +143,10 @@
 	;how much more it drags on a ball where it has heaped up, for each of
 	;(:deep): a bit, the ball does not drown
 	+roll_deep +double_1/2
-	;how high it heaps up at the ends of a run, of that of a long one: that
-	;of none, more for each cell, and the most
-	+roll_heap (n2d 0.8) +roll_heap_cell +double_1/10 +roll_heap_most (n2d 1.3)
+	;how high it heaps up at the ends of a run for each cell that is long,
+	;and the most: its top leans as much in a short one as in a long, so what
+	;is in a cell shut all round only leans, and is not dry by a full one
+	+roll_heap_cell (n2d 0.35) +roll_heap_most (n2d 1.3)
 	;how hard what heaps up is shared with the cells it is open to, and
 	;how many times over
 	+roll_share +double_3 +roll_shares 16
@@ -209,14 +210,19 @@
 		(:t (elem-set at 0 (- (first at) +double_1/2))))
 	at)
 
-(defun roll-run (walls w cell world &optional open)
-	; (roll-run walls w cell world [open]) -> (west east north south)
+(defun water-stops? (walls cell way world)
+	; (water-stops? walls cell way world) -> :t | :nil
+	;is there a wall there in that world that keeps water in: a gate does
+	;not, it leaks, so the water of a level is the one water, up or down
+	(wall-stops? walls cell way world (const (dec (<< 1 +gates_most)))))
+
+(defun roll-run (walls w cell world)
+	; (roll-run walls w cell world) -> (west east north south)
 	;how far the water of a cell can run in a world, the last column each way
-	;and the last row, past the gates that are open, a +play_open, none if
-	;not said
+	;and the last row
 	(map (lambda (way step)
 			(defq at cell)
-			(until (wall-stops? walls at way world open) (setq at (+ at step)))
+			(until (water-stops? walls at way world) (setq at (+ at step)))
 			(if (= (abs step) 1) (% at w) (/ at w)))
 		(list +go_west +go_east +go_north +go_south) (list -1 1 (neg w) w)))
 
@@ -228,20 +234,20 @@
 	(bind '(west east north south) run)
 	(map (lambda (from to at)
 			(defq long (n2d (- to from -1)))
-			(* (min +roll_heap_most (+ +roll_heap (* +roll_heap_cell long))) (- (/ (* +double_2 (- at (n2d from))) long) +double_1)))
+			(* (min +roll_heap_most (* +roll_heap_cell long)) (- (/ (* +double_2 (- at (n2d from))) long) +double_1)))
 		(list west north) (list east south) (list x z)))
 
-(defun roll-share (walls w h world &optional open)
-	; (roll-share walls w h world [open]) -> ((east south) ...)
+(defun roll-share (walls w h world)
+	; (roll-share walls w h world) -> ((east south) ...)
 	;how much more the water heaps up in each cell than its own run has it,
 	;(roll-heap), as it goes all the way east, or south: where a run is open
 	;to one at its side that is higher there, or lower, some of it goes over,
 	;to some cells along, so none is dry by one that is full. What one has
 	;more others have less, there is as much of it as there was, or all but
-	(defq cells (map! (const !) '() 0 (* w h)) middles (map (# (roll-heap (roll-run walls w %0 world open) (+ (n2d (% %0 w)) +double_1/2) (+ (n2d (/ %0 w)) +double_1/2))) cells)
+	(defq cells (map! (const !) '() 0 (* w h)) middles (map (# (roll-heap (roll-run walls w %0 world) (+ (n2d (% %0 w)) +double_1/2) (+ (n2d (/ %0 w)) +double_1/2))) cells)
 		;the cells each is open to, and is it one east or west of it
 		nears (map (lambda (cell) (reduce! (lambda (out way step)
-			(if (wall-stops? walls cell way world open) out (push out (list (+ cell step) (= (abs step) 1)))))
+			(if (water-stops? walls cell way world) out (push out (list (+ cell step) (= (abs step) 1)))))
 			(list (list +go_west +go_east +go_north +go_south) (list -1 1 (neg w) w)) (list))) cells))
 	(bind '(east south) (map (lambda (axis)
 			(defq mids (map (# (elem-get %0 axis)) middles) more (map (lambda (&ignore) +double_0) cells)
@@ -253,11 +259,11 @@
 			more) '(0 1)))
 	(map (const list) east south))
 
-(defun roll-open (walls cell world &optional open)
-	; (roll-open walls cell world [open]) -> num
+(defun roll-open (walls cell world)
+	; (roll-open walls cell world) -> num
 	;which ways a cell is open in a world, so which ways water runs in it: 1
 	;east or west, 2 north or south, 3 both
-	(defq open? (# (not (wall-stops? walls cell %0 world open))))
+	(defq open? (# (not (water-stops? walls cell %0 world))))
 	(+ (if (or (open? +go_east) (open? +go_west)) 1 0) (if (or (open? +go_north) (open? +go_south)) 2 0)))
 
 (defun roll-meets (side)
@@ -816,16 +822,15 @@
 		;how much more water there is where the ball is than where all of it
 		;is still, about -1 to 1, 0 where there is none
 		(bind '(east south &ignore) (get :wash this))
-		(defq at (get :place this) world (. this :world) cell (. this :cell) open (elem-get (get :play this) +play_open))
+		(defq at (get :place this) world (. this :world) cell (. this :cell))
 		(cond
 			((= (elem-get (get :washes this) (if (= world +side_dark) 1 0)) +double_0) +double_0)
-			(:t ;the run it is in is found again as it comes to another cell, or a
-				;gate is opened
+			(:t ;the run it is in is found again as it comes to another cell
 				(bind '(w h start hole walls &ignore) (get :board this))
-				(unless (eql (defq key (+ (<< (+ (* cell 4) world) +gates_most) open)) (get :run_key this))
-					(unless (eql (defq of (+ (<< world +gates_most) open)) (get :shared_of this))
-						(set this :shared_of of :shared (roll-share walls w h world open)))
-					(set this :run_key key :run (roll-run walls w cell world open)))
+				(unless (eql (defq key (+ (* cell 4) world)) (get :run_key this))
+					(unless (eql world (get :shared_of this))
+						(set this :shared_of world :shared (roll-share walls w h world)))
+					(set this :run_key key :run (roll-run walls w cell world)))
 				(bind '(up_x up_z) (roll-heap (get :run this) (first at) (third at)))
 				(bind '(more_x more_z) (elem-get (get :shared this) cell))
 				(+ (* east (+ up_x more_x)) (* south (+ up_z more_z))))))
@@ -839,7 +844,7 @@
 		(cond
 			((= hard +double_0) (list +double_0 +double_0))
 			(:t (bind '(& & east south) (get :wash this))
-				(defq open (roll-open (elem-get (get :board this) +board_walls) (. this :cell) (. this :world) (elem-get (get :play this) +play_open)))
+				(defq open (roll-open (elem-get (get :board this) +board_walls) (. this :cell) (. this :world)))
 				(list (if (bits? open 1) (* hard east) +double_0) (if (bits? open 2) (* hard south) +double_0)))))
 
 	(defmethod :lean (lean_x lean_z)
@@ -970,5 +975,5 @@
 
 ;module
 (export-classes '(Roll))
-(export-symbols '(slope-at slope-up slope-high slope-much slope-runs chute-high +chute_rise +slope_wall +slope_high crush-shut laser-lit timed-at timed-left roll-at roll-far roll-open roll-run roll-heap roll-share roll-meets +roll_hold +roll_draw +roll_damp *roll_ways* *weighs*))
+(export-symbols '(slope-at slope-up slope-high slope-much slope-runs chute-high +chute_rise +slope_wall +slope_high crush-shut laser-lit timed-at timed-left roll-at roll-far water-stops? roll-open roll-run roll-heap roll-share roll-meets +roll_hold +roll_draw +roll_damp *roll_ways* *weighs*))
 (env-pop)

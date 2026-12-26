@@ -74,10 +74,9 @@
 		(enum floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water flakes light_spill dark_spill light_slopes dark_slopes))
 	(enum jumps pictures lamps roofs planet waters))
 
-;the water of a world: its mesh's number, the world, the gates that are open
-;as it is, a +play_open, and as it was before, and its top, (shape-water)
+;the water of a world: its mesh's number, and the world
 (enums +water 0
-	(enum id world open was top))
+	(enum id world))
 
 ;module
 (env-push)
@@ -336,8 +335,8 @@
 	(defq waters (list))
 	(each (lambda (id world hard)
 			(when (> hard +double_0)
-				(. render :mesh id (defq top (shape-water board world)) (first *look_water_files*))
-				(push waters (list id world 0 0 top))))
+				(. render :mesh id (shape-water board world) (first *look_water_files*))
+				(push waters (list id world))))
 		(list (+ id 6) (+ id 7)) (list +side_light +side_dark) (get :washes try))
 	(if (some look-flakes? themes) (. render :mesh (+ id 8) (shape-flakes board) (first *look_flake_files*)))
 	(each (lambda (id theme world) (if (look-spill? theme) (. render :mesh id (shape-spill board world) +look_vertex)))
@@ -351,29 +350,6 @@
 				(if (look-planet? theme) (first planet) (map (# (. (shader-strip-picture (canvas-load %0 (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)) (elem-get theme +theme_pictures))))
 			themes)
 		(map (# (look-lamps board %0)) (list +side_light +side_dark)) (board-roofs board) planet waters))
-
-(defun look-waters (render level)
-	; (look-waters render level)
-	;the water of a level made again as a gate of it is opened, or a try
-	;begins again with them shut, a world's a frame, before it is drawn
-	(defq open (elem-get (get :play (elem-get level +level_try)) +play_open) board (elem-get (elem-get level +level_made) +made_board))
-	(some (lambda (water)
-			(bind '(id world is & top) water)
-			(unless (= is open)
-				(. render :mesh id (setq top (shape-water board world open top)) (first *look_water_files*))
-				(elem-set water +water_open open)
-				(elem-set water +water_was is)
-				(elem-set water +water_top top)
-				:t))
-		(elem-get level +level_waters)))
-
-(defun look-opened (try water)
-	; (look-opened try water) -> 0 to 1
-	;how far a water has gone from what it was to what it is, as the gates
-	;it is newly let through go down
-	(defq new (logand (elem-get water +water_open) (lognot (elem-get water +water_was))))
-	(defq k (reduce (lambda (least (& & & bit down)) (if (= 0 (logand new bit)) least (min least (ifn down +double_0)))) (get :gates try) +double_1))
-	(* k k (- +double_3 (* +double_2 k))))
 
 (defun look-end (render level)
 	; (look-end render level)
@@ -574,7 +550,7 @@
 	(each (lambda (water)
 			(when (seen (defq here (world_cover (elem-get water +water_world))))
 				;what is as high as the water says is for the vertices to know
-				(defq view_in (cat (list (list 'wash (get :wash try)) (list 'opened (look-opened try water))) view_in))
+				(defq view_in (cat (list (list 'wash (get :wash try))) view_in))
 				(look-add (elem-get water +water_id) at (cat (list (list 'cover here)) lit_in) *look_water_files* things :none)))
 		(elem-get level +level_waters))
 	(defq asleep (get :spared try) open (elem-get (get :play try) +play_open))
@@ -730,6 +706,6 @@
 		(look-cast +look_ball m here))
 	draws)
 
-(export-symbols '(look-waters look-slopes? look-lamps-lit look-chip look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-planet? look-planet look-planet-vals look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-snow look-ball look-beam look-glows look-lamps look-lit look-room look-faces look-model look-add look-cast
+(export-symbols '(look-slopes? look-lamps-lit look-chip look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-planet? look-planet look-planet-vals look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-snow look-ball look-beam look-glows look-lamps look-lit look-room look-faces look-model look-add look-cast
 	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* *look_flake_files* *look_spill_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
 (env-pop)

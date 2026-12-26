@@ -5,16 +5,14 @@
 ; along the run it is in, east and south, below 0 one end to over it the
 ; other, and which ways it is open, ./roll.inc's (roll-open). position's y
 ; is how high the floor is there, a slope's or a chute's over 0, or below 0
-; how much of the water has gone, down the hole or a pit, all at -1. normal
-; is the same three of before the last gate was opened, along, high, along,
-; and opened how far it has gone from that to this, 0 to 1. local's y is how
+; how much of the water has gone, down the hole or a pit, all at -1. local's y is how
 ; deep it is over the floor, below 0 where there is none.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/sun_place.shader")
 
 (definput :mat4 model lens sun_lens)
-(definput :float sun_push opened)
+(definput :float sun_push)
 ;how far the water has gone east and south, and how fast
 (definput :vec4 wash)
 
@@ -27,7 +25,7 @@
 (defconst rest 0.17 heap 0.32 most 0.46)
 
 (defun main :vec4 ()
-	(defq along (mix (:xz normal) (:xy mark) opened) floor_at (mix (:y normal) (:y position) opened)
+	(defq along (:xy mark) floor_at (:y position)
 		deep (+ rest (* heap (dot along (:xy wash))))
 		;as it comes to the top it goes up less and less
 		up (max floor_at 0.0) left (+ 1.0 (min floor_at 0.0))

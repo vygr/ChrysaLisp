@@ -604,29 +604,39 @@
 				tri))
 		(partition corners 3))
 	(list steps (length corners)))
-(assert-list-eq "the water's top goes from cell to cell with no step in it" (list 0 (+ (* 5 24) (* 48 6)) 0)
+(assert-list-eq "the water's top goes from cell to cell with no step in it" (list 0 (+ (* 5 24) (* 48 4 6)) 0)
 	(cat (ws-tops (ws-board 6 1 0 5 '() 0)) (list (reduce (# (+ %0 (first (ws-tops (first %1))))) (ws-stack 2) 0))))
-;a gate across a passage: shut, it heaps up at the gate on the one side and
-;runs from it on the other, and opened it is one water with no step in it,
-;that knows how it was before; and what is felt of it is the same
-(defq +ws_thousand (n2d 1000) ws_gated (ws-board 6 1 0 5 '() 0 (list 2 +go_east (wall-gate 0))))
-(defun ws-sides (corners)
-	; (ws-sides corners) -> (east ...)
-	;how much it heaps up on the line the gate is on, each once
-	(unique (sort (map (# (n2i (* (elem-get %0 6) +ws_thousand))) (filter (# (= (first %0) +double_3)) corners)) (const -))))
-(assert-list-eq "the water of a gate that is opened is one, with no step" '(2 1 :t :t) (progn
-	(defq corners (# (partition (nums-convert %0 (doubles)) 9)) shut (shape-water ws_gated +side_light) open (shape-water ws_gated +side_light 1 shut)
-		plain (shape-water (ws-board 6 1 0 5 '() 0) +side_light))
-	(list (length (ws-sides (corners shut))) (length (ws-sides (corners open)))
-		(every (lambda ((x y z & & & & & ways) (px py pz & & & & & pways)) (and (= x px) (= y py) (= z pz) (= ways pways))) (corners open) (corners plain))
-		(every (lambda ((& & & east floor south & & &) (& y & & & & was_east was_south &)) (and (= east was_east) (= floor y) (= south was_south)))
-			(corners open) (corners shut)))))
-(assert-list-eq "a ball by a gate is as deep as the water that is let through" '(:t :t) (progn
-	(defq try (Roll (elem-set (cat ws_gated) +board_start 3) (elem-get *feels* +feels_water)))
+;a cell shut all round keeps its water however
+;the box is tilted, at the walls' faces, even as it swings back past where it
+;would come to rest: it was dry to its middle by a passage that was full
+(assert-true "the water of a cell shut in is never dry" (progn
+	(defq try (Roll (ws-board 5 1 0 4 '() 0) (elem-get *feels* +feels_water)) most +double_0 run (roll-run (elem-get (ws-board 1 1 0 0 '() 0) +board_walls) 1 0 +side_light))
+	;as hard as it can be swung: held over one way, and then the other
+	(times 600 (. try :slosh +roll_dt (if (< (!) 300) +double_-1 +double_1) +double_0) (setq most (max most (first (get :wash try)))))
+	(defq heap (abs (first (roll-heap run +wall_half +double_1/2))))
+	(and (= heap (abs (second (roll-heap run +double_1/2 +wall_half)))) (> most +double_1) (> (const (n2d 0.17)) (* (const (n2d 0.32)) heap most)))))
+(assert-true "a longer run heaps up more, to the most" (progn
+	(defq ends (map (# (second (roll-heap (list 0 0 0 (dec %0)) +double_1/2 (n2d %0)))) '(1 2 3 4)))
+	(and (every (const <) ends (rest ends)) (= (last ends) (second (roll-heap '(0 0 0 7) +double_1/2 +double_8))))))
+;a gate across a passage leaks: the water is as it is with none there, and so
+;is what is felt of it, shut or open; it stops the ball no less
+(defq ws_gated (ws-board 6 1 0 5 '() 0 (list 2 +go_east (wall-gate 0))))
+(assert-true "the water goes through a gate" (every (const eql) (shape-water ws_gated +side_light) (shape-water (ws-board 6 1 0 5 '() 0) +side_light)))
+(assert-true "a gate keeps no water in, and a wall does" (and (not (water-stops? (elem-get ws_gated +board_walls) 2 +go_east +side_light))
+	(wall-stops? (elem-get ws_gated +board_walls) 2 +go_east +side_light) (water-stops? (elem-get ws_gated +board_walls) 2 +go_north +side_light)))
+(assert-true "a ball by a gate is as deep as one with none by it" (apply (const =) (map (lambda (board)
+	(defq try (Roll (elem-set (cat board) +board_start 3) (elem-get *feels* +feels_water)))
 	(elem-set (get :wash try) 0 +double_1)
-	(defq shut (. try :deep))
-	(elem-set (get :play try) +play_open 1)
-	(list (< shut +double_0) (> (. try :deep) shut))))
+	(. try :deep)) (list ws_gated (ws-board 6 1 0 5 '() 0)))))
+;a very little, a little, and all but that
+(defq +ws_near (n2d 0.001) +ws_hair (n2d 0.01) +ws_past (- +double_1 +ws_hair))
+;the hole's cell is as full as the one next to it till its rim, where all of it goes
+(assert-true "water stands up to the rim of the hole, and falls there" (progn
+	(defq far (# (- (sqrt (+ (* (- (first %0) (const (n2d 5.5))) (- (first %0) (const (n2d 5.5)))) (* (- (third %0) +double_1/2) (- (third %0) +double_1/2)))) +roll_hole)))
+	(every (lambda (corner)
+			(defq off (far corner))
+			(cond ((> off (const (n2d 0.11))) (= (second corner) +double_0)) ((< off +ws_near) (= (second corner) +double_-1)) (:t)))
+		(filter (# (> (first %0) +double_5)) (partition (nums-convert (shape-water (ws-board 6 1 0 5 '() 0) +side_light) (doubles)) 9)))))
 
 ;the hole's sides begin where its rim ends: no part of the one is in the
 ;same place as the other, which would flicker
@@ -653,7 +663,6 @@
 	(list (> least (const (n2d 0.98))) (> many 0) dry)))
 ;over a slope or a chute it is as deep as it is there: the floor under each
 ;corner is that the ball is on, up to near its top, and 0 off it
-(defq +ws_near (n2d 0.001) +ws_hair (n2d 0.01) +ws_past (- +double_1 +ws_hair))
 (assert-list-eq "the water's top knows the floor under it, a slope's and a chute's" '((:t :t :t) (:t :t :t)) (map (lambda (trick)
 		(defq board (ws-board 5 1 0 4 (map (# (board-item trick %0 +side_light +go_east)) '(1 2)) 0) on (board-on board)
 			corners (partition (nums-convert (shape-water board +side_light) (doubles)) 9))
@@ -718,7 +727,7 @@
 	(progn (defq long +double_4)
 		(list (= (bridge-rise +double_0 long) (bridge-rise long long) +double_0)
 			(every (# (> (bridge-rise (n2d %0) long) +shape_wall)) (list 0.44 1 2 3 3.55))
-			(every (# (< (abs (- (bridge-rise (n2d %0) long) (bridge-rise (- long (n2d %0)) long))) (const (n2d 0.001)))) (list 0.2 0.5 1.3))
+			(every (# (< (abs (- (bridge-rise (n2d %0) long) (bridge-rise (- long (n2d %0)) long))) +ws_near)) (list 0.2 0.5 1.3))
 			(every (# (>= (bridge-ride (n2d %0) long) (bridge-rise (n2d %0) long))) (list 0 0.2 0.44 2 3.7)))))
 
 (defun ws-uprights (mesh skin)
@@ -775,7 +784,7 @@
 ;ball rolled, blown, knocked and stopped, and ended
 (assert-list-eq "a wall is known by its knock" (list +hap_wood +hap_steel +hap_weak) (progn
 	(happen-start)
-	(each (lambda (&ignore) (happen-heard (!) +double_0 (const (n2d 0.001)))) *happens*)
+	(each (lambda (&ignore) (happen-heard (!) +double_0 +ws_near)) *happens*)
 	(each (lambda (&ignore) (happen-roll (!) +double_1/10 :t +double_0) (happen-roll (!) +double_0 :nil +double_0)) *floors*)
 	(each (# (happen-heat %0 +double_0)) (list +double_1/10 +double_1/2 +double_0))
 	(each (lambda (&ignore) (happen-around (!) +double_1/10) (happen-around +floor_wood)) *floors*)
