@@ -277,7 +277,8 @@
 							(bind '(loss e spreads_e) (rl-sample-error agent (nn-forward model net obs scratch)
 								action logp advantage return))
 							(nn-backward-error model net grads obs scratch e)
-							(nums-add spreads_g spreads_e spreads_g)
+							;an agent of choices alone has no spreads
+							(if (nempty? spreads) (nums-add spreads_g spreads_e spreads_g))
 							(setq total (+ total loss)))
 						(list order) from to)
 					(defq scale (recip (n2d (- to from))) flat (nn-flat grads))

@@ -95,13 +95,14 @@
 		(list (list :pad +trick_drain 3 +side_light) (list :wall 1 +side_dark))
 		(list))
 	(list "The black ball" "it pushes, and so can you" 0
-		;halls of two lanes, with room to go round it
+		;halls of two lanes, with room to go round it: the first with
+		;nothing to be pushed into, then a pit, then a pit and a trap
 		(list (list :open 2) (list :open 3) (list :open 4))
 		(list)
 		(list (list :open 2) (list :open 3) (list :open 4))
-		(list (list :wall 5 +side_light))
-		(list (list :open 2) (list :open 3) (list :open 4))
-		(list (list :wall 5 +side_dark))
+		(list (list :pad +trick_gap 3 +side_both) (list :wall 5 +side_light))
+		(list (list :open 2) (list :open 3) (list :open 4) (list :pad +trick_trap 5 +side_light))
+		(list (list :pad +trick_gap 3 +side_both) (list :wall 5 +side_dark))
 		(list (list :wall 3 +side_light)))))
 
 (defun room-cell (lane at)

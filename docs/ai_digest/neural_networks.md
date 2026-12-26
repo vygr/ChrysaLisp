@@ -41,6 +41,35 @@ kernels, what each does to the sums and why it was the one chosen.
   `tests/lib/nn/gpu.lisp`: the gradients against the slope of the
   loss, shapes changed as they were, PPO, and the GPU against the Lisp.
 
+## What teaching by trying has shown
+
+The bot of Worlds, `apps/demos/worlds/nerve.inc` and `train.lisp`, learnt
+nothing in three runs and then all it needed in two hours. What made the
+difference, in the order it was found:
+
+* Measure on what is never learnt from, against the hand written code, the
+  same count of each. What it did in its own drills looked like learning when it was not.
+
+* Know that there is something to learn: the same drills with the thing to be
+  learnt of taken away. All 720 were won, so each one not won was that.
+
+* An act is to be long enough to matter. A small push drawn anew each
+  twentieth of a second is a jitter, and tries nothing; one of six whole moves
+  held for a quarter of a second is a try.
+
+* Begin as the hand written code is, by the bias of the last layer, and
+  leave what that does well to it.
+
+* Play again what was not won, half of each round, till it is won three times
+  one after another.
+
+* What is earned is what is wanted. With a ball lost no worse than two slow
+  ones it learnt to be quick and lost more; with it five times as bad, both
+  came down.
+
+* Keep a farm's children for the whole of a training, if what they have made is
+  dear: (jobs-farm) lets them go at the end of each call.
+
 ## A model from a description
 
 ```vdu

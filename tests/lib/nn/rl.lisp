@@ -96,3 +96,16 @@
 (assert-eq "learnt the choice that earns" 2 rl_pick)
 (assert-true "learnt the numbers that earn" (every (# (rl-test-close? %0 %1 (str-to-double "0.1"))) rl_means rl_want))
 (assert-eq "told of none, learns nothing" 0 (second (rl-learn rl_learner)))
+
+;an agent of choices alone, no spreads: of three the last is what earns,
+;and it learns to take it
+(defq rl_pick_model (nn-model '((:input 1) (:dense 4 :tanh) (:dense 4 :none) (:loss :mse)) :doubles)
+	rl_picker (rl-agent rl_pick_model (nn-init rl_pick_model) '((:choice 3)) 5 :nil :nil (str-to-double "0.02"))
+	rl_pick_saw (doubles +double_1))
+(times 12
+	(times 40
+		(defq acted (rl-act rl_picker rl_pick_saw))
+		(rl-keep rl_picker rl_pick_saw acted (if (= (first (first acted)) 2) +double_1 +double_0))
+		(rl-end rl_picker +double_0))
+	(rl-learn rl_picker))
+(assert-eq "an agent of choices alone learns which earns" 2 (first (rl-best rl_picker rl_pick_saw)))

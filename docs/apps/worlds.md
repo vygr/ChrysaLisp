@@ -268,12 +268,28 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | `roll.inc` | the ball, on `lib/physics` |
 | `bot.inc` | what plays when no one does, with a player's controls and no more |
 | `foe.inc`, `foe.shader` | the black ball |
+| `nerve.inc`, `nerve.tre` | the small network that has a hand in the bot's tilt while the black ball is near, and what it has learnt |
+| `train.lisp`, `train_child.lisp` | that network taught |
 | `asked.inc`, `child.lisp` | levels made and boards solved by children, all of a stack at once, so the play never waits |
 | `shape.inc`, `look.inc` | a level's meshes, and how one is drawn |
 | `theme.shader`, `wood.shader`, `steel.shader`, `gravel.shader`, `brick.shader`, `kitchen.shader`, `stone.shader`, `sand.shader`, `rain.shader`, `ice.shader`, `lunar.shader`, `grass.shader`, `jungle.shader`, `jelly.shader`, `jelly_vertex.shader`, `globe.shader`, `flake.shader`, `flake_vertex.shader`, `grid.shader`, `neon.shader`, `spill.shader`, `station.shader`, `space.shader`, `geode.shader`, `gem.shader`, `mirror.shader`, `pinball.shader`, `toys.shader`, `bridge.shader`, `lamp.shader`, `glow.shader` | what every look shares, the wooden box, the tool drawer, the garden, the yard, the kitchen, the ring of stones, the beach, the rainy day, the far north, the moon, the meadow, the jungle, the party cake, whose walls shake, the snow globe and what flies in it, the grid, its neon and the light that throws on the floor, the station and what is out of its windows, the geode and what its crystal and agate are made of, the hall of mirrors, the pinball table, the toy box, and the bridges and the lamps in them all |
 | `trail.inc`, `trail.shader`, `trail_vertex.shader` | the light a ball leaves behind it on the grid |
 | `happen.inc` | what is heard, and said the first time, of each thing that happens |
 | `app_impl.lisp` | the app |
+
+The bot's way through is the solver's, and how it goes along it is written, but
+for the black ball: while that is near, a network of two layers of 32 chooses,
+four times a second, to leave the bot's tilt be, or to go on, back, to the side
+the black ball is on, or the other, or to brake. It learnt that in drills of 25
+seconds, `lib/nn/rl.inc`, begun where there is what ends a ball close by, half
+of them those it had not won before. Of 1536 whole levels with a black ball in
+them, at experience 3 and 4, on wood and on ice, the bot does not win 49, and
+with the network 23. To teach it more, an hour on 16 cores, on from what it
+knows, and `Telemetry` shows how it goes:
+
+```code
+lisp -r (import {apps/demos/worlds/train.lisp}) (nerve-train 3600 {apps/demos/worlds/nerve.tre} {apps/demos/worlds/nerve.tre})
+```
 
 The start, the hole and the first world of all ten levels come of the name
 before any is made, so they are made at once, by as many children, the one to

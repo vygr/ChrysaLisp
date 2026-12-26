@@ -1,7 +1,8 @@
 # Telemetry
 
 The `Telemetry` application watches a run going on somewhere on the mesh,
-as a pit's monitor: the training of Drive's drivers, or a Drive, what its
+as a pit's monitor: a training, of Drive's drivers or of the bot of Worlds,
+or a Drive, what its
 game shows. It is in the Science category of the Launcher.
 
 A run declares itself as `*Telemetry` and says each thing that happens,
@@ -150,6 +151,15 @@ its own tab:
   of its units, its outputs named lane, foot and value, the strongest
   weights into each unit, blue adding, red taking away, `lib/nn/view.inc`,
   drawn again each step as it learns.
+
+The training of the bot of Worlds, `apps/demos/worlds/train.lisp`, run by
+hand, is shown on the same tab while it goes, if none of Drive's is: of each
+of its networks how many of a hundred drills it does not win, a round, how
+the best does against the bot with no network, and the networks. A run says
+in its `:start` what its numbers are, and may say there what its charts are
+called, `:step_title` and `:measure_title`, what a step is made of, `:things`,
+and what its networks' outputs are, `:outs`. Only Drive's has its record kept,
+and the record button starts only Drive's; the square stops whichever is shown.
 
 ## Colour
 

@@ -17,6 +17,7 @@
 (import "./look.inc")
 (import "./foe.inc")
 (import "./bot.inc")
+(import "./nerve.inc")
 (import "./asked.inc")
 (import "./happen.inc")
 (import "./puff.inc")
@@ -197,6 +198,8 @@
 	;the level shown and the one under it, as the ball drops, +level
 	level :nil next_level :nil ahead :nil
 	mode +mode_manual running :t bot :nil
+	;what the bot has learnt of the black ball, a hand in its tilt near that
+	nerve (nerve-load)
 	;what is going on, and for how long
 	act +act_look act_for +double_0 clock +double_0 frame_last (pii-time) behind +double_0
 	;the keys held, the tilt as it is, and the power the left button uses
@@ -791,7 +794,7 @@
 	;level, or off the lip of a pit it is on, or back the way the ball came if
 	;it is by what ends a try
 	(cond
-		(bot (. bot :lean))
+		(bot (if nerve (. nerve :lean bot) (. bot :lean)))
 		((. try :lip?) (bot-off try))
 		((and (/= off_cell -1) (. try :danger?))
 			(bind '(dx & dz) (vec-norm (nums-sub (roll-at (first (board-of level)) off_cell) (. try :place))))

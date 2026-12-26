@@ -1,6 +1,6 @@
 ;Telemetry: the runs of the mesh watched as they go, as a pit's monitor,
 ;each a *Telemetry service, lib/task/watch.inc, on any machine: a tab for
-;the training of Drive's drivers, one at a time, whoever started it, and
+;a training, of Drive's drivers or Worlds' bot, whoever started it, and
 ;a tab each Drive that runs, what its game shows. The runs are looked for
 ;every few seconds, the tabs made and taken out with them; the training
 ;heard as long as it is there, a Drive while its tab is shown; all a run
@@ -92,13 +92,14 @@
 	+frame_rate 50000 +look_rate 3000000 +flush_rate 250000 +pace_span 5000000
 	;the most Drives, a tab each, (races-show)
 	+races_most 8
-	;the training this app watches, starts and stops, its name and the task
-	;that is it, one at a time
-	+training "Drive drivers" +training_task "apps/demos/drive/train_task.lisp"
+	;the training this app starts, and keeps the record of, its name and the
+	;task that is it, one at a time; and all it shows, the first that is
+	;going
+	+training "Drive drivers" +training_task "apps/demos/drive/train_task.lisp" *trainings* (list +training "Worlds bot")
 	;the least sizes of the pictures
 	+map_w 420 +map_h 300 +race_chart_h 150 +traces_w 450 +traces_h 180 +chart_w 560 +mean_h 180 +gain_h 170 +net_w 320 +net_h 250 +races_h 200
-	;a race's slot before it lands
-	+races_slot 0xff262c36
+	;a race's slot before it lands, and as it is done, no more known of it
+	+races_slot 0xff262c36 +races_done 0xff3e4a5c
 	;the words of the tables, the readouts and the header
 	+table_font (create-font "fonts/Hack-Regular.ctf" 12)
 	+big_font (create-font "fonts/OpenSans-Regular.ctf" 22)
@@ -127,6 +128,8 @@
 	;the training heard, a +watch_run, and the mailbox it says to; a tab
 	;each race, a +watched
 	train_run :nil train_mbox :nil race_tabs (list)
+	;the name of the training shown, going or gone, the record's as it opens
+	train_shown +training
 	;how many car buttons and tower rows are shown, (cars-shown)
 	cars_n -1 rows_n -1
 	;each run heard read in the order it said things, (watch-read)
@@ -484,6 +487,16 @@
 	;of what the run's numbers are, (:units "s" :scale 1000 ...)
 	(and units (defq i (find key units)) (elem-get units (inc i))))
 
+(defun things-word ()
+	; (things-word) -> str
+	;what a step is made of: races, unless the run says some other
+	(ifn (unit-get :things) "races"))
+
+(defun drive-training? ()
+	; (drive-training?) -> :t | :nil
+	;is what is shown Drive's, whose record is kept
+	(eql train_shown +training))
+
 (defun num-words (v)
 	; (num-words v) -> str
 	;a number of the run's, in its units
@@ -684,10 +697,10 @@
 	;the lower the better, at the top
 	(defq u (unit-get :units))
 	(setq chart_stages (list)
-		mean_chart (chart-staged :mean "mean place in its races a step, the lower the better, at the top, one of each colour" (const place-words))
-		seats_chart (chart-staged :seats "the same, the other of each colour" (const place-words))
-		gain_chart (chart-staged :gain (cat "each round's best eight on those published, a race" (if u (cat ", " u) "")
-			", above nought published") (const axis-words) (const bench-step)))
+		mean_chart (chart-staged :mean (ifn (unit-get :step_title) "mean place in its races a step, the lower the better, at the top, one of each colour") (const place-words))
+		seats_chart (chart-staged :seats (if (unit-get :step_title) "" "the same, the other of each colour") (const place-words))
+		gain_chart (chart-staged :gain (ifn (unit-get :measure_title) (cat "each round's best eight on those published, a race" (if u (cat ", " u) "")
+			", above nought published")) (const axis-words) (const bench-step)))
 	(charts-show))
 
 (defun net-build ()
@@ -709,7 +722,7 @@
 		;(nn-view-links)
 		(model
 			(setq view (nn-view model w h (list :columns :t
-				:out_names (slice '("lane" "foot" "value") 0 (min 3 (nn-outs model))))))
+				:out_names (slice (defq outs (ifn (unit-get :outs) '("lane" "foot" "value"))) 0 (min (length outs) (nn-outs model))))))
 			(nn-view-links view (nn-net model params))
 			(when (defq c (. cands :find id))
 				(defq colour (colour-line (elem-get c +trainee_colour)))
@@ -810,8 +823,8 @@
 				(0)))
 			(def (. *progress* :dirty) :maximum (max 1 trial_races) :value (min trial_done trial_races))
 			(. *pace* :set_text (cat "  "
-				(if (>= trial_step 0) (cat "step " (str trial_step) ": " (str trial_done) " of " (str trial_races) " races, ") "")
-				(if (> rate 0) (cat (tenths rate) " races a second, ") "")
+				(if (>= trial_step 0) (cat "step " (str trial_step) ": " (str trial_done) " of " (str trial_races) " " (things-word) ", ") "")
+				(if (> rate 0) (cat (tenths rate) " " (things-word) " a second, ") "")
 				(if (> step_ms 0) (cat (tenths (/ step_ms 100)) " s a step, ") "")
 				(str (/ trained_ms 60000)) " min training" (if done ", done" ""))))))
 
@@ -819,7 +832,8 @@
 	;the step's races, a slot each, dim, and as they land a tile each in the
 	;order they did, in rows filling the place: each its driver's colour,
 	;brighter the higher it placed, first full, last faint; the slots seen
-	;from the first, so the step is seen filling
+	;from the first, so the step is seen filling; one known only to be done,
+	;the run not saying of whom, or before it was joined, a plain tile
 	(bind '(canvas w h) (pane :races))
 	(defq n (max 1 trial_races) cols (max 1 (n2i (ceil (sqrt (/ (* (n2d n) (n2d w)) (n2d (max 1 h)))))))
 		rows (/ (+ n (dec cols)) cols) side (max 2 (min (/ w cols) (/ h (max 1 rows)))) gap (if (> side 4) 1 0)
@@ -827,7 +841,9 @@
 	(. canvas :fill back)
 	(when (> trial_races 0)
 		(. canvas :set_color +races_slot)
-		(times trial_races (. canvas :fbox (* (% (!) cols) side) (* (/ (!) cols) side) (- side gap) (- side gap))))
+		(times trial_races (. canvas :fbox (* (% (!) cols) side) (* (/ (!) cols) side) (- side gap) (- side gap)))
+		(. canvas :set_color +races_done)
+		(times (min trial_done trial_races) (. canvas :fbox (* (% (!) cols) side) (* (/ (!) cols) side) (- side gap) (- side gap))))
 	(each (lambda ((colour place))
 			(defq i (!) f (- 9 (min 8 (max 1 place))) out 0xff000000)
 			(each (lambda (shift)
@@ -838,8 +854,8 @@
 				(:fbox (* (% i cols) side) (* (/ i cols) side) (- side gap) (- side gap))))
 		tiles)
 	(. *races_name* :set_text (if (>= trial_step 0)
-		(cat " step " (str trial_step) ": " (str trial_done) " of " (str trial_races) " races")
-		" the step's races"))
+		(cat " step " (str trial_step) ": " (str trial_done) " of " (str trial_races) " " (things-word))
+		(cat " the step's " (things-word))))
 	(. *races_name* :dirty))
 
 (defun trials-show ()
@@ -1414,8 +1430,9 @@
 
 (defun heard (thing)
 	;a thing the training said, kept in its record; a race landed is only
-	;kept, drawn with the others landed a few times a second, (trials-show)
-	(record-add thing)
+	;kept, drawn with the others landed a few times a second, (trials-show).
+	;Of the trainings only Drive's has a record
+	(if (drive-training?) (record-add thing))
 	(case (first thing)
 		;a race landed, counted, the step's progress and its pace, and its
 		;place added to its candidate's of the step, its line drawn on to them
@@ -1448,7 +1465,9 @@
 	(if train_run (watch-leave (elem-get train_run +watch_run_mbox) train_mbox))
 	(setq train_run run train_mbox (mail-mbox) train_reader (watch-reader))
 	(elem-set select +select_train train_mbox)
-	(if run (watch-join (elem-get run +watch_run_mbox) train_mbox)))
+	(when run
+		(setq train_shown (elem-get run +watch_run_name))
+		(watch-join (elem-get run +watch_run_mbox) train_mbox)))
 
 (defun record-load ()
 	;the record kept, heard again as the training said it, all shown: a file
@@ -1569,7 +1588,7 @@
 	;its tab so named, if its race has a code, else taken out, the last
 	;first so the places of the rest hold; too many, the oldest ended
 	;taken out
-	(defq races (filter (# (nql (elem-get %0 +watch_run_name) +training)) runs) i (length race_tabs))
+	(defq races (filter (# (not (find (elem-get %0 +watch_run_name) *trainings*))) runs) i (length race_tabs))
 	(while (> (setq i (dec i)) -1)
 		(defq entry (elem-get race_tabs i))
 		(bind '((name run_mbox) & mbox &ignore) entry)
@@ -1627,6 +1646,7 @@
 			(cat " " name (if run_mbox "" ", ended")))
 		((drivers-tab?) (cat " " peer_name))
 		(train_run (cat " " (elem-get train_run +watch_run_name)))
+		((not (drive-training?)) (cat " " train_shown ", ended"))
 		((nempty? record) " no training going, its record")
 		(" no training"))))
 
@@ -1652,7 +1672,8 @@
 	;runs heard told so again, their leases renewed, (watch-join), as
 	;+look_rate is well inside +watch_lease
 	(setq look_t (pii-time) runs (watch-runs))
-	(defq training (run-named +training))
+	;the one heard for as long as it goes, else the first there is
+	(defq training (ifn (and train_run (some (# (if (same-run? %0 train_run) %0)) runs)) (some (const run-named) *trainings*)))
 	(cond
 		((and training (not (same-run? training train_run))) (train-watch training))
 		;gone, a fresh mailbox, so nothing of it still on its way is heard
@@ -1769,7 +1790,7 @@
 			;a tab shown
 			((= id +event_tab) (setq tab_chosen :t) (tab-shown))
 			((= id +event_start) (watch-start +training_task +training) (setq tab_chosen :t) (. *stack* :show_tab +page_training))
-			((= id +event_stop) (watch-stop +training))
+			((= id +event_stop) (watch-stop (if train_run (elem-get train_run +watch_run_name) +training)))
 			;the training asked to clear its history, kept with it
 			;the drivers: a row of the roster or of those offered picked, the
 			;one offered added or deleted, the roster's one moved or taken off
@@ -1791,7 +1812,7 @@
 					;empty, as its own clear says it, and a training going asked
 					;to clear its own too, its word of it when it comes the same
 					(:t (if train_run (watch-ask (elem-get train_run +watch_run_mbox) '(:clear)))
-						(record-add '(:cleared)) (train-heard '(:cleared)))))
+						(if (drive-training?) (record-add '(:cleared))) (train-heard '(:cleared)))))
 			;a drag of the window's size, many of these, the pictures made
 			;again once it holds
 			((= id +event_layout) (setq layout_t (pii-time) layout_due :t))
