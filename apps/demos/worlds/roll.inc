@@ -799,12 +799,16 @@
 
 	(defmethod :slosh (dt lean_x lean_z)
 		; (. roll :slosh dt lean_x lean_z)
-		;the water, and the walls if they are of jelly, on by dt seconds, the
-		;box tilted that way, no more than all the way however hard it is asked to
+		;what goes on whatever the ball does, by dt seconds, the box tilted
+		;that way, no more than all the way however hard it is asked to: the
+		;water, the walls if they are of jelly, the snow, a gate that is open
+		;going down, and a black ball that is lost
 		(defq most (max +double_1 (sqrt (+ (* lean_x lean_x) (* lean_z lean_z)))) leans (list (/ lean_x most) (/ lean_z most)))
 		(roll-spring (get :wash this) dt leans +roll_swell +roll_ebb +roll_calm)
 		(roll-spring (get :wobble this) dt leans +roll_push +roll_back +roll_settle)
-		(roll-flurry (get :flurry this) dt leans))
+		(roll-flurry (get :flurry this) dt leans)
+		(and (defq foe (get :foe this)) (. foe :gone) (set foe :gone_for (+ (get :gone_for foe) dt)))
+		(each (# (if (defq down (elem-get %0 4)) (elem-set %0 4 (min +double_1 (+ down (/ dt +roll_sink)))))) (get :gates this)))
 
 	(defmethod :deep ()
 		; (. roll :deep) -> double
@@ -939,14 +943,13 @@
 		(defq was (cat (get :vel this)) foe (get :foe this))
 		(cond
 			((not foe))
-			((. foe :gone) (set foe :gone_for (+ (get :gone_for foe) dt)) (setq foe :nil))
+			((. foe :gone) (setq foe :nil))
 			((. foe :lean dt lean_x lean_z)))
 		(. physics :step dt)
 		(if foe (. foe :on dt))
 		(elem-set place 1 +ball_radius)
 		(elem-set (get :vel this) 1 +double_0)
 		(. this :hit was)
-		(each (# (if (defq down (elem-get %0 4)) (elem-set %0 4 (min +double_1 (+ down (/ dt +roll_sink)))))) (get :gates this))
 		(if (defq one (. this :weak)) (push said one))
 		(if (defq one (. this :over)) (push said one))
 		(if (defq one (ifn (ifn (. this :crush dt) (. this :burn)) (. this :warm dt))) (push said one))

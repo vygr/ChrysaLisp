@@ -55,6 +55,10 @@
 (elem-set (. (get :foe ws_try) :vel) 0 +double_-3)
 (setq ws_said (ws-run ws_try +double_2 +double_-1))
 (assert-true "sent at one, it is gone" (and (find 'gone ws_said) (= (. (get :foe ws_try) :gone) +trick_gap)))
+(assert-true "and goes on going, whatever the ball does" (progn
+	(defq was (get :gone_for (get :foe ws_try)))
+	(. ws_try :slosh +roll_dt +double_0 +double_0)
+	(> (get :gone_for (get :foe ws_try)) was)))
 (assert-true "and the ball plays on" (list? (. ws_try :step +roll_dt +double_0 +double_0)))
 
 ;cut off from the ball, it goes as near as it can roll, and waits; then it

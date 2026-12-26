@@ -1421,20 +1421,20 @@
 		steps)
 	(make-pruned board route))
 
-(defun make-tight (made way fits)
-	; (make-tight made way fits) -> made
+(defun make-tight (made way suits)
+	; (make-tight made way suits) -> made
 	;a level whose switches run out made to start with too few to get through
 	;it, so a pad that fills them must be gone for: one more than the fewest
 	;there is a way with of no more steps than that, or the fewest if that
 	;one would do without; as it was if it can't be so. It is to have a way
 	;from either world, as the ball may drop to it in either, and its way
-	;through is still to be one that will do, (fits board route)
+	;through is still to be one that will do, (suits board route)
 	(defq board (first made) play (board-start board) flips (elem-get board +board_flips) n +make_fewest least :nil
 		bare (filter (# (/= (first %0) +trick_fill)) (elem-get board +board_items))
 		;a try at so many, :nil if no way, and is it with none to be had
 		with (lambda (n items) (task-slice)
 			(defq one (elem-set (elem-set (cat board) +board_flips n) +board_items items) solved (board-solve one (elem-set (cat play) +play_flips n)))
-			(and (first solved) (fits one (first solved)) (other-too? one) (list one solved (- (length (first solved)) (route-rolls (first solved)))))))
+			(and (first solved) (suits one (first solved)) (other-too? one) (list one solved (- (length (first solved)) (route-rolls (first solved)))))))
 	(while (and (not least) (< n flips))
 		(and (defq one (with n (elem-get board +board_items))) (<= (length (first (second one))) way) (setq least n))
 		(++ n))
@@ -1477,7 +1477,9 @@
 	(bind '(grid_step grid_here grid_there grid_inside grid_one grid_way grid_next grid_back grid_count grid_none grid_own_one grid_own grid_by_step) (board-grid (first plan) (first plan)))
 	;a row of magnets in one level and not the next, but in the last
 	(and (/= index (dec +board_levels)) (= (% (+ seed index) 2) 0) (setq plan (elem-set (cat plan) +plan_rows 0)))
-	(while (and (< goods enough) (< tries +make_tries))
+	;never none: past that many the first there is a way through from both
+	;worlds of will do
+	(while (and (< goods enough) (or (< tries +make_tries) (nor out other)))
 		;the other tasks of the node have a turn between them
 		(task-slice)
 		(defq tried (board-try plan (rnd-hash seed (+ (* grade +board_levels) index) (++ tries)) start hole world) board (if tried (first tried)) doors (if tried (second tried)) solved (if board (board-solve board (board-start board)) '(:nil 0 0 0))
@@ -1497,7 +1499,7 @@
 				((and (<= long way) (>= rolls (make-least plan)) (>= (route-cover board route) (elem-get plan +plan_cover)) (other-too? board))
 					(++ goods)
 					(if (> worth most) (setq most worth out (list board solved switched) out_doors doors)))
-				((> rolls furthest)
+				((and (> rolls furthest) (other-too? board))
 					(setq furthest rolls other (list board solved switched))))))
 	;what is on its way through is not to be missed, all of it if that will
 	;do, and if not what leaves nowhere to be stuck
@@ -1509,11 +1511,13 @@
 						(or may_stick (= (elem-get (board-solve forced (board-start forced) +seek_all) +solved_stuck) 0))
 					(setq out (list forced solved (- (length route) (route-rolls route))))))
 			(if may_stick '(:nil) '(:nil :t))))
-	(and out (> (elem-get plan +plan_flips) 0) (setq doors out_doors out (make-tight out way fits)))
+	(and out (> (elem-get plan +plan_flips) 0) (setq doors out_doors out (make-tight out way
+		;as long, and of as much of the board, as one of this kind is to be
+		(lambda (board route) (and (>= (route-rolls route) (make-least plan)) (>= (route-cover board route) (elem-get plan +plan_cover)) (fits board route))))))
 	(when (and out both)
 		(setq doors out_doors)
 		(while (and out (defq bare (make-bare out fits may_stick))) (setq out bare)))
-	(ifn (ifn out other) (throw "No level will do !" (list seed grade index))))
+	(ifn out other))
 
 (defun stack-plan (name grade)
 	; (stack-plan name grade) -> ((start hole world) ...)

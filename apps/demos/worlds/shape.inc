@@ -74,6 +74,13 @@
 	(bind '(nx ny nz) n)
 	(each (lambda ((x y z light)) (push out x y z nx ny nz skin light grain)) (list a b c a c d)))
 
+(defun shape-bent (corners skin grain)
+	; (shape-bent corners skin grain)
+	;as (shape-quad), of a face that bends: each of its four corners has its
+	;own way out, (x y z light nx ny nz)
+	(bind '(a b c d) corners)
+	(each (lambda ((x y z light nx ny nz)) (push out x y z nx ny nz skin light grain)) (list a b c a c d)))
+
 (defun shape-flat (x0 z0 x1 z1 y skin grain l00 l10 l11 l01)
 	; (shape-flat x0 z0 x1 z1 y skin grain l00 l10 l11 l01)
 	;a level face seen from above, the light of its corners
@@ -169,16 +176,18 @@
 
 (defun shape-hole (x z metal)
 	; (shape-hole x z metal)
-	;a cell's floor with the hole in it, its corner at x z, its sides down to
-	;its foot, (shape-foot), and its rim, +skin_silver or +skin_gold
+	;a cell's floor with the hole in it, its corner at x z, its rim,
+	;+skin_silver or +skin_gold, and its sides from the foot of that, not
+	;behind it, where the two would be in one place, down to its own,
+	;(shape-foot)
 	(defq cx (+ x +double_1/2) cz (+ z +double_1/2)
 		ring (shape-ring cx cz))
 	(each (lambda ((p po) (q qo))
 			(defq y +double_0 l +double_1)
 			(shape-quad (list (first p) y (second p) l) (list (first q) y (second q) l) (list (first qo) y (second qo) l) (list (first po) y (second po) l)
-				(const (doubles +double_0 +double_1 +double_0)) (n2d +skin_floor) +shape_across))
+				(const (doubles +double_0 +double_1 +double_0)) (n2d +skin_floor) +shape_used))
 		ring (cat (rest ring) (list (first ring))))
-	(shape-turned cx cz (list (list +roll_hole +shape_deep) (list +roll_hole +double_0)) (n2d +skin_pit))
+	(shape-turned cx cz (list (list +roll_hole +shape_deep) (list +roll_hole (n2d (second (first +shape_rim))))) (n2d +skin_pit))
 	(shape-turned cx cz (map (lambda ((r y)) (list (+ +roll_hole (n2d r)) (n2d y))) +shape_rim) (n2d metal)))
 
 (defun shape-floor (board)
@@ -462,7 +471,7 @@
 		;so far on
 		face (lambda (t0 t1 from0 from1 deep up skin)
 			(defq at (# (put %0 %1 (+ (high %1) up) +double_1)))
-			(shape-quad (at t0 from0) (at t1 from1) (at t1 (+ from1 deep)) (at t0 (+ from0 deep)) (normal (max +double_-1/2 (min from0 from1)) (+ (max from0 from1) deep)) (n2d skin) +shape_across))
+			(shape-quad (at t0 from0) (at t1 from1) (at t1 (+ from1 deep)) (at t0 (+ from0 deep)) (normal (max +double_-1/2 (min from0 from1)) (+ (max from0 from1) deep)) (n2d skin) +shape_used))
 		top (if (= back 0) (- +chute_rise +double_1/2) +double_-1/2))
 	(if (= back 0) (face (neg wide) wide +double_-1/2 +double_-1/2 +chute_rise +double_0 +skin_floor))
 	(face (neg wide) wide top top (- +double_1/2 top) +double_0 +skin_floor)
@@ -491,12 +500,16 @@
 					(if (= (first item) +trick_slope)
 						(progn
 							(defq much (# (slope-much w on cell world %0)) wall +slope_wall
-								;a face, its corners each so far along and over
+								;a face, its corners each so far along and over, the way
+								;out of each by how much of the slope there is, and by
+								;how that comes up at an end of it
 								face (lambda (up skin &rest at)
-									(bind '(k0 k1) (map (# (much (first %0))) (list (first at) (second at))))
-									(defq lean (* (/ +slope_high (const (* +double_2 +slope_wall))) +double_1/2 (+ k0 k1)) k (recip (sqrt (+ +double_1 (* lean lean)))))
-									(bind '(a b c d) (map (lambda ((t over)) (put t over (+ up (slope-high (much t) over)) +double_1)) at))
-									(shape-quad a b c d (list (* lx lean k) k (* lz lean k)) (n2d skin) +shape_across)))
+									(bind '((t0 &ignore) (t1 &ignore) &ignore) at)
+									(defq comes (/ (- (much t0) (much t1)) (- t1 t0)))
+									(shape-bent (map (lambda ((t over))
+											(defq k (much t) lean (* k (const (/ +slope_high (* +double_2 +slope_wall)))) rise (* comes (slope-high +double_1 over)) s (recip (sqrt (+ +double_1 (* lean lean) (* rise rise)))))
+											(cat (put t over (+ up (slope-high k over)) +double_1) (list (* (+ (* lx lean) (* ax rise)) s) s (* (+ (* lz lean) (* az rise)) s)))) at)
+										(n2d skin) +shape_used)))
 							(times (* +slope_pieces +slope_pieces)
 								(defq size (const (recip (n2d +slope_pieces))) from (- (* (n2d (% (!) +slope_pieces)) size) +double_1/2) to (+ from size)
 									near (* wall (- (* (n2d (/ (!) +slope_pieces)) size +double_2) +double_1)) far (+ near (* wall size +double_2)))

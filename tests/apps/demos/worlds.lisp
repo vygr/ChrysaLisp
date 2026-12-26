@@ -606,6 +606,29 @@
 	(list steps (length corners)))
 (assert-list-eq "the water's top goes from cell to cell with no step in it" (list 0 (+ (* 5 24) (* 48 6)) 0)
 	(cat (ws-tops (ws-board 6 1 0 5 '() 0)) (list (reduce (# (+ %0 (first (ws-tops (first %1))))) (ws-stack 2) 0))))
+;the hole's sides begin where its rim ends: no part of the one is in the
+;same place as the other, which would flicker
+(assert-true "the hole's side is not behind its rim" (progn
+	(defq corners (partition (nums-convert (shape-floor (ws-board 3 1 0 2 '() 0)) (doubles)) 9)
+		highs (lambda (skin) (map (const second) (filter (# (= (elem-get %0 6) (n2d skin))) corners)))
+		side (reduce (const max) (highs +skin_pit) +double_-9) rim (reduce (const min) (highs +skin_silver) +double_9))
+	(and (< side +double_0) (= side rim))))
+;the light on a slope: each piece of its floor faces the way it lies, at
+;the ends of it too, where it comes up along the passage, and none has a puddle
+(defun ws-faced (board)
+	; (ws-faced board) -> (least pieces dry)
+	;how near the way out of a corner is to the way its piece lies, the least
+	;there is, how many corners, and is each marked as one with something on it
+	(defq least +double_1 dry :t corners (filter (# (= (elem-get %0 6) (const (n2d +skin_floor)))) (partition (nums-convert (shape-slopes board +side_light) (doubles)) 9)))
+	(each (lambda ((a b c))
+			(defq at (slice a 0 3) lies (vec-norm (vec-cross-3d (nums-sub (slice c 0 3) at) (nums-sub (slice b 0 3) at))))
+			(setq least (min least (abs (nums-dot lies (slice a 3 6)))))
+			(if (/= (last a) +double_1/4) (setq dry :nil)))
+		(partition corners 3))
+	(list least (length corners) dry))
+(assert-list-eq "a slope's floor is lit as it lies, its ends too" '(:t :t :t) (progn
+	(bind '(least many dry) (ws-faced (ws-board 5 1 0 4 (list (board-item +trick_slope 2 +side_light +go_south)) 0)))
+	(list (> least (const (n2d 0.98))) (> many 0) dry)))
 ;over a slope or a chute it is as deep as it is there: the floor under each
 ;corner is that the ball is on, up to near its top, and 0 off it
 (defq +ws_near (n2d 0.001) +ws_hair (n2d 0.01) +ws_past (- +double_1 +ws_hair))
@@ -822,6 +845,12 @@
 (assert-eq "a gate is opened by its key, in the other world" 6 (length (ws-steps ws_gates)))
 (assert-eq "and not by that of another" "-" (ws-steps (ws-board 5 2 1 4 (list (board-item +trick_key 0 +side_dark 1)) 0 (list 2 +go_east (wall-gate 0)) (list 7 +go_east +side_both))))
 (assert-eq "nor in the world the key is not in" "-" (ws-steps ws_gates :nil +seek_alone))
+(assert-list-eq "open, it goes down, whatever the ball does" (list +double_0 +double_1) (progn
+	(defq try (Roll ws_gates (first *feels*)) gate (first (get :gates try)))
+	(elem-set gate 4 +double_0)
+	(defq was (elem-get gate 4))
+	(times 600 (. try :slosh +roll_dt +double_0 +double_0))
+	(list was (elem-get gate 4))))
 (assert-eq "open already it is gone by" "EEE" (ws-steps ws_gates (nums 1 +side_light 0 0 0 0 1 0)))
 (assert-eq "the way there goes through" :t (ws-replay ws_gates (first (board-solve ws_gates (board-start ws_gates)))))
 (assert-eq "the bot does it" :t (bot-play ws_gates (first *feels*) (first (board-solve ws_gates (board-start ws_gates))) +double_1))

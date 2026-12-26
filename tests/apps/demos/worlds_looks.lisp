@@ -22,6 +22,7 @@
 		(assert-eq (cat pixel " is made") :t (wl-made vertex pixel))
 		(assert-eq (cat (elem-get theme +theme_room) " is made") :t (wl-made "lib/gpu/shaders/sky_vertex.shader" (elem-get theme +theme_room))))
 	*themes*)
+(assert-eq "a sign that rides on a wall that shakes is made" :t (wl-made "apps/demos/worlds/jelly_vertex.shader" (second *look_thing_files*)))
 (assert-eq "a name for each look" (length *themes*) +themes_size)
 (assert-true "each has a sound to knock on, a floor, and a feel"
 	(every (# (and (< -1 (elem-get %0 +theme_knock) (length *happens*)) (< -1 (elem-get %0 +theme_floor) (length *floors*)) (< -1 (elem-get %0 +theme_feel) (length *feels*)))) *themes*))

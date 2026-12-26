@@ -203,7 +203,7 @@
 	;what is going on, and for how long
 	act +act_look act_for +double_0 clock +double_0 frame_last (pii-time) behind +double_0
 	;the keys held, the tilt as it is, and the power the left button uses
-	held (list) pressed 0 glass_held :nil lean_x +double_0 lean_z +double_0 chosen +trick_speed
+	held (list) pressed 0 glass_held :nil lean_x +double_0 lean_z +double_0
 	;the powers this stack has given, what the panel shows
 	had_powers (list)
 	;the eye: the middle of what it sees and how many cells, and how many the
@@ -346,9 +346,11 @@
 
 (defun try-new (&optional helped)
 	; (try-new [helped])
-	;a try at the level from its start, in the world it was dropped to in
+	;a try at the level from its start, in the world it was dropped to in,
+	;with nothing left of the last one, the light it left and what flew up
 	(elem-set level +level_try (look-try (board-of level) (elem-get level +level_themes) helped begun_world))
-	(setq foe_trail (list))
+	(setq trail (list) foe_trail (list))
+	(puff-clear puffs)
 	;the black ball, where there is one
 	(defq of_grade (if training (room-foe-grade index) grade))
 	(when (defq at (foe-lair (board-of level) of_grade))
@@ -397,22 +399,14 @@
 	; (level-at i) -> level
 	(look-level render (elem-get stack i) (themes-of i) (cat name " " (str i))))
 
-(defun power-next ()
-	; (power-next)
-	;the first power there is a use of chosen, if there is none of that chosen
-	(defq try (try-of level))
-	(if (= (. try :uses chosen) 0)
-		(if (defq other (some (# (if (> (. try :uses %0) 0) %0)) had_powers)) (setq chosen other))))
-
 (defun powers-shown ()
 	; (powers-shown)
-	;a place on the panel for each power there is a use of, and one chosen:
-	;as one is taken, and as a try that was kept is gone on with
+	;a place on the panel for each power there is a use of, as one is taken,
+	;and as a try that was kept is gone on with
 	(defq try (try-of level))
 	(each! (lambda () (defq power (+ (!) +trick_power_first))
 			(and (> (. try :uses power) 0) (not (find power had_powers)) (push had_powers power)))
-		'() 0 (- +play_flips +play_power))
-	(power-next))
+		'() 0 (- +play_flips +play_power)))
 
 (defun try-again ()
 	; (try-again)
@@ -437,8 +431,7 @@
 	;what was kept is of the level as it was made then, which may not be this one
 	(defq same (= resume_maze (board-mark (board-of level))) resumed (. (try-of level) :resume (if same resume '())))
 	(powers-shown)
-	(puff-clear puffs)
-	(setq trail (list) room_from '())
+	(setq room_from '())
 	;each thing in a room is told of there, and what the room is
 	(if training (setq learnt 0 told (slice (elem-get *rooms* index) 0 2) told_for +double_0))
 	(if resume_helped (set (try-of level) :helped (if same resume_helped (list))) (setq help (help-more help)))
@@ -886,10 +879,11 @@
 	(look-over)
 	(and running (= act +act_play) (= mode +mode_manual) (not helping) (. (try-of level) :switch)))
 
-(defun use-power ()
-	; (use-power)
+(defun use-power (power)
+	; (use-power power)
+	;one of what is had of a power used, by its place on the panel or its key
 	(look-over)
-	(and running (= act +act_play) (= mode +mode_manual) (not helping) (. (try-of level) :use chosen)))
+	(and running (= act +act_play) (= mode +mode_manual) (not helping) (. (try-of level) :use power)))
 
 (defun party-on (dt)
 	; (party-on dt)
@@ -1179,15 +1173,15 @@
 
 (defun over-write (*canvas* try words under)
 	; (over-write *canvas* try words under)
-	;the panel, a place for each power with its uses left, that chosen in a
-	;brighter frame; words over the view, in chrome, and a line under them;
+	;the panel, a place for each power with its uses left, in a brighter frame
+	;while there are some; words over the view, in chrome, and a line under them;
 	;and up the view what is said of a thing the first time
 	(. *canvas* :fill 0)
 	(each (lambda (power)
 			(bind '(x y big) (slot-box (!)))
-			(defq edge (max 2 (/ big 24)) mine (= power chosen) uses (. try :uses power) q (n2q big) on (> (. try :running power) +double_0))
+			(defq edge (max 2 (/ big 24)) uses (. try :uses power) q (n2q big) on (> (. try :running power) +double_0))
 			;one that is on is lit
-			(.-> *canvas* (:set_color (if on +argb_white (if mine 0xffffe08a 0xff8a8f9c))) (:fbox x y big big)
+			(.-> *canvas* (:set_color (if on +argb_white (if (> uses 0) 0xffffe08a 0xff8a8f9c))) (:fbox x y big big)
 				(:set_color (if on (case power (+trick_speed 0xffb07800) (+trick_heavy 0xff2c62d8) (:t 0xffc04a7c)) 0xe0141820)) (:fbox (+ x edge) (+ y edge) (- big edge edge) (- big edge edge)))
 			;its sign, of places a hundredth of it apart
 			(defq pts (lambda (&rest ps) (defq out (path)) (each (# (push out (* q (n2q %0) 0.01))) ps) (list out)))
@@ -1203,7 +1197,12 @@
 			(defq font (create-font +hold_bold (/ big 5)) text (str uses))
 			(bind '(tw th) (font-glyph-bounds font text))
 			(.-> *canvas* (:set_color +argb_white)
-				(:fpoly (n2q (- (+ x big) (* 2 tw) (* 2 edge) 2)) (n2q (- (+ y big) (* 2 edge) 2)) +winding_none_zero (font-glyph-paths font text))))
+				(:fpoly (n2q (- (+ x big) (* 2 tw) (* 2 edge) 2)) (n2q (- (+ y big) (* 2 edge) 2)) +winding_none_zero (font-glyph-paths font text)))
+			;the key that uses it, small, at its other corner
+			(defq font (create-font +hold_bold (/ big 7)) text (str (inc (!))))
+			(bind '(& th) (font-glyph-bounds font text))
+			(.-> *canvas* (:set_color 0xff8a8f9c)
+				(:fpoly (n2q (+ x (* 3 edge))) (n2q (+ y th (* 3 edge))) +winding_none_zero (font-glyph-paths font text))))
 		had_powers)
 	(if (defq left (switch-shown)) (over-switches *canvas* left))
 	(if (defq left (help-left)) (over-help *canvas* left))
@@ -1223,7 +1222,7 @@
 	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for (lost-long))) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
 		;what a stack cleared has come to
 		under (and words (= act +act_cleared) (cat name ", all ten" (if grown (cat ", experience " (str grade)) "")))
-		says (str (list size words under told chosen (switch-shown) (help-left) helping (map (# (list %0 (. try :uses %0) (> (. try :running %0) +double_0))) had_powers))))
+		says (str (list size words under told (switch-shown) (help-left) helping (map (# (list %0 (. try :uses %0) (> (. try :running %0) +double_0))) had_powers))))
 	(cond
 		((and (empty? had_powers) (nor words told (switch-shown) (help-left))) '())
 		(:t (when (nql says over_says)
@@ -1306,6 +1305,10 @@
 			(look-faces at (lambda (view forward right up)
 				(cat (draw view at forward right up :nil none_in (list (first at) (third at) +faces_far)) (left view at) (foe_left view at)
 					(look-room room_of theme clock (in_room forward) (in_room right) (in_room up) +double_1 sun_room sun_light dark) (snow view at))) (and faces_slow (> faces_turn +faces_all) faces_turn)) '())
+		;what glows over a level so far down, its lamps, its lasers and furnaces
+		glows (lambda (level cover dark down)
+			(defq view_in (cat (list (list 'lens view)) place_in))
+			(cat (look-glows level view_in cover dark down) (look-rays level view_in cover dark down clock)))
 		pixel (/ (* +double_2 +spread) (n2d (second size))) try (try-of level))
 	(sub-frames-frame render (cat main ball (left view eye) (foe_left view eye)
 			(look-room room_of theme clock (in_room forward) (in_room right) (in_room up) +spread sun_room sun_light dark)
@@ -1316,8 +1319,8 @@
 						(list (list 'colour colour) (list 'light colour) (list 'most +double_1) (list 'lit +double_0) (list 'vary +double_0) (list 'hold +double_1)
 							(list 'rounded +double_1/2) (list 'soft (const (n2d 0.4)))) '() *spark_files* :none))
 				party *party_colours*)) '())
-			(look-glows level (cat (list (list 'lens view)) place_in) (- +double_1 gone) dark)
-			(look-rays level (cat (list (list 'lens view)) place_in) (- +double_1 gone) dark clock)
+			(glows level (- +double_1 gone) dark +double_0)
+			(if next_level (glows next_level gone under_dark +drop_far) '())
 			(puff-draws puffs clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'wrap (const (doubles +double_0 +double_0 +double_0)))
 				(list 'pixel pixel) (list 'pixels +double_1) (list 'long +double_0)) (nums-add sky_light (nums-scale sun_light (const (n2d 0.6))))
 				;a chip off a wall in the light that wall is in
@@ -1505,6 +1508,8 @@
 							(and (= act +act_cleared) (> act_for +party_skip) (setq skipped :t))
 							(cond
 								((= key +sc_space) (switch-worlds))
+								;the panel's places by number, the left one 1
+								((<= +sc_1 key +sc_9) (if (< (defq at (- key +sc_1)) (length had_powers)) (use-power (elem-get had_powers at))))
 								((= key +sc_z) (setq seen_want +seen_near seen_held +seen_close))))
 						(. *window* :event msg))
 					((= type +ev_type_key_up)
@@ -1522,8 +1527,8 @@
 					((and on_view (= type +ev_type_mouse))
 						;a press of the right the other world, and of the left on the
 						;ball or the sign of two ways; on the glass help, while it is
-						;held; on the panel a use of what is there, and anywhere else
-						;of what was last
+						;held; on the panel a use of what is there; anywhere else uses
+						;nothing, and only ends the look at a new level
 						(defq buttons (getf msg +ev_msg_mouse_buttons) mx (getf msg +ev_msg_mouse_rx) my (getf msg +ev_msg_mouse_ry))
 						(and (= pressed 0) (/= buttons 0)
 							(setq buttons (case buttons (2 +button_middle) (3 +button_right) (:t +button_left))))
@@ -1531,10 +1536,10 @@
 							((= buttons 0) (setq glass_held :nil))
 							((or (/= pressed 0) (not level)))
 							((bits? buttons +button_right) (switch-worlds))
-							((defq power (slot-at mx my)) (setq chosen power) (use-power))
+							((defq power (slot-at mx my)) (use-power power))
 							((badge-at? :nil mx my) (look-over) (setq glass_held :t))
 							((or (and (badge-at? :t mx my) (switch-shown)) (ball-at? mx my)) (switch-worlds))
-							((bits? buttons +button_left) (use-power)))
+							((bits? buttons +button_left) (look-over)))
 						(setq pressed buttons)
 						(. *window* :event msg))
 					((. *window* :event msg))))

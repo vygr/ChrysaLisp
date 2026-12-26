@@ -63,8 +63,7 @@ a thing happens to you it says what it was.
 | `W` `A` `S` `D`, or the arrows | tilt the box |
 | space, or a right click | the other world |
 | a tap on the ball, or on the sign of two ways | the other world |
-| a tap on a power on the panel | use it |
-| a tap anywhere else | use the power in the bright frame, the last used |
+| a tap on a power on the panel, or its number, `1` to `3` | use it |
 | the glass or `H`, held | be played for, a few seconds |
 | the wheel | see more of the level, or less |
 | `Z` | see as much of it as at first |
