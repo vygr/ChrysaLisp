@@ -455,6 +455,24 @@ From the machine the work is on:
 	`lib/boot/id.inc`, says if an image is behind its source. `make all
 	boot` here, then the members started again together.
 
+*	Five commands read the whole tree for faults, and all five are run
+	before a change is shown to the user, not only on the files of it, as a
+	file moved or renamed is a fault in one that was not touched:
+
+	```sh
+	files | includes
+	files | imports
+	files . .inc .lisp .shader .md | check
+	files . .inc .lisp | forward
+	lint
+	```
+
+	`lint` is `trace` over all the VP there is, the normal and the validate
+	build. Each in a session of its own, at once, is 40 seconds on the M4.
+	The first four say nothing if all is well, and nothing too if they were
+	called wrong, `files . .vp | includes` or a `trace` with no file: put a
+	fault in a copy and see it found before a silence is believed.
+
 *	`files | includes` and `files | imports` say what they would change,
 	`-w` writes it: read it without `-w` first. `make it` prints it at its
 	end. If `-w` takes out what the build needs, look first at the

@@ -123,6 +123,14 @@
 (assert-error "wrong main" (sh-src "(defun main :vec3 (:vec2 frag) (return (vec3 1.0)))") {Shader, no (defun main :vec4 (:vec2 frag) ...), or (defun main :vec4 () ...) for a vertex shader !})
 (assert-error "vector input with a default" (sh-src "(definput :vec2 v 1.0)" "(defun main :vec4 (:vec2 frag) (return (vec4 1.0)))") {Shader, a vector or matrix input has no default !})
 (assert-error "float input with an int default" (sh-src "(definput :float k 1)" "(defun main :vec4 (:vec2 frag) (return (vec4 1.0)))") {Shader, wrong input value !})
+;a number shared with Lisp is as Lisp has it, worked out of those before it
+(defq prog (sh-src "(defq +shsh_most 64 +shsh_two (* 2 +shsh_most) +shsh_long 0.25)" "(enums +shsh 0 (erange all +shsh_two))" "(defq +shsh_half (/ +shsh_long 2.0))"
+	"(defun main :vec4 (:vec2 frag) (vec4 (float (+ +shsh_two +shsh_size)) +shsh_long +shsh_half 1.0))"))
+(assert-list-eq "whole, it is an int, with a point, a float" '((:float :op float ((:int :op + ((:int :lit 128) (:int :lit 128))))) (:float :lit "0.2500") (:float :lit "0.1250"))
+	(slice (elem-get (second (first (last (last (elem-get prog 3))))) 3) 0 3))
+(assert-error "one with no +" (sh-src "(defq shsh 1)" "(defun main :vec4 (:vec2 frag) (vec4 1.0))") {Shader, a number shared with Lisp has a name that begins with + !})
+(assert-error "one that is no number" (sh-src "(defq +shsh :t)" "(defun main :vec4 (:vec2 frag) (vec4 1.0))") {Shader, a number shared with Lisp is whole, or has a point !})
+(assert-error "one with no value" (sh-src "(defq +shsh)" "(defun main :vec4 (:vec2 frag) (vec4 1.0))") {Shader, wrong number of args, a name then its value, in pairs !})
 ;an (enums) and a (bits) are as Lisp has them, each name its number, whatever
 ;the program that compiles the shader has of that name
 (enums +shen 7 (enum other x))
@@ -1417,7 +1425,7 @@
 (assert-error "a loop of imports" (shader-load si_a) {Shader, a loop of imports !})
 (save "(definput :float level)" si_bad)
 (save (cat (si-imp si_bad) si_body) si_use_bad)
-(assert-error "an imported file has no inputs" (shader-load si_use_bad) {Shader, an imported file has only functions, consts, enums, bits, globals and textures !})
+(assert-error "an imported file has no inputs" (shader-load si_use_bad) {Shader, an imported file has only functions, consts, enums, bits, shared numbers, globals and textures !})
 (save (cat si_twice sh_lf (si-imp si_lib2) si_body) si_late)
 (assert-error "an import comes first" (shader-load si_late) {Shader, an import comes before any other declaration !})
 ;a function and a local that differ by a - and a _ alone

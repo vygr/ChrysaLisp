@@ -3,12 +3,11 @@
 ; each and a foot, a motor at every hip and knee, and a ball joint at every ankle. Its parts are lib/physics/jointed.inc's,
 ; and what is drawn of it is ./droid.inc's.
 ;
-; It knows nothing yet. It is told where to put its feet, by a rhythm, two
-; legs across from each other at a time, till a network does,
-; docs/ai_digest/robots_design.md.
+; What it does with them is its mind's, ./mind.inc.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/physics/jointed.inc")
+(import "./rows.inc")
 
 ;a robot: its body, its legs' upper and lower parts and its feet, and its hips,
 ;knees and ankles, each four, left and right at the back, then at the front
@@ -36,23 +35,16 @@
 	+foot_shapes `',(shapes-of 0.7 '(((0.0 0.0 0.0) (0.048 0.02 0.048)))))
 
 (defq +plain_legs ''((-0.26 -0.32) (0.26 -0.32) (-0.26 0.32) (0.26 0.32))
-	;how high the body, a hip, a knee and an ankle are as it stands straight,
-	;and how long the two parts of a leg are from those
-	+body_up (n2d 0.635) +hip_up (n2d 0.59) +knee_up (n2d 0.31) +ankle_up (n2d 0.055) +upper_long (n2d 0.28) +lower_long (n2d 0.255)
+	;how high the body, an ankle, a knee and a hip are as it stands straight
+	+body_up (n2d +robot_up) +ankle_up (n2d 0.055) +knee_up (+ +ankle_up (n2d +robot_lower)) +hip_up (+ +knee_up (n2d +robot_upper))
 	;the middle of a foot, how high
 	+foot_mid (n2d 0.02)
 	;how many kilograms the parts are
 	+body_mass (n2d 12) +upper_mass (n2d 1.2) +lower_mass (n2d 0.6) +foot_mass (n2d 0.35)
-	;the motors: how hard, newton metres, how stiff, and how slowed
-	+leg_most (n2d 70) +leg_stiff (n2d 500) +leg_damp (n2d 8)
-	;and those of an ankle, soft, so its foot lies as the ground does
-	+ankle_most (n2d 8) +ankle_stiff (n2d 20) +ankle_damp (n2d 0.3)
+	;how a limp ankle drags
+	+ankle_damp (n2d 0.3)
 	;how far a leg goes, and an ankle leans, radians
-	+hip_far (n2d 1.6) +knee_far (n2d 2.4) +ankle_far (n2d 1.3)
-	;how high a hip is over its ankle as it stands, how far the foot is lifted,
-	;how far it goes to each side of the hip at a full stride, and how many
-	;strides a second
-	+stand_high (n2d 0.435) +step_high (n2d 0.12) +step_far (n2d 0.1) +strides (n2d 3.5))
+	+hip_far (n2d 1.6) +knee_far (n2d 2.4) +ankle_far (n2d 1.3))
 
 (defun plain-make (world at turn)
 	; (plain-make world at turn) -> plain
@@ -79,38 +71,6 @@
 		+plain_legs)
 	(list body uppers lowers feet hips knees ankles))
 
-(defun plain-foot (world robot leg ahead up firm)
-	; (plain-foot world robot leg ahead up firm)
-	;a leg bent to have its foot so far ahead of its hip and up from where it
-	;stands, its knee behind it, its sole as level as its body, by motors as
-	;firm as that of all they can
-	(defq down (- +stand_high up) far (min (* (const (n2d 0.99)) (+ +upper_long +lower_long)) (sqrt (+ (* ahead ahead) (* down down))))
-		knee (acos (max +double_-1 (min +double_1 (/ (- (* far far) (const (+ (* +upper_long +upper_long) (* +lower_long +lower_long)))) (const (* +double_2 +upper_long +lower_long))))))
-		hip (- (atan2 (neg ahead) down) (atan2 (* +lower_long (sin knee)) (+ +upper_long (* +lower_long (cos knee))))))
-	(. world :drive (elem-get (elem-get robot +plain_hips) leg) hip (* firm +leg_most) +leg_stiff +leg_damp)
-	(. world :drive (elem-get (elem-get robot +plain_knees) leg) knee (* firm +leg_most) +leg_stiff +leg_damp)
-	(. world :drive (elem-get (elem-get robot +plain_ankles) leg) (doubles (neg (+ hip knee)) +double_0) (* firm +ankle_most) +ankle_stiff +ankle_damp))
-
-(defun plain-walk (world robot time stride turn &optional firm)
-	; (plain-walk world robot time stride turn [firm])
-	;where its feet are to be at a time, seconds: striding by so much of a
-	;full stride, 0 to stand, and as much more on its left than on its right
-	;as it is to turn, right for more than 0; firm, 0 to 1, how much of what
-	;its motors can they are to do, all of it if not said
-	(setd firm +double_1)
-	(each! (lambda ()
-			(defq leg (!) go (max +double_-1 (min +double_1 (if (even? leg) (- stride turn) (+ stride turn))))
-				;the two across from each other are half a stride from the others
-				round (+ (* time +strides) (if (or (= leg 0) (= leg 3)) +double_0 +double_1/2)) round (- round (floor round)))
-			(if (< round +double_1/2)
-				;on the ground, going back
-				(plain-foot world robot leg (* go +step_far (- +double_1 (* +double_4 round))) +double_0 firm)
-				(plain-foot world robot leg (* go +step_far (- (* +double_4 round) +double_3))
-					(* +step_high (min +double_1 (* +double_2 (+ (abs stride) (abs turn))))
-						;up from the ground and down on it at no speed
-						(* +double_1/2 (- +double_1 (cos (* (const (* +double_2 +double_2pi)) (- round +double_1/2)))))) firm)))
-		'() 0 4))
-
 (defun plain-limp (world robot)
 	; (plain-limp world robot)
 	;all its motors let go of
@@ -118,5 +78,5 @@
 	(each (# (. world :drive %0 :nil :nil :nil +ankle_damp)) (elem-get robot +plain_ankles)))
 
 ;module
-(export-symbols '(+plain_legs +ankle_up +foot_mid plain-make plain-foot plain-walk plain-limp))
+(export-symbols '(+plain_legs +ankle_up +foot_mid plain-make plain-limp))
 (env-pop)

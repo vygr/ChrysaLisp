@@ -1,12 +1,10 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Runner, a robot on a course: ./plain.inc's, steered along the middle of it,
-; put back on its feet where it falls, and helped to the next square where it
-; gets no further. Nothing is seen or learnt yet: it is told where the middle
-; is, and how to walk.
+; Runner, a robot on a course: ./plain.inc's, that goes along it by its mind,
+; ./mind.inc's, and is put back on its feet where it falls, and helped to the
+; next square where it gets no further.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "./plain.inc")
-(import "./course.inc")
+(import "./mind.inc")
 (import "./droid.inc")
 
 ;what a robot is told to do
@@ -16,13 +14,11 @@
 ;module
 (env-push)
 
-;how far ahead along the course it is steered for, and how far on at a time
-;where it is on it is looked for; how hard it turns for how far off its way
-;it is; how long its motors take to come up, seconds; how upright it is, 1
+;how long its motors take to come up, seconds; how upright it is, 1
 ;all of it, or it has fallen, and how far under the floor; how long it lies
 ;there; how long it may get no further, and how often it may fall at one
 ;square, before it is helped to the next; how high over the floor it is put
-(defq +look_ahead (n2d 1.2) +look_step +double_1/10 +turn_hard (n2d 1.6) +firm_rate +double_1 +firm_least (n2d 0.08)
+(defq +firm_rate +double_1 +firm_least (n2d 0.08)
 	+upright_least (n2d 0.35) +fallen_deep (n2d 0.9) +fallen_most (n2d 1.2) +stuck_most (n2d 7) +tries_most 2 +put_up (n2d 0.05)
 	;how far its head turns and how quickly, radians, how much it nods and how
 	;often, and how far it hangs
@@ -31,13 +27,14 @@
 (defclass Runner (course) :nil
 	; (Runner course) -> runner
 	;one at the start of a course, a list of ./course.inc's pieces
-	(def this :course course :rig (droid-rig) :world (. (Jointed) :solids (course-solids course)) :robot :nil :told +told_walk
+	(def this :course course :rig (droid-rig) :world (. (Jointed) :solids (course-solids course)) :mind (mind-make course (robot-net)) :robot :nil :told +told_walk
 		:far +double_0 :best +double_0 :clock +double_0 :firm +double_1 :down +double_0 :stuck +double_0 :falls 0 :tries 0 :helped 0 :look +double_0 :nod +double_0)
 
 	(defmethod :put (far)
 		; (. runner :put far) -> runner
 		;set on its feet so far along the course, the way it goes
-		(raise :course :world)
+		(raise :course :world :mind)
+		(mind-put mind far)
 		(defq at (course-at course far) ahead (nums-sub (course-at course (+ far +double_1/10)) at))
 		(. world :clear)
 		(def this :robot (plain-make world (nums-add at (const (doubles +double_0 +put_up +double_0)))
@@ -67,23 +64,16 @@
 
 	(defmethod :step (dt)
 		; (. runner :step dt) -> runner
-		(raise :course :world :robot :told :far :best :clock :firm :down :stuck :falls :tries :helped :look :nod)
-		(defq at (. world :place 0) axes (quat-axes (. world :turn 0)) ahead (third axes) long (course-long course)
-			off (# (vec-sdist (course-at course %0) at)))
-		;how far along it is: on from where it was while that is nearer
-		(while (and (< (+ far +look_step) long) (< (off (+ far +look_step)) (off far))) (setq far (+ far +look_step)))
-		(bind '(x & z) (nums-sub (course-at course (min long (+ far +look_ahead))) at))
-		(defq astray (- (atan2 x z) (atan2 (first ahead) (third ahead)))
-			astray (cond ((> astray +double_pi) (- astray +double_2pi)) ((< astray (neg +double_pi)) (+ astray +double_2pi)) (astray))
-			turn (max +double_-1 (min +double_1 (* astray (neg +turn_hard)))))
+		(raise :course :world :mind :robot :told :far :best :clock :firm :down :stuck :falls :tries :helped :look :nod)
+		(setq clock (+ clock dt))
+		(if (= told +told_limp) (progn (plain-limp world robot) (setq firm +double_0))
+			(setq firm (min +double_1 (+ firm (* dt +firm_rate)))))
+		(mind-on mind world robot dt (if (= told +told_walk) +double_1 +double_0) (if (/= told +told_limp) (max +firm_least firm)))
+		;where it is on the course, and how far off its way it looks, by its mind
+		(setq far (mind-keep mind +keep_far))
+		(defq at (. world :place 0) axes (quat-axes (. world :turn 0)) long (course-long course) astray (mind-keep mind +keep_astray))
 		(setq look (+ look (* (- (max (neg +look_most) (min +look_most astray)) look) (min +double_1 (* dt +look_rate))))
 			nod (+ nod (* (- (if (or (> down +double_0) (= told +told_limp)) +nod_down (* +nod_most (sin (* clock +nod_rate)))) nod) (min +double_1 (* dt +look_rate)))))
-		(setq clock (+ clock dt))
-		(case told
-			(+told_limp (plain-limp world robot) (setq firm +double_0))
-			(:t (setq firm (min +double_1 (+ firm (* dt +firm_rate))))
-				(if (= told +told_walk) (plain-walk world robot clock (- +double_1 (abs turn)) turn (max +firm_least firm))
-					(plain-walk world robot clock +double_0 +double_0 (max +firm_least firm)))))
 		(. world :step dt)
 		;fallen, or no further on
 		(defq fallen (or (< (second (second axes)) +upright_least) (< (second at) (- (second (course-at course far)) +fallen_deep)))

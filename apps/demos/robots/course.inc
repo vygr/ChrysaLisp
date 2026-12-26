@@ -26,6 +26,7 @@
 (import "lib/math/quaternion.inc")
 (import "lib/math/random.inc")
 (import "lib/collections/fmap.inc")
+(import "./rows.inc")
 
 ;a piece: what kind it is, what its own numbers are made of, how hard it is,
 ;0 to 1, which side holds it, 0 none, what has become of it, 0 as made, its
@@ -56,7 +57,7 @@
 ;under level 0 the ground is, how high a level is and how many there are, and how many grades there are, and pieces between
 ;the gates at grade 0 and more for each grade, and how many numbers a
 ;corner of a mesh is, (box-verts)
-(defq +corner_size 12 +piece_long +double_8 +piece_half +double_4 +deck_thick (n2d 0.3) +ground_down (n2d 1.5)
+(defq +corner_size 12 +piece_long (n2d +piece_metres) +piece_half (/ +piece_long +double_2) +deck_thick (n2d 0.3) +ground_down (n2d 1.5)
 	+level_high (n2d 1.2) +levels 4
 	+grades 5 +course_least 8 +course_more 3)
 

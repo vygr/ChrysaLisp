@@ -23,7 +23,8 @@
 ; All of that is a kernel, ./jointed.shader, run on the CPU here, some eleven
 ; times as fast as the same in Lisp was. An index of it is one thing, so many
 ; made alike, each on its own among solids of its own or the same ones, are
-; one run of it, and on a GPU thousands of robots are.
+; one run of it, and on a GPU thousands of robots are. What is in each of its
+; buffers, and where, is ./jointed_rows.inc.
 ;
 ; The places and turns are the parts' own doubles for as long as a step, new
 ; ones after it.
@@ -44,6 +45,7 @@
 (import "././math/vector.inc")
 (import "././math/quaternion.inc")
 (import "././gpu/vp.inc")
+(import "./jointed_rows.inc")
 
 ;a joint: its two parts; where it is on each and the way of its axis, in
 ;each's own space, and a way across the axis, the two the one way as the
@@ -61,14 +63,6 @@
 
 ;module
 (env-push)
-
-;how many numbers of the kernel's a part is, as it is and as it is made, and
-;where in the first are how far it has gone on, its turn, velocity and spin; how
-;many a solid is; how much room a thing has for the solids near
-;it and near each part, and for what it meets; and the most parts, joints,
-;shapes and solids there may be
-(defq +jointed_state_size 21 +jointed_state_on 3 +jointed_state_turn 6 +jointed_state_vel 10 +jointed_state_spin 13 +jointed_state_was 16 +jointed_state_press 20 +jointed_ground_size 16 +jointed_near_size 197 +jointed_beside_size 9 +jointed_meets_size 1952
-	+jointed_parts_most 32 +jointed_joints_most 32 +jointed_shapes_most 64 +jointed_solids_most 8192)
 
 ;how many small steps a second, and how many a step at most; how well a part
 ;grips; and a motor's numbers if not said
@@ -114,6 +108,19 @@
 (defun floats-of (parts)
 	; (floats-of (doubles ...)) -> floats
 	(nums-convert (reduce (const cat) parts (doubles)) (floats)))
+
+(defun solid-stand (solid)
+	; (solid-stand solid) -> (low high at half turn)
+	;a solid, and the box square to the world that it is in
+	(bind '(at half turn) solid)
+	(defq turn (ifn turn (quat-unity))
+		reach (reduce! (lambda (out axis along) (nums-add-scaled out (nums-abs axis) along)) (list (quat-axes turn) half) (doubles +double_0 +double_0 +double_0)))
+	(list (nums-sub at reach) (nums-add at reach) at half turn))
+
+(defun stands-floats (stands)
+	; (stands-floats (stand ...)) -> floats
+	;as the kernel has them
+	(floats-of (map (lambda ((low high at half turn)) (cat at half turn low high)) stands)))
 
 ;module
 (defclass Jointed (&optional pull) :nil
@@ -197,11 +204,7 @@
 		; (. jointed :solids solids) -> jointed
 		;what the parts stand on, a list of +solid
 		(if (> (length solids) +jointed_solids_most) (throw "Jointed, too many solids !" (length solids)))
-		(def this :stands (defq stands (list)) :solids (floats-of (map (lambda ((at half turn))
-				(defq turn (ifn turn (quat-unity))
-					reach (reduce! (lambda (out axis along) (nums-add-scaled out (nums-abs axis) along)) (list (quat-axes turn) half) (doubles +double_0 +double_0 +double_0)))
-				(push stands (list (nums-sub at reach) (nums-add at reach) at half turn))
-				(cat at half turn (nums-sub at reach) (nums-add at reach))) solids)))
+		(def this :stands (defq stands (map (const solid-stand) solids)) :solids (stands-floats stands))
 		this)
 
 	(defmethod :under (place most)
@@ -271,8 +274,8 @@
 				(for (inc a) many
 					(and (free? a (!)) (> (+ (elem-get lights a) (elem-get lights (!))) +double_0) (push pairs (doubles (n2d a) (n2d (!)))))))
 			(def this :counts (list (length flat) (length pairs))
-				:near (cat (apply (const cat) (map! (# (char 0 +int_size)) '() 0 4)) (str-alloc (* +int_size (- (+ +jointed_near_size (* many +jointed_beside_size)) 4))))
-				:meets (str-alloc (* +int_size +jointed_meets_size))
+				:near (cat (apply (const cat) (map! (# (char 0 +int_size)) '() 0 +near_row_keys)) (str-alloc (* +int_size (- (+ +near_row_size (* many +beside_row_size)) +near_row_keys))))
+				:meets (str-alloc (* +int_size +meets_row_size))
 				:design (setq design (floats-of (cat (map (lambda (light inert own from)
 						(cat (doubles light) inert (doubles (n2d from) (n2d (length own))
 							(reduce (lambda (far (at half &ignore)) (max far (+ (vec-length at) (vec-length half)))) own +double_0)))) lights inerts shapes firsts)
@@ -282,6 +285,15 @@
 					flat pairs)))))
 		design)
 
+	(defmethod :state ()
+		; (. jointed :state) -> (state middles)
+		;how its parts are, as the kernel has it, floats: places are from the
+		;first part's, as near as a single is, so they are small and exact
+		(raise :places :turns :vels :spins :presses)
+		(defq middles (floats-of (list (first places))) middle (nums-convert middles (doubles)) none (const (doubles +double_0 +double_0 +double_0)))
+		(list (floats-of (map (lambda (place turn vel spin press) (cat (nums-sub place middle) none turn vel spin turn (doubles press))) places turns vels spins
+				presses)) middles))
+
 	(defmethod :step (dt)
 		; (. jointed :step dt) -> jointed
 		;all of it on by dt, seconds
@@ -289,30 +301,27 @@
 		(defq many (length places) design (. this :design))
 		(when (> many 0)
 			(bind '(program native) (jointed-kernel))
-			;places are from the first part's, as near as a single is, so they are
-			;small and exact
-			(defq steps (max 1 (min +small_most (n2i (+ (* dt +small_steps) (const (n2d 0.99)))))) middles (floats-of (list (first places))) middle (nums-convert middles (doubles))
-				none (const (doubles +double_0 +double_0 +double_0))
-				state (floats-of (map (lambda (place turn vel spin) (cat (nums-sub place middle) none turn vel spin turn (const (doubles +double_0)))) places turns vels spins)))
+			(defq steps (max 1 (min +small_most (n2i (+ (* dt +small_steps) (const (n2d 0.99)))))))
+			(bind '(state middles) (. this :state))
 			(shader-vp-run program native (shader-vp-frame program native
 					(list (list 'parts many) (list 'joints (length joints)) (list 'shapes (first (get :counts this))) (list 'pairs (second (get :counts this))) (list 'steps steps)
 						(list 'h (/ dt (n2d steps))) (list 'pull pull)))
 				0 1 (list state middles (get :near this) (get :meets this) design (floats-of (map (const joint-aim) joints)) solids
-					(cat (char 0 +int_size) (char (/ (length solids) +jointed_ground_size) +int_size))))
+					(cat (char 0 +int_size) (char (/ (length solids) +solid_row_size) +int_size))))
 			(defq now (nums-convert state (doubles)) middle (nums-convert middles (doubles)))
 			;one that is never moved is where it was put, to the bit
 			(each (lambda (light)
-				(elem-set presses (!) (elem-get now (+ (* (!) +jointed_state_size) +jointed_state_press)))
+				(elem-set presses (!) (elem-get now (+ (* (!) +state_row_size) +state_row_press)))
 				(when (> light +double_0)
-					(defq i (!) at (* i +jointed_state_size) some-of (# (slice now (+ at %0) (+ at %1))))
-					(elem-set places i (nums-add middle (nums-add (some-of 0 +jointed_state_on) (some-of +jointed_state_on +jointed_state_turn))))
-					(elem-set turns i (some-of +jointed_state_turn +jointed_state_vel))
-					(elem-set vels i (some-of +jointed_state_vel +jointed_state_spin))
-					(elem-set spins i (some-of +jointed_state_spin +jointed_state_was)))) lights))
+					(defq i (!) at (* i +state_row_size) some-of (# (slice now (+ at %0) (+ at %1))))
+					(elem-set places i (nums-add middle (nums-add (some-of +state_row_at +state_row_on) (some-of +state_row_on +state_row_turn))))
+					(elem-set turns i (some-of +state_row_turn +state_row_vel))
+					(elem-set vels i (some-of +state_row_vel +state_row_spin))
+					(elem-set spins i (some-of +state_row_spin +state_row_was)))) lights))
 		this)
 )
 
 ;module
-(export-symbols '())
+(export-symbols '(solid-stand stands-floats))
 (export-classes '(Jointed))
 (env-pop)

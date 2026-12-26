@@ -407,6 +407,12 @@ among, the first of them and how many: a course of its own, or all of them. For 
 | the kernel on one core, 256 in a run | 180 |
 | the kernel on the GPU, 4,096 in a run | 0.5 |
 
+`lib/physics/jointed_gpu.inc` is that run on the GPU: `(crowd-make world many solids
+dt steps)`, `(crowd-step crowd)` and `(crowd-free crowd)`, its buffers `+crowd_buf`,
+for an app's own kernels to read and write. What is where in a row of them is in
+`lib/physics/jointed_rows.inc`, for Lisp and for kernels, `+state_row` a part,
+`+joint_row`, `+aim_row` and the rest.
+
 Which to use is by how many there are, as an app wants the places back each
 frame, and to wait for the GPU is over a millisecond however few it did:
 

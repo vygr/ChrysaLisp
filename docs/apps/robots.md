@@ -63,11 +63,17 @@ the grades 1 to 4 on. Between them come corners, and climbs, a slope or steps.
 and knee, 19 kilograms, held together by `lib/physics/jointed.inc`. What it
 stands on is the same boxes the course is drawn of, `(course-solids)`.
 
-`runner.inc` takes it along the course. It sees nothing. It is told where the
-middle of the course is, turns that way, and puts its feet where a rhythm says,
-two across from each other at a time. That does for the flats and the corners.
-At steps, gaps and pits it falls or gets no further, and that is what it is to
-learn. One that has fallen is put back at the start of its square, and one that
+`mind.inc` is what goes on in it, thirty times a second. It senses where it is on
+its course, how it leans and goes, its legs, how hard its feet are pressed and how
+high the ground is about it, `robot_sense.shader`. A network makes an act of that,
+eleven numbers. Its motors trot, two legs across from each other at a time, and
+the act is added to the trot: how far on and how high each foot is, how long and
+how quick a stride, and how hard it turns, `robot_drive.shader`. The network is
+`droid.tre`, when there is one; with none the act is nothing, and a trot does for
+the flats and the corners. At steps, gaps and pits it falls or gets no further,
+and that is what it is to learn.
+
+`runner.inc` takes it along the course. One that has fallen is put back at the start of its square, and one that
 falls twice there, or gets no further for seven seconds, is helped to the next.
 The line of status counts both.
 
@@ -82,7 +88,7 @@ Armour's mechs are, those of its parts held where the physics has them, and each
 bone an instance of its mesh, so any number of robots are seven draws. Each foot
 is a cup on the ball of an ankle, a part of its own that bears him: a real ball
 joint, that leans as far as the ball lets it, and a soft motor. The leg works out
-the hip, the knee and the ankle at once, `(plain-foot)`, the ankle to keep the
+the hip, the knee and the ankle at once, `robot_drive.shader`, the ankle to keep the
 sole as level as his body, and as it is soft it lies as the ground does. On a flat
 floor he goes as fast as his stride and his rhythm say. What he meets the world
 by is `+body_shapes` and those after it of `plain.inc`, 19 boxes that lie along his
@@ -92,6 +98,24 @@ the soles of rubber that grips and the rest of steel that slides. His own legs
 meet each other, and his body, by them. `droid_lit.shader` is
 its paint, rust, dents, dust, steel with the sky in it, and the eye, that is lit
 from inside, day and night.
+
+## The School
+
+`school.inc`. Some two thousand robots at once learn on the GPU, by
+`lib/nn/rl_gpu.inc`, each on a course of its own among many, their bodies
+stepped by `lib/physics/jointed_gpu.inc`. The two shaders of the mind are the same
+ones: in a game they are native code for the one robot, in the school they are the
+GPU's for all, so what is learnt there is what is done here.
+
+It earns a metre for a metre, a treat for each piece it clears, and loses by a
+fall. Its courses have every kind of piece in them, in eight levels from next to
+nothing, a gap of no width, to as hard as they come, and it starts on any piece of
+them, so none is met less than another. Now and then it is shoved. `(school-exam)`
+has them each try one piece, no chance in it, and says of each kind how many
+cleared it, fell or were stuck.
+
+`rows.inc` has the names that the shaders and the Lisp share: where each thing it
+senses, does and keeps is in its row. No number of a row is written in either.
 
 ## The Night
 

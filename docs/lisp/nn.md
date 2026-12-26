@@ -196,9 +196,11 @@ kernels do it and write what it earned.
   `+rl_buf_obs`, `+rl_buf_told` or `+rl_buf_earned`, and `(rl-gpu-seen rlg
   step)`, `(rl-gpu-done rlg step)` and `(rl-gpu-paid rlg step)` which number
   of each the first actor's of a step starts at. A row of `:told` is
-  `(rl-gpu-row rlg)` numbers, the act first. Of `:earned` it is two: what was
-  earned, and 0 if it goes on, 1 if it ended there for good, 2 if it was cut
-  short.
+  `(rl-gpu-row rlg)` numbers, the act first and then a `+rl_more`. Of `:earned`
+  it is an `+rl_earned`: what was paid, and how it ended, an `+rl_end`,
+  `+rl_end_on` if it goes on, `+rl_end_good` if it ended there for good,
+  `+rl_end_short` if it was cut short. Those names are in `lib/nn/rl_rows.inc`,
+  for the app's Lisp and its kernels alike.
 
 * `(rl-gpu-act rlg step seed [best]) -> (ticket ...)`: what each does,
   drawn by its chances, of a seed no other step has, or its likeliest.

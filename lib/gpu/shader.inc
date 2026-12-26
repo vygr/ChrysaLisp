@@ -103,7 +103,7 @@
 	*sh_others* '(not float int pow atan2 clamp mix dot cross length normalize reflect texture elem-get jitter)
 	;of ints, and >> keeps the sign, as a GPU's does
 	*sh_bits* '(logand logior logxor << >>)
-	*sh_words* '(enums bits definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defun
+	*sh_words* '(defq enums bits definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defun
 		defq setq if when cond progn for break return elem-set))
 
 (enums +program 0
@@ -252,6 +252,12 @@
 		((or (sh-find name) (sh-func name)) (sh-err "name is already in use" form)))
 	name)
 
+(defun sh-shares ()
+	; (sh-shares) -> ((name ...) (num ...))
+	;the names shared with Lisp so far, and what each is there
+	(defq had (filter (# (eql (third %0) :enum)) syms))
+	(list (map (const first) had) (map (# (if (str? (defq val (last %0))) (str-to-num val) val)) had)))
+
 (defun sh-enums (form)
 	; (sh-enums form)
 	;the names of an (enums) or a (bits), as Lisp has them, each its number
@@ -262,8 +268,8 @@
 	(bind '(op name &optional base &ignore) form)
 	(unless (and (sym? name) (starts-with "+" name) base) (sh-err "a set has a name that begins with +, and a base" form))
 	;those before it are there for its base and its counts
-	(defq had (filter (# (eql (third %0) :enum)) syms) goes_on (eql base (sym (cat name "_size"))))
-	(bind (map (const first) had) (map (const last) had))
+	(defq goes_on (eql base (sym (cat name "_size"))))
+	(bind (first (defq had (sh-shares))) (second had))
 	(bind '(& (& names) (& vals)) (macroexpand (cat (list op (sym (cat ":sh" name))) (slice form 2 -1))))
 	(each (lambda (field val)
 			(defq field (sym (slice field 3 -1)) was (sh-find field))
@@ -387,6 +393,20 @@
 		(:t (defq whole (n2i (abs form)) n (+ (* whole 10000) (n2i (+ (* (- (abs form) (n2q whole)) 10000.0) 0.5))))
 			(cat (if (< form 0) "-" "") (str (/ n 10000)) "."
 				(pad (str (% n 10000)) 4 "0000")))))
+
+(defun sh-shared (form)
+	; (sh-shared form)
+	;the names of a (defq) outside any function, as Lisp has them, for a file
+	;that is imported by both: each a number, whole an int and with a point a
+	;float, that may be worked out of the names before it
+	(unless (and (> (length form) 1) (odd? (length form))) (sh-err "wrong number of args, a name then its value, in pairs" form))
+	(each (lambda ((field expr))
+			(unless (and (sym? field) (starts-with "+" field)) (sh-err "a number shared with Lisp has a name that begins with +" form))
+			(if (sh-find field) (sh-err "name is already in use" form))
+			(bind (first (defq had (sh-shares))) (second had))
+			(unless (or (num?? (defq val (eval expr))) (fixed?? val)) (sh-err "a number shared with Lisp is whole, or has a point" form))
+			(push syms (if (fixed? val) (list field :float :enum (sh-decimal val)) (list field :int :enum val))))
+		(partition (slice form 1 -1) 2)))
 
 (defun sh-expr (form)
 	;an expression, checked and typed. One can have others in it to any
@@ -852,6 +872,7 @@
 				;an import is read in its place before this, (shader-text)
 				((eql op 'import))
 				((find op '(enums bits)) (unless head_only (sh-enums form)))
+				((eql op 'defq) (unless head_only (sh-shared form)))
 				((eql op 'definput)
 					;the type, then the names of that type, or one name and its
 					;default, and the least and most it may be
@@ -1081,8 +1102,8 @@
 						(when lib
 							;a texture too, so a library of functions that read one, the
 							;sun's map, lib/gpu/shaders/sun.shader, has it with them
-							(unless (and (list? form) (find (first form) '(enums bits defconst defglobal deftexture defun)))
-								(sh-err "an imported file has only functions, consts, enums, bits, globals and textures" form))
+							(unless (and (list? form) (find (first form) '(defq enums bits defconst defglobal deftexture defun)))
+								(sh-err "an imported file has only functions, consts, enums, bits, shared numbers, globals and textures" form))
 							(if (eql (second form) 'main) (sh-err "an imported file has no main" form)))))))))
 
 (defun shader-text (file)

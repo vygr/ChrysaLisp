@@ -9,8 +9,8 @@
 ; step the app has its kernel write what each sees, a row an actor, at
 ; (rl-gpu-seen) of the :obs buffer; (rl-gpu-act) has the network say what
 ; each does, put in :told, a row an actor, the act first; the app's kernels
-; do that, and write what it earned and if it ended, two numbers an actor,
-; at (rl-gpu-paid) of :earned. After the last step they write once more what
+; do that, and write what it earned and if it ended, an +rl_earned an actor,
+; at (rl-gpu-paid) of :earned. The rows are ./rl_rows.inc's. After the last step they write once more what
 ; each sees, and (rl-gpu-learn) learns from the whole run. Nothing comes
 ; back to the CPU but a few numbers to go by, so all of it is as quick as
 ; the GPU is.
@@ -19,6 +19,7 @@
 (import "././gpu/kernel.inc")
 (import "./gpu.inc")
 (import "./rl.inc")
+(import "./rl_rows.inc")
 
 ;a learner: its model; how many actors, steps a run and acts a batch; how
 ;many numbers an act is; its programs and kernels, a +rl_kernel each; its
@@ -41,9 +42,8 @@
 ;module
 (env-push)
 
-;an act's row is itself, the log of its chance, its value, its gain and what
-;it earned from there on; and the most of each a kernel sums
-(defq +rl_row_more 4 +rl_acts_most 64 +rl_run_most 4096 +rl_batch_most 65536 +rl_ins_most 8192 +rl_many_most 131072
+;the most of each a kernel sums, but those of ./rl_rows.inc
+(defq +rl_batch_most 65536 +rl_ins_most 8192 +rl_many_most 131072
 	;primes, one of which has no factor of how many acts a run is
 	+rl_primes ''(7919 8461 9973 10007 11003 12289 13007 14401)
 	+rl_gpu_files ''("lib/nn/shaders/rl_act.shader" "lib/nn/shaders/rl_gain.shader" "lib/nn/shaders/rl_pick.shader"
@@ -100,10 +100,10 @@
 	(if (or (> batch (* actors run)) (> batch +rl_batch_most) (> run +rl_run_most) (> (* actors run) +rl_many_most) (> acts +rl_acts_most) (> (nn-ins model) +rl_ins_most))
 		(throw "More than the kernels do, or a batch bigger than a run !" (list actors run batch acts)))
 	(when (> (gpu-format) 0)
-		(defq programs (map (const shader-load) +rl_gpu_files) kernels (map (const shader-gpu-kernel) programs) many (* actors run) row (+ acts +rl_row_more))
+		(defq programs (map (const shader-load) +rl_gpu_files) kernels (map (const shader-gpu-kernel) programs) many (* actors run) row (+ acts +rl_more_size))
 		(when (every (const identity) kernels)
 			(defq rlg (list model actors run batch acts programs kernels
-				(map (const floats-buffer) (list (* (+ many actors) (nn-ins model)) (* (+ many actors) row) (* many 2) (* many 3)
+				(map (const floats-buffer) (list (* (+ many actors) (nn-ins model)) (* (+ many actors) row) (* many +rl_earned_size) (* many +rl_sums_size)
 					(* batch (nn-ins model)) (* batch row) (* batch acts) (* batch 2)))
 				;a layer's outputs are of all the actors, or of a batch
 				(map (lambda ((& ins outs &ignore))
@@ -135,7 +135,7 @@
 
 (defun rl-gpu-row (rlg)
 	; (rl-gpu-row rlg) -> count
-	(+ (elem-get rlg +rlg_acts) +rl_row_more))
+	(+ (elem-get rlg +rlg_acts) +rl_more_size))
 
 (defun rl-gpu-done (rlg step)
 	; (rl-gpu-done rlg step) -> index
@@ -145,10 +145,9 @@
 
 (defun rl-gpu-paid (rlg step)
 	; (rl-gpu-paid rlg step) -> index
-	;which number of :earned what the first actor earned at a step is, two an
-	;actor from there: that, and 0 if it goes on, 1 if it ended there for
-	;good, 2 if it was cut short, and then what is seen next is a new start
-	(* step (elem-get rlg +rlg_actors) 2))
+	;which number of :earned what the first actor earned at a step is, an
+	;+rl_earned an actor from there
+	(* step (elem-get rlg +rlg_actors) +rl_earned_size))
 
 (defun rl-gpu-act (rlg step seed &optional best)
 	; (rl-gpu-act rlg step seed [best]) -> (ticket ...)
@@ -183,7 +182,7 @@
 	(rl-gpu-wait (rl-gpu-act rlg run seed :t))
 	(go rlg +rl_kernel_gain (list (list 'acts acts) (list 'run run) (list 'actors actors) (list 'keep gamma) (list 'lambda lambda_)) actors (list earned told sums))
 	;how the gains are spread, all of the run's
-	(defq all (back sums (* many 3)) gains (of all 0 many) share (recip (n2d many)) mean (* (nums-sum gains) share)
+	(defq all (back sums (* many +rl_sums_size)) gains (of all +rl_sums_gain many) share (recip (n2d many)) mean (* (nums-sum gains) share)
 		scale (recip (sqrt (+ (- (* (nums-dot gains gains) share) (* mean mean)) +rl_least)))
 		batches (/ many batch) each_share (recip (n2d batch)) said :nil)
 	(times passes
@@ -218,7 +217,7 @@
 		(setq tickets (list)))
 	(elem-set rlg +rlg_count (+ (elem-get rlg +rlg_count) many))
 	(list (* (nums-sum (of said 0 batch)) each_share) (* (nums-sum (of said 1 batch)) each_share)
-		(* (nums-sum (of all 2 many)) share) (* (nums-sum (of all 1 many)) share)))
+		(* (nums-sum (of all +rl_sums_paid many)) share) (* (nums-sum (of all +rl_sums_worth many)) share)))
 
 (defun rl-gpu-free (rlg)
 	; (rl-gpu-free rlg) -> :nil
