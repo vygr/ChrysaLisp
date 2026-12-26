@@ -91,7 +91,9 @@
 	; (Rig bones) -> rig
 	;a machine of those bones, each as its parent is turned, none off
 	(def this :bones bones :turns (map (lambda (&ignore) (quat-unity)) (first bones))
-		:at (list) :turned (list) :gone (map (lambda (&ignore) :nil) (first bones)))
+		:at (list) :turned (list) :gone (map (lambda (&ignore) :nil) (first bones))
+		;none held, (:pose)
+		:free (map (lambda (&ignore) :nil) (first bones)))
 
 	(defmethod :bone (name)
 		; (. rig :bone name) -> :nil | num
@@ -103,21 +105,27 @@
 		(elem-set (get :turns this) (. this :bone name) turn)
 		this)
 
-	(defmethod :pose (at turn)
-		; (. rig :pose at turn) -> rig
+	(defmethod :pose (at turn &optional held)
+		; (. rig :pose at turn [held]) -> rig
 		;every bone's place and turn in the world, the root's joint at at and
-		;turned so; each bone's after its parent's, as they are in order
+		;turned so; each bone's after its parent's, as they are in order. held
+		;is one for each bone, (place turn) of one that something else has
+		;where it is, a body of a physics world, or :nil: what is joined on
+		;by a held one goes with it
 		(bind '(& parents joints) (get :bones this))
 		(defq places (list) turned (list))
-		(each (lambda (parent joint own)
+		(each (lambda (parent joint own by)
 				(cond
+					(by
+						(push places (first by))
+						(push turned (second by)))
 					(parent
 						(defq q (elem-get turned parent))
 						(push places (nums-add (elem-get places parent) (quat-vec3-rot q joint)))
 						(push turned (quat-mul q own)))
 					(:t (push places (nums-add at (quat-vec3-rot turn joint)))
 						(push turned (quat-mul turn own)))))
-			parents joints (get :turns this))
+			parents joints (get :turns this) (ifn held (get :free this)))
 		(def this :at places :turned turned)
 		this)
 

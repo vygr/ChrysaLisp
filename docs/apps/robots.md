@@ -77,7 +77,10 @@ over a jaw. Each mesh is about the middle of a part, so it can be made finer and
 nothing changes of how it walks. Three things move of themselves, worked out as
 it is drawn from how its parts are: a piston behind each knee, its rod as long as
 is left, and its head, that looks where it is steered to, nods as it goes, and
-hangs as it lies or is limp. `droid_lit.shader` is its paint, rust, dents, dust,
+hangs as it lies or is limp. It is bones, a `Rig` of `lib/rig/bones.inc` as
+Armour's mechs are, those of its parts held where the physics has them, and each
+bone an instance of its mesh, so any number of robots are six draws.
+`droid_lit.shader` is its paint, rust, dents, dust,
 steel with the sky in it, and the eye, that is lit from inside, day and night.
 
 ## The View

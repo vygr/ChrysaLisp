@@ -3897,6 +3897,16 @@ no step turns more than kink, a cos, from the one before: past it the
 line doubles back on itself, which a smoothed sharpness misses
 ```
 
+### curve-through
+
+```code
+(curve-through (key ...) sub) -> (doubles ...)
+
+the keys, lists of as many numbers, and sub steps from each to the next,
+on the Catmull-Rom curve through them all, not closed, its keys evenly
+apart: the cross sections of a hull, a camera's path
+```
+
 ### curve-turn
 
 ```code
@@ -6756,6 +6766,12 @@ film, and says how many frames there were
 floats one after another from at of base, to doubles
 ```
 
+### floats-of
+
+```code
+(floats-of (doubles ...)) -> floats
+```
+
 ### floats?
 
 ```code
@@ -9239,6 +9255,30 @@ and so does a read that gives nothing, the task told to go
 (join seqs seq [mode]) -> seq
 ```
 
+### joint-aim
+
+```code
+(joint-aim joint) -> doubles
+
+what the kernel is told of a joint's motor, no strength for none
+```
+
+### joint-angle
+
+```code
+(joint-angle joint) -> angle
+
+how far its second part is turned from its first
+```
+
+### jointed-kernel
+
+```code
+(jointed-kernel) -> (program native)
+
+made for this CPU the first time it is met, and kept
+```
+
 ### jpg-code
 
 ```code
@@ -10909,7 +10949,7 @@ start, the reel :partial.
 
 Every Cluster read is the whole of a big film, and so a film whose
 Cues say where its keys are, and whose frames are each of one length,
-its Duration said, is read as it is played: the first Cluster now, the
+those of its sound too, its Duration said, is read as it is played: the first Cluster now, the
 reel :lazy, and a frame's Cluster found by its time when it is wanted,
 (mkv-locate). Of any other every Cluster is read now
 ```
@@ -13637,6 +13677,14 @@ an Md that was given no :link_event, nothing would follow one, and it
 is shown as it is written, with where it goes to be read
 ```
 
+### part-ease
+
+```code
+(part-ease i v) -> vec3
+
+how much a part is turned by a twist v, its inertia turned as it is
+```
+
 ### particle-disc-mesh
 
 ```code
@@ -14425,7 +14473,7 @@ first four an app's own, for where it is seen from
 ### planet-map
 
 ```code
-(planet-map key layer ((name val) ...) [say]) -> canvas
+(planet-map key layer ((name val) ...) (w h) [say]) -> canvas
 
 a planet's map of its key and its inputs, its colours, layer 0, what it
 is, layer 1, or its clouds, layer 2, made the once and kept, (say)
@@ -14437,10 +14485,11 @@ that draw a strip each can read them
 ### planet-maps
 
 ```code
-(planet-maps name planet [say]) -> maps
+(planet-maps name planet [say (w h)]) -> maps
 
 the maps of a name's planet, +planet_maps, kept, and by who asks for it
-first, (say) called before each that is to be made
+first, (say) called before each that is to be made; so big, twice as
+wide as high, for one seen small or many of them, +planet_map_size if not said
 ```
 
 ### planet-named
@@ -18461,6 +18510,8 @@ enough, and a child is never started again for ever
 
 ```code
 (solid-box s) -> (lo hi)
+
+as it is now: what is put in after grows the solid's own
 ```
 
 ### solid-face
@@ -18473,24 +18524,39 @@ n1 at c and d, each its attrs: two triangles, a b c and a c d, turned
 to go round counter clockwise seen from out, n0 if none is given
 ```
 
+### solid-hull
+
+```code
+(solid-hull s put ((along low_wide high_wide low high cut [side]) ...) attrs [edge])
+
+a hull, (solid-loft) of rings of eight, each how far along it is, how
+wide either way at its low side and at its high, from low to high, its
+corners cut off by so much, and how far to a side. Which way it lies is
+(put x h along)'s, that gives the place of a corner. Its bevels are drawn
+with edge, if given
+```
+
 ### solid-loft
 
 ```code
-(solid-loft s rings attrs)
+(solid-loft s rings attrs [edge])
 
 a solid skinned over rings, each a list of as many places in turn round
 it, all one way, the first and last filled: a hull, a limb, a cowl, flat
 faced, every vertex drawn with attrs, a doubles. Which way is out is
 by the way the rings go round, the once for all of it, so no face
-however it is twisted is turned in
+however it is twisted is turned in. With edge, of rings of an even number
+of places, every other face round it from the second, and all those of
+its first length and its last, are drawn with that: its bevels
 ```
 
 ### solid-make
 
 ```code
-(solid-make) -> solid
+(solid-make [bare]) -> solid
 
-a solid with nothing in it: its vertices, and its box's least and most
+a solid with nothing in it: its vertices, its box's least and most, and
+what comes after the place of a vertex, a 1, or nothing if it is bare
 ```
 
 ### solid-outward?
@@ -18501,6 +18567,18 @@ a solid with nothing in it: its vertices, and its box's least and most
 do places a b c d go round counter clockwise seen from where out
 points, by the cross of their diagonals, so a face with a corner of
 its own twice, a triangle, is known as well
+```
+
+### solid-oval
+
+```code
+(solid-oval many put along wide low high top bottom [side]) -> (place ...)
+
+a ring for (solid-skin) or (solid-loft), so many places round a cross
+section from its top, so far along, so wide either way, from low to
+high, and so far to a side. Its upper half is as square as the power top
+and its lower as bottom, 2 an ellipse, more squarer. (put x h along)
+gives the place of a corner, as of (solid-hull), in the caller's scope
 ```
 
 ### solid-prism
@@ -18521,6 +18599,35 @@ attrs, a doubles
 
 a vertex: its place p, its normal n and attrs, a doubles, and the box
 grown to hold it
+```
+
+### solid-skin
+
+```code
+(solid-skin s rings attrs_of front back)
+
+(solid-loft)'s, but smooth, for what is all curves: at each place the
+normal is of the rings either side of it and its neighbours round it.
+Each face of four is drawn with (attrs_of normal place), the middle of
+the normals of two of its corners and the first of its places, and its
+ends, flat, with front and back. attrs_of runs in the caller's scope,
+never this one's, so no name here hides one of its own, (callback)
+```
+
+### solid-turned
+
+```code
+(solid-turned s sides axis at profile attrs [soft])
+
+a solid turned on a lathe, a drum, a bearing, a tank, a dome: round an
+axis, 0 x, 1 y or 2 z, through a place, of so many sides, smooth round
+it. The profile is a list of (radius along [attrs]), along going up or
+the same, radius 0 at the first and the last for it to be closed, each with
+what is drawn of the faces from it to the next, attrs if not said; its
+rings are sharp edges, or smooth too with soft, the way out at one that
+of the straight from the ring before it to the ring after. Going down
+instead it is seen from inside, a bore, and with along the same out
+to the axis or from it, a disc
 ```
 
 ### solid-verts
@@ -24143,6 +24250,17 @@ every point is a corner and the triangles meet each edge of it whole
 is point p of a section in the triangle a b c of it, or on its edge
 ```
 
+### sweep-ring
+
+```code
+(sweep-ring spine k t section) -> (left up (place ...))
+
+the path's way across and its up at the sample nearest, and where each
+point of the section is t of the way from sample k to the next, the
+first again after the last: worked out the once for all the faces that
+meet there
+```
+
 ### sweep-section
 
 ```code
@@ -24943,6 +25061,33 @@ every tenth longer still
 (toolbar-states toolbar states)
 
 each button of a toolbar lit, or not, by its state in a list
+```
+
+### touch-apart
+
+```code
+(touch-apart) -> double
+
+how far apart the first two fingers are
+```
+
+### touch-event
+
+```code
+(touch-event msg pinched) -> msg
+
+a message of the window's as the app's loop is to read it: a finger's, or
+a pen's, as the mouse's, and any other as it is. The mouse is let go of
+as a second finger lands, and then (pinched ratio) is called as the two
+move, over 1 the further apart they go, till all are lifted
+```
+
+### touch-mouse
+
+```code
+(touch-mouse msg buttons) -> msg
+
+a pointer's message as the mouse's
 ```
 
 ### touch-one

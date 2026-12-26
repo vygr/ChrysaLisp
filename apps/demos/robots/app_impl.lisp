@@ -83,6 +83,7 @@
 	+rate_least 28 +rate_most 50
 	+box_files `'(,(cat *app_root* "robot_vertex.shader") ,(cat *app_root* "robot_lit.shader"))
 	+droid_files `'(,(cat *app_root* "droid_vertex.shader") ,(cat *app_root* "droid_lit.shader"))
+	+droid_cast_files `'(,(cat *app_root* "droid_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	+cast_files `'(,(cat *app_root* "robot_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	+sky_files ''("lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
 	+config_version 102 +config_file (cat (get :home *env*) "robots.tre"))
@@ -273,18 +274,20 @@
 			(list 'eye_off eye_off) (list 'pixel (/ (* +double_2 +spread_y eye_off) (n2d (second size)))))
 		maps (list (if gpu "p sun" sun_blank))
 		;what there is, a mesh and where it is
-		parts (map (lambda ((shape model)) (list (+ +mesh_body shape) model)) (. runner :draws))
+		;of a robot, a mesh and all there are of it
+		parts (map (lambda ((shape them)) (list (+ +mesh_body shape) them)) (droid-instances (list (. runner :pose))))
 		things (map (lambda (piece) (list (+ course_mesh (!)) (piece-model piece))) course)
 		drawn (lambda (them files) (map (lambda ((mesh model)) (list mesh (cat (list (list 'model model)) view_in) lit_in maps files)) them)))
 	(sub-frames-frame render
-		(cat (drawn parts +droid_files) (drawn things +box_files) (drawn (list (list +mesh_ground (const (mat4x4-unity)))) +box_files)
+		(cat (map (# (list %0 view_in lit_in maps +droid_files)) parts) (drawn things +box_files) (drawn (list (list +mesh_ground (const (mat4x4-unity)))) +box_files)
 			(list (list +mesh_sky '()
 				(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y))
 					(list 'sun sun_at) (list 'haze haze) (list 'above above) (list 'moon moon_way) (list 'night night)
 					(list 'time clock) (list 'starry +double_1))
 				'() +sky_files)))
 		(list (list "sun" +sun_texels +sun_texels :t
-			(map (lambda ((mesh model)) (list mesh (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +cast_files)) (cat parts things))))
+			(cat (map (# (list %0 (list (list 'sun_lens sun_lens)) '() '() +droid_cast_files)) parts)
+				(map (lambda ((mesh model)) (list mesh (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +cast_files)) things))))
 		sub_frames frames +mesh_sky)
 	(++ frames))
 

@@ -5,16 +5,20 @@
 ;
 ; It is looks alone. What it meets the world by are the boxes of its parts,
 ; lib/physics/jointed.inc's, and each mesh is about the middle of one, so it may
-; be made finer and nothing has to learn to walk again. What moves of itself,
-; the pistons and the head, is worked out from how the parts are as it is drawn.
+; be made finer and nothing has to learn to walk again.
+;
+; It is bones, a Rig of lib/rig/bones.inc, as a mech of Armour is: those of its
+; parts held where the physics has them, (droid-pose), and what moves of itself,
+; its head and its pistons, joined on to those. Each bone is an instance of its
+; mesh, (droid-instances), so all the robots there are, are a draw a mesh.
 ;
 ; A mesh is of lib/mesh/solid.inc, a corner of it as long as one of the course,
 ; so both have the one shader for the light's map: where it is, its way out,
 ; what it is made of, how worn it is there, and a number of its own part.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/matrix.inc")
 (import "lib/math/quaternion.inc")
+(import "lib/rig/bones.inc")
 (import "lib/mesh/solid.inc")
 (import "lib/mesh/member.inc")
 (import "./plain.inc")
@@ -23,6 +27,13 @@
 ;piston
 (enums +droid 0
 	(enum body head upper lower barrel rod))
+
+;its bones by their names, numbers: the body, the head, and those of each leg
+;in turn, as many as +leg_size
+(enums +bone 0
+	(enum body head leg))
+(enums +leg 0
+	(enum upper lower barrel rod))
 
 ;module
 (env-push)
@@ -36,7 +47,7 @@
 	+wear_flat 0.0 +wear_edge 0.4
 	;a leg's sides of its knee a piston is fixed to, each from the middle of
 	;its part, and how long the barrel is
-	+piston_top (doubles +double_0 (n2d 0.06) (n2d -0.085)) +piston_foot (doubles +double_0 (n2d 0.06) (n2d -0.055)) +piston_long (n2d 0.12)
+	+piston_top (doubles +double_0 (n2d 0.06) (n2d -0.085)) +piston_foot (doubles +double_0 (n2d 0.06) (n2d -0.055)) +piston_long (n2d 0.12) +piston_least (n2d 0.0001)
 	;where the head turns on the body
 	+neck_at (doubles +double_0 (n2d 0.085) (n2d 0.52))
 	;the bars of a figure, across and up from its middle, half how wide and
@@ -159,7 +170,7 @@
 	(drum 2 +hide_steel 0 0 0 '(0.0 -0.012) '(0.014 -0.012) '(0.02 0.0) '(0.02 0.1 2 0.55) '(0.024 0.1) '(0.024 0.12 3) '(0.012 0.12) '(0.0 0.118)))
 
 (defun droid-rod ()
-	;one long, for it to be made as long as it is seen
+	;from its pin up into the barrel, one long, its instance says how long
 	(drum 2 +hide_chrome 0 0 0 '(0.0 0.0) '(0.011 0.0) '(0.011 1.0) '(0.0 1.0)))
 
 (defun droid-meshes ()
@@ -172,26 +183,55 @@
 			(nums-convert (solid-verts solid) (floats)))
 		(list (const droid-body) (const droid-head) (const droid-upper) (const droid-lower) (const droid-barrel) (const droid-rod))))
 
-(defun droid-draws (world robot look nod)
-	; (droid-draws world robot look nod) -> ((shape model) ...)
-	;what of (droid-meshes) is where: its head turned by look, more for left,
-	;and down by nod
-	(defq model (lambda (part) (bind '(x y z) (. world :place part)) (mat4x4-mul (mat4x4-translate x y z) (quat-mat4x4 (. world :turn part))))
-		body (model (first robot)) uppers (elem-get robot +plain_uppers) lowers (elem-get robot +plain_lowers)
-		out (list (list +droid_body body)
-			(list +droid_head (mat4x4-mul body (mat4x4-mul (mat4x4-translate (first +neck_at) (second +neck_at) (third +neck_at))
-				(mat4x4-mul (mat4x4-roty look) (mat4x4-rotx nod)))))))
-	(each (lambda (upper lower)
-			(push out (list +droid_upper (model upper)) (list +droid_lower (model lower)))
-			;the piston from the one to the other, its rod as long as is left
-			(defq at (lambda (part off) (nums-add (. world :place part) (quat-vec3-rot (. world :turn part) off)))
-				top (at upper +piston_top) foot (at lower +piston_foot) way (nums-sub foot top) long (vec-length way) way (nums-scale way (recip long))
-				across (vec-norm (vec-cross-3d way (third (quat-axes (. world :turn upper))))) up (vec-cross-3d way across))
-			(push out (list +droid_barrel (mat4x4-axes across up way top))
-				(list +droid_rod (mat4x4-axes across up (nums-scale way (max (const (n2d 0.0001)) (- long +piston_long))) (nums-add-scaled top way (min long +piston_long))))))
-		uppers lowers)
-	out)
+;its skeleton, and which mesh each bone of it is seen as
+(defq droid_none (doubles +double_0 +double_0 +double_0) droid_legs (length +plain_legs)
+	+droid_bones `',(bones-make (cat (list (list +bone_body :nil droid_none) (list +bone_head +bone_body +neck_at))
+		(apply (const cat) (map! (lambda ()
+			(defq leg (+ +bone_leg (* (!) +leg_size)) upper (+ leg +leg_upper) lower (+ leg +leg_lower))
+			(list (list upper +bone_body droid_none) (list lower upper droid_none)
+				(list (+ leg +leg_barrel) upper +piston_top) (list (+ leg +leg_rod) lower +piston_foot))) '() 0 droid_legs))))
+	+droid_shapes `',(cat (list +droid_body +droid_head) (apply (const cat) (map! (lambda () (list +droid_upper +droid_lower +droid_barrel +droid_rod)) '() 0 droid_legs))))
+
+(defun droid-rig ()
+	; (droid-rig) -> rig
+	;the bones of one
+	(Rig +droid_bones))
+
+(defun droid-pose (rig world robot look nod)
+	; (droid-pose rig world robot look nod) -> rig
+	;its bones as the parts of a robot, (plain-make), are in its world, its
+	;head turned by look, more for left, and down by nod, and its pistons
+	;each from the one part of a leg to the other
+	(defq held (# (list (. world :place %0) (. world :turn %0))) body (held (first robot)))
+	(. rig :turn +bone_head (quat-mul (quat-axis-angle +rig_up look) (quat-axis-angle +rig_right nod)))
+	(. rig :pose (first body) (second body) (cat (list body :nil)
+		(apply (const cat) (map (lambda (upper lower) (list (held upper) (held lower) :nil :nil)) (elem-get robot +plain_uppers) (elem-get robot +plain_lowers)))))
+	(times (length +plain_legs)
+		(defq leg (+ +bone_leg (* (!) +leg_size)) barrel (+ leg +leg_barrel) rod (+ leg +leg_rod)
+			way (vec-norm (nums-sub (. rig :place rod) (. rig :place barrel))) side (. rig :way (+ leg +leg_upper))
+			across (vec-norm (vec-cross-3d side way)) up (vec-cross-3d way across))
+		(. rig :put barrel (quat-axes-turn across up way))
+		(. rig :put rod (quat-axes-turn across (nums-scale up +double_-1) (nums-scale way +double_-1))))
+	rig)
+
+(defun droid-instances (rigs)
+	; (droid-instances rigs) -> ((shape floats) ...)
+	;every bone still on of all of them, by its mesh of (droid-meshes):
+	;where it is, how long it is made along its z, and its turn, as
+	;droid_vertex.shader has them
+	(defq all (list))
+	(times +droid_size (push all (doubles)))
+	(each (lambda (rig)
+			(. rig :each (lambda (bone at turn)
+				(defq shape (elem-get +droid_shapes bone) out (elem-get all shape))
+				(push out (first at) (second at) (third at)
+					;a rod is as long as is left over the barrel
+					(if (= shape +droid_rod) (max +piston_least (- (vec-dist at (. rig :place (dec bone))) +piston_long)) +double_1)
+					;x y z w, as a shader has it, lib/gpu/shaders/quat.shader
+					(second turn) (third turn) (last turn) (first turn)))))
+		rigs)
+	(map (# (list (!) (nums-convert %0 (floats)))) all))
 
 ;module
-(export-symbols '(droid-meshes droid-draws))
+(export-symbols '(droid-meshes droid-rig droid-pose droid-instances))
 (env-pop)

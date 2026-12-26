@@ -36,8 +36,12 @@ a limb goes down from its joint, minus y along it.
 	turned, a quaternion. `+rig_right`, `+rig_up` and `+rig_back` are the axes
 	to turn about: nodding up, turning left and leaning left.
 
-*	`(. rig :pose at turn) -> rig`, the first bone at a place and turned so,
-	and all the rest from it. What is asked of it after is as it was posed.
+*	`(. rig :pose at turn [held]) -> rig`, the first bone at a place and turned
+	so, and all the rest from it. What is asked of it after is as it was posed.
+	`held` is for bones that something else has where they are, the bodies of a
+	physics world: one for each bone, its `(place turn)` or `:nil`, and what is
+	joined on by a held one goes with it. Robots' droid is so,
+	`apps/demos/robots/droid.inc`.
 
 *	`(. rig :reach upper lower to way [end]) -> place`, two bones, a thigh and
 	a shin, reaching for a place, their joint bent toward `way`, as far as

@@ -84,5 +84,5 @@
 	(each (# (. world :drive %0 :nil :nil :nil (const (n2d 0.3)))) (cat (elem-get robot +plain_hips) (elem-get robot +plain_knees))))
 
 ;module
-(export-symbols '(plain-make plain-foot plain-walk plain-limp))
+(export-symbols '(+plain_legs plain-make plain-foot plain-walk plain-limp))
 (env-pop)

@@ -51,10 +51,13 @@ joint
 ### :pose
 
 ```code
-(. rig :pose at turn) -> rig
+(. rig :pose at turn [held]) -> rig
 
 every bone's place and turn in the world, the root's joint at at and
-turned so; each bone's after its parent's, as they are in order
+turned so; each bone's after its parent's, as they are in order. held
+is one for each bone, (place turn) of one that something else has
+where it is, a body of a physics world, or :nil: what is joined on
+by a held one goes with it
 ```
 
 ### :put

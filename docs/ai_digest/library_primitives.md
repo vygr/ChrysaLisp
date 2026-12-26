@@ -2008,8 +2008,10 @@ mesh a bone, so nothing is skinned.
 
 	*	`(bones-make ((name parent at) ...)) -> bones`, `(Rig bones) -> rig`
 
-	*	`(. rig :turn name turn)`, `(. rig :pose at turn)`, `(. rig :reach
-		upper lower to way [end]) -> place`, two bones reaching for a place,
+	*	`(. rig :turn name turn)`, `(. rig :pose at turn [held])`, `held` the
+		`(place turn)` of each bone a physics world has where it is, `:nil` for
+		the rest, `(. rig :reach upper lower to way [end]) -> place`, two bones
+		reaching for a place,
 		`(. rig :place name [at]) -> doubles`, `(. rig :way name)`, `(. rig
 		:each (lambda (name at turn) ...))`, `(. rig :off name)`, one shot off
 		and all joined on by it.

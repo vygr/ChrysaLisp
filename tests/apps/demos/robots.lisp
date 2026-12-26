@@ -116,20 +116,37 @@
 (assert-true "limp, it is down on its body, and that is no fall"
 	(and (< (- (second (. rb_run :place)) (second (course-at (get :course rb_run) (get :far rb_run)))) (const (n2d 0.4))) (= (get :falls rb_run) 0)))
 
-;what it is seen as: each mesh of the droid closed, and its pistons joining the
-;two parts of each leg however it is bent
+;what it is seen as: each mesh of the droid closed, its bones those of the
+;physics, and its pistons joining the two parts of each leg however it is bent
 (import "lib/mesh/check.inc")
 (defq rb_droid (droid-meshes))
 (assert-true "each mesh of the droid is closed"
 	(every (lambda (mesh) (every (const =) (mesh-edges (nums-convert mesh (doubles)) +corner_size) '(0 0))) rb_droid))
-(assert-true "it is drawn with every one of them" (= (length (unique (sort (map (const first) (. rb_run :draws)) (const -)))) +droid_size))
-(defq rb_joined +double_0 rb_from (lambda (model z) (slice (mat4x4-vec4-mul model (doubles +double_0 +double_0 z +double_1)) 0 3)))
+(defq rb_drawn (droid-instances (list (. rb_run :pose))) rb_pairs (droid-instances (list (. rb_run :pose) (. rb_run :pose))) rb_eight (# (/ (length (second %0)) 8)))
+(assert-list-eq "a robot is a body, a head and four of all else" '(1 1 4 4 4 4) (map rb_eight rb_drawn))
+(assert-list-eq "two robots are as many draws, of twice as many" '(2 2 8 8 8 8) (map rb_eight rb_pairs))
+(assert-list-eq "in the order of its meshes" '(0 1 2 3 4 5) (map (const first) rb_pairs))
+(defq rb_joined +double_0 rb_held +double_0 rb_long +double_10 rb_most +double_0
+	rb_turned +double_0
+	;the turn of an instance, that is x y z w for the shader, w x y z
+	rb_turn (lambda (inst) (cat (slice inst 7 8) (slice inst 4 7)))
+	;a place z along the mesh of an instance, where it is
+	rb_from (lambda (inst z) (nums-add (slice inst 0 3) (quat-vec3-rot (rb_turn inst) (doubles +double_0 +double_0 (* z (elem-get inst 3)))))))
 (. rb_run :tell +told_walk)
 (times 60
 	(. rb_run :step rb_dt)
-	(defq rb_drawn (. rb_run :draws) rb_lowers (filter (# (= (first %0) +droid_lower)) rb_drawn))
-	(each (lambda (rod lower)
-			(setq rb_joined (max rb_joined (vec-dist (rb_from (second rod) +double_1)
-				(slice (mat4x4-vec4-mul (second lower) (doubles +double_0 (const (n2d 0.06)) (const (n2d -0.055)) +double_1)) 0 3)))))
-		(filter (# (= (first %0) +droid_rod)) rb_drawn) rb_lowers))
-(assert-true "the end of each piston's rod is where it is pinned" (< rb_joined (const (n2d 0.001))))
+	(defq rb_world (get :world rb_run) rb_robot (get :robot rb_run)
+		rb_all (map (# (partition (nums-convert (second %0) (doubles)) 8)) (droid-instances (list (. rb_run :pose)))))
+	(each (lambda (part inst) (setq rb_held (max rb_held (vec-dist (. rb_world :place part) (slice inst 0 3)))
+			rb_turned (max rb_turned (vec-dist (. rb_world :turn part) (rb_turn inst)))))
+		(elem-get rb_robot +plain_lowers) (elem-get rb_all +droid_lower))
+	(each (lambda (barrel rod)
+			;the rod's far end just in the barrel's mouth, 12 cm along it
+			(setq rb_long (min rb_long (elem-get rod 3)) rb_most (max rb_most (elem-get rod 3)))
+			(if (> (elem-get rod 3) (const (n2d 0.001)))
+				(setq rb_joined (max rb_joined (vec-dist (rb_from rod +double_1) (rb_from barrel (const (n2d 0.12))))))))
+		(elem-get rb_all +droid_barrel) (elem-get rb_all +droid_rod)))
+(assert-true "each part is drawn where the physics has it" (< rb_held (const (n2d 0.0001))))
+(assert-true "and turned as it has it" (< rb_turned (const (n2d 0.0001))))
+(assert-true "each piston's rod goes from its pin into its barrel" (< rb_joined (const (n2d 0.001))))
+(assert-true "and slides as it walks" (> (- rb_most rb_long) (const (n2d 0.005))))

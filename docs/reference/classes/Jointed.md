@@ -1,0 +1,106 @@
+# Jointed
+
+```image
+docs/reference/classes/Jointed.cwb
+```
+
+```code
+(Jointed [pull]) -> jointed
+
+nothing yet; pull how fast what is let go falls faster, a vec3, the
+earth's if not said
+```
+
+### :angle
+
+```code
+(. jointed :angle joint) -> angle
+```
+
+### :clear
+
+```code
+(. jointed :clear) -> jointed
+
+all its parts and joints gone, the solids kept
+```
+
+### :design
+
+```code
+(. jointed :design) -> floats
+
+how it is made, as the kernel has it, its parts and then its joints,
+made again only as one is added; and room for the kernel to work in
+```
+
+### :drive
+
+```code
+(. jointed :drive joint aim [most stiff damp]) -> jointed
+
+the motor of a joint to bring it to an angle, turning no harder than
+most; :nil to let go of it, and then damp is the drag of the joint,
+none if not said. The rest is as it was, if not said
+```
+
+### :hinge
+
+```code
+(. jointed :hinge a b at axis [low high]) -> id
+
+two parts held together at a place, turning about axis, a vec3 of
+length 1, both in the world as the parts are now, and that its angle
+0; from low to high if said
+```
+
+### :kick
+
+```code
+(. jointed :kick part push [at]) -> jointed
+
+a part hit, by so many newton seconds, at a place in the world, its
+middle if not said
+```
+
+### :open
+
+```code
+(. jointed :open joint) -> double
+
+how far apart its two places are, metres
+```
+
+### :part
+
+```code
+(. jointed :part place half mass [turn]) -> id
+
+a box, half its sizes, of so many kilograms, 0 one that is never
+moved
+```
+
+### :place
+
+### :solids
+
+```code
+(. jointed :solids solids) -> jointed
+
+what the parts stand on, a list of +solid
+```
+
+### :spin
+
+### :step
+
+```code
+(. jointed :step dt) -> jointed
+
+all of it on by dt, seconds
+```
+
+### :turn
+
+### :vel
+

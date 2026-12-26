@@ -31,7 +31,7 @@
 (defclass Runner (course) :nil
 	; (Runner course) -> runner
 	;one at the start of a course, a list of ./course.inc's pieces
-	(def this :course course :world (. (Jointed) :solids (course-solids course)) :robot :nil :told +told_walk
+	(def this :course course :rig (droid-rig) :world (. (Jointed) :solids (course-solids course)) :robot :nil :told +told_walk
 		:far +double_0 :best +double_0 :clock +double_0 :firm +double_1 :down +double_0 :stuck +double_0 :falls 0 :tries 0 :helped 0 :look +double_0 :nod +double_0)
 
 	(defmethod :put (far)
@@ -58,12 +58,12 @@
 
 	(defmethod :place () (. (get :world this) :place 0))
 
-	(defmethod :draws ()
-		; (. runner :draws) -> ((shape model) ...)
-		;its head to where it is steered, and nodding as it goes, or hung as it
-		;lies or is limp
-		(raise :world :robot :look :nod)
-		(droid-draws world robot look nod))
+	(defmethod :pose ()
+		; (. runner :pose) -> rig
+		;its bones as it is now: its head to where it is steered, and nodding
+		;as it goes, or hung as it lies or is limp
+		(raise :rig :world :robot :look :nod)
+		(droid-pose rig world robot look nod))
 
 	(defmethod :step (dt)
 		; (. runner :step dt) -> runner

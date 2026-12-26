@@ -38,6 +38,13 @@
 (. tr_rig :pose tr_at (quat-unity))
 (assert-true "the muzzle goes with the turret" (tr-at? (. tr_rig :place :gun tr_muzzle) (doubles +double_-6 +double_3 +double_5)))
 (assert-true "the hull's wheel does not" (tr-at? (. tr_rig :place :wheel) (doubles +double_8 +double_0 +double_5)))
+;its turret held by something else, tipped onto its back and up in the air:
+;the gun on it goes with it, the hull and its wheel do not
+(. tr_rig :pose tr_at (quat-unity) (list :nil (list (doubles +double_0 +double_9 +double_0) (quat-axis-angle +rig_right +double_hpi)) :nil :nil))
+(assert-true "a bone that is held is where it is held" (tr-at? (. tr_rig :place :turret) (doubles +double_0 +double_9 +double_0)))
+(assert-true "and what is on it goes with it" (tr-at? (. tr_rig :place :gun) (doubles +double_0 +double_10 +double_1)))
+(assert-true "the rest is as it was" (tr-at? (. tr_rig :place :wheel) (doubles +double_8 +double_0 +double_5)))
+(. tr_rig :pose tr_at (quat-unity))
 (assert-true "the gun looks left" (tr-at? (. tr_rig :way :gun) (doubles +double_-1 +double_0 +double_0)))
 ;the hull turned back a quarter, the gun ahead again
 (. tr_rig :pose tr_at (quat-axis-angle +rig_up (neg +double_hpi)))
