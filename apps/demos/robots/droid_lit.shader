@@ -8,6 +8,7 @@
 (import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/lamps.shader")
 (import "lib/gpu/shaders/beacon.shader")
+(import "lib/gpu/shaders/lights.shader")
 
 (definput :vec3 sun daylight haze above eye)
 (definput :float eye_off pixel)
@@ -22,6 +23,12 @@
 (definput :vec4 ray0 ray1 ray2 ray3 ray4 ray5 ray6 ray7 ray8 ray9 ray10 ray11)
 (definput :vec3 ray_way0 ray_way1 ray_way2 ray_way3 ray_way4 ray_way5 ray_way6 ray_way7 ray_way8 ray_way9 ray_way10 ray_way11
 	ray_tone0 ray_tone1 ray_tone2 ray_tone3 ray_tone4 ray_tone5 ray_tone6 ray_tone7 ray_tone8 ray_tone9 ray_tone10 ray_tone11)
+
+;the lights that come and go, bolts, motors, fires and blasts, the nearest
+;eight, lib/gpu/shaders/lights.shader, and how far off one is half as bright
+(definput :vec4 light0 light1 light2 light3 light4 light5 light6 light7)
+(definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
+(definput :float lights_on light_far)
 
 ;where it is on its part, what it is made of, how worn, and which part, and the
 ;way its part looks
@@ -85,6 +92,8 @@
 		by_rays (+ (beacons-four ray0 ray1 ray2 ray3 ray_way0 ray_way1 ray_way2 ray_way3 ray_tone0 ray_tone1 ray_tone2 ray_tone3 place n)
 			(beacons-four ray4 ray5 ray6 ray7 ray_way4 ray_way5 ray_way6 ray_way7 ray_tone4 ray_tone5 ray_tone6 ray_tone7 place n)
 			(beacons-four ray8 ray9 ray10 ray11 ray_way8 ray_way9 ray_way10 ray_way11 ray_tone8 ray_tone9 ray_tone10 ray_tone11 place n))
+		by_lights (if (> lights_on 0.0) (+ (lights-within light0 light1 light2 light3 hue0 hue1 hue2 hue3 place n light_far)
+			(lights-within light4 light5 light6 light7 hue4 hue5 hue6 hue7 place n light_far)) (vec3 0.0))
 		glint (* reach shine (pow (max (dot r sun) 0.0) gloss) (ease 0.0 0.1 (dot n sun)))
-		col (+ (* tint (+ light by_lamps by_rays) (- 1.0 (* 0.75 metal))) (* seen (mix tint (vec3 1.0) edge) (+ metal (* edge 0.35 (min 1.0 (* 2.0 shine))))) (* daylight glint) glow))
+		col (+ (* tint (+ light by_lamps by_rays by_lights) (- 1.0 (* 0.75 metal))) (* seen (mix tint (vec3 1.0) edge) (+ metal (* edge 0.35 (min 1.0 (* 2.0 shine))))) (* daylight glint) glow))
 	(vec4 (min (mix haze col (exp (/ (max 0.0 (- away eye_off)) (- 0.0 haze_far)))) (vec3 1.0)) 1.0))

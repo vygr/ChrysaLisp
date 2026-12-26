@@ -1,0 +1,26 @@
+;what is left of a thing hit and blown up, lib/gpu/blasts.inc: what each throws,
+;what is drawn of it, and how long it lasts
+(report-header "lib/gpu/blasts")
+(import "lib/gpu/blasts.inc")
+(defq bl_blasts (Blasts +double_1/4 20) bl_at (doubles +double_0 +double_2 +double_0) bl_eye (doubles +double_0 +double_2 +double_10)
+	bl_right (doubles +double_1 +double_0 +double_0) bl_up (doubles +double_0 +double_1 +double_0) bl_grey (doubles +double_1/2 +double_1/2 +double_1/2) bl_paint (doubles +double_1 +double_0 +double_0))
+(defun bl-meshes (seconds)
+	;the mesh of each of its draws
+	(map (# (first (first %0))) (. bl_blasts :draws seconds (mat4x4-unity) bl_eye bl_right bl_up (const (n2d 0.001)) bl_up bl_grey bl_grey)))
+(assert-list-eq "nothing till something is hit" '() (bl-meshes +double_0))
+(. bl_blasts :spark bl_at +double_0 bl_up)
+(assert-list-eq "a hit is streaks" (list (+ 20 +blast_streak)) (bl-meshes +double_0))
+(. bl_blasts :shards bl_paint bl_at +double_0 8)
+(assert-list-eq "and shards of its paint, another draw" (list (+ 20 +blast_streak) (+ 20 +blast_shard)) (bl-meshes +double_0))
+(. bl_blasts :blow bl_paint bl_at +double_0 +double_1)
+(assert-eq "one that blows up is a ball of fire behind them" (+ 20 +blast_puff) (first (bl-meshes +double_0)))
+(assert-true "that lights what is round it, and dies away" (> (third (first (. bl_blasts :lights +double_0 bl_eye))) (third (first (. bl_blasts :lights +double_1/2 bl_eye))) +double_0))
+(. bl_blasts :burn bl_at +double_1 +double_4 +double_0 :thing)
+(times 60 (. bl_blasts :step (/ (n2d (!)) (const (n2d 60))) (const (/ +double_1 (n2d 60))) (const (lambda (&ignore) (list bl_at :t))) (const (lambda (&ignore) :nil))))
+(assert-true "a fire on what it burnt, smoking" (find (+ 20 +blast_fire) (bl-meshes +double_1)))
+(assert-list-eq "on that and no other" '(:t :nil) (list (. bl_blasts :burning? :thing) (. bl_blasts :burning? :other)))
+(assert-list-eq "all of it goes out" '() (progn
+	(. bl_blasts :step (const (n2d 20)) (const (/ +double_1 (n2d 60))) (const (lambda (&ignore) (list bl_at :t))) (const (lambda (&ignore) :nil)))
+	(bl-meshes (const (n2d 20)))))
+(. bl_blasts :blow bl_paint bl_at (const (n2d 21)) +double_1)
+(assert-list-eq "and is let go of" '() (progn (. bl_blasts :clear) (bl-meshes (const (n2d 21)))))

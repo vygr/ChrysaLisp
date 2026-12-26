@@ -133,16 +133,53 @@ a metre in company, and what they make of it is theirs to learn.
 and is what a gunner is to learn to shoot at. One comes in from far off, from any
 side, then holds, drifts from place to place or goes round the squad. It has four
 fans, and can only be pushed the way they face: so it leans to go, rears back to
-stop, banks as it turns, and at a steady speed leans a little against the air. It keeps clear of the others and of the robots, looks at
-the one nearest it, and its gun, one short barrel slung under it, turns and tilts
-to that by itself.
+stop, banks as it turns, and at a steady speed leans a little against the air. It keeps clear of the others, of the
+robots, and of the course and its lamp posts, `(course-world)`, a world of
+`lib/physics/world.inc` it asks what is near where it is and where it will be, and
+it goes nowhere that has something in the way. It looks at
+the one nearest it, and has a gun slung under it.
 
 Its fans are heard, a quiet buzz, louder the nearer the eye is and from the side it
-is on, higher as it pushes harder: `(. drones :heard)`.
+is on, higher and louder as it pushes harder: `(. drones :heard)`.
 
-Click on one and it is shot down: from then on it is a box of the physics, that
-tumbles down over the course and lies there, till another comes in for it. They
-are painted by whose they are, a `+side`.
+One that has taken all it can is shot down, or by a click: sparks fly off it, and
+from then on it is a box of the physics, that tumbles down over the course. Once it
+lies still it smokes and burns, and then blows up in shards of its own paint,
+`lib/gpu/blasts.inc`, and another comes in for it. Wind the number of them down and
+one is picked at random and goes the same way, and none comes in for that. They are
+painted by whose they are, a `+side`.
+
+## Their Guns
+
+`arms.inc`. Each of the crew has a gun on its back, that turns and tilts by itself
+whichever way its legs go: the worker, the stilts and the roller a light one, the
+crab two together, the tracker two heavy cannon, slow and hard, that rock it back, and the
+bruiser a box of missiles that turn after what they are sent to. A drone's is small
+and slow to load, so they do best as a pack. A weapon is a row of numbers,
+`+weapons`: how fast it turns, its charge, how fast it flies, what it takes off what it hits, how
+hard it knocks that and how hard it kicks.
+
+Each is a battery of `lib/rig/battery.inc`, Fleet's, with a field of fire made of
+the meshes of what it is on, so none shoots its own head, or a drone its own fans.
+A `Gunner` has one: it takes the nearest it can turn to and see, leads it by how fast
+it goes, and fires once it is on it. Its charge is
+`lib/gpu/charge.inc`'s, as in our other demos: a few shots spend it, and it waits till
+that has come back. The gauge at the top of the view is that of the one you follow,
+bolts from the left, the bruiser's missiles from the right. The drones take the robot you follow
+to be a little nearer than it is. That is a rule, and what a trained gunner is to be
+better than.
+
+Each of the squad can take so many hits, `+crew_armour`, the bruiser the most, and
+the toolbar says how whole the one you follow is. One that is hurt smokes, then it
+burns, and at the last it goes limp, blows up in shards of its own paint. For two
+seconds there is none of it, and the eye stays to see that; then it is back at the
+start line, whole. One that crosses the finish is mended too, and goes round again.
+
+`fight.inc` is the two sides at it: `(. fight :step dt)`, and what came of that is
+`(. fight :deeds)`, a gun fired, a shot that struck, a drone or a robot brought down, for the
+app to show and to be heard. It knows of no view, so a gunner can learn in it. The
+squad's bolts are blue, the drones' red, and they, the missiles' motors, the fires and
+the blasts light all that is round them, `lib/gpu/shaders/lights.shader`.
 
 ## Their Looks
 

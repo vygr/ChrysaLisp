@@ -240,8 +240,8 @@
 	rb_looks)
 
 (defq rb_drawn (droid-instances (list (. rb_run :pose))) rb_pairs (droid-instances (list (. rb_run :pose) (. rb_run :pose))) rb_eight (# (/ (length (second %0)) 8)))
-(assert-list-eq "a robot is a body, a head, a beacon and four of all else" '(1 1 4 4 4 4 4 1) (map rb_eight rb_drawn))
-(assert-list-eq "two robots are as many draws, of twice as many" '(2 2 8 8 8 8 8 2) (map rb_eight rb_pairs))
+(assert-list-eq "a robot is a body, a head, a beacon, a gun on its house and four of all else" '(1 1 4 4 4 4 4 1 1 1) (map rb_eight rb_drawn))
+(assert-list-eq "two robots are as many draws, of twice as many" '(2 2 8 8 8 8 8 2 2 2) (map rb_eight rb_pairs))
 ;the tracks of the tracker: both of all their links, those on the ground still
 ;as it goes over them, those on top going on ahead of it, each side by itself.
 ;By no network, as one that has learnt may push off hard enough to slip
@@ -265,7 +265,7 @@
 (assert-list-eq "two tracks of 26 links" '(:t 52) (list (every (# (= %0 52)) rb_links) (first rb_links)))
 (assert-true (cat "those on the ground lie still, " (str (length (rb-way :down)))) (and (nempty? (rb-way :down)) (every (# (< (abs %0) (const (n2d 0.3)))) (rb-way :down))))
 (assert-true (cat "those on top go ahead twice as fast as it does, " (str (length (rb-way :top)))) (and (nempty? (rb-way :top)) (every (# (< (const (n2d 1.5)) %0 (const (n2d 2.5)))) (rb-way :top))))
-(assert-list-eq "in the order of its meshes" '(0 1 2 3 4 5 6 7) (map (const first) rb_pairs))
+(assert-list-eq "in the order of its meshes" '(0 1 2 3 4 5 6 7 8 9) (map (const first) rb_pairs))
 (defq rb_rig (. rb_run :pose))
 (bind '((rb_head rb_head_way) (rb_beacon rb_beacon_way)) (droid-lights rb_rig))
 (assert-true "it has a light ahead of its head, that looks ahead" (> (vec-dot rb_head_way (nums-sub rb_head (. rb_rig :place +bone_head))) (const (n2d 0.19))))
@@ -355,7 +355,8 @@
 ;other and over the course, and one that is hit falls, till another comes for it
 (import "apps/demos/robots/drone.inc")
 (assert-list-eq "a drone has a mesh for each of its parts" (map! (const (lambda () 0)) '() 0 +drone_size) (map (# (% (length %0) (* 3 +corner_size))) (drone-meshes)))
-(defq rb_sky (. (Drones rb_course 7) :many 4 +double_0) rb_mates (list (course-at rb_course +double_2) (course-at rb_course +double_4)) rb_apart_least +double_10 rb_low +double_10)
+(defq rb_sky (Drones rb_course 7) rb_mates (list (course-at rb_course +double_2) (course-at rb_course +double_4)) rb_apart_least +double_10 rb_low +double_10)
+(. rb_sky :many 4 +double_0)
 (defun rb-fly (frames)
 	(times frames (. rb_sky :step rb_dt +double_3 rb_mates)))
 (assert-true "they come in from far off" (every (# (> (vec-dist (first %0) (first rb_mates)) (const (n2d 25)))) (get :fliers rb_sky)))
@@ -368,18 +369,93 @@
 (assert-true "and keep about the squad" (every (# (< (vec-dist (first %0) (first rb_mates)) (const (n2d 20)))) (get :fliers rb_sky)))
 (assert-true "clear of each other" (> rb_apart_least (const (n2d 0.75))))
 (assert-true "and over the course" (> rb_low +double_1/2))
+;the course is stood clear of, on the hardest there is, its lamp posts too
+(defq rb_steep (course-plan "first light" (dec +grades)) rb_wasps (Drones rb_steep 11) rb_touch 0)
+(. rb_wasps :many 6 +double_0)
+(times 900
+	(defq far (* (n2d (!)) rb_dt +double_2))
+	(. rb_wasps :step rb_dt far (list (course-at rb_steep far)))
+	(each (# (if (nempty? (. (get :world rb_wasps) :near (first %0) +double_1/4)) (++ rb_touch))) (get :fliers rb_wasps)))
+(assert-eq "none flies into the course" 0 rb_touch)
+(assert-true "nor thinks to go into it" (every (# (empty? (. (get :world rb_wasps) :near (elem-get %0 +flier_to) +double_1/4))) (get :fliers rb_wasps)))
 (assert-true "it is the one it is pointed at by" (= 2 (. rb_sky :under (nums-add (first (third (get :fliers rb_sky))) (doubles +double_0 +double_10 +double_0)) (doubles +double_0 +double_-1 +double_0) +double_0)))
 (defq rb_near (. rb_sky :heard (first (third (get :fliers rb_sky))) (doubles +double_1 +double_0 +double_0)) rb_far (. rb_sky :heard (const (doubles (n2d 400) +double_0 +double_0)) (doubles +double_1 +double_0 +double_0)))
 (assert-true "the one that is near is the loudest" (every (# (>= (first (third rb_near)) (first %0))) rb_near))
 (assert-true "one far off is not heard, and is on its side" (every (# (and (< (first %0) +rb_trace) (< (second %0) (const (n2d -0.9))))) rb_far))
 (. rb_sky :hit 2 (doubles +double_5 +double_0 +double_0))
 (assert-eq "one that is hit flies no more" :nil (. rb_sky :flying? 2))
-(rb-fly 240)
+(times 60 (unless (elem-get (third (get :fliers rb_sky)) +flier_burning) (rb-fly 5)))
 (assert-true "its fans have run down" (< (first (third (. rb_sky :heard (first (third (get :fliers rb_sky))) (doubles +double_1 +double_0 +double_0)))) +rb_trace))
 (assert-true "it is down, and at rest" (and (< (second (first (third (get :fliers rb_sky)))) (+ (second (first rb_mates)) +double_1)) (< (vec-length (second (third (get :fliers rb_sky)))) +double_1/2)))
-(rb-fly 90)
+(rb-fly 180)
 (assert-true "and another comes in for it" (. rb_sky :flying? 2))
-(assert-eq "there are as many as are asked for" 1 (length (get :fliers (. rb_sky :many 1 +double_0))))
+(defq rb_shot (. rb_sky :many 1 +double_0))
+(assert-eq "those too many are picked, each the once" 3 (length (filter (# (. rb_sky :flying? %0)) (unique (sort rb_shot (const -))))))
+(each (# (. rb_sky :hit %0 (doubles +double_0 +double_-5 +double_0))) rb_shot)
+(rb-fly 400)
+(assert-eq "and none comes in for them" 1 (length (get :fliers rb_sky)))
+(assert-eq "one takes more than a shot of a light gun" :nil (. rb_sky :hit 0 (doubles +double_1 +double_0 +double_0) +double_1))
+
+;the arms: a gun that is on the back of each does not shoot what it is on, it
+;turns to what it is told of and hits that, and one on either side does not
+(import "apps/demos/robots/fight.inc")
+(defq rb_open_sky (course-world (list)) rb_up (doubles +double_0 +double_1 +double_0))
+(times +crew_size
+	(defq gunner (Gunner (crew-battery (!))) shots (Shots) hit :nil at (doubles +double_0 +double_1 +double_0)
+		weapon (get :weapon gunner) targets (list (list (doubles +double_4 +double_4 +double_6) (doubles +double_0 +double_0 +double_0) +double_1/3)))
+	;full, and never more shots at once than its charge has
+	(def (get :charge gunner) :level +double_1)
+	(defq fired 0)
+	(times 240
+		(each (lambda ((from way mark)) (++ fired) (. shots :fire from way +side_ours weapon mark)) (. gunner :step rb_dt at (quat-unity) targets rb_open_sky))
+		(each (lambda ((side of place way which)) (if (eql which 0) (setq hit :t))) (. shots :step rb_dt (list targets (list)) rb_open_sky)))
+	(assert-true (cat "the " (first (elem-get +crew_frames (!))) " hits what flies by it") hit)
+	(assert-true "and has spent its charge" (and (> fired 0) (< (get :level (get :charge gunner)) +double_1))))
+(defq rb_gunner (Gunner (drone-battery)) rb_wall (course-world (list (list (doubles +double_0 +double_0 +double_2) (doubles +double_10 +double_10 +double_1/10) :nil))))
+(assert-eq "a drone shoots at what is under it" 0 (. rb_gunner :pick (doubles +double_0 +double_4 +double_0) (quat-unity) (list (list (doubles +double_0 +double_0 +double_4) rb_up +double_1/3)) rb_open_sky))
+(defq rb_two (list (list (doubles +double_2 +double_0 +double_5) rb_up +double_1/3) (list (doubles +double_-2 +double_0 +double_4) rb_up +double_1/3)))
+(assert-list-eq "the nearest of two, or one a little further that it favours" '(1 0) (map (# (. rb_gunner :pick (doubles +double_0 +double_4 +double_0) (quat-unity) rb_two rb_open_sky %0)) (list 1 0)))
+(assert-eq "never through its own fans" :nil (. rb_gunner :pick (doubles +double_0 +double_0 +double_0) (quat-unity) (list (list (doubles +double_0 +double_8 +double_1) rb_up +double_1/3)) rb_open_sky))
+(assert-eq "nor through a wall" :nil (. rb_gunner :pick (doubles +double_0 +double_0 +double_0) (quat-unity) (list (list (doubles +double_0 +double_-1 +double_4) rb_up +double_1/3)) rb_wall))
+;what each fires leaves from the ends of its barrels, as they are drawn, all of
+;those that go together side by side
+(times +crew_size
+	(defq kind (!) runner (. (Runner rb_course kind) :put +double_2 +double_0 (list)) gunner (get :gunner runner) place (. runner :place) shots (list))
+	(def (get :charge gunner) :level +double_1)
+	(times 400 (if (empty? shots) (setq shots (. runner :shoot rb_dt (list (list (nums-add place (doubles +double_3 +double_3 +double_4)) (doubles +double_0 +double_0 +double_0) +double_1/3)) rb_open_sky))))
+	(enum-bind +gun (elem-get +weapons (get :weapon gunner)) reach lines tiers rate low top cost every pause back salvo)
+	(defq gun (nums-convert (second (elem-get (droid-instances (list (. runner :pose))) +droid_gun)) (doubles)) at (slice gun 0 3) turn (cat (slice gun 7 8) (slice gun 4 7)) far +double_0)
+	(each (lambda ((from & &ignore))
+			(setq far (max far (reduce (lambda (near barrel) (min near (vec-dist from (nums-add at (quat-vec3-rot turn barrel))))) (apply (const cat) (map (lambda (x) (map (# (doubles (n2d x) (n2d %0) reach)) tiers)) lines)) +double_10)))) shots)
+	(assert-true (cat "the " (first (elem-get +crew_frames kind)) " shoots from its barrels") (and (= (length shots) (if salvo (length lines) 1)) (< far (const (n2d 0.004))))))
+;the fight, of all of them: shots of both sides, and drones brought down that lie
+;and then blow up, no view there
+(defq rb_squad (Squad rb_course (map! (const !) '() 0 +crew_size)) rb_fight (. (Fight rb_squad (Drones rb_course 5)) :many 4 +double_0) rb_did (map! (const (lambda () 0)) '() 0 +deed_size) rb_both (list 0 0))
+(times 900
+	(defq at (map (# (. %0 :place)) (get :runners rb_squad)))
+	(. (get :drones rb_fight) :step rb_dt +double_0 at)
+	(each (lambda ((deed & & side of))
+			(elem-set rb_did deed (inc (elem-get rb_did deed)))
+			(if (= deed +deed_fires) (elem-set rb_both side (inc (elem-get rb_both side))))) (. (. rb_fight :step rb_dt) :deeds)))
+(assert-true "both sides shoot" (every (# (> %0 0)) rb_both))
+(defq rb_hit (first (get :runners rb_squad)) rb_blown :nil)
+(def rb_hit :armour +double_1 :wreck +double_0)
+(assert-true "one that is shot is hurt" (> (. rb_hit :hurt) +double_1/2))
+(assert-eq "the last of it is the end" :t (. rb_hit :hit (. rb_hit :place) (doubles +double_0 +double_-1 +double_0) +double_2))
+(assert-eq "nothing shoots at it then" :nil (. rb_hit :target))
+(times 200 (unless rb_blown (. rb_hit :step rb_dt) (setq rb_blown (get :blown rb_hit))))
+(assert-true "it blows up, and is gone, its place where it did" (and rb_blown (. rb_hit :gone?) (< (vec-dist rb_blown (. rb_hit :place)) +double_1/10) (not (. rb_hit :target))))
+(times 200 (if (. rb_hit :gone?) (. rb_hit :step rb_dt)))
+(assert-true "then it is back at the start, whole" (and rb_blown (= (. rb_hit :hurt) +double_0) (. rb_hit :target) (< (get :far rb_hit) +double_2)))
+(. rb_hit :put (- (course-long rb_course) +double_1/2) +double_0 (list))
+(def rb_hit :armour +double_1)
+(. rb_hit :step rb_dt)
+(assert-true "one that comes to the end is at the start again, whole" (and (= (. rb_hit :hurt) +double_0) (< (get :far rb_hit) +double_2)))
+(. rb_hit :put (- (course-long rb_course) +double_1/2) +double_0 (list))
+(. rb_hit :hit (. rb_hit :place) (doubles +double_0 +double_-1 +double_0) (const (n2d 100)))
+(. rb_hit :step rb_dt)
+(assert-true "but not one that is done for, that blows up there" (and (= (. rb_hit :hurt) +double_1) (> (get :far rb_hit) +double_10)))
+(assert-true "all there is to a fight comes of it" (every (# (> %0 0)) rb_did))
 
 ;its school, a small one: all of its lessons are met, a turn is learnt from, and
 ;an exam says of each kind how it went

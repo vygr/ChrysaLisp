@@ -14,11 +14,11 @@
 (import "lib/gpu/sun.inc")
 (import "lib/gpu/day.inc")
 (import "lib/gpu/lights.inc")
+(import "lib/gpu/blasts.inc")
 (import "apps/media/jukebox/music.inc")
 (import "lib/consts/scodes.inc")
 (import "./jobs.inc")
-(import "./runner.inc")
-(import "./drone.inc")
+(import "./fight.inc")
 
 ;Robots, a demo that is begun: a squad of robots that are to learn to use their
 ;bodies, docs/ai_digest/robots_design.md. What there is of it is
@@ -40,10 +40,16 @@
 (enums +eye 0
 	(enum robot tour hand))
 
-;the meshes by their numbers: those of a drone, a +drone each, those of the crew
+;the noises there are, and what each is
+(enums +noise 0
+	(enum laser zap low launch clang burst))
+
+;the meshes by their numbers: a bolt, a missile and the glow of either, as
+;(. shots :draws) has them, those of a blast, those of a drone, a +drone each, those of the crew
 ;a +droid each for each of them, and after them a piece of a course one of its own, never given again
 (enums +mesh 1
-	(enum sky ground pole head_of tile)
+	(enum sky ground pole head_of tile bolt missile glow bar)
+	(erange blast +blast_size)
 	(erange drone +drone_size)
 	(enum crew))
 
@@ -92,6 +98,27 @@
 	+click_least (n2d 0.012) +click_slack (n2d 0.006)
 	;how hard one hits a drone by a click, newton seconds, along the way it looks
 	+click_push (n2d 25)
+	;the noises' files, and how loud each is by the eye, and half as loud how far
+	;off; which of them each +weapon makes, and how much its pitch is not always
+	;the same
+	+noise_files ''("media/sounds/weapons/laser.wav" "media/sounds/weapons/zap.wav" "media/sounds/weapons/laser_low.wav"
+		"media/sounds/engines/launch.wav" "media/sounds/explosions/small_2.wav" "media/sounds/explosions/mid_1.wav")
+	+noise_loud (doubles (n2d 0.16) (n2d 0.13) (n2d 0.24) (n2d 0.2) (n2d 0.12) (n2d 0.4)) +noise_half +double_6 +noise_vary (n2d 0.12)
+	+weapon_noise (nums +noise_laser +noise_laser +noise_low +noise_launch +noise_zap)
+	;how big a drone is to a blast of lib/gpu/blasts.inc's, whose own is of a
+	;thing five metres long; how big
+	;the fire on one is and how long it lasts; and how big a missile's burst is
+	+blast_scale (n2d 0.17) +burn_big (n2d 0.55) +burn_long +double_6 +missile_big (n2d 0.45)
+	;how hurt one of the squad is, 0 to 1, as it smokes and as it burns, where on
+	;it, how big the puffs are and how big the fire
+	+hurt_smokes (n2d 0.4) +hurt_burns (n2d 0.7) +hurt_at (doubles +double_0 (n2d 0.15) +double_0) +hurt_puff (n2d 0.2) +hurt_burn (n2d 0.4)
+	;how far in front of the eye the gauge is, of how far off what is looked at is,
+	;just past where it sees from
+	+bar_at (n2d 0.12)
+	;how far off a bolt's light, a motor's, a fire's or a blast's is half as bright
+	+light_far (n2d 0.9)
+	;how far down a fire looks for what to burn on
+	+burn_under +double_1/4
 	;how fast the tour goes along the course, metres a second, and how much of
 	;the way to where it is the eye has come in a second, and to a robot
 	+tour_speed +double_3 +tour_ease +double_2 +follow_ease +double_4
@@ -139,6 +166,8 @@
 	squad :nil who +crew_worker shove_way +double_1
 	;the drones about them, and how many there are to be
 	drones :nil drones_many 4
+	;their fight, what is blown up in it, and its noises
+	fight :nil blasts (Blasts +blast_scale +mesh_blast) noises (list)
 	;the buzz of their fans, and the voice of each
 	+buzz_file "media/sounds/engines/drone_fans.wav" +buzz_shape ''(0.15 0.0 1.0 0.3) +buzz_least (n2d 0.002) buzz_sound :nil buzz_voices (list)
 	;the keys held, and where the pointer was, as it drags
@@ -221,7 +250,8 @@
 		(each! (lambda () (. render :unmesh (+ course_mesh (!)))) '() 0 (length course))
 		(setq course coming course_mesh mesh_next mesh_next (+ mesh_next (length coming)) tour_at +double_0 tour_way +double_1
 			eye_look (eye-place +double_0) squad (. (Squad course (map! (const !) '() 0 +crew_size)) :tell (. *told* :get_selected))
-			drones (. (Drones course (rnd-name-seed name)) :many drones_many +double_0))
+			drones (Drones course (rnd-name-seed name)) fight (. (Fight squad drones) :many drones_many +double_0))
+		(. blasts :clear)
 		(each (# (. render :mesh (+ course_mesh (!)) %0 (first +box_files))) coming_verts)
 		(course-light)
 		(setq coming (list) coming_verts (list))))
@@ -313,7 +343,7 @@
 		(bind '(forward right up) (eye-ways))
 		(defq eye (nums-sub eye_look (nums-scale forward eye_off)) way (view-ray right up forward (view-spread +spread_y (first size) (second size)) +spread_y x y))
 		(cond
-			((defq which (. drones :under eye way +click_slack)) (. drones :hit which (nums-scale way +click_push)))
+			((defq which (. drones :under eye way +click_slack)) (. fight :hit which (first (elem-get (get :fliers drones) which)) (nums-scale way +click_push)))
 			((defq which (. squad :under eye way +click_slack)) (follow which)))))
 
 (defun eye-drag (msg)
@@ -371,20 +401,28 @@
 		maps (list (if gpu "p sun" sun_blank))
 		;what there is, a mesh and where it is
 		;of each robot a mesh, all there are of it, and how it is lit
-		runners (get :runners squad) rigs (map (# (. %0 :pose)) runners) lit_in (cat (squad-lights rigs eye (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))) lit_in)
+		runners (filter (# (not (. %0 :gone?))) (get :runners squad)) rigs (map (# (. %0 :pose)) runners) lit_in (cat (lights-vals (lights-near (cat (. (get :shots fight) :lights eye_look) (. blasts :lights clock eye_look)) 8)) (list (list 'light_far +light_far))
+			(squad-lights rigs eye (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))) lit_in)
 		parts (apply (const cat) (map (lambda (runner rig)
 			(defq kind (get :kind runner) by_robot (cat (look-vals kind) (lamps-vals lamps (. runner :place)) lit_in))
 			(map (lambda ((shape them)) (list (+ +mesh_crew (* kind +droid_size) shape) them by_robot)) (droid-instances (list rig)))) runners rigs))
 		parts (cat parts (map (lambda ((shape them)) (list (+ +mesh_drone shape) them (cat (drone-vals (get :side drones)) (lamps-vals lamps eye_look) lit_in))) (. drones :instances)))
 		drawn (lambda (them) (map (lambda ((mesh model lit)) (list mesh (cat (list (list 'model model)) view_in) (cat lit lit_in) maps +box_files)) them)))
+	;the charge of the gun of the one that is followed, bolts from the left and
+	;missiles from the right
+	(defq gunner (get :gunner (followed)) level (get :level (get :charge gunner)) missile (= (get :weapon gunner) +weapon_missiles) wide_1 (/ (* +double_2 +spread_y) (n2d (second size))))
+	(bind '(bolts glows) (. (get :shots fight) :draws +mesh_bolt view eye))
 	(sub-frames-frame render
-		(cat (map (lambda ((mesh them by_robot)) (list (list mesh them) view_in by_robot maps +droid_files)) parts) (drawn things) (drawn tiles)
+		(cat (map (lambda ((mesh them by_robot)) (list (list mesh them) view_in by_robot maps +droid_files)) parts) (drawn things) (drawn tiles) bolts
+			(charge-bars (list (if missile :nil level) (if missile level)) +mesh_bar +bar_files view eye right up forward wide_1 spread_x +spread_y (* eye_off +bar_at))
 			(drawn (list (list +mesh_ground (const (mat4x4-unity)) (lamps-vals '() eye_look))))
 			(list (list +mesh_sky '()
 				(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y))
 					(list 'sun sun_at) (list 'haze haze) (list 'above above) (list 'moon moon_way) (list 'night night)
 					(list 'time clock) (list 'starry +double_1))
-				'() +sky_files)))
+				'() +sky_files))
+			;what is seen through, after all that is not
+			(. blasts :draws clock view eye right up wide_1 sun daylight above) glows)
 		(list (list "sun" +sun_texels +sun_texels :t
 			(cat (map (lambda ((mesh them &ignore)) (list (list mesh them) (list (list 'sun_lens sun_lens)) '() '() +droid_cast_files)) parts)
 				(map (lambda ((mesh model &ignore)) (list mesh (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +cast_files)) things))))
@@ -408,7 +446,7 @@
 (defun making ()
 	; (making) -> (what left)
 	;what the first frame waits for, (hold-on?): all of the first course
-	(list "the course" (if (empty? course) (max 1 coming_left) 0)))
+	(list (cat "the course, " name) (if (empty? course) (max 1 coming_left) 0)))
 
 (defun drones-buzz ()
 	; (drones-buzz)
@@ -418,6 +456,48 @@
 	(setq buzz_voices (map (lambda ((loud side pitch))
 			(sfx-hold (if (< (!) (length buzz_voices)) (elem-get buzz_voices (!))) buzz_sound :volume (if (> loud +buzz_least) loud +double_0) :pan side :pitch pitch :adsr +buzz_shape))
 		(. drones :heard (nums-sub eye_look (nums-scale forward eye_off)) right))))
+
+(defun noise-heard (noise at)
+	; (noise-heard noise at)
+	;a noise made at a place, heard from where the eye is
+	(bind '(forward right &ignore) (eye-ways))
+	(bind '(near side) (sfx-heard (nums-sub at (nums-sub eye_look (nums-scale forward eye_off))) right +noise_half))
+	(sfx-play (elem-get noises noise) :volume (* near (elem-get +noise_loud noise)) :pan side :pitch (+ +double_1 (* +noise_vary (- (rnd-unit) +double_1/2)))))
+
+(defun fight-show (dt)
+	; (fight-show dt)
+	;what has come of the fight, seen and heard: metal sparks where it is hit, a
+	;drone that is brought down burns where it lies, and one of the squad smokes
+	;as it is hurt and then burns; either blows up in shards of its own paint
+	(defq seen (get :fliers drones) runners (get :runners squad)
+		paint (# (doubles-of (if (find %0 runners) (elem-get (elem-get +crew_looks (get :kind %0)) +look_coat) (elem-get +side_coats (get :side drones))))))
+	(each (lambda ((deed at way side of))
+			(case deed
+				(+deed_fires (noise-heard (elem-get +weapon_noise of) at))
+				(+deed_strikes
+					(. blasts :spark at clock (nums-scale way +double_-1))
+					(when (= of +weapon_missiles)
+						(. blasts :blow +shard_tone at clock +missile_big)
+						(noise-heard +noise_burst at)))
+				(+deed_downed
+					(. blasts :spark at clock (nums-scale way +double_-1))
+					(noise-heard +noise_clang at))
+				(+deed_lies (. blasts :burn at +burn_big +burn_long clock of))
+				(+deed_blows
+					(. blasts :blow (paint of) at clock (if (find of runners) (elem-get +crew_blast (get :kind of)) +double_1))
+					(noise-heard +noise_burst at))))
+		(. fight :deeds))
+	(each (lambda (runner)
+			(defq hurt (. runner :hurt) at (nums-add (. runner :place) +hurt_at))
+			;none of it once it has blown up, the fire left on the ground
+			(if (. runner :gone?) (setq hurt +double_0))
+			(if (> hurt +hurt_smokes) (. blasts :fume at +hurt_puff clock dt hurt))
+			(and (> hurt +hurt_burns) (not (. blasts :burning? runner)) (. blasts :burn at +hurt_burn +burn_long clock runner))) runners)
+	(. blasts :step clock dt
+		(# (cond
+			((find %0 runners) (and (> (. %0 :hurt) +hurt_burns) (not (. %0 :gone?)) (list (nums-add (. %0 :place) +hurt_at) :t)))
+			((find %0 seen) (list (elem-get %0 +flier_at) (elem-get %0 +flier_burning)))))
+		(# (if (. (get :world drones) :cast %0 (const (doubles +double_0 +double_-1 +double_0)) +burn_under) (list %0 :ground)))))
 
 (defun next-frame ()
 	; (next-frame)
@@ -432,7 +512,9 @@
 			(when running
 				(setq clock (+ clock dt))
 				(. squad :step dt)
-				(. drones :step dt (get :far (followed)) (map (# (. %0 :place)) (get :runners squad))))
+				(. drones :step dt (get :far (followed)) (map (# (. %0 :place)) (get :runners squad)))
+				(. fight :step dt who)
+				(fight-show dt))
 			(eye-move dt)
 			(and running drones (drones-buzz))
 			(draw-frame))
@@ -454,7 +536,7 @@
 	; (status-text rate) -> str
 	;what is on show, what the farm has yet to make, and how it is drawn
 	(cat (str (length course)) " pieces, "
-		(if squad (cat "the " (first (elem-get +crew_frames who)) ", " (str (get :falls (followed))) " falls, " (str (get :helped (followed))) " helped, ") "")
+		(if squad (cat "the " (first (elem-get +crew_frames who)) ", " (str (n2i (* (- +double_1 (. (followed) :hurt)) (const (n2d 100))))) "% whole, " (str (get :falls (followed))) " falls, " (str (get :helped (followed))) " helped, ") "")
 		(if (> (defq out (. jobs :out)) 0) (cat (str out) " being made, ") "")
 		(str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
 		(if (defq song (. music :title)) (cat ", " song) "")))
@@ -470,10 +552,18 @@
 	(.-> render (:mesh +mesh_sky (sky-verts) (first +sky_files))
 		(:mesh +mesh_ground (boxes-mesh (list (box-between (neg +ground_half) +ground_half (neg (+ +ground_down +ground_thick)) (neg (+ +ground_down +ground_under))
 			(neg +ground_half) +ground_half +skin_ground)))))
+	;each of the crew, and where its gun may fire, by its own meshes, and the
+	;drones', kept for those that are to come
 	(times +crew_size
 		(defq kind (!))
+		(hold-say (cat "the " (first (elem-get +crew_frames kind)) " and its gun"))
+		(crew-battery kind)
 		(each (# (. render :mesh (+ +mesh_crew (* kind +droid_size) (!)) %0 (first +droid_files))) (look-meshes kind)))
+	(hold-say "the drones")
+	(drone-battery)
 	(each (# (. render :mesh (+ +mesh_drone (!)) %0 (first +droid_files))) (drone-meshes))
+	(.-> render (:mesh +mesh_bolt (bolt-verts 6) (first +bolt_files)) (:mesh +mesh_missile (missile-verts) (first +bolt_files)) (:mesh +mesh_glow (glow-verts) (first +glow_files)) (:mesh +mesh_bar (bolt-verts) (first +bar_files)))
+	(. blasts :meshes render)
 	(each (# (. render :mesh %0 (boxes-mesh %1) (first +box_files))) (list +mesh_pole +mesh_head_of) (post-boxes))
 	;a square of the ground, the top of a box and no more, its third face
 	(defq side (const (* 6 +corner_size)))
@@ -493,7 +583,7 @@
 	(def *drones* :value drones_many)
 	(.-> *drones* :layout :dirty_all)
 	(course-set (. *config* :find :name) (. *config* :find :grade))
-	(setq buzz_sound (sfx-load +buzz_file))
+	(setq buzz_sound (sfx-load +buzz_file) noises (map (const sfx-load) +noise_files))
 	(if music_on (. music :start))
 	(music-show)
 	(run-show)
@@ -529,7 +619,7 @@
 						(if (/= (defq to (get :value *grade*)) grade) (course-set name to)))
 					((= id +event_drones)
 						(setq drones_many (get :value *drones*))
-						(if drones (. drones :many drones_many (get :far (followed)))))
+						(if fight (. fight :many drones_many (get :far (followed)))))
 					((= id +event_run) (setq running (not running)) (run-show))
 					((= id +event_who) (follow (inc who)))
 					((= id +event_told) (if squad (. squad :tell (. *told* :get_selected))))
@@ -570,6 +660,7 @@
 	(. music :stop)
 	(each (const sfx-stop) buzz_voices)
 	(sfx-free buzz_sound)
+	(each (const sfx-free) noises)
 	(. jobs :close)
 	(. render :close)
 	(setq service :nil)

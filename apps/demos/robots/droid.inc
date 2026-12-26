@@ -11,12 +11,12 @@
 (import "lib/math/quaternion.inc")
 (import "lib/rig/bones.inc")
 (import "lib/mesh/track.inc")
-(import "./looks.inc")
+(import "./arms.inc")
 
 ;its bones by their names, numbers: the body, the head, the beacon on its back,
-;and those of each leg in turn, as many as +leg_size
+;what its gun turns on and the gun, and those of each leg in turn, as many as +leg_size
 (enums +bone 0
-	(enum body head beacon leg))
+	(enum body head beacon house gun leg))
 ;the lights of one, (droid-lights): that in its head, and its beacon
 (enums +shine 0
 	(enum head beacon))
@@ -27,7 +27,7 @@
 (env-push)
 
 ;which mesh each bone of one is seen as, of as many legs as there may be
-(defq +droid_shapes `',(cat (list +droid_body +droid_head +droid_beacon) (apply (const cat) (map! (lambda () (list +droid_upper +droid_lower +droid_barrel +droid_rod +droid_foot)) '() 0 +legs_most)))
+(defq +droid_shapes `',(cat (list +droid_body +droid_head +droid_beacon +droid_house +droid_gun) (apply (const cat) (map! (lambda () (list +droid_upper +droid_lower +droid_barrel +droid_rod +droid_foot)) '() 0 +legs_most)))
 	;where the light in a head is, by its neck, and in a beacon, by its foot; and
 	;how far down that looks, of how far ahead
 	+head_shine (doubles +double_0 +double_0 +double_1/5) +beacon_shine (doubles +double_0 (n2d 0.036) (n2d 0.024)) +beacon_down (doubles +double_0 (n2d -0.45) +double_0))
@@ -57,9 +57,10 @@
 	; (droid-rig kind) -> rig
 	;the bones of one of the crew
 	(bind '(& neck piston_top piston_foot & beacon &ignore) (map (const doubles-of) (elem-get +crew_looks kind)))
-	(defq none (doubles +double_0 +double_0 +double_0))
+	(defq none (doubles +double_0 +double_0 +double_0) arm (elem-get +crew_arms kind))
 	;and how far the track of each side has gone, if it has them
-	(def (defq rig (Rig (bones-make (cat (list (list +bone_body :nil none) (list +bone_head +bone_body neck) (list +bone_beacon +bone_body beacon))
+	(def (defq rig (Rig (bones-make (cat (list (list +bone_body :nil none) (list +bone_head +bone_body neck) (list +bone_beacon +bone_body beacon)
+				(list +bone_house +bone_body (doubles-of (second arm))) (list +bone_gun +bone_house (doubles +double_0 (elem-get (elem-get +weapons (first arm)) +gun_high) +double_0)))
 			(apply (const cat) (map! (lambda ()
 				(defq leg (+ +bone_leg (* (!) +leg_size)) upper (+ leg +leg_upper) lower (+ leg +leg_lower))
 				(list (list upper +bone_body none) (list lower upper none)
@@ -78,15 +79,18 @@
 			(elem-get robot +robot_feet)))
 	rig)
 
-(defun droid-pose (rig world robot look nod spin)
-	; (droid-pose rig world robot look nod spin) -> rig
+(defun droid-pose (rig world robot look nod spin &optional battery)
+	; (droid-pose rig world robot look nod spin [battery]) -> rig
 	;its bones as the parts of a robot, (robot-make), are in its world, its
 	;head turned by look, more for left, and down by nod, its
-	;beacon round by spin, its pistons each from the one part of a leg to the other
+	;beacon round by spin, its gun as its battery is, its pistons each from the one part of a leg to the other
 	(defq held (# (list (. world :place %0) (. world :turn %0))) body (held (first robot)) drop (get :foot_drop rig))
 	(. rig :turn +bone_head (quat-mul (quat-axis-angle +rig_up look) (quat-axis-angle +rig_right nod)))
 	(. rig :turn +bone_beacon (quat-axis-angle +rig_up spin))
-	(. rig :pose (first body) (second body) (cat (list body :nil :nil)
+	(when battery
+		(bind '(house gun) (battery-turns battery))
+		(.-> rig (:turn +bone_house house) (:turn +bone_gun gun)))
+	(. rig :pose (first body) (second body) (cat (list body :nil :nil :nil :nil)
 		(apply (const cat) (map (lambda (upper lower foot)
 				;a cup is about the ball in it
 				(bind '(at turn) (held foot))

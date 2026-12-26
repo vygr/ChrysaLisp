@@ -1796,6 +1796,15 @@ the most the matrix of its object stretches anything
 (base64-encode data) -> str
 ```
 
+### battery-aim
+
+```code
+(battery-aim b host_at host_turn place) -> (yaw lift)
+
+how far its house turns and its guns lift to look at a place in the world,
+its host there and turned so
+```
+
 ### battery-between
 
 ```code
@@ -1820,7 +1829,7 @@ they are each way round it is across, cut
 by the planes along each gun, its line and either side of it by its
 radius, the most of the lift that takes the gun over each end of the
 cut, where along the gun it is, and of each corner between those
-planes; more than +lift_most, a way it can not face
+planes; more than its make lifts, a way it can not face
 ```
 
 ### battery-facing
@@ -1878,7 +1887,7 @@ ahead, lifted as little as they may there; own the app's
 (battery-path ways from off) -> double
 
 the most its guns must lift turning from from by off, of every way
-round on the way, more than +lift_most if one of them it can not face
+round on the way, more than they lift if one of them it can not face
 ```
 
 ### battery-places
@@ -15460,6 +15469,15 @@ what the thing shows
 (ptr-roles kind buttons) -> (buttons ...)
 
 the buttons of the rules of a device a press is, :nil for a finger
+```
+
+### puff-light
+
+```code
+(puff-light sun daylight above) -> doubles
+
+the day's light on smoke, the sun's where it is up and the sky's, the same
+all over a frame, puff_lit.shader's light
 ```
 
 ### push-attributes

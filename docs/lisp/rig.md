@@ -71,7 +71,8 @@ station's, a robot's, over what of it is in the way and never through it. Fleet'
 are these.
 
 *	A make, a `+make`, is what is the same of all of a kind: how high its house
-	turns, where its guns' axle is, how fast it turns, and what its guns sweep. A
+	turns, where its guns' axle is, how fast it turns, how far they lift and what
+	they sweep. A
 	battery, a `+battery`, is one of them on its host, `+battery_own` what the
 	app keeps of it.
 
@@ -81,13 +82,14 @@ are these.
 *	`(battery-clear make at up host [out mount]) -> doubles`, its field of fire:
 	the least its guns lift each of `+yaw_ways` ways round to clear its host, or
 	with `out` to have so far of their line of fire clear of it. More than
-	`+lift_most` is a way it can not face. `(battery-between ways)` is that for a
+	its make lifts is a way it can not face. `(battery-between ways)` is that for a
 	yaw between two of them, `(battery-least ways yaw)`.
 
 *	`(battery-facing up) -> quat`, `(battery-new make at mount clear fire [own])
 	-> battery`.
 
-*	`(battery-turn b yaw lift dt) -> b`, turned toward there, no faster than its
+*	`(battery-aim b host_at host_turn place) -> (yaw lift)`, how far it is to turn
+	and lift to look at a place. `(battery-turn b yaw lift dt) -> b`, turned toward there, no faster than its
 	make does: its guns lifted over what is in the way before it turns across it,
 	and the long way round a way it can not face.
 

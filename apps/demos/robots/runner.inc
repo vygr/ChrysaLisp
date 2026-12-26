@@ -1,7 +1,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Runner, a robot on a course: one of ./crew.inc's, that goes along it by its
 ; mind, ./mind.inc's, and is put back on its feet where it falls, and helped to
-; the next square where it gets no further. Squad, some of them on the one
+; the next square where it gets no further; and that takes so many hits, goes
+; limp as it burns, blows up, and is back at the start, whole. Squad, some of them on the one
 ; course, that see and meet each other.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -27,6 +28,11 @@
 	+squad_side (n2d 0.65) +squad_apart (n2d 1.7)
 	;how far from its middle one is to be pointed at
 	+robot_big (n2d 0.7)
+	;and how near its middle a shot is to come to hit it
+	+robot_struck (n2d 0.35)
+	;how long one that has taken all it can burns before it blows up, and how
+	;long there is none of it then, before it is back at the start
+	+wreck_long (n2d 1.8) +gone_long (n2d 2.2)
 	;where one is put back, off the middle, the first of them that is clear of its
 	;mates, or that which is furthest from them; and how far off they are then
 	+put_sides ''(0.0 -1.1 1.1) +put_clear (n2d 1.3)
@@ -38,7 +44,7 @@
 	; (Runner course kind) -> runner
 	;one of the crew, a +crew, for a course, a list of ./course.inc's pieces, to
 	;be put on it
-	(def this :course course :kind kind :rig (droid-rig kind) :world (. (Jointed) :solids (course-solids course)) :mind (mind-make kind course (robot-net kind)) :robot :nil :told +told_walk
+	(def this :course course :kind kind :rig (droid-rig kind) :gunner (Gunner (crew-battery kind)) :armour (elem-get +crew_armour kind) :wreck +double_0 :blown :nil :world (. (Jointed) :solids (course-solids course)) :mind (mind-make kind course (robot-net kind)) :robot :nil :told +told_walk
 		:far +double_0 :best +double_0 :clock +double_0 :firm +double_1 :down +double_0 :stuck +double_0 :falls 0 :tries 0 :helped 0 :look +double_0 :nod +double_0)
 
 	(defmethod :put (far &optional side mates)
@@ -80,13 +86,60 @@
 		;as it goes, or hung as it lies or is limp, and its beacon going
 		;round, each of a squad at a place of its own
 		(raise :rig :world :robot :look :nod :clock :kind)
-		(droid-pose rig world robot look nod (+ (* clock +beacon_rate) (n2d kind))))
+		(droid-pose rig world robot look nod (+ (* clock +beacon_rate) (n2d kind)) (get :battery (get :gunner this))))
+
+	(defmethod :target ()
+		; (. runner :target) -> :nil | (at vel radius)
+		;as what shoots at it has it, and nothing does at one that is done for
+		(defq world (get :world this))
+		(if (= (get :wreck this) +double_0) (list (. world :place 0) (. world :vel 0) +robot_struck)))
+
+	(defmethod :hit (at push harm)
+		; (. runner :hit at push harm) -> :t | :nil
+		;hit at a place, newton seconds, by so much harm, 1 a light gun's shot, and
+		;is that the end of it: it goes limp, burns, and blows up, (:step)
+		(raise :armour :wreck)
+		(. (get :world this) :kick 0 push at)
+		(defq ends (and (= wreck +double_0) (<= (setq armour (max +double_0 (- armour harm))) +double_0)))
+		(if ends (setq wreck (const (+ +wreck_long +gone_long))))
+		(lower :armour :wreck)
+		ends)
+
+	(defmethod :gone? ()
+		; (. runner :gone?) -> :t | :nil
+		;has it blown up, and is not back yet: it is not to be seen or met, and its
+		;place is where it did
+		(< +double_0 (get :wreck this) +gone_long))
+
+	(defmethod :hurt ()
+		; (. runner :hurt) -> double
+		;how much of what it can take it has, 0 whole to 1 done for
+		(- +double_1 (/ (get :armour this) (elem-get +crew_armour (get :kind this)))))
+
+	(defmethod :shoot (dt targets world)
+		; (. runner :shoot dt targets world) -> ((at way mark) ...)
+		;its gun on by dt, and the shots it fires, each of which kicks it; none
+		;while it is limp, or done for
+		(defq own (get :world this) gunner (get :gunner this) fired (if (or (= (get :told this) +told_limp) (/= (get :wreck this) +double_0)) (list) (. gunner :step dt (. own :place 0) (. own :turn 0) targets world))
+			kick (elem-get (elem-get +weapons (get :weapon gunner)) +gun_kick))
+		(each (# (. own :kick 0 (nums-scale (second %0) (neg kick)) (first %0))) fired)
+		fired)
 
 	(defmethod :step (dt &optional mates)
 		; (. runner :step dt [mates]) -> runner
-		;on by dt, among mates, their places
-		(raise :course :world :mind :robot :told :far :best :clock :firm :down :stuck :falls :tries :helped :look :nod)
+		;on by dt, among mates, their places; :blown is where it blew up in this
+		;step, or :nil
+		(defq was (get :wreck this) wreck (max +double_0 (- was dt)))
+		(def this :wreck wreck :blown (and (>= was +gone_long) (< wreck +gone_long) (. this :place)))
+		(if (. this :gone?) this (. this :on dt mates (and (> was +double_0) (= wreck +double_0)))))
+
+	(defmethod :on (dt mates ends)
+		; (. runner :on dt mates ends) -> runner
+		;on by dt, one that is there: limp if it burns, and if that ends, and it has
+		;been gone, back at the start, whole
+		(raise :wreck :course :world :mind :robot :told :far :best :clock :firm :down :stuck :falls :tries :helped :look :nod)
 		(setq clock (+ clock dt))
+		(if (or ends (> wreck +double_0)) (setq told +told_limp))
 		(if (= told +told_limp) (progn (robot-limp world robot) (setq firm +double_0))
 			(setq firm (min +double_1 (+ firm (* dt +firm_rate)))))
 		(mind-on mind world robot dt (if (= told +told_walk) +double_1 +double_0) (if (/= told +told_limp) (max +firm_least firm)))
@@ -105,12 +158,17 @@
 			square (* +piece_long (n2d (n2i (/ far +piece_long)))))
 		(cond
 			((and (> down +fallen_most) (< (++ tries) +tries_most)) (++ falls) (setq to square))
-			((>= (+ far +double_1) long) (setq to +double_1))
+			;over the line, and round again, but not one that burns
+			((and (= wreck +double_0) (>= (+ far +double_1) long)) (setq to +double_1 ends :t))
 			((or (> down +fallen_most) (> stuck +stuck_most))
 				(if (> down +fallen_most) (++ falls))
 				(++ helped)
 				(setq to (+ square +piece_long) tries 0)))
 		(if to (setq to (+ to +double_1/4)))
+		;back to the start, whole again, as it blew up or came to the end
+		(when ends
+			(setq to +double_1)
+			(def this :armour (elem-get +crew_armour (get :kind this))))
 		(lower :far :best :clock :firm :down :stuck :falls :tries :helped)
 		(if to (. this :put (if (< to (- long +double_1)) to +double_1) :nil mates))
 		this)
@@ -138,10 +196,9 @@
 	(defmethod :step (dt)
 		; (. squad :step dt) -> squad
 		;each met by the nearest of its mates, then all of them on by dt
-		(defq runners (get :runners this))
-		(squad-meet (map (# (get :mind %0)) runners) (map (# (get :world %0)) runners))
-		(defq places (map (# (. %0 :place)) runners))
-		(each (# (. %0 :step dt (cat (slice places 0 (!)) (slice places (inc (!)) -1)))) runners)
+		(defq runners (get :runners this) there (filter (# (not (. %0 :gone?))) runners))
+		(if (nempty? there) (squad-meet (map (# (get :mind %0)) there) (map (# (get :world %0)) there)))
+		(each (lambda (runner) (. runner :step dt (map (# (. %0 :place)) (filter (# (nql %0 runner)) there)))) runners)
 		this)
 )
 

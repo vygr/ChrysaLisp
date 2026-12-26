@@ -3,10 +3,10 @@
 (import "lib/rig/battery.inc")
 
 ;a host, a floor with a post on it ahead of a gun, that stands on the floor
-(defq bat_0 (const (doubles +double_0 +double_0 +double_0)) bat_dt (const (/ +double_1 (n2d 60)))
+(defq +bat_near (n2d 0.001) bat_0 (const (doubles +double_0 +double_0 +double_0)) bat_dt (const (/ +double_1 (n2d 60)))
 	;its house turns half a metre up, its gun at that height, a metre and a half
 	;long and a tenth round
-	bat_make (list 0 +double_1/2 bat_0 +double_1 +double_0 +double_1/2 (const (n2d 1.5)) +double_1/10 (list +double_0) +double_1/5))
+	bat_make (list 0 +double_1/2 bat_0 +double_1 +double_0 +double_1/2 (const (n2d 1.5)) +double_1/10 (list +double_0) +double_1/5 (const (n2d -0.09)) (const (n2d 1.4))))
 (defun bat-box (lo hi)
 	; (bat-box lo hi) -> doubles
 	;the corners of a box's twelve triangles
@@ -28,7 +28,9 @@
 	(battery-turn bat +double_0 +double_0 bat_dt)
 	(if (< (elem-get bat +battery_lift) (- (battery-least (elem-get bat +battery_clear) (elem-get bat +battery_yaw)) (const (/ +double_1 (n2d 1000000))))) (++ bat_low)))
 (assert-eq "turned to the post it is never lower than is clear" 0 bat_low)
-(assert-true "and gets there" (< (abs (elem-get bat +battery_yaw)) (const (n2d 0.001))))
+(assert-true "and gets there" (< (abs (elem-get bat +battery_yaw)) +bat_near))
+(bind '(yaw lift) (battery-aim bat bat_0 (quat-unity) (doubles +double_-10 +double_10 +double_0)))
+(assert-true "a place to its left and up is a quarter round, and an eighth" (and (< (abs (- yaw (* +double_pi +double_1/2))) +bat_near) (< (abs (- lift (* +double_pi +double_1/4))) +bat_near)))
 (bind '((at way)) (battery-muzzles bat bat_0 (quat-unity)))
 (assert-true "its end is ahead, over the post" (and (< (third at) +double_-1) (> (second at) +double_1)))
 (assert-true "its places are its base, its house and its guns" (= 3 (length (battery-places bat))))

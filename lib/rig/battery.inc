@@ -35,9 +35,10 @@
 ;axle so far ahead of the house's middle and so high over where it stands,
 ;each gun reaching so far ahead of it, so round and how far clear it is to
 ;be, and across the axle where each gun's line is; and how near ahead of
-;its axle a thing is taken as, so none is at no distance
+;its axle a thing is taken as, so none is at no distance; and how far they
+;lift, least and most, radians
 (enums +make 0
-	(enum kind base axle rate ahead high reach radius lines near))
+	(enum kind base axle rate ahead high reach radius lines near low top))
 
 ;a battery: its make, its place on its host and its mount's turn there,
 ;where its house turns, in its host's frame, where its guns' axle is in
@@ -48,8 +49,8 @@
 	(enum make at mount base axle clear fire yaw lift own))
 
 ;the ways round a battery's least lifts are of, each the way at its
-;middle; and the lift guns have, least and most
-(defq +yaw_ways 72 +yaw_way (/ +double_2pi (n2d +yaw_ways)) +lift_least (n2d -0.09) +lift_most (n2d 1.4))
+;middle
+(defq +yaw_ways 72 +yaw_way (/ +double_2pi (n2d +yaw_ways)))
 
 ;a battery's frames' ways: x right, y up and minus z ahead
 (defq +battery_x (doubles +double_1 +double_0 +double_0) +battery_y (doubles +double_0 +double_1 +double_0)
@@ -58,10 +59,9 @@
 ;module
 (env-push)
 
-;how far down a line at the least a battery's guns lift falls each metre
-;out, more than (tan +lift_least); and how far under the least there is
-;where it turns to its guns may be as it turns
-(defq +below_least (n2d 0.1) +lift_slack (n2d 0.2))
+;how far under the least there is where it turns to its guns may be as it
+;turns
+(defq +lift_slack (n2d 0.2))
 
 (defun battery-facing (up)
 	; (battery-facing up) -> quat
@@ -94,16 +94,17 @@
 	;by the planes along each gun, its line and either side of it by its
 	;radius, the most of the lift that takes the gun over each end of the
 	;cut, where along the gun it is, and of each corner between those
-	;planes; more than +lift_most, a way it can not face
-	(enum-bind +make make ahead high reach radius lines near)
-	(defq near_least near turn (quat-conj (ifn mount (battery-facing up))) least (doubles) wide (+ (abs (first lines)) radius)
+	;planes; more than its make lifts, a way it can not face
+	(enum-bind +make make ahead high reach radius lines near low top)
+	;how far down a line at the least they lift falls each metre out, and a bit
+	(defq below (+ (/ (sin (max +double_0 (neg low))) (cos low)) (const (n2d 0.01))) near_least near turn (quat-conj (ifn mount (battery-facing up))) least (doubles) wide (+ (abs (first lines)) radius)
 		tip (ifn out (+ ahead reach)) far (+ tip wide)
 		need (lambda (f h)
 			(when (<= ahead f tip)
 				(atan2 (+ (- h high) radius) (max (- f ahead) near_least))))
 		cover (lambda (k lift)
 			(and lift (> lift (elem-get least k)) (elem-set least k lift))))
-	(times +yaw_ways (push least +lift_least))
+	(times +yaw_ways (push least low))
 	;the most each could lift them: as high as it is, as near as it is out
 	;from the axle, along a line, and below it, as far out as it can be
 	(defq could (lambda (d v size)
@@ -116,7 +117,7 @@
 		near (list))
 	(each (lambda ((mid size &rest corners))
 			(and (< (defq d (vec-dist mid at)) (+ far size))
-				(> (+ (defq v (nums-dot (nums-sub mid at) up)) size) (- high radius (* (+ d size) +below_least)))
+				(> (+ (defq v (nums-dot (nums-sub mid at) up)) size) (- high radius (* (+ d size) below)))
 				(push near (cat (list (could d v size)) corners))))
 		host)
 	(each (lambda ((top p0 p1 p2))
@@ -184,7 +185,7 @@
 (defun battery-path (ways from off)
 	; (battery-path ways from off) -> double
 	;the most its guns must lift turning from from by off, of every way
-	;round on the way, more than +lift_most if one of them it can not face
+	;round on the way, more than they lift if one of them it can not face
 	(defq most (battery-least ways from) step (if (< off +double_0) (neg +yaw_way) +yaw_way))
 	(times (n2i (floor (/ (abs off) +yaw_way))) (setq most (max most (battery-least ways (+ from (* step (n2d (inc (!)))))))))
 	(max most (battery-least ways (+ from off))))
@@ -197,15 +198,16 @@
 	;lifted over all that is in the way first, and never lower than they
 	;clear where they are
 	(enum-bind +battery b make clear yaw lift)
-	(defq rate (elem-get make +make_rate) most (* rate dt) off (- (rig-slew yaw to_yaw +double_pi) yaw) over (battery-path clear yaw off))
-	(when (> over +lift_most)
+	(enum-bind +make make rate top)
+	(defq most (* rate dt) off (- (rig-slew yaw to_yaw +double_pi) yaw) over (battery-path clear yaw off))
+	(when (> over top)
 		(defq back (- off (* +double_2pi (if (< off +double_0) +double_-1 +double_1))) over_back (battery-path clear yaw back))
-		(setq off (if (> over_back +lift_most) +double_0 back) over (if (> over_back +lift_most) (battery-least clear yaw) over_back)))
-	(defq goal (min +lift_most (max to_lift over)) next (+ yaw (max (neg most) (min most off))) least (battery-least clear next))
+		(setq off (if (> over_back top) +double_0 back) over (if (> over_back top) (battery-least clear yaw) over_back)))
+	(defq goal (min top (max to_lift over)) next (+ yaw (max (neg most) (min most off))) least (battery-least clear next))
 	;turned only once lifted clear of where it turns to
 	(if (< lift (- least +lift_slack)) (setq next yaw least (battery-least clear yaw)))
 	(elem-set b +battery_yaw (rig-slew +double_0 next +double_pi))
-	(elem-set b +battery_lift (max (min +lift_most least) (rig-slew lift goal most)))
+	(elem-set b +battery_lift (max (min top least) (rig-slew lift goal most)))
 	b)
 
 (defun battery-new (make at mount clear fire &optional own)
@@ -213,9 +215,16 @@
 	;a battery of a make at at on its host, its mount turned so, the least
 	;its guns lift each way round, and to fire, (battery-between): its guns
 	;ahead, lifted as little as they may there; own the app's
-	(enum-bind +make make base axle)
+	(enum-bind +make make base axle top)
 	(list make at mount (nums-add at (quat-vec3-rot mount (nums-scale +battery_y base))) axle
-		clear fire +double_0 (min +lift_most (battery-least clear +double_0)) own))
+		clear fire +double_0 (min top (battery-least clear +double_0)) own))
+
+(defun battery-aim (b host_at host_turn place)
+	; (battery-aim b host_at host_turn place) -> (yaw lift)
+	;how far its house turns and its guns lift to look at a place in the world,
+	;its host there and turned so
+	(rig-aim (quat-vec3-rot (quat-conj (quat-mul host_turn (elem-get b +battery_mount)))
+		(nums-sub place (nums-add host_at (quat-vec3-rot host_turn (elem-get b +battery_at)))))))
 
 (defun battery-pose (b)
 	; (battery-pose b) -> (house_turn guns_at guns_turn)
@@ -249,5 +258,5 @@
 		places))
 
 ;module
-(export-symbols '(battery-facing battery-host battery-clear battery-between battery-least battery-path battery-turn battery-new battery-pose battery-muzzles battery-places))
+(export-symbols '(battery-facing battery-host battery-clear battery-between battery-least battery-path battery-turn battery-new battery-aim battery-pose battery-muzzles battery-places))
 (env-pop)

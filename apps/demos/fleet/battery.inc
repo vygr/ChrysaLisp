@@ -31,10 +31,11 @@
 (enums +scan 0
 	(enum tracking until phase next firing mark))
 
-;how far off a place is locked on to; the share of looks it is; how long a battery scans before it
+;the lift its guns have, least and most; how far off a place is locked
+;on to; the share of looks it is; how long a battery scans before it
 ;looks, tracks once locked, and scans after, each least and most,
 ;seconds; and how fast its scan goes round
-(defq +lock_far (n2d 1500) +lock_share (n2d 0.35)
+(defq +lift_least (n2d -0.09) +lift_most (n2d 1.4) +lock_far (n2d 1500) +lock_share (n2d 0.35)
 	+scan_least +double_3 +scan_most (n2d 8) +track_least +double_4 +track_most (n2d 9)
 	+rest_least (n2d 6) +rest_most (n2d 12) +scan_rate (n2d 0.35))
 
@@ -79,7 +80,7 @@
 	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns rate)
 	(defq axle (battery-axle type) line (- (battery-out type) (* +cradle_wide gun +double_1/2)) base (* +tub_high scale))
 	(list type base axle rate (neg (third axle)) (+ (second axle) base) (* (+ +cradle_ahead +emitter_long) gun) (+ (* +lens_radius gun) +clear_margin)
-		(if (= guns 2) (list (neg line) line) (list +double_0)) +clear_near))
+		(if (= guns 2) (list (neg line) line) (list +double_0)) +clear_near +lift_least +lift_most))
 (defq *battery_makes* (map! (lambda () (battery-make (!))) '() 0 +gun_size))
 
 (defun battery-type (b)
@@ -120,15 +121,14 @@
 	;+scan_firing, now and then: at its mark by target,
 	;looking the way way, (battery-mark), led by how far target goes at vel
 	;while its bolt flies at pace, and picks its next
-	(enum-bind +battery b at mount own)
+	(enum-bind +battery b at own)
 	(enum-bind +scan own tracking until phase next firing mark)
 	(defq aim :nil)
 	;where target is only as it is tracked, or a scan's time is up
 	(when (or tracking (> seconds until))
 		(defq from (nums-add host_at (quat-vec3-rot host_turn at)) off (nums-sub target from)
-			facing (quat-conj (quat-mul host_turn mount))
-			in_reach (and (< (vec-length off) +lock_far) (> (second (rig-aim (quat-vec3-rot facing off))) +lift_least))
-			aim (rig-aim (quat-vec3-rot facing (nums-sub (nums-add (nums-add target mark) (nums-scale vel (/ (vec-length off) pace))) from))))
+			in_reach (and (< (vec-length off) +lock_far) (> (second (battery-aim b host_at host_turn target)) +lift_least))
+			aim (battery-aim b host_at host_turn (nums-add (nums-add target mark) (nums-scale vel (/ (vec-length off) pace)))))
 		(cond
 			(tracking
 				(if (or (> seconds until) (not in_reach))

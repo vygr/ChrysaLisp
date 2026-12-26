@@ -2041,7 +2041,7 @@ mesh a bone, so nothing is skinned.
 
 	*	`(battery-host verts stride)`, `(battery-clear make at up host [out
 		mount])`, `(battery-between ways)`, `(battery-new make at mount clear
-		fire [own])`, `(battery-turn b yaw lift dt)`, `(battery-muzzles b at
+		fire [own])`, `(battery-aim b at turn place)`, `(battery-turn b yaw lift dt)`, `(battery-muzzles b at
 		turn)`, `(battery-places b [frame])`
 
 *	**`Gait`**: A walk whose feet are set on the ground and left there till
@@ -2484,6 +2484,23 @@ CPU of a node that has none.
 		draws`
 
 	*	`(shot-vel from to own speed) -> doubles`
+
+*	**`Blasts`**: What comes of a thing hit, burning and blown up, sparks,
+	shards of its paint, a ball of fire, `Fires` and their smoke, in one,
+	`lib/gpu/blasts.inc`.
+
+	*	`(Blasts scale mesh)`, `(. blasts :meshes render)`
+
+	*	`(. blasts :spark at seconds way)`, `(. blasts :shards tone at seconds
+		many)`, `(. blasts :blow tone at seconds big)`, `(. blasts :burn at big
+		life seconds key)`
+
+	*	`(. blasts :fume at big seconds dt much)`, `(. blasts :burning? key)`
+
+	*	`(. blasts :lights seconds eye) -> lights`
+
+	*	`(. blasts :step seconds dt where under)`, `(. blasts :draws seconds lens
+		eye right up pixel sun daylight above) -> draws`
 
 *	**`Fires`**: Fires left burning on what was hit, sparks and their
 	embers till they land, all one draw, and their light,
