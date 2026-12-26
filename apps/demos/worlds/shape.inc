@@ -96,31 +96,28 @@
 	(shape-quad (list x0 y0 z0 foot) (list x1 y0 z1 foot) (list x1 y1 z1 +double_1) (list x0 y1 z0 +double_1)
 		(list (neg (* dz k)) +double_0 (* dx k)) skin grain))
 
-(defun shape-box (x0 z0 x1 z1 y0 y1 skin grain &optional ends)
-	; (shape-box x0 z0 x1 z1 y0 y1 skin grain [ends])
-	;a box, its foot not seen, its top's edges taken off, a lean face each;
-	;ends :x or :z, the way it runs, the two sides at the ends of that are
-	;in what it runs into and left out
+(defun shape-box (x0 z0 x1 z1 y0 y1 skin grain)
+	; (shape-box x0 z0 x1 z1 y0 y1 skin grain)
+	;a box, its foot not seen, its top's edges taken off, a lean face each
 	(defq b +shape_bevel xa (+ x0 b) xb (- x1 b) za (+ z0 b) zb (- z1 b) y (- y1 b) k (const (sqrt +double_1/2)))
-	(unless (eql ends :z)
-		(shape-side x0 z1 x1 z1 y0 y skin grain +shape_dim)
-		(shape-side x1 z0 x0 z0 y0 y skin grain +shape_dim)
-		(shape-quad (list x0 y z1 +double_1) (list x1 y z1 +double_1) (list xb y1 zb +double_1) (list xa y1 zb +double_1) (list +double_0 k k) skin grain)
-		(shape-quad (list x1 y z0 +double_1) (list x0 y z0 +double_1) (list xa y1 za +double_1) (list xb y1 za +double_1) (list +double_0 k (neg k)) skin grain))
-	(unless (eql ends :x)
-		(shape-side x1 z1 x1 z0 y0 y skin grain +shape_dim)
-		(shape-side x0 z0 x0 z1 y0 y skin grain +shape_dim)
-		(shape-quad (list x1 y z1 +double_1) (list x1 y z0 +double_1) (list xb y1 za +double_1) (list xb y1 zb +double_1) (list k k +double_0) skin grain)
-		(shape-quad (list x0 y z0 +double_1) (list x0 y z1 +double_1) (list xa y1 zb +double_1) (list xa y1 za +double_1) (list (neg k) k +double_0) skin grain))
+	(shape-side x0 z1 x1 z1 y0 y skin grain +shape_dim)
+	(shape-side x1 z0 x0 z0 y0 y skin grain +shape_dim)
+	(shape-side x1 z1 x1 z0 y0 y skin grain +shape_dim)
+	(shape-side x0 z0 x0 z1 y0 y skin grain +shape_dim)
+	(shape-quad (list x0 y z1 +double_1) (list x1 y z1 +double_1) (list xb y1 zb +double_1) (list xa y1 zb +double_1) (list +double_0 k k) skin grain)
+	(shape-quad (list x1 y z0 +double_1) (list x0 y z0 +double_1) (list xa y1 za +double_1) (list xb y1 za +double_1) (list +double_0 k (neg k)) skin grain)
+	(shape-quad (list x1 y z1 +double_1) (list x1 y z0 +double_1) (list xb y1 za +double_1) (list xb y1 zb +double_1) (list k k +double_0) skin grain)
+	(shape-quad (list x0 y z0 +double_1) (list x0 y z1 +double_1) (list xa y1 zb +double_1) (list xa y1 za +double_1) (list (neg k) k +double_0) skin grain)
 	(shape-flat xa za xb zb y1 skin grain +double_1 +double_1 +double_1 +double_1))
 
 (defun shape-wall (cx cz across skin)
 	; (shape-wall cx cz across skin)
-	;a wall by the middle of its foot, a cell long between its posts
-	(defq long (- +double_1/2 +shape_post_half) t +wall_half)
+	;a wall by the middle of its foot, a cell long, so its ends are inside
+	;the posts, or the frame, that it goes between, and no gap is seen there
+	(defq long +double_1/2 t +wall_half)
 	(if across
-		(shape-box (- cx long) (- cz t) (+ cx long) (+ cz t) +double_0 +shape_wall (n2d skin) +shape_across :x)
-		(shape-box (- cx t) (- cz long) (+ cx t) (+ cz long) +double_0 +shape_wall (n2d skin) +shape_along :z)))
+		(shape-box (- cx long) (- cz t) (+ cx long) (+ cz t) +double_0 +shape_wall (n2d skin) +shape_across)
+		(shape-box (- cx t) (- cz long) (+ cx t) (+ cz long) +double_0 +shape_wall (n2d skin) +shape_along)))
 
 (defun shape-out (fnc)
 	; (shape-out fnc) -> floats
@@ -220,8 +217,8 @@
 		(defq t +wall_half f +shape_frame_wide skin (n2d +skin_frame) y0 +shape_down y1 +shape_frame)
 		(shape-box (- t f) (- t f) (- (+ wide f) t) t y0 y1 skin +shape_across)
 		(shape-box (- t f) (- deep t) (- (+ wide f) t) (- (+ deep f) t) y0 y1 skin +shape_across)
-		(shape-box (- t f) t t (- deep t) y0 y1 skin +shape_along :z)
-		(shape-box (- wide t) t (- (+ wide f) t) (- deep t) y0 y1 skin +shape_along :z)
+		(shape-box (- t f) t t (- deep t) y0 y1 skin +shape_along)
+		(shape-box (- wide t) t (- (+ wide f) t) (- deep t) y0 y1 skin +shape_along)
 		(defq g +shape_ground)
 		;the ground all round the frame, none under it, where the hole goes
 		(each (lambda ((x0 z0 x1 z1))
@@ -579,10 +576,11 @@
 
 (defun shape-gate ()
 	; (shape-gate) -> floats
-	;a gate along x, by the middle of its foot, a little thicker than a wall
+	;a gate along x, by the middle of its foot, a little thicker than a wall,
+	;its ends in its posts as a wall's are
 	(shape-out (lambda ()
-		(defq long (- +double_1/2 +shape_post_half) t (* +wall_half (const (n2d 1.25))))
-		(shape-box (neg long) (neg t) long t +double_0 (* +shape_wall (const (n2d 0.96))) (n2d +skin_steel) +shape_across :x))))
+		(defq long +double_1/2 t (* +wall_half (const (n2d 1.25))))
+		(shape-box (neg long) (neg t) long t +double_0 (* +shape_wall (const (n2d 0.96))) (n2d +skin_steel) +shape_across))))
 
 (defun shape-bat ()
 	; (shape-bat) -> floats
@@ -618,7 +616,7 @@
 	; (shape-ram) -> floats
 	;what pushes a jaw, 1 long from z 0, to be made as long as it is out
 	(shape-out (lambda ()
-		(each (# (shape-box (- %0 +ram_half) +double_0 (+ %0 +ram_half) +double_1 +double_1/10 (const (n2d 0.24)) (n2d +skin_steel) +shape_across :z))
+		(each (# (shape-box (- %0 +ram_half) +double_0 (+ %0 +ram_half) +double_1 +double_1/10 (const (n2d 0.24)) (n2d +skin_steel) +shape_across))
 			(const (doubles (n2d -0.11) (n2d 0.11)))))))
 
 (defun shape-plate ()

@@ -727,7 +727,17 @@
 			(and (= part skin) (< (abs (n2d ny)) +double_1/2) (not (find (defq way (str (list (n2i (* (n2d nx) +double_2)) (n2i (* (n2d nz) +double_2))))) out)) (push out way)))
 		(partition mesh 9))
 	(length out))
-(assert-eq "a wall has the two long sides it is seen by" 2 (ws-uprights (shape-walls (ws-board 2 1 0 1 '() 0 (list 0 +go_east +side_both)) +side_both) (n2f +skin_wall)))
+;a wall is closed all round, and its ends are in what it goes between: they
+;were open, and seen into past a post or by the frame
+(defq ws_wall (shape-walls (ws-board 2 1 0 1 '() 0 (list 0 +go_east +side_both)) +side_both) ws_ends (map (# (n2d (third %0))) (partition ws_wall 9)))
+(assert-eq "a wall has all four sides" 4 (ws-uprights ws_wall (n2f +skin_wall)))
+(assert-true "and goes into the frame at both ends" (and (< (reduce (const min) ws_ends) +wall_half) (> (reduce (const max) ws_ends) (- +double_1 +wall_half))))
+(assert-eq "as a gate does" 4 (ws-uprights (shape-gate) (n2f +skin_steel)))
+;every shape the app makes as it starts is made, whole triangles of corners
+;of nine numbers
+(assert-list-eq "the things of a level are made" (map! (lambda () :t) '() 0 11)
+	(map (# (and (nempty? %0) (= (% (length %0) 27) 0)))
+		(list (shape-ball) (shape-puck) (shape-weak) (shape-gate) (shape-bat) (shape-jaw) (shape-ram) (shape-plate) (shape-ray) (shape-emitters) (shape-foot))))
 ;what is seen in a pit is the sides of it that face in: they faced out, and
 ;the room was seen past them
 (assert-list-eq "the sides of a pit face into it" (map! (lambda () :t) '() 0 24)
