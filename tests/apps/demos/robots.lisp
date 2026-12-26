@@ -1,6 +1,6 @@
 (report-header "Robots: a course made of its name and its grade, and the boxes its pieces are made of")
 
-(import "apps/demos/robots/plain.inc")
+(import "apps/demos/robots/runner.inc")
 (import "lib/mesh/check.inc")
 
 (defq rb_plan (course-plan "first light" 2))
@@ -81,6 +81,37 @@
 	(progn
 		(defq boxes (piece-boxes (list +kind_ramp 1 +double_1 0 0 0 0 0 0 0)))
 		(> (third (third boxes)) +double_0 (third (last boxes)))))
-(bind '(rb_lo rb_hi) (vec-bounds-box (boxes-verts (plain-boxes)) 9))
-(assert-true "the plain robot stands on the deck, and goes under a tunnel of any grade"
-	(and (< (abs (second rb_lo)) rb_near) (< (second rb_hi) (const (n2d 0.9)))))
+
+;what a robot stands on is what is drawn: the corners of each solid of a
+;course are corners of its pieces' boxes, where they are drawn
+(assert-true "the solids of a course are where its pieces are drawn"
+	(every (lambda (plan)
+		(defq bounds (lambda (verts stride) (vec-bounds-box verts stride))
+			drawn (apply (const cat) (map (lambda (piece)
+				(defq model (piece-model piece))
+				(map (lambda (box)
+					(defq out (doubles) verts (boxes-verts (list box)))
+					(each! (lambda () (defq v (mat4x4-vec4-mul model (cat (slice verts (* (!) 9) (+ (* (!) 9) 3)) (const (doubles +double_1)))))
+						(push out (first v) (second v) (third v))) '() 0 (/ (length verts) 9))
+					(vec-bounds-box out 3)) (piece-boxes piece))) plan)))
+		(every (lambda ((at half turn) (lo hi))
+			(defq reach (reduce! (lambda (out axis along) (nums-add-scaled out (nums-abs axis) along)) (list (quat-axes turn) half) (doubles +double_0 +double_0 +double_0)))
+			(and (< (vec-dist lo (nums-sub at reach)) rb_near) (< (vec-dist hi (nums-add at reach)) rb_near))) (course-solids plan) drawn))
+		(list (course-plan "elm" 0) (course-plan "ash" 4))))
+
+;the robot: it stands, walks on along a course, and is up again when shoved
+(defq rb_run (. (Runner (course-plan "elm" 0)) :put +double_1) rb_dt (const (/ +double_1 (n2d 60))))
+(defun rb-upright () (second (second (quat-axes (. (get :world rb_run) :turn 0)))))
+(. rb_run :tell +told_stand)
+(times 60 (. rb_run :step rb_dt))
+(assert-true "told to stand it stands" (and (> (rb-upright) (const (n2d 0.98))) (< (abs (- (get :far rb_run) +double_1)) +double_1/4)))
+(. rb_run :shove (doubles (const (n2d 25)) +double_0 +double_0))
+(times 60 (. rb_run :step rb_dt))
+(assert-true "shoved, it keeps its feet" (> (rb-upright) (const (n2d 0.98))))
+(. rb_run :tell +told_walk)
+(times 180 (. rb_run :step rb_dt))
+(assert-true "told to walk it goes on along the course, on its feet" (and (> (get :far rb_run) +double_3) (> (rb-upright) (const (n2d 0.9)))))
+(. rb_run :tell +told_limp)
+(times 90 (. rb_run :step rb_dt))
+(assert-true "limp, it is down on its body, and that is no fall"
+	(and (< (- (second (. rb_run :place)) (second (course-at (get :course rb_run) (get :far rb_run)))) (const (n2d 0.4))) (= (get :falls rb_run) 0)))

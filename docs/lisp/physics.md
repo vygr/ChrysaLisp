@@ -324,6 +324,42 @@ shape is given by hand.
 What turns together is best a `Hulls` of its own, asked of the place turned
 back, so nothing in it is ever moved.
 
+## Things of Parts, Joints and Motors
+
+A `Mover`'s bodies go each its own way and bounce. `Jointed`,
+`lib/physics/jointed.inc`, is for what is made of parts held together: a robot,
+a crane, a trailer, a door. It is a solver, a world of its own, and its parts
+stand on what holds them up:
+
+```vdu
+(defq world (Jointed))
+(. world :solids (list (list at half turn) ...))
+(defq body (. world :part place half mass) leg (. world :part place half mass))
+(defq hip (. world :hinge body leg at axis low high))
+(. world :drive hip angle most)
+(. world :step dt)
+```
+
+* A part is a box, half its sizes, of so many kilograms, 0 for one that never
+  moves. A solid is a box with a turn, `:nil` if square to the world.
+
+* A hinge holds two parts together at a place and lets them turn about an axis,
+  from `low` to `high`. How they stand as it is made is its angle 0.
+
+* `(:drive)` has a motor bring a hinge to an angle, turning no harder than
+  `most` newton metres. `:nil` lets go of it, and it is limp.
+
+* `(:kick part push [at])` hits a part. `(:place)` `(:turn)` `(:vel)` `(:spin)`
+  are of a part, `(:angle)` `(:open)` of a hinge, the last how far apart its two
+  places have come, which a load can make a hair or so.
+
+A step is cut into small ones, 960 a second. In each the parts go on alone, the
+joints pull them together again and the solids push them out, each by moving
+them, and how fast they go is how far they were moved. So it does not burst,
+however it is pulled. A robot of nine parts and eight motors takes some 1.5
+milliseconds a frame at 60 a second on an M4, all of it in Lisp yet. The parts
+do not meet each other, only the solids.
+
 ## Touches
 
 `lib/physics/touch.inc`, `Touches`, is what a thing is touching, for the

@@ -4,8 +4,8 @@
 bin of parts, that learn to use the bodies they are given, race over courses
 made from a seed, and capture a core in teams:
 [robots_design.md](../ai_digest/robots_design.md). What there is now is its
-framework: the courses, the farm that makes them, and the eye. A plain robot of
-boxes stands at the start, to show how big one is. It does not move yet.
+framework: the courses, the farm that makes them, and the eye, and a plain robot
+of joints and motors that walks along them. It has learnt nothing yet.
 
 ## The Window
 
@@ -14,8 +14,10 @@ boxes stands at the start, to show how big one is. It does not move yet.
 | the name | a course's seed, any name; the same name is the same course for everybody |
 | the number | its grade, 0 to 4, how long and how hard it is |
 | `Esc`, or the first button | hold it, and let it go on |
-| the two buttons of the eye | it tours the course by itself, or a hand moves it |
-| `W` `A` `S` `D`, or the arrows | move over the ground, and take the eye from the tour |
+| the three buttons of the robot | walk, stand, or go limp, its motors let go of |
+| the space bar | shoves the robot over, from one side and then the other |
+| the three buttons of the eye | it follows the robot, tours the course by itself, or a hand moves it |
+| `W` `A` `S` `D`, or the arrows | move over the ground, and the eye is then moved by hand |
 | a drag, or a finger | turn round what is looked at |
 | the wheel, or two fingers pinched | nearer, or further |
 | the three buttons of the music | your Jukebox favourites, the one before, play and the next |
@@ -48,6 +50,20 @@ the grades 1 to 4 on. Between them come corners, and climbs, a slope or steps.
 * A piece is made of boxes, `(piece-boxes piece)`, and nothing else. What is
   drawn is their faces, `(boxes-mesh boxes)`, and what a robot is to stand on
   will be the same boxes, so the two can not disagree.
+
+## The Robot
+
+`plain.inc` is a body with a head and four legs of two parts, a motor at each hip
+and knee, 19 kilograms, held together by `lib/physics/jointed.inc`. What it
+stands on is the same boxes the course is drawn of, `(course-solids)`.
+
+`runner.inc` takes it along the course. It sees nothing. It is told where the
+middle of the course is, turns that way, and puts its feet where a rhythm says,
+two across from each other at a time. That does for the flats and the corners.
+At steps, gaps and pits it falls or gets no further, and that is what it is to
+learn. One that has fallen is put back at the start of its square, and one that
+falls twice there, or gets no further for seven seconds, is helped to the next.
+The line of status counts both.
 
 ## The View
 

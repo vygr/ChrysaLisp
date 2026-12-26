@@ -1940,6 +1940,13 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 	*	`(Touches [hold turn]) -> touches`
 
+*	**`Jointed`**: Things made of parts held together by hinges, with motors,
+	`lib/physics/jointed.inc`: a robot, a crane, a trailer. A solver, where a
+	`Mover` is none: boxes that stand on boxes, `:part` `:hinge` `:drive`
+	`:solids` `:kick` `:step`. `docs/lisp/physics.md`.
+
+	*	`(Jointed [pull]) -> jointed`
+
 	*	`(. touches :update now keys [ways]) -> (key ...)`
 
 Detail: `docs/lisp/physics.md`, `docs/lisp/move.md`, `docs/lisp/collide.md`.

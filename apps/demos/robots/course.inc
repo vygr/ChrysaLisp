@@ -23,6 +23,7 @@
 (import "lib/consts/numbers.inc")
 (import "lib/math/vector.inc")
 (import "lib/math/matrix.inc")
+(import "lib/math/quaternion.inc")
 (import "lib/math/random.inc")
 
 ;a piece: what kind it is, what its own numbers are made of, how hard it is,
@@ -250,6 +251,20 @@
 				(box-between (neg wide) wide high (+ high thick) +double_1 (- long +double_1) +skin_steel))))
 		(:t floor_all)))
 
+(defun course-solids (pieces)
+	; (course-solids pieces) -> ((at half turn) ...)
+	;what there is to stand on, lib/physics/jointed.inc's, every box of every
+	;piece where it is in the course
+	(apply (const cat) (map (lambda (piece)
+			(bind '(x & z) (piece-middle piece))
+			(defq y (* +level_high (n2d (elem-get piece +piece_level)))
+				round (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (* (const (/ +double_pi +double_2)) (n2d (elem-get piece +piece_way)))))
+			(map (lambda ((at half pitch &ignore))
+					(list (nums-add (doubles x y z) (quat-vec3-rot round (nums-sub at (const (doubles +double_0 +double_0 +piece_half))))) half
+						;a box's pitch is up along z, a turn about x is down
+						(if (= pitch +double_0) round (quat-mul round (quat-axis-angle (const (doubles +double_1 +double_0 +double_0)) (neg pitch))))))
+				(piece-boxes piece))) pieces)))
+
 (defun box-verts (out box)
 	; (box-verts out box) -> out
 	;the faces of a box, each two triangles that go round counter clockwise
@@ -284,5 +299,5 @@
 	(nums-convert (boxes-verts boxes) (floats)))
 
 ;module
-(export-symbols '(course-plan course-long piece-middle piece-model course-at box-between piece-boxes boxes-verts boxes-mesh))
+(export-symbols '(course-plan course-long piece-middle piece-model course-at box-between piece-boxes course-solids boxes-verts boxes-mesh))
 (env-pop)

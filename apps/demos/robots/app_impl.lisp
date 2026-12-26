@@ -16,29 +16,32 @@
 (import "apps/media/jukebox/music.inc")
 (import "lib/consts/scodes.inc")
 (import "./jobs.inc")
-(import "./plain.inc")
+(import "./runner.inc")
 
 ;Robots, a demo that is begun: robots of a bin of parts that are to learn to
 ;use their bodies, docs/ai_digest/robots_design.md. What there is of it is
 ;its framework: a course made of a name and a grade, ./course.inc, its
 ;pieces made by the children of a farm, ./child.lisp, drawn under a day that
-;goes round, and an eye that goes along it or is moved by hand.
+;goes round, and an eye that goes with the robot, along the course, or is
+;moved by hand; and a plain robot of joints and motors on it, ./runner.inc,
+;that knows how to walk and nothing more.
 
 (enums +event +event_size
-	(enum name grade run eye day prev music next))
+	(enum name grade run told eye day prev music next))
 
 ;the timer is last, what is first in the list is what is read first
 (enums +select 0
 	(enum main tip task reply music music_song music_tick timer))
 
-;who moves the eye: it goes along the course by itself, or a hand does
+;who moves the eye: it goes with the robot, along the course by itself, or a
+;hand does
 (enums +eye 0
-	(enum tour hand))
+	(enum robot tour hand))
 
 ;the meshes by their numbers, a piece of a course one of its own from the
 ;last on, never given again
 (enums +mesh 1
-	(enum sky ground robot piece))
+	(enum sky ground body upper lower piece))
 
 ;the sizes of the view
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
@@ -66,6 +69,8 @@
 	;how fast the tour goes along the course, metres a second, and how much of
 	;the way to where it is the eye has come in a second
 	+tour_speed +double_3 +tour_ease +double_2
+	;how hard a shove is, newton seconds, and how much of that is up
+	+shove (n2d 18) +shove_up +double_1/5
 	;how much slower the day goes round than (day-state)'s
 	+day_slow +double_2
 	;how long a child may be over a piece, to start with, in us
@@ -75,7 +80,7 @@
 	+box_files `'(,(cat *app_root* "robot_vertex.shader") ,(cat *app_root* "robot_lit.shader"))
 	+cast_files `'(,(cat *app_root* "robot_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	+sky_files ''("lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
-	+config_version 101 +config_file (cat (get :home *env*) "robots.tre"))
+	+config_version 102 +config_file (cat (get :home *env*) "robots.tre"))
 
 (defq *config* :nil select :nil id :t render :nil ladder :nil sub_frames 1 frames 0 since (pii-time)
 	;when the last frame was given, how long this task took over it, and when
@@ -96,7 +101,9 @@
 	;the eye: who moves it, what it looks at, how it is turned round that and
 	;up over it, from a corner of the squares at first, how far off it is, and
 	;how far along the course the tour is and which way it goes
-	eye_by +eye_tour eye_look (doubles +double_0 +eye_up +double_0) eye_round (const (n2d -2.36)) eye_over (const (n2d 0.62)) eye_off +double_10 tour_at +double_0 tour_way +double_1
+	eye_by +eye_robot eye_look (doubles +double_0 +eye_up +double_0) eye_round (const (n2d -2.36)) eye_over (const (n2d 0.62)) eye_off +double_10 tour_at +double_0 tour_way +double_1
+	;the robot on the course, and which side it was shoved from last
+	runner :nil shove_way +double_1
 	;the keys held, and where the pointer was, as it drags
 	held (list) dragged :nil
 	sun_blank :nil)
@@ -111,7 +118,8 @@
 		(. (ui-spinner *grade* (:value 0 :minimum 0 :maximum (dec +grades))) :connect +event_grade)
 		(ui-tool-bar *run* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_run))
-		(. (ui-radio-bar *eye* (+sym_full_auto +sym_manual)) :connect +event_eye)
+		(. (ui-radio-bar *told* (+sym_play +sym_pause +sym_down)) :connect +event_told)
+		(. (ui-radio-bar *eye* (+sym_find +sym_full_auto +sym_manual)) :connect +event_eye)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
@@ -121,7 +129,8 @@
 		(ui-element *canvas* (make-canvas +small))))
 
 (def *grade* :tip_text "grade")
-(ui-tool-tips *eye* '("tour" "by hand"))
+(ui-tool-tips *told* '("walk" "stand" "limp"))
+(ui-tool-tips *eye* '("follow" "tour" "by hand"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun course-ask ()
@@ -155,7 +164,7 @@
 	(when (and (nempty? coming) (= coming_left 0))
 		(each! (lambda () (. render :unmesh (+ course_mesh (!)))) '() 0 (length course))
 		(setq course coming course_mesh mesh_next mesh_next (+ mesh_next (length coming)) tour_at +double_0 tour_way +double_1
-			eye_look (eye-place +double_0))
+			eye_look (eye-place +double_0) runner (. (. (Runner course) :tell (. *told* :get_selected)) :put +double_1))
 		(each (# (. render :mesh (+ course_mesh (!)) %0 (first +box_files))) coming_verts)
 		(setq coming (list) coming_verts (list))))
 
@@ -192,10 +201,18 @@
 	(defq any (lambda (keys) (if (some (# (find %0 held)) keys) +double_1 +double_0)))
 	(- (any more) (any less)))
 
+(defun robot-shove ()
+	; (robot-shove)
+	;the robot shoved over, from the one side and then the other
+	(when runner
+		(setq shove_way (neg shove_way))
+		(. runner :shove (nums-add (nums-scale (first (quat-axes (. (get :world runner) :turn 0))) (* shove_way +shove))
+			(const (doubles +double_0 (* +shove +shove_up) +double_0))))))
+
 (defun eye-move (dt)
 	; (eye-move dt)
 	;the eye on by dt: by the keys held, over the ground the way it looks, or
-	;along the course and back, while the play goes on
+	;with the robot, or along the course and back, while the play goes on
 	(defq on (held-way (list +sc_w +sc_up) (list +sc_s +sc_down))
 		side (held-way (list +sc_d +sc_right) (list +sc_a +sc_left)) long (course-long course))
 	(cond
@@ -203,6 +220,8 @@
 			(if (/= eye_by +eye_hand) (eye-set +eye_hand))
 			(defq far (* eye_off +eye_speed dt) s (sin eye_round) c (cos eye_round))
 			(setq eye_look (nums-add eye_look (doubles (* far (- (* side c) (* on s))) +double_0 (* far (- +double_0 (* side s) (* on c)))))))
+		((= eye_by +eye_robot)
+			(setq eye_look (vec-lerp eye_look (. runner :place) (min +double_1 (* dt +tour_ease)))))
 		((and running (= eye_by +eye_tour))
 			(setq tour_at (+ tour_at (* tour_way dt +tour_speed)))
 			(cond
@@ -249,7 +268,7 @@
 			(list 'eye_off eye_off) (list 'pixel (/ (* +double_2 +spread_y eye_off) (n2d (second size)))))
 		maps (list (if gpu "p sun" sun_blank))
 		;what there is, a mesh and where it is
-		things (cat (list (list +mesh_robot (apply (const mat4x4-translate) (map (# %0) (course-at course +double_2)))))
+		things (cat (map (lambda ((shape model)) (list (+ +mesh_body shape) model)) (. runner :draws))
 			(map (lambda (piece) (list (+ course_mesh (!)) (piece-model piece))) course)))
 	(sub-frames-frame render
 		(cat (map (lambda ((mesh model)) (list mesh (cat (list (list 'model model)) view_in) lit_in maps +box_files))
@@ -266,7 +285,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :name name :grade 0 :eye +eye_tour :off 600 :zoom 1 :music :t :day 60 :gpu_rung +sub_frames_rungs))
+	(scatter (Emap) :version +config_version :name name :grade 0 :eye +eye_robot :off 250 :zoom 1 :music :t :day 60 :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -293,7 +312,9 @@
 		(unless (hold-on? (const making))
 			(defq dt (min +double_1/10 (/ (n2d (- start frame_last)) +second)))
 			(new-canvas)
-			(if running (setq clock (+ clock dt)))
+			(when running
+				(setq clock (+ clock dt))
+				(. runner :step dt))
 			(eye-move dt)
 			(draw-frame))
 		(setq frame_last start given start frame_took (- (pii-time) start))))
@@ -314,6 +335,7 @@
 	; (status-text rate) -> str
 	;what is on show, what the farm has yet to make, and how it is drawn
 	(cat (str (length course)) " pieces, "
+		(if runner (cat (str (get :falls runner)) " falls, " (str (get :helped runner)) " helped, ") "")
 		(if (> (defq out (. jobs :out)) 0) (cat (str out) " being made, ") "")
 		(str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
 		(if (defq song (. music :title)) (cat ", " song) "")))
@@ -327,9 +349,9 @@
 		sun_blank (sun-picture 1))
 	(def render :clear +argb_black)
 	(.-> render (:mesh +mesh_sky (sky-verts) (first +sky_files))
-		(:mesh +mesh_robot (boxes-mesh (plain-boxes)))
 		(:mesh +mesh_ground (boxes-mesh (list (box-between (neg +ground_half) +ground_half (neg (+ +ground_down +ground_thick)) (neg +ground_down)
 			(neg +ground_half) +ground_half +skin_ground)))))
+	(each (# (. render :mesh (+ +mesh_body (!)) (boxes-mesh %0))) (plain-shapes))
 	;the farm, a herd on this machine's nodes, off this one: it dissolves
 	;when it has nothing to do and comes back with its work, (Jobs)
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) '(4 0 2) :t)
@@ -339,6 +361,7 @@
 		music (Music select +select_music) music_on (. *config* :find :music))
 	(detail-set)
 	(eye-set (. *config* :find :eye))
+	(. *told* :set_selected +told_walk)
 	(course-set (. *config* :find :name) (. *config* :find :grade))
 	(if music_on (. music :start))
 	(music-show)
@@ -374,6 +397,7 @@
 					((= id +event_grade)
 						(if (/= (defq to (get :value *grade*)) grade) (course-set name to)))
 					((= id +event_run) (setq running (not running)) (run-show))
+					((= id +event_told) (if runner (. runner :tell (. *told* :get_selected))))
 					((= id +event_eye) (setq eye_by (. *eye* :get_selected)))
 					((= id +event_day) (. day :drag))
 					((= id +event_prev) (. music :move -1))
@@ -382,6 +406,7 @@
 					;what is typed in the name is the name's alone
 					((. *window* :typing msg) (. *window* :event msg))
 					((= type +ev_type_key_down)
+						(if (= (getf msg +ev_msg_key_scode) +sc_space) (robot-shove))
 						(unless (find (defq key (getf msg +ev_msg_key_scode)) held) (push held key))
 						(. *window* :event msg))
 					((= type +ev_type_key_up)

@@ -19,6 +19,10 @@ Build, train, look at the ground, pick a team and supplies, help from above.
   from a great bin of parts, with the looks people know from films: disposal
   droids to war bots, and combinations of them.
 
+* **The parts have to look the part.** The boxes are for finding out how a
+  robot moves. What it is made of in the end is to be as good as the droids of
+  Star Wars, the Cylons, or the ABC Warriors of 2000 AD.
+
 * **Obstacle courses are built automatically**, for robots to train on and
   to race over.
 
@@ -56,6 +60,9 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 
 * **Emplacements on the courses:** traps, lasers, mines, turrets.
 
+* **Good things on the courses too:** power ups, recharge stations, oil
+  stands.
+
 ## Proposed
 
 ### A Robot
@@ -75,7 +82,27 @@ Build, train, look at the ground, pick a team and supplies, help from above.
   goes dark, an arm comes off, and it goes on without it.
 
 * The looks are the types everybody knows in designs of our own. The tree is
-  public, so no robot of a film is copied.
+  public, so no robot of a film or a comic is copied. What is taken from them
+  is why they look right.
+
+* **Three families to begin with,** that any part belongs to, and that mix:
+
+  * Working droids: worn paint over metal, panels, a dome or a drum, one big
+    eye, dents, and a job that can be read off the shape.
+
+  * Chrome soldiers: smooth plate in long curves, a visor with a light that
+    sweeps, nothing showing between the plates but black.
+
+  * War machines: huge shoulders, a small head, rivets, pistons and cables in
+    the open, one arm a tool or a gun, scars, a number, and no two alike.
+
+* **A part is two things:** a simple shape it meets the world by, a box, and a
+  mesh it is seen as. So looks cost the training nothing, and a part can be
+  made finer with no robot having to learn again.
+
+* **It is the joints that sell it.** A bearing at each, a piston that slides as
+  a knee bends, a cable that follows: all of them drawn from the angle the joint
+  is at already.
 
 | Bin | Parts |
 |---|---|
@@ -159,6 +186,26 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 * The first is the laser. It needs no bodies thrown about, only a line and a
   beat, so it can be trained against as soon as a robot walks.
 
+### Stations And Power Ups
+
+* A station stays, and is used by standing at it: a recharge station fills
+  the battery, an oil stand frees joints that have gone stiff, a repair bay
+  mends a part. A power up is taken once and is gone: speed, a shield, a
+  weapon's charge.
+
+* They make a robot's own state matter. A battery runs down with work, so
+  heavy parts and hard running cost; joints wear and stiffen, so they need
+  oil. A robot has to know both, as senses, to learn when to turn aside.
+
+* Time at a station is time not racing, and a robot at one stands still, so
+  where one is put is a choice for the maker: off the short way, or in sight
+  of a turret.
+
+* In a match for territory a station serves the side that holds its square.
+
+* What the player drops from above is the same power ups, so there is one set
+  of them to make and to train with.
+
 ### Custom Boards
 
 * Beside the seed and the changes is the mark of the board they were made
@@ -173,10 +220,12 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 
 ## What The Tree Has, And Has Not
 
-* **Joints are missing.** `lib/physics/` has bodies, boxes, casts and senses,
-  and nothing that holds two bodies together. Armour's machines are posed,
-  by `lib/rig/bones.inc`, and not moved by motors. Joints with motors belong
-  in the library, and give everyone cranes, trailers, doors and chains.
+* **Joints and motors are begun**, `lib/physics/jointed.inc`: parts held
+  together by hinges, each with ends and a motor, that stand on boxes. The
+  plain robot walks by it, by a rhythm and not by anything learnt. It is Lisp
+  yet, 1.5 milliseconds a frame for a robot. Missing: its inner loop in VP, a
+  robot's parts meeting each other and other robots, a joint that breaks, and
+  one that slides or turns every way.
 
 * `lib/nn/rl.inc` learns from what is earned, and trains the bot of Worlds.
   Telemetry shows a training as it goes on.
