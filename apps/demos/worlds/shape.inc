@@ -274,7 +274,8 @@
 
 (defun shape-corner (x floor z east south ways)
 	; (shape-corner x floor z east south ways)
-	;a corner of the water's top, (shape-water), so high as the floor there
+	;a corner of the water's top, (shape-water), so high as the floor there,
+	;or below 0 by how much of it has gone down a hole, -1 all
 	(push out x floor z +double_0 +double_1 +double_0 east south (n2d ways)))
 
 (defun shape-flake (x soon z u v high round big)
@@ -338,13 +339,16 @@
 	;of the cells that meet there and are open to each other, so it has no
 	;step in it from one to the next. None over a pit, nor the hole. Each is
 	;as high as the floor under it, so what is over a slope or a chute, in
-	;smaller pieces, is as deep as it is there
+	;smaller pieces, is as deep as it is there. It goes down to nothing at
+	;the rim of the hole and at the side of a pit, over half a cell, as it
+	;falls in: it ended there with a cut edge as deep as it was
 	(enum-bind +board board w h start hole walls)
-	(defq on (board-on board) runs (map! (# (roll-run walls w (!) world)) '() 0 (* w h)) open? (# (not (wall-stops? walls %0 %1 world))) shared (roll-share walls w h world))
+	(defq on (board-on board) runs (map! (# (roll-run walls w (!) world)) '() 0 (* w h)) open? (# (not (wall-stops? walls %0 %1 world))) shared (roll-share walls w h world)
+		gap? (# (and (elem-get on %0) (= (first (elem-get on %0)) +trick_gap))))
 	(shape-out (lambda ()
 		(each! (lambda ()
 				(defq cell (!) item (elem-get on cell) cx (% cell w) cz (/ cell w) x (n2d cx) z (n2d cz) run (elem-get runs cell) ways (roll-open walls cell world)
-					;how much at its corners, by row
+					;how much at its corners, by row, and is it by a pit
 					heaps (map (lambda ((across down))
 							(defq way_x (if (= across 0) +go_west +go_east) way_z (if (= down 0) +go_north +go_south) way_x_back (if (= across 0) +go_east +go_west) way_z_back (if (= down 0) +go_south +go_north) by_x (if (= across 0) (dec cell) (inc cell)) by_z (if (= down 0) (- cell w) (+ cell w))
 								to_x (open? cell way_x) to_z (open? cell way_z) past_x (and to_x (open? by_x way_z)) past_z (and to_z (open? by_z way_x))
@@ -353,21 +357,30 @@
 							(if (or to_z (and past_x (open? past way_x_back))) (push meets by_z))
 							(if (or past_x past_z) (push meets past))
 							(defq all (map (# (map (const +) (roll-heap (elem-get runs %0) (+ x (n2d across)) (+ z (n2d down))) (elem-get shared %0))) meets) k (recip (n2d (length all))))
-							(list (* k (reduce (# (+ %0 (first %1))) all +double_0)) (* k (reduce (# (+ %0 (second %1))) all +double_0))))
+							(list (* k (reduce (# (+ %0 (first %1))) all +double_0)) (* k (reduce (# (+ %0 (second %1))) all +double_0)) (some gap? meets)))
 						'((0 0) (1 0) (0 1) (1 1)))
-					put (lambda ((px pz))
+					;how much of it has gone, at each half of a cell, by row
+					gone (map (# (if %0 +double_1 +double_0)) (cat
+						(list (third (first heaps)) (and (open? cell +go_north) (gap? (- cell w))) (third (second heaps)))
+						(list (and (open? cell +go_west) (gap? (dec cell))) :nil (and (open? cell +go_east) (gap? (inc cell))))
+						(list (third (third heaps)) (and (open? cell +go_south) (gap? (+ cell w))) (third (elem-get heaps 3)))))
+					put (lambda ((px pz &optional rim))
 						(defq u (- px x) v (- pz z) at (lambda (i) (defq each_of (map (# (elem-get %0 i)) heaps))
 								(bind '(a b c d) each_of)
 								(+ (* (- +double_1 v) (+ a (* u (- b a)))) (* v (+ c (* u (- d c)))))))
 						;what is on the edge of a cell is of this one
 						(defq slope (if leans (slope-at w on (list (+ x (max +shape_within (min (- +double_1 +shape_within) u))) +double_0 (+ z (max +shape_within (min (- +double_1 +shape_within) v)))) world)))
-						(shape-corner px (if slope (second slope) +double_0) pz (at 0) (at 1) ways))
+						(shape-corner px (cond (slope (second slope)) (rim +double_-1) ((neg (gone-at u v)))) pz (at 0) (at 1) ways))
+					gone-at (lambda (u v)
+						(defq i (min 1 (n2i (* u +double_2))) j (min 1 (n2i (* v +double_2))) fu (- (* u +double_2) (n2d i)) fv (- (* v +double_2) (n2d j)) k (+ i (* j 3)))
+						(bind '(a b & c d) (slice gone k (+ k 5)))
+						(+ (* (- +double_1 fv) (+ a (* fu (- b a)))) (* fv (+ c (* fu (- d c))))))
 					quad (lambda (a b c d) (each put (list a b c a c d)))
 					leans (play-slope on cell world) pieces (if leans +slope_pieces 2) size (recip (n2d pieces)))
 				(cond
 					((= cell hole) (defq ring (shape-ring (+ x +double_1/2) (+ z +double_1/2)))
-						(each (lambda ((p po) (q qo)) (quad p q qo po)) ring (cat (rest ring) (list (first ring)))))
-					((and item (= (first item) +trick_gap)))
+						(each (lambda ((p po) (q qo)) (quad (cat p '(:t)) (cat q '(:t)) qo po)) ring (cat (rest ring) (list (first ring)))))
+					((gap? cell))
 					(:t (times (* pieces pieces)
 							(defq x0 (+ x (* size (n2d (% (!) pieces)))) z0 (+ z (* size (n2d (/ (!) pieces)))) x1 (+ x0 size) z1 (+ z0 size))
 							(quad (list x0 z0) (list x0 z1) (list x1 z1) (list x1 z0))))))
