@@ -4,10 +4,8 @@
 ; for its course, as fast as it is asked, and what its act adds to that, how far on and how high
 ; each foot is, how long and how quick a stride is, and how hard it turns.
 ; An act of nothing is the trot and no more. One on wheels does not step: they
-; turn as its stride would have gone. One on two wheels would fall, so those go to be
-; under it, and to go on faster it tips that way first. One on two feet pushes with
-; its toes against the way it tips, lays its feet as the ground slopes, and steps on
-; to catch itself
+; turn as its stride would have gone. One on two feet pushes with its toes against
+; the way it tips, lays its feet as the ground slopes, and steps on to catch itself
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/physics/jointed_rows.inc")

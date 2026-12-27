@@ -312,7 +312,7 @@
 				(for (inc a) many
 					(and (free? a (!)) (> (+ (elem-get stands_on a) (elem-get stands_on (!))) +double_0) (push pairs (doubles (n2d a) (n2d (!)))))))
 			(def this :near (cat (apply (const cat) (map! (# (char 0 +int_size)) '() 0 +near_row_keys)) (str-alloc (* +int_size (- (+ +near_row_size (* many +beside_row_size)) +near_row_keys))))
-				:meets (str-alloc (* +int_size +meets_row_size))
+				:meets (cat (str-alloc (* +int_size +meets_row_motor)) (apply (const cat) (map! (# (char 0 +int_size)) '() 0 +jointed_joints_most)))
 				:design (setq design (floats-of (cat (list (doubles (n2d many) (n2d (length joints)) (n2d (length flat)) (n2d (length pairs)))) (map (lambda (light inert stands own from)
 						(cat (doubles light) inert (doubles stands (n2d from) (n2d (length own))
 							(reduce (lambda (far (at half &ignore)) (max far (+ (vec-length at) (vec-length half)))) own +double_0)))) lights inerts stands_on shapes firsts)

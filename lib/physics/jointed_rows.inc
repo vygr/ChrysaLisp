@@ -102,11 +102,13 @@
 	(enum part other solid grip)
 	(erange spare 8))
 ;meets, what a thing meets: its two banks of them, one as it was and one to be,
-;and the room to work in
+;the room to work in, and how hard the motor of each wheel is turning it, by its
+;joint, that is kept
 (defq +meets_bank (* +jointed_meets_most +meet_row_size))
 (enums +meets_row 0
 	(erange banks (* 2 +meets_bank))
-	(erange work +work_row_size))
+	(erange work +work_row_size)
+	(erange motor +jointed_joints_most))
 
 ;the solids near a thing, and those near a part, how many and which
 (enums +about_row 0

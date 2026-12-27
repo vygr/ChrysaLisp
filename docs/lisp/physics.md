@@ -360,7 +360,8 @@ stand on what holds them up:
   has a `twist`, 0 if not said.
 
 * `(. world :roll hinge speed most)` has the motor of a hinge keep turning, so
-  many radians a second, no harder than `most`: a wheel's.
+  many radians a second, no harder than `most`: a wheel's. Told 0 it is a brake,
+  and what it is on does not creep down a slope.
 
 * A part of 0 kilograms goes just as `(. world :send part place turn vel spin)`
   says, and is moved by nothing: a lift, a door, or a thing that is in another

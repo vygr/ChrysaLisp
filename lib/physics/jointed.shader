@@ -64,8 +64,10 @@
 	;looked for again in, bits of the count; how much lower than the top of a
 	;solid a sole may be and be on it, not against its side; how much worse a
 	;face must be for an edge to be taken; how far a place may be from where it
-	;was and be the one place; and how much of a press is kept, a small step
-	meet_near 0.01 look_mask 3 step_up 0.003 edge_worse 0.002 same_place 0.01 press_kept 0.7
+	;was and be the one place; how much of a press is kept, a small step;
+	;and how much of what a wheel's motor was short by it goes on turning harder
+	;by, a small step, as has a heavy body on light wheels held and not rocked
+	meet_near 0.01 look_mask 3 step_up 0.003 edge_worse 0.002 same_place 0.01 press_kept 0.7 motor_learns 0.016
 	;the key of a meet: which of its shape, and which solid or, own and up, which
 	;shape of its own, by its place on that, a +place
 	key_shape 65536 key_own 32768
@@ -226,8 +228,10 @@
 	(+ (at3 (+ p +state_row_vel)) (cross (at3 (+ p +state_row_spin)) arm)))
 
 ;the turning of a joint slowed, never turned round; or a wheel's motor, that
-;brings it to how fast it is to turn, as hard as it may
-(defun joint-slow :int (:int first parts_at j aim)
+;brings it to how fast it is to turn, as hard as it may, and is kept in meets:
+;the ground turns a wheel again as soon as it is stopped, so what held it has to
+;be there before it does, or it creeps down a slope with its brakes on
+(defun joint-slow :int (:int first parts_at j aim motor)
 	(defq damp (elem-get aims (+ aim +aim_row_damp)) most (elem-get aims (+ aim +aim_row_most)) wheel (and (> most 0.0) (<= (elem-get aims (+ aim +aim_row_stiff)) 0.0)) i 0)
 	(when (or wheel (> damp 0.0))
 		(defq a (int (elem-get design j)) b (int (elem-get design (+ j +joint_row_b))) pa (+ first (* a +state_row_size)) pb (+ first (* b +state_row_size))
@@ -240,7 +244,10 @@
 		(defq ease_a (part-ease pa (+ parts_at (* a +part_row_size)) way) ease_b (part-ease pb (+ parts_at (* b +part_row_size)) way)
 			light (+ (dot way ease_a) (dot way ease_b)) spin_a (at3 (+ pa +state_row_spin)) spin_b (at3 (+ pb +state_row_spin))
 			by (dot (- spin_b spin_a) way) push (/ (* by (min 1.0 (* damp h light))) light))
-		(if wheel (setq push (clamp (/ (- by (elem-get aims aim)) light) (* -1.0 most h) (* most h))))
+		(when wheel
+			(defq short (/ (- by (elem-get aims aim)) light) kept (elem-get meets motor) hardest (* most h))
+			(setq push (clamp (+ short kept) (- hardest) hardest))
+			(elem-set meets motor (clamp (+ kept (* motor_learns short)) (- hardest) hardest)))
 		(setq i (set3 (+ pa +state_row_spin) (+ spin_a (* ease_a push))))
 		(setq i (set3 (+ pb +state_row_spin) (- spin_b (* ease_b push)))))
 	i)
@@ -608,4 +615,4 @@
 			(setq i (meet-rest first parts_at (+ from (* k +meet_row_size)))))
 		(for (k 0 +jointed_joints_most)
 			(when (>= k hold) (break))
-			(setq i (joint-slow first parts_at (+ joint_first (* k +joint_row_size)) (+ aim_first (* k +aim_row_size)))))))
+			(setq i (joint-slow first parts_at (+ joint_first (* k +joint_row_size)) (+ aim_first (* k +aim_row_size)) (+ room +meets_row_motor k))))))

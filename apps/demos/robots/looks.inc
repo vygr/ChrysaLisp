@@ -500,19 +500,20 @@
 
 (defun trike-body ()
 	;the trike: a hull low before and up behind, a nose to it, an arm each side of
-	;the wheel behind, ribs on its sides, and a plate for a gun
+	;the wheel behind and of the one before, ribs on its sides, and a plate for a gun
 	(hull 2 +hide_coat '(-0.27 0.1 0.085 -0.05 0.065 0.02) '(-0.21 0.13 0.115 -0.075 0.08 0.03) '(0.14 0.13 0.11 -0.075 0.08 0.03) '(0.24 0.09 0.075 -0.055 0.045 0.02) '(0.38 0.05 0.045 -0.04 0.01 0.012))
 	(hull 2 +hide_stripe '(-0.17 0.132 0.117 -0.073 0.082 0.03) '(-0.13 0.132 0.117 -0.073 0.082 0.03))
 	(block +hide_steel -0.08 0.08 -0.095 -0.065 -0.22 0.16 0.01)
 	(each (lambda (side)
-			(block +hide_pale (- (* side 0.125) 0.016) (+ (* side 0.125) 0.016) -0.042 0.012 -0.5 -0.2 0.006)
-			(bearing (* side 0.125) -0.015 -0.46 0.036 0.024)
-			(each (lambda (z) (block +hide_rubber (- (* side 0.128) 0.01) (+ (* side 0.128) 0.01) -0.03 0.035 (- z 0.007) (+ z 0.007) 0.003)) '(-0.08 -0.055 -0.03))
+			(each (lambda (z)
+					(block +hide_pale (- (* side 0.125) 0.016) (+ (* side 0.125) 0.016) -0.042 0.012 (- z 0.15) (+ z 0.15) 0.006)
+					(bearing (* side 0.125) -0.015 (* z (/ 0.46 0.35)) 0.036 0.024)) '(-0.35 0.35))
+			(each (lambda (z) (block +hide_rubber (- (* side 0.128) 0.01) (+ (* side 0.128) 0.01) -0.03 0.035 (- z 0.007) (+ z 0.007) 0.003)) '(-0.12 -0.095 -0.07))
 			(drum 2 +hide_lamp (* side 0.055) -0.004 0.29 '(0.0 0.0) '(0.018 0.0) '(0.018 0.03) '(0.0 0.038)))
 		'(1.0 -1.0))
-	(pipe +hide_steel 0.024 '(-0.125 -0.015 -0.46) '(0.125 -0.015 -0.46))
-	(shaft 0.38 -0.015 0.2 0.045 0.06)
-	(number 1 2 0.133 0.0 0.07 0.7)
+	(each (lambda (from to) (pipe +hide_steel 0.024 from to)) '((-0.125 -0.015 -0.46) (-0.125 -0.015 0.46)) '((0.125 -0.015 -0.46) (0.125 -0.015 0.46)))
+	(shaft 0.38 -0.015 0.0 0.045 0.06)
+	(number 1 2 0.133 0.0 0.12 0.7)
 	(block +hide_steel -0.075 0.075 0.076 0.1 -0.13 0.03 0.006)
 	(drum 1 +hide_steel 0 0 0.16 '(0.0 0.06) '(0.05 0.06) '(0.05 0.084) '(0.04 0.092) '(0.0 0.092))
 	(pipe +hide_rubber 0.004 '(-0.08 0.07 -0.22) '(-0.11 0.42 -0.3)))

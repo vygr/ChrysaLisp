@@ -471,11 +471,11 @@
 	(shader-vp-run rb_drive rb_native (shader-vp-frame rb_drive rb_native (list (list 'go +double_1) (list 'dt rb_dt))) 0 1
 		(list told keeps aims (nums-convert (crew-plan +crew_trike) (floats))))
 	(map! (# (n2d (elem-get aims (+ (* (+ (* (!) +leg_joint_size) +leg_joint_ankle) +aim_row_size) +aim_row_a)))) '() 0 (crew-legs +crew_trike)))
-(bind '(rb_behind rb_left rb_right) (rb-wheels +double_0))
-(assert-true "straight on, its three wheels go alike" (and (> rb_behind +double_1) (= rb_behind rb_left rb_right)))
-(bind '(rb_behind rb_left rb_right) (rb-wheels +double_1/5))
-(assert-true "it turns by the two at its sides, the one in its middle goes between them"
-	(and (> (abs (- rb_left rb_right)) +double_1) (< (abs (- (* +double_2 rb_behind) rb_left rb_right)) (const (n2d 0.002)))))
+(bind '(rb_behind rb_left rb_right rb_before) (rb-wheels +double_0))
+(assert-true "straight on, its four wheels go alike" (and (> rb_behind +double_1) (= rb_behind rb_left rb_right rb_before)))
+(bind '(rb_behind rb_left rb_right rb_before) (rb-wheels +double_1/5))
+(assert-true "it turns by the two at its sides, those in its middle go between them"
+	(and (= rb_behind rb_before) (> (abs (- rb_left rb_right)) +double_1) (< (abs (- (* +double_2 rb_behind) rb_left rb_right)) (const (n2d 0.002)))))
 
 ;asked for half its trot it goes about half as fast, to back one on wheels
 ;backs, and to hold and face another way it stays where it is and turns, by its

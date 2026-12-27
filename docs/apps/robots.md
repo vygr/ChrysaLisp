@@ -94,7 +94,7 @@ drawn of, `(course-solids)`.
 | 8 | the launcher, the tracker's tracks under two big boxes of missiles | 6 | 41 |
 | 9 | the buggy, on six fat wheels under a cage | 6 | 36 |
 | 10 | the half track, a lorry, two wheels before and two tracks behind | 6 | 34 |
-| 11 | the trike, light, two wheels out before and one behind between two arms | 3 | 18 |
+| 11 | the trike, light, four wheels in a diamond, one before and one behind each between two arms | 4 | 20 |
 | 12 | the brawler, a deep hull hunched over two legs, an arm each side | 2 | 53 |
 
 A kind is a `+frame`, no more than numbers: where its legs are and how long, what

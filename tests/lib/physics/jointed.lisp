@@ -193,6 +193,14 @@
 (each (# (. jt_world :roll %0 +double_10 +double_10)) jt_wheels)
 (jt-run jt_world 3)
 (assert-true "a cart goes as its wheels turn" (< (const (n2d 1.3)) (third (. jt_world :vel jt_cart)) (const (n2d 1.7))))
+;braked on a slope of 17 degrees or so it stays there: the ground turned at gravity's
+;pull, that is all a slope is to it
+(each (# (. jt_world :roll %0 +double_0 +double_10)) jt_wheels)
+(def jt_world :pull (jt_at 0 -9.4 -2.8))
+(times 60 (. jt_world :step (const (/ +double_1 (n2d 60)))))
+(defq jt_braked (. jt_world :place jt_cart))
+(times 120 (. jt_world :step (const (/ +double_1 (n2d 60)))))
+(assert-true "with its brakes on it does not creep down a slope" (< (vec-dist jt_braked (. jt_world :place jt_cart)) (const (n2d 0.02))))
 
 ;its native code is made here for each CPU this machine has the translator to,
 ;and no piece of it is more than a function may be: an x86_64's is half as big again as an
