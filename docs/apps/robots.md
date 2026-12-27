@@ -28,6 +28,7 @@ all are to have a night of it.
 | the three buttons of the eye | it follows a robot, tours the course by itself, or a hand moves it |
 | `W` `A` `S` `D`, or the arrows | move over the ground, and the eye is then moved by hand |
 | a drag, the right button's say, or a finger | turn round what is looked at |
+| a click on the map, or a drag over it | the view goes there, and is then moved by hand; the start, and the blue base, are at the bottom of it, as in the view |
 | the wheel, or two fingers pinched | nearer, or further |
 | the three buttons of the music | your Jukebox favourites, the one before, play and the next |
 | the slider | the time of day, which goes on, and can be dragged |
@@ -213,12 +214,13 @@ tracker; the red the hound, the trike, the roller, the buggy, the launcher and t
 brawler: two light, two medium and two heavy each, `+teams_first`, as heavy and as well
 armoured as each other to a part in ten, with weapons chosen to make them even.
 
-* One that comes to the other team's core picks it up, and it rides over it. Carried over
+* One that comes to the other team's core picks it up, and has half its health back for
+  that, wherever the core lies. It rides over the one that has it. Carried over
   its own start line that is one scored, the core is back on its pad, and who brought it
   is whole again. Three is the match, and eight seconds later there is another.
 
-* One that is shot down leaves the core where it is, and there it stays. One of its own
-  team can take it on, and the first of the core's own to come to it puts it back. One
+* One that is shot down leaves the core where it is, and there it stays till another of
+  its team takes it on: the core's own team can guard it there, but not put it back. One
   that goes over the edge with it loses it: the core is back where it began.
 
 * One that is blown up is back after a few seconds at its own place on its team's start
@@ -226,9 +228,9 @@ armoured as each other to a part in ten, with weapons chosen to make them even.
   it can in a race.
 
 * The quickest two of a team attack, the two that can take the most defend, going round
-  their base and at any of the others that comes near it, and the rest go with those
-  who attack. With their own core gone those who defend go after
-  it, and some of the rest.
+  where their core is, on its pad or where it lies, and at any of the others that comes
+  near it, and the rest go with those who attack. With their own core carried off those
+  who defend go after it, and some of the rest.
 
 * One that is badly hurt goes for the nearest charge pack there is, unless it has a core.
 

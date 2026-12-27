@@ -33,7 +33,9 @@
 
 ;the other side's core where one of ours is
 (bt-core +side_theirs (bt-spot 0))
+(def (first bt_them) :armour (* (get :full (first bt_them)) +double_1/4))
 (bt-on 1)
+(assert-true "one that takes it has half its health back for that" (< (abs (- (. (first bt_them) :hurt) +double_1/4)) (const (n2d 0.01))))
 (assert-list-eq "one that comes to the other side's core has it" (list (list +news_taken +side_theirs)) (bt-news))
 (assert-true "and it is over it as it goes" (< (vec-dist (elem-get (. bt_battle :spots) +side_theirs) (bt-spot 0)) +double_1))
 (assert-eq "it says so" "has it!" (. bt_battle :doing 0))
@@ -53,9 +55,18 @@
 (def bt_battle :stage +bout_on)
 (assert-eq "and there it stays" bt_lies (progn (. bt_battle :cores_on) (str (elem-get (. bt_battle :spots) +side_theirs))))
 (bt-core +side_theirs (bt-spot 2))
-(bt-on 1)
-(assert-list-eq "the first of its own to come to it puts it back" (list (list +news_returned +side_theirs)) (bt-news))
-(assert-true "on its pad" (< (vec-dist (. bt_battle :pad +side_theirs) (first (elem-get (get :cores bt_battle) +side_theirs))) +double_1/10))
+(defq bt_lies (str (elem-get (. bt_battle :spots) +side_theirs)))
+(bt-on 30)
+(assert-list-eq "none of its own side puts it back" '() (bt-news))
+(assert-eq "it lies there still" bt_lies (str (elem-get (. bt_battle :spots) +side_theirs)))
+;those who defend go round it where it lies, and it is not at home there
+(defq bt_mid (graph-place (get :nodes bt_arena) (+ (first +base_nodes) +nodes_across +nodes_across)) bt_guard (third bt_them) bt_beat (get :beat bt_guard) bt_job (get :job bt_guard) bt_places (map (# (. %0 :place)) bt_them))
+(def bt_guard :job +duty_defend :there :nil)
+(elem-set (get :cores bt_battle) +side_theirs (list bt_mid :nil :nil))
+(assert-true "one that defends goes round it where it lies" (every (lambda (beat)
+	(def bt_guard :beat beat)
+	(< (vec-dist bt_mid (. bt_battle :orders 2)) (const (n2d 26)))) (map! (const !) '() 0 6)))
+(def bt_guard :job bt_job :beat bt_beat)
 ;over the edge with it
 (def (second bt_them) :off :t)
 (elem-set (get :cores bt_battle) +side_theirs (list (bt-spot 1) 1 :nil))

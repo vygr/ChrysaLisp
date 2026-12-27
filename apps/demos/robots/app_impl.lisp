@@ -191,8 +191,9 @@
 	;what is said of it to any that watch, the Telemetry app say
 	watched :nil cast :nil
 	;the map in the corner, how many frames till it is drawn again, how small a
-	;drone is on it, and the size of the picture it is over
-	minimap (Minimap) +map_every 6 map_due 0 +map_drone 0.6 map_size :nil
+	;drone is on it, and the size of the picture it is over; and is a button that
+	;went down on it still held
+	minimap (Minimap) map_held :nil +map_every 6 map_due 0 +map_drone 0.6 map_size :nil
 	;the drones about them, and how many there are to be
 	drones :nil drones_many 4
 	;the charge packs on what is played on
@@ -477,6 +478,27 @@
 	;never further from its start than the course is long
 	(setq eye_look (doubles (max (neg long) (min long (first eye_look))) (second eye_look) (max (neg long) (min long (third eye_look))))))
 
+(defun eye-look (x z)
+	; (eye-look x z)
+	;the eye over a place of the map, moved by a hand from then on, and no further
+	;off the ground there is than its nearest square
+	(when (nempty? course)
+		(defq far (# (+ (abs (- (first %0) x)) (abs (- (third %0) z)))) near (reduce (# (if (< (far %1) (far %0)) %1 %0)) (map (const piece-middle) course)))
+		(bind '(mx my mz) near)
+		(defq into (# (max (- %1 +piece_half) (min (+ %1 +piece_half) %0))))
+		(eye-set +eye_hand)
+		(setq eye_look (doubles (into x mx) (+ my +eye_up) (into z mz)))))
+
+(defun map-drag (msg)
+	; (map-drag msg) -> :t | :nil
+	;a button that went down on the map, and till it is let go: the eye goes where
+	;on it the pointer is. :nil for one that did not
+	(defq down (/= (getf msg +ev_msg_mouse_buttons) 0) at (. minimap :world (getf msg +ev_msg_mouse_rx) (getf msg +ev_msg_mouse_ry)))
+	(when (or map_held (and down at (not dragged)))
+		(setq map_held down)
+		(and down at (eye-look (first at) (second at)))
+		:t))
+
 (defun eye-click (x y right_one)
 	; (eye-click x y right_one)
 	;what is at a place of the view clicked on. The right button is the eye's, that
@@ -661,6 +683,16 @@
 			((find %0 seen) (list (elem-get %0 +flier_at) (elem-get %0 +flier_burning)))))
 		(# (if (. (get :world drones) :cast %0 (const (doubles +double_0 +double_-1 +double_0)) +burn_under) (list %0 :ground)))))
 
+(defun game-on (dt)
+	; (game-on dt)
+	;all that goes on on the ground on by dt, no more than an act of a robot is
+	(setq clock (+ clock dt))
+	(. squad :step dt)
+	(and race (. race :step dt) (race-tell))
+	(. drones :step dt (get :far (followed)) (map (# (. %0 :place)) (get :runners squad)))
+	(. fight :step dt who)
+	(fight-show dt))
+
 (defun next-frame ()
 	; (next-frame)
 	;the next frame, if the last is whole
@@ -672,12 +704,10 @@
 			(defq dt (min +double_1/10 (/ (n2d (- start frame_last)) +second)))
 			(new-canvas)
 			(when running
-				(setq clock (+ clock dt))
-				(. squad :step dt)
-				(and race (. race :step dt) (race-tell))
-				(. drones :step dt (get :far (followed)) (map (# (. %0 :place)) (get :runners squad)))
-				(. fight :step dt who)
-				(fight-show dt)
+				;a slow frame in short steps, for they think as often as they learnt to and
+				;their feet are not put through the ground
+				(defq cuts (n2i (+ (/ dt +robot_dt) (const (n2d 0.99)))))
+				(times cuts (game-on (/ dt (n2d cuts))))
 				(if race (. cast :step dt name course race who (day-clock (. day :at)) (. drones :spots))))
 			;asked by one that joins, going or not
 			(watch-poll watched)
@@ -821,7 +851,7 @@
 						(. *window* :event msg))
 					((and on_view (= type +ev_type_wheel)) (eye-wheel (getf msg +ev_msg_wheel_y)))
 					((and on_view (= type +ev_type_mouse))
-						(eye-drag msg)
+						(unless (map-drag msg) (eye-drag msg))
 						(. *window* :event msg))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out

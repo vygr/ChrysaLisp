@@ -35,10 +35,11 @@
 
 (defun course-map (course)
 	; (course-map course) -> (plan x z)
-	;a course from above, lib/race/plan.inc's, and where its corner is
+	;a course from above, lib/race/plan.inc's, and where its corner is. It is turned
+	;half round: the eye looks from the start on, so where that is is at the bottom
 	(defq mids (map (const piece-middle) course) xs (map (const first) mids) zs (map (const third) mids) out (+ +piece_half +square_out)
 		x0 (- (reduce (const min) xs) out) z0 (- (reduce (const min) zs) out) half (* +piece_half +square_in))
-	(list (list :plan (n2i (- (+ (reduce (const max) xs) out) x0)) (n2i (- (+ (reduce (const max) zs) out) z0))
+	(list (list :plan_turned (n2i (- (+ (reduce (const max) xs) out) x0)) (n2i (- (+ (reduce (const max) zs) out) z0))
 		(map (lambda (piece (x high z))
 				(defq bright (min +double_1 (+ +map_low (* +map_more (/ high +level_high)))) tone (elem-get +map_tones (elem-get piece +piece_kind)))
 				(bind '(left right top foot) (map (const n2q) (list (- x half x0) (- (+ x half) x0) (- z half z0) (- (+ z half) z0))))

@@ -17,7 +17,11 @@ map are one plan drawn by one piece of code.
 
 ```code
 (:plan width height layers [corner])
+(:plan_turned width height layers [corner])
 ```
+
+The second is drawn half round, for a game that is looked at from the end its corner
+is at: Robots' course goes up its map, as it does in the view.
 
 Its width and height in metres, its corner at 0 0, and its layers in the
 order drawn, each one of:
@@ -43,6 +47,9 @@ it.
 * `(plan-point fit x y) -> (x y)`: a place on the plan, metres, on the
   canvas.
 
+* `(plan-place fit x y) -> (x y)`: the other way, the place on the plan, metres,
+  doubles, that is at one on the canvas: where a pointer over it is.
+
 * `(plan-dot canvas fit x y argb rim [size])`: a car, a dot of its colour
   ringed in rim, size times as big.
 
@@ -56,7 +63,8 @@ race is drawn over it: Drive's map and Robots'.
   x and z.
 
 * `(. map :place backdrop size) -> :t | :nil`: on show over a picture of a size, in
-  front of all on its backdrop; again when that is another size. `(. map :hide)`: off
+  front of all on its backdrop; again when that is another size. `(. map :world rx
+  ry)` is the place of the world a pointer there on the picture is at, over the map. `(. map :hide)`: off
   it.
 
 * `(. map :clear)`, `(. map :dot x z argb [rim size])`, `(. map :show)`: the dots

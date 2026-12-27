@@ -2274,6 +2274,8 @@ training's file, a roster and what it last published.
 
 	*	`(plan-point fit x y) -> (x y)`
 
+	*	`(plan-place fit x y) -> (x y)`, the other way, doubles
+
 *	**`plan-draw`**: Draws its layers.
 
 	*	`(plan-draw canvas plan fit)`

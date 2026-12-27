@@ -7,6 +7,10 @@
 ;
 ;	(:plan width height layers)
 ;
+; or (:plan_turned ...), the same but drawn half round, its corner at the bottom
+; right, for a game that is looked at from that end. All there is in it is as it
+; was: it is the fit of it that is turned.
+;
 ; width and height in metres, its corner at 0 0, and each layer, in the
 ; order drawn, one of:
 ;
@@ -29,18 +33,26 @@
 (defun plan-fit (plan width height margin)
 	; (plan-fit plan width height margin) -> (scale x y)
 	;a plan fitted into a canvas width by height, margin pixels round it,
-	;its shape kept and in the middle: its scale, pixels a metre, and where
-	;its corner is, fixeds
+	;its shape kept and in the middle: its scale, pixels a metre, below 0 for one
+	;that is turned half round, and where its corner is, fixeds
 	(defq pw (elem-get plan +race_plan_w) ph (elem-get plan +race_plan_h))
 	(defq room_w (- (n2q width) (* 2.0 margin)) room_h (- (n2q height) (* 2.0 margin))
-		scale (min (/ room_w (max 1.0 (n2q pw))) (/ room_h (max 1.0 (n2q ph)))))
-	(list scale (+ margin (/ (- room_w (* scale (n2q pw))) 2.0)) (+ margin (/ (- room_h (* scale (n2q ph))) 2.0))))
+		scale (min (/ room_w (max 1.0 (n2q pw))) (/ room_h (max 1.0 (n2q ph))))
+		wide (* scale (n2q pw)) high (* scale (n2q ph)) left (+ margin (/ (- room_w wide) 2.0)) top (+ margin (/ (- room_h high) 2.0)))
+	(if (eql (elem-get plan +race_plan_what) :plan_turned) (list (neg scale) (+ left wide) (+ top high)) (list scale left top)))
 
 (defun plan-point (fit x y)
 	; (plan-point fit x y) -> (x y)
 	;a place on the plan, metres, on the canvas, fixeds
 	(bind '(scale ox oy) fit)
 	(list (+ ox (* scale (n2q x))) (+ oy (* scale (n2q y)))))
+
+(defun plan-place (fit x y)
+	; (plan-place fit x y) -> (x y)
+	;the place on the plan, metres, doubles, that is at one on the canvas,
+	;(plan-point) the other way
+	(bind '(scale ox oy) (map (const n2d) fit))
+	(list (/ (- (n2d x) ox) scale) (/ (- (n2d y) oy) scale)))
 
 (defun plan-join (name)
 	; (plan-join name) -> num
@@ -66,7 +78,7 @@
 				(:t (bind '(& & metres pixels least join cap &ignore) layer)
 					(defq end (plan-cap cap))
 					(. canvas :fpoly 0.0 0.0 +winding_none_zero
-						(list (path-stroke-polyline out (max least (+ (* scale metres) pixels))
+						(list (path-stroke-polyline out (max least (+ (* (abs scale) metres) pixels))
 							(plan-join join) end end))))))
 		(elem-get plan +race_plan_layers)))
 

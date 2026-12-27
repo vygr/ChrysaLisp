@@ -117,6 +117,16 @@
 		(raise :under :over :px :wide)
 		(and under (or (= id (. under :get_id)) (= id (. over :get_id)))
 			(list (+ rx (- wide px +map_in)) (+ ry +map_in))))
+
+	(defmethod :world (rx ry)
+		; (. minimap :world rx ry) -> :nil | (x z)
+		;the place of the world, doubles, a pointer there on the picture is at, if
+		;it is over the map
+		(raise :under :plan :lo :fit :px :wide)
+		(defq x (- rx (- wide px +map_in)) y (- ry +map_in))
+		(when (and under plan (<= 0 x (dec px)) (<= 0 y (dec px)))
+			(bind '(x y) (plan-place fit x y))
+			(list (+ x (n2d (first lo))) (+ y (n2d (second lo))))))
 )
 
 ;module

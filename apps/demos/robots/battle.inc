@@ -1,19 +1,20 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Capture the core: two teams of the crew on a battle ground, ./arena.inc, each
 ; with a glowing core on the pad of its base. A robot that comes to the other
-; side's core picks it up, and scores as it brings it over its own start line, and
-; the core is back on its pad and it is whole again. One that is shot down leaves it where it is, to be taken
-; on, or put back by the first of the core's own side to come to it; one that goes over
-; the edge loses it, back to its pad. The first side to so many
-; has the match, and there is another.
+; side's core picks it up, and has half its health back for that, and scores as it
+; brings it over its own start line: the core is back on its pad and it is whole
+; again. One that is shot down leaves it where it is, and there it stays till
+; another of its side takes it on, so a side gains ground by it; one that goes over
+; the edge loses it, back to its pad. The first side to so many has the match, and
+; there is another.
 ;
 ; A Soldier is a Runner, ./runner.inc, that has no course but where it is to go,
 ; and finds its own way there, (. arena :route); it gets up where it falls, and
 ; one that is done for is back at its own place on its side's start line, whole.
 ;
 ; What each is to do is a rule and not learnt: the two quickest of a side attack,
-; the two that can take the most defend, going round their base and at any that
-; comes near it, and the others go with those who attack, by a way of their own. One
+; the two that can take the most defend, going round where their core is and at any
+; that comes near it, and the others go with those who attack, by a way of their own. One
 ; that is badly hurt goes for the nearest charge pack there is, ./packs.inc, but not
 ; with a core. Battle is a Squad to who shows it and who fights it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -54,9 +55,10 @@
 	+line_at (n2d 2.95)
 	;how long they stand there, and how long who won is on show, seconds
 	+ready_secs +double_3 +over_secs +double_8
-	;how near a core one is to come to take it, as it may lie to a side of the way; and
-	;how high it rides over the one that has it
-	+core_near (n2d 2.5) +core_rides (n2d 0.75) +core_up (n2d 0.35)
+	;how near a core one is to come to take it, as it may lie to a side of the way;
+	;how much of what it can take the one that takes it has back; and how high it
+	;rides over that one
+	+core_near (n2d 2.5) +core_mends +double_1/2 +core_rides (n2d 0.75) +core_up (n2d 0.35)
 	;how much more a way along a lane may cost one than another, so they spread
 	+likes_most (n2d 0.7)
 	;how near what it goes to one is there, or the end of its way; how long it may be no further on,
@@ -277,30 +279,32 @@
 		(raise :runners :cores :arena :packs)
 		(defq me (elem-get runners which) side (get :side me) other (- 1 side) job (get :job me) at (. me :place)
 			place-of (lambda ((at by &ignore)) (if by (. (elem-get runners by) :place) at)))
-		(bind '(& has own_home) (elem-get cores side))
+		(bind '(& has &ignore) (elem-get cores side))
 		(bind '(& carrier &ignore) (elem-get cores other))
 		(cond
 			;home with it
 			((eql carrier which) (. this :pad side))
 			((and packs (> (. me :hurt) +charge_hurt) (nempty? (defq spots (. packs :spots))))
 				(first (sort (cat spots) (# (if (< (away %0 at) (away %1 at)) -1 1)))))
-			;its own core away, those who defend are after it, and one of the others:
+			;its own core carried off, those who defend are after it, and one of the others:
 			;who attacks, if it has the other's, that they stay by, or who goes with
 			;them if it has not
-			((and (not own_home) (/= job (if carrier +duty_escort +duty_attack))) (place-of (elem-get cores side)))
+			((and has (/= job (if carrier +duty_escort +duty_attack))) (place-of (elem-get cores side)))
 			((= job +duty_defend)
-				;at the nearest of the others that is near its base, but not on top of it,
-				;else on round, never still: a gun is turned by who has it, and none can
+				;at the nearest of the others that is near its core, on its pad or where it
+				;lies, but not on top of it, else on round that, never still: a gun is turned by who has it, and none can
 				;shoot through its own head
-				(defq pad (. this :pad side) near :nil least +round_far)
-				(each (# (and (/= (get :side %0) side) (= (get :wreck %0) +double_0) (< (away (. %0 :place) pad) +round_far)
+				(defq kept (first (elem-get cores side)) near :nil least +round_far)
+				(each (# (and (/= (get :side %0) side) (= (get :wreck %0) +double_0) (< (away (. %0 :place) kept) +round_far)
 					(< +round_near (defq far (away (. %0 :place) at)) least)
 					(setq near %0 least far))) runners)
 				(cond
 					(near (. near :place))
 					(:t (if (get :there me) (def me :beat (inc (get :beat me))))
 						(bind '(across on) (elem-get +rounds (% (get :beat me) (length +rounds))))
-						(graph-place (get :nodes arena) (+ (elem-get +base_nodes side) across (* on (if (= side +side_ours) +nodes_across (neg +nodes_across))))))))
+						(defq nodes (get :nodes arena) node (graph-nearest nodes kept) on_grid (# (max 0 (min (dec %1) %0))))
+						(graph-place nodes (+ (on_grid (+ (% node +nodes_across) across) +nodes_across)
+							(* +nodes_across (on_grid (+ (/ node +nodes_across) (if (= side +side_ours) on (neg on))) +nodes_along)))))))
 			;with one who has it, or after it
 			((place-of (elem-get cores other)))))
 
@@ -362,7 +366,7 @@
 		(raise :runners :cores :scores :events :goal :wins)
 		(each! (lambda ()
 			(defq side (!) other (- 1 side))
-			(bind '(at by home) (elem-get cores side))
+			(bind '(at by &ignore) (elem-get cores side))
 			(cond
 				(by (defq runner (elem-get runners by))
 					(cond
@@ -379,14 +383,12 @@
 								(push events (list +news_won other by))
 								(def this :stage +bout_over :left +over_secs)
 								(each (# (. %0 :tell +told_stand)) runners)))))
-				(:t (defq near (some (# (and (= (get :wreck %0) +double_0) (or (/= (get :side %0) side) (not home)) (< (away (. %0 :place) at) +core_near) (!))) runners))
-					(cond
-						((and near (= (get :side (elem-get runners near)) side))
-							(push events (list +news_returned side near))
-							(. this :home side))
-						(near (push events (list +news_taken side near))
-							(elem-set cores side (list at near :nil))
-							(def (elem-get runners near) :goal :nil :there :nil))))))
+				;none of its own side can put it back
+				((defq near (some (# (and (= (get :wreck %0) +double_0) (/= (get :side %0) side) (< (away (. %0 :place) at) +core_near) (!))) runners))
+					(push events (list +news_taken side near))
+					(elem-set cores side (list at near :nil))
+					(. (elem-get runners near) :charge +core_mends)
+					(def (elem-get runners near) :goal :nil :there :nil))))
 			'() 0 (length cores))
 		this)
 )
