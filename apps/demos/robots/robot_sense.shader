@@ -364,7 +364,7 @@
 	(when (= (elem-get minds (+ m +keep_pace)) 0.0)
 		(setq astray (turned-by (- (elem-get minds (+ m +keep_face)) facing)) later astray))
 	(elem-set minds (+ m +keep_astray) astray)
-	;what one on two wheels keeps its feet by
+	;what one on two feet keeps them under it by
 	(elem-set minds (+ m +keep_tip) (- (:z up_in)))
 	(elem-set minds (+ m +keep_tip_by) (:x spin))
 	(elem-set minds (+ m +keep_along) (:z vel))
@@ -388,8 +388,7 @@
 		(elem-set obs (+ o +sense_hip_rate leg) (clamp (* rate_part (:y hip)) (- sense_most) sense_most))
 		(elem-set obs (+ o +sense_knee_rate leg) (clamp (* rate_part (:y knee)) (- sense_most) sense_most))
 		(elem-set obs (+ o +sense_press leg) (min press_top (* (elem-get plans (+ plan +plan_press_part)) (elem-get state (+ foot +state_row_press))))))
-	;the slope under each foot of one on two legs, that lays them flat on it, or leans
-	;into it on its wheels
+	;the slope under each foot of one on two legs, that lays them flat on it
 	(when (= (elem-get plans (+ plan +plan_legs)) 2.0)
 		(for (leg 0 2)
 			(defq foot (+ first_at (* (+ +robot_part_legs (* leg +leg_part_size) +leg_part_foot) +state_row_size))

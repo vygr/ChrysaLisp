@@ -117,14 +117,14 @@
 	;as ./robot_drive.shader lifts it, all its act may add and as far as a leg folds
 	(defq plan (crew-plan kind) at (# (elem-get plan %0)))
 	(min (+ (at +plan_step_high) (* (n2d +act_most) (at +plan_foot_up))) (- (at +plan_stand_high) (at +plan_leg_near))))
-(defq rb_lift_least (reduce (# (min %0 (rb-lift %1))) (list +crew_scout +crew_brawler) +double_10))
+(defq rb_lift_least (rb-lift +crew_brawler))
 (defun rb-rises (kind)
 	; (rb-rises kind) -> metres
 	;the highest step up there is in a piece as hard as they come
 	(defq tops (sort (unique (sort (cat (list +double_0) (map (lambda ((at half &ignore)) (+ (second at) (second half)))
 		(filter (lambda ((& & pitch skin)) (and (= pitch +double_0) (/= skin +skin_earth))) (piece-boxes (second (rb-lone kind 1 2)))))) (const -))) (const -)))
 	(reduce (const max) (map (const -) (rest tops) (most tops)) +double_0))
-(assert-true (cat "each may clear the highest hurdle and stair, " (str rb_lift_least)) (every (# (> (- rb_lift_least (const (n2d 0.02))) (rb-rises %0))) (list +kind_hurdles +kind_stairs)))
+(assert-true (cat "it may clear the highest hurdle and stair, " (str rb_lift_least)) (every (# (> (- rb_lift_least (const (n2d 0.02))) (rb-rises %0))) (list +kind_hurdles +kind_stairs)))
 
 ;rubble: small, then big, then small, and its clear way is as wide as it is to be,
 ;and no straight line
@@ -276,8 +276,8 @@
 				(setq up (min up (second (second (quat-axes (. world :turn 0))))))))
 		'((0 0 0) (0 0 1) (1 0 0) (0 0 -1) (-1 0 0)))
 	up)
-(defq rb_shoved (map (const rb-shoved) (list +crew_scout +crew_brawler)))
-(assert-true (cat "two feet are enough, though it is shoved: " (str rb_shoved)) (every (# (> %0 (const (n2d 0.85)))) rb_shoved))
+(defq rb_shoved (rb-shoved +crew_brawler))
+(assert-true (cat "two feet are enough, though it is shoved: " (str rb_shoved)) (> rb_shoved (const (n2d 0.85))))
 
 ;a squad: each knows of its mates, and one that comes on another meets it, and
 ;does not go through it
@@ -356,7 +356,7 @@
 			(rb-fit (elem-get meshes +droid_foot) foot (doubles +double_0 (- (n2d (first (elem-get frame +frame_lengths))) (n2d (last (elem-get frame +frame_highs)))) +double_0))))
 		(assert-true (cat "what is seen of the " (first frame) " is what is met, a mesh in each hundred: " (str (map (const first) fits)))
 			;the upper part of a leg that swings by a wheel is met less than seen
-			(every (# (or (> (first %0) 75) (and (= (!) +droid_upper) (find kind (list +crew_tracker +crew_launcher +crew_buggy +crew_half +crew_balancer))))) fits)))
+			(every (# (or (> (first %0) 75) (and (= (!) +droid_upper) (find kind (list +crew_tracker +crew_launcher +crew_buggy +crew_half +crew_trike))))) fits)))
 	rb_looks)
 
 (defq rb_drawn (droid-instances (list (. rb_run :pose))) rb_pairs (droid-instances (list (. rb_run :pose) (. rb_run :pose))) rb_eight (# (/ (length (second %0)) 8)))
@@ -459,23 +459,23 @@
 (assert-eq "and all of them are some piece's" (length rb_solids)
 	(reduce (# (+ %0 (n2i (elem-get %1 +tell_solids)))) (partition rb_rows +tell_size) 0))
 
-;one on two wheels turns as hard as it can while it is slow, and no harder at
-;speed than its width holds it up by: told to, it fell at each corner
+;one with a wheel in its middle turns by the two at its sides, and that one goes
+;as fast as the two do between them
 (defq rb_drive (shader-load "apps/demos/robots/robot_drive.shader") rb_native (shader-vp-kernel rb_drive))
-(defun rb-turns (along)
-	; (rb-turns along) -> radians a second between its wheels, each to the other
+(defun rb-wheels (astray)
+	; (rb-wheels astray) -> (doubles ...)
+	;how fast each wheel of the trike is told to go, so far off its way
 	(defq keeps (nums-convert (fill (cap +keep_size (doubles)) +keep_size +double_0) (floats)) aims (nums-convert (fill (cap (* +robot_joint_size +aim_row_size) (doubles)) (* +robot_joint_size +aim_row_size) +double_0) (floats))
 		told (nums-convert (fill (cap (+ +act_size +rl_more_size) (doubles)) (+ +act_size +rl_more_size) +double_0) (floats)))
-	(elem-set (elem-set (elem-set keeps +keep_pace +float_1) +keep_astray +float_1) +keep_along (n2f along))
+	(elem-set (elem-set keeps +keep_pace +float_1) +keep_astray (n2f astray))
 	(shader-vp-run rb_drive rb_native (shader-vp-frame rb_drive rb_native (list (list 'go +double_1) (list 'dt rb_dt))) 0 1
-		(list told keeps aims (nums-convert (crew-plan +crew_balancer) (floats))))
-	(defq wheel (# (n2d (elem-get aims (+ (* (+ (* %0 +leg_joint_size) +leg_joint_ankle) +aim_row_size) +aim_row_a)))))
-	(abs (- (wheel 0) (wheel 1))))
-(defq rb_frame (elem-get +crew_frames +crew_balancer) rb_wide (abs (n2d (first (first (elem-get rb_frame +frame_legs))))) rb_tall (n2d (first (elem-get rb_frame +frame_highs))))
-(assert-true "slow, one on two wheels turns hard" (> (rb-turns +double_0) +double_10))
-(assert-true "at speed it turns no harder than its width holds it up by"
-	;how fast its wheels go to each other, their size, how far apart they are, and its speed
-	(< +double_0 (* +double_2 (/ (* (rb-turns +double_2) +double_1/5) (* +double_2 rb_wide))) (/ (* (const (n2d 9.81)) rb_wide) rb_tall)))
+		(list told keeps aims (nums-convert (crew-plan +crew_trike) (floats))))
+	(map! (# (n2d (elem-get aims (+ (* (+ (* (!) +leg_joint_size) +leg_joint_ankle) +aim_row_size) +aim_row_a)))) '() 0 (crew-legs +crew_trike)))
+(bind '(rb_behind rb_left rb_right) (rb-wheels +double_0))
+(assert-true "straight on, its three wheels go alike" (and (> rb_behind +double_1) (= rb_behind rb_left rb_right)))
+(bind '(rb_behind rb_left rb_right) (rb-wheels +double_1/5))
+(assert-true "it turns by the two at its sides, the one in its middle goes between them"
+	(and (> (abs (- rb_left rb_right)) +double_1) (< (abs (- (* +double_2 rb_behind) rb_left rb_right)) (const (n2d 0.002)))))
 
 ;asked for half its trot it goes about half as fast, to back one on wheels
 ;backs, and to hold and face another way it stays where it is and turns, by its
@@ -605,7 +605,7 @@
 (assert-true "nor does either turn into the other, or lift not to" (every (# (= (reduce (const max) (elem-get %0 +battery_clear)) (reduce (const max) (elem-get rb_alone +battery_clear)))) rb_boxes))
 ;the fields of fire a farm makes, as another task has them: none asked for twice,
 ;and the guns the same by them
-(defq rb_two (list +crew_brawler +crew_scout) rb_had (map (# (arms-ways %0 :nil)) rb_two) rb_guns (map (# (str (crew-batteries %0 (crew-fitted %0)))) rb_two))
+(defq rb_two (list +crew_brawler +crew_hound) rb_had (map (# (arms-ways %0 :nil)) rb_two) rb_guns (map (# (str (crew-batteries %0 (crew-fitted %0)))) rb_two))
 (assert-true "of arms made none are wanted" (empty? (arms-wanted (map (const list) rb_two))))
 (clear *arm_ways*)
 (assert-list-eq "of none made, all, and a drone's" (push (map (const identity) rb_two) +crew_size) (map (const first) (arms-wanted (map (const list) rb_two))))
@@ -695,7 +695,7 @@
 (import "apps/demos/robots/school.inc")
 ;one of them on two legs, that is soonest down if it is put on its feet badly, or
 ;its motors are told what another's are: none here has as many legs as there may be
-(defq rb_crew (list +crew_worker +crew_scout))
+(defq rb_crew (list +crew_worker +crew_brawler))
 (ifn (defq rb_school (school-make rb_crew 32 1)) (test-skip "the school of robots" "this node has no GPU that builds it")
 	(defq rb_to (last (elem-get rb_school +school_levels)) rb_said (school-turn rb_school 0 (map (const (lambda (&ignore) (const (n2d 0.0005)))) rb_crew) rb_to) rb_minds (school-minds rb_school))
 	(assert-eq "as many robots as there are squads of as many" 64 (school-many rb_school))
@@ -734,4 +734,7 @@
 (assert-eq "three parts of what is cleared and one of doing as asked" 80000 (train-worth 90000 '(60000 50000 40000)))
 ;what it goes on from is as many as it is to train
 (assert-eq "one that has kept nothing of so many goes on from nothing" :nil (train-had (map! (const !) '() 0 (inc +crew_size))))
+;one that is another robot than it was has nothing of what is kept, the rest all of theirs
+(assert-list-eq "one that is another now begins anew" '((90 :nil) ((1) :nil) 2 3 ((:step 0 1 5) (:measure 1 ((0 7)))))
+	(train-known (list '(90 80) '((1) (2)) 2 3 '((:step 0 1 5) (:step 1 1 6) (:measure 1 ((0 7) (1 8)))) '("worker" "scout")) '("worker" "hound")))
 (assert-list-eq "and of each kind of piece, those met" (map! (# (if (= (!) +kind_beam) 75 -1)) '() 0 +kind_size) (train-kinds rb_exams))

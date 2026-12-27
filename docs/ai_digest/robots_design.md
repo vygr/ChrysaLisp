@@ -59,12 +59,14 @@ Build, train, look at the ground, pick a team and supplies, help from above.
 * **Pits and hills.** The ground is not only even.
 
 * **A squad is a crew.** Not so many of one robot, but a kind each, of their own
-  plans, a dozen: light, the worker, the stilts, the scout and the balancer;
+  plans, a dozen: light, the worker, the stilts, the hound and the trike;
   medium, the crab, the roller, the buggy and the half track; heavy, the bruiser,
   the tracker, the launcher and the brawler. None has fewer than two legs or
   wheels, or more than six. They learn together, in mixed squads, each kind a
   network of its own. Made, `apps/demos/robots/crew.inc`. A hovercraft may join
-  them.
+  them. The hound and the trike took the places of a scout on two legs and a
+  balancer on two wheels, that a day of training did not get over what stops a
+  machine that has first to stay up.
 
 * **A robot is a body and what is fitted to it.** Any weapon goes in any place of
   a body that is as heavy as it is, or heavier. Made, `arms.inc`. A part of the game

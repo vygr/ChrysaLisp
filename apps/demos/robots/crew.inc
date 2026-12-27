@@ -15,15 +15,15 @@
 
 ;the kinds: the worker, on four legs; one on stilts, tall and light; the crab,
 ;low and wide on six; the bruiser, heavy and strong; the roller, on wheels;
-;the tracker, six of those in two rows, a track round each; the scout, on two
-;legs, after Armour's; the launcher, on tracks, with room for two boxes of
+;the tracker, six of those in two rows, a track round each; the hound, light, low
+;and long on four quick legs; the launcher, on tracks, with room for two boxes of
 ;missiles; the buggy, on six fat wheels; the half track,
-;wheels before and tracks behind; the balancer, on two wheels; and the brawler, heavy,
-;on two legs, after Armour's
+;wheels before and tracks behind; the trike, light, on three wheels, one behind; and
+;the brawler, heavy, on two legs, after Armour's
 (enums +crew 0
-	(enum worker stilts crab bruiser roller tracker scout launcher buggy half balancer brawler))
+	(enum worker stilts crab bruiser roller tracker hound launcher buggy half trike brawler))
 ;a kind: its name, its legs, left and right in turn from the back, (across along
-;phase), the phase where in a stride each is; how high the middles of its body,
+;phase), one in the middle at 0 across, the phase where in a stride each is; how high the middles of its body,
 ;an upper part, a lower part and a foot are as it stands straight, how high an
 ;ankle is and how long the two parts of a leg are; what each of those parts
 ;weighs, kilograms; the boxes each meets the world by, ((at half [turn]) ...),
@@ -88,15 +88,14 @@
 			(((0.0 0.045 0.0) (0.092 0.035 0.045))) (((0.0 0.0 0.0) (0.076 0.1 0.03)))
 			(((0.0 0.0 0.0) (0.05 0.092 0.092) 0.0) ((0.0 0.0 0.0) (0.05 0.092 0.092) 0.5236) ((0.0 0.0 0.0) (0.05 0.092 0.092) 1.0472)))
 		(0.3 0.3 0.3 0.9) (160.0 1200.0 18.0) (36.0 0.0 0.0) (0.26 0.0 0.0 3.0 0.09 0.13 14.0))
-	("scout" ((-0.13 0.0 0.0) (0.13 0.0 0.5)) (0.82 0.51 0.21 0.025) (0.06 0.3 0.3) (14.0 1.6 0.9 1.0)
-		;a narrow hull, an engine along each side, its hips under it, its head and
-		;its fin. Its feet are as broad as there is room for, so its middle is over
-		;the edge of the one it stands on, and its ankles stiff, that keep it up,
-		;robot_drive.shader
-		((((0.0 -0.005 0.03) (0.13 0.12 0.32)) ((0.0 -0.005 -0.08) (0.195 0.055 0.25)) ((0.0 -0.175 0.0) (0.11 0.065 0.14)) ((0.0 -0.045 0.47) (0.075 0.06 0.09))
-			((0.0 0.13 -0.25) (0.018 0.07 0.13)) ((0.0 -0.004 0.08) (0.285 0.035 0.13)))
-			(((0.0 0.0 0.0) (0.05 0.17 0.062))) (((0.0 0.0 0.0) (0.04 0.15 0.055))) (((0.0 0.0 0.025) (0.125 0.025 0.18))))
-		(0.3 0.3 0.3 0.8) (220.0 1500.0 22.0) (45.0 450.0 9.0) (0.535 0.044 0.049 3.36 0.1 0.18 0.0))
+	("hound" ((-0.26 -0.34 0.0) (0.26 -0.34 0.5) (-0.26 0.34 0.5) (0.26 0.34 0.0)) (0.59 0.445 0.185 0.02) (0.055 0.26 0.26) (10.0 0.7 0.4 0.3)
+		;a waist, a deep chest, a head out before it, the saddle its guns are on, and
+		;what its legs turn on. They are soft for how light it is: stiffer, they throw
+		;it off its feet
+		((((0.0 0.005 -0.17) (0.08 0.06 0.23)) ((0.0 -0.005 0.21) (0.105 0.095 0.17)) ((0.0 0.095 0.51) (0.06 0.055 0.12)) ((0.0 0.095 -0.02) (0.215 0.012 0.07))
+			((0.0 -0.015 -0.34) (0.26 0.045 0.045)) ((0.0 -0.015 0.34) (0.26 0.045 0.045)))
+			(((0.0 0.0 0.0) (0.034 0.13 0.05))) (((0.0 0.0 0.0) (0.026 0.115 0.036))) (((0.0 0.0 0.0) (0.048 0.02 0.048))))
+		(0.3 0.3 0.3 1.0) (50.0 360.0 5.5) (8.0 20.0 0.3) (0.41 0.09 0.09 4.4 0.16 0.2 0.0))
 	("launcher" ((-0.31 -0.36 0.0) (0.31 -0.36 0.5) (-0.31 0.07 0.5) (0.31 0.07 0.0) (-0.31 0.36 0.0) (0.31 0.36 0.5)) (0.49 0.375 0.21 0.13) (0.13 0.16 0.16) (27.0 0.8 0.6 1.0)
 		;the tracker's legs under a hull as low, a deck out over its tracks, two boxes
 		;of missiles side by side on that, and its eye before them
@@ -121,16 +120,20 @@
 			(((0.0 0.045 0.0) (0.092 0.035 0.045))) (((0.0 0.0 0.0) (0.076 0.1 0.03)))
 			(((0.0 0.0 0.0) (0.05 0.092 0.092) 0.0) ((0.0 0.0 0.0) (0.05 0.092 0.092) 0.5236) ((0.0 0.0 0.0) (0.05 0.092 0.092) 1.0472)))
 		(0.3 0.3 0.3 0.9) (160.0 1200.0 18.0) (30.0 0.0 0.0) (0.26 0.0 0.0 3.0 0.09 0.13 14.0))
-	("balancer" ((-0.25 0.0 0.0) (0.25 0.0 0.0)) (0.66 0.44 0.28 0.2) (0.2 0.16 0.16) (11.0 0.6 0.5 1.2)
-		;a post, a head before it, and what its wheels hang by, its legs near straight.
-		;Of itself it would fall: its wheels go to be under it, robot_drive.shader
-		((((0.0 0.0 0.0) (0.13 0.15 0.08)) ((0.0 0.04 0.16) (0.06 0.05 0.06)) ((0.0 -0.14 0.0) (0.25 0.045 0.045)))
+	("trike" ((0.0 -0.46 0.0) (-0.38 0.2 0.5) (0.38 0.2 0.5)) (0.505 0.41 0.25 0.17) (0.17 0.16 0.16) (9.5 0.8 0.6 1.3)
+		;a hull and its nose, its eye on that, an arm each side of the wheel behind, and
+		;what the two before turn on. Those are near its middle, that bear the most, so
+		;the one behind is dragged round as they turn it
+		((((0.0 0.0 -0.03) (0.13 0.075 0.24)) ((0.0 -0.01 0.28) (0.08 0.04 0.09)) ((0.0 0.135 0.17) (0.08 0.05 0.09))
+			((-0.125 -0.015 -0.37) (0.018 0.028 0.14)) ((0.125 -0.015 -0.37) (0.018 0.028 0.14)) ((0.0 -0.015 0.2) (0.38 0.045 0.045)))
 			(((0.0 0.045 0.0) (0.092 0.035 0.045))) (((0.0 0.0 0.0) (0.076 0.1 0.03)))
-			(((0.0 0.0 0.0) (0.045 0.141 0.141) 0.0) ((0.0 0.0 0.0) (0.045 0.141 0.141) 0.5236) ((0.0 0.0 0.0) (0.045 0.141 0.141) 1.0472)))
-		(0.3 0.3 0.3 0.9) (160.0 1200.0 16.0) (25.0 0.0 0.0) (0.31 0.0 0.0 3.0 0.1 0.12 12.0))
+			(((0.0 0.0 0.0) (0.055 0.12 0.12) 0.0) ((0.0 0.0 0.0) (0.055 0.12 0.12) 0.5236) ((0.0 0.0 0.0) (0.055 0.12 0.12) 1.0472)))
+		(0.3 0.3 0.3 0.9) (140.0 1000.0 14.0) (24.0 0.0 0.0) (0.27 0.0 0.0 3.0 0.13 0.16 13.0))
 	("brawler" ((-0.17 0.0 0.0) (0.17 0.0 0.5)) (1.066 0.663 0.273 0.0325) (0.078 0.39 0.39) (36.0 4.0 2.3 2.4)
-		;the scout's frame a third bigger and twice as heavy, a deep hull hunched over
-		;it, its head low before that, a stack each side behind, and its arms
+		;a deep hull hunched over its legs, its head low before that, a stack each side
+		;behind, and its arms. Its feet are as broad as there is room for, so its middle
+		;is over the edge of the one it stands on, and its ankles stiff, that keep it
+		;up, robot_drive.shader
 		((((0.0 0.052 0.0) (0.221 0.169 0.325)) ((0.0 -0.2275 0.0) (0.143 0.0845 0.182)) ((0.0 0.0 0.416) (0.13 0.104 0.13)) ((0.0 0.234 -0.26) (0.169 0.117 0.065))
 			((0.0 0.065 0.09) (0.39 0.08 0.17)))
 			(((0.0 0.0 0.0) (0.0754 0.221 0.091))) (((0.0 0.0 0.0) (0.06 0.195 0.08))) (((0.0 0.0 0.0325) (0.1625 0.0325 0.234))))

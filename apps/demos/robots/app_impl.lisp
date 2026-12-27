@@ -35,7 +35,7 @@
 
 (enums +event +event_size
 	(enum name grade run who again told eye day prev music next drones)
-	(erange rank +squad_most))
+	(erange member +squad_most))
 
 ;the timer is last, what is first in the list is what is read first
 (enums +select 0
@@ -177,8 +177,8 @@
 	;the robots on the course, which of them the eye goes with, and which side
 	;it was shoved from last
 	squad :nil who +crew_worker shove_way +double_1
-	;their race, when its board was last looked at, and who is at each place of it
-	race :nil board_at 0 board_order (list)
+	;their race, and when its board was last looked at
+	race :nil board_at 0
 	;what is said of it to any that watch, the Telemetry app say
 	watched :nil cast :nil
 	;the map in the corner, how many frames till it is drawn again, how small a
@@ -218,7 +218,7 @@
 	;the board of the race, the first of them first, each a button to follow it, in
 	;rows of so many that the most any says goes in one at the smallest size
 	(ui-grid *board* (:grid_width +board_wide :grid_height (/ (+ (length +squad_first) +board_wide -1) +board_wide) :font :font_small :ink +argb_black)
-		(times (length +squad_first) (. (ui-button __ (:text "")) :connect (+ +event_rank (!)))))
+		(times (length +squad_first) (. (ui-button __ (:text "")) :connect (+ +event_member (!)))))
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
 		(ui-element *canvas* (make-canvas +small))))
 
@@ -291,12 +291,13 @@
 
 (defun board-show ()
 	; (board-show)
-	;who is where in the race, how far round, and what their last time round was,
-	;or the whole of it once they are home; the best of each is its tip
-	(setq board_order (. race :order))
-	(each (lambda (which button)
-			(defq runner (elem-get (get :runners squad) which) took (. race :time_of which)
-				text (cat (if (= which who) ">" "") (str (inc (!))) " " (first (elem-get +crew_frames (get :kind runner))) " "
+	;each of the squad always at its own button: who is where in the race, how far
+	;round, and what their last time round was, or the whole of it once they are
+	;home; the best of each is its tip
+	(defq order (. race :order))
+	(each (lambda (runner button)
+			(defq which (!) took (. race :time_of which)
+				text (cat (if (= which who) ">" "") (str (inc (find which order))) " " (first (elem-get +crew_frames (get :kind runner))) " "
 					(cond
 						(took (time-text took))
 						(:t (cat (str (min +race_laps (inc (get :laps runner)))) "/" (str +race_laps)
@@ -305,7 +306,7 @@
 				(def button :paper (look-argb (get :kind runner)) :tip_text (if (> (get :laps runner) 0) (cat "best " (time-text (get :lap_best runner))) "follow"))
 				(. button :set_text text)
 				(.-> button :layout :dirty_all)))
-		board_order (. *board* :children)))
+		(get :runners squad) (. *board* :children)))
 
 (defun race-text ()
 	; (race-text) -> str
@@ -737,7 +738,7 @@
 					((= id +event_run) (setq running (not running)) (run-show))
 					((= id +event_who) (follow (inc who)))
 					((= id +event_again) (race-again))
-					((<= +event_rank id (+ +event_rank +squad_most -1)) (if (nempty? board_order) (follow (elem-get board_order (- id +event_rank)))))
+					((<= +event_member id (+ +event_member +squad_most -1)) (if squad (follow (- id +event_member))))
 					((= id +event_told) (if squad (race-tell)))
 					((= id +event_eye) (setq eye_by (. *eye* :get_selected)))
 					((= id +event_day) (. day :drag))

@@ -7,7 +7,8 @@
 ;	lisp -r (import {apps/demos/robots/train.lisp}) (robots-train 28800)
 ;
 ; It goes on from where the last one left off, kept in +train_state, else from
-; those of the game, or new networks if there are none. Every so many turns each kind sits an exam, on
+; those of the game, or new networks if there are none; one that is another robot
+; than it was then begins anew. Every so many turns each kind sits an exam, on
 ; pieces that are always the same ones, alone and at its likeliest, and what it
 ; has learnt is kept as its best if it cleared more of them than any before. It
 ; may be stopped at any time and has lost no more than what it learnt since the
@@ -95,23 +96,44 @@
 	(watch-say *train_watch* thing)
 	(setq *train_history* (watch-trim (push *train_history* thing))))
 
+(defun train-names (crew)
+	; (train-names crew) -> (name ...)
+	;what each of them is called, kept with what it learns
+	(map (# (first (elem-get +crew_frames %0))) crew))
+
 (defun train-keep (school bests step turn)
 	; (train-keep school bests step turn)
 	;all of it as it is, to go on from, what was there before kept beside it.
 	;It is there under its name only once it is whole, however it is stopped
 	(defq made (cat +train_state ".new"))
-	(tree-save (file-stream made +file_open_write) (list bests (school-nets school) step turn *train_history*))
+	(tree-save (file-stream made +file_open_write) (list bests (school-nets school) step turn *train_history* (train-names (elem-get school +school_crew))))
 	(pii-rename +train_state +train_before)
 	(pii-rename made +train_state))
+
+(defun train-known (had names)
+	; (train-known had names) -> (bests nets step turn history)
+	;what was kept, but nothing of a place in it that is another robot's by now,
+	;by the names: that one has all to learn, and no history
+	(bind '(bests nets step turn history was) had)
+	(defq new (filter (const identity) (map (# (if (nql %0 %1) (!))) was names))
+		less (lambda (seq) (map (# (unless (find (!) new) %0)) seq)))
+	(list (less bests) (less nets) step turn
+		(reduce (lambda (out thing)
+				(case (first thing)
+					(:step (if (find (second thing) new) out (push out thing)))
+					(:measure (push out (list :measure (second thing) (filter (# (not (find (first %0) new))) (third thing)))))
+					(:t (push out thing))))
+			history (list))))
 
 (defun train-had (crew)
 	; (train-had crew) -> :nil | (bests nets step turn history)
 	;what was kept last, or the time before if that is gone, of as many kinds, each
-	;of a network of the make there is now
+	;of a network of the make there is now, or of none, (train-known)
 	(defq long (length (nn-init (robot-model))))
 	(some (lambda (file)
 			(defq stream (file-stream file) had (if stream (tree-load stream)))
-			(and (list? had) (= (length had) 5) (= (length (second had)) (length crew)) (every (# (= (length (first %0)) long)) (second had)) had))
+			(and (list? had) (= (length had) 6) (= (length (second had)) (length crew))
+				(every (# (or (not %0) (= (length (first %0)) long))) (second had)) (train-known had (train-names crew))))
 		(list +train_state +train_before)))
 
 (defun train-offer (kind net worth turn)
@@ -128,8 +150,10 @@
 	;those kinds
 	(setd crew (map! (const !) '() 0 +crew_size))
 	;the best of a kind is what its own was worth at first, till that is known :nil
-	(bind '(bests nets step turns history) (ifn (train-had crew)
-		(list (map (const (lambda (&ignore) :nil)) crew) (map (lambda (kind) (if (defq net (robot-net kind)) (list (second net) :nil))) crew) 0 0 (list))))
+	(defq none (map (const (lambda (&ignore) :nil)) crew))
+	(bind '(bests nets step turns history) (ifn (train-had crew) (list none none 0 0 (list))))
+	;one that nothing is kept of has the game's, if it has one
+	(setq nets (map (lambda (net kind) (or net (if (defq own (robot-net kind)) (list (second own) :nil)))) nets crew))
 	(setq *train_history* history *train_watch* (watch-alone +train_name))
 	(defq school (if *train_watch* (school-make crew +train_squads +train_names nets)) began (pii-time) turn 0 on :t stopped :nil)
 	(cond
@@ -141,11 +165,15 @@
 		(defq to (last (elem-get school +school_levels)) rates (map (# (if %0 +train_rate_least +train_rate)) nets) sound (school-nets school) model (robot-model)
 			description (nn-description model) kind_of (nn-kind model) was (map (const (lambda (&ignore) (list +double_0 +double_0 +double_0 +double_0))) crew)
 			tell-nets (lambda (nets) (watch-say *train_watch* (list :nets (map (# (list (!) description kind_of (first %0))) nets))))
-			;what is told again is not counted twice
-			told (reduce (# (if (and (eql (first %1) :step) (= (second %1) 0)) (inc %0) %0)) history 0))
+			;what is told again is not counted twice, and one that came later
+			;than the rest has learnt no more than what is told of it
+			told (reduce (lambda (counts thing)
+					(if (eql (first thing) :step) (elem-set counts (second thing) (inc (elem-get counts (second thing))))) counts)
+				history (map (const (lambda (&ignore) 0)) crew))
+			most (reduce (const max) told 0))
 		(train-tell "T " (school-many school) " robots, on from turn " turns)
 		(watch-say *train_watch* (list :start +train_name
-			(map (lambda (kind) (list (list (length +robot_wide) +robot_wide (sym (cat ":" (first (elem-get +crew_frames kind))))) description (look-argb kind) (- step told) (!))) crew) *train_units*))
+			(map (lambda (kind of_it) (list (list (length +robot_wide) +robot_wide (sym (cat ":" (first (elem-get +crew_frames kind))))) description (look-argb kind) (if (< of_it most) 0 (- step most)) (!))) crew told) *train_units*))
 		(tell-nets sound)
 		(each (# (watch-say *train_watch* %0)) history)
 		;those begun with sit the exam first, what is learnt to be better than they are

@@ -90,6 +90,12 @@ drawn of, `(course-solids)`.
 | 4 | the bruiser, great shoulders and a small head sunk between them | 4 | 73 |
 | 5 | the roller, a hull like a boat on four driven wheels | 4 | 25 |
 | 6 | the tracker, on two tracks, three driven wheels in each, an eye on a mast | 6 | 36 |
+| 7 | the hound, light, low and long, a head out before it, quick on soft legs | 4 | 16 |
+| 8 | the launcher, the tracker's tracks under two big boxes of missiles | 6 | 41 |
+| 9 | the buggy, on six fat wheels under a cage | 6 | 36 |
+| 10 | the half track, a lorry, two wheels before and two tracks behind | 6 | 34 |
+| 11 | the trike, light, two wheels out before and one behind between two arms | 3 | 18 |
+| 12 | the brawler, a deep hull hunched over two legs, an arm each side | 2 | 53 |
 
 A kind is a `+frame`, no more than numbers: where its legs are and how long, what
 each part weighs and meets the world by, how strong its motors are, and how it
@@ -109,10 +115,8 @@ high the ground is about it, `robot_sense.shader`, and where its mates are. A
 network makes an act of that, fifteen numbers. Its motors trot, two legs across from each other at a time, and
 the act is added to the trot: how far on and how high each foot is, how long and
 how quick a stride, and how hard it turns, `robot_drive.shader`. One on
-wheels rolls, and its legs carry it. One on two wheels would fall, so those go to be
-under it, and to go on faster it leans that way first; and it turns no harder than its
-width holds it up by at the speed it goes, `round_most`. One on two feet would too:
-its toes push against the way it tips, and it steps on to catch itself. The network is a file for each kind in
+wheels rolls, and its legs carry it; a wheel in the middle of it goes as fast as those
+at its sides do between them. One on two feet would fall: its toes push against the way it tips, and it steps on to catch itself. The network is a file for each kind in
 `apps/demos/robots/nets/`, when there is one; with none the act is nothing, and a
 trot does for the flats and the corners. At steps, gaps and pits it falls or gets no further,
 and that is what it is to learn.
@@ -175,9 +179,9 @@ It is a race the Telemetry app shows as it is run, on a tab of its own, `cast.in
 the order, how whole each is, its falls and the drones it brought down, what it has
 shot, hit and been hit by, the map, and the last minute of the one you look at.
 
-The board over the view has them in order, `(. race :order)`, in the colours of
-their paint: how often each has been round and what the last took, then its time once
-it is home. The one that is followed is marked, and a name pressed is the one
+The board over the view has each of the squad always at the same button, in the
+colours of its paint: its place in the race, `(. race :order)`, how often it has been
+round and what the last took, then its time once it is home. The one that is followed is marked, and a name pressed is the one
 followed. The best time of each is the tip of its name.
 
 ## The Drones
@@ -211,13 +215,13 @@ heavier than the body is, `+crew_class`:
 
 | | bodies | weapons |
 |---|---|---|
-| light | worker, stilts, scout, balancer | one light gun, two together, a pod of missiles |
+| light | worker, stilts, hound, trike | one light gun, two together, a pod of missiles |
 | medium | crab, roller, buggy, half track | a lance, one heavy gun |
 | heavy | bruiser, tracker, launcher, brawler | two heavy guns together, a big box of missiles |
 
 So a heavy one may have a pair of light guns, and a light one no cannon. What each has
-if nothing is said is `+crew_fits`: the scout a pair of guns on one arm and a pod on the
-other, the brawler cannon and missiles. A squad is a list of `(kind [weapons])`,
+if nothing is said is `+crew_fits`: the hound a pair of guns and a pod side by side on its
+saddle, the brawler cannon and missiles. A squad is a list of `(kind [weapons])`,
 `+squad_first` the one the app has, `(Squad course members)`. A network is of a body
 alone, so what is fitted to it can be changed and it goes as it did.
 
@@ -311,7 +315,8 @@ lisp -r (import {apps/demos/robots/train.lisp}) (robots-train 28800)
 
 It goes on from where the last left off, kept in `cache/robots/`, the time before
 beside it, or from those of the game if nothing is kept, which then sit the exam
-first, to be bettered. Those that have learnt something begin at the slowest rate,
+first, to be bettered. One of the crew that is another robot than it was then begins
+anew, with nothing of the old one's, the rest as they were. Those that have learnt something begin at the slowest rate,
 which soon finds its own. Every few minutes
 each kind sits an exam, always on the same pieces, from the middling levels and the
 hardest, and is offered, in `cache/robots/new/`, if it is better than ever before, by

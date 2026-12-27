@@ -47,11 +47,11 @@
 	((0.34 0.07 0.06) (0.0 0.12 0.46) (0.0 0.04 -0.135) (0.0 0.03 -0.105) (0.05) (0.0 0.225 -0.12) ())
 	((0.13 0.24 0.55) (0.0 0.17 0.14) (0.0 0.02 -0.08) (0.0 0.03 -0.06) (0.05) (0.0 0.139 -0.2) ())
 	((0.85 0.58 0.06) (-0.155 0.42 0.2) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.037) (0.115 0.149 -0.285) (26 0.112 0))
-	((0.32 0.11 0.42) (0.0 -0.045 0.42) (0.0 0.03 -0.095) (0.0 0.06 -0.075) (0.05) (0.15 0.06 -0.2) ())
+	((0.32 0.11 0.42) (0.0 0.1 0.44) (0.0 0.02 -0.08) (0.0 0.05 -0.055) (0.04) (0.0 0.08 -0.245) ())
 	((0.13 0.32 0.17) (0.0 0.155 0.32) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.037) (0.0 0.145 -0.36) (26 0.112 0))
 	((0.72 0.12 0.34) (0.0 0.115 0.2) (0.097 0.03 -0.075) (0.097 0.02 -0.06) (0.044) (0.0 0.135 -0.24) ())
 	((0.58 0.52 0.40) (0.0 0.185 0.31) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.037) (0.0 0.15 -0.42) (18 0.112 1))
-	((0.10 0.62 0.60) (0.0 0.04 0.12) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.042) (0.122 0.146 -0.015) ())
+	((0.10 0.62 0.60) (0.0 0.138 0.16) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.044) (0.0 0.092 -0.18) ())
 	((0.66 0.63 0.56) (0.0 0.0 0.364) (0.0 0.04 -0.133) (0.0 0.08 -0.106) (0.065) (0.0 0.225 -0.08) ()))
 	;how long the barrel of a piston is, and the least of its rod
 	+piston_long (n2d 0.12) +piston_least (n2d 0.0001)
@@ -498,36 +498,34 @@
 	(eye 0.037 0.1)
 	(each (lambda (x) (drum 2 +hide_lamp x -0.01 0.06 '(0.0 0.0) '(0.012 0.0) '(0.012 0.022) '(0.0 0.026))) '(-0.062 0.062)))
 
-(defun biped-hips ()
-	;what one on two legs has under it: a ring, and the hips it turns its legs on
-	(drum 1 +hide_steel 0 0 0 '(0.0 -0.16) '(0.085 -0.16) '(0.09 -0.15) '(0.09 -0.12) '(0.0 -0.12))
-	(hull 2 +hide_steel '(-0.13 0.05 0.06 -0.215 -0.15 0.014) '(-0.04 0.075 0.085 -0.235 -0.13 0.02) '(0.06 0.075 0.085 -0.235 -0.13 0.02) '(0.13 0.05 0.06 -0.215 -0.15 0.014))
-	(pipe +hide_steel 0.034 '(-0.09 -0.16 0.0) '(0.09 -0.16 0.0)))
+(defun trike-body ()
+	;the trike: a hull low before and up behind, a nose to it, an arm each side of
+	;the wheel behind, ribs on its sides, and a plate for a gun
+	(hull 2 +hide_coat '(-0.27 0.1 0.085 -0.05 0.065 0.02) '(-0.21 0.13 0.115 -0.075 0.08 0.03) '(0.14 0.13 0.11 -0.075 0.08 0.03) '(0.24 0.09 0.075 -0.055 0.045 0.02) '(0.38 0.05 0.045 -0.04 0.01 0.012))
+	(hull 2 +hide_stripe '(-0.17 0.132 0.117 -0.073 0.082 0.03) '(-0.13 0.132 0.117 -0.073 0.082 0.03))
+	(block +hide_steel -0.08 0.08 -0.095 -0.065 -0.22 0.16 0.01)
+	(each (lambda (side)
+			(block +hide_pale (- (* side 0.125) 0.016) (+ (* side 0.125) 0.016) -0.042 0.012 -0.5 -0.2 0.006)
+			(bearing (* side 0.125) -0.015 -0.46 0.036 0.024)
+			(each (lambda (z) (block +hide_rubber (- (* side 0.128) 0.01) (+ (* side 0.128) 0.01) -0.03 0.035 (- z 0.007) (+ z 0.007) 0.003)) '(-0.08 -0.055 -0.03))
+			(drum 2 +hide_lamp (* side 0.055) -0.004 0.29 '(0.0 0.0) '(0.018 0.0) '(0.018 0.03) '(0.0 0.038)))
+		'(1.0 -1.0))
+	(pipe +hide_steel 0.024 '(-0.125 -0.015 -0.46) '(0.125 -0.015 -0.46))
+	(shaft 0.38 -0.015 0.2 0.045 0.06)
+	(number 1 2 0.133 0.0 0.07 0.7)
+	(block +hide_steel -0.075 0.075 0.076 0.1 -0.13 0.03 0.006)
+	(drum 1 +hide_steel 0 0 0.16 '(0.0 0.06) '(0.05 0.06) '(0.05 0.084) '(0.04 0.092) '(0.0 0.092))
+	(pipe +hide_rubber 0.004 '(-0.08 0.07 -0.22) '(-0.11 0.42 -0.3)))
 
-(defun balancer-body ()
-	;the balancer, a post on two wheels: a body taller than it is deep, a cell low
-	;in its back, what its wheels hang by, and a deck for its gun
-	(hull 1 +hide_coat '(-0.15 0.07 0.07 -0.055 0.055 0.02) '(-0.11 0.115 0.115 -0.08 0.08 0.03) '(0.03 0.12 0.115 -0.085 0.085 0.03) '(0.11 0.15 0.14 -0.08 0.075 0.03) '(0.145 0.12 0.11 -0.06 0.055 0.02))
-	(hull 1 +hide_stripe '(0.0 0.1215 0.1165 -0.0865 0.0865 0.03) '(0.025 0.1215 0.1165 -0.0865 0.0865 0.03))
-	(block +hide_steel -0.07 0.07 -0.11 0.01 -0.115 -0.07 0.008)
-	(each (lambda (x) (block +hide_rubber (- x 0.008) (+ x 0.008) -0.1 0.0 -0.121 -0.1 0.003)) '(-0.04 0.0 0.04))
-	(shaft 0.25 -0.14 0.0 0.045 0.08)
-	(drum 1 +hide_steel 0 0 0 '(0.0 0.135) '(0.085 0.135) '(0.085 0.15) '(0.075 0.156) '(0.0 0.156))
-	(each (lambda (x) (drum 2 +hide_lamp x -0.07 0.07 '(0.0 0.0) '(0.017 0.0) '(0.017 0.02) '(0.0 0.027))) '(-0.06 0.06))
-	(number 1 2 0.148 0.085 0.0 0.65)
-	;what its beacon stands on, on a shoulder
-	(block +hide_steel 0.084 0.16 0.12 0.146 -0.053 0.023 0.006)
-	(pipe +hide_rubber 0.004 '(-0.1 0.1 -0.06) '(-0.13 0.46 -0.11)))
+(defun trike-head ()
+	;a small round pod, an eye with a hood, a lamp at each side
+	(hull 2 +hide_coat '(-0.09 0.045 0.04 -0.035 0.035 0.014) '(-0.05 0.075 0.065 -0.048 0.05 0.022) '(0.045 0.078 0.068 -0.05 0.054 0.022) '(0.065 0.066 0.058 -0.042 0.048 0.014))
+	(hood 0.044 0.01 0.12)
+	(drum 2 +hide_steel 0 0 0 '(0.0 0.04) '(0.052 0.04) '(0.052 0.092 2 0.55) '(0.046 0.098 3) '(0.044 0.084 3) '(0.0 0.084))
+	(eye 0.044 0.082)
+	(each (lambda (x) (bearing x 0.0 -0.01 0.028 0.012)) '(-0.078 0.078)))
 
-(defun balancer-head ()
-	;out before its chest, an eye with a hood
-	(drum 2 +hide_steel 0 0 0 '(0.0 -0.05) '(0.035 -0.05) '(0.035 0.0) '(0.0 0.0))
-	(hull 2 +hide_coat '(-0.02 0.055 0.05 -0.045 0.045 0.014) '(0.01 0.07 0.062 -0.052 0.058 0.018) '(0.045 0.07 0.062 -0.052 0.06 0.018) '(0.06 0.058 0.052 -0.042 0.05 0.012))
-	(hood 0.042 0.0 0.1)
-	(drum 2 +hide_steel 0 0 0 '(0.0 0.03) '(0.05 0.03) '(0.05 0.075 2 0.55) '(0.044 0.08 3) '(0.042 0.066 3) '(0.0 0.066))
-	(eye 0.042 0.064))
-
-(defun balancer-foot () (wheel 0.2 0.045))
+(defun trike-foot () (wheel 0.17 0.055))
 
 (defun brawler-body ()
 	;the brawler, after Armour's, hunched over its legs: a deep hull, a brow over its
@@ -556,7 +554,7 @@
 (defun brawler-upper () (limb-upper 0.195 -0.195 0.072 0.09 '(0.0 0.04 -0.133)))
 (defun brawler-lower () (limb-lower 0.195 -0.195 0.056 0.072 '(0.0 0.08 -0.106)) (ball -0.195))
 (defun brawler-foot ()
-	;as the scout's, for one of twice its weight
+	;broad and flat, for how heavy it is
 	(hull 2 +hide_rubber '(-0.195 0.104 0.0975 -0.078 -0.0585 0.0052) '(-0.13 0.1495 0.143 -0.078 -0.0546 0.0052) '(0.13 0.156 0.1495 -0.078 -0.0546 0.0052) '(0.221 0.1365 0.13 -0.078 -0.0585 0.0052))
 	(hull 2 +hide_coat '(-0.169 0.065 0.052 -0.0598 -0.0442 0.0052) '(-0.078 0.117 0.078 -0.0598 -0.0208 0.013) '(0.078 0.117 0.078 -0.0598 -0.0208 0.013) '(0.156 0.091 0.065 -0.0598 -0.0442 0.0052))
 	(each (lambda (x) (hull 2 +hide_steel (list 0.104 0.0312 0.026 -0.065 -0.0338 0.0078 x) (list 0.195 0.0286 0.0221 -0.0676 -0.039 0.0065 x) (list 0.2665 0.0117 0.0091 -0.0754 -0.0598 0.0026 x))) '(-0.0975 0.0 0.0975))
@@ -634,38 +632,41 @@
 (defun buggy-lower () (fork-lower 0.106))
 (defun buggy-foot () (wheel 0.16 0.074))
 
-(defun scout-body ()
-	;the scout, on two legs: a narrow hull, a fin along its back, an engine each
-	;side, and hips under a ring, as Armour's has them
-	(hull 2 +hide_coat '(-0.34 0.063 0.054 -0.045 0.063 0.018) '(-0.16 0.13 0.108 -0.112 0.112 0.034) '(0.07 0.145 0.128 -0.13 0.13 0.038) '(0.3 0.1 0.09 -0.108 0.06 0.026) '(0.4 0.06 0.055 -0.09 0.015 0.014))
-	(hull 2 +hide_pale '(-0.4 0.007 0.006 0.045 0.205 0.002) '(-0.22 0.011 0.008 0.08 0.19 0.003) '(-0.1 0.009 0.007 0.1 0.13 0.002))
+(defun hound-body ()
+	;the hound: a narrow waist, a deep chest, plates along its spine, a neck, a tail,
+	;and a saddle across its back for its guns
+	(hull 2 +hide_coat '(-0.41 0.045 0.04 -0.03 0.045 0.014) '(-0.33 0.082 0.072 -0.062 0.066 0.024) '(-0.12 0.07 0.066 -0.045 0.066 0.022) '(0.08 0.1 0.09 -0.085 0.08 0.03) '(0.26 0.108 0.095 -0.105 0.085 0.034) '(0.38 0.065 0.06 -0.06 0.065 0.02))
+	(hull 2 +hide_pale '(0.1 0.06 0.05 -0.112 -0.07 0.012) '(0.26 0.07 0.058 -0.122 -0.08 0.016) '(0.36 0.04 0.034 -0.075 -0.045 0.01))
+	(each (lambda (z) (block +hide_pale -0.028 0.028 0.055 0.082 (- z 0.022) (+ z 0.022) 0.005)) '(-0.345 -0.145 0.12 0.18 0.24))
+	(shaft 0.26 -0.015 -0.34 0.045 0.05)
+	(shaft 0.26 -0.015 0.34 0.045 0.05)
+	(each (lambda (x) (bearing x -0.02 -0.12 0.03 0.008)) '(-0.072 0.072))
+	;its saddle
+	(block +hide_steel -0.215 0.215 0.084 0.107 -0.09 0.05 0.006)
+	(block +hide_steel -0.05 0.05 0.05 0.09 -0.07 0.03 0.006)
+	;its neck, two rods and a hose
+	(each (lambda (x) (pipe +hide_steel 0.013 (list x 0.05 0.31) (list x 0.1 0.43))) '(-0.03 0.03))
+	(pipe +hide_rubber 0.016 '(0.0 0.03 0.33) '(0.0 0.085 0.43))
+	(block +hide_steel -0.045 0.045 0.05 0.08 0.28 0.34 0.006)
+	;its tail
+	(pipe +hide_steel 0.011 '(0.0 0.02 -0.4) '(0.0 0.07 -0.48))
+	(pipe +hide_rubber 0.006 '(0.0 0.07 -0.48) '(0.0 0.23 -0.56))
+	(number 1 3 0.109 -0.005 0.19 0.75))
+
+(defun hound-head ()
+	;a long head, its ears up and back, its jaw under it, the eye in the end of it
+	(hull 2 +hide_coat '(-0.04 0.042 0.036 -0.035 0.035 0.012) '(0.0 0.06 0.052 -0.046 0.05 0.018) '(0.09 0.056 0.05 -0.042 0.048 0.016) '(0.14 0.052 0.046 -0.036 0.046 0.012))
+	(hull 2 +hide_steel '(0.0 0.03 0.034 -0.064 -0.04 0.006) '(0.11 0.032 0.036 -0.062 -0.038 0.006) '(0.15 0.022 0.026 -0.055 -0.038 0.005))
 	(each (lambda (side)
-			(hull 2 +hide_pale (list -0.34 0.03 0.034 -0.045 0.036 0.01 (* side 0.13)) (list -0.23 0.04 0.045 -0.062 0.052 0.013 (* side 0.15)) (list 0.12 0.034 0.04 -0.062 0.04 0.01 (* side 0.155)) (list 0.17 0.02 0.024 -0.04 0.02 0.007 (* side 0.135)))
-			(hull 2 +hide_stripe (list -0.2 0.042 0.047 -0.064 0.054 0.013 (* side 0.15)) (list -0.15 0.042 0.047 -0.064 0.054 0.013 (* side 0.15)))
-			(drum 2 +hide_steel (* side 0.13) -0.004 -0.34 '(0.0 -0.06) '(0.014 -0.06 3) '(0.018 -0.075 3) '(0.027 -0.075) '(0.03 -0.06) '(0.022 0.0) '(0.0 0.0)))
+			(hull 1 +hide_pale (list 0.036 0.011 0.011 -0.03 0.022 0.004 (* side 0.038)) (list 0.075 0.01 0.01 -0.045 0.008 0.004 (* side 0.045)) (list 0.13 0.004 0.004 -0.066 -0.04 0.0015 (* side 0.05))))
 		'(1.0 -1.0))
-	(number 1 3 0.186 -0.002 -0.09 0.65)
-	(biped-hips)
-	(pipe +hide_rubber 0.004 '(-0.05 0.06 -0.3) '(-0.07 0.34 -0.36)))
+	(hood 0.04 0.1 0.19)
+	(drum 2 +hide_steel 0 0 0 '(0.0 0.1) '(0.048 0.1) '(0.048 0.155 2 0.55) '(0.042 0.161 3) '(0.04 0.147 3) '(0.0 0.147))
+	(eye 0.04 0.145)
+	(each (lambda (x) (bearing x 0.0 0.01 0.024 0.01)) '(-0.06 0.06)))
 
-(defun scout-head ()
-	;its cockpit, and the eye in the end of it, a brow over that and a lamp under
-	;each side
-	(hull 2 +hide_coat '(-0.05 0.05 0.045 -0.045 0.04 0.014) '(0.01 0.07 0.062 -0.056 0.055 0.02) '(0.075 0.067 0.059 -0.053 0.055 0.018) '(0.095 0.055 0.048 -0.043 0.047 0.012))
-	(hood 0.05 0.04 0.145)
-	(drum 2 +hide_steel 0 0 0 '(0.0 0.0) '(0.06 0.0) '(0.06 0.112 2 0.55) '(0.053 0.118 3) '(0.05 0.105 3) '(0.0 0.105))
-	(eye 0.05 0.102)
-	(each (lambda (x) (drum 2 +hide_lamp x -0.05 0.06 '(0.0 0.0) '(0.012 0.0) '(0.012 0.022) '(0.0 0.028))) '(-0.05 0.05)))
-
-(defun scout-upper () (limb-upper 0.15 -0.15 0.046 0.06 '(0.0 0.03 -0.095)))
-(defun scout-lower () (limb-lower 0.15 -0.15 0.036 0.048 '(0.0 0.06 -0.075)) (ball -0.15))
-(defun scout-foot ()
-	;broad and flat, a sole of rubber, three claws before and a heel, and the cup
-	;its ankle turns in
-	(hull 2 +hide_rubber '(-0.15 0.08 0.075 -0.06 -0.045 0.004) '(-0.1 0.115 0.11 -0.06 -0.042 0.004) '(0.1 0.12 0.115 -0.06 -0.042 0.004) '(0.17 0.105 0.1 -0.06 -0.045 0.004))
-	(hull 2 +hide_coat '(-0.13 0.05 0.04 -0.046 -0.034 0.004) '(-0.06 0.09 0.06 -0.046 -0.016 0.01) '(0.06 0.09 0.06 -0.046 -0.016 0.01) '(0.12 0.07 0.05 -0.046 -0.034 0.004))
-	(each (lambda (x) (hull 2 +hide_steel (list 0.08 0.024 0.02 -0.05 -0.026 0.006 x) (list 0.15 0.022 0.017 -0.052 -0.03 0.005 x) (list 0.205 0.009 0.007 -0.058 -0.046 0.002 x))) '(-0.075 0.0 0.075))
-	(drum 1 +hide_steel 0 0 0 '(0.0 -0.045) '(0.058 -0.045) '(0.05 -0.018) (list 0.038 0.0 +hide_steel +wear_edge) '(0.033 0.0) '(0.029 -0.014) '(0.017 -0.028) '(0.0 -0.033)))
+(defun hound-upper () (limb-upper 0.13 -0.13 0.034 0.046 '(0.0 0.02 -0.08)))
+(defun hound-lower () (limb-lower 0.13 -0.13 0.026 0.034 '(0.0 0.05 -0.055)) (ball -0.13))
 
 (defun droid-beacon ()
 	;what turns on its foot, all together: a lamp, looking along z, the
@@ -816,11 +817,11 @@
 		(crew-makers bruiser-body bruiser-head bruiser-upper bruiser-lower bruiser-foot)
 		(crew-makers roller-body roller-head roller-upper roller-lower roller-foot)
 		(crew-makers tracker-body tracker-head tracker-upper tracker-lower tracker-foot tracker-link)
-		(crew-makers scout-body scout-head scout-upper scout-lower scout-foot)
+		(crew-makers hound-body hound-head hound-upper hound-lower cup-foot)
 		(crew-makers launcher-body launcher-head tracker-upper tracker-lower tracker-foot tracker-link)
 		(crew-makers buggy-body buggy-head buggy-upper buggy-lower buggy-foot)
 		(crew-makers half-body half-head tracker-upper tracker-lower tracker-foot tracker-link half-tyre)
-		(crew-makers balancer-body balancer-head tracker-upper tracker-lower balancer-foot)
+		(crew-makers trike-body trike-head tracker-upper tracker-lower trike-foot)
 		(crew-makers brawler-body brawler-head brawler-upper brawler-lower brawler-foot))
 	;and of each +weapon the crew has, the last, a drone's, of that's own meshes
 	+arm_makers `',(list house-light gun-light house-twin gun-twin house-pod gun-pod house-lance gun-lance house-cannon gun-cannon house-missiles gun-missiles))
