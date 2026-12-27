@@ -21,8 +21,6 @@
 (definput :float sun_on sun_texels sun_bias)
 
 ;the lamps that light it, how much they are on
-(definput :vec4 lamp0 lamp1 lamp2 lamp3)
-(definput :vec3 tone0 tone1 tone2 tone3)
 (definput :float lamps_on)
 ;the lights of the squad, two each, lib/gpu/shaders/beacon.shader: that in a
 ;head, and the beacon on a back
@@ -40,6 +38,8 @@
 (definput :float lights_on light_far)
 
 (defvarying :vec3 place facing made sun_at along_u)
+(defvarying :vec4 lamp0 lamp1 lamp2 lamp3)
+(defvarying :vec3 tone0 tone1 tone2 tone3)
 
 (defconst skin_steel 1.0 skin_stripe 2.0 skin_stone 3.0 skin_ground 4.0 skin_earth 5.0 skin_pole 6.0 skin_glow 7.0 skin_ours 8.0 skin_theirs 9.0 skin_charge 10.0
 	ours_tint (vec3 0.10 0.34 0.80) theirs_tint (vec3 0.72 0.12 0.08) side_glow 0.8 charge_tint (vec3 0.15 0.95 0.30)

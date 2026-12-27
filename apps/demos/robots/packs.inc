@@ -5,6 +5,7 @@
 ; while. One that is whole goes by it. This knows of no view.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "./rows.inc")
 (import "./course.inc")
 
 ;a pack: where it is, how long it is yet gone, seconds, and the number of its square
@@ -14,9 +15,9 @@
 ;module
 (env-push)
 
-;how much of what one can take a pack gives back; how hurt it is to be to take one, 0
-;to 1; how near it is to come, over the ground; and how long till another is there
-(defq +pack_mends +double_1/2 +pack_hurt (n2d 0.08) +pack_near (n2d 1.1) +pack_gone (n2d 20))
+;how long till another is there, seconds. The rest of it is ./rows.inc's, for they
+;learn by it
+(defq +pack_gone (n2d 20))
 ;module
 
 (defclass Packs (pieces) :nil
@@ -36,9 +37,9 @@
 		(each (lambda (pack)
 				(bind '(at left &ignore) pack)
 				(if (> left +double_0) (elem-set pack +pack_left (max +double_0 (- left dt)))
-					(when (defq runner (some (# (and (> (. %0 :hurt) +pack_hurt) (= (get :wreck %0) +double_0)
-							(defq off (nums-sub (. %0 :place) at)) (< (+ (* (first off) (first off)) (* (third off) (third off))) (const (* +pack_near +pack_near))) %0)) runners))
-						(. runner :charge +pack_mends)
+					(when (defq runner (some (# (and (> (. %0 :hurt) (const (n2d +pack_hurt))) (= (get :wreck %0) +double_0)
+							(defq off (nums-sub (. %0 :place) at)) (< (+ (* (first off) (first off)) (* (third off) (third off))) (const (n2d (* +pack_near +pack_near)))) %0)) runners))
+						(. runner :charge (const (n2d +pack_mends)))
 						(elem-set pack +pack_left +pack_gone)
 						(push out runner))))
 			(get :all this))

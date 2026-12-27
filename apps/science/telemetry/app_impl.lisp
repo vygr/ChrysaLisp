@@ -253,8 +253,8 @@
 	;of a brain, which of the bench it is, its chip, whose, how long it learnt, its
 	;exam, and who it is from
 	+brain_cols ''(("" 26) ("" 18) ("robot" 90) ("turns" 60) ("exam" 60) ("from" 136))
-	;the user's own bench of them, the rows picked, and the last thing done
-	+brains_bench (cat (get :home *env*) "robots_brains/") squad_pick :nil brain_pick :nil brains_words "")
+	;the rows picked, and the last thing done
+	squad_pick :nil brain_pick :nil brains_words "")
 
 (defclass Status () (Label)
 	; (Status) -> status
@@ -389,7 +389,7 @@
 				(list " the bench, yours, your training's and every other's" *offer_rows* +offer_rows +event_offer
 					(list (list "to roster" +event_add) (list "delete" +event_delete)))))
 		(ui-flow *robots_page* (:flow_flags +flow_stack_fill))
-		;the brains of Robots: that each of the crew has in the game on the
+		;the brains of Robots: that each of the squad has in the game on the
 		;left, on the right all others to be had, the training's and the
 		;user's bench, (brains.inc)
 		(ui-flow *brains_page* (:flow_flags +flow_stack_fill)

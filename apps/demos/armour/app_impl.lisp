@@ -2171,7 +2171,7 @@
 (defun config-save ()
 	;the place, so the same name goes on from there, and the time of day,
 	;in thousandths, so a view halted and quit comes back as it was
-	(scatter *config* :name name :mode mode :zoom zoom :music music_on
+	(scatter *config* :name name :mode mode :zoom zoom :spot (hold-spot) :music music_on
 		:gpu_rung (. (. ladder :gpu) :rung) :cpu_rung (. (. ladder :cpu) :rung) :walking walking :day (n2i (* (. day :at) +thousand))
 		:place (defq place (place-now)))
 	(setq kept (str place) kept_at (pii-time))
@@ -2209,7 +2209,7 @@
 	;the size it was left at, fitted to the room the screen has, the
 	;smallest too, (view-room), and open while the rest is made
 	(config-load)
-	(hold-open "Armour" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) 0))
+	(hold-open "Armour" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) 0) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +ground_vertex +ground_lit)
 		step_sounds (map (const sfx-load) +step_files)

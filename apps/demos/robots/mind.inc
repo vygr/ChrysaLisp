@@ -21,9 +21,10 @@
 ;+plan and which solids are by it, each a buffer of the kernels; its model, its
 ;net and room to work that in, :nil with none; how long since it last thought;
 ;which of the crew it is of, and what kind the mate is that it was last given; and
-;the solids of its pieces, if those are not all its world has, (mind-route)
+;the solids of its pieces, if those are not all its world has, (mind-route); and its
+;world's (:state) with its nearest mate in it, till its next step, (squad-meet)
 (enums +mind 0
-	(enum keeps told obs pieces plan grounds model net work since kind mate solids))
+	(enum keeps told obs pieces plan grounds model net work since kind mate solids state))
 
 ;how long an act is, seconds; and the widths of its network
 (defq +robot_dt (const (/ +double_1 (n2d 30))) +robot_wide ''(256 192 128))
@@ -70,10 +71,26 @@
 	;the network of a robot: what it senses, to its act and what it is worth
 	(nn-model (cat (list (list :input +sense_size)) (map (# (list :dense %0 :tanh)) +robot_wide) (list (list :dense (inc +act_size) :none) (list :loss :mse))) :floats))
 
+(defun net-widen (model params)
+	; (net-widen model params) -> :nil | params
+	;what a net that senses less had learnt, as one of the model there is now: of
+	;what is new, that comes last, it makes nothing yet, so it acts just as it did.
+	;:nil if it is another in any other way
+	(bind '(kind ins outs &ignore) (first (nn-layers model)))
+	(defq less (- (nn-params model) (length params)) more (/ less outs) was (- ins more))
+	(cond
+		((= less 0) params)
+		((or (< less 0) (/= (% less outs) 0) (<= was 0)) :nil)
+		(:t (defq out (cap (nn-params model) (floats)) none (zeros more))
+			(times outs (setq out (cat out (slice params (* (!) was) (* (inc (!)) was)) none)))
+			(cat out (slice params (* outs was) -1)))))
+
 (defun robot-net (kind)
 	; (robot-net kind) -> :nil | (model params)
 	;the best that one of the crew has learnt, if it has
-	(if (defq stream (file-stream (brain-file kind))) (nn-load stream)))
+	(when (defq had (if (defq stream (file-stream (brain-file kind))) (nn-load stream)))
+		(defq model (robot-model))
+		(if (defq params (net-widen model (second had))) (list model params) had)))
 
 (defun pieces-rows (plan from solid &optional solids_of)
 	; (pieces-rows plan from solid [solids_of]) -> (rows solids)
@@ -85,7 +102,8 @@
 	(each (lambda (piece)
 			(defq own (solids_of piece) next (elem-get plan (min last_at (inc (!)))) from_solid (+ solid (length all)))
 			(setq rows (cat rows (piece-middle piece) (doubles-of (cat (elem-get +piece_ways (elem-get piece +piece_way)) (elem-get +piece_ways (elem-get next +piece_way))))
-					(doubles (* +level_high (n2d (elem-get piece +piece_rise))) (piece-bend piece) (piece-head piece)) (doubles-of (list from_solid (length own) from (+ from last_at)))))
+					(doubles (* +level_high (n2d (elem-get piece +piece_rise))) (piece-bend piece) (piece-head piece)) (doubles-of (list from_solid (length own) from (+ from last_at)))
+					(cat (ifn (piece-pack piece) (const (doubles +double_0 +double_0 +double_0))) (if (piece-pack piece) (const (doubles +double_1)) (const (doubles +double_0))))))
 			(setq all (cat all own))) plan)
 	(list rows all))
 
@@ -94,12 +112,28 @@
 	;the mind of one of the crew on a course, a list of pieces, or on none, to
 	;stand and trot straight on; net a (model params), (robot-net)
 	(list (keeps-new +double_0) (zeros (+ +act_size +rl_more_size)) (zeros +sense_size) (if plan (nums-convert (first (pieces-rows plan 0 0)) (floats))) (nums-convert (crew-plan kind) (floats)) (str-alloc (* +int_size +ground_row_size))
-		(first net) (if net (nn-net (first net) (second net))) (if net (nn-scratch (first net))) +robot_dt kind :nil :nil))
+		(first net) (if net (nn-net (first net) (second net))) (if net (nn-scratch (first net))) +robot_dt kind :nil :nil :nil))
 
 (defun mind-keep (mind which)
 	; (mind-keep mind which) -> double
 	;a +keep of it, how far along its course it is, how far off its way it looks
 	(n2d (elem-get (first mind) which)))
+
+(defun mind-hurt (mind hurt spots)
+	; (mind-hurt mind hurt spots) -> mind
+	;how hurt it is, 0 to 1, and where there is a charge pack now: of the piece it is
+	;on and the two after that it is told which are there
+	(defq keeps (first mind) pieces (elem-get mind +mind_pieces))
+	(elem-set keeps +keep_hurt (n2f hurt))
+	(when pieces
+		(defq here (n2i (/ (n2d (elem-get keeps +keep_far)) +piece_long)) many (/ (length pieces) +tell_size))
+		(each! (lambda ()
+				(defq row (* (!) +tell_size) x (n2d (elem-get pieces (+ row +tell_pack))) y (elem-get pieces (+ row +tell_pack 1)) z (n2d (elem-get pieces (+ row +tell_pack 2))))
+				;over the floor, all of them, so none is at 0 0 0
+				(if (/= y +float_0)
+					(elem-set pieces (+ row +tell_there) (if (some (# (< (+ (abs (- (first %0) x)) (abs (- (third %0) z))) +double_1/10)) spots) +float_1 +float_0))))
+			'() here (min many (+ here 3))))
+	mind)
 
 (defun mind-over? (mind far)
 	; (mind-over? mind far) -> :t | :nil
@@ -115,6 +149,7 @@
 	(elem-set mind +mind_keeps (elem-set (keeps-new far) +keep_lane (n2f (ifn lane +double_0))))
 	(elem-set mind +mind_told (zeros (+ +act_size +rl_more_size)))
 	(elem-set mind +mind_mate :nil)
+	(elem-set mind +mind_state :nil)
 	(elem-set mind +mind_since +robot_dt))
 
 (defun mind-route (mind rows solids far)
@@ -137,10 +172,10 @@
 (defun squad-meet (minds worlds &optional own_ways)
 	; (squad-meet minds worlds [own_ways])
 	;the robots of a squad, all on the one course, each alone in a world of its
-	;own but for the parts of (robot-mate): its nearest mate is put in those, as
-	;it is now, and where its mates are is told to its mind. With own_ways each is on a way
+	;own but for the parts of (robot-mate): its nearest mate is in those, as
+	;it is now, in the state it goes on from, and where its mates are is told to its mind. With own_ways each is on a way
 	;of its own, (mind-route)
-	(defq many (length minds) states (list) middles (list) keeps (list) pieces (elem-get (first minds) +mind_pieces) mate_at (* +thing_part_mate +state_row_size))
+	(defq many (length minds) states (list) middles (list) keeps (list) pieces (elem-get (first minds) +mind_pieces))
 	(when pieces
 		(each (lambda (world mind)
 				(bind '(state middle) (. world :state))
@@ -159,24 +194,20 @@
 					(when (nql kind (elem-get mind +mind_mate))
 						(mate-as world kind)
 						(elem-set mind +mind_mate kind)))
-				(defq middle (nums-convert middle (doubles)))
-				(each (lambda (row)
-					(. world :send (+ (!) +thing_part_mate) (nums-add middle (nums-add (slice row +state_row_at +state_row_on) (slice row +state_row_on +state_row_turn)))
-						(slice row +state_row_turn +state_row_vel) (slice row +state_row_vel +state_row_spin) (slice row +state_row_spin +state_row_was)))
-					(partition (nums-convert (slice state mate_at -1) (doubles)) +state_row_size)))
+				(elem-set mind +mind_state (list state middle)))
 			worlds minds middles (partition states (* +thing_part_size +state_row_size)) (partition keeps +keep_size))))
 
-(defun mind-on (mind world robot dt go firm)
-	; (mind-on mind world robot dt go firm) -> mind
+(defun mind-on (mind world robot dt go firm &optional state_of)
+	; (mind-on mind world robot dt go firm [state_of]) -> mind
 	;on by dt seconds: thirty times a second it looks, and thinks, then its
 	;motors are told what to do: go 1 to go along its course, 0 to stand, between
 	;them as much of its trot and its act, and its net is not asked while it
 	;stands; firm, 0 to 1, how much of what they can they are to do, :nil to be
-	;told nothing
-	(enum-bind +mind mind keeps told obs pieces plan grounds model net work since kind mate solids)
+	;told nothing; state_of its world's (:state), if that is had already
+	(enum-bind +mind mind keeps told obs pieces plan grounds model net work since kind mate solids state)
 	(when (and pieces (>= (+ since +robot_early) +robot_dt))
 		(setq since +double_0)
-		(bind '(state middles) (. world :state))
+		(bind '(state middles) (or state_of (. world :state)))
 		(mind-run "robot_sense" (list (list 'how +how_look)) (list state middles (str-alloc (* +int_size +near_row_keys)) grounds (or solids (get :solids world)) pieces plan keeps told obs (zeros +rl_earned_size)))
 		(when (and net (> go +double_0))
 			(defq outs (nn-forward model net obs work))
@@ -198,6 +229,25 @@
 			(partition (slice (nums-convert aims (doubles)) 0 (* (crew-legs (elem-get mind +mind_kind)) +leg_joint_size +aim_row_size)) +aim_row_size)))
 	mind)
 
+(defun mind-state (mind world)
+	; (mind-state mind world) -> (state middles)
+	;what a robot goes on from in its next step, had the once: with its mate in it if it
+	;has met one, (squad-meet)
+	(defq state_of (or (elem-get mind +mind_state) (. world :state)))
+	(elem-set mind +mind_state :nil)
+	state_of)
+
+(defun robot-on (mind world robot dt go firm &optional state_of)
+	; (robot-on mind world robot dt go firm [state_of]) -> state_of
+	;all of a robot's own work in a step, its mind and then its body, (mind-on), limp
+	;with a firm of :nil, from its world's (:state), if that is not said, to what it is
+	;after it, for (:took). It needs nothing of any other robot, so it may be done on
+	;another node, ./bodies.inc
+	(unless firm (robot-limp world robot))
+	(setq state_of (or state_of (mind-state mind world)))
+	(mind-on mind world robot dt go firm state_of)
+	(. world :run state_of dt))
+
 ;module
-(export-symbols '(robot-model robot-net pieces-rows mind-make mind-keep mind-over? mind-put mind-route mind-ask squad-meet mind-on))
+(export-symbols '(robot-on mind-state robot-model net-widen robot-net pieces-rows mind-make mind-keep mind-hurt mind-over? mind-put mind-route mind-ask squad-meet mind-on))
 (env-pop)

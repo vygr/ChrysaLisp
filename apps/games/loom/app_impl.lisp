@@ -1692,7 +1692,7 @@
 	; (config-load)
 	;what was kept: the WAD and its level, by name, so a WAD put beside
 	;them later is no matter; walking or flying, the GPU or the nodes, the
-	;size of the window, and the game as it was, (state-of)
+	;size of the window and where it is, and the game as it was, (state-of)
 	(setq *config* (config-kept +config_file +config_version
 		(scatter (Emap) :version +config_version :wad "" :level "" :mode :walk :gpu :t :music :t :large :nil :skill +skill_normal
 			:state :nil))))
@@ -1701,7 +1701,7 @@
 	; (config-save)
 	(scatter *config* :wad (if (nempty? wads) (elem-get wads wad_at) "")
 		:level (if (nempty? levels) (elem-get levels level_at) "")
-		:mode mode :gpu (eql (. render :mode) :gpu) :music music_on :large (> zoom 0) :skill skill
+		:mode mode :gpu (eql (. render :mode) :gpu) :music music_on :large (> zoom 0) :spot (hold-spot) :skill skill
 		:state (state-of))
 	(config-keep +config_file *config*))
 
@@ -1777,7 +1777,7 @@
 	(defq service (mail-declare (mail-mbox) "@Loom" "Loom 1.0"))
 	;the size it was left at, and open while the rest is made
 	(config-load)
-	(hold-open "Loom" "By Chris, Claude and the Freedoom team" +sizes (if (. *config* :find :large) 1 0))
+	(hold-open "Loom" "By Chris, Claude and the Freedoom team" +sizes (if (. *config* :find :large) 1 0) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +vertex +lit))
 	(def render :clear +argb_black)

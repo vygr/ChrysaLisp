@@ -288,6 +288,13 @@
 		(if at (elem-set spins part (nums-add (elem-get spins part) (part-ease part (nums-cross (nums-sub at (elem-get places part)) push)))))
 		this)
 
+	(defmethod :forget ()
+		; (. jointed :forget) -> jointed
+		;what it was near and what it met are as nothing, so it takes its grips anew
+		(def this :near (cat (apply (const cat) (map! (# (char 0 +int_size)) '() 0 +near_row_keys)) (str-alloc (* +int_size (- (+ +near_row_size (* (length (get :lights this)) +beside_row_size)) +near_row_keys))))
+			:meets (cat (str-alloc (* +int_size +meets_row_motor)) (apply (const cat) (map! (# (char 0 +int_size)) '() 0 +jointed_joints_most))))
+		this)
+
 	(defmethod :design ()
 		; (. jointed :design) -> floats
 		;how it is made, as the kernel has it, its parts, its joints, the shapes
@@ -311,9 +318,8 @@
 				(defq a (!))
 				(for (inc a) many
 					(and (free? a (!)) (> (+ (elem-get stands_on a) (elem-get stands_on (!))) +double_0) (push pairs (doubles (n2d a) (n2d (!)))))))
-			(def this :near (cat (apply (const cat) (map! (# (char 0 +int_size)) '() 0 +near_row_keys)) (str-alloc (* +int_size (- (+ +near_row_size (* many +beside_row_size)) +near_row_keys))))
-				:meets (cat (str-alloc (* +int_size +meets_row_motor)) (apply (const cat) (map! (# (char 0 +int_size)) '() 0 +jointed_joints_most)))
-				:design (setq design (floats-of (cat (list (doubles (n2d many) (n2d (length joints)) (n2d (length flat)) (n2d (length pairs)))) (map (lambda (light inert stands own from)
+			(. this :forget)
+			(def this :design (setq design (floats-of (cat (list (doubles (n2d many) (n2d (length joints)) (n2d (length flat)) (n2d (length pairs)))) (map (lambda (light inert stands own from)
 						(cat (doubles light) inert (doubles stands (n2d from) (n2d (length own))
 							(reduce (lambda (far (at half &ignore)) (max far (+ (vec-length at) (vec-length half)))) own +double_0)))) lights inerts stands_on shapes firsts)
 					(map (lambda (joint)
@@ -334,27 +340,41 @@
 	(defmethod :step (dt)
 		; (. jointed :step dt) -> jointed
 		;all of it on by dt, seconds
-		(raise :pull :places :turns :vels :spins :lights :presses :joints :solids)
-		(defq many (length places) design (. this :design))
-		(when (> many 0)
-			(bind '(program native) (jointed-kernel))
-			(defq steps (max 1 (min +small_most (n2i (+ (* dt +small_steps) (const (n2d 0.99)))))))
-			(bind '(state middles) (. this :state))
-			(shader-vp-run program native (shader-vp-frame program native
-					(list (list 'parts many) (list 'joints (length joints)) (list 'steps steps)
-						(list 'h (/ dt (n2d steps))) (list 'pull pull)))
-				0 1 (list state middles (get :near this) (get :meets this) design (floats-of (map (const joint-aim) joints)) solids
-					(cat (char 0 +int_size) (char (/ (length solids) +solid_row_size) +int_size) (char 0 +int_size))))
-			(defq now (nums-convert state (doubles)) middle (nums-convert middles (doubles)))
-			;one that is never moved is where it was put, to the bit
-			(each (lambda (light)
-				(elem-set presses (!) (elem-get now (+ (* (!) +state_row_size) +state_row_press)))
-				(when (or (> light +double_0) (some (# (/= %0 +double_0)) (elem-get vels (!))) (some (# (/= %0 +double_0)) (elem-get spins (!))))
-					(defq i (!) at (* i +state_row_size) some-of (# (slice now (+ at %0) (+ at %1))))
-					(elem-set places i (nums-add middle (nums-add (some-of +state_row_at +state_row_on) (some-of +state_row_on +state_row_turn))))
-					(elem-set turns i (some-of +state_row_turn +state_row_vel))
-					(elem-set vels i (some-of +state_row_vel +state_row_spin))
-					(elem-set spins i (some-of +state_row_spin +state_row_was)))) lights))
+		(if (nempty? (get :places this)) (. this :took (. this :run (. this :state) dt)))
+		this)
+
+	(defmethod :run (state_of dt)
+		; (. jointed :run state_of dt) -> state_of
+		;a state, (:state), on by dt, as this is made and driven, and nothing of this
+		;but what it is near and meets is changed: a step is (:state), this, and (:took),
+		;and this may be done by another made alike, on another node
+		(raise :pull :joints :solids)
+		(defq many (length (get :lights this)) design (. this :design))
+		(bind '(program native) (jointed-kernel))
+		(defq steps (max 1 (min +small_most (n2i (+ (* dt +small_steps) (const (n2d 0.99)))))))
+		(bind '(state middles) state_of)
+		(shader-vp-run program native (shader-vp-frame program native
+				(list (list 'parts many) (list 'joints (length joints)) (list 'steps steps)
+					(list 'h (/ dt (n2d steps))) (list 'pull pull)))
+			0 1 (list state middles (get :near this) (get :meets this) design (floats-of (map (const joint-aim) joints)) solids
+				(cat (char 0 +int_size) (char (/ (length solids) +solid_row_size) +int_size) (char 0 +int_size))))
+		state_of)
+
+	(defmethod :took (state_of)
+		; (. jointed :took state_of) -> jointed
+		;its parts are as a state that was run, (:run)
+		(raise :places :turns :vels :spins :lights :presses)
+		(bind '(state middles) state_of)
+		(defq now (nums-convert state (doubles)) middle (nums-convert middles (doubles)) still (const (doubles +double_0 +double_0 +double_0)))
+		;one that is never moved is where it was put, to the bit
+		(each (lambda (light vel spin)
+			(elem-set presses (!) (elem-get now (+ (* (!) +state_row_size) +state_row_press)))
+			(when (or (> light +double_0) (nql vel still) (nql spin still))
+				(defq i (!) at (* i +state_row_size) some-of (# (slice now (+ at %0) (+ at %1))))
+				(elem-set places i (nums-add middle (nums-add (some-of +state_row_at +state_row_on) (some-of +state_row_on +state_row_turn))))
+				(elem-set turns i (some-of +state_row_turn +state_row_vel))
+				(elem-set vels i (some-of +state_row_vel +state_row_spin))
+				(elem-set spins i (some-of +state_row_spin +state_row_was)))) lights vels spins)
 		this)
 )
 

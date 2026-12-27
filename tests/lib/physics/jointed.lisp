@@ -18,6 +18,17 @@
 (assert-true "and lies on the ground" (jt_near (second (. jt_world :place jt_box)) 0.2 0.005))
 (assert-true "still" (and (< (vec-length (. jt_world :vel jt_box)) (const (n2d 0.01))) (< (vec-length (. jt_world :spin jt_box)) jt_hair)))
 
+;one that is in the ground already, as a foot in a jam is, is eased out of it and
+;not thrown: how fast it goes at most, and where it is then
+(defun jt-buried (deep)
+	(defq world (. (Jointed) :solids jt_ground) box (. world :part (jt_at 0 (- +double_1/5 deep) 0) (jt_at 0.2 0.2 0.2) +double_5) top +double_0)
+	(times 60 (. world :step jt_dt) (setq top (max top (vec-length (. world :vel box)))))
+	(list top (second (. world :place box))))
+(each (lambda (deep)
+	(bind '(top high) (jt-buried deep))
+	(assert-true "what is in the ground is not thrown out of it" (< top (const (n2d 2.5))))
+	(assert-true "and is out of it soon" (jt_near high 0.2 0.05))) (map (const n2d) '(0.02 0.1 0.2)))
+
 ;on a slope it grips one, and slides on a steep one
 (defun jt-slope (angle)
 	(defq turn (quat-axis-angle (jt_at 1 0 0) (n2d angle)) world (Jointed) up (quat-vec3-rot turn (jt_at 0 1.21 0)))

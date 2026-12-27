@@ -34,6 +34,9 @@
 	;right, blue below
 	(. render :mesh 0 (apply (const floats) (map (const n2f) '(-1.0 -1.0 1.0 -1.0 1.0 1.0 -1.0 -1.0 1.0 1.0 -1.0 1.0))))
 	(. render :mesh 1 (apply (const floats) (map (const n2f) '(-0.5 0.5 1.0 0.0 0.0 0.5 0.5 0.0 1.0 0.0 0.0 -0.5 0.0 0.0 1.0))))
+	;and each a mesh of one instance of its own, for a run
+	(each (# (. render :mesh (+ 2 (!)) (apply (const floats) (map (const n2f) %0))))
+		'((-0.5 0.5 1.0 0.0 0.0) (0.5 0.5 0.0 1.0 0.0) (0.0 -0.5 0.0 0.0 1.0)))
 	(when cpu (def render :no_farm :t) (. render :mode :cpu))
 	render)
 
@@ -45,6 +48,8 @@
 	;two draws with the very same instances and one between with its own,
 	;each alike but for them: sent the once, and the rest of a draw not again
 	ti_two (apply (const floats) (map (const n2f) '(-0.5 0.5 1.0 0.0 0.0 0.5 0.5 0.0 1.0 0.0)))
+	;one draw with a run after it, two more of the mesh by the instances of others
+	ti_run (list (list (list 0 2 (nums 0 3 0 4)) '() '()))
 	ti_shared (map (# (list (list 0 %0) '() '())) (list ti_two (apply (const floats) (map (const n2f) '(0.0 -0.5 0.0 0.0 1.0))) ti_two))
 	ti_draws ti_kept)
 
@@ -90,6 +95,7 @@
 	((not (canvas-shared ti_size ti_size 1)) (test-skip "instances" "this host has no shared memory"))
 	(:t (ti-all ti_kept "")
 		(ti-all ti_carried ", carried by the draw")
+		(ti-all ti_run ", a draw and its run")
 		(ti-all ti_shared ", carried by two draws")))
 
 ;a draw an app packs itself, as a strip takes it, (id vblock pblock y y1

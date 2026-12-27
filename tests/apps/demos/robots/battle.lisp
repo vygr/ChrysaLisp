@@ -3,18 +3,64 @@
 (import "apps/demos/robots/battle.inc")
 (import "apps/demos/robots/fight.inc")
 
-;the two sides that the app has, by what their bodies are
-(defq bt_kinds (map (lambda (team) (map (const first) team)) +teams_first)
-	bt-sum (lambda (kinds of_it) (reduce (# (+ %0 (of_it %1))) kinds +double_0)))
-(assert-list-eq "all of the crew are in them, once" (map! (const !) '() 0 +crew_size) (sort (apply (const cat) bt_kinds) (const -)))
-(assert-list-eq "two of each class a side" '((2 2 2) (2 2 2))
-	(map (lambda (kinds) (map (lambda (class) (length (filter (# (= (elem-get +crew_class %0) class)) kinds))) (list +class_light +class_medium +class_heavy))) bt_kinds))
-(assert-true "and one side as heavy as the other, and able to take as much, to a tenth"
-	(every (lambda (of_it) (bind '(a b) (map (# (bt-sum %0 of_it)) bt_kinds)) (< (abs (- a b)) (* (max a b) +double_1/10)))
-		(list crew-weight (# (elem-get +crew_armour %0)))))
+;the two sides, picked by turns: of every grade of a few names
+(defq bt_names '("elm" "oak" "ash" "first light" "yew" "fir" "bay" "box")
+	bt_drafts (map (lambda (name) (map! (lambda () (teams-draft name (!))) '() 0 +grades)) bt_names)
+	bt-kinds (lambda (team) (sort (map (const first) team) (const -)))
+	bt-whole? (# (eql (str (bt-kinds %0)) (str (map! (const !) '() 0 +crew_size))))
+	bt-all (lambda (ok?) (every (lambda (of_name) (every ok? of_name)) bt_drafts)))
+(assert-list-eq "there is one of each of the crew to be picked" (map! (const !) '() 0 +crew_size) (bt-kinds +draft_first))
+(assert-eq "sides of a name are the same every time" (str (teams-draft "first light" 5)) (str (teams-draft "First  Light" 5)))
+(assert-list-eq "six a side, then eight, ten and twelve" '((6 6) (6 6) (8 8) (8 8) (10 10) (10 10) (12 12) (12 12)) (map (# (map (const length) %0)) (first bt_drafts)))
+(assert-true "of six a side each of the crew is on one or the other"
+	(every (# (bt-whole? (apply (const cat) (first %0)))) bt_drafts))
+(assert-true "of twelve each side has one of each" (every (lambda (of_name) (every bt-whole? (last of_name))) bt_drafts))
+(assert-true "no side has two alike" (bt-all (lambda (teams) (every (lambda (team) (defq kinds (bt-kinds team)) (every (const /=) (most kinds) (rest kinds))) teams))))
+(assert-true "and each has as many of a class as the other"
+	(bt-all (lambda (teams) (every (lambda (class) (apply (const =) (map (lambda (team) (length (filter (# (= (elem-get +crew_class (first %0)) class)) team))) teams))) (list +class_light +class_medium +class_heavy)))))
+(assert-true "neither side is much the heavier, a sixth at most"
+	(bt-all (lambda (teams) (bind '(a b) (map (lambda (team) (reduce (# (+ %0 (crew-weight (first %1)))) team +double_0)) teams)) (< (abs (- a b)) (* (max a b) (const (n2d 0.17)))))))
+(assert-true "either side may be the first to pick, and names have sides of their own"
+	(and (some (# (find +crew_worker (bt-kinds (first (first %0))))) bt_drafts) (some (# (find +crew_worker (bt-kinds (second (first %0))))) bt_drafts)))
+;of those in a squad and no others, an odd many of them, and one alone
+(defq bt_few (filter (# (find (first %0) (list +crew_hound +crew_crab +crew_brawler +crew_buggy +crew_worker))) +draft_first)
+	bt_fews (map! (lambda () (teams-draft "first light" (!) bt_few)) '() 0 +grades))
+(assert-true "of a pool of five the sides are of those five, and as many as ever" (every (lambda (teams many)
+	(and (every (lambda (team) (every (# (find (first %0) (map (const first) bt_few))) team)) teams)
+		(= (length (first teams)) (length (second teams)) many))) bt_fews +team_sizes))
+(assert-list-eq "each side has all five before any twice" (list 5 5) (map (# (length (unique (bt-kinds (slice %0 0 5))))) (last bt_fews)))
+(assert-list-eq "and of one, twelve of that a side" (list 12 12 1) (progn
+	(defq teams (teams-draft "first light" (dec +grades) (slice bt_few 0 1)))
+	(list (length (first teams)) (length (second teams)) (length (unique (bt-kinds (apply (const cat) teams)))))))
+;one in trouble is helped where it is, or put back where it stood, and it is never any
+;nearer to where it is to go for that
+(defq bt_help (first (get :runners (Battle (Arena "first light" 0) (teams-draft "first light" 0)))) bt_line (. bt_help :place)
+	bt_flat (# (doubles (first %0) +double_0 (third %0))) bt_gap (# (vec-dist (bt_flat (. bt_help :place)) (bt_flat %0))))
+(def bt_help :to (nums-add bt_line (nums-scale (. bt_help :ahead) (const (n2d 20)))))
+(. bt_help :note)
+(defq bt_spot (first (last (get :spots bt_help))))
+(assert-true "its place is kept as it stands well" (< (bt_gap bt_spot) +double_1/10))
+(assert-list-eq "the first time it fell there it gets up where it lies" '(1 :t) (list (. bt_help :recover :t 7) (< (bt_gap bt_line) +double_1/10)))
+(def bt_help :spots (list (list (nums-add bt_line (nums-scale (. bt_help :ahead) +double_-2)) +double_0 (get :far bt_help))))
+(assert-list-eq "again, it is put back where it stood" '(2 :t) (list (. bt_help :recover :t 7) (> (bt_gap bt_line) (const (n2d 1.9)))))
+(def bt_help :spots (list (list bt_line +double_0 (get :far bt_help))))
+(defq bt_was (. bt_help :place))
+(assert-list-eq "but not at a place that is nearer to where it is to go" '(3 :t) (list (. bt_help :recover :t 7) (< (bt_gap bt_was) +double_1/10)))
+(assert-eq "trouble at another square is counted by itself" 1 (. bt_help :recover :nil 8))
+;the best way there is, and the best without one of the squares it goes by
+(defq bt_arena (Arena "first light" 1) bt_look (doubles +double_0 +double_0 +double_1)
+	bt_from (. bt_arena :at (first (get :bases bt_arena))) bt_to (. bt_arena :at (second (get :bases bt_arena)))
+	bt_keys (# (map (# (. bt_arena :key %0)) (first (. bt_arena :route (piece-middle bt_from) bt_look (piece-middle bt_to) :nil %0)))) bt_way (bt_keys :nil) bt_mid (/ (length bt_way) 2))
+(assert-list-eq "a square it could not get over is not on its way once it is shut, a crossing or what is between two" '(:nil :nil)
+	(map! (# (find %0 (bt_keys (list %0)))) (list bt_way) bt_mid (+ bt_mid 2)))
+;a side of twelve on its start line, none of them on top of another, all on the base
+(defq bt_arena (Arena "first light" (dec +grades)) bt_lines (map (# (first (. %0 :line))) (get :runners (Battle bt_arena (teams-draft "first light" (dec +grades))))))
+(assert-eq "two sides of twelve" (* 2 +crew_size) (length bt_lines))
+(assert-true "each has room on its start line" (every (lambda (a) (defq which (!)) (every (# (or (= (!) which) (> (vec-dist a %0) (const (n2d 1.8))))) bt_lines)) bt_lines))
+(assert-true "and all of them are on their base's square" (every (lambda (at) (some (# (every (const =) (. bt_arena :square at) (slice (. bt_arena :at %0) +piece_east (inc +piece_north)))) (get :bases bt_arena))) bt_lines))
 
 ;two a side on a ground, told to go
-(defq bt_arena (Arena "first light" 0) bt_dt (const (/ +double_1 (n2d 30)))
+(defq bt_arena (Arena "first light" 0) bt_base (first (get :bases bt_arena)) bt_dt (const (/ +double_1 (n2d 30)))
 	bt_battle (Battle bt_arena (list (list (list +crew_crab :nil) (list +crew_half :nil)) (list (list +crew_buggy :nil) (list +crew_roller :nil))) 2)
 	bt_them (get :runners bt_battle) bt-on (lambda (n) (times n (. bt_battle :step bt_dt)))
 	bt-spot (lambda (which) (. (elem-get bt_them which) :place)) bt-core (lambda (side at) (elem-set (elem-get (get :cores bt_battle) side) +core_at at))
@@ -41,7 +87,7 @@
 (assert-eq "it says so" "has it!" (. bt_battle :doing 0))
 (assert-list-eq "and is to bring it home" (map (const n2i) (. bt_battle :pad +side_ours)) (map (const n2i) (. bt_battle :orders 0)))
 ;hit by more than it can take, out on the ground where no other is near
-(. (first bt_them) :way (. bt_arena :path (list (first +base_nodes) (+ (first +base_nodes) +nodes_across))) (* +piece_long +double_2))
+(. (first bt_them) :way (. bt_arena :path (list bt_base (+ bt_base (get :across bt_arena)))) (* +piece_long +double_2))
 (. (first bt_them) :put (* +piece_long +double_2) +double_0 (list))
 (. bt_battle :news)
 (assert-true "one can take more than in a race" (> (get :full (first bt_them)) (elem-get +crew_armour +crew_crab)))
@@ -60,7 +106,7 @@
 (assert-list-eq "none of its own side puts it back" '() (bt-news))
 (assert-eq "it lies there still" bt_lies (str (elem-get (. bt_battle :spots) +side_theirs)))
 ;those who defend go round it where it lies, and it is not at home there
-(defq bt_mid (graph-place (get :nodes bt_arena) (+ (first +base_nodes) +nodes_across +nodes_across)) bt_guard (third bt_them) bt_beat (get :beat bt_guard) bt_job (get :job bt_guard) bt_places (map (# (. %0 :place)) bt_them))
+(defq bt_mid (graph-place (get :nodes bt_arena) (+ bt_base (* 2 (get :across bt_arena)))) bt_guard (third bt_them) bt_beat (get :beat bt_guard) bt_job (get :job bt_guard) bt_places (map (# (. %0 :place)) bt_them))
 (def bt_guard :job +duty_defend :there :nil)
 (elem-set (get :cores bt_battle) +side_theirs (list bt_mid :nil :nil))
 (assert-true "one that defends goes round it where it lies" (every (lambda (beat)
@@ -83,7 +129,7 @@
 (defq bt-score (lambda ()
 	(bt-core +side_theirs (bt-spot 0))
 	(bt-on 1)
-	(. (first bt_them) :way (. bt_arena :path (list (first +base_nodes))) +piece_half)
+	(. (first bt_them) :way (. bt_arena :path (list bt_base)) +piece_half)
 	(. (first bt_them) :put +piece_half +double_0 (list))
 	(bt-on 1)
 	(map (const first) (. bt_battle :news))))

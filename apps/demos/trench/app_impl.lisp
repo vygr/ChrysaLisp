@@ -2628,7 +2628,7 @@
 	;the place, how far along, across and down, how fast across and down,
 	;and the speed, in thousandths, so the same name goes on from there,
 	;and what of the station is blown up, (station-saved)
-	(scatter *config* :name name :mode mode :level level :zoom zoom :music music_on
+	(scatter *config* :name name :mode mode :level level :zoom zoom :spot (hold-spot) :music music_on
 		:gpu_rung (. (. ladder :gpu) :rung) :flying flying
 		:place (map (# (n2i (* %0 (const (n2d 1000))))) (list along cx cy cvx cvy speed))
 		:station (station-saved))
@@ -2666,7 +2666,7 @@
 	;the size it was left at, fitted to the room the screen has, the
 	;smallest too, (view-room), and open while the rest is made
 	(config-load)
-	(hold-open "Trench" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
+	(hold-open "Trench" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +trench_vertex +trench_lit))
 	(def render :clear +argb_black)

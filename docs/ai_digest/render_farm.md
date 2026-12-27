@@ -514,6 +514,23 @@ kinds, and what they share is the class `Render`:
   :size)` is a frame's width and height in pixels; and `(. render :files)`
   the render's own two shader files.
 
+### Count The Draws
+
+What a frame costs the app is how many draws it is, not how much is drawn: each is
+Lisp in the app, to pack its inputs, and Lisp again in the GPU's child, on the same
+node. Robots' battle ground was a draw for each square, each tile and each part of
+each robot, 2,039 a frame, and 9 frames a second; as instances it is some 250, and
+the app's part of drawing went from 20 ms to 4, 2026-12-27. So:
+
+* What differs from one thing to the next, its place, its paint, the lamps by it,
+  `(lamps-row)`, goes in its instance, `(definstance)`, and not in the inputs. The
+  inputs are what is the same for all of the frame.
+
+* What does not move is a mesh of instances made the once. Things each of a mesh of
+  their own, a ground's squares, are one draw with a run, `(mesh inst run)`.
+
+* A vertex and an instance have 16 attrs between them, as the host has them.
+
 ### Sub-frames
 
 `lib/gpu/sub_frames.inc` smooths all of a frame the GPU draws, not only

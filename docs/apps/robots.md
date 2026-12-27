@@ -14,7 +14,7 @@ all are to have a night of it.
 | | |
 |---|---|
 | the name | a course's seed, or a battle ground's, any name; the same name is the same one for everybody |
-| the number | its grade, 0 to 4, how long and how hard it is |
+| the number | its grade, 0 to 7, how long and how hard it is, or how large, and how many fight on it |
 | `Esc`, or the first button | hold it, and let it go on |
 | a right click on one of the squad | that one is followed |
 | a left click on one of the squad, or a tap | it is mended, whole again, even as it burns |
@@ -75,8 +75,10 @@ the grades 1 to 4 on, the last a bridge to go under or over. Between them come c
 * Every third square has a charge pack, a green cross that turns, `packs.inc`: one that
   is hurt and comes to it has half of what it can take back, and the pack is gone for
   twenty seconds. It is over the middle of a flat, and on any other square to one side
-  where it begins, `(piece-pack piece)`. A battle ground has four, as far from the one
-  base as from the other.
+  where it begins, `(piece-pack piece)`. A battle ground has one at an end of each row
+  of its squares and two in the middle row, as far from the one base as from the other.
+  One that is hurt goes by the lane the next pack is in, the more so the more it is hurt,
+  and one that is whole goes its own way. Before a beam a pack is in the middle.
 
 * On a beam and at a bridge there is room for one at a time: one that has a mate just
   ahead of it, going its way, waits till that is on, `(. runner :wait mates)`. And a
@@ -137,13 +139,16 @@ and that is what it is to learn.
 It does as it is asked, `(mind-ask mind pace [face])`: 1 is as fast as it can along
 its course, less is that much of its trot's speed, 0 is to hold where it is and face
 a way, and below 0 to back. What its act may do with its feet goes by that too, a
-quarter of it as it holds, to keep its balance by. It senses its pace, and how much it carries. Who asks is
+quarter of it as it holds, to keep its balance by. It senses its pace, and how much it carries, how hurt it is and where the next charge
+pack is, `(mind-hurt)`. A net that learnt before it sensed all that is widened,
+`(net-widen)`, and acts as it did till it has learnt more. Who asks is
 not the legs' to know: a course now, and in the games to come a captain,
 a network of its own, `docs/ai_digest/robots_design.md`.
 
-`runner.inc` takes it along the course. One that has fallen is put back at the
-start of its square, and one that falls twice there, or gets no further for seven
-seconds, is helped to the next. One told to stand is asked to slow and then to hold where it
+`runner.inc` takes it along the course. One that has fallen gets up where it
+lies, and one that falls there again, or gets no further for seven seconds, is put back
+where it last stood well, a place it had come by: help never brings one on. As there is no
+way round on a course, one three times in trouble at a square is put over it. One told to stand is asked to slow and then to hold where it
 is, by its network, that keeps it on its feet. One that goes over the edge comes down on the
 ground, `:aground?`, and that is the end of it, as if it were shot: it crumples,
 burns and blows up. One that blows up, whatever for, begins the course again; one
@@ -200,19 +205,24 @@ followed. The best time of each is the tip of its name.
 
 ## The Battle
 
-`arena.inc`, `ways.inc` and `battle.inc`. Two teams of six on a battle ground, each
+`arena.inc`, `ways.inc` and `battle.inc`. Two teams of six to twelve on a battle ground, each
 with a glowing core on the pad of its base: get theirs, and bring it home.
 
 A ground is made of a name and a grade as a course is, `(arena-plan name grade)`, of the
-same squares, laid as a net and not one after another: three ways wide, a base at each
-end, places to hide behind between the ways, and holes. The way down the middle is the
+same squares, laid as a net and not one after another: three ways wide and five rows long at grade 0,
+nine and thirteen at grade 7, `(arena-size grade)`, a base at each end, places to hide behind between the ways, and holes. The way down the middle is the
 shortest and the hardest. Half of it is the other half turned right round, so neither
 side has the better of it.
 
-The blue team is the worker, the stilts, the crab, the half track, the bruiser and the
-tracker; the red the hound, the trike, the roller, the buggy, the launcher and the
-brawler: two light, two medium and two heavy each, `+teams_first`, as heavy and as well
-armoured as each other to a part in ten, with weapons chosen to make them even.
+Each team is six at grades 0 and 1, eight at 2 and 3, ten at 4 and 5, and twelve at
+6 and 7. They are picked from your squad by turns, those you have in it in the Telemetry
+app, all of the dozen to begin with, blue one and red one, `(teams-draft name
+grade)`: which team is first, and in what order they go, is the name's, so it is the same
+match for everybody. Two of a class that are near of a weight go one after the other, so
+the teams are even in light, medium and heavy, and no more than a sixth apart in weight.
+Once all are gone they are all there again, and the team that was second is first, so
+twelve a side of the whole dozen is the dozen against itself, and a squad of one is that
+one against itself. A race is of your squad as well, and no others.
 
 * One that comes to the other team's core picks it up, and has half its health back for
   that, wherever the core lies. It rides over the one that has it. Carried over
@@ -224,10 +234,14 @@ armoured as each other to a part in ten, with weapons chosen to make them even.
   that goes over the edge with it loses it: the core is back where it began.
 
 * One that is blown up is back after a few seconds at its own place on its team's start
-  line, whole. One that falls gets up where it fell. Each can take several times what
+  line, whole. One that falls gets up where it fell,
+  and if it is in trouble there again it is put back where it last stood well and goes
+  another way. No help brings one nearer to where it is to go, with a core or without. One
+  four times in trouble at a square burns out there, and is back on its start line, its
+  core left where it was. Each can take several times what
   it can in a race.
 
-* The quickest two of a team attack, the two that can take the most defend, going round
+* The quickest third of a team attack, the third that can take the most defend, going round
   where their core is, on its pad or where it lies, and at any of the others that comes
   near it, and the rest go with those who attack. With their own core carried off those
   who defend go after it, and some of the rest.
@@ -244,7 +258,7 @@ and another whenever where it is to go moves to another square, `(mind-route)`. 
 likes one lane better than another, by chance, so they spread. What each is to do is a
 rule, `(. battle :orders)`, not learnt.
 
-The board has a row for each team, in its colour, with what each robot is at; the line of
+The board has a row for each team, or two of a team of more than six, in its colour, with what each robot is at; the line of
 status the score; and the map both teams, the drones, and the cores, ringed white.
 
 ## The Drones
@@ -317,7 +331,8 @@ start line, whole. One that crosses the finish is mended too, and goes round aga
 `fight.inc` is the two sides at it: `(. fight :step dt)`, and what came of that is
 `(. fight :deeds)`, a gun fired, a shot that struck, a drone or a robot brought down, for the
 app to show and to be heard. It knows of no view. The
-squad's bolts are blue, the drones' red, and they, the missiles' motors, the fires and
+squad's bolts are blue, the drones' red, and in a battle the blue team's bolts and
+missiles are yellow, the red team's green and the drones' red, `(Shots colours)`. They, the missiles' motors, the fires and
 the blasts light all that is round them, `lib/gpu/shaders/lights.shader`.
 
 ## Their Looks
@@ -412,6 +427,27 @@ how high a step is can be seen and which is the nearer. `+spread_y` of
 
 A finger is the mouse to the app and two are the wheel, by
 `lib/events/touch.inc`, for any app that reads the mouse in its own loop.
+
+## Bodies On Other Nodes
+
+What a robot does in a step, its mind and then its body, `(robot-on)` of `mind.inc`,
+needs nothing of the others but the parts of its nearest mate, that are put in what
+it goes on from first. So `bodies.inc` has them worked out on up to eight other nodes,
+by `body.lisp`, `Keepers` of `lib/task/keepers.inc`. Each has the same robots each
+time, and is sent one message a step: how they are now, and, the once, how they are
+made, their course and what they stand on. What comes back is to the bit what it would
+have been here.
+
+A squad's step is `(:ask)` and `(:take)`. The app takes what it asked as the last frame
+was made, works out the rest, the guns, the drones, the rules, asks for the next, and
+draws while the others are at it. On a machine of one node, or for one not answered in
+time, the app does it itself.
+
+The ground and the robots are drawn as instances, `robot_vertex.shader` and
+`droid_vertex.shader`: where each is, its lamps and its paint. A ground is two draws
+whatever its size, and robots of a kind are a draw a mesh, whatever side they are on.
+24 robots and 8 drones at grade 7 were 9 frames a second on an M4 before both, and are
+57 with the window as big as it goes.
 
 ## The Farm
 

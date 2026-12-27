@@ -66,10 +66,18 @@
 	(defq sum (lambda (which) (reduce (# (+ %0 (elem-get %1 which))) minds +double_0)))
 	(map! (# (n2i (/ (* (sum (+ +keep_obeyed (!))) (const (n2d +train_all))) (max +double_1 (sum (+ +keep_asked (!))))))) '() 0 +ask_size))
 
+(defun train-packs (minds)
+	; (train-packs minds) -> num
+	;of the charge packs the robots of a kind came by, hurt, how many they had, all
+	;of them +train_all
+	(defq sum (lambda (which) (reduce (# (+ %0 (elem-get %1 which))) minds +double_0)) had (sum +keep_charges))
+	(n2i (/ (* had (const (n2d +train_all))) (max +double_1 (+ had (sum +keep_missed))))))
+
 (defun train-worth (score obeyed)
 	; (train-worth score (num ...)) -> num
-	;what the best are chosen by, of pieces cleared and of doing as asked
-	(/ (+ (* score (dec +train_obeys)) (/ (reduce (const +) obeyed 0) +ask_size)) +train_obeys))
+	;what the best are chosen by, of pieces cleared, and of doing as asked and of
+	;the charge packs it had, (train-obeys)
+	(/ (+ (* score (dec +train_obeys)) (/ (reduce (const +) obeyed 0) (max 1 (length obeyed)))) +train_obeys))
 
 (defun train-kinds (exams)
 	; (train-kinds (marks ...)) -> (num ...)
@@ -87,8 +95,8 @@
 
 (defun train-obeys (school)
 	; (train-obeys school) -> ((num ...) ...)
-	;of each of the crew how near it did to each +ask
-	(map (const train-obeyed) (school-minds school)))
+	;of each of the crew how near it did to each +ask, and then its charge packs
+	(map (# (push (train-obeyed %0) (train-packs %0))) (school-minds school)))
 
 (defun train-log (thing)
 	; (train-log thing)
@@ -128,12 +136,18 @@
 (defun train-had (crew)
 	; (train-had crew) -> :nil | (bests nets step turn history)
 	;what was kept last, or the time before if that is gone, of as many kinds, each
-	;of a network of the make there is now, or of none, (train-known)
-	(defq long (length (nn-init (robot-model))))
+	;of a network of the make there is now, widened if it need be, or of none,
+	;(train-known)
+	(defq model (robot-model) long (nn-params model)
+		;one that learnt before there was more to sense goes on from what it had, but
+		;what its best was worth is of another exam
+		widened (lambda ((bests nets &rest more))
+			(cat (list (map (lambda (best net) (and net (= (length (first net)) long) best)) bests nets)
+				(map (# (and %0 (defq params (net-widen model (first %0))) (cat (list params) (rest %0)))) nets)) more)))
 	(some (lambda (file)
 			(defq stream (file-stream file) had (if stream (tree-load stream)))
 			(and (list? had) (= (length had) 6) (= (length (second had)) (length crew))
-				(every (# (or (not %0) (= (length (first %0)) long))) (second had)) (train-known had (train-names crew))))
+				(some (const identity) (second (setq had (widened had)))) (train-known had (train-names crew))))
 		(list +train_state +train_before)))
 
 (defun train-offer (kind net worth turn)
@@ -220,7 +234,7 @@
 				(tell-nets nets)
 				(each (lambda (kind score obeys exam net best)
 						(defq name (first (elem-get +crew_frames kind)) worth (train-worth score obeys) better (> worth best))
-						(train-tell "T " (/ (- (pii-time) began) 1000000) " s turn " turn " " name " cleared " (/ score 1000) " of 100 " (train-kinds exam) " holds slows backs " (map (# (/ %0 1000)) obeys) (if better " BEST" ""))
+						(train-tell "T " (/ (- (pii-time) began) 1000000) " s turn " turn " " name " cleared " (/ score 1000) " of 100 " (train-kinds exam) " holds slows backs packs " (map (# (/ %0 1000)) obeys) (if better " BEST" ""))
 						(when better
 							(elem-set bests (!) worth)
 							(train-offer kind (first net) worth turns)

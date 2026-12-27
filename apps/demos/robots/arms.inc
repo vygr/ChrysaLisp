@@ -68,6 +68,8 @@
 	+crew_armour (doubles (n2d 12) (n2d 9.6) (n2d 14.4) (n2d 24) (n2d 12) (n2d 21.6) (n2d 10.8) (n2d 19.2) (n2d 15.6) (n2d 18) (n2d 9.6) (n2d 24)) +crew_blast (doubles (n2d 1.2) (n2d 1.1) (n2d 1.3) (n2d 1.8) (n2d 1.2) (n2d 1.6) (n2d 1.2) (n2d 1.8) (n2d 1.4) (n2d 1.5) (n2d 1.1) (n2d 1.8))
 	;the drones', and the colour of a shot of each side's
 	+drone_arm `'(,+weapon_sting ,+stand_under (0.0 -0.082 -0.03)) +shot_colours `',(list (doubles (n2d 0.25) (n2d 0.6) +double_1) (doubles +double_1 (n2d 0.16) (n2d 0.08)) (doubles +double_1 (n2d 0.75) (n2d 0.1)))
+	;and in a battle, bolts and missiles: blue's yellow, red's green, the drones' red
+	+bout_colours `',(list (doubles +double_1 (n2d 0.8) (n2d 0.08)) (doubles (n2d 0.12) +double_1 (n2d 0.2)) (doubles +double_1 (n2d 0.16) (n2d 0.08)))
 	;the fields of fire made so far, of the crew's and the drones'
 	*arm_ways* (list))
 
@@ -294,9 +296,15 @@
 		out)
 )
 
-(defclass Shots () :nil
-	; (Shots) -> shots
-	(def this :all (list))
+(defclass Shots (&optional colours) :nil
+	; (Shots [colours]) -> shots
+	;colours are each +side's, of its bolts and its missiles; if not said a bolt is of
+	;its side's and a missile of its motor's
+	(def this :all (list) :bolts (ifn colours +shot_colours) :motors (ifn colours (map! (const (lambda () +motor_colour)) '() 0 +side_size)))
+
+	(defmethod :colour (side weapon)
+		; (. shots :colour side weapon) -> doubles
+		(elem-get (get (if (gun-homes? weapon) :motors :bolts) this) side))
 
 	(defmethod :fire (at way side weapon mark &optional by)
 		; (. shots :fire at way side weapon mark [by]) -> shots
@@ -338,7 +346,7 @@
 		(map (lambda (shot)
 				(enum-bind +shot shot at way far side weapon)
 				(defq long (elem-get (elem-get +weapons weapon) +gun_long) tail? (gun-homes? weapon))
-				(light-of eye (nums-sub at (nums-scale way (if tail? long (* long +double_1/2)))) (if tail? +motor_shines +bolt_shines) (if tail? +motor_colour (elem-get +shot_colours side))))
+				(light-of eye (nums-sub at (nums-scale way (if tail? long (* long +double_1/2)))) (if tail? +motor_shines +bolt_shines) (. this :colour side weapon)))
 			(get :all this)))
 
 	(defmethod :trails (trails seconds dt)
@@ -359,7 +367,7 @@
 		(each (lambda (shot)
 				(enum-bind +shot shot at way far side weapon)
 				(enum-bind +gun (elem-get +weapons weapon) pace wide long)
-				(defq tail? (gun-homes? weapon) colour (if tail? +motor_colour (elem-get +shot_colours side)))
+				(defq tail? (gun-homes? weapon) colour (. this :colour side weapon))
 				(push draws (bolt-draw (if tail? (inc mesh) mesh) lens eye at way wide long colour +bolt_files (* far (/ +motor_spin (neg pace))) (if tail? +double_-1 +double_1)))
 				(push (if (bolt-coming? eye at way) coming going) (bolt-glow (+ mesh 2) lens eye at way wide long colour +glow_files)))
 			(get :all this))

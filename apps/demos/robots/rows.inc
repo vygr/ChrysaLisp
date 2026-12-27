@@ -14,8 +14,11 @@
 ;one is to have to go under
 (defq +piece_metres 8.0 +legs_most 6 +act_most 1.5
 	+feel_across 3 +feel_along 7 +feel_places (* +feel_across +feel_along)
-	+put_up 0.05 +squad_most 12
-	+lanes_many 7 +lane_apart 0.8 +lane_over 2.0 +head_room 0.2)
+	+put_up 0.05 +squad_most 24
+	+lanes_many 7 +lane_apart 0.8 +lane_over 2.0 +head_room 0.2
+	;a charge pack: how much of what one can take it gives back; how hurt one is to be
+	;to take it, 0 to 1; and how near it is to come, over the ground, metres
+	+pack_mends 0.5 +pack_hurt 0.08 +pack_near 1.1)
 
 ;the parts of a robot, its body and then those of each leg, and the joints of
 ;each leg, as ./crew.inc makes them
@@ -70,7 +73,10 @@
 ;the sine and the cosine; how far round a stride it is, the same; of each leg
 ;how far its hip and knee are bent and how fast, and how hard its foot is
 ;pressed; its last act; how high the ground is about it; its mates, a +mates; and
-;what it is asked for and what it carries, an +order's pace and load
+;what it is asked for and what it carries, an +order's pace and load; and how hurt it
+;is, 0 to 1, and of the next charge pack there is, how near, 1 to 0, 0 for none, and
+;where, to its side and ahead. What is new comes last: a net that had learnt
+;before it was is widened by it, (net-widen) of ./mind.inc
 (enums +sense 0
 	(erange up 3)
 	(erange vel 3)
@@ -84,7 +90,8 @@
 	(erange acts +act_size)
 	(erange ground +feel_places)
 	(erange mates +mates_size)
-	(enum pace load))
+	(enum pace load)
+	(enum hurt pack_near pack_side pack_ahead))
 
 ;what it may be asked for less than all it can: to hold, to go slower, to back
 (enums +ask 0
@@ -96,19 +103,21 @@
 ;of them all; how far to the side of the middle of its course it is, how far to
 ;the side it is to go, and how fast it gets on, metres a second; and how far it tips the way it
 ;looks, radians, how fast, and how fast it goes that way, and, of one on two legs, how far up
-;ahead the ground under each slopes, radians. What it is asked for: its pace, 1 as fast as it can along its
+;ahead the ground under each slopes, radians; and how hurt it is, 0 to 1, and the
+;piece, 1 for the first, whose pack it has had. What it is asked for: its pace, 1 as fast as it can along its
 ;course, less that much of its trot's, 0 to hold where it is and face a way,
 ;radians, below 0 to back; and what it carries, that much of its body's weight. Of its squad: is a mate in its way now, how far along the one it
 ;may join is, -1 for none, which it is given to meet, -1 for none, and what it
 ;senses of them, and how much each lane is taken by those it would come up with. Of its school: the metres it went, how often it
 ;fell, was stuck and cleared a piece, how its exam went, an +exam, how long
 ;that took, and of each +ask how many acts it was asked for it, and how well it
-;did as asked in them, 1 each at best. And its last act
+;did as asked in them, 1 each at best; how many charge packs it had, and how many it
+;went by that it was hurt enough for. And its last act
 (enums +keep 0
-	(group try (enum phase far stuck age astray solid beside lane rate tip tip_by along) (erange slope 2))
+	(group try (enum phase far stuck age astray solid beside lane rate tip tip_by along) (erange slope 2) (enum hurt had))
 	(group order (enum pace face load))
 	(group squad (enum crowded join mate) (erange seen +mates_size) (erange taken +lanes_many))
-	(group school (enum metres falls stucks treats exam took) (erange asked +ask_size) (erange obeyed +ask_size))
+	(group school (enum metres falls stucks treats exam took) (erange asked +ask_size) (erange obeyed +ask_size) (enum charges missed))
 	(erange acts +act_size))
 ;an exam is of the first piece it is put on
 (enums +exam 0
@@ -117,12 +126,15 @@
 ;a piece of a course: its middle, the way into it and the way out, how much
 ;higher it is left than come onto, how far to the side its middle goes, there and
 ;back, and how much room there is under what is over that; its first solid and how
-;many, and the first and the last piece of its course
+;many, and the first and the last piece of its course; and where its charge pack is,
+;and is it there, 1 or 0
 (enums +tell 0
 	(erange at 3)
 	(erange into 2)
 	(erange out 2)
-	(enum rise bend head solid_first solids course_first course_last))
+	(enum rise bend head solid_first solids course_first course_last)
+	(erange pack 3)
+	(enum there))
 
 ;how a robot is asked what it senses: to look and no more, to be paid for an act
 ;first, or to start afresh
@@ -131,4 +143,4 @@
 
 ;which of the chances of a robot at a step is which
 (enums +chance 1
-	(enum shove shove_x shove_z piece side turn phase join joins ask asks ask_pace ask_face load loads turns))
+	(enum shove shove_x shove_z piece side turn phase join joins ask asks ask_pace ask_face load loads turns hurt hurts knock knocks))

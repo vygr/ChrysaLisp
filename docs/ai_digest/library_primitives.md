@@ -1973,6 +1973,11 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 	*	`(Jointed [pull]) -> jointed`
 
+	*	`(. jointed :state) -> (state middles)`, `(. jointed :run state_of dt) ->
+		state_of`, `(. jointed :took state_of)`: the three parts of a `:step`, so
+		the middle one may be done by another made alike, on another node, to the
+		bit. `(. jointed :forget)` has it take its grips anew.
+
 Detail: `docs/lisp/physics.md`, `docs/lisp/move.md`, `docs/lisp/collide.md`.
 
 ## What Can Be Wrecked
@@ -2459,6 +2464,9 @@ CPU of a node that has none.
 	*	`(lamps-vals lamps at) -> ((name val) ...)`, the four nearest a place of
 		lamps that stay, `(at reach colour)`, for `lamps.shader`.
 
+	*	`(lamps-row lamps at) -> doubles`, the same as numbers of an instance, so
+		things by other lamps are of the one draw.
+
 *	**`sparks-throw`**: The shower off metal that is hit or blown up, shards
 	that tumble and hot streaks, pieces of a `Particles`,
 	`lib/gpu/sparks.inc`.
@@ -2667,7 +2675,9 @@ the GPU, the same job and the same answer, held by the app as a render.
 
 	*	`(. render :read select before) -> (idx msg)`
 
-	*	`(. render :frame draws [passes]) -> :nil | :t`
+	*	`(. render :frame draws [passes]) -> :nil | :t`. A draw's mesh is a number,
+		`(mesh inst)`, or `(mesh inst run)`, many alike but for those numbers as one
+		draw, a `nums` an app may make the once and keep.
 
 	*	`(. render :mode [mode]) -> :gpu | :cpu`
 
@@ -2827,7 +2837,7 @@ goes round, and stock shapes.
 
 	*	`(view-stick msg) -> (x y)`, `(music-show)`, `(music-flip)`
 
-	*	`(hold-open name by sizes at)`, `(hold-say what [doing])`, `(hold-again)`,
+	*	`(hold-open name by sizes at [spot])`, `(hold-spot)`, `(hold-say what [doing])`, `(hold-again)`,
 		`(hold-done)`: the window opened what it draws is made, its view saying the
 		app's name and who it is by over stars, a second at the
 		least, and what is being made; and again, `(hold-again)`, running,
@@ -3194,6 +3204,23 @@ Load balancing, parallel task execution, and child process pipelines.
 
 	*	`(jobs-farm path units size retry_timeout on_reply [on_tries told
 		away]) -> tries`
+
+*	**`Keepers` / `keeper-child`**: A few children that each keep what they are
+	given, asked all at once many times a second, `lib/task/keepers.inc`. None on a
+	machine of one node, and the app then does the work itself.
+
+	*	`(Keepers path many) -> keepers`
+
+	*	`(. keepers :up) -> (key ...)`
+
+	*	`(. keepers :ask keys bodies) -> keepers`
+
+	*	`(. keepers :take patience) -> (:nil | str ...)`
+
+	*	`(keeper-child timeout fn_work)`
+
+	*	`(blobs-pack blobs [had to_str]) -> str`, `(blobs-unpack data at had) ->
+		num`, what is still the same not sent again.
 
 *	**`off-desktops` / `desktop?`**: The nodes of a machine that hold no
 	desktop, for a farm that keeps off them.

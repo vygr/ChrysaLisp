@@ -879,12 +879,12 @@
 	(defq own (doubles-of (elem-get (elem-get +crew_looks kind) +look_coat)))
 	(if team (vec-lerp (doubles-of (elem-get +team_coats team)) own +team_own) own))
 
-(defun look-vals (kind &optional team)
-	; (look-vals kind [team]) -> ((name val) ...)
-	;what droid_lit.shader is told of one of the crew, in the paint of a side if one
-	;is given
-	(defq look (elem-get +crew_looks kind))
-	(list (list 'coat_tint (look-coat kind team)) (list 'eye_wide (n2d (first (elem-get look +look_glass)))) (list 'eye_glow (doubles-of (elem-get +side_eyes (ifn team +side_ours))))))
+(defun look-row (kind &optional team)
+	; (look-row kind [team]) -> doubles
+	;what droid_vertex.shader is told of one of the crew in each of its instances: the
+	;paint of a side if one is given, how its eye glows and how wide it is
+	(cat (doubles-of (look-coat kind team)) (doubles-of (elem-get +side_eyes (ifn team +side_ours)))
+		(doubles (n2d (first (elem-get (elem-get +crew_looks kind) +look_glass))))))
 
 (defun look-argb (kind &optional team)
 	; (look-argb kind [team]) -> argb
@@ -892,11 +892,11 @@
 	;name of a board
 	(reduce (# (+ (* %0 256) (n2i (* (const (n2d 255)) (min +double_1 (+ (* %1 (const (n2d 0.8))) +double_1/5)))))) (look-coat kind team) 0xff))
 
-(defun drone-vals (side)
-	; (drone-vals side) -> ((name val) ...)
-	;what droid_lit.shader is told of a drone, a +side's
-	(list (list 'coat_tint (doubles-of (elem-get +side_coats side))) (list 'eye_wide +drone_glass) (list 'eye_glow (doubles-of (elem-get +side_eyes side)))))
+(defun drone-row (side)
+	; (drone-row side) -> doubles
+	;the same of a drone, a +side's
+	(cat (doubles-of (elem-get +side_coats side)) (doubles-of (elem-get +side_eyes side)) (doubles +drone_glass)))
 
 ;module
-(export-symbols '(arm-shape arm-meshes arm-about look-meshes look-coat look-vals look-argb drone-meshes drone-vals))
+(export-symbols '(arm-shape arm-meshes arm-about look-meshes look-coat look-row look-argb drone-meshes drone-row))
 (env-pop)

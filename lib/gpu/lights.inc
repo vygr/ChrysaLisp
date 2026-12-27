@@ -78,6 +78,16 @@
 			(list (list at_name (cat at (doubles k))) (list beam_name beam) (list tone_name (ifn colour beam))))
 		names (cat beacons (map! (const (lambda (&ignore) +light_none)) (list names) (min (length beacons) (length names)))))))
 
+(defun lamps-row (lamps at)
+	; (lamps-row lamps at) -> doubles
+	;the same as numbers of an instance, for a shader that hands them on to
+	;its pixels, so what is lit by other lamps is still of the one draw: x
+	;y z reach of each of the four, then their colours
+	(defq near (lights-near (map (lambda ((lamp_at reach colour)) (list (vec-sdist lamp_at at) lamp_at reach colour)) lamps) 4) out (doubles))
+	(each (lambda ((& (x y z) reach &ignore)) (push out x y z reach)) near)
+	(each (lambda ((& & & (r g b))) (push out r g b)) near)
+	out)
+
 (defun lamps-vals (lamps at)
 	; (lamps-vals lamps at) -> ((name val) ...)
 	;the four of the lamps nearest a place, as the inputs of lamps.shader,
@@ -87,5 +97,5 @@
 		(map (lambda (name (& & & colour)) (list name colour)) '(tone0 tone1 tone2 tone3) near)))
 
 ;module
-(export-symbols '(lamps-vals light-of lights-near lights-vals beacons-vals beacons-as))
+(export-symbols '(lamps-vals lamps-row light-of lights-near lights-vals beacons-vals beacons-as))
 (env-pop)

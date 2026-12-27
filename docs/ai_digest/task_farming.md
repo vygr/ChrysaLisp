@@ -143,6 +143,18 @@ capabilities without ever leaking file-dependent tasks to remote machines.
   the mailboxes, the loop, a `:refresh` each second, and a stop after a job
   has gone out three times.
 
+* **`lib/task/keepers.inc` (`Keepers`)**: children that keep things of their own
+  from one asking to the next, over a `Farm`. For work done again and again on the
+  same things, a step of the bodies of some robots sixty times a second, where a
+  job with all in it would be more message than work. Each child has the same ones
+  each time and gets one message for all of them; what does not change is sent the
+  once, `(blobs-pack)`. The app asks, `(:ask)`, goes on with something else, a frame
+  say, and takes the answers, `(:take)`. It has the truth of all of it: what is not
+  answered in time it does itself, so it goes on with no children at all.
+  `apps/demos/robots/bodies.inc` is one. A round of messages to all of 8 children
+  and back was 1.4 ms on an M4, whether each was 1 KB or 16, so it is how many that
+  counts, not how big, 2026-12-27.
+
 * **An app's farm lasts while its work goes on.** `(jobs-end jobs select
   task_idx reply_idx)` lets one go when the work stops, a pause, a reset,
   another way of doing the work taking over: its children are told to go and

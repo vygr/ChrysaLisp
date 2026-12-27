@@ -13,11 +13,9 @@
 
 (import "./course.inc")
 
-;how many nodes there are across and along, how many squares that is, and the
-;last of each
-(defq +nodes_across 3 +nodes_along 5 +arena_east (- (* 2 +nodes_across) 2) +arena_north (- (* 2 +nodes_along) 2)
-	;the node of each side's base, the middle one of the first row and of the last
-	+base_nodes ''(1 13))
+;how many nodes there are across and along, by the grade, as a course is longer by
+;its own: odd, for there to be a middle one of each
+(defq +arena_sizes ''((3 5) (3 7) (5 7) (5 9) (7 9) (7 11) (9 11) (9 13)))
 ;what is played: a race round a course, or a battle on a battle ground
 (enums +mode 0
 	(enum race battle))
@@ -39,12 +37,24 @@
 	;the other way round
 	(% (+ way 2) +way_size))
 
+(defun arena-size (grade)
+	; (arena-size grade) -> (across along)
+	(elem-get +arena_sizes grade))
+
+(defun arena-bases (grade)
+	; (arena-bases grade) -> (node node)
+	;the node of each side's base, the middle one of the first row and of the last
+	(bind '(across along) (arena-size grade))
+	(list (/ across 2) (- (* across along) 1 (/ across 2))))
+
 (defun arena-plan (name grade)
 	; (arena-plan name grade) -> (piece ...)
 	;all the squares of a battle ground that are there, a +piece each, held those of
 	;the bases by a side, +held_from on; each and what is opposite it one after the
 	;other
-	(defq state (rnd-name-seed (cat "battle " name " " (str grade))) out (list) hard_of (/ (n2d grade) (const (n2d (dec +grades))))
+	(bind '(across along) (arena-size grade))
+	(defq last_east (- (* 2 across) 2) last_north (- (* 2 along) 2) lane_mid (/ across 2)
+		state (rnd-name-seed (cat "battle " name " " (str grade))) out (list) hard_of (/ (n2d grade) (const (n2d (dec +grades))))
 		kinds (min (const (- +kind_base +kind_ramp)) (+ +links_least grade))
 		pick (lambda () (bind '(r s) (rnd-next state)) (setq state s) r)
 		some-of (lambda (n) (n2i (* (pick) (n2d n))))
@@ -53,30 +63,31 @@
 			(defq seed (some-of 1000000))
 			(setd on_it +state_none)
 			(push out (list kind seed hard held on_it east north way level rise))
-			(unless (and (= east (- +arena_east east)) (= north (- +arena_north north)))
-				(push out (list kind seed hard (if (= held 0) 0 (- (+ +held_from +held_from 1) held)) on_it (- +arena_east east) (- +arena_north north) (way-back way) level rise))))
-		hard (lambda (lane) (min +double_1 (+ (* +link_grade hard_of) (* +link_chance (pick)) (if (= lane 1) +link_middle +double_0))))
+			(unless (and (= east (- last_east east)) (= north (- last_north north)))
+				(push out (list kind seed hard (if (= held 0) 0 (- (+ +held_from +held_from 1) held)) on_it (- last_east east) (- last_north north) (way-back way) level rise))))
+		hard (lambda (lane) (min +double_1 (+ (* +link_grade hard_of) (* +link_chance (pick)) (if (= lane lane_mid) +link_middle +double_0))))
 		link (lambda () (+ +kind_ramp (some-of kinds)))
 		;how high each row of nodes is, the same from either end
-		levels (list (some-of +levels)) row_mid (/ +nodes_along 2))
+		levels (list (some-of +levels)) row_mid (/ along 2))
 	(times row_mid (push levels (max 0 (min (dec +levels) (+ (last levels) (- (some-of 3) 1))))))
 	(times (inc row_mid)
 		(defq row (!) north (* 2 row) level (elem-get levels row))
 		;the nodes of a row, those of the middle one are opposite each other
-		(times (if (= row row_mid) (inc (/ +nodes_across 2)) +nodes_across)
-			(defq base (and (= row 0) (= (!) 1)))
-			;a charge pack at each end of the middle row, and at one before each base
+		(times (if (= row row_mid) (inc lane_mid) across)
+			(defq base (and (= row 0) (= (!) lane_mid)))
+			;a charge pack at one end of each row but the bases', and at both of the
+			;middle one
 			(lay (if base +kind_base +kind_flat) +double_0 (if base +held_from 0) (* 2 (!)) north +way_north level 0
 				(if (and (= (!) 0) (> row 0)) +state_pack +state_none)))
 		;the ways across, always there by a base
-		(times (if (= row row_mid) 1 (dec +nodes_across))
+		(times (if (= row row_mid) lane_mid (dec across))
 			(if (or (= row 0) (> (pick) +link_none))
 				(lay (if (= row 0) +kind_ramp (link)) (if (= row 0) +double_0 (hard 0)) 0 (inc (* 2 (!))) north +way_east level 0)))
 		(when (< row row_mid)
 			(defq rise (- (elem-get levels (inc row)) level))
-			(times +nodes_across
+			(times across
 				(lay (if (= rise 0) (link) +kind_climb) (hard (!)) 0 (* 2 (!)) (inc north) +way_north level rise))
-			(times (dec +nodes_across)
+			(times (dec across)
 				(if (> (pick) +block_none)
 					(lay +kind_block (pick) 0 (inc (* 2 (!))) (inc north) +way_north (min level (+ level rise)) 0)))))
 	out)
@@ -103,6 +114,6 @@
 	((if (= mode +mode_battle) arena-plan course-plan) name grade))
 
 ;module
-(export-symbols '(arena-plan arena-lamps ground-plan way-back))
+(export-symbols '(arena-size arena-bases arena-plan arena-lamps ground-plan way-back))
 (export-classes '())
 (env-pop)

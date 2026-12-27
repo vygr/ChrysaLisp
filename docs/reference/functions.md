@@ -1282,6 +1282,12 @@ how fast it goes then
 (ascii-upper num) -> num
 ```
 
+### ask
+
+```code
+the children are handed a str of their own
+```
+
 ### atom?
 
 ```code
@@ -2019,6 +2025,26 @@ the native gives where it ends in the low 32 bits and the index above
 
 ```code
 (bits-str reader) -> str
+```
+
+### blobs-pack
+
+```code
+(blobs-pack blobs [had to_str]) -> str
+
+some strs as one, for (blobs-unpack). had is a list as long, what was last sent of
+each, or :nil: one that is still the same is not sent, and had is as it is now. Then
+they may be other than strs, a floats say, each made one by (to_str blob) if it is to
+be sent; one that is written to in its place is to be a copy
+```
+
+### blobs-unpack
+
+```code
+(blobs-unpack data at had) -> num
+
+what (blobs-pack) made at a place of a str, in had, as many as that is long, one
+that was not sent as it was; and where that ends
 ```
 
 ### bn-add
@@ -8017,6 +8043,14 @@ the least, the heap not empty
 (heap-push heap f node) -> heap
 ```
 
+### heard
+
+```code
+(heard msg) -> :nil | (key seq body)
+
+what a child said, :nil if it is one that is no more, or is going
+```
+
 ### held-mouse-id
 
 ```code
@@ -8198,13 +8232,14 @@ to be shown
 ### hold-open
 
 ```code
-(hold-open name by sizes at)
+(hold-open name by sizes at [spot])
 
 the window opened, the view the size of sizes at, the app's name on
 it and who it is by, or :nil, before what the app draws is made, so
 there is something to see at once: its canvas has a pixmap for
 (hold-say), till (hold-done). To be called before the render is made,
-of this canvas
+of this canvas. With a spot, (hold-spot)'s, it is there, or as near as the
+screen has room for all of it, else about the pointer
 ```
 
 ### hold-resize
@@ -8245,6 +8280,14 @@ if what is not :nil, in as many lines as its width wants,
 (hold-lines), and the GUI let show it. All of it is drawn each time,
 the stars the same ones, the name their seed. What was said is the
 window's, for (hold-resize)
+```
+
+### hold-spot
+
+```code
+(hold-spot) -> (x y)
+
+where the window is, for an app to keep and give to (hold-open) the next time
 ```
 
 ### hold-start
@@ -9700,6 +9743,15 @@ would the includes command, reading a line that starts with the node,
 a list, take it for a form it looks for. A word alone names nothing
 ```
 
+### keeper-child
+
+```code
+(keeper-child timeout fn_work)
+
+the loop of a child: each asking is given to (fn_work body) -> str, till it is
+told to go, an empty message, or has been asked nothing for timeout us
+```
+
 ### kept-code-note
 
 ```code
@@ -9741,6 +9793,16 @@ for the switch that k is a case or the end of
 
 ```code
 (lambda? form) -> :t | :nil
+```
+
+### lamps-row
+
+```code
+(lamps-row lamps at) -> doubles
+
+the same as numbers of an instance, for a shader that hands them on to
+its pixels, so what is lit by other lamps is still of the one draw: x
+y z reach of each of the four, then their colours
 ```
 
 ### lamps-vals
@@ -10183,6 +10245,24 @@ passes made to skip the next on the way, so the next look is shorter
 
 only ever shown, every frame of it the render's, so it has no pixmap,
 +canvas_flag_free; opaque, black till the first
+```
+
+### map-back
+
+```code
+(map-back canvas size)
+
+a dark back, its edge feathered into the frame behind it, not cut:
++map_feather rounded squares, each a pixel inside the one before, and as
+faint, so it darkens from none at its edge to all of it inside the margin
+```
+
+### map-canvas
+
+```code
+(map-canvas px) -> canvas
+
+a canvas to go over the picture, px each way, clear, its edges smooth
 ```
 
 ### mark-alone
@@ -13027,8 +13107,8 @@ row for each unit, a conv layer one row of all its filters
 ```code
 (nn-load stream) -> :nil | (model params)
 
-a model and its params as (nn-save) kept them, made again, :nil if the
-stream holds none
+a model and its params as (nn-save) kept them, made again, anything kept
+after them passed over, :nil if the stream holds none
 ```
 
 ### nn-loss
@@ -14642,14 +14722,23 @@ each layer of a plan on a canvas as it is fitted, (plan-fit)
 (plan-fit plan width height margin) -> (scale x y)
 
 a plan fitted into a canvas width by height, margin pixels round it,
-its shape kept and in the middle: its scale, pixels a metre, and where
-its corner is, fixeds
+its shape kept and in the middle: its scale, pixels a metre, below 0 for one
+that is turned half round, and where its corner is, fixeds
 ```
 
 ### plan-join
 
 ```code
 (plan-join name) -> num
+```
+
+### plan-place
+
+```code
+(plan-place fit x y) -> (x y)
+
+the place on the plan, metres, doubles, that is at one on the canvas,
+(plan-point) the other way
 ```
 
 ### plan-point
@@ -16642,6 +16731,14 @@ a rule is kept as (weights low one fill pairs clauses flat all own), all
 worked out here, the once, so that applying a rule is only a matter of
 looking. own is how many twelfths of the limit the form may be wide and
 still be one line
+```
+
+### runs-out
+
+```code
+(runs-out draws) -> draws
+
+each of a run a draw of its own, for the nodes
 ```
 
 ### s-arc
@@ -26903,6 +27000,16 @@ a run's mailbox told to say all it says to mbox; sent again every
 a run told to say no more to mbox
 ```
 
+### watch-mine
+
+```code
+(watch-mine what) -> watch
+
+a run of the user's to be watched, (watch-open), named by what it is and
+who they are, no comma in it, a service's info its last field: a second
+of theirs numbered, so that each has a name, and a tab, of its own
+```
+
 ### watch-open
 
 ```code
@@ -26991,6 +27098,14 @@ word that it started goes to a mailbox of its own no one reads, so a
 node gone meanwhile holds nothing up, (watch-runs) seeing the run
 ```
 
+### watch-step-of
+
+```code
+(watch-step-of thing) -> :nil | step
+
+the step a thing of a training's history is of, if it is of one
+```
+
 ### watch-stop
 
 ```code
@@ -27005,6 +27120,16 @@ every run of a name asked to stop, whoever started it and wherever
 (watch-text thing) -> str
 
 a thing said as a tree's text
+```
+
+### watch-trim
+
+```code
+(watch-trim history) -> history
+
+of a training's history, or of more it said with that, only its last steps,
++watch_steps of them, as many of its last measures, tests and publishings,
+that are a round or more apart, and its last joins and drops
 ```
 
 ### wheel-push?

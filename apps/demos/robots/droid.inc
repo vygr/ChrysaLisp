@@ -141,25 +141,32 @@
 	(list (list (. rig :place +bone_head +head_shine) (nums-scale (. rig :way +bone_head) +double_-1))
 		(list (. rig :place +bone_beacon +beacon_shine) (vec-norm (nums-sub +beacon_down (. rig :way +bone_beacon))))))
 
-(defun droid-instances (rigs)
-	; (droid-instances rigs) -> ((shape floats) ...)
+;where a part is, as droid_vertex.shader has it: its place, how long it is made, and its
+;turn; what is after it is the same for all of a robot
+(enums +part_at 0
+	(enum x y z long turn_x turn_y turn_z turn_w))
+
+(defun droid-instances (rigs &optional tails)
+	; (droid-instances rigs [tails]) -> ((shape floats) ...)
 	;every bone still on of all of them, by its mesh, a +droid or an (arm-shape), and the links of
 	;their tracks:
 	;where it is, how long it is made along its z, and its turn, as
-	;droid_vertex.shader has them
+	;droid_vertex.shader has them, and after each a tail, a doubles for each rig, what
+	;is the same of all of it, its lamps and its paint
 	(defq all (list))
 	(times (arm-shape +weapon_size 0) (push all (doubles)))
-	(each (lambda (rig)
+	(each (lambda (rig tail)
 			(defq shapes (get :shapes rig))
 			(. rig :each (lambda (bone at turn)
-				(defq shape (elem-get shapes bone) out (elem-get all shape))
-				(push out (first at) (second at) (third at)
+				(defq shape (elem-get shapes bone))
+				(elem-set all shape (cat (elem-get all shape) (doubles (first at) (second at) (third at)
 					;a rod is as long as is left over the barrel
 					(if (= shape +droid_rod) (max +piston_least (- (vec-dist at (. rig :place (dec bone))) +piston_long)) +double_1)
 					;x y z w, as a shader has it, lib/gpu/shaders/quat.shader
-					(second turn) (third turn) (last turn) (first turn))))
-			(elem-set all +droid_link (cat (elem-get all +droid_link) (get :links rig))))
-		rigs)
+					(second turn) (third turn) (last turn) (first turn)) tail))))
+			(when (nempty? (defq links (ifn (get :links rig) '())))
+				(elem-set all +droid_link (cat (elem-get all +droid_link) (if (empty? tail) links (apply (const cat) (reduce (# (push %0 %1 tail)) (partition links +part_at_size) (list))))))))
+		rigs (ifn tails (map (const (lambda (&ignore) (doubles))) rigs)))
 	(filter (# (nempty? (second %0))) (map (# (list (!) (nums-convert %0 (floats)))) all)))
 
 ;module

@@ -26,6 +26,7 @@
 (import "lib/math/quaternion.inc")
 (import "lib/math/random.inc")
 (import "lib/collections/fmap.inc")
+(import "lib/gpu/lights.inc")
 (import "./rows.inc")
 
 ;a piece: what kind it is, what its own numbers are made of, how hard it is,
@@ -68,7 +69,7 @@
 ;corner of a mesh is, (box-verts)
 (defq +corner_size 12 +piece_long (n2d +piece_metres) +piece_half (/ +piece_long +double_2) +deck_thick (n2d 0.3) +ground_down (n2d 1.5)
 	+level_high (n2d 1.2) +levels 4
-	+grades 5 +course_least 8 +course_more 3)
+	+grades 8 +course_least 8 +course_more 3)
 
 (defq ;the ground under the course, for what falls past it
 	+ground_box `',(list (doubles +double_0 (- +double_-1/2 +ground_down) +double_0) (doubles (n2d 900) +double_1/2 (n2d 900)) :nil))
@@ -157,10 +158,11 @@
 	; (piece-pack piece) -> :nil | doubles
 	;where the charge pack of a piece is, if it has one: over the middle of a flat, and
 	;of any other just past where it is come onto, to the one side or the other by its
-	;seed, so it is to be steered for
+	;seed, so it is to be steered for, but in the middle before a beam, that is gone
+	;onto there
 	(when (= (elem-get piece +piece_state) +state_pack)
-		(defq flat (or (= (elem-get piece +piece_kind) +kind_flat) (= (elem-get piece +piece_kind) +kind_corner)))
-		(slice (mat4x4-vec4-mul (piece-model piece) (doubles (cond (flat +double_0) ((even? (elem-get piece +piece_seed)) +pack_side) ((neg +pack_side)))
+		(defq kind (elem-get piece +piece_kind) flat (or (= kind +kind_flat) (= kind +kind_corner)))
+		(slice (mat4x4-vec4-mul (piece-model piece) (doubles (cond ((or flat (= kind +kind_beam)) +double_0) ((even? (elem-get piece +piece_seed)) +pack_side) ((neg +pack_side)))
 			+pack_high (if flat +piece_half +pack_in) +double_1)) 0 3)))
 
 (defun hard-of (piece from more)
@@ -245,11 +247,13 @@
 				(push out (box-aside (box-slope wide (- z0 +inset) (lie row b) (+ z1 +inset) (lie (inc row) c) (+ high +double_1/5) +skin_stone) x)))))
 	out)
 
-(defun bank (wide z0 y0 z1 y1 skin)
-	; (bank wide z0 y0 z1 y1 skin) -> box
-	;a slope with no gap under it, down to the lower of its two ends
-	(defq dy (- y1 y0) dz (- z1 z0))
-	(box-slope (- wide +inset) z0 y0 z1 y1 (/ (* (abs dy) (sqrt (+ (* dy dy) (* dz dz)))) dz) skin))
+(defun bank (wide z0 y0 z1 y1 skin &optional least)
+	; (bank wide z0 y0 z1 y1 skin [least]) -> box
+	;a slope with no gap under it, down to the lower of its two ends, but nothing of
+	;it lower than least
+	(defq dy (- y1 y0) dz (- z1 z0) deep (abs dy))
+	(if least (setq deep (min deep (- (min y0 y1) least))))
+	(box-slope (- wide +inset) z0 y0 z1 y1 (/ (* deep (sqrt (+ (* dy dy) (* dz dz)))) dz) skin))
 
 (defun piece-boxes (piece)
 	; (piece-boxes piece) -> (box ...)
@@ -305,7 +309,7 @@
 			(cat (land down +double_0 z0) (land down (- long z0) long)
 				(land down z0 (- long z0) +double_0 +skin_deck (neg wide) (neg in)) (land down z0 (- long z0) +double_0 +skin_deck in wide)
 				(land down z0 (- long z0) (neg deep) +skin_earth (neg in) in)
-				(list (bank in z0 +double_0 z1 (neg deep) +skin_steel) (bank in (- long z1) (neg deep) (- long z0) +double_0 +skin_steel))))
+				(list (bank in z0 +double_0 z1 (neg deep) +skin_steel (neg +ground_down)) (bank in (- long z1) (neg deep) (- long z0) +double_0 +skin_steel (neg +ground_down)))))
 		(+kind_rubble
 			;over them, or by a clear way that is not straight, the harder the
 			;higher they are and the narrower that is
@@ -463,11 +467,25 @@
 	;all their faces, twelve numbers a corner, robot_vertex.shader's
 	(reduce (const box-verts) boxes (doubles)))
 
+(defun boxes-row (at high turn lamps)
+	; (boxes-row at high turn lamps) -> doubles
+	;an instance of a mesh of boxes, robot_vertex.shader's: where it is, how many times
+	;as high it is made, how far round it is turned, and its lamps, (lamps-row)
+	(defq way (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) turn))
+	(cat at (doubles high (second way) (third way) (last way) (first way)) lamps))
+
+(defun piece-row (piece lamps)
+	; (piece-row piece lamps) -> doubles
+	;a piece's own, where (piece-model) has it
+	(defq model (piece-model piece))
+	(boxes-row (slice (mat4x4-vec4-mul model (const (doubles +double_0 +double_0 +double_0 +double_1))) 0 -2) +double_1
+		(* (const (/ +double_pi +double_2)) (n2d (elem-get piece +piece_way))) (lamps-row lamps (piece-middle piece))))
+
 (defun boxes-mesh (boxes)
 	; (boxes-mesh boxes) -> floats
 	;the same as a render's (:mesh) takes them
 	(nums-convert (boxes-verts boxes) (floats)))
 
 ;module
-(export-symbols '(course-plan course-long piece-middle piece-model piece-bend piece-head course-at box-between piece-boxes course-lamps piece-pack pack-boxes post-boxes course-around course-solids boxes-verts boxes-mesh))
+(export-symbols '(course-plan course-long piece-middle piece-model piece-bend piece-head course-at box-between piece-boxes course-lamps piece-pack pack-boxes post-boxes course-around course-solids boxes-verts boxes-mesh boxes-row piece-row))
 (env-pop)

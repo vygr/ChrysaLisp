@@ -253,13 +253,19 @@
 				(def *canvas* :said_at (pii-time)))
 			((hold-events)))))
 
-(defun hold-open (name by sizes at)
-	; (hold-open name by sizes at)
+(defun hold-spot ()
+	; (hold-spot) -> (x y)
+	;where the window is, for an app to keep and give to (hold-open) the next time
+	(. *window* :get_pos))
+
+(defun hold-open (name by sizes at &optional spot)
+	; (hold-open name by sizes at [spot])
 	;the window opened, the view the size of sizes at, the app's name on
 	;it and who it is by, or :nil, before what the app draws is made, so
 	;there is something to see at once: its canvas has a pixmap for
 	;(hold-say), till (hold-done). To be called before the render is made,
-	;of this canvas
+	;of this canvas. With a spot, (hold-spot)'s, it is there, or as near as the
+	;screen has room for all of it, else about the pointer
 	(set-zoom sizes at)
 	(setq shown *canvas* size want *canvas* (hold-canvas))
 	;the window's, as its canvas is another with each size of it
@@ -267,7 +273,14 @@
 	(hold-start :nil)
 	(def *canvas* :said_at 0 :opened_at (pii-time))
 	(show-canvas)
-	(. *window* :open)
+	(cond
+		(spot
+			(bind '(x y) spot)
+			(bind '(w h) (. *window* :want_size))
+			(bind '(x y w h) (view-fit x y w h (+ (abs (get :border *window*)) (get :shadow *window*))))
+			(. *window* :change x y w h)
+			(. *window* :open :here))
+		(:t (. *window* :open)))
 	(hold-show :nil))
 
 (defun hold-again ()
@@ -374,6 +387,6 @@
 
 ;module
 (export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
-	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-on?
+	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-on?
 	frame-pace frame-due? frame-tick view-stick music-show music-flip))
 (env-pop)

@@ -10,15 +10,21 @@
 
 ;every grade of a few names, each with what is on each of its squares
 (defq ar_plans (apply (const cat) (map (lambda (name) (map! (lambda () (arena-plan name (!))) '() 0 +grades)) '("elm" "oak" "ash")))
+	ar-far (lambda (plan which) (reduce (# (max %0 (elem-get %1 which))) plan 0))
 	ar-on (lambda (plan east north) (some (# (and (= (elem-get %0 +piece_east) east) (= (elem-get %0 +piece_north) north) %0)) plan)))
 (assert-true "one is the same from either end: what is opposite a square is of its kind, as hard and as high, turned right round, and the other side's if it is held"
 	(every (lambda (plan)
+		(defq last_east (ar-far plan +piece_east) last_north (ar-far plan +piece_north))
 		(every (lambda (piece)
 			(enum-bind +piece piece kind seed hard held state east north way level rise)
-			(defq other (ar-on plan (- +arena_east east) (- +arena_north north)))
+			(defq other (ar-on plan (- last_east east) (- last_north north)))
 			(if (eql other piece) (= held 0)
 				(and other (= (elem-get other +piece_kind) kind) (= (elem-get other +piece_hard) hard) (= (elem-get other +piece_level) level) (= (elem-get other +piece_way) (way-back way))
 					(= (+ held (elem-get other +piece_held)) (if (= held 0) 0 (+ +held_from +held_from 1)))))) plan)) ar_plans))
+(defq ar_sizes (map! (# (arena-size (!))) '() 0 +grades))
+(assert-list-eq "a ground is as large as is said for its grade" (map (# (map (# (- (* 2 %0) 2)) %0)) ar_sizes)
+	(map! (# (list (ar-far %0 +piece_east) (ar-far %0 +piece_north))) (list ar_plans) 0 +grades))
+(assert-true "and larger than of the grade before" (every (# (< (apply (const *) %0) (apply (const *) %1))) (most ar_sizes) (rest ar_sizes)))
 (assert-true "each has the two bases, one held by each side"
 	(every (lambda (plan) (every (const eql) (sort (map (# (elem-get %0 +piece_held)) (filter (# (= (first %0) +kind_base)) plan)) (const -)) (list +held_from (inc +held_from)))) ar_plans))
 (assert-true "and light by night" (every (# (nempty? (arena-lamps %0))) ar_plans))
@@ -36,7 +42,7 @@
 				(some! (lambda () (defq at (course-at route (* (n2d (!)) +double_1/2)) ok (< (vec-dist at was) +double_1)) (setq was at) ok) '() :t 0 steps))) stands)) ar_grounds))
 (assert-true "each square of a way is next to the last, by the side it was left by"
 	(every (lambda (arena)
-		(bind '(route &ignore) (. arena :route (graph-place (get :nodes arena) (first +base_nodes)) ar_look (graph-place (get :nodes arena) (second +base_nodes))))
+		(bind '(route &ignore) (. arena :route (graph-place (get :nodes arena) (first (get :bases arena))) ar_look (graph-place (get :nodes arena) (second (get :bases arena)))))
 		(every (lambda (a b) (= (+ (abs (- (elem-get a +piece_east) (elem-get b +piece_east))) (abs (- (elem-get a +piece_north) (elem-get b +piece_north)))) 1))
 			(slice route 0 -2) (slice route 1 -1))) ar_grounds))
 ;a ground with a way across by the row of nodes before the bases', as long as by the bases' own
@@ -46,4 +52,4 @@
 		(list ar_look (vec-scale ar_look +double_-1))))
 (bind '(ar_rows ar_solids) (. ar_one :rows (first (. ar_one :route (ar-mid ar_one 0) ar_look (graph-place (get :nodes ar_one) 7)))))
 (assert-true "a way has rows for the kernels, and what stands in it" (and (nempty? ar_rows) (nempty? ar_solids)))
-(assert-list-eq "a place is over a square" '(2 3) (square-of (const (doubles (n2d 17) +double_0 (n2d 23)))))
+(assert-list-eq "a place is over a square" '(2 3) (. ar_one :square (const (doubles (n2d 17) +double_0 (n2d 23)))))

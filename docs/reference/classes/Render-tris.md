@@ -58,6 +58,10 @@ passes, for the GPU only, is a list of (name width height cull
 draws [jitter]), each drawn first into a target the GPU's child
 keeps by name, its draws as these are, each with its files; a draw
 names what it drew as a picture "p " and the name, (shader-strip).
+A mesh of instances is (mesh inst), and many of them alike but for
+those numbers, a ground's squares say, are the one draw with a run
+after them, (mesh inst run), a nums of the mesh and the instances of
+each of the others, that an app may make the once and keep.
 draws :same is those of the pass before, sent the once, and jitter,
 (dx dy), moves all of the pass a part of a pixel, a sub-frame. A
 frame not drawn by the GPU has no passes, and its draws that name

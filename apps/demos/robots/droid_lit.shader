@@ -15,8 +15,6 @@
 (definput :float sun_on sun_texels sun_bias)
 
 ;the lamps that light it, how much they are on
-(definput :vec4 lamp0 lamp1 lamp2 lamp3)
-(definput :vec3 tone0 tone1 tone2 tone3)
 (definput :float lamps_on)
 ;the lights of the squad, two each, lib/gpu/shaders/beacon.shader: that in a
 ;head, and the beacon on a back
@@ -36,10 +34,13 @@
 ;where it is on its part, what it is made of, how worn, and which part, and the
 ;way its part looks
 (defvarying :vec3 place facing made sun_at stood ahead)
+(defvarying :vec4 lamp0 lamp1 lamp2 lamp3)
+(defvarying :vec3 tone0 tone1 tone2 tone3)
+(defvarying :vec3 coat_tint)
+;how its eye glows, and how wide it is
+(defvarying :vec4 eye_look)
 
 ;its own paint, what is lit in its eye, and how wide the glass of that is
-(definput :vec3 coat_tint eye_glow)
-(definput :float eye_wide)
 
 (defconst hide_coat 0.0 hide_pale 1.0 hide_steel 2.0 hide_rubber 3.0 hide_chrome 4.0 hide_eye 5.0 hide_stripe 6.0 hide_lamp 7.0 hide_stencil 8.0 hide_beacon 9.0
 	pale_tint (vec3 0.70 0.66 0.54) steel_tint (vec3 0.42 0.43 0.45) rubber_tint (vec3 0.045 0.045 0.05)
@@ -76,10 +77,10 @@
 		((hide-is skin hide_eye)
 			;a dark glass, a ring lit in it, brighter spokes round it, and a
 			;pupil, all behind the glass
-			(defq off (/ (:xy stood) (vec2 eye_wide)) far (length off) round (atan2 (:y off) (:x off))
+			(defq off (/ (:xy stood) (vec2 (:w eye_look))) far (length off) round (atan2 (:y off) (:x off))
 				ring (* (ease 0.30 0.38 far) (- 1.0 (ease 0.62 0.74 far))) spoke (+ 0.75 (* 0.25 (sin (* round 18.0)))))
 			(setq tint (vec3 0.02 0.03 0.04) metal 0.25 gloss 140.0 shine 1.6
-				glow (* eye_glow (+ (* ring spoke) (* 0.10 (- 1.0 far)) (* 0.9 (- 1.0 (ease 0.05 0.11 far)))))))
+				glow (* (:xyz eye_look) (+ (* ring spoke) (* 0.10 (- 1.0 far)) (* 0.9 (- 1.0 (ease 0.05 0.11 far)))))))
 		;its lamp, flaring as it comes round to the eye
 		((hide-is skin hide_beacon) (setq tint (* 0.4 beacon_colour) gloss 60.0 shine 0.5
 			glow (* 1.6 (beacon-lamp beacon_colour n (- d) (pow (max (- (dot (normalize ahead) d)) 0.0) 12.0)))))

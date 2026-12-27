@@ -40,6 +40,11 @@
 		(every (lambda (piece)
 			(defq m (piece-model piece) start (doubles (elem-get m 3) (elem-get m 7) (elem-get m 11)))
 			(< (vec-dist start (course-at plan (- (* (n2d (!)) +piece_long) (const (n2d 0.0005))))) +rb_near)) plan)) rb_all))
+(assert-true "a piece's instance, for the GPU, has it where its model does"
+	(every (lambda (plan)
+		(every (lambda (piece)
+			(defq row (piece-row piece (doubles)) turn (cat (slice row 7 8) (slice row 4 7)) at (doubles +double_1 +double_2 +double_3))
+			(< (vec-dist (slice (mat4x4-vec4-mul (piece-model piece) (cat at (doubles +double_1))) 0 3) (nums-add (slice row 0 3) (quat-vec3-rot turn at))) +rb_near)) plan)) rb_all))
 (assert-true "every level is one there is, and only a climb goes to another, one up or down"
 	(every (lambda (plan)
 		(every (lambda (piece)
@@ -105,7 +110,7 @@
 		(bind '(x y &ignore) (. runner :place))
 		(if (< +piece_long (get :far runner) (* +double_2 +piece_long)) (setq side (max side (abs x)) high (max high y))))
 	(list (and (= (get :helped runner) 0) (>= (get :far runner) (const (n2d 16.3)))) side high))
-(bind '((rb_low rb_low_side rb_low_high) (rb_tall rb_tall_side rb_tall_high) (rb_round rb_round_side &ignore)) (map (lambda ((kind piece)) (rb-by kind piece)) (list (list +crew_crab +kind_tunnel) (list +crew_stilts +kind_tunnel) (list +crew_worker +kind_rubble))))
+(bind '((rb_low rb_low_side rb_low_high) (rb_tall rb_tall_side rb_tall_high) (rb_round rb_round_side &ignore)) (map (lambda ((kind piece)) (rb-by kind piece)) (list (list +crew_crab +kind_tunnel) (list +crew_bruiser +kind_tunnel) (list +crew_worker +kind_rubble))))
 (assert-true "a low one goes under the bridge" (and rb_low (< rb_low_side +double_1) (< rb_low_high +double_1)))
 (assert-true "a tall one up a ramp, over it and down again" (and rb_tall (> rb_tall_side +lane_over) (> rb_tall_high (const (n2d 1.7)))))
 (assert-true "and one goes round by the clear way through rubble" (and rb_round (> rb_round_side +double_1/2)))
@@ -433,6 +438,11 @@
 (assert-true "and turned as it has it" (< rb_turned +rb_trace))
 (assert-true "each piston's rod goes from its pin into its barrel" (< rb_joined (const (n2d 0.001))))
 (assert-true "and slides as it walks" (> (- rb_most rb_long) (const (n2d 0.005))))
+;and with what is the same for all of it after each
+(defq rb_tail (doubles +double_5 +double_6) rb_tailed (droid-instances (list (. rb_run :pose)) (list rb_tail)))
+(assert-true "each instance is that and its robot's own after it"
+	(every (lambda ((shape them) (as own)) (and (= shape as) (eql own (nums-convert (apply (const cat) (reduce (# (push %0 %1 rb_tail)) (partition (nums-convert them (doubles)) 8) (list))) (floats)))))
+		(droid-instances (list (. rb_run :pose))) rb_tailed))
 ;its feet: stood on a floor, and on a slope, each cup is flat on it, its sole
 ;on it; held up off it they hang level; and none is over further than its ankle goes
 (defun rb-feet (solids turn up)
@@ -753,6 +763,34 @@
 (if (some (# (= (first %0) +deed_charges)) (. rb_fight :deeds)) (elem-set rb_did +deed_charges 1))
 (assert-true "all there is to a fight comes of it" (every (# (> %0 0)) rb_did))
 
+;one that is hurt is told so and where a pack is, and goes to it; and round the inside of a
+;corner, where the pack after it draws it, it gets on
+(defq rb_pulled (lambda (hurt from side)
+	(defq pieces (course-plan "elm" 1) packs (Packs pieces) runner (. (. (Runner pieces +crew_crab) :put (n2d from) (n2d side) (list)) :tell +told_walk) had 0 lane +double_0)
+	(def runner :armour (* (- +double_1 hurt) (get :full runner)))
+	(defq is_hurt (mind-keep (get :mind (. runner :packs (. packs :spots))) +keep_hurt))
+	(times (* 60 9)
+		(. runner :packs (. packs :spots))
+		(. runner :step rb_dt)
+		(setq had (+ had (length (. packs :step rb_dt (list runner)))))
+		(if (= had 0) (setq lane (max lane (abs (mind-keep (get :mind runner) +keep_lane))))))
+	(list is_hurt had lane (get :far runner) (get :helped runner) (reduce (const max) (map (const second) (get :troubles runner)) 0))))
+(bind '((rb_is_hurt rb_hurt_had rb_hurt_lane rb_hurt_far &rest rb_hurt_trouble) (& rb_whole_had rb_whole_lane &ignore)) (map rb_pulled (list +double_1/2 +double_0) '(28 28) '(0 0)))
+(assert-eq "one that is hurt senses how much" +double_1/2 rb_is_hurt)
+(assert-list-eq "it has the next pack there is, and one that is whole has none" '(1 0) (list rb_hurt_had rb_whole_had))
+(assert-true "it goes to a side for it, and one that is whole does not" (> rb_hurt_lane +double_1 rb_whole_lane))
+(bind '(& rb_in_had & rb_in_far &rest rb_in_trouble) (rb_pulled +double_1/2 34.5 -2.4))
+(assert-list-eq "round the inside of a corner to it it gets on, with no help" '(1 :t (0 0)) (list rb_in_had (> rb_in_far (const (n2d 40))) rb_in_trouble))
+;a net that sensed less is widened to what there is to sense now, and acts just the same
+(defq rb_less 4 rb_was (nn-model (cat (list (list :input (- +sense_size rb_less))) (map (# (list :dense %0 :tanh)) +robot_wide) (list (list :dense (inc +act_size) :none) (list :loss :mse))) :floats)
+	rb_params (nn-init rb_was) rb_wide (net-widen rb_model rb_params) rb_seen (map! (# (n2f (sin (n2d (!))))) '() 0 +sense_size))
+(defun rb-acts (model params seen)
+	; (rb-acts model params seen) -> floats
+	(cat (nn-forward model (nn-net model params) (apply (const floats) seen) (nn-scratch model))))
+(assert-true "a net that sensed less acts as it did when it is widened" (every (const =) (rb-acts rb_was rb_params (slice rb_seen 0 (- +sense_size rb_less))) (rb-acts rb_model rb_wide rb_seen)))
+(assert-true "one that is as wide is as it was" (eql rb_wide (net-widen rb_model rb_wide)))
+(assert-eq "and one of another make is no net of theirs" :nil (net-widen rb_model (slice rb_params 0 -2)))
+
 ;its school, a small one: all of its lessons are met, a turn is learnt from, and
 ;an exam says of each kind how it went
 (import "apps/demos/robots/school.inc")
@@ -795,6 +833,8 @@
 (assert-list-eq "two in four done as asked" '(0 50000 0) (train-obeyed rb_two))
 (assert-list-eq "none asked, none done" '(0 0 0) (train-obeyed (list)))
 (assert-eq "three parts of what is cleared and one of doing as asked" 80000 (train-worth 90000 '(60000 50000 40000)))
+(assert-eq "three packs had of the four it came by, hurt" 75000 (train-packs (list (elem-set (elem-set (cat (first rb_two)) +keep_charges +double_3) +keep_missed +double_1))))
+(assert-eq "none come by, none had" 0 (train-packs rb_two))
 ;what it goes on from is as many as it is to train
 (assert-eq "one that has kept nothing of so many goes on from nothing" :nil (train-had (map! (const !) '() 0 (inc +crew_size))))
 ;one that is another robot than it was has nothing of what is kept, the rest all of theirs

@@ -90,17 +90,22 @@ off. One session a system joins the mesh, the first started.
 ## The brains of Robots
 
 The Robots tab is the same for the crew of Robots, `brains.inc`. On the left your
-squad, the brain each of the twelve has in the game, `apps/demos/robots/nets/`; on the
+squad, the brain each of those in it has in the game, `apps/demos/robots/nets/`; on the
 right the bench, every other there is to be had: the best your training has of each,
 `cache/robots/new/`, and your own, a file each in `robots_brains/` of the user's home.
 Each says how many turns it learnt for, what it was worth in its exams, of a hundred,
 and who it is from, where that is known. A brain is of one body and goes to that one
 alone.
 
-To squad puts the one picked in the game and the one that was there on the bench, so
-none is lost, and best to squad does so for each that has a better one waiting. To
-bench keeps a copy of the squad's, there to be had once the game has another. Delete
-deletes the one picked, its file. Robots reads them as it starts.
+Only those in the squad play, as only those on Drive's roster race: a race has them on
+its grid, and the two teams of a battle are picked from them, wrapping round, so a squad
+of one is a battle of that one against itself. To bench takes the one picked out of the
+squad, its row is bare and its brain is on the bench; the last there is stays. To squad
+puts the one picked in the squad and the brain that was there on the bench, so none is
+lost, and best to squad does so for each of the squad that has a better one waiting.
+Delete deletes the one picked, its file. Who is in the squad is `squad.tre` of the same
+folder, `(brains-fielded)`. Robots reads the brains as it starts, and who is in the squad
+at each new course or battle ground.
 
 ## The race
 

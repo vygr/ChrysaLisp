@@ -10,6 +10,11 @@
 
 (defattr :vec3 position normal mark spare)
 (definstance :vec4 stands turn)
+;not used here, an instance is the same for both
+(definstance :vec4 by_lamp0 by_lamp1 by_lamp2 by_lamp3)
+(definstance :vec3 by_tone0 by_tone1 by_tone2 by_tone3)
+(definstance :vec3 by_coat)
+(definstance :vec4 by_eye)
 
 (defvarying :float sun_depth)
 

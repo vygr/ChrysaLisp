@@ -622,7 +622,7 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :path path :zoom zoom :music music_on :day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
+	(scatter *config* :path path :zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
 
 (defun making ()
@@ -663,7 +663,7 @@
 	;the size it was left at, fitted to the room the screen has, the
 	;smallest too, (view-room), and open while the rest is made
 	(config-load)
-	(hold-open "Flight" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
+	(hold-open "Flight" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +land_vertex +land_lit))
 	(def render :clear (argb haze))

@@ -2,8 +2,8 @@
 ; the brains of Robots' crew, a file each, (nn-save)'s with some notes on it:
 ; those of the game, one for each of the crew, that go with it; those the
 ; training offers, ./train.lisp, the best it has of each; and the user's bench,
-; as many as they like. Which of them are in the game is the user's to say, in
-; the Telemetry app, so nothing here loads a robot or a view.
+; as many as they like. Which of them are in the game, and which of the crew are
+; in the squad and which are left out of it, is the user's to say, in the Telemetry app, so nothing here loads a robot or a view.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/collections/tree.inc")
@@ -20,6 +20,8 @@
 
 ;where those of the game are, and those of the training
 (defq +brains_game "apps/demos/robots/nets/" +brains_new "cache/robots/new/" +brains_new_from "your training"
+	;who is in the squad, their names, a file of the bench's folder
+	+brains_squad "squad.tre"
 	;each file read, by its path, (stamp kept), read again only when it changes
 	*brains_read* (Fmap 31))
 
@@ -74,6 +76,33 @@
 				(sort (filter (const identity) (map (# (and (starts-with start %0) (ends-with ".tre" %0) (str-to-num (slice %0 (length start) -5)))) names)) (const -))))))
 		+crew_frames (list)))
 
+(defun brains-home ()
+	; (brains-home) -> path
+	;the folder of the user's bench
+	(cat (get :home *env*) "robots_brains/"))
+
+(defun brains-fielded (folder)
+	; (brains-fielded folder) -> (who ...)
+	;those of the crew that are in the squad, all of them till one is taken out of
+	;it, (brain-field)
+	(defq all (map! (const !) '() 0 +crew_size) stream (file-stream (cat folder +brains_squad)) names (if stream (catch (tree-load stream) (list)))
+		in (if (list? names) (filter (# (find (first (elem-get +crew_frames %0)) names)) all) (list)))
+	(if (empty? in) all in))
+
+(defun brain-field (who in? folder)
+	; (brain-field who in? folder) -> :t | :nil
+	;one of the crew in the squad, or not in it: never the last there is, :nil
+	(defq now (brains-fielded folder) in (filter (# (or (/= %0 who) in?)) (if (find who now) now (cat now (list who)))))
+	(when (nempty? in)
+		(tree-save (file-stream (cat folder +brains_squad) +file_open_write) (map (# (first (elem-get +crew_frames %0))) in))
+		:t))
+
+(defun brains-squad (folder &optional game)
+	; (brains-squad folder [game]) -> (kept | :nil ...)
+	;(brains-game), but none for those that are not in the squad
+	(defq in (brains-fielded folder))
+	(map (# (if (find (!) in) %0)) (brains-game game)))
+
 (defun brains-offered (game bench &optional folder)
 	; (brains-offered game bench [folder]) -> (kept ...)
 	;all there are to be had that the game has not: the training's, and the bench's,
@@ -98,12 +127,14 @@
 (defun brain-use (kept folder &optional game)
 	; (brain-use kept folder [game])
 	;one put in the game, for the one of the crew it is of, and the one that was
-	;there put on the bench of that folder; one of the bench is there no more
+	;there put on the bench of that folder; one of the bench is there no more, and the
+	;one it is of is in the squad
 	(bind '(who file &ignore) kept)
 	(defq brain (brain-read file) at (brain-file who game) was (brain-listed who at))
 	(if was (brain-bench was folder))
 	(brain-write at brain)
-	(if (starts-with folder file) (pii-remove file)))
+	(if (starts-with folder file) (pii-remove file))
+	(brain-field who :t folder))
 
 (defun brains-better (game offered)
 	; (brains-better game offered) -> (kept ...)
@@ -119,5 +150,5 @@
 		game)))
 
 ;module
-(export-symbols '(brain-file brain-read brain-write brain-listed brains-game brains-bench brains-offered brain-bench brain-use brains-better))
+(export-symbols '(brain-file brain-read brain-write brain-listed brains-game brains-home brains-fielded brain-field brains-squad brains-bench brains-offered brain-bench brain-use brains-better))
 (env-pop)

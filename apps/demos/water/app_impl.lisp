@@ -1295,7 +1295,7 @@
 	;the place, where the eye is and the way it faces and its up, in
 	;thousandths, and whether the swim is held, kept to say where a run
 	;was left, each run starting swimming at a place of its own
-	(scatter *config* :mode mode :zoom zoom :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung)
+	(scatter *config* :mode mode :zoom zoom :spot (hold-spot) :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung)
 		:swimming swimming :place (map (# (n2i (* %0 (const (n2d 1000))))) (cat eye forward up)))
 	(config-keep +config_file *config*))
 
@@ -1328,7 +1328,7 @@
 	;the size it was left at, fitted to the room the screen has, the
 	;smallest too, (view-room), and open while the rest is made
 	(config-load)
-	(hold-open "Water" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
+	(hold-open "Water" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first reef_files) (second reef_files)))
 	(def render :clear +argb_black)

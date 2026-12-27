@@ -320,10 +320,10 @@
 				(list (* +buzz_loud near near power power (min +double_1 (* +double_4 runs))) side (max +double_1/4 pitch)))
 			(get :fliers this)))
 
-	(defmethod :instances ()
-		; (. drones :instances) -> ((shape floats) ...)
+	(defmethod :instances (tail)
+		; (. drones :instances tail) -> ((shape floats) ...)
 		;all of them as droid_vertex.shader has them, a +drone each: where each
-		;part is, 1, and its turn
+		;part is, 1, and its turn, and then a tail, the same for all, their lamps and paint
 		(raise :fliers :clock)
 		(defq all (lists +drone_size))
 		(each (lambda (flier)
@@ -332,7 +332,7 @@
 					(setq at (bobbed at clock (!))))
 				(defq put (lambda (shape own own_turn)
 					(defq place (nums-add at (quat-vec3-rot turn own)) way (quat-mul turn own_turn))
-					(push (elem-get all shape) (doubles (first place) (second place) (third place) +double_1 (second way) (third way) (last way) (first way)))))
+					(push (elem-get all shape) (doubles (first place) (second place) (third place) +double_1 (second way) (third way) (last way) (first way)) tail)))
 				(put +drone_pod +drone_still (quat-unity))
 				;its eye nods to what it looks at, or hangs
 				(defq own (quat-vec3-rot (quat-conj turn) look))

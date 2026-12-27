@@ -252,6 +252,12 @@ How:
 *	**Count as well as time** where the cost is how often: what is worked
 	out again for every place that is the same for the whole grid.
 
+*	**Count the draws of a frame** of a 3D app before anything of it is thought
+	slow, `docs/ai_digest/render_farm.md`, "Count The Draws". Its physics was
+	blamed first in Robots, and rightly, but the next 20 ms were 2,039 draws.
+	And say which rung of the ladder a figure was taken at: rung 0 is all the
+	sub-frames there are, not none.
+
 *	**Know what a figure stands for.** An app's loop may tick on time
 	while the picture waits elsewhere: a measure of one does not clear
 	the other.

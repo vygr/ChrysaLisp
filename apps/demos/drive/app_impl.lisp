@@ -1788,7 +1788,7 @@
 		:size (cat (str (first size)) " " (str (second size))) :at (config-metres me_at)
 		:sample (if circuit (config-sample circuit) -1)
 		:land (join land_drawn ",")
-		:zoom zoom :music music_on :day (n2i (. day :at))
+		:zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at))
 		:ride (if circuit (n2i (- ride (* (. circuit :find :length) (floor (/ ride (. circuit :find :length)))))) -1)
 		:riding riding :mode mode :detail_cpu (. (. detail :cpu) :rung) :detail_gpu (. (. detail :gpu) :rung))
 	(config-keep +config_file *config*))
@@ -1852,7 +1852,7 @@
 	;put on it with the first frame
 	(config-load)
 	(map-off)
-	(hold-open "Drive" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
+	(hold-open "Drive" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first land_files) (second land_files)))
 	(.-> render

@@ -26,12 +26,13 @@
 (defq +drop_push (doubles +double_0 (n2d -8) +double_0))
 ;module
 
-(defclass Fight (squad drones &optional packs) :nil
-	; (Fight squad drones [packs]) -> fight
+(defclass Fight (squad drones &optional packs colours) :nil
+	; (Fight squad drones [packs colours]) -> fight
 	;a squad's (:runners), each of its own :side, and some drones. What each side is
 	;against is a list of the others' robots, by their numbers, and then all the
-	;drones, unless those are its own. packs are the charge packs there are for them
-	(def this :squad squad :drones drones :packs packs :shots (Shots) :deeds (list)
+	;drones, unless those are its own. packs are the charge packs there are for them,
+	;and colours those of each side's shots, (Shots)
+	(def this :squad squad :drones drones :packs packs :shots (Shots colours) :deeds (list)
 		:foes (map! (lambda () (defq side (!)) (filter (const identity) (map (# (if (/= (get :side %0) side) (!))) (get :runners squad)))) '() 0 +side_size))
 
 	(defmethod :deeds ()
@@ -104,6 +105,9 @@
 				(push deeds (list (if (= fate +fate_lies) +deed_lies +deed_blows) (first flier) (second flier) side flier)))
 			(get :fates drones))
 		(if packs (each (# (push deeds (list +deed_charges (. %0 :place) (const (doubles +double_0 +double_1 +double_0)) (get :side %0) %0))) (. packs :step dt runners)))
+		(when packs
+			(defq spots (. packs :spots))
+			(each (# (. %0 :packs spots)) runners))
 		this)
 )
 

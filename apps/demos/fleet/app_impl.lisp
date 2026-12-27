@@ -3630,7 +3630,7 @@
 (defun config-save ()
 	;the place, so it goes on from there, and what was seen
 	(apply (const scatter) (cat (list *config*) (seen-now)))
-	(scatter *config* :name name :mode mode :flying flying :day (n2i (* (. day :at) +thousand)) :zoom zoom :music music_on :gpu_rung (. (. ladder :gpu) :rung)
+	(scatter *config* :name name :mode mode :flying flying :day (n2i (* (. day :at) +thousand)) :zoom zoom :spot (hold-spot) :music music_on :gpu_rung (. (. ladder :gpu) :rung)
 		:place (defq place (place-now)))
 	(setq kept (str place) kept_at (pii-time))
 	(config-keep +config_file *config*))
@@ -3664,7 +3664,7 @@
 	;the size it was left at, fitted to the room the screen has, the
 	;smallest too, (view-room), and open while the rest is made
 	(config-load)
-	(hold-open "Fleet" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) 0))
+	(hold-open "Fleet" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) 0) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first sky_files) (second sky_files))
 		sky_map (picture "lib/gpu/data/space_sky.cpm")

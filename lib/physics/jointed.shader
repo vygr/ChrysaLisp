@@ -66,8 +66,11 @@
 	;face must be for an edge to be taken; how far a place may be from where it
 	;was and be the one place; how much of a press is kept, a small step;
 	;and how much of what a wheel's motor was short by it goes on turning harder
-	;by, a small step, as has a heavy body on light wheels held and not rocked
-	meet_near 0.01 look_mask 3 step_up 0.003 edge_worse 0.002 same_place 0.01 press_kept 0.7 motor_learns 0.016
+	;by, a small step, as has a heavy body on light wheels held and not rocked; and how
+	;fast what was in another as a small step began is brought out of it, metres a
+	;second, out of a solid and out of another part: all of it at once is thrown out,
+	;as fast as it was deep
+	meet_near 0.01 look_mask 3 step_up 0.003 edge_worse 0.002 same_place 0.01 press_kept 0.7 motor_learns 0.016 out_most 2.0 apart_most 0.5
 	;the key of a meet: which of its shape, and which solid or, own and up, which
 	;shape of its own, by its place on that, a +place
 	key_shape 65536 key_own 32768
@@ -493,9 +496,11 @@
 		on (meet3 (+ m +meet_row_on)) other (meet3 (+ m +meet_row_held)) way (meet3 (+ m +meet_row_way)) from (vec3 0.0) arm_a (part-out pa on) arm_b other i 0)
 	(if (< b 0) (setq from (- (solid3 (* (int (elem-get meets (+ m +meet_row_solid))) +solid_row_size)) middle))
 		(setq way (part-out pb way) arm_b (part-out pb other) from (part-at pb)))
-	(defq out (dot (- (+ (part-at pa) arm_a) from arm_b) way) press 0.0 kept (* press_kept (elem-get meets (+ m +meet_row_press))))
-	(when (< out 0.0)
-		(setq press (/ (- out) (meet-light pa da pb db b arm_a arm_b way)))
+	(defq out (dot (- (+ (part-at pa) arm_a) from arm_b) way) press 0.0 kept (* press_kept (elem-get meets (+ m +meet_row_press)))
+		;how deep it was already, by where the two were as the step began
+		was (dot (- (+ (at3 pa) (quatw-turn (at4 (+ pa +state_row_was)) on)) (if (< b 0) (+ from arm_b) (+ (at3 pb) (quatw-turn (at4 (+ pb +state_row_was)) other)))) way) to (min 0.0 (+ was (* (if (< b 0) out_most apart_most) h))))
+	(when (< out to)
+		(setq press (/ (- to out) (meet-light pa da pb db b arm_a arm_b way)))
 		(setq i (part-moved pa da arm_a (* way press)))
 		(if (>= b 0) (setq i (part-moved pb db arm_b (* way (- press))))))
 	(elem-set meets (+ m +meet_row_now) press)

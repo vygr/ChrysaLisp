@@ -8,10 +8,13 @@
 (import "apps/demos/robots/brains.inc")
 (import "apps/demos/robots/looks.inc")
 
+;the user's own bench of them
+(defq +brains_bench (brains-home))
+
 (defun brains-had ()
 	; (brains-had) -> (kept ...)
 	;all there are to be had
-	(brains-offered (brains-game) (brains-bench +brains_bench)))
+	(brains-offered (brains-squad +brains_bench) (brains-bench +brains_bench)))
 
 (defun brain-words (kept n from)
 	; (brain-words kept n from) -> words
@@ -35,7 +38,7 @@
 	; (brains-show)
 	(defq had (brains-had))
 	(setq brain_pick (pick-held brain_pick (min +brain_rows (length had))))
-	(brains-table *squad_rows* (brains-game) squad_pick "the game" :nil)
+	(brains-table *squad_rows* (brains-squad +brains_bench) squad_pick "the game" :nil)
 	(brains-table *brain_rows* had brain_pick "your bench" :t))
 
 (defun brain-picked ()
@@ -48,24 +51,25 @@
 
 (defun brains-keep ()
 	; (brains-keep)
-	;a copy of the one picked of the squad put on the bench: it is there to be
-	;had once the game has another
-	(when (defq kept (if squad_pick (elem-get (brains-game) squad_pick)))
-		(setq brains_words (cat ", " (brain-name kept) (if (brain-bench kept +brains_bench) "'s kept on the bench" "'s is on the bench already"))))
+	;the one picked of the squad out of it, and on the bench: neither team of a
+	;battle has it, nor is it in a race
+	(when (defq kept (if squad_pick (elem-get (brains-squad +brains_bench) squad_pick)))
+		(brain-bench kept +brains_bench)
+		(setq brains_words (cat ", " (brain-name kept) (if (brain-field (elem-get kept +kept_who) :nil +brains_bench) " is on the bench" " is the last of the squad, it stays"))))
 	(brains-show))
 
 (defun brains-use ()
 	; (brains-use)
-	;the one picked of those to be had put in the game
+	;the one picked of those to be had put in the game, and in the squad
 	(when (defq kept (brain-picked))
 		(brain-use kept +brains_bench)
-		(setq squad_pick (elem-get kept +kept_who) brains_words (cat ", " (brain-name kept) " has it when Robots is next started")))
+		(setq squad_pick (elem-get kept +kept_who) brains_words (cat ", " (brain-name kept) " is in the squad when Robots is next started")))
 	(brains-show))
 
 (defun brains-best ()
 	; (brains-best)
-	;each of the crew given the best there is for it, if its own was worth less
-	(defq better (brains-better (brains-game) (brains-had)))
+	;each of the squad given the best there is for it, if its own was worth less
+	(defq in (brains-fielded +brains_bench) better (filter (# (find (first %0) in)) (brains-better (brains-game) (brains-had))))
 	(each (# (brain-use %0 +brains_bench)) better)
 	(setq brains_words (if (empty? better) ", none better than the squad has"
 		(cat ", " (join (map (const brain-name) better) " ") " have better when Robots is next started")))

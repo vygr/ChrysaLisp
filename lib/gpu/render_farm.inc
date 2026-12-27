@@ -229,6 +229,18 @@
 			:t)
 		(:t (unpark) (def this :out :nil) :t)))
 
+(defun runs-out (draws)
+	; (runs-out draws) -> draws
+	;each of a run a draw of its own, for the nodes
+	(reduce (lambda (out draw)
+			(bind '(id &rest of) draw)
+			(cond
+				((and (list? id) (> (length id) 2))
+					(bind '(mesh inst run) id)
+					(each (# (push out (cat (list (list (first %0) (second %0))) of))) (partition (cat (nums mesh inst) run) 2)))
+				((push out draw)))
+			out) draws (list)))
+
 (defun strips (draws rows)
 	;a job for each child of the CPU's farm, a strip of the frame, or with
 	;no rows a job of nothing, which has a child fetch every mesh and
@@ -535,6 +547,10 @@
 		;draws [jitter]), each drawn first into a target the GPU's child
 		;keeps by name, its draws as these are, each with its files; a draw
 		;names what it drew as a picture "p " and the name, (shader-strip).
+		;A mesh of instances is (mesh inst), and many of them alike but for
+		;those numbers, a ground's squares say, are the one draw with a run
+		;after them, (mesh inst run), a nums of the mesh and the instances of
+		;each of the others, that an app may make the once and keep.
 		;draws :same is those of the pass before, sent the once, and jitter,
 		;(dx dy), moves all of the pass a part of a pixel, a sub-frame. A
 		;frame not drawn by the GPU has no passes, and its draws that name
@@ -548,7 +564,7 @@
 			;and a node besides this one
 			;a draw that names a pass's picture is the GPU's only
 			draws (if gpu draws (filter (lambda ((id vvals pvals &optional pictures &rest _))
-					(nand (list? vvals) (some (const str?) (ifn pictures '())))) draws))
+					(nand (list? vvals) (some (const str?) (ifn pictures '())))) (runs-out draws)))
 			farm (and (not gpu) (not (get :no_farm this)) (/= key 0) (> (length (lisp-nodes :t)) 1)
 				(not (some (lambda ((id vvals pvals &optional pictures &rest _))
 						(and (list? vvals) (some (# (= (canvas-key %0) 0)) (ifn pictures '())))) draws))))
@@ -591,7 +607,8 @@
 				(defq out (list) run :nil run_vals :nil run_pvals :nil run_pics :nil run_files :nil run_cull :nil)
 				(each (lambda (draw)
 						(bind '(id vals pvals &optional pics files dcull &rest _) draw)
-						(defq inst (if (list? id) (second id) -1) plain (and gpu (num? inst) (list? vals)))
+						;one with a run of its own made already is as it is
+						(defq inst (if (list? id) (second id) -1) plain (and gpu (num? inst) (list? vals) (nand (list? id) (> (length id) 2))))
 						(cond
 							((and plain run (eql vals run_vals) (eql pvals run_pvals) (eql pics run_pics) (eql files run_files) (eql dcull run_cull))
 								(push run (if (list? id) (first id) id) inst))

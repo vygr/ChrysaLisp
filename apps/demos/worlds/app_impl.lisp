@@ -334,7 +334,7 @@
 	(defq falling (= act +act_drop) begun (and level (not falling) (/= act +act_cleared)))
 	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 (if falling (inc index) index))
 		:at (if (and level (<= +act_look act +act_flipper)) (. (try-of level) :kept) '())
-		:by_hand by_hand :mode mode :zoom zoom :known learnt
+		:by_hand by_hand :mode mode :zoom zoom :spot (hold-spot) :known learnt
 		;the next level's help is had with it
 		:help (n2i (* +help_kept (if begun help (help-more help)))) :helped (if begun (get :helped (try-of level)) '())
 		:seen (n2i (* seen_want +double_10)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
@@ -1420,7 +1420,7 @@
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Worlds" "Worlds 1.0"))
 	(config-load)
-	(hold-open "Worlds" "By Chris and Claude" +sizes (. *config* :find :zoom))
+	(hold-open "Worlds" "By Chris and Claude" +sizes (. *config* :find :zoom) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size) render (Render-tris *canvas* "apps/demos/worlds/level_vertex.shader" "apps/demos/worlds/wood.shader"))
 	(def render :clear +argb_black)
 	(look-start render)

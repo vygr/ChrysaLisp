@@ -31,12 +31,14 @@ whole thing, and gives way as that would. 0 for one that gives none
 ### :ball
 
 ```code
-(. jointed :ball a b at axis across [lean]) -> id
+(. jointed :ball a b at axis across [lean twist]) -> id
 
 two parts held together at a place, turning every way about it, an
 ankle, a shoulder: axis is the way that is straight, across one square
 to it, as they are now, and it leans off straight no further than
-lean, all the way if not said. Its angle is how far it leans
+lean, all the way if not said. It twists about its own length as it
+will, round and round, unless twist says how far either way: a foot that
+is longer than it is wide is to have one. Its angle is how far it leans
 ```
 
 ### :clear
@@ -67,7 +69,16 @@ the motor of a joint to bring it to an angle, turning no harder than
 most; :nil to let go of it, and then damp is the drag of the joint,
 none if not said. The rest is as it was, if not said. The aim of a
 ball joint is two angles, a doubles: its second part leant about the
-way across, and about the way ahead, that is across x axis
+way across, and about the way ahead, that is across x axis; and a third
+if it is one that does not twist all the way, how far, 0 if not said
+```
+
+### :forget
+
+```code
+(. jointed :forget) -> jointed
+
+what it was near and what it met are as nothing, so it takes its grips anew
 ```
 
 ### :hinge
@@ -125,6 +136,16 @@ the motor of a wheel, a hinge with no ends: to turn so fast, radians
 a second, turning no harder than most
 ```
 
+### :run
+
+```code
+(. jointed :run state_of dt) -> state_of
+
+a state, (:state), on by dt, as this is made and driven, and nothing of this
+but what it is near and meets is changed: a step is (:state), this, and (:took),
+and this may be done by another made alike, on another node
+```
+
 ### :send
 
 ```code
@@ -169,6 +190,14 @@ first part's, as near as a single is, so they are small and exact
 (. jointed :step dt) -> jointed
 
 all of it on by dt, seconds
+```
+
+### :took
+
+```code
+(. jointed :took state_of) -> jointed
+
+its parts are as a state that was run, (:run)
 ```
 
 ### :turn

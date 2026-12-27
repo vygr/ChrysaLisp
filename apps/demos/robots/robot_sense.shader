@@ -71,6 +71,9 @@
 	;time, and how often at most
 	;and how often it is turned much further than that, up to how far
 	start_on 1.0 start_in 0.25 start_side 1.0 start_turn 0.4 start_far_odds 0.3 start_far 2.6 far_step 0.1 look_step 0.05 looks 20
+	;round the inside of a corner the way out of it is the nearer before the way in is
+	;all gone: how far on that is looked for, so many steps of so much
+	cut_step 0.4 cut_looks 14
 	;how often it joins a mate as it is put down, and not on a piece by itself
 	join_odds 0.75
 	;how often it is shoved, an act, and how hard at most, metres a second
@@ -106,6 +109,12 @@
 	;how far under the course's line there is no floor to go on, deeper than a pit is,
 	;and what each such place of a lane costs, more than any mates in the way
 	void_deep 1.2 lane_void 30.0
+	;what a metre to a side of the next charge pack costs, for one that has all it can
+	;take, and how far ahead that is looked for; what all of what it can take given
+	;back earns; how often one is hurt as it is put down in its school, and how much
+	;at most, and as it goes, an act, and how much then, the least and the most; and
+	;how hurt all are in an exam
+	pack_pull 5.0 pack_far 10.0 pack_paid 4.0 hurt_odds 0.5 hurt_most 0.8 knock_odds 0.003 knock_least 0.1 knock_most 0.35 hurt_exam 0.5
 	;how far ahead of the middle of a foot, and behind it, the ground is felt for its
 	;slope, how far over it from, how far off straight that may be and be a slope, not
 	;a step, and how steep at most, radians
@@ -198,6 +207,16 @@
 		(setq all (+ all (min lane_drop (abs (- now was))) (if (< now (- (:y at) void_deep)) lane_void 0.0)) was now))
 	all)
 
+;the piece from one on up to another whose charge pack is there for one to go to, a
+;place it has not gone by, or -1
+(defun pack-on :int (:int here up_to had :vec3 body)
+	(for (k 0 3)
+		(when (> (+ here k) up_to) (break))
+		(defq row (* (+ here k) +tell_size) ahead (vec2 (elem-get pieces (+ row +tell_into)) (elem-get pieces (+ row +tell_into 1)))
+			off (- (vec2 (elem-get pieces (+ row +tell_pack)) (elem-get pieces (+ row +tell_pack 2))) (:xz body)))
+		(if (and (> (elem-get pieces (+ row +tell_there)) 0.0) (/= had (+ here k 1)) (> (dot off ahead) (- +pack_near)) (< (length off) pack_far)) (return (+ here k))))
+	-1)
+
 ;a turn as the least it is, up to half round either way
 (defun turned-by :float (:float a)
 	(- a (* 2.0 pi (floor (+ (/ a (* 2.0 pi)) 0.5)))))
@@ -261,6 +280,13 @@
 			(defq off_next (length (- (course-at (+ far look_step)) body)))
 			(if (or (>= off_next off) (>= (+ far far_step) (* last +piece_metres))) (break))
 			(setq far (+ far look_step) off off_next))
+		(defq cut_from far)
+		(when (>= (elem-get minds (+ m +keep_pace)) 0.0)
+			(for (k 1 cut_looks)
+				(defq cut_to (+ cut_from (* cut_step (float k))))
+				(if (>= (+ cut_to far_step) (* last +piece_metres)) (break))
+				(defq off_cut (length (- (course-at cut_to) body)))
+				(if (< off_cut off) (setq far cut_to off off_cut))))
 		;or back, as it is asked to
 		(defq pace (elem-get minds (+ m +keep_pace)) back_to (+ (* (elem-get pieces (+ (* (int (floor (/ far +piece_metres))) +tell_size) +tell_course_first)) +piece_metres) back_near))
 		(when (< pace 0.0)
@@ -295,7 +321,22 @@
 				(setq earns (* dt ask_pay does))
 				(elem-set minds (+ m +keep_asked ask) (+ (elem-get minds (+ m +keep_asked ask)) 1.0))
 				(elem-set minds (+ m +keep_obeyed ask) (+ (elem-get minds (+ m +keep_obeyed ask)) (max does 0.0))))
-			(elem-set earned (+ e +rl_earned_paid) (- (+ earns (* treat cleared)) (if (= ended +rl_end_good) fall 0.0) (* lean_cost (- 1.0 up)) (* change_cost change)
+			;a charge pack come to, for one that is hurt, and what that is worth is what
+			;it had back; and one it went by
+			(defq hurt (elem-get minds (+ m +keep_hurt)) back 0.0 on_piece (int (floor (/ far +piece_metres))) had (int (elem-get minds (+ m +keep_had))) row_was (* (int (floor (/ was +piece_metres))) +tell_size) row_on (* on_piece +tell_size))
+			(when (and (> hurt +pack_hurt) (> (elem-get pieces (+ row_on +tell_there)) 0.0) (/= had (+ on_piece 1))
+					(< (length (- (vec2 (elem-get pieces (+ row_on +tell_pack)) (elem-get pieces (+ row_on +tell_pack 2))) (:xz body))) +pack_near))
+				(setq back (min hurt +pack_mends) hurt (- hurt back))
+				(elem-set minds (+ m +keep_had) (float (+ on_piece 1)))
+				(elem-set minds (+ m +keep_charges) (+ (elem-get minds (+ m +keep_charges)) 1.0)))
+			(if (and (> cleared 0.0) (> hurt +pack_hurt) (> (elem-get pieces (+ row_was +tell_there)) 0.0) (/= had on_piece))
+				(elem-set minds (+ m +keep_missed) (+ (elem-get minds (+ m +keep_missed)) 1.0)))
+			(if (and (= exam 0) (< (chance seed thing +chance_knock) knock_odds))
+				(setq hurt (+ hurt (mix knock_least knock_most (chance seed thing +chance_knocks)))))
+			(elem-set minds (+ m +keep_hurt) hurt)
+			;all it can take, and that is the end of it, as a fall is
+			(if (and (>= hurt 1.0) (= ended +rl_end_on)) (setq ended +rl_end_good))
+			(elem-set earned (+ e +rl_earned_paid) (- (+ earns (* treat cleared) (* pack_paid back)) (if (= ended +rl_end_good) fall 0.0) (* lean_cost (- 1.0 up)) (* change_cost change)
 				(if (> pace 0.0) (* stray_cost (min stray_most (abs (- (dot (- body (course-at far)) (course-side far)) (elem-get minds (+ m +keep_lane)))))) 0.0)))
 			(elem-set earned (+ e +rl_earned_end) (float ended))
 			(elem-set minds (+ m +keep_stuck) stuck)
@@ -331,6 +372,7 @@
 		(defq side_by (either-way thing +chance_side) over (if (shut-at (* piece +tell_size) plan) (* +lane_apart (float (/ +lanes_many 2)) (if (< side_by 0.0) -1.0 1.0)) 0.0))
 		(setq i (put-at thing far (if (/= over 0.0) over (if (= exam 1) 0.0 (* start_side side_by))) (if (= exam 1) 0.0 (* (if (< (chance seed thing +chance_turns) start_far_odds) start_far start_turn) (either-way thing +chance_turn)))))
 		(for (k +keep_try_first +keep_school_first) (elem-set minds (+ m k) 0.0))
+		(elem-set minds (+ m +keep_hurt) (cond ((= exam 1) hurt_exam) ((< (chance seed thing +chance_hurt) hurt_odds) (* hurt_most (chance seed thing +chance_hurts))) (:t 0.0)))
 		(for (k 0 +act_size) (elem-set minds (+ m +keep_acts k) 0.0))
 		(if fresh (for (k +keep_school_first +keep_acts) (elem-set minds (+ m k) 0.0)))
 		(if (= exam 0) (elem-set minds (+ m +keep_phase) (chance seed thing +chance_phase)))
@@ -348,6 +390,10 @@
 	;how it leans, goes and spins, as it is to itself
 	(defq facing (heading-of q) up_in (quatw-back q (vec3 0.0 1.0 0.0)) vel (quatw-back q (at3 (+ first_at +state_row_vel))) spin (quatw-back q (at3 (+ first_at +state_row_spin)))
 		end (- (* (float (+ course_last 1)) +piece_metres) far_step) lane (elem-get minds (+ m +keep_lane)) to_lane 0.0)
+	;the next charge pack there is, how far off that is, and how far to a side of its way
+	(defq hurt (elem-get minds (+ m +keep_hurt)) pack (pack-on here course_last (int (elem-get minds (+ m +keep_had))) body) pack_row (* (most-of pack 0) +tell_size)
+		pack_off (if (< pack 0) (vec3 0.0) (- (vec3 (elem-get pieces (+ pack_row +tell_pack)) (:y body) (elem-get pieces (+ pack_row +tell_pack 2))) body))
+		pack_beside (if (< pack 0) 0.0 (dot (- (+ body pack_off) (course-at (+ far (length pack_off)))) (course-side (+ far (length pack_off))))) pull (if (or (< pack 0) (<= hurt +pack_hurt)) 0.0 (* pack_pull hurt)))
 	;the lane it is to be in, that which costs least, the middle as it holds or backs
 	(elem-set minds (+ m +keep_beside) (dot (- body (course-at far)) (course-side far)))
 	(when (> (elem-get minds (+ m +keep_pace)) 0.0)
@@ -360,7 +406,7 @@
 			out (* +lane_apart (float (+ (/ +lanes_many 2) 1))) before (rough-of on_far (- out) floor_now high solid_first solid_many) its (rough-of on_far (- +lane_apart out) floor_now high solid_first solid_many))
 		(for (l 0 +lanes_many)
 			(defq x (* +lane_apart (float (- l (/ +lanes_many 2)))) after (rough-of on_far (+ x +lane_apart) floor_now high solid_first solid_many)
-				cost (+ (* lane_mate (elem-get minds (+ m +keep_taken l))) (* lane_rough (+ its (* 0.5 (max before after)))) (* lane_change (abs (- x lane))) (* lane_out (abs x)) (if (and shut (< (abs x) +lane_over)) lane_shut 0.0)
+				cost (+ (* lane_mate (elem-get minds (+ m +keep_taken l))) (* lane_rough (+ its (* 0.5 (max before after)))) (* lane_change (abs (- x lane))) (* lane_out (abs x)) (* pull (abs (- x pack_beside))) (if (and shut (< (abs x) +lane_over)) lane_shut 0.0)
 					(if (< (ground-under (vec3 (+ (:x mid_at) (* x (:x mid_side))) (+ (:y mid_at) see_over) (+ (:z mid_at) (* x (:z mid_side)))) solid_first solid_many) (- (:y mid_at) void_deep)) lane_void 0.0)))
 			(if (< cost least) (setq least cost to_lane x))
 			(setq before its its after)))
@@ -413,4 +459,8 @@
 		(elem-set obs (+ o +sense_ground k) (* ground_part (clamp (- (ground-under from solid_first solid_many) floor_at) -1.0 1.0))))
 	(for (k 0 +mates_size) (elem-set obs (+ o +sense_mates k) (elem-get minds (+ m +keep_seen k))))
 	(elem-set obs (+ o +sense_pace) (elem-get minds (+ m +keep_pace)))
-	(elem-set obs (+ o +sense_load) (elem-get minds (+ m +keep_load))))
+	(elem-set obs (+ o +sense_load) (elem-get minds (+ m +keep_load)))
+	(elem-set obs (+ o +sense_hurt) hurt)
+	(elem-set obs (+ o +sense_pack_near) (if (< pack 0) 0.0 (- 1.0 (/ (length pack_off) pack_far))))
+	(elem-set obs (+ o +sense_pack_side) (/ (dot pack_off side) pack_far))
+	(elem-set obs (+ o +sense_pack_ahead) (/ (dot pack_off on) pack_far)))
