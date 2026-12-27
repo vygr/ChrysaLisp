@@ -633,15 +633,12 @@
 	(.-> render (:mesh +mesh_sky (sky-verts) (first +sky_files))
 		(:mesh +mesh_ground (boxes-mesh (list (box-between (neg +ground_half) +ground_half (neg (+ +ground_down +ground_thick)) (neg (+ +ground_down +ground_under))
 			(neg +ground_half) +ground_half +skin_ground)))))
-	;each of the crew, and where its gun may fire, by its own meshes, and the
-	;drones', kept for those that are to come
+	;each of the crew, its arms and the drones, a tenth of a second's work in all, so
+	;nothing is said of it: what takes long is the farm's, (making)
 	(times +crew_size
 		(defq kind (!))
-		(hold-say (cat "the " (first (elem-get +crew_frames kind))))
 		(each (# (. render :mesh (+ +mesh_crew (* kind +droid_size) (!)) %0 (first +droid_files))) (look-meshes kind)))
-	(hold-say "their arms")
 	(each (# (. render :mesh (+ +mesh_arms (!)) %0 (first +droid_files))) (arm-meshes))
-	(hold-say "the drones")
 	(each (# (. render :mesh (+ +mesh_drone (!)) %0 (first +droid_files))) (drone-meshes))
 	(.-> render (:mesh +mesh_bolt (bolt-verts 6) (first +bolt_files)) (:mesh +mesh_missile (missile-verts) (first +bolt_files)) (:mesh +mesh_glow (glow-verts) (first +glow_files)) (:mesh +mesh_bar (bolt-verts) (first +bar_files)))
 	(. blasts :meshes render)
