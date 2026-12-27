@@ -1,18 +1,19 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; The fight: the squad and the drones, each side's guns on the other, the shots
-; between them and what those do. What has come of it since it was last asked is
+; The fight: robots, of one side or of two, and the drones, each side's guns on
+; the others, the shots between them and what those do. What has come of it since it was last asked is
 ; kept, a +deed each, for who shows it and who hears it: this knows nothing of
 ; how either is done, so a gunner can be trained in it with no view at all.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./runner.inc")
 (import "./drone.inc")
+(import "./packs.inc")
 
 ;what may come of it: a gun fires, a shot meets something, and a drone or one of
 ;the squad is shot down, or comes down on the ground off the course, a drone comes to lie on the ground, either blows up, and
-;one of the squad is mended
+;one of the squad is mended, or has a charge pack
 (enums +deed 0
-	(enum fires strikes downed lies blows mends))
+	(enum fires strikes downed lies blows mends charges))
 ;each: what it is, where, the way of the shot, whose, a +side, and of which
 ;+weapon, or which +flier, or Runner
 (enums +did 0
@@ -25,9 +26,13 @@
 (defq +drop_push (doubles +double_0 (n2d -8) +double_0))
 ;module
 
-(defclass Fight (squad drones) :nil
-	; (Fight squad drones) -> fight
-	(def this :squad squad :drones drones :shots (Shots) :deeds (list))
+(defclass Fight (squad drones &optional packs) :nil
+	; (Fight squad drones [packs]) -> fight
+	;a squad's (:runners), each of its own :side, and some drones. What each side is
+	;against is a list of the others' robots, by their numbers, and then all the
+	;drones, unless those are its own. packs are the charge packs there are for them
+	(def this :squad squad :drones drones :packs packs :shots (Shots) :deeds (list)
+		:foes (map! (lambda () (defq side (!)) (filter (const identity) (map (# (if (/= (get :side %0) side) (!))) (get :runners squad)))) '() 0 +side_size))
 
 	(defmethod :deeds ()
 		; (. fight :deeds) -> ((deed at way side of) ...)
@@ -49,7 +54,7 @@
 		;one of the squad made whole, (. runner :mend), and was it hurt
 		(raise :squad :deeds)
 		(defq runner (elem-get (get :runners squad) which) mended (. runner :mend))
-		(if mended (push deeds (list +deed_mends (. runner :place) (const (doubles +double_0 +double_1 +double_0)) +side_ours runner)))
+		(if mended (push deeds (list +deed_mends (. runner :place) (const (doubles +double_0 +double_1 +double_0)) (get :side runner) runner)))
 		mended)
 
 	(defmethod :many (many far)
@@ -64,36 +69,41 @@
 		; (. fight :step dt [favoured]) -> fight
 		;the guns of both sides on by dt, and the shots in the air, after the squad
 		;and the drones have been, one of the squad favoured a little by the drones
-		(raise :squad :drones :shots :deeds)
-		(defq runners (get :runners squad) world (get :world drones) at_ours (map (# (. %0 :target)) runners) at_theirs (. drones :targets) side (get :side drones)
+		(raise :squad :drones :shots :deeds :foes :packs)
+		(defq runners (get :runners squad) world (get :world drones) at_all (map (# (. %0 :target)) runners) at_drones (. drones :targets) side (get :side drones)
+			;what each +side shoots at
+			marks (map (# (cat (map (# (elem-get at_all %0)) %0) (if (= (!) side) '() at_drones))) foes)
 			fires (lambda (side weapon fired &optional by)
 				(each (lambda ((at way mark))
 						(. shots :fire at way side weapon mark by)
 						(if by (. (elem-get runners by) :count +tally_shots))
 						(push deeds (list +deed_fires at way side weapon))) fired)))
-		(each (lambda (runner) (defq by (!)) (each (lambda ((weapon fired)) (fires +side_ours weapon fired by)) (. runner :shoot dt at_theirs world))) runners)
-		(fires side (first +drone_arm) (. drones :shoot dt at_ours favoured))
+		(each (lambda (runner) (defq by (!)) (each (lambda ((weapon fired)) (fires (get :side runner) weapon fired by)) (. runner :shoot dt (elem-get marks (get :side runner)) world))) runners)
+		(fires side (first +drone_arm) (. drones :shoot dt at_all favoured))
 		(each (lambda ((side weapon at way which by))
 				(defq harm (gun-harm weapon) knock (elem-get (elem-get +weapons weapon) +gun_knock))
 				(push deeds (list +deed_strikes at way side weapon))
 				(defq push_by (nums-scale way knock))
-				(cond
-					((not which))
-					((= side +side_ours)
-						(. (elem-get runners by) :count +tally_landed)
-						(if (. this :hit which at push_by harm) (. (elem-get runners by) :count +tally_downs)))
-					(:t (defq runner (elem-get runners which))
-						(. runner :count +tally_struck)
-						(when (. runner :hit at push_by harm) (push deeds (list +deed_downed at way +side_ours runner))))))
-			;what each +side shoots at
-			(. shots :step dt (list at_theirs at_ours) world))
+				(when which
+					(defq against (elem-get foes side) many (length against))
+					(if by (. (elem-get runners by) :count +tally_landed))
+					(cond
+						((>= which many)
+							(and (. this :hit (- which many) at push_by harm) by (. (elem-get runners by) :count +tally_downs)))
+						(:t (defq runner (elem-get runners (elem-get against which)))
+							(. runner :count +tally_struck)
+							(when (. runner :hit at push_by harm)
+								(if by (. (elem-get runners by) :count +tally_downs))
+								(push deeds (list +deed_downed at way (get :side runner) runner)))))))
+			(. shots :step dt marks world))
 		(each (lambda (runner)
-				(if (defq at (get :blown runner)) (push deeds (list +deed_blows at (const (doubles +double_0 +double_1 +double_0)) +side_ours runner)))
+				(if (defq at (get :blown runner)) (push deeds (list +deed_blows at (const (doubles +double_0 +double_1 +double_0)) (get :side runner) runner)))
 				(if (get :blown runner) (. runner :count +tally_wrecks))
-				(if (defq at (get :crashed runner)) (push deeds (list +deed_downed at (const (doubles +double_0 +double_-1 +double_0)) +side_ours runner)))) runners)
+				(if (defq at (get :crashed runner)) (push deeds (list +deed_downed at (const (doubles +double_0 +double_-1 +double_0)) (get :side runner) runner)))) runners)
 		(each (lambda ((fate flier))
 				(push deeds (list (if (= fate +fate_lies) +deed_lies +deed_blows) (first flier) (second flier) side flier)))
 			(get :fates drones))
+		(if packs (each (# (push deeds (list +deed_charges (. %0 :place) (const (doubles +double_0 +double_1 +double_0)) (get :side %0) %0))) (. packs :step dt runners)))
 		this)
 )
 

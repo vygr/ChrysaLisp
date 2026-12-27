@@ -41,7 +41,8 @@
 
 (defvarying :vec3 place facing made sun_at along_u)
 
-(defconst skin_steel 1.0 skin_stripe 2.0 skin_stone 3.0 skin_ground 4.0 skin_earth 5.0 skin_pole 6.0 skin_glow 7.0
+(defconst skin_steel 1.0 skin_stripe 2.0 skin_stone 3.0 skin_ground 4.0 skin_earth 5.0 skin_pole 6.0 skin_glow 7.0 skin_ours 8.0 skin_theirs 9.0 skin_charge 10.0
+	ours_tint (vec3 0.10 0.34 0.80) theirs_tint (vec3 0.72 0.12 0.08) side_glow 0.8 charge_tint (vec3 0.15 0.95 0.30)
 	deck_tint (vec3 0.56 0.57 0.58) steel_tint (vec3 0.30 0.35 0.42) stone_tint (vec3 0.45 0.38 0.31)
 	ground_tint (vec3 0.20 0.25 0.20) earth_tint (vec3 0.34 0.29 0.25) stripe_dark (vec3 0.05 0.05 0.06) stripe_pale (vec3 0.90 0.68 0.08)
 	pole_tint (vec3 0.16 0.17 0.19) glow_tint (vec3 0.85 0.83 0.76) glow_lit (vec3 1.6 1.35 0.9) stripe_glow 0.22
@@ -77,6 +78,9 @@
 		((skin-is skin skin_earth) (setq tint earth_tint))
 		((skin-is skin skin_pole) (setq tint pole_tint))
 		((skin-is skin skin_glow) (setq tint glow_tint own glow_lit))
+		((skin-is skin skin_ours) (setq tint ours_tint own (* side_glow ours_tint)))
+		((skin-is skin skin_theirs) (setq tint theirs_tint own (* side_glow theirs_tint)))
+		((skin-is skin skin_charge) (setq tint charge_tint own charge_tint))
 		(:t (setq joint (joints at foot 2.0 joint_least))))
 	(defq reach (sun-reach sun_at n sun sun_on sun_texels sun_bias)
 		round_light (* sky_strong (mix (* 0.5 haze) above (+ 0.5 (* 0.5 (:y n)))))

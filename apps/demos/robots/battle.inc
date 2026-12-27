@@ -1,0 +1,415 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Capture the core: two teams of the crew on a battle ground, ./arena.inc, each
+; with a glowing core on the pad of its base. A robot that comes to the other
+; side's core picks it up, and scores as it brings it over its own start line, and
+; the core is back on its pad and it is whole again. One that is shot down leaves it where it is, to be taken
+; on, or put back by the first of the core's own side to come to it; one that goes over
+; the edge loses it, back to its pad. The first side to so many
+; has the match, and there is another.
+;
+; A Soldier is a Runner, ./runner.inc, that has no course but where it is to go,
+; and finds its own way there, (. arena :route); it gets up where it falls, and
+; one that is done for is back at its own place on its side's start line, whole.
+;
+; What each is to do is a rule and not learnt: the two quickest of a side attack,
+; the two that can take the most defend, going round their base and at any that
+; comes near it, and the others go with those who attack, by a way of their own. One
+; that is badly hurt goes for the nearest charge pack there is, ./packs.inc, but not
+; with a core. Battle is a Squad to who shows it and who fights it.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/math/random.inc")
+(import "./runner.inc")
+(import "./ways.inc")
+(import "./drone.inc")
+
+;what one of a side is to do
+(enums +duty 0
+	(enum attack escort defend))
+;a core: where it is, who has it, the number of a robot, or :nil, and is it at home
+(enums +core 0
+	(enum at by home))
+;what a match is at: at its start lines, on, and won
+(enums +bout 0
+	(enum ready on over))
+;what has come of a match since it was last asked, (what side which) each
+(enums +news 0
+	(enum taken dropped returned scored won))
+
+;the two sides, as near as may be of a weight and of what they can take and give:
+;two light, two medium and two heavy each, a (kind weapons) each
+(defq +teams_first `'(
+		((,+crew_worker (,+weapon_twin)) (,+crew_stilts (,+weapon_light)) (,+crew_crab (,+weapon_twin)) (,+crew_half (,+weapon_lance)) (,+crew_bruiser (,+weapon_missiles)) (,+crew_tracker (,+weapon_cannon)))
+		((,+crew_hound (,+weapon_light ,+weapon_light)) (,+crew_trike (,+weapon_pod)) (,+crew_roller (,+weapon_light)) (,+crew_buggy (,+weapon_lance)) (,+crew_launcher (,+weapon_pod ,+weapon_pod)) (,+crew_brawler (,+weapon_cannon ,+weapon_pod))))
+	;how many a side is, and to how many a match is played
+	+team_size 6 +bout_goal 3)
+
+;module
+(env-push)
+
+;the places of a side on its start line: how far along its base's square the first
+;row of three is, how far apart they are to a side, and how far back the next one is
+(defq +line_first (n2d 5.9) +line_side (n2d 1.9) +line_back (n2d 2.1) +line_abreast 3
+	;where the line itself is, on from the middle of that square
+	+line_at (n2d 2.95)
+	;how long they stand there, and how long who won is on show, seconds
+	+ready_secs +double_3 +over_secs +double_8
+	;how near a core one is to come to take it, as it may lie to a side of the way; and
+	;how high it rides over the one that has it
+	+core_near (n2d 2.5) +core_rides (n2d 0.75) +core_up (n2d 0.35)
+	;how much more a way along a lane may cost one than another, so they spread
+	+likes_most (n2d 0.7)
+	;how near what it goes to one is there, or the end of its way; how long it may be no further on,
+	;seconds; and how long one that fell lies
+	+there_near (n2d 1.2) +stuck_long (n2d 7) +down_most (n2d 1.2) +rises_most 2
+	;how many of a side attack, and how many defend
+	+duty_many 2
+	;how hurt one goes for a charge pack, 0 to 1
+	+charge_hurt (n2d 0.55)
+	;round what nodes those who defend go, from their base's, one toward the other
+	;side's a row on; how far from their pad one of the others is theirs to go at, and
+	;how near one need be come to
+	+rounds ''((0 1) (1 1) (1 0) (0 0) (-1 0) (-1 1)) +round_far (n2d 22) +round_near +double_6
+	;how long one is where it was to go before it stands, seconds
+	+there_long +double_1/2
+	;how many times what it can take in a race one can in a battle, where the most of
+	;the guns there are may be on it; and how long it is gone once it has blown up,
+	;seconds, so that a side that has won a fight has a while of the good of it
+	+tough (n2d 4.5) +away_long +double_6
+	+look_on (doubles +double_0 +double_0 +double_1) +double_up (doubles +double_0 +double_1 +double_0))
+
+(defun away (a b)
+	; (away a b) -> double
+	;how far from each other two places are over the ground
+	(vec-length (doubles (- (first a) (first b)) +double_0 (- (third a) (third b)))))
+;module
+
+(defclass Soldier (arena kind weapons side place) (Runner (. arena :path (list (elem-get +base_nodes side))) kind weapons side (get :solids arena))
+	; (Soldier arena kind weapons side place) -> soldier
+	;one of the crew of a +side on a battle ground, with its place on the start line
+	(def this :arena arena :slot place :goal :nil :to :nil :there :nil :job +duty_attack :likes :nil :rises 0 :full (* +tough (elem-get +crew_armour kind)) :away +away_long :asked +told_stand :beat (* place (/ (length +rounds) 2)) :held +double_0)
+
+	(defmethod :tell (told)
+		; (. soldier :tell told) -> soldier
+		(def this :asked told)
+		(.super this :tell told))
+
+	(defmethod :line ()
+		; (. soldier :line) -> (at look)
+		;its place on the start line, and the way it is to look
+		(raise :arena :side :slot)
+		(defq base (. arena :piece (* 2 (% (elem-get +base_nodes side) +nodes_across)) (* 2 (/ (elem-get +base_nodes side) +nodes_across))) model (piece-model base)
+			at (mat4x4-vec4-mul model (doubles (* +line_side (n2d (- (% slot +line_abreast) (/ +line_abreast 2)))) +double_0 (- +line_first (* +line_back (n2d (/ slot +line_abreast)))) +double_1))
+			on (mat4x4-vec4-mul model (doubles +double_0 +double_0 +double_1 +double_0)))
+		(list (slice at 0 3) (slice on 0 3)))
+
+	(defmethod :way (route far)
+		; (. soldier :way route far) -> soldier
+		;another way to go, so far along it by now, and nothing of it changed but that
+		(raise :arena :mind)
+		(bind '(rows solids) (. arena :rows route))
+		(mind-route mind rows solids far)
+		(def this :course route :far far :best far :stuck +double_0)
+		this)
+
+	(defmethod :start (&optional mates)
+		; (. soldier :start [mates]) -> soldier
+		;whole, and at its own place on the start line, where it looks out
+		(raise :arena :slot)
+		(bind '(at look) (. this :line))
+		(bind '(route far) (. arena :route at look (nums-add at (nums-scale look +piece_long))))
+		(. (. this :way route far) :put far (nums-dot (nums-sub at (course-at route far)) (doubles (third look) +double_0 (neg (first look)))))
+		(def this :off :nil :goal :nil :there :nil :rises 0
+			;each time by a way that it likes for itself
+			:likes (map! (# (+ +double_1 (* +likes_most (rnd-unit)))) '() 0 +nodes_across))
+		(. this :mend)
+		this)
+
+	(defmethod :head (to)
+		; (. soldier :head to) -> soldier
+		;asked to go to a place by the best way there is. What is in the square it is
+		;on its way to is on its way
+		(raise :arena :goal :likes :there)
+		(defq square (square-of to))
+		(unless (and goal (every (const =) square goal))
+			(bind '(route far) (. arena :route (. this :place) (third (quat-axes (. (get :world this) :turn 0))) to likes))
+			(. this :way route far)
+			(setq there :nil)
+			(def this :goal square))
+		(def this :there there :to to)
+		this)
+
+	(defmethod :on (dt mates ends)
+		; (. soldier :on dt mates ends) -> soldier
+		;on by dt, one that is there: it gets up where it fell, or in the next square
+		;if it can not there, and one that has blown up is back on the start line
+		(defq mended (and ends (get :off this) (= (. this :hurt) +double_0)))
+		;where it was to go it stands, if it is not soon asked to go on
+		(def this :held (if (get :there this) (+ (get :held this) dt) +double_0))
+		(def this :told (if (and (> (get :held this) +there_long) (= (get :asked this) +told_walk)) +told_stand (get :asked this)))
+		(bind '(& told) (. this :moves dt ends))
+		(raise :course :arena :far :best :waits :down :stuck :falls :helped :rises :there)
+		(defq long (course-long course) to :nil goes (and (= told +told_walk) (nor waits there)))
+		(setq stuck (if (or (not goes) (> far (+ best +double_1/4))) +double_0 (+ stuck dt)) best (if (= stuck +double_0) (max best far) best)
+			;it holds where it was to go
+			there (or there (>= far (- long +there_near)) (and (get :to this) (< (away (. this :place) (get :to this)) +there_near))))
+		(cond
+			(mended
+				;off the edge of it, back on where the way is
+				(def this :off :nil :goal :nil)
+				(setq to far))
+			((and (> down +down_most) (<= (++ rises) +rises_most)) (++ falls) (setq to far))
+			((or (> down +down_most) (> stuck +stuck_long))
+				(if (> down +down_most) (++ falls))
+				(++ helped)
+				(setq to (min (- long +double_1) (* +piece_long (n2d (inc (n2i (/ far +piece_long)))))) rises 0)))
+		(lower :best :stuck :falls :helped :rises :there)
+		(cond
+			((and ends (not mended)) (. this :start mates))
+			(to (. this :put to :nil mates)
+				(def this :goal :nil)))
+		this)
+)
+
+(defclass Battle (arena teams &optional goal) :nil
+	; (Battle arena teams [goal]) -> battle
+	;the match of two sides, (kind weapons) of each, each side's a +side, the first
+	;to so many cores
+	(def this :arena arena)
+	(def this :goal (ifn goal +bout_goal) :number 0 :packs :nil :scores (list 0 0) :wins (list 0 0) :events (list) :stage +bout_ready :left +ready_secs :clock +double_0 :told +told_walk :turn 0
+		:cores (map! (lambda () (list (. this :pad (!)) :nil :t)) '() 0 (length teams))
+		:runners (apply (const cat) (map (lambda (team)
+			(defq side (!))
+			(map (lambda ((kind weapons)) (task-slice) (Soldier arena kind weapons side (!))) team)) teams)))
+	(. this :jobs)
+	(. this :again)
+
+	(defmethod :base (side)
+		; (. battle :base side) -> piece
+		;the square of a side's base, as it is laid
+		(defq node (elem-get +base_nodes side))
+		(. (get :arena this) :piece (* 2 (% node +nodes_across)) (* 2 (/ node +nodes_across))))
+
+	(defmethod :pad (side)
+		; (. battle :pad side) -> doubles
+		;where a side's core is kept
+		(piece-middle (. this :base side)))
+
+	(defmethod :side (side)
+		; (. battle :side side) -> (num ...)
+		;the numbers of the robots of a side
+		(filter (const identity) (map (# (if (= (get :side %0) side) (!))) (get :runners this))))
+
+	(defmethod :jobs ()
+		; (. battle :jobs) -> battle
+		;who does what: the quickest attack, and of the rest the toughest defend
+		(raise :runners)
+		(each (lambda (side)
+				(defq quick (sort (cat (. this :side side)) (# (if (> (elem-get (doubles-of (crew-plan (get :kind (elem-get runners %0)))) +plan_quick) (elem-get (doubles-of (crew-plan (get :kind (elem-get runners %1)))) +plan_quick)) -1 1)))
+					some-of (# (slice %0 0 (min +duty_many (length %0)))) rest_of (sort (slice quick (min +duty_many (length quick)) -1) (# (if (> (elem-get +crew_armour (get :kind (elem-get runners %0))) (elem-get +crew_armour (get :kind (elem-get runners %1)))) -1 1))))
+				(each (# (def (elem-get runners %0) :job (cond ((find %0 (some-of quick)) +duty_attack) ((find %0 (some-of rest_of)) +duty_defend) (+duty_escort)))) quick))
+			(list +side_ours +side_theirs))
+		this)
+
+	(defmethod :again ()
+		; (. battle :again) -> battle
+		;another match, all of them at their start lines, fresh
+		(raise :runners :number)
+		(each (# (. (. %0 :fresh) :start)) runners)
+		(times (length (get :cores this)) (. this :home (!)))
+		(def this :number (inc number) :scores (list 0 0) :stage +bout_ready :left +ready_secs :clock +double_0)
+		this)
+
+	(defmethod :home (side)
+		; (. battle :home side) -> battle
+		;a side's core back on its pad
+		(elem-set (get :cores this) side (list (. this :pad side) :nil :t))
+		this)
+
+	(defmethod :news ()
+		; (. battle :news) -> ((what side which) ...)
+		;what has come of it since this was last asked, a +news each, whose core
+		;or whose score, and by whom
+		(defq events (get :events this))
+		(def this :events (list))
+		events)
+
+	(defmethod :tell (told)
+		; (. battle :tell told) -> battle
+		(def this :told told)
+		(each (# (. %0 :tell (if (and (= told +told_walk) (= (get :stage this) +bout_ready)) +told_stand told))) (get :runners this))
+		this)
+
+	(defmethod :under (eye way slack)
+		; (. battle :under eye way slack) -> :nil | num
+		;as (. squad :under)
+		(view-nearest (map (# (. %0 :place)) (get :runners this)) eye way +double_1/2 slack))
+
+	(defmethod :spots ()
+		; (. battle :spots) -> (at at)
+		;where each core is, over the ground or over who has it
+		(raise :runners)
+		(map (lambda ((at by home)) (if by (nums-add (. (elem-get runners by) :place) (const (doubles +double_0 +core_rides +double_0))) (nums-add at (const (doubles +double_0 +core_up +double_0))))) (get :cores this)))
+
+	(defmethod :doing (which)
+		; (. battle :doing which) -> str
+		;what one of them is at, in a word
+		(raise :runners :cores)
+		(defq me (elem-get runners which))
+		(cond
+			((/= (get :wreck me) +double_0) "down")
+			((some (lambda ((at by &ignore)) (eql by which)) cores) "has it!")
+			((elem-get '("attack" "escort" "defend") (get :job me)))))
+
+	(defmethod :text ()
+		; (. battle :text) -> str
+		;how it goes, in a few words
+		(raise :scores :cores :stage :goal)
+		(cat "blue " (str (first scores)) " red " (str (second scores)) " of " (str goal) ", "
+			(cond
+				((= stage +bout_ready) "ready, ")
+				((= stage +bout_over) (cat (if (>= (first scores) goal) "blue" "red") " has won, "))
+				((apply (const cat) (cat '("") (map (lambda ((at by home) whose) (cond (by (cat whose "'s is taken, ")) (home "") ((cat whose "'s lies about, ")))) cores '("blue" "red"))))))))
+
+	(defmethod :orders (which)
+		; (. battle :orders which) -> doubles
+		;where one of them is to go now
+		(raise :runners :cores :arena :packs)
+		(defq me (elem-get runners which) side (get :side me) other (- 1 side) job (get :job me) at (. me :place)
+			place-of (lambda ((at by &ignore)) (if by (. (elem-get runners by) :place) at)))
+		(bind '(& has own_home) (elem-get cores side))
+		(bind '(& carrier &ignore) (elem-get cores other))
+		(cond
+			;home with it
+			((eql carrier which) (. this :pad side))
+			((and packs (> (. me :hurt) +charge_hurt) (nempty? (defq spots (. packs :spots))))
+				(first (sort (cat spots) (# (if (< (away %0 at) (away %1 at)) -1 1)))))
+			;its own core away, those who defend are after it, and one of the others:
+			;who attacks, if it has the other's, that they stay by, or who goes with
+			;them if it has not
+			((and (not own_home) (/= job (if carrier +duty_escort +duty_attack))) (place-of (elem-get cores side)))
+			((= job +duty_defend)
+				;at the nearest of the others that is near its base, but not on top of it,
+				;else on round, never still: a gun is turned by who has it, and none can
+				;shoot through its own head
+				(defq pad (. this :pad side) near :nil least +round_far)
+				(each (# (and (/= (get :side %0) side) (= (get :wreck %0) +double_0) (< (away (. %0 :place) pad) +round_far)
+					(< +round_near (defq far (away (. %0 :place) at)) least)
+					(setq near %0 least far))) runners)
+				(cond
+					(near (. near :place))
+					(:t (if (get :there me) (def me :beat (inc (get :beat me))))
+						(bind '(across on) (elem-get +rounds (% (get :beat me) (length +rounds))))
+						(graph-place (get :nodes arena) (+ (elem-get +base_nodes side) across (* on (if (= side +side_ours) +nodes_across (neg +nodes_across))))))))
+			;with one who has it, or after it
+			((place-of (elem-get cores other)))))
+
+	(defmethod :step (dt)
+		; (. battle :step dt) -> battle
+		;all of them on by dt, each met by the nearest of the others; one of them
+		;after another is asked again where it is to go; and then the cores
+		(raise :runners :stage :left :clock :turn :told)
+		(cond
+			((/= told +told_walk))
+			((= stage +bout_on)
+				(setq clock (+ clock dt))
+				(defq me (elem-get runners turn))
+				(when (= (get :wreck me) +double_0)
+					(. me :head (. this :orders turn)))
+				(setq turn (% (inc turn) (length runners))))
+			((<= (setq left (- left dt)) +double_0)
+				(cond
+					((= stage +bout_over) (. this :again) (setq stage +bout_ready left +ready_secs clock +double_0))
+					((setq stage +bout_on)))
+				(def this :stage stage)
+				(. this :tell told)))
+		(lower :stage :left :clock :turn)
+		(defq there (filter (# (not (. %0 :gone?))) runners))
+		(if (nempty? there) (squad-meet (map (# (get :mind %0)) there) (map (# (get :world %0)) there) :t))
+		(each (# (. %0 :wait there)) there)
+		(each (lambda (runner) (. runner :step dt (map (# (. %0 :place)) (filter (# (nql %0 runner)) there)))) runners)
+		(if (= stage +bout_on) (. this :cores_on))
+		this)
+
+	(defmethod :drop (side)
+		; (. battle :drop side) -> battle
+		;a side's core let go of by the one who has it: shot down, it lies where that one
+		;is till it is taken; off the edge of the ground, it is back on its pad
+		(raise :arena :cores :runners :events)
+		(defq by (second (elem-get cores side)) runner (elem-get runners by) at (. runner :place))
+		(bind '(east north) (square-of at))
+		(defq piece (. arena :piece east north) line (list piece))
+		(cond
+			((or (get :off runner) (not piece))
+				(push events (list +news_returned side by))
+				(. this :home side))
+			(:t (push events (list +news_dropped side by))
+				;on the floor of the way there, or what is over that it was on
+				(elem-set cores side (list (doubles (first at) (max (second (course-at line (. arena :along line at)))
+					(- (second at) (elem-get (nums-convert (crew-plan (get :kind runner)) (doubles)) +plan_up))) (third at)) :nil :nil))))
+		this)
+
+	(defmethod :over? (side at)
+		; (. battle :over? side at) -> :t | :nil
+		;is a place in a side's base, over its start line or behind that
+		(defq base (. this :base side) on (mat4x4-vec4-mul (piece-model base) (const (doubles +double_0 +double_0 +double_1 +double_0))))
+		(and (every (const =) (square-of at) (slice base +piece_east (inc +piece_north)))
+			(<= (nums-dot (nums-sub at (piece-middle base)) (slice on 0 3)) +line_at)))
+
+	(defmethod :cores_on ()
+		; (. battle :cores_on) -> battle
+		;what becomes of each core: picked up, dropped, put back and brought over the line
+		(raise :runners :cores :scores :events :goal :wins)
+		(each! (lambda ()
+			(defq side (!) other (- 1 side))
+			(bind '(at by home) (elem-get cores side))
+			(cond
+				(by (defq runner (elem-get runners by))
+					(cond
+						((/= (get :wreck runner) +double_0) (. this :drop side))
+						((. this :over? other (. runner :place))
+							(elem-set scores other (inc (elem-get scores other)))
+							(push events (list +news_scored other by))
+							(. this :home side)
+							;it is whole again for that
+							(. runner :mend)
+							(def runner :goal :nil)
+							(when (>= (elem-get scores other) goal)
+								(elem-set wins other (inc (elem-get wins other)))
+								(push events (list +news_won other by))
+								(def this :stage +bout_over :left +over_secs)
+								(each (# (. %0 :tell +told_stand)) runners)))))
+				(:t (defq near (some (# (and (= (get :wreck %0) +double_0) (or (/= (get :side %0) side) (not home)) (< (away (. %0 :place) at) +core_near) (!))) runners))
+					(cond
+						((and near (= (get :side (elem-get runners near)) side))
+							(push events (list +news_returned side near))
+							(. this :home side))
+						(near (push events (list +news_taken side near))
+							(elem-set cores side (list at near :nil))
+							(def (elem-get runners near) :goal :nil :there :nil))))))
+			'() 0 (length cores))
+		this)
+)
+
+(defclass Swarm (arena seed) (Drones (get :pieces arena) seed +side_wild (arena-lamps (get :pieces arena)))
+	; (Swarm arena seed) -> swarm
+	;the drones of a battle ground, no side's: each about one of the robots or
+	;another, wherever that is
+	(def this :mates (list))
+
+	(defmethod :step (dt far mates)
+		; (. swarm :step dt far mates) -> swarm
+		(def this :mates mates)
+		(.super this :step dt far mates))
+
+	(defmethod :place (far)
+		; (. swarm :place far) -> doubles
+		(defq mates (get :mates this) round (. this :chance '(0.0 6.2832)) off (. this :chance '(2.0 6.0))
+			at (if (empty? mates) (piece-middle (first (get :course this))) (elem-get mates (n2i (. this :chance (list 0 (length mates)))))))
+		(nums-add at (doubles (* off (sin round)) (. this :chance '(1.8 3.8)) (* off (cos round)))))
+)
+
+;module
+(export-symbols '())
+(export-classes '(Soldier Battle Swarm))
+(env-pop)

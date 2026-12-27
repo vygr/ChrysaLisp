@@ -32,6 +32,9 @@
 (definput :int squad 1)
 (definput :int kinds_many 1)
 (definput :int seed 1)
+;1 for robots each on a way of its own over one ground, 0 for those of a course:
+;where one is of another is then by how that looks, not by how far along it is
+(definput :int own_ways 0)
 
 (defconst
 	;how near a mate is put in with it, and how near it is sensed
@@ -63,6 +66,7 @@
 
 ;the course a robot is on, by the first piece of it
 (defun course-of :int (:int which)
+	(if (= own_ways 1) (return 0))
 	(int (elem-get pieces (+ (* (int (floor (/ (elem-get minds (+ (* which +keep_size) +keep_far)) +piece_metres))) +tell_size) +tell_course_first))))
 
 (defun main :void (:int thing)
@@ -91,11 +95,12 @@
 			(if (and (< (abs (dot off side)) (+ (elem-get plans (+ plan +plan_wide)) wide clear_room)) (< (abs (dot off on)) (+ (elem-get plans (+ plan +plan_long)) long clear_room)) (< (abs (:y off)) clear_up)) (setq crowded 1.0))
 			;the lanes it takes: all of those it is beside, and of those behind it the
 			;more the nearer and the slower it gets on
-			(defq mind (* other +keep_size) long_both (+ (elem-get plans (+ plan +plan_long)) long) room (+ (elem-get plans (+ plan +plan_wide)) wide pass_room) before (- (elem-get minds (+ mind +keep_far)) far_on))
+			(defq mind (* other +keep_size) long_both (+ (elem-get plans (+ plan +plan_long)) long) room (+ (elem-get plans (+ plan +plan_wide)) wide pass_room) before (if (= own_ways 1) (dot off on) (- (elem-get minds (+ mind +keep_far)) far_on))
+				rate (if (= own_ways 1) (dot (+ its vel) on) (elem-get minds (+ mind +keep_rate))) beside (if (= own_ways 1) (+ (elem-get minds (+ m +keep_beside)) (dot off side)) (elem-get minds (+ mind +keep_beside))))
 			(when (and (> before (- long_both)) (< before pass_far) (< (abs (:y off)) clear_up))
-				(defq much (if (< before long_both) 1.0 (* (- 1.0 (/ (- before long_both) pass_far)) (clamp (* 2.0 (- 1.0 (/ (elem-get minds (+ mind +keep_rate)) quick))) 0.0 1.0))))
+				(defq much (if (< before long_both) 1.0 (* (- 1.0 (/ (- before long_both) pass_far)) (clamp (* 2.0 (- 1.0 (/ rate quick))) 0.0 1.0))))
 				(for (l 0 +lanes_many)
-					(defq apart (abs (- (* +lane_apart (float (- l (/ +lanes_many 2)))) (elem-get minds (+ mind +keep_beside)))))
+					(defq apart (abs (- (* +lane_apart (float (- l (/ +lanes_many 2)))) beside)))
 					(elem-set minds (+ taken l) (+ (elem-get minds (+ taken l)) (* much (clamp (* 2.0 (- 1.0 (/ apart room))) 0.0 1.0))))))
 			(when (and (< far meets_far) (> (elem-get minds (+ (* other +keep_size) +keep_solid)) 0.0))
 				(setq meets other meets_far far))))

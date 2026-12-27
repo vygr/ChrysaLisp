@@ -56,18 +56,18 @@
 (defq +weapons `',(weapon-rows)
 	;the places each of the crew has for a gun, how it stands there and where, any
 	;+weapon in any of them, and what is in them if nothing is said
-	+crew_mounts `'(((,+stand_top (0.0 0.122 0.13))) ((,+stand_top (0.0 0.087 0.02))) ((,+stand_top (0.0 0.133 -0.24))) ((,+stand_top (0.0 0.212 0.1))) ((,+stand_top (0.0 0.262 -0.03))) ((,+stand_top (0.05 0.152 -0.11)))
+	+crew_mounts `'(((,+stand_top (0.0 0.122 0.13))) ((,+stand_top (0.0 0.087 0.02))) ((,+stand_top (0.0 0.133 -0.24))) ((,+stand_top (0.0 0.212 0.1))) ((,+stand_top (0.0 0.262 -0.03))) ((,+stand_top (0.05 0.152 -0.103)))
 		((,+stand_top (0.14 0.107 -0.02)) (,+stand_top (-0.14 0.107 -0.02))) ((,+stand_top (0.18 0.147 -0.1)) (,+stand_top (-0.18 0.147 -0.1))) ((,+stand_top (0.0 0.272 -0.05))) ((,+stand_top (0.0 0.238 -0.23)))
-		((,+stand_top (0.0 0.1 -0.05))) ((,+stand_left (0.255 0.065 0.065)) (,+stand_right (-0.255 0.065 0.065))))
+		((,+stand_top (0.0 0.1 -0.04))) ((,+stand_left (0.255 0.065 0.065)) (,+stand_right (-0.255 0.065 0.065))))
 	+crew_fits `'((,+weapon_light) (,+weapon_light) (,+weapon_twin) (,+weapon_missiles) (,+weapon_light) (,+weapon_cannon) (,+weapon_twin ,+weapon_pod) (,+weapon_missiles ,+weapon_missiles) (,+weapon_lance) (,+weapon_pod) (,+weapon_pod) (,+weapon_cannon ,+weapon_missiles))
 	;how heavy each is, a +class: four of each
 	+crew_class (nums +class_light +class_light +class_medium +class_heavy +class_medium +class_heavy +class_light +class_heavy +class_medium +class_medium +class_light +class_heavy)
 	;a squad, each a (kind [weapons]): one of each of the crew, a dozen
 	+squad_first `'((,+crew_worker) (,+crew_stilts) (,+crew_hound) (,+crew_trike) (,+crew_crab) (,+crew_roller) (,+crew_buggy) (,+crew_half) (,+crew_bruiser) (,+crew_tracker) (,+crew_launcher) (,+crew_brawler))
 	;what each can take, 1 a light gun's shot, and how big it blows up, 1 a drone
-	+crew_armour (doubles +double_10 +double_8 (n2d 12) (n2d 20) +double_10 (n2d 18) (n2d 9) (n2d 16) (n2d 13) (n2d 15) +double_8 (n2d 20)) +crew_blast (doubles (n2d 1.2) (n2d 1.1) (n2d 1.3) (n2d 1.8) (n2d 1.2) (n2d 1.6) (n2d 1.2) (n2d 1.8) (n2d 1.4) (n2d 1.5) (n2d 1.1) (n2d 1.8))
+	+crew_armour (doubles (n2d 12) (n2d 9.6) (n2d 14.4) (n2d 24) (n2d 12) (n2d 21.6) (n2d 10.8) (n2d 19.2) (n2d 15.6) (n2d 18) (n2d 9.6) (n2d 24)) +crew_blast (doubles (n2d 1.2) (n2d 1.1) (n2d 1.3) (n2d 1.8) (n2d 1.2) (n2d 1.6) (n2d 1.2) (n2d 1.8) (n2d 1.4) (n2d 1.5) (n2d 1.1) (n2d 1.8))
 	;the drones', and the colour of a shot of each side's
-	+drone_arm `'(,+weapon_sting ,+stand_under (0.0 -0.082 -0.03)) +shot_colours `',(list (doubles (n2d 0.25) (n2d 0.6) +double_1) (doubles +double_1 (n2d 0.16) (n2d 0.08)))
+	+drone_arm `'(,+weapon_sting ,+stand_under (0.0 -0.082 -0.03)) +shot_colours `',(list (doubles (n2d 0.25) (n2d 0.6) +double_1) (doubles +double_1 (n2d 0.16) (n2d 0.08)) (doubles +double_1 (n2d 0.75) (n2d 0.1)))
 	;the fields of fire made so far, of the crew's and the drones'
 	*arm_ways* (list))
 
@@ -166,6 +166,17 @@
 	(bind '(mount &ignore) (stand-mount stand))
 	(list (reduce (# (cat %0 (quat-vec3-rot mount (slice %1 0 3)) (slice %1 3 +look_stride))) (partition (nums-convert (arm-about weapon) (doubles)) +look_stride) (doubles)) (doubles-of at)))
 
+(defun crew-host (kind)
+	; (crew-host kind) -> ((mesh at) ...)
+	;what of one of the crew a gun on it is to be clear of: its body, its beacon, and
+	;its head, looking ahead and as far as it turns to either side
+	(defq meshes (look-meshes kind) look (elem-get +crew_looks kind) head (partition (nums-convert (elem-get meshes +droid_head) (doubles)) +look_stride) neck (doubles-of (elem-get look +look_neck)))
+	(cat (list (list (elem-get meshes +droid_body) (doubles +double_0 +double_0 +double_0)) (list (elem-get meshes +droid_beacon) (doubles-of (elem-get look +look_beacon))))
+		(map (lambda (turn)
+				(defq round (quat-axis-angle +battery_y turn))
+				(list (reduce (# (cat %0 (quat-vec3-rot round (slice %1 0 3)) (slice %1 3 +look_stride))) head (doubles)) neck))
+			(list (neg +look_most) +double_0 +look_most))))
+
 (defun crew-keys (kind fitted)
 	; (crew-keys kind fitted) -> (key ...)
 	;of each of those guns, by which its field of fire is known, that is by them all
@@ -174,15 +185,13 @@
 
 (defun crew-batteries (kind fitted)
 	; (crew-batteries kind fitted) -> (battery ...)
-	;those guns, on the body of one of the crew, its head before it and any other
-	;gun beside it, whichever way that is turned
+	;those guns, on one of the crew, (crew-host), and any other gun beside it,
+	;whichever way that is turned
 	(defq all_fitted fitted)
 	(map (lambda (key fit)
 			(defq which (!))
 			(arm-battery key fit (lambda ()
-				(defq meshes (look-meshes kind))
-				(cat (list (list (elem-get meshes +droid_body) (doubles +double_0 +double_0 +double_0)) (list (elem-get meshes +droid_head) (doubles-of (elem-get (elem-get +crew_looks kind) +look_neck))))
-					(map (const gun-about) (filter (lambda (&ignore) (/= (!) which)) all_fitted))))))
+				(cat (crew-host kind) (map (const gun-about) (filter (lambda (&ignore) (/= (!) which)) all_fitted))))))
 		(crew-keys kind fitted) fitted))
 
 (defun drone-battery ()

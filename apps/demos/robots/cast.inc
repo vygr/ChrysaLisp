@@ -13,8 +13,8 @@
 (import "lib/race/records.inc")
 (import "./race.inc")
 
-;a drone, on a map of the race
-(defq +drone_argb 0xffff3030)
+;a drone, on a map of the race; and each +side's core and drones, on one of a battle
+(defq +drone_argb 0xffff3030 +side_argbs ''(0xff50a0ff 0xffff4838 0xffffc030))
 
 ;module
 (env-push)
@@ -31,7 +31,7 @@
 	;half its size, how far out from them the picture goes, metres; the colour of each +kind,
 	;and how much of it is there at the ground, and more of it each level up
 	+square_in (n2d 0.94) +square_out +double_2 +map_low (n2d 0.55) +map_more (n2d 0.13)
-	+map_tones ''(0xe0c040 0x9aa4b4 0xc89858 0x9aa4b4 0x78b0d0 0x78b088 0xb0a088 0xb06860 0xc0a870 0xd06048 0xc890c0 0x70a0a0 0x8888c8))
+	+map_tones ''(0xe0c040 0x9aa4b4 0xc89858 0x9aa4b4 0x78b0d0 0x78b088 0xb0a088 0xb06860 0xc0a870 0xd06048 0xc890c0 0x70a0a0 0x8888c8 0xe0c040 0x606870))
 
 (defun course-map (course)
 	; (course-map course) -> (plan x z)

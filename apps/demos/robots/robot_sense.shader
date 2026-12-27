@@ -103,6 +103,9 @@
 	;what one costs that goes under a bridge too low for it, more than all else, and
 	;how much of the bridge's piece is behind it as it is clear of that
 	lane_shut 100.0 bridge_past 0.95
+	;how far under the course's line there is no floor to go on, deeper than a pit is,
+	;and what each such place of a lane costs, more than any mates in the way
+	void_deep 1.2 lane_void 30.0
 	;how far ahead of the middle of a foot, and behind it, the ground is felt for its
 	;slope, how far over it from, how far off straight that may be and be a slope, not
 	;a step, and how steep at most, radians
@@ -186,12 +189,13 @@
 (defun shut-at :bool (:int p plan)
 	(< (elem-get pieces (+ p +tell_head)) (+ (elem-get plans (+ plan +plan_tall)) +head_room)))
 
-;how much up and down there is along a lane, from the floor it is on
+;how much up and down there is along a lane, from the floor it is on, and no floor
+;at all, off the side of a beam, is worse than any of that
 (defun rough-of :float (:float far beside floor_at high :int first many)
 	(defq was floor_at all 0.0)
 	(for (k 0 lane_looks)
 		(defq to (+ far (* lane_step (float (+ k 1)))) at (+ (course-at to) (* beside (course-side to))) now (ground-under (vec3 (:x at) high (:z at)) first many))
-		(setq all (+ all (min lane_drop (abs (- now was)))) was now))
+		(setq all (+ all (min lane_drop (abs (- now was))) (if (< now (- (:y at) void_deep)) lane_void 0.0)) was now))
 	all)
 
 ;a turn as the least it is, up to half round either way
@@ -350,10 +354,14 @@
 		(defq floor_now (- (:y body) (elem-get plans (+ plan +plan_up))) high (+ (:y body) see_over) least 1000.0 on_far (min far (- end (* lane_step (float lane_looks))))
 			;too tall for a bridge here, or on the next piece, it goes over by the outer lanes
 			shut (or (and (< (- far (* (float here) +piece_metres)) (* bridge_past +piece_metres)) (shut-at row plan)) (and (< here course_last) (shut-at (+ row +tell_size) plan)))
+			;and half a square to one and a half ahead, the middle of a square, where a lane
+			;with no floor is left in good time
+			mid_far (* +piece_metres (+ 0.5 (float (least-of course_last (int (floor (+ (/ far +piece_metres) 0.5))))))) mid_at (course-at mid_far) mid_side (course-side mid_far)
 			out (* +lane_apart (float (+ (/ +lanes_many 2) 1))) before (rough-of on_far (- out) floor_now high solid_first solid_many) its (rough-of on_far (- +lane_apart out) floor_now high solid_first solid_many))
 		(for (l 0 +lanes_many)
 			(defq x (* +lane_apart (float (- l (/ +lanes_many 2)))) after (rough-of on_far (+ x +lane_apart) floor_now high solid_first solid_many)
-				cost (+ (* lane_mate (elem-get minds (+ m +keep_taken l))) (* lane_rough (+ its (* 0.5 (max before after)))) (* lane_change (abs (- x lane))) (* lane_out (abs x)) (if (and shut (< (abs x) +lane_over)) lane_shut 0.0)))
+				cost (+ (* lane_mate (elem-get minds (+ m +keep_taken l))) (* lane_rough (+ its (* 0.5 (max before after)))) (* lane_change (abs (- x lane))) (* lane_out (abs x)) (if (and shut (< (abs x) +lane_over)) lane_shut 0.0)
+					(if (< (ground-under (vec3 (+ (:x mid_at) (* x (:x mid_side))) (+ (:y mid_at) see_over) (+ (:z mid_at) (* x (:z mid_side)))) solid_first solid_many) (- (:y mid_at) void_deep)) lane_void 0.0)))
 			(if (< cost least) (setq least cost to_lane x))
 			(setq before its its after)))
 	(setq lane (+ lane (clamp (- to_lane lane) (- (* dt lane_rate)) (* dt lane_rate))))

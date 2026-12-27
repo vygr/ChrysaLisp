@@ -47,7 +47,7 @@
 			(and (<= 0 level (dec +levels)) (<= 0 (+ level rise) (dec +levels)) (= (abs rise) (if (= kind +kind_climb) 1 0)))) plan)) rb_all))
 (assert-list-eq "there are climbs up and climbs down" '(-1 0 1)
 	(unique (sort (map (const last) (apply (const cat) rb_all)) (const -))))
-(assert-eq "every kind there is comes in one of them" +kind_size
+(assert-eq "every kind there is but those of a battle ground comes in one of them" +kind_base
 	(length (unique (sort (map (const first) (apply (const cat) rb_all)) (const -)))))
 
 ;what every piece has to keep to, for any to follow any
@@ -281,6 +281,14 @@
 
 ;a squad: each knows of its mates, and one that comes on another meets it, and
 ;does not go through it
+;halted from a trot, the heaviest, the tallest and the one on two feet
+(assert-list-eq "none falls as it comes to a halt, and it is still soon" '(:nil :nil :nil) (map (lambda (kind)
+	(defq runner (. (. (Runner (map! (# (list +kind_flat 7 +double_0 0 0 0 (!) +way_north 1 0)) '() 0 8) kind) :put +double_2) :tell +told_walk) dt (const (/ +double_1 (n2d 60))) down :nil)
+	(times 210 (. runner :step dt))
+	(. runner :tell +told_stand)
+	(times 150 (. runner :step dt) (if (> (get :down runner) +double_0) (setq down :t)))
+	(or down (> (vec-length (. (get :world runner) :vel 0)) +double_1))) (list +crew_bruiser +crew_stilts +crew_brawler)))
+
 (defq rb_squad (. (Squad (course-plan "elm" 0) (list (list +crew_stilts) (list +crew_bruiser))) :tell +told_stand) rb_near (get :runners rb_squad))
 (each (# (. %0 :put %1) (elem-set (get :mind %0) +mind_net :nil)) rb_near (list +double_1 +double_3))
 (times 90 (. rb_squad :step rb_dt))
@@ -581,13 +589,31 @@
 (assert-true "any squad has no more than there may be" (<= (length +squad_first) +squad_most))
 (assert-true "none has a gun too heavy for it" (every (lambda (fits class) (every (# (<= (elem-get (elem-get +weapons %0) +gun_class) (n2d class))) fits)) +crew_fits +crew_class))
 (assert-error "and can not be given one" (crew-fitted +crew_worker (list +weapon_cannon)) "A gun too heavy")
+;what is seen of each that a gun of its could shoot, none of it in the way of one
+;that lifts as much as its field of fire says, all the way round
+(assert-true "and none shoots through its own beacon, or its head as far to a side as that turns"
+	(every (lambda (kind)
+		(defq meshes (look-meshes kind) look (elem-get +crew_looks kind) rows (# (map (# (slice %0 0 3)) (partition (nums-convert %0 (doubles)) 12)))
+			lamp (doubles-of (elem-get look +look_beacon)) places (map (# (nums-add %0 lamp)) (rows (elem-get meshes +droid_beacon))))
+		(every (lambda (battery)
+			(defq make (elem-get battery +battery_make) axle (nums-add (elem-get battery +battery_at) (doubles +double_0 (elem-get make +make_high) +double_0)))
+			(every (lambda (i)
+				(defq yaw (* (n2d i) +yaw_way) lift (battery-least (elem-get battery +battery_fire) yaw))
+				(elem-set battery +battery_yaw yaw)
+				(elem-set battery +battery_lift lift)
+				(every (lambda ((from way))
+					(every (lambda (place)
+						(defq off (nums-sub place from) along (nums-dot off way))
+						(or (< along +double_0) (> (vec-length (nums-sub off (nums-scale way along))) (elem-get make +make_radius)))) places))
+					(battery-muzzles battery (const (doubles +double_0 +double_0 +double_0)) (quat-unity)))) (map! (# (* 8 (!))) '() 0 (/ +yaw_ways 8))))
+			(crew-batteries kind (crew-fitted kind)))) (map! (const !) '() 0 +crew_size)))
 (assert-list-eq "as many guns as places on each of the crew" (map (const length) +crew_mounts) (map (const length) +crew_fits))
 (times +crew_size
 	(defq kind (!) reached (list))
 	(each (lambda (battery fit)
 			(defq gunner (Gunner battery) shots (Shots) hit :nil at (doubles +double_0 +double_1 +double_0) weapon (get :weapon gunner)
 				;one of two has what is on its own side
-				targets (list (list (doubles (if (< (n2d (first (elem-get fit +fitted_at))) +double_0) +double_-4 +double_4) +double_4 +double_6) (doubles +double_0 +double_0 +double_0) +double_1/3)))
+				targets (list (list (doubles (if (< (n2d (first (elem-get fit +fitted_at))) +double_0) +double_-6 +double_6) +double_4 +double_2) (doubles +double_0 +double_0 +double_0) +double_1/3)))
 			;full, and never more shots at once than its charge has
 			(def (get :charge gunner) :level +double_1)
 			(defq fired 0)
@@ -688,6 +714,43 @@
 	(some (# (= (first %0) +deed_mends)) (. rb_fight :deeds))))
 (assert-true "one that is whole is not mended" (not (. rb_fight :mend 0)))
 (elem-set rb_did +deed_mends 1)
+;where there is room for one at a time the one behind waits, and nowhere else
+(defq rb_waits (lambda (kind)
+	(defq pieces (map! (# (list (if (= (!) 1) kind +kind_flat) (!) +double_0 0 0 0 (!) +way_north 1 0)) '() 0 3)
+		pair (map (# (. (. (Runner pieces +crew_crab) :put %0 +double_0 (list)) :tell +told_walk)) (list (const (n2d 7.5)) (const (n2d 9.2)))))
+	(map (# (if (get :waits (. %0 :wait pair)) 1 0)) pair)))
+(assert-list-eq "the one behind waits at a beam and at a bridge, and not on a flat" '((1 0) (1 0) (0 0)) (map rb_waits (list +kind_beam +kind_tunnel +kind_flat)))
+;one with a mate stood in its way goes round it by another lane, but not where the
+;square ahead has no floor there
+(defq rb_lined (lambda (kind)
+	(defq squad (Squad (map! (# (list (if (= (!) 1) kind +kind_flat) (!) +double_0 0 0 0 (!) +way_north 1 0)) '() 0 3) (list (list +crew_crab) (list +crew_crab))))
+	(bind '(mate runner) (get :runners squad))
+	(. mate :put (const (n2d 6.8)) +double_0 (list))
+	(. (. runner :put (const (n2d 4.3)) +double_0 (list)) :tell +told_walk)
+	(times 20 (. squad :step rb_dt))
+	(abs (n2d (mind-keep (get :mind runner) +keep_lane)))))
+(assert-true "one goes round a mate by another lane on a flat" (> (rb_lined +kind_flat) +double_1/5))
+(assert-true "and keeps to the middle with a beam ahead" (< (rb_lined +kind_beam) +double_1/10))
+;the charge packs: those of a course, and what one does
+(defq rb_packed (course-plan "elm" 0) rb_flats (map! (# (list +kind_flat 7 +double_0 0 (if (= (!) 1) +state_pack +state_none) 0 (!) +way_north 1 0)) '() 0 3)
+	rb_packs (Packs rb_flats) rb_taker (. (Runner rb_flats +crew_crab) :put (const (n2d 12)) +double_0 (list)))
+(assert-list-eq "a course has a pack on every third square of it" (list 3 5 8) (cat (list (length (filter (# (piece-pack %0)) rb_packed))) (slice (filter (# (piece-pack (elem-get rb_packed %0))) (map! (const !) '() 0 (length rb_packed))) 1 3)))
+(assert-true "each on its own square, over its floor" (every (lambda (piece) (defq at (piece-pack piece))
+	(or (not at) (and (< (vec-dist at (piece-middle piece)) +piece_long) (> (second at) (second (piece-middle (elem-set (cat piece) +piece_rise 0))))))) rb_packed))
+(assert-list-eq "one that is whole goes by it" '(0 1) (list (length (. rb_packs :step rb_dt (list rb_taker))) (length (. rb_packs :spots))))
+(def rb_taker :armour +double_1)
+(def rb_fight :packs rb_packs)
+(assert-list-eq "one that is hurt has it" '(1 0) (list (length (. rb_packs :step rb_dt (list rb_taker))) (length (. rb_packs :spots))))
+(assert-true "and is better for it, not whole" (< +double_1/3 (. rb_taker :hurt) +double_1/2))
+(. rb_packs :step (const (n2d 19)) (list rb_taker))
+(assert-eq "it is gone a while" 0 (length (. rb_packs :spots)))
+(. rb_packs :step +double_2 (list))
+(assert-eq "and then there again" 1 (length (. rb_packs :spots)))
+(. rb_hit :put +double_1 +double_0 (list))
+(def rb_hit :armour +double_1)
+(elem-set (first (get :all rb_packs)) +pack_at (. rb_hit :place))
+(. rb_fight :step +double_0 0)
+(if (some (# (= (first %0) +deed_charges)) (. rb_fight :deeds)) (elem-set rb_did +deed_charges 1))
 (assert-true "all there is to a fight comes of it" (every (# (> %0 0)) rb_did))
 
 ;its school, a small one: all of its lessons are met, a turn is learnt from, and

@@ -51,17 +51,21 @@
 	((0.13 0.32 0.17) (0.0 0.155 0.32) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.037) (0.0 0.145 -0.36) (26 0.112 0))
 	((0.72 0.12 0.34) (0.0 0.115 0.2) (0.097 0.03 -0.075) (0.097 0.02 -0.06) (0.044) (0.0 0.135 -0.24) ())
 	((0.58 0.52 0.40) (0.0 0.185 0.31) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.037) (0.0 0.15 -0.42) (18 0.112 1))
-	((0.10 0.62 0.60) (0.0 0.138 0.16) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.044) (0.0 0.092 -0.18) ())
+	((0.10 0.62 0.60) (0.0 0.138 0.255) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.044) (0.0 0.08 -0.25) ())
 	((0.66 0.63 0.56) (0.0 0.0 0.364) (0.0 0.04 -0.133) (0.0 0.08 -0.106) (0.065) (0.0 0.225 -0.08) ()))
 	;how long the barrel of a piston is, and the least of its rod
 	+piston_long (n2d 0.12) +piston_least (n2d 0.0001)
 	;where each fan of a drone is, its eye, and its beacon; how wide its glass is; and its paint, and what is lit in an eye, of the crew's side and of the
 	;other
 	+drone_fans ''((-0.24 0.02 -0.18) (0.24 0.02 -0.18) (-0.24 0.02 0.18) (0.24 0.02 0.18)) +drone_eye_at ''(0.0 -0.012 0.2) +drone_beacon_at ''(0.0 0.075 -0.06)
-	+drone_glass (n2d 0.046) +side_coats ''((0.10 0.30 0.58) (0.42 0.09 0.07)) +side_eyes ''((0.35 1.35 1.60) (2.1 0.22 0.10)))
-;whose a thing is, the crew's or the other's
+	+drone_glass (n2d 0.046) +side_coats ''((0.10 0.30 0.58) (0.42 0.09 0.07) (0.36 0.30 0.08)) +side_eyes ''((0.35 1.35 1.60) (2.1 0.22 0.10) (1.7 1.2 0.15))
+	;what the crew are painted of two sides that fight, and how much of their own is in it
+	+team_coats ''((0.05 0.22 0.78) (0.74 0.07 0.05)) +team_own (n2d 0.16)
+	;how far to a side one of the crew turns its head, radians
+	+look_most (n2d 0.7))
+;whose a thing is, the crew's or the other's, or no side's, that is against both
 (enums +side 0
-	(enum ours theirs))
+	(enum ours theirs wild))
 
 ;what a face is made of, droid_lit.shader's: its paint, its second, bare metal,
 ;rubber, a piston's rod, its eye, hazard stripes, a lamp, stencilled black, and
@@ -512,10 +516,13 @@
 			(drum 2 +hide_lamp (* side 0.055) -0.004 0.29 '(0.0 0.0) '(0.018 0.0) '(0.018 0.03) '(0.0 0.038)))
 		'(1.0 -1.0))
 	(each (lambda (from to) (pipe +hide_steel 0.024 from to)) '((-0.125 -0.015 -0.46) (-0.125 -0.015 0.46)) '((0.125 -0.015 -0.46) (0.125 -0.015 0.46)))
+	;its nose is narrower than they are apart: what they turn on goes through it
+	(pipe +hide_steel 0.026 '(-0.125 -0.015 0.225) '(0.125 -0.015 0.225))
+	(each (# (bearing %0 -0.015 0.225 0.04 0.026)) '(-0.125 0.125))
 	(shaft 0.38 -0.015 0.0 0.045 0.06)
 	(number 1 2 0.133 0.0 0.12 0.7)
 	(block +hide_steel -0.075 0.075 0.076 0.1 -0.13 0.03 0.006)
-	(drum 1 +hide_steel 0 0 0.16 '(0.0 0.06) '(0.05 0.06) '(0.05 0.084) '(0.04 0.092) '(0.0 0.092))
+	(drum 1 +hide_steel 0 0 0.255 '(0.0 0.02) '(0.05 0.02) '(0.05 0.084) '(0.04 0.092) '(0.0 0.092))
 	(pipe +hide_rubber 0.004 '(-0.08 0.07 -0.22) '(-0.11 0.42 -0.3)))
 
 (defun trike-head ()
@@ -866,17 +873,24 @@
 	;of a drone, in the order of +drone
 	(looks-made +drone_makers))
 
-(defun look-vals (kind)
-	; (look-vals kind) -> ((name val) ...)
-	;what droid_lit.shader is told of one of the crew
-	(defq look (elem-get +crew_looks kind))
-	(list (list 'coat_tint (doubles-of (elem-get look +look_coat))) (list 'eye_wide (n2d (first (elem-get look +look_glass)))) (list 'eye_glow (doubles-of (elem-get +side_eyes +side_ours)))))
+(defun look-coat (kind &optional team)
+	; (look-coat kind [team]) -> doubles
+	;the paint of one of the crew, its own, or a side's with a little of its own
+	(defq own (doubles-of (elem-get (elem-get +crew_looks kind) +look_coat)))
+	(if team (vec-lerp (doubles-of (elem-get +team_coats team)) own +team_own) own))
 
-(defun look-argb (kind)
-	; (look-argb kind) -> argb
-	;the paint of one of the crew, a little lighter, for a line of a graph or a
+(defun look-vals (kind &optional team)
+	; (look-vals kind [team]) -> ((name val) ...)
+	;what droid_lit.shader is told of one of the crew, in the paint of a side if one
+	;is given
+	(defq look (elem-get +crew_looks kind))
+	(list (list 'coat_tint (look-coat kind team)) (list 'eye_wide (n2d (first (elem-get look +look_glass)))) (list 'eye_glow (doubles-of (elem-get +side_eyes (ifn team +side_ours))))))
+
+(defun look-argb (kind &optional team)
+	; (look-argb kind [team]) -> argb
+	;the paint of one of the crew, or a side's, (look-coat), a little lighter, for a line of a graph or a
 	;name of a board
-	(reduce (# (+ (* %0 256) (n2i (* (const (n2d 255)) (min +double_1 (+ (* %1 (const (n2d 0.8))) +double_1/5)))))) (doubles-of (elem-get (elem-get +crew_looks kind) +look_coat)) 0xff))
+	(reduce (# (+ (* %0 256) (n2i (* (const (n2d 255)) (min +double_1 (+ (* %1 (const (n2d 0.8))) +double_1/5)))))) (look-coat kind team) 0xff))
 
 (defun drone-vals (side)
 	; (drone-vals side) -> ((name val) ...)
@@ -884,5 +898,5 @@
 	(list (list 'coat_tint (doubles-of (elem-get +side_coats side))) (list 'eye_wide +drone_glass) (list 'eye_glow (doubles-of (elem-get +side_eyes side)))))
 
 ;module
-(export-symbols '(arm-shape arm-meshes arm-about look-meshes look-vals look-argb drone-meshes drone-vals))
+(export-symbols '(arm-shape arm-meshes arm-about look-meshes look-coat look-vals look-argb drone-meshes drone-vals))
 (env-pop)

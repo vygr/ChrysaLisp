@@ -11,7 +11,7 @@
 (defun piece-make (msg)
 	; (piece-make msg) -> str
 	;a piece of a course, its corners as the shaders take them
-	(defq index (getf msg +lay_index) pieces (course-plan (slice msg +lay_name -1) (getf msg +lay_grade)))
+	(defq index (getf msg +lay_index) pieces (ground-plan (getf msg +lay_mode) (slice msg +lay_name -1) (getf msg +lay_grade)))
 	(cat (setf-> (str-alloc +laid_size)
 			(+farm_told_work +work_course)
 			(+job_reply_key (getf msg +job_key))

@@ -5,21 +5,23 @@ bin of parts, that learn to use the bodies they are given, race over courses
 made from a seed, and capture a core in teams:
 [robots_design.md](../ai_digest/robots_design.md). What there is now is its
 framework: the courses, the farm that makes them, and the eye, and a squad of a dozen
-robots of joints and motors, no two of a kind, that go along them together. Half of
-them have had an evening of school, and all are to have a night of it.
+robots of joints and motors, no two of a kind, that go along them together, in a race
+or as two teams on a battle ground. Half of them have had an evening of school, and
+all are to have a night of it.
 
 ## The Window
 
 | | |
 |---|---|
-| the name | a course's seed, any name; the same name is the same course for everybody |
+| the name | a course's seed, or a battle ground's, any name; the same name is the same one for everybody |
 | the number | its grade, 0 to 4, how long and how hard it is |
 | `Esc`, or the first button | hold it, and let it go on |
 | a right click on one of the squad | that one is followed |
 | a left click on one of the squad, or a tap | it is mended, whole again, even as it burns |
 | a left click on a drone, or a tap | it is shot down |
 | `1` to `9` and `0`, or the second button | which of them is followed, or the next |
-| the third button | another race, now |
+| the third button | another race, or another match, now |
+| the two buttons after it | a race, or a battle |
 | a name on the board | that one is followed |
 | the three buttons of the robots | walk, stand, or go limp, their motors let go of |
 | the space bar | shoves the one that is followed, from one side and then the other |
@@ -30,7 +32,7 @@ them have had an evening of school, and all are to have a night of it.
 | the three buttons of the music | your Jukebox favourites, the one before, play and the next |
 | the slider | the time of day, which goes on, and can be dragged |
 
-The name, the grade, how many drones there are, the eye and whom it follows, the size, the music and the time of day are kept
+Race or battle, the name, the grade, how many drones there are, the eye and whom it follows, the size, the music and the time of day are kept
 in `robots.tre` of the user's folder.
 
 ## A Course
@@ -68,6 +70,16 @@ the grades 1 to 4 on, the last a bridge to go under or over. Between them come c
 * A piece is made of boxes, `(piece-boxes piece)`, and nothing else. What is
   drawn is their faces, `(boxes-mesh boxes)`, and what a robot is to stand on
   will be the same boxes, so the two can not disagree.
+
+* Every third square has a charge pack, a green cross that turns, `packs.inc`: one that
+  is hurt and comes to it has half of what it can take back, and the pack is gone for
+  twenty seconds. It is over the middle of a flat, and on any other square to one side
+  where it begins, `(piece-pack piece)`. A battle ground has four, as far from the one
+  base as from the other.
+
+* On a beam and at a bridge there is room for one at a time: one that has a mate just
+  ahead of it, going its way, waits till that is on, `(. runner :wait mates)`. And a
+  lane that has no floor in the square ahead is left before that is come to.
 
 * The light's map is laid on the floor, `(sun-lens-floor)`, so the shade does not
   crawl as the sun goes round, and the light is lifted above the day's own, which
@@ -130,7 +142,8 @@ a network of its own, `docs/ai_digest/robots_design.md`.
 
 `runner.inc` takes it along the course. One that has fallen is put back at the
 start of its square, and one that falls twice there, or gets no further for seven
-seconds, is helped to the next. One that goes over the edge comes down on the
+seconds, is helped to the next. One told to stand is asked to slow and then to hold where it
+is, by its network, that keeps it on its feet. One that goes over the edge comes down on the
 ground, `:aground?`, and that is the end of it, as if it were shot: it crumples,
 burns and blows up. One that blows up, whatever for, begins the course again; one
 mended on the ground before it does is back at its square. The line of status counts
@@ -184,6 +197,54 @@ colours of its paint: its place in the race, `(. race :order)`, how often it has
 round and what the last took, then its time once it is home. The one that is followed is marked, and a name pressed is the one
 followed. The best time of each is the tip of its name.
 
+## The Battle
+
+`arena.inc`, `ways.inc` and `battle.inc`. Two teams of six on a battle ground, each
+with a glowing core on the pad of its base: get theirs, and bring it home.
+
+A ground is made of a name and a grade as a course is, `(arena-plan name grade)`, of the
+same squares, laid as a net and not one after another: three ways wide, a base at each
+end, places to hide behind between the ways, and holes. The way down the middle is the
+shortest and the hardest. Half of it is the other half turned right round, so neither
+side has the better of it.
+
+The blue team is the worker, the stilts, the crab, the half track, the bruiser and the
+tracker; the red the hound, the trike, the roller, the buggy, the launcher and the
+brawler: two light, two medium and two heavy each, `+teams_first`, as heavy and as well
+armoured as each other to a part in ten, with weapons chosen to make them even.
+
+* One that comes to the other team's core picks it up, and it rides over it. Carried over
+  its own start line that is one scored, the core is back on its pad, and who brought it
+  is whole again. Three is the match, and eight seconds later there is another.
+
+* One that is shot down leaves the core where it is, and there it stays. One of its own
+  team can take it on, and the first of the core's own to come to it puts it back. One
+  that goes over the edge with it loses it: the core is back where it began.
+
+* One that is blown up is back after a few seconds at its own place on its team's start
+  line, whole. One that falls gets up where it fell. Each can take several times what
+  it can in a race.
+
+* The quickest two of a team attack, the two that can take the most defend, going round
+  their base and at any of the others that comes near it, and the rest go with those
+  who attack. With their own core gone those who defend go after
+  it, and some of the rest.
+
+* One that is badly hurt goes for the nearest charge pack there is, unless it has a core.
+
+* Each team shoots at the other, and at the drones, which are nobody's, amber, and shoot
+  at both. The hand from above works as it does in a race, for either team: a left click
+  mends a robot, or brings down a drone.
+
+No new brains were needed: a robot is given a course of its own, a list of squares from
+where it is to where it is to go, `(. arena :route)`, each turned the way it goes over it,
+and another whenever where it is to go moves to another square, `(mind-route)`. Each
+likes one lane better than another, by chance, so they spread. What each is to do is a
+rule, `(. battle :orders)`, not learnt.
+
+The board has a row for each team, in its colour, with what each robot is at; the line of
+status the score; and the map both teams, the drones, and the cores, ringed white.
+
 ## The Drones
 
 `drone.inc` is what flies about them, as many as the toolbar's second number says,
@@ -236,7 +297,7 @@ one, near five a pair, between three and four a pod's missile, and between five 
 a big one.
 
 Each is a battery of `lib/rig/battery.inc`, Fleet's, with a field of fire made of
-the meshes of what it is on, so none shoots its own head, or a drone its own fans; and of two guns on one body each
+the meshes of what it is on, so none shoots its own head, whichever way that is turned, or its beacon, or a drone its own fans; and of two guns on one body each
 has a field of its own, that has the other in it whichever way that is turned.
 A `Gunner` has one: it takes the nearest it can turn to and see, leads it by how fast
 it goes, and fires once it is on it. Its charge is

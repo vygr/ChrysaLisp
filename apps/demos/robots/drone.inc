@@ -77,16 +77,17 @@
 	+fly_clear (n2d 1.1) +fly_off (n2d 26) +fly_ahead (n2d 0.45) +fly_wide (n2d 0.5) +fly_tries 5
 	+drone_up (doubles +double_0 +double_1 +double_0) +drone_still (doubles +double_0 +double_0 +double_0) +pull_down (n2d 9.81))
 
-(defun course-posts (pieces)
-	; (course-posts pieces) -> ((at half turn) ...)
-	;the boxes of the lamp posts of a course, each its post and its arm, over it
+(defun lamps-boxes (lamps)
+	; (lamps-boxes ((lamp post) ...)) -> ((at half turn) ...)
+	;the boxes of the posts of some lamps, (course-lamps), each its post and its arm,
+	;over the way
 	(reduce (lambda (out (& post))
 			(when post
 				(bind '(foot high turn) post)
 				(defq turn (quat-axis-angle +drone_up turn))
 				(push out (list (nums-add foot (doubles +double_0 (* high +double_1/2) +double_0)) (doubles +double_1/10 (* high +double_1/2) +double_1/10) turn)
 					(list (nums-add (nums-add foot (doubles +double_0 high +double_0)) (quat-vec3-rot turn +arm_at)) +arm_half turn)))
-			out) (course-lamps pieces) (list)))
+			out) lamps (list)))
 
 (defun course-world (boxes)
 	; (course-world boxes) -> physics
@@ -121,11 +122,12 @@
 	(quat-axes-turn across up (vec-cross-3d across up)))
 ;module
 
-(defclass Drones (course seed &optional side) :nil
-	; (Drones course seed [side]) -> drones
+(defclass Drones (course seed &optional side lamps) :nil
+	; (Drones course seed [side lamps]) -> drones
 	;those over a course, a list of pieces, none till (:many) says, that come in
-	;by the numbers of a seed; a +side's, theirs if not said
-	(defq stands (cat (course-solids course) (course-posts course) (list +ground_box)))
+	;by the numbers of a seed; a +side's, theirs if not said, and lit by its lamps, or
+	;those said
+	(defq stands (cat (course-solids course) (lamps-boxes (ifn lamps (course-lamps course))) (list +ground_box)))
 	(def this :course course :state seed :world (course-world stands) :side (ifn side +side_theirs) :wanted 0 :fates (list) :fliers (list) :clock +double_0
 		;what a fallen one meets
 		:stands stands)

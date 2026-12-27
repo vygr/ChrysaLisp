@@ -61,7 +61,7 @@
 	(defq state (rnd-name-seed (cat name (str level))) pick (lambda () (bind '(r s) (rnd-next state)) (setq state s) r))
 	(map (lambda (piece)
 			(defq piece (cat piece) kind (first piece))
-			(if (>= kind +kind_flat) (elem-set piece +piece_kind (+ +kind_ramp (n2i (* (pick) (const (n2d (- +kind_size +kind_ramp))))))))
+			(if (>= kind +kind_flat) (elem-set piece +piece_kind (+ +kind_ramp (n2i (* (pick) (const (n2d (- +kind_base +kind_ramp))))))))
 			;easier than a course's own easiest, a gap of no width
 			(defq tier (+ (n2d level) (pick)) hard (# (- (* %0 (const (/ +school_hard (n2d +school_tiers)))) +school_easy)))
 			(elem-set piece +piece_hard (if (and (< tier +school_gentle_tiers) (find (first piece) +school_gentle))

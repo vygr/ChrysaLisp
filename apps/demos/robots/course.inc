@@ -29,20 +29,27 @@
 (import "./rows.inc")
 
 ;a piece: what kind it is, what its own numbers are made of, how hard it is,
-;0 to 1, which side holds it, 0 none, what has become of it, 0 as made, its
+;0 to 1, which side holds it, 0 none, what is on it, a +state, its
 ;square, along x and along z, the way it is come onto, a +way, how many
 ;levels up that is, and how many more it is left at, 1, 0 or -1
 (enums +piece 0
 	(enum kind seed hard held state east north way level rise))
+;what is on a piece: nothing, or a charge pack
+(enums +state 0
+	(enum none pack))
 
 ;the ways over the grid, a quarter turn each from z round to x, but back
 (enums +way 0
 	(enum north east back west))
 
 ;the kinds, the gate at each end, a corner and a climb, that come as they
-;may, and then the easiest first, a grade having so many of them
+;may, and then the easiest first, a grade having so many of them; and past those of
+;a course, that a battle ground alone has, ./arena.inc, a base and what is to hide behind
 (enums +kind 0
-	(enum gate corner climb flat ramp hills rubble pit stairs gap hurdles beam tunnel))
+	(enum gate corner climb flat ramp hills rubble pit stairs gap hurdles beam tunnel)
+	(enum base block))
+;a side's place in what holds a piece, +piece_held, 0 none
+(defq +held_from 1)
 
 ;a box: its middle, half its sizes, how far it is turned about x, up along
 ;z for more, and what it is made of
@@ -51,7 +58,9 @@
 
 ;what a box is made of, robot_lit.shader's
 (enums +skin 0
-	(enum deck steel stripe stone ground earth pole glow))
+	(enum deck steel stripe stone ground earth pole glow)
+	;the colours of a side, as the +side goes, and a charge pack's
+	(enum ours theirs charge))
 
 ;how wide a square is and half of that, metres, how thick its deck, how far
 ;under level 0 the ground is, how high a level is and how many there are, and how many grades there are, and pieces between
@@ -76,7 +85,7 @@
 ;a stair has; how many slopes the hills
 ;are made of, and how many hills; how far in the sides of a slope are of
 ;the floor's, so no two faces are in one place
-(defq +kinds_least 6 +corner_odds (n2d 0.35) +climb_odds (n2d 0.35) +climb_steps 8 +hard_grade (n2d 0.75) +rubble_across 9 +rubble_along 9 +rubble_apart (n2d 0.85) +rubble_bend (n2d 1.5) +stairs_many 4
+(defq +kinds_least 6 +blocks_many 3 +corner_odds (n2d 0.35) +climb_odds (n2d 0.35) +climb_steps 8 +hard_grade (n2d 0.75) +rubble_across 9 +rubble_along 9 +rubble_apart (n2d 0.85) +rubble_bend (n2d 1.5) +stairs_many 4
 	+hills_slopes 16 +hills_many +double_2 +inset (n2d 0.02)
 	;the lamps: how far out from the side of a square a post stands, how high
 	;its lamp is over the floor and how far in over it, how far apart they are
@@ -84,6 +93,10 @@
 	;the colours of the two
 	+lamp_out (n2d 0.3) +lamp_high (n2d 4.2) +lamp_arm (n2d 0.95) +lamps_apart 2 +lamp_reach (n2d 13) +lamp_gate (n2d 2.85) +lamp_gate_side (n2d 1.6)
 	+lamp_tone (doubles (n2d 8) (n2d 5.4) (n2d 2.8)) +lamp_gate_tone (doubles (n2d 1.3) (n2d 1.7) (n2d 2.1))
+	;the charge packs: how many squares from one to the next, how high over the
+	;floor one is, and on a square that is not flat all over how far in, where every
+	;square is, and to which side
+	+packs_apart 3 +pack_high +double_1/2 +pack_in (n2d 0.45) +pack_side (n2d 1.6)
 	;how far each way goes along x and z
 	+way_steps ''((0 1) (1 0) (0 -1) (-1 0))
 	;a bridge: half how wide the way under it is, how thick it is, where its ramps
@@ -96,10 +109,11 @@
 	;the pieces of a course in order, a gate first and last, no kind next to
 	;its like, and what comes before the last is no corner
 	(defq state (rnd-name-seed (cat name " " (str grade))) out (list) was +kind_gate way +way_north east 0 north 0 rise 0
-		many (+ +course_least (* grade +course_more)) kinds (min (- +kind_size +kind_flat) (+ +kinds_least grade))
+		many (+ +course_least (* grade +course_more)) kinds (min (- +kind_base +kind_flat) (+ +kinds_least grade))
 		pick (lambda () (bind '(r s) (rnd-next state)) (setq state s) r) level (n2i (* (pick) (const (n2d +levels))))
 		piece (lambda (kind) (list kind (n2i (* (pick) (const (n2d 1000000))))
-			(+ (* +hard_grade (/ (n2d grade) (const (n2d (dec +grades))))) (* (- +double_1 +hard_grade) (pick))) 0 0 east north way level rise))
+			(+ (* +hard_grade (/ (n2d grade) (const (n2d (dec +grades))))) (* (- +double_1 +hard_grade) (pick))) 0
+			(if (and (/= kind +kind_gate) (= (% (length out) +packs_apart) (dec +packs_apart))) +state_pack +state_none) east north way level rise))
 		;on to the next square, the way it is going
 		on (lambda () (bind '(x z) (elem-get +way_steps way)) (setq east (+ east x) north (+ north z))))
 	(push out (piece +kind_gate))
@@ -138,6 +152,16 @@
 	(bind '(x & z) (piece-middle piece))
 	(mat4x4-mul (mat4x4-translate x (* +level_high (n2d (elem-get piece +piece_level))) z) (mat4x4-mul (mat4x4-roty (* (const (/ +double_pi +double_2)) (n2d (elem-get piece +piece_way))))
 		(const (mat4x4-translate +double_0 +double_0 (neg +piece_half))))))
+
+(defun piece-pack (piece)
+	; (piece-pack piece) -> :nil | doubles
+	;where the charge pack of a piece is, if it has one: over the middle of a flat, and
+	;of any other just past where it is come onto, to the one side or the other by its
+	;seed, so it is to be steered for
+	(when (= (elem-get piece +piece_state) +state_pack)
+		(defq flat (or (= (elem-get piece +piece_kind) +kind_flat) (= (elem-get piece +piece_kind) +kind_corner)))
+		(slice (mat4x4-vec4-mul (piece-model piece) (doubles (cond (flat +double_0) ((even? (elem-get piece +piece_seed)) +pack_side) ((neg +pack_side)))
+			+pack_high (if flat +piece_half +pack_in) +double_1)) 0 3)))
 
 (defun hard-of (piece from more)
 	; (hard-of piece from more) -> double
@@ -318,6 +342,25 @@
 							(box-aside (bank out +bridge_foot +double_0 +bridge_top top +skin_steel) x)
 							(box-aside (bank out far_top top (- long +bridge_foot) +double_0 +skin_steel) x)))
 					(list +double_-1 +double_1)))))
+		(+kind_base
+			;a wall behind, a pad in its middle for what it keeps, and the line
+			;its side sets out from, in that side's colour, all let into its floor
+			(defq skin (+ +skin_ours (max 0 (- held +held_from))) pad (const (n2d 0.7)) in (- mid pad) out (+ mid pad) line (const (n2d 6.7)) end (const (n2d 6.95)))
+			(cat (land down +double_0 in) (land down in out +double_0 +skin_deck (neg wide) (neg pad)) (land down in out +double_0 skin (neg pad) pad) (land down in out +double_0 +skin_deck pad wide)
+				(land down out line) (land down line end +double_0 skin) (land down end long)
+				(list (box-between (neg wide) wide +double_0 (const (n2d 0.9)) +double_0 +double_1/5 skin))))
+		(+kind_block
+			;what is to hide behind, by its seed: a hall, two walls side on, or crates,
+			;the harder the higher
+			(defq high (more 1.7 0.9) in (const (n2d 0.7)))
+			(cat floor_all (case (% seed +blocks_many)
+				(0 (list (box-between (- in wide) (- wide in) +double_0 high in (- long in) +skin_stone)
+					(box-between (- +double_1 wide) (- wide +double_1) high (+ high +double_1/4) +double_1 (- long +double_1) +skin_steel)))
+				(1 (cat (map (# (box-between (- %0 +double_1/2) (+ %0 +double_1/2) +double_0 high in (- long in) +skin_steel)) (list (- +double_1 wide) (- wide +double_1)))
+					(list (box-between (neg +double_3) +double_3 +double_0 (* high (const (n2d 0.6))) (- mid +double_1/2) (+ mid +double_1/2) +skin_stripe))))
+				(:t (map (lambda ((x z half tall)) (bind '(x z half) (map (const n2d) (list x z half)))
+						(box-between (- x half) (+ x half) +double_0 (* high (n2d tall)) (- z half) (+ z half) (if (even? (!)) +skin_steel +skin_stripe)))
+					'((-2.0 2.2 1.1 1.0) (1.9 2.6 0.9 0.6) (0.0 4.0 0.8 1.2) (2.0 5.8 1.1 1.0) (-1.9 5.4 0.9 0.6)))))))
 		(:t floor_all)))
 
 (defun course-lamps (pieces)
@@ -349,6 +392,11 @@
 					(setq since 0 side (neg side)))))
 		pieces (cat (rest pieces) (list (last pieces))))
 	out)
+
+(defun pack-boxes ()
+	; (pack-boxes) -> (box ...)
+	;a charge pack, a cross each way about its middle
+	(map! (# (defq half (cat (const (doubles (n2d 0.08) (n2d 0.08) (n2d 0.08))))) (elem-set half (!) (const (n2d 0.24))) (list (const (doubles +double_0 +double_0 +double_0)) half +double_0 +skin_charge)) '() 0 3))
 
 (defun post-boxes ()
 	; (post-boxes) -> ((box ...) (box ...))
@@ -421,5 +469,5 @@
 	(nums-convert (boxes-verts boxes) (floats)))
 
 ;module
-(export-symbols '(course-plan course-long piece-middle piece-model piece-bend piece-head course-at box-between piece-boxes course-lamps post-boxes course-around course-solids boxes-verts boxes-mesh))
+(export-symbols '(course-plan course-long piece-middle piece-model piece-bend piece-head course-at box-between piece-boxes course-lamps piece-pack pack-boxes post-boxes course-around course-solids boxes-verts boxes-mesh))
 (env-pop)

@@ -3,13 +3,13 @@
 ; field of fire of the guns of one of the crew, or of a drone's, asked for by
 ; which it is and what weapons it has, (arms-ways). And a piece of a
 ; course made, asked for by the course's name and grade and which it is of
-; it, as a child plans the course for itself, (course-plan). num is the app's
-; own number for the course, given back, so a piece of one that has been left
+; it, as a child plans the course for itself, or the battle ground, by its +mode,
+; (ground-plan). num is the app's own number for the course, given back, so a piece of one that has been left
 ; is known.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/task/jobs.inc")
-(import "./course.inc")
+(import "./arena.inc")
 
 (enums +work 0
 	(enum course arms))
@@ -19,7 +19,7 @@
 (structure +farm_told +job_reply_size
 	(uint work))
 (structure +lay +farm_ask_size
-	(uint num grade index)
+	(uint num mode grade index)
 	(offset name))
 (structure +laid +farm_told_size
 	(uint num index)
