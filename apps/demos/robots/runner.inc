@@ -15,6 +15,11 @@
 ;what a robot is told to do
 (enums +told 0
 	(enum walk stand limp))
+;what is counted of one in a fight, from the start of a race: the shots it has
+;fired, those that hit a drone, the drones it brought down, the shots that hit it,
+;and how often it was done for
+(enums +tally 0
+	(enum shots landed downs struck wrecks))
 
 ;module
 (env-push)
@@ -47,13 +52,17 @@
 	;often, and how far it hangs; and how fast its beacon goes round
 	+look_most (n2d 0.7) +look_rate (n2d 5) +nod_most (n2d 0.05) +nod_rate (n2d 11.3) +nod_down (n2d 0.55) +beacon_rate (n2d 3.6))
 
+(defun tally-new ()
+	; (tally-new) -> (num ...)
+	(map! (const (lambda () 0)) '() 0 +tally_size))
+
 (defclass Runner (course kind &optional weapons) :nil
 	; (Runner course kind [weapons]) -> runner
 	;one of the crew, a +crew, with a +weapon in each of its places, or its own,
 	;(crew-fitted), for a course, a list of ./course.inc's pieces, to be put on it
 	(defq fitted (crew-fitted kind weapons))
 	(def this :course course :kind kind :rig (droid-rig kind fitted) :gunners (map (const Gunner) (crew-batteries kind fitted)) :armour (elem-get +crew_armour kind) :wreck +double_0 :blown :nil :off :nil :crashed :nil :world (. (Jointed) :solids (cat (course-solids course) (list +ground_box))) :mind (mind-make kind course (robot-net kind)) :robot :nil :told +told_walk
-		:far +double_0 :best +double_0 :clock +double_0 :firm +double_1 :going +double_0 :down +double_0 :stuck +double_0 :falls 0 :tries 0 :helped 0 :look +double_0 :nod +double_0
+		:far +double_0 :best +double_0 :clock +double_0 :firm +double_1 :going +double_0 :down +double_0 :stuck +double_0 :falls 0 :tries 0 :helped 0 :look +double_0 :nod +double_0 :tally (tally-new)
 		;how often it has been round, how long it has been on this one, and what the
 		;last and the best took, seconds, 0 for none yet
 		:laps 0 :lap_time +double_0 :lap_last +double_0 :lap_best +double_0)
@@ -127,6 +136,13 @@
 			(def this :armour (elem-get +crew_armour (get :kind this)) :wreck (if (get :off this) (const (n2d 0.0001)) +double_0))
 			:t))
 
+	(defmethod :count (what)
+		; (. runner :count what) -> runner
+		;one more of a +tally
+		(defq tally (get :tally this))
+		(elem-set tally what (inc (elem-get tally what)))
+		this)
+
 	(defmethod :aground? ()
 		; (. runner :aground?) -> :t | :nil
 		;is it off the course, and down on the ground: any part of it near that, for
@@ -138,7 +154,7 @@
 	(defmethod :fresh ()
 		; (. runner :fresh) -> runner
 		;whole, as for a new race: all it had done forgotten. It is still to be put
-		(def this :armour (elem-get +crew_armour (get :kind this)) :wreck +double_0 :blown :nil :falls 0 :tries 0 :helped 0
+		(def this :armour (elem-get +crew_armour (get :kind this)) :wreck +double_0 :blown :nil :falls 0 :tries 0 :helped 0 :tally (tally-new)
 			:laps 0 :lap_time +double_0 :lap_last +double_0 :lap_best +double_0)
 		this)
 

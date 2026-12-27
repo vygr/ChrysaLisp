@@ -813,6 +813,11 @@
 	;the cars of the race, none if there is none
 	(if race_info (elem-get race_info +race_start_cars) (list)))
 
+(defun frame-others ()
+	; (frame-others) -> ((x z argb) ...)
+	;what else is on the course, drones say
+	(if (> (length race_frame) +race_frame_others) (elem-get race_frame +race_frame_others) (list)))
+
 (defun frame-cars ()
 	; (frame-cars) -> (racer ...)
 	;the cars as the race last said they are, each a +racer
@@ -822,6 +827,12 @@
 	; (racer-first racers) -> :nil | index
 	;which of them leads
 	(some (# (if (= (elem-get %0 +racer_place) 1) (!))) racers))
+
+(defun race-own? ()
+	; (race-own?) -> :nil | (name ...)
+	;what the racers of the race shown have of their own, robots say, shown in the
+	;place of a car's sectors, :own of its terms
+	(if race_info (race-term (race-terms race_info) :own)))
 
 (defun race-status ()
 	;the race of the tab shown, at the window's foot: the leader's lap and
@@ -845,11 +856,12 @@
 			;the bar how far round its lap the car looked at is, else the leader
 			(defq looked (if (< focus (length frames)) (elem-get frames focus) lead))
 			(def (. *progress* :dirty) :maximum 1000 :value (if looked (elem-get looked +racer_part) 0))
+			(defq own (race-own?))
 			(. *pace* :set_text (cat "  "
 				(if lead (cat "lap " (lap-of (elem-get lead +racer_lap) laps) ", "
 					(first (elem-get cars at)) " leads, ") "")
 				(if (> fastest 0) (cat "fastest " (lap-words fastest) " " who ", ") "")
-				(str (length cars)) " cars, " (str hits) " touches")))))
+				(str (length cars)) (if own " racers, " " cars, ") (str hits) (if own " hits" " touches"))))))
 
 (defun pace-show ()
 	;at the window's foot what the tab shown is doing: a race's, (race-status),
@@ -1035,7 +1047,7 @@
 		(race_info
 			(setq race_map (map-make (elem-get race_info +race_start_plan) w h))
 			(map-plan-draw race_map canvas)
-			(if race_frame (map-cars race_map (frame-cars))))
+			(if race_frame (map-cars race_map (frame-cars) (frame-others))))
 		(:t (setq race_map :nil)
 			(each (# (. (pane-canvas %0) :swap +swap_write)) '(:map :dots)))))
 
@@ -1051,7 +1063,7 @@
 (defun traces-build ()
 	;the traces made anew the size of their place
 	(bind '(& w h) (pane :traces))
-	(setq race_traces (traces-make w h))
+	(setq race_traces (traces-make w h (if race_info (race-terms race_info))))
 	(traces-show))
 
 (defun sector-words (ms)
@@ -1114,11 +1126,11 @@
 	(cond
 		(race_info
 			(enum-bind +race_start race_info name laps lap_len)
-			(. *race_head* :set_text (cat " " name "   " (str (/ lap_len 1000)) "." (digits (/ (% lap_len 1000) 10) 2) " km   "
+			(. *race_head* :set_text (cat " " name "   " (long-words lap_len) "   "
 				(if (> laps 0) (cat (str laps) " laps   ") "")
 				(cond
 					(race_result "finished")
-					(race_frame (bind '(& ms racers &optional day) race_frame)
+					(race_frame (bind '(& ms racers &optional day others) race_frame)
 						(defq lead (racer-first racers))
 						(cat (clock-words ms) "   lap " (lap-of (if lead (elem-get (elem-get racers lead) +racer_lap) 1) laps)
 							(if day (cat "   " (day-words day)) "")))
@@ -1212,7 +1224,9 @@
 							(row-set row (map (const (lambda (&ignore) " ")) +tower))))
 					(. row :dirty_all))
 				*tower*))
-		(:t (row-set *tower_heads* (map (const first) +tower))
+		(:t (defq own (race-own?) heads (map (const first) +tower))
+			(if own (setq heads (cat (slice heads 0 +tower_col_s1) (own-words own) (slice heads +tower_col_last -1))))
+			(row-set *tower_heads* heads)
 			(defq fastest (reduce (lambda (most c) (defq best (elem-get c +racer_best)) (if (and (> best 0) (or (= most 0) (< best most))) best most))
 				frame_cars 0))
 			(defq ahead 0)
@@ -1238,10 +1252,10 @@
 										(+row_in))))
 								'(0 1 2))
 							(def (elem-get cells +tower_col_best) :ink (if (and (> best 0) (= best fastest)) +row_fastest +row_in))
-							(row-set row (list place "" name (cond ((> moved 0) (cat "+" (str moved))) ((< moved 0) (str moved)) (""))
-								lap (if (= place 1) "" (gap-words 2 (- gap ahead))) (gap-words place gap)
-								(sector-words (first now)) (sector-words (second now)) (sector-words (third now))
-								(lap-words last) (lap-words best) kmh touches))
+							(row-set row (cat (list place "" name (cond ((> moved 0) (cat "+" (str moved))) ((< moved 0) (str moved)) (""))
+									lap (if (= place 1) "" (gap-words 2 (- gap ahead))) (gap-words place gap))
+								(if own (own-words (elem-get (elem-get frame_cars i) +racer_own)) (map (const sector-words) now))
+								(list (lap-words last) (lap-words best) kmh touches)))
 							(setq ahead gap))
 						((row-paper row +row_paper)
 							(chip-set row :nil)
@@ -1262,9 +1276,12 @@
 				(. *readouts* :children)
 				(list (cat "P" (str place)) (cat "lap " (lap-of lap (elem-get race_info +race_start_laps))) (cat (str kmh) " km/h")
 					(gap-words place gap) (cat "last " (if (> last 0) (lap-words last) "-"))
-					(cat "best " (if (> best 0) (lap-words best) "-")) (cat (str (/ gone 1000)) "." (str (/ (% gone 1000) 100)) " km")
+					(cat "best " (if (> best 0) (lap-words best) "-")) (long-words gone)
 					(cat (str touches) " hits")))
-			(. *laps* :set_text (cat " laps  " (join (map (const lap-words) (elem-get car_laps focus)) "   "))))
+			;what it has of its own, then its laps
+			(. *laps* :set_text (cat (if (defq own (race-own?))
+					(cat " " (join (map (# (cat %0 " " (str %1))) own (elem-get (elem-get (frame-cars) focus) +racer_own)) "   ") "   ") "")
+				" laps  " (join (map (const lap-words) (elem-get car_laps focus)) "   "))))
 		(:t (. *focus_name* :set_text "")
 			(each (# (. %0 :set_text "")) (. *readouts* :children))
 			(. *laps* :set_text "")))
@@ -1347,6 +1364,7 @@
 			(unless race_quiet
 				(cars-shown)
 				(map-build)
+				(traces-build)
 				(race-charts-show)
 				(race-show)))
 		(:race
@@ -1362,7 +1380,7 @@
 						(unless from (elem-set start_places (!) place)))
 					cars car_samples start_places)
 				(unless race_quiet
-					(if race_map (map-cars race_map cars))
+					(if race_map (map-cars race_map cars (frame-others)))
 					(race-show))))
 		;a car's lap and sector, as the race times them
 		(:lap

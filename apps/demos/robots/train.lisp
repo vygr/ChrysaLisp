@@ -136,7 +136,9 @@
 		((not *train_watch*) (train-tell "One is going already !"))
 		((not school) (train-tell "This machine has no GPU that can train them !") (watch-close *train_watch*))
 		(:t
-		(defq to (last (elem-get school +school_levels)) rates (map (const (lambda (&ignore) +train_rate)) crew) sound (school-nets school) model (robot-model)
+		;those that know something begin slowly, their rates to find: what they know
+		;is soon lost by a rate that was right for one that knew nothing
+		(defq to (last (elem-get school +school_levels)) rates (map (# (if %0 +train_rate_least +train_rate)) nets) sound (school-nets school) model (robot-model)
 			description (nn-description model) kind_of (nn-kind model) was (map (const (lambda (&ignore) (list +double_0 +double_0 +double_0 +double_0))) crew)
 			tell-nets (lambda (nets) (watch-say *train_watch* (list :nets (map (# (list (!) description kind_of (first %0))) nets))))
 			;what is told again is not counted twice

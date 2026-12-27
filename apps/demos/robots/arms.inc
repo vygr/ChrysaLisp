@@ -75,7 +75,7 @@
 ;whose, a +side, of which +weapon, what it follows, the number of one of the
 ;other side's, or :nil, and what a missile's trail goes on from, (. trails :lay)
 (enums +shot 0
-	(enum at way far side weapon mark trail))
+	(enum at way far side weapon mark trail by))
 
 ;module
 (env-push)
@@ -289,20 +289,21 @@
 	; (Shots) -> shots
 	(def this :all (list))
 
-	(defmethod :fire (at way side weapon mark)
-		; (. shots :fire at way side weapon mark) -> shots
-		(push (get :all this) (list at way (elem-get (elem-get +weapons weapon) +gun_far) side weapon (if (gun-homes? weapon) mark) :nil))
+	(defmethod :fire (at way side weapon mark &optional by)
+		; (. shots :fire at way side weapon mark [by]) -> shots
+		;by is which of its side fired it, to be told of what it met
+		(push (get :all this) (list at way (elem-get (elem-get +weapons weapon) +gun_far) side weapon (if (gun-homes? weapon) mark) :nil by))
 		this)
 
 	(defmethod :step (dt targets world)
-		; (. shots :step dt targets world) -> ((side weapon at way which) ...)
+		; (. shots :step dt targets world) -> ((side weapon at way which by) ...)
 		;all of them on by dt, and what they met: whose shot, of which weapon, where
-		;and going which way, and which of the targets of that side, :nil the
-		;world's; targets of each +side are what it shoots at, (at vel radius) or
+		;and going which way, which of the targets of that side, :nil the
+		;world's, and who fired it; targets of each +side are what it shoots at, (at vel radius) or
 		;:nil each
 		(defq met (list))
 		(def this :all (filter (lambda (shot)
-				(enum-bind +shot shot at way far side weapon mark)
+				(enum-bind +shot shot at way far side weapon mark by)
 				(defq pace (elem-get (elem-get +weapons weapon) +gun_pace) long (* pace dt) theirs (elem-get targets side) which :nil
 					;a missile turns to what it follows, if that is still there
 					followed (and mark (< mark (length theirs)) (elem-get theirs mark)))
@@ -314,7 +315,7 @@
 							(defq off (nums-sub to at) along (max +double_0 (min long (vec-dot off way))))
 							(and (< (vec-dist off (nums-scale way along)) radius) (or (not stop) (< along stop)) (setq stop along which (!)))))
 					theirs)
-				(if stop (push met (list side weapon (nums-add at (nums-scale way stop)) way which)))
+				(if stop (push met (list side weapon (nums-add at (nums-scale way stop)) way which by)))
 				(elem-set shot +shot_at (nums-add at (nums-scale way long)))
 				(elem-set shot +shot_way way)
 				(elem-set shot +shot_far (- far long))

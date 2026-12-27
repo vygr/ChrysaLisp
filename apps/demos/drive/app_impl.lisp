@@ -20,7 +20,7 @@
 (import "./car.inc")
 (import "lib/files/cache.inc")
 (import "./plan.inc")
-(import "lib/race/plan.inc")
+(import "lib/race/map.inc")
 (import "lib/task/watch.inc")
 (import "lib/streams/lz4.inc")
 (import "./cast.inc")
@@ -271,18 +271,13 @@
 	+cheer_loud (n2d 0.7) +cheer_aside (n2d 14) +cheer_up (n2d 2) +cheer_longest (n2d 80) +cheer_quick (n2d 0.7)
 	;a second, of (pii-time)
 	+second (n2d 1000000) +channel_most (n2d 255)
-	;the map, the circuit's plan, ./plan.inc, drawn by lib/race/plan.inc:
-	;how big, of the picture's height, how far in from the corner, the
-	;margin round the plan, pixels, its back, as many faint layers as it is
-	;feathered over at its edge, the colour of each, and of the eye and the
-	;cone of its look, how long and how wide; how many frames between
-	;redrawing the eye
-	+map_part 3 +map_in 10 +map_margin 10.0 +map_feather 10 +map_back 0x0c000000
+	;the map, the circuit's plan, ./plan.inc, on lib/race/map.inc: the colour of
+	;the eye and of the cone of its look, how long and how wide; how many
+	;frames between redrawing the eye
 	+map_cone 20.0 +map_cone_wide 0.45 +map_eye 0xff101010 +map_look 0x70ffd040
-	+map_eye_rim 0xfff4f4f4 +map_car_rim 0xff202020 +map_every 6
-	;the circuit's plan as it is fitted to the map, (plan-fit), its corner
-	;in the world, and how big the map is
-	map_plan :nil map_fit '(1.0 0.0 0.0) map_lo (list +double_0 +double_0) map_px (/ (second +small) +map_part)
+	+map_every 6
+	;the circuit's plan, the map it is on, and how big that is
+	map_plan :nil minimap (Minimap) map_px (/ (second +small) +map_part)
 	;the circuit, :nil while a child makes it, its seed, and how far round
 	;it the ride is; and where round the first the ride was when the app
 	;closed, and was it held, to be there again as it comes
@@ -399,11 +394,6 @@
 	;the circuit of a drive.tre with none, and of a name of none, a good one
 	+circuit_first "boring")
 
-(defun map-canvas (px)
-	; (map-canvas px) -> canvas
-	;a canvas for the map, px each way, clear, its edges smooth
-	(.-> (Canvas px px) (:fill 0) (:set_canvas_flags +canvas_flag_antialias) (:swap +swap_write)))
-
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Drive" (+sym_close +sym_max +sym_min) +event_close)
 	;the circuit, by its name, any name, the music, and how it goes, the
@@ -425,11 +415,8 @@
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
 		(ui-element *canvas* (make-canvas +small))
-		;the map in the top right over the picture, see through: the plan
-		;of the circuit, and over it where the eye is and the way it looks
-		(ui-element *map* (map-canvas (/ (second +small) +map_part)))
-		(ui-element *marker* (map-canvas (/ (second +small) +map_part)))
-		;the hands in the top left, the wheel and the foot, driven by hand
+		;the map goes in the top right over the picture, (map-place); the
+		;hands in the top left, the wheel and the foot, driven by hand
 		(ui-element *hands* (map-canvas (/ (second +small) +map_part)))))
 
 (ui-tool-tips *mode* '("auto pilot" "manual" "training, live"))
@@ -442,11 +429,6 @@
 ;;;;;;;;;;;;;;;;
 ; the map
 ;;;;;;;;;;;;;;;;
-
-(defun map-point (x z)
-	; (map-point x z) -> (x y)
-	;a place of the world on the map, fixeds
-	(plan-point map_fit (- x (first map_lo)) (- z (second map_lo))))
 
 (defun chunk-unmesh (mid trees)
 	; (chunk-unmesh mid trees)
@@ -548,35 +530,20 @@
 	;where the eye is on the map, a black dot, and the way it looks, a cone,
 	;seen through, and each other car a dot of its paint, each ringed so it
 	;stands out on the road, cleared and drawn again
-	(bind '(x y) (map-point (first me_at) (third me_at)))
-	(bind '(lo_x lo_z) map_lo)
+	(bind '(x y) (. minimap :point (first me_at) (third me_at)))
 	(defq fx (n2q (first forward)) fy (n2q (third forward)) l (sqrt (+ (* fx fx) (* fy fy))))
 	(if (> l 0.0) (setq fx (/ fx l) fy (/ fy l)))
 	(defq tip_x (+ x (* fx +map_cone)) tip_y (+ y (* fy +map_cone))
 		sx (* (neg fy) (* +map_cone +map_cone_wide)) sy (* fx (* +map_cone +map_cone_wide)))
-	(.-> *marker* (:fill 0)
+	(.-> (. minimap :clear)
 		(:set_color +map_look)
 		(:fpoly 0.0 0.0 +winding_none_zero (list (path x y (+ tip_x sx) (+ tip_y sy) (- tip_x sx) (- tip_y sy)))))
 	(when circuit
 		(each (lambda (car)
 				(defq at (road-at (elem-get car +car_s) (elem-get car +car_across)) colours (elem-get car +car_colours))
-				(plan-dot *marker* map_fit (- (first at) lo_x) (- (third at) lo_z)
-					(argb (nums-convert (slice colours 0 3) (doubles))) +map_car_rim))
+				(. minimap :dot (first at) (third at) (argb (nums-convert (slice colours 0 3) (doubles)))))
 			cars))
-	(plan-dot *marker* map_fit (- (first me_at) lo_x) (- (third me_at) lo_z) +map_eye +map_eye_rim)
-	(. *marker* :swap +swap_write))
-
-(defun map-back (canvas size)
-	; (map-back canvas size)
-	;the map's dark back, its edge feathered into the frame behind it, not
-	;cut: +map_feather rounded squares, each a pixel inside the one before,
-	;and as faint, so it darkens from none at its edge to all of it inside
-	;the margin round the plan
-	(. canvas :set_color +map_back)
-	(each! (lambda ()
-			(defq in (n2q (n2d (!))) r (n2q (n2d (- (+ +map_feather 2) (!)))))
-			(. canvas :fpoly 0.0 0.0 +winding_none_zero (list (path-gen-rect in in (- size in) (- size in) r r (path)))))
-		'() 0 +map_feather))
+	(.-> minimap (:dot (first me_at) (third me_at) +map_eye +map_rim_mine) :show))
 
 (defun map-draw ()
 	; (map-draw)
@@ -584,37 +551,27 @@
 	;./plan.inc, drawn the once for a circuit
 	(unless (and map_plan (= (elem-get map_plan +map_plan_seed) seed))
 		(setq map_plan (cat (circuit-plan circuit) (list seed))))
-	(setq map_fit (plan-fit map_plan map_px map_px +map_margin) map_lo (elem-get map_plan +map_plan_lo))
-	(. *map* :fill 0)
-	(map-back *map* (n2q (n2d map_px)))
-	(plan-draw *map* map_plan map_fit)
-	(. *map* :swap +swap_write)
-	(marker-draw))
+	(. minimap :plan map_plan (elem-get map_plan +map_plan_lo))
+	(if (get :over minimap) (marker-draw)))
 
 (defun map-place ()
 	; (map-place)
-	;the map's two canvases in the top right of the picture, in front of
-	;it, (:add_front): a child added is put at the back, behind the rest.
-	;A part of the picture's height: made again of that size when the
-	;picture is another size, and the plan drawn again on it
-	(bind '(w h) size)
-	(defq px (/ h +map_part))
-	(when (/= px map_px)
-		(. *map* :sub) (. *marker* :sub) (. *hands* :sub)
-		(setq *map* (map-canvas px) *marker* (map-canvas px) *hands* (map-canvas px) map_px px)
+	;the map in the top right of the picture and the hands in the top left, in
+	;front of it, (:add_front): a child added is put at the back, behind the
+	;rest. Made again as the picture is another size
+	(when (. minimap :place *backdrop* size)
+		(. *hands* :sub)
+		(setq map_px (get :px minimap) *hands* (map-canvas map_px))
 		(if circuit (map-draw)))
-	(each (lambda (view)
-			(. *backdrop* :add_front view)
-			(. view :change (- w px +map_in) +map_in px px))
-		(list *map* *marker*))
 	(. *backdrop* :add_front *hands*)
-	(. *hands* :change +map_in +map_in px px))
+	(. *hands* :change +map_in +map_in map_px map_px))
 
 (defun map-off ()
 	; (map-off)
 	;the map and the hands off the picture, till (map-place), while the
 	;app's name is up
-	(each (# (. %0 :hide)) (list *map* *marker* *hands*)))
+	(. minimap :hide)
+	(. *hands* :hide))
 
 (defun hands-spoke (cx cy a from to w)
 	; (hands-spoke cx cy a from to w) -> path
@@ -1881,8 +1838,7 @@
 	(bind '(w h) size)
 	(cond
 		((= id (. *canvas* :get_id)))
-		((or (= id (. *marker* :get_id)) (= id (. *map* :get_id)))
-			(setq rx (+ rx (- w map_px +map_in)) ry (+ ry +map_in)))
+		((defq on (. minimap :on_picture id rx ry)) (setq rx (first on) ry (second on)))
 		((= id (. *hands* :get_id))
 			(setq rx (+ rx +map_in) ry (+ ry +map_in)))
 		((setq w :nil)))
@@ -1948,13 +1904,8 @@
 	;where round it the car was, still there as it comes, on its line, and
 	;held still there if it was, to look at again
 	(setq ride_was (ifn (. *config* :find :ride) -1) riding_was (. *config* :find :riding))
-	;what the game shows a run to watch, named by its user, no comma in it,
-	;a service's info its last field; a second of the user's numbered, so
-	;each has a name, and a tab, of its own
-	(defq taken (map (const first) (watch-runs)) run_name (cat "Drive race (" (me-name) ")") n 1)
-	(while (find run_name taken)
-		(setq n (inc n) run_name (cat "Drive race (" (me-name) " " (str n) ")")))
-	(setq my_run (watch-open run_name))
+	;what the game shows a run to watch, named by its user
+	(setq my_run (watch-mine "Drive race"))
 	(circuit-set (. *config* :find :circuit))
 	(setq due (+ (pii-time) +timer_rate))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)

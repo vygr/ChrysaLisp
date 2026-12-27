@@ -46,6 +46,30 @@ it.
 * `(plan-dot canvas fit x y argb rim [size])`: a car, a dot of its colour
   ringed in rim, size times as big.
 
+## A map in a corner
+
+`lib/race/map.inc` has `(Minimap)`, a plan in the top right over a game's picture, a
+third of its height, on a dark back that fades into it, with where all there is of the
+race is drawn over it: Drive's map and Robots'.
+
+* `(. map :plan plan lo)`: the plan it shows, and where in the world its corner is,
+  x and z.
+
+* `(. map :place backdrop size) -> :t | :nil`: on show over a picture of a size, in
+  front of all on its backdrop; again when that is another size. `(. map :hide)`: off
+  it.
+
+* `(. map :clear)`, `(. map :dot x z argb [rim size])`, `(. map :show)`: the dots
+  taken off, one put on at a place of the world, and all of them shown.
+  `(. map :point x z)` is a place on it, for what else is to be drawn on the canvas
+  `:clear` gives.
+
+* `(. map :on_picture id rx ry) -> :nil | (rx ry)`: where on the picture a pointer
+  over the map is.
+
+`(map-canvas px)` and `(map-back canvas size)` are such a canvas and such a back, for
+another thing over the picture.
+
 Drive's circuits are made into plans by `apps/demos/drive/plan.inc`,
 (circuit-plan): the gravel traps, the road with its edge, the bridges
 edged red, the tunnels dim and dashed, the kerbs, the road over at each

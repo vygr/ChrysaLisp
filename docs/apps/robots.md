@@ -165,6 +165,15 @@ eight seconds later there is another, those who came in last at the front. One t
 crosses the line is mended, one that is blown up begins that time round again, and
 one that is helped over it has been round as well. It knows of no view.
 
+The map in the top right of the view, `lib/race/map.inc`, Drive's own, has the
+course from above, a square a piece, its colour what kind of piece it is, the
+lighter the higher; each of the squad on it a dot of its colour, the one you follow
+bigger and ringed white, and the drones small and red.
+
+It is a race the Telemetry app shows as it is run, on a tab of its own, `cast.inc`:
+the order, how whole each is, its falls and the drones it brought down, what it has
+shot, hit and been hit by, the map, and the last minute of the one you look at.
+
 The board over the view has them in order, `(. race :order)`, in the colours of
 their paint: how often each has been round and what the last took, then its time once
 it is home. The one that is followed is marked, and a name pressed is the one
@@ -279,7 +288,7 @@ It earns a metre for a metre, up to a third more with mates near, a treat for ea
 fall. One whose trot is slow earns more a metre, by its own pace, else it would do
 better to stand, and learn to. What it tries is a little off what it thinks best,
 less so for those on two feet, that are soonest down by it. Its courses have every kind of piece in them, in eight levels from next to
-nothing, a gap of no width, to as hard as they come, a gap as wide as a long step,
+nothing, a gap of no width and a stair lower than a walker's step, to as hard as they come, a gap as wide as a long step,
 for none of them can leap, and it starts on any piece of
 them, so none is met less than another, or where one of its
 mates is. Three in ten times it is put down
@@ -301,7 +310,8 @@ lisp -r (import {apps/demos/robots/train.lisp}) (robots-train 28800)
 
 It goes on from where the last left off, kept in `cache/robots/`, the time before
 beside it, or from those of the game if nothing is kept, which then sit the exam
-first, to be bettered. Every few minutes
+first, to be bettered. Those that have learnt something begin at the slowest rate,
+which soon finds its own. Every few minutes
 each kind sits an exam, always on the same pieces, from the middling levels and the
 hardest, and is offered, in `cache/robots/new/`, if it is better than ever before, by
 the pieces it cleared, three parts, and how well it did as it was asked, one. The

@@ -10,9 +10,9 @@
 ;the map of a race, (map-make); the traces of a car, (traces-make); and a
 ;sample of a car, what they are of
 (enums +car_map 0
-	(enum plan fit cars when dirty))
+	(enum plan fit cars when dirty others))
 (enums +car_traces 0
-	(enum stage width height speed brakes lane pace across zeros words dirty))
+	(enum stage width height speed brakes lane pace across zeros words dirty kmh off marks))
 (enums +car_sample 0
 	(enum ms kmh lane pace across braking))
 
@@ -20,7 +20,7 @@
 	;the map's margin; a car's dot's rim, Drive's, and of the one looked
 	;at, how much bigger that is; how long a car takes to move to where it
 	;is said to be, microseconds, a frame's time
-	+map_margin 10.0 +map_car_rim 0xff202020 +map_focus 1.6 +map_ease 250000
+	+map_margin 10.0 +map_car_rim 0xff202020 +map_focus 1.6 +map_other 0.6 +map_ease 250000
 	;the traces: how long back they go, ms, and the least they are as wide
 	;as at a race's start, how many samples a car keeps;
 	;the parts of the picture, speed, asks, across, and their colours
@@ -83,6 +83,27 @@
 	;less than nought when the one placed ahead is timed behind it
 	(if (= place 1) "Leader" (cat (if (< ms 0) "-" "+") (secs-words (abs ms)))))
 
+(defun long-words (metres)
+	; (long-words metres) -> str
+	;how long a way is, in metres till it is a kilometre
+	(if (< metres 1000) (cat (str metres) " m")
+		(cat (str (/ metres 1000)) "." (digits (/ (% metres 1000) 10) 2) " km")))
+
+(defun race-terms (start)
+	; (race-terms start) -> :nil | (key val ...)
+	;what a race calls things, a +race_start of one that is not of cars
+	(if (> (length start) +race_start_terms) (elem-get start +race_start_terms)))
+
+(defun race-term (terms key &optional none)
+	; (race-term terms key [none]) -> val
+	(defq i (if terms (find key terms)))
+	(if i (elem-get terms (inc i)) none))
+
+(defun own-words (own)
+	; (own-words own) -> (word word word)
+	;the first three of what a racer has of its own, in a car's sectors' place
+	(slice (cat own '("" "" "")) 0 3))
+
 ;;;;;;;;;;;;
 ; the map
 ;;;;;;;;;;;;
@@ -90,10 +111,11 @@
 (defun map-make (plan width height)
 	; (map-make plan width height) -> map
 	;the map of a race, Drive's: its plan, lib/race/plan.inc, fitted into
-	;width by height, (plan fit cars when dirty), cars each (x0 y0 x1 y1),
+	;width by height, (plan fit cars when dirty others), cars each (x0 y0 x1 y1),
 	;metres on the plan, from where it was to where it was last said to
-	;be, when the last was said
-	(list plan (plan-fit plan width height +map_margin) (list) 0 :t))
+	;be, when the last was said, and the colours of the last of them, that
+	;are not of the race
+	(list plan (plan-fit plan width height +map_margin) (list) 0 :t (list)))
 
 (defun map-plan-draw (race_map canvas)
 	; (map-plan-draw race_map canvas)
@@ -109,20 +131,20 @@
 	(defq dt (- now (elem-get race_map +car_map_when)))
 	(if (>= dt +map_ease) 1.0 (/ (n2q (/ (* dt 1000) +map_ease)) 1000.0)))
 
-(defun map-cars (race_map cars)
-	; (map-cars race_map cars)
-	;each car to go to where a frame says it is, a +racer, decimetres on
+(defun map-cars (race_map cars others)
+	; (map-cars race_map cars others)
+	;each car, and each of the others there are, (x z argb), to go to where a frame says it is, a +racer, decimetres on
 	;the plan, from where it is now
 	(defq now (pii-time) u (map-u race_map now) olds (elem-get race_map +car_map_cars))
-	(elem-set race_map +car_map_cars (map (lambda (car)
-			(enum-bind +racer car x z)
+	(elem-set race_map +car_map_others (map (const last) others))
+	(elem-set race_map +car_map_cars (map (lambda ((x z &ignore))
 			(defq tx (/ (n2q x) 10.0) ty (/ (n2q z) 10.0))
 			(cond
 				((< (!) (length olds))
 					(bind '(x0 y0 x1 y1) (elem-get olds (!)))
 					(list (+ x0 (* (- x1 x0) u)) (+ y0 (* (- y1 y0) u)) tx ty))
 				((list tx ty tx ty))))
-		cars))
+		(cat (map (# (slice %0 +racer_x (inc +racer_angle))) cars) others)))
 	(elem-set race_map +car_map_when now)
 	(elem-set race_map +car_map_dirty :t))
 
@@ -135,15 +157,20 @@
 	(defq u (map-u race_map (pii-time)))
 	(when (or (elem-get race_map +car_map_dirty) (< u 1.0))
 		(elem-set race_map +car_map_dirty :nil)
-		(enum-bind +car_map race_map fit cars)
+		(enum-bind +car_map race_map fit cars others)
+		(defq racers (- (length cars) (length others)))
 		(. canvas :fill 0)
 		(defq dot (lambda (i)
 			(bind '(x0 y0 x1 y1) (elem-get cars i))
 			(defq mine (= i focus) colour (if (< i (length colours)) (elem-get colours i) +map_car_rim))
 			(plan-dot canvas fit (+ x0 (* (- x1 x0) u)) (+ y0 (* (- y1 y0) u)) colour
 				(if (or mine (colour-black? colour)) +colour_rim +map_car_rim) (if mine +map_focus 1.0))))
-		(each (lambda (&ignore) (unless (= (!) focus) (dot (!)))) cars)
-		(if (< focus (length cars)) (dot focus))
+		(each (lambda ((x0 y0 x1 y1))
+				(defq i (!))
+				(cond
+					((>= i racers) (plan-dot canvas fit (+ x0 (* (- x1 x0) u)) (+ y0 (* (- y1 y0) u)) (elem-get others (- i racers)) +map_car_rim +map_other))
+					((/= i focus) (dot i)))) cars)
+		(if (< focus racers) (dot focus))
 		:t))
 
 ;;;;;;;;;;;;
@@ -158,12 +185,14 @@
 	(. stage :add_node fig)
 	fig)
 
-(defun traces-make (width height)
-	; (traces-make width height) -> traces
+(defun traces-make (width height &optional terms)
+	; (traces-make width height [terms]) -> traces
 	;the traces of a car, (stage width height speed brakes lane pace across
-	;zeros words dirty): its speed, the braking marked under it, what its
+	;zeros words dirty kmh off marks): its speed, the braking marked under it, what its
 	;driver asks of its lane and its pedals, -1 to 1, and how far across the
-	;road it is, plus to the left, each a strip of the picture
+	;road it is, plus to the left, each a strip of the picture; what these are
+	;called and the least they are drawn to by the race's terms, a car's if none
+	(bind '(steer_name pace_name across_name) (race-term terms :traces '("lane x" "pedals y" "across")))
 	(defq stage (Rostrum width height))
 	(nn-view-figure stage (nn-view-rect width height) +chart_back 0 0)
 	(defq brakes (Figure))
@@ -174,21 +203,22 @@
 		pace (trace-figure stage +trace_pace 1.5) across (trace-figure stage +trace_across 1.5)
 		h (n2q height) words (list
 			(nn-view-words stage "" 4 14 6 +chart_text)
-			(nn-view-words stage "lane x" 4 (n2i (* h 0.55)) 6 +trace_lane)
-			(nn-view-words stage "pedals y" 4 (n2i (* h 0.62)) 6 +trace_pace)
-			(nn-view-words stage "across" 4 (n2i (* h 0.84)) 6 +trace_across)))
-	(list stage width height speed brakes lane pace across zeros words :t))
+			(nn-view-words stage steer_name 4 (n2i (* h 0.55)) 6 +trace_lane)
+			(nn-view-words stage pace_name 4 (n2i (* h 0.62)) 6 +trace_pace)
+			(nn-view-words stage across_name 4 (n2i (* h 0.84)) 6 +trace_across)))
+	(list stage width height speed brakes lane pace across zeros words :t
+		(race-term terms :kmh +trace_least_kmh) (race-term terms :off +trace_least_across) (race-term terms :marks "braking")))
 
 (defun traces-set (traces samples)
 	; (traces-set traces samples)
 	;the traces of the last minute of samples, each a +car_sample, the newest at the right
-	(bind '(stage width height speed brakes lane pace across zeros words &ignore) traces)
+	(bind '(stage width height speed brakes lane pace across zeros words & least_kmh least_off marks) traces)
 	(elem-set traces +car_traces_dirty :t)
 	(defq w (n2q width) h (n2q height) x0 +trace_left x1 (- w +trace_right)
 		;the strips, top and bottom of each
 		s0 +trace_top s1 (* h 0.45) a0 (+ s1 +trace_gap) a1 (* h 0.72) c0 (+ a1 +trace_gap) c1 (- h +trace_gap)
 		t_last (if (nempty? samples) (elem-get (last samples) +car_sample_ms) 0)
-		most_kmh +trace_least_kmh most_across +trace_least_across
+		most_kmh least_kmh most_across least_off
 		ps (path) pl (path) pp (path) pa (path) bs (list))
 	(each (lambda (sample)
 			(enum-bind +car_sample sample kmh across)
@@ -213,7 +243,7 @@
 	(defq am (/ (+ a0 a1) 2.0) cm (/ (+ c0 c1) 2.0))
 	(. zeros :set_outline (list (list :nil (path x0 am x1 am)) (list :nil (path x0 cm x1 cm))
 		(list :nil (path x0 s1 x1 s1))))
-	(chart-words (first words) (cat "speed, most " (str most_kmh) " km/h, braking red")))
+	(chart-words (first words) (cat "speed, most " (str most_kmh) " km/h, " marks " red")))
 
 (defun traces-draw (traces canvas dt)
 	; (traces-draw traces canvas dt) -> :t | :nil

@@ -214,6 +214,11 @@
 		;as what shoots at them has them, those that fly
 		(map (# (if (/= (elem-get %0 +flier_flight) +flight_fall) (list (first %0) (second %0) +drone_big))) (get :fliers this)))
 
+	(defmethod :spots ()
+		; (. drones :spots) -> (at ...)
+		;where those that fly are
+		(map (const first) (filter (const identity) (. this :targets))))
+
 	(defmethod :shoot (dt targets &optional favoured)
 		; (. drones :shoot dt targets [favoured]) -> ((at way mark) ...)
 		;the guns of those that are about the squad on by dt, and the shots they

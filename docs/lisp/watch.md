@@ -84,6 +84,9 @@ measures; each Drive says what its game shows, its race, by
   measures, tests and publishings as many, and its last joins and drops. A training
   keeps its own by it, and one that watches the record it keeps.
 
+* `(watch-mine what) -> watch`: a run of the user's declared, named by what it is and
+  who they are, "Drive race (Guest)", a second of theirs numbered.
+
 * `(watch-alone name) -> :nil | watch`: a run of which there is one at a
   time declared, unless one of its name is going; of two started at once
   the one whose mailbox comes first goes on. Drive's training is so,
@@ -104,6 +107,13 @@ reads less.
 circuit's plan and the car to look at first, a frame of every car a quarter
 second apart, and its finish, a race of no laps going on with none. Drive's
 drivers trained say theirs by it, and Drive its own.
+
+`apps/demos/robots/cast.inc` says Robots' races so. A race that is not of cars has
+its terms at the end of its start, `lib/race/records.inc`: what its racers have of
+their own, `:own`, shown in the place of a car's sectors, each racer's a list at the
+end of it; what their traces are called, `:traces` and `:marks`; and the least these
+are drawn to, `:kmh` and `:off`. A frame may end with what is on the course and not
+in the race, drones say, each `(x z argb)`.
 
 ## What is said
 

@@ -47,7 +47,11 @@
 ;the log of how far off its likeliest a new network's acts are, and one's on two
 ;feet, that is down in two seconds by as much as the others are
 (defq +school_halves 2 +school_half (/ +robot_dt (n2d +school_halves)) +school_steps 16
-	+school_tiers 8 +school_hard +double_1 +school_easy +double_1/4 +school_timid (n2f 0.02)
+	+school_tiers 8 +school_hard +double_1 +school_easy +double_1/4
+	;those whose first size is more than a walker's own step, that begin at next to
+	;nothing, and how many of the levels it takes them to be as hard as the rest
+	+school_gentle `',(list +kind_stairs +kind_gap +kind_hurdles +kind_tunnel) +school_gentlest (n2d -0.85) +school_gentle_tiers +double_3
+	+school_timid (n2f 0.02)
 	+school_batches 6 +school_passes 4 +school_gamma (n2d 0.985) +school_entropy (n2d 0.002) +school_spread (n2d -1.7) +school_spread_two (n2d -3.2))
 
 (defun school-plan (name level)
@@ -59,7 +63,9 @@
 			(defq piece (cat piece) kind (first piece))
 			(if (>= kind +kind_flat) (elem-set piece +piece_kind (+ +kind_ramp (n2i (* (pick) (const (n2d (- +kind_size +kind_ramp))))))))
 			;easier than a course's own easiest, a gap of no width
-			(elem-set piece +piece_hard (- (* (+ (n2d level) (pick)) (const (/ +school_hard (n2d +school_tiers)))) +school_easy))
+			(defq tier (+ (n2d level) (pick)) hard (# (- (* %0 (const (/ +school_hard (n2d +school_tiers)))) +school_easy)))
+			(elem-set piece +piece_hard (if (and (< tier +school_gentle_tiers) (find (first piece) +school_gentle))
+				(+ +school_gentlest (* (/ tier +school_gentle_tiers) (- (hard +school_gentle_tiers) +school_gentlest))) (hard tier)))
 			piece) (course-plan name 1)))
 
 (defun floats-put (vals)

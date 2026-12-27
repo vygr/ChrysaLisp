@@ -2259,7 +2259,8 @@ Detail: `docs/ai_digest/motion.md`.
 
 `lib/race/plan.inc`: a circuit seen from above as data, `(:plan width height
 layers)`, each layer `(:fill argb path)` or `(:stroke argb metres pixels least
-join cap path)`, drawn at any size, with its cars as dots.
+join cap path)`, drawn at any size, with its cars as dots. `lib/race/map.inc`:
+`(Minimap)`, one in the corner of a game's picture. Detail: `docs/lisp/plan.md`.
 
 `lib/race/records.inc`: the records of a race that more than one app reads,
 each an `(enums)`: `+race_start`, a race begun, `+racer`, a car of a frame,

@@ -124,6 +124,10 @@ A race said as it is run is shown as a timing screen:
   third of a lap, and keeps them till its next race, so a Telemetry opened
   in the middle of a race has every lap and sector so far.
 
+* A race of Robots has how whole each is, its falls and the drones it brought down
+  in the place of the sectors, all that is counted of the one looked at beside its
+  laps, and the drones on the map, small and red.
+
 * Two charts under the map, a line each car, the car looked at bright,
   the rest faint: its gap to the leader as it crossed the line, and its lap
   times, the last 16 laps, the lower the better, at the top.

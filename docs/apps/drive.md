@@ -388,7 +388,7 @@ view wants to the picture on the screen.
   the gravel, the road, its bridges edged red, its tunnels dim and
   dashed, the kerbs and the start in red; the user's car as a black dot
   with the way it looks, and each other car as a dot of its paint; it is a
-  third of the picture's height. The plan is data drawn by
+  third of the picture's height, `lib/race/map.inc`. The plan is data drawn by
   `lib/race/plan.inc`, and the Telemetry app draws the same plan of a race
   it watches.
 

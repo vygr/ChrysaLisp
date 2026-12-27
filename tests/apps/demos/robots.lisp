@@ -593,7 +593,7 @@
 			(defq fired 0)
 			(times 240
 				(each (lambda ((from way mark)) (++ fired) (. shots :fire from way +side_ours weapon mark)) (. gunner :step rb_dt at (quat-unity) targets rb_open_sky))
-				(each (lambda ((side of place way which)) (if (eql which 0) (setq hit :t))) (. shots :step rb_dt (list targets (list)) rb_open_sky)))
+				(each (lambda ((side of place way which &ignore)) (if (eql which 0) (setq hit :t))) (. shots :step rb_dt (list targets (list)) rb_open_sky)))
 			(push reached (and hit (> fired 0) (< (get :level (get :charge gunner)) +double_1))))
 		(crew-batteries kind (crew-fitted kind)) (crew-fitted kind))
 	(assert-true (cat "each gun of the " (first (elem-get +crew_frames kind)) " hits what flies by it, and spends its charge") (every (# %0) reached)))

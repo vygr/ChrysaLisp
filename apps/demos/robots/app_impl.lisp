@@ -20,7 +20,9 @@
 (import "lib/consts/scodes.inc")
 (import "./jobs.inc")
 (import "./fight.inc")
-(import "./race.inc")
+(import "./cast.inc")
+(import "lib/race/map.inc")
+(import "lib/crypto/random.inc")
 
 ;Robots, a demo that is begun: a squad of robots that are to learn to use their
 ;bodies, docs/ai_digest/robots_design.md. What there is of it is
@@ -177,6 +179,11 @@
 	squad :nil who +crew_worker shove_way +double_1
 	;their race, when its board was last looked at, and who is at each place of it
 	race :nil board_at 0 board_order (list)
+	;what is said of it to any that watch, the Telemetry app say
+	watched :nil cast :nil
+	;the map in the corner, how many frames till it is drawn again, how small a
+	;drone is on it, and the size of the picture it is over
+	minimap (Minimap) +map_every 6 map_due 0 +map_drone 0.6 map_size :nil
 	;the drones about them, and how many there are to be
 	drones :nil drones_many 4
 	;their fight, what is blown up in it, and its noises
@@ -324,7 +331,26 @@
 		(. trails :clear)
 		(each (# (. render :mesh (+ course_mesh (!)) %0 (first +box_files))) coming_verts)
 		(course-light)
+		(bind '(plan &rest corner) (course-map course))
+		(. minimap :plan plan corner)
 		(setq coming (list) coming_verts (list))))
+
+(defun map-show ()
+	; (map-show)
+	;the map on the picture, if it is not yet on one of that size, and each now
+	;and then where the squad and the drones are, the one looked at ringed
+	(unless (or shown (eql map_size size))
+		(. minimap :place *backdrop* (setq map_size size))
+		(setq map_due 0))
+	(when (and map_size (< (setq map_due (dec map_due)) 0))
+		(setq map_due +map_every)
+		(. minimap :clear)
+		(each (lambda (at) (. minimap :dot (first at) (third at) +drone_argb +map_rim +map_drone)) (. drones :spots))
+		(each (lambda (runner)
+				(defq at (. runner :place) mine (= (!) who))
+				(. minimap :dot (first at) (third at) (look-argb (get :kind runner)) (if mine +map_rim_mine +map_rim) (if mine +map_mine 1.0)))
+			(get :runners squad))
+		(. minimap :show)))
 
 (defun course-set (to_name to_grade)
 	; (course-set to_name to_grade)
@@ -592,13 +618,17 @@
 				(if (. race :step dt) (race-tell))
 				(. drones :step dt (get :far (followed)) (map (# (. %0 :place)) (get :runners squad)))
 				(. fight :step dt who)
-				(fight-show dt))
+				(fight-show dt)
+				(. cast :step dt name course race who (day-clock (. day :at)) (. drones :spots)))
+			;asked by one that joins, going or not
+			(watch-poll watched)
 			(eye-move dt)
 			(and running drones (drones-buzz))
 			(when (and race (> (- start board_at) +board_rate))
 				(setq board_at start)
 				(board-show))
-			(draw-frame))
+			(draw-frame)
+			(if squad (map-show)))
 		(setq frame_last start given start frame_took (- (pii-time) start))))
 
 (defun detail-set ()
@@ -656,6 +686,7 @@
 		eye_off (/ (n2d (. *config* :find :off)) +double_10)
 		who (. *config* :find :who) drones_many (. *config* :find :drones)
 		music (Music select +select_music) music_on (. *config* :find :music))
+	(setq watched (watch-mine "Robots race") cast (Cast watched (hex-encode (random-bytes 4))))
 	(detail-set)
 	(eye-set (. *config* :find :eye))
 	(. *told* :set_selected +told_walk)
@@ -683,7 +714,11 @@
 			((= idx +select_main)
 				;a finger's as the mouse's, two of them the zoom
 				(setq msg (touch-event msg (const eye-zoom)))
-				(defq on_view (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) type (getf msg +ev_msg_type))
+				(defq type (getf msg +ev_msg_type) over (getf msg +ev_msg_target_id) on_view (= over (. *canvas* :get_id)))
+				;on the map it is on the picture under that
+				(when (and (= type +ev_type_mouse) (defq at (. minimap :on_picture over (getf msg +ev_msg_mouse_rx) (getf msg +ev_msg_mouse_ry))))
+					(setq on_view :t)
+					(setf-> msg (+ev_msg_mouse_rx (first at)) (+ev_msg_mouse_ry (second at))))
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close)
 						(setq id :nil))
@@ -742,6 +777,7 @@
 	(each (const sfx-stop) buzz_voices)
 	(sfx-free buzz_sound)
 	(each (const sfx-free) noises)
+	(watch-close watched)
 	(. jobs :close)
 	(. render :close)
 	(setq service :nil)
