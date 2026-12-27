@@ -8,6 +8,7 @@ deps/
 /usr/*/chat_*
 /usr/*/theme
 /usr/*/voice_notes/
+/usr/*/robots_brains/
 /usr/*/whiteboard_kept.*
 /lib/files/*.tre
 /lib/crypto/x509_checked

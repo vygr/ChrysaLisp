@@ -107,13 +107,9 @@
 	;drops, (train-log), told again to one that watches as a run starts;
 	;and the state last kept, (train-keep), kept again as it is cleared
 	*train_history* (list) *train_state* :nil *train_cleared* :nil
-	+train_logged ''(:step :measure :join :drop :bench :published)
 	;the drivers last published, each as drivers.tre has it, and the seed
 	;of the first circuit they are tested on, named by it
 	*train_published* (list) +train_bench_seed 700001 *train_keeps* 0
-	;how many steps of history are kept, and how many of the drivers'
-	;joins and drops, which have no step
-	+train_history_steps 16 +train_history_moves 64
 	;milliseconds in a second
 	+train_milli (n2d 1000)
 	;the ids of the drivers whose races are out, by their place, and the step
@@ -210,40 +206,18 @@
 					;its steps and rounds counted from 0 again, (train-main)
 					(:clear
 						(setq *train_history* (list) *train_cleared* :t)
-						(watch-forget *train_watch* +train_logged)
+						(watch-forget *train_watch* +watch_history)
 						(if *train_state* (apply (const train-keep) *train_state*))
 						(watch-say *train_watch* '(:cleared)))))
 			(watch-asked *train_watch*))))
 
-(defun history-step (thing)
-	; (history-step thing) -> :nil | step
-	;the step a thing of the history is of, if it is of one
-	(case (first thing)
-		(:step (elem-get thing +said_step_step))
-		((:measure :bench :published) (elem-get thing +said_round_step))))
-
-(defun history-trim (history steps moves)
-	; (history-trim history steps moves) -> history
-	;of a history only its last steps, its last moves joins and drops, and
-	;its last steps rounds' tests and publishings, a round being so many
-	;steps, a chart of them as long as one of the steps
-	(defq newest (reduce (lambda (m h) (if (defq s (history-step h)) (max m s) m)) history -1)
-		kept_moves 0 kept_benches 0 kept_published 0)
-	(reverse (rfilter (lambda (h)
-			(case (first h)
-				(:bench (<= (setq kept_benches (inc kept_benches)) steps))
-				(:published (<= (setq kept_published (inc kept_published)) steps))
-				((:join :drop) (<= (setq kept_moves (inc kept_moves)) moves))
-				(:t (if (defq s (history-step h)) (> s (- newest steps)) :t))))
-		history)))
-
 (defun train-log (thing)
 	; (train-log thing)
 	;a thing of the drivers' history said and kept, (train-keep), only the
-	;last +train_history_steps of it
+	;last of it, (watch-trim)
 	(watch-say *train_watch* thing)
 	(push *train_history* thing)
-	(setq *train_history* (history-trim *train_history* +train_history_steps +train_history_moves)))
+	(setq *train_history* (watch-trim *train_history*)))
 
 (defun train-answer (msg herd)
 	; (train-answer msg herd) -> :nil | num
@@ -493,7 +467,7 @@
 							(and (> (length entry) +entry_more) (doubles? (defq logs (elem-get entry +entry_more))) logs)))
 					drivers)
 				;of the things logged, older kinds of history passed over
-				(filter (lambda (thing) (and (list? thing) (find (first thing) +train_logged))) history)))
+				(filter (lambda (thing) (and (list? thing) (find (first thing) +watch_history))) history)))
 		(:t (list 0 0 (length *train_candidates*)
 				(map (lambda (hp) (driver-make hp :nil (!) 0 0 (train-argb (!)))) *train_candidates*)
 				(list)))))

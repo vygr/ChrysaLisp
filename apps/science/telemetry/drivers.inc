@@ -221,7 +221,7 @@
 	; (peer-answer msg)
 	;another's asking answered: what this system offers, its roster and its
 	;training's latest, each a list, or a driver of either whole, by which
-	(when (and (list? (defq asked (catch (watch-heard msg) :nil))) (nempty? asked))
+	(when (and (list? (defq asked (catch (watch-heard msg) (list)))) (nempty? asked))
 		(defq reply (if (str? (second asked)) (hex-decode (second asked))))
 		(when reply
 			(case (first asked)
@@ -258,7 +258,7 @@
 	;another's roster come, in place of what it said before, with its
 	;mailbox, that a driver of it is asked for by; or the driver asked
 	;for, added
-	(and (list? (defq said (catch (watch-heard msg) :nil))) (nempty? said)
+	(and (list? (defq said (catch (watch-heard msg) (list)))) (nempty? said)
 		(case (first said)
 			(:roster
 				(bind '(& who mbox drivers trained) said)

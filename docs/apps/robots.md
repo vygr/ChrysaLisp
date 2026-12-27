@@ -291,17 +291,22 @@ seconds. `(school-exam)`
 has them each try one piece alone, no chance in it, and says of each kind how many
 cleared it, fell or were stuck.
 
-`train.lisp` runs it, by hand, on a machine with a GPU, for so many seconds:
+`train.lisp` runs it, on a machine with a GPU. The Telemetry app starts it,
+`train_task.lisp`, shows it as it goes, and stops it: its Robots training
+tab, and the record button. Or by hand, for so many seconds:
 
 ```vdu
 lisp -r (import {apps/demos/robots/train.lisp}) (robots-train 28800)
 ```
 
 It goes on from where the last left off, kept in `cache/robots/`, the time before
-beside it, or from the best there are if nothing is kept. Every few minutes
+beside it, or from those of the game if nothing is kept, which then sit the exam
+first, to be bettered. Every few minutes
 each kind sits an exam, always on the same pieces, from the middling levels and the
-hardest, and is kept in `apps/demos/robots/nets/` if it is better than ever before, by the
-pieces it cleared, three parts, and how well it did as it was asked, one. The Telemetry app shows it as it goes, and may stop it.
+hardest, and is offered, in `cache/robots/new/`, if it is better than ever before, by
+the pieces it cleared, three parts, and how well it did as it was asked, one. The
+training only offers: those of the game, `apps/demos/robots/nets/`, are the user's to
+change, in the Robots tab of the Telemetry app, `brains.inc`.
 
 `rows.inc` has the names that the shaders and the Lisp share: where each thing it
 senses, does and keeps is in its row. No number of a row is written in either.

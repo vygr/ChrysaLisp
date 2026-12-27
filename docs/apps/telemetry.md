@@ -1,8 +1,8 @@
 # Telemetry
 
 The `Telemetry` application watches a run going on somewhere on the mesh,
-as a pit's monitor: a training, of Drive's drivers or of the bot of Worlds,
-or a Drive, what its
+as a pit's monitor: a training, of Drive's drivers, of the crew of Robots or of
+the bot of Worlds, or a Drive, what its
 game shows. It is in the Science category of the Launcher.
 
 A run declares itself as `*Telemetry` and says each thing that happens,
@@ -11,15 +11,19 @@ machine, one at a time, which Telemetry starts and stops, whoever
 started it; and each Drive, "Drive race (user)", its user's name,
 a second of the same user's "Drive race (user 2)", its race against
 the best drivers, or in its live mode the training's race it plays.
-Telemetry looks for the runs every three seconds. Its first tab is the
-training's, heard as long as one is going, and shown as it opens if one
+Telemetry looks for the runs every three seconds. All it shows is in one row of
+tabs, each demo with its own and each session with its own: Drive training and
+Drivers, Robots training and Robots, Worlds training, always there, and then
+a tab for each game that runs, anywhere. The
+start, stop and clear buttons are of the demo whose tab is shown. As it opens it
+shows the training that is going, if one
 is, else the first race's; then a tab each Drive that
-runs, up to eight, named as it says, made as it comes, a Stack's
+runs, named as it says, made as it comes, a Stack's
 `:add_tab`. Every Drive is heard at once, each tab's race its own, only
 the one shown drawn. Each race has a code, its game's session, random
 bytes of `lib/crypto/random.inc`, and its number in it. A Drive that
 goes leaves its tab, "ended", its race all as it was heard, its traces
-too, for as long as this Telemetry is open: no race is kept in
+too, till it is let go of or this Telemetry is closed: no race is kept in
 `telemetry.tre`, so a Telemetry opened again has no ended tabs. A game
 seen again, its race's code a tab's that ended, takes that tab's place,
 the game telling all it said again. On an ended tab the third button lets
@@ -28,17 +32,18 @@ the tab shown, and that Drive heard. One that joins late is told all that
 was said before, then the rest as it comes, so the panel is the same
 whenever it is opened, and as many panels as like may watch one run.
 
-* The record button starts the training, if none is going, on a node of
-  the mesh that shows no desktop, and watches it as it comes; the square
+* The record button starts the training of the tab's demo, if it is not going, on a node of
+  this machine that shows no desktop, and watches it as it comes; the square
   asks the training to stop, whoever started it, which it does at once,
-  its drivers as at its last round; the third asks the training to clear
+  what it learnt kept; the third asks the training to clear
   its history, which it does, and every panel watching it clears its
   charts, the drivers and their networks left.
 
-* The training's record is kept here too, `telemetry.tre` in the user's
-  home: its drivers, their last networks, the best, and its history, the
-  last 16 steps, as the training keeps it. It is shown as the app opens,
-  a training going or not, and a training joined tells it all again.
+* A record of each training is kept here too, `telemetry.tre` in the user's
+  home, `record.inc`: its drivers, their last networks, the best, and its history,
+  the last 16 steps and measures, `(watch-trim)`, as the training keeps it. It is
+  shown in the training's tab, going or not, and a training joined tells it all
+  again.
   Where the window was and how big is kept with it, and the app opens so
   again, never smaller than it needs, nor dragged smaller. One Telemetry a
   system, `@Telemetry`, as only it writes the file.
@@ -81,6 +86,21 @@ other one for what it offers every ten seconds, by a fresh mailbox, a
 driver added by a mailbox of its own, waited on five seconds; one gone or
 silent two rounds is taken off, so nothing waits on a peer gone or cut
 off. One session a system joins the mesh, the first started.
+
+## The brains of Robots
+
+The Robots tab is the same for the crew of Robots, `brains.inc`. On the left your
+squad, the brain each of the twelve has in the game, `apps/demos/robots/nets/`; on the
+right the bench, every other there is to be had: the best your training has of each,
+`cache/robots/new/`, and your own, a file each in `robots_brains/` of the user's home.
+Each says how many turns it learnt for, what it was worth in its exams, of a hundred,
+and who it is from, where that is known. A brain is of one body and goes to that one
+alone.
+
+To squad puts the one picked in the game and the one that was there on the bench, so
+none is lost, and best to squad does so for each that has a better one waiting. To
+bench keeps a copy of the squad's, there to be had once the game has another. Delete
+deletes the one picked, its file. Robots reads them as it starts.
 
 ## The race
 
@@ -152,14 +172,20 @@ its own tab:
   weights into each unit, blue adding, red taking away, `lib/nn/view.inc`,
   drawn again each step as it learns.
 
-The training of the bot of Worlds, `apps/demos/worlds/train.lisp`, run by
-hand, is shown on the same tab while it goes, if none of Drive's is: of each
+The training of the crew of Robots, `apps/demos/robots/train.lisp`, is shown on the
+Robots training tab: of each of the twelve how many of a hundred pieces it did
+not clear, a step, half of them on each of two charts; at each exam, every nine
+minutes or so, how many of its hundred it did; and the network of the one pressed.
+It is started and stopped here, and goes on from where it was.
+
+The training of the bot of Worlds, `apps/demos/worlds/train.lisp`, is run by
+hand, and shown on the Worlds training tab: of each
 of its networks how many of a hundred drills it does not win, a round, how
 the best does against the bot with no network, and the networks. A run says
 in its `:start` what its numbers are, and may say there what its charts are
 called, `:step_title` and `:measure_title`, what a step is made of, `:things`,
-and what its networks' outputs are, `:outs`. Only Drive's has its record kept,
-and the record button starts only Drive's; the square stops whichever is shown.
+what its networks' outputs are, `:outs`, and that the measures of each are to be
+drawn, `:each`.
 
 ## Colour
 
@@ -172,7 +198,7 @@ shape is black with a white rim, as Drive shows the user's car.
 ## Implementation
 
 * `app.lisp`: one Telemetry a system, `@Telemetry`, as only it writes its
-  record; `app_impl.lisp` the app: the window, its two tabs, and what each thing said does to
+  record; `app_impl.lisp` the app: the window, its tabs, and what each thing said does to
   them. A frame of a race comes four times a second; what it changes is
   drawn a few times a second, never at each message.
 

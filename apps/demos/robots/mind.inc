@@ -13,6 +13,7 @@
 (import "lib/nn/model.inc")
 (import "lib/nn/rl_rows.inc")
 (import "./rows.inc")
+(import "./brains.inc")
 (import "./crew.inc")
 (import "./course.inc")
 
@@ -29,9 +30,9 @@
 ;module
 (env-push)
 
-;where the best a kind has learnt is, by its name, how near the time for it a
+;how near the time for it a
 ;thought is had; and the way each +way of the grid goes
-(defq +robot_nets "apps/demos/robots/nets/" +robot_early (n2d 0.001)
+(defq +robot_early (n2d 0.001)
 	;which of a +robot each +leg_joint is
 	+robot_moves `',(list +robot_ankles +robot_hips +robot_knees)
 	+piece_ways ''((0 1) (1 0) (0 -1) (-1 0)))
@@ -68,14 +69,10 @@
 	;the network of a robot: what it senses, to its act and what it is worth
 	(nn-model (cat (list (list :input +sense_size)) (map (# (list :dense %0 :tanh)) +robot_wide) (list (list :dense (inc +act_size) :none) (list :loss :mse))) :floats))
 
-(defun robot-net-file (kind)
-	; (robot-net-file kind) -> path
-	(cat +robot_nets (first (elem-get +crew_frames kind)) ".tre"))
-
 (defun robot-net (kind)
 	; (robot-net kind) -> :nil | (model params)
 	;the best that one of the crew has learnt, if it has
-	(if (defq stream (file-stream (robot-net-file kind))) (nn-load stream)))
+	(if (defq stream (file-stream (brain-file kind))) (nn-load stream)))
 
 (defun pieces-rows (plan from solid)
 	; (pieces-rows plan from solid) -> (rows solids)
@@ -189,5 +186,5 @@
 	mind)
 
 ;module
-(export-symbols '(robot-model robot-net-file robot-net pieces-rows mind-make mind-keep mind-over? mind-put mind-ask squad-meet mind-on))
+(export-symbols '(robot-model robot-net pieces-rows mind-make mind-keep mind-over? mind-put mind-ask squad-meet mind-on))
 (env-pop)

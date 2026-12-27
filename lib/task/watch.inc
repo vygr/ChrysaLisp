@@ -32,7 +32,8 @@
 ;		tries, each candidate's colour, a car's, how many steps it has
 ;		learnt already, a run started again going on, and its id, and what
 ;		its numbers are: (:units "s" :scale 1000 :step :low :measure :high)
-;		times in thousandths of seconds, of steps the lower the better
+;		times in thousandths of seconds, of steps the lower the better;
+;		and :each :t of one whose candidates' measures are each to be drawn
 ;	(:step_start step races)	a step's races sent, how many
 ;	(:progress step done races)	how many of them answered, each second,
 ;		the last kept, so one that comes to watch mid step has it
@@ -84,6 +85,11 @@
 	(enum entry mbox watchers said asked next))
 (enums +watch_reader 0
 	(enum next held))
+;of a history of a training, (watch-trim), how many of its last steps, and of its
+;tests, measures and publishings, are kept, and of its joins and drops
+(defq +watch_steps 16 +watch_moves 64
+	;the kinds of thing it is of
+	+watch_history ''(:step :measure :join :drop :bench :published))
 ;what a training says, as above, those of more than one or two: its start,
 ;each candidate of it, a race of a step as it lands, a candidate's step
 ;and one come in another's place; and any that is of a step alone
@@ -260,6 +266,29 @@
 	(elem-set watch +watch_state_next (inc next))
 	(each (lambda ((m &ignore)) (mail-send m sent)) (elem-get watch +watch_state_watchers))
 	watch)
+
+(defun watch-step-of (thing)
+	; (watch-step-of thing) -> :nil | step
+	;the step a thing of a training's history is of, if it is of one
+	(case (first thing)
+		(:step (elem-get thing +said_step_step))
+		((:measure :bench :published) (elem-get thing +said_round_step))))
+
+(defun watch-trim (history)
+	; (watch-trim history) -> history
+	;of a training's history, or of more it said with that, only its last steps,
+	;+watch_steps of them, as many of its last measures, tests and publishings,
+	;that are a round or more apart, and its last joins and drops
+	(defq newest (reduce (lambda (m h) (if (eql (first h) :step) (max m (watch-step-of h)) m)) history -1)
+		seen (map (const (lambda (&ignore) 0)) +watch_history)
+		kept? (lambda (kind most) (defq i (find kind +watch_history)) (<= (elem-get (elem-set seen i (inc (elem-get seen i))) i) most)))
+	(reverse (rfilter (lambda (h)
+			(case (first h)
+				((:measure :bench :published) (kept? (first h) +watch_steps))
+				((:join :drop) (kept? :join +watch_moves))
+				(:step (> (watch-step-of h) (- newest +watch_steps)))
+				(:t :t)))
+		history)))
 
 (defun watch-forget (watch kinds)
 	; (watch-forget watch kinds) -> watch

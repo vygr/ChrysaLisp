@@ -79,6 +79,11 @@ measures; each Drive says what its game shows, its race, by
 * `(watch-start task name)`: the run of a task started, on a node of the
   mesh that shows no desktop, unless a run of its name is going.
 
+* `(watch-trim history) -> history`: a training's history, the things of
+  `+watch_history` it said, only the last `+watch_steps` of its steps, and of its
+  measures, tests and publishings as many, and its last joins and drops. A training
+  keeps its own by it, and one that watches the record it keeps.
+
 * `(watch-alone name) -> :nil | watch`: a run of which there is one at a
   time declared, unless one of its name is going; of two started at once
   the one whose mailbox comes first goes on. Drive's training is so,

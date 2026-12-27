@@ -445,10 +445,10 @@
 
 (defun nn-load (stream)
 	; (nn-load stream) -> :nil | (model params)
-	;a model and its params as (nn-save) kept them, made again, :nil if the
-	;stream holds none
+	;a model and its params as (nn-save) kept them, made again, anything kept
+	;after them passed over, :nil if the stream holds none
 	(defq tree (tree-load stream))
 	(when (and (list? tree) (eql (first tree) :nn))
-		(bind '(& description kind params) tree)
+		(bind '(& description kind params &ignore) tree)
 		(list (nn-model description kind) params)))
 
