@@ -128,8 +128,9 @@ a network of its own, `docs/ai_digest/robots_design.md`.
 start of its square, and one that falls twice there, or gets no further for seven
 seconds, is helped to the next. One that goes over the edge comes down on the
 ground, `:aground?`, and that is the end of it, as if it were shot: it crumples,
-burns and blows up, and is then back where one that fell is. The line of status counts both, of the one that
-is followed.
+burns and blows up. One that blows up, whatever for, begins the course again; one
+mended on the ground before it does is back at its square. The line of status counts
+the falls and the help, of the one that is followed.
 
 ## The Squad
 

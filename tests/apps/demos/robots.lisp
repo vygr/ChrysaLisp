@@ -657,8 +657,13 @@
 (assert-true "it blows up, and is gone, its place where it did" (and rb_blown (. rb_hit :gone?) (< (vec-dist rb_blown (. rb_hit :place)) +double_1/10) (not (. rb_hit :target))))
 (times 200 (if (. rb_hit :gone?) (. rb_hit :step rb_dt)))
 (assert-true "then it is back at the start, whole" (and rb_blown (= (. rb_hit :hurt) +double_0) (. rb_hit :target) (< (get :far rb_hit) +double_2)))
-;one that goes over the edge comes down on the ground and is done for there, and is
-;back where it fell, not at the start
+;one down in a pit is not on the ground, whatever else its world has room for
+(defq rb_dip (course-plan "first light" 4) rb_pit (some (# (if (= (elem-get %0 +piece_kind) +kind_pit) (!))) rb_dip) rb_deep +double_0
+	rb_down (. (Runner rb_dip +crew_worker) :put (* +piece_long (+ (n2d rb_pit) +double_1/2)) +double_0))
+(times 180 (. rb_down :step rb_dt) (setq rb_deep (min rb_deep (second (. rb_down :place)))) (if (get :crashed rb_down) (setq rb_deep :nil)) (unless rb_deep (setq rb_deep +double_10)))
+(assert-true "one that goes down in a pit is not done for" (and (< rb_deep +double_-1/10) (= (get :wreck rb_down) +double_0)))
+;one that goes over the edge comes down on the ground and is done for there, and
+;it too is back at the start; but where it fell, if it is mended before it blows up
 (defq rb_far (const (n2d 17)) rb_beside (* +piece_half (const (n2d 1.4))) rb_edge (. (Runner (course-plan "elm" 0) +crew_roller) :put rb_far rb_beside) rb_crash :nil rb_low +double_10 rb_was +double_0)
 (times 300 (unless rb_crash (. rb_edge :step rb_dt) (setq rb_was (get :far rb_edge) rb_crash (get :crashed rb_edge))))
 (assert-true "over the edge it lands on the ground, off the course" (and rb_crash (< (neg +ground_down) (second rb_crash) +double_0)))
@@ -666,11 +671,11 @@
 (setq rb_blown :nil)
 (times 400 (when (or (. rb_edge :gone?) (> (get :wreck rb_edge) +double_0)) (. rb_edge :step rb_dt) (if (get :blown rb_edge) (setq rb_blown (get :blown rb_edge))) (unless rb_blown (setq rb_low (min rb_low (second (. rb_edge :place)))))))
 (assert-true "it does not go through it, and blows up" (and rb_blown (> rb_low (neg +ground_down))))
-(assert-true "then it is whole, on the course near where it fell" (and (= (. rb_edge :hurt) +double_0) (= (get :falls rb_edge) 1) (> (second (. rb_edge :place)) +double_0) (< (abs (- (get :far rb_edge) rb_was)) (* +double_2 +piece_long))))
+(assert-true "then it is whole, at the start of the course" (and (= (. rb_edge :hurt) +double_0) (= (get :falls rb_edge) 1) (> (second (. rb_edge :place)) +double_0) (< (get :far rb_edge) +double_2)))
 (. rb_edge :put rb_far rb_beside)
 (setq rb_crash :nil)
 (times 300 (unless rb_crash (. rb_edge :step rb_dt) (setq rb_crash (get :crashed rb_edge))))
-(assert-true "mended as it burns there it is back on the course at once" (and rb_crash (. rb_edge :mend) (. rb_edge :step rb_dt) (not (. rb_edge :aground?)) (= (get :wreck rb_edge) (. rb_edge :hurt) +double_0) (> (second (. rb_edge :place)) +double_0)))
+(assert-true "mended as it burns there it is back at once, where it fell" (and rb_crash (. rb_edge :mend) (. rb_edge :step rb_dt) (< (abs (- (get :far rb_edge) rb_was)) (* +double_2 +piece_long)) (not (. rb_edge :aground?)) (= (get :wreck rb_edge) (. rb_edge :hurt) +double_0) (> (second (. rb_edge :place)) +double_0)))
 (. rb_hit :put (- (course-long rb_course) +double_1/2) +double_0 (list))
 (def rb_hit :armour +double_1)
 (. rb_hit :step rb_dt)

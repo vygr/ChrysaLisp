@@ -3,7 +3,7 @@
 ; mind, ./mind.inc's, and is put back on its feet where it falls, and helped to
 ; the next square where it gets no further; and that takes so many hits, goes
 ; limp as it burns, blows up, and is back at the start, whole. One that goes over
-; the edge comes down on the ground and ends so too, but is back where it fell.
+; the edge comes down on the ground and ends so too.
 ; Squad, some of them on the one
 ; course, that see and meet each other.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -146,10 +146,11 @@
 	(defmethod :aground? ()
 		; (. runner :aground?) -> :t | :nil
 		;is it off the course, and down on the ground: any part of it near that, for
-		;one may land on its feet, and none of one in a pit is so low
-		(raise :world :course :far)
+		;one may land on its feet, and none of one in a pit is so low. Its own parts
+		;are the first of its world, those of the mate it may meet come after them
+		(raise :world :course :far :robot)
 		(and (< (second (. world :place 0)) (- (second (course-at course far)) +off_deep))
-			(some (# (< (second %0) (const (- +off_near +ground_down)))) (get :places world))))
+			(some! (# (< (second %0) (const (- +off_near +ground_down)))) (list (get :places world)) :nil 0 (inc (* +leg_part_size (length (elem-get robot +robot_uppers)))))))
 
 	(defmethod :fresh ()
 		; (. runner :fresh) -> runner
@@ -192,11 +193,12 @@
 
 	(defmethod :on (dt mates ends)
 		; (. runner :on dt mates ends) -> runner
-		;on by dt, one that is there: limp if it burns, and if that ends, and it has
-		;been gone, back at the start, whole, or one that went over the edge where
-		;one that fell is
+		;on by dt, one that is there: limp if it burns, and if that ends it has blown
+		;up and been gone, and is back at the start, whole. One that went over the edge
+		;and was mended before it did is where one that fell is
 		(raise :kind :wreck :off :laps :lap_time :lap_last :lap_best :course :world :mind :robot :told :far :best :clock :firm :going :down :stuck :falls :tries :helped :look :nod)
 		(setq clock (+ clock dt))
+		(defq mended (and ends off (= (. this :hurt) +double_0)))
 		(if (or ends (> wreck +double_0)) (setq told +told_limp))
 		(if (= told +told_limp) (progn (robot-limp world robot) (setq firm +double_0))
 			(setq firm (min +double_1 (+ firm (* dt +firm_rate)))))
@@ -210,15 +212,17 @@
 		(. world :step dt)
 		(droid-roll (get :rig this) world robot dt)
 		;down on the ground, that is the end of it
-		(and (= wreck +double_0) (not ends) (. this :aground?)
+		(when (and (= wreck +double_0) (not ends) (. this :aground?))
+			(++ falls)
 			(def this :off :t :crashed at :armour +double_0 :wreck (const (+ +wreck_long +gone_long))))
 		;fallen, or no further on
 		(defq fallen (< (second (second axes)) (crew-upright kind))
-			down (cond ((and off ends) (const (* +double_2 +fallen_most))) ((and fallen (/= told +told_limp)) (+ down dt)) (+double_0))
+			down (if (and fallen (/= told +told_limp)) (+ down dt) +double_0)
 			stuck (if (or (/= told +told_walk) (> far (+ best +double_1/4))) +double_0 (+ stuck dt)) best (if (= stuck +double_0) far best) to :nil
 			;where the square it is on starts
 			square (* +piece_long (n2d (n2i (/ far +piece_long)))))
 		(cond
+			(mended (setq to square))
 			((and (> down +fallen_most) (< (++ tries) +tries_most)) (++ falls) (setq to square))
 			;over the line, and round again, but not one that burns
 			((and (= wreck +double_0) (>= (+ far +double_1) long)) (setq to long ends :t))
@@ -233,7 +237,7 @@
 			(++ laps))
 		;back to the start, whole again, as it blew up or came to the end
 		(when ends
-			(unless off (setq to +double_1))
+			(unless mended (setq to +double_1))
 			(def this :off :nil)
 			(. this :mend))
 		(lower :laps :lap_time :lap_last :lap_best :far :best :clock :firm :going :down :stuck :falls :tries :helped)
