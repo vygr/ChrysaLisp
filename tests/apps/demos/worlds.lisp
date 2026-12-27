@@ -152,18 +152,16 @@
 	(times 1200 (unless out (setq out (some (# (if (find %0 want) %0)) (. try :step +roll_dt +double_1 +double_0)))))
 	out)
 (assert-eq "a ball rolled along a row goes in the hole" +said_won (ws-roll (ws-board 5 1 0 4 '() 0) (list +said_won +said_lost)))
-;the hole is open in one world, and has a lid on it in the other, that a
-;switch of worlds takes away, so that is a step of the way, if there is one left
+;the hole is open in one world, and has a lid on it in the other, and there is no
+;switch of worlds on that, so the way has it before
 (assert-eq "the ball goes over the lid of a hole" :nil (ws-roll (ws-dark (ws-board 5 1 0 4 '() 0)) (list +said_won +said_lost)))
-(assert-eq "a switch is a step of the way, the last if that is where it is wanted" "EEEEx" (ws-steps (ws-dark (ws-board 5 1 0 4 (list (board-item +trick_trap 1 +side_dark) (board-item +trick_trap 3 +side_dark)) 0 (list 2 +go_east +side_dark)))))
-(assert-true "the lid goes from under the ball at a switch" (progn
+(assert-eq "a switch is a step of the way, and not the last where that would be shorter" "EEExE" (ws-steps (ws-dark (ws-board 5 1 0 4 (list (board-item +trick_trap 1 +side_dark) (board-item +trick_trap 3 +side_dark)) 0 (list 2 +go_east +side_dark)))))
+(assert-list-eq "there is no switch on the lid, and one beside it" '(:nil :t) (progn
 	(defq try (Roll (ws-dark (ws-board 5 1 0 4 '() 0)) (first *feels*)))
 	(times 600 (. try :step +roll_dt +double_1 +double_0))
 	(times 240 (. try :step +roll_dt +double_0 +double_0))
-	(elem-set (get :place try) 0 (const (n2d 4.5)))
-	(. try :switch)
-	(find +said_won (. try :step +roll_dt +double_0 +double_0))))
-(assert-list-eq "with no switch left on a lid there is no way, and with one there is" '(:t :nil) (map (lambda (flips)
+	(map (# (elem-set (get :place try) 0 (n2d %0)) (. try :switch)) '(4.5 3.5))))
+(assert-list-eq "with no switch left on a lid there is no way, and with one there is, off it" '(:t :nil) (map (lambda (flips)
 	(defq board (ws-dark (ws-board 5 1 0 4 '() 1)))
 	(board-lost? board (elem-set (elem-set (board-start board) +play_cell 4) +play_flips flips))) '(0 1)))
 (assert-list-eq "a wall holds the ball in its own world, not in the other, and one of steel in both" (list +said_won :nil :nil :nil)
@@ -906,7 +904,7 @@
 	(defq was (elem-get gate 4))
 	(times 600 (. try :slosh +roll_dt +double_0 +double_0))
 	(list was (elem-get gate 4))))
-(assert-eq "open already it is gone by" "EEEx" (ws-steps ws_gates (nums 1 +side_light 0 0 0 0 1 0)))
+(assert-eq "open already it is gone by" "EExE" (ws-steps ws_gates (nums 1 +side_light 0 0 0 0 1 0)))
 (assert-eq "the way there goes through" :t (ws-replay ws_gates (first (board-solve ws_gates (board-start ws_gates)))))
 (assert-eq "the bot does it" :t (bot-play ws_gates (first *feels*) (first (board-solve ws_gates (board-start ws_gates))) +double_1))
 (assert-list-eq "the ball is held by it, opens it once, and is let by, and so when gone on with" (list (wall-gate 0) (list +said_opened) :t :t) (progn

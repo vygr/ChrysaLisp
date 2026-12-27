@@ -327,6 +327,12 @@
 	;is a cell the hole, open in that world
 	(and (= cell (elem-get board +board_hole)) (= world (elem-get board +board_exit_in))))
 
+(defun board-flips? (board cell)
+	; (board-flips? board cell) -> :t | :nil
+	;may the worlds be switched by a ball on a cell: not on the lid of the hole,
+	;it is to be come to in the world it is open in
+	(/= cell (elem-get board +board_hole)))
+
 (defun item-at (on cell world)
 	; (item-at on cell world) -> :nil | item
 	;what is on a cell in that world

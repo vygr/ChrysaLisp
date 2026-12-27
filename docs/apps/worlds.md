@@ -4,8 +4,8 @@
 ball through the maze to the hole, and drop to the next level. A stack is ten
 levels. The ball begins each level in the world it comes down in, and where it
 begins is marked in that world alone. The hole is open in the one world only,
-that or the other, and in the other there is a steel lid on it. A switch of
-worlds on the lid opens it, if you have a switch left. The next level begins in
+that or the other, and in the other there is a steel lid on it. There is no
+switch of worlds on the lid: come to the hole in the world it is open in. The next level begins in
 the world that the hole was open in. As it falls that level is seen, all of it, then all
 of its other world, and then the view goes back to the ball. Each
 world is seen for three seconds at experience 0, half a second less for each
@@ -171,8 +171,8 @@ two are the same.
 
 * The hole may be next to where you start. The way to it is never short.
 
-* A ball rolls over the lid of the hole. A way that ends by a switch there has
-  that switch counted, so there is always one to be had for it.
+* A ball rolls over the lid of the hole, and can't switch worlds on it. The way
+  through never needs that: it is in the right world before it comes to the hole.
 
 | Pad | |
 |---|---|

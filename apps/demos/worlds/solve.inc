@@ -151,9 +151,10 @@
 
 (defun solve-flip (play going)
 	; (solve-flip play going) -> :nil | num
-	;the state after a switch, :nil if there is none left or it ends a try
+	;the state after a switch, :nil if there is none left, or none to be made
+	;there, or it ends a try
 	(defq flips (elem-get play +play_flips))
-	(when (or (= most 1) (> flips 0))
+	(when (and (board-flips? board (first play)) (or (= most 1) (> flips 0)))
 		(setq play (elem-set (cat play) +play_flips (max 0 (dec flips))))
 		(solve-switched (elem-set play +play_world (world-other (second play))) going)))
 
@@ -226,7 +227,7 @@
 	;to the other world, and what is there had, or not; what is here had; and
 	;the weight gone to a crusher
 	(defq flips (elem-get play +play_flips) other :nil)
-	(when (or (= most 1) (> flips 0))
+	(and (board-flips? board cell) (or (= most 1) (> flips 0))
 		(setq other (elem-set (elem-set (cat play) +play_flips (max 0 (dec flips))) +play_world (world-other world))))
 	(each (# (if %0 (flood-from flood %0))) (list
 		(and near (not (item-is? item +trait_floor)) (solve-arrive play +go_flip))
@@ -326,7 +327,9 @@
 				(list +side_light +side_dark) '(0 1)))
 		;the gaps last, as theirs stand
 		(sort (filter (const identity) (cat on)) (# (- (if (= (first %1) +trick_gap) 0 1) (if (= (first %0) +trick_gap) 0 1)))))
-			(out_of hole (if (= exit_in +side_dark) 1 0) +flood_each))
+			(out_of hole (if (= exit_in +side_dark) 1 0) +flood_each)
+			;no switch on the hole, nor on its lid, (board-flips?)
+			(each (# (elem-set adds (solve-at hole %0 +go_flip) 0)) '(0 1)))
 		(if (= layers 1) '(0) '(-1 0 1)))
 	adds)
 

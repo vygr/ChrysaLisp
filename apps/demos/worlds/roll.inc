@@ -583,9 +583,10 @@
 
 	(defmethod :switch ()
 		; (. roll :switch) -> :nil | :t
-		;the other world, :nil if it is too soon or there is no switch left
+		;the other world, :nil if it is too soon, there is no switch left, or it
+		;is on the lid of the hole
 		(defq counted (> (elem-get (get :board this) +board_flips) 0) play (get :play this) flips (elem-get play +play_flips))
-		(when (and (. this :ready?) (or (not counted) (> flips 0)))
+		(when (and (. this :ready?) (board-flips? (get :board this) (. this :cell)) (or (not counted) (> flips 0)))
 			(elem-set play +play_world (world-other (second play)))
 			(. this :meet)
 			(elem-set play +play_flips (max 0 (dec flips)))

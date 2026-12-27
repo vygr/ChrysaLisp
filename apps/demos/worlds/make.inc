@@ -1019,7 +1019,7 @@
 	; (board-adds board [groups]) -> nums
 	;what each step adds to a node, a cell of the light or of the dark, as
 	;(solve-at) has them, were every gate open, every power had and the
-	;switches without end, none out of the hole. With groups, a number for
+	;switches without end, none out of the hole nor on its lid. With groups, a number for
 	;each cell, below 0 none, as if all of a group, that are side by side,
 	;could be come to in a world from any of it there
 	(enum-bind +board board w h start hole walls items flips world exit_in)
@@ -1064,7 +1064,8 @@
 					(list +side_light +side_dark))))
 		items)
 	(defq exit_node (node hole exit_in))
-	(times (inc +ways) (elem-set adds (if (= (!) +ways) (+ (* cells +worlds +ways) exit_node) (+ (* exit_node +ways) (!))) 0))
+	(times +ways (elem-set adds (+ (* exit_node +ways) (!)) 0))
+	(each (# (elem-set adds (+ (* cells +worlds +ways) (node hole %0)) 0)) (list +side_light +side_dark))
 	adds)
 
 (defun board-open? (board &optional groups)
