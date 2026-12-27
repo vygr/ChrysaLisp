@@ -77,9 +77,6 @@
 	+fly_clear (n2d 1.1) +fly_off (n2d 26) +fly_ahead (n2d 0.45) +fly_wide (n2d 0.5) +fly_tries 5
 	+drone_up (doubles +double_0 +double_1 +double_0) +drone_still (doubles +double_0 +double_0 +double_0) +pull_down (n2d 9.81))
 
-(defq ;the ground under the course, for one that falls past it
-	+ground_box `',(list (doubles +double_0 (- +double_-1/2 +ground_down) +double_0) (doubles (n2d 900) +double_1/2 (n2d 900)) :nil))
-
 (defun course-posts (pieces)
 	; (course-posts pieces) -> ((at half turn) ...)
 	;the boxes of the lamp posts of a course, each its post and its arm, over it

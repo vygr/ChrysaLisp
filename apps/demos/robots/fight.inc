@@ -9,7 +9,7 @@
 (import "./drone.inc")
 
 ;what may come of it: a gun fires, a shot meets something, and a drone or one of
-;the squad is shot down, a drone comes to lie on the ground, either blows up, and
+;the squad is shot down, or comes down on the ground off the course, a drone comes to lie on the ground, either blows up, and
 ;one of the squad is mended
 (enums +deed 0
 	(enum fires strikes downed lies blows mends))
@@ -83,7 +83,8 @@
 			;what each +side shoots at
 			(. shots :step dt (list at_theirs at_ours) world))
 		(each (lambda (runner)
-				(if (defq at (get :blown runner)) (push deeds (list +deed_blows at (const (doubles +double_0 +double_1 +double_0)) +side_ours runner)))) runners)
+				(if (defq at (get :blown runner)) (push deeds (list +deed_blows at (const (doubles +double_0 +double_1 +double_0)) +side_ours runner)))
+				(if (defq at (get :crashed runner)) (push deeds (list +deed_downed at (const (doubles +double_0 +double_-1 +double_0)) +side_ours runner)))) runners)
 		(each (lambda ((fate flier))
 				(push deeds (list (if (= fate +fate_lies) +deed_lies +deed_blows) (first flier) (second flier) side flier)))
 			(get :fates drones))

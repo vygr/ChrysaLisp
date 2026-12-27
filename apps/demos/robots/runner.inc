@@ -2,7 +2,9 @@
 ; Runner, a robot on a course: one of ./crew.inc's, that goes along it by its
 ; mind, ./mind.inc's, and is put back on its feet where it falls, and helped to
 ; the next square where it gets no further; and that takes so many hits, goes
-; limp as it burns, blows up, and is back at the start, whole. Squad, some of them on the one
+; limp as it burns, blows up, and is back at the start, whole. One that goes over
+; the edge comes down on the ground and ends so too, but is back where it fell.
+; Squad, some of them on the one
 ; course, that see and meet each other.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -17,11 +19,14 @@
 ;module
 (env-push)
 
-;how long its motors take to come up, seconds; how far under the floor it has
-;fallen; how long it lies there; how long it may get no further, and how often it
+;how long its motors take to come up, seconds; how far under the course it may be
+;off the edge of it, and how near the ground any part of it then is, that is down
+;there; how long one that fell lies; how long it may get no further, and how often it
 ;may fall at one square, before it is helped to the next
 (defq +firm_rate +double_1 +firm_least (n2d 0.08)
-	+fallen_deep (n2d 0.9) +fallen_most (n2d 1.2) +stuck_most (n2d 7) +tries_most 2
+	;how quickly one that stood goes over to its trot, so it steps off and does not leap
+	+going_rate +double_2
+	+off_deep (n2d 0.3) +off_near +double_1/3 +fallen_most (n2d 1.2) +stuck_most (n2d 7) +tries_most 2
 	;those of a squad are put so many abreast: how far to a side each is of the next, and
 	;how far apart along the course those one behind another are, each a little behind
 	;the one beside it, so that all are clear of each other
@@ -36,6 +41,8 @@
 	;where one is put back, off the middle, the first of them that is clear of its
 	;mates, or that which is furthest from them; and how far off they are then
 	+put_sides ''(0.0 -1.1 1.1) +put_clear (n2d 1.3)
+	;and those of one that is to go over a bridge, not under it
+	+put_overs ''(2.4 -2.4)
 	;how far its head turns and how quickly, radians, how much it nods and how
 	;often, and how far it hangs; and how fast its beacon goes round
 	+look_most (n2d 0.7) +look_rate (n2d 5) +nod_most (n2d 0.05) +nod_rate (n2d 11.3) +nod_down (n2d 0.55) +beacon_rate (n2d 3.6))
@@ -45,8 +52,8 @@
 	;one of the crew, a +crew, with a +weapon in each of its places, or its own,
 	;(crew-fitted), for a course, a list of ./course.inc's pieces, to be put on it
 	(defq fitted (crew-fitted kind weapons))
-	(def this :course course :kind kind :rig (droid-rig kind fitted) :gunners (map (const Gunner) (crew-batteries kind fitted)) :armour (elem-get +crew_armour kind) :wreck +double_0 :blown :nil :world (. (Jointed) :solids (course-solids course)) :mind (mind-make kind course (robot-net kind)) :robot :nil :told +told_walk
-		:far +double_0 :best +double_0 :clock +double_0 :firm +double_1 :down +double_0 :stuck +double_0 :falls 0 :tries 0 :helped 0 :look +double_0 :nod +double_0
+	(def this :course course :kind kind :rig (droid-rig kind fitted) :gunners (map (const Gunner) (crew-batteries kind fitted)) :armour (elem-get +crew_armour kind) :wreck +double_0 :blown :nil :off :nil :crashed :nil :world (. (Jointed) :solids (cat (course-solids course) (list +ground_box))) :mind (mind-make kind course (robot-net kind)) :robot :nil :told +told_walk
+		:far +double_0 :best +double_0 :clock +double_0 :firm +double_1 :going +double_0 :down +double_0 :stuck +double_0 :falls 0 :tries 0 :helped 0 :look +double_0 :nod +double_0
 		;how often it has been round, how long it has been on this one, and what the
 		;last and the best took, seconds, 0 for none yet
 		:laps 0 :lap_time +double_0 :lap_last +double_0 :lap_best +double_0)
@@ -54,20 +61,22 @@
 	(defmethod :put (far &optional side mates)
 		; (. runner :put far [side mates]) -> runner
 		;set on its feet so far along the course, the way it goes, in its middle
-		;or so far to its left, or where it is clear of mates, their places
+		;or so far to its left, or where it is clear of mates, their places; before
+		;a bridge it is too tall for, at the foot of one of the ramps
 		(raise :course :kind :world :mind)
-		(mind-put mind far)
-		(defq at (course-at course far) ahead (nums-sub (course-at course (+ far +double_1/10)) at)
+		(defq over (mind-over? mind far) sides (if over +put_overs +put_sides) at (course-at course far) ahead (nums-sub (course-at course (+ far +double_1/10)) at)
 			round (atan2 (first ahead) (third ahead)))
 		(if mates (setq side (last (reduce (lambda (best side)
 				(defq side (n2d side) to (nums-add at (doubles (* side (cos round)) +double_0 (neg (* side (sin round)))))
 					off (reduce (# (min %0 (vec-dist to %1))) mates +put_clear))
-				(if (> off (first best)) (list off side) best)) +put_sides (list +double_-1 +double_0)))))
+				(if (> off (first best)) (list off side) best)) sides (list +double_-1 +double_0)))))
+		(and over (not side) (setq side (n2d (first sides))))
 		(if side (setq at (nums-add at (doubles (* side (cos round)) +double_0 (neg (* side (sin round)))))))
+		(mind-put mind far (if over side))
 		(. world :clear)
 		(def this :robot (robot-make world kind (nums-add at (const (doubles +double_0 (n2d +put_up) +double_0)))
 				(quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) round))
-			:far far :best far :down +double_0 :stuck +double_0 :firm +double_1)
+			:far far :best far :down +double_0 :stuck +double_0 :firm +double_1 :off :nil)
 		(robot-mate world)
 		this)
 
@@ -112,10 +121,19 @@
 	(defmethod :mend ()
 		; (. runner :mend) -> :t | :nil
 		;whole again, one that burns as well, and was it hurt; none of it is there
-		;to be mended once it has blown up
+		;to be mended once it has blown up. One down on the ground is put back on the
+		;course, the next step the end of its wreck
 		(when (and (not (. this :gone?)) (> (. this :hurt) +double_0))
-			(def this :armour (elem-get +crew_armour (get :kind this)) :wreck +double_0)
+			(def this :armour (elem-get +crew_armour (get :kind this)) :wreck (if (get :off this) (const (n2d 0.0001)) +double_0))
 			:t))
+
+	(defmethod :aground? ()
+		; (. runner :aground?) -> :t | :nil
+		;is it off the course, and down on the ground: any part of it near that, for
+		;one may land on its feet, and none of one in a pit is so low
+		(raise :world :course :far)
+		(and (< (second (. world :place 0)) (- (second (course-at course far)) +off_deep))
+			(some (# (< (second %0) (const (- +off_near +ground_down)))) (get :places world))))
 
 	(defmethod :fresh ()
 		; (. runner :fresh) -> runner
@@ -151,21 +169,23 @@
 	(defmethod :step (dt &optional mates)
 		; (. runner :step dt [mates]) -> runner
 		;on by dt, among mates, their places; :blown is where it blew up in this
-		;step, or :nil
+		;step, or :nil, and :crashed where it came down on the ground
 		(defq was (get :wreck this) wreck (max +double_0 (- was dt)))
-		(def this :lap_time (+ (get :lap_time this) dt) :wreck wreck :blown (and (>= was +gone_long) (< wreck +gone_long) (. this :place)))
+		(def this :lap_time (+ (get :lap_time this) dt) :wreck wreck :crashed :nil :blown (and (>= was +gone_long) (< wreck +gone_long) (. this :place)))
 		(if (. this :gone?) this (. this :on dt mates (and (> was +double_0) (= wreck +double_0)))))
 
 	(defmethod :on (dt mates ends)
 		; (. runner :on dt mates ends) -> runner
 		;on by dt, one that is there: limp if it burns, and if that ends, and it has
-		;been gone, back at the start, whole
-		(raise :kind :wreck :laps :lap_time :lap_last :lap_best :course :world :mind :robot :told :far :best :clock :firm :down :stuck :falls :tries :helped :look :nod)
+		;been gone, back at the start, whole, or one that went over the edge where
+		;one that fell is
+		(raise :kind :wreck :off :laps :lap_time :lap_last :lap_best :course :world :mind :robot :told :far :best :clock :firm :going :down :stuck :falls :tries :helped :look :nod)
 		(setq clock (+ clock dt))
 		(if (or ends (> wreck +double_0)) (setq told +told_limp))
 		(if (= told +told_limp) (progn (robot-limp world robot) (setq firm +double_0))
 			(setq firm (min +double_1 (+ firm (* dt +firm_rate)))))
-		(mind-on mind world robot dt (if (= told +told_walk) +double_1 +double_0) (if (/= told +told_limp) (max +firm_least firm)))
+		(setq going (if (= told +told_walk) (min +double_1 (+ going (* dt +going_rate))) +double_0))
+		(mind-on mind world robot dt going (if (/= told +told_limp) (max +firm_least firm)))
 		;where it is on the course, and how far off its way it looks, by its mind
 		(setq far (mind-keep mind +keep_far))
 		(defq at (. world :place 0) axes (quat-axes (. world :turn 0)) long (course-long course) astray (mind-keep mind +keep_astray))
@@ -173,9 +193,12 @@
 			nod (+ nod (* (- (if (or (> down +double_0) (= told +told_limp)) +nod_down (* +nod_most (sin (* clock +nod_rate)))) nod) (min +double_1 (* dt +look_rate)))))
 		(. world :step dt)
 		(droid-roll (get :rig this) world robot dt)
+		;down on the ground, that is the end of it
+		(and (= wreck +double_0) (not ends) (. this :aground?)
+			(def this :off :t :crashed at :armour +double_0 :wreck (const (+ +wreck_long +gone_long))))
 		;fallen, or no further on
-		(defq fallen (or (< (second (second axes)) (crew-upright kind)) (< (second at) (- (second (course-at course far)) +fallen_deep)))
-			down (if (and fallen (/= told +told_limp)) (+ down dt) +double_0)
+		(defq fallen (< (second (second axes)) (crew-upright kind))
+			down (cond ((and off ends) (const (* +double_2 +fallen_most))) ((and fallen (/= told +told_limp)) (+ down dt)) (+double_0))
 			stuck (if (or (/= told +told_walk) (> far (+ best +double_1/4))) +double_0 (+ stuck dt)) best (if (= stuck +double_0) far best) to :nil
 			;where the square it is on starts
 			square (* +piece_long (n2d (n2i (/ far +piece_long)))))
@@ -194,9 +217,10 @@
 			(++ laps))
 		;back to the start, whole again, as it blew up or came to the end
 		(when ends
-			(setq to +double_1)
+			(unless off (setq to +double_1))
+			(def this :off :nil)
 			(. this :mend))
-		(lower :laps :lap_time :lap_last :lap_best :far :best :clock :firm :down :stuck :falls :tries :helped)
+		(lower :laps :lap_time :lap_last :lap_best :far :best :clock :firm :going :down :stuck :falls :tries :helped)
 		(if to (. this :put (if (< to (- long +double_1)) to +double_1) :nil mates))
 		this)
 )

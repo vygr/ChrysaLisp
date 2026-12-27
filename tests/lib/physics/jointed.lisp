@@ -72,6 +72,20 @@
 		(list (< +double_1/2 most +double_1) (< open (const (n2d 0.005))) (< off (const (n2d 0.01)))))
 	'((2.0 0.0) (0.0 2.0) (-1.5 1.5))))
 (assert-true "and no further than it leans, but for the hair a hinge gives too" (jt_near (first (jt-hung (jt_at 3 0 1) jt_apart)) 0.4 0.04))
+;told how far it may twist it goes no further round, however it is spun, and else
+;round and round
+(defun jt-twist (twist)
+	; (jt-twist twist) -> radians
+	;the most a weight that hangs is seen turned about the way it hangs, spun hard
+	(defq world (Jointed) post (. world :part (jt_at 0 5 0) (jt_at 0.1 0.1 0.1) +double_0) bob (. world :part (jt_at 0 4 0) (jt_at 0.1 0.1 0.1) +double_1) most +double_0)
+	(. world :ball post bob (jt_at 0 5 0) (jt_at 0 1 0) (jt_at 1 0 0) :nil twist)
+	(. world :send bob (jt_at 0 4 0) (quat-unity) (jt_at 0 0 0) (jt_at 0 6 0))
+	(times 60 (. world :step jt_dt)
+		(bind '(x & z) (first (quat-axes (. world :turn bob))))
+		(setq most (max most (abs (atan2 z x)))))
+	most)
+(assert-true "a ball joint twists no further than it is told" (jt_near (jt-twist jt_apart) jt_apart 0.04))
+(assert-true "and all the way round if it is not" (> (jt-twist :nil) +double_3))
 (defun jt-foot (axis angle)
 	; (jt-foot axis angle) -> (flat upright)
 	;how near a foot lies to a slope, 1 flat, and how near upright its leg is

@@ -100,6 +100,13 @@
 	;place, a metre from the one it is in and one from the middle; how fast it goes
 	;over to another, metres a second; and how soon how fast it gets on is known
 	lane_looks 5 lane_step 0.6 lane_mate 2.0 lane_rough 3.0 lane_drop 1.5 lane_change 0.25 lane_out 0.1 lane_rate 1.5 rate_soon 2.0
+	;what one costs that goes under a bridge too low for it, more than all else, and
+	;how much of the bridge's piece is behind it as it is clear of that
+	lane_shut 100.0 bridge_past 0.95
+	;how far ahead of the middle of a foot, and behind it, the ground is felt for its
+	;slope, how far over it from, how far off straight that may be and be a slope, not
+	;a step, and how steep at most, radians
+	sole_half 0.12 sole_over 0.15 sole_flat 0.015 sole_most 0.6
 	pi "3.1415926536" near_most 256 tiny "0.000001")
 
 (defun at3 :vec3 (:int i)
@@ -140,11 +147,11 @@
 	i)
 
 ;the place so far along the pieces: into one to its middle, and out of it the
-;way of the next
+;way of the next, and round by a clear way that bends, (course-at) of ./course.inc
 (defun course-at :vec3 (:float far)
-	(defq i (int (floor (/ far +piece_metres))) off (- far (* (float i) +piece_metres) (* 0.5 +piece_metres)) p (* i +tell_size) w (+ p (if (> off 0.0) +tell_out +tell_into)))
-	(vec3 (+ (elem-get pieces p) (* off (elem-get pieces w))) (+ (elem-get pieces (+ p 1)) (* (/ off +piece_metres) (elem-get pieces (+ p +tell_rise))))
-		(+ (elem-get pieces (+ p 2)) (* off (elem-get pieces (+ w 1))))))
+	(defq i (int (floor (/ far +piece_metres))) off (- far (* (float i) +piece_metres) (* 0.5 +piece_metres)) p (* i +tell_size) w (+ p (if (> off 0.0) +tell_out +tell_into)) c (cos (/ (* off pi) +piece_metres)) side (* (elem-get pieces (+ p +tell_bend)) c c))
+	(vec3 (+ (elem-get pieces p) (* off (elem-get pieces w)) (* side (elem-get pieces (+ w 1)))) (+ (elem-get pieces (+ p 1)) (* (/ off +piece_metres) (elem-get pieces (+ p +tell_rise))))
+		(- (+ (elem-get pieces (+ p 2)) (* off (elem-get pieces (+ w 1)))) (* side (elem-get pieces w)))))
 
 ;to the side of the course, so far along the pieces
 (defun course-side :vec3 (:float far)
@@ -174,6 +181,10 @@
 
 (defun most-of :int (:int a b)
 	(if (> a b) a b))
+
+;has a piece a bridge a kind is too tall to go under
+(defun shut-at :bool (:int p plan)
+	(< (elem-get pieces (+ p +tell_head)) (+ (elem-get plans (+ plan +plan_tall)) +head_room)))
 
 ;how much up and down there is along a lane, from the floor it is on
 (defun rough-of :float (:float far beside floor_at high :int first many)
@@ -312,12 +323,15 @@
 		(if (= piece at_last) (setq piece (- piece 1)))
 		;at the start of a course there is nothing behind it to stand on
 		(setq far (+ (* (float piece) +piece_metres) (if (= piece at_first) start_on start_in)))
-		(setq i (put-at thing far (if (= exam 1) 0.0 (* start_side (either-way thing +chance_side))) (if (= exam 1) 0.0 (* (if (< (chance seed thing +chance_turns) start_far_odds) start_far start_turn) (either-way thing +chance_turn)))))
+		;before a bridge it is too tall for, at the foot of a ramp of it
+		(defq side_by (either-way thing +chance_side) over (if (shut-at (* piece +tell_size) plan) (* +lane_apart (float (/ +lanes_many 2)) (if (< side_by 0.0) -1.0 1.0)) 0.0))
+		(setq i (put-at thing far (if (/= over 0.0) over (if (= exam 1) 0.0 (* start_side side_by))) (if (= exam 1) 0.0 (* (if (< (chance seed thing +chance_turns) start_far_odds) start_far start_turn) (either-way thing +chance_turn)))))
 		(for (k +keep_try_first +keep_school_first) (elem-set minds (+ m k) 0.0))
 		(for (k 0 +act_size) (elem-set minds (+ m +keep_acts k) 0.0))
 		(if fresh (for (k +keep_school_first +keep_acts) (elem-set minds (+ m k) 0.0)))
 		(if (= exam 0) (elem-set minds (+ m +keep_phase) (chance seed thing +chance_phase)))
 		(elem-set minds (+ m +keep_far) far)
+		(elem-set minds (+ m +keep_lane) over)
 		(setq q (at4 (+ first_at +state_row_turn)) body (+ (middle3 g) (at3 first_at)))
 		(elem-set minds (+ m +keep_pace) (if (= exam 0) (ask-of thing (heading-of q)) 1.0))
 		(if (and (= exam 0) (< (chance seed thing +chance_loads) load_odds)) (elem-set minds (+ m +keep_load) (* load_most (chance seed thing +chance_load)))))
@@ -334,10 +348,12 @@
 	(elem-set minds (+ m +keep_beside) (dot (- body (course-at far)) (course-side far)))
 	(when (> (elem-get minds (+ m +keep_pace)) 0.0)
 		(defq floor_now (- (:y body) (elem-get plans (+ plan +plan_up))) high (+ (:y body) see_over) least 1000.0 on_far (min far (- end (* lane_step (float lane_looks))))
+			;too tall for a bridge here, or on the next piece, it goes over by the outer lanes
+			shut (or (and (< (- far (* (float here) +piece_metres)) (* bridge_past +piece_metres)) (shut-at row plan)) (and (< here course_last) (shut-at (+ row +tell_size) plan)))
 			out (* +lane_apart (float (+ (/ +lanes_many 2) 1))) before (rough-of on_far (- out) floor_now high solid_first solid_many) its (rough-of on_far (- +lane_apart out) floor_now high solid_first solid_many))
 		(for (l 0 +lanes_many)
 			(defq x (* +lane_apart (float (- l (/ +lanes_many 2)))) after (rough-of on_far (+ x +lane_apart) floor_now high solid_first solid_many)
-				cost (+ (* lane_mate (elem-get minds (+ m +keep_taken l))) (* lane_rough (+ its (* 0.5 (max before after)))) (* lane_change (abs (- x lane))) (* lane_out (abs x))))
+				cost (+ (* lane_mate (elem-get minds (+ m +keep_taken l))) (* lane_rough (+ its (* 0.5 (max before after)))) (* lane_change (abs (- x lane))) (* lane_out (abs x)) (if (and shut (< (abs x) +lane_over)) lane_shut 0.0)))
 			(if (< cost least) (setq least cost to_lane x))
 			(setq before its its after)))
 	(setq lane (+ lane (clamp (- to_lane lane) (- (* dt lane_rate)) (* dt lane_rate))))
@@ -372,6 +388,14 @@
 		(elem-set obs (+ o +sense_hip_rate leg) (clamp (* rate_part (:y hip)) (- sense_most) sense_most))
 		(elem-set obs (+ o +sense_knee_rate leg) (clamp (* rate_part (:y knee)) (- sense_most) sense_most))
 		(elem-set obs (+ o +sense_press leg) (min press_top (* (elem-get plans (+ plan +plan_press_part)) (elem-get state (+ foot +state_row_press))))))
+	;the slope under each foot of one on two legs, that lays them flat on it, or leans
+	;into it on its wheels
+	(when (= (elem-get plans (+ plan +plan_legs)) 2.0)
+		(for (leg 0 2)
+			(defq foot (+ first_at (* (+ +robot_part_legs (* leg +leg_part_size) +leg_part_foot) +state_row_size))
+				from (+ (middle3 g) (at3 foot) (at3 (+ foot +state_row_on)) (vec3 0.0 sole_over 0.0)) by (* sole_half (vec3 (sin facing) 0.0 (cos facing)))
+				toe (ground-under (+ from by) solid_first solid_many) heel (ground-under (- from by) solid_first solid_many) mid (ground-under from solid_first solid_many))
+			(elem-set minds (+ m +keep_slope leg) (if (< (abs (- (+ toe heel) (* 2.0 mid))) sole_flat) (clamp (atan2 (- toe heel) (* 2.0 sole_half)) (- sole_most) sole_most) 0.0))))
 	(for (k 0 +act_size) (elem-set obs (+ o +sense_acts k) (elem-get minds (+ m +keep_acts k))))
 	;how high the ground is about it, a row across at a time, from just behind its
 	;back feet on

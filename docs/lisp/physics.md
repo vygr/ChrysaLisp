@@ -347,14 +347,17 @@ stand on what holds them up:
   from `low` to `high`. How they stand as it is made is its angle 0.
 
 * A ball joint turns every way about its place, an ankle, a shoulder, a tow bar:
-  `(. world :ball leg foot at axis across [lean])`. `axis` is the way that is
+  `(. world :ball leg foot at axis across [lean twist])`. `axis` is the way that is
   straight as they are now, `across` one square to it, and it leans off straight
-  no further than `lean`. Its angle is how far it leans.
+  no further than `lean`. It twists about its own length no further than `twist`
+  either way, and with none said round and round: a foot longer than it is wide is
+  to have one, or it comes to point backwards. Its angle is how far it leans.
 
 * `(:drive)` has a motor bring a hinge to an angle, turning no harder than
   `most` newton metres. `:nil` lets go of it, and it is limp. A ball joint is
   told two angles, a doubles: how far its second part leans about `across`, and
-  about the way ahead, `across` x `axis`.
+  about the way ahead, `across` x `axis`; and a third, how far it is to twist, if it
+  has a `twist`, 0 if not said.
 
 * `(. world :roll hinge speed most)` has the motor of a hinge keep turning, so
   many radians a second, no harder than `most`: a wheel's.

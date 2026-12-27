@@ -27,7 +27,8 @@
 ;an upper part, a lower part and a foot are as it stands straight, how high an
 ;ankle is and how long the two parts of a leg are; what each of those parts
 ;weighs, kilograms; the boxes each meets the world by, ((at half [turn]) ...),
-;turned about the way across, and how well each part of it grips; its motors, a
+;turned about the way across, and how well each part of it grips, soles, tyres and tracks
+;as rubber does, more than what is on them weighs; its motors, a
 ;leg's and a foot's, (most stiff damp); and how it goes, (stand_high step_high
 ;step_far strides foot_on foot_up roll): how high its hips are over its ankles,
 ;how high and far a step is, how many a second, how much of each its act may
@@ -47,27 +48,27 @@
 		((((0.0 -0.005 -0.01) (0.17 0.1 0.41)) ((0.0 -0.115 -0.01) (0.11 0.02 0.35)) ((0.0 0.155 -0.24) (0.15 0.08 0.08)) ((0.0 0.085 0.58) (0.12 0.12 0.13))
 			((0.0 -0.05 0.59) (0.08 0.035 0.12)) ((0.0 -0.04 0.3) (0.195 0.05 0.07)) ((0.0 -0.04 -0.3) (0.195 0.05 0.07)))
 			(((0.0 0.0 -0.01) (0.048 0.17 0.065))) (((0.0 0.0 0.0) (0.034 0.115 0.05))) (((0.0 0.0 0.0) (0.048 0.02 0.048))))
-		(0.3 0.3 0.3 0.7) (70.0 500.0 8.0) (8.0 20.0 0.3) (0.435 0.12 0.1 3.5 0.12 0.14 0.0))
+		(0.3 0.3 0.3 1.0) (70.0 500.0 8.0) (8.0 20.0 0.3) (0.435 0.12 0.1 3.5 0.12 0.14 0.0))
 	("stilts" ((-0.25 -0.34 0.0) (0.25 -0.34 0.5) (-0.25 0.34 0.5) (0.25 0.34 0.0)) (0.9 0.665 0.255 0.02) (0.055 0.42 0.4) (6.0 0.8 0.5 0.3)
 		;a narrow hull, the tanks along it, what its legs turn on, before and
 		;behind, a neck and a head up on it
 		((((0.0 0.0 0.0) (0.1 0.09 0.37)) ((0.0 0.02 0.0) (0.16 0.045 0.2)) ((0.0 -0.025 -0.34) (0.25 0.05 0.05)) ((0.0 -0.025 0.34) (0.25 0.05 0.05))
 			((0.0 0.16 0.27) (0.04 0.1 0.04)) ((0.0 0.26 0.33) (0.08 0.07 0.13)))
 			(((0.0 0.0 0.0) (0.032 0.21 0.04))) (((0.0 0.0 0.0) (0.026 0.19 0.032))) (((0.0 0.0 0.0) (0.048 0.02 0.048))))
-		(0.3 0.3 0.3 0.7) (70.0 500.0 8.0) (6.0 15.0 0.25) (0.66 0.13 0.09 3.2 0.18 0.24 0.0))
+		(0.3 0.3 0.3 1.0) (70.0 500.0 8.0) (6.0 15.0 0.25) (0.66 0.13 0.09 3.2 0.18 0.24 0.0))
 	("crab" ((-0.36 -0.36 0.0) (0.36 -0.36 0.5) (-0.4 0.0 0.5) (0.4 0.0 0.0) (-0.36 0.36 0.0) (0.36 0.36 0.5)) (0.47 0.355 0.155 0.02) (0.055 0.2 0.2) (10.0 0.7 0.4 0.25)
 		;a flat hull, a shell on it, what its legs turn on, and its eyes before
 		((((0.0 0.0 0.0) (0.23 0.07 0.39)) ((0.0 0.09 -0.02) (0.19 0.05 0.34)) ((0.0 -0.015 -0.36) (0.36 0.05 0.055)) ((0.0 -0.015 0.0) (0.4 0.05 0.055))
 			((0.0 -0.015 0.36) (0.36 0.05 0.055)) ((0.0 0.05 0.44) (0.13 0.08 0.06)))
 			(((0.0 0.0 0.0) (0.036 0.11 0.045))) (((0.0 0.0 0.0) (0.028 0.09 0.036))) (((0.0 0.0 0.0) (0.046 0.02 0.046))))
-		(0.3 0.3 0.3 0.7) (50.0 400.0 6.0) (5.0 12.0 0.2) (0.3 0.09 0.07 4.0 0.1 0.12 0.0))
+		(0.3 0.3 0.3 1.0) (50.0 400.0 6.0) (5.0 12.0 0.2) (0.3 0.09 0.07 4.0 0.1 0.12 0.0))
 	("bruiser" ((-0.42 -0.34 0.0) (0.42 -0.34 0.5) (-0.42 0.34 0.5) (0.42 0.34 0.0)) (0.68 0.44 0.19 0.028) (0.07 0.26 0.24) (45.0 3.5 2.2 1.2)
 		;a deep hull, shoulders over its front legs, a small head between them, its
 		;haunches, what its legs turn on, and its two stacks
 		((((0.0 0.02 -0.04) (0.26 0.19 0.4)) ((0.0 0.15 0.28) (0.44 0.12 0.18)) ((0.0 0.12 0.54) (0.1 0.09 0.1)) ((0.0 -0.02 -0.34) (0.33 0.09 0.1))
 			((0.0 -0.11 -0.34) (0.42 0.08 0.08)) ((0.0 -0.11 0.34) (0.42 0.08 0.08)) ((0.0 0.28 -0.26) (0.21 0.1 0.04)))
 			(((0.0 0.0 0.0) (0.075 0.15 0.1))) (((0.0 0.0 0.0) (0.062 0.11 0.08))) (((0.0 0.0 0.0) (0.08 0.028 0.08))))
-		(0.3 0.3 0.3 0.7) (260.0 1900.0 28.0) (28.0 70.0 1.0) (0.41 0.1 0.12 3.0 0.12 0.14 0.0))
+		(0.3 0.3 0.3 1.0) (260.0 1900.0 28.0) (28.0 70.0 1.0) (0.41 0.1 0.12 3.0 0.12 0.14 0.0))
 	("roller" ((-0.31 -0.22 0.0) (0.31 -0.22 0.5) (-0.31 0.22 0.5) (0.31 0.22 0.0)) (0.56 0.43 0.24 0.13) (0.13 0.2 0.2) (14.0 1.0 0.7 1.0)
 		;a hull like a boat, a pod on it with its eye, the bar over it, what its legs
 		;turn on, and wheels of three boxes, as good as round
@@ -95,7 +96,7 @@
 		((((0.0 -0.005 0.03) (0.13 0.12 0.32)) ((0.0 -0.005 -0.08) (0.195 0.055 0.25)) ((0.0 -0.175 0.0) (0.11 0.065 0.14)) ((0.0 -0.045 0.47) (0.075 0.06 0.09))
 			((0.0 0.13 -0.25) (0.018 0.07 0.13)) ((0.0 -0.004 0.08) (0.285 0.035 0.13)))
 			(((0.0 0.0 0.0) (0.05 0.17 0.062))) (((0.0 0.0 0.0) (0.04 0.15 0.055))) (((0.0 0.0 0.025) (0.125 0.025 0.18))))
-		(0.3 0.3 0.3 0.8) (220.0 1500.0 22.0) (45.0 450.0 9.0) (0.535 0.044 0.049 3.36 0.1 0.12 0.0))
+		(0.3 0.3 0.3 0.8) (220.0 1500.0 22.0) (45.0 450.0 9.0) (0.535 0.044 0.049 3.36 0.1 0.18 0.0))
 	("launcher" ((-0.31 -0.36 0.0) (0.31 -0.36 0.5) (-0.31 0.07 0.5) (0.31 0.07 0.0) (-0.31 0.36 0.0) (0.31 0.36 0.5)) (0.49 0.375 0.21 0.13) (0.13 0.16 0.16) (27.0 0.8 0.6 1.0)
 		;the tracker's legs under a hull as low, a deck out over its tracks, two boxes
 		;of missiles side by side on that, and its eye before them
@@ -103,7 +104,7 @@
 			((0.0 -0.04 -0.36) (0.31 0.045 0.045)) ((0.0 -0.04 0.07) (0.31 0.045 0.045)) ((0.0 -0.04 0.36) (0.31 0.045 0.045)))
 			(((0.0 0.045 0.0) (0.092 0.035 0.045))) (((0.0 0.0 0.0) (0.076 0.1 0.03)))
 			(((0.0 0.0 0.0) (0.05 0.092 0.092) 0.0) ((0.0 0.0 0.0) (0.05 0.092 0.092) 0.5236) ((0.0 0.0 0.0) (0.05 0.092 0.092) 1.0472)))
-		(0.3 0.3 0.3 0.7) (180.0 1400.0 20.0) (40.0 0.0 0.0) (0.26 0.0 0.0 3.0 0.09 0.13 14.0))
+		(0.3 0.3 0.3 0.9) (180.0 1400.0 20.0) (40.0 0.0 0.0) (0.26 0.0 0.0 3.0 0.09 0.13 14.0))
 	("buggy" ((-0.36 -0.4 0.0) (0.36 -0.4 0.5) (-0.36 0.0 0.5) (0.36 0.0 0.0) (-0.36 0.4 0.0) (0.36 0.4 0.5)) (0.52 0.405 0.24 0.16) (0.16 0.16 0.16) (18.0 0.8 0.6 1.6)
 		;a hull that is up at its nose, its engine, its eye, the cage over them, and what its
 		;legs turn on; each of six fat wheels on a leg of its own
@@ -119,7 +120,7 @@
 			((0.0 -0.04 -0.38) (0.31 0.045 0.045)) ((0.0 -0.04 0.01) (0.31 0.045 0.045)) ((0.0 -0.04 0.44) (0.31 0.045 0.045)))
 			(((0.0 0.045 0.0) (0.092 0.035 0.045))) (((0.0 0.0 0.0) (0.076 0.1 0.03)))
 			(((0.0 0.0 0.0) (0.05 0.092 0.092) 0.0) ((0.0 0.0 0.0) (0.05 0.092 0.092) 0.5236) ((0.0 0.0 0.0) (0.05 0.092 0.092) 1.0472)))
-		(0.3 0.3 0.3 0.8) (160.0 1200.0 18.0) (30.0 0.0 0.0) (0.26 0.0 0.0 3.0 0.09 0.13 14.0))
+		(0.3 0.3 0.3 0.9) (160.0 1200.0 18.0) (30.0 0.0 0.0) (0.26 0.0 0.0 3.0 0.09 0.13 14.0))
 	("balancer" ((-0.25 0.0 0.0) (0.25 0.0 0.0)) (0.66 0.44 0.28 0.2) (0.2 0.16 0.16) (11.0 0.6 0.5 1.2)
 		;a post, a head before it, and what its wheels hang by, its legs near straight.
 		;Of itself it would fall: its wheels go to be under it, robot_drive.shader
@@ -133,7 +134,7 @@
 		((((0.0 0.052 0.0) (0.221 0.169 0.325)) ((0.0 -0.2275 0.0) (0.143 0.0845 0.182)) ((0.0 0.0 0.416) (0.13 0.104 0.13)) ((0.0 0.234 -0.26) (0.169 0.117 0.065))
 			((0.0 0.065 0.09) (0.39 0.08 0.17)))
 			(((0.0 0.0 0.0) (0.0754 0.221 0.091))) (((0.0 0.0 0.0) (0.06 0.195 0.08))) (((0.0 0.0 0.0325) (0.1625 0.0325 0.234))))
-		(0.3 0.3 0.3 0.8) (630.0 4300.0 63.0) (130.0 1300.0 26.0) (0.688 0.052 0.114 1.68 0.13 0.156 0.0))))
+		(0.3 0.3 0.3 0.8) (630.0 4300.0 63.0) (130.0 1300.0 26.0) (0.688 0.052 0.114 1.68 0.13 0.2 0.0))))
 
 ;module
 (env-push)
@@ -148,6 +149,9 @@
 	+hip_drag (n2d 0.3) +foot_drag (n2d 0.3)
 	;how far a leg goes, and an ankle leans, radians
 	+hip_far (n2d 1.6) +knee_far (n2d 2.4) +ankle_far (n2d 1.3)
+	;and how far one twists that has a long foot, on two legs: a round one may go
+	;round and round and it is all the same
+	+ankle_twist (n2d 0.35)
 	;how near straight a leg may be, and how far folded, of how long it is; and
 	;the weight a foot's press is as much to feel of
 	+leg_reach (n2d 0.989) +leg_fold (n2d 0.225) +press_weight (n2d 0.206)
@@ -218,7 +222,7 @@
 			(push uppers upper)
 			(push lowers lower)
 			(push feet foot)
-			(push ankles (if wheels (. world :hinge lower foot (put x ankle_high z) across) (. world :ball lower foot (put x ankle_high z) up across +ankle_far)))
+			(push ankles (if wheels (. world :hinge lower foot (put x ankle_high z) across) (. world :ball lower foot (put x ankle_high z) up across +ankle_far (if (= (crew-legs kind) 2) +ankle_twist))))
 			(push hips (. world :hinge body upper (put x hip_high z) across (neg +hip_far) +hip_far))
 			(push knees (. world :hinge upper lower (put x knee_high z) across +double_0 +knee_far)))
 		(elem-get frame +frame_legs))
@@ -250,7 +254,9 @@
 	(robot-make world kind (doubles +double_0 +double_0 +double_0) (quat-unity))
 	(robot-mate world)
 	(bind '(& upper lower) (doubles-of (elem-get frame +frame_lengths)))
-	(put 0 (doubles (n2d (crew-legs kind)) (n2d (first (elem-get frame +frame_highs))) upper lower (* +leg_reach (+ upper lower)) (* +leg_fold (+ upper lower)) (/ +press_weight (crew-weight kind))))
+	(put 0 (doubles (n2d (crew-legs kind)) (n2d (first (elem-get frame +frame_highs))) upper lower (* +leg_reach (+ upper lower)) (* +leg_fold (+ upper lower)) (/ +press_weight (crew-weight kind))
+		;its top, that of the highest of its body's boxes
+		(+ (n2d (first (elem-get frame +frame_highs))) (reduce (lambda (top (at half &ignore)) (max top (+ (second at) (second half)))) (first (crew-shapes frame)) +double_0))))
 	;how fast its trot goes: a foot back all of its stride in half of it, or its
 	;wheels round
 	(bind '(& step_far strides & & roll) (rest (doubles-of (elem-get frame +frame_gait))))

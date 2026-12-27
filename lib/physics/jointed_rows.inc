@@ -41,7 +41,8 @@
 	(erange ease 3)
 	(enum stands shape_first shapes reach))
 ;a joint: its two parts, where it is on each, its axis and the way across that
-;to each, how far it goes, and is it a ball, 1.0 or 0.0
+;to each, how far it goes, and is it a ball, 1.0 or 0.0: of a ball low is how far
+;it twists either way, half a turn all the way, and high how far it leans
 (enums +joint_row 0
 	(enum a b)
 	(erange arm_a 3)
@@ -63,10 +64,10 @@
 	(enum a b))
 
 ;aims, what the motor of a joint is told: its angle, or the two a ball joint
-;leans by, how hard it may turn, 0 limp, how stiff it is and how slowed. With no
+;leans by and how far it is twisted, how hard it may turn, 0 limp, how stiff it is and how slowed. With no
 ;stiffness it is a wheel's: a is how fast it is to turn, radians a second
 (enums +aim_row 0
-	(enum a b most stiff damp))
+	(enum a b twist most stiff damp))
 ;solids, what there is to stand on: a box, its middle, half its sizes and its
 ;turn, and the box square to the world that it is in
 (enums +solid_row 0

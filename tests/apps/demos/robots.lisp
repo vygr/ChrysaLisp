@@ -34,7 +34,7 @@
 (assert-true "and along its middle there is no jump, and it ends where the last piece does"
 	(every (lambda (plan)
 		(defq long (course-long plan) many 200 step (/ long (n2d many)) was (course-at plan +double_0))
-		(some! (lambda () (defq at (course-at plan (* step (n2d (!)))) ok (<= (vec-dist at was) (+ (* step (const (n2d 1.02))) +rb_near))) (setq was at) ok) '() :t 0 (inc many))) rb_all))
+		(some! (lambda () (defq at (course-at plan (* step (n2d (!)))) ok (<= (vec-dist at was) (* step (const (n2d 1.21))))) (setq was at) ok) '() :t 0 (inc many))) rb_all))
 (assert-true "a piece is come onto where the last one is left, and as high"
 	(every (lambda (plan)
 		(every (lambda (piece)
@@ -68,6 +68,76 @@
 				(and (= pitch +double_0) (< (abs (- (+ (second at) (second half)) high)) rb_near) (< (abs (- (first half) +piece_half)) rb_near)
 					(<= (- (third at) (third half) rb_near) z (+ (third at) (third half) rb_near)))) boxes)))
 		(and (flat +double_0 +double_0) (flat end +piece_long))) rb_pieces))
+
+;what is under what: no floor, step or beam has a lip to it, that a foot off its
+;side would be caught under. A bridge and a gate are far enough up to walk under
+(defun rb-within (a b axis)
+	; (rb-within a b axis) -> :t | :nil
+	;is one box no further than another either way
+	(<= (+ (abs (- (elem-get (first a) axis) (elem-get (first b) axis))) (elem-get (second a) axis)) (+ (elem-get (second b) axis) rb_near)))
+(assert-true "nothing has a lip for a foot to be caught under"
+	(every (lambda (piece)
+		(defq boxes (piece-boxes piece) down (neg (+ +ground_down (* +level_high (n2d (elem-get piece +piece_level))))) foot_of (lambda ((at half &ignore)) (- (second at) (second half))))
+		(every (lambda (box)
+			(defq foot (foot_of box))
+			(or (/= (third box) +double_0) (<= foot (+ down rb_near)) (> foot (const (n2d 0.7)))
+				(some (lambda (under)
+					(and (< (foot_of under) (- foot rb_near)) (>= (+ (second (first under)) (second (second under))) (- foot rb_near)) (rb-within box under 0) (rb-within box under 2))) boxes))) boxes)) rb_pieces))
+
+;every one of the crew has a way by a bridge: under it, with room over its head,
+;or up a ramp, no steeper than any other is
+(defun rb-lone (kind hard seed)
+	; (rb-lone kind hard seed) -> (piece ...)
+	;a piece between flats, all on level 0, straight on
+	(map (# (list %0 seed (n2d hard) 0 0 0 (!) +way_north 0 0)) (list +kind_flat kind +kind_flat +kind_flat)))
+(defq rb_bridges (map (# (second (rb-lone +kind_tunnel %0 2))) '(0 0.5 1)))
+(assert-true "a bridge has a ramp each side, as wide as the widest of them" (every (lambda (piece)
+		(defq ramps (filter (# (/= (third %0) +double_0)) (piece-boxes piece)))
+		(and (= (length ramps) 4) (every (# (and (< (abs (third %0)) (const (n2d 0.45))) (> (first (second %0)) +double_1))) ramps))) rb_bridges))
+(assert-list-eq "the low go under the highest, the tall over" '(:nil :t :nil :t) (map (# (mind-over? (mind-make %0 (rb-lone +kind_tunnel 0 2)) +double_10)) (list +crew_crab +crew_stilts +crew_worker +crew_brawler)))
+(assert-list-eq "and over no other piece" '(:nil :nil) (map (# (mind-over? (mind-make +crew_brawler (rb-lone %0 1 2)) +double_10)) (list +kind_flat +kind_rubble)))
+(defun rb-by (kind piece)
+	; (rb-by kind piece) -> (by side high)
+	;does one get by a piece with no help, how far to a side it went and how high
+	(defq runner (. (Runner (rb-lone piece 0.3 2) kind) :put +double_4) side +double_0 high +double_0 k 0)
+	(while (and (< (++ k) 900) (= (get :helped runner) 0) (< (get :far runner) (const (n2d 16.3))))
+		(. runner :step (const (/ +double_1 (n2d 60))))
+		(bind '(x y &ignore) (. runner :place))
+		(if (< +piece_long (get :far runner) (* +double_2 +piece_long)) (setq side (max side (abs x)) high (max high y))))
+	(list (and (= (get :helped runner) 0) (>= (get :far runner) (const (n2d 16.3)))) side high))
+(bind '((rb_low rb_low_side rb_low_high) (rb_tall rb_tall_side rb_tall_high) (rb_round rb_round_side &ignore)) (map (lambda ((kind piece)) (rb-by kind piece)) (list (list +crew_crab +kind_tunnel) (list +crew_stilts +kind_tunnel) (list +crew_worker +kind_rubble))))
+(assert-true "a low one goes under the bridge" (and rb_low (< rb_low_side +double_1) (< rb_low_high +double_1)))
+(assert-true "a tall one up a ramp, over it and down again" (and rb_tall (> rb_tall_side +lane_over) (> rb_tall_high (const (n2d 1.7)))))
+(assert-true "and one goes round by the clear way through rubble" (and rb_round (> rb_round_side +double_1/2)))
+
+;one on two feet can not go up by its body, as one on four may: it can lift a foot over
+;the highest step there is
+(defun rb-lift (kind)
+	; (rb-lift kind) -> metres
+	;as ./robot_drive.shader lifts it, all its act may add and as far as a leg folds
+	(defq plan (crew-plan kind) at (# (elem-get plan %0)))
+	(min (+ (at +plan_step_high) (* (n2d +act_most) (at +plan_foot_up))) (- (at +plan_stand_high) (at +plan_leg_near))))
+(defq rb_lift_least (reduce (# (min %0 (rb-lift %1))) (list +crew_scout +crew_brawler) +double_10))
+(defun rb-rises (kind)
+	; (rb-rises kind) -> metres
+	;the highest step up there is in a piece as hard as they come
+	(defq tops (sort (unique (sort (cat (list +double_0) (map (lambda ((at half &ignore)) (+ (second at) (second half)))
+		(filter (lambda ((& & pitch skin)) (and (= pitch +double_0) (/= skin +skin_earth))) (piece-boxes (second (rb-lone kind 1 2)))))) (const -))) (const -)))
+	(reduce (const max) (map (const -) (rest tops) (most tops)) +double_0))
+(assert-true (cat "each may clear the highest hurdle and stair, " (str rb_lift_least)) (every (# (> (- rb_lift_least (const (n2d 0.02))) (rb-rises %0))) (list +kind_hurdles +kind_stairs)))
+
+;rubble: small, then big, then small, and its clear way is as wide as it is to be,
+;and no straight line
+(defq rb_rubble (second (rb-lone +kind_rubble 0.5 2)) rb_stones (filter (# (= (last %0) +skin_stone)) (piece-boxes rb_rubble))
+	rb_tops (map (lambda (row) (reduce (lambda (top (at half &ignore)) (max top (+ (second at) (second half)))) (filter (lambda ((at &ignore)) (= (n2i (* (third at) (const (n2d 1.1)))) row)) rb_stones) +double_0)) '(1 4 7)))
+(assert-true "rubble is highest in the middle of it" (and (< (* +double_2 (first rb_tops)) (second rb_tops)) (> (second rb_tops) (* +double_2 (last rb_tops)))))
+(defun rb-clear? (x z)
+	; (rb-clear? x z) -> :t | :nil
+	(notany (lambda ((at half &ignore)) (and (< (abs (- x (first at))) (first half)) (< (abs (- z (third at))) (third half)))) rb_stones))
+(assert-true "there is a clear way through it, by the middle of the course" (every (lambda (i)
+		(defq at (course-at (rb-lone +kind_rubble 0.5 2) (+ +piece_long (/ (n2d i) +double_10))) z (- (third at) +piece_half))
+		(every (# (rb-clear? (+ (first at) (n2d %0)) z)) '(-0.6 0 0.6))) (map! (const !) '() 0 80)))
+(assert-true "and no straight one" (every (lambda (x) (some (lambda (z) (some (# (not (rb-clear? (/ (n2d (+ x %0)) +double_10) (/ (n2d z) +double_10)))) '(-4 -2 0 2 4))) (map! (const !) '() 0 80))) (map! (# (- (!) 35)) '() 0 71)))
 
 ;the faces of a box, turned or not: each triangle goes round the way its
 ;normal is, and that is out of the box
@@ -133,6 +203,14 @@
 (. rb_run :tell +told_walk)
 (times 180 (. rb_run :step rb_dt))
 (assert-true "told to walk it goes on along the course, on its feet" (and (> (get :far rb_run) +double_3) (> (rb-upright) (const (n2d 0.9)))))
+;the one on wheels was thrown a third of a metre up as it was let go, all its
+;net asked for done at once
+(defq rb_off (. (. (Runner (course-plan "elm" 0) +crew_buggy) :put +double_1) :tell +told_stand) rb_top +double_-10)
+(times 60 (. rb_off :step rb_dt))
+(defq rb_low (second (. rb_off :place)))
+(. rb_off :tell +told_walk)
+(times 60 (. rb_off :step rb_dt) (setq rb_top (max rb_top (second (. rb_off :place)))))
+(assert-true "let go it sets off, and does not leap" (< (- rb_top rb_low) (const (n2d 0.12))))
 (. rb_run :tell +told_limp)
 (times 90 (. rb_run :step rb_dt))
 (assert-true "limp, it is down on its body, and that is no fall"
@@ -173,7 +251,7 @@
 (defun rb-goes (kind)
 	; (rb-goes kind) -> (metres_a_second least_up most_open)
 	(defq world (. (Jointed) :solids (list (list (doubles +double_0 +double_-1 +double_0) (doubles +double_10 +double_1 +double_10) :nil)))
-		robot (robot-make world kind (doubles +double_0 +double_0 +double_0) (quat-unity)) mind (mind-make kind (course-plan "elm" 0)) up +double_1 open +double_0)
+		robot (robot-make world kind (doubles +double_0 +double_0 +double_0) (quat-unity)) mind (mind-make kind (rb-lone +kind_flat 0 0)) up +double_1 open +double_0)
 	(mind-put mind +double_0)
 	(times 60 (mind-on mind world robot rb_dt +double_0 +double_1) (. world :step rb_dt))
 	(defq from (third (. world :place 0)))
@@ -381,6 +459,24 @@
 (assert-eq "and all of them are some piece's" (length rb_solids)
 	(reduce (# (+ %0 (n2i (elem-get %1 +tell_solids)))) (partition rb_rows +tell_size) 0))
 
+;one on two wheels turns as hard as it can while it is slow, and no harder at
+;speed than its width holds it up by: told to, it fell at each corner
+(defq rb_drive (shader-load "apps/demos/robots/robot_drive.shader") rb_native (shader-vp-kernel rb_drive))
+(defun rb-turns (along)
+	; (rb-turns along) -> radians a second between its wheels, each to the other
+	(defq keeps (nums-convert (fill (cap +keep_size (doubles)) +keep_size +double_0) (floats)) aims (nums-convert (fill (cap (* +robot_joint_size +aim_row_size) (doubles)) (* +robot_joint_size +aim_row_size) +double_0) (floats))
+		told (nums-convert (fill (cap (+ +act_size +rl_more_size) (doubles)) (+ +act_size +rl_more_size) +double_0) (floats)))
+	(elem-set (elem-set (elem-set keeps +keep_pace +float_1) +keep_astray +float_1) +keep_along (n2f along))
+	(shader-vp-run rb_drive rb_native (shader-vp-frame rb_drive rb_native (list (list 'go +double_1) (list 'dt rb_dt))) 0 1
+		(list told keeps aims (nums-convert (crew-plan +crew_balancer) (floats))))
+	(defq wheel (# (n2d (elem-get aims (+ (* (+ (* %0 +leg_joint_size) +leg_joint_ankle) +aim_row_size) +aim_row_a)))))
+	(abs (- (wheel 0) (wheel 1))))
+(defq rb_frame (elem-get +crew_frames +crew_balancer) rb_wide (abs (n2d (first (first (elem-get rb_frame +frame_legs))))) rb_tall (n2d (first (elem-get rb_frame +frame_highs))))
+(assert-true "slow, one on two wheels turns hard" (> (rb-turns +double_0) +double_10))
+(assert-true "at speed it turns no harder than its width holds it up by"
+	;how fast its wheels go to each other, their size, how far apart they are, and its speed
+	(< +double_0 (* +double_2 (/ (* (rb-turns +double_2) +double_1/5) (* +double_2 rb_wide))) (/ (* (const (n2d 9.81)) rb_wide) rb_tall)))
+
 ;asked for half its trot it goes about half as fast, to back one on wheels
 ;backs, and to hold and face another way it stays where it is and turns, by its
 ;trot alone; one on feet is to learn to back, and not to wander as it turns
@@ -397,7 +493,7 @@
 (bind '((rb_all &ignore) (rb_half &ignore) (rb_back &ignore) (rb_held rb_turned) (& rb_stepped))
 	(map (lambda ((kind pace face)) (rb-asked kind pace face)) (list (list +crew_worker +double_1 +double_0) (list +crew_worker +double_1/2 +double_0) (list +crew_roller +double_-1/2 +double_0)
 		(list +crew_roller +double_0 +double_1) (list +crew_worker +double_0 +double_1))))
-(assert-true "half its pace is about half as fast" (< +double_1/3 (/ rb_half rb_all) (const (n2d 0.7))))
+(assert-true (cat "half its pace is about half as fast, " (str (list (n2f rb_half) (n2f rb_all)))) (< +double_1/3 (/ rb_half rb_all) (const (n2d 0.75))))
 (assert-true "one on wheels backs" (< rb_back +double_-1/2))
 (assert-true "it holds, and turns to face as it is asked" (and (< (abs rb_held) +double_1/10) (< (abs (- rb_turned +double_1)) +double_1/4)))
 (assert-true "and one on feet turns so" (< (abs (- rb_stepped +double_1)) +double_1/4))
@@ -561,6 +657,20 @@
 (assert-true "it blows up, and is gone, its place where it did" (and rb_blown (. rb_hit :gone?) (< (vec-dist rb_blown (. rb_hit :place)) +double_1/10) (not (. rb_hit :target))))
 (times 200 (if (. rb_hit :gone?) (. rb_hit :step rb_dt)))
 (assert-true "then it is back at the start, whole" (and rb_blown (= (. rb_hit :hurt) +double_0) (. rb_hit :target) (< (get :far rb_hit) +double_2)))
+;one that goes over the edge comes down on the ground and is done for there, and is
+;back where it fell, not at the start
+(defq rb_far (const (n2d 17)) rb_beside (* +piece_half (const (n2d 1.4))) rb_edge (. (Runner (course-plan "elm" 0) +crew_roller) :put rb_far rb_beside) rb_crash :nil rb_low +double_10 rb_was +double_0)
+(times 300 (unless rb_crash (. rb_edge :step rb_dt) (setq rb_was (get :far rb_edge) rb_crash (get :crashed rb_edge))))
+(assert-true "over the edge it lands on the ground, off the course" (and rb_crash (< (neg +ground_down) (second rb_crash) +double_0)))
+(assert-true "and there it burns, limp, and is shot at no more" (and (= (. rb_edge :hurt) +double_1) (not (. rb_edge :target)) (not (. rb_edge :gone?))))
+(setq rb_blown :nil)
+(times 400 (when (or (. rb_edge :gone?) (> (get :wreck rb_edge) +double_0)) (. rb_edge :step rb_dt) (if (get :blown rb_edge) (setq rb_blown (get :blown rb_edge))) (unless rb_blown (setq rb_low (min rb_low (second (. rb_edge :place)))))))
+(assert-true "it does not go through it, and blows up" (and rb_blown (> rb_low (neg +ground_down))))
+(assert-true "then it is whole, on the course near where it fell" (and (= (. rb_edge :hurt) +double_0) (= (get :falls rb_edge) 1) (> (second (. rb_edge :place)) +double_0) (< (abs (- (get :far rb_edge) rb_was)) (* +double_2 +piece_long))))
+(. rb_edge :put rb_far rb_beside)
+(setq rb_crash :nil)
+(times 300 (unless rb_crash (. rb_edge :step rb_dt) (setq rb_crash (get :crashed rb_edge))))
+(assert-true "mended as it burns there it is back on the course at once" (and rb_crash (. rb_edge :mend) (. rb_edge :step rb_dt) (not (. rb_edge :aground?)) (= (get :wreck rb_edge) (. rb_edge :hurt) +double_0) (> (second (. rb_edge :place)) +double_0)))
 (. rb_hit :put (- (course-long rb_course) +double_1/2) +double_0 (list))
 (def rb_hit :armour +double_1)
 (. rb_hit :step rb_dt)

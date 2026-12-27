@@ -61,6 +61,9 @@
 	+level_high (n2d 1.2) +levels 4
 	+grades 5 +course_least 8 +course_more 3)
 
+(defq ;the ground under the course, for what falls past it
+	+ground_box `',(list (doubles +double_0 (- +double_-1/2 +ground_down) +double_0) (doubles (n2d 900) +double_1/2 (n2d 900)) :nil))
+
 ;module
 (env-push)
 
@@ -68,10 +71,12 @@
 ;how likely a corner is once there has been a piece since the last, and a
 ;climb where there is no corner, and how many steps one of steps has;
 ;how much of how hard a piece is comes of its grade, the rest by chance;
-;how many bits of rubble, and steps of a stair; how many slopes the hills
-;are made of, and how many hills; how far in the sides of the ground are of
-;the floor's, and of a slope's of those, so no two faces are in one place
-(defq +kinds_least 6 +corner_odds (n2d 0.35) +climb_odds (n2d 0.35) +climb_steps 8 +hard_grade (n2d 0.75) +rubble_many 14 +stairs_many 4
+;how many boulders there are across a piece of rubble and along it, how far apart
+;across, and how far to the side the clear way through them goes; how many steps
+;a stair has; how many slopes the hills
+;are made of, and how many hills; how far in the sides of a slope are of
+;the floor's, so no two faces are in one place
+(defq +kinds_least 6 +corner_odds (n2d 0.35) +climb_odds (n2d 0.35) +climb_steps 8 +hard_grade (n2d 0.75) +rubble_across 9 +rubble_along 9 +rubble_apart (n2d 0.85) +rubble_bend (n2d 1.5) +stairs_many 4
 	+hills_slopes 16 +hills_many +double_2 +inset (n2d 0.02)
 	;the lamps: how far out from the side of a square a post stands, how high
 	;its lamp is over the floor and how far in over it, how far apart they are
@@ -81,6 +86,9 @@
 	+lamp_tone (doubles (n2d 8) (n2d 5.4) (n2d 2.8)) +lamp_gate_tone (doubles (n2d 1.3) (n2d 1.7) (n2d 2.1))
 	;how far each way goes along x and z
 	+way_steps ''((0 1) (1 0) (0 -1) (-1 0))
+	;a bridge: half how wide the way under it is, how thick it is, where its ramps
+	;begin, clear of the feet of one that is put down before them, and where they are at its top; and the room over a piece with none
+	+bridge_in (n2d 1.45) +bridge_thick +double_1/10 +bridge_foot (n2d 0.9) +bridge_top (n2d 3.8) +head_open (n2d 100)
 	+box_axes 3 +corner_ways ''((-1 -1) (1 -1) (1 1) (-1 1)) +corners_out ''(0 1 2 0 2 3) +corners_in ''(0 2 1 0 3 2))
 
 (defun course-plan (name grade)
@@ -131,15 +139,42 @@
 	(mat4x4-mul (mat4x4-translate x (* +level_high (n2d (elem-get piece +piece_level))) z) (mat4x4-mul (mat4x4-roty (* (const (/ +double_pi +double_2)) (n2d (elem-get piece +piece_way))))
 		(const (mat4x4-translate +double_0 +double_0 (neg +piece_half))))))
 
+(defun hard-of (piece from more)
+	; (hard-of piece from more) -> double
+	;a size of a piece, so much and so much more the harder it is
+	(+ (n2d from) (* (elem-get piece +piece_hard) (n2d more))))
+
+(defun piece-bend (piece)
+	; (piece-bend piece) -> double
+	;how far to the side its middle goes, there and back, the clear way through
+	;rubble: to the one side or the other by its seed
+	(cond
+		((/= (elem-get piece +piece_kind) +kind_rubble) +double_0)
+		((even? (elem-get piece +piece_seed)) +rubble_bend)
+		((neg +rubble_bend))))
+
+(defun piece-head (piece)
+	; (piece-head piece) -> double
+	;how much room there is over the floor down its middle, under a bridge the less
+	;the harder. What has not enough goes over that, by a ramp at each side of it
+	(if (= (elem-get piece +piece_kind) +kind_tunnel) (hard-of piece 1.2 -0.35) +head_open))
+
+(defun bend-at (bend off)
+	; (bend-at bend off) -> double
+	;how far to the side a piece's middle is, so far from the middle of its length
+	(defq c (cos (* off (const (/ +double_pi +piece_long)))))
+	(* bend c c))
+
 (defun course-at (pieces far)
 	; (course-at pieces far) -> doubles
 	;the place so far along the middle of a course: into a square to its
-	;middle, and out of it the way of the next
+	;middle, and out of it the way of the next, and round by a clear way that bends
 	(defq far (max +double_0 (min far (- (course-long pieces) (const (n2d 0.001))))) i (n2i (/ far +piece_long)) off (- far (* (n2d i) +piece_long) +piece_half)
 		piece (elem-get pieces i) next (if (> off +double_0) (ifn (if (< (inc i) (length pieces)) (elem-get pieces (inc i))) piece) piece))
-	(bind '(x z) (elem-get +way_steps (elem-get next +piece_way)))
-	(nums-add (piece-middle piece) (doubles (* off (n2d x))
-			(* (/ off +piece_long) +level_high (n2d (elem-get piece +piece_rise))) (* off (n2d z)))))
+	(bind '(x z) (map (const n2d) (elem-get +way_steps (elem-get next +piece_way))))
+	(defq side (bend-at (piece-bend piece) off))
+	(nums-add (piece-middle piece) (doubles (+ (* off x) (* side z))
+			(* (/ off +piece_long) +level_high (n2d (elem-get piece +piece_rise))) (- (* off z) (* side x)))))
 
 (defun box-between (x0 x1 y0 y1 z0 z1 skin)
 	; (box-between x0 x1 y0 y1 z0 z1 skin) -> box
@@ -154,33 +189,50 @@
 	(list (doubles +double_0 (- (* +double_1/2 (+ y0 y1)) (* dz under)) (+ (* +double_1/2 (+ z0 z1)) (* dy under)))
 		(doubles wide (* thick +double_1/2) (* long +double_1/2)) (atan2 dy dz) skin))
 
-(defun deck (z0 z1 &optional wide skin)
-	; (deck z0 z1 [wide skin]) -> box
-	;some of a piece's floor, its top at 0, nothing under it
-	(setd wide +piece_half skin +skin_deck)
-	(box-between (neg wide) wide (neg +deck_thick) +double_0 z0 z1 skin))
-
 (defun land (down z0 z1 &optional top skin x0 x1)
 	; (land down z0 z1 [top skin x0 x1]) -> (box box)
 	;floor and the solid ground under it, to down, its top at 0 or top, all
-	;the way across, or from x0 to x1
+	;the way across, or from x0 to x1. The one is as wide as the other: a foot
+	;that is off the side of it has no lip to be caught under
 	(setd top +double_0 skin +skin_deck x0 (neg +piece_half) x1 +piece_half)
 	(defq under (- top +deck_thick))
 	(list (box-between x0 x1 under top z0 z1 skin)
-		(box-between (+ x0 +inset) (- x1 +inset) down under z0 z1 +skin_earth)))
+		(box-between x0 x1 down under z0 z1 +skin_earth)))
+
+(defun box-aside (box x)
+	; (box-aside box x) -> box
+	;the same so far to the side
+	(elem-set box +box_at (nums-add (elem-get box +box_at) (doubles x +double_0 +double_0))))
+
+(defun rubble (seed high room bend)
+	; (rubble seed high room bend) -> (box ...)
+	;boulders all over a piece, a row across at a time, small ones, then bigger up
+	;to high at its middle, then small again, each lying as the pile does there, so
+	;they may be climbed, but none within room of its clear way
+	(defq out (list) long (/ (const (- +piece_long (n2d 1.6))) (const (n2d +rubble_along)))
+		pile (# (* high (sin (* (const (/ +double_pi (n2d +rubble_along))) (n2d %0))))) aside (# (bend-at bend (- %0 +piece_half))))
+	(times +rubble_along
+		(defq row (!) z0 (+ (* long (n2d row)) (const (n2d 0.8))) z1 (+ z0 long) ways (list (aside z0) (aside (* +double_1/2 (+ z0 z1))) (aside z1)))
+		(times +rubble_across
+			(bind '(a b c d) (rnd-picks (rnd-hash seed (+ (* row +rubble_across) (!)) 1) 4))
+			(defq wide (+ (const (n2d 0.36)) (* a (const (n2d 0.12)))) lie (# (* (pile %0) (+ (const (n2d 0.75)) (* %1 +double_1/2))))
+				x (+ (* +rubble_apart (n2d (- (!) (const (/ +rubble_across 2))))) (* (- d +double_1/2) (const (n2d 0.06)))))
+			(if (every (# (> (- (abs (- x %0)) wide) room)) ways)
+				(push out (box-aside (box-slope wide (- z0 +inset) (lie row b) (+ z1 +inset) (lie (inc row) c) (+ high +double_1/5) +skin_stone) x)))))
+	out)
 
 (defun bank (wide z0 y0 z1 y1 skin)
 	; (bank wide z0 y0 z1 y1 skin) -> box
 	;a slope with no gap under it, down to the lower of its two ends
 	(defq dy (- y1 y0) dz (- z1 z0))
-	(box-slope (- wide (* +double_2 +inset)) z0 y0 z1 y1 (/ (* (abs dy) (sqrt (+ (* dy dy) (* dz dz)))) dz) skin))
+	(box-slope (- wide +inset) z0 y0 z1 y1 (/ (* (abs dy) (sqrt (+ (* dy dy) (* dz dz)))) dz) skin))
 
 (defun piece-boxes (piece)
 	; (piece-boxes piece) -> (box ...)
 	;what a piece is made of, where it starts at z 0
 	(enum-bind +piece piece kind seed hard held state east north way level rise)
 	(defq wide +piece_half long +piece_long mid (* long +double_1/2) down (neg (+ +ground_down (* +level_high (n2d level)))) floor_all (land down +double_0 long)
-		more (# (+ (n2d %0) (* hard (n2d %1)))))
+		more (# (hard-of piece %0 %1)))
 	(case kind
 		(+kind_gate
 			(defq high +double_3 post (const (n2d 0.15)) out (- wide post post))
@@ -231,39 +283,41 @@
 				(land down z0 (- long z0) (neg deep) +skin_earth (neg in) in)
 				(list (bank in z0 +double_0 z1 (neg deep) +skin_steel) (bank in (- long z1) (neg deep) (- long z0) +double_0 +skin_steel))))
 		(+kind_rubble
-			(defq big (more 0.12 0.25) inside (- wide +double_1/2))
-			(cat floor_all (map! (lambda ()
-					(bind '(x z w h d a) (rnd-picks (rnd-hash seed (!) 1) 6))
-					(defq size (# (* big (+ +double_1/2 %0))))
-					(list (doubles (* inside (- (* +double_2 x) +double_1)) (* big +double_1/4) (+ +double_1 (* z (- long +double_2))))
-						(doubles (size w) (size h) (size d)) (* (const (n2d 0.8)) (- a +double_1/2)) +skin_stone))
-				'() 0 +rubble_many)))
+			;over them, or by a clear way that is not straight, the harder the
+			;higher they are and the narrower that is
+			(cat floor_all (rubble seed (more 0.22 0.28) (more 0.8 -0.12) (piece-bend piece))))
 		(+kind_stairs
-			(defq rise (more 0.1 0.12) tread (more 0.55 -0.15))
+			(defq rise (more 0.1 0.09) tread (more 0.55 -0.12))
 			(cat floor_all (map! (lambda ()
 					(defq in (+ +double_1 (* (n2d (!)) tread)) y (* (n2d (!)) rise))
 					(box-between (neg wide) wide y (+ y rise) in (- long in) (if (even? (!)) +skin_stone +skin_steel)))
 				'() 0 +stairs_many)))
 		(+kind_gap
 			;the widest is as far as a long step, no one can leap it
-			(defq half (more 0.12 0.18) edge +double_1/5)
+			(defq half (more 0.12 0.14) edge +double_1/5)
 			(cat (land down +double_0 (- mid half edge)) (land down (- mid half edge) (- mid half) +double_0 +skin_stripe)
 				(land down (+ mid half) (+ mid half edge) +double_0 +skin_stripe) (land down (+ mid half edge) long)))
 		(+kind_hurdles
-			;the highest is about as high as a foot is lifted
-			(defq high (more 0.1 0.2) thin (const (n2d 0.06)))
+			;the highest is as high as the highest stair
+			(defq high (more 0.1 0.09) thin (const (n2d 0.06)))
 			(cat floor_all (map (# (box-between (neg wide) wide +double_0 high (- %0 thin) (+ %0 thin) +skin_stripe))
 				(list +double_2 mid (- long +double_2)))))
 		(+kind_beam
-			;the narrowest is a little wider than the widest of the crew stands
-			(defq end (const (n2d 1.2)))
-			(cat (land down +double_0 end) (list (deck end (- long end) (more 0.75 -0.2) +skin_steel)) (land down (- long end) long)))
+			;the narrowest is a little wider than the widest of the crew stands. It
+			;is a wall and not a plank, for a foot off it is not to be caught under it
+			(defq end (const (n2d 1.2)) in (more 0.75 -0.2))
+			(cat (land down +double_0 end) (land down end (- long end) +double_0 +skin_steel (neg in) in) (land down (- long end) long)))
 		(+kind_tunnel
-			(defq high (more 1.5 -0.6) in (- wide +double_1) thick +double_1/4)
-			(cat floor_all (list
-				(box-between (neg wide) (neg in) +double_0 high +double_1 (- long +double_1) +skin_stone)
-				(box-between in wide +double_0 high +double_1 (- long +double_1) +skin_stone)
-				(box-between (neg wide) wide high (+ high thick) +double_1 (- long +double_1) +skin_steel))))
+			;a bridge: under it down the middle, or up a ramp at either side, over
+			;and down again, for those too tall
+			(defq high (piece-head piece) top (+ high +bridge_thick) out (* +double_1/2 (- wide +bridge_in)) mid_x (- wide out) far_top (- long +bridge_top))
+			(cat floor_all (list (box-between (neg +bridge_in) +bridge_in high top +bridge_top far_top +skin_stripe))
+				(apply (const cat) (map (lambda (side)
+						(defq x (* side mid_x))
+						(list (box-between (- x out) (+ x out) +double_0 top +bridge_top far_top +skin_stone)
+							(box-aside (bank out +bridge_foot +double_0 +bridge_top top +skin_steel) x)
+							(box-aside (bank out far_top top (- long +bridge_foot) +double_0 +skin_steel) x)))
+					(list +double_-1 +double_1)))))
 		(:t floor_all)))
 
 (defun course-lamps (pieces)
@@ -367,5 +421,5 @@
 	(nums-convert (boxes-verts boxes) (floats)))
 
 ;module
-(export-symbols '(course-plan course-long piece-middle piece-model course-at box-between piece-boxes course-lamps post-boxes course-around course-solids boxes-verts boxes-mesh))
+(export-symbols '(course-plan course-long piece-middle piece-model piece-bend piece-head course-at box-between piece-boxes course-lamps post-boxes course-around course-solids boxes-verts boxes-mesh))
 (env-pop)

@@ -24,7 +24,7 @@
 	(enum keeps told obs pieces plan grounds model net work since kind mate))
 
 ;how long an act is, seconds; and the widths of its network
-(defq +robot_dt (const (/ +double_1 (n2d 30))) +robot_wide ''(192 128))
+(defq +robot_dt (const (/ +double_1 (n2d 30))) +robot_wide ''(256 192 128))
 
 ;module
 (env-push)
@@ -85,7 +85,7 @@
 	(each (lambda (piece)
 			(defq own (course-solids (list piece)) next (elem-get plan (min last_at (inc (!)))) from_solid (+ solid (length all)))
 			(setq rows (cat rows (piece-middle piece) (doubles-of (cat (elem-get +piece_ways (elem-get piece +piece_way)) (elem-get +piece_ways (elem-get next +piece_way))))
-					(doubles (* +level_high (n2d (elem-get piece +piece_rise)))) (doubles-of (list from_solid (length own) from (+ from last_at)))))
+					(doubles (* +level_high (n2d (elem-get piece +piece_rise))) (piece-bend piece) (piece-head piece)) (doubles-of (list from_solid (length own) from (+ from last_at)))))
 			(setq all (cat all own))) plan)
 	(list rows all))
 
@@ -101,10 +101,18 @@
 	;a +keep of it, how far along its course it is, how far off its way it looks
 	(n2d (elem-get (first mind) which)))
 
-(defun mind-put (mind far)
-	; (mind-put mind far) -> mind
-	;put somewhere else so far along its course: all it kept forgotten
-	(elem-set mind +mind_keeps (keeps-new far))
+(defun mind-over? (mind far)
+	; (mind-over? mind far) -> :t | :nil
+	;has the piece so far along its course a bridge it is too tall to go under, as
+	;./robot_sense.shader has it
+	(when (defq pieces (elem-get mind +mind_pieces))
+		(< (elem-get pieces (+ (* +tell_size (n2i (/ far +piece_long))) +tell_head)) (+ (elem-get (elem-get mind +mind_plan) +plan_tall) (const (n2f +head_room))))))
+
+(defun mind-put (mind far &optional lane)
+	; (mind-put mind far [lane]) -> mind
+	;put somewhere else so far along its course, in a lane so far to its left, the
+	;middle one if not said: all it kept forgotten
+	(elem-set mind +mind_keeps (elem-set (keeps-new far) +keep_lane (n2f (ifn lane +double_0))))
 	(elem-set mind +mind_told (zeros (+ +act_size +rl_more_size)))
 	(elem-set mind +mind_mate :nil)
 	(elem-set mind +mind_since +robot_dt))
@@ -151,14 +159,16 @@
 (defun mind-on (mind world robot dt go firm)
 	; (mind-on mind world robot dt go firm) -> mind
 	;on by dt seconds: thirty times a second it looks, and thinks, then its
-	;motors are told what to do, go 1 to go along its course, 0 to stand; firm,
-	;0 to 1, how much of what they can they are to do, :nil to be told nothing
+	;motors are told what to do: go 1 to go along its course, 0 to stand, between
+	;them as much of its trot and its act, and its net is not asked while it
+	;stands; firm, 0 to 1, how much of what they can they are to do, :nil to be
+	;told nothing
 	(enum-bind +mind mind keeps told obs pieces plan grounds model net work since)
 	(when (and pieces (>= (+ since +robot_early) +robot_dt))
 		(setq since +double_0)
 		(bind '(state middles) (. world :state))
 		(mind-run "robot_sense" (list (list 'how +how_look)) (list state middles (str-alloc (* +int_size +near_row_keys)) grounds (get :solids world) pieces plan keeps told obs (zeros +rl_earned_size)))
-		(when net
+		(when (and net (> go +double_0))
 			(defq outs (nn-forward model net obs work))
 			(times +act_size
 				(defq act (n2f (max (const (n2d (neg +act_most))) (min (const (n2d +act_most)) (tanh (n2d (elem-get outs (!))))))))
@@ -170,14 +180,14 @@
 		(mind-run "robot_drive" (list (list 'dt dt) (list 'go go)) (list told keeps aims plan))
 		;the joints of each leg are in the order of a +leg_joint
 		(each (lambda (aim)
-				(bind '(a b most stiff damp) aim)
+				(bind '(a b twist most stiff damp) aim)
 				(defq kind (% (!) +leg_joint_size))
 				(defq joint (elem-get (elem-get joints kind) (/ (!) +leg_joint_size)))
 				(if (= stiff +double_0) (. world :roll joint a (* most firm))
-					(. world :drive joint (if (= kind +leg_joint_ankle) (doubles a b) a) (* most firm) stiff damp)))
+					(. world :drive joint (if (= kind +leg_joint_ankle) (doubles a b twist) a) (* most firm) stiff damp)))
 			(partition (slice (nums-convert aims (doubles)) 0 (* (crew-legs (elem-get mind +mind_kind)) +leg_joint_size +aim_row_size)) +aim_row_size)))
 	mind)
 
 ;module
-(export-symbols '(robot-model robot-net-file robot-net pieces-rows mind-make mind-keep mind-put mind-ask squad-meet mind-on))
+(export-symbols '(robot-model robot-net-file robot-net pieces-rows mind-make mind-keep mind-over? mind-put mind-ask squad-meet mind-on))
 (env-pop)

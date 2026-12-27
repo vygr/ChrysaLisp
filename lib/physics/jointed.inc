@@ -53,7 +53,8 @@
 ;bring it to, :nil for none, how hard it may turn at most, newton metres, how
 ;stiff it is, newton metres a radian, and how much it is slowed; and is it a
 ;ball joint, its axis then the way that is straight, high how far it leans off
-;that, and aim two angles, about the way across and about the way ahead
+;that, low how far it twists about it either way, and aim two angles, about the
+;way across and about the way ahead, and a third, its twist, if it has one
 (enums +joint 0
 	(enum a b arm_a arm_b axis_a axis_b ref_a ref_b low high aim most stiff damp ball))
 ;what a part stands on: its middle, half its sizes, and its turn, :nil if
@@ -94,7 +95,8 @@
 	; (joint-aim joint) -> doubles
 	;what the kernel is told of a joint's motor, no strength for none
 	(enum-bind +joint joint a b arm_a arm_b axis_a axis_b ref_a ref_b low high aim most stiff damp ball)
-	(if aim (cat (if ball aim (doubles aim +double_0)) (doubles most stiff damp)) (doubles +double_0 +double_0 +double_0 +double_1 damp)))
+	(if aim (cat (slice (cat (if ball aim (doubles aim)) (const (doubles +double_0 +double_0))) 0 +aim_row_most) (doubles most stiff damp))
+		(doubles +double_0 +double_0 +double_0 +double_0 +double_1 damp)))
 
 (defun joint-add (world a b at axis ref low high ball)
 	; (joint-add world a b at axis ref low high ball) -> id
@@ -179,13 +181,15 @@
 		(joint-add this a b at axis (vec-norm (nums-cross axis (if (< (abs x) (const (n2d 0.7))) (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0))))
 			(ifn low (neg +double_pi)) (ifn high +double_pi) :nil))
 
-	(defmethod :ball (a b at axis across &optional lean)
-		; (. jointed :ball a b at axis across [lean]) -> id
+	(defmethod :ball (a b at axis across &optional lean twist)
+		; (. jointed :ball a b at axis across [lean twist]) -> id
 		;two parts held together at a place, turning every way about it, an
 		;ankle, a shoulder: axis is the way that is straight, across one square
 		;to it, as they are now, and it leans off straight no further than
-		;lean, all the way if not said. Its angle is how far it leans
-		(joint-add this a b at axis across +double_0 (ifn lean +double_pi) :t))
+		;lean, all the way if not said. It twists about its own length as it
+		;will, round and round, unless twist says how far either way: a foot that
+		;is longer than it is wide is to have one. Its angle is how far it leans
+		(joint-add this a b at axis across (ifn twist +double_pi) (ifn lean +double_pi) :t))
 
 	(defmethod :drive (joint aim &optional most stiff damp)
 		; (. jointed :drive joint aim [most stiff damp]) -> jointed
@@ -193,7 +197,8 @@
 		;most; :nil to let go of it, and then damp is the drag of the joint,
 		;none if not said. The rest is as it was, if not said. The aim of a
 		;ball joint is two angles, a doubles: its second part leant about the
-		;way across, and about the way ahead, that is across x axis
+		;way across, and about the way ahead, that is across x axis; and a third
+		;if it is one that does not twist all the way, how far, 0 if not said
 		(defq joint (elem-get (get :joints this) joint) new? (= (elem-get joint +joint_stiff) +double_0))
 		(elem-set joint +joint_aim aim)
 		(if most (elem-set joint +joint_most most))

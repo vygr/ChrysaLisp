@@ -69,7 +69,9 @@
 	;the key of a meet: which of its shape, and which solid or, own and up, which
 	;shape of its own, by its place on that, a +place
 	key_shape 65536 key_own 32768
-	reach_more 0.1 square 8.0 square_far 6.0 tiny "0.000000001")
+	reach_more 0.1 square 8.0 square_far 6.0 tiny "0.000000001"
+	;a ball joint that twists as far as this goes all the way round, radians
+	twist_all 3.14)
 
 (defun at3 :vec3 (:int i)
 	(vec3 (elem-get state i) (elem-get state (+ i 1)) (elem-get state (+ i 2))))
@@ -176,9 +178,21 @@
 	(defq axis (made3 (+ j +joint_row_axis_a)) ref (made3 (+ j +joint_row_ref_a)) about (+ (* ref across) (* (cross ref axis) ahead)) long (length about))
 	(+ (* axis (cos long)) (* (cross about axis) (if (> long 0.0001) (/ (sin long) long) 1.0))))
 
+;a ball joint that does not twist all the way round for one small step: its motor
+;brings it to a twist too, and it goes no further than it may, off the way that
+;is straight of the first part's own
+(defun ball-twist :int (:int pa da pb db j aim :float most far)
+	(defq way (part-out pa (made3 (+ j +joint_row_axis_a))) angle (joint-angle pa pb j) i 0)
+	(if (> most 0.0) (setq i (joint-turn pa da pb db way (- angle (elem-get aims (+ aim +aim_row_twist))) (/ 1.0 (* (elem-get aims (+ aim +aim_row_stiff)) h h)) (* most h h))))
+	(cond
+		((< angle (- far)) (setq i (joint-turn pa da pb db way (+ angle far) 0.0 1000000.0)))
+		((> angle far) (setq i (joint-turn pa da pb db way (- angle far) 0.0 1000000.0))))
+	i)
+
 ;a ball joint for one small step: its motor, how far it goes, and its place
 (defun ball-hold :int (:int pa da pb db j aim)
-	(defq most (elem-get aims (+ aim +aim_row_most)) high (elem-get design (+ j +joint_row_high)) lean (vec4 0.0) i 0)
+	(defq most (elem-get aims (+ aim +aim_row_most)) high (elem-get design (+ j +joint_row_high)) far (elem-get design (+ j +joint_row_low)) lean (vec4 0.0) i 0)
+	(if (< far twist_all) (setq i (ball-twist pa da pb db j aim most far)))
 	(when (> most 0.0)
 		(setq lean (ball-lean pa pb j (ball-way j (elem-get aims aim) (elem-get aims (+ aim +aim_row_b)))))
 		(if (> (:w lean) 0.0) (setq i (joint-turn pa da pb db (:xyz lean) (:w lean) (/ 1.0 (* (elem-get aims (+ aim +aim_row_stiff)) h h)) (* most h h)))))

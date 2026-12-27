@@ -39,7 +39,7 @@ in `robots.tre` of the user's folder.
 grade)`, a gate first and last and eight between them at grade 0, three more for
 each grade. They are a flat, a ramp, hills, rubble, a pit and stairs at any
 grade, and a gap, hurdles, a beam and a tunnel, one more of those from each of
-the grades 1 to 4 on. Between them come corners, and climbs, a slope or steps.
+the grades 1 to 4 on, the last a bridge to go under or over. Between them come corners, and climbs, a slope or steps.
 
 * Each piece fills a square of 8 metres, and is flat where it begins and ends,
   so any may follow any. A corner turns the course across, or back along; it
@@ -48,8 +48,19 @@ the grades 1 to 4 on. Between them come corners, and climbs, a slope or steps.
 * A square is at one of four levels, 1.2 metres apart, the ground solid under
   it. Only a climb goes to another, one up or one down.
 
-* A pit can be gone through, or round by its rim, which is narrower the harder
-  the piece is.
+* Each piece has a way for every one of the crew. A pit can be gone through, or
+  round by its rim, which is narrower the harder the piece is. A bridge can be
+  gone under, by those with room over their heads, `(piece-head piece)`, or up a
+  ramp at either side, over it and down again.
+
+* Rubble is boulders all over the square, small, then bigger, then small again, to
+  be climbed, and a clear way through them that bends to one side and back,
+  `(piece-bend piece)`. The middle of the course goes by that, `(course-at)`, so
+  one that is steered along it is steered through.
+
+* Nothing has a lip. A floor and the ground under it are as wide as each other, and
+  a beam is a wall down to the ground, so that a foot that slips off a side can be
+  lifted straight up again.
 
 * Each is a record of its own, with who holds it and what has become of it, so
   that a piece can later be taken by a side, or change.
@@ -99,7 +110,8 @@ network makes an act of that, fifteen numbers. Its motors trot, two legs across 
 the act is added to the trot: how far on and how high each foot is, how long and
 how quick a stride, and how hard it turns, `robot_drive.shader`. One on
 wheels rolls, and its legs carry it. One on two wheels would fall, so those go to be
-under it, and to go on faster it leans that way first. One on two feet would too:
+under it, and to go on faster it leans that way first; and it turns no harder than its
+width holds it up by at the speed it goes, `round_most`. One on two feet would too:
 its toes push against the way it tips, and it steps on to catch itself. The network is a file for each kind in
 `apps/demos/robots/nets/`, when there is one; with none the act is nothing, and a
 trot does for the flats and the corners. At steps, gaps and pits it falls or gets no further,
@@ -114,7 +126,9 @@ a network of its own, `docs/ai_digest/robots_design.md`.
 
 `runner.inc` takes it along the course. One that has fallen is put back at the
 start of its square, and one that falls twice there, or gets no further for seven
-seconds, is helped to the next. The line of status counts both, of the one that
+seconds, is helped to the next. One that goes over the edge comes down on the
+ground, `:aground?`, and that is the end of it, as if it were shot: it crumples,
+burns and blows up, and is then back where one that fell is. The line of status counts both, of the one that
 is followed.
 
 ## The Squad
@@ -139,11 +153,14 @@ along it, or no floor; and a little by how far it is from the one it is in and f
 the middle. It moves over to it, and where it is steered to is on that and not on
 the middle of the course, so it goes round a slower mate, or a boulder, with the
 network it has. In the school it pays a little for each metre it is out of its lane.
+One that is too tall for a bridge ahead, `+plan_tall`, does not choose the lanes that
+go under it, and it is put down at the foot of a ramp if it is put on that piece.
 
 ## The Race
 
 `Race` of `race.inc`: they stand at the start for three seconds, two abreast, and go
-three times round. It is over once all are home, or a minute after the first is;
+three times round. Let go, one goes over from standing to its trot and what its net
+asks for in half a second, `+going_rate`, so it sets off and does not leap. It is over once all are home, or a minute after the first is;
 eight seconds later there is another, those who came in last at the front. One that
 crosses the line is mended, one that is blown up begins that time round again, and
 one that is helped over it has been round as well. It knows of no view.

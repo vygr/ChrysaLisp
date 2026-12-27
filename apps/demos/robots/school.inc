@@ -47,7 +47,7 @@
 ;the log of how far off its likeliest a new network's acts are, and one's on two
 ;feet, that is down in two seconds by as much as the others are
 (defq +school_halves 2 +school_half (/ +robot_dt (n2d +school_halves)) +school_steps 16
-	+school_tiers 8 +school_hard (n2d 1.25) +school_easy +double_1/4 +school_timid (n2f 0.02)
+	+school_tiers 8 +school_hard +double_1 +school_easy +double_1/4 +school_timid (n2f 0.02)
 	+school_batches 6 +school_passes 4 +school_gamma (n2d 0.985) +school_entropy (n2d 0.002) +school_spread (n2d -1.7) +school_spread_two (n2d -3.2))
 
 (defun school-plan (name level)
