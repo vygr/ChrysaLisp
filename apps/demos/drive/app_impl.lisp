@@ -850,14 +850,6 @@
 	;changed
 	(.-> *window* :layout :dirty_all))
 
-(defun ride-show ()
-	;the ride's button a filled circle while it goes, to hold it, a circle
-	;while it is held: not the music's play and pause
-	(defq button (first (. *ride* :children)))
-	(. button :set_text (num-to-utf8 (if riding +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if riding "pause, Esc" "play, Esc"))
-	(bar-show))
-
 (defun circuit-set (name)
 	; (circuit-set name)
 	;the circuit of a name, from its start; every chunk of the last let
@@ -908,7 +900,7 @@
 				(elem-set my_car +car_gone ridden)
 				(elem-set my_car +car_across (setq across +double_0))
 				(elem-set my_car +car_angle (setq angle (road-angle ride)))
-				(ride-show))
+				(run-show *ride* riding))
 			(defq asks (list))
 			(units-ask asks)
 			(times (/ (+ (. c :find :n) (dec +road_piece)) +road_piece)
@@ -1101,8 +1093,7 @@
 (defun sun-on-gpu? ()
 	; (sun-on-gpu?) -> :nil | :t
 	;are the frames drawn by the GPU, so the sun's map can be a pass of one
-	(and (eql (. render :mode) :gpu) (eql (get :kind render) :gpu)
-		(not (get :parked render)) (not (get :no_gpu render)) :t))
+	(and (eql (get :kind render) :gpu) (. render :gpu?)))
 
 (defun sun-update (drawn)
 	; (sun-update drawn)
@@ -1883,7 +1874,7 @@
 	(setq sun_map (Sun-map +sun_texels (first land_sun_files)) near_blank (sun-picture 1))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
-	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
+	(setq moon_map (shader-picture "lib/gpu/data/moon.cpm"))
 	(setq day (Day *day* (n2d (. *config* :find :day)) +day_slow)
 		detail (Details (dec (length +cpu_rungs)) (dec (length +gpu_rungs))
 			(. *config* :find :detail_cpu) (. *config* :find :detail_gpu) +detail_under +detail_over))
@@ -1891,7 +1882,7 @@
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(music-show)
-	(ride-show)
+	(run-show *ride* riding)
 	;never opened watching the drivers trained, which would start their
 	;training unasked: the auto pilot then
 	(setq mode (. *config* :find :mode))
@@ -1931,10 +1922,7 @@
 				(cond
 					((= (setq id (view-event msg +event_ride)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom +sizes (inc zoom)))
-					((= id +event_min) (set-zoom +sizes (dec zoom)))
-					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom +sizes zoom))
+					((view-common id +sizes) (bar-show))
 					;a circuit typed in, driven by the auto pilot from its start,
 					;whatever the way of driving was, watching the drivers
 					;trained left
@@ -1944,17 +1932,12 @@
 							(mode-set :auto)
 							(. *mode* :set_selected (find :auto +modes))
 							(circuit-set name)))
-					((= id +event_prev) (. music :move -1))
-					((= id +event_next) (. music :move 1))
 					((= id +event_day) (. day :drag))
 					((= id +event_ride)
 						(setq riding (not riding))
 						;held, the engine halts at once; let go, it pulls away
 						(unless riding (setq engine_gain +double_0 pitch +pitch_idle))
-						(ride-show))
-					((= id +event_music)
-						(music-flip)
-						(bar-show))
+						(run-show *ride* riding))
 					((= id +event_mode)
 						(mode-set (elem-get +modes (. *mode* :get_selected))))
 					;driven by hand, the pointer over the picture's bottom half,
@@ -1975,9 +1958,7 @@
 				;GPU's, from given to shown, (Details)
 				(frame-tick took +pace detail (elem-get select +select_timer))
 				(. (. sun_map :render) :tick)
-				(and circuit (hold-up?) (setq frames 0 since (pii-time)))
-				(when (>= (- (defq now (pii-time)) since) 1000000)
-					(defq rate (/ (* frames 1000000) (- now since)))
+				(when (defq rate (frame-rate (and circuit (hold-up?))))
 					(and circuit (. detail :fit rate) (detail-set))
 					;short, so the row is never wider than the small frame, and
 					;the window never wider than the picture; the song's title
@@ -1989,10 +1970,9 @@
 								(cat ", less " (str less_cpu) "/" (str less_gpu)) "")
 							;how many sub-frames a frame is the mean of, on the GPU
 							(sub-frames-status render sub_frames)
-							(if (defq song (. music :title)) (cat ", " song) ""))))
+							(music-status))))
 					(music-show)
 					(bar-show)
-					(setq frames 0 since now)
 					(. jobs :refresh 20000000)))))
 	(config-save)
 	(sounds-close)

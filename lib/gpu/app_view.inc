@@ -3,7 +3,7 @@
 ; render's of its kind, lib/gpu/render_farm.inc: the canvas it draws, the
 ; size of the window up and down, what is made anew when that changes, when
 ; the next frame is given, the pointer as a stick, and the button of its
-; music. Each is a function an app calls, or has its own in place of; its
+; music, and what is asked of all of them by a button or a key. Each is a function an app calls, or has its own in place of; its
 ; (main), its (next-frame) and what it draws are its own.
 ;
 ; They are of the app's own vars, which it has by these names:
@@ -14,6 +14,11 @@
 ;				which of its sizes it is at
 ;	given due		when the last frame was given, and the next tick is
 ;	frame_took		how long the last frame took here, us, set as it is given
+;	frames since	how many were given, and since when, (frame-rate)
+;	frame_last began	when the last was drawn, and when the clock of what is
+;				drawn began, (frame-clock)
+;	held		the keys held down, (key-held)
+;	kept kept_at	the place last kept, a str, and when, (place-keep)
 ;	*music* music music_on	its music's buttons, back, play and on; its (Music),
 ;				apps/media/jukebox/music.inc; and is it to play
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -27,8 +32,9 @@
 (import "gui/lisp.inc")
 (import "././consts/numbers.inc")
 
-;a frame a tick at most, 60 a second
-(defq +timer_rate (/ 1000000 60))
+;a frame a tick at most, 60 a second, the rate said each second, and how
+;often a place that has changed is kept
+(defq +timer_rate (/ 1000000 60) +rate_every 1000000 +keep_every 5000000)
 
 ;(hold-say)'s fonts, how long it waits for the GUI to show it, how
 ;soon it may say more, and how long the name is up at the least, us; how
@@ -365,6 +371,62 @@
 	(mail-timeout timer (max 1 (- due (pii-time))) 0)
 	(. render :tick))
 
+(defun frame-rate (waiting)
+	; (frame-rate waiting) -> :nil | rate
+	;how many frames were given a second, once a second, else :nil. None are
+	;counted while waiting, as the app's name is up, (hold-up?)
+	(defq now (pii-time))
+	(if waiting (setq frames 0 since now))
+	(when (>= (- now since) +rate_every)
+		(defq rate (/ (* frames 1000000) (- now since)))
+		(setq frames 0 since now)
+		rate))
+
+(defun frame-clock (going)
+	; (frame-clock going) -> (dt seconds)
+	;how long since the last frame, a tenth of a second at the most, and what
+	;the clock says, a frame begun. Held, not going, nothing moves, dt is 0,
+	;and the clock waits
+	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now frame_last)) (const (n2d 1000000)))))
+	(unless going (setq began (+ began (- now frame_last)) dt +double_0))
+	(setq frame_last now)
+	(list dt (/ (n2d (- now began)) (const (n2d 1000000)))))
+
+(defun place-keep (place saved)
+	; (place-keep place saved)
+	;(saved) called if the place is not the one kept, +keep_every after that
+	;was, so where one is and what is seen are kept as it goes, and not only
+	;as the app quits. (saved) sets kept and kept_at
+	(when (> (- (pii-time) kept_at) +keep_every)
+		(if (eql (str place) kept) (setq kept_at (pii-time)) (saved))))
+
+(defun key-event? (msg)
+	; (key-event? msg) -> :t | :nil
+	;is it a key gone down or let go
+	(<= +ev_type_key_down (getf msg +ev_msg_type) +ev_type_key_up))
+
+(defun key-held (msg)
+	; (key-held msg) -> :nil | key
+	;held as a key gone down or let go leaves it, and the key, if it is one
+	;that was not held before: one held down comes again and again, and does
+	;its work the once
+	(defq key (getf msg +ev_msg_key_scode) at (find key held))
+	(cond
+		((= (getf msg +ev_msg_type) +ev_type_key_up)
+			(if at (setq held (erase held at (inc at)))) :nil)
+		(at :nil)
+		((push held key) key)))
+
+(defun held? (&rest keys)
+	; (held? key ...) -> :nil | :t
+	;is any of these keys held
+	(if (some (# (find %0 held)) keys) :t))
+
+(defun on-view? (msg type)
+	; (on-view? msg type) -> :t | :nil
+	;is an event of this type, +ev_type_mouse say, and of the picture
+	(and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= (getf msg +ev_msg_type) type)))
+
 (defun view-stick (msg)
 	; (view-stick msg) -> (x y)
 	;where the pointer of a mouse event of the canvas is over it, from its
@@ -372,6 +434,22 @@
 	(bind '(w h) size)
 	(list (- (/ (n2d (* 2 (getf msg +ev_msg_mouse_rx))) (n2d w)) +double_1)
 		(- +double_1 (/ (n2d (* 2 (getf msg +ev_msg_mouse_ry))) (n2d h)))))
+
+(defun run-show (bar on)
+	; (run-show bar on)
+	;the first button of a bar a filled circle while what the app plays
+	;goes, to hold it, and a circle while it is held: not the music's play
+	;and pause. The toolbar's row is laid out again, as a symbol is as wide
+	;as it is
+	(defq button (first (. bar :children)))
+	(. button :set_text (num-to-utf8 (if on +sym_run_hold +sym_run_go)))
+	(def button :tip_text (if on "pause, Esc" "play, Esc"))
+	(.-> *window* :layout :dirty_all))
+
+(defun music-status ()
+	; (music-status) -> str
+	;the song that is on, for the end of a status line, "" if none is
+	(if (defq song (. music :title)) (cat ", " song) ""))
 
 (defun music-show ()
 	; (music-show)
@@ -387,8 +465,21 @@
 	(if music_on (. music :start) (. music :stop))
 	(music-show))
 
+(defun view-common (id sizes)
+	; (view-common id sizes) -> :t | :nil
+	;what every such app does of an event of its window: a size up or down,
+	;the GUI resized, when the size it is set to is fitted again,
+	;(view-room), and the music's buttons. :nil if it is none of these
+	(cond
+		((= id +event_max) (set-zoom sizes (inc zoom)) :t)
+		((= id +event_min) (set-zoom sizes (dec zoom)) :t)
+		((= id +event_layout) (set-zoom sizes zoom) :t)
+		((= id +event_prev) (. music :move -1) :t)
+		((= id +event_next) (. music :move 1) :t)
+		((= id +event_music) (music-flip) :t)))
+
 ;module
 (export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
 	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-on?
-	frame-pace frame-due? frame-tick view-stick music-show music-flip))
+	frame-pace frame-due? frame-tick frame-rate frame-clock +keep_every place-keep view-common key-event? key-held held? on-view? view-stick run-show music-status music-show music-flip))
 (env-pop)

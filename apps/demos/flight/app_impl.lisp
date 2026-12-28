@@ -673,7 +673,7 @@
 		'() 0 (* +tiles +tiles))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
-	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
+	(setq moon_map (shader-picture "lib/gpu/data/moon.cpm"))
 	(.-> render
 		(:mesh +mesh_land_cpu (land-verts +cells_cpu +cell_cpu 1 0 0))
 		(:mesh +mesh_moon (globe-verts 48 24) (first moon_files))
@@ -742,26 +742,16 @@
 				(cond
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom +sizes (inc zoom)))
-					((= id +event_min) (set-zoom +sizes (dec zoom)))
-					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom +sizes zoom))
+					((view-common id +sizes))
 					((= id +event_path)
 						(path-set (elem-get '(:eight :valleys :mouse) (. *path* :get_selected))))
-					;the music: the song before, on or off, the next
-					((= id +event_prev) (. music :move -1))
-					((= id +event_next) (. music :move 1))
 					;the day dragged to another time of it
 					((= id +event_day) (. day :drag))
-					((= id +event_music)
-						(music-flip))
 					;the pointer over the picture is the stick, and off it, none
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= (getf msg +ev_msg_type) +ev_type_mouse))
+					((on-view? msg +ev_type_mouse)
 						(setq stick (view-stick msg))
 						(. *window* :event msg))
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= (getf msg +ev_msg_type) +ev_type_exit))
+					((on-view? msg +ev_type_exit)
 						(setq stick :nil)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -777,17 +767,13 @@
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
 				(frame-tick took +pace ladder (elem-get select +select_timer))
-				(if (hold-up?) (setq frames 0 since (pii-time)))
-				(when (>= (- (defq now (pii-time)) since) 1000000)
-					(defq rate (/ (* frames 1000000) (- now since)))
+				(when (defq rate (frame-rate (hold-up?)))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)
-							(if (> (+ (defq less_cpu (. (. ladder :cpu) :rung)) (defq less_gpu (. (. ladder :gpu) :rung))) 0)
-								(cat ", detail less " (str less_cpu) "/" (str less_gpu)) "")
+							(. ladder :status)
 							(sub-frames-status render sub_frames)
-							(if (defq song (. music :title)) (cat ", " song) "")))
-					(setq frames 0 since now)
+							(music-status)))
 					;a child of the farm that has died or is too slow is
 					;started again, and its part made again
 					(if jobs (. jobs :refresh 30000000))))))

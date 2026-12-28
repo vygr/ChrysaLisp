@@ -351,7 +351,7 @@
 	(list made try themes (board-on board) (board-alike? board) id (inc id) (+ id 2) (+ id 3) (+ id 4) (+ id 5) (+ id 6) (+ id 7) (+ id 8) (+ id 9) (+ id 10) (+ id 11) (+ id 12)
 		(look-jumps (elem-get board +board_items))
 		(map (lambda (theme)
-				(if (look-planet? theme) (first planet) (map (# (. (shader-strip-picture (canvas-load %0 (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)) (elem-get theme +theme_pictures))))
+				(if (look-planet? theme) (first planet) (map (const shader-picture) (elem-get theme +theme_pictures))))
 			themes)
 		(map (# (look-lamps board %0)) (list +side_light +side_dark)) (board-roofs board) planet waters))
 

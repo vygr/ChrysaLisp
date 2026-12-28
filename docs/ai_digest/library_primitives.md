@@ -2846,7 +2846,9 @@ goes round, and stock shapes.
 *	**`set-zoom` / `frame-tick` / `view-stick`**: The window of an app a
 	render draws, `lib/gpu/app_view.inc`, by the app's own vars: its
 	canvas made and shown as its size changes, when a frame is due and the
-	next tick, the pointer as a stick, the music's button.
+	next tick, the pointer as a stick, the music's button, and what each
+	loop of such an app does alike: the events every one has, the keys held,
+	how many frames a second, the clock of what is drawn, held or not.
 
 	*	`(make-canvas size) -> canvas`, `(set-size wanted)`, `(set-zoom sizes
 		at)`, `(new-canvas)`, `(show-canvas)`
@@ -2854,7 +2856,19 @@ goes round, and stock shapes.
 	*	`(frame-pace took cpu) -> us`, `(frame-due? took cpu) -> :t | :nil`,
 		`(frame-tick took cpu ladder timer)`
 
-	*	`(view-stick msg) -> (x y)`, `(music-show)`, `(music-flip)`
+	*	`(frame-rate waiting) -> :nil | rate`, once a second; `(frame-clock
+		going) -> (dt seconds)`; `(place-keep place saved)`, the settings kept
+		as the place changes
+
+	*	`(view-common id sizes) -> :t | :nil`: the size up and down, the GUI
+		resized, and the music's three, asked first of an event's id
+
+	*	`(key-event? msg)`, `(key-held msg) -> :nil | key`, the key if it is
+		one just pressed, `(held? key ...)`, by the app's `held`, a list
+
+	*	`(on-view? msg type)`, `(view-stick msg) -> (x y)`
+
+	*	`(run-show bar on)`, `(music-show)`, `(music-flip)`, `(music-status) -> str`
 
 	*	`(hold-open name by sizes at [spot])`, `(hold-spot)`, `(hold-say what [doing])`, `(hold-again)`,
 		`(hold-done)`: the window opened what it draws is made, its view saying the

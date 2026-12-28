@@ -3,6 +3,7 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/consts/numbers.inc")
+(import "lib/consts/scodes.inc")
 (import "lib/gpu/app_view.inc")
 
 ;a render, busy or not, drawing with the GPU or the nodes, and a ladder
@@ -55,11 +56,69 @@
 (assert-list-eq "the top left is -1 1" (list +double_-1 +double_1) (av-stick 0 0))
 (assert-list-eq "half way to the right, half way down" (list +double_1/2 +double_-1/2) (av-stick 480 360))
 
+;an event of the picture, of a type
+(defclass Av-canvas () :nil (defmethod :get_id () 77))
+(defq *canvas* (Av-canvas))
+(defun av-event (type id) (setf-> (str-alloc +ev_msg_mouse_size) (+ev_msg_type type) (+ev_msg_target_id id)))
+(assert-list-eq "on-view?: of the picture and of that type, or not" '(:t :nil :nil)
+	(list (on-view? (av-event +ev_type_mouse 77) +ev_type_mouse) (on-view? (av-event +ev_type_mouse 78) +ev_type_mouse)
+		(on-view? (av-event +ev_type_exit 77) +ev_type_mouse)))
+
+;the keys held
+(defun av-key (type key) (setf-> (str-alloc +ev_msg_key_size) (+ev_msg_type type) (+ev_msg_key_scode key)))
+(assert-list-eq "key-event?: a key down, a key up, the pointer" '(:t :t :nil)
+	(list (key-event? (av-key +ev_type_key_down +sc_w)) (key-event? (av-key +ev_type_key_up +sc_w)) (key-event? (av-event +ev_type_mouse 77))))
+(defq held (list))
+(assert-list-eq "a key does its work as it goes down, not as it comes again, nor let go"
+	(list +sc_w :nil +sc_m :nil +sc_w) (map (lambda ((type key)) (key-held (av-key type key)))
+		(list (list +ev_type_key_down +sc_w) (list +ev_type_key_down +sc_w) (list +ev_type_key_down +sc_m)
+			(list +ev_type_key_up +sc_w) (list +ev_type_key_down +sc_w))))
+(assert-list-eq "held?: any of them" '(:t :t :nil) (list (held? +sc_m) (held? +sc_a +sc_w) (held? +sc_a +sc_s)))
+(key-held (av-key +ev_type_key_up +sc_m))
+(key-held (av-key +ev_type_key_up +sc_a))
+(assert-list-eq "one let go is not, and one that never was does nothing" (list +sc_w) held)
+
+;how many a second
+(defq frames 30 since (- (pii-time) 500000))
+(assert-true "not said within the second" (not (frame-rate :nil)))
+(setq since (- (pii-time) 2000000))
+(assert-true "30 in two seconds, 15 a second" (<= 14 (frame-rate :nil) 15))
+(assert-list-eq "and counted from none again" '(0 :t) (list frames (< (- (pii-time) since) 1000000)))
+(setq frames 30 since (- (pii-time) 2000000))
+(assert-list-eq "none counted while waiting" '(:nil 0) (list (frame-rate :t) frames))
+
+;the clock of what is drawn
+(defun av-ms (seconds) (n2i (* seconds (const (n2d 1000)))))
+(defq began (- (pii-time) 5000000) frame_last (- (pii-time) 50000))
+(bind '(av_dt av_now) (frame-clock :t))
+(assert-true "how long since the last frame, and the clock" (and (<= 50 (av-ms av_dt) 100) (<= 4990 (av-ms av_now) 6000)))
+(setq frame_last (- (pii-time) 3000000))
+(assert-eq "a tenth of a second at the most" +double_1/10 (first (frame-clock :t)))
+(defq av_was (second (frame-clock :t)))
+(setq frame_last (- frame_last 1000000) began (- began 1000000))
+(bind '(av_dt av_now) (frame-clock :nil))
+(assert-eq "held, nothing moves" +double_0 av_dt)
+(assert-true "and the clock waits" (< (abs (- (av-ms av_now) (av-ms av_was))) 10))
+
+;the place kept as it goes
+(defq kept "(1 2)" kept_at (pii-time) av_saves 0)
+(defun av-save () (setq av_saves (inc av_saves) kept_at (pii-time)))
+(place-keep '(3 4) (const av-save))
+(assert-eq "not so soon" 0 av_saves)
+(setq kept_at (- (pii-time) +keep_every 1))
+(place-keep '(1 2) (const av-save))
+(assert-list-eq "nor if it is where it was, and looked at again as long after" '(0 :t) (list av_saves (< (- (pii-time) kept_at) 1000000)))
+(setq kept_at (- (pii-time) +keep_every 1))
+(place-keep '(3 4) (const av-save))
+(assert-eq "moved, it is kept" 1 av_saves)
+
 ;the music's button, of a music with songs
+(enums +event +event_size (enum prev music next))
 (defclass Av-music () :nil
 	(def this :song :nil)
 	(defmethod :title () (get :song this))
 	(defmethod :start () (def this :song "a song") this)
+	(defmethod :move (by) (def this :moved by) this)
 	(defmethod :stop () (def this :song :nil) this))
 (defclass Av-button () :nil
 	(defmethod :set_text (text) (def this :text text) this))
@@ -68,9 +127,13 @@
 	(defmethod :children () (get :kids this)))
 (defq music (Av-music) *music* (Av-buttons) music_on :nil av_play (second (. *music* :children)))
 (defun av-shows () (list (get :tip_text av_play) (get :text av_play) music_on))
+(assert-eq "no song, nothing said of it" "" (music-status))
+(assert-list-eq "the buttons every one has: the song before, the next, and none of another" '(:t -1 :t 1 :nil)
+	(list (view-common +event_prev '()) (get :moved music) (view-common +event_next '()) (get :moved music) (view-common -1 '())))
 (music-show)
 (assert-list-eq "off, it plays" (list "play" (num-to-utf8 +sym_media_play) :nil) (av-shows))
 (music-flip)
+(assert-eq "a song on is said" ", a song" (music-status))
 (assert-list-eq "pressed, it pauses" (list "pause" (num-to-utf8 +sym_media_pause) :t) (av-shows))
 (music-flip)
 (assert-list-eq "and again, it plays" (list "play" (num-to-utf8 +sym_media_play) :nil) (av-shows))

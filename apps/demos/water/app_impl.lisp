@@ -1196,11 +1196,6 @@
 		(FrameLog "tests/scratch/water/frames.log" '("eye" "fish" "chunks" "draws" "render")))
 	stucks 0)
 
-(defun frame-mark (part)
-	; (frame-mark part)
-	;a part of the frame ended, for the frame log
-	(if frame_log (. frame_log :mark part)))
-
 (defun frame-log (rate now)
 	; (frame-log rate now) -> :t | :nil
 	;a second's line of the frame log; :t to quit
@@ -1228,7 +1223,7 @@
 	(when frame_log
 		(. frame_log :turn forward up)
 		(if (in-caves?) (. frame_log :add :caves)))
-	(frame-mark 0)
+	(frame-mark frame_log 0)
 	(when swimming
 		(setq schools (schools-move schools field_water eye forward view dt +surface prop_gain physics
 			(lambda (p r) (map (lambda ((id &ignore)) (list (. stone_world :centre id) (. stone_world :reach id)))
@@ -1236,7 +1231,7 @@
 		(. physics :step dt))
 	;the eye under the surface
 	(if (> (second eye) (const (- +surface +under_surface))) (elem-set eye 1 (const (- +surface +under_surface))))
-	(frame-mark 1)
+	(frame-mark frame_log 1)
 	(setq view (+ view (* (- (elem-get +view_of detail) view) (min +double_1 dt)))
 		murk (/ +murk_gone view)
 		;as open as the water straight up from the eye, eased, so it goes
@@ -1244,7 +1239,7 @@
 		open (+ open (* (- (+ +open_least (* (- +double_1 +open_least)
 			(field_lit eye (const (doubles +double_0 +double_1 +double_0)) +double_2))) open) (min +double_1 (* dt +open_ease)))))
 	(if (= (% frames +want_every) 0) (chunks-want))
-	(frame-mark 2)
+	(frame-mark frame_log 2)
 	(defq right (vec-cross-3d forward up) seconds (/ (n2d (- (pii-time) began)) +second)
 		spread_x (view-spread +spread_y (first size) (second size))
 		look (view-look right up forward)
@@ -1266,20 +1261,12 @@
 				(list 'spread (doubles spread_x +spread_y)) (list 'eye eye) (list 'time seconds) (list 'murk murk)
 				(list 'open open) (list 'lamp +lamp))
 			'() water_files))))
-	(frame-mark 3)
+	(frame-mark frame_log 3)
 	;as many sub-frames as the rung says, the frame their mean, if the GPU
 	;draws it
 	(sub-frames-frame render draws '() sub_frames frames +mesh_water)
-	(frame-mark 4)
+	(frame-mark frame_log 4)
 	(++ frames))
-
-(defun swim-show ()
-	;the swim's button what a press does: held, an arrow stopped at a wall,
-	;while it swims, gone through it, while it is held
-	(defq button (first (. *swim* :children)))
-	(. button :set_text (num-to-utf8 (if swimming +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if swimming "pause, Esc" "play, Esc"))
-	(.-> *window* :layout :dirty_all))
 
 (defun config-default ()
 	;the first time
@@ -1375,7 +1362,7 @@
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(music-show)
-	(swim-show)
+	(run-show *swim* swimming)
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(setq due (+ (pii-time) +timer_rate))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
@@ -1393,26 +1380,18 @@
 				(cond
 					((= (setq id (view-event msg +event_swim)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom +sizes (inc zoom)))
+					((view-common id +sizes))
 					((= id +event_swim)
 						;held or let go, and the place kept at once
 						(setq swimming (not swimming))
-						(swim-show)
+						(run-show *swim* swimming)
 						(config-save))
 					((= id +event_mode)
 						(setq mode (elem-get '(:auto :mouse) (. *mode* :get_selected)))
 						;the auto pilot taken on finds its way from where the eye is,
 						;out of the caves if it is in them
 						(if (eql mode :auto) (head-out)))
-					((= id +event_min) (set-zoom +sizes (dec zoom)))
-					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom +sizes zoom))
-					((= id +event_prev) (. music :move -1))
-					((= id +event_next) (. music :move 1))
-					((= id +event_music)
-						(music-flip))
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= (getf msg +ev_msg_type) +ev_type_mouse))
+					((on-view? msg +ev_type_mouse)
 						(setq stick (view-stick msg))
 						;the right button held is a sprint. A first press says which
 						;button by its number, 3 the right, and a move with them down
@@ -1422,8 +1401,7 @@
 							(setq buttons (case buttons (3 +right_button) (:t buttons))))
 						(setq pressed buttons sprinting (bits? buttons +right_button))
 						(. *window* :event msg))
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= (getf msg +ev_msg_type) +ev_type_exit))
+					((on-view? msg +ev_type_exit)
 						(setq stick :nil pressed 0 sprinting :nil)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -1435,20 +1413,16 @@
 				;GPU's, from given to shown, (Details)
 				(frame-tick took +pace ladder (elem-get select +select_timer))
 				(. jobs :refresh 20000000)
-				(if (hold-up?) (setq frames 0 since (pii-time)))
-				(when (>= (- (defq now (pii-time)) since) 1000000)
-					(defq rate (/ (* frames 1000000) (- now since)))
+				(when (defq rate (frame-rate (hold-up?)))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)
-							(if (> (+ (defq less_cpu (. (. ladder :cpu) :rung)) (defq less_gpu (. (. ladder :gpu) :rung))) 0)
-								(cat ", detail less " (str less_cpu) "/" (str less_gpu)) "")
+							(. ladder :status)
 							(sub-frames-status render sub_frames)
 							", depth " (str (n2i (- +surface (second eye))))
 							(if (and (eql mode :auto) (nempty? escape)) ", heading out" "")
-							(if (defq song (. music :title)) (cat ", " song) "")))
-					(and +frame_log (frame-log rate now) (setq id :nil))
-					(setq frames 0 since now)))))
+							(music-status)))
+					(and +frame_log (frame-log rate since) (setq id :nil))))))
 	(config-save)
 	(each (const sfx-free) (list thud prop_sound ping_sound echo_sound))
 	(. music :stop)

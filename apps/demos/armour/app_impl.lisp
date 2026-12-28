@@ -142,7 +142,6 @@
 	+day_slow +double_10
 	+second (n2d 1000000) +thousand (n2d 1000)
 	;how often the place is kept if it has changed, in us
-	+keep_every 5000000
 	;how long the farm is kept with nothing to do before it is let go of,
 	;in us: less than its children's orphan time, child.lisp
 	+farm_idle 10000000
@@ -1000,10 +999,10 @@
 	(cond
 		((eql mode :manual)
 			;the arrows, or W A S D
-			(if (or (find +sc_up held) (find +sc_w held)) (setq want +walk_most))
-			(if (or (find +sc_down held) (find +sc_s held)) (setq want (neg +walk_back)))
-			(if (or (find +sc_left held) (find +sc_a held)) (setq turn (neg +leg_turn)))
-			(if (or (find +sc_right held) (find +sc_d held)) (setq turn +leg_turn))
+			(if (held? +sc_up +sc_w) (setq want +walk_most))
+			(if (held? +sc_down +sc_s) (setq want (neg +walk_back)))
+			(if (held? +sc_left +sc_a) (setq turn (neg +leg_turn)))
+			(if (held? +sc_right +sc_d) (setq turn +leg_turn))
 			;walking with no turn held, the legs step round to line up with the
 			;body, so the way gone to, or backed away from, is the middle of
 			;the view, slower the nearer they are
@@ -1072,8 +1071,7 @@
 (defun sun-on-gpu? ()
 	; (sun-on-gpu?) -> :nil | :t
 	;are the frames drawn by the GPU, so the light's maps can be passes of one
-	(and (eql (. render :mode) :gpu) (eql (get :kind render) :gpu)
-		(not (get :parked render)) (not (get :no_gpu render)) :t))
+	(and (eql (get :kind render) :gpu) (. render :gpu?)))
 
 (defun sun-casts (lens hole near)
 	; (sun-casts lens hole near) -> draws
@@ -1833,7 +1831,7 @@
 			(const walker-seen?) (const raze-pick) bolt_charge missile_charge))
 		(if missile (fire :t))
 		(and bolt (. bolt_charge :ready? seconds) (fire)))
-	(when (and (or firing fire_asked (find +sc_space held)) (. bolt_charge :ready? seconds))
+	(when (and (or firing fire_asked (held? +sc_space)) (. bolt_charge :ready? seconds))
 		(setq fire_asked :nil)
 		(fire)))
 
@@ -1974,11 +1972,7 @@
 
 (defun draw-frame ()
 	;the city as the walker sees it, and the sky
-	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now frame_last)) +second)))
-	;held, nothing moves and the clock waits
-	(unless walking (setq began (+ began (- now frame_last)) dt +double_0))
-	(setq frame_last now)
-	(defq seconds (/ (n2d (- now began)) +second))
+	(bind '(dt seconds) (frame-clock walking))
 	(if walking (walk-crash seconds))
 	(walk dt seconds)
 	;the foot come down this frame, not each frame held on it
@@ -2142,16 +2136,8 @@
 				(list 'moon moon_way) (list 'night night) (list 'time seconds) (list 'starry +double_1))
 			'() sky_files))
 		seen)
-		passes (smooth-fit now) frames +mesh_sky)
+		passes (smooth-fit frame_last) frames +mesh_sky)
 	(++ frames))
-
-(defun walk-show ()
-	;the walk's button a filled circle while it walks, to hold it, a circle
-	;while it is held
-	(defq button (first (. *walk* :children)))
-	(. button :set_text (num-to-utf8 (if walking +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if walking "pause, Esc" "play, Esc"))
-	(.-> *window* :layout :dirty_all))
 
 (defun config-default ()
 	(scatter (Emap) :version +config_version :name name :mode :auto :music :t
@@ -2177,12 +2163,6 @@
 	(setq kept (str place) kept_at (pii-time))
 	(config-keep +config_file *config*))
 
-(defun place-keep ()
-	;the config kept every +keep_every the place has changed, so where the
-	;walker stands and the view are kept as it goes, not only as it quits
-	(when (> (- (pii-time) kept_at) +keep_every)
-		(if (eql (str (place-now)) kept) (setq kept_at (pii-time)) (config-save))))
-
 (defun making ()
 	; (making) -> (what left)
 	;what the first frame of a city waits for, (hold-on?): its tiles, their
@@ -2201,7 +2181,7 @@
 		(new-canvas)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))
-		(place-keep)))
+		(place-keep (place-now) (const config-save))))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -2225,7 +2205,7 @@
 	(def render :clear +argb_black)
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
-	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
+	(setq moon_map (shader-picture "lib/gpu/data/moon.cpm"))
 	(.-> render
 		(:mesh +mesh_sky (sky-verts) (first sky_files))
 		(:mesh +mesh_moon (globe-verts 48 24) (first moon_files))
@@ -2264,7 +2244,7 @@
 	(units-set)
 	(jobs-order)
 	(setq walking (. *config* :find :walking))
-	(walk-show)
+	(run-show *walk* walking)
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
@@ -2313,10 +2293,7 @@
 				(cond
 					((= (setq id (view-event msg +event_walk)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom +sizes (inc zoom)))
-					((= id +event_min) (set-zoom +sizes (dec zoom)))
-					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom +sizes zoom))
+					((view-common id +sizes))
 					((= id +event_name)
 						;a name, the city of it from its start
 						(defq typed (get :clear_text *name*))
@@ -2328,7 +2305,7 @@
 					((= id +event_walk)
 						;held or let go, and the place kept at once
 						(setq walking (not walking))
-						(walk-show)
+						(run-show *walk* walking)
 						(config-save))
 					((= id +event_mode)
 						(setq mode (elem-get modes (. *mode* :get_selected)))
@@ -2342,26 +2319,14 @@
 					((. *window* :typing msg)
 						(. *window* :event msg))
 					;the keys held, for the walk
-					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
-						(defq key (getf msg +ev_msg_key_scode))
+					((key-event? msg)
 						;space held fires on, (guns-fire), and M a missile a press, for
 						;a mouse that can not press both its buttons at once
-						(unless (find key held)
-							(push held key)
-							(if (= key +sc_m) (fire :t)))
+						(if (eql (key-held msg) +sc_m) (fire :t))
 						(. *window* :event msg))
-					((= type +ev_type_key_up)
-						(defq key (getf msg +ev_msg_key_scode))
-						(if (defq at (find key held)) (setq held (erase held at (inc at))))
-						(. *window* :event msg))
-					((= id +event_prev) (. music :move -1))
-					((= id +event_next) (. music :move 1))
-					((= id +event_music)
-						(music-flip))
 					;the pointer over the picture is where the body turns to, and
 					;off it, none
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= (getf msg +ev_msg_type) +ev_type_mouse))
+					((on-view? msg +ev_type_mouse)
 						(setq stick (view-stick msg))
 						;the left button fires at the pointer as long as it is held,
 						;the right a missile a click, the left held or not: a press,
@@ -2373,8 +2338,7 @@
 							((= buttons +left_button) (setq firing :t fire_asked :t))
 							((= buttons +right_button) (fire :t)))
 						(. *window* :event msg))
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= (getf msg +ev_msg_type) +ev_type_exit))
+					((on-view? msg +ev_type_exit)
 						(setq stick :nil firing :nil)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -2383,9 +2347,8 @@
 				(next-frame)
 				(defq took (- (pii-time) start))
 				(frame-tick took +pace ladder (elem-get select +select_timer))
-				(if (hold-up?) (setq frames 0 since (pii-time)))
-				(when (>= (- (defq now (pii-time)) since) 1000000)
-					(defq rate (/ (* frames 1000000) (- now since)) made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
+				(when (defq rate (frame-rate (hold-up?)))
+					(defq made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
 						clock (n2i (day-clock (. day :at))))
 					;fewer sub-frames for a fall are not the ladder's to count on
 					(and (< smooth_most +sub_frames_most) (>= rate +rate_least) (. ladder :hold))
@@ -2402,8 +2365,7 @@
 							", armour " (str (n2i (ceil (/ (* (max +double_0 armour) (const (n2d 100))) +armour_full)))) "%"
 							(if (> units_down 0) (cat ", " (str units_down) " down") "")
 							(if (> falls 0) (cat ", fallen " (str falls)) "")
-							(if (defq song (. music :title)) (cat ", " song) "")))
-					(setq frames 0 since now)
+							(music-status)))
 					(if jobs (. jobs :refresh 30000000))
 					(if way_jobs (. way_jobs :refresh 3000000))))))
 	(config-save)

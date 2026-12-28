@@ -79,3 +79,7 @@
 (setq dt_ladder (Details 1 4 1 2))
 (assert-list-eq "a CPU's ladder that has run out has the GPU's let be, however little it does"
 	(dt-same 12 2) (dt-told dt_ladder 20 10 1 12))
+
+;how far down each is, as a status line says it
+(assert-list-eq "a ladder's status" '("" ", detail less 2/0" ", detail less 1/3")
+	(list (. (Details 4 4) :status) (. (Details 4 4 2 0) :status) (. (Details 4 4 1 3) :status)))

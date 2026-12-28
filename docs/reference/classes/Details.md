@@ -57,3 +57,11 @@ how long a frame took of each side, the same units each
 (. details :hold) -> details
 ```
 
+### :status
+
+```code
+(. details :status) -> str
+
+how far down each of the two is, for a status line, "" if neither
+```
+

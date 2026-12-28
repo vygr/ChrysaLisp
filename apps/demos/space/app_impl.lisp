@@ -343,19 +343,6 @@
 (ui-tool-tips *mode* '("auto pilot" "mouse"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
-(defun picture (file &optional side)
-	; (picture file [side]) -> canvas
-	;a picture of the app's data, its pixels in shared memory if the host
-	;has it, so the nodes that draw a strip each all read the one copy;
-	;rescaled to a square of side pixels if that is given, as a GPU likes
-	;a picture best
-	(defq canvas (canvas-load file (+ +load_flag_noswap +load_flag_nodes)))
-	(when side
-		(defq square (Canvas side side))
-		(. square :resize canvas)
-		(setq canvas square))
-	(. (shader-strip-picture canvas) :swap +swap_write))
-
 (defun place-ahead (at)
 	; (place-ahead at) -> double
 	;how far ahead of the eye a place is, along its way, where it is nearest
@@ -1063,11 +1050,6 @@
 		(FrameLog "tests/scratch/space/frames.log" '("eye" "move" "meet" "hits" "buoys" "draws" "render")))
 	frame_slow 0)
 
-(defun frame-mark (part)
-	; (frame-mark part)
-	;a part of the frame ended, for the frame log
-	(if frame_log (. frame_log :mark part)))
-
 (defun frame-log (rate now)
 	; (frame-log rate now) -> :t | :nil
 	;a second's line of the frame log; :t to quit
@@ -1096,15 +1078,15 @@
 	;how far it draws, eased to the level's
 	(setq draw_share (+ draw_share (* (- (elem-get +view_of detail) draw_share) (min +double_1 (/ dt +view_ease))))
 		rock_far (* +rock_far draw_share))
-	(frame-mark 0)
+	(frame-mark frame_log 0)
 	;the rocks on, and a part of them moved by each other, a round of all
 	;the parts as many frames, their world filed again each round
 	;the field's world as it is now, its Collide for what looks
 	(setq world (. (field-physics) :collide))
 	(rocks-move dt)
-	(frame-mark 1)
+	(frame-mark frame_log 1)
 	(rocks-collide (min dt +meet_dt_most))
-	(frame-mark 2)
+	(frame-mark frame_log 2)
 	;now and then a cluster out of sight made lively again
 	(when (>= (- (pii-time) refreshed) +refresh_every)
 		(setq refreshed (pii-time))
@@ -1120,7 +1102,7 @@
 	(bombs-move dt)
 	(cracks-due)
 	(hear-hits)
-	(frame-mark 3)
+	(frame-mark frame_log 3)
 	;never into a rock: the ship a thing of the field's world, a ball, met
 	;every step, and each rock and buoy the world's sweep found it meets
 	;this step, ship-met, a hit of the mover, the ship the lighter by far,
@@ -1156,7 +1138,7 @@
 	(bomb-lamps)
 	;the visitor, now and then
 	(visitor-step dt eye forward right up world spread_x +spread_y)
-	(frame-mark 4)
+	(frame-mark frame_log 4)
 	(defq rd (rock-draws view sides) bd (cat (buoy-draws view sides) (missile-draws view sides))
 		seconds (/ (n2d (- (pii-time) began)) +second)
 		vd (visitor-draws +mesh_visitor visitor_had visitor_files (list sky_map) view eye up
@@ -1167,7 +1149,7 @@
 				(list 'sky_pixels sky_pixels))
 			seconds))
 	(if frame_log (. frame_log :add :rocks (length rd)))
-	(frame-mark 5)
+	(frame-mark frame_log 5)
 	;as many sub-frames as the rung says, the frame their mean, if the GPU
 	;draws it
 	(sub-frames-frame render (cat rd bd vd (list
@@ -1182,7 +1164,7 @@
 		;the visitor's beam, added to all else, last
 		(visitor-beam +mesh_beam view eye beam_files seconds))
 		'() sub_frames frames +mesh_sky)
-	(frame-mark 6)
+	(frame-mark frame_log 6)
 	(++ frames))
 
 (defun config-default ()
@@ -1256,12 +1238,12 @@
 		(:mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
 		(:mesh +mesh_spray (particle-puff-mesh) +particle_vertex))
 	(setq sprays (Particles (list +mesh_spray) +spray_life))
-	(setq nebula_map (picture "lib/gpu/data/space_nebula.cpm")
+	(setq nebula_map (shader-picture "lib/gpu/data/space_nebula.cpm")
 		nebula_pixels (apply (const doubles) (map (const n2d) (. nebula_map :pref_size)))
-		sky_map (picture "lib/gpu/data/space_sky.cpm")
+		sky_map (shader-picture "lib/gpu/data/space_sky.cpm")
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
 		;the moon's map, the library's, lib/gpu/data, for the rocks' faces
-		moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)
+		moon_map (shader-picture "lib/gpu/data/moon.cpm")
 		rocks (make-rocks) eye (doubles +double_0 +double_0 +double_0)
 		;the crunches, the near ones and the far one, each at its loudnesses
 		crunches (map (lambda (n) (crunch-load (cat "crunch_" (str n)))) '(1 2 3 4 5 6 7))
@@ -1374,20 +1356,11 @@
 				(cond
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom +sizes (inc zoom)))
+					((view-common id +sizes))
 					((= id +event_mode)
 						(setq mode (elem-get '(:auto :mouse) (. *mode* :get_selected))))
-					((= id +event_min) (set-zoom +sizes (dec zoom)))
-					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom +sizes zoom))
-					;the music: the song before, on or off, the next
-					((= id +event_prev) (. music :move -1))
-					((= id +event_next) (. music :move 1))
-					((= id +event_music)
-						(music-flip))
 					;the pointer over the picture is the stick, and off it, none
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= (getf msg +ev_msg_type) +ev_type_mouse))
+					((on-view? msg +ev_type_mouse)
 						(setq stick (view-stick msg))
 						;a click of the left button fires a bomb through where it
 						;is, the right held is a boost. A first press says which
@@ -1399,8 +1372,7 @@
 						(and (bits? buttons +left_button) (not (bits? pressed +left_button)) (apply (const bomb-fire) stick))
 						(setq pressed buttons boosting (bits? buttons +right_button))
 						(. *window* :event msg))
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= (getf msg +ev_msg_type) +ev_type_exit))
+					((on-view? msg +ev_type_exit)
 						(setq stick :nil pressed 0 boosting :nil)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -1409,18 +1381,14 @@
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
 				(frame-tick took_avg +pace ladder (elem-get select +select_timer))
-				(if (hold-up?) (setq frames 0 since (pii-time)))
-				(when (>= (- (defq now (pii-time)) since) 1000000)
-					(defq rate (/ (* frames 1000000) (- now since)))
+				(when (defq rate (frame-rate (hold-up?)))
 					(unless +bench (detail-fit rate))
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)
-							(if (> (+ (defq less_cpu (. (. ladder :cpu) :rung)) (defq less_gpu (. (. ladder :gpu) :rung))) 0)
-								(cat ", detail less " (str less_cpu) "/" (str less_gpu)) "")
+							(. ladder :status)
 							(sub-frames-status render sub_frames)
-							(if (defq song (. music :title)) (cat ", " song) "")))
-					(and frame_log (frame-log rate now) (setq id :nil))
-					(setq frames 0 since now)))))
+							(music-status)))
+					(and frame_log (frame-log rate since) (setq id :nil))))))
 	(unless +bench (config-save))
 	(. music :stop)
 	(if jobs (. jobs :close))

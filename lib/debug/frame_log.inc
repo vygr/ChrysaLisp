@@ -120,6 +120,13 @@
 		:t)
 	)
 
+(defun frame-mark (log part)
+	; (frame-mark log part)
+	;a part of the frame ended, (. log :mark), nothing if log is :nil, as it
+	;is in an app that is not being tuned
+	(if log (. log :mark part)))
+
 ;module
+(export-symbols '(frame-mark))
 (export-classes '(FrameLog))
 (env-pop)

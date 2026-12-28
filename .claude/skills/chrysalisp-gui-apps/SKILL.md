@@ -162,6 +162,17 @@ Key points:
 	write the totals, `*time_sums*`, to a file in `tests/scratch/` every
 	so many frames, of a counter of its own, and read that.
 
+*	What the loops of such apps do alike is `lib/gpu/app_view.inc`'s, by the
+	app's own vars, never written again: `((view-common id +sizes))` in the
+	`(cond)` of its events, `(key-event? msg)` with `(key-held msg)`, the key
+	if it is one just pressed, `(on-view? msg +ev_type_mouse)`,
+	`(when (defq rate (frame-rate (hold-up?))) ...)` once a second,
+	`(bind '(dt seconds) (frame-clock going))` at the head of a frame, and
+	`(run-show *bar* going)`. A picture for a shader is `(shader-picture
+	file)`. A name an app's `(cond)` made in one clause, `type` say, is seen
+	by those after it: taking the clause out leaves them comparing nothing,
+	and no check says so.
+
 *	A demo that waits on its frames, as a frame comes back, gives the
 	next as `(frame-due? frame_took +pace)` says and its timer by
 	`(frame-tick)`, `lib/gpu/app_view.inc`, never by a number of its own, and

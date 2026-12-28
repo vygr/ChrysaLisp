@@ -7148,6 +7148,16 @@ so many rows of in, from that number on, taken through the network
 the text as it is, every character itself; an empty one is never found
 ```
 
+### frame-clock
+
+```code
+(frame-clock going) -> (dt seconds)
+
+how long since the last frame, a tenth of a second at the most, and what
+the clock says, a frame begun. Held, not going, nothing moves, dt is 0,
+and the clock waits
+```
+
 ### frame-due?
 
 ```code
@@ -7167,6 +7177,15 @@ go of. But a farm of the CPU that has not yet said it is ready is let
 go of, that word would be lost too
 ```
 
+### frame-mark
+
+```code
+(frame-mark log part)
+
+a part of the frame ended, (. log :mark), nothing if log is :nil, as it
+is in an app that is not being tuned
+```
+
 ### frame-pace
 
 ```code
@@ -7174,6 +7193,15 @@ go of, that word would be lost too
 
 how long a frame that took so long here is given: that long if the GPU
 draws it, or cpu times it if the nodes do, so they have the rest
+```
+
+### frame-rate
+
+```code
+(frame-rate waiting) -> :nil | rate
+
+how many frames were given a second, once a second, else :nil. None are
+counted while waiting, as the app's name is up, (hold-up?)
 ```
 
 ### frame-size
@@ -8061,6 +8089,14 @@ the view the mouse is on. While a button is held that is the view it
 
 went down on, a window being dragged can lag behind the pointer, and
 to look under the pointer again would let go of it
+```
+
+### held?
+
+```code
+(held? key ...) -> :nil | :t
+
+is any of these keys held
 ```
 
 ### hello
@@ -9766,6 +9802,24 @@ code kept beside this node's boot image is not of the translator the
 image holds, sys/natives_trans not sys/trans_id, so the loader trusts
 none of it and makes each function again from its VP as it is bound,
 sys/load/class.vp. A make of the system and the apps puts it right
+```
+
+### key-event?
+
+```code
+(key-event? msg) -> :t | :nil
+
+is it a key gone down or let go
+```
+
+### key-held
+
+```code
+(key-held msg) -> :nil | key
+
+held as a key gone down or let go leaves it, and the key, if it is one
+that was not held before: one held down comes again and again, and does
+its work the once
 ```
 
 ### kid-done
@@ -12273,6 +12327,14 @@ the play button pressed: the music on if it was off, or off
 the play button a pause while the music is on, its tip what it does
 ```
 
+### music-status
+
+```code
+(music-status) -> str
+
+the song that is on, for the end of a status line, "" if none is
+```
+
 ### name-folder?
 
 ```code
@@ -13725,6 +13787,14 @@ convert to obj-set args
 the nodes but those that show a desktop, all of them if every one does
 ```
 
+### on-view?
+
+```code
+(on-view? msg type) -> :t | :nil
+
+is an event of this type, +ev_type_mouse say, and of the picture
+```
+
 ### open-child
 
 ```code
@@ -14703,6 +14773,16 @@ where it has half the line
 
 moved by a matrix: by as much, if it only moves, or else to where the
 matrix and the place's together put it, what of that a place can say
+```
+
+### place-keep
+
+```code
+(place-keep place saved)
+
+(saved) called if the place is not the one kept, +keep_every after that
+was, so where one is and what is seen are kept as it goes, and not only
+as the app quits. (saved) sets kept and kept_at
 ```
 
 ### place-move
@@ -16813,6 +16893,17 @@ looking. own is how many twelfths of the limit the form may be wide and
 still be one line
 ```
 
+### run-show
+
+```code
+(run-show bar on)
+
+the first button of a bar a filled circle while what the app plays
+goes, to hold it, and a circle while it is held: not the music's play
+and pause. The toolbar's row is laid out again, as a symbol is as wide
+as it is
+```
+
 ### runs-out
 
 ```code
@@ -18310,6 +18401,17 @@ the two stages of a pair, kept, both made if either is not there.
 The fragment stage is written last, so if it is there both are. What
 is kept of another make goes, the first time. kind is a word for a
 pair made another way of the same two shaders, kept beside it
+```
+
+### shader-picture
+
+```code
+(shader-picture file [side]) -> canvas
+
+a picture file for a shader to read, its pixels in shared memory if the
+host has it, so the nodes that draw a strip each all read the one copy,
+(shader-strip-picture); rescaled to a square of side pixels if that is
+given, as a GPU likes a picture best
 ```
 
 ### shader-pixel-kernel
@@ -26789,6 +26891,16 @@ p made of length 1, or a copy of none where p has no length
 (view-ball? sides eye centre radius) -> :t | :nil
 
 is any of a ball seen, (view-way?)
+```
+
+### view-common
+
+```code
+(view-common id sizes) -> :t | :nil
+
+what every such app does of an event of its window: a size up or down,
+the GUI resized, when the size it is set to is fitted again,
+(view-room), and the music's buttons. :nil if it is none of these
 ```
 
 ### view-event

@@ -805,9 +805,9 @@
 	;the throttle: held up or down, or a turn of the wheel, moves the speed
 	;within its range; let go, back to cruise
 	(cond
-		((or (find +sc_up held) (find +sc_w held))
+		((held? +sc_up +sc_w)
 			(setq speed (+ speed (* +throttle_rate dt)) touched +double_0))
-		((or (find +sc_down held) (find +sc_s held))
+		((held? +sc_down +sc_s)
 			(setq speed (- speed (* +throttle_rate dt)) touched +double_0))
 		((> (setq touched (+ touched dt)) +double_1/2)
 			(setq speed (+ speed (* (- +cruise speed) (min +double_1 (* dt +throttle_ease)))))))
@@ -836,7 +836,7 @@
 	;bottom quarter on the floor, the top the larger so a far shot lined
 	;up on the curve keeps it over
 	(when (eql mode :aim)
-		(setq aim_quiet (if (or firing (find +sc_space held)) (max aim_quiet +aim_let_go) (max +double_0 (- aim_quiet dt))))
+		(setq aim_quiet (if (or firing (held? +sc_space)) (max aim_quiet +aim_let_go) (max +double_0 (- aim_quiet dt))))
 		(defq free (<= aim_quiet +double_0))
 		(unless aim_band (setq aim_band (cond ((< cy +double_0) 0) ((< cy (const (* +trench_deep +double_1/2))) 1) (2))))
 		(ifn aim_across (setq aim_across cx))
@@ -1540,7 +1540,7 @@
 	;yours as many flying as the charge pays for, the autopilot one; none
 	;while held
 	(and flying (or (nql mode :auto) (empty? bombs) at_port) (. bomb_charge :ready? seconds)
-		(if (eql mode :auto) (or at_port mark) (or asked (find +sc_m held)))
+		(if (eql mode :auto) (or at_port mark) (or asked (held? +sc_m)))
 		(progn
 			(defq from (nums-sub craft (nums-scale up +double_2))
 				to (cond (mark) ((and (eql mode :auto) at_port) port) ((and (nql mode :auto) sight) (sight-building eye (first sight) (second sight)))
@@ -2096,7 +2096,7 @@
 				(nand in (= (first in) k) (= (second in) j)))))
 		(if choosing (setq cands (filter (# (nql %0 target)) cands))))
 	;none fired while held
-	(when (and flying (or (and (eql mode :auto) target) (and (nql mode :auto) (or (find +sc_space held) firing)))
+	(when (and flying (or (and (eql mode :auto) target) (and (nql mode :auto) (or (held? +sc_space) firing)))
 			(. laser_charge :ready? seconds))
 		(defq side_way (vec-norm (vec-cross-3d way up))
 			mount (elem-get *craft_guns* craft_gun)
@@ -2341,11 +2341,6 @@
 (defq +frame_log :nil frame_log (if +frame_log
 	(FrameLog "tests/scratch/trench/frames.log" '("fly" "view" "chunks" "fight" "parts" "render"))))
 
-(defun frame-mark (part)
-	; (frame-mark part)
-	;a part of the frame ended, for the frame log
-	(if frame_log (. frame_log :mark part)))
-
 (defun frame-log (rate now)
 	; (frame-log rate now)
 	;a second's line of the frame log
@@ -2359,12 +2354,9 @@
 (defun draw-frame ()
 	;the trench as the craft sees it, and the sky
 	(if frame_log (. frame_log :frame))
-	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now frame_last)) +second)))
-	;held, nothing moves and the clock waits
-	(unless flying (setq began (+ began (- now frame_last)) dt +double_0))
-	(setq frame_last now)
+	(bind '(dt seconds) (frame-clock flying))
 	(fly dt)
-	(frame-mark 0)
+	(frame-mark frame_log 0)
 	(bind '(o way ring_up across) (ring-frame along))
 	(defq craft (nums-add o (nums-add (nums-scale across cx) (nums-scale ring_up (neg cy))))
 		;the far point held in the view: turned from straight on by as much as
@@ -2396,7 +2388,7 @@
 			(list 'pillars_light pillars_light) (list 'eye eye) (list 'sky_pixels sky_pixels)
 			(first *sky_axes*) (second *sky_axes*) (third *sky_axes*)
 			(list 'fade (doubles +fade_near +fade_far)) (list 'pixel pixel)
-			(list 'seconds (/ (n2d (- now began)) +second))
+			(list 'seconds seconds)
 			(list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (n2d +sun_texels))
 			(list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep))))
 		;what ./trench.shader is given, the ring and the trench
@@ -2411,13 +2403,13 @@
 		(sight-of eye (vec-norm (nums-add forward (nums-add (nums-scale right (* (first stick) spread_x))
 			(nums-scale up (* (second stick) +spread_y))))))))
 	(if sight (setq draws (cat draws (gun-sight (first sight) +mesh_bolt +bolt_files view eye right up forward pixel +sight_at))))
-	(setq draws (cat draws (port-mark-draws view eye right up forward pixel (/ (n2d (- now began)) +second))))
+	(setq draws (cat draws (port-mark-draws view eye right up forward pixel seconds)))
 	(and (> shield +double_0) (setq draws (cat draws (hit-draws view eye right up forward pixel spread_x))))
 	(setq draws (cat draws (charge-bars (list (get :level laser_charge) (get :level bomb_charge)) +mesh_bolt +bar_files
 		view eye right up forward pixel spread_x +spread_y +sight_at)))
 	;the chunks made, from a couple behind to a quarter of the ring ahead,
 	;and those near drawn from the sun into its map
-	(frame-mark 1)
+	(frame-mark frame_log 1)
 	(defq sun_draws (list) sun_vals (list (list 'sun_lens sun_lens)))
 	(each! (lambda ()
 			(defq k (% (+ here (!) +ring_chunks) +ring_chunks))
@@ -2430,8 +2422,8 @@
 		'() (neg +behind) +ahead)
 	;the fight: the turrets near, where they are and what they aim at,
 	;who fires, the bolts on their way and what they hit
-	(frame-mark 2)
-	(defq near_turrets (turrets-near craft) seconds (/ (n2d (- now began)) +second))
+	(frame-mark frame_log 2)
+	(defq near_turrets (turrets-near craft))
 	(turrets-turn near_turrets dt)
 	(fighters-step craft eye right seconds dt)
 	(rocks-step eye right seconds dt)
@@ -2445,7 +2437,7 @@
 	(bind '(c_draws c_sun) (collapses-step vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint) sun_vals seconds eye right))
 	(setq draws (cat draws c_draws))
 	(if gpu (setq sun_draws (cat sun_draws c_sun)))
-	(frame-mark 3)
+	(frame-mark frame_log 3)
 	;the bolts' light on the trench, the nearest four bolts and flashes,
 	;put on the end of the list the ring's chunks and buildings, those
 	;falling, the spokes and the hub are drawn with, those made before as
@@ -2528,7 +2520,7 @@
 		shafts_had)
 	(if hub_had (push draws (list +part_hub vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint))))
 	(when frame_log
-		(frame-mark 4)
+		(frame-mark frame_log 4)
 		(. frame_log :add :draws (length draws)) (. frame_log :add :sun (length sun_draws))
 		(. frame_log :add :turrets (length near_turrets)) (. frame_log :add :debris (. debris :count))
 		(. frame_log :add :bolts (length bolts))
@@ -2567,16 +2559,8 @@
 			(list (list 'colour +trail_colour) (list 'most +trail_most)) '() +puff_files :none)
 		glows_coming)
 		(if gpu (list (list "sun" +sun_texels +sun_texels :t sun_draws)) '()) sub_frames frames +mesh_sky)
-	(frame-mark 5)
+	(frame-mark frame_log 5)
 	(++ frames))
-
-(defun fly-show ()
-	;the flight's button a filled circle while it flies, to hold it, a
-	;circle while it is held
-	(defq button (first (. *fly* :children)))
-	(. button :set_text (num-to-utf8 (if flying +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if flying "pause, Esc" "play, Esc"))
-	(.-> *window* :layout :dirty_all))
 
 (defun place-start ()
 	;the craft back at the start of the ring, whole and flying straight
@@ -2684,13 +2668,10 @@
 	(setq debris (Particles (list +mesh_shard +mesh_spark) +sparks_life)
 		trail (Particles (list +mesh_trail) +trail_life) bomb_trail (Particles (list +mesh_exhaust) +bomb_trail_life)
 		grains (Particles (list +mesh_grain) +grain_life) rock_dust (Particles (list +mesh_grain) +dust_life))
-	(setq sky_map (. (shader-strip-picture (canvas-load "lib/gpu/data/space_sky.cpm"
-			(+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)
+	(setq sky_map (shader-picture "lib/gpu/data/space_sky.cpm")
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
-		panel_bump (. (shader-strip-picture (canvas-load (cat *app_root* "data/panel_bump.cpm")
-			(+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)
-		panel_paint (. (shader-strip-picture (canvas-load (cat *app_root* "data/panel_paint.cpm")
-			(+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
+		panel_bump (shader-picture (cat *app_root* "data/panel_bump.cpm"))
+		panel_paint (shader-picture (cat *app_root* "data/panel_paint.cpm")))
 	(setq ladder (Details 0 (+ +sub_frames_rungs +detail_rungs) 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		mode (if (eql (defq kept_mode (. *config* :find :mode)) :hand) :aim kept_mode) level (ifn (. *config* :find :level) 1))
 	(detail-set)
@@ -2703,7 +2684,7 @@
 		(setq along a cx x cy y cvx vx cvy vy speed v))
 	(if (defq saved (. *config* :find :station)) (station-restore saved))
 	(setq flying (. *config* :find :flying))
-	(fly-show)
+	(run-show *fly* flying)
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
@@ -2763,10 +2744,7 @@
 				(cond
 					((= (setq id (view-event msg +event_fly)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom +sizes (inc zoom)))
-					((= id +event_min) (set-zoom +sizes (dec zoom)))
-					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom +sizes zoom))
+					((view-common id +sizes))
 					((= id +event_name)
 						;a name from its start, all of it whole again, the same
 						;name too
@@ -2783,7 +2761,7 @@
 							(setq level level_picked)
 							(place-start)
 							(trench-set name))
-						(fly-show)
+						(run-show *fly* flying)
 						(config-save))
 					((= id +event_mode)
 						(setq mode (elem-get modes (. *mode* :get_selected)) aim_band :nil aim_across :nil))
@@ -2794,25 +2772,15 @@
 					((. *window* :typing msg)
 						(. *window* :event msg))
 					;the keys held, for the throttle
-					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
-						(defq key (getf msg +ev_msg_key_scode))
-						(unless (find key held) (push held key))
+					((key-event? msg)
+						(key-held msg)
 						(. *window* :event msg))
-					((= type +ev_type_key_up)
-						(defq key (getf msg +ev_msg_key_scode))
-						(if (defq at (find key held)) (setq held (erase held at (inc at))))
-						(. *window* :event msg))
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= type +ev_type_wheel))
+					((on-view? msg +ev_type_wheel)
 						;the wheel up faster, down slower
 						(setq speed (max +speed_least (min +speed_most (+ speed (* (n2d (getf msg +ev_msg_wheel_y)) +wheel_step))))
 							touched +double_0))
-					((= id +event_prev) (. music :move -1))
-					((= id +event_next) (. music :move 1))
-					((= id +event_music)
-						(music-flip))
 					;the pointer over the picture is the stick, and off it, none
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= (getf msg +ev_msg_type) +ev_type_mouse))
+					((on-view? msg +ev_type_mouse)
 						(setq stick (view-stick msg))
 						;the left fires the guns, a press of the right a bomb
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
@@ -2821,8 +2789,7 @@
 						(and (bits? buttons +right_button) (not (bits? pressed +right_button)) (setq bomb_asked :t))
 						(setq pressed buttons firing (bits? buttons +left_button))
 						(. *window* :event msg))
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= (getf msg +ev_msg_type) +ev_type_exit))
+					((on-view? msg +ev_type_exit)
 						(setq stick :nil firing :nil pressed 0)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -2831,18 +2798,16 @@
 				(next-frame)
 				(defq took (- (pii-time) start))
 				(frame-tick took +pace ladder (elem-get select +select_timer))
-				(if (hold-up?) (setq frames 0 since (pii-time)))
-				(when (>= (- (defq now (pii-time)) since) 1000000)
-					(defq rate (/ (* frames 1000000) (- now since)) made (reduce (# (if %1 (inc %0) %0)) had 0))
+				(when (defq rate (frame-rate (hold-up?)))
+					(defq made (reduce (# (if %1 (inc %0) %0)) had 0))
 					(if (. ladder :fit rate) (detail-set))
-					(if frame_log (frame-log rate now))
+					(if frame_log (frame-log rate since))
 					(. *status* :set_text (cat (str rate) " frames a second, " (str (n2i speed)) " m/s, ports hit " (str ports_hit)
 							(if (and (not port_done) (< (port-ahead) +port_warn)) (cat ", PORT " (str (n2i (port-ahead))) " m") "") ", " (. render :how)
 							(if (< made +ring_chunks) (cat ", " (str made) " of " (str +ring_chunks) " made") "")
 							(if (> detail 0) (cat ", less " (str detail)) "")
 							(sub-frames-status render sub_frames)
-							(if (defq song (. music :title)) (cat ", " song) "")))
-					(setq frames 0 since now)
+							(music-status)))
 					(if jobs (. jobs :refresh 30000000))))))
 	(config-save)
 	(. music :stop)

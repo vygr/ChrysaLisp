@@ -765,7 +765,7 @@
 	;left: a way
 	;from where the ball is asked for as it begins, and the ball theirs
 	;again as it ends
-	(defq want (and (= mode +mode_manual) (> help +double_0) (or glass_held (find +sc_h held)) :t))
+	(defq want (and (= mode +mode_manual) (> help +double_0) (or glass_held (held? +sc_h)) :t))
 	(when (nql want helping)
 		(setq helping want bot :nil asked "" asked_at 0)
 		(when want
@@ -1389,21 +1389,13 @@
 	;the sub-frames of the GPU's rung
 	(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
 
-(defun run-show ()
-	;the play's button a filled circle while it goes, to hold it, a circle
-	;while it is held
-	(defq button (first (. *run* :children)))
-	(. button :set_text (num-to-utf8 (if running +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if running "pause, Esc" "play, Esc"))
-	(.-> *window* :layout :dirty_all))
-
 (defun run-flip ()
 	; (run-flip)
 	;the play held, or on again: close in on the ball, or all of the level if
 	;that is what was seen
 	(setq running (not running) seen_held +seen_close)
 	(if (look-held?) (setq seen_held (whole-seen)))
-	(run-show))
+	(run-show *run* running))
 
 (defun status-text (rate)
 	; (status-text rate) -> str
@@ -1411,7 +1403,7 @@
 	(cat name (if training (cat ", " (first (elem-get *rooms* index)) ", room ") (cat " " w "x" w ", level ")) (str index)
 		(if (> flips 0) (cat ", " (str (elem-get (get :play (try-of level)) +play_flips)) " switches left") "")
 		", " (str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
-		(if (defq song (. music :title)) (cat ", " song) "")))
+		(music-status)))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -1440,7 +1432,7 @@
 	(stack-kept)
 	(if music_on (. music :start))
 	(music-show)
-	(run-show)
+	(run-show *run* running)
 	(happen-start)
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
@@ -1463,10 +1455,7 @@
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom +sizes (inc zoom)))
-					((= id +event_min) (set-zoom +sizes (dec zoom)))
-					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom +sizes zoom))
+					((view-common id +sizes))
 					((= id +event_name)
 						(defq typed (get :clear_text *name*))
 						(if (nempty? (rnd-name-key typed)) (stack-typed typed)))
@@ -1486,16 +1475,11 @@
 					((= id +event_mode) (mode-set (. *mode* :get_selected)))
 					((= id +event_light)
 						(setq light_dragged (pii-time) light_at (/ (n2d (get :value *light*)) (const (n2d (inc +light_steps))))))
-					((= id +event_prev) (. music :move -1))
-					((= id +event_next) (. music :move 1))
-					((= id +event_music) (music-flip))
 					;what is typed in the name is the name's alone
 					((. *window* :typing msg)
 						(. *window* :event msg))
-					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
-						(defq key (getf msg +ev_msg_key_scode))
-						(unless (find key held)
-							(push held key)
+					((key-event? msg)
+						(when (defq key (key-held msg))
 							;one held as the ball fell is not a press
 							(and (= act +act_cleared) (> act_for +party_skip) (setq skipped :t))
 							(cond
@@ -1504,10 +1488,7 @@
 								((<= +sc_1 key +sc_9) (if (< (defq at (- key +sc_1)) (length had_powers)) (use-power (elem-get had_powers at))))
 								((= key +sc_z) (setq seen_want +seen_near seen_held +seen_close))))
 						(. *window* :event msg))
-					((= type +ev_type_key_up)
-						(if (defq at (find (getf msg +ev_msg_key_scode) held)) (setq held (erase held at (inc at))))
-						(. *window* :event msg))
-					((and on_view level (= type +ev_type_wheel))
+					((and on_view level (= (getf msg +ev_msg_type) +ev_type_wheel))
 						(defq turns (getf msg +ev_msg_wheel_y))
 						;none of it for a sweep to the side; held, it is of the look
 						;taken then, and not kept
@@ -1516,7 +1497,7 @@
 							(times (min 8 (abs turns)) (setq to (* to step)))
 							(setq to (max (if running +seen_least +seen_close) (min (whole-seen) to)))
 							(if running (setq seen_want to) (setq seen_held to))))
-					((and on_view (= type +ev_type_mouse))
+					((and on_view (= (getf msg +ev_msg_type) +ev_type_mouse))
 						;a press of the right the other world, and of the left on the
 						;ball or the sign of two ways; on the glass help, while it is
 						;held; on the panel a use of what is there; anywhere else uses
@@ -1540,12 +1521,9 @@
 				(next-frame)
 				(defq took (- (pii-time) start))
 				(frame-tick took +pace ladder (elem-get select +select_timer))
-				(if (hold-up?) (setq frames 0 since (pii-time)))
-				(when (>= (- (defq now (pii-time)) since) 1000000)
-					(defq rate (/ (* frames 1000000) (- now since)))
+				(when (defq rate (frame-rate (hold-up?)))
 					(if (. ladder :fit rate) (detail-set))
 					(if level (. *status* :set_text (status-text rate)))
-					(setq frames 0 since now)
 					(. jobs :refresh +patience_level)
 					(. ways :refresh +patience_way)))))
 	(config-save)

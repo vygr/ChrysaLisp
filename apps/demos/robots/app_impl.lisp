@@ -823,14 +823,6 @@
 	;the sub-frames of the GPU's rung
 	(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
 
-(defun run-show ()
-	;the play's button a filled circle while it goes, to hold it, a circle
-	;while it is held
-	(defq button (first (. *run* :children)))
-	(. button :set_text (num-to-utf8 (if running +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if running "pause, Esc" "play, Esc"))
-	(.-> *window* :layout :dirty_all))
-
 (defun status-text (rate)
 	; (status-text rate) -> str
 	;what is on show, what the farm has yet to make, and how it is drawn
@@ -838,7 +830,7 @@
 		(if squad (cat "the " (first (elem-get +crew_frames (get :kind (followed)))) ", " (str (n2i (* (- +double_1 (. (followed) :hurt)) (const (n2d 100))))) "% whole, " (str (get :falls (followed))) " falls, " (str (get :helped (followed))) " helped, ") "")
 		(if (> (defq out (. jobs :out)) 0) (cat (str out) " being made, ") "")
 		(str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
-		(if (defq song (. music :title)) (cat ", " song) "")))
+		(music-status)))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -887,7 +879,7 @@
 	(setq buzz_sound (sfx-load +buzz_file) noises (map (const sfx-load) +noise_files))
 	(if music_on (. music :start))
 	(music-show)
-	(run-show)
+	(run-show *run* running)
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
@@ -915,10 +907,7 @@
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom +sizes (inc zoom)))
-					((= id +event_min) (set-zoom +sizes (dec zoom)))
-					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom +sizes zoom))
+					((view-common id +sizes))
 					((= id +event_name)
 						(defq typed (get :clear_text *name*))
 						(if (nempty? (rnd-name-key typed)) (course-set typed grade)))
@@ -931,27 +920,18 @@
 						(when (/= (defq to (. *mode* :get_selected)) mode)
 							(setq mode to)
 							(course-ask)))
-					((= id +event_run) (setq running (not running)) (run-show))
+					((= id +event_run) (setq running (not running)) (run-show *run* running))
 					((= id +event_who) (follow (inc who)))
 					((= id +event_again) (race-again))
 					((<= +event_member id (+ +event_member +squad_most -1)) (if squad (follow (- id +event_member))))
 					((= id +event_told) (if squad (race-tell)))
 					((= id +event_eye) (setq eye_by (. *eye* :get_selected)))
 					((= id +event_day) (. day :drag))
-					((= id +event_prev) (. music :move -1))
-					((= id +event_next) (. music :move 1))
-					((= id +event_music) (music-flip))
 					;what is typed in the name is the name's alone
 					((. *window* :typing msg) (. *window* :event msg))
-					((= type +ev_type_key_down)
-						(defq key (getf msg +ev_msg_key_scode))
-						;a key that is held comes again and again, and does its work the once
-						(unless (find key held)
-							(push held key)
+					((key-event? msg)
+						(when (defq key (key-held msg))
 							(cond ((= key +sc_space) (robot-shove)) ((<= +sc_1 key +sc_9) (follow (- key +sc_1))) ((= key +sc_0) (follow 9))))
-						(. *window* :event msg))
-					((= type +ev_type_key_up)
-						(if (defq at (find (getf msg +ev_msg_key_scode) held)) (setq held (erase held at (inc at))))
 						(. *window* :event msg))
 					((and on_view (= type +ev_type_wheel)) (eye-wheel (getf msg +ev_msg_wheel_y)))
 					((and on_view (= type +ev_type_mouse))
@@ -962,12 +942,9 @@
 				(defq start (pii-time))
 				(next-frame)
 				(frame-tick (- (pii-time) start) +pace ladder (elem-get select +select_timer))
-				(if (hold-up?) (setq frames 0 since (pii-time)))
-				(when (>= (- (defq now (pii-time)) since) 1000000)
-					(defq rate (/ (* frames 1000000) (- now since)))
+				(when (defq rate (frame-rate (hold-up?)))
 					(if (. ladder :fit rate) (detail-set))
 					(. *status* :set_text (status-text rate))
-					(setq frames 0 since now)
 					;a child that has died or is too slow is started again
 					(. jobs :refresh +patience)))))
 	(config-save)

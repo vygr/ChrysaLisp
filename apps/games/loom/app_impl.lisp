@@ -1474,7 +1474,7 @@
 						(. (elem-get weapons +arsenal_stock) :insert :health (max 1 (weapons-stock weapons :health)))
 						(setq died :nil exiting :exit))))
 			;the space held, the weapon fires as often as it may
-			(if (or firing (find +sc_space held)) (fire))
+			(if (or firing (held? +sc_space)) (fire))
 			(hunting dt))
 		(defq step (* +speed dt))
 		(setq eye (doubles (+ (first eye) (* step (+ (* go fx) (* side fy))))
@@ -1818,8 +1818,6 @@
 				(cond
 					((= (setq id (view-event msg +event_pause)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom +sizes (inc zoom)))
-					((= id +event_min) (set-zoom +sizes (dec zoom)))
 					((= id +event_prev)
 						(when (nempty? levels)
 							(setq level_at (% (+ level_at (dec (length levels))) (length levels)))
@@ -1845,34 +1843,28 @@
 						(setq paused (not paused))
 						(time-show))
 					((= id +event_step) (setq paused :t stepping :t) (time-show))
-					((= id +event_music)
-						(music-flip))
+					((view-common id +sizes))
 					((= id +event_wad)
 						(cond
 							((empty? wads) (fetch-start))
 							(:t (setq wad_at (% (inc wad_at) (length wads)))
 								(wad-load))))
-					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
-						(defq key (getf msg +ev_msg_key_scode))
+					((key-event? msg)
 						;each once a press, as a key held down comes again
 						;and again: E uses, the space fires, Tab shows the
 						;automap or puts it away, a number key chooses the
 						;weapon of it, if had
-						(unless (find key held)
+						(when (defq key (key-held msg))
 							(cond
 								(tally (tally-key))
 								((= key +sc_e) (use-front))
 								((= key +sc_space) (fire))
 								((= key +sc_tab) (automap-show (not mapping)))
-								((<= +sc_1 key +sc_9) (weapons-choose weapons (inc (- key +sc_1)))))
-							(push held key)))
-					((= type +ev_type_key_up)
-						(defq key (getf msg +ev_msg_key_scode))
-						(if (defq at (find key held)) (setq held (erase held at (inc at)))))
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= type +ev_type_mouse))
+								((<= +sc_1 key +sc_9) (weapons-choose weapons (inc (- key +sc_1)))))))
+					((on-view? msg +ev_type_mouse)
 						(if (and tally (/= 0 (getf msg +ev_msg_mouse_buttons))) (tally-key) (mouse msg))
 						(. *window* :event msg))
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= type +ev_type_wheel))
+					((on-view? msg +ev_type_wheel)
 						;the wheel up goes back and down forward; no more than a
 						;turn's way kept to go, so the eye stops soon after the
 						;wheel does, and a turn the other way goes that way at once
@@ -1889,8 +1881,7 @@
 				(next-frame)
 				(. render :tick)
 				(if jobs (. jobs :refresh +fetch_patience))
-				(and baked (hold-up?) (setq frames 0 since (pii-time)))
-				(when (>= (- (defq now (pii-time)) since) 1000000)
+				(when (defq rate (frame-rate (and baked (hold-up?))))
 					(. *status* :set_text (cond
 						(jobs "fetching Freedoom ...")
 						(fetch_why (cat "Freedoom not fetched: " fetch_why))
@@ -1898,11 +1889,10 @@
 						((cat "health " (str (weapons-stock weapons :health)) ", "
 							(elem-get (defq w (weapons-of (elem-get weapons +arsenal_held))) +weapon_name)
 							(if (defq ammo (elem-get w +weapon_ammo)) (cat " " (str (weapons-stock weapons ammo))) "") ", "
-							(str (/ (* frames 1000000) (- now since))) " frames a second, "
+							(str rate) " frames a second, "
 							(. render :how) ", " (elem-get levels level_at) ", " (str tris) " triangles"
-							(if (defq song (. music :title)) (cat ", " song) "")))))
-					(music-show)
-					(setq frames 0 since now)))))
+							(music-status)))))
+					(music-show)))))
 	(config-save)
 	(. music :stop)
 	(if jobs (. jobs :close))

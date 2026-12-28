@@ -135,7 +135,6 @@
 	+ahead_step (n2d 15) +ahead_samples 24 +ahead_clear (n2d 25) +ahead_feel (n2d 0.21) +clear_frames 8
 	+second (n2d 1000000) +thousand (n2d 1000)
 	;how often the place is kept if it has changed, in us
-	+keep_every 5000000
 	;the guns: four at the wing tips, each how far to the right of the
 	;cockpit and how far up, in the order they fire, crossing over, as
 	;Trench's craft's, and which fires next; a missile from so far under
@@ -603,17 +602,6 @@
 
 (ui-tool-tips *mode* '("autopilot" "assisted" "manual"))
 (ui-tool-tips *music* '("prev" "play" "next"))
-
-(defun picture (file)
-	; (picture file) -> canvas
-	;a picture of the tree's data, its pixels in shared memory if the host
-	;has it, so the nodes that draw a strip each all read the one copy
-	(. (shader-strip-picture (canvas-load file (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
-
-(defun held? (&rest keys)
-	; (held? key ...) -> :nil | :t
-	;is any of these keys held
-	(some (# (find %0 held)) keys))
 
 (defun stick-at (s)
 	; (stick-at s) -> double
@@ -3377,11 +3365,7 @@
 
 (defun draw-frame ()
 	;the sky as the fighter sees it, and what it fires
-	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now frame_last)) +second)))
-	;held, nothing moves and the clock waits
-	(unless flying (setq began (+ began (- now frame_last)) dt +double_0))
-	(setq frame_last now)
-	(defq seconds (/ (n2d (- now began)) +second))
+	(bind '(dt seconds) (frame-clock flying))
 	(setq seconds_now seconds)
 	(if flying (fly dt))
 	(thrust-heard)
@@ -3488,14 +3472,6 @@
 				(if over (list (list "front" (first size) (second size) :back (if hole (front-draws look spread_x casters in_flight) '()))) '()))
 			'()) sub_frames frames +mesh_sky over)
 	(++ frames))
-
-(defun fly-show ()
-	;the flight's button a filled circle while it flies, to hold it, a
-	;circle while it is held
-	(defq button (first (. *fly* :children)))
-	(. button :set_text (num-to-utf8 (if flying +sym_run_hold +sym_run_go)))
-	(def button :tip_text (if flying "pause, Esc" "play, Esc"))
-	(.-> *window* :layout :dirty_all))
 
 (defun name-vals (word ship)
 	; (name-vals word ship) -> ((name val) ...)
@@ -3635,13 +3611,6 @@
 	(setq kept (str place) kept_at (pii-time))
 	(config-keep +config_file *config*))
 
-(defun place-keep ()
-	;the config kept every +keep_every the place has changed, so where the
-	;fighter is and the way it faces are kept as it goes, not only as it
-	;quits
-	(when (> (- (pii-time) kept_at) +keep_every)
-		(if (eql (str (place-now)) kept) (setq kept_at (pii-time)) (config-save))))
-
 (defun next-frame ()
 	;the next frame, if the last is whole
 	(unless (. render :busy)
@@ -3656,7 +3625,7 @@
 		(new-canvas)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))
-		(place-keep)))
+		(place-keep (place-now) (const config-save))))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -3667,9 +3636,9 @@
 	(hold-open "Fleet" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) 0) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first sky_files) (second sky_files))
-		sky_map (picture "lib/gpu/data/space_sky.cpm")
-		stalk_bump (picture (cat *app_root* "data/stalk_bump.cpm")) stalk_paint (picture (cat *app_root* "data/stalk_paint.cpm"))
-		hull_bump (picture (cat *app_root* "data/hull_bump.cpm"))
+		sky_map (shader-picture "lib/gpu/data/space_sky.cpm")
+		stalk_bump (shader-picture (cat *app_root* "data/stalk_bump.cpm")) stalk_paint (shader-picture (cat *app_root* "data/stalk_paint.cpm"))
+		hull_bump (shader-picture (cat *app_root* "data/hull_bump.cpm"))
 		name_sheet (name-sheet) name_widths (second name_sheet) name_high (third name_sheet)
 		name_sheet (. (shader-strip-picture (first name_sheet)) :swap +swap_write)
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
@@ -3711,7 +3680,7 @@
 		mode (if (find (. *config* :find :mode) modes) (. *config* :find :mode) :manual)
 		flying (. *config* :find :flying) day (Day *day* (/ (n2d (. *config* :find :day)) +thousand) +day_slow +double_1))
 	(. *mode* :set_selected (find mode modes))
-	(fly-show)
+	(run-show *fly* flying)
 	(name-set (. *config* :find :name))
 	;where it was left, unless that is out of the field, when you start by
 	;the station again
@@ -3760,10 +3729,7 @@
 				(cond
 					((= (setq id (view-event msg +event_fly)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom +sizes (inc zoom)))
-					((= id +event_min) (set-zoom +sizes (dec zoom)))
-					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom +sizes zoom))
+					((view-common id +sizes))
 					((= id +event_name)
 						;a name, the battle of it from its start, at the next frame
 						(defq typed (get :clear_text *name*))
@@ -3771,34 +3737,22 @@
 					((= id +event_fly)
 						;held or let go, and the place kept at once
 						(setq flying (not flying))
-						(fly-show)
+						(run-show *fly* flying)
 						(config-save))
 					((= id +event_day) (. day :drag))
 					((= id +event_mode)
 						(setq mode (elem-get modes (. *mode* :get_selected))))
-					((= id +event_prev) (. music :move -1))
-					((= id +event_next) (. music :move 1))
-					((= id +event_music)
-						(music-flip))
 					;what is typed in the name is the name's alone
 					((. *window* :typing msg)
 						(. *window* :event msg))
 					;the keys held, for the roll, the thrust and firing
-					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
-						(defq key (getf msg +ev_msg_key_scode))
-						(unless (find key held)
-							(push held key)
-							(case key
-								(+sc_m (setq missile_asked :t))
-								(+sc_b (setq bomb_asked :t))))
-						(. *window* :event msg))
-					((= type +ev_type_key_up)
-						(defq key (getf msg +ev_msg_key_scode))
-						(if (defq at (find key held)) (setq held (erase held at (inc at))))
+					((key-event? msg)
+						(case (key-held msg)
+							(+sc_m (setq missile_asked :t))
+							(+sc_b (setq bomb_asked :t)))
 						(. *window* :event msg))
 					;the pointer over the picture is the stick, and off it, none
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= type +ev_type_mouse))
+					((on-view? msg +ev_type_mouse)
 						(setq stick (view-stick msg) pointed stick)
 						;the left fires the guns, a press of the right a missile
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
@@ -3807,8 +3761,7 @@
 						(and (bits? buttons +right_button) (not (bits? pressed +right_button)) (setq missile_asked :t))
 						(setq pressed buttons firing (bits? buttons +left_button))
 						(. *window* :event msg))
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
-							(= type +ev_type_exit))
+					((on-view? msg +ev_type_exit)
 						(setq stick :nil firing :nil pressed 0)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -3820,8 +3773,7 @@
 				;a child of the farm that has died or is too slow is
 				;started again, its job given out again
 				(if jobs (. jobs :refresh 30000000))
-				(when (>= (- (defq now (pii-time)) since) 1000000)
-					(defq rate (/ (* frames 1000000) (- now since)))
+				(when (defq rate (frame-rate (hold-up?)))
 					(setq seen_rate rate)
 					(if (eql (. ladder :fit rate) :gpu)
 						(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
@@ -3830,8 +3782,7 @@
 							(str (n2i (vec-length vel))) " m/s, day " (str (n2i (* (. day :at) (const (n2d 100))))) "%, orbit "
 							(str (n2i (/ (* (- planet_far +double_1) +planet_radius) +thousand))) " km, " (. render :how)
 							(sub-frames-status render sub_frames)
-							(if (defq song (. music :title)) (cat ", " song) ""))))
-					(setq frames 0 since now)))))
+							(music-status))))))))
 	(config-save)
 	(if jobs (. jobs :close))
 	(. music :stop)

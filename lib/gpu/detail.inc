@@ -116,6 +116,12 @@
 	(def this :cpu (Detail cpu_least cpu_rung) :gpu (Detail gpu_least gpu_rung) :cpu_sum 0 :gpu_sum 0
 		:middle (+ under band) :down (* band +detail_down) :up (* band +detail_up) :balance 0 :now 0)
 
+	(defmethod :status ()
+		; (. details :status) -> str
+		;how far down each of the two is, for a status line, "" if neither
+		(defq cpu (. (get :cpu this) :rung) gpu (. (get :gpu this) :rung))
+		(if (> (+ cpu gpu) 0) (cat ", detail less " (str cpu) "/" (str gpu)) ""))
+
 	(defmethod :cpu ()
 		; (. details :cpu) -> detail
 		(get :cpu this))

@@ -245,6 +245,19 @@
 			shared)
 		(canvas)))
 
+(defun shader-picture (file &optional side)
+	; (shader-picture file [side]) -> canvas
+	;a picture file for a shader to read, its pixels in shared memory if the
+	;host has it, so the nodes that draw a strip each all read the one copy,
+	;(shader-strip-picture); rescaled to a square of side pixels if that is
+	;given, as a GPU likes a picture best
+	(defq canvas (canvas-load file (+ +load_flag_noswap +load_flag_nodes)))
+	(when side
+		(defq square (Canvas side side))
+		(. square :resize canvas)
+		(setq canvas square))
+	(. (shader-strip-picture canvas) :swap +swap_write))
+
 ;how many floats a vertex of a vertex shader is, of its vertex attrs, and
 ;an instance, of its instance attrs, (definstance)
 (defun shader-vertex-floats (vertex)
