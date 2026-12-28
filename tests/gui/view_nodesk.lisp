@@ -54,7 +54,7 @@
 (bind '(w h) (. nd_form :pref_size))
 (. nd_form :change 0 0 w h)
 (. nd_field :set_text "557x415")
-(defq nd_click (setf-> (str-alloc +ev_msg_mouse_size) (+ev_msg_type +ev_type_mouse) (+ev_msg_mouse_rx 110) (+ev_msg_mouse_ry 8) (+ev_msg_mouse_buttons 1)))
+(defq nd_click (setf-> (str-alloc +ev_msg_mouse_size) (+ev_msg_type +ev_type_mouse) (+ev_msg_mouse_rx 110) (+ev_msg_mouse_ry 8) (+ev_msg_mouse_buttons +button_left)))
 (assert-eq "a text field given a shorter text, and clicked where the end of the longer was, does not throw" :ok
 	(progn (. nd_field :mouse_down nd_click) (. nd_field :mouse_move nd_click) (. nd_field :mouse_up nd_click) :ok))
 (assert-true "and its cursor is in the text it has" (<= (get :cursor nd_field) 7))

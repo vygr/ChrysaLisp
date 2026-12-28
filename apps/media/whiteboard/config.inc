@@ -55,7 +55,7 @@
 		;of its button, and in select mode the mouse drew. Nor one of the
 		;middle of the mouse, which is pan, a press of it binds both buttons
 		(if (list? bound) (reach (lambda ((kind id buttons what))
-					(unless (or (eql buttons 0) (and (eql kind :mouse) (eql buttons +pev_middle)))
+					(unless (or (eql buttons 0) (and (eql kind :mouse) (eql buttons +button_middle)))
 						;in place of one the board has of the same, not beside it.
 						;Kept before the pens were by number, an ink is the pen
 						;that has it, if one does

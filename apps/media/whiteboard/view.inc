@@ -144,13 +144,15 @@
 
 	(defmethod :mouse_down (event)
 		; (. board_view :mouse_down event) -> board_view
-		;a button that goes down is told as its number, 1 2 or 3, the
-		;buttons held are told as bits, 1 2 and 4
+		;the left and the right at once are the middle
 		(defq button (getf event +ev_msg_mouse_buttons)
-			held (case button (2 +pev_middle) (3 +pev_right) (:t +pev_left)))
+			held (cond
+				((or (bits? button +button_middle) (= button (logior +button_left +button_right))) +button_middle)
+				((bits? button +button_right) +button_right)
+				(+button_left)))
 		(def this :held held)
 		(cond
-			((= held +pev_middle) (. this :pan_from event))
+			((= held +button_middle) (. this :pan_from event))
 			(:t (. this :mouse_pointer event held)))
 		this)
 
@@ -163,19 +165,18 @@
 	(defmethod :mouse_move (event)
 		; (. board_view :mouse_move event) -> board_view
 		(defq held (get :held this))
-		;as the mouse moves the buttons held are told as bits, the left 1
-		;and the right 4. Both, and it is the middle from now till all are
+		;the left and the right both held, and it is the middle till all are
 		;up. What the first had begun, a line say, ends here, and if that
 		;made a step it is taken back
-		(when (and (= (getf event +ev_msg_mouse_buttons) 5) (/= held +pev_middle))
+		(when (and (= (getf event +ev_msg_mouse_buttons) (logior +button_left +button_right)) (/= held +button_middle))
 			(when (/= held 0)
 				(defq board (get :board this) steps (length (get :undo_stack board)))
 				(. this :mouse_pointer event 0)
 				(if (> (length (get :undo_stack board)) steps) (. board :undo)))
-			(def this :held (setq held +pev_middle))
+			(def this :held (setq held +button_middle))
 			(. this :pan_from event))
 		(cond
-			((= held +pev_middle)
+			((= held +button_middle)
 				;by how far the mouse has gone since it was last told
 				(when (and (defq on_pan (get :on_pan this)) (defq drag (get :drag this)))
 					(bind '(sx sy) drag)
@@ -192,7 +193,7 @@
 		; (. board_view :mouse_up event) -> board_view
 		(defq held (get :held this))
 		(def this :held 0 :drag :nil)
-		(and (/= held 0) (/= held +pev_middle) (. this :mouse_pointer event 0))
+		(and (/= held 0) (/= held +button_middle) (. this :mouse_pointer event 0))
 		this)
 
 	(defmethod :mouse_wheel (event)
@@ -212,9 +213,9 @@
 		(defq id (getf event +ev_msg_pointer_id) held (getf event +ev_msg_pointer_buttons)
 			buttons (cond
 				((= (getf event +ev_msg_pointer_contact) 0) 0)
-				((/= (logand held +pev_right) 0) +pev_right)
-				((/= (logand held +pev_middle) 0) +pev_middle)
-				(+pev_left))
+				((/= (logand held +button_right) 0) +button_right)
+				((/= (logand held +button_middle) 0) +button_middle)
+				(+button_left))
 			kind (elem-get '(:mouse :pen :eraser :touch) (min 3 (getf event +ev_msg_pointer_kind)))
 			rx (getf event +ev_msg_pointer_rx) ry (getf event +ev_msg_pointer_ry)
 			pressure (/ (n2q (getf event +ev_msg_pointer_pressure)) 65535.0))

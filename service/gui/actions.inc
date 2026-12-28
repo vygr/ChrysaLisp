@@ -72,6 +72,9 @@
 		(set-mouse-id)))
 
 (defun set-focus-id ()
+	;the view the keys are for: the text field clicked last, till a click
+	;out of it or it is gone from the screen, else the one the mouse is on
+	(and *focus* (not (. *screen* :find_id (. *focus* :get_id))) (setq *focus* :nil))
 	(cond
 		(*focus*
 			(and (defq old_view (. *screen* :find_id *mouse_id*))
@@ -201,11 +204,15 @@
 		(- *mouse_y* (if view (getf view +view_ctx_y 0) 0))))
 
 (defun action-mouse-button-down ()
+	;the host gives the number of the one button, not those held
 	(setq *mouse_x* (getf msg +gui_event_x)
 		*mouse_y* (getf msg +gui_event_y)
-		*mouse_buttons* (getf msg +gui_event_buttons))
-	(when (and (defq view (set-mouse-id))
-			(defq owner (. view :find_owner)))
+		*mouse_buttons* (logior *mouse_buttons* (button-bit (getf msg +gui_event_buttons))))
+	;what is typed goes to a text field that is clicked, wherever the mouse
+	;goes, till there is a click on anything else
+	(defq view (set-mouse-id))
+	(setq *focus* (if (Textfield? view) view))
+	(when (defq owner (. view :find_owner))
 		(mail-send owner (setf-> (str-alloc +ev_msg_mouse_size)
 				(+ev_msg_type +ev_type_mouse)
 				(+ev_msg_target_id *mouse_id*)
@@ -214,13 +221,12 @@
 				(+ev_msg_mouse_rx (- *mouse_x* (getf view +view_ctx_x 0)))
 				(+ev_msg_mouse_ry (- *mouse_y* (getf view +view_ctx_y 0)))
 				(+ev_msg_mouse_buttons *mouse_buttons*)
-				(+ev_msg_mouse_count (getf msg +gui_event_count))))
-		(setq *focus* (if (Textfield? view) view))))
+				(+ev_msg_mouse_count (getf msg +gui_event_count))))))
 
 (defun action-mouse-button-up ()
 	(setq *mouse_x* (getf msg +gui_event_x)
 		*mouse_y* (getf msg +gui_event_y)
-		*mouse_buttons* (getf msg +gui_event_buttons))
+		*mouse_buttons* (logand *mouse_buttons* (lognot (button-bit (getf msg +gui_event_buttons)))))
 	(and (defq view (. *screen* :find_id *mouse_id*))
 		(defq owner (. view :find_owner))
 		(mail-send owner (setf-> (str-alloc +ev_msg_mouse_size)

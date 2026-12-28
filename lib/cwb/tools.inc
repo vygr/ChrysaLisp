@@ -461,7 +461,7 @@
 				;taken hold of, not drawn along, it comes to the front of the
 				;instruments. By the right button alone it goes to the back
 				;of them, which is how one that is under another is got at
-				(. this :restack stage (/= buttons +pev_right))))
+				(. this :restack stage (/= buttons +button_right))))
 		state)
 
 	(defmethod :body_held ()

@@ -26,13 +26,11 @@
 
 (import "././collections/collections.inc")
 (import "././math/polygon.inc")
+(import "././consts/buttons.inc")
 
 ;an event of a pointer, a list
 (enums +pev 0
 	(enum id kind buttons x y pressure time))
-
-;the buttons, as the host has them for a mouse
-(defq +pev_left 1 +pev_middle 2 +pev_right 4)
 
 (defun ptr-event (id kind buttons x y &optional pressure time)
 	; (ptr-event id kind buttons x y [pressure time]) -> event
@@ -65,8 +63,8 @@
 	;the buttons of the rules of a device a press is, :nil for a finger
 	(cond
 		((eql kind :touch) (list :nil))
-		((eql buttons 0) (list +pev_left))
-		((and (eql kind :mouse) (eql buttons +pev_middle)) (list +pev_left +pev_right))
+		((eql buttons 0) (list +button_left))
+		((and (eql kind :mouse) (eql buttons +button_middle)) (list +button_left +button_right))
 		((list buttons))))
 
 (defun ptr-main (event)
@@ -87,7 +85,7 @@
 	(cond
 		((eql kind :touch) :ink)
 		((> (length roles) 1) :both)
-		((eql (first roles) +pev_right) :fill)
+		((eql (first roles) +button_right) :fill)
 		(:stroke)))
 
 ;Devices and contacts. Everything that points is a device, the mouse, each
@@ -209,8 +207,8 @@
 		(:bind :nil :nil :nil '(:tool :pen))
 		(:bind :touch :nil :nil '(:tool :hand))
 		(:bind :eraser :nil :nil '(:tool :eraser :pen 1))
-		(:bind :pen :nil +pev_right '(:tool :eraser :pen 1))
-		(:bind :mouse :nil +pev_right '(:tool :hand :pen 1))))
+		(:bind :pen :nil +button_right '(:tool :eraser :pen 1))
+		(:bind :mouse :nil +button_right '(:tool :hand :pen 1))))
 
 ;;;;;;;
 ; actors

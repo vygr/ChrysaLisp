@@ -163,7 +163,7 @@
 (def bt :mode :eraser)
 (defun bt-d () (cwb-get (first (cwb-items bt_doc)) :d))
 (defq bt_was (bt-d))
-(bt-go (ptr-event 0 :mouse +pev_left 150 50)) (bt-go (ptr-event 0 :mouse +pev_left 150 150)) (bt-go (ptr-event 0 :mouse +pev_left 250 150))
+(bt-go (ptr-event 0 :mouse +button_left 150 50)) (bt-go (ptr-event 0 :mouse +button_left 150 150)) (bt-go (ptr-event 0 :mouse +button_left 250 150))
 (assert-true "the eraser has gone down the box and along it, and nothing is rubbed out yet" (eql bt_was (bt-d)))
 (assert-eq "its way is kept, three places, and how far it reaches, three times the width the board draws with" "(6 9.00000)"
 	(str (list (length (first (. (get :rub_todo bt) :find 0))) (second (. (get :rub_todo bt) :find 0)))))
@@ -171,7 +171,7 @@
 (assert-true "at the tick the bite is taken, of all the way at once: down and along are both gone"
 	(and (nql bt_was (bt-d)) (not (cwb-hit bt_doc 150 120 0)) (not (cwb-hit bt_doc 200 150 0)) (cwb-hit bt_doc 280 120 0)))
 (assert-eq "and no way is kept" :nil (. (get :rub_todo bt) :find 0))
-(bt-go (ptr-event 0 :mouse +pev_left 250 250)) (bt-go (ptr-event 0 :mouse 0 250 250))
+(bt-go (ptr-event 0 :mouse +button_left 250 250)) (bt-go (ptr-event 0 :mouse 0 250 250))
 (assert-true "the rest of its way is bitten as it lifts, with no tick" (not (cwb-hit bt_doc 250 180 0)))
 (. bt :undo)
 (assert-true "and it is all one step, undone it is the box" (eql bt_was (bt-d)))

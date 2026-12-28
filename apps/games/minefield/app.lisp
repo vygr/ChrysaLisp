@@ -141,19 +141,18 @@
 				(when first_click (setq first_click :nil game (create-game gw gh gn cid) game_board (first game)
 						game_map (second game) game_adj (third game)))
 				(cond
-					((= mouse_down 1)
+					((bits? mouse_down +button_left)
 						(cond
 							((eql (elem-get game_map cid) "f") (clicked-flag cid))
 							((= (elem-get game_board cid) 9) (clicked-mine cid) (setq game_over :t))
 							((= (elem-get game_board cid) 0) (clicked-blank cid))
 							((< 0 (elem-get game_board cid) 9) (clicked-value cid))
 							(:t :nil)))
-					((/= mouse_down 1)
+					(:t
 						(cond
 							((eql (elem-get game_map cid) "b") (right-clicked-button cid))
 							((eql (elem-get game_map cid) "f") (clicked-flag cid))
-							(:t :nil)))
-					(:t :nil))
+							(:t :nil))))
 				(is-game-over?))
 			(:t (and (= (getf msg +ev_msg_type) +ev_type_mouse)
 					(/= 0 (getf msg +ev_msg_mouse_buttons))

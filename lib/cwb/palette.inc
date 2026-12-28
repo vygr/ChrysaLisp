@@ -139,7 +139,7 @@
 		;pen that is bound to its own, or the board's
 		(defq board (obj-ref (get :board this)))
 		(. (. board :get_bindings) :value
-			(ptr-event (get :id this) (get :kind this) +pev_left 0 0) key (get key board)))
+			(ptr-event (get :id this) (get :kind this) +button_left 0 0) key (get key board)))
 
 	(defmethod :pick (what &optional val event)
 		; (. palette :pick what [val event]) -> palette
@@ -150,7 +150,7 @@
 		;board's own. One not floating shuts on a tool
 		(defq board (obj-ref (get :board this)) floating (and (get :floating this) event)
 			user (if floating (. board :user_of event))
-			who (or floating (ptr-event (get :id this) (get :kind this) +pev_left 0 0))
+			who (or floating (ptr-event (get :id this) (get :kind this) +button_left 0 0))
 			by (cond (floating event) ((eql (get :kind this) :pen) who)))
 		(case what
 			(:tool (. board :pick by :mode val) (unless floating (. this :close)))
@@ -223,7 +223,7 @@
 		; (. palette :draw_state) -> (mode color width pen snap pens devices)
 		;what is current for its pointer, the inks of the pens as they are
 		;now, and for a floating one the squares of the devices
-		(defq board (obj-ref (get :board this)) who (ptr-event (get :id this) (get :kind this) +pev_left 0 0))
+		(defq board (obj-ref (get :board this)) who (ptr-event (get :id this) (get :kind this) +button_left 0 0))
 		(list (. this :value :mode) (. this :value :color) (. this :value :width)
 			(. board :pen_of who) (/= (first (. board :pointer_settings who)) 0.0)
 			(get :pens board) (if (get :floating this) (. this :devices))))

@@ -838,7 +838,7 @@
 							;back, below, and is to do that and no more. Chris: "i'd
 							;like to keep the right button push to back action. We
 							;have esc or min to get out of jail"
-							(and (not holding) (find id_hit selected) (/= buttons +pev_right)
+							(and (not holding) (find id_hit selected) (/= buttons +button_right)
 								(elem-set state +stroke_again id_hit))
 							(cond
 								(holding
@@ -868,7 +868,7 @@
 							;instrument does among the instruments: it is how what is
 							;under it is got at. Where that changes what is in front of
 							;what, it is a change, though nothing is moved
-							(defq ids (cwb-id-set (map (# (elem-get %0 +cwb_id)) mine)) back (= buttons +pev_right))
+							(defq ids (cwb-id-set (map (# (elem-get %0 +cwb_id)) mine)) back (= buttons +button_right))
 							(each (lambda (layer)
 									(defq items (third layer)
 										these (cwb-pick items ids)
@@ -1375,12 +1375,12 @@
 		;be bound to different modes". :nil for the middle of the mouse, not
 		;shown. A pen not seen yet is given its user, a student counted as
 		;it is first seen
-		(defq buttons (ifn buttons +pev_left)
+		(defq buttons (ifn buttons +button_left)
 			row (cond
 				((eql kind :eraser) 1)
 				((eql kind :touch) 0)
-				((/= (logand buttons +pev_right) 0) 1)
-				((/= (logand buttons +pev_middle) 0) :nil)
+				((/= (logand buttons +button_right) 0) 1)
+				((/= (logand buttons +button_middle) 0) :nil)
 				(0)))
 		(when row
 			(defq col (cond
@@ -1684,7 +1684,7 @@
 		(. (get :seen this) :each (lambda (k (kind id buttons))
 				(push out (list kind id buttons))
 				(when (eql kind :pen)
-					(push out (list :pen id +pev_left) (list :pen id +pev_right) (list :eraser id +pev_left)))))
+					(push out (list :pen id +button_left) (list :pen id +button_right) (list :eraser id +button_left)))))
 		out)
 
 	(defmethod :switch_of (what key)
@@ -1711,7 +1711,7 @@
 		(each (lambda ((kind id buttons))
 				(when (and (defq slot (. this :device_slot kind id buttons)) (not (find slot seen)))
 					(push seen slot)
-					(defq event (ptr-event id kind (ifn buttons +pev_left) 0 0)
+					(defq event (ptr-event id kind (ifn buttons +button_left) 0 0)
 						what (ifn (. bindings :find event) (list))
 						tool (. bindings :value event :tool :pen)
 						own (lambda (key) (if (defq at (ptr-at what key)) (elem-get what at))))
@@ -1719,7 +1719,7 @@
 								:mode (case tool (:pen (ifn (own :mode) (get :mode this))) (:hand :select) (:eraser :eraser))
 								:width (ifn (own :width) (get :width this))
 								:pen (ifn (own :pen) (get :pen this)))))))
-			(cat (list (list :mouse 0 +pev_left) (list :mouse 0 +pev_right))
+			(cat (list (list :mouse 0 +button_left) (list :mouse 0 +button_right))
 				(map (lambda ((kind id buttons &ignore)) (list kind id buttons))
 					(filter (const second) (get :rules bindings)))
 				(. this :devices_seen)))
@@ -1920,7 +1920,7 @@
 		(bind '(id kind &ignore) event)
 		(if (eql kind :touch)
 			(list (defq c (. this :ink_of event)) c)
-			(map (# (. this :ink_of (ptr-event id kind %0 0 0))) (list +pev_left +pev_right))))
+			(map (# (. this :ink_of (ptr-event id kind %0 0 0))) (list +button_left +button_right))))
 
 	(defmethod :pen_of (event)
 		; (. board :pen_of event) -> :nil | num
@@ -2524,8 +2524,8 @@
 					(. at :erase id)
 					(. at :insert id (list (elem-get event +pev_x) (elem-get event +pev_y) kind (ptr-down? event) now)))
 				;a device as it presses, its main button or its second
-				(when (and (/= buttons 0) (/= (logand buttons (logior +pev_left +pev_right)) 0))
-					(defq press (list kind (ptr-device id) (if (/= (logand buttons +pev_right) 0) +pev_right +pev_left)))
+				(when (and (/= buttons 0) (/= (logand buttons (logior +button_left +button_right)) 0))
+					(defq press (list kind (ptr-device id) (if (/= (logand buttons +button_right) 0) +button_right +button_left)))
 					(unless (. devices :find (str press)) (. devices :insert (str press) press)))
 				(when (eql (elem-get event +pev_kind) :touch)
 					(setq seen :t)

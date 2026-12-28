@@ -328,7 +328,7 @@
 	;asking for a missile, a first press saying which by its number, 3 the
 	;right, a move with them down by bits, as the window gives them
 	bolts (list) missiles (list) flashes (list) trail :nil flare :nil debris :nil aim_way :nil
-	firing :nil pressed 0 missile_asked :nil +left_button 1 +right_button 4
+	firing :nil pressed 0 missile_asked :nil
 	sky_files (list "lib/gpu/shaders/sky_reversed_vertex.shader" (cat *app_root* "sky.shader"))
 	;the planet, lib/gpu/shaders/planet.shader: how big, metres, and how
 	;high the battle is over it, in its radii, the least and the most, by
@@ -3763,10 +3763,8 @@
 						(setq stick (view-stick msg) pointed stick)
 						;the left fires the guns, a press of the right a missile
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(and (= pressed 0) (/= buttons 0)
-							(setq buttons (case buttons (2 2) (3 +right_button) (:t +left_button))))
-						(and (bits? buttons +right_button) (not (bits? pressed +right_button)) (setq missile_asked :t))
-						(setq pressed buttons firing (bits? buttons +left_button))
+						(and (bits? buttons +button_right) (not (bits? pressed +button_right)) (setq missile_asked :t))
+						(setq pressed buttons firing (bits? buttons +button_left))
 						(. *window* :event msg))
 					((on-view? msg +ev_type_exit)
 						(setq stick :nil firing :nil pressed 0)

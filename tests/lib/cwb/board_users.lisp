@@ -67,7 +67,7 @@
 ;and bites the student's own
 (defq us (us-board))
 (us-go us (ptr-event 0x2000000 :pen 1 0 0)) (us-go us (ptr-event 0x2000000 :pen 0 0 0))
-(us-go us (ptr-event 0x2000000 :pen +pev_right 100 100)) (us-go us (ptr-event 0x2000000 :pen +pev_right 300 100))
+(us-go us (ptr-event 0x2000000 :pen +button_right 100 100)) (us-go us (ptr-event 0x2000000 :pen +button_right 300 100))
 (us-go us (ptr-event 0x2000000 :pen 0 300 100))
 (assert-eq "a student's pen bound to rub out leaves the teacher's" 10000.0 (us-area us 0xffff0000))
 (assert-true "and bites the student's own" (< (us-area us 0xff0000ff) 9000.0))
@@ -140,29 +140,29 @@
 ;the rest of what that device is stays. Chris: "The toolbar should really be
 ;a place for a device/button combo to have its bound action changed"
 (defq us_b (bindings-default))
-(. us_b :set :pen 0x2000000 +pev_left :color 0xffff0000)
-(assert-eq "the first pen's tip is red" 0xffff0000 (. us_b :value (ptr-event 0x2000000 :pen +pev_left 0 0) :color))
-(assert-eq "and still draws" :pen (. us_b :value (ptr-event 0x2000000 :pen +pev_left 0 0) :tool))
-(assert-eq "its barrel still rubs out" :eraser (. us_b :value (ptr-event 0x2000000 :pen +pev_right 0 0) :tool))
-(assert-eq "another pen is not red" :nil (. us_b :value (ptr-event 0x3000000 :pen +pev_left 0 0) :color))
-(. us_b :set :pen 0x2000000 +pev_left :width 9.0)
+(. us_b :set :pen 0x2000000 +button_left :color 0xffff0000)
+(assert-eq "the first pen's tip is red" 0xffff0000 (. us_b :value (ptr-event 0x2000000 :pen +button_left 0 0) :color))
+(assert-eq "and still draws" :pen (. us_b :value (ptr-event 0x2000000 :pen +button_left 0 0) :tool))
+(assert-eq "its barrel still rubs out" :eraser (. us_b :value (ptr-event 0x2000000 :pen +button_right 0 0) :tool))
+(assert-eq "another pen is not red" :nil (. us_b :value (ptr-event 0x3000000 :pen +button_left 0 0) :color))
+(. us_b :set :pen 0x2000000 +button_left :width 9.0)
 (assert-eq "set again, the tip is wider and red still" (str (list 9.0 0xffff0000))
-	(str (list (. us_b :value (ptr-event 0x2000000 :pen +pev_left 0 0) :width) (. us_b :value (ptr-event 0x2000000 :pen +pev_left 0 0) :color))))
+	(str (list (. us_b :value (ptr-event 0x2000000 :pen +button_left 0 0) :width) (. us_b :value (ptr-event 0x2000000 :pen +button_left 0 0) :color))))
 (. us_b :set :touch 0x1000000 :nil :tool :pen)
 (assert-eq "touch bound to draw, every finger of the panel" (str (list :pen :pen))
 	(str (list (. us_b :value (ptr-event 0x1000001 :touch 1 0 0) :tool) (. us_b :value (ptr-event 0x1000007 :touch 1 0 0) :tool))))
-(assert-eq "and the mouse is as it was" :hand (. us_b :value (ptr-event 0 :mouse +pev_right 0 0) :tool))
+(assert-eq "and the mouse is as it was" :hand (. us_b :value (ptr-event 0 :mouse +button_right 0 0) :tool))
 
 ;two in flight at once, one pushed to the back and one pulled to the front.
 ;Chris: "pull to front and push to back, by multiple users at the same time,
 ;so we will have to have 2 inflight layers, back/front and the committed
 ;layer in the middle"
 (defq us (us-board))
-(us-go us (ptr-event 0 :mouse +pev_right 100 100))
+(us-go us (ptr-event 0 :mouse +button_right 100 100))
 (us-go us (ptr-event 0x1000001 :touch 1 300 100))
 (assert-eq "the teacher's box, taken by the right button, is behind; the student's, by a finger, in front"
 	(str (list :t :nil)) (str (list (if (. us :back? 1) :t :nil) (if (. us :back? 2) :t :nil))))
-(us-go us (ptr-event 0 :mouse +pev_right 120 110) (ptr-event 0x1000001 :touch 1 320 110))
+(us-go us (ptr-event 0 :mouse +button_right 120 110) (ptr-event 0x1000001 :touch 1 320 110))
 (assert-eq "moved, each is where its hand took it still" (str (list :t :nil)) (str (list (if (. us :back? 1) :t :nil) (if (. us :back? 2) :t :nil))))
 (defq us_c (Canvas 400 300))
 (. us_c :fill 0) (. us :draw_flight us_c (mat3x2) :back)

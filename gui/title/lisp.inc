@@ -15,7 +15,7 @@
 			(setq window (penv window)))
 		(bind '(x y) (. window :get_pos))
 		(def this :drag_offx (- x ax) :drag_offy (- y ay))
-		(if (= 1 (getf event +ev_msg_mouse_buttons))
+		(if (bits? (getf event +ev_msg_mouse_buttons) +button_left)
 			(. window :to_front)
 			(. window :to_back))
 		this)

@@ -199,7 +199,7 @@ matches is to be:
 
 ```vdu
 (. bindings :bind :pen 9 :nil '(:tool :pen :mode :rect :color 0xffff0000 :width 8.0))
-(. bindings :bind :mouse :nil +pev_right '(:tool :hand))
+(. bindings :bind :mouse :nil +button_right '(:tool :hand))
 ```
 
 The first rule that matches is the one. `(bindings-default)` is how a board

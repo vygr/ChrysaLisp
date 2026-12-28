@@ -275,7 +275,7 @@
 		; (. edit :mouse_down event) -> edit
 		(raise :buffer)
 		(bind '(x y) (. this :char_pos event))
-		(if (= 1 (defq mouse_state (getf event +ev_msg_mouse_buttons)))
+		(if (bits? (defq mouse_state (getf event +ev_msg_mouse_buttons)) +button_left)
 			(. buffer :set_cursor x y x y))
 		(. this :set_tcursor (. buffer :clip_cursor x y))
 		(lower :mouse_state)
@@ -287,7 +287,7 @@
 		(bind '(x y) (. this :char_pos event))
 		(bind '(cx cy ax ay &ignore) (. this :get_tcursor))
 		(. this :set_tcursor (. buffer :clip_cursor x y ax ay))
-		(if (= 1 mouse_state)
+		(if (bits? mouse_state +button_left)
 			(. buffer :set_cursor x y ax ay))
 		this)
 
@@ -295,7 +295,7 @@
 		; (. vdu :mouse_up event) -> vdu
 		(raise :buffer :mouse_state)
 		(bind '(cx cy ax ay &ignore) (. this :get_tcursor))
-		(if (= 1 mouse_state)
+		(if (bits? mouse_state +button_left)
 			(. buffer :set_cursor cx cy ax ay)
 			(. buffer :add_cursor cx cy ax ay))
 		(. this :set_tcursor +invalid_cursor)

@@ -42,7 +42,7 @@
 		(push strokes (nums
 				(snap (getf event +ev_msg_mouse_rx) snap_x)
 				(snap (getf event +ev_msg_mouse_ry) snap_y)))
-		(push states (if (bits? (getf event +ev_msg_mouse_buttons) 2) -1 1))
+		(push states (if (bits? (getf event +ev_msg_mouse_buttons) +button_right) -1 1))
 		(lower :strokes :states)
 		(. this :emit))
 

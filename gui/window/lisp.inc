@@ -198,11 +198,10 @@
 							(cond
 								((/= 0 buttons)
 									;is down now, so first down. Who pressed it is
-									;kept on it, (id kind buttons), the buttons as
-									;bits, for an app whose devices drive it
+									;kept on it, (id kind buttons), for an app
+									;whose devices drive it
 									(set this :last_buttons buttons)
-									(def target :pressed_by (list 0 :mouse
-											(case buttons (2 2) (3 4) (:t 1))))
+									(def target :pressed_by (list 0 :mouse buttons))
 									(if (defq fnc (.? target :mouse_down))
 										(fnc target :mouse_down event)))
 								(:t ;is not down now, so hover
@@ -220,9 +219,9 @@
 								touching (/= (getf event +ev_msg_pointer_contact) 0)
 								buttons (cond
 									((not touching) 0)
-									((/= (logand held 4) 0) 4)
-									((/= (logand held 2) 0) 2)
-									(1))
+									((bits? held +button_right) +button_right)
+									((bits? held +button_middle) +button_middle)
+									(+button_left))
 								acting (get :pointer_id this)
 								mouse (setf-> (str-alloc +ev_msg_mouse_size)
 									(+ev_msg_type +ev_type_mouse)

@@ -56,10 +56,6 @@
 (enums +mode 0
 	(enum auto manual))
 
-;the buttons of the mouse, as a message has them
-(bits +button 0
-	(bit left middle right))
-
 ;the sizes of the view, square, as a level is
 (defq +sizes ''((640 640) (832 832) (1024 1024)) +small ''(640 640))
 
@@ -1502,8 +1498,6 @@
 						;held; on the panel a use of what is there; anywhere else uses
 						;nothing, and only ends the look at a new level
 						(defq buttons (getf msg +ev_msg_mouse_buttons) mx (getf msg +ev_msg_mouse_rx) my (getf msg +ev_msg_mouse_ry))
-						(and (= pressed 0) (/= buttons 0)
-							(setq buttons (case buttons (2 +button_middle) (3 +button_right) (:t +button_left))))
 						(cond
 							((= buttons 0) (setq glass_held :nil))
 							((or (/= pressed 0) (not level)))

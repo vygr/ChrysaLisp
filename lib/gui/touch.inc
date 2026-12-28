@@ -55,7 +55,7 @@
 				(defq was (and *touch_pinch* (> (length *touches*) 1) (touch-apart)))
 				(elem-set *touches* had (list id at))
 				(cond
-					((not *touch_pinch*) (setq out (touch-mouse msg 1)))
+					((not *touch_pinch*) (setq out (touch-mouse msg +button_left)))
 					;the first two are the pinch, any more are not
 					((and was (< had 2))
 						(defq ratio (/ (touch-apart) was))
@@ -63,7 +63,7 @@
 			(touching
 				(push *touches* (list id at))
 				(cond
-					((= (length *touches*) 1) (setq out (touch-mouse msg 1)))
+					((= (length *touches*) 1) (setq out (touch-mouse msg +button_left)))
 					((not *touch_pinch*) (setq *touch_pinch* :t out (touch-mouse msg 0)))))
 			(had
 				(setq *touches* (erase *touches* had (inc had)))

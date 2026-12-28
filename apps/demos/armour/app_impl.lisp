@@ -383,8 +383,8 @@
 	+leaf_fall (doubles +double_0 (n2d -3) +double_0) +leaf_throw (n2d 1.75)
 	bolts (list) +mesh_bolt 4 +bolt_sides 4 +bolt_speed (n2d 400) +bolt_long +double_8 +bolt_wide (n2d 0.4) +bolt_pixels (n2d 2.5)
 	+bolt_spin (n2d 25) +bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +bolt_bright (n2d 2.5)
-	gun 1 +gun_out (n2d 2.5) +gun_down +double_2 +left_button 1 +right_button 3
-	firing :nil fire_asked :nil
+	gun 1 +gun_out (n2d 2.5) +gun_down +double_2
+	firing :nil fire_asked :nil pressed 0
 	;the autopilot's gunner, full auto's; how high the buildings it brings
 	;down are aimed at, the tangent at most, how far round of ahead it looks
 	;for one, and how many ways it tries
@@ -2324,17 +2324,14 @@
 					((on-view? msg +ev_type_mouse)
 						(setq stick (view-stick msg))
 						;the left button fires at the pointer as long as it is held,
-						;the right a missile a click, the left held or not: a press,
-						;its clicks counted, names its button, a move says by bits
-						;what is held, its count 0, and one let go says 0
-						(bind '(buttons clicks) (getf-> msg +ev_msg_mouse_buttons +ev_msg_mouse_count))
-						(cond
-							((or (= clicks 0) (= buttons 0)) (setq firing (bits? buttons +left_button)))
-							((= buttons +left_button) (setq firing :t fire_asked :t))
-							((= buttons +right_button) (fire :t)))
+						;the right a missile a click, the left held or not
+						(defq buttons (getf msg +ev_msg_mouse_buttons) fresh (logand buttons (lognot pressed)))
+						(if (bits? fresh +button_left) (setq fire_asked :t))
+						(if (bits? fresh +button_right) (fire :t))
+						(setq pressed buttons firing (bits? buttons +button_left))
 						(. *window* :event msg))
 					((on-view? msg +ev_type_exit)
-						(setq stick :nil firing :nil)
+						(setq stick :nil firing :nil pressed 0)
 						(. *window* :event msg))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out

@@ -592,10 +592,9 @@
 	;the eye turned by the pointer, a button down, as far as it has gone
 	;since the last; one let go of where it went down is a click, (eye-click)
 	(bind '(x y) (view-stick msg))
-	;a press gives the number of its button, not its bit
 	(defq button (getf msg +ev_msg_mouse_buttons) down (/= button 0))
 	(cond
-		((and down (not dragged)) (setq clicked (list x y) clicked_right (= button +press_right)))
+		((and down (not dragged)) (setq clicked (list x y) clicked_right (bits? button +button_right)))
 		((not clicked))
 		((> (max (abs (- x (first clicked))) (abs (- y (second clicked)))) +click_least) (setq clicked :nil))
 		((not down)

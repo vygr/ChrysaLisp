@@ -1,3 +1,5 @@
+(import "lib/consts/buttons.inc")
+
 ;lisp bindings
 (ffi "service/gui/lisp_info" gui-info)
 ; (gui-info) -> (mx my sw sh)
@@ -38,6 +40,9 @@
 (structure +ev_msg 0
 	(long target_id type))
 
+;the mouse. buttons is those held, bits of +button: at a press the one
+;pressed among them, as it moves those held as it does, and 0 when one is
+;let go. count is the clicks of a press, 0 as it moves
 (structure +ev_msg_mouse +ev_msg_size
 	(uint buttons count)
 	(int x y rx ry))

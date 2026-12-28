@@ -282,7 +282,7 @@
 	;the buttons held over the picture, the left firing when you shoot; a first
 	;press says which by its number, 3 the right, a move with them down by
 	;bits, as the window gives them
-	firing :nil pressed 0 +left_button 1 +right_button 4
+	firing :nil pressed 0
 	;how hard the fight is, 0 easy, 1 normal, 2 hard: how much more or less
 	;often the turrets fire, the fighters come and the salvoes come; and
 	;the one picked, taken up when the run is next started
@@ -2784,10 +2784,8 @@
 						(setq stick (view-stick msg))
 						;the left fires the guns, a press of the right a bomb
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(and (= pressed 0) (/= buttons 0)
-							(setq buttons (case buttons (2 2) (3 +right_button) (:t +left_button))))
-						(and (bits? buttons +right_button) (not (bits? pressed +right_button)) (setq bomb_asked :t))
-						(setq pressed buttons firing (bits? buttons +left_button))
+						(and (bits? buttons +button_right) (not (bits? pressed +button_right)) (setq bomb_asked :t))
+						(setq pressed buttons firing (bits? buttons +button_left))
 						(. *window* :event msg))
 					((on-view? msg +ev_type_exit)
 						(setq stick :nil firing :nil pressed 0)

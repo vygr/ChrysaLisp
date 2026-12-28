@@ -79,6 +79,14 @@ one that starts at its name's name_size goes on with that set
 (bits? val mask ...) -> :t | :nil
 ```
 
+### button-bit
+
+```code
+(button-bit num) -> bit
+
+the bit of a button from its number, 1 on, as the host tells of a press
+```
+
 ### callback
 
 ```code

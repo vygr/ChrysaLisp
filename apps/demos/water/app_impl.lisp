@@ -171,7 +171,7 @@
 	;second, and how fast it is shoved off the rock
 	speed +double_2 +sprint +double_6 +sprint_up +double_1 +sprint_down (n2d 0.7)
 	sub :nil +sub_align (n2d 8) +sub_shove (n2d 30)
-	sprinting :nil pressed 0 +right_button 4 +lamp (n2d 2.4)
+	sprinting :nil +lamp (n2d 2.4)
 	;the scooter's whine as the right button is held,
 	;media/sounds/engines/prop.wav, the voice it is held by, whether it is
 	;held, how loud, and its envelope; and how loud it is now, 0 to 1, as the
@@ -1400,13 +1400,9 @@
 						(if (eql mode :auto) (head-out)))
 					((on-view? msg +ev_type_mouse)
 						(setq stick (view-stick msg))
-						;the right button held is a sprint. A first press says which
-						;button by its number, 3 the right, and a move with them down
-						;says them as bits, as the window takes them
+						;the right button held is a sprint
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(and (= pressed 0) (/= buttons 0)
-							(setq buttons (case buttons (3 +right_button) (:t buttons))))
-						(setq pressed buttons sprinting (bits? buttons +right_button))
+						(setq sprinting (bits? buttons +button_right))
 						(. *window* :event msg))
 					((on-view? msg +ev_type_exit)
 						(setq stick :nil pressed 0 sprinting :nil)

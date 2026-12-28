@@ -15,7 +15,7 @@
 	(if (= (getf out +ev_msg_type) +ev_type_mouse)
 		(list (getf out +ev_msg_mouse_buttons) (getf out +ev_msg_mouse_rx) (getf out +ev_msg_mouse_ry))))
 
-(defq th_mouse (setf-> (str-alloc +ev_msg_mouse_size) (+ev_msg_type +ev_type_mouse) (+ev_msg_mouse_buttons 4)))
+(defq th_mouse (setf-> (str-alloc +ev_msg_mouse_size) (+ev_msg_type +ev_type_mouse) (+ev_msg_mouse_buttons +button_right)))
 (assert-eq "a mouse's message is as it was" th_mouse (touch-event th_mouse (const (lambda (&)))))
 (assert-eq "one finger is the mouse, its button down while it touches" "((1 10 20) (1 15 25) (0 15 25))"
 	(str (list (th-finger 1 1 10 20) (th-finger 1 1 15 25) (th-finger 1 0 15 25))))

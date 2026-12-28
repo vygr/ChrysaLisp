@@ -772,6 +772,12 @@ step zoom up to +zoom_max (3x)
 step zoom down to +zoom_min (1x)
 ```
 
+### action-mouse-button-down
+
+```code
+the host gives the number of the one button, not those held
+```
+
 ### action-pointer
 
 ```code
@@ -17504,6 +17510,14 @@ no owner of its own, to be closed, told of a theme or a new size
 
 ```code
 (seq? form) -> :t | :nil
+```
+
+### set-focus-id
+
+```code
+the view the keys are for: the text field clicked last, till a click
+
+out of it or it is gone from the screen, else the one the mouse is on
 ```
 
 ### set-size

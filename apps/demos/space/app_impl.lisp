@@ -199,7 +199,6 @@
 	thrust_voice :nil thrust_on :nil +thrust_loud (n2d 0.8) +thrust_long +double_6
 	thrust_shape (list (const (n2d 0.15)) +double_0 +double_1 (const (n2d 1.2)))
 	boosting :nil burning :nil +thrust_push (n2d 24) +drag (n2d 0.4)
-	+left_button 1 +right_button 4
 	+spray_life (n2d 2.5) +spray_most 128
 	;the auto pilot's speed, a second, its speed as a visitor is watched,
 	;the share of it it lets the ship slow to before it burns again, and the
@@ -1367,10 +1366,8 @@
 						;button by its number, 3 the right, and a move with them
 						;down says them as bits, as the window takes them
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(and (= pressed 0) (/= buttons 0)
-							(setq buttons (case buttons (2 2) (3 +right_button) (:t +left_button))))
-						(and (bits? buttons +left_button) (not (bits? pressed +left_button)) (apply (const bomb-fire) stick))
-						(setq pressed buttons boosting (bits? buttons +right_button))
+						(and (bits? buttons +button_left) (not (bits? pressed +button_left)) (apply (const bomb-fire) stick))
+						(setq pressed buttons boosting (bits? buttons +button_right))
 						(. *window* :event msg))
 					((on-view? msg +ev_type_exit)
 						(setq stick :nil pressed 0 boosting :nil)

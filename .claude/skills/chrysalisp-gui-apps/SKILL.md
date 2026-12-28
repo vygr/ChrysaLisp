@@ -127,14 +127,18 @@ Key points:
 *	The current message is held in the global `*msg*`, so action
 	handlers can inspect it, e.g. `(getf *msg* +ev_msg_action_source_id)`.
 
-*	A raw mouse event's `+ev_msg_mouse_buttons` is two things: on the
-	first press, buttons up before, it is the number of the button, 1
-	left, 2 middle, 3 right; on a move with buttons down it is their bits,
-	1, 2 and 4; 0 when let go. The window turns the first into bits for its
-	views, `(case buttons (2 2) (3 4) (:t 1))`, `gui/window/lisp.inc`. An
-	app that reads the raw event before the window, a canvas taking the
-	pointer, does the same, or a right press reads as the left bit set,
-	3: Space's boost fired a missile so.
+*	A mouse event's `+ev_msg_mouse_buttons` is the buttons held, as bits,
+	`+button_left`, `+button_middle` and `+button_right` of
+	`lib/consts/buttons.inc`, which the GUI's own bindings import: at a
+	press the one pressed among them, on a move those held, 0 when one is
+	let go. `(bits? buttons +button_right)`. What has just been pressed is
+	what was not held before, `(logand buttons (lognot pressed))`. The host
+	gives a press as its button's number, and the GUI service alone makes
+	that a bit, so no app has to.
+
+*	A `Textfield` that is clicked, or touched, has the keys till there is a
+	click on anything else or it is gone from the screen, wherever the mouse
+	goes. With none clicked the keys are for the view the mouse is on.
 
 *	`(. *window* :dispatch *msg*)` looks up the event's target widget
 	and its `:connect` event in `*event_map*`, then calls the action. An
@@ -711,12 +715,6 @@ Key points:
 		it covers it wherever only sky is behind: Armour's trails were cut
 		off hard at the edges of its buildings so, 2026-12-19. What hides
 		things first, then the sky, then what is seen through.
-
-	*	**A press names its button, a move says by bits what is held:** of
-		`+ev_msg_mouse_buttons`, 1, 2 or 3, 3 the right, when
-		`+ev_msg_mouse_count` is more than 0; of a move, its count 0, the
-		mask, 4 the right; 0 as one is let go. A press tested by bits has
-		the right's 3 as the left's.
 
 	*	**Shaders are tried on the GPU with no window:** `(shader-msl-pair)`
 		of each pair saved as text, and the host's own Metal given it,

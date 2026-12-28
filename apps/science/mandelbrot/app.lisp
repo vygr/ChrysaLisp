@@ -213,7 +213,7 @@
 (defun fly (dt)
 	;the speeds brought on, and the picture moved by them. The zoom comes
 	;to a stop at the end it is going to, slowing in the last octave of it
-	(defq to (cond ((= held 1) +fly_rate) ((or (= held 2) (= held 3)) (neg +fly_rate)) (+double_0)))
+	(defq to (cond ((bits? held +button_left) +fly_rate) ((/= held 0) (neg +fly_rate)) (+double_0)))
 	(cond
 		((> to +double_0) (setq to (* to (near-end (/ z +z_min)))))
 		((< to +double_0) (setq to (* to (near-end (/ +z_max z))))))
@@ -305,14 +305,8 @@
 						(setq id :nil))
 					((and (= id (. *canvas* :get_id))
 							(= (getf msg +ev_msg_type) +ev_type_mouse))
-						;the button held, the next frames fly by it. A press
-						;says which, 1 the left, 3 the right, by its count of
-						;clicks; a move while held says the buttons another
-						;way, and is not looked at; up is 0
-						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(cond
-							((= buttons 0) (setq held 0))
-							((> (getf msg +ev_msg_mouse_count) 0) (setq held buttons))))
+						;the button held, the next frames fly by it
+						(setq held (getf msg +ev_msg_mouse_buttons)))
 					((= id +event_home)
 						(forget)
 						(home))

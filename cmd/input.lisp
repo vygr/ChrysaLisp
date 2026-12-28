@@ -152,10 +152,10 @@
 	(bind '(x y) (landing))
 	(bind '(x1 y1) (place))
 	(cat (event +gui_ev_mouse_motion x y)
-		(event +gui_ev_mouse_down x y 1 1)
+		(event +gui_ev_mouse_down x y +left_number 1)
 		(apply (const cat) (map! (# (event +gui_ev_mouse_motion
-						(+ x (/ (* (- x1 x) (!)) 8)) (+ y (/ (* (- y1 y) (!)) 8)) 1)) '() 1 9))
-		(event +gui_ev_mouse_up x1 y1 1 1)))
+						(+ x (/ (* (- x1 x) (!)) 8)) (+ y (/ (* (- y1 y) (!)) 8)) +button_left)) '() 1 9))
+		(event +gui_ev_mouse_up x1 y1 +left_number 1)))
 
 ;a pen or a finger, as the host gives one: its id, device << 24 | contact,
 ;its kind, the buttons held, 0 for none, and how hard, the most if down
@@ -169,20 +169,19 @@
 ;the contacts of this command that are down, by id, (kind buttons x y)
 (defq *contacts* (Fmap 11)
 	+touch_device (<< 1 24) +pen_device (<< 2 24)
-	;the host gives a pen with the button of its barrel held the right
-	;button, in place of the left of its tip, src/host/gui_event.h
-	+barrel 4)
+	;the numbers of a mouse's buttons, as the host tells of a press
+	+left_number 1 +right_number 3)
 
 (defun contact (id kind)
 	;down, to or up of a contact, the words after the device
 	(defq way (next-word) at (. *contacts* :find id))
 	(case (sym (cat ":" way))
 		(:down (bind '(x y) (landing))
-			(defq buttons (if (eql (word-at *next*) "barrel") (progn (next-word) +barrel) 1))
+			(defq buttons (if (eql (word-at *next*) "barrel") (progn (next-word) +button_right) +button_left))
 			(. *contacts* :insert id (list buttons x y))
 			(pointer-event +gui_ev_pointer_down id kind buttons x y))
 		(:to (bind '(x y) (place))
-			(bind '(buttons ox oy) (ifn at (list 1 x y)))
+			(bind '(buttons ox oy) (ifn at (list +button_left x y)))
 			(. *contacts* :insert id (list buttons x y))
 			(apply (const cat) (map! (# (pointer-event +gui_ev_pointer_motion id kind buttons
 							(+ ox (/ (* (- x ox) (!)) 8)) (+ oy (/ (* (- y oy) (!)) 8)))) '() 1 9)))
@@ -198,9 +197,9 @@
 	; (action-events action) -> :nil | events
 	(case (sym (cat ":" action))
 		(:move (bind '(x y) (place)) (event +gui_ev_mouse_motion x y))
-		(:click (click 1 '(1)))
-		(:rclick (click 3 '(1)))
-		(:dclick (click 1 '(1 2)))
+		(:click (click +left_number '(1)))
+		(:rclick (click +right_number '(1)))
+		(:dclick (click +left_number '(1 2)))
 		(:drag (drag))
 		(:wheel (wheel))
 		(:key (and (defq w (next-word)) (key-name w)))

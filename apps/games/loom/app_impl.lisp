@@ -127,7 +127,7 @@
 	;how far a shot goes, the tics since a gun fired that has not, and how
 	;far the mouse may go between its button's press and let go for a
 	;click, not a drag, and the press
-	+shot_far (n2d 4096) +shot_tics 1000000 +click_slop 4 pressed :nil firing :nil mouse_held (list)
+	+shot_far (n2d 4096) +shot_tics 1000000 +click_slop 4 pressed :nil firing :nil mouse_held 0
 	;how far across the way the eye faces a thing may be and be aimed at,
 	;the width of one that moves, and up or down how much of how far, the
 	;game's 100 over its lens of 160
@@ -1714,20 +1714,17 @@
 	;the mouse over the picture: the left button held fires, as often as
 	;the weapon may, as the space does; the right dragged turns the eye,
 	;round by across and up by down, and clicked, let go where it was
-	;pressed, uses what is in front. A press says its button by its
-	;number, 1 the left, 2 the middle, 3 the right; a move says those held
-	;as bits, 1, 2 and 4; a letting go says none, whichever it was, so
-	;those still held are known again at the next move. All come to the
-	;picture pressed on, wherever the mouse goes, till let go
+	;pressed, uses what is in front. A letting go says no button is held,
+	;whichever it was, so the rest are known again at the next move. All
+	;come to the picture pressed on, wherever the mouse goes, till let go
 	(defq x (getf msg +ev_msg_mouse_rx) y (getf msg +ev_msg_mouse_ry)
 		buttons (getf msg +ev_msg_mouse_buttons))
 	(cond
 		((= (getf msg +ev_msg_mouse_count) 0)
 			;a move: the left held fires, the right held turns the eye
-			(setq firing (bits? buttons 1)
-				mouse_held (filter (# (bits? buttons (<< 1 (dec %0)))) '(1 2 3)))
+			(setq firing (bits? buttons +button_left) mouse_held buttons)
 			(cond
-				((not (bits? buttons 4)) (setq drag :nil))
+				((not (bits? buttons +button_right)) (setq drag :nil))
 				(drag
 					(bind '(dx dy) drag)
 					(setq yaw (- yaw (* (n2d (- x dx)) +drag_turn))
@@ -1737,15 +1734,16 @@
 		((= buttons 0)
 			;let go: a use, if the right was the one held and was let go
 			;where it was pressed
-			(and pressed (= (length mouse_held) 1) (= (first mouse_held) 3)
+			(and pressed (= mouse_held +button_right)
 				(<= (+ (abs (- x (first pressed))) (abs (- y (second pressed)))) +click_slop)
 				(use-front))
-			(setq drag :nil pressed :nil firing :nil mouse_held (list)))
-		(:t ;a press, of its button
-			(unless (find buttons mouse_held) (push mouse_held buttons))
+			(setq drag :nil pressed :nil firing :nil mouse_held 0))
+		(:t ;a press, of what was not held
+			(defq fresh (logand buttons (lognot mouse_held)))
+			(setq mouse_held buttons)
 			(cond
-				((= buttons 1) (setq firing :t) (fire))
-				((= buttons 3) (setq drag (list x y) pressed (list x y)))))))
+				((bits? fresh +button_left) (setq firing :t) (fire))
+				((bits? fresh +button_right) (setq drag (list x y) pressed (list x y)))))))
 
 (defun fetch-start ()
 	; (fetch-start)
