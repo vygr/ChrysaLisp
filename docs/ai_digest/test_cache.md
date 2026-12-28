@@ -57,6 +57,9 @@ name of what it assures:
 A file with no module is not covered. Nothing has to be said for that to be
 so. A module can also be the one word `:t`, and its file is taken as covered
 with nothing to hold it to, or the one word `:nil`, which is as no module.
+Every source file a module depends on is to have the one or the other: with
+neither, a change to it runs all that depends on it. `tests -u` lists those
+that have none, and `tca` says so of a file it is given.
 
 The rest, `tests/system/` and `tests/solo/`, are of the system as a whole and
 assure no one file, unless a line of theirs says so. They run when they, or a file with no

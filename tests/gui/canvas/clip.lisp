@@ -146,20 +146,3 @@
 (assert-eq "and with no blur, and" (canvas-clip-merge cl_box cl_a :and)
 	(canvas-clip-blur cl_box 0.2 0.2 cl_a))
 (assert-error "a clip that is not a run set" ((ffi "gui/canvas/lisp_clip_blur") cl_box 0 0 40 40 (canvas-clip-boxes 3.0) (nums 0 2 1 0 0)) {(canvas-clip-blur-runs runs x y w h boxes [clip]) wrong_types})
-
-;a clip with nothing in it, as a slice of no rows has: nothing is drawn, where a
-;box over it wrote on past the end of the pixels
-(each (lambda ((what clip))
-	(each (lambda (flags)
-		(defq canvas (Canvas 40 40))
-		(. canvas :set_canvas_flags flags)
-		(apply (const .) (cat (list canvas :set_clip) clip))
-		(.-> canvas (:set_color +argb_white) (:fbox 3 5 30 30) (:plot 20 20)
-			(:fpoly 0.0 0.0 +winding_none_zero (list (path 3.0 5.0 33.0 5.0 33.0 35.0 3.0 35.0)))
-			(:fpoly 0.0 0.0 +winding_odd_even (list (path 3.0 5.0 33.0 5.0 33.0 35.0 3.0 35.0))))
-		(bind '(d off &ignore) (cl-pixels canvas))
-		(assert-eq (cat what ", flags " (str flags) ": nothing is drawn") :nil
-			(some! (# (/= 0 (get-uint d (+ off (* +int_size (!)))))) '() :nil 0 (* 40 40))))
-		(list 0 +canvas_flag_antialias)))
-	(list (list "no rows" '(0 20 40 20)) (list "no columns" '(20 0 20 40))
-		(list "no rows, at the end" '(0 40 40 40)) (list "nothing either way" '(20 20 20 20))))

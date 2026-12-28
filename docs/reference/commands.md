@@ -1832,7 +1832,9 @@ Usage: tca [options] [path] ...
 
     Test coverage analysis. Has each public function, macro,
     class and method of a source file a test? Those that have
-    none are listed, and a line of counts for the file.
+    none are listed, and a line of counts for the file. A file
+    no module assures is said to have no test module, whatever
+    is in it, and one whose module is only :t is said to be so.
 
     What is public is what a module exports, and the methods of
     a class it exports. Of a file that exports nothing it is all

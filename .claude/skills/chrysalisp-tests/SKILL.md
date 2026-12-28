@@ -610,8 +610,20 @@ earlier sessions, cleared.
 *	A file that only imports others, `gui/lisp.inc`, is not assured by a
 	module that loads it: all under it would be hidden behind that.
 
-*	A module that is only `:t` has its file taken as covered with nothing
-	behind it. It is Chris's to say, not Claude's.
+*	**Every file a test module depends on has a module, or a `:t`** (Chris,
+	2026-12-28). With neither it is `:nil`, and a change to it runs all that
+	depends on it: `gui/canvas/class.vp` had none, and one change to it ran
+	328 modules on each machine. A module that is only `:t` has its file taken
+	as covered with nothing behind it. It is a file of the name with that one
+	word in it, one for each name and never for a folder, so that a new file
+	is still seen to have none. 384 were made that day; a real module takes
+	the place of its `:t`. A change to a file that has only a `:t` runs
+	nothing, so for one of the core, `sys/` or `class/lisp/`, name some modules
+	that use it and run those.
+
+*	`tests -u` lists the files with neither, and a source file in it is a
+	gate not passed. Look at `tests -s` before a run is started on any other
+	machine: if it is most of the suite, one file is why.
 
 ### Has Every Public Function A Test
 

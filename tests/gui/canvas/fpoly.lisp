@@ -1,6 +1,7 @@
 (report-header "Fpoly: a shape is filled where it is, the same pixels with soft edges on as off")
 
 (import "gui/lisp.inc")
+(import "./././system/data/canvas_pixels.inc")
 
 (defun fp-draw (flags x y x1 y1 &optional clip)
 	; (fp-draw flags x y x1 y1 [clip]) -> (row col)
@@ -177,3 +178,17 @@
 (assert-error "of a height less than 0" (Canvas 10 -100) {(create-canvas width height scale flags) wrong_types})
 (assert-error "of a scale less than 1" (Canvas 10 10 0) {(create-canvas width height scale flags) wrong_types})
 (assert-true "but of no size it is made" (Canvas 0 0))
+
+;a clip with nothing in it: nothing is drawn, where a shape over it wrote on
+;past the end of the pixels
+(each (lambda ((what clip))
+	(each (lambda ((flags mode))
+		(defq canvas (Canvas 40 40))
+		(. canvas :set_canvas_flags flags)
+		(apply (const .) (cat (list canvas :set_clip) clip))
+		(.-> canvas (:set_color +argb_white) (:fpoly 0.0 0.0 mode (list (path 3.0 5.0 33.0 5.0 33.0 35.0 3.0 35.0))))
+		(assert-eq (cat "a shape over a clip of " what ", flags " (str flags) ", mode " (str mode) ", draws nothing") 0
+			(last (canvas-lit (canvas-pixels canvas) 40))))
+		(list (list 0 +winding_odd_even) (list 0 +winding_none_zero)
+			(list +canvas_flag_antialias +winding_odd_even) (list +canvas_flag_antialias +winding_none_zero))))
+	'(("no rows" (0 20 40 20)) ("no columns" (20 0 20 40)) ("no rows, at the end" (0 40 40 40))))

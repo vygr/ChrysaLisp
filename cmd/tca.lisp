@@ -19,7 +19,9 @@
 
     Test coverage analysis. Has each public function, macro,
     class and method of a source file a test? Those that have
-    none are listed, and a line of counts for the file.
+    none are listed, and a line of counts for the file. A file
+    no module assures is said to have no test module, whatever
+    is in it, and one whose module is only :t is said to be so.
 
     What is public is what a module exports, and the methods of
     a class it exports. Of a file that exports nothing it is all
@@ -359,6 +361,11 @@
 			(. *tca_groups* :insert key (defq group (tca-how modules files)))
 			group)))
 
+(defun tca-said? (module)
+	; (tca-said? module) -> :t | :nil
+	;is a module the one word :t, that holds its file to nothing
+	(eql (trim (ifn (load module) "") "\n") ":t"))
+
 (defun work (file)
 	(defq modules (if opt_t (list opt_t) (ifn (. *test_covers* :find file) '()))
 		none (empty? modules)
@@ -374,8 +381,10 @@
 						(if class (cat class " ") "") (first names) ", " (elem-get +tca_how_text how))))
 			(sort (cat (if opt_v defs public)) (# (- (elem-get %0 +tca_def_line) (elem-get %1 +tca_def_line))))))
 	(cond
-		((empty? public))
 		(none (print file ": " (length public) " public, no test module"))
+		((every (const tca-said?) modules)
+			(print file ": " (length public) " public, taken as covered, its module is only :t"))
+		((empty? public))
 		((print file ": " (length public) " public, " (first counts) " tested, " (second counts) " only used, "
 				(third counts) " only reached, " (last counts) " not tested"))))
 
