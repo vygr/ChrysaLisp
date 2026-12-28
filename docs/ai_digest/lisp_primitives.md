@@ -505,7 +505,9 @@ Primitives targeting mutable `:array` and `:list` data structures.
 *	**`elem-erase`**: Takes the element at an index out of the array itself,
 	the last element put in its place. Nothing is moved up, so it costs the
 	same however long the array is, but the order is not kept: `(erase)` is
-	the one that keeps it, and gives a new sequence.
+	the one that keeps it, and gives a new sequence. An index of `:nil`
+	takes nothing out, so what may not be there needs no `(if)`:
+	`(elem-erase names (find "bert" names))`.
 
 	*	`(elem-erase array idx) -> array`
 
@@ -513,7 +515,7 @@ Primitives targeting mutable `:array` and `:list` data structures.
 	the last pair put in their place, for an array of keys and values one
 	after another. `(pfindi)` of a pmap gives such an index. Two elements
 	that are of different pairs, counted from the end, are
-	`not_valid_index`.
+	`not_valid_index`. An index of `:nil` takes nothing out.
 
 	*	`(elem-erase2 array idx) -> array`
 

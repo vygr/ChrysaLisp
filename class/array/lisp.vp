@@ -66,10 +66,18 @@
 	(vp-pop :r0 :r1)
 	(jump :lisp :repl_error `(:r1 ,usage +error_msg_not_valid_index))
 (vp-label 'error2)
+	;no number: a :nil, what was looked for is not there, takes nothing out
 	(vp-pop :r0 :r1)
+	(array-bind-args :r1 '(:r2 :r3))
+	(assign '((:r0 +lisp_sym_nil)) '(:r4))
+	(gotoif '(:r3 /= :r4) 'error1)
+	(vp-cpy-rr :r2 :r1)
+	(class/obj/ref :r1 :r3)
+	(exit :array fn '(:r0 :r1))
+	(vp-ret)
 (vp-label 'error1)
 	(jump :lisp :repl_error `(:r1 ,usage +error_msg_wrong_types))
-	(signature '(:array :num)))
+	(signature '(:array :obj)))
 
 (def-method :array :lisp_nums)
 	;inputs

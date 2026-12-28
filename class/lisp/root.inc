@@ -1038,8 +1038,9 @@
 	;in Lisp till a release binds class/array/lisp_erase here, with a new
 	;snapshot: the Lock service calls this, and a make, which builds that
 	;native, has to have the Lock service
-	(elem-set %0 %1 (last %0))
-	(pop %0)
+	(when %1
+		(elem-set %0 %1 (last %0))
+		(pop %0))
 	%0)
 
 (defun elem-erase2 (%0 %1)
