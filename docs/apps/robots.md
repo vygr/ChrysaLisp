@@ -200,7 +200,7 @@ shot, hit and been hit by, the map, and the last minute of the one you look at.
 
 The board over the view has each of the squad always at the same button, in the
 colours of its paint: its place in the race, `(. race :order)`, how often it has been
-round and what the last took, then its time once it is home. The one that is followed is marked, and a name pressed is the one
+round and what the last took, then its time once it is home. The button of the one that is followed is much the lighter, and a name pressed is the one
 followed. The best time of each is the tip of its name.
 
 ## The Battle
@@ -321,8 +321,8 @@ A `Gunner` has one: it takes the nearest it can turn to and see, leads it by how
 it goes, and fires once it is on it. Its charge is
 `lib/gpu/charge.inc`'s, as in our other demos: a few shots spend it, and it waits till
 that has come back. The gauge at the top of the view is that of the one you follow,
-bolts from the left, missiles from the right. The drones take the robot you follow
-to be a little nearer than it is.
+bolts from the left, missiles from the right. On a course the drones take the
+robot you follow to be a little nearer than it is, in a battle they favour no one.
 
 Each of the squad can take so many hits, `+crew_armour`, the bruiser the most, and
 the toolbar says how whole the one you follow is. One that is hurt smokes, then it

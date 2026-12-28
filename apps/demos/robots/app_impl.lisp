@@ -363,11 +363,12 @@
 	;whose paint one of them is in, its own but in a battle
 	(if battle (get :side runner)))
 
-(defun board-say (button text tip runner)
-	; (board-say button text tip runner)
-	;what the button of one of them says, laid out again only as that changes
-	(unless (eql text (get :text button))
-		(def button :paper (look-argb (get :kind runner) (side-of runner)) :tip_text tip)
+(defun board-say (button text tip runner on?)
+	; (board-say button text tip runner on?)
+	;what the button of one of them says, laid out again only as that changes; that of
+	;the one that is followed is lit
+	(unless (and (eql text (get :text button)) (eql on? (get :lit button)))
+		(def button :lit on? :paper (look-argb (get :kind runner) (side-of runner) on?) :tip_text tip)
 		(. button :set_text text)
 		(.-> button :layout :dirty_all)))
 
@@ -376,7 +377,7 @@
 	;each of the two sides at its own buttons, the one's rows and then the other's:
 	;what it is at
 	(each (lambda (runner button)
-			(board-say button (cat (if (= (!) who) ">" "") (first (elem-get +crew_frames (get :kind runner))) " " (. battle :doing (!))) "follow" runner))
+			(board-say button (cat (first (elem-get +crew_frames (get :kind runner))) " " (. battle :doing (!))) "follow" runner (= (!) who)))
 		(get :runners squad) (. *board* :children)))
 
 (defun board-show ()
@@ -387,12 +388,12 @@
 	(defq order (. race :order))
 	(each (lambda (runner button)
 			(defq which (!) took (. race :time_of which)
-				text (cat (if (= which who) ">" "") (str (inc (find which order))) " " (first (elem-get +crew_frames (get :kind runner))) " "
+				text (cat (str (inc (find which order))) " " (first (elem-get +crew_frames (get :kind runner))) " "
 					(cond
 						(took (time-text took))
 						(:t (cat (str (min +race_laps (inc (get :laps runner)))) "/" (str +race_laps)
 							(if (> (get :laps runner) 0) (cat " " (time-text (get :lap_last runner))) ""))))))
-			(board-say button text (if (> (get :laps runner) 0) (cat "best " (time-text (get :lap_best runner))) "follow") runner))
+			(board-say button text (if (> (get :laps runner) 0) (cat "best " (time-text (get :lap_best runner))) "follow") runner (= which who)))
 		(get :runners squad) (. *board* :children)))
 
 (defun race-text ()
@@ -768,7 +769,8 @@
 		(and race (. race :step dt) (race-tell))
 		(. drones :step dt (get :far (followed)) (map (# (. %0 :place)) (get :runners squad)))
 		(race-fresh)
-		(. fight :step dt who)
+		;in a race the drones favour the one that is followed, in a battle no one
+		(. fight :step dt (if race who))
 		(fight-show dt)))
 
 (defun game-on (dt)
