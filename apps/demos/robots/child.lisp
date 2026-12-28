@@ -27,6 +27,7 @@
 	(cat (setf-> (str-alloc +arm_told_size)
 			(+farm_told_work +work_arms)
 			(+job_reply_key (getf msg +job_key))
+			(+arm_told_num (getf msg +arm_ask_num))
 			(+arm_told_index (getf msg +arm_ask_index)))
 		(cache-made "robots_arms" (cat "arms " (str kind) " " (str weapons)) (cache-imports "apps/demos/robots/arms.inc")
 			(lambda ()

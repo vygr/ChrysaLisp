@@ -198,7 +198,7 @@
 	fielded (list) squad :nil who +crew_worker shove_way +double_1
 	;their race, or their battle, that is the squad as well, whichever is on, and
 	;when its board was last looked at
-	race :nil battle :nil board_at 0
+	race :nil battle :nil board_at 0 race_was 0
 	;what is said of it to any that watch, the Telemetry app say
 	watched :nil cast :nil
 	;the map in the corner, how many frames till it is drawn again, how small a
@@ -286,7 +286,7 @@
 	(.-> jobs :clear (:add (reverse (map (lambda (&)
 			(cat (setf-> (str-alloc +lay_size) (+farm_ask_work +work_course) (+lay_num coming_num) (+lay_mode mode) (+lay_grade grade) (+lay_index (!))) name)) coming)))
 		(:add (map (lambda ((kind weapons))
-			(cat (setf-> (str-alloc +arm_ask_size) (+farm_ask_work +work_arms) (+arm_ask_index (!)) (+arm_ask_kind kind)) (apply (const cat) (cat '("") (map (const char) (ifn weapons '())))))) arms_asked))))
+			(cat (setf-> (str-alloc +arm_ask_size) (+farm_ask_work +work_arms) (+arm_ask_num coming_num) (+arm_ask_index (!)) (+arm_ask_kind kind)) (apply (const cat) (cat '("") (map (const char) (ifn weapons '())))))) arms_asked))))
 
 (defun work-come (msg)
 	; (work-come msg)
@@ -294,8 +294,9 @@
 	;all have come
 	(cond
 		((= (getf msg +farm_told_work) +work_arms)
-			(bind '(kind weapons) (elem-get arms_asked (getf msg +arm_told_index)))
-			(arms-had kind weapons (push (doubles) (slice msg +arm_told_ways -1))))
+			(when (= (getf msg +arm_told_num) coming_num)
+				(bind '(kind weapons) (elem-get arms_asked (getf msg +arm_told_index)))
+				(arms-had kind weapons (push (doubles) (slice msg +arm_told_ways -1)))))
 		((= (getf msg +laid_num) coming_num)
 			(unless (elem-get coming_verts (defq index (getf msg +laid_index)))
 				(setq coming_left (dec coming_left))
@@ -342,12 +343,20 @@
 	(defq told (. *told* :get_selected))
 	(. squad :tell (if (and race (= told +told_walk) (= (get :stage race) +heat_ready)) +told_stand told)))
 
+(defun race-fresh ()
+	; (race-fresh)
+	;if another race or match has begun: nothing in the air, and its packs all there
+	(when (/= (defq number (get :number (ifn race battle))) race_was)
+		(setq race_was number)
+		(. fight :fresh)))
+
 (defun race-again ()
 	; (race-again)
 	;another race, from the grid, or another match, now
 	(when squad
 		(. (ifn race battle) :again)
-		(race-tell)))
+		(race-tell)
+		(race-fresh)))
 
 (defun side-of (runner)
 	; (side-of runner) -> :nil | side
@@ -628,20 +637,22 @@
 	(defq sun (vec-norm (nums-add sun +sun_lift)) eye (nums-sub eye_look (nums-scale forward eye_off)) spread_x (view-spread +spread_y (first size) (second size))
 		view (view-matrix (view-lens spread_x +spread_y (* eye_off +near) +far) (view-look right up forward) eye)
 		sun_size (max +sun_least (* eye_off +sun_wide)) sun_deep (* sun_size +sun_deep) sun_lens (sun-lens-floor eye_look sun sun_size sun_deep +sun_texels)
+		;how much the lamps are lit, 0 by day to 1
+		lit (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))
 		;the map is a pass, and only the GPU draws those
 		gpu (. render :gpu?)
 		view_in (list (list 'lens view) (list 'sun_lens sun_lens) (list 'sun_push (/ (* +sun_push sun_size) (n2d +sun_texels))))
 		lit_in (list (list 'sun sun) (list 'daylight daylight) (list 'haze haze) (list 'above above) (list 'eye eye)
 			(list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ sun_size (* (n2d +sun_texels) sun_deep)))
 			(list 'eye_off eye_off) (list 'pixel (/ (* +double_2 +spread_y eye_off) (n2d (second size))))
-			(list 'lamps_on (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))))
+			(list 'lamps_on lit))
 		maps (list (if gpu "p sun" sun_blank)) cast_in (list (list 'sun_lens sun_lens))
 		cores (if battle (. battle :spots) '()) spots (. packs :spots)
 		;the ground, and the packs there are
 		things (if (empty? spots) things (cat things (list (list +mesh_pack (nums-convert (apply (const cat) (map pack-row spots)) (floats))))))
 		runners (filter (# (not (. %0 :gone?))) (get :runners squad)) rigs (map (# (. %0 :pose)) runners) lit_in (cat (lights-vals (lights-near (cat (. (get :shots fight) :lights eye_look) (. blasts :lights clock eye_look)
 				(map (lambda (at tone) (light-of eye_look at +core_shines tone)) cores +shot_colours) (map (# (light-of eye_look %0 +pack_shines +pack_tone)) spots)) 8)) (list (list 'light_far +light_far))
-			(squad-lights rigs eye (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))) lit_in)
+			(squad-lights rigs eye lit) lit_in)
 		;the parts of all the robots and the drones, a mesh and all there are of it
 		parts (droid-draws (map (# (get :kind %0)) runners) rigs (map (# (cat (lamps-row lamps (. %0 :place)) (look-row (get :kind %0) (side-of %0)))) runners))
 		parts (cat parts (map (lambda ((shape them)) (list (+ +mesh_drone shape) them)) (. drones :instances (cat (lamps-row lamps eye_look) (drone-row (get :side drones))))))
@@ -756,6 +767,7 @@
 		(setq clock (+ clock dt) owed (- owed dt))
 		(and race (. race :step dt) (race-tell))
 		(. drones :step dt (get :far (followed)) (map (# (. %0 :place)) (get :runners squad)))
+		(race-fresh)
 		(. fight :step dt who)
 		(fight-show dt)))
 
@@ -922,9 +934,10 @@
 					((. *window* :typing msg) (. *window* :event msg))
 					((= type +ev_type_key_down)
 						(defq key (getf msg +ev_msg_key_scode))
-						(if (= key +sc_space) (robot-shove))
-						(cond ((<= +sc_1 key +sc_9) (follow (- key +sc_1))) ((= key +sc_0) (follow 9)))
-						(unless (find key held) (push held key))
+						;a key that is held comes again and again, and does its work the once
+						(unless (find key held)
+							(push held key)
+							(cond ((= key +sc_space) (robot-shove)) ((<= +sc_1 key +sc_9) (follow (- key +sc_1))) ((= key +sc_0) (follow 9))))
 						(. *window* :event msg))
 					((= type +ev_type_key_up)
 						(if (defq at (find (getf msg +ev_msg_key_scode) held)) (setq held (erase held at (inc at))))

@@ -56,7 +56,7 @@
 		x (/ (nums-sum (apply (const doubles) (map (const first) wheels))) (n2d (length wheels))) insts (doubles))
 	(each (lambda ((z y az ay))
 			(defq place (nums-add at (quat-vec3-rot turn (doubles x y z))) way (quat-mul turn (quat-axis-angle +rig_right (atan2 (neg ay) az))))
-			(push insts (first place) (second place) (third place) +double_1 (second way) (third way) (last way) (first way)))
+			(part-push insts place +double_1 way))
 		(track-links (track-path (map (# (slice (reverse %0) 0 2)) wheels) (n2d out)) many (elem-get (get :rolled rig) side)))
 	insts)
 ;module
@@ -141,11 +141,6 @@
 	(list (list (. rig :place +bone_head +head_shine) (nums-scale (. rig :way +bone_head) +double_-1))
 		(list (. rig :place +bone_beacon +beacon_shine) (vec-norm (nums-sub +beacon_down (. rig :way +bone_beacon))))))
 
-;where a part is, as droid_vertex.shader has it: its place, how long it is made, and its
-;turn; what is after it is the same for all of a robot
-(enums +part_at 0
-	(enum x y z long turn_x turn_y turn_z turn_w))
-
 (defun droid-instances (rigs &optional tails)
 	; (droid-instances rigs [tails]) -> ((shape floats) ...)
 	;every bone still on of all of them, by its mesh, a +droid or an (arm-shape), and the links of
@@ -159,11 +154,10 @@
 			(defq shapes (get :shapes rig))
 			(. rig :each (lambda (bone at turn)
 				(defq shape (elem-get shapes bone))
-				(elem-set all shape (cat (elem-get all shape) (doubles (first at) (second at) (third at)
+				(elem-set all shape (cat (part-push (elem-get all shape) at
 					;a rod is as long as is left over the barrel
 					(if (= shape +droid_rod) (max +piston_least (- (vec-dist at (. rig :place (dec bone))) +piston_long)) +double_1)
-					;x y z w, as a shader has it, lib/gpu/shaders/quat.shader
-					(second turn) (third turn) (last turn) (first turn)) tail))))
+					turn) tail))))
 			(when (nempty? (defq links (ifn (get :links rig) '())))
 				(elem-set all +droid_link (cat (elem-get all +droid_link) (if (empty? tail) links (apply (const cat) (reduce (# (push %0 %1 tail)) (partition links +part_at_size) (list))))))))
 		rigs (ifn tails (map (const (lambda (&ignore) (doubles))) rigs)))

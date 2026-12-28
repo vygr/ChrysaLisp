@@ -35,9 +35,11 @@
 ;the tick
 (defq av_timer (mail-mbox) av_at (+ (pii-time) 10000000))
 (setq due av_at)
+;the last frame was given as the one before came back, not by this tick
+(defq frame_took 2000)
 (frame-tick 1000 4 av_ladder av_timer)
 (assert-eq "the next is a tick on from when this one was due" (+ av_at +timer_rate) due)
-(assert-list-eq "the ladder told of both" '(4000 700) (get :told av_ladder))
+(assert-list-eq "the ladder told what the frame took on both sides, not the tick" '(8000 700) (get :told av_ladder))
 (assert-eq "the render looks round" 1 (get :ticks render))
 (frame-tick 1000000 4 av_ladder av_timer)
 (assert-eq "or as long as the frame is given" (+ av_at +timer_rate 4000000) due)

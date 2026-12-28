@@ -56,7 +56,7 @@ all its parts and joints gone, the solids kept
 
 how it is made, as the kernel has it, its parts, its joints, the shapes
 of its parts and the pairs of parts that may meet, all but those a
-joint holds together, or two that stand on nothing; made again only as one is added, and what it
+joint holds together, two that stand on nothing, or one of no shape; made again only as one is added, and what it
 meets then is as nothing
 ```
 

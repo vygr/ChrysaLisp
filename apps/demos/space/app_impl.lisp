@@ -252,7 +252,7 @@
 	;at once, and the furthest now. A big rock is drawn further, as it is
 	;more of the frame, rock-view, all the way from +bulk_full across
 	detail 4 bump_less 1 sub_frames 1 ladder :nil
-	+view_of (doubles (n2d 1) (n2d 0.85) (n2d 0.85) (n2d 0.7) (n2d 0.55))
+	+view_of (doubles (n2d 1) (n2d 0.9) (n2d 0.8) (n2d 0.7) (n2d 0.55))
 	+view_ease (n2d 1.5) draw_share (const (n2d 0.55)) rock_far +rock_far +bulk_full (n2d 40)
 	;how far the world is asked for the rocks the frame may see, rock-draws:
 	;a rock is drawn to +rock_far and its size more, none so big as the

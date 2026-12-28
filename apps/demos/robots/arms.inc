@@ -78,6 +78,19 @@
 ;other side's, or :nil, and what a missile's trail goes on from, (. trails :lay)
 (enums +shot 0
 	(enum at way far side weapon mark trail by))
+;the meshes of shots, one after another: a bolt, a missile, and the glow of either
+(enums +shot_mesh 0
+	(enum bolt missile glow))
+;where a part of a robot or a drone is, as droid_vertex.shader has it: its place, how long it
+;is made, and its turn; what is after it is the same for all of a robot
+(enums +part_at 0
+	(enum x y z long turn_x turn_y turn_z turn_w))
+
+(defmacro part-push (to at long turn)
+	; (part-push to at long turn) -> to
+	;a +part_at put on the end of a doubles: at and turn are names, and a shader has a
+	;turn x y z w, lib/gpu/shaders/quat.shader
+	(static-qq (push ,to (first ,at) (second ,at) (third ,at) ,long (second ,turn) (third ,turn) (last ,turn) (first ,turn))))
 
 ;module
 (env-push)
@@ -339,6 +352,12 @@
 				(and (not stop) (> far long))) (get :all this)))
 		met)
 
+	(defmethod :clear ()
+		; (. shots :clear) -> shots
+		;none in the air
+		(def this :all (list))
+		this)
+
 	(defmethod :lights (eye)
 		; (. shots :lights eye) -> lights
 		;each as a light, (light-of), of its colour, a bolt's in its middle and a
@@ -360,16 +379,16 @@
 
 	(defmethod :draws (mesh lens eye)
 		; (. shots :draws mesh lens eye) -> (draws going coming)
-		;each as it is seen, a bolt or a missile, that spins, meshes mesh and the next,
-		;and the glow of it, mesh the one after, of those going away from the eye and
-		;of those coming toward it, their trails between, (bolt-coming?)
+		;each as it is seen, a bolt or a missile, that spins, and the glow of it, of
+		;those going away from the eye and of those coming toward it, their trails
+		;between, (bolt-coming?); their meshes a +shot_mesh each, from mesh on
 		(defq draws (list) going (list) coming (list))
 		(each (lambda (shot)
 				(enum-bind +shot shot at way far side weapon)
 				(enum-bind +gun (elem-get +weapons weapon) pace wide long)
 				(defq tail? (gun-homes? weapon) colour (. this :colour side weapon))
-				(push draws (bolt-draw (if tail? (inc mesh) mesh) lens eye at way wide long colour +bolt_files (* far (/ +motor_spin (neg pace))) (if tail? +double_-1 +double_1)))
-				(push (if (bolt-coming? eye at way) coming going) (bolt-glow (+ mesh 2) lens eye at way wide long colour +glow_files)))
+				(push draws (bolt-draw (+ mesh (if tail? +shot_mesh_missile +shot_mesh_bolt)) lens eye at way wide long colour +bolt_files (* far (/ +motor_spin (neg pace))) (if tail? +double_-1 +double_1)))
+				(push (if (bolt-coming? eye at way) coming going) (bolt-glow (+ mesh +shot_mesh_glow) lens eye at way wide long colour +glow_files)))
 			(get :all this))
 		(list draws going coming))
 )

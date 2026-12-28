@@ -420,8 +420,8 @@ among, the first of them and how many: a course of its own, or all of them. For 
 
 | Stepped by | Microseconds a robot |
 |---|---|
-| `(:step)`, one robot, the walking and all | 210 |
-| the kernel on one core, 256 in a run | 180 |
+| `(:step)`, one robot of a battle of 24, all that is near it and its mind too | 270 |
+| the kernel on one core, that robot | 190 |
 | the kernel on the GPU, 4,096 in a run | 0.5 |
 
 `lib/physics/jointed_gpu.inc` is that run on the GPU: `(crowd-make worlds many solids

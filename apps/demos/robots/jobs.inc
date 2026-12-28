@@ -24,11 +24,11 @@
 (structure +laid +farm_told_size
 	(uint num index)
 	(offset verts))
-;which it is of those asked for, given back; one of the crew, a +crew, or +crew_size
+;which asking it is of, and which of it, both given back; one of the crew, a +crew, or +crew_size
 ;a drone; and its weapons, a byte each, none its own
 (structure +arm_ask +farm_ask_size
-	(uint index kind)
+	(uint num index kind)
 	(offset weapons))
 (structure +arm_told +farm_told_size
-	(uint index)
+	(uint num index)
 	(offset ways))

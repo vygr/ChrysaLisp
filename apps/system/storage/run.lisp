@@ -4,7 +4,9 @@
 ; A task of its own, started by the Storage app, so the app goes on drawing
 ; while a scene runs. It is mailed who to tell and what to watch, a line
 ; each: the name of a scene of tests/storage/, or - for the store this
-; system is a member of, what it has now first and then what it does. It
+; system is a member of, what it has now first and then what it does; and
+; may be a third line, wait: a scene is waited for however long it is quiet,
+; as a test does, where the app gives up on one after a minute of that. It
 ; tells, in batches, "lines" and then a line of a
 ; recording each, service/storage/app.inc, what the scene says among them
 ; as "time - say text"; and at the end "end", with how many of the scene's
@@ -19,7 +21,7 @@
 (defq +run_hold 100000 +run_most 400 +run_lf "\n")
 
 (defun child-run (said)
-	(bind '(to what) (split said +run_lf))
+	(bind '(to what &optional patient) (split said +run_lf))
 	(defq to (hex-decode to) pending (list) sent (pii-time) told 0)
 	(defun pass (line)
 		;a line kept, and what is kept sent when it has waited or is many,
@@ -32,7 +34,7 @@
 			;what the store has now first, then what it does from now
 			(progn (storage-record-seed pass) (pass :nil)
 				(storage-record-run pass 0x7fffffffffffffff :nil (task-mbox)) :nil)
-			(scene-run what (lambda (text) (pass (cat (str (pii-time)) " - say " text))) pass)))
+			(scene-run what (lambda (text) (pass (cat (str (pii-time)) " - say " text))) pass (if (eql patient "wait") :t))))
 	(when (nempty? pending)
 		(mail-send to (cat "lines" +run_lf (join pending +run_lf)))
 		(++ told))

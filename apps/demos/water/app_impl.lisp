@@ -1192,7 +1192,7 @@
 ;eye is, to tests/scratch/water/frames.log. For the Test user, a session
 ;of a test's, the app quits after a minute, to look at the log of it. The
 ;log, and the stucks so far
-(defq +frame_log :t frame_log (if +frame_log
+(defq +frame_log :nil frame_log (if +frame_log
 		(FrameLog "tests/scratch/water/frames.log" '("eye" "fish" "chunks" "draws" "render")))
 	stucks 0)
 

@@ -33,21 +33,25 @@
 	(long seq key)
 	(offset body))
 (defq +keeper_hello 0 +keeper_going -1)
+;what is waited on, by a child for what it is asked and by the app for the answers:
+;those, and a timer
+(enums +keeper_select 0
+	(enum mail timer))
 
 (defun keeper-child (timeout fn_work)
 	; (keeper-child timeout fn_work)
 	;the loop of a child: each asking is given to (fn_work body) -> str, till it is
 	;told to go, an empty message, or has been asked nothing for timeout us
-	(defq select (task-mboxes 2) going :nil last_ask :nil)
+	(defq select (task-mboxes +keeper_select_size) going :nil last_ask :nil)
 	(while (not going)
-		(mail-timeout (second select) timeout 0)
+		(mail-timeout (elem-get select +keeper_select_timer) timeout 0)
 		(defq idx (mail-select select) msg (mail-read (elem-get select idx)))
 		(defq told (lambda (seq body)
 			(mail-send (getf last_ask +keeper_ask_reply) (cat (setf-> (str-alloc +keeper_told_size) (+keeper_told_seq seq) (+keeper_told_key (getf last_ask +keeper_ask_key))) body))))
 		(cond
-			((= idx 1) (setq going :t) (if last_ask (told +keeper_going "")))
+			((= idx +keeper_select_timer) (setq going :t) (if last_ask (told +keeper_going "")))
 			((< (length msg) +keeper_ask_size) (setq going :t))
-			(:t (mail-timeout (second select) 0 0)
+			(:t (mail-timeout (elem-get select +keeper_select_timer) 0 0)
 				(setq last_ask msg)
 				(defq seq (getf msg +keeper_ask_seq))
 				(told seq (if (= seq +keeper_hello) "" (fn_work (slice msg +keeper_ask_size -1))))))))
@@ -107,7 +111,10 @@
 	(cond
 		((not val) :nil)
 		((= seq +keeper_going) (. farm :let_go key) :nil)
-		(:t (def val :up :t :late 0)
+		(:t (def val :up :t)
+			(undef val :timestamp)
+			;one that only answers what it was asked before is late still
+			(if (or (= seq +keeper_hello) (= seq (get :seq this))) (def val :late 0))
 			(list key seq (slice msg +keeper_told_size -1)))))
 
 (defclass Keepers (path many) :nil
@@ -124,8 +131,9 @@
 		(raise :farm :task_mbox :reply_mbox :tended)
 		(while (mail-poll (list task_mbox))
 			(when (defq msg (mail-read task_mbox) val (. farm :reply msg))
-				(def val :child (getf msg +kn_msg_reply_id))
-				(undef val :timestamp)
+				;it may have gone since, if this was not called for a while, and is
+				;started again if it does not say it is there
+				(def val :child (getf msg +kn_msg_reply_id) :timestamp (pii-time))
 				(ask (getf msg +kn_msg_key) val +keeper_hello "")))
 		(while (mail-poll (list reply_mbox)) (heard (mail-read reply_mbox)))
 		(when (> (- (defq now (pii-time)) tended) +tend_every)
@@ -155,7 +163,7 @@
 		(while (> left 0)
 			(defq idx (mail-select select) msg (mail-read (elem-get select idx)))
 			(cond
-				((= idx 1) (setq left 0))
+				((= idx +keeper_select_timer) (setq left 0))
 				((and (defq said (heard msg)) (= (second said) seq) (defq at (find (first said) keys)))
 					(elem-set out at (third said))
 					(-- left))))

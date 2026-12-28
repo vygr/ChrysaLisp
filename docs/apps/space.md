@@ -167,9 +167,9 @@ in front never fades:
 
 0. All of it.
 
-1. The rocks drawn to 85% of the way.
+1. The rocks drawn to 90% of the way.
 
-2. The same.
+2. The rocks drawn to 80% of the way.
 
 3. The rocks drawn to 70% of the way.
 

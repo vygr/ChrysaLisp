@@ -762,6 +762,11 @@
 (. rb_fight :step +double_0 0)
 (if (some (# (= (first %0) +deed_charges)) (. rb_fight :deeds)) (elem-set rb_did +deed_charges 1))
 (assert-true "all there is to a fight comes of it" (every (# (> %0 0)) rb_did))
+(. (get :shots rb_fight) :fire rb_up rb_up +side_ours +weapon_light :nil)
+(defq rb_before (list (length (get :all (get :shots rb_fight))) (length (. rb_packs :spots))))
+(. rb_fight :fresh)
+(assert-true "a new race has every pack there again, and no shot of the last" (and (> (first rb_before) 0) (= (second rb_before) 0)
+	(= (length (. rb_packs :spots)) (length (get :all rb_packs))) (empty? (get :all (get :shots rb_fight)))))
 
 ;one that is hurt is told so and where a pack is, and goes to it; and round the inside of a
 ;corner, where the pack after it draws it, it gets on

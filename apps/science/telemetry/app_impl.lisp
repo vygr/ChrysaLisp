@@ -710,11 +710,11 @@
 			(. gain_chart :set (map (lambda (id)
 					(list id (colour-line (elem-get (. cands :find id) +trainee_colour))
 						(measured-points measures id)))
-				(shown-ids)) :nil :nil "exam, its step"))
+				(shown-ids)) :nil :nil "exam"))
 		(:t (defq rounds (map (lambda ((& gap)) (list (!) gap)) benches) gaps (map (const second) benches))
 			(setq bench_steps (map (const first) benches))
 			(. gain_chart :set (list (list 0 (colour-line +row_best) rounds)) :nil
-				(if (nempty? gaps) (list (reduce (const min) gaps 0) (reduce (const max) gaps 0))) "round, its step"))))
+				(if (nempty? gaps) (list (reduce (const min) gaps 0) (reduce (const max) gaps 0))) "round"))))
 
 (defun bench-step (i)
 	; (bench-step i) -> str

@@ -30,6 +30,12 @@
 		;where there is one now
 		(map (const first) (filter (# (= (elem-get %0 +pack_left) +double_0)) (get :all this))))
 
+	(defmethod :fresh ()
+		; (. packs :fresh) -> packs
+		;all of them there, as at the start
+		(each (# (elem-set %0 +pack_left +double_0)) (get :all this))
+		this)
+
 	(defmethod :step (dt runners)
 		; (. packs :step dt runners) -> (runner ...)
 		;on by dt, and who has had one of them now

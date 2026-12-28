@@ -15,14 +15,12 @@
 ;module
 (env-push)
 
-;what a link costs over how long it is, the harder, and to turn round for one; and
-;how far a way goes, east and north
+;what a link costs over how long it is, the harder, and to turn round for one
 (defq +cost_hard +double_1 +cost_turn (n2d 10)
 	;and one that it could not get over, metres more
 	+cost_shut (n2d 150)
 	;more than any ground has squares across, for each to be known by one number
-	+squares_row 100
-	+way_steps ''((0 1) (1 0) (0 -1) (-1 0)))
+	+squares_row 100)
 
 (defun square-key (east north)
 	; (square-key east north) -> num

@@ -77,18 +77,44 @@
 	+sv_far_most 1000
 	;how many instructions of VP a native function is to be, no more: one
 	;is six or seven bytes of x86_64, and a function 64KB at the most
-	+sv_piece_most 7000)
+	+sv_piece_most 7000
+	;how many instructions a function of a shader may be to be written in place of
+	;each call of it, and how many integer registers are to be free there
+	+sv_inline_most 120 +sv_inline_ints 6)
 
-;What each float register is known to hold, in known, one for each: the
-;frame offset of a slot whose float it is, a constant's bits as a str, or
-;:nil. A value wanted that a register has yet is taken from it and not
+;a function of the shader, in finfo: its label, where its args go, :nil for one that is
+;not passed, and what it returns; and if it is one to be written in place of a call, the
+;variables it sees and its statements, else :nil
+(enums +sv_func 0
+	(enum name label offsets result scope block))
+
+;What each register is known to hold, in known, one for each of +sv_regs: the
+;frame offset of a slot whose float or int it is, a constant's bits as a str,
+;where an element of a buffer is, (sv-element), or :nil. A value wanted that a register has yet is taken from it and not
 ;loaded again, (sv-want). known is :nil itself where no code can come to,
 ;after a jump. A label is come to by the code above it and by jumps that
 ;are above it as well, each of which left what was known at it in jumps,
 ;and only what all of them agree on is known after it. One that is jumped
 ;back to, a loop's top, or called, a function, nothing is known at,
 ;(sv-forget)
-(defq +sv_unknown ''(:nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil))
+(defq +sv_regs ''(:f0 :f1 :f2 :f3 :f4 :f5 :f6 :f7 :f8 :f9 :f10 :f11 :f12 :f13 :f14 :f15
+		:r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10)
+	+sv_unknown ''(:nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil)
+	;the place in a frame of a variable, in what is known of an element by it
+	+sv_slot_bits 24 +sv_slot_mask (dec (<< 1 +sv_slot_bits)))
+
+(defun sv-element (buf at)
+	; (sv-element buf at) -> num
+	;what a register that is where an element of a buffer is is known by, the slots of
+	;the buffer and of the variable that says which it is; never that of a slot
+	(+ (<< (inc buf) +sv_slot_bits) at))
+
+(defun sv-stored (r at)
+	; (sv-stored r at)
+	;a slot is of this register now, and of no other, nor is any element where the
+	;variable that was there said
+	(setq known (map (# (if (nand (num? %0) (= (logand %0 +sv_slot_mask) at)) %0)) known))
+	(elem-set known (find r +sv_regs) at))
 
 (defun sv-forget ()
 	(setq known (cat +sv_unknown)))
@@ -104,9 +130,9 @@
 	(cat "c" (str val)))
 
 (defun sv-learn (form)
-	;what an instruction does to what is known of the float registers. The
+	;what an instruction does to what is known of the registers. The
 	;last arg of an instruction is what it writes
-	(defq op (first form) to (last form) i (find to +sv_fregs))
+	(defq op (first form) to (last form) i (find to +sv_regs))
 	(cond
 		((eql op 'vp-label)
 			(defq label (second to))
@@ -122,20 +148,20 @@
 		((eql op 'vp-call) (sv-forget))
 		((eql op 'call)
 			;of sys/math, what it may trash and no more
-			(if known (setq known (map (# (unless (find %1 *sv_math_trash*) %0)) known +sv_fregs))))
+			(if known (setq known (map (# (unless (find %1 *sv_math_trash*) %0)) known +sv_regs))))
 		((not known))
-		((eql op 'vp-store-frc)
-			;the slot is of this register now, and of no other
+		((or (eql op 'vp-store-frc) (eql op 'vp-store-rrc))
 			(bind '(& r base at) form)
-			(when (eql base :r13)
-				(setq known (map (# (if (nql %0 at) %0)) known))
-				(elem-set known (find r +sv_fregs) at)))
+			(if (eql base :r13) (sv-stored r at)))
+		((and (eql op 'vp-load-rcr) (eql (second form) :r13))
+			(if i (elem-set known i (third form))))
 		((eql op 'vp-load-rcf)
 			(bind '(& base at &ignore) form)
 			(elem-set known i (cond
 				((eql base :r13) at)
 				((eql base :r12) (sv-const-name (second at))))))
-		((eql op 'vp-cpy-ff) (elem-set known i (elem-get known (find (second form) +sv_fregs))))
+		((find op '(vp-cpy-ff vp-cpy-rr))
+			(if i (elem-set known i (if (defq from (find (second form) +sv_regs)) (elem-get known from)))))
 		(i (elem-set known i :nil))
 		((defq i (find to +sv_dregs)) (elem-set known i :nil))))
 
@@ -277,10 +303,48 @@
 	(each (# (if (num? %0) (elem-set regs (!) (sv-want %0 :r13 %0)))) regs)
 	regs)
 
-(defun sv-getr ()
-	(if (empty? free_r) (sh-err "expression needs too many registers" :int))
-	(push live (defq r (pop free_r)))
+(defun sv-taker (r)
+	;an integer register that is free, in use
+	(setq free_r (filter (# (nql %0 r)) free_r))
+	(push live r)
 	r)
+
+(defun sv-getr ()
+	;as (sv-getf), and the last that was free if something is known of each
+	(if (empty? free_r) (sh-err "expression needs too many registers" :int))
+	(sv-taker (ifn (if known (some! (# (unless (elem-get known (find %0 +sv_regs)) %0)) (list free_r) :nil -1 0))
+		(first free_r))))
+
+(defun sv-knows (what)
+	; (sv-knows what) -> :nil | r
+	;an integer register that is known to hold this, a free one first
+	(when known
+		(defq has (filter (# (eql (elem-get known (find %0 +sv_regs)) what)) +sv_rregs))
+		(or (some (# (if (find %0 free_r) %0)) has) (first has))))
+
+(defun sv-ldi (offset)
+	; (sv-ldi offset) -> r
+	;an int from a slot, in a register that is the caller's to write
+	(cond
+		((not (defq has (sv-knows offset))) (sv-emit 'vp-load-rcr :r13 offset (defq r (sv-getr))) r)
+		((find has free_r) (sv-taker has))
+		(:t (defq r (sv-getr))
+			(if (nql r has) (sv-emit 'vp-cpy-rr has r))
+			r)))
+
+(defun sv-place (buf at)
+	; (sv-place buf at) -> r
+	;where an element of a buffer is, by the slots of the two, in a register to be read
+	;and not written: it is free, and what is known of it stays so till it is wanted
+	(defq what (sv-element buf at))
+	(or (sv-knows what)
+		(progn
+			(defq r (sv-ldi at) base (or (sv-knows buf) (progn (sv-emit 'vp-load-rcr :r13 buf (defq new (sv-getr))) (sv-put new) new)))
+			(sv-emit 'vp-shl-cr 2 r)
+			(sv-emit 'vp-add-rr base r)
+			(if known (elem-set known (find r +sv_regs) what))
+			(sv-put r)
+			r)))
 
 (defun sv-var (name)
 	;the frame offset of a variable, the last one of that name declared
@@ -296,7 +360,7 @@
 (defun sv-load (type offset)
 	(if (sh-float? type)
 		(map! (# (sv-ldn (+ offset (* (!) 8)))) '() 0 (ifn (shader-dim type) 1))
-		(sv-emit 'vp-load-rcr :r13 offset (defq r (sv-getr))) (list r)))
+		(list (sv-ldi offset))))
 
 (defun sv-store-part (r type offset)
 	;one register of a value to its slot
@@ -698,6 +762,11 @@
 			(setq far sum node (if (= (length left) 1) (first left) (list :int :op '+ left)))))
 	(list node far))
 
+(defun sv-simple? (node)
+	; (sv-simple? node) -> :t | :nil
+	;is an int a variable, in its slot, and no number
+	(and (eql (second node) :var) (not (sv-int node))))
+
 (defun sv-calls? (node)
 	;does this expression call a function of the shader ? Walked with a
 	;list as the stack of what is still to be looked at
@@ -715,7 +784,10 @@
 ;out as a list of steps, in the order the code is to come, (sv-lin), with a
 ;list as the stack of what is still to be laid out, as (flatten) does it.
 ;A step is then one of these, and (sv-run) does them one after another,
-;with a list of the values so far, the registers each is in.
+;with a list of the values so far, the registers each is in. Statements are
+;laid out so too, (sv-lin-stmt), and so a small function can be written in
+;place of a call of it, (sv-lin-call), its statements more steps of the one
+;list. What is in a register yet is then not loaded again.
 
 (defun sv-leaf (node)
 	;a value with nothing under it, the registers that hold it
@@ -853,6 +925,69 @@
 					(sv-emit 'vp-sub-ff %1 %0)) a b)
 			(sv-put acc) (sv-put tmp) (sv-puts b) a)))
 
+(defun sv-func (name)
+	; (sv-func name) -> a +sv_func
+	(some (# (if (eql (first %0) name) %0)) finfo))
+
+(defun sv-lin-call (node)
+	; (sv-lin-call node) -> items
+	;a call of a function of the shader, each arg and what is done with it,
+	;but one that is the same variable to every call, (sv-same). Then its
+	;statements, if it is one that is written in place, or the call
+	(bind '(type tag a &optional b) node)
+	(bind '(& & offsets & scope block) (defq func (sv-func a)))
+	(defq items (list (list :user_begin)))
+	(each (# (if %1 (push items (list :expr %0) (list :user_arg node (!))))) b offsets)
+	(cond
+		(block (push items (list :enter func))
+			(each (# (push items (list :stmt %0))) block)
+			(push items (list :leave node)))
+		((push items (list :user_call node))))
+	items)
+
+(defun sv-ways? (block)
+	; (sv-ways? block) -> :t | :nil
+	;is there more than one way through some statements
+	(some (# (find (first %0) '(:if :for))) block))
+
+(defun sv-lin-stmt (stmt)
+	; (sv-lin-stmt stmt) -> items
+	;the steps of a statement. A label is in a cell, a list of it, that is
+	;made as the steps are done
+	(bind '(tag &optional a b c d) stmt)
+	(case tag
+		(:defq (list (list :define a (first b) b)))
+		(:setq (if (eql (first b) :mat4) (list (list :set_mat a b))
+				(list (list :expr b) (list :set a (first b)))))
+		(:setsw (list (list :expr c) (list :set_parts a b)))
+		(:if (defq l_else (list :nil) l_end (list :nil) items (list (list :new_label l_else) (list :branch a l_else :nil)))
+			(each (# (push items (list :stmt %0))) b)
+			(when (nempty? c)
+				(push items (list :new_label l_end) (list :jmp l_end)))
+			(push items (list :label l_else))
+			(when (nempty? c)
+				(each (# (push items (list :stmt %0))) c)
+				(push items (list :label l_end)))
+			items)
+		(:for ;a loop's end is a number, or a constant worked out
+			(defq loop (list :nil :nil :nil) number (sv-int c) items (list (list :for_new loop) (list :expr b) (list :for_top a loop)))
+			(unless number (push items (list :expr c)))
+			(push items (list :for_end number loop))
+			(each (# (push items (list :stmt %0))) d)
+			(push items (list :for_next loop))
+			items)
+		(:break (list (list :break)))
+		(:elemset ;an element of a buffer, the value then where it goes
+			(bind '(where far) (sv-index b))
+			(if (sv-simple? where) (list (list :expr c) (list :element_set a where far (first c)))
+				(list (list :expr c) (list :expr where) (list :elem_set a (first c) far))))
+		(:return (cond
+				((not a) (list (list :return)))
+				;a matrix is copied to where what is given goes
+				((eql (first a) :mat4) (list (list :give_mat a) (list :return)))
+				((list (list :expr a) (list :give (first a)) (list :return)))))
+		(:t (list))))
+
 (defun sv-lin-expr (node)
 	;the steps of an expression, those under it still to be laid out
 	(bind '(type tag a &optional b) node)
@@ -860,11 +995,7 @@
 		((:lit :var :buf) (list (list :leaf node)))
 		(:swz (if (eql (second b) :var) (list (list :leaf node))
 				(list (list :expr b) (list :swz node))))
-		(:user ;a call of a function of the shader, each arg and what is done with it
-			(defq items (list (list :user_begin)) offsets (third (some (# (if (eql (first %0) a) %0)) finfo)))
-			;but one that is the same variable to every call, (sv-same)
-			(each (# (if %1 (push items (list :expr %0) (list :user_arg node (!))))) b offsets)
-			(push items (list :user_call node)))
+		(:user (sv-lin-call node))
 		(:t (bind '(type & op args) node)
 			(defq types (map (const first) args))
 			(cond
@@ -901,7 +1032,8 @@
 					(list (list :expr (second args)) (list :apply node 1)))
 				((eql op 'elem-get)
 					(bind '(at far) (sv-index (second args)))
-					(list (list :expr (first args)) (list :expr at) (list :apply (list type :op op args far) 2)))
+					(if (sv-simple? at) (list (list :element (first args) at far))
+						(list (list :expr (first args)) (list :expr at) (list :apply (list type :op op args far) 2))))
 				;the CPU draws no sub-frames, the frame is never moved
 				((eql op 'jitter)
 					(defq zero (list :float :lit (sh-decimal 0.0)))
@@ -958,8 +1090,18 @@
 		(case (first item)
 			(:expr (reach (# (push stack %0)) (sv-lin-expr (second item))))
 			(:branch (reach (# (push stack %0)) (sv-lin-branch (second item) (third item) (elem-get item 3))))
+			(:stmt (reach (# (push stack %0)) (sv-lin-stmt (second item))))
+			(:define (if (eql (third item) :mat4) (push steps item)
+				(push stack (list :defined (second item) (third item)) (list :expr (elem-get item 3)))))
 			(:t (push steps item))))
 	steps)
+
+(defun sv-return ()
+	;the end of a function, or of one in place of a call. A return that is the
+	;last thing has no jump to make
+	(and (eql (first (last code)) 'vp-jmp) (eql (second (second (last code))) ret_label)
+		(pop code))
+	(sv-emit 'vp-label (sv-q ret_label)))
 
 (defun sv-run (steps)
 	; (sv-run steps) -> values
@@ -967,9 +1109,100 @@
 	;stack, a list, each the registers a value is in. While it waits there
 	;it may have to give some up, (sv-evict), so it is had back as it is
 	;taken, (sv-back)
-	(defq waiting (list))
-	(each (lambda ((kind &optional p0 p1 p2))
+	(defq waiting (list) calls (list))
+	(each (lambda ((kind &optional p0 p1 p2 p3))
 			(case kind
+				(:define ;a matrix. A product is in slots of its own already, and they are
+					;the variable. Another variable is copied, it may be set later
+					(defq at (sv-mat p2))
+					(when (eql (second p2) :var)
+						(sv-mat-copy at (defq to (sv-slots :mat4)))
+						(setq at to))
+					(push vars (list p0 at)))
+				(:defined (defq regs (sv-back (pop waiting)) offset (sv-slots p1))
+					(push vars (list p0 offset))
+					;a function's own, (sv-unread)
+					(and own (sh-float? p1) (times (length regs) (push own (+ offset (* (!) 8)))))
+					(sv-store regs p1 offset)
+					(sv-puts regs))
+				(:set_mat (sv-mat-copy (sv-mat p1) (sv-var p0)))
+				(:set (defq regs (sv-back (pop waiting)))
+					(sv-store regs p1 (sv-var p0))
+					(sv-puts regs))
+				(:set_parts (defq regs (sv-back (pop waiting)) offset (sv-var p0))
+					(each (# (sv-stf %0 (sv-at (+ offset (* %1 8))))) regs p1)
+					(sv-puts regs))
+				(:elem_set (defq at (sv-back (pop waiting)) regs (sv-back (pop waiting)))
+					(sv-emit 'vp-shl-cr 2 (first at))
+					(sv-emit 'vp-load-rcr :r13 (sv-var p0) (defq r (sv-getr)))
+					(sv-emit 'vp-add-rr (first at) r)
+					(cond
+						((eql p1 :float)
+							;the single as it is
+							(sv-emit 'vp-store-frc (first regs) r (* p2 4)))
+						((sv-emit 'vp-store-rrc-i (first regs) r (* p2 4))))
+					(sv-puts regs) (sv-puts at) (sv-put r))
+				(:element (defq r (sv-place (sv-var (third p0)) (sv-var (third p1))))
+					(if (eql (first p0) :fbuf) (sv-emit 'vp-load-rcf r (* p2 4) (defq to (sv-getf)))
+						(sv-emit 'vp-load-rcr-i r (* p2 4) (defq to (sv-getr))))
+					(push waiting (list to)))
+				(:element_set (defq regs (sv-back (pop waiting)) r (sv-place (sv-var p0) (sv-var (third p1))))
+					(sv-emit (if (eql p3 :float) 'vp-store-frc 'vp-store-rrc-i) (first regs) r (* p2 4))
+					(sv-puts regs))
+				;a loop is (offset top exit), its counter's slot and its labels
+				(:for_new (elem-set (elem-set (elem-set p0 0 (sv-slots :int)) 1 (sv-new-label)) 2 (sv-new-label)))
+				(:for_top (defq regs (sv-back (pop waiting)))
+					(bind '(offset l_top l_exit) p1)
+					(push vars (list p0 offset))
+					(sv-store regs :int offset)
+					(sv-puts regs)
+					(sv-emit 'vp-label (sv-q l_top))
+					(sv-forget)
+					(push waiting (sv-load :int offset)))
+				(:for_end (bind '(& & l_exit) p1)
+					(cond
+						(p0 (sv-emit 'vp-bge-cr p0 (first (last waiting)) (sv-q l_exit)))
+						(:t (defq end (sv-back (pop waiting)))
+							(sv-emit 'vp-bge-rr (first end) (first (last waiting)) (sv-q l_exit))
+							(sv-puts end)))
+					(sv-puts (pop waiting))
+					(push loops l_exit))
+				(:for_next (bind '(offset l_top l_exit) p0)
+					(pop loops)
+					(defq regs (sv-load :int offset))
+					(sv-emit 'vp-add-cr 1 (first regs))
+					(sv-store regs :int offset)
+					(sv-puts regs)
+					(sv-emit 'vp-jmp (sv-q l_top))
+					(sv-emit 'vp-label (sv-q l_exit)))
+				(:break (sv-emit 'vp-jmp (sv-q (last loops))))
+				(:give_mat (defq at (sv-mat p0 ret_offset))
+					(if (/= at ret_offset) (sv-mat-copy at ret_offset)))
+				(:give (defq regs (sv-back (pop waiting)))
+					(sv-store regs p0 ret_offset)
+					(sv-puts regs))
+				(:return (sv-emit 'vp-jmp (sv-q ret_label)))
+				(:enter ;a function in place of a call, its args in their slots. What waits
+					;stays in its registers, or gives them up as any value may; but if there
+					;are ways through it, that is before the first of them
+					(bind '(& & & result scope block) p0)
+					(pop waiting)
+					(if (sv-ways? block) (sv-room (length +sv_fregs)))
+					;integers that wait are put by if it may want for registers
+					(defq kept (if (< (length free_r) +sv_inline_ints) (filter (# (find %0 +sv_rregs)) live) (list))
+						slots (map (lambda (r) (sv-emit 'vp-store-rrc r :r13 (defq at (sv-slots :int))) (sv-put r) at) kept))
+					(push calls (list vars loops ret_offset ret_label kept slots))
+					(setq vars (cat scope) loops (list) ret_offset result ret_label (sv-new-label)))
+				(:leave ;a return that is the last thing has no jump to make
+					(sv-return)
+					(defq given ret_offset)
+					(bind '(were_vars were_loops were_offset were_label kept slots) (pop calls))
+					(setq vars were_vars loops were_loops ret_offset were_offset ret_label were_label)
+					(each (lambda (r at)
+						(setq free_r (filter (# (nql %0 r)) free_r))
+						(push live r)
+						(sv-emit 'vp-load-rcr :r13 at r)) kept slots)
+					(push waiting (sv-load (first p0) given)))
 				(:leaf (push waiting (sv-leaf p0)))
 				(:swz (bind '(type tag a &optional b) p0)
 					(defq regs (sv-back (pop waiting)) used (list)
@@ -1025,7 +1258,7 @@
 						(push regs r)))
 				(:user_begin (push waiting (list)))
 				(:user_arg (bind '(type tag a &optional b) p0)
-					(bind '(& label offsets result) (some (# (if (eql (first %0) a) %0)) finfo))
+					(bind '(& label offsets &ignore) (sv-func a))
 					;a value can go to its parameter slot at once if no later
 					;arg can call a function, else all are held till the end
 					(defq regs (pop waiting) held (last waiting) arg (elem-get b p1))
@@ -1045,7 +1278,7 @@
 										(sv-store-part r type (+ offset (* (!) 8)))
 										(sv-put r))) regs)) args)))
 				(:user_call (bind '(type tag a &optional b) p0)
-					(bind '(& label offsets result) (some (# (if (eql (first %0) a) %0)) finfo))
+					(bind '(& label & result &ignore) (sv-func a))
 					(pop waiting)
 					(sv-room (ifn (shader-dim type) 1))
 					(defq saved (sv-spill :t))
@@ -1071,117 +1304,43 @@
 		steps)
 	waiting)
 
-(defun sv-expr (node)
-	;code for an expression, the registers that hold the value
-	(first (sv-run (sv-lin (list (list :expr node))))))
-
-(defun sv-branch (node label sense)
-	;code to jump to the label if the bool is as sense says
-	(sv-run (sv-lin (list (list :branch node (list label) sense)))))
-
 (defun sv-define (name type e)
 	;a new variable, set to the value of an expression
-	(cond
-		((eql type :mat4)
-			;a product is in slots of its own already, and they are the
-			;variable. Another variable is copied, it may be set later
-			(defq at (sv-mat e))
-			(when (eql (second e) :var)
-				(sv-mat-copy at (defq to (sv-slots :mat4)))
-				(setq at to))
-			(push vars (list name at)))
-		(:t (defq regs (sv-expr e) offset (sv-slots type))
-			(push vars (list name offset))
-			;a function's own, (sv-unread)
-			(and own (sh-float? type) (times (length regs) (push own (+ offset (* (!) 8)))))
-			(sv-store regs type offset)
-			(sv-puts regs))))
+	(sv-run (sv-lin (list (list :define name type e)))))
 
 (defun sv-block (block)
-	;code for the statements of a block. An if and a for have blocks in
-	;them, and no function here calls itself: what is still to be done is
-	;a list, the next thing last, a statement or what is to come after a
-	;block that was put there before it
-	(defq stack (rmap (# (list :stmt %0)) block))
-	(while (defq item (pop stack))
-		(bind '(kind p0 &optional p1 p2) item)
-		(case kind
-			(:label (sv-emit 'vp-label (sv-q p0)))
-			(:else ;the block of an if is done, p0 its else label, p1 the other block
-				(cond
-					((nempty? p1)
-						(sv-emit 'vp-jmp (sv-q (defq l_end (sv-new-label))))
-						(sv-emit 'vp-label (sv-q p0))
-						(push stack (list :label l_end))
-						(reach (# (push stack (list :stmt %0))) p1))
-					((sv-emit 'vp-label (sv-q p0)))))
-			(:next ;the block of a for is done, p0 its counter, p1 and p2 its labels
-				(pop loops)
-				(defq regs (sv-load :int p0))
-				(sv-emit 'vp-add-cr 1 (first regs))
-				(sv-store regs :int p0)
-				(sv-puts regs)
-				(sv-emit 'vp-jmp (sv-q p1))
-				(sv-emit 'vp-label (sv-q p2)))
-			(:t (bind '(tag &optional a b c d) p0)
-				(case tag
-					(:defq (sv-define a (first b) b))
-					(:setq (cond
-							((eql (first b) :mat4) (sv-mat-copy (sv-mat b) (sv-var a)))
-							(:t (defq regs (sv-expr b))
-								(sv-store regs (first b) (sv-var a))
-								(sv-puts regs))))
-					(:setsw (defq regs (sv-expr c) offset (sv-var a))
-						(each (# (sv-stf %0 (sv-at (+ offset (* %1 8))))) regs b)
-						(sv-puts regs))
-					(:if (defq l_else (sv-new-label))
-						(sv-branch a l_else :nil)
-						(push stack (list :else l_else c))
-						(reach (# (push stack (list :stmt %0))) b))
-					(:for (defq offset (sv-slots :int) l_top (sv-new-label) l_exit (sv-new-label)
-							regs (sv-expr b))
-						(push vars (list a offset))
-						(sv-store regs :int offset)
-						(sv-puts regs)
-						(sv-emit 'vp-label (sv-q l_top))
-						(sv-forget)
-						;a loop's end is a number, or a constant worked out
-						(defq regs (sv-load :int offset))
-						(cond
-							((defq number (sv-int c)) (sv-emit 'vp-bge-cr number (first regs) (sv-q l_exit)))
-							(:t (defq end (sv-expr c))
-								(sv-emit 'vp-bge-rr (first end) (first regs) (sv-q l_exit))
-								(sv-puts end)))
-						(sv-puts regs)
-						(push loops l_exit)
-						(push stack (list :next offset l_top l_exit))
-						(reach (# (push stack (list :stmt %0))) d))
-					(:break (sv-emit 'vp-jmp (sv-q (last loops))))
-					(:elemset ;an element of a buffer, the value then where it goes
-						(bind '(where far) (sv-index b))
-						(defq regs (sv-expr c) at (sv-expr where))
-						(sv-emit 'vp-shl-cr 2 (first at))
-						(sv-emit 'vp-load-rcr :r13 (sv-var a) (defq r (sv-getr)))
-						(sv-emit 'vp-add-rr (first at) r)
-						(cond
-							((eql (first c) :float)
-								;the single as it is
-								(sv-emit 'vp-store-frc (first regs) r (* far 4)))
-							((sv-emit 'vp-store-rrc-i (first regs) r (* far 4))))
-						(sv-puts regs) (sv-puts at) (sv-put r))
-					(:return (cond
-							((not a))
-							;a matrix is copied to where what is given goes
-							((eql (first a) :mat4)
-								(defq at (sv-mat a ret_offset))
-								(if (/= at ret_offset) (sv-mat-copy at ret_offset)))
-							(:t (defq regs (sv-expr a))
-								(sv-store regs (first a) ret_offset)
-								(sv-puts regs)))
-						(sv-emit 'vp-jmp (sv-q ret_label))))))))
+	;code for the statements of a function
+	(each (# (sv-run (sv-lin (list (list :stmt %0))))) block))
+
+(defun sv-called (parts keep)
+	; (sv-called ((label code) ...) keep) -> code
+	;the code of some functions, each called only by those after it, but for any that
+	;is not called now, all its calls being written in place, nor of the labels to keep
+	(defq labels (cat keep) out (list))
+	(each! (lambda ((label part))
+			(when (or (not label) (find label labels))
+				(push out part)
+				(each (# (if (eql (first %0) 'vp-call) (merge labels (list (second (second %0)))))) part))) (list parts) -1 0)
+	(apply (const cat) (reverse out)))
 
 (defun sv-param (func param)
 	(sym (cat func " " param)))
+
+(defun sv-reached (funcs entry)
+	; (sv-reached funcs entry) -> funcs
+	;the functions that main, or the entry, calls, and those they call, and no other
+	;of the file: each has room in the one frame, that may be on the stack
+	(defq names (list (ifn entry 'main)) out (list))
+	(each! (lambda (func)
+			(when (find (first func) names)
+				(push out func)
+				(defq stack (list (last func)))
+				(while (nempty? stack)
+					(defq node (pop stack))
+					(when (and (list? node) (nempty? node))
+						(and (= (length node) 4) (eql (second node) :user) (merge names (list (third node))))
+						(each (# (push stack %0)) node))))) (list funcs) -1 0)
+	(reverse out))
 
 (defun sv-same (funcs entry)
 	; (sv-same funcs entry) -> fmap
@@ -1201,7 +1360,9 @@
 							(. same :insert key (first given)))) params))
 			;what each call in it gives, :nil for what is not one
 			(defq stack (list block))
-			(while (defq node (pop stack))
+			;what is :nil in it is no end of it
+			(while (nempty? stack)
+				(defq node (pop stack))
 				(when (and (list? node) (nempty? node))
 					(when (and (= (length node) 4) (eql (second node) :user))
 						(bind '(& & callee vals) node)
@@ -1242,7 +1403,8 @@
 			(if (defq number (sv-int e)) (. ints :insert name number))) consts)
 	(each (lambda ((name type e)) (sv-define name type e)) globals)
 	(sv-emit 'vp-ret)
-	(defq num_globals (length vars) same (sv-same funcs entry))
+	;the code of each function apart, what is before them first
+	(defq num_globals (length vars) funcs (sv-reached funcs entry) same (sv-same funcs entry) parts (list (list :nil code)) keep (list))
 	(setq own (list))
 	(each (lambda ((name type params block))
 			(setq vars (slice vars 0 num_globals))
@@ -1253,7 +1415,14 @@
 				offsets (map (lambda ((pname ptype) at)
 						(push vars (list pname (ifn at (defq offset (sv-slots ptype))))) (unless at offset)) params ats))
 			(setq ret_offset (if (eql type :void) 0 (sv-slots type)) ret_label (sv-new-label))
-			(push finfo (list name label offsets ret_offset))
+			(defq inner? (nor (eql name 'main) (eql name entry)) scope (cat vars))
+			(setq code (list))
+			;what an inner function is given and gives is read by its own shader alone
+			(cond
+				(inner? (each (lambda (at (& ptype)) (and at (sh-float? ptype) (times (ifn (shader-dim ptype) 1) (push own (+ at (* (!) 8)))))) offsets params)
+					(if (sh-float? type) (times (ifn (shader-dim type) 1) (push own (+ ret_offset (* (!) 8))))))
+				((push keep label)))
+			(push finfo (list name label offsets ret_offset :nil :nil))
 			;what the main of a vertex shader returns goes where the vertex
 			;is to be written
 			(and (nempty? *sv_maps*) (eql name 'main)
@@ -1274,13 +1443,14 @@
 			(sv-emit 'vp-label (sv-q label))
 			(sv-forget)
 			(sv-block block)
-			;a return that is the last thing has no jump to make
-			(and (eql (first (last code)) 'vp-jmp) (eql (second (second (last code))) ret_label)
-				(pop code))
-			(sv-emit 'vp-label (sv-q ret_label))
-			(sv-emit 'vp-ret)) funcs)
+			(sv-return)
+			(sv-emit 'vp-ret)
+			(push parts (list label code))
+			(and inner? (nql type :mat4) (<= (length code) +sv_inline_most)
+				(elem-set (elem-set (last finfo) +sv_func_scope scope) +sv_func_block block))) funcs)
+	(setq code (sv-called parts keep))
 	(sv-unread)
-	(bind '(& & offsets ret) (some (# (if (eql (first %0) (ifn entry 'main)) %0)) finfo))
+	(bind '(& & offsets ret &ignore) (sv-func (ifn entry 'main)))
 	(list offsets ret))
 
 (defun sv-lines (code)

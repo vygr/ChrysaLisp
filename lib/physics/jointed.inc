@@ -299,12 +299,13 @@
 		; (. jointed :design) -> floats
 		;how it is made, as the kernel has it, its parts, its joints, the shapes
 		;of its parts and the pairs of parts that may meet, all but those a
-		;joint holds together, or two that stand on nothing; made again only as one is added, and what it
+		;joint holds together, two that stand on nothing, or one of no shape; made again only as one is added, and what it
 		;meets then is as nothing
 		(raise :design :lights :inerts :stands_on :shapes :joints :grip)
 		(unless design
 			(defq many (length lights) none (doubles +double_0 +double_0 +double_0) flat (list) firsts (list) pairs (list)
-				held (map (# (list (first %0) (second %0))) joints) free? (lambda (a b) (notany (# (or (every (const =) %0 (list a b)) (every (const =) %0 (list b a)))) held)))
+				;each two that a joint holds, both ways round, as the one number
+				held (reduce (lambda (held (a b &ignore)) (. (. held :insert (+ (* a many) b)) :insert (+ (* b many) a))) joints (Fset 101)))
 			(if (> many +jointed_parts_most) (throw "Jointed, too many parts !" many))
 			(if (> (length joints) +jointed_joints_most) (throw "Jointed, too many joints !" (length joints)))
 			(each (lambda (own)
@@ -314,10 +315,15 @@
 						(push flat (cat (doubles (n2d part)) at (ifn turn (quat-unity)) half (doubles (ifn own_grip grip) (vec-length half))))) own))
 				shapes)
 			(if (> (length flat) +jointed_shapes_most) (throw "Jointed, too many shapes !" (length flat)))
-			(times many
-				(defq a (!))
-				(for (inc a) many
-					(and (free? a (!)) (> (+ (elem-get stands_on a) (elem-get stands_on (!))) +double_0) (push pairs (doubles (n2d a) (n2d (!)))))))
+			;one of no shape meets nothing
+			(defq solid (filter (lambda (part) (nempty? (elem-get shapes part))) (map! (const !) '() 0 many)))
+			(each (lambda (a)
+				(defq stands (elem-get stands_on a))
+				(each! (lambda (b)
+					(and (> (+ stands (elem-get stands_on b)) +double_0) (not (. held :find (+ (* a many) b)))
+						(push pairs (doubles (n2d a) (n2d b))))) (list solid) (inc (!)))) solid)
+			;any past those would go through each other, and nothing say so
+			(if (> (length pairs) +jointed_pairs_most) (throw "Jointed, too many pairs of parts !" (length pairs)))
 			(. this :forget)
 			(def this :design (setq design (floats-of (cat (list (doubles (n2d many) (n2d (length joints)) (n2d (length flat)) (n2d (length pairs)))) (map (lambda (light inert stands own from)
 						(cat (doubles light) inert (doubles stands (n2d from) (n2d (length own))

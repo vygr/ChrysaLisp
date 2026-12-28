@@ -109,6 +109,12 @@ Windows builds no host programs, they come in `snapshot.zip`, so a change to
 the snapshot was made from. `tests/system/snapshot.lisp` fails while
 `src/host` is other than that.
 
+See that the Windows host was made before the snapshot is, by the time of
+`obj/x86_64/WIN64/Windows/chrysalisp.exe`: `make snapshot` takes the one that is
+there, and the test looks at the source's hash and not at the program. A
+`No rule to make target ... SDL.h` is a dependency file of a build from another
+place: delete `src/obj/x86_64/WIN64` and make it again.
+
 `rack.bat` is the member and its loop as `rack.sh` has them, in batch,
 `up`, `up -f`, `down`, `status` and `run`. The loop is the same file again
 in a window of its own, minimised, so it outlives the shell it was asked

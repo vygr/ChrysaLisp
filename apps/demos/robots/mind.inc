@@ -33,11 +33,10 @@
 (env-push)
 
 ;how near the time for it a
-;thought is had; and the way each +way of the grid goes
+;thought is had
 (defq +robot_early (n2d 0.001)
 	;which of a +robot each +leg_joint is
-	+robot_moves `',(list +robot_ankles +robot_hips +robot_knees)
-	+piece_ways ''((0 1) (1 0) (0 -1) (-1 0)))
+	+robot_moves `',(list +robot_ankles +robot_hips +robot_knees))
 
 (defun mind-kernel (name)
 	; (mind-kernel name) -> (program native)
@@ -101,7 +100,7 @@
 	(defq all (list) rows (doubles) last_at (dec (length plan)))
 	(each (lambda (piece)
 			(defq own (solids_of piece) next (elem-get plan (min last_at (inc (!)))) from_solid (+ solid (length all)))
-			(setq rows (cat rows (piece-middle piece) (doubles-of (cat (elem-get +piece_ways (elem-get piece +piece_way)) (elem-get +piece_ways (elem-get next +piece_way))))
+			(setq rows (cat rows (piece-middle piece) (doubles-of (cat (elem-get +way_steps (elem-get piece +piece_way)) (elem-get +way_steps (elem-get next +piece_way))))
 					(doubles (* +level_high (n2d (elem-get piece +piece_rise))) (piece-bend piece) (piece-head piece)) (doubles-of (list from_solid (length own) from (+ from last_at)))
 					(cat (ifn (piece-pack piece) (const (doubles +double_0 +double_0 +double_0))) (if (piece-pack piece) (const (doubles +double_1)) (const (doubles +double_0))))))
 			(setq all (cat all own))) plan)
@@ -122,7 +121,7 @@
 (defun mind-hurt (mind hurt spots)
 	; (mind-hurt mind hurt spots) -> mind
 	;how hurt it is, 0 to 1, and where there is a charge pack now: of the piece it is
-	;on and the two after that it is told which are there
+	;on and those after that, +packs_told, it is told which are there
 	(defq keeps (first mind) pieces (elem-get mind +mind_pieces))
 	(elem-set keeps +keep_hurt (n2f hurt))
 	(when pieces
@@ -132,7 +131,7 @@
 				;over the floor, all of them, so none is at 0 0 0
 				(if (/= y +float_0)
 					(elem-set pieces (+ row +tell_there) (if (some (# (< (+ (abs (- (first %0) x)) (abs (- (third %0) z))) +double_1/10)) spots) +float_1 +float_0))))
-			'() here (min many (+ here 3))))
+			'() here (min many (+ here +packs_told))))
 	mind)
 
 (defun mind-over? (mind far)

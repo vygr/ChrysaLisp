@@ -787,6 +787,65 @@ struct Mesh
 	Uint32 floats;
 };
 
+// The meshes put on the GPU since the last draw go there together, in the one
+// command buffer, out of the one transfer buffer, given to the GPU just before
+// the draw after them, or once the buffer is full: a frame can carry a hundred
+// small ones, the instances of what moves, and a command buffer and a transfer
+// buffer each were 2 ms of it. A mesh too big for it has its own
+
+static const Uint32 meshes_room = 1024 * 1024;
+static SDL_GPUTransferBuffer *meshes_transfer = nullptr;
+static SDL_GPUCommandBuffer *meshes_cmd = nullptr;
+static SDL_GPUCopyPass *meshes_copy = nullptr;
+static Uint32 meshes_used = 0;
+
+static void meshes_give()
+{
+	if (!meshes_cmd) return;
+	SDL_EndGPUCopyPass(meshes_copy);
+	SDL_SubmitGPUCommandBuffer(meshes_cmd);
+	meshes_cmd = nullptr;
+	meshes_copy = nullptr;
+	meshes_used = 0;
+}
+
+static bool meshes_put(SDL_GPUBuffer *buffer, const void *data, Uint32 size)
+{
+	if (size > meshes_room) return false;
+	if (meshes_used + size > meshes_room) meshes_give();
+	if (!meshes_transfer)
+	{
+		SDL_GPUTransferBufferCreateInfo ti = {};
+		ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+		ti.size = meshes_room;
+		if (!(meshes_transfer = SDL_CreateGPUTransferBuffer(device, &ti))) return false;
+	}
+	// the first of a new lot has the buffer afresh if the GPU has yet to read
+	// the lot before
+	auto to = (Uint8*)SDL_MapGPUTransferBuffer(device, meshes_transfer, !meshes_cmd);
+	if (!to) return false;
+	SDL_memcpy(to + meshes_used, data, size);
+	SDL_UnmapGPUTransferBuffer(device, meshes_transfer);
+	if (!meshes_cmd)
+	{
+		if (!(meshes_cmd = SDL_AcquireGPUCommandBuffer(device))) return false;
+		meshes_copy = SDL_BeginGPUCopyPass(meshes_cmd);
+	}
+	SDL_GPUTransferBufferLocation from = {meshes_transfer, meshes_used};
+	SDL_GPUBufferRegion region = {buffer, 0, size};
+	SDL_UploadToGPUBuffer(meshes_copy, &from, &region, false);
+	meshes_used += (size + 15) & ~15u;
+	return true;
+}
+
+static Mesh *mesh_of(SDL_GPUBuffer *buffer, Uint32 floats)
+{
+	auto mesh = (Mesh*)SDL_malloc(sizeof(Mesh));
+	mesh->buffer = buffer;
+	mesh->floats = floats;
+	return mesh;
+}
+
 void *host_gpu_mesh_create(const void *verts, uint64_t size)
 {
 	Uint32 floats = (Uint32)(size / 4);
@@ -795,6 +854,7 @@ void *host_gpu_mesh_create(const void *verts, uint64_t size)
 	bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
 	bi.size = floats * (Uint32)sizeof(float);
 	auto buffer = SDL_CreateGPUBuffer(device, &bi);
+	if (buffer && meshes_put(buffer, verts, bi.size)) return mesh_of(buffer, floats);
 	SDL_GPUTransferBufferCreateInfo ti = {};
 	ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
 	ti.size = bi.size;
@@ -816,10 +876,7 @@ void *host_gpu_mesh_create(const void *verts, uint64_t size)
 	SDL_EndGPUCopyPass(copy);
 	SDL_SubmitGPUCommandBuffer(cmd);
 	SDL_ReleaseGPUTransferBuffer(device, transfer);
-	auto mesh = (Mesh*)SDL_malloc(sizeof(Mesh));
-	mesh->buffer = buffer;
-	mesh->floats = floats;
-	return mesh;
+	return mesh_of(buffer, floats);
 }
 
 void host_gpu_mesh_destroy(void *handle)
@@ -1134,6 +1191,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 		transfer = SDL_CreateGPUTransferBuffer(device, &ti);
 		if (!transfer) { result = failed; ready = false; }
 	}
+	if (ready) meshes_give();
 	auto cmd = ready ? SDL_AcquireGPUCommandBuffer(device) : nullptr;
 	if (ready && !cmd)
 	{

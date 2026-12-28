@@ -20,6 +20,13 @@
 ;and how often it was done for
 (enums +tally 0
 	(enum shots landed downs struck wrecks))
+;a place one stood well: where, which way it looked, round from north, and how far
+;along its course that is
+(enums +spot 0
+	(enum at round far))
+;where one was in trouble: which square, by a number, and how often
+(enums +trouble 0
+	(enum square many))
 
 ;module
 (env-push)
@@ -147,16 +154,17 @@
 	(defmethod :gains? (spot)
 		; (. runner :gains? spot) -> :t | :nil
 		;is one of the places it stood at further on than where it is
-		(> (third spot) (get :far this)))
+		(> (elem-get spot +spot_far) (get :far this)))
 
 	(defmethod :back ()
 		; (. runner :back) -> :t | :nil
 		;set on its feet at the last place it stood well, some way from here, and one that
 		;is no gain to it: help is never to bring one on
-		(defq spots (get :spots this) at (. this :place) put :nil)
+		(defq spots (get :spots this) here (. this :place) put :nil)
 		(while (and (not put) (nempty? spots))
 			(defq spot (pop spots))
-			(setq put (and (> (vec-dist at (first spot)) +back_least) (not (. this :gains? spot)) (. this :stand (first spot) (second spot) (third spot)))))
+			(enum-bind +spot spot at round far)
+			(setq put (and (> (vec-dist at here) +back_least) (not (. this :gains? spot)) (. this :stand at round far))))
 		put)
 
 	(defmethod :recover (fell square)
@@ -167,7 +175,8 @@
 		(raise :troubles :far)
 		(defq had (some (# (and (= (first %0) square) %0)) troubles))
 		(unless had (push troubles (setq had (list square 0))))
-		(defq many (second (elem-set had 1 (inc (second had)))) rise (# (. this :stand (. this :place) (. this :looks) far)))
+		(defq many (inc (elem-get had +trouble_many)) rise (# (. this :stand (. this :place) (. this :looks) far)))
+		(elem-set had +trouble_many many)
 		(unless (or (and fell (= many 1) (rise)) (. this :back) (rise))
 			;nowhere it stood, and no floor: the start of the square it is on
 			(. this :put (+ (* +piece_long (n2d (n2i (/ far +piece_long)))) +double_1/4)))
@@ -412,7 +421,7 @@
 			((and (= wreck +double_0) (>= (+ far +double_1) long)) (setq to long ends :t))
 			((or fell (> stuck +stuck_most))
 				(if fell (++ falls))
-				(if (some (# (and (= (first %0) on) (>= (second %0) +tries_most))) troubles)
+				(if (some (lambda ((square many)) (and (= square on) (>= many +tries_most))) troubles)
 					(setq helped (inc helped) to (+ square +piece_long))
 					(setq again :t))))
 		(if to (setq to (+ to +double_1/4)))
@@ -432,6 +441,11 @@
 			((and (= down +double_0) (< stuck +spot_sure) (= told +told_walk) (= wreck +double_0)) (. this :note)))
 		this)
 )
+
+(defun squad-under (runners eye way slack)
+	; (squad-under runners eye way slack) -> :nil | num
+	;which of some runners a line from an eye goes to, (view-nearest)
+	(view-nearest (map (# (. %0 :place)) runners) eye way +robot_big slack))
 
 (defun squad-ask (squad runners there dt)
 	; (squad-ask squad runners there dt)
@@ -478,8 +492,7 @@
 
 	(defmethod :under (eye way slack)
 		; (. squad :under eye way slack) -> :nil | num
-		;which of them a line from an eye goes to, (view-nearest)
-		(view-nearest (map (# (. %0 :place)) (get :runners this)) eye way +robot_big slack))
+		(squad-under (get :runners this) eye way slack))
 
 	(defmethod :step (dt)
 		; (. squad :step dt) -> squad
@@ -503,6 +516,6 @@
 )
 
 ;module
-(export-symbols '(+spot_sure squad-ask squad-take))
+(export-symbols '(+spot_sure +fallen_most +stuck_most squad-under squad-ask squad-take))
 (export-classes '(Runner Squad))
 (env-pop)

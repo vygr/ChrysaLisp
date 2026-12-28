@@ -62,3 +62,20 @@
 	(dt-same 60 0) (dt-fits (dt-ladder) (dt-same 60 52)))
 (assert-list-eq "50 a second, a step down after the first nine"
 	'(0 0 0 0 0 0 0 0 1 1) (dt-fits (dt-ladder) (dt-same 10 50)))
+
+;a ladder of the GPU's and none of the CPU's, each second told what each took
+(defun dt-told (ladder rate cpu gpu n)
+	(map! (lambda () (. ladder :frame cpu gpu) (. ladder :fit rate) (. (. ladder :gpu) :rung)) '() 0 n))
+(assert-list-eq "slow with the CPU most of it, what the GPU does is let be"
+	(dt-same 20 0) (dt-told (dt-ladder) 20 10 3 20))
+(assert-list-eq "slow with the GPU half as long or more, it steps down"
+	'(0 0 1) (dt-told (dt-ladder) 20 10 5 3))
+(assert-list-eq "slow with the GPU next to none of it, it has back what it let go of"
+	'(3 3 2 2 2 1 1 1 0 0 0) (dt-told (dt-ladder 3) 20 10 1 11))
+(setq dt_ladder (dt-ladder 3))
+(dt-told dt_ladder 20 10 1 3)
+(assert-list-eq "and if that was too much for it, down again, and not up for a while"
+	(cat '(2 2) (dt-same 20 3)) (cat (dt-told dt_ladder 20 10 20 3) (dt-told dt_ladder 20 10 1 19)))
+(setq dt_ladder (Details 1 4 1 2))
+(assert-list-eq "a CPU's ladder that has run out has the GPU's let be, however little it does"
+	(dt-same 12 2) (dt-told dt_ladder 20 10 1 12))

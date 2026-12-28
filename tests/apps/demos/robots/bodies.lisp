@@ -6,7 +6,7 @@
 ;what a child does, done here with no message: a squad on by itself, and another whose
 ;bodies are packed, worked out by (bodies-on) and unpacked, as by one child
 (defclass Direct () :nil
-	(def this :kept (list 0 (list :nil) :nil (Fmap)) :asked (list) :late 0)
+	(def this :kept (squad-kept) :asked (list) :late 0)
 	(defmethod :up () (list 1))
 	(defmethod :ask (keys bodies) (def this :asked keys :bodies bodies) this)
 	(defmethod :take (&ignore)

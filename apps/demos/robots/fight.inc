@@ -42,6 +42,14 @@
 		(def this :deeds (list))
 		deeds)
 
+	(defmethod :fresh ()
+		; (. fight :fresh) -> fight
+		;as for a new race or match: no shot in the air, and every charge pack there
+		(raise :shots :packs)
+		(. shots :clear)
+		(if packs (. packs :fresh))
+		this)
+
 	(defmethod :hit (which at push &optional harm)
 		; (. fight :hit which at push [harm]) -> :t | :nil
 		;a drone hit at a place, (. drones :hit), and is that the end of it

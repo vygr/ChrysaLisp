@@ -116,10 +116,11 @@
 
 ;a scene run by the app's own runner, ./run.lisp, and played back
 (import "service/storage/app.inc")
-;the end says how many lines it sent, the last of them can come after it
+;the end says how many lines it sent, the last of them can come after it. It is waited
+;for however long it is quiet: a Pi with all else at once took over a minute to begin
 (defq rp2 (replay-new) rp_box (mail-mbox) rp_end :nil rp_got 0
 	rp_run (open-child "apps/system/storage/run.lisp" +kn_call_run))
-(mail-send rp_run (cat (hex-encode rp_box) "\n" "stop"))
+(mail-send rp_run (cat (hex-encode rp_box) "\n" "stop" "\n" "wait"))
 (until (and rp_end (= rp_got (str-to-num (third rp_end))))
 	(defq rp_msg (mail-read rp_box))
 	(cond

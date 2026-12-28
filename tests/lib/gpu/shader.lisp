@@ -711,6 +711,47 @@
 		"(defun times_it :float (:float x :float m) (return (* x m)))"
 		"(defun main :vec4 (:vec2 frag)"
 		"(return (vec4 (times_it 2.0 k) (times_it 2.0 j) (times_it 2.0 k) 0.0)))"))
+;what each gives is looked for past a :nil that is written in it
+(assert-pixel "a param the same but for one call, before a :nil" '(8.0 6.0 6.0 0.0)
+	(sh-src "(defconst k 3.0 j 4.0)"
+		"(defun times_it :float (:float x :float m) (return (* x m)))"
+		"(defun main :vec4 (:vec2 frag)"
+		"(defq a (times_it 2.0 j))"
+		"(defq off :nil)"
+		"(if off (setq a 0.0))"
+		"(return (vec4 a (times_it 2.0 k) (times_it 2.0 k) 0.0)))"))
+;a small function is written in place of each call of it, (sv-lin-call), a big one
+;and what nothing calls is not: how many calls, and of how many functions, there are
+(defun sh-calls (&rest lines)
+	(defq text (first (sv-source (apply sh-src lines) "in_place")) count (# (dec (length (split (cat " " text " ") %0)))))
+	(length (filter (# (found? %0 "(vp-call 's")) (split text "\n"))))
+(defq sh_small (list "(defun a :float (:float x) (return (+ x 1.0)))"
+		"(defun b :float (:float x) (defq y (a (* x 2.0))) (return (+ (a y) y)))"
+		"(defun unused :float (:float x) (return (sin (cos (b x)))))")
+	sh_small_main (list "(defun main :vec4 (:vec2 frag)" "(return (vec4 (a 1.0) (b 2.0) (a (a (b 1.0))) (- (b (a 0.0)) (b (b 0.0))))))"))
+(assert-pixel "small functions, each in the other and in itself" '(2.0 11.0 9.0 -8.0) (apply sh-src (cat sh_small sh_small_main)))
+(assert-eq "none of them is called" (sh-calls (cat "(defun main :vec4 (:vec2 frag) (return (vec4 1.0)))")) (apply sh-calls (cat sh_small sh_small_main)))
+;one with ways through it, and more than one way out, with values that wait round it
+(assert-pixel "ways through one, in the middle of a sum" '(12.0 17.0 24.0 9.0)
+	(sh-src "(defun way :float (:float x) (if (< x 2.0) (return 1.0)) (defq y x) (if (> x 3.0) (setq y (* y 2.0)) (setq y (+ y 1.0))) (return y))"
+		"(defun main :vec4 (:vec2 frag)"
+		"(defq v (vec4 1.0 2.0 3.0 4.0))"
+		"(return (vec4 (+ (* (:x v) 10.0) (:x v) (way (:x v))) (+ (* (:y v) 7.0) (way (:y v))) (+ (* (:z v) 6.0) (:y v) (way (:z v))) (+ (:x v) (way (:w v))))))"))
+;a loop in one, left early, and in a loop of another
+(assert-pixel "a loop in one that is in a loop" '(6.0 12.0 3.0 0.0)
+	(sh-src "(defun some_of :float (:int n) (defq sum 0.0) (for (i 0 8) (when (>= i n) (break)) (setq sum (+ sum 1.0))) (return sum))"
+		"(defun main :vec4 (:vec2 frag)"
+		"(defq all 0.0 twice 0.0)"
+		"(for (i 0 4) (setq all (+ all (some_of i))) (when (= i 3) (break)) (setq twice (+ twice (some_of i))))"
+		"(return (vec4 all (+ all (some_of 6)) twice 0.0)))"))
+;more integers waiting than there are registers for, round one that wants some
+(assert-pixel "integers that wait round one in place" '(31.0 64.0 0.0 0.0)
+	(sh-src "(defun mix_up :int (:int a b c) (defq d (+ (* a 2) b)) (return (+ (* d (+ b c)) (- a (* (+ a b) (- c b))))))"
+		"(defun whole :int (:int a b) (return (- (mix_up a b 0) (mix_up a b 0) (- a) (- b))))"
+		"(defun main :vec4 (:vec2 frag)"
+		"(defq o (int (floor (* 0.0 (:x frag)))))"
+		"(return (vec4 (float (+ (+ o 1) (* (+ o 2) (+ (+ o 1) (* (+ o 2) (+ (+ o 1) (* (+ o 2) (whole (+ o 1) (+ o 2)))))))))"
+		" (float (* (+ o 4) (whole (+ o 9) (+ o 7)))) 0.0 0.0)))"))
 (assert-pixel "sin and pow in the middle of a vector" '(1.8415 4.5403 11.0 0.0)
 	(sh-main "(defq a (vec4 1.0 2.0 3.0 4.0))"
 		"(return (vec4 (+ (:x a) (sin (:x a))) (+ (* (:y a) 2.0) (cos (:x a)))"
@@ -1286,6 +1327,10 @@
 (assert-eq "the args are as they were" (str fn_before) (str fn_b))
 (assert-true "a float comes back as a double" (double? ((shader-vp-func fn_prog 'none))))
 (assert-true "an int comes back as a num" (num? ((shader-vp-func fn_prog 'count) 1 +double_0)))
+;only what it calls has room in its frame, that is on the stack
+(defq fn_big (sh-src "(defun big :float (:vec4 a b c d) (return (+ (dot a b) (dot c d))))" "(defun lone :float (:float x) (return (* x 2.0)))"))
+(assert-eq "one that calls nothing is the same with others by it"
+	(sv-func-source (sh-src "(defun lone :float (:float x) (return (* x 2.0)))") 'lone "alone") (sv-func-source fn_big 'lone "alone"))
 (assert-list-eq "same program, same function" fn_mul (shader-vp-func fn_prog 'mul))
 
 ;a doubles arg is read where it is, the first three of them, and what is

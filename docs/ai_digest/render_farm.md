@@ -555,6 +555,15 @@ before it but for its mesh and its instances is its head alone, `same`, 56
 bytes, where its blocks were some 1 KB. Armour's jobs of some 400 draws went
 from 406 KB to 169 and the child's unpacking from 3.2 ms to 1.6.
 
+A run of a draw, `(mesh inst run)`, that is the same bytes as one of the last two
+seconds is not looked up again, `(run-of)`, so an app that keeps the run of its ground
+pays for it the once. And the host puts all the small meshes of a frame, the
+instances of what moves, on the GPU in one command buffer out of one transfer
+buffer, just before the draw that wants them, `src/host/gpu_sdl3.cpp`. The child's
+frame of Robots' full battle, 270 draws, 120 of them with instances of their own,
+and 712 of a run, went from 6.8 ms to 3.6 on an M4, 2026-12-27. The GPU was never what
+that frame waited for: time the child before the GPU has the blame.
+
 The scene is sent the once. A pass is `(name width height cull draws
 [jitter])`: the first sub-frame has the draws, those after `:same`, the
 draws of the pass before, and each its jitter, `(dx dy)` in pixels, x right

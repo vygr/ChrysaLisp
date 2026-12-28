@@ -29,6 +29,14 @@
 	(assert-true "what is in the ground is not thrown out of it" (< top (const (n2d 2.5))))
 	(assert-true "and is out of it soon" (jt_near high 0.2 0.05))) (map (const n2d) '(0.02 0.1 0.2)))
 
+;more loose parts than can all be tried with each other is said, not let through
+(defun jt-loose (many)
+	(defq world (Jointed))
+	(times many (. world :part (jt_at (!) 0 0) (jt_at 0.2 0.2 0.2) +double_5))
+	(length (. world :design)))
+(assert-true "as many loose parts as may meet" (> (jt-loose 45) 0))
+(assert-error "and more is an error" (jt-loose 47) "too many pairs of parts")
+
 ;on a slope it grips one, and slides on a steep one
 (defun jt-slope (angle)
 	(defq turn (quat-axis-angle (jt_at 1 0 0) (n2d angle)) world (Jointed) up (quat-vec3-rot turn (jt_at 0 1.21 0)))

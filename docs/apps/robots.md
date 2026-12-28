@@ -227,7 +227,9 @@ one against itself. A race is of your squad as well, and no others.
 * One that comes to the other team's core picks it up, and has half its health back for
   that, wherever the core lies. It rides over the one that has it. Carried over
   its own start line that is one scored, the core is back on its pad, and who brought it
-  is whole again. Three is the match, and eight seconds later there is another.
+  is whole again. Three is the match, and eight seconds later there is another:
+  no shot of the last is in the air, every charge pack is there, and the line under
+  the picture says how many matches each has won.
 
 * One that is shot down leaves the core where it is, and there it stays till another of
   its team takes it on: the core's own team can guard it there, but not put it back. One

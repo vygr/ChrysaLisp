@@ -27,10 +27,16 @@
 ;whose meshes come and go has them asked for again if it draws them again
 (defq meshes (Fmap 31) job_time 0 swept 0 +mesh_idle 10000000 +sweep_every 2000000)
 
+
+;the runs drawn of late, each the bytes of it, as (meshes instances time), so one
+;that is the same frame after frame, a ground's, is looked up the once. One is
+;looked up again before its meshes would be let go of, that notes them as drawn
+(defq runs (Fmap 11))
+
 (defun sweep ()
 	;every mesh not drawn for +mesh_idle let go of
 	(when (> (- (defq now (pii-time)) swept) +sweep_every)
-		(setq swept now)
+		(setq swept now runs (Fmap 11))
 		(defq old (list))
 		(. meshes :each (lambda (id e) (if (> (- now (second e)) +mesh_idle) (push old id))))
 		(each (lambda (id)
@@ -76,6 +82,23 @@
 		((eql e :gone) :gone)
 		(:t (elem-set e 1 job_time)
 			(if (nql (first e) :none) (first e)))))
+
+(defun run-of (run ask main)
+	; (run-of run ask main) -> :gone | (meshes instances time)
+	;the meshes of a run and those of their instances, 0 for none, on the GPU, but
+	;for any it could not have
+	(defq e (. runs :find run))
+	(unless (and e (< (- job_time (third e)) +sweep_every))
+		(defq ms (list) ims (list) ids (push (nums) run) k 0)
+		(while (< k (length ids))
+			(defq m (mesh (elem-get ids k) ask main) inst (elem-get ids (inc k)) im (if (< inst 0) 0 (mesh inst ask main)))
+			(setq k (+ k 2))
+			(cond
+				((or (eql m :gone) (eql im :gone)) (setq ms :nil k (length ids)))
+				((and m im) (push ms m) (push ims im))))
+		(setq e :gone)
+		(if ms (. runs :insert run (setq e (list ms ims job_time)))))
+	e)
 
 (defun kept-picture (name)
 	; (kept-picture name) -> :nil | target
@@ -198,15 +221,13 @@
 			((= more 0)
 				(and ok m im (push frame (list with m vblock pblock had (if (eql im :none) 0 im)))))
 			(:t ;and its run, one of the frame, (gpu-draw-frame)
-				(defq ms (list) ims (list) run (push (nums) (slice msg at (setq at (+ at (* more (const (* 2 +long_size))))))) k 0)
-				(when (and m im) (push ms m) (push ims (if (eql im :none) 0 im)))
-				(while (and (not gone) (< k (length run)))
-					(defq m (mesh (elem-get run k) ask main) inst (elem-get run (inc k)) im (if (< inst 0) 0 (mesh inst ask main)))
-					(setq k (+ k 2))
-					(cond
-						((or (eql m :gone) (eql im :gone)) (setq gone :t))
-						((and m im) (push ms m) (push ims im))))
-				(and ok (nempty? ms) (push frame (list with ms vblock pblock had ims))))))
+				(defq run (slice msg at (setq at (+ at (* more (const (* 2 +long_size))))))
+					of_run (if gone :gone (run-of run ask main)))
+				(cond
+					((eql of_run :gone) (setq gone :t))
+					(:t (bind '(ms ims &ignore) of_run)
+						(and m im (setq ms (cat (list m) ms) ims (cat (list (if (eql im :none) 0 im)) ims)))
+						(and ok (nempty? ms) (push frame (list with ms vblock pblock had ims))))))))
 	(list frame at gone))
 
 (defun draws-end (msg at n)
@@ -265,7 +286,8 @@
 			((and same (not was)))
 			((defq pt (kept-target name w h))
 				(defq frame (if same was (setq was (gpu-draw-frame (first got)))))
-				(if (or (/= jx 0) (/= jy 0)) (setq frame (gpu-frame-jitter frame jx jy)))
+				;of each, one of none too: it is the frame of the pass before
+				(gpu-frame-jitter frame jx jy)
 				(in-turn)
 				(defq ticket (drawn pt frame :keep main))
 				(cond

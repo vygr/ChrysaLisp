@@ -13,6 +13,7 @@
 ;				show till a frame of the new one is whole, or :nil, and
 ;				which of its sizes it is at
 ;	given due		when the last frame was given, and the next tick is
+;	frame_took		how long the last frame took here, us, set as it is given
 ;	*music* music music_on	its music's buttons, back, play and on; its (Music),
 ;				apps/media/jukebox/music.inc; and is it to play
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -352,13 +353,14 @@
 
 (defun frame-tick (took cpu ladder timer)
 	; (frame-tick took cpu ladder timer)
-	;the timer's tick over, this frame having took so long here: ladder, a
-	;(Details), told of it and of what the GPU took, and the next tick, to
+	;the timer's tick over, it having took so long here: ladder, a (Details), told
+	;how long the last frame took here, frame_took, and what the GPU took, and not of
+	;the tick, that makes none if each comes as the last is whole; and the next tick, to
 	;the mailbox timer, a tick on from when this one was due, so one that
 	;is late does not make all after it late, or its (frame-pace) if that
 	;is more; and the render's own look round
 	(defq long (frame-pace took cpu))
-	(. ladder :frame long (get :took render))
+	(. ladder :frame (frame-pace frame_took cpu) (get :took render))
 	(setq due (max (+ due (max +timer_rate long)) (pii-time)))
 	(mail-timeout timer (max 1 (- due (pii-time))) 0)
 	(. render :tick))

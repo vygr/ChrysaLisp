@@ -645,7 +645,7 @@ of `lib/gpu/compute.inc`.
 with, `:nil` if this node has none. `(gpu-mesh verts)` puts the vertices of
 a mesh on the GPU, the once, and a frame names the mesh and sends none of it.
 `(gpu-draw-frame draws)` is a frame, a list of `(pair mesh vblock pblock
-[pictures inst])`, and `(gpu-frame-jitter frame jx jy)` the same frame moved
+[pictures inst])`, and `(gpu-frame-jitter frame jx jy)` that very frame, moved
 a part of a pixel, 16.16, x right and y up: the GPU moves its viewport so and
 tells the pixel shader, `(jitter)`, so one frame made is given as several, each
 moved its own way. `(gpu-draw target frame)` draws it into a target of
@@ -1292,6 +1292,32 @@ whatever `main` gave. The raymarch shader keeps a distance in its alpha. Give
 `(shader-vp-draw)` a last arg of `:t` and the alpha is the one `main` gave,
 for a shader that is to be seen through. A pixmap is premultiplied, so such a
 shader gives its colour times its alpha.
+
+### A small function is written in place
+
+A function of the shader that is no more than `+sv_inline_most` instructions of VP is
+written in place of each call of it, and what nothing calls then is left out, so
+there is no price for a small one with a name: write them. What was given it is
+in registers yet and is not loaded again, and what waits round the call stays in its
+own. A program is laid out as one flat list of steps for it, statements and all,
+`(sv-lin)`, as there is no stack for a compiler that calls itself. The numbers are
+the same to the bit, each sum done as it was and in the order it was.
+
+Only what `main` calls, or the function asked for by `(shader-vp-func)`, is made at all,
+with room in the frame, that for one Lisp calls is on the stack.
+
+Over all the tree's shaders there is a tenth less code, made in a quarter less time, and
+the solver of `lib/physics/jointed.shader`, all small functions, takes half as long,
+8.3 ms to 4.1 for 24 robots on an M4, 2026-12-27. The limit was found by timing that:
+30 instructions 6.0 ms, 60 5.7, 120 4.1, 400 4.0.
+
+### What a register holds is remembered
+
+An int or a float that is in a register yet is not loaded again, and nor is the place of an
+element worked out again, `(sv-place)`: `(elem-get buf at)`, `(elem-get buf (+ at 1))` and
+`(elem-get buf (+ at 2))` with `at` a variable are one shift, one add and three loads. So
+put where a row begins in a variable and read it by a number on from there; a place that is
+a sum of two variables is worked out each time. It took the solver from 4.1 ms to 3.7.
 
 ### A shader as an image maker
 

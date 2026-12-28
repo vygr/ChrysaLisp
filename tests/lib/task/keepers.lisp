@@ -24,7 +24,7 @@
 ;one answers with what it is asked, and what it was asked before
 (defq kp_child "tests/scratch/keepers_child.lisp")
 (save (cat {(import "lib/task/keepers.inc")} "\n"
-	{(defun main () (defq had "") (keeper-child 5000000 (# (defq was had) (setq had (cat %0)) (cat %0 " after " was))))} "\n") kp_child)
+	{(defun main () (defq had "") (keeper-child 5000000 (# (defq was had) (if (eql %0 "slow") (task-sleep 100000)) (setq had (cat %0)) (cat %0 " after " was))))} "\n") kp_child)
 (defq kp_nodes (length (lisp-nodes :t)) kp_team (Keepers kp_child 2) kp_start (pii-time))
 (while (and (> kp_nodes 1) (empty? (. kp_team :up)) (< (- (pii-time) kp_start) 5000000)) (task-sleep 10000))
 (defq kp_keys (. kp_team :up))
@@ -32,5 +32,17 @@
 (defq kp_asks (map (lambda (&ignore) (str "ask" (!))) kp_keys) kp_ask (# (. kp_team :ask kp_keys %0) (. kp_team :take 5000000)))
 (assert-list-eq "each answers its own, and has none before it" (map (# (cat %0 " after ")) kp_asks) (kp_ask kp_asks))
 (assert-list-eq "and keeps what it had" (map (# (cat "more after " %0)) kp_asks) (kp_ask (map (lambda (&ignore) "more") kp_keys)))
+;one that is late is late still when what it answers is what it was asked before
+(when (nempty? kp_keys)
+	(defq kp_val (. (get :farm kp_team) :find (first kp_keys)) kp_late (# (get :late kp_val)))
+	(. kp_team :ask kp_keys (map (lambda (&ignore) "slow") kp_keys))
+	(. kp_team :take 1000)
+	(assert-eq "not in time is late" 1 (kp_late))
+	(task-sleep 300000)
+	(. kp_team :ask (list) (list))
+	(. kp_team :up)
+	(assert-eq "an answer to what was asked before does not mend that" 1 (kp_late))
+	(kp_ask kp_asks)
+	(assert-eq "one in time does" 0 (kp_late)))
 (. kp_team :close)
 (pii-remove kp_child)

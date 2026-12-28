@@ -17,8 +17,9 @@
 	+put_up 0.05 +squad_most 24
 	+lanes_many 7 +lane_apart 0.8 +lane_over 2.0 +head_room 0.2
 	;a charge pack: how much of what one can take it gives back; how hurt one is to be
-	;to take it, 0 to 1; and how near it is to come, over the ground, metres
-	+pack_mends 0.5 +pack_hurt 0.08 +pack_near 1.1)
+	;to take it, 0 to 1; how near it is to come, over the ground, metres; and of how many
+	;pieces, from the one it is on, it is told which have one now
+	+pack_mends 0.5 +pack_hurt 0.08 +pack_near 1.1 +packs_told 3)
 
 ;the parts of a robot, its body and then those of each leg, and the joints of
 ;each leg, as ./crew.inc makes them

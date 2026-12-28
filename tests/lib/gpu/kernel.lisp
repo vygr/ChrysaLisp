@@ -81,6 +81,34 @@
 (assert-eq "the VP writes the floats" kt_cdst kt_vdst)
 (assert-eq "and the ints" kt_cpk kt_vpk)
 
+;where an element is, is kept in a register while what says which it is stays the
+;same, (sv-place): a variable set again, on one way of two, in a loop, and
+;after a read of it that went into a sum, is another place
+(defq kt_moves (kt-src "(defbuffer dst :float :write) (defbuffer src :float :read) (defbuffer left :int :write) (defbuffer cols :int :read)"
+		"(defun main :void (:int i)"
+		"	(defq to (* i 4) at i)"
+		"	(elem-set dst to (elem-get src at))"
+		"	(defq next (+ at 1) twice (+ (elem-get cols at) (elem-get cols at)))"
+		"	(setq at next)"
+		"	(elem-set dst (+ to 1) (elem-get src at))"
+		"	(if (= (logand i 1) 1) (setq at (+ at 2)))"
+		"	(elem-set dst (+ to 2) (elem-get src at))"
+		"	(defq sum 0.0)"
+		"	(for (j 0 3) (setq at (+ at j)) (setq sum (+ sum (elem-get src at))))"
+		"	(elem-set dst (+ to 3) sum)"
+		"	(elem-set left i (+ twice (- next i) (elem-get cols i))))")
+	kt_native (shader-vp-kernel kt_moves) kt_mdst (fill (floats) 128 +float_0) kt_mleft (str-alloc 128)
+	kt_msrc (apply (const floats) (map! (# (n2f (!))) '() 0 40)) kt_mcols (str-alloc 160))
+(each! (# (set-int kt_mcols (* (!) 4) (* (!) 10))) '() 0 40)
+(shader-vp-run kt_moves kt_native (shader-vp-frame kt_moves kt_native '()) 0 32 (list kt_mdst kt_msrc kt_mleft kt_mcols))
+(assert-list-eq "a place that moves is worked out again" '()
+	(filter (lambda (i)
+			(defq at (+ i 1 (* (logand i 1) 2)))
+			(notevery (const =) (map (const n2f) (list i (inc i) at (+ (* at 3) 4))) (slice kt_mdst (* i 4) (* (inc i) 4))))
+		(map! (const !) '() 0 32)))
+(assert-list-eq "and an int read twice in a sum is itself after" (map! (# (inc (* (!) 30))) '() 0 32)
+	(map! (# (get-int kt_mleft (* (!) 4))) '() 0 32))
+
 ;the GPU, MSL or SPIR-V, the same bytes as the VP
 (cond
 	((= (gpu-format) 0)

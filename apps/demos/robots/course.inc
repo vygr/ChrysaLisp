@@ -69,7 +69,11 @@
 ;corner of a mesh is, (box-verts)
 (defq +corner_size 12 +piece_long (n2d +piece_metres) +piece_half (/ +piece_long +double_2) +deck_thick (n2d 0.3) +ground_down (n2d 1.5)
 	+level_high (n2d 1.2) +levels 4
-	+grades 8 +course_least 8 +course_more 3)
+	+grades 8 +course_least 8 +course_more 3
+	;how far each +way goes along x and z
+	+way_steps ''((0 1) (1 0) (0 -1) (-1 0))
+	;how high a lamp is on its post, and its colour, of a course and a battle ground
+	+post_high (n2d 4.2) +post_tone (doubles (n2d 8) (n2d 5.4) (n2d 2.8)))
 
 (defq ;the ground under the course, for what falls past it
 	+ground_box `',(list (doubles +double_0 (- +double_-1/2 +ground_down) +double_0) (doubles (n2d 900) +double_1/2 (n2d 900)) :nil))
@@ -88,18 +92,15 @@
 ;the floor's, so no two faces are in one place
 (defq +kinds_least 6 +blocks_many 3 +corner_odds (n2d 0.35) +climb_odds (n2d 0.35) +climb_steps 8 +hard_grade (n2d 0.75) +rubble_across 9 +rubble_along 9 +rubble_apart (n2d 0.85) +rubble_bend (n2d 1.5) +stairs_many 4
 	+hills_slopes 16 +hills_many +double_2 +inset (n2d 0.02)
-	;the lamps: how far out from the side of a square a post stands, how high
-	;its lamp is over the floor and how far in over it, how far apart they are
-	;at least, squares, and how far one lights, metres; a gate's, how high; and
-	;the colours of the two
-	+lamp_out (n2d 0.3) +lamp_high (n2d 4.2) +lamp_arm (n2d 0.95) +lamps_apart 2 +lamp_reach (n2d 13) +lamp_gate (n2d 2.85) +lamp_gate_side (n2d 1.6)
-	+lamp_tone (doubles (n2d 8) (n2d 5.4) (n2d 2.8)) +lamp_gate_tone (doubles (n2d 1.3) (n2d 1.7) (n2d 2.1))
+	;the lamps: how far out from the side of a square a post stands, how far in
+	;over it its lamp is, how far apart they are at least, squares, and how far
+	;one lights, metres; and a gate's, how high, and its colour
+	+lamp_out (n2d 0.3) +lamp_arm (n2d 0.95) +lamps_apart 2 +lamp_reach (n2d 13) +lamp_gate (n2d 2.85) +lamp_gate_side (n2d 1.6)
+	+lamp_gate_tone (doubles (n2d 1.3) (n2d 1.7) (n2d 2.1))
 	;the charge packs: how many squares from one to the next, how high over the
 	;floor one is, and on a square that is not flat all over how far in, where every
 	;square is, and to which side
 	+packs_apart 3 +pack_high +double_1/2 +pack_in (n2d 0.45) +pack_side (n2d 1.6)
-	;how far each way goes along x and z
-	+way_steps ''((0 1) (1 0) (0 -1) (-1 0))
 	;a bridge: half how wide the way under it is, how thick it is, where its ramps
 	;begin, clear of the feet of one that is put down before them, and where they are at its top; and the room over a piece with none
 	+bridge_in (n2d 1.45) +bridge_thick +double_1/10 +bridge_foot (n2d 0.9) +bridge_top (n2d 3.8) +head_open (n2d 100)
@@ -389,8 +390,8 @@
 						(bind '(x z) (elem-get +way_steps (elem-get next +piece_way)))
 						(bind '(ax & az) (nums-sub (at +double_1 +double_0) (at +double_0 +double_0)))
 						(setq side (if (> (+ (* ax (n2d x)) (* az (n2d z))) +double_0) +double_-1 +double_1)))
-					(defq down (neg (+ +ground_down (* +level_high (n2d level)))) top (+ +lamp_high (* +level_high (n2d (max 0 rise)))) edge (* side (+ +piece_half +lamp_out)))
-					(push out (list (list (at (* side (- (+ +piece_half +lamp_out) +lamp_arm)) (- top +double_1/4)) +lamp_reach +lamp_tone)
+					(defq down (neg (+ +ground_down (* +level_high (n2d level)))) top (+ +post_high (* +level_high (n2d (max 0 rise)))) edge (* side (+ +piece_half +lamp_out)))
+					(push out (list (list (at (* side (- (+ +piece_half +lamp_out) +lamp_arm)) (- top +double_1/4)) +lamp_reach +post_tone)
 							;it reaches the way of its x, in over the floor
 							(list (at edge down) (- top down) (if (> side +double_0) (+ turn +double_pi) turn))))
 					(setq since 0 side (neg side)))))

@@ -210,7 +210,7 @@
 ;the piece from one on up to another whose charge pack is there for one to go to, a
 ;place it has not gone by, or -1
 (defun pack-on :int (:int here up_to had :vec3 body)
-	(for (k 0 3)
+	(for (k 0 +packs_told)
 		(when (> (+ here k) up_to) (break))
 		(defq row (* (+ here k) +tell_size) ahead (vec2 (elem-get pieces (+ row +tell_into)) (elem-get pieces (+ row +tell_into 1)))
 			off (- (vec2 (elem-get pieces (+ row +tell_pack)) (elem-get pieces (+ row +tell_pack 2))) (:xz body)))

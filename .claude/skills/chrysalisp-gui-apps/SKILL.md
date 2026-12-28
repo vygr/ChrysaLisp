@@ -164,7 +164,10 @@ Key points:
 
 *	A demo that waits on its frames, as a frame comes back, gives the
 	next as `(frame-due? frame_took +pace)` says and its timer by
-	`(frame-tick)`, `lib/gpu/app_view.inc`, never by a number of its own:
+	`(frame-tick)`, `lib/gpu/app_view.inc`, never by a number of its own, and
+	keeps how long each frame took in `frame_took`, that its ladder of detail is
+	told: the timer's tick is not it, a slow frame is given as the last comes back
+	and the tick then does nothing:
 	a fixed 4 held Drive and Flight to 30 a second on the x64 when the GPU
 	drew them, whatever their detail. The `+pace` is for the nodes; when
 	the GPU draws, a frame is given as long as it took: it draws one as

@@ -13,9 +13,11 @@ to a pixel: a machine may have a fast CPU and a slow GPU, or the other
 way, or both slow or fast. Each frame the app says how long each side
 took, (:frame), and each second, (:fit), only the side that holds the
 frames back moves: down, the one that takes the longer; up, the one
-that takes the shorter, the most room to spare; or the other, if that
-side has no ladder at all, as an app with knobs of one side only
-has, or going up, is all of it already. Slow under slow_under frames a
+that takes the shorter, the most room to spare; or the other, going
+up, if that is all of it already. Where the side that is slow has no ladder at
+all, as in an app with knobs of one side only, the other steps down if it takes
+enough of the time for that to help, and if it takes next to none it has back
+what it let go of. Slow under slow_under frames a
 second and fast over fast_over, else the usual
 ```
 

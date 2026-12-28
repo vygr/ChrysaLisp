@@ -152,9 +152,6 @@
 	+bot_rough (n2d 0.75)
 	+second (n2d 1000000)
 	+rate_least 28 +rate_most 55
-	;how much of a second the Lisp of its frames may take, microseconds, for
-	;the GPU to be what holds them back, where there is no native code
-	+rate_lisp 400000
 	;the Lisp of a frame that is slow, microseconds, for which the ball's
 	;pictures are drawn by turns, how many frames they are all drawn first,
 	;and how far from the ball what is seen in it is, cells
@@ -1546,7 +1543,7 @@
 				(if (hold-up?) (setq frames 0 since (pii-time)))
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
-					(and (< (* frame_took rate) +rate_lisp) (. ladder :fit rate) (detail-set))
+					(if (. ladder :fit rate) (detail-set))
 					(if level (. *status* :set_text (status-text rate)))
 					(setq frames 0 since now)
 					(. jobs :refresh +patience_level)

@@ -62,9 +62,8 @@
 	+core_near (n2d 2.5) +core_mends +double_1/2 +core_rides (n2d 0.75) +core_up (n2d 0.35)
 	;how much more a way along a lane may cost one than another, so they spread
 	+likes_most (n2d 0.7)
-	;how near what it goes to one is there, or the end of its way; how long it may be no further on,
-	;seconds; and how long one that fell lies
-	+there_near (n2d 1.2) +stuck_long (n2d 7) +down_most (n2d 1.2)
+	;how near what it goes to one is there, or the end of its way
+	+there_near (n2d 1.2)
 	;how often it is in trouble at one square before it goes another way, and before
 	;it is given up there: it burns, and is back on its start line
 	+foiled_most 2 +given_up 4
@@ -82,7 +81,8 @@
 	;the guns there are may be on it; and how long it is gone once it has blown up,
 	;seconds, so that a side that has won a fight has a while of the good of it
 	+tough (n2d 4.5) +away_long +double_6
-	+look_on (doubles +double_0 +double_0 +double_1) +double_up (doubles +double_0 +double_1 +double_0))
+	;how much is kept of what has come of a match, if none asks for it, (. battle :news)
+	+news_most 32)
 
 (defun away (a b)
 	; (away a b) -> double
@@ -119,7 +119,7 @@
 	; (Soldier arena kind weapons side place many) -> soldier
 	;one of the crew of a +side of so many on a battle ground, with its place on the
 	;start line
-	(def this :arena arena :slot place :abreast (if (> many +line_few) +line_wide +line_abreast) :goal :nil :to :nil :there :nil :job +duty_attack :likes :nil :shut (list) :full (* +tough (elem-get +crew_armour kind)) :away +away_long :asked +told_stand :beat (* place (/ (length +rounds) 2)) :held +double_0)
+	(def this :arena arena :slot place :abreast (if (> many +line_few) +line_wide +line_abreast) :goal :nil :to :nil :there :nil :round 0 :job +duty_attack :likes :nil :shut (list) :full (* +tough (elem-get +crew_armour kind)) :away +away_long :asked +told_stand :beat (* place (/ (length +rounds) 2)) :held +double_0)
 
 	(defmethod :tell (told)
 		; (. soldier :tell told) -> soldier
@@ -193,7 +193,7 @@
 		(bind '(& & & told & mended) (get :order this))
 		(. this :moved dt)
 		(raise :course :arena :far :best :waits :down :stuck :falls :helped :shut :there)
-		(defq long (course-long course) to :nil again :nil fell (> down +down_most) goes (and (= told +told_walk) (nor waits there)))
+		(defq long (course-long course) to :nil again :nil fell (> down +fallen_most) goes (and (= told +told_walk) (nor waits there)))
 		(setq stuck (if (or (not goes) (> far (+ best +double_1/4))) +double_0 (+ stuck dt)) best (if (= stuck +double_0) (max best far) best)
 			;it holds where it was to go
 			there (or there (>= far (- long +there_near)) (and (get :to this) (< (away (. this :place) (get :to this)) +there_near))))
@@ -202,7 +202,7 @@
 				;off the edge of it, back on where the way is
 				(def this :off :nil :goal :nil)
 				(setq to far))
-			((or fell (> stuck +stuck_long))
+			((or fell (> stuck +stuck_most))
 				(if fell (++ falls) (++ helped))
 				(setq again :t)))
 		(lower :best :stuck :falls :helped :there)
@@ -276,24 +276,33 @@
 		(elem-set (get :cores this) side (list (. this :pad side) :nil :t))
 		this)
 
+	(defmethod :say (what side by)
+		; (. battle :say what side by) -> battle
+		;a +news of a side's core or its score, and by whom, kept for (:news)
+		(raise :events)
+		(push events (list what side by))
+		(if (> (length events) +news_most) (def this :events (slice events 1 -1)))
+		this)
+
 	(defmethod :news ()
 		; (. battle :news) -> ((what side which) ...)
-		;what has come of it since this was last asked, a +news each, whose core
-		;or whose score, and by whom
+		;what has come of it since this was last asked, the last +news_most of it, a
+		;+news each, whose core or whose score, and by whom
 		(defq events (get :events this))
 		(def this :events (list))
 		events)
 
 	(defmethod :tell (told)
 		; (. battle :tell told) -> battle
+		;what they are asked to do; none walks but while a match is on
 		(def this :told told)
-		(each (# (. %0 :tell (if (and (= told +told_walk) (= (get :stage this) +bout_ready)) +told_stand told))) (get :runners this))
+		(each (# (. %0 :tell (if (and (= told +told_walk) (/= (get :stage this) +bout_on)) +told_stand told))) (get :runners this))
 		this)
 
 	(defmethod :under (eye way slack)
 		; (. battle :under eye way slack) -> :nil | num
 		;as (. squad :under)
-		(view-nearest (map (# (. %0 :place)) (get :runners this)) eye way +double_1/2 slack))
+		(squad-under (get :runners this) eye way slack))
 
 	(defmethod :spots ()
 		; (. battle :spots) -> (at at)
@@ -314,8 +323,10 @@
 	(defmethod :text ()
 		; (. battle :text) -> str
 		;how it goes, in a few words
-		(raise :scores :cores :stage :goal)
+		(raise :scores :cores :stage :goal :wins)
 		(cat "blue " (str (first scores)) " red " (str (second scores)) " of " (str goal) ", "
+			;the matches each has won, once there is one
+			(if (every (const (# (= %0 0))) wins) "" (cat "matches " (str (first wins)) " to " (str (second wins)) ", "))
 			(cond
 				((= stage +bout_ready) "ready, ")
 				((= stage +bout_over) (cat (if (>= (first scores) goal) "blue" "red") " has won, "))
@@ -325,7 +336,7 @@
 		; (. battle :orders which) -> doubles
 		;where one of them is to go now
 		(raise :runners :cores :arena :packs)
-		(defq me (elem-get runners which) side (get :side me) other (- 1 side) job (get :job me) at (. me :place)
+		(defq me (elem-get runners which) side (get :side me) other (other-side side) job (get :job me) at (. me :place)
 			place-of (lambda ((at by &ignore)) (if by (. (elem-get runners by) :place) at)))
 		(bind '(& has &ignore) (elem-get cores side))
 		(bind '(& carrier &ignore) (elem-get cores other))
@@ -348,8 +359,8 @@
 					(setq near %0 least far))) runners)
 				(cond
 					(near (. near :place))
-					(:t (if (get :there me) (def me :beat (inc (get :beat me))))
-						(bind '(across on) (elem-get +rounds (% (get :beat me) (length +rounds))))
+					(:t (if (get :there me) (def me :round (inc (get :round me))))
+						(bind '(across on) (elem-get +rounds (% (get :round me) (length +rounds))))
 						(defq nodes (get :nodes arena) across_all (get :across arena) node (graph-nearest nodes kept) on_grid (# (max 0 (min (dec %1) %0))))
 						(graph-place nodes (+ (on_grid (+ (% node across_all) across) across_all)
 							(* across_all (on_grid (+ (/ node across_all) (if (= side +side_ours) on (neg on))) (get :along arena))))))))
@@ -398,15 +409,15 @@
 		; (. battle :drop side) -> battle
 		;a side's core let go of by the one who has it: shot down, it lies where that one
 		;is till it is taken; off the edge of the ground, it is back on its pad
-		(raise :arena :cores :runners :events)
+		(raise :arena :cores :runners)
 		(defq by (second (elem-get cores side)) runner (elem-get runners by) at (. runner :place))
 		(bind '(east north) (. arena :square at))
 		(defq piece (. arena :piece east north) line (list piece))
 		(cond
 			((or (get :off runner) (not piece))
-				(push events (list +news_returned side by))
+				(. this :say +news_returned side by)
 				(. this :home side))
-			(:t (push events (list +news_dropped side by))
+			(:t (. this :say +news_dropped side by)
 				;on the floor of the way there, or what is over that it was on
 				(elem-set cores side (list (doubles (first at) (max (second (course-at line (. arena :along line at)))
 					(- (second at) (elem-get (nums-convert (crew-plan (get :kind runner)) (doubles)) +plan_up))) (third at)) :nil :nil))))
@@ -422,9 +433,9 @@
 	(defmethod :cores_on ()
 		; (. battle :cores_on) -> battle
 		;what becomes of each core: picked up, dropped, put back and brought over the line
-		(raise :runners :cores :scores :events :goal :wins)
+		(raise :runners :cores :scores :goal :wins)
 		(each! (lambda ()
-			(defq side (!) other (- 1 side))
+			(defq side (!) other (other-side side))
 			(bind '(at by &ignore) (elem-get cores side))
 			(cond
 				(by (defq runner (elem-get runners by))
@@ -432,19 +443,19 @@
 						((/= (get :wreck runner) +double_0) (. this :drop side))
 						((. this :over? other (. runner :place))
 							(elem-set scores other (inc (elem-get scores other)))
-							(push events (list +news_scored other by))
+							(. this :say +news_scored other by)
 							(. this :home side)
 							;it is whole again for that
 							(. runner :mend)
 							(def runner :goal :nil)
 							(when (>= (elem-get scores other) goal)
 								(elem-set wins other (inc (elem-get wins other)))
-								(push events (list +news_won other by))
+								(. this :say +news_won other by)
 								(def this :stage +bout_over :left +over_secs)
 								(each (# (. %0 :tell +told_stand)) runners)))))
 				;none of its own side can put it back
 				((defq near (some (# (and (= (get :wreck %0) +double_0) (/= (get :side %0) side) (< (away (. %0 :place) at) +core_near) (!))) runners))
-					(push events (list +news_taken side near))
+					(. this :say +news_taken side near)
 					(elem-set cores side (list at near :nil))
 					(. (elem-get runners near) :charge +core_mends)
 					(def (elem-get runners near) :goal :nil :there :nil))))

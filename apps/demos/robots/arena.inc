@@ -27,8 +27,8 @@
 ;is, by its grade, by chance, and the more down the middle; how likely it is that a
 ;way across is not there, and that what is to hide behind is a hole
 (defq +links_least 5 +link_grade (n2d 0.55) +link_chance (n2d 0.2) +link_middle (n2d 0.25) +link_none (n2d 0.35) +block_none (n2d 0.25)
-	;the lamps: how high, how far one lights, and its colour, a base's in its side's
-	+lamp_high (n2d 4.2) +lamp_arm (n2d 1.1) +lamp_reach (n2d 14) +lamp_tone (doubles (n2d 8) (n2d 5.4) (n2d 2.8)))
+	;the lamps: how far out from its post one is, and how far it lights
+	+lamp_arm (n2d 1.1) +lamp_reach (n2d 14))
 
 ;module
 
@@ -103,8 +103,8 @@
 				(defq turn (* (const (/ +double_pi +double_2)) (n2d (elem-get piece +piece_way))) c (cos turn) s (sin turn) out_to (* +piece_half (const (n2d 0.96)))
 					foot (doubles (+ x (* out_to c)) y (- z (* out_to s))))
 				;on the side of its square, over the way beside it
-				(push out (list (list (nums-add foot (doubles (* +lamp_arm c) (- +lamp_high +double_1/4) (neg (* +lamp_arm s)))) +lamp_reach +lamp_tone)
-					(list foot +lamp_high turn)))))
+				(push out (list (list (nums-add foot (doubles (* +lamp_arm c) (- +post_high +double_1/4) (neg (* +lamp_arm s)))) +lamp_reach +post_tone)
+					(list foot +post_high turn)))))
 		pieces)
 	out)
 

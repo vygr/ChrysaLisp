@@ -225,8 +225,9 @@
 	; (gpu-frame-jitter frame jx jy) -> str
 	;the frame moved jx and jy of a pixel, x right and y up, ints of 16.16:
 	;the viewport moved so, and a pixel shader told it, (jitter). The same
-	;frame given again, a sub-frame of it, without making it again
-	(cat (slice frame 0 8) (char jx 4) (char jy 4) (slice frame 16 -1)))
+	;frame given again, a sub-frame of it, without making it again: it is that
+	;very frame, written on, as (gpu-draw) keeps nothing of one
+	(set-int (set-int frame 8 jx) 12 jy))
 
 (defun gpu-draw (target frame &optional gui y y1)
 	; (gpu-draw target frame [gui y y1]) -> 0 | :nil | ticket

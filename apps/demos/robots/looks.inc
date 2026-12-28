@@ -67,6 +67,11 @@
 (enums +side 0
 	(enum ours theirs wild))
 
+(defun other-side (side)
+	; (other-side side) -> side
+	;who one of two sides is against
+	(if (= side +side_ours) +side_theirs +side_ours))
+
 ;what a face is made of, droid_lit.shader's: its paint, its second, bare metal,
 ;rubber, a piston's rod, its eye, hazard stripes, a lamp, stencilled black, and
 ;the lamp of a beacon

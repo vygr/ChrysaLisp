@@ -332,7 +332,7 @@
 					(setq at (bobbed at clock (!))))
 				(defq put (lambda (shape own own_turn)
 					(defq place (nums-add at (quat-vec3-rot turn own)) way (quat-mul turn own_turn))
-					(push (elem-get all shape) (doubles (first place) (second place) (third place) +double_1 (second way) (third way) (last way) (first way)) tail)))
+					(push (elem-get all shape) (part-push (doubles) place +double_1 way) tail)))
 				(put +drone_pod +drone_still (quat-unity))
 				;its eye nods to what it looks at, or hangs
 				(defq own (quat-vec3-rot (quat-conj turn) look))

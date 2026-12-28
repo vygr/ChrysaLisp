@@ -28,7 +28,11 @@
 ;step up go further next time, the most times it does, and how long
 ;till each of those is forgiven. Times are in seconds, a (:fit) each
 (defq +detail_least 45 +detail_most 60 +detail_settle 3
-	+detail_down 2 +detail_up 4 +detail_failed 20 +detail_fails 3 +detail_forgive 60)
+	+detail_down 2 +detail_up 4 +detail_failed 20 +detail_fails 3 +detail_forgive 60
+	;a side that has no ladder is slow: the other's steps down if that takes at
+	;least one part in +detail_shares as long, and up if it takes no more than one in
+	;+detail_idle, as it is not what is slow
+	+detail_shares 2 +detail_idle 4)
 
 (defclass Detail (least &optional rung) :nil
 	; (Detail least [rung]) -> detail
@@ -102,9 +106,11 @@
 	;way, or both slow or fast. Each frame the app says how long each side
 	;took, (:frame), and each second, (:fit), only the side that holds the
 	;frames back moves: down, the one that takes the longer; up, the one
-	;that takes the shorter, the most room to spare; or the other, if that
-	;side has no ladder at all, as an app with knobs of one side only
-	;has, or going up, is all of it already. Slow under slow_under frames a
+	;that takes the shorter, the most room to spare; or the other, going
+	;up, if that is all of it already. Where the side that is slow has no ladder at
+	;all, as in an app with knobs of one side only, the other steps down if it takes
+	;enough of the time for that to help, and if it takes next to none it has back
+	;what it let go of. Slow under slow_under frames a
 	;second and fast over fast_over, else the usual
 	(defq under (ifn slow_under +detail_least) over (ifn fast_over +detail_most) band (/ (- over under) 2))
 	(def this :cpu (Detail cpu_least cpu_rung) :gpu (Detail gpu_least gpu_rung) :cpu_sum 0 :gpu_sum 0
@@ -136,7 +142,8 @@
 		;the last second's rate gathered, and a step of the side that holds
 		;the frames back if the balance is far enough under or over: :cpu or
 		;:gpu if its rung moved
-		(defq cpu (get :cpu this) gpu (get :gpu this) cpu_side (>= (get :cpu_sum this) (get :gpu_sum this))
+		(raise :cpu :gpu :cpu_sum :gpu_sum)
+		(defq cpu_side (>= cpu_sum gpu_sum) most (max cpu_sum gpu_sum) least (min cpu_sum gpu_sum)
 			balance (+ (get :balance this) (- rate (get :middle this))) down (get :down this) side :nil
 			now (inc (get :now this)))
 		(def this :cpu_sum 0 :gpu_sum 0 :now now)
@@ -144,13 +151,16 @@
 			((nand (. cpu :settled? now) (. gpu :settled? now))
 				(setq balance 0))
 			((<= balance (neg down))
-				;a side with no ladder at all, the other's: an app with knobs
-				;of one side only has them do for both, less of what one side
-				;does is less of the other's too. A ladder that has run out
-				;stays, the other side is not what holds the frames back
-				(defq ladder (if cpu_side cpu gpu))
-				(if (= (. ladder :least) 0) (setq cpu_side (not cpu_side) ladder (if cpu_side cpu gpu)))
-				(if (. ladder :down now) (setq side (if cpu_side :cpu :gpu)) (setq balance (neg down))))
+				;a ladder that has run out stays, the other side is not what
+				;holds the frames back
+				(defq ladder (if cpu_side cpu gpu) none (= (. ladder :least) 0))
+				(if none (setq cpu_side (not cpu_side) ladder (if cpu_side cpu gpu)))
+				(cond
+					((if (or (not none) (>= (* least +detail_shares) most)) (. ladder :down now)
+							(and (<= (* least +detail_idle) most) (> (defq rung (. ladder :rung)) 0)
+								(= (. ladder :fails (dec rung) now) 0) (. ladder :up now)))
+						(setq side (if cpu_side :cpu :gpu)))
+					((setq balance (neg down)))))
 			((> balance 0)
 				;up, the side of the most room; a side all of it already, the
 				;other's, so what was let go of comes back whichever side seems

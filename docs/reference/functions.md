@@ -7180,8 +7180,9 @@ a frame in pixels, the app's canvas at its scale
 ```code
 (frame-tick took cpu ladder timer)
 
-the timer's tick over, this frame having took so long here: ladder, a
-(Details), told of it and of what the GPU took, and the next tick, to
+the timer's tick over, it having took so long here: ladder, a (Details), told
+how long the last frame took here, frame_took, and what the GPU took, and not of
+the tick, that makes none if each comes as the last is whole; and the next tick, to
 the mailbox timer, a tick on from when this one was due, so one that
 is late does not make all after it late, or its (frame-pace) if that
 is more; and the render's own look round
@@ -7570,7 +7571,8 @@ the language a kernel is given in, 1 MSL, 2 SPIR-V, 0 if no GPU
 
 the frame moved jx and jy of a pixel, x right and y up, ints of 16.16:
 the viewport moved so, and a pixel shader told it, (jitter). The same
-frame given again, a sub-frame of it, without making it again
+frame given again, a sub-frame of it, without making it again: it is that
+very frame, written on, as (gpu-draw) keeps nothing of one
 ```
 
 ### gpu-kernel
@@ -23929,17 +23931,16 @@ a value that waited, in registers again, any it gave up, (sv-evict)
 ### sv-block
 
 ```code
-code for the statements of a block. An if and a for have blocks in
-
-them, and no function here calls itself: what is still to be done is
-a list, the next thing last, a statement or what is to come after a
-block that was put there before it
+code for the statements of a function
 ```
 
-### sv-branch
+### sv-called
 
 ```code
-code to jump to the label if the bool is as sense says
+(sv-called ((label code) ...) keep) -> code
+
+the code of some functions, each called only by those after it, but for any that
+is not called now, all its calls being written in place, nor of the labels to keep
 ```
 
 ### sv-calls
@@ -23996,6 +23997,15 @@ a new variable, set to the value of an expression
 a doubles of n numbers, all 0
 ```
 
+### sv-element
+
+```code
+(sv-element buf at) -> num
+
+what a register that is where an element of a buffer is is known by, the slots of
+the buffer and of the variable that says which it is; never that of a slot
+```
+
 ### sv-emit
 
 ```code
@@ -24010,12 +24020,6 @@ a float register given up by the value furthest from being wanted, the
 first of those that wait for their op, (sv-run), which goes to a slot
 of its own: where the value has its registers it has the slot's
 offset, till it is wanted, (sv-back). -> :nil if none waits
-```
-
-### sv-expr
-
-```code
-code for an expression, the registers that hold the value
 ```
 
 ### sv-fill-code
@@ -24044,6 +24048,12 @@ vertex that number is, in bytes
 floor of a register, in place
 ```
 
+### sv-func
+
+```code
+(sv-func name) -> a +sv_func
+```
+
 ### sv-func-source
 
 ```code
@@ -24064,6 +24074,12 @@ straight into.
 a register to write. One that nothing is known of, as its value may
 
 be wanted again, else the one free the longest
+```
+
+### sv-getr
+
+```code
+as (sv-getf), and the last that was free if something is known of each
 ```
 
 ### sv-index
@@ -24117,6 +24133,14 @@ with the inputs, then where each buffer's elements are, then what
 the loop keeps
 ```
 
+### sv-knows
+
+```code
+(sv-knows what) -> :nil | r
+
+an integer register that is known to hold this, a free one first
+```
+
 ### sv-ld
 
 ```code
@@ -24129,6 +24153,14 @@ a float from a slot of the frame, or from where that slot really is
 a float to a register, where it is, (sv-at): of the frame or a floats
 
 the single it is, of a doubles the nearest single to its double
+```
+
+### sv-ldi
+
+```code
+(sv-ldi offset) -> r
+
+an int from a slot, in a register that is the caller's to write
 ```
 
 ### sv-ldn
@@ -24146,7 +24178,7 @@ a value with nothing under it, the registers that hold it
 ### sv-learn
 
 ```code
-what an instruction does to what is known of the float registers. The
+what an instruction does to what is known of the registers. The
 
 last arg of an instruction is what it writes
 ```
@@ -24168,10 +24200,29 @@ the steps of a jump to a label if a bool is as sense says. The label
 is in a cell, a list of it, it may not be made till the steps are done
 ```
 
+### sv-lin-call
+
+```code
+(sv-lin-call node) -> items
+
+a call of a function of the shader, each arg and what is done with it,
+but one that is the same variable to every call, (sv-same). Then its
+statements, if it is one that is written in place, or the call
+```
+
 ### sv-lin-expr
 
 ```code
 the steps of an expression, those under it still to be laid out
+```
+
+### sv-lin-stmt
+
+```code
+(sv-lin-stmt stmt) -> items
+
+the steps of a statement. A label is in a cell, a list of it, that is
+made as the steps are done
 ```
 
 ### sv-lines
@@ -24247,6 +24298,15 @@ the native functions of the pieces of a program, (sv-code-text), each
 with its constants to hand
 ```
 
+### sv-place
+
+```code
+(sv-place buf at) -> r
+
+where an element of a buffer is, by the slots of the two, in a register to be read
+and not written: it is free, and what is known of it stays so till it is wanted
+```
+
 ### sv-place-again
 
 ```code
@@ -24276,6 +24336,23 @@ the code of a program, after its inputs have been given their slots.
 A label that sets its constants and globals, then each function at a
 label of its own. The labels start with the prefix, so that the two
 programs of a pair can be in the one native function.
+```
+
+### sv-reached
+
+```code
+(sv-reached funcs entry) -> funcs
+
+the functions that main, or the entry, calls, and those they call, and no other
+of the file: each has room in the one frame, that may be on the stack
+```
+
+### sv-return
+
+```code
+the end of a function, or of one in place of a call. A return that is the
+
+last thing has no jump to make
 ```
 
 ### sv-room
@@ -24320,6 +24397,14 @@ does any statement of a block set this variable. The block is walked
 with a list as the stack of what is still to be looked at
 ```
 
+### sv-simple?
+
+```code
+(sv-simple? node) -> :t | :nil
+
+is an int a variable, in its slot, and no number
+```
+
 ### sv-slots
 
 ```code
@@ -24362,10 +24447,25 @@ used
 one register of a value to its slot
 ```
 
+### sv-stored
+
+```code
+(sv-stored r at)
+
+a slot is of this register now, and of no other, nor is any element where the
+variable that was there said
+```
+
 ### sv-take
 
 ```code
 a register that is free, in use
+```
+
+### sv-taker
+
+```code
+an integer register that is free, in use
 ```
 
 ### sv-tex-coord
@@ -24478,6 +24578,14 @@ what is known by that name, (sv-learn), in a register that is the
 
 caller's to write: a free one that has it yet, a copy of one in use,
 or it is loaded from where it is
+```
+
+### sv-ways?
+
+```code
+(sv-ways? block) -> :t | :nil
+
+is there more than one way through some statements
 ```
 
 ### sv-with

@@ -69,6 +69,12 @@
 	(assert-true "a pass moved a pixel right has its edge a pixel right"
 		(and (< (jt-channel pixels 0 20 jt_size 8) 50) (> (jt-channel pixels 32 20 jt_size 8) 200)
 			(< (jt-channel pixels 33 20 jt_size 8) 50)))
+	;and one not moved after one that was, the same draws: the jitter goes on the
+	;one frame, so none is written there too
+	(setq pixels (jt-shot canvas render (list (list "c" jt_size jt_size :nil white (list +double_1 +double_0))
+			(list "d" jt_size jt_size :nil :same)) "p d"))
+	(assert-true "a pass not moved, of the draws of one that was, is where it is"
+		(and (> (jt-channel pixels 0 20 jt_size 8) 200) (< (jt-channel pixels 32 20 jt_size 8) 50)))
 	(. render :close))
 
 (cond
