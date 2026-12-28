@@ -12,7 +12,7 @@
 (when (defq k (gpu-kernel (load (cat at ".code")) (first (read (string-stream (load (cat at ".layout")))))))
 	;told by the host when it is built, (gpu-notify); a host too old to
 	;tell leaves no .built, and the kernel is run on the CPU
-	(when (gpu-notify k 1 mbox)
+	(when (gpu-notify k +gpu_tell_kernel mbox)
 		(mail-read mbox)
 		(save "built" (cat at ".built"))))
 (pii-exit 0)

@@ -39,20 +39,8 @@
 ; task structures
 ;;;;;;;;;;;;;;;;;
 
-;number of distinct priorities, bands. A task of a band runs only when
-;no task of a band before it is ready, and those of a band take turns
-;0 Kernel task
-;1 Out Link tasks and Postman task
-;2 In Link tasks
-;3 GUI task
-;4 Bots, tasks that work by themselves for others: the Storage
-;  services, their tenders and gophers. Measured, 2026-10-14, 300
-;  gophers on 8 nodes with each node busy with apps: 16 s with them in
-;  the band of apps, 0.19 s in this one, as with no apps at all.
-;  (task-band :bot), sys/lisp.inc
-;5 Application tasks
-;6 Background tasks, work done ahead of need: a farm's children making a
-;  world a chunk at a time. (task-band :background), sys/lisp.inc
+;a list of tasks for each priority, +tk_priority, and before them in the
+;statics two more, the suspended and the timer's.
 ;
 ;The kernel, the links, the GUI and the bots run strictly by band, one of
 ;a band before another's always first. The apps and the background share
@@ -61,9 +49,7 @@
 ;most of it and the background is never starved; with one waiting the
 ;other has all of it. sys/kernel/class.vp
 
-(defq tk_num_task_lists 7 tk_kernel_priority 0
-	tk_out_link_priority 1 tk_in_link_priority 2
-	tk_gui_priority 3 tk_bot_priority 4 tk_app_priority 5 tk_background_priority 6
+(defq tk_num_task_lists +tk_priority_size tk_num_lists (+ tk_num_task_lists 2)
 	tk_background_shift 2
 	tk_stack_size (* 1024 6) tk_stack_margin (* 512 1)
 	;with less of its stack left than this, a task does not destroy an

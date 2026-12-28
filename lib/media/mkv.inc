@@ -61,7 +61,7 @@
 	; (mkv-head stream at) -> :nil | (id size data_at)
 	;the element at at of a stream: its id, its size, -1 not known, and
 	;where what it holds begins
-	(stream-seek stream at 0)
+	(stream-seek stream at +from_start)
 	(when (and (defq s (read-blk stream 16)) (>= (length s) 2) (/= (code s 1 0) 0))
 		(bind '(& n id) (mkv-vint s 0))
 		(when (< (+ n 1) (length s))
@@ -215,7 +215,7 @@
 	;the file's end. Its end
 	(defq tops (. +mkv :find :tops) window 1048576 done :nil)
 	(while (and (not done) (< (+ at 2) end))
-		(stream-seek stream at 0)
+		(stream-seek stream at +from_start)
 		(defq s (read-blk stream (min (- end at) window)) i 0 refill :nil ends (>= (+ at (length s)) end))
 		;each element whole in the window, its header there too unless the
 		;window is the last
@@ -228,7 +228,7 @@
 					(cond
 						((<= stop (length s)) (mkv-element s body stop at tracks id) (setq i stop))
 						((= i 0)
-							(stream-seek stream at 0)
+							(stream-seek stream at +from_start)
 							(defq whole (read-blk stream (min (- end at) stop)))
 							(mkv-element whole body (min stop (length whole)) at tracks id)
 							(setq i (min stop (length whole)) refill :t))
@@ -330,7 +330,7 @@
 		(when (defq found (mkv-locate reel which n))
 			(bind '(chain index place) found)
 			(defq frames (elem-get (third (elem-get chain index)) which) stream (. reel :find :stream))
-			(stream-seek stream (elem-get (. frames :find :offsets) place) 0)
+			(stream-seek stream (elem-get (. frames :find :offsets) place) +from_start)
 			(read-blk stream (elem-get (. frames :find :sizes) place)))))
 
 (defun mkv-frame-time (reel n)
@@ -358,7 +358,7 @@
 	;those of its sound too, its Duration said, is read as it is played: the first Cluster now, the
 	;reel :lazy, and a frame's Cluster found by its time when it is wanted,
 	;(mkv-locate). Of any other every Cluster is read now
-	(defq end (stream-seek stream 0 2) head (mkv-head stream 0) tracks (list) scale +mkv_ms_ns
+	(defq end (stream-seek stream 0 +from_end) head (mkv-head stream 0) tracks (list) scale +mkv_ms_ns
 		duration :nil seeks (list) cues_place :nil cues :nil tried :nil)
 	(when (and head (= (first head) +mkv_ebml) (defq segment (mkv-head stream (+ (third head) (second head))))
 			(= (first segment) +mkv_segment))
@@ -368,7 +368,7 @@
 			(defq el_end (if (< size 0) stop (min stop (+ body size))))
 			(cond
 				((= id +mkv_info)
-					(stream-seek stream body 0)
+					(stream-seek stream body +from_start)
 					(defq s (read-blk stream (- el_end body)))
 					(each (lambda ((id b e))
 							(cond
@@ -376,12 +376,12 @@
 								((= id +mkv_length) (setq duration (reel-whole s b (- e b))))))
 						(mkv-children s 0 (length s))))
 				((= id +mkv_seekhead)
-					(stream-seek stream body 0)
+					(stream-seek stream body +from_start)
 					(defq s (read-blk stream (- el_end body)))
 					(setq seeks (mkv-seeks s 0 (length s))))
 				((= id +mkv_cues) (setq cues_place (list body el_end)))
 				((= id +mkv_tracks)
-					(stream-seek stream body 0)
+					(stream-seek stream body +from_start)
 					(defq s (read-blk stream (- el_end body)))
 					(setq tracks (map (lambda ((id b e)) (mkv-track s b e))
 							(filter (# (= (first %0) +mkv_entry)) (mkv-children s 0 (length s)))))
@@ -398,7 +398,7 @@
 							(or cues_place (and (defq seek (some (# (if (= (first %0) +mkv_cues) %0)) seeks))
 									(defq cues_el (mkv-head stream (+ seg (second seek)))) (= (first cues_el) +mkv_cues)
 									(setq cues_place (list (third cues_el) (+ (third cues_el) (second cues_el))))))
-							(progn (stream-seek stream (first cues_place) 0)
+							(progn (stream-seek stream (first cues_place) +from_start)
 								(defq s (read-blk stream (- (second cues_place) (first cues_place)))))
 							(setq cues (mkv-cues s 0 (length s) (. picture :find :number) seg))
 							(if (empty? cues) (setq cues :nil))))

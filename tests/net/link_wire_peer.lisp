@@ -13,7 +13,7 @@
 		;as long as it takes, longer than the suite waits for a module
 		until (+ (pii-time) (const (* 30 +second))))
 	(defun tell (k v) (mail-send said (cat k " " v)))
-	(while (and (> h 0) (= 0 (logand (net-poll h) 2)) (< (pii-time) until)) (task-sleep 5000))
+	(while (and (> h 0) (not (bits? (net-poll h) +net_poll_out)) (< (pii-time) until)) (task-sleep 5000))
 	;1. the hello, 60 bytes, this end's own, not sealed
 	(defq mine (random-bytes 16) secret (random-bytes 32) share (x25519-public secret))
 	(door-send h (cat "CLDOOR3" (char 1 4) mine share (char 0)) until)

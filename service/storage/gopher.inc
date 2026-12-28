@@ -39,6 +39,12 @@
 (enums +gopher_pass 0
 	(enum mbox holders next due text wait))
 
+;the one form a gopher is as it is sent, a member to a member too, so both
+;ends must have them the same: one that has just set out, (storage-walk-send),
+;ends at skip
+(enums +gopher_form 0
+	(enum name at state source trail skip version copies pinned))
+
 (defun gopher-route (names at me peers copies skip &optional pinned)
 	; (gopher-route names at me peers copies skip [pinned]) -> (netid ...)
 	;of the other members, ((member netid) ...), those that are to keep

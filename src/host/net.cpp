@@ -31,6 +31,15 @@
 
 #define MAX_NET_HANDLES 256
 
+// what host_net_poll answers, and the room for an address as text,
+// +net_poll and +net_ip_size of service/net/struct.inc
+enum {
+	net_poll_in = 1,
+	net_poll_out = 2,
+	net_poll_error = 4
+};
+enum { net_ip_size = 64 };
+
 enum SockState {
 	SOCK_STATE_FREE = 0,
 	SOCK_STATE_RESOLVING,
@@ -344,11 +353,11 @@ int64_t host_net_close(uint32_t handle) {
 }
 
 int64_t host_net_poll(uint32_t handle) {
-	if (handle == 0 || handle >= MAX_NET_HANDLES) return 4;
+	if (handle == 0 || handle >= MAX_NET_HANDLES) return net_poll_error;
 	int state = slots[handle].state;
 	if (state == SOCK_STATE_RESOLVING) return 0; // Still resolving in background
 	// gone, closed, or its resolve or connect failed
-	if (state == SOCK_STATE_FREE || state == SOCK_STATE_CANCELLED || state == SOCK_STATE_FAILED) return 4;
+	if (state == SOCK_STATE_FREE || state == SOCK_STATE_CANCELLED || state == SOCK_STATE_FAILED) return net_poll_error;
 
 #ifdef _WIN64
 	WSAPOLLFD local_pfd;
@@ -376,17 +385,17 @@ int64_t host_net_poll(uint32_t handle) {
 #endif
 
 	if (so_err != 0) {
-		return 4;
+		return net_poll_error;
 	}
 
 	int64_t flags = 0;
-	if (local_pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) flags |= 4;
-	if (local_pfd.revents & POLLIN) flags |= 1;
+	if (local_pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) flags |= net_poll_error;
+	if (local_pfd.revents & POLLIN) flags |= net_poll_in;
 	if (local_pfd.revents & POLLOUT) {
 		if (slots[handle].state == SOCK_STATE_CONNECTING) {
 			slots[handle].state = SOCK_STATE_CONNECTED;
 		}
-		flags |= 2;
+		flags |= net_poll_out;
 	}
 	return flags;
 }
@@ -466,7 +475,7 @@ int64_t host_net_udp_recv(uint32_t handle, void *buf, size_t max_len, char *out_
 		(struct sockaddr *)&src, &addr_len);
 	if (ret > 0) {
 		if (out_ip) {
-			inet_ntop(AF_INET, &src.sin_addr, out_ip, 64);
+			inet_ntop(AF_INET, &src.sin_addr, out_ip, net_ip_size);
 		}
 		if (out_port) {
 			*out_port = ntohs(src.sin_port);

@@ -18,7 +18,7 @@
 
 (import "./door.inc")
 
-(defq +keys_folder "keys" +keys_mode 384)
+(defq +keys_folder "keys")
 
 (defun keys-file (name &optional root)
 	; (keys-file name [root]) -> path
@@ -60,14 +60,14 @@
 	; (keys-save text path)
 	;a key written, for this user alone to read
 	(save text path)
-	(pii-chmod path +keys_mode))
+	(pii-chmod path +file_mode_own))
 
 (defun keys-new (name &optional root)
 	; (keys-new name [root]) -> :nil | :t
 	;a new key made, 32 bytes at random, 64 hex digits. :nil if there is
 	;one of that name
 	(unless (pii-fstat (keys-file name root))
-		(keys-save (cat (to-lower (hex-encode (random-bytes 32))) "\n") (keys-file name root))
+		(keys-save (cat (to-lower (hex-encode (random-bytes +door_key_size))) "\n") (keys-file name root))
 		:t))
 
 (defun keys-use (name &optional root)

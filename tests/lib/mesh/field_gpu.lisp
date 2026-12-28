@@ -9,7 +9,7 @@
 ;have the same numbers on it, and two levels or chunks made at other times
 ;meet with no seam
 (cond
-	((= (gpu-format) 0)
+	((= (gpu-format) +gpu_code_none)
 		(test-skip "a field on the GPU" "this node has no GPU"))
 	(:t
 		(bind '(fg_vals fg_bufs) (rock-form (doubles +double_1 +double_2 +double_3) (list +double_1 +double_1 +double_1) '() '()))

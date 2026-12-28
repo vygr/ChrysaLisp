@@ -167,12 +167,12 @@
 ### *key_map*
 
 ```code
-0x40000050 action-left
-0x4000004f action-right
-0x40000052 action-up
-0x40000051 action-down
-0x4000004A action-home
-0x4000004D action-end
++key_left action-left
++key_right action-right
++key_up action-up
++key_down action-down
++key_home action-home
++key_end action-end
 +char_lf action-break
 +char_cr action-break
 +char_backspace action-backspace
@@ -204,10 +204,10 @@
 ### *key_map_shift*
 
 ```code
-0x40000050 action-left-select
-0x4000004f action-right-select
-0x4000004A action-home-select
-0x4000004D action-end-select
++key_left action-left-select
++key_right action-right-select
++key_home action-home-select
++key_end action-end-select
 ```
 
 ## apps/template/actions.inc
@@ -238,12 +238,12 @@
 ### *key_map*
 
 ```code
-0x40000050 action-left
-0x4000004f action-right
-0x40000052 action-up
-0x40000051 action-down
-0x4000004A action-home
-0x4000004D action-end
++key_left action-left
++key_right action-right
++key_up action-up
++key_down action-down
++key_home action-home
++key_end action-end
 +char_lf action-break
 +char_cr action-break
 +char_backspace action-backspace
@@ -327,19 +327,19 @@
 (ascii-code "J") action-pop
 (ascii-code "g") action-set-cursors
 (ascii-code "G") action-add-cursors
-0x40000052 action-top
-0x40000051 action-bottom
++key_up action-top
++key_down action-bottom
 ```
 
 ### *key_map_shift*
 
 ```code
-0x40000050 action-left-select
-0x4000004f action-right-select
-0x40000052 action-up-select
-0x40000051 action-down-select
-0x4000004A action-home-select
-0x4000004D action-end-select
++key_left action-left-select
++key_right action-right-select
++key_up action-up-select
++key_down action-down-select
++key_home action-home-select
++key_end action-end-select
 +char_tab action-left-tab
 ```
 
@@ -348,12 +348,12 @@
 ### *key_map*
 
 ```code
-0x40000050 action-left
-0x4000004f action-right
-0x40000052 action-up
-0x40000051 action-down
-0x4000004A action-home
-0x4000004D action-end
++key_left action-left
++key_right action-right
++key_up action-up
++key_down action-down
++key_home action-home
++key_end action-end
 ```
 
 ### *key_map_control*
@@ -388,18 +388,18 @@
 (ascii-code "D") action-pop
 (ascii-code "g") action-set-cursors
 (ascii-code "G") action-add-cursors
-0x40000052 action-top
-0x40000051 action-bottom
++key_up action-top
++key_down action-bottom
 ```
 
 ### *key_map_shift*
 
 ```code
-0x40000050 action-left-select
-0x4000004f action-right-select
-0x40000052 action-up-select
-0x40000051 action-down-select
-0x4000004A action-home-select
-0x4000004D action-end-select
++key_left action-left-select
++key_right action-right-select
++key_up action-up-select
++key_down action-down-select
++key_home action-home-select
++key_end action-end-select
 ```
 

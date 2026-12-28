@@ -45,6 +45,9 @@
             needs more is written as a str. It, halves,
             bracket and layout are all that is asked of a
             .shader, which is of a language of its own.
+    coded   a number where a call takes a code that has a
+            name: (stream-seek s 0 0) is +from_start,
+            (host-new? 6) is +host_can_post.
     halves  in a .shader, one name held against two halves or
             more, (< kind 1.5) and (< kind 2.5): a kind by its
             number. Name the kinds in an (enums), in a file the
@@ -317,7 +320,7 @@
 (("-c" "--checks") ,(opt-str 'opt_c))
 ))
 
-(defq +check_names ''("global" "progn" "class" "zero" "number" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "kind" "glyph" "unbound" "scan" "override" "places" "layout" "bullets" "time" "fields" "halves")
+(defq +check_names ''("global" "progn" "class" "zero" "number" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "kind" "glyph" "unbound" "scan" "override" "places" "layout" "bullets" "time" "fields" "halves" "coded")
 	+char_class_quote (char-class "'`,~") +char_class_nonzero (char-class "123456789")
 	+char_class_decimal (char-class "0123456789.")
 	;the source files and the docs, what is asked of a shader, a language of
@@ -678,6 +681,23 @@
 				(each (lambda ((half node))
 						(found file node "halves" name " and " half ", a kind by its number: name it in an (enums), ask by kind.shader"))
 					tests)))))
+
+;the calls that take a code, which of what they are given it is, and the
+;set of its names
+(defq +coded_calls ''(("stream-seek" 3 "+from") ("file-stream" 2 "+file_open") ("pii-open" 2 "+file_open")
+	("host-new?" 1 "+host_can") ("task-priority" 1 "+tk_priority") ("gpu-notify" 2 "+gpu_tell")))
+
+(defun check-coded (file top)
+	;a code written as its number, one digit or two, where a call takes it
+	(each-form top (lambda (node forms)
+			(when (and (> (length forms) 1) (eql (first (first forms)) :symbol)
+					(defq row (some (# (if (eql (first %0) (third (first forms))) %0)) +coded_calls)))
+				(bind '(name at set) row)
+				(when (> (length forms) at)
+					(defq arg (elem-get forms at))
+					(and (find (first arg) '(:number :symbol)) (< (length (third arg)) 3)
+						(= (bskip +char_class_decimal (third arg) 0) (length (third arg)))
+						(found file arg "coded" (third arg) " given to (" name ") is one of " set)))))))
 
 (defun check-time (file top)
 	;a second is +second, of class/lisp/root.inc, every sleep, wait and
@@ -2116,6 +2136,7 @@
 				(if (pfind checks "layout") (check-layout file))
 				(and (pfind checks "conv") (not (ends-with ".vp" file)) (check-conv file top))
 				(and is_shader (pfind checks "halves") (check-halves file top))
+				(if (pfind checks "coded") (check-coded file top))
 				(and (pfind checks "time") (not (ends-with ".vp" file)) (check-time file top))
 				(and (pfind checks "fields") (not (ends-with ".vp" file)) (check-fields file top))
 				(and (pfind checks "kind") (not (ends-with ".vp" file)) (check-kind file top))

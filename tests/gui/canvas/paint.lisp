@@ -15,7 +15,7 @@
 	;the 32 bit pixels of a canvas, a row after another from offset
 	(defq stream (memory-stream) pixmap (getf canvas +canvas_pixmap 0) w (getf pixmap +pixmap_width 0))
 	(pixmap-write pixmap stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(defq d (read-blk stream 10000000))
 	(list d (- (length d) (* w (getf pixmap +pixmap_height 0) +int_size)) w))
 

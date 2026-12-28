@@ -28,7 +28,7 @@
 (defq mk_stream (. mk_reel :find :stream) mk_decoder (aac-decoder (aac-track-config mk_sound)))
 (assert-true "each packet of sound decodes"
 	(every (lambda (at size)
-			(stream-seek mk_stream at 0)
+			(stream-seek mk_stream at +from_start)
 			(list? (catch (aac-decode mk_decoder (read-blk mk_stream size)) :t)))
 		(. mk_sound :find :offsets) (. mk_sound :find :sizes)))
 
@@ -36,7 +36,7 @@
 ;as a recording writes them that cannot go back: each ends where the next
 ;element of the top begins. Its frames are the same, where and when
 (defq mk_un (mkv-reel (file-stream "tests/streams/data/film_unsized.mkv")) mk_un_stream (. mk_un :find :stream)
-	mk_read (lambda (s at size) (stream-seek s at 0) (read-blk s size)))
+	mk_read (lambda (s at size) (stream-seek s at +from_start) (read-blk s size)))
 (assert-true "Clusters of no size, each track's frames the same bytes and times"
 	(every (lambda (ta tb)
 			(and (= (. ta :find :samples) (. tb :find :samples)) (eql (str (. ta :find :shown)) (str (. tb :find :shown)))
@@ -67,7 +67,7 @@
 (assert-eq "its packets of sound by its Duration, the last cut by it" 47 (. mk_sound :find :samples))
 (defq mk_stream (. mk_reel :find :stream))
 (assert-eq "a packet of sound had by its time is the one there"
-	(progn (stream-seek mk_stream (elem-get (. mk_sound :find :offsets) 10) 0) (read-blk mk_stream (elem-get (. mk_sound :find :sizes) 10)))
+	(progn (stream-seek mk_stream (elem-get (. mk_sound :find :offsets) 10) +from_start) (read-blk mk_stream (elem-get (. mk_sound :find :sizes) 10)))
 	(mkv-track-packet mk_reel mk_sound 10))
 ;a recorder may not say how long a packet of sound is, its DefaultDuration
 ;made a Void here: known by what the sound is, or of one that is not, all

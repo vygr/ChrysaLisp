@@ -37,11 +37,11 @@
 		(defq nt_net (some (# (if (eql (first %0) "tst1") %0)) (node-nets)))
 		(assert-true "the network is noted by its name" nt_net)
 		(assert-list-eq "with its shape and how many" '("ring" 4) (slice nt_net 1 3))
-		(assert-list-eq "the processes of its nodes" (sort (cat nt_pids) (const -)) (sort (cat (elem-get nt_net 3)) (const -)))
-		(assert-eq "and its links, a ring of 4 has 4" 4 (length (elem-get nt_net 4)))
+		(assert-list-eq "the processes of its nodes" (sort (cat nt_pids) (const -)) (sort (cat (elem-get nt_net +node_net_pids)) (const -)))
+		(assert-eq "and its links, a ring of 4 has 4" 4 (length (elem-get nt_net +node_net_links)))
 		;the guest end of a link takes its file away once both ends have it
 		(assert-true "no link keeps its file once both ends have it"
-			(progn (while (some (# (pii-fstat (cat "/tmp/" %0))) (elem-get nt_net 4)) (task-sleep 100000)) :t))
+			(progn (while (some (# (pii-fstat (cat "/tmp/" %0))) (elem-get nt_net +node_net_links)) (task-sleep 100000)) :t))
 
 		;a network that is a system of its own. It has a system id that is
 		;not this machine's, this node is not one of it, and tasks are
@@ -57,7 +57,7 @@
 		(defq nt_net2 (some (# (if (eql (first %0) "tst2") %0)) (node-nets)))
 		(assert-list-eq "it is noted with its shape, how many, and its system id"
 			(list "ring" 4 nt_sid) (list (second nt_net2) (third nt_net2) (last nt_net2)))
-		(assert-eq "its links, the ring's 4 and the one from here" 5 (length (elem-get nt_net2 4)))
+		(assert-eq "its links, the ring's 4 and the one from here" 5 (length (elem-get nt_net2 +node_net_links)))
 		(defq nt_mbox (mail-mbox) nt_mine (cat (system-id)) nt_away 0)
 		(times 40 (open-task (str `(mail-send (hex-decode ,(hex-encode nt_mbox)) (cat (system-id))))
 				(task-nodeid) +kn_call_run 0 (mail-mbox)))
@@ -73,7 +73,7 @@
 		(assert-eq "no network of another name" :nil (node-stop "nope"))
 		(assert-eq "stopped, it says how many nodes are to go" 3 (node-stop "tst1"))
 		(assert-eq "it is no longer noted" :nil (some (# (if (eql (first %0) "tst1") %0)) (node-nets)))
-		(assert-true "its links are cleared away" (notany (# (pii-fstat (cat "/tmp/" %0))) (elem-get nt_net 4)))
+		(assert-true "its links are cleared away" (notany (# (pii-fstat (cat "/tmp/" %0))) (elem-get nt_net +node_net_links)))
 		(while (some (const pii-alive) nt_pids) (task-sleep 100000))
 		(assert-true "and its processes end" (notany (const pii-alive) nt_pids))
 		(assert-eq "stopped, all 4 are to go" 4 (node-stop "tst2"))
@@ -89,7 +89,7 @@
 		(pipe-run "nodes -s ring -n 4" nt_quiet)
 		(times 3 (pipe-run "nodes -s ring -n 4 -o" nt_quiet))
 		(defq nt_new (filter (# (not (find (first %0) nt_was))) (node-nets))
-			nt_pids (reduce (# (cat %0 (elem-get %1 3))) nt_new (list)))
+			nt_pids (reduce (# (cat %0 (elem-get %1 +node_net_pids))) nt_new (list)))
 		(assert-eq "a ring and three of their own are four networks" 4 (length nt_new))
 		(assert-eq "of 15 nodes" 15 (length nt_pids))
 		(assert-eq "three have a system id" 3 (length (filter (const last) nt_new)))

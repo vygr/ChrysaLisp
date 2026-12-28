@@ -506,10 +506,10 @@
 	(gotoif-lisp-args-len 'error :r1 /= 0)
 
 	(vp-push :r0)
-	(vp-alloc 64)
-	(call :host_os :pii_host '(:rsp 64) '(:r1))
+	(vp-alloc +host_name_size)
+	(call :host_os :pii_host '(:rsp +host_name_size) '(:r1))
 	(call :str :create_from_buffer '(:rsp :r1) '(:r1))
-	(vp-free 64)
+	(vp-free +host_name_size)
 	(vp-pop :r0)
 
 	(exit :host_os :lisp_host '(:r0 :r1))

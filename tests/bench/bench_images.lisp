@@ -13,7 +13,7 @@
 (defun bi-pack (fn text &rest args)
 	(defq out (memory-stream))
 	(apply fn (cat (list (string-stream text) out) args))
-	(stream-seek out 0 0)
+	(stream-seek out 0 +from_start)
 	(read-blk out 10000000))
 (defun bi-unpack (fn data &rest args)
 	(apply fn (cat (list (string-stream data) (memory-stream)) args)))

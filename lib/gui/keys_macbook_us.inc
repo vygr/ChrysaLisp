@@ -25,9 +25,9 @@
 		+sc_slash +char_divide +sc_backslash +char_backslash +sc_nonusbackslash +char_tick
 		+sc_leftbracket +char_lsb +sc_rightbracket +char_rsb +sc_semicolon +char_semi
 		+sc_apostrophe +char_quote +sc_comma +char_comma +sc_delete +char_delete
-		+sc_right 0x4000004f +sc_left 0x40000050
-		+sc_down 0x40000051 +sc_up 0x40000052
-		+sc_home 0x4000004A +sc_end 0x4000004D)
+		+sc_right +key_right +sc_left +key_left
+		+sc_down +key_down +sc_up +key_up
+		+sc_home +key_home +sc_end +key_end)
 	*shift_map* (scatter (Fmap)
 		+sc_a (ascii-code "A") +sc_b (ascii-code "B") +sc_c (ascii-code "C")
 		+sc_d (ascii-code "D") +sc_e (ascii-code "E") +sc_f (ascii-code "F")

@@ -40,6 +40,7 @@
 
 (import "././task/jobs.inc")
 (import "./shader.inc")
+(import "./drawn.inc")
 ;shader-strip-texture takes a canvas, its field is needed as it is defined:
 ;a child that had only gui/pixmap/lisp.inc had none, an error that was
 ;passed over
@@ -51,7 +52,7 @@
 ;a strip for a child to draw. Where it asks for a mesh, the key of the
 ;shared pixels, the texture of the app's canvas as the GUI of the app's
 ;node has it, 0 if there is none, the size of the frame, the rows, the
-;cull, 0, 1 or 2, the color its rows are filled with before it is drawn,
+;cull, one of +cull, the color its rows are filled with before it is drawn,
 ;-1 for none, then the paths of the vertex and pixel shader files, then
 ;the draws. A strip filled first is drawn the same however often it is
 ;drawn: one given again to another child, its own slow to answer, is
@@ -74,7 +75,7 @@
 
 ;a draw, the number of the mesh, and of the mesh of its instances, -1 for
 ;none, (definstance), the rows of the frame it may be on, its own cull,
-;0, 1 or 2, or 255 for the strip's or the pass's, then
+;one of +cull, or +cull_strips for the strip's or the pass's, then
 ;the inputs blocks of the two shaders, then the textures of the pixel
 ;shader, in the order it has them, a line each, its key, its width and
 ;its height, then the files of a vertex and a pixel shader of its own, a
@@ -93,22 +94,23 @@
 	(uint vblock_length pblock_length y y1 tfiles_length sfiles_length ilength iat cull same more)
 	(offset blocks))
 
+;a draw's cull that says it has none of its own, the strip's or the pass's
+;is, and each of +cull, in its order, as (shader-gpu-pair) and
+;(shader-vp-draw-tris) take it, what (strip-cull) made it of
+(defq +cull_strips 255 +cull_words ''(:nil :t :front))
+
 ;a draw that is the one before but for its mesh and its instances, copied
 ;for each and those put in
 (defq +strip_alike (setf-> (str-alloc +strip_draw_size) (+strip_draw_vblock_length 0) (+strip_draw_pblock_length 0)
 	(+strip_draw_y 0) (+strip_draw_y1 0) (+strip_draw_tfiles_length 0) (+strip_draw_sfiles_length 0)
-	(+strip_draw_cull 255) (+strip_draw_same 1) (+strip_draw_more 0)))
+	(+strip_draw_cull +cull_strips) (+strip_draw_same 1) (+strip_draw_more 0)))
 
-;its answer, the first row, and 1 if it was drawn on the app's pixels, to
-;be shown by a (:swap), 2 if the GPU drew it straight into the texture of
-;the app's canvas, to be shown as that is, 0 if the child could do
-;neither
+;its answer, the first row, and how it was drawn, one of +drawn
 (structure +strip_reply +job_reply_size
 	(uint y drawn))
 
-(defq +strip_none 0 +strip_pixels 1 +strip_texture 2
-	;a pass's jitter, of a pixel, as an int of 16.16
-	+strip_jitter_one (n2d 65536))
+;a pass's jitter, of a pixel, as an int of 16.16
+(defq +strip_jitter_one (n2d 65536))
 
 ;a child asks for a mesh, where to send it, and its number
 (structure +strip_ask 0
@@ -118,7 +120,7 @@
 (defun strip-cull (cull)
 	;:nil or :none none, :front those that face us, any other those that
 	;face away
-	(cond ((or (not cull) (eql cull :none)) 0) ((eql cull :front) 2) (1)))
+	(cond ((or (not cull) (eql cull :none)) +cull_none) ((eql cull :front) +cull_front) (+cull_back)))
 
 (defun strip-carry (inst)
 	;where the instances a draw carries are in those of its job, (offset
@@ -168,7 +170,7 @@
 							(+strip_draw_tfiles_length (length tfiles))
 							(+strip_draw_sfiles_length (length sfiles))
 							(+strip_draw_ilength ilen) (+strip_draw_iat iat)
-							(+strip_draw_cull (if dcull (strip-cull dcull) 255))
+							(+strip_draw_cull (if dcull (strip-cull dcull) +cull_strips))
 							(+strip_draw_same 0) (+strip_draw_more more))
 						vblock pblock tfiles sfiles pairs)))) draws))
 
@@ -240,7 +242,7 @@
 		((defq shared (canvas-shared (getf pixmap +pixmap_width 0) (getf pixmap +pixmap_height 0) 1))
 			(defq stream (memory-stream))
 			(pixmap-write pixmap stream 32)
-			(stream-seek stream 0 0)
+			(stream-seek stream 0 +from_start)
 			(pixmap-read (getf shared +canvas_pixmap 0) stream 32)
 			shared)
 		(canvas)))

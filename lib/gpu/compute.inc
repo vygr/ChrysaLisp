@@ -6,7 +6,8 @@
 ; a dispatch and a read of what it wrote need no wait between them. A
 ; dispatch and a read give a ticket, waited for by (gpu-wait), which looks
 ; each half a millisecond and gives way to the node's other tasks between.
-; A node with no GPU, its host on no SDL3, has a (gpu-format) of 0.
+; A node with no GPU, its host on no SDL3, has a (gpu-format) of
+; +gpu_code_none.
 ;
 ; And triangles: a pair of shaders draws meshes into a target, a frame of
 ; them, with pictures to read from, (gpu-draw). The target is one of this
@@ -15,26 +16,21 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "class/buf/lisp.inc")
+(import "sys/gpu/struct.inc")
 
 ;module
 (env-push)
 
 (ffi "sys/gpu/lisp_call" gpu-call)
 
-(enums +gpu 0
-	(enum format buffer_create buffer_destroy buffer_write buffer_read done take
-		kernel_create kernel_destroy dispatch
-		pair_create pair_destroy mesh_create mesh_destroy picture_create picture_destroy
-		target_create target_destroy draw notify))
-
-;does the host say when the GPU is done, by mail, src/host/events.h: 6 or
-;newer. The once, it is the host the node runs on
-(defq +gpu_notifies (host-new? 6))
+;does the host say when the GPU is done, by mail, src/host/events.h. The
+;once, it is the host the node runs on
+(defq +gpu_notifies (host-new? +host_can_post))
 
 (defun gpu-format ()
-	; (gpu-format) -> 0 | 1 | 2
-	;the language a kernel is given in, 1 MSL, 2 SPIR-V, 0 if no GPU
-	(max 0 (gpu-call +gpu_format 0 0 0 0 0 0 0)))
+	; (gpu-format) -> +gpu_code_none | +gpu_code_msl | +gpu_code_spirv
+	;the language a kernel is given in, +gpu_code_none if no GPU
+	(max +gpu_code_none (gpu-call +gpu_format 0 0 0 0 0 0 0)))
 
 (defun gpu-buffer (size)
 	; (gpu-buffer size) -> :nil | buffer
@@ -63,10 +59,11 @@
 (defun gpu-notify (handle kind mbox)
 	; (gpu-notify handle kind mbox) -> :t | :nil
 	;mbox, a mailbox of this node, told when what handle is of is over:
-	;kind 0 a ticket, its work, 1 a kernel, built or failed, 2 the pair
-	;that kept the last (gpu-draw) of this task from drawing, handle 0,
-	;asked straight after it. Each is told by a thread of the
-	;host, src/host/events.h, and mailed by the kernel, a long, so the task
+	;kind +gpu_tell_ticket a ticket, its work, +gpu_tell_kernel a kernel,
+	;built or failed, +gpu_tell_pair the pair that kept the last (gpu-draw)
+	;of this task from drawing, handle 0, asked straight after it. Each is
+	;told by a thread of the host, src/host/events.h, and mailed by the
+	;kernel, a long, so the task
 	;waits on its mail and does not ask again and again. :nil if it can not
 	;be: a host older than 6, or a draw kept by the GUI's texture and not by
 	;a pair, which is asked
@@ -76,7 +73,7 @@
 	; (gpu-wait ticket) -> ticket
 	;once the work of the ticket is over, giving way to other tasks till
 	;then: told by the host, (gpu-notify), or else asked
-	(if (gpu-notify ticket 0 (defq mbox (mail-mbox)))
+	(if (gpu-notify ticket +gpu_tell_ticket (defq mbox (mail-mbox)))
 		(mail-read mbox)
 		(until (= (gpu-call +gpu_done ticket 0 0 0 0 0 0) 1) (task-sleep 500)))
 	ticket)
@@ -129,7 +126,7 @@
 	;a kernel still being built gives 0: told when it is, (gpu-notify), or
 	;else asked
 	(while (= 0 (defq ticket (gpu-call +gpu_dispatch k bs (ifn uniforms 0) (if uniforms (gpu-bytes uniforms) 0) gs 0 0)))
-		(if (gpu-notify k 1 (defq mbox (mail-mbox))) (mail-read mbox) (task-sleep 500)))
+		(if (gpu-notify k +gpu_tell_kernel (defq mbox (mail-mbox))) (mail-read mbox) (task-sleep 500)))
 	(if (> ticket 0) ticket))
 
 (defun gpu-run (k buffers uniforms groups)
@@ -148,8 +145,8 @@
 	;a vertex shader and a pixel shader that draw triangles, MSL text or
 	;SPIR-V modules, of the language (gpu-format) says, their functions
 	;vertex_main and fragment_main. layout is a str, a byte each: how many
-	;attrs a vertex has, the cull, 0 none, 1 those that face away, 2
-	;those that face us, how many floats each attr is, how many pictures
+	;attrs a vertex has, the cull, one of +cull, and the bits of +gpu_way
+	;over it, how many floats each attr is, how many pictures
 	;the pixel shader reads from, how many of the attrs are an instance's,
 	;and a bit for each picture it reads filtered, from its copies each
 	;half the size, (gpu-picture). It is built on a thread of the
@@ -248,7 +245,7 @@
 	;the rest of the target left as it was: a slow GPU is given a long
 	;frame some rows at a time, and the GUI, drawn by the same GPU, has its
 	;turn between
-	(defq out (gpu-call +gpu_draw target frame (length frame) (cond ((eql gui :keep) 2) (gui 1) (0)) (ifn y 0) (ifn y1 0) 0))
+	(defq out (gpu-call +gpu_draw target frame (length frame) (cond ((eql gui :keep) +gpu_into_keep) (gui +gpu_into_gui) (+gpu_into_target)) (ifn y 0) (ifn y1 0) 0))
 	(cond
 		((= out 0) 0)
 		((< out 0) :nil)

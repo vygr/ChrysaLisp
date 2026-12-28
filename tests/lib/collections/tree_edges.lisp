@@ -6,7 +6,7 @@
 	; save the tree to a stream and load it back
 	(defq ms (memory-stream))
 	(tree-save ms tree)
-	(stream-seek ms 0 0)
+	(stream-seek ms 0 +from_start)
 	(tree-load ms))
 
 (defun te-value (val)

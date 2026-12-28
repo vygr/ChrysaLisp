@@ -12,6 +12,10 @@
 	(align)
 	(offset pixels))
 
+;the type of a pixmap: its pixels are 32 bits each, alpha, red, green and
+;blue, and below 0 they are premultiplied, each by the alpha
+(defq +pixmap_type_argb 32 +pixmap_type_premul -32)
+
 ;upload modes
 (enums +pixmap_mode 0
 	(enum normal glyph greyscale))

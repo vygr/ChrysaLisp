@@ -135,12 +135,12 @@ In the tree the loaders are kept in one table, not two lists: each loader
 file adds itself with `(canvas-loader ext info load [save])`, which pushes
 `(ext info load save)` onto `*canvas_loaders*`, and `canvas-loader-of` finds
 a file's entry with a `some` over that one list, `(some (# (if (ends-with
-(first %0) file) %0)) *canvas_loaders*)`. `canvas-info` itself is then only:
+(elem-get %0 +loader_ext) file) %0)) *canvas_loaders*)`. `canvas-info` itself is then only:
 
 ```vdu
 (defun canvas-info (file)
 	; (canvas-info file) -> (width height type) | (-1 -1 -1)
 	(or (and (defq kind (canvas-loader-of file)) (defq stream (file-stream file))
-			((second kind) stream))
+			((elem-get kind +loader_info) stream))
 		(list -1 -1 -1)))
 ```

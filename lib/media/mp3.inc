@@ -540,14 +540,14 @@
 	;frame a packet, :rate of them a second. Its :tracks the one of sound,
 	;of codec "mp3", and its pictures those of lib/media/mp3.inc's codec,
 	;:width by :height, the samples of each frame
-	(defq end (stream-seek stream 0 2) at 0)
-	(stream-seek stream 0 0)
+	(defq end (stream-seek stream 0 +from_end) at 0)
+	(stream-seek stream 0 +from_start)
 	(setq at (mp3-id3 (ifn (read-blk stream 10) "")))
 	;before an ID3v1 tag at the end
 	(when (> end 128)
-		(stream-seek stream (- end 128) 0)
+		(stream-seek stream (- end 128) +from_start)
 		(if (eql (read-blk stream 3) "TAG") (setq end (- end 128))))
-	(stream-seek stream at 0)
+	(stream-seek stream at +from_start)
 	(when (and (defq s (read-blk stream 16384)) (defq found (mp3-sync s 0)))
 		(bind '(i h) found)
 		(defq frames :nil byte_count :nil toc :nil vbr :nil xing (mp3-xing s i h))
@@ -586,17 +586,17 @@
 			at (some (# (if (= (first %0) n) (second %0))) known)
 			;the header there, if it is one in the file
 			head-at (lambda (at)
-				(stream-seek stream at 0)
+				(stream-seek stream at +from_start)
 				(and (defq frame (read-blk stream 4)) (defq h (mp3-header frame 0))
 					(<= (+ at (. h :find :size)) (. reel :find :end)) h)))
 		;where one ended, unless what is there is not a header, junk or a tag
 		;between frames: then found as a frame not read before is
 		(unless (and at (head-at at))
-			(stream-seek stream (setq at (max (. reel :find :start) (- (mp3-guess reel n) 2))) 0)
+			(stream-seek stream (setq at (max (. reel :find :start) (- (mp3-guess reel n) 2))) +from_start)
 			(setq at (and (defq s (read-blk stream 8192)) (defq found (mp3-sync s 0)) (+ at (first found)))))
 		(when (and at (defq h (head-at at)))
 			(. reel :insert :known (cat (list (list (inc n) (+ at (. h :find :size)))) (slice known 0 (min 3 (length known)))))
-			(stream-seek stream at 0)
+			(stream-seek stream at +from_start)
 			(read-blk stream (. h :find :size)))))
 
 (defun mp3-codec (reel &optional scale)

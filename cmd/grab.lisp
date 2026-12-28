@@ -42,7 +42,7 @@
 			((str?? grabbed) (print "grab: " grabbed))
 			(:t (bind '(w h pixels) grabbed)
 				(defq canvas (Canvas w h) pixmap (getf canvas +canvas_pixmap 0))
-				(setf pixmap +pixmap_type 32 0)
+				(setf pixmap +pixmap_type +pixmap_type_argb 0)
 				(pixmap-read pixmap (string-stream pixels) 32)
 				(if (canvas-save canvas (second args) 32)
 					(print "grab: " w " by " h " to " (second args))

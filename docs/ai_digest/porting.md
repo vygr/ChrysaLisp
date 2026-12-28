@@ -549,9 +549,9 @@ translator works on those records.
 
 ### 4.1. Lisp-Level Configuration
 
-* **`class/lisp/root.inc` (or similar startup file):**
+* **`sys/lisp.inc` and `class/lisp/root.inc`:**
 
-    * `class/lisp/root.inc` has the functions `(os)`, `(cpu)` and `(abi)`,
+    * `sys/lisp.inc` has the functions `(os)`, `(cpu)` and `(abi)`,
       which ask the host program what it was built for. `*cpu*` and
       `*abi*` are the build's parameters, defaulting to those functions
       (`compile` in `lib/asm/asm.inc`), so the build takes the new

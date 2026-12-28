@@ -17,6 +17,7 @@
 (import "./chacha20.inc")
 (import "./poly1305.inc")
 (import "./same.inc")
+(import "sys/crypto/struct.inc")
 
 (ffi (path-to-absolute "./aead_seal") aead-seal-native)
 ; (aead-seal-native key nonce data) -> str
@@ -47,7 +48,7 @@
 
 (defun aead-open-lisp (key nonce aad sealed)
 	; (aead-open-lisp key nonce aad sealed) -> :nil | str
-	(when (>= (defq size (- (length sealed) 16)) 0)
+	(when (>= (defq size (- (length sealed) +aead_tag_size)) 0)
 		(defq cipher (slice sealed 0 size))
 		(if (crypto-same? (aead-tag key nonce aad cipher) (slice sealed size -1))
 			(chacha20 key nonce 1 cipher))))

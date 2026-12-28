@@ -83,6 +83,7 @@ void enableRawMode() {
 }
 #endif
 
+//in the order of host_table_os and the rest, pii.h
 void *host_calls[] = {
 	(void*)host_os_funcs,
 #ifdef _HOST_GUI
@@ -118,7 +119,7 @@ int main(int argc, char *argv[])
 
 	#if defined(_HOST_GUI) && (_HOST_GUI == 3 || _HOST_GUI == 4)
 		//no SDL3, no GUI, no audio and no GPU, this node has none of them
-		if (!host_sdl3_load()) host_calls[1] = host_calls[2] = host_calls[4] = nullptr;
+		if (!host_sdl3_load()) host_calls[host_table_gui] = host_calls[host_table_audio] = host_calls[host_table_gpu] = nullptr;
 	#endif
 
 		//check for -e option, or -V, the emulator in validation mode
@@ -167,7 +168,7 @@ int main(int argc, char *argv[])
 						//swap to RX
 						pii_flush_icache(data, data_size);
 						pii_mprotect(data, data_size, mmap_exec);
-						ret_val = ((int(*)(char* [], void* []))((char*)data + data[5]))(argv, host_calls);
+						ret_val = ((int(*)(char* [], void* []))((char*)data + ((fn_header*)data)->entry))(argv, host_calls);
 					}
 					pii_munmap(data, data_size, mmap_exec);
 					disableRawMode();

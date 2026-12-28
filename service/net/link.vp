@@ -6,6 +6,14 @@
 (include "./class.inc")
 (include "sys/crypto/class.inc")
 
+(defun link-copy-key (from from_at to to_at tmp)
+	;emit the copy of a link's key, a register and an offset to another
+	(each! (lambda ()
+			(defq at (* (!) +long_size))
+			(assign `((,from ,(+ from_at at))) `(,tmp))
+			(assign `(,tmp) `((,to ,(+ to_at at)))))
+		'() 0 (/ +aead_key_size +long_size)))
+
 (def-method :host_net :send_all)
 	;inputs
 	;:r0 = handle
@@ -38,7 +46,7 @@
 		(call :sys_task :sleep '(100))
 		(assign '((:rsp slot_lk_node)) '(:r1))
 		(assign '((:r1 lk_node_task_count i)) '(:r2))
-		(gotoif '(:r2 /= -1) 'send_loop)
+		(gotoif `(:r2 /= ,lk_closed) 'send_loop)
 		(assign '(-1) '(:r0))
 		(goto 'send_exit)
 	(endif)
@@ -102,7 +110,7 @@
 		;check if link was closed while sleeping
 		(assign '((:rsp slot_lk_node)) '(:r1))
 		(assign '((:r1 lk_node_task_count i)) '(:r2))
-		(gotoif '(:r2 = -1) 'recv_error)
+		(gotoif `(:r2 = ,lk_closed) 'recv_error)
 
 		;no data waiting, sleep with exponential backoff up to 2ms
 		(call :sys_task :sleep '((:rsp slot_sleep_time)))
@@ -176,8 +184,8 @@
 	(call :sys_mail :mymail :nil `(,params_msg ,params_data))
 	(save-fields :rsp '(slot_params slot_pdata) `(,params_msg ,params_data))
 
-	;default port = 3333, is_server = 0
-	(vp-simd vp-cpy-cr '(3333 0) `(,parse_port ,parse_server))
+	;default port, is_server = 0
+	(vp-simd vp-cpy-cr `(,+mesh_tcp_port 0) `(,parse_port ,parse_server))
 
 	;check first char
 	(vp-load-rcr-ub params_data 0 parse_ch)
@@ -250,14 +258,13 @@
 		(assign '(:r0) '((:rsp slot_conn_handle)))
 		(vpif '(:r0 > 0))
 			;spawn connection worker task
-			;all :conn reads, the handle, the seal flag and two keys, 0 but
-			;the handle: not sealed
-			(call :sys_mail :alloc '(80) '((:rsp slot_msg) (:rsp slot_data)))
-			(call :sys_mem :fill '((:rsp slot_data) 80 0))
+			;all :conn reads is 0 but the handle: not sealed
+			(call :sys_mail :alloc `(,+net_conn_size) '((:rsp slot_msg) (:rsp slot_data)))
+			(call :sys_mem :fill `((:rsp slot_data) ,+net_conn_size 0))
 			(call :sys_task :start `((@ ,(f-path :host_net :conn))) '(& & :r2 :r3 :r4))
 			(load-fields :rsp '(slot_msg slot_data slot_conn_handle) '(:r0 :r1 :r5))
 			(save-net-id :r0 +msg_dest :r2 :r3 :r4)
-			(assign '(:r5) '((:r1 0)))
+			(assign '(:r5) '((:r1 +net_conn_handle)))
 			(call :sys_mail :send '(:r0))
 		(endif)
 		(call :sys_task :sleep '(10000)) ; 10ms
@@ -281,13 +288,12 @@
 		(assign '(:r0) '((:rsp slot_retries)))
 	(vp-label 'poll_loop)
 		(host-net-call :host_net :poll '((:rsp slot_conn_handle)) `(,poll_res))
-		;bit 1 (POLLOUT) = connected
+		;can be written to = connected
 		(vp-cpy-rr poll_res tmp)
-		(vp-and-cr 2 tmp)
+		(vp-and-cr +net_poll_out tmp)
 		(gotoif `(,tmp /= 0) 'poll_connected)
-		;bit 2 (POLLERR) = error
 		(vp-cpy-rr poll_res tmp)
-		(vp-and-cr 4 tmp)
+		(vp-and-cr +net_poll_error tmp)
 		(vpif `(,tmp /= 0))
 			(host-net-call :host_net :close '((:rsp slot_conn_handle)))
 			(goto 'link_exit)
@@ -304,12 +310,12 @@
 
 	(vp-label 'poll_connected)
 		;spawn connection worker task, not sealed, as above
-		(call :sys_mail :alloc '(80) '((:rsp slot_msg) (:rsp slot_data)))
-		(call :sys_mem :fill '((:rsp slot_data) 80 0))
+		(call :sys_mail :alloc `(,+net_conn_size) '((:rsp slot_msg) (:rsp slot_data)))
+		(call :sys_mem :fill `((:rsp slot_data) ,+net_conn_size 0))
 		(call :sys_task :start `((@ ,(f-path :host_net :conn))) '(& & :r2 :r3 :r4))
 		(load-fields :rsp '(slot_msg slot_data slot_conn_handle) '(:r0 :r1 :r5))
 		(save-net-id :r0 +msg_dest :r2 :r3 :r4)
-		(assign '(:r5) '((:r1 0)))
+		(assign '(:r5) '((:r1 +net_conn_handle)))
 		(call :sys_mail :send '(:r0))
 	(endif)
 
@@ -360,7 +366,8 @@
 
 	(structure slot 0
 		(struct lk_node lk_node_size)
-		(struct keys 64)
+		;the one the out link seals with, then the one the in link opens with
+		(struct keys (* 2 +aead_key_size))
 		(ptr msg data)
 		(long conn_handle sealed live))
 
@@ -373,7 +380,7 @@
 
 	;decrement task count
 	;don't count links in load balancing
-	(call :sys_task :count '(-3))
+	(call :sys_task :count `(,(neg lk_tasks)))
 
 	;init and add link node to link array
 	(vp-rdef (node zero one))
@@ -391,17 +398,11 @@
 	;read params msg: the handle, whether it is sealed, and its two keys,
 	;the one the out link seals with and the one the in link opens with
 	(call :sys_mail :mymail :nil `(,params_msg ,params_data))
-	(assign `((,params_data 0)) '(:r2))
-	(assign `(:r2 (,params_data +long_size)) '((:rsp slot_conn_handle) :r2))
-	(assign `(:r2 (& :rsp slot_keys) (,params_data 16)) '((:rsp slot_sealed) :r3 :r2))
-	(assign `(:r2 (,params_data 24)) '((:r3 0) :r2))
-	(assign `(:r2 (,params_data 32)) '((:r3 8) :r2))
-	(assign `(:r2 (,params_data 40)) '((:r3 16) :r2))
-	(assign `(:r2 (,params_data 48)) '((:r3 24) :r2))
-	(assign `(:r2 (,params_data 56)) '((:r3 32) :r2))
-	(assign `(:r2 (,params_data 64)) '((:r3 40) :r2))
-	(assign `(:r2 (,params_data 72)) '((:r3 48) :r2))
-	(assign '(:r2) '((:r3 56)))
+	(assign `((,params_data +net_conn_handle)) '(:r2))
+	(assign `(:r2 (,params_data +net_conn_sealed)) '((:rsp slot_conn_handle) :r2))
+	(assign '(:r2 (& :rsp slot_keys)) '((:rsp slot_sealed) :r3))
+	(link-copy-key params_data +net_conn_send_key :r3 0 :r2)
+	(link-copy-key params_data +net_conn_recv_key :r3 +aead_key_size :r2)
 	(call :sys_mail :free `(,params_msg))
 
 	;the handle again: the free is declared to trash where it was
@@ -414,35 +415,29 @@
 	(assign '(:r0) '((:rsp slot_live)))
 
 	;start out link and send params, with the key it seals with
-	(call :sys_mail :alloc '(64) '((:rsp slot_msg) (:rsp slot_data)))
+	(call :sys_mail :alloc `(,+net_half_size) '((:rsp slot_msg) (:rsp slot_data)))
 	(call :sys_task :start `((@ ,(f-path :host_net :out))) '(& & :r2 :r3 :r4))
 	(assign '((:rsp slot_msg) (:rsp slot_data) (& :rsp slot_lk_node) (:rsp slot_conn_handle)) '(:r0 :r1 :r5 :r6))
 	(save-net-id :r0 +msg_dest :r2 :r3 :r4)
-	(save-fields :r1 '(0 +ptr_size) '(:r5 :r6))
+	(save-fields :r1 '(+net_half_lk_node +net_half_handle) '(:r5 :r6))
 	(assign '((:rsp slot_sealed)) '(:r5))
-	(assign '(:r5 (& :rsp slot_keys)) '((:r1 16) :r6))
-	(assign '((:r6 0)) '(:r5))
-	(assign '(:r5 (:r6 8)) '((:r1 24) :r5))
-	(assign '(:r5 (:r6 16)) '((:r1 32) :r5))
-	(assign '(:r5 (:r6 24)) '((:r1 40) :r5))
-	(assign '(:r5 (& :rsp slot_live)) '((:r1 48) :r5))
-	(assign '(:r5) '((:r1 56)))
+	(assign '(:r5 (& :rsp slot_keys)) '((:r1 +net_half_sealed) :r6))
+	(link-copy-key :r6 0 :r1 +net_half_key :r5)
+	(assign '((& :rsp slot_live)) '(:r5))
+	(assign '(:r5) '((:r1 +net_half_live)))
 	(call :sys_mail :send '(:r0))
 
 	;start in link and send params, with the key it opens with
-	(call :sys_mail :alloc '(64) '((:rsp slot_msg) (:rsp slot_data)))
+	(call :sys_mail :alloc `(,+net_half_size) '((:rsp slot_msg) (:rsp slot_data)))
 	(call :sys_task :start `((@ ,(f-path :host_net :in))) '(& & :r2 :r3 :r4))
 	(assign '((:rsp slot_msg) (:rsp slot_data) (& :rsp slot_lk_node) (:rsp slot_conn_handle)) '(:r0 :r1 :r5 :r6))
 	(save-net-id :r0 +msg_dest :r2 :r3 :r4)
-	(save-fields :r1 '(0 +ptr_size) '(:r5 :r6))
+	(save-fields :r1 '(+net_half_lk_node +net_half_handle) '(:r5 :r6))
 	(assign '((:rsp slot_sealed)) '(:r5))
-	(assign '(:r5 (& :rsp slot_keys)) '((:r1 16) :r6))
-	(assign '((:r6 32)) '(:r5))
-	(assign '(:r5 (:r6 40)) '((:r1 24) :r5))
-	(assign '(:r5 (:r6 48)) '((:r1 32) :r5))
-	(assign '(:r5 (:r6 56)) '((:r1 40) :r5))
-	(assign '(:r5 (& :rsp slot_live)) '((:r1 48) :r5))
-	(assign '(:r5) '((:r1 56)))
+	(assign '(:r5 (& :rsp slot_keys)) '((:r1 +net_half_sealed) :r6))
+	(link-copy-key :r6 +aead_key_size :r1 +net_half_key :r5)
+	(assign '((& :rsp slot_live)) '(:r5))
+	(assign '(:r5) '((:r1 +net_half_live)))
 	(call :sys_mail :send '(:r0))
 
 	;wait till link dies
@@ -450,14 +445,14 @@
 	(call :sys_task :sleep '(100000))
 	(assign '((& :rsp slot_lk_node)) '(:r0))
 	(assign '((:r0 lk_node_task_count i)) `(,tmp))
-	(gotoif `(,tmp /= -1) 'conn_wait_loop)
+	(gotoif `(,tmp /= ,lk_closed) 'conn_wait_loop)
 
 	;wait for the in and out links to go before the socket is closed and
 	;lk_node with this frame: a time is not enough, one that is not run in
 	;it reads what has gone. The out link is woken if asleep, and the link
 	;is said to be closed again each time, a ping read can undo it
 (vp-label 'conn_gone_loop)
-	(assign '((& :rsp slot_lk_node) -1) '(:r0 :r1))
+	(assign `((& :rsp slot_lk_node) ,lk_closed) '(:r0 :r1))
 	(assign '(:r1) '((:r0 lk_node_task_count i)))
 	(call :sys_task :wake_links)
 	(call :sys_task :sleep '(1000))
@@ -485,7 +480,7 @@
 
 (vp-label 'conn_done)
 	;restore task count
-	(call :sys_task :count '(3))
+	(call :sys_task :count `(,lk_tasks))
 
 	(exit :host_net :conn '())
 	(vp-free slot_size)
@@ -500,8 +495,9 @@
 	(structure slot 0
 		(struct ping_pkt +net_ping_pkt_size)
 		(struct frag_pkt +net_frag_pkt_size)
-		(struct skey 32)
-		(struct nonce 16)
+		(struct skey +aead_key_size)
+		;the count, and zeros after it, whole longs
+		(struct nonce (align +aead_nonce_size +long_size))
 		(ptr lk_node key msg sbuf live)
 		(long conn_handle then sealed count slen))
 
@@ -552,20 +548,18 @@
 
 	;read params msg, and of a sealed link its key, and a buffer to seal in
 	(call :sys_mail :mymail :nil `(,params_msg ,params_data))
-	(assign `((,params_data 0) (,params_data +ptr_size)) '(:r2 :r3))
+	(load-fields params_data '(+net_half_lk_node +net_half_handle) '(:r2 :r3))
 	(save-fields :rsp '(slot_lk_node slot_conn_handle) '(:r2 :r3))
-	(assign `((,params_data 16)) '(:r2))
-	(assign `(:r2 (& :rsp slot_skey) (,params_data 24)) '((:rsp slot_sealed) :r3 :r2))
-	(assign `(:r2 (,params_data 32)) '((:r3 0) :r2))
-	(assign `(:r2 (,params_data 40)) '((:r3 8) :r2))
-	(assign `(:r2 (,params_data 48)) '((:r3 16) :r2))
-	(assign `(:r2 (,params_data 56)) '((:r3 24) :r2))
+	(assign `((,params_data +net_half_sealed)) '(:r2))
+	(assign '(:r2 (& :rsp slot_skey)) '((:rsp slot_sealed) :r3))
+	(link-copy-key params_data +net_half_key :r3 0 :r2)
+	(assign `((,params_data +net_half_live)) '(:r2))
 	(assign '(:r2) '((:rsp slot_live)))
 	(call :sys_mail :free `(,params_msg))
 	(assign '(0) '(:r0))
 	(save-fields :rsp '(slot_count slot_sbuf) '(:r0 :r0))
 	(assign '((& :rsp slot_nonce)) '(:r1))
-	(save-fields :r1 '(0 8) '(:r0 :r0))
+	(save-fields :r1 '(0 +long_size) '(:r0 :r0))
 	;the pads of the ping and the frag header, not written again
 	(assign '((& :rsp slot_ping_pkt) (& :rsp slot_frag_pkt) 0) '(:r1 :r2 :r0))
 	(assign '(:r0 :r0 (:rsp slot_sealed)) '((:r1 +net_ping_pkt_pad) (:r2 +net_frag_pkt_pad) :r0))
@@ -574,7 +568,7 @@
 	(endif)
 
 	;switch to link priority
-	(call :sys_task :set_priority '(tk_out_link_priority))
+	(call :sys_task :set_priority '(+tk_priority_out_link))
 
 	;prepare ping packet with node_id and system_id
 	(vp-rdef (ping_pkt) '(:r4))
@@ -688,7 +682,7 @@
 	;check if link closed
 	(assign '((:rsp slot_lk_node)) '(:r1))
 	(assign '((:r1 lk_node_task_count i)) '(:r2))
-	(gotoif '(:r2 = -1) 'out_exit)
+	(gotoif `(:r2 = ,lk_closed) 'out_exit)
 
 	;send heartbeat ping only if a net_beat has elapsed
 	(call :host_os :pii_time :nil '(:r0))
@@ -706,7 +700,7 @@
 (vp-label 'out_exit)
 	;mark link closed
 	(vp-rdef (node cnt zero))
-	(assign '((:rsp slot_lk_node) -1 0) `(,node ,cnt ,zero))
+	(assign `((:rsp slot_lk_node) ,lk_closed 0) `(,node ,cnt ,zero))
 	(save-fields node
 		`(lk_node_task_count
 			,(+ lk_node_peer_node_id +node_id_node1)
@@ -742,8 +736,9 @@
 		(align)
 		(nodeid node_id)
 		(struct wire_hdr +net_wire_hdr_size)
-		(struct rkey 32)
-		(struct nonce 16)
+		(struct rkey +aead_key_size)
+		;the count, and zeros after it, whole longs
+		(struct nonce (align +aead_nonce_size +long_size))
 		(ptr lk_node msg data frag_buf rbuf cursor live)
 		(long conn_handle sealed count rlen)
 		(uint frag_len))
@@ -762,27 +757,25 @@
 
 	;read params msg, and of a sealed link its key, and a buffer to open in
 	(call :sys_mail :mymail :nil `(,params_msg ,params_data))
-	(assign `((,params_data 0) (,params_data +ptr_size)) '(:r2 :r3))
+	(load-fields params_data '(+net_half_lk_node +net_half_handle) '(:r2 :r3))
 	(save-fields :rsp '(slot_lk_node slot_conn_handle) '(:r2 :r3))
-	(assign `((,params_data 16)) '(:r2))
-	(assign `(:r2 (& :rsp slot_rkey) (,params_data 24)) '((:rsp slot_sealed) :r3 :r2))
-	(assign `(:r2 (,params_data 32)) '((:r3 0) :r2))
-	(assign `(:r2 (,params_data 40)) '((:r3 8) :r2))
-	(assign `(:r2 (,params_data 48)) '((:r3 16) :r2))
-	(assign `(:r2 (,params_data 56)) '((:r3 24) :r2))
+	(assign `((,params_data +net_half_sealed)) '(:r2))
+	(assign '(:r2 (& :rsp slot_rkey)) '((:rsp slot_sealed) :r3))
+	(link-copy-key params_data +net_half_key :r3 0 :r2)
+	(assign `((,params_data +net_half_live)) '(:r2))
 	(assign '(:r2) '((:rsp slot_live)))
 	(call :sys_mail :free `(,params_msg))
 	(assign '(0) '(:r0))
 	(save-fields :rsp '(slot_count slot_rbuf) '(:r0 :r0))
 	(assign '((& :rsp slot_nonce)) '(:r1))
-	(save-fields :r1 '(0 8) '(:r0 :r0))
+	(save-fields :r1 '(0 +long_size) '(:r0 :r0))
 	(assign '((:rsp slot_sealed)) '(:r0))
 	(vpif '(:r0 /= 0))
 		(call :sys_mem :alloc `(,(+ +net_frag_pkt_size lk_data_size +aead_tag_size)) '((:rsp slot_rbuf) &))
 	(endif)
 
 	;switch to link priority
-	(call :sys_task :set_priority '(tk_in_link_priority))
+	(call :sys_task :set_priority '(+tk_priority_in_link))
 
 	;get local node id
 	(call :sys_kernel :id :nil '(:r0 :r1))
@@ -937,7 +930,7 @@
 	;check if link closed
 	(assign '((:rsp slot_lk_node)) '(:r1))
 	(assign '((:r1 lk_node_task_count i)) '(:r0))
-	(gotoif '(:r0 = -1) 'in_exit)
+	(gotoif `(:r0 = ,lk_closed) 'in_exit)
 	(goto 'in_loop)
 
 (vp-label 'in_exit)
@@ -950,7 +943,7 @@
 
 	;mark link closed
 	(vp-rdef (node cnt zero))
-	(assign '((:rsp slot_lk_node) -1 0) `(,node ,cnt ,zero))
+	(assign `((:rsp slot_lk_node) ,lk_closed 0) `(,node ,cnt ,zero))
 	(save-fields node
 		`(lk_node_task_count
 			,(+ lk_node_peer_node_id +node_id_node1)

@@ -67,26 +67,26 @@
 
 ;seek
 (bind '(ls_st ls_s) (ls-open ls_parts))
-(assert-eq "sought from the start" 6 (stream-seek ls_s 6 0))
+(assert-eq "sought from the start" 6 (stream-seek ls_s 6 +from_start))
 (assert-eq "read from there" "world" (read-blk ls_s 5))
-(assert-eq "where it is, with nothing sought" 11 (stream-seek ls_s 0 1))
+(assert-eq "where it is, with nothing sought" 11 (stream-seek ls_s 0 +from_here))
 (assert-eq "read from there still" 10 (read-char ls_s))
-(assert-eq "sought back from where it is" 2 (stream-seek ls_s -10 1))
+(assert-eq "sought back from where it is" 2 (stream-seek ls_s -10 +from_here))
 (assert-eq "read from there" "llo" (read-blk ls_s 3))
-(assert-eq "sought on from where it is, what was had and not read is not counted" 7 (stream-seek ls_s 2 1))
+(assert-eq "sought on from where it is, what was had and not read is not counted" 7 (stream-seek ls_s 2 +from_here))
 (assert-eq "read from there" "orld" (read-blk ls_s 4))
-(assert-eq "sought from the end" (- (length ls_all) 5) (stream-seek ls_s -5 2))
+(assert-eq "sought from the end" (- (length ls_all) 5) (stream-seek ls_s -5 +from_end))
 (assert-eq "read from there" "third" (read-blk ls_s 5))
-(assert-eq "sought past the end is the end" (length ls_all) (stream-seek ls_s 1000 0))
+(assert-eq "sought past the end is the end" (length ls_all) (stream-seek ls_s 1000 +from_start))
 (assert-eq "and nothing is read" :nil (read-char ls_s))
-(assert-eq "sought before the start is the start" 0 (stream-seek ls_s -1000 0))
+(assert-eq "sought before the start is the start" 0 (stream-seek ls_s -1000 +from_start))
 (assert-eq "and it is read again from there" "hello" (read-blk ls_s 5))
 
-(assert-eq "no seek function: it can not be sought" -1 (stream-seek (second (ls-open ls_parts :t)) 0 0))
+(assert-eq "no seek function: it can not be sought" -1 (stream-seek (second (ls-open ls_parts :t)) 0 +from_start))
 (defq ls_s (lisp-stream (lambda () "abc") (lambda (offset whence) :nil)))
-(assert-eq "a seek function that gives no number: it was not" -1 (stream-seek ls_s 0 0))
+(assert-eq "a seek function that gives no number: it was not" -1 (stream-seek ls_s 0 +from_start))
 (defq ls_s (lisp-stream (lambda () "abc") (lambda (offset whence) (throw "no" 1))))
-(assert-eq "nor one that throws" -1 (stream-seek ls_s 0 0))
+(assert-eq "nor one that throws" -1 (stream-seek ls_s 0 +from_start))
 
 ;many, made and let go of, and long ones
 (defq ls_sum 0)
@@ -127,21 +127,21 @@
 (write-blk summed "The quick brown fox jumps over the lazy dog")
 (stream-flush summed)
 (assert-eq "summed" 0x414fa339 (second state))
-(stream-seek to 0 0)
+(stream-seek to 0 +from_start)
 (assert-eq "and passed on" "The quick brown fox jumps over the lazy dog" (read-blk to 100))
 
 ;and anything that reads a stream reads one, native code too: inflate of a
 ;zlib stream given a byte at a time
 (defq z (memory-stream))
 (deflate-compress (string-stream "hello hello hello hello") z :t)
-(stream-seek z 0 0)
+(stream-seek z 0 +from_start)
 (defq zdata (read-blk z 1000) zat 0 back (memory-stream))
 (defun byte-fill (data)
 	(when (< zat (length data))
 		(setq zat (inc zat))
 		(slice data (dec zat) zat)))
 (assert-eq "inflate a byte at a time" :t (inflate-decompress (lisp-stream `(lambda () (,byte-fill ',zdata))) back :t))
-(stream-seek back 0 0)
+(stream-seek back 0 +from_start)
 (assert-eq "what it was" "hello hello hello hello" (read-blk back 100))
 
 ;a fill that gives what is not a str, nor :nil, ends the stream of that

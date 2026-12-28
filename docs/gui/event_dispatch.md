@@ -217,12 +217,12 @@ Here is the Editor application action bindings, `apps/desktop/editor/actions.inc
 	+event_max action-maximise)
 
 *key_map* (scatter (Fmap)
-	0x40000050 action-left
+	+key_left action-left
 	...
 	+char_tab action-tab)
 
 *key_map_shift* (scatter (Fmap)
-	0x40000050 action-left-select
+	+key_left action-left-select
 	...
 	+char_tab action-left-tab)
 

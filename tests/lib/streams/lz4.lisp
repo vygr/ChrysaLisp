@@ -5,10 +5,10 @@
 	(defq in_ms (string-stream in_str))
 	(defq out_ms (memory-stream))
 	(lz4-compress in_ms out_ms window_size)
-	(stream-seek out_ms 0 0)
+	(stream-seek out_ms 0 +from_start)
 	(defq dec_ms (memory-stream))
 	(lz4-decompress out_ms dec_ms window_size)
-	(stream-seek dec_ms 0 0)
+	(stream-seek dec_ms 0 +from_start)
 	(assert-eq name in_str (read-blk dec_ms (length in_str))))
 
 ; Test 1: Simple short string
@@ -56,7 +56,7 @@
 (defun lz4-head (window_size)
 	(defq out_ms (memory-stream))
 	(lz4-compress (string-stream "x") out_ms window_size)
-	(stream-seek out_ms 0 0)
+	(stream-seek out_ms 0 +from_start)
 	(map! (const code) (list (read-blk out_ms 7)) 4 7))
 (assert-list-eq "a head of 64KB blocks" '(0x40 0x40 0xc0) (lz4-head 65536))
 (assert-list-eq "of 256KB" '(0x40 0x50 0x77) (lz4-head 100000))
@@ -71,9 +71,9 @@
 (setq lz4_big (apply (const cat) lz4_big))
 (defq lz4_in (memory-stream) lz4_out (memory-stream))
 (lz4-compress (string-stream lz4_big) lz4_in 1048576)
-(stream-seek lz4_in 0 0)
+(stream-seek lz4_in 0 +from_start)
 (assert-true "a frame of 1MB blocks read with a window of 64KB" (lz4-decompress lz4_in lz4_out 65536))
-(stream-seek lz4_out 0 0)
+(stream-seek lz4_out 0 +from_start)
 (assert-true "and it is what went in" (eql lz4_big (read-blk lz4_out 300000)))
 
 ;a block bigger than its frame says is not read
@@ -83,7 +83,7 @@
 (write-int lz4_bad (logior 0x80000000 70000))
 (write-blk lz4_bad (str-alloc 70000))
 (write-int lz4_bad 0)
-(stream-seek lz4_bad 0 0)
+(stream-seek lz4_bad 0 +from_start)
 (assert-eq "a block bigger than the frame says, refused" :nil (lz4-decompress lz4_bad (memory-stream)))
 
 ;a frame the lz4 tool made, of the size of its content, a sum of each
@@ -92,5 +92,5 @@
 	lz4_fox "the quick brown fox jumps over the lazy dog 1 the quick brown fox jumps over the lazy dog 2 the quick brown fox jumps over the lazy dog 3 "
 	lz4_out (memory-stream))
 (assert-true "a frame of the lz4 tool" (lz4-decompress (string-stream lz4_tool) lz4_out))
-(stream-seek lz4_out 0 0)
+(stream-seek lz4_out 0 +from_start)
 (assert-eq "is read" lz4_fox (read-blk lz4_out (length lz4_fox)))

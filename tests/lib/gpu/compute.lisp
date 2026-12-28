@@ -16,7 +16,7 @@
 
 (defq gc_format (gpu-format))
 (cond
-	((= gc_format 0)
+	((= gc_format +gpu_code_none)
 		(test-skip "GPU compute" "this node has no GPU"))
 	(:t
 		;a buffer, bytes written and the same read back
@@ -42,7 +42,7 @@
 		;a block of uniforms
 		(defq gc_n 256 gc_in (gc-floats (map! (# (n2d (- (!) 100))) '() 0 gc_n)))
 		(cond
-			((= gc_format 1)
+			((= gc_format +gpu_code_msl)
 				(defq gc_double (gpu-kernel (cat
 							"#include <metal_stdlib>\n"
 							"using namespace metal;\n"
@@ -59,7 +59,7 @@
 							"	uint i [[thread_position_in_grid]])\n"
 							"{ dst[i] = src[i] * u.scale + u.add; }\n")
 						'(1 1 1 64 1 1))))
-			((= gc_format 2)
+			((= gc_format +gpu_code_spirv)
 				;the same two as SPIR-V, compute_double.comp and compute_scale.comp
 				;made by glslangValidator -V -e kernel_main --source-entrypoint main
 				(defq gc_double (gpu-kernel (load "tests/gpu/compute_double.spv") '(1 1 0 64 1 1))
@@ -80,13 +80,13 @@
 				(assert-eq "each one times 3 and plus 1"
 					(gc-floats (map! (# (n2d (+ 1 (* 3 (- (!) 100))))) '() 0 gc_n))
 					(gpu-read gc_dst 0 (fill (floats) gc_n +float_0)))
-;a ticket's work said over by mail, (gpu-notify), on a host of 6
-				(when (host-new? 6)
+;a ticket's work said over by mail, (gpu-notify), on a host that can
+				(when (host-new? +host_can_post)
 					(defq gc_mbox (mail-mbox) gc_t (gpu-dispatch gc_double (list gc_src gc_dst) :nil (list (/ gc_n 64) 1 1)))
-					(assert-true "the host will say when a ticket's work is over" (gpu-notify gc_t 0 gc_mbox))
+					(assert-true "the host will say when a ticket's work is over" (gpu-notify gc_t +gpu_tell_ticket gc_mbox))
 					(assert-eq "and does, by mail, a long, 1" 1 (get-long (mail-read gc_mbox) 0))
 					(gpu-take gc_t)
-					(assert-true "a kernel built, said at once" (gpu-notify gc_double 1 gc_mbox))
+					(assert-true "a kernel built, said at once" (gpu-notify gc_double +gpu_tell_kernel gc_mbox))
 					(assert-eq "by mail" 1 (get-long (mail-read gc_mbox) 0)))
 				(gpu-buffer-free gc_src)
 				(gpu-buffer-free gc_dst)

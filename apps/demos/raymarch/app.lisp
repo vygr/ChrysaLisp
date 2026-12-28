@@ -84,8 +84,8 @@
 			;the film ends where it began, so that it loops, and is whole
 			(defq again (Canvas +width +height) pixmap (getf again +canvas_pixmap 0)
 				by (if (eql (. render :mode) :gpu) "GPU" "nodes"))
-			(setf pixmap +pixmap_type 32 0)
-			(stream-seek first_frame 0 0)
+			(setf pixmap +pixmap_type +pixmap_type_argb 0)
+			(stream-seek first_frame 0 +from_start)
 			(pixmap-read pixmap first_frame 32)
 			(flm-add film again)
 			(flm-close film)
@@ -110,7 +110,7 @@
 		(pixmap-write pixmap first_frame 32))
 	;that left the pixmap as argb. Every pixel is full on, so that is the
 	;same as premultiplied, and the type is all that has to change
-	(setf pixmap +pixmap_type -32 0)
+	(setf pixmap +pixmap_type +pixmap_type_premul 0)
 	(setq save_us (+ save_us (- (pii-time) now))
 		frame_us (- (pii-time) frame_time) frame_idx (inc frame_idx))
 	(. *status* :set_text (cat (if (eql (. render :mode) :gpu) "GPU" (cat (str (length (lisp-nodes :t))) " nodes"))

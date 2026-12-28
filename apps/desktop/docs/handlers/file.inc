@@ -34,7 +34,7 @@
 									(write-line *mem_stream* (trim line "\r"))
 									:nil) stream)))
 					(setq stream :nil)))
-			(stream-seek *mem_stream* 0 0)
+			(stream-seek *mem_stream* 0 +from_start)
 
 			;load the memory-stream into a plain-text Document
 			;trim and frame it nicely

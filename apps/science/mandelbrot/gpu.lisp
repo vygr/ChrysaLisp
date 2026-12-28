@@ -24,7 +24,7 @@
 	;first time. :nil if this node has no GPU, or it can not take the kernel
 	(unless program
 		(setq program (shader-load (cat *app_root* "kernel.shader"))
-			kernel (and (> (gpu-format) 0) (shader-gpu-kernel program))
+			kernel (and (> (gpu-format) +gpu_code_none) (shader-gpu-kernel program))
 			pal_buf (and kernel (gpu-buffer (* +mandel_pal_size +int_size)))))
 	(and kernel pal_buf))
 

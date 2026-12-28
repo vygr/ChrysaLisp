@@ -48,7 +48,7 @@
 		;what a kernel answers when it is asked to start a worker: its
 		;entry, to keep the id in, :nil if none was started. The nodes of
 		;a herd are this machine's, there is none of them to leave
-		(if (/= (get-long (getf msg +kn_msg_reply_id) 0) 0)
+		(if (task-started? (getf msg +kn_msg_reply_id))
 			(. this :find (getf msg +kn_msg_key)))))
 
 ;module

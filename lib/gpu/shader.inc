@@ -90,6 +90,12 @@
 ;pair, max_pair_textures of src/host/gpu_sdl3.cpp
 (defq +shader_textures_most 8)
 
+;which triangles of a draw are left out: none, those that face away, their
+;back to us, or those that face us. As a strip, the native code and the
+;host's pair, src/host/gpu_sdl3.cpp, are given it
+(enums +cull 0
+	(enum none back front))
+
 (defq *sh_types* '(:float :int :bool :vec2 :vec3 :vec4 :mat4)
 	*sh_input_types* '(:float :int :vec2 :vec3 :vec4 :mat4)
 	*sh_vertex_types* '(:float :vec2 :vec3 :vec4)
@@ -223,7 +229,7 @@
 	;row, the top row first, each a 32 bit argb as the pixmap has them
 	(defq w (getf pixmap +pixmap_width 0) h (getf pixmap +pixmap_height 0) stream (memory-stream))
 	(pixmap-write pixmap stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(defq data (read-blk stream (+ (* w h 4) 4096)))
 	(list w h (slice data (- (length data) (* w h 4)) -1)))
 

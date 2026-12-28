@@ -49,7 +49,7 @@
 (defun cc-pixel (canvas x y)
 	(defq stream (memory-stream))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(bind '(w h) (. canvas :pref_size))
 	(defq d (read-blk stream 10000000))
 	(get-uint d (+ (- (length d) (* w h 4)) (* 4 (+ (* y w) x)))))

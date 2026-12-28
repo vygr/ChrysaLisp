@@ -6,7 +6,7 @@
 	;the pixels of a pixmap, as they are saved
 	(defq stream (memory-stream))
 	(pixmap-write pixmap stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(read-blk stream 1000000))
 
 (defq made (pixmap-shared 64 32 0) key (pixmap-key made) found (pixmap-shared 64 32 key))
@@ -87,7 +87,7 @@
 		(times (* w h) (.-> from (:set_color (+ (* (!) 0x01030507) 0x7f)) (:plot (% (!) w) (/ (!) w))))
 		(pixmap-write (getf from +canvas_pixmap 0) stream 32)
 		(write-blk stream "after")
-		(stream-seek stream 0 0)
+		(stream-seek stream 0 +from_start)
 		(assert-true (str "read " w " by " h) (pixmap-read (getf to +canvas_pixmap 0) stream 32))
 		(assert-eq (str "as written " w " by " h) (px-bytes (getf from +canvas_pixmap 0)) (px-bytes (getf to +canvas_pixmap 0)))
 		(assert-eq (str "the stream left after them " w " by " h) "after" (read-blk stream 5)))

@@ -322,7 +322,7 @@ docs/diagrams/host_layers.cwb
 
     * Functions:
 
-        * `host_gpu_format`: 1 MSL, 2 SPIR-V, 0 no GPU.
+        * `host_gpu_format`: the language it takes, `+gpu_code`, none if no GPU.
 
         * `host_gpu_buffer_create`, `host_gpu_buffer_destroy`: a buffer of
           so many bytes a kernel reads and writes.
@@ -334,9 +334,9 @@ docs/diagrams/host_layers.cwb
         * `host_gpu_done`: 1 if a ticket's work is over.
 
         * `host_gpu_notify`: a mailbox of this node told by a post,
-          `pii_post`, when what a handle is of is over, by its kind: 0 a
-          ticket's work, 1 a kernel built, and 2 the pair that kept the last
-          draw from being drawn, built. A ticket's fence is waited for by a
+          `pii_post`, when what a handle is of is over, by its kind,
+          `+gpu_tell`: a ticket's work, a kernel built, or the pair that
+          kept the last draw from being drawn, built. A ticket's fence is waited for by a
           thread of its own; a draw
           into the GUI driver's texture, whose fence the driver keeps for
           its own turns, has an empty command buffer given after it on the
@@ -368,8 +368,8 @@ docs/diagrams/host_layers.cwb
           the cull, how many floats each attr is, how many pictures the
           pixel shader reads, how many of the attrs, the last, are an
           instance's, and a bit for each picture read filtered. Built on a
-          thread, as a kernel is. With 4 added to the cull the pair is flat:
-          no depth buffer, a sample a pixel, and what it draws is put where
+          thread, as a kernel is. With `+gpu_way_flat` over the cull the
+          pair is flat: no depth buffer, a sample a pixel, and what it draws is put where
           it goes, not over what is there. A frame that is all a pixel
           shader is drawn with one.
 

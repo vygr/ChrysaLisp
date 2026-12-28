@@ -440,6 +440,7 @@ A shared memory link can not be tapped from Lisp: its size check is
 | | |
 |---|---|
 | `sys/link/class.inc`, `sys/link/class.vp` | the shared memory link |
+| `service/net/struct.inc` | the ports, and what a link is started with |
 | `service/net/class.inc`, `service/net/link.vp` | the TCP link: wire header, ping, frag, sealing |
 | `service/net/door.inc`, `door.lisp`, `gate.lisp` | the door |
 | `service/net/mesh.inc`, `app_impl.lisp` | beacons, hellos, who dials |

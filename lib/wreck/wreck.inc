@@ -81,7 +81,7 @@
 	(enum key insts mesh))
 (enums +gaze 0
 	(enum x z far section))
-(enums +node +slot_size
+(enums +wreck_node +slot_size
 	(enum leaves))
 (enums +leaf +slot_size
 	(enum key))
@@ -423,7 +423,7 @@
 	; (wreck-leaves det sec) -> (leaf ...)
 	;the leaves of a section of a mass's details, each (name at d lo hi
 	;key), of its mass's, (wreck-tree)
-	(bind '(first_leaf count) (elem-get sec +node_leaves))
+	(bind '(first_leaf count) (elem-get sec +wreck_node_leaves))
 	(bind '(boxes lkeys names) (slice det 11 14))
 	(defq d (third sec) boxes (nums-convert (slice boxes (* first_leaf 6) (* (+ first_leaf count) 6)) (doubles)))
 	(map! (lambda ()
@@ -1554,7 +1554,7 @@
 		parts (cond
 			((not storey) (wreck-leaves det slot))
 			((get :floor this) (wreck-row-nodes this slot))
-			((map (# (if (= (second (elem-get %0 +node_leaves)) 1) (first (wreck-leaves det %0)) %0)) (wreck-row-nodes this slot)))))
+			((map (# (if (= (second (elem-get %0 +wreck_node_leaves)) 1) (first (wreck-leaves det %0)) %0)) (wreck-row-nodes this slot)))))
 	(wreck-gone this thing rec)
 	;how it is turned from as it stood, about where its middle was, its box
 	;not square to the building, (wreck-boxed)

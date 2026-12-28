@@ -108,6 +108,9 @@ Usage: check [options] [path] ...
             needs more is written as a str. It, halves,
             bracket and layout are all that is asked of a
             .shader, which is of a language of its own.
+    coded   a number where a call takes a code that has a
+            name: (stream-seek s 0 0) is +from_start,
+            (host-new? 6) is +host_can_post.
     halves  in a .shader, one name held against two halves or
             more, (< kind 1.5) and (< kind 2.5): a kind by its
             number. Name the kinds in an (enums), in a file the

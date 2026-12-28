@@ -17,7 +17,7 @@
 	(unless (defq pair (. pairs :find (defq files (cat vfile "\n" pfile "\n" (str cull)))))
 		(defq pixel (shader-load pfile))
 		(. pairs :insert files (setq pair (ifn (shader-gpu-pair (shader-load vfile) pixel
-				(elem-get '(:nil :t :front) cull)) :none)))
+				(elem-get +cull_words cull)) :none)))
 		(if (nql pair :none) (. pair_mips :insert (str pair) (shader-texture-mips pixel))))
 	(if (nql pair :none) pair))
 
@@ -150,13 +150,13 @@
 	;the frame given to the GPU, tried again while a pair is being built
 	;or the GUI's texture is not yet to be drawn into. :gone if the child
 	;is told to go meanwhile, it stops waiting. Told by the host when the
-	;pair that kept it is built, (gpu-notify) of kind 2, waiting on that
+	;pair that kept it is built, (gpu-notify) of +gpu_tell_pair, waiting on that
 	;and on main together; the GUI's texture is asked again in a while
 	(defq out 0)
 	(while (eql 0 (setq out (gpu-draw handle frame gui)))
 		(cond
 			((mail-poll (list main)) (setq out :gone))
-			((gpu-notify 0 2 (defq mbox (mail-mbox)))
+			((gpu-notify 0 +gpu_tell_pair (defq mbox (mail-mbox)))
 				(if (= (mail-select (list main mbox)) 0) (setq out :gone) (mail-read mbox)))
 			((task-sleep 500))))
 	out)
@@ -197,7 +197,7 @@
 				blocks at pixels (+ blocks vlen) tfiles (+ pixels plen) sfiles (+ tfiles tlen)
 				named (slice msg tfiles sfiles)
 				;its own cull, or the strip's or pass's, and its own files
-				dc (if (= dcull 255) cull dcull)
+				dc (if (= dcull +cull_strips) cull dcull)
 				sfile (if (> slen 0) (slice msg sfiles (+ sfiles slen))))
 			(setq at (+ sfiles slen) vblock (slice msg blocks pixels) pblock (slice msg pixels tfiles))
 			;the pair of that, its own files' or the strip's, as the draw
@@ -249,7 +249,7 @@
 ;any other, in_order :nil, has each given only once all before it is over,
 ;as a driver of Vulkan's may order nothing between command buffers, the
 ;Pi's does not
-(defq flight_was (list (list) (list)) flight_now (list (list) (list)) in_order (= (gpu-format) 1))
+(defq flight_was (list (list) (list)) flight_now (list (list) (list)) in_order (= (gpu-format) +gpu_code_msl))
 
 (defun settle (flight)
 	; (settle flight)
@@ -308,7 +308,7 @@
 	;the time of the job, which each mesh it draws is noted as drawn at
 	(setq job_time (pii-time))
 	;the meshes of the instances it carries, by where they are, (draw-list)
-	(defq carry (+ +strip_files vfile_length pfile_length) at (+ carry carrying) carried (Fmap 31) how +strip_none
+	(defq carry (+ +strip_files vfile_length pfile_length) at (+ carry carrying) carried (Fmap 31) how +drawn_none
 		;the pair of the strip, what a draw with none of its own is drawn with
 		files (list (slice msg +strip_files (+ +strip_files vfile_length)) (slice msg (+ +strip_files vfile_length) carry))
 		pair (apply (const pair-of) (push (copy files) cull))
@@ -321,15 +321,15 @@
 		(settle flight_was) (in-turn)
 		;straight into the texture of the app's canvas, if this is the node
 		;that has it: the GPU of this node is then the GUI's own
-		(when (and (/= handle 0) (eql (slice ask +long_size -1) (task-nodeid)))
+		(when (and (/= handle 0) (eql (slice ask +mailbox_id_size -1) (task-nodeid)))
 			(defq out (drawn handle frame :t main))
 			(cond
 				((eql out :gone) (setq gone :t))
 				;said once given, the GPU drawing it as the app makes its
 				;next, which is given only once this is over, (settle)
-				(out (push (first flight_now) out) (setq how +strip_texture))))
+				(out (push (first flight_now) out) (setq how +drawn_texture))))
 		;or to a target of this node's, read back onto the app's pixels
-		(when (and (= how +strip_none) (not gone)
+		(when (and (= how +drawn_none) (not gone)
 				(defq pixmap (pixmap-attach held width height pixels_key)))
 			(unless (and target (eql target_size (list width height)))
 				(if target (gpu-target-free target))
@@ -339,18 +339,18 @@
 				(cond
 					((eql ticket :gone) (setq gone :t))
 					(ticket (gpu-take-pixels ticket (* width height +int_size) (pixmap-buf pixmap) 0)
-						(setq how +strip_pixels))))))
+						(setq how +drawn_pixels))))))
 	;the instances this job carried let go of once it is drawn. This frame
 	;is then the one out; one that was never given, of no rows or given up,
 	;has only its passes to wait for
 	(defq flight (list (first flight_now) temps))
-	(if (= how +strip_texture) (setq flight_was flight) (settle flight))
+	(if (= how +drawn_texture) (setq flight_was flight) (settle flight))
 	(setq flight_now (list (list) (list)))
 	(setq temps (list))
 	(sweep)
 	;a strip of no rows is answered as drawn if there is a GPU to draw the
 	;next with
-	(and (= y1 y) pair (setq how +strip_pixels))
+	(and (= y1 y) pair (setq how +drawn_pixels))
 	(unless gone
 		(mail-send reply (setf-> (str-alloc +strip_reply_size)
 				(+job_reply_key key) (+strip_reply_y y) (+strip_reply_drawn how)))))

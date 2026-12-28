@@ -1,3 +1,5 @@
+(import "./struct.inc")
+
 ; RPC command types
 (enums +net_rpc_type 0
 	(enum connect listen accept link beacon discover hello peers refused refusals))
@@ -192,13 +194,11 @@
 	(net-lines +net_rpc_type_peers +net_rpc_peers_size 6))
 
 ;a session of this machine that gave the mesh port to a desktop, the
-;member as a rule, listens on this, and a desktop that has the port says on
-;it, as it goes, that the port is free: the machine is on the mesh again as
-;soon as it can be, not when the other would have asked again. A run asked
-;for by the member on another machine is let go when the member is not
-;seen for 30 s, lib/task/rack.inc
-(defq +mesh_take_port 3335)
-
+;member as a rule, listens on +mesh_take_port, and a desktop that has the
+;port says on it, as it goes, that the port is free: the machine is on the
+;mesh again as soon as it can be, not when the other would have asked
+;again. A run asked for by the member on another machine is let go when the
+;member is not seen for 30 s, lib/task/rack.inc
 (defun mesh-hand-back (&optional port)
 	; (mesh-hand-back [port]) -> :t
 	;said by a desktop as it goes: the session that gave it the port is to

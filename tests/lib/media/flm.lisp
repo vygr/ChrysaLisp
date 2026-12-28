@@ -16,7 +16,7 @@
 	(defq copy (Canvas 48 32) stream (memory-stream))
 	(. copy :resize canvas)
 	(pixmap-write (getf copy +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(read-blk stream 100000))
 
 (defun flm-play (reel)
@@ -52,7 +52,7 @@
 			(cat (list (. half :find :scale)) (. (. half :find :canvas) :pref_size)))
 		(assert-eq "its frames the same, before they are made smaller" (elem-get want 3)
 			(progn (flm-frame half 3) (defq hp (memory-stream))
-				(pixmap-write (getf (. half :find :canvas) +canvas_pixmap 0) hp 32) (stream-seek hp 0 0) (read-blk hp 100000)))
+				(pixmap-write (getf (. half :find :canvas) +canvas_pixmap 0) hp 32) (stream-seek hp 0 +from_start) (read-blk hp 100000)))
 		(assert-eq "a scale its size is not of, 5, is not taken" 1 (. (flm-codec reel 5) :find :scale))
 		;as a player has it, a frame by its number, on and back and on
 		(defq codec (flm-codec reel))
@@ -60,7 +60,7 @@
 			(map (# (flm-pixels (flm-frame codec %0))) '(0 1 4 2 2 5 0)))
 		;the same film as an older version was: no packets, version 2. It is
 		;made this version again, and plays the same
-		(stream-seek out 0 0)
+		(stream-seek out 0 +from_start)
 		(defq whole (read-blk out 10000000) old (cat (slice whole 0 8) (char 2 4) (slice whole 12 28)) at 28)
 		(while (< at (length whole))
 			(defq len (code whole 4 at))

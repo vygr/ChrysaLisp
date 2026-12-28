@@ -129,6 +129,7 @@ static MixerVoice mixer_voices[MIXER_MAX_VOICES];
 static uint64_t mixer_play_count = 0;
 
 #define MIXER_MAX_STREAMS 8
+// +audio_rate of service/audio/app.inc
 #define MIXER_STREAM_RATE 16000
 #define MIXER_STREAM_MAX_RATE 48000
 #define MIXER_STREAM_HOLD (MIXER_STREAM_MAX_RATE * 2)

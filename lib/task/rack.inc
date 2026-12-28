@@ -179,8 +179,8 @@
 					((not result) (cat "SYNC " machine " no answer"))
 					((eql result :old) (setq result :nil) (cat "SYNC " machine " no answer, it has an older sync"))
 					((eql result :refused) (setq result :nil) (cat "SYNC " machine " refused, it takes nothing from this machine, its sync_from"))
-					(:t (cat "SYNC " machine " " (str (first result)) " sent " (str (second result)) " bytes "
-							(str (elem-get result 3)) " failed " (str (/ (- (pii-time) t1) 1000)) "ms"))))
+					(:t (cat "SYNC " machine " " (str (elem-get result +synced_sent)) " sent " (str (elem-get result +synced_byte_count)) " bytes "
+							(str (elem-get result +synced_failed)) " failed " (str (/ (- (pii-time) t1) 1000)) "ms"))))
 			;what was deleted here is removed there, those files and no others
 			(when (and result (nempty? gone))
 				(defq removed 0)
@@ -190,7 +190,7 @@
 							(setq removed (inc removed))))
 					gone)
 				(push out (cat "GONE " machine " " (str removed) " of " (str (length gone)) " removed")))
-			(and result (= (elem-get result 3) 0) (push ran (list id machine))))
+			(and result (= (elem-get result +synced_failed) 0) (push ran (list id machine))))
 		(filter (# (and (nql (second %0) me) (not (skipped? (second %0) (third %0))))) (sync-services)))
 	(each (lambda ((id machine))
 			(defq nodes (if (eql id me) (list (task-nodeid)) (lisp-nodes (hex-decode id))))

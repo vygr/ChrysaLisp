@@ -10,9 +10,10 @@
 		mouse_motion mouse_down mouse_up mouse_wheel
 		pointer_down pointer_motion pointer_up))
 
-;the kind of a pointer
+;the kind of a pointer, and the name of each, in their order
 (enums +gui_kind 0
 	(enum mouse pen eraser touch))
+(defq +gui_kind_names ''(:mouse :pen :eraser :touch))
 
 (structure +gui_event 0
 	(uint type)

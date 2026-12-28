@@ -68,7 +68,7 @@
 			(= (length head) +wad_head)
 			(find (slice head 0 4) '("IWAD" "PWAD")))
 		(defq count (code head 4 4) at (code head 4 8))
-		(stream-seek stream at 0)
+		(stream-seek stream at +from_start)
 		(when (= (length (defq dir (read-blk stream (* count +wad_entry)))) (* count +wad_entry))
 			(defq names (list) ats (nums) sizes (nums) index (Fmap 101))
 			(times count
@@ -88,7 +88,7 @@
 	; (wad-lump wad lump) -> str
 	;the bytes of a lump by its index
 	(enum-bind +wad_file wad stream ats sizes)
-	(stream-seek stream (elem-get ats lump) 0)
+	(stream-seek stream (elem-get ats lump) +from_start)
 	(ifn (read-blk stream (elem-get sizes lump)) ""))
 
 (defun wad-range (wad from to)

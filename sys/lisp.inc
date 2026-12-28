@@ -5,6 +5,28 @@
 (import "./mail/struct.inc")
 (import "./pii/struct.inc")
 
+;what this machine is, the names the build and the object folders have,
+;obj/<cpu>/<abi>/<os>. The host program says, it was built for them. They
+;were three files the Makefile left, read each time one of these was
+;called. They are the host's own, so on the emulator not what the boot
+;image is, (load-path) has that
+(defun os ()
+	; (os) -> sym
+	(sym (elem-get (split (pii-host) " ") +host_word_os)))
+
+(defun cpu ()
+	; (cpu) -> sym
+	(sym (elem-get (split (pii-host) " ") +host_word_cpu)))
+
+(defun abi ()
+	; (abi) -> sym
+	(sym (elem-get (split (pii-host) " ") +host_word_abi)))
+
+(defun folder-mode? (mode)
+	; (folder-mode? mode) -> :nil | :t
+	;is a mode, the third of what (pii-fstat) says, a folder's
+	(= (logand mode +file_mode_kind) +file_mode_folder))
+
 (defun mail-entries (name)
 	; (mail-entries name) -> ((mbox system info) ...)
 	;all that are said as name, (mail-declare), wherever they are: the
@@ -76,9 +98,18 @@
 
 (defun open-task (task node mode key_num reply)
 	; (open-task task node mode key_num reply)
-	(mail-send (cat (char 0 +long_size) node)
-		(cat (char mode +long_size) (char key_num +long_size)
-			reply task (char 0))))
+	(mail-send (cat (char 0 +mailbox_id_size) node)
+		(cat (setf-> (str-alloc +kn_msg_open_size)
+				(+kn_msg_func mode)
+				(+kn_msg_key key_num)
+				(+kn_msg_reply_id reply))
+			task (char 0))))
+
+(defun task-started? (id)
+	; (task-started? net_id) -> :t | :nil
+	;did a task start, by the net id (open-child), (open-remote) or a kernel
+	;gave for it: its mailbox is 0 if it could not
+	(/= 0 (getf id +net_id_mbox_id)))
 
 (defun open-child (task mode)
 	; (open-child task mode) -> net_id
@@ -97,11 +128,11 @@
 	(setd modes (list))
 	(defq ids (cap (length tasks) (list)) mbox (mail-mbox) index -1 tail (task-mbox))
 	(while (< (++ index) (length tasks))
-		(open-task (elem-get tasks index) (slice tail +long_size -1)
+		(open-task (elem-get tasks index) (task-nodeid tail)
 			(if (< index (length modes)) (elem-get modes index) +kn_call_run) 0 mbox)
 		(defq tail (getf (mail-read mbox) +kn_msg_reply_id))
 		(push ids tail)
-		(if (= 0 (get-long tail 0)) (setq tail (task-mbox))))
+		(unless (task-started? tail) (setq tail (task-mbox))))
 	ids)
 
 (defun kept-code-note ()
@@ -135,7 +166,7 @@
 	;start a shared memory link on this node. The node at the other end
 	;starts one of the same name.
 	(defq link (open-child "sys/link/link" +kn_call_pin))
-	(if (/= 0 (get-long link 0)) (mail-send link (cat name (char 0))))
+	(if (task-started? link) (mail-send link (cat name (char 0))))
 	link)
 
 (defun node-start (total pairs &optional fronts kind script net sid)
@@ -344,6 +375,10 @@
 	;who started it may be gone before it says
 	(mail-read-timeout (task-mbox) (const (* 10 +second))))
 
+;a network as (node-nets) has it
+(enums +node_net 0
+	(enum id shape total pids links file sid))
+
 (defun node-nets ()
 	; (node-nets) -> ((id shape total (pid ...) (link ...) file sid) ...)
 	;the networks added to this machine's sessions by name, (node-net)
@@ -364,19 +399,19 @@
 											(if (> (length parts) 4) (elem-get parts 4)))))
 								(if net (push out net)))
 							((not net))
-							((eql (first parts) "link") (push (elem-get net 4) (second parts)))
-							(:t (push (elem-get net 3) (str-to-num (second parts))))))
+							((eql (first parts) "link") (push (elem-get net +node_net_links) (second parts)))
+							(:t (push (elem-get net +node_net_pids) (str-to-num (second parts))))))
 					(split (ifn (load file) "") "\n"))))
 		(dir-list "/tmp"))
 	out)
 
 (defun host-new? (n)
 	; (host-new? n) -> :t | :nil
-	;is the host program of this node n or newer, as it says in the fourth
-	;word of (pii-host): one older has none of what came after, and one of
-	;before there was a fourth word is older than any
-	(and (>= (length (defq host (split (pii-host) " "))) 4)
-		(>= (str-to-num (elem-get host 3)) n)))
+	;is the host program of this node n or newer, a +host_can, as it says
+	;in the fourth word of (pii-host): one older has none of what came
+	;after, and one of before there was a fourth word is older than any
+	(and (> (length (defq host (split (pii-host) " "))) +host_word_version)
+		(>= (str-to-num (elem-get host +host_word_version)) n)))
 
 (defun pii-kill (pid)
 	; (pii-kill pid) -> :t | :nil
@@ -386,7 +421,7 @@
 	;and with one that is older nothing is done. The native function is
 	;looked up here, when it is called, and not in class/lisp/root.inc: a
 	;boot image of before it was written still starts
-	(and (host-new? 2) ((ffi "sys/pii/lisp_kill") pid)))
+	(and (host-new? +host_can_kill) ((ffi "sys/pii/lisp_kill") pid)))
 
 (defun pii-rename (path new_path)
 	; (pii-rename path new_path) -> :t | :nil
@@ -394,29 +429,29 @@
 	;the one file system: a reader of new_path finds the one or the other,
 	;never neither, so a file is written whole under a name of its own and
 	;then put in place so. :t if it was, :nil if not, a path not there,
-	;another file system or a host older than 4, which says so in the
+	;another file system or an older host, which says so in the
 	;fourth word of (pii-host). The native function is looked up here, when
 	;it is called, and not in class/lisp/root.inc: a boot image of before it
 	;was written still starts
-	(and (host-new? 4) (= 0 ((ffi "sys/pii/lisp_rename") path new_path))))
+	(and (host-new? +host_can_rename) (= 0 ((ffi "sys/pii/lisp_rename") path new_path))))
 
 (defun pii-fsync (path)
 	; (pii-fsync path) -> :t | :nil
 	;what is written to the file made to reach the disk before it returns,
 	;so a file a commit wrote is there after a power cut too. :t if it was,
-	;:nil if not, a path not there or a host older than 5, which says so in
+	;:nil if not, a path not there or an older host, which says so in
 	;the fourth word of (pii-host). Its native is looked up as it is called,
 	;as (pii-rename)'s is
-	(and (host-new? 5) (= 0 ((ffi "sys/pii/lisp_fsync") path))))
+	(and (host-new? +host_can_fsync) (= 0 ((ffi "sys/pii/lisp_fsync") path))))
 
 (defun pii-post (mbox value)
 	; (pii-post mbox value) -> :t | :nil
 	;value mailed to mbox, a mailbox of this node, by the kernel the next
 	;round of its loop: what the host's own threads do to say a job is
 	;done, src/host/events.h, here from a task. :t if posted, :nil if too
-	;many wait, mbox is not of this node, or the host is older than 6. The
+	;many wait, mbox is not of this node, or the host is an older one. The
 	;mail is a long, the value
-	(and (host-new? 6) (= (length mbox) +net_id_size)
+	(and (host-new? +host_can_post) (= (length mbox) +net_id_size)
 		(eql (slice mbox +mailbox_id_size -1) (slice (task-mbox) +mailbox_id_size -1))
 		(= 0 ((ffi "sys/pii/lisp_post") mbox value))))
 
@@ -477,12 +512,14 @@
 	;runs before any app, and after the GUI. A background task is work
 	;done ahead of need, a farm's child making a world a chunk at a time:
 	;it runs only when no app is ready, so an app's frames never wait on
-	;it. sys/task/class.inc, where the numbers 4, 5 and 6 are
-	;tk_bot_priority, tk_app_priority and tk_background_priority
+	;it. +tk_priority, sys/task/struct.inc
 	(if (eql band :bot)
 		(. *bot_breaths* :insert (task-mbox) (pii-time))
 		(. *bot_breaths* :erase (task-mbox)))
-	(task-priority (case band (:bot 4) (:background 6) (:t 5))))
+	(task-priority (case band
+			(:bot +tk_priority_bot)
+			(:background +tk_priority_background)
+			(:t +tk_priority_app))))
 
 (defun bot-breathe (now)
 	; (bot-breathe now)
@@ -531,13 +568,13 @@
 				(push found name)
 				(each (lambda ((other & & & & its_file &))
 						(if (find (str-to-num (slice its_file (const (length "/tmp/chrysalisp_"))
-										(- -1 (const (length ".session"))))) (elem-get net 3))
+										(- -1 (const (length ".session"))))) (elem-get net +node_net_pids))
 							(push todo other)))
 					nets)))
 		;the last found are the furthest out, and go first
 		(each! (lambda (name)
 				(when (defq net (some (# (if (eql (first %0) name) %0)) (node-nets)))
-					(bind '(& & & pids links file sid) net)
+					(enum-bind +node_net net pids links file sid)
 					(defq id name)
 					;every node of this machine, and of the network's system if it is
 					;one of its own, is sent the processes that are to go, and one that

@@ -194,20 +194,20 @@
 		((not canvas))
 		;the texture put off show is the back's now, the next frame drawn
 		;into it, (back)
-		((= how +strip_texture) (. canvas :exchange (get :back this))
+		((= how +drawn_texture) (. canvas :exchange (get :back this))
 			;the GPU has the frames: the render's pixels let go of, unless
 			;the GPU only stands in for the nodes
 			(unless (or (get :standby this) (get :parked this)) (def this :pixels :nil)))
 		((show-pixels)))
 	(def this :out :nil :took (- (pii-time) (get :began this))
-		:how (cond ((= how +strip_texture) :gpu) ((eql (get :kind this) :gpu) :gpu_copy) (:t :farm)))
+		:how (cond ((= how +drawn_texture) :gpu) ((eql (get :kind this) :gpu) :gpu_copy) (:t :farm)))
 	(if (eql (get :kind this) :gpu) (def this :gpu_ready :t))
 	:t)
 
-(defun parked-mail (idx msg drawn none)
-	; (parked-mail idx msg drawn none) -> :nil | :t
+(defun parked-mail (idx msg drawn)
+	; (parked-mail idx msg drawn) -> :nil | :t
 	;mail of the GPU's farm that was set aside, drawn the offset of the uint
-	;of its answer that says how, and none the word that it has no GPU. When its
+	;of its answer that says how, a +drawn. When its
 	;frame is answered the GPU is ready: the CPU's farm is let go of, the
 	;GPU's is the farm again, and the next frame is its. :t then, the app
 	;may give it. A GPU that has none after all leaves the frames the CPU's
@@ -216,7 +216,7 @@
 		((not parked) :nil)
 		((= idx +rt_mbox_parked_task) (. parked :launched msg) :nil)
 		((not (. parked :answered msg)) :nil)
-		((= (get-uint msg drawn) none)
+		((= (get-uint msg drawn) +drawn_none)
 			(jobs-end parked mboxes +rt_mbox_parked_task +rt_mbox_parked_reply)
 			(def this :parked :nil :standby :nil :standby_out :nil :no_gpu :t :mode :cpu)
 			:nil)
@@ -258,7 +258,7 @@
 	;and its life, and the mail of it. A kind adds what a frame is, (:frame),
 	;and what an answer of its children says, (:mail). It starts on the GPU
 	;if this node has one
-	(defq has_gpu (> (gpu-format) 0))
+	(defq has_gpu (> (gpu-format) +gpu_code_none))
 	(def this :canvas canvas
 		:mboxes (list (mail-mbox) (mail-mbox) (mail-mbox) (mail-mbox) (mail-mbox))
 		:mode (if has_gpu :gpu :cpu) :no_gpu (not has_gpu) :no_farm :nil
@@ -665,7 +665,7 @@
 		;is now whole and shown, the app may give the next
 		(defq jobs (get :jobs this))
 		(cond
-			((>= idx +rt_mbox_parked_task) (parked-mail idx msg +strip_reply_drawn +strip_none))
+			((>= idx +rt_mbox_parked_task) (parked-mail idx msg +strip_reply_drawn))
 			((= idx +rt_mbox_task)
 				(if jobs (. jobs :launched msg))
 				:nil)
@@ -683,13 +683,13 @@
 				(defq how (getf msg +strip_reply_drawn) gpu (eql (get :kind this) :gpu)
 					was_out (get :out this) draws (get :draws this))
 				(cond
-					((and gpu (= how +strip_none))
+					((and gpu (= how +drawn_none))
 						;there is no GPU for it after all, the CPU has the frames
 						;from here, this one too
 						(farm-end)
 						(def this :no_gpu :t :mode :cpu)
 						(and was_out (. this :frame draws)))
-					((= how +strip_none)
+					((= how +drawn_none)
 						;a child that could not reach the pixels, the frames are
 						;drawn here from now on, this one too
 						(farm-end)
@@ -792,7 +792,7 @@
 		;out is now whole and shown, the app may give the next
 		(defq jobs (get :jobs this))
 		(cond
-			((>= idx +rt_mbox_parked_task) (parked-mail idx msg +shade_reply_drawn +shade_none))
+			((>= idx +rt_mbox_parked_task) (parked-mail idx msg +shade_reply_drawn))
 			((= idx +rt_mbox_task)
 				(if jobs (. jobs :launched msg))
 				:nil)
@@ -801,8 +801,8 @@
 					((nql (get :kind this) :gpu)
 						;a child that could not reach the canvas sends the pixels
 						(shader-tile-show (pixels) msg)
-						(and (= out 0) (whole +shade_pixels)))
-					((= (defq how (getf msg +shade_reply_drawn)) +shade_none)
+						(and (= out 0) (whole +drawn_pixels)))
+					((= (defq how (getf msg +shade_reply_drawn)) +drawn_none)
 						;there is no GPU for it after all, the CPU has the frames
 						;from here, this one too
 						(farm-end)
@@ -915,7 +915,7 @@
 				;its children have said they are ready
 				(if (= out 0) (def this :ready :t))
 				:nil)
-			((= out 0) (whole +shade_pixels)))))
+			((= out 0) (whole +drawn_pixels)))))
 
 ;module
 (export-classes '(Render Render-tris Render-shade Render-work))

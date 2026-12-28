@@ -58,23 +58,23 @@
 	;the tile worked out on the GPU, and read back onto the app's pixels
 	;where it belongs. tail is the path of the shader file, then the inputs
 	;block of the pixel shader, which the tile's four are put after
-	(defq file (slice tail 0 file_length) drawn +shade_none w (- x1 x) n (* w (- y1 y))
+	(defq file (slice tail 0 file_length) drawn +drawn_none w (- x1 x) n (* w (- y1 y))
 		pixmap (pixmap-attach held width height canvas_key) gone :nil)
 	(unless (eql file shader_file)
 		(if kernel (gpu-kernel-free kernel))
 		(and pair (nql pair :none) (gpu-pair-free pair))
 		(setq shader_file file pixel (shader-load file) program (shader-pixel-kernel file) pair :nil rows 16
-			kernel (and program (> (gpu-format) 0) (shader-gpu-kernel program))))
+			kernel (and program (> (gpu-format) +gpu_code_none) (shader-gpu-kernel program))))
 	;straight into the texture of the app's canvas, a tile that is all of
 	;the frame, if this is the node that has it: the GPU of this node is
 	;then the GUI's own
-	(when (and (/= handle 0) (= w width) (= n (* width height)) (> (gpu-format) 0)
-			(eql (slice mbox +long_size -1) (task-nodeid)))
+	(when (and (/= handle 0) (= w width) (= n (* width height)) (> (gpu-format) +gpu_code_none)
+			(eql (slice mbox +mailbox_id_size -1) (task-nodeid)))
 		(defq out (direct handle (slice tail file_length -1) height main))
 		(cond
 			((eql out :gone) (setq gone :t))
-			(out (setq drawn +shade_texture))))
-	(when (and (= drawn +shade_none) (not gone) kernel pixmap (> n 0))
+			(out (setq drawn +drawn_texture))))
+	(when (and (= drawn +drawn_none) (not gone) kernel pixmap (> n 0))
 		(when (> (* n +int_size) out_size)
 			(if out_buf (gpu-buffer-free out_buf))
 			(setq out_size (* n +int_size) out_buf (gpu-buffer out_size)))
@@ -93,7 +93,7 @@
 								(slice pixels (* (!) row) (* (inc (!)) row))))
 						'() 0 (- y1 y))
 					:t))
-			(setq drawn +shade_pixels)))
+			(setq drawn +drawn_pixels)))
 	(unless gone
 		(mail-send mbox (setf-> (str-alloc +shade_reply_size)
 				(+job_reply_key key) (+shade_reply_drawn drawn)))))

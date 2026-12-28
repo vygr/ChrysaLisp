@@ -21,7 +21,7 @@
 (defun ti-pixels (canvas)
 	(defq stream (memory-stream))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(slice (read-blk stream 1000000) 0 (* ti_size ti_size 4)))
 
 (defun ti-rgb (pixels x y)
@@ -85,7 +85,7 @@
 		(. ti_farm :close)
 		(defq ti_gpu_canvas (canvas-shared ti_size ti_size 1) ti_gpu (ti-render ti_gpu_canvas :nil))
 		(cond
-			((= (gpu-format) 0) (test-skip "the GPU's instances" "this host has no GPU"))
+			((= (gpu-format) +gpu_code_none) (test-skip "the GPU's instances" "this host has no GPU"))
 			((not (ti-until ti_gpu '(:gpu :gpu_copy))) (assert-eq "the GPU draws a frame" :gpu (get :how ti_gpu)))
 			((eql (get :how ti_gpu) :gpu) (test-skip "the GPU's instances" "drawn straight into the texture"))
 			(:t (ti-check (ti-pixels ti_gpu_canvas) (cat "the GPU" kind))))

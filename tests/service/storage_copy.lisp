@@ -99,11 +99,11 @@
 	(assert-eq "and leaves nothing next to it" 0 (age (cat sc_file ".part")))
 	;a file there that the host will not write over: the copy over fails,
 	;and the whole one next to it is kept
-	(pii-chmod sc_file 292)
+	(pii-chmod sc_file 0o444)
 	(assert-list-eq "one over a file the host will not write" '(:host :nil) (storage-get-file "x/big" sc_file sc_a))
 	(assert-eq "leaves the file as it was" sc_small (sc-read sc_file))
 	(assert-eq "and keeps the whole one next to it" sc_big (sc-read (cat sc_file ".part")))
-	(pii-chmod sc_file 420)
+	(pii-chmod sc_file 0o644)
 	(pii-remove (cat sc_file ".part"))
 	(pii-remove sc_file)
 	(assert-list-eq "a get to no file, told to stop" '(:stopped :nil) (storage-get-file "x/big" sc_file sc_a (sc-ticks 1000)))

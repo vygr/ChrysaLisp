@@ -141,7 +141,7 @@
 	(stream-flush out)
 	(if dest_stream
 		dest_stream
-		(stream-seek out 0 0) out))
+		(stream-seek out 0 +from_start) out))
 
 (defun http-body-str (resp)
 	; (http-body-str resp) -> str
@@ -149,10 +149,10 @@
 	(cond
 		((not body) "")
 		((str? body) body)
-		((and (/= (stream-seek body 0 0) -1) (defq parts (list)))
+		((and (/= (stream-seek body 0 +from_start) -1) (defq parts (list)))
 			(while (defq blk (read-blk body +http_buf_size))
 				(push parts blk))
-			(stream-seek body 0 0)
+			(stream-seek body 0 +from_start)
 			(apply (const cat) parts))
 		("")))
 

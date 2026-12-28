@@ -40,7 +40,7 @@
 	(assign '((:r2 +tk_node_lisp)) '(:r2))
 	(assign '(:r2) '((:r3 +tk_node_lisp)))
 	;gui priority
-	(call :sys_task :set_priority '(tk_gui_priority))
+	(call :sys_task :set_priority '(+tk_priority_gui))
 
 	(vp-pop :r0 :r1)
 	(class/obj/ref :r1 :r2)
@@ -386,12 +386,12 @@
 	;info
 	;(gui-video op handle data n) -> num, the decoder of films of the host,
 	;src/host/video.cpp, called on the stack of the host
-	;op 0, open: handle the codec, its 4 letters as a num, data its setup,
+	;op +gui_video_open: handle the codec, its 4 letters as a num, data its setup,
 	;	gives the decoder, 0 if the host has none for it or no GUI
-	;op 1, decode: data a packet, n when it is shown, gives 0, -1 if not
-	;op 2, frame: data a pixmap, given the picture shown at n, gives n, -1
+	;op +gui_video_decode: data a packet, n when it is shown, gives 0, -1 if not
+	;op +gui_video_frame: data a pixmap, given the picture shown at n, gives n, -1
 	;	if that is not out yet
-	;op 3, close: the decoder gone, data any, gives 0
+	;op +gui_video_close: the decoder gone, data any, gives 0
 
 	(structure slot 0
 		(ptr this args data)
@@ -406,7 +406,7 @@
 	(list-bind-args :r1 '(:r0 :r1 :r2 :r3) '(:num :num :obj :num))
 ;a frame is put in a pixmap, the rest are given a str
 	(vp-push :r0 :r1 :r2 :r3)
-	(vpif '(:r0 = 2))
+	(vpif '(:r0 = +gui_video_frame))
 		(call :obj :inst_of `(:r2 (@ ,(f-path :pixmap :vtable))) '(& :r4))
 	(else)
 		(call :obj :inst_of `(:r2 (@ ,(f-path :str :vtable))) '(& :r4))
@@ -414,7 +414,7 @@
 	(vp-pop :r0 :r1 :r2 :r3)
 	(gotoif '(:r4 = 0) 'error1)
 	(save-fields :rsp '(slot_op slot_handle slot_n) '(:r0 :r1 :r3))
-	(vpif '(:r0 = 2))
+	(vpif '(:r0 = +gui_video_frame))
 		(assign '((:r2 +pixmap_width ui) (:r2 +pixmap_height ui) (:r2 +pixmap_stride ui) (:r2 +pixmap_data))
 			'(:r1 :r3 :r4 :r0))
 		(save-fields :rsp '(slot_data slot_w slot_h slot_stride) '(:r0 :r1 :r3 :r4))
@@ -430,7 +430,7 @@
 		(call :sys_task :callback '(:rsp ($ callback)))
 	(endif)
 	(load-fields :rsp '(slot_out slot_op) '(:r0 :r1))
-	(vpif '(:r1 = 0))
+	(vpif '(:r1 = +gui_video_open))
 		;no decoder is 0
 		(vpif '(:r0 < 0))
 			(vp-xor-rr :r0 :r0)
@@ -449,12 +449,12 @@
 	(entry :sys_task :task_callback '(:r0))
 	(vp-push :r0)
 	(assign '((:r0 slot_op)) '(:r1))
-	(vpif '(:r1 = 0))
+	(vpif '(:r1 = +gui_video_open))
 		(host-gui-call :host_gui :video_open '((:r0 slot_handle) (:r0 slot_data) (:r0 slot_len)) '(:r0))
-	(elseif '(:r1 = 1))
+	(elseif '(:r1 = +gui_video_decode))
 		(host-gui-call :host_gui :video_decode
 			'((:r0 slot_handle) (:r0 slot_data) (:r0 slot_len) (:r0 slot_n)) '(:r0))
-	(elseif '(:r1 = 2))
+	(elseif '(:r1 = +gui_video_frame))
 		(host-gui-call :host_gui :video_frame
 			'((:r0 slot_handle) (:r0 slot_data) (:r0 slot_w) (:r0 slot_h) (:r0 slot_stride) (:r0 slot_n))
 			'(:r0))

@@ -59,3 +59,11 @@
 	+char_z (ascii-code "z")
 	+char_Z (ascii-code "Z")
 	+char_backslash (ascii-code {\}))
+
+;the key of a key message, +ev_msg_key_key, of a key that has no char: its
+;scancode, lib/consts/scodes.inc, and bit 30, so it is no char
+(defq
+	+key_home 0x4000004A +key_end 0x4000004D
+	+key_right 0x4000004f +key_left 0x40000050
+	+key_down 0x40000051 +key_up 0x40000052
+	+key_kp_enter 0x40000058)

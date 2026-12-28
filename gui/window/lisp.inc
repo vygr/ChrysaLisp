@@ -9,10 +9,10 @@
 	; (window-aspect x y x1 y1 mode cw ch aw ah min_w min_h) -> (x y x1 y1)
 	;where a window being dragged goes for a view of it to stay aw to ah. cw
 	;and ch are how much bigger the window is than the view. mode is the drag's,
-	;the edges held, 1 left, 2 top, 4 right, 8 bottom. A side held says how
+	;the edges held, bits of +drag. A side held says how
 	;big, the top or the bottom only if no side is, and the far edges stay put
 	(defq w (- x1 x) h (- y1 y))
-	(if (/= 0 (logand mode 5))
+	(if (bits? mode +drag_left +drag_right)
 		(setq h (+ ch (/ (* (- w cw) ah) aw)))
 		(setq w (+ cw (/ (* (- h ch) aw) ah))))
 	(when (or (< w min_w) (< h min_h))
@@ -21,12 +21,12 @@
 	;a top or left edge that moves is not taken off the screen, it stops at
 	;its edge and the other way is cut to keep the shape: the title, its
 	;buttons and the drag are always there to be had
-	(and (bits? mode 2) (< y1 h)
+	(and (bits? mode +drag_top) (< y1 h)
 		(setq h y1 w (+ cw (/ (* (- h ch) aw) ah))))
-	(and (bits? mode 1) (< x1 w)
+	(and (bits? mode +drag_left) (< x1 w)
 		(setq w x1 h (+ ch (/ (* (- w cw) ah) aw))))
-	(if (bits? mode 1) (setq x (- x1 w)))
-	(if (bits? mode 2) (setq y (- y1 h)))
+	(if (bits? mode +drag_left) (setq x (- x1 w)))
+	(if (bits? mode +drag_top) (setq y (- y1 h)))
 	(list x y (+ x w) (+ y h)))
 
 (defun action-failed (err)
@@ -100,13 +100,13 @@
 			(bind '(w h) (. this :get_size))
 			(raise :border :shadow (drag_mode 0 drag_offx 0 drag_offy 0))
 			(if (< rx (+ border shadow))
-				(setq drag_mode (+ drag_mode 1) drag_offx rx))
+				(setq drag_mode (+ drag_mode +drag_left) drag_offx rx))
 			(if (< ry (+ border shadow))
-				(setq drag_mode (+ drag_mode 2) drag_offy ry))
+				(setq drag_mode (+ drag_mode +drag_top) drag_offy ry))
 			(if (>= rx (- w border shadow))
-				(setq drag_mode (+ drag_mode 4) drag_offx (- rx w)))
+				(setq drag_mode (+ drag_mode +drag_right) drag_offx (- rx w)))
 			(if (>= ry (- h border shadow))
-				(setq drag_mode (+ drag_mode 8) drag_offy (- ry h)))
+				(setq drag_mode (+ drag_mode +drag_bottom) drag_offy (- ry h)))
 			(list drag_mode drag_offx drag_offy)))
 
 	(defmethod :mouse_down (event)
@@ -124,13 +124,13 @@
 			(bind '(x y x1 y1) (. this :get_bounds))
 			(bind '(w h) (. this :pref_size))
 			(setq x1 (+ x x1) y1 (+ y y1))
-			(if (bits? drag_mode 1)
+			(if (bits? drag_mode +drag_left)
 				(setq x (min (- ax drag_offx) (- x1 w))))
-			(if (bits? drag_mode 2)
+			(if (bits? drag_mode +drag_top)
 				(setq y (min (- ay drag_offy) (- y1 h))))
-			(if (bits? drag_mode 4)
+			(if (bits? drag_mode +drag_right)
 				(setq x1 (max (- ax drag_offx) (+ x w))))
-			(if (bits? drag_mode 8)
+			(if (bits? drag_mode +drag_bottom)
 				(setq y1 (max (- ay drag_offy) (+ y h))))
 			;a view of it that is to keep its shape
 			(when (defq view (def? :aspect_view this))
@@ -236,7 +236,7 @@
 								((and (not acting) touching)
 									(def this :pointer_id id)
 									(def target :pressed_by (list id
-											(elem-get '(:mouse :pen :eraser :touch) (min 3 (getf event +ev_msg_pointer_kind)))
+											(gui-pointer-kind event)
 											buttons))
 									(if (defq fnc (.? target :mouse_down)) (fnc target :mouse_down mouse)))
 								((and acting (= acting id) touching)
@@ -245,11 +245,11 @@
 									(def this :pointer_id :nil)
 									(if (defq fnc (.? target :mouse_up)) (fnc target :mouse_up mouse)))))))
 				((= type +ev_type_key_down)
-					(if (>= (getf event +ev_msg_key_scode) 0)
-						(if (defq fnc (.? target :key_down))
-							(fnc target :key_down event))
-						(if (defq fnc (.? target :key_up))
-							(fnc target :key_up event))))
+					(if (defq fnc (.? target :key_down))
+						(fnc target :key_down event)))
+				((= type +ev_type_key_up)
+					(if (defq fnc (.? target :key_up))
+						(fnc target :key_up event)))
 				((= type +ev_type_wheel)
 					(while (and target (not (defq fnc (.? target :mouse_wheel))))
 						(setq target (penv target)))

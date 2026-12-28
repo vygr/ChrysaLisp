@@ -153,21 +153,18 @@
 	;:r0 to :r2 as they were round the calls, and n of them as they were
 	(vp-push :r0 :r1 :r2)
 	(fn-string (cat s ": ") :r1)
-	(call :host_os :pii_write_str '(2 :r1))
+	(call :host_os :pii_write_str '(+fd_stderr :r1))
 	(assign '((:rsp 16) (:rsp 8) (:rsp 0)) '(:r0 :r1 :r2))
 	(assign n '(:r1))
-	(call :host_os :pii_write_num '(2 :r1 16))
-	(call :host_os :pii_write_char '(2 10))
+	(call :host_os :pii_write_num '(+fd_stderr :r1 16))
+	(call :host_os :pii_write_char '(+fd_stderr 10))
 	(vp-pop :r0 :r1 :r2))
 
 (defun debug-str (s)
 	;:r0 and :r1 as they were round the calls
 	(vp-push :r0 :r1)
 	(assign s '(:r1))
-	(call :host_os :pii_write_str '(2 :r1))
-	(call :host_os :pii_write_char '(2 10))
+	(call :host_os :pii_write_str '(+fd_stderr :r1))
+	(call :host_os :pii_write_char '(+fd_stderr 10))
 	(vp-pop :r0 :r1))
 
-(defcvar 's_ifmt 0xf000)
-(defcvar 's_ifdir 0x4000)
-(defcvar 's_ifreg 0x8000)

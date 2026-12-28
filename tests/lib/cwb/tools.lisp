@@ -551,7 +551,7 @@
 (. hv_board :draw_actors hv_canvas :nil (# (eql %0 :none)))
 (defq hv_stream (memory-stream))
 (pixmap-write (getf hv_canvas +canvas_pixmap 0) hv_stream 32)
-(stream-seek hv_stream 0 0)
+(stream-seek hv_stream 0 +from_start)
 (defq hv_data (read-blk hv_stream 10000000) hv_base (- (length hv_data) (* 800 600 4)))
 (defun hv-ink (x0 y0 x1 y1)
 	;how many pixels of a box have anything on them

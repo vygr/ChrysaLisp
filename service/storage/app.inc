@@ -1103,7 +1103,7 @@
 		(:t (defq said (mail-mbox) node (. opts :find :node)
 				task (if node (open-remote "service/storage/app.lisp" node +kn_call_pin)
 					(open-child "service/storage/app.lisp" +kn_call_pin)))
-			(when (/= 0 (get-long task 0))
+			(when (task-started? task)
 				(defq lines (list (cat "ready " (hex-encode said)) (cat "image " image) (cat "name " name)))
 				(each (lambda (key)
 						(if (defq val (. opts :find key)) (push lines (cat (rest key) " " (if (eql val :t) "1" (str val))))))

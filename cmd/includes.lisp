@@ -252,7 +252,7 @@
 					(setq in_s :nil))
 				(when (defq stream (file-stream file +file_open_write))
 					(each (# (write-line stream (cat "(include \q" %0 "\q)"))) requires)
-					(stream-seek no_includes 0 0)
+					(stream-seek no_includes 0 +from_start)
 					(lines! (# (write-line stream %0) :nil) no_includes)
 					(stream-flush stream)
 					(setq stream :nil))))))

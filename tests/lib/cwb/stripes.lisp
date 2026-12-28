@@ -8,7 +8,7 @@
 	;the pixels of a canvas
 	(defq stream (memory-stream))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(read-blk stream 100000000))
 
 (defun st-local (board w h zoom style)

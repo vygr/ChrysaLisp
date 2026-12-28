@@ -131,7 +131,7 @@
 	;offset of its base, so far back in the pack, or 7 and the name of its
 	;base, and the changes to it
 	(defq s (file-stream pack))
-	(stream-seek s at 0)
+	(stream-seek s at +from_start)
 	(defq b (read-char s) kind (logand (>> b 4) 7))
 	(while (bits? b 128) (setq b (read-char s)))
 	(cond
@@ -244,7 +244,7 @@
 							((not info) (cat path " is gone"))
 							((or (/= (second info) size) (/= (first info) mtime))
 								(cat path " is changed, or its time is: git status, then waypoint again"))
-							((nql (bits? (third info) 0o100) (bits? mode 0o100))
+							((nql (bits? (third info) +file_mode_run) (bits? mode +file_mode_run))
 								(cat path " is changed in who may run it")))))
 				entries)
 			(unless why

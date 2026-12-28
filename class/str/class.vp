@@ -79,8 +79,8 @@
 
 	;test for regular file only
 	(assign '((:r6 +stat_mode)) '(:r0))
-	(vp-and-cr s_ifmt :r0)
-	(gotoif '(:r0 /= s_ifreg) 'funcexit)
+	(vp-and-cr +file_mode_kind :r0)
+	(gotoif '(:r0 /= +file_mode_file) 'funcexit)
 
 	;create new str object
 	(assign '((:r6 +stat_fsize)) '(:r1))

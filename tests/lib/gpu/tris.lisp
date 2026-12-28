@@ -23,7 +23,7 @@
 (defun tf-pixels (pixmap size)
 	(defq stream (memory-stream))
 	(pixmap-write pixmap stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(slice (read-blk stream 1000000) 0 (* size size 4)))
 
 (defq tf_vfile "lib/gpu/shaders/mesh_vertex.shader" tf_pfile "lib/gpu/shaders/mesh_lit.shader"
@@ -66,7 +66,7 @@
 				(case idx
 					(+tf_task (setq tf_launched (inc tf_launched)) (. tf_jobs :launched msg))
 					(+tf_reply (when (defq o (. tf_jobs :answered msg))
-							(if (= (getf msg +strip_reply_drawn) 0) (setq drawn :nil))
+							(if (= (getf msg +strip_reply_drawn) +drawn_none) (setq drawn :nil))
 							(setq out o)))
 					(+tf_ask (setq tf_asked (inc tf_asked))
 						(shader-mesh-send msg (elem-get tf_packed (getf msg +strip_ask_mesh))))
@@ -146,7 +146,7 @@
 		;at the edges of things, where the GPU has 4 samples a pixel and
 		;its own rule for which pixels a triangle has
 		(cond
-			((= (gpu-format) 0) (test-skip "triangles by the GPU's child" "this node has no GPU"))
+			((= (gpu-format) +gpu_code_none) (test-skip "triangles by the GPU's child" "this node has no GPU"))
 			(:t ;new mailboxes, nothing late of the farm before comes in
 				(elem-set tf_select +tf_task (mail-mbox))
 				(elem-set tf_select +tf_reply (mail-mbox))
@@ -188,7 +188,7 @@
 				(while (mail-validate tf_child) (task-sleep 10000))
 				(assert-true (cat "a child asking for a mesh as its farm is let go of goes, and says nothing, " child)
 					(not (mail-poll (list (elem-get tf_select +tf_reply))))))
-			(if (= (gpu-format) 0) (list +shader_tris_child) (list +shader_tris_child +shader_tris_gpu_child)))
+			(if (= (gpu-format) +gpu_code_none) (list +shader_tris_child) (list +shader_tris_child +shader_tris_gpu_child)))
 		;a picture for the children to read, one whose pixels are its own is
 		;had again in shared memory, one that is there already is itself
 		(defq tf_picture (shader-strip-picture tf_alone))

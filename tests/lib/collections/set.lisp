@@ -204,7 +204,7 @@
 
 (defq ms (memory-stream))
 (tree-save ms ls)
-(stream-seek ms 0 0)
+(stream-seek ms 0 +from_start)
 (defq ls2 (tree-load ms))
 
 (assert-true "Lset tree load A" (. ls2 :find "A"))

@@ -13,7 +13,7 @@
 (defun rg-far (a b) (reduce (const max) (nums-abs (nums-sub a b)) +double_0))
 
 (cond
-	((= (gpu-format) 0) (test-skip "actors learnt on the GPU" "this node has no GPU"))
+	((= (gpu-format) +gpu_code_none) (test-skip "actors learnt on the GPU" "this node has no GPU"))
 	(:t (defq rg_rl (rl-gpu rg_model rg_params rg_actors rg_run rg_many) rg_told (rl-gpu-buf rg_rl +rl_buf_told) rg_row (rl-gpu-row rg_rl))
 		(gpu-write (rl-gpu-buf rg_rl +rl_buf_obs) 0 (nums-convert rg_obs (floats)))
 		(times rg_run (rl-gpu-wait (rl-gpu-act rg_rl (!) (+ (!) 100))))

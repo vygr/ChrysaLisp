@@ -216,7 +216,7 @@
 	;the colors along a row of a canvas, of what is more there than not
 	(defq stream (memory-stream))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(bind '(w h) (. canvas :pref_size))
 	(defq d (read-blk stream 10000000) at (- (length d) (* w h 4)) out (list))
 	(each! (# (defq c (get-uint d (+ at (* 4 (+ (* y w) (!))))))

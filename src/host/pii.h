@@ -8,11 +8,6 @@
 #include <inttypes.h>
 #include <stddef.h>
 
-//hard values for now matching sys/link/class.inc
-const uint32_t lk_page_size = 4096;
-const uint32_t lk_data_size = 3032;
-const uint32_t lk_bufs_per_chan = 6;
-
 enum
 {
 	mmap_data,
@@ -56,6 +51,25 @@ enum
 	#endif
 #endif
 
+//how new this host program is, the fourth word of what pii_host says, by
+//what came in each: 2 has pii_kill, 3 pii_tick, 4 pii_rename, 5 pii_fsync,
+//6 pii_post and pii_events, events.h, and a sleep a post wakes, 7 the
+//audio's calls as they are, a voice asked of by the one, mixer.h. One with
+//no fourth word is from before there was one. +host_can of
+//sys/pii/struct.inc is these by name
+#define PII_HOST_VERSION "7"
+
+//the function tables main.cpp hands to the boot image, by their place in
+//host_calls, ld_host of sys/load/class.inc
+enum
+{
+	host_table_os,
+	host_table_gui,
+	host_table_audio,
+	host_table_net,
+	host_table_gpu
+};
+
 struct pii_stat_info
 {
 	int64_t mtime;
@@ -63,6 +77,7 @@ struct pii_stat_info
 	uint16_t mode;
 };
 
+//what a function starts with, +fn_header of the VP side
 struct fn_header
 {
 	uint64_t ln_fnode;
@@ -74,71 +89,13 @@ struct fn_header
 	uint16_t pathname;
 };
 
-struct alignas(8) node_id
-{
-	uint64_t m_node1;
-	uint64_t m_node2;
-};
-
-struct alignas(8) net_id
-{
-	uint64_t m_mbox_id;
-	node_id m_node_id;
-};
-
-// Continuous ring buffer status types
+//a post as the kernel takes it, longs, +kn_event of sys/kernel/struct.inc
 enum
 {
-	lk_chan_status_ready,
-	lk_chan_status_ping,
-	lk_chan_status_frag,
-	lk_chan_status_skip
+	pii_event_mbox,
+	pii_event_value,
+	pii_event_size
 };
-
-// Base transfer unit header
-struct alignas(8) lk_buf
-{
-	uint32_t m_status;
-	uint32_t m_length;
-};
-
-// Peer info payload for ping status
-struct alignas(8) lk_node
-{
-	node_id m_peer_node_id;
-	node_id m_peer_system_id;
-	uint32_t m_task_count;
-	uint32_t m_peer_pid;
-};
-
-// Fragment header payload for frag status
-struct alignas(8) lk_frag
-{
-	net_id m_dest;
-	net_id m_src;
-	uint32_t m_length;
-	uint32_t m_offset;
-	uint32_t m_total;
-};
-
-const uint32_t lk_chan_size = (sizeof(lk_buf) + sizeof(lk_frag) + lk_data_size) * lk_bufs_per_chan;
-
-struct lk_chan
-{
-	char m_data[lk_chan_size];
-};
-
-struct lk_shmem
-{
-	lk_chan m_chan_1;
-	// Negotiation "Towel" embedded in the alignment padding of chan_1
-	node_id m_host_a;
-	node_id m_host_b;
-	alignas(lk_page_size) lk_chan m_chan_2;
-};
-
-static_assert(sizeof(lk_shmem) % lk_page_size == 0, "lk_shmem size must be a multiple of lk_page_size");
-static_assert(offsetof(lk_shmem, m_chan_2) % lk_page_size == 0, "lk_shmem::m_chan_2 must be page aligned");
 
 //a value mailed to a mailbox of this node, from any thread of the host,
 //events.h: 0, or -1 if too many wait

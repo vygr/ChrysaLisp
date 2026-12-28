@@ -22,7 +22,7 @@
 ; Test on memory stream after reading all content
 (defq ms (memory-stream))
 (write-line ms "hello")
-(stream-seek ms 0 0)
+(stream-seek ms 0 +from_start)
 (assert-eq "ms-read-all: read-line" "hello" (read-line ms))
 (test-eof-on-stream ms "ms-at-eof")
 
@@ -33,6 +33,6 @@
 ; Test read-avail at EOF (should also be empty string based on implementation)
 (defq ms_eof (memory-stream))
 (write-blk ms_eof "data")
-(stream-seek ms_eof 0 0)
+(stream-seek ms_eof 0 +from_start)
 (read-blk ms_eof 4)
 (assert-eq "ms-at-eof: read-avail" "" (read-avail ms_eof))

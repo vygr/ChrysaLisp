@@ -118,7 +118,7 @@
 	;no ret as that screws up the tracer !
 	;and we never come back anyways !
 	(vp-push :r1 :r13 :r14)
-	(call :host_os :pii_write_str (list 2 (ifn s "Abort !")))
+	(call :host_os :pii_write_str (list +fd_stderr (ifn s "Abort !")))
 	(call :host_os :pii_exit '(1))
 	(vp-pop :r1 :r13 :r14))
 

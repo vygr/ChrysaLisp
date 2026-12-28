@@ -153,7 +153,7 @@
 	(vp-add-cr +str_data :r2)
 	(vpif '(:r1 > :r2))
 		(assign '(:r2 :r0) '((:r0 +stream_bufp) :r3))
-		(call :host_os :pii_write_str '(1 :r2))
+		(call :host_os :pii_write_str '(+fd_stdout :r2))
 		(vp-cpy-rr :r3 :r0)
 	(endif)
 
@@ -182,14 +182,14 @@
 	(vp-sub-rr start max_pos)
 
 	(switch)
-	(vpcase `(,whence = 0))
+	(vpcase `(,whence = +from_start))
 		(break)
-	(vpcase `(,whence = 1))
+	(vpcase `(,whence = +from_here))
 		(assign `((,this +stream_bufp)) `(,bufp))
 		(vp-sub-rr start bufp)
 		(vp-add-rr bufp offset)
 		(break)
-	(vpcase `(,whence = 2))
+	(vpcase `(,whence = +from_end))
 		(vp-add-rr max_pos offset)
 	(endswitch)
 

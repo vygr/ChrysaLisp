@@ -71,10 +71,10 @@
 			(def film :pixels (* (getf pixmap +pixmap_width 0) (getf pixmap +pixmap_height 0)))
 			(pixmap-write (pixmap-as-argb pixmap) last format))
 		(:t ;what has changed since the frame before
-			(stream-seek last 0 0)
-			(stream-seek next 0 0)
+			(stream-seek last 0 +from_start)
+			(stream-seek next 0 +from_start)
 			(pixmap-write (pixmap-as-argb pixmap) next format)
-			(stream-seek next 0 0)
+			(stream-seek next 0 +from_start)
 			(defq p_state (nums 0 0) c_state (nums 0 0) w_state (nums 0 0)
 				mode :none count 0 draw_buf (list) at 0)
 			(times pixels
@@ -134,7 +134,7 @@
 	(when (and width height (> width 0) (> height 0))
 		(defq canvas (Canvas width height) pixmap (getf canvas +canvas_pixmap 0)
 			film (flm-encoder stream format rate))
-		(setf pixmap +pixmap_type 32 0)
+		(setf pixmap +pixmap_type +pixmap_type_argb 0)
 		(while (pixmap-read pixmap in format)
 			(flm-encode-frame film canvas)
 			(setq frames (inc frames))
@@ -202,7 +202,7 @@
 	;a film to be read from a stream that can seek: its header, and where
 	;each packet is and how long, found by their lengths. :nil if it is no
 	;film of this version, :version says which it is
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(when (defq head (flm-head stream))
 		(bind '(version flags format width height rate) head)
 		(defq reel (Emap))
@@ -216,7 +216,7 @@
 				(push offsets (+ at 4))
 				(push lengths len)
 				(setq at (+ at 4 len))
-				(stream-seek stream at 0))
+				(stream-seek stream at +from_start))
 			(scatter reel :stream stream :flags flags :format format :width width :height height
 				:rate rate :offsets offsets :lengths lengths :frames (length offsets)))
 		reel))
@@ -226,7 +226,7 @@
 	;the bytes of a packet of the film
 	(when (< -1 index (. reel :find :frames))
 		(defq stream (. reel :find :stream))
-		(stream-seek stream (elem-get (. reel :find :offsets) index) 0)
+		(stream-seek stream (elem-get (. reel :find :offsets) index) +from_start)
 		(read-blk stream (elem-get (. reel :find :lengths) index))))
 
 (defun flm-codec (reel &optional scale)
@@ -257,15 +257,15 @@
 			;own, the first was given the stream by a weak reference, and the
 			;stream, this function's, was gone before it had read it all
 			(defq flags (. codec :find :flags))
-			(setf pixmap +pixmap_type 32 0)
+			(setf pixmap +pixmap_type +pixmap_type_argb 0)
 			(when (/= 0 (logand flags 2))
 				(lz4-decompress in (defq out (memory-stream)))
-				(stream-seek out 0 0)
+				(stream-seek out 0 +from_start)
 				(setq in out))
 			(when (/= 0 (logand flags 1))
 				(rle-decompress in (defq out (memory-stream)) (flm-bits format) 8
 					(* (getf pixmap +pixmap_width 0) (getf pixmap +pixmap_height 0)))
-				(stream-seek out 0 0)
+				(stream-seek out 0 +from_start)
 				(setq in out))
 			(if (pixmap-read pixmap in format) canvas))
 		;(delta pixmap stream type) -> :nil | pixmap, the frame before drawn
@@ -315,11 +315,11 @@
 	;Those have no packets, a frame ends where its runs have covered every
 	;pixel. :nil if in is not such a film, or of a format whose pixels are
 	;not whole bytes
-	(stream-seek in 0 0)
+	(stream-seek in 0 +from_start)
 	(when (and (defq head (flm-head in)) (< (first head) +flm_version)
 			(= (logand (flm-bits (third head)) 7) 0))
 		(bind '(& & format width height &ignore) head)
-		(stream-seek in 0 0)
+		(stream-seek in 0 +from_start)
 		(when (defq first_frame (CPM-load in))
 			;what follows the first frame, every delta frame
 			(defq parts (list) part :nil)

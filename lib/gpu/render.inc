@@ -46,8 +46,9 @@
 	;(shader-reversed). The host builds it on a thread of its own. It is let go of with
 	;(gpu-pair-free)
 	(defq layout (cat (char (length (shader-attrs vertex)) 1)
-			(char (+ (cond ((not cull) 0) ((eql cull :front) 2) (1)) (if flat 4 0) (if (shader-seen pixel) 8 0)
-				(if (shader-reversed vertex) 16 0)) 1)
+			(char (+ (cond ((not cull) +cull_none) ((eql cull :front) +cull_front) (+cull_back))
+				(if flat +gpu_way_flat 0) (if (shader-seen pixel) +gpu_way_seen 0)
+				(if (shader-reversed vertex) +gpu_way_reversed 0)) 1)
 			(apply (const cat) (map (# (char (shader-size (second %0)) 1)) (shader-attrs vertex)))
 			(char (length (shader-textures pixel)) 1)
 			;how many of the attrs, the last, are an instance's
@@ -55,11 +56,11 @@
 			;a bit for each picture read filtered, (shader-texture-mips)
 			(char (shader-texture-mips pixel) 1)))
 	(case (gpu-format)
-		(1 (bind '(vertex_text fragment_text) (shader-pair-text vertex pixel +render_msl_by ".msl"
+		(+gpu_code_msl (bind '(vertex_text fragment_text) (shader-pair-text vertex pixel +render_msl_by ".msl"
 					;check off, the two it is called with are the two this was
 					(# (shader-msl-pair vertex pixel flat)) (if flat "f")))
 			(gpu-pair vertex_text fragment_text layout))
-		(2 (bind '(vertex_module fragment_module) (shader-pair-text vertex pixel +render_spirv_by ".spv"
+		(+gpu_code_spirv (bind '(vertex_module fragment_module) (shader-pair-text vertex pixel +render_spirv_by ".spv"
 					;check off, as above
 					(# (shader-spirv-pair vertex pixel flat)) (if flat "f")))
 			(gpu-pair vertex_module fragment_module layout))))

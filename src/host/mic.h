@@ -19,6 +19,7 @@
 #include <stdint.h>
 #include <math.h>
 
+// +audio_rate of service/audio/app.inc, the Audio service goes by it
 #define MIC_RATE 16000
 #define MIC_HOLD (MIC_RATE * 2)
 #define MIC_TONE_HZ 440

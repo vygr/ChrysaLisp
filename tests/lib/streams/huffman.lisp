@@ -5,12 +5,12 @@
 	; text coded and back, and the size coded
 	(defq coded (memory-stream) back (memory-stream))
 	(huffman-compress (string-stream text) coded token_bits block)
-	(stream-seek coded 0 0)
+	(stream-seek coded 0 +from_start)
 	(defq data (read-blk coded 1000000))
 	(list (and (huffman-decompress (string-stream data) back)
 			(cond
 				((= (length text) 0) "")
-				(:t (stream-seek back 0 0) (read-blk back (length text)))))
+				(:t (stream-seek back 0 +from_start) (read-blk back (length text)))))
 		(length data)))
 
 ;lengths: none over the limit, and as the sums of a code say, the sum of
@@ -34,7 +34,7 @@
 (defq hf_bits (nums 0 0) hf_ms (memory-stream) hf_lens (nums 2 1 3 3) hf_codes (huffman-codes hf_lens))
 (each (# (write-bits hf_ms hf_bits (elem-get hf_codes %0) (elem-get hf_lens %0))) '(3 0 1 2 1))
 (flush-bits hf_ms hf_bits)
-(stream-seek hf_ms 0 0)
+(stream-seek hf_ms 0 +from_start)
 (setq hf_bits (nums 0 0))
 (defq hf_table (huffman-table hf_lens))
 (assert-list-eq "and read back" '(3 0 1 2 1) (map! (lambda () (huffman-symbol hf_ms hf_bits hf_table)) '() 0 5))
@@ -53,18 +53,18 @@
 ;cut short, it says so
 (defq hf_coded (memory-stream))
 (huffman-compress (string-stream hf_text) hf_coded)
-(stream-seek hf_coded 0 0)
+(stream-seek hf_coded 0 +from_start)
 (defq hf_cut (read-blk hf_coded 300))
 (assert-eq "cut short" :nil (huffman-decompress (string-stream hf_cut) (memory-stream)))
 
 ;by a book, made of one text and used for another, kept and read again
 (defq hf_book (huffman-book 8 (huffman-freqs (string-stream hf_text))) hf_kept (memory-stream))
 (huffman-write-book hf_kept hf_book)
-(stream-seek hf_kept 0 0)
+(stream-seek hf_kept 0 +from_start)
 (setq hf_book (huffman-read-book hf_kept))
 (defq hf_coded (memory-stream) hf_back (memory-stream))
 (assert-true "by a book, of a text with what the book's had not" (huffman-compress-static (string-stream hf_fox) hf_coded hf_book))
-(stream-seek hf_coded 0 0)
+(stream-seek hf_coded 0 +from_start)
 (assert-true "and back" (huffman-decompress-static hf_coded hf_back hf_book))
-(stream-seek hf_back 0 0)
+(stream-seek hf_back 0 +from_start)
 (assert-eq "is the text" hf_fox (read-blk hf_back (length hf_fox)))

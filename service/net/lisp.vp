@@ -477,7 +477,7 @@
 	(structure slot 0
 		(ptr this buf ip_str port_num ret)
 		(long handle max_len port ret_bytes)
-		(struct ip_buf 64))
+		(struct ip_buf +net_ip_size))
 
 	(entry :host_net :lisp_udp_recv '(:r0 :r1))
 	(gotoif-lisp-args-sig 'error :r1 2)
@@ -545,7 +545,7 @@
 	;:r1-:r5, :d0-:d15
 
 	;what this node knows of each link it has, a str each, the fields of
-	;lib/net/links.inc: the node id of its peer, the system id of its
+	;+link, service/net/struct.inc: the node id of its peer, the system id of its
 	;peer, the peer's load, and the bytes of mail sent on it. A link whose
 	;peer has yet to say who it is gives ids of zeros
 
@@ -610,7 +610,7 @@
 		(vp-add-cr +ptr_size :r1)
 		(assign '((:r0 lk_node_remote)) '(:r4))
 		(vpif '(:r4 /= 0))
-			(vp-cpy-cr -1 :r4)
+			(vp-cpy-cr lk_closed :r4)
 			(assign '(:r4) '((:r0 lk_node_task_count i)))
 			(vp-add-cr 1 :r3)
 		(endif)

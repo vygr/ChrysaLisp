@@ -84,7 +84,7 @@
 	(and head (>= (length head) 10) (eql (slice head 0 3) "ID3")
 		(setq at (+ 10 (if (/= 0 (logand (code head 1 5) 0x10)) 10 0)
 				(reduce! (# (+ (<< %0 7) (logand (code head 1 (+ 6 (!))) 127))) '() 0 0 4))))
-	(stream-seek stream at 0)
+	(stream-seek stream at +from_start)
 	(when (eql (read-blk stream 4) "fLaC")
 		(defq info (Emap) final 0 ok :t seek (list))
 		(setq at (+ at 4))
@@ -214,7 +214,7 @@
 	;the first header from at on, of 2 bytes of sync and its CRC-8 good
 	(defq stream (. reel :find :stream) end (. reel :find :end) found :nil)
 	(while (and (not found) (< at end))
-		(stream-seek stream at 0)
+		(stream-seek stream at +from_start)
 		(defq s (read-blk stream 16384) i 0 ff (char 0xff))
 		(cond
 			((not s) (setq at end))
@@ -239,7 +239,7 @@
 	;once from the first, each next the one of its sample and its size on
 	(defq info (. reel :find :info) stream (. reel :find :stream) at (. reel :find :start) offsets (list) done :nil)
 	(until done
-		(stream-seek stream at 0)
+		(stream-seek stream at +from_start)
 		(cond
 			((defq h (flac-head info (ifn (read-blk stream 16) "")))
 				(push offsets at)
@@ -279,7 +279,7 @@
 			to (if next (first next) (. reel :find :end))
 			known (. reel :find :known) stream (. reel :find :stream))
 		(. reel :insert :known (cat (list (list (inc n) to)) (slice known 0 (min 3 (length known)))))
-		(stream-seek stream at 0)
+		(stream-seek stream at +from_start)
 		(read-blk stream (- to at))))
 
 (defun flac-reel (stream &optional few)
@@ -289,7 +289,7 @@
 	;sound, of codec "flac", its pictures the samples of each frame, as an
 	;MP3's
 	(when (defq info (flac-info stream))
-		(defq end (stream-seek stream 0 2) block (max 1 (. info :find :max_block)) total (. info :find :total)
+		(defq end (stream-seek stream 0 +from_end) block (max 1 (. info :find :max_block)) total (. info :find :total)
 			start (. info :find :start)
 			;of no count of samples, by the bytes of a frame between the least
 			;and the most, else of half the bytes of its samples as they are
@@ -300,7 +300,7 @@
 				:frames frames :rate (/ (n2q (. info :find :rate)) (n2q block))
 				:width 512 :height 192 :codec "flac" :audio :t))
 		;of blocks of sizes that vary, each frame's place found the once
-		(stream-seek stream start 0)
+		(stream-seek stream start +from_start)
 		(and (defq h (flac-head info (ifn (read-blk stream 16) ""))) (= (. h :find :variable) 1)
 			(flac-index reel))
 		(. reel :insert :tracks (list (scatter (Emap) :kind "soun" :codec "flac" :samples (. reel :find :frames) :start 0)))

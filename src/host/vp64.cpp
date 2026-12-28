@@ -135,9 +135,10 @@ static void vp64_unaligned(int16_t* pc, int64_t ir, int64_t a, int size)
 	const char *name = "?"; int at = -1;
 	for (uint8_t *h = (uint8_t*)((int64_t)pc & ~7LL); h > (uint8_t*)pc - 65536; h -= 8)
 	{
-		uint16_t len = *(uint16_t*)(h + 8), entry = *(uint16_t*)(h + 10);
-		if (h + len <= (uint8_t*)pc || h + entry > (uint8_t*)pc || entry < 20) continue;
-		const char *n = (const char*)h + 18; int k = 0;
+		//the entry is after a name of a letter and its nul at the least
+		uint16_t len = ((fn_header*)h)->length, entry = ((fn_header*)h)->entry;
+		if (h + len <= (uint8_t*)pc || h + entry > (uint8_t*)pc || entry < offsetof(fn_header, pathname) + 2) continue;
+		const char *n = (const char*)h + offsetof(fn_header, pathname); int k = 0;
 		while (k < 120 && n[k] >= 32 && n[k] < 127) k++;
 		if (k > 2 && n[k] == 0 && strchr(n, '/')) { name = n; at = (int)((uint8_t*)pc - h - entry); break; }
 	}

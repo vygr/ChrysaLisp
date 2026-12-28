@@ -357,7 +357,7 @@
 	(vpif '(:r3 /= 0))
 		;from where it is: that is what has been read of it, which is less
 		;than what has been asked for by what is left of the last str
-		(vpif `(,whence = 1))
+		(vpif `(,whence = +from_here))
 			(load-fields this '(+stream_bufp +stream_bufe) '(:r3 :r4))
 			(vp-sub-rr :r3 :r4)
 			(vp-sub-rr :r4 offset)

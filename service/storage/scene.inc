@@ -276,7 +276,7 @@
 		(defq scene_said (mail-mbox) scene_heard (mail-mbox) scene_group (cat "*StorageScene" (str (pii-pid)) "_" (str (random 1000000)))
 			scene_child (open-child scene_file +kn_call_run) scene_result :nil scene_going :t scene_next 0
 			scene_until (if (nql wait :t) (+ (pii-time) (* (ifn wait 600) +second))) scene_heard_at (pii-time))
-		(when (/= 0 (get-long scene_child 0))
+		(when (task-started? scene_child)
 			(mail-send scene_child (join (list (hex-encode scene_said) scene_group (if record (hex-encode scene_heard) "-")) +storage_lf))
 			;and not for ever: a scene that has gone, it threw, says nothing more,
 			;and is given up on when it and its members have been quiet a minute

@@ -86,9 +86,9 @@
 		(print "Refused, of another link:")
 		(each (lambda ((where head seconds))
 				(print "    " where
-					(if (and (starts-with "CLDOOR3" head) (>= (length head) 11))
-						(cat ", speaks version " (str (code head 4 7)) " of the link")
-						(cat ", says " (slice head 0 (min 7 (length head))) ", of before the link had versions"))
+					(if (and (starts-with +door_word head) (>= (length head) (length +door_head)))
+						(cat ", speaks version " (str (code head +int_size (length +door_word))) " of the link")
+						(cat ", says " (slice head 0 (min (length +door_word) (length head))) ", of before the link had versions"))
 					", " (if (< seconds 120) (cat (str seconds) " s") (cat (str (/ seconds 60)) " min")) " ago."
 					" Update, and make install, on both."))
 			refused))
@@ -99,7 +99,7 @@
 		(print "    Has it joined too ? mesh there, to see.")
 		(print "    Has it the same key ? key on each says its fingerprint.")
 		(print "    Is it the same version ? Update and make install on both.")
-		(print "    Does a firewall stop it ? TCP port 3333 and UDP port 3334 must be let in.")
+		(print "    Does a firewall stop it ? TCP port " +mesh_tcp_port " and UDP port " +disco_udp_port " must be let in.")
 		(print "    Are they on one network ? If not, or if it will not find it, name one: mesh -t address")))
 
 (defun main ()
@@ -115,7 +115,7 @@
 		(when (or opt_j opt_t)
 			;listen, say so to the network, and look for the others. Or
 			;listen, and ask one machine who the others are
-			(pipe-run "link -l 3333 -a" (const prin))
+			(pipe-run (cat "link -l " (str +mesh_tcp_port) " -a") (const prin))
 			(pipe-run (if opt_t (cat "link -m " opt_t) "link -a") (const prin))
 			;a few seconds when all are new. A machine that was here a
 			;moment ago and left is not tried again at once, so longer

@@ -210,7 +210,7 @@
 (defun wb-pixel (canvas x y)
 	(defq stream (memory-stream))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(bind '(w h) (. canvas :pref_size))
 	(defq d (read-blk stream 10000000))
 	(get-uint d (+ (- (length d) (* w h 4)) (* 4 (+ (* y w) x)))))
@@ -966,13 +966,13 @@
 (. ug_canvas :set_canvas_flags +canvas_flag_antialias)
 (. ug_canvas :fill 0)
 (. ug_board :draw_overlay ug_canvas :nil :t)
-(defq ug_s (memory-stream)) (pixmap-write (getf ug_canvas +canvas_pixmap 0) ug_s 32) (stream-seek ug_s 0 0)
+(defq ug_s (memory-stream)) (pixmap-write (getf ug_canvas +canvas_pixmap 0) ug_s 32) (stream-seek ug_s 0 +from_start)
 (defq ug_d (read-blk ug_s 10000000) ug_px (# (get-uint ug_d (+ (- (length ug_d) (* 400 300 4)) (* 4 (+ (* %1 400) %0))))))
 (assert-true "with two selected a line is drawn round each, as well as round both" (and (/= 0 (ug_px 70 80)) (/= 0 (ug_px 100 60))))
 (. ug_board :select (list 2))
 (. ug_canvas :fill 0)
 (. ug_board :draw_overlay ug_canvas :nil :t)
-(pixmap-write (getf ug_canvas +canvas_pixmap 0) (setq ug_s (memory-stream)) 32) (stream-seek ug_s 0 0) (setq ug_d (read-blk ug_s 10000000))
+(pixmap-write (getf ug_canvas +canvas_pixmap 0) (setq ug_s (memory-stream)) 32) (stream-seek ug_s 0 +from_start) (setq ug_d (read-blk ug_s 10000000))
 (assert-true "with one selected there is the one line round it" (/= 0 (ug_px 70 80)))
 
 ;many at once. A board of hundreds of things, hundreds of them selected:
@@ -1007,7 +1007,7 @@
 	;how many pixels of a row of a canvas, from x to x1, have anything on them
 	(defq stream (memory-stream))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(bind '(w h) (. canvas :pref_size))
 	(defq d (read-blk stream 10000000) at (+ (- (length d) (* w h 4)) (* 4 (* y w))))
 	(reduce! (# (if (/= (get-uint d (+ at (* 4 (!)))) 0) (inc %0) %0)) '() 0 x x1))

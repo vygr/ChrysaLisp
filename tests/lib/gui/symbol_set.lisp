@@ -27,7 +27,7 @@
 (defun sy-pixel (x y)
 	(defq stream (memory-stream))
 	(pixmap-write (getf sy_canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(defq d (read-blk stream 1000000))
 	(logand (get-uint d (+ (- (length d) (* 192 192 4)) (* 4 (+ (* y 192) x)))) 0xff))
 (assert-eq "where they cross is filled, by the rule a glyph is drawn with" 255 (sy-pixel 96 96))

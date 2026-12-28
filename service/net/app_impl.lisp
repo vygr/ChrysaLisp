@@ -32,22 +32,19 @@
 ;service still runs there, with no mesh, and says why if one is asked for.
 ;It is the state a machine is in between new source and make all boot
 (defq *net_can_mesh* (eql :there (catch (progn (ffi "service/net/lisp_links" net-links) :there) :not)))
-; (net-links) -> (link ...), a link is the fields of lib/net/links.inc
+; (net-links) -> (link ...), a link is the fields of +link, struct.inc
 ;and the same of this one, without it a change of key is not acted on
 (defq *net_can_drop* (eql :there (catch (progn (ffi "service/net/lisp_drop" net-drop) :there) :not)))
 ; (net-drop) -> num, the links over the network are told they are closed
-
-(bits +net_poll 0
-	(bit in out error))
 
 (enums +select 0
 	(enum main timer))
 
 (defq +sleep_min 1000 +sleep_max 20000 +stream_timeout (* 60 +second))
-(defq +disco_udp_port 3334 +beacon_interval (* 2 +second)
-	;where this machine listens for the others, and how long till it tries
-	;again for that port when another session of the machine has it
-	+mesh_tcp_port 3333 +mesh_retry (* 10 +second)
+(defq +beacon_interval (* 2 +second)
+	;how long till this machine tries again for the port it listens on for
+	;the others, when another session of the machine has it
+	+mesh_retry (* 10 +second)
 	;a desktop that asked another session for the port asks again this soon
 	+mesh_ask 1500000)
 
@@ -77,10 +74,10 @@
 		((not key) (defq child :nil))
 		((starts-with ":" target)
 			(defq child (open-child "service/net/gate.lisp" +kn_call_pin))
-			(if (/= (get-long child 0) 0)
-				(mail-send child (cat key (if (eql target ":") "3333" (slice target 1 -1))))))
+			(if (task-started? child)
+				(mail-send child (cat key (if (eql target ":") (str +mesh_tcp_port) (slice target 1 -1))))))
 		(:t (defq child (open-child "service/net/door.lisp" +kn_call_pin))
-			(if (/= (get-long child 0) 0)
+			(if (task-started? child)
 				(mail-send child (if (starts-with "!" target)
 						(cat "S" key (slice target 1 -1)) (cat "D" key target))))))
 	child)
@@ -197,8 +194,8 @@
 							(defq target (slice msg +net_rpc_link_target -1)
 								child (net-start-link net_key target))
 							;what listens is told to go if the key is ever another
-							(and child (starts-with ":" target) (/= (get-long child 0) 0) (push gates child))
-							(if (and child (/= (get-long child 0) 0))
+							(and child (starts-with ":" target) (task-started? child) (push gates child))
+							(if (and child (task-started? child))
 								(progn
 									(mail-send reply_id (setf-> (str-alloc +net_rpc_reply_size)
 											(+net_rpc_reply_handle 0)
@@ -223,8 +220,7 @@
 							(mail-send reply_id (cat (setf-> (str-alloc +net_rpc_reply_size)
 										(+net_rpc_reply_handle 0) (+net_rpc_reply_status 0))
 									(mesh-peers-text mesh_peers
-										(if *net_can_mesh* (map (# (hex-encode (slice %0 +node_id_size
-															(const (* 2 +node_id_size))))) (net-links)) (list))
+										(if *net_can_mesh* (map (# (hex-encode (getf %0 +link_peer_system))) (net-links)) (list))
 										my_build +door_version))))
 						(+net_rpc_type_refused
 							(defq text (slice msg +net_rpc_refused_text -1) at (find " " text))
@@ -287,7 +283,7 @@
 						;later, the session that had it may have gone
 						(when (and net_key *net_can_mesh* (not solo) (not member) (not dropping) (>= now next_join))
 							(defq said (mail-mbox) gate (open-child "service/net/gate.lisp" +kn_call_pin))
-							(when (/= (get-long gate 0) 0)
+							(when (task-started? gate)
 								(mail-send gate (cat net_key (str +mesh_tcp_port) " " (hex-encode said)))
 								(cond
 									((eql (mail-read-timeout said (const (* 2 +second))) "1")
@@ -298,7 +294,7 @@
 										;serves the machine's store
 										(unless store_auto
 											(setq store_auto (open-child "service/storage/auto.lisp" +kn_call_pin))
-											(if (= (get-long store_auto 0) 0) (setq store_auto :nil)))
+											(unless (task-started? store_auto) (setq store_auto :nil)))
 										(if (= beacon_socket 0) (setq beacon_socket (net-udp-bind 0)))
 										(. beacon_ports :insert +mesh_tcp_port)
 										(unless mesh_service
@@ -352,8 +348,7 @@
 					; each of the other services
 					(when (and mesh (> (- now last_mesh_time) +beacon_interval))
 						(setq last_mesh_time now)
-						(defq linked (map (# (hex-encode (slice %0 +node_id_size (const (* 2 +node_id_size)))))
-								(net-links)))
+						(defq linked (map (# (hex-encode (getf %0 +link_peer_system))) (net-links)))
 						(. mesh_peers :each (lambda (sys peer)
 								(when (mesh-dial? peer my_sys_id sys (find sys linked) now)
 									(setq active :t)

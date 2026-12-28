@@ -22,7 +22,7 @@
 	;how many pixels are not what was behind
 	(defq stream (memory-stream) n 0)
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(defq byte_data (read-blk stream 100000000) want (char back 4))
 	(for 0 (>> (length byte_data) 2) (defq at (<< (!) 2)) (unless (eql (slice byte_data at (+ at 4)) want) (++ n)))
 	n)
@@ -458,7 +458,7 @@
 (. pf :draw pf_canvas (mat3x2))
 (defq pf_stream (memory-stream))
 (pixmap-write (getf pf_canvas +canvas_pixmap 0) pf_stream 32)
-(stream-seek pf_stream 0 0)
+(stream-seek pf_stream 0 +from_start)
 (defq pf_data (read-blk pf_stream 10000000) pf_at (- (length pf_data) (* 400 400 4)))
 (defun pf-has (col)
 	;is that colour on the canvas, near it, as it is drawn soft at its edges

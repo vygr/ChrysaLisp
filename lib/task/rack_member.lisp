@@ -29,6 +29,7 @@
 (import "./rack.inc")
 (import "././asm/boot_id.inc")
 (import "service/storage/app.inc")
+(import "service/net/struct.inc")
 
 (defun member-leave (&optional update)
 	;the stores kept here are closed, then what rack.sh is to do, if
@@ -59,7 +60,7 @@
 (save (str (pii-pid)) "/tmp/chrysalisp_rack.pid")
 ;the Net service joins the mesh by itself, if this is the first session
 ;of the machine. This asks again, for one that started without
-(pipe-run "link -l 3333 -a" (const prin))
+(pipe-run (cat "link -l " (str +mesh_tcp_port) " -a") (const prin))
 (pipe-run "link -a" (const prin))
 (pipe-run "sync -a" (const prin))
 ;followed, the tree is at a commit of its branch, noted if it is clean

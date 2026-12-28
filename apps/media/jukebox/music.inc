@@ -147,7 +147,7 @@
 		;since turned off is told to go
 		(defq id (getf msg +kn_msg_reply_id))
 		(cond
-			((= (get-long id 0) 0)
+			((not (task-started? id))
 				(if (get :on this)
 					(open-task +music_player (task-nodeid) +kn_call_pin 0
 						(elem-get (get :select this) (get :slot this)))

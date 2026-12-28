@@ -7,7 +7,7 @@
 (defun jt-pixels (canvas size)
 	(defq stream (memory-stream))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(slice (read-blk stream 1000000) 0 (* size size 4)))
 
 (defun jt-channel (pixels x y size shift)
@@ -79,5 +79,5 @@
 
 (cond
 	((not (canvas-shared 4 4 1)) (test-skip "a pass moved" "this host has no shared memory"))
-	((= (gpu-format) 0) (test-skip "a pass moved" "this host has no GPU"))
+	((= (gpu-format) +gpu_code_none) (test-skip "a pass moved" "this host has no GPU"))
 	(:t (jt-run)))

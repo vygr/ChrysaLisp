@@ -167,6 +167,10 @@
 (enums +work 0
 	(enum name begin step end said askers next each))
 
+;the works there are, their places in the list of them
+(enums +works 0
+	(enum sweep check volume snapshot))
+
 (defun work-new (name begin step end said &optional each)
 	; (work-new name begin step end said [each]) -> work
 	; (begin store opt) (step store until) -> :t | :nil, (end store) -> any
@@ -247,7 +251,7 @@
 				;how the members of a store find each other, whatever machine they are on
 				known (mail-declare (task-mbox) group (cat (get :id store) " " member))
 				running :t cut (list) peers (list) recorder (storage-record-new) batch :nil stopped :nil
-				;its own work, in the order it is done
+				;its own work, in the order it is done, +works
 				works (list
 					(work-new "sweep" (lambda (store &ignore) (store-sweep-begin store)) (const store-sweep-step) (const store-sweep-end)
 						(# (str (ifn %0 0))))
@@ -265,14 +269,14 @@
 									(bind '(kind name value) got)
 									(storage-record recorder member (cond ((eql kind :snapshot) "snapshot") ((eql kind :restore) "restore") ("snapshot-drop"))
 										(cat (str (if (list? value) (first value) value)) " " name))
-									(if (/= 0 (get-long tender 0)) (mail-send tender "kick"))
+									(if (task-started? tender) (mail-send tender "kick"))
 									(if (list? value) (join (map (const str) value) " ") (str value)))
 								((and got (eql (first got) :drop)) "0")
 								(""))) :t))
 				tender (open-child "service/storage/tender.lisp" +kn_call_pin)
 				runner (open-child "service/storage/gopher.lisp" +kn_call_pin))
-			(if (/= 0 (get-long runner 0)) (mail-send runner (hex-encode (task-mbox))))
-			(if (/= 0 (get-long tender 0))
+			(if (task-started? runner) (mail-send runner (hex-encode (task-mbox))))
+			(if (task-started? tender)
 				(mail-send tender (join (list (hex-encode (task-mbox)) group (ifn tick (str +storage_tick))
 							(ifn grace (str +storage_grace))) +storage_lf)))
 			(mail-send ready "ok")
@@ -376,23 +380,23 @@
 											(join (map (const storage-record-name) (second (store-manifest store (elem-get (second got) +store_entry_hash)))) " "))))
 								(defq result (wrote "set" got path))
 								;its tender is to tell the others, now and not at its next look
-								(if (/= 0 (get-long tender 0)) (mail-send tender "kick"))
+								(if (task-started? tender) (mail-send tender "kick"))
 								result)
 							(+storage_type_delete
 								(defq at (find +storage_lf body)
 									result (wrote "delete" (store-delete store (slice body (inc at) -1) (from-of (slice body 0 at))) (slice body (inc at) -1)))
-								(if (/= 0 (get-long tender 0)) (mail-send tender "kick"))
+								(if (task-started? tender) (mail-send tender "kick"))
 								result)
 							(+storage_type_rename
 								(bind '(was from to) (split body +storage_lf))
 								(defq got (store-rename store from to (from-of was)) result (wrote "set" got to))
 								(if (eql (first got) :ok) (storage-record recorder member "delete" from))
-								(if (/= 0 (get-long tender 0)) (mail-send tender "kick"))
+								(if (task-started? tender) (mail-send tender "kick"))
 								result)
 							(+storage_type_copies
 								(defq at (find +storage_lf body)
 									result (wrote "copies" (store-copies store (slice body (inc at) -1) (str-to-num (slice body 0 at))) (slice body (inc at) -1)))
-								(if (/= 0 (get-long tender 0)) (mail-send tender "kick"))
+								(if (task-started? tender) (mail-send tender "kick"))
 								result)
 							(+storage_type_pin
 								(storage-record recorder member "pin" body)
@@ -404,21 +408,21 @@
 								;answered when it is done, it is done when nothing else
 								;is asked. One asked while another is under way waits
 								;for the next: what was deleted since is let go of too
-								(work-ask (first works) store reply :nil)
+								(work-ask (elem-get works +works_sweep) store reply :nil)
 								:nil)
 							(+storage_type_check
 								;its blocks, or the volume it is on, mended if asked,
 								;answered when it is done, as a sweep is
 								(if (starts-with "volume" body)
-									(work-ask (third works) store reply (eql body "volume mend"))
-									(work-ask (second works) store reply (eql body "mend")))
+									(work-ask (elem-get works +works_volume) store reply (eql body "volume mend"))
+									(work-ask (elem-get works +works_check) store reply (eql body "mend")))
 								:nil)
 							(+storage_type_walk
 								;a gopher. The task that runs them here is given it, with
 								;who is to be answered: who asked, or the member that
 								;sent it on, who is told it got here
 								(storage-record recorder member "gopher-in")
-								(if (/= 0 (get-long runner 0))
+								(if (task-started? runner)
 									(mail-send runner (cat (hex-encode reply) +storage_lf body)))
 								:nil)
 							(+storage_type_state
@@ -427,7 +431,7 @@
 										(cat "members " (join (store-members store) " "))
 										(cat "retired " (join (get :retired store) " "))
 										(cat "cut " (join cut " "))
-										(cat "tender " (if (/= 0 (get-long tender 0)) (hex-encode tender) "")))
+										(cat "tender " (if (task-started? tender) (hex-encode tender) "")))
 									+storage_lf))
 							(+storage_type_entries (notes-text store body))
 							(+storage_type_merge (str (notes-take store body)))
@@ -472,14 +476,14 @@
 							(+storage_type_snapshot
 								;answered when it is done, as a sweep is, each its own
 								(defq at (find +storage_lf body))
-								(work-ask (elem-get works 3) store reply (list :snapshot (slice body 0 at) (slice body (inc at) -1)))
+								(work-ask (elem-get works +works_snapshot) store reply (list :snapshot (slice body 0 at) (slice body (inc at) -1)))
 								:nil)
 							(+storage_type_restore
 								(defq at (find +storage_lf body))
-								(work-ask (elem-get works 3) store reply (list :restore (slice body 0 at) (slice body (inc at) -1)))
+								(work-ask (elem-get works +works_snapshot) store reply (list :restore (slice body 0 at) (slice body (inc at) -1)))
 								:nil)
 							(+storage_type_snapshot_drop
-								(work-ask (elem-get works 3) store reply (list :drop body ""))
+								(work-ask (elem-get works +works_snapshot) store reply (list :drop body ""))
 								:nil)
 							(+storage_type_resize
 								;a copy of the store on a volume of that size, beside this one,
@@ -509,8 +513,8 @@
 							(+storage_type_record
 								;told to the tender and the gophers too, each says what it does
 								(storage-record-to recorder body)
-								(if (/= 0 (get-long tender 0)) (mail-send tender (cat "record " body)))
-								(if (/= 0 (get-long runner 0)) (mail-send runner (cat "record " body)))
+								(if (task-started? tender) (mail-send tender (cat "record " body)))
+								(if (task-started? runner) (mail-send runner (cat "record " body)))
 								"ok")
 							(+storage_type_stop
 								;answered once the volume is closed, so a caller may
@@ -529,8 +533,8 @@
 			(if timed (mail-timeout (second select) 0 0))
 			;its own work under way is over, those who asked told what it found
 			(each (# (work-stop %0 store)) works)
-			(if (/= 0 (get-long tender 0)) (mail-send tender "stop"))
-			(if (/= 0 (get-long runner 0)) (mail-send runner "stop"))
+			(if (task-started? tender) (mail-send tender "stop"))
+			(if (task-started? runner) (mail-send runner "stop"))
 			(setq service :nil known :nil)
 			;and let go of, its file is closed as the store is freed
 			(store-close store)

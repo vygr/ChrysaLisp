@@ -3,6 +3,7 @@
 ;;;;;;;;;;;;;;;;;;;;
 
 (include "lib/asm/class.inc")
+(include "./struct.inc")
 
 (def-class :host_net :nil
 	(dec-method :init :nil :virtual () (:r0))
@@ -59,6 +60,16 @@
 
 (structure +net_wire_hdr 0
 	(uint length type))
+
+;what the :in and :out of a link are started with: its lk_node, its
+;connection, 1 if it is sealed, the key it opens or seals with, and the
+;count of the two that are live, each takes itself off it as the last
+;thing it does
+(structure +net_half 0
+	(ptr lk_node)
+	(long handle sealed)
+	(struct key +aead_key_size)
+	(ptr live))
 
 ;how long a link with no mail to send waits before it says it is there
 (defcvar 'net_beat (* 5 +second))

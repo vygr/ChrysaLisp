@@ -68,7 +68,7 @@
 	(open-task (str `(progn
 				(import "service/net/door.inc")
 				(defq h (net-connect "127.0.0.1" ,dr_port) until (+ (pii-time) (const (* 30 +second))))
-				(while (and (= 0 (logand (net-poll h) 2)) (< (pii-time) until)) (task-sleep 5000))
+				(while (and (not (bits? (net-poll h) +net_poll_out)) (< (pii-time) until)) (task-sleep 5000))
 				(defq r (catch ,code :nil))
 				(mail-send (hex-decode ,(hex-encode dr_reply))
 					(cond ((list? r) (cat "yes" (if (first r) "S" "U") (hex-encode (second r)) (hex-encode (third r))))
@@ -95,7 +95,7 @@
 		;a Pi with the suite beside it has taken over 3s
 		(defq until (+ (pii-time) dr_long) handle 0)
 		(while (and (<= handle 0) (< (pii-time) until))
-			(if (/= 0 (logand (net-poll dr_listener) 1)) (setq handle (net-accept dr_listener)) (task-sleep 5000)))
+			(if (bits? (net-poll dr_listener) +net_poll_in) (setq handle (net-accept dr_listener)) (task-sleep 5000)))
 		(defq mine (if (> handle 0) (dr-said (catch (door-shake handle key :nil :nil (ifn wait dr_long) (setq dr_heard (list))) :nil)) "none")
 			theirs (ifn (mail-read-timeout dr_reply dr_long) "silent"))
 		(if (> handle 0) (net-close handle))

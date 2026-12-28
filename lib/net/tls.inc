@@ -48,18 +48,40 @@
 ;and points taken, the keys made of the whole handshake, no
 ;renegotiation, the signatures taken, the versions and the key share; a
 ;group's and a version's; a share of 1.2 of a named curve; an alert's
-;level and a closing; and the one byte of a change of cipher spec
+;level and a closing; the one byte of a change of cipher spec; a name
+;that is a host's, points as they are, and no compression
 (defq +tls_client_hello 1 +tls_server_hello 2 +tls_certificate 11 +tls_server_kx 12 +tls_asked 13
 	+tls_server_done 14 +tls_verify 15 +tls_client_kx 16 +tls_finished 20
 	+tls_ext_name 0 +tls_ext_groups 10 +tls_ext_points 11 +tls_ext_ems 23 +tls_ext_renego 0xff01
 	+tls_ext_sigs 13 +tls_ext_versions 43 +tls_ext_share 51
 	+tls_x25519 0x001d +tls_p256 0x0017 +tls_v12 0x0303 +tls_v13 0x0304 +tls_named_curve 3
-	+tls_warning 1 +tls_close_notify 0 +tls_change_one 1)
+	+tls_warning 1 +tls_close_notify 0 +tls_change_one 1
+	+tls_name_host 0 +tls_points_plain 0 +tls_compress_none 0
+	;not one of theirs: the type here of a record that did not open
+	+tls_record_bad -1)
+
+;the suites, TLS_CHACHA20_POLY1305_SHA256 of 1.3, then of 1.2 ECDHE with
+;ChaCha20-Poly1305, ECDSA and RSA, and with AES-128-GCM
+(defq +tls_chacha_13 0x1303 +tls_ecdsa_chacha 0xcca9 +tls_rsa_chacha 0xcca8
+	+tls_ecdsa_gcm 0xc02b +tls_rsa_gcm 0xc02f)
+
+;the signature schemes: the kind of key, and the hash
+(defq +tls_sig_ecdsa_sha256 0x0403 +tls_sig_ecdsa_sha384 0x0503 +tls_sig_ecdsa_sha512 0x0603
+	+tls_sig_pss_sha256 0x0804 +tls_sig_pss_sha384 0x0805 +tls_sig_pss_sha512 0x0806
+	+tls_sig_ed25519 0x0807
+	;of 1.2 only, a ServerKeyExchange
+	+tls_sig_pkcs1_sha256 0x0401 +tls_sig_pkcs1_sha384 0x0501 +tls_sig_pkcs1_sha512 0x0601)
 
 (defq +tls_record_most 16384
-	;the suites offered, TLS_CHACHA20_POLY1305_SHA256 of 1.3, then of 1.2
-	;ECDHE with ChaCha20-Poly1305, ECDSA and RSA, and with AES-128-GCM
-	+tls_suites ''(0x1303 0xcca9 0xcca8 0xc02b 0xc02f)
+	;the suites offered, those of them a server of 1.2 may take, and those
+	;of them that are of AES-GCM, and the signatures offered
+	+tls_suites `'(,+tls_chacha_13 ,+tls_ecdsa_chacha ,+tls_rsa_chacha ,+tls_ecdsa_gcm ,+tls_rsa_gcm)
+	+tls_suites_12 `'(,+tls_ecdsa_chacha ,+tls_rsa_chacha ,+tls_ecdsa_gcm ,+tls_rsa_gcm)
+	+tls_suites_gcm `'(,+tls_ecdsa_gcm ,+tls_rsa_gcm)
+	;their key, AES-128's, and what of a nonce the keys' block gives
+	+tls_gcm_key_size 16 +tls_gcm_iv_size 4
+	+tls_sigs `'(,+tls_sig_ecdsa_sha256 ,+tls_sig_ecdsa_sha384 ,+tls_sig_pss_sha256 ,+tls_sig_pss_sha384
+		,+tls_sig_pss_sha512 ,+tls_sig_ed25519 ,+tls_sig_pkcs1_sha256 ,+tls_sig_pkcs1_sha384 ,+tls_sig_pkcs1_sha512)
 	+tls_zero32 (apply (const cat) (map! (lambda () (char 0)) '() 0 32))
 	+tls_empty_hash (sha256 ""))
 
@@ -83,13 +105,13 @@
 
 (defun tls-keys (secret)
 	; (tls-keys secret) -> (key iv)
-	(list (tls-label secret "key" "" 32) (tls-label secret "iv" "" 12)))
+	(list (tls-label secret "key" "" +aead_key_size) (tls-label secret "iv" "" +aead_nonce_size)))
 
 (defun tls-nonce (iv seq)
 	; (tls-nonce iv seq) -> str
 	;the iv with the number of the record in its last 8 bytes, xor
 	(defq seq_bytes (cat (char 0 4) (char-be seq 8)))
-	(apply (const cat) (map! (# (char (logxor (code iv 1 (!)) (code seq_bytes 1 (!))))) '() 0 12)))
+	(apply (const cat) (map! (# (char (logxor (code iv 1 (!)) (code seq_bytes 1 (!))))) '() 0 +aead_nonce_size)))
 
 (defun tls-record-read (state)
 	; (tls-record-read state) -> :nil | (type body)
@@ -121,7 +143,7 @@
 					(cat (char-be seq 8) (gcm-seal key (cat iv (char-be seq 8)) aad data))
 					(aead-seal key (tls-nonce iv seq) aad data))))
 		(:t (defq inner (cat data (char type))
-				aad (cat (char +tls_record_data) (char-be +tls_v12 2) (char-be (+ (length inner) 16) 2)))
+				aad (cat (char +tls_record_data) (char-be +tls_v12 2) (char-be (+ (length inner) +aead_tag_size) 2)))
 			(tls-record-write state +tls_record_data (aead-seal key (tls-nonce iv seq) aad inner)))))
 
 (defun tls-open12 (state type body)
@@ -136,9 +158,9 @@
 				(defq sealed (slice body 8 -1))
 				(gcm-open key (cat iv (slice body 0 8))
 					(cat (char-be seq 8) (char type) (char-be +tls_v12 2) (char-be (- (length sealed) 16) 2)) sealed)))
-		((>= (length body) 16)
+		((>= (length body) +aead_tag_size)
 			(aead-open key (tls-nonce iv seq)
-				(cat (char-be seq 8) (char type) (char-be +tls_v12 2) (char-be (- (length body) 16) 2)) body))))
+				(cat (char-be seq 8) (char type) (char-be +tls_v12 2) (char-be (- (length body) +aead_tag_size) 2)) body))))
 
 (defun tls-open-record (state)
 	; (tls-open-record state) -> :nil | (type data)
@@ -155,7 +177,7 @@
 					(. state :insert :rnext :nil)
 					(. state :insert :rseq 0)))
 			((and (. state :find :v12) (. state :find :rkeys))
-				(setq got (if (defq data (tls-open12 state type body)) (list type data) (list -1 ""))))
+				(setq got (if (defq data (tls-open12 state type body)) (list type data) (list +tls_record_bad ""))))
 			((and (= type +tls_record_data) (. state :find :rkeys))
 				(bind '(key iv) (. state :find :rkeys))
 				(defq seq (. state :find :rseq)
@@ -163,11 +185,11 @@
 					inner (aead-open key (tls-nonce iv seq) aad body))
 				(. state :insert :rseq (inc seq))
 				(cond
-					((not inner) (setq got (list -1 "")))
+					((not inner) (setq got (list +tls_record_bad "")))
 					(:t ;the zeros after the type are padding
 						(defq end (length inner))
 						(while (and (> end 0) (= (code inner 1 (dec end)) 0)) (-- end))
-						(setq got (if (> end 0) (list (code inner 1 (dec end)) (slice inner 0 (dec end))) (list -1 ""))))))
+						(setq got (if (> end 0) (list (code inner 1 (dec end)) (slice inner 0 (dec end))) (list +tls_record_bad ""))))))
 			((setq got (list type body)))))
 	got)
 
@@ -189,24 +211,23 @@
 	; (tls-client-hello host public random) -> str
 	(defq ext (cat
 			;the server's name, so one of many on an address knows which
-			(char-be +tls_ext_name 2) (tls-vec 2 (tls-vec 2 (cat (char 0) (tls-vec 2 host))))
+			(char-be +tls_ext_name 2) (tls-vec 2 (tls-vec 2 (cat (char +tls_name_host) (tls-vec 2 host))))
 			;X25519, and for a server of 1.2 that has not got it P-256, its
 			;points as they are
 			(char-be +tls_ext_groups 2) (tls-vec 2 (tls-vec 2 (cat (char-be +tls_x25519 2) (char-be +tls_p256 2))))
-			(char-be +tls_ext_points 2) (tls-vec 2 (tls-vec 1 (char 0)))
+			(char-be +tls_ext_points 2) (tls-vec 2 (tls-vec 1 (char +tls_points_plain)))
 			;of 1.2, the keys made of the whole handshake, RFC 7627, and
 			;no renegotiation, RFC 5746
 			(char-be +tls_ext_ems 2) (tls-vec 2 "")
 			(char-be +tls_ext_renego 2) (tls-vec 2 (tls-vec 1 ""))
 			;the signatures it would take, when it checks them
-			(char-be +tls_ext_sigs 2) (tls-vec 2 (tls-vec 2 (apply (const cat) (map (# (char-be %0 2))
-							'(0x0403 0x0503 0x0804 0x0805 0x0806 0x0807 0x0401 0x0501 0x0601)))))
+			(char-be +tls_ext_sigs 2) (tls-vec 2 (tls-vec 2 (apply (const cat) (map (# (char-be %0 2)) +tls_sigs))))
 			;TLS 1.3, then 1.2
 			(char-be +tls_ext_versions 2) (tls-vec 2 (tls-vec 1 (cat (char-be +tls_v13 2) (char-be +tls_v12 2))))
 			;its key share
 			(char-be +tls_ext_share 2) (tls-vec 2 (tls-vec 2 (cat (char-be +tls_x25519 2) (tls-vec 2 public)))))
 		body (cat (char-be +tls_v12 2) random (tls-vec 1 (random-bytes 32))
-			(tls-vec 2 (apply (const cat) (map (# (char-be %0 2)) +tls_suites))) (tls-vec 1 (char 0)) (tls-vec 2 ext)))
+			(tls-vec 2 (apply (const cat) (map (# (char-be %0 2)) +tls_suites))) (tls-vec 1 (char +tls_compress_none)) (tls-vec 2 ext)))
 	(cat (char +tls_client_hello) (tls-vec 3 body)))
 
 (defun tls-server-hello (hello)
@@ -232,11 +253,11 @@
 			(setq at (+ at 4 len)))
 		(cond
 			((= version +tls_v13)
-				(and (= suite 0x1303) share
+				(and (= suite +tls_chacha_13) share
 					(nql random (hex-decode "CF21AD74E59A6111BE1D8C021E65B891C2A211167ABB8C5E079E09E2C8A8339C"))
 					(list version suite random share ems)))
 			((= version +tls_v12)
-				(and (find suite '(0xcca9 0xcca8 0xc02b 0xc02f))
+				(and (find suite +tls_suites_12)
 					(not (find (slice random 24 32) (list (cat "DOWNGRD" (char 1)) (cat "DOWNGRD" (char 0)))))
 					(list version suite random :nil ems))))))
 
@@ -244,17 +265,17 @@
 	; (tls-scheme scheme) -> :nil | (way hash_name)
 	;a signature scheme of TLS 1.3 as lib/crypto/x509.inc has it
 	(case scheme
-		(0x0403 '(:ecdsa :sha256))
-		(0x0503 '(:ecdsa :sha384))
-		(0x0603 '(:ecdsa :sha512))
-		(0x0804 '(:pss :sha256))
-		(0x0805 '(:pss :sha384))
-		(0x0806 '(:pss :sha512))
-		(0x0807 '(:ed25519 :nil))
+		(+tls_sig_ecdsa_sha256 '(:ecdsa :sha256))
+		(+tls_sig_ecdsa_sha384 '(:ecdsa :sha384))
+		(+tls_sig_ecdsa_sha512 '(:ecdsa :sha512))
+		(+tls_sig_pss_sha256 '(:pss :sha256))
+		(+tls_sig_pss_sha384 '(:pss :sha384))
+		(+tls_sig_pss_sha512 '(:pss :sha512))
+		(+tls_sig_ed25519 '(:ed25519 :nil))
 		;of 1.2 only, a ServerKeyExchange
-		(0x0401 '(:pkcs1 :sha256))
-		(0x0501 '(:pkcs1 :sha384))
-		(0x0601 '(:pkcs1 :sha512))))
+		(+tls_sig_pkcs1_sha256 '(:pkcs1 :sha256))
+		(+tls_sig_pkcs1_sha384 '(:pkcs1 :sha384))
+		(+tls_sig_pkcs1_sha512 '(:pkcs1 :sha512))))
 
 (defun tls-certificates (msg &optional v12)
 	; (tls-certificates msg [v12]) -> (cert ...)
@@ -317,7 +338,7 @@
 	;Finished, and the server's two, checked
 	(bind '(version suite srandom share ems) sh)
 	(defq certs :nil spub :nil asked :nil done :nil ok :t
-		check (. state :find :check) gcm (find suite '(0xc02b 0xc02f)))
+		check (. state :find :check) gcm (find suite +tls_suites_gcm))
 	(. state :insert :v12 :t)
 	(. state :insert :aead (if gcm :gcm :chacha))
 	(while (and ok (not done))
@@ -350,7 +371,7 @@
 			transcript (cat transcript mine)
 			master (if ems (tls-prf pms "extended master secret" (sha256 transcript) 48)
 				(tls-prf pms "master secret" (cat crandom srandom) 48))
-			klen (if gcm 16 32) ilen (if gcm 4 12)
+			klen (if gcm +tls_gcm_key_size +aead_key_size) ilen (if gcm +tls_gcm_iv_size +aead_nonce_size)
 			block (tls-prf master "key expansion" (cat srandom crandom) (* 2 (+ klen ilen)))
 			ckey (slice block 0 klen) skey (slice block klen (* 2 klen))
 			civ (slice block (* 2 klen) (+ (* 2 klen) ilen)) siv (slice block (+ (* 2 klen) ilen) -1)
@@ -452,7 +473,7 @@
 			((not rec) (. state :insert :closed :t))
 			((= (first rec) +tls_record_data) (setq out (second rec)))
 			((= (first rec) +tls_record_alert) (. state :insert :closed :t))
-			((= (first rec) -1) (. state :insert :closed :t))))
+			((= (first rec) +tls_record_bad) (. state :insert :closed :t))))
 	out)
 
 (defun tls-write (state data flush)

@@ -125,7 +125,7 @@
 	;a node could not start is asked of this one
 	(defq which (getf msg +kn_msg_key) id (getf msg +kn_msg_reply_id))
 	(cond
-		((/= (get-long id 0) 0)
+		((task-started? id)
 			(elem-set *tasks* which id)
 			(each (# (mail-send id %0)) (elem-get *waiting* which))
 			(elem-set *waiting* which (list)))

@@ -22,6 +22,11 @@
 ; load structures
 ;;;;;;;;;;;;;;;;;
 
+;the function tables of the host, as it hands them to (:sys_load :init),
+;host_calls of src/host/main.cpp, one there may be 0
+(structure ld_host 0
+	(ptr os gui audio net gpu))
+
 (defcvar 'ld_page_size 4096)
 (defcvar 'ld_block_size (* ld_page_size 32))
 (defcvar 'ld_reloc_buf_size (* ld_page_size 2))

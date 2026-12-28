@@ -11,12 +11,14 @@
 ;init pixmap shared cache map
 (def *root_env* '*pixmap_cache* (Lmap))
 
-;the kinds of picture file there are, each (ext info load save). A loader,
+;the kinds of picture file there are, each a +loader. A loader,
 ;lib/image/, says what it is for as it is read, (canvas-loader), so this
 ;file names none of them and needs none of them to be there as it is
 ;read. They import this, they make a canvas, and this imports them, last
 ;of all, so that whoever has a canvas can load a picture: whichever of
 ;the two is come to first, it works
+(enums +loader 0
+	(enum ext info load save))
 (defq *canvas_loaders* (list))
 
 ;the scale of a 16.16, and the most of a radial's focus out to its edge
@@ -32,7 +34,7 @@
 
 (defun canvas-loader-of (file)
 	; (canvas-loader-of file) -> :nil | (ext info load save)
-	(some (# (if (ends-with (first %0) file) %0)) *canvas_loaders*))
+	(some (# (if (ends-with (elem-get %0 +loader_ext) file) %0)) *canvas_loaders*))
 
 (defun canvas-darker (col)
 	; (canvas-darker col) -> col
@@ -488,12 +490,12 @@
 (defun canvas-info (file)
 	; (canvas-info file) -> (width height type) | (-1 -1 -1)
 	(or (and (defq kind (canvas-loader-of file)) (defq stream (file-stream file))
-			((second kind) stream))
+			((elem-get kind +loader_info) stream))
 		(list -1 -1 -1)))
 
 (defun canvas-save (canvas file type &rest optionals)
 	; (canvas-save canvas file type [optionals...]) -> :nil | canvas
-	(and (defq kind (canvas-loader-of file)) (defq save (elem-get kind 3))
+	(and (defq kind (canvas-loader-of file)) (defq save (elem-get kind +loader_save))
 		(defq stream (file-stream file +file_open_write))
 		(apply save (cat (list canvas stream type) optionals))))
 
@@ -511,7 +513,7 @@
 		;load and maybe add to cache
 		;the loader runs here, and (canvas-new) finds what was asked of it
 		(defq load_nodes (bits? flags +load_flag_nodes)
-			this (if (defq kind (canvas-loader-of file)) ((third kind) stream)))
+			this (if (defq kind (canvas-loader-of file)) ((elem-get kind +loader_load) stream)))
 		(when this
 			(defq pixmap (getf this +canvas_pixmap 0))
 			(if (bits? flags +load_flag_shared)

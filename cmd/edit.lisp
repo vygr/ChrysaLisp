@@ -129,7 +129,7 @@
 			(with-read-lock opt_s
 				(write-blk script_stream (load opt_s))))
 
-		(and (>= (stream-seek script_stream 0 0) 0) (nempty? jobs)
+		(and (>= (stream-seek script_stream 0 +from_start) 0) (nempty? jobs)
 			(farm-files (cat (first args) (if opt_q " -q" "")
 					(if opt_c (cat " -c \q" opt_c "\q") "")
 					(if opt_s (cat " -s " opt_s) ""))

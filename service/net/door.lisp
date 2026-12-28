@@ -12,21 +12,21 @@
 (import "./app.inc")
 
 (defun child-run (msg)
-	(defq kind (slice msg 0 1) key (slice msg 1 33)
-		what (slice msg 33 -1) handle 0 host "")
-	(when (= (length key) 32)
+	(defq kind (slice msg +door_ask_kind +door_ask_key) key (slice msg +door_ask_key +door_ask_what)
+		what (slice msg +door_ask_what -1) handle 0 host "")
+	(when (= (length key) +door_key_size)
 		(cond
 			((eql kind "A") (setq handle (str-to-num what)))
 			(:t ;dial, the port is after the last :
 				(defq at (rfind ":" what))
 				(setq host (if at (slice what 0 (dec at)) what))
-				(defq port (if at (str-to-num (slice what at -1)) 3333)
+				(defq port (if at (str-to-num (slice what at -1)) +mesh_tcp_port)
 					until (+ (pii-time) +door_wait))
 				(setq handle (net-connect host port))
 				;wait for it to connect
-				(while (and (> handle 0) (= 0 (logand (defq flags (net-poll handle)) 2)))
+				(while (and (> handle 0) (not (bits? (defq flags (net-poll handle)) +net_poll_out)))
 					(cond
-						((or (/= 0 (logand flags 4)) (> (pii-time) until))
+						((or (bits? flags +net_poll_error) (> (pii-time) until))
 							(net-close handle) (setq handle 0))
 						(:t (task-sleep 10000))))))
 		;a link dialled outside the private addresses is sealed, the end

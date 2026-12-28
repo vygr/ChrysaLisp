@@ -6,7 +6,7 @@
 (defun sm-pixels (canvas size)
 	(defq stream (memory-stream))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(slice (read-blk stream 1000000) 0 (* size size 4)))
 
 (defun sm-green (pixels x y size)
@@ -180,7 +180,7 @@
 
 (cond
 	((not (canvas-shared 4 4 1)) (test-skip "the sun's map" "this host has no shared memory"))
-	((= (gpu-format) 0)
+	((= (gpu-format) +gpu_code_none)
 		(sm-run :t "the CPU")
 		(test-skip "the GPU's sun map" "this host has no GPU"))
 	(:t (sm-run :t "the CPU")

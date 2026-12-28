@@ -12,3 +12,5 @@
 (defcvar 'ping_period (* 5 +second))
 ;how many of the host's posts the kernel takes at a time, src/host/events.h
 (defcvar 'kn_events 16)
+;the kernel's own tasks that are not counted as load, the ping and postman
+(defcvar 'kn_tasks 2)

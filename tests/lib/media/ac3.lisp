@@ -21,7 +21,7 @@
 	(defq reel (mp4-reel (file-stream file)) stream (. reel :find :stream)
 		track (some (# (and (eql (. %0 :find :kind) "soun") %0)) (. reel :find :tracks)))
 	(mp4-tables track)
-	(defq packet (lambda (i) (stream-seek stream (elem-get (. track :find :offsets) i) 0)
+	(defq packet (lambda (i) (stream-seek stream (elem-get (. track :find :offsets) i) +from_start)
 			(read-blk stream (elem-get (. track :find :sizes) i)))
 		h (ac3-header (bits-of (packet 0))) d (ac3-decoder h) chans (map! (const list) '() 0 (+ (. h :find :fbw) (. h :find :lfe))) bad 0)
 	(each! (lambda () (defq i (!)) (defq got (catch (ac3-frame d (packet i)) (progn (++ bad) :t)))

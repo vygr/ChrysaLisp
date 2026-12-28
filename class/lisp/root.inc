@@ -544,7 +544,7 @@
 ; (task-slice)
 (ffi "sys/task/lisp_priority" task-priority)
 ; (task-priority band) -> :t
-;the band the task runs in, 4 a bot's, 5 an application's, (task-band)
+;the band the task runs in, a +tk_priority, (task-band)
 (ffi "sys/task/lisp_apps" task-apps?)
 ; (task-apps?) -> :t | :nil
 ;is an application task of this node ready to run
@@ -1661,11 +1661,6 @@
 			(join (cat (slice c_parts 0 (- -1 i)) (slice p_parts i -1)) "/"))
 		(target)))
 
-(defun folder-mode? (mode)
-	; (folder-mode? mode) -> :nil | :t
-	;is a mode, the third of what (pii-fstat) says, a folder's
-	(= (logand mode 0xf000) 0x4000))
-
 (defun dir-list (path)
 	; (dir-list path) -> (names kinds)
 	;what is in a folder, each name and what the host says it is, "f" a
@@ -1834,23 +1829,6 @@
 ;lib/asm/asm.inc, and
 ;build_entries the functions' VP as (vp-compile) gathers it
 (defq *build_validate* :nil *build_emit* :nil *build_verb* 0 *build_vp* :nil *build_entries* :nil)
-
-;what this machine is, the names the build and the object folders have,
-;obj/<cpu>/<abi>/<os>. The host program says, it was built for them. They
-;were three files the Makefile left, read each time one of these was
-;called. They are the host's own, so on the emulator not what the boot
-;image is, (load-path) has that
-(defun os ()
-	; (os) -> sym
-	(sym (third (split (pii-host) " "))))
-
-(defun cpu ()
-	; (cpu) -> sym
-	(sym (first (split (pii-host) " "))))
-
-(defun abi ()
-	; (abi) -> sym
-	(sym (second (split (pii-host) " "))))
 
 ;where the source of what is built lies: the top folders of the tree that
 ;hold its .vp files and the .inc files they include, and the only ones the

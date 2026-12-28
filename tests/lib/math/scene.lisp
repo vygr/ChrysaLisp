@@ -8,7 +8,7 @@
 	;the pixels of a canvas, as bytes
 	(defq stream (memory-stream))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(slice (read-blk stream 1000000) 0 (* size size 4)))
 
 (defun sc-lit (pixels)

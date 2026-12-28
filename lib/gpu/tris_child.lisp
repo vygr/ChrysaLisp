@@ -132,12 +132,12 @@
 						(shader-textures pixel)
 						(split (slice msg tfiles sfiles) "\n")))
 				;its own cull, or the strip's
-				(elem-get '(:nil :t :front) (if (= dcull 255) cull dcull)) 3 0 y width y1 y)))
+				(elem-get +cull_words (if (= dcull +cull_strips) cull dcull)) 3 0 y width y1 y)))
 		(setq at next))
 	(sweep)
 	(unless gone
 		(mail-send reply (setf-> (str-alloc +strip_reply_size)
-				(+job_reply_key key) (+strip_reply_y y) (+strip_reply_drawn (if pixmap 1 0))))))
+				(+job_reply_key key) (+strip_reply_y y) (+strip_reply_drawn (if pixmap +drawn_pixels +drawn_none))))))
 
 (defun main ()
 	(job-child (const (* 5 +second)) (lambda (msg mbox) (strip msg mbox))))

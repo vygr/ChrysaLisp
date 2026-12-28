@@ -1,11 +1,12 @@
 (include "lib/asm/class.inc")
+(include "./struct.inc")
 
 ;;;;;;;;;;;;;;;;;;
 ; gpu static class
 ;;;;;;;;;;;;;;;;;;
 
-;the host's GPU, src/host/gpu_sdl3.cpp, its table in the order of the host's,
-;0 on a host that has none
+;the host's GPU, src/host/gpu_sdl3.cpp, its table in the order of the host's
+;and of +gpu, 0 on a host that has none
 
 (def-class :host_gpu :nil
 	(dec-method :format :nil :virtual () (:r0))

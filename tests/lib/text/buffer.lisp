@@ -307,12 +307,12 @@
 (. b :insert "File Content")
 (defq ms (memory-stream))
 (. b :stream_save ms)
-(stream-seek ms 0 0)
+(stream-seek ms 0 +from_start)
 (defq b2 (Buffer))
 (. b2 :stream_load ms)
 (assert-eq "stream load content" "File Content\n" (first (. b2 :get_buffer_lines)))
 
-(stream-seek ms 0 0)
+(stream-seek ms 0 +from_start)
 (defq b3 (Buffer))
 (. b3 :stream_load_hex ms 8)
 (assert-eq "stream load hex line 0" :t (nempty? (substr (first (. b3 :get_buffer_lines)) "46 69 6C 65 20 43 6F 6E"))) ; "File Con"
@@ -320,7 +320,7 @@
 ; --- mstream smoke test ---
 (defq ms (memory-stream))
 (write-blk ms "Hello Memory")
-(stream-seek ms 0 0)
+(stream-seek ms 0 +from_start)
 (assert-eq "mstream read" "Hello Memory" (read-blk ms 12))
 (import "lib/text/document.inc")
 

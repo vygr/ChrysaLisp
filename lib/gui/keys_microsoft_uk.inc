@@ -31,9 +31,9 @@
 		+sc_kp_4 (ascii-code "4") +sc_kp_5 (ascii-code "5") +sc_kp_6 (ascii-code "6")
 		+sc_kp_7 (ascii-code "7") +sc_kp_8 (ascii-code "8") +sc_kp_9 (ascii-code "9")
 		+sc_kp_0 (ascii-code "0")
-		+sc_right 0x4000004f +sc_left 0x40000050
-		+sc_down 0x40000051 +sc_up 0x40000052
-		+sc_home 0x4000004A +sc_end 0x4000004D)
+		+sc_right +key_right +sc_left +key_left
+		+sc_down +key_down +sc_up +key_up
+		+sc_home +key_home +sc_end +key_end)
 	*shift_map* (scatter (Fmap)
 		+sc_a (ascii-code "A") +sc_b (ascii-code "B") +sc_c (ascii-code "C")
 		+sc_d (ascii-code "D") +sc_e (ascii-code "E") +sc_f (ascii-code "F")

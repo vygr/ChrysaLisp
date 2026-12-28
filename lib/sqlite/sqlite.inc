@@ -131,12 +131,6 @@
 	(unless (lock-claim-rpc path mode)
 		(throw "SQLite file can not be locked, no @Lock service !" path)))
 
-(defun sqlite-host (n)
-	; (sqlite-host n) -> :t | :nil
-	;is the host at least n new, the fourth word of (pii-host)
-	(and (>= (length (defq host (split (pii-host) " "))) 4)
-		(>= (str-to-num (elem-get host 3)) n)))
-
 (defun sqlite-journal-pages (journal)
 	; (sqlite-journal-pages journal) -> :nil | (old_pages page_size ((page str) ...))
 	;the pages a rollback journal holds, :nil if it has no magic, as one a
@@ -171,7 +165,7 @@
 	(defq jpath (cat path "-journal"))
 	(unless (defq pages (sqlite-journal-pages (load jpath)))
 		(throw "SQLite file has a journal with no header, open it with sqlite3 first !" path))
-	(unless (sqlite-host 4)
+	(unless (host-new? +host_can_rename)
 		(throw "SQLite file has a hot journal and the host has no rename, open it with sqlite3 first !" path))
 	(bind '(old_pages ps records) pages)
 	(defq data (ifn (load path) "") file (list))
@@ -570,7 +564,7 @@
 			(pii-fsync jpath)
 			(unless (defq stream (file-stream path +file_open_append))
 				(throw "SQLite file can not be opened to write !" path))
-			(each (lambda ((page str)) (stream-seek stream (* (dec page) ps) 0) (write-blk stream str))
+			(each (lambda ((page str)) (stream-seek stream (* (dec page) ps) +from_start) (write-blk stream str))
 				(sort writes (lambda ((a &ignore) (b &ignore)) (- a b))))
 			(stream-flush stream)
 			(setq stream :nil)
@@ -593,7 +587,7 @@
 	;the changes written, in place with a journal, (sqlite-commit-pages); a new
 	;file, or on a host with no rename, under the write lock, whole beside the
 	;file and renamed over it, or by the copy and its mark
-	(and (get :dirty db) (= (get :tx db) 0) (get :data db) (sqlite-host 4)
+	(and (get :dirty db) (= (get :tx db) 0) (get :data db) (host-new? +host_can_rename)
 		(sqlite-commit-pages db))
 	(when (and (get :dirty db) (= (get :tx db) 0))
 		(defq path (get :path db) old (get :data db))

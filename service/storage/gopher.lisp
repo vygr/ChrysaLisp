@@ -168,14 +168,14 @@
 	(if (nql from "-") (mail-send reply svc))
 	(catch (progn
 			(defq form (first (read (string-stream text))))
-			(bind '(name at state source trail skip) (slice form 0 6))
-			(defq version (if (> (length form) 6) (elem-get form 6))
-				copies (if (> (length form) 7) (elem-get form 7))
+			(enum-bind +gopher_form form name at state source trail skip)
+			(defq version (if (> (length form) +gopher_form_version) (elem-get form +gopher_form_version))
+				copies (if (> (length form) +gopher_form_copies) (elem-get form +gopher_form_copies))
 				;who holds all of it, they have it pinned: asked of this member
 				;as it sets out, which is told as every member is, and then
 				;it goes with the gopher
-				pinned (if (> (length form) 8)
-					(filter (const nempty?) (split (hex-decode (slice (str (elem-get form 8)) 1 -1)) " "))
+				pinned (if (> (length form) +gopher_form_pinned)
+					(filter (const nempty?) (split (hex-decode (slice (str (elem-get form +gopher_form_pinned)) 1 -1)) " "))
 					(ifn (storage-pinned-by name svc) (list))))
 			;what the object is now, if it has just set out: it is of that all
 			;the way. And how many keep its blocks, which is the path's to say
@@ -283,7 +283,7 @@
 		lane_hold :nil lane_held :nil
 		;who it tells what it does, if anyone
 		recorder (storage-record-new))
-	(if (and lane (/= 0 (get-long lane 0)))
+	(if (and lane (task-started? lane))
 		(mail-send lane (cat (first first_msg) +storage_lf (hex-encode (task-mbox))))
 		(setq lane :nil))
 	;the back of the queue: the lane waits while the quick have blocks to

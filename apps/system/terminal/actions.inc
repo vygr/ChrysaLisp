@@ -27,12 +27,12 @@
 		+event_yscroll action-yscroll)
 
 	*key_map* (scatter (Fmap)
-		0x40000050 action-left
-		0x4000004f action-right
-		0x40000052 action-up
-		0x40000051 action-down
-		0x4000004A action-home
-		0x4000004D action-end
+		+key_left action-left
+		+key_right action-right
+		+key_up action-up
+		+key_down action-down
+		+key_home action-home
+		+key_end action-end
 		+char_lf action-break
 		+char_cr action-break
 		+char_backspace action-backspace
@@ -41,10 +41,10 @@
 		+char_esc action-escape)
 
 	*key_map_shift* (scatter (Fmap)
-		0x40000050 action-left-select
-		0x4000004f action-right-select
-		0x4000004A action-home-select
-		0x4000004D action-end-select)
+		+key_left action-left-select
+		+key_right action-right-select
+		+key_home action-home-select
+		+key_end action-end-select)
 
 	*key_map_control* (scatter (Fmap)
 		(ascii-code "d") action-escape

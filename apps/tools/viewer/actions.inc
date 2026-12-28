@@ -35,20 +35,20 @@
 		+event_file_leaf_action action-file-leaf-action)
 
 	*key_map* (scatter (Fmap)
-		0x40000050 action-left
-		0x4000004f action-right
-		0x40000052 action-up
-		0x40000051 action-down
-		0x4000004A action-home
-		0x4000004D action-end)
+		+key_left action-left
+		+key_right action-right
+		+key_up action-up
+		+key_down action-down
+		+key_home action-home
+		+key_end action-end)
 
 	*key_map_shift* (scatter (Fmap)
-		0x40000050 action-left-select
-		0x4000004f action-right-select
-		0x40000052 action-up-select
-		0x40000051 action-down-select
-		0x4000004A action-home-select
-		0x4000004D action-end-select)
+		+key_left action-left-select
+		+key_right action-right-select
+		+key_up action-up-select
+		+key_down action-down-select
+		+key_home action-home-select
+		+key_end action-end-select)
 
 	*key_map_control* (scatter (Fmap)
 		(ascii-code "f") action-set-find-text
@@ -80,8 +80,8 @@
 		(ascii-code "D") action-pop
 		(ascii-code "g") action-set-cursors
 		(ascii-code "G") action-add-cursors
-		0x40000052 action-top
-		0x40000051 action-bottom)
+		+key_up action-top
+		+key_down action-bottom)
 
 	*find_actions* (list
 		action-find-down action-find-up))

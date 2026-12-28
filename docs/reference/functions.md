@@ -1358,7 +1358,7 @@ The service says -1 of no such stream
 
 a stream to play as it comes, :nil if there is no room or no sound. Of
 16 bit samples, 1 or 2 channels, left first, at a rate of 8000 to
-48000; 16000 mono, +sound_rate, if not said
+48000; +audio_rate mono if not said
 ```
 
 ### audio-stream-write-rpc
@@ -7584,9 +7584,9 @@ of them the same. It is not moved, (gpu-frame-jitter)
 ### gpu-format
 
 ```code
-(gpu-format) -> 0 | 1 | 2
+(gpu-format) -> +gpu_code_none | +gpu_code_msl | +gpu_code_spirv
 
-the language a kernel is given in, 1 MSL, 2 SPIR-V, 0 if no GPU
+the language a kernel is given in, +gpu_code_none if no GPU
 ```
 
 ### gpu-frame-jitter
@@ -7639,10 +7639,11 @@ or its bytes, the attrs of a vertex one after another
 (gpu-notify handle kind mbox) -> :t | :nil
 
 mbox, a mailbox of this node, told when what handle is of is over:
-kind 0 a ticket, its work, 1 a kernel, built or failed, 2 the pair
-that kept the last (gpu-draw) of this task from drawing, handle 0,
-asked straight after it. Each is told by a thread of the
-host, src/host/events.h, and mailed by the kernel, a long, so the task
+kind +gpu_tell_ticket a ticket, its work, +gpu_tell_kernel a kernel,
+built or failed, +gpu_tell_pair the pair that kept the last (gpu-draw)
+of this task from drawing, handle 0, asked straight after it. Each is
+told by a thread of the host, src/host/events.h, and mailed by the
+kernel, a long, so the task
 waits on its mail and does not ask again and again. :nil if it can not
 be: a host older than 6, or a draw kept by the GUI's texture and not by
 a pair, which is asked
@@ -7662,8 +7663,8 @@ a block made up to a whole 8 bytes
 a vertex shader and a pixel shader that draw triangles, MSL text or
 SPIR-V modules, of the language (gpu-format) says, their functions
 vertex_main and fragment_main. layout is a str, a byte each: how many
-attrs a vertex has, the cull, 0 none, 1 those that face away, 2
-those that face us, how many floats each attr is, how many pictures
+attrs a vertex has, the cull, one of +cull, and the bits of +gpu_way
+over it, how many floats each attr is, how many pictures
 the pixel shader reads from, how many of the attrs are an instance's,
 and a bit for each picture it reads filtered, from its copies each
 half the size, (gpu-picture). It is built on a thread of the
@@ -7931,6 +7932,15 @@ the window is put in front of the others first
 
 the mailbox of the task that has each window of the screen, hex, the
 front one first. A test can tell from it which apps have a window
+```
+
+### gui-pointer-kind
+
+```code
+(gui-pointer-kind event) -> :mouse | :pen | :eraser | :touch
+
+the kind of the pointer of a pointer event by name, one of a kind not
+known the last
 ```
 
 ### gui-rpc
@@ -8358,9 +8368,9 @@ is the app's name up, or to be if there is more to make, (hold-open),
 ```code
 (host-new? n) -> :t | :nil
 
-is the host program of this node n or newer, as it says in the fourth
-word of (pii-host): one older has none of what came after, and one of
-before there was a fourth word is older than any
+is the host program of this node n or newer, a +host_can, as it says
+in the fourth word of (pii-host): one older has none of what came
+after, and one of before there was a fourth word is older than any
 ```
 
 ### http-body-str
@@ -14120,10 +14130,10 @@ those that are open on a board
 ### parked-mail
 
 ```code
-(parked-mail idx msg drawn none) -> :nil | :t
+(parked-mail idx msg drawn) -> :nil | :t
 
 mail of the GPU's farm that was set aside, drawn the offset of the uint
-of its answer that says how, and none the word that it has no GPU. When its
+of its answer that says how, a +drawn. When its
 frame is answered the GPU is ready: the CPU's farm is let go of, the
 GPU's is the farm again, and the next frame is its. :t then, the app
 may give it. A GPU that has none after all leaves the frames the CPU's
@@ -14612,7 +14622,7 @@ number, (:fix), as a handler, (:view) and (:keep) say it
 
 what is written to the file made to reach the disk before it returns,
 so a file a commit wrote is there after a power cut too. :t if it was,
-:nil if not, a path not there or a host older than 5, which says so in
+:nil if not, a path not there or an older host, which says so in
 the fourth word of (pii-host). Its native is looked up as it is called,
 as (pii-rename)'s is
 ```
@@ -14638,7 +14648,7 @@ boot image of before it was written still starts
 value mailed to mbox, a mailbox of this node, by the kernel the next
 round of its loop: what the host's own threads do to say a job is
 done, src/host/events.h, here from a task. :t if posted, :nil if too
-many wait, mbox is not of this node, or the host is older than 6. The
+many wait, mbox is not of this node, or the host is an older one. The
 mail is a long, the value
 ```
 
@@ -14651,7 +14661,7 @@ path given the name new_path, a file there replaced, in one step on
 the one file system: a reader of new_path finds the one or the other,
 never neither, so a file is written whole under a name of its own and
 then put in place so. :t if it was, :nil if not, a path not there,
-another file system or a host older than 4, which says so in the
+another file system or an older host, which says so in the
 fourth word of (pii-host). The native function is looked up here, when
 it is called, and not in class/lisp/root.inc: a boot image of before it
 was written still starts
@@ -19824,7 +19834,7 @@ the id of a type or a constant, made the first time it is asked for
 ### spv-module
 
 ```code
-the bytes of the module, model is 0 vertex, 4 fragment
+the bytes of the module, model one of +spv_model
 ```
 
 ### spv-op
@@ -19836,10 +19846,11 @@ an instruction, its first word has its length and its opcode
 ### spv-port
 
 ```code
-a variable that comes in to the module, class 1, or goes out, class
+a variable that comes in to the module, class +spv_class_input, or
 
-3, at a location, decor 30, or as a built in, decor 11. A shader's
-name for it, if it has one, reads and sets it as it is
+goes out, +spv_class_output, at a location, decor +spv_decor_location,
+or as a built in, +spv_decor_built_in. A shader's name for it, if it
+has one, reads and sets it as it is
 ```
 
 ### spv-program
@@ -19854,7 +19865,7 @@ constants and globals, and its functions
 ### spv-ptr
 
 ```code
-a pointer type, class is 1 input, 2 uniform, 3 output, 6 private, 7 function
+a pointer type, class one of +spv_class
 ```
 
 ### spv-splat
@@ -19882,7 +19893,8 @@ the words of a string, it ends with a zero byte
 ```code
 the id of the type of a picture that is read with a place, a 2D image
 
-of floats and how it is read, as the one thing
+of floats and how it is read, as the one thing. The image is no depth
+buffer, no array, has a sample a pixel, and is read with a sampler
 ```
 
 ### spv-texture
@@ -20657,14 +20669,6 @@ library does not read
 a header for a file of rollback journal mode, the fields this library
 does not change kept from old, the header it was read from, if any; its
 freelist the trunk page and how many pages are free, none if not given
-```
-
-### sqlite-host
-
-```code
-(sqlite-host n) -> :t | :nil
-
-is the host at least n new, the fourth word of (pii-host)
 ```
 
 ### sqlite-index-entries
@@ -25354,7 +25358,7 @@ same, a tree has no empty folder, and none is sent
 ```code
 (sync-push svc root rules_text [check remove kept no_modes herd_only])
 
-	-> :nil | :old | :refused | (sent bytes removed failed send gone remoded)
+	-> :nil | :old | :refused | (sent byte_count removed failed send gone remoded)
 make the tree a sync service has the same as the one under root. With
 check nothing is changed there. With remove, what is there and not
 here is removed. send and gone are the paths that differ, and the ones
@@ -25515,8 +25519,7 @@ others, a Storage service, its tender, a gopher: one that is ready
 runs before any app, and after the GUI. A background task is work
 done ahead of need, a farm's child making a world a chunk at a time:
 it runs only when no app is ready, so an app's frames never wait on
-it. sys/task/class.inc, where the numbers 4, 5 and 6 are
-tk_bot_priority, tk_app_priority and tk_background_priority
+it. +tk_priority, sys/task/struct.inc
 ```
 
 ### task-breathe
@@ -25541,6 +25544,15 @@ Measured, 20 gophers that never came back, the apps waited 9.1 s
 
 ```code
 (task-nodeid [mbox]) -> nodeid
+```
+
+### task-started?
+
+```code
+(task-started? net_id) -> :t | :nil
+
+did a task start, by the net id (open-child), (open-remote) or a kernel
+gave for it: its mailbox is 0 if it could not
 ```
 
 ### text-most
@@ -27517,7 +27529,7 @@ error is told of by (action-failed), and the app goes on
 
 where a window being dragged goes for a view of it to stay aw to ah. cw
 and ch are how much bigger the window is than the view. mode is the drag's,
-the edges held, 1 left, 2 top, 4 right, 8 bottom. A side held says how
+the edges held, bits of +drag. A side held says how
 big, the top or the bottom only if no side is, and the far edges stay put
 ```
 

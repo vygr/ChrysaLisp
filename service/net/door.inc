@@ -44,6 +44,7 @@
 (import "lib/crypto/x25519.inc")
 (import "lib/crypto/hkdf.inc")
 (import "lib/crypto/same.inc")
+(import "./struct.inc")
 
 (ffi "service/net/lisp_connect" net-connect)
 (ffi "service/net/lisp_listen" net-listen)
@@ -53,7 +54,8 @@
 (ffi "service/net/lisp_close" net-close)
 (ffi "service/net/lisp_poll" net-poll)
 
-(defq +door_key_file "mesh_key" +door_word "CLDOOR3" +door_nonce_size 16
+;the secret half of a share is the size of the share
+(defq +door_key_file "mesh_key" +door_key_size 32 +door_word "CLDOOR3" +door_nonce_size 16
 	+door_share_size 32 +door_tag_size 32 +door_wait (* 5 +second))
 
 ;the version of the link: of all that goes over it once it is through the
@@ -61,12 +63,23 @@
 ;changed, so two machines that would not understand each other do not link.
 ;What is heard first, the word and it, and what comes after, the nonce, the
 ;share and the byte of the seal
-(defq +door_version 1 +door_head (cat +door_word (char +door_version 4))
+(defq +door_version 1 +door_head (cat +door_word (char +door_version +int_size))
 	+door_rest_size (+ +door_nonce_size +door_share_size 1))
+
+;what a door is started with: a letter, what it is to do, the key, and
+;the host:port to dial or the handle. And a gate: the key, and the port,
+;and after a space the mailbox to say to, if there is one
+(structure +door_ask 0
+	(byte kind)
+	(struct key +door_key_size)
+	(offset what))
+(structure +gate_ask 0
+	(struct key +door_key_size)
+	(offset what))
 
 ;32 bytes of nothing, the keys of a link that is not sealed, and the
 ;secret of a share of a small order
-(defq +door_nothing (apply (const cat) (map! (lambda () (char 0 +long_size)) '() 0 4)))
+(defq +door_nothing (apply (const cat) (map! (lambda () (char 0 +long_size)) '() 0 (/ +aead_key_size +long_size))))
 
 (defun door-outside? (host)
 	; (door-outside? host) -> :t | :nil
@@ -92,9 +105,9 @@
 		(setq text (trim text (const (char-class " \t\r\n"))))
 		(cond
 			((eql text "") :nil)
-			((and (= (length text) 64) (notany (# (not (find %0 "0123456789abcdefABCDEF"))) text))
+			((and (= (length text) (* 2 +door_key_size)) (notany (# (not (find %0 "0123456789abcdefABCDEF"))) text))
 				(hex-decode (to-upper text)))
-			(:t (pbkdf2-sha256 text "ChrysaLisp mesh key" 100000 32)))))
+			(:t (pbkdf2-sha256 text "ChrysaLisp mesh key" 100000 +door_key_size)))))
 
 (defun door-tag (key dialler said)
 	; (door-tag key dialler said) -> str
@@ -138,7 +151,7 @@
 	;one this end seals with and the one it opens with. Closed on for its
 	;word or version, what it said of them is pushed on heard, a list
 	(defq until (+ (pii-time) (ifn wait +door_wait)) mine (random-bytes +door_nonce_size)
-		secret (random-bytes 32) share (x25519-public secret) theirs :nil)
+		secret (random-bytes +door_share_size) share (x25519-public secret) theirs :nil)
 	(and (door-send handle (cat +door_head mine share (char (if (and dialler sealed) 1 0))) until)
 		;of this version, or closed on now, and what it said kept
 		(defq head (door-recv handle (length +door_head) until))
@@ -159,8 +172,8 @@
 			;a share that makes nothing, of a small order, is no secret
 			((crypto-same? (defq shared (x25519 secret their_share)) +door_nothing) :nil)
 			(:t (defq prk (hkdf-extract (slice said 0 (* 2 +door_nonce_size)) (cat shared key))
-					to_l (hkdf-expand prk "ChrysaLisp link, dialler to listener" 32)
-					to_d (hkdf-expand prk "ChrysaLisp link, listener to dialler" 32))
+					to_l (hkdf-expand prk "ChrysaLisp link, dialler to listener" +aead_key_size)
+					to_d (hkdf-expand prk "ChrysaLisp link, listener to dialler" +aead_key_size))
 				(if dialler (list :t to_l to_d) (list :t to_d to_l))))))
 
 (defun door-carry (handle shook)
@@ -169,6 +182,8 @@
 	;mail over it are started, told whether it is sealed and its keys
 	(bind '(seal send recv) shook)
 	(defq child (open-child "service/net/conn" +kn_call_pin))
-	(if (/= (get-long child 0) 0)
-		(mail-send child (cat (char handle +long_size) (char (if seal 1 0) +long_size) send recv))
+	(if (task-started? child)
+		(mail-send child (setf-> (str-alloc +net_conn_size)
+				(+net_conn_handle handle) (+net_conn_sealed (if seal 1 0))
+				(+net_conn_send_key send) (+net_conn_recv_key recv)))
 		(net-close handle)))

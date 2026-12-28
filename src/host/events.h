@@ -21,6 +21,7 @@
 #define HOST_EVENTS_H
 
 #include <inttypes.h>
+#include "pii.h"
 
 #ifdef _WIN64
 	#include <windows.h>
@@ -71,16 +72,16 @@ int64_t pii_post(uint64_t mbox, int64_t value)
 
 int64_t pii_events(int64_t *buf, uint64_t max)
 {
-	//as many as max of the posts waiting, oldest first, into buf, a mailbox
-	//and a value each, two longs: how many
+	//as many as max of the posts waiting, oldest first, into buf, the
+	//longs of pii_event_mbox and the rest each: how many
 	if (!EV_WAITING() || !max) return 0;
 	EV_LOCK();
 	uint64_t n = ev_count < max ? ev_count : max;
 	for (uint64_t i = 0; i < n; ++i)
 	{
 		auto e = &ev_ring[(ev_head + i) % ev_ring_size];
-		buf[i * 2] = (int64_t)e->mbox;
-		buf[i * 2 + 1] = e->value;
+		buf[i * pii_event_size + pii_event_mbox] = (int64_t)e->mbox;
+		buf[i * pii_event_size + pii_event_value] = e->value;
 	}
 	ev_head = (ev_head + (uint32_t)n) % ev_ring_size;
 	ev_count -= (uint32_t)n;

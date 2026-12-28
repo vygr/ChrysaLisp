@@ -18,13 +18,13 @@
 (tree-save ms original_tree)
 
 ; 3. Rewind and verify format (at least the first line)
-(stream-seek ms 0 0)
+(stream-seek ms 0 +from_start)
 (defq line1 (trim (read-line ms)))
 ; The first line should be the root node's type and buckets: ((:Emap 11)
 (assert-eq "Tree Format: Root" "((:Emap 11)" line1)
 
 ; 4. Seek to beginning and load
-(stream-seek ms 0 0)
+(stream-seek ms 0 +from_start)
 (defq loaded_tree (tree-load ms))
 
 ; 5. Verify contents
@@ -42,7 +42,7 @@
 (. s :insert "B")
 (defq ms2 (memory-stream))
 (tree-save ms2 s)
-(stream-seek ms2 0 0)
+(stream-seek ms2 0 +from_start)
 (defq loaded_s (tree-load ms2))
 (assert-eq "Tree Load: Fset A" "A" (. loaded_s :find "A"))
 (assert-eq "Tree Load: Fset B" "B" (. loaded_s :find "B"))
@@ -51,7 +51,7 @@
 (defq p (path 1.0 2.0 3.0 4.0))
 (defq ms3 (memory-stream))
 (tree-save ms3 p)
-(stream-seek ms3 0 0)
+(stream-seek ms3 0 +from_start)
 (defq loaded_p (tree-load ms3))
 ; path is like a fixeds/nums array. equal? handles seq comparison.
 (assert-true "Tree Load: Path" (equal? p loaded_p))
@@ -60,7 +60,7 @@
 (defq tree_ps (pset "alpha" "beta" "gamma"))
 (defq ms4 (memory-stream))
 (tree-save ms4 tree_ps)
-(stream-seek ms4 0 0)
+(stream-seek ms4 0 +from_start)
 (defq loaded_ps (tree-load ms4))
 (assert-eq "Tree Load: pset item 1" "alpha" (pfind loaded_ps "alpha"))
 (assert-eq "Tree Load: pset item 2" "beta" (pfind loaded_ps "beta"))
@@ -69,7 +69,7 @@
 (defq tree_pm (pmap "k1" "v1" "k2" "v2"))
 (defq ms5 (memory-stream))
 (tree-save ms5 tree_pm)
-(stream-seek ms5 0 0)
+(stream-seek ms5 0 +from_start)
 (defq loaded_pm (tree-load ms5))
 (assert-eq "Tree Load: pmap val 1" "v1" (pfind loaded_pm "k1"))
 (assert-eq "Tree Load: pmap val 2" "v2" (pfind loaded_pm "k2"))
@@ -81,7 +81,7 @@
 (. lm :insert 'y 200)
 (defq ms6 (memory-stream))
 (tree-save ms6 lm)
-(stream-seek ms6 0 0)
+(stream-seek ms6 0 +from_start)
 (defq loaded_lm (tree-load ms6))
 (assert-eq "Tree Load: Lmap x" 100 (. loaded_lm :find 'x))
 (assert-eq "Tree Load: Lmap y" 200 (. loaded_lm :find 'y))
@@ -94,11 +94,11 @@
 (. tree_bin :insert :demo large_bin)
 (defq ms7 (memory-stream))
 (tree-save ms7 tree_bin)
-(stream-seek ms7 0 0)
+(stream-seek ms7 0 +from_start)
 (defq bin_serialized (read-line ms7))
 ; verify :cat statement was written
 (assert-true "Tree Save: binary :cat chunking" (found? (read-line ms7) "(:cat"))
-(stream-seek ms7 0 0)
+(stream-seek ms7 0 +from_start)
 (defq loaded_bin (tree-load ms7))
 (assert-eq "Tree Load: large binary string (all 0-255 bytes)" large_bin (. loaded_bin :find :demo))
 
@@ -108,10 +108,10 @@
 (. tree_txt :insert :text large_txt)
 (defq ms8 (memory-stream))
 (tree-save ms8 tree_txt)
-(stream-seek ms8 0 0)
+(stream-seek ms8 0 +from_start)
 (read-line ms8)
 (assert-true "Tree Save: text :cat chunking" (found? (read-line ms8) "(:cat"))
-(stream-seek ms8 0 0)
+(stream-seek ms8 0 +from_start)
 (defq loaded_txt (tree-load ms8))
 (assert-eq "Tree Load: large text string" large_txt (. loaded_txt :find :text))
 
@@ -121,7 +121,7 @@
 (. tree_mix :insert :mixed large_mix)
 (defq ms9 (memory-stream))
 (tree-save ms9 tree_mix)
-(stream-seek ms9 0 0)
+(stream-seek ms9 0 +from_start)
 (defq loaded_mix (tree-load ms9))
 (assert-eq "Tree Load: large mixed string" large_mix (. loaded_mix :find :mixed))
 

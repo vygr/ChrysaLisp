@@ -15,7 +15,7 @@
 	;:r1-:r14, :d0-:d15
 	;info
 	;(gpu-call op a b c d e f g) -> num, a call of the host's GPU table,
-	;src/host/gpu_sdl3.cpp, op its place in it, made on the stack of the
+	;src/host/gpu_sdl3.cpp, op its place in it, +gpu, made on the stack of the
 	;kernel task. A num arg is given as it is, a str as where its bytes are,
 	;a vector of numbers, of any kind, as where its elements are, a buf as
 	;where its block is; those a call does not take are 0. A take is into
@@ -34,10 +34,10 @@
 	(vp-alloc slot_size)
 	(save-fields :rsp '(slot_this slot_args) '(:r0 :r1))
 	(list-bind-args :r1 '(:r0 :r3 :r4 :r5 :r6 :r7 :r8 :r9) '(:num :obj :obj :obj :obj :obj :obj :obj))
-	;an op of the table, :format 0 to :notify 19, which only a host of 6
-	;or newer has, (gpu-notify) asks
+	;an op of the table, one of +gpu, the last of which, +gpu_notify, only a
+	;host of 6 or newer has, (gpu-notify) asks
 	(gotoif '(:r0 < 0) 'error1)
-	(gotoif '(:r0 > 19) 'error1)
+	(gotoif `(:r0 > ,(dec +gpu_size)) 'error1)
 	(save-fields :rsp '(slot_op slot_a slot_b slot_c slot_d slot_e slot_f slot_g) '(:r0 :r3 :r4 :r5 :r6 :r7 :r8 :r9))
 	;each arg, a num as it is, a str as where its bytes are, a vector as
 	;where its elements are, a buf as where its block is
@@ -62,9 +62,9 @@
 			(endif)
 			(assign '(:r0) `((:rsp ,slot))))
 		'(slot_a slot_b slot_c slot_d slot_e slot_f slot_g))
-	;a take, :take 6, is into its data from d bytes on
+	;a take is into its data from d bytes on
 	(assign '((:rsp slot_op)) '(:r0))
-	(vpif '(:r0 = 6))
+	(vpif '(:r0 = +gpu_take))
 		(load-fields :rsp '(slot_b slot_d) '(:r0 :r1))
 		(vp-add-rr :r1 :r0)
 		(assign '(:r0) '((:rsp slot_b)))
@@ -89,54 +89,54 @@
 	(entry :sys_task :task_callback '(:r0))
 	(vp-push :r0)
 	(assign '((:r0 slot_op)) '(:r1))
-	(vpif '(:r1 = 0))
+	(vpif '(:r1 = +gpu_format))
 		(host-gpu-call :host_gpu :format '() '(:r0))
-	(elseif '(:r1 = 1))
+	(elseif '(:r1 = +gpu_buffer_create))
 		(host-gpu-call :host_gpu :buffer_create '((:r0 slot_a)) '(:r0))
-	(elseif '(:r1 = 2))
+	(elseif '(:r1 = +gpu_buffer_destroy))
 		(host-gpu-call :host_gpu :buffer_destroy '((:r0 slot_a)))
 		(vp-xor-rr :r0 :r0)
-	(elseif '(:r1 = 3))
+	(elseif '(:r1 = +gpu_buffer_write))
 		(host-gpu-call :host_gpu :buffer_write
 			'((:r0 slot_a) (:r0 slot_b) (:r0 slot_c) (:r0 slot_d)) '(:r0))
-	(elseif '(:r1 = 4))
+	(elseif '(:r1 = +gpu_buffer_read))
 		(host-gpu-call :host_gpu :buffer_read '((:r0 slot_a) (:r0 slot_b) (:r0 slot_c)) '(:r0))
-	(elseif '(:r1 = 5))
+	(elseif '(:r1 = +gpu_done))
 		(host-gpu-call :host_gpu :done '((:r0 slot_a)) '(:r0))
-	(elseif '(:r1 = 6))
+	(elseif '(:r1 = +gpu_take))
 		(host-gpu-call :host_gpu :take '((:r0 slot_a) (:r0 slot_b) (:r0 slot_c)))
 		(vp-xor-rr :r0 :r0)
-	(elseif '(:r1 = 7))
+	(elseif '(:r1 = +gpu_kernel_create))
 		(host-gpu-call :host_gpu :kernel_create '((:r0 slot_a) (:r0 slot_b) (:r0 slot_c)) '(:r0))
-	(elseif '(:r1 = 8))
+	(elseif '(:r1 = +gpu_kernel_destroy))
 		(host-gpu-call :host_gpu :kernel_destroy '((:r0 slot_a)))
 		(vp-xor-rr :r0 :r0)
-	(elseif '(:r1 = 9))
+	(elseif '(:r1 = +gpu_dispatch))
 		(host-gpu-call :host_gpu :dispatch
 			'((:r0 slot_a) (:r0 slot_b) (:r0 slot_c) (:r0 slot_d) (:r0 slot_e)) '(:r0))
-	(elseif '(:r1 = 10))
+	(elseif '(:r1 = +gpu_pair_create))
 		(host-gpu-call :host_gpu :pair_create
 			'((:r0 slot_a) (:r0 slot_b) (:r0 slot_c) (:r0 slot_d) (:r0 slot_e)) '(:r0))
-	(elseif '(:r1 = 11))
+	(elseif '(:r1 = +gpu_pair_destroy))
 		(host-gpu-call :host_gpu :pair_destroy '((:r0 slot_a)))
 		(vp-xor-rr :r0 :r0)
-	(elseif '(:r1 = 12))
+	(elseif '(:r1 = +gpu_mesh_create))
 		(host-gpu-call :host_gpu :mesh_create '((:r0 slot_a) (:r0 slot_b)) '(:r0))
-	(elseif '(:r1 = 13))
+	(elseif '(:r1 = +gpu_mesh_destroy))
 		(host-gpu-call :host_gpu :mesh_destroy '((:r0 slot_a)))
 		(vp-xor-rr :r0 :r0)
-	(elseif '(:r1 = 14))
+	(elseif '(:r1 = +gpu_picture_create))
 		(host-gpu-call :host_gpu :picture_create
 			'((:r0 slot_a) (:r0 slot_b) (:r0 slot_c) (:r0 slot_d)) '(:r0))
-	(elseif '(:r1 = 15))
+	(elseif '(:r1 = +gpu_picture_destroy))
 		(host-gpu-call :host_gpu :picture_destroy '((:r0 slot_a)))
 		(vp-xor-rr :r0 :r0)
-	(elseif '(:r1 = 16))
+	(elseif '(:r1 = +gpu_target_create))
 		(host-gpu-call :host_gpu :target_create '((:r0 slot_a) (:r0 slot_b)) '(:r0))
-	(elseif '(:r1 = 17))
+	(elseif '(:r1 = +gpu_target_destroy))
 		(host-gpu-call :host_gpu :target_destroy '((:r0 slot_a)))
 		(vp-xor-rr :r0 :r0)
-	(elseif '(:r1 = 18))
+	(elseif '(:r1 = +gpu_draw))
 		(host-gpu-call :host_gpu :draw
 			'((:r0 slot_a) (:r0 slot_b) (:r0 slot_c) (:r0 slot_d) (:r0 slot_e) (:r0 slot_f)) '(:r0))
 	(else)

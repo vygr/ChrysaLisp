@@ -283,7 +283,7 @@
 
 	; if whence is 1 (relative) and we are in read mode
 	; adjust offset by unread buffer size
-	(vpif '(:r2 = 1))
+	(vpif '(:r2 = +from_here))
 		(assign '((:r0 +fstream_mode)) '(:r3))
 		(vpif '(:r3 = +file_open_read))
 			(load-fields :r0 '(+stream_bufp +stream_bufe) '(:r3 :r2))

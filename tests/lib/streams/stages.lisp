@@ -24,7 +24,7 @@
 	;runs of one colour, and some that are never the same
 	(defq in (string-stream (cat "")) c (canvas-new ts_w ts_h))
 	(each! (lambda () (write-blk in (char (+ 0xff000000 (if (= (logand (!) 64) 0) 0x102030 (* (!) 7919))) 4))) '() 0 ts_count)
-	(stream-seek in 0 0)
+	(stream-seek in 0 +from_start)
 	(pixmap-read (getf c +canvas_pixmap 0) in 32)
 	c)
 
@@ -36,8 +36,8 @@
 	;is it the same again, and how long it was between
 	(defq stream (memory-stream) to (canvas-new ts_w ts_h))
 	(stages-save (getf ts_from +canvas_pixmap 0) 32 stream save)
-	(defq size (stream-seek stream 0 2))
-	(stream-seek stream 0 0)
+	(defq size (stream-seek stream 0 +from_end))
+	(stream-seek stream 0 +from_start)
 	(list (and (stages-load stream (getf to +canvas_pixmap 0) 32 load) (eql ts_was (ts-pixels to))) size))
 
 (each (lambda ((name save load))

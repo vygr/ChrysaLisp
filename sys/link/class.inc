@@ -36,7 +36,8 @@
 ;The process id is that of the peer of a shared memory link, which is on
 ;this machine, so the host can be asked if it is still running. Sent is
 ;the bytes of mail this node has put on the link, it only grows, how busy
-;a link is is how fast. (net-links) gives these to Lisp, lib/net/links.inc
+;a link is is how fast. (net-links) gives these to Lisp, +link of
+;service/net/struct.inc, the same fields
 (structure lk_node 0
 	(nodeid peer_node_id)
 	(nodeid peer_system_id)
@@ -45,6 +46,19 @@
 	;1 if the link is over the network, 0 if it is shared memory
 	(long remote)
 	(align))
+
+;the task count of a link that is closed: any of its tasks says so with
+;it, and all of them go when they see it. And how many tasks a link is, one
+;to wait and one each way, not counted as this node's load
+(defq lk_closed -1 lk_tasks 3)
+
+;what the :in and :out of a shared memory link are started with: its
+;lk_node, the memory, 1 if this end is its owner, and the count of the two
+;that are live, each takes itself off it as the last thing it does
+(structure lk_params 0
+	(ptr lk_node mem)
+	(long is_owner)
+	(ptr live))
 
 ;fragment info
 (structure lk_frag 0

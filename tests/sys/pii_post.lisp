@@ -1,11 +1,11 @@
 (report-header "System: the host's posts, a value mailed to a mailbox of the node by the kernel, src/host/events.h")
 
 ;how new the host is, the fourth word of (pii-host)
-(assert-true "a host is at least as new as 2, or older than 3 words" (find (host-new? 2) '(:t :nil)))
+(assert-true "a host is at least as new as +host_can_kill, or older than 3 words" (find (host-new? +host_can_kill) '(:t :nil)))
 (assert-eq "no host is as new as 1000" :nil (host-new? 1000))
 
 (cond
-	((host-new? 6)
+	((host-new? +host_can_post)
 		(defq hp_mbox (mail-mbox))
 		(assert-eq "a post to a mailbox of this node" :t (pii-post hp_mbox 42))
 		(defq hp_msg (mail-read hp_mbox))
@@ -26,6 +26,6 @@
 		(task-sleep 1000)
 		(assert-true "and the node goes on" (pii-post hp_mbox 7))
 		(assert-eq "its own mail as ever" 7 (get-long (mail-read hp_mbox) 0)))
-	(:t (test-skip "the host's posts" "a host older than 6")))
+	(:t (test-skip "the host's posts" "a host that has none")))
 
 (undef (env) 'hp_mbox 'hp_msg 'hp_got 'hp_gone)

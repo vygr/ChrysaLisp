@@ -11,6 +11,8 @@
 	+CSI (cat +ESC "[")
 	+state_filename "terminal.tre"
 	+tab_spaces 4
+	;what the terminal sends for the control key and a letter
+	+key_ctrl_d 4 +key_ctrl_r 18
 	*column* 0
 	*esc_state_out* 0)
 
@@ -23,34 +25,34 @@
 					(cond
 						((= *esc_state_out* 1)
 							; In ESC sequence
-							(pii-write-char 1 c)
-							(if (= c 91) ; '[' starts a CSI sequence
+							(pii-write-char +fd_stdout c)
+							(if (= c +char_lsb) ; '[' starts a CSI sequence
 								(setq *esc_state_out* 2)
 								(setq *esc_state_out* 0)))
 						((= *esc_state_out* 2)
 							; In CSI sequence
-							(pii-write-char 1 c)
+							(pii-write-char +fd_stdout c)
 							(and (>= c 64) (<= c 126) ; 0x40-0x7E terminates CSI sequence
 								(setq *esc_state_out* 0)))
-						((= c 27) ; ESC
+						((= c +char_esc) ; ESC
 							(setq *esc_state_out* 1)
-							(pii-write-char 1 c))
-						((= c 9)
+							(pii-write-char +fd_stdout c))
+						((= c +char_tab)
 							;print tab to nearest 4-space column
 							(defq spaces (- +tab_spaces (% *column* +tab_spaces)))
 							(setq *column* (+ *column* spaces))
-							(times spaces (pii-write-char 1 32)))
-						((or (= c 10) (= c 13))
+							(times spaces (pii-write-char +fd_stdout +char_space)))
+						((or (= c +char_lf) (= c +char_cr))
 							; newline/return resets column
 							(setq *column* 0)
-							(pii-write-char 1 c))
-						((= c 8)
+							(pii-write-char +fd_stdout c))
+						((= c +char_backspace)
 							; backspace decrements column
 							(setq *column* (max 0 (dec *column*)))
-							(pii-write-char 1 c))
+							(pii-write-char +fd_stdout c))
 						(:t ;print normal char
 							(++ *column*)
-							(pii-write-char 1 c))))
+							(pii-write-char +fd_stdout c))))
 				(str a)))
 		args))
 
@@ -65,16 +67,16 @@
 		(print +CSI (str (- (length buffer) cursor)) "D")))
 
 (defun terminal-input (c)
-	(if (and (= c 10) (= last_input 13))
+	(if (and (= c +char_lf) (= last_input +char_cr))
 		(setq c 0) ; Ignore LF after CR
 		(setq last_input c))
 	(if (> c 0)
 		(case esc_state
 			(0 ; Normal state
 				(cond
-					((= c 27) ; ESC
+					((= c +char_esc) ; ESC
 						(setq esc_state 1))
-					((or (= c 10) (= c 13)) ; Enter
+					((or (= c +char_lf) (= c +char_cr)) ; Enter
 						(redraw-line)
 						(print +CR +LF) ; Newline
 						(cond
@@ -99,12 +101,12 @@
 										(config-save)))))
 						(unless cmd (print (get :terminal_prompt *env*)))
 						(setq buffer "" cursor 0 prompted (not cmd)))
-					((or (= c 127) (= c 8)) ; Ctrl-H, Backspace (often 127 on TUI)
+					((or (= c +char_delete) (= c +char_backspace)) ; Ctrl-H, Backspace (often 127 on TUI)
 						(when (> cursor 0)
 							(setq buffer (erase buffer (dec cursor) cursor))
 							(-- cursor)
 							(unless (mail-poll *select*) (redraw-line))))
-					((= c 4) ; Ctrl-D (EOF/Delete)
+					((= c +key_ctrl_d) ; Ctrl-D (EOF/Delete)
 						(if (= (length buffer) 0)
 							(if cmd
 								(progn ; End of the command's input, exit when it is done
@@ -117,11 +119,11 @@
 							(when (< cursor (length buffer))
 								(setq buffer (erase buffer cursor (inc cursor)))
 								(unless (mail-poll *select*) (redraw-line)))))
-					((= c 18) ; Ctrl-R, the latest of the history with what is typed in it
+					((= c +key_ctrl_r) ; Ctrl-R, the latest of the history with what is typed in it
 						(when (and (not cmd) (defq found (history-find buffer)))
 							(setq buffer found cursor (length buffer))
 							(unless (mail-poll *select*) (redraw-line))))
-					((= c 9) ;Tab
+					((= c +char_tab) ;Tab
 						(defq auto (url-ext buffer cursor))
 						(setq buffer (insert buffer cursor auto) cursor (+ cursor (length auto)))
 						(unless (mail-poll *select*) (redraw-line)))
@@ -130,19 +132,19 @@
 						(++ cursor)
 						(unless (mail-poll *select*) (redraw-line)))))
 			(1 ; Expecting [
-				(if (= c 91)
+				(if (= c +char_lsb)
 					(setq esc_state 2)
 					(setq esc_state 0))) ; Malformed, reset
 			(2 ; Command char
 				(cond
-					((= c 65) ; Up Arrow
+					((= c (ascii-code "A")) ; Up Arrow
 						(when (> *history_idx* 0)
 							(-- *history_idx*)
 							(setq buffer (elem-get *history* *history_idx*)
 								cursor (length buffer))
 							(unless (mail-poll *select*) (redraw-line)))
 						(setq esc_state 0))
-					((= c 66) ; Down Arrow
+					((= c (ascii-code "B")) ; Down Arrow
 						(cond
 							((< *history_idx* (dec (length *history*)))
 								(++ *history_idx*)
@@ -151,36 +153,36 @@
 						(setq cursor (length buffer))
 						(unless (mail-poll *select*) (redraw-line))
 						(setq esc_state 0))
-					((= c 67) ; Right Arrow
+					((= c (ascii-code "C")) ; Right Arrow
 						(if (< cursor (length buffer)) (++ cursor))
 						(unless (mail-poll *select*) (redraw-line))
 						(setq esc_state 0))
-					((= c 68) ; Left Arrow
+					((= c (ascii-code "D")) ; Left Arrow
 						(if (> cursor 0) (-- cursor))
 						(unless (mail-poll *select*) (redraw-line))
 						(setq esc_state 0))
-					((= c 72) ; Home (Standard)
+					((= c (ascii-code "H")) ; Home (Standard)
 						(setq cursor 0) (unless (mail-poll *select*) (redraw-line)) (setq esc_state 0))
-					((= c 70) ; End (Standard)
+					((= c (ascii-code "F")) ; End (Standard)
 						(setq cursor (length buffer)) (unless (mail-poll *select*) (redraw-line)) (setq esc_state 0))
-					((= c 49) ; Home/End/Del? (1~)
+					((= c (ascii-code "1")) ; Home/End/Del? (1~)
 						(setq esc_state 3)) ; Wait for ~
-					((= c 51) ; Del (3~)
+					((= c (ascii-code "3")) ; Del (3~)
 						(setq esc_state 4)) ; Wait for ~
-					((= c 52) ; End (4~)
+					((= c (ascii-code "4")) ; End (4~)
 						(setq esc_state 5)) ; Wait for ~
 					(:t (setq esc_state 0))))
 			(3 ; Home (1~)
-				(when (= c 126) (setq cursor 0) (unless (mail-poll *select*) (redraw-line)))
+				(when (= c +char_tilde) (setq cursor 0) (unless (mail-poll *select*) (redraw-line)))
 				(setq esc_state 0))
 			(4 ; Del (3~)
-				(when (= c 126)
+				(when (= c +char_tilde)
 					(when (< cursor (length buffer))
 						(setq buffer (erase buffer cursor (inc cursor)))
 						(unless (mail-poll *select*) (redraw-line))))
 				(setq esc_state 0))
 			(5 ; End (4~)
-				(when (= c 126) (setq cursor (length buffer)) (unless (mail-poll *select*) (redraw-line)))
+				(when (= c +char_tilde) (setq cursor (length buffer)) (unless (mail-poll *select*) (redraw-line)))
 				(setq esc_state 0)))))
 
 (defun main ()

@@ -1667,10 +1667,11 @@ Direct host operating system primitives provided by the host engine.
 	*	`(pii-post mbox value) -> :t | :nil`
 
 *	**`host-new?`**: Is the host program of this node `n` or newer, the
-	fourth word of `(pii-host)`: 2 `pii_kill`, 3 `pii_tick`, 4
-	`pii_rename`, 5 `pii_fsync`, 6 `pii_post` and `pii_events`. What
-	`(pii-kill)`, `(pii-rename)`, `(pii-fsync)`, `(pii-post)` and
-	`(gpu-notify)` ask.
+	fourth word of `(pii-host)`. What each came in is a `+host_can` of
+	`sys/pii/struct.inc`: `+host_can_kill`, `+host_can_tick`,
+	`+host_can_rename`, `+host_can_fsync`, `+host_can_post`, for `pii_post`
+	and `pii_events`, and `+host_can_audio`. What `(pii-kill)`,
+	`(pii-rename)`, `(pii-fsync)`, `(pii-post)` and `(gpu-notify)` ask.
 
 	*	`(host-new? n) -> :t | :nil`
 

@@ -128,7 +128,7 @@
 	;whole sectors to the device
 	(task-breathe)
 	(defq stream (get :stream vol))
-	(stream-seek stream offset 0)
+	(stream-seek stream offset +from_start)
 	(write-blk stream data))
 
 (defun exfat-pending-write (vol)
@@ -165,7 +165,7 @@
 	(task-breathe)
 	(exfat-pending-over vol offset len)
 	(defq stream (get :stream vol))
-	(stream-seek stream offset 0)
+	(stream-seek stream offset +from_start)
 	(and (defq data (read-blk stream len)) (= (length data) len) data))
 
 (defun exfat-drop (vol index)
@@ -1382,7 +1382,7 @@
 	(when (and (> cluster_count (+ used 1)) (<= (length units) 11)
 			(defq stream (if (str? device) (file-stream device +file_open_write) device)))
 		(defun fpad (data len) (cat data (exfat-zeros (- len (length data)))))
-		(defun fput (sector data) (stream-seek stream (<< sector 9) 0) (write-blk stream data))
+		(defun fput (sector data) (stream-seek stream (<< sector 9) +from_start) (write-blk stream data))
 		(defun fcluster (index) (+ heap_offset (<< (- index 2) cluster_shift)))
 		;the boot sectors, 12 of them, and the same again as a spare
 		(defq boot (setf-> (cat (char 0xeb) (char 0x76) (char 0x90) "EXFAT   " (exfat-zeros 499))

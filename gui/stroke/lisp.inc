@@ -4,6 +4,11 @@
 
 (import "././view/lisp.inc")
 
+;the state of a stroke: held as it is drawn, done once it is let go of,
+;and one of the right button is that below 0
+(enums +stroke_state 1
+	(enum held done))
+
 (env-push)
 
 (defun snap (v s)
@@ -25,7 +30,7 @@
 		;clear out finished strokes
 		(raise :strokes :states)
 		(defq out_strokes (list) out_states (list))
-		(each (# (when (= (abs %1) 1)
+		(each (# (when (= (abs %1) +stroke_state_held)
 					(push out_strokes %0)
 					(push out_states %1))) strokes states)
 		(lower (:strokes out_strokes :states out_states))
@@ -42,7 +47,8 @@
 		(push strokes (nums
 				(snap (getf event +ev_msg_mouse_rx) snap_x)
 				(snap (getf event +ev_msg_mouse_ry) snap_y)))
-		(push states (if (bits? (getf event +ev_msg_mouse_buttons) +button_right) -1 1))
+		(push states (if (bits? (getf event +ev_msg_mouse_buttons) +button_right)
+				(const (neg +stroke_state_held)) +stroke_state_held))
 		(lower :strokes :states)
 		(. this :emit))
 
@@ -52,7 +58,7 @@
 		(push (last strokes) (nums
 				(snap (getf event +ev_msg_mouse_rx) snap_x)
 				(snap (getf event +ev_msg_mouse_ry) snap_y)))
-		(elem-set states -2 (* (last states) 2))
+		(elem-set states -2 (* (last states) +stroke_state_done))
 		(. this :emit))
 
 	(defmethod :mouse_move (event)

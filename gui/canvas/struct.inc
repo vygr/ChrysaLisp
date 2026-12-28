@@ -30,7 +30,7 @@
 (structure +paint 0
 	(long spread a0 ax ay b0 bx by focus)
 	(uint lut))
-(defq +paint_lut_size 256 +paint_row (+ +paint_lut (* 256 +int_size)))
+(defq +paint_lut_size 256 +paint_row (+ +paint_lut (* +paint_lut_size +int_size)))
 (enums +spread 0
 	(enum pad reflect repeat))
 

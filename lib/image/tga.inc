@@ -47,7 +47,7 @@
 			;its first byte says, words of the picture: they are not pixels
 			(if (> (defq id_len (getf header +tga_imagedata)) 0) (read-blk stream id_len))
 			(defq canvas (canvas-new w h) pixmap (getf canvas +canvas_pixmap 0))
-			(setf pixmap +pixmap_type 32 0)
+			(setf pixmap +pixmap_type +pixmap_type_argb 0)
 			; loop and copy direct to the pixmap's pixel buffer
 			(ifn (pixmap-read pixmap stream type)
 				(setq canvas :nil))))

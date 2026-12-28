@@ -1031,7 +1031,7 @@
 	;the pixels of a pixmap, as they are saved
 	(defq stream (memory-stream))
 	(pixmap-write pixmap stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(read-blk stream 100000))
 
 (defun tri-drawn (pixels)

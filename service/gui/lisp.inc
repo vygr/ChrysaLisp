@@ -1,4 +1,5 @@
 (import "lib/consts/buttons.inc")
+(import "sys/pii/lisp.inc")
 
 ;lisp bindings
 (ffi "service/gui/lisp_info" gui-info)
@@ -61,6 +62,12 @@
 	(uint kind buttons pressure contact)
 	(int x y rx ry))
 
+(defun gui-pointer-kind (event)
+	; (gui-pointer-kind event) -> :mouse | :pen | :eraser | :touch
+	;the kind of the pointer of a pointer event by name, one of a kind not
+	;known the last
+	(elem-get +gui_kind_names (min (getf event +ev_msg_pointer_kind) (const (dec +gui_kind_size)))))
+
 (structure +ev_msg_wheel +ev_msg_size
 	(uint direction)
 	(int x y))
@@ -103,6 +110,12 @@
 	(long weak_view)
 	(uint type))
 
+;the answer to a grab, its width, its height, and its pixels after them.
+;One with no more than its size has none
+(structure +gui_grab 0
+	(uint w h)
+	(offset pixels))
+
 (defun gui-ask (service type &optional body view timeout)
 	; (gui-ask service type [body view timeout_us]) -> :nil | answer
 	;one thing asked of a GUI, (mail-ask), with what goes after it, of a
@@ -135,7 +148,8 @@
 		(cond
 			((not (defq reply (gui-ask service +gui_rpc_type_grab (if area (str area) title)))) "no answer from the GUI")
 			((starts-with "not read" reply) reply)
-			((> (length reply) 8) (list (get-uint reply 0) (get-uint reply 4) (slice reply 8 -1)))
+			((> (length reply) +gui_grab_size)
+				(list (getf reply +gui_grab_w) (getf reply +gui_grab_h) (slice reply +gui_grab_pixels -1)))
 			("no window of that title"))))
 
 (defun gui-owners-rpc ()

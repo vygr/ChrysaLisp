@@ -20,14 +20,14 @@
 		;start the in or out link and send it its params: lk_node, the shared
 		;memory, is_owner, and where to say it has gone
 		`(progn
-			(call :sys_mail :alloc '(32) '(:r0 :r1))
+			(call :sys_mail :alloc `(,lk_params_size) '(:r0 :r1))
 			(save-fields :rsp '(slot_msg slot_data) '(:r0 :r1))
 			(call :sys_task :start '((@ ,(f-path :sys_link task))) '(& & :r2 :r3 :r4))
 			(load-fields :rsp '(slot_msg slot_data slot_mem slot_is_owner) '(:r0 :r1 :r6 :r7))
 			(save-net-id :r0 +msg_dest)
 			(vp-lea-rcr :rsp slot_lk_node :r5)
 			(vp-lea-rcr :rsp slot_live :r2)
-			(save-fields :r1 '(0 +ptr_size (* 2 +ptr_size) (* 3 +ptr_size)) '(:r5 :r6 :r7 :r2))
+			(save-fields :r1 '(lk_params_lk_node lk_params_mem lk_params_is_owner lk_params_live) '(:r5 :r6 :r7 :r2))
 			(call :sys_mail :send '(:r0))))
 
 	(entry :sys_link :link '())
@@ -35,7 +35,7 @@
 
 	;decrement task count
 	;don't count links in load balancing
-	(call :sys_task :count '(-3))
+	(call :sys_task :count `(,(neg lk_tasks)))
 
 	;init and add link node to link array
 	(call :sys_kernel :id :nil '(:r0 :r1))
@@ -110,7 +110,7 @@
 		(loop-start)
 			(call :sys_task :sleep '(100000))
 			(assign `((:rsp ,(+ slot_lk_node lk_node_task_count) ui)) '(:r0))
-			(breakif '(:r0 = -1))
+			(breakif `(:r0 = ,lk_closed))
 		(loop-end)
 
 		;wait for the in and out links to go before the memory is unmapped
@@ -118,7 +118,7 @@
 		;waits on its peer's process for some of it. The link is said to be
 		;closed again each time, a ping read can undo it
 		(loop-start)
-			(vp-cpy-cr -1 :r0)
+			(vp-cpy-cr lk_closed :r0)
 			(assign '(:r0) `((:rsp ,(+ slot_lk_node lk_node_task_count) ui)))
 			(call :sys_task :sleep '(1000))
 			(assign '((:rsp slot_live)) '(:r0))
@@ -136,7 +136,7 @@
 		;unmap object
 		(call :host_os :pii_munmap `((:rsp slot_mem) ,lk_shmem_size ,+mmap_shared))
 	(else)
-		(call :host_os :pii_write_str '(2 "Link: no shared memory, or the other end's is another size, another build !\n"))
+		(call :host_os :pii_write_str '(+fd_stderr "Link: no shared memory, or the other end's is another size, another build !\n"))
 	(endif)
 
 	;remove link node from link array, and once it is gone the walk is over:
@@ -166,7 +166,7 @@
 	(call :sys_mail :free '((:rsp slot_params)))
 
 	;restore task count
-	(call :sys_task :count '(3))
+	(call :sys_task :count `(,lk_tasks))
 
 	(exit :sys_link :link '())
 	(vp-free slot_size)
@@ -189,12 +189,12 @@
 
 	;read params msg
 	(call :sys_mail :mymail :nil '(:r0 :r1))
-	(assign '((:r1 0) (:r1 +ptr_size) (:r1 (* 2 +ptr_size)) (:r1 (* 3 +ptr_size))) '(:r2 :r3 :r4 :r5))
+	(load-fields :r1 '(lk_params_lk_node lk_params_mem lk_params_is_owner lk_params_live) '(:r2 :r3 :r4 :r5))
 	(save-fields :rsp '(slot_lk_node slot_rx slot_is_owner slot_live) '(:r2 :r3 :r4 :r5))
 	(call :sys_mail :free '(:r0))
 
 	;switch to link priority
-	(call :sys_task :set_priority '(tk_in_link_priority))
+	(call :sys_task :set_priority '(+tk_priority_in_link))
 
 	;assign rx channel deterministically based on leadership
 	(call :sys_kernel :id :nil '(:r0 :r1))
@@ -333,7 +333,7 @@
 		;exit if link closed
 		(assign '((:rsp slot_lk_node)) '(:r0))
 		(assign '((:r0 lk_node_task_count)) '(:r0))
-		(breakif '(:r0 = -1))
+		(breakif `(:r0 = ,lk_closed))
 	(loop-end)
 
 	;gone, the last thing done with lk_node's frame
@@ -379,12 +379,12 @@
 
 	;read params msg
 	(call :sys_mail :mymail :nil '(:r0 :r1))
-	(assign '((:r1 0) (:r1 +ptr_size) (:r1 (* 2 +ptr_size)) (:r1 (* 3 +ptr_size))) '(:r2 :r3 :r4 :r5))
+	(load-fields :r1 '(lk_params_lk_node lk_params_mem lk_params_is_owner lk_params_live) '(:r2 :r3 :r4 :r5))
 	(save-fields :rsp '(slot_lk_node slot_tx slot_is_owner slot_live) '(:r2 :r3 :r4 :r5))
 	(call :sys_mail :free '(:r0))
 
 	;switch to link priority
-	(call :sys_task :set_priority '(tk_out_link_priority))
+	(call :sys_task :set_priority '(+tk_priority_out_link))
 
 	;assign tx channel deterministically based on leadership
 	(call :sys_kernel :id :nil '(:r0 :r1))
@@ -754,7 +754,7 @@
 		;exit if link closed
 		(assign '((:rsp slot_lk_node)) '(:r0))
 		(assign '((:r0 lk_node_task_count)) '(:r0))
-		(breakif '(:r0 = -1))
+		(breakif `(:r0 = ,lk_closed))
 	(loop-end)
 
 	;the link was closed. A peer that is exiting closes its links first,

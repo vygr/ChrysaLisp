@@ -9,6 +9,11 @@
 ; kernel mail data
 ;;;;;;;;;;;;;;;;;;
 
+;what a thread of the host has posted, a mailbox id of this node and the
+;value to mail to it, pii_event_mbox and the rest of src/host/pii.h
+(structure +kn_event 0
+	(long mbox value))
+
 (structure +kn_msg 0
 	(long func key)
 	(netid reply_id))

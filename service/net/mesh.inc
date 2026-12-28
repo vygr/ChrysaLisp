@@ -32,6 +32,9 @@
 (enums +mesh_peer 0
 	(enum ip port dialler knows_me said_hello t_dialled t_wait t_heard t_seen tries build link))
 
+;one with no address, not heard of yet
+(defq +mesh_peer_new ''("" 0 :nil :nil :nil 0 0 0 0 0 "" :nil))
+
 ;not again within this of a dial, twice as long after each that brought no
 ;link, up to 8 times. How long to wait for a peer that should be the one to
 ;dial. And how long a peer is alive for with nothing heard of it
@@ -41,7 +44,7 @@
 	; (mesh-peer peers sys) -> peer
 	;the peer of that system id, a new one with no address if not known
 	(or (. peers :find sys)
-		(progn (. peers :insert sys (defq peer (list "" 0 :nil :nil :nil 0 0 0 0 0 "" :nil))) peer)))
+		(progn (. peers :insert sys (defq peer (cat +mesh_peer_new))) peer)))
 
 (defun mesh-beacon (peers sys ip port dials i_beacon now &optional build link)
 	; (mesh-beacon peers sys ip port dials i_beacon now [build link]) -> peer
@@ -136,8 +139,10 @@
 	(. peers :each (lambda (sys peer)
 			(and (> (elem-get peer +mesh_peer_port) 0)
 				(> (- now (elem-get peer +mesh_peer_t_seen)) +mesh_alive)
-				(each (# (elem-set peer %0 %1))
-					(static-q (0 1 2 3 4 5 6 9)) (static-q ("" 0 :nil :nil :nil 0 0 0))))))
+				;when it was heard, its build and its link are left
+				(each (# (elem-set peer %0 (elem-get +mesh_peer_new %0)))
+					(list +mesh_peer_ip +mesh_peer_port +mesh_peer_dialler +mesh_peer_knows_me
+						+mesh_peer_said_hello +mesh_peer_t_dialled +mesh_peer_t_wait +mesh_peer_tries)))))
 	peers)
 
 (defun mesh-beacon-text (port sys inst dials build &optional link)

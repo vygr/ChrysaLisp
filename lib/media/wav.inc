@@ -51,7 +51,7 @@
 (defun WAV-tail (stream rate byte_count)
 	; (WAV-tail stream rate byte_count) -> stream
 	;the length put in the head, once it is known
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(write-blk stream (wav-head-text rate byte_count))
 	(stream-flush stream))
 

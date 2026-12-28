@@ -227,7 +227,7 @@
 			)
 			((and match_window (= (getf *msg* +ev_msg_type) +ev_type_key_down)
 					(defq key (getf *msg* +ev_msg_key_key))
-					(or (= key 0x40000052) (= key 0x40000051)
+					(or (= key +key_up) (= key +key_down)
 						(and (or (= key +char_lf) (= key +char_cr) (= key +char_space))
 							(>= match_index 0))))
 				;matches navigation and selection
@@ -239,7 +239,7 @@
 						(clear-matches)
 						(dispatch-action action-select-word)
 						(dispatch-action action-insert word))
-					((select-match (if (= key 0x40000052) -1 1)))))
+					((select-match (if (= key +key_up) -1 1)))))
 			((. *window* :dispatch *msg*))
 			((clear-matches) (. *window* :event *msg*)))
 		;update meta data

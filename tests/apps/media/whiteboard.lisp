@@ -363,15 +363,15 @@
 			;a line being drawn, from off the document's left to on it, with the ruler there
 			"(wa-mode :line) (wa-mouse :down 60 700 +button_left) (wa-mouse :move 500 700 +button_left)"
 			"(draw-over)"
-			"(defq s (memory-stream)) (pixmap-write (getf *overlay* +canvas_pixmap 0) s 32) (stream-seek s 0 0) (defq d (read-blk s 100000000))"
+			"(defq s (memory-stream)) (pixmap-write (getf *overlay* +canvas_pixmap 0) s 32) (stream-seek s 0 +from_start) (defq d (read-blk s 100000000))"
 			"(defun px (x y) (get-uint d (+ (- (length d) (* 1504 1248 4)) (* 4 (+ (* y 1504) x)))))"
 			;the ruler is on a canvas of its own, as big as it is, put where it lies
-			"(defq tc (elem-get (first *tools*) +tv_canvas) ts (memory-stream)) (pixmap-write (getf tc +canvas_pixmap 0) ts 32) (stream-seek ts 0 0) (defq td (read-blk ts 100000000))"
+			"(defq tc (elem-get (first *tools*) +tv_canvas) ts (memory-stream)) (pixmap-write (getf tc +canvas_pixmap 0) ts 32) (stream-seek ts 0 +from_start) (defq td (read-blk ts 100000000))"
 			"(bind (quote (tx ty tw th)) (. tc :get_bounds))"
 			"(defun tpx (x y) (get-uint td (+ (- (length td) (* tw th 4)) (* 4 (+ (* (- y ty) tw) (- x tx))))))"
 			"(print (list (/= 0 (tpx 100 340)) (px 100 100) (px 100 340) (< tw 600) (< th 200)))"
 			;it is in flight, on the canvas of what is, which is the size of the document and no more
-			"(draw-flight) (defq s (memory-stream)) (pixmap-write (getf *flight* +canvas_pixmap 0) s 32) (stream-seek s 0 0) (defq f (read-blk s 100000000))"
+			"(draw-flight) (defq s (memory-stream)) (pixmap-write (getf *flight* +canvas_pixmap 0) s 32) (stream-seek s 0 +from_start) (defq f (read-blk s 100000000))"
 			"(print (list (px 150 700) (px 400 700) (. *flight_clip* :get_bounds) (/= 0 (get-uint f (+ (- (length f) (* 1024 768 4)) (* 4 (+ (* 460 1024) 100)))))))"
 			"(wa-mouse :up 500 700 0)"
 			;from the back: the paper, what is in flight behind, the document, what is in flight in front, what is over it all. Taken by the right button, a thing is in the flight behind the document, and the order of them is as it was
@@ -470,7 +470,7 @@
 ;draw, to a texture, throws, and is the last step, so it is caught
 (defq wa_out (wa-run (cat
 			"(defun wa-bytes (canvas) (defq stream (memory-stream)) (pixmap-write (getf canvas +canvas_pixmap 0) stream 32)"
-			" (stream-seek stream 0 0) (read-blk stream 100000000))"
+			" (stream-seek stream 0 +from_start) (read-blk stream 100000000))"
 			"(defun wa-redraw () (catch (redraw) :t))"
 			;what the nodes say is waited for as long as it takes: on the Pi's cube
 			;of eight nodes, every test running, they took more than the 20 s this
@@ -538,7 +538,7 @@
 
 ;only a part of the document's picture drawn again is that part of all of it drawn again, to the pixel
 (defq wa_part (wa-run (cat
-			"(defun pic () (task-slice) (defq s (memory-stream)) (pixmap-write (getf *committed* +canvas_pixmap 0) s 32) (stream-seek s 0 0) (read-blk s 100000000))"
+			"(defun pic () (task-slice) (defq s (memory-stream)) (pixmap-write (getf *committed* +canvas_pixmap 0) s 32) (stream-seek s 0 +from_start) (read-blk s 100000000))"
 			;boxes, a line and an ellipse that lie over one another
 			"(wa-mode :frect) (wa-drag +button_left 100 100 300 300)"
 			"(wa-mode :pen) (. *ink_toolbar* :set_selected 4) (wa-do +event_ink) (wa-drag +button_left 150 150 380 390) (wa-mode :ellipse) (wa-drag +button_left 250 120 420 330)"
@@ -560,7 +560,7 @@
 
 ;the box and handles of what is selected go with it: taken to the back they are at the back with it, on its canvas, and not in front
 (defq wa_back (wa-run (cat
-			"(defun wa-bits (c) (task-slice) (defq s (memory-stream)) (pixmap-write (getf c +canvas_pixmap 0) s 32) (stream-seek s 0 0) (read-blk s 100000000))"
+			"(defun wa-bits (c) (task-slice) (defq s (memory-stream)) (pixmap-write (getf c +canvas_pixmap 0) s 32) (stream-seek s 0 +from_start) (read-blk s 100000000))"
 			"(. *overlay* :fill 0) (defq blank (wa-bits *overlay*))"
 			"(wa-mode :frect) (wa-drag +button_left 300 300 400 380) (wa-mode :select)"
 			;tapped, it is selected, and taken by the left button it is in front
@@ -578,7 +578,7 @@
 
 ;a line taken by an end, in select mode: it is drawn again as the end goes, it is not the picture of it that is moved
 (defq wa_end (wa-run (cat
-			"(defun wa-bits (c) (task-slice) (defq s (memory-stream)) (pixmap-write (getf c +canvas_pixmap 0) s 32) (stream-seek s 0 0) (read-blk s 100000000))"
+			"(defun wa-bits (c) (task-slice) (defq s (memory-stream)) (pixmap-write (getf c +canvas_pixmap 0) s 32) (stream-seek s 0 +from_start) (read-blk s 100000000))"
 			"(wa-mode :arrow2) (wa-drag +button_left 300 300 500 300) (wa-mode :select) (wa-drag +button_left 400 300 400 300) (draw-over) (draw-flight) (defq was (wa-bits *flight*))"
 			"(print (list (. *board* :get_selected) (cwb-get (first (. *board* :selected_items)) :d)))"
 			;its far end, taken and moved down

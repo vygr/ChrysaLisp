@@ -77,7 +77,7 @@
 ; --- binary values round trip, signed and unsigned ---
 (defq se_m (memory-stream))
 (write-long se_m -1) (write-int se_m -1)
-(stream-seek se_m 0 0)
+(stream-seek se_m 0 +from_start)
 (test-cases
 	(read-long se_m) -1
 	(read-int se_m) -1)
@@ -85,12 +85,12 @@
 ;a value that runs past the end is :nil
 (defq se_m (memory-stream))
 (write-byte se_m 1)
-(stream-seek se_m 0 0)
+(stream-seek se_m 0 +from_start)
 (assert-eq "read-long past the end" :nil (read-long se_m))
 
 (defq se_m (memory-stream))
 (write-line se_m "a") (write-line se_m "b")
-(stream-seek se_m 0 0)
+(stream-seek se_m 0 +from_start)
 (assert-list-eq "memory stream lines" '("a" "b" :nil)
 	(list (read-line se_m) (read-line se_m) (read-line se_m)))
 
@@ -99,7 +99,7 @@
 (write-bits se_m se_wpool 0xA 4)
 (write-bits se_m se_wpool 0x5 4)
 (flush-bits se_m se_wpool)
-(stream-seek se_m 0 0)
+(stream-seek se_m 0 +from_start)
 (assert-eq "read-bits 1" 0xA (read-bits se_m se_rpool 4))
 (assert-eq "read-bits 2" 0x5 (read-bits se_m se_rpool 4))
 

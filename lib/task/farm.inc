@@ -157,7 +157,7 @@
 		;for at once of another, if there is one that has not refused
 		(defq key (getf msg +kn_msg_key) val (. this :find key))
 		(cond
-			((/= (get-long (getf msg +kn_msg_reply_id) 0) 0) val)
+			((task-started? (getf msg +kn_msg_reply_id)) val)
 			((>= (length msg) +kn_msg_reply_size)
 				;the answer says who could not, an id of 0 does not
 				(defq node (getf msg +kn_msg_reply_node) refused (get :refused this))

@@ -355,6 +355,15 @@
 (assert-list-eq "halves: a shader's name held against two halves is a kind by its number; not one half, a part of a vector, nor 0.5 and one more"
 	'("(1) halves: kind and 1.5" "(1) halves: kind and 1.5" "(1) halves: kind and 2.5")
 	(sort (map (# (first (split (slice %0 (inc (length tt_shader)) -1) ","))) (filter (const nempty?) (split (join tt_said "") tt_lf)))))
+(save (cat "(stream-seek s 0 0)" tt_lf "(stream-seek s 0 +from_end)" tt_lf "(stream-seek s 0 whence)" tt_lf
+	"(file-stream file 1)" tt_lf "(file-stream file)" tt_lf "(host-new? 6)" tt_lf "(host-new? 1000)" tt_lf) tt_file)
+(setq tt_said (list))
+(pipe-run (cat "check -c coded " tt_file) (# (push tt_said %0)))
+(pii-remove tt_file)
+(assert-list-eq "coded: a number where a call takes a code that has a name; not its name, nor a var"
+	'("(1) coded: 0 given to (stream-seek) is one of +from" "(4) coded: 1 given to (file-stream) is one of +file_open"
+		"(6) coded: 6 given to (host-new?) is one of +host_can")
+	(map (# (slice %0 (inc (length tt_file)) -1)) (filter (const nempty?) (split (join tt_said "") tt_lf))))
 (assert-list-eq "time: whole seconds as microseconds, where a time is given or held against the time now, and a bare 1000000 of a sum; not of what may be no time, a part of a second, nor one written so"
 	'("(1) time: 5000000 is (* 5 +second), of root.inc" "(2) time: 1000000 is +second, of root.inc"
 		"(3) time: 30000000 is (* 30 +second), of root.inc" "(4) time: 2000000 is (* 2 +second), of root.inc"

@@ -139,7 +139,7 @@
 		((and (<= now target) (or (not from) (>= now (first from)))))
 		(sent (bind '(& msg at) from)
 			(defq rs (string-stream msg))
-			(stream-seek rs at 0)
+			(stream-seek rs at +from_start)
 			(setq stage (iframe-read rs outlines) restart :nil))
 		(from (setq stage (. (second from) :copy) restart :nil))
 		((scene-make have))))

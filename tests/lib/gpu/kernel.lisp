@@ -111,7 +111,7 @@
 
 ;the GPU, MSL or SPIR-V, the same bytes as the VP
 (cond
-	((= (gpu-format) 0)
+	((= (gpu-format) +gpu_code_none)
 		(test-skip "a kernel on the GPU" "this node has no GPU"))
 	(:t
 		(defq kt_kernel (shader-gpu-kernel kt_prog)
@@ -155,7 +155,7 @@
 	(shader-vp-run prog native (shader-vp-frame prog native '()) 0 n (list got src))
 	(assert-eq (cat op " on the VP, as Lisp's of a float") want got)
 	(cond
-		((= (gpu-format) 0)
+		((= (gpu-format) +gpu_code_none)
 			(test-skip (cat op " on the GPU") "this node has no GPU"))
 		(:t
 			(defq kernel (shader-gpu-kernel prog) bufs (map! (lambda () (gpu-buffer (* n 4))) '() 0 2))
@@ -196,7 +196,7 @@
 (assert-eq "its top left pixel is the tile's, opaque" (code kt_want 4 0) (code kt_out 4 0))
 (assert-eq "it gives the tile's pixels, on the VP" kt_want kt_out)
 (cond
-	((= (gpu-format) 0)
+	((= (gpu-format) +gpu_code_none)
 		(test-skip "a pixel shader as a kernel on the GPU" "this node has no GPU"))
 	(:t (defq kt_pkernel (shader-gpu-kernel kt_pk) kt_pbuf (gpu-buffer (* kt_pn 4)))
 		(shader-gpu-run kt_pk kt_pkernel (shader-pack kt_pk kt_tile) 0 kt_pn (list kt_pbuf))

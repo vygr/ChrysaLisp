@@ -80,7 +80,7 @@
 	;the kernels and buffers to train the model on a batch of up to so
 	;many, :nil if there is no GPU, a kernel will not build on it, or the
 	;model is past what the kernels sum, (nn-gpu-fits?)
-	(when (and (> (gpu-format) 0) (nn-gpu-fits? model capacity (defq programs (nn-gpu-programs))))
+	(when (and (> (gpu-format) +gpu_code_none) (nn-gpu-fits? model capacity (defq programs (nn-gpu-programs))))
 		(defq kernels (map (const shader-gpu-kernel) programs) ins (nn-ins model))
 		(when (every (const identity) kernels)
 			(defq float-buffer (lambda (n) (gpu-buffer (* (max 1 n) +int_size))))

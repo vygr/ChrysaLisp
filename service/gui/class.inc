@@ -1,4 +1,5 @@
 (include "lib/asm/class.inc")
+(include "./struct.inc")
 
 ;;;;;;;;;;;;;;;;;;
 ; gui static class
@@ -60,29 +61,3 @@
 
 (structure host_gui_rect 0
 	(int x y w h))
-
-(enums ev_type 0
-	(enum mouse key action gui wheel enter exit))
-
-(structure ev_msg 0
-	(long target_id type))
-
-(structure ev_msg_mouse ev_msg_size
-	(uint buttons count)
-	(int x y rx ry))
-
-(structure ev_msg_wheel ev_msg_size
-	(uint direction)
-	(int x y))
-
-(structure ev_msg_key ev_msg_size
-	(uint keycode key mod))
-
-(structure ev_msg_action ev_msg_size
-	(long source_id))
-
-(structure ev_msg_gui ev_msg_size)
-
-(structure ev_msg_enter ev_msg_size)
-
-(structure ev_msg_exit ev_msg_size)

@@ -14,7 +14,7 @@
 (defun mp-pixels (canvas)
 	(defq stream (memory-stream))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(slice (read-blk stream 1000000) 0 (* mp_size mp_size 4)))
 
 (defun mp-green (pixels x)
@@ -64,7 +64,7 @@
 		;half the size, as near the CPU's as a GPU's weights are
 		(defq mp_gpu_canvas (canvas-shared mp_size mp_size 1) mp_gpu (mp-render mp_gpu_canvas))
 		(cond
-			((= (gpu-format) 0) (test-skip "the GPU's filtered picture" "this host has no GPU"))
+			((= (gpu-format) +gpu_code_none) (test-skip "the GPU's filtered picture" "this host has no GPU"))
 			((not (mp-until mp_gpu '(:gpu :gpu_copy)))
 				(assert-eq "the GPU draws a frame" :gpu (get :how mp_gpu)))
 			((eql (get :how mp_gpu) :gpu)

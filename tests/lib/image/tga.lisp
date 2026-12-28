@@ -25,7 +25,7 @@
 ;written, and read back the same
 (defq tt_out (memory-stream) tt_in (TGA-load (string-stream (tt-file "id"))))
 (TGA-save tt_in tt_out 32)
-(stream-seek tt_out 0 0)
+(stream-seek tt_out 0 +from_start)
 (assert-eq "written and read again" (tt-pixels (tt-file "")) (progn
 	(defq tt_back (TGA-load tt_out) tt_s (string-stream (cat "")))
 	(pixmap-write (getf tt_back +canvas_pixmap 0) tt_s 32)

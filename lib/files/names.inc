@@ -75,7 +75,7 @@
 	(cond
 		((defq path (name-in-store name))
 			(and (defq svc (name-service name)) (defq entry (storage-stat path svc))
-				(not (elem-get entry 6)) (third entry)))
+				(not (elem-get entry +store_entry_deleted)) (elem-get entry +store_entry_bytes)))
 		((defq info (pii-fstat name))
 			(unless (folder-mode? (third info)) (second info)))))
 
@@ -87,7 +87,7 @@
 		((defq path (name-in-store folder))
 			(defq start (if (empty? path) "" (cat path "/")) names (list) types (list) svc (name-service folder))
 			(each (lambda (entry)
-					(unless (elem-get entry 6)
+					(unless (elem-get entry +store_entry_deleted)
 						(defq rest (slice (first entry) (length start) -1))
 						(cond
 							((defq at (find "/" rest))
@@ -104,7 +104,7 @@
 	(cond
 		((defq path (name-in-store name))
 			(or (empty? path) (and (defq svc (name-service name))
-					(some (# (not (elem-get %0 6))) (ifn (storage-list (cat path "/") svc) (list))) :t)))
+					(some (# (not (elem-get %0 +store_entry_deleted))) (ifn (storage-list (cat path "/") svc) (list))) :t)))
 		((and (defq info (pii-fstat name)) (folder-mode? (third info))))))
 
 (defun name-there? (name)

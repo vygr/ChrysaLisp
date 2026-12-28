@@ -25,7 +25,7 @@
 (defun rp-pixels (canvas size)
 	(defq stream (memory-stream))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(slice (read-blk stream 1000000) 0 (* size size 4)))
 
 (defq rp_size 96 rp_vfile "lib/gpu/shaders/mesh_vertex.shader" rp_pfile "lib/gpu/shaders/mesh_lit.shader"
@@ -118,7 +118,7 @@
 		;by the GPU, which is not the CPU's to the pixel, at the edges of things
 		(defq rp_gpu_canvas (canvas-shared rp_size rp_size 1) rp_gpu (rp-render rp_gpu_canvas))
 		(cond
-			((= (gpu-format) 0) (test-skip "the GPU's frame" "this host has no GPU"))
+			((= (gpu-format) +gpu_code_none) (test-skip "the GPU's frame" "this host has no GPU"))
 			((not (rp-until rp_gpu '(:gpu :gpu_copy)))
 				(assert-eq "the GPU draws a frame" :gpu (get :how rp_gpu)))
 			((eql (get :how rp_gpu) :gpu)
@@ -138,7 +138,7 @@
 		;to the CPU from the GPU that draws: the GPU goes on drawing the
 		;frames till the CPU's children are ready, none is drawn here
 		(cond
-			((or (= (gpu-format) 0) (<= (length (lisp-nodes :t)) 1))
+			((or (= (gpu-format) +gpu_code_none) (<= (length (lisp-nodes :t)) 1))
 				(test-skip "the GPU stands in for the CPU's farm" "no GPU, or one node, no farm"))
 			((not (find (get :how rp_gpu) '(:gpu :gpu_copy)))
 				(test-skip "the GPU stands in for the CPU's farm" "the GPU did not draw"))

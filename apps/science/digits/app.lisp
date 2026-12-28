@@ -60,7 +60,7 @@
 	;many. What is out is its, and is to write its params back; the params
 	;here newer than its, its params newer than here, when they last came
 	;back, and the CPU's farm wanted once they have
-	has_gpu (> (gpu-format) 0) gpu_mode :nil gave_gpu :nil gpu_synced :nil gpu_stale :t gpu_ahead :nil
+	has_gpu (> (gpu-format) +gpu_code_none) gpu_mode :nil gave_gpu :nil gpu_synced :nil gpu_stale :t gpu_ahead :nil
 	sync_t 0 to_farm :nil
 	;what is shown
 	view :nil scratch :nil x :nil shown 0 show_t 0 features_t 0 last_t 0

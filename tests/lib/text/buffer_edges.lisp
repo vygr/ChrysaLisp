@@ -225,7 +225,7 @@
 (defun be-save (b)
 	(defq s (memory-stream))
 	(. b :stream_save s)
-	(stream-seek s 0 0)
+	(stream-seek s 0 +from_start)
 	(ifn (read-blk s 10000) ""))
 
 (test-cases

@@ -52,7 +52,7 @@
 	;overwrite the file if we actually performed any optimizations
 	(and changed opt_w
 		(with-write-lock file
-			(stream-seek out_stream 0 0)
+			(stream-seek out_stream 0 +from_start)
 			(when (defq dest (file-stream file +file_open_write))
 				(while (defq c (read-blk out_stream 1024))
 					(write-blk dest c))

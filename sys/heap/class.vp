@@ -139,9 +139,9 @@
 	(goto 'got_cell)
 
 (vp-label 'refused)
-	(call :host_os :pii_write_str '(2 "Malloc fail !!! "))
-	(call :host_os :pii_write_num `(2 ,blocksize 16))
-	(call :host_os :pii_write_str '(2 "\n"))
+	(call :host_os :pii_write_str '(+fd_stderr "Malloc fail !!! "))
+	(call :host_os :pii_write_num `(+fd_stderr ,blocksize 16))
+	(call :host_os :pii_write_str '(+fd_stderr "\n"))
 	(jump :sys_task :dump)
 
 (def-func-end)
@@ -209,7 +209,7 @@
 
 	(entry :sys_heap :overrun '())
 
-	(call :host_os :pii_write_str '(2 "Heap overrun !\n"))
+	(call :host_os :pii_write_str '(+fd_stderr "Heap overrun !\n"))
 	(jump :sys_task :dump)
 
 (def-func-end)
@@ -222,7 +222,7 @@
 
 	(entry :sys_heap :double_free '())
 
-	(call :host_os :pii_write_str '(2 "Double free !\n"))
+	(call :host_os :pii_write_str '(+fd_stderr "Double free !\n"))
 	(jump :sys_task :dump)
 
 (def-func-end)

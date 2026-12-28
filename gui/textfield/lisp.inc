@@ -117,10 +117,10 @@
 			((bits? mod +ev_key_mod_shift)
 				;shift key
 				(cond
-					((= key 0x40000050)
+					((= key +key_left)
 						;left
 						(setq cursor (max 0 (dec cursor))))
-					((= key 0x4000004f)
+					((= key +key_right)
 						;right
 						(setq cursor (min (length clear_text) (inc cursor))))
 					((<= +char_space key +char_tilde)
@@ -158,13 +158,13 @@
 				(setq clear_text (cat (slice clear_text 0 cursor)
 						(url-ext clear_text cursor 1))
 					anchor (length clear_text) cursor anchor))
-			((= key 0x40000050)
+			((= key +key_left)
 				;left
 				(if (= cursor anchor)
 					(setq cursor (max 0 (dec cursor)))
 					(setq cursor (min anchor cursor)))
 				(setq anchor cursor))
-			((= key 0x4000004f)
+			((= key +key_right)
 				;right
 				(if (= cursor anchor)
 					(setq cursor (min (length clear_text) (inc cursor)))

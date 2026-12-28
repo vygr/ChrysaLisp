@@ -41,7 +41,7 @@
 (zx-render sp_canvas (zx-machine sp_rom) 0 1)
 (defq sp_s (memory-stream))
 (pixmap-write (getf sp_canvas +canvas_pixmap 0) sp_s 32)
-(stream-seek sp_s 0 0)
+(stream-seek sp_s 0 +from_start)
 (defq sp_px (read-blk sp_s 100000000))
 (defun sp-at (x y) (get-uint sp_px (+ (- (length sp_px) (* +zx_width +zx_height 4)) (* 4 (+ (* y +zx_width) x)))))
 (assert-list-eq "the screen and its border are 272 by 208" '(272 208) (list +zx_width +zx_height))

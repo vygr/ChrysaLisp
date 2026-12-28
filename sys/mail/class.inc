@@ -9,15 +9,18 @@
 ;is when the node is purged, if not heard from before then. The
 ;system is the id of the machine the node is on, 0 till its ping is heard. The
 ;routes to the node, the node ids of the peers to send by, follow the hops.
-(defq +node_set 0 +node_time 1 +node_session_cluster 2 +node_session_sys 3
-	+node_system1 4 +node_system2 5 +node_hops 6 +node_vias 7)
+(enums +node 0
+	(enum set time session_cluster session_sys system1 system2 hops vias))
 ;a node with no way to it from here is kept till its time is up, with
 ;no vias and these hops, and is not listed, nor are its services. So what
 ;is held of its sessions is still there to set a late ping against. A
 ;ping by another way, of the session held, is a better route and it is
 ;back. One whose process is known to have gone holds this session, which
 ;no ping is newer than, a node id is never used again.
-(defq +node_hops_none 0x7fffffff +node_session_gone 0x7fffffffffffffff)
+(defq +node_hops_none 0x7fffffff +node_session_gone 0x7fffffffffffffff
+	;the sessions and the hops of a node no ping has been heard of yet, so
+	;the first there is is newer
+	+node_unheard -1)
 
 (def-class :sys_mail :nil
 	(dec-method :statics_init sys/mail/statics_init :static)
@@ -75,6 +78,9 @@
 ;more task for each this many us. See sys/statics/class.inc.
 (defcvar 'lag_per_task 32000)
 (defcvar 'num_mbox_buckets 8)
+;the lists of mail in the statics, end to end: the timeout, outbound and
+;parcel lists, and then the buckets, sys/statics/class.inc
+(defcvar 'num_mail_lists (+ num_mbox_buckets 3))
 
 ;useful helpers for net_id and node_id
 

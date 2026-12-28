@@ -28,7 +28,7 @@
 			((not (defq gui (mail-await (# (mail-service "@Gui")) :nil :nil +gui_patience))) (print "launch: no GUI"))
 			(:t ;the node of the GUI, this node's if it has one, its mailbox less
 				;the mailbox's own number
-				(defq node (slice gui +long_size -1))
+				(defq node (slice gui +mailbox_id_size -1))
 				(each! (lambda (app)
 						(if (/= (age (defq file (app-file app))) 0)
 							(progn (open-remote file node +kn_call_pin) (print "launch: " app))

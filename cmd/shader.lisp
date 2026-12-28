@@ -46,31 +46,55 @@
 
 ;the names of the SPIR-V instructions the back end makes
 (defq *spv_names* (scatter (Fmap 31)
-		11 "OpExtInstImport" 12 "OpExtInst" 14 "OpMemoryModel" 15 "OpEntryPoint"
-		16 "OpExecutionMode" 17 "OpCapability" 19 "OpTypeVoid" 20 "OpTypeBool"
-		21 "OpTypeInt" 22 "OpTypeFloat" 23 "OpTypeVector" 30 "OpTypeStruct"
-		32 "OpTypePointer" 33 "OpTypeFunction" 41 "OpConstantTrue"
-		42 "OpConstantFalse" 43 "OpConstant" 46 "OpConstantNull" 54 "OpFunction"
-		55 "OpFunctionParameter" 56 "OpFunctionEnd" 57 "OpFunctionCall"
-		59 "OpVariable" 61 "OpLoad" 62 "OpStore" 65 "OpAccessChain" 71 "OpDecorate"
-		72 "OpMemberDecorate" 79 "OpVectorShuffle" 80 "OpCompositeConstruct"
-		81 "OpCompositeExtract" 82 "OpCompositeInsert" 110 "OpConvertFToS"
-		111 "OpConvertSToF" 126 "OpSNegate" 127 "OpFNegate" 128 "OpIAdd"
-		129 "OpFAdd" 130 "OpISub" 131 "OpFSub" 132 "OpIMul" 133 "OpFMul"
-		135 "OpSDiv" 136 "OpFDiv" 141 "OpFMod" 148 "OpDot" 164 "OpLogicalEqual"
-		165 "OpLogicalNotEqual" 166 "OpLogicalOr" 167 "OpLogicalAnd"
-		168 "OpLogicalNot" 170 "OpIEqual" 171 "OpINotEqual" 173 "OpSGreaterThan"
-		175 "OpSGreaterThanEqual" 177 "OpSLessThan" 179 "OpSLessThanEqual"
-		180 "OpFOrdEqual" 183 "OpFUnordNotEqual" 184 "OpFOrdLessThan"
-		186 "OpFOrdGreaterThan" 188 "OpFOrdLessThanEqual"
-		190 "OpFOrdGreaterThanEqual" 196 "OpShiftLeftLogical" 199 "OpBitwiseAnd"
-		246 "OpLoopMerge" 247 "OpSelectionMerge" 248 "OpLabel" 249 "OpBranch"
-		250 "OpBranchConditional" 253 "OpReturn" 254 "OpReturnValue"))
+		+spv_op_ext_inst_import "OpExtInstImport" +spv_op_ext_inst "OpExtInst"
+		+spv_op_memory_model "OpMemoryModel" +spv_op_entry_point "OpEntryPoint"
+		+spv_op_execution_mode "OpExecutionMode" +spv_op_capability "OpCapability"
+		+spv_op_type_void "OpTypeVoid" +spv_op_type_bool "OpTypeBool"
+		+spv_op_type_int "OpTypeInt" +spv_op_type_float "OpTypeFloat"
+		+spv_op_type_vector "OpTypeVector" +spv_op_type_struct "OpTypeStruct"
+		+spv_op_type_pointer "OpTypePointer" +spv_op_type_function "OpTypeFunction"
+		+spv_op_constant_true "OpConstantTrue"
+		+spv_op_constant_false "OpConstantFalse" +spv_op_constant "OpConstant"
+		+spv_op_constant_null "OpConstantNull" +spv_op_function "OpFunction"
+		+spv_op_function_parameter "OpFunctionParameter"
+		+spv_op_function_end "OpFunctionEnd" +spv_op_function_call "OpFunctionCall"
+		+spv_op_variable "OpVariable" +spv_op_load "OpLoad" +spv_op_store "OpStore"
+		+spv_op_access_chain "OpAccessChain" +spv_op_decorate "OpDecorate"
+		+spv_op_member_decorate "OpMemberDecorate"
+		+spv_op_vector_shuffle "OpVectorShuffle"
+		+spv_op_composite_construct "OpCompositeConstruct"
+		+spv_op_composite_extract "OpCompositeExtract"
+		+spv_op_composite_insert "OpCompositeInsert"
+		+spv_op_convert_f_to_s "OpConvertFToS"
+		+spv_op_convert_s_to_f "OpConvertSToF" +spv_op_s_negate "OpSNegate"
+		+spv_op_f_negate "OpFNegate" +spv_op_i_add "OpIAdd" +spv_op_f_add "OpFAdd"
+		+spv_op_i_sub "OpISub" +spv_op_f_sub "OpFSub" +spv_op_i_mul "OpIMul"
+		+spv_op_f_mul "OpFMul" +spv_op_s_div "OpSDiv" +spv_op_f_div "OpFDiv"
+		+spv_op_f_mod "OpFMod" +spv_op_dot "OpDot"
+		+spv_op_logical_equal "OpLogicalEqual"
+		+spv_op_logical_not_equal "OpLogicalNotEqual"
+		+spv_op_logical_or "OpLogicalOr" +spv_op_logical_and "OpLogicalAnd"
+		+spv_op_logical_not "OpLogicalNot" +spv_op_i_equal "OpIEqual"
+		+spv_op_i_not_equal "OpINotEqual" +spv_op_s_greater_than "OpSGreaterThan"
+		+spv_op_s_greater_than_equal "OpSGreaterThanEqual"
+		+spv_op_s_less_than "OpSLessThan"
+		+spv_op_s_less_than_equal "OpSLessThanEqual"
+		+spv_op_f_ord_equal "OpFOrdEqual"
+		+spv_op_f_unord_not_equal "OpFUnordNotEqual"
+		+spv_op_f_ord_less_than "OpFOrdLessThan"
+		+spv_op_f_ord_greater_than "OpFOrdGreaterThan"
+		+spv_op_f_ord_less_than_equal "OpFOrdLessThanEqual"
+		+spv_op_f_ord_greater_than_equal "OpFOrdGreaterThanEqual"
+		+spv_op_shift_left_logical "OpShiftLeftLogical"
+		+spv_op_bitwise_and "OpBitwiseAnd" +spv_op_loop_merge "OpLoopMerge"
+		+spv_op_selection_merge "OpSelectionMerge" +spv_op_label "OpLabel"
+		+spv_op_branch "OpBranch" +spv_op_branch_conditional "OpBranchConditional"
+		+spv_op_return "OpReturn" +spv_op_return_value "OpReturnValue"))
 
 (defun spirv-operands (op args)
 	;the words of an instruction as text. The two instructions the back
 	;end makes that hold a name have it shown as the name.
-	(defq at (case op (11 1) (15 2) (:t :nil)))
+	(defq at (case op (+spv_op_ext_inst_import 1) (+spv_op_entry_point 2) (:t :nil)))
 	(cond
 		(at (defq text (apply (const cat) (map! (# (char %0 4)) (list args) at))
 				end (find "\x00" text)

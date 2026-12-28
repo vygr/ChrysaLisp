@@ -166,7 +166,7 @@
 (assert-eq "moved, each is where its hand took it still" (str (list :t :nil)) (str (list (if (. us :back? 1) :t :nil) (if (. us :back? 2) :t :nil))))
 (defq us_c (Canvas 400 300))
 (. us_c :fill 0) (. us :draw_flight us_c (mat3x2) :back)
-(defq us_s (memory-stream)) (pixmap-write (getf us_c +canvas_pixmap 0) us_s 32) (stream-seek us_s 0 0)
+(defq us_s (memory-stream)) (pixmap-write (getf us_c +canvas_pixmap 0) us_s 32) (stream-seek us_s 0 +from_start)
 (defq us_d (read-blk us_s 10000000) us_at (- (length us_d) (* 400 300 4)))
 (defun us-px (x y) (get-uint us_d (+ us_at (* 4 (+ x (* y 400))))))
 (assert-eq "the flight behind has the box at the back and not the one in front"

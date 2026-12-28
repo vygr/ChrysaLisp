@@ -407,7 +407,7 @@
 		(call :sys_mem :alloc '(+pixmap_size) '(:r0 &))
 		(call :obj :init `(:r0 (@ ,(f-path :pixmap :vtable))) `(,pixmap))
 		(vp-xor-rr :r1 :r1)
-		(vp-cpy-cr -32 :r2)
+		(vp-cpy-cr +pixmap_type_premul :r2)
 		(vp-cpy-rr width :r3)
 		(vp-mul-cr +int_size :r3)
 		(assign `((,buf +buf_data)) '(:r0))

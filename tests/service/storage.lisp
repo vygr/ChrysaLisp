@@ -100,7 +100,7 @@
 	(each! (# (write-blk sg_out (slice sg_long (* (!) 700) (min 10000 (+ (* (!) 700) 700))))) '() 0 15)
 	(setq sg_out :nil)
 	(assert-eq "10,000 bytes written 700 at a time are the object, three blocks" sg_long (storage-get "w/long" sg_svc))
-	(assert-eq "its length is what was written" 10000 (third (storage-stat "w/long" sg_svc)))
+	(assert-eq "its length is what was written" 10000 (elem-get (storage-stat "w/long" sg_svc) +store_entry_bytes))
 	(defq sg_out (storage-stream "w/long" +file_open_write sg_svc))
 	(write-blk sg_out (slice sg_long 0 8192))
 	(setq sg_out :nil)
@@ -123,7 +123,7 @@
 	(setq sg_out :nil)
 	(assert-eq "appended to what there is none of, it is made" "made" (storage-get "w/new" sg_svc))
 	(defq sg_out (storage-stream "w/new" +file_open_write sg_svc) sg_out :nil)
-	(assert-eq "opened to write and let go of with nothing written, an object of nothing, as a file" 0 (third (storage-stat "w/new" sg_svc)))
+	(assert-eq "opened to write and let go of with nothing written, an object of nothing, as a file" 0 (elem-get (storage-stat "w/new" sg_svc) +store_entry_bytes))
 	;what a stream writes, a stream reads
 	(defq sg_out (storage-stream "w/lines" +file_open_write sg_svc))
 	(each! (# (write-line sg_out (cat "line " (str (!))))) '() 0 500)
@@ -151,7 +151,7 @@
 	;seeks twice a frame of a few hundred bytes
 	(storage-put "w/seek" (apply (const cat) (map! (# (str (!) " ")) '() 0 4000)) :nil sg_svc)
 	(defq sg_all (storage-get "w/seek" sg_svc) sg_in (storage-stream "w/seek" :nil sg_svc))
-	(defq sg_at (lambda (at n) (stream-seek sg_in at 0) (read-blk sg_in n)))
+	(defq sg_at (lambda (at n) (stream-seek sg_in at +from_start) (read-blk sg_in n)))
 	(assert-list-eq "seeks back into a block, on to the next, far off and back read what is there"
 		(map (# (slice sg_all %0 (+ %0 %1))) '(100 10 4000 4100 16000 50 4500) '(50 50 200 50 100 100 100))
 		(map sg_at '(100 10 4000 4100 16000 50 4500) '(50 50 200 50 100 100 100)))
@@ -283,15 +283,15 @@
 		(list (first sg_t_m) (length (second sg_t_m)) (length (third sg_t_m))))
 	(defq sg_t_in (storage-stream "t/big" +file_open_read sg_t_svc))
 	(assert-eq "read as a stream, it is all there" sg_t_big (read-blk sg_t_in (length sg_t_big)))
-	(stream-seek sg_t_in (- (length sg_t_big) 20) 0)
+	(stream-seek sg_t_in (- (length sg_t_big) 20) +from_start)
 	(assert-eq "and from near its end" (slice sg_t_big -21 -1) (read-blk sg_t_in 20))
 	;its manifest is had a part at a time as it is read: the top when it is
 	;opened, a block below it when a block it names is wanted
 	(defq sg_t_at (* 64 +store_manifest_names))
-	(stream-seek sg_t_in (- sg_t_at 10) 0)
+	(stream-seek sg_t_in (- sg_t_at 10) +from_start)
 	(assert-eq "across the names of one block of the manifest to the next" (slice sg_t_big (- sg_t_at 10) (+ sg_t_at 10))
 		(read-blk sg_t_in 20))
-	(stream-seek sg_t_in 5 0)
+	(stream-seek sg_t_in 5 +from_start)
 	(assert-eq "and back to the first" (slice sg_t_big 5 15) (read-blk sg_t_in 10))
 	(assert-eq "part of it read, across them too" (slice sg_t_big (- sg_t_at 3) (+ sg_t_at 3))
 		(storage-read "t/big" (- sg_t_at 3) 6 sg_t_svc))

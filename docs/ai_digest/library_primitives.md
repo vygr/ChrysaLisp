@@ -520,7 +520,7 @@ other. `cmd/sync.lisp` is the command.
 	under root, or only checked, or with what is only there removed.
 
 	*	`(sync-push svc root rules_text [check remove kept no_modes
-		herd_only]) -> :nil | :old | :refused | (sent bytes removed failed
+		herd_only]) -> :nil | :old | :refused | (sent byte_count removed failed
 		send gone remoded)`
 
 *	**`sync-services`**: The machines that will take a sync.
@@ -2557,11 +2557,12 @@ Detail: `docs/ai_digest/shader_language.md`.
 
 The GPU of a node, through the host's SDL3 GPU table: buffers, kernels,
 shader pairs, meshes, pictures and targets. A node with no GPU has a
-`(gpu-format)` of 0.
+`(gpu-format)` of `+gpu_code_none`.
 
-*	**`gpu-format`**: The language the GPU takes, 1 MSL, 2 SPIR-V, 0 none.
+*	**`gpu-format`**: The language the GPU takes, `+gpu_code_none` if there
+	is no GPU.
 
-	*	`(gpu-format) -> 0 | 1 | 2`
+	*	`(gpu-format) -> +gpu_code_none | +gpu_code_msl | +gpu_code_spirv`
 
 *	**`gpu-buffer` / `gpu-buffer-free` / `gpu-write` / `gpu-read` /
 	`gpu-bytes`**: Buffers on the GPU, written and read back.
@@ -2579,7 +2580,8 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 	*	`(gpu-wait ticket) -> ticket`
 
 *	**`gpu-notify`**: A mailbox of this node told when what a handle is of
-	is over: kind 0 a ticket, its work, 1 a kernel, built or failed, 2 the
+	is over: kind `+gpu_tell_ticket` a ticket, its work, `+gpu_tell_kernel`
+	a kernel, built or failed, `+gpu_tell_pair` the
 	pair that kept the task's last `(gpu-draw)` from drawing, handle 0. A thread of the host waits for the GPU's fence, or the
 	builder says as it finishes, and posts, `src/host/events.h`; the kernel
 	mails the task a long, which waits on its mail and asks nothing. A

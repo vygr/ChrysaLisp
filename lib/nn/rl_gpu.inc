@@ -99,7 +99,7 @@
 	(if (some (# (nql (first %0) :dense)) (nn-layers model)) (throw "Dense layers only, to learn by acts on the GPU !" (nn-description model)))
 	(if (or (> batch (* actors run)) (> batch +rl_batch_most) (> run +rl_run_most) (> (* actors run) +rl_many_most) (> acts +rl_acts_most) (> (nn-ins model) +rl_ins_most))
 		(throw "More than the kernels do, or a batch bigger than a run !" (list actors run batch acts)))
-	(when (> (gpu-format) 0)
+	(when (> (gpu-format) +gpu_code_none)
 		(defq programs (map (const shader-load) +rl_gpu_files) kernels (map (const shader-gpu-kernel) programs) many (* actors run) row (+ acts +rl_more_size))
 		(when (every (const identity) kernels)
 			(defq rlg (list model actors run batch acts programs kernels

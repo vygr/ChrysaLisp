@@ -130,7 +130,7 @@
 				((eql (first chunk) "IEND") (setq chunk :nil))))
 		(when (and chunk (= interlace 0) (> (png-channels colour) 0) (find depth '(1 2 4 8 16)))
 			(defq canvas (canvas-new w h) pixmap (getf canvas +canvas_pixmap 0))
-			(setf pixmap +pixmap_type 32 0)
+			(setf pixmap +pixmap_type +pixmap_type_argb 0)
 			;stream, idat, inflate, unfilter, pixmap. The palette and what is
 			;clear are bytes, given as hex, a reader takes no byte as it is in
 			;the text of a form

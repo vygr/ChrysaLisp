@@ -22,6 +22,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "gui/canvas/lisp.inc")
+(import "service/gui/struct.inc")
 (import "./reel.inc")
 
 ;module
@@ -54,9 +55,9 @@
 (defun mp4-moov (stream)
 	; (mp4-moov stream) -> :nil | str
 	;the moov box of a file, what is in it, its other boxes stepped over
-	(defq end (stream-seek stream 0 2) at 0 moov :nil)
+	(defq end (stream-seek stream 0 +from_end) at 0 moov :nil)
 	(while (and (not moov) (< (+ at 8) end))
-		(stream-seek stream at 0)
+		(stream-seek stream at +from_start)
 		(defq head (read-blk stream 16))
 		(when (and head (>= (length head) 8))
 			(defq size (code-be head 4 0) skip 8)
@@ -66,7 +67,7 @@
 			(cond
 				((< size skip) (setq at end))
 				((eql (slice head 4 8) "moov")
-					(stream-seek stream (+ at skip) 0)
+					(stream-seek stream (+ at skip) +from_start)
 					(setq moov (read-blk stream (- size skip))))
 				(:t (setq at (+ at size))))))
 	moov)
@@ -247,7 +248,7 @@
 		((defq fn (. reel :find :packet_fn)) (fn reel index))
 		((< -1 index (ifn (. reel :find :frames) 0))
 			(defq stream (. reel :find :stream))
-			(stream-seek stream (elem-get (. reel :find :offsets) index) 0)
+			(stream-seek stream (elem-get (. reel :find :offsets) index) +from_start)
 			(read-blk stream (elem-get (. reel :find :lengths) index)))))
 
 (defun mp4-order (reel)
@@ -287,7 +288,7 @@
 	(and (defq video (. reel :find :video) config (. video :find :config)
 			setup (some (# (if (find (first %0) '("avcC" "hvcC" "setup")) (second %0))) config))
 		(defq native (ffi "service/gui/lisp_video")
-			handle (native 0 (code-be (. reel :find :codec) 4 0) setup 0))
+			handle (native +gui_video_open (code-be (. reel :find :codec) 4 0) setup 0))
 		(/= handle 0)
 		(defq scale (ifn scale 1))
 		;shown smaller by a scale, the edge of a size it does not go into
@@ -307,20 +308,20 @@
 		keys (. reel :find :keys) key 0)
 	(if (eql keys :all) (setq key packet) (each (# (if (<= %0 packet) (setq key %0))) keys))
 	(when (or (< n (. codec :find :at)) (> key fed))
-		(native 3 (. codec :find :handle) "" 0)
-		(. codec :insert :handle (native 0 (code-be (. reel :find :codec) 4 0) (. codec :find :setup) 0))
+		(native +gui_video_close (. codec :find :handle) "" 0)
+		(. codec :insert :handle (native +gui_video_open (code-be (. reel :find :codec) 4 0) (. codec :find :setup) 0))
 		(setq fed key))
 	;a picture is out a few packets after its own at most, if it is not by
 	;then it will not be, its packet would not decode
 	(defq last (min frames (+ packet 32)))
 	(defq got -1)
-	(while (and (< (setq got (native 2 (. codec :find :handle) pixmap shown)) 0) (< fed last))
-		(native 1 (. codec :find :handle) (mp4-packet reel fed) (elem-get (. reel :find :shown) fed))
+	(while (and (< (setq got (native +gui_video_frame (. codec :find :handle) pixmap shown)) 0) (< fed last))
+		(native +gui_video_decode (. codec :find :handle) (mp4-packet reel fed) (elem-get (. reel :find :shown) fed))
 		(setq fed (inc fed)))
 	;past the last packet: the end said, a decoder in hardware holds the
 	;last pictures back till it is
 	(and (< got 0) (= fed frames)
-		(progn (native 1 (. codec :find :handle) "" 0) (native 2 (. codec :find :handle) pixmap shown)))
+		(progn (native +gui_video_decode (. codec :find :handle) "" 0) (native +gui_video_frame (. codec :find :handle) pixmap shown)))
 	(scatter codec :fed fed :at n))
 
 (defun mp4-frame (codec n)
@@ -331,7 +332,7 @@
 
 (defun mp4-close (codec)
 	; (mp4-close codec) -> :nil
-	((. codec :find :native) 3 (. codec :find :handle) "" 0)
+	((. codec :find :native) +gui_video_close (. codec :find :handle) "" 0)
 	(. codec :insert :handle 0)
 	:nil)
 
@@ -348,7 +349,7 @@
 	(and (defq video (. reel :find :video) config (. video :find :config)
 			setup (some (# (if (find (first %0) '("avcC" "hvcC" "setup")) (second %0))) config))
 		(defq native (ffi "service/gui/lisp_video")
-			handle (native 0 (code-be (. reel :find :codec) 4 0) setup 0))
+			handle (native +gui_video_open (code-be (. reel :find :codec) 4 0) setup 0))
 		(/= handle 0)
 		(defq scale (ifn scale 1))
 		(scatter (Emap) :native native :handle handle :setup setup :reel reel :fed :nil :at -1 :lazy :t
@@ -372,17 +373,17 @@
 					(. (elem-get tracks which) :find :keys)))
 			chain)
 		(when (or (not fed) (< n (. codec :find :at)) (mkv-before? fed key))
-			(native 3 (. codec :find :handle) "" 0)
-			(. codec :insert :handle (native 0 (code-be (. reel :find :codec) 4 0) (. codec :find :setup) 0))
+			(native +gui_video_close (. codec :find :handle) "" 0)
+			(. codec :insert :handle (native +gui_video_open (code-be (. reel :find :codec) 4 0) (. codec :find :setup) 0))
 			(setq fed key))
 		;a picture is out a few packets after its own at most
 		(defq got -1 past 0 more :t)
-		(while (and (< (setq got (native 2 (. codec :find :handle) pixmap shown)) 0) more (< past 32))
+		(while (and (< (setq got (native +gui_video_frame (. codec :find :handle) pixmap shown)) 0) more (< past 32))
 			(cond
 				((not (defq cluster (mkv-cluster-at reel (first fed)))) (setq more :nil))
 				((< (second fed) (length (defq offsets (. (defq own (elem-get (second cluster) which)) :find :offsets))))
-					(stream-seek stream (elem-get offsets (second fed)) 0)
-					(native 1 (. codec :find :handle) (read-blk stream (elem-get (. own :find :sizes) (second fed)))
+					(stream-seek stream (elem-get offsets (second fed)) +from_start)
+					(native +gui_video_decode (. codec :find :handle) (read-blk stream (elem-get (. own :find :sizes) (second fed)))
 						(elem-get (. own :find :shown) (second fed)))
 					(unless (mkv-before? fed target) (++ past))
 					(setq fed (list (first fed) (inc (second fed)))))
@@ -390,7 +391,7 @@
 				((setq fed (list (first cluster) 0)))))
 		;the end of the film: the host holds the last pictures back till it is said
 		(and (< got 0) (not more)
-			(progn (native 1 (. codec :find :handle) "" 0) (native 2 (. codec :find :handle) pixmap shown)))
+			(progn (native +gui_video_decode (. codec :find :handle) "" 0) (native +gui_video_frame (. codec :find :handle) pixmap shown)))
 		(scatter codec :fed fed :at n)))
 
 (defun mkv-frame (codec n)

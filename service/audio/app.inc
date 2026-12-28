@@ -81,7 +81,7 @@
 	(offset data))
 
 ; audio_stream_open - params and return, the rate and channels of a
-; stream, a request without them is of 16000 mono
+; stream, a request without them is of +audio_rate mono
 (structure +audio_stream_open +audio_rpc_size
 	(uint rate channels))
 
@@ -239,10 +239,10 @@
 	; (audio-stream-open-rpc [rate channels]) -> :nil | handle
 	;a stream to play as it comes, :nil if there is no room or no sound. Of
 	;16 bit samples, 1 or 2 channels, left first, at a rate of 8000 to
-	;48000; 16000 mono, +sound_rate, if not said
+	;48000; +audio_rate mono if not said
 	(and (defq reply (mail-ask (audio-service) (setf-> (str-alloc +audio_stream_open_size)
 				(+audio_rpc_type +audio_type_stream_open)
-				(+audio_stream_open_rate (ifn rate 16000))
+				(+audio_stream_open_rate (ifn rate +audio_rate))
 				(+audio_stream_open_channels (ifn channels 1)))))
 		(/= (defq handle (getf reply +audio_ret_retval)) 0) handle))
 

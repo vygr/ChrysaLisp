@@ -24,15 +24,14 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./tile.inc")
+(import "./drawn.inc")
 
 (defq +shader_shade_child "lib/gpu/shade_child.lisp")
 
-;its answer to a tile: drawn 1 if it is on the app's pixels, to be shown
-;by a (:swap), 2 if the GPU drew it straight into the texture of the app's
-;canvas, to be shown as that is, or 0 if this node has no GPU, the shader
-;can not be made a kernel of, or the pixels can not be reached
+;its answer to a tile: how it was drawn, one of +drawn, +drawn_none if this
+;node has no GPU, the shader can not be made a kernel of, or the pixels can
+;not be reached
 (structure +shade_reply +job_reply_size
 	(uint drawn))
 
-(defq +shade_none 0 +shade_pixels 1 +shade_texture 2
-	+shade_vertex_file "lib/gpu/shaders/frame_vertex.shader")
+(defq +shade_vertex_file "lib/gpu/shaders/frame_vertex.shader")

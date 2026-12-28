@@ -57,8 +57,8 @@
 		;not asked again
 		(defq child (getf msg +kn_msg_reply_id))
 		(cond
-			((/= (get-long child 0) 0)
-				(. this :find (slice child +long_size -1)))
+			((task-started? child)
+				(. this :find (slice child +mailbox_id_size -1)))
 			((>= (length msg) +kn_msg_reply_size)
 				;the answer says who could not, an id of 0 does not
 				(defq key (getf msg +kn_msg_reply_node) refused (get :refused this))

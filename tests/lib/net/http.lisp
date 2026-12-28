@@ -24,7 +24,7 @@
 (assert-list-eq "one that is not there" '(404 "none") (ht-get "/nothing"))
 (defq ht_sink (memory-stream))
 (ht-get "/moved" ht_sink)
-(stream-seek ht_sink 0 0)
+(stream-seek ht_sink 0 +from_start)
 (assert-eq "only the thing itself goes to a stream, not the page that says it moved" "hello" (read-blk ht_sink 100))
 
 (assert-eq "JSON, an object" 3 (pfind (json-get (cat ht_site "/object")) :a))

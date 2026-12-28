@@ -24,7 +24,7 @@
 				(list 'iris_size 0.49) (list 'pupil_size 0.4)))
 		pixmap 0 0 ey_w ey_h ey_h :t)
 	(pixmap-write pixmap stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(slice (read-blk stream 1000000) 0 (* ey_w ey_h 4)))
 
 (defun ey-at (pixels x y)

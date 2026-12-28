@@ -39,9 +39,9 @@
 		((some (# (= 0 (age %0))) cmdpipe)
 			(setq this :nil))
 		;error with pipe element ?
-		((some (# (= 0 (get-long %0 0))) (defq mboxs (open-pipe (map (const pipe-task) cmdpipe) cmdmodes)))
+		((some (# (not (task-started? %0))) (defq mboxs (open-pipe (map (const pipe-task) cmdpipe) cmdmodes)))
 			;send abort to any started pipe elements
-			(each (# (if (/= 0 (get-long %0 0)) (mail-send %0 ""))) mboxs)
+			(each (# (if (task-started? %0) (mail-send %0 ""))) mboxs)
 			(setq this :nil))
 		(:t ;wire up pipe and send args
 			(bind '(streams select) (reduce (lambda (%0 &)
@@ -131,10 +131,10 @@
 			streams)
 		;signal kernel of node(id) targeting mbox(id)
 		(each (lambda (id)
-				(mail-send (cat (char 0 +long_size) (slice id +long_size -1))
+				(mail-send (cat (char 0 +mailbox_id_size) (slice id +mailbox_id_size -1))
 					(setf-> (str-alloc +kn_msg_signal_size)
 						(+kn_msg_func +kn_call_signal)
-						(+kn_msg_signal_mbox (get-long id 0))
+						(+kn_msg_signal_mbox (getf id +net_id_mbox_id))
 						(+kn_msg_signal_flags +tk_flag_aborted))))
 			(get :ids this))
 		;now destroy all the streams

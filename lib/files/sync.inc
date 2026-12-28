@@ -61,6 +61,12 @@
 	(int status)
 	(offset data))
 
+;what came of a push, (sync-push): how many files were sent, their bytes,
+;how many were removed and how many of it all failed, the paths that
+;differ, the paths only there, and how many were given their mode
+(enums +synced 0
+	(enum sent byte_count removed failed send gone remoded))
+
 ;a file goes over this much at a time, and how long an answer is waited for
 (defq +sync_chunk 131072 +sync_wait (* 120 +second)
 	;how often a service looks for a machine that is new to it
@@ -230,7 +236,7 @@
 					(task-slice))
 				(push lines (cat (str (first hit)) " " (str size) " " (third hit) " " path))
 				;the mode is who may read, write and run it, the low 9 bits
-				(push out (list path size (third hit) (logand (third info) 511)))))
+				(push out (list path size (third hit) (logand (third info) +file_mode_perms)))))
 		(sync-walk root rules))
 	(and kept dirty (save (join lines "\n") kept))
 	out)
@@ -363,7 +369,7 @@
 
 (defun sync-push (svc root rules_text &optional check remove kept no_modes herd_only)
 	; (sync-push svc root rules_text [check remove kept no_modes herd_only])
-	;	-> :nil | :old | :refused | (sent bytes removed failed send gone remoded)
+	;	-> :nil | :old | :refused | (sent byte_count removed failed send gone remoded)
 	;make the tree a sync service has the same as the one under root. With
 	;check nothing is changed there. With remove, what is there and not
 	;here is removed. send and gone are the paths that differ, and the ones
@@ -427,7 +433,7 @@
 			(unless (or check lost)
 				(each (lambda (path)
 						(defq data (ifn (load (cat root "/" path)) "") total (length data) at 0 ok :t
-							mode (if no_modes 0 (logand (third (ifn (pii-fstat (cat root "/" path)) '(0 0 0))) 511)))
+							mode (if no_modes 0 (logand (third (ifn (pii-fstat (cat root "/" path)) '(0 0 0))) +file_mode_perms)))
 						;a file of nothing still has to be made there, so once round at least
 						(while (and ok (or (< at total) (= at 0)))
 							(defq end (min total (+ at +sync_chunk)))

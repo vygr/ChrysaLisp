@@ -4,7 +4,7 @@
 ;poll pii stdin
 (while running
 	(while (cond
-			((> (defq c (pii-read-char 0)) 0)
+			((> (defq c (pii-read-char +fd_stdin)) 0)
 				(mail-send mbox (char c))
 				:t)
 			((= c -1)

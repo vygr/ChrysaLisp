@@ -25,7 +25,7 @@
 (defun tp-again (file)
 	(defq a (canvas-load file +load_flag_noswap) out (memory-stream))
 	(PNG-save a out)
-	(stream-seek out 0 0)
+	(stream-seek out 0 +from_start)
 	(defq b (PNG-load out) pa (string-stream (cat "")) pb (string-stream (cat "")))
 	(pixmap-write (getf a +canvas_pixmap 0) pa 32)
 	(and b (progn (pixmap-write (getf b +canvas_pixmap 0) pb 32) (eql (str pa) (str pb)))))

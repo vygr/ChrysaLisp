@@ -61,7 +61,7 @@
 (defun avi-read (stream at len)
 	; (avi-read stream at len) -> str
 	;bytes of the file, as many as it has from at
-	(stream-seek stream at 0)
+	(stream-seek stream at +from_start)
 	(ifn (read-blk stream len) ""))
 
 (defun avi-tops (stream end)
@@ -490,7 +490,7 @@
 	;:tracks. Its chunks from the OpenDML index if there is one, else idx1,
 	;else as the movi are read. Each a time a frame of its own, the rate
 	;its strh says, in the order they are in the file
-	(defq end (stream-seek stream 0 2) head (avi-read stream 0 12))
+	(defq end (stream-seek stream 0 +from_end) head (avi-read stream 0 12))
 	(when (and (eql (slice head 0 4) "RIFF") (eql (slice head 8 12) "AVI "))
 		(defq tops (avi-tops stream end) tracks (list) movis (list) idx1 :nil)
 		(each (lambda ((id at stop kind))

@@ -914,7 +914,7 @@
 ;a design's tree kept in the cache is an I-frame of it, the same read back
 (defq tfl_made (vessel-tree (clamp-sections 0)) tfl_kept (string-stream (cat "")))
 (iframe-write tfl_kept tfl_made (iframe-sent))
-(stream-seek tfl_kept 0 0)
+(stream-seek tfl_kept 0 +from_start)
 (defq tfl_kept (iframe-read tfl_kept (iframe-outlines tfl_kept (list))))
 (assert-list-eq "its masses and its leaves" (most tfl_made) (most tfl_kept))
 (assert-list-eq "and its joints" (map (# (length (. %0 :tolist))) (third tfl_made)) (map (# (length (. %0 :tolist))) (third tfl_kept)))

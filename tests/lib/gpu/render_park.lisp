@@ -13,7 +13,7 @@
 	rp_vals (list (list 'resolution (list 64.0 48.0)) (list 'time 0.5)))
 (cond
 	((not rp_canvas) (test-skip "the CPU's frames while the GPU gets ready" "this host has no shared memory"))
-	((= (gpu-format) 0) (test-skip "the CPU's frames while the GPU gets ready" "this host has no GPU"))
+	((= (gpu-format) +gpu_code_none) (test-skip "the CPU's frames while the GPU gets ready" "this host has no GPU"))
 	(:t (defq render (Render-shade rp_canvas "apps/demos/surface/surface.shader")
 			rp_select (list (mail-mbox)) rp_hows (list) rp_parked :nil rp_t0 (pii-time))
 		(def render :gpu_warm 0 :farm :nil)

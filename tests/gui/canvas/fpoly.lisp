@@ -12,7 +12,7 @@
 	(.-> canvas (:set_color +argb_white)
 		(:fpoly 0.0 0.0 +winding_odd_even (list (path x y x1 y x1 y1 x y1))))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(defq d (read-blk stream 1000000) off (- (length d) (* 20 20 4)))
 	(list (map! (# (logand (get-uint d (+ off (* 4 (+ 200 (!))))) 0xff)) '() 0 20)
 		(map! (# (logand (get-uint d (+ off (* 4 (+ (* (!) 20) 10)))) 0xff)) '() 0 20)))
@@ -80,7 +80,7 @@
 			(path-stroke-polygons (list) (* width 0.5) +join_miter
 				(list (path 40.0 40.0 100.0 40.0 100.0 100.0 40.0 100.0)))))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(defq d (read-blk stream 1000000) off (- (length d) (* 140 140 4)))
 	(length (reduce! (# (if (/= 0 (logand (get-uint d (+ off (* 4 (!)))) 0xff)) (push %0 (!)) %0)) '() (list) 0 (* 140 140))))
 
@@ -115,7 +115,7 @@
 	(. canvas :set_canvas_flags flags)
 	(.-> canvas (:set_color +argb_white) (:fpoly 0.0 y mode paths))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(hex-encode (sha256 (read-blk stream 100000000))))
 
 (defq fp_text "The quick brown fox jumps over the lazy dog, 0123456789 times; (WAVE) %$#@!"

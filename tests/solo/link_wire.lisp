@@ -27,7 +27,7 @@
 ;this end, the real one: the door, then the link's own tasks
 (defq lw_handle 0)
 (while (<= lw_handle 0)
-	(if (/= 0 (logand (net-poll lw_listener) 1)) (setq lw_handle (net-accept lw_listener)) (task-sleep 5000)))
+	(if (bits? (net-poll lw_listener) +net_poll_in) (setq lw_handle (net-accept lw_listener)) (task-sleep 5000)))
 (assert-true "the other end dials" (> lw_handle 0))
 (defq lw_shook (if (> lw_handle 0) (catch (door-shake lw_handle lw_key :nil :nil 30000000) :nil)))
 (assert-true "and is through the door" lw_shook)

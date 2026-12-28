@@ -22,7 +22,7 @@
 (defun tr-pixels (pixmap size)
 	(defq stream (memory-stream))
 	(pixmap-write pixmap stream 32)
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(slice (read-blk stream 1000000) 0 (* size size 4)))
 
 (defun tr-frame (vertex lens)

@@ -226,7 +226,7 @@ to the Mac, till two faults in how mail goes over a TCP link were mended.
   take a sync.
 
 * `(sync-push svc root rules_text [check remove kept no_modes herd_only])
-  -> :nil | :old | :refused | (sent bytes removed failed send gone remoded)`.
+  -> :nil | :old | :refused | (sent byte_count removed failed send gone remoded)`.
 
 `lib/crypto/hash_tree.inc`
 

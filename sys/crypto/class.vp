@@ -322,7 +322,7 @@
 
 (defq +aead_key 0 +aead_nonce 8 +aead_in 16 +aead_out 24 +aead_len 32 +aead_ok 40
 	+aead_state 48 +aead_pkey (+ 48 +poly1305_state_size) +aead_blk (+ +aead_pkey 64)
-	+aead_tag (+ +aead_blk 16) +aead_size (+ +aead_tag 16))
+	+aead_tag (+ +aead_blk 16) +aead_size (+ +aead_tag +aead_tag_size))
 
 (defun aead-start ()
 	;the inputs kept on the stack, and the key of the tag, the first 32
@@ -420,7 +420,7 @@
 	;block of the stack, to be looked at 8 bytes at a time
 	(assign `((:rsp ,+aead_in) (:rsp ,+aead_len)) '(:r0 :r1))
 	(vp-add-rr :r1 :r0)
-	(call :sys_mem :copy `(:r0 (& :rsp ,+aead_blk) 16))
+	(call :sys_mem :copy `(:r0 (& :rsp ,+aead_blk) ,+aead_tag_size))
 	(vp-load-rcr :rsp +aead_blk :r1)
 	(vp-load-rcr :rsp (+ +aead_blk 8) :r2)
 	(vp-load-rcr :rsp +aead_tag :r3)

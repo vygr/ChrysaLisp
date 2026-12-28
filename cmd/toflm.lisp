@@ -41,7 +41,7 @@
 						(defq out (memory-stream) frames (and (defq text (load file))
 								(flm-convert (string-stream text) out opt_r)))
 						(cond
-							(frames (stream-seek out 0 0)
+							(frames (stream-seek out 0 +from_start)
 								(defq parts (list) part :nil)
 								(while (nempty? (setq part (ifn (read-blk out 1048576) ""))) (push parts part))
 								(save (apply (const cat) (cat (list "") parts)) file)

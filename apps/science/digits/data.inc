@@ -31,7 +31,7 @@
 			(defq gz (memory-stream) resp (http-get (cat mirror name ".gz") (pmap) gz))
 			(cond
 				((defq bad (http-why resp)) (setq why bad) :nil)
-				(:t (stream-seek gz 0 0)
+				(:t (stream-seek gz 0 +from_start)
 					(defq path (mnist-cache name) out (file-stream path +file_open_write)
 						ok (inflate-gzip gz out))
 					(setq out :nil)
@@ -47,7 +47,7 @@
 	;left out, a part at a time
 	(each (lambda ((name byte_count head) at)
 			(defq stream (file-stream (mnist-cache name)) at at)
-			(stream-seek stream head 0)
+			(stream-seek stream head +from_start)
 			(while (defq part (read-blk stream 1048576))
 				(buf-set data at (length part) part)
 				(setq at (+ at (length part)))))

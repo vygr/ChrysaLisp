@@ -18,6 +18,14 @@
 (enums +select 0
 	(enum main timer mouse))
 
+;the pictures of the mouse, a frame each of media/images/mice.cpm, one
+;under another: an arrow, a plus, the bar of text, an hour glass, the
+;arrows both ways an edge or a corner is dragged, slant_up the way /
+;goes and slant_down the way \ does, a hand, and the arrows of a move
+(enums +mouse_type 0
+	(enum arrow plus text wait slant_up slant_down slant_down_2 slant_up_2
+		up_down up_down_2 across across_2 hand move))
+
 ;stack frame callbacks on the GUI thread from :draw method etc !!!
 (setq *stack_frame* (list))
 
@@ -29,23 +37,27 @@
 (defun mouse-type (view rx ry)
 	(if view
 		(defq mouse_type (case (pop (. view :type_of))
-				(:Title 13)
-				((:Vdu :Textfield) 2)
-				(:Slider 12)
+				(:Title +mouse_type_move)
+				((:Vdu :Textfield) +mouse_type_text)
+				(:Slider +mouse_type_hand)
 				(:Window
 					(case (if (= *mouse_buttons* 0)
 							(first (. view :drag_mode rx ry))
 							(get :drag_mode view))
-						(1 10) (2 8) (3 5) (4 10) (6 4) (8 8) (9 4) (12 5) (:t 0)))
-				(:t 0)))
-		(defq mouse_type 0))
+						((+drag_left +drag_right) +mouse_type_across)
+						((+drag_top +drag_bottom) +mouse_type_up_down)
+						((+drag_left_top +drag_right_bottom) +mouse_type_slant_down)
+						((+drag_right_top +drag_left_bottom) +mouse_type_slant_up)
+						(:t +mouse_type_arrow)))
+				(:t +mouse_type_arrow)))
+		(defq mouse_type +mouse_type_arrow))
 	(when (or (/= *mouse_x* *old_mouse_x*)
 			(/= *mouse_y* *old_mouse_y*)
 			(/= *mouse_type* mouse_type))
 		(setq *old_mouse_x* *mouse_x* *old_mouse_y* *mouse_y* *mouse_type* mouse_type)
 		(bind '(w h) (. *mouse* :pref_size))
 		(def *mouse* :offset_x 0 :offset_y (* mouse_type w -1))
-		(bind '(hx hy) (case mouse_type (0 '(0 0)) (12 '(6 0)) (:t '(8 8))))
+		(bind '(hx hy) (case mouse_type (+mouse_type_arrow '(0 0)) (+mouse_type_hand '(6 0)) (:t '(8 8))))
 		(. *mouse* :change_dirty (- *mouse_x* hx) (- *mouse_y* hy) w w)))
 
 (defun dispatch (msg type)
@@ -143,9 +155,8 @@
 	;what is on the screen, of the window whose title has want in it, of
 	;all of it if want is empty, or of an area if want is one, "(x y w h)",
 	;or "mouse w h", that big round the mouse, kept on the screen,
-	;as the reply to a grab: its width and its height, 4 bytes each, and
-	;its pixels. Empty if there is no such window, or it can not be read.
-	;The back buffer has the last frame
+	;as the reply to a grab, a +gui_grab. Empty if there is no such
+	;window, or it can not be read. The back buffer has the last frame
 	(bind '(& & sw sh) (. *screen* :get_bounds))
 	(defq area (cond
 			((empty? want) (list 0 0 sw sh))
@@ -165,7 +176,7 @@
 			(defq x1 (min sw (+ x w)) y1 (min sh (+ y h)) x (max 0 x) y (max 0 y) w (- x1 x) h (- y1 y))
 			(cond
 				((or (<= w 0) (<= h 0)) "")
-				((defq pixels (gui-read-screen x y w h)) (cat (char w 4) (char h 4) pixels))
+				((defq pixels (gui-read-screen x y w h)) (cat (setf-> (str-alloc +gui_grab_size) (+gui_grab_w w) (+gui_grab_h h)) pixels))
 				((cat "not read " (str (list x y w h))))))))
 
 (defun main ()
@@ -176,7 +187,7 @@
 		;from a command takes that node's if it has one, (mail-service)
 		service (mail-declare (task-mbox) "@Gui" "GUI Service 0.2")
 		*running* :t *quitting* :nil *old_mouse_x* -1 *old_mouse_y* -1
-		*mouse_type* 0 *mouse_x* 0 *mouse_y* 0 *mouse_buttons* 0 *mouse_id* 0
+		*mouse_type* +mouse_type_arrow *mouse_x* 0 *mouse_y* 0 *mouse_buttons* 0 *mouse_id* 0
 		*mods* 0 *key_dispatch* (Fmap) *focus* :nil)
 	;init screen widget. It has the user's properties, which each window
 	;finds what it does not set itself on, and then its own look, item 118

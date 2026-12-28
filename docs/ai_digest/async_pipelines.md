@@ -49,14 +49,14 @@ intermediate in-memory buffers:
 (when lz4
 	(defq lz4_stream (memory-stream))
 	(lz4-decompress source_stream lz4_stream)
-	(stream-seek lz4_stream 0 0)
+	(stream-seek lz4_stream 0 +from_start)
 	(setq source_stream lz4_stream))
 
 ; Stage 2: Decompress entire frame with RLE into a second intermediate buffer
 (when rle
 	(defq rle_stream (memory-stream))
 	(rle-decompress source_stream rle_stream num_bits 8 (* w h))
-	(stream-seek rle_stream 0 0)
+	(stream-seek rle_stream 0 +from_start)
 	(setq source_stream rle_stream))
 
 ; Stage 3: Read from final intermediate buffer into target pixmap

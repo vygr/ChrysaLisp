@@ -174,6 +174,9 @@ The Net services find each other by the name `*Mesh`, and so does the
 
 * `service/net/door.inc`, `door.lisp`, `gate.lisp`, the key and the proof.
 
+* `service/net/struct.inc`, what those here agree on, the ports, what
+  `(net-poll)` answers, what a link is started with.
+
 * `service/net/link.vp`, a link's tasks. `service/net/lisp.vp`, the calls
   the service makes of the host, with `(net-links)` and `(net-drop)`.
 

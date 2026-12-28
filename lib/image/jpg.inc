@@ -374,7 +374,7 @@
 			;what the decode needs, numbers and lists of them, that go in its form
 			info (list w h comps (. head :find :scan) (map (# (if %0 (apply (const list) %0))) (. head :find :quant))
 				(. head :find :dc) (. head :find :ac) (. head :find :restart) (. head :find :spectral)))
-		(setf pixmap +pixmap_type 32 0)
+		(setf pixmap +pixmap_type +pixmap_type_argb 0)
 		;the scans decoded by a stage reading the stream from where the head left it
 		(unless (stages-load stream pixmap 32
 				(list (stage "lib/image/jpg.inc" (if (. head :find :progressive) 'jpg-progressive 'jpg-decode) (list 'quote info))))

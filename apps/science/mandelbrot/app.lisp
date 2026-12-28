@@ -46,7 +46,7 @@
 	;the patience of the CPU's farm, a square is quick
 	+retry_timeout (* 5 +second)
 	;the GPU if there is one, and it can be switched to the CPU and back
-	id :t has_gpu (> (gpu-format) 0)
+	id :t has_gpu (> (gpu-format) +gpu_code_none)
 	;a child draws a square of the picture straight onto the canvas, its
 	;pixels in shared memory
 	shared_canvas (canvas-shared +width +height 1)

@@ -20,8 +20,8 @@
 	(defq bufs (shader-buffers program) reads (length (filter (# (eql (third %0) :read)) bufs))
 		layout (list reads (- (length bufs) reads) 1 +sh_kernel_threads 1 1))
 	(case (gpu-format)
-		(1 (list (shader-msl-kernel program) layout))
-		(2 (list (shader-spirv-kernel program) layout))))
+		(+gpu_code_msl (list (shader-msl-kernel program) layout))
+		(+gpu_code_spirv (list (shader-spirv-kernel program) layout))))
 
 (defun shader-gpu-kernel (program)
 	; (shader-gpu-kernel program) -> :nil | kernel

@@ -71,9 +71,9 @@
 			(when (and msg (>= (length msg) +sync_rpc_size))
 				(defq reply_id (getf msg +sync_rpc_reply_id) kind (getf msg +sync_rpc_type)
 					at (getf msg +sync_rpc_at) total (getf msg +sync_rpc_total)
-					mode (logand (getf msg +sync_rpc_mode) 511)
+					mode (logand (getf msg +sync_rpc_mode) +file_mode_perms)
 					data (slice msg +sync_rpc_data -1) status 0 back ""
-					node (slice reply_id +long_size -1))
+					node (slice reply_id +mailbox_id_size -1))
 				;who it is is said first, with a mode of 1 if only as the herd; one
 				;from before that was said is taken as saying no waypoint. A yes is
 				;kept, a no is not: a machine just linked may not yet be known to be

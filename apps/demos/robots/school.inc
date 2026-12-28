@@ -104,7 +104,7 @@
 	;(params spreads) for each of the crew, the numbers of its network and the
 	;logs of its spreads, or :nil for a new one, whose acts are at first of
 	;nothing. :nil with no GPU, or one that can not build the solver
-	(when (> (gpu-format) 0)
+	(when (> (gpu-format) +gpu_code_none)
 		(defq solids (list) rows (doubles) levels (nums) kinds (nums) many (* squads (length crew)))
 		(if (> (length crew) +squad_most) (throw "A squad of more than there may be !" crew))
 		(times +school_tiers

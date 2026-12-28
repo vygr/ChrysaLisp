@@ -20,7 +20,7 @@
 	(entry :sys_mail :out '())
 	(vp-alloc slot_size)
 
-	(call :sys_task :set_priority '(tk_out_link_priority))
+	(call :sys_task :set_priority '(+tk_priority_out_link))
 	(call :sys_kernel :id :nil '(:r0 :r1))
 	(save-node-id :rsp slot_node_id :r0 :r1)
 	(fn-bind 'sys/statics/statics :r0)

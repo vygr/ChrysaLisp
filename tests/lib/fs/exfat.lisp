@@ -20,7 +20,7 @@
 
 (defun xf-flags (stream)
 	;the flags of the volume, as the device has them
-	(stream-seek stream 0 0)
+	(stream-seek stream 0 +from_start)
 	(getf (read-blk stream 512) +exfat_boot_flags))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;
@@ -145,7 +145,7 @@
 (exfat-begin vol)
 (assert-eq "busy" +exfat_flag_busy (logand (xf-flags stream) +exfat_flag_busy))
 (exfat-save vol "held.txt" small)
-(assert-true "unclean if mounted now" (get :unclean (exfat-mount (string-stream (cat (progn (stream-seek stream 0 2) (str stream)))))))
+(assert-true "unclean if mounted now" (get :unclean (exfat-mount (string-stream (cat (progn (stream-seek stream 0 +from_end) (str stream)))))))
 (exfat-end vol)
 (assert-eq "not busy again" 0 (logand (xf-flags stream) +exfat_flag_busy))
 

@@ -21,6 +21,49 @@
 #include <stdint.h>
 #include <string.h>
 
+// what a node tells this driver and is told, by number, the names of
+// sys/gpu/struct.inc, +gpu_code, +gpu_tell, +gpu_into and +gpu_way, and +cull
+// of lib/gpu/shader.inc
+
+// the language a kernel or a pair is given in
+enum
+{
+	gpu_code_none,
+	gpu_code_msl,
+	gpu_code_spirv,
+};
+
+// what host_gpu_notify is to tell of
+enum
+{
+	gpu_tell_ticket,
+	gpu_tell_kernel,
+	gpu_tell_pair,
+};
+
+// where host_gpu_draw draws: a target of this driver's, read back, a texture
+// of the GUI driver's, or a target of this driver's, kept there
+enum
+{
+	gpu_into_target,
+	gpu_into_gui,
+	gpu_into_keep,
+};
+
+// the second byte of a pair's layout: which triangles are left out, none,
+// those that face away or those that face us, the two low bits, and how the
+// pair draws, a bit each
+enum
+{
+	cull_none,
+	cull_back,
+	cull_front,
+	cull_mask = 3,
+	gpu_way_flat = 1 << 2,
+	gpu_way_seen = 1 << 3,
+	gpu_way_reversed = 1 << 4,
+};
+
 static SDL_GPUDevice *device = nullptr;
 static bool device_tried = false;
 
@@ -83,15 +126,15 @@ SDL_GPUDevice *host_gpu_device()
 	return device;
 }
 
-// the shading language a kernel is given in, 0 if there is no GPU
+// the shading language a kernel is given in, gpu_code_none if there is no GPU
 
 uint64_t host_gpu_format()
 {
-	if (!host_gpu_device()) return 0;
+	if (!host_gpu_device()) return gpu_code_none;
 	auto formats = SDL_GetGPUShaderFormats(device);
-	if (formats & SDL_GPU_SHADERFORMAT_MSL) return 1;
-	if (formats & SDL_GPU_SHADERFORMAT_SPIRV) return 2;
-	return 0;
+	if (formats & SDL_GPU_SHADERFORMAT_MSL) return gpu_code_msl;
+	if (formats & SDL_GPU_SHADERFORMAT_SPIRV) return gpu_code_spirv;
+	return gpu_code_none;
 }
 
 // a buffer a kernel reads and writes, of size bytes
@@ -367,7 +410,7 @@ void *host_gpu_kernel_create(const char *code, uint64_t size, const uint32_t *la
 	k->info.code = k->code;
 	k->info.code_size = size;
 	k->info.entrypoint = "kernel_main";
-	k->info.format = format == 1 ? SDL_GPU_SHADERFORMAT_MSL : SDL_GPU_SHADERFORMAT_SPIRV;
+	k->info.format = format == gpu_code_msl ? SDL_GPU_SHADERFORMAT_MSL : SDL_GPU_SHADERFORMAT_SPIRV;
 	k->info.num_readonly_storage_buffers = layout[0];
 	k->info.num_readwrite_storage_buffers = layout[1];
 	k->info.num_uniform_buffers = layout[2];
@@ -420,7 +463,7 @@ static void order_copy(SDL_GPUCommandBuffer *cmd)
 	if (!order_tried)
 	{
 		order_tried = true;
-		if (host_gpu_format() != 2) return;
+		if (host_gpu_format() != gpu_code_spirv) return;
 		SDL_GPUBufferCreateInfo info = {};
 		info.usage = SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_READ;
 		info.size = 4;
@@ -585,7 +628,7 @@ struct Pair
 };
 
 // the pair that kept the last draw from being drawn, still being built, for
-// host_gpu_notify of kind 2: the task that drew asks straight after, with
+// host_gpu_notify of gpu_tell_pair: the task that drew asks straight after, with
 // nothing of the node's run between, so it is the one its draw met
 
 static Pair *draw_building = nullptr;
@@ -658,8 +701,8 @@ static int SDLCALL build_pair(void *data)
 		// the front of a triangle is the side it goes round counter
 		// clockwise from, and what is nearest is what is seen
 		info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
-		info.rasterizer_state.cull_mode = pair->cull == 1 ? SDL_GPU_CULLMODE_BACK
-			: pair->cull == 2 ? SDL_GPU_CULLMODE_FRONT : SDL_GPU_CULLMODE_NONE;
+		info.rasterizer_state.cull_mode = pair->cull == cull_back ? SDL_GPU_CULLMODE_BACK
+			: pair->cull == cull_front ? SDL_GPU_CULLMODE_FRONT : SDL_GPU_CULLMODE_NONE;
 		// a pixel comes with its alpha multiplied in, and goes over what is there
 		target.blend_state.enable_blend = !pair->flat;
 		target.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
@@ -710,8 +753,8 @@ static Uint8 *pair_code(const char *code, uint64_t size)
 
 // a vertex shader and a pixel shader, MSL text or SPIR-V modules, their
 // functions vertex_main and fragment_main. The layout is how many attrs a
-// vertex has, the cull, 0 none, 1 those that face away, 2 those that face
-// us, and 4 more for a flat pair, then how many floats each attr is, a byte
+// vertex has, the cull, cull_none, cull_back or cull_front, and with it the
+// bits of gpu_way, then how many floats each attr is, a byte
 // each, then how many pictures the pixel shader reads from, a byte, and
 // how many of the attrs, the last, are an instance's, a byte.
 // Given at once, it may not be built yet, and may not build at all, a draw
@@ -727,12 +770,12 @@ void *host_gpu_pair_create(const char *vertex, uint64_t vertex_size, const char 
 	host_gpu_sample_count();
 	auto pair = (Pair*)SDL_malloc(sizeof(Pair));
 	pair->pipeline = nullptr;
-	pair->format = format == 1 ? SDL_GPU_SHADERFORMAT_MSL : SDL_GPU_SHADERFORMAT_SPIRV;
+	pair->format = format == gpu_code_msl ? SDL_GPU_SHADERFORMAT_MSL : SDL_GPU_SHADERFORMAT_SPIRV;
 	pair->num_attrs = layout[0] > max_pair_attrs ? max_pair_attrs : layout[0];
-	pair->cull = layout[1] & 3;
-	pair->flat = (layout[1] & 4) ? 1 : 0;
-	pair->seen = (layout[1] & 8) ? 1 : 0;
-	pair->reversed = (layout[1] & 16) ? 1 : 0;
+	pair->cull = layout[1] & cull_mask;
+	pair->flat = (layout[1] & gpu_way_flat) ? 1 : 0;
+	pair->seen = (layout[1] & gpu_way_seen) ? 1 : 0;
+	pair->reversed = (layout[1] & gpu_way_reversed) ? 1 : 0;
 	auto textures = layout[2 + layout[0]];
 	pair->num_textures = textures > max_pair_textures ? max_pair_textures : textures;
 	auto instance = layout[3 + layout[0]];
@@ -1025,7 +1068,7 @@ static void order_draw(SDL_GPUCommandBuffer *cmd)
 	if (!draw_order_tried)
 	{
 		draw_order_tried = true;
-		if (host_gpu_format() != 2) return;
+		if (host_gpu_format() != gpu_code_spirv) return;
 		SDL_GPUBufferCreateInfo info = {};
 		info.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
 		info.size = 4;
@@ -1055,11 +1098,11 @@ static void order_draw(SDL_GPUCommandBuffer *cmd)
 // pixel shader reads from, a handle of 8 bytes each, as many as the pair
 // was made to have.
 //
-// With gui 0 the target is one of this driver's, and what is given is a
+// With gui gpu_into_target the target is one of this driver's, and what is given is a
 // ticket: take copies the pixels drawn, w by h of 32 bits, blue green red
-// alpha, the top row first, and lets it go. With gui 1 the target is a
+// alpha, the top row first, and lets it go. With gui gpu_into_gui the target is a
 // texture of the GUI driver's, drawn into where it is, nothing is read
-// back, and its ticket says only when the GPU is done. With gui 2 the
+// back, and its ticket says only when the GPU is done. With gui gpu_into_keep the
 // target is one of this driver's, and what is drawn is kept in it, on the
 // GPU, for the draws after to read as a picture: nothing is read back, and
 // its ticket says only when the GPU is done. Any way 0 is nothing
@@ -1078,7 +1121,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 {
 	auto failed = (void*)-1;
 	draw_building = nullptr;
-	if (!host_gpu_device() || !handle || size < 16 || gui > 2 || (gui == 1 && !gui_hooks)
+	if (!host_gpu_device() || !handle || size < 16 || gui > gpu_into_keep || (gui == gpu_into_gui && !gui_hooks)
 		|| host_gpu_depth_format() == SDL_GPU_TEXTUREFORMAT_INVALID) return failed;
 	struct Draw { Pair *pair; Mesh *mesh; uint64_t vlen, plen; Mesh *inst; const Uint8 *vblock, *pblock, *textures; };
 	auto data = (const Uint8*)frame;
@@ -1128,7 +1171,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 	SDL_GPUTexture *color = nullptr, *depth = nullptr, *samples = nullptr;
 	Uint32 w = 0, h = 0;
 	bool ready = result != failed && !building;
-	if (ready && gui == 1)
+	if (ready && gui == gpu_into_gui)
 	{
 		auto can = gui_hooks->target(handle, &color, flat ? nullptr : &depth, &samples, &w, &h);
 		if (can < 0) result = failed;
@@ -1183,7 +1226,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 	}
 	// what is read back of a target of this driver's
 	SDL_GPUTransferBuffer *transfer = nullptr;
-	if (ready && gui == 0)
+	if (ready && gui == gpu_into_target)
 	{
 		SDL_GPUTransferBufferCreateInfo ti = {};
 		ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
@@ -1265,14 +1308,14 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 			SDL_DrawGPUPrimitives(pass, d->mesh->floats / d->pair->stride, instances, 0, 0);
 		}
 		SDL_EndGPURenderPass(pass);
-		if (gui == 2)
+		if (gui == gpu_into_keep)
 		{
 			// kept on the GPU, for the draws after to read: nothing is read
 			// back, the ticket says when it is over
 			auto t = ticket_of(cmd, nullptr, 0);
 			result = t ? t : failed;
 		}
-		else if (gui == 1)
+		else if (gui == gpu_into_gui)
 		{
 			gui_hooks->drawn(handle, SDL_SubmitGPUCommandBufferAndAcquireFence(cmd));
 			// a ticket of it too, done says when the GPU is over it
@@ -1307,10 +1350,11 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 }
 
 // mbox, the net id of a mailbox of this node, told value by the node's
-// kernel when what handle is of is over: kind 0 a ticket, its work, 1 a
-// kernel, built, or failed to be, 2 the pair that kept the last draw from
-// being drawn, handle unused. 1 if it will be, 0 if it can not be: of kind
-// 2, a last draw that was kept by the GUI's texture, not by a pair.
+// kernel when what handle is of is over: kind gpu_tell_ticket a ticket, its
+// work, gpu_tell_kernel a kernel, built, or failed to be, gpu_tell_pair the
+// pair that kept the last draw from being drawn, handle unused. 1 if it will
+// be, 0 if it can not be: of gpu_tell_pair, a last draw that was kept by the
+// GUI's texture, not by a pair.
 // A ticket is not taken till its mail has come, the thread that waits for
 // it holds its fence till then. A ticket of a draw into the GUI driver's
 // texture has its fence kept by the driver, for its own turns: an empty
@@ -1319,11 +1363,11 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 
 uint64_t host_gpu_notify(void *handle, uint64_t kind, const uint64_t *mbox, int64_t value)
 {
-	if (!mbox || (!handle && kind != 2)) return 0;
+	if (!mbox || (!handle && kind != gpu_tell_pair)) return 0;
 	auto id = mbox[0];
 	switch (kind)
 	{
-	case 0:
+	case gpu_tell_ticket:
 	{
 		auto t = (Ticket*)handle;
 		if (t->gui)
@@ -1347,13 +1391,13 @@ uint64_t host_gpu_notify(void *handle, uint64_t kind, const uint64_t *mbox, int6
 		notify_thread(t->fence, false, id, value);
 		return 1;
 	}
-	case 1:
+	case gpu_tell_kernel:
 	{
 		auto k = (Kernel*)handle;
 		notify_when_built(&k->state, kernel_building, &k->notify, &k->notify_value, id, value);
 		return 1;
 	}
-	case 2:
+	case gpu_tell_pair:
 	{
 		if (!draw_building) return 0;
 		auto p = draw_building;
@@ -1364,6 +1408,8 @@ uint64_t host_gpu_notify(void *handle, uint64_t kind, const uint64_t *mbox, int6
 	}
 	return 0;
 }
+
+// in the order of +gpu, sys/gpu/struct.inc
 
 void (*host_gpu_funcs[]) = {
 	(void*)host_gpu_format,
