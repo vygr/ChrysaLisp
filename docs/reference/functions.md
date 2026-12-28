@@ -19428,6 +19428,12 @@ no child takes, so a timeout too short for any machine still comes to
 enough, and a child is never started again for ever
 ```
 
+### snap
+
+```code
+the nearest of a grid of s, the one below it for what is under 0 too
+```
+
 ### solid-box
 
 ```code

@@ -157,7 +157,7 @@
 		(raise :scroll_x :scroll_y :vdu_text)
 		(bind '(w h) (. vdu_text :char_size))
 		(defq x (getf event +ev_msg_mouse_rx) y (getf event +ev_msg_mouse_ry))
-		(setq x (if (>= x 0) x (- x w)) y (if (>= y 0) y (- y h)))
+		(setq x (if (>= x 0) x (- x (dec w))) y (if (>= y 0) y (- y (dec h))))
 		(list (+ scroll_x (/ x w)) (+ scroll_y (/ y h))))
 
 	(defmethod :set_ink_color (col)

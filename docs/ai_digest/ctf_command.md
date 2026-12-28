@@ -285,6 +285,7 @@ based on character boundaries:
   and the running minimum rising by half a slice step per slice (slope 0.5).
   This prevents the 1D slice cavities and overhangs from collapsing, maintaining
   proper legibility in sequences like "RISC-V".
+
 ### C. What Is Read Of A Font
 
 A TrueType glyph made of others, an accented letter, is drawn as its parts,

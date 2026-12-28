@@ -1,1 +1,17 @@
-:t
+(report-header "Vdu fields: what it is laid out with, where the struct says it is")
+;nothing before it, so what it needs and does not import is an error here
+(import "gui/vdu/struct.inc")
+(import "gui/vdu/lisp.inc")
+(import "gui/font/struct.inc")
+(import "gui/lisp.inc")
+
+(defq vs_vdu (Vdu) vs_font (create-font "fonts/Hack-Regular.ctf" 17))
+(def vs_vdu :font vs_font :vdu_width 33 :vdu_height 7)
+(. vs_vdu :layout)
+(assert-list-eq "its size in characters" '(33 7) (getf-> vs_vdu (+vdu_width 0) (+vdu_height 0)))
+(assert-list-eq "the size of one" (. vs_vdu :char_size) (getf-> vs_vdu (+vdu_char_width 0) (+vdu_char_height 0)))
+(assert-eq "its font" vs_font (getf vs_vdu +vdu_font 0))
+(assert-eq "and the pictures of its characters are that font's" (getf vs_font +font_chars 0) (getf vs_vdu +vdu_textures 0))
+(def vs_vdu :font (defq vs_other (create-font "fonts/Hack-Regular.ctf" 19)))
+(. vs_vdu :layout)
+(assert-eq "given another, that one's" (getf vs_other +font_chars 0) (getf vs_vdu +vdu_textures 0))

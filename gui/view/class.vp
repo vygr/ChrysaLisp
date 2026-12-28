@@ -290,6 +290,10 @@
 	;test parent
 	(assign '((:r0 +hmap_parent)) '(:r1))
 	(vpif '(:r1 /= 0))
+		;with no GUI there is no frame to draw what was under it
+		(fn-bind 'sys/statics/statics :r1)
+		(assign '((:r1 statics_gui_temps)) '(:r1))
+		(gotoif '(:r1 = 0) 'no_gui)
 		(vp-push :r0)
 
 		;add dirty
@@ -347,6 +351,9 @@
 
 	(exit :view :hide '(:r0))
 	(vp-ret)
+
+(vp-label 'no_gui)
+	(jump :view :sub '(:r0))
 
 (def-func-end)
 

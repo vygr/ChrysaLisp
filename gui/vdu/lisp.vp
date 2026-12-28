@@ -188,6 +188,10 @@
 	(assign '(:r0) '((:rsp slot_vdu)))
 	(call :vdu :get_long_prop `((:rsp slot_vdu) ,static_sym_vdu_width) '(& (:rsp slot_w)))
 	(call :vdu :get_long_prop `((:rsp slot_vdu) ,static_sym_vdu_height) '(& (:rsp slot_h)))
+	;less than none is none, the slots of 32 bits read with their sign
+	(assign '((:rsp slot_w i) (:rsp slot_h i)) '(:r0 :r1))
+	(vp-simd vp-max-cr '(0) '(:r0 :r1))
+	(save-fields :rsp '(slot_w slot_h) '(:r0 :r1))
 	(call :vdu :ref_prop `((:rsp slot_vdu) ,static_sym_font) '(& :r1))
 	(assign '(:r1 (:rsp slot_vdu)) '((:rsp slot_font) :r0))
 	(assign '((:r0 +vdu_font)) '(:r2))

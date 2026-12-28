@@ -1,1 +1,12 @@
-:t
+(report-header "The file picker: an action for all its window sends")
+(defq main :nil)
+(import "apps/system/files/child.lisp")
+
+(defq fa_none (list))
+(each (lambda (view)
+		(each (# (unless (lambda-func? (. *event_map* :find %0)) (push fa_none %0))) (get :targets view)))
+	(filter (# (or (Button? %0) (Textfield? %0))) (. *window* :flatten)))
+(assert-list-eq "every button and field of the window has an action" '() fa_none)
+(defq fa_all (map (# (. *event_map* :find %0)) (list +event_close +event_up +event_path +event_ok +event_kinds +event_filter)))
+(assert-true "no two the same one" (notany (lambda (func) (/= (length (filter (# (eql %0 func)) fa_all)) 1)) fa_all))
+(assert-true "a row's is sent out too, the picker calls it" (lambda-func? action-item))

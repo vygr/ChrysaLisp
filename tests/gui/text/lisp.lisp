@@ -1,1 +1,47 @@
-:t
+(report-header "Text: as much of it as is drawn, the room it asks for, and its paper by its state")
+;nothing before it, so what it needs and does not import is an error here
+(import "gui/text/lisp.inc")
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+(import "././ctx/draws.inc")
+
+;the most of a text, cut between characters
+(defun tx-of (num) (apply (const cat) (map! (const (lambda () "a")) '() 0 num)))
+(assert-list-eq "short of the most, none, and it exactly" (list "abc" "" (tx-of +text_most))
+	(list (text-most "abc") (text-most "") (text-most (tx-of +text_most))))
+(assert-eq "one more is cut to it" (tx-of +text_most) (text-most (tx-of (inc +text_most))))
+(each (lambda ((code size))
+		;a character over the end by each of its bytes but the first, and one that ends at it
+		(defq char (num-to-utf8 code))
+		(assert-eq (cat "a character is of " (str size) " bytes") size (length char))
+		(each! (lambda ()
+				(defq before (tx-of (- +text_most (!))))
+				(assert-eq (cat "of one of " (str size) " with " (str (!)) " in, " (if (= (!) size) "all" "none"))
+					(if (= (!) size) (cat before char) before) (text-most (cat before char "zz"))))
+			'() 1 (inc size)))
+	'((0xe9 2) (0x20ac 3) (0x1f600 4)))
+
+;the room it asks for
+(ui-window tx_window ()
+	(ui-text tx_text (:text "some words")))
+(defq tx_bounds (font-glyph-bounds (get :font tx_text) "some words"))
+(assert-list-eq "the room of its text in its font" tx_bounds (. tx_text :constraint))
+(def tx_text :min_width 500 :min_height 1)
+(assert-list-eq "or the least it is told, each way" (list 500 (second tx_bounds)) (. tx_text :constraint))
+(undef tx_text :min_width :min_height)
+(def tx_text :text (tx-of 600))
+(assert-list-eq "of a long one, that of what is drawn" (font-glyph-bounds (get :font tx_text) (tx-of +text_most))
+	(. tx_text :constraint))
+
+;what is behind the text
+(. tx_text :set_bounds 0 0 40 20)
+(def tx_text :text "x")
+(defun tx-paper (paper state)
+	(def tx_text :paper paper :state state :paper_highlight 0xffc06020)
+	(draws-filled (draws-of tx_text)))
+(assert-list-eq "all of it its paper" '((0xff406080 0 0 40 20)) (tx-paper 0xff406080 0))
+(assert-list-eq "a half as bright when it is selected" '((0xff203040 0 0 40 20)) (tx-paper 0xff406080 +text_state_selected))
+(assert-list-eq "the highlight's when that is what it is" '((0xffc06020 0 0 40 20)) (tx-paper 0xff406080 +text_state_highlight))
+(assert-list-eq "and both, that a half as bright" '((0xff603010 0 0 40 20))
+	(tx-paper 0xff406080 (bit-mask +text_state_highlight +text_state_selected)))
+(assert-list-eq "pressed alone, no other" '((0xff406080 0 0 40 20)) (tx-paper 0xff406080 +text_state_pressed))

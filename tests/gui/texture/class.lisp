@@ -1,1 +1,19 @@
-:t
+(report-header "Texture: held by the font it is of, and by each that is given it, and let go of")
+;nothing before it, so what it needs and does not import is an error here
+(import "gui/texture/lisp.inc")
+(import "gui/font/lisp.inc")
+(import "gui/canvas/lisp.inc")
+
+(defq tc_font (create-font "fonts/OpenSans-Regular.ctf" 25) tc_texture (font-sym-texture tc_font 'held-here))
+(defun tc-held () (getf tc_texture +obj_count 0))
+(defq tc_was (tc-held) tc_sized (texture-sized tc_texture))
+(assert-eq "what a blit is given holds it" (inc tc_was) (tc-held))
+(setq tc_sized :nil)
+(assert-eq "and no more once it is gone" tc_was (tc-held))
+(texture-metrics tc_texture)
+(assert-eq "its size asked for holds nothing" tc_was (tc-held))
+(defq tc_canvas (Canvas 4 4))
+(setf tc_canvas +canvas_texture tc_texture 0)
+(assert-eq "one that shows it holds it" (inc tc_was) (tc-held))
+(setf tc_canvas +canvas_texture (font-sym-texture tc_font 'another) 0)
+(assert-eq "till it shows another" tc_was (tc-held))

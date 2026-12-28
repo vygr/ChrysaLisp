@@ -1,1 +1,16 @@
-:t
+(report-header "Sync service: its file starts one, on the root it is told, and it goes when it is told")
+(import "lib/files/sync.inc")
+
+(defq sv_name (cat "*SyncFile" (str (pii-pid))) sv_root (cat "tests/scratch/sync_file_" (str (pii-pid))) sv_mbox (mail-mbox))
+(save "there" (cat sv_root "/a file.txt"))
+(assert-list-eq "none of the name yet" '() (sync-services sv_name))
+(mail-send (open-child "service/sync/app.lisp" +kn_call_pin) (cat sv_name "\n" sv_root))
+(while (empty? (sync-services sv_name)) (task-sleep 1000))
+(bind '((sv_svc &rest sv_says)) (sync-services sv_name))
+(assert-list-eq "it says the machine it is on, what that is, and where it writes"
+	(list (hex-encode (system-id)) (cat (str (cpu)) "/" (str (os))) sv_root) sv_says)
+(assert-eq "the top of its tree is the tree's" (hash-tree-root (sync-tree sv_root (sync-rules ""))) (sync-root sv_svc ""))
+(sync-tell sv_svc sv_mbox +sync_type_quit "")
+(assert-list-eq "told to go" '(0 "") (sync-hear sv_mbox))
+(while (nempty? (sync-services sv_name)) (task-sleep 1000))
+(pii-remove sv_root)

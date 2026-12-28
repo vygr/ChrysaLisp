@@ -1,1 +1,60 @@
-:t
+(report-header "Slider: what is shown of a length, and the mouse that moves it")
+;nothing before it, so what it needs and does not import is an error here
+(import "gui/slider/lisp.inc")
+(import "gui/lisp.inc")
+(import "././ctx/draws.inc")
+
+(defclass Sl-told () (Slider)
+	(def this :told 0 :paper 0xff808080)
+	(defmethod :emit ()
+		(def this :told (inc (get :told this)))
+		this))
+(defun sl-slider (w h maximum portion)
+	; (sl-slider w h maximum portion) -> slider
+	(def (defq slider (Sl-told)) :maximum maximum :portion portion)
+	(. slider :set_bounds 0 0 w h))
+(defun sl-knob (slider value)
+	; (sl-knob slider value) -> (argb x y w h)
+	;what is drawn last, the part of it that moves
+	(def slider :value value)
+	(last (draws-filled (draws-of slider))))
+
+;150 shown of 250: the trough is 152 long, less one at each end 150, of
+;which the knob is 90 and has 60 to go, all of it a pixel clear of the edge
+(defq sl_down (sl-slider 10 152 100 150) sl_across (sl-slider 152 10 100 150) sl_grey 0xff808080)
+(assert-list-eq "upright, at the top" (list sl_grey 2 2 6 88) (sl-knob sl_down 0))
+(assert-list-eq "half way" (list sl_grey 2 32 6 88) (sl-knob sl_down 50))
+(assert-list-eq "and at the bottom, two short of the end" (list sl_grey 2 62 6 88) (sl-knob sl_down 100))
+(assert-list-eq "along, the same the other way about" (map (lambda ((c x y w h)) (list c y x h w))
+		(map (# (sl-knob sl_down %0)) '(0 50 100)))
+	(map (# (sl-knob sl_across %0)) '(0 50 100)))
+(assert-list-eq "with all of it shown it fills the trough" (list sl_grey 2 2 6 148) (sl-knob (sl-slider 10 152 0 150) 0))
+(assert-list-eq "a knob is never so small it can not be held" (list sl_grey 2 2 6 6) (sl-knob (sl-slider 10 152 100000 150) 0))
+(assert-list-eq "and is still two short of the end" 150
+	(progn (bind '(& & y & h) (sl-knob (sl-slider 10 152 100000 150) 100000)) (+ y h)))
+
+(assert-list-eq "the size it asks for" '(10 10) (. sl_down :constraint))
+(def sl_across :min_width 40)
+(assert-list-eq "and what it is told of" '(40 10) (. sl_across :constraint))
+
+;the mouse: as far as it is moved of the length of the slider, so much of all there is
+(defun sl-does (slider value &rest events)
+	; (sl-does slider value [event ...]) -> ((value state told) ...)
+	(def slider :value value :told 0)
+	(map (lambda ((method x y))
+			((.? slider method) slider method (setf-> (str-alloc +ev_msg_mouse_size)
+				(+ev_msg_type +ev_type_mouse) (+ev_msg_mouse_rx x) (+ev_msg_mouse_ry y)
+				(+ev_msg_mouse_buttons +button_left)))
+			(list (get :value slider) (get :state slider) (get :told slider)))
+		events))
+(defq sl_drag (sl-slider 10 250 100 150) sl_along (sl-slider 250 10 100 150))
+(assert-list-eq "pressed it is held, and where it was" '((20 1 0)) (sl-does sl_drag 20 '(:mouse_down 5 40)))
+(assert-list-eq "moved, by as much, told of each time it is another" '((20 1 0) (50 1 1) (50 1 1) (10 1 2) (10 0 2))
+	(sl-does sl_drag 20 '(:mouse_down 5 40) '(:mouse_move 5 70) '(:mouse_move 5 70) '(:mouse_move 5 30) '(:mouse_up 5 30)))
+(assert-list-eq "no less than none, no more than all" '((20 1 0) (0 1 1) (100 1 2))
+	(sl-does sl_drag 20 '(:mouse_down 5 100) '(:mouse_move 5 0) '(:mouse_move 5 249)))
+(assert-list-eq "out of its side it still moves, but is not lit" '((20 1 0) (30 0 1) (30 1 1))
+	(sl-does sl_drag 20 '(:mouse_down 5 40) '(:mouse_move 15 50) '(:mouse_move 5 50)))
+(assert-list-eq "one along is moved along" '((20 1 0) (50 1 1) (50 1 1))
+	(sl-does sl_along 20 '(:mouse_down 40 5) '(:mouse_move 70 5) '(:mouse_move 70 9)))
+(assert-eq "held, its knob is brighter" (canvas-brighter sl_grey) (first (sl-knob sl_along 0)))

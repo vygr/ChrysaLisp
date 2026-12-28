@@ -1,1 +1,28 @@
-:t
+(report-header "Shader sdf: how far a point is from a shape, less than 0 inside it")
+
+(import "./shade_kit.inc")
+
+(defq df_prog (shader-load (sk-file "sdf")))
+(bind '(df_hash df_hash33 df_noise df_sphere df_box df_rounded df_smin df_segment)
+	(map (# (shader-vp-func df_prog %0)) '(hash hash33 noise sphere box rounded_cube smin segment)))
+
+(assert-true "a ball: its middle, its face, and past it" (sk-near? '(-2.0 0.0 5.0)
+	(map (# (sk-call df_sphere %0 '(1.0 1.0 1.0) 2.0)) '((1.0 1.0 1.0) (1.0 3.0 1.0) (4.0 7.0 3.0)))))
+;3 6 2 is 7 long. A box of half sizes 1 2 3: in it, on a face, off a face, an edge 3 4 5 and a corner 1 2 2 is 3
+(assert-true "a box: a face, an edge and a corner" (sk-near? '(-1.0 -0.5 0.0 4.0 5.0 3.0)
+	(map (# (sk-call df_box %0 '(1.0 2.0 3.0))) '((0.0 0.0 0.0) (0.5 0.0 0.0) (0.0 -2.0 0.0) (-5.0 0.0 0.0) (4.0 6.0 0.0) (2.0 -4.0 5.0)))))
+(assert-true "a rounded one the same at a face" (sk-near? '(0.0 4.0)
+	(map (# (sk-call df_rounded %0 '(1.0 2.0 3.0) 0.5)) '((1.0 0.0 0.0) (0.0 -6.0 0.0)))))
+;its corner is a ball of 0.5 about 0.5 1.5 2.5, 0.866 less 0.5 from the box's
+(assert-true "and cut back at a corner" (sk-near? 0.366 (sk-call df_rounded '(1.0 2.0 3.0) '(1.0 2.0 3.0) 0.5)))
+(assert-true "a line: beside it, and past each end" (sk-near? '(3.0 5.0 5.0 0.0)
+	(map (# (sk-call df_segment %0 '(1.0 0.0 0.0) '(5.0 0.0 0.0))) '((2.0 0.0 3.0) (8.0 4.0 0.0) (-2.0 0.0 -4.0) (4.0 0.0 0.0)))))
+(assert-true "the least of two far apart" (sk-near? '(1.0 1.0) (list (sk-call df_smin 1.0 3.0 0.5) (sk-call df_smin 3.0 1.0 0.5))))
+(assert-true "smooth where they meet, a quarter of k under" (sk-near? 1.875 (sk-call df_smin 2.0 2.0 0.5)))
+
+(defq df_places (map! (# (list (- (/ (n2q (* (!) 7)) 9.0) 9.0) (/ (n2q (* (!) 5)) 11.0) (- 3.0 (/ (n2q (!)) 7.0)))) '() 0 40))
+(assert-true "its noise is 0 to 1" (every (# (and (<= 0.0 (sk-call df_noise %0) 1.0)
+	(every (# (<= 0.0 %0 1.0)) (sk-call df_hash33 %0)))) df_places))
+(assert-true "the number of a place where it is on the lattice" (sk-near? (map (# (sk-call df_hash %0)) '(0.0 7.0 57.0 111.0))
+	(map (# (sk-call df_noise %0)) '((0.0 0.0 0.0) (1.0 0.0 0.0) (0.0 1.0 0.0) (0.0 0.0 1.0)))))
+(assert-true "smooth across it" (every (lambda ((x y z)) (sk-near? (sk-call df_noise (list x y z)) (sk-call df_noise (list (+ x 0.01) y z)) 0.02)) df_places))

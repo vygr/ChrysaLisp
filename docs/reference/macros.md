@@ -391,6 +391,8 @@ place of them, not only an aligned one
 
 ```code
 (getf-> obj field|(field offset) ...) -> (val ...)
+
+the object is worked out the once, so it may be a (mail-read)
 ```
 
 ### gui-add-back-rpc

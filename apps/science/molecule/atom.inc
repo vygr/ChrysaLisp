@@ -5,6 +5,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/task/jobs.inc")
+(import "lib/math/vector.inc")
+(import "lib/consts/colors.inc")
 
 ;the colors of the atoms, each its place in +palette
 (enums +atom_color 0

@@ -1182,7 +1182,9 @@
 	;free to say as they go which are late; the results in module order
 	(defq opts (cat " -c -j " (str jobs) (if verbose " -v" "") (if frames " -f" "")
 			(if *test_checks* (cat " -r " (hex-encode *test_checks*)) ""))
-		farm (lambda (parts retry &optional more)
+		;not a library's name: a local of that name in a file a test reads is
+		;then this, laid in as it is read
+		test_farm (lambda (parts retry &optional more)
 			(defq cmds (map (# (cat "tests" opts (ifn more "") " " (join %0 " "))) parts) outs (Fmap 31))
 			;which modules each batch is, for what is said as it goes
 			(setq *test_batches* (Fmap 31))
@@ -1198,14 +1200,14 @@
 		(child (each (const test-run-said) others))
 		;one at a time: what held the node up is then this one's. Not those
 		;that change the network, they count what is on the nodes
-		(watch (each (# (farm (list (list %0)) +test_retry " -w")) others))
-		((nempty? others) (farm (partition others jobs) +test_retry)))
+		(watch (each (# (test_farm (list (list %0)) +test_retry " -w")) others))
+		((nempty? others) (test_farm (partition others jobs) +test_retry)))
 	;those that change the network one at a time, each farmed alone. One is
 	;given to a new worker only if it is long past its own time, as one of
 	;minutes, a desktop's apps opened over and over, is not to be run again
 	;beside itself
 	(if child (each (const test-run-said) solo)
-		(each (# (farm (list (list %0))
+		(each (# (test_farm (list (list %0))
 					(max +test_retry (* 20000 (ifn (test-usual (list %0)) 0)))))
 			solo))
 	;what ran to its end is kept, and how long it took. What failed is kept

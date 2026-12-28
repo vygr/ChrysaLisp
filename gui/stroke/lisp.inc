@@ -12,7 +12,11 @@
 (env-push)
 
 (defun snap (v s)
-	(if (= s 0) v (* (/ (+ v (/ s 2)) s) s)))
+	;the nearest of a grid of s, the one below it for what is under 0 too
+	(cond
+		((= s 0) v)
+		(:t (defq at (+ v (/ s 2)) over (% at s))
+			(- at over (if (< over 0) s 0)))))
 
 ;multiple potential strokes, each having a state !
 ;we could be multi touch here !

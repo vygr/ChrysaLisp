@@ -105,7 +105,7 @@
 ; frm_64x64_l (horse, skeleton horse)
 (enums +frm_64x64_l 0
 	(enum horse horse1 horse2 horse3 horse4 horse5
-		skeleton_horse skeleton_horse1 skeleton_horse2 skeleton_horse3 skeleton_horse4 skeleton_horse5))
+		skeleton_horse skeleton_horse1 skeleton_horse2 skeleton_horse3 skeleton_horse4))
 
 ; frm_64x64 (tower)
 (enums +frm64x64 0
@@ -114,7 +114,7 @@
 ; frm_64x32_l (boarrider, carpet)
 (enums +frm64x32_l 0
 	(enum boarrider boarrider1 boarrider2 boarrider3 boarrider4 boarrider5
-		carpet carpet1 carpet2 carpet3 carpet4 carpet5))
+		carpet carpet1))
 
 ; fanatic_l (player man 32x32 and skeletons)
 (enums +frm_fanatic_l 0
@@ -143,7 +143,7 @@
 		cannon cannon1 cannon2 cannon3
 		oil oil1 oil2 oil3
 		beserk beserk1 beserk2 beserk3 beserk4 beserk5
-		monk monk1 monk2 monk3 monk4 monk5))
+		monk monk1 monk2))
 
 ; frm_32c32 (big explosion, elemental, faces, title letters, mr smith, flag, power, strength)
 (enums +frm_32c32 0

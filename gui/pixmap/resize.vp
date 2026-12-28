@@ -81,6 +81,9 @@
 		(vp-div-rr-u :r3 :r1)
 		(vp-div-rr-u :r3 :r4)
 		(vp-sub-cr 1 :r4)
+		;never before its first: made more than 256 times bigger, the next
+		;row may start at the same place
+		(vp-max-rr :r1 :r4)
 		(assign '(:r1 :r4) '(:r5 :r6))
 		(vp-simd vp-shr-cr '(8) '(:r5 :r6))
 		(vp-xor-rr :r0 :r0)
@@ -97,6 +100,7 @@
 			(vp-load-rcr-ui :r2 0 :r4)
 			(vp-load-rcr-ui :r2 +int_size :r5)
 			(vp-sub-cr 1 :r5)
+			(vp-max-rr :r4 :r5)
 			(assign '(:r4 :r5) '(:r6 :r7))
 			(vp-simd vp-shr-cr '(8) '(:r6 :r7))
 			(save-fields :rsp '(slot_x1a slot_x1b slot_x1c slot_x1d) '(:r4 :r5 :r6 :r7))

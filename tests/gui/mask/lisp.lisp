@@ -1,1 +1,20 @@
-:t
+(report-header "Mask: its paper wherever it is opaque, and nowhere else")
+;nothing before it, so what it needs and does not import is an error here
+(import "gui/mask/lisp.inc")
+(import "././ctx/draws.inc")
+
+(defq mk_mask (Mask))
+(def mk_mask :paper 0x80102030)
+(. mk_mask :set_bounds 0 0 30 20)
+(assert-list-eq "with nothing opaque it draws nothing" '() (draws-filled (draws-of mk_mask)))
+(.-> mk_mask (:add_opaque 2 3 10 4) (:add_opaque 20 0 5 20))
+(defq mk_boxes (draws-filled (draws-of mk_mask)))
+(assert-list-eq "a box for each part, of its paper" '((0x80102030 2 3 10 4) (0x80102030 20 0 5 20))
+	(sort mk_boxes (lambda (a b) (- (second a) (second b)))))
+;a view's own layout, of a paper that is solid, makes it all opaque
+(def mk_mask :paper 0xff102030)
+(defq mk_was (. mk_mask :get_flags))
+(assert-eq "laid out it gives itself" mk_mask (. mk_mask :layout))
+(assert-eq "and is no more opaque than it was made" mk_was (. mk_mask :get_flags))
+(. mk_mask :clr_opaque)
+(assert-list-eq "cleared, nothing again" '() (draws-filled (draws-of mk_mask)))

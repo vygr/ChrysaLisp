@@ -30,8 +30,9 @@
 	(setd step 0)
 	(refresh-matches)
 	(bind '(meta pattern) (query (. *find_text* :get_text) *whole_words* *regexp* *ignore_case*))
-	(defq found (and meta (nql pattern "")
-			(filter (# (match? (if *ignore_case* (to-lower (get :text %0)) (get :text %0)) meta)) *search_widgets*))
+	(defq found (if (and meta (nql pattern ""))
+			(filter (# (match? (if *ignore_case* (to-lower (get :text %0)) (get :text %0)) meta)) *search_widgets*)
+			(list))
 		cur_match (and *last_widget*
 			(some (# (if (= (. %0 :get_id) (. *last_widget* :get_id)) (!))) found)))
 	(if *last_widget*

@@ -63,6 +63,9 @@
 
 (defq res (getf-> (getf out_obj +st_outer_sub) +st_inner_x +st_inner_y))
 (assert-list-eq "sub getf-> x y" '(700 800) res)
+(defq st_asked 0)
+(getf-> (progn (++ st_asked) out_obj) +st_outer_head +st_outer_tail)
+(assert-eq "what gives the object is asked the once" 1 st_asked)
 
 ; --- Messaging Pattern ---
 ; cat a header and a payload, then setf the header fields

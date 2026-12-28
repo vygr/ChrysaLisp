@@ -109,7 +109,7 @@
 		(list odd_spinner :odd_range)))
 
 (defun config-default ()
-	(scatter (Emap) :version +config_version :zoom 1.0 :file *file* :mode +pcb_mode_normal :show +pcb_show_all))
+	(scatter (Emap) :version +config_version :zoom +min_zoom :file *file* :mode +pcb_mode_normal :show +pcb_show_all))
 
 (defun config-load ()
 	(setq *config* (config-kept +config_file +config_version (config-default)))

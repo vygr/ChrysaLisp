@@ -148,10 +148,13 @@
 
 (defmacro getf-> (obj &rest fields)
 	; (getf-> obj field|(field offset) ...) -> (val ...)
+	;the object is worked out the once, so it may be a (mail-read)
 	(bind '(offsets types)
 		(map! (const list) (map (# (if (list?? %0)
 						(apply (const obj-args) %0) (obj-args %0))) fields)))
-	(static-qq (map! (# (obj-get ,obj %0 %1)) '(,offsets ,types))))
+	(defq from (if (list?? obj) (gensym) obj)
+		vals (static-qq (map! (# (obj-get ,from %0 %1)) '(,offsets ,types))))
+	(if (list?? obj) (static-qq (progn (defq ,from ,obj) ,vals)) vals))
 
 ;;;;;;;
 ; enums

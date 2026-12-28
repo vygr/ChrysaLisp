@@ -1,1 +1,47 @@
-:t
+(report-header "Viewer: a file shown from its tree, and back to a place left in one, with no window opened")
+(import "././edit/edit_kit.inc")
+(import "apps/tools/viewer/app.lisp")
+(ek-start (Viewer-edit))
+
+(defq vu_none (list))
+(each (lambda (view)
+		;a widget's own send to its id, less than 0
+		(each (# (or (neg? %0) (lambda-func? (. *event_map* :find %0)) (push vu_none %0))) (get :targets view)))
+	(filter (const Button?) (. *window* :flatten)))
+(assert-list-eq "every button of the window has an action" '() vu_none)
+
+;two files, in the tree
+(defq vu_a (cat "tests/scratch/viewer_ui_a_" (str (pii-pid)) ".txt") vu_b (cat "tests/scratch/viewer_ui_b_" (str (pii-pid)) ".txt"))
+(save "one\ntwo\nthree four\n" vu_a)
+(save "red\n" vu_b)
+(each (# (. *file_selector* :add_route %0)) (list vu_a vu_b))
+(defun vu-press (file)
+	; (vu-press file) -> (file text)
+	;a name of the tree pressed
+	(setq *msg* (action-msg +event_file_leaf_action (. (. *file_selector* :find_node file) :get_id)))
+	((. *event_map* :find +event_file_leaf_action))
+	(list *current_file* (ek-now)))
+(assert-list-eq "a name of the tree shows its file" (list vu_a "one\ntwo\nthree four\n") (vu-press vu_a))
+(assert-true "its name is in the title" (found? (get :text *title*) vu_a))
+
+(defun vu-place ()
+	; (vu-place) -> (file x y)
+	(bind '(x y &ignore) (. *edit* :get_cursor))
+	(list *current_file* x y))
+
+;a place kept, and back to it from another file
+(. *edit* :set_cursor 6 2)
+(ek-key "d")
+(ek-key "d")
+(assert-eq "the one place is kept once" 1 (length *cursor_stack*))
+(assert-list-eq "the other file" (list vu_b "red\n") (vu-press vu_b))
+(ek-key "D")
+(assert-list-eq "back to the first, at the place left" (list vu_a 6 2) (vu-place))
+(ek-key "D")
+(assert-list-eq "with no more kept it stays there" (list vu_a 6 2) (vu-place))
+(ek-key "d")
+(vu-press vu_b)
+(pii-remove vu_a)
+(ek-key "D")
+(assert-eq "a file that has gone since is not gone to" vu_b *current_file*)
+(pii-remove vu_b)

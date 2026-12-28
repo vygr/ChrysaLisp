@@ -48,7 +48,8 @@
 			(each! (lambda (part)
 					(when (ends-with "href=" part)
 						(defq name (elem-get parts (inc (!))))
-						(unless (or (eql name "") (starts-with "?" name) (starts-with "/" name)
+						;of a link to nothing, what is next is the end of its tag
+						(unless (or (starts-with ">" name) (starts-with "?" name) (starts-with "/" name)
 								(starts-with "." name) (starts-with "http" name))
 							(push out (list name (ends-with "/" name))))))
 				(list parts) 0 (dec (length parts))))

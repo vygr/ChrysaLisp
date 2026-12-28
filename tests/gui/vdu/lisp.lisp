@@ -1,1 +1,35 @@
-:t
+(report-header "Vdu: its size in characters and in pixels, and what it will not take")
+;nothing before it, so what it needs and does not import is an error here
+(import "gui/vdu/lisp.inc")
+(import "gui/lisp.inc")
+
+(defq vl_vdu (Vdu) vl_font (create-font "fonts/Hack-Regular.ctf" 16))
+(def vl_vdu :font vl_font :vdu_width 20 :vdu_height 6 :ink +argb_green)
+(bind '(vl_w vl_h) (. vl_vdu :char_size))
+(assert-eq "a character is as high as its font" (second (font-glyph-bounds vl_font "A")) vl_h)
+(assert-eq "and nine sixteenths of that wide" (/ (* vl_h 9) 16) vl_w)
+(assert-list-eq "it is of so many characters" '(20 6) (. vl_vdu :vdu_size))
+(assert-list-eq "and wants their room" (list (* 20 vl_w) (* 6 vl_h)) (. vl_vdu :constraint))
+(def vl_vdu :min_width 4 :min_height 1)
+(assert-list-eq "or that of the least it is told, in characters too" (list (* 4 vl_w) vl_h) (. vl_vdu :constraint))
+(. vl_vdu :set_size (+ (* 7 vl_w) vl_w -1) (* 3 vl_h))
+(assert-list-eq "the most in a size are whole ones" '(7 3) (. vl_vdu :max_size))
+(def vl_vdu :font (create-font "fonts/Hack-Regular.ctf" 32))
+(assert-true "a new font is a new size of a character" (> (first (. vl_vdu :char_size)) vl_w))
+(defq vl_none (Vdu))
+(def vl_none :font vl_font :vdu_width -1 :vdu_height 2)
+(. vl_none :layout)
+(assert-list-eq "less than no characters is none" '(0 2)
+	(list (getf vl_none +vdu_width 0) (getf vl_none +vdu_height 0)))
+
+;what is shown is only seen by a GUI, but none of it goes past the characters there are
+(assert-true "lines longer and more than it, from anywhere in them, a cursor out of sight, or of none"
+	(every (lambda ((lines ox oy cx cy)) (eql (. vl_vdu :load lines ox oy cx cy) vl_vdu))
+		(list (list (list (cat "0123456789" "0123456789" "0123456789")) 0 0 0 0)
+			(list '("a" "" "b" "c" "d" "e" "f" "g" "h") 0 3 19 8) (list '("short") 90 0 0 0)
+			(list '("one") 0 90 0 0) (list '("one") 0 0 20 6) (list '("one") 5 5 0 0) (list '() 0 0 0 0)
+			(list (list (nums 65 (+ 66 (<< 1 31)) 67) "D") 1 0 2 1))))
+(assert-error "a line is not its lines" (. vl_vdu :load "one" 0 0 0 0) "(vdu-load vdu lines ox oy cx cy) wrong_types")
+(assert-error "where it is from is a number" (. vl_vdu :load '("one") :nil 0 0 0) "(vdu-load vdu lines ox oy cx cy) wrong_types")
+(assert-error "a view is no vdu" ((ffi "gui/vdu/lisp_configure") (View)) "(vdu-configure vdu) wrong_types")
+(assert-error "one is made with nothing" ((ffi "gui/vdu/lisp_create") 20) "(create-vdu) wrong_num_of_args")

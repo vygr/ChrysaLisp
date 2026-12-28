@@ -1,1 +1,26 @@
-:t
+(report-header "Todo: what it keeps, taken from the lists it shows")
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+(import "apps/desktop/todo/config.inc")
+
+(assert-list-eq "the first time there is nothing to do, done or deleted" '(() () ()) (gather (config-default) :todo :done :deleted))
+(assert-eq "of the version it is now, or it would never be kept" +config_version (. (config-default) :find :version))
+(assert-eq "kept in the user's own folder" (get :home *env*) (slice +config_file 0 (length (get :home *env*))))
+
+;three lists of items as the window has them, each a bar and then its text
+(defun tc-list (texts)
+	; (tc-list texts) -> flow
+	(reduce (lambda (flow text)
+			(ui-root item (Flow) ()
+				(ui-flow _ ())
+				(ui-textfield _ (:clear_text text)))
+			(. flow :add_child item)) texts (Flow)))
+(defq *config* (config-default) *todo_flow* (tc-list '("milk" "a (quoted) \n line")) *done_flow* (tc-list '()) *deleted_flow* (tc-list '("" "old")))
+(config-update)
+(assert-list-eq "each list its own, in order, as typed" '(("milk" "a (quoted) \n line") () ("" "old"))
+	(gather *config* :todo :done :deleted))
+(def (last (. (first (. *todo_flow* :children)) :children)) :clear_text "bread")
+(. (last (. *deleted_flow* :children)) :sub)
+(config-update)
+(assert-list-eq "one typed over and one gone" '(("bread" "a (quoted) \n line") () (""))
+	(gather *config* :todo :done :deleted))

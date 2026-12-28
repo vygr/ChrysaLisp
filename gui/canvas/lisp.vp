@@ -446,8 +446,8 @@
 	;:r1-:r14, :d0-:d15
 
 	(structure slot 0
-		(ptr this)
-		(uint x y x1 y1))
+		(ptr this args)
+		(uint count))
 
 	(vp-rdef (x y x1 y1 xp data this args col)
 		'(:r9 :r10 :r11 :r12 :r13 :r14))
@@ -457,11 +457,29 @@
 	(gotoif-lisp-args-sig 'error args 6)
 
 	(vp-alloc slot_size)
-	(assign `(,this) '((:rsp slot_this)))
+	(assign `(,this ,args) '((:rsp slot_this) (:rsp slot_args)))
 
 	(list-bind-args args `(,this ,data ,xp ,y ,x1 ,y1)
 		'(:canvas :str :num :num :num :num))
-	(save-fields :rsp '(slot_x slot_y slot_x1 slot_y1) `(,xp ,y ,x1 ,y1))
+
+	;how many pixels it is, none if it is of no width or height, and the
+	;data is to have them all. Each side first, their product may be past
+	;what a long holds
+	(vp-xor-rr :r5 :r5)
+	(assign `(,x1 ,y1) '(:r3 :r4))
+	(vp-sub-rr xp :r3)
+	(vp-sub-rr y :r4)
+	(vpif '(:r3 > 0) '(:r4 > 0))
+		(vp-load-rcr-ui data (- +str_length +str_data) :r5)
+		(vp-shr-cr (log2 +int_size) :r5)
+		(gotoif '(:r3 > :r5) 'short)
+		(gotoif '(:r4 > :r5) 'short)
+		(vp-mul-rr :r4 :r3)
+		(gotoif '(:r3 > :r5) 'short)
+		(vp-cpy-rr :r3 :r5)
+	(endif)
+	(assign '(:r5) '((:rsp slot_count)))
+	(gotoif '(:r5 = 0) 'done)
 	(loop-start)
 		(vp-cpy-rr xp x)
 		(loop-start)
@@ -474,16 +492,16 @@
 		(vp-add-cr 1 y)
 	(loop-until `(,y = ,y1))
 
-	(load-fields :rsp '(slot_x slot_y slot_x1 slot_y1) '(:r2 :r3 :r0 :r1))
-	(vp-sub-rr :r2 :r0)
-	(vp-sub-rr :r3 :r1)
-	(vp-mul-rr :r1 :r0)
-	(call :num :create '(:r0) `(,args))
+(vp-label 'done)
+	(call :num :create '((:rsp slot_count)) `(,args))
 
 	(exit :canvas :lisp_tile `((:rsp slot_this) ,args))
 	(vp-free slot_size)
 	(vp-ret)
 
+(vp-label 'short)
+	(assign '((:rsp slot_this) (:rsp slot_args)) `(:r0 ,args))
+	(vp-free slot_size)
 (vp-label 'error)
 	(jump :lisp :repl_error `(,args "(canvas-tile canvas data x1 y1 x2 y2)" +error_msg_wrong_types))
 	(signature '(:CANVAS :str :NUM :NUM :NUM :NUM))
