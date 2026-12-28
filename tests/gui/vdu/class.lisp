@@ -2,8 +2,13 @@
 ;nothing before it, so what it needs and does not import is an error here
 (import "gui/vdu/lisp.inc")
 (import "gui/font/struct.inc")
+(import "class/str/struct.inc")
 (import "gui/lisp.inc")
 
+;a piece of memory of a Vdu's size, full of ones and let go of, is what the
+;next is made in
+(defq vc_used (pad "" (- +vdu_size +str_data) "\xff"))
+(undef (env) 'vc_used)
 (defq vc_vdu (Vdu))
 (assert-list-eq "it has no size till it is told one" '(0 0 0 0)
 	(getf-> vc_vdu (+vdu_width 0) (+vdu_height 0) (+vdu_char_width 0) (+vdu_char_height 0)))

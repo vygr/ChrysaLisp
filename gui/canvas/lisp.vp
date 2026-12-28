@@ -446,7 +446,7 @@
 	;:r1-:r14, :d0-:d15
 
 	(structure slot 0
-		(ptr this args)
+		(ptr this)
 		(uint count))
 
 	(vp-rdef (x y x1 y1 xp data this args col)
@@ -457,7 +457,7 @@
 	(gotoif-lisp-args-sig 'error args 6)
 
 	(vp-alloc slot_size)
-	(assign `(,this ,args) '((:rsp slot_this) (:rsp slot_args)))
+	(assign `(,this) '((:rsp slot_this)))
 
 	(list-bind-args args `(,this ,data ,xp ,y ,x1 ,y1)
 		'(:canvas :str :num :num :num :num))
@@ -500,7 +500,7 @@
 	(vp-ret)
 
 (vp-label 'short)
-	(assign '((:rsp slot_this) (:rsp slot_args)) `(:r0 ,args))
+	;what it was called with is still where it came
 	(vp-free slot_size)
 (vp-label 'error)
 	(jump :lisp :repl_error `(,args "(canvas-tile canvas data x1 y1 x2 y2)" +error_msg_wrong_types))
