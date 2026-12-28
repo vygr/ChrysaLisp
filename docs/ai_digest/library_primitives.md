@@ -4231,12 +4231,29 @@ the rest. A stream is for sound made as it goes. `docs/lisp/audio.md`.
 
 	*	`(sfx-change voice [:volume v :pan p :pitch n]) -> :nil | voice`
 
-*	**`sfx-side` / `sfx-heard`**: Which side of who hears it a sound is on,
-	its pan, and how far off; and how loud, half as loud so far off as half.
+*	**`Sounds`**: All the recordings of an app, loaded by the one call and let
+	go of by the one, each by a name, `((name file ...) ...)`, a file as it is
+	named in `root`, `media/sounds/`, without its `.wav`. `:pick` gives the
+	`which`'th of a name's, or any one, `:play` plays any one. A name has none
+	with no audio service, and to play it is nothing.
+
+	*	`(Sounds rows [root]) -> sounds`
+
+	*	`(. sounds :pick name [which]) -> :nil | sound`, `(. sounds :many name) -> num`
+
+	*	`(. sounds :play name [as sfx-play]) -> :nil | voice`
+
+	*	`(. sounds :add name sound)`, `(. sounds :close)`
+
+*	**`sfx-side` / `sfx-heard` / `sfx-fade`**: Which side of who hears it a
+	sound is on, its pan, and how far off; and how loud, half as loud so far
+	off as half, or all of it as near as `near` and gone `fade` further off.
 
 	*	`(sfx-side off right) -> (side far)`
 
 	*	`(sfx-heard off right half) -> (heard side)`
+
+	*	`(sfx-fade off right near fade) -> (heard side)`
 
 *	**`sfx-release` / `sfx-stop`**: A voice let go to die away, or stopped.
 

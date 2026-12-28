@@ -152,7 +152,7 @@
 	;battery locks on; Trench's turrets' zap, how loud and how far off half
 	;as loud
 	+foe_colour (doubles +double_1 (n2d 0.15) (n2d 0.1)) +foe_speed (n2d 300) +foe_long (n2d 16) +foe_pixels +double_2
-	+foe_life +double_5 +foe_file "media/sounds/weapons/zap.wav" +foe_loud (n2d 0.7) +foe_heard (n2d 400)
+	+foe_life +double_5 +foe_loud (n2d 0.7) +foe_heard (n2d 400)
 	;the station's batteries' bolts, the same but green
 	+station_colour (doubles (n2d 0.2) +double_1 (n2d 0.35))
 	;the fighters', your squadron's yellow and the enemy's green
@@ -216,15 +216,12 @@
 	hole_crush (list) +crush_fast (n2d 60) +crush_few 40 +crush_room 180
 	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_skin +double_2 +hole_patches (n2d 1.2) +hole_storeys (n2d 1.3) +hole_slabs 2 +hole_torn (n2d 0.7) +hole_ring +double_3 +hole_half (n2d 6.5) +hole_pixels +double_3
 	+hole_bright (n2d 14) +hole_light (doubles (n2d 0.7) (n2d 0.82) +double_1) +hole_fizz 5
-	+charge_file "media/sounds/weapons/charge.wav" charge_sound :nil
 
 	;what is heard of it: nothing till it breaks something, then a crunch,
 	;any two of these at once, low, louder the more it has broken since the
 	;last, no fewer than so many, and no sooner after it, least and most,
 	;seconds
-	+crunch_files ''("media/sounds/impacts/crunch_1.wav" "media/sounds/impacts/crunch_2.wav" "media/sounds/impacts/crunch_3.wav" "media/sounds/impacts/crunch_4.wav"
-		"media/sounds/impacts/crunch_5.wav" "media/sounds/impacts/crunch_6.wav" "media/sounds/impacts/crunch_7.wav")
-	crunch_sounds (list) hole_broke 0 crunch_next +double_0 +crunch_parts 4 +crunch_full (n2d 60) +crunch_soft (n2d 0.35) +crunch_loud (n2d 0.9)
+	hole_broke 0 crunch_next +double_0 +crunch_parts 4 +crunch_full (n2d 60) +crunch_soft (n2d 0.35) +crunch_loud (n2d 0.9)
 	+crunch_low (n2d 0.45) +crunch_high (n2d 0.9) +crunch_least (n2d 0.12) +crunch_most (n2d 0.5) +crunch_heard (n2d 600)
 	+hole_files `'("lib/gpu/shaders/part_reversed_vertex.shader" ,(cat *app_root* "hole.shader"))
 	;over a frame the GPU has bent round it, hole_frame.shader, and how much
@@ -278,8 +275,6 @@
 	;the shots' sounds: how loud a bolt, how far to the side the guns are
 	;heard and a blast at most, of 1, and how far off a missile going off
 	;is half as loud
-	+shot_file "media/sounds/weapons/laser.wav" +launch_file "media/sounds/engines/launch.wav" +boom_file "media/sounds/explosions/boom.wav"
-	+hit_file "media/sounds/energy/shield_hit.wav" +thud_file "media/sounds/impacts/thud.wav" +cell_file "media/sounds/energy/small_energy_4.wav"
 	+shot_loud (n2d 0.6) +gun_pan (n2d 0.235) +hit_pan (n2d 0.78) +missile_heard (n2d 250)
 	;a bolt's hit, a shield's if what it hits has one, a thud if not, no
 	;two alike: how low and how high it is pitched, how loud, of 1, your own
@@ -288,15 +283,14 @@
 	;sooner than +hit_apart after the last; who has a shield: the corvette,
 	;the shield round it its keep out, and you, so far round you, not the
 	;station
-	hit_next +double_0 thud_sound :nil +fighter_shield (n2d 6)
+	hit_next +double_0 +fighter_shield (n2d 6)
 	+hit_low (n2d 0.95) +hit_high (n2d 1.05) +hit_loud (n2d 0.6) +shield_loud (n2d 0.3) +own_loud +double_1/2 +hit_heard (n2d 300) +hit_apart (n2d 0.12)
 	;a ship casting off, how far off it is half as loud, and its pitch, low
 	+cast_heard (n2d 400) +cast_pitch +double_1/2
-	shot_sound :nil launch_sound :nil boom_sound :nil hit_sound :nil cell_sound :nil
 	;the batteries, battery.inc, of each host that has them, vessels,
 	;and their bolts in flight, each (from vel born wide colour side), and their
 	;zap
-	armed_guns :nil gun_tables (list) foe_bolts (list) foe_sound :nil
+	armed_guns :nil gun_tables (list) foe_bolts (list)
 	;the fighters, ./fighters.inc, yours and the enemy's, and their
 	;instances as last flown; theirs come out of a carrier's bays, so far
 	;clear of where one stands, as fast, and yours by where you start, so
@@ -309,8 +303,6 @@
 	fighters :nil craft_insts (list) +bay_clear +double_10 +bay_speed (n2d 45) +wing_apart (n2d 28) +pod_charge +double_2 +pod_most +double_10
 	+craft_bolt (n2d 0.3) +craft_bolt_life (n2d 1.2) +craft_blown (n2d 14) +craft_specks 40 +smoke_every 4 +smoke_size (n2d 1.1)
 	+flyby_near (n2d 60) +flyby_apart (n2d 1.5) +flyby_loud (n2d 0.7) flyby_next +double_0
-	+flyby_files ''("media/sounds/engines/flyby_1.wav" "media/sounds/engines/flyby_2.wav" "media/sounds/engines/flyby_3.wav") flyby_sounds (list)
-	+burst_files ''("media/sounds/explosions/small_1.wav" "media/sounds/explosions/small_2.wav" "media/sounds/explosions/small_3.wav") burst_sounds (list)
 	;the batteries' houses and guns as last posed, of each host, a floats
 	;of their instances for each of (turret-meshes), or :nil if none,
 	;(guns-step)
@@ -326,7 +318,7 @@
 	;drive forward and the thrusters any other way, of 1, how long its
 	;loop is, seconds, and its envelope, quickly up as the fighter thrusts
 	;and dying away as it stops
-	+thrust_file "media/sounds/engines/thrust.wav" thrust_sound :nil thrust_voice :nil thrust_on :nil
+	thrust_voice :nil thrust_on :nil
 	+thrust_loud (n2d 0.8) +thrusters_loud (n2d 0.45) +thrust_long +double_6
 	+thrust_shape `'(,(n2d 0.15) ,+double_0 ,+double_1 ,(n2d 1.2))
 	;the bolts flying, each (from vel born), and the missiles, each (from
@@ -581,6 +573,22 @@
 	sub_frames 1 ladder :nil +rate_least 28 +rate_most 50
 	music :nil music_on :t
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "fleet.tre"))
+
+;its recordings, of media/sounds/, by what each is called, one of several
+;picked at random
+(defq sounds :nil +recordings ''(
+		(:shot "weapons/laser")
+		(:foe "weapons/zap")
+		(:charge "weapons/charge")
+		(:launch "engines/launch")
+		(:boom "explosions/boom")
+		(:hit "energy/shield_hit")
+		(:cell "energy/small_energy_4")
+		(:thud "impacts/thud")
+		(:thrust "engines/thrust")
+		(:flyby "engines/flyby_1" "engines/flyby_2" "engines/flyby_3")
+		(:burst "explosions/small_1" "explosions/small_2" "explosions/small_3")
+		(:crunch "impacts/crunch_1" "impacts/crunch_2" "impacts/crunch_3" "impacts/crunch_4" "impacts/crunch_5" "impacts/crunch_6" "impacts/crunch_7")))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Fleet" (+sym_close +sym_max +sym_min) +event_close)
@@ -1272,7 +1280,7 @@
 	(each (lambda (n)
 			(when (and n (< n (length moorings)) (not (vessel-shielded? n)) (defq moor (elem-get moorings n)) (. moor :cast_off))
 				(bind '(heard pan) (heard-at (first (elem-get fleet_at n)) +cast_heard))
-				(sfx-play thud_sound :volume heard :pitch +cast_pitch :pan pan)
+				(. sounds :play :thud :volume heard :pitch +cast_pitch :pan pan)
 				(if (lift-of n) (lift-loosed n))))
 		(list n (dock-ship n))))
 
@@ -1437,7 +1445,7 @@
 		(defq n (. (. loose :scoop eye (fly-way) +scoop_far +scoop_speed dt) :collect eye))
 		(when (> n 0)
 			(setq bomb_charge (min +double_1 (+ bomb_charge (* (n2d n) +cell_charge))))
-			(sfx-play cell_sound :volume +cell_loud :duration +cell_long :adsr +cell_fade))))
+			(. sounds :play :cell :volume +cell_loud :duration +cell_long :adsr +cell_fade))))
 
 (defun pods-collect (dt)
 	; (pods-collect dt)
@@ -1449,7 +1457,7 @@
 		(defq n (. (. loose :scoop eye (fly-way) +scoop_far +scoop_speed dt :t) :collect eye :t))
 		(when (> n 0)
 			(def missile_charge :level (min +pod_most (+ (get :level missile_charge) (* (n2d n) +pod_charge))))
-			(sfx-play cell_sound :volume +cell_loud :duration +cell_long :adsr +cell_fade))))
+			(. sounds :play :cell :volume +cell_loud :duration +cell_long :adsr +cell_fade))))
 
 (defun spoke-step (n wreck)
 	; (spoke-step n wreck)
@@ -1579,7 +1587,7 @@
 	(setq shield_fell (+ shield_fell (elem-get shield_parts z)))
 	(push flashes (list mid seconds +burst_life +burst_bright +shield_colour))
 	(bind '(heard pan) (heard-at mid +missile_heard))
-	(sfx-play boom_sound :volume heard :pan pan)
+	(. sounds :play :boom :volume heard :pan pan)
 	(sparks-throw sparks mid seconds (* +hit_shards 3) (* +hit_streaks 3) +double_2 (vec-norm (nums-sub eye mid)))
 	(each (const vessel-shelter) (filter (# (/= %0 craft_n)) wrecks_hit))
 	(ripple-new (elem-get (elem-get shield_sites z) +site_vessel) mid +ripple_fall seconds))
@@ -1602,7 +1610,7 @@
 					(* speck (+ +double_1/2 (rnd-unit))) seconds_now)) '() 0 +isle_specks)))
 		(filter (const identity) (vessel-left n (boxes-of (vessel-kind n)))))
 	(bind '(heard pan) (heard-at at +missile_heard))
-	(if (nempty? crunch_sounds) (sfx-play (elem-get crunch_sounds (random (length crunch_sounds))) :volume heard :pitch +knock_low :pan pan))
+	(. sounds :play :crunch :volume heard :pitch +knock_low :pan pan)
 	(. (. (elem-get wrecks n) :stand_out) :unmesh)
 	(if shoves (. shoves :gone n))
 	(when (defq hold (. holds :find n))
@@ -1731,8 +1739,8 @@
 	(when (and (> closing +knock_least) (>= seconds knock_next))
 		(setq knock_next (+ seconds +knock_apart))
 		(bind '(heard pan) (heard-at at +crunch_heard))
-		(if (nempty? crunch_sounds) (sfx-play (elem-get crunch_sounds (random (length crunch_sounds)))
-			:volume (* heard loud (min +double_1 (/ closing +knock_full))) :pan pan :pitch +knock_low))
+		(. sounds :play :crunch
+			:volume (* heard loud (min +double_1 (/ closing +knock_full))) :pan pan :pitch +knock_low)
 		(sparks-throw sparks at seconds +hit_shards +hit_streaks +double_2)))
 
 (defun crashes-was ()
@@ -1966,7 +1974,7 @@
 		(bind '(at way closing) got)
 		(bind '(right top back) (quat-axes turn))
 		(setq eye at vel (doubles (nums-dot way right) (nums-dot way top) (neg (nums-dot way back))))
-		(if (> closing +bump_heard) (sfx-play thud_sound :volume (min +double_1 (/ closing +speed_side)) :pitch +knock_low))))
+		(if (> closing +bump_heard) (. sounds :play :thud :volume (min +double_1 (/ closing +speed_side)) :pitch +knock_low))))
 
 (defun keep-out (dt)
 	; (keep-out dt)
@@ -2081,7 +2089,7 @@
 		((held? +sc_w) +thrust_loud)
 		((held? +sc_s +sc_a +sc_d) +thrusters_loud)))
 	(cond
-		(loud (setq thrust_voice (sfx-hold (if thrust_on thrust_voice) thrust_sound
+		(loud (setq thrust_voice (sfx-hold (if thrust_on thrust_voice) (. sounds :pick :thrust)
 			:offset (* (rnd-unit) +thrust_long) :volume loud :adsr +thrust_shape)))
 		(thrust_on (sfx-release thrust_voice)))
 	(setq thrust_on loud))
@@ -2159,12 +2167,12 @@
 			(missile
 				(defq from (nums-sub eye (nums-scale up +missile_down)))
 				(push missiles (list from (shot-vel from to own +missile_speed) seconds +double_0))
-				(sfx-play launch_sound))
+				(. sounds :play :launch))
 			(:t (bind '(gx gy) (elem-get *guns* gun))
 				(defq from (nums-add eye (nums-add (nums-scale right gx) (nums-scale up gy))))
 				(setq gun (% (inc gun) (length *guns*)))
 				(push bolts (list from (shot-vel from to own +bolt_speed) seconds))
-				(sfx-play shot_sound :pan (if (> gx +double_0) +gun_pan (neg +gun_pan)) :volume +shot_loud)))))
+				(. sounds :play :shot :pan (if (> gx +double_0) +gun_pan (neg +gun_pan)) :volume +shot_loud)))))
 
 (defun hit-heard (at shielded seconds &optional share)
 	; (hit-heard at shielded seconds [share])
@@ -2174,7 +2182,7 @@
 	(when (>= seconds hit_next)
 		(setq hit_next (+ seconds +hit_apart))
 		(bind '(heard pan) (heard-at at +hit_heard))
-		(sfx-play (if shielded hit_sound thud_sound) :pitch (rnd-between +hit_low +hit_high)
+		(. sounds :play (if shielded :hit :thud) :pitch (rnd-between +hit_low +hit_high)
 			:volume (* heard (if shielded +shield_loud +hit_loud) (ifn share +double_1)) :pan pan)))
 
 (defun parts-of (kind)
@@ -2429,7 +2437,7 @@
 	(defq at (. fighter :at) pieces (list) vel (. (. (get :world fighter) :mover) :vel (get :thing fighter)))
 	(bind '(heard pan) (heard-at at +missile_heard))
 	(push flashes (list at seconds +burst_life +burst_bright +missile_colour))
-	(sfx-play (elem-get burst_sounds (n2i (* (rnd-unit) (n2d (length burst_sounds))))) :volume heard :pan pan)
+	(. sounds :play :burst :volume heard :pan pan)
 	(times +craft_specks
 		(defq way (rnd-way))
 		(push pieces (particle-piece at (nums-add (nums-scale vel +double_1/2) (nums-scale way (* +flare_fast (rnd-unit)))) way +double_0
@@ -2467,7 +2475,7 @@
 	(defq blast_at (if way (nums-add at (nums-scale (vec-norm way) +flash_off)) at))
 	(bind '(heard pan) (heard-at at +missile_heard))
 	(push flashes (list at seconds +burst_life +burst_bright +missile_colour))
-	(sfx-play boom_sound :volume heard :pan pan)
+	(. sounds :play :boom :volume heard :pan pan)
 	(if (shot-lands blast_at +missile_reach +missile_harm +ripple_missile seconds) (hit-heard at :t seconds))
 	(if fighters (craft-blast at seconds))
 	(defq pieces (list))
@@ -2565,7 +2573,7 @@
 	(when (and bomb_asked (not bomb_since) (>= bomb_charge +double_1))
 		(if hole (. hole :ends))
 		(setq bomb_since seconds hole_pulls (hole-pulls) hole_look 0)
-		(sfx-play charge_sound))
+		(. sounds :play :charge))
 	(setq bomb_asked :nil)
 	(when bomb_since
 		(setq bomb_charge (max +double_0 (- +double_1 (/ (- seconds bomb_since) +bomb_wait))))
@@ -2623,11 +2631,11 @@
 (defun hole-crunch (at seconds)
 	; (hole-crunch at seconds)
 	;what the bomb has broken and eaten since it was last heard, there at a
-	;place, as crunches, +crunch_files
-	(when (and (>= hole_broke +crunch_parts) (>= seconds crunch_next) (nempty? crunch_sounds))
+	;place, as crunches
+	(when (and (>= hole_broke +crunch_parts) (>= seconds crunch_next))
 		(bind '(heard pan) (heard-at at +crunch_heard))
 		(defq loud (* heard (+ +crunch_soft (* (- +crunch_loud +crunch_soft) (min +double_1 (/ (n2d hole_broke) +crunch_full))))))
-		(times 2 (sfx-play (elem-get crunch_sounds (random (length crunch_sounds)))
+		(times 2 (. sounds :play :crunch
 			:volume loud :pan pan :pitch (rnd-between +crunch_low +crunch_high) :delay (* (n2d (!)) (rnd-unit) +crunch_least)))
 		(setq hole_broke 0 crunch_next (+ seconds (rnd-between +crunch_least +crunch_most)))))
 
@@ -2711,7 +2719,7 @@
 			(ripple-new (if (= ship -1) (+ (find +ship_spoke vessels) (elem-get (first met) +pull_sect)) ship) at +ripple_bomb seconds)
 			(push flashes (list at seconds +burst_life +burst_bright +shield_colour))
 			(bind '(heard pan) (heard-at at +missile_heard))
-			(sfx-play hit_sound :volume heard :pitch +double_1/2 :pan pan)
+			(. sounds :play :hit :volume heard :pitch +double_1/2 :pan pan)
 			(setq hole :nil hole_crush (list)))
 		((eql state :gone)
 			(missile-off at seconds)
@@ -2802,7 +2810,7 @@
 			(defq side (get :side fighter))
 			(push foe_bolts (list from vel seconds +craft_bolt (if (= side +side_ours) +mates_colour +raiders_colour) side +double_0 :nil))
 			(bind '(heard pan) (heard-at from +foe_heard))
-			(sfx-play foe_sound :volume (* heard +foe_loud +double_1/2) :pan pan))
+			(. sounds :play :foe :volume (* heard +foe_loud +double_1/2) :pan pan))
 		(. fighters :step dt seconds eye (fly-way) loose-near))
 	;knocked by the big pieces adrift
 	(defq mover (. (get :world fighters) :mover))
@@ -2821,7 +2829,7 @@
 	(when (and near (< (first near) +flyby_near) (>= seconds flyby_next))
 		(setq flyby_next (+ seconds +flyby_apart))
 		(bind '(heard pan) (heard-at (second near) +foe_heard))
-		(sfx-play (elem-get flyby_sounds (n2i (* (rnd-unit) (n2d (length flyby_sounds))))) :volume (* heard +flyby_loud) :pan pan))
+		(. sounds :play :flyby :volume (* heard +flyby_loud) :pan pan))
 	(setq craft_insts (. fighters :insts)))
 
 (defun fighters-draws (vvals pvals pics files)
@@ -3136,7 +3144,7 @@
 						(defq muzzles (battery-muzzles b at host) wide (battery-bolt b))
 						(each (lambda ((from way)) (push foe_bolts (list from (nums-scale way +foe_speed) seconds wide colour :nil +foe_clear :nil))) muzzles)
 						(bind '(heard pan) (heard-at (first (first muzzles)) +foe_heard))
-						(if foe_sound (sfx-play foe_sound :volume (* heard +foe_loud) :pan pan)))))
+						(. sounds :play :foe :volume (* heard +foe_loud) :pan pan))))
 				guns))
 		places armed_guns turrets_off)
 	(setq guns_insts (map (lambda (guns (at host) off dome)
@@ -3672,8 +3680,7 @@
 	(setq trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life)
 		debris (Particles (list +mesh_dust) +debris_life)
 		sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life)
-		shot_sound (sfx-load +shot_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file) hit_sound (sfx-load +hit_file) cell_sound (sfx-load +cell_file) charge_sound (sfx-load +charge_file) foe_sound (sfx-load +foe_file) thud_sound (sfx-load +thud_file)
-		thrust_sound (sfx-load +thrust_file) flyby_sounds (map (const sfx-load) +flyby_files) burst_sounds (map (const sfx-load) +burst_files) crunch_sounds (map (const sfx-load) +crunch_files))
+		sounds (Sounds +recordings))
 	;the ladders, from where they were left: the GPU's of the sub-frames
 	(setq ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))
@@ -3787,8 +3794,7 @@
 	(if jobs (. jobs :close))
 	(. music :stop)
 	(sfx-stop thrust_voice)
-	(each (const sfx-free) (cat flyby_sounds burst_sounds crunch_sounds))
-	(each (const sfx-free) (list shot_sound launch_sound boom_sound hit_sound thrust_sound foe_sound thud_sound cell_sound charge_sound))
+	(. sounds :close)
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

@@ -116,11 +116,9 @@
 	+click_push (n2d 25)
 	;how many showers of sparks one that is mended gives off
 	+mend_sparks 4
-	;the noises' files, and how loud each is by the eye, and half as loud how far
+	;how loud each noise is by the eye, and half as loud how far
 	;off; which of them each +weapon makes, and how much its pitch is not always
 	;the same
-	+noise_files ''("media/sounds/weapons/laser.wav" "media/sounds/weapons/zap.wav" "media/sounds/weapons/laser_low.wav"
-		"media/sounds/engines/launch.wav" "media/sounds/explosions/small_2.wav" "media/sounds/explosions/mid_1.wav" "media/sounds/energy/small_energy_1.wav")
 	+noise_loud (doubles (n2d 0.16) (n2d 0.13) (n2d 0.24) (n2d 0.2) (n2d 0.12) (n2d 0.4) (n2d 0.25)) +noise_half +double_6 +noise_vary (n2d 0.12)
 	+weapon_noise (nums +noise_laser +noise_laser +noise_launch +noise_low +noise_low +noise_launch +noise_zap)
 	;how big a drone is to a blast of lib/gpu/blasts.inc's, whose own is of a
@@ -210,15 +208,21 @@
 	;the charge packs on what is played on
 	packs :nil
 	;their fight, what is blown up in it, and its noises
-	fight :nil blasts (Blasts +blast_scale +mesh_blast) trails (Trails +mesh_trail) noises (list)
+	fight :nil blasts (Blasts +blast_scale +mesh_blast) trails (Trails +mesh_trail)
 	;the buzz of their fans, and the voice of each
-	+buzz_file "media/sounds/engines/drone_fans.wav" +buzz_shape ''(0.15 0.0 1.0 0.3) +buzz_least (n2d 0.002) buzz_sound :nil buzz_voices (list)
+	+buzz_shape ''(0.15 0.0 1.0 0.3) +buzz_least (n2d 0.002) buzz_voices (list)
 	;the keys held, and where the pointer was, as it drags
 	held (list) dragged :nil
 	;where the button went down, till the pointer has gone from there: a click,
 	;and is it the right one
 	clicked :nil clicked_right :nil
 	sun_blank :nil)
+
+;its recordings, of media/sounds/: a drone's fans, and the noises in the
+;order of +noise
+(defq sounds :nil +recordings ''(
+		(:buzz "engines/drone_fans")
+		(:noise "weapons/laser" "weapons/zap" "weapons/laser_low" "engines/launch" "explosions/small_2" "explosions/mid_1" "energy/small_energy_1")))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Robots" (+sym_close +sym_max +sym_min) +event_close)
@@ -720,7 +724,7 @@
 	;one too far off to hear takes none, and one that is gone is let go
 	(bind '(forward right &ignore) (eye-ways))
 	(setq buzz_voices (map (lambda ((loud side pitch))
-			(sfx-hold (if (< (!) (length buzz_voices)) (elem-get buzz_voices (!))) buzz_sound :volume (if (> loud +buzz_least) loud +double_0) :pan side :pitch pitch :adsr +buzz_shape))
+			(sfx-hold (if (< (!) (length buzz_voices)) (elem-get buzz_voices (!))) (. sounds :pick :buzz) :volume (if (> loud +buzz_least) loud +double_0) :pan side :pitch pitch :adsr +buzz_shape))
 		(. drones :heard (nums-sub eye_look (nums-scale forward eye_off)) right))))
 
 (defun noise-heard (noise at)
@@ -728,7 +732,7 @@
 	;a noise made at a place, heard from where the eye is
 	(bind '(forward right &ignore) (eye-ways))
 	(bind '(near side) (sfx-heard (nums-sub at (nums-sub eye_look (nums-scale forward eye_off))) right +noise_half))
-	(sfx-play (elem-get noises noise) :volume (* near (elem-get +noise_loud noise)) :pan side :pitch (+ +double_1 (* +noise_vary (- (rnd-unit) +double_1/2)))))
+	(sfx-play (. sounds :pick :noise noise) :volume (* near (elem-get +noise_loud noise)) :pan side :pitch (+ +double_1 (* +noise_vary (- (rnd-unit) +double_1/2)))))
 
 (defun fight-show (dt)
 	; (fight-show dt)
@@ -876,7 +880,7 @@
 	(def *drones* :value drones_many)
 	(.-> *drones* :layout :dirty_all)
 	(course-set (. *config* :find :name) (. *config* :find :grade))
-	(setq buzz_sound (sfx-load +buzz_file) noises (map (const sfx-load) +noise_files))
+	(setq sounds (Sounds +recordings))
 	(if music_on (. music :start))
 	(music-show)
 	(run-show *run* running)
@@ -950,8 +954,7 @@
 	(config-save)
 	(. music :stop)
 	(each (const sfx-stop) buzz_voices)
-	(sfx-free buzz_sound)
-	(each (const sfx-free) noises)
+	(. sounds :close)
 	(watch-close watched)
 	(. jobs :close)
 	(. keepers :close)

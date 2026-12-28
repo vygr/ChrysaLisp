@@ -20,7 +20,7 @@
 		(bind '(cx cy) (. this :sp_get_pos))
 		(defq drop (OilDrop (+ cx 8) (+ cy 16)))
 		(. *layer_missiles* :add_front drop)
-		(play-sfx *sfx_spell* this))
+		(play-sfx :spell this))
 	this)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

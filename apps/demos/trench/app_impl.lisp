@@ -911,8 +911,8 @@
 				(* size (rnd-unit))))) seconds +burst_shards +burst_sparks +fall_scale))
 	;its boom the orbital strike's, and its blast, heard from where it
 	;stands, far further off than others
-	(sounds-play sounds "boom" mid eye right +fall_heard)
-	(sounds-play sounds "big" foot eye right +fall_heard)
+	(sounds-play sounds :boom mid eye right +fall_heard)
+	(sounds-play sounds :big foot eye right +fall_heard)
 	(. render :mesh mesh_next (ring-building-mesh seed k j) +trench_vertex)
 	(push collapses (list mesh_next foot u x high seconds seconds))
 	(setq mesh_next (inc mesh_next))
@@ -932,7 +932,7 @@
 				((>= t +double_1)
 					(blast foot seconds +burst_shards +burst_sparks)
 					(push flashes (list foot seconds +flash_life +flash_bright))
-					(sounds-play sounds "big" foot eye right)
+					(sounds-play sounds :big foot eye right)
 					(. render :unmesh id) :nil)
 				(:t
 					(defq sunk (* high t t) shift (nums-add (nums-scale u (neg sunk))
@@ -941,7 +941,7 @@
 						(defq p (nums-add foot (nums-scale u (* (- high sunk) (rnd-unit)))))
 						(blast p seconds 4 8)
 						(push flashes (list p seconds +flash_life +flash_bright))
-						(if (< (rnd-unit) +double_1/4) (sounds-play sounds "mid" p eye right))
+						(if (< (rnd-unit) +double_1/4) (sounds-play sounds :mid p eye right))
 						(elem-set c +collapse_next (+ seconds +collapse_every)))
 					(defq sh (list (list 'shift shift)))
 					(push draws (list id (cat vertex_in sh) pixel_in textures))
@@ -1001,7 +1001,7 @@
 				(push bolts (list to (nums-add to (nums-add (nums-scale u +call_high)
 					(nums-scale x (* +call_side (- (rnd-unit) +double_1/2))))))))
 			(push calls (list k j (+ seconds +call_time) bolts))
-			(sounds-play sounds "incoming" foot eye right))))
+			(sounds-play sounds :incoming foot eye right))))
 
 (defun building-hit (was_at now_at seconds eye right)
 	; (building-hit was_at now_at seconds eye right) -> :t | :nil
@@ -1019,7 +1019,7 @@
 		;(orbit-call), now or as soon as it would be seen landing
 		(when (and green (not (called? k j)))
 			(blast now_at seconds 2 4)
-			(sounds-play sounds "small" now_at eye right)
+			(sounds-play sounds :small now_at eye right)
 			(defq hits (elem-get build_hits k) n (min +green_paint (inc (elem-get hits j))))
 			(elem-set hits j n)
 			(buildings-remesh k)
@@ -1027,7 +1027,7 @@
 			(if (>= n +green_paint) (orbit-call k j seconds eye right)))
 		(when target
 			(blast now_at seconds 2 4)
-			(sounds-play sounds "small" now_at eye right)
+			(sounds-play sounds :small now_at eye right)
 			(defq hits (elem-get build_hits k) n (inc (elem-get hits j)))
 			(elem-set hits j n)
 			(cond
@@ -1185,7 +1185,7 @@
 		'() 0 +catwalk_bursts)
 	(blast mid seconds)
 	(push flashes (list mid seconds +flash_life +flash_bright))
-	(sounds-play sounds "mid" mid eye right))
+	(sounds-play sounds :mid mid eye right))
 
 (defun box-at (x y z mid)
 	; (box-at x y z mid) -> mat4x4
@@ -1264,10 +1264,10 @@
 	; (fighter-burst f at seconds eye right)
 	;a fighter blown up: its pieces thrown out, many and far, a great flash
 	;and the big explosion, its fly-by ended with it
-	(if (list? (defq pass (elem-get f +foe_pass))) (sounds-stop (elem-get pass +flyby_voice)))
+	(if (list? (defq pass (elem-get f +foe_pass))) (sfx-stop (elem-get pass +flyby_voice)))
 	(blast at seconds (* 3 +shards) (* 3 +sparks) +double_2)
 	(push flashes (list at seconds (* +double_3 +flash_life) (* +double_4 +flash_bright)))
-	(sounds-play sounds "boom" at eye right))
+	(sounds-play sounds :boom at eye right))
 
 (defun rock-at (r seconds)
 	; (rock-at r seconds) -> doubles
@@ -1295,7 +1295,7 @@
 	(times +bomb_bursts
 		(blast (nums-add at (nums-scale (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)
 			(- (rnd-unit) +double_1/2))) (* +bomb_reach +double_1/2 (rnd-unit)))) seconds +burst_shards +burst_sparks))
-	(sounds-boom sounds "boom" at eye right +bomb_heard)
+	(sounds-boom sounds :boom at eye right +bomb_heard)
 	(defq in (# (< (vec-length (nums-sub %0 at)) +bomb_reach)))
 	(each (lambda (t)
 			(enum-bind +near t i head)
@@ -1342,7 +1342,7 @@
 		(defq port (port-at))
 		(blast port seconds) (blast port seconds) (blast port seconds)
 		(push flashes (list port seconds (* +double_4 +flash_life) (* +double_4 +flash_bright)))
-		(sounds-boom sounds "boom" port eye right +bomb_heard)))
+		(sounds-boom sounds :boom port eye right +bomb_heard)))
 
 (defun bomb-close? (at seconds)
 	; (bomb-close? at seconds) -> :t | :nil
@@ -1554,7 +1554,7 @@
 				(. bomb_charge :spend seconds)
 				(push bombs (list from vel seconds bomb_turn_way to from vel fall took +double_0))
 				(setq aim_quiet +aim_bombed)
-				(sounds-play sounds "launch" craft eye right))))
+				(sounds-play sounds :launch craft eye right))))
 	;each on its arc, (bomb-arc), never steered: it lands where it was
 	;aimed, the port missed as easily as anything, unless it meets
 	;something on the way; its motor's trail as the fighters' are, specks
@@ -1634,14 +1634,14 @@
 					(push strikes (list (nums-add o (nums-add (nums-scale across lane) (nums-scale up (neg +trench_deep))))
 						lane al (+ seconds +salvo_time) from))))
 			*salvo_lanes*)
-		(sounds-play sounds "incoming" eye eye right)
+		(sounds-play sounds :incoming eye eye right)
 		(setq next_salvo (+ seconds (* (elem-get *level_salvo* level) (+ +salvo_every (* +salvo_every_more (u))))))))
 	(setq strikes (filter (lambda ((at lane al due from))
 			(cond
 				((> seconds due)
 					(blast at seconds)
 					(push flashes (list at seconds (* +double_2 +flash_life) (* +double_2 +flash_bright)))
-					(sounds-play sounds "boom" at eye right)
+					(sounds-play sounds :boom at eye right)
 					(and (< (vec-length (nums-sub at craft)) +strike_near)
 						(setq shield +double_1))
 					:nil)
@@ -1737,14 +1737,14 @@
 		((eql pass :t))
 		(pass
 			(bind '(voice loud was) pass)
-			(defq pan (first (sounds-heard (first (fighter-at f)) eye right)))
+			(defq pan (second (sounds-heard (first (fighter-at f)) eye right)))
 			(when (>= (abs (- pan was)) +flyby_pan_step)
-				(sounds-pan voice pan loud)
+				(sfx-change voice :pan pan :volume loud)
 				(elem-set pass +flyby_pan pan)))
 		((and (> ahead +double_0) (< ahead (* (+ speed +fighter_speed) (elem-get +flyby_loudest which))))
-			(defq loud (second (sounds-heard (first (fighter-at (list along x y))) eye right))
-				pan (first (sounds-heard (first (fighter-at f)) eye right))
-				voice (sounds-voice sounds "flyby" which pan loud))
+			(defq loud (first (sounds-heard (first (fighter-at (list along x y))) eye right))
+				pan (second (sounds-heard (first (fighter-at f)) eye right))
+				voice (if (> loud +double_0) (sfx-play (. sounds :pick :flyby which) :pan pan :volume loud)))
 			(elem-set f +foe_pass (if voice (list voice loud pan) :t)))))
 
 (defun craft-lead (from speed_of off)
@@ -1818,7 +1818,7 @@
 				(when (ring-sight? at craft)
 					(elem-set f +foe_fired seconds)
 					(push bolts (list at (fighter-aim at) +turret_bolt_speed seconds :fighter))
-					(sounds-play sounds "gun" at eye right)))
+					(sounds-play sounds :gun at eye right)))
 			(> ahead (const (n2d -200))))
 		fighters))
 	(if (nempty? trails) (. trail :add 0 seconds trails)))
@@ -1838,7 +1838,7 @@
 			(rnd-way) +double_0 grain seconds)))
 	(. grains :add 0 seconds pieces)
 	(push flashes (list at seconds (* scale +flash_life) (* scale +flash_bright)))
-	(sounds-play sounds (if (> radius +double_4) "boom" "mid") at eye right))
+	(sounds-play sounds (if (> radius +double_4) :boom :mid) at eye right))
 
 (defun rock-down? (at size)
 	; (rock-down? at size) -> :t | :nil
@@ -1922,7 +1922,7 @@
 				(elem-set beacons_dark i :t)
 				(push flashes (list at seconds +flash_life +flash_bright))
 				(blast at seconds)
-				(sounds-play sounds "small" at eye right)
+				(sounds-play sounds :small at eye right)
 				(setq hit :t)))
 		'(0 1))
 	hit)
@@ -2023,7 +2023,7 @@
 						(elem-set st +gun_fired seconds)
 						(elem-set st +gun_heat +double_1)
 						(push bolts (list (nums-add head (nums-scale aim (* +turret_size +double_1))) aim +turret_bolt_speed seconds :turret))
-						(sounds-play sounds "gun" head eye right)))
+						(sounds-play sounds :gun head eye right)))
 				(and (> ahead +aim_near) (< ahead +aim_far) (not (left? mid)) (ring-sight? craft head)
 					(push cands (list head ahead :nil :t)))))
 		near)
@@ -2113,7 +2113,7 @@
 		(. laser_charge :spend seconds)
 		(and (eql mode :auto) target (> (length target) +cand_k) (setq auto_mark (slice target +cand_k (const (inc +cand_j)))))
 		(push bolts (list gun aim +craft_bolt_speed seconds :craft))
-		(sounds-play sounds "shot" gun eye right))
+		(sounds-play sounds :shot gun eye right))
 	;each bolt on its way, from where it was a frame ago to where it is now;
 	;one that hits a wall, the floor or what crosses the trench flashes there
 	(setq bolts (filter (lambda (bolt)
@@ -2148,7 +2148,7 @@
 								((and keep (defq head (strike-hit? strike seconds was_at now_at)))
 									(push flashes (list head seconds +flash_life +flash_bright))
 									(blast head seconds)
-									(sounds-play sounds "small" head eye right)
+									(sounds-play sounds :small head eye right)
 									(setq keep :nil) :nil)
 								(:t)))
 						strikes))
@@ -2167,13 +2167,13 @@
 								(turret-falls i)
 								(push flashes (list head seconds +flash_life +flash_bright))
 								(blast head seconds)
-								(sounds-play sounds "mid" head eye right)
+								(sounds-play sounds :mid head eye right)
 								(setq keep :nil)))
 						near)
 					(and keep (building-hit was_at now_at seconds eye right) (setq keep :nil)))
 				((< (seg-near craft was_at now_at) +hit_craft)
 					(setq shield +double_1 keep :nil)
-					(sounds-play sounds "hit" craft eye right)))
+					(sounds-play sounds :hit craft eye right)))
 			keep)
 		bolts)
 		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes)))
@@ -2691,7 +2691,7 @@
 	(music-show)
 	;the engine, silent if there is no audio service or recording, and the
 	;guns' and blasts' sounds
-	(setq engine (Loop +engine_file) sounds (sounds-make))
+	(setq engine (Loop +engine_file) sounds (Sounds +recordings))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
@@ -2812,7 +2812,7 @@
 	(config-save)
 	(. music :stop)
 	(if engine (. engine :close))
-	(sounds-close sounds)
+	(. sounds :close)
 	(if jobs (. jobs :close))
 	(. render :close)
 	(setq service :nil)

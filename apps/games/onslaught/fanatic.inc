@@ -47,12 +47,12 @@
 		(item-auto-select))
 	(defq item (elem-get *item_inventory* *item_selected*))
 	(when (and (= item 0) (= *game_mode* +mode_assist))
-		(play-sfx *sfx_out* this)
+		(play-sfx :out this)
 		(item-auto-select)
 		(setq item (elem-get *item_inventory* *item_selected*)))
 	(ifn (> item 0)
 		(when (= *game_mode* +mode_human)
-			(play-sfx *sfx_out* this))
+			(play-sfx :out this))
 		(unless (and in_air (item-requires-floor? item))
 			(bind '(x y) (. this :sp_get_pos))
 			(defq h (get :sp_h this))
@@ -123,7 +123,7 @@
 					(elem-set *item_inventory* *item_selected* 0)
 					(elem-set *item_usage* *item_selected* 0)
 					(setq *man_score* (+ *man_score* 500))
-					(play-sfx *sfx_spell* this))
+					(play-sfx :spell this))
 				((= item +frm_16x16_spells)
 					(elem-set *item_inventory* *item_selected* 0)
 					(elem-set *item_usage* *item_selected* 0)
@@ -158,7 +158,7 @@
 					(use-talisman this))
 				(:t
 					(when (= *game_mode* +mode_human)
-						(play-sfx *sfx_out* this)))))))
+						(play-sfx :out this)))))))
 
 (defun player-man-update (this that)
 	; this = sprite, that = component instance
@@ -302,7 +302,7 @@
 		(set mv 'vy (neg yv))
 		(spawn-fizz-fx (+ x 8) tile_y)
 		(if (= (get :sp_frame this) +frm_16x16_manbits1)
-			(play-sfx *sfx_clash1* this))))
+			(play-sfx :clash1 this))))
 
 (defclass ManBits (frame vx vy) (Sprite *img_frm_16x16* :nil 16 16 :16x16 dt-fizz-fx)
 	; (ManBits frame vx vy) -> bouncing body part
@@ -319,7 +319,7 @@
 	(defq cx (+ x (/ w 2)) cy (+ y (/ h 2))
 		exp (. (Explosion) :sp_set_pos (- cx 16) (- cy 16)))
 	(. *layer_fx* :add_front exp)
-	(play-sfx *sfx_explode* this)
+	(play-sfx :explode this)
 	(each (lambda ((f vx vy))
 			(defq bit (ManBits f vx vy))
 			(. bit :sp_set_pos (- cx 8) (- cy 8))

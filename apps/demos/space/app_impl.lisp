@@ -146,7 +146,7 @@
 	;a missile's sounds, its launch and its blast, their handles of the
 	;audio service; how loud its launch is, and how far off its blast is
 	;heard
-	launch :nil blast :nil +launch_loud (n2d 0.6) +blast_heard (n2d 150)
+	+launch_loud (n2d 0.6) +blast_heard (n2d 150)
 	;the rocks a nuke shatters heard cracking, a few, each (due x y z),
 	;how many at least and more, and over how long, microseconds
 	cracks (list) +cracks_least 3 +cracks_more 2 +crack_spread 700000
@@ -184,7 +184,7 @@
 	;fast; its blast's reach, strength, how long its light lasts, its light
 	;at its brightest and its glow's size at its most; how big the pieces of
 	;the debris of a rock it breaks are at least, and for how far off
-	klaxon :nil boom :nil +nuke_fuse 3000000 +dive_drag (n2d 6) +dive_least (n2d 0.25) +armed_beat 125000 +armed_flash (doubles (n2d 1.6) (n2d 1.6) (n2d 1.6))
+	+nuke_fuse 3000000 +dive_drag (n2d 6) +dive_least (n2d 0.25) +armed_beat 125000 +armed_flash (doubles (n2d 1.6) (n2d 1.6) (n2d 1.6))
 	+nuke_reach (n2d 360) +nuke_strength (n2d 1200) +nuke_life 2500000
 	+nuke_light (doubles (n2d 7) (n2d 5.5) (n2d 4)) +nuke_glow (n2d 500)
 	+debris_least +double_1/2 +debris_far (n2d 0.005) blast_lamps (list) blast_cells (Fmap 1) blast_glows (list) pressed 0
@@ -196,7 +196,7 @@
 	;the thrust's roar, media/sounds/engines/thrust.wav, the voice it is held
 	;by, whether it is held, how loud, how long the recording is, and its
 	;envelope, quickly up as the ship thrusts and dying away as it stops
-	thrust_sound :nil thrust_voice :nil thrust_on :nil +thrust_loud (n2d 0.8) +thrust_long +double_6
+	thrust_voice :nil thrust_on :nil +thrust_loud (n2d 0.8) +thrust_long +double_6
 	thrust_shape (list (const (n2d 0.15)) +double_0 +double_1 (const (n2d 1.2)))
 	boosting :nil burning :nil +thrust_push (n2d 24) +drag (n2d 0.4)
 	+left_button 1 +right_button 4
@@ -224,7 +224,7 @@
 	;and still be played, and how loud a far one is at most; the hits that
 	;are heard, how hard at least, how far off at most, how near for a near
 	;one, and at most how many a frame
-	crunches :nil crunch_far :nil +near_least (n2d 0.26) +far_least (n2d 0.075) +far_most +double_1/2
+	+near_least (n2d 0.26) +far_least (n2d 0.075) +far_most +double_1/2
 	+hit_least (n2d 0.8) +hear_far (n2d 300) +hear_near (n2d 110) +hear_most 2
 	;the reach of the rock whose crunch is half as loud as the biggest, and
 	;how big a blast's crack is heard
@@ -272,7 +272,7 @@
 	;the ship's clunk on a rock, Water's bump, and the rocks it touches, a
 	;Touches of lib/physics; as loud as it was closing on it, from the
 	;softest to the hardest, the softest as loud as
-	clunk :nil ship_touches (Touches) ship_met (list) +clunk_least +double_2 +clunk_most (n2d 30) +clunk_soft (n2d 0.3)
+	ship_touches (Touches) ship_met (list) +clunk_least +double_2 +clunk_most (n2d 30) +clunk_soft (n2d 0.3)
 	;the big rocks visited, by number, and when, so the tour moves on
 	visited (Fmap 31)
 	;the ship's ping, a short sharp flash of white light now and then: where
@@ -325,6 +325,18 @@
 	+behind_most +double_-10 +loud_speed +double_4 +blast_crunch +double_8
 	+shatter_throw_least +double_8 +missile_ahead +double_4 +bomb_bright +double_5
 	+buoy_self (n2d 1.5))
+
+;its recordings, of media/sounds/, by what each is called, one of several
+;picked at random
+(defq sounds :nil +recordings ''(
+		(:crunch "impacts/crunch_1" "impacts/crunch_2" "impacts/crunch_3" "impacts/crunch_4" "impacts/crunch_5" "impacts/crunch_6" "impacts/crunch_7")
+		(:crunch_far "impacts/crunch_far")
+		(:thrust "engines/thrust")
+		(:klaxon "alarms/klaxon")
+		(:boom "explosions/boom")
+		(:launch "engines/launch")
+		(:blast "explosions/blast")
+		(:clunk "impacts/thud")))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Space" (+sym_close +sym_max +sym_min) +event_close)
@@ -575,11 +587,6 @@
 			(. (field-physics) :view eye sides +rock_seen) (list)) (const -)))
 	out)
 
-(defun crunch-load (name)
-	; (crunch-load name) -> :nil | handle
-	;a crunch loaded into the audio service; :nil with no audio service
-	(sfx-load (cat "media/sounds/impacts/" name ".wav")))
-
 (defun cracks-due ()
 	; (cracks-due)
 	;the cracks of the rocks a nuke shattered whose moment has come, heard
@@ -610,8 +617,8 @@
 		hits)
 	(setq hits (list))
 	;none with no audio service on this node, its sounds have no handles
-	(when crunch_far
-		(defq first_crunch (random (length crunches)))
+	(when (. sounds :pick :crunch_far)
+		(defq first_crunch (random (. sounds :many :crunch)))
 		(each! (lambda ((loud d side))
 				;a crunch near, each heard together a different one, from one at
 				;random on, as the same played together adds to many times as
@@ -619,7 +626,7 @@
 				;heard, none too quiet to hear, the far one at most half
 				(defq near (< d +hear_near))
 				(if (> loud (if near +near_least +far_least))
-					(sfx-play (if near (elem-get crunches (% (+ first_crunch (!)) (length crunches))) crunch_far)
+					(sfx-play (if near (. sounds :pick :crunch (+ first_crunch (!))) (. sounds :pick :crunch_far))
 						:pan side :volume (if near loud (min loud +far_most)))))
 			(list (sort heard (lambda (a b) (if (> (first a) (first b)) -1 1)))) 0 (min +hear_most (length heard)))))
 
@@ -687,7 +694,7 @@
 	;loop each boost, and let go of with it, to die away
 	(cond
 		((defq thrusting (or boosting burning))
-			(setq thrust_voice (sfx-hold thrust_voice thrust_sound :offset (* (rnd-unit) +thrust_long)
+			(setq thrust_voice (sfx-hold thrust_voice (. sounds :pick :thrust) :offset (* (rnd-unit) +thrust_long)
 				:volume +thrust_loud :adsr thrust_shape)))
 		(thrust_on (sfx-release thrust_voice)))
 	(setq thrust_on thrusting))
@@ -739,7 +746,7 @@
 						(or (in-view? at sides) (in-view? (elem-get info +account_mid) sides)))
 					(elem-set buoy +marker_armed now)
 					;the klaxon, once, from the side it is on, as loud wherever
-					(if klaxon (sfx-play klaxon :pan (side-of at))))
+					(. sounds :play :klaxon :pan (side-of at)))
 				((and (> armed 0) (<= (- now armed) +nuke_fuse)) (buoy-dive (!) buoy now))
 				;its fuse run, its cluster's account looked at again, fresh: no
 				;more too hazardous, its pieces flown, or it and its middle out
@@ -763,7 +770,7 @@
 					(push blasts (list (cat at) now +double_0 +nuke_reach +nuke_strength +nuke_life +nuke_light +nuke_glow :t))
 					;its boom, from the side it is on, as loud wherever, and the rocks
 					;crunching
-					(if boom (sfx-play boom :pan (side-of at)))
+					(. sounds :play :boom :pan (side-of at))
 					;a few of the small rocks it shatters heard cracking, each from
 					;where it was, at a moment by chance as the blast goes out
 					(each! (lambda (p)
@@ -792,11 +799,11 @@
 	;one goes, from the side of the one come, as loud as the ship was
 	;closing on it, before it is stopped
 	(defq come (. ship_touches :update (pii-time) (map (const first) touching)))
-	(when (and clunk (nempty? come))
+	(when (nempty? come)
 		(bind '(id & way &ignore) (some (# (if (= (first %0) (first come)) %0)) touching))
 		(defq closing (nums-dot (. mover :vel ship) way)
 			loud (max +double_0 (min +double_1 (/ (- closing +clunk_least) (- +clunk_most +clunk_least)))))
-		(sfx-play clunk :pan (side-of (. mover :place id)) :volume (+ +clunk_soft (* (- +double_1 +clunk_soft) loud)))))
+		(. sounds :play :clunk :pan (side-of (. mover :place id)) :volume (+ +clunk_soft (* (- +double_1 +clunk_soft) loud)))))
 
 (defun bomb-fire (sx sy)
 	;a bomb fired from the ship, through where the picture was clicked, sx
@@ -810,7 +817,7 @@
 			vel (nums-add (nums-scale way +bomb_speed) (nums-scale forward ship_speed)))
 		(push bombs (list at vel (pii-time) (. mover :add at vel)))
 		;its launch, from the ship
-		(sfx-play launch :volume +launch_loud)))
+		(. sounds :play :launch :volume +launch_loud)))
 
 (defun buoy-tip (i way)
 	; (buoy-tip i way)
@@ -852,7 +859,7 @@
 					(. mover :push knocked (nums-scale (vec-norm way) +buoy_knock))
 					(buoy-tip (- knocked (length rocks)) way)
 					(debris (cat at) :t)
-					(hit-heard clunk at)
+					(hit-heard (. sounds :pick :clunk) at)
 					(. mover :remove id)
 					:nil)
 				((or
@@ -878,7 +885,7 @@
 					(push blasts (list (cat at) now +double_0 +blast_reach +blast_strength +blast_life +blast_light +blast_glow_most :nil))
 					;its blast heard, (hit-heard); a crunch only if it broke a rock,
 					;above, and as the rocks it throws meet
-					(hit-heard blast at)
+					(hit-heard (. sounds :pick :blast) at)
 					(. mover :remove id)
 					:nil)
 				(:t)))
@@ -1245,14 +1252,7 @@
 		;the moon's map, the library's, lib/gpu/data, for the rocks' faces
 		moon_map (shader-picture "lib/gpu/data/moon.cpm")
 		rocks (make-rocks) eye (doubles +double_0 +double_0 +double_0)
-		;the crunches, the near ones and the far one, each at its loudnesses
-		crunches (map (lambda (n) (crunch-load (cat "crunch_" (str n)))) '(1 2 3 4 5 6 7))
-		crunch_far (if (every (const num?) crunches) (crunch-load "crunch_far")) thrust_sound (sfx-load "media/sounds/engines/thrust.wav")
-		klaxon (if crunch_far (sfx-load "media/sounds/alarms/klaxon.wav"))
-		boom (if crunch_far (sfx-load "media/sounds/explosions/boom.wav"))
-		launch (if crunch_far (sfx-load "media/sounds/engines/launch.wav"))
-		blast (if crunch_far (sfx-load "media/sounds/explosions/blast.wav"))
-		clunk (if crunch_far (sfx-load "media/sounds/impacts/thud.wav")))
+		sounds (Sounds +recordings))
 	;the rocks' kinds, made by a farm of children on this machine's nodes,
 	;off this one, and each slotted in as it comes
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
@@ -1392,13 +1392,7 @@
 	(unless +bench (config-save))
 	(. music :stop)
 	(if jobs (. jobs :close))
-	(sfx-free thrust_sound)
-	(sfx-free klaxon)
-	(sfx-free boom)
-	(sfx-free launch)
-	(sfx-free blast)
-	(sfx-free clunk)
-	(if crunch_far (each (const sfx-free) (push (cat crunches) crunch_far)))
+	(. sounds :close)
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

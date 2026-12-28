@@ -17551,6 +17551,16 @@ its volume and pan: come to over a moment, not a step. Nothing if it
 has ended
 ```
 
+### sfx-fade
+
+```code
+(sfx-fade off right near fade) -> (heard side)
+
+how loud a sound is, 1 as near as near, and less as it is further, by as
+much each step, till it is gone fade further off; and which side it is
+on, (sfx-side)
+```
+
 ### sfx-free
 
 ```code

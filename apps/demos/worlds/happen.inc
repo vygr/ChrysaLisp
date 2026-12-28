@@ -202,8 +202,7 @@
 (defun happen-start ()
 	; (happen-start)
 	;the sounds loaded, each :nil with no audio service
-	(setq happen_sounds (scatter (Fmap 29)))
-	(each (lambda ((name file)) (. happen_sounds :insert name (sfx-load (cat "media/sounds/" file ".wav")))) +happen_files))
+	(setq happen_sounds (Sounds +happen_files)))
 
 (defun happen-end ()
 	; (happen-end)
@@ -211,7 +210,7 @@
 	(sfx-release happen_wind)
 	(sfx-release happen_round)
 	(sfx-release happen_hiss)
-	(if happen_sounds (each (lambda ((name &ignore)) (sfx-free (. happen_sounds :find name))) +happen_files))
+	(if happen_sounds (. happen_sounds :close))
 	(setq happen_sounds :nil))
 
 (defun happen-heard (what side &optional loud note)
@@ -223,7 +222,7 @@
 	(when happen_sounds
 		(defq vary (ifn note (+ (const (n2d 0.95)) (/ (n2d (random 100)) (const (n2d 1000))))))
 		(each (lambda (row)
-				(defq sound (. happen_sounds :find (first row)) pitch (* (n2d (elem-get row +heard_pitch)) vary) long (if (> (length row) +heard_long) (elem-get row +heard_long))
+				(defq sound (. happen_sounds :pick (first row)) pitch (* (n2d (elem-get row +heard_pitch)) vary) long (if (> (length row) +heard_long) (elem-get row +heard_long))
 					opts (list :volume (* loud (n2d (elem-get row +heard_loud))) :pitch pitch :pan side))
 				(if (> (length row) +heard_wait) (push opts :delay (elem-get row +heard_wait)))
 				(if long (push opts :offset (elem-get row +heard_from) :duration long :adsr (list +happen_in 0 1 (* long +happen_out))))
@@ -273,7 +272,7 @@
 	;a joint of the floor heard, if one is gone over
 	(when (happen-joint? floor at used)
 		(defq row (elem-get *floors* floor))
-		(sfx-play (. happen_sounds :find (elem-get row +rolled_joint)) :volume (* (n2d (elem-get row +rolled_knock)) (min +double_1 (+ +double_1/4 speed)))
+		(. happen_sounds :play (elem-get row +rolled_joint) :volume (* (n2d (elem-get row +rolled_knock)) (min +double_1 (+ +double_1/4 speed)))
 			:pitch (+ (const (n2d 0.93)) (/ (n2d (random 140)) (const (n2d 1000)))) :pan pan)))
 
 (defun happen-around (floor &optional much)
@@ -285,11 +284,11 @@
 	(when happen_sounds
 		(defq row (elem-get *floors* floor) always (if (> (length row) +rolled_always) (elem-get row +rolled_always)))
 		(cond
-			(always (setq happen_always :t happen_round (sfx-hold happen_round (. happen_sounds :find always) :volume (* much (n2d (elem-get row +rolled_always_loud))))))
+			(always (setq happen_always :t happen_round (sfx-hold happen_round (. happen_sounds :pick always) :volume (* much (n2d (elem-get row +rolled_always_loud))))))
 			(happen_always (sfx-release happen_round 0.2) (setq happen_always :nil)))
 		(when (and (> (length row) +rolled_call) (> (- (pii-time) happen_called) (* 1000000 (elem-get row +rolled_call_every))))
 			(setq happen_called (pii-time))
-			(sfx-play (. happen_sounds :find (elem-get row +rolled_call)) :volume (n2d (elem-get row +rolled_call_loud))))))
+			(. happen_sounds :play (elem-get row +rolled_call) :volume (n2d (elem-get row +rolled_call_loud))))))
 
 (defun happen-roll (floor speed blown pan &optional at used)
 	; (happen-roll floor speed blown pan [at used])
@@ -298,11 +297,11 @@
 	;is, for the joints there are in it, and is there anything on that cell
 	(when happen_sounds
 		(bind '(sound most low high &ignore) (elem-get *floors* floor))
-		(defq roar (. happen_sounds :find 'roar) loud (* (n2d most) (min +double_1 speed)))
+		(defq roar (. happen_sounds :pick 'roar) loud (* (n2d most) (min +double_1 speed)))
 		(cond
 			((> loud (const (n2d 0.01)))
 				(if at (happen-joint floor speed pan at used))
-				(setq happen_rolling :t happen_roller (sfx-hold happen_roller (. happen_sounds :find sound) :volume loud :pitch (+ (n2d low) (* (n2d high) (min +double_2 speed))) :pan pan)))
+				(setq happen_rolling :t happen_roller (sfx-hold happen_roller (. happen_sounds :pick sound) :volume loud :pitch (+ (n2d low) (* (n2d high) (min +double_2 speed))) :pan pan)))
 			(happen_rolling (sfx-release happen_roller 0.08) (setq happen_rolling :nil)))
 		(cond
 			(blown (setq happen_blowing :t happen_wind (sfx-hold happen_wind roar :volume +wind_loud :pitch +wind_pitch :pan pan)))
@@ -315,7 +314,7 @@
 	(when happen_sounds
 		(cond
 			((> heat +double_1/10)
-				(setq happen_hot :t happen_hiss (sfx-hold happen_hiss (. happen_sounds :find 'sift) :volume (* heat heat +hiss_loud) :pitch (+ +hiss_pitch (* heat +double_1/2)) :pan pan)))
+				(setq happen_hot :t happen_hiss (sfx-hold happen_hiss (. happen_sounds :pick 'sift) :volume (* heat heat +hiss_loud) :pitch (+ +hiss_pitch (* heat +double_1/2)) :pan pan)))
 			(happen_hot (sfx-release happen_hiss 0.3) (setq happen_hot :nil)))))
 
 (defun happen-bit (what)

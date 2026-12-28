@@ -18,10 +18,9 @@
 	*img_frm_32x32_l* :nil *img_frm_32x32_r* :nil
 	*img_frm_64x32_l* :nil *img_frm_64x32_r* :nil
 	*img_frm_64x64_l* :nil *img_frm_64x64_r* :nil
-	*sfx_boar* :nil *sfx_clash1* :nil *sfx_clash2* :nil *sfx_death1* :nil
-	*sfx_death2* :nil *sfx_drip* :nil *sfx_explode* :nil *sfx_hooves* :nil
-	*sfx_horse* :nil *sfx_out* :nil *sfx_roar* :nil *sfx_spell* :nil
-	*sfx_throw* :nil *sfx_twang1* :nil *sfx_twang2* :nil)
+	; its recordings, of the app's sfx/, by what each is called
+	*sounds* :nil +recordings ''((:boar "boar") (:clash1 "clash1") (:clash2 "clash2") (:death1 "death1") (:death2 "death2") (:drip "drip") (:explode "explode") (:hooves "hooves")
+		(:horse "horse") (:out "out") (:roar "roar") (:spell "spell") (:throw "throw") (:twang1 "twang1") (:twang2 "twang2")))
 
 (defun flip-canvas (c)
 	; (flip-canvas canvas) -> canvas
@@ -85,43 +84,11 @@
 
 (defun unload-wav-assets ()
 	; (unload-wav-assets)
-	; unloads and caches all WAV assets
-	(when *sfx_boar* (sfx-free *sfx_boar*))
-	(when *sfx_clash1* (sfx-free *sfx_clash1*))
-	(when *sfx_clash2* (sfx-free *sfx_clash2*))
-	(when *sfx_death1* (sfx-free *sfx_death1*))
-	(when *sfx_death2* (sfx-free *sfx_death2*))
-	(when *sfx_drip* (sfx-free *sfx_drip*))
-	(when *sfx_explode* (sfx-free *sfx_explode*))
-	(when *sfx_hooves* (sfx-free *sfx_hooves*))
-	(when *sfx_horse* (sfx-free *sfx_horse*))
-	(when *sfx_out* (sfx-free *sfx_out*))
-	(when *sfx_roar* (sfx-free *sfx_roar*))
-	(when *sfx_spell* (sfx-free *sfx_spell*))
-	(when *sfx_throw* (sfx-free *sfx_throw*))
-	(when *sfx_twang1* (sfx-free *sfx_twang1*))
-	(when *sfx_twang2* (sfx-free *sfx_twang2*))
-	(setq *sfx_boar* :nil *sfx_clash1* :nil *sfx_clash2* :nil
-		*sfx_death1* :nil *sfx_death2* :nil *sfx_drip* :nil
-		*sfx_explode* :nil *sfx_hooves* :nil *sfx_horse* :nil
-		*sfx_out* :nil *sfx_roar* :nil *sfx_spell* :nil
-		*sfx_throw* :nil *sfx_twang1* :nil *sfx_twang2* :nil))
+	; lets go of all the recordings
+	(if *sounds* (. *sounds* :close))
+	(setq *sounds* :nil))
 
 (defun load-wav-assets ()
 	; (load-wav-assets)
-	; loads and caches all WAV assets
-	(setq *sfx_boar* (sfx-load (cat *app_root* "sfx/boar.wav"))
-		*sfx_clash1* (sfx-load (cat *app_root* "sfx/clash1.wav"))
-		*sfx_clash2* (sfx-load (cat *app_root* "sfx/clash2.wav"))
-		*sfx_death1* (sfx-load (cat *app_root* "sfx/death1.wav"))
-		*sfx_death2* (sfx-load (cat *app_root* "sfx/death2.wav"))
-		*sfx_drip* (sfx-load (cat *app_root* "sfx/drip.wav"))
-		*sfx_explode* (sfx-load (cat *app_root* "sfx/explode.wav"))
-		*sfx_hooves* (sfx-load (cat *app_root* "sfx/hooves.wav"))
-		*sfx_horse* (sfx-load (cat *app_root* "sfx/horse.wav"))
-		*sfx_out* (sfx-load (cat *app_root* "sfx/out.wav"))
-		*sfx_roar* (sfx-load (cat *app_root* "sfx/roar.wav"))
-		*sfx_spell* (sfx-load (cat *app_root* "sfx/spell.wav"))
-		*sfx_throw* (sfx-load (cat *app_root* "sfx/throw.wav"))
-		*sfx_twang1* (sfx-load (cat *app_root* "sfx/twang1.wav"))
-		*sfx_twang2* (sfx-load (cat *app_root* "sfx/twang2.wav"))))
+	; loads all the recordings
+	(setq *sounds* (Sounds +recordings (cat *app_root* "sfx/"))))

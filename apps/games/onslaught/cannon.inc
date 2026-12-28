@@ -28,7 +28,7 @@
 				ball (CannonBall bx by dir))
 			(. this :add_before flame)
 			(. *layer_missiles* :add_front ball)
-			(play-sfx *sfx_explode* this))
+			(play-sfx :explode this))
 		(def this :cannon_fired :nil)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

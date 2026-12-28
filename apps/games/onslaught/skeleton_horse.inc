@@ -28,7 +28,7 @@
 	(each (lambda ((vx vy))
 			(. *layer_fx* :add_front (Bone bx by vx vy)))
 		+bone_vectors)
-	(play-sfx *sfx_spell* this))
+	(play-sfx :spell this))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; skeleton horse sprite class

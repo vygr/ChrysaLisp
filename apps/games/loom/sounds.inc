@@ -56,11 +56,11 @@
 				head (slice samples ends (- n ends)) tail))))
 
 (defun sounds-make (wad name)
-	; (sounds-make wad name) -> Fmap
+	; (sounds-make wad name) -> sounds
 	;each sound the WAD has, of what is heard to its handle, the WAD by a
 	;name of its own for where they are kept; none with no audio service.
 	;The folder trimmed first, so what this WAD has is never let go of
-	(defq out (Fmap 11))
+	(defq out (Sounds '()))
 	(cache-trim +sounds_folder +sounds_kept)
 	(each (lambda ((what lump_name))
 			(when (defq lump (wad-find wad lump_name))
@@ -69,7 +69,7 @@
 					(if (defq wav (sounds-wav (wad-lump wad lump)))
 						(save wav path)))
 				(and (pii-fstat path) (defq handle (sfx-load path))
-					(. out :insert what handle))))
+					(. out :add what handle))))
 		+sounds_lumps)
 	out)
 
@@ -79,18 +79,13 @@
 	;yaw: panned to its side, fainter as it is further. None before there
 	;are sounds, :nil: the pistol is held from the start, and a click on the
 	;window while Freedoom is still being fetched fires it
-	(when (and sounds (defq handle (. sounds :find what)))
+	(when (and sounds (defq handle (. sounds :pick what)))
 		(defq dx (- x eye_x) dy (- y eye_y) far (sqrt (+ (* dx dx) (* dy dy)))
 			loud (max +double_0 (min +double_1 (- +double_1 (/ (- far +sounds_near) +sounds_fade)))))
 		(when (> loud +double_0)
 			(defq side (if (> far +double_1) (sin (- (atan2 dy dx) yaw)) +double_0))
 			(sfx-play handle :pan (neg side) :volume loud))))
 
-(defun sounds-close (sounds)
-	; (sounds-close sounds)
-	;the handles let go of
-	(. sounds :each (lambda (& handle) (sfx-free handle))))
-
 ;module
-(export-symbols '(sounds-wav sounds-make sounds-play sounds-close))
+(export-symbols '(sounds-wav sounds-make sounds-play))
 (env-pop)

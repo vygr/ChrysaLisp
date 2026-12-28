@@ -191,7 +191,7 @@
 		(when *menu_up_armed*
 			(setq *menu_up_armed* :nil
 				*menu_selected* (if (= *menu_selected* 0) +menu_credits (dec *menu_selected*)))
-			(play-sfx *sfx_clash1*)
+			(play-sfx :clash1)
 			(menu-sync-view)))
 	; 2. Down navigation (armed on press down, triggered on key release)
 	(if (bits? controls +fkey_down)
@@ -199,7 +199,7 @@
 		(when *menu_down_armed*
 			(setq *menu_down_armed* :nil
 				*menu_selected* (if (= *menu_selected* +menu_credits) 0 (inc *menu_selected*)))
-			(play-sfx *sfx_clash1*)
+			(play-sfx :clash1)
 			(menu-sync-view)))
 	; 3. Fire action (armed on press down, triggered on key release)
 	(if (bits? controls +fkey_keya)
@@ -215,20 +215,20 @@
 						(goto-title +game_state_map))
 					(+menu_define
 						;load game, map-state-init restores the saved campaign
-						(ifn *campaign_state* (play-sfx *sfx_out*)
+						(ifn *campaign_state* (play-sfx :out)
 							(. *menu_view* :sub)
-							(play-sfx *sfx_spell*)
+							(play-sfx :spell)
 							(setq *campaign_active* :load)
 							(goto-title +game_state_map)))
 					(+menu_difficulty
 						(setq *menu_difficulty* (logxor *menu_difficulty* 1))
-						(play-sfx *sfx_twang1*)
+						(play-sfx :twang1)
 						(config-save)
 						(menu-sync-view))
 					(+menu_mode
 						(setq *menu_mode* (% (inc *menu_mode*) 3)
 							*game_mode* *menu_mode*)
-						(play-sfx *sfx_twang1*)
+						(play-sfx :twang1)
 						(config-save)
 						(menu-sync-view))
 					(+menu_credits

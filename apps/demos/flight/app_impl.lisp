@@ -164,7 +164,7 @@
 	;the moos of a cow, media/sounds/animals/moo1.wav to moo4.wav, their handles of the
 	;audio service, :nil with none; how far a sound pans either way; and how
 	;near a moo is heard all of it, fading further off
-	moo_sounds :nil +moo_near (n2d 60)
+	+moo_near (n2d 60)
 	;the flight, the size, the music, the time of day and the detail, as
 	;they were when last closed, (config-save)
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "flight.tre"))
@@ -190,6 +190,11 @@
 	+valley_look_mid (n2d 120) +valley_look_far (n2d 240) +mouse_look_near (n2d 40)
 	+mouse_look_mid (n2d 90) +mouse_look_far (n2d 180) +floor_margin (n2d 12) +floor_climb (n2d 0.9)
 	+sky_bright (n2d 1.5))
+
+;its recordings, of media/sounds/, by what each is called, one of several
+;picked at random
+(defq sounds :nil +recordings ''(
+		(:moo "animals/moo1" "animals/moo2" "animals/moo3" "animals/moo4")))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Flight" (+sym_close +sym_max +sym_min) +event_close)
@@ -516,10 +521,10 @@
 	; (moos-play eye right)
 	;a moo for each cow just lifted off the ground, one of them at random,
 	;from the side it is on, all of it near, fading as it is further off
-	(when moo_sounds
+	(when (. sounds :pick :moo)
 		(each (lambda (at)
 				(bind '(side far) (sfx-side (nums-sub at eye) right))
-				(sfx-play (elem-get moo_sounds (random (length moo_sounds)))
+				(. sounds :play :moo
 					:pan side :volume (min +double_1 (/ +moo_near (max +double_1 far)))))
 			moos))
 	(clear moos))
@@ -699,9 +704,7 @@
 	(. *path* :set_selected (find path '(:eight :valleys :mouse)))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music)
-		;the moos of a cow, handles of the audio service, none with no service
-		moo_sounds (map (# (sfx-load (cat "media/sounds/animals/moo" (str %0) ".wav"))) '(1 2 3 4)))
-	(unless (every (const num?) moo_sounds) (setq moo_sounds :nil))
+		sounds (Sounds +recordings))
 	(if music_on (. music :start))
 	(music-show)
 	;the tool tips come to a mailbox of their own
@@ -780,7 +783,7 @@
 	(config-save)
 	(. music :stop)
 	(if jobs (. jobs :close))
-	(if moo_sounds (each (const sfx-free) moo_sounds))
+	(. sounds :close)
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

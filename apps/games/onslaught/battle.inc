@@ -275,7 +275,7 @@
 
 (defun battle-disperse-enemies ()
 	; fizzle and disperse all enemies and missiles like green spell
-	(play-sfx *sfx_spell*)
+	(play-sfx :spell)
 	(each (lambda (enemy)
 			(when (and (Sprite? enemy)
 					(/= (get :sp_frame enemy) -1)

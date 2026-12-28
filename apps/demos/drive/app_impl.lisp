@@ -394,6 +394,11 @@
 	;the circuit of a drive.tre with none, and of a name of none, a good one
 	+circuit_first "boring")
 
+;its recordings, of media/sounds/, by what each is called, one of several
+;picked at random
+(defq sounds :nil +recordings ''(
+		(:cheer "crowds/cheer_2" "crowds/cheer_1" "crowds/cheer_3")))
+
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Drive" (+sym_close +sym_max +sym_min) +event_close)
 	;the circuit, by its name, any name, the music, and how it goes, the
@@ -1156,14 +1161,14 @@
 	;so it is started that long before the car comes to its stand, and how
 	;many microseconds long it is
 	(setq engine (Loop +engine_file)
-		cheers (filter (const first)
-			(map (# (list (sfx-load (cat "media/sounds/crowds/cheer_" (str %0) ".wav")) %1 %2)) '(2 1 3)
-				(list +cheer_quick +double_3 +cheer_quick) '(8700000 14700000 16800000)))))
+		sounds (Sounds +recordings)
+		cheers (if (. sounds :pick :cheer) (map (# (list (. sounds :pick :cheer (!)) %0 %1))
+				(list +cheer_quick +double_3 +cheer_quick) '(8700000 14700000 16800000)) (list))))
 
 (defun sounds-close ()
 	; (sounds-close)
 	(if engine (. engine :close))
-	(each (# (sfx-free (first %0))) cheers))
+	(if sounds (. sounds :close)))
 
 (defun sound-feed (dt)
 	; (sound-feed dt)

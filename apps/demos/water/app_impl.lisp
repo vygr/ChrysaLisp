@@ -177,7 +177,7 @@
 	;held, how loud, and its envelope; and how loud it is now, 0 to 1, as the
 	;fish hear it, how fast up, a second, and how fast it dies, a share a
 	;second
-	prop_sound :nil prop_voice :nil prop_on :nil +prop_loud (n2d 0.565)
+	prop_voice :nil prop_on :nil +prop_loud (n2d 0.565)
 	prop_shape (list +double_1/5 +double_0 +double_1 (const (n2d 1.3)))
 	prop_gain +double_0 +prop_up +double_4 +prop_down (n2d 1.5)
 	;a bump into the rock: its thud, media/sounds/impacts/thud.wav, played by the
@@ -186,7 +186,7 @@
 	;how hard a bump is softest, its speed into what it hit, and loudest;
 	;what it touches, the rock and each stone by its number, a Touches of
 	;lib/physics, which says what comes in, the rock with the way it faces
-	thud :nil +thud_level (n2d 0.54) +thud_least (n2d 0.2) +thud_most +double_4
+	+thud_level (n2d 0.54) +thud_least (n2d 0.2) +thud_most +double_4
 	touches (Touches) sub_met (list)
 	;how loud the softest bump is, of the loudest, and the least step of time
 	+thud_soft (n2d 0.3) +dt_least (n2d 0.001)
@@ -195,7 +195,7 @@
 	;how loud the ping is; how far it hears a stone, how many units further a
 	;stone's echo is a second later for, how loud the nearest is, and how near
 	;a stone's side is at least
-	ping_sound :nil echo_sound :nil ping_at 0 echoes 0
+	ping_at 0 echoes 0
 	+ping_every 4000000 +ping_first 2000000 +ping_loud (n2d 0.16)
 	+ping_reach (n2d 80) +ping_unit (n2d 73.5) +echo_most (n2d 0.37)
 	+ping_near +double_1/2
@@ -289,6 +289,14 @@
 	+cave_turn (n2d 1.1) aim_way :nil +least_speed (n2d 0.4) +unlined_speed (n2d 0.4) +far_clear (n2d 100)
 	;how far over the rock the auto pilot keeps over the reef
 	+over_rock +double_4)
+
+;its recordings, of media/sounds/, by what each is called, one of several
+;picked at random
+(defq sounds :nil +recordings ''(
+		(:prop "engines/prop")
+		(:thud "impacts/thud")
+		(:ping "sonar/ping")
+		(:echo "sonar/echo")))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Water" (+sym_close +sym_max +sym_min) +event_close)
@@ -792,9 +800,9 @@
 (defun thud-play (hard)
 	; (thud-play hard)
 	;a thud as loud as the bump was hard, the softest the least loud
-	(when thud
+	(when (. sounds :pick :thud)
 		(defq loud (max +double_0 (min +double_1 (/ (- hard +thud_least) (- +thud_most +thud_least)))))
-		(sfx-play thud :volume (* +thud_level (+ +thud_soft (* (- +double_1 +thud_soft) loud))))))
+		(. sounds :play :thud :volume (* +thud_level (+ +thud_soft (* (- +double_1 +thud_soft) loud))))))
 
 (defun ping-stones (right)
 	; (ping-stones right) -> ((d side loud) ...)
@@ -826,15 +834,15 @@
 	;is, and from the side it is on; the seabed and the caves make none, nor
 	;the weed, the ping ringing away into the open water where no stone is
 	;in reach
-	(when (and ping_sound (> (- (defq now (pii-time)) ping_at) +ping_every))
+	(when (and (. sounds :pick :ping) (> (- (defq now (pii-time)) ping_at) +ping_every))
 		(setq ping_at now echoes 0)
-		(sfx-play ping_sound :volume +ping_loud)
+		(. sounds :play :ping :volume +ping_loud)
 		;an echo d away, of side -1 left to 1 right, loud as much of the
 		;nearest as it is
 		(each (lambda ((d side ahead))
 				(++ echoes)
 				(defq near (- +double_1 (/ d +ping_reach)))
-				(sfx-play echo_sound :delay (/ d +ping_unit) :pan side
+				(. sounds :play :echo :delay (/ d +ping_unit) :pan side
 					:volume (* +echo_most near near (max ahead +double_0))))
 			(ping-stones (vec-cross-3d forward up)))))
 
@@ -847,7 +855,7 @@
 		(min +double_1 (+ prop_gain (* dt +prop_up)))
 		(* prop_gain (- +double_1 (min +double_1 (* dt +prop_down))))))
 	(cond
-		(sprinting (setq prop_voice (sfx-hold prop_voice prop_sound :volume +prop_loud :adsr prop_shape)))
+		(sprinting (setq prop_voice (sfx-hold prop_voice (. sounds :pick :prop) :volume +prop_loud :adsr prop_shape)))
 		(prop_on (sfx-release prop_voice)))
 	(setq prop_on sprinting))
 
@@ -1332,8 +1340,7 @@
 		mover (. physics :mover) stone_world (. physics :collide))
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 		(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t))
-	(setq prop_sound (sfx-load "media/sounds/engines/prop.wav") thud (sfx-load "media/sounds/impacts/thud.wav")
-		ping_sound (sfx-load "media/sounds/sonar/ping.wav") echo_sound (sfx-load "media/sounds/sonar/echo.wav")
+	(setq sounds (Sounds +recordings)
 		ping_at (- (pii-time) (- +ping_every +ping_first)))
 	(setq detail (min 4 (. *config* :find :detail))
 		ladder (Details 4 +sub_frames_rungs detail (. *config* :find :gpu_rung))
@@ -1424,7 +1431,7 @@
 							(music-status)))
 					(and +frame_log (frame-log rate since) (setq id :nil))))))
 	(config-save)
-	(each (const sfx-free) (list thud prop_sound ping_sound echo_sound))
+	(. sounds :close)
 	(. music :stop)
 	(. jobs :close)
 	(. render :close)

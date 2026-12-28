@@ -1040,8 +1040,10 @@ Key points:
 	the folder of its kind, `impacts/`, `explosions/`, `engines/`,
 	`alarms/`, `energy/`, `sonar/`, `animals/` or a new one, with its credit
 	and how it was cut in that folder's `README.md`, and is loaded by its path from
-	the root, `(sfx-load "media/sounds/impacts/thud.wav")`, so any app may
-	use it. Onslaught's `sfx/` is the game's own and stays with it.
+	the root, so any app may use it. An app has all of its by one table,
+	`(Sounds +recordings)`, rows `(:thud "impacts/thud")`, plays them by name,
+	`(. sounds :play :thud :volume v)`, and lets them go by `(. sounds :close)`:
+	never a variable and an `(sfx-free)` for each. Onslaught's `sfx/` is the game's own and stays with it.
 
 *	**A recording is played, never fed.** `docs/lisp/audio.md`. All a sound
 	is to be is said as it starts, `(sfx-play sound :offset :duration :delay

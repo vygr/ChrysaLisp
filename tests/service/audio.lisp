@@ -14,6 +14,25 @@
 	(sfx-heard (doubles +double_0 +double_0 +double_0) as_right +as_half))
 (assert-eq "one nearer than 1 is brought to the middle" +double_1/2 (first (sfx-side (doubles +double_1/2 +double_0 +double_0) as_right)))
 
+;one that is all of it as near as 30 and gone 40 further off
+(defq +as_near (n2d 30) +as_fade (n2d 40))
+(assert-list-eq "faded by how far off it is" (list +double_1/2 (/ +double_3 +double_5)) (sfx-fade as_off as_right +as_near +as_fade))
+(assert-list-eq "all of it as near as that, none past the end" (list +double_1 +double_0)
+	(list (first (sfx-fade as_off as_right +as_half +as_fade)) (first (sfx-fade as_off as_right +double_1 +as_fade))))
+
+;an app's recordings by name, of no service here: a table of files that are
+;not there has none of them, and what is added is had
+(defq as_sounds (Sounds '((:none "no/such_file"))))
+(assert-list-eq "no such recording, or no such name, is none, and playing it nothing" '(:nil :nil :nil)
+	(list (. as_sounds :pick :none) (. as_sounds :pick :who) (. as_sounds :play :none :volume +double_1)))
+(.-> as_sounds (:add :one 5) (:add :many 7) (:add :many 8) (:add :many 9) (:add :many :nil))
+(assert-list-eq "one by its name, the which'th, and round again" '(5 5 7 9 7)
+	(list (. as_sounds :pick :one) (. as_sounds :pick :one 3) (. as_sounds :pick :many 0) (. as_sounds :pick :many 2) (. as_sounds :pick :many 3)))
+(assert-list-eq "how many by a name" '(3 1 0) (list (. as_sounds :many :many) (. as_sounds :many :one) (. as_sounds :many :who)))
+(defq as_seen (list))
+(times 100 (merge as_seen (list (. as_sounds :pick :many))))
+(assert-list-eq "any of them at random" '(7 8 9) (sort as_seen (const -)))
+
 ;each desktop has an audio service, on its node. An app is given the one on
 ;the node it is on, so one desktop that quits does not take the sound of
 ;another. Stood in for here by a service of the name that plays nothing

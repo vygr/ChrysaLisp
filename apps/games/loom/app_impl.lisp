@@ -1382,7 +1382,7 @@
 	; (wad-load)
 	;the WAD that is wanted opened, and its first level
 	(when (and (nempty? wads) (setq wad (wad-open (elem-get wads wad_at))))
-		(if sounds (sounds-close sounds))
+		(if sounds (. sounds :close))
 		(defq name (elem-get wads wad_at))
 		(setq levels (wad-levels wad) level_at 0
 			sounds (sounds-make wad (slice name (ifn (rfind "/" name) 0) -5)))
@@ -1896,7 +1896,7 @@
 	(config-save)
 	(. music :stop)
 	(if jobs (. jobs :close))
-	(if sounds (sounds-close sounds))
+	(if sounds (. sounds :close))
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

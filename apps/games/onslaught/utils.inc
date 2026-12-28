@@ -138,10 +138,10 @@
 ;most of the action is on the right, keep some of it in the other ear
 (defq +pan_spread (/ +double_2 +double_3))
 
-(defun play-sfx (sfx &optional sp)
-	; (play-sfx sfx [sprite])
-	;play a sound effect, panned to where the sprite is on the screen
-	(sfx-play sfx :pan (if sp
+(defun play-sfx (name &optional sp)
+	; (play-sfx name [sprite])
+	;play a sound effect of +recordings, panned to where the sprite is on the screen
+	(. *sounds* :play name :pan (if sp
 			(max (const (neg +pan_spread)) (min +pan_spread
 					(* (/ (n2d (- (+ (get :sp_x sp) (/ (get :sp_w sp) 2)) *cam_x* (const (/ +window_width 2))))
 						(const (n2d (/ +window_width 2)))) +pan_spread)))

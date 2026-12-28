@@ -18,6 +18,7 @@
 ;		:volume v :pan p :pitch n]) -> :nil | voice
 ;	(sfx-hold voice sound [as play]) -> :nil | voice
 ;	(sfx-change voice [:volume v :pan p :pitch n])
+;	(Sounds ((name file ...) ...)) all an app has, (:play name [as play])
 ;	(sfx-release voice [seconds])
 ;	(sfx-stop voice)
 ;	(sfx-side off right) -> (side far)
@@ -213,6 +214,14 @@
 	(bind '(side far) (sfx-side off right))
 	(list (/ half (+ half far)) side))
 
+(defun sfx-fade (off right near fade)
+	; (sfx-fade off right near fade) -> (heard side)
+	;how loud a sound is, 1 as near as near, and less as it is further, by as
+	;much each step, till it is gone fade further off; and which side it is
+	;on, (sfx-side)
+	(bind '(side far) (sfx-side off right))
+	(list (max +double_0 (min +double_1 (- +double_1 (/ (- far near) fade)))) side))
+
 (defun audio-listen-rpc (who)
 	; (audio-listen-rpc who) -> :t | :nil
 	;who is to be sent what the microphone hears, again before the lease is
@@ -256,3 +265,49 @@
 (defun audio-stream-close-rpc (handle)
 	; (audio-stream-close-rpc handle)
 	(audio-ask-of +audio_type_stream_close handle))
+
+(defclass Sounds (rows &optional root) :nil
+	; (Sounds rows [root]) -> sounds
+	;the recordings of an app loaded by the one call and let go of by the
+	;one, (:close), each by a name: rows ((name file ...) ...), a file as it
+	;is named in root, media/sounds/ if not said, without its .wav. With no
+	;audio service, or no such file, a name has none, and to play it is
+	;nothing
+	(def this :named (Fmap 31))
+	(setd root "media/sounds/")
+	(each (lambda ((name &rest files))
+			(each (# (. this :add name (sfx-load (cat root %0 ".wav")))) files))
+		rows)
+
+	(defmethod :add (name sound)
+		; (. sounds :add name sound) -> sounds
+		;one more recording by a name, nothing if sound is :nil
+		(when sound
+			(. (get :named this) :update name (# (push (ifn %0 (list)) sound))))
+		this)
+
+	(defmethod :pick (name &optional which)
+		; (. sounds :pick name [which]) -> :nil | sound
+		;the which'th by that name, round from the first past the last, or
+		;any one of them at random
+		(when (defq all (. (get :named this) :find name))
+			(defq many (length all))
+			(elem-get all (cond (which (% which many)) ((= many 1) 0) ((random many))))))
+
+	(defmethod :many (name)
+		; (. sounds :many name) -> num
+		;how many there are by that name
+		(length (ifn (. (get :named this) :find name) '())))
+
+	(defmethod :play (name &rest opts)
+		; (. sounds :play name [as (sfx-play)]) -> :nil | voice
+		;any one by that name played, (sfx-play)
+		(if (defq sound (. this :pick name)) (sfx-ask +audio_op_play (sfx-voice) sound opts)))
+
+	(defmethod :close ()
+		; (. sounds :close) -> sounds
+		;all of them let go of
+		(. (get :named this) :each (lambda (& all) (each (const sfx-free) all)))
+		(def this :named (Fmap 1))
+		this)
+	)
