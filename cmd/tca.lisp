@@ -93,14 +93,6 @@
 	(if (find (first node) '(:symbol :keysym))
 		(if (nempty? (defq name (trim-start (third node) (const (char-class "'`,~"))))) name)))
 
-(defun tca-whole (path file)
-	; (tca-whole path file) -> :nil | path
-	;the whole of a path that is from where the file is. A string that is
-	;only like a path, ".lisp", is an error to (path-to-absolute)
-	(defq out :nil)
-	(catch (setq out (path-to-absolute path file)) :t)
-	out)
-
 (defun tca-path (node file)
 	; (tca-path node file) -> :nil | path
 	;the path a string or a (path-to-absolute) or a (cat *app_root*) gives
@@ -109,7 +101,7 @@
 		((and (or (defq kids (tree-form? node "path-to-absolute")) (setq kids (tree-form? node "cat")))
 				(eql (first (last kids)) :string1))
 			(defq path (trim (third (last kids)) "\q"))
-			(tca-whole (if (starts-with "./" path) path (cat "./" path)) file))))
+			(path-whole (if (starts-with "./" path) path (cat "./" path)) file))))
 
 (defun tca-native (class method)
 	; (tca-native class method) -> :nil | (path kind)
@@ -260,7 +252,7 @@
 				(:string1
 					;a file that is named, a child to be started say, has its main run
 					(and (ends-with ".lisp\q" (third node)) (nql uses top)
-						(tca-use uses (tca-whole (trim (third node) "\q") file))))))
+						(tca-use uses (path-whole (trim (third node) "\q") file))))))
 		;what is public, see the usage
 		(defq program (and (not module) (ends-with ".lisp" file)
 				(some (# (find "main" (elem-get %0 +tca_def_names))) defs)))

@@ -49,8 +49,8 @@
 		; (. scroll :constraint) -> (width height)
 		(defq hslider (get :hslider this) vslider (get :vslider this)
 			mw (ifn (def? :min_width this) 0) mh (ifn (def? :min_height this) 0))
-		(if vslider (setq mw (+ mw (pop (. vslider :get_constraint)))))
-		(if hslider (setq mh (+ mh (pop (. hslider :get_constraint)))))
+		(if vslider (setq mw (+ mw (first (. vslider :get_constraint)))))
+		(if hslider (setq mh (+ mh (second (. hslider :get_constraint)))))
 		(list mw mh))
 
 	(defmethod :view_size ()
@@ -106,7 +106,7 @@
 			(bind '(sw &ignore) (. vslider :get_constraint))
 			(. vslider :set_bounds (- w sw) 0 sw h))
 		(when hslider
-			(bind '(sh &ignore) (. hslider :get_constraint))
+			(setq sh (second (. hslider :get_constraint)))
 			(. hslider :set_bounds 0 (- h sh) (- w sw) sh))
 
 		;position any child

@@ -328,9 +328,9 @@
 	;than this, or none, gives the defaults. A film of the app with no
 	;length kept has its guess
 	(setq *config* (config-default))
-	(and (defq old (with-read-lock *config_file*
-				(catch (tree-load (file-stream *config_file*)) :nil)))
-		(find :hmap (type-of old))
+	(defq old :nil)
+	(with-read-lock *config_file* (catch (setq old (tree-load (file-stream *config_file*))) :t))
+	(and old (find :hmap (type-of old))
 		(eql (. old :find :version) +config_version)
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. *config* :insert key val)))))

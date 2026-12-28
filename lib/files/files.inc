@@ -108,6 +108,15 @@
 		(setq files (merge (merge (usort (cat files)) (ifn imps '()))
 				'("class/lisp/root.inc")))) files)
 
+(defun path-whole (path file)
+	; (path-whole path file) -> :nil | path
+	;the whole of a path that is from where the file is. A string that is
+	;only like a path, "../../../x" of a file not so deep, is an error to
+	;(path-to-absolute), and :nil here
+	(defq out :nil)
+	(catch (setq out (path-to-absolute path file)) :t)
+	out)
+
 ;module
-(export-symbols '(files-all files-all-source files-dirs files-all-depends files-depends files-scan +scan_kinds))
+(export-symbols '(path-whole files-all files-all-source files-dirs files-all-depends files-depends files-scan +scan_kinds))
 (env-pop)

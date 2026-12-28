@@ -87,3 +87,11 @@
 (assert-eq "after a close, a new path from where it began"
 	(str (list (list :t (path 0.0 0.0 10.0 0.0 0.0 0.0)) (list :nil (path 0.0 0.0 0.0 10.0))))
 	(pa-paths "M 0 0 L 10 0 Z L 0 10"))
+
+;a rectangle with corners, the same radius both ways or not, onto what is there
+(defq pa_rect (path-gen-rect 0.0 0.0 100.0 60.0 30.0 10.0 (path)))
+(assert-list-eq "corners of an ellipse keep to the rectangle" '(0 100 0 60) (pa-box pa_rect))
+(assert-true "each begins its own radius along and down" (every (lambda ((x y)) (some (lambda ((px py)) (and (< (abs (- x px)) 0.1) (< (abs (- y py)) 0.1))) (partition pa_rect 2)))
+	'((30.0 0.0) (0.0 10.0) (0.0 50.0) (30.0 60.0) (70.0 60.0) (100.0 50.0) (100.0 10.0) (70.0 0.0))))
+(assert-list-eq "with no radii it is put on the path given" '(9.0 9.0 0.0 0.0 0.0 5.0 5.0 5.0 5.0 0.0)
+	(path-gen-rect 0.0 0.0 5.0 5.0 :nil :nil (path 9.0 9.0)))

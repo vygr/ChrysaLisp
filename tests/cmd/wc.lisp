@@ -1,4 +1,4 @@
-;assures cmd/files cmd/split
+;assures cmd/files cmd/split cmd/brackets
 ;small commands held to what their help says: wc's counts, files' long
 ;option --imm, split's --elem
 (report-header "small commands: wc, files, split")
@@ -37,3 +37,9 @@
 	'(("rle" "unrle") ("lz4" "unlz4") ("huff" "unhuff")))
 
 (pii-remove sc_txt)
+
+;-v takes a level if there is one, and leaves a file to be checked
+(save "(defq a 1)\n" (defq sc_src (cat "tests/scratch/test_small_cmds_" (str (pii-pid)) ".inc")))
+(assert-true "brackets -v file: the file is checked" (some (# (found? %0 sc_src)) (sc-run (cat "brackets -v " sc_src))))
+(assert-list-eq "and as -v 1 has it" (sc-run (cat "brackets -v 1 " sc_src)) (sc-run (cat "brackets -v " sc_src)))
+(pii-remove sc_src)

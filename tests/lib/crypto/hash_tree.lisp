@@ -69,3 +69,10 @@
 	ht_b2 (hash-tree (map (# (if (eql (first %0) "d7/e3/f5.txt") (list (first %0) "changed" "420") %0)) ht_big)))
 (assert-list-eq "1000 things in 111 folders, one changed, 3 folders are looked at"
 	'(("d7/e3/f5.txt") () () 3) (ht-walk ht_b1 ht_b2))
+
+;and one with two together, or one at an end, which were lost
+(defq ht_odd '("a  b.txt" " before" "after " "   "))
+(assert-list-eq "a name keeps every space it has" ht_odd
+	(map (const first) (hash-tree-read (hash-tree-text (map (# (list %0 "f" "H" "420")) ht_odd)))))
+(assert-list-eq "the first fields of a line, and the rest as it is" '("1" "22" "a  b ") (line-fields "1 22 a  b " 2))
+(assert-eq "none, of a line with fewer" :nil (line-fields "1 22" 2))

@@ -178,8 +178,8 @@
 			(throw "JSON parse error: no value found" :nil))
 		root_val))
 
-(defun json-escape-str (s)
-	; (json-escape-str str) -> str
+(defun json-quote-str (s)
+	; (json-quote-str str) -> str
 	(if (eql s "") "\q\q"
 		(ifn (find "q" (defq esc (escape s))) (cat "\q" esc "\q")
 			(defq idxs (nums 0 0 0 1) start 0 len (length esc) idx (find "\\" esc 0))
@@ -193,6 +193,19 @@
 					(:t (setq idx (find "\\" esc (+ idx 2))))))
 			(push idxs start -1 0 1)
 			(splice esc "\q\\\q" idxs))))
+
+;what may be in a string of JSON only as its number, the control
+;characters (escape) has no name for, or one JSON has not, \v
+(defq +json_odd (char-class (cat (char 0) "-" (char 7) (char 14) "-" (char 31) "\v")))
+
+(defun json-escape-str (s)
+	; (json-escape-str str) -> str
+	;in its quotes. The odd ones are put in after the rest is escaped
+	(if (< (bskipn +json_odd s 0) (length s))
+		(cat "\q" (apply (const cat) (map (# (if (bfind %0 +json_odd)
+				(cat "\\u00" (byte-to-hex-str (code %0)))
+				(slice (json-quote-str %0) 1 -2))) s)) "\q")
+		(json-quote-str s)))
 
 (defun json-serialize-scalar (obj)
 	; (json-serialize-scalar obj) -> str

@@ -208,3 +208,9 @@
 (assert-list-eq "a line of text that begins 5. stays in its paragraph"
 	'("the prime 2 to the 130 less 5. The sum is a number. ")
 	(md-rows '("the prime 2 to the 130 less" "5. The sum is a number.")))
+
+;a line of three - or more is a rule, one or two are text
+(defun md-rule? (line)
+	;does a page of that line alone say nothing, a rule has no text
+	(empty? (md-texts (first (md-make (list line))))))
+(assert-list-eq "three or more of - are a rule" '(:nil :nil :t :t :t) (map md-rule? '("-" "--" "---" "----" "----------")))

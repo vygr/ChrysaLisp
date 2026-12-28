@@ -473,9 +473,9 @@
 	;it. One that does not decode leaves the one before
 	(defq canvas (. codec :find :canvas))
 	(unless (= n (. codec :find :at))
-		(defq reel (. codec :find :reel) packet (avi-packet reel n)
-			picture (and packet (nempty? packet)
-				(catch (canvas-load "frame.jpg" +load_flag_noswap :nil (string-stream packet)) :nil)))
+		(defq reel (. codec :find :reel) packet (avi-packet reel n) picture :nil)
+		(and packet (nempty? packet)
+			(catch (setq picture (canvas-load "frame.jpg" +load_flag_noswap :nil (string-stream packet))) :t))
 		(if picture (. canvas :resize picture))
 		(. codec :insert :at n))
 	canvas)

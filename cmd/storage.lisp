@@ -355,7 +355,7 @@
 			(opt_d (print (first (storage-delete name :nil svc))))
 			(opt_q
 				;the function, written with or without a ' before it
-				(defq form (catch (first (read (string-stream (trim-start opt_q "'")))) :nil)
+				(defq form (read-form (trim-start opt_q "'"))
 					back (if (list? form) (storage-walk name :nil form :nil 60 svc)))
 				(cond
 					(back (print (first back))

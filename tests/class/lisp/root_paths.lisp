@@ -18,3 +18,9 @@
 (assert-eq "path-to-absolute: nested" "tmp/a/b" (path-to-absolute "././b" "tmp/a/b/c"))
 (assert-eq "path-to-absolute: dir" "tmp/a" (path-to-absolute "." "tmp/a/c"))
 (assert-eq "path-to-absolute: up" "tmp" (path-to-absolute "./." "tmp/a/c"))
+
+;what is only like a path, or a form, is none, and not an error
+(assert-eq "the whole of a path from where a file is" "apps/a/x.inc" (path-whole "./x.inc" "apps/a/b.lisp"))
+(assert-eq "none of one that goes up past the top" :nil (path-whole "../../../../x.inc" "a/b.lisp"))
+(assert-list-eq "the first form of a text" '(a (b 1)) (read-form "(a (b 1)) c"))
+(assert-eq "none of one with a bracket short" :nil (read-form "(a (b 1)"))

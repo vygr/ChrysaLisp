@@ -465,7 +465,7 @@
 				(cond
 					((eql line "")
 						(flush-lines this lines search_widgets))
-					((starts-with line "---")
+					((starts-with "---" line)
 						(flush-lines this lines search_widgets)
 						(under-line this 1)
 						(blank-line this))

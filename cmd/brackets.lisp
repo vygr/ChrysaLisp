@@ -2,14 +2,15 @@
 (import "lib/task/cmd.inc")
 (import "lib/files/files.inc")
 (import "lib/text/tokenize.inc")
+(import "lib/text/charclass.inc")
 (import "service/lock/app.inc")
 
 (defun opt-verbosity (opt_var)
 	(static-qq (lambda (args arg)
-			(if (and (nempty? args)
-					(not (starts-with "-" (first args)))
-					(defq n (catch (str-to-num (first args)) :nil)))
-				(progn (setq ,opt_var n) (rest args))
+			;the level, if what is next is one, and not a file
+			(if (and (nempty? args) (nempty? (first args))
+					(every (# (bfind %0 +char_class_digit)) (first args)))
+				(progn (setq ,opt_var (str-to-num (first args))) (rest args))
 				(setq ,opt_var (if (num? ,opt_var) (max 1 (inc ,opt_var)) 1)) args))))
 
 (defq usage `(

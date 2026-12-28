@@ -40,6 +40,5 @@
 			((= src_id (get :down_id this)) (-- value)))
 		(setq value (max (min (get :maximum this) value) (get :minimum this)))
 		(lower :value)
-		(set value_label :text (str value))
-		(.-> value_label (:constrain :r) :dirty)
+		(.-> value_label (:set_text (str value)) (:constrain :t) :dirty)
 		(. this :emit)))

@@ -86,3 +86,9 @@
 	(ce-query "a=&b=2" :a :b) '("" "2")
 	;the last of a repeated key wins
 	(ce-query "a=1&a=2" :a) '("2"))
+
+; a control character JSON has no short name for goes by its number
+(test-cases
+	(json-stringify (cat "x" (char 11) "y" (char 1) (char 31))) "\qx\\u000By\\u0001\\u001F\q"
+	(json-stringify (cat "\qa\q" (char 11) "\\\n")) "\q\\\qa\\\q\\u000B\\\\\\n\q"
+	(json-parse (json-stringify (cat "x" (char 11) "y"))) (cat "x" (char 11) "y"))

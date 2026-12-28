@@ -113,17 +113,6 @@
 			(and on (>= (length cur) 4) (push out cur))))
 	out)
 
-(defun path-gen-rect (x y x1 y1 rx ry dst)
-	; (path-gen-rect x y x1 y1 rx ry dst) -> dst
-	(cond
-		((and rx ry)
-			(defq x (+ x rx) y (+ y ry) x1 (- x1 rx) y1 (- y1 ry))
-			(path-gen-arc x y +fp_pi +fp_hpi rx dst)
-			(path-gen-arc x y1 (const (+ +fp_pi +fp_hpi)) +fp_hpi rx dst)
-			(path-gen-arc x1 y1 0.0 +fp_hpi rx dst)
-			(path-gen-arc x1 y +fp_hpi +fp_hpi rx dst))
-		((path x y x y1 x1 y1 x1 y))))
-
 (defun path-gen-ellipse (cx cy rx ry dst)
 	; (path-gen-ellipse cx cy rx ry dst) -> dst
 	(defq s 0.1 a (neg s))
@@ -204,6 +193,27 @@
 					(push dst (+ cx (- (* cp ex) (* sp ey))) (+ cy (+ (* sp ex) (* cp ey))))) '() 1 n)
 			(push dst x2 y2)))
 	dst)
+
+(defun path-gen-rect (x y x1 y1 rx ry dst)
+	; (path-gen-rect x y x1 y1 rx ry dst) -> dst
+	(cond
+		((and rx ry (/= rx ry))
+			;corners of an ellipse, from the top by the left
+			(push dst (+ x rx) y)
+			(path-gen-earc (+ x rx) y rx ry 0.0 0 0 x (+ y ry) dst)
+			(push dst x (- y1 ry))
+			(path-gen-earc x (- y1 ry) rx ry 0.0 0 0 (+ x rx) y1 dst)
+			(push dst (- x1 rx) y1)
+			(path-gen-earc (- x1 rx) y1 rx ry 0.0 0 0 x1 (- y1 ry) dst)
+			(push dst x1 (+ y ry))
+			(path-gen-earc x1 (+ y ry) rx ry 0.0 0 0 (- x1 rx) y dst))
+		((and rx ry)
+			(defq x (+ x rx) y (+ y ry) x1 (- x1 rx) y1 (- y1 ry))
+			(path-gen-arc x y +fp_pi +fp_hpi rx dst)
+			(path-gen-arc x y1 (const (+ +fp_pi +fp_hpi)) +fp_hpi rx dst)
+			(path-gen-arc x1 y1 0.0 +fp_hpi rx dst)
+			(path-gen-arc x1 y +fp_hpi +fp_hpi rx dst))
+		((push dst x y x y1 x1 y1 x1 y))))
 
 (defun path-gen-paths (d)
 	; (path-gen-paths svg_d) -> ((:nil|:t path) ...)

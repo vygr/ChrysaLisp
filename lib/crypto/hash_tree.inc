@@ -24,6 +24,18 @@
 (enums +hash_kid 0
 	(enum name kind hash meta))
 
+(defun line-fields (line n)
+	; (line-fields line n) -> :nil | (field ... rest)
+	;the first n fields of a line, a space after each, and all that is after
+	;them as it is, a file's name with any spaces it has. (split) lets go of
+	;an empty part, so a name with two together came back with one. :nil if
+	;there are not so many
+	(defq out (list) at 0)
+	(while (and (< (length out) n) (defq to (find " " line at)))
+		(push out (slice line at to))
+		(setq at (inc to)))
+	(if (= (length out) n) (push out (slice line at -1))))
+
 (defun hash-tree-text (kids)
 	; (hash-tree-text kids) -> str
 	;a folder as text, a line each, in the order of their names. It is
@@ -35,8 +47,8 @@
 	; (hash-tree-read text) -> kids
 	;a folder from its text. A name may have spaces in it, it is last
 	(reduce (lambda (out line)
-			(if (>= (length (defq parts (split line " "))) 4)
-				(push out (list (join (slice parts 3 -1) " ") (first parts) (second parts) (third parts))))
+			(if (defq parts (line-fields line 3))
+				(push out (list (last parts) (first parts) (second parts) (third parts))))
 			out) (split text "\n") (list)))
 
 (defun hash-tree (things)

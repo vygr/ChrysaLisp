@@ -2,6 +2,7 @@
 (import "lib/asm/boot_image.inc")
 (import "lib/crypto/sha256.inc")
 (import "lib/files/files.inc")
+(import "lib/files/cache.inc")
 
 (defun source-entry (mode name)
 	; (source-entry mode name) -> :nil | (entry file)
@@ -49,16 +50,9 @@
 
 (defun source-file-hash (path)
 	; (source-file-hash path) -> :nil | hex
-	;the hash of a file that is given, kept till the file changes: what a
-	;task elsewhere reads its own copy of if it has the same
-	(defq at (age path) kept (. *source_files* :find path))
-	(cond
-		((= at 0) :nil)
-		((and kept (= (first kept) at)) (second kept))
-		((defq text (load path))
-			(defq hash (hex-encode (sha256 text)))
-			(. *source_files* :insert path (list at hash))
-			hash)))
+	;the hash of a file that is given: what a task elsewhere reads its own
+	;copy of if it has the same. Kept by the node till the file changes
+	(if (/= (age path) 0) (hex-encode (cache-source path))))
 
 (defun source-translator ()
 	; (source-translator)
@@ -388,7 +382,7 @@
 	;goes when nothing has come for as long as a task waits. It sends nothing
 	;on: the one that stays, asking it and waiting, would wait on itself
 	(defq service (mail-declare (task-mbox) "@Source" "Source Service 0.2") *source_env* (env)
-		*source_hashes* (Fmap 101) *source_files* (Fmap 101) *source_out* (Fmap 31) *source_kept* (Fmap 101)
+		*source_hashes* (Fmap 101) *source_out* (Fmap 31) *source_kept* (Fmap 101)
 		*source_known* (Fmap 31) *source_trees* (Fmap 31) *source_counts* (Fmap 11) *source_svcs* (Fmap 11)
 		*source_back* (mail-mbox) select (list (task-mbox) *source_back* (mail-mbox)) *source_msg* :nil
 		winner :nil heard (pii-time) running :t)

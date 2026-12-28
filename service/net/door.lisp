@@ -32,9 +32,10 @@
 		;a link dialled outside the private addresses is sealed, the end
 		;that listens is told so in the proof
 		(when (> handle 0)
-			(defq heard (list))
-			(if (defq shook (catch (door-shake handle key (nql kind "A")
-							(or (eql kind "S") (and (eql kind "D") (door-outside? host))) :nil heard) :nil))
+			(defq heard (list) shook :nil)
+			(catch (setq shook (door-shake handle key (nql kind "A")
+					(or (eql kind "S") (and (eql kind "D") (door-outside? host))) :nil heard)) :t)
+			(if shook
 				(door-carry handle shook)
 				(net-close handle))
 			;one of another link, of before there were versions or of another,

@@ -1422,8 +1422,8 @@
 			(when (defq kids (tree-form? node "import"))
 				(defq forms (forms-of kids))
 				(and (> (length forms) 1) (eql (first (second forms)) :string1)
-					(str? (defq path (catch (first (read (string-stream (third (second forms))))) :nil)))
-					(str? (setq path (catch (path-to-absolute path file) :nil)))
+					(str? (defq path (read-form (third (second forms)))))
+					(str? (setq path (path-whole path file)))
 					(/= 0 (age path)) (push out path))))
 		(forms-of top))
 	out)
@@ -1712,7 +1712,7 @@
 							((and (eql head "sym") (> n 1) (defq made (tree-form? (second inner)))
 									(defq made (forms-of made)) (> (length made) 1)
 									(find (head-of made) '("cat" "str")) (eql (first (second made)) :string1))
-								(defq prefix (catch (first (read (string-stream (third (second made))))) :nil))
+								(defq prefix (read-form (third (second made))))
 								(and (str? prefix) (nempty? prefix) (push names (cat "prefix " prefix))))
 							((and (find head +unbound_defs) (> n 2))
 								(if (eql (first (second inner)) :symbol) (push names (third (second inner))))
@@ -1735,8 +1735,8 @@
 							;an import anywhere, in a function or a catch, what it names may
 							;be called after it
 							((and (find head '("import" "include")) (> n 1) (eql (first (second inner)) :string1)
-									(str? (defq to (catch (first (read (string-stream (third (second inner))))) :nil)))
-									(str? (setq to (catch (path-to-absolute to path) :nil))) (/= 0 (age to)))
+									(str? (defq to (read-form (third (second inner)))))
+									(str? (setq to (path-whole to path))) (/= 0 (age to)))
 								(push more to))
 							;(raise :field (sym val) ...), a name for each, the field's
 							;without its colon, the sym of a pair

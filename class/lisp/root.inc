@@ -489,7 +489,7 @@
 (ffi "sys/pii/lisp_remove" pii-remove)
 ; (pii-remove path)
 (ffi "sys/pii/lisp_time" pii-time)
-; (pii-time) -> ns
+; (pii-time) -> us
 (ffi "sys/pii/lisp_exit" pii-exit)
 ; (pii-exit)
 (ffi "sys/pii/lisp_spawn" pii-spawn)
@@ -1614,8 +1614,15 @@
 ; Streams
 ;;;;;;;;;
 
+(defun read-form (text)
+	; (read-form str) -> :nil | form
+	;the first form of a text, :nil if it is not one, a bracket short say
+	(defq out :nil)
+	(catch (setq out (first (read (string-stream text)))) :t)
+	out)
+
 (defun age (%0)
-	; (age path) -> 0 | time ns
+	; (age path) -> 0 | time seconds
 	(if (setq %0 (pii-fstat %0)) (first %0) 0))
 
 (defun load-stream (%0)
