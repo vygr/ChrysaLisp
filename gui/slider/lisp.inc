@@ -55,7 +55,7 @@
 		(bind '(w h) (. this :get_size))
 		(defq rx (getf event +ev_msg_mouse_rx) ry (getf event +ev_msg_mouse_ry)
 			downxy (get :downxy this) maximum (get :maximum this) portion (get :portion this)
-			state (if (and (>= rx 0) (>= ry 0) (< rx w) (< ry h)) 1 0)
+			state (if (. this :mouse_inside event) 1 0)
 			new_value (if (> w h)
 				(/ (* (- rx downxy) (+ maximum portion)) w)
 				(/ (* (- ry downxy) (+ maximum portion)) h)))

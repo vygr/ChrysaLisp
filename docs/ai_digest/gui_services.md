@@ -266,6 +266,11 @@ are made available via `gui/lisp.inc`.
 
     * `(:emit)`: Sends an action event if targets are connected via `:connect`.
 
+    * `(:mouse_inside event)`: Is the mouse of a mouse event in the view.
+
+    * `(:wheel_view)`: What takes a turn of the wheel over it, it or the
+      nearest it is in that has a `:mouse_wheel`.
+
     * `(:connect id)`: Connects an action event from this widget to a
       specific `id`.
 
@@ -852,7 +857,7 @@ are made available via `gui/lisp.inc`.
     * `(:set_selected index)`: Sets the selected button (radio mode).
 
     * `(:get_states)`, `(:set_states states)`: Manage selection for toggle
-      mode.
+      mode. `:set_states` is any `Flow`'s, a toolbar's too.
 
 *Example:*
 

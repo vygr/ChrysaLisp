@@ -24,6 +24,33 @@
 			(setq offset (- 2 tw border))))
 	(set label_text :offset offset))
 
+(defun drop-selected ()
+	;what is selected out of the text, the cursor where it was, if any is
+	(when (/= cursor anchor)
+		(defq start (min anchor cursor))
+		(setq clear_text (erase clear_text start (max anchor cursor))
+			cursor start anchor start)))
+
+(defun copy-selected ()
+	;what is selected to the clipboard
+	(clip-put-rpc (slice clear_text (min anchor cursor) (max anchor cursor))))
+
+(defun put-text (text)
+	;typed or pasted, in place of what is selected
+	(drop-selected)
+	(setq clear_text (insert clear_text cursor text)
+		cursor (+ cursor (length text)) anchor cursor))
+
+(defun mouse-place (event)
+	;the place in the text the mouse is at. The text that is shown is that of
+	;the last layout. If the text was set since, (:set_text), to one that is
+	;shorter, a place past its end is its end
+	(raise :text :font :label_text)
+	(defq rx (- (getf event +ev_msg_mouse_rx) (get :offset label_text)) at -1)
+	(while (and (<= (++ at) (length text))
+			(> rx (first (font-glyph-bounds font (slice text 0 at))))))
+	(max 0 (min (dec at) (length (get :clear_text this)))))
+
 (defclass Textfield () (Label)
 	; (Textfield) -> textfield
 	(def this :cursor 0 :anchor 0 :clear_text "" :hint_text "" :text ""
@@ -94,26 +121,15 @@
 					((= key (ascii-code "x"))
 						;cut
 						(unless (or mode (= cursor anchor))
-							(defq sx (min anchor cursor) sx1 (max anchor cursor))
-							(clip-put-rpc (slice clear_text sx sx1))
-							(setq clear_text (erase clear_text sx sx1)
-								cursor sx anchor cursor)))
+							(copy-selected)
+							(drop-selected)))
 					((= key (ascii-code "c"))
 						;copy
-						(unless (or mode (= cursor anchor))
-							(defq sx (min anchor cursor) sx1 (max anchor cursor))
-							(clip-put-rpc (slice clear_text sx sx1))))
+						(unless (or mode (= cursor anchor)) (copy-selected)))
 					((= key (ascii-code "v"))
 						;paste
-						(when (/= cursor anchor)
-							(defq sx (min anchor cursor) sx1 (max anchor cursor))
-							(setq clear_text (erase clear_text sx sx1)
-								cursor sx anchor cursor))
-						(unless (eql (defq data (clip-get-rpc)) "")
-							(unless (defq lf (find "\n" data))
-								(setq lf (length data)))
-							(setq clear_text (insert clear_text cursor (slice data 0 lf))
-								cursor (+ cursor lf) anchor cursor)))))
+						(defq data (clip-get-rpc))
+						(put-text (slice data 0 (ifn (find "\n" data) -1))))))
 			((bits? mod +ev_key_mod_shift)
 				;shift key
 				(cond
@@ -125,11 +141,7 @@
 						(setq cursor (min (length clear_text) (inc cursor))))
 					((<= +char_space key +char_tilde)
 						;insert char
-						(when (/= cursor anchor)
-							(defq sx (min anchor cursor) sx1 (max anchor cursor))
-							(setq clear_text (erase clear_text sx sx1) cursor sx))
-						(setq clear_text (insert clear_text cursor (char key))
-							cursor (inc cursor) anchor cursor))))
+						(put-text (char key)))))
 			((or (= key +char_lf) (= key +char_cr))
 				;enter action
 				(setq anchor cursor)
@@ -137,9 +149,7 @@
 			((= key +char_backspace)
 				;backspace
 				(cond
-					((/= cursor anchor)
-						(defq sx (min anchor cursor) sx1 (max anchor cursor))
-						(setq clear_text (erase clear_text sx sx1) cursor sx))
+					((drop-selected))
 					((and (/= cursor 0) (/= (length clear_text) 0))
 						(setq clear_text (erase clear_text (dec cursor) cursor)
 							cursor (dec cursor))))
@@ -147,9 +157,7 @@
 			((= key +char_delete)
 				;delete
 				(cond
-					((/= cursor anchor)
-						(defq sx (min anchor cursor) sx1 (max anchor cursor))
-						(setq clear_text (erase clear_text sx sx1) cursor sx))
+					((drop-selected))
 					((and (/= cursor (length clear_text)) (/= (length clear_text) 0))
 						(setq clear_text (erase clear_text cursor (inc cursor)))))
 				(setq anchor cursor))
@@ -172,11 +180,7 @@
 				(setq anchor cursor))
 			((<= +char_space key +char_tilde)
 				;insert char
-				(when (/= cursor anchor)
-					(defq sx (min anchor cursor) sx1 (max anchor cursor))
-					(setq clear_text (erase clear_text sx sx1) cursor sx))
-				(setq clear_text (insert clear_text cursor (char key))
-					cursor (inc cursor) anchor cursor)))
+				(put-text (char key))))
 		(lower :clear_text :cursor :anchor)
 		;adjust text offset
 		(setoffset)
@@ -185,15 +189,7 @@
 	(defmethod :mouse_down (event)
 		; (. textfield :mouse_down event) -> textfield
 		(unless (eql (get :clear_text this) "")
-			(raise :text :font :label_text)
-			(defq rx (- (getf event +ev_msg_mouse_rx) (get :offset label_text)) anchor -1)
-			(while (and (<= (++ anchor) (length text))
-					(> rx (first (font-glyph-bounds font (slice text 0 anchor))))))
-			;the text that is shown is that of the last layout. If the text
-			;was set since, (:set_text), to one that is shorter, a place
-			;past its end is its end
-			(setq anchor (max 0 (min (dec anchor) (length (get :clear_text this)))))
-			(lower :anchor (:cursor anchor :state -1))
+			(def this :anchor (defq cursor (mouse-place event)) :cursor cursor :state -1)
 			;adjust text offset
 			(setoffset)
 			(.-> this (:constrain :t) :dirty_all))
@@ -208,12 +204,7 @@
 	(defmethod :mouse_move (event)
 		; (. textfield :mouse_move event) -> textfield
 		(unless (or (eql (get :clear_text this) "") (= (get :state this) 1))
-			(raise :text :font :label_text)
-			(defq rx (- (getf event +ev_msg_mouse_rx) (get :offset label_text)) cursor -1)
-			(while (and (<= (++ cursor) (length text))
-					(> rx (first (font-glyph-bounds font (slice text 0 cursor))))))
-			(setq cursor (max 0 (min (dec cursor) (length (get :clear_text this)))))
-			(lower :cursor)
+			(def this :cursor (mouse-place event))
 			;adjust text offset
 			(setoffset)
 			(.-> this (:constrain :t) :dirty_all))

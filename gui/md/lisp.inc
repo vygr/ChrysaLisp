@@ -122,14 +122,16 @@
 	(list line quoted))
 
 (defun restore-quotes (words quoted)
+	;what was quoted back in its places, taken off the end of quoted, the last
+	;first
 	(when (nempty? quoted)
-		(reach (# (if (eql %0 "<q>") (elem-set words (!) (pop quoted)))) words)
+		(each (# (if (eql %0 "<q>") (elem-set words (!) (pop quoted)))) words)
 		(setq words (flatten words)))
 	words)
 
 (defun parse-line (line &optional links)
 	(bind '(tagged_text quoted) (parse-text line links))
-	(restore-quotes (split tagged_text +char_class_white_space) quoted))
+	(restore-quotes (split tagged_text +char_class_white_space) (reverse quoted)))
 
 (defun word-state (word state)
 	(case word
@@ -171,22 +173,24 @@
 	text)
 
 (defun md-scale (s zoom)
+	; (md-scale size zoom) -> size
 	(n2i (* (n2q s) (n2q zoom))))
 
+(defun md-fonts (this view size symbol_size)
+	;the fonts of an Md, this, made on to a view, itself or a Flow in it, at a
+	;size by its zoom, and its symbols at one of their own
+	(each (lambda (key name)
+			(def view key (create-font (md-font-name (get name this))
+				(md-scale (if (eql key :font_symbol) symbol_size size) (get :zoom this)))))
+		'(:font :font_bold :font_italic :font_bold_italic :font_terminal :font_symbol)
+		'(:font_doc :font_bold :font_italic :font_bold_italic :font_terminal :font_symbol)))
+
 (defun line-flow (this container &optional size)
-	(raise :zoom :font_doc (font (get :font this)))
-	(if size (setq font (create-font (md-font-name font_doc) (md-scale size zoom))))
-	(def (defq flow (Flow)) :flow_flags +flow_right :min_height (second (font-glyph-bounds font "")))
+	(defq flow (Flow))
+	(if size (md-fonts this flow size size))
+	(def flow :flow_flags +flow_right
+		:min_height (second (font-glyph-bounds (get :font (if size flow this)) "")))
 	(. container :add_child flow)
-	(when size
-		(raise :font_bold :font_italic :font_bold_italic :font_symbol :font_terminal)
-		(def flow
-			:font font
-			:font_bold (create-font (md-font-name font_bold) (md-scale size zoom))
-			:font_italic (create-font (md-font-name font_italic) (md-scale size zoom))
-			:font_bold_italic (create-font (md-font-name font_bold_italic) (md-scale size zoom))
-			:font_symbol (create-font (md-font-name font_symbol) (md-scale size zoom))
-			:font_terminal (create-font (md-font-name font_terminal) (md-scale size zoom))))
 	flow)
 
 (defun blank-line (this)
@@ -311,10 +315,7 @@
 		(defq cell_text (if (< (!) (length cells)) (elem-get cells (!)) "")
 			flags (if (< (!) (length alignments)) (elem-get alignments (!)) +flow_down)
 			cell_flow (Flow)
-			words (split cell_text +char_class_white_space))
-		(when (nempty? q_stack)
-			(each (# (if (eql %0 "<q>") (elem-set words (!) (pop q_stack)))) words)
-			(setq words (flatten words)))
+			words (restore-quotes (split cell_text +char_class_white_space) q_stack))
 		(def cell_flow :flow_flags flags)
 		(. row_grid :add_child cell_flow)
 		(format-words this cell_flow words "" "" cell_width search_widgets :nil :nil is_header))
@@ -342,7 +343,7 @@
 			;the page is put in a scroll, as a wide block of code is
 			(raise :page_width :zoom
 				(cell_width (max (/ page_width num_cols) (md-scale +md_min_cell_width zoom))
-					q_stack (if (nempty? quoted) (reverse quoted))
+					q_stack (reverse quoted)
 					table (Flow)))
 			(def table :flow_flags +flow_down_fill)
 			(. this :add_child table)
@@ -387,7 +388,7 @@
 		(bind '(tagged_text quoted) (parse-text (join lines "\n") (get :link_event this)))
 		(cond
 			((try-render-table this tagged_text quoted search_widgets))
-			(:t (defq words (restore-quotes (split tagged_text +char_class_white_space) quoted))
+			(:t (defq words (restore-quotes (split tagged_text +char_class_white_space) (reverse quoted)))
 				(when (nempty? words)
 					(paragraph this words indent style search_widgets))))
 		(clear lines)))
@@ -406,9 +407,7 @@
 
 	(defmethod :mouse_up (event)
 		; (. link :mouse_up event) -> link
-		(bind '(w h) (. this :get_size))
-		(defq rx (getf event +ev_msg_mouse_rx) ry (getf event +ev_msg_mouse_ry))
-		(and (>= rx 0) (>= ry 0) (< rx w) (< ry h) (. this :emit))
+		(if (. this :mouse_inside event) (. this :emit))
 		this))
 
 (defclass Md (&optional text_lines) (Flow)
@@ -444,21 +443,12 @@
 	(defmethod :render ()
 		; (. md :render) -> md
 		(each (# (. %0 :sub)) (. this :children))
-		(raise :zoom :base_font_size :font_doc :font_bold :font_italic
-			:font_bold_italic :font_terminal :font_symbol :page_width :text_lines
-			(search_widgets (list)
-				base_size (md-scale base_font_size zoom)
-				bullet_size (md-scale (/ (* base_font_size 4) 3) zoom)))
+		(raise :base_font_size :page_width :text_lines (search_widgets (list)))
 		(def this
 			:search_widgets search_widgets
 			:anchors (defq anchors (list))
-			:min_width page_width
-			:font (create-font (md-font-name font_doc) base_size)
-			:font_bold (create-font (md-font-name font_bold) base_size)
-			:font_italic (create-font (md-font-name font_italic) base_size)
-			:font_bold_italic (create-font (md-font-name font_bold_italic) base_size)
-			:font_terminal (create-font (md-font-name font_terminal) base_size)
-			:font_symbol (create-font (md-font-name font_symbol) bullet_size))
+			:min_width page_width)
+		(md-fonts this this base_font_size (/ (* base_font_size 4) 3))
 		(defq lines (list))
 		(each (lambda (line)
 				(task-slice)
@@ -502,6 +492,6 @@
 		(. this :render)))
 
 ;module
-(export-symbols '(md-link-file md-anchor))
+(export-symbols '(md-link-file md-anchor md-scale))
 (export-classes '(Md Link))
 (env-pop)

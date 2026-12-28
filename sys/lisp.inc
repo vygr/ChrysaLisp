@@ -169,6 +169,20 @@
 	(if (task-started? link) (mail-send link (cat name (char 0))))
 	link)
 
+(defq +node_note "/tmp/chrysalisp_" +node_note_end ".session")
+
+(defun node-note (pid)
+	; (node-note pid) -> file
+	;where a node, by its process, leaves the pids of the nodes it started and
+	;the names of their links
+	(cat +node_note (str pid) +node_note_end))
+
+(defun node-note-lines (file)
+	; (node-note-lines file) -> ((kind value ...) ...)
+	;what a note says, a line each: a pid, a front, a link, or a net whose
+	;lines follow. None if there is no such file
+	(filter (# (> (length %0) 1)) (map (# (split %0 " ")) (split (ifn (load file) "") "\n"))))
+
 (defun node-start (total pairs &optional fronts kind script net sid)
 	; (node-start total pairs [fronts kind script net sid]) -> (pid ...)
 	;this node is node 0 of total, start the others, 1 on, linked as pairs
@@ -237,7 +251,7 @@
 	;the first note this node leaves is a new file. One of that name
 	;that is there is some other process's of long ago, with the
 	;number this one has now, and names what is not this node's
-	(defq file (cat "/tmp/chrysalisp_" (str (pii-pid)) ".session")
+	(defq file (node-note (pii-pid))
 		noted (get '*node_noted*)
 		text (cat (if (and noted (/= (age file) 0)) (load file) "")
 			(if net (cat "net " net "\n") "")
@@ -387,21 +401,21 @@
 	;machine's. Whichever node of the machine started them
 	(defq out (list))
 	(each! (lambda (entry kind)
-			(when (and (eql kind "f") (starts-with "chrysalisp_" entry) (ends-with ".session" entry))
-				(defq file (cat "/tmp/" entry) net :nil)
-				(each (lambda (line)
-						(defq parts (split line " "))
+			(when (and (eql kind "f") (starts-with +node_note (defq file (cat "/tmp/" entry)))
+					(ends-with +node_note_end file))
+				(defq net :nil)
+				(each (lambda (parts)
+						(bind '(kind value &ignore) parts)
 						(cond
-							((empty? parts))
-							((eql (first parts) "net")
+							((eql kind "net")
 								(setq net (if (>= (length parts) 4)
-										(list (second parts) (third parts) (str-to-num (elem-get parts 3)) (list) (list) file
+										(list value (third parts) (str-to-num (elem-get parts 3)) (list) (list) file
 											(if (> (length parts) 4) (elem-get parts 4)))))
 								(if net (push out net)))
 							((not net))
-							((eql (first parts) "link") (push (elem-get net +node_net_links) (second parts)))
-							(:t (push (elem-get net +node_net_pids) (str-to-num (second parts))))))
-					(split (ifn (load file) "") "\n"))))
+							((eql kind "link") (push (elem-get net +node_net_links) value))
+							((push (elem-get net +node_net_pids) (str-to-num value)))))
+					(node-note-lines file))))
 		(dir-list "/tmp"))
 	out)
 
@@ -469,20 +483,17 @@
 	(while (defq pid (pop todo))
 		(unless (find pid seen)
 			(push seen pid)
-			(defq file (cat "/tmp/chrysalisp_" (str pid) ".session"))
-			(when (defq text (load file))
+			(when (nempty? (defq lines (node-note-lines (defq file (node-note pid)))))
 				(push files file)
-				(each (lambda (line)
-						(defq parts (split line " "))
+				(each (lambda ((kind value &ignore))
 						(cond
-							((< (length parts) 2))
-							((eql (first parts) "link") (push links (second parts)))
-							((find (first parts) '("pid" "front"))
-								(defq one (str-to-num (second parts)))
-								(and (eql (first parts) "front") (pii-alive one) (setq front :t))
+							((eql kind "link") (push links value))
+							((find kind '("pid" "front"))
+								(defq one (str-to-num value))
+								(and (eql kind "front") (pii-alive one) (setq front :t))
 								(push pids one)
 								(push todo one))))
-					(split text "\n")))))
+					lines))))
 	(unless (or front (empty? pids))
 		(each (# (open-task (str `(if (find (pii-pid) (quote ,pids)) (pii-exit)))
 					%0 +kn_call_pin 0 (mail-mbox))) (lisp-nodes :t))
@@ -567,8 +578,8 @@
 					(defq net (some (# (if (eql (first %0) name) %0)) nets)))
 				(push found name)
 				(each (lambda ((other & & & & its_file &))
-						(if (find (str-to-num (slice its_file (const (length "/tmp/chrysalisp_"))
-										(- -1 (const (length ".session"))))) (elem-get net +node_net_pids))
+						(if (find (str-to-num (slice its_file (const (length +node_note))
+										(- -1 (const (length +node_note_end))))) (elem-get net +node_net_pids))
 							(push todo other)))
 					nets)))
 		;the last found are the furthest out, and go first

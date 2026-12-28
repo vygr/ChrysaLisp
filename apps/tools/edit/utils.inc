@@ -44,7 +44,7 @@
 (defun update-find-toolbar ()
 	(defq focus (. *edit* :get_focus)
 		state (nql focus +invalid_focus))
-	(toolbar-states *find_toolbar*
+	(. *find_toolbar* :set_states
 		(if (= (length (. *find_toolbar* :children)) 7)
 			(list :nil state *whole_words* *regexp* *ignore_case* :nil :nil)
 			(list state *whole_words* *regexp* *ignore_case* :nil :nil))))

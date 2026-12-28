@@ -777,6 +777,14 @@ step zoom down to +zoom_min (1x)
 the host gives the number of the one button, not those held
 ```
 
+### action-msg
+
+```code
+(action-msg target_id source_id) -> msg
+
+an action event, for the id of a view or an event of an app's, from a view
+```
+
 ### action-pointer
 
 ```code
@@ -3852,6 +3860,12 @@ or older than +config_since, of the .tre encoding before, or none, or
 one that does not read, edited by hand and broken, gives the defaults
 ```
 
+### copy-selected
+
+```code
+what is selected to the clipboard
+```
+
 ### count-bars
 
 ```code
@@ -3906,6 +3920,12 @@ tail is what follows the word, a space, or nothing for a part of a
 word that goes on in the next line. With a link, where it goes, the
 word is a Link, and is connected to the :link_event of the Md, if
 whoever made the Md gave it one
+```
+
+### cross-send
+
+```code
+the mouse has come on to a view, or gone off it, the event's type
 ```
 
 ### crowd-free
@@ -5274,6 +5294,12 @@ places in the world that stay doubles, not a mesh's singles,
 
 ```code
 (doubles?? form) -> :t | :nil
+```
+
+### drop-selected
+
+```code
+what is selected out of the text, the cursor where it was, if any is
 ```
 
 ### each-mergeable
@@ -10665,6 +10691,14 @@ letters, digits, - and _ left out, with where a link in it goes to.
 "A heading with [a link](x.md) in it!" is a-heading-with-a-link-in-it
 ```
 
+### md-fonts
+
+```code
+the fonts of an Md, this, made on to a view, itself or a Flow in it, at a
+
+size by its zoom, and its symbols at one of their own
+```
+
 ### md-link-file
 
 ```code
@@ -10674,6 +10708,12 @@ the file a link of a document is to. It is from the folder the
 document is in, unless it starts at the root with a /. Each .. is a
 folder up, each . is no move, and what is after a # is a place in
 the file, not part of its name
+```
+
+### md-scale
+
+```code
+(md-scale size zoom) -> size
 ```
 
 ### mdct-i0
@@ -11939,6 +11979,21 @@ fade to or from it does not go by black
 
 an attribute set, and what is kept of what it was made from let go. A
 colour has no part in the shape but for being there or not
+```
+
+### mouse-place
+
+```code
+the place in the text the mouse is at. The text that is shown is that of
+
+the last layout. If the text was set since, (:set_text), to one that is
+shorter, a place past its end is its end
+```
+
+### mouse-send
+
+```code
+the mouse, where it is, to the view it is for
 ```
 
 ### move-add-to
@@ -13729,6 +13784,24 @@ the networks added to this machine's sessions by name, (node-net)
 with an id, each with the processes of its nodes, the names of its
 links, the note it is in, and its system id, :nil if it has this
 machine's. Whichever node of the machine started them
+```
+
+### node-note
+
+```code
+(node-note pid) -> file
+
+where a node, by its process, leaves the pids of the nodes it started and
+the names of their links
+```
+
+### node-note-lines
+
+```code
+(node-note-lines file) -> ((kind value ...) ...)
+
+what a note says, a line each: a pid, a front, a link, or a net whose
+lines follow. None if there is no such file
 ```
 
 ### node-regs
@@ -15942,6 +16015,12 @@ the comment after the node on its line, and so the line ends
 text that may run over lines, as a string can, its lines as they are
 ```
 
+### put-text
+
+```code
+typed or pasted, in place of what is selected
+```
+
 ### quasi-quote?
 
 ```code
@@ -16434,6 +16513,14 @@ alternative
 
 ```code
 restart a child
+```
+
+### restore-quotes
+
+```code
+what was quoted back in its places, taken off the end of quoted, the last
+
+first
 ```
 
 ### retrig-volume
@@ -25879,6 +25966,12 @@ is no sign that the time was short
 (timezone-offset-seconds tz) -> seconds
 ```
 
+### title-window
+
+```code
+the window a title is in
+```
+
 ### tls-certificates
 
 ```code
@@ -26153,14 +26246,6 @@ in radians is too small a number to be held well
 marks along a line, every step from its start, each a little line
 the way nx ny points, which is one long. Every fifth is longer and
 every tenth longer still
-```
-
-### toolbar-states
-
-```code
-(toolbar-states toolbar states)
-
-each button of a toolbar lit, or not, by its state in a list
 ```
 
 ### touch-apart
@@ -27743,14 +27828,6 @@ that are a round or more apart, and its last joins and drops
 (wheel-push? dx dy) -> :t | :nil
 
 a turn not running on from the one before: the other way, or bigger
-```
-
-### wheel-view
-
-```code
-(wheel-view view) -> view
-
-what takes a turn over view, the nearest up with a :mouse_wheel, else it
 ```
 
 ### whole

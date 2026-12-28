@@ -386,6 +386,9 @@ Direct primitives bridging ChrysaLisp to host operating system drivers.
 
 	*	`(node-stop id) -> :nil | num`
 
+	*	`(node-note pid) -> file`, where a node leaves the nodes and links it
+		started, and `(node-note-lines file) -> ((kind value ...) ...)`
+
 *	**`node-start`**: This node is node 0 of `total`, start the others,
 	linked as `pairs` has them. Under the other three.
 

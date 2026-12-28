@@ -27,6 +27,12 @@
 (defclass Flow () (View)
 	; (Flow) -> flow
 
+	(defmethod :set_states (states)
+		; (. flow :set_states states) -> flow
+		;each button of a bar lit, or not, by its state in a list
+		(each (# (def (. %0 :dirty) :highlighted %1)) (. this :children) states)
+		this)
+
 	(defmethod :constraint ()
 		; (. flow :constraint) -> (width height)
 		(raise :flow_flags (pw 0 ph 0

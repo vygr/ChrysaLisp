@@ -44,6 +44,4 @@
 		(.-> (get :label_flow this)
 			(:set_bounds border border (- w (* border 2)) (- h (* border 2)))
 			(:constrain :t))
-		(if (= (>> (get :paper this) 24) 0xff)
-			(. this :set_flags +view_flag_opaque +view_flag_opaque)
-			this)))
+		(.super this :layout)))

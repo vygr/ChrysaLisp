@@ -245,7 +245,7 @@
 		now (map (# (if %0 :t :nil)) now))
 	(unless (eql (str now) (str *lit*))
 		(setq *lit* now)
-		(toolbar-states *debug* now)))
+		(. *debug* :set_states now)))
 
 (defun draw ()
 	(lights)

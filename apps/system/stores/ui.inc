@@ -176,7 +176,7 @@
 	(. (second *sides*) :insert :source (elem-get *sources* (if (> (length *sources*) 1) 1 0)))
 	(go-to 0 "/")
 	(go-to 1 (if (side-host? (second *sides*)) "/" ""))
-	(toolbar-states *rule_toolbar* (list :t :nil :nil))
+	(. *rule_toolbar* :set_states (list :t :nil :nil))
 	(. *status* :set_text "Click names to take them, then copy them across."))
 
 ;;;;;;;;;;;;;;;;;;;;;;;
@@ -352,7 +352,7 @@
 
 (defun action-rule (rule n)
 	(setq *rule* rule)
-	(toolbar-states *rule_toolbar* (map (# (= %0 n)) (list 0 1 2))))
+	(. *rule_toolbar* :set_states (map (# (= %0 n)) (list 0 1 2))))
 
 (defun action-skip () (action-rule :skip 0))
 (defun action-replace () (action-rule :replace 1))

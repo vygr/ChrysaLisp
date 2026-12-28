@@ -80,7 +80,7 @@
 (defun action-macro-record ()
 	(if (setq *macro_record* (not *macro_record*))
 		(clear (. +macro_map :find 0)))
-	(toolbar-states *macro_toolbar* (list :nil :nil :nil *macro_record*))
+	(. *macro_toolbar* :set_states (list :nil :nil :nil *macro_record*))
 	(refresh))
 
 (defun macro-encode (n)

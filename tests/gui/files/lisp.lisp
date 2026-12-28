@@ -1,1 +1,19 @@
-:t
+(report-header "Files: every folder of it shut, and opened")
+
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+
+(ui-window fl_window ()
+	(ui-element fl_files (Files "a title" 0)))
+(each (# (. fl_files :add_route %0)) '("a/b/one" "a/two" "c/three"))
+(defq fl-toggles (# (filter (lambda (view) (and (Node? view) (find (get :text view) (list +files_open +files_shut))))
+		(. (get :file_tree fl_files) :flatten)))
+	fl-hidden (# (length (filter (lambda (view) (bits? (. view :get_flags) +view_flag_hidden))
+		(. (get :file_tree fl_files) :flatten)))))
+(assert-eq "a folder each of its toggles, open" 3 (length (filter (# (eql (get :text %0) +files_open)) (fl-toggles))))
+(. fl_files :collapse)
+(assert-true "shut, what is in one is hidden" (> (fl-hidden) 0))
+(assert-true "and its toggle says so" (some (# (eql (get :text %0) +files_shut)) (fl-toggles)))
+(. fl_files :expand)
+(assert-eq "opened, nothing is" 0 (fl-hidden))
+(assert-eq "nor any toggle of one shut" 3 (length (filter (# (eql (get :text %0) +files_open)) (fl-toggles))))

@@ -27,9 +27,7 @@
 	(defmethod :mouse_move (event)
 		; (. node :mouse_move event) -> node
 		(raise :state)
-		(bind '(w h) (. this :get_size))
-		(defq rx (getf event +ev_msg_mouse_rx) ry (getf event +ev_msg_mouse_ry)
-			s (if (and (>= rx 0) (>= ry 0) (< rx w) (< ry h)) +text_state_pressed 0))
+		(defq s (if (. this :mouse_inside event) +text_state_pressed 0))
 		(when (/= s (logand +text_state_pressed state))
 			(lower (:state (logior s (logand (lognot +text_state_pressed) state))))
 			(.-> this :layout :dirty_all))

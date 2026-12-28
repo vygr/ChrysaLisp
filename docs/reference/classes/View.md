@@ -246,6 +246,14 @@ no black line
 (. view :layout) -> view
 ```
 
+### :mouse_inside
+
+```code
+(. view :mouse_inside event) -> :t | :nil
+
+is the mouse of a mouse event in the view
+```
+
 ### :move_dirty
 
 ```code
@@ -337,5 +345,14 @@ the size it would like, those in it having said, :want_width and
 :want_height, in what their :min_width is in. They are measured at that,
 only for now, as :min_width and :min_height are the least a view may
 be, what the window can be dragged down to, and they stay so
+```
+
+### :wheel_view
+
+```code
+(. view :wheel_view) -> :nil | view
+
+what takes a turn of the wheel over it, it or the nearest it is in
+that has a :mouse_wheel
 ```
 

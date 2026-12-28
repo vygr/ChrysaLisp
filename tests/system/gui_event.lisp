@@ -127,7 +127,7 @@
 ;consume wheel events that were over another scroll region, regardless of
 ;the speed of the scrolling !" Turns that run on over another view, soon
 ;after the last, go to nobody, Chris: "drop them"
-(defun mouse-type (view rx ry))
+(defun mouse-type (view))
 (defq *mouse_buttons* 0 ga_other (View) ga_mbox2 (mail-mbox))
 (def *env* :wheel_x 1 :wheel_y 1)
 (. ga_other :set_bounds 100 180 200 100)

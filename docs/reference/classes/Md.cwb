@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 270
-	:height 516
+	:height 499
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 63
+	:next_id 62
 	:items
 	((:list 1)
 		((:list 7)
@@ -252,13 +252,13 @@
 							:id
 							15
 							:items
-							((:list 41)
+							((:list 40)
 								((:list 11)
 									:shape
 									:id
 									22
 									:d
-									"M 8 0 L 235.39063 0 A 8 8 0 0 1 243.39063 8 L 243.39063 442 A 8 8 0 0 1 235.39063 450 L 8 450 A 8 8 0 0 1 0 442 L 0 8 A 8 8 0 0 1 8 0 Z"
+									"M 8 0 L 235.39063 0 A 8 8 0 0 1 243.39063 8 L 243.39063 425 A 8 8 0 0 1 235.39063 433 L 8 433 A 8 8 0 0 1 0 425 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -486,7 +486,7 @@
 									:stroke
 									0
 									:text
-									":font"
+									":font_bold"
 									:font_size
 									12
 									:pos
@@ -506,7 +506,7 @@
 									:stroke
 									0
 									:text
-									":font_bold"
+									":font_bold_italic"
 									:font_size
 									12
 									:pos
@@ -526,7 +526,7 @@
 									:stroke
 									0
 									:text
-									":font_bold_italic"
+									":font_doc"
 									:font_size
 									12
 									:pos
@@ -546,7 +546,7 @@
 									:stroke
 									0
 									:text
-									":font_doc"
+									":font_italic"
 									:font_size
 									12
 									:pos
@@ -566,26 +566,6 @@
 									:stroke
 									0
 									:text
-									":font_italic"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										253.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									39
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
 									":font_symbol"
 									:font_size
 									12
@@ -598,7 +578,7 @@
 								((:list 15)
 									:shape
 									:id
-									40
+									39
 									:kind
 									:text
 									:fill
@@ -618,7 +598,7 @@
 								((:list 15)
 									:shape
 									:id
-									41
+									40
 									:kind
 									:text
 									:fill
@@ -638,7 +618,7 @@
 								((:list 15)
 									:shape
 									:id
-									42
+									41
 									:kind
 									:text
 									:fill
@@ -658,7 +638,7 @@
 								((:list 15)
 									:shape
 									:id
-									43
+									42
 									:kind
 									:text
 									:fill
@@ -678,7 +658,7 @@
 								((:list 15)
 									:shape
 									:id
-									44
+									43
 									:kind
 									:text
 									:fill
@@ -698,7 +678,7 @@
 								((:list 15)
 									:shape
 									:id
-									45
+									44
 									:kind
 									:text
 									:fill
@@ -718,9 +698,9 @@
 								((:list 13)
 									:shape
 									:id
-									46
+									45
 									:d
-									"M 0 267 L 243.39063 267"
+									"M 0 250 L 243.39063 250"
 									:stroke
 									4282140240
 									:width
@@ -733,7 +713,7 @@
 								((:list 17)
 									:shape
 									:id
-									47
+									46
 									:kind
 									:text
 									:fill
@@ -749,13 +729,13 @@
 									:pos
 									((:list 2)
 										12.00000
-										283.00000
+										266.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									48
+									47
 									:kind
 									:text
 									:fill
@@ -769,15 +749,15 @@
 									:pos
 									((:list 2)
 										12.00000
-										302.00000
+										285.00000
 									)
 								)
 								((:list 13)
 									:shape
 									:id
-									49
+									48
 									:d
-									"M 0 316 L 243.39063 316"
+									"M 0 299 L 243.39063 299"
 									:stroke
 									4282140240
 									:width
@@ -790,7 +770,7 @@
 								((:list 17)
 									:shape
 									:id
-									50
+									49
 									:kind
 									:text
 									:fill
@@ -806,7 +786,27 @@
 									:pos
 									((:list 2)
 										12.00000
-										332.00000
+										315.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									50
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:find_anchor
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										334.00000
 									)
 								)
 								((:list 15)
@@ -820,7 +820,7 @@
 									:stroke
 									0
 									:text
-									:find_anchor
+									:get_page_width
 									:font_size
 									12
 									:pos
@@ -840,7 +840,7 @@
 									:stroke
 									0
 									:text
-									:get_page_width
+									:get_search_widgets
 									:font_size
 									12
 									:pos
@@ -860,7 +860,7 @@
 									:stroke
 									0
 									:text
-									:get_search_widgets
+									:get_text_lines
 									:font_size
 									12
 									:pos
@@ -880,7 +880,7 @@
 									:stroke
 									0
 									:text
-									:get_text_lines
+									:get_zoom
 									:font_size
 									12
 									:pos
@@ -900,7 +900,7 @@
 									:stroke
 									0
 									:text
-									:get_zoom
+									:populate_buffer
 									:font_size
 									12
 									:pos
@@ -920,13 +920,13 @@
 									:stroke
 									0
 									:text
-									:populate_buffer
+									:populate_lines
 									:font_size
 									12
 									:pos
 									((:list 2)
-										12.00000
-										436.00000
+										139.97119
+										334.00000
 									)
 								)
 								((:list 15)
@@ -940,7 +940,7 @@
 									:stroke
 									0
 									:text
-									:populate_lines
+									:populate_stream
 									:font_size
 									12
 									:pos
@@ -960,7 +960,7 @@
 									:stroke
 									0
 									:text
-									:populate_stream
+									:render
 									:font_size
 									12
 									:pos
@@ -980,7 +980,7 @@
 									:stroke
 									0
 									:text
-									:render
+									:set_page_width
 									:font_size
 									12
 									:pos
@@ -1000,7 +1000,7 @@
 									:stroke
 									0
 									:text
-									:set_page_width
+									:set_text_lines
 									:font_size
 									12
 									:pos
@@ -1020,33 +1020,13 @@
 									:stroke
 									0
 									:text
-									:set_text_lines
-									:font_size
-									12
-									:pos
-									((:list 2)
-										139.97119
-										419.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									62
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
 									:set_zoom
 									:font_size
 									12
 									:pos
 									((:list 2)
 										139.97119
-										436.00000
+										419.00000
 									)
 								)
 							)

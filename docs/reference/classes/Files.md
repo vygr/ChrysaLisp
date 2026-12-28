@@ -53,6 +53,14 @@ routes are:
 "a/b/c/node"
 ```
 
+### :fold
+
+```code
+(. files :fold shut) -> files
+
+every folder shut, or open
+```
+
 ### :get_route
 
 ```code

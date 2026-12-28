@@ -32,7 +32,6 @@
 (import "./pixmap/lisp.inc")
 (import "./edit/lisp.inc")
 (import "./spinner/lisp.inc")
-(import "./files/lisp.inc")
 (import "./hchart/lisp.inc")
 (import "./mask/lisp.inc")
 (import "./md/lisp.inc")
@@ -383,15 +382,10 @@
 	; (ui-view name [props] [body]) -> view
 	(static-qqp (ui-element ,n (View) ,p ~x)))
 
-(defun toolbar-states (toolbar states)
-	; (toolbar-states toolbar states)
-	;each button of a toolbar lit, or not, by its state in a list
-	(each (# (def (. %0 :dirty) :highlighted %1)) (. toolbar :children) states))
-
 (defun page-scale (s)
 	; (page-scale size) -> size
 	;a size by the zoom of the app's *window*
-	(n2i (* (n2q s) (n2q (get :zoom *window*)))))
+	(md-scale s (get :zoom *window*)))
 
 (defun ui-tool-tips (view tips)
 	; (ui-tool-tips view tips)
@@ -450,3 +444,7 @@
 			(setq out v)
 			(reach (# (push todo %0)) (. v :children))))
 	out)
+
+;made of what is above, so after it: its (ui-root) has to be there as it is
+;loaded, for a node with no desktop, where it has not been already
+(import "./files/lisp.inc")

@@ -22,3 +22,11 @@ docs/reference/classes/Flow.cwb
 (. flow :layout) -> flow
 ```
 
+### :set_states
+
+```code
+(. flow :set_states states) -> flow
+
+each button of a bar lit, or not, by its state in a list
+```
+

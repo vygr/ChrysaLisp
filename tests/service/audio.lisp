@@ -45,10 +45,11 @@
 
 ;the clipboard is found the same way
 (import "service/clipboard/app.inc")
-(defq as_before (clip-service) as_key (mail-declare (task-mbox) "@Clipboard" "a test"))
+(defq as_key (mail-declare (task-mbox) "@Clipboard" "a test"))
 (assert-eq "the clipboard service on this node is the one had" (task-mbox) (clip-service))
 (setq as_key :nil)
-(assert-eq "and when it has gone, what there was before" as_before (clip-service))
+;another node's test may have one of its own for a moment
+(assert-true "and when it has gone, it is not" (nql (task-mbox) (clip-service)))
 
 ;what the service answers is signed: none, -1, is known for it
 (each (# (assert-eq "an answer read as it was given" %0

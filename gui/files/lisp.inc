@@ -99,33 +99,28 @@
 			(unless (eql node file_tree) (setq node (penv (penv node)))))
 		(join (reverse route) "/"))
 
-	(defmethod :expand ()
-		; (. files :expand) -> files
+	(defmethod :fold (shut)
+		; (. files :fold shut) -> files
+		;every folder shut, or open
 		(raise :file_tree)
 		(defq stack (list file_tree))
 		(while (defq node (pop stack))
 			(each (# (cond
 						((and (Node? %0) (or (eql (defq toggle_text (get :text %0)) +files_open) (eql toggle_text +files_shut)))
 							(defq flow (last (. (penv (penv %0)) :children)))
-							(. flow :set_flags 0 +view_flag_hidden)
-							(def %0 :text +files_open))
+							(. flow :set_flags (if shut +view_flag_hidden 0) +view_flag_hidden)
+							(def %0 :text (if shut +files_shut +files_open)))
 						((push stack %0)))) (. node :children)))
 		(. this :layout_tree)
 		this)
 
+	(defmethod :expand ()
+		; (. files :expand) -> files
+		(. this :fold :nil))
+
 	(defmethod :collapse ()
 		; (. files :collapse) -> files
-		(raise :file_tree)
-		(defq stack (list file_tree))
-		(while (defq node (pop stack))
-			(each (# (cond
-						((and (Node? %0) (or (eql (defq toggle_text (get :text %0)) +files_open) (eql toggle_text +files_shut)))
-							(defq flow (last (. (penv (penv %0)) :children)))
-							(. flow :set_flags +view_flag_hidden +view_flag_hidden)
-							(def %0 :text +files_shut))
-						((push stack %0)))) (. node :children)))
-		(. this :layout_tree)
-		this)
+		(. this :fold :t))
 
 	(defmethod :populate (&optional root exts n mode)
 		; (. files :populate[root exts n mode]) -> files

@@ -122,7 +122,7 @@
 (defun buttons ()
 	;the train button lit while it trains, and its symbol pause, to stop it
 	(. (second (. *main_toolbar* :children)) :set_text (num-to-utf8 (if training +sym_pause +sym_play)))
-	(toolbar-states *main_toolbar* (list :nil training :nil :nil)))
+	(. *main_toolbar* :set_states (list :nil training :nil :nil)))
 
 ;;;;;;;;;;
 ; the data

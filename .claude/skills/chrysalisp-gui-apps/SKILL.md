@@ -264,8 +264,8 @@ Key points:
 
 *	`ui-buttons` connects its buttons to the event given and the ones
 	after it, one each, or every button to the event if it is negative. A
-	bar that shows the one picked is `ui-radio-bar`; `toolbar-states`
-	lights buttons by their states. One by itself is lit by its
+	bar that shows the one picked is `ui-radio-bar`; `(. bar
+	:set_states states)` lights those of any bar by a list. One by itself is lit by its
 	`:highlighted`, `(def (. button :dirty) :highlighted on)`, never by a paper made
 	for it.
 

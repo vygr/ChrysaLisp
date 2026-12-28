@@ -41,9 +41,7 @@
 
 	(defmethod :mouse_move (event)
 		; (. button :mouse_move event) -> button
-		(bind '(w h) (. this :get_size))
-		(defq rx (getf event +ev_msg_mouse_rx) ry (getf event +ev_msg_mouse_ry)
-			state (if (and (>= rx 0) (>= ry 0) (< rx w) (< ry h)) -1 1))
+		(defq state (if (. this :mouse_inside event) -1 1))
 		(when (/= state (get :state this))
 			(def this :state state)
 			(.-> this :layout :dirty_all))

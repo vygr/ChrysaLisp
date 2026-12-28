@@ -34,7 +34,8 @@
 	;the least time the apps on this node are left between two GUI frames
 	+min_gap (/ +second 240))
 
-(defun mouse-type (view rx ry)
+(defun mouse-type (view)
+	;the picture of the mouse, by the view it is on
 	(if view
 		(defq mouse_type (case (pop (. view :type_of))
 				(:Title +mouse_type_move)
@@ -42,7 +43,8 @@
 				(:Slider +mouse_type_hand)
 				(:Window
 					(case (if (= *mouse_buttons* 0)
-							(first (. view :drag_mode rx ry))
+							(first (. view :drag_mode (- *mouse_x* (getf view +view_ctx_x 0))
+									(- *mouse_y* (getf view +view_ctx_y 0))))
 							(get :drag_mode view))
 						((+drag_left +drag_right) +mouse_type_across)
 						((+drag_top +drag_bottom) +mouse_type_up_down)
@@ -66,12 +68,8 @@
 (defun close-app (child)
 	;send quit action to a GUI app
 	;close is one of the events every app has, service/gui/lisp.inc
-	(when (and (nql child *mouse*) (defq mbox (. child :find_owner)))
-		(defq source_id (. child :get_id))
-		(mail-send mbox (setf-> (str-alloc +ev_msg_action_size)
-				(+ev_msg_type +ev_type_action)
-				(+ev_msg_target_id +event_close)
-				(+ev_msg_action_source_id source_id)))))
+	(and (nql child *mouse*) (defq mbox (. child :find_owner))
+		(mail-send mbox (action-msg +event_close (. child :get_id)))))
 
 (defun close-apps (quit)
 	;send quit action to all GUI apps
@@ -102,15 +100,23 @@
 		(screen-children))
 	out)
 
+(defun view-asked (title key value)
+	; (view-asked title key value) -> view | str
+	;the window of that title, or the view in it whose key has that value, if
+	;a key is given, or why there is none
+	(cond
+		((not (defq view (find-window title))) "no window of that title")
+		((empty? key) view)
+		((ui-find view (sym (cat ":" key)) value))
+		((cat "no " key " of " value " in it"))))
+
 (defun widget-tree (request)
 	; (widget-tree request) -> str
 	;the reply to a tree: (title key value depth keys), as gui-tree-rpc
 	;sends them, the tree as text, or why there is none
 	(bind '(title key value depth keys) (first (read (string-stream request))))
 	(cond
-		((not (defq view (find-window title))) "no window of that title")
-		((and (nempty? key) (not (setq view (ui-find view (sym (cat ":" key)) value))))
-			(cat "no " key " of " value " in it"))
+		((str? (defq view (view-asked title key value))) view)
 		(:t (defq out (string-stream (cat "")))
 			(ui-save out view (if (>= depth 0) depth) (if (nempty? keys) keys))
 			(str out))))
@@ -125,9 +131,7 @@
 	(and front (defq view (find-window title)) (nql view *screen*)
 		(.-> view :to_front (:set_flags +view_flag_dirty_all +view_flag_dirty_all)))
 	(cond
-		((not (defq view (find-window title))) "no window of that title")
-		((and (nempty? key) (not (setq view (ui-find view (sym (cat ":" key)) value))))
-			(cat "no " key " of " value " in it"))
+		((str? (defq view (view-asked title key value))) view)
 		((eql view *screen*) (str (cat (. view :get_bounds) (. view :get_bounds))))
 		(:t (bind '(x y w h) (. *screen* :get_relative view))
 			(defq sx x sy y sx1 (+ x w) sy1 (+ y h) p view)
@@ -159,16 +163,12 @@
 	;window, or it can not be read. The back buffer has the last frame
 	(bind '(& & sw sh) (. *screen* :get_bounds))
 	(defq area (cond
-			((empty? want) (list 0 0 sw sh))
 			((starts-with "mouse " want)
 				(bind '(w h) (map! (const str-to-num) (list (split want " ")) 1 -1))
 				(setq w (min w sw) h (min h sh))
 				(list (max 0 (min (- sw w) (- *mouse_x* (/ w 2)))) (max 0 (min (- sh h) (- *mouse_y* (/ h 2)))) w h))
-			((starts-with "(" want) (first (read (string-stream want))))))
-	(each (lambda (child)
-			(and (not area) (defq title (window-title child)) (found? title want)
-				(setq area (. child :get_bounds))))
-		(screen-children))
+			((starts-with "(" want) (first (read (string-stream want))))
+			((defq view (find-window want)) (. view :get_bounds))))
 	(cond
 		((not area) "")
 		(:t (bind '(x y w h) area)
@@ -201,7 +201,7 @@
 	(setf *mouse* +view_owner_id (elem-get select +select_mouse) 0)
 	(. *mouse* :set_flags +view_flag_at_front (const (+ +view_flag_solid +view_flag_at_front)))
 	(. *screen* :add_front *mouse*)
-	(mouse-type *screen* 0 0)
+	(mouse-type *screen*)
 	;fire up the login app
 	(open-child "apps/system/login/app.lisp" +kn_call_pin)
 	(mail-timeout (elem-get select +select_timer) +rate 0)
@@ -244,10 +244,7 @@
 							(each (# (def *screen* %0 (get %0 *env*))) +theme_fonts)
 							(each (lambda (child)
 									(if (defq to (. child :find_owner))
-										(mail-send to (cat (setf-> (str-alloc +ev_msg_theme_size)
-													(+ev_msg_type +ev_type_action)
-													(+ev_msg_target_id +event_theme)
-													(+ev_msg_action_source_id (. child :get_id))) name))))
+										(mail-send to (cat (action-msg +event_theme (. child :get_id)) name))))
 								(screen-children))
 							(. *screen* :set_flags +view_flag_dirty_all +view_flag_dirty_all))
 						(+gui_rpc_type_add_back

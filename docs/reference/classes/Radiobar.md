@@ -50,9 +50,3 @@ the button at index taken out, those after it one place on
 (. radiobar :set_selected idx) -> this
 ```
 
-### :set_states
-
-```code
-(. radiobar :set_states states) -> this
-```
-

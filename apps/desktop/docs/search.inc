@@ -53,17 +53,17 @@
 
 (defun action-whole-words ()
 	(setq *whole_words* (not *whole_words*))
-	(toolbar-states *find_toolbar* (list *whole_words* *regexp* *ignore_case* :nil :nil))
+	(. *find_toolbar* :set_states (list *whole_words* *regexp* *ignore_case* :nil :nil))
 	(find-update 0))
 
 (defun action-regexp ()
 	(setq *regexp* (not *regexp*))
-	(toolbar-states *find_toolbar* (list *whole_words* *regexp* *ignore_case* :nil :nil))
+	(. *find_toolbar* :set_states (list *whole_words* *regexp* *ignore_case* :nil :nil))
 	(find-update 0))
 
 (defun action-ignore-case ()
 	(setq *ignore_case* (not *ignore_case*))
-	(toolbar-states *find_toolbar* (list *whole_words* *regexp* *ignore_case* :nil :nil))
+	(. *find_toolbar* :set_states (list *whole_words* *regexp* *ignore_case* :nil :nil))
 	(find-update 0))
 
 (defun action-next-doc ()

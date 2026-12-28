@@ -29,6 +29,15 @@
 		(:t (push lock_gone (list node now))
 			:nil)))
 
+(defun lock-drop (locks idx)
+	;one out of a list of locks, the last put in its place
+	(elem-set locks idx (last locks))
+	(pop locks))
+
+(defun lock-find (locks field val)
+	; (lock-find locks field val) -> :nil | idx
+	(some (# (if (eql (pfind %0 field) val) (!))) locks))
+
 (defun purge-expired (writes reads nodes known now)
 	(defq changed :nil i 0)
 	; 1. purge writes if node died or lease expired
@@ -37,8 +46,7 @@
 		(ifn (or (node-died? node nodes known)
 				(> (- now (pfind rec :time)) +lock_default_lease))
 			(++ i)
-			(elem-set writes i (last writes))
-			(pop writes)
+			(lock-drop writes i)
 			(setq changed :t)))
 	; 2. purge reads if lease expired
 	(setq i 0)
@@ -46,8 +54,7 @@
 		(defq rec (elem-get reads i))
 		(ifn (> (- now (pfind rec :time)) +lock_default_lease)
 			(++ i)
-			(elem-set reads i (last reads))
-			(pop reads)
+			(lock-drop reads i)
 			(setq changed :t)))
 	changed)
 
@@ -96,6 +103,23 @@
 							(push new_pending req)))))) pending)
 	new_pending)
 
+(defun locks-grant ()
+	;what waits and can now be had, granted
+	(defq nodes (lisp-nodes))
+	(setq lock_pending (merge-locks lock_writes lock_reads lock_pending nodes
+			(merge lock_known nodes) (pii-time) lock_history lock_granted)))
+
+(defun unlock-write (key idx)
+	(lock-drop lock_writes idx)
+	(log-lock-history lock_history "unlock" key "write"))
+
+(defun unlock-read (key)
+	;one reader of a key less, and the lock gone with its last
+	(when (defq idx (lock-find lock_reads :key key))
+		(defq rec (elem-get lock_reads idx) cnt (dec (pfind rec :mode)))
+		(if (> cnt 0) (pinsert rec :mode cnt) (lock-drop lock_reads idx))
+		(log-lock-history lock_history "unlock" key "read")))
+
 (defun main ()
 	(defq select (task-mboxes +select_size) lock_service (mail-declare (task-mbox) "@Lock" "Lock Service 0.4")
 		lock_writes (list) lock_reads (list) lock_pending (list) lock_history (list)
@@ -124,29 +148,15 @@
 								(:t (defq caller_node (task-nodeid reply_id))
 									(push lock_pending (pmap :key key :path key_path :mode mode :reply reply_id
 											:node caller_node :time (pii-time) :timeout timeout))
-									(setq lock_pending (merge-locks lock_writes lock_reads lock_pending
-											(defq nodes (lisp-nodes)) (merge lock_known nodes) (pii-time) lock_history lock_granted)))))
+									(locks-grant))))
 						(+lock_type_release
-							; 1. check writes
-							(ifn (defq idx (some (# (if (eql (pfind %0 :key) key) (!))) lock_writes))
-								; 2. check reads
-								(when (defq idx (some (# (if (eql (pfind %0 :key) key) (!))) lock_reads))
-									(defq rec (elem-get lock_reads idx) cnt (dec (pfind rec :mode)))
-									(ifn (<= cnt 0)
-										(pinsert rec :mode cnt)
-										(elem-set lock_reads idx (last lock_reads))
-										(pop lock_reads))
-									(log-lock-history lock_history "unlock" key "read"))
-								(elem-set lock_writes idx (last lock_writes))
-								(pop lock_writes)
-								(log-lock-history lock_history "unlock" key "write"))
+							(if (defq idx (lock-find lock_writes :key key)) (unlock-write key idx) (unlock-read key))
 							(mail-send reply_id "")
-							(setq lock_pending (merge-locks lock_writes lock_reads lock_pending
-									(defq nodes (lisp-nodes)) (merge lock_known nodes) (pii-time) lock_history lock_granted)))
+							(locks-grant))
 						(+lock_type_cancel
 							;the caller gave up waiting for a claim
 							(cond
-								((defq idx (some (# (if (eql (pfind %0 :reply) reply_id) (!))) lock_pending))
+								((defq idx (lock-find lock_pending :reply reply_id))
 									;still waiting, forget it
 									(setq lock_pending (erase lock_pending idx (inc idx))))
 								((not (defq idx (some (# (if (eql (first %0) reply_id) (!))) lock_granted)))
@@ -155,20 +165,9 @@
 								;granted as the caller gave up, undo that
 								(:t (setq lock_granted (erase lock_granted idx (inc idx)))
 									(cond
-										((= mode +lock_mode_write)
-											(when (defq idx (some (# (if (eql (pfind %0 :reply) reply_id) (!))) lock_writes))
-												(elem-set lock_writes idx (last lock_writes))
-												(pop lock_writes)
-												(log-lock-history lock_history "unlock" key "write")))
-										((defq idx (some (# (if (eql (pfind %0 :key) key) (!))) lock_reads))
-											(defq rec (elem-get lock_reads idx) cnt (dec (pfind rec :mode)))
-											(ifn (<= cnt 0)
-												(pinsert rec :mode cnt)
-												(elem-set lock_reads idx (last lock_reads))
-												(pop lock_reads))
-											(log-lock-history lock_history "unlock" key "read")))))
-							(setq lock_pending (merge-locks lock_writes lock_reads lock_pending
-									(defq nodes (lisp-nodes)) (merge lock_known nodes) (pii-time) lock_history lock_granted)))
+										((/= mode +lock_mode_write) (unlock-read key))
+										((defq idx (lock-find lock_writes :reply reply_id)) (unlock-write key idx)))))
+							(locks-grant))
 						(+lock_type_history
 							;the last +lock_max_history entries
 							(mail-send reply_id (join (slice lock_history
@@ -181,4 +180,4 @@
 					(setq lock_granted (filter (# (< (- now (second %0)) +lock_default_lease)) lock_granted)
 						lock_cancelled (filter (# (< (- now (second %0)) +lock_default_lease)) lock_cancelled))
 					(when (or purged (nempty? lock_pending))
-						(setq lock_pending (merge-locks lock_writes lock_reads lock_pending nodes lock_known now lock_history lock_granted))))))))
+						(locks-grant)))))))

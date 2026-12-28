@@ -78,6 +78,14 @@
 (structure +ev_msg_action +ev_msg_size
 	(long source_id))
 
+(defun action-msg (target_id source_id)
+	; (action-msg target_id source_id) -> msg
+	;an action event, for the id of a view or an event of an app's, from a view
+	(setf-> (str-alloc +ev_msg_action_size)
+		(+ev_msg_type +ev_type_action)
+		(+ev_msg_target_id target_id)
+		(+ev_msg_action_source_id source_id)))
+
 (structure +ev_msg_gui +ev_msg_size)
 
 ;the theme of the desktop has changed, an action, its name follows

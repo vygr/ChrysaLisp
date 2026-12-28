@@ -28,11 +28,6 @@
 		; (. radiobar :get_states) -> states
 		(map (# (if (get :highlighted %0) :t)) (. this :children)))
 
-	(defmethod :set_states (states)
-		; (. radiobar :set_states states) -> this
-		(each (# (def (. %0 :dirty) :highlighted %1)) (. this :children) states)
-		this)
-
 	(defmethod :set_selected (index)
 		; (. radiobar :set_selected idx) -> this
 		(each (# (def (. %0 :dirty) :highlighted (= (!) index))) (. this :children))

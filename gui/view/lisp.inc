@@ -362,6 +362,24 @@
 			(:trans_dirty (- old_x x) (- old_y y)) :dirty_all
 			(:set_flags redraw +view_flag_redraw)))
 
+	;;;;;;;;;;;
+	; the mouse
+	;;;;;;;;;;;
+
+	(defmethod :mouse_inside (event)
+		; (. view :mouse_inside event) -> :t | :nil
+		;is the mouse of a mouse event in the view
+		(bind '(w h) (. this :get_size))
+		(and (< -1 (getf event +ev_msg_mouse_rx) w) (< -1 (getf event +ev_msg_mouse_ry) h)))
+
+	(defmethod :wheel_view ()
+		; (. view :wheel_view) -> :nil | view
+		;what takes a turn of the wheel over it, it or the nearest it is in
+		;that has a :mouse_wheel
+		(defq at this)
+		(while (and at (not (.? at :mouse_wheel))) (setq at (penv at)))
+		at)
+
 	;;;;;;;;;;;;;;;;;
 	; signal emittion
 	;;;;;;;;;;;;;;;;;
@@ -379,8 +397,5 @@
 				(defq mbox (. this :find_owner)))
 			(defq source_id (. this :get_id))
 			(each (lambda (id)
-					(mail-send mbox (setf-> (str-alloc +ev_msg_action_size)
-							(+ev_msg_type +ev_type_action)
-							(+ev_msg_target_id id)
-							(+ev_msg_action_source_id source_id)))) targets))
+					(mail-send mbox (action-msg id source_id))) targets))
 		this))

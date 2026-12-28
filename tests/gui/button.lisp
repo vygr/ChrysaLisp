@@ -19,9 +19,9 @@
 (def bt_one :highlighted :t)
 (assert-eq "nor is its paper changed as it is" bt_paper (get :paper bt_one))
 
-(toolbar-states bt_tools '(:t :nil :t))
+(. bt_tools :set_states '(:t :nil :t))
 (assert-list-eq "a toolbar's are lit by their states" '(:t :nil :t) (bt-lit bt_tools))
-(toolbar-states bt_tools '(:nil :t :nil))
+(. bt_tools :set_states '(:nil :t :nil))
 (assert-list-eq "and by others" '(:nil :t :nil) (bt-lit bt_tools))
 
 (. bt_radio :set_selected 1)

@@ -149,10 +149,7 @@
 	(test-note (cat app " up, closing, " (str (/ (- (pii-time) al_began) +second)) "s in"))
 	(task-sleep 300000)
 	(if look (al-look))
-	(mail-send mbox (setf-> (str-alloc +ev_msg_action_size)
-			(+ev_msg_type +ev_type_action)
-			(+ev_msg_target_id +event_close)
-			(+ev_msg_action_source_id 0)))
+	(mail-send mbox (action-msg +event_close 0))
 	;a close that does not end says which of those it waits for, its task,
 	;a window, or a task more on the node, and how many
 	(defq closing (pii-time) said :nil)
