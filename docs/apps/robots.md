@@ -80,8 +80,9 @@ the grades 1 to 4 on, the last a bridge to go under or over. Between them come c
   One that is hurt goes by the lane the next pack is in, the more so the more it is hurt,
   and one that is whole goes its own way. Before a beam a pack is in the middle.
 
-* On a beam and at a bridge there is room for one at a time: one that has a mate just
-  ahead of it, going its way, waits till that is on, `(. runner :wait mates)`. And a
+* On a beam there is room for one at a time: one that has a mate just ahead of it,
+  going its way, waits till that is on, `(. runner :wait mates)`. At a bridge none
+  waits, as there they get by quicker and fall less with no queue. And a
   lane that has no floor in the square ahead is left before that is come to.
 
 * The light's map is laid on the floor, `(sun-lens-floor)`, so the shade does not
@@ -320,12 +321,13 @@ has a field of its own, that has the other in it whichever way that is turned.
 A `Gunner` has one: it takes the nearest it can turn to and see, leads it by how fast
 it goes, and fires once it is on it. Its charge is
 `lib/gpu/charge.inc`'s, as in our other demos: a few shots spend it, and it waits till
-that has come back. The gauge at the top of the view is that of the one you follow,
-bolts from the left, missiles from the right. On a course the drones take the
+that has come back. The bars at the top of the view are of the one you follow: its
+bolts from the left, its missiles from the right, and in the middle, blue, how whole
+it is. On a course the drones take the
 robot you follow to be a little nearer than it is, in a battle they favour no one.
 
 Each of the squad can take so many hits, `+crew_armour`, the bruiser the most, and
-the toolbar says how whole the one you follow is. One that is hurt smokes, then it
+the toolbar and the blue bar say how whole the one you follow is. One that is hurt smokes, then it
 burns, and at the last it goes limp, blows up in shards of its own paint. For two
 seconds there is none of it, and the eye stays to see that; then it is back at the
 start line, whole. One that crosses the finish is mended too, and goes round again.

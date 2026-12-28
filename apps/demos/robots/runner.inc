@@ -41,10 +41,10 @@
 	+going_rate +double_2
 	;and in how much of a second it slows to a halt, which its net does
 	+halt_rate +double_1
-	;where there is room for one at a time, on a beam and over or under a bridge, one
-	;waits for a mate ahead of it: how near that is, middle to middle, and how far to
-	;a side it is not in the way; and how far on it looks for such a place
-	+wait_far (n2d 2.2) +wait_side +double_1 +wait_on (n2d 3) +wait_kinds `'(,+kind_beam ,+kind_tunnel)
+	;where there is room for one at a time, on a beam, one waits for a mate ahead of
+	;it: how near that is, middle to middle, and how far to a side it is not in the
+	;way; and how far on it looks for a beam
+	+wait_far (n2d 2.2) +wait_side +double_1 +wait_on (n2d 3)
 	+off_deep (n2d 0.3) +off_near +double_1/3 +fallen_most (n2d 1.2) +stuck_most (n2d 7) +tries_most 3
 	;where one stood well: how far apart those places are, how many are kept, how
 	;long it had been getting on there, seconds, and how far from where it is in
@@ -340,7 +340,7 @@
 		;the way it does and is just ahead of it, where there is room for one at a time
 		(raise :course :far :side)
 		(defq at (. this :place) last (dec (length course)) kind_at (# (first (elem-get course (min last (n2i (/ %0 +piece_long)))))))
-		(def this :waits (and (or (find (kind_at far) +wait_kinds) (find (kind_at (+ far +wait_on)) +wait_kinds))
+		(def this :waits (and (or (= (kind_at far) +kind_beam) (= (kind_at (+ far +wait_on)) +kind_beam))
 			(bind '(x & z) (. this :ahead))
 			(some (lambda (mate)
 				(defq off (nums-sub (. mate :place) at) on (+ (* x (first off)) (* z (third off))))

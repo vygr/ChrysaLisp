@@ -668,7 +668,7 @@
 		parts (cat parts (map (lambda ((shape them)) (list (+ +mesh_drone shape) them)) (. drones :instances (cat (lamps-row lamps eye_look) (drone-row (get :side drones))))))
 		drawn (lambda (them files) (map (lambda (id) (list id view_in lit_in maps files)) them)))
 	;the charge of the guns of the one that is followed, the least of its bolts' from
-	;the left and of its missiles' from the right
+	;the left and of its missiles' from the right, and how whole it is in the middle
 	(defq gunners (get :gunners (followed)) left_of (lambda (them) (if (nempty? them) (reduce min (map (# (get :level (get :charge %0))) them))))
 		missile? (# (gun-homes? (get :weapon %0))) wide_1 (/ (* +double_2 +spread_y) (n2d (second size))))
 	(bind '(bolts going coming) (. (get :shots fight) :draws +mesh_bolt view eye))
@@ -680,7 +680,7 @@
 		cores +shot_colours)
 	(sub-frames-frame render
 		(cat (drawn parts +droid_files) (drawn things +box_files) (drawn tiles +box_files) bolts
-			(charge-bars (list (left_of (filter (# (not (missile? %0))) gunners)) (left_of (filter missile? gunners))) +mesh_bar +bar_files view eye right up forward wide_1 spread_x +spread_y (* eye_off +bar_at))
+			(charge-bars (list (left_of (filter (# (not (missile? %0))) gunners)) (left_of (filter missile? gunners)) (max +double_0 (- +double_1 (. (followed) :hurt)))) +mesh_bar +bar_files view eye right up forward wide_1 spread_x +spread_y (* eye_off +bar_at))
 			(drawn (list (list +mesh_ground +mesh_still)) +box_files)
 			(list (list +mesh_sky '()
 				(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y))

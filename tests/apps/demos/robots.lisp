@@ -729,7 +729,7 @@
 	(defq pieces (map! (# (list (if (= (!) 1) kind +kind_flat) (!) +double_0 0 0 0 (!) +way_north 1 0)) '() 0 3)
 		pair (map (# (. (. (Runner pieces +crew_crab) :put %0 +double_0 (list)) :tell +told_walk)) (list (const (n2d 7.5)) (const (n2d 9.2)))))
 	(map (# (if (get :waits (. %0 :wait pair)) 1 0)) pair)))
-(assert-list-eq "the one behind waits at a beam and at a bridge, and not on a flat" '((1 0) (1 0) (0 0)) (map rb_waits (list +kind_beam +kind_tunnel +kind_flat)))
+(assert-list-eq "the one behind waits at a beam, and not at a bridge or on a flat" '((1 0) (0 0) (0 0)) (map rb_waits (list +kind_beam +kind_tunnel +kind_flat)))
 ;one with a mate stood in its way goes round it by another lane, but not where the
 ;square ahead has no floor there
 (defq rb_lined (lambda (kind)
