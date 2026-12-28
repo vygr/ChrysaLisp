@@ -128,9 +128,7 @@
 (defun share-switch-show (sym on)
 	;a switch beside Share lit while it is on, as a toggle is
 	(when (defq btn (some (# (if (eql (get :text %0) (num-to-utf8 sym)) %0)) (. *main_toolbar* :children)))
-		(if on
-			(def (. btn :dirty) :paper (canvas-brighter (get :paper *main_toolbar*)))
-			(undef (. btn :dirty) :paper))))
+		(def (. btn :dirty) :highlighted on)))
 
 ;voice: the host's switch starts a call of the session, and each board joins
 ;it. It is a call as any other, service/voice, its mute this desktop's

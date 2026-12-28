@@ -31,11 +31,8 @@
 	(setq *running* :nil))
 
 (defun action-auto ()
-	(defq radio_col (canvas-brighter (get :paper *main_toolbar*))
-		button (third (. *main_toolbar* :children)))
-	(undef (. button :dirty) :paper)
-	(if (setq *auto_mode* (not *auto_mode*))
-		(def button :paper radio_col)))
+	(setq *auto_mode* (not *auto_mode*))
+	(def (. (third (. *main_toolbar* :children)) :dirty) :highlighted *auto_mode*))
 
 (defun action-xrot ()
 	(if *auto_mode* (action-auto))

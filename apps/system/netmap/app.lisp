@@ -85,10 +85,8 @@
 (defun set-auto (on)
 	;it turns by itself, or it is turned by the sliders. The button is
 	;lit while it turns by itself
-	(defq button (first (. *main_toolbar* :children)))
-	(undef (. button :dirty) :paper)
-	(if (setq auto on)
-		(def button :paper (canvas-brighter (get :paper *main_toolbar*)))))
+	(setq auto on)
+	(def (. (first (. *main_toolbar* :children)) :dirty) :highlighted auto))
 
 (defun set-canvas (size)
 	;the window is a new size, and so is the picture that is wanted, a

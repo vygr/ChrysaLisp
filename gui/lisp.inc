@@ -386,10 +386,7 @@
 (defun toolbar-states (toolbar states)
 	; (toolbar-states toolbar states)
 	;each button of a toolbar lit, or not, by its state in a list
-	(defq radio_col (canvas-brighter (get :paper toolbar)))
-	(each (# (undef (. %0 :dirty) :paper)
-			(if %1 (def %0 :paper radio_col)))
-		(. toolbar :children) states))
+	(each (# (def (. %0 :dirty) :highlighted %1)) (. toolbar :children) states))
 
 (defun page-scale (s)
 	; (page-scale size) -> size

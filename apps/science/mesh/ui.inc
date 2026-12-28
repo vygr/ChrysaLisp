@@ -42,18 +42,12 @@
 	(setq *running* :nil))
 
 (defun action-mode ()
-	(defq radio_col (canvas-brighter (get :paper *main_toolbar*))
-		button (first (. *main_toolbar* :children)))
-	(undef (. button :dirty) :paper)
-	(if (setq *dirty* :t *render_mode* (not *render_mode*))
-		(def button :paper radio_col)))
+	(setq *dirty* :t *render_mode* (not *render_mode*))
+	(def (. (first (. *main_toolbar* :children)) :dirty) :highlighted *render_mode*))
 
 (defun action-auto ()
-	(defq radio_col (canvas-brighter (get :paper *main_toolbar*))
-		button (second (. *main_toolbar* :children)))
-	(undef (. button :dirty) :paper)
-	(if (setq *auto_mode* (not *auto_mode*))
-		(def button :paper radio_col)))
+	(setq *auto_mode* (not *auto_mode*))
+	(def (. (second (. *main_toolbar* :children)) :dirty) :highlighted *auto_mode*))
 
 (defun action-xrot ()
 	(if *auto_mode* (action-auto))

@@ -511,6 +511,10 @@ gui/lisp.inc "macro ui-button" ""
 
 Creates a Button instance, with name, optional property list and nested forms.
 
+A button with `:highlighted` of `:t` is lit, as one that is on or chosen of several
+is: `(def (. button :dirty) :highlighted :t)`. A bar of them does so by itself,
+`ui-radio-bar` and `ui-toggle-bar`.
+
 Button allows `:flow_flags` that control position and alignment of the label
 text, by default, set to `+flow_flag_down +flow_flag_align_hcenter
 +flow_flag_align_vcenter`.

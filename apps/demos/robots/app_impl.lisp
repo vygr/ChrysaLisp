@@ -365,10 +365,12 @@
 
 (defun board-say (button text tip runner on?)
 	; (board-say button text tip runner on?)
-	;what the button of one of them says, laid out again only as that changes; that of
-	;the one that is followed is lit
-	(unless (and (eql text (get :text button)) (eql on? (get :lit button)))
-		(def button :lit on? :paper (look-argb (get :kind runner) (side-of runner) on?) :tip_text tip)
+	;what the button of one of them says, laid out again only as that changes, and is it
+	;the one that is followed, highlighted
+	(unless (eql on? (get :highlighted button))
+		(def (. button :dirty) :highlighted on?))
+	(unless (eql text (get :text button))
+		(def button :paper (look-argb (get :kind runner) (side-of runner)) :tip_text tip)
 		(. button :set_text text)
 		(.-> button :layout :dirty_all)))
 

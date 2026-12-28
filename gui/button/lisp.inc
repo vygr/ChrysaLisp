@@ -6,12 +6,14 @@
 
 (defclass Button () (Label)
 	; (Button) -> button
-	(def this :state 1)
+	;with :highlighted :t it is drawn brighter, as one that is on is
+	(def this :state 1 :highlighted :nil)
 
 	(defmethod :draw ()
 		; (. button :draw) -> button
 		(bind '(w h) (. this :get_size))
-		(. this :ctx_panel (get :paper this) 1 (* (get :border this) (get :state this)) 0 0 w h))
+		(defq paper (get :paper this))
+		(. this :ctx_panel (if (get :highlighted this) (canvas-brighter paper) paper) 1 (* (get :border this) (get :state this)) 0 0 w h))
 
 	(defmethod :layout ()
 		; (. button :layout) -> button

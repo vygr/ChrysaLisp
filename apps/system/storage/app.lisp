@@ -247,11 +247,7 @@
 		now (map (# (if %0 :t :nil)) now))
 	(unless (eql (str now) (str *lit*))
 		(setq *lit* now)
-		(defq lit (canvas-brighter (get :paper *debug*)))
-		(each (lambda (button on)
-				(undef (. button :dirty) :paper)
-				(if on (def button :paper lit)))
-			(. *debug* :children) now)))
+		(toolbar-states *debug* now)))
 
 (defun draw ()
 	(lights)

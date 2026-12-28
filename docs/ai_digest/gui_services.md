@@ -400,6 +400,9 @@ are made available via `gui/lisp.inc`.
 
     * `:state`: Internal state for visual feedback (pressed/normal).
 
+    * `:highlighted`: `:t` and it is lit, its paper `(canvas-brighter)`, as one
+      that is on or chosen of several is. `(def (. button :dirty) :highlighted on)`.
+
     * `:tip_text`: Text for the tooltip.
 
 * **Key Methods (from [`Button.md`](../reference/classes/Button.md) and `gui/button/lisp.inc`):**

@@ -1,0 +1,37 @@
+(report-header "GUI button: drawn brighter by its :highlighted, by itself, in a toolbar and in a radio bar")
+
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+
+(ui-window bt_window (:highlighted :t)
+	(ui-button bt_one (:text "one"))
+	(ui-tool-bar bt_tools ()
+		(ui-buttons ("a" "b" "c") 1))
+	(ui-radio-bar bt_radio ("a" "b" "c"))
+	(ui-toggle-bar bt_toggle ("a" "b" "c")))
+(defq bt-lit (lambda (bar) (map (# (get :highlighted %0)) (. bar :children)))
+	;a press of a button of a bar, as the GUI tells the bar of it
+	bt-press (lambda (bar which) (. bar :action (setf-> (str-alloc +ev_msg_action_size)
+		(+ev_msg_action_source_id (. (elem-get (. bar :children) which) :get_id))))))
+
+(assert-eq "one is not lit as it is made, whatever is round it" :nil (get :highlighted bt_one))
+(defq bt_paper (get :paper bt_one))
+(def bt_one :highlighted :t)
+(assert-eq "nor is its paper changed as it is" bt_paper (get :paper bt_one))
+
+(toolbar-states bt_tools '(:t :nil :t))
+(assert-list-eq "a toolbar's are lit by their states" '(:t :nil :t) (bt-lit bt_tools))
+(toolbar-states bt_tools '(:nil :t :nil))
+(assert-list-eq "and by others" '(:nil :t :nil) (bt-lit bt_tools))
+
+(. bt_radio :set_selected 1)
+(assert-list-eq "a radio bar has the one" '(:nil :t :nil) (. bt_radio :get_states))
+(assert-eq "and says which" 1 (. bt_radio :get_selected))
+(. bt_toggle :set_states '(:t :nil :t))
+(assert-list-eq "a toggle bar any of them" '(:t :nil :t) (. bt_toggle :get_states))
+(assert-list-eq "its buttons lit so" '(:t :nil :t) (bt-lit bt_toggle))
+(bt-press bt_toggle 0)
+(bt-press bt_toggle 1)
+(assert-list-eq "a press is one of them on, or off again" '(:nil :t :t) (bt-lit bt_toggle))
+(bt-press bt_radio 2)
+(assert-list-eq "and of a radio bar's, that one and no other" '(:nil :nil :t) (bt-lit bt_radio))
