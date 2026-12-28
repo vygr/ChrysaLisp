@@ -2508,6 +2508,12 @@ CPU of a node that has none.
 
 	*	`(bolt-glow mesh lens eye at way wide long colour files [most]) -> draw`
 
+	*	`(bolts-draws shots lens eye files) -> draws` all there are in flight, a
+		list of `(mesh at way wide long colour [angle tip])`
+
+	*	`(bolts-glows shots mesh lens eye files) -> (going coming)` the glow of
+		each, those going away from the eye and those coming toward it
+
 	*	`(bolt-mark way true spread least more [wander]) -> doubles`, where a
 		foe's shot goes by an eye, to be seen and not felt: at random just
 		in front of it along the way it looks, `(bolt-past)`, or now and
@@ -2540,6 +2546,13 @@ CPU of a node that has none.
 
 	*	`(lamps-row lamps at) -> doubles`, the same as numbers of an instance, so
 		things by other lamps are of the one draw.
+
+*	**`flashes-left` / `flashes-lights`**: Flashes, `(at born life bright
+	[colour])` each, those not yet out, and each as a light, dying away.
+
+	*	`(flashes-left flashes seconds) -> flashes`
+
+	*	`(flashes-lights flashes eye seconds [colour]) -> lights`
 
 *	**`sparks-throw`**: The shower off metal that is hit or blown up, shards
 	that tumble and hot streaks, pieces of a `Particles`,
@@ -2855,6 +2868,10 @@ goes round, and stock shapes.
 
 	*	`(sun-lens centre way size deep texels) -> mat4`
 
+	*	`(sun-vals name texels size deep [by]) -> ((name val) ...)` a map as the
+		inputs of a shader that reads it, by the name it has there, `"sun"`, and
+		`(sun-push name texels size by) -> (name val)`, macros
+
 	*	`(sun-lens-floor centre way size deep texels) -> mat4` the same with
 		the map laid on the floor, y 0, for a flat world whose light goes
 		round all the time: the shade on it does not crawl
@@ -2870,6 +2887,8 @@ goes round, and stock shapes.
 	it is night; and the time of day.
 
 	*	`(day-state at) -> (sun_at moon_way sun haze above daylight shine night)`
+
+	*	`(day-on seconds)` that, of an app's `day`, put in its vars of those names
 
 	*	`(day-clock at) -> minutes`
 

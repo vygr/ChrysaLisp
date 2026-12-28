@@ -163,7 +163,7 @@
 		;the ships there are on it, the nearest first, till one has a whole one
 		(while (and (not goal) (nempty? met))
 			(defq first_in (reduce (# (min %0 (first %1))) met far) ship (some (# (if (= (first %0) first_in) (elem-get (second %0) +pull_ship))) met)
-				of_it (# (= (elem-get %0 +pull_ship) ship)) at (nums-add from (nums-scale (nums-sub to from) (/ first_in far))) best +double_0 near (const (* +hole_next +double_2)))
+				of_it (# (= (elem-get %0 +pull_ship) ship)) at (vec-lerp from to (/ first_in far)) best +double_0 near (const (* +hole_next +double_2)))
 			(each (lambda ((along pull))
 					(and (of_it pull) (hole-whole? pull) (<= along (+ first_in +hole_deep)) (> (elem-get pull +pull_big) best)
 						(setq best (elem-get pull +pull_big) goal pull)))

@@ -2629,6 +2629,26 @@ round, 3 a triangle, 6 a hexagon, along from 0 to minus 1, each
 corner where it is, 1 and its normal, lib/mesh/member.inc's
 ```
 
+### bolts-draws
+
+```code
+(bolts-draws shots lens eye files) -> draws
+
+shots in flight, a list of (mesh at way wide long colour [angle tip]), each as
+(bolt-draw) takes them
+```
+
+### bolts-glows
+
+```code
+(bolts-glows shots mesh lens eye files) -> (going coming)
+
+the glow about each of those shots, (bolt-glow), of a mesh of (glow-verts),
+seen through, so drawn after all that is not: those going away from the eye,
+drawn before the trails, which are then nearer, and those coming toward it,
+drawn after, (bolt-coming?)
+```
+
 ### bones-make
 
 ```code
@@ -4829,6 +4849,16 @@ a colour of the day, from day to night by d, and to dusk's by k
 (day-of-the-week dotw) -> str
 ```
 
+### day-on
+
+```code
+(day-on seconds)
+
+the day as it is so many seconds on from where it started, of an app that
+has it as day, a Day, put in its own vars, (day-state): sun_at moon_way sun
+haze above daylight shine night
+```
+
 ### day-round
 
 ```code
@@ -6865,6 +6895,23 @@ thrown
 (flac-unary reader) -> num
 
 the 0s before a 1
+```
+
+### flashes-left
+
+```code
+(flashes-left flashes seconds) -> flashes
+
+those not yet out, of (at born life bright [colour]) each: where, when, how
+many seconds it lasts, and how bright it starts
+```
+
+### flashes-lights
+
+```code
+(flashes-lights flashes eye seconds [colour]) -> lights
+
+each as a light, (light-of), dying away, of its own colour or of one
 ```
 
 ### flatten

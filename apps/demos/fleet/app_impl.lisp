@@ -64,12 +64,9 @@
 	(enum main tip music music_song music_tick timer task reply))
 
 ;a missile in flight, where it was fired from, its way as far as it goes
-;in a second, when, and how far its trail is laid; and the flash of what
-;has gone off, where, when, how long it lasts, how bright and its colour
+;in a second, when, and how far its trail is laid
 (enums +missile 0
 	(enum from vel born trail))
-(enums +flash 0
-	(enum at born life bright colour))
 
 ;a design of vessel made, all of it are copies of: its tree, and how one
 ;is drawn till it is hit, (moulds-new)
@@ -2115,7 +2112,7 @@
 			(cond
 				((held? +sc_left) (elem-set asked 2 +roll_most))
 				((held? +sc_right) (elem-set asked 2 (neg +roll_most))))
-			(setq spin (nums-add spin (nums-scale (nums-sub asked spin) (min +double_1 (/ dt +turn_ease)))))
+			(setq spin (vec-lerp spin asked (min +double_1 (/ dt +turn_ease))))
 			(defq angle (* (sqrt (nums-dot spin spin)) dt))
 			(if (> angle +double_0)
 				(setq turn (quat-unit (quat-mul turn (quat-axis-angle (vec-norm spin) angle)))))
@@ -2871,7 +2868,7 @@
 					((defq at (show-look shot t)) (bolt-hit at vel seconds colour :nil) :nil)
 					(:t)))
 			foe_bolts)
-		flashes (filter (# (< (- seconds (elem-get %0 +flash_born)) (elem-get %0 +flash_life))) flashes)
+		flashes (flashes-left flashes seconds)
 		missiles (filter (lambda (m)
 				(bind '(from vel born trail_gone) m)
 				(defq t (- seconds born))
@@ -2909,20 +2906,6 @@
 				(list +mesh_bolt at (vec-norm vel) (max size (* (vec-dist at eye) pixel +foe_pixels))
 					(max +double_1/10 (min +foe_long (vec-dist at from))) colour))
 			foe_bolts)))
-
-(defun shots-draws (view eye shots)
-	; (shots-draws view eye shots) -> (draws going coming)
-	;the shots of (shots-now), and the glow about each, (bolt-glow), seen
-	;through, so drawn after, those going away from the eye drawn before the
-	;trails, which are then nearer, and those coming toward it after,
-	;(bolt-coming?)
-	(defq draws (list) going (list) coming (list))
-	(each (lambda ((mesh at way wide long colour &optional angle tip))
-			(push draws (bolt-draw mesh view eye at way wide long colour +bolt_reversed_files angle tip))
-			(push (if (bolt-coming? eye at way) coming going)
-				(bolt-glow +mesh_glow view eye at way wide long colour +glow_reversed_files)))
-		shots)
-	(list draws going coming))
 
 (defun shots-mask (lens eye way reach shots)
 	; (shots-mask lens eye way reach shots) -> draws
@@ -2979,8 +2962,7 @@
 		(near (map (lambda ((from vel born &ignore))
 			(light-of eye (nums-sub (arc-at from vel :nil (- seconds born)) (nums-scale (vec-norm vel) +missile_long))
 				+missile_bright +missile_colour)) missiles))
-		(near (map (lambda ((at born life bright colour))
-			(light-of eye at (* bright (- +double_1 (/ (- seconds born) life))) colour)) flashes))
+		(near (flashes-lights flashes eye seconds))
 		(if hole (list (light-of eye (get :at hole) +hole_bright +hole_light)) '())) 8)))
 
 (defun day-now (seconds)
@@ -3069,22 +3051,6 @@
 	(each (# (elem-set ship_maps %0 (list (ship-lens %0) :t))) draw)
 	(each (# (unless (elem-get %0 +ship_map_lens) (elem-set %0 +ship_map_lens (ship-lens (!))))) ship_maps)
 	draw)
-
-(defun sun-vals (texels size deep &optional close)
-	; (sun-vals texels size deep [close]) -> ((name val) ...)
-	;the inputs of a pixel shader that reads a sun's map, so many pixels
-	;across, so wide and deep, (sun-lit), or the close map, close
-	(defq bias (/ size (* (n2d texels) deep)))
-	(if close
-		(list (list 'close_texels (n2d texels)) (list 'close_bias bias))
-		(list (list 'sun_texels (n2d texels)) (list 'sun_bias bias))))
-
-(defun sun-push (texels size &optional close)
-	; (sun-push texels size [close]) -> (name val)
-	;how far out from a face a place is looked up in a sun's map, so many
-	;pixels across, so wide, +sun_push of its pixels, or in the close map,
-	;close
-	(list (if close 'close_push 'sun_push) (/ (* +sun_push size) (n2d texels))))
 
 (defun guns-draws (insts vvals pvals pics files)
 	; (guns-draws insts vvals pvals pics files) -> draws
@@ -3270,18 +3236,18 @@
 			(list 'planet_size +planet_radius) (list 'pixel pixel)
 			(list 'sun_on (if gpu +double_1 +double_0)) (list 'engine (engine-burn seconds_now)) (list 'ready_pulse (+ +double_1/2 (* +double_1/2 (sin (* seconds_now +ready_beat))))))
 			(planet-face-vals) lights)
-		paints (paint-vals (cat pvals (sun-vals +sun_texels +sun_size +sun_deep) (sun-vals +close_texels +close_size +close_deep :t)))
+		paints (paint-vals (cat pvals (sun-vals "sun" +sun_texels +sun_size +sun_deep) (sun-vals "close" +close_texels +close_size +close_deep)))
 		pics (cat (list sky_map) (slice planet_maps 0 3) (list (if gpu "p sun" sun_blank) (if gpu "p close" sun_blank) hull_bump name_sheet))
-		station_vvals (list (list 'lens view) (list 'sun_lens sun_lens) (sun-push +sun_texels +sun_size)
-			(list 'close_lens close_lens) (sun-push +close_texels +close_size :t)))
+		station_vvals (list (list 'lens view) (list 'sun_lens sun_lens) (sun-push "sun" +sun_texels +sun_size +sun_push)
+			(list 'close_lens close_lens) (sun-push "close" +close_texels +close_size +sun_push)))
 	(cat (parts-draws parts station_vvals (first paints) pics)
 		(guns-draws insts station_vvals (first paints) pics +battery_files)
 		(ring-draws station_vvals (first paints) pics)
 		(station-vessels station_vvals paints pics)
 		(fighters-draws station_vvals (first paints) pics +hull_files)
 		(apply (const cat) (map (lambda ((lens size deep) insts named)
-				(defq vvals (list (list 'lens view) (list 'sun_lens lens) (sun-push +ship_texels size))
-					ship_paints (paint-vals (cat pvals (sun-vals +ship_texels size deep) (list (list 'close_texels +double_0)) named))
+				(defq vvals (list (list 'lens view) (list 'sun_lens lens) (sun-push "sun" +ship_texels size +sun_push))
+					ship_paints (paint-vals (cat pvals (sun-vals "sun" +ship_texels size deep) (list (list 'close_texels +double_0)) named))
 					ship_pics (cat (list sky_map) (slice planet_maps 0 3) (list (if gpu (cat "p sun " (str (!))) sun_blank) sun_blank
 						hull_bump name_sheet)))
 				(bind '(hulls turrets) (if (lift-in? (!)) '(() ()) (vessel-viewed (!) vvals (first ship_paints) ship_pics)))
@@ -3359,12 +3325,12 @@
 	(if (and (elem-get world +world_stalk) (> top bottom))
 		(list (list +mesh_stalk (list (list 'model (mat4x4-axes (nums-scale across (* +double_1/2 +stalk_wide))
 					(nums-scale side (* +double_1/2 +stalk_wide)) (nums-scale up (- top bottom)) (nums-scale up top)))
-				(list 'lens view) (list 'sun_lens sun_lens) (sun-push +sun_texels +sun_size)
-				(list 'close_lens close_lens) (sun-push +close_texels +close_size :t))
+				(list 'lens view) (list 'sun_lens sun_lens) (sun-push "sun" +sun_texels +sun_size +sun_push)
+				(list 'close_lens close_lens) (sun-push "close" +close_texels +close_size +sun_push))
 			(cat (list (list 'sun sun_way) (list 'stalk_way up) (list 'planet_mid (nums-scale planet_way planet_far))
 				(list 'eye eye) (list 'planet_size +planet_radius) (list 'clock seconds_now)) (planet-face-vals) lights
 				(list (list 'sun_on (if gpu +double_1 +double_0)))
-				(sun-vals +sun_texels +sun_size +sun_deep) (sun-vals +close_texels +close_size +close_deep :t))
+				(sun-vals "sun" +sun_texels +sun_size +sun_deep) (sun-vals "close" +close_texels +close_size +close_deep))
 			(cat (list sky_map) (slice planet_maps 0 3) (list (if gpu "p sun" sun_blank) (if gpu "p close" sun_blank)
 				stalk_bump stalk_paint)) +stalk_files))
 		'()))
@@ -3430,7 +3396,8 @@
 		(ripples-step dt seconds)
 		(ring-dust seconds))
 	(defq in_flight (shots-now eye pixel seconds))
-	(bind '(shots going coming) (shots-draws view eye in_flight))
+	(defq shots (bolts-draws in_flight view eye +bolt_reversed_files))
+	(bind '(going coming) (bolts-glows in_flight +mesh_glow view eye +glow_reversed_files))
 	;the gauges, the bolts' from the left, the missiles' the right, and the
 	;sight
 	(defq lights (shots-lights seconds)

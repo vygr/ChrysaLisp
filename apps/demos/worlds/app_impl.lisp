@@ -995,8 +995,8 @@
 		((= act +act_tunnel)
 			;in at the one mouth, along out of sight, and up out of the other
 			(defq far (- act_for +tunnel_down) low (cond ((< far +double_0) (/ act_for +tunnel_down)) ((> far tunnel_long) (- +double_1 (/ (- far tunnel_long) +tunnel_down))) (+double_1))
-				k (ease-unit (/ far tunnel_long)) in (min +double_1 (/ act_for (* +tunnel_down +double_1/2))) from (nums-add jump_from (nums-scale (nums-sub tunnel_mouth jump_from) in)))
-			(setq at (nums-add from (nums-scale (nums-sub jump_to from) k)))
+				k (ease-unit (/ far tunnel_long)) in (min +double_1 (/ act_for (* +tunnel_down +double_1/2))) from (vec-lerp jump_from tunnel_mouth in))
+			(setq at (vec-lerp from jump_to k))
 			(elem-set at 1 (- +ball_radius (* +tunnel_deep low low)))
 			(unless (< low +double_1) (setq whole +double_0)))
 		((= act +act_bridge)
@@ -1012,7 +1012,7 @@
 		((= act +act_flipper)
 			;fast at first, and slower as it goes
 			(defq k (min +double_1 (/ act_for tunnel_long)))
-			(setq at (nums-add tunnel_mouth (nums-scale (nums-sub jump_to tunnel_mouth) (* k (- (const (n2d 1.5)) (* k +double_1/2)))))))
+			(setq at (vec-lerp tunnel_mouth jump_to (* k (- (const (n2d 1.5)) (* k +double_1/2))))))
 		((= act +act_drop)
 			(setq at (ball-fallen +drop_far)))
 		((and (= act +act_cleared) (= (. (try-of level) :cell) (elem-get (board-of level) +board_hole)))
@@ -1251,9 +1251,9 @@
 		;so half way, when there is no shade, so none is seen to come or go
 		gpu (. render :gpu?) sun_pic (if gpu "p sun" sun_blank) half_way (if dropping gone (if (/= dark_from dark_to) (ease-unit phase) +double_0))
 		shade (if gpu (abs (- +double_1 (* +double_2 half_way))) +double_0)
-		place_in (list (list 'sun_lens sun_lens) (list 'sun_push (/ (* +sun_push sun_size) (n2d +sun_texels))))
-		lit_all (list (list 'sun sun) (list 'sun_light sun_light) (list 'sky_light sky_light)
-			(list 'sun_on shade) (list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ sun_size (* (n2d +sun_texels) +sun_deep))))
+		place_in (list (list 'sun_lens sun_lens) (sun-push "sun" +sun_texels sun_size +sun_push))
+		lit_all (cat (list (list 'sun sun) (list 'sun_light sun_light) (list 'sky_light sky_light)
+			(list 'sun_on shade)) (sun-vals "sun" +sun_texels sun_size +sun_deep))
 		fade_in (list (list 'phase phase) (list 'dark_from dark_from) (list 'dark_to dark_to))
 		;the level under it, in the world the ball drops in
 		under_dark (lands-look) under_in (list (list 'phase +double_1) (list 'dark_from under_dark) (list 'dark_to under_dark) (list 'lit_up gone))

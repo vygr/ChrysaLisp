@@ -169,6 +169,24 @@
 	;it, and one going away the other way round
 	(> (nums-dot way (nums-sub eye at)) +double_0))
 
+(defun bolts-draws (shots lens eye files)
+	; (bolts-draws shots lens eye files) -> draws
+	;shots in flight, a list of (mesh at way wide long colour [angle tip]), each as
+	;(bolt-draw) takes them
+	(map (lambda ((mesh at way wide long colour &optional angle tip))
+			(bolt-draw mesh lens eye at way wide long colour files angle tip)) shots))
+
+(defun bolts-glows (shots mesh lens eye files)
+	; (bolts-glows shots mesh lens eye files) -> (going coming)
+	;the glow about each of those shots, (bolt-glow), of a mesh of (glow-verts),
+	;seen through, so drawn after all that is not: those going away from the eye,
+	;drawn before the trails, which are then nearer, and those coming toward it,
+	;drawn after, (bolt-coming?)
+	(defq going (list) coming (list))
+	(each (lambda ((& at way wide long colour &ignore))
+			(push (if (bolt-coming? eye at way) coming going) (bolt-glow mesh lens eye at way wide long colour files))) shots)
+	(list going coming))
+
 (defun arc-to (from to speed &optional pull far)
 	; (arc-to from to speed [pull far]) -> (vel took)
 	;the flight from a place to another, how fast it is launched and how
@@ -239,6 +257,6 @@
 	(if (< (rnd-unit) true) (bolt-near spread) (bolt-past way least more wander)))
 
 (export-symbols '(+bolt_files +bolt_reversed_files +puff_files +puff_reversed_files +glow_files +glow_reversed_files))
-(export-symbols '(streak-side bolt-verts missile-verts bolt-draw glow-verts bolt-glow bolt-coming? arc-to lead-at arc-at arc-vel arc-trail
+(export-symbols '(streak-side bolt-verts missile-verts bolt-draw glow-verts bolt-glow bolt-coming? bolts-draws bolts-glows arc-to lead-at arc-at arc-vel arc-trail
 	bolt-near bolt-past bolt-mark))
 (env-pop)

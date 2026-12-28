@@ -101,7 +101,7 @@
 	;the farm that makes the craft's parts, which of them have come, and
 	;the craft, fleet.inc
 	jobs :nil parts_had (map (const (lambda (&ignore) :nil)) craft_parts) crafts (list)
-	;the moon: the way to it, opposite the sun, (day-now), how far, in
+	;the moon: the way to it, opposite the sun, (day-on), how far, in
 	;front of the sky and behind the land near by, how big, how it leans and
 	;how fast it turns, a second
 	moon_way (doubles (const (n2d -0.646)) (const (n2d 0.188)) (const (n2d 0.74))) +moon_far (n2d 680) +moon_size (n2d 52)
@@ -246,13 +246,6 @@
 	; (eight-point at) -> doubles
 	;where on the eight, across and along, for its middle at 0 0
 	(apply (const doubles) (eight-lie (* +reach_x (sin at)) (* +reach_z (sin (* +double_2 at))))))
-
-(defun day-now (seconds)
-	; (day-now seconds)
-	;the day as it is, lib/gpu/day.inc, so many seconds on from where it
-	;started
-	(bind '(s m l h a d sh n) (day-state (. day :tick seconds)))
-	(setq sun_at s moon_way m sun l haze h above a daylight d shine sh night n))
 
 (defun rise-toward (want dt)
 	;the height on by how fast it rises, eased toward how fast it would: a
@@ -559,7 +552,7 @@
 		gpu (eql (. render :mode) :gpu) fine (and gpu (= detail 0)) cell (if fine +cell +cell_cpu)
 		shift (doubles (* (n2d (n2i (/ (first eye) cell))) cell) (* (n2d (n2i (/ (third eye) cell))) cell)))
 	;the day as it is now, the sun, the sky and the light
-	(day-now seconds)
+	(day-on seconds)
 	(moos-play eye right)
 	;what the land's shaders are given, the one list of each for every tile
 	;of it, which the render then packs the once. The GPU's land is its

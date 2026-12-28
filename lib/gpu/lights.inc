@@ -42,6 +42,18 @@
 	; (light-of eye at bright colour) -> light
 	(list (vec-length (nums-sub at eye)) at bright colour))
 
+(defun flashes-left (flashes seconds)
+	; (flashes-left flashes seconds) -> flashes
+	;those not yet out, of (at born life bright [colour]) each: where, when, how
+	;many seconds it lasts, and how bright it starts
+	(filter (lambda ((& born life &ignore)) (< (- seconds born) life)) flashes))
+
+(defun flashes-lights (flashes eye seconds &optional colour)
+	; (flashes-lights flashes eye seconds [colour]) -> lights
+	;each as a light, (light-of), dying away, of its own colour or of one
+	(map (lambda ((at born life bright &optional own))
+			(light-of eye at (* bright (- +double_1 (/ (- seconds born) life))) (ifn own colour))) flashes))
+
 (defun lights-near (lights n)
 	; (lights-near lights n) -> lights
 	;the nearest n of them, none as many as short
@@ -97,5 +109,5 @@
 		(map (lambda (name (& & & colour)) (list name colour)) '(tone0 tone1 tone2 tone3) near)))
 
 ;module
-(export-symbols '(lamps-vals lamps-row light-of lights-near lights-vals beacons-vals beacons-as))
+(export-symbols '(lamps-vals lamps-row light-of flashes-left flashes-lights lights-near lights-vals beacons-vals beacons-as))
 (env-pop)

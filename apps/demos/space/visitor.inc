@@ -318,7 +318,7 @@
 			(when (find visit_phase '(:pace :probe :startled))
 				(defq look (if (and visit_rock (eql visit_phase :probe))
 						(nums-sub (visit-rock-at eye) visit_at) (nums-sub eye visit_at)))
-				(setq visit_way (vec-norm (nums-add visit_way (nums-scale (nums-sub (vec-norm look) visit_way) (min +double_1 (* dt ease)))))))
+				(setq visit_way (vec-norm (vec-lerp visit_way (vec-norm look) (min +double_1 (* dt ease))))))
 			;where it would be its body's velocity, the mover's to move it; and
 			;off the rocks it meets, a hit of the mover each, the lighter by far,
 			;so it slides round them
@@ -338,7 +338,7 @@
 			(defq want_up (if (and visit_rock (eql visit_phase :probe))
 					(vec-norm (nums-sub visit_at (visit-rock-at eye)))
 					(vec-norm (nums-add up (nums-scale (vec-norm (nums-sub eye visit_at)) +tip_to_eye)))))
-			(setq visit_up (vec-norm (nums-add visit_up (nums-scale (nums-sub want_up visit_up) (min +double_1 (* dt ease))))))
+			(setq visit_up (vec-norm (vec-lerp visit_up want_up (min +double_1 (* dt ease)))))
 			;its beam eased on as it looks at a rock with its underside turned to
 			;it, and held on unless it is turned well off; off at once else, as
 			;it leaves or is hit

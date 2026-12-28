@@ -134,7 +134,15 @@
 		this)
 	)
 
+(defun day-on (seconds)
+	; (day-on seconds)
+	;the day as it is so many seconds on from where it started, of an app that
+	;has it as day, a Day, put in its own vars, (day-state): sun_at moon_way sun
+	;haze above daylight shine night
+	(bind '(s m l h a d sh n) (day-state (. day :tick seconds)))
+	(setq sun_at s moon_way m sun l haze h above a daylight d shine sh night n))
+
 ;module
-(export-symbols '(day-state day-clock))
+(export-symbols '(day-state day-clock day-on))
 (export-classes '(Day))
 (env-pop)

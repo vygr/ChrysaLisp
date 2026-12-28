@@ -19,6 +19,20 @@
 
 (import "./render_farm.inc")
 
+;the inputs of a shader that reads a sun's map, by the name it has in there,
+;"sun" or "near": how many pixels across it is and how much of its depth a face
+;leans in one, (sun-lit), so many pixels of it if by is given; and how far out
+;from a face a place is looked up in it, so many of its pixels
+
+(defmacro sun-vals (name texels size deep &optional by)
+	; (sun-vals name texels size deep [by]) -> ((name val) ...)
+	`(list (list ',(sym (cat name "_texels")) (n2d ,texels))
+		(list ',(sym (cat name "_bias")) (/ ,(if by `(* ,by ,size) size) (* (n2d ,texels) ,deep)))))
+
+(defmacro sun-push (name texels size by)
+	; (sun-push name texels size by) -> (name val)
+	`(list ',(sym (cat name "_push")) (/ (* ,by ,size) (n2d ,texels))))
+
 ;module
 (env-push)
 

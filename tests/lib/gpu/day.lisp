@@ -40,3 +40,7 @@
 (assert-eq "then with the day again" 510 (get :value dy_slider))
 ;a day of an app's own
 (assert-eq "a day of its own, 1 all of it" +double_1/4 (. (Day (Dy-slider) +double_0 (const (n2d 1800)) +double_1) :tick (const (n2d 2250))))
+;the day put in an app's own vars
+(defq dy_seconds (const (n2d 4321)) day dy_day sun_at :nil moon_way :nil sun :nil haze :nil above :nil daylight :nil shine :nil night :nil)
+(day-on dy_seconds)
+(assert-eq "an app's vars are the day's" (str (day-state (. day :at))) (str (list sun_at moon_way sun haze above daylight shine night)))

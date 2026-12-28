@@ -383,15 +383,13 @@
 		;each as it is seen, a bolt or a missile, that spins, and the glow of it, of
 		;those going away from the eye and of those coming toward it, their trails
 		;between, (bolt-coming?); their meshes a +shot_mesh each, from mesh on
-		(defq draws (list) going (list) coming (list))
-		(each (lambda (shot)
+		(defq shots (map (lambda (shot)
 				(enum-bind +shot shot at way far side weapon)
 				(enum-bind +gun (elem-get +weapons weapon) pace wide long)
-				(defq tail? (gun-homes? weapon) colour (. this :colour side weapon))
-				(push draws (bolt-draw (+ mesh (if tail? +shot_mesh_missile +shot_mesh_bolt)) lens eye at way wide long colour +bolt_files (* far (/ +motor_spin (neg pace))) (if tail? +double_-1 +double_1)))
-				(push (if (bolt-coming? eye at way) coming going) (bolt-glow (+ mesh +shot_mesh_glow) lens eye at way wide long colour +glow_files)))
-			(get :all this))
-		(list draws going coming))
+				(defq tail? (gun-homes? weapon))
+				(list (+ mesh (if tail? +shot_mesh_missile +shot_mesh_bolt)) at way wide long (. this :colour side weapon) (* far (/ +motor_spin (neg pace))) (if tail? +double_-1 +double_1)))
+			(get :all this)))
+		(cat (list (bolts-draws shots lens eye +bolt_files)) (bolts-glows shots (+ mesh +shot_mesh_glow) lens eye +glow_files)))
 )
 
 ;module

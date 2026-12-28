@@ -125,3 +125,12 @@
 (defq tb_lamps (lamps-vals (map (# (list (doubles (n2d %0) +double_0 +double_0) +double_9 (doubles (n2d %0) +double_1 +double_1))) '(8 -1 3)) (doubles +double_0 +double_0 +double_0)))
 (assert-list-eq "a mesh's lamps, the nearest first" '((-1 9) (3 9) (8 9) (0 0)) (map! (lambda ((& (x & & reach))) (list (n2i x) (n2i reach))) (list tb_lamps) 0 4))
 (assert-list-eq "and the colour of each" '(tone0 -1 tone1 3 tone2 8 tone3 0) (reduce! (lambda (out (name (r &ignore))) (push out name (n2i r))) (list tb_lamps) (list) 4 8))
+
+;shots in flight, and the glow about each, going away or coming
+(defq tb_shots (list (list 3 (doubles +double_0 +double_0 +double_-10) (doubles +double_0 +double_0 +double_-1) +double_1 +double_2 tb_way)
+		(list 4 (doubles +double_0 +double_0 +double_-10) (doubles +double_0 +double_0 +double_1) +double_1 +double_2 tb_way +double_1 +double_-1))
+	tb_drawn (bolts-draws tb_shots :nil tb_0 +bolt_files) tb_glows (bolts-glows tb_shots 9 :nil tb_0 +glow_files))
+(assert-list-eq "each shot as its own mesh" '(3 4) (map (const first) tb_drawn))
+(assert-eq "as it is drawn alone" (str (bolt-draw 4 :nil tb_0 (doubles +double_0 +double_0 +double_-10) (doubles +double_0 +double_0 +double_1) +double_1 +double_2 tb_way +bolt_files +double_1 +double_-1)) (str (second tb_drawn)))
+(assert-list-eq "one glow goes away and one comes" (map (# (str (bolt-glow 9 :nil tb_0 (doubles +double_0 +double_0 +double_-10) (doubles +double_0 +double_0 %0) +double_1 +double_2 tb_way +glow_files))) (list +double_-1 +double_1))
+	(map (# (str (first %0))) tb_glows))

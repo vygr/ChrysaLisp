@@ -294,7 +294,7 @@
 	day :nil
 	sun_at (doubles +double_0 +double_1 +double_0) moon_way (doubles +double_0 +double_1 +double_0)
 	sun (doubles +double_0 +double_1 +double_0) haze (doubles +double_1/2 +double_1/2 +double_1/2)
-	above (doubles +double_1/2 +double_1/2 +double_1/2) daylight (doubles +double_1 +double_1 +double_1)
+	above (doubles +double_1/2 +double_1/2 +double_1/2) daylight (doubles +double_1 +double_1 +double_1) shine (doubles +double_1 +double_1 +double_1)
 	night +double_0
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	given 0 frame_took 0 due 0
@@ -1051,12 +1051,6 @@
 		(setq body (angle-near (- body over)))
 		(setq legs (angle-near (+ legs (* (if (> twist +double_0) +leg_turn (neg +leg_turn)) dt))))))
 
-(defun day-now (seconds)
-	; (day-now seconds)
-	;the day as it is, so many seconds on from where it started, slowed
-	(bind '(s m l h a d sh n) (day-state (. day :tick seconds)))
-	(setq sun_at s moon_way m sun l haze h above a daylight d night n))
-
 (defun near-hole ()
 	; (near-hole) -> doubles
 	;where the buildings are drawn as objects, (x0 z0 x1 z1), and the far
@@ -1066,11 +1060,6 @@
 			(bind '(bi0 bj0 bi1 bj1) near_shown)
 			(doubles (line-at bi0) (line-at bj0) (line-at (inc bi1)) (line-at (inc bj1))))
 		((const (doubles +double_1 +double_1 +double_0 +double_0)))))
-
-(defun sun-on-gpu? ()
-	; (sun-on-gpu?) -> :nil | :t
-	;are the frames drawn by the GPU, so the light's maps can be passes of one
-	(and (eql (get :kind render) :gpu) (. render :gpu?)))
 
 (defun sun-casts (lens hole near)
 	; (sun-casts lens hole near) -> draws
@@ -1103,7 +1092,7 @@
 	;frame or three late. None if the light is low or the frames are not
 	;the GPU's, sun_drawn :nil
 	(cond
-		((nand (sun-on-gpu?) (> (second sun) +sun_low))
+		((nand (. render :gpu?) (> (second sun) +sun_low))
 			(setq sun_drawn :nil) '())
 		(:t (if (or (not sun_way) (< (nums-dot sun sun_way) +sun_turned)) (setq sun_way (cat sun)))
 			(setq sun_turn (inc sun_turn))
@@ -1883,34 +1872,22 @@
 					:t)
 				(:t)))
 		bolts)
-		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes)))
+		flashes (flashes-left flashes seconds)))
 
-(defun bolts-draws (view eye pixel seconds)
-	; (bolts-draws view eye pixel seconds) -> (draws going coming)
-	;the bolts and missiles in flight, each spinning its gun's way, a bolt
-	;no longer than it has come; a bolt white hot at its head, a missile,
-	;the walker's or a machine's, at its motor, the same but for its colour;
-	;and the glow about each, (bolt-glow), seen through, so drawn after,
-	;those going away from the eye, drawn before the trails, which are then
-	;nearer, and those coming toward it, drawn after, (bolt-coming?)
-	(defq draws (list) going (list) coming (list))
-	(each (lambda (bolt)
+(defun shots-now (eye pixel seconds)
+	; (shots-now eye pixel seconds) -> ((mesh at way wide long colour angle [tip]) ...)
+	;the bolts and missiles in flight as (bolts-draws) takes them, each spinning
+	;its gun's way, a bolt no longer than it has come and white hot at its head, a
+	;missile, the walker's or a machine's, at its motor, the same but for its
+	;colour
+	(map (lambda (bolt)
 			(enum-bind +bolt bolt at vel born hand from missile foe)
 			(defq way (vec-norm vel) angle (* hand (- seconds born)))
-			(cond
-				(missile
-					(defq colour (if foe +foe_missile +missile_colour))
-					(push draws (bolt-draw +mesh_missile view eye at way +missile_wide +missile_long colour +bolt_reversed_files
-						(* angle +missile_spin) +double_-1))
-					(push (if (bolt-coming? eye at way) coming going)
-						(bolt-glow +mesh_glow view eye at way +missile_wide +missile_long colour +glow_reversed_files)))
-				(:t (defq wide (max (if foe (elem-get *gun_widths* (get :design (first foe))) +bolt_wide) (* (vec-dist at eye) pixel (if foe +foe_pixels +bolt_pixels)))
-						long (max +double_1/10 (min (if foe +foe_long +bolt_long) (vec-dist at from))) colour (if foe +foe_colour +bolt_colour))
-					(push draws (bolt-draw +mesh_bolt view eye at way wide long colour +bolt_reversed_files (* angle +bolt_spin)))
-					(push (if (bolt-coming? eye at way) coming going)
-						(bolt-glow +mesh_glow view eye at way wide long colour +glow_reversed_files)))))
-		bolts)
-	(list draws going coming))
+			(if missile
+				(list +mesh_missile at way +missile_wide +missile_long (if foe +foe_missile +missile_colour) (* angle +missile_spin) +double_-1)
+				(list +mesh_bolt at way (max (if foe (elem-get *gun_widths* (get :design (first foe))) +bolt_wide) (* (vec-dist at eye) pixel (if foe +foe_pixels +bolt_pixels)))
+					(max +double_1/10 (min (if foe +foe_long +bolt_long) (vec-dist at from))) (if foe +foe_colour +bolt_colour) (* angle +bolt_spin))))
+		bolts))
 
 (defun bolts-lights (eye seconds)
 	; (bolts-lights eye seconds) -> ((name val) ...)
@@ -1924,8 +1901,7 @@
 				(if missile
 					(light-of eye (nums-sub at (nums-scale (vec-norm vel) +missile_long)) +missile_bright (if foe +foe_missile +missile_colour))
 					(light-of eye at +bolt_bright (if foe +foe_colour +bolt_colour)))) bolts))
-			(near (map (lambda ((at born life bright colour))
-				(light-of eye at (* bright (- +double_1 (/ (- seconds born) life))) colour)) flashes))))
+			(near (flashes-lights flashes eye seconds))))
 		(lights-near (. fires :lights seconds eye +fire_bright +fire_far) (- 8 (length quick)))) 8)))
 
 (defun unit-hue (unit)
@@ -1977,7 +1953,7 @@
 	;the foot come down this frame, not each frame held on it
 	(and walking (= fell_at seconds) (foot-crush))
 	(units-step dt seconds)
-	(day-now seconds)
+	(day-on seconds)
 	;the near buildings' leaves
 	(leaf-update)
 	;the bolts in flight, first, as one that hits makes a building live,
@@ -2044,14 +2020,14 @@
 		bvals (cat (list (list 'lens view) (list 'eye eye) (list 'hole hole)) svals)
 		wvals (cat (list (list 'lens view) (list 'eye eye)) svals)
 		lamps_on (max +double_0 (min +double_1 (* (- night +lamps_from) +lamps_rise)))
-		pvals (cat (list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'haze haze)
+		pvals (cat (cat (list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'haze haze)
 			(list 'eye eye) (list 'pixel pixel) (list 'night night)
-			(list 'sun_on (if sun_drawn +double_1 +double_0))
-			(list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ (* +bias_texels +sun_size) (* (n2d +sun_texels) +sun_deep)))
-			(list 'near_texels (n2d +near_texels)) (list 'near_bias (/ (* +bias_texels +near_size) (* (n2d +near_texels) +near_deep)))
-			(list 'close_texels (n2d +close_texels)) (list 'close_bias (/ (* +bias_texels +close_size) (* (n2d +close_texels) +close_deep)))
+			(list 'sun_on (if sun_drawn +double_1 +double_0)))
+			(sun-vals "sun" +sun_texels +sun_size +sun_deep +bias_texels)
+			(sun-vals "near" +near_texels +near_size +near_deep +bias_texels)
+			(sun-vals "close" +close_texels +close_size +close_deep +bias_texels)
 			;the ground's waves, and the street lamps, on as the light goes
-			(list 'waves waves) (list 'lamps_on lamps_on))
+			(list (list 'waves waves) (list 'lamps_on lamps_on)))
 			;and what is fired and goes off, and the mechs' beacons
 			(bolts-lights eye seconds) (units-beacons eye seconds))
 		draws (list))
@@ -2082,7 +2058,8 @@
 	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files
 			(# (view-box? sides eye %0 %1))))
 		aim_eye eye aim_way forward aim_right right aim_up up aim_wide spread_x)
-	(bind '(shots glows_going glows_coming) (bolts-draws view eye pixel seconds))
+	(defq in_flight (shots-now eye pixel seconds) shots (bolts-draws in_flight view eye +bolt_reversed_files))
+	(bind '(glows_going glows_coming) (bolts-glows in_flight +mesh_glow view eye +glow_reversed_files))
 	(setq draws (cat draws shots
 		;the guns' gauges, the bolts' from the left, the missiles' the right
 		(charge-bars (list (get :level bolt_charge) (get :level missile_charge)) +mesh_bar +bar_reversed_files

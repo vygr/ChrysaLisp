@@ -1095,11 +1095,6 @@
 	(bind '(x0 y0 z0 x1 y1 z1) box)
 	(and (< (- x0 reach) (first at) (+ x1 reach)) (< (- z0 reach) (third at) (+ z1 reach))))
 
-(defun sun-on-gpu? ()
-	; (sun-on-gpu?) -> :nil | :t
-	;are the frames drawn by the GPU, so the sun's map can be a pass of one
-	(and (eql (get :kind render) :gpu) (. render :gpu?)))
-
 (defun sun-update (drawn)
 	; (sun-update drawn)
 	;the sun's map drawn again, if it is on, the sun is up and the map is
@@ -1112,7 +1107,7 @@
 	;the view turns to is off it
 	(defq now (pii-time) ahead (* +sun_size +sun_ahead)
 		at (doubles (+ (first eye) (* (first forward) ahead)) (second eye) (+ (third eye) (* (third forward) ahead)))
-		moved (nums-sub at sun_drawn_at) gpu (sun-on-gpu?)
+		moved (nums-sub at sun_drawn_at) gpu (. render :gpu?)
 		look (vec-norm (doubles (first forward) (third forward))))
 	;a change of who draws the frames, the map drawn again the other way
 	(unless (eql gpu sun_gpu_was)
@@ -1147,12 +1142,6 @@
 ;;;;;;;;;;;;;;;;
 ; the frame
 ;;;;;;;;;;;;;;;;
-
-(defun day-now (seconds)
-	; (day-now seconds)
-	;the day as it is, so many seconds on from where it started, slowed
-	(bind '(s m l h a d sh n) (day-state (. day :tick seconds)))
-	(setq sun_at s moon_way m sun l haze h above a daylight d shine sh night n))
 
 (defun sounds-open ()
 	; (sounds-open)
@@ -1588,7 +1577,7 @@
 	(setq me_at at)
 	(defq a (+ angle (if (> speed +double_2) (atan2 slide speed) +double_0)) way (doubles (cos a) +double_0 (sin a))
 		way (vec-norm (nums-sub way (nums-scale u (nums-dot way u)))))
-	(setq heading (if heading (vec-norm (nums-add heading (nums-scale (nums-sub way heading) (min +double_1 (* dt +look_ease))))) way))
+	(setq heading (if heading (vec-norm (vec-lerp heading way (min +double_1 (* dt +look_ease)))) way))
 	(defq ahead (nums-add at (nums-add (nums-scale heading +chase_ahead) (nums-scale u +chase_look))))
 	(setq eye (nums-add at (nums-sub (nums-scale u +chase_over) (nums-scale heading +chase_back)))
 		forward (vec-norm (nums-sub ahead eye))
@@ -1607,7 +1596,7 @@
 	(cast-on dt)
 	(sound-feed dt)
 	(defq seconds (/ (n2d (- now began)) +double_second))
-	(day-now seconds)
+	(day-on seconds)
 	;the land's tree, its four roots
 	(defq asks (list))
 	(bind '(drawn wanted) (land-cover asks))
@@ -1640,24 +1629,23 @@
 		fine_lens (if fine_car (sun-lens (nums-add (first fine_car) (nums-scale (third fine_car) +fine_up))
 			(if map_lens sun_drawn_way sun_at) +fine_size +fine_deep :nil) (mat4x4-unity))
 		near_pics (list (first sun_pics) (if near_on "p cars" near_blank) (if near_on "p fine" near_blank))
-		sun_vals (list (list 'sun_on (if (and sun_on map_lens (> (second sun_at) +sun_low)) +double_1 +double_0))
-			(list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep)))
-			(list 'near_on (if near_on +double_1 +double_0)) (list 'near_texels (n2d +near_texels))
-			(list 'near_bias (/ +near_size (* (n2d +near_texels) +near_deep)))
-			(list 'fine_texels (n2d +fine_texels)) (list 'fine_bias (/ +fine_size (* (n2d +fine_texels) +fine_deep)))))
+		sun_vals (cat (list (list 'sun_on (if (and sun_on map_lens (> (second sun_at) +sun_low)) +double_1 +double_0)))
+			(sun-vals "sun" +sun_texels +sun_size +sun_deep)
+			(list (list 'near_on (if near_on +double_1 +double_0))) (sun-vals "near" +near_texels +near_size +near_deep)
+			(sun-vals "fine" +fine_texels +fine_size +fine_deep)))
 	(defq spread_x (view-spread +spread_y (first size) (second size))
 		look (view-look right up forward)
 		lens (view-lens spread_x +spread_y +near +far)
 		view (view-matrix lens look eye)
 		sides (view-sides forward right up spread_x +spread_y)
-		sun_push (/ (* +sun_push +sun_size) (n2d +sun_texels))
-		vvals (list (list 'lens view) (list 'eye eye) (list 'sun_lens sun_lens) (list 'sun_push sun_push)
-			(list 'near_lens near_lens) (list 'near_push (/ (* +sun_push +near_size) (n2d +near_texels)))
-			(list 'fine_lens fine_lens) (list 'fine_push (/ (* +sun_push +fine_size) (n2d +fine_texels))))
+		sun_push (sun-push "sun" +sun_texels +sun_size +sun_push)
+		vvals (list (list 'lens view) (list 'eye eye) (list 'sun_lens sun_lens) sun_push
+			(list 'near_lens near_lens) (sun-push "near" +near_texels +near_size +sun_push)
+			(list 'fine_lens fine_lens) (sun-push "fine" +fine_texels +fine_size +sun_push))
 		;the land's, of each level, how far off it is brought to the level up
 		;past the trees, the land eased flat, (land-flat)
 		flat (land-flat)
-		land_vals (map (# (list (list 'lens view) (list 'eye eye) (list 'morph %0) (list 'sun_lens sun_lens) (list 'sun_eye sun_eye) (list 'sun_push sun_push)
+		land_vals (map (# (list (list 'lens view) (list 'eye eye) (list 'morph %0) (list 'sun_lens sun_lens) (list 'sun_eye sun_eye) sun_push
 				(list 'flat_from (first flat)) (list 'flat_to (second flat)) (list 'flat_y flat_y))) (land-morphs))
 		;the headlights, below the eye, on through dusk as the light goes
 		lit (list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'haze haze) (list 'eye eye)

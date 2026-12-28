@@ -893,7 +893,7 @@
 			(when (eql kind :tracer)
 				(defq to (nums-sub (walk-at walk) at) far (sqrt (nums-dot to to)))
 				(when (> far +double_0)
-					(setq way (nums-add way (nums-scale (nums-sub (nums-scale to (recip far)) way) (min +double_1 (* +tracer_turn dt))))
+					(setq way (vec-lerp way (nums-scale to (recip far)) (min +double_1 (* +tracer_turn dt)))
 						way (nums-scale way (recip (sqrt (nums-dot way way)))) v (nums-scale way speed))
 					(elem-set flight +in_flight_vel v)))
 			(defq

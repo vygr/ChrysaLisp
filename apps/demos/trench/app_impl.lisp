@@ -1003,7 +1003,7 @@
 	;its way: it ends there as on a wall, but on a target sparks and is
 	;counted, a ring of its marks gone, enough of them blowing it up, more
 	;the higher it is
-	(when (defq got (some (# (building-at (nums-add was_at (nums-scale (nums-sub now_at was_at) %0))))
+	(when (defq got (some (# (building-at (vec-lerp was_at now_at %0)))
 			(const (doubles +double_1/4 +double_1/2 (n2d 0.75) +double_1))))
 		(bind '(k j) got)
 		(enum-bind +building (elem-get (elem-get build_list k) j) high target green)
@@ -2153,7 +2153,7 @@
 					(sounds-play sounds :hit craft eye right)))
 			keep)
 		bolts)
-		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes)))
+		flashes (flashes-left flashes seconds)))
 
 (defun bolt-colour (bolt)
 	; (bolt-colour bolt) -> doubles
@@ -2169,8 +2169,7 @@
 	;blast or the fire far off is lit however many bolts fly near
 	(lights-vals (cat
 		(lights-near (map (# (light-of eye (bolt-at %0 seconds) +bolt_bright (bolt-colour %0))) bolts) 4)
-		(lights-near (cat (map (lambda ((at born life bright))
-					(light-of eye at (* bright (- +double_1 (/ (- seconds born) life))) +turret_bolt_colour)) flashes)
+		(lights-near (cat (flashes-lights flashes eye seconds +turret_bolt_colour)
 				(reduce (lambda (out (& & due bolts))
 						(each (lambda ((to from)) (push out (light-of eye (first (call-head to from due seconds)) +call_bright +call_colour))) bolts)
 						out) calls (list))) 4))))
@@ -2183,14 +2182,14 @@
 	(list (max (if craft_kind +craft_bolt_wide +turret_bolt_wide) (* (vec-length (nums-sub at eye)) pixel +bolt_pixels))
 		(if craft_kind +craft_bolt_long +turret_bolt_long)))
 
-(defun bolt-draws (view eye pixel seconds)
-	; (bolt-draws view eye pixel seconds) -> draws
-	;each bolt a streak from its tail to its head, its colour, white hot at
-	;its head, (bolt-size)
+(defun bolts-now (eye pixel seconds)
+	; (bolts-now eye pixel seconds) -> ((mesh at way wide long colour) ...)
+	;the bolts in flight as (bolts-draws) takes them, each a streak from its tail
+	;to its head, its colour, white hot at its head, (bolt-size)
 	(map (lambda (bolt)
 			(defq at (bolt-at bolt seconds))
 			(bind '(wide long) (bolt-size bolt at eye pixel))
-			(bolt-draw +mesh_bolt view eye at (elem-get bolt +bolt_way) wide long (bolt-colour bolt) +bolt_files))
+			(list +mesh_bolt at (elem-get bolt +bolt_way) wide long (bolt-colour bolt)))
 		bolts))
 
 (defun port-ahead ()
@@ -2213,39 +2212,27 @@
 		(bind '(& way up across) (ring-frame (ring-port)))
 		(list (port-at) way up across (nums-scale +port_colour (* (port-glow seconds) +beam_bright)))))
 
-(defun shot-glows (view eye pixel seconds)
-	; (shot-glows view eye pixel seconds) -> (going coming)
-	;the glow about each bolt, bomb, bolt of our orbital fire and of a
-	;salvo, (bolt-glow), softening its edges, seen through, so drawn after
-	;all that is not: those going away from the eye, drawn before the
-	;trails, which are then nearer, and those coming toward it, drawn
-	;after, (bolt-coming?)
-	(defq going (list) coming (list)
-		glow_at (lambda (at way wide long colour)
-			(push (if (bolt-coming? eye at way) coming going)
-				(bolt-glow +mesh_glow view eye at way wide long colour +glow_files))))
-	(each (lambda (bolt)
-			(defq at (bolt-at bolt seconds))
-			(bind '(wide long) (bolt-size bolt at eye pixel))
-			(glow_at at (elem-get bolt +bolt_way) wide long (bolt-colour bolt)))
-		bolts)
-	(each (lambda ((at vel &ignore)) (glow_at at (vec-norm vel) +bomb_wide +bomb_long +bomb_colour)) bombs)
+(defun shots-glowing (seconds)
+	; (shots-glowing seconds) -> ((mesh at way wide long colour) ...)
+	;what glows but the bolts, (bolts-glows): each bomb, each bolt of our orbital
+	;fire and of a salvo, and the port's beam, as wide as it is drawn, up from its
+	;heart
+	(defq out (map (lambda ((at vel &ignore)) (list +mesh_bomb at (vec-norm vel) +bomb_wide +bomb_long +bomb_colour)) bombs))
 	(each (lambda (call)
 			(enum-bind +orbital call due bolts)
 			(each (lambda ((to from))
 					(bind '(head bway) (call-head to from due seconds))
-					(glow_at head bway +strike_drawn +strike_long +call_colour))
+					(push out (list +mesh_bolt head bway +strike_drawn +strike_long +call_colour)))
 				bolts))
 		calls)
 	(each (lambda (strike)
 			(bind '(head bway) (strike-at strike seconds))
-			(glow_at head bway +strike_drawn +strike_long +strike_colour))
+			(push out (list +mesh_bolt head bway +strike_drawn +strike_long +strike_colour)))
 		strikes)
-	;and the port's beam, as wide as it is drawn, up from its heart
 	(when (defq beam (port-beam seconds))
 		(bind '(heart & up & colour) beam)
-		(glow_at heart (nums-scale up +double_-1) +beam_drawn +beam_high colour))
-	(list going coming))
+		(push out (list +mesh_bolt heart (nums-scale up +double_-1) +beam_drawn +beam_high colour)))
+	out)
 
 (defun port-draws (view eye seconds)
 	; (port-draws view eye seconds) -> draws
@@ -2359,15 +2346,14 @@
 			(ring-sun-at sun sun_frame) +sun_size +sun_deep :nil) (mat4x4-unity))
 		sun_pic (if gpu "p sun" sun_blank)
 		;a part of the station's too, its model before them
-		part_lens (list 'sun_lens sun_lens) part_push (list 'sun_push (/ (* +sun_push +sun_size) (n2d +sun_texels)))
+		part_lens (list 'sun_lens sun_lens) part_push (sun-push "sun" +sun_texels +sun_size +sun_push)
 		vertex_in (list (list 'lens view) (list 'eye eye) part_lens part_push)
-		pixel_in (list (list 'sun sun) (list 'sun_light sun_light) (list 'pillars_at (sky-from pillars_at))
+		pixel_in (cat (list (list 'sun sun) (list 'sun_light sun_light) (list 'pillars_at (sky-from pillars_at))
 			(list 'pillars_light pillars_light) (list 'eye eye) (list 'sky_pixels sky_pixels)
 			(first *sky_axes*) (second *sky_axes*) (third *sky_axes*)
 			(list 'fade (doubles +fade_near +fade_far)) (list 'pixel pixel)
 			(list 'seconds seconds)
-			(list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (n2d +sun_texels))
-			(list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep))))
+			(list 'sun_on (if gpu +double_1 +double_0))) (sun-vals "sun" +sun_texels +sun_size +sun_deep))
 		;what ./trench.shader is given, the ring and the trench
 		trench_in (list (list 'ring_radius +ring_radius) (list 'half_wide (* +trench_wide +double_1/2))
 			(list 'band (+ +face_wide +band_more)) (list 'beacons_off (beacon-mask)))
@@ -2424,10 +2410,9 @@
 	;turned to the craft as it comes, else looking back up the trench; one
 	;blown up its base blackened, its head gone; each's shadow cast in the
 	;sun's map while it is near enough to fall in it
-	(defq metal_in (cat (list (list 'sun_light sun_light) (list 'pillars_at (sky-from pillars_at))
+	(defq metal_in (cat (cat (list (list 'sun_light sun_light) (list 'pillars_at (sky-from pillars_at))
 				(list 'pillars_light pillars_light) (list 'eye eye) (list 'sky_pixels sky_pixels)
-				(list 'seconds seconds) (list 'sun_on (if (and gpu (< detail +parts_plain)) +double_1 +double_0)) (list 'sun_texels (n2d +sun_texels))
-				(list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep)))) *sky_axes*
+				(list 'seconds seconds) (list 'sun_on (if (and gpu (< detail +parts_plain)) +double_1 +double_0))) (sun-vals "sun" +sun_texels +sun_size +sun_deep)) *sky_axes*
 			trench_in))
 	;the fighters coming, each turned to its way and banked as it turns
 	;across, its red eye bright, and its shadow cast in the sun's map while
@@ -2505,7 +2490,8 @@
 	;the grains of rock and their dust, puffs in the sun's and the
 	;Pillars' light
 	(defq grain_in (grain-vals sun_light pillars_light))
-	(bind '(glows_going glows_coming) (shot-glows view eye pixel seconds))
+	(defq in_flight (bolts-now eye pixel seconds))
+	(bind '(glows_going glows_coming) (bolts-glows (cat in_flight (shots-glowing seconds)) +mesh_glow view eye +glow_files))
 	(sub-frames-frame render (cat draws
 		;the sky, at the back, after all that hides it
 		(list (list +mesh_sky '()
@@ -2524,7 +2510,7 @@
 		;the bolts, the bombs and the port's glow, then the glow about the
 		;bolts and bombs going away, then the trails over it, then the glow
 		;of those coming, nearer than their trails
-		(bolt-draws view eye pixel seconds) (port-draws view eye seconds)
+		(bolts-draws in_flight view eye +bolt_files) (port-draws view eye seconds)
 		glows_going
 		;the fighters' trails, faint and seen through, so a fighter behind
 		;one shows

@@ -186,3 +186,8 @@
 	(:t (sm-run :t "the CPU")
 		(sm-run :nil "the GPU")
 		(sm-run-pass "the GPU, the map a pass")))
+
+;a map as the inputs of a shader, by the name it has there
+(assert-list-eq "a map's pixels across, and how a face leans in one" (list 'near_texels +double_4 'near_bias +double_1/4) (apply (const cat) (sun-vals "near" 4 +double_2 +double_2)))
+(assert-list-eq "in so many of them" (list 'sun_texels +double_4 'sun_bias +double_1/2) (apply (const cat) (sun-vals "sun" 4 +double_2 +double_2 +double_2)))
+(assert-list-eq "how far out from a face it is looked up" (list 'sun_push +double_1) (sun-push "sun" 4 +double_2 +double_2))

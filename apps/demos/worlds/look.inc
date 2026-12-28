@@ -217,7 +217,7 @@
 	; (look-lamp level dark) -> colour
 	;that of a level's lamps, its light world's look's and its dark one's
 	(bind '(from to) (map (# (apply (const doubles) (map (# (/ (n2d %0) +look_hundred)) (elem-get %0 +theme_lamp)))) (elem-get level +level_themes)))
-	(nums-add from (nums-scale (nums-sub to from) dark)))
+	(vec-lerp from to dark))
 
 (defun look-lamps-lit (level dark)
 	; (look-lamps-lit level dark) -> (((x z) ...) much)

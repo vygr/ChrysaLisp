@@ -650,11 +650,11 @@
 		lit (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))
 		;the map is a pass, and only the GPU draws those
 		gpu (. render :gpu?)
-		view_in (list (list 'lens view) (list 'sun_lens sun_lens) (list 'sun_push (/ (* +sun_push sun_size) (n2d +sun_texels))))
-		lit_in (list (list 'sun sun) (list 'daylight daylight) (list 'haze haze) (list 'above above) (list 'eye eye)
-			(list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ sun_size (* (n2d +sun_texels) sun_deep)))
-			(list 'eye_off eye_off) (list 'pixel (/ (* +double_2 +spread_y eye_off) (n2d (second size))))
-			(list 'lamps_on lit))
+		view_in (list (list 'lens view) (list 'sun_lens sun_lens) (sun-push "sun" +sun_texels sun_size +sun_push))
+		lit_in (cat (list (list 'sun sun) (list 'daylight daylight) (list 'haze haze) (list 'above above) (list 'eye eye)
+			(list 'sun_on (if gpu +double_1 +double_0))) (sun-vals "sun" +sun_texels sun_size sun_deep)
+			(list (list 'eye_off eye_off) (list 'pixel (/ (* +double_2 +spread_y eye_off) (n2d (second size))))
+			(list 'lamps_on lit)))
 		maps (list (if gpu "p sun" sun_blank)) cast_in (list (list 'sun_lens sun_lens))
 		cores (if battle (. battle :spots) '()) spots (. packs :spots)
 		;the ground, and the packs there are
