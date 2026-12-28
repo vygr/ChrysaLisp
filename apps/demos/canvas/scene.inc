@@ -1,26 +1,15 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; The scene of the Canvas demo, and the message for a slice of it.
+; The scene of the Canvas demo, and what a frame of it is.
 ; The app draws it, and so do its children, each a slice of the rows,
 ; straight onto the shared pixmap of the app's canvas.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/vector.inc")
-(import "lib/task/jobs.inc")
 
-;a slice for a child to draw, the key of the shared pixels, the turn of
-;the scene, how many shapes there are, and the rows
-(structure +slice +job_size
-	(long shared)
+;what a frame is of: the turn of the scene, and how many shapes there are
+(structure +frame 0
 	(fixed angle)
-	(long count)
-	(uint y y1))
-
-;its answer, the first row, and how many shapes it drew, -1 if it could
-;not reach the pixels
-(structure +slice_reply +job_reply_size
-	(uint y)
-	;-1 from a child that could not reach the pixels
-	(int drawn))
+	(long count))
 
 (defq +scene_width 1024 +scene_height 768
 	;the shapes are made at the size they had on a canvas of 600
@@ -219,12 +208,13 @@
 	(+ (const (* (n2q +scene_height) 0.5)) (* (const (* (n2q +scene_height) 0.5 0.90))
 			(shape-sway angle (+ 0.40 (* 0.29 (n2q (% i 7)))) i 0x85EBCA6B))))
 
-(defun scene-draw (canvas angle count y y1)
-	; (scene-draw canvas angle count y y1) -> drawn
+(defun scene-draw (canvas frame y y1)
+	; (scene-draw canvas frame y y1) -> drawn
 	;the rows of the scene from y up to y1, how many of the shapes were
 	;drawn is the result. A shape that does not reach the rows is not
 	;turned, placed or drawn, nor stroked if it is a live one, and the clip
 	;of the canvas cuts those that do to the rows.
+	(bind '(angle count) (getf-> frame +frame_angle +frame_count))
 	(defq fy (n2q y) fy1 (n2q y1) drawn 0)
 	(.-> canvas (:set_clip 0 y +scene_width y1)
 		(:set_color 0xff141c28) (:fbox 0 y +scene_width (- y1 y)))

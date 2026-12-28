@@ -465,11 +465,14 @@
 
 	;clip check
 	(load-fields :r0 '(+canvas_cx +canvas_cy +canvas_cx1 +canvas_cy1) '(:r2 :r3 :r4 :r5))
-	(vpif '(:r9 > :r7) '(:r9 > :r2) '(:r8 >= :r3) '(:r7 < :r4) '(:r8 < :r5))
+	(vpif '(:r8 >= :r3) '(:r8 < :r5))
+		;what is left of it, if any is: of a clip with nothing in it none is
 		(vp-max-rr :r2 :r7)
 		(vp-min-rr :r4 :r9)
-		(assign '((:r0 +canvas_span)) '(:r2))
-		(r-jump :canvas :span_noclip '(:r0 :r1 :r7 :r8 :r9) :r2)
+		(vpif '(:r9 > :r7))
+			(assign '((:r0 +canvas_span)) '(:r2))
+			(r-jump :canvas :span_noclip '(:r0 :r1 :r7 :r8 :r9) :r2)
+		(endif)
 	(endif)
 
 	(exit :canvas :span '(:r0))
@@ -594,11 +597,12 @@
 	(vp-add-rr :r7 :r9)
 	(vp-lea-rrr :r8 :r10 :r6)
 	(load-fields :r0 '(+canvas_cx +canvas_cy +canvas_cx1 +canvas_cy1) '(:r1 :r2 :r3 :r4))
-	(breakif '(:r7 >= :r3) '(:r9 <= :r1) '(:r8 >= :r4) '(:r6 <= :r2))
 	(vp-max-rr :r1 :r7)
 	(vp-min-rr :r3 :r9)
 	(vp-max-rr :r2 :r8)
 	(vp-min-rr :r4 :r6)
+	;what is left of it, if any is: of a clip with nothing in it none is
+	(breakif '(:r7 >= :r9) '(:r8 >= :r6))
 	(save-fields :rsp '(slot_x slot_y slot_x1 slot_y1) '(:r7 :r8 :r9 :r6))
 	(loop-start)
 		(r-call :canvas :span_noclip '(:r0 0x80 :r7 :r8 :r9 (:r0 +canvas_span)) :nil :r2)

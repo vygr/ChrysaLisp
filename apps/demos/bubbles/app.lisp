@@ -2,7 +2,7 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/files/config.inc")
-(import "lib/gpu/render_farm.inc")
+(import "lib/gpu/render_rows.inc")
 (import "./scene.inc")
 
 (enums +select 0
@@ -15,17 +15,11 @@
 (defq +min_width 300 +min_height 300
 	+rate (/ +second 60)
 	+min_bubbles 50 +max_bubbles 3000
-	;the pixels of the canvas are in shared memory if the host has it, and
-	;the children draw their slices straight onto them
-	shared_canvas (canvas-shared +width +height 1)
-	shared_key (if shared_canvas (canvas-key shared_canvas) 0)
-	;what draws the frames, a (Render-work), lib/gpu/render_farm.inc: a
-	;farm of child.lisp on the nodes, All nodes, or this task, One task
+	;what draws the frames, a (Render-rows), lib/gpu/render_rows.inc: a
+	;child on each of the nodes, All nodes, or this task, One task
 	select :nil render :nil
-	;the scene is its seed and how many bubbles, the app's copy of it is
-	;made again when either changes
-	seed (logand (pii-time) 0xffffff) scene_seed -1 scene_count -1 scene :nil
-	start_time (pii-time) frame_time 0 frame_drawn 0 frames 0 frames_us 0
+	;the scene is its seed and how many bubbles
+	seed (logand (pii-time) 0xffffff) start_time (pii-time)
 	;which way the light is, the mouse on the canvas moves it
 	light_x -0.2357 light_y -0.2357
 	;the style, One task or All nodes, and how many bubbles, as they were
@@ -47,7 +41,7 @@
 	(ui-scroll *image_scroll* +scroll_flag_both
 		(:min_width +min_width :min_height +min_height :want_width +width :want_height +height)
 		(ui-backdrop *backdrop* (:paper +argb_black :ink +argb_grey8)
-			(ui-element *canvas* (ifn shared_canvas (Canvas +width +height))))))
+			(ui-element *canvas* (rows-canvas +width +height)))))
 
 (defun bubble-count ()
 	(+ +min_bubbles (get :value *count*)))
@@ -56,49 +50,14 @@
 	;the bubbles move with the clock, not with how fast they are drawn
 	(/ (- (pii-time) start_time) 16667))
 
-(defun frame-done (how)
-	;the frame is whole and shown, say how long it took
-	(setq frames (inc frames) frames_us (+ frames_us (- (pii-time) frame_time)))
-	(when (>= frames_us 500000)
-		(. *status* :set_text (cat (str (/ frames_us frames 1000)) "."
-				(str (% (/ frames_us frames 100) 10)) "ms a frame, "
-				(str (bubble-count)) " bubbles, " how))
-		(setq frames 0 frames_us 0)))
-
-(defun slice-job (count time y y1)
-	(setf-> (str-alloc +slice_size)
-		(+slice_shared shared_key) (+slice_seed seed) (+slice_count count)
-		(+slice_time time)
-		(+slice_light_x (n2i (* light_x 65536.0)))
-		(+slice_light_y (n2i (* light_y 65536.0)))
-		(+slice_y y) (+slice_y1 y1)))
-
-(defun frame-jobs (kind count ready)
-	;the jobs of a frame for the nodes, a slice for each of them. The
-	;canvas is made clear here first, the bubbles are see through. Or, to
-	;ask if they are ready, each a slice of no rows, which a child answers
-	;when it has found the canvas and made the scene
-	(setq frame_drawn 0)
-	(cond
-		(ready (map! (lambda () (slice-job (bubble-count) 0 +height +height)) '() 0 count))
-		(:t (defq bubbles (bubble-count) time (scene-time))
-			(. *canvas* :fill 0)
-			(map! (# (slice-job bubbles time (/ (* (!) +height) count)
-					(/ (* (inc (!)) +height) count))) '() 0 count))))
-
-(defun frame-here (canvas)
-	;a frame drawn here, all of it
-	(defq count (bubble-count))
-	(unless (and (= seed scene_seed) (= count scene_count))
-		(setq scene_seed seed scene_count count scene (scene-make seed count)))
-	(. canvas :fill 0)
-	(scene-draw canvas scene (scene-time) light_x light_y 0 +height))
-
-(defun next-frame ()
-	;a frame of the moment, by the render: out with the nodes, or drawn here
-	(setq frame_time (pii-time))
-	(if (. render :frame)
-		(frame-done (if (eql (. render :mode) :here) "one task" "one task, while the nodes get ready"))))
+(defun scene-now ()
+	; (scene-now) -> str
+	;what the frame of the moment is of, a +frame. The canvas is made clear
+	;first, the bubbles are see through
+	(. *canvas* :fill 0)
+	(setf-> (str-alloc +frame_size)
+		(+frame_seed seed) (+frame_count (bubble-count)) (+frame_time (scene-time))
+		(+frame_light_x light_x) (+frame_light_y light_y)))
 
 (defun tooltips ()
 	(def *window* :tip_mbox (elem-get select +select_tip))
@@ -127,41 +86,31 @@
 
 (defun main ()
 	;ui tree initial setup
-	(setq select (task-mboxes +select_size) render (Render-work *canvas* (cat *app_root* "child.lisp")))
-	(def render :jobs_fn (const frame-jobs) :here_fn (const frame-here)
-		:reply_fn (lambda (msg) (setq frame_drawn (+ frame_drawn (max 0 (getf msg +slice_reply_drawn))))))
+	(setq select (task-mboxes +select_size) render (Render-rows *canvas* (cat *app_root* "child.lisp") *status*
+			(const scene-now) (const scene-draw) (lambda () (cat (str (bubble-count)) " bubbles"))))
 	(tooltips)
 	(config-load)
 	(. *canvas* :set_canvas_flags +canvas_flag_antialias)
 	(. *backdrop* :set_size +width +height)
 	(style-show)
 	(. *window* :open)
-	;it comes up on all the nodes if it was last time, and their pixels can
-	;be shared
-	(defq nodes (and shared_canvas (. *config* :find :nodes)))
-	(. render :mode (if nodes :cpu :here))
-	(. *mode* :set_selected (if nodes 1 0))
+	;it comes up on all the nodes if it was last time
+	(. *mode* :set_selected (if (. render :nodes (. *config* :find :nodes)) 1 0))
 
 	;main event loop
-	(defq id :t out :nil)
+	(defq id :t)
 	(mail-timeout (elem-get select +select_timer) +rate 0)
 	(while id
 		;the render's mail is read with the app's, before the timer, and
 		;dealt with
 		(bind '(idx *msg*) (. render :read select +select_timer))
 		(cond
-			((not idx)
-				;a frame that was out with the nodes is whole
-				(when (and out (not (. render :busy)))
-					(setq out :nil)
-					(frame-done (cat (str (length (lisp-nodes :t))) " nodes, "
-							(str frame_drawn) " drawn over the slices"))))
+			((not idx))
 			((= idx +select_timer)
 				;timer event, the next frame if the last is done
 				(mail-timeout (elem-get select +select_timer) +rate 0)
 				(unless (. render :busy)
-					(next-frame)
-					(setq out (. render :busy)))
+					(. render :next))
 				(. render :tick))
 			((= idx +select_tip)
 				;tip time mail
@@ -181,14 +130,7 @@
 				(setq seed (logand (pii-time) 0xffffff)))
 			((= id +event_mode)
 				;one task, or all the nodes
-				(cond
-					;one task, the farm's work has stopped
-					((/= (. *mode* :get_selected) 1) (. render :mode :here) (setq out :nil))
-					((not shared_canvas)
-						(. *mode* :set_selected 0)
-						(. *status* :set_text "No shared memory on this host"))
-					;all the nodes
-					((. render :mode :cpu))))
+				(. *mode* :set_selected (if (. render :nodes (= (. *mode* :get_selected) 1)) 1 0)))
 			((= id +event_style)
 				;styles
 				(style-show))

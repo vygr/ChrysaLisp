@@ -614,8 +614,10 @@ Key points:
 	take a new one, or `:mesh_fn` and
 	`:here_fn` for a scene of `lib/math/scene.inc`, as Mesh;
 	`(Render-work canvas child [gpu_child])` for children and jobs of the
-	app's own, as Canvas and Mandelbrot, and with no canvas for work that
-	is not a picture, as Digits. A function given to a render,
+	app's own, as Mandelbrot, and with no canvas for work that
+	is not a picture, as Digits; `(Render-rows canvas child status frame_fn
+	draw_fn what_fn)` for what is drawn with `Canvas`, a slice of the rows by
+	each node, as Bubbles, Canvas and Opcodes. A function given to a render,
 	`:reply_fn` and the like, runs inside its method: it must not `setq`
 	a name the method has, `out` `jobs` `gpu` `fn` `mode` `farm`, so keep
 	the answer and look at it after `(:read)`, as Digits does. What the

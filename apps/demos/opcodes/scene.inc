@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; The scene of the Opcodes demo, and the message for a slice of it.
+; The scene of the Opcodes demo, and what a frame of it is.
 ; The app moves the opcodes about, and draws them, and so do its
 ; children, each a slice of the rows, straight onto the shared pixmap
 ; of the app's canvas. Where every opcode is goes out with each slice.
@@ -7,21 +7,6 @@
 
 (import "lib/math/vector.inc")
 (import "lib/asm/ops.inc")
-(import "lib/task/jobs.inc")
-
-;a slice for a child to draw, the key of the shared pixels and the rows,
-;then a +bouncer for every opcode
-(structure +slice +job_size
-	(long shared)
-	(uint y y1)
-	(offset bouncers))
-
-;its answer, the first row, and how many opcodes it drew, -1 if it could
-;not reach the pixels
-(structure +slice_reply +job_reply_size
-	(uint y)
-	;-1 from a child that could not reach the pixels
-	(int drawn))
 
 ;an opcode as the app moves it: the number of its model, (opcode-model),
 ;where it is and its velocity, each a Vec2-q, how far round it is and how

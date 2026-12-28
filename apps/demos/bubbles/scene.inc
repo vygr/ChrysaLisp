@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; The scene of the Bubbles demo, and the message for a slice of it.
+; The scene of the Bubbles demo, and what a frame of it is.
 ;
 ; It is a structure of arrays. There is not a list of bubbles, each
 ; with its place and its speed, there is an array of every x, one of
@@ -15,25 +15,17 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/vector.inc")
-(import "lib/task/jobs.inc")
 
 (defq +width 600 +height 600
 	+box_size 500.0 +max_vel 5 +bubble_radius 70.0 +base 0.3
 	;how far back the box is from the eye
 	+eye_dist 1005.0)
 
-;a slice for a child to draw. The key of the shared pixels, the seed and
-;the number of bubbles, the time, which way the light is, and the rows
-(structure +slice +job_size
-	(long shared seed count time light_x light_y)
-	(uint y y1))
-
-;its answer, the first row, and how many bubbles it drew, -1 if it could
-;not reach the pixels
-(structure +slice_reply +job_reply_size
-	(uint y)
-	;-1 from a child that could not reach the pixels
-	(int drawn))
+;what a frame is of: the seed and the number of bubbles, the time, and which
+;way the light is
+(structure +frame 0
+	(long seed count time)
+	(fixed light_x light_y))
 
 ;the bubbles, (scene-make), each field an array with an element for
 ;every bubble: where it starts and its velocity, its radius, its colour;
@@ -119,12 +111,19 @@
 		(<< (min 255 (n2i (* g at 255.0))) 8)
 		(min 255 (n2i (* b at 255.0)))))
 
-(defun scene-draw (canvas scene time light_x light_y y y1)
-	; (scene-draw canvas scene time light_x light_y y y1) -> drawn
+;the scene last drawn, and the seed and number of bubbles it is of
+(defq scene_seed -1 scene_count -1 scene :nil)
+
+(defun scene-draw (canvas frame y y1)
+	; (scene-draw canvas frame y y1) -> drawn
 	;the rows of the scene from y up to y1, how many bubbles were drawn is
 	;the result. The canvas is taken to be clear there. The bubbles that
 	;reach the rows are found, sorted far to near, and drawn, and the clip
 	;of the canvas cuts them to the rows.
+	(bind '(seed count time light_x light_y)
+		(getf-> frame +frame_seed +frame_count +frame_time +frame_light_x +frame_light_y))
+	(unless (and (= seed scene_seed) (= count scene_count))
+		(setq scene_seed seed scene_count count scene (scene-make seed count)))
 	(bind '(sx sy sr hx hy z) (scene-frame scene time light_x light_y))
 	(enum-bind +bubbles scene cr cg cb)
 	(defq fy (n2q y) fy1 (n2q y1) near (list))

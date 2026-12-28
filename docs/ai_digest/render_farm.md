@@ -961,9 +961,35 @@ the app says, in properties:
 
 The modes are `:cpu`, `:gpu` if there is a `gpu_child`, and `:here`, the
 app's own task. `(. render :frame)` gives `:t` for a frame drawn here, whole
-and shown, and `:nil` for one that is out. Canvas is the least of one,
-Mandelbrot one with a GPU child, a child that can not, and a view that
-moves under a frame that is out, `(:drop)`.
+and shown, and `:nil` for one that is out. Mandelbrot is one with a GPU
+child, a child that can not, and a view that moves under a frame that is
+out, `(:drop)`.
+
+### A canvas drawn a slice of the rows each
+
+`(Render-rows canvas child status frame_fn draw_fn what_fn)` of
+`lib/gpu/render_rows.inc`, for an app that draws with `Canvas`. It is a
+`Render-work` that has the jobs, the readiness and the line of status of its
+own. Bubbles, Canvas and Opcodes are three of them, and all an app says is:
+
+* `(frame_fn) -> str`, what the frame of the moment is of, a structure or a run
+  of them. It is asked once a frame, and goes out with each slice.
+
+* `(draw_fn canvas frame y y1) -> num`, the rows from y up to y1 of that frame
+  drawn, and how many things it drew. It is in a file the child has too.
+
+* `(what_fn) -> str`, what is drawn, for the status, "450 bubbles".
+
+```vdu
+(setq render (Render-rows *canvas* (cat *app_root* "child.lisp") *status*
+	(const scene-now) (const scene-draw) (lambda () (cat (str (shape-count)) " shapes"))))
+```
+
+The child is one line, `(rows-child width height (const scene-draw))`. The
+canvas is `(rows-canvas width height)`, its pixels shared if they can be. From
+the timer `(. render :next)` gives a frame, if the last is not still `(:busy)`.
+`(. render :nodes on)` has the nodes draw, or the one task, and says which it is:
+it is the one task on a host with no shared memory, and the status says so.
 
 Work that is not a picture has no canvas, `(Render-work :nil child
 gpu_child)`, and gives its jobs themselves, `(. render :frame work)`:

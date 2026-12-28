@@ -2691,6 +2691,15 @@ the GPU, the same job and the same answer, held by the app as a render.
 
 	*	`(Render-work canvas child [gpu_child]) -> render`
 
+*	**`Render-rows`**: A canvas drawn by this task, or a slice of its rows by each
+	node, `lib/gpu/render_rows.inc`.
+
+	*	`(Render-rows canvas child status frame_fn draw_fn what_fn) -> render`
+
+	*	`(. render :next) -> render`, `(. render :nodes on) -> :nil | :t`
+
+	*	`(rows-canvas width height) -> canvas`, `(rows-child width height draw_fn)`
+
 *	**`Render`**: The class they share. `:read` takes the render's mail
 	with the app's, `:frame` gives a frame, `:busy` says one is out.
 

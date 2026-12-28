@@ -16889,6 +16889,51 @@ made anew may have figures no tick has come to, :ros_fresh, and one
 told to go that this rostrum was not told of
 ```
 
+### rows-canvas
+
+```code
+(rows-canvas width height) -> canvas
+
+one whose pixels the nodes can draw on, if this host has shared memory
+```
+
+### rows-child
+
+```code
+(rows-child width height draw_fn)
+
+the loop of a child that draws rows of a canvas of that size, by
+(draw_fn canvas frame y y1) -> num. No rows at all is the app asking if
+it is up, with all it needs for that frame made
+```
+
+### rows-here
+
+```code
+a frame drawn here, all of it
+```
+
+### rows-jobs
+
+```code
+the jobs of a frame for the nodes, a slice for each of them. More slices than
+
+that was slower when it was timed, a shape near the edge of a slice is worked
+on by both sides of it. Or, to ask if they are ready, each of no rows
+```
+
+### rows-said
+
+```code
+an answer of a frame
+```
+
+### rows-whole
+
+```code
+a frame is whole and shown: every so often how long one takes is said
+```
+
 ### rpad
 
 ```code
