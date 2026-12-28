@@ -309,6 +309,16 @@
 		(lower :scroll_x :scroll_y)
 		this))
 
+(defmacro defaction (method &rest args)
+	; (defaction :method [arg ...])
+	;an action of an app whose text is *edit*, a method of that called, and
+	;the app's own (refresh): (action-method arg ...), its _ as -
+	(defq func (sym (cat "action-" (join (split (rest method) "_") "-"))))
+	`(defun ,func (~args)
+		(. *edit* ,method ~args)
+		(refresh)))
+
 ;module
 (export-classes '(Edit))
+(export-symbols '(defaction))
 (env-pop)

@@ -1,6 +1,7 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
+(import "lib/gui/turn.inc")
 (import "lib/files/config.inc")
 (import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
@@ -10,7 +11,7 @@
 
 (enums +event +event_size
 	(enum mode auto)
-	(enum xrot yrot zrot)
+	(enum turn)
 	(enum style gpu))
 
 ;the timers are last. A frame can take longer than the frame timer, and
@@ -26,7 +27,6 @@
 	;mesh of the square their mean is drawn on, and the count of frames
 	canvas_size +min_size canvas_scale 1 +mesh_square 1000000 frames 0
 	+stage_depth +double_4 +focal_dist +double_2
-	*rotx* +double_0 *roty* +double_0 *rotz* +double_0
 	+near +focal_dist +far (+ +near +stage_depth)
 	+top (* +focal_dist +double_1/2) +bottom (* +focal_dist +double_-1/2)
 	+left (* +focal_dist +double_-1/2) +right (* +focal_dist +double_1/2)
@@ -40,9 +40,8 @@
 
 ;the pixels of the canvas are in shared memory if the host has it, and
 ;the faces can then be drawn on them by a child on each node, a strip each
-;the steps of a turn's slider, and the turn of the auto spin a tick
-;about each way
-(defq +rot_steps (n2d 1000) +spin_x (n2d 0.01) +spin_y (n2d 0.02) +spin_z (n2d 0.03))
+;the turn of the auto spin a tick about each way
+(defq +spin_x (n2d 0.01) +spin_y (n2d 0.02) +spin_z (n2d 0.03))
 
 (defun make-canvas (size)
 	(ifn (canvas-shared size size canvas_scale) (Canvas size size canvas_scale)))
@@ -57,18 +56,7 @@
 		;what draws the faces, the nodes, a strip each, or the GPU
 		(. (ui-radio-bar *gpu_toolbar* ("CPU" "GPU") (:font :font_body)) :connect +event_gpu)
 		(ui-backdrop _ (:paper :paper_toolbar)))
-	(ui-flow _ (:flow_flags +flow_right_fill)
-		(ui-grid _ (:grid_width 1 :font :font_body)
-			(ui-label _ (:text "X rot:"))
-			(ui-label _ (:text "Y rot:"))
-			(ui-label _ (:text "Z rot:")))
-		(ui-grid _ (:grid_width 1)
-			(. (ui-slider *xrot_slider* (:value 0 :maximum 1000 :portion 10 :paper +argb_green))
-				:connect +event_xrot)
-			(. (ui-slider *yrot_slider* (:value 0 :maximum 1000 :portion 10 :paper +argb_green))
-				:connect +event_yrot)
-			(. (ui-slider *zrot_slider* (:value 0 :maximum 1000 :portion 10 :paper +argb_green))
-				:connect +event_zrot)))
+	(. (ui-element *turn* (Turn)) :connect +event_turn)
 	(ui-backdrop *main_backdrop* (:style :plain :paper +argb_black :ink +argb_grey8
 			:min_width +min_size :min_height +min_size)
 		(ui-element *main_widget* (make-canvas canvas_size))))
@@ -79,13 +67,6 @@
 		'("mode" "auto"))
 	(ui-tool-tips *style_toolbar*
 		'("plain" "grid" "axis")))
-
-(defun set-rot (slider angle)
-	(set (. slider :dirty) :value
-			(n2i (/ (* angle +rot_steps) +double_2pi))))
-
-(defun get-rot (slider)
-	(/ (* (n2d (get :value slider)) +double_2pi) +rot_steps))
 
 (defun create-scene (job_que)
 	; (create-scene job_que) -> scene_root
@@ -167,8 +148,9 @@
 	(setq *shown* :nil))
 
 (defun frame-rotate ()
-	(. scene :set_rotation +double_0 +double_0 *rotz*)
-	(each (# (. %0 :set_rotation *rotx* *roty* +double_0)) (. scene :children)))
+	(bind '(rotx roty rotz) (. *turn* :get_turn))
+	(. scene :set_rotation +double_0 +double_0 rotz)
+	(each (# (. %0 :set_rotation rotx roty +double_0)) (. scene :children)))
 
 (defun config-load ()
 	;the toolbar as it was when last closed, or as it is the first time
@@ -246,13 +228,8 @@
 				;frame timer event
 				(mail-timeout (elem-get select +select_frame_timer) frame_timer_rate 0)
 				(when *auto_mode*
-					(setq *rotx* (% (+ *rotx* +spin_x) +double_2pi)
-						*roty* (% (+ *roty* +spin_y) +double_2pi)
-						*rotz* (% (+ *rotz* +spin_z) +double_2pi)
-						*dirty* :t)
-					(set-rot *xrot_slider* *rotx*)
-					(set-rot *yrot_slider* *roty*)
-					(set-rot *zrot_slider* *rotz*))
+					(. *turn* :spin +spin_x +spin_y +spin_z)
+					(setq *dirty* :t))
 				;the next frame, if the last is not still out with a farm
 				(when (and *dirty* (not (. render :busy)))
 					(setq *dirty* :nil)

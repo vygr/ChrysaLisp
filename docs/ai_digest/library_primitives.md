@@ -414,6 +414,13 @@ Filesystem traversal, dependency analysis, and path resolution.
 
 	*	`(files-all [root exts cut_start cut_end]) -> paths`
 
+*	**`file-size` / `size-said`**: How long a file of the host is, 0 if there
+	is none, and a length as a person says it, `"146.4 KB"`.
+
+	*	`(file-size path) -> bytes`
+
+	*	`(size-said bytes) -> str`
+
 *	**`file-copy`**: A file of the host written over with what is in another,
 	`:t` only if all of it is there.
 
@@ -2941,6 +2948,27 @@ goes round, and stock shapes.
 	message is for.
 
 	*	`(view-event msg event) -> id`
+
+*	**`Turn`**: A turn about x, y and z in three sliders, of
+	`lib/gui/turn.inc`, a widget: `(. (ui-element *turn* (Turn)) :connect
+	+event_turn)`. It holds the three angles, and a slider moved is its one
+	event.
+
+	*	`(. turn :get_turn) -> (x y z)`, `(. turn :set_turn x y z) -> turn`
+
+	*	`(. turn :spin x y z) -> turn`, turned on by so much about each.
+
+*	**`:middle`**: Of a window, the middle of its desktop, `(. window :open
+	:middle)` as it opens and `(. window :middle)` as that is sized.
+
+*	**`rgb-argb`**: A colour of three doubles, 0 to 1, made an argb, a part
+	past either end held there, of `lib/consts/colors.inc`.
+
+	*	`(rgb-argb (r g b) [a]) -> argb`
+
+*	**`defaction`**: An action of an app whose text view is `*edit*`, a
+	method of that and then the app's own `(refresh)`: `(defaction
+	:select_all)` is `(action-select-all)`.
 
 *	**`touch-event`**: Fingers for an app whose loop reads the mouse itself,
 	`lib/gui/touch.inc`: one finger as the mouse, two as a pinch. A finger is a

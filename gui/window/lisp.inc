@@ -269,13 +269,24 @@
 		;on the screen, at the front, the size it wants where view-locate says,
 		;its border and shadow free to be off the screen, so one as big as
 		;the screen has all within them on it, not made smaller by them.
-		;One that has placed itself, a place of its own to go back to, says :here
-		(unless (eql place :here)
+		;One that has placed itself, a place of its own to go back to, says
+		;:here, and one for the middle of the screen, not where the pointer
+		;is, :middle
+		(unless (find place '(:here :middle))
 			(bind '(w h) (. this :want_size))
 			(bind '(x y w h) (view-locate w h place (+ (abs (get :border this)) (get :shadow this))))
 			(. this :change x y w h))
 		(gui-add-front-rpc this)
+		(if (eql place :middle) (. this :middle))
 		this)
+
+	(defmethod :middle ()
+		; (. window :middle) -> window
+		;the least size it can be, in the middle of the desktop it is on. One
+		;opened there does it again as the desktop is sized, +event_layout
+		(bind '(w h) (. this :pref_size))
+		(bind '(pw ph) (. (penv this) :get_size))
+		(. this :change_dirty (/ (- pw w) 2) (/ (- ph h) 2) w h))
 
 	(defmethod :close ()
 		; (. window :close) -> window

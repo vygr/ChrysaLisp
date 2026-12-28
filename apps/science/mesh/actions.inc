@@ -9,9 +9,7 @@
 
 (defq
 	*event_map* (scatter (Fmap)
-		+event_xrot action-xrot
-		+event_yrot action-yrot
-		+event_zrot action-zrot
+		+event_turn action-turn
 		+event_auto action-auto
 		+event_mode action-mode
 		+event_style action-style

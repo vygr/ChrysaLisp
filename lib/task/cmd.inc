@@ -59,7 +59,7 @@
 					(defq at (find (reduce (const min) sums) sums))
 					(push (elem-get out at) file)
 					(elem-set sums at (+ (elem-get sums at) size)))
-				(sort (map (# (list (+ +farm_file_bytes (if (defq info (pii-fstat %0)) (elem-get info +fstat_fsize) 0)) %0)) files)
+				(sort (map (# (list (+ +farm_file_bytes (file-size %0)) %0)) files)
 					(# (- (first %1) (first %0)))))
 			out)))
 

@@ -85,9 +85,6 @@
 ;import actions, bindings and app ui classes
 (import "./actions.inc")
 
-(defun dispatch-action (&rest action)
-	(eval action))
-
 (defun main ()
 	(defq *select* (task-mboxes +select_size)
 		*cursor_x* 0 *cursor_y* 0 *running* :t *pipe* :nil

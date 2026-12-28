@@ -1,6 +1,7 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
+(import "lib/gui/turn.inc")
 (import "lib/task/global.inc")
 (import "service/source/app.inc")
 (import "lib/net/links.inc")
@@ -24,7 +25,7 @@
 
 (enums +event +event_size
 	(enum auto)
-	(enum xrot yrot zrot))
+	(enum turn))
 
 (enums +select 0
 	(enum main task reply tip frame_timer poll_timer))
@@ -45,28 +46,17 @@
 		(ui-tool-bar *main_toolbar* ()
 			(ui-buttons (+sym_auto) +event_auto))
 		(ui-backdrop _ (:paper :paper_toolbar)))
-	(ui-flow _ (:flow_flags +flow_right_fill)
-		(ui-grid _ (:grid_width 1 :font :font_body)
-			(ui-label _ (:text "X rot:"))
-			(ui-label _ (:text "Y rot:"))
-			(ui-label _ (:text "Z rot:")))
-		(ui-grid _ (:grid_width 1)
-			(. (ui-slider *xrot_slider* (:value 0 :maximum 1000 :portion 10 :paper +argb_green))
-				:connect +event_xrot)
-			(. (ui-slider *yrot_slider* (:value 0 :maximum 1000 :portion 10 :paper +argb_green))
-				:connect +event_yrot)
-			(. (ui-slider *zrot_slider* (:value 0 :maximum 1000 :portion 10 :paper +argb_green))
-				:connect +event_zrot)))
+	(. (ui-element *turn* (Turn)) :connect +event_turn)
 	(ui-flow _ (:flow_flags +flow_up_fill)
 		(ui-label *status* (:text "..." :font :font_body))
 		(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width +min_size :min_height +min_size
 				:want_width +size :want_height +size)
 			(ui-element *canvas* (Canvas +size +size +scale)))))
 
-;the steps of a turn's slider; the most tasks a node is shown loaded
+;the most tasks a node is shown loaded
 ;by; a node's green and blue, cool and white; the turn it starts at, and
 ;the turn of the auto spin a tick about each way
-(defq +rot_steps (n2d 1000) +load_most (n2d 40) +cool_green (n2d 0.35) +white_green (n2d 0.8)
+(defq +load_most (n2d 40) +cool_green (n2d 0.35) +white_green (n2d 0.8)
 	+cool_blue (n2d 0.6) +white_blue (n2d 0.9) +start_rotx (n2d 0.4) +spin_x (n2d 0.003)
 	+spin_y (n2d 0.01) +spin_z (n2d 0.002))
 
@@ -74,13 +64,6 @@
 	(def *window* :tip_mbox mbox)
 	(ui-tool-tips *main_toolbar*
 		'("auto")))
-
-(defun set-rot (slider angle)
-	(set (. slider :dirty) :value
-			(n2i (/ (* angle +rot_steps) +double_2pi))))
-
-(defun get-rot (slider)
-	(/ (* (n2d (get :value slider)) +double_2pi) +rot_steps))
 
 (defun set-auto (on)
 	;it turns by itself, or it is turned by the sliders. The button is
@@ -204,6 +187,7 @@
 						(n2q (+ (* cool +cool_blue) (* red +double_1/10) (* white +white_blue)))))
 				(push objs bar))))
 	(. world :set_children objs)
+	(bind '(rotx roty rotz) (. *turn* :get_turn))
 	(.-> world (:set_scale zoom zoom zoom) (:set_rotation rotx roty rotz)))
 
 (defun draw-frame ()
@@ -220,7 +204,7 @@
 (defun main ()
 	(defq id :t select (task-mboxes +select_size) changed :t canvas_size +size
 		machines (list) machine_hues (list) links (Fmap 31) top_rate (n2d +quiet) zoom +double_1
-		auto :nil rotx +start_rotx roty +double_0 rotz +double_0
+		auto :nil
 		;what draws the frames, lib/gpu/render_farm.inc. The size of
 		;picture that is wanted, the last a window being sized said, and
 		;while a canvas of a new size has no whole frame yet, the one that
@@ -248,6 +232,7 @@
 	;natives it binds too where that node has not the same of them
 	(defq global_tasks (Global (source-task (cat *app_root* "child.lisp"))
 		(elem-get select +select_task) (elem-get select +select_reply) create destroy))
+	(. *turn* :set_turn +start_rotx +double_0 +double_0)
 	(set-auto :t)
 	(tooltips (elem-get select +select_tip))
 	(. *window* :connect +event_layout)
@@ -270,9 +255,7 @@
 						(set-canvas (max +min_size (min w h))))
 					((= id +event_auto) (set-auto (not auto)))
 					;a slider is moved, and it no longer turns by itself
-					((= id +event_xrot) (set-auto :nil) (setq rotx (get-rot *xrot_slider*)))
-					((= id +event_yrot) (set-auto :nil) (setq roty (get-rot *yrot_slider*)))
-					((= id +event_zrot) (set-auto :nil) (setq rotz (get-rot *zrot_slider*)))
+					((= id +event_turn) (set-auto :nil))
 					((. *window* :event msg))))
 			(+select_task (. global_tasks :launched msg))
 			(+select_reply (node-heard msg))
@@ -287,13 +270,7 @@
 				(. global_tasks :ask))
 			(:t ;frame timer
 				(mail-timeout (elem-get select +select_frame_timer) +frame_rate 0)
-				(when auto
-					(setq rotx (% (+ rotx +spin_x) +double_2pi)
-						roty (% (+ roty +spin_y) +double_2pi)
-						rotz (% (+ rotz +spin_z) +double_2pi))
-					(set-rot *xrot_slider* rotx)
-					(set-rot *yrot_slider* roty)
-					(set-rot *zrot_slider* rotz))
+				(if auto (. *turn* :spin +spin_x +spin_y +spin_z))
 				(spring-step)
 				;the next frame, if the last is not still out with the GPU
 				(unless (. render :busy)

@@ -33,3 +33,10 @@
 	+argb_orange 0xffffa500
 	+argb_steel 0xff66a2d4
 	+argb_marker_yellow 0xfffffdaf)
+
+(defun rgb-argb (rgb &optional a)
+	; (rgb-argb (r g b) [a]) -> argb
+	;a colour of three doubles, 0 to 1, a part past either end held there, and
+	;how solid it is, all of it if not said
+	(reduce (# (+ (<< %0 8) (max 0 (min 255 (n2i (* %1 (const (n2d 255)))))))) rgb
+		(if a (max 0 (min 255 (n2i (* a (const (n2d 255)))))) 255)))

@@ -4,15 +4,6 @@
 
 (import "service/storage/app.inc")
 
-(defun bytes-said (n)
-	;so many bytes as a person says them, to a tenth
-	(defq units (list "B" "KB" "MB" "GB" "TB" "PB") u 0 tenths (* n 10))
-	(while (and (>= tenths 10240) (< u 5))
-		(setq tenths (/ tenths 1024))
-		(++ u))
-	(if (= u 0) (cat (str n) " B")
-		(cat (str (/ tenths 10)) "." (str (% tenths 10)) " " (elem-get units u))))
-
 ;;;;;;;;;;;;;;;;;;;;
 ; what a side can be
 ;;;;;;;;;;;;;;;;;;;;
@@ -40,9 +31,6 @@
 (defun host-path (folder name)
 	(if (ends-with "/" folder) (cat folder name) (cat folder "/" name)))
 
-(defun host-bytes (file)
-	(if (defq info (pii-fstat file)) (elem-get info +fstat_fsize) 0))
-
 (defun side-rows (side)
 	;what is in the folder a side is at, a row each, (name folder bytes
 	;info), folders first. A folder of a store is the start of the paths of
@@ -57,7 +45,7 @@
 					(cond
 						((starts-with "." name))
 						((eql kind "d") (push folders (list name :t 0 "")))
-						((push files (list name :nil (defq byte_count (host-bytes (host-path folder name))) (bytes-said byte_count))))))
+						((push files (list name :nil (defq byte_count (file-size (host-path folder name))) (size-said byte_count))))))
 				names kinds))
 		(:t (defq svc (side-svc side) start (if (empty? folder) "" (cat folder "/"))
 				members (ifn (storage-members :nil svc) (list)) info (ifn (storage-info svc) (Emap))
@@ -76,14 +64,14 @@
 						(:t (defq copies (elem-get entry +store_entry_copies)
 								seen (length (filter (# (find %0 members)) (elem-get entry +store_entry_seen))))
 							(push files (list rest :nil byte_count
-									(cat (bytes-said byte_count) "  x" (str (if (> copies 0) copies dial)) (if (> copies 0) "" "*")
+									(cat (size-said byte_count) "  x" (str (if (> copies 0) copies dial)) (if (> copies 0) "" "*")
 										"  " (str seen) "/" (str (length members))
 										(if (some (# (starts-with %0 (first entry))) pins) "  pinned" "")))))))
 				(ifn (storage-list start svc) (list)))
 			(setq folders (map (lambda (name)
 						(bind '(count byte_count) (. sums :find name))
 						(defq path (cat start name "/"))
-						(list name :t byte_count (cat (str count) (if (= count 1) " object, " " objects, ") (bytes-said byte_count)
+						(list name :t byte_count (cat (str count) (if (= count 1) " object, " " objects, ") (size-said byte_count)
 								(cond
 									((some (# (starts-with %0 path)) pins) ", pinned")
 									((some (# (starts-with path %0)) pins) ", some pinned")
@@ -263,7 +251,7 @@
 			(def *progress* :value (if (> total 0) (/ (* (min byte_count total) 1000) total) 0))
 			(.-> *progress* :dirty)
 			(. *status* :set_text (cat (str (inc count)) " of " (str all)
-					(if (eql *doing* :copy) (cat ", " (bytes-said byte_count) " of " (bytes-said total)) "") ": " name)))
+					(if (eql *doing* :copy) (cat ", " (size-said byte_count) " of " (size-said total)) "") ": " name)))
 		(:not (++ *faults*)
 			(bind '(name why) (rest said))
 			(print "Stores: not done " name ", " why))
@@ -275,7 +263,7 @@
 			(. *status* :set_text (cat (if stopped "Stopped. " "Done. ") (str done) " done"
 					(if (> skipped 0) (cat ", " (str skipped) " there already, left") "")
 					(if (> failed 0) (cat ", " (str failed) " not done (the terminal says which)") "")
-					(if (eql *doing* :copy) (cat ", " (bytes-said byte_count)) "") " in " (str (/ ms 1000)) " s.")))))
+					(if (eql *doing* :copy) (cat ", " (size-said byte_count)) "") " in " (str (/ ms 1000)) " s.")))))
 
 ;;;;;;;;;;;;;;;;;;;;;
 ; the toolbar actions

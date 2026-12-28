@@ -14,19 +14,12 @@
 		(ui-buttons ("Cancel") +event_close)
 		(ui-buttons ("Logout" "Quit" "Shutdown") +event_logout)))
 
-(defun position-window ()
-	(bind '(w h) (. *window* :pref_size))
-	(bind '(pw ph) (. (penv *window*) :get_size))
-	(. *window* :change_dirty (/ (- pw w) 2) (/ (- ph h) 2) w h))
-
 (defun main ()
-	;add centered
-	(. *window* :open :here)
-	(position-window)
+	(. *window* :open :middle)
 	(while (cond
 			((= (defq id (getf (defq msg (mail-read (task-mbox))) +ev_msg_target_id)) +event_layout)
 				;resized GUI
-				(position-window))
+				(. *window* :middle))
 			((= id +event_close)
 				;app close
 				:nil)

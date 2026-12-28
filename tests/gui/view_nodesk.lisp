@@ -96,6 +96,21 @@
 (bind '(nd_b &ignore) (. nd_ww :want_size))
 (assert-eq "a vdu wants characters, not pixels" nd_cw (- nd_b nd_a))
 
+;one for the middle of the desktop it is on, the least it may be, and again as
+;that is sized
+(defq nd_desk (View))
+(def nd_desk :paper +argb_black)
+(ui-window nd_mw ()
+	(ui-backdrop _ (:min_width 100 :min_height 60)))
+(. nd_desk :add_back nd_mw)
+(bind '(nd_mx nd_my) (. nd_mw :pref_size))
+(each (lambda ((w h))
+		(. nd_desk :change 0 0 w h)
+		(. nd_mw :middle)
+		(assert-list-eq "a window in the middle" (list (/ (- w nd_mx) 2) (/ (- h nd_my) 2) nd_mx nd_my) (. nd_mw :get_bounds)))
+	'((800 600) (1281 717)))
+(. nd_mw :sub)
+
 ;a canvas has no paper, whatever is above it, as it is made by a form or not
 (ui-window nd_cw (:paper +argb_white) (ui-canvas nd_c 8 8 1))
 (assert-eq "a canvas has no paper" 0 (get :paper nd_c))

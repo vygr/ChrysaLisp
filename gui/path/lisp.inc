@@ -52,38 +52,14 @@
 		(push cur x y))
 	cur)
 
-(defun path-dash (src dash gap &optional closed)
-	; (path-dash src dash gap [closed]) -> (path ...)
-	;a line as dashes, each dash long with a gap after it, from its start,
-	;each its own path to stroke. Closed, the line goes round back to its
-	;start too. A dash that ends on a corner ends there, and none is of no
-	;length
-	(defq out (list) n (length src))
-	(when (>= n 4)
-		(defq x (first src) y (second src) cur (path x y) on :t left dash i 0
-			end (if closed (+ n 2) n))
-		(while (< (setq i (+ i 2)) end)
-			(defq k (% i n) x1 (elem-get src k) y1 (elem-get src (inc k))
-				dx (- x1 x) dy (- y1 y) len (sqrt (+ (* dx dx) (* dy dy))) at 0.0)
-			(while (>= (- len at) left)
-				(setq at (+ at left))
-				(defq px (+ x (* dx (/ at len))) py (+ y (* dy (/ at len))))
-				(cond
-					(on (path-dash-to cur px py) (push out cur))
-					(:t (setq cur (path px py))))
-				(setq on (not on) left (if on dash gap)))
-			(setq left (- left (- len at)) x x1 y y1)
-			(if on (path-dash-to cur x1 y1)))
-		(and on (>= (length cur) 4) (push out cur)))
-	out)
-
 (defun path-dashes (src pattern offset &optional closed)
 	; (path-dashes src pattern offset [closed]) -> (path ...)
 	;a line as dashes of a pattern, (dash gap dash gap ...), each dash its
-	;own path to stroke, as (path-dash) has one dash and one gap. offset is
-	;how far into the pattern the line starts, as SVG's stroke-dashoffset,
-	;less than 0 from the end of it. Closed, the line goes round back to its
-	;start too. A pattern of no length is the line as it is
+	;own path to stroke. A dash that ends on a corner ends there, and none is
+	;of no length. offset is how far into the pattern the line starts, as
+	;SVG's stroke-dashoffset, less than 0 from the end of it. Closed, the
+	;line goes round back to its start too. A pattern of no length is the
+	;line as it is
 	(defq out (list) n (length src) np (length pattern)
 		plen (reduce (# (+ %0 (max 0.0 %1))) pattern 0.0))
 	(cond
@@ -112,6 +88,11 @@
 				(if on (path-dash-to cur x1 y1)))
 			(and on (>= (length cur) 4) (push out cur))))
 	out)
+
+(defun path-dash (src dash gap &optional closed)
+	; (path-dash src dash gap [closed]) -> (path ...)
+	;a line as dashes, each dash long with a gap after it, from its start
+	(path-dashes src (list dash gap) 0.0 closed))
 
 (defun path-gen-ellipse (cx cy rx ry dst)
 	; (path-gen-ellipse cx cy rx ry dst) -> dst

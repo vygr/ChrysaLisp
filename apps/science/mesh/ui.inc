@@ -49,17 +49,10 @@
 	(setq *auto_mode* (not *auto_mode*))
 	(def (. (second (. *main_toolbar* :children)) :dirty) :highlighted *auto_mode*))
 
-(defun action-xrot ()
+(defun action-turn ()
+	;a slider is moved, and it no longer turns by itself
 	(if *auto_mode* (action-auto))
-	(setq *rotx* (get-rot *xrot_slider*) *dirty* :t))
-
-(defun action-yrot ()
-	(if *auto_mode* (action-auto))
-	(setq *roty* (get-rot *yrot_slider*) *dirty* :t))
-
-(defun action-zrot ()
-	(if *auto_mode* (action-auto))
-	(setq *rotz* (get-rot *zrot_slider*) *dirty* :t))
+	(setq *dirty* :t))
 
 (defun action-style ()
 	(def (. *main_backdrop* :dirty) :style

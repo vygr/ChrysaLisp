@@ -70,6 +70,15 @@ the size it would have, where it is, as far as the screen lets it
 (. window :layout) -> window
 ```
 
+### :middle
+
+```code
+(. window :middle) -> window
+
+the least size it can be, in the middle of the desktop it is on. One
+opened there does it again as the desktop is sized, +event_layout
+```
+
 ### :mouse_down
 
 ```code
@@ -90,7 +99,9 @@ the size it would have, where it is, as far as the screen lets it
 on the screen, at the front, the size it wants where view-locate says,
 its border and shadow free to be off the screen, so one as big as
 the screen has all within them on it, not made smaller by them.
-One that has placed itself, a place of its own to go back to, says :here
+One that has placed itself, a place of its own to go back to, says
+:here, and one for the middle of the screen, not where the pointer
+is, :middle
 ```
 
 ### :theme

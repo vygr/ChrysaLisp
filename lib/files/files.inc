@@ -7,6 +7,21 @@
 ;module
 (env-push)
 
+(defun file-size (path)
+	; (file-size path) -> bytes
+	;how long a file of the host is, 0 if there is none
+	(if (defq info (pii-fstat path)) (elem-get info +fstat_fsize) 0))
+
+(defun size-said (n)
+	; (size-said bytes) -> str
+	;so many bytes as a person says them, to a tenth
+	(defq units '("B" "KB" "MB" "GB" "TB" "PB") u 0 tenths (* n 10))
+	(while (and (>= tenths 10240) (< u 5))
+		(setq tenths (/ tenths 1024))
+		(++ u))
+	(if (= u 0) (cat (str n) " B")
+		(cat (str (/ tenths 10)) "." (str (% tenths 10)) " " (elem-get units u))))
+
 (defun file-copy (from to)
 	; (file-copy from to) -> :nil | :t
 	;a file of the host written over with what is in another. :t only if
@@ -137,5 +152,5 @@
 	out)
 
 ;module
-(export-symbols '(+source_exts file-copy path-whole files-all files-all-source files-dirs files-all-depends files-depends files-scan +scan_kinds))
+(export-symbols '(+source_exts file-size size-said file-copy path-whole files-all files-all-source files-dirs files-all-depends files-depends files-scan +scan_kinds))
 (env-pop)

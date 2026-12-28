@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 59
+	:next_id 60
 	:items
 	((:list 1)
 		((:list 7)
@@ -164,7 +164,7 @@
 							:id
 							10
 							:items
-							((:list 44)
+							((:list 45)
 								((:list 11)
 									:shape
 									:id
@@ -912,7 +912,7 @@
 									:stroke
 									0
 									:text
-									:mouse_down
+									:middle
 									:font_size
 									12
 									:pos
@@ -932,7 +932,7 @@
 									:stroke
 									0
 									:text
-									:mouse_move
+									:mouse_down
 									:font_size
 									12
 									:pos
@@ -952,7 +952,7 @@
 									:stroke
 									0
 									:text
-									:open
+									:mouse_move
 									:font_size
 									12
 									:pos
@@ -972,7 +972,7 @@
 									:stroke
 									0
 									:text
-									:theme
+									:open
 									:font_size
 									12
 									:pos
@@ -992,7 +992,7 @@
 									:stroke
 									0
 									:text
-									:tip
+									:theme
 									:font_size
 									12
 									:pos
@@ -1012,13 +1012,33 @@
 									:stroke
 									0
 									:text
-									:typing
+									:tip
 									:font_size
 									12
 									:pos
 									((:list 2)
 										96.25293
 										504.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									59
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:typing
+									:font_size
+									12
+									:pos
+									((:list 2)
+										96.25293
+										521.00000
 									)
 								)
 							)

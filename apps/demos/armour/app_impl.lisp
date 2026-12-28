@@ -508,11 +508,6 @@
 (ui-tool-tips *mode* '("autopilot" "you aim" "manual"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
-(defun argb (rgb)
-	; (argb rgb) -> num
-	;a colour of three, 0 to 1, as the render clears to
-	(+ 0xff000000 (reduce (# (+ (* %0 256) (max 0 (min 255 (n2i (* %1 (const (n2d 255)))))))) rgb 0)))
-
 (defun line-at (i)
 	; (line-at i) -> double
 	;where road line i is, across x or z
@@ -2091,7 +2086,7 @@
 		(. flare :draws seconds dvals (list (list 'colour +missile_colour) (list 'most +flare_hide)) '() +puff_reversed_files :none)
 		(. trail :draws seconds dvals (list (list 'colour +trail_colour) (list 'most +trail_hide)) '() +puff_reversed_files :none)
 		glows_coming))
-	(def render :clear (argb haze))
+	(def render :clear (rgb-argb haze))
 	(sub-frames-frame render (cat draws
 		;the moon, the eye's way to it the same however far the eye goes, as
 		;anything in the sky, turning slowly on its leaning axis; then the

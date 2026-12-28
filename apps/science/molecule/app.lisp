@@ -1,6 +1,7 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
+(import "lib/gui/turn.inc")
 (import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
 (import "lib/files/files.inc")
@@ -10,7 +11,7 @@
 
 (enums +event +event_size
 	(enum prev next auto)
-	(enum xrot yrot zrot)
+	(enum turn)
 	(enum style))
 
 (enums +select 0
@@ -20,7 +21,7 @@
 	(enum vertex radius col))
 
 (defq anti_alias :t timer_rate (/ +second 30) +min_size 450 +max_size 800
-	*rotx* +double_0 *roty* +double_0 *rotz* +double_0 +focal_dist +double_4
+	+focal_dist +double_4
 	+near +focal_dist +far (+ +near +double_4)
 	+top (* +focal_dist +double_1/3) +bottom (* +focal_dist +double_-1/3)
 	+left (* +focal_dist +double_-1/3) +right (* +focal_dist +double_1/3)
@@ -69,27 +70,16 @@
 		(. (ui-radio-bar *style_toolbar* (+sym_plain +sym_grid +sym_axis)
 				(:paper :paper_toolbar2)) :connect +event_style)
 		(ui-backdrop _ (:paper :paper_toolbar)))
-	(ui-flow _ (:flow_flags +flow_right_fill)
-		(ui-grid _ (:grid_width 1 :font :font_body)
-			(ui-label _ (:text "X rot:"))
-			(ui-label _ (:text "Y rot:"))
-			(ui-label _ (:text "Z rot:")))
-		(ui-grid _ (:grid_width 1)
-			(. (ui-slider *xrot_slider* (:value 0 :maximum 1000 :portion 10 :paper +argb_green))
-				:connect +event_xrot)
-			(. (ui-slider *yrot_slider* (:value 0 :maximum 1000 :portion 10 :paper +argb_green))
-				:connect +event_yrot)
-			(. (ui-slider *zrot_slider* (:value 0 :maximum 1000 :portion 10 :paper +argb_green))
-				:connect +event_zrot)))
+	(. (ui-element *turn* (Turn)) :connect +event_turn)
 	(ui-element *main_widget* (Molecule-backdrop)
 		(:style :grid :paper +argb_black :ink +argb_grey8
 			:min_width +min_size :min_height +min_size)))
 
-;the numbers of the functions: the steps of a turn's slider; of the
+;the numbers of the functions: the steps of the
 ;light, back to front; the scale of a file's places, 16.16; each atom's
 ;radius by its element, and of one not known; and the turn of the auto
 ;spin a tick about each way
-(defq +rot_steps (n2d 1000) +light_steps (n2d 15)
+(defq +light_steps (n2d 15)
 	+radius_c (n2d 70) +radius_h (n2d 25) +radius_o (n2d 60) +radius_n (n2d 65) +radius_f (n2d 50)
 	+radius_s (n2d 88) +radius_si (n2d 111) +radius_p (n2d 98) +radius_other (n2d 100)
 	+spin_x (n2d 0.01) +spin_y (n2d 0.02) +spin_z (n2d 0.03))
@@ -100,13 +90,6 @@
 		'("prev" "next" "auto"))
 	(ui-tool-tips *style_toolbar*
 		'("plain" "grid" "axis")))
-
-(defun set-rot (slider angle)
-	(set (. slider :dirty) :value
-			(n2i (/ (* angle +rot_steps) +double_2pi))))
-
-(defun get-rot (slider)
-	(/ (* (n2d (get :value slider)) +double_2pi) +rot_steps))
 
 (defun lighting (z)
 	; (lighting z) -> 0 to 5
@@ -208,10 +191,11 @@
 	;its native code. For each it gives where the atom is, 4 numbers, then
 	;x, y and radius on the widget, then its depth and its light
 	(bind '(w h) (. *main_widget* :get_size))
+	(bind '(rotx roty rotz) (. *turn* :get_turn))
 	(defq out (shader-vp-place place_native
 			(shader-vp-frame place_program place_native (list
-					(list 'spin (mat4x4-mul (mat4x4-mul (mat4x4-rotx *rotx*) (mat4x4-roty *roty*))
-							(mat4x4-rotz *rotz*)))
+					(list 'spin (mat4x4-mul (mat4x4-mul (mat4x4-rotx rotx) (mat4x4-roty roty))
+							(mat4x4-rotz rotz)))
 					(list 'move (const (mat4x4-translate +double_0 +double_0 (- +double_0 +focal_dist +double_2))))
 					(list 'lens (const (mat4x4-frustum +left +right +top +bottom +near +far)))
 					(list 'centre (list (>> w 1) (>> h 1)))
@@ -322,13 +306,8 @@
 				;timer event
 				(mail-timeout (elem-get select +select_timer) timer_rate 0)
 				(when *auto_mode*
-					(setq *rotx* (% (+ *rotx* +spin_x) +double_2pi)
-						*roty* (% (+ *roty* +spin_y) +double_2pi)
-						*rotz* (% (+ *rotz* +spin_z) +double_2pi)
-						*dirty* :t)
-					(set-rot *xrot_slider* *rotx*)
-					(set-rot *yrot_slider* *roty*)
-					(set-rot *zrot_slider* *rotz*))
+					(. *turn* :spin +spin_x +spin_y +spin_z)
+					(setq *dirty* :t))
 				(when *dirty*
 					(setq *dirty* :nil)
 					(render))

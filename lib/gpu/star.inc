@@ -19,7 +19,7 @@
 ;a bright one's spikes, how long, the least and the spread, of the least
 ;and the spread of a part, its halo, glow, ring and core, the least of its
 ;ring, its spikes' width and their brightness
-(defq +channel_most (n2d 255) +faint_least (n2d 0.4) +faint_bright (n2d 0.75) +middling_glow (n2d 0.12)
+(defq +faint_least (n2d 0.4) +faint_bright (n2d 0.75) +middling_glow (n2d 0.12)
 	+middling_glow_size (n2d 2.6) +middling_least (n2d 0.6) +middling_spread (n2d 0.4)
 	+middling_size (n2d 1.1) +spike_least +double_8 +spike_spread (n2d 34)
 	+spike_least_part (n2d 0.35) +spike_spread_part (n2d 0.65) +bright_halo +double_9
@@ -48,11 +48,6 @@
 	(each (lambda ((s c)) (push out (n2q (+ cx (* rx s))) (n2q (+ cy (* ry c))))) star_corners)
 	out)
 
-(defun star-argb (rgb a)
-	; (star-argb (r g b) a) -> argb
-	(+ (<< (max 0 (min 255 (n2i (* a +channel_most)))) 24)
-		(reduce (lambda (v c) (+ (<< v 8) (max 0 (min 255 (n2i (* c +channel_most)))))) rgb 0)))
-
 (defun star-mix (a b t)
 	(map (# (+ %0 (* t (- %1 %0)))) a b))
 
@@ -66,14 +61,14 @@
 	; (star-faint canvas x y stretch k warm)
 	;a pixel or so, k 0 to 1 how bright, warm 0 to 1 how warm
 	(star-dot canvas x y stretch (+ +faint_least (* +double_1/2 k))
-		(star-argb (star-mix (first star_faint_hues) (second star_faint_hues) warm) (+ +double_1/4 (* +faint_bright k k)))))
+		(rgb-argb (star-mix (first star_faint_hues) (second star_faint_hues) warm) (+ +double_1/4 (* +faint_bright k k)))))
 
 (defun star-middling (canvas x y stretch k warm)
 	; (star-middling canvas x y stretch k warm)
 	;a little bigger, and a glow round it
 	(defq colour (star-mix (first star_middling_hues) (second star_middling_hues) warm))
-	(star-dot canvas x y stretch +middling_glow_size (star-argb colour +middling_glow))
-	(star-dot canvas x y stretch +middling_size (star-argb colour (+ +middling_least (* +middling_spread k)))))
+	(star-dot canvas x y stretch +middling_glow_size (rgb-argb colour +middling_glow))
+	(star-dot canvas x y stretch +middling_size (rgb-argb colour (+ +middling_least (* +middling_spread k)))))
 
 (defun star-spike (k part)
 	; (star-spike k part) -> pixels
@@ -85,7 +80,7 @@
 	;a core, rings of glow, and spikes so long that thin to nothing, each
 	;its way across and down, (dx dy), a pixel of sky long
 	(defq colour (star-mix (first star_bright_hues) (second star_bright_hues) warm))
-	(each (lambda ((r a)) (star-dot canvas x y stretch r (star-argb colour a)))
+	(each (lambda ((r a)) (star-dot canvas x y stretch r (rgb-argb colour a)))
 		(list (list (* +bright_halo (+ +double_1/2 k)) +double_1/20)
 			(list (* +bright_glow (+ +double_1/2 k)) +double_1/10)
 			(list (* +bright_ring (+ +bright_ring_least k)) +double_1/4)
@@ -94,8 +89,8 @@
 			(defq tx (+ x (* dx long)) ty (+ y (* dy long))
 				wide +spike_wide nx (* (neg dy) wide) ny (* dx wide (/ +double_1 stretch)))
 			(. canvas :set_linear (n2q x) (n2q y) (n2q tx) (n2q ty)
-				(list (list 0.0 (star-argb colour (+ +spike_bright (* +double_1/2 k))))
-					(list 1.0 (star-argb colour +double_0))))
+				(list (list 0.0 (rgb-argb colour (+ +spike_bright (* +double_1/2 k))))
+					(list 1.0 (rgb-argb colour +double_0))))
 			(. canvas :fpoly 0.0 0.0 +winding_none_zero (list (path (n2q (+ x nx)) (n2q (+ y ny))
 				(n2q tx) (n2q ty) (n2q (- x nx)) (n2q (- y ny))))))
 		spikes))
@@ -116,5 +111,5 @@
 ;module
 (export-symbols '(star_corners star_faint_hues star_middling_hues star_bright_hues star_spikes
 	+faint_least +middling_glow_size
-	star-shape star-argb star-mix star-dot star-faint star-middling star-spike star-bright stars-view))
+	star-shape star-mix star-dot star-faint star-middling star-spike star-bright stars-view))
 (env-pop)

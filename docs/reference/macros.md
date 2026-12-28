@@ -150,6 +150,15 @@ classes deriving from a class with abstractions
 should provide the concreate handler
 ```
 
+### defaction
+
+```code
+(defaction :method [arg ...])
+
+an action of an app whose text is *edit*, a method of that called, and
+the app's own (refresh): (action-method arg ...), its _ as -
+```
+
 ### defclass
 
 ```code

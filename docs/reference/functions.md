@@ -6661,6 +6661,14 @@ all of it was read and the file is now as long, so a write the host
 did not take, a full disk say, is :nil
 ```
 
+### file-size
+
+```code
+(file-size path) -> bytes
+
+how long a file of the host is, 0 if there is none
+```
+
 ### files-all
 
 ```code
@@ -14575,10 +14583,7 @@ the nearer
 ```code
 (path-dash src dash gap [closed]) -> (path ...)
 
-a line as dashes, each dash long with a gap after it, from its start,
-each its own path to stroke. Closed, the line goes round back to its
-start too. A dash that ends on a corner ends there, and none is of no
-length
+a line as dashes, each dash long with a gap after it, from its start
 ```
 
 ### path-dash-to
@@ -14595,10 +14600,11 @@ a point on the end of a dash, unless it is the one already there
 (path-dashes src pattern offset [closed]) -> (path ...)
 
 a line as dashes of a pattern, (dash gap dash gap ...), each dash its
-own path to stroke, as (path-dash) has one dash and one gap. offset is
-how far into the pattern the line starts, as SVG's stroke-dashoffset,
-less than 0 from the end of it. Closed, the line goes round back to its
-start too. A pattern of no length is the line as it is
+own path to stroke. A dash that ends on a corner ends there, and none is
+of no length. offset is how far into the pattern the line starts, as
+SVG's stroke-dashoffset, less than 0 from the end of it. Closed, the
+line goes round back to its start too. A pattern of no length is the
+line as it is
 ```
 
 ### path-dir
@@ -16590,6 +16596,15 @@ first
 (retrig-volume volume kind) -> volume
 
 a volume as a retrig of that kind changes it, +st3_retrig
+```
+
+### rgb-argb
+
+```code
+(rgb-argb (r g b) [a]) -> argb
+
+a colour of three doubles, 0 to 1, a part past either end held there, and
+how solid it is, all of it if not said
 ```
 
 ### rig-aim
@@ -19510,6 +19525,14 @@ to it, the two exchanging their textures as a frame of the GPU's is
 v, the low bits of a number of two's complement, as that number
 ```
 
+### size-said
+
+```code
+(size-said bytes) -> str
+
+so many bytes as a person says them, to a tenth
+```
+
 ### sky-verts
 
 ```code
@@ -21682,12 +21705,6 @@ of, and a frame it had out is not waited for
 (stands-floats (stand ...)) -> floats
 
 as the kernel has them
-```
-
-### star-argb
-
-```code
-(star-argb (r g b) a) -> argb
 ```
 
 ### star-at
@@ -26965,6 +26982,14 @@ iterative topological sort using a heap-allocated DFS stack
 an open tube of segs sides, a column, its top of radius 1 at 0 and its
 foot flare wide at -1, a vertex its place, 3 numbers, three to a
 triangle, counter clockwise as seen from outside
+```
+
+### turn-step
+
+```code
+(turn-step angle) -> num
+
+where a slider is for an angle, the nearest
 ```
 
 ### type-to-size

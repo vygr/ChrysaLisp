@@ -56,9 +56,6 @@
 		(pii-fstat path)
 		(storage-stat path (side-svc side))))
 
-(defun host-bytes (file)
-	(if (defq info (pii-fstat file)) (elem-get info +fstat_fsize) 0))
-
 (defun things-of (side names)
 	;each thing to be done, (path name bytes): the files or objects taken,
 	;and every one under a folder taken, its name from the folder of the
@@ -70,10 +67,10 @@
 				((and folder (eql (first side) :host))
 					(each (lambda (file)
 							(unless (starts-with "." (path-name file))
-								(push out (list file (cat name (slice file (length path) -1)) (host-bytes file)))))
+								(push out (list file (cat name (slice file (length path) -1)) (file-size file)))))
 						(files-all path '(""))))
 				((eql (first side) :host)
-					(push out (list path name (host-bytes path))))
+					(push out (list path name (file-size path))))
 				(folder
 					(each (lambda (entry)
 							(push out (list (first entry) (cat name (slice (first entry) (length path) -1))
@@ -108,7 +105,7 @@
 	(defq from_svc (side-svc *from*) to_svc (side-svc *to*))
 	(cond
 		((not from_svc)
-			(and (= (elem-get was +store_entry_bytes) (host-bytes path))
+			(and (= (elem-get was +store_entry_bytes) (file-size path))
 				(storage-same-file? to_path path to_svc)))
 		((not (defq entry (storage-stat path from_svc))) :nil)
 		(to_svc (eql (elem-get entry +store_entry_hash) (elem-get was +store_entry_hash)))

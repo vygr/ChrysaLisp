@@ -1,6 +1,31 @@
 ;the vdu, its line numbers and sliders, of a text app's *edit*: the Editor's,
 ;the Viewer's and Hexview's. The app gives +margin and +refresh_mode first
 
+(defun update-meta-data ()
+	;the file on show, and its cursor, scroll and buffer, into what is kept
+	;of the files, *meta_map*
+	(bind '(cx cy ax ay) (. *edit* :get_cursor))
+	(bind '(sx sy) (. *edit* :get_scroll))
+	(defq buffer (. *edit* :get_buffer))
+	(scatter *meta_map* :file (str *current_file*))
+	(scatter (.-> *meta_map* (:find :files) (:find (str *current_file*)))
+		:cx cx :cy cy :ax ax :ay ay :sx sx :sy sy :buffer buffer))
+
+(defun place-show (file)
+	;a file whose buffer is made put on show, its cursor and scroll where
+	;they were kept, as far as it still goes: its buffer is the edit's
+	;first, as it is what they are fitted to
+	(defq meta (.-> *meta_map* (:find :files) (:find (str file))))
+	(bind '(cx cy ax ay sx sy buffer) (gather meta :cx :cy :ax :ay :sx :sy :buffer))
+	(setq *current_file* file)
+	(. *edit* :set_buffer buffer)
+	(bind '(cx cy ax ay &ignore) (. *edit* :clip_cursor cx cy ax ay))
+	(bind '(sx sy &ignore) (. *edit* :clip_cursor sx sy))
+	(.-> *edit* (:set_cursor cx cy ax ay)
+		(:set_focus (nums 0 0 0 0))
+		(:set_scroll sx sy))
+	(scatter meta :cx cx :cy cy :ax ax :ay ay :sx sx :sy sy))
+
 (defun refresh-display ()
 	;load the vdu widgets with the text, selection and line numbers
 	(defq buffer (. *edit* :get_buffer))

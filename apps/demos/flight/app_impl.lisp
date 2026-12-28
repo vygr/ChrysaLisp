@@ -186,7 +186,7 @@
 ;quickly the height eases; how far ahead the land is looked at, along the
 ;valleys and by the mouse; how far over it the flight is kept and how
 ;hard it climbs to it; and the sky's brightness by day
-(defq +tube_flare (n2d 1.2) +channel_most (n2d 255)
+(defq +tube_flare (n2d 1.2)
 	+height_ease (n2d 0.6) +valley_look_near (n2d 60)
 	+valley_look_mid (n2d 120) +valley_look_far (n2d 240) +mouse_look_near (n2d 40)
 	+mouse_look_mid (n2d 90) +mouse_look_far (n2d 180) +floor_margin (n2d 12) +floor_climb (n2d 0.9)
@@ -225,10 +225,6 @@
 					(push out x z x1 z1 x1 z x z x z1 x1 z1)) '() (* tx side) (* (inc tx) side)))
 		'() (* tz side) (* (inc tz) side))
 	(nums-convert out (floats)))
-
-(defun argb (rgb)
-	; (argb rgb) -> argb
-	(+ 0xff000000 (reduce (# (+ (<< %0 8) (n2i (* %1 +channel_most)))) rgb 0)))
 
 (defun blend (a b ka kb)
 	; (blend a b ka kb) -> doubles
@@ -656,7 +652,7 @@
 	(hold-open "Flight" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +land_vertex +land_lit))
-	(def render :clear (argb haze))
+	(def render :clear (rgb-argb haze))
 	(hold-ready (cat (list sky_files moon_files craft_files cloud_files)
 		(hold-culled :none beam_files)))
 	;the land, the GPU's grid a mesh a tile, and the CPU's the one

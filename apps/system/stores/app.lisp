@@ -22,9 +22,6 @@
 ;import actions and bindings
 (import "./actions.inc")
 
-(defun dispatch-action (&rest action)
-	(catch (eval action) (progn (prin %0) (print) :t)))
-
 (defun main ()
 	;what each side can be, the two sides, the one last clicked, the rule for
 	;what is there already, and what is being done: the task doing it,
@@ -41,12 +38,12 @@
 			((= idx +select_tip)
 				(. *window* :tip *msg*))
 			((= idx +select_work)
-				(dispatch-action work-heard *msg*))
+				(window-action work-heard *msg*))
 			;a row of a side, its name or its open button
 			((and (= (getf *msg* +ev_msg_type) +ev_type_action)
 					(>= (defq id (getf *msg* +ev_msg_target_id)) +event_rows) (< id (+ +event_rows (* 4 +rows_max))))
 				(defq n (- id +event_rows) s (/ n (* 2 +rows_max)) n (% n (* 2 +rows_max)))
-				(dispatch-action action-row s (/ n 2) (% n 2)))
+				(window-action action-row s (/ n 2) (% n 2)))
 			;must be +select_main
 			((. *window* :dispatch *msg*))
 			((. *window* :event *msg*))))

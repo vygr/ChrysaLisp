@@ -55,17 +55,7 @@
 (defun populate-vdu (file)
 	;load up the vdu widget from this file
 	(populate-buffer file 0 0 0 0 0 0)
-	(defq meta (.-> *meta_map* (:find :files) (:find (str file))))
-	(bind '(cx cy ax ay sx sy buffer) (gather meta :cx :cy :ax :ay :sx :sy :buffer))
-	(setq *current_file* file)
-	(. *edit* :set_buffer buffer)
-	(bind '(cx cy ax ay &ignore) (. *edit* :clip_cursor cx cy ax ay))
-	(bind '(sx sy &ignore) (. *edit* :clip_cursor sx sy))
-	(bind '(fx fy fx1 fy1) '(0 0 0 0))
-	(.-> *edit* (:set_cursor cx cy ax ay)
-		(:set_focus (nums fx fy fx1 fy1))
-		(:set_scroll sx sy))
-	(scatter meta :cx cx :cy cy :ax ax :ay ay :sx sx :sy sy)
+	(place-show file)
 	(update-find-toolbar)
 	(. *title* :set_text (cat "Edit -> " (if file file "<scratch pad>")))
 	(refresh))
@@ -126,15 +116,6 @@
 		(if (< match_index 0) (setq match_index (dec (length matches))))
 		(if (> match_index (dec (length matches))) (setq match_index 0))
 		(def (. (elem-get matches match_index) :dirty) :paper +argb_red)))
-
-(defun update-meta-data ()
-	(defq buffer (. *edit* :get_buffer))
-	(bind '(cx cy ax ay) (. *edit* :get_cursor))
-	(bind '(sx sy) (. *edit* :get_scroll))
-	(scatter *meta_map*
-		:file (str *current_file*))
-	(scatter (.-> *meta_map* (:find :files) (:find (str *current_file*)))
-		:cx cx :cy cy :ax ax :ay ay :sx sx :sy sy :buffer buffer))
 
 ;import actions, bindings and app ui classes
 (import "./actions.inc")

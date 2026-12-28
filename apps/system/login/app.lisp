@@ -15,11 +15,6 @@
 	(ui-grid _ (:grid_height 1)
 		(ui-buttons ("Login" "Create") +event_login)))
 
-(defun position-window ()
-	(bind '(w h) (. *window* :pref_size))
-	(bind '(pw ph) (. (penv *window*) :get_size))
-	(. *window* :change_dirty (/ (- pw w) 2) (/ (- ph h) 2) w h))
-
 (defun get-username ()
 	(if (eql (defq user (get :clear_text username)) "") "Guest" user))
 
@@ -34,13 +29,11 @@
 	(open-child "service/net/app.lisp" +kn_call_run))
 
 (defun ask ()
-	;add centered
-	(. *window* :open :here)
-	(position-window)
+	(. *window* :open :middle)
 	(while (cond
 			((= (defq id (getf (defq msg (mail-read (task-mbox))) +ev_msg_target_id)) +event_layout)
 				;resized GUI
-				(position-window))
+				(. *window* :middle))
 			((= id +event_close)
 				;app close
 				:nil)

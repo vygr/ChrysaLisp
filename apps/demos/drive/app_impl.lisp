@@ -270,7 +270,6 @@
 	+spot_half (n2d 120) +spot_tunnel (n2d 0.6) +spot_every 100000
 	+cheer_loud (n2d 0.7) +cheer_aside (n2d 14) +cheer_up (n2d 2) +cheer_longest (n2d 80) +cheer_quick (n2d 0.7)
 	;a second, of (pii-time)
-	+channel_most (n2d 255)
 	;the map, the circuit's plan, ./plan.inc, on lib/nav/race_map.inc: the colour of
 	;the eye and of the cone of its look, how long and how wide; how many
 	;frames between redrawing the eye
@@ -427,10 +426,6 @@
 (ui-tool-tips *mode* '("auto pilot" "manual" "training, live"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
-(defun argb (rgb)
-	; (argb rgb) -> argb
-	(+ 0xff000000 (reduce (# (+ (<< %0 8) (n2i (* %1 +channel_most)))) rgb 0)))
-
 ;;;;;;;;;;;;;;;;
 ; the map
 ;;;;;;;;;;;;;;;;
@@ -546,7 +541,7 @@
 	(when circuit
 		(each (lambda (car)
 				(defq at (road-at (elem-get car +car_s) (elem-get car +car_across)) colours (elem-get car +car_colours))
-				(. minimap :dot (first at) (third at) (argb (nums-convert (slice colours 0 3) (doubles)))))
+				(. minimap :dot (first at) (third at) (rgb-argb (nums-convert (slice colours 0 3) (doubles)))))
 			cars))
 	(.-> minimap (:dot (first me_at) (third me_at) +map_eye +map_rim_mine) :show))
 
@@ -1686,7 +1681,7 @@
 		(enum-bind +chunk_held held state id kind box)
 		(and (eql state :mesh) (= kind +chunk_kind_road) (view-box? sides eye (slice box 0 3) (slice box 3 6))
 			(push draws (list id vvals road_p near_pics road_files)))))
-	(def render :clear (argb haze))
+	(def render :clear (rgb-argb haze))
 	(if (= (% frames +map_every) 0) (marker-draw))
 	(hands-draw)
 	(defq scene (cat draws
