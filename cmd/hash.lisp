@@ -13,7 +13,7 @@
         -h --help: this help info.
         -a --algorithm name: sha256, the default, sha384,
             sha512, crc32 or adler32.
-        -j --jobs num: max jobs per batch, default 4.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     The hash of each file, a line each, its path then
     the hash in hex, the path first so the lines can be
@@ -59,7 +59,7 @@
 	;initialize pipe details and command args, abort on error
 	(and
 		(defq stdio (create-stdio))
-		(defq opt_a "sha256" opt_j 4 args (options stdio usage))
+		(defq opt_a "sha256" opt_j 0 args (options stdio usage))
 		(cond
 			((not (. +hash_kinds :find opt_a))
 				(print "hash: no such algorithm " opt_a ", sha256, sha384, sha512, crc32 or adler32"))
@@ -67,12 +67,4 @@
 				(if (empty? (defq jobs (rest args)))
 					;no, so from stdin
 					(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
-				(if (<= (length jobs) opt_j)
-					;do the work when batch size ok !
-					(each (const work) jobs)
-					;do the jobs out there, by calling myself !
-					(each (lambda ((job result)) (prin result))
-						(pipe-farm (map (# (str (first args)
-								" -a " opt_a " -j " opt_j
-								" " (slice (str %0) 1 -2)))
-							(partition jobs opt_j)))))))))
+				(farm-files (cat (first args) " -a " opt_a) jobs opt_j (# (each (const work) %0)))))))

@@ -147,6 +147,19 @@
 (assert-list-eq "one that passed did so in this run, one failed, one is still to run"
 	(list *test_serial* +test_failed +test_not_run) (map sc_ran '("a" "b" "c")))
 (assert-list-eq "with what it counted, and how long it took" (list *test_serial* 12 0 1 700) (. sc_kept :find "a"))
+;what holds a node up: how long, and the check that was next
+(defq sc_watch (test-watch (list (task-nodeid))) sc_t (pii-time))
+(task-sleep 50000)
+(defq sc_held (pii-time))
+(while (< (- (pii-time) sc_held) 300000))
+(task-sleep 50000)
+(bind '(sc_us sc_from sc_times) (test-watched sc_watch))
+(assert-true "a task that gives no way for 300 ms holds its node as long, a hundredth for when it is looked at" (>= sc_us 280000))
+(assert-true "it is once at least that it was long" (>= sc_times 1))
+(assert-true "and it began when it did, or was looked at" (>= sc_from sc_t))
+(defq sc_checks '((100 "a.lisp:1" "one") (200 "a.lisp:2" "two") (300 "a.lisp:3" "three")))
+(assert-list-eq "the check it was on its way to is the next made" '("a.lisp:2" "two") (test-on-way 150 sc_checks))
+(assert-list-eq "with none after, it was on the way to its end" '("-" "its end") (test-on-way 301 sc_checks))
 ;a small machine is not given the 3D demos, and is given all the rest
 (defq sc_all (test-modules) sc_small (test-modules-here :t))
 (assert-true "a small machine has none of the 3D demos' tests" (notany (# (starts-with +test_demos %0)) sc_small))

@@ -15,7 +15,7 @@
         -s --summary: only the line of counts of each file.
         -t --tests path: go by this test module, not by those
             that assure the file.
-        -j --jobs num: max jobs per batch, default 32.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     Test coverage analysis. Has each public function, macro,
     class and method of a source file a test? Those that have
@@ -391,7 +391,7 @@
 	;initialize pipe details and command args, abort on error
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_v :nil opt_s :nil opt_t :nil opt_j 32 args (options stdio usage)))
+			(defq opt_v :nil opt_s :nil opt_t :nil opt_j 0 args (options stdio usage)))
 		;from args ?
 		(if (empty? (defq jobs (rest args)))
 			;no, so from stdin
@@ -400,16 +400,12 @@
 		;the test module to go by is given
 		(setq jobs (filter (lambda (f) (and (or opt_t (not (starts-with "tests/" f)) (eql f "tests/suite.inc")) (some (# (ends-with %0 f)) '(".vp" ".inc" ".lisp"))))
 			(map (const tca-plain) jobs)))
-		(if (<= (length jobs) opt_j)
-			;do the work when batch size ok !
-			(when (nempty? jobs)
-				(test-cache-load)
-				(test-covers-read)
-				(each (const work) jobs))
-			;do them all out there, by calling myself !
-			(each (lambda ((job result)) (prin result))
-				(sort (pipe-farm (map (# (str (first args) " -j " opt_j
-									(if opt_v " -v" "") (if opt_s " -s" "") (if opt_t (cat " -t " opt_t) "")
-									" " (slice (str %0) 1 -2)))
-							(partition jobs opt_j)))
-					(# (cmp (first %0) (first %1))))))))
+		(farm-files (cat (first args) (if opt_v " -v" "") (if opt_s " -s" "") (if opt_t (cat " -t " opt_t) ""))
+			;those near each other are assured by the same modules, and a module
+			;is read the once by a task, so they stay in their order, so many
+			;at a time; one node does them all at once
+			jobs (if (or (> opt_j 0) (= (length (lisp-nodes :t)) 1)) opt_j 48) (lambda (files)
+				(when (nempty? files)
+					(test-cache-load)
+					(test-covers-read)
+					(each (const work) files))))))

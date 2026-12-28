@@ -17,7 +17,7 @@
         -p --pack num: with -c, the glyphs one after another from
             this char code, in the order of their codes, in one
             page, no codes between them that have none.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     Inspects and outputs information about ChrysaLisp Vector Font (.ctf)
     or OpenType/TrueType (.otf/.ttf) files. If no files are specified on the
@@ -1190,7 +1190,7 @@
 (defun work (file)
 	(if opt_c
 		(progn
-			(defq new_file (cat (slice file 0 (dec (rfind "." file))) ".ctf")
+			(defq new_file (cat (slice file 0 (if (defq dot (rfind "." file)) (dec dot) -1)) ".ctf")
 				font_db :nil)
 			(with-read-lock file
 				(cond
@@ -1216,19 +1216,11 @@
 	;initialize pipe details and command args, abort on error
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_c :nil opt_v 0 opt_r (list) opt_j 1 opt_p :nil args (options stdio usage)))
+			(defq opt_c :nil opt_v 0 opt_r (list) opt_j 0 opt_p :nil args (options stdio usage)))
 		(if (empty? (defq jobs (rest args)))
 			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
-		(if (<= (length jobs) opt_j)
-			(each (const work) jobs)
-			(defq range_args (if (empty? opt_r) ""
-					(apply (const cat) (map (# (str " -r " (first %0) " " (second %0))) opt_r))))
-			(each (lambda ((job result)) (prin result))
-				(pipe-farm (map (# (str (first args)
-								" -j " opt_j
-								" -v " opt_v
-								(if opt_c " -c" "")
-								(if opt_p (str " -p " opt_p) "")
-								range_args
-								" " (slice (str %0) 1 -2)))
-						(partition jobs opt_j)))))))
+		(farm-files (str (first args) " -v " opt_v (if opt_c " -c" "") (if opt_p (str " -p " opt_p) "")
+				(apply (const cat) (cat (list "") (map (# (str " -r " (first %0) " " (second %0))) opt_r))))
+			jobs opt_j (# (each (lambda (file)
+				;one that throws, a font that is not one, and the rest are done
+				(catch (work file) (progn (print "Error: " file " " %0) :t))) %0)))))

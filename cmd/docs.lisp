@@ -8,7 +8,7 @@
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     Scan for documentation in files, creates
     a merged tree of all the information.
@@ -104,7 +104,7 @@
 			(if kids (push todo (list kids -1 methods))))))
 
 ;merge child work
-(defun merge-work ((job result))
+(defun merge-work (result)
 	(each (# (set (penv) %0 (cat (eval %0) %1)))
 		'(function_list macro_list class_list ffi_list key_list)
 		(gather (tree-load (string-stream result)) :functions :macros :classes :ffis :keys)))
@@ -113,22 +113,14 @@
 	;initialize pipe details and command args, abort on error
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_j 1 args (options stdio usage)))
+			(defq opt_j 0 args (options stdio usage)))
 		(defq function_list (list) macro_list (list)
 			class_list (list) key_list (list) ffi_list (list))
 		;from args ?
 		(if (empty? (defq jobs (rest args)))
 			;no, so from stdin
 			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
-		(if (<= (length jobs) opt_j)
-			;do the work when batch size ok !
-			(each (const work) jobs)
-			;do the jobs out there, by calling myself !
-			(each (const merge-work)
-				(pipe-farm (map (# (str (first args)
-								" -j " opt_j
-								" " (slice (str %0) 1 -2)))
-						(partition jobs opt_j)))))
+		(farm-files (first args) jobs opt_j (# (each (const work) %0)) (const merge-work))
 		;output results
 		(tree-save (io-stream 'stdout) (scatter (Lmap)
 				:macros macro_list :classes class_list :ffis ffi_list

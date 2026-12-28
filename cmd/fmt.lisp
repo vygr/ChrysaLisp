@@ -10,7 +10,7 @@
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 4.
+        -j --jobs num: max files per batch, default 0, as suits.
         -w --write: overwrite files in-place, default :nil.
         -c --check: list the files that need formatting.
         -l --limit num: line length that brings pressure to
@@ -169,35 +169,31 @@
 (defun main ()
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_j 4 opt_w :nil opt_c :nil opt_l 120 args (options stdio usage)))
+			(defq opt_j 0 opt_w :nil opt_c :nil opt_l 120 args (options stdio usage)))
 		(defq files (rest args))
 		(if (empty? files) (lines! (# (push files %0) :nil) (io-stream 'stdin)))
 		(setq files (usort (filter (lambda (file) (some (# (ends-with %0 file)) +file_types)) files)))
-		(cond
-			((<= (length files) opt_j)
-				;do them here
-				(each (lambda (file)
+		(defq cmd (str (first args) " -l " opt_l)
+			;a file done here
+			here (# (each (lambda (file)
 						(defq formatted (work file))
 						(cond
 							(opt_c (if formatted (print "Needs formatting: " file)))
 							(opt_w (if formatted (write-file file formatted)))
 							(:t (prin (ifn formatted (load file))))))
-					files))
-			((or opt_w opt_c)
-				;farm out the checking, then do any writing here, with no
+					%0)))
+		(cond
+			;the text of them all, and no name in it, so in their order, here
+			;if not told how many to a batch
+			((nor opt_w opt_c) (farm-files cmd files (if (> opt_j 0) opt_j (max (length files) 1)) here))
+			(:t ;farm out the checking, then do any writing here, with no
 				;task still to start that might import a half written file
 				(defq needs (list))
-				(each (lambda ((job result))
+				(farm-files (cat cmd " -c") files opt_j here (lambda (result)
 						(each (# (if (starts-with "Needs formatting: " %0) (push needs (slice %0 18 -1)) (print %0)))
-							(split result "\n")))
-					(pipe-farm (map (# (str (first args) " -c -j " opt_j " -l " opt_l " " (slice (str %0) 1 -2)))
-							(partition files opt_j))))
+							(split result "\n"))))
 				(each (lambda (file)
 						(if opt_c
 							(print "Needs formatting: " file)
 							(if (defq formatted (work file)) (write-file file formatted))))
-					(sort needs)))
-			(:t ;farm out the formatting, and print the results
-				(each (lambda ((job result)) (prin result))
-					(pipe-farm (map (# (str (first args) " -j " opt_j " -l " opt_l " " (slice (str %0) 1 -2)))
-							(partition files opt_j))))))))
+					(sort needs))))))

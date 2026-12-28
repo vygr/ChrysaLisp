@@ -34,7 +34,7 @@ Usage: brackets [options] [path] ...
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 8.
+        -j --jobs num: max files per batch, default 0, as suits.
         -v --verbosity [level]: verbosity level 0..3 (default 0, bare -v is 1).
             0: standard (file: OK or error).
             1: summary (total bracket count, max nesting depth).
@@ -73,7 +73,7 @@ Usage: check [options] [path] ...
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
         -c --checks names: only these checks, a , between
             them, default all of them.
 
@@ -395,7 +395,7 @@ Usage: ctf [options] [path] ...
         -p --pack num: with -c, the glyphs one after another from
             this char code, in the order of their codes, in one
             page, no codes between them that have none.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     Inspects and outputs information about ChrysaLisp Vector Font (.ctf)
     or OpenType/TrueType (.otf/.ttf) files. If no files are specified on the
@@ -483,7 +483,7 @@ Usage: docs [options] [path] ...
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     Scan for documentation in files, creates
     a merged tree of all the information.
@@ -517,7 +517,7 @@ Usage: edit [options] [path] ...
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
         -c --cmd '...': commands to execute.
         -s --script path: file containing command to execute.
         -q --quiet: quiet mode, no output except from (edit-print).
@@ -620,7 +620,7 @@ Usage: fmt [options] [path] ...
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 4.
+        -j --jobs num: max files per batch, default 0, as suits.
         -w --write: overwrite files in-place, default :nil.
         -c --check: list the files that need formatting.
         -l --limit num: line length that brings pressure to
@@ -731,7 +731,7 @@ Usage: forward [options] [path] ...
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     Scan source files for a function or macro that is
     used above where it is defined, as the head of a form
@@ -785,7 +785,7 @@ Usage: grep [options] [pattern] [path] ...
         -x --regexp: regexp mode, default :nil.
         -c --coded: encoded pattern mode, default :nil.
         -m --md: md doc mode, default :nil.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
         -v --inverse: invert match, select non-matching lines, default :nil.
         -i --ignore-case: case-insensitive mode, default :nil.
         -n --line-number: prefix line numbers, default :nil.
@@ -856,7 +856,7 @@ Usage: hash [options] [path] ...
         -h --help: this help info.
         -a --algorithm name: sha256, the default, sha384,
             sha512, crc32 or adler32.
-        -j --jobs num: max jobs per batch, default 4.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     The hash of each file, a line each, its path then
     the hash in hex, the path first so the lines can be
@@ -873,7 +873,7 @@ Usage: hbook [options] [path] ...
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
         -t --tbits num: bit size for data tokens, default 8.
         -c --codebook path: codebook filename, default :nil.
 
@@ -922,7 +922,7 @@ Usage: imports [options] [path] ...
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 8.
+        -j --jobs num: max files per batch, default 0, as suits.
         -w --write: write new file, default :nil.
 
     Scan for import statements in .vp, .inc, .lisp, .mtn files,
@@ -938,7 +938,7 @@ Usage: includes [options] [path] ...
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 8.
+        -j --jobs num: max files per batch, default 0, as suits.
         -d --defs defs: class definitions map, default :nil.
         -w --write: write new file, default :nil.
 
@@ -1807,7 +1807,7 @@ Usage: tca [options] [path] ...
         -s --summary: only the line of counts of each file.
         -t --tests path: go by this test module, not by those
             that assure the file.
-        -j --jobs num: max jobs per batch, default 32.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     Test coverage analysis. Has each public function, macro,
     class and method of a source file a test? Those that have
@@ -1854,7 +1854,7 @@ Usage: template [options] [path] ...
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     Template command app for you to copy as
     a starting point.
@@ -1880,7 +1880,8 @@ Usage: tests [options] [path] ...
         -v --verbose: show every test, not just the failures.
         -f --frames: record stack frames, so an error says what
             was running. Slower.
-        -j --jobs num: max modules per batch, default 1.
+        -j --jobs num: max modules per batch, default 0, as
+            suits: 1, no two take as long.
         -c --counts: end with a line of counts, not the summary.
             The task of a batch is run with this.
         -a --all: run every module, whatever the cache has. For
@@ -1892,10 +1893,12 @@ Usage: tests [options] [path] ...
         -u --uncovered: list the files no module assures, with how
             long, s, and how many modules, a change to each runs, the
             longest first. Run none.
-        -w --watch: say at the end the longest a task was kept
-            from running on each node, while the modules ran.
-            One that does not give way for a second or two is
-            why a test with a deadline fails now and then.
+        -w --watch: run each module alone, one after another, and
+            say at the end how long each kept the other tasks of
+            its node from running, the longest first, and the
+            check it was on its way to. To profile by, on one
+            node and a quiet machine: what is slow, and what is
+            to give way.
         -r --report hex: mail each check, as it is made, to this
             mailbox. A farmed batch is given it, its farm says
             where each module is, and a late one's last check.

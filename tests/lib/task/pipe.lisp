@@ -114,6 +114,28 @@
 (assert-list-eq "pipe farm, a command that is too slow is given up on" '("echo quick")
 	(map (const first) farmed))
 
+; --- The files of a command, by its -j: here if one batch, else a farm ---
+(defq nodes (length (lisp-nodes :t)) farm_files '("lib/task/pipe.inc" "lib/task/cmd.inc" "lib/task/farm.inc"))
+(assert-list-eq "farm parts, of as many as told, in their order" '((1 2) (3 4) (5)) (farm-parts '(1 2 3 4 5) 2))
+(assert-list-eq "farm parts, 0 is a batch a node, of as many as the least or more" (list (min nodes (length (files-all "lib/math"))) 1 1)
+	(list (length (farm-parts (map (const str) (files-all "lib/math")) 0)) (length (farm-parts farm_files 0 3)) (length (farm-parts farm_files 0 40))))
+;dealt out by size, the biggest first, and each file once
+(defq farm_all (files-all "lib/task") farm_dealt (farm-parts farm_all 0))
+(assert-list-eq "farm parts, every file is in one of them" (sort (cat farm_all)) (sort (apply (const cat) farm_dealt)))
+(assert-true "farm parts, the biggest first in each" (or (= nodes 1) (every (lambda (part)
+	(defq sizes (map (# (second (pii-fstat %0))) part)) (eql (str sizes) (str (sort (cat sizes) (# (- %1 %0)))))) farm_dealt)))
+(defun farm-said (cmd size &optional patience)
+	; (farm-said cmd size [patience]) -> (lost here said)
+	;how it went, what was done here, and the first word of each line said
+	(defq here (list) said (list))
+	(list (farm-files cmd farm_files size (# (push here %0))
+			(# (each (lambda (line) (push said (first (split line)))) (filter nempty? (split %0 "\n")))) :nil patience) here said))
+(assert-eq "farm files, no more than a batch is done here" (str (list 0 (list farm_files) '())) (str (farm-said "hash" 3)))
+(assert-eq "farm files, more are farmed, and said in the order of the batches" (str (list 0 '() farm_files)) (str (farm-said "hash" 2)))
+;a batch that has no answer is not passed over: its files are counted, and
+;said on stderr
+(assert-eq "farm files, those that had no answer are counted" (str '(3 () ())) (str (farm-said "lisp -r (task-sleep 20000000) | hash" 2 100000)))
+
 ;a pipe that is told its input has ended, read till it stops, and closed,
 ;closes at once. A stderr can stop, and be read as stopped, while the last
 ;of the stdout is still coming, and the close then waited for it to stop

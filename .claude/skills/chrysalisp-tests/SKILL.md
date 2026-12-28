@@ -155,7 +155,9 @@ Options:
 	them. **More than one `=p= start` of a module is that fault**: look for
 	it first when a run is slow.
 
-*	`tests -w` says the longest a task was kept from running on each node.
+*	`tests -w` runs each module alone and says the longest it kept the other
+	tasks of its node from running, the longest first, and the check it was
+	on its way to: the fault is what that check is of, or just before it.
 	A module that holds its node a second or more is why a test elsewhere
 	fails now and then: its long loops need a `(task-slice)`.
 

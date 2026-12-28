@@ -14,7 +14,7 @@
         -x --regexp: regexp mode, default :nil.
         -c --coded: encoded pattern mode, default :nil.
         -m --md: md doc mode, default :nil.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
         -v --inverse: invert match, select non-matching lines, default :nil.
         -i --ignore-case: case-insensitive mode, default :nil.
         -n --line-number: prefix line numbers, default :nil.
@@ -160,7 +160,7 @@
 			(defq pattern "" opt_f :nil opt_w :nil
 				opt_x :nil opt_c :nil opt_m :nil
 				opt_v :nil opt_i :nil opt_n :nil opt_k :nil opt_C 0 opt_o :nil
-				opt_j 1 args (options stdio usage)))
+				opt_j 0 args (options stdio usage)))
 		(and (eql pattern "") (> (length args) 1)
 			(defq pattern (second args) args (erase args 1 2)))
 		(if opt_c (setq pattern (hex-decode pattern)))
@@ -171,19 +171,12 @@
 					(if (empty? (defq jobs (rest args)))
 						;no, so from stdin
 						(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
-					(if (<= (length jobs) opt_j)
-						;do the work when batch size ok !
-						(each (const grep-file) jobs)
-						;do them all out there, by calling myself !
-						(each (lambda ((job result)) (prin result))
-							(pipe-farm (map (# (str (first args) " -c -f -e " (hex-encode pattern)
-											(if opt_w " -w" "") (if opt_x " -x" "")
-											(if opt_m " -m" "") (if opt_v " -v" "")
-											(if opt_i " -i" "") (if opt_n " -n" "")
-											(if opt_k " -k" "")
-											" -j " opt_j
-											" " (slice (str %0) 1 -2)))
-									(partition jobs opt_j))))))
+					(farm-files (cat (first args) " -c -f -e " (hex-encode pattern)
+							(if opt_w " -w" "") (if opt_x " -x" "")
+							(if opt_m " -m" "") (if opt_v " -v" "")
+							(if opt_i " -i" "") (if opt_n " -n" "")
+							(if opt_k " -k" ""))
+						jobs opt_j (# (each (const grep-file) %0))))
 				(:t (if (empty? (defq jobs (rest args)))
 						;grep stream from stdin
 						(grep-stream (io-stream 'stdin))

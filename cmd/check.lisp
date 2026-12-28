@@ -10,7 +10,7 @@
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
         -c --checks names: only these checks, a , between
             them, default all of them.
 
@@ -1696,7 +1696,8 @@
 	(and (nempty? inner) (eql (first (first inner)) :symbol) (third (first inner))))
 
 (defun names-of (path)
-	; (names-of path) -> (names imports)
+	; (names-of path) -> (names imports prefixes)
+	;names a set, prefixes what a name made by a macro begins with
 	(unless (defq got (. *names_of* :find path))
 		(defq names (list) more (list) top (if (defq in (file-stream path)) (first (tree-read in))) todo (if top (list top) (list)))
 		(while (defq nodes (pop todo))
@@ -1749,20 +1750,25 @@
 												(push names (third (first pair))))))
 									(list inner) 1)))))
 				nodes))
-		(. *names_of* :insert path (setq got (list names more))))
+		(defq known (Fset (max 1 (/ (length names) 4))) made (list))
+		(each (# (if (starts-with "prefix " %0) (push made (slice %0 7 -1)) (. known :insert %0))) names)
+		(. *names_of* :insert path (setq got (list known more made))))
 	got)
 
 (defun names-from (paths)
-	; (names-from paths) -> fset
-	;what those files name, and every file they import, at any depth
-	(defq out (Fset 101) seen (Fset 31) todo (cat paths))
+	; (names-from paths) -> ((fset ...) (prefix ...))
+	;what those files name, and every file they import, at any depth, a set
+	;of each file. They are not put into one: a file asks after a few names,
+	;and those it may be given are some thousands, put in anew for each file
+	(defq sets (list) prefixes (list) seen (Fset 31) todo (cat paths))
 	(while (defq path (pop todo))
 		(unless (. seen :find path)
 			(. seen :insert path)
-			(bind '(n i) (names-of path))
-			(each (# (. out :insert %0)) n)
+			(bind '(n i p) (names-of path))
+			(push sets n)
+			(each (# (push prefixes %0)) p)
 			(each (# (push todo %0)) i)))
-	out)
+	(list sets prefixes))
 
 (defun check-unbound (file top)
 	;(f ...) where f is no function, macro or name of the system, nor named
@@ -1771,16 +1777,22 @@
 	;the context by the path from the root, ./ or not as it was given
 	(defq at (if (starts-with "./" file) (slice file 2 -1) file)
 		context (some (# (if (starts-with (first %0) at) (rest %0))) +unbound_context)
-		known (names-from (cat (list file "class/lisp/root.inc") (ifn context (list)))) todo (list top)
-		prefixes (list))
-	(. known :each (# (if (starts-with "prefix " %0) (push prefixes (slice %0 7 -1)))))
+		asked (Fmap 31) todo (list top))
+	(bind '(sets prefixes) (names-from (cat (list file "class/lisp/root.inc") (ifn context (list)))))
+	;is a name one of any of them, looked for the once
+	(defun known? (name)
+		(defq said (. asked :find name))
+		(unless said
+			(. asked :insert name (setq said (if (or (some (# (. %0 :find name)) sets)
+				(some (# (starts-with %0 name)) prefixes)) :yes :no))))
+		(eql said :yes))
 	(while (defq nodes (pop todo))
 		(each (lambda (node)
 				(when (defq kids (tree-form? node))
 					(defq inner (forms-of kids) head (head-of inner) n (length inner))
-					(and head (not (. *root_all* :find head)) (not (. known :find head))
+					(and head (not (. *root_all* :find head))
 						(not (find (first head) ":+%&.,~'`0123456789"))
-						(notany (# (starts-with %0 head)) prefixes)
+						(not (known? head))
 						(found file (first inner) "unbound" head " is called, and is no function or macro of the system, of this file, or of what it imports"))
 					(cond
 						((not head) (push todo inner))
@@ -2098,7 +2110,7 @@
 	;initialize pipe details and command args, abort on error
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_j 1 opt_c :nil args (options stdio usage)))
+			(defq opt_j 0 opt_c :nil args (options stdio usage)))
 		;a pset, each check's name is a string of the code, its str_hashslot
 		;says where it is after the first look, and (pfind) of a pset gives
 		;the key back, (pfindi) makes a num of where it is
@@ -2130,13 +2142,7 @@
 						(push out f)
 						(reduce (# (if (scratch? %1) %0 (push %0 %1))) (files-all f +check_exts) out)))
 				jobs (list)))
-		(if (<= (length jobs) opt_j)
-			;do the work when batch size ok !
-			(each (const work) jobs)
-			;do them all out there, by calling myself !
-			(each (lambda ((job result)) (prin result))
-				(pipe-farm (map (# (str (first args)
-								" -j " opt_j
-								(if opt_c (cat " -c " opt_c) "")
-								" " (slice (str %0) 1 -2)))
-						(partition jobs opt_j)))))))
+		;each batch reads what its files import the once, so many small ones
+		;read the same over and over: the whole tree on one node was 46 s by
+		;40 and 21 all in one
+		(farm-files (cat (first args) (if opt_c (cat " -c " opt_c) "")) jobs opt_j (# (each (const work) %0)) :nil 40)))

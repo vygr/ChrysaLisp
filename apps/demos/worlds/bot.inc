@@ -371,6 +371,8 @@
 	;times, as the app does
 	(defq try (Roll board feel) bot (Bot board try route rough) out :nil asks +bot_asks)
 	(until out
+		;the other tasks of the node have a turn, a level is some thousand steps
+		(task-slice)
 		(bind '(x z) (. bot :lean))
 		(when (setq out (. bot :on (. try :step +roll_dt x z) +roll_dt))
 			(when (and (list? out) (not (second out)) (> asks 0))

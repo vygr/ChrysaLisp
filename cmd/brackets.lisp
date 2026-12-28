@@ -18,7 +18,7 @@
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 8.
+        -j --jobs num: max files per batch, default 0, as suits.
         -v --verbosity [level]: verbosity level 0..3 (default 0, bare -v is 1).
             0: standard (file: OK or error).
             1: summary (total bracket count, max nesting depth).
@@ -153,17 +153,10 @@
 (defun main ()
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_j 8 opt_v 0 opt_q :nil args (options stdio usage)))
+			(defq opt_j 0 opt_v 0 opt_q :nil args (options stdio usage)))
 		(defq jobs (rest args))
 		(if (empty? jobs)
 			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
 		(setq jobs (filter (lambda (f) (some (# (ends-with %0 f)) +file_types)) jobs))
-		(if (<= (length jobs) opt_j)
-			(each (# (work %0 opt_v opt_q)) jobs)
-			(each (lambda ((job result)) (prin result))
-				(pipe-farm (map (# (str (first args)
-								" -j " opt_j
-								(if (/= opt_v 0) (cat " -v " (str opt_v)) "")
-								(if opt_q " -q" "")
-								" " (slice (str %0) 1 -2)))
-						(partition jobs opt_j)))))))
+		(farm-files (cat (first args) (if (/= opt_v 0) (cat " -v " (str opt_v)) "") (if opt_q " -q" ""))
+			jobs opt_j (# (each (# (work %0 opt_v opt_q)) %0)))))

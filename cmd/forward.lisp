@@ -10,7 +10,7 @@
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     Scan source files for a function or macro that is
     used above where it is defined, as the head of a form
@@ -95,19 +95,11 @@
 	;initialize pipe details and command args, abort on error
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_j 1 args (options stdio usage)))
+			(defq opt_j 0 args (options stdio usage)))
 		;from args ?
 		(if (empty? (defq jobs (rest args)))
 			;no, so from stdin
 			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
 		;only source files
 		(setq jobs (filter (lambda (f) (some (# (ends-with %0 f)) '(".vp" ".inc" ".lisp" ".mtn"))) jobs))
-		(if (<= (length jobs) opt_j)
-			;do the work when batch size ok !
-			(each (const work) jobs)
-			;do them all out there, by calling myself !
-			(each (lambda ((job result)) (prin result))
-				(pipe-farm (map (# (str (first args)
-								" -j " opt_j
-								" " (slice (str %0) 1 -2)))
-						(partition jobs opt_j)))))))
+		(farm-files (first args) jobs opt_j (# (each (const work) %0)))))

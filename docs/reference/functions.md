@@ -6310,6 +6310,38 @@ the farm let go of, its work has stopped, and the GPU's if it was set
 aside while it got ready
 ```
 
+### farm-files
+
+```code
+(farm-files cmd files size here [took least patience]) -> num
+
+the files of a command done, here if they are no more than a batch,
+(here files), and nothing else is asked first: a child of the farm is
+told how many it has, and gets to work. Else by a farm of the command
+itself, cmd its name and options but for the -j, (farm-parts). What
+each batch said is given to (took said), prin if not given, in the
+order of the batches. A file of a batch that had no answer is said on
+stderr, a command that says nothing when all is well would else say
+that of a file it never saw, and how many is the result. patience is
+how long a batch is given, in microseconds, if not by how many files it
+has. The names here are long, the functions given are called with them
+about
+```
+
+### farm-parts
+
+```code
+(farm-parts files size [least]) -> (files ...)
+
+the files in the batches they are farmed out in, by the -j of a
+command: of that many, or with 0 a batch for each node of this machine,
+of least files or more, fewer are not worth a task. What a command does
+with a file goes by its size, and the sizes are far apart, so those are
+dealt out, the biggest first, each to the batch with the least so far:
+one of 37 MB has a batch to itself, near enough. How big each is is
+asked the once, before the sort
+```
+
 ### fat32-chain
 
 ```code

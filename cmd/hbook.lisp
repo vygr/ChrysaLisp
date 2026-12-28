@@ -9,7 +9,7 @@
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
         -t --tbits num: bit size for data tokens, default 8.
         -c --codebook path: codebook filename, default :nil.
 
@@ -35,7 +35,7 @@
 			(setq stream :nil))))
 
 ;merge child work
-(defun merge-work ((job result))
+(defun merge-work (result)
 	(defq freqs (tree-load (string-stream result)))
 	(. freqs :each (lambda (k v) (. freq_map :update k (# (if %0 (+ %0 v) v))))))
 
@@ -43,22 +43,13 @@
 	;initialize pipe details and command args, abort on error
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_c :nil opt_j 1 opt_t 8 args (options stdio usage)))
+			(defq opt_c :nil opt_j 0 opt_t 8 args (options stdio usage)))
 		(defq freq_map (Fmap 101))
 		;from args ?
 		(if (empty? (defq jobs (rest args)))
 			;no, so from stdin
 			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
-		(if (<= (length jobs) opt_j)
-			;do the work when batch size ok !
-			(each (const work) jobs)
-			;do the jobs out there, by calling myself !
-			(each (const merge-work)
-				(pipe-farm (map (# (str (first args)
-								" -j " opt_j
-								" -t " opt_t
-								" " (slice (str %0) 1 -2)))
-						(partition jobs opt_j)))))
+		(farm-files (str (first args) " -t " opt_t) jobs opt_j (# (each (const work) %0)) (const merge-work))
 		;write codebook if requested
 		(when opt_c
 			(with-write-lock opt_c

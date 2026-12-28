@@ -1319,7 +1319,7 @@ new trap there with its test. Others to know:
 	`cmd/`.
 
 *	Run `check` on new or changed Lisp before its first run. It reads paths
-	from stdin, one folder or file at a time: `files <folder> | check -j 40`,
+	from stdin, one folder or file at a time: `files <folder> | check`,
 	or the paths of files and folders as its arguments, any number:
 	`check lib/physics/ tests/apps/demos/space/field.lisp`. `files` takes one
 	path and an ending, so `files a/ b/` lists a/ ending in b/, nothing.

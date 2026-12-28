@@ -17,7 +17,8 @@
         -v --verbose: show every test, not just the failures.
         -f --frames: record stack frames, so an error says what
             was running. Slower.
-        -j --jobs num: max modules per batch, default 1.
+        -j --jobs num: max modules per batch, default 0, as
+            suits: 1, no two take as long.
         -c --counts: end with a line of counts, not the summary.
             The task of a batch is run with this.
         -a --all: run every module, whatever the cache has. For
@@ -29,10 +30,12 @@
         -u --uncovered: list the files no module assures, with how
             long, s, and how many modules, a change to each runs, the
             longest first. Run none.
-        -w --watch: say at the end the longest a task was kept
-            from running on each node, while the modules ran.
-            One that does not give way for a second or two is
-            why a test with a deadline fails now and then.
+        -w --watch: run each module alone, one after another, and
+            say at the end how long each kept the other tasks of
+            its node from running, the longest first, and the
+            check it was on its way to. To profile by, on one
+            node and a quiet machine: what is slow, and what is
+            to give way.
         -r --report hex: mail each check, as it is made, to this
             mailbox. A farmed batch is given it, its farm says
             where each module is, and a late one's last check.
@@ -93,7 +96,7 @@
 	;initialize pipe details and command args, abort on error
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_m :nil opt_n :nil opt_l :nil opt_v :nil opt_f :nil opt_j 1 opt_c :nil opt_a :nil opt_s :nil opt_u :nil opt_w :nil opt_e :nil opt_r :nil
+			(defq opt_m :nil opt_n :nil opt_l :nil opt_v :nil opt_f :nil opt_j 0 opt_c :nil opt_a :nil opt_s :nil opt_u :nil opt_w :nil opt_e :nil opt_r :nil
 				args (options stdio usage)))
 		(defq modules (cond
 				((nempty? (rest args)) (rest args))
@@ -102,7 +105,7 @@
 		(cond
 			(opt_l (each (const print) modules))
 			((catch
-					(run-suite modules opt_v opt_f opt_j opt_c opt_a opt_s opt_w opt_e :t opt_r opt_u)
+					(run-suite modules opt_v opt_f (max opt_j 1) opt_c opt_a opt_s opt_w opt_e :t opt_r opt_u)
 					(progn
 						(print "CRITICAL ERROR: Test suite crashed or threw exception.")
 						(print "Error object: " %0)

@@ -9,7 +9,7 @@
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 1.
+        -j --jobs num: max files per batch, default 0, as suits.
         -c --cmd '...': commands to execute.
         -s --script path: file containing command to execute.
         -q --quiet: quiet mode, no output except from (edit-print).
@@ -112,13 +112,14 @@
 							(stream-flush out_stream)
 							(setq out_stream :nil))))
 				(unless opt_q (print "Edited: " *file*)))
-			(unless opt_q (print "Error editing " *file* ": " %0)))))
+			;:t, the rest of the batch is still to be done
+			(progn (unless opt_q (print "Error editing " *file* ": " %0)) :t))))
 
 (defun main ()
 	; Initialize options
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_j 1 opt_c :nil opt_s :nil opt_q :nil args (options stdio usage)))
+			(defq opt_j 0 opt_c :nil opt_s :nil opt_q :nil args (options stdio usage)))
 		; file list (args or stdin)
 		(if (empty? (defq jobs (rest args)))
 			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
@@ -131,8 +132,10 @@
 				(write-blk script_stream (load opt_s))))
 
 		(and (>= (stream-seek script_stream 0 0) 0) (nempty? jobs)
-			(if (<= (length jobs) opt_j)
-				(progn
+			(farm-files (cat (first args) (if opt_q " -q" "")
+					(if opt_c (cat " -c \q" opt_c "\q") "")
+					(if opt_s (cat " -s " opt_s) ""))
+				jobs opt_j (lambda (files)
 					(cond
 						(opt_s
 							; compile user script
@@ -148,13 +151,4 @@
 								(if form (push body form)))
 							(setq body (macrobind body))
 							(defq fnc `(lambda () ~body))))
-					(each (# (work %0 fnc)) jobs))
-				; distribute to farm
-				(each (lambda ((job result)) (prin result))
-					(pipe-farm (map (# (str (first args)
-									" -j " opt_j
-									(if opt_q " -q" "")
-									(if opt_c (cat " -c \q" opt_c "\q") "")
-									(if opt_s (cat " -s " opt_s) "")
-									" " (slice (str %0) 1 -2)))
-							(partition jobs opt_j))))))))
+					(each (# (work %0 fnc)) files))))))

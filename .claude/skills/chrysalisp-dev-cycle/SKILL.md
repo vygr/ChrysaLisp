@@ -912,9 +912,9 @@ gate a release, not a commit (Chris, 2026-12-23).
 *	The M4 on one node, at full speed and quiet, is a run to profile by
 	and no gate (the user, 2026-12-28): all is on the one node, so what
 	holds it up is seen. It is to find the slow code, and what is to give
-	way to the rest, `(task-band :background)`. `tests -w` says the
-	longest a task was kept waiting, but not by which module: run those
-	in question alone with `-w -m`.
+	way to the rest, `(task-band :background)`. `tests -w -a` runs
+	each module alone and says how long each held the node, the longest
+	first, how many times over 100 ms, and the check it was on its way to.
 
 *	A release: every platform, every module, none failed, before the tag.
 	`~/.ssh/cl_gate.sh [-b]` is the clone on the x64 and the Pi before a

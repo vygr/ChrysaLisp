@@ -10,7 +10,7 @@
 
     options:
         -h --help: this help info.
-        -j --jobs num: max jobs per batch, default 8.
+        -j --jobs num: max files per batch, default 0, as suits.
         -d --defs defs: class definitions map, default :nil.
         -w --write: write new file, default :nil.
 
@@ -261,7 +261,7 @@
 	;initialize pipe details and command args, abort on error
 	(when (and
 			(defq stdio (create-stdio))
-			(defq opt_j 8 opt_d :nil opt_w :nil args (options stdio usage)))
+			(defq opt_j 0 opt_d :nil opt_w :nil args (options stdio usage)))
 		(defq defs_map (Fmap 11) depends_cache (Fmap 101))
 		(cond
 			(opt_d
@@ -288,14 +288,5 @@
 			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
 		;only .vp files
 		(setq jobs (filter (# (ends-with ".vp" %0)) jobs))
-		(if (<= (length jobs) opt_j)
-			;do the work when batch size ok !
-			(each (const work) jobs)
-			;do the jobs out there, by calling myself !
-			(each (lambda ((job result)) (prin result))
-				(pipe-farm (map (# (str (first args)
-								" -j " opt_j
-								(if opt_d (cat " -d \q" opt_d "\q") "")
-								(if opt_w " -w " "")
-								" " (slice (str %0) 1 -2)))
-						(partition jobs opt_j)))))))
+		(farm-files (cat (first args) (if opt_d (cat " -d \q" opt_d "\q") "") (if opt_w " -w" ""))
+			jobs opt_j (# (each (const work) %0)))))

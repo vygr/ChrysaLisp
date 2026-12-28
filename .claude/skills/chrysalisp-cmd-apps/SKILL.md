@@ -79,7 +79,7 @@ Copy `cmd/template.lisp` as the starting point:
 
 	    options:
 	        -h --help: this help info.
-	        -j --jobs num: max jobs per batch, default 1.
+	        -j --jobs num: max files per batch, default 0, as suits.
 
 	    If no paths given on command line
 	    then will take paths from stdin.")
@@ -94,20 +94,12 @@ Copy `cmd/template.lisp` as the starting point:
 		;initialize pipe details and command args, abort on error
 		(when (and
 				(defq stdio (create-stdio))
-				(defq opt_j 1 args (options stdio usage)))
+				(defq opt_j 0 args (options stdio usage)))
 			;from args ?
 			(if (empty? (defq jobs (rest args)))
 				;no, so from stdin
 				(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
-			(if (<= (length jobs) opt_j)
-				;do the work when batch size ok !
-				(each (const work) jobs)
-				;do the jobs out there, by calling myself !
-				(each (lambda ((job result)) (prin result))
-					(pipe-farm (map (# (str (first args)
-							" -j " opt_j
-							" " (slice (str %0) 1 -2)))
-						(partition jobs opt_j)))))))
+			(farm-files (first args) jobs opt_j (# (each (const work) %0)))))
 
 ## Key Patterns
 
@@ -130,15 +122,41 @@ Copy `cmd/template.lisp` as the starting point:
 	Without the `:nil` only the first path is read; this page had it so
 	till 2026-11-24, and the `hash` command made from it read one path.
 
-*	**Self-invocation for parallelism:** When the job batch exceeds
-	`opt_j`, farm it out by calling *yourself*: build each child's
-	command line from `(first args)` (the program name) plus your flags
-	plus the job paths, and run them with `(pipe-farm (partition jobs
-	opt_j))`. Results come back as `((job result) ...)`; print each
-	result with `prin`.
+*	**The `-j` option, one rule for all:** `-j num` is the most files to
+	a batch, exactly that. `-j 0`, the default, lets the command decide.
+	A command does not write its own farm: `(farm-files cmd files opt_j
+	here [took least patience])` of `lib/task/cmd.inc` has it, where `cmd`
+	is `(first args)` and your flags, without the `-j`.
 
-*	**Quoting:** `(slice (str %0) 1 -2)` is a batch of paths printed
-	without its list's brackets. Each path stays quoted, so one with a
+	*	No more files than a batch, and it is `(here files)` in this
+		task, at once: no size asked, no node counted. A child is told
+		how many it has as its `-j`, so it only gets to work.
+
+	*	More, and the command farms itself. With `-j 0` that is a batch
+		for each node of this machine, the files dealt out biggest
+		first, each to the batch with the fewest bytes so far, and on one
+		node all of them here. Under `least` files is not worth a task.
+
+	*	What each batch said goes to `(took said)`, `prin` if not given:
+		a merge of partial results, as `docs` and `hbook` have.
+
+	*	A file of a batch that never answered is said on stderr. Of a
+		command that is silent when all is well, silence was taken for
+		it.
+
+	*	Many files are done by one task: a file that throws is to be
+		caught and said, the handler giving `:t`, or the rest of its batch
+		is lost with it, and nothing of one file may be left for the next.
+
+	*	Batches come back biggest file first, not in the order given. A
+		command whose lines do not name their file, `fmt`, does them here.
+
+	*	One whose time does not go by the size of its files gives its own
+		number in place of 0: `tca` 48, in their order, as files near
+		each other are assured by the same modules, and `tests` 1.
+
+*	**Quoting:** a batch goes to its child as `(slice (str files) 1 -2)`,
+	the paths printed without their list's brackets. Each path stays quoted, so one with a
 	space is still one argument to the child. Encode tricky arguments
 	(e.g., patterns) with `hex-encode` and decode them on the child
 	side (see `cmd/grep.lisp`).

@@ -882,6 +882,7 @@
 (defun ws-knocks (made rough)
 	(defq board (first made) try (Roll board (first *feels*)) bot (Bot board try (elem-get (elem-get made +made_solved) +solved_route) rough) out :nil knocks 0)
 	(until out
+		(task-slice)
 		(bind '(x z) (. bot :lean))
 		(setq out (. bot :on (. try :step +roll_dt x z) +roll_dt))
 		(if (. try :knocked) (setq knocks (inc knocks))))

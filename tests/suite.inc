@@ -59,6 +59,12 @@
 	(enum age hash names changed assures))
 ;what is kept of a module: the run it last passed in, or +test_failed or
 ;+test_not_run, what it counted, and how long it took, ms
+;what holds a node up, (test-watched): the longest a task there was kept
+;waiting, us, how many times it was over +test_hold_ms, how long the
+;module ran, ms, the module, and the check it was on its way to, where it
+;is and its name
+(enums +test_hold 0
+	(enum us times ran module where name))
 (enums +test_kept 0
 	(enum ran passes failures skips ms))
 
@@ -76,6 +82,9 @@
 	;and three times beside themselves, each slower for it, and after three
 	;the farm stops and every batch still out has no result. A check, or a
 	;(test-note), starts the time again
+	;with -w each module is run alone, and a line for what it held its node
+	;by: *test_checked* is when each check of it was made, where and its name
+	+test_held_line "=w= " +test_hold_ms 100 *test_watch* :nil *test_checked* (list) *test_holds* (list)
 	+test_counts "=== " +test_module_counts "=#= " +test_retry 3600000000
 	;where the tests of the 3D demos and games are, (test-modules-here)
 	+test_demos "tests/apps/demos/"
@@ -142,6 +151,7 @@
 	;a check is made, said to the task that farmed the module if there is
 	;one, with where it is, file:line, if it is known
 	(++ *test_seq*)
+	(if *test_watch* (push *test_checked* (list (pii-time) (ifn where "-") name)))
 	(if *test_report* (mail-send *test_report*
 			(cat *test_file* " " (str *test_seq*) " " (ifn where "-") " " name))))
 
@@ -150,6 +160,7 @@
 	;what a module waits on, said to the task that farmed it as a check is,
 	;and not counted: a wait that does not end says what it waits for. It
 	;has the number of the check before it, and takes that check's place
+	(if *test_watch* (push *test_checked* (list (pii-time) "-" text)))
 	(if *test_report* (mail-send *test_report* (cat *test_file* " " (str *test_seq*) " - " text)))
 	(if *test_verbose* (print "[NOTE] " text)))
 
@@ -819,6 +830,60 @@
 ;what a task's end lets go of is let go of, fails, (test-leak-run)
 (defq +test_leak_kb 256)
 
+(defun test-watch (nodes)
+	; (test-watch nodes) -> (stop back)
+	;a task on each of these nodes that sleeps a hundredth of a second
+	;and notes how late it wakes, the latest, when that began, and how many
+	;times it was over +test_hold_ms, till it is told to stop. A task gives
+	;way to the others of its node only when it says so, and one that
+	;does not for a second or two is why a test with a deadline fails
+	;now and then, on a small machine, with nothing wrong in it
+	(defq back (mail-mbox) said (mail-mbox))
+	(list (map (lambda (node)
+				(open-task (str `(progn (defq back (hex-decode ,(hex-encode back)) worst 0 at 0 times 0 going :t)
+							(while going
+								(defq t1 (pii-time))
+								(task-sleep 10000)
+								(defq late (- (pii-time) t1 10000))
+								(if (> late ,(* +test_hold_ms 1000)) (++ times))
+								(if (> late worst) (setq worst late at (+ t1 10000)))
+								(if (mail-poll (list (task-mbox))) (setq going :nil)))
+							(mail-send back (cat (str worst) " " (str at) " " (str times)))))
+					node +kn_call_pin 0 said)
+				(getf (mail-read said) +kn_msg_reply_id))
+			nodes) back))
+
+(defun test-watched (watch)
+	; (test-watched watch) -> (us at times)
+	;the watchers are stopped: the longest one of them was kept waiting,
+	;when that began, and how many times that one was kept long
+	(bind '(stop back) watch)
+	(each (# (mail-send %0 "stop")) stop)
+	(reduce (lambda (worst &ignore)
+			(defq said (map (const str-to-num) (split (ifn (mail-read-timeout back 5000000) "0 0 0") " ")))
+			(if (> (first said) (first worst)) said worst)) stop (list 0 0 0)))
+
+(defun test-on-way (at checked)
+	; (test-on-way at checked) -> (where name)
+	;the check a module was on its way to at that time, the first it made
+	;after, of ((time where name) ...): what held the node is what that
+	;check is of, or what is between it and the one before
+	(ifn (some (lambda ((made where name)) (if (>= made at) (list where name))) checked)
+		(list "-" "its end")))
+
+(defun test-holds-say (holds)
+	; (test-holds-say holds)
+	;what each module held its node by, the longest first, those that are
+	;long enough to say
+	(print "=== Held, the longest first ===")
+	(print "  ms held   times    ms run  module, and the check it was on its way to")
+	(each (lambda (hold)
+			(print (pad (str (/ (elem-get hold +test_hold_us) 1000)) 9) (pad (str (elem-get hold +test_hold_times)) 8)
+				(pad (str (elem-get hold +test_hold_ran)) 10) "  " (slice (elem-get hold +test_hold_module) 6 -6)
+				", " (elem-get hold +test_hold_where) " " (elem-get hold +test_hold_name)))
+		(filter (# (> (elem-get %0 +test_hold_us) (* +test_hold_ms 1000)))
+			(sort holds (# (- (elem-get %1 +test_hold_us) (elem-get %0 +test_hold_us)))))))
+
 (defun test-run-module (file)
 	(setq *test_file* file *test_seq* 0)
 	(defq *test_module* (slice file 6 -6))
@@ -842,6 +907,10 @@
 						((starts-with +test_module_counts %0)
 							(defq fields (split (slice %0 (length +test_module_counts) -1) " "))
 							(. *test_done* :insert (first fields) (map! (const str-to-num) (list fields) 1)))
+						((starts-with +test_held_line %0)
+							(defq fields (split (slice %0 (length +test_held_line) -1) " "))
+							(push *test_holds* (cat (map! (const str-to-num) (list fields) 0 +test_hold_module)
+									(slice fields +test_hold_module +test_hold_name) (list (join (slice fields +test_hold_name -1) " ")))))
 						((print %0)))) (list lines) 0 -2)
 			(bind '(passes failures skips) (map (const str-to-num)
 					(split (slice counts (length +test_counts) -1) " ")))
@@ -996,8 +1065,15 @@
 	;run a module, and note what it alone counted, and how long it took in
 	;ms, of itself, not the wait for a worker. The task of a batch prints
 	;that, for the task that farmed it out to note
-	(defq passes *test_passes* failures *test_failures* skips *test_skips* t0 (pii-time))
+	(defq watch (if *test_watch* (test-watch (lisp-nodes :t)))
+		passes *test_passes* failures *test_failures* skips *test_skips* t0 (pii-time))
+	(setq *test_checked* (list))
 	(test-run-module file)
+	(when watch
+		(defq ran (/ (- (pii-time) t0) 1000))
+		(bind '(us at times) (test-watched watch))
+		(bind '(where name) (test-on-way at *test_checked*))
+		(print +test_held_line us " " times " " ran " " file " " where " " name))
 	(setq passes (- *test_passes* passes) failures (- *test_failures* failures)
 		skips (- *test_skips* skips) t0 (/ (- (pii-time) t0) 1000))
 	(if *test_child*
@@ -1010,35 +1086,6 @@
 	(test-run-counted file)
 	(test-done-say file))
 
-(defun test-watch (nodes)
-	; (test-watch nodes) -> (stop back)
-	;a task on each of these nodes that sleeps a hundredth of a second
-	;and notes how late it wakes, till it is told to stop. A task gives
-	;way to the others of its node only when it says so, and one that
-	;does not for a second or two is why a test with a deadline fails
-	;now and then, on a small machine, with nothing wrong in it
-	(defq back (mail-mbox) said (mail-mbox))
-	(list (map (lambda (node)
-				(open-task (str `(progn (defq back (hex-decode ,(hex-encode back)) worst 0 going :t)
-							(while going
-								(defq t1 (pii-time))
-								(task-sleep 10000)
-								(defq late (- (pii-time) t1 10000))
-								(if (> late worst) (setq worst late))
-								(if (mail-poll (list (task-mbox))) (setq going :nil)))
-							(mail-send back (str worst))))
-					node +kn_call_pin 0 said)
-				(getf (mail-read said) +kn_msg_reply_id))
-			nodes) back))
-
-(defun test-watched (watch)
-	; (test-watched watch) -> (ms ...)
-	;the watchers are stopped, and the longest each was kept waiting
-	(bind '(stop back) watch)
-	(each (# (mail-send %0 "stop")) stop)
-	(sort (map (lambda (&ignore) (/ (str-to-num (ifn (mail-read-timeout back 5000000) "0")) 1000)) stop)
-		(# (- %1 %0))))
-
 (defun run-suite (modules &optional verbose frames jobs child all stale watch leaks progress report uncovered)
 	; (run-suite modules [verbose frames jobs child all stale watch leaks progress report uncovered]) -> :t | :nil
 	;run the modules, at most jobs of them to a task. If they all fit in
@@ -1048,9 +1095,9 @@
 	;since, (test-module-files), is not run, unless all are asked for. With
 	;uncovered the files no module assures are listed, (test-uncovered),
 	;and none is run. With stale the modules that would be run
-	;are listed and none is. With watch, the longest a task was kept
-	;waiting on each node while the modules ran is said at the end,
-	;(test-watch). With leaks each runs alone, one after another, in a
+	;are listed and none is. With watch each runs alone, and the longest
+	;it kept another task waiting, and where, is said at the end, the
+	;longest first, (test-watch). With leaks each runs alone, one after another, in a
 	;task of its own on this node, and one that leaves the node holding
 	;more fails, (test-leak-run). With progress the run says how it goes,
 	;(test-say), as it goes, and each check of the modules it farms out.
@@ -1058,7 +1105,7 @@
 	;mail each check to as it is made
 	(setd jobs 1)
 	(setq *test_passes* 0 *test_failures* 0 *test_skips* 0
-		*test_verbose* verbose *test_frames* frames *test_child* child
+		*test_verbose* verbose *test_frames* frames *test_child* child *test_watch* (and watch child) *test_holds* (list)
 		*test_progress* (and progress (not child) (not stale) (not uncovered)) *test_t0* (pii-time) *test_ran* 0
 		*test_report* (if report (hex-decode report)) *test_checks* (if *test_progress* (mail-mbox)))
 	(defq run modules kept :nil why (Fmap 31))
@@ -1125,14 +1172,13 @@
 	;a module in tests/solo/ changes the network, adds a node say, which
 	;would upset the others, so those run here, one at a time, at the end
 	(defq solo (filter (# (or (starts-with "tests/solo/" %0) (starts-with "tests/release/" %0))) run)
-		others (filter (# (nor (starts-with "tests/solo/" %0) (starts-with "tests/release/" %0))) run)
-		watching (and watch (not child) (nempty? others) (test-watch (lisp-nodes :t))) waits :nil)
+		others (filter (# (nor (starts-with "tests/solo/" %0) (starts-with "tests/release/" %0))) run))
 	;batches of modules farmed out, each a task of its own, so this one is
 	;free to say as they go which are late; the results in module order
 	(defq opts (cat " -c -j " (str jobs) (if verbose " -v" "") (if frames " -f" "")
 			(if *test_checks* (cat " -r " (hex-encode *test_checks*)) ""))
-		farm (lambda (parts retry)
-			(defq cmds (map (# (cat "tests" opts " " (join %0 " "))) parts) outs (Fmap 31))
+		farm (lambda (parts retry &optional more)
+			(defq cmds (map (# (cat "tests" opts (ifn more "") " " (join %0 " "))) parts) outs (Fmap 31))
 			;which modules each batch is, for what is said as it goes
 			(setq *test_batches* (Fmap 31))
 			(each (# (. *test_batches* :insert %0 %1)) cmds parts)
@@ -1145,9 +1191,10 @@
 		((and leaks (not child))
 			(each (const test-leak-run) others))
 		(child (each (const test-run-said) others))
+		;one at a time: what held the node up is then this one's. Not those
+		;that change the network, they count what is on the nodes
+		(watch (each (# (farm (list (list %0)) +test_retry " -w")) others))
 		((nempty? others) (farm (partition others jobs) +test_retry)))
-	;the watchers go before the modules that count the nodes and what is on them
-	(if watching (setq waits (test-watched watching)))
 	;those that change the network one at a time, each farmed alone. One is
 	;given to a new worker only if it is long past its own time, as one of
 	;minutes, a desktop's apps opened over and over, is not to be run again
@@ -1176,6 +1223,6 @@
 			(print "Passed: " *test_passes*)
 			(print "Failed: " *test_failures*)
 			(print "Skipped: " *test_skips*)
-			(if waits (print "Waited: " (join (map (const str) waits) " ") " ms, the longest a task was kept from running, each node"))
+			(if watch (test-holds-say *test_holds*))
 			(print "RESULT: " (if (= *test_failures* 0) "SUCCESS" "FAILURE"))))
 	(= *test_failures* 0))

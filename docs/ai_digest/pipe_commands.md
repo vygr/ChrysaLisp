@@ -319,7 +319,9 @@ options.
           uses `pipe-farm`.
 
         * It constructs new `forward` command lines, each a batch of up to
-          `-j` files, e.g. `forward -j 8 "file1.lisp" "file2.lisp"`.
+          `-j` files, e.g. `forward -j 8 "file1.lisp" "file2.lisp"`, by
+          `(farm-files)` of `lib/task/cmd.inc`, as every command with a `-j`
+          does. With `-j 0`, the default, it decides, below.
 
         * Each worker `forward` instance processes its batch of files with
           the `work` function and prints any warnings. The main `forward`
@@ -354,8 +356,8 @@ options.
               help output for inclusion in the [`commands.md`](../reference/commands.md) documentation.
 
             * The scanning of source files for doc strings is done by the
-              `docs` command, `docs -j 8` over all the files, which farms
-              the work in batches of 8 with `pipe-farm`.
+              `docs` command over all the files, which farms
+              the work with `(farm-files)`, a batch for each node.
 
         * **Cross-Platform Builds (`make-platforms`, etc.):** These
           functions iterate through supported CPU/ABI combinations and
