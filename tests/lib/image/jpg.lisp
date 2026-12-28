@@ -87,5 +87,31 @@
 	(tj-blocks b tj_qn n))
 (assert-eq "blocks of any numbers, thin and full, several a call" 0 tj_wrong)
 
-(undef (env) 'tj-pixels 'tj-off 'tj-same 'tj-no-dht 'tj-rnd 'tj-blocks 'tj-idct-plain 'tj-idct-blocks
+;files that are damaged: a scan by a code that is not there, a component of
+;no size, a band past the end of a block, a second frame of another size, and
+;any few bytes of the head changed. Read or not, the node is there after
+(defun tj-hurt (file &rest changes)
+	; (tj-hurt file at byte ...) -> :t | :nil
+	;is a file read with those of its bytes changed
+	(defq data (load file))
+	(each (lambda ((at byte)) (setq data (cat (slice data 0 at) (char byte) (slice data (inc at) -1)))) (partition changes 2))
+	(if (JPG-load (string-stream data)) :t))
+(defq tj_file "tests/system/data/jpg_grey_prog.jpg" tj_data (load tj_file)
+	tj_sof (first (first (first (substr tj_data "\xff\xc2")))) tj_sos (first (first (first (substr tj_data "\xff\xda")))))
+(assert-eq "its codes made a scan" :nil (tj-hurt tj_file 102 0xda))
+(assert-list-eq "a component of a sampling of 0, or of 15" '(:nil :nil :nil)
+	(map (# (tj-hurt tj_file (+ tj_sof 11) %0)) '(0x01 0x10 0xff)))
+(assert-list-eq "a picture of no height, or no width" '(:nil :nil)
+	(list (tj-hurt tj_file (+ tj_sof 5) 0 (+ tj_sof 6) 0) (tj-hurt tj_file (+ tj_sof 7) 0 (+ tj_sof 8) 0)))
+(assert-list-eq "a scan of no components, of one that is not there, of a band to past 63" '(:nil :nil :nil)
+	(list (tj-hurt tj_file (+ tj_sos 4) 0) (tj-hurt tj_file (+ tj_sos 5) 99) (tj-hurt tj_file (+ tj_sos 7) 1 (+ tj_sos 8) 200)))
+(defq tj_seed 5)
+(times 200
+	(defq data (load (if (even? (!)) tj_file "tests/system/data/jpg_420_prog.jpg")))
+	(times 3 (setq data (cat (slice data 0 (defq at (+ 2 (tj-rnd 600)))) (char (tj-rnd 256)) (slice data (inc at) -1))))
+	(defq size (JPG-info (string-stream data)))
+	(if (<= (max (first size) (second size)) 256) (JPG-load (string-stream data))))
+(assert-true "200 damaged in the head, and the node is there" (list? (JPG-info (string-stream tj_data))))
+
+(undef (env) 'tj-hurt 'tj_file 'tj_data 'tj_sof 'tj_sos 'tj-pixels 'tj-off 'tj-same 'tj-no-dht 'tj-rnd 'tj-blocks 'tj-idct-plain 'tj-idct-blocks
 	'tj_grey 'tj_420 'tj_seed 'tj_wrong 'tj_t 'tj_c 'tj_ones 'tj_qn)

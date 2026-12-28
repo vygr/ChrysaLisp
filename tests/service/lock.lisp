@@ -32,6 +32,8 @@
 ;ends once the key is let go. The history can not prove it for a command
 ;that runs a while: the suite's other modules fill it faster. The hold is
 ;at most 3 seconds, other modules may want the key meanwhile
+;a look that took so long says nothing, (lt-held-up?)
+(defq +lt_too_long (* 9 +second))
 (defun lt-ended? (pipe)
 	;what the command has said read away, :t once it has ended: the read
 	;that takes the last of it turns the pipe's state off
@@ -58,14 +60,15 @@
 	(unless ended
 		(while (. pipe :read))
 		(. pipe :close))
-	(list (and held (not ended)) took))
+	;one that never had the key says nothing either
+	(list (and held (not ended)) (if held took +lt_too_long)))
 (defun lt-held-up? (key mode cmd)
 	; (lt-held-up? key mode cmd) -> :t | :nil
 	;a command gives up a lock after ten seconds and ends. On a loaded
 	;machine this task may be kept from looking for longer than that, and
 	;an end seen then says nothing: it is tried again
 	(defq tries 0 said :nil)
-	(until (or (first (setq said (lt-held-once key mode cmd))) (< (second said) 9000000) (= (++ tries) 5)))
+	(until (or (first (setq said (lt-held-once key mode cmd))) (< (second said) +lt_too_long) (= (++ tries) 5)))
 	(first said))
 (defun lt-quiet (cmd)
 	(pipe-run cmd (lambda (&ignore) :nil)))

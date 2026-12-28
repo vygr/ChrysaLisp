@@ -9676,6 +9676,16 @@ a scan of a progressive JPEG, its numbers into the grids, a row of it
 one native call, or one a run of it between restarts
 ```
 
+### jpg-scan-has?
+
+```code
+(jpg-scan-has? head) -> :t | :nil
+
+is all there that the scan of a head asks for: each of its components
+one of the frame's, the codes it takes given, and a band within a block.
+A baseline scan is of every component
+```
+
 ### jpg-segment
 
 ```code
@@ -9685,7 +9695,9 @@ a marker's segment read into out, :nil if it ends the head: a scan, or
 a kind of frame not read. A scan's components are (id dc ac), and how
 it is cut, :spectral, (start end high low): the numbers of a block it
 has, from start to end in zig zag order, and of their bits, high the
-last bit sent before, low the one now
+last bit sent before, low the one now. One too short for what it says
+it has ends the head too, and a frame or a scan of what no picture has
+leaves no :comps, so all the natives are given is there
 ```
 
 ### jpg-segments

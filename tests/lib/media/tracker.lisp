@@ -185,6 +185,23 @@
 (assert-list-eq "media-mix the sample it is at" '(100 100 200 200 300 300 400 400) (tt-mix-round 0))
 (assert-list-eq "media-mix the nearest sample" '(100 200 200 300 300 400 400 100) (tt-mix-round 0x8000))
 
+;one that went back and forth, its last step past its sample's start, and has
+;no step now: it is at its loop's start, not at what is before the sample
+(defq out (media-mix (str-alloc (* 4 8)) (fill (nums) 16 0)
+	(list (apply (const cat) (map (# (char %0 2)) '(100 200 300 400))))
+	(nums 0 (* -40 65536) 0 65536 65536 1 3 (logior +mix_flag_pingpong +mix_flag_back) 0 0 0 0 0 0 -1 0 0)))
+(assert-list-eq "media-mix back past the start, and still" '(200 200 200 200 200 200 200 200) (map! (# (code out 2 (* 4 (!)))) '() 0 8))
+
+;an IT's packed samples that are anything at all: what they unpack to is of the
+;length asked, and nothing past it is written
+(ffi "lib/media/media_itunpack" tt-unpack)
+(defq tt_seed 7 tt_wrong 0)
+(defun tt-rnd (n) (setq tt_seed (logand (+ (* tt_seed 1103515245) 12345) 0x7fffffff)) (% (>> tt_seed 8) n))
+(times 1000
+	(defq n (inc (tt-rnd 60)) packed (apply (const cat) (map! (lambda (&ignore) (char (tt-rnd 256))) (list (str-alloc 400)))))
+	(unless (= (length (tt-unpack (str-alloc (* 2 n)) packed (tt-rnd 9) (tt-rnd 8))) (* 2 n)) (++ tt_wrong)))
+(assert-eq "packed samples of damaged files" 0 tt_wrong)
+
 ;a ring, HivelyTracker's: a sample of 64 times a ring of 127 -128 64 0 at
 ;three steps a frame round the loop of four, a byte each, down 7
 (defq out (media-mix (str-alloc (* 4 8)) (fill (nums) 16 0)

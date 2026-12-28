@@ -100,6 +100,13 @@
 					(vpif `(,lsq >= 0))
 						(vp-shl-cr 16 lsq)
 					(endif)
+					;one that went back past its sample's start in the last
+					;tick, and does not go back in this, is there no more: to
+					;its loop's start
+					(vpif `(,pos < 0) `(,step >= 0))
+						(vp-cpy-rr lsq pos)
+						(vp-max-cr 0 pos)
+					(endif)
 					(vp-cpy-rr endq llen)
 					(vp-sub-rr lsq llen)
 					(assign '((:rsp slot_acc) (:rsp slot_frames)) `(,a ,n))
@@ -501,7 +508,8 @@
 				(vp-store-rrc-s x out 0)
 				(vp-add-cr 2 out)
 				(vp-sub-cr 1 d)
-				(continue 'codes)
+				(continueif `(,d /= 0) 'codes)
+				(break 'codes)
 			(elseif `(,bits >= ,wrap))
 				;the widest, past its values, a new width
 				(vp-cpy-rr bits left)

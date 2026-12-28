@@ -46,6 +46,10 @@
 	+jpg_dht 0xc4 +jpg_dqt 0xdb +jpg_dri 0xdd
 	+jpg_soi 0xd8 +jpg_eoi 0xd9 +jpg_sos 0xda +jpg_rst0 0xd0 +jpg_rst7 0xd7)
 
+;the last number of a block, where a band can end; and the most bits a
+;progressive scan's numbers are sent up by, the standard's G.1.1.1.1
+(defq +jpg_band_last 63 +jpg_low_most 13)
+
 ;the scale of the cosine table, and its sixteenths of a half turn
 (defq +jpg_k_scale (n2d 1024) +jpg_k_n (n2d 16))
 
@@ -89,17 +93,34 @@
 				0xe2 0xe3 0xe4 0xe5 0xe6 0xe7 0xe8 0xe9 0xea 0xf2 0xf3 0xf4 0xf5 0xf6 0xf7 0xf8
 				0xf9 0xfa))))
 
+(defun jpg-scan-has? (head)
+	; (jpg-scan-has? head) -> :t | :nil
+	;is all there that the scan of a head asks for: each of its components
+	;one of the frame's, the codes it takes given, and a band within a block.
+	;A baseline scan is of every component
+	(bind '(comps scan spectral dc ac progressive &ignore) (gather head :comps :scan :spectral :dc :ac :progressive))
+	(bind '(start end high low) spectral)
+	(defq first_dc (or (not progressive) (and (= start 0) (= high 0))) any_ac (or (not progressive) (> start 0)))
+	(and comps (nempty? scan)
+		(or (not progressive) (= start 0) (<= start end +jpg_band_last)) (<= low +jpg_low_most)
+		(every (lambda ((id dt at))
+			(and (some (# (= (first %0) id)) comps)
+				(or (not first_dc) (and (< dt (length dc)) (elem-get dc dt))) (or (not any_ac) (elem-get ac at)))) scan)
+		(or progressive (every (lambda ((id &ignore)) (some (# (= (first %0) id)) scan)) comps))))
+
 (defun jpg-segment (out kind data)
 	; (jpg-segment out kind data) -> :t | :nil
 	;a marker's segment read into out, :nil if it ends the head: a scan, or
 	;a kind of frame not read. A scan's components are (id dc ac), and how
 	;it is cut, :spectral, (start end high low): the numbers of a block it
 	;has, from start to end in zig zag order, and of their bits, high the
-	;last bit sent before, low the one now
+	;last bit sent before, low the one now. One too short for what it says
+	;it has ends the head too, and a frame or a scan of what no picture has
+	;leaves no :comps, so all the natives are given is there
 	(cond
 		((= kind +jpg_dqt) ;tables of 64, of 8 bits or 16
-			(defq at 0)
-			(while (< at (length data))
+			(defq at 0 all (length data))
+			(while (and (< at all) (<= (+ at 1 (if (= (>> (code data 1 at) 4) 0) 64 128)) all))
 				(defq pq (>> (code data 1 at) 4) tq (logand (code data 1 at) 3) at (inc at)
 					q (reduce! (# (push %0 (if (= pq 0) (code data 1 (+ at (!))) (code-be data 2 (+ at (* 2 (!))))))) '() (cap 64 (nums)) 0 64))
 				(elem-set (. out :find :quant) tq q)
@@ -111,23 +132,35 @@
 				(defq tc (>> (code data 1 at) 4) th (logand (code data 1 at) 3)
 					lens (map! (# (code data 1 (+ at 1 (!)))) '() 0 16) n (reduce (const +) lens 0)
 					vals (map! (# (code data 1 (+ at 17 (!)))) '() 0 (min n (- (length data) at 17))))
+				;the values cut short, those not there are 0
+				(while (< (length vals) n) (push vals 0))
 				(elem-set (. out :find (if (= tc 0) :dc :ac)) th (list lens vals))
 				(setq at (+ at 17 n)))
 			:t)
-		((= kind +jpg_dri) (. out :insert :restart (code-be data 2 0)) :t)
+		((= kind +jpg_dri)
+			(when (>= (length data) 2)
+				(. out :insert :restart (code-be data 2 0))
+				:t))
 		((<= +jpg_sof0 kind +jpg_sof2) ;baseline, extended or progressive: height width, and
 			;each component
-			(scatter out :height (code-be data 2 1) :width (code-be data 2 3) :progressive (= kind +jpg_sof2)
+			(defq n (if (>= (length data) 6) (min 4 (code data 1 5)) 0))
+			(cond
+				((or (= n 0) (< (length data) (+ 6 (* 3 n)))) (. out :insert :comps :nil) :nil)
+				(:t (scatter out :height (code-be data 2 1) :width (code-be data 2 3) :progressive (= kind +jpg_sof2)
 				:comps (map! (# (list (code data 1 (+ 6 (* 3 (!)))) (>> (code data 1 (+ 7 (* 3 (!)))) 4)
-							(logand (code data 1 (+ 7 (* 3 (!)))) 15) (logand (code data 1 (+ 8 (* 3 (!)))) 3))) '() 0 (min 4 (code data 1 5))))
-			:t)
+							(logand (code data 1 (+ 7 (* 3 (!)))) 15) (logand (code data 1 (+ 8 (* 3 (!)))) 3))) '() 0 n))
+					(cond
+						((and (> (. out :find :width) 0) (> (. out :find :height) 0)
+								(every (lambda ((id h v tq)) (and (<= 1 h 4) (<= 1 v 4))) (. out :find :comps))) :t)
+						(:t (. out :insert :comps :nil) :nil)))))
 		((= kind +jpg_sos) ;the scan: which code tables each component of it has
-			(defq n (min 4 (code data 1 0)) at (+ 1 (* 2 n)))
+			(defq n (min 4 (if (nempty? data) (code data 1 0) 0) (/ (dec (length data)) 2)) at (+ 1 (* 2 n)))
 			(. out :insert :scan (map! (# (list (code data 1 (+ 1 (* 2 (!)))) (>> (code data 1 (+ 2 (* 2 (!)))) 4)
 							(logand (code data 1 (+ 2 (* 2 (!)))) 3))) '() 0 n))
 			(. out :insert :spectral (if (<= (+ at 3) (length data))
 					(list (code data 1 at) (code data 1 (inc at)) (>> (code data 1 (+ at 2)) 4) (logand (code data 1 (+ at 2)) 15))
-					'(0 63 0 0)))
+					(list 0 +jpg_band_last 0 0)))
+			(unless (jpg-scan-has? out) (. out :insert :comps :nil))
 			:nil)
 		((find kind +jpg_sof_unread)
 			(. out :insert :comps :nil)
@@ -335,7 +368,7 @@
 	(bind '(hmax vmax mcus_x mcus_y) (jpg-geometry width height comps))
 	(defq grids (map (lambda ((id h v tq)) (fill (nums) (* mcus_x h mcus_y v 64) 0)) comps)
 		head (Emap) reader (list in (nums 0 0 0)) going :t)
-	(scatter head :restart restart :quant quant :dc dc :ac ac :comps comps :scan scan :spectral spectral)
+	(scatter head :progressive :t :restart restart :quant quant :dc dc :ac ac :comps comps :scan scan :spectral spectral)
 	(while going
 		(jpg-scan reader in head grids width height hmax vmax mcus_x mcus_y)
 		;the tables and the head of the next scan, if there is one
@@ -350,8 +383,10 @@
 						(:t (defq len (- len 2) data (if (> len 0) (read-blk in len) ""))
 							(cond
 								((or (not data) (< (length data) len)) (setq m :nil))
+								;the grids are of the one frame there is
+								((<= +jpg_sof0 m +jpg_sof2) (setq m :nil))
 								((jpg-segment head m data) (setq m (jpg-next-marker reader in)))
-								((= m +jpg_sos) (setq more :nil))
+								((and (= m +jpg_sos) (. head :find :comps)) (setq more :nil))
 								(:t (setq m :nil))))))))
 		(setq going (not more)))
 	;each block by its table, as the table's numbers are in zig zag order
