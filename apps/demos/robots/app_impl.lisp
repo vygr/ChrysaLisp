@@ -839,6 +839,8 @@
 	(setq select (task-mboxes +select_size) render (Render-tris *canvas* (first +box_files) (second +box_files))
 		sun_blank (sun-picture 1))
 	(def render :clear +argb_black)
+	(hold-ready (cat (list +droid_files +sky_files +droid_cast_files +cast_files +bolt_files +glow_files +bar_files +spark_files +fire_files)
+		(hold-culled :none +puff_files)))
 	(.-> render (:mesh +mesh_sky (sky-verts) (first +sky_files))
 		(:mesh +mesh_ground (boxes-mesh (list (box-between (neg +ground_half) +ground_half (neg (+ +ground_down +ground_thick)) (neg (+ +ground_down +ground_under))
 			(neg +ground_half) +ground_half +skin_ground))))

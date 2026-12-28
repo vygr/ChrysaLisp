@@ -1779,6 +1779,7 @@
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +vertex +lit))
 	(def render :clear +argb_black)
+	(hold-ready (hold-culled :none sprite_files))
 	;the square of a thing, two triangles of its corners
 	(. render :mesh +mesh_sprite (floats +float_0 +float_1 +float_1 +float_1 +float_1 +float_0
 		+float_0 +float_1 +float_1 +float_0 +float_0 +float_0) (first sprite_files))

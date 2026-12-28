@@ -1238,6 +1238,8 @@
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first sky_files) (second sky_files)))
 	(def render :clear +argb_black)
+	(hold-ready (cat (list rock_files buoy_files missile_files glow_files visitor_files)
+		(hold-culled :none grain_files beam_files)))
 	(.-> render
 		(:mesh +mesh_sky (sky-verts) (first sky_files))
 		(:mesh +mesh_glow (sky-verts) (first glow_files))

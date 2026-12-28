@@ -1838,6 +1838,7 @@
 	(hold-open "Drive" "By Chris and Claude" +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first land_files) (second land_files)))
+	(hold-ready (list road_files tree_files car_files sky_files moon_files land_sun_files road_sun_files tree_sun_files car_sun_files))
 	(.-> render
 		(:mesh +mesh_sky (sky-verts) (first sky_files))
 		(:mesh +mesh_moon (globe-verts 48 24) (first moon_files)))

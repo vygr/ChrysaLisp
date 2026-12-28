@@ -122,5 +122,5 @@
 ;module
 (export-symbols '(sub-frames-rung sub-frames-past sub-frames-turns sub-frames-mesh
 	sub-frames-frame sub-frames-status))
-(export-symbols '(+sub_frames_most +sub_frames_rungs))
+(export-symbols '(+sub_frames_most +sub_frames_rungs +sub_frames_files))
 (env-pop)

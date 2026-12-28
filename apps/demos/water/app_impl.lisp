@@ -1327,6 +1327,8 @@
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first reef_files) (second reef_files)))
 	(def render :clear +argb_black)
+	(hold-ready (cat (list water_files stone_files fish_files)
+		(hold-culled :none weed_files fish_files)))
 	(. render :mesh +mesh_water (sky-verts) (first water_files))
 	;the native functions of the field the diver and the auto pilot ask of
 	(defq field (shader-load (cat *app_root* "field.shader")))

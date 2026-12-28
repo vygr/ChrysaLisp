@@ -2792,6 +2792,20 @@ the GPU, the same job and the same answer, held by the app as a render.
 
 	*	`(. render :mesh id verts [vfile]) -> render`
 
+*	**`:ready`**: Of `Render-tris`, pairs of shaders built by the GPU before
+	anything is drawn with them, so no frame halts for one: some at once,
+	`(:busy)` till they are, and those still to be asked for given back.
+
+	*	`(. render :ready ((vfile pfile [cull]) ...)) -> pairs`
+
+*	**`hold-ready` / `hold-culled`**: All the pairs an app draws with, built
+	by `(hold-on?)` while its name is up, and those drawn with a cull that is
+	not the render's.
+
+	*	`(hold-ready ((vfile pfile [cull]) ...))`
+
+	*	`(hold-culled cull files ...) -> ((vfile pfile cull) ...)`
+
 *	**`shader-tile` / `shader-tile-show`**: The job of a tile of a pixel
 	shader, and its pixels put on the canvas when a child could not reach
 	them.

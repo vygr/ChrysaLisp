@@ -45,7 +45,12 @@
 	;how long the GPU's first frame is waited for before the frames are the
 	;CPU's while it gets ready: a driver can take seconds to build a shader
 	;the first time, 20 on the Pi, and the M4 takes a few ms
-	+gpu_warm +second)
+	+gpu_warm +second
+	;pairs got ready before they are drawn, (:ready): how many at once for
+	;each node of the machine, each built on a thread of the host's, the target they are drawn into, that
+	;nothing reads, how big that is, a picture there is none of, and the
+	;first of the numbers of their meshes, past any an app has
+	+ready_most 4 +ready_pass "ready" +ready_size 8 +ready_picture "p ready none" +ready_mesh 0x7f000000)
 
 (defun mesh-of (id)
 	; (mesh-of id) -> :nil | (verts tris packed)
@@ -355,7 +360,7 @@
 		;CPU has the frames till it is, that one too, drawn again now, not
 		;lost: an app that draws only now and then, the sun's map, waits on
 		;that one, and would take it as whole with nothing drawn
-		(when (and jobs (get :parks this) (eql (get :kind this) :gpu) (get :out this) (not (get :gpu_ready this))
+		(when (and jobs (get :parks this) (eql (get :kind this) :gpu) (get :out this) (nql (get :out this) :ready) (not (get :gpu_ready this))
 				(> (- (pii-time) (get :began this)) (get :gpu_warm this)))
 			(gpu-park)
 			(. this :frame (get :draws this)))
@@ -399,6 +404,14 @@
 		;the farm let go of, the app is closing
 		(farm-end)
 		this))
+
+(defun gpu-farm ()
+	; (gpu-farm)
+	;the GPU's farm there, a child on this node, made if it is not
+	(unless (get :jobs this)
+		(def this :kind :gpu :jobs (Jobs +shader_tris_gpu_child
+				(elem-get (get :mboxes this) +rt_mbox_task) (elem-get (get :mboxes this) +rt_mbox_reply)
+				1 :here))))
 
 (defclass Render-tris (canvas vfile pfile &optional cull) (Render canvas)
 	; (Render-tris canvas vfile pfile [cull]) -> render
@@ -482,6 +495,42 @@
 		;draws. The number is not given to another
 		(. (get :meshes this) :erase id)
 		this)
+
+	(defmethod :ready (pairs)
+		; (. render :ready pairs) -> pairs
+		;the pairs of shaders things will be drawn with, each (vfile pfile
+		;[cull]), the cull as a draw's, built by the GPU before any of them
+		;is wanted: the first frame that draws with a pair waits till it is
+		;built, tenths of a second for one its driver has not met, seen as a
+		;halt. As many are asked for at once as there are nodes for, +ready_most, and (:busy) is so till they
+		;are built, and those still to be asked for given back: an app calls
+		;this as its name is up, (hold-ready) of ./app_view.inc. None are
+		;given back where the CPU draws, that has nothing to wait for
+		(defq some_of (slice pairs 0 (min (* +ready_most (length (lisp-nodes :t))) (length pairs)))
+			;a mesh of nothing, so many floats of 0
+			blank (# (pad "" (* %0 +int_size) "\x00")))
+		(cond
+			((or (empty? some_of) (not (. this :gpu?))) '())
+			(:t ;each draws one triangle of no size, by its defaults
+				;in a pass of those whose depth is as theirs, reversed or not
+				(defq near_less (list) near_more (list))
+				(each (lambda ((vfile pfile &optional cull))
+						(defq files (list vfile pfile) id (+ +ready_mesh (* 2 (!))))
+						(bind '(vertex pixel &ignore) (. this :pair files))
+						(defq inst (shader-instance-floats vertex))
+						(. this :mesh id (blank (* 3 (shader-vertex-floats vertex))) vfile)
+						(if (> inst 0) (. this :mesh (inc id) (blank inst) vfile))
+						(push (if (shader-reversed vertex) near_more near_less)
+							(cat (list (if (> inst 0) (list id (inc id)) id) (shader-pack vertex) (shader-pack pixel) 0 +ready_size
+									(map (lambda (&ignore) +ready_picture) (shader-textures pixel)) files)
+								(if cull (list cull) '()))))
+					some_of)
+				(gpu-farm)
+				(. (get :jobs this) :add (list (shader-strip (get :vfile this) (get :pfile this)
+					(elem-get (get :mboxes this) +rt_mbox_ask) 0 +ready_size +ready_size 0 0 (get :cull this) '() 0 :nil
+					(map (# (list +ready_pass +ready_size +ready_size (get :cull this) %0)) (list near_less near_more)))))
+				(def this :out :ready :began (pii-time) :last (pii-time))
+				(slice pairs (length some_of) -1))))
 
 	(defmethod :forget ()
 		; (. render :forget) -> render
@@ -621,10 +670,7 @@
 			packed (if (or gpu farm) (pack_all draws)))
 		(cond
 			(gpu ;the one job, all of the frame, to a child on this node
-				(unless (get :jobs this)
-					(def this :kind :gpu :jobs (Jobs +shader_tris_gpu_child
-							(elem-get (get :mboxes this) +rt_mbox_task) (elem-get (get :mboxes this) +rt_mbox_reply)
-							1 :here)))
+				(gpu-farm)
 				(. (get :jobs this) :add (list (shader-strip (get :vfile this) (get :pfile this)
 						(elem-get (get :mboxes this) +rt_mbox_ask) key w h 0 h (get :cull this) packed
 						(if (get :readback this) 0 (canvas-target (back))) :nil
@@ -683,6 +729,12 @@
 				(defq how (getf msg +strip_reply_drawn) gpu (eql (get :kind this) :gpu)
 					was_out (get :out this) draws (get :draws this))
 				(cond
+					((and gpu (= how +drawn_none) (eql was_out :ready))
+						;no GPU after all: the frames will be the CPU's, and there
+						;is none to draw again yet
+						(farm-end)
+						(def this :no_gpu :t :mode :cpu)
+						:t)
 					((and gpu (= how +drawn_none))
 						;there is no GPU for it after all, the CPU has the frames
 						;from here, this one too
@@ -696,6 +748,8 @@
 						(def this :no_farm :t)
 						(and was_out (. this :here draws)))
 					((/= out 0) :nil)
+					;pairs are ready, (:ready), and nothing was drawn to show
+					((eql was_out :ready) (def this :out :nil) :t)
 					(was_out (whole how))
 					;the children of the CPU's farm are ready, and a GPU that stood
 					;in for them is let go of. What it drew is the GPU's, its

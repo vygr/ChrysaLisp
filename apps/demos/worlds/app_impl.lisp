@@ -923,8 +923,13 @@
 			(try-again)
 			(if (> help +double_0) (happened-told +hap_hint))))
 		((= act +act_drop)
-			;held at the rim till the next level is there
-			(unless next_level (level-ahead) (setq next_level ahead ahead :nil act_for (if next_level act_for +double_0)))
+			;held at the rim till the next level is made, and that is first drawn
+			;once the ball is down the hole: a look a GPU has not met takes it
+			;tenths of a second to get ready, seen as a halt at the rim
+			(cond
+				(next_level)
+				((nor ahead (level-ahead)) (setq act_for +double_0))
+				((>= act_for +fall_eye) (setq next_level ahead ahead :nil)))
 			(when (and (not landed) (> act_for +fall_lands))
 				(happened +hap_floor)
 				(setq landed :t))
@@ -1403,6 +1408,7 @@
 	(setq select (task-mboxes +select_size) render (Render-tris *canvas* "apps/demos/worlds/level_vertex.shader" "apps/demos/worlds/wood.shader"))
 	(def render :clear +argb_black)
 	(look-start render)
+	(hold-ready (cat (look-pairs) (list +bar_files *over_files*) (hold-culled :none *spark_files* *puff_files* *chip_files*)))
 	(setq sun_blank (sun-picture 1))
 	(.-> render (:mesh +mesh_box (bolt-verts) (first +bar_files)) (:mesh +mesh_over (sky-verts) (first *over_files*))
 		(:mesh +mesh_spark (particle-puff-mesh) +particle_vertex))

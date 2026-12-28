@@ -2170,6 +2170,11 @@
 		render (Render-tris *canvas* +ground_vertex +ground_lit)
 		sounds (Sounds +recordings))
 	(def render :clear +argb_black)
+	(hold-ready (cat (list sky_files moon_files *built_files* unit_files box_files leaf_files
+			+bolt_reversed_files +glow_reversed_files +bar_reversed_files +fire_reversed_files +sparks_files)
+		(hold-culled :none +puff_reversed_files)
+		;the sun's maps are of the faces turned from it
+		(hold-culled :front sun_files unit_sun_files box_sun_files leaf_sun_files)))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (shader-picture "lib/gpu/data/moon.cpm"))

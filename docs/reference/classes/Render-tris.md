@@ -117,6 +117,21 @@ else those of its two files, (vfile pfile), read the once, and
 with them the pipeline it is drawn with here, made when first wanted
 ```
 
+### :ready
+
+```code
+(. render :ready pairs) -> pairs
+
+the pairs of shaders things will be drawn with, each (vfile pfile
+[cull]), the cull as a draw's, built by the GPU before any of them
+is wanted: the first frame that draws with a pair waits till it is
+built, tenths of a second for one its driver has not met, seen as a
+halt. As many are asked for at once as there are nodes for, +ready_most, and (:busy) is so till they
+are built, and those still to be asked for given back: an app calls
+this as its name is up, (hold-ready) of ./app_view.inc. None are
+given back where the CPU draws, that has nothing to wait for
+```
+
 ### :size
 
 ```code

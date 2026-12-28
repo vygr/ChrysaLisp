@@ -3584,21 +3584,30 @@
 	(setq kept (str place) kept_at (pii-time))
 	(config-keep +config_file *config*))
 
+(defun making ()
+	; (making) -> (what left)
+	;what the first frame waits for, (hold-on?): nothing, all of it is made
+	;before the loop begins
+	'("" 0))
+
 (defun next-frame ()
-	;the next frame, if the last is whole
-	(unless (. render :busy)
-		(defq start (pii-time))
-		(if shown (show-canvas))
-		;a name typed, the battle of it, what is made for it said
-		(when name_next
-			(hold-again)
-			(name-set name_next)
-			(hold-done)
-			(setq name_next :nil start (pii-time)))
-		(new-canvas)
-		(draw-frame)
-		(setq given start frame_took (- (pii-time) start))
-		(place-keep (place-now) (const config-save))))
+	;the next frame, if the last is whole, the first once the app's name has
+	;been up and its shaders are ready, the flight not gone on till then
+	(cond
+		((. render :busy))
+		((hold-on? (const making)) (setq frame_last (pii-time)))
+		(:t (defq start (pii-time))
+			(if shown (show-canvas))
+			;a name typed, the battle of it, what is made for it said
+			(when name_next
+				(hold-again)
+				(name-set name_next)
+				(hold-done)
+				(setq name_next :nil start (pii-time)))
+			(new-canvas)
+			(draw-frame)
+			(setq given start frame_took (- (pii-time) start))
+			(place-keep (place-now) (const config-save)))))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -3617,6 +3626,13 @@
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
 		sun_blank (sun-picture 1))
 	(def render :clear +argb_black)
+	(hold-ready (cat (list +station_files +battery_files +stalk_files +section_files +hull_files +turret_files
+			+bolt_reversed_files +glow_reversed_files +bar_reversed_files +sparks_files +hole_files +hole_over_files +hole_frame_files +hole_shot_files)
+		(hold-culled :none +puff_reversed_files)
+		;the sun's maps, of the faces turned from it, and what is in front of
+		;the bomb, of those toward the eye
+		(hold-culled :front +station_sun_files +battery_sun_files +section_sun_files +hull_sun_files +turret_sun_files)
+		(map (# (list (first %0) +hole_front_file)) (list +station_sun_files +battery_sun_files +section_sun_files +hull_sun_files +turret_sun_files))))
 	(.-> render
 		(:mesh +mesh_sky (sky-verts) (first sky_files))
 		(:mesh +mesh_dust (particle-puff-mesh) +particle_reversed_vertex)
@@ -3674,7 +3690,6 @@
 			(. jobs :add (map (lambda (&ignore) (setf-> (str-alloc +lof_size) (+lof_host at) (+lof_gun (!))))
 				(elem-get host +host_guns))))
 		*hosts*)
-	(hold-done)
 	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id

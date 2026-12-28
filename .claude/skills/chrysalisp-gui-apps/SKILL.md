@@ -825,6 +825,15 @@ Key points:
 		built, `:parks` off: Armour's could not be made as native code,
 		and it stopped, the once its shaders were not kept.
 
+	*	Every pair of shaders a 3D app will ever draw with is listed the
+		once, `(hold-ready pairs)`, after its render is made: they are
+		built while the name is up. One left out halts the first frame
+		that draws with it, tenths of a second in the middle of play. A
+		pair is built for one cull, `(hold-culled :none files ...)` for
+		what is drawn with its own, and a library's drawer may bring a
+		pair with it, `Blasts` the fires': play the app and see that none
+		is built after the name has gone.
+
 	*	An app that makes much before its first frame opens its window
 		first, `(hold-open name by sizes at [spot])`, before its render, and says
 		what it makes by `(hold-say what)`, in the function that makes

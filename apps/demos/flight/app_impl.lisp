@@ -657,6 +657,8 @@
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +land_vertex +land_lit))
 	(def render :clear (argb haze))
+	(hold-ready (cat (list sky_files moon_files craft_files cloud_files)
+		(hold-culled :none beam_files)))
 	;the land, the GPU's grid a mesh a tile, and the CPU's the one
 	(each! (lambda () (. render :mesh (+ +mesh_tile (!))
 			(land-verts +cells +cell +tiles (% (!) +tiles) (/ (!) +tiles))))

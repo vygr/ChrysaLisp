@@ -117,6 +117,30 @@ A job starts with a `+job`, the key of its child and where the answer goes,
 which the farm fills in. An answer starts with a `+job_reply`, that key. What
 follows each is the app's own.
 
+### Shaders built before they are wanted
+
+The first frame that draws with a pair of shaders waits till the GPU's
+driver has built it, tenths of a second for one it has not met: a halt in
+the middle of play if that is the first shot, or the look of the next level.
+So an app lists every pair it will ever draw with, once its render is made,
+and they are built while its name is up, by `(hold-on?)`, as its farm makes
+the rest:
+
+```vdu
+(hold-ready (cat (list rock_files buoy_files +bolt_files)
+	(hold-culled :none +puff_files)
+	(hold-culled :front ship_sun_files)))
+```
+
+A pair is built for the one cull, so one drawn with a cull of its own, or in
+a pass with another than the render's, says so. The render's own pair and
+that of the sub-frames' mean are added. `(. render :ready pairs)` is what does
+it: each pair draws a triangle of no size into a target nothing reads,
+four at once for each node of the machine, each built on a thread of the
+host's: all of Worlds' 62, new to the driver, in about a second. The child
+is kept at work till the name goes, one with nothing to do ends and its pairs
+with it.
+
 ### A child that has gone, or is too long
 
 A timer in the app's loop calls `(. jobs :refresh timeout)`. Any child that

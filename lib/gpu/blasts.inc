@@ -172,6 +172,6 @@
 )
 
 ;module
-(export-symbols '())
+(export-symbols '(+spark_files ))
 (export-classes '(Blasts))
 (env-pop)

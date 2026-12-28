@@ -25,6 +25,7 @@
 
 (import "././math/random.inc")
 (import "./star.inc")
+(import "./sub_frames.inc")
 
 ;module
 (env-push)
@@ -318,6 +319,24 @@
 			(task-sleep left))
 		(. *canvas* :free)))
 
+(defun hold-ready (pairs)
+	; (hold-ready pairs)
+	;the pairs of shaders the app will draw with, each (vfile pfile [cull])
+	;as (. render :ready) takes them, to be built while its name is up, by
+	;(hold-on?), as what it makes is made: all of them, those of what is
+	;only seen later most of all, a shot, a night, another level's look, as
+	;the first frame with one not built yet halts till it is. That of the
+	;mean of the sub-frames is with them, as the rungs of detail come to it,
+	;and the render's own. To be called once there is a render
+	(def *window* :hold_pairs (cat (list (. render :files) +sub_frames_files) pairs)))
+
+(defun hold-culled (cull &rest files)
+	; (hold-culled cull files ...) -> ((vfile pfile cull) ...)
+	;for (hold-ready), those of what is drawn with a cull that is not the
+	;render's, :none for a puff or a beam, seen from either side, :front for
+	;a sun's map of the faces turned from it: a pair is built for the one
+	(map (# (push (copy %0) cull)) files))
+
 (defun hold-on? (to_make)
 	; (hold-on? to_make) -> :t | :nil
 	;for an app whose farm makes what it draws, its loop running all the
@@ -338,9 +357,17 @@
 		(def *window* :hold_from from)
 		(if (nql left (get :hold_left *window*)) (def *window* :hold_left left :hold_at now))
 		(cond
+			;the shaders as the farm makes the rest, the one no wait for the
+			;other
+			((nempty? (defq pairs (ifn (get :hold_pairs *window*) '())))
+				(if (> (- now from) +hold_quiet) (hold-say (cat "the shaders, " (str (length pairs)) " to go")))
+				(def *window* :hold_pairs (. render :ready pairs))
+				:t)
 			((and (> left 0) (< (- now (get :hold_at *window*)) +hold_stuck))
 				(if (> (- now from) +hold_quiet)
 					(hold-say (if (> left 1) (cat what ", " (str left) " to go") what)))
+				;the child that has them is not to go for want of work
+				(if (> (- now (get :last render)) +second) (. render :ready (list (. render :files))))
 				:t)
 			((and (getf *canvas* +canvas_pixmap 0) (< (- now (get :opened_at *canvas*)) +hold_name_least)) (hold-made) :t)
 			(:t (hold-done) :nil))))
@@ -480,6 +507,6 @@
 
 ;module
 (export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
-	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-on?
+	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on?
 	frame-pace frame-due? frame-tick frame-rate frame-clock +keep_every place-keep view-common key-event? key-held held? on-view? view-stick run-show music-status music-show music-flip))
 (env-pop)

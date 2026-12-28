@@ -87,6 +87,7 @@
 (env-push)
 
 (defq +look_dir "apps/demos/worlds/" +look_vertex (cat +look_dir "level_vertex.shader")
+	+look_sky_vertex "lib/gpu/shaders/sky_vertex.shader"
 	*look_sun_files* (list (cat +look_dir "level_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	*look_ball_files* (list +look_vertex (cat +look_dir "ball.shader"))
 	*look_thing_files* (list +look_vertex (cat +look_dir "thing.shader"))
@@ -168,11 +169,21 @@
 	;how much wider a machine's plate is than it is, to be square
 	+look_square (n2d 1.8)
 	;where the meshes of the next level begin
-	look_next 100)
+	look_next 100
+	;the pictures of the themes come to so far, by their files
+	look_pictures (Fmap 11))
+
+(defun look-picture (file)
+	; (look-picture file) -> canvas
+	;a picture of a theme, (shader-picture), the one for every level there
+	;is of that theme, and so the one the GPU has
+	(. look_pictures :memoize file (lambda () (shader-picture file))))
 
 (defun look-start (render)
 	; (look-start render)
-	;the meshes every level is drawn with
+	;the meshes every level is drawn with, and the pictures of every theme,
+	;unpacked as the name is up and not as a level comes
+	(each (# (each (const look-picture) (elem-get %0 +theme_pictures))) *themes*)
 	(.-> render (:mesh +look_ball (shape-ball) +look_vertex) (:mesh +look_puck (shape-puck) +look_vertex)
 		(:mesh +look_weak (shape-weak) +look_vertex) (:mesh +look_gate (shape-gate) +look_vertex) (:mesh +look_bat (shape-bat) +look_vertex)
 		(:mesh +look_jaw (shape-jaw) +look_vertex) (:mesh +look_ram (shape-ram) +look_vertex) (:mesh +look_plate (shape-plate) +look_vertex)
@@ -254,6 +265,19 @@
 	; (look-files theme) -> (vertex pixel)
 	;the shaders a level is drawn with in a theme
 	(list (ifn (if (> (length theme) +theme_vertex) (elem-get theme +theme_vertex)) +look_vertex) (elem-get theme +theme_lit)))
+
+(defun look-pairs ()
+	; (look-pairs) -> ((vfile pfile [cull]) ...)
+	;every pair a level may be drawn with, in any theme, and its room, for
+	;(hold-ready): each level has another two themes
+	(cat (map (const look-files) *themes*)
+		(map (# (list +look_sky_vertex (elem-get %0 +theme_room))) *themes*)
+		;what stands in a world whose vertices are its own shakes with it
+		(map (# (list (first (look-files %0)) (second *look_thing_files*)))
+			(filter (# (nql (first (look-files %0)) +look_vertex)) *themes*))
+		(list *look_sun_files* *look_ball_files* *look_thing_files* *look_lamp_files* *look_bridge_files* *look_foe_files*)
+		(map (# (push (copy %0) :none))
+			(list *look_ray_files* *look_glow_files* *look_water_files* *look_flake_files* *look_spill_files* *look_trail_files* *look_beam_files*))))
 
 (defun look-slopes? (board world)
 	; (look-slopes? board world) -> :t | :nil
@@ -343,7 +367,7 @@
 	(list made try themes (board-on board) (board-alike? board) id (inc id) (+ id 2) (+ id 3) (+ id 4) (+ id 5) (+ id 6) (+ id 7) (+ id 8) (+ id 9) (+ id 10) (+ id 11) (+ id 12)
 		(look-jumps (elem-get board +board_items))
 		(map (lambda (theme)
-				(if (look-planet? theme) (first planet) (map (const shader-picture) (elem-get theme +theme_pictures))))
+				(if (look-planet? theme) (first planet) (map (const look-picture) (elem-get theme +theme_pictures))))
 			themes)
 		(map (# (look-lamps board %0)) (list +side_light +side_dark)) (board-roofs board) planet waters))
 
@@ -678,7 +702,7 @@
 	;the room a level is in, its theme's, from an eye whose ways these are
 	(list (list +look_sky '() (cat (if (look-planet? theme) (look-planet-vals level seconds) '()) (list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread spread))
 			(list 'sun_room sun_room) (list 'sun_light sun_light) (list 'dark dark) (list 'lit_up +double_1)))
-		(if (look-planet? theme) (first (elem-get level +level_planet)) '()) (list "lib/gpu/shaders/sky_vertex.shader" (elem-get theme +theme_room)))))
+		(if (look-planet? theme) (first (elem-get level +level_planet)) '()) (list +look_sky_vertex (elem-get theme +theme_room)))))
 
 (defun look-faces (middle seen_by &optional turn)
 	; (look-faces middle seen_by [turn]) -> passes
@@ -708,6 +732,6 @@
 		(look-cast +look_ball m here))
 	draws)
 
-(export-symbols '(look-slopes? look-lamps-lit look-chip look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-planet? look-planet look-planet-vals look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-snow look-ball look-beam look-glows look-lamps look-lit look-room look-faces look-model look-add look-cast
-	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* *look_flake_files* *look_spill_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next +look_puck +look_sky))
+(export-symbols '(look-pairs look-slopes? look-lamps-lit look-chip look-foe *look_foe_trail* *look_super_trail* *look_foe_glow* *look_super_glow* *look_foe_files* look-files look-trail *look_trail* *look_trail_files* look-flakes? look-spill? look-planet? look-planet look-planet-vals look-bat bat-swung look-start look-level look-try look-theme look-jumps look-nearer look-end look-draws look-snow look-ball look-beam look-glows look-lamps look-lit look-room look-faces look-model look-add look-cast
+	*look_colours* *look_gates* *look_jumps* *look_ways* *look_unit* *look_sun_files* *look_ball_files* *look_thing_files* *look_bridge_files* *look_lamp_files* *look_glow_files* *look_ray_files* *look_flake_files* *look_spill_files* look-rays *look_mystery* *look_beam_files* *look_water_files* look_next look_pictures +look_puck +look_sky))
 (env-pop)

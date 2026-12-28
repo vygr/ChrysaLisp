@@ -7737,6 +7737,14 @@ as long of their instances, 0 for none, is a draw of each, all else
 of them the same. It is not moved, (gpu-frame-jitter)
 ```
 
+### gpu-farm
+
+```code
+(gpu-farm)
+
+the GPU's farm there, a child on this node, made if it is not
+```
+
 ### gpu-format
 
 ```code
@@ -8349,6 +8357,16 @@ of old titles: a sky over sand in it, the horizon a dark band
 between, its edge, so wide, light at the top and dark at its foot
 ```
 
+### hold-culled
+
+```code
+(hold-culled cull files ...) -> ((vfile pfile cull) ...)
+
+for (hold-ready), those of what is drawn with a cull that is not the
+render's, :none for a puff or a beam, seen from either side, :front for
+a sun's map of the faces turned from it: a pair is built for the one
+```
+
 ### hold-done
 
 ```code
@@ -8451,6 +8469,20 @@ there is something to see at once: its canvas has a pixmap for
 (hold-say), till (hold-done). To be called before the render is made,
 of this canvas. With a spot, (hold-spot)'s, it is there, or as near as the
 screen has room for all of it, else about the pointer
+```
+
+### hold-ready
+
+```code
+(hold-ready pairs)
+
+the pairs of shaders the app will draw with, each (vfile pfile [cull])
+as (. render :ready) takes them, to be built while its name is up, by
+(hold-on?), as what it makes is made: all of them, those of what is
+only seen later most of all, a shot, a night, another level's look, as
+the first frame with one not built yet halts till it is. That of the
+mean of the sub-frames is with them, as the rungs of detail come to it,
+and the render's own. To be called once there is a render
 ```
 
 ### hold-resize

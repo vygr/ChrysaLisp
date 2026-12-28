@@ -148,3 +148,30 @@
 					(not (find :here rp_seen)))
 				(assert-eq "and the GPU stands in no more" :nil (get :standby rp_gpu))))
 		(. rp_gpu :close)))
+
+;pairs got ready before they are drawn: none of it is shown, what is past
+;the most at once is given back to be asked for next, and one the GPU can
+;not have is not waited for ever
+(defq rp_early (canvas-shared rp_size rp_size 1))
+(cond
+	((or (= (gpu-format) +gpu_code_none) (not rp_early))
+		(test-skip "pairs got ready early" "no GPU here, or no shared memory"))
+	(:t (. rp_early :fill +argb_red)
+		(defq rp_was (hash (rp-pixels rp_early rp_size)) render (rp-render rp_early) select (list (mail-mbox)) t0 (pii-time)
+			pairs (list (list rp_vfile rp_pfile) rp_shiny rp_flat)
+			many (apply (const cat) (map (# (list (push (copy %0) :none) (push (copy %0) :front) %0)) pairs))
+			rest_of (. render :ready many))
+		(assert-eq "those past the most at once are still to be asked for" (max 0 (- (length many) (* 4 (length (lisp-nodes :t))))) (length rest_of))
+		(assert-true "busy till they are built" (. render :busy))
+		(while (and (. render :busy) (< (- (pii-time) t0) (const (* 20 +second))))
+			(mail-timeout (first select) 20000 0)
+			(. render :read select 0)
+			(. render :tick))
+		(assert-eq "and then not" :nil (. render :busy))
+		(assert-eq "nothing of it is on the canvas" rp_was (hash (rp-pixels rp_early rp_size)))
+		(assert-list-eq "none asked for, none to ask for" '() (. render :ready '()))
+		(assert-eq "and not busy for it" :nil (. render :busy))
+		(assert-eq "the frame after is the GPU's" :t (if (rp-until render '(:gpu :gpu_copy)) :t))
+		(. render :mode :cpu)
+		(assert-list-eq "the CPU has nothing to wait for" '() (. render :ready pairs))
+		(. render :close)))

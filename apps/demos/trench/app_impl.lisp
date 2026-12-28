@@ -2617,6 +2617,8 @@
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +trench_vertex +trench_lit))
 	(def render :clear +argb_black)
+	(hold-ready (cat (list sky_files turret_files lamp_files debris_files sun_files part_sun_files +bolt_files +glow_files +bar_files)
+		(hold-culled :none +puff_files)))
 	(setq sun_blank (sun-picture 1))
 	(.-> render
 		(:mesh +mesh_sky (sky-verts) (first sky_files))

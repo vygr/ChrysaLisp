@@ -9,7 +9,9 @@
 ;a render, busy or not, drawing with the GPU or the nodes, and a ladder
 ;that keeps what it is told
 (defclass Av-render () :nil
-	(def this :kind :gpu :out :nil :took 700 :ticks 0)
+	(def this :kind :gpu :out :nil :took 700 :ticks 0 :last (pii-time) :got (list))
+	(defmethod :files () '("v" "p"))
+	(defmethod :ready (pairs) (push (get :got this) (length pairs)) (slice pairs (min 2 (length pairs)) -1))
 	(defmethod :busy () (get :out this))
 	(defmethod :canvas (canvas) (def this :on canvas) this)
 	(defmethod :tick () (def this :ticks (inc (get :ticks this))) this))
@@ -289,6 +291,16 @@
 		(hold-again)
 		(setq av_left 1)
 		(hold-on? (const av-making))
+		(def *window* :hold_at (- (pii-time) +hold_stuck 1))
+		(assert-list-eq "no shaders were listed, none asked for" '() (get :got render))
+		(hold-ready '(("a" "b") ("c" "d" :none)))
+		(assert-list-eq "a pair with the cull it is drawn with" '(("a" "b" :none)) (hold-culled :none '("a" "b")))
+		(assert-true "held for its shaders" (and (hold-on? (const av-making)) (hold-on? (const av-making))))
+		(assert-list-eq "all asked for, with the render's own and the mean's, some at a time" '(4 2) (get :got render))
+		(def render :last (- (pii-time) +second 1))
+		(def *window* :hold_at (pii-time))
+		(hold-on? (const av-making))
+		(assert-list-eq "and the child kept at work while there is more to make" '(4 2 1) (get :got render))
 		(def *window* :hold_at (- (pii-time) +hold_stuck 1))
 		(assert-true "nor does one that never comes hold it for ever" (not (hold-on? (const av-making))))
 		(assert-true "and it is over" (not (hold-up?)))))
