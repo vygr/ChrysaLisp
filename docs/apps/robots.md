@@ -269,7 +269,9 @@ status the score; and the map both teams, the drones, and the cores, ringed whit
 
 `drone.inc` is what flies about them, as many as the toolbar's second number says,
 the other side's in a game. One comes in from far off, from any
-side, then holds, drifts from place to place or goes round the squad. It has four
+side, then holds, drifts from place to place or goes round the squad. As a battle
+starts they are there already, spread evenly over the ground, each over its own
+share of it, `(. swarm :share which)`, and go to the robots from there. It has four
 fans, and can only be pushed the way they face: so it leans to go, rears back to
 stop, banks as it turns, and at a steady speed leans a little against the air. It keeps clear of the others, of the
 robots, and of the course and its lamp posts, `(course-world)`, a world of

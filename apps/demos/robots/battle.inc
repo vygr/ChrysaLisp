@@ -54,6 +54,10 @@
 (defq +line_first (n2d 5.9) +line_side (n2d 1.9) +line_back (n2d 2.1) +line_abreast 3 +line_few 6 +line_wide 4
 	;where the line itself is, on from the middle of that square
 	+line_at (n2d 2.95)
+	;how far to a side of the middle of its share of the ground a drone starts, the
+	;least and the most, and of a robot it goes to; and how long it stays there
+	;first, seconds
+	+start_side ''(0.0 4.0) +about_side ''(2.0 6.0) +start_long ''(3.0 7.0)
 	;how long they stand there, and how long who won is on show, seconds
 	+ready_secs +double_3 +over_secs +double_8
 	;how near a core one is to come to take it, as it may lie to a side of the way;
@@ -465,19 +469,46 @@
 
 (defclass Swarm (arena seed) (Drones (get :pieces arena) seed +side_wild (arena-lamps (get :pieces arena)))
 	; (Swarm arena seed) -> swarm
-	;the drones of a battle ground, no side's: each about one of the robots or
-	;another, wherever that is
-	(def this :mates (list))
+	;the drones of a battle ground, no side's: spread over all of it as a battle
+	;starts, and from there on each about one of the robots or another, wherever
+	;that is
+	(def this :arena arena :mates (list))
 
 	(defmethod :step (dt far mates)
 		; (. swarm :step dt far mates) -> swarm
 		(def this :mates mates)
 		(.super this :step dt far mates))
 
+	(defmethod :new (far)
+		; (. swarm :new far) -> flier
+		;there from the first as a battle starts, over its own share of the
+		;ground; one that is for another comes in from far off
+		(defq flier (.super this :new far))
+		(when (empty? (get :mates this))
+			(elem-set flier +flier_at (cat (elem-get flier +flier_to)))
+			(elem-set flier +flier_vel (cat +doubles_zero3))
+			(elem-set flier +flier_flight +flight_hold)
+			(elem-set flier +flier_left (. this :chance +start_long)))
+		flier)
+
+	(defmethod :share (which)
+		; (. swarm :share which) -> doubles
+		;the middle of a drone's share of the ground, of as many as there are to
+		;be: the ground cut in as many lengths from the one base to the other, and
+		;the drones to the one side of it and the other by turns
+		(raise :arena)
+		(defq over_it (lambda (nodes part) (* +double_2 +piece_long (n2d (dec nodes)) part))
+			at (doubles (over_it (get :across arena) (if (even? which) +double_1/4 (const (n2d 0.75)))) +double_0
+				(over_it (get :along arena) (/ (+ (n2d which) +double_1/2) (n2d (max 1 (get :wanted this)))))))
+		;as high as the nearest node is
+		(bind '(east north) (map (# (/ (inc %0) 2)) (. arena :square at)))
+		(elem-set at 1 (second (piece-middle (. arena :at (+ (* north (get :across arena)) east))))))
+
 	(defmethod :place (far)
 		; (. swarm :place far) -> doubles
-		(defq mates (get :mates this) round (. this :chance '(0.0 6.2832)) off (. this :chance '(2.0 6.0))
-			at (if (empty? mates) (piece-middle (first (get :course this))) (elem-get mates (n2i (. this :chance (list 0 (length mates)))))))
+		(raise :mates)
+		(defq start (empty? mates) round (. this :chance '(0.0 6.2832)) off (. this :chance (if start +start_side +about_side))
+			at (if start (. this :share (length (get :fliers this))) (elem-get mates (n2i (. this :chance (list 0 (length mates)))))))
 		(nums-add at (doubles (* off (sin round)) (. this :chance '(1.8 3.8)) (* off (cos round)))))
 )
 

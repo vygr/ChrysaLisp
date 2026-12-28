@@ -156,6 +156,16 @@
 (defq bt_kept (. bt_battle :news))
 (assert-true "what has come of it is kept, the last of it, if none asks" (and (< 1 (length bt_kept) 100) (= (third (last bt_kept)) 99)))
 
+;the drones of a battle, spread over the ground as it starts
+(each (lambda (grade many)
+		(defq arena (Arena "Robots" grade) drones (Swarm arena 5) deep (/ (* +double_2 +piece_long (n2d (dec (get :along arena)))) (n2d many)) wide (* +piece_long (n2d (dec (get :across arena)))))
+		(. drones :many many +double_0)
+		(defq spots (. drones :spots) name (cat (str many) " drones at grade " (str grade)))
+		(assert-eq (cat name ": all there from the first") many (length spots))
+		(assert-true (cat name ": each in its own length of the ground") (every (# (< (abs (- (third %0) (* deep (+ (n2d (!)) +double_1/2)))) (const (n2d 4.01)))) spots))
+		(assert-eq (cat name ": as many to the one side as to the other") (/ (inc many) 2) (length (filter (# (< (first %0) wide)) spots))))
+	'(0 0 3 7) '(4 8 4 8))
+
 ;who shoots at whom
 (defq bt_drones (Swarm bt_arena 5) bt_fight (. (Fight bt_battle bt_drones) :many 2 +double_0))
 (assert-list-eq "each side is against the other's robots, and the drones against both" '((2 3) (0 1) (0 1 2 3)) (get :foes bt_fight))

@@ -1405,7 +1405,7 @@
 						(setq sprinting (bits? buttons +button_right))
 						(. *window* :event msg))
 					((on-view? msg +ev_type_exit)
-						(setq stick :nil pressed 0 sprinting :nil)
+						(setq stick :nil sprinting :nil)
 						(. *window* :event msg))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
