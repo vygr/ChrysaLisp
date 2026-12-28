@@ -4,14 +4,15 @@
 
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
+(import "lib/task/away.inc")
 
 (enums +event +event_size
 	(enum refresh select_coin)
 	(group coin (enum coin_0 coin_1 coin_2 coin_3 coin_4 coin_5)))
 
 (enums +select 0
-	(enum main tip timer worker trash))
+	(enum main tip timer worker))
 
 (defq *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "crypto.tre")
@@ -24,16 +25,12 @@
 	(scatter (Emap) :version +config_version :selected_symbol "BTC"))
 
 (defun config-load ()
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (config-default)))
+	(setq *config* (config-kept +config_file +config_version (config-default)))
 	(setq *selected_symbol* (. *config* :find :selected_symbol)))
 
 (defun config-save ()
 	(scatter *config* :selected_symbol *selected_symbol*)
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 (defun format-places (val places)
 	; (format-places val places) -> str
@@ -185,14 +182,11 @@
 					(. %1 :set_text (cat csym " " (format-price cprice))))) (list *coins_data* btns) 0 (min 6 (length *coins_data*)))
 		(. *status_label* :set_text (cat "Tracking " (str (length *coins_data*)) " assets"))))
 
-(defun trigger-fetch (worker_mbox trash_mbox)
+(defun trigger-fetch ()
 	(. *status_label* :set_text "Updating prices...")
-	;the sites are asked by a task of their own, apps/desktop/crypto/fetch.inc,
-	;which says which answered and what it gave, or :nil
-	(defq task_code (str `(progn
-				(import "apps/desktop/crypto/fetch.inc")
-				(mail-send (hex-decode ,(hex-encode worker_mbox)) (str (crypto-fetch))))))
-	(open-task task_code (task-nodeid) +kn_call_run 0 trash_mbox))
+	;the sites are asked by a task of their own, which says which answered
+	;and what it gave, or :nil
+	(task-away "apps/desktop/crypto/fetch.inc" '(crypto-fetch) (elem-get select +select_worker)))
 
 (defun main ()
 	(config-load)
@@ -202,21 +196,20 @@
 	(ui-tool-tips *ctrl_bar* '("refresh" ""))
 	(. *window* :open)
 	(render-sparkline *chart_canvas* :nil 0.0)
-	(trigger-fetch (elem-get select +select_worker) (elem-get select +select_trash))
+	(trigger-fetch)
 	(mail-timeout (elem-get select +select_timer) refresh_interval 0)
 	(while *running*
 		(defq *msg* (mail-read (elem-get select (defq idx (mail-select select)))))
 		(case idx
 			(+select_worker
-				(if (and *msg*
-						(defq parsed_data (first (read (string-stream *msg*)))))
+				(if (defq parsed_data (away-value *msg*))
 					(progn
 						(setq *site* (first parsed_data) *coins_data* (second parsed_data))
 						(update-ui))
 					(. *status_label* :set_text "No site gave prices")))
 			(+select_timer
 				(mail-timeout (elem-get select +select_timer) refresh_interval 0)
-				(trigger-fetch (elem-get select +select_worker) (elem-get select +select_trash)))
+				(trigger-fetch))
 			(+select_tip
 				(. *window* :tip *msg*))
 			(+select_main
@@ -225,7 +218,7 @@
 					((= id +event_close)
 						(setq *running* :nil))
 					((= id +event_refresh)
-						(trigger-fetch (elem-get select +select_worker) (elem-get select +select_trash)))
+						(trigger-fetch))
 					((within id +event_coin)
 						(defq coin_idx (- id +event_coin_0))
 						(when (< coin_idx (length *coins_data*))

@@ -4,18 +4,15 @@
 
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
-(import "service/net/app.inc")
-(import "lib/net/http.inc")
-(import "lib/net/json.inc")
-(import "lib/net/url.inc")
+(import "lib/files/config.inc")
+(import "lib/task/away.inc")
 
 (enums +event +event_size
 	(enum refresh unit_toggle city_search)
 	(group city (enum city_0 city_1 city_2 city_3 city_4 city_5)))
 
 (enums +select 0
-	(enum main tip timer worker trash))
+	(enum main tip timer worker))
 
 (defq *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "weather.tre")
@@ -30,18 +27,14 @@
 		:quick_cities (list "London" "New York" "Tokyo" "Paris" "SF" "Sydney")))
 
 (defun config-load ()
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (config-default)))
+	(setq *config* (config-kept +config_file +config_version (config-default)))
 	(setq *city* (. *config* :find :city)
 		*unit_c* (. *config* :find :unit_c)
 		*quick_cities* (. *config* :find :quick_cities)))
 
 (defun config-save ()
 	(scatter *config* :city *city* :unit_c (if *unit_c* :t :nil) :quick_cities *quick_cities*)
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 (defun draw-sun (canvas cx cy r)
 	(.-> canvas
@@ -206,54 +199,9 @@
 		(render-weather-icon *icon_canvas* code)
 		(. *status_label* :set_text (cat "Updated for " area))))
 
-(defun trigger-fetch (worker_mbox trash_mbox city)
-	(. *status_label* :set_text (cat "Fetching weather for " city "..."))
-	(defq task_code (str `(progn
-				(import "service/net/app.inc")
-				(import "lib/net/http.inc")
-				(import "lib/net/json.inc")
-				(import "lib/net/url.inc")
-				(ensure-net-service)
-				(defq result :nil)
-				(catch
-					(progn
-						(defq api_url (cat "http://wttr.in/" (url-encode ,city :t) "?format=j1"))
-						(when (defq resp (http-get api_url))
-							(defq body (http-body-str resp))
-							(when (and body (starts-with "{" (trim body)))
-								(when (defq json (json-parse body))
-									(defq cur (first (pfind json :current_condition))
-										area (first (pfind json :nearest_area))
-										area_name (trim (or (pfind (first (pfind area :areaName)) :value) ,city))
-										country (trim (or (pfind (first (pfind area :country)) :value) ""))
-										desc (trim (or (pfind (first (pfind cur :weatherDesc)) :value) "Unknown"))
-										code (str-to-num (or (pfind cur :weatherCode) "113"))
-										temp_c (or (pfind cur :temp_C) "0")
-										temp_f (or (pfind cur :temp_F) "32")
-										feels_c (or (pfind cur :FeelsLikeC) temp_c)
-										feels_f (or (pfind cur :FeelsLikeF) temp_f)
-										humidity (or (pfind cur :humidity) "0")
-										wind_kmph (or (pfind cur :windspeedKmph) "0")
-										wind_dir (trim (or (pfind cur :winddir16Point) ""))
-										pressure (or (pfind cur :pressure) "1013")
-										vis_km (or (pfind cur :visibility) "10")
-										forecast_list (map (lambda (day)
-												(defq mid_hour (elem-get (pfind day :hourly) 4))
-												(list (or (pfind day :date) "")
-													(or (pfind day :maxtempC) "0")
-													(or (pfind day :mintempC) "0")
-													(or (pfind day :maxtempF) "32")
-													(or (pfind day :mintempF) "32")
-													(trim (if mid_hour (or (pfind (first (pfind mid_hour :weatherDesc)) :value) "") ""))
-													(if mid_hour (str-to-num (or (pfind mid_hour :weatherCode) "113")) 113)))
-											(pfind json :weather)))
-									(setq result (list area_name country desc code
-											temp_c temp_f feels_c feels_f
-											humidity wind_kmph wind_dir pressure vis_km
-											forecast_list))))))
-					(progn (setq result :nil) :t))
-				(mail-send (hex-decode ,(hex-encode worker_mbox)) (str result)))))
-	(open-task task_code (task-nodeid) +kn_call_run 0 trash_mbox))
+(defun trigger-fetch ()
+	(. *status_label* :set_text (cat "Fetching weather for " *city* "..."))
+	(task-away "apps/desktop/weather/fetch.inc" `(weather-now ,*city*) (elem-get select +select_worker)))
 
 (defun main ()
 	(config-load)
@@ -269,14 +217,14 @@
 	(each! (lambda (city_btn quick_city) (def city_btn :text quick_city)) (list city_btns *quick_cities*) 0 6)
 	(. *window* :open)
 	(render-weather-icon *icon_canvas* 116)
-	(trigger-fetch (elem-get select +select_worker) (elem-get select +select_trash) *city*)
+	(trigger-fetch)
 	(mail-timeout (elem-get select +select_timer) refresh_interval 0)
 	(while *running*
 		(defq *msg* (mail-read (elem-get select (defq idx (mail-select select)))))
 		(case idx
 			(+select_worker
 				; Worker message received
-				(if (and *msg* (defq parsed_data (first (read (string-stream *msg*)))))
+				(if (defq parsed_data (away-value *msg*))
 					(progn
 						(setq *weather_data* parsed_data)
 						(update-ui-labels))
@@ -284,7 +232,7 @@
 			(+select_timer
 				; Re-arm 15m timer and trigger refresh
 				(mail-timeout (elem-get select +select_timer) refresh_interval 0)
-				(trigger-fetch (elem-get select +select_worker) (elem-get select +select_trash) *city*))
+				(trigger-fetch))
 			(+select_tip
 				(. *window* :tip *msg*))
 			(+select_main
@@ -294,7 +242,7 @@
 						(setq *running* :nil))
 					((= id +event_refresh)
 						(setq *city* (trim (. *search_input* :get_text)))
-						(trigger-fetch (elem-get select +select_worker) (elem-get select +select_trash) *city*)
+						(trigger-fetch)
 						(config-save))
 					((= id +event_unit_toggle)
 						(setq *unit_c* (not *unit_c*))
@@ -307,7 +255,7 @@
 						(when (and chosen_city (> (length chosen_city) 0))
 							(setq *city* chosen_city)
 							(. *search_input* :set_text *city*)
-							(trigger-fetch (elem-get select +select_worker) (elem-get select +select_trash) *city*)
+							(trigger-fetch)
 							(config-save)))
 					((. *window* :event *msg*))))))
 	(config-save)

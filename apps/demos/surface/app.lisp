@@ -1,7 +1,7 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "lib/gpu/render_farm.inc")
 (import "./app.inc")
 
@@ -132,10 +132,7 @@
 (defun config-load ()
 	;as it was when last closed, or as it is the first time: the GPU if
 	;there is one, the shader's own values
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (scatter (Emap) :version +config_version :gpu :t :sliders (list))))
+	(setq *config* (config-kept +config_file +config_version (scatter (Emap) :version +config_version :gpu :t :sliders (list))))
 	;each slider where it was, by its input's name, an input the shader no
 	;longer has is passed over
 	(each (lambda ((name value))
@@ -148,8 +145,7 @@
 	;where each slider is, by its input's name, and CPU or GPU
 	(scatter *config* :gpu (= (. *mode* :get_selected) 1)
 		:sliders (map (# (list (str (first %0)) (get :value (elem-get %0 +control_slider)))) controls))
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 (defun main ()
 	(setq select (task-mboxes +select_size) render (Render-shade *canvas* +shader_file +line_batch))

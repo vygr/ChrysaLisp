@@ -29,11 +29,11 @@
 
 (import "lib/files/names.inc")
 (import "lib/net/url.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "./app.inc")
 
 (defq +music_player "apps/media/jukebox/player.lisp"
-	+music_favourites "jukebox.tre"
+	+music_favourites "jukebox.tre" +music_kept_version 100
 	;how often the player is told the app is there, well within its
 	;+orphan, ./app.inc
 	+music_tick 1000000)
@@ -47,13 +47,10 @@
 (defun music-favourites ()
 	; (music-favourites) -> ((title url) ...)
 	;the user's Jukebox favourites, those kept, which the Jukebox does when
-	;one is pinned, so they play offline, shuffled; none of a Jukebox's
-	;settings older than +config_since, of the .tre encoding before
-	(defq file (cat (get :home *env*) +music_favourites)
-		config (with-read-lock file (and (defq stream (file-stream file)) (tree-load stream))))
+	;one is pinned, so they play offline, shuffled
 	(shuffle (filter (# (> (age (music-path (second %0))) 0))
-		(if (and config (>= (ifn (. config :find :version) 0) +config_since))
-			(ifn (. config :find :favourites) (list)) (list)))))
+		(. (config-kept (cat (get :home *env*) +music_favourites) +music_kept_version
+			(scatter (Emap) :favourites (list))) :find :favourites))))
 
 (defclass Music (select slot) :nil
 	; (Music select slot) -> music

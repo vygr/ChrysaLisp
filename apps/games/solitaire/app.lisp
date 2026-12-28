@@ -1,6 +1,6 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 
 (enums +event +event_size
 	(enum reset undo)
@@ -18,7 +18,7 @@
 	+state_peg 1)
 
 ; Configuration and State
-(defq +config_file (cat (get :home *env*) "solitaire.tre")
+(defq +config_version 100 +config_file (cat (get :home *env*) "solitaire.tre")
 	*board* (list)
 	*selected* :nil	  ; Index of selected peg
 	*undo_stack* (list)
@@ -109,25 +109,17 @@
 	(update-view))
 
 (defun config-load ()
-	(defq loaded :nil)
-	(with-read-lock +config_file
-		(and (defq data (tree-load (file-stream +config_file)))
-			(= (length (. data :find :board)) +tile_count)
-			(setq *board* (. data :find :board)
-				*undo_stack* (ifn (defq u (. data :find :undo)) (list) u)
-				*selected* (. data :find :selected)
-				loaded :t)))
-	(unless loaded
+	(defq data (config-kept +config_file +config_version
+			(scatter (Emap) :version +config_version :board (list) :undo (list) :selected :nil)))
+	(if (= (length (. data :find :board)) +tile_count)
+		(setq *board* (. data :find :board) *undo_stack* (. data :find :undo) *selected* (. data :find :selected))
 		(init-game))
 	(update-gamestate)
 	(update-view))
 
 (defun config-save ()
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) (scatter (Emap)
-				:board *board*
-				:selected *selected*
-				:undo *undo_stack*))))
+	(config-keep +config_file (scatter (Emap) :version +config_version
+			:board *board* :selected *selected* :undo *undo_stack*)))
 
 (defun try-move (to_idx)
 	(defq from_idx *selected*)

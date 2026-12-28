@@ -5,7 +5,7 @@
 (import "./app.inc")
 (import "./reader.inc")
 (import "./viewer.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "apps/system/files/picker.inc")
 (import "lib/files/names.inc")
 
@@ -112,10 +112,7 @@
 	(scatter (Emap) :version +config_version :zoom 1.0 :file *file* :mode 0 :show -1))
 
 (defun config-load ()
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (config-default)))
+	(setq *config* (config-kept +config_file +config_version (config-default)))
 	(def *window* :zoom (. *config* :find :zoom))
 	;pcb or gerber, the layers shown, and the route's settings, as they
 	;were. A file from before they were kept has none of them
@@ -130,8 +127,7 @@
 (defun config-save ()
 	(scatter *config* :zoom (get :zoom *window*) :file *file* :mode *mode* :show *show*)
 	(each (lambda ((spinner key)) (scatter *config* key (get :value spinner))) (route-spinners))
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 (defun main ()
 	(defq select (task-mboxes +select_size))

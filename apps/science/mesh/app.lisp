@@ -1,7 +1,7 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
 (import "lib/gpu/render_farm.inc")
@@ -172,18 +172,15 @@
 
 (defun config-load ()
 	;the toolbar as it was when last closed, or as it is the first time
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (scatter (Emap) :version +config_version
+	(setq *config* (config-kept +config_file +config_version
+		(scatter (Emap) :version +config_version
 			:mode :nil :auto :nil :style 0 :gpu :t))))
 
 (defun config-save ()
 	;the toolbar: the mode, turning or not, the backdrop, what draws the faces
 	(scatter *config* :mode *render_mode* :auto *auto_mode*
 		:style (. *style_toolbar* :get_selected) :gpu *use_gpu*)
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 (defun main ()
 	(. *window* :connect +event_layout)

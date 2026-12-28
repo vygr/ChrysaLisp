@@ -1,7 +1,7 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "./app.inc")
 (import "service/source/app.inc")
 (import "lib/gpu/render_farm.inc")
@@ -257,17 +257,13 @@
 (defun config-load ()
 	;as it was when last closed, or as it is the first time: the GPU if
 	;there is one, the first palette
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (scatter (Emap) :version +config_version :pal 0 :gpu :t)))
+	(setq *config* (config-kept +config_file +config_version (scatter (Emap) :version +config_version :pal 0 :gpu :t)))
 	(setq pal (max 0 (min (dec (length +mandel_palettes)) (. *config* :find :pal))))
 	(. *pal_toolbar* :set_selected pal))
 
 (defun config-save ()
 	(scatter *config* :pal pal :gpu (= (. *mode_toolbar* :get_selected) 1))
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 (defun main ()
 	;the children are this app's: the GPU's one task, kept off this node,

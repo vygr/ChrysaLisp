@@ -3,12 +3,13 @@
 
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
+(import "lib/task/away.inc")
 (import "lib/consts/colors.inc")
 (import "lib/text/searching.inc")
 
 (enums +select 0
-	(enum main tip timer worker trash))
+	(enum main tip timer worker))
 
 ;the stories' buttons, the most there are
 (defq +max_stories 50)
@@ -27,16 +28,12 @@
 	(scatter (Emap) :version +config_version :selected_category "top"))
 
 (defun config-load ()
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (config-default)))
+	(setq *config* (config-kept +config_file +config_version (config-default)))
 	(setq *selected_category* (. *config* :find :selected_category)))
 
 (defun config-save ()
 	(scatter *config* :selected_category *selected_category*)
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 (defun clean-hn-text (text)
 	(ifn (str? text) ""
@@ -96,32 +93,9 @@
 	(. md :populate_lines lines)
 	(.-> *detail_scroll* :layout :dirty_all))
 
-(defun trigger-fetch-item (item_id worker_mbox trash_mbox)
+(defun trigger-fetch-item (item_id)
 	(. *status_label* :set_text (cat "Loading #" (str item_id) "..."))
-	(defq url (cat "http://node-hnapi.herokuapp.com/item/" (str item_id))
-		task_code (str `(progn
-				(import "service/net/app.inc")
-				(import "lib/net/http.inc")
-				(import "lib/net/json.inc")
-				(ensure-net-service)
-				(defq result :nil)
-				(catch
-					(progn
-						(when (defq resp (http-get ,url))
-							(defq body (http-body-str resp))
-							(when (and body (starts-with "{" (trim body)))
-								(when (defq json (json-parse body))
-									(defq raw_comments (or (pfind json :comments) (list))
-										comment_list (list)
-										post_content (or (pfind json :content) ""))
-									(each (lambda (c)
-											(push comment_list (list (or (pfind c :user) "anon")
-													(or (pfind c :time_ago) "") (or (pfind c :content) ""))))
-										raw_comments)
-									(setq result (list :item ,item_id post_content comment_list))))))
-					(progn (setq result :nil) :t))
-				(mail-send (hex-decode ,(hex-encode worker_mbox)) (str result)))))
-	(open-task task_code (task-nodeid) +kn_call_run 0 trash_mbox))
+	(task-away "apps/desktop/news/fetch.inc" `(news-item ,item_id) (elem-get select +select_worker)))
 
 (defun render-loading-stories ()
 	(each (# (. %0 :sub)) (. *story_container* :children))
@@ -158,7 +132,7 @@
 	(. *story_count_label* :set_text (cat (str (length *current_stories*)) " stories"))
 	(.-> *story_scroll* :layout :dirty_all))
 
-(defun select-story (idx worker_mbox trash_mbox)
+(defun select-story (idx)
 	(when (< -1 idx (length *current_stories*))
 		(setq *selected_story* (elem-get *current_stories* idx))
 		(bind '(id title points user time_ago comments_count url domain)
@@ -170,50 +144,19 @@
 		(if (defq cached_comments (. *comments_cache* :find id))
 			(render-detail-pane *selected_story* (. *post_content_cache* :find id) cached_comments)
 			(render-detail-pane *selected_story* :nil :nil)
-			(trigger-fetch-item id worker_mbox trash_mbox))))
+			(trigger-fetch-item id))))
 
-(defun trigger-fetch-feed (category worker_mbox trash_mbox)
+(defun trigger-fetch-feed (category)
 	(. *status_label* :set_text (cat "Updating " category "..."))
-	(defq endpoint (case category ("top" "news") ("newest" "newest")
-			("show" "show") ("ask" "ask") ("jobs" "jobs") (:t "news"))
-		url (cat "http://node-hnapi.herokuapp.com/" endpoint)
-		task_code (str `(progn
-				(import "service/net/app.inc")
-				(import "lib/net/http.inc")
-				(import "lib/net/json.inc")
-				(ensure-net-service)
-				(defq result :nil)
-				(catch
-					(progn
-						(when (defq resp (http-get ,url))
-							(defq body (http-body-str resp))
-							(when (and body (starts-with "[" (trim body)))
-								(when (defq json (json-parse body))
-									(defq story_list (list))
-									(each (lambda (item)
-											(defq id (or (pfind item :id) 0)
-												title (or (pfind item :title) "Untitled")
-												points (or (pfind item :points) 0)
-												user (or (pfind item :user) "anon")
-												time_ago (or (pfind item :time_ago) "")
-												comments_count (or (pfind item :comments_count) 0)
-												url_link (or (pfind item :url) "")
-												domain (or (pfind item :domain) ""))
-											(push story_list (list id title points user time_ago
-													comments_count url_link domain)))
-										json)
-									(setq result (list :feed ,category story_list))))))
-					(progn (setq result :nil) :t))
-				(mail-send (hex-decode ,(hex-encode worker_mbox)) (str result)))))
-	(open-task task_code (task-nodeid) +kn_call_run 0 trash_mbox))
+	(task-away "apps/desktop/news/fetch.inc" `(news-feed ,category) (elem-get select +select_worker)))
 
-(defun select-category (cat_name worker_mbox trash_mbox)
+(defun select-category (cat_name)
 	(setq *selected_category* cat_name)
 	(config-save)
 	(when *cat_bar*
 		(. *cat_bar* :set_selected (category-to-idx cat_name)))
 	(render-loading-stories)
-	(trigger-fetch-feed cat_name worker_mbox trash_mbox))
+	(trigger-fetch-feed cat_name))
 
 (ui-window *window* (:paper +argb_grey15)
 	(ui-title-bar _ "Hacker News" (+sym_close +sym_max +sym_min) +event_close)
@@ -246,20 +189,20 @@
 	(. *window* :open)
 	(. *cat_bar* :set_selected (category-to-idx *selected_category*))
 	(render-loading-stories)
-	(trigger-fetch-feed *selected_category* (elem-get select +select_worker) (elem-get select +select_trash))
+	(trigger-fetch-feed *selected_category*)
 	(mail-timeout (elem-get select +select_timer) refresh_interval 0)
 	(while *running*
 		(defq *msg* (mail-read (elem-get select (defq idx (mail-select select)))))
 		(case idx
 			(+select_worker
-				(if (and *msg* (defq res (first (read (string-stream *msg*)))) (list?? res))
+				(if (defq res (away-value *msg*))
 					(case (first res)
 						(:feed
 							(bind '(& cat_name story_list) res)
 							(setq *current_stories* story_list)
 							(. *status_label* :set_text "Updated feed")
 							(if (and *current_stories* (nempty? *current_stories*))
-								(select-story 0 (elem-get select +select_worker) (elem-get select +select_trash))
+								(select-story 0)
 								(render-story-list)))
 						(:item
 							(bind '(& item_id post_content comments) res)
@@ -271,7 +214,7 @@
 					(. *status_label* :set_text "Fetch error")))
 			(+select_timer
 				(mail-timeout (elem-get select +select_timer) refresh_interval 0)
-				(trigger-fetch-feed *selected_category* (elem-get select +select_worker) (elem-get select +select_trash)))
+				(trigger-fetch-feed *selected_category*))
 			(+select_tip
 				(. *window* :tip *msg*))
 			(+select_main
@@ -293,13 +236,13 @@
 						(when *selected_story*
 							(render-detail-pane *selected_story* (. *post_content_cache* :find *selected_id*) (. *comments_cache* :find *selected_id*))))
 					((= id +event_refresh)
-						(trigger-fetch-feed *selected_category* (elem-get select +select_worker) (elem-get select +select_trash)))
+						(trigger-fetch-feed *selected_category*))
 					((= id +event_category)
 						(defq c_idx (. *cat_bar* :get_selected))
 						(when c_idx
-							(select-category (idx-to-category c_idx) (elem-get select +select_worker) (elem-get select +select_trash))))
+							(select-category (idx-to-category c_idx))))
 					((within id +event_story)
-						(select-story (- id +event_story) (elem-get select +select_worker) (elem-get select +select_trash)))
+						(select-story (- id +event_story)))
 					((. *window* :event *msg*))))))
 	(config-save)
 	(. *window* :close))

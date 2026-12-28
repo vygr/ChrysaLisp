@@ -5,7 +5,7 @@
 (import "lib/files/names.inc")
 (import "lib/files/files.inc")
 (import "lib/collections/tree.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "lib/media/reel.inc")
 (import "lib/media/mp4.inc")
 (import "lib/gui/escape.inc")
@@ -125,23 +125,21 @@
 	;them, where each was left, its scale, the frame it was at, if it was
 	;playing and how much later its sound is heard, and the one shown last,
 	;which is shown first
-	(defq tree (with-read-lock +played_file (tree-load (file-stream +played_file))))
-	(when (and tree (eql (. tree :find :version) +played_version))
-		(setq *played_list* (ifn (. tree :find :films) (list)) *last* (. tree :find :last)
-			*counter* (/= 0 (ifn (. tree :find :counter) 1))
-			*ending* (max 0 (min 3 (ifn (. tree :find :ending) 1))))
-		(each (lambda ((file &rest place)) (. *places* :insert file place))
-			(ifn (. tree :find :places) (list)))))
+	(bind '(films last_film counter ending places)
+		(gather (config-kept +played_file +played_version (scatter (Emap) :version +played_version
+				:films (list) :last :nil :counter 1 :ending 1 :places (list)))
+			:films :last :counter :ending :places))
+	(setq *played_list* films *last* last_film *counter* (/= 0 counter) *ending* (max 0 (min 3 ending)))
+	(each (lambda ((file &rest place)) (. *places* :insert file place)) places))
 
 (defun played-save ()
 	;the places of those in the list only
-	(with-write-lock +played_file
-		(tree-save (file-stream +played_file +file_open_write)
-			(scatter (Emap) :version +played_version :films *played_list* :last *file*
-				:counter (if *counter* 1 0) :ending *ending*
-				:places (reduce (lambda (out file)
-						(if (defq place (. *places* :find file)) (push out (cat (list file) place)) out))
-					*played_list* (list))))))
+	(config-keep +played_file
+		(scatter (Emap) :version +played_version :films *played_list* :last *file*
+			:counter (if *counter* 1 0) :ending *ending*
+			:places (reduce (lambda (out file)
+					(if (defq place (. *places* :find file)) (push out (cat (list file) place)) out))
+				*played_list* (list)))))
 
 (defun place-keep ()
 	;where the film shown is, kept for when it is played again

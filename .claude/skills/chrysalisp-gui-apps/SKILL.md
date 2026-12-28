@@ -448,20 +448,18 @@ Key points:
 	`(def *window* :zoom new_size)`, and rebuild the affected views
 	(see `apps/desktop/docs/ui.inc` action-scale-up).
 
-*	**State persistence (`config-load` / `config-save`):** Save app state to a `.tre` file in `(get :home *env*)` with `tree-save`/`tree-load` on a file stream.
+*	**State persistence (`config-load` / `config-save`):** App state is an `Emap` kept in a `.tre` file of `(get :home *env*)` by `lib/files/config.inc`, `config-kept` and `config-keep`. Never `tree-load` and `tree-save` under a lock by hand, nor a version test: it was in 28 apps, and each lost all a user had when a key was added.
 
-	*	**Canonical `config-load`:**
+	*	**Canonical `config-load` and `config-save`:**
 		```lisp
 		(defun config-load ()
-			(defq old_config :nil)
-			(if (defq stream (file-stream *config_file*))
-				(setq old_config (tree-load stream) stream :nil))
-			(if (or (not old_config) (/= (. old_config :find :version) *config_version*))
-				(setq *config* (config-default))
-				(setq *config* old_config))
-			(setq *selected_id* (. *config* :find :selected_id)
-				*selected_cat* (. *config* :find :selected_cat)
-				*search_query* (. *config* :find :search_query)))
+			(setq *config* (config-kept +config_file +config_version (config-default))
+				*selected_id* (. *config* :find :selected_id)
+				*selected_cat* (. *config* :find :selected_cat)))
+
+		(defun config-save ()
+			(config-keep +config_file (scatter *config*
+				:selected_id *selected_id* :selected_cat *selected_cat*)))
 		```
 
 	*	**Single `setq` Statement (Zero Type Checks):** Always extract all configuration fields in a single multi-pair `setq` statement. Never write separate individual `setq` statements per field, and never write `(str? ...)`, `(sym? ...)`, or `(num? ...)` tests on loaded fields!
@@ -470,7 +468,7 @@ Key points:
 		To extract multiple values from a map into local variables, you can use `(gather map :k1 :k2 ...)` direct into `(bind '(v1 v2 ...) (gather map :k1 :k2 ...))`.
 		However, remember that **`(bind)` is doing `(def (env) ...)`, NOT `(set (env) ...)`**. It establishes *new* bindings in the local frame and will NOT update outer/global `*...*` variables. Thus, in `config-load` when updating global app variables, use a single multi-pair `setq`.
 
-	*	**No Redundant Guarding:** Never write paranoid checks like `(if (not (str? *selected_cat*)) (setq *selected_cat* "All"))`. The `*config_version*` check at the boundary guarantees schema integrity. If missing or invalid, `(config-default)` already provided valid defaults. Do not waste performance guarding against states that cannot happen!
+	*	**No Redundant Guarding:** Never write paranoid checks like `(if (not (str? *selected_cat*)) (setq *selected_cat* "All"))`. `(config-kept)` checks the version at the boundary and lays what was kept over `(config-default)`, so every key has a value. Do not waste performance guarding against states that cannot happen!
 
 	*	**Lifecycle Placement:** Never call `(config-load)` at the top level of the file. `(config-load)` belongs strictly inside `(main)` at app startup, and `(config-save)` at app shutdown (and/or on user actions). Top-level execution runs prematurely before GUI initialization and can lead to duplicate loads or state corruption.
 
@@ -955,31 +953,20 @@ Key points:
 	nothing may depend on them. `lib/task/jobs.inc` does it for a farm,
 	`apps/science/digits/gpu.lisp` for a task that holds state.
 
-*	**Non-Blocking Child Spawning (`open-task` & Trash Mailbox):**
-	`open-child` internally allocates a temporary mailbox and performs a **synchronous, blocking** `(mail-read mbox)` waiting for the kernel to return the child's `net_id`. In GUI apps, calling `open-child` in `trigger-fetch` functions stalls the event loop and freezes the UI!
-	When the spawn confirmation `net_id` is not needed:
-
-	1. Allocate a `trash` mailbox in `+select`:
-	   ```lisp
-	   (enums +select 0
-	       (enum main tip timer worker trash))
-	   ```
-
-	2. Spawn the child asynchronously using `open-task` with the trash mailbox:
-	   ```lisp
-	   (open-task task_code (task-nodeid) +kn_call_run 0 (elem-get select +select_trash))
-	   ```
-	   This sends the launch request to the kernel and returns **immediately** without waiting.
-
-	3. In the event loop `case`, because the message is already read by `(mail-read (elem-get select (defq idx (mail-select select))))`, you don't even need a clause for `+select_trash` if all other mailboxes are explicitly handled! It simply matches nothing and is automatically discarded:
-	   ```lisp
-	   (case idx
-	       (+select_main ...)
-	       (+select_tip ...)
-	       (+select_timer ...)
-	       (+select_worker ...))
-	   ;; (+select_trash is dequeued and discarded with zero extra code!)
-	   ```
+*	**One Thing Done Away From The Window, `(task-away file form mbox)`:**
+	`lib/task/away.inc`. A page from the web, or anything slow that gives a
+	little back, is asked for by a form, evaluated by a task of its own with
+	`file` imported, its value mailed to `mbox` and read by `(away-value msg)`,
+	`:nil` if it threw. It returns at once: `open-child` waits for the kernel's
+	answer, and a window that calls it as it runs stalls.
+	```lisp
+	(task-away "apps/desktop/news/fetch.inc" `(news-item ,item_id) (elem-get select +select_worker))
+	...
+	(+select_worker (if (defq res (away-value *msg*)) ...))
+	```
+	The work is functions of a file, `fetch.inc`, never code inside a string:
+	`check` and `tca` do not see into one, and a test can not call it. JSON is
+	had by `(json-get url)`, `lib/net/json_get.inc`.
 
 *	**Idiomatic Conditionals & Implicit Progn in Else Clauses:**
 

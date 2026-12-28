@@ -1,7 +1,7 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
 (import "lib/files/files.inc")
 (import "lib/files/cache.inc")
@@ -283,18 +283,15 @@
 
 (defun config-load ()
 	;the toolbar as it was when last closed, or as it is the first time
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (scatter (Emap) :version +config_version
+	(setq *config* (config-kept +config_file +config_version
+		(scatter (Emap) :version +config_version
 			:molecule "maltose.sdf" :auto :nil :style 1))))
 
 (defun config-save ()
 	;the toolbar: the molecule shown, turning or not, the backdrop
 	(scatter *config* :molecule (path-name (elem-get sdf_files *mol_index*))
 		:auto *auto_mode* :style (. *style_toolbar* :get_selected))
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 ;import actions and bindings
 (import "./actions.inc")

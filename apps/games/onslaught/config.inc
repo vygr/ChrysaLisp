@@ -2,7 +2,7 @@
 ; onslaught persistent configuration & demo
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 
 (defq +config_version 100
 	+config_file (cat (get :home *env*) "onslaught.tre")
@@ -28,10 +28,7 @@
 		:demo ""))
 
 (defun config-load ()
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (nil? *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (config-default)))
+	(setq *config* (config-kept +config_file +config_version (config-default)))
 	(setq *menu_difficulty* (. *config* :find :difficulty)
 		*menu_mode* (. *config* :find :mode)
 		*game_mode* *menu_mode*
@@ -60,5 +57,4 @@
 		:campaign *campaign_state*
 		:demo_score *best_demo_score*
 		:demo (or *best_demo_data* ""))
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))

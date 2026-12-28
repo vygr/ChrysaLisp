@@ -1,6 +1,6 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 
 (enums +event +event_size
 	(enum scramble solve)
@@ -9,7 +9,7 @@
 (enums +select 0
 	(enum main tip))
 
-(defq +config_file (cat (get :home *env*) "slider.tre")
+(defq +config_version 100 +config_file (cat (get :home *env*) "slider.tre")
 	*grid_w* 5
 	*grid_h* 5
 	*tile_count* (* *grid_w* *grid_h*)
@@ -34,15 +34,12 @@
 	(ui-tool-tips *toolbar* '("scramble" "solve")))
 
 (defun config-load ()
-	(defq loaded_board (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (and loaded_board (= (length loaded_board) *tile_count*))
-		(setq *board* loaded_board)
-		(setq *board* (cat *solved_board*))))
+	(defq board (. (config-kept +config_file +config_version
+			(scatter (Emap) :version +config_version :board (list))) :find :board))
+	(setq *board* (if (= (length board) *tile_count*) board (cat *solved_board*))))
 
 (defun config-save ()
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *board*)))
+	(config-keep +config_file (scatter (Emap) :version +config_version :board *board*)))
 
 (defun get-char-for-val (v)
 	(if (= v *blank_value*) "" (char (+ 65 v))))

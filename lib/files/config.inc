@@ -17,9 +17,11 @@
 	; (config-kept file version defaults) -> emap
 	;the defaults, an Emap, with what was kept in file laid over them but
 	;its :version. A file of a later version than this, from a newer copy,
-	;or older than +config_since, of the .tre encoding before, or none,
-	;gives the defaults
-	(and (defq old (with-read-lock file (tree-load (file-stream file))))
+	;or older than +config_since, of the .tre encoding before, or none, or
+	;one that does not read, edited by hand and broken, gives the defaults
+	(defq old :nil)
+	(with-read-lock file (catch (setq old (tree-load (file-stream file))) :t))
+	(and old (find :hmap (type-of old))
 		(<= +config_since (ifn (. old :find :version) 0) version)
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. defaults :insert key val)))))

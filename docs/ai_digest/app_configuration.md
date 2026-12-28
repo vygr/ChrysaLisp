@@ -45,7 +45,9 @@ The standard is built upon a few key components that work together.
     data in an `Emap` during runtime.
 
 *   `+config_version`: An integer constant, the version of the
-    configuration's shape. It goes up when a key changes its meaning.
+    configuration's shape. It goes up when a key is added. A key that is to
+    mean something else is given another name, as what was kept of an older
+    version is still read.
 
 *   `+config_file`: The full path to the user's configuration file,
     `(cat (get :home *env*) "appname.tre")`.
@@ -202,32 +204,15 @@ The config is imported after the widgets, as it names them. It is loaded
 and applied before the window opens, so the window is first seen as it was
 left.
 
-## 5. Discard or Migrate
+## 5. The Migration Method
 
-### The Simple (Discard) Method
-
-Most apps load this way: a file that is missing, can not be read, or is of
-another version is replaced by the defaults. When a version adds a key, a
-user's other settings are lost with it.
-
-```vdu
-(defun config-load ()
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (config-default))))
-```
-
-A key added since a file was saved can also be read with a default of its
-own, `(ifn (. *config* :find :mode) 0)`, so the version need not change, as
-`apps/science/pcb/app.lisp` does for its toolbar and route settings.
-
-### The Migration Method
-
-The template's `config-load`: the defaults, with what was kept laid over
+Every app loads the one way: the defaults, with what was kept laid over
 them, `(config-kept +config_file +config_version (config-default))` of
 `lib/files/config.inc`, which reads the file under its lock and takes it
-only of a version from `+config_since` to the app's own.
+only of a version from `+config_since` to the app's own. An app does not
+read its file itself, nor test its version. The Terminal and the Editor
+are the two that do, `state.inc` of each: a history is merged with what
+another copy of the app has kept since.
 
 **Advantages of the Migration Method:**
 
@@ -242,6 +227,9 @@ only of a version from `+config_since` to the app's own.
 
 * **Refuses the Future:** A file of a later version than the app, from a
   newer copy, gives the defaults, as its keys may mean something else.
+
+* **Refuses What Does Not Read:** A file edited by hand and broken, or one
+  that is not a map, gives the defaults, and the app starts.
 
 * **Refuses the Old Encoding:** A file older than `+config_since`, 100,
   `lib/collections/tree.inc`, was written in the encoding of a `.tre`

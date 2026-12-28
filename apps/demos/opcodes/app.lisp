@@ -1,7 +1,7 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "lib/gpu/render_farm.inc")
 (import "./scene.inc")
 
@@ -180,17 +180,14 @@
 (defun config-load ()
 	;as it was when last closed, or as it is the first time: all the nodes,
 	;the slider where the window has it
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (scatter (Emap) :version +config_version :nodes :t
+	(setq *config* (config-kept +config_file +config_version
+		(scatter (Emap) :version +config_version :nodes :t
 			:count (get :value *count*))))
 	(set *count* :value (max 0 (min (get :maximum *count*) (. *config* :find :count)))))
 
 (defun config-save ()
 	(scatter *config* :nodes (= (. *mode* :get_selected) 1) :count (get :value *count*))
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 (defun main ()
 	(setq select (task-mboxes +select_size) render (Render-work *canvas* (cat *app_root* "child.lisp")))

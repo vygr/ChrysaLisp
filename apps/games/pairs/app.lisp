@@ -1,6 +1,6 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 
 (enums +event +event_size
 	(enum scramble solve)
@@ -10,7 +10,7 @@
 	(enum main tip timer))
 
 ; Configuration and State
-(defq +config_file (cat (get :home *env*) "pairs.tre")
+(defq +config_version 100 +config_file (cat (get :home *env*) "pairs.tre")
 	*grid_w* 10
 	*grid_h* 5
 	*tile_count* (* *grid_w* *grid_h*)
@@ -84,19 +84,15 @@
 	(update-view))
 
 (defun config-load ()
-	(defq loaded :nil)
-	(with-read-lock +config_file
-		(when (and (defq data (tree-load (file-stream +config_file)))
-				(= (length (. data :find :values)) *tile_count*))
-			(setq *values* (. data :find :values)
+	(defq data (config-kept +config_file +config_version
+			(scatter (Emap) :version +config_version :values (list) :states (list) :score 0)))
+	(cond
+		((/= (length (. data :find :values)) *tile_count*) (scramble))
+		(:t (setq *values* (. data :find :values)
 				*states* (. data :find :states)
 				*score* (. data :find :score)
 				*first_pick* :nil
 				*locked* :nil)
-
-			; Handle legacy string data if present
-			(and (nempty? *values*) (str? (first *values*))
-				(setq *values* (map code *values*)))
 
 			; Find currently selected tiles (state 1)
 			(defq picks (list))
@@ -108,17 +104,11 @@
 					(setq *first_pick* (first picks)))
 				((> (length picks) 1)
 					; Was saved during a mismatch/lock state. Reset these specific tiles to hidden.
-					(each (# (elem-set *states* %0 0)) picks)))
-			(setq loaded :t)))
-	(unless loaded
-		(scramble)))
+					(each (# (elem-set *states* %0 0)) picks))))))
 
 (defun config-save ()
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) (scatter (Emap)
-				:values *values*
-				:states *states*
-				:score *score*))))
+	(config-keep +config_file (scatter (Emap) :version +config_version
+			:values *values* :states *states* :score *score*)))
 
 (defun try-click (index)
 	(and (not *locked*)

@@ -4,7 +4,7 @@
 
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "lib/math/vector.inc")
 (import "lib/date/date.inc")
 (import "./astronomy.inc")
@@ -37,16 +37,12 @@
 	(scatter (Emap) :version +config_version :selected_city 0))
 
 (defun config-load ()
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (config-default)))
+	(setq *config* (config-kept +config_file +config_version (config-default)))
 	(setq *selected_city_id* (. *config* :find :selected_city)))
 
 (defun config-save ()
 	(scatter *config* :selected_city *selected_city_id*)
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 (defun format-hours (h)
 	(defq norm_h (% (+ (% h 24.0) 24.0) 24.0)

@@ -8,6 +8,7 @@
 ;drawn. In the user's folder, as every app's is.
 
 (import "service/lock/app.inc")
+(import "lib/files/config.inc")
 
 (defq +config_version 100 +config_file (cat (get :home *env*) "whiteboard.tre"))
 
@@ -97,6 +98,4 @@
 			(catch (tree-load (file-stream +config_file)) :t))))
 
 (defun config-save ()
-	(defq config (config-state))
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) config)))
+	(config-keep +config_file (config-state)))

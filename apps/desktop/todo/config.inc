@@ -2,7 +2,7 @@
 ; configuration
 ;;;;;;;;;;;;;;;
 
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 
 (defq *config* :nil +config_version 100 +config_file (cat (get :home *env*) "todo.tre"))
 
@@ -10,10 +10,7 @@
 	(scatter (Emap) :version +config_version :spacing 26 :todo (list) :done (list) :deleted (list)))
 
 (defun config-load ()
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (config-default))))
+	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-update ()
 	(bind '(todo_items done_items deleted_items)
@@ -23,5 +20,4 @@
 
 (defun config-save ()
 	(config-update)
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))

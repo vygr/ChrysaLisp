@@ -26,5 +26,10 @@
 (tg-old (dec +config_since))
 (assert-eq "one older than +config_since gives the defaults" 0 (. (config-kept tg_file 101 (tg-defaults)) :find :tab))
 
+(save "((:version 101 :tab" tg_file)
+(assert-eq "one that does not read gives the defaults" 0 (. (config-kept tg_file 101 (tg-defaults)) :find :tab))
+(with-write-lock tg_file (tree-save (file-stream tg_file +file_open_write) (list 1 2 3)))
+(assert-eq "and one that is not a map" 0 (. (config-kept tg_file 101 (tg-defaults)) :find :tab))
+
 (pii-remove tg_file)
 (assert-eq "its file gone" 0 (age tg_file))

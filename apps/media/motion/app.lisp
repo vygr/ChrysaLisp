@@ -1,7 +1,7 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "lib/gpu/render_farm.inc")
 (import "apps/system/files/picker.inc")
 (import "lib/gui/escape.inc")
@@ -324,16 +324,8 @@
 
 (defun config-load ()
 	;as it was when last closed: the defaults with what was kept laid over
-	;them, so a key added since has its default. A file of another version
-	;than this, or none, gives the defaults. A film of the app with no
-	;length kept has its guess
-	(setq *config* (config-default))
-	(defq old :nil)
-	(with-read-lock *config_file* (catch (setq old (tree-load (file-stream *config_file*))) :t))
-	(and old (find :hmap (type-of old))
-		(eql (. old :find :version) +config_version)
-		(. old :each (lambda (key val)
-			(unless (eql key :version) (. *config* :insert key val)))))
+	;them. A film of the app with no length kept has its guess
+	(setq *config* (config-kept *config_file* +config_version (config-default)))
 	(setq lengths (. *config* :find :lengths))
 	(. +film_steps :each (lambda (path steps) (unless (. lengths :find path) (. lengths :insert path steps)))))
 
@@ -345,8 +337,7 @@
 	(scatter *config* :x x :y y :width w :height h
 		:film film :seed seed
 		:step (ifn target at) :playing playing :lengths lengths)
-	(with-write-lock *config_file*
-		(tree-save (file-stream *config_file* +file_open_write) *config*)))
+	(config-keep *config_file* *config*))
 
 (defun window-place (x y w h)
 	;the window where it was, as far as the screen lets it, round a picture

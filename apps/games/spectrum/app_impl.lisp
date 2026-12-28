@@ -5,7 +5,7 @@
 (import "lib/gui/escape.inc")
 (import "apps/system/files/picker.inc")
 (import "service/audio/app.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "./machine.inc")
 
 ;A Spectrum 48K. The Z80 runs a frame at a time in native code, 50 frames
@@ -126,28 +126,27 @@
 	;where it was when closed: the zoom and sound, and the game and the
 	;machine as they were, paused. A tape is had again from its file, at
 	;the block it was next to read, and what was left of LOAD "" typed
-	(when (and (defq config (with-read-lock +config_file (tree-load (file-stream +config_file))))
-			(eql (. config :find :version) +config_version))
-		(setq *zoom* (max +zoom_min (min +zoom_max (ifn (. config :find :zoom) *zoom*)))
-			*quiet* (. config :find :quiet))
-		(when (and (defq machine (. config :find :machine)) (str? machine) (= (length machine) +zx_machine_size))
-			(defq file (. config :find :file) ext (if file (path-ext file)) data (if file (load file)))
-			(setq *machine* machine *frame* (ifn (. config :find :frame) 0) *paused* :t
-				*script* (ifn (. config :find :script) (list)))
-			(cond
-				((not data))
-				((find ext '(".tap" ".tzx"))
-					(setq *file* file *tape* (list (if (eql ext ".tap") (zx-tap-blocks data) (zx-tzx-blocks data))
-							(ifn (. config :find :tape_at) 0))))
-				((setq *file* file)))
-			(keys))))
+	(defq config (config-kept +config_file +config_version
+			(scatter (Emap) :version +config_version :zoom *zoom* :quiet *quiet*)))
+	(setq *zoom* (max +zoom_min (min +zoom_max (. config :find :zoom)))
+		*quiet* (. config :find :quiet))
+	(when (and (defq machine (. config :find :machine)) (str? machine) (= (length machine) +zx_machine_size))
+		(defq file (. config :find :file) ext (if file (path-ext file)) data (if file (load file)))
+		(setq *machine* machine *frame* (ifn (. config :find :frame) 0) *paused* :t
+			*script* (ifn (. config :find :script) (list)))
+		(cond
+			((not data))
+			((find ext '(".tap" ".tzx"))
+				(setq *file* file *tape* (list (if (eql ext ".tap") (zx-tap-blocks data) (zx-tzx-blocks data))
+						(ifn (. config :find :tape_at) 0))))
+			((setq *file* file)))
+		(keys)))
 
 (defun state-save ()
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write)
-			(scatter (Emap) :version +config_version :zoom *zoom* :quiet *quiet*
-				:file *file* :tape_at (if *tape* (second *tape*) 0) :frame *frame* :script *script*
-				:machine *machine*))))
+	(config-keep +config_file
+		(scatter (Emap) :version +config_version :zoom *zoom* :quiet *quiet*
+			:file *file* :tape_at (if *tape* (second *tape*) 0) :frame *frame* :script *script*
+			:machine *machine*)))
 
 (defun key (scode down)
 	; (key scode down) -> :t | :nil

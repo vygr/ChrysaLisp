@@ -5,7 +5,7 @@
 (import "gui/lisp.inc")
 (import "apps/system/files/picker.inc")
 (import "apps/system/files/preview.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "lib/consts/colors.inc")
 
 ;;;; ── constants & globals ────────────────────────────────────────────────────
@@ -78,10 +78,7 @@
 		:max_display +max_display :chats (Fmap)))
 
 (defun config-load ()
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (config-default)))
+	(setq *config* (config-kept +config_file +config_version (config-default)))
 	(def *chat_name* :clear_text (. *config* :find :name))
 	(setq *chats* (. *config* :find :chats)))
 
@@ -92,8 +89,7 @@
 						(. name_map :insert cname
 							(slice msgs (- (length msgs) +max_history) -1)))))))
 	(scatter *config* :name (get :clear_text *chat_name*) :chats *chats*)
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 ;;;; ── chat data helpers ───────────────────────────────────────────────────────
 

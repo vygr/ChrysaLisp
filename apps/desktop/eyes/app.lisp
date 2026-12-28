@@ -1,6 +1,6 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "lib/math/vector.inc")
 (import "lib/gpu/render_farm.inc")
 
@@ -28,10 +28,7 @@
 		:iris_color +argb_green :iris_scale 0.7 :pupil_scale 0.4))
 
 (defun config-load ()
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (config-default))))
+	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
 	(bind '(x y) (. *window* :get_pos))
@@ -39,8 +36,7 @@
 	(scatter *config*
 		:x x :y y :width w :height h
 		:iris_color iris_color :iris_scale iris_scale :pupil_scale pupil_scale)
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 ;;;;;;;;;;;;;;
 ; UI and State

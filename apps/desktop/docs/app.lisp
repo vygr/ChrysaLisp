@@ -4,6 +4,7 @@
 (import "lib/task/cmd.inc")
 (import "lib/text/document.inc")
 (import "service/lock/app.inc")
+(import "lib/files/config.inc")
 
 ;our UI widgets and events
 (import "./widgets.inc")
@@ -31,16 +32,11 @@
 	(scatter (Emap) :version +config_version :zoom 1.0))
 
 (defun config-load ()
-	(setq *config* (with-read-lock +config_file
-			(tree-load (file-stream +config_file))))
-	(if (or (not *config*) (nql (. *config* :find :version) +config_version))
-		(setq *config* (config-default)))
+	(setq *config* (config-kept +config_file +config_version (config-default)))
 	(def *window* :zoom (. *config* :find :zoom)))
 
 (defun config-save ()
-	(with-write-lock +config_file
-		(scatter *config* :zoom (get :zoom *window*))
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file (scatter *config* :zoom (get :zoom *window*))))
 
 ;lisp handler environment and embedded enum override !
 (redefmacro enums (name base &rest lines)
