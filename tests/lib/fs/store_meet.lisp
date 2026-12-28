@@ -6,7 +6,7 @@
 
 (defun sm-new (member &optional members)
 	;a store of the one id, this member's, that knows who the members are
-	(defq stream (string-stream (cat (exfat-zeros 0x80000))))
+	(defq stream (string-stream (cat (pad "" 0x80000 "\x00"))))
 	(store-make stream 0x80000 "meet" member 4096)
 	(defq store (store-open stream member))
 	(store-join store (ifn members sm_all))
@@ -204,7 +204,7 @@
 
 ;an object of 20 blocks, put at one of five members, which has all of it
 (defq sm_s1 (sm-new "aaaa" sm_five) sm_s2 (sm-new "bbbb" sm_five)
-	sm_obj (apply (const cat) (map! (# (cat (sha256 (str "share" (!))) (exfat-zeros 4064))) '() 0 20)))
+	sm_obj (apply (const cat) (map! (# (cat (sha256 (str "share" (!))) (pad "" 4064 "\x00"))) '() 0 20)))
 (store-put sm_s1 "big" sm_obj)
 (bind '(sm_wants sm_extras) (store-share sm_s1 sm_five))
 (assert-list-eq "the one it was put at wants nothing, it has it all" '() sm_wants)
@@ -242,7 +242,7 @@
 (store-share sm_s2 sm_five)
 ;an object of 8 blocks of the first and 12 more
 (store-put sm_s1 "more" (cat (slice sm_obj 0 (* 8 4096))
-	(apply (const cat) (map! (# (cat (sha256 (str "more" (!))) (exfat-zeros 4064))) '() 0 12))))
+	(apply (const cat) (map! (# (cat (sha256 (str "more" (!))) (pad "" 4064 "\x00"))) '() 0 12))))
 (assert-list-eq "while what was set is still to be added, nothing is said to be others'"
 	'() (second (store-share-now sm_s1 sm_five (pii-time))))
 (defq sm_kept (sm-shared (store-share sm_s1 sm_five)))
@@ -300,7 +300,7 @@
 (store-save sm_n3)
 ;the digest of the paths is kept as the map changes, and is the one made
 ;of the map as it is read again
-(defq sm_ds (string-stream (cat (exfat-zeros 0x80000))))
+(defq sm_ds (string-stream (cat (pad "" 0x80000 "\x00"))))
 (store-make sm_ds 0x80000 "meet" "dddd" 4096)
 (defq sm_dg (store-open sm_ds "dddd"))
 (store-put sm_dg "a" "one")

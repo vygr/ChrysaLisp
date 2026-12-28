@@ -14,6 +14,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/fs/store.inc")
+(import "lib/files/files.inc")
 
 (enums +storage_type 0
 	(enum info stat list has block_put block_get commit delete
@@ -339,21 +340,6 @@
 	(if (defq stream (file-stream file))
 		(storage-put-stream name stream from svc tick)
 		(list :none :nil)))
-
-(defun storage-file-copy (from to)
-	; (storage-file-copy from to) -> :nil | :t
-	;a file of the host written over with what is in another. :t only if
-	;all of it was read and the file is now as long, so a write the host
-	;did not take, a full disk say, is :nil
-	(when (and (defq info (pii-fstat from)) (defq in (file-stream from))
-			(defq out (file-stream to +file_open_write)))
-		(defq byte_count 0)
-		(while (defq part (read-blk in 65536))
-			(write-blk out part)
-			(setq byte_count (+ byte_count (length part))))
-		(stream-flush out)
-		(setq out :nil)
-		(and (= byte_count (elem-get info +fstat_fsize)) (defq info (pii-fstat to)) (= byte_count (elem-get info +fstat_fsize)))))
 
 (defun storage-manifest (name &optional svc)
 	;the blocks of the object a path is, (bytes names tree), :nil if there
@@ -773,7 +759,7 @@
 			(cond
 				((not there) (unless (eql how :ok) (pii-remove to)))
 				((nql how :ok) (pii-remove to))
-				((storage-file-copy to file) (pii-remove to))
+				((file-copy to file) (pii-remove to))
 				((setq how :host)))
 			(if (eql how :ok) (list :ok byte_count) (list how :nil)))))
 

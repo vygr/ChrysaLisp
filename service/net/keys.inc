@@ -39,10 +39,8 @@
 (defun keys-names (&optional root)
 	; (keys-names [root]) -> (name ...)
 	;the keys of the keyring, in order
-	(sort (reduce (lambda (out (name kind))
-				(and (eql kind "f") (keys-name? name) (push out name))
-				out)
-			(partition (split (ifn (pii-dirlist (cat (ifn root ".") "/" +keys_folder)) "") ",") 2) (list))))
+	(bind '(names kinds) (dir-list (cat (ifn root ".") "/" +keys_folder)))
+	(sort (filter (const identity) (map (# (and (eql %1 "f") (keys-name? %0) %0)) names kinds))))
 
 (defun keys-print (key)
 	; (keys-print key) -> str

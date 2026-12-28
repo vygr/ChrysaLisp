@@ -3,6 +3,7 @@
 (import "gui/lisp.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/media/flm.inc")
+(import "lib/files/files.inc")
 (import "lib/consts/numbers.inc")
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -62,11 +63,7 @@
 (defun film-keep ()
 	;the whole film is the film, renamed over it, or copied
 	(with-write-lock +film_file
-		(unless (pii-rename +film_part +film_file)
-			(when (and (defq src (file-stream +film_part)) (defq dst (file-stream +film_file +file_open_write)))
-				(while (defq c (read-blk src 65536)) (write-blk dst c) (task-slice))
-				(stream-flush dst))
-			(setq src :nil dst :nil)))
+		(unless (pii-rename +film_part +film_file) (file-copy +film_part +film_file)))
 	(if (pii-fstat +film_part) (pii-remove +film_part)))
 
 (defun film-drop ()

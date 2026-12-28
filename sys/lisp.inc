@@ -90,6 +90,12 @@
 		(some (lambda ((id &ignore)) (if (nql (task-nodeid id) (task-nodeid)) id))
 			(mail-entries name))))
 
+(defun desktop? (node)
+	; (desktop? node) -> :t | :nil
+	;a node of this machine that shows a desktop, by its @Gui; one of
+	;another machine's is not seen, its services are its own
+	(some (# (eql (cat "" (task-nodeid (first %0))) (cat "" node))) (mail-entries "@Gui")))
+
 (defun task-mboxes (size)
 	; (task-mboxes size) -> ((task-mbox) [temp_mbox] ...)
 	(defq select (list (task-mbox)))

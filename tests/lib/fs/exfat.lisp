@@ -4,12 +4,12 @@
 
 (defun xf-volume (size &optional label cluster_shift)
 	;a new volume, formatted and mounted, and the stream it is in
-	(defq stream (string-stream (cat (exfat-zeros size))))
+	(defq stream (string-stream (cat (pad "" size "\x00"))))
 	(list (and (exfat-format stream size label cluster_shift) (exfat-mount stream)) stream))
 
 (defun xf-bytes (len seed)
 	;bytes that are not all the same, and differ with the seed
-	(defq out (cat (exfat-zeros len)))
+	(defq out (cat (pad "" len "\x00")))
 	;a megabyte of these is a second of a small machine: it gives way as it goes
 	(each! (# (if (= (logand (!) 0x3fff) 0) (task-slice))
 			(set-byte out (!) (logand (+ (* (!) 7) (>> (!) 8) seed) 0xff))) '() 0 len)
@@ -37,8 +37,8 @@
 (assert-eq "upper case of a" 0x41 (exfat-upper vol 0x61))
 (assert-eq "upper case of e acute" 0xc9 (exfat-upper vol 0xe9))
 (assert-eq "too small to format" :nil
-	(exfat-format (string-stream (cat (exfat-zeros 0x10000))) 0x10000))
-(assert-eq "not a volume" :nil (exfat-mount (string-stream (cat (exfat-zeros 0x10000)))))
+	(exfat-format (string-stream (cat (pad "" 0x10000 "\x00"))) 0x10000))
+(assert-eq "not a volume" :nil (exfat-mount (string-stream (cat (pad "" 0x10000 "\x00")))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;
 ; files

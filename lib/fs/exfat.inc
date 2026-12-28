@@ -190,13 +190,6 @@
 		(. (get :dirty vol) :erase index)
 		(def vol :cached (dec (get :cached vol)))))
 
-(defun exfat-zeros (len)
-	; (exfat-zeros len) -> str
-	;always a string of its own, it is often changed in place
-	(defq z (const (char 0 8)))
-	(while (<= (length z) len) (setq z (cat z z)))
-	(slice z 0 len))
-
 (defun exfat-cluster-size (vol)
 	(<< 1 (get :cluster_shift vol)))
 
@@ -219,7 +212,7 @@
 				offset (exfat-cluster-offset vol (elem-get clusters i)))
 			(each! (# (exfat-drop vol (!))) '() (>> offset +exfat_block_shift) (>> (+ offset (length part) (const (dec +exfat_block_size))) +exfat_block_shift))
 			(exfat-raw-write vol offset
-				(cat part (exfat-zeros (- (logand (+ (length part) 511) -512) (length part)))))) '() (/ (get :dirty_lo vol) size) (inc (/ (get :dirty_hi vol) size))))
+				(cat part (pad "" (- (logand (+ (length part) 511) -512) (length part)) "\x00")))) '() (/ (get :dirty_lo vol) size) (inc (/ (get :dirty_hi vol) size))))
 
 (defun exfat-flush (vol)
 	; (exfat-flush vol) -> vol
@@ -777,8 +770,8 @@
 	;is made zero. The rest of the last cluster is not written, nobody is
 	;given it to read, and a directory is always whole clusters
 	(defq size (exfat-cluster-size vol) i 0 n (length clusters)
-		data (cat data (exfat-zeros (- (min (* n size)
-						(logand (+ (length data) (const (dec +exfat_block_size))) (const (neg +exfat_block_size)))) (length data)))))
+		data (cat data (pad "" (- (min (* n size)
+						(logand (+ (length data) (const (dec +exfat_block_size))) (const (neg +exfat_block_size)))) (length data)) "\x00")))
 	(while (< i n)
 		(defq j (inc i))
 		(while (and (< j n) (= (elem-get clusters j) (+ (elem-get clusters i) (- j i))))
@@ -809,7 +802,7 @@
 	(defq units (exfat-units name) stamp (exfat-stamp) zone (exfat-zone)
 		names (/ (+ (length units) (const (dec +exfat_name_units))) +exfat_name_units)
 		parts (list
-			(setf-> (exfat-zeros +exfat_file_size)
+			(setf-> (pad "" +exfat_file_size "\x00")
 				(+exfat_file_type +exfat_type_file)
 				(+exfat_file_count (inc names))
 				(+exfat_file_attributes (if dir +exfat_attr_dir +exfat_attr_archive))
@@ -819,7 +812,7 @@
 				(+exfat_file_create_tz zone)
 				(+exfat_file_modify_tz zone)
 				(+exfat_file_access_tz zone))
-			(setf-> (exfat-zeros +exfat_stream_size)
+			(setf-> (pad "" +exfat_stream_size "\x00")
 				(+exfat_stream_type +exfat_type_stream)
 				(+exfat_stream_flags (logior +exfat_stream_flag_alloc (if no_fat +exfat_stream_flag_no_fat 0)))
 				(+exfat_stream_name_length (length units))
@@ -827,7 +820,7 @@
 				(+exfat_stream_valid_length size)
 				(+exfat_stream_first_cluster start)
 				(+exfat_stream_data_length size))))
-	(each! (lambda () (defq i (!)) (defq e (setf-> (exfat-zeros +exfat_name_size) (+exfat_name_type +exfat_type_name)))
+	(each! (lambda () (defq i (!)) (defq e (setf-> (pad "" +exfat_name_size "\x00") (+exfat_name_type +exfat_type_name)))
 			(each! (# (set-short e (+ 2 (* (- (!) (* i +exfat_name_units)) 2)) %0)) (list units) (* i +exfat_name_units) (min (length units) (* (inc i) +exfat_name_units)))
 			(push parts e)) '() 0 names)
 	(defq eset (apply (const cat) parts))
@@ -858,7 +851,7 @@
 		(bind '(name dir size start no_fat index count) (defq entry (last found)))
 		(defq fresh (first (first got)) cluster_size (exfat-cluster-size vol)
 			clusters (exfat-chain vol start size no_fat))
-		(exfat-store vol (list fresh) (exfat-zeros cluster_size))
+		(exfat-store vol (list fresh) (pad "" cluster_size "\x00"))
 		(cond
 			;it still runs on with no chain
 			((and no_fat (= fresh (inc (last clusters)))))
@@ -1060,7 +1053,7 @@
 	; (exfat-mkdir vol path) -> :nil | :t
 	;a new directory, of one cluster with nothing in it
 	(unless (exfat-find vol path)
-		(exfat-add vol path :t (exfat-zeros (exfat-cluster-size vol)))))
+		(exfat-add vol path :t (pad "" (exfat-cluster-size vol) "\x00"))))
 
 (defun exfat-rename (vol from to)
 	; (exfat-rename vol from to) -> :nil | :t
@@ -1166,9 +1159,9 @@
 	;cluster marked meanwhile is noted, and nothing is said of it
 	(bind '(todo items) (exfat-check-first vol))
 	(defq size (length (get :bitmap vol)))
-	(def vol :touched (exfat-zeros size)
+	(def vol :touched (pad "" size "\x00")
 		:check (list :what todo items :nil (list) :nil 0 :nil 0 0 :nil
-			mend (list) (exfat-zeros size) (Fmap 31) 0 (list) (list) (list))))
+			mend (list) (pad "" size "\x00") (Fmap 31) 0 (list) (list) (list))))
 
 (defun exfat-check-clusters (vol ck item at next out free)
 	;the next of the clusters of one, 1024 of them, and what is said of it
@@ -1400,11 +1393,11 @@
 		units (if label (exfat-units label) (list)))
 	(when (and (> cluster_count (+ used 1)) (<= (length units) 11)
 			(defq stream (if (str? device) (file-stream device +file_open_write) device)))
-		(defun fpad (data len) (cat data (exfat-zeros (- len (length data)))))
+		(defun fpad (data len) (cat data (pad "" (- len (length data)) "\x00")))
 		(defun fput (sector data) (stream-seek stream (<< sector 9) +from_start) (write-blk stream data))
 		(defun fcluster (index) (+ heap_offset (<< (- index +exfat_first_cluster) cluster_shift)))
 		;the boot sectors, 12 of them, and the same again as a spare
-		(defq boot (setf-> (cat (char 0xeb) (char 0x76) (char 0x90) "EXFAT   " (exfat-zeros 499))
+		(defq boot (setf-> (cat (char 0xeb) (char 0x76) (char 0x90) "EXFAT   " (pad "" 499 "\x00"))
 				(+exfat_boot_volume_length sectors)
 				(+exfat_boot_fat_offset fat_offset) (+exfat_boot_fat_length fat_length)
 				(+exfat_boot_heap_offset heap_offset) (+exfat_boot_cluster_count cluster_count)
@@ -1414,12 +1407,12 @@
 				(+exfat_boot_fats 1) (+exfat_boot_drive 0x80) (+exfat_boot_percent 0xff))
 			mark (cat (char 0x55) (char 0xaa))
 			region (apply (const cat) (cat (list boot mark)
-					(map! (lambda () (cat (exfat-zeros 510) mark)) '() 0 8)
-					(list (exfat-zeros 1024))))
+					(map! (lambda () (cat (pad "" 510 "\x00") mark)) '() 0 8)
+					(list (pad "" 1024 "\x00"))))
 			sum (char (exfat-sum region '(106 107 112)) 4)
 			region (cat region (apply (const cat) (map! (lambda () sum) '() 0 128))))
 		;all that comes before the clusters is zero, but for these
-		(fput 0 (exfat-zeros (<< heap_offset 9)))
+		(fput 0 (pad "" (<< heap_offset 9) "\x00"))
 		(fput 0 region)
 		(fput 12 region)
 		;the table, the first two entries are not clusters, then the chain
@@ -1431,27 +1424,27 @@
 		(fput fat_offset (fpad (apply (const cat) (map (# (char %0 4)) chain))
 				(logand (+ (* (length chain) 4) 511) -512)))
 		;the bitmap, with its own clusters, the table's and the root's in use
-		(defq bitmap (exfat-zeros bitmap_len))
+		(defq bitmap (pad "" bitmap_len "\x00"))
 		(each! (# (set-byte bitmap (>> (!) 3) (logior (code bitmap 1 (>> (!) 3)) (<< 1 (logand (!) 7))))) '() 0 used)
 		(fput (fcluster +exfat_first_cluster) (fpad bitmap (* bitmap_clusters cluster_size)))
 		(fput (fcluster upcase_first) (fpad upcase (* upcase_clusters cluster_size)))
 		;the root, the label if there is one, the bitmap, the table
 		(defq entries (list))
 		(when (nempty? units)
-			(defq e (setf-> (exfat-zeros +exfat_label_size)
+			(defq e (setf-> (pad "" +exfat_label_size "\x00")
 					(+exfat_label_type +exfat_type_label) (+exfat_label_length (length units))))
 			(each (# (set-short e (+ 2 (* (!) 2)) %0)) units)
 			(push entries e))
 		(push entries
-			(setf-> (exfat-zeros +exfat_bitmap_size)
+			(setf-> (pad "" +exfat_bitmap_size "\x00")
 				(+exfat_bitmap_type +exfat_type_bitmap)
 				(+exfat_bitmap_first_cluster +exfat_first_cluster) (+exfat_bitmap_data_length bitmap_len))
-			(setf-> (exfat-zeros +exfat_upcase_size)
+			(setf-> (pad "" +exfat_upcase_size "\x00")
 				(+exfat_upcase_type +exfat_type_upcase) (+exfat_upcase_checksum (exfat-sum upcase '()))
 				(+exfat_upcase_first_cluster upcase_first) (+exfat_upcase_data_length (length upcase))))
 		(fput (fcluster root) (fpad (apply (const cat) entries) cluster_size))
 		;a new file is as long as the volume
 		(when (str? device)
-			(fput (dec sectors) (exfat-zeros 512)))
+			(fput (dec sectors) (pad "" 512 "\x00")))
 		(if (str? device) (stream-flush stream))
 		:t))

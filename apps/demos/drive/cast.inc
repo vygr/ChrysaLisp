@@ -28,21 +28,21 @@
 (defun cast-recorder (out)
 	; (cast-recorder out) -> recorder
 	;a voice that writes what is said to a stream, in order, not to any
-	;that watch: each thing its length and its text, (watch-text), read
+	;that watch: each thing its length and its text, (tree-str), read
 	;back by (cast-heard)
 	(list :record out))
 
 (defun cast-heard (in)
 	; (cast-heard in) -> :nil | thing
 	;the next thing a recorder wrote, :nil at the stream's end
-	(if (defq n (read-int in)) (watch-heard (read-blk in n))))
+	(if (defq n (read-int in)) (str-tree (read-blk in n))))
 
 (defun cast-say (voice thing)
 	; (cast-say voice thing)
 	;a thing said to those that watch, or written by a recorder
 	(cond
 		((eql (first voice) :record)
-			(defq text (watch-text thing) out (second voice))
+			(defq text (tree-str thing) out (second voice))
 			(write-int out (length text))
 			(write-blk out text))
 		((watch-say voice thing))))

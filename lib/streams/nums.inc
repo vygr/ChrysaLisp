@@ -19,12 +19,8 @@
 	; (write-nums stream nums) -> byte_count
 	;the elements of an array of numbers or a raw array, as bytes, at the
 	;width of its kind. Of none, nothing
-	(defq n (* (length array) (cond
-		((or (floats? array) (ints? array)) +int_size)
-		((shorts? array) +short_size)
-		((bytes? array) +byte_size)
-		(:t +long_size))))
-	(if (> n 0) (write-blk stream (obj-set (str-alloc n) +str_data n array)) 0))
+	(defq data (nums-bytes array))
+	(if (nempty? data) (write-blk stream data) 0))
 
 (defun read-nums (stream byte_count array)
 	; (read-nums stream byte_count nums) -> :nil | nums

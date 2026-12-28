@@ -25,6 +25,7 @@
 
 (import "./struct.inc")
 (import "./effects.inc")
+(import "./bytes.inc")
 
 (ffi "lib/media/media_widen" media-widen)
 
@@ -38,28 +39,6 @@
 	+mod_periods ''(856 808 762 720 678 640 604 570 538 508 480 453
 		428 404 381 360 339 320 302 285 269 254 240 226
 		214 202 190 180 170 160 151 143 135 127 120 113))
-
-(defun mod-u8 (data at)
-	; (mod-u8 data at) -> num
-	;a byte of a file, 0 past its end: a file cut short, or one that points
-	;where it has nothing, reads as nothing there, and is no error
-	(if (< -1 at (length data)) (code data 1 at) 0))
-
-(defun mod-s8 (data at)
-	; (mod-s8 data at) -> num
-	;a byte of -128 to 127, 0 past the file's end; of bytes known to be
-	;there it is the core's (get-byte)
-	(sign-extend (mod-u8 data at) 8))
-
-(defun mod-u16 (data at)
-	; (mod-u16 data at) -> num
-	;two bytes, low first, 0 past the file's end
-	(if (and (>= at 0) (<= (+ at 2) (length data))) (code data 2 at) 0))
-
-(defun mod-u32 (data at)
-	; (mod-u32 data at) -> num
-	;four bytes, low first, 0 past the file's end
-	(if (and (>= at 0) (<= (+ at 4) (length data))) (code data 4 at) 0))
 
 (defun mod-bytes (data at n)
 	; (mod-bytes data at n) -> str

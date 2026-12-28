@@ -142,3 +142,6 @@
 (assert-eq "rbskipn alpha" 3 (rbskipn +char_class_alpha "abc123" 6))
 (assert-eq "rbskipn digit" 3 (rbskipn +char_class_digit "123abc" 6))
 (assert-eq "rbskipn space" 2 (rbskipn +char_class_space "  abc" 5))
+
+(assert-eq "str-only, what is not of the class a _" "a_b_9" (str-only "a/b 9" +char_class_alpha_num))
+(assert-eq "of nothing, nothing" "" (str-only "" +char_class_alpha_num))

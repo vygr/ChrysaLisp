@@ -350,10 +350,6 @@
 ;is given a number of the free ones, the lowest first, then from the end of
 ;the file on, and kept with it as (page str) in :made
 
-(defun sqlite-zeros (n)
-	; (sqlite-zeros n) -> str
-	(if (> n 0) (pad "" n "\x00") ""))
-
 (defun sqlite-pager (free next)
 	; (sqlite-pager free next) -> pager
 	;pages given out of free, lowest first, then next and on
@@ -395,14 +391,14 @@
 			(while (< at e)
 				(defq part (slice payload at (setq at (min e (+ at n)))))
 				(push pages (cat (char-be (if (< at e) (+ (length pages) 2) 0) 4)
-					part (sqlite-zeros (- ps 4 (length part))))))
+					part (pad "" (- ps 4 (length part)) "\x00"))))
 			head_page)
 		(:t (defq nums (list))
 			(times (/ (+ (- e l) n -1) n) (push nums (sqlite-page-number pages)))
 			(each (lambda (num)
 					(defq part (slice payload at (setq at (min e (+ at n)))))
 					(push (get :made pages) (list num (cat (char-be (if (< at e) (elem-get nums (inc (!))) 0) 4)
-						part (sqlite-zeros (- ps 4 (length part)))))))
+						part (pad "" (- ps 4 (length part)) "\x00")))))
 				nums)
 			(first nums))))
 
@@ -423,18 +419,18 @@
 	(defq at u ptrs (list) bodies (list))
 	(each (lambda (c)
 			(if (< (length c) +sqlite_min_cell)
-				(setq c (cat c (sqlite-zeros (- +sqlite_min_cell (length c))))))
+				(setq c (cat c (pad "" (- +sqlite_min_cell (length c)) "\x00"))))
 			(push ptrs (char-be (setq at (- at (length c))) 2))
 			(push bodies c))
 		cells)
 	(defq head (apply (const cat) (cat
-			(list (if one (sqlite-zeros +sqlite_header_size) "")
+			(list (if one (pad "" +sqlite_header_size "\x00") "")
 				(char pt) (char-be 0 2) (char-be (length cells) 2)
 				(char-be (if (= at +sqlite_page_most) 0 at) 2) (char 0)
 				(if right (char-be right 4) ""))
 			ptrs)))
-	(apply (const cat) (cat (list head (sqlite-zeros (- at (length head))))
-		(reverse bodies) (list (sqlite-zeros (- ps u))))))
+	(apply (const cat) (cat (list head (pad "" (- at (length head)) "\x00"))
+		(reverse bodies) (list (pad "" (- ps u) "\x00")))))
 
 (defun sqlite-push-page (pages page one)
 	; (sqlite-push-page pages page one) -> page number
@@ -590,8 +586,8 @@
 	;does not change kept from old, the header it was read from, if any; its
 	;freelist the trunk page and how many pages are free, none if not given
 	(defq keep (if old (slice old +sqlite_header_cache_size +sqlite_header_valid_for)
-		(cat (sqlite-zeros (const (- +sqlite_header_encoding +sqlite_header_cache_size))) (char-be +sqlite_utf8 4)
-			(sqlite-zeros (const (- +sqlite_header_valid_for +sqlite_header_user_version))))))
+		(cat (pad "" (const (- +sqlite_header_encoding +sqlite_header_cache_size)) "\x00") (char-be +sqlite_utf8 4)
+			(pad "" (const (- +sqlite_header_valid_for +sqlite_header_user_version)) "\x00"))))
 	(cat +sqlite_magic (char-be (if (= ps +sqlite_page_most) 1 ps) 2)
 		(char +sqlite_mode_rollback) (char +sqlite_mode_rollback)
 		(char reserved) (char +sqlite_most_share) (char +sqlite_least_share) (char +sqlite_least_share)
@@ -603,5 +599,5 @@
 	sqlite-bytes-str
 	sqlite-compare sqlite-compare-list sqlite-sort-key sqlite-record sqlite-record-str sqlite-cells sqlite-leaf
 	sqlite-local sqlite-tree sqlite-tree-pages sqlite-tree-order sqlite-free-pages sqlite-pager sqlite-pager-own sqlite-build-table sqlite-build-index
-	sqlite-zeros sqlite-header sqlite-header-str))
+	sqlite-header sqlite-header-str))
 (env-pop)

@@ -31,6 +31,7 @@
 (import "././crypto/aead.inc")
 (import "././crypto/gcm.inc")
 (import "././crypto/random.inc")
+(import "././crypto/same.inc")
 (import "service/net/app.inc")
 
 ;module
@@ -82,7 +83,7 @@
 	+tls_gcm_key_size 16 +tls_gcm_iv_size 4
 	+tls_sigs `'(,+tls_sig_ecdsa_sha256 ,+tls_sig_ecdsa_sha384 ,+tls_sig_pss_sha256 ,+tls_sig_pss_sha384
 		,+tls_sig_pss_sha512 ,+tls_sig_ed25519 ,+tls_sig_pkcs1_sha256 ,+tls_sig_pkcs1_sha384 ,+tls_sig_pkcs1_sha512)
-	+tls_zero32 (apply (const cat) (map! (lambda () (char 0)) '() 0 32))
+	+tls_zero32 (pad "" 32 "\x00")
 	+tls_empty_hash (sha256 ""))
 
 (defun tls-vec (len_bytes data)
@@ -111,7 +112,7 @@
 	; (tls-nonce iv seq) -> str
 	;the iv with the number of the record in its last 8 bytes, xor
 	(defq seq_bytes (cat (char 0 4) (char-be seq 8)))
-	(apply (const cat) (map! (# (char (logxor (code iv 1 (!)) (code seq_bytes 1 (!))))) '() 0 +aead_nonce_size)))
+	(crypto-xor iv seq_bytes))
 
 (defun tls-record-read (state)
 	; (tls-record-read state) -> :nil | (type body)

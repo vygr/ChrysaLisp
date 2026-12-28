@@ -120,3 +120,12 @@
 		(assert-eq (cat name " memoize nil 2nd return") :nil (. m :memoize 'd nil_gen))
 		(assert-eq (cat name " memoize nil count") 1 nil_count))
 	'("Lmap" "Fmap") (list (const Lmap) (# (Fmap 11))))
+
+;entries let go of by what they are, of each kind of map there is
+(each (lambda (made name)
+		(each (# (. made :insert %0 (* %0 10))) '(1 2 3 4 5 6))
+		(assert-list-eq (cat name " :drop gives the keys that went") '(2 4 6) (sort (. made :drop (lambda (key &) (= (% key 2) 0))) (const -)))
+		(assert-list-eq (cat name " and those stay that were not said") '(1 3 5) (sort (map (const first) (. made :tolist)) (const -)))
+		(assert-list-eq (cat name " by the value of one") '(5) (. made :drop (lambda (& val) (= val 50))))
+		(assert-list-eq (cat name " none if none is") '() (. made :drop (lambda (& val) (= val 50)))))
+	(list (Fmap 11) (Lmap)) '("Fmap" "Lmap"))

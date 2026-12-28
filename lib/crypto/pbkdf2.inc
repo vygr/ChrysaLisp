@@ -37,13 +37,8 @@
 	;the password as the key of the HMAC. The hash of the key with each of
 	;its two pads is the same every time round, so it is worked out the
 	;once, and each time round is two blocks from there
-	(if (> (length password) 64) (setq password (sha256 password)))
-	(setq password (cat password (slice +sha256_zeros 0 (- 64 (length password)))))
-	(defq inner (sha256-blocks (first (sha256-start))
-			(apply (const cat) (map (# (char (logxor (code %0) 0x36))) password)) 0 1)
-		outer (sha256-blocks (first (sha256-start))
-			(apply (const cat) (map (# (char (logxor (code %0) 0x5c))) password)) 0 1)
-		out (list) block_num 0 rounds 0)
+	(bind '(inner outer) (hmac-sha256-start password))
+	(defq out (list) block_num 0 rounds 0)
 	(while (< (* block_num 32) size)
 		(setq block_num (inc block_num))
 		;the first time round is of the salt and the number of the block,

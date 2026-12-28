@@ -1,6 +1,7 @@
 (report-header "Tree Load/Save")
 
 (import "lib/collections/tree.inc")
+(import "lib/consts/numbers.inc")
 
 ; 1. Create a complex tree
 (defq original_tree (Emap 11))
@@ -141,3 +142,7 @@
 		(assert-true "onslaught.tre demo exists" (not (empty? o_demo)))
 		(assert-true "onslaught.tre demo is string" (str? o_demo))
 		(assert-true "onslaught.tre demo length > 90" (> (length o_demo) 90))))
+
+(assert-list-eq "tree-str and str-tree, a tree as a text and back" '("a" 1 ("b" 2)) (str-tree (tree-str (list "a" 1 (list "b" 2)))))
+(assert-eq "nums-width, the bytes of one of each kind" "8 8 4 2 1"
+	(join (map (# (str (nums-width %0))) (list (nums 1) (doubles +double_1) (ints 1) (shorts 1) (bytes 1))) " "))

@@ -152,36 +152,36 @@
 	;byte of which channel and if a mask follows, the mask of what follows
 	;and of what is as the channel's last
 	(defq rows 64)
-	;what is past the file's end reads as nothing, (mod-u8)
+	;what is past the file's end reads as nothing, (byte-u8)
 	(when (< 0 at (length data))
-		(defq size (mod-u16 data at) rows (mod-u16 data (+ at 2)) at (+ at 8)
+		(defq size (byte-u16 data at) rows (byte-u16 data (+ at 2)) at (+ at 8)
 			end (min (length data) (+ at size)) row 0 masks (nums) lasts (list) last_s (nums))
 		(times 64 (push masks 0) (push lasts (list 0 0 +no_volume 0 0)) (push last_s 0))
 		(when (<= 1 rows 1024)
 			(while (and (< row rows) (< at end))
-				(defq b (mod-u8 data at) at (inc at))
+				(defq b (byte-u8 data at) at (inc at))
 				(cond
 					((= b 0) (setq row (inc row)))
 					(:t (defq c (logand (dec b) 63) cell (list 0 0 +no_volume 0 0) prev (elem-get lasts c))
 						(when (bits? b +it_masked)
-							(elem-set masks c (mod-u8 data at))
+							(elem-set masks c (byte-u8 data at))
 							(setq at (inc at)))
 						(defq mask (elem-get masks c))
 						(when (bits? mask +it_mask_note)
-							(defq n (mod-u8 data at) at (inc at))
+							(defq n (byte-u8 data at) at (inc at))
 							(elem-set cell +mod_cell_note (cond ((= n +it_note_off) +note_off) ((= n +it_note_cut) +note_cut)
 								((> n +it_note_last) +note_fade) ((inc n))))
 							(elem-set prev +mod_cell_note (elem-get cell +mod_cell_note)))
 						(when (bits? mask +it_mask_ins)
-							(elem-set cell +mod_cell_ins (mod-u8 data at))
+							(elem-set cell +mod_cell_ins (byte-u8 data at))
 							(elem-set prev +mod_cell_ins (elem-get cell +mod_cell_ins))
 							(setq at (inc at)))
 						(when (bits? mask +it_mask_vol)
-							(elem-set cell +mod_cell_vol (mod-u8 data at))
+							(elem-set cell +mod_cell_vol (byte-u8 data at))
 							(elem-set prev +mod_cell_vol (elem-get cell +mod_cell_vol))
 							(setq at (inc at)))
 						(when (bits? mask +it_mask_fx)
-							(defq fx (mod-u8 data at) param (mod-u8 data (inc at)) at (+ at 2))
+							(defq fx (byte-u8 data at) param (byte-u8 data (inc at)) at (+ at 2))
 							(cond
 								;OpenMPT's smooth Zxx, past the volume column's of the
 								;player
@@ -211,7 +211,7 @@
 	;and its edit history: those of SFx, 16, and of Z80 to ZFF, 128, a
 	;text each to its first nul, of 31 at most
 	(when (or (bits? flags +it_song_macros) (bits? special +it_special_macros))
-		(if (bits? special +it_special_history) (setq at (+ at 2 (* 8 (mod-u16 data at)))))
+		(if (bits? special +it_special_history) (setq at (+ at 2 (* 8 (byte-u16 data at)))))
 		(setq at (+ at (* 9 32)))
 		(when (<= (+ at (* 144 32)) (length data))
 			(defq texts (map! (lambda ()

@@ -74,12 +74,6 @@
 ;these are called by the farm, from inside a method of the jobs object,
 ;so this is the jobs object
 
-(defun desktop? (node)
-	; (desktop? node) -> :t | :nil
-	;a node of this machine that shows a desktop, by its @Gui; one of
-	;another machine's is not seen, its services are its own
-	(some (# (eql (cat "" (task-nodeid (first %0))) (cat "" node))) (mail-entries "@Gui")))
-
 (defun off-desktops (nodes)
 	; (off-desktops nodes) -> nodes
 	;the nodes but those that show a desktop, all of them if every one does

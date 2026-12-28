@@ -211,8 +211,7 @@
 			(split (slice url (length "https://") -1) "/")))
 	(apply (const cat) (cat (list root)
 		(map (lambda (part)
-				(cat "/" (apply (const cat) (map (# (if (bfind %0 (const (char-class "A-Za-z0-9._-"))) %0 "_"))
-					(if decode (url-decode part) part)))))
+				(cat "/" (str-only (if decode (url-decode part) part) (const (char-class "A-Za-z0-9._-")))))
 			parts))))
 
 ;module

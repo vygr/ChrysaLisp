@@ -48,8 +48,8 @@
 	; (tree-collection? type) -> :nil | type
 	(some (# (if (eql %0 type) %0)) +tree_collections))
 
-(defun tree-width (array)
-	; (tree-width array) -> bytes
+(defun nums-width (array)
+	; (nums-width array) -> bytes
 	;how many bytes an element of an array of numbers is
 	(cond
 		((or (floats? array) (ints? array)) +int_size)
@@ -57,16 +57,16 @@
 		((bytes? array) +byte_size)
 		(+long_size)))
 
-(defun tree-bytes (array)
-	; (tree-bytes array) -> str
+(defun nums-bytes (array)
+	; (nums-bytes array) -> str
 	;an array's elements as they are in memory
-	(defq n (* (length array) (tree-width array)))
+	(defq n (* (length array) (nums-width array)))
 	(if (> n 0) (obj-set (str-alloc n) +str_data n array) ""))
 
 (defun tree-hex (array)
 	; (tree-hex array) -> (str ...)
 	;the hex of an array's bytes, a line of it each +tree_line elements
-	(defq line (* 2 +tree_line (tree-width array)) hex (hex-encode (tree-bytes array)))
+	(defq line (* 2 +tree_line (nums-width array)) hex (hex-encode (nums-bytes array)))
 	(map! (# (slice hex (* (!) line) (min (length hex) (* (inc (!)) line))))
 		'() 0 (/ (+ (length hex) (dec line)) line)))
 
@@ -314,9 +314,9 @@
 	(cond
 		((eql v :nil) (write-byte stream +tree_tag_nil))
 		((eql v :t) (write-byte stream +tree_tag_t))
-		((float? v) (write-byte stream +tree_tag_float) (write-blk stream (tree-bytes (floats v))))
-		((double? v) (write-byte stream +tree_tag_double) (write-blk stream (tree-bytes (doubles v))))
-		((fixed? v) (write-byte stream +tree_tag_fixed) (write-blk stream (tree-bytes (fixeds v))))
+		((float? v) (write-byte stream +tree_tag_float) (write-blk stream (nums-bytes (floats v))))
+		((double? v) (write-byte stream +tree_tag_double) (write-blk stream (nums-bytes (doubles v))))
+		((fixed? v) (write-byte stream +tree_tag_fixed) (write-blk stream (nums-bytes (fixeds v))))
 		((num? v) (write-byte stream +tree_tag_int) (write-long stream v))
 		((or (sym? v) (str? v))
 			(write-byte stream (if (sym? v) +tree_tag_sym +tree_tag_str))
@@ -341,7 +341,7 @@
 						(cond
 							((> (length v) 1)
 								(write-long stream (length (second v)))
-								(write-blk stream (tree-bytes (second v))))
+								(write-blk stream (nums-bytes (second v))))
 							((write-long stream 0))))
 					(:t (defq items (rest v))
 						;a map's items each (key value), its values one after
@@ -375,7 +375,7 @@
 				(setq value (if (= tag +tree_tag_sym) (sym text) text)))
 			((= tag +tree_tag_array)
 				(defq type (elem-get +tree_kinds (read-char stream)) n (read-long stream)
-					bytes (* n (tree-width (tree-make (list type 0)))))
+					bytes (* n (nums-width (tree-make (list type 0)))))
 				(setq value (list (list type n)))
 				(if (> n 0) (push value (read-blk stream bytes))))
 			((= tag +tree_tag_list)
@@ -504,6 +504,18 @@
 		(push out (first got)))
 	out)
 
+(defun tree-str (tree)
+	; (tree-str tree) -> str
+	;a tree as its text
+	(defq out (string-stream (cat "")))
+	(tree-save out tree)
+	(str out))
+
+(defun str-tree (text)
+	; (str-tree str) -> tree
+	;the tree of a text, or of its binary, (tree-str) the other way
+	(tree-load (string-stream text)))
+
 ;module
-(export-symbols '(tree-load tree-load-all tree-save tree-save-all tree-encode tree-decode +config_since))
+(export-symbols '(nums-width nums-bytes tree-str str-tree tree-load tree-load-all tree-save tree-save-all tree-encode tree-decode +config_since))
 (env-pop)

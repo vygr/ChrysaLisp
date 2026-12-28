@@ -21,6 +21,7 @@
 
 (import "gui/canvas/lisp.inc")
 (import "./bits.inc")
+(import "./bytes.inc")
 
 ;module
 (env-push)
@@ -38,11 +39,6 @@
 	:sounds (list 0x1 "pcm" 0x2 "adpcm_ms" 0x11 "adpcm_ima" 0x55 "mp3" 0x50 "mp2"
 		0x2000 "ac-3" 0x2001 "dts" 0xff "mp4a" 0x1600 "mp4a" 0x706d "mp4a"))
 
-(defun avi-word (s at)
-	; (avi-word str at) -> num
-	;four bytes, low first
-	(if (<= (+ at 4) (length s)) (code s 4 at) 0))
-
 (defun avi-children (s at end)
 	; (avi-children str at end) -> ((id body stop kind) ...)
 	;the chunks of a str from at to end: its four letters, where what it
@@ -50,7 +46,7 @@
 	;kind. A length past the end is the end, a file cut short
 	(defq out (list) end (min end (length s)))
 	(while (<= (+ at 8) end)
-		(defq id (slice s at (+ at 4)) size (avi-word s (+ at 4)) body (+ at 8)
+		(defq id (slice s at (+ at 4)) size (byte-u32 s (+ at 4)) body (+ at 8)
 			stop (min end (+ body size)))
 		(push out (if (and (find id '("LIST" "RIFF")) (<= (+ body 4) end))
 				(list id (+ body 4) stop (slice s body (+ body 4)))
@@ -70,12 +66,12 @@
 	;the file, its hdrl and the movi of each read later as they are wanted
 	(defq out (list) at 0)
 	(while (<= (+ at 12) end)
-		(defq head (avi-read stream at 12) size (avi-word head 4) stop (min end (+ at 8 size)))
+		(defq head (avi-read stream at 12) size (byte-u32 head 4) stop (min end (+ at 8 size)))
 		(cond
 			((and (eql (slice head 0 4) "RIFF") (find (slice head 8 12) '("AVI " "AVIX")))
 				(defq inner (+ at 12))
 				(while (<= (+ inner 8) stop)
-					(defq h (avi-read stream inner 12) id (slice h 0 4) n (avi-word h 4))
+					(defq h (avi-read stream inner 12) id (slice h 0 4) n (byte-u32 h 4))
 					(push out (list id (+ inner (if (eql id "LIST") 12 8)) (min stop (+ inner 8 n))
 							(if (eql id "LIST") (slice h 8 12) "")))
 					(setq inner (+ inner 8 n (logand n 1))))
@@ -98,8 +94,8 @@
 			(cond
 				((eql id "strh")
 					(scatter track :type (slice s b (+ b 4)) :handler (slice s (+ b 4) (+ b 8))
-						:scale (max 1 (avi-word s (+ b 20))) :rate (max 1 (avi-word s (+ b 24)))
-						:length (avi-word s (+ b 32)) :sample_size (avi-word s (+ b 44))))
+						:scale (max 1 (byte-u32 s (+ b 20))) :rate (max 1 (byte-u32 s (+ b 24)))
+						:length (byte-u32 s (+ b 32)) :sample_size (byte-u32 s (+ b 44))))
 				((eql id "strf") (. track :insert :format (slice s b e)))
 				((eql id "indx") (. track :insert :indx (slice s b e)))))
 		(avi-children s body stop))
@@ -108,9 +104,9 @@
 		((eql type "vids")
 			(defq fourcc (to-upper (slice format 16 (min 20 (length format)))) names (. +avi :find :pictures)
 				i (some (# (and (= (logand (!) 1) 0) (eql %0 fourcc) (!))) names)
-				height (avi-word format 8))
+				height (byte-u32 format 8))
 			(scatter track :kind "vide" :fourcc fourcc :codec (if i (elem-get names (inc i)) (to-lower fourcc))
-				:width (avi-word format 4) :height (if (>= height 0x80000000) (- 0x100000000 height) height)
+				:width (byte-u32 format 4) :height (if (>= height 0x80000000) (- 0x100000000 height) height)
 				:private (slice format (min 40 (length format)) -1)))
 		((eql type "auds")
 			(defq tag (if (>= (length format) 2) (code format 2 0) 0) sounds (. +avi :find :sounds))
@@ -119,7 +115,7 @@
 			(defq i (some (# (and (= (logand (!) 1) 0) (= %0 tag) (!))) sounds))
 			(scatter track :kind "soun" :tag tag :codec (if i (elem-get sounds (inc i)) (str "0x" (hex-encode (char tag 2))))
 				:channels (if (>= (length format) 4) (code format 2 2) 0)
-				:sample_rate (avi-word format 4) :block_align (if (>= (length format) 14) (code format 2 12) 0)
+				:sample_rate (byte-u32 format 4) :block_align (if (>= (length format) 14) (code format 2 12) 0)
 				:bits (if (>= (length format) 16) (code format 2 14) 0)
 				:extra (slice format (min 18 (length format)) -1)))
 		(:t (. track :insert :kind "other")))
@@ -140,31 +136,31 @@
 	;writers from the start of the file: the first is looked at to see
 	(defq s (avi-read stream at (- stop at)) n (/ (length s) 16) base movi)
 	(when (> n 0)
-		(defq first_at (avi-word s 8))
+		(defq first_at (byte-u32 s 8))
 		(unless (eql (avi-read stream (+ movi first_at) 4) (slice s 0 4)) (setq base 0))
 		(each! (lambda () (defq e (* (!) 16) id (slice s e (+ e 4)) number (avi-number id))
 				(and number (< number (length tracks)) (not (ends-with "pc" id))
-					(avi-chunk (elem-get tracks number) (+ base (avi-word s (+ e 8)) 8) (avi-word s (+ e 12))
-						(/= 0 (logand (avi-word s (+ e 4)) 0x10))))) '() 0 n)
+					(avi-chunk (elem-get tracks number) (+ base (byte-u32 s (+ e 8)) 8) (byte-u32 s (+ e 12))
+						(/= 0 (logand (byte-u32 s (+ e 4)) 0x10))))) '() 0 n)
 		:t))
 
 (defun avi-odml? (track)
 	; (avi-odml? track) -> :t | :nil
 	;has a stream an OpenDML index, an indx of indexes of chunks
-	(and (defq indx (. track :find :indx)) (>= (length indx) 24) (= (code indx 1 3) 0) (> (avi-word indx 4) 0)))
+	(and (defq indx (. track :find :indx)) (>= (length indx) 24) (= (code indx 1 3) 0) (> (byte-u32 indx 4) 0)))
 
 (defun avi-odml (stream track)
 	; (avi-odml stream track) -> :t | :nil
 	;the OpenDML index of a stream: its indx, of the ix chunks each of a
 	;part of it, each a base and the chunks from it, a top bit set not a key
 	(when (and (defq indx (. track :find :indx)) (>= (length indx) 24) (= (code indx 1 3) 0))
-		(defq entries (avi-word indx 4) longs (code indx 2 0) any :nil)
-		(each! (lambda () (defq i (!)) (defq e (+ 24 (* i longs 4)) at (code indx 8 e) size (avi-word indx (+ e 8))
+		(defq entries (byte-u32 indx 4) longs (code indx 2 0) any :nil)
+		(each! (lambda () (defq i (!)) (defq e (+ 24 (* i longs 4)) at (code indx 8 e) size (byte-u32 indx (+ e 8))
 					ix (avi-read stream (+ at 8) (- size 8)))
 				(when (and (>= (length ix) 24) (= (code ix 1 3) 1))
-					(defq count (avi-word ix 4) per (code ix 2 0) base (code ix 8 12))
-					(each! (lambda () (defq f (+ 24 (* (!) per 4)) size (avi-word ix (+ f 4)))
-							(avi-chunk track (+ base (avi-word ix f)) (logand size 0x7fffffff) (= 0 (logand size 0x80000000)))) '() 0 count)
+					(defq count (byte-u32 ix 4) per (code ix 2 0) base (code ix 8 12))
+					(each! (lambda () (defq f (+ 24 (* (!) per 4)) size (byte-u32 ix (+ f 4)))
+							(avi-chunk track (+ base (byte-u32 ix f)) (logand size 0x7fffffff) (= 0 (logand size 0x80000000)))) '() 0 count)
 					(setq any :t))) '() 0 entries)
 		any))
 
@@ -241,7 +237,7 @@
 	;each, Motion JPEG, all are, of the rest what their own bytes say
 	(each (lambda ((at stop))
 			(while (<= (+ at 8) stop)
-				(defq h (avi-read stream at 12) id (slice h 0 4) size (avi-word h 4))
+				(defq h (avi-read stream at 12) id (slice h 0 4) size (byte-u32 h 4))
 				(cond
 					((eql id "LIST") (setq at (+ at 12)))
 					(:t (and (defq number (avi-number id)) (< number (length tracks)) (not (ends-with "pc" id))

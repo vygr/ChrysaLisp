@@ -32,6 +32,11 @@
 	+char_class_lf (char-class "\n")
 	+char_class_regexp (char-class "^$!.*+?|[]()\\"))
 
+(defun str-only (text chars)
+	; (str-only str char_class) -> str
+	;each char of a str that is not of the class made a _, to be a file's name
+	(apply (const cat) (cat (list "") (map (# (if (bfind %0 chars) %0 "_")) text))))
+
 (defun escape-regexp (string)
 	; (escape-regexp str) -> str
 	(if (eql string "") string

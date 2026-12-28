@@ -123,4 +123,4 @@
 	;:name, :muted, :recording, :headphones, :inbox, where this one hears,
 	;:members, a list of (name inbox rec) of all in it, rec 1 for one that
 	;records, and :talking, the inboxes of those talking now
-	(and (defq data (catch (tree-load (string-stream msg)) :t)) (Emap? data) data))
+	(and (defq data (catch (str-tree msg) :t)) (Emap? data) data))

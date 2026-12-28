@@ -20,6 +20,7 @@
 (import "././math/bignum.inc")
 (import "./sha256.inc")
 (import "./sha512.inc")
+(import "./same.inc")
 
 ;module
 (env-push)
@@ -50,14 +51,10 @@
 (defun rsa-verify-pkcs1 (n e hash_name digest signature)
 	; (rsa-verify-pkcs1 n e hash_name digest signature) -> :t | :nil
 	(when (and (defq prefix (rsa-prefix hash_name)) (defq opened (rsa-open n e signature)))
-		(defq em (second opened) info (cat prefix digest) pad (- (length em) (length info) 3))
-		(and (>= pad 8)
-			(eql em (cat (char 0) (char 1) (apply (const cat) (map! (lambda () (char 0xff)) '() 0 pad))
+		(defq em (second opened) info (cat prefix digest) ones (- (length em) (length info) 3))
+		(and (>= ones 8)
+			(eql em (cat (char 0) (char 1) (pad "" ones "\xff")
 					(char 0) info)))))
-
-(defun rsa-xor (a b)
-	; (rsa-xor a b) -> str
-	(apply (const cat) (map! (# (char (logxor (code a 1 (!)) (code b 1 (!))))) '() 0 (length a))))
 
 (defun rsa-mgf1 (hash_name seed len)
 	; (rsa-mgf1 hash_name seed len) -> str
@@ -81,7 +78,7 @@
 			(defq db_len (- em_len h_len 1) masked (slice em 0 db_len) h (slice em db_len (dec em_len))
 				top_mask (>> 0xff (- (* 8 em_len) em_bits)))
 			(when (= (logand (code masked 1 0) (lognot top_mask)) 0)
-				(defq db (rsa-xor masked (rsa-mgf1 hash_name h db_len))
+				(defq db (crypto-xor masked (rsa-mgf1 hash_name h db_len))
 					db (cat (char (logand (code db 1 0) top_mask)) (slice db 1 -1))
 					zeros (- em_len h_len h_len 2))
 				(and (some! (# (= (code %0) 0)) (list db) :t 0 zeros)

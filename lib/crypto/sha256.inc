@@ -15,7 +15,7 @@
 ; (sha256-blocks state data offset count) -> state
 
 ;64 bytes of 0, for the padding
-(defq +sha256_zeros (apply (const cat) (map! (lambda () (char 0 8)) '() 0 8)))
+(defq +sha256_zeros (pad "" 64 "\x00"))
 
 ;how many blocks the native code is given at a time, 64KB, between which
 ;the other tasks of the node have a turn
@@ -75,13 +75,20 @@
 			(sha256-blocks state tail 0 (/ (length tail) 64))
 			(apply (const cat) (map! (# (char-be (get-uint state (* (!) 4)) 4)) '() 0 8)))))
 
+(defun hmac-sha256-start (key)
+	; (hmac-sha256-start key) -> (inner outer)
+	;the states of the two hashes of an HMAC, the first block of each, the key
+	;with its pad, gone in. A key longer than a block is hashed first, and one
+	;that is shorter is made up with 0.
+	(if (> (length key) 64) (setq key (sha256 key)))
+	(setq key (cat key (slice +sha256_zeros 0 (- 64 (length key)))))
+	(map (lambda (mask)
+			(sha256-blocks (cat +sha256_start) (apply (const cat) (map (# (char (logxor (code %0) mask))) key)) 0 1))
+		'(0x36 0x5c)))
+
 (defun hmac-sha256 (key data)
 	; (hmac-sha256 key data) -> str
 	;the hash of a str with a key, HMAC of RFC 2104, 32 bytes. Only one
-	;who has the key can make it, or check it. A key longer than a block
-	;is hashed first, and one that is shorter is made up with 0.
-	(if (> (length key) 64) (setq key (sha256 key)))
-	(setq key (cat key (slice +sha256_zeros 0 (- 64 (length key)))))
-	(sha256 (cat (apply (const cat) (map (# (char (logxor (code %0) 0x5c))) key))
-			(sha256-end (sha256-add (sha256-add (sha256-start)
-						(apply (const cat) (map (# (char (logxor (code %0) 0x36))) key))) data)))))
+	;who has the key can make it, or check it
+	(bind '(inner outer) (hmac-sha256-start key))
+	(sha256-end (sha256-add (list outer "" 64) (sha256-end (sha256-add (list inner "" 64) data)))))

@@ -34,4 +34,12 @@
 	; (. map :update key lambda) -> val
 	(defabstractmethod :memoize (key func))
 	; (. map :memoize key lambda) -> val
+
+	(defmethod :drop (fnc)
+		; (. map :drop lambda) -> (key ...)
+		;every entry (lambda key val) is not :nil of let go of, and their keys
+		(defq dropped (list))
+		(. this :each (# (if (fnc %0 %1) (push dropped %0))))
+		(each (# (. this :erase %0)) dropped)
+		dropped)
 )

@@ -30,21 +30,21 @@
 	;a pattern's cells unpacked and where the next pattern is: a byte
 	;with its top bit set says which of the five follow, else it is the
 	;note and the other four do
-	(defq head (mod-u32 data at) rows (mod-u16 data (+ at 5)) size (mod-u16 data (+ at 7))
+	(defq head (byte-u32 data at) rows (byte-u16 data (+ at 5)) size (byte-u16 data (+ at 7))
 		rows (if (= rows 0) 256 rows) cells (mod-cells rows channels 0) at (+ at head) end (+ at size))
 	(when (> size 0)
 		(defq c 0)
 		(while (and (< at end) (< c (* rows channels)))
-			(defq b (mod-u8 data at) cell (* c +mod_cell_size) fields (list 0 0 0 0 0))
+			(defq b (byte-u8 data at) cell (* c +mod_cell_size) fields (list 0 0 0 0 0))
 			(cond
 				((bits? b +xm_packed)
 					(setq at (inc at))
 					(each! (lambda ()
 							(when (bits? b (<< 1 (!)))
-								(elem-set fields (!) (mod-u8 data at))
+								(elem-set fields (!) (byte-u8 data at))
 								(setq at (inc at))))
 						'() 0 +mod_cell_size))
-				(:t (setq fields (map! (# (mod-u8 data (+ at (!)))) '() 0 +mod_cell_size) at (+ at +mod_cell_size))))
+				(:t (setq fields (map! (# (byte-u8 data (+ at (!)))) '() 0 +mod_cell_size) at (+ at +mod_cell_size))))
 			(bind '(note ins vol effect param) fields)
 			;a key off, and the effects of no meaning to it left out
 			(if (find effect +xm_none) (setq effect 0 param 0))
@@ -64,7 +64,7 @@
 	(defq n (min points 12))
 	(scatter (Emap) :on (and (bits? flags +xm_env_on) (> n 0))
 		:sustain (if (bits? flags +xm_env_sus) sus -1) :loop (if (bits? flags +xm_env_loop) (list ls le) :nil)
-		:points (map! (# (list (mod-u16 data (+ at (* 4 (!)))) (mod-u16 data (+ at (* 4 (!)) 2))))
+		:points (map! (# (list (byte-u16 data (+ at (* 4 (!)))) (byte-u16 data (+ at (* 4 (!)) 2))))
 			'() 0 n)))
 
 (defun xm-read (data &optional bare)
@@ -72,12 +72,12 @@
 	;the song of an XM's bytes, :nil if they are not one; bare, its
 	;samples' bytes not had
 	(when (and (>= (length data) 80) (eql (slice data 0 17) "Extended Module: ")
-			(>= (mod-u16 data 58) 0x104))
-		(defq headsz (mod-u32 data 60) songlen (mod-u16 data 64) restart (mod-u16 data 66)
-			channels (mod-u16 data 68) count (mod-u16 data 70) insnum (mod-u16 data 72)
-			flags (mod-u16 data 74) at (+ 60 headsz) patterns (list) rows (list)
+			(>= (byte-u16 data 58) 0x104))
+		(defq headsz (byte-u32 data 60) songlen (byte-u16 data 64) restart (byte-u16 data 66)
+			channels (byte-u16 data 68) count (byte-u16 data 70) insnum (byte-u16 data 72)
+			flags (byte-u16 data 74) at (+ 60 headsz) patterns (list) rows (list)
 			samples (list) instruments (list))
-		;what is past the file's end reads as nothing, (mod-u8): a file cut
+		;what is past the file's end reads as nothing, (byte-u8): a file cut
 		;short is the song as far as it goes
 		(when (and (<= 1 channels 32) (<= songlen 256) (<= count 256) (<= insnum 256))
 			;the patterns, and one empty one for the orders past them
@@ -92,7 +92,7 @@
 			(times insnum
 				;one of no samples has a map of no sample for each of its 96
 				;keys too, a note on it plays nothing
-				(defq size (mod-u32 data at) nsamples (mod-u16 data (+ at 27)) nsamples (if (> nsamples 255) 0 nsamples)
+				(defq size (byte-u32 data at) nsamples (byte-u16 data (+ at 27)) nsamples (if (> nsamples 255) 0 nsamples)
 					ins (scatter (Emap) :name (mod-text data (+ at 4) 22) :map (map! (lambda () -1) '() 0 96) :fade 0
 						:volume (scatter (Emap) :on :nil) :pan (scatter (Emap) :on :nil)
 						:vib_wave 0 :vib_sweep 0 :vib_depth 0 :vib_rate 0 :first -1))
@@ -104,27 +104,27 @@
 						;first sample for each key, as libxmp has it
 						(if (>= size 241)
 							(scatter ins :first first_sample
-								:map (map! (# (if (< (defq s (mod-u8 data (+ at 33 (!)))) nsamples) (+ first_sample s) -1))
+								:map (map! (# (if (< (defq s (byte-u8 data (+ at 33 (!)))) nsamples) (+ first_sample s) -1))
 									'() 0 96)
-								:volume (xm-envelope data (+ at 129) (mod-u8 data (+ at 225)) (mod-u8 data (+ at 233))
-									(mod-u8 data (+ at 227)) (mod-u8 data (+ at 228)) (mod-u8 data (+ at 229)))
-								:pan (xm-envelope data (+ at 177) (mod-u8 data (+ at 226)) (mod-u8 data (+ at 234))
-									(mod-u8 data (+ at 230)) (mod-u8 data (+ at 231)) (mod-u8 data (+ at 232)))
-								:vib_wave (mod-u8 data (+ at 235)) :vib_sweep (mod-u8 data (+ at 236))
-								:vib_depth (mod-u8 data (+ at 237)) :vib_rate (mod-u8 data (+ at 238))
-								:fade (* 2 (mod-u16 data (+ at 239))))
+								:volume (xm-envelope data (+ at 129) (byte-u8 data (+ at 225)) (byte-u8 data (+ at 233))
+									(byte-u8 data (+ at 227)) (byte-u8 data (+ at 228)) (byte-u8 data (+ at 229)))
+								:pan (xm-envelope data (+ at 177) (byte-u8 data (+ at 226)) (byte-u8 data (+ at 234))
+									(byte-u8 data (+ at 230)) (byte-u8 data (+ at 231)) (byte-u8 data (+ at 232)))
+								:vib_wave (byte-u8 data (+ at 235)) :vib_sweep (byte-u8 data (+ at 236))
+								:vib_depth (byte-u8 data (+ at 237)) :vib_rate (byte-u8 data (+ at 238))
+								:fade (* 2 (byte-u16 data (+ at 239))))
 							(scatter ins :first first_sample :map (map! (lambda () first_sample) '() 0 96)))
-						(defq shsize (mod-u32 data (+ at 29)) heads (+ at size) from (+ heads (* shsize nsamples)))
+						(defq shsize (byte-u32 data (+ at 29)) heads (+ at size) from (+ heads (* shsize nsamples)))
 						(times nsamples
 							(defq h (+ heads (* shsize (- (length samples) first_sample)))
-								byte_count (mod-u32 data h) kind (mod-u8 data (+ h 14)) wide (bits? kind +xm_smp_wide)
+								byte_count (byte-u32 data h) kind (byte-u8 data (+ h 14)) wide (bits? kind +xm_smp_wide)
 								unit (if wide 2 1) n (/ byte_count unit)
-								ls (/ (mod-u32 data (+ h 4)) unit) ll (/ (mod-u32 data (+ h 8)) unit)
+								ls (/ (byte-u32 data (+ h 4)) unit) ll (/ (byte-u32 data (+ h 8)) unit)
 								have (mod-frames data from n unit)
 								sample (scatter (Emap) :name (mod-text data (+ h 18) 22) :length have
-									:volume (min 64 (mod-u8 data (+ h 12)))
-									:finetune (mod-s8 data (+ h 13)) :pan (mod-u8 data (+ h 15))
-									:relative (mod-s8 data (+ h 16))
+									:volume (min 64 (byte-u8 data (+ h 12)))
+									:finetune (byte-s8 data (+ h 13)) :pan (byte-u8 data (+ h 15))
+									:relative (byte-s8 data (+ h 16))
 									:loop_start -1 :loop_end have :pingpong :nil
 									:data (mod-widen data from have (if wide +widen_d16 +widen_d8) bare)))
 							;a stereo sample's left half only
@@ -139,9 +139,9 @@
 				(push instruments ins))
 			(scatter (Emap) :kind "XM" :mode :ft2 :pitch (if (bits? flags +xm_song_linear) :linear :amiga)
 				:title (mod-text data 17 20) :channels channels :restart restart
-				:orders (map! (# (min count (mod-u8 data (+ 80 (!))))) '() 0 songlen)
+				:orders (map! (# (min count (byte-u8 data (+ 80 (!))))) '() 0 songlen)
 				:patterns patterns :rows rows :samples samples :instruments instruments
-				:speed (mod-speed (mod-u16 data 76)) :tempo (mod-tempo (mod-u16 data 78))
+				:speed (mod-speed (byte-u16 data 76)) :tempo (mod-tempo (byte-u16 data 78))
 				:global 64 :pans (map! (# 128) '() 0 channels)
 				;FastTracker's own bugs, as those that made it with it
 				:ft2bugs (or (eql (slice data 38 55) "FastTracker v2.00") (eql (slice data 38 46) "OpenMPT "))))))

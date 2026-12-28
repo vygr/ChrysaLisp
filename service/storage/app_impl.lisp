@@ -29,11 +29,6 @@
 
 (defq +share_most 64)
 
-(defun names-of (text)
-	;names sent one after another, 32 bytes each. Only whole ones: what is
-	;left over, as a peer that is not of this build may send, is no name
-	(map! (lambda () (defq at (<< (!) 5)) (slice text at (+ at 32))) '() 0 (>> (length text) 5)))
-
 (defun said (result)
 	;what a write came to, as it is sent back
 	(bind '(what val) result)
@@ -352,7 +347,7 @@
 								(join (map (const store-entry-line) (store-list store body)) +storage_lf))
 							(+storage_type_has
 								(apply (const cat) (cat (list "")
-										(map (# (if (store-block-has? store %0) "1" "0")) (names-of body)))))
+										(map (# (if (store-block-has? store %0) "1" "0")) (store-names body 0 (>> (length body) 5))))))
 							(+storage_type_block_put
 								;new here if there are more kept after: the block is hashed the once
 								(defq had (get :blocks store) got (store-block-put store body))

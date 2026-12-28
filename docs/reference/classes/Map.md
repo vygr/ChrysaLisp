@@ -20,6 +20,14 @@ docs/reference/classes/Map.cwb
 (. map :deep_copy) -> map
 ```
 
+### :drop
+
+```code
+(. map :drop lambda) -> (key ...)
+
+every entry (lambda key val) is not :nil of let go of, and their keys
+```
+
 ### :each
 
 ```code

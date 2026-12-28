@@ -76,10 +76,9 @@
 	;what this board's hands hold now, and what its users have selected, is
 	;its own, if no one else has it: a thing selected here is not to be
 	;taken there, "own only", as it is not by another user here
-	(defq holds (get :share_holds board) gone (list)
+	(defq holds (get :share_holds board)
 		mine (share-tops (get :doc board) (cat (get :floating board) (get :selected board))))
-	(. holds :each (lambda (id who) (and (eql who :self) (not (find id mine)) (push gone id))))
-	(each (# (. holds :erase %0)) gone)
+	(. holds :drop (lambda (id who) (and (eql who :self) (not (find id mine)))))
 	(each (# (unless (. holds :find %0) (. holds :insert %0 :self))) mine)
 	board)
 
@@ -112,9 +111,7 @@
 	(defq holds (get :share_holds board) let_go (list))
 	(. holds :each (lambda (id who) (if (eql who key) (push let_go id))))
 	(each (# (. holds :erase %0)) let_go)
-	(defq temps (get :remote_temp board) gone (list))
-	(. temps :each (lambda (k (from shape)) (if (eql from key) (push gone k))))
-	(each (# (. temps :erase %0)) gone)
+	(. (get :remote_temp board) :drop (lambda (& (from &)) (eql from key)))
 	(. board :touch +board_dirty_overlay))
 
 (defun share-note (board)

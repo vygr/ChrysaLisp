@@ -13,9 +13,6 @@
 ;module
 (env-push)
 
-(defun wav-le (data at byte_count)
-	(code data byte_count at))
-
 (defun WAV-info (stream)
 	; (WAV-info stream) -> (rate channels bits byte_count) | (-1 -1 -1 -1)
 	;the stream is left at the first sample
@@ -25,14 +22,14 @@
 		(defq fmt :nil done :nil)
 		;the chunks till data, fmt among them, the rest stepped over
 		(while (and (not done) (defq head (read-blk stream 8)) (= (length head) 8))
-			(defq id (slice head 0 4) size (wav-le head 4 4))
+			(defq id (slice head 0 4) size (code head 4 4))
 			(cond
 				((eql id "fmt ")
 					(defq body (read-blk stream size))
 					(if (= (length body) size) (setq fmt body) (setq done :t)))
 				((eql id "data")
-					(and fmt (= (wav-le fmt 0 2) 1)
-						(setq out (list (wav-le fmt 4 4) (wav-le fmt 2 2) (wav-le fmt 14 2) size)))
+					(and fmt (= (code fmt 2 0) 1)
+						(setq out (list (code fmt 4 4) (code fmt 2 2) (code fmt 2 14) size)))
 					(setq done :t))
 				((read-blk stream (+ size (logand size 1)))))))
 	out)

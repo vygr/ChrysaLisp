@@ -490,7 +490,7 @@
 				(defq next (if (< (inc (!)) (length runs)) (first (elem-get runs (inc (!)))) 0)
 					head (apply (const cat) (cat (list (char-be next 4) (char-be (length leaves) 4))
 						(map (# (char-be %0 4)) leaves))))
-				(list trunk (cat head (sqlite-zeros (- ps (length head))))))
+				(list trunk (cat head (pad "" (- ps (length head)) "\x00"))))
 			runs)))
 
 (defun sqlite-journal-str (old_pages ps records)
@@ -503,7 +503,7 @@
 	(defq nonce (random 4294967296)
 		head (cat +sqlite_journal_magic (char-be (length records) 4) (char-be nonce 4)
 			(char-be old_pages 4) (char-be +sqlite_sector 4) (char-be ps 4)))
-	(apply (const cat) (cat (list head (sqlite-zeros (- +sqlite_sector (length head))))
+	(apply (const cat) (cat (list head (pad "" (- +sqlite_sector (length head)) "\x00"))
 		(map (lambda ((page str))
 				(defq sum nonce i (- ps +sqlite_sum_step))
 				(while (> i 0) (setq sum (+ sum (get-ubyte str i)) i (- i +sqlite_sum_step)))

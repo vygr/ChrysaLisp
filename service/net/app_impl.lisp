@@ -60,8 +60,7 @@
 	;is this session a desktop: a GUI on one of its own nodes. Another
 	;session of this machine is not linked to this one, so the nodes of this
 	;machine known here are this session's
-	(defq mine (lisp-nodes :t))
-	(some (# (find (task-nodeid (first %0)) mine)) (mail-entries "@Gui")))
+	(some (const desktop?) (lisp-nodes :t)))
 
 (defun net-start-link (key target)
 	; (net-start-link key target) -> :nil | net_id

@@ -134,18 +134,6 @@
 	(defq mbox (mail-mbox))
 	(list (mail-declare mbox +watch_service name) mbox (list) (list) (list) 0))
 
-(defun watch-text (thing)
-	; (watch-text thing) -> str
-	;a thing said as a tree's text
-	(defq out (string-stream (cat "")))
-	(tree-save out thing)
-	(str out))
-
-(defun watch-heard (msg)
-	; (watch-heard msg) -> thing
-	;what a run said, as it said it
-	(tree-load (string-stream msg)))
-
 (defun watch-bundle (texts next)
 	; (watch-bundle texts next) -> str
 	;things said, as text, in one message: "B", the number of the thing said
@@ -192,10 +180,10 @@
 			(defq body (slice msg (inc at) -1) in (string-stream body) left (length body))
 			(while (and (defq len (read-int in)) (<= 0 len (setq left (- left +int_size))))
 				(setq left (- left len))
-				(push things (watch-heard (read-blk in len))))
+				(push things (str-tree (read-blk in len))))
 			(setq next n))
 		((and next (= n next))
-			(push things (watch-heard (slice msg (inc at) -1)))
+			(push things (str-tree (slice msg (inc at) -1)))
 			(setq next (inc n)))
 		((or (not next) (> n next)) (. held :insert n (list (slice msg (inc at) -1) (pii-time)))))
 	;those held that follow on now, and those the bundle had let go of; a
@@ -206,7 +194,7 @@
 		(while on
 			(while (defq kept (. held :find next))
 				(. held :erase next)
-				(push things (watch-heard (first kept)))
+				(push things (str-tree (first kept)))
 				(setq next (inc next)))
 			(each (lambda ((k &ignore)) (if (< k next) (. held :erase k))) (. held :tolist))
 			(setq on (and (. held :some (lambda (k (& when)) (> (- now when) +watch_gap)))
@@ -229,7 +217,7 @@
 		(cond
 			;a thing asked of the run, longer than a mailbox and a byte
 			((> (length msg) (inc +net_id_size))
-				(push (elem-get watch +watch_state_asked) (watch-heard msg)))
+				(push (elem-get watch +watch_state_asked) (str-tree msg)))
 			;one that watches no longer, its mailbox and a byte more, as a plain
 			;str, a mailbox heard being a :netid, which eql holds apart
 			((> (length msg) +net_id_size)
@@ -252,7 +240,7 @@
 	;since is told all that was said before
 	(watch-poll watch)
 	(defq said (elem-get watch +watch_state_said))
-	(defq text (watch-text thing) kind (first thing)
+	(defq text (tree-str thing) kind (first thing)
 		gone (reduce (lambda (out (k until)) (if (eql until kind) (push out k) out)) +watch_until
 			(if (find kind +watch_last) (list kind) (list))))
 	(if (nempty? gone) (elem-set watch +watch_state_said (setq said (filter (lambda ((k &ignore)) (not (find k gone))) said))))
@@ -359,7 +347,7 @@
 (defun watch-ask (run thing)
 	; (watch-ask run thing)
 	;a run asked a thing, a tree as what is said is, (:stop) say
-	(defq text (watch-text thing))
+	(defq text (tree-str thing))
 	;longer than a mailbox and a byte, so it is not taken for one
 	(while (<= (length text) (inc +net_id_size)) (setq text (cat text " ")))
 	(mail-send run text))

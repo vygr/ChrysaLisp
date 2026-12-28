@@ -38,15 +38,6 @@
 	+med_oct_xpo ''((12 12 12 0 0 0 0 0 0) (12 12 12 12 12 12 0 0 -12) (12 12 12 0 0 0 -12 -12 -24)
 		(24 24 24 12 0 0 -12 -24 -36) (12 12 12 12 0 -12 -24 -36 -48) (12 12 12 12 0 -12 -24 -36 -48)))
 
-(defun med-u32 (data at)
-	; (med-u32 data at) -> num
-	;four bytes high first, 0 past the file's end
-	(if (<= (+ at 4) (length data)) (code-be data 4 at) 0))
-
-(defun med-u16 (data at)
-	; (med-u16 data at) -> num
-	(if (<= (+ at 2) (length data)) (code-be data 2 at) 0))
-
 (defun med-tempo (tempo bpm_on med_8ch)
 	; (med-tempo tempo bpm_on med_8ch) -> bpm
 	;a tempo as libxmp has it: of an 8 channel song 1 to 10 by a table,
@@ -98,7 +89,7 @@
 	;long_rep long_replen) or :nil each, its samples pushed on samples
 	(bind '(rep replen svol strans) hdr)
 	(bind '(hold decay fine pitch flags long_rep long_len) ext)
-	(defq len (med-u32 data at) stype (sign-extend (med-u16 data (+ at 4)) 16)
+	(defq len (byte-u32-be data at) stype (sign-extend (byte-u16-be data (+ at 4)) 16)
 		kind (logand stype (lognot 0x38)) fin (<< (sign-extend fine 8) 4)
 		;the flags of an OctaMED 5 instrument, a loop or not by its length
 		;before
@@ -118,20 +109,20 @@
 		((or (= stype -1) (= stype -2))
 			;a synth sound, or a hybrid: its tables, and its waveforms
 			;its fields from its start, its waveforms by where they are from it
-			(defq wforms (med-u16 data (+ at 20)))
+			(defq wforms (byte-u16-be data (+ at 20)))
 			(when (and (/= wforms 0xffff) (<= 1 wforms 64))
-				(defq vtlen (min 128 (med-u16 data (+ at 14))) wtlen (min 128 (med-u16 data (+ at 16)))
-					offs (map! (# (med-u32 data (+ at 278 (* 4 (!))))) '() 0 wforms))
-				(scatter ins :hold -1 :decay -1 :vts (mod-u8 data (+ at 18)) :wts (mod-u8 data (+ at 19)) :nsm wforms
+				(defq vtlen (min 128 (byte-u16-be data (+ at 14))) wtlen (min 128 (byte-u16-be data (+ at 16)))
+					offs (map! (# (byte-u32-be data (+ at 278 (* 4 (!))))) '() 0 wforms))
+				(scatter ins :hold -1 :decay -1 :vts (byte-u8 data (+ at 18)) :wts (byte-u8 data (+ at 19)) :nsm wforms
 					:synth (list (mod-bytes data (+ at 22) vtlen) (mod-bytes data (+ at 150) wtlen)))
 				(each (lambda (off)
 						(defq w (+ at off))
 						(cond
 							((and (= (!) 0) (= stype -2))
 								;a hybrid's first is a sample
-								(push samples (med-sample data (+ w 6) (med-u32 data w) lrep llen looped :nil bare :8))
+								(push samples (med-sample data (+ w 6) (byte-u32-be data w) lrep llen looped :nil bare :8))
 								(push (. ins :find :subs) (list (dec (length samples)) sampletrans (if enable svol 0) fin)))
-							(:t (defq n (* 2 (med-u16 data w)))
+							(:t (defq n (* 2 (byte-u16-be data w)))
 								(push samples (med-sample data (+ w 2) n 0 n :t :nil bare :8))
 								(push (. ins :find :subs) (list (dec (length samples)) synthtrans (if enable 64 0) fin)))))
 					offs)
@@ -187,11 +178,11 @@
 					(defq k (!))
 					(if (< k tracks)
 						(progn
-							(defq b (+ from (* (+ (* row tracks) k) step)) b0 (mod-u8 src b) b1 (mod-u8 src (inc b))
+							(defq b (+ from (* (+ (* row tracks) k) step)) b0 (byte-u8 src b) b1 (byte-u8 src (inc b))
 								note (if (> mmd 0) (logand b0 0x7f) (logand b0 0x3f))
 								ins (if (> mmd 0) (logand b1 0x3f) (logior (>> b1 4) (>> (logand b0 0x80) 3) (>> (logand b0 0x40) 1)))
-								cmd (if (> mmd 0) (mod-u8 src (+ b 2)) (logand b1 15))
-								param (mod-u8 src (+ b (if (> mmd 0) 3 2))))
+								cmd (if (> mmd 0) (byte-u8 src (+ b 2)) (logand b1 15))
+								param (byte-u8 src (+ b (if (> mmd 0) 3 2))))
 							(when (> note 0)
 								(setq note (+ note 12 transpose))
 								(if (or (< note 0) (>= note 121)) (setq note 0)))
@@ -209,56 +200,56 @@
 	;samples' bytes not had, for what only shows it
 	(when (and (> (length data) 52) (find (slice data 0 4) '("MMD0" "MMD1" "MMD2" "MMD3" "MMDC")))
 		(defq id (elem-get data 3) mmdc (eql id "C") mmd (if mmdc 0 (- (code id) (ascii-code "0")))
-			song (med-u32 data 8) blockarr (med-u32 data 16) smplarr (med-u32 data 24) expdata (med-u32 data 32)
-			numblocks (med-u16 data (+ song 504)) songlen (med-u16 data (+ song 506))
-			deftempo (med-u16 data (+ song 764)) transpose (mod-s8 data (+ song 766))
-			flags (mod-u8 data (+ song 767)) flags2 (mod-u8 data (+ song 768)) tempo2 (mod-u8 data (+ song 769))
-			numsamples (mod-u8 data (+ song 787))
+			song (byte-u32-be data 8) blockarr (byte-u32-be data 16) smplarr (byte-u32-be data 24) expdata (byte-u32-be data 32)
+			numblocks (byte-u16-be data (+ song 504)) songlen (byte-u16-be data (+ song 506))
+			deftempo (byte-u16-be data (+ song 764)) transpose (byte-s8 data (+ song 766))
+			flags (byte-u8 data (+ song 767)) flags2 (byte-u8 data (+ song 768)) tempo2 (byte-u8 data (+ song 769))
+			numsamples (byte-u8 data (+ song 787))
 			med_8ch (bits? flags +med_eight) bpm_on (bits? flags2 +med_bpm) bpmlen (inc (logand flags2 (const (dec +med_bpm)))))
 		(when (and (<= numblocks 255) (<= numsamples 63) (< (+ song 788) (length data)))
 			;the order the blocks play in: MMD2 and on, the first play
 			;sequence of its table
 			(defq orders (cond
 					((< mmd 2) (map! (# (code data 1 (+ song 508 (!)))) '() 0 (min songlen 256)))
-					(:t (defq ps (med-u32 data (med-u32 data (+ song 508))) n (min 255 (med-u16 data (+ ps 40))))
-						(map! (# (med-u16 data (+ ps 42 (* 2 (!))))) '() 0 n))))
+					(:t (defq ps (byte-u32-be data (byte-u32-be data (+ song 508))) n (min 255 (byte-u16-be data (+ ps 40))))
+						(map! (# (byte-u16-be data (+ ps 42 (* 2 (!))))) '() 0 n))))
 			;the expansion: the instruments' holds, decays and finetunes, and
 			;the song's name
 			(defq exp_size -1 exps (list) title "" name_len 0 names (list))
 			(when (> expdata 0)
-				(defq esmp (med-u32 data (+ expdata 4)) entries (med-u16 data (+ expdata 8))
-					exp_size (med-u16 data (+ expdata 10)) name_at (med-u32 data (+ expdata 44))
-					name_len (med-u32 data (+ expdata 48)))
+				(defq esmp (byte-u32-be data (+ expdata 4)) entries (byte-u16-be data (+ expdata 8))
+					exp_size (byte-u16-be data (+ expdata 10)) name_at (byte-u32-be data (+ expdata 44))
+					name_len (byte-u32-be data (+ expdata 48)))
 				(and (> name_at 0) (> name_len 0) (setq title (mod-text data name_at (min name_len 64))))
 				;the instruments' names, 40 bytes each at least
-				(defq iinfo (med-u32 data (+ expdata 20)) isize (med-u16 data (+ expdata 26)))
+				(defq iinfo (byte-u32-be data (+ expdata 20)) isize (byte-u16-be data (+ expdata 26)))
 				(and (> iinfo 0) (>= isize 40)
 					(setq names (map! (# (mod-text data (+ iinfo (* (!) isize)) 40))
-						'() 0 (min numsamples (med-u16 data (+ expdata 24))))))
+						'() 0 (min numsamples (byte-u16-be data (+ expdata 24))))))
 				(when (> esmp 0)
 					(setq exps (map! (lambda ()
 							(defq e (+ esmp (* (!) exp_size)))
-							(list (if (>= exp_size 2) (mod-u8 data e) 0) (if (>= exp_size 2) (mod-u8 data (inc e)) 0)
-								(if (>= exp_size 4) (mod-u8 data (+ e 3)) 0)
-								(and (>= mmd 2) (>= exp_size 8) (mod-u8 data (+ e 4)))
-								(and (>= mmd 2) (>= exp_size 8) (mod-u8 data (+ e 5)))
-								(and (>= mmd 2) (>= exp_size 18) (med-u32 data (+ e 10)))
-								(and (>= mmd 2) (>= exp_size 18) (med-u32 data (+ e 14)))))
+							(list (if (>= exp_size 2) (byte-u8 data e) 0) (if (>= exp_size 2) (byte-u8 data (inc e)) 0)
+								(if (>= exp_size 4) (byte-u8 data (+ e 3)) 0)
+								(and (>= mmd 2) (>= exp_size 8) (byte-u8 data (+ e 4)))
+								(and (>= mmd 2) (>= exp_size 8) (byte-u8 data (+ e 5)))
+								(and (>= mmd 2) (>= exp_size 18) (byte-u32-be data (+ e 10)))
+								(and (>= mmd 2) (>= exp_size 18) (byte-u32-be data (+ e 14)))))
 						'() 0 (min numsamples entries)))))
 			;the blocks: how many tracks the song has is the most of any
 			(defq heads (map! (lambda ()
-					(defq b (med-u32 data (+ blockarr (* 4 (!)))))
+					(defq b (byte-u32-be data (+ blockarr (* 4 (!)))))
 					(cond
 						((= b 0) (list 0 0 0))
-						((> mmd 0) (list b (med-u16 data b) (inc (med-u16 data (+ b 2)))))
-						((list b (mod-u8 data b) (inc (mod-u8 data (inc b)))))))
+						((> mmd 0) (list b (byte-u16-be data b) (inc (byte-u16-be data (+ b 2)))))
+						((list b (byte-u8 data b) (inc (byte-u8 data (inc b)))))))
 				'() 0 numblocks)
 				chans (reduce (# (max %0 (second %1))) heads 0))
 			(when (<= 1 chans (if (> mmd 1) 64 16))
 				(defq version (med-version mmd mmdc med_8ch exp_size name_len) samples (list)
 					instruments (map! (lambda ()
-							(defq i (!) at (med-u32 data (+ smplarr (* 4 i))) h (+ song (* 8 i))
-								hdr (list (med-u16 data h) (med-u16 data (+ h 2)) (mod-u8 data (+ h 6)) (mod-s8 data (+ h 7)))
+							(defq i (!) at (byte-u32-be data (+ smplarr (* 4 i))) h (+ song (* 8 i))
+								hdr (list (byte-u16-be data h) (byte-u16-be data (+ h 2)) (byte-u8 data (+ h 6)) (byte-s8 data (+ h 7)))
 								ext (if (< i (length exps)) (elem-get exps i) '(0 0 0 :nil :nil :nil :nil)))
 							(if (> at 0) (med-instrument data at hdr ext mmd samples bare)
 								(scatter (Emap) :subs (list) :map :nil :nsm 0)))
@@ -270,12 +261,12 @@
 						instruments)
 					pans (cond
 						((< mmd 2) (mod-pans chans 0 255))
-						(:t (defq tp (med-u32 data (+ song 524)))
-							(map! (# (if (> tp 0) (+ 128 (min 127 (* 8 (mod-s8 data (+ tp (!)))))) 128)) '() 0 chans)))
+						(:t (defq tp (byte-u32-be data (+ song 524)))
+							(map! (# (if (> tp 0) (+ 128 (min 127 (* 8 (byte-s8 data (+ tp (!)))))) 128)) '() 0 chans)))
 					chvols (cond
-						((< mmd 2) (map! (# (mod-u8 data (+ song 770 (!)))) '() 0 chans))
-						(:t (defq tv (med-u32 data (+ song 516)))
-							(map! (# (mod-u8 data (+ tv (!)))) '() 0 chans))))
+						((< mmd 2) (map! (# (byte-u8 data (+ song 770 (!)))) '() 0 chans))
+						(:t (defq tv (byte-u32-be data (+ song 516)))
+							(map! (# (byte-u8 data (+ tv (!)))) '() 0 chans))))
 				(scatter (Emap) :kind (cat "MMD" (if mmdc "C" (str mmd))) :mode :med :pitch :amiga :title title
 					:channels chans :samples samples :instruments instruments :orders orders :restart 0
 					:patterns (map (lambda (head)

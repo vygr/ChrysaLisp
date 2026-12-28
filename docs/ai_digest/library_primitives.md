@@ -414,6 +414,11 @@ Filesystem traversal, dependency analysis, and path resolution.
 
 	*	`(files-all [root exts cut_start cut_end]) -> paths`
 
+*	**`file-copy`**: A file of the host written over with what is in another,
+	`:t` only if all of it is there.
+
+	*	`(file-copy from to) -> :nil | :t`
+
 *	**`files-dirs`**: Extracts unique directory paths from a list of file paths.
 
 	*	`(files-dirs paths) -> paths`
@@ -3136,6 +3141,11 @@ Multi-cursor text engine, syntax coloring, pattern queries, and regex substituti
 
 	*	`(char-class key) -> str`
 
+*	**`str-only`**: Each char of a str that is not of a class made a `_`, to
+	be a file's name.
+
+	*	`(str-only str char_class) -> str`
+
 *	**`csr-sort` / `csr-floor` / `csr-sort-top` / `csr-sort-bot` / `csr-cmp` / `csr-within`**:
 	Multi-cursor geometric helpers.
 
@@ -3388,7 +3398,9 @@ Load balancing, parallel task execution, and child process pipelines.
 		num`, what is still the same not sent again.
 
 *	**`off-desktops` / `desktop?`**: The nodes of a machine that hold no
-	desktop, for a farm that keeps off them.
+	desktop, for a farm that keeps off them, and if one node shows one.
+
+	*	`(desktop? node) -> :t | :nil`, of `sys/lisp.inc`
 
 ## Rack: One Command on Every Machine
 
@@ -3630,6 +3642,11 @@ results are all strs of bytes.
 
 	*	`(hmac-sha256 key data) -> str`
 
+*	**`hmac-sha256-start`**: The states of the two hashes of an HMAC with the
+	key gone in, for many of the one key.
+
+	*	`(hmac-sha256-start key) -> (inner outer)`
+
 *	**`sha256-start` / `sha256-add` / `sha256-end`**: SHA-256 of data that
 	comes a part at a time.
 
@@ -3705,6 +3722,10 @@ results are all strs of bytes.
 	hold, for checking a tag or a proof.
 
 	*	`(crypto-same? a b) -> :nil | :t`
+
+*	**`crypto-xor`**: Two strs as long as each other, a byte at a time.
+
+	*	`(crypto-xor a b) -> str`
 
 *	**`sha256-blocks` / `sha512-blocks` / `ghash-blocks` / `aes-ctr-xor`**:
 	The natives of `lib/crypto/lisp.vp` under the calls above, with `ed-mul`
@@ -4037,6 +4058,25 @@ Object-oriented container hierarchy implementing maps, sets, and trees.
 	*	`(tree-load-all stream) -> (tree ...)`
 
 	*	`(tree-save-all stream trees [key_filters binary]) -> trees | :nil`
+
+*	**`tree-str` / `str-tree`**: A tree as its text, and the tree of a text
+	or of its binary.
+
+	*	`(tree-str tree) -> str`
+
+	*	`(str-tree str) -> tree`
+
+*	**`nums-width` / `nums-bytes`**: How many bytes an element of an array of
+	numbers is, and all its elements as they are in memory.
+
+	*	`(nums-width array) -> bytes`
+
+	*	`(nums-bytes array) -> str`
+
+*	**`:drop`**: Of a map, every entry a lambda is not `:nil` of let go of,
+	and their keys given.
+
+	*	`(. map :drop (lambda (key val) ...)) -> (key ...)`
 
 *	**`buckets-empty`**: A buckets map's empty test, its helper.
 
@@ -4497,6 +4537,12 @@ Tracker modules read into a song and played into frames of 16 bit stereo
 
 Containers read as reels, a packet a frame, and decoders of the coded sound
 they carry (`lib/media/`).
+
+*	**`byte-u8` / `byte-s8` / `byte-u16` / `byte-u32` / `byte-u16-be` /
+	`byte-u32-be`**: A number of a file held as a str, by its place, 0 past
+	its end, `lib/media/bytes.inc`.
+
+	*	`(byte-u8 data at) -> num`, and the rest as it.
 
 *	**`reel-open` / `reel-packet` / `reel-codec` / `reel-frame` /
 	`reel-close`**: A film or a sound file played by frame number, its kind

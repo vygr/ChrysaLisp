@@ -152,8 +152,7 @@
 	; (cache-file app what sources) -> path
 	;the file a thing is kept in: its key, (cache-key), then what it is,
 	;each letter and digit of the first +cache_what of it, any other a _
-	(defq name (apply (const cat) (map! (# (if (or (<= (code "a") (code %0) (code "z")) (<= (code "A") (code %0) (code "Z"))
-			(<= (code "0") (code %0) (code "9"))) %0 "_")) (list what) 0 (min (length what) +cache_what))))
+	(defq name (str-only (slice what 0 (min (length what) +cache_what)) +char_class_alpha_num))
 	(cat +cache_root app "/" (cache-key what sources) "-" name))
 
 (defun cache-used (folder file data)

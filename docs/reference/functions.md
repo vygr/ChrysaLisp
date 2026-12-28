@@ -1692,14 +1692,6 @@ the chunk that byte at of the stream is in, by halves of the starts
 a number of Exp-Golomb: so many 0s, a 1, and that many bits
 ```
 
-### avi-word
-
-```code
-(avi-word str at) -> num
-
-four bytes, low first
-```
-
 ### away-value
 
 ```code
@@ -2824,10 +2816,60 @@ even when most are
 initialize :overrides as an empty list for ALL existing method entries
 ```
 
+### byte-s8
+
+```code
+(byte-s8 data at) -> num
+
+a byte of -128 to 127, 0 past the file's end; of bytes known to be
+there it is the core's (get-byte)
+```
+
 ### byte-to-hex-str
 
 ```code
 (byte-to-hex-str num) -> str
+```
+
+### byte-u16
+
+```code
+(byte-u16 data at) -> num
+
+two bytes, low first, 0 past the file's end
+```
+
+### byte-u16-be
+
+```code
+(byte-u16-be data at) -> num
+
+two bytes high first, 0 past the file's end
+```
+
+### byte-u32
+
+```code
+(byte-u32 data at) -> num
+
+four bytes, low first, 0 past the file's end
+```
+
+### byte-u32-be
+
+```code
+(byte-u32-be data at) -> num
+
+four bytes high first, 0 past the file's end
+```
+
+### byte-u8
+
+```code
+(byte-u8 data at) -> num
+
+a byte of a file, 0 past its end: a file cut short, or one that points
+where it has nothing, reads as nothing there, and is no error
 ```
 
 ### bytes?
@@ -3962,6 +4004,14 @@ all of them on by a step, given to the GPU and not waited for
 
 ```code
 (crypto-same? a b) -> :nil | :t
+```
+
+### crypto-xor
+
+```code
+(crypto-xor a b) -> str
+
+two strs as long as each other, a byte at a time
 ```
 
 ### csr-cmp
@@ -6359,14 +6409,6 @@ to the device as one write, not one each, which a flash stick is slow
 at. A write of what waits writes that first
 ```
 
-### exfat-zeros
-
-```code
-(exfat-zeros len) -> str
-
-always a string of its own, it is often changed in place
-```
-
 ### exfat-zone
 
 ```code
@@ -6607,6 +6649,16 @@ each triangle's own normal at its three corners. In VP
 
 ```code
 (figure-tree-changed node)
+```
+
+### file-copy
+
+```code
+(file-copy from to) -> :nil | :t
+
+a file of the host written over with what is in another. :t only if
+all of it was read and the file is now as long, so a write the host
+did not take, a full disk say, is :nil
 ```
 
 ### files-all
@@ -8321,8 +8373,17 @@ how many workers a herd of these nodes is to have
 (hmac-sha256 key data) -> str
 
 the hash of a str with a key, HMAC of RFC 2104, 32 bytes. Only one
-who has the key can make it, or check it. A key longer than a block
-is hashed first, and one that is shorter is made up with 0.
+who has the key can make it, or check it
+```
+
+### hmac-sha256-start
+
+```code
+(hmac-sha256-start key) -> (inner outer)
+
+the states of the two hashes of an HMAC, the first block of each, the key
+with its pad, gone in. A key longer than a block is hashed first, and one
+that is shorter is made up with 0.
 ```
 
 ### hold-again
@@ -11010,20 +11071,6 @@ of its last. For a length only, no channel is played
 a note, if there is one, to slide to, and which way
 ```
 
-### med-u16
-
-```code
-(med-u16 data at) -> num
-```
-
-### med-u32
-
-```code
-(med-u32 data at) -> num
-
-four bytes high first, 0 past the file's end
-```
-
 ### med-valid
 
 ```code
@@ -11711,15 +11758,6 @@ the song of a module's bytes, :nil if they are not one; bare, its
 samples' bytes not had, for what only shows it
 ```
 
-### mod-s8
-
-```code
-(mod-s8 data at) -> num
-
-a byte of -128 to 127, 0 past the file's end; of bytes known to be
-there it is the core's (get-byte)
-```
-
 ### mod-sample
 
 ```code
@@ -11761,31 +11799,6 @@ a song's first tempo as its header has it, 125 if it has none that is one
 (mod-text data at n) -> str
 
 a name, to its first byte of 0, what is not to be shown a space
-```
-
-### mod-u16
-
-```code
-(mod-u16 data at) -> num
-
-two bytes, low first, 0 past the file's end
-```
-
-### mod-u32
-
-```code
-(mod-u32 data at) -> num
-
-four bytes, low first, 0 past the file's end
-```
-
-### mod-u8
-
-```code
-(mod-u8 data at) -> num
-
-a byte of a file, 0 past its end: a file cut short, or one that points
-where it has nothing, reads as nothing there, and is no error
 ```
 
 ### mod-widen
@@ -13945,6 +13958,22 @@ node can start is asked for there, as it was, and not of nobody
 
 ```code
 (num?? form) -> :t | :nil
+```
+
+### nums-bytes
+
+```code
+(nums-bytes array) -> str
+
+an array's elements as they are in memory
+```
+
+### nums-width
+
+```code
+(nums-width array) -> bytes
+
+how many bytes an element of an array of numbers is
 ```
 
 ### nums?
@@ -17204,12 +17233,6 @@ the DER of the name of a hash, the DigestInfo the digest goes after
 
 ```code
 (rsa-verify-pss n e hash_name digest signature) -> :t | :nil
-```
-
-### rsa-xor
-
-```code
-(rsa-xor a b) -> str
 ```
 
 ### rule
@@ -21394,12 +21417,6 @@ why this library can not write a table, from its CREATE alone
 the entry if this library can write it, else why not, thrown
 ```
 
-### sqlite-zeros
-
-```code
-(sqlite-zeros n) -> str
-```
-
 ### src-actions?
 
 ```code
@@ -21908,16 +21925,6 @@ its tender does not look at them. None, and it can reach all again
 (storage-delete path [from svc]) -> (:ok entry) | (:stale entry) | (:none :nil) | (:lost :nil)
 
 there is no object of that name from now, provided it is from
-```
-
-### storage-file-copy
-
-```code
-(storage-file-copy from to) -> :nil | :t
-
-a file of the host written over with what is in another. :t only if
-all of it was read and the file is now as long, so a write the host
-did not take, a full disk say, is :nil
 ```
 
 ### storage-from
@@ -23464,6 +23471,14 @@ do most of the members have this entry, as far as is known here. At
 most one of two entries written apart can be so
 ```
 
+### store-names
+
+```code
+(store-names data at count) -> (name ...)
+
+names one after another in a str, 32 bytes each, count of them from at
+```
+
 ### store-now
 
 ```code
@@ -24153,6 +24168,14 @@ all kept here has those of it missing, what its other blocks are is
 not known
 ```
 
+### str-only
+
+```code
+(str-only str char_class) -> str
+
+each char of a str that is not of the class made a _, to be a file's name
+```
+
 ### str-to-double
 
 ```code
@@ -24165,6 +24188,14 @@ to 22 is one multiply or divide of two exact doubles, so the nearest.
 Any other is worked out near enough, then put right a bit at a time,
 m times the power checked against the halfway to the next double up
 and down as whole numbers
+```
+
+### str-tree
+
+```code
+(str-tree str) -> tree
+
+the tree of a text, or of its binary, (tree-str) the other way
 ```
 
 ### str?
@@ -26563,14 +26594,6 @@ the hex of the one number of an array, its bits
 (tree-buckets collection type) -> num
 ```
 
-### tree-bytes
-
-```code
-(tree-bytes array) -> str
-
-an array's elements as they are in memory
-```
-
 ### tree-chunks
 
 ```code
@@ -26732,6 +26755,14 @@ each tree after the one before, as (tree-save) writes one, for
 (tree-load-all) to read them all
 ```
 
+### tree-str
+
+```code
+(tree-str tree) -> str
+
+a tree as its text
+```
+
 ### tree-sym-plain?
 
 ```code
@@ -26774,14 +26805,6 @@ how many bytes the UTF-8 character at i of a str of n is, 0 if none
 starts there: its lead, then those after it, the first in a range of
 its lead's, no overlong form, surrogate or past 0x10FFFF, the rest
 0x80 to 0xBF
-```
-
-### tree-width
-
-```code
-(tree-width array) -> bytes
-
-how many bytes an element of an array of numbers is
 ```
 
 ### tri-area
@@ -27697,14 +27720,6 @@ the things kept of those kinds let go of, so one that comes to watch
 from now is not told them, a run's history cleared
 ```
 
-### watch-heard
-
-```code
-(watch-heard msg) -> thing
-
-what a run said, as it said it
-```
-
 ### watch-join
 
 ```code
@@ -27834,14 +27849,6 @@ the step a thing of a training's history is of, if it is of one
 (watch-stop name)
 
 every run of a name asked to stop, whoever started it and wherever
-```
-
-### watch-text
-
-```code
-(watch-text thing) -> str
-
-a thing said as a tree's text
 ```
 
 ### watch-trim

@@ -526,7 +526,7 @@
 	(defq vol (get :vol store))
 	(and (not (exfat-find vol name)) (> want 2)
 		(progn (exfat-begin vol)
-			(exfat-save vol name (cat "0" +store_lf (exfat-zeros (- want 2))))
+			(exfat-save vol name (cat "0" +store_lf (pad "" (- want 2) "\x00")))
 			(exfat-end vol)))
 	(when (defq found (exfat-find vol name))
 		(bind '(& & size start no_fat &ignore) found)
@@ -912,6 +912,11 @@
 	(def store :held_saved :t)
 	store)
 
+(defun store-names (data at count)
+	; (store-names data at count) -> (name ...)
+	;names one after another in a str, 32 bytes each, count of them from at
+	(map! (lambda () (defq name_at (+ at (<< (!) 5))) (slice data name_at (+ name_at 32))) '() 0 count))
+
 (defun store-held-read (store)
 	; (store-held-read store) -> :nil | ((folder names) ...)
 	;the blocks kept here as the file held has them, (store-held-save). :nil
@@ -925,7 +930,7 @@
 			(cond
 				((eql folder "end") (setq whole (if (= count total) :t :bad)))
 				((or (< count 0) (> (+ at (* count 32)) (length data))) (setq whole :bad))
-				(:t (push out (list folder (map! (lambda () (defq name_at (+ at (<< (!) 5))) (slice data name_at (+ name_at 32))) '() 0 count)))
+				(:t (push out (list folder (store-names data at count)))
 					(setq at (+ at (* count 32)) total (+ total count)))))
 		(if (eql whole :t) out)))
 
@@ -2242,7 +2247,7 @@
 		store-entries store-holders store-rank store-seen store-share store-share-now store-plan-step store-plan-busy? store-plan-forget store-since store-at store-later
 		store-block-put store-block-get store-block-has? store-block-drop store-blocks store-held store-block-file +store_folder_blocks
 		store-cut store-manifest store-manifest-text store-tree-text store-manifest-read store-manifest-make store-manifest-walk
-		store-find store-stat store-now
+		store-find store-stat store-now store-names
 		store-commit store-commit-root store-put store-delete store-rename store-copies store-get store-read store-fold store-walk store-list
 		store-wanted store-sweep store-sweep-begin store-sweep-step store-sweep-end store-sweep-busy? store-check store-check-begin store-check-step store-check-end store-check-busy? store-pin store-pinned? store-pins-missing store-pinned-lines store-pinned-take store-pinned-by store-info
 		store-vv-bump store-vv-cmp store-vv-merge store-vv-count store-vv-total store-vv-text store-vv-read

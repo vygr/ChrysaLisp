@@ -18,7 +18,7 @@
 
 (defun ff-new (label)
 	;an empty volume, as a string to be filled in
-	(defq image (exfat-zeros (* +ff_sectors 512)))
+	(defq image (pad "" (* +ff_sectors 512) "\x00"))
 	(ff-le image 11 2 512) (set-byte image 13 1) (set-short image 14 +ff_reserved)
 	(set-byte image 16 2) (set-int image 32 +ff_sectors) (set-int image 36 +ff_fat_sectors)
 	(set-int image 44 2) (set-short image 510 0xaa55)
@@ -38,7 +38,7 @@
 
 (defun ff-entry (name attrs cluster len &optional flags)
 	;the entry of a file, its name as 11 characters
-	(setf-> (cat (pad name 11 "           ") (exfat-zeros 21))
+	(setf-> (cat (pad name 11 "           ") (pad "" 21 "\x00"))
 		(+fat32_entry_attributes attrs) (+fat32_entry_case (ifn flags 0))
 		(+fat32_entry_cluster_hi (>> cluster 16)) (+fat32_entry_cluster_lo (logand cluster 0xffff))
 		(+fat32_entry_length len)))
@@ -54,7 +54,7 @@
 	;the last part first
 	(each! (lambda ()
 			(defq i (- count 1 (!)) part (apply (const cat) (map! (# (char %0 2)) (list units) (* i 13) (* (inc i) 13)))
-				e (exfat-zeros 32))
+				e (pad "" 32 "\x00"))
 			(setf-> e (+fat32_long_order (+ (inc i) (if (= i (dec count)) +fat32_long_last 0)))
 				(+fat32_long_attributes +fat32_attr_long) (+fat32_long_checksum sum))
 			(each! (# (set-byte e (+ +fat32_long_name1 (!)) (code %0))) (list part) 0 10)
@@ -65,7 +65,7 @@
 
 (defun ff-bytes (len seed)
 	;bytes that are not all the same, and differ with the seed
-	(defq out (cat (exfat-zeros len)))
+	(defq out (cat (pad "" len "\x00")))
 	(each! (# (set-byte out (!) (logand (+ (* (!) 7) (>> (!) 8) seed) 0xff))) '() 0 len)
 	out)
 
@@ -165,14 +165,14 @@
 (defq image (ff-new "BOOTNAME"))
 (assert-eq "the name the first sector gives" "BOOTNAME" (get :label (fat32-mount (string-stream image))))
 (assert-eq "an empty root" 0 (length (fat32-list (fat32-mount (string-stream image)) "")))
-(assert-eq "not a volume" :nil (fat32-mount (string-stream (cat (exfat-zeros 0x10000)))))
+(assert-eq "not a volume" :nil (fat32-mount (string-stream (cat (pad "" 0x10000 "\x00")))))
 ;a FAT16 volume has a root of a set size, and the length of its table at 22
 (defq image (ff-new "FAT16")) (ff-le image 17 2 512) (set-short image 22 8)
 (assert-eq "a FAT16 volume is not taken" :nil (fat32-mount (string-stream image)))
 (defq image (ff-new "NOMARK")) (set-short image 510 0)
 (assert-eq "no mark at the end of the first sector" :nil (fat32-mount (string-stream image)))
 ;and an exFAT volume is not one, nor a FAT32 one an exFAT
-(defq stream (string-stream (cat (exfat-zeros 0x200000))))
+(defq stream (string-stream (cat (pad "" 0x200000 "\x00"))))
 (exfat-format stream 0x200000 "EX")
 (assert-eq "an exFAT volume is not FAT32" :nil (fat32-mount stream))
 (assert-eq "a FAT32 volume is not exFAT" :nil (exfat-mount (string-stream (ff-new "FAT"))))

@@ -371,12 +371,8 @@
 		; (. stage :sub actor) -> stage
 		;take an actor off, and it has no pointers
 		(def this :actors (filter (# (nql %0 actor)) (get :actors this)))
-		(defq owners (get :owners this) over (get :over this) gone (list))
-		(. owners :each (lambda (id owner) (if (eql owner actor) (push gone id))))
-		(each (# (. owners :erase %0)) gone)
-		(clear gone)
-		(. over :each (lambda (id owner) (if (eql owner actor) (push gone id))))
-		(each (# (. over :erase %0)) gone)
+		(defq owners (get :owners this) over (get :over this))
+		(each (# (. %0 :drop (lambda (& owner) (eql owner actor)))) (list owners over))
 		this)
 
 	(defmethod :hit (x y &optional event)

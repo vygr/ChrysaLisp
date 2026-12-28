@@ -380,9 +380,6 @@
 	(list (list "MOD" (tt-mod '((0 1 428 1 0 0)))) (list "IT" (tt-it notes))
 		(list "MED" (tt-med '((0 0 13 1 0 0)))) (list "AHX" (tt-ahx '((0 25 1 0 0))))
 		(list "HVL" (tt-hvl 6 4 '((0 25 1 0 0 0 0)) '(8 0 0x87 0)))))
-(assert-list-eq "mod-u8, mod-u16 and mod-u32, nothing past the file's end" '(0x34 0 0x3412 0 0x78563412 0 0)
-	(list (mod-u8 "\x12\x34\x56\x78" 1) (mod-u8 "\x12\x34\x56\x78" 4) (mod-u16 "\x12\x34\x56\x78" 0) (mod-u16 "\x12\x34\x56\x78" 3)
-		(mod-u32 "\x12\x34\x56\x78" 0) (mod-u32 "\x12\x34\x56\x78" 1) (mod-u8 "\x12" -1)))
 (assert-list-eq "mod-bytes, fewer or none past the file's end" '("bc" "c" "" "")
 	(list (mod-bytes "abc" 1 2) (mod-bytes "abc" 2 5) (mod-bytes "abc" 3 2) (mod-bytes "abc" 9 2)))
 ;the mixer's samples of the Amiga's: 16 bits high byte first, and a stereo

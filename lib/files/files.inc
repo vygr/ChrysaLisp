@@ -7,6 +7,22 @@
 ;module
 (env-push)
 
+(defun file-copy (from to)
+	; (file-copy from to) -> :nil | :t
+	;a file of the host written over with what is in another. :t only if
+	;all of it was read and the file is now as long, so a write the host
+	;did not take, a full disk say, is :nil
+	(when (and (defq info (pii-fstat from)) (defq in (file-stream from))
+			(defq out (file-stream to +file_open_write)))
+		(defq byte_count 0)
+		(while (defq part (read-blk in 65536))
+			(write-blk out part)
+			(task-slice)
+			(setq byte_count (+ byte_count (length part))))
+		(stream-flush out)
+		(setq out :nil)
+		(and (= byte_count (elem-get info +fstat_fsize)) (defq info (pii-fstat to)) (= byte_count (elem-get info +fstat_fsize)))))
+
 (defun files-all (&optional root exts cut_start cut_end)
 	; (files-all [root exts cut_start cut_end]) -> paths
 	;all source files from root downwards, none recursive
@@ -121,5 +137,5 @@
 	out)
 
 ;module
-(export-symbols '(+source_exts path-whole files-all files-all-source files-dirs files-all-depends files-depends files-scan +scan_kinds))
+(export-symbols '(+source_exts file-copy path-whole files-all files-all-source files-dirs files-all-depends files-depends files-scan +scan_kinds))
 (env-pop)

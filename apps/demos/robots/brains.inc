@@ -69,7 +69,7 @@
 	; (brains-bench folder) -> (kept ...)
 	;those of a bench, by whose they are and then as they came: a file each, whose
 	;it is and a number
-	(defq names (map (const first) (partition (split (pii-dirlist folder) ",") 2)))
+	(defq names (first (dir-list folder)))
 	(reduce (lambda (out frame)
 			(defq who (!) start (cat (first frame) " "))
 			(cat out (filter (const identity) (map (# (brain-listed who (cat folder start (str %0) ".tre")))

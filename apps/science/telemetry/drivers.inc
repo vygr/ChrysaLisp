@@ -45,7 +45,7 @@
 	;same driver whoever has it, by whatever id, however long it has
 	;learnt, whatever a driver comes to hold more of
 	(enum-bind +entry entry hp description kind params)
-	(hex-encode (sha256 (watch-text (list hp description kind params)))))
+	(hex-encode (sha256 (tree-str (list hp description kind params)))))
 
 (defun drivers-of (path)
 	; (drivers-of path) -> ((step round next entries extra) hashes)
@@ -221,16 +221,16 @@
 	; (peer-answer msg)
 	;another's asking answered: what this system offers, its roster and its
 	;training's latest, each a list, or a driver of either whole, by which
-	(when (and (list? (defq asked (catch (watch-heard msg) (list)))) (nempty? asked))
+	(when (and (list? (defq asked (catch (str-tree msg) (list)))) (nempty? asked))
 		(defq reply (if (str? (second asked)) (hex-decode (second asked))))
 		(when reply
 			(case (first asked)
-				(:roster (mail-send reply (watch-text (list :roster peer_name (hex-encode (cat "" peer_mbox))
+				(:roster (mail-send reply (tree-str (list :roster peer_name (hex-encode (cat "" peer_mbox))
 					(roster-rows +drivers_file) (roster-rows +trained_file)))))
 				(:driver
 					(bind '(& & id source) asked)
 					(defq entries (if (eql source :trained) (trained-entries) (elem-get (roster-file) +roster_drivers)))
-					(mail-send reply (watch-text (list :driver peer_name
+					(mail-send reply (tree-str (list :driver peer_name
 						(entry-of entries id)))))))))
 
 (defun offers-poll ()
@@ -243,7 +243,7 @@
 	(each (lambda ((mbox &ignore))
 			(unless (eql mbox me)
 				(push peers mbox)
-				(mail-send mbox (watch-text (list :roster (hex-encode (cat "" offer_mbox)))))))
+				(mail-send mbox (tree-str (list :roster (hex-encode (cat "" offer_mbox)))))))
 		(mail-entries +peer_service))
 	(setq offers (filter (lambda (offer)
 			(enum-bind +offered offer mbox heard)
@@ -257,7 +257,7 @@
 	;another's roster come, in place of what it said before, with its
 	;mailbox, that a driver of it is asked for by; or the driver asked
 	;for, added
-	(and (list? (defq said (catch (watch-heard msg) (list)))) (nempty? said)
+	(and (list? (defq said (catch (str-tree msg) (list)))) (nempty? said)
 		(case (first said)
 			(:roster
 				(bind '(& who mbox drivers trained) said)
@@ -278,7 +278,7 @@
 	(defq reply (mail-mbox))
 	(setq fetch (list reply who id (pii-time)) roster_words (cat "  asking " who " for #" (str id)))
 	(elem-set select +select_fetch reply)
-	(mail-send mbox (watch-text (list :driver (hex-encode (cat "" reply)) id source)))
+	(mail-send mbox (tree-str (list :driver (hex-encode (cat "" reply)) id source)))
 	(drivers-show))
 
 (defun offer-add ()

@@ -4,12 +4,12 @@
 
 (defun so-new (size id member &optional block_size)
 	;a new store in a memory stream, opened by its member, and the stream
-	(defq stream (string-stream (cat (exfat-zeros size))))
+	(defq stream (string-stream (cat (pad "" size "\x00"))))
 	(list (and (store-make stream size id member block_size) (store-open stream member)) stream))
 
 (defun so-bytes (len seed)
 	;bytes that are not all the same, and differ with the seed
-	(defq out (cat (exfat-zeros len)))
+	(defq out (cat (pad "" len "\x00")))
 	(each! (# (set-byte out (!) (logand (+ (* (!) 7) (>> (!) 8) seed) 0xff))) '() 0 len)
 	out)
 
@@ -29,7 +29,7 @@
 (assert-eq "opened by the member it was made for, it was nobody else's" :nil (get :was so))
 (assert-list-eq "and has nothing in it" '(0 0) (slice (store-info so) 0 2))
 ;a volume that is no store
-(defq so_plain (string-stream (cat (exfat-zeros 0x100000))))
+(defq so_plain (string-stream (cat (pad "" 0x100000 "\x00"))))
 (exfat-format so_plain 0x100000 "PLAIN")
 (assert-eq "a volume that is not a store is not opened as one" :nil (store-open so_plain "aaaa"))
 
@@ -336,7 +336,7 @@
 (assert-eq "an object of a pattern that comes round is few blocks, however long: 2MB in a store of 1MB" :ok
 	(so-is (store-put so_tiny "round" (apply (const cat) (map! (lambda () so_turn) '() 0 32)))))
 ;bytes of which no two blocks are the same
-(defq so_much (apply (const cat) (map! (# (cat (sha256 (str "much" (!))) (exfat-zeros 32736))) '() 0 40)))
+(defq so_much (apply (const cat) (map! (# (cat (sha256 (str "much" (!))) (pad "" 32736 "\x00"))) '() 0 40)))
 (assert-eq "one there is no room for" :full (so-is (store-put so_tiny "y" so_much)))
 (assert-eq "has no path" :nil (store-stat so_tiny "y"))
 (assert-eq "and what was there is" (so-bytes 20000 6) (store-get so_tiny "x"))

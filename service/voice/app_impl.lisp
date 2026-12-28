@@ -38,14 +38,9 @@
 	;never with nothing on the screen to say so
 	showing (Fmap 11))
 
-(defun state-text (data)
-	(defq out (string-stream (cat "")))
-	(tree-save out data)
-	(str out))
-
 (defun state-push (&optional only)
 	;the watchers told the state of the call here
-	(defq text (state-text (scatter (Emap) :id call_id :name call_name :muted muted :members roster
+	(defq text (tree-str (scatter (Emap) :id call_id :name call_name :muted muted :members roster
 				:inbox (if voice (voice-inbox voice)) :recording recording :headphones headphones
 				:talking talking_said)))
 	(if only
@@ -71,7 +66,7 @@
 	;its own watchers too
 	(setq roster (list (list user (voice-inbox voice) (if recording 1 0))))
 	(. members :each (lambda (inbox (svc who due rec)) (push roster (list who inbox rec))))
-	(defq text (cat "m" own "," (state-text (scatter (Emap) :name call_name :members roster))))
+	(defq text (cat "m" own "," (tree-str (scatter (Emap) :name call_name :members roster))))
 	(. members :each (lambda (inbox (svc &ignore)) (mail-send (hex-decode svc) text)))
 	(when changed
 		(targets-set)
@@ -154,9 +149,7 @@
 		((eql kind "X")
 			;the app the call was shown in is put away: out of it, unless
 			;another shows it
-			(defq gone (list))
-			(. showing :each (lambda (who due) (if (< due now) (push gone who))))
-			(each (# (. showing :erase %0)) gone)
+			(. showing :drop (lambda (& due) (< due now)))
 			(if (. showing :empty?) (call-end)))
 		((eql kind "Q") (call-end) (setq running :nil))
 		;from the others of a call
@@ -185,9 +178,7 @@
 
 (defun talking-look (now)
 	;who is talking now, those heard of late; the watchers told if that changed
-	(defq gone (list))
-	(. talking :each (lambda (who said) (if (> (- now said) +call_talk_for) (push gone who))))
-	(each (# (. talking :erase %0)) gone)
+	(. talking :drop (lambda (& said) (> (- now said) +call_talk_for)))
 	(defq now_talking (list))
 	(. talking :each (lambda (who said) (push now_talking who)))
 	(sort now_talking (const cmp))
@@ -201,15 +192,10 @@
 	(when call_id
 		(cond
 			(keeper
-				(defq gone (list))
-				(. members :each (lambda (inbox (svc who due rec)) (if (< due now) (push gone inbox))))
-				(each (# (. members :erase %0)) gone)
-				(roster-send (nempty? gone)))
+				(roster-send (nempty? (. members :drop (lambda (& (& & due &)) (< due now))))))
 			((> (- now heard) +call_lease) (call-drop))
 			(:t (join-beat))))
-	(defq gone (list))
-	(. watchers :each (lambda (who due) (if (< due now) (push gone who))))
-	(each (# (. watchers :erase %0) (. showing :erase %0)) gone))
+	(each (# (. showing :erase %0)) (. watchers :drop (lambda (& due) (< due now)))))
 
 (defun main ()
 	(defq service (mail-declare (task-mbox) "@Voice" "Voice Service 0.1") running :t)
