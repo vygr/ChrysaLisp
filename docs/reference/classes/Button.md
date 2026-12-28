@@ -8,6 +8,8 @@ docs/reference/classes/Button.cwb
 
 ```code
 (Button) -> button
+
+with :highlighted :t it is drawn brighter, as one that is on is
 ```
 
 ### :draw

@@ -505,8 +505,13 @@
 			"(wa-redraw) (print (list *framing* *again*))"
 			"(print (list (wa-pump (lambda () :nil)) *framing* *again* (. *board* :dirty? +board_dirty_doc)))"
 			;300 shapes is a small document, as the app has it, and the next is this task's
-			"(setq *farm_ms* 40 *farm_shapes* 2000 *local_ms* 1000)"
-			"(. *board* :touch +board_dirty_doc) (wa-redraw) (print (list *framing* (wa-pump (lambda () :nil)) (wa-same)))"
+			;a node that says it could not, held up past the wait it has for the
+			;document on a loaded machine, has the app draw it: asked again then
+			"(setq *farm_ms* 40 *farm_shapes* 2000) (defq wa_tries 0 wa_framed :nil wa_said :nil)"
+			"(until (or (eql wa_said :done) (= (++ wa_tries) 5)) (setq *local_ms* 1000 *farm_fails* 0)"
+			" (. *board* :touch +board_dirty_doc) (wa-redraw)"
+			" (setq wa_framed *framing* wa_said (wa-pump (lambda () (not *framing*)))))"
+			"(print (list wa_framed wa_said (wa-same)))"
 			"(print (list *local_ms* (farm?)))"
 			;a frame that never comes back: the nodes are let go and this task draws it
 			"(setq *farm_ms* -1 *farm_shapes* 0) (. *board* :touch +board_dirty_doc) (wa-redraw)"

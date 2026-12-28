@@ -69,12 +69,16 @@
 	+test_roots ''("apps" "class" "cmd" "gui" "lib" "service" "sys" "system" "solo" "release")
 	;the last line a batch's task prints is its counts, and how long a
 	;task may say nothing before a retry. Before it, a line for each
-	;module. The retry is for a node that has gone: a batch that is slow,
-	;all of the suite one module after another on an emulated CPU, makes
-	;checks as it goes, and each one starts its time again. Run again
-	;beside itself it would be slower, and after three the farm stops
-	;and every batch still out has no result
-	+test_counts "=== " +test_module_counts "=#= " +test_retry 300000000
+	;module. A batch whose node has gone is given again as soon as it has,
+	;(Farm :refresh). This is for one that hangs on a node still there, and
+	;is long: one check of a slow module is a quarter of an hour on an
+	;emulated CPU with others beside it. At five minutes eleven were run two
+	;and three times beside themselves, each slower for it, and after three
+	;the farm stops and every batch still out has no result. A check, or a
+	;(test-note), starts the time again
+	+test_counts "=== " +test_module_counts "=#= " +test_retry 3600000000
+	;where the tests of the 3D demos and games are, (test-modules-here)
+	+test_demos "tests/apps/demos/"
 	;the line of a module that looks at every source file of the tree
 	+test_whole_tree ";stands on the whole tree"
 	;the start of a line of a module that looks through a folder as it
@@ -516,6 +520,21 @@
 	;all the suite modules, sorted, those with pattern in the path if given
 	(sort (filter (# (and (test-module? %0) (or (not pattern) (found? %0 pattern))))
 			(files-all "tests" '(".lisp")))))
+
+(defun test-small? ()
+	; (test-small?) -> :t | :nil
+	;is this a node whose CPU is emulated
+	(starts-with "obj/vp64" (load-path)))
+
+(defun test-modules-here (&optional small)
+	; (test-modules-here [small]) -> paths
+	;all the suite modules this machine is for. The demos and games of 3D
+	;are for one with a GPU and a CPU to go with it, never an emulated CPU
+	;or one like a Raspberry Pi 4, small: theirs are left out there. Any is
+	;run anywhere by its name
+	(if (or small (test-small?))
+		(filter (# (not (starts-with +test_demos %0))) (test-modules))
+		(test-modules)))
 
 (defun test-covers-read ()
 	; (test-covers-read) -> ((module file) ...)

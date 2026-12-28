@@ -792,7 +792,7 @@ one of many out at once can be told from the rest.
 | `gopher` set out, `gopher-on` come from another member, `gopher-step` `gopher-pass` `gopher-done` `gopher-none` `gopher-back` `gopher-lane` `gopher-late` `gopher-threw` | runner | block number, block, the gopher's tag, path |
 
 A recorder asks each member with `(storage-record-ask svc mbox)`, and is told
-for 5 seconds, `+storage_record_lease`, unless it asks again: one that has
+for 60 seconds, `+storage_record_lease`, unless it asks again: one that has
 gone is not told for long. `(storage-record-ask svc mbox :t)` stops it.
 There can be several recorders at once, an app and `storage -r` in a
 terminal say, and each is told all of it. `(storage-record-run write until [group stop])`

@@ -305,12 +305,7 @@
 						((and scene_until (>= (pii-time) scene_until)) (cat "not done in " (str (ifn wait 600)) "s"))
 						((and scene_until (>= (- (pii-time) scene_heard_at) 60000000)) "nothing said for 60s")
 						("it went")))))
-		;what the members still have to say, till they have said nothing for
-		;half a second. What comes after that is to a mailbox nobody reads
-		(and record scene_result
-			(while (defq scene_msg (mail-read-timeout scene_heard 500000))
-				(each record (split scene_msg +storage_lf))))
-		;and that the scene has stopped its members and its store is gone:
+		;that the scene has stopped its members and its store is gone:
 		;what started it may end as soon as this comes back, and the scene
 		;with it, before it had
 		(when scene_result
@@ -318,4 +313,9 @@
 			(while (and (< (pii-time) scene_gone)
 					(defq scene_msg (mail-read-timeout scene_said 10000000))
 					(nql scene_msg "gone"))))
+		;what the members still had to say, they are stopped now, till no more
+		;has come for half a second. After that it is to a mailbox nobody reads
+		(and record scene_result
+			(while (defq scene_msg (mail-read-timeout scene_heard 500000))
+				(each record (split scene_msg +storage_lf))))
 		scene_result))

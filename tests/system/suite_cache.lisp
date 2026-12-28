@@ -147,6 +147,12 @@
 (assert-list-eq "one that passed did so in this run, one failed, one is still to run"
 	(list *test_serial* +test_failed +test_not_run) (map sc_ran '("a" "b" "c")))
 (assert-list-eq "with what it counted, and how long it took" (list *test_serial* 12 0 1 700) (. sc_kept :find "a"))
+;a small machine is not given the 3D demos, and is given all the rest
+(defq sc_all (test-modules) sc_small (test-modules-here :t))
+(assert-true "a small machine has none of the 3D demos' tests" (notany (# (starts-with +test_demos %0)) sc_small))
+(assert-list-eq "and all of the others" (filter (# (not (starts-with +test_demos %0))) sc_all) sc_small)
+(assert-eq "one that is not has them all, an emulated CPU is small" (if (test-small?) (length sc_small) (length sc_all))
+	(length (test-modules-here)))
 ;one that passed on a file edited since the run was planned may have run
 ;on what is put back by now: it is to run
 (defq sc_trial (cat "tests/scratch/tmp_suite_trial_" (str (pii-time)) ".inc"))

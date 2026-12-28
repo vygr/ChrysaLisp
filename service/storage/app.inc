@@ -1264,12 +1264,14 @@
 ;
 ; A recorder asks each member to tell it, and is told for so long,
 ; +storage_record_lease, then no more unless it has asked again: one
-; that has gone is not told for long. There can be several, an app and a
+; that has gone is not told for long. It is long enough for one whose node
+; is held up, which would else have a recording with lines missing and
+; nothing to say so. There can be several, an app and a
 ; terminal say, and each is told all of it. A task says what it did when
 ; it has done a thing asked of it, all of it in one mail to each. With no
 ; recorder nothing is said, and nothing is made to be said.
 
-(defq +storage_record_lease 5)
+(defq +storage_record_lease 60)
 
 (defun storage-record-new ()
 	; (storage-record-new) -> rec
