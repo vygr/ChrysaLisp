@@ -57,8 +57,8 @@
 ;module, the files it says it assures
 (enums +test_file 0
 	(enum age hash names changed assures))
-;what is kept of a module: the run it last passed in, -1 if it failed the
-;last time, what it counted, and how long it took, ms
+;what is kept of a module: the run it last passed in, or +test_failed or
+;+test_not_run, what it counted, and how long it took, ms
 (enums +test_kept 0
 	(enum ran passes failures skips ms))
 
@@ -89,11 +89,21 @@
 	;with -p a run says how it goes, a line each, for a progress bar or
 	;whatever reads it as it comes: what is to run and why, what was kept,
 	;each module as it starts and as it is done, and when it is over
-	+test_progress "=p= " *test_progress* :nil *test_t0* 0 *test_ran* 0 *test_to_run* 0
+	+test_progress "=p= " +test_fail "[FAIL] " *test_progress* :nil *test_t0* 0 *test_ran* 0 *test_to_run* 0
 	;the batches, and how long each module took the last time it ran, ms,
 	;and of each batch out, when it went, how long it took the last time
 	;and when it is next said to be late
 	*test_batches* :nil *test_last* (Fmap 31) *test_out* (Fmap 31)
+	;what is kept of the modules, saved as a run goes, no more often than
+	;this, us, so one that is stopped has kept what it found: when it was
+	;last saved, and is there more to. A module that failed, and one that
+	;was to run and has not yet, have these in place of the run they passed in
+	*test_kept* :nil *test_saved* 0 *test_unsaved* :nil +test_save_every 10000000
+	+test_failed -1 +test_not_run -2
+	;what each module stood on when the run was planned, (test-as-planned?),
+	;and what each file was as it was last looked at, (test-unproven)
+	;what all stand on is there by this name
+	*test_planned* (Fmap 31) *test_looked* (Fmap 101) +test_under_all ""
 	;each check as it is made, mailed to the task that farmed its module,
 	;-r: the module, which check it is of it, where and its name. That
 	;task keeps the last of each module and says it, so a module that hangs
@@ -168,7 +178,7 @@
 (defun test-fail (name expected got &optional where)
 	(++ *test_failures*)
 	(test-told name where)
-	(print "[FAIL] " *test_module* ": " name " | Expected: " (test-shown expected got)
+	(print +test_fail *test_module* ": " name " | Expected: " (test-shown expected got)
 		" | Got: " (test-shown got expected)))
 
 (defun test-skip (name why &optional where)
@@ -664,6 +674,17 @@
 	(setq *test_serial* (inc serial))
 	kept)
 
+(defun test-save (text path)
+	; (test-save text path)
+	;all of it or none: a run may be stopped as it writes, and a file
+	;written over is then the start of the one and the end of the other
+	(defq new_path (cat path ".new"))
+	(save text new_path)
+	(unless (pii-rename new_path path)
+		(pii-remove path)
+		(save text path)
+		(pii-remove new_path)))
+
 (defun test-cache-save (kept)
 	; (test-cache-save kept)
 	(defq tab "\t" lines (list (cat "V" tab +test_scan_version) (cat "S" tab (str *test_serial*))))
@@ -675,7 +696,44 @@
 	(. kept :each (lambda (module entry)
 			(if (/= (age module) 0)
 				(push lines (cat "M" tab module tab (join (map (const str) entry) tab))))))
-	(save (join (sort lines) "\n") (test-cache-path)))
+	(test-save (join (sort lines) "\n") (test-cache-path)))
+
+(defun test-as-planned? (module)
+	; (test-as-planned? module) -> :t | :nil
+	;is every file it stands on as it was when the run was planned, by its
+	;time. If not it may have run on what is there no more: a trial edit
+	;put back would have the file as it was, and the module passed on it
+	(every (lambda (file)
+			(or (not (defq was (. *test_files* :find file)))
+				(= (first was) (age (slice file 0 (ifn (find "#" file) -1))))))
+		(cat (ifn (. *test_planned* :find module) (list)) (ifn (. *test_planned* :find +test_under_all) (list)))))
+
+(defun test-keep (modules)
+	; (test-keep modules)
+	;what each of these counted, if it has run to its end, is kept as of
+	;this run
+	(each (lambda (module)
+			(when (defq counts (. *test_done* :find module))
+				(. *test_kept* :insert module (cat (list (cond
+						((/= (second counts) 0) +test_failed)
+						((test-as-planned? module) *test_serial*)
+						(+test_not_run))) counts))
+				(setq *test_unsaved* :t)))
+		modules))
+
+(defun test-keep-begin (kept modules)
+	; (test-keep-begin kept modules)
+	;these are to run, and none has: a run that is stopped is to leave none
+	;of them as it was before, passed, but only the time it took
+	(setq *test_kept* kept *test_unsaved* :t *test_saved* 0)
+	(each (# (if (defq was (. kept :find %0)) (elem-set was +test_kept_ran +test_not_run))) modules))
+
+(defun test-keep-save (&optional now)
+	; (test-keep-save [now])
+	;what is kept is saved if there is more of it, and it is time to, or now
+	(when (and *test_kept* *test_unsaved* (or now (> (- (pii-time) *test_saved*) +test_save_every)))
+		(test-cache-save *test_kept*)
+		(setq *test_unsaved* :nil *test_saved* (pii-time))))
 
 ;a module that holds each file of many to the one thing, that check finds
 ;nothing in it say, proves it of a file at a time: a file it has proved
@@ -702,12 +760,16 @@
 	(defq proved (Fset 101) lines (split (ifn (load (test-proofs-path *test_file*)) "") "\n"))
 	(and (nempty? lines) (eql (first lines) (test-proof by))
 		(each! (lambda (line) (. proved :insert line)) (list lines) 1))
-	(filter (# (not (. proved :find (test-proof %0)))) files))
+	;what is proved after is what was looked at here, not what is there by
+	;then, (test-proven)
+	(each (# (. *test_looked* :insert %0 (test-proof %0))) (cat (list by) files))
+	(filter (# (not (. proved :find (. *test_looked* :find %0)))) files))
 
 (defun test-proven (files by)
 	; (test-proven files by)
-	;these, and no others, are proved as they are now
-	(save (join (cat (list (test-proof by)) (map (const test-proof) files)) "\n")
+	;these, and no others, are proved, as they were when (test-unproven)
+	;looked at them: one edited since is not
+	(test-save (join (map (# (ifn (. *test_looked* :find %0) (test-proof %0))) (cat (list by) files)) "\n")
 		(test-proofs-path *test_file*)))
 
 (defun test-uncovered (modules kept)
@@ -793,7 +855,11 @@
 	(defq more (- (test-held) held))
 	(when (> more +test_leak_kb)
 		(setq *test_module* (slice module 6 -6))
-		(test-fail "memory" (cat "no more than " (str +test_leak_kb) "kb held after it") (cat (str more) "kb more held"))))
+		(test-fail "memory" (cat "no more than " (str +test_leak_kb) "kb held after it") (cat (str more) "kb more held"))
+		(if (defq counts (. *test_done* :find module)) (elem-set counts 1 (inc (second counts)))))
+	(when *test_kept*
+		(test-keep (list module))
+		(test-keep-save)))
 
 ;;;;;;;;;;
 ; progress
@@ -878,11 +944,14 @@
 	;what the farm says of a batch as it goes: it is given to a worker,
 	;again if its worker went, or its answer has come, with a line for
 	;each module it ran and what that counted, and each second, when what
-	;is out and late is said
+	;is out and late is said. What failed is said there and then, fail, and
+	;what the modules counted is kept, so a run may be stopped to mend it,
+	;and the next goes on from there
 	(case what
 		(:tick
 			(defq moved (if *test_checks* (test-checks-read)) heard (list))
 			(test-late-say)
+			(test-keep-save)
 			;the batches heard from, so the farm gives one again only when
 			;it has said nothing for its time, not when it is slow
 			(if moved (. *test_batches* :each (lambda (batch modules)
@@ -895,10 +964,13 @@
 			(each (const test-start-say) modules))
 		(:done (. *test_out* :erase cmd)
 			(each (lambda (line)
-					(when (starts-with +test_module_counts line)
-						(defq fields (split (slice line (length +test_module_counts) -1) " "))
-						(. *test_done* :insert (first fields) (map! (const str-to-num) (list fields) 1))
-						(test-done-say (first fields))))
+					(cond
+						((starts-with +test_module_counts line)
+							(defq fields (split (slice line (length +test_module_counts) -1) " "))
+							(. *test_done* :insert (first fields) (map! (const str-to-num) (list fields) 1))
+							(if *test_kept* (test-keep (list (first fields))))
+							(test-done-say (first fields)))
+						((starts-with +test_fail line) (test-say "fail" (slice line (length +test_fail) -1)))))
 				(split (ifn out "") "\n")))))
 
 (defun test-run-counted (file)
@@ -979,9 +1051,11 @@
 				(setq *test_module* (slice module 6 -6))
 				(test-fail "assures" "a file that is there" file))
 			(test-covers-read))
-		(defq base_latest (test-latest (test-base)))
+		(defq base (test-base) base_latest (test-latest base))
+		(. *test_planned* :insert +test_under_all base)
 		(setq run (filter (lambda (module)
-					(defq was (. kept :find module) latest (test-latest (test-module-files module)))
+					(defq was (. kept :find module) stands_on (test-module-files module) latest (test-latest stands_on))
+					(. *test_planned* :insert module stands_on)
 					(if (> (first base_latest) (first latest)) (setq latest base_latest))
 					(cond
 						;one in tests/release/ is for a release, -a, and no other run
@@ -997,7 +1071,8 @@
 						;or it failed the last time, or a file it stands on has
 						;changed since, and which
 						((. why :insert module (cond (all "all") ((not was) "unkept")
-									((= (first was) -1) "failed") ((cat "changed " (second latest))))))))
+									((= (first was) +test_failed) "failed") ((= (first was) +test_not_run) "unrun")
+									((cat "changed " (second latest))))))))
 				modules)))
 	;what is to run, and why, and what is as it was, and how long each
 	;took the last time
@@ -1022,6 +1097,8 @@
 		(each (# (print %0 " " (. why :find %0))) run)
 		(test-cache-save kept)
 		(setq run (list)))
+	;it is said of each that it has not run, till it has
+	(unless (or child stale uncovered) (test-keep-begin kept run) (test-keep-save :t))
 	;what a module has proved of each file goes, if it is to prove it all
 	(and all (not child) (each (# (pii-remove (test-proofs-path %0))) run))
 	;services the modules rely on
@@ -1062,15 +1139,10 @@
 			solo))
 	;what ran to its end is kept, and how long it took. What failed is kept
 	;as run in no run, so it is run again the next time, whatever has
-	;changed: what is kept of it is the time. One that did not run to its end is not
+	;changed: what is kept of it is the time. So is one that did not run to its end
 	(unless (or child stale uncovered)
-		(each (lambda (module)
-				(defq counts (. *test_done* :find module))
-				(cond
-					((not counts) (. kept :erase module))
-					((. kept :insert module (cat (list (if (= (second counts) 0) *test_serial* -1)) counts)))))
-			run)
-		(test-cache-save kept))
+		(test-keep run)
+		(test-keep-save :t))
 	(if frames (setq *stack_frame* :nil))
 	(test-say "end" (test-ms))
 	(cond

@@ -6,7 +6,7 @@
 	(defq sc (scene-begin "An object pinned at one member, which then holds all of it. Unpinned, it lets go."))
 	(when (scene-check sc "five members start and meet" (scene-members sc +scene_ids))
 		(defq data (scene-bytes 20 "pinned"))
-		(storage-put "big" data :nil (scene-svc sc "m-a"))
+		(scene-put "big" data :nil (scene-svc sc "m-a"))
 		(scene-settle sc)
 		(scene-say sc "big is pinned at m-b.")
 		(storage-pin "big" :nil (scene-svc sc "m-b"))

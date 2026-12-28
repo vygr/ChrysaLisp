@@ -9,7 +9,7 @@
 		(each (lambda ((path data))
 				(defq id (elem-get +scene_ids (* (!) 2)))
 				(scene-say sc path ", " (/ (length data) 4096) " blocks, put at " id ": "
-					(first (storage-put path data :nil (scene-svc sc id)))))
+					(first (scene-put path data :nil (scene-svc sc id)))))
 			objects)
 		(scene-say sc "They meet.")
 		(scene-settle sc)

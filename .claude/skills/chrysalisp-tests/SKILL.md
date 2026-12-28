@@ -229,10 +229,11 @@ into. See Watching A Run below.
 	-s` says which: that file wants a module, which is the next thing to
 	write, not a reason to leave the run out.
 
-*	`tests -a` is for a tag, overnight, for kernel, VP, translator and host
-	changes, or when asked for, on the other machines, the dev cycle's
-	"The Whole Suite Runs On The Other Machines". Regenerate docs and write
-	notes first, so it runs once, when nothing more is to change.
+*	`tests -a` is the double check of a public release, and of nothing
+	else (the user, 2026-12-28): `tests` knows what a change is assured by,
+	a shader's too, and a tree new to a machine has no cache and runs all
+	of itself. Regenerate docs and write notes first, so it runs once, when
+	nothing more is to change.
 
 *	One run at a time on a machine: two suites share fixed ports and the
 	rack's one job file, and each spoils the other. Check none is going
@@ -254,6 +255,24 @@ into. See Watching A Run below.
 	the pipe that buffers, `tr` or `cut`; see one line come through before
 	trusting the watch. Never put a run behind `| tail` or `| head` alone,
 	nothing shows till it ends.
+
+*	What failed is said as soon as its module is done, `=p= fail`, and
+	`=p= done` has the module, what passed, what failed, what was skipped,
+	its ms and `n/total`. The `[FAIL]` lines are of the summary, at the
+	end. A run stopped has kept what it found, `(test-keep)`: mend, and
+	run it again, and it goes on.
+
+*	A module that waits minutes on one thing says so as it goes,
+	`(test-note)`, a scene of the store say. One that says nothing for five
+	minutes is taken for lost and started again beside itself, and what the
+	first found is thrown away: on a loaded Pi 4 that was three failures of
+	a test that had nothing wrong with it (2026-12-28).
+
+*	The whole suite emulated on four nodes, `echo "tests" | ./run_tui.sh
+	-e -n 4 -f` after a `make it`, is slow as a Pi 4 is slow, on the machine
+	you are at. It finds the limits of time that are too short. It has not
+	the Pi's memory, its graphics driver or its ARM Linux build, so it is
+	run before the Pi, not in its place.
 
 *	Know each run's usual time. A run a minute or two past it is already
 	news: look at which module, which processes, what is stuck. A node at

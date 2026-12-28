@@ -47,7 +47,7 @@
 ;a service of the name stood in for here by this task, that plays nothing
 ;and answers nothing: what would be handed on to the host is read. No call
 ;of a voice may wait for an answer, there is none to come
-(defq ax_key (mail-declare (task-mbox) "@Audio" "a test") ax_then (pii-time))
+(defq ax_key (mail-declare (task-mbox) "@Audio" "a test"))
 
 (defun ax-asked ()
 	; (ax-asked) -> :nil | (num ...)
@@ -113,7 +113,16 @@
 	(list (sfx-play :nil :volume +double_1) (sfx-hold :nil :nil) (sfx-change :nil) (sfx-release :nil) (sfx-stop :nil)))
 (assert-eq "and nothing sent" :nil (mail-poll (list (task-mbox))))
 (assert-eq "what can not be said of a sound is told" :t (catch (progn (sfx-play 7 :loud +double_1) :nil) :t))
-(assert-true "none of it waited for an answer" (< (- (pii-time) ax_then) 1000000))
+;each kind of call one after another and no check between, as a check gives
+;way to the rest of the node: one that waited would be a while at it
+(defq ax_then (pii-time) ax_voice (sfx-play 7) ax_held (sfx-hold :nil 9))
+(sfx-change ax_held :pitch +double_1)
+(sfx-release ax_held)
+(sfx-stop ax_voice)
+(setq ax_then (- (pii-time) ax_then))
+(assert-true "none of it waited for an answer" (< ax_then 500000))
+(assert-list-eq "and each was sent" (list +audio_op_play +audio_op_hold +audio_op_change +audio_op_release +audio_op_stop)
+	(map (lambda (&ignore) (first (ax-asked))) '(1 2 3 4 5)))
 (setq ax_key :nil)
 (sfx-free ax_sound)
 (undef (env) 'ax_key 'ax_then 'ax_no 'ax_voice 'ax_next 'ax_held 'ax_loop 'ax_sound 'ax_first 'ax_second)

@@ -5,7 +5,7 @@
 (defun main ()
 	(defq sc (scene-begin "A member is switched off and on again. Three keep every block whatever is on."))
 	(when (scene-check sc "five members start and meet" (scene-members sc +scene_ids))
-		(storage-put "big" (scene-bytes 20 "big") :nil (scene-svc sc "m-a"))
+		(scene-put "big" (scene-bytes 20 "big") :nil (scene-svc sc "m-a"))
 		(scene-settle sc)
 		(scene-check sc "every block is kept by three of five" (every (# (= %0 3)) (scene-keepers sc "big")))
 		(scene-say sc "m-c is switched off.")

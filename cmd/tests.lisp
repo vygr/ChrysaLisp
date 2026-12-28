@@ -15,7 +15,10 @@
         -j --jobs num: max modules per batch, default 1.
         -c --counts: end with a line of counts, not the summary.
             The task of a batch is run with this.
-        -a --all: run every module, whatever the cache has.
+        -a --all: run every module, whatever the cache has. For
+            when the cache itself is in doubt, and for those in
+            tests/release/: a tree new to a machine has no cache,
+            and runs every other one without it.
         -s --stale: list the modules that would be run, and why,
             run none.
         -u --uncovered: list the files no module assures, with how
@@ -41,7 +44,8 @@
     A run says how it goes as it goes, always, a line each that
     starts =p=, so it can be watched: plan, then cached or dirty
     for each module and why, start and done as each one runs,
-    start with how long it took the last time it ran, ms, at
+    start with how long it took the last time it ran, ms, fail
+    with what a module failed, as soon as it is done, at
     with a module's last check, once a second as it moves, lost
     for one whose batch had no result, and end.
 
@@ -60,7 +64,9 @@
     for a file that no module assures is all that stands on it run,
     what imports it or names it. A module is run too when it has
     changed itself, or failed the last time. If not, its counts are
-    as they were. -a runs them all, for a release.
+    as they were. A run that is stopped has kept what it found: stop it
+    at a bad failure, mend that, and run it again, and it goes on with
+    what had not run, what failed and what the change is assured by.
 
     Prints the failures and a summary.")
 (("-m" "--match") ,(opt-str 'opt_m))

@@ -133,6 +133,35 @@
 		(test-latest (list sc_chacha sc_file sc_aead))))
 (pii-remove sc_file)
 
+;a run that is stopped: what ran is kept, what did not is to run, whatever it was before
+(defq sc_was *test_kept* sc_done *test_done* sc_kept (Fmap 11) sc_more *test_unsaved* sc_at *test_saved*
+	sc_ran (# (elem-get (. sc_kept :find %0) +test_kept_ran)))
+(each (# (. sc_kept :insert %0 (list 3 10 0 0 500))) '("a" "b" "c" "d"))
+(test-keep-begin sc_kept '("a" "b" "c" "e"))
+(assert-list-eq "none of those to run has yet, the other is as it was" (list +test_not_run +test_not_run +test_not_run 3) (map sc_ran '("a" "b" "c" "d")))
+(assert-eq "how long one took is kept" 500 (elem-get (. sc_kept :find "a") +test_kept_ms))
+(setq *test_done* (Fmap 11))
+(. *test_done* :insert "a" (list 12 0 1 700))
+(. *test_done* :insert "b" (list 11 1 0 800))
+(test-keep '("a" "b" "c"))
+(assert-list-eq "one that passed did so in this run, one failed, one is still to run"
+	(list *test_serial* +test_failed +test_not_run) (map sc_ran '("a" "b" "c")))
+(assert-list-eq "with what it counted, and how long it took" (list *test_serial* 12 0 1 700) (. sc_kept :find "a"))
+;one that passed on a file edited since the run was planned may have run
+;on what is put back by now: it is to run
+(defq sc_trial (cat "tests/scratch/tmp_suite_trial_" (str (pii-time)) ".inc"))
+(save "(print 1)\n" sc_trial)
+(test-file-info sc_trial)
+(. *test_planned* :insert "a" (list sc_trial))
+(test-keep '("a"))
+(assert-eq "a file as it was planned on" *test_serial* (sc_ran "a"))
+(elem-set (. *test_files* :find sc_trial) +test_file_age 1)
+(test-keep '("a"))
+(assert-eq "and one written since" +test_not_run (sc_ran "a"))
+(. *test_planned* :erase "a")
+(pii-remove sc_trial)
+(setq *test_kept* sc_was *test_done* sc_done *test_unsaved* sc_more *test_saved* sc_at)
+
 ;a list of paths is kept with never nothing between two tabs
 (test-cases
 	(test-paths (test-paths-text '())) '()
@@ -179,5 +208,8 @@
 (assert-list-eq "put back, it is" '() (test-unproven sc_both sc_by))
 (save "(print 4)\n" sc_by)
 (assert-list-eq "none is, by another than proved them" sc_both (test-unproven sc_both sc_by))
+(save "(print 5)\n" sc_two)
+(test-proven sc_both sc_by)
+(assert-list-eq "one edited after it was looked at is not proved" (list sc_two) (test-unproven sc_both sc_by))
 (each (const pii-remove) (list sc_by sc_one sc_two (test-proofs-path *test_file*)))
 (setq *test_file* sc_me)

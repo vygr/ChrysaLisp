@@ -9,9 +9,9 @@
 	sw_b_image (cat "tests/scratch/tmp_stores_b_" sw_pid ".img")
 	sw_host (cat "tests/scratch/tmp_stores_" sw_pid)
 	sw_a (storage-start sw_a_image :size 0x800000 :id "work_a" :name (cat "@StoresA" sw_pid) :block 64
-		:group (cat "*StoresA" sw_pid) :tick 0)
+		:group (cat "*StoresA" sw_pid) :tick 0 :wait 120)
 	sw_b (storage-start sw_b_image :size 0x800000 :id "work_b" :name (cat "@StoresB" sw_pid) :block 64
-		:group (cat "*StoresB" sw_pid) :tick 0)
+		:group (cat "*StoresB" sw_pid) :tick 0 :wait 120)
 	sw_t1 "track one" sw_t2 (cat (str-alloc 5000)) sw_loose "loose")
 
 (defun sw-run (what from to rule names &optional copies stop)
@@ -20,7 +20,7 @@
 	(defq reply (mail-mbox) task (open-child "apps/system/stores/work.lisp" +kn_call_run) said (list) going :t)
 	(mail-send task (str (list (hex-encode reply) what from to rule names (ifn copies 0))))
 	(if stop (mail-send task "stop"))
-	(while (and going (defq msg (mail-read-timeout reply 30000000)))
+	(while (and going (defq msg (mail-read reply)))
 		(push said (defq it (first (read (string-stream msg)))))
 		(if (eql (first it) :done) (setq going :nil)))
 	said)

@@ -126,6 +126,8 @@
 	(cond
 		((starts-with "lines" rp_msg)
 			(++ rp_got)
+			;some minutes on a busy Pi: heard from, it is not started again beside itself
+			(test-note (cat "the scene, " (str rp_got) " lots of lines"))
 			(each! (# (replay-add rp2 %0)) (list (split rp_msg "\n")) 1 -1))
 		((starts-with "end " rp_msg) (setq rp_end (rest (split rp_msg " "))))))
 (assert-list-eq "the runner ran the scene to its end, every check held" '("6" "0") (slice rp_end 0 2))

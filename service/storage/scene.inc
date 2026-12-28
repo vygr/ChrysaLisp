@@ -60,6 +60,7 @@
 	;a member, on a node of this machine, the next of them in turn. A little
 	;store of little blocks, to see an object as many, or with (scene-big)
 	;room and blocks of the length a store has when not told
+	;It is waited for two minutes: with all else at once a Pi has been half a minute at it
 	;a name is of the one start, never used again: the name of one that has
 	;gone, on another node, is known here for a moment after
 	(. scene :insert :starts (inc (. scene :find :starts)))
@@ -68,7 +69,7 @@
 		svc (storage-start image :size (if big 0x10000000 0x400000) :block (if big 65536 4096)
 			:id "scene" :name (cat "@StorageScene" (. scene :find :tag) "_" (str (. scene :find :starts)) "_" id)
 			:node (unless (. scene :find :near) (elem-get nodes (% (ifn (find id +scene_ids) (length ids)) (length nodes))))
-			:group (. scene :find :group) :member id :tick 0 :grace 0))
+			:group (. scene :find :group) :member id :tick 0 :grace 0 :wait 120))
 	(unless (find image (. scene :find :images)) (push (. scene :find :images) image))
 	(when svc
 		;told of the recorder now: one on another node knows of it only when
@@ -98,16 +99,35 @@
 				(if (find id cut) 0 want)))
 		svcs))
 
+(defun scene-same? (scene)
+	; (scene-same? scene) -> :nil | :t
+	;do all that are not cut off have the same paths, of the same objects
+	(defq cut (. scene :find :cut) digest :nil)
+	(every (lambda ((id svc))
+			(or (find id cut) (and (defq state (storage-state svc)) (defq its (. state :find :digest))
+					(eql (setd digest its) its))))
+		(. scene :find :svcs)))
+
+(defun scene-put (path data &optional from svc)
+	; (scene-put path data [from svc]) -> as (storage-put)
+	;put, and again if nothing was said of it in the time: on a loaded
+	;machine a node may be longer than that at something else
+	(defq tries 0 said :nil)
+	(until (or (nql (first (setq said (storage-put path data from svc))) :lost) (= (++ tries) 6)))
+	said)
+
 (defun scene-settle (scene)
 	; (scene-settle scene) -> rounds
-	;every tender looks, till none of them does anything and each sees all
-	;the others, and not for ever: a round that did nothing while one did
-	;not see all waits a little for the names to come round
+	;every tender looks, till none of them does anything, each sees all the
+	;others and all are the same, and not for ever: a round that did nothing
+	;while they were not waits a little for the names to come round. A
+	;tender that one of the others did not answer in the time has done
+	;nothing, and a store looks again by the clock: a scene's does not
 	(defq rounds 0 did 1)
-	(while (and (or (> did 0) (not (scene-seen-all? scene))) (< (++ rounds) 30))
+	(while (and (or (> did 0) (not (scene-seen-all? scene)) (not (scene-same? scene))) (< (++ rounds) 30))
 		(if (= did 0) (task-sleep 200000))
 		(setq did 0)
-		(each (lambda ((id svc)) (setq did (+ did (reduce (const +) (ifn (storage-settle svc) (list 0)) 0))))
+		(each (lambda ((id svc)) (setq did (+ did (reduce (const +) (ifn (storage-settle svc) (list 1)) 0))))
 			(. scene :find :svcs)))
 	rounds)
 

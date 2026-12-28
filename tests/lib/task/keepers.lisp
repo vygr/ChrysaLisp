@@ -35,8 +35,12 @@
 ;one that is late is late still when what it answers is what it was asked before
 (when (nempty? kp_keys)
 	(defq kp_val (. (get :farm kp_team) :find (first kp_keys)) kp_late (# (get :late kp_val)))
-	(. kp_team :ask kp_keys (map (lambda (&ignore) "slow") kp_keys))
-	(. kp_team :take 1000)
+	;on a loaded machine this task may not be back till the slow one has
+	;answered, and it is in time: asked again then
+	(defq kp_tries 0)
+	(until (or (= (kp_late) 1) (= (++ kp_tries) 10))
+		(. kp_team :ask kp_keys (map (lambda (&ignore) "slow") kp_keys))
+		(. kp_team :take 1000))
 	(assert-eq "not in time is late" 1 (kp_late))
 	(task-sleep 300000)
 	(. kp_team :ask (list) (list))

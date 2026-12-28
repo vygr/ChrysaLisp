@@ -52,7 +52,7 @@
 	(when (scene-check sc "five members start and meet" (scene-members sc +scene_ids))
 		(defq objects (map (lambda (file)
 					(defq data (load (cat "docs/ai_digest/" file)) path (cat "docs/" file))
-					(storage-put path data :nil (scene-svc sc (elem-get +scene_ids (% (!) 5))))
+					(scene-put path data :nil (scene-svc sc (elem-get +scene_ids (% (!) 5))))
 					(list path data))
 				+files)
 			jobs (list (list "bytes" (gopher-bytes)) (list "lines" (gopher-lines)) (list "member" (gopher-count "member"))

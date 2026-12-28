@@ -163,17 +163,29 @@
 				(each (# (push todo (list %0 uses))) kids))
 			(:symbol (tca-use uses (tca-name node))))))
 
-(defun tca-read (file)
-	; (tca-read file) -> (defs top)
+(defun tca-tree (file)
+	; (tca-tree file) -> nodes
+	;the nodes of a file, read under its lock, waited for as long as a busy
+	;node may take to give it. One that is there and could not be read is
+	;said, and not taken for a file with nothing in it: a Pi under the whole
+	;suite was told the functions of a test module were none (2026-12-28)
+	(defq nodes (list) had :nil)
+	(with-read-lock (file 60000000)
+		(when (defq in (file-stream file))
+			(setq had :t nodes (first (tree-read in)) in :nil)))
+	(unless (or had (= (age file) 0))
+		(print file " (0) not read, what is said here is without it"))
+	nodes)
+
+(defun tca-read (file &optional nodes)
+	; (tca-read file [nodes]) -> (defs top)
 	;what a file defines, and what it uses as it is loaded, outside of any
 	;of those. The forms are gone through in the order they are written, as
 	;a native is all that comes after its (def-func), to its (def-func-end)
 	(unless (defq known (. *tca_files* :find file))
 		(defq defs (list) top (Fset 11) vp (ends-with ".vp" file) native :nil todo (list)
 			exports (Fset 11) module :nil)
-		(with-read-lock file
-			(if (defq in (file-stream file))
-				(setq todo (rmap (# (list %0 :nil :nil)) (first (tree-read in))) in :nil)))
+		(setq todo (rmap (# (list %0 :nil :nil)) (ifn nodes (tca-tree file))))
 		(while (defq item (pop todo))
 			;the definition the node is in, :nil at the top, and is it a form's head
 			(bind '(node inside head) item)
@@ -267,13 +279,12 @@
 	;all that a test module names, in a check and not. What a function of
 	;its own that a check calls names is in the check too. A child of
 	;tests/ that it starts only uses what it names
-	(defq tested (Fset 101) used (Fset 101) helpers (Fset 11) by_name (Fmap 11) todo (list))
+	(defq tested (Fset 101) used (Fset 101) helpers (Fset 11) by_name (Fmap 11) todo (list) nodes (tca-tree module))
 	(each (lambda (def)
 			(defq name (first (elem-get def +tca_def_names)))
 			(tca-use helpers name)
-			(. by_name :insert name def)) (first (tca-read module)))
-	(if (defq in (file-stream module)) (tca-gather (first (tree-read in)) tested used helpers))
-	(setq in :nil)
+			(. by_name :insert name def)) (first (tca-read module nodes)))
+	(tca-gather nodes tested used helpers)
 	(. tested :each (# (push todo %0)))
 	(while (defq name (pop todo))
 		(when (defq def (. by_name :find name))

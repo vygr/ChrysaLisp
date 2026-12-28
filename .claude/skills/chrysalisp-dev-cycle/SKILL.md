@@ -331,7 +331,8 @@ From the machine the work is on:
 	apps`, in a session before the one that tests. Use it after a change
 	to any `.vp` file.
 
-*	`tests -a` ignores the cache. For a tag, and when a result is doubted.
+*	`tests -a` ignores the cache. For a public release alone, and when the
+	cache itself is doubted.
 
 *	`-l arm64/Darwin,` leaves a machine out, brought level and not run on.
 	For a machine the user is sat at.
@@ -887,7 +888,35 @@ gate a release, not a commit (Chris, 2026-12-23).
 	changed. The work goes on. One that is not clean is said as soon as it
 	is seen, and mended next.
 
-*	A release: all three, every module, none failed, before the tag.
+*	Whole runs go in this order, and the next is not begun till the one
+	before is clean (the user, 2026-12-28):
+
+	1.	The M4 at full speed, to catch the silly faults fast.
+
+	2.	The M4 emulated on four nodes, `~/.ssh/cl_emu.sh [tree]`, a slow
+		machine at hand, for confidence: it finds what is too short a
+		time, and what holds up its node.
+
+	3.	The rest, when all is thought to work, for what differs from one
+		platform to another: x64, the Pi, RISC-V and LoongArch, Windows.
+
+	Each run has its log watched from its start. At a bad failure stop
+	the run, mend it, and begin again at 1: what had passed is kept, and
+	only what the change is assured by, what failed and what had not
+	run is run.
+
+*	`tests`, never `tests -a`: a tree new to a machine has no cache and
+	runs all of itself. `-a` is the double check of a public release, and
+	of no other run (the user, 2026-12-28).
+
+*	The M4 on one node, at full speed and quiet, is a run to profile by
+	and no gate (the user, 2026-12-28): all is on the one node, so what
+	holds it up is seen. It is to find the slow code, and what is to give
+	way to the rest, `(task-band :background)`. `tests -w` says the
+	longest a task was kept waiting, but not by which module: run those
+	in question alone with `-w -m`.
+
+*	A release: every platform, every module, none failed, before the tag.
 	`~/.ssh/cl_gate.sh [-b]` is the clone on the x64 and the Pi before a
 	commit, for what is likely to differ there, VP or the host.
 
@@ -901,13 +930,6 @@ gate a release, not a commit (Chris, 2026-12-23).
 	tree, for the commit: what is committed is what was tested, whatever
 	the clone has become meanwhile. The clone's later edits wait for the
 	next gate.
-
-*	The suite's cache of results does not see a change to a `.shader`
-	alone: a gate of one says "1 run, 246 as they were" and has tested
-	nothing of it. Force the modules that stand on it, by their paths
-	with `-a`, on the M4 and by `CL_TREE=<clone> ~/.ssh/cl_test.sh -a
-	<paths>` on the other two: `tests/lib/gpu/`, and those of the app or
-	library whose shader it is (2026-12-14, the shared noise).
 
 *	Nothing heavy on the M4 while the user is testing on it: no hidden
 	desktop, no forced modules. A streamed sound fed a frame at a time

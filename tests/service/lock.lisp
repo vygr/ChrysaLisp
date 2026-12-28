@@ -41,22 +41,32 @@
 		(. pipe :close)
 		:t))
 
-(defun lt-held-up? (key mode cmd)
-	; (lt-held-up? key mode cmd) -> :t | :nil
+(defun lt-held-once (key mode cmd)
+	; (lt-held-once key mode cmd) -> (:nil | :t us)
+	;was it held up, and how long the look at that took
 	(defq then (pii-time))
 	(pipe-run cmd (lambda (&ignore) :nil))
 	(defq free (- (pii-time) then) held (lock-claim-rpc key mode 30000000)
-		pipe (Pipe cmd) ended :nil then (+ (pii-time) (min 3000000 (+ (* 2 free) 100000))))
+		start (pii-time) pipe (Pipe cmd) ended :nil then (+ start (min 3000000 (+ (* 2 free) 100000))))
 	(. pipe :eof)
 	(while (and (not ended) (< (pii-time) then))
 		(task-sleep 10000)
 		(setq ended (lt-ended? pipe)))
+	(defq took (- (pii-time) start))
 	(lock-release-rpc key)
 	;its end is waited for, not timed
 	(unless ended
 		(while (. pipe :read))
 		(. pipe :close))
-	(and held (not ended)))
+	(list (and held (not ended)) took))
+(defun lt-held-up? (key mode cmd)
+	; (lt-held-up? key mode cmd) -> :t | :nil
+	;a command gives up a lock after ten seconds and ends. On a loaded
+	;machine this task may be kept from looking for longer than that, and
+	;an end seen then says nothing: it is tried again
+	(defq tries 0 said :nil)
+	(until (or (first (setq said (lt-held-once key mode cmd))) (< (second said) 9000000) (= (++ tries) 5)))
+	(first said))
 (pipe-run "echo lock_test_data | save tests/scratch/tmp_lock_test.txt" (lambda (&ignore) :nil))
 (pipe-run "cat tests/scratch/tmp_lock_test.txt" (lambda (&ignore) :nil))
 ;the history read before the rm, which takes a write lock of its own
