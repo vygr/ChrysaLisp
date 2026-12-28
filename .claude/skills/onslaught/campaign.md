@@ -156,7 +156,7 @@ so any task, on any node, can play the game by mail:
 *	`(onslaught-land-rpc)` returns the battle map's `+fmap_*` tile flags, one
 	char per tile, row by row. The bot fetches it on entering a battle and
 	path finds to the enemy banner over it. Also `:max_stack`, the peak task stack use on the
-	game's node from `(kernel-stats)`, and `:mem_used`.
+	game's node from `(kernel-stats)`, and `:mem_total`.
 
 *	`remote.inc` is the server side. `remote-request` checks the message is
 	at least `+ons_rpc_size` long and otherwise ignores it, the service

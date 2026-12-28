@@ -1426,8 +1426,9 @@ not arrive; an answer may not come back.
 	could do in half a minute, went to seven long gone and waited out 30
 	s each; now it is told whose it is as it comes up, `+job_hello`. And
 	each that went was started again with no work for it, for as long as
-	the farm was open. A child with a loop of its own, not
-	`(job-child)`, passes a message marked `+job_hello` by.
+	the farm was open. No child has a loop of its own: a farm's is in
+	`(job-child)`, one of every node in `(node-child)`, any other in
+	`(child-loop)`, `lib/task/child.inc`.
 
 *	One model for work that the CPU or the GPU may do: a farm either way,
 	of many children for the CPU, of one for the GPU, the same job and

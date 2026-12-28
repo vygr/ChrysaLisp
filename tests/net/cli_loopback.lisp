@@ -54,11 +54,11 @@
 	(each (# (defq remote_node %0)
 			(print "  -> " (hex-encode remote_node))
 			(defq task_code (str `(progn
-						(bind '(task_count mem_used mem_avail max_stack &ignore) (kernel-stats))
+						(bind '(task_count mem_total mem_avail max_stack &ignore) (kernel-stats))
 						(mail-send (hex-decode ,(hex-encode reply_mbox))
 							(cat (hex-encode (task-nodeid)) "\n"
 								(str task_count) "\n"
-								(str mem_used) "\n"
+								(str mem_total) "\n"
 								(str mem_avail) "\n"
 								(str max_stack))))))
 			(open-remote task_code remote_node +kn_call_run)
@@ -81,13 +81,13 @@
 		(cond
 			((= idx 0)
 				(push work_results msg)
-				(bind '(node_hex task_count mem_used mem_avail max_stack)
+				(bind '(node_hex task_count mem_total mem_avail max_stack)
 					(split msg "\n"))
 				(defq is_local (find (hex-decode node_hex) local_nodes))
 				(print "  Result [" (inc received) "/" dispatched "]:"
 					" node=" node_hex
 					" tasks=" task_count
-					" mem=" mem_used "/" mem_avail
+					" mem=" mem_total "/" mem_avail
 					" stack=" max_stack
 					(if is_local " <-- WRONG: LOCAL!" " (remote ok)"))
 				(when is_local (setq all_remote :nil))

@@ -6,22 +6,10 @@
 
 (import "usr/env.inc")
 (import "lib/asm/asm.inc")
-
-(enums +select 0
-	(enum main timeout))
-
-(defq +timeout (* 5 +second))
+(import "lib/task/child.inc")
 
 (defun main ()
-	(defq select (task-mboxes +select_size)
-		*working* :t files (all-vp-files))
-	(while *working*
-		(mail-timeout (elem-get select +select_timeout) +timeout 0)
-		(defq msg (mail-read (elem-get select (defq idx (mail-select select)))))
-		(cond
-			((or (= idx +select_timeout) (eql msg ""))
-				(setq *working* :nil))
-			((= idx +select_main)
-				(mail-timeout (elem-get select +select_timeout) 0 0)
-				;a full build, as make test times it
-				(mail-send (slice msg 0 +net_id_size) (str (make-time files)))))))
+	(defq files (all-vp-files))
+	;a full build, as make test times it
+	(child-loop (const (* 5 +second)) (lambda (reply_mbox &ignore)
+		(mail-send reply_mbox (str (make-time files))))))

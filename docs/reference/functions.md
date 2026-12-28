@@ -1968,6 +1968,12 @@ four beacons, (push (light-of eye at bright beam) colour), as the
 inputs of beacon.shader
 ```
 
+### begin
+
+```code
+the child of a node asked for, and the entry of it made
+```
+
 ### begin-list
 
 ```code
@@ -3533,6 +3539,16 @@ a chart's words made to say other words, only if they do
 
 ```code
 (check-date td) -> :t | :nil
+```
+
+### child-loop
+
+```code
+(child-loop timeout child_fn) -> :t | :nil
+
+each message that comes is given to child_fn, (child_fn msg mbox), with
+the mailbox it came to, till the child is told to go, :t, or has had
+nothing for timeout us, :nil
 ```
 
 ### child-said
@@ -6582,6 +6598,12 @@ Such a form begins its line, as the source is laid out, check -c scan
 says where one does not. One inside another form is made as the code
 runs, it is not of the file. Only the first end lines, if given, and
 the forms of other heads, if given, ("def-class" "defun") say
+```
+
+### finish
+
+```code
+the child of a node told to go
 ```
 
 ### fire-heat
@@ -13532,6 +13554,16 @@ size the network to this machine. Start nodes till there are per_cpu
 for each processor, default 1, and no more than 32, then wait for
 them to be seen, so what is started next can spread over them. One
 for each is where a full build is quickest, more only share them out.
+```
+
+### node-child
+
+```code
+(node-child size node_fn)
+
+the loop of a child that (Global) has on every node. What it is sent is
+where to answer, and the answer is what (node_fn reply) gives: reply is
+a str of that size with the node in it, a +node_told, for it to fill
 ```
 
 ### node-leave

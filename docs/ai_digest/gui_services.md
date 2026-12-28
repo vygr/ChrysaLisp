@@ -638,6 +638,9 @@ are made available via `gui/lisp.inc`.
 
     * `(:add_bar)`: Adds a new `Progress` bar to the chart and returns it.
 
+    * `(:show_bar bar val unit)`: A bar at a value, and the chart's maximum
+      the most any has been, in whole units.
+
     * `(:layout_bars)`: Lays out the dynamically added bars.
 
     * `(:update_scale)`: Updates the chart's scale display based on current

@@ -34,6 +34,7 @@
 
 (import "./farm.inc")
 (import "./local.inc")
+(import "./child.inc")
 
 (structure +job 0
 	(long key)
@@ -56,21 +57,16 @@
 	;timeout. Going of its own accord, a child tells its farm, which it
 	;knows by the last job it had, or by its hello, +job_hello, so a job
 	;sent to it as it went is not lost
-	(defq job_select (task-mboxes 2) job_running :t job_last :nil job_idx 0)
-	(while job_running
-		(mail-timeout (second job_select) timeout 0)
-		(defq job_msg (mail-read (elem-get job_select (setq job_idx (mail-select job_select)))))
-		(cond
-			((or (= job_idx 1) (eql job_msg "")) (setq job_running :nil))
-			((/= 0 (logand (getf job_msg +job_key) +job_hello))
-				(setq job_last (setf-> job_msg (+job_key (logxor (getf job_msg +job_key) +job_hello)))))
-			(:t (mail-timeout (second job_select) 0 0)
-				(setq job_last job_msg)
-				(fn_work job_msg (first job_select)))))
-	(and job_last (= job_idx 1)
-		(mail-send (getf job_last +job_reply)
-			(setf-> (str-alloc +job_reply_size)
-				(+job_reply_key (logior (getf job_last +job_key) +job_going))))))
+	(defq job_last :nil)
+	(unless (child-loop timeout (lambda (job_msg job_mbox)
+			(cond
+				((/= 0 (logand (getf job_msg +job_key) +job_hello))
+					(setq job_last (setf-> job_msg (+job_key (logxor (getf job_msg +job_key) +job_hello)))))
+				(:t (setq job_last job_msg)
+					(fn_work job_msg job_mbox)))))
+		(if job_last (mail-send (getf job_last +job_reply)
+				(setf-> (str-alloc +job_reply_size)
+					(+job_reply_key (logior (getf job_last +job_key) +job_going)))))))
 
 ;module
 (env-push)

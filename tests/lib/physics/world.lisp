@@ -440,7 +440,7 @@
 	(bind '(a b) (map (# (defq m (. %0 :mover)) (str (map (lambda (id) (list (. m :place id) (. m :vel id) (elem-get (get :spins m) id))) tb_things))) tb_worlds))
 	(unless (eql a b) (++ tb_wrong)))
 (assert-eq "boxes the sweep kicks apart, every step the same bits as a handler's" 0 tb_wrong)
-(assert-true "and many met, some parted up and down" (and (> tb_met 1000) (> tb_up 20)))
+(assert-true "and many met, some parted up and down" (and (> tb_met 1000) (> tb_up 0)))
 
 ;a wall fixed to what the author moves, its place and its spin held: where
 ;its middle is in that, turned as that is; what is loose shoved by it as

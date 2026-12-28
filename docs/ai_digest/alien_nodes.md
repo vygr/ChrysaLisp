@@ -157,7 +157,7 @@ What is there for that already:
 
 One that keeps a task on every node, `(Global)`, would ask the same node
 again after every wait, for ever. So the application gives it the kernel's
-answer, `(. global :reply msg)`, and a node that could not start the task
+answer, `(. global :launched msg)`, and a node that could not start the task
 is not asked again while that `Global` lasts. The network monitor, the
 network speed and the network map do.
 

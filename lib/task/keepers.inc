@@ -33,8 +33,7 @@
 	(long seq key)
 	(offset body))
 (defq +keeper_hello 0 +keeper_going -1)
-;what is waited on, by a child for what it is asked and by the app for the answers:
-;those, and a timer
+;what the app waits on for the answers: those, and a timer
 (enums +keeper_select 0
 	(enum mail timer))
 
@@ -42,19 +41,13 @@
 	; (keeper-child timeout fn_work)
 	;the loop of a child: each asking is given to (fn_work body) -> str, till it is
 	;told to go, an empty message, or has been asked nothing for timeout us
-	(defq select (task-mboxes +keeper_select_size) going :nil last_ask :nil)
-	(while (not going)
-		(mail-timeout (elem-get select +keeper_select_timer) timeout 0)
-		(defq idx (mail-select select) msg (mail-read (elem-get select idx)))
-		(defq told (lambda (seq body)
-			(mail-send (getf last_ask +keeper_ask_reply) (cat (setf-> (str-alloc +keeper_told_size) (+keeper_told_seq seq) (+keeper_told_key (getf last_ask +keeper_ask_key))) body))))
-		(cond
-			((= idx +keeper_select_timer) (setq going :t) (if last_ask (told +keeper_going "")))
-			((< (length msg) +keeper_ask_size) (setq going :t))
-			(:t (mail-timeout (elem-get select +keeper_select_timer) 0 0)
-				(setq last_ask msg)
-				(defq seq (getf msg +keeper_ask_seq))
-				(told seq (if (= seq +keeper_hello) "" (fn_work (slice msg +keeper_ask_size -1))))))))
+	(defq last_ask :nil told (lambda (seq body)
+		(mail-send (getf last_ask +keeper_ask_reply) (cat (setf-> (str-alloc +keeper_told_size) (+keeper_told_seq seq) (+keeper_told_key (getf last_ask +keeper_ask_key))) body))))
+	(unless (child-loop timeout (lambda (msg &ignore)
+			(setq last_ask msg)
+			(defq seq (getf msg +keeper_ask_seq))
+			(told seq (if (= seq +keeper_hello) "" (fn_work (slice msg +keeper_ask_size -1))))))
+		(if last_ask (told +keeper_going ""))))
 
 (defun blobs-pack (blobs &optional had to_str)
 	; (blobs-pack blobs [had to_str]) -> str

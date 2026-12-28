@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
-	:width 241
-	:height 382
+	:width 344
+	:height 501
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 42
+	:next_id 49
 	:items
 	((:list 1)
 		((:list 7)
@@ -252,13 +252,13 @@
 							:id
 							15
 							:items
-							((:list 20)
+							((:list 27)
 								((:list 11)
 									:shape
 									:id
 									22
 									:d
-									"M 8 0 L 206.79333 0 A 8 8 0 0 1 214.79333 8 L 214.79333 308 A 8 8 0 0 1 206.79333 316 L 8 316 A 8 8 0 0 1 0 308 L 0 8 A 8 8 0 0 1 8 0 Z"
+									"M 8 0 L 309.78809 0 A 8 8 0 0 1 317.78809 8 L 317.78809 427 A 8 8 0 0 1 309.78809 435 L 8 435 A 8 8 0 0 1 0 427 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -271,7 +271,7 @@
 									:id
 									23
 									:d
-									"M 0 50 L 0 8 Q 0 0 8 0 L 206.79333 0 Q 214.79333 0 214.79333 8 L 214.79333 50 Z"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 309.78809 0 Q 317.78809 0 317.78809 8 L 317.78809 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -312,7 +312,7 @@
 									:stroke
 									0
 									:text
-									"(Global fnc_create fnc_destroy) -> global"
+									"(Global task task_mbox reply_mbox [create destroy]) -> global"
 									:font_size
 									11
 									:pos
@@ -326,7 +326,7 @@
 									:id
 									26
 									:d
-									"M 0 50 L 214.79333 50"
+									"M 0 50 L 317.78809 50"
 									:stroke
 									4282140240
 									:width
@@ -403,7 +403,7 @@
 									:id
 									30
 									:d
-									"M 0 116 L 214.79333 116"
+									"M 0 116 L 317.78809 116"
 									:stroke
 									4282140240
 									:width
@@ -486,7 +486,7 @@
 									:stroke
 									0
 									:text
-									":refused"
+									":mutated"
 									:font_size
 									12
 									:pos
@@ -506,7 +506,7 @@
 									:stroke
 									0
 									:text
-									":timed_out"
+									":refused"
 									:font_size
 									12
 									:pos
@@ -515,12 +515,92 @@
 										202.00000
 									)
 								)
-								((:list 13)
+								((:list 15)
 									:shape
 									:id
 									36
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":reply_mbox"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										219.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									37
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":task"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										236.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									38
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":task_mbox"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										253.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									39
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":timed_out"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										270.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									40
 									:d
-									"M 0 216 L 214.79333 216"
+									"M 0 284 L 317.78809 284"
 									:stroke
 									4282140240
 									:width
@@ -533,7 +613,7 @@
 								((:list 17)
 									:shape
 									:id
-									37
+									41
 									:kind
 									:text
 									:fill
@@ -549,13 +629,53 @@
 									:pos
 									((:list 2)
 										12.00000
-										232.00000
+										300.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									38
+									42
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:answered
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										319.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									43
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:ask
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										336.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									44
 									:kind
 									:text
 									:fill
@@ -569,13 +689,33 @@
 									:pos
 									((:list 2)
 										12.00000
-										251.00000
+										353.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									39
+									45
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:launched
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										370.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									46
 									:kind
 									:text
 									:fill
@@ -589,13 +729,13 @@
 									:pos
 									((:list 2)
 										12.00000
-										268.00000
+										387.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									40
+									47
 									:kind
 									:text
 									:fill
@@ -609,13 +749,13 @@
 									:pos
 									((:list 2)
 										12.00000
-										285.00000
+										404.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									41
+									48
 									:kind
 									:text
 									:fill
@@ -623,13 +763,13 @@
 									:stroke
 									0
 									:text
-									:reply
+									:text
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										302.00000
+										421.00000
 									)
 								)
 							)

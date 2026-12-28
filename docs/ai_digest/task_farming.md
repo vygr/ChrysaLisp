@@ -66,33 +66,63 @@ The `Global` class ensures that **exactly one instance** of a task is running on
 ### Constructor
 
 ```vdu
-(Global fnc_create fnc_destroy)
+(Global task task_mbox reply_mbox [create destroy])
 ```
 
 ### How it operates
 
 Unlike `Farm` which manages a specific *number* of tasks, `Global` maps tasks
 1:1 to network nodes. When `(. global :refresh timeout)` is called, it polls
-`(lisp-nodes)`. If a new node joins the network, `fnc_create` is triggered for
-that specific node. If a node leaves, `fnc_destroy` cleans up its tracking data.
+`(lisp-nodes)`. On a node that is new it starts the task, and a node that has
+left has its entry dropped. `:refresh` says `:t` if there is any change.
 
-`fnc_create` asks the kernel of that node to start the task, and the kernel's
-answer comes to the application. It is given to `(. global :reply msg)`. If the
-task was started that gives the entry of the node, to keep the id of the task
-in. If the node could not start it, the answer has an id of 0 and says which
-node gives it: the entry is destroyed, `:reply` gives `:nil`, and that node is
-not asked again while this `Global` lasts. `(. global :refused)` is the nodes
-that could not. A node need not be one that runs Lisp, see `alien_nodes.md`.
+The entry of a node is an `env`, for the app to keep its own things of that
+node in. `(create key node)` is called as it is made, to put them there, and
+`(destroy key node)` as it goes. The library starts the child, keeps its id,
+asks it and tells it to go; the app passes on what comes to its two mailboxes.
+
+*	`(. global :launched msg)`: what came to the task mailbox. If the node could
+	not start the task the answer has an id of 0 and says which node gives it: the
+	entry is dropped, and that node is not asked again while this `Global` lasts.
+	`(. global :refused)` is the nodes that could not. A node need not be one that
+	runs Lisp, see `alien_nodes.md`.
+
+*	`(. global :ask)`: every child that is up, and has answered the last it was
+	asked, is asked again. So a slow node is asked as often as it can answer.
+
+*	`(. global :answered msg)`: what came to the reply mailbox. It gives the
+	entry of the node that said it, or `:nil` if that has gone.
+
+*	`(. global :text)`: how many nodes, "1 node", "9 nodes".
 
 ```vdu
-(+select_task
-	;child launch response
-	(defq child (getf msg +kn_msg_reply_id)
-		node (. global_tasks :reply msg))
-	(when node
-		(def node :child child :timestamp (pii-time))
-		(push poll_que child)))
+(+select_task (. global_tasks :launched msg))
+(+select_reply
+	(when (defq node (. global_tasks :answered msg))
+		(update-result node (getf msg +reply_task_count))))
+(+select_poll
+	(mail-timeout (elem-get select +select_poll) +poll_rate 0)
+	(. global_tasks :refresh +retry_timeout)
+	(. global_tasks :ask))
 ```
+
+The child is one call, `(node-child size fn)` of `lib/task/child.inc`. Its
+answer is a structure that goes on from `+node_told`, which has the node in it,
+and `fn` is given a str of that size to fill:
+
+```vdu
+(structure +reply +node_told_size
+	(uint task_count))
+
+(defun main ()
+	(node-child +reply_size (lambda (reply)
+		(setf-> reply (+reply_task_count (first (kernel-stats)))))))
+```
+
+Under it is `(child-loop timeout fn)`, the loop every child is in,
+`(job-child)` and `(keeper-child)` too: a message a time given to `fn`, till an
+empty one, or none for the timeout. A child of any other kind uses it as it is,
+as `apps/tools/benchmark/child.lisp` does.
 
 ### Double-World Examples
 

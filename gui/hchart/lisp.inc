@@ -27,6 +27,14 @@
 		(. (get :bar_grid this) :add_child (defq bar (Progress)))
 		bar)
 
+	(defmethod :show_bar (bar val unit)
+		; (. hchart :show_bar bar val unit) -> hchart
+		;a bar of the chart at val, whose maximum is the most any has been, in
+		;whole units
+		(def this :maximum (align (max val (get :maximum this)) unit))
+		(def (. bar :dirty) :value val)
+		this)
+
 	(defmethod :layout_bars ()
 		; (. hchart :layout_bars) -> hchart
 		(. (get :bar_grid this) :layout)

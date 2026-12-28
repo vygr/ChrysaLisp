@@ -1,6 +1,9 @@
 ;lf macro
 (defmacro LF () "\n")
 
+;the bytes of a board: its 64 squares, and which may still castle
+(defq +chess_board 68)
+
 ;board square/piece types
 (defq +white 1 +empty 0 +black -1)
 

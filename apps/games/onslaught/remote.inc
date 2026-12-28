@@ -47,7 +47,7 @@
 		:bans (remote-sprites *layer_bans*)
 		;peak task stack use on the game's node, and its memory use
 		:max_stack (elem-get (defq stats (kernel-stats)) +kernel_stat_max_stack)
-		:mem_used (elem-get stats +kernel_stat_mem_total)))
+		:mem_total (elem-get stats +kernel_stat_mem_total)))
 
 (defun remote-request (msg)
 	; act on a remote play request, anything malformed is just trash

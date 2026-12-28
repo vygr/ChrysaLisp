@@ -3241,6 +3241,16 @@ Load balancing, parallel task execution, and child process pipelines.
 
 *	**`Farm` / `Global` / `Local`**: Distributed worker pool managers.
 
+	*	`(Global task task_mbox reply_mbox [create destroy]) -> global`, a child
+		on every node, started, asked and heard by it.
+
+*	**`child-loop` / `node-child`**: The loop every child is in, of
+	`lib/task/child.inc`, and that of a child of a `Global`.
+
+	*	`(child-loop timeout fn) -> :t | :nil`
+
+	*	`(node-child size fn)`
+
 *	**`Jobs` / `Monitored`, `jobs-farm` / `jobs-end`**: A farm of children,
 	the app's jobs given out and answered, one whose jobs say how they go
 	as they go, and a farm of jobs run to its end.

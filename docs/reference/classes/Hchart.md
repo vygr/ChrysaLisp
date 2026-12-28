@@ -24,6 +24,15 @@ docs/reference/classes/Hchart.cwb
 (. hchart :layout_bars) -> hchart
 ```
 
+### :show_bar
+
+```code
+(. hchart :show_bar bar val unit) -> hchart
+
+a bar of the chart at val, whose maximum is the most any has been, in
+whole units
+```
+
 ### :update_scale
 
 ```code

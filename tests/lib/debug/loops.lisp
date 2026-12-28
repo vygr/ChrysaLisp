@@ -23,14 +23,10 @@
 ;:close is a courtesy to the children of a farm, they go on their own
 
 (defq lp_mbox (mail-mbox))
-(defun lp-create (key now)
-	(open-task "(task-sleep 1)" key +kn_call_pin 0 lp_mbox)
-	(def (defq val (env 1)) :timestamp now)
-	val)
 (defun lp-destroy (key val))
 (defun lp-fcreate (key val nodes) (open-task "(task-sleep 1)" (first nodes) +kn_call_pin key lp_mbox))
 (defun lp-say (name obj) (assert-eq name "()" (str (map (lambda ((h k)) k) (loops obj)))))
-(defq lp_g (Global lp-create lp-destroy)) (. lp_g :refresh) (lp-say "Global" lp_g)
+(defq lp_g (Global "(task-sleep 1)" lp_mbox lp_mbox)) (. lp_g :refresh) (lp-say "Global" lp_g)
 (defq lp_f (Farm lp-fcreate lp-destroy 2)) (lp-say "Farm" lp_f)
 (defq lp_l (Local lp-fcreate lp-destroy 4 2 1)) (lp-say "Local" lp_l)
 (defq lp_j (Jobs "tests/system/data/jobs_child.lisp" (mail-mbox) (mail-mbox) 2)) (lp-say "Jobs" lp_j)

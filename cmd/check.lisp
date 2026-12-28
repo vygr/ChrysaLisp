@@ -330,7 +330,7 @@
 	;its own, and a doc is asked only of its bullets
 	+check_exts ''(".vp" ".inc" ".lisp" ".mtn" ".shader" ".md") +check_shader ''("places" "bracket" "layout" "halves")
 	;what is given a time, and what one is added to or held against by
-	+time_heads ''("task-sleep" "mail-timeout" "mail-read-timeout" "mail-await" "job-child" "keeper-child" "job-timeout")
+	+time_heads ''("task-sleep" "mail-timeout" "mail-read-timeout" "mail-await" "child-loop" "job-child" "keeper-child" "job-timeout")
 	+time_sums ''("+" "-" "<" "<=" ">" ">=" "min" "max")
 	+char_class_opens (char-class "\q;{")
 	;the heads (tree-read) is given, by (files-scan), includes and make docs

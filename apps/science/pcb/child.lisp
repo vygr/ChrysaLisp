@@ -1,11 +1,9 @@
 (defq *app_root* (path-to-file))
 
+(import "lib/task/child.inc")
 (import "./app.inc")
 (import "./reader.inc")
 (import "./router.inc")
-
-(enums +select 0
-	(enum main timeout))
 
 (defun route (select reply_mbox prog_mbox
 		grid_res vias_cost flood_range even_range odd_range data)
@@ -23,20 +21,11 @@
 	(. pcb :route select reply_mbox prog_mbox))
 
 (defun main ()
-	(defq select (task-mboxes +select_size) running :t)
-	(mail-timeout (elem-get select +select_timeout) (const (* 5 +second)) 0)
-	(while running
-		(defq msg (mail-read (elem-get select (defq idx (mail-select select)))))
-		(cond
-			((or (= idx +select_timeout) (eql msg ""))
-				;timeout or quit
-				(setq running :nil))
-			((= idx +select_main)
-				;main mailbox, cancel timeout and reply with result
-				(mail-timeout (elem-get select +select_timeout) 0 0)
-				(apply (const route) (cat
-						(list select)
-						(getf-> msg +pcb_job_reply +pcb_job_prog
-							+pcb_job_grid_res +pcb_job_vias_cost
-							+pcb_job_flood_range +pcb_job_even_range +pcb_job_odd_range)
-						(list (slice msg +pcb_job_data -1))))))))
+	(child-loop (const (* 5 +second)) (lambda (msg mbox)
+		;word on the mailbox as it routes stops it
+		(apply (const route) (cat
+			(list (list mbox))
+			(getf-> msg +pcb_job_reply +pcb_job_prog
+				+pcb_job_grid_res +pcb_job_vias_cost
+				+pcb_job_flood_range +pcb_job_even_range +pcb_job_odd_range)
+			(list (slice msg +pcb_job_data -1)))))))

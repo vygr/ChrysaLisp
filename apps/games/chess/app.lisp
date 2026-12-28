@@ -162,8 +162,7 @@
 							(if farm (. farm :close))
 							(setq last_move_time (- (pii-time) start_time) start_time (pii-time) farm (Farm create destroy 1)))
 						((= data_type (ascii-code "m"))
-							; ---> THIS PARTITION SIZE WAS 64, MUST BE 68 FOR CASTLING <---
-							(setq legal_boards (partition data 68))
+							(setq legal_boards (partition data +chess_board))
 							(if farm (. farm :close))
 							(setq farm :nil))
 						((= data_type (ascii-code "e"))

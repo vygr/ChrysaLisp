@@ -131,34 +131,28 @@
 	;the bar of a new link, map.inc asks for one
 	(share (Scene-object bar_mesh (fixeds 1.0 0.3 0.4 0.6)) bar_proto))
 
-(defun create (key now)
-	; (create key now) -> val
+(defun create (key node)
 	;a node is seen, it gets a ball, and is put near the middle to be
 	;pushed out to where it belongs
-	(def (defq node (env 1)) :timestamp now :key key :tasks 0 :system "" :links (list)
+	(def node :key key :tasks 0 :system "" :links (list)
 		:idle 0 :time 0 :busy +double_0
 		:pos (doubles (rnd) (rnd) (rnd)) :vel (doubles +double_0 +double_0 +double_0)
 		:ball (share (Scene-object ball_mesh (fixeds 1.0 1.0 1.0 1.0)) ball_proto))
-	(open-task child_task key +kn_call_pin 0 (elem-get select +select_task))
-	(setq changed :t)
-	node)
+	(setq changed :t))
 
 (defun destroy (key node)
-	; (destroy key val)
 	;a node has gone
-	(when (defq child (get :child node)) (mail-send child ""))
 	(setq changed :t))
 
 (defun node-heard (msg)
 	;a node has said who it is and what its links are
-	(when (defq node (. global_tasks :find (getf msg +reply_node)))
-		(defq system (getf msg +reply_system) now (pii-time))
+	(when (defq node (. global_tasks :answered msg))
+		(defq system (getf msg +reply_system))
 		(machines-heard system)
 		(node-busy node (getf msg +reply_idle) (getf msg +reply_time))
-		(def node :timestamp now :tasks (getf msg +reply_task_count) :system system
+		(def node :tasks (getf msg +reply_task_count) :system system
 			:links (map! (lambda () (defq link (slice msg (+ +reply_links (* (!) +link_size)) (+ +reply_links (* (inc (!)) +link_size))))
-					(list (getf link +link_peer_node) (getf link +link_sent))) '() 0 (getf msg +reply_num_links)))
-		(push poll_que (get :child node))))
+					(list (getf link +link_peer_node) (getf link +link_sent))) '() 0 (getf msg +reply_num_links)))))
 
 (defun pose-scene ()
 	;put each ball and each bar where the bedspring has it
@@ -219,15 +213,12 @@
 	(. render :frame (. scene :draws +left +right +top +bottom +near +far (* canvas_size +scale))))
 
 (defun show-status ()
-	(defq text (cat (str (. global_tasks :size)) " nodes, " (str (. links :size)) " links, "
+	(defq text (cat (. global_tasks :text) ", " (str (. links :size)) " links, "
 			(str (length machines)) (if (= (length machines) 1) " machine" " machines")))
 	(. *status* :set_text text))
 
 (defun main ()
-	;each node's child is read from this system, by its @Source, the
-	;natives it binds too where that node has not the same of them
-	(defq child_task (source-task (cat *app_root* "child.lisp")))
-	(defq id :t select (task-mboxes +select_size) poll_que (list) changed :t canvas_size +size
+	(defq id :t select (task-mboxes +select_size) changed :t canvas_size +size
 		machines (list) machine_hues (list) links (Fmap 31) top_rate (n2d +quiet) zoom +double_1
 		auto :nil rotx +start_rotx roty +double_0 rotz +double_0
 		;what draws the frames, lib/gpu/render_farm.inc. The size of
@@ -253,7 +244,10 @@
 	(def render :clear 0
 		:mesh_fn (lambda (id) (if (< -1 id (length (get :meshes scene))) (. scene :mesh id)))
 		:here_fn (lambda (canvas draws) (. scene :draw canvas draws)))
-	(defq global_tasks (Global create destroy))
+	;each node's child is read from this system, by its @Source, the
+	;natives it binds too where that node has not the same of them
+	(defq global_tasks (Global (source-task (cat *app_root* "child.lisp"))
+		(elem-get select +select_task) (elem-get select +select_reply) create destroy))
 	(set-auto :t)
 	(tooltips (elem-get select +select_tip))
 	(. *window* :connect +event_layout)
@@ -280,14 +274,7 @@
 					((= id +event_yrot) (set-auto :nil) (setq roty (get-rot *yrot_slider*)))
 					((= id +event_zrot) (set-auto :nil) (setq rotz (get-rot *zrot_slider*)))
 					((. *window* :event msg))))
-			(+select_task
-				;a child has started
-				;a node that could not start one is left be from now on
-				(defq child (getf msg +kn_msg_reply_id)
-					node (. global_tasks :reply msg))
-				(when node
-					(def node :child child :timestamp (pii-time))
-					(push poll_que child)))
+			(+select_task (. global_tasks :launched msg))
 			(+select_reply (node-heard msg))
 			(+select_tip
 				(. *window* :tip msg))
@@ -297,8 +284,7 @@
 				(links-gather)
 				(machines-prune)
 				(show-status)
-				(each (# (mail-send %0 (elem-get select +select_reply))) poll_que)
-				(clear poll_que))
+				(. global_tasks :ask))
 			(:t ;frame timer
 				(mail-timeout (elem-get select +select_frame_timer) +frame_rate 0)
 				(when auto

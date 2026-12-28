@@ -93,10 +93,11 @@ docs/diagrams/fault_tree.cwb
     * **Mechanism:**
 
         * **`create` callback:** Invoked when a new node is detected in the
-          network, to launch a worker on that node.
+          network, as its worker is launched, to put what the app keeps of
+          that node in its entry.
 
         * **`destroy` callback:** Invoked when a node is no longer
-          detected, to clean up the associated worker.
+          detected, its worker told to go, to clean up what the app kept.
 
         * **`:refresh` method:** Scans known nodes and updates its internal
           map, triggering `create` or `destroy` as nodes appear or
@@ -268,20 +269,16 @@ docs/diagrams/fault_tree.cwb
 * **Goal:** Run a standardized benchmark on all currently available VP nodes
   to measure their processing speed.
 
-* **Mechanism (Hypothetical, based on typical `Global` usage):**
+* **Mechanism:**
 
-    * The main NetSpeed application would instantiate a `Global` farm.
+    * The app makes a `Global` of `apps/system/netspeed/child.lisp`, which
+      starts one on each node there is, and on each that joins. The child
+      times a series of VP instruction blocks each time it is asked.
 
-    * The `create` callback for `Global` would be triggered whenever a new
-      VP node joins the network. This callback would start
-      `apps/system/netspeed/child.lisp` on the new node. The child task
-      would run a series of VP instruction blocks and time their execution.
+    * The `create` callback gives the node a bar in each chart, and the
+      `destroy` callback takes them away when a node has left.
 
-    * The `destroy` callback would be triggered if a node leaves the
-      network, cleaning up resources associated with that node's worker.
-
-    * The main app would collect and display benchmark results from all
-      active children.
+    * The app calls `:ask` four times a second, and shows what comes back.
 
 * **Fault Tolerance Strategies:**
 
@@ -289,7 +286,7 @@ docs/diagrams/fault_tree.cwb
       to nodes appearing and disappearing. If a node running a benchmark
       worker crashes, `Global`'s `:refresh` will eventually detect its
       absence and call `destroy`. If it (or a new node) comes online,
-      `create` will spawn a new worker.
+      a new worker is started on it.
 
     * **Worker Robustness:** `apps/system/netspeed/child.lisp` would perform
       the actual benchmark. Errors within its execution would ideally be
@@ -309,16 +306,14 @@ docs/diagrams/fault_tree.cwb
 
     * Uses `Global` as described in [`event_loops.md`](../gui/event_loops.md).
 
-    * The `create` callback (called by `Global`) starts
-      `apps/system/netmon/child.lisp` on newly detected nodes. The `key`
-      passed to `create` is effectively the `node_id`.
+    * `Global` starts `apps/system/netmon/child.lisp` on newly detected
+      nodes. The `key` passed to `create` is the node's id.
 
-    * The main app periodically iterates through the children managed by
-      `Global` and sends them a poll request (a simple message to their
-      main mailbox).
+    * The main app calls `:ask` now and then, which sends each child that
+      has answered the last the mailbox to answer to.
 
-    * Child tasks, upon receiving the poll, gather local kernel statistics
-      and send them back to the main app's reply mailbox.
+    * The child, `(node-child)`, gathers local kernel statistics and sends
+      them back to that mailbox.
 
 * **Fault Tolerance Strategies:**
 

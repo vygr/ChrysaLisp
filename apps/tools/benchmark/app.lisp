@@ -1,22 +1,18 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
+(import "lib/math/mean.inc")
 (import "./widgets.inc")
 
 (enums +select 0
 	(enum main child_reply tip))
 
 (defq *running* :t
-	*chart_list* (list) *bar_list* (list) *mean_accum* (list)
+	*chart_list* (list) *bar_list* (list)
 	*best_val* +max_long *worst_val* 0
 	*scale_min* +max_long *scale_max* 0
-	*margin_percent* 5 *smooth_steps* 100
+	*margin_percent* 5 *smooth_steps* 100 *mean* (Mean *smooth_steps*)
 	*run_count* 0 *child* :nil)
-
-(defun smooth-result (results val)
-	(if (> (length (push results val)) *smooth_steps*)
-		(setq results (rest results)))
-	(list results (/ (reduce (const +) results 0) (length results))))
 
 (defun glide (current target)
 	; Smoothly relaxes current towards target using integer division
@@ -89,8 +85,7 @@
 					; Increment run counter
 					(++ *run_count*)
 					; Calculate smoothed mean
-					(bind '(new_accum mean_val) (smooth-result *mean_accum* duration))
-					(setq *mean_accum* new_accum)
+					(defq mean_val (. *mean* :next duration))
 					; If at a smooth step boundary, reset best/worst to current mean
 					(if (= (% *run_count* *smooth_steps*) 0)
 						(setq *best_val* mean_val *worst_val* mean_val)

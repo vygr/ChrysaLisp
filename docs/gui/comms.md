@@ -214,56 +214,38 @@ Let's look at the Netmon application as an example. This application creates a
 child task on each network node by use of the `(Global)` class and polls each
 child to request node specific information.
 
-The application defines a polling message structure in the `apps/system/netmon/app.inc`
-file.
+The application defines the structure of the child's answer in the
+`apps/system/netmon/app.inc` file. It goes on from `+node_told`, that every
+such answer starts with, the node it is from.
 
 ```file
 apps/system/netmon/app.inc
 ```
 
-Looking at the parent task `apps/system/netmon/app.lisp` it then sends out, at regular
-intervals, a polling message to each child task, that consists of the parents
-reply mailbox. Note that the `(elem-get select +select_reply)` will just be the
-mailbox id string returned from its earlier call to `(mail-mbox)`.
+Looking at the parent task `apps/system/netmon/app.lisp`, at regular intervals
+it calls `(. global_tasks :ask)`, which sends each child a message that is just
+the parent's reply mailbox, the id its earlier call to `(mail-mbox)` gave.
 
-```vdu
-...
-(defun poll (key val)
-	; (poll key val)
-	;function called to poll entry
-	(when (defq child (. val :find :child))
-		(mail-send child (elem-get select +select_reply))))
-...
-```
-
-The child task `apps/system/netmon/child.lisp`, within its event loop, receives and
-replies to the parent request by using `(str-alloc)` and `(setf->)` to build the
-reply message.
-
-```vdu
-...
-	(bind '(task_count mem_used) (kernel-stats))
-	(mail-send msg (setf-> (str-alloc +reply_size)
-		(+reply_node (task-nodeid))
-		(+reply_task_count task_count)
-		(+reply_mem_used mem_used)))
-...
-```
+The child replies to it by use of `(setf->)` on a string made by `(str-alloc)`.
 
 On receipt of the child's reply the parent unpacks the response using `(getf)`.
 
 ```vdu
 ...
 	;child poll response
-	(when (defq val (. global_tasks :find (getf msg +reply_node)))
-		(defq task_val (getf msg +reply_task_count)
-			memory_val (getf msg +reply_mem_used)))
+	(when (defq node (. global_tasks :answered msg))
+		(update-result node
+			(getf msg +reply_task_count)
+			(getf msg +reply_mem_alloc)
+			(getf msg +reply_mem_total)
+			(getf msg +reply_max_stack)))
 ...
 ```
 
-Here is the full child task source so you can see how it creates multiple
-mailboxes and uses `(mail-select) (mail-timeout)` calls to wait for a parent
-polling request or time out and exit if orphaned.
+Here is the full child task source. The loop it is in is the library's,
+`(node-child)` of `lib/task/child.inc`: that is where to see how a task waits
+on several mailboxes with `(mail-select)` and `(mail-timeout)`, for a request of
+its parent or for a time out, and exits if orphaned.
 
 ```file
 apps/system/netmon/child.lisp
