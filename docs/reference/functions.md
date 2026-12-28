@@ -956,7 +956,7 @@ b times x in the field of AES
 ### age
 
 ```code
-(age path) -> 0 | time ns
+(age path) -> 0 | time seconds
 ```
 
 ### ahx-audio
@@ -1294,6 +1294,14 @@ the children are handed a str of their own
 (atom? o) -> :t | :nil
 ```
 
+### audio-ask-of
+
+```code
+(audio-ask-of type handle) -> :nil | num
+
+one thing asked of the service about a sound or a stream it has
+```
+
 ### audio-hush-rpc
 
 ```code
@@ -1333,7 +1341,8 @@ no desktop has any one there is on the machine
 (audio-stream-left-rpc handle) -> :nil | frames
 
 how many frames of a stream are still to be played, what was written
-less what has been heard: a player keeps its pictures to its sound so
+less what has been heard: a player keeps its pictures to its sound so.
+The service says -1 of no such stream
 ```
 
 ### audio-stream-open-rpc
@@ -3511,6 +3520,15 @@ a chart's words made to say other words, only if they do
 
 ```code
 (check-date td) -> :t | :nil
+```
+
+### child-said
+
+```code
+(child-said) -> :nil | msg
+
+the first a child is told, what it is to do, ten seconds waited for:
+who started it may be gone before it says
 ```
 
 ### circle
@@ -7813,6 +7831,16 @@ less than the distance finds the least; less, a route still, near it
 a no longer linked to b, nor b to a unless one way
 ```
 
+### gui-ask
+
+```code
+(gui-ask service type [body view timeout_us]) -> :nil | answer
+
+one thing asked of a GUI, (mail-ask), with what goes after it, of a
+view of this node if it is of one. 10 seconds if not said, it answers
+between frames
+```
+
 ### gui-at-rpc
 
 ```code
@@ -9612,6 +9640,8 @@ the file does, before
 
 ```code
 (json-escape-str str) -> str
+
+in its quotes. The odd ones are put in after the rest is escaped
 ```
 
 ### json-from-tre
@@ -9630,6 +9660,12 @@ the file does, before
 
 ```code
 (json-parse str_or_stream) -> val
+```
+
+### json-quote-str
+
+```code
+(json-quote-str str) -> str
 ```
 
 ### json-read-number
@@ -9936,6 +9972,17 @@ the turn of a limb's bone, its minus y from from to to, and its minus z
 as near ahead as that lets it be
 ```
 
+### line-fields
+
+```code
+(line-fields line n) -> :nil | (field ... rest)
+
+the first n fields of a line, a space after each, and all that is after
+them as it is, a file's name with any spaces it has. (split) lets go of
+an empty part, so a name with two together came back with one. :nil if
+there are not so many
+```
+
 ### line-region
 
 ```code
@@ -10082,6 +10129,19 @@ over, not looked at
 (macro? form) -> :t | :nil
 ```
 
+### mail-ask
+
+```code
+(mail-ask service request [timeout_us]) -> :nil | answer
+
+a request of a service, and what it answers, :nil if service is :nil or
+it says nothing in the time, a second if not said. Every service's
+request starts with the mailbox its answer goes to, (netid reply_id),
+and that is put in here, a new one each time: an answer that comes late
+is to a mailbox nobody reads. One that has more than one wait to make,
+or something to call back if none comes, sends its own
+```
+
 ### mail-await
 
 ```code
@@ -10094,12 +10154,14 @@ one is started on this node, (open-child) in that mode, if lookup has
 none at first. For wait us at most, as long as it takes if not given
 ```
 
-### mail-entry-id
+### mail-entries
 
 ```code
-(mail-entry-id entry) -> net_id
+(mail-entries name) -> ((mbox system info) ...)
 
-the mailbox of an entry as (mail-enquire) gives them, name,id,info
+all that are said as name, (mail-declare), wherever they are: the
+mailbox, the id of its machine in hex, "" for one said to this node
+alone, and what it says of itself, as it was said, commas and all
 ```
 
 ### mail-first
@@ -12586,6 +12648,23 @@ for their beacons. With mesh_only :t it does not listen, it has only
 what the other services tell it
 ```
 
+### net-joined
+
+```code
+the two streams of a connection the service says is made, or client_in
+
+let go of
+```
+
+### net-lines
+
+```code
+what the service of this machine says to a thing asked of it that is
+
+a line each, its parts, those that have count of them; :nil if there is
+none or it does not answer
+```
+
 ### net-link-rpc
 
 ```code
@@ -12650,6 +12729,12 @@ the last 10 minutes
 
 ```code
 (net-service) -> netid | :nil
+```
+
+### net-status
+
+```code
+what an answer of the Net service says, :nil if there was none
 ```
 
 ### net-what-is
@@ -14312,6 +14397,16 @@ transform an absolute filename to a relative one
 the way along at sample i, of length 1
 ```
 
+### path-whole
+
+```code
+(path-whole path file) -> :nil | path
+
+the whole of a path that is from where the file is. A string that is
+only like a path, "../../../x" of a file not so deep, is an error to
+(path-to-absolute), and :nil here
+```
+
 ### pbkdf2-bytes
 
 ```code
@@ -15824,6 +15919,14 @@ comes out, 0 if it starts in it; :nil if it never meets it ahead
 
 a color, (read-plain-color), or a paint server, a gradient, by its id,
 with the color after it if there is one, to fall back on, (svg-paint)
+```
+
+### read-form
+
+```code
+(read-form str) -> :nil | form
+
+the first form of a text, :nil if it is not one, a bracket short say
 ```
 
 ### read-length

@@ -64,8 +64,7 @@
 	;session of this machine is not linked to this one, so the nodes of this
 	;machine known here are this session's
 	(defq mine (lisp-nodes :t))
-	(some (# (find (slice (mail-entry-id %0) +long_size (+ +long_size +node_id_size)) mine))
-		(mail-enquire "@Gui,")))
+	(some (# (find (task-nodeid (first %0)) mine)) (mail-entries "@Gui")))
 
 (defun net-start-link (key target)
 	; (net-start-link key target) -> :nil | net_id
@@ -364,10 +363,9 @@
 									(+net_rpc_type +net_rpc_type_hello)
 									(+net_rpc_reply_id (task-mbox)))
 								(mesh-hello (mesh-forget mesh_peers now) my_sys_id now)))
-						(each (lambda (entry)
-								(defq mbox (mail-entry-id entry))
+						(each (lambda ((mbox &ignore))
 								(unless (eql mbox (task-mbox)) (mail-send mbox (cat hello))))
-							(mail-enquire "*Mesh,")))
+							(mail-entries "*Mesh")))
 					(. sessions :each (lambda (handle session)
 							(case (get :type session)
 								(:connecting

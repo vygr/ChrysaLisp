@@ -82,7 +82,7 @@
 	; (desktop? node) -> :t | :nil
 	;a node of this machine that shows a desktop, by its @Gui; one of
 	;another machine's is not seen, its services are its own
-	(some (# (eql (cat "" (task-nodeid (mail-entry-id %0))) (cat "" node))) (mail-enquire "@Gui,")))
+	(some (# (eql (cat "" (task-nodeid (first %0))) (cat "" node))) (mail-entries "@Gui")))
 
 (defun off-desktops (nodes)
 	; (off-desktops nodes) -> nodes

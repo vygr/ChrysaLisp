@@ -98,32 +98,26 @@
 	(long weak_view)
 	(uint type))
 
+(defun gui-ask (service type &optional body view timeout)
+	; (gui-ask service type [body view timeout_us]) -> :nil | answer
+	;one thing asked of a GUI, (mail-ask), with what goes after it, of a
+	;view of this node if it is of one. 10 seconds if not said, it answers
+	;between frames
+	(mail-ask service (cat (setf-> (str-alloc +gui_rpc_size)
+				(+gui_rpc_type type)
+				(+gui_rpc_owner_id (task-mbox))
+				(+gui_rpc_weak_view (if view (weak-ref view) 0))) (ifn body ""))
+		(ifn timeout 10000000)))
+
 (defun gui-rpc (view cmd)
 	; (gui-rpc view cmd) -> :nil | view
-	(when (defq service (mail-here "@Gui"))
-		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (str-alloc +gui_rpc_size)
-				(+gui_rpc_type cmd)
-				(+gui_rpc_reply_id mbox)
-				(+gui_rpc_owner_id (task-mbox))
-				(+gui_rpc_weak_view (weak-ref (ifn view 0)))))
-		(when (mail-read-timeout mbox)
-			view)))
+	(if (gui-ask (mail-here "@Gui") cmd "" view 1000000) view))
 
 (defun gui-theme-rpc (name)
 	; (gui-theme-rpc name) -> :nil | name
 	;tell the GUI the theme of the desktop is now this one, it tells every
 	;window, lib/gui/theme.inc
-	(when (defq service (mail-here "@Gui"))
-		(defq mbox (mail-mbox))
-		(mail-send service (cat (setf-> (str-alloc +gui_rpc_size)
-					(+gui_rpc_type +gui_rpc_type_theme)
-					(+gui_rpc_reply_id mbox)
-					(+gui_rpc_owner_id (task-mbox))
-					;no view, said as the other requests say it
-					(+gui_rpc_weak_view (weak-ref 0))) name))
-		(when (mail-read-timeout mbox)
-			name)))
+	(if (gui-ask (mail-here "@Gui") +gui_rpc_type_theme name :nil 1000000) name))
 
 (defun gui-grab-rpc (&optional title area)
 	; (gui-grab-rpc [title area]) -> :nil | why | (w h pixels)
@@ -133,14 +127,8 @@
 	;its back buffer: its width, its height and its pixels, 32 bits each,
 	;blue green red alpha
 	(when (defq service (mail-service "@Gui"))
-		(defq mbox (mail-mbox))
-		(mail-send service (cat (setf-> (str-alloc +gui_rpc_size)
-					(+gui_rpc_type +gui_rpc_type_grab)
-					(+gui_rpc_reply_id mbox)
-					(+gui_rpc_owner_id (task-mbox))
-					(+gui_rpc_weak_view 0)) (if area (str area) (ifn title ""))))
 		(cond
-			((not (defq reply (mail-read-timeout mbox 10000000))) "no answer from the GUI")
+			((not (defq reply (gui-ask service +gui_rpc_type_grab (if area (str area) title)))) "no answer from the GUI")
 			((starts-with "not read" reply) reply)
 			((> (length reply) 8) (list (get-uint reply 0) (get-uint reply 4) (slice reply 8 -1)))
 			("no window of that title"))))
@@ -149,15 +137,8 @@
 	; (gui-owners-rpc) -> :nil | (owner ...)
 	;the mailbox of the task that has each window of the screen, hex, the
 	;front one first. A test can tell from it which apps have a window
-	(when (defq service (mail-service "@Gui"))
-		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (str-alloc +gui_rpc_size)
-				(+gui_rpc_type +gui_rpc_type_owners)
-				(+gui_rpc_reply_id mbox)
-				(+gui_rpc_owner_id (task-mbox))
-				(+gui_rpc_weak_view 0)))
-		(if (defq reply (mail-read-timeout mbox 10000000))
-			(first (read (string-stream reply))))))
+	(if (defq reply (gui-ask (mail-service "@Gui") +gui_rpc_type_owners))
+		(first (read (string-stream reply)))))
 
 (defun gui-tree-rpc (&optional title key value depth keys)
 	; (gui-tree-rpc [title key value depth keys]) -> :nil | why | text
@@ -166,27 +147,15 @@
 	;is value if a key is given, depth levels of children, :nil for all, and
 	;only the properties keys, a list, :nil for all
 	(when (defq service (mail-service "@Gui"))
-		(defq mbox (mail-mbox))
-		(mail-send service (cat (setf-> (str-alloc +gui_rpc_size)
-					(+gui_rpc_type +gui_rpc_type_tree)
-					(+gui_rpc_reply_id mbox)
-					(+gui_rpc_owner_id (task-mbox))
-					(+gui_rpc_weak_view 0))
-				(str (list (ifn title "") (ifn key "") (ifn value "") (ifn depth -1) (ifn keys (list))))))
-		(ifn (mail-read-timeout mbox 10000000) "no answer from the GUI")))
+		(ifn (gui-ask service +gui_rpc_type_tree
+				(str (list (ifn title "") (ifn key "") (ifn value "") (ifn depth -1) (ifn keys (list)))))
+			"no answer from the GUI")))
 
 (defun gui-input-rpc (events)
 	; (gui-input-rpc events) -> :nil | :t
 	;events, a str of +gui_event structs one after another, given to the GUI
 	;as if from the host's mouse and keyboard, in order, before it answers
-	(when (defq service (mail-service "@Gui"))
-		(defq mbox (mail-mbox))
-		(mail-send service (cat (setf-> (str-alloc +gui_rpc_size)
-					(+gui_rpc_type +gui_rpc_type_input)
-					(+gui_rpc_reply_id mbox)
-					(+gui_rpc_owner_id (task-mbox))
-					(+gui_rpc_weak_view 0)) events))
-		(if (mail-read-timeout mbox 10000000) :t)))
+	(if (gui-ask (mail-service "@Gui") +gui_rpc_type_input events) :t))
 
 (defun gui-locate-rpc (&optional title key value front)
 	; (gui-locate-rpc [title key value front]) -> :nil | why | (x y w h sx sy sw sh)
@@ -195,15 +164,10 @@
 	;and the part of it that can be seen, why if none of it can. With front
 	;the window is put in front of the others first
 	(when (defq service (mail-service "@Gui"))
-		(defq mbox (mail-mbox))
-		(mail-send service (cat (setf-> (str-alloc +gui_rpc_size)
-					(+gui_rpc_type +gui_rpc_type_locate)
-					(+gui_rpc_reply_id mbox)
-					(+gui_rpc_owner_id (task-mbox))
-					(+gui_rpc_weak_view 0))
-				(str (list (ifn title "") (ifn key "") (ifn value "") (if front :t :nil)))))
 		(cond
-			((not (defq reply (mail-read-timeout mbox 10000000))) "no answer from the GUI")
+			((not (defq reply (gui-ask service +gui_rpc_type_locate
+					(str (list (ifn title "") (ifn key "") (ifn value "") (if front :t :nil))))))
+				"no answer from the GUI")
 			((starts-with "(" reply) (first (read (string-stream reply))))
 			(reply))))
 
@@ -211,15 +175,7 @@
 	; (gui-at-rpc x y) -> :nil | str
 	;the title of the window at x y on the screen, the one in front there,
 	;"" if no window is, :nil if the GUI does not answer
-	(when (defq service (mail-service "@Gui"))
-		(defq mbox (mail-mbox))
-		(mail-send service (cat (setf-> (str-alloc +gui_rpc_size)
-					(+gui_rpc_type +gui_rpc_type_at)
-					(+gui_rpc_reply_id mbox)
-					(+gui_rpc_owner_id (task-mbox))
-					(+gui_rpc_weak_view 0))
-				(str (list x y))))
-		(mail-read-timeout mbox 10000000)))
+	(gui-ask (mail-service "@Gui") +gui_rpc_type_at (str (list x y))))
 
 (defun gui-wait (ask secs)
 	; (gui-wait ask secs) -> answer

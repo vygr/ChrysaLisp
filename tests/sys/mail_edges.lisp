@@ -97,6 +97,37 @@
 (assert-error "an error goes up past a name said" (me-throws) {me-throws, a test})
 (assert-eq "and when an error goes up past it" 0 (length (mail-enquire "MailEdgeThrow")))
 
+;what is said as a name, taken apart: the mailbox, the machine, and what it
+;says of itself as it was said. Not one of a longer name
+(defq me_key (mail-declare me_a "MailEdgeSaid" "one, two,,three") me_more (mail-declare me_a "MailEdgeSaidMore" "x"))
+(assert-eq "one of that name" 1 (length (mail-entries "MailEdgeSaid")))
+(assert-eq "its mailbox" (hex-encode me_a) (hex-encode (first (first (mail-entries "MailEdgeSaid")))))
+(assert-eq "what it says, commas and all" "one, two,,three" (third (first (mail-entries "MailEdgeSaid"))))
+(assert-eq "the mailbox in hex is as the entry has it" (hex-encode me_a)
+	(second (split (first (mail-enquire "MailEdgeSaid,")) ",")))
+(setq me_key (mail-declare me_a "MailEdgeSaid" "") me_more :nil)
+(assert-eq "one that says nothing" "" (third (first (mail-entries "MailEdgeSaid"))))
+(setq me_key :nil)
+(assert-list-eq "none of that name" '() (mail-entries "MailEdgeSaid"))
+
+;a service asked, the mailbox of the answer put where every request has it.
+;It says back what it was sent after that, and nothing to "hush"
+(save (cat "(while (defq m (mail-read-timeout (task-mbox) 5000000)) (defq said (slice m +net_id_size -1))"
+	" (unless (eql said \qhush\q) (mail-send (slice m 0 +net_id_size) said)))") "tests/scratch/zz_ask.lisp")
+(defq me_svc (open-child "tests/scratch/zz_ask.lisp" +kn_call_pin) me_request (cat (str-alloc +net_id_size) "what"))
+(assert-eq "what a service answers" "what" (mail-ask me_svc me_request))
+(assert-eq "and again, the request as it was" "what" (mail-ask me_svc me_request 5000000))
+(assert-eq "none in the time" :nil (mail-ask me_svc (cat (str-alloc +net_id_size) "hush") 1000))
+(assert-eq "no service" :nil (mail-ask :nil me_request))
+(pii-remove "tests/scratch/zz_ask.lisp")
+
+;what a child is told first
+(save "(defq m (child-said)) (mail-send (hex-decode m) \qheard\q)" "tests/scratch/zz_said.lisp")
+(defq me_heard (mail-mbox))
+(mail-send (open-child "tests/scratch/zz_said.lisp" +kn_call_pin) (hex-encode me_heard))
+(assert-eq "a child told what to do" "heard" (mail-read-timeout me_heard 5000000))
+(pii-remove "tests/scratch/zz_said.lisp")
+
 ;a message is a string, not a list
 (assert-error "send a list" (mail-send me_a (list 1 2)) {(mail-send mbox str) wrong_types})
 

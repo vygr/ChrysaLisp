@@ -52,34 +52,17 @@
 	;in hex, as mesh lists it: what is in its store looked at, put or got,
 	;as a client, this machine no member of it
 	(defq system (to-upper system))
-	(some (lambda (entry)
-			(defq svc (mail-entry-id entry)
-				node (slice svc +long_size (+ +long_size +node_id_size)))
+	(some (lambda ((svc &ignore))
+			(defq node (task-nodeid svc))
 			(if (some (# (and (starts-with system (to-upper (hex-encode %0))) (find node (lisp-nodes %0)))) (lisp-systems))
 				svc))
-		(mail-enquire (cat +storage_group ","))))
+		(mail-entries +storage_group)))
 
 (defun storage-there? (svc)
 	; (storage-there? svc) -> :nil | :t
 	;is the task of a service there still: one of this node can be asked,
 	;one of another only if its node is
 	(if (if (eql (task-nodeid svc) (task-nodeid)) (mail-validate svc) (find (task-nodeid svc) (lisp-nodes))) :t))
-
-(defun storage-ask (svc type &optional body wait)
-	; (storage-ask svc type [body wait]) -> :nil | answer
-	;one thing asked of a service, and what it says. :nil if it says
-	;nothing in the time, seconds, or with :t, as long as it takes while
-	;the service is there: a sweep or a check of a big store is minutes.
-	;A new mailbox each time: an answer that comes late is to a mailbox
-	;nobody reads
-	(when svc
-		(defq mbox (mail-mbox) answer :nil)
-		(mail-send svc (cat (setf-> (str-alloc +storage_rpc_size)
-					(+storage_rpc_reply_id mbox) (+storage_rpc_type type)) (ifn body "")))
-		(if (eql wait :t)
-			(until (or (setq answer (mail-read-timeout mbox 1000000)) (not (storage-there? svc))))
-			(setq answer (mail-read-timeout mbox (* (ifn wait +storage_wait) 1000000))))
-		answer))
 
 (defun storage-send (svc type &optional body)
 	; (storage-send svc type [body]) -> mbox
@@ -90,6 +73,20 @@
 	(mail-send svc (cat (setf-> (str-alloc +storage_rpc_size)
 				(+storage_rpc_reply_id mbox) (+storage_rpc_type type)) (ifn body "")))
 	mbox)
+
+(defun storage-ask (svc type &optional body wait)
+	; (storage-ask svc type [body wait]) -> :nil | answer
+	;one thing asked of a service, and what it says. :nil if it says
+	;nothing in the time, seconds, or with :t, as long as it takes while
+	;the service is there: a sweep or a check of a big store is minutes.
+	;A new mailbox each time: an answer that comes late is to a mailbox
+	;nobody reads
+	(when svc
+		(defq mbox (storage-send svc type body) answer :nil)
+		(if (eql wait :t)
+			(until (or (setq answer (mail-read-timeout mbox 1000000)) (not (storage-there? svc))))
+			(setq answer (mail-read-timeout mbox (* (ifn wait +storage_wait) 1000000))))
+		answer))
 
 (defun storage-result (answer)
 	; (storage-result answer) -> (:ok entry) | (:stale entry) | (:missing names) | (:full :nil) | (:none :nil) | (:lost :nil)
@@ -143,14 +140,13 @@
 	(when (defq svc (storage-service name))
 		(push ids (defq id (. (ifn (storage-info svc) (Emap)) :find :id)))
 		(push out (list id svc :nil)))
-	(each (lambda (entry)
-			(defq parts (split entry ","))
-			(when (> (length parts) 3)
-				(bind '(id member &ignore) (split (elem-get parts 3) " "))
+	(each (lambda ((svc & info))
+			(when (nempty? info)
+				(bind '(id member &ignore) (split info " "))
 				(unless (find id ids)
 					(push ids id)
-					(push out (list id (hex-decode (second parts)) member)))))
-		(mail-enquire (cat (ifn group +storage_group) ",")))
+					(push out (list id svc member)))))
+		(mail-entries (ifn group +storage_group)))
 	out)
 
 (defun storage-service-of (who &optional name group)
@@ -850,13 +846,10 @@
 	;a gopher sent, as (storage-walk), and not waited for: where what it
 	;comes back with will be, for (storage-walk-answer). So many can be
 	;out at once
-	(defq mbox (mail-mbox) svc (ifn svc (storage-service)))
-	(when svc
+	(if (setd svc (storage-service))
 		;who it is from, - for not another member, and all there is of it
-		(mail-send svc (cat (setf-> (str-alloc +storage_rpc_size)
-					(+storage_rpc_reply_id mbox) (+storage_rpc_type +storage_type_walk))
-				"-" +storage_lf (str (list name (ifn at 0) state visit (list) (list)))))
-		mbox))
+		(storage-send svc +storage_type_walk
+			(cat "-" +storage_lf (str (list name (ifn at 0) state visit (list) (list)))))))
 
 (defun storage-walk-answer (mbox &optional wait)
 	; (storage-walk-answer mbox [wait]) -> :nil | (state trail)
@@ -1143,7 +1136,7 @@
 	; (storage-record-members [group]) -> (netid ...)
 	;the services of every member of a store of that group that is there,
 	;on every machine, *Storage if not given
-	(map (const mail-entry-id) (mail-enquire (cat (ifn group +storage_group) ","))))
+	(map (const first) (mail-entries (ifn group +storage_group))))
 
 (defun storage-stop-here ()
 	; (storage-stop-here) -> (netid ...)

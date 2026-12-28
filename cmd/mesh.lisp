@@ -44,8 +44,7 @@
 (defun joined? ()
 	;has a node of this machine a Net service that is in the mesh
 	(defq here (lisp-nodes :t))
-	(some (# (find (slice (mail-entry-id %0) +mailbox_id_size -1) here))
-		(mail-enquire "*Mesh,")))
+	(some (# (find (task-nodeid (first %0)) here)) (mail-entries "*Mesh")))
 
 (defun status ()
 	(defq key (if (pii-fstat "mesh_key") :t) is_joined (joined?) systems (lisp-systems))

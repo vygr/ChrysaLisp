@@ -26,6 +26,8 @@ service is not seen to have it everywhere at once, but a moment later,
 
 To find one, `sys/lisp.inc` has:
 
+* `(mail-entries name)`, all of them, each `(mbox system info)`.
+
 * `(mail-first name)`, the first the list has.
 
 * `(mail-here name)`, one on this node, whose task is still there: the

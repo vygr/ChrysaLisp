@@ -38,7 +38,7 @@ docs/reference/vp_classes/host_os.cwb
 
 ### (pii-spawn args) -> pid | -1
 
-### (pii-time) -> ns
+### (pii-time) -> us
 
 ### (pii-write-char fd char) -> char
 

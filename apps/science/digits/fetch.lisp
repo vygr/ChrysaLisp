@@ -8,8 +8,7 @@
 ;kept, or ! and why one could not be
 
 (defun main ()
-	;who started it may be gone before it says where to tell
-	(when (defq reply (mail-read-timeout (task-mbox) 10000000))
+	(when (defq reply (child-said))
 		(defq why :nil)
 		(each (lambda (file)
 				(unless why

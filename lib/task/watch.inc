@@ -307,11 +307,7 @@
 (defun watch-runs ()
 	; (watch-runs) -> ((name mbox) ...)
 	;each run there is to watch, its name and its mailbox
-	(map (lambda (entry)
-			;name,mailbox,system,info
-			(bind '(& id & &rest info) (split entry ","))
-			(list (join info ",") (hex-decode id)))
-		(mail-enquire (cat +watch_service ","))))
+	(map (lambda ((mbox & info)) (list info mbox)) (mail-entries +watch_service)))
 
 (defun watch-mine (what)
 	; (watch-mine what) -> watch

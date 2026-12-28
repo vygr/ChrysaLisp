@@ -942,6 +942,14 @@ seen:
 *	**`Name`, local:** no prefix, seen only on the node that declared it.
 	`Terminal`.
 
+**Asking a service is `(mail-ask service request [timeout_us])`**, never a
+mailbox, a send and a timed read written out: every request starts with
+`(netid reply_id)` and it fills that in, so a request sets its type and its
+own fields only. `:nil` if the service is `:nil` or does not answer. Who is
+said as a name is `(mail-entries name)`, `((mbox system info) ...)`, never an
+entry `split` at its commas; the first a child is told is `(child-said)`.
+All in `sys/lisp.inc`.
+
 ### Distributed JIT Compilation Pipeline
 
 A shader's native is assembled at run time under a lock on its obj path,

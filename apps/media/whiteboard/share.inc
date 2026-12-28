@@ -68,12 +68,11 @@
 	; (share-boards) -> ((mailbox hex info) ...)
 	;the other boards of the mesh
 	(defq own (share-own))
-	(reduce (lambda (out entry)
-			(defq parts (split entry ","))
-			(and (= (length parts) 4) (nql (second parts) own)
-				(push out (list (second parts) (elem-get parts 3))))
+	(reduce (lambda (out (mbox & info))
+			(and (nempty? info) (nql (defq id (hex-encode mbox)) own)
+				(push out (list id info)))
 			out)
-		(mail-enquire "*Whiteboard") (list)))
+		(mail-entries "*Whiteboard") (list)))
 
 (defun share-host-found ()
 	; (share-host-found) -> :nil | mailbox hex

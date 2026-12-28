@@ -117,13 +117,10 @@
 
 ; Snapshot of all known *Chat peers: list of (name mbox_hex sys_id_hex) triples
 (defun enquire-snapshot ()
-	(reduce (lambda (acc entry)
-			(defq parts (split entry ","))
-			(when (= (length parts) 4)
-				(bind '(& mbox_hex sys_id_hex cname) parts)
-				(push acc (list cname mbox_hex sys_id_hex)))
+	(reduce (lambda (acc (mbox sys_id_hex cname))
+			(if (nempty? cname) (push acc (list cname (hex-encode mbox) sys_id_hex)))
 			acc)
-		(mail-enquire "*Chat") (list)))
+		(mail-entries "*Chat") (list)))
 
 (defun presence-key (sys_id_hex cname)
 	(cat sys_id_hex "," cname))

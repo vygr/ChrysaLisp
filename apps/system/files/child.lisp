@@ -274,5 +274,4 @@
 	(. *window* :close))
 
 (defun main ()
-	;its parent may be gone before it says what is wanted
-	(if (defq msg (mail-read-timeout (task-mbox) 10000000)) (picker-run msg)))
+	(if (defq msg (child-said)) (picker-run msg)))

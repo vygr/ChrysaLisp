@@ -1167,8 +1167,9 @@ name. And the many-field forms are the iterators again: `setf->` is a
 `reduce!` of `obj-set` over three lists side by side, the offsets, the
 types and the values, the object the value it carries; `getf->` is a
 `map!` of `obj-get` over two. Every service's requests are made so, the
-lock service's `(setf-> (str-alloc +lock_history_size) (+lock_rpc_reply_id
-mbox) (+lock_rpc_type +lock_type_history))` among them.
+lock service's `(setf-> (str-alloc +lock_history_size) (+lock_rpc_type
++lock_type_history))` among them, the mailbox for the answer put in by
+`(mail-ask service request)`.
 
 ```lisp
 (structure +demo 0 (uint kind) (ushort port) (long stamp))

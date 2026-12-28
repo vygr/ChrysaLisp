@@ -4,8 +4,7 @@
 ;the session is stopped here, its nodes and their notes cleared, and no
 ;desktop of it is left up. Sent the name of the run.
 (import "./rack.inc")
-;who started it may be gone before it says which run
-(when (defq run (mail-read-timeout (task-mbox) 10000000))
+(when (defq run (child-said))
 	(defq file (cat +rack_alive run))
 	(while (and (defq then (load file)) (< (- (pii-time) (str-to-num then)) +rack_stale))
 		(task-sleep 1000000))

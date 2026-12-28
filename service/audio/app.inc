@@ -93,30 +93,27 @@
 	;no desktop has any one there is on the machine
 	(mail-service "@Audio"))
 
+(defun audio-ask-of (type handle)
+	; (audio-ask-of type handle) -> :nil | num
+	;one thing asked of the service about a sound or a stream it has
+	(if (defq reply (mail-ask (audio-service) (setf-> (str-alloc +audio_remove_size)
+				(+audio_rpc_type type) (+audio_remove_handle handle))))
+		(getf reply +audio_ret_retval)))
+
 (defun sfx-load (file)
 	; (sfx-load file) -> :nil | sound
 	;a recording, a .wav, loaded by the host to be played, the one of it
 	;however many load it, let go of by (sfx-free); :nil if it can not be,
 	;or there is no service
-	(when (defq service (audio-service))
-		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (cat (str-alloc +audio_add_size) file)
-				(+audio_rpc_reply_id mbox)
-				(+audio_rpc_type +audio_type_add)))
-		(and (defq reply (mail-read-timeout mbox))
-			(> (defq sound (getf reply +audio_ret_retval)) 0) sound)))
+	(and (defq reply (mail-ask (audio-service) (setf-> (cat (str-alloc +audio_add_size) file)
+				(+audio_rpc_type +audio_type_add))))
+		(> (defq sound (getf reply +audio_ret_retval)) 0) sound))
 
 (defun sfx-free (sound)
 	; (sfx-free sound)
 	;a sound let go of, stopped if it is playing and was the last hold of
 	;it, nothing if :nil
-	(when (and sound (defq service (audio-service)))
-		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (str-alloc +audio_remove_size)
-				(+audio_rpc_reply_id mbox)
-				(+audio_rpc_type +audio_type_remove)
-				(+audio_remove_handle sound)))
-		(mail-read-timeout mbox)))
+	(if sound (audio-ask-of +audio_type_remove sound)))
 
 ;a message with nothing of a voice said yet; the number of this task's last
 ;voice, and what they count from, its own; and the field each key says,
@@ -220,52 +217,32 @@
 	; (audio-listen-rpc who) -> :t | :nil
 	;who is to be sent what the microphone hears, again before the lease is
 	;out to go on being. :nil if there is no microphone
-	(when (defq service (audio-service))
-		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (str-alloc +audio_listen_size)
-				(+audio_rpc_reply_id mbox)
-				(+audio_rpc_type +audio_type_listen)
-				(+audio_listen_who who)))
-		(and (defq reply (mail-read-timeout mbox)) (= (getf reply +audio_ret_retval) 0))))
+	(and (defq reply (mail-ask (audio-service) (setf-> (str-alloc +audio_listen_size)
+				(+audio_rpc_type +audio_type_listen) (+audio_listen_who who))))
+		(= (getf reply +audio_ret_retval) 0)))
 
 (defun audio-hush-rpc (who)
 	; (audio-hush-rpc who)
-	(when (defq service (audio-service))
-		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (str-alloc +audio_listen_size)
-				(+audio_rpc_reply_id mbox)
-				(+audio_rpc_type +audio_type_hush)
-				(+audio_listen_who who)))
-		(mail-read-timeout mbox)))
+	(mail-ask (audio-service) (setf-> (str-alloc +audio_listen_size)
+			(+audio_rpc_type +audio_type_hush) (+audio_listen_who who))))
 
 (defun audio-stream-open-rpc (&optional rate channels)
 	; (audio-stream-open-rpc [rate channels]) -> :nil | handle
 	;a stream to play as it comes, :nil if there is no room or no sound. Of
 	;16 bit samples, 1 or 2 channels, left first, at a rate of 8000 to
 	;48000; 16000 mono, +sound_rate, if not said
-	(when (defq service (audio-service))
-		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (str-alloc +audio_stream_open_size)
-				(+audio_rpc_reply_id mbox)
+	(and (defq reply (mail-ask (audio-service) (setf-> (str-alloc +audio_stream_open_size)
 				(+audio_rpc_type +audio_type_stream_open)
 				(+audio_stream_open_rate (ifn rate 16000))
-				(+audio_stream_open_channels (ifn channels 1))))
-		(and (defq reply (mail-read-timeout mbox))
-			(/= (defq handle (getf reply +audio_ret_retval)) 0) handle)))
+				(+audio_stream_open_channels (ifn channels 1)))))
+		(/= (defq handle (getf reply +audio_ret_retval)) 0) handle))
 
 (defun audio-stream-left-rpc (handle)
 	; (audio-stream-left-rpc handle) -> :nil | frames
 	;how many frames of a stream are still to be played, what was written
-	;less what has been heard: a player keeps its pictures to its sound so
-	(when (defq service (audio-service))
-		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (str-alloc +audio_remove_size)
-				(+audio_rpc_reply_id mbox)
-				(+audio_rpc_type +audio_type_stream_left)
-				(+audio_remove_handle handle)))
-		;no such stream is -1
-		(and (defq reply (mail-read-timeout mbox))
-			(/= (defq left (getf reply +audio_ret_retval)) -1) left)))
+	;less what has been heard: a player keeps its pictures to its sound so.
+	;The service says -1 of no such stream
+	(and (defq left (audio-ask-of +audio_type_stream_left handle)) (/= left -1) left))
 
 (defun audio-stream-write-rpc (handle data)
 	; (audio-stream-write-rpc handle data)
@@ -278,10 +255,4 @@
 
 (defun audio-stream-close-rpc (handle)
 	; (audio-stream-close-rpc handle)
-	(when (defq service (audio-service))
-		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (str-alloc +audio_remove_size)
-				(+audio_rpc_reply_id mbox)
-				(+audio_rpc_type +audio_type_stream_close)
-				(+audio_remove_handle handle)))
-		(mail-read-timeout mbox)))
+	(audio-ask-of +audio_type_stream_close handle))

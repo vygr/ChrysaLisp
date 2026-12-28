@@ -5,24 +5,30 @@
 (import "./mail/struct.inc")
 (import "./pii/struct.inc")
 
-(defun mail-entry-id (entry)
-	; (mail-entry-id entry) -> net_id
-	;the mailbox of an entry as (mail-enquire) gives them, name,id,info
-	(hex-decode (second (split entry ","))))
+(defun mail-entries (name)
+	; (mail-entries name) -> ((mbox system info) ...)
+	;all that are said as name, (mail-declare), wherever they are: the
+	;mailbox, the id of its machine in hex, "" for one said to this node
+	;alone, and what it says of itself, as it was said, commas and all
+	(map (lambda (entry)
+			(bind '(is id &optional system &ignore) (split entry ","))
+			(setd system "")
+			(defq at (+ (length is) (length id) (length system) 3))
+			(list (hex-decode id) system (if (< at (length entry)) (slice entry at -1) "")))
+		(mail-enquire (cat name ","))))
 
 (defun mail-first (name)
 	; (mail-first name) -> :nil | net_id
 	;the mailbox of the first said as name, (mail-declare), wherever it is
-	(if (nempty? (defq found (mail-enquire (cat name ",")))) (mail-entry-id (first found))))
+	(if (nempty? (defq found (mail-entries name))) (first (first found))))
 
 (defun mail-lowest (name)
 	; (mail-lowest name) -> :nil | net_id
 	;the lowest mailbox said as name. A service that is to be one may be
 	;started twice at once, by two that each found none: every task that
 	;sees both picks the same this way, the one that stays, (mail-single)
-	(if (nempty? (defq found (mail-enquire (cat name ","))))
-		(hex-decode (reduce (# (if (< (cmp %1 %0) 0) %1 %0))
-				(map (# (second (split %0 ","))) found)))))
+	(if (nempty? (defq found (mail-entries name)))
+		(reduce (# (if (< (cmp %1 %0) 0) %1 %0)) (map (const first) found))))
 
 (defun mail-single (name mbox)
 	; (mail-single name mbox) -> :nil | net_id
@@ -48,10 +54,8 @@
 	;of its entry, is not had. Each desktop is a node, so this is the one of this desktop,
 	;the guard of a service or an app there is to be one of
 	(defq node (task-nodeid))
-	(some (lambda (entry)
-			(defq id (mail-entry-id entry))
-			(and (eql (task-nodeid id) node) (mail-validate id) id))
-		(mail-enquire (cat name ","))))
+	(some (lambda ((id &ignore)) (and (eql (task-nodeid id) node) (mail-validate id) id))
+		(mail-entries name)))
 
 (defun mail-service (name)
 	; (mail-service name) -> :nil | net_id
@@ -61,10 +65,8 @@
 	;here is dead; one on another can not be asked, (mail-validate) knows
 	;only the mailboxes of the node it is asked on
 	(or (mail-here name)
-		(some (lambda (entry)
-				(defq id (mail-entry-id entry))
-				(if (nql (task-nodeid id) (task-nodeid)) id))
-			(mail-enquire (cat name ",")))))
+		(some (lambda ((id &ignore)) (if (nql (task-nodeid id) (task-nodeid)) id))
+			(mail-entries name))))
 
 (defun task-mboxes (size)
 	; (task-mboxes size) -> ((task-mbox) [temp_mbox] ...)
@@ -324,7 +326,23 @@
 		(mail-timeout timer 0 0)
 		(mail-read mbox)))
 
-(defq mail-timeout-read mail-read-timeout)
+(defun mail-ask (service request &optional timeout)
+	; (mail-ask service request [timeout_us]) -> :nil | answer
+	;a request of a service, and what it answers, :nil if service is :nil or
+	;it says nothing in the time, a second if not said. Every service's
+	;request starts with the mailbox its answer goes to, (netid reply_id),
+	;and that is put in here, a new one each time: an answer that comes late
+	;is to a mailbox nobody reads. One that has more than one wait to make,
+	;or something to call back if none comes, sends its own
+	(when service
+		(mail-send service (cat (defq mbox (mail-mbox)) (slice request +net_id_size -1)))
+		(mail-read-timeout mbox timeout)))
+
+(defun child-said ()
+	; (child-said) -> :nil | msg
+	;the first a child is told, what it is to do, ten seconds waited for:
+	;who started it may be gone before it says
+	(mail-read-timeout (task-mbox) 10000000))
 
 (defun node-nets ()
 	; (node-nets) -> ((id shape total (pid ...) (link ...) file sid) ...)

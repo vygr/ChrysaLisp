@@ -34,16 +34,14 @@
 	;the other members of my store that are there, and not cut off from
 	;me, nor I from them: each with what it says of itself
 	(defq out (list) cut (. me :find :cut))
-	(each (lambda (entry)
-			;a name known over every machine is told with the system it is on:
-			;the name, where, the system, and what was said of it, which is last
-			(defq parts (split entry ",") about (split (last parts) " ") where (hex-decode (second parts)))
+	(each (lambda ((where & info))
+			(defq about (split info " "))
 			(and (= (length about) 2) (eql (first about) (. me :find :store))
 				(nql (second about) (. me :find :member)) (not (find (second about) cut))
 				(defq state (storage-state where))
 				(not (find (. me :find :member) (. state :find :cut)))
 				(push out (list (second about) where state))))
-		(mail-enquire (cat group ",")))
+		(mail-entries group))
 	out)
 
 (defun notes-at (notes)

@@ -83,62 +83,43 @@
 	(or (mail-await net-service :nil :nil 500000)
 		(mail-await net-service "service/net/app.lisp" +kn_call_run 1000000)))
 
+(defun net-status (reply)
+	;what an answer of the Net service says, :nil if there was none
+	(if reply (getf reply +net_rpc_reply_status)))
+
+(defun net-joined (reply client_in)
+	;the two streams of a connection the service says is made, or client_in
+	;let go of
+	(cond
+		((eql (net-status reply) 0) (list client_in (out-stream (getf reply +net_rpc_reply_server_in_mbox))))
+		(:t (in-set-state client_in +stream_mail_state_aborted) :nil)))
+
 (defun net-open-rpc (host port)
 	; (net-open-rpc host port) -> (client_in client_out) | :nil
-	(defq svc (ensure-net-service) result :nil)
-	(when svc
-		(defq client_in (in-stream) reply_mbox (mail-mbox)
-			req (setf-> (cat (str-alloc +net_rpc_connect_size) host)
+	(when (defq svc (ensure-net-service))
+		(defq client_in (in-stream))
+		(net-joined (mail-ask svc (setf-> (cat (str-alloc +net_rpc_connect_size) host)
 				(+net_rpc_type +net_rpc_type_connect)
-				(+net_rpc_reply_id reply_mbox)
 				(+net_rpc_connect_client_in_mbox (in-mbox client_in))
-				(+net_rpc_connect_port port)))
-		(mail-send svc req)
-		(defq reply (mail-read-timeout reply_mbox))
-		(if (and reply (= (getf reply +net_rpc_reply_status) 0))
-			(progn
-				(defq server_in_mbox (getf reply +net_rpc_reply_server_in_mbox)
-					client_out (out-stream server_in_mbox))
-				(setq result (list client_in client_out)))
-			(in-set-state client_in +stream_mail_state_aborted)))
-	result)
+				(+net_rpc_connect_port port))) client_in)))
 
 (defun net-listen-rpc (port accept_mbox)
 	; (net-listen-rpc port accept_mbox) -> listener_handle | :nil
-	(defq svc (ensure-net-service) handle :nil)
-	(when svc
-		(defq reply_mbox (mail-mbox)
-			req (setf-> (str-alloc +net_rpc_listen_size)
-				(+net_rpc_type +net_rpc_type_listen)
-				(+net_rpc_reply_id reply_mbox)
-				(+net_rpc_listen_accept_mbox accept_mbox)
-				(+net_rpc_listen_port port)))
-		(mail-send svc req)
-		(defq reply (mail-read-timeout reply_mbox))
-		(and reply (= (getf reply +net_rpc_reply_status) 0)
-			(setq handle (getf reply +net_rpc_reply_handle))))
-	handle)
+	(defq reply (mail-ask (ensure-net-service) (setf-> (str-alloc +net_rpc_listen_size)
+			(+net_rpc_type +net_rpc_type_listen)
+			(+net_rpc_listen_accept_mbox accept_mbox)
+			(+net_rpc_listen_port port))))
+	(if (eql (net-status reply) 0) (getf reply +net_rpc_reply_handle)))
 
 (defun net-accept-rpc (offer_msg)
 	; (net-accept-rpc offer_msg) -> (client_in client_out) | :nil
-	(defq svc (net-service) result :nil
-		conn_handle (getf offer_msg +net_msg_offer_conn_handle))
+	(defq svc (net-service) conn_handle (getf offer_msg +net_msg_offer_conn_handle))
 	(when (and svc (> conn_handle 0))
-		(defq client_in (in-stream) reply_mbox (mail-mbox)
-			req (setf-> (str-alloc +net_rpc_accept_size)
+		(defq client_in (in-stream))
+		(net-joined (mail-ask svc (setf-> (str-alloc +net_rpc_accept_size)
 				(+net_rpc_type +net_rpc_type_accept)
-				(+net_rpc_reply_id reply_mbox)
 				(+net_rpc_accept_client_in_mbox (in-mbox client_in))
-				(+net_rpc_accept_conn_handle conn_handle)))
-		(mail-send svc req)
-		(defq reply (mail-read-timeout reply_mbox))
-		(if (and reply (= (getf reply +net_rpc_reply_status) 0))
-			(progn
-				(defq server_in_mbox (getf reply +net_rpc_reply_server_in_mbox)
-					client_out (out-stream server_in_mbox))
-				(setq result (list client_in client_out)))
-			(in-set-state client_in +stream_mail_state_aborted)))
-	result)
+				(+net_rpc_accept_conn_handle conn_handle))) client_in)))
 
 (defun net-close-rpc (conn)
 	; (net-close-rpc (client_in client_out))
@@ -146,46 +127,24 @@
 
 (defun net-link-rpc (target)
 	; (net-link-rpc target) -> status | :nil
-	(defq svc (ensure-net-service))
-	(if svc
-		(progn
-			(defq reply_mbox (mail-mbox)
-				req (setf-> (cat (str-alloc +net_rpc_link_size) target)
-					(+net_rpc_type +net_rpc_type_link)
-					(+net_rpc_reply_id reply_mbox)))
-			(mail-send svc req)
-			(defq reply (mail-read-timeout reply_mbox))
-			(if reply (getf reply +net_rpc_reply_status) :nil))
+	(if (defq svc (ensure-net-service))
+		(net-status (mail-ask svc (setf-> (cat (str-alloc +net_rpc_link_size) target)
+				(+net_rpc_type +net_rpc_type_link))))
 		(mail-send (open-child "service/net/link" +kn_call_pin) target)))
 
 (defun net-beacon-rpc (port)
 	; (net-beacon-rpc port) -> status | :nil
-	(defq svc (ensure-net-service))
-	(when svc
-		(defq reply_mbox (mail-mbox)
-			req (setf-> (str-alloc +net_rpc_beacon_size)
-				(+net_rpc_type +net_rpc_type_beacon)
-				(+net_rpc_reply_id reply_mbox)
-				(+net_rpc_beacon_port port)))
-		(mail-send svc req)
-		(defq reply (mail-read-timeout reply_mbox))
-		(if reply (getf reply +net_rpc_reply_status) :nil)))
+	(net-status (mail-ask (ensure-net-service) (setf-> (str-alloc +net_rpc_beacon_size)
+			(+net_rpc_type +net_rpc_type_beacon) (+net_rpc_beacon_port port)))))
 
 (defun net-discover-rpc (&optional mesh_only)
 	; (net-discover-rpc [mesh_only]) -> status | :nil
 	;the service makes a mesh with the others it can reach, and listens
 	;for their beacons. With mesh_only :t it does not listen, it has only
 	;what the other services tell it
-	(defq svc (ensure-net-service))
-	(when svc
-		(defq reply_mbox (mail-mbox)
-			req (setf-> (str-alloc +net_rpc_discover_size)
-				(+net_rpc_type +net_rpc_type_discover)
-				(+net_rpc_reply_id reply_mbox)
-				(+net_rpc_discover_udp (if mesh_only 0 1))))
-		(mail-send svc req)
-		(defq reply (mail-read-timeout reply_mbox))
-		(if reply (getf reply +net_rpc_reply_status) :nil)))
+	(net-status (mail-ask (ensure-net-service) (setf-> (str-alloc +net_rpc_discover_size)
+			(+net_rpc_type +net_rpc_type_discover)
+			(+net_rpc_discover_udp (if mesh_only 0 1))))))
 
 (defun net-what-is (system)
 	; (net-what-is system) -> str
@@ -207,21 +166,21 @@
 		(mail-send svc (cat (setf-> (str-alloc +net_rpc_refused_size)
 					(+net_rpc_type +net_rpc_type_refused)) where " " (hex-encode head)))))
 
+(defun net-lines (type size count)
+	;what the service of this machine says to a thing asked of it that is
+	;a line each, its parts, those that have count of them; :nil if there is
+	;none or it does not answer
+	(when (defq reply (mail-ask (net-service) (setf-> (str-alloc size) (+net_rpc_type type))))
+		(filter (# (= (length %0) count))
+			(map (# (split %0 " ")) (split (slice reply +net_rpc_reply_size -1) "\n")))))
+
 (defun net-refused-rpc ()
 	; (net-refused-rpc) -> :nil | ((where head seconds) ...)
 	;the machines a door closed on lately, for speaking another link: where,
 	;the first bytes of the hello it sent, and how long ago. The last 8, of
 	;the last 10 minutes
-	(when (defq svc (net-service))
-		(defq reply_mbox (mail-mbox))
-		(mail-send svc (setf-> (str-alloc +net_rpc_refusals_size)
-				(+net_rpc_type +net_rpc_type_refusals)
-				(+net_rpc_reply_id reply_mbox)))
-		(when (defq reply (mail-read-timeout reply_mbox))
-			(reduce (lambda (out line)
-					(when (= (length (defq parts (split line " "))) 3)
-						(push out (list (first parts) (hex-decode (to-upper (second parts))) (str-to-num (third parts)))))
-					out) (split (slice reply +net_rpc_reply_size -1) "\n") (list)))))
+	(if (defq lines (net-lines +net_rpc_type_refusals +net_rpc_refusals_size 3))
+		(map (lambda ((where head secs)) (list where (hex-decode (to-upper head)) (str-to-num secs))) lines)))
 
 (defun net-peers-rpc ()
 	; (net-peers-rpc) -> :nil | ((system_id ip port linked build link) ...)
@@ -230,15 +189,7 @@
 	;is "same", "differs" or "unknown", the boot image they run as against
 	;this one's, and link "same", "unknown", or the version of the link
 	;they speak if it is another. :nil if the service does not answer
-	(when (defq svc (net-service))
-		(defq reply_mbox (mail-mbox))
-		(mail-send svc (setf-> (str-alloc +net_rpc_peers_size)
-				(+net_rpc_type +net_rpc_type_peers)
-				(+net_rpc_reply_id reply_mbox)))
-		(when (defq reply (mail-read-timeout reply_mbox))
-			(reduce (lambda (out line)
-					(if (= (length (defq parts (split line " "))) 6) (push out parts))
-					out) (split (slice reply +net_rpc_reply_size -1) "\n") (list)))))
+	(net-lines +net_rpc_type_peers +net_rpc_peers_size 6))
 
 ;a session of this machine that gave the mesh port to a desktop, the
 ;member as a rule, listens on this, and a desktop that has the port says on

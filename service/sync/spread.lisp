@@ -38,5 +38,4 @@
 					(sync-services name))))))
 
 (defun main ()
-	;who started it may be gone before it says what is wanted
-	(if (defq said (mail-read-timeout (task-mbox) 10000000)) (child-run said)))
+	(if (defq said (child-said)) (child-run said)))

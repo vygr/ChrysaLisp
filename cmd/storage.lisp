@@ -153,25 +153,21 @@
 	;says the store and the member it is as it joins the group, the name,
 	;the service, its machine, then those
 	(defq id (cat (. (storage-info svc) :find :id) " "))
-	(reduce (lambda (out entry)
-			(and (> (length (defq parts (split entry ","))) 3) (starts-with id (elem-get parts 3))
-				(push out (slice (elem-get parts 3) (length id) -1)))
+	(reduce (lambda (out (& & info))
+			(if (starts-with id info) (push out (slice info (length id) -1)))
 			out)
-		(mail-enquire (cat +storage_group ",")) (list)))
+		(mail-entries +storage_group) (list)))
 
 (defun store-known (svc)
 	;the members of a store, as it and every other member up now know them:
 	;one just joined has not met them yet
 	(defq id (. (defq info (storage-info svc)) :find :id) me (. info :find :member)
 		all (ifn (storage-members :nil svc) (list)))
-	(each (lambda (entry)
-			;the group's name, the service, its machine, and the store and member
-			(defq parts (split entry ","))
-			(and (> (length parts) 3) (starts-with (cat id " ") (elem-get parts 3))
-				(nql (cat id " " me) (elem-get parts 3))
+	(each (lambda ((mbox & info))
+			(and (starts-with (cat id " ") info) (nql (cat id " " me) info)
 				(each (# (unless (find %0 all) (push all %0)))
-					(ifn (storage-members :nil (hex-decode (second parts))) (list)))))
-		(mail-enquire (cat +storage_group ",")))
+					(ifn (storage-members :nil mbox) (list)))))
+		(mail-entries +storage_group))
 	(sort all))
 
 (defun store-say (svc members)

@@ -252,13 +252,29 @@ Location-transparent inter-process communication built on ephemeral, disposable
 
 	*	`(mail-timeout mbox ns id) -> mbox`
 
-*	**`mail-read-timeout`** / **`mail-timeout-read`**: Reads a reply message from
-	a mailbox with an architecture-scaled timeout (defaults to 1s), returning
-	`:nil` if expired or the message received.
+*	**`mail-read-timeout`**: Reads a reply message from a mailbox, waiting no
+	longer than the time, a second if not said, `:nil` if none came in it.
 
 	*	`(mail-read-timeout mbox [timeout_us]) -> msg | :nil`
 
-	*	`(mail-timeout-read mbox [timeout_us]) -> msg | :nil`
+*	**`mail-ask`**: A request of a service and what it answers, `:nil` if
+	`service` is `:nil` or it says nothing in the time, a second if not said.
+	Every service's request starts with the mailbox its answer goes to,
+	`(netid reply_id)`, and it is put in here, so a request is made without it.
+
+	*	`(mail-ask service request [timeout_us]) -> :nil | answer`
+
+*	**`mail-entries`**: All that are said as a name, wherever they are: the
+	mailbox, the id of its machine in hex, and what it says of itself, commas
+	and all. `mail-enquire` gives the same as text, of every name that starts
+	so.
+
+	*	`(mail-entries name) -> ((mbox system info) ...)`
+
+*	**`child-said`**: The first a child task is told, what it is to do, ten
+	seconds waited for: who started it may be gone before it says.
+
+	*	`(child-said) -> :nil | msg`
 
 *	**`mail-waiting?`**: Mail is waiting in a mailbox now, nothing read. A
 	task sent more than it need do keeps what it is asked and does the last

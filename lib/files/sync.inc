@@ -457,10 +457,7 @@
 (defun sync-services (&optional name)
 	; (sync-services [name]) -> ((mbox system_id machine root) ...)
 	;the machines that will take a sync, as their services say
-	(reduce (lambda (out entry)
-			;an entry is the name, the mailbox, the system id and what the service said
-			(defq parts (split entry ",") info (split (ifn (elem-get parts 3) "") " "))
-			(if (>= (length info) 5)
-				(push out (list (hex-decode (second parts)) (third parts) (elem-get info 3)
-						(join (slice info 4 -1) " "))))
-			out) (mail-enquire (cat (ifn name "*Sync") ",")) (list)))
+	(reduce (lambda (out (mbox system info))
+			(if (>= (length (defq parts (split info " "))) 5)
+				(push out (list mbox system (elem-get parts 3) (join (slice parts 4 -1) " "))))
+			out) (mail-entries (ifn name "*Sync")) (list)))

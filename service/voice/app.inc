@@ -112,11 +112,10 @@
 (defun call-list ()
 	; (call-list) -> ((id name) ...)
 	;the calls of the mesh
-	(reduce (lambda (out entry)
-			(defq parts (split entry ","))
-			(if (= (length parts) 4) (push out (list (second parts) (elem-get parts 3))))
+	(reduce (lambda (out (mbox & info))
+			(if (nempty? info) (push out (list (hex-encode mbox) info)))
 			out)
-		(mail-enquire "*Call,") (list)))
+		(mail-entries "*Call") (list)))
 
 (defun call-state-read (msg)
 	; (call-state-read msg) -> :nil | state

@@ -25,13 +25,8 @@
 
 (defun onslaught-rpc (type &optional keys)
 	; (onslaught-rpc type [keys]) -> reply | :nil
-	(defq svc (onslaught-service) mbox (mail-mbox))
-	(and svc
-		(mail-send svc (setf-> (str-alloc +ons_rpc_size)
-				(+ons_rpc_reply_id mbox)
-				(+ons_rpc_type type)
-				(+ons_rpc_keys (ifn keys 0))))
-		(mail-read-timeout mbox 2000000)))
+	(mail-ask (onslaught-service) (setf-> (str-alloc +ons_rpc_size)
+			(+ons_rpc_type type) (+ons_rpc_keys (ifn keys 0))) 2000000))
 
 (defun onslaught-keys-rpc (keys)
 	; (onslaught-keys-rpc keys) -> :t | :nil
