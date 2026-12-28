@@ -1217,8 +1217,9 @@ new trap there with its test. Others to know:
 	module, imported anywhere, names its own with its prefix,
 	`+mp3_pcm_scale`, never a bare `+pcm_scale` an app may have, and so
 	its functions, `view-matrix` of `lib/math/view.inc`. A library the GUI
-	service has in the node's root is seen by every app: one that defines a
-	name of it does not load, `Function override !`. A sensible library
+	service has in the node's root, `service/gui/shared.inc`, is seen by
+	every app: one that defines a name of it does not load, `Function
+	override !`, and `check` says so. A sensible library
 	name stays and the app's is changed; one with no prefix is changed. The
 	library's numbers, `+double_1`, `+double_1/4`, `+float_2`, `+double_pi`,
 	are `lib/consts/numbers.inc`: a file that names one imports that, or

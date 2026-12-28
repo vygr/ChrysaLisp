@@ -21910,6 +21910,15 @@ them goes on and the other does not. Not if the note can not be
 written, the volume of the image not there, a stick taken out
 ```
 
+### storage-claimed
+
+```code
+(storage-claimed note) -> str
+
+the process that has the store whose note that is, image.member, its
+id as the note's one line has it, empty if there is none
+```
+
 ### storage-commit
 
 ```code

@@ -1,7 +1,9 @@
+;assures service/gui/shared
 (report-header "GUI load: the GUI loads a file at a time, in the order of what each file imports, as the GUI service loads it")
 
 ;The GUI service does not (import "gui/lisp.inc") top to bottom. It lists
-;every file the GUI stands on, (files-all-depends), and imports each by
+;every file the GUI and what its apps share stand on, (files-all-depends)
+;of +gui_shared, service/gui/shared.inc, and imports each by
 ;itself, those that are imported by others first, service/gui/app_impl.lisp.
 ;So a file that needs a name as it loads, a constant say, has to import
 ;the file that has it. One that does not loads in a test, or an app, where
@@ -11,11 +13,13 @@
 ;environment on top, as the service does next.
 
 (defq gl_said (test-output (cat
-			"(import {lib/files/files.inc}) (env-push) (defq gl_env (env))"
+			"(import {lib/files/files.inc}) (import {service/gui/shared.inc}) (env-push) (defq gl_env (env-resize +gui_shared_buckets))"
 			;an error is caught, and said, so that the environment is popped
 			;whatever happens. Left pushed, the task does not end
 			" (catch (progn (reach (# (import %0 gl_env))"
-			" (files-all-depends (list {sys/lisp.inc} {class/lisp.inc} {gui/lisp.inc}) :nil 40))"
+			" (files-all-depends +gui_shared :nil 40))"
+			;what each file of the list is there for is there
+			" (print (if (every (const def?) (quote (Files Render Collide nav-aim-follow app-canvas))) {all} {not all}))"
 			" (import {usr/env.inc})"
 			" (print (if (def? (quote Files)) {loaded} {no Files class}))"
 			;and what was loaded is used. A name a file wants as it is read, in a
@@ -30,7 +34,7 @@
 			" (progn (print %0) :t))"
 			" (env-pop)")))
 (assert-eq "every file of the GUI loads by itself, in the order the service has them, and a picture of each kind is loaded by it"
-	"loaded\ninfoload\ninfoload\ninfoload\ninfoload\n" gl_said)
+	"all\nloaded\ninfoload\ninfoload\ninfoload\ninfoload\n" gl_said)
 (assert-true "and none of them says there is an error" (empty? (substr gl_said "Error")))
 
 ;The canvas and the loaders of pictures, lib/image/, import each other.

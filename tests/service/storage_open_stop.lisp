@@ -1,6 +1,7 @@
 (report-header "Storage: an open given up when it is told to stop, and the store as it was")
 
 (import "service/storage/app.inc")
+(import "lib/fs/store.inc")
 
 ;a store in a file of its own, with a block in it, so its open has a folder
 ;of blocks to walk

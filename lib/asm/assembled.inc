@@ -129,8 +129,8 @@
 	;a general register as a bit, 0 if it is not one
 	(if (and (sym? reg) (defq i (find reg +regs))) (<< 1 i) 0))
 
-(defun bits-of (regs)
-	; (bits-of regs) -> num
+(defun regs-bits (regs)
+	; (regs-bits regs) -> num
 	;registers, or their numbers, as bits
 	(reduce (# (logior %0 (if (num? %1) (<< 1 %1) (bit-of %1)))) regs 0))
 
@@ -154,7 +154,7 @@
 		(setq said (ifn (. m :find (if (eql key :dec_inputs) :inputs :outputs)) "none")))
 	;a create that says nothing gives the object, as they all do
 	(and (eql said "none") (eql key :dec_outputs) (starts-with ":create" (str method)) (setq said ":r0"))
-	(bits-of (regs-of said)))
+	(regs-bits (regs-of said)))
 
 (defun methods-of (class_db)
 	; (methods-of class_db) -> (by_function class_db by_vtable)
@@ -166,7 +166,7 @@
 			(.-> entry (:find :methods) (:each (lambda (method m)
 						(when (. m :find :dec_line)
 							(defq said (. m :find :trashes) path (str (. m :find :function))
-								now (list (if said (bits-of (regs-of said)))
+								now (list (if said (regs-bits (regs-of said)))
 									(declared-of class_db class method :dec_inputs)
 									(declared-of class_db class method :dec_outputs))
 								was (. by_function :find path))
@@ -209,7 +209,7 @@
 					(while (defq c (pop todo))
 						(when (defq entry (. class_db :find c))
 							(if (defq m (.-> entry (:find :methods) (:find method)))
-								(setq trashes (logior trashes (bits-of (regs-of (. m :find :trashes))))))
+								(setq trashes (logior trashes (regs-bits (regs-of (. m :find :trashes))))))
 							(each (# (push todo %0)) (. entry :find :subclasses))))
 					(. by_vtable :insert key trashes))
 				(and (defq entry (. class_db :find class)) (.-> entry (:find :methods) (:find method))
@@ -220,6 +220,6 @@
 ;module
 (defq *vp_root* +obj_dir)
 (export-symbols '(*vp_root* insts-of vp-root vp-index vp-listing vp-functions-of regs-of target-of next-of
-		bit-of bits-of declared-of methods-of called-of +regs
+		bit-of regs-bits declared-of methods-of called-of +regs
 		+obj_dir +jit_dir +load_ops +store_ops +leave_ops +call_ops +data_ops))
 (env-pop)

@@ -13,7 +13,8 @@
 ; This file is all an app needs: (storage-put) (storage-get) and the rest.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/fs/store.inc")
+(import "lib/fs/store_text.inc")
+(import "lib/crypto/sha256.inc")
 (import "lib/files/files.inc")
 
 (enums +storage_type 0
@@ -973,6 +974,12 @@
 	;store is left as it is
 	(if (/= 0 (age (ifn file +storage_member_file))) (pii-remove (ifn file +storage_member_file))))
 
+(defun storage-claimed (note)
+	; (storage-claimed note) -> str
+	;the process that has the store whose note that is, image.member, its
+	;id as the note's one line has it, empty if there is none
+	(ifn (if (defq stream (file-stream note)) (lines! identity stream 0 1)) ""))
+
 (defun storage-claim (image)
 	; (storage-claim image) -> :nil | :t
 	;is the store in that file this process's to serve. It is if no
@@ -982,18 +989,18 @@
 	;them goes on and the other does not. Not if the note can not be
 	;written, the volume of the image not there, a stick taken out
 	(defq note (cat image ".member") me (str (pii-pid))
-		held (if (defq text (load note)) (trim text (const (char-class " \t\r\n"))) ""))
+		held (storage-claimed note))
 	(cond
 		((and (nempty? held) (nql held me) (pii-alive (str-to-num held))) :nil)
 		((eql (catch (save me note) :lost) me)
 			(task-sleep 50000)
-			(eql (if (defq text (load note)) (trim text (const (char-class " \t\r\n"))) "") me))))
+			(eql (storage-claimed note) me))))
 
 (defun storage-unclaim (image)
 	; (storage-unclaim image)
 	;the store in that file is nobody's to serve, if it was this process's
 	(defq note (cat image ".member"))
-	(and (defq text (load note)) (eql (trim text (const (char-class " \t\r\n"))) (str (pii-pid)))
+	(and (eql (storage-claimed note) (str (pii-pid)))
 		(pii-remove note)))
 
 (defun storage-join (&optional image size id copies force wait stop)

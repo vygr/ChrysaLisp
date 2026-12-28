@@ -1,9 +1,12 @@
 (defq _ (env))
 ;import into the shared boot env of this node !
 (defq _ *root_env*)
-;import the GUI system in dependency order to keep machine stack usage small
+;import the GUI system, and what the apps share, in dependency order to
+;keep machine stack usage small
 (import "lib/files/files.inc" _)
-(reach (# (import %0 _)) (files-all-depends '("sys/lisp.inc" "class/lisp.inc" "gui/lisp.inc") :nil 40))
+(import "./shared.inc" _)
+(env-resize +gui_shared_buckets _)
+(reach (# (import %0 _)) (files-all-depends +gui_shared :nil 40))
 (undef (env) '_)
 (task-slice)
 

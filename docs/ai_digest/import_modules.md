@@ -123,6 +123,19 @@ that is fundamental to the OS.
     any application that subsequently runs on that node, without each
     application needing to import it individually.
 
+    With it go the libraries four or more of the 3D apps import, the list
+    `+gui_shared` of `service/gui/shared.inc`. An app still imports what it
+    uses: on a desktop it is there already, and the `(import)` is over at
+    once, in a test or a child on another node it is read. Of nine 3D apps
+    each had 2.4 to 3.9 MB of these of its own, and has 0 to 1.2; the node
+    has the one copy, 3.5 MB.
+
+    What is shared so keeps nothing that is one task's, and its names are
+    taken: a `(defun)` of one, or a `(defq)` of one of its constants, is
+    refused on a desktop as the file is read. `check` says so of any file,
+    its `override`. An edit to a shared file is seen when the desktop is
+    started again.
+
 ## Future Extensions: The `(import-from)` Pattern
 
 The existing `(import-from)` function demonstrates the inherent extensibility

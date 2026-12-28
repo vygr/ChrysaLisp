@@ -137,9 +137,9 @@
 		((find op '(store-drc store-frc)) (list b 0))
 		((find op '(load-rrd load-rrf)) (list (logior a b) 0))
 		((find op '(store-drr store-frr)) (list (logior b c) 0))
-		((eql op 'push) (list (bits-of (rest inst)) 0))
-		((find op '(pop trash)) (list 0 (bits-of (rest inst))))
-		((list (bits-of (rest inst)) 0))))
+		((eql op 'push) (list (regs-bits (rest inst)) 0))
+		((find op '(pop trash)) (list 0 (regs-bits (rest inst))))
+		((list (regs-bits (rest inst)) 0))))
 
 (defun relies-of (function methods)
 	; (relies-of function methods) -> :nil | ((at name regs) ...)
@@ -161,7 +161,7 @@
 							(if called
 								(list (logior base (elem-get called +called_takes))
 									(logior (elem-get called +called_trashes) (elem-get called +called_gives)) called)
-								(list (logior base (bits-of (rest inst))) 0 :nil)))
+								(list (logior base (regs-bits (rest inst))) 0 :nil)))
 						;a call of the host: the first register is one it uses to
 						;get there, and is written. The rest it reads
 						;and as many of :r0 on as it has arguments. What it gives is in :r0
@@ -173,7 +173,7 @@
 						;said to lean on what it does not
 						((eql op 'call) (list 0 0x7fff :nil))
 						((find op '(call-r jmp-r stack-init))
-							(list (bits-of (rest inst)) 0 :nil))
+							(list (regs-bits (rest inst)) 0 :nil))
 						((cat (flow-of inst) (list :nil)))))
 				insts)
 			live (map (lambda (n) 0) insts) changed :t found (list)
@@ -257,7 +257,7 @@
 						(cond
 							((not (plain was)) (setq going :nil))
 							((eql (first was) 'pop) (setq going :nil))
-							((eql (first was) 'push) (push before (list :push i (bits-of (rest was)) 0)) (setq going :nil))
+							((eql (first was) 'push) (push before (list :push i (regs-bits (rest was)) 0)) (setq going :nil))
 							((and (eql (first was) 'store-rrc) (eql (third was) :rsp))
 								(push before (list :slot i (bit-of (second was)) (elem-get was 3))))
 							((setq changed (logior changed (elem-get (flow-of was) +regs_flow_writes))))))
@@ -268,7 +268,7 @@
 						(cond
 							((not (plain was)) (setq going :nil))
 							((eql (first was) 'push) (setq going :nil))
-							((eql (first was) 'pop) (push after (list :push i (bits-of (rest was)) 0)) (setq going :nil))
+							((eql (first was) 'pop) (push after (list :push i (regs-bits (rest was)) 0)) (setq going :nil))
 							((and (eql (first was) 'load-rcr) (eql (second was) :rsp))
 								(push after (list :slot i (bit-of (elem-get was 3)) (third was) changed_after))
 								(setq changed_after (logior changed_after (bit-of (elem-get was 3)))))

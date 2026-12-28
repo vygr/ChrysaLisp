@@ -14,6 +14,7 @@ why, and what each measurement found on the way, is
 
 | file | what it is |
 |---|---|
+| `lib/fs/store_text.inc` | an entry of the path map and a manifest as text, and which members keep a block. All that a store and those that only ask it share |
 | `lib/fs/store.inc` | a store, what one member holds, on an exFAT volume. Knows nothing of mail or of other members |
 | `lib/fs/exfat.inc` | the exFAT volume a store is on, a file of the host or a disk |
 | `service/storage/app_impl.lisp` | the service, one for a system: keeps a store and answers what it is asked |

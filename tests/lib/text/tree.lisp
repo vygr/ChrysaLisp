@@ -180,6 +180,12 @@
 (assert-eq "layout: a file that does not end with a line feed"
 	(cat tt_file " (1) layout: the file does not end with a line feed")
 	(first (filter (const nempty?) (split (join tt_said "") tt_lf))))
+;a name every task has, of root.inc, of what a desktop's apps share, a
+;function and a constant; not a value, nor a name of its own
+(assert-list-eq "override: a (defun) or a (defq) of a name that is had already" '("(1)" "(2)" "(3)")
+	(map (# (first (split %0 " ")))
+		(tt-check "override" "(defun reach (a) a)" "(defun app-canvas () 1)" "(defq my_a 1 +app_timer_rate 2)"
+			"(defq my_b +double_1 my_c +app_timer_rate)" "(defun my-own (a) a)")))
 (defq tt_doc "tests/scratch/tmp_check_test.md" tt_said (list))
 (save (apply (const cat) (map (# (cat %0 tt_lf)) (list "# A heading" "*\tunder a heading" "" "Text."
 		"*\tafter text" "\tits second line" "\t*\ta sub-item" "" "*\tspaced" "1. a number" "- a dash"

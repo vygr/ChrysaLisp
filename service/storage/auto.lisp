@@ -47,7 +47,7 @@
 	;up with no hold on it here, its start not seen through, is this
 	;session's if its image is this process's
 	(and (not svc) (defq said (storage-member)) (defq had (storage-service))
-		(eql (trim (ifn (load (cat (. said :find :image) ".member")) "") (const (char-class " \t\r\n"))) (str (pii-pid)))
+		(eql (storage-claimed (cat (. said :find :image) ".member")) (str (pii-pid)))
 		(setq svc had image (. said :find :image)))
 	(when svc
 		(storage-stop svc)

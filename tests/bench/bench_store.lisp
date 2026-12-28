@@ -2,6 +2,7 @@
 ;image in tests/scratch, so of the code and not of a stick. Each go puts
 ;new blocks, of a seed of its own, one kept already costs nothing
 (import "service/storage/app.inc")
+(import "lib/fs/store.inc")
 (defq bs_n 200 bs_seed 0 bs_path "" bs_base (cat (char 0 8))
 	bs_image (cat "tests/scratch/bench_store_" (str (pii-pid)) ".img"))
 (while (< (length bs_base) 65536) (setq bs_base (cat bs_base bs_base)))

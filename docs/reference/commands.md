@@ -318,9 +318,11 @@ Usage: check [options] [path] ...
             is all that is asked of a .md; a code block in
             it is let be.
     override a (defun) or a (defmacro) of a name that every
-            task has from root.inc, in a file root.inc does
-            not import: the file is refused as it is read,
-            Function override !
+            task has from root.inc, or on a desktop from what
+            its apps share, service/gui/shared.inc, in a file
+            those do not import: the file is refused as it is
+            read, Function override ! And a (defq) at the top
+            of a +name of theirs, not_a_symbol there.
     args    a (# ...) given to (map), (each), (filter), (some),
             (reduce), (sort), (lines!) or the like, or the :each
             of a map or a set, that takes another number than

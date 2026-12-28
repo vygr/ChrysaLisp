@@ -3,6 +3,7 @@
 (import "lib/text/tree.inc")
 (import "lib/files/files.inc")
 (import "service/lock/app.inc")
+(import "service/gui/shared.inc")
 
 (defq usage `(
 (("-h" "--help")
@@ -255,9 +256,11 @@
             is all that is asked of a .md; a code block in
             it is let be.
     override a (defun) or a (defmacro) of a name that every
-            task has from root.inc, in a file root.inc does
-            not import: the file is refused as it is read,
-            Function override !
+            task has from root.inc, or on a desktop from what
+            its apps share, service/gui/shared.inc, in a file
+            those do not import: the file is refused as it is
+            read, Function override ! And a (defq) at the top
+            of a +name of theirs, not_a_symbol there.
     args    a (# ...) given to (map), (each), (filter), (some),
             (reduce), (sort), (lines!) or the like, or the :each
             of a map or a set, that takes another number than
@@ -1722,7 +1725,7 @@
 
 ;what each file gives as a name, (structure), (enums) and (defq) of a
 ;+name at its top, and what it imports, read the once by this task
-(defq *provides* (Fmap 31) *root_provides* :nil *vp_plus* :nil)
+(defq *provides* (Fmap 31) *root_provides* :nil *shared_names* :nil *vp_plus* :nil)
 
 (defun plus-made (top)
 	; (plus-made top) -> ((name node) ...)
@@ -1808,6 +1811,43 @@
 	;what every task has from root.inc, worked out the once
 	(unless *root_provides* (setq *root_provides* (provides-from (list "class/lisp/root.inc"))))
 	*root_provides*)
+
+(defun left-by (path)
+	; (left-by path) -> (name ...)
+	;what a file leaves in the environment it is read into: its functions,
+	;its macros and the names its (defq)s give, at its top, and those of a
+	;module, one with an (env-push), only if it exports them
+	(defq out (list) pushed :nil)
+	(if (defq in (file-stream path))
+		(each (lambda (node)
+				(when (defq kids (tree-form? node))
+					(defq forms (forms-of kids) head (and (nempty? forms) (eql (first (first forms)) :symbol) (third (first forms))))
+					(cond
+						((eql head "env-push") (setq pushed :t))
+						((find head '("export-symbols" "export-classes"))
+							(defq todo (list (rest forms)))
+							(while (defq nodes (pop todo))
+								(each (# (cond
+											((eql (first %0) :symbol) (push out (third %0)))
+											((eql (first %0) :quoted) (push todo (list (third %0))))
+											((defq inner (tree-form? %0)) (push todo inner)))) nodes)))
+						((find head '("defun" "defmacro"))
+							(unless pushed (push out (third (second forms)))))
+						((and (eql head "defq") (not pushed))
+							(each! (# (and (odd? (!)) (eql (first %0) :symbol) (push out (third %0))))
+								(list forms) 1)))))
+			(forms-of (first (tree-read in)))))
+	out)
+
+(defun shared-names ()
+	; (shared-names) -> (names files)
+	;what the apps of a desktop share, service/gui/shared.inc, that is no
+	;app's to define, and the files that give it, worked out the once
+	(unless *shared_names*
+		(defq files (third (provides-from +gui_shared)) names (Fset 101))
+		(. files :each (lambda (file) (each (# (. names :insert %0)) (left-by file))))
+		(setq *shared_names* (list names files)))
+	*shared_names*)
 
 ;what each file names, a function, a macro, a class, an ffi, or a name it
 ;binds, anywhere in it, and what it imports, read the once by this task:
@@ -1992,17 +2032,30 @@
 ;do the work on a file
 (defun check-override (file top)
 	;a (defun) or (defmacro) at the top of a file of a name root.inc
-	;gives every task, not of a file root.inc imports itself
-	(unless (. (third (root-provides)) :find file)
+	;gives every task, or a desktop its apps, and a (defq) of a +name of
+	;the desktop's, not of a file those import themselves
+	(bind '(names files) (shared-names))
+	(unless (or (. (third (root-provides)) :find file) (. files :find file))
 		(each (lambda (node)
-				(and (defq kids (tree-form? node))
-					(> (length (defq forms (forms-of kids))) 1)
-					(eql (first (first forms)) :symbol)
-					(find (defq head (third (first forms))) '("defun" "defmacro"))
-					(eql (first (second forms)) :symbol)
-					(. *root_names* :find (defq name (third (second forms))))
-					(found file node "override" "(" head " " name ") of a name every task has from root.inc,"
-						" it is refused as the file is read: another name, or a redefun")))
+				(when (and (defq kids (tree-form? node))
+						(> (length (defq forms (forms-of kids))) 1)
+						(eql (first (first forms)) :symbol)
+						(eql (first (second forms)) :symbol))
+					(defq head (third (first forms)) name (third (second forms)))
+					(cond
+						((find head '("defun" "defmacro"))
+							(cond
+								((. *root_names* :find name)
+									(found file node "override" "(" head " " name ") of a name every task has from root.inc,"
+										" it is refused as the file is read: another name, or a redefun"))
+								((. names :find name)
+									(found file node "override" "(" head " " name ") of a name a desktop's apps share, service/gui/shared.inc,"
+										" it is refused there as the file is read: another name"))))
+						((eql head "defq")
+							(each! (# (and (odd? (!)) (eql (first %0) :symbol) (starts-with "+" (third %0)) (. names :find (third %0))
+									(found file %0 "override" (third %0) " is a name a desktop's apps share, service/gui/shared.inc,"
+										" the (defq) is refused there: another name")))
+								(list forms) 1 -1)))))
 			top)))
 
 (defun check-layout (file)
