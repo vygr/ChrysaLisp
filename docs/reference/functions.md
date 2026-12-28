@@ -1670,6 +1670,14 @@ a number of Exp-Golomb: so many 0s, a 1, and that many bits
 four bytes, low first
 ```
 
+### away-value
+
+```code
+(away-value msg) -> value
+
+what the form came to, of the mail (task-away) sends
+```
+
 ### back
 
 ```code
@@ -3782,8 +3790,8 @@ the settings written to file, for (config-kept) the next run
 
 the defaults, an Emap, with what was kept in file laid over them but
 its :version. A file of a later version than this, from a newer copy,
-or older than +config_since, of the .tre encoding before, or none,
-gives the defaults
+or older than +config_since, of the .tre encoding before, or none, or
+one that does not read, edited by hand and broken, gives the defaults
 ```
 
 ### count-bars
@@ -8330,7 +8338,10 @@ before there was a fourth word is older than any
 ```code
 (http-get url [headers dest_stream progress]) -> pmap | :nil
 
-progress, if given, is called as the body comes, (http-read-body)
+progress, if given, is called as the body comes, (http-read-body). An
+address that has moved, 301 302 303 307 or 308, is followed to where it
+says, +http_hops times at most, and never from https to http. The
+headers are for the host asked, another it sends to is given none
 ```
 
 ### http-head
@@ -8397,6 +8408,10 @@ far and how many there are to be, :nil if the reply does not say
 
 ```code
 (http-request method url [headers body dest_stream progress]) -> pmap | :nil
+
+one request, and what it was answered. The body goes to dest_stream if
+given, but not that of an answer that sends the request on, 3xx, which
+is only a page to say so
 ```
 
 ### http-why
@@ -9648,6 +9663,16 @@ in its quotes. The odd ones are put in after the rest is escaped
 
 ```code
 (json-from-tre obj) -> str
+```
+
+### json-get
+
+```code
+(json-get url) -> :nil | value
+
+an object, a pmap, or an array, a list. :nil if nothing came, or a
+status that is not 200, or it is neither. What comes is from outside:
+one that does not parse is one that did not answer
 ```
 
 ### json-get-items
@@ -13783,6 +13808,15 @@ of the class of vector, a vector rounded as a doubles, quant is of them
 (options stdio optlist) -> :nil | args
 
 scan the stdio args and process according to the optlist
+```
+
+### options-files
+
+```code
+(options-files args [exts]) -> files
+
+the files a command is to do: those named after it, or if none is, a
+line each of stdin. With exts only those that end in one of them
 ```
 
 ### options-find
@@ -25334,6 +25368,17 @@ the most that fit, the same in each, but a table of lists takes as many
 as fit. A comment, or a blank line, starts a row
 ```
 
+### task-away
+
+```code
+(task-away file form mbox)
+
+the form evaluated by a task of its own on this node, with file
+imported for it, and its value mailed to mbox, as (away-value) reads
+it: :nil if it threw. The form and its value are plain data, as (str)
+writes them
+```
+
 ### task-band
 
 ```code
@@ -26561,6 +26606,15 @@ where what is fetched from an address is kept, under a folder of the
 tree: the host and its folders, each a plain name, what is not a
 letter, a digit or . _ - made _, so none climbs out of the folder;
 their escapes undone first if decode
+```
+
+### url-moved
+
+```code
+(url-moved base to) -> url
+
+where an address of base says to go instead, a Location: a whole
+address, or one from the host's root, or from where base is
 ```
 
 ### url-parse

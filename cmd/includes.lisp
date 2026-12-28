@@ -282,11 +282,6 @@
 				(setq opt_d (list))
 				(. defs_map :each (# (push opt_d (cat "[" %0 "|" %1 "]"))))
 				(setq opt_d (apply (const cat) opt_d))))
-		;from args ?
-		(if (empty? (defq jobs (rest args)))
-			;no, so from stdin
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
-		;only .vp files
-		(setq jobs (filter (# (ends-with ".vp" %0)) jobs))
+		(defq jobs (options-files args '(".vp")))
 		(farm-files (cat (first args) (if opt_d (cat " -d \q" opt_d "\q") "") (if opt_w " -w" ""))
 			jobs opt_j (# (each (const work) %0)))))

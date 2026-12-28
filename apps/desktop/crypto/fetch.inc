@@ -4,9 +4,7 @@
 ;own way, and they come out the same, a list a coin:
 ;(symbol name price change rank sparkline), the numbers fixed
 
-(import "service/net/app.inc")
-(import "lib/net/http.inc")
-(import "lib/net/json.inc")
+(import "lib/net/json_get.inc")
 
 (defun crypto-q (val)
 	; (crypto-q val) -> fixed | :nil
@@ -25,23 +23,22 @@
 	(list (to-upper (ifn sym "")) (ifn name "") (ifn (crypto-q price) 0.0)
 		(ifn (crypto-q change) 0.0) (ifn rank 0) spark))
 
-(defun crypto-gecko (body)
-	; (crypto-gecko body) -> (coin ...) | :nil
+(defun crypto-gecko (json)
+	; (crypto-gecko json) -> (coin ...) | :nil
 	;a list of coins, the trend a week of hours, of which the last day is kept;
 	;turned away it is an object
-	(when (starts-with "[" body)
+	(if (list?? json)
 		(map (lambda (c)
 				(defq spark (crypto-spark (pfind (pfind c :sparkline_in_7d) :price)))
 				(crypto-coin (pfind c :symbol) (pfind c :name) (pfind c :current_price)
 					(pfind c :price_change_percentage_24h) (pfind c :market_cap_rank)
 					(slice spark (max 0 (- (length spark) 25)) -1)))
-			(json-parse body))))
+			json)))
 
-(defun crypto-ranking (body)
-	; (crypto-ranking body) -> (coin ...) | :nil
+(defun crypto-ranking (json)
+	; (crypto-ranking json) -> (coin ...) | :nil
 	;an object that says if it is a success, the numbers strs, the trend a day
-	(and (starts-with "{" body)
-		(eql (pfind (defq json (json-parse body)) :status) "success")
+	(and (pmap? json) (eql (pfind json :status) "success")
 		(map (lambda (c)
 				(crypto-coin (pfind c :symbol) (pfind c :name) (pfind c :price)
 					(pfind c :change) (pfind c :rank) (crypto-spark (pfind c :sparkline))))
@@ -51,19 +48,16 @@
 	(list "CoinGecko" "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&per_page=6&page=1&sparkline=true" crypto-gecko)
 	(list "Coinranking" "http://api.coinranking.com/v2/coins?limit=6" crypto-ranking)))
 
-(defun crypto-site (url parse)
-	; (crypto-site url parse) -> (coin ...) | :nil
-	;what a site says is from outside: one that does not parse is a site that
-	;did not answer
+(defun crypto-site (url coins_of)
+	; (crypto-site url coins_of) -> (coin ...) | :nil
+	;what a site says is from outside: one that does not say it as it should
+	;is a site that did not answer
 	(defq coins :nil)
-	(catch (when (defq resp (http-get url))
-			(setq coins (parse (trim (http-body-str resp)))))
-		:t)
+	(catch (if (defq json (json-get url)) (setq coins (coins_of json))) :t)
 	(if (nempty? coins) coins))
 
 (defun crypto-fetch (&optional sites)
 	; (crypto-fetch [sites]) -> (site (coin ...)) | :nil
 	;the first site of sites that answers, and its coins
-	(ensure-net-service)
-	(some (lambda ((site url parse)) (if (defq coins (crypto-site url parse)) (list site coins)))
+	(some (lambda ((site url coins_of)) (if (defq coins (crypto-site url coins_of)) (list site coins)))
 		(ifn sites *crypto_sites*)))

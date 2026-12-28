@@ -32,6 +32,9 @@
 		(map (# (slice %0 cut_start cut_end)) paths)
 		paths))
 
+;what is source here, by how its name ends
+(defq +source_exts ''(".vp" ".inc" ".lisp" ".mtn"))
+
 (defun files-all-source (&optional exts cut_start cut_end)
 	; (files-all-source [exts cut_start cut_end]) -> paths
 	;the source files of what is built, (files-all) of each of the source
@@ -118,5 +121,5 @@
 	out)
 
 ;module
-(export-symbols '(path-whole files-all files-all-source files-dirs files-all-depends files-depends files-scan +scan_kinds))
+(export-symbols '(+source_exts path-whole files-all files-all-source files-dirs files-all-depends files-depends files-scan +scan_kinds))
 (env-pop)

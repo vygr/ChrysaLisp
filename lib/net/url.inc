@@ -189,6 +189,18 @@
 	(if (nql fragment "") (push parts "#" fragment))
 	(apply (const cat) parts))
 
+(defun url-moved (base to)
+	; (url-moved base to) -> url
+	;where an address of base says to go instead, a Location: a whole
+	;address, or one from the host's root, or from where base is
+	(defq u (url-parse base) path (pfind u :path)
+		root (trim-end (url-format (pmap :scheme (pfind u :scheme) :host (pfind u :host) :port (pfind u :port))) "/"))
+	(cond
+		((starts-with "//" to) (cat (pfind u :scheme) ":" to))
+		((starts-with "/" to) (cat root to))
+		((found? (first (split to "#?")) "://") to)
+		((cat root (slice path 0 (rfind "/" path)) to))))
+
 (defun url-kept-path (root url &optional decode)
 	; (url-kept-path root url [decode]) -> path
 	;where what is fetched from an address is kept, under a folder of the
@@ -204,6 +216,6 @@
 			parts))))
 
 ;module
-(export-symbols '(url-scheme-port url-encode url-decode url-query-parse
+(export-symbols '(url-moved url-scheme-port url-encode url-decode url-query-parse
 		url-query-format url-parse url-path-query url-format url-kept-path))
 (env-pop)

@@ -115,6 +115,14 @@
 					options_out)))
 		((options_fn (io-stream 'stdin)))))
 
+(defun options-files (args &optional exts)
+	; (options-files args [exts]) -> files
+	;the files a command is to do: those named after it, or if none is, a
+	;line each of stdin. With exts only those that end in one of them
+	(defq files (rest args))
+	(if (empty? files) (lines! (# (push files %0) :nil) (io-stream 'stdin)))
+	(if exts (filter (lambda (file) (some (# (ends-with %0 file)) exts)) files) files))
+
 ;module
-(export-symbols '(options options-input opt-flag opt-toggle opt-str opt-num opt-nums opt-pair))
+(export-symbols '(options options-input options-files opt-flag opt-toggle opt-str opt-num opt-nums opt-pair))
 (env-pop)

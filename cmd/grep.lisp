@@ -167,10 +167,7 @@
 		(when (bind '(meta &ignore) (query pattern opt_w opt_x opt_i))
 			(cond
 				(opt_f
-					;from args ?
-					(if (empty? (defq jobs (rest args)))
-						;no, so from stdin
-						(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
+					(defq jobs (options-files args))
 					(farm-files (cat (first args) " -c -f -e " (hex-encode pattern)
 							(if opt_w " -w" "") (if opt_x " -x" "")
 							(if opt_m " -m" "") (if opt_v " -v" "")

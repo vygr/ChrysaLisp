@@ -21,19 +21,6 @@
 	(uint count)
 	(offset why))
 
-;how many times an address that sends it on is followed
-(defq +fetch_hops 5)
-
-(defun fetch-get (url)
-	; (fetch-get url) -> :nil | pmap
-	;what an address gives, the body in memory, where it sends it followed
-	(defq resp :nil hops 0)
-	(while (and url (< hops +fetch_hops))
-		(setq resp (http-get url (pmap) (memory-stream)) url :nil hops (inc hops))
-		(and resp (<= 300 (pfind resp :status) 399)
-			(setq url (pfind (pfind resp :headers) :location))))
-	resp)
-
 (defun fetch-unpack (data folder)
 	; (fetch-unpack data folder) -> count
 	;each WAD of a zip kept in the folder, by the name it has in the zip

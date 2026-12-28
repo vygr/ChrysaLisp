@@ -96,10 +96,5 @@
 	(when (and
 			(defq stdio (create-stdio))
 			(defq opt_j 0 args (options stdio usage)))
-		;from args ?
-		(if (empty? (defq jobs (rest args)))
-			;no, so from stdin
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
-		;only source files
-		(setq jobs (filter (lambda (f) (some (# (ends-with %0 f)) '(".vp" ".inc" ".lisp" ".mtn"))) jobs))
+		(defq jobs (options-files args +source_exts))
 		(farm-files (first args) jobs opt_j (# (each (const work) %0)))))

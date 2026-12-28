@@ -535,8 +535,7 @@
 	(when (and
 			(defq stdio (create-stdio))
 			(defq opt_v 0 opt_l :nil opt_w :nil opt_i :nil args (options stdio usage)))
-		(if (empty? (defq functions (rest args)))
-			(lines! (# (push functions %0) :nil) (io-stream 'stdin)))
+		(defq functions (options-files args))
 		(when (nempty? functions)
 			(defq *vp_root* (vp-root functions))
 			(with-read-lock *vp_root*

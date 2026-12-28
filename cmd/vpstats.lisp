@@ -35,10 +35,7 @@
 			(defq stdio (create-stdio))
 			(defq args (options stdio usage)))
 		(defq inst_list (list))
-		;from args ?
-		(if (empty? (defq jobs (rest args)))
-			;no, so from stdin
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
+		(defq jobs (options-files args))
 		;gather instruction stats
 		(each (const work) (usort jobs))
 		;display results

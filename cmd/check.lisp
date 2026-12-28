@@ -2130,11 +2130,9 @@
 				(if is_macro (. *root_macros* :insert (str name)))
 				(and (num? val) (starts-with "+char_" (str name)) (. *char_codes* :insert (str name) val)))
 			(tolist *root_env*))
-		;from args ?
-		(if (empty? (defq jobs (rest args)))
-			;no, so from stdin, less the scratch folder's
-			(lines! (# (unless (scratch? %0) (push jobs %0)) :nil)
-				(io-stream 'stdin)))
+		;of those of stdin, not the scratch folder's
+		(defq jobs (options-files args))
+		(if (empty? (rest args)) (setq jobs (filter (# (not (scratch? %0))) jobs)))
 		;only source files, a folder the source files in it at any depth,
 		;less the scratch folder's
 		(setq jobs (reduce (lambda (out f)

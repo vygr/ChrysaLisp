@@ -1217,8 +1217,7 @@
 	(when (and
 			(defq stdio (create-stdio))
 			(defq opt_c :nil opt_v 0 opt_r (list) opt_j 0 opt_p :nil args (options stdio usage)))
-		(if (empty? (defq jobs (rest args)))
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
+		(defq jobs (options-files args))
 		(farm-files (str (first args) " -v " opt_v (if opt_c " -c" "") (if opt_p (str " -p " opt_p) "")
 				(apply (const cat) (cat (list "") (map (# (str " -r " (first %0) " " (second %0))) opt_r))))
 			jobs opt_j (# (each (lambda (file)

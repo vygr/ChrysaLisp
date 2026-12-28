@@ -28,10 +28,7 @@
 	(when (and
 			(defq stdio (create-stdio))
 			(defq opt_j 0 args (options stdio usage)))
-		;from args ?
-		(if (empty? (defq jobs (rest args)))
-			;no, so from stdin
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
+		(defq jobs (options-files args))
 		;the work done here, or by a farm of this command if there is more of
 		;it than a batch, -j, 0 for as many as suits
 		(farm-files (first args) jobs opt_j (# (each (const work) %0)))))

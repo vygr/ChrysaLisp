@@ -384,14 +384,10 @@
 	(when (and
 			(defq stdio (create-stdio))
 			(defq opt_v :nil opt_s :nil opt_t :nil opt_j 0 args (options stdio usage)))
-		;from args ?
-		(if (empty? (defq jobs (rest args)))
-			;no, so from stdin
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
 		;only source files, and of tests/ only the suite itself, unless
 		;the test module to go by is given
-		(setq jobs (filter (lambda (f) (and (or opt_t (not (starts-with "tests/" f)) (eql f "tests/suite.inc")) (some (# (ends-with %0 f)) '(".vp" ".inc" ".lisp"))))
-			(map (const tca-plain) jobs)))
+		(defq jobs (filter (# (or opt_t (not (starts-with "tests/" %0)) (eql %0 "tests/suite.inc")))
+			(map (const tca-plain) (options-files args '(".vp" ".inc" ".lisp")))))
 		(farm-files (cat (first args) (if opt_v " -v" "") (if opt_s " -s" "") (if opt_t (cat " -t " opt_t) ""))
 			;those near each other are assured by the same modules, and a module
 			;is read the once by a task, so they stay in their order, so many

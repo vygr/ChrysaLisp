@@ -95,11 +95,7 @@ Copy `cmd/template.lisp` as the starting point:
 		(when (and
 				(defq stdio (create-stdio))
 				(defq opt_j 0 args (options stdio usage)))
-			;from args ?
-			(if (empty? (defq jobs (rest args)))
-				;no, so from stdin
-				(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
-			(farm-files (first args) jobs opt_j (# (each (const work) %0)))))
+			(farm-files (first args) (options-files args) opt_j (# (each (const work) %0)))))
 
 ## Key Patterns
 
@@ -115,12 +111,14 @@ Copy `cmd/template.lisp` as the starting point:
 	command line.
 
 *	**Args and stdin:** `(options stdio usage)` returns the remaining
-	args; `args`[0] is the program name, so jobs are `(rest args)`.
-	When no paths are given, read them from stdin line by line. `lines!`
-	stops at the first line its function gives other than `:nil`, as
-	`some!` does, and `push` gives its list: so `(# (push jobs %0) :nil)`.
-	Without the `:nil` only the first path is read; this page had it so
-	till 2026-11-24, and the `hash` command made from it read one path.
+	args; `args`[0] is the program name. The files to do are
+	`(options-files args [exts])`: those named, or a line each of stdin if
+	none is, and only those that end in one of `exts` if it is given,
+	`+source_exts` for source. A command that reads one stream takes it by
+	`(options-input args fn)`. Neither is written out by hand. `lines!`, where
+	it is needed, stops at the first line its function gives other than
+	`:nil`, as `some!` does, so a function that ends in a `push` ends in
+	`:nil`.
 
 *	**The `-j` option, one rule for all:** `-j num` is the most files to
 	a batch, exactly that. `-j 0`, the default, lets the command decide.

@@ -120,8 +120,6 @@
 (("-l" "--limit") ,(opt-num 'opt_l))
 ))
 
-(defq +file_types ''(".lisp" ".inc" ".mtn" ".vp"))
-
 ;;;;;;;;;;;;;
 ; file worker
 ;;;;;;;;;;;;;
@@ -170,9 +168,7 @@
 	(when (and
 			(defq stdio (create-stdio))
 			(defq opt_j 0 opt_w :nil opt_c :nil opt_l 120 args (options stdio usage)))
-		(defq files (rest args))
-		(if (empty? files) (lines! (# (push files %0) :nil) (io-stream 'stdin)))
-		(setq files (usort (filter (lambda (file) (some (# (ends-with %0 file)) +file_types)) files)))
+		(defq files (usort (options-files args +source_exts)))
 		(defq cmd (str (first args) " -l " opt_l)
 			;a file done here
 			here (# (each (lambda (file)

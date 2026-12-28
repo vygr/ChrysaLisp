@@ -120,9 +120,7 @@
 	(when (and
 			(defq stdio (create-stdio))
 			(defq opt_j 0 opt_c :nil opt_s :nil opt_q :nil args (options stdio usage)))
-		; file list (args or stdin)
-		(if (empty? (defq jobs (rest args)))
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
+		(defq jobs (options-files args))
 		; prepare the script stream, opt_s can use prior opt_c option
 		; maybe as config details etc !
 		(defq script_stream (memory-stream))

@@ -111,6 +111,13 @@
 (assert-eq "url-scheme-port gemini" 1965 (url-scheme-port "gemini"))
 (assert-eq "url-scheme-port default" 80 (url-scheme-port "unknown"))
 
+;where an address that has moved says to go
+(assert-list-eq "url-moved: a whole address, one from the root, one from where it is"
+	'("https://b.org/x?u=1" "https://b.org/x" "http://a.org:8080/y" "http://a.org:8080/p/y?z=http://c" "http://a.org:8080/z")
+	(list (url-moved "http://a.org/p/q" "https://b.org/x?u=1") (url-moved "https://a.org/p/q" "//b.org/x")
+		(url-moved "http://a.org:8080/p/q" "/y") (url-moved "http://a.org:8080/p/q?k=1" "y?z=http://c")
+		(url-moved "http://a.org:8080/" "z")))
+
 ;where what is fetched from an address is kept: plain names, none that climbs out
 (assert-eq "url-kept-path, the host and its folders" "downloads/x/host.com/a/b.mod"
 	(url-kept-path "downloads/x" "https://host.com/a/b.mod"))

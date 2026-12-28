@@ -45,7 +45,6 @@
 (("-q" "--quiet") ,(opt-flag 'opt_q))
 ))
 
-(defq +file_types ''(".vp" ".inc" ".lisp" ".mtn"))
 
 (defun work (file opt_v opt_q)
 	(with-read-lock file
@@ -155,9 +154,6 @@
 	(when (and
 			(defq stdio (create-stdio))
 			(defq opt_j 0 opt_v 0 opt_q :nil args (options stdio usage)))
-		(defq jobs (rest args))
-		(if (empty? jobs)
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
-		(setq jobs (filter (lambda (f) (some (# (ends-with %0 f)) +file_types)) jobs))
+		(defq jobs (options-files args +source_exts))
 		(farm-files (cat (first args) (if (/= opt_v 0) (cat " -v " (str opt_v)) "") (if opt_q " -q" ""))
 			jobs opt_j (# (each (# (work %0 opt_v opt_q)) %0)))))

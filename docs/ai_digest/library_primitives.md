@@ -3197,6 +3197,16 @@ The maps of host scan codes to characters, one file per keyboard in
 
 Load balancing, parallel task execution, and child process pipelines.
 
+*	**`task-away` / `away-value`**: One thing done by a task of its own, and
+	what it came to mailed back, `lib/task/away.inc`: a page from the web for a
+	window, which goes on being drawn while it comes. The form is evaluated with
+	`file` imported for it, and `away-value` reads the mail, `:nil` if the form
+	threw.
+
+	*	`(task-away file form mbox)`
+
+	*	`(away-value msg) -> value`
+
 *	**`Pipe`**: Spawns and manages an inter-task pipeline.
 
 *	**`pipe-run`**: Executes a command pipeline and streams standard output to a
@@ -3756,6 +3766,12 @@ as wanted, a nums of 26 bit limbs, the lowest first, for RSA and ECDSA.
 	*	`(opt-pair 'opt_var sep) -> args`
 
 	*	`(options-input args fn) -> :nil | (fn stream)`
+
+*	**`options-files`**: The files a command is to do: those named after it,
+	or a line each of stdin if none is. With `exts` only those that end in one
+	of them, `+source_exts` of `lib/files/files.inc` being what is source.
+
+	*	`(options-files args [exts]) -> files`
 
 ## Date, Time, and Timezones
 
@@ -4650,8 +4666,11 @@ JSON interchange (`lib/net/json.inc`), and connection-pooled HTTP/1.1 client
 	*	`(http-request method url [headers body dest_stream]) -> pmap | :nil`
 
 *	**`http-get` / `http-post` / `http-head`**: Standard HTTP request methods.
+	`http-get` follows an address that has moved, five times at most and never
+	from https to http; `progress` is called as the body comes, with the bytes
+	had and how many there are to be.
 
-	*	`(http-get url [headers dest_stream]) -> pmap | :nil`
+	*	`(http-get url [headers dest_stream progress]) -> pmap | :nil`
 
 	*	`(http-post url body [headers dest_stream]) -> pmap | :nil`
 
@@ -4688,6 +4707,17 @@ JSON interchange (`lib/net/json.inc`), and connection-pooled HTTP/1.1 client
 *	**`http-why`**: Why an HTTP response is not a success, if it is not.
 
 	*	`(http-why resp) -> :nil | str`
+
+*	**`json-get`**: What an address gives, JSON, parsed: an object or an array.
+	`:nil` if nothing came, or a status that is not 200, or it does not parse.
+	`lib/net/json_get.inc`.
+
+	*	`(json-get url) -> :nil | value`
+
+*	**`url-moved`**: Where an address says to go instead, its `Location`: a
+	whole address, or one from the host's root, or from where it is.
+
+	*	`(url-moved base to) -> url`
 
 *	**`url-kept-path`**: Where a thing fetched is kept, by its address.
 

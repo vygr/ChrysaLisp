@@ -158,6 +158,9 @@
 
 (defun http-request (method url &optional headers body dest_stream progress)
 	; (http-request method url [headers body dest_stream progress]) -> pmap | :nil
+	;one request, and what it was answered. The body goes to dest_stream if
+	;given, but not that of an answer that sends the request on, 3xx, which
+	;is only a page to say so
 	(setd headers (pmap))
 	(defq u (if (str? url) (url-parse url) url)
 		host (pfind u :host) port (pfind u :port)
@@ -212,7 +215,9 @@
 							;a reply to a HEAD, and one of 1xx, 204 or 304, has no body,
 							;whatever its Content-Length says, RFC 9110
 							resp_body (if (or (eql (to-upper method) "HEAD") (< status 200) (= status 204) (= status 304))
-								"" (http-read-body in resp_headers dest_stream progress)))
+								"" (if (<= 300 status 399)
+									(http-read-body in resp_headers)
+									(http-read-body in resp_headers dest_stream progress))))
 						(setq res (pmap
 								:status status :reason reason :proto proto
 								:headers resp_headers :body resp_body))
@@ -224,10 +229,26 @@
 						(setq attempts 2))))))
 	res)
 
+;how many times an address that sends a get on is followed
+(defq +http_hops 5)
+
 (defun http-get (url &optional headers dest_stream progress)
 	; (http-get url [headers dest_stream progress]) -> pmap | :nil
-	;progress, if given, is called as the body comes, (http-read-body)
-	(http-request "GET" url headers :nil dest_stream progress))
+	;progress, if given, is called as the body comes, (http-read-body). An
+	;address that has moved, 301 302 303 307 or 308, is followed to where it
+	;says, +http_hops times at most, and never from https to http. The
+	;headers are for the host asked, another it sends to is given none
+	(defq hops 0 resp :nil)
+	(while url
+		(setq resp (http-request "GET" url headers :nil dest_stream progress))
+		(defq from url to (and resp (find (pfind resp :status) '(301 302 303 307 308))
+				(pfind (pfind resp :headers) :location)) url :nil)
+		(when (and to (<= (++ hops) +http_hops))
+			(defq moved (url-moved from to))
+			(unless (and (starts-with "https://" (to-lower from)) (not (starts-with "https://" (to-lower moved))))
+				(if (nql (pfind (url-parse from) :host) (pfind (url-parse moved) :host)) (setq headers :nil))
+				(setq url moved))))
+	resp)
 
 (defun http-why (resp)
 	; (http-why resp) -> :nil | str

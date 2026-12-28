@@ -45,10 +45,7 @@
 			(defq stdio (create-stdio))
 			(defq opt_c :nil opt_j 0 opt_t 8 args (options stdio usage)))
 		(defq freq_map (Fmap 101))
-		;from args ?
-		(if (empty? (defq jobs (rest args)))
-			;no, so from stdin
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
+		(defq jobs (options-files args))
 		(farm-files (str (first args) " -t " opt_t) jobs opt_j (# (each (const work) %0)) (const merge-work))
 		;write codebook if requested
 		(when opt_c

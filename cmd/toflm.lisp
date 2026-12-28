@@ -33,9 +33,7 @@
 	(when (and
 			(defq stdio (create-stdio))
 			(defq opt_f 32 opt_n "film" opt_r 30 opt_c :nil args (options stdio usage)))
-		(if (empty? (defq jobs (rest args)))
-			;no, so from stdin
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
+		(defq jobs (options-files args))
 		(when opt_c
 			;each film read whole, so it can be written over
 			(each (lambda (file)

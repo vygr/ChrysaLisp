@@ -55,10 +55,7 @@
 			(defq args (options stdio usage)))
 		;determine if we need to default to all counts
 		(defq default_all_flag (nor opt_wc opt_lc opt_pc))
-		;from args ?
-		(if (empty? (defq jobs (rest args)))
-			;no, so from stdin
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
+		(defq jobs (options-files args))
 		(if (<= (length jobs) 1)
 			;have to do the work when just 1 file !
 			(if (nempty? jobs) (work (pop jobs)))

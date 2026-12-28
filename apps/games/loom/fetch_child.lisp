@@ -7,7 +7,7 @@
 ;none
 
 (defun work (msg mbox)
-	(defq resp (fetch-get (slice msg +loom_fetch_url -1)) why (http-why resp) count 0)
+	(defq resp (http-get (slice msg +loom_fetch_url -1)) why (http-why resp) count 0)
 	(unless why (setq count (fetch-unpack (http-body-str resp) +loom_wad_folder)))
 	(mail-send (getf msg +job_reply)
 		(cat (setf-> (str-alloc +loom_fetched_size)

@@ -63,8 +63,4 @@
 		(cond
 			((not (. +hash_kinds :find opt_a))
 				(print "hash: no such algorithm " opt_a ", sha256, sha384, sha512, crc32 or adler32"))
-			(:t ;from args ?
-				(if (empty? (defq jobs (rest args)))
-					;no, so from stdin
-					(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
-				(farm-files (cat (first args) " -a " opt_a) jobs opt_j (# (each (const work) %0)))))))
+			(:t (farm-files (cat (first args) " -a " opt_a) (options-files args) opt_j (# (each (const work) %0)))))))

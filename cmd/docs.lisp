@@ -116,10 +116,7 @@
 			(defq opt_j 0 args (options stdio usage)))
 		(defq function_list (list) macro_list (list)
 			class_list (list) key_list (list) ffi_list (list))
-		;from args ?
-		(if (empty? (defq jobs (rest args)))
-			;no, so from stdin
-			(lines! (# (push jobs %0) :nil) (io-stream 'stdin)))
+		(defq jobs (options-files args))
 		(farm-files (first args) jobs opt_j (# (each (const work) %0)) (const merge-work))
 		;output results
 		(tree-save (io-stream 'stdout) (scatter (Lmap)
