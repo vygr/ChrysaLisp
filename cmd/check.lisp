@@ -48,6 +48,8 @@
     coded   a number where a call takes a code that has a
             name: (stream-seek s 0 0) is +from_start,
             (host-new? 6) is +host_can_post.
+    twice   a key that a (scatter (Fmap) key val ...) is given
+            two times: only the last is had by it.
     halves  in a .shader, one name held against two halves or
             more, (< kind 1.5) and (< kind 2.5): a kind by its
             number. Name the kinds in an (enums), in a file the
@@ -320,7 +322,7 @@
 (("-c" "--checks") ,(opt-str 'opt_c))
 ))
 
-(defq +check_names ''("global" "progn" "class" "zero" "number" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "kind" "glyph" "unbound" "scan" "override" "places" "layout" "bullets" "time" "fields" "halves" "coded")
+(defq +check_names ''("global" "progn" "class" "zero" "number" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "kind" "glyph" "unbound" "scan" "override" "places" "layout" "bullets" "time" "fields" "halves" "coded" "twice")
 	+char_class_quote (char-class "'`,~") +char_class_nonzero (char-class "123456789")
 	+char_class_decimal (char-class "0123456789.")
 	;the source files and the docs, what is asked of a shader, a language of
@@ -698,6 +700,21 @@
 					(and (find (first arg) '(:number :symbol)) (< (length (third arg)) 3)
 						(= (bskip +char_class_decimal (third arg) 0) (length (third arg)))
 						(found file arg "coded" (third arg) " given to (" name ") is one of " set)))))))
+
+(defun check-twice (file top)
+	;a key a map is made with two times, a key of an app's two actions say:
+	;the first can not be had
+	(each-form top (lambda (node forms)
+			(when (and (> (length forms) 3) (eql (third (first forms)) "scatter") (defq kids (tree-form? (second forms)))
+					(nempty? (defq map_forms (forms-of kids))) (find (third (first map_forms)) '("Fmap" "Lmap" "Xmap" "Emap")))
+				(defq seen (Fmap 31))
+				(each! (lambda (key)
+						(when (even? (!))
+							(defq text (if (defq parts (tree-form? key)) (join (map (# (str (third %0))) (forms-of parts)) " ")
+								(third key)))
+							(if (. seen :find text) (found file key "twice" text " is a key of this map already, only the last is had by it"))
+							(. seen :insert text :t)))
+					(list forms) 2)))))
 
 (defun check-time (file top)
 	;a second is +second, of class/lisp/root.inc, every sleep, wait and
@@ -2137,6 +2154,7 @@
 				(and (pfind checks "conv") (not (ends-with ".vp" file)) (check-conv file top))
 				(and is_shader (pfind checks "halves") (check-halves file top))
 				(if (pfind checks "coded") (check-coded file top))
+				(if (pfind checks "twice") (check-twice file top))
 				(and (pfind checks "time") (not (ends-with ".vp" file)) (check-time file top))
 				(and (pfind checks "fields") (not (ends-with ".vp" file)) (check-fields file top))
 				(and (pfind checks "kind") (not (ends-with ".vp" file)) (check-kind file top))

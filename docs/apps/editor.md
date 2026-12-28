@@ -268,7 +268,7 @@ code editing actions:
 
 *	**Line and Block Manipulation:** `action-reflow` (`Ctrl+Q`), `action-split` (`Ctrl+Shift+Q`),
 	`action-sort` (`Ctrl+O`), `action-unique` (`Ctrl+Shift+O`), `action-invert` (`Ctrl+I`, reverses line order),
-	and `action-comment` (`Ctrl+/`, toggles `;` line comments).
+	and `action-comment` (`Ctrl+;`, toggles `;` line comments).
 
 *	**Whitespace Trimming:** `action-trim` (`Ctrl+T`) strips trailing whitespace.
 

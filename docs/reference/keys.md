@@ -275,7 +275,7 @@
 (ascii-code "(") action-macro-save-9
 (ascii-code "M") action-macro-record
 (ascii-code "m") action-macro-playback
-(ascii-code "/") action-comment
+(ascii-code ";") action-comment
 (ascii-code "a") action-select-all
 (ascii-code "A") action-region
 (ascii-code "/") action-select-form

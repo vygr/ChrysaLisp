@@ -364,6 +364,13 @@
 	'("(1) coded: 0 given to (stream-seek) is one of +from" "(4) coded: 1 given to (file-stream) is one of +file_open"
 		"(6) coded: 6 given to (host-new?) is one of +host_can")
 	(map (# (slice %0 (inc (length tt_file)) -1)) (filter (const nempty?) (split (join tt_said "") tt_lf))))
+(save (cat "(scatter (Fmap) (code {a}) one (code {b}) two (code {a}) three)" tt_lf "(scatter (Fmap) +a +b +b +a)" tt_lf) tt_file)
+(setq tt_said (list))
+(pipe-run (cat "check -c twice " tt_file) (# (push tt_said %0)))
+(pii-remove tt_file)
+(assert-list-eq "twice: a key a map is made with two times; not a value that is a key"
+	'("(1) twice: code {a} is a key of this map already, only the last is had by it")
+	(map (# (slice %0 (inc (length tt_file)) -1)) (filter (const nempty?) (split (join tt_said "") tt_lf))))
 (assert-list-eq "time: whole seconds as microseconds, where a time is given or held against the time now, and a bare 1000000 of a sum; not of what may be no time, a part of a second, nor one written so"
 	'("(1) time: 5000000 is (* 5 +second), of root.inc" "(2) time: 1000000 is +second, of root.inc"
 		"(3) time: 30000000 is (* 30 +second), of root.inc" "(4) time: 2000000 is (* 2 +second), of root.inc"

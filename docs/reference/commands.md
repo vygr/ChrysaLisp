@@ -111,6 +111,8 @@ Usage: check [options] [path] ...
     coded   a number where a call takes a code that has a
             name: (stream-seek s 0 0) is +from_start,
             (host-new? 6) is +host_can_post.
+    twice   a key that a (scatter (Fmap) key val ...) is given
+            two times: only the last is had by it.
     halves  in a .shader, one name held against two halves or
             more, (< kind 1.5) and (< kind 2.5): a kind by its
             number. Name the kinds in an (enums), in a file the

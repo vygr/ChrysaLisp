@@ -22,7 +22,7 @@
 		+sc_return +char_lf +sc_escape +char_esc +sc_backspace +char_backspace
 		+sc_space +char_space +sc_tab +char_tab +sc_minus +char_minus
 		+sc_equals +char_equal +sc_grave +char_tick +sc_period +char_dot
-		+sc_slash +char_divide +sc_backslash +char_hash +sc_nonusbackslash +char_backslash
+		+sc_slash +char_divide +sc_backslash +char_backslash +sc_nonusbackslash +char_backslash
 		+sc_leftbracket +char_lsb +sc_rightbracket +char_rsb +sc_semicolon +char_semi
 		+sc_apostrophe +char_quote +sc_comma +char_comma +sc_delete +char_delete
 		+sc_kp_divide +char_divide +sc_kp_multiply +char_multiply +sc_kp_minus +char_minus
@@ -44,15 +44,15 @@
 		+sc_s (ascii-code "S") +sc_t (ascii-code "T") +sc_u (ascii-code "U")
 		+sc_v (ascii-code "V") +sc_w (ascii-code "W") +sc_x (ascii-code "X")
 		+sc_y (ascii-code "Y") +sc_z (ascii-code "Z")
-		+sc_0 (ascii-code ")") +sc_1 (ascii-code "!") +sc_2 +char_double_quote
-		+sc_3 +char_pound +sc_4 (ascii-code "$") +sc_5 (ascii-code "%")
+		+sc_0 (ascii-code ")") +sc_1 (ascii-code "!") +sc_2 (ascii-code "@")
+		+sc_3 (ascii-code "#") +sc_4 (ascii-code "$") +sc_5 (ascii-code "%")
 		+sc_6 (ascii-code "^") +sc_7 (ascii-code "&") +sc_8 (ascii-code "*")
 		+sc_9 (ascii-code "(")
 		+sc_minus +char_underscore +sc_equals +char_plus
-		+sc_period +char_gt +sc_slash +char_question +sc_backslash +char_tilde
+		+sc_period +char_gt +sc_slash +char_question +sc_backslash +char_pipe
 		+sc_nonusbackslash +char_pipe +sc_leftbracket +char_lcb
-		+sc_rightbracket +char_rcb +sc_semicolon +char_colon +sc_apostrophe +char_at
-		+sc_comma +char_lt +sc_grave +char_plusminus))
+		+sc_rightbracket +char_rcb +sc_semicolon +char_colon +sc_apostrophe +char_double_quote
+		+sc_comma +char_lt +sc_grave +char_tilde))
 
 ;module
 (export-symbols '(*normal_map* *shift_map*))
