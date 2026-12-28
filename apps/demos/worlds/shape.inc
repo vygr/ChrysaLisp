@@ -532,7 +532,7 @@
 									(arm (neg +chute_arrow) from +double_0 (+ from +chute_point))
 									(arm +double_0 (+ from +chute_point) +chute_arrow from))
 								(const (doubles (n2d -0.32) (n2d 0.05)))))
-						(shape-chute put (slope-runs w on cell world (logand (+ way 2) 3)) (slope-runs w on cell world way) lx lz))))
+						(shape-chute put (slope-runs w on cell world (way-back way)) (slope-runs w on cell world way) lx lz))))
 			(elem-get board +board_items)))))
 
 (defun shape-bridges (board world)

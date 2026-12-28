@@ -35,10 +35,10 @@
 ;as it starts it is as the bot is, or nearly
 (defq wn_agent (nerve-agent wn_model wn_params))
 (assert-true "it leaves the bot be before it has learnt"
-	(every (lambda (saw) (= (first (rl-best wn_agent saw)) 0)) wn_seen))
+	(every (lambda (saw) (= (first (rl-best wn_agent saw)) +nerve_act_own)) wn_seen))
 
 (assert-true "there is one that has learnt, and it sees what this one does"
-	(and (defq wn_nerve (nerve-load)) (< -1 (first (rl-best (get :agent wn_nerve) (first wn_seen))) 6)))
+	(and (defq wn_nerve (nerve-load)) (< -1 (first (rl-best (get :agent wn_nerve) (first wn_seen))) +nerve_act_size)))
 (assert-true "and none of a file that is not there" (not (nerve-load "apps/demos/worlds/no_nerve.tre")))
 
 (defq wn_kinds '(:done :lost :slow))

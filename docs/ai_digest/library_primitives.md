@@ -18,6 +18,10 @@ it has one, is named at the end of its section.
 
 *	[Object Store](#object-store)
 
+*	[Storage Service](#storage-service)
+
+*	[Source Service](#source-service)
+
 *	[exFAT and FAT32 Volumes](#exfat-and-fat32-volumes)
 
 *	[GUI System Management](#gui-system-management)
@@ -42,11 +46,15 @@ it has one, is named at the end of its section.
 
 *	[Turns, Views and Plane Matrices](#turns-views-and-plane-matrices)
 
+*	[Random Numbers of a Seed](#random-numbers-of-a-seed)
+
 *	[Polygon Sets](#polygon-sets)
 
 *	[Physics Worlds, Movers and Collision](#physics-worlds-movers-and-collision)
 
 *	[What Can Be Wrecked](#what-can-be-wrecked)
+
+*	[Bones and Walks](#bones-and-walks)
 
 *	[Navigation, Routes and Paths](#navigation-routes-and-paths)
 
@@ -56,11 +64,17 @@ it has one, is named at the end of its section.
 
 *	[The Shader Language](#the-shader-language)
 
+*	[Bolts, Particles, Fires and Planets](#bolts-particles-fires-and-planets)
+
 *	[GPU Compute and Triangles](#gpu-compute-and-triangles)
 
 *	[Renders and the Render Farm](#renders-and-the-render-farm)
 
 *	[Detail, Sub-frames, Sun and Day](#detail-sub-frames-sun-and-day)
+
+*	[The Window of an App a Render Draws](#the-window-of-an-app-a-render-draws)
+
+*	[SQLite Databases](#sqlite-databases)
 
 *	[XML and Markup Parsing](#xml-and-markup-parsing)
 
@@ -71,6 +85,8 @@ it has one, is named at the end of its section.
 *	[Keyboard Maps](#keyboard-maps)
 
 *	[Task Pools, Pipelines, and Distributed Computing](#task-pools-pipelines-and-distributed-computing)
+
+*	[Watched Runs](#watched-runs)
 
 *	[Rack: One Command on Every Machine](#rack-one-command-on-every-machine)
 
@@ -112,29 +128,24 @@ it has one, is named at the end of its section.
 
 *	[Sound Formats, Pipelines, and Voice](#sound-formats-pipelines-and-voice)
 
+*	[Voice Calls](#voice-calls)
+
 *	[Network Stack and Protocols](#network-stack-and-protocols)
+
+*	[Mesh Keys](#mesh-keys)
 
 ## System Kernel and Task Management
 
-Low-level primitives for task concurrency, cooperative multitasking, and system
-introspection.
+Tasks started and given their band, and what this machine is, of
+`sys/lisp.inc`, which every task has with no import. The natives,
+`kernel-stats`, `load-path`, `system-id`, `task-flags`, `task-mbox`,
+`task-count`, `task-sleep`, `task-slice`, `task-priority`, `task-apps?`,
+`task-server` and `task-place`, are told in `lisp_primitives.md`, Task and
+Kernel Management.
 
-*	**`kernel-stats`**: Retrieves runtime telemetry from the local kernel.
-
-	*	`(kernel-stats [flush]) -> (task_count mem_total mem_avail max_stack idle_time mem_inuse)`
-
-	`idle_time` is how long, in microseconds and in all, the node has had no
-	task ready to run. Ask twice: what of the time between was not idle is
-	how hard the node worked, one task flat out is all of it, forty asleep
-	are none.
-
-*	**`load-path`**: Returns the relative directory path where compiled object
-	files are loaded for the current architecture.
-
-	*	`(load-path) -> str`
-
-*	**`os` / `cpu` / `abi`**: Returns the target host OS, CPU architecture, and
-	ABI symbols.
+*	**`os` / `cpu` / `abi`**: Returns the host's OS, CPU architecture and ABI,
+	as the host program says them, `(pii-host)`. On the emulator they are not
+	what the boot image is, `(load-path)` has that.
 
 	*	`(os) -> sym`
 
@@ -142,28 +153,27 @@ introspection.
 
 	*	`(abi) -> sym`
 
-*	**`task-flags`**: Retrieves the status and signal flags of the current task.
+*	**`task-band`**: The band a task runs in, `:bot`, `:app` or
+	`:background`. The kernel, the links, the GUI and the bots run strictly
+	by band, one before another's always first. Apps and background tasks
+	share what is left by time: with both ready the background has 1 part in
+	5 of the node, `tk_background_shift` of `sys/task/class.inc`, with one
+	waiting the other has all of it. A bot is a task that works by itself for
+	others, the Storage services, their tenders and gophers. A background
+	task is work done ahead of need, a farm's children making a world a chunk
+	at a time.
 
-	*	`(task-flags) -> flags`
+	*	`(task-band :bot | :app | :background) -> :t`
 
-*	**`task-mbox`**: Returns the primary mailbox `netid` allocated for the
-	current task.
+*	**`task-breathe`**: `(task-slice)`, and for a bot, every 20ms,
+	`+bot_work`, a rest of 1ms, `+bot_rest`, of all the bots of the node at
+	once, if an app of the node is ready to run, so the apps have a turn. A
+	bot gives way only to its own band and those before it. `bot-breathe` is
+	the same of a task that knows it is a bot, given the time.
 
-	*	`(task-mbox) -> netid`
+	*	`(task-breathe)`
 
-*	**`task-count`**: Adjusts or queries the task load bias on the current node.
-
-	*	`(task-count bias) -> num`
-
-*	**`task-sleep`**: Cooperatively suspends the task for a duration in
-	microseconds (`0` yields the CPU).
-
-	*	`(task-sleep usec) -> :t`
-
-*	**`task-slice`**: Cooperatively yields execution if the current task
-	timeslice has expired.
-
-	*	`(task-slice) -> ()`, an error if the task is to stop
+	*	`(bot-breathe now)`
 
 *	**`task-mboxes`**: Allocates an array containing the task's primary mailbox
 	and `size - 1` new disposable mailboxes.
@@ -174,6 +184,11 @@ introspection.
 	or the current task.
 
 	*	`(task-nodeid [mbox]) -> nodeid`
+
+*	**`task-started?`**: Did a task start, by the net id `open-child`,
+	`open-remote` or `open-pipe` gave for it.
+
+	*	`(task-started? net_id) -> :t | :nil`
 
 *	**`open-task`**: Dispatches a raw task spawn request across the cluster.
 
@@ -197,60 +212,33 @@ introspection.
 
 	*	`(net-quiet [delay_us] [stable_count] [last_cnt]) -> (node_id ...)`
 
+*	**`buf` / `buf-key` / `buf-size` / `buf-get` / `buf-set` / `buf?`**: A
+	block of memory the nodes of one machine share, `class/buf/lisp.inc`. The
+	one that makes it, all zero, has its key, and mails that to the tasks
+	that are to open the same block. The key goes when the maker lets go of
+	it, the memory lasts till the last that has it does. Bytes are read and
+	written as `obj-get` and `obj-set` have them, at an offset and of a
+	`+type_*`.
+
+	*	`(buf size [key]) -> :nil | buffer`
+
+	*	`(buf-get buf offset type) -> val`
+
+	*	`(buf-set buf offset type val) -> buf`
+
+*	**`kept-code-note`**: A line for a terminal as it starts, `""` if there is
+	nothing to say: the code kept beside the boot image is of another
+	translator, so each function is made again from its VP as it is bound.
+
+	*	`(kept-code-note) -> str`
+
 ## Distributed Messaging (Mail System)
 
-Location-transparent inter-process communication built on ephemeral, disposable
-`netid` addresses.
-
-*	**`mail-mbox`**: Allocates a locally unique, disposable mailbox `netid`.
-
-	*	`(mail-mbox) -> netid`
-
-*	**`mail-declare`**: Advertises a named service endpoint across the cluster.
-
-	*	`(mail-declare mbox name info) -> entry`
-
-	The entry is a str of the service's key, of the class `:entry`. The
-	service is there as long as the entry is held, and is forgotten when
-	it is let go of: at its task's end, as an error goes up past it, or by
-	`(setq entry :nil)`.
-
-*	**`mail-nodes`**: Returns all active node IDs discovered on the network.
-	Each is the node id, then the id of the machine the node is on.
-
-	*	`(mail-nodes) -> (str ...)`
-
-*	**`mail-enquire`**: Queries the cluster for service entries matching a name
-	prefix.
-
-	*	`(mail-enquire prefix) -> (service_entry ...)`
-
-*	**`mail-poll`**: Non-blocking inspection of mailboxes for pending messages.
-
-	*	`(mail-poll mboxs) -> :nil | index`
-
-*	**`mail-validate`**: Checks whether a mailbox ID is currently valid.
-
-	*	`(mail-validate mbox) -> :t | :nil`
-
-*	**`mail-read`**: Blocks until a message is received in the specified
-	mailbox.
-
-	*	`(mail-read mbox) -> msg`
-
-*	**`mail-select`**: Blocks on a list of mailboxes, returning the index of the
-	first ready mailbox.
-
-	*	`(mail-select mboxs) -> index`
-
-*	**`mail-send`**: Dispatches a message to a destination `netid`.
-
-	*	`(mail-send mbox str)`
-
-*	**`mail-timeout`**: Schedules a timeout signal message sent to a mailbox.
-	Passing `0` cancels the timeout.
-
-	*	`(mail-timeout mbox ns id) -> mbox`
+Finding a service and asking it, of `sys/lisp.inc`, which every task has with
+no import. The natives under them, `mail-mbox`, `mail-declare`, `mail-nodes`,
+`mail-enquire`, `mail-poll`, `mail-validate`, `mail-read`, `mail-select`,
+`mail-send` and `mail-timeout`, are told in `lisp_primitives.md`, Mailbox,
+Networking, and Inter-Process Communication.
 
 *	**`mail-read-timeout`**: Reads a reply message from a mailbox, waiting no
 	longer than the time, a second if not said, `:nil` if none came in it.
@@ -271,6 +259,34 @@ Location-transparent inter-process communication built on ephemeral, disposable
 
 	*	`(mail-entries name) -> ((mbox system info) ...)`
 
+*	**`mail-service` / `mail-here`**: The service said as a name to use, the
+	one on this node if its task is still there, else one on another node;
+	and only the one on this node, the guard of a service or an app there is
+	to be one of on a desktop.
+
+	*	`(mail-service name) -> :nil | netid`
+
+	*	`(mail-here name) -> :nil | netid`
+
+*	**`mail-first` / `mail-lowest` / `mail-single`**: The first said as a
+	name, wherever it is, and the lowest mailbox of them. A service there is
+	to be one of asks `mail-single` each time it wakes, `:nil` if it is the
+	one, else the one it is to give way to, the lowest, as two may be started
+	at once.
+
+	*	`(mail-first name) -> :nil | netid`
+
+	*	`(mail-lowest name) -> :nil | netid`
+
+	*	`(mail-single name mbox) -> :nil | netid`
+
+*	**`mail-await`**: A service waited for, as `lookup`, a function of none,
+	finds it. With a path, one is started on this node, in that mode, if
+	there is none at first. `wait` is the most microseconds, with none as
+	long as it takes.
+
+	*	`(mail-await lookup [path mode wait]) -> :nil | netid`
+
 *	**`child-said`**: The first a child task is told, what it is to do, ten
 	seconds waited for: who started it may be gone before it says.
 
@@ -284,33 +300,38 @@ Location-transparent inter-process communication built on ephemeral, disposable
 
 ## Platform Implementation Interface (PII)
 
-Direct primitives bridging ChrysaLisp to host operating system drivers.
+Calls of the host that ask first if it is new enough, and the nodes of this
+machine, of `sys/lisp.inc`, which every task has with no import. The natives,
+`pii-dirlist`, `pii-fstat`, `pii-read-char`, `pii-write-char`, `pii-remove`,
+`pii-chmod`, `pii-time`, `pii-host`, `pii-exit`, `pii-spawn`, `pii-pid`,
+`pii-alive`, `pii-cpus` and `pii-memory`, are told in `lisp_primitives.md`,
+Platform Implementation Interface.
 
-*	**`pii-dirlist`**: Reads the contents of a directory on the host file
-	system.
+*	**`host-new?`**: Is the host program of this node `n` or newer, the
+	fourth word of `(pii-host)`. What each came in is a `+host_can` of
+	`sys/pii/struct.inc`: `+host_can_kill`, `+host_can_tick`,
+	`+host_can_rename`, `+host_can_fsync`, `+host_can_post` and
+	`+host_can_audio`.
 
-	*	`(pii-dirlist path) -> info`
+	*	`(host-new? n) -> :t | :nil`
 
-	*	The info is each entry as its name, a comma, its kind and a comma:
-		`f` a file, `d` a folder, `l` a link to a file. `.` and `..`, a link
-		to a folder, and anything else, are left out, so a walk of the tree
-		can not go round a link for ever. `(dir-list path)` gives it as two
-		lists, the names and the kinds.
+*	**`folder-mode?`**: Is a mode, as `pii-fstat` gives it, a folder's.
 
-*	**`pii-fstat`**: Retrieves file status metadata from the host file system.
+	*	`(folder-mode? mode) -> :nil | :t`
 
-	*	`(pii-fstat path) -> (mtime fsize mode) | :nil`
+*	**`pii-kill`**: Ends a process that can not be asked to go, a node that
+	does not answer. `:t` if it was told to end or was not there, `:nil` on a
+	host older than `+host_can_kill`.
 
-*	**`pii-read-char` / `pii-write-char`**: Unbuffered character I/O on host
-	file descriptors.
+	*	`(pii-kill pid) -> :t | :nil`
 
-	*	`(pii-read-char fd) -> char`
+*	**`pii-post`**: A value mailed to a mailbox of this node by the kernel the
+	next round of its loop, a long, as the host's own threads say a job is
+	done, `src/host/events.h`. A node asleep with nothing to run is woken by
+	it at once. `:nil` if too many wait, the mailbox is another node's, or
+	the host is older than `+host_can_post`.
 
-	*	`(pii-write-char fd char) -> char`
-
-*	**`pii-remove`**: Deletes a file on the host file system.
-
-	*	`(pii-remove path) -> num`
+	*	`(pii-post mbox value) -> :t | :nil`
 
 *	**`pii-rename`**: A file given another name, a file of that name
 	replaced, in one step on the one file system, so a reader finds the old
@@ -325,37 +346,6 @@ Direct primitives bridging ChrysaLisp to host operating system drivers.
 	of `(pii-host)`.
 
 	*	`(pii-fsync path) -> :t | :nil`
-
-*	**`pii-time`**: Reads the host clock of day in microseconds, the
-	`gettimeofday` of the host, not a monotonic timer.
-
-	*	`(pii-time) -> us`
-
-*	**`pii-exit`**: Terminates the Virtual Processor node cleanly.
-
-	*	`(pii-exit)`
-
-*	**`pii-spawn`**: Starts another node, the same host program and boot
-	image as this one, with the given command line arguments. Gives its
-	process id, or -1.
-
-	*	`(pii-spawn args) -> pid | -1`
-
-*	**`pii-pid`**: The process id of this node.
-
-	*	`(pii-pid) -> pid`
-
-*	**`pii-alive`**: Is the process with this id running ?
-
-	*	`(pii-alive pid) -> :nil | :t`
-
-*	**`pii-cpus`**: The number of processors the machine has online.
-
-	*	`(pii-cpus) -> num`
-
-*	**`pii-memory`**: The physical memory of the machine, in bytes.
-
-	*	`(pii-memory) -> bytes`
 
 *	**`node-spawn`**: Starts more nodes on this machine, each linked by
 	shared memory to this node and to each other. Gives their process ids.
@@ -405,14 +395,67 @@ Direct primitives bridging ChrysaLisp to host operating system drivers.
 
 	*	`(node-auto [per_cpu]) -> (pid ...)`
 
+*	**`node-wait` / `node-leave`**: Waits till so many nodes are seen, ten
+	seconds at most; and as this node goes, stops the nodes it started, and
+	those they started, unless a desktop or a terminal among them is still
+	up, giving how many were told to go.
+
+	*	`(node-wait want)`
+
+	*	`(node-leave) -> :nil | num`
+
 ## File and Directory Utilities
 
-Filesystem traversal, dependency analysis, and path resolution.
+Filesystem traversal, dependency analysis, and what an app keeps in files. The
+parts of a path, `path-name`, `path-dir`, `path-ext`, `path-stem`,
+`path-to-absolute` and `path-to-relative`, and `dir-list` are told in
+`lisp_primitives.md`, System, Environment, and Utility Functions.
 
 *	**`files-all`**: Recursively discovers all files matching extensions from a
 	root directory.
 
 	*	`(files-all [root exts cut_start cut_end]) -> paths`
+
+*	**`files-all-source`**: The source files of what is built, `files-all` of
+	each folder of `+source_roots` and of no other.
+
+	*	`(files-all-source [exts cut_start cut_end]) -> paths`
+
+*	**`path-whole`**: The whole of a path that is from where a file is, `:nil`
+	for one that `path-to-absolute` has as an error.
+
+	*	`(path-whole path file) -> :nil | path`
+
+*	**`name-stream` / `name-load` / `name-whole-stream` / `name-size` /
+	`name-list` / `name-folder?`**: A name that is a path of the host's, or
+	`store:path`, an object of this machine's store, or `store://who/path`,
+	one of another's, opened, loaded, sized and listed the same,
+	`lib/files/names.inc`. An app that is to take objects of a store as well
+	as files opens what it is given by these. A stream of an object is read
+	only by the task that made it, `name-whole-stream` is all of it read
+	first, for another task to read.
+
+	*	`(name-stream name [mode]) -> :nil | stream`
+
+	*	`(name-load name) -> :nil | str`
+
+	*	`(name-whole-stream name) -> :nil | stream`
+
+	*	`(name-size name) -> :nil | bytes`
+
+	*	`(name-list folder) -> ((name ...) (type ...))`
+
+	*	`(name-folder? name) -> :nil | :t`
+
+*	**`name-in-store` / `name-store-top` / `name-service`**: The path in its
+	store of a name, `:nil` for a file of the host, the top of that store,
+	`store:` or `store://who/`, and the Storage service it is had of.
+
+	*	`(name-in-store name) -> :nil | path`
+
+	*	`(name-store-top name) -> :nil | top`
+
+	*	`(name-service name) -> :nil | netid`
 
 *	**`file-size` / `size-said`**: How long a file of the host is, 0 if there
 	is none, and a length as a person says it, `"146.4 KB"`.
@@ -491,6 +534,9 @@ Filesystem traversal, dependency analysis, and path resolution.
 		kept in the node's memory; `(cache-flush)` lets go of those nothing
 		holds.
 
+	*	`(cache-source file) -> str`, the hash of a source file's text, kept
+		by the node.
+
 	*	`(cache-key what sources) -> str`, `(cache-file app what sources)
 		-> path`, `(cache-what name) -> str`, what a file is by its name,
 		`(cache-read file) -> :nil | str`, `(cache-trim folder keep_most
@@ -512,18 +558,22 @@ Filesystem traversal, dependency analysis, and path resolution.
 
 	*	`(files-scan path [end heads]) -> ((kind line name ...) ...)`
 
-*	**`format-group`**: Indices as runs, for a listing.
+*	**`format-group`**: Indices as runs, for a listing, `"r"` of `(1 2 3 5)`
+	as `("r1-r3" "r5")`.
+
+	*	`(format-group prefix indices) -> (str ...)`
 
 *	**`zip-list` / `zip-find` / `zip-read` / `zip-write`**: A zip archive's
-	entries, one found and read out, and an archive made of files.
+	entries, one found, by its name or how its name ends, and read out to a
+	stream, and an archive made of files, `((name data) ...)`.
 
 	*	`(zip-list data) -> :nil | ((name method packed full at crc) ...)`
+
+	*	`(zip-find entries name) -> :nil | entry`
 
 	*	`(zip-read data entry out) -> :nil | :t`
 
 	*	`(zip-write out files [stamp]) -> :nil | count`
-
-*	**`cache-source`**: The hash of a source file's text, kept by the node.
 
 ## File Tree Sync
 
@@ -636,8 +686,11 @@ does that.
 	*	`(store-fold store path state step) -> :nil | (state)`
 
 *	**`store-block-put` / `store-block-get` / `store-block-has?` /
-	`store-block-drop` / `store-blocks` / `store-held` /
-	`store-block-file`**: Blocks by name.
+	`store-block-drop` / `store-blocks` / `store-held` / `store-block-file` /
+	`store-names`**: Blocks by name, and names, 32 bytes each, taken out of a
+	str that has so many from a place in it.
+
+	*	`(store-names data at count) -> (name ...)`
 
 	*	`(store-block-put store data) -> :nil | name`
 
@@ -690,12 +743,18 @@ does that.
 	*	`(store-restore store name [prefix]) -> :nil | (restored newer)`
 
 *	**`store-sweep` / `store-check` and their `-begin` / `-step` / `-end` /
-	`-busy?`**: Blocks no object uses let go of, and blocks that do not match
-	their names found, or mended.
+	`-busy?`**: Blocks no object uses let go of, how many, and blocks that do
+	not match their names found, or with mend let go of too. At once, or a
+	step at a time till a time, a step `:t` if there is more to do and the
+	end giving what the whole gives.
 
 	*	`(store-sweep store) -> num`
 
+	*	`(store-sweep-step store [until]) -> :nil | :t`
+
 	*	`(store-check store [mend]) -> (name ...)`
+
+	*	`(store-check-begin store [mend])`
 
 *	**`store-vv-bump` / `store-vv-cmp` / `store-vv-merge` / `store-vv-count`
 	/ `store-vv-total` / `store-vv-text` / `store-vv-read`**: Version
@@ -712,11 +771,285 @@ does that.
 
 Detail: `docs/ai_digest/storage_service.md`.
 
-*	**`store-sweep-begin` / `store-sweep-step` / `store-sweep-end` /
-	`store-sweep-busy?`, `store-check-begin` / `store-check-step` /
-	`store-check-end` / `store-check-busy?`**: A sweep of what nothing
-	holds, and a check of the whole store, mended if asked, a step at a
-	time.
+## Storage Service
+
+What a task asks of a Storage service, `service/storage/app.inc`, which keeps
+one member of an object store. A call takes the service as `svc`, this
+system's own if it is not given. What is written says how it went,
+`(:ok entry)`, `(:stale entry)` if the path is not what the writer said it
+was, `(:full :nil)`, `(:none :nil)`, or `(:lost :nil)` if nothing was
+answered. An entry has the `+store_entry_*` fields. `storage` is the command.
+
+*	**`storage-service` / `storage-service-on` / `storage-service-of` /
+	`storage-stores`**: The service of this system, that of another machine
+	by the start of its system id, that of a store by its id or of one of its
+	machines, and each store of the mesh by one member that is up.
+
+	*	`(storage-service [name]) -> :nil | netid`
+
+	*	`(storage-service-on system) -> :nil | netid`
+
+	*	`(storage-service-of who [name group]) -> :nil | netid`
+
+	*	`(storage-stores [name group]) -> ((id svc member) ...)`
+
+*	**`storage-put` / `storage-put-stream` / `storage-put-file`**: A path set
+	to an object of some data, of what is read from a stream, or of a file of
+	the host, provided it is now the object `from`, `""` for none. Only the
+	blocks the service has not got are sent. `tick`, `(tick byte_count)`, is
+	told of the bytes read as it goes, and gives `:nil` to stop.
+
+	*	`(storage-put path data [from svc]) -> (:ok entry) | (:stale entry)
+		| (:full :nil) | (:lost :nil)`
+
+	*	`(storage-put-stream path stream [from svc tick]) -> (:ok entry) |
+		(:stale entry) | (:full :nil) | (:lost :nil) | (:stopped :nil)`
+
+	*	`(storage-put-file path file [from svc tick]) -> (:ok entry) |
+		(:stale entry) | (:full :nil) | (:lost :nil) | (:none :nil) |
+		(:stopped :nil)`
+
+*	**`storage-get` / `storage-read` / `storage-get-file` /
+	`storage-stream`**: All of an object, part of it, all of it to a file of
+	the host, and it as a stream, to read or to write, a block at a time, so
+	of any size. One written is the object once it is flushed or let go of.
+
+	*	`(storage-get path [svc]) -> :nil | data`
+
+	*	`(storage-read path offset len [svc]) -> :nil | data`
+
+	*	`(storage-get-file path file [svc tick]) -> (:ok byte_count) |
+		(:none :nil) | (:lost :nil) | (:host :nil) | (:stopped :nil)`
+
+	*	`(storage-stream path [mode svc ahead]) -> :nil | stream`
+
+*	**`storage-stat` / `storage-list` / `storage-info` /
+	`storage-same-file?`**: What a path is now, the paths that begin so, what
+	the store is, an Emap of `:id :member :members :block_size :copies
+	:objects :blocks :free :pins`, and whether an object is what is in a file
+	of the host, how long that is.
+
+	*	`(storage-stat path [svc]) -> :nil | entry`
+
+	*	`(storage-list [prefix svc]) -> :nil | (entry ...)`
+
+	*	`(storage-info [svc]) -> :nil | emap`
+
+	*	`(storage-same-file? path file [svc]) -> :nil | byte_count`
+
+*	**`storage-delete` / `storage-rename` / `storage-copies` /
+	`storage-copy-object`**: An object taken away, given another path in one
+	step with nothing copied, how many members are to keep it asked or set, 0
+	as many as the store says, and one copied from the store of one service
+	to that of another, only the blocks it has not got.
+
+	*	`(storage-delete path [from svc]) -> (:ok entry) | (:stale entry) |
+		(:none :nil) | (:lost :nil)`
+
+	*	`(storage-rename from to [was svc]) -> (:ok entry) | (:stale entry) |
+		(:none :nil) | (:lost :nil)`
+
+	*	`(storage-copies path [copies svc]) -> :nil | num | (:ok entry) |
+		(:none :nil) | (:lost :nil)`
+
+	*	`(storage-copy-object from to src dst [was tick]) -> (:ok entry) |
+		(:stale entry) | (:full :nil) | (:lost :nil) | (:none :nil) |
+		(:stopped :nil)`
+
+*	**`storage-pin` / `storage-pins-missing` / `storage-pinned-by`**: This
+	member holds all of every object under a prefix, or with `off` no longer
+	does; the blocks of them still to come, and the members that have a path
+	pinned.
+
+	*	`(storage-pin prefix [off svc]) -> :nil | (prefix ...)`
+
+	*	`(storage-pins-missing [svc]) -> :nil | (name ...)`
+
+	*	`(storage-pinned-by path [svc]) -> :nil | (member ...)`
+
+*	**`storage-seen` / `storage-wait`**: How many members are known to have
+	what a path is now, of how many; and most of them, or `want`, waited for,
+	10 seconds if not said. A writer that must not have its write set aside
+	waits, and takes `:nil` as not written.
+
+	*	`(storage-seen path [svc]) -> :nil | (seen members)`
+
+	*	`(storage-wait path [wait want svc]) -> :nil | (seen members)`
+
+*	**`storage-walk` / `storage-walk-send` / `storage-walk-answer`**: A
+	gopher sent to an object: a function, quoted, `'(lambda (state data at
+	count) ... (list state next))`, goes to the blocks one at a time where
+	they are kept, carrying its state, and what it has at the end comes back
+	with its trail, the members it was at. Sent and not waited for, many can
+	be out at once.
+
+	*	`(storage-walk path state visit [at wait svc]) -> :nil | (state
+		trail)`
+
+	*	`(storage-walk-send path state visit [at svc]) -> :nil | mbox`
+
+	*	`(storage-walk-answer mbox [wait]) -> :nil | (state trail)`
+
+*	**`gopher-bytes` / `gopher-lines` / `gopher-count` / `gopher-checksum` /
+	`gopher-longest` / `gopher-head`**: Gophers to send,
+	`service/storage/gophers.inc`, each what one sets out with: how many
+	bytes, line ends or of a word, the bytes added up, the longest line, the
+	first bytes. `gopher-fold` works one out here, to check it against.
+
+	*	`(gopher-count word) -> (state visit)`
+
+	*	`(gopher-head n) -> (state visit)`
+
+	*	`(gopher-fold gopher data size) -> state`
+
+*	**`storage-snapshot` / `storage-snapshots` / `storage-restore` /
+	`storage-snapshot-drop`**: A snapshot of the objects under a prefix, no
+	block copied, the snapshots there are, paths set back to one, and one let
+	go of.
+
+	*	`(storage-snapshot name [prefix svc]) -> :nil | count`
+
+	*	`(storage-snapshots [svc]) -> :nil | ((name count) ...)`
+
+	*	`(storage-restore name [prefix svc]) -> :nil | (restored newer)`
+
+	*	`(storage-snapshot-drop name [svc]) -> :nil | count`
+
+*	**`storage-sweep` / `storage-check` / `storage-volume-check` /
+	`storage-resize`**: Blocks no object is made of let go of, how many,
+	those that are not what their names say, what is wrong with the volume, a
+	line each, and the store put on a volume of another size, the file it is
+	in then.
+
+	*	`(storage-sweep [svc]) -> :nil | num`
+
+	*	`(storage-check [mend svc]) -> :nil | (name ...)`
+
+	*	`(storage-volume-check [svc mend]) -> :nil | (line ...)`
+
+	*	`(storage-resize megabytes [svc]) -> :nil | path`
+
+*	**`storage-start` / `storage-join` / `storage-stop` /
+	`storage-stop-here`**: A service started to keep the store in a file of
+	the host, one made there if a `:size` is given; the store of this machine
+	started, made if there is none; a service put its store away and gone,
+	and each of this node's.
+
+	*	`(storage-start image [:size bytes :id str :name str :block bytes
+		:force :t :group str :member str :tick us :grace us :copies num
+		:node node :wait s :stop mbox]) -> :nil | netid`
+
+	*	`(storage-join [image size id copies force wait stop]) -> :nil |
+		netid`
+
+	*	`(storage-stop [svc]) -> :nil | :t`
+
+	*	`(storage-stop-here) -> (netid ...)`
+
+*	**`storage-members` / `storage-retire` / `storage-state`**: Who the
+	members of the store are meant to be, changed by `"+id"` or `"-id"`, one
+	retired by the start of its id, and what a member is, an Emap of
+	`:member :store :digest :members :retired :cut :tender`.
+
+	*	`(storage-members [change svc]) -> :nil | (member ...)`
+
+	*	`(storage-retire start [svc]) -> (:ok member ...) | (:none) | (:many
+		id ...) | :nil`
+
+	*	`(storage-state [svc]) -> :nil | emap`
+
+*	**`storage-member` / `storage-member-save` / `storage-member-travels` /
+	`storage-member-forget` / `storage-user-pin`**: What this machine was told
+	when it was made a member, kept, whether it is one that is taken away
+	from the others, that let go of, and on one that travels the area of the
+	user pinned.
+
+	*	`(storage-member [file]) -> :nil | emap`
+
+	*	`(storage-member-save image size [id copies file travels])`
+
+	*	`(storage-member-travels travels [file]) -> :nil | :t`
+
+	*	`(storage-user-pin [svc file]) -> :nil | prefix`
+
+*	**`storage-key-id` / `storage-claim` / `storage-unclaim`**: The id of the
+	store of the mesh this machine is of, made from its key, and the store in
+	a file claimed for this process to serve, by a note beside it.
+
+	*	`(storage-key-id [file]) -> :nil | id`
+
+	*	`(storage-claim image) -> :nil | :t`
+
+*	**`storage-record-run` / `storage-record-seed` /
+	`storage-record-members`**: What every member of a group does, each line
+	given to a function as it comes, till a time or a mail to `stop`; what
+	each has already, as the lines a recording from the start would have
+	left; and the services of the group.
+
+	*	`(storage-record-run write until [group stop]) -> lines`
+
+	*	`(storage-record-seed write [group]) -> lines`
+
+	*	`(storage-record-members [group]) -> (netid ...)`
+
+*	**`storage-send` / `storage-ask`**: One thing asked of a service, a
+	`+storage_type_*` and its body, not waited for or waited for, what the
+	calls above are made of.
+
+	*	`(storage-send svc type [body]) -> mbox`
+
+	*	`(storage-ask svc type [body wait]) -> :nil | answer`
+
+*	**`scene-list` / `scene-run`**: The scenes of `tests/storage/`, each a
+	store of its own a thing is done to and checked, and one run, each line
+	it says given to `say`, `service/storage/scene.inc`. A scene is written
+	with the other `scene-` calls of that file.
+
+	*	`(scene-list) -> ((name what) ...)`
+
+	*	`(scene-run name say [record wait]) -> :nil | (passed failed)`
+
+Detail: `docs/ai_digest/storage_service.md`.
+
+## Source Service
+
+A Lisp task sent to run on another machine reads its files, Lisp and native,
+from the system that sent it, by that system's `@Source`,
+`service/source/app.inc`. The node it runs on needs none of them.
+
+*	**`source-task`**: What to open, with `open-task` and the rest, in place
+	of the path of a Lisp file, for it to run on any node of the mesh with
+	what it imports read from here. The path itself if there is no
+	`@Source`.
+
+	*	`(source-task path) -> task`
+
+*	**`source-stream`**: A file of a system as a stream, by the system's id in
+	hex and its `@Source`: a file stream on that system, else this one's
+	`@Source` asked, once, for the file and all it imports.
+
+	*	`(source-stream sid svc path) -> :nil | stream`
+
+*	**`source-here` / `source-service` / `source-ask`**: This system's
+	`@Source`, started if it has none, or only looked for, and a file's text
+	from one.
+
+	*	`(source-here) -> netid`
+
+	*	`(source-service) -> :nil | netid`
+
+	*	`(source-ask svc path [wait]) -> :nil | text`
+
+*	**`source-import` / `source-waypoint`**: What a task that was sent runs
+	first, so its imports and natives come from its own system, and the
+	commit an installed system is at, `:nil` if a make has built since. Two
+	systems at the same one ask each other for nothing.
+
+	*	`(source-import sid svc [wp])`
+
+	*	`(source-waypoint) -> :nil | commit`
+
+Detail: `docs/ai_digest/source_service.md`.
 
 ## exFAT and FAT32 Volumes
 
@@ -769,15 +1102,29 @@ index count)`.
 
 	*	`(exfat-free vol) -> bytes`
 
-*	**`exfat-check` and `exfat-check-begin` / `-step` / `-end` / `-busy?`**:
-	The volume checked, and with mend put right, at once or a step at a time.
+*	**`exfat-check` / `exfat-check-begin` / `exfat-check-step` /
+	`exfat-check-end` / `exfat-check-busy?`**: The volume checked, a line for
+	each thing wrong, and with mend put right, at once or a step at a time.
 
 	*	`(exfat-check vol [mend]) -> (line ...)`
 
+	*	`(exfat-check-begin vol [mend])`
+
+	*	`(exfat-check-step vol [until]) -> :nil | :t`, `:t` if there is more
+		to do
+
+	*	`(exfat-check-end vol) -> :nil | (line ...)`
+
 *	**`exfat-dir` / `exfat-path` / `exfat-entries` / `exfat-chain` /
-	`exfat-data` / `exfat-split` / `exfat-upcase-table` / `fs-walk` /
+	`exfat-data` / `exfat-split` / `exfat-cluster-size` /
+	`exfat-cluster-offset` / `exfat-upcase-table` / `fs-walk` /
 	`fs-bit-run`**: Lower level helpers, and the native that finds a run of
-	clear bits.
+	clear bits. How big a cluster is, and where one is on the device, are of
+	a FAT32 volume too.
+
+	*	`(exfat-cluster-size vol) -> bytes`
+
+	*	`(exfat-cluster-offset vol cluster) -> offset`
 
 *	**`fat32-mount` / `fat32-find` / `fat32-list` / `fat32-load` /
 	`fat32-walk`**: FAT32 read only, as the boot partition of a Raspberry Pi
@@ -816,9 +1163,63 @@ Host window event handling, compositor interaction, and RPC management.
 
 	*	`(gui-event) -> :nil | event_string`
 
-*	**`gui-rpc`**: Sends an RPC message to the GUI compositor task.
+*	**`gui-read-screen`**: A rectangle of what the GUI of this node last drew,
+	pixels of 32 bits, blue green red alpha, `:nil` with no GUI here.
 
-	*	`(gui-rpc (view cmd)) -> :nil | view`
+	*	`(gui-read-screen x y w h) -> :nil | str`
+
+*	**`action-msg` / `gui-pointer-kind` / `button-bit`**: An action event made
+	for the id of a view, or an event of an app's; the kind of the pointer of
+	a pointer event; and the `+button_*` bit of a mouse button from its
+	number, 1 on.
+
+	*	`(action-msg target_id source_id) -> msg`
+
+	*	`(gui-pointer-kind event) -> :mouse | :pen | :eraser | :touch`
+
+	*	`(button-bit num) -> bit`
+
+*	**`gui-rpc` / `gui-ask`**: One thing asked of the GUI, a
+	`+gui_rpc_type_*`: of this node's and of a view, which it gives, or of a
+	GUI's service with what goes after it, giving what it answers.
+
+	*	`(gui-rpc view cmd) -> :nil | view`
+
+	*	`(gui-ask service type [body view timeout_us]) -> :nil | answer`
+
+*	**`gui-tree-rpc` / `gui-locate-rpc` / `gui-at-rpc` /
+	`gui-owners-rpc`**: The tree of widgets of the window whose title has
+	`title` in it, as `ui-save` writes it, or of the first in it whose `key`
+	is `value`; where that is on the screen, and the part of it that can be
+	seen; the title of the window at a place; and the task that has each
+	window, the front one first. An answer that is a str says why there is
+	none. `widgets` and `grab` are commands that use them.
+
+	*	`(gui-tree-rpc [title key value depth keys]) -> :nil | why | text`
+
+	*	`(gui-locate-rpc [title key value front]) -> :nil | why | (x y w h
+		sx sy sw sh)`
+
+	*	`(gui-at-rpc x y) -> :nil | str`
+
+	*	`(gui-owners-rpc) -> :nil | (owner ...)`
+
+*	**`gui-grab-rpc` / `gui-input-rpc` / `gui-wait`**: The pixels now of a
+	window, of all the screen, or of an area, `(x y w h)` or `"mouse w h"`;
+	`+gui_event` structs given to the GUI as if from the mouse and keyboard;
+	and one of these asks again and again, for so many seconds, while there
+	is no such window yet.
+
+	*	`(gui-grab-rpc [title area]) -> :nil | why | (w h pixels)`
+
+	*	`(gui-input-rpc events) -> :nil | :t`
+
+	*	`(gui-wait ask secs) -> answer`
+
+*	**`gui-theme-rpc`**: Tells the GUI the theme of the desktop is now this
+	one, and it tells every window.
+
+	*	`(gui-theme-rpc name) -> :nil | name`
 
 *	**`gui-add-front-rpc` / `gui-add-back-rpc`**: Adds a view to the front or
 	back of the compositor hierarchy.
@@ -831,19 +1232,33 @@ Host window event handling, compositor interaction, and RPC management.
 
 	*	`(gui-sub-rpc view) -> view`
 
-*	**`gui-logout-rpc` / `gui-quit-rpc`**: Terminates the desktop session.
+*	**`gui-logout-rpc` / `gui-quit-rpc`**: Every app closed, and the login
+	started again, or the desktop ended.
 
 	*	`(gui-logout-rpc) -> :nil`
 
 	*	`(gui-quit-rpc) -> :nil`
 
-*	**`view-locate`**: Calculates coordinates to center or dock a view.
+*	**`view-locate`**: Where a view of a size goes about the pointer,
+	`:center`, or with its `:top`, `:left`, `:bottom` or `:right` there, as
+	far as the screen lets it.
 
-	*	`(view-locate w h [p]) -> (x y w h)`
+	*	`(view-locate w h [flag edge]) -> (x y w h)`
 
-*	**`view-fit`**: Clamps coordinates to fit within the visible display bounds.
+*	**`view-fit` / `view-room`**: A place and size made to fit the screen,
+	with `edge` so much of each side free to be off it; and a view, with `fw`
+	by `fh` round it, as big as the screen has room for, of its own shape and
+	no bigger than asked.
 
-	*	`(view-fit x y w h) -> (x y w h)`
+	*	`(view-fit x y w h [edge]) -> (x y w h)`
+
+	*	`(view-room w h fw fh [screen]) -> (w h)`
+
+*	**`window-action`**: What a window runs an action by, for an app with no
+	`dispatch-action` of its own: an error in it is told of and the app goes
+	on.
+
+	*	`(window-action func [arg ...]) -> val | :t`
 
 ## Font, Typeface, and Glyph Operations
 
@@ -899,15 +1314,93 @@ Raster image loading, format conversion, and 2D canvas drawing operations.
 
 	*	`(pixmap-write pixmap stream type) -> pixmap`
 
+*	**`pixmap-shared` / `pixmap-key` / `pixmap-buf` / `pixmap-attach`**: A
+	pixmap of 32 bits with its pixels in memory the nodes of this machine
+	share, made with a key of 0, opened by the key of one that was; its key,
+	0 if its pixels are its own; its `buf`; and the pixmap of a key kept in a
+	list of the caller's, found again only when the key or the size changes.
+
+	*	`(pixmap-shared width height key) -> :nil | pixmap`
+
+	*	`(pixmap-key pixmap) -> 0 | key`
+
+	*	`(pixmap-buf pixmap) -> :nil | buf`
+
+	*	`(pixmap-attach held width height key) -> :nil | pixmap`
+
+*	**`pixmap-clear`**: A box of a pixmap set to a color, not laid over what
+	is there, so 0 makes it clear.
+
+	*	`(pixmap-clear pixmap argb x y w h) -> pixmap`
+
 *	**`canvas-info`**: Inspects image headers without loading the full bitmap.
 
 	*	`(canvas-info file) -> (width height type) | (-1 -1 -1)`
 
-*	**`canvas-load` / `canvas-save`**: Loads or saves an image canvas.
+*	**`canvas-load` / `canvas-save`**: Loads or saves an image canvas, its
+	kind by the name of its file, its bytes read from a stream if given. The
+	flags are of `+load_flag_*`: `shared`, kept by name for the node,
+	`nodes`, its pixels in shared memory, `noswap`, not made a texture, and
+	`free`, its pixmap let go of once it is one.
 
 	*	`(canvas-load file flags [swap_mode stream]) -> :nil | canvas`
 
-	*	`(canvas-save canvas file type &rest optionals) -> :nil | canvas`
+	*	`(canvas-save canvas file type [optional ...]) -> :nil | canvas`
+
+*	**`canvas-loader` / `canvas-loader-of` / `canvas-new`**: Files whose names
+	end so are read and written by these functions, the loader of a file, and
+	the canvas a loader reads a picture into, its pixels shared between nodes
+	if `canvas-load` was asked for that.
+
+	*	`(canvas-loader ext info load [save])`
+
+	*	`(canvas-loader-of file) -> :nil | (ext info load save)`
+
+	*	`(canvas-new width height) -> canvas`
+
+*	**`Canvas` / `Canvas-pixmap`**: A canvas of a size, or of a pixmap there
+	is. It is drawn on with `:plot`, `:fbox` and `:fpoly` in the color or
+	the gradient of `:set_color`, `:set_linear` and `:set_radial`, and shown
+	by `:swap`. With `+canvas_flag_free` it is only ever shown, and has no
+	pixmap.
+
+	*	`(Canvas width height [scale flags]) -> canvas`
+
+	*	`(Canvas-pixmap pixmap) -> canvas`
+
+*	**`canvas-shared` / `canvas-key` / `canvas-attach`**: A canvas with its
+	pixels in memory the nodes of this machine share, its key, and the canvas
+	of a key, kept as `pixmap-attach` keeps a pixmap.
+
+	*	`(canvas-shared width height scale [key]) -> :nil | canvas`
+
+	*	`(canvas-key canvas) -> 0 | key`
+
+	*	`(canvas-attach held width height scale key [flags]) -> :nil |
+		canvas`
+
+*	**`canvas-target`**: The texture of a canvas, made one the GPU can draw
+	triangles into, for a frame to name. It is of a canvas that is not on
+	show, `(. canvas :exchange that)` puts it there when the frame is whole.
+	0 on a node with no GUI.
+
+	*	`(canvas-target canvas) -> 0 | handle`
+
+*	**`canvas-clip` / `canvas-clip-runs` / `canvas-clip-bounds` /
+	`canvas-clip-merge` / `canvas-clip-blur`**: A clip of any shape, as SVG
+	has it. A fill is recorded, kind 2 into a nums, made a run set, two of
+	them made one by `:and` or `:or`, blurred, and put on the canvas, kind 1,
+	so what is drawn after is kept to it. Kind 0 takes it off.
+
+	*	`(canvas-clip canvas kind data) -> canvas`
+
+	*	`(canvas-clip-runs rec) -> runs`
+
+	*	`(canvas-clip-bounds runs) -> :nil | (x y x1 y1)`
+
+	*	`(canvas-clip-merge a b op) -> runs`
+
+	*	`(canvas-clip-blur runs sx sy [clip]) -> runs`
 
 *	**`canvas-brighter` / `canvas-darker`**: Computes highlighted and shaded
 	color variants.
@@ -927,17 +1420,13 @@ Raster image loading, format conversion, and 2D canvas drawing operations.
 
 	*	`(canvas-flush)`
 
-*	**`texture-metrics`**: Returns the dimensions and handle of a GPU texture.
+*	**`texture-metrics` / `texture-sized`**: Returns the dimensions and handle
+	of a GPU texture, or the texture itself and its size, which is what
+	`(. view :ctx_blit)` is given.
 
 	*	`(texture-metrics texture) -> (handle width height)`
 
-*	**`CPM-info` / `CPM-load` / `CPM-save`**: ChrysaLisp Pixmap format handler.
-
-*	**`CWB-info` / `CWB-load`**: ChrysaLisp Vector Canvas format handler.
-
-*	**`TGA-info` / `TGA-load`**: Truevision TGA image loader.
-
-*	**`SVG-info` / `SVG-load`**: Scalable Vector Graphics loader.
+	*	`(texture-sized texture) -> (texture width height)`
 
 ## Picture Files
 
@@ -965,10 +1454,13 @@ The loaders and savers of `lib/image/`. Each registers itself with
 *	**`jpg-decode` / `jpg-progressive` / `*jpg_k*` / `*jpg_kflat*` /
 	`+jpg_zigzag`**: The decoders of a scan, and the tables they share.
 
-*	**`CPM-info` / `CPM-load` / `CPM-save`**: ChrysaLisp's own pixmap format,
-	saved with run length or LZ4 packing.
+*	**`CPM-info` / `CPM-load` / `CPM-save` / `cpm-bits`**: ChrysaLisp's own
+	pixmap format, saved with run length or LZ4 packing, and the bits a pixel
+	of a format takes in the stream, 16 for one of 12 or 15.
 
 	*	`(CPM-save canvas stream type [rle lz4 ident]) -> canvas`
+
+	*	`(cpm-bits format) -> bits`
 
 *	**`TGA-info` / `TGA-load` / `TGA-save`**: Truevision TGA.
 
@@ -1060,6 +1552,39 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(ui-element name constructor [props] [body ...]) -> view`
 
+*	**`ui-props`**: For a macro of an app's own that makes a widget: the
+	props it was given, a list held in a variable, with these before them,
+	the ones a caller gives being the ones that count.
+
+	*	`(ui-props props [prop val ...]) -> props`
+
+*	**The widget classes**: `View`, the base of them all, `Window`,
+	`Backdrop`, `Flow`, `Grid`, `Stack`, `Scroll`, `Sheet`, `Items`, `Text`,
+	`Label`, `Title`, `Button`, `Node`, a text that is pressed, `Textfield`,
+	`Slider`, `Spinner`, `Radiobar`, `Progress`, `Hchart`, `Stroke`, `Mask`,
+	`Vdu`, `Edit`, a text to edit, `Md`, `Files` and `Canvas`, each of
+	`gui/<name>/lisp.inc`, what the macros below make and an app makes by
+	hand, `(. parent :add_child child)`. `xxx?` asks if a view is one.
+
+	*	`(View) -> view`, and so all but those below
+
+	*	`(Stack tabs) -> stack`
+
+	*	`(Scroll flags) -> scroll`
+
+	*	`(Radiobar symbols [mode]) -> radiobar`, with mode each button on or
+		off by itself
+
+	*	`(Hchart title num_marks) -> hchart`
+
+	*	`(Md [text_lines]) -> md`
+
+	*	`(Files title event) -> files`
+
+*	**`ui-view`**: A plain view, to draw in or to hold others.
+
+	*	`(ui-view name [props] [body ...]) -> view`
+
 *	**`ui-window`**: Window container with shadow and drag borders.
 
 	*	`(ui-window name [props] [body ...]) -> window`
@@ -1090,7 +1615,8 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(ui-md name [text_lines] [props] [body ...]) -> md`
 
-*	**`ui-textfield` / `ui-slider` / `ui-scroll` / `ui-spinner`**: Interactive controls.
+*	**`ui-textfield` / `ui-slider` / `ui-scroll` / `ui-spinner`**:
+	Interactive controls.
 
 	*	`(ui-textfield name [props]) -> textfield`
 
@@ -1100,6 +1626,19 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(ui-spinner name [props]) -> spinner`
 
+*	**`ui-items` / `ui-sheet`**: A list of items of which only those seen are
+	views, made as they are by `:item_fn`, put in a `ui-scroll`; and a scroll
+	up and down that makes what it holds fit its width each time it is laid
+	out.
+
+	*	`(ui-items name [props]) -> items`
+
+	*	`(ui-sheet name [props] [body ...]) -> sheet`
+
+*	**`ui-hchart`**: A chart of bars across, with a scale of so many marks.
+
+	*	`(ui-hchart name title num_marks [props]) -> hchart`
+
 *	**`ui-radio-bar` / `ui-toggle-bar` / `ui-tool-bar`**: Bar containers.
 
 	*	`(ui-radio-bar name symbols [props]) -> radiobar`
@@ -1108,7 +1647,8 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(ui-tool-bar name [props] [body ...]) -> flow`
 
-*	**`ui-canvas` / `ui-vdu` / `ui-backdrop` / `ui-stroke` / `ui-progress`**: Specialized display widgets.
+*	**`ui-canvas` / `ui-vdu` / `ui-backdrop` / `ui-stroke` /
+	`ui-progress`**: Specialized display widgets.
 
 	*	`(ui-canvas name width height scale [props]) -> canvas`
 
@@ -1127,6 +1667,50 @@ Macros for assembling declarative widget hierarchies.
 *	**`ui-tool-tips`**: Attaches tooltip strings to children of a container.
 
 	*	`(ui-tool-tips view tips)`
+
+*	**`view-variant` / `view-resolve`**: A property of a view made by hand
+	given the user's variant of it, `(view-variant label :font :font_small)`,
+	as a `ui-` form gives it, and kept, so a new theme or user finds it
+	again; and every view of a tree given the values its variants have where
+	it is.
+
+	*	`(view-variant view key variant) -> view`
+
+	*	`(view-resolve view) -> view`
+
+*	**`env-props` / `env-theme`**: The properties of views in the user's
+	`*env*`, those the screen has, and the symbol fonts of a theme put in
+	place of those there, the ones that changed given back.
+
+	*	`(env-props) -> ((key val) ...)`
+
+	*	`(env-theme name) -> ((old new) ...)`
+
+*	**`ui-find` / `ui-save`**: The first of a view and those in it whose key
+	is a value, a `:type` by its name; and the tree of them written to a
+	stream, each its type, its bounds and its properties, `depth` levels of
+	children and only `keys` if given.
+
+	*	`(ui-find view key value) -> :nil | view`
+
+	*	`(ui-save stream view [depth keys]) -> tree | :nil`
+
+*	**`page-scale` / `md-scale`**: A size by the zoom of the app's
+	`*window*`, or by a zoom.
+
+	*	`(page-scale size) -> size`
+
+	*	`(md-scale size zoom) -> size`
+
+*	**`md-link-file` / `md-anchor`**: The file a link of a Markdown document
+	goes to, from the folder of the document, and the name a heading is found
+	by, `file.md#name`.
+
+	*	`(md-link-file file target) -> path`
+
+	*	`(md-anchor text) -> name`
+
+Detail: `docs/ai_digest/gui_views.md`, `docs/ai_digest/gui_composition.md`.
 
 ## Vector Paths and 2D Geometry
 
@@ -1147,6 +1731,12 @@ Macros for assembling declarative widget hierarchies.
 	*	`(path-gen-rect x y x1 y1 rx ry dst) -> dst`
 
 	*	`(path-gen-ellipse cx cy rx ry dst) -> dst`
+
+*	**`path-gen-earc`**: The arc of an ellipse from one point to another, as
+	the A of an SVG path has it, `phi` the turn of the ellipse in radians,
+	`large` and `sweep` 0 or not. The first point is taken to be in `dst`.
+
+	*	`(path-gen-earc x1 y1 rx ry phi large sweep x2 y2 dst) -> dst`
 
 *	**`path-gen-paths`**: Parses an SVG path data string into open/closed paths.
 
@@ -1172,6 +1762,25 @@ Macros for assembling declarative widget hierarchies.
 	*	`(path-stroke-polygons dst radius join src) -> dst`
 
 	*	`(path-stroke-polylines dst radius join cap1 cap2 src) -> dst`
+
+*	**`path-dashes` / `path-dash`**: A line as dashes, each a path of its own
+	to stroke: of a pattern, `(dash gap dash gap ...)`, begun so far into it,
+	or of one dash and gap. Closed, it goes round back to its start.
+
+	*	`(path-dashes src pattern offset [closed]) -> (path ...)`
+
+	*	`(path-dash src dash gap [closed]) -> (path ...)`
+
+*	**`path-glow`**: The halos round a shape, its closed paths stroked round
+	each radius, a set of polygons for each. Fill them by the none zero rule,
+	the widest first, in a colour that is seen through.
+
+	*	`(path-glow paths radii join) -> (paths ...)`
+
+*	**`path-angle`**: The angle of a vector of fixeds, in radians, from the x
+	axis round toward the y axis, more than -pi and no more than pi.
+
+	*	`(path-angle x y) -> angle`
 
 *	**`mat3x2-mul`**: Multiplies two 3x2 fixed point matrices, the one on
 	the right first; the output may be either input.
@@ -1216,12 +1825,15 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(vec-dist-to-box p lo hi) -> length`
 
-*	**`vec-nearest-on-line` / `vec-dist-to-line`**: What of a line between two
-	places is nearest a place, and how far off that is.
+*	**`vec-nearest-on-line` / `vec-dist-to-line` / `vec-sdist-to-line`**: What
+	of a line between two places is nearest a place, how far off that is, and
+	the square of it.
 
 	*	`(vec-nearest-on-line p p1 p2) -> doubles`
 
 	*	`(vec-dist-to-line p p1 p2) -> length`
+
+	*	`(vec-sdist-to-line p p1 p2) -> length squared`
 
 *	**`doubles-of` / `vec3-of`**: Numbers as they are written, of any kind, as
 	doubles: a list of them, or three.
@@ -1232,12 +1844,10 @@ Macros for assembling declarative widget hierarchies.
 
 *	**`vec-moments` / `vec-extents` / `vec-far` / `vec-ritter`**: Points a
 	stride apart in a doubles, their x y z the first three of each, in VP,
-	`lib/math/lisp.vp`, each sum in the order the Lisp they replaced made
-	it: their mean and the moments of their spread, the 3x3 whose axes
-	they spread along most; their least and most along three axes, the
-	dot of each with each; the square of the furthest from a place; and
-	Ritter's ball. The bake of a mesh is made of them, the columns stone's
-	141 ms in 20 where it was Lisp.
+	`lib/math/lisp.vp`: their mean and the moments of their spread, the 3x3
+	whose axes they spread along most; their least and most along three
+	axes, the dot of each with each; the square of the furthest from a
+	place; and Ritter's ball. The bake of a mesh is made of them.
 
 	*	`(vec-moments points stride out) -> out`, 12: the mean, the nine
 
@@ -1271,27 +1881,22 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(vec-collide-thick-lines-2d l1_p1 l1_p2 l2_p1 l2_p2 r) -> :t | :nil`
 
-*	**`vec-length` / `vec-dist` / `vec-sdist`**: Distance and norm
-	calculators.
+*	**`vec-length` / `vec-dist` / `vec-sdist`**: The length of a vector, how
+	far apart two are, and the square of that, a number of the kind they hold.
 
-	*	`(vec-length p) -> double`
+	*	`(vec-length p) -> num`
 
-	*	`(vec-dist p1 p2) -> double`
+	*	`(vec-dist p1 p2) -> num`
 
-	*	`(vec-sdist p1 p2) -> double`
+	*	`(vec-sdist p1 p2) -> num`
 
-*	**`ray-span` / `ray-box`**: Where a line goes through a box
+*	**`ray-span` / `ray-box`**: How far along a way a line from a place goes
+	into a box and comes out, 0 if it starts in it; and where it goes in, if
+	that is no further than `most`.
 
 	*	`(ray-span from way lo hi) -> :nil | (in out)`
 
 	*	`(ray-box from way lo hi most) -> :nil | along`
-
-*	**`vec-dist-to-line` / `vec-sdist-to-line`**: Point-to-line segment
-	distance calculations.
-
-	*	`(vec-dist-to-line p p1 p2) -> double`
-
-	*	`(vec-sdist-to-line p p1 p2) -> double`
 
 *	**Closed curves**, `lib/math/curve.inc`: a curve is two doubles, its xs
 	and zs, a closed line of samples round a loop.
@@ -1329,6 +1934,13 @@ Macros for assembling declarative widget hierarchies.
 		xs zs grid cell gap far crosses near)` whether parts far apart along it
 		keep gap apart, `(curve-sine txs tzs i j)`, `(curve-apart i j n)`.
 
+	*	`(curve-mix vs at) -> double`: a closed curve's value so far round, `at`
+		a number of its samples, any real, on the Catmull-Rom curve through
+		them; `(curve-mixes curves at out) -> out`, of a list of them at the
+		one place; `(curve-angle xs zs at) -> double`, `(atan2 z x)` of two;
+		and `(curve-hermite a0 m0 a1 m1 len d) -> (at way)`, a cubic from `a0`
+		going `m0` to `a1` going `m1`, `d` along its `len`. Natives.
+
 *	**Profiles**, `lib/math/profile.inc`: the heights of a closed curve.
 
 	*	`(profile-make n step high grade crosses clears picks shape) ->
@@ -1341,13 +1953,8 @@ Macros for assembling declarative widget hierarchies.
 		`(profile-box hs w)` the running mean, `(profile-solve rows wants)` a
 		few equations by elimination.
 
-*	**`curve-crosses` / `curve-clear?` / `profile-bumped`**: Where a curve
-	crosses itself, whether its crossings keep clear, and its heights
-	bumped apart at them.
-
-	*	`(curve-crosses xs zs grid cell far) -> ((i j) ...)`
-
-	*	`(profile-bumped hs step slope grade share crosses clears) -> doubles`
+	*	`(profile-bumped hs step slope grade share crosses clears) -> doubles`:
+		heights bumped apart at each crossing, `(curve-crosses)`, by its clear.
 
 *	**Triangulate**, `lib/math/triangulate.inc`: a polygon with holes cut
 	into triangles of its own points, holes bridged into their outer as
@@ -1392,6 +1999,9 @@ of the maths: a `+name` is put into the code where it is used.
 *	**`+double_pi` / `+double_hpi` / `+double_2pi`**: Pi, half and twice it,
 	as near as each kind holds it, and `+float_pi` and the rest.
 
+*	**`+double_second`**: `+second` as a double, to make a time in microseconds
+	one in seconds.
+
 ## 3D Mathematics, Meshes, and Isosurfaces
 
 3D matrices, camera frustums, marching-cubes isosurfaces, and scene graphs.
@@ -1419,29 +2029,20 @@ of the maths: a `+name` is put into the code where it is used.
 	*	`(mat4x4-axes x y z at) -> matrix`, a thing by its three ways of
 		the world and a place.
 
-*	**`Mesh` / `Mesh-sphere` / `Mesh-cylinder` / `Mesh-torus` / `Mesh-iso` / `Mesh-obj` / `Mesh-data`**:
-	3D triangle mesh representations.
+*	**`Mesh` / `Mesh-sphere` / `Mesh-cylinder` / `Mesh-torus` / `Mesh-iso` /
+	`Mesh-obj` / `Mesh-data`**: 3D triangle mesh representations.
 
 *	**`Scene` / `Scene-node` / `Scene-object`**: Hierarchical 3D scene graph.
+
+*	**`:normals` / `:optimise`**: Of a `Mesh`, a normal made for each of its
+	triangles, and its vertices and normals that are the same made one.
+
+	*	`(. mesh :normals) -> mesh`, `(. mesh :optimise) -> mesh`
 
 *	**`iso-surface`**: Calculates marching-cubes triangle facets from an 8-corner
 	voxel grid cell.
 
 	*	`(iso-surface grid isolevel) -> tris`
-
-*	**`vertex-interp`**: Interpolates coordinates along a grid edge.
-
-	*	`(vertex-interp isolevel p1 p2 valp1 valp2) -> p`
-
-*	**`opt-mesh` / `opt-vector`**: Welds duplicate vertices in a 3D mesh.
-
-	*	`(opt-mesh verts norms tris) -> (new_verts new_norms new_tris)`
-
-	*	`(opt-vector vector part) -> (new_vector new_indices)`
-
-*	**`gen-norms`**: Generates face normals across triangle vertices.
-
-	*	`(gen-norms verts tris) -> (norms new_tris)`
 
 *	**`Iso` / `Iso-sphere` / `Iso-cube` / `Iso-tetra` / `Iso-capsule`**: Volumetric
 	implicit field definitions, `lib/mesh/surface.inc`.
@@ -1449,11 +2050,11 @@ of the maths: a `+name` is put into the code where it is used.
 *	**`Iso-field`**: The base of a shape's field: size cubed samples, each at its
 	place in the cube -1 to 1, the shape a method `(:field x y z)`, a near
 	distance to its surface, less than 0 inside, made a mesh by `(Mesh-iso iso
-	+double_0)`. The craft of Flight, Space's buoy and missile, and Water's
-	sandstone and basalt columns are each one.
+	+double_0)`. The demos' shapes are fields written as shaders instead,
+	`lib/mesh/field.inc` below, run on the GPU or as native code.
 
 	*	`(iso-smooth-min a b k)`: the least of two distances blended over `k`,
-		so parts run together; `(iso-len2 a b)`, `(iso-len3 a b c)`,
+		so parts run together; `(iso-len3 a b c)`,
 		`(iso-segment x y z ax ay az bx by bz)`, how far a place is from a line.
 
 	*	`(iso-picks seed n)`, n numbers from 0 to 1 of a seed, the same on every
@@ -1477,14 +2078,14 @@ of the maths: a `+name` is put into the code where it is used.
 		its corners cut, its bevels drawn with `edge`, `(solid-skin s rings
 		attrs_of front back)`, a smooth one, and `(solid-oval many put along
 		wide low high top bottom [side])` a rounded ring for it, a car's
-		body, `(solid-turned s sides
-		axis at profile attrs [soft])`, what is turned on a lathe, a drum, a
-		bearing, a dome, and `(solid-loft s rings attrs [edge])`, a solid skinned over rings of as
-		many places each, a hull, a limb, flat faced, its ends filled.
+		body, `(solid-turned s sides axis at profile attrs [soft])`, what is
+		turned on a lathe, a drum, a bearing, a dome, and `(solid-loft s rings
+		attrs [edge])`, a solid skinned over rings of as many places each, a
+		hull, a limb, flat faced, its ends filled.
 
 	*	`sweep.inc`: `(sweep-along s spine i0 i1 section attrs [open t0 t1])`,
 		`(section i) -> ((d drop kind [from to]) ...)` counter clockwise
-		looking back along, `(attrs along across kind) -> doubles`; `t0` and
+		looking back along, `(attrs along d kind) -> doubles`; `t0` and
 		`t1` begin and end it between samples; its caps as its sections lie.
 
 	*	`member.inc`: the straight pieces a structure is made of, swept
@@ -1492,7 +2093,17 @@ of the maths: a `+name` is put into the code where it is used.
 		`(attrs along d kind)` along its length and round its section:
 		`(member-box s from to wide deep up kind attrs)`, a box section,
 		and `(member-tube s from to radius sides up kind attrs)`. Bridges,
-		braces, legs and Trench's spokes.
+		braces, legs and Trench's spokes. For a member of a section of your
+		own, `(member-spine from to up) -> spine`, the path of its two ends,
+		and `(member-round pts kind) -> ((d drop kind from to) ...)`, a
+		section of points `(d drop)`, for `(sweep-along)`.
+
+	*	`track.inc`: a track round its wheels, all in one plane, z along and y
+		up: `(track-path ((z y) ...) out) -> way`, the way round wheels out
+		from their middles, doubles; `(track-at way s) -> (z y az ay)`, the
+		place so far along it and the way it goes there; and `(track-links way
+		many gone) -> ((z y az ay) ...)`, the middles of so many links once
+		they have gone so far.
 
 	*	`check.inc`: `(mesh-edges verts stride) -> (open doubled)`,
 		`(mesh-misturned verts stride) -> count`; and the land scanner's,
@@ -1503,6 +2114,9 @@ of the maths: a `+name` is put into the code where it is used.
 		stride near) -> (pairs slivers)` vertices a hair apart and slivers,
 		`(mesh-overshoot verts stride x0 z0 cell tol)` a point between a
 		grid's places above or below its cell's corners, a horn or a pit.
+		And `(mesh-fights verts stride kind) -> num`, pairs of triangles of
+		two kinds, the number at `kind` of a vertex, that lie in one plane,
+		one on the other, and flicker.
 
 *	**Land**, `lib/mesh/land.inc`: one height a place, made a mesh a chunk
 	at a time.
@@ -1603,17 +2217,21 @@ of the maths: a `+name` is put into the code where it is used.
 		at `at`, looked for in rings of cells round its own, Ericson's
 		closest point of a triangle.
 
-*	**`obj-read` / `mtl-read` / `obj-flat` / `obj-fit`**: Wavefront OBJ
-	models and their materials read, flattened to corners and fitted to a
-	box, `lib/mesh/obj.inc`.
+*	**`obj-read` / `mtl-read` / `obj-flat` / `obj-fit` / `obj-fours`**:
+	Wavefront OBJ models and their materials read, a group's triangles
+	flattened to corners of eight numbers, place, picture's place and normal,
+	the matrix that puts a model in a ball of radius 1 about 0, and its
+	places each x y z 1, `lib/mesh/obj.inc`.
 
 	*	`(obj-read stream) -> emap`
 
 	*	`(obj-flat obj corners [matrix]) -> doubles`
 
+	*	`(obj-fit obj [fours]) -> mat4x4`, `(obj-fours obj) -> doubles`
+
 *	**`sweep-section` / `sweep-at` / `sweep-cap` / `sweep-area` /
 	`sweep-ears` / `sweep-turn` / `sweep-inside?`, `solid-box` / `solid-put`
-	/ `solid-outward?`, `path-n` / `path-between`, `mesh-place` /
+	/ `solid-outward?`, `path-n`, `mesh-place` /
 	`mesh-open-inside` / `mesh-turn` / `mesh-flat?`**: The kit's parts below
 	its sweeps, solids, paths and checks: a section's points, an end capped,
 	a section's ears, a solid's box and vertices, and the measures of one
@@ -1624,9 +2242,10 @@ of the maths: a `+name` is put into the code where it is used.
 
 ## Turns, Views and Plane Matrices
 
-The parts of `lib/math/` the sections above lack: quaternions, the inverse
-trig functions, view culling, numbers at random of a seed, 3x2 and 3x4
-matrices, and more vector helpers.
+The parts of `lib/math/` the sections above lack: quaternions, frames, view
+culling, a running mean, 3x2 and 3x4 matrices, and more vector helpers. The
+inverse turns, `(atan)` `(asin)` `(acos)` `(atan2)`, are every task's, with no
+import, and are told in `lisp_primitives.md`.
 
 *	**`quat-unity` / `quat-axis-angle` / `quat-between` / `quat-frame`**:
 	Quaternions, doubles w x y z, `lib/math/quaternion.inc`, made.
@@ -1692,13 +2311,21 @@ matrices, and more vector helpers.
 
 	*	`(spring-step x v to dt k [zeta]) -> (x v)`
 
-*	**`atan` / `asin` / `acos` / `atan2`**: The inverse turns of a double or
-	a float, bound in `root.inc` since 8.0, every task's.
+*	**`num-wrap`**: An index brought round into 0 to `n` less 1, one less than
+	0 too, `lib/math/vector.inc`; a macro that reads `n` more than once.
 
-	*	`(atan2 y x) -> double`
+	*	`(num-wrap k n) -> num`
 
-*	**`view-sides` / `view-box?` / `view-ball?`**: The four sides of an eye's
-	frame, and whether a box or a ball is in view, `lib/math/view.inc`.
+*	**`Mean`**: The mean of the last `most` of the whole numbers it is given,
+	`lib/math/mean.inc`.
+
+	*	`(Mean most) -> mean`
+
+	*	`(. mean :next val) -> num`
+
+*	**`view-sides` / `view-box?` / `view-ball?` / `view-way?`**: The four sides
+	of an eye's frame, and whether a box or a ball is in view, the ball at a
+	place or the way to it from the eye, `lib/math/view.inc`.
 
 	*	`(view-sides forward right up spread_x spread_y) -> (side side side
 		side)`
@@ -1716,14 +2343,17 @@ matrices, and more vector helpers.
 
 	*	`(view-look right up forward) -> mat4x4`
 
-	*	`(view-lens spread_x spread_y near far) -> mat4x4`
+	*	`(view-lens spread_x spread_y near far [reversed]) -> mat4x4`, its depth
+		-1 near to 1 far, or `reversed` 1 near to 0 far, for a vertex shader
+		with `(defreversed)`.
 
 	*	`(view-spread spread_y w h) -> double`
 
 	*	`(view-matrix lens look [eye]) -> mat4x4`
 
-	*	`(view-middle high reach over off) -> num`, how high up a thing on the ground an eye
-		is to look for as much room over it in the view as under it.
+	*	`(view-middle high reach over off) -> num`, how high up a thing on the
+		ground an eye is to look for as much room over it in the view as under
+		it.
 
 	*	`(view-follow look pace at vel dt ease) -> (look pace)`, a place looked
 		at that goes after a thing and has it in the middle as it runs.
@@ -1734,44 +2364,6 @@ matrices, and more vector helpers.
 	*	`(view-ray right up forward spread_x spread_y x y) -> way`, from the
 		eye through a place of the frame, -1 to 1 across and up: what the
 		pointer is over.
-
-*	**`rnd-next` / `rnd-picks` / `rnd-normals`**: Numbers at random of a
-	seed, the same on every node, `lib/math/random.inc`.
-
-	*	`(rnd-picks seed n) -> (number ...)`
-
-	*	`(rnd-normals seed n) -> doubles`
-
-*	**`rnd-unit` / `rnd-between`**: A number of `(random)`, of no seed,
-	from 0 to 1, or between two.
-
-	*	`(rnd-between lo hi) -> double`
-
-*	**`rnd-hash` / `rnd-hash-next` / `rnd-hash-unit`**: A hash of a cell
-	of a grid, the next of one, and one as a number from 0 to 1: what a
-	place of a world made as it is wanted is made of, the same every
-	time.
-
-	*	`(rnd-hash a b c) -> num`
-
-*	**`Loop`**: An engine, a loop of a recording kept going at a pitch,
-	`lib/media/loop.inc`: two voices half the loop apart fading from one to
-	the other, its pitch wobbling a little, and a third a little late, its
-	echo. Trench's and Drive's.
-
-	*	`(Loop file) -> loop`
-
-	*	`(. loop :feed gain pitch echo dt) -> loop`
-
-	*	`(. loop :close) -> loop`
-
-	*	`(. grains :feed) -> grains`
-
-*	**`rnd-name-seed` / `rnd-name-key`**: The seed of a name, the CRC-32
-	of it in lower case with one space between words, so a world made of a
-	name, a Drive circuit or a Trench, is the same for anyone told it.
-
-	*	`(rnd-name-seed name) -> num`
 
 *	**`mat3x2` / `mat3x2-translate` / `mat3x2-scale` / `mat3x2-rot` /
 	`mat3x2-skew` / `+mat3x2_unity`**: 3x2 matrices of the plane, fixeds.
@@ -1786,9 +2378,9 @@ matrices, and more vector helpers.
 	*	`(mat3x2-box box m) -> (x y x1 y1)`
 
 *	**`mat3x4-place` / `mat3x4-mul`**: The 3x4 matrix of a flat thing in
-	space, twelve fixeds by rows. Its multiply native, as `mat3x2-mul` is,
-	`gui/path/matrix.vp`, 30 ns where the Lisp was 1 us, the Rostrum's
-	walk of a scene of figures, `lib/motion/rostrum.inc`.
+	space, twelve fixeds by rows. Its multiply is native, as `mat3x2-mul` is,
+	`gui/path/matrix.vp`: the Rostrum's walk of a scene of figures,
+	`lib/motion/rostrum.inc`.
 
 	*	`(mat3x4-place x y z rx ry rz sx sy px py) -> matrix`
 
@@ -1797,12 +2389,14 @@ matrices, and more vector helpers.
 *	**`Vec2-q` / `Vec3-q` / `Vec4-q` / `Vec3-d` / `Vec4-d`**: Vectors of
 	fixeds and doubles; `+doubles_zero3`, `+fixeds_zero2` and the like.
 
-*	**`vec-add` / `vec-sub` / `vec-scale` / `vec-dot` /
-	`vec-norm` / `vec-clamp` / `vec-reflect` /
-	`vec-length-squared`**: Macros over any vector class, each with an
-	optional output; also `vec-min` `vec-max` `vec-mul`
-	`vec-div` `vec-mod` `vec-abs` `vec-frac` `vec-floor`
-	`vec-ceil` `vec-quant` `vec-sum`.
+*	**`vec-add` / `vec-sub` / `vec-scale` / `vec-norm` / `vec-clamp` /
+	`vec-reflect`**: Macros over any vector class, each with an optional
+	output; also `vec-min` `vec-max` `vec-mul` `vec-div` `vec-mod` `vec-abs`.
+	`vec-frac` `vec-floor` and `vec-ceil` are of fixeds only, `vec-quant` of
+	doubles only.
+
+*	**`vec-dot` / `vec-sum` / `vec-length-squared`**: The dot of two vectors,
+	the sum of one and its dot with itself, a number of the kind they hold.
 
 *	**`vec-cross-3d` / `nums-cross`**: The cross product, native, of
 	any vector class, a vector of that class: of two vec3s, or of each
@@ -1840,8 +2434,9 @@ matrices, and more vector helpers.
 
 *	**`vec-box-join-2d` / `vec-collide-boxes-2d` /
 	`vec-collide-line-box-2d` / `vec-nearest-on-line-2d` /
-	`vec-angle-wrap`**: Boxes of the plane, lines against them, and
-	angles.
+	`vec-angle-wrap`**: Boxes of the plane, lines against them, and an
+	angle, a fixed only, as the same one from -pi to pi, `(angle-near)` a
+	double's.
 
 	*	`(vec-nearest-on-line-2d x y x0 y0 x1 y1) -> (px py t)`
 
@@ -1857,6 +2452,42 @@ matrices, and more vector helpers.
 	`:get_color`.
 
 Detail: `docs/lisp/numerics.md`.
+
+## Random Numbers of a Seed
+
+`lib/math/random.inc`: the same numbers of the same seed on every node, so
+only the seed need be sent. `(random)`, every task's, is of no seed, and the
+bytes a key is made of are of `lib/crypto/random.inc`.
+
+*	**`rnd-next` / `rnd-picks` / `rnd-normals`**: A number from 0 to 1 of a
+	state and the next state, so many of a seed, and so many spread as a bell
+	is, of mean 0 and spread 1.
+
+	*	`(rnd-next state) -> (number state)`
+
+	*	`(rnd-picks seed n) -> (number ...)`
+
+	*	`(rnd-normals seed n) -> doubles`
+
+*	**`rnd-hash` / `rnd-hash-next` / `rnd-hash-unit`**: A hash of a cell
+	of a grid, the next of one, and one as a number from 0 to 1: what a
+	place of a world made as it is wanted is made of, the same every
+	time.
+
+	*	`(rnd-hash a b c) -> num`
+
+*	**`rnd-name-seed` / `rnd-name-key`**: The seed of a name, the CRC-32
+	of it in lower case with one space between words, so a world made of a
+	name, a Drive circuit or a Trench, is the same for anyone told it.
+
+	*	`(rnd-name-seed name) -> num`
+
+*	**`rnd-unit` / `rnd-between` / `rnd-way`**: Of `(random)`, of no seed: a
+	number from 0 to 1, one between two, and a way of length 1, as likely any.
+
+	*	`(rnd-between lo hi) -> double`
+
+	*	`(rnd-way) -> doubles`
 
 ## Polygon Sets
 
@@ -1885,10 +2516,9 @@ band native.
 
 	*	`(poly-sweep shape points) -> paths`
 
-*	**`poly-segs` / `poly-raw` / `poly-num` / `poly-fixed` / `poly-edges` /
-	`poly-edges-in`**: Helpers; the natives `poly-band` `poly-cuts`
-	`poly-lines` `poly-rings` `poly-scan` `poly-setup` `poly-hit`, most with
-	a Lisp `-ref` twin, `poly-hit-ref?`; `+poly_op_union` and the other ops.
+*	**`poly-segs` / `poly-raw` / `poly-num` / `poly-fixed`**: Helpers; the
+	natives `poly-band` `poly-cuts` `poly-lines` `poly-rings` `poly-scan`
+	`poly-setup` `poly-hit`; `+poly_op_union` and the other ops.
 
 Detail: `docs/ai_digest/polygon_sets.md`.
 
@@ -1905,7 +2535,7 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 	*	`(. physics :bake verts [stride]) -> shape`
 
-	*	`(. physics :add kind place shape :type t [:mask m :scale s :vel v
+	*	`(. physics :add kind place shape :type t [:mask m :every n :scale s :vel v
 		:tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...])
 		-> thing`
 
@@ -1936,7 +2566,9 @@ shoves, not a solver; what two things do as they meet is the app's.
 	environment added and let go of together.
 
 	*	`(. physics :fix group kind place shape :type t [:mask m :scale s :turn
-		q]) -> id`
+		q :spin spin :still :nil :of thing]) -> id`, `:spin` and `:still :nil`
+		for walls of a thing the app moves, and `:of` that thing, knocked by
+		what meets them.
 
 *	**`:ground`**: The numbers all fixed things have, their bounce, as `(. mover :set)`.
 
@@ -1953,6 +2585,14 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 *	**`:kind` / `:body` / `:bound` / `:aabb` / `:mover` / `:collide`**: Of a
 	thing, and the world's own Mover and Collide.
+
+*	**`:part` / `:part_at` / `:unpart`**: Another bound of a thing, of its own
+	turn and place on it, for one that no one box or ball fits.
+
+	*	`(. physics :part thing bound [turn offset]) -> part`
+
+*	**`:sleep` / `:wake` / `:asleep?`**: A thing left where it is, costing a
+	step nothing, till it is woken.
 
 *	**`Mover`**: The one way things move, `lib/physics/move.inc`: a place, a
 	velocity, a kick and a shove still to take up, a spin and a turn, each
@@ -2016,8 +2656,8 @@ shoves, not a solver; what two things do as they meet is the app's.
 	`lib/physics/hull.inc`: the bound of each solid baked to cull by, the
 	planes of its faces the answer.
 
-	*	`(mesh-solids verts stride) -> (solid ...)`, `(Hull solids [deep
-		baked])`
+	*	`(mesh-solids verts stride) -> (doubles ...)`, `(Hull solids [deep
+		baked]) -> hull`, `(Hulls cell) -> hulls`
 
 	*	`(hull-bake solids [deep]) -> (shape shapes planes)`, most of what it
 		takes to make a `Hull`, lists and arrays an app can keep and give
@@ -2041,7 +2681,8 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 	*	`(bound-bake verts [stride]) -> (centre turn bound)`
 
-	*	`(bake-mesh verts stride [centred]) -> str`
+	*	`(bake-mesh verts stride [centred shape]) -> str`, `shape` what
+		`(bound-bake)` gave of them already
 
 	*	`(bake-of data) -> (shape reach)`
 
@@ -2053,12 +2694,12 @@ shoves, not a solver; what two things do as they meet is the app's.
 	*	`(. touches :update now keys [ways]) -> (key ...)`
 
 *	**`Jointed`**: Things made of parts held together by hinges and ball joints,
-	with motors,
-	`lib/physics/jointed.inc`: a robot, a crane, a trailer. A solver, where a
-	`Mover` is none: boxes that stand on boxes, `:part` `:hinge` `:ball` `:drive`
-	`:solids` `:kick` `:step`, `:shapes`, what a part meets the solids and the
-	other parts by, `:press`, how hard it is pressed, and `:under`, what solid is straight under a
-	place and the way out of it. Its small steps are a kernel,
+	with motors, `lib/physics/jointed.inc`: a robot, a crane, a trailer. A
+	solver, where a `Mover` is none: boxes that stand on boxes, `:part`
+	`:hinge` `:ball` `:drive` `:roll` `:solids` `:kick` `:step`, `:shapes`,
+	what a part meets the solids and the other parts by, `:press`, how hard it
+	is pressed, and `:under`, what solid is straight under a place and the way
+	out of it. Its small steps are a kernel,
 	`lib/physics/jointed.shader`, that steps many alike in one run, on the CPU
 	or the GPU. `docs/lisp/physics.md`.
 
@@ -2068,6 +2709,26 @@ shoves, not a solver; what two things do as they meet is the app's.
 		state_of`, `(. jointed :took state_of)`: the three parts of a `:step`, so
 		the middle one may be done by another made alike, on another node, to the
 		bit. `(. jointed :forget)` has it take its grips anew.
+
+	*	`(solid-stand solid) -> (low high at half turn)`, a solid, `(at half
+		[turn])`, with the box square to the world that it is in; and
+		`(stands-floats (stand ...)) -> floats`, some of those as the kernel
+		has them.
+
+*	**`crowd-make` / `crowd-step` / `crowd-free`**: Many things, each a
+	`Jointed`'s, stepped at once on the GPU, thousands of robots,
+	`lib/physics/jointed_gpu.inc`: one of each kind made in a `Jointed`, and
+	so many of those on the solids. A `+crowd` record, its buffers, laid out
+	as `lib/physics/jointed_rows.inc` has them, for the app's own kernels to
+	write and read. `:nil` with no GPU, or one that does not build the solver
+	in a while.
+
+	*	`(crowd-make worlds many solids dt steps [joints_least]) -> :nil |
+		crowd`
+
+	*	`(crowd-step crowd) -> ticket`, given to the GPU and not waited for
+
+	*	`(crowd-free crowd)`
 
 Detail: `docs/lisp/physics.md`, `docs/lisp/move.md`, `docs/lisp/collide.md`.
 
@@ -2079,11 +2740,13 @@ is hit, then its parts, on a `Physics` world of its own, held up or not.
 *	**`Wreck`**: The class an app makes its own over, `lib/wreck/wreck.inc`,
 	giving its ground, `:height` `:land`.
 
-	*	`(Wreck render box_files ids [vertex shape]) -> wreck`
+	*	`(Wreck render ids [vertex shape]) -> wreck`
 
 	*	`(. wreck :whole id b n masses)` `(. wreck :make-tree masses tree)`
 
-	*	`(. wreck :aim from way far [past]) -> :nil | (along whole)`
+	*	`(. wreck :aim from way far [past without]) -> :nil | (along whole)`,
+		`past` the small pieces, and through what is of the types of the mask
+		`without`
 
 	*	`(. wreck :ready at far time) -> :t | :nil`, a shot on its way
 
@@ -2091,7 +2754,56 @@ is hit, then its parts, on a `Physics` world of its own, held up or not.
 
 	*	`(. wreck :step dt now)` `(. wreck :batches)`
 
-	*	`(. wreck :draws vals pvals pics files box_files [seen wide]) -> draws`
+	*	`(. wreck :draws vals pvals pics files own_files [seen wide from]) ->
+		draws`, `own_files` the shaders of the app's own batches
+
+*	**`wreck-kick` / `wreck-celled` / `wreck-rec` / `wreck-wake` /
+	`wreck-gone` / `wreck-hand` / `wreck-break` / `wreck-tree-break` /
+	`wreck-pulverise?`**: For a class made over `Wreck` that has things of its
+	own in the world, trees or lamps: the velocity a blast throws a part at,
+	its leaves as they are carried, its record kept, a thing woken and
+	falling, no more, about to be opened, or broken a rung down, and is a
+	blast one that makes dust.
+
+	*	`(wreck-kick wreck v at blast) -> doubles`
+
+	*	`(wreck-celled wreck ((key insts) ...) [from]) -> ((key insts cell)
+		...)`, and `(wreck-groups wreck rec)`, those of a part there is
+
+	*	`(wreck-rec wreck thing rec)`, `(wreck-wake wreck thing rec vel
+		[turn])`, `(wreck-gone wreck thing rec)`, `(wreck-hand wreck thing)`
+
+	*	`(wreck-break wreck thing blast) -> :t | :nil`, `(wreck-tree-break
+		wreck thing rec blast [few])`, `(wreck-pulverise? wreck blast) -> :t |
+		:nil`
+
+*	**`wreck-joined` / `wreck-joined-cells`**: The cells of a mass that are held
+	where nothing is held up by what is under it, as in space: joined to one
+	of its `:anchors` by two ways at least. Of a wreck's mass, `:nil` if the
+	app anchors none of it, or of the numbers of one.
+
+	*	`(wreck-joined wreck mass [again]) -> :nil | nums`
+
+	*	`(wreck-joined-cells perim floors wcells bcells ni nj anchors) -> nums`
+
+*	**`wreck-spin-pull`**: The pull of a frame that turns, for `(:gravity)` of a
+	wreck that lives in it, a station's ring.
+
+	*	`(wreck-spin-pull spin centre axis) -> lambda`, the pull itself, `(pull
+		place velocity) -> acceleration`
+
+*	**`Budget`**: How much of a scene is broken up and how much more may be,
+	`lib/wreck/budget.inc`: one sweep over all of its wrecks a frame lets go
+	of what is loose and too far off or over the most, and counts the rest.
+
+	*	`(Budget loose_most parts_most [go_most]) -> budget`
+
+	*	`(. budget :sweep ((wreck masses) ...) near far [fnc]) -> budget`,
+		`masses` those that are open, `:nil` for all
+
+	*	`(. budget :room? parts) -> :t | :nil`, can what is of so many parts be
+		opened; `(. budget :over parts) -> num`, how many have to go first, and
+		`(. budget :busy) -> num`, how many there are
 
 *	**`wreck-tree`**: An app's tree of parts made flat, to keep or to send,
 	its leaves instances of shapes, `lib/wreck/tree.inc`; `(wreck-join
@@ -2099,9 +2811,16 @@ is hit, then its parts, on a `Physics` world of its own, held up or not.
 
 	*	`(wreck-tree nodes cuts) -> (keys names masses snames)`
 
-	*	`(wreck-tree-moved flat by id) -> flat`
+	*	`(wreck-tree-moved flat by id [step]) -> flat`
 
 	*	`(wreck-inst at turn size kind id start u0 v0 ci cj) -> doubles`
+
+	*	`(wreck-mask inst shown) -> doubles`, an instance that hides the faces
+		of its shape that are not of the bits of `shown`
+
+	*	`(wreck-inst-turn inst) -> doubles`, its turn, w x y z, and `(wreck-box
+		lohi ps) -> :nil | (lo hi)`, the box round some sections of a mass, of
+		the boxes of them all, `lib/wreck/format.inc`
 
 Detail: `docs/lisp/wreck.md`.
 
@@ -2135,10 +2854,23 @@ mesh a bone, so nothing is skinned.
 *	**`battery-...`**: Guns that turn and lift on a host, clear of it by a table
 	made of its own triangles, `lib/physics/battery.inc`, `docs/lisp/rig.md`.
 
-	*	`(battery-host verts stride)`, `(battery-clear make at up host [out
-		mount])`, `(battery-between ways)`, `(battery-new make at mount clear
-		fire [own])`, `(battery-aim b at turn place)`, `(battery-turn b yaw lift dt)`, `(battery-muzzles b at
-		turn)`, `(battery-places b [frame])`
+	*	`(battery-host verts stride)`, the host's triangles, and
+		`(battery-clear make at up host [out mount]) -> doubles`, the least
+		the guns lift each way round to clear them, or with `out` to fire;
+		`(battery-between ways) -> doubles`, those for a turn between two.
+
+	*	`(battery-facing up) -> quat`, a mount's turn on its host, standing out
+		of it the way up; `(battery-new make at mount clear fire [own]) -> b`.
+
+	*	`(battery-aim b at turn place) -> (yaw lift)`, to look at a place, its
+		host there and turned so; `(battery-turn b yaw lift dt) -> b`, toward
+		it, clear of its host all the way; `(battery-least ways yaw) ->
+		double`, the least the guns lift turned so.
+
+	*	`(battery-muzzles b at turn) -> ((at way) ...)`, `(battery-places b
+		[frame]) -> ((at turn) ...)`, its base, house and guns, and
+		`(battery-pose b) -> (house_turn guns_at guns_turn)` in its host's
+		frame.
 
 *	**`Gait`**: A walk whose feet are set on the ground and left there till
 	they are lifted, so none slides, and how the hips ride on them,
@@ -2266,7 +2998,9 @@ by time and drawn by a rostrum with a camera.
 	*	`(. rostrum :advance secs) -> rostrum`
 
 *	**`:random` / `:world` / `:polygons` / `:box` / `:collide`**: Its other
-	methods; the `rostrum-...` functions are its helpers.
+	methods; the `rostrum-...` functions are its helpers, but for
+	`(rostrum-walk rostrum) -> figures`, every figure under it in the order a
+	tick comes to them, a parent before its children.
 
 *	**`Figure`**: A flat thing, an outline with a fill and a stroke, or a
 	group, placed, turned and scaled about a pivot; its attributes are `:fig_`
@@ -2353,8 +3087,7 @@ Detail: `docs/ai_digest/motion.md`.
 
 `lib/nav/race_plan.inc`: a circuit seen from above as data, `(:plan width height
 layers)`, each layer `(:fill argb path)` or `(:stroke argb metres pixels least
-join cap path)`, drawn at any size, with its cars as dots. `lib/nav/race_map.inc`:
-`(Minimap)`, one in the corner of a game's picture. Detail: `docs/lisp/plan.md`.
+join cap path)`, drawn at any size, with its cars as dots.
 
 `lib/nav/race_records.inc`: the records of a race that more than one app reads,
 each an `(enums)`: `+race_start`, a race begun, `+racer`, a car of a frame,
@@ -2379,6 +3112,29 @@ training's file, a roster and what it last published.
 	*	`(plan-dot canvas fit x y argb rim [size])`
 
 *	**`plan-join` / `plan-cap`**: A stroke's join and cap by name.
+
+*	**`Minimap`**: A plan in the top right corner of a game's picture, on a dark
+	back that fades out at its edge, and over it where all there is of the
+	race is, `lib/nav/race_map.inc`.
+
+	*	`(Minimap) -> minimap`, `(. minimap :plan plan lo)`, `lo` where in the
+		world its corner is, `(. minimap :place backdrop (w h)) -> :t | :nil`,
+		`(. minimap :hide)`
+
+	*	`(. minimap :clear)`, `(. minimap :dot x z argb [rim size])`, `(. minimap
+		:show)`: the dots of a frame
+
+	*	`(. minimap :point x z) -> (x y)`, `(. minimap :on_picture id rx ry) ->
+		:nil | (rx ry)`, `(. minimap :world rx ry) -> :nil | (x z)`: a place of
+		the world on it, and the place a pointer is at
+
+*	**`map-canvas` / `map-back`**: Its parts, for a map of an app's own: a clear
+	canvas so many pixels each way, to go over a picture, and the dark back
+	drawn on it.
+
+	*	`(map-canvas px) -> canvas`
+
+	*	`(map-back canvas size)`, `size` a fixed
 
 Detail: `docs/lisp/plan.md`.
 
@@ -2423,6 +3179,15 @@ CPU of a node that has none.
 *	**`shader-funcs` / `shader-func` / `shader-attrs` / `shader-instances` /
 	`shader-vertex-attrs` / `shader-varyings` / `shader-buffers`**: What a
 	program declares, each a list of names and types.
+
+*	**`shader-reversed` / `shader-seen`**: Whether a vertex shader's depth is
+	reversed, `(defreversed)`, 1 near and 0 far, and whether a pixel shader is
+	seen through, `(defseen)`, hidden by what is nearer but hiding nothing.
+	Every pair of a frame drawn by depth is the one way.
+
+	*	`(shader-reversed program) -> :t | :nil`
+
+	*	`(shader-seen program) -> :t | :nil`
 
 *	**`shader-textures` / `shader-texture-mips` / `shader-const`**: What a
 	program reads: the names of its pictures, a mask of their mips, and a
@@ -2471,7 +3236,7 @@ CPU of a node that has none.
 	*	`(shader-spirv-pair vertex pixel [flat]) -> (vertex_module fragment_module)`
 
 	The `glsl-`, `msl-`, `spv-` and `sv-` functions are the workings of
-	each back end.
+	each back end, and the `sh-` ones those of them all.
 
 *	**`shader-vp` / `shader-vp-vertex` / `shader-vp-fill` /
 	`shader-vp-kernel` / `shader-vp-pipeline`**: Native code for the CPU
@@ -2495,13 +3260,28 @@ CPU of a node that has none.
 	`shader-verts`**: Triangles drawn on a pixmap by the CPU, with a depth
 	buffer.
 
-	*	`(shader-vp-draw-tris pipeline verts tris pixmap depth [vvals pvals cull tri_size x y x1 y1 depth_y]) -> pixmap`
+	*	`(shader-vp-draw-tris pipeline verts tris pixmap depth [vvals pvals cull
+		tri_size x y x1 y1 depth_y]) -> pixmap`
 
 	*	`(shader-vp-depth width height) -> depth`
 
-*	**`shader-vp-run`**: A kernel run on the CPU over a range of indices.
+	*	`(shader-vp-order count) -> nums`, the `tris` of a mesh that is its
+		vertices three at a time, 0 to count less 1, kept, not to be changed
+
+*	**`shader-verts-str` / `doubles-str`**: The bytes of a floats of vertices, and
+	of a doubles, every bit kept, to send in a message; `(push (doubles) str)`
+	is the doubles again.
+
+	*	`(shader-verts-str floats) -> str`, `(doubles-str doubles) -> str`
+
+*	**`shader-vp-run` / `shader-vp-run-slices`**: A kernel run on the CPU over a
+	range of indices, at once, or `slice` of them at a time with the node's
+	other tasks given a turn between.
 
 	*	`(shader-vp-run program native frame from to (str | nums ...)) -> :nil`
+
+	*	`(shader-vp-run-slices program native frame from to (str | nums ...)
+		slice) -> :nil`
 
 *	**`shader-vp-func`**: A function of a file of functions as a native
 	function Lisp calls, numbers, vectors and matrices in and out.
@@ -2515,9 +3295,55 @@ CPU of a node that has none.
 	beam that turns in it and what it lights, `spark`, how a hot streak
 	glows, and `flat_lit`, a part all one colour.
 
-*	**`bolt-verts` / `missile-verts` / `bolt-draw` / `bolt-glow`**: Bolts of
-	light and missiles, of any number of sides, spun either way, white hot
-	at the head or the tail, and the glow about one, `lib/gpu/bolts.inc`.
+Detail: `docs/ai_digest/shader_language.md`.
+
+## Bolts, Particles, Fires and Planets
+
+`lib/gpu/`: what a game's picture has in it besides its things, each given as
+draws of a `Render-tris`, its mesh told to that the once.
+
+*	**`Particles`**: Many small pieces thrown out and moved by the GPU, all of a
+	kind one draw, `lib/gpu/particles.inc`: the kinds are the numbers of their
+	meshes in `meshes`, and a piece lasts `life` seconds. The pixel shader is
+	the app's, or `+particle_puff_lit`.
+
+	*	`(Particles meshes life) -> particles`
+
+	*	`(. particles :add kind seconds pieces) -> particles`
+
+	*	`(. particles :draws seconds vvals pvals pictures files [cull]) ->
+		draws`, a cull of `:none` for a disc or a puff
+
+	*	`(. particles :trim seconds [upto])`, `(. particles :clear)`,
+		`(. particles :count) -> num`
+
+*	**`particle-piece`**: A piece: where from, its velocity, the axis it spins
+	about, how fast, how big, and when it was born.
+
+	*	`(particle-piece from vel axis spin size born) -> doubles`
+
+	*	`(particle-trail out from to gone seconds dt apart most size [drift
+		spread least]) -> gone`, the pieces a thing leaves behind it in a step,
+		put in `out`, as far apart at any frame rate; `gone` kept for the next.
+
+*	**`particle-shard-mesh` / `particle-streak-mesh` / `particle-speck-mesh` /
+	`particle-disc-mesh` / `particle-puff-mesh`**: The meshes of its kinds, for
+	`(. render :mesh)` with `+particle_vertex`: a thin triangle that tumbles, a
+	box drawn out along its way, a square and a round puff that face the eye,
+	and a disc square to its axis.
+
+	*	`(particle-shard-mesh) -> floats`
+
+	*	`(grain-vals sun_light pillars_light) -> pvals`, puffs as grains of rock
+		in the light of a sun and a glow
+
+*	**`bolt-verts` / `missile-verts` / `bolt-draw` / `bolt-glow` /
+	`glow-verts`**: Bolts of light and missiles, of any number of sides, spun
+	either way, white hot at the head or the tail, and the glow about one, a
+	mesh of its own, `lib/gpu/bolts.inc`.
+
+	*	`(bolt-verts [sides]) -> floats`, `(missile-verts [sides]) -> floats`,
+		`(glow-verts) -> floats`
 
 	*	`(bolt-draw mesh lens eye at way wide long colour files [angle tip]) -> draw`
 
@@ -2579,15 +3405,16 @@ CPU of a node that has none.
 *	**`Charge`** / **`charge-bars`** / **`gun-sight`** / **`shot-vel`**: What
 	limits how fast a gun fires, a shot taking so much of it and it coming
 	back once the gun is still, the gauges of a pair along the top of the
-	view and of what is gathered between them, the sight, four arms round where a shot goes, and a shot's
-	velocity from a gun beside the eye through what the sight is on,
-	`lib/gpu/charge.inc`.
+	view and of what is gathered between them, the sight, four arms round
+	where a shot goes, and a shot's velocity from a gun beside the eye through
+	what the sight is on, `lib/gpu/charge.inc`.
 
 	*	`(Charge cost every pause back) -> charge`, `(. charge :ready? seconds
 		[shots])`, `(. charge :spend seconds)`, `(. charge :step seconds dt)`
 
 	*	`(charge-bars levels mesh files lens eye right up forward pixel
-		spread_x spread_y at) -> draws`
+		spread_x spread_y at [scales]) -> draws`, `scales` what the whole of
+		each stands for, 1 if not said
 
 	*	`(count-bars counts colours mesh files lens eye right up forward pixel
 		spread_x spread_y at) -> draws`, counts going down to none, `((left
@@ -2630,11 +3457,49 @@ CPU of a node that has none.
 	embers till they land, all one draw, and their light,
 	`lib/gpu/fires.inc`.
 
+	*	`(Fires mesh most) -> fires`
+
 	*	`(. fires :add at extent life seconds key [vel]) -> fires`
+
+	*	`(. fires :step seconds dt where under) -> fires`, `(where key) -> :nil |
+		(at rests)` the app's of what one is on, `(under at) -> :nil | (at key)`
+		of what one falls on
+
+	*	`(. fires :smoke seconds dt rate) -> pieces`, `(. fires :embers) ->
+		pieces`, for a `Particles`
+
+	*	`(. fires :draws seconds lens eye files) -> draws`, `(. fires :lights
+		seconds eye bright far) -> lights`
 
 	*	`(. fires :douse at r [spared]) -> fires`
 
-Detail: `docs/ai_digest/shader_language.md`.
+*	**`planet-of`**: Planets of a name, `lib/gpu/planet.inc`: one of nine
+	kinds, an Earth, a gas giant, a ringed one, a machine, a desert, lava,
+	ice, a bare moon or one of rock, the same of the same name to every app;
+	its maps baked the once, by `lib/gpu/shaders/planet_bake.shader`, and
+	kept, `cache/planets/`, for `lib/gpu/shaders/planet.shader` to draw it by.
+
+	*	`(planet-of name) -> planet`, `(planet-row kind [picks]) -> planet`,
+		`(planet-named name) -> :nil | kind`, `(planet-picks name) -> (pick
+		...)`, the eight numbers from 0 to 1 its planet is by, for what else
+		there is at it
+
+	*	`(planet-maps name planet [say (w h)]) -> (colour info cloud storms
+		facing pixels)`: three canvases, for its `planet_map`, `planet_info` and
+		`planet_cloud`; `facing` the longitude of what is to be seen of it.
+		4096 by 2048 if not said, 32 MB each; half that each way is enough for
+		one that is not looked at closely, or for an app with one a level
+
+	*	`(planet-look-vals planet maps)`, `(planet-ring-vals planet) -> ((name
+		val) ...)`: the shaders' inputs that are the planet's own
+
+*	**`stars-view`**: Stars drawn on a canvas, `lib/gpu/star.inc`, faint,
+	middling and bright with four spikes, the ones of the sky's map; a view
+	of them is the same of the same seed.
+
+	*	`(stars-view canvas w h seed)`, `(star-faint canvas x y stretch k warm)`,
+		`(star-middling canvas x y stretch k warm)`, `(star-bright canvas x y
+		stretch k warm long spikes)`
 
 ## GPU Compute and Triangles
 
@@ -2665,9 +3530,10 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 *	**`gpu-notify`**: A mailbox of this node told when what a handle is of
 	is over: kind `+gpu_tell_ticket` a ticket, its work, `+gpu_tell_kernel`
 	a kernel, built or failed, `+gpu_tell_pair` the
-	pair that kept the task's last `(gpu-draw)` from drawing, handle 0. A thread of the host waits for the GPU's fence, or the
-	builder says as it finishes, and posts, `src/host/events.h`; the kernel
-	mails the task a long, which waits on its mail and asks nothing. A
+	pair that kept the task's last `(gpu-draw)` from drawing, handle 0. A
+	thread of the host waits for the GPU's fence, or the builder says as it
+	finishes, and posts, `src/host/events.h`; the kernel mails the task a
+	long, which waits on its mail and asks nothing. A
 	ticket is not taken till its mail comes. A draw into the GUI's texture
 	has its fence kept by the GUI driver, so an empty command buffer is
 	given after it and its fence waited for. `(gpu-wait)`,
@@ -2737,7 +3603,8 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 	so chunks meet. The fields of `lib/mesh/field.inc` and Water's reef,
 	whose 48 chunks are 0.8 s on the M4's GPU where the CPU was 4.1.
 
-	*	`(shader-run program native kernel ((name val) ...) from to (vector ...) [slice]) -> :t`
+	*	`(shader-run program native kernel ((name val) ...) from to (vector ...)
+		[slice]) -> :t`
 
 *	**`shader-pixel-kernel`**: A pixel shader's file made a kernel over the
 	pixels of a tile.
@@ -2749,11 +3616,11 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 
 	*	`(shader-gpu-pair vertex pixel [cull flat]) -> :nil | pair`
 
-Detail: `docs/ai_digest/shader_language.md`.
-
 *	**`gpu-pair-free` / `gpu-mesh-free` / `gpu-picture-free` /
 	`gpu-target-free`**: A pipeline pair, mesh, picture or target the GPU
 	holds let go of.
+
+Detail: `docs/ai_digest/shader_language.md`.
 
 ## Renders and the Render Farm
 
@@ -2828,7 +3695,14 @@ the GPU, the same job and the same answer, held by the app as a render.
 	`shader-mesh-send`**: The job of a strip of triangles, the pictures it
 	reads named by shared memory key, and a mesh sent to a child that asks.
 
-	*	`(shader-strip vfile pfile ask shared width height y y1 cull draws [target fill_argb passes]) -> job`
+	*	`(shader-strip vfile pfile ask shared width height y y1 cull draws
+		[target fill_argb passes]) -> job`
+
+*	**`shader-picture`**: A picture file for a shader to read, `lib/gpu/tris.inc`,
+	its pixels in shared memory if the host has it, so the nodes that draw a
+	strip each read the one copy; rescaled to a square of `side` if given.
+
+	*	`(shader-picture file [side]) -> canvas`
 
 *	**`shader-vertex-floats` / `shader-instance-floats` /
 	`shader-instance-expand`**: Sizes of a vertex and an instance, and
@@ -2852,7 +3726,8 @@ goes round, and stock shapes.
 
 	*	`(Detail least [rung]) -> detail`
 
-	*	`(Details cpu_least gpu_least [cpu_rung gpu_rung slow_under fast_over]) -> details`
+	*	`(Details cpu_least gpu_least [cpu_rung gpu_rung slow_under fast_over])
+		-> details`
 
 	*	`(. details :frame cpu gpu) -> details`
 
@@ -2865,7 +3740,9 @@ goes round, and stock shapes.
 *	**`sub-frames-frame` / `sub-frames-mesh`**: A frame drawn by the GPU as
 	`n` passes each moved a part of a pixel, and shown as their mean.
 
-	*	`(sub-frames-frame render draws passes n frame mesh) -> :nil | :t`
+	*	`(sub-frames-frame render draws passes n frame mesh [over]) -> :nil | :t`,
+		`over`, `(files pvals pictures draws)`, to change the whole picture by a
+		pixel shader before it is shown, on the GPU alone
 
 	*	`(sub-frames-mesh render mesh) -> render`
 
@@ -2943,6 +3820,14 @@ goes round, and stock shapes.
 
 	*	`(sheet-bake file wide high pixel vals [pictures]) -> canvas`
 
+Detail: `docs/ai_digest/render_farm.md`.
+
+## The Window of an App a Render Draws
+
+The picture of such an app is its window: its size, its frames, its name up
+while it makes what it draws, the pointer and the keys, and the widgets and
+events those apps share, of `lib/gui/` and `lib/gpu/app_view.inc`.
+
 *	**`view-event`**: Esc as the button that runs and holds an app,
 	`lib/gui/escape.inc`: the event of that button, once a press, else what the
 	message is for.
@@ -3003,11 +3888,13 @@ goes round, and stock shapes.
 
 	*	`(app-on-view? msg type)`, `(app-stick msg) -> (x y)`
 
-	*	`(app-run-show bar on)`, `(app-music-show)`, `(app-music-flip)`, `(app-music-status) -> str`
+	*	`(app-run-show bar on)`, `(app-music-show)`, `(app-music-flip)`,
+		`(app-music-status) -> str`
 
-	*	`(hold-open name by sizes at [spot])`, `(hold-spot)`, `(hold-say what [doing])`, `(hold-again)`,
-		`(hold-done)`: the window opened what it draws is made, its view saying the
-		app's name and who it is by over stars, a second at the
+	*	`(hold-open name by sizes at [spot])`, `(hold-spot) -> (x y)`,
+		`(hold-say what [doing])`, `(hold-again)`, `(hold-done)`: the window
+		opened before what it draws is made, its view saying the app's name and
+		who it is by over stars, a second at the
 		least, and what is being made; and again, `(hold-again)`, running,
 		in place of its last frame, if there is more to make. What is said
 		is broken into lines if the window is narrower, at its commas first.
@@ -3019,31 +3906,14 @@ goes round, and stock shapes.
 		`(next-frame)`, the name stays up while `(to_make) -> (what left)`
 		has any left, and says which and how many
 
-*	**`planet-of`**: Planets of a name, `lib/gpu/planet.inc`: one of nine
-	kinds, an Earth, a gas giant, a ringed one, a machine, a desert, lava,
-	ice, a bare moon or one of rock, the same of the same name to every app;
-	its maps baked the once, by `lib/gpu/shaders/planet_bake.shader`, and
-	kept, `cache/planets/`, for `lib/gpu/shaders/planet.shader` to draw it by.
+	*	`(hold-events)`: what is done to the window while the app is busy and its
+		loop does not run, dragged, sized, closed, the rest left for the app;
+		`(hold-say)` does it too. `(hold-show what [doing])`, what `(hold-say)`
+		draws, at once
 
-	*	`(planet-of name) -> planet`, `(planet-row kind [picks]) -> planet`,
-		`(planet-named name) -> :nil | kind`
-
-	*	`(planet-maps name planet [say (w h)]) -> (colour info cloud storms
-		facing pixels)`: three canvases, for its `planet_map`, `planet_info` and
-		`planet_cloud`; `facing` the longitude of what is to be seen of it.
-		4096 by 2048 if not said, 32 MB each; half that each way is enough for
-		one that is not looked at closely, or for an app with one a level
-
-	*	`(planet-look-vals planet maps)`, `(planet-ring-vals planet) -> ((name
-		val) ...)`: the shaders' inputs that are the planet's own
-
-*	**`stars-view`**: Stars drawn on a canvas, `lib/gpu/star.inc`, faint,
-	middling and bright with four spikes, the ones of the sky's map; a view
-	of them is the same of the same seed.
-
-	*	`(stars-view canvas w h seed)`, `(star-faint canvas x y stretch k warm)`,
-		`(star-middling canvas x y stretch k warm)`, `(star-bright canvas x y
-		stretch k warm long spikes)`
+	*	`(hold-chrome name y high edge)`, a name on the canvas in the chrome of
+		old titles, its foot at y, and `(hold-fit path text high most) -> font`,
+		a font so high, or less if the text would be wider than `most`
 
 Detail: `docs/ai_digest/render_farm.md`.
 
@@ -3115,7 +3985,8 @@ a blob. `docs/lisp/sqlite.md`.
 
 ## Text Buffers, Highlighting, and Regex Search
 
-Multi-cursor text engine, syntax coloring, pattern queries, and regex substitution.
+Multi-cursor text engine, syntax coloring, pattern queries, and regex
+substitution.
 
 *	**`Buffer` / `Document`**: Multi-cursor document buffer models.
 
@@ -3136,10 +4007,16 @@ Multi-cursor text engine, syntax coloring, pattern queries, and regex substituti
 
 	*	`(substr text substr) -> matches`
 
-*	**`query`**: Compiles a search query engine and metadata.
+*	**`matches-lines`**: The matches of each of a list of lines, as `matches`
+	gives them, every line in one call.
 
-	*	`(query pattern whole_words regexp ignore_case) -> (engine meta
-		pattern)`
+	*	`(matches-lines lines regexp) -> (matches ...)`
+
+*	**`query`**: A pattern made ready for `match?`, `matches` and
+	`matches-lines`, the first of the two it gives: a regexp compiled, whole
+	words or plain text.
+
+	*	`(query pattern whole_words regexp ignore_case) -> (meta pattern)`
 
 *	**`replace-compile`**: Compiles a substitution string supporting `$1`
 	capture group references.
@@ -3147,7 +4024,7 @@ Multi-cursor text engine, syntax coloring, pattern queries, and regex substituti
 	*	`(replace-compile rep_str) -> compiled`
 
 *	**`replace-matches` / `replace-regex` / `replace-str`**: Executes text
-	replacement.
+	replacement. Each takes the substitution compiled, or as its str.
 
 	*	`(replace-matches text match_lst compiled) -> text`
 
@@ -3155,10 +4032,10 @@ Multi-cursor text engine, syntax coloring, pattern queries, and regex substituti
 
 	*	`(replace-str text pattern compiled) -> text`
 
-*	**`replace-edits` / `replace-regex-edits` / `replace-str-edits`**: Generates
+*	**`replace-edits` / `replace-str-edits`**: Generates
 	`(start end rep_str)` edit operations for document buffers.
 
-	*	`(replace-edits text match_lst compiled) -> edits`
+	*	`(replace-edits text match_lst compiled) -> ((start end rep_str) ...)`
 
 *	**`escape-regexp`**: Escapes regex metacharacters in a literal string.
 
@@ -3174,15 +4051,23 @@ Multi-cursor text engine, syntax coloring, pattern queries, and regex substituti
 
 	*	`(str-only str char_class) -> str`
 
-*	**`csr-sort` / `csr-floor` / `csr-sort-top` / `csr-sort-bot` / `csr-cmp` / `csr-within`**:
-	Multi-cursor geometric helpers.
+*	**`csr-sort` / `csr-floor` / `csr-sort-top` / `csr-sort-bot` /
+	`csr-within`**: Multi-cursor geometric helpers.
 
-*	**`csr-map-delete` / `csr-map-insert`**: Maps cursor positions across text
-	mutations.
+*	**`edit-find` / `edit-replace` / `edit-insert` / `edit-get-text` /
+	`edit-cursors` / `edit-print`** and the other `edit-` commands of
+	`lib/text/edit.inc`: A document edited by a script, as the `edit` command
+	does. Each works on the `Document` bound to `*edit*`, of the file
+	`*file*`: finds, a cursor put on each thing found, the text of the
+	cursors had, replaced, moved, cut, pasted, sorted. `edit-split-text` and
+	`edit-join-text` make lines of a text and back.
 
-*	**`reflow`**: Reflows words across wrapped lines.
+	*	`(edit-find pattern [:w :x :i])`, whole words, a regexp, case ignored
 
-	*	`(reflow words line_width [indent tab_width]) -> lines`
+	*	`(edit-replace pattern)`, what was last found, in the text of each
+		cursor
+
+	*	`(edit-get-text) -> str`
 
 *	**`base64-encode` / `base64-decode`**: Bytes as base64 and back.
 
@@ -3202,6 +4087,9 @@ Multi-cursor text engine, syntax coloring, pattern queries, and regex substituti
 
 *	**`tokenize-line` / `undoable` / `blank-line?`**: A line's tokens, for
 	the editor's colours, an edit that can be undone, and a blank line.
+
+Words laid out as lines of a width, `reflow`, is in every task, and told in
+`docs/ai_digest/lisp_primitives.md`.
 
 Detail: `docs/lisp/searching.md`, `docs/lisp/charclass.md`.
 
@@ -3228,7 +4116,8 @@ diagrams made by a program. Nothing of it needs a screen.
 *	**`cwb-find` / `cwb-remove` / `cwb-remove-ids` / `cwb-each` /
 	`cwb-items` / `cwb-layer` / `cwb-layers` / `cwb-new-id` / `cwb-adopt` /
 	`cwb-get` / `cwb-set` / `cwb-item` / `cwb-items!` / `cwb-slot` /
-	`cwb-shape?` / `cwb-text-mid`**: Items by id, and their fields.
+	`cwb-shape?` / `cwb-group?` / `cwb-text-mid`**: Items by id, and their
+	fields.
 
 	*	`(cwb-find doc id) -> :nil | (item layer_index holder)`
 
@@ -3287,11 +4176,29 @@ diagrams made by a program. Nothing of it needs a screen.
 	drawing `:draw_overlay` `:draw_selected` `:draw_actors`; with its actors
 	`Surface`, `Things` and `Handles`, and the `board-...` helpers.
 
+*	**`board-pen-d` / `board-none?`**: The path of a line drawn by hand, curved
+	between its points, `x y x y ...`; and if an ink is wholly see through,
+	which is none.
+
+	*	`(board-pen-d points) -> d`
+
+	*	`(board-none? ink) -> :t | :nil`
+
 *	**`ptr-event` / `Bindings` / `bindings-default` / `Actor` / `Stage`**:
 	Pointers, `lib/cwb/pointer.inc`, the rules that say what each is, and a
 	stage that hands them to its actors; `ptr-...` helpers.
 
 	*	`(ptr-event id kind buttons x y [pressure time]) -> event`
+
+*	**`ptr-main` / `ptr-device` / `ptr-at`**: An event as its main role, by
+	which a device's pen and width are read; the device of a pointer's id;
+	and where the value of a key is in what a rule binds.
+
+	*	`(ptr-main event) -> event`
+
+	*	`(ptr-device id) -> device`
+
+	*	`(ptr-at what key) -> :nil | index`
 
 *	**`Panel` / `Palette` / `Swatches`**: Menus on the board; `palette-open`
 	`palette-float` `palette-enable` `palettes` `swatches-on` `swatch-colors`
@@ -3336,13 +4243,50 @@ diagrams made by a program. Nothing of it needs a screen.
 
 	*	`(diagram-save doc file)`
 
+*	**`dia-pill` / `dia-card` / `dia-row` / `dia-tree`**: The parts of a
+	diagram, each `(group width height)` as `dia-box` gives: words in a round
+	box, a card of a title and sections of rows, pills in lines, and a tree
+	of `(name parent)` nodes.
+
+	*	`(dia-pill text [size bold fill]) -> (group width height)`
+
+	*	`(dia-card title under sections [fill]) -> (group width height)`
+
+	*	`(dia-row pills gap max_width) -> (group width height)`
+
+	*	`(dia-tree nodes [here]) -> (group width height)`
+
+*	**`dia-words` / `dia-arrow` / `dia-elbow` / `dia-under` /
+	`dia-shape-under` / `dia-say`**: Words, an arrow and an elbow line as
+	shapes of their own; and put on a scene, a part or a shape under
+	everything, the lines too, and words.
+
+	*	`(dia-words text x y size [bold color]) -> shape`
+
+	*	`(dia-arrow x y x1 y1 [heads]) -> group`
+
+	*	`(dia-under scene part x y) -> scene`
+
+	*	`(dia-say scene text x y [size bold color]) -> scene`
+
+*	**`dia-doc` / `dia-hierarchy` / `dia-class`**: A document of parts, as big
+	as they are, of a tree of nodes, and of a class: what it comes of, its
+	card, and the classes that come of it.
+
+	*	`(dia-doc parts [pad]) -> doc`
+
+	*	`(dia-hierarchy nodes [alone]) -> doc`
+
+	*	`(dia-class name under chain kids sections) -> doc`
+
 Detail: `docs/ai_digest/whiteboard.md`.
 
 ## Keyboard Maps
 
 The maps of host scan codes to characters, one file per keyboard in
-`lib/gui/keys_*.inc`: `macbook_uk.inc`, `macbook_us.inc`, `microsoft_uk.inc` and
-`microsoft_us.inc`, the one used named by `:keyboard_map` in `usr/env.inc`.
+`lib/gui/`: `keys_macbook_uk.inc`, `keys_macbook_us.inc`,
+`keys_microsoft_uk.inc` and `keys_microsoft_us.inc`, the one used named by
+`:keyboard_map` in `usr/env.inc`.
 
 *	**`*normal_map*` / `*shift_map*`**: Fmaps of a `+sc_` scan code to its
 	character code, without and with shift.
@@ -3352,10 +4296,10 @@ The maps of host scan codes to characters, one file per keyboard in
 Load balancing, parallel task execution, and child process pipelines.
 
 *	**`task-away` / `away-value`**: One thing done by a task of its own, and
-	what it came to mailed back, `lib/task/away.inc`: a page from the web for a
-	window, which goes on being drawn while it comes. The form is evaluated with
-	`file` imported for it, and `away-value` reads the mail, `:nil` if the form
-	threw.
+	what it came to mailed back, `lib/task/away.inc`: a page from the web for
+	a window, which goes on being drawn while it comes. The form is evaluated
+	with `file` imported for it, and `away-value` reads the mail, `:nil` if
+	the form threw.
 
 	*	`(task-away file form mbox)`
 
@@ -3385,7 +4329,8 @@ Load balancing, parallel task execution, and child process pipelines.
 
 	*	`(farm-parts files size [least]) -> (files ...)`
 
-	*	`(files-search pattern whole_words regexp ignore_case files [opts]) -> files`
+	*	`(files-search pattern whole_words regexp ignore_case files [opts]) ->
+		files`
 
 *	**`Farm` / `Global` / `Local`**: Distributed worker pool managers.
 
@@ -3399,18 +4344,30 @@ Load balancing, parallel task execution, and child process pipelines.
 
 	*	`(node-child size fn)`
 
+*	**`job-child`**: The loop of a child of a farm of `Jobs`: each job that
+	comes is given to `fn`, `(fn msg mbox)`. Going of its own accord, nothing
+	come for `timeout`, it tells its farm, so a job sent to it as it went is
+	not lost.
+
+	*	`(job-child timeout fn)`
+
 *	**`Jobs` / `Monitored`, `jobs-farm` / `jobs-end`**: A farm of children,
 	the app's jobs given out and answered, one whose jobs say how they go
 	as they go, and a farm of jobs run to its end.
 
 	*	`(Jobs path task_mbox reply_mbox [size away]) -> jobs`
 
+	*	`(Monitored path task_mbox reply_mbox told [size away]) -> jobs`
+
 	*	`(jobs-farm path units size retry_timeout on_reply [on_tries told
 		away]) -> tries`
 
+	*	`(jobs-end jobs select task_idx reply_idx) -> :nil`, for a farm an app
+		keeps: its children told to go, its two mailboxes made new.
+
 *	**`Keepers` / `keeper-child`**: A few children that each keep what they are
-	given, asked all at once many times a second, `lib/task/keepers.inc`. None on a
-	machine of one node, and the app then does the work itself.
+	given, asked all at once many times a second, `lib/task/keepers.inc`. None
+	on a machine of one node, and the app then does the work itself.
 
 	*	`(Keepers path many) -> keepers`
 
@@ -3428,7 +4385,78 @@ Load balancing, parallel task execution, and child process pipelines.
 *	**`off-desktops` / `desktop?`**: The nodes of a machine that hold no
 	desktop, for a farm that keeps off them, and if one node shows one.
 
+	*	`(off-desktops nodes) -> nodes`, all of them if every one does
+
 	*	`(desktop? node) -> :t | :nil`, of `sys/lisp.inc`
+
+## Watched Runs
+
+`lib/task/watch.inc`: a run with no window, a training or a race, says what
+it does as it goes, to any that watch it, on any machine of the mesh. What it
+says is trees, a list headed by a keyword each, and one that comes late is
+told all that was said before. The Telemetry app is one that watches.
+
+*	**`watch-open` / `watch-mine` / `watch-alone` / `watch-close`**: A run
+	declared, named as given; named by what it is and whose; one of which
+	there is to be one at a time, `:nil` if one of its name is going; and no
+	longer declared.
+
+	*	`(watch-open name) -> watch`
+
+	*	`(watch-mine what) -> watch`
+
+	*	`(watch-alone name) -> :nil | watch`
+
+	*	`(watch-close watch)`
+
+*	**`watch-say` / `watch-poll` / `watch-asked`**: A thing said to each that
+	watches, and kept; those that have come to watch since told all, for a run
+	that is quiet a while; and what the run has been asked since.
+
+	*	`(watch-say watch thing) -> watch`
+
+	*	`(watch-poll watch) -> watch`
+
+	*	`(watch-asked watch) -> (thing ...)`
+
+*	**`watch-trim` / `watch-forget`**: A training's history cut to its last
+	steps, measures and moves; and the things kept of some kinds let go of.
+
+	*	`(watch-trim history) -> history`
+
+	*	`(watch-forget watch kinds) -> watch`
+
+*	**`watch-runs` / `watch-join` / `watch-leave`**: The runs there are to
+	watch; one told to say all it says to a mailbox, sent again every
+	`+watch_renew` to go on; and told to say no more to it.
+
+	*	`(watch-runs) -> ((name mbox) ...)`
+
+	*	`(watch-join run mbox)`, `(watch-leave run mbox)`
+
+*	**`watch-reader` / `watch-read` / `watch-stalled?`**: What comes to that
+	mailbox read in the order it was said, `bundle` `:t` if it was all said
+	before; and if that never came, when one that watches joins again with a
+	fresh mailbox and reader.
+
+	*	`(watch-reader) -> reader`
+
+	*	`(watch-read reader msg) -> (bundle things)`
+
+	*	`(watch-stalled? reader) -> :t | :nil`
+
+*	**`watch-ask` / `watch-start` / `watch-stop`**: A run asked a thing, a
+	tree, which it hears when it will; the run of a task started on a node of
+	this machine with no desktop, unless one of its name is going; and every
+	run of a name asked to stop.
+
+	*	`(watch-ask run thing)`
+
+	*	`(watch-start task name) -> :t | :nil`
+
+	*	`(watch-stop name)`
+
+Detail: `docs/lisp/watch.md`.
 
 ## Rack: One Command on Every Machine
 
@@ -3452,10 +4480,10 @@ itself.
 
 	*	`(rack-said machine text) -> str`
 
-*	**`member.lisp` / `session.lisp` / `watch.lisp`**: The node that stays
-	up as the machine's place in the mesh and runs jobs left from a shell,
-	the session of a run, and the watch that stops a session whose asker has
-	gone.
+*	**`rack_member.lisp` / `rack_session.lisp` / `rack_watch.lisp`**: The
+	node that stays up as the machine's place in the mesh and runs jobs left
+	from a shell, the session of a run, and the watch that stops a session
+	whose asker has gone.
 
 Detail: `docs/ai_digest/rack.md`.
 
@@ -3563,8 +4591,8 @@ GPU, by gradient or by reinforcement (`lib/nn/`).
 		(loss moved earned value)`
 
 *	**`nn-reshape` / `nn-widen` / `nn-narrow` / `nn-deepen` / `nn-shallow` /
-	`nn-more-ins` / `nn-dense-layers` / `nn-dense-net`**: A network of dense layers changed
-	in shape, what it has learnt kept, as Net2Net.
+	`nn-more-ins` / `nn-dense-layers` / `nn-dense-net`**: A network of dense
+	layers changed in shape, what it has learnt kept, as Net2Net.
 
 	*	`(nn-reshape model params seed limits) -> (description params)`
 
@@ -3600,9 +4628,6 @@ Diffing, patch application, and compression codecs.
 
 	*	`(huffman-decompress in_stream out_stream) -> :t | :nil`
 
-*	**`huffman-freqs` / `huffman-book` / `huffman-write-book` /
-	`huffman-read-book`**: Static Huffman model creation.
-
 *	**`huffman-compress-static` / `huffman-decompress-static`**: Static Huffman
 	coding.
 
@@ -3613,24 +4638,19 @@ Diffing, patch application, and compression codecs.
 	*	`(rle-decompress in_stream out_stream [token_bits run_bits max_tokens])`
 
 *	**`lz4-compress` / `lz4-decompress`**: LZ4 Framed stream compression and
-	decompression.
+	decompression, `:nil` if what is read is not a frame it knows, what was
+	got by then written.
 
 	*	`(lz4-compress in_stream out_stream [window_size])`
 
-	*	`(lz4-decompress in_stream out_stream [window_size])`
+	*	`(lz4-decompress in_stream out_stream [window_size]) -> :t | :nil`
 
-*	**`lz4-encode` / `lz4-decode`**: High-performance LZ4 block encoder and
-	decoder.
+*	**`lz4-encode` / `lz4-decode`**: LZ4's native block encoder and decoder,
+	over a ring buffer.
 
 	*	`(lz4-encode ring_buf pos chunk hash_table) -> (comp pos)`
 
 	*	`(lz4-decode ring_buf pos comp_chunk) -> pos`
-
-*	**`lz4-read` / `lz4-write`**: Stream ring buffer I/O for LZ4 blocks.
-
-	*	`(lz4-read buf pos stream in_len) -> pos`
-
-	*	`(lz4-write buf pos stream out_len) -> pos`
 
 *	**`deflate-compress` / `inflate-decompress` / `inflate-gzip`,
 	`*deflate_fixed*`**: Deflate, zlib and gzip streams packed and
@@ -3649,13 +4669,33 @@ Diffing, patch application, and compression codecs.
 
 *	**`hex-encode-stream` / `hex-decode-stream`**: A stream as hex and back.
 
+*	**`write-nums` / `read-nums` / `ints-str`**: An array of numbers written to
+	a stream as its bytes, and so many bytes read onto the end of one, of the
+	array's kind, `:nil` at the stream's end, `lib/streams/nums.inc`; and
+	whole numbers as the 4 byte ints of a buffer or a message.
+
+	*	`(write-nums stream nums) -> byte_count`
+
+	*	`(read-nums stream byte_count nums) -> :nil | nums`
+
+	*	`(ints-str (num ...)) -> str`
+
 *	**`stage` / `stage-mbox`, `stages-load` / `stages-save` /
-	`stages-write`**: A pipeline of stage tasks, a stream to a stream each:
-	a picture loaded or saved through them, or written to them.
+	`stages-write` / `stages-run`**: A pipeline of stage tasks,
+	`lib/streams/stages.inc`, a stream to a stream each: a picture loaded or
+	saved through them, a stream written to them, or a pipeline whose two ends
+	are stages too, that runs by itself.
+
+	*	`(stage imports fn [arg ...]) -> stage`
 
 	*	`(stages-load stream pixmap type stages) -> :t | :nil`
 
+	*	`(stages-save pixmap type stream stages) -> :t`
+
 	*	`(stages-write stream stages) -> :nil | (out done)`
+
+	*	`(stages-run stages [done]) -> stages`, `done` a mailbox sent `:t`
+		when the last has finished
 
 ## Hashes, Ciphers, and Random Bytes
 
@@ -3884,6 +4924,11 @@ time.
 
 	*	`(hash-tree-read text) -> kids`
 
+*	**`line-fields`**: The first `n` fields of a line, a space after each, and
+	all that is after them as it is, a file's name with its spaces.
+
+	*	`(line-fields line n) -> :nil | (field ... rest)`
+
 ## Big Numbers
 
 `lib/math/bignum.inc` and `lib/math/montgomery.inc`: numbers of as many bits
@@ -3933,16 +4978,13 @@ as wanted, a nums of 26 bit limbs, the lowest first, for RSA and ECDSA.
 *	**`opt-flag` / `opt-num` / `opt-str` / `opt-nums`**: Declarative option
 	flag handlers.
 
-	*	`(opt-flag 'opt_var)`
+	*	`(opt-flag 'opt_var) -> args`
 
-	*	`(opt-num 'opt_var)`
+	*	`(opt-num 'opt_var) -> args`
 
-	*	`(opt-str 'opt_var)`
+	*	`(opt-str 'opt_var) -> args`
 
-	*	`(opt-nums count 'opt_var)`
-
-*	**`options-find` / `options-print` / `options-split`**: Option parser
-	helpers.
+	*	`(opt-nums count 'opt_var) -> args`
 
 *	**`opt-toggle` / `opt-pair` / `options-input`**: A flag that turns a
 	setting over, a value of two parts, and a command's input, its files or
@@ -3964,23 +5006,27 @@ Calendar math, date formatting, and timezone lookups.
 
 *	**`date`**: Returns current date and time components.
 
-	*	`(date [seconds]) -> (second minute hour date month year week)`
+	*	`(date [seconds]) -> (second minute hour day month year dotw)`, `month`
+		and `dotw`, the day of the week, from 0
 
 *	**`encode-date` / `decode-date`**: Date string serialization and parsing.
 
 	*	`(encode-date [td]) -> str`
 
-	*	`(decode-date dts) -> (second minute hour date month year week)`
+	*	`(decode-date str) -> td`, as `date` gives
 
-*	**`timezone-init` / `timezone-lookup`**: Timezone configuration.
+*	**`timezone-init` / `timezone-lookup`**: The machine's timezone set, UTC if
+	there is none so named; and the zone of a place, an abbreviation or a
+	title, or of one `field`, `:location` `:abbreviation` `:offset` `:title`.
 
-	*	`(timezone-init tz_loc)`
+	*	`(timezone-init tz_loc) -> tz`
 
-	*	`(timezone-lookup prop val) -> tz_entry`
+	*	`(timezone-lookup query [field]) -> tz | :nil`
 
-*	**`float-time`**: Returns the current time as fixed-point fractions.
+*	**`float-time`**: Returns the current time as fixed-point fractions, the
+	seconds whole unless `smooth`, the hours of 12.
 
-	*	`(float-time) -> (seconds minutes hours)`
+	*	`(float-time [smooth]) -> (seconds minutes hours)`
 
 *	**`leapyear?`**: Leap year predicate.
 
@@ -4054,7 +5100,8 @@ Object-oriented container hierarchy implementing maps, sets, and trees.
 
 	*	`(scatter map|set [key]|[key val] ...) -> map|set`
 
-*	**`transfer`**: Transfers key-value pairs from a source to a destination map.
+*	**`transfer`**: Transfers key-value pairs from a source to a destination
+	map.
 
 	*	`(transfer src_map dst_map [key val] ...) -> dst_map`
 
@@ -4069,12 +5116,16 @@ Object-oriented container hierarchy implementing maps, sets, and trees.
 *	**`tree-load` / `tree-save`**: Serializes and deserializes arbitrary
 	collection trees to/from `.tre` format.
 
-	*	`(tree-load stream) -> tree`
+	*	`(tree-load stream) -> tree | :nil`
 
-	*	`(tree-save stream tree [key_filters]) -> tree`
+	*	`(tree-save stream tree [key_filters binary]) -> tree | :nil`
 
-*	**`tree-type` / `tree-collection?` / `tree-decode` / `tree-encode` / `tree-make` / `tree-buckets`**:
-	Tree serialization helpers.
+*	**`tree-encode` / `tree-decode`**: An atom of a tree as text the reader
+	takes back the same, and that atom again.
+
+	*	`(tree-encode atom) -> atom`
+
+	*	`(tree-decode atom) -> atom`
 
 *	**`Tree-node`**: A node of a tree of named nodes.
 
@@ -4106,11 +5157,21 @@ Object-oriented container hierarchy implementing maps, sets, and trees.
 
 	*	`(. map :drop (lambda (key val) ...)) -> (key ...)`
 
-*	**`buckets-empty`**: A buckets map's empty test, its helper.
+*	**`buckets-empty`**: What the maps and sets of buckets let go of their
+	items by, a part at a time, `:t` while there is more.
+
+	*	`(buckets-empty this count width per) -> :t | :nil`
 
 ## Binary Structures, Bitfields, and Enumerations
 
-*	**`structure`**: Declares binary struct field offsets and types.
+`lib/class/struct.inc`, which every task has with no import.
+
+*	**`structure`**: Declares binary struct field offsets and types, each a
+	`name_field`, and `name_size`. The types are `byte` `ubyte` `short`
+	`ushort` `int` `uint` `long` `float` `double` `fixed`, `ptr` and `pptr`, a
+	pointer to one of those, `pbyte` and so on, `nodeid` and `netid`. Other
+	lines are `(struct field size)`, `(offset field)`, `(align [n])` and
+	`(union line ...)`, whose lines all start at the one place.
 
 	*	`(structure name base [(type field ...)] ...)`
 
@@ -4126,11 +5187,23 @@ Object-oriented container hierarchy implementing maps, sets, and trees.
 
 	*	`(setf-> obj (field val [offset]) ...) -> obj`
 
-*	**`enums`**: Declares sequential enumeration constants.
+*	**`enums`**: Declares sequential enumeration constants, each a
+	`name_field`, and `name_size`. An `erange` is a run of `count`, its field
+	the first; a `group` is lines whose fields are a run. Both have a
+	`name_field_first` and a `name_field_last`, which `(within num
+	name_field)` asks by.
 
-	*	`(enums name base [(enum field ...)] ...)`
+	*	`(enums name base [(enum field ...)] [(erange field count)] [(group
+		field line ...)] ...)`
 
-*	**`bits`**: Declares bitmask constants.
+*	**`enum-bind`**: The fields of a record of an `enums` bound from it, each
+	to a var of its name, or taken apart by a pattern, by whichever read is
+	the least work.
+
+	*	`(enum-bind name seq field|(field pattern ...) ...) -> val`
+
+*	**`bits`**: Declares bitmask constants, each a `name_field`, its mask, and
+	a `name_field_bit`, its position, and `name_size`.
 
 	*	`(bits name base [(bit field ...)] ...)`
 
@@ -4148,7 +5221,7 @@ Object-oriented container hierarchy implementing maps, sets, and trees.
 loops of references that keep things from being freed.
 
 *	**`frames.inc`**: Imported, `defun` and `defmethod` are redefined to push
-	each call on `*stack_frame*`, its name and line; `stack-instrument`.
+	each call on `*stack_frame*`, its name and line.
 
 *	**`FrameLog`**: A frame log: the time of each part of a frame, counts,
 	and how the view turned, a line a second to a file.
@@ -4160,6 +5233,11 @@ loops of references that keep things from being freed.
 	*	`(. log :mark part) -> log`
 
 	*	`(. log :line now rate head tail) -> seconds`
+
+*	**`frame-mark`**: `(. log :mark part)`, or nothing if `log` is `:nil`, as
+	it is in an app that is not being tuned.
+
+	*	`(frame-mark log part)`
 
 *	**`:add` / `:got` / `:turn` / `:ms` / `:quit`**: Its other methods.
 
@@ -4174,34 +5252,23 @@ loops of references that keep things from being freed.
 
 Virtual Processor compilation pipeline, code generation, and make engine.
 
-*	**`within-compile-env`**: Executes code inside an isolated build
-	environment.
+The environment the assembler runs in, `within-compile-env`, is in every
+task, and told in `docs/ai_digest/lisp_primitives.md`.
 
-	*	`(within-compile-env lambda)`
-
-*	**`include`**: Imports a module into the active compilation environment.
+*	**`include`**: Imports a module into the active compilation environment,
+	and is there only within one.
 
 	*	`(include file)`
-
-*	**`func-load` / `func-refs` / `func-obj-path`**: Object binary inspection.
-
-	*	`(func-load name) -> (body links refs)`
-
-	*	`(func-refs fobj) -> ([sym] ...)`
-
-	*	`(func-obj-path sym) -> sym`
 
 *	**`boot-image`**: Links compiled object files into a single boot image
 	binary (`obj/<cpu>/<abi>/sys/boot_image`).
 
 	*	`(boot-image [funcs abi cpu])`
 
-*	**`make` / `compile` / `make-all` / `remake` / `remake-all`**:
-	Build system commands.
+*	**`make` / `make-all` / `remake` / `remake-all`**: This platform's code
+	built, what has changed or all of it, and with `remake` the boot image.
 
 	*	`(make [files abi cpu])`
-
-	*	`(compile files [abi cpu])`
 
 	*	`(make-all [files abi cpu])`
 
@@ -4209,20 +5276,15 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 
 	*	`(remake-all [files abi cpu])`
 
-*	**`make-platforms` / `make-all-platforms` / `remake-platforms` / `remake-all-platforms` / `remake-all-vp` / `make-app-platforms`**:
-	Cross-platform build triggers.
+*	**`make-platforms` / `make-all-platforms` / `remake-platforms` /
+	`remake-all-platforms` / `remake-all-vp` / `make-app-platforms`**: The
+	same for every platform, for the VP64 alone, and of the apps alone, a
+	validate build with `validate`.
 
-	*	`(make-platforms [mode])`
+	*	`(make-platforms [validate])`, and `make-all-platforms`,
+		`remake-platforms`, `remake-all-platforms` and `remake-all-vp` as it
 
-	*	`(make-all-platforms [mode])`
-
-	*	`(remake-platforms [mode])`
-
-	*	`(remake-all-platforms [mode])`
-
-	*	`(remake-all-vp [mode])`
-
-	*	`(make-app-platforms [mode])`
+	*	`(make-app-platforms [validate force])`
 
 *	**`make-test`**: Benchmarking tool for build times.
 
@@ -4230,7 +5292,7 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 
 *	**`def-func` / `def-func-end`**: Declares a native VP function boundary.
 
-	*	`(def-func name [align stack])`
+	*	`(def-func name [stack])`
 
 	*	`(def-func-end)`
 
@@ -4250,26 +5312,32 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 
 	*	`(gen-type class)`
 
-*	**`entry` / `exit`**: Defines function register entry and exit contracts.
+*	**`entry` / `exit`**: Defines function register entry and exit contracts,
+	of a method, or of a function of no class.
 
-	*	`(entry class method in_regs)`
+	*	`(entry class method in_regs)`, `(entry in_regs)`
 
-	*	`(exit class method out_regs)`
+	*	`(exit class method out_regs)`, `(exit out_regs)`
 
-*	**`call` / `jump` / `s-call` / `s-jump` / `d-call` / `d-jump` / `r-call` / `r-jump` / `v-call` / `v-jump`**:
-	Method calling conventions.
+*	**`call` / `jump` / `s-call` / `s-jump` / `d-call` / `d-jump` / `r-call` /
+	`r-jump` / `v-call` / `v-jump`**: Method calling conventions.
 
-*	**`f-path` / `s-path` / `f-bind` / `s-bind` / `v-bind` / `d-bind`**: Symbol
-	resolution and binding macros.
+*	**`f-path` / `f-bind` / `v-bind`**: The path of a method's function, and
+	its address loaded to a register, of a static method or of a virtual one
+	by the object's vtable.
+
+	*	`(f-path class method) -> path`
+
+	*	`(f-bind class method reg)`
+
+	*	`(v-bind class method [obj_reg reg])`
 
 *	**`method-input` / `method-output` / `method-lookup`**: Compile-time
 	signature introspection.
 
-*	**`structure` / `vp-alloc` / `vp-free`**: A function's frame, a
-	`(structure slot 0 ...)` of typed slots, made and freed on the stack.
-	A slot is memory, as written: no pass keeps one in a register.
-
-	*	`(structure slot 0 [(type field ...)] ...)`
+*	**`vp-alloc` / `vp-free`**: A function's frame, a `(structure slot 0 ...)`
+	of typed slots, made and freed on the stack. A slot is memory, as
+	written: no pass keeps one in a register.
 
 	*	`(vp-alloc slot_size)` / `(vp-free slot_size)`
 
@@ -4287,8 +5355,7 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 
 	*	`(vp-fdef (alias ...) [regs])`
 
-*	**`emit` / `emit-vp-code` / `emit-translate`**: VP machine instruction
-	assembly and translation.
+*	**`emit` / `emit-vp-code`**: VP machine instruction assembly.
 
 *	**`abort` / `assert`**: Compilation assertions and emergency task aborts.
 
@@ -4319,7 +5386,7 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 	`lib/asm/assembled.inc`, a function's instructions, registers, calls and
 	what it declares, as the lint tools ask.
 
-*	**`all-vp-files` / `all-class-files` / `make-bundles` / `make-time`,
+*	**`all-vp-files` / `make-bundles` / `make-time`,
 	`opt-emit-list`**: What `make` builds and times, and the VP optimiser.
 
 *	**`boot-funcs` / `image-funcs` / `image-has?`**: The functions a boot
@@ -4328,6 +5395,17 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 	*	`(boot-funcs funcs [all]) -> funcs`
 
 	*	`(image-funcs funcs cpu) -> funcs`
+
+*	**`boot-id` / `boot-id-tree` / `boot-id-of`**: What a boot image was built
+	from, as one hash, the same on every CPU, `lib/asm/boot_id.inc`: this
+	node's image's, that of the same files as the tree has them now, and that
+	of a list of files.
+
+	*	`(boot-id) -> hex | ""`
+
+	*	`(boot-id-tree) -> :nil | hex`
+
+	*	`(boot-id-of files) -> hex`
 
 ## VP Translators
 
@@ -4379,17 +5457,48 @@ RPC interface for sharing text with the host and desktop clipboards.
 
 	*	`(clip-get-rpc) -> str`
 
+*	**`clip-service`**: The clipboard service of this desktop, or any on the
+	machine.
+
+	*	`(clip-service) -> :nil | net_id`
+
 ## Lock Service
 
-Cluster-wide distributed mutex lock service (`service/lock/app.inc`).
+Cluster-wide named locks, of one writer or of many readers
+(`service/lock/app.inc`).
 
-*	**`lock-claim-rpc`**: Acquires a cluster-wide named lock.
+*	**`with-lock` / `with-read-lock` / `with-write-lock`**: A body run under a
+	lock, let go of after it, or on an error, which then goes on up. The body
+	is not run if the key is `:nil` or the lock is not had in the time, 10
+	seconds if not said.
 
-	*	`(lock-claim-rpc key [mode timeout_us])`
+	*	`(with-lock key|(key [mode timeout_us]) body ...) -> value | :nil`
 
-*	**`lock-release-rpc`**: Releases a cluster-wide named lock.
+	*	`(with-read-lock key|(key [timeout_us]) body ...) -> value | :nil`
 
-	*	`(lock-release-rpc key [timeout_us])`
+	*	`(with-write-lock key|(key [timeout_us]) body ...) -> value | :nil`
+
+*	**`lock-claim-rpc`**: Acquires a named lock, `mode` `+lock_mode_write` if
+	not said, or `+lock_mode_read`.
+
+	*	`(lock-claim-rpc key [mode timeout_us]) -> :t | :nil`
+
+*	**`lock-release-rpc`**: Releases a named lock.
+
+	*	`(lock-release-rpc key [timeout_us]) -> :t | :nil`
+
+*	**`lock-history-rpc`**: The last of what was locked and let go of, a line
+	each.
+
+	*	`(lock-history-rpc [timeout_us]) -> list | :nil`
+
+*	**`lock-service` / `ensure-lock-service`**: The service, and the service
+	waited for, for two seconds, as it may not be heard of in the first
+	moments of a session.
+
+	*	`(lock-service) -> netid | :nil`
+
+Detail: `docs/ai_digest/lock_service.md`.
 
 ## Audio Service
 
@@ -4399,10 +5508,17 @@ A recording is played by one message, with no answer and nothing to feed:
 the host does where in it to start, how long, its envelope, its pitch and
 the rest. A stream is for sound made as it goes. `docs/lisp/audio.md`.
 
+*	**`audio-service`**: The audio service of this desktop, or any on the
+	machine.
+
+	*	`(audio-service) -> :nil | net_id`
+
 *	**`sfx-load` / `sfx-free`**: A recording loaded by the host, the one of
 	it however many load it, and let go of.
 
 	*	`(sfx-load file) -> :nil | sound`
+
+	*	`(sfx-free sound)`
 
 *	**`sfx-play`**: A sound played and forgotten, each option as it was
 	recorded if not said.
@@ -4429,7 +5545,9 @@ the rest. A stream is for sound made as it goes. `docs/lisp/audio.md`.
 
 	*	`(Sounds rows [root]) -> sounds`
 
-	*	`(. sounds :pick name [which]) -> :nil | sound`, `(. sounds :many name) -> num`
+	*	`(. sounds :pick name [which]) -> :nil | sound`
+
+	*	`(. sounds :many name) -> num`
 
 	*	`(. sounds :play name [as sfx-play]) -> :nil | voice`
 
@@ -4449,14 +5567,27 @@ the rest. A stream is for sound made as it goes. `docs/lisp/audio.md`.
 
 	*	`(sfx-release voice [seconds]) -> :nil | voice`
 
-The microphone and streams. What is heard, and what a stream plays, is 16
-bit mono at `+audio_rate`, 16000 a second, the rate of a voice. The host
-drivers do the device and the conversion, `src/host/mic.h` and
-`src/host/mixer.h`; the SDL2 driver has no microphone and says so.
-What is on another node can not be asked if it is still there, so a
-listener says so again before `+audio_lease`, 5s, is out, and a stream not
-written to for that long is closed. A desktop that is never seen,
-`-hidden`, hears a tone of 440 a second and no device, for the tests,
+	*	`(sfx-stop voice) -> :nil | voice`
+
+*	**`Loop`**: An engine, a loop of a recording kept going at a pitch,
+	`lib/media/loop.inc`: two voices half the loop apart fading from one to
+	the other, its pitch wobbling a little, and a third a little late, its
+	echo. Told each frame how loud, at what pitch, and how loud the echo is.
+
+	*	`(Loop file) -> loop`
+
+	*	`(. loop :feed gain pitch echo dt) -> loop`
+
+	*	`(. loop :close) -> loop`
+
+The microphone and streams. What is heard is 16 bit mono at `+audio_rate`,
+16000 a second, the rate of a voice; what a stream plays is 16 bit too, mono
+or stereo, at a rate of its own. The host drivers do the device and the
+conversion, `src/host/mic.h` and `src/host/mixer.h`; the SDL2 driver has no
+microphone and says so. What is on another node can not be asked if it is
+still there, so a listener says so again before `+audio_lease`, 5s, is out,
+and a stream not written to for that long is closed. A desktop that is never
+seen, `-hidden`, hears a tone of 440 a second and no device, for the tests,
 `tests/release/audio_mic.lisp`. The `mic` command listens, says what it
 heard, and writes it to a `.wav` or plays it back. On macOS the program the
 host runs under, the terminal, has to be let use the microphone.
@@ -4474,15 +5605,22 @@ host runs under, the terminal, has to be let use the microphone.
 	*	`(audio-hush-rpc who)`
 
 *	**`audio-stream-open-rpc`**: A stream, a sound played as it comes, a
-	voice from far away. It starts once it has 60ms, and again so after it
-	runs dry, so a late piece is not a gap. Up to 8 at once.
+	voice from far away or the sound of a film, of 1 or 2 channels at 8000 to
+	48000 a second, mono at `+audio_rate` if not said. It starts once it has
+	60ms, and again so after it runs dry, so a late piece is not a gap. Up to
+	8 at once.
 
-	*	`(audio-stream-open-rpc) -> :nil | handle`
+	*	`(audio-stream-open-rpc [rate channels]) -> :nil | handle`
 
-*	**`audio-stream-write-rpc`**: The next of a stream, 16 bit mono samples.
-	No answer, it is sent a piece every 20ms.
+*	**`audio-stream-write-rpc`**: The next of a stream, 16 bit samples, a
+	frame each of its channels, the left first. No answer.
 
 	*	`(audio-stream-write-rpc handle data)`
+
+*	**`audio-stream-left-rpc`**: How many frames of a stream are still to be
+	played, by which a player keeps its pictures to its sound.
+
+	*	`(audio-stream-left-rpc handle) -> :nil | frames`
 
 *	**`audio-stream-close-rpc`**: The stream stopped and forgotten.
 
@@ -4554,12 +5692,40 @@ Tracker modules read into a song and played into frames of 16 bit stereo
 
 *	**`spectrum-make` / `spectrum-bands`**: The power of frames of 16 bit
 	stereo in bands of equal parts of an octave, in decibels, by the
-	native `media-spectrum`. `lib/media/fft.inc` is the VP FFT this and
-	`media_dct4` include.
+	native `media-spectrum`. `media-fft`, `lib/media/fft.inc`, is the VP FFT
+	this and `media_dct4` include.
 
 	*	`(spectrum-make n rate bands [low]) -> spectrum`
 
 	*	`(spectrum-bands spectrum pcm from) -> (decibels ...)`
+
+*	**`mod-text` / `mod-cells` / `mod-pans` / `mod-speed` / `mod-tempo` /
+	`mod-frames` / `mod-widen-kind` / `mod-widen`**: What the readers of
+	every format share, `lib/media/mod.inc`: a name, a pattern of nothing, the
+	Amiga's places of its channels, a header's speed and tempo, how many
+	frames of a sample the file has, and those made the mixer's.
+
+	*	`(mod-text data at n) -> str`
+
+	*	`(mod-widen data at n kind bare) -> str`
+
+*	**`Music` / `music-favourites` / `music-path`**: Music behind an app with
+	no Jukebox window, `apps/media/jukebox/music.inc`: the user's Jukebox
+	favourites or songs of the app's own, played quiet by a task on another
+	node. An app gives it three mailboxes of its select list, `slot` the first
+	of them, and hands it what comes to them.
+
+	*	`(Music select slot) -> music`
+
+	*	`(. music :start [((title path_or_url) ...)]) -> :t | :nil`
+
+	*	`(. music :mail idx msg) -> :t | :nil`, `:nil` if it is the app's
+
+	*	`(. music :move by) -> music`, `(. music :stop) -> music`
+
+	*	`(. music :title) -> :nil | str`
+
+	*	`(music-favourites) -> ((title url) ...)`, `(music-path url) -> path`
 
 ## Films and Coded Sound
 
@@ -4604,8 +5770,7 @@ they carry (`lib/media/`).
 
 	*	`(mp4-reel stream [few]) -> :nil | reel`
 
-*	**`mkv-reel` / `mkv-codec` / `mkv-frame` / `mkv-any-codec` /
-	`mkv-any-frame`**: Matroska and WebM; `mkv-locate`, `mkv-cluster-at`,
+*	**`mkv-reel`**: Matroska and WebM; `mkv-locate`, `mkv-cluster-at`,
 	`mkv-track-packet`, `mkv-frame-time`, `mkv-number` and `mkv-before?`
 	find a frame's cluster as it is wanted.
 
@@ -4694,8 +5859,7 @@ they carry (`lib/media/`).
 
 	*	`(mdct-imdct dct4 tables lines n) -> doubles`
 
-*	**`noise-next` / `noise-double` / `noise-fill`**: The noise generator of
-	AAC and AC-3, `noise-fill` native.
+*	**`noise-fill`**: The noise generator of AAC and AC-3, native.
 
 	*	`(noise-fill doubles start end seed scale) -> seed`
 
@@ -4793,32 +5957,78 @@ the Audio service.
 	`voice-piece` / `voice-sending?`**: The stages of voice, and
 	`voice-mix` the tap's pieces made one sound, a source to a file.
 
+## Voice Calls
+
+`service/voice/app.inc`: voice between desktops, each heard by all the rest,
+for any app. A call is said on the mesh by its name. Each desktop has one
+voice service, `@Voice`, with its microphone and its speaker, in one call at
+a time; an app asks it, and never has the microphone itself.
+
+*	**`call-list` / `call-start` / `call-join` / `call-leave`**: The calls of
+	the mesh, a new one of a name, and one joined by its id and left.
+
+	*	`(call-list) -> ((id name) ...)`
+
+	*	`(call-start name)`, `(call-join id)`, `(call-leave)`
+
+*	**`call-watch` / `call-state-read` / `call-unwatch` / `call-put-away`**: A
+	mailbox sent the state of the call here each time it changes, said again
+	within `+call_lease` to go on; that state read, an Emap of `:id` `:name`
+	`:muted` `:recording` `:headphones` `:inbox` `:members` `:talking`; no
+	longer sent; and the call left as the app that showed it closes, unless
+	another shows it as its own, `shows`.
+
+	*	`(call-watch mbox [shows])`, `(call-unwatch mbox)`, `(call-put-away)`
+
+	*	`(call-state-read msg) -> :nil | state`
+
+*	**`call-mute` / `call-headphones` / `call-record` / `call-tap` /
+	`call-play`**: None of what is said here sent; half duplex off, for
+	headphones; all told that this desktop records; a mailbox sent all that is
+	said and heard, for `voice-mix`; and a sound file sent in place of the
+	microphone, `""` to stop it.
+
+	*	`(call-mute on)`, `(call-headphones on)`, `(call-record on)`
+
+	*	`(call-tap mbox)`, `(call-play path)`
+
+*	**`call-service`**: The voice service of this desktop, or any on the
+	machine.
+
+	*	`(call-service) -> :nil | net_id`
+
 ## Network Stack and Protocols
 
-TCP socket daemon interface (`service/net/app.inc`), URI codec (`lib/net/url.inc`),
-JSON interchange (`lib/net/json.inc`), and connection-pooled HTTP/1.1 client
-(`lib/net/http.inc`).
+TCP socket daemon interface (`service/net/app.inc`), URI codec
+(`lib/net/url.inc`), JSON interchange (`lib/net/json.inc`), and
+connection-pooled HTTP/1.1 client (`lib/net/http.inc`).
 
 *	**`net-service`**: Discovers the active network service daemon mailbox.
 
 	*	`(net-service) -> netid | :nil`
 
-*	**`net-open-rpc`**: Establishes a client TCP connection, returning connected
-	in/out stream pair.
+*	**`ensure-net-service`**: The same, waited for, and started if this
+	machine has none.
+
+	*	`(ensure-net-service) -> netid | :nil`
+
+*	**`net-open-rpc`**: Establishes a client TCP connection, returning
+	connected in/out stream pair.
 
 	*	`(net-open-rpc host port) -> (client_in client_out) | :nil`
 
-*	**`net-listen-rpc`**: Binds a listening port and forwards incoming connection
-	offers to an accept mailbox.
+*	**`net-listen-rpc`**: Binds a listening port and forwards incoming
+	connection offers to an accept mailbox.
 
 	*	`(net-listen-rpc port accept_mbox) -> listener_handle | :nil`
 
-*	**`net-accept-rpc`**: Accepts an incoming connection offer, returning connected
-	in/out stream pair.
+*	**`net-accept-rpc`**: Accepts an incoming connection offer, returning
+	connected in/out stream pair.
 
 	*	`(net-accept-rpc offer_msg) -> (client_in client_out) | :nil`
 
-*	**`net-close-rpc`**: Closes a TCP connection pair by aborting the client stream.
+*	**`net-close-rpc`**: Closes a TCP connection pair by aborting the client
+	stream.
 
 	*	`(net-close-rpc (client_in client_out))`
 
@@ -4827,15 +6037,41 @@ JSON interchange (`lib/net/json.inc`), and connection-pooled HTTP/1.1 client
 
 	*	`(net-link-rpc target) -> status | :nil`
 
-*	**`net-beacon-rpc`**: Starts or stops broadcasting UDP auto-discovery beacons
-	on port 3334 advertising the server's TCP link port.
+*	**`net-beacon-rpc`**: Has a TCP link port said in the UDP beacons the
+	service broadcasts on port 3334. There is no call to stop it.
 
 	*	`(net-beacon-rpc port) -> status | :nil`
 
-*	**`net-discover-rpc`**: Enables UDP auto-discovery listening, joining any
-	discovered cluster peers automatically.
+*	**`net-discover-rpc`**: Has the service make a mesh with the others it can
+	reach, and listen for their beacons, or with `mesh_only` go by what the
+	other services tell it.
 
-	*	`(net-discover-rpc) -> status | :nil`
+	*	`(net-discover-rpc [mesh_only]) -> status | :nil`
+
+*	**`net-peers-rpc` / `net-refused-rpc`**: What the service of this machine
+	knows of the others, if each is linked, on the same build and of the same
+	link; and the machines a door closed on lately, for speaking another link,
+	with the first bytes of their hello.
+
+	*	`(net-peers-rpc) -> :nil | ((system_id ip port linked build link)
+		...)`
+
+	*	`(net-refused-rpc) -> :nil | ((where head seconds) ...)`
+
+*	**`net-what-is`**: What a machine of the mesh says it is, `arm64/Darwin`,
+	`?` if none of its nodes is seen.
+
+	*	`(net-what-is system) -> str`
+
+*	**`net-links`**: The links of this node, `lib/net/links.inc`, a str each
+	with the fields of `+link`, `service/net/struct.inc`.
+
+	*	`(net-links) -> (link ...)`
+
+*	**`mesh-hand-back`**: Said by a desktop as it goes, so the session that
+	gave it the mesh port takes it back.
+
+	*	`(mesh-hand-back [port]) -> :t`
 
 *	**`url-parse`**: Parses an RFC 3986 URL into a property map.
 
@@ -4872,25 +6108,29 @@ JSON interchange (`lib/net/json.inc`), and connection-pooled HTTP/1.1 client
 
 	*	`(url-query-format q) -> str`
 
-*	**`json-parse`**: Stack-based, non-recursive streaming JSON parser.
+*	**`json-to-tre`**: What JSON says, as a tree, to be used as it is or
+	saved by `(tree-save)`: an object a `:pmap`, its keys keywords, an array
+	a list. `false` and `null` are both `:nil`. It does not recurse.
 
-	*	`(json-parse str_or_stream) -> pmap | list | scalar`
+	*	`(json-to-tre str_or_stream) -> tree`
 
-*	**`json-stringify`**: Stack-based, non-recursive JSON serializer.
+*	**`json-from-tre`**: A tree as JSON. A map of any kind is an object, a
+	set, a list or an array of numbers an array, and `:nil` is `null`.
 
-	*	`(json-stringify obj) -> str`
+	*	`(json-from-tre tree) -> str`
 
-*	**`json-to-tre` / `json-from-tre`**: Symmetric conversion aliases for
-	tree-processing pipelines.
+*	**`json-to-tre` / `json-from-tre`**: JSON as a tree to use or to save with
+	`tree-save`, an object a pmap, its keys keywords; and a tree as JSON.
 
-	*	`(json-to-tre str_or_stream) -> pmap | list | scalar`
+	*	`(json-to-tre str_or_stream) -> tree`
 
-	*	`(json-from-tre obj) -> str`
+	*	`(json-from-tre tree) -> str`
 
 *	**`http-request`**: Dispatches an HTTP/1.1 request with keep-alive connection
 	pooling and framing detection.
 
-	*	`(http-request method url [headers body dest_stream]) -> pmap | :nil`
+	*	`(http-request method url [headers body dest_stream progress]) -> pmap
+		| :nil`
 
 *	**`http-get` / `http-post` / `http-head`**: Standard HTTP request methods.
 	`http-get` follows an address that has moved, five times at most and never
@@ -4908,28 +6148,33 @@ JSON interchange (`lib/net/json.inc`), and connection-pooled HTTP/1.1 client
 
 	*	`(http-body-str resp) -> str`
 
-*	**`http-read-headers`**: Parses HTTP header fields into a lowercase keyword `pmap`.
+*	**`http-read-headers`**: Parses HTTP header fields into a lowercase keyword
+	`pmap`.
 
 	*	`(http-read-headers in_stream) -> pmap`
 
-*	**`http-read-body`**: Decodes chunked, length-delimited, or EOF-framed payload
-	into a destination stream.
+*	**`http-read-body`**: Decodes chunked, length-delimited, or EOF-framed
+	payload into a destination stream. `progress` is called after each block
+	with the bytes had and how many there are to be, `:nil` if not said.
 
-	*	`(http-read-body in_stream headers [dest_stream]) -> stream`
+	*	`(http-read-body in_stream [headers dest_stream progress]) -> stream`
 
 *	**`http-pool-clear`**: Closes and flushes all idle TCP sockets in the HTTP
 	connection pool.
 
 	*	`(http-pool-clear)`
 
-*	**`tls-handshake`, `tls-fill` / `tls-write` / `tls-seal` / `tls-open12`,
-	`tls-certificates` / `tls-verify`, `tls-client-hello` / `tls-server-hello`
-	/ `tls-server-kx` / `tls-keys` / `tls-prf` / `tls-label` / `tls-nonce` /
-	`tls-vec` / `tls-scheme`**: TLS 1.3 and 1.2 for a client, a
-	connection's handshake, records sealed and opened, and the certificate
-	chain checked, `lib/net/tls.inc`.
+*	**`tls-open` / `tls-why` / `tls-close`**: TLS 1.3 and 1.2 for a client,
+	what https is over, `lib/net/tls.inc`: a connection sealed between here
+	and a host, which has shown by its certificates that it is the host, but
+	with `unchecked`; why the last was not made; and one let go of. Its
+	handshake, its records and its keys are its other `tls-` functions.
 
-	*	`(tls-handshake state host) -> :nil | :t`
+	*	`(tls-open host port [unchecked]) -> :nil | (in out state)`
+
+	*	`(tls-why) -> :nil | str`
+
+	*	`(tls-close conn)`
 
 *	**`http-why`**: Why an HTTP response is not a success, if it is not.
 
@@ -4949,3 +6194,57 @@ JSON interchange (`lib/net/json.inc`), and connection-pooled HTTP/1.1 client
 *	**`url-kept-path`**: Where a thing fetched is kept, by its address.
 
 	*	`(url-kept-path root url [decode]) -> path`
+
+## Mesh Keys
+
+`service/net/keys.inc`: the keyring of a machine, the mesh keys it holds, each
+a file of the folder `keys/` by its name. The one in use is the file
+`mesh_key`, which the Net service watches and joins by. Each call takes the
+root of a tree last, this one's if not given. Those that change a thing give
+`:nil` if they did not.
+
+*	**`keys-names` / `keys-in-use` / `keys-name?` / `keys-file`**: The keys
+	held, the name of the one in use, if a name is one a key may have, and a
+	key's file.
+
+	*	`(keys-names [root]) -> (name ...)`
+
+	*	`(keys-in-use [root]) -> :nil | name`
+
+	*	`(keys-name? name) -> :nil | :t`
+
+	*	`(keys-file name [root]) -> path`
+
+*	**`keys-new` / `keys-take` / `keys-take-text` / `keys-keep`**: A key put
+	in the keyring by a name no other has: one made at random, one of a file
+	of the host, one given as 64 hex digits or a passphrase, and the one in
+	use.
+
+	*	`(keys-new name [root]) -> :nil | :t`
+
+	*	`(keys-take name file [root]) -> :nil | :t`
+
+	*	`(keys-take-text name text [root]) -> :nil | :t`
+
+	*	`(keys-keep name [root]) -> :nil | :t`
+
+*	**`keys-use` / `keys-rename` / `keys-remove`**: A key put in use, the Net
+	service ending its links and joining those with it; and one renamed or
+	taken out, which leaves the one in use as it is.
+
+	*	`(keys-use name [root]) -> :nil | :t`
+
+	*	`(keys-rename old new [root]) -> :nil | :t`
+
+	*	`(keys-remove name [root]) -> :nil | :t`
+
+*	**`door-key` / `keys-print`**: The key of a file, `mesh_key` if not said,
+	its 32 bytes, `service/net/door.inc`; and a key's fingerprint, four groups
+	of four hex digits, which two people say to each other to know they hold
+	the same one.
+
+	*	`(door-key [file]) -> :nil | key`
+
+	*	`(keys-print key) -> str`
+
+Detail: `docs/ai_digest/mesh_net.md`.

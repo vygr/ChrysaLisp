@@ -528,8 +528,8 @@
 	;others, a Storage service, its tender, a gopher: one that is ready
 	;runs before any app, and after the GUI. A background task is work
 	;done ahead of need, a farm's child making a world a chunk at a time:
-	;it runs only when no app is ready, so an app's frames never wait on
-	;it. +tk_priority, sys/task/struct.inc
+	;it has the lesser share of the node beside an app that is ready,
+	;sys/task/class.inc. +tk_priority, sys/task/struct.inc
 	(if (eql band :bot)
 		(. *bot_breaths* :insert (task-mbox) (pii-time))
 		(. *bot_breaths* :erase (task-mbox)))

@@ -43,7 +43,7 @@
 ;far round a mech's body turns from its legs; how fast a mech's beacon
 ;turns, a second, how far down its beam looks, and where its lamp is on it
 (defq +unit_lift (n2d 1.1) +unit_room (n2d 17) +unit_twist +double_2
-	;how big each design of a mech, a tank and the walker are to each other,
+	;how big each +design and the walker are to each other,
 	;and how heavy, and what they are; how far one of a squad sees the rest
 	*unit_wide* (map (const n2d) '(2.2 3.5 4.2 4.5)) *unit_heavy* (list +double_1 +double_3 +double_5 +double_8)
 	+walker_wide (n2d 4.2) +unit_mates (n2d 70) +unit_shove +double_8 +unit_eye +double_7
@@ -248,8 +248,8 @@
 		;none has that kind and seed yet, a tank's the same for all; of a
 		;squad, a number, its first the first added
 		(raise :render :makes :next :vertex :all :world)
-		(setd design 1)
-		(defq key (if (eql kind :tank) 0 (+ (* seed 4) design)) got (some (# (and (eql (elem-get %0 +make_kind) kind) (= (elem-get %0 +make_key) key) %0)) makes))
+		(setd design +design_walker)
+		(defq key (if (eql kind :tank) 0 (+ (* seed +design_size) design)) got (some (# (and (eql (elem-get %0 +make_kind) kind) (= (elem-get %0 +make_key) key) %0)) makes))
 		(unless got
 			(defq made (if (eql kind :tank) (tank-make) (mech-make seed design)))
 			(setq got (list kind key made next
@@ -268,7 +268,7 @@
 		;never just where another is, two such have no way on the flat to be
 		;pushed apart
 		(defq aside (* (n2d (% (get :count this) 64)) +unit_aside)
-			unit (Unit kind (elem-get got +make_made) (+ x aside) (+ z aside) yaw (+ (* seed 1000) (get :count this)) (if (eql kind :tank) 3 design) world squad))
+			unit (Unit kind (elem-get got +make_made) (+ x aside) (+ z aside) yaw (+ (* seed 1000) (get :count this)) (if (eql kind :tank) +design_tank design) world squad))
 		(def unit :first_id (elem-get got +make_id) :boxes (elem-get got +make_boxes) :leader (if squad (first (defq mates (filter (# (eql (get :squad %0) squad)) all))))
 			;which of its squad it is, the first number none has
 			:slot (if squad (some (lambda (n) (unless (some (# (if (eql (get :slot %0) n) :t)) mates) n)) '(0 1 2 3 4))))

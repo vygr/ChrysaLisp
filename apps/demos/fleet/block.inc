@@ -245,10 +245,6 @@
 	(list ni nj 1 wide deep (* thick +double_1/20) long thick (list thick) (list (list +double_0 (* deep +double_2)))
 		+double_0 +double_0 +kind_hull :nil :nil :nil :nil :nil make +kind_hull))
 
-(defun block-long (block)
-	; (block-long block) -> double
-	(elem-get block +block_long))
-
 (defun block-box (block x0)
 	; (block-box block x0) -> (lo hi)
 	;the box of a block from x0 along, but for its collar
@@ -314,5 +310,5 @@
 	(map (lambda ((key insts)) (list key (nums-convert (apply (const cat) insts) (floats)))) (partition look 2)))
 
 ;module
-(export-symbols '(+block_key block-leaf block-node block-plate block-long block-box block-leaf-mesh block-make block-make-of block-building block-storeys block-cuts block-seen block-look look-floats))
+(export-symbols '(+block_key block-leaf block-node block-plate block-box block-leaf-mesh block-make block-make-of block-building block-storeys block-cuts block-seen block-look look-floats))
 (env-pop)

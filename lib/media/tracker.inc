@@ -30,6 +30,10 @@
 
 (ffi "lib/media/media_mix" media-mix)
 
+;where an order of a song starts, (tracker-start)
+(enums +order_start 0
+	(enum frames order row speed bpm gvol carry))
+
 ;what a channel does this row, :fx bits, Scream Tracker's first, then those
 ;of Impulse Tracker
 (bits +fx 0
@@ -2864,7 +2868,7 @@
 	;its channels as at the song's start, a note already sounding then
 	;not heard. The rows come to before are not known to it, so its end is
 	;known by the song's length
-	(bind '(& order row speed bpm gvol carry) start)
+	(enum-bind +order_start start frames order row speed bpm gvol carry)
 	(defq player (tracker-player song rate))
 	(scatter player :order order :row row :speed speed :bpm bpm :gvol gvol :carry carry
 		:visited (Fset 101))

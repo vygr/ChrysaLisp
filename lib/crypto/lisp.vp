@@ -600,7 +600,7 @@
 	;that fit in 64 bits. The top 15 come back in at the bottom 38 times,
 	;2 to the 256 is 38 in this field. Then each sum is taken down to 16
 	;bits, what is over going on to the next, twice. It is the M of
-	;TweetNaCl, as (ed-mul-ref) of lib/crypto/ed25519.inc is in Lisp.
+	;TweetNaCl, as (ed-mul-ref) of its test, tests/lib/crypto/ed25519.lisp, is in Lisp.
 	(vp-rdef (po pa pb pacc pend ai v u w) '(:r8 :r9 :r10 :r11 :r12 :r3 :r4 :r5 :r6))
 
 	(entry '(:r0 :r1))

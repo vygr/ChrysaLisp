@@ -15,6 +15,10 @@
 (("-v" "--verbose") ,(opt-flag 'opt_v))
 ))
 
+;what the command waits on
+(enums +select 0
+	(enum reply timeout launch))
+
 (defun scope-rank (sc)
 	; (scope-rank scope_str) -> int
 	(cond
@@ -54,7 +58,7 @@
 			(mail-timeout timeout_mbox timeout_us 0)
 			(defq idx (mail-select select))
 			(cond
-				((= idx 0)
+				((= idx +select_reply)
 					;probe response received
 					(defq msg (mail-read reply_mbox))
 					(bind '(node_hex sys_hex tc mu ma st host_cpu host_os host_abi parsed_svcs)
@@ -107,7 +111,7 @@
 							(if (<= tc 0) " <--- BAD TASK COUNT!" ""))
 						(stream-flush (io-stream "stdout")))
 					(setq received (inc received)))
-				((= idx 2)
+				((= idx +select_launch)
 					;launch acknowledgment (drain launch_mbox)
 					(mail-read launch_mbox))
 				(:t ;timeout

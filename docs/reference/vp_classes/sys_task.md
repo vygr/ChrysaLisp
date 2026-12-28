@@ -16,7 +16,7 @@ docs/reference/vp_classes/sys_task.cwb
 
 ### (task-priority band) -> :t
 
-### (task-sleep usec)
+### (task-sleep usec) -> :t
 
 ### (task-slice)
 

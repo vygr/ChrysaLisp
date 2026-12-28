@@ -37,7 +37,7 @@
 (import "./job.inc")
 (import "./scene.inc")
 
-(defq +width 640 +height 480
+(defq
 	;how many steps apart the I-frames are, and how long a seek or a
 	;scout goes on before the node's other tasks have a turn, in us: a
 	;turn at every step costs a seek nearly half as much again
@@ -77,7 +77,7 @@
 
 (defun scene-make (seed)
 	;the film's scene from its start, by its seed: the same scene every time
-	(setq stage (Rostrum +width +height :nil seed) restart :nil)
+	(setq stage (Rostrum +motion_width +motion_height :nil seed) restart :nil)
 	(film_entry))
 
 (defun scene-have (seed)
@@ -181,7 +181,7 @@
 	(defq drawn (pii-time) paper (ifn (get :paper_is stage) +argb_black))
 	;the picture where a seek lands, not the way there
 	(when (and wanted (defq canvas (canvas-attach held width height 1 shared +canvas_flag_antialias)))
-		(defq k (/ (n2q width) (n2q +width)))
+		(defq k (/ (n2q width) (n2q +motion_width)))
 		(. canvas :fill paper)
 		(. stage :draw canvas (fixeds k 0.0 0.0 0.0 k 0.0)))
 	(mail-send (getf msg +job_reply) (setf-> (str-alloc +motion_reply_size)

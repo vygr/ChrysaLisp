@@ -142,11 +142,6 @@
 	(bind '(fills strokes &ignore) (cwb-flat shape))
 	(if (nempty? (defq all (cat fills strokes))) (poly-union all (list) 1) (list)))
 
-(defun tool-area-d (shape)
-	; (tool-area-d shape) -> d
-	;the outline of that, to be drawn
-	(cwb-d-paths (tool-rub-area shape) :t))
-
 ;what is kept for a pointer that is down on an instrument, a list
 
 (enums +tool_state 0

@@ -334,7 +334,7 @@ allows external processes (such as the ChrysaLisp Debugger or compiler error han
 to transmit jump requests:
 
 ```vdu
-(edit-jump-rpc brk_id file_name line_num)
+(edit-jump-rpc file_name line_num)
 ```
 
 The editor parses the payload, loads the target file, locates the breakpoint or error

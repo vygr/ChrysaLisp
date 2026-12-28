@@ -4,42 +4,42 @@
 
 (report-header "JSON & URL Edges: empty input, nesting, escapes, bad percent codes")
 
-; --- json-parse ---
+; --- json-to-tre ---
 (test-cases
-	(json-parse "") :nil
-	(json-parse "[]") '()
-	(json-parse "[[]]") '(())
-	(json-parse "[1,[2,[3]]]") '(1 (2 (3)))
-	(json-parse "  42  ") 42
-	(json-parse "0") 0
-	(json-parse "-0") 0
-	(json-parse "1.5") 1.5
-	(json-parse "\q\q") ""
-	(json-parse "[null,true,false]") '(:nil :t :nil)
-	(length (json-parse "{}")) 0)
+	(json-to-tre "") :nil
+	(json-to-tre "[]") '()
+	(json-to-tre "[[]]") '(())
+	(json-to-tre "[1,[2,[3]]]") '(1 (2 (3)))
+	(json-to-tre "  42  ") 42
+	(json-to-tre "0") 0
+	(json-to-tre "-0") 0
+	(json-to-tre "1.5") 1.5
+	(json-to-tre "\q\q") ""
+	(json-to-tre "[null,true,false]") '(:nil :t :nil)
+	(length (json-to-tre "{}")) 0)
 
-(assert-true "json-parse {} is a pmap" (pmap? (json-parse "{}")))
+(assert-true "json-to-tre {} is a pmap" (pmap? (json-to-tre "{}")))
 
-; --- json-stringify ---
+; --- json-from-tre ---
 (test-cases
-	(json-stringify (list)) "[]"
-	(json-stringify (pmap)) "{}"
-	(json-stringify "") "\q\q"
-	(json-stringify -1) "-1"
-	(json-stringify (list 1 (list 2) "a" :nil :t)) "[1,[2],\qa\q,null,true]"
-	(json-stringify "plain") "\qplain\q"
+	(json-from-tre (list)) "[]"
+	(json-from-tre (pmap)) "{}"
+	(json-from-tre "") "\q\q"
+	(json-from-tre -1) "-1"
+	(json-from-tre (list 1 (list 2) "a" :nil :t)) "[1,[2],\qa\q,null,true]"
+	(json-from-tre "plain") "\qplain\q"
 	;a string with the letter q in it, this once gave :nil
-	(json-stringify "quick") "\qquick\q"
-	(json-stringify "a\qb") "\qa\\\qb\q"
-	(json-stringify "a\nb") "\qa\\nb\q"
-	(json-stringify "back\\slash") "\qback\\\\slash\q")
+	(json-from-tre "quick") "\qquick\q"
+	(json-from-tre "a\qb") "\qa\\\qb\q"
+	(json-from-tre "a\nb") "\qa\\nb\q"
+	(json-from-tre "back\\slash") "\qback\\\\slash\q")
 
 ; --- round trips ---
 (test-cases
-	(json-stringify (json-parse "{\qa\q:{\qb\q:[1,2]}}")) "{\qa\q:{\qb\q:[1,2]}}"
-	(json-parse (json-stringify "say \qhi\q quickly")) "say \qhi\q quickly"
-	(json-parse (json-stringify "back\\slash q")) "back\\slash q"
-	(json-parse (json-stringify (list 1 (list) "x"))) '(1 () "x"))
+	(json-from-tre (json-to-tre "{\qa\q:{\qb\q:[1,2]}}")) "{\qa\q:{\qb\q:[1,2]}}"
+	(json-to-tre (json-from-tre "say \qhi\q quickly")) "say \qhi\q quickly"
+	(json-to-tre (json-from-tre "back\\slash q")) "back\\slash q"
+	(json-to-tre (json-from-tre (list 1 (list) "x"))) '(1 () "x"))
 
 ; --- url-encode and url-decode ---
 (test-cases
@@ -89,6 +89,6 @@
 
 ; a control character JSON has no short name for goes by its number
 (test-cases
-	(json-stringify (cat "x" (char 11) "y" (char 1) (char 31))) "\qx\\u000By\\u0001\\u001F\q"
-	(json-stringify (cat "\qa\q" (char 11) "\\\n")) "\q\\\qa\\\q\\u000B\\\\\\n\q"
-	(json-parse (json-stringify (cat "x" (char 11) "y"))) (cat "x" (char 11) "y"))
+	(json-from-tre (cat "x" (char 11) "y" (char 1) (char 31))) "\qx\\u000By\\u0001\\u001F\q"
+	(json-from-tre (cat "\qa\q" (char 11) "\\\n")) "\q\\\qa\\\q\\u000B\\\\\\n\q"
+	(json-to-tre (json-from-tre (cat "x" (char 11) "y"))) (cat "x" (char 11) "y"))

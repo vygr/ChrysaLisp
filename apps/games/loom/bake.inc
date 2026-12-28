@@ -34,6 +34,10 @@
 (import "lib/math/triangulate.inc")
 (import "lib/consts/numbers.inc")
 
+;the floats of a vertex, (bake-vertex), level_vertex.shader's attributes
+(enums +bake_vert 0
+	(enum x y z u v box_x box_y box_w box_h light kind anim dim effect scroll))
+
 ;module
 (env-push)
 
@@ -900,7 +904,7 @@
 
 (defun bake-level (wad name &optional skill)
 	; (bake-level wad name [skill]) -> :nil | Fmap
-	;a level baked: :verts a doubles of every vertex, 15 a vertex, three
+	;a level baked: :verts a doubles of every vertex, +bake_vert, three
 	;a triangle, :atlas (width height pixels), :colormap its pixels, 256
 	;by 34, :start as (bake-start), :things and :frames as (bake-things)
 	;and (bake-frames), :puff :blood and :fog the frames of each, :sprites

@@ -30,16 +30,16 @@
 
 (defun item-requires-floor? (item)
 	; items requiring standing on a floor (melee swings and crossbows)
-	(or (= item +frm_16x16_shield)           ; mase
-		(= item +frm_16x16_shield1)     ; big crossbow
-		(= item +frm_16x16_shield2)     ; small crossbow
-		(= item +frm_16x16_shield3)     ; naptha
-		(= item +frm_16x16_shield5)))   ; super mase
+	(or (= item +frm_16x16_mase)
+		(= item +frm_16x16_big_bow)
+		(= item +frm_16x16_small_bow)
+		(= item +frm_16x16_naptha)
+		(= item +frm_16x16_super_mase)))
 
 (defun item-requires-stand? (item)
 	; addon items that require the player to stand up first
-	(or (<= +frm_16x16_shield1 item +frm_16x16_shield4)
-		(= item +frm_16x16_shield6)))
+	(or (<= +frm_16x16_big_bow item +frm_16x16_helper)
+		(= item +frm_16x16_super_helper)))
 
 (defun use-current-item (this &optional in_air)
 	(setq *test_addon_pressed* :t)
@@ -63,7 +63,7 @@
 				(. this :sp_set_bounds x y 32 32)
 				(def this :man_yv 0))
 			(cond
-				((= item +frm_16x16_shield)
+				((= item +frm_16x16_mase)
 					(defq uses (dec (elem-get *item_usage* *item_selected*)))
 					(if (<= uses 0)
 						(progn
@@ -71,7 +71,7 @@
 							(elem-set *item_usage* *item_selected* 0))
 						(elem-set *item_usage* *item_selected* uses))
 					(use-mase this))
-				((= item +frm_16x16_shield5)
+				((= item +frm_16x16_super_mase)
 					(defq uses (dec (elem-get *item_usage* *item_selected*)))
 					(if (<= uses 0)
 						(progn
@@ -79,7 +79,7 @@
 							(elem-set *item_usage* *item_selected* 0))
 						(elem-set *item_usage* *item_selected* uses))
 					(use-super-mase this))
-				((= item +frm_16x16_shield1)
+				((= item +frm_16x16_big_bow)
 					(defq uses (dec (elem-get *item_usage* *item_selected*)))
 					(if (<= uses 0)
 						(progn
@@ -87,7 +87,7 @@
 							(elem-set *item_usage* *item_selected* 0))
 						(elem-set *item_usage* *item_selected* uses))
 					(use-big-crossbow this))
-				((= item +frm_16x16_shield2)
+				((= item +frm_16x16_small_bow)
 					(defq uses (dec (elem-get *item_usage* *item_selected*)))
 					(if (<= uses 0)
 						(progn
@@ -95,7 +95,7 @@
 							(elem-set *item_usage* *item_selected* 0))
 						(elem-set *item_usage* *item_selected* uses))
 					(use-small-crossbow this))
-				((= item +frm_16x16_shield3)
+				((= item +frm_16x16_naptha)
 					(defq uses (dec (elem-get *item_usage* *item_selected*)))
 					(if (<= uses 0)
 						(progn
@@ -103,7 +103,7 @@
 							(elem-set *item_usage* *item_selected* 0))
 						(elem-set *item_usage* *item_selected* uses))
 					(use-naptha this))
-				((= item +frm_16x16_shield4)
+				((= item +frm_16x16_helper)
 					(defq uses (dec (elem-get *item_usage* *item_selected*)))
 					(if (<= uses 0)
 						(progn
@@ -111,7 +111,7 @@
 							(elem-set *item_usage* *item_selected* 0))
 						(elem-set *item_usage* *item_selected* uses))
 					(use-helper this))
-				((= item +frm_16x16_shield6)
+				((= item +frm_16x16_super_helper)
 					(defq uses (dec (elem-get *item_usage* *item_selected*)))
 					(if (<= uses 0)
 						(progn
@@ -124,31 +124,31 @@
 					(elem-set *item_usage* *item_selected* 0)
 					(setq *man_score* (+ *man_score* 500))
 					(play-sfx :spell this))
-				((= item +frm_16x16_spells)
+				((= item +frm_16x16_yellow_spell)
 					(elem-set *item_inventory* *item_selected* 0)
 					(elem-set *item_usage* *item_selected* 0)
 					(use-yellow-spell this))
-				((= item +frm_16x16_spells1)
+				((= item +frm_16x16_black_spell)
 					(elem-set *item_inventory* *item_selected* 0)
 					(elem-set *item_usage* *item_selected* 0)
 					(use-black-spell this))
-				((= item +frm_16x16_spells2)
+				((= item +frm_16x16_green_spell)
 					(elem-set *item_inventory* *item_selected* 0)
 					(elem-set *item_usage* *item_selected* 0)
 					(use-green-spell this))
-				((= item +frm_16x16_spells3)
+				((= item +frm_16x16_white_spell)
 					(elem-set *item_inventory* *item_selected* 0)
 					(elem-set *item_usage* *item_selected* 0)
 					(use-white-spell this))
-				((= item +frm_16x16_spells4)
+				((= item +frm_16x16_red_spell)
 					(elem-set *item_inventory* *item_selected* 0)
 					(elem-set *item_usage* *item_selected* 0)
 					(use-red-spell this))
-				((= item +frm_16x16_spells5)
+				((= item +frm_16x16_blue_spell)
 					(elem-set *item_inventory* *item_selected* 0)
 					(elem-set *item_usage* *item_selected* 0)
 					(use-blue-spell this))
-				((<= +frm_16x16_diamond item +frm_16x16_diamond9)
+				((within item +frm_16x16_talisman)
 					(defq uses (dec (elem-get *item_usage* *item_selected*)))
 					(if (<= uses 0)
 						(progn

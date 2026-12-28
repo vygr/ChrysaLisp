@@ -36,7 +36,7 @@
 	;the params of this step, read the once
 	(unless (= step step_had)
 		(setq step_had step net (nn-net model (push (nn-vector model) (buf-get params 0 size)))))
-	(defq train (= kind +digits_kind_train) right 0 loss +double_0 confusion (fill (nums) 100 0)
+	(defq train (= kind +digits_kind_train) right 0 loss +double_0 confusion (fill (nums) +digits_confusion 0)
 		test (= kind +digits_kind_test)
 		images (if test +mnist_test_images +mnist_train_images)
 		labels (if test +mnist_test_labels +mnist_train_labels))
@@ -54,7 +54,7 @@
 					(digits-input (buf-get data (+ images (* at +digits_inputs)) +digits_inputs) x) scratch)
 				guess (nn-guess p))
 			(if (= guess label) (setq right (inc right)))
-			(elem-set confusion (+ (* label 10) guess) (inc (elem-get confusion (+ (* label 10) guess))))
+			(elem-set confusion (defq c (digits-confusion-at label guess)) (inc (elem-get confusion c)))
 			(setq loss (+ loss (if train
 				(nn-backward model net grads x scratch label)
 				(nn-loss p label)))))

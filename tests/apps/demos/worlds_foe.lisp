@@ -13,7 +13,7 @@
 (defun ws-run (try secs &optional lean_x lean_z)
 	; (ws-run try secs [lean_x lean_z]) -> (sym ...)
 	;so many seconds of it, tilted, and all that the black ball said
-	(defq said (list) n (n2i (* secs (const (n2d 120)))))
+	(defq said (list) n (n2i (* secs (const (n2d +roll_rate)))))
 	(while (>= (-- n) 0)
 		(. try :step +roll_dt (ifn lean_x +double_0) (ifn lean_z +double_0))
 		(setq said (cat said (. (get :foe try) :said))))

@@ -11,9 +11,9 @@
 	;trashes
 	;:r1-:r14, :d0-:d15
 
-	;the ROM below 0x4000 is not written, and the tape loader is LD-BYTES,
+	;the ROM is not written, and the tape loader is LD-BYTES,
 	;from its start or from after it sets the border, as some loaders call it
-	(setq zx_rom 0x4000 zx_traps (list +zx_ld_bytes +zx_ld_bytes2) zx_sound :t)
+	(setq zx_rom +zx_rom_size zx_traps (list +zx_ld_bytes +zx_ld_bytes2) zx_sound :t)
 	(zx-run-body "(zx-run machine)")
 
 (def-func-end)

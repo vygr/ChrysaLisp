@@ -21,6 +21,12 @@
 (import "lib/nn/rl.inc")
 (import "lib/collections/tree.inc")
 
+;what it may choose: the bot's own tilt, or one of its own, on the way it is
+;to go, or back, to the side the black ball is on, or the other, or to brake.
+;The saved network gives them in this order
+(enums +nerve_act 0
+	(enum own along back side aside brake))
+
 ;module
 (env-push)
 
@@ -29,7 +35,7 @@
 	+nerve_near (n2d 1.9) +nerve_holds 30 +nerve_brakes +double_2
 	;how many numbers it sees, and gives, one for each tilt and what it
 	;expects to earn; and how much likelier the bot's own is as it starts
-	+nerve_size 43 +nerve_outs 7 +nerve_heads ''((:choice 6)) +nerve_own +double_3
+	+nerve_size 43 +nerve_outs (inc +nerve_act_size) +nerve_heads `'((:choice ,+nerve_act_size)) +nerve_own +double_3
 	;a drill: seconds, how many steps of the way past where it began it is
 	;done, and how many of the next steps have in them what is to be met
 	+drill_secs 25 +drill_steps 10 +drill_looks 5
@@ -77,14 +83,14 @@
 		step (elem-get steps i) next (if (< (inc i) (length steps)) (first (elem-get steps (inc i))) (first step)) mood (get :mood foe)
 		sees (lambda (x z by) (push out (nerve-hold (* by (+ (* ax x) (* az z))) +double_2) (nerve-hold (* by (+ (* sx x) (* sz z))) +double_2)))
 		is (# (push out (if %0 +double_1 +double_0)))
-		right (if (= (+ (* sx (neg az)) (* sz ax)) +double_1) 1 3)
-		ways (list way (logand (+ way right) 3) (way-back way) (logand (+ way right 2) 3)))
+		to_side (if (= (+ (* sx (neg az)) (* sz ax)) +double_1) (way-right way) (way-left way))
+		ways (list way to_side (way-back way) (way-back to_side)))
 	(sees (- (first at) (first mid)) (- (third at) (third mid)) +double_2)
 	(sees (first vel) (third vel) (const (n2d 0.4)))
 	(sees (- (first by) (first at)) (- (third by) (third at)) +double_1)
 	(sees (first foe_vel) (third foe_vel) (const (n2d 0.4)))
 	(is (get :meets foe)) (is (. foe :touches? try))
-	(times 5 (is (= mood (!))))
+	(times +mood_size (is (= mood (!))))
 	(each (# (is (wall-stops? walls cell %0 world open))) ways)
 	(each (lambda (to)
 			(defq far (cell-by w to cell) shut (or (wall-stops? walls cell to world open) (not (< -1 far (length on)))) item (if shut :nil (item-at on far world)) timed (if shut :nil (play-timed? on far world)))
@@ -156,11 +162,11 @@
 							(first (first act)))
 						((first (rl-best agent saw)))))
 					(set this :held +nerve_holds :tilt (case pick
-						(0 :nil)
-						(1 (list ax az))
-						(2 (list (neg ax) (neg az)))
-						(3 (list sx sz))
-						(4 (list (neg sx) (neg sz)))
+						(+nerve_act_own :nil)
+						(+nerve_act_along (list ax az))
+						(+nerve_act_back (list (neg ax) (neg az)))
+						(+nerve_act_side (list sx sz))
+						(+nerve_act_aside (list (neg sx) (neg sz)))
 						(:t :brake))))
 				(set this :held (dec (get :held this)))
 				(case (defq tilt (get :tilt this))
@@ -221,7 +227,7 @@
 	(defq try (Roll board (elem-get *feels* feel)) rough (const (n2d 0.75)) bot (Bot board try way rough) n 0 how :nil least (length way) done (- least +drill_steps)
 		earn (# (if nerve (. nerve :earn %0))))
 	(set try :foe (Foe try (last board) home grade super))
-	(until (or how (> (++ n) (const (* 120 +drill_secs))))
+	(until (or how (> (++ n) (const (* +roll_rate +drill_secs))))
 		(bind '(x z) (cond ((not bot) (if (. try :lip?) (bot-off try) (list +double_0 +double_0))) (nerve (. nerve :lean bot)) ((. bot :lean))))
 		(defq said (. try :step +roll_dt x z) out (if bot (. bot :on said +roll_dt)))
 		(cond
@@ -243,7 +249,7 @@
 	;cut short: what it thinks is to come yet
 	(and nerve (get :learns nerve)
 		(. nerve :end (if (or how (not (get :act nerve))) +double_0 (third (get :act nerve)))))
-	(list (ifn how :slow) (/ n 120)))
+	(list (ifn how :slow) (/ n +roll_rate)))
 
 ;module
 (export-classes '(Nerve))

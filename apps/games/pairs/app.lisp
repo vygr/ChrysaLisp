@@ -9,6 +9,10 @@
 (enums +select 0
 	(enum main tip timer))
 
+;a card face down, shown for now, or one of a pair found
+(enums +card 0
+	(enum hidden shown matched))
+
 ; Configuration and State
 (defq +config_version 100 +config_file (cat (get :home *env*) "pairs.tre")
 	*grid_w* 10
@@ -21,7 +25,7 @@
 	*mismatch_penalty* 1
 	; Game State
 	*values* (list)		; The hidden characters (as integer codes)
-	*states* (list)		; 0=Hidden, 1= revealed (temp), 2=Matched
+	*states* (list)		; A +card each
 	*score* 0
 	*first_pick* :nil		; Index of first card flipped
 	*locked* :nil			; UI lock during mismatch timer
@@ -57,13 +61,13 @@
 			val (elem-get *values* i)
 			state (elem-get *states* i))
 		(cond
-			((= state 0) ; Hidden
+			((= state +card_hidden)
 				(def btn :text "" :paper +argb_grey4 :ink +argb_white)
 				(setq all_matched :nil))
-			((= state 1) ; Selected (Temporary)
+			((= state +card_shown)
 				(def btn :text (char val) :paper +argb_white :ink +argb_black)
 				(setq all_matched :nil))
-			((= state 2) ; Matched
+			((= state +card_matched)
 				(def btn :text (char val) :paper +argb_green :ink +argb_white)))
 		(.-> btn (:constrain :t) :dirty)
 		(++ i))
@@ -77,7 +81,7 @@
 	(defq all_chars (shuffle (map code *char_pool*))
 		pool (slice all_chars 0 (/ *tile_count* 2)))
 	(setq *values* (shuffle (cat pool pool))
-		*states* (map! (lambda () 0) '() 0 *tile_count*)
+		*states* (map! (lambda () +card_hidden) '() 0 *tile_count*)
 		*score* 0
 		*first_pick* :nil
 		*locked* :nil)
@@ -94,9 +98,9 @@
 				*first_pick* :nil
 				*locked* :nil)
 
-			; Find currently selected tiles (state 1)
+			; Find currently selected tiles
 			(defq picks (list))
-			(each (lambda (s) (if (= s 1) (push picks (!)))) *states*)
+			(each (lambda (s) (if (= s +card_shown) (push picks (!)))) *states*)
 
 			(cond
 				((= (length picks) 1)
@@ -104,7 +108,7 @@
 					(setq *first_pick* (first picks)))
 				((> (length picks) 1)
 					; Was saved during a mismatch/lock state. Reset these specific tiles to hidden.
-					(each (# (elem-set *states* %0 0)) picks))))))
+					(each (# (elem-set *states* %0 +card_hidden)) picks))))))
 
 (defun config-save ()
 	(config-keep +config_file (scatter (Emap) :version +config_version
@@ -112,11 +116,11 @@
 
 (defun try-click (index)
 	(and (not *locked*)
-		(= (elem-get *states* index) 0) ; Can only click hidden tiles
+		(= (elem-get *states* index) +card_hidden) ; Can only click hidden tiles
 		(if *first_pick*
 			; Second selection
 			(progn
-				(elem-set *states* index 1)
+				(elem-set *states* index +card_shown)
 				(update-view)
 
 				(defq val1 (elem-get *values* *first_pick*)
@@ -125,8 +129,8 @@
 				(if (eql val1 val2)
 					(progn
 						; Match found
-						(elem-set *states* *first_pick* 2)
-						(elem-set *states* index 2)
+						(elem-set *states* *first_pick* +card_matched)
+						(elem-set *states* index +card_matched)
 						(setq *score* (+ *score* *match_score*)
 							*first_pick* :nil)
 						(update-view))
@@ -138,12 +142,12 @@
 					(update-view)))
 			; First selection
 			(setq *first_pick* index)
-			(elem-set *states* index 1)
+			(elem-set *states* index +card_shown)
 			(update-view))))
 
 (defun solve ()
 	; Cheat function: reveal all
-	(setq *states* (map (lambda (&ignore) 2) *states*))
+	(setq *states* (map (lambda (&ignore) +card_matched) *states*))
 	(update-view))
 
 (defun dispatch-action (id)
@@ -172,7 +176,7 @@
 			((= idx +select_timer)
 				; Mismatch timer fired - hide temporary cards
 				(when *locked*
-					(setq *states* (map (lambda (s) (if (= s 1) 0 s)) *states*)
+					(setq *states* (map (lambda (s) (if (= s +card_shown) +card_hidden s)) *states*)
 						*first_pick* :nil
 						*locked* :nil)
 					(update-view)))

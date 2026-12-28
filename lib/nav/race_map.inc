@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Minimap, a race's map over the corner of a game's picture: its plan, ./plan.inc,
+; Minimap, a race's map over the corner of a game's picture: its plan, ./race_plan.inc,
 ; on a dark back that fades into the picture at its edge, drawn the once, and
 ; over that where all there is of the race is, drawn again as it moves.
 ;

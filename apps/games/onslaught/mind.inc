@@ -23,11 +23,11 @@
 			(8 -8 0 1 -1 0 ,+frm_16x16_tends))
 	; items a temple mind gives up, after its terrain talisman
 	+mind_items
-		`'(,+frm_16x16_diamond ,+frm_16x16_spells5 ,+frm_16x16_diamond5
-			,+frm_16x16_spells5 ,+frm_16x16_diamond8 ,+frm_16x16_spells5
-			,+frm_16x16_diamond7 ,+frm_16x16_spells5 ,+frm_16x16_diamond6
-			,+frm_16x16_spells5 ,+frm_16x16_diamond9 ,+frm_16x16_spells5
-			,+frm_16x16_diamond4))
+		`'(,+frm_16x16_talisman_water ,+frm_16x16_blue_spell ,+frm_16x16_talisman_gamble
+			,+frm_16x16_blue_spell ,+frm_16x16_talisman_crusade ,+frm_16x16_blue_spell
+			,+frm_16x16_talisman_plague ,+frm_16x16_blue_spell ,+frm_16x16_talisman_autowin
+			,+frm_16x16_blue_spell ,+frm_16x16_talisman_rebellion ,+frm_16x16_blue_spell
+			,+frm_16x16_talisman_mind))
 
 (defun get-xy-inner (w h)
 	; pick a random point on the inside edge of the playable area
@@ -146,10 +146,10 @@
 
 (defun cl-hand-hits-item (this hit)
 	(cond
-		((= (get :sp_frame hit) +frm_16x16_spells5)
+		((= (get :sp_frame hit) +frm_16x16_blue_spell)
 			;blue spell restores power, less if carrying the mind talisman
 			(setq *man_power* (min +max_power (+ *man_power*
-						(if (find +frm_16x16_diamond4 *item_inventory*)
+						(if (find +frm_16x16_talisman_mind *item_inventory*)
 							(const (/ +max_power 10)) (const (/ +max_power 5))))))
 			(play-sfx :clash2 this)
 			(. hit :sp_kill))
@@ -325,11 +325,11 @@
 	(when (= (-- *mind_count*) 0)
 		;mr smith drops a new item
 		(each (# (. %0 :sp_kill)) (. *layer_items* :children))
-		(defq frame +frm_16x16_spells5)
+		(defq frame +frm_16x16_blue_spell)
 		(when (<= +frm_campain_twater tile +frm_campain_tmountain)
 			;temples give up their terrain talisman first, then the rest
 			(setq frame (if (= *mind_itemindex* 0)
-					(+ +frm_16x16_diamond (- tile +frm_campain_twater))
+					(+ +frm_16x16_talisman_water (- tile +frm_campain_twater))
 					(elem-get +mind_items *mind_itemindex*))
 				*mind_itemindex* (% (inc *mind_itemindex*) (const (length +mind_items)))))
 		(bind '(x y) (get-xy-inner 16 16))

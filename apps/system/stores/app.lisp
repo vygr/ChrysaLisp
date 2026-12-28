@@ -41,9 +41,9 @@
 				(window-action work-heard *msg*))
 			;a row of a side, its name or its open button
 			((and (= (getf *msg* +ev_msg_type) +ev_type_action)
-					(>= (defq id (getf *msg* +ev_msg_target_id)) +event_rows) (< id (+ +event_rows (* 4 +rows_max))))
-				(defq n (- id +event_rows) s (/ n (* 2 +rows_max)) n (% n (* 2 +rows_max)))
-				(window-action action-row s (/ n 2) (% n 2)))
+					(>= (defq id (getf *msg* +ev_msg_target_id)) +event_rows) (< id +event_rows_end))
+				(bind '(s n part) (event-row id))
+				(window-action action-row s n part))
 			;must be +select_main
 			((. *window* :dispatch *msg*))
 			((. *window* :event *msg*))))

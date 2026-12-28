@@ -218,10 +218,6 @@
 		(def this :sp_oy oy)
 		this)
 
-	(defmethod :sp_get_oy ()
-		; (. sprite :sp_get_oy) -> oy
-		(get :sp_oy this))
-
 	(defmethod :sp_set_pos (x y)
 		; (. sprite :sp_set_pos x y) -> sprite
 		(def this :sp_x x :sp_y y :zoom *zoom*)
@@ -235,10 +231,6 @@
 		; (. sprite :sp_set_size w h) -> sprite
 		(def this :sp_w w :sp_h h :zoom *zoom*)
 		(. this :set_size (* *zoom* w) (* *zoom* h)))
-
-	(defmethod :sp_get_size ()
-		; (. sprite :sp_get_size) -> (w h)
-		(list (get :sp_w this) (get :sp_h this)))
 
 	(defmethod :sp_set_bounds (x y w h)
 		; (. sprite :sp_set_bounds x y w h) -> sprite

@@ -61,7 +61,7 @@ These modules are part of the ChrysaLisp test suite, found automatically as ever
 
 *	`tests/lib/net/url.lisp`: Tests URL encoding, decoding, path splitting, hex-escaping, and query parameter extraction.
 
-*	`tests/lib/net/json.lisp`: `json-parse` of scalars, escapes, arrays, objects and nested ones; `json-stringify`; parsing from a stream; `json-to-tre`/`json-from-tre`.
+*	`tests/lib/net/json.lisp`: `json-to-tre` of scalars, escapes, arrays, objects and nested ones; `json-from-tre`; parsing from a stream and the maps and sets of a tree.
 
 ### Running via Test Harness
 

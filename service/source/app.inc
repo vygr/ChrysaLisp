@@ -172,15 +172,6 @@
 	;not told apart, and takes the VP of a normal one
 	"normal")
 
-(defun source-links (fn)
-	; (source-links fn) -> (name ...)
-	;the functions a native function links to, by the paths in it
-	(defq names (list) lo (get-ushort fn +fn_header_links) po (get-ushort fn +fn_header_paths))
-	(while (/= lo po)
-		(push names (get-cstr fn (+ (get-long fn lo) lo)))
-		(setq lo (+ lo +ptr_size)))
-	names)
-
 (defun source-split (text)
 	; (source-split text) -> (native ...)
 	;native functions one after another, each as long as its header says

@@ -22,10 +22,12 @@
 (definput :int oy 0)
 (definput :int ow 800)
 ;how many turns a point has to get out of the set, and the palette, so
-;far round it as the base and the root of the depth times the rate
+;far round it as the base and the root of the depth times the rate. It goes
+;round by a mask, one less than how many colours it has, a power of two
 (definput :int top 256)
 (definput :int base 1560)
 (definput :float rate 260.0)
+(definput :int pal_mask 2047)
 ;the light, the base and the gain as a slope faces it or away, 256 is
 ;the colour as it is
 (definput :float lbase 232.0)
@@ -75,7 +77,7 @@
 	;the depth with no steps, and its colour, the root of it as the depths
 	;get closer together the deeper they are
 	(defq depth (- (+ (float n) 1.0) (lg2 (/ (lg2 (+ x2 y2)) 16.0)))
-		col (elem-get pal (logand (+ (int (* (sqrt depth) rate)) base) 2047))
+		col (elem-get pal (logand (+ (int (* (sqrt depth) rate)) base) pal_mask))
 		;the light, z over its derivative points out of the set, up and to
 		;the left is bright
 		re (+ (* xc dx) (* yc dy))

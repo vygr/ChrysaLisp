@@ -11,9 +11,6 @@
 (enums +tri 0
 	(enum i0 i1 i2 in))
 
-(defmacro Tri (i0 i1 i2 in)
-	`(nums ,i0 ,i1 ,i2 ,in))
-
 ;a face goes round counter clockwise as it is seen from outside, and its
 ;normal points out, the way it is done everywhere, and what a shader and
 ;the triangle pipeline of lib/gpu/ take. Each of the makers below gives its

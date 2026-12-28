@@ -21,6 +21,14 @@
 (defq *digits_models* (map (# (nn-model (second %0) :floats)) +digits_nets))
 (defq +digits_inputs (nn-ins (first *digits_models*)) +digits_outputs (nn-outs (first *digits_models*)))
 
+;the confusion of a check, how often each digit it was, a row, was taken
+;for each, a column
+(defq +digits_confusion (* +digits_outputs +digits_outputs))
+
+(defun digits-confusion-at (label guess)
+	; (digits-confusion-at label guess) -> index
+	(+ (* label +digits_outputs) guess))
+
 (defun digits-params-size (model)
 	; (digits-params-size model) -> byte_count
 	;its params' bytes, 4 a float

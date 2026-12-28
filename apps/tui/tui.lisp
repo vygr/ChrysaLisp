@@ -4,6 +4,13 @@
 (import "lib/files/urls.inc")
 (import "././system/terminal/state.inc")
 
+;where the reading of an escape sequence has got to: one typed, and one
+;being printed
+(enums +esc_state 0
+	(enum normal bracket command home del end))
+(enums +esc_out 0
+	(enum none escape sequence))
+
 (defq tmbox (mail-mbox)
 	+LF "\n"
 	+CR "\r"
@@ -14,7 +21,7 @@
 	;what the terminal sends for the control key and a letter
 	+key_ctrl_d 4 +key_ctrl_r 18
 	*column* 0
-	*esc_state_out* 0)
+	*esc_state_out* +esc_out_none)
 
 ;override print for TUI output
 (redefun print (&rest args)
@@ -23,19 +30,19 @@
 			(each (lambda (c)
 					(setq c (code c))
 					(cond
-						((= *esc_state_out* 1)
+						((= *esc_state_out* +esc_out_escape)
 							; In ESC sequence
 							(pii-write-char +fd_stdout c)
 							(if (= c +char_lsb) ; '[' starts a CSI sequence
-								(setq *esc_state_out* 2)
-								(setq *esc_state_out* 0)))
-						((= *esc_state_out* 2)
+								(setq *esc_state_out* +esc_out_sequence)
+								(setq *esc_state_out* +esc_out_none)))
+						((= *esc_state_out* +esc_out_sequence)
 							; In CSI sequence
 							(pii-write-char +fd_stdout c)
-							(and (>= c 64) (<= c 126) ; 0x40-0x7E terminates CSI sequence
-								(setq *esc_state_out* 0)))
+							(and (<= +char_at c +char_tilde) ; 0x40-0x7E terminates CSI sequence
+								(setq *esc_state_out* +esc_out_none)))
 						((= c +char_esc) ; ESC
-							(setq *esc_state_out* 1)
+							(setq *esc_state_out* +esc_out_escape)
 							(pii-write-char +fd_stdout c))
 						((= c +char_tab)
 							;print tab to nearest 4-space column
@@ -72,10 +79,10 @@
 		(setq last_input c))
 	(if (> c 0)
 		(case esc_state
-			(0 ; Normal state
+			(+esc_state_normal
 				(cond
 					((= c +char_esc) ; ESC
-						(setq esc_state 1))
+						(setq esc_state +esc_state_bracket))
 					((or (= c +char_lf) (= c +char_cr)) ; Enter
 						(redraw-line)
 						(print +CR +LF) ; Newline
@@ -127,15 +134,15 @@
 						(defq auto (url-ext buffer cursor))
 						(setq buffer (insert buffer cursor auto) cursor (+ cursor (length auto)))
 						(unless (mail-poll *select*) (redraw-line)))
-					((<= 32 c 126) ; Printable
+					((<= +char_space c +char_tilde) ; Printable
 						(setq buffer (insert buffer cursor (char c)))
 						(++ cursor)
 						(unless (mail-poll *select*) (redraw-line)))))
-			(1 ; Expecting [
+			(+esc_state_bracket
 				(if (= c +char_lsb)
-					(setq esc_state 2)
-					(setq esc_state 0))) ; Malformed, reset
-			(2 ; Command char
+					(setq esc_state +esc_state_command)
+					(setq esc_state +esc_state_normal))) ; Malformed, reset
+			(+esc_state_command
 				(cond
 					((= c (ascii-code "A")) ; Up Arrow
 						(when (> *history_idx* 0)
@@ -143,7 +150,7 @@
 							(setq buffer (elem-get *history* *history_idx*)
 								cursor (length buffer))
 							(unless (mail-poll *select*) (redraw-line)))
-						(setq esc_state 0))
+						(setq esc_state +esc_state_normal))
 					((= c (ascii-code "B")) ; Down Arrow
 						(cond
 							((< *history_idx* (dec (length *history*)))
@@ -152,38 +159,38 @@
 							(:t (setq buffer "" *history_idx* (length *history*))))
 						(setq cursor (length buffer))
 						(unless (mail-poll *select*) (redraw-line))
-						(setq esc_state 0))
+						(setq esc_state +esc_state_normal))
 					((= c (ascii-code "C")) ; Right Arrow
 						(if (< cursor (length buffer)) (++ cursor))
 						(unless (mail-poll *select*) (redraw-line))
-						(setq esc_state 0))
+						(setq esc_state +esc_state_normal))
 					((= c (ascii-code "D")) ; Left Arrow
 						(if (> cursor 0) (-- cursor))
 						(unless (mail-poll *select*) (redraw-line))
-						(setq esc_state 0))
+						(setq esc_state +esc_state_normal))
 					((= c (ascii-code "H")) ; Home (Standard)
-						(setq cursor 0) (unless (mail-poll *select*) (redraw-line)) (setq esc_state 0))
+						(setq cursor 0) (unless (mail-poll *select*) (redraw-line)) (setq esc_state +esc_state_normal))
 					((= c (ascii-code "F")) ; End (Standard)
-						(setq cursor (length buffer)) (unless (mail-poll *select*) (redraw-line)) (setq esc_state 0))
+						(setq cursor (length buffer)) (unless (mail-poll *select*) (redraw-line)) (setq esc_state +esc_state_normal))
 					((= c (ascii-code "1")) ; Home/End/Del? (1~)
-						(setq esc_state 3)) ; Wait for ~
+						(setq esc_state +esc_state_home)) ; Wait for ~
 					((= c (ascii-code "3")) ; Del (3~)
-						(setq esc_state 4)) ; Wait for ~
+						(setq esc_state +esc_state_del)) ; Wait for ~
 					((= c (ascii-code "4")) ; End (4~)
-						(setq esc_state 5)) ; Wait for ~
-					(:t (setq esc_state 0))))
-			(3 ; Home (1~)
+						(setq esc_state +esc_state_end)) ; Wait for ~
+					(:t (setq esc_state +esc_state_normal))))
+			(+esc_state_home ; 1~
 				(when (= c +char_tilde) (setq cursor 0) (unless (mail-poll *select*) (redraw-line)))
-				(setq esc_state 0))
-			(4 ; Del (3~)
+				(setq esc_state +esc_state_normal))
+			(+esc_state_del ; 3~
 				(when (= c +char_tilde)
 					(when (< cursor (length buffer))
 						(setq buffer (erase buffer cursor (inc cursor)))
 						(unless (mail-poll *select*) (redraw-line))))
-				(setq esc_state 0))
-			(5 ; End (4~)
+				(setq esc_state +esc_state_normal))
+			(+esc_state_end ; 4~
 				(when (= c +char_tilde) (setq cursor (length buffer)) (unless (mail-poll *select*) (redraw-line)))
-				(setq esc_state 0)))))
+				(setq esc_state +esc_state_normal)))))
 
 (defun main ()
 	;sign on msg
@@ -191,7 +198,7 @@
 	(open-child "service/lock/app.lisp" +kn_call_run)
 	(open-child "service/source/app.lisp" +kn_call_run)
 	(open-child "service/net/app.lisp" +kn_call_run)
-	(defq cmd :nil buffer "" cursor 0 esc_state 0 last_input 0 prompted :t
+	(defq cmd :nil buffer "" cursor 0 esc_state +esc_state_normal last_input 0 prompted :t
 		*meta_map* :nil *history_idx* (config-load) *eof* :nil
 		*select* (list (task-mbox)))
 	(print "ChrysaLisp Terminal" +LF (kept-code-note) (config-note) (get :terminal_prompt *env*))

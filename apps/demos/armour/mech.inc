@@ -37,6 +37,14 @@
 	(enum bones meshes))
 (enums +made_mech +made_size
 	(enum apart high stride ankle knees pace))
+;the designs of the machines, the order of each table of them: the mechs,
+;the small of them going round trees, a brawler through them, and a tank
+(enums +design 0
+	(group mech
+		(group small
+			(enum scout walker))
+		(enum brawler))
+	(enum tank))
 
 ;module
 (env-push)
@@ -260,33 +268,32 @@
 	(mech-hull s :z +mech_metal '(0.22 0.3 0.3 0.1 0.62 0.08) '(0.28 0.3 0.3 0.1 0.62 0.08))
 	s)
 
-(defun mech-design (i)
-	; (mech-design i) -> (hips body gun rack gun_at rack_at lamp_at legs knees stride pace size)
+(defun mech-design (design)
+	; (mech-design design) -> (hips body gun rack gun_at rack_at lamp_at legs knees stride pace size)
 	;a design: the meshes of its hips, body, gun and what is over its
 	;shoulder; where its guns are on its body, across, up and along,
 	;that, and its beacon; its legs, how long the thigh and the shin at least, how far apart
 	;and their girth; its knees ahead, 1, or back, -1, and its stride; how
 	;fast it goes, gets up to it, turns its legs and its body; and how big
 	;it is, all its lengths times that
-	(case i
-		(0 (list (const scout-hips) (const scout-body) (const scout-gun) (const scout-mast) '(1.6 0.45 -0.3) '(0.0 1.75 1.0) '(0.0 2.55 1.0)
+	(case design
+		(+design_scout (list (const scout-hips) (const scout-body) (const scout-gun) (const scout-mast) '(1.6 0.45 -0.3) '(0.0 1.75 1.0) '(0.0 2.55 1.0)
 			'(3.5 3.8 1.1 0.72) '(-1.0 5.6) '(9.0 7.0 2.2 2.6) 0.5))
-		(1 (list (const mech-hips) (const mech-body) (const mech-arm) (const mech-rack) '(2.45 1.65 0.1) '(1.15 2.6 0.5) '(-0.5 2.75 0.3)
+		(+design_walker (list (const mech-hips) (const mech-body) (const mech-arm) (const mech-rack) '(2.45 1.65 0.1) '(1.15 2.6 0.5) '(-0.5 2.75 0.3)
 			'(3.0 3.1 1.45 1.0) '(-1.0 4.2) '(6.5 2.5 0.8 1.1) 0.77))
 		(:t (list (const brawler-hips) (const brawler-body) (const brawler-arm) (const brawler-racks) '(2.75 2.2 0.0) '(0.0 3.3 0.6) '(0.0 3.95 -0.3)
 			'(2.9 2.9 1.75 1.3) '(1.0 3.8) '(5.0 1.8 0.5 0.7) 1.04))))
 
 (defun mech-make (seed &optional design)
 	; (mech-make seed [design]) -> (bones meshes apart high stride ankle knees pace)
-	;a mech of its seed, of a design, 0 the scout, 1 the walker, 2 the
-	;brawler, or its seed's: its skeleton, each bone's mesh, ((bone floats)
-	;...), a limb's the same either side, how far its legs are apart either
+	;a mech of its seed, of a +design, or its seed's: its skeleton, each
+	;bone's mesh, ((bone floats) ...), a limb's the same either side, how far its legs are apart either
 	;way, its hips high over its ankles and those over the ground, its
 	;stride, its knees ahead, 1, or back, -1, and its pace, (fast quick turn
 	;swing)
 	(bind '(a b c) (rnd-picks seed 3))
 	(bind '(hips body gun rack (ax ay az) (rx ry rz) (lx ly lz) (thigh shin apart girth) (knees stride) pace size)
-		(mech-design (ifn design (min 2 (n2i (* c +double_3))))))
+		(mech-design (ifn design (min +design_mech_last (n2i (* c (const (n2d (inc +design_mech_last)))))))))
 	(defq more +double_1/2 big (n2d size) grown (# (nums-scale %0 big)) thigh (+ thigh (n2q (* more a))) shin (+ shin (n2q (* more b))) ankle 0.62
 		joint (lambda (name parent x y z) (list name parent (grown (vec3-of x y z))))
 		bones (bones-make (list (joint :hips :nil 0.0 0.0 0.0) (joint :body :hips 0.0 0.7 0.0)

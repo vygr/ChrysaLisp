@@ -1,10 +1,13 @@
 # Lisp Primitives
 
-This document outlines the complete family groups of low-level Lisp primitives
-and built-in functions in ChrysaLisp.
+What every task has with no import: the special forms of the reader and the
+evaluator, the natives, each a function of the Virtual Processor bound by an
+`(ffi)`, and the functions and macros of `class/lisp/root.inc`, with the class
+system and the message streams, which a task has from its first line too.
 
-These components encompass both foreign function interfaces (FFI) to the Virtual
-Processor (VP) core and foundational macros defined in `root.inc`.
+What is imported, and the calls of `sys/lisp.inc` that start tasks and nodes
+and find services, are in `library_primitives.md`, by subject. A name is told
+in one of the two.
 
 ## Core Evaluation and Special Forms
 
@@ -16,8 +19,9 @@ the interpreter and macro expander.
 
 	*	`(ffi path [sym flags]) -> func`
 
-*	**`lambda`**: Creates an anonymous function template executed in the
-	caller's lexical environment.
+*	**`lambda`**: Creates an anonymous function template. It is no closure:
+	a name in it that is not its own is looked for in the environment of
+	whoever calls it, and out from there.
 
 	*	`(lambda (param ...) body ...)`
 
@@ -43,7 +47,8 @@ the interpreter and macro expander.
 *	**`catch`**: Evaluates a form within an exception handler block. If an
 	error or throw occurs, the fallback expression `eform` is evaluated with the
 	error bound as `%0`, its text, and `%1` to `%7`, its description, name,
-	object, script, file, line and frame.
+	object, script, file, line and frame. An `eform` that gives `:nil` throws
+	the error on, to the next `catch` out.
 
 	*	`(catch form eform) -> 'form`
 
@@ -65,7 +70,7 @@ the interpreter and macro expander.
 Tools for runtime code evaluation, compilation lifecycle control, and macro
 expansion.
 
-*	**`eval`**: Evaluates a form within a specified (or current) lexical
+*	**`eval`**: Evaluates a form within a specified, or the current,
 	environment.
 
 	*	`(eval form [env]) -> 'form`
@@ -107,15 +112,19 @@ expansion.
 
 *	**`static-qq`**: Produces a statically quasi-quoted, macrobound form.
 
-	*	`(static-qq form) -> `form`
+	*	`` (static-qq form) -> `form ``
 
 *	**`static-qqp`**: Statically quasi-quotes a form with prebinding only.
 
-	*	`(static-qqp form) -> `form`
+	*	`` (static-qqp form) -> `form ``
 
 *	**`read`**: Parses a single S-expression from an input stream.
 
 	*	`(read stream [last_char]) -> :nil | (form next_char)`
+
+*	**`read-form`**: The first S-expression of a str, not evaluated.
+
+	*	`(read-form str) -> :nil | form`
 
 *	**`repl`**: Initiates a Read-Eval-Print Loop on a stream.
 
@@ -395,8 +404,8 @@ Iterative sequence processors utilizing small, non-recursive stack allocations.
 	count from `start` to `end`, the end not done, the numbers as they
 	are, negative ones too, not made indexes of a seq. The lambda gets no
 	args and `(!)` is each number. A start past the end counts down, as
-	over a seq. The start and end not given are 0. No list of the numbers is made, this is what replaces
-	`range`.
+	over a seq. The start and end not given are 0. No list of the numbers is
+	made, and there is no `range`.
 
 	*	`(each! (# (print (!))) '() 0 5)` prints 0 to 4
 
@@ -433,7 +442,6 @@ Iterative sequence processors utilizing small, non-recursive stack allocations.
 
 	*	`(filter lambda seq) -> list`
 
-
 *	**`rfilter`**: As `filter`, from the end back.
 
 	*	`(rfilter lambda seq) -> list`
@@ -444,9 +452,10 @@ Iterative sequence processors utilizing small, non-recursive stack allocations.
 
 	*	`(rsome lambda seq ...) -> :nil | form`
 
-*	**`every`**: Tests if all items evaluate truthy.
+*	**`every`**: Tests if all items evaluate truthy, giving what the last
+	one did.
 
-	*	`(every lambda seq ...) -> :t | :nil`
+	*	`(every lambda seq ...) -> :nil | form`
 
 *	**`notany`**: Tests if all items evaluate falsy.
 
@@ -527,7 +536,8 @@ Primitives targeting mutable `:array` and `:list` data structures.
 
 	*	`(pivot lambda list start end)`
 
-*	**`lmatch?`**: Checks structural equality between lists.
+*	**`lmatch?`**: Checks that two lists are of one length and of the very
+	same objects, as symbols are, a `&` in the second matching anything.
 
 	*	`(lmatch? list list) -> :nil | :t`
 
@@ -548,7 +558,7 @@ Primitives targeting mutable `:array` and `:list` data structures.
 
 *	**`swap`**: Exchanges the elements at two indices.
 
-	*	`(swap list idx1 idx2)`
+	*	`(swap list idx1 idx2) -> list`
 
 *	**`shuffle`**: Pseudo-randomly shuffles list elements.
 
@@ -578,7 +588,8 @@ Flat array-backed property maps and sets optimized for symbol keys.
 
 	*	`(perase props key [key] ...) -> props`
 
-*	**`pfind`**: Looks up a key, returning the value (for maps) or key (for sets).
+*	**`pfind`**: Looks up a key, giving the value of it in a map, the key
+	itself in a set.
 
 	*	`(pfind props key) -> val | key | :nil`
 
@@ -663,10 +674,13 @@ Type inspection and structural verification predicates.
 
 	*	`(floats?? form) -> :t | :nil`
 
-
 *	**`bytes?` / `shorts?` / `ints?`**: Raw storage vector type checks.
 
 	*	`(bytes? form) -> :t | :nil`
+
+	*	`(shorts? form) -> :t | :nil`
+
+	*	`(ints? form) -> :t | :nil`
 
 *	**`func?` / `str?` / `str??` / `sym?` / `env?` / `seq?`**: Core object type
 	checks. A symbol is a str, `str??` is a str that is not one.
@@ -714,9 +728,17 @@ Type inspection and structural verification predicates.
 
 	*	`(even? num) -> :t | :nil`
 
+*	**`within`**: Is a number one of a group of an `(enums)`, `_first` to
+	`_last`, or of the run `lo` to `hi`, both of them in. A macro, what is a
+	constant is put in as it expands.
+
+	*	`(within num group) -> :t | :nil`
+
+	*	`(within num lo hi) -> :t | :nil`
+
 ## Numeric, Math, and Vector Operations
 
-Arithmetic, bitwise math, trigonometry, and SIMD-like numerical vector operations.
+Arithmetic, bitwise math, trigonometry, and numerical vector operations.
 
 ### Comparison and Arithmetic Operators
 
@@ -802,11 +824,12 @@ Arithmetic, bitwise math, trigonometry, and SIMD-like numerical vector operation
 
 	*	`(random num) -> num`
 
-*	**`log2` / `pow` / `align`**: Mathematical powers and alignment.
+*	**`log2` / `pow` / `align`**: Mathematical powers and alignment. A power
+	is of two integers, two fixeds or two doubles, the answer of their kind.
 
 	*	`(log2 num) -> num`
 
-	*	`(pow base exponent) -> integer`
+	*	`(pow num power) -> num`
 
 	*	`(align num div) -> num`
 
@@ -842,6 +865,18 @@ Arithmetic, bitwise math, trigonometry, and SIMD-like numerical vector operation
 
 	*	`(cos fixed | double | float) -> fixed | double | float`
 
+*	**`asin` / `acos` / `atan` / `atan2`**: The angle of a sine, a cosine or
+	a tangent, and of the point `x y`, both of one kind, right round the
+	circle, in radians. Of a double or a float, the answer of its kind.
+
+	*	`(asin double | float) -> double | float`
+
+	*	`(acos double | float) -> double | float`
+
+	*	`(atan double | float) -> double | float`
+
+	*	`(atan2 y x) -> double | float`
+
 *	**`frac` / `floor` / `ceil` / `recip`**: Fractional part, floor, ceiling,
 	and reciprocal, of a fixed, a double or a float, the answer of its kind.
 
@@ -865,8 +900,8 @@ destination too, `nums-convert` alone taking two kinds. The raw storage
 vectors, `bytes`, `shorts` and `ints`, do no maths: they are converted to
 and from the others by `nums-convert`.
 
-*	**`nums-add` / `nums-sub` / `nums-mul` / `nums-div` / `nums-mod`**: Element-wise
-	vector arithmetic.
+*	**`nums-add` / `nums-sub` / `nums-mul` / `nums-div` / `nums-mod`**:
+	Element-wise vector arithmetic.
 
 	*	`(nums-add nums nums [nums]) -> nums`
 
@@ -982,11 +1017,12 @@ and from the others by `nums-convert`.
 
 	*	`(cmp str str) -> + | 0 | -`
 
-*	**`save` / `load`**: File string serialization.
+*	**`save` / `load`**: A str written to a file, and all of a file as a str,
+	`:nil` if there is none.
 
 	*	`(save str path) -> str`
 
-	*	`(load path) -> str`
+	*	`(load path) -> :nil | str`
 
 *	**`str-alloc`**: Preallocates an empty string buffer of given byte size.
 
@@ -1007,7 +1043,6 @@ and from the others by `nums-convert`.
 *	**`split`**: Splits a string by delimiter characters.
 
 	*	`(split str [cls]) -> strs`
-
 
 *	**`reflow`**: Words laid out as lines of a width.
 
@@ -1034,8 +1069,8 @@ and from the others by `nums-convert`.
 
 	*	`(num-to-utf8 num) -> str`
 
-*	**`byte-to-hex-str` / `short-to-hex-str` / `int-to-hex-str` / `long-to-hex-str`**:
-	Hex string formatters.
+*	**`byte-to-hex-str` / `short-to-hex-str` / `int-to-hex-str` /
+	`long-to-hex-str`**: Hex string formatters.
 
 	*	`(byte-to-hex-str num) -> str`
 
@@ -1045,7 +1080,8 @@ and from the others by `nums-convert`.
 
 	*	`(long-to-hex-str num) -> str`
 
-*	**`trim` / `trim-start` / `trim-end`**: Strips whitespace or character classes.
+*	**`trim` / `trim-start` / `trim-end`**: Strips spaces, or the characters
+	of a class.
 
 	*	`(trim str [cls]) -> str`
 
@@ -1053,21 +1089,24 @@ and from the others by `nums-convert`.
 
 	*	`(trim-end str [cls]) -> str`
 
-*	**`pad`** / **`rpad`**: Left-pads (for right-alignment) or right-pads (for left-alignment) a string or value to a specified width.
+*	**`pad` / `rpad`**: A form as text of a width, padded on the left, so it
+	lines up on the right, or on the right, so it lines up on the left.
 
 	*	`(pad form width [str]) -> str`
 
 	*	`(rpad form width [str]) -> str`
 
-*	**`get-ubyte` / `get-ushort` / `get-uint` / `get-long` / `get-double` / `get-byte` / `get-short` / `get-int`**:
-	Typed memory getters from strings or objects.
+*	**`get-ubyte` / `get-ushort` / `get-uint` / `get-long` / `get-double` /
+	`get-byte` / `get-short` / `get-int`**: Typed memory getters from strings
+	or objects.
 
 	*	`(get-ubyte obj idx) -> num`
 
-*	**`get-ushort-be` / `get-uint-be` / `get-short-be` / `get-int-be` / `get-long-be` / `get-double-be`**:
-	The same of a file's or the net's bytes, the high byte first, at any
-	place of them: the typed getters above are of memory at its natural
-	alignment, these the `+type_*_be` fields of `(obj-get)`.
+*	**`get-ushort-be` / `get-uint-be` / `get-short-be` / `get-int-be` /
+	`get-long-be` / `get-double-be`**: The same of a file's or the net's
+	bytes, the high byte first, at any place of them: the typed getters above
+	are of memory at its natural alignment, these the `+type_*_be` fields of
+	`(obj-get)`.
 
 	*	`(get-short-be str idx) -> num`
 
@@ -1077,8 +1116,8 @@ and from the others by `nums-convert`.
 
 	*	`(get-cstr obj idx) -> str`
 
-*	**`set-byte` / `set-short` / `set-int` / `set-long` / `set-double` / `set-str`**:
-	Typed memory setters for strings or objects.
+*	**`set-byte` / `set-short` / `set-int` / `set-long` / `set-double` /
+	`set-str`**: Typed memory setters for strings or objects.
 
 	*	`(set-byte obj idx val) -> str`
 
@@ -1099,10 +1138,11 @@ and from the others by `nums-convert`.
 
 ## Environment and Variable Binding
 
-Lexical environment creation and variable manipulation.
+Environments and the variables in them. A name is looked for in the current
+environment and out through its parents, those of the callers.
 
-*	**`defq` / `setq`**: Defines or mutates variables in the current lexical
-	environment.
+*	**`defq` / `setq`**: Defines a variable in the current environment, or
+	sets one where it is found, here or in a parent.
 
 	*	`(defq sym val [sym val] ...) -> val`
 
@@ -1126,7 +1166,8 @@ Lexical environment creation and variable manipulation.
 
 	*	`(undef env sym [sym] ...) -> env`
 
-*	**`env`**: Creates an environment or returns the active lexical scope.
+*	**`env`**: The current environment, or given a number of buckets, a new
+	empty one.
 
 	*	`(env [num]) -> env`
 
@@ -1164,7 +1205,7 @@ Lexical environment creation and variable manipulation.
 		(env-pop)
 		(get 'count state) -> 1
 
-*	**`env-resize`**: Reallocates an environment hash map with new bucket counts.
+*	**`env-resize`**: Gives an environment another number of buckets.
 
 	*	`(env-resize num [env]) -> env`
 
@@ -1176,7 +1217,8 @@ Lexical environment creation and variable manipulation.
 
 	*	`(tolist env) -> ((sym val) ...)`
 
-*	**`let` / `let*`**: Parallel or sequential lexical variable binding scopes.
+*	**`let` / `let*`**: An environment of its own round a body, its variables
+	bound all at once or one after another.
 
 	*	`(let ([(sym val) ...]) body ...)`
 
@@ -1259,6 +1301,20 @@ Stream interfaces for files, memory buffers, pipes, and standard I/O.
 
 	*	`(memory-stream) -> stream`
 
+*	**`lisp-stream`**: A stream made of functions, read and written by all
+	there is that reads and writes one. `fill`, of none, gives the next str,
+	`:nil` or `""` at the end, anything else being a fault. `seek`, of
+	`(offset whence)`, gives where it is then. `write`, of `(data flush)`,
+	makes it one to write to. `docs/ai_digest/streams.md`.
+
+	*	`(lisp-stream fill [seek write]) -> stream`
+
+*	**`stream-fault`**: What a stream that ended of a fault ended of, `:nil`
+	for any other. A read of it gives the end, as at any end, this says which
+	it was.
+
+	*	`(stream-fault stream) -> :nil | fault`
+
 *	**`read-char` / `write-char`**: Character-level stream I/O.
 
 	*	`(read-char stream [width]) -> :nil | num`
@@ -1283,10 +1339,10 @@ Stream interfaces for files, memory buffers, pipes, and standard I/O.
 
 	*	`(write-line stream str) -> bytes`
 
-*	**`read-avail` / `stream-avail`**: Inspects available unread bytes in stream
-	buffers.
+*	**`read-avail` / `stream-avail`**: The bytes a stream has in its buffer,
+	not read yet, taken out of it as a str, or how many there are.
 
-	*	`(read-avail stream) -> :nil | num`
+	*	`(read-avail stream) -> str`
 
 	*	`(stream-avail stream) -> num`
 
@@ -1294,22 +1350,27 @@ Stream interfaces for files, memory buffers, pipes, and standard I/O.
 
 	*	`(stream-flush stream) -> stream`
 
-*	**`stream-seek`**: Repositions the stream offset pointer.
+*	**`stream-seek`**: Moves to an offset from the start, 0, from where it
+	is, 1, or from the end, 2, giving the position then, -1 for an error.
 
-	*	`(stream-seek stream offset whence) -> stream`
+	*	`(stream-seek stream offset whence) -> num | -1`
 
 *	**`read-bits` / `write-bits`**: Bitfield stream I/O using a state tuple,
 	a nums of two.
 
-	*	`(read-bits stream (nums bit_pool bit_pool_size) num_bits) -> (data|-1)`
+	*	`(read-bits stream (nums bit_pool bit_pool_size) num_bits)
+		-> (data|-1)`
 
-	*	`(write-bits stream (nums bit_pool bit_pool_size) data num_bits) -> stream`
+	*	`(write-bits stream (nums bit_pool bit_pool_size) data num_bits)
+		-> stream`
 
 *	**`fill-bits` / `copy-bits`**: Batch bitstream replication primitives.
 
-	*	`(fill-bits stream (nums bit_pool bit_pool_size) data num_bits cnt) -> stream`
+	*	`(fill-bits stream (nums bit_pool bit_pool_size) data num_bits cnt)
+		-> stream`
 
-	*	`(copy-bits wstream rstream (nums wbit_pool wbit_pool_size) (nums rbit_pool rbit_pool_size) num_bits cnt) -> wstream`
+	*	`(copy-bits wstream rstream (nums wbit_pool wbit_pool_size) (nums
+		rbit_pool rbit_pool_size) num_bits cnt) -> wstream`
 
 *	**`flush-bits`**: Flushes partial bytes remaining in a bit pool to a stream.
 
@@ -1319,8 +1380,8 @@ Stream interfaces for files, memory buffers, pipes, and standard I/O.
 
 	*	`(load-stream path) -> :nil | stream`
 
-*	**`read-ubyte` / `read-ushort` / `read-uint` / `read-byte` / `read-short` / `read-int` / `read-long`**:
-	Typed binary stream getters.
+*	**`read-ubyte` / `read-ushort` / `read-uint` / `read-byte` /
+	`read-short` / `read-int` / `read-long`**: Typed binary stream getters.
 
 	*	`(read-ubyte stream) -> num`
 
@@ -1329,7 +1390,8 @@ Stream interfaces for files, memory buffers, pipes, and standard I/O.
 
 	*	`(write-long stream list|num) -> bytes`
 
-*	**`read-ushort-be` / `read-uint-be` / `read-short-be` / `read-int-be` / `read-long-be` / `write-short-be` / `write-int-be` / `write-long-be`**:
+*	**`read-ushort-be` / `read-uint-be` / `read-short-be` / `read-int-be` /
+	`read-long-be` / `write-short-be` / `write-int-be` / `write-long-be`**:
 	The same, the high byte first.
 
 	*	`(read-uint-be stream) -> num`
@@ -1414,8 +1476,8 @@ Object-oriented dispatch, class inheritance, and property modeling.
 
 	*	`(.-> this form ...)`
 
-*	**`raise` / `lower`**: Synchronizes object properties to/from local
-	lexical variables.
+*	**`raise` / `lower`**: Properties of `this` put in local variables, and
+	local variables put back in its properties.
 
 	*	`(raise field | (sym val) ...)`
 
@@ -1439,7 +1501,9 @@ Object-oriented dispatch, class inheritance, and property modeling.
 
 ## Low-Level Object and Memory Layout
 
-Low-level memory offsets, structures, bitfields, and address references.
+Raw fields of an object and its address. Named fields of one, `structure`,
+`getf`, `setf`, `getf->` and `setf->`, and named numbers, `enums`, `bits`,
+`bits?` and `bit-mask`, are told in `library_primitives.md`.
 
 *	**`obj-get`**: Reads raw typed memory at an offset within an object.
 
@@ -1461,37 +1525,12 @@ Low-level memory offsets, structures, bitfields, and address references.
 
 	*	`(obj-ref num) -> obj`
 
-*	**`structure`**: Declares binary struct field offsets and types.
-
-	*	`(structure name base [(type field ...)] ...)`
-
-*	**`getf` / `setf`**: Accesses struct fields on objects by offset metadata.
-
-	*	`(getf obj field [offset]) -> value`
-
-	*	`(setf obj field value [offset]) -> obj`
-
-*	**`getf->` / `setf->`**: Batch struct field readers and writers.
-
-	*	`(getf-> obj field|(field offset) ...) -> (val ...)`
-
-	*	`(setf-> obj (field val [offset]) ...) -> obj`
-
-*	**`enums`**: Declares sequential enumeration constants.
-
-	*	`(enums name base [(enum field ...)] ...)`
-
-*	**`bits` / `bits?` / `bit-mask`**: Bitfield declarations and testing.
-
-	*	`(bits name base [(bit field ...)] ...)`
-
-	*	`(bits? val mask ...) -> :t | :nil`
-
-	*	`(bit-mask mask ...) -> val`
-
 ## Mailbox, Networking, and Inter-Process Communication (IPC)
 
-Location-transparent messaging using ephemeral `netid` addresses.
+Location-transparent messaging using ephemeral `netid` addresses. What finds a
+service and asks it, `mail-entries`, `mail-service`, `mail-await`, `mail-ask`,
+`mail-read-timeout` and the rest, is in `library_primitives.md`, Distributed
+Messaging.
 
 *	**`mail-mbox`**: Allocates an ephemeral mailbox `netid` on the local node.
 
@@ -1499,16 +1538,23 @@ Location-transparent messaging using ephemeral `netid` addresses.
 
 *	**`mail-declare`**: Advertises a named service endpoint to the cluster.
 
-	*	`(mail-declare mbox name info) -> entry`, the service there while
-		the entry is held, forgotten when it is let go of
+	*	`(mail-declare mbox name info) -> entry`
 
-*	**`mail-nodes`**: Returns all active node IDs discovered on the network.
+	The entry is a str of the service's key, of the class `:entry`. The
+	service is there as long as the entry is held, and is forgotten when it
+	is let go of: at its task's end, as an error goes up past it, or by
+	`(setq entry :nil)`.
 
-	*	`(mail-nodes) -> nodeids`
+*	**`mail-nodes`**: The nodes known on the network, each a str of the node
+	id, then the id of the machine the node is on.
 
-*	**`mail-enquire`**: Queries network nodes for services matching a prefix.
+	*	`(mail-nodes) -> (str ...)`
 
-	*	`(mail-enquire prefix) -> netids`
+*	**`mail-enquire`**: The services of the network whose names start so,
+	each as text, `"name,mailbox,system,info"`, the ids in hex.
+	`(mail-entries name)` gives them split and read.
+
+	*	`(mail-enquire prefix) -> (service_entry ...)`
 
 *	**`mail-poll`**: Polls a list of mailboxes for pending messages without
 	blocking.
@@ -1534,21 +1580,48 @@ Location-transparent messaging using ephemeral `netid` addresses.
 
 	*	`(mail-send mbox str)`
 
-*	**`mail-timeout`**: Schedules a timeout signal delivered to a mailbox.
+*	**`mail-timeout`**: A message mailed to a mailbox of this node in so many
+	microseconds, one of the id. A time of 0 takes away every timeout of the
+	mailbox.
 
-	*	`(mail-timeout mbox ns id) -> mbox`
+	*	`(mail-timeout mbox us id) -> mbox`
 
 ## Task and Kernel Management
 
-Task concurrency, cooperative scheduling, and process spawning.
+Task concurrency and cooperative scheduling. What starts a task, `open-task`,
+`open-child`, `open-remote` and `open-pipe`, with `task-band`, `task-breathe`,
+`task-mboxes` and `task-nodeid`, is in `library_primitives.md`, Kernel and
+Task Management.
 
-*	**`kernel-stats`**: Returns kernel telemetry `(task_count mem_total mem_avail max_stack idle_time mem_inuse)`.
+*	**`kernel-stats`**: What the kernel of this node has counted, a nums.
 
-	*	`(kernel-stats [flush]) -> (task_count mem_total mem_avail max_stack idle_time mem_inuse)`
+	*	`(kernel-stats [flush]) -> (task_count mem_total mem_avail
+		max_stack idle_time mem_inuse)`
 
-*	**`load-path`**: Returns the object binary directory path.
+	`idle_time` is how long, in microseconds and in all, the node has had no
+	task ready to run. Ask twice: what of the time between was not idle is
+	how hard the node worked, one task flat out is all of it, forty asleep
+	are none. `(kernel-stats :t)` first lets go of what is kept to be used
+	again, the numbers and symbols no one holds, the textures of the fonts
+	and the free blocks, so `mem_total` less `mem_avail` is what is held.
+
+*	**`load-path`**: The folder, from the root of the tree, that compiled
+	functions are loaded from, of the architecture of the boot image. `os`,
+	`cpu` and `abi` are the host's.
 
 	*	`(load-path) -> path`
+
+*	**`task-server`**: This task binds functions first of the server of
+	files of a folder, that folder's files under the load path before the
+	boot image's, as a task sent from another system does. `""` is none
+	again. With none given, the folders of the servers of the node.
+
+	*	`(task-server [folder]) -> :t | (folder ...)`
+
+*	**`task-place`**: Native functions, a str of them, put in the task's
+	server and bound, `:nil` if they can not be.
+
+	*	`(task-place natives) -> :t | :nil`
 
 *	**`task-flags`**: Returns the flag bitmask of the active task.
 
@@ -1564,72 +1637,31 @@ Task concurrency, cooperative scheduling, and process spawning.
 	*	`(task-count bias) -> count`
 
 *	**`task-sleep`**: Cooperatively suspends the task for a duration in
-	microseconds (`0` yields execution).
+	microseconds (`0` yields execution). An error if the task is to stop.
 
-	*	`(task-sleep usec)`
+	*	`(task-sleep usec) -> :t`
 
 *	**`task-slice`**: Cooperatively yields execution if the time quantum has
-	elapsed.
+	elapsed. An error if the task is to stop.
 
-	*	`(task-slice)`
+	*	`(task-slice) -> ()`
 
-*	**`task-band`**: The band a task runs in, `:bot`, `:app` or
-	`:background`. A task runs only when no task of a band before its own
-	is ready, and the tasks of a band take turns: the kernel, the links,
-	the GUI, then bots, then apps and background tasks, which share what is
-	left by time. A bot is a task that works by itself for others, the
-	Storage services, their tenders and gophers. A background task is work
-	done ahead of need, a farm's children making a world a chunk at a time,
-	Water's, Space's, Drive's and Flight's. With apps and background tasks
-	both ready the background has 1 part in 5 of the node, the apps 4, by
-	the time each turn took, `tk_background_shift` of `sys/task/class.inc`;
-	with one waiting the other has all of it, and a band that has waited
-	comes back with no time saved up. So an app's frames have the most of a
-	node they share and the making is never starved: Water on one node 46
-	to 60 frames a second while its reef is made, where it was 7 to 9, and
-	under the emulator 9 to 10 with every chunk made in time, where a band
-	strictly after the apps made half as many. The kernel's choice,
-	`sys/kernel/class.vp`, and the charge of each turn in `:sys_task
-	:defer`, of the clock it reads already for the slice. Bound in
-	`sys/lisp.inc`.
+*	**`task-priority` / `task-apps?`**: The band this task runs in, a
+	`+tk_priority_*` of `sys/task/struct.inc`, one out of range the band of
+	apps, what `(task-band)` calls; and is a task of the band of apps of this
+	node ready to run, what a bot asks before it gives way.
 
-	*	`(task-band :bot | :app | :background) -> :t`
+	*	`(task-priority band) -> :t`
 
-*	**`task-breathe`**: `(task-slice)`, and for a bot, every 20ms,
-	`+bot_work`, a rest of 1ms, `+bot_rest`, of all the bots of the node
-	at once, if an app of the node is ready to run, so the apps have a
-	turn. A bot gives way to its own band and those before it only, and
-	one at work for a second held every app of its node for that second.
-
-	*	`(task-breathe)`
-
-*	**`task-mboxes`**: Allocates an array of `size` disposable mailboxes.
-
-	*	`(task-mboxes size) -> ((task-mbox) [temp_mbox] ...)`
-
-*	**`task-nodeid`**: Extracts the `node_id` component from a mailbox address.
-
-	*	`(task-nodeid [mbox]) -> nodeid`
-
-*	**`open-task`**: Dispatches a task launch request across the network.
-
-	*	`(open-task task node mode key_num reply)`
-
-*	**`open-child`**: Spawns a child task on the local node.
-
-	*	`(open-child task mode) -> net_id`
-
-*	**`open-remote`**: Spawns a task on a specific remote node.
-
-	*	`(open-remote task node mode) -> net_id`
-
-*	**`open-pipe`**: Spawns a pipeline of interconnected child tasks.
-
-	*	`(open-pipe tasks [modes]) -> ([net_id | 0] ...)`
+	*	`(task-apps?) -> :t | :nil`
 
 ## Platform Implementation Interface (PII)
 
-Direct host operating system primitives provided by the host engine.
+Direct host operating system primitives provided by the host engine. Those
+that ask first if the host is new enough, `host-new?`, `pii-kill`, `pii-post`,
+`pii-rename` and `pii-fsync`, and the nodes of this machine, `node-spawn`,
+`node-net`, `node-stop` and the rest, are in `library_primitives.md`, Platform
+Implementation Interface.
 
 *	**`pii-dirlist`**: Reads the contents of a directory on the host file
 	system.
@@ -1658,47 +1690,13 @@ Direct host operating system primitives provided by the host engine.
 
 	*	`(pii-remove path) -> num`
 
-*	**`pii-rename`**: A file given another name, a file of that name
-	replaced, in one step on the one file system, so a reader finds the old
-	or the new, never neither: write whole beside, then rename over. `:nil`
-	on a host older than 4, the fourth word of `(pii-host)`.
-
-	*	`(pii-rename path new_path) -> :t | :nil`
-
-*	**`pii-fsync`**: What is written to a file made to reach the disk before
-	it returns, so a file a commit wrote is there after a power cut too.
-	`:nil` for a path not there, or on a host older than 5, the fourth word
-	of `(pii-host)`.
-
-	*	`(pii-fsync path) -> :t | :nil`
-
-*	**`pii-post`**: A value mailed to a mailbox of this node by the kernel
-	the next round of its loop, a long, as the host's own threads say a
-	job is done: a ring in the host, `src/host/events.h`, that any thread
-	posts to and the kernel takes each round, `pii_events`. A node asleep
-	with nothing to run is woken by a post at once, the host's sleep waits
-	on the ring: as near an interrupt from the host as there is. `:nil` if
-	too many wait, the mailbox is another node's, or the host is older
-	than 6.
-
-	*	`(pii-post mbox value) -> :t | :nil`
-
-*	**`host-new?`**: Is the host program of this node `n` or newer, the
-	fourth word of `(pii-host)`. What each came in is a `+host_can` of
-	`sys/pii/struct.inc`: `+host_can_kill`, `+host_can_tick`,
-	`+host_can_rename`, `+host_can_fsync`, `+host_can_post`, for `pii_post`
-	and `pii_events`, and `+host_can_audio`. What `(pii-kill)`,
-	`(pii-rename)`, `(pii-fsync)`, `(pii-post)` and `(gpu-notify)` ask.
-
-	*	`(host-new? n) -> :t | :nil`
-
-*	**`pii-time`**: Reads the host high-resolution timer in microseconds.
+*	**`pii-time`**: Reads the host clock of day in microseconds, the
+	`gettimeofday` of the host, not a monotonic timer.
 
 	*	`(pii-time) -> us`
 
-
-*	**`pii-host` / `pii-chmod`**: The host's name for itself; a file's mode
-	set.
+*	**`pii-host` / `pii-chmod`**: What the host is, its cpu, abi and os and
+	how new it is, a word each; and a file's mode set.
 
 	*	`(pii-host) -> str`
 
@@ -1730,54 +1728,10 @@ Direct host operating system primitives provided by the host engine.
 
 	*	`(pii-memory) -> bytes`
 
-*	**`node-spawn`**: Starts more nodes on this machine, each linked by
-	shared memory to this node and to each other. Gives their process ids.
-
-	*	`(node-spawn [num kind script]) -> (pid ...)`
-
-*	**`node-shape`**: The links of a network of a shape, `:full`, `:ring`,
-	`:star`, `:tree`, `:mesh` or `:cube`, each a list of two node numbers.
-	`cnt` is the number of nodes, the width of a mesh or a cube, and with
-	none it is sized to the machine.
-
-	*	`(node-shape shape [cnt]) -> (total pairs)`
-
-*	**`node-net`**: Makes this node, alone, node 0 of a network of a shape,
-	and waits till the nodes are seen. It is what the launch scripts have
-	the first node run, `-t` and `-n`.
-
-	*	`(node-net shape [cnt fronts kind script id sid]) -> (pid ...)`
-
-*	**`node-nets`** / **`node-stop`**: The networks added to this machine's
-	sessions by name, `(node-net)` with an `id`, and one stopped, all of its
-	nodes, its links and the note of it. `nodes -s` and `nodes -x`. With a
-	`sid`, 16 characters, the nodes of a `(node-net)` have that as their
-	system id and not the machine's, they are a system of their own with
-	one link from this node, `nodes -s -o`.
-
-	*	`(node-nets) -> ((id shape total (pid ...) (link ...) file sid) ...)`
-
-	*	`(node-stop id) -> :nil | num`
-
-*	**`node-start`**: This node is node 0 of `total`, start the others,
-	linked as `pairs` has them. Under the other three.
-
-	*	`(node-start total pairs [fronts kind script net sid]) -> (pid ...)`
-
-*	**`node-link`**: Starts a shared memory link on this node, the node at
-	the other end starts one of the same name.
-
-	*	`(node-link name) -> net_id`
-
-*	**`node-auto`**: Sizes the network to this machine. Starts nodes till
-	there are `per_cpu` for each processor, default 1, and no more than 32,
-	and waits till they are seen.
-
-	*	`(node-auto [per_cpu]) -> (pid ...)`
-
 ## System, Environment, and Utility Functions
 
-File path management, environment introspection, and timing helpers.
+File path management, environment introspection, and timing helpers. The host's
+`os`, `cpu` and `abi`, and `folder-mode?`, are in `library_primitives.md`.
 
 *	**`time-it`**: Times the execution of a body of expressions.
 
@@ -1794,7 +1748,6 @@ File path management, environment introspection, and timing helpers.
 	then forgets them all.
 
 	*	`(time-report)`
-
 
 *	**`time-sum`**: Microseconds added to a heading's total, as `time-add`
 	keeps it, for a time measured some other way.
@@ -1813,8 +1766,14 @@ File path management, environment introspection, and timing helpers.
 *	**`age`**: Returns the modification time of a file in seconds, 0 if it
 	is not there.
 
-	*	`(age path) -> 0 | time ns`
+	*	`(age path) -> 0 | seconds`
 
+*	**`dir-list`**: The names in a folder of the host and the kind of each,
+	`"f"` a file, `"d"` a folder, `"l"` a link to a file, two lists. Not `.`
+	or `..`, nor a link to a folder. Two empty lists for a folder that is not
+	there.
+
+	*	`(dir-list path) -> (names kinds)`
 
 *	**`path-dir` / `path-name` / `path-stem` / `path-ext`**: The parts of a
 	path: its folders, its file's name, that less its extension, and the
@@ -1827,10 +1786,6 @@ File path management, environment introspection, and timing helpers.
 	*	`(path-stem path) -> str`
 
 	*	`(path-ext path) -> str`
-
-*	**`folder-mode?`**: Is a mode, as `pii-fstat` gives it, a folder's.
-
-	*	`(folder-mode? mode) -> :nil | :t`
 
 *	**`path-to-file`**: Returns the enclosing directory path of the active
 	source file.
@@ -1853,7 +1808,6 @@ File path management, environment introspection, and timing helpers.
 
 	*	`(import-from module [symbols classes])`
 
-
 *	**`import-cmd`**: How a pipe starts a command, its file imported with a
 	fault caught in its own task.
 
@@ -1872,24 +1826,18 @@ File path management, environment introspection, and timing helpers.
 
 	*	`(type-to-size sym) -> num`
 
-*	**`time-in-seconds`**: Formats a nanosecond duration as a decimal seconds
-	string.
+*	**`time-in-seconds`**: Microseconds as seconds, a str with six places.
 
 	*	`(time-in-seconds time) -> str`
 
-*	**`lisp-nodes`**: Returns a list of active Lisp cluster node IDs.
+*	**`lisp-nodes`**: The ids of the nodes known. With a system id, only
+	those of that machine, with `:t`, only those of this one, which share its
+	file system.
 
 	*	`(lisp-nodes [system]) -> nodes`
 
-*	**`os` / `cpu` / `abi`**: Returns target host OS, CPU, and ABI symbols.
-
-	*	`(os) -> sym`
-
-	*	`(cpu) -> sym`
-
-	*	`(abi) -> sym`
-
-*	**`system-id`**: Returns the host machine unique system identifier node ID.
+*	**`system-id`**: The system id of this node, the same on every node of
+	the machine.
 
 	*	`(system-id) -> nodeid`
 

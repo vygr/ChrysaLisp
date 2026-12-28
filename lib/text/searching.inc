@@ -124,10 +124,6 @@
 			(list (first (first match)) (second (first match))
 				(splice text rep_str (nums-add p_nums t_nums)))) match_lst))
 
-(defun replace-regex-edits (text pattern compiled)
-	; (replace-regex-edits text pattern compiled|rep_str) -> ((start end rep_str) ...)
-	(replace-edits text (matches text pattern) compiled))
-
 (defun replace-str-edits (text pattern compiled)
 	; (replace-str-edits text pattern compiled|rep_str) -> ((start end rep_str) ...)
 	(replace-edits text (substr text pattern) compiled))
@@ -144,6 +140,6 @@
 
 ;module
 (export-symbols '(found? match? substr matches matches-lines query replace-compile
-		replace-matches replace-edits replace-regex-edits replace-str-edits
+		replace-matches replace-edits replace-str-edits
 		replace-regex replace-str))
 (env-pop)

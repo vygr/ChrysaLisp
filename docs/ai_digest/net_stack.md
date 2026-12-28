@@ -27,7 +27,7 @@ expressly avoided:
 
 2. **Stack-Based, Non-Recursive Parsers:** ChrysaLisp tasks operate with small,
    fixed stack limits optimized for cooperative scheduling. Both the JSON parser
-   (`json-parse`) and serializer (`json-stringify`) use explicit Lisp heap stacks
+   (`json-to-tre`) and serializer (`json-from-tre`) use explicit Lisp heap stacks
    to manage nested arrays and objects, eliminating the danger of call-stack
    overflows on deeply nested structures.
 
@@ -152,7 +152,7 @@ between JSON text and native ChrysaLisp data structures.
 
 * **Null (`null`):** `:nil`.
 
-### 3.2. Streaming Parser (`json-parse`)
+### 3.2. Streaming Parser (`json-to-tre`)
 
 The parser processes an input string or open `stream`:
 
@@ -181,13 +181,14 @@ The parser processes an input string or open `stream`:
    fixed-point numbers resolve via `str-to-num`, while numbers containing `"e"`
    or `"E"` resolve via `str-to-double`.
 
-### 3.3. Iterative Serializer (`json-stringify`)
+### 3.3. Iterative Serializer (`json-from-tre`)
 
-`json-stringify` serializes any ChrysaLisp data structure into compact JSON
+`json-from-tre` serializes any ChrysaLisp data structure into compact JSON
 without recursion:
 
-* **Container Traversal:** An explicit stack walks nested `pmap` and `list`
-  structures. At each node, items are partitioned, converted to key/value pairs,
+* **Container Traversal:** An explicit stack walks the nested containers: a
+  `pmap`, `Emap`, `Fmap` or `Lmap` is an object, a list, a set or an array of
+  numbers an array. At each node, items are partitioned, converted to key/value pairs,
   and joined with commas.
 
 * **Scalar Serialization:**
@@ -200,9 +201,6 @@ without recursion:
 
   * Strings are processed through `json-escape-str`, which uses `(escape s)` and
     `splice` to escape quotes and control characters.
-
-* **Tree Shims:** Convenience functions `json-to-tre` and `json-from-tre` provide
-  symmetric conversion interfaces for tree-processing pipelines.
 
 ## 4. The HTTP/1.1 Client (`lib/net/http.inc`)
 
@@ -512,14 +510,14 @@ Usage: nettest [options] [url|host] [port]
 	(defq url (cat "http://api.example.com/users/" (str user_id)))
 	(when (defq resp (http-get url (pmap :accept "application/json")))
 		(when (= (pfind resp :status) 200)
-			(json-parse (http-body-str resp)))))
+			(json-to-tre (http-body-str resp)))))
 ```
 
 ### 7.2. Posting JSON Data
 
 ```vdu
 (defun update-status (status_msg)
-	(defq payload (json-stringify (pmap :status status_msg :active :t)))
+	(defq payload (json-from-tre (pmap :status status_msg :active :t)))
 	(http-post "http://api.example.com/status" payload
 		(pmap :content-type "application/json")))
 ```

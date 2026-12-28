@@ -101,13 +101,6 @@
 		a (at i))
 	(if (= t +double_0) a (+ a (* t (- (at (inc i)) a)))))
 
-(defun path-between (a b t)
-	; (path-between a b t) -> (p up)
-	;the place t of the way from place a to place b, each (p up), the up of
-	;the nearer
-	(list (vec-lerp (first a) (first b) t)
-		(second (if (< t +double_1/2) a b))))
-
 ;module
-(export-symbols '(path-frames path-make path-n path-index path-at path-lift path-level path-way path-out path-along path-between))
+(export-symbols '(path-frames path-make path-n path-index path-at path-lift path-level path-way path-out path-along ))
 (env-pop)

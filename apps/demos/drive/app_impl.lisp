@@ -499,11 +499,6 @@
 		((setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 			(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t)))))
 
-(defun road-mix (vs s)
-	; (road-mix vs s) -> double
-	;a value of each sample so far round, (race-mix)
-	(race-mix race vs s))
-
 (defun road-at (s across)
 	; (road-at s across) -> doubles
 	;where on the road so far round and across, (race-at)
@@ -1029,15 +1024,15 @@
 	;trees', drawn from the next frame, unless it has been let go of
 	;meanwhile; the land and the road in the sun's map too
 	(defq mid (getf msg +chunk_reply_id) data (slice msg (const (+ +chunk_reply_data (* +tree_size +long_size))) -1)
-		at (+ 48 (getf msg +chunk_reply_mesh)))
+		at (+ +chunk_box_bytes (getf msg +chunk_reply_mesh)))
 	(when (defq key (. outs :find mid))
 		(. outs :erase mid)
 		(when (and (defq known (. chunks :find key)) (= (elem-get known +chunk_held_kind) +chunk_kind_circuit))
 			(. chunks :erase key)
-			(circuit-came (slice data 48 at))
+			(circuit-came (slice data +chunk_box_bytes at))
 			(setq known :nil))
 		(when known
-			(defq kind (elem-get known +chunk_held_kind) verts (push (floats) (slice data 48 at))
+			(defq kind (elem-get known +chunk_held_kind) verts (push (floats) (slice data +chunk_box_bytes at))
 				files (cond ((= kind +chunk_kind_road) (list road_files road_sun_files))
 					((= kind +chunk_kind_unit) (list tree_files tree_sun_files))
 					((list land_files land_sun_files))))
@@ -1055,8 +1050,8 @@
 				(map! (# (get-long msg (+ +chunk_reply_data (* (!) +long_size)))) '() 0 +tree_size))
 			(if (nempty? kinds) (elem-set known +chunk_held_trees kinds))
 			(elem-set known +chunk_held_state :mesh)
-			(elem-set known +chunk_held_box (push (doubles) (slice data 0 48)))
-			(elem-set known +chunk_held_bytes (defq bytes (- (length data) 48)))
+			(elem-set known +chunk_held_box (push (doubles) (slice data 0 +chunk_box_bytes)))
+			(elem-set known +chunk_held_bytes (defq bytes (- (length data) +chunk_box_bytes)))
 			(setq mesh_bytes (+ mesh_bytes bytes)))))
 
 (defun chunks-trim (drawn wanted)

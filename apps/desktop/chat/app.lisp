@@ -13,6 +13,12 @@
 (defq +config_version 100 +heartbeat_us (* 10 +second) +presence_timeout_us (* 15 +second)
 	+max_display 100 +max_history 500 +max_channels 128)
 
+;what a message to others begins with, a heartbeat, a file, one to a single
+;user; what one in the chat does that is a file; and what the name of a
+;file that came does, where it is kept
+(defq +chat_tag_beat "HEARTBEAT:" +chat_tag_file "FILE:" +chat_tag_dm "DM:"
+	+chat_tag_sent "@file " +chat_tag_kept "chat_")
+
 (enums +event +event_size
 	(enum connect disconnect send attach)
 	(erange channel_select +max_channels) (erange channel_delete +max_channels))
@@ -28,7 +34,7 @@
 	*current_sys_id* :nil *current_name* :nil
 	*connected* :nil *chat_entry* :nil select :nil *picker* :nil
 	;a file sent is no bigger than this, and those that come are kept here
-	+max_file (* 8 1024 1024)
+	+megabyte (* 1024 1024) +max_file (* 8 +megabyte)
 	*my_sys_id_hex* (hex-encode (system-id)))
 
 (defun channel-key (sys_id_hex cname)
@@ -158,8 +164,8 @@
 	(defq name (path-name path)
 		ext (path-ext name))
 	;one that came is kept as chat_<time>_<name>, it is shown by its name
-	(and (starts-with "chat_" name) (defq under (find "_" (slice name 5 -1)))
-		(setq name (slice name (+ 6 under) -1)))
+	(and (starts-with +chat_tag_kept name) (defq under (find "_" (slice name (const (length +chat_tag_kept)) -1)))
+		(setq name (slice name (+ (const (inc (length +chat_tag_kept))) under) -1)))
 	(defq view (Flow))
 	(def view :flow_flags +flow_down_fill :paper +argb_grey15)
 	(def (defq md (Md)) :page_width page_w :zoom 1.0 :base_font_size 13)
@@ -179,8 +185,8 @@
 
 (defun create-chat-md (sender body page_w)
 	;a message, or a file that came: "@file " and where it was kept
-	(if (starts-with "@file " body)
-		(create-file-view sender (slice body 6 -1) page_w)
+	(if (starts-with +chat_tag_sent body)
+		(create-file-view sender (slice body (const (length +chat_tag_sent)) -1) page_w)
 		(def (defq md (Md)) :page_width page_w :zoom 1.0 :base_font_size 13)
 		(. md :populate_lines (format-chat-lines sender body))
 		md))
@@ -317,8 +323,8 @@
 (defun add-chat-message (raw_msg)
 	; check for DM prefix "DM:<target>:<message>"
 	(defq is_dm :nil target_recipient :nil actual_msg raw_msg)
-	(when (starts-with "DM:" raw_msg)
-		(defq rest_msg (slice raw_msg 3 -1)
+	(when (starts-with +chat_tag_dm raw_msg)
+		(defq rest_msg (slice raw_msg (const (length +chat_tag_dm)) -1)
 			col_pos (find ":" rest_msg))
 		(when col_pos
 			(setq is_dm :t
@@ -372,7 +378,7 @@
 (defun send-heartbeat ()
 	(defq my_name (get :clear_text *chat_name*))
 	(bump-presence *my_sys_id_hex* my_name)
-	(defq hb (cat "HEARTBEAT:" *my_sys_id_hex* "," my_name)
+	(defq hb (cat +chat_tag_beat *my_sys_id_hex* "," my_name)
 		my_mbox_hex (if *connected* (hex-encode (elem-get select +select_chat)) ""))
 	(each (lambda (triple)
 			(bind '(& mbox_hex &ignore) triple)
@@ -382,7 +388,7 @@
 
 (defun process-heartbeat (msg)
 	; msg = "HEARTBEAT:<sys_id_hex>,<name>"
-	(defq payload (slice msg (const (length "HEARTBEAT:")) -1)
+	(defq payload (slice msg (const (length +chat_tag_beat)) -1)
 		parts (split payload ","))
 	(when (= (length parts) 2)
 		(bind '(sys_id_hex cname) parts)
@@ -474,7 +480,7 @@
 
 (defun file-keep (name data)
 	; (file-keep name data) -> path
-	(defq path (cat (get :home *env*) "chat_" (str (pii-time)) "_" name))
+	(defq path (cat (get :home *env*) +chat_tag_kept (str (pii-time)) "_" name))
 	(save data path)
 	path)
 
@@ -484,16 +490,16 @@
 	(and (> (length path) 0) (defq data (name-load path))
 		(cond
 			((> (length data) +max_file)
-				(add-chat-message (cat "<System> " path " is more than " (str (/ +max_file 1048576)) "MB, not sent")))
+				(add-chat-message (cat "<System> " path " is more than " (str (/ +max_file +megabyte)) "MB, not sent")))
 			(:t (unless *connected*
 					(connect-chat)
 					(mail-timeout (elem-get select +select_heartbeat) +heartbeat_us 0))
 				(defq my_name (get :clear_text *chat_name*)
 					name (path-name path)
 					is_dm (and *current_sys_id* (nql *current_name* "global"))
-					msg (cat "FILE:" (if is_dm *current_name* "") "\n" my_name "\n"
+					msg (cat +chat_tag_file (if is_dm *current_name* "") "\n" my_name "\n"
 						name "\n" data)
-					entry (cat "<" my_name "> @file " path "\n"))
+					entry (cat "<" my_name "> " +chat_tag_sent path "\n"))
 				(cond
 					(is_dm
 						(ensure-chat-bucket *current_sys_id* *current_name*)
@@ -520,7 +526,7 @@
 		(when b
 			(defq rest2 (slice rest1 (inc b) -1) c (find nl rest2))
 			(when c
-				(list (slice msg 5 a) (slice rest1 0 b)
+				(list (slice msg (const (length +chat_tag_file)) a) (slice rest1 0 b)
 					(slice rest2 0 c) (slice rest2 (inc c) -1))))))
 
 (defun receive-file (msg)
@@ -529,8 +535,8 @@
 	(when (defq parts (parse-file-msg msg))
 		(bind '(target sender name data) parts)
 		(defq path (file-keep (path-name name) data))
-		(add-chat-message (cat (if (nempty? target) (cat "DM:" target ":") "")
-				"<" sender "> @file " path))))
+		(add-chat-message (cat (if (nempty? target) (cat +chat_tag_dm target ":") "")
+				"<" sender "> " +chat_tag_sent path))))
 
 ;;;; ── tooltips ────────────────────────────────────────────────────────────────
 
@@ -560,8 +566,8 @@
 				(render-channel-list))
 			(+select_chat
 				(cond
-					((starts-with "HEARTBEAT:" *msg*) (process-heartbeat *msg*))
-					((starts-with "FILE:" *msg*) (receive-file *msg*))
+					((starts-with +chat_tag_beat *msg*) (process-heartbeat *msg*))
+					((starts-with +chat_tag_file *msg*) (receive-file *msg*))
 					((add-chat-message *msg*))))
 			(+select_picker
 				(if (defq path (. *picker* :took *msg*)) (send-file path)))
@@ -594,7 +600,7 @@
 											(ensure-chat-bucket *current_sys_id* *current_name*)
 											(push-chat-msg *current_sys_id* *current_name* full_msg)
 											; send direct message to the selected peer only
-											(broadcast (cat "DM:" *current_name* ":" full_msg) :t *current_name* *current_sys_id*))
+											(broadcast (cat +chat_tag_dm *current_name* ":" full_msg) :t *current_name* *current_sys_id*))
 										(:t
 											; record in global channel only
 											(ensure-chat-bucket :nil "global")

@@ -187,11 +187,16 @@
 ; the road
 ;;;;;;;;;;;;;;;;
 
-;the circuit the road was last asked of, and what is read of it: its six
-;curves, its step, half its width and how sharp it bends at each sample.
-;A car asks where the road is many times a step, and a look up of a field
-;of the circuit is half the cost of the asking, so what is read is read
-;the once, till another circuit is asked of
+;the curves of a circuit that are read, in this order: the road's middle,
+;its height, its way and its bank
+(enums +race_curve 0
+	(enum x z h tx tz bank))
+
+;the circuit the road was last asked of, and what is read of it: its
+;curves, a +race_curve each, its step, half its width and how sharp it
+;bends at each sample. A car asks where the road is many times a step, and
+;a look up of a field of the circuit is half the cost of the asking, so
+;what is read is read the once, till another circuit is asked of
 (defq race_at_circuit :nil race_at_curves :nil race_at_step :nil race_at_half :nil race_at_ks :nil)
 
 (defmacro race-read (race)
@@ -201,13 +206,6 @@
 		(setq race_at_circuit c race_at_curves (map (# (. c :find %0)) '(:xs :zs :hs :txs :tzs :banks))
 			race_at_step (. c :find :step) race_at_half (* (. c :find :width) +double_1/2)
 			race_at_ks (. c :find :ks)))))
-
-(defun race-mix (race vs s)
-	; (race-mix race vs s) -> double
-	;a value of each sample, vs, so far round, s, between the samples on a
-	;curve through them, not a line from each to the next, (curve-mix)
-	(race-read race)
-	(curve-mix vs (/ s race_at_step)))
 
 (defun race-at (race s across)
 	; (race-at race s across) -> doubles
@@ -224,7 +222,7 @@
 	;the way the road goes so far round, from the world's x, turning to the
 	;right as it grows, of its way's samples, (curve-angle)
 	(race-read race)
-	(curve-angle (elem-get race_at_curves 3) (elem-get race_at_curves 4) (/ s race_at_step)))
+	(curve-angle (elem-get race_at_curves +race_curve_tx) (elem-get race_at_curves +race_curve_tz) (/ s race_at_step)))
 
 (defun race-field (race cars)
 	; (race-field race cars) -> cars
@@ -353,16 +351,6 @@
 				(or (< (abs (- theirs (if plan (first (car-path-across race car plan (+ (- s (first plan)) by))) across)))
 						(- +car_wide +touch_give))
 					(and (< (abs (- theirs across)) (+ +car_wide +touch_near)) (> by +alongside_by)))
-				(or (not out) (< (elem-get o +car_s) (elem-get out +car_s))) (setq out o)))
-		(elem-get race +race_cars))
-	out)
-
-(defun car-ahead (race car)
-	; (car-ahead race car) -> :nil | car
-	;the nearest other car in front of a car, wherever across the road
-	(defq s (elem-get car +car_s) out :nil)
-	(each (lambda (o)
-			(and (nql o car) (> (elem-get o +car_s) s)
 				(or (not out) (< (elem-get o +car_s) (elem-get out +car_s))) (setq out o)))
 		(elem-get race +race_cars))
 	out)

@@ -54,6 +54,10 @@
 	;corners are this near
 	+cut_tiny (n2d 0.0001) +cut_near (n2d 0.01) +cut_square (n2d 0.001))
 
+;the plane a detail's face is marked in, (trim-quad)
+(enums +plane 0
+	(enum xz zy xy))
+
 ;the plan whose buildings are being made, and the last mark of what is
 ;made, 1 seen far off, to be let go where the near objects are, 2 a
 ;building's parts, let go of nowhere, else 0; and as one is made of its
@@ -163,7 +167,7 @@
 				h (rnd-hash-next h) r2 (rnd-hash-unit h) h (rnd-hash-next h) r3 (rnd-hash-unit h) id (rnd-hash-next h)
 				tint (rnd-hash-unit id))
 			(case district
-				(0 ;the core: a podium to the pavement, a tower set back on it
+				(+district_core ;the core: a podium to the pavement, a tower set back on it
 					(defq kind (if (< r0 (const (n2d 0.6))) +kind_glass +kind_office)
 						y0 (base-of plan x0 z0 x1 z1) podium (+ 2 (n2i (* r1 +double_3)))
 						inset (+ +double_4 (* r2 +double_5))
@@ -172,7 +176,7 @@
 					(defq tx0 (+ x0 inset) tz0 (+ z0 inset) tx1 (- x1 inset) tz1 (- z1 inset))
 					(and (> (- tx1 tx0) (const (n2d 12))) (> (- tz1 tz0) (const (n2d 12)))
 						(push out (mass tx0 tz0 tx1 tz1 (elem-get (last out) +box_y1) floors kind tint))))
-				(1 ;offices and shops: to the pavement, now and then a storey or
+				(+district_offices ;offices and shops: to the pavement, now and then a storey or
 					;two set back on top
 					(defq kind (if (< r0 (- +double_1 office_brick)) +kind_office +kind_brick) y0 (base-of plan x0 z0 x1 z1)
 						floors (n2i (+ office_least (* r1 office_more))))
@@ -180,12 +184,12 @@
 					(when (< r2 +three_tenths)
 						(defq inset +double_3)
 						(push out (mass (+ x0 inset) (+ z0 inset) (- x1 inset) (- z1 inset) (elem-get (last out) +box_y1) (+ 1 (n2i (* r3 +double_2))) kind tint))))
-				(2 ;flats: a slab set back from the pavement in its grounds
+				(+district_flats ;flats: a slab set back from the pavement in its grounds
 					(defq kind (if (< r0 (- +double_1 flats_brick)) +kind_flats +kind_brick)
 						inset (+ +double_3 (* r1 +double_3)) floors (n2i (+ flats_least (* r2 flats_more))))
 					(defq a0 (+ x0 inset) c0 (+ z0 inset) a1 (- x1 inset) c1 (- z1 inset))
 					(push out (mass a0 c0 a1 c1 (base-of plan a0 c0 a1 c1) floors kind tint)))
-				(3 ;depots: a shed in its yard, or the yard alone
+				(+district_depots ;depots: a shed in its yard, or the yard alone
 					(when (> r0 +double_1/5)
 						(defq inset (+ +double_4 (* r1 +double_6)) a0 (+ x0 inset) c0 (+ z0 inset) a1 (- x1 inset) c1 (- z1 inset))
 						(push out (mass a0 c0 a1 c1 (base-of plan a0 c0 a1 c1) 1 +kind_shed tint))))
@@ -200,11 +204,11 @@
 (defun trim-quad (s ps n plane kind id)
 	; (trim-quad s ps n plane kind id)
 	;a face of a detail, its four corners in turn, facing n, each marked
-	;where it is in its plane, 0 x and z, 1 z and y, 2 x and y
+	;where it is in its plane, a +plane
 	(city-quad s ps (list n n n n)
 		(map (lambda (p) (case plane
-				(0 (doubles kind (first p) (third p) id *far_mark*))
-				(1 (doubles kind (third p) (second p) id *far_mark*))
+				(+plane_xz (doubles kind (first p) (third p) id *far_mark*))
+				(+plane_zy (doubles kind (third p) (second p) id *far_mark*))
 				(:t (doubles kind (first p) (second p) id *far_mark*)))) ps)
 		n))
 
@@ -248,12 +252,12 @@
 		(*leaf_box* (*leaf_box* x0 y0 z0 x1 y1 z1 kind id under))
 		(:t (defq a (doubles x0 y0 z0) b (doubles x1 y0 z0) c (doubles x1 y0 z1) d (doubles x0 y0 z1)
 				e (doubles x0 y1 z0) f (doubles x1 y1 z0) g (doubles x1 y1 z1) h (doubles x0 y1 z1))
-			(trim-face s (list e f g h) (const (doubles +double_0 +double_1 +double_0)) 0 kind id)
-			(if under (trim-face s (list a d c b) (const (doubles +double_0 +double_-1 +double_0)) 0 kind id))
-			(trim-face s (list b c g f) (const (doubles +double_1 +double_0 +double_0)) 1 kind id)
-			(trim-face s (list d a e h) (const (doubles +double_-1 +double_0 +double_0)) 1 kind id)
-			(trim-face s (list c d h g) (const (doubles +double_0 +double_0 +double_1)) 2 kind id)
-			(trim-face s (list a b f e) (const (doubles +double_0 +double_0 +double_-1)) 2 kind id))))
+			(trim-face s (list e f g h) (const (doubles +double_0 +double_1 +double_0)) +plane_xz kind id)
+			(if under (trim-face s (list a d c b) (const (doubles +double_0 +double_-1 +double_0)) +plane_xz kind id))
+			(trim-face s (list b c g f) (const (doubles +double_1 +double_0 +double_0)) +plane_zy kind id)
+			(trim-face s (list d a e h) (const (doubles +double_-1 +double_0 +double_0)) +plane_zy kind id)
+			(trim-face s (list c d h g) (const (doubles +double_0 +double_0 +double_1)) +plane_xy kind id)
+			(trim-face s (list a b f e) (const (doubles +double_0 +double_0 +double_-1)) +plane_xy kind id))))
 
 (defun box-plinth (s m)
 	; (box-plinth s m)
@@ -342,13 +346,13 @@
 		way (lambda (a yy b) (if along_x (vec-norm (doubles a yy b)) (vec-norm (doubles b yy a))))
 		e +eaves)
 	(trim-face s (list (at (- a0 e) y (- b0 e)) (at (+ a1 e) y (- b0 e)) (at (+ a1 e) ridge bm) (at (- a0 e) ridge bm))
-		(way +double_0 half (neg rise)) 0 +kind_metal id)
+		(way +double_0 half (neg rise)) +plane_xz +kind_metal id)
 	(trim-face s (list (at (+ a1 e) y (+ b1 e)) (at (- a0 e) y (+ b1 e)) (at (- a0 e) ridge bm) (at (+ a1 e) ridge bm))
-		(way +double_0 half rise) 0 +kind_metal id)
+		(way +double_0 half rise) +plane_xz +kind_metal id)
 	(each (lambda ((a o b c))
 			(defq n (way o +double_0 +double_0))
-			(trim-face s (list (at a y b) (at a y bm) (at a ridge bm) (at a y b)) n (if along_x 1 2) +wall_clad id)
-			(trim-face s (list (at a y bm) (at a y c) (at a y c) (at a ridge bm)) n (if along_x 1 2) +wall_clad id))
+			(trim-face s (list (at a y b) (at a y bm) (at a ridge bm) (at a y b)) n (if along_x +plane_zy +plane_xy) +wall_clad id)
+			(trim-face s (list (at a y bm) (at a y c) (at a y c) (at a ridge bm)) n (if along_x +plane_zy +plane_xy) +wall_clad id))
 		(list (list a0 +double_-1 b1 b0) (list a1 +double_1 b0 b1))))
 
 (defun mass-top (m)
@@ -460,7 +464,7 @@
 									(vec-norm (doubles (* nx +awning_out) (- awning_top foot) (* nz +awning_out)))
 									;marked along the front, so its stripes run down
 									;the cloth on every face, as its part's do
-									(if (= nz +double_0) 1 2) (+ +kind_canvas hue) id)))
+									(if (= nz +double_0) +plane_zy +plane_xy) (+ +kind_canvas hue) id)))
 						(if (door? (!) id)
 							(on-face s face (+ f0 (* part +three_tenths)) (- f1 (* part +three_tenths))
 								(- y0 +sunk) (+ y0 +sunk +step_high) +double_0 +step_out +kind_trim id)))
@@ -561,7 +565,7 @@
 										(max px0 px1 (+ px1 ox)) yt (max pz0 pz1 (+ pz1 oz)) +kind_trim id :t)
 									(trim-face s (list (doubles (+ px0 ox) yt (+ pz0 oz)) (doubles (+ px1 ox) yt (+ pz1 oz))
 											(doubles (+ px1 ox) (+ yt +railing) (+ pz1 oz)) (doubles (+ px0 ox) (+ yt +railing) (+ pz0 oz)))
-										(doubles nx +double_0 nz) (if (= nz +double_0) 1 2) +kind_rail id)
+										(doubles nx +double_0 nz) (if (= nz +double_0) +plane_zy +plane_xy) +kind_rail id)
 									;its two sides, from the wall out to its front, seen
 									;from without and within: as a leaf one sheet, behind
 									;the side seen from without, out to the front's back
@@ -570,8 +574,8 @@
 									(each (lambda ((qx qz without within))
 											(defq side (list (doubles qx yt qz) (doubles (+ qx sx) yt (+ qz sz))
 												(doubles (+ qx sx) (+ yt +railing) (+ qz sz)) (doubles qx (+ yt +railing) qz)))
-											(trim-face s side without (if (= nz +double_0) 2 1) +kind_rail id)
-											(unless *leaf_face* (trim-face s side within (if (= nz +double_0) 2 1) +kind_rail id)))
+											(trim-face s side without (if (= nz +double_0) +plane_xy +plane_zy) +kind_rail id)
+											(unless *leaf_face* (trim-face s side within (if (= nz +double_0) +plane_xy +plane_zy) +kind_rail id)))
 										(list (list px0 pz0 back along) (list px1 pz1 along back)))))
 							'() 0 (* bays (dec floors)))))
 				faces)
@@ -639,17 +643,10 @@
 		(list (doubles kind ci cj id +double_0) (doubles kind u1 cj id +double_0)
 			(doubles kind u1 v1 id +double_0) (doubles kind ci v1 id +double_0)) n))
 
-(defun f-box (sv fc s0 s1 y0 y1 o0 o1 kind id &optional under)
-	; (f-box sv fc s0 s1 y0 y1 o0 o1 kind id [under])
-	;a box on a face, from s0 to s1 along, y0 to y1 up and o0 to o1 out
-	(defq p (fp fc s0 y0 o0) q (fp fc s1 y1 o1))
-	(trim-box sv (min (first p) (first q)) y0 (min (third p) (third q))
-		(max (first p) (first q)) y1 (max (third p) (third q)) kind id under))
-
 (defun f-part (sv fc s0 s1 y0 y1 o0 o1 kind id sides)
 	; (f-part sv fc s0 s1 y0 y1 o0 o1 kind id sides)
-	;a box on a face, as (f-box), of only the sides of it that are seen:
-	;any of :front, out, :back, in, :left at s0, :right at s1, :top and
+	;a box on a face, from s0 to s1 along, y0 to y1 up and o0 to o1 out, of
+	;only the sides of it that are seen: any of :front, out, :back, in, :left at s0, :right at s1, :top and
 	;:bottom
 	(enum-bind +face fc tx tz nx nz)
 	(defq c (lambda (s y o m) (list (fp fc s y o) m)))

@@ -354,11 +354,6 @@
 	(if (get :file vol) (stream-flush (get :stream vol)))
 	vol)
 
-(defun exfat-next (vol cluster)
-	;the cluster that follows this one, from the allocation table
-	(get-uint (exfat-read vol (+ (<< (get :fat_offset vol) (get :sector_shift vol))
-				(* cluster 4)) 4) 0))
-
 (defun exfat-chain-part (vol cluster most)
 	; (exfat-chain-part vol cluster most) -> (clusters next)
 	;of a chain from this cluster on, as many as most, from the allocation
@@ -673,11 +668,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; writing, the bitmap and the clusters
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-(defun exfat-used? (vol cluster)
-	;is a cluster in use, the bitmap has a bit for each, +exfat_first_cluster is bit 0
-	(defq bit (- cluster +exfat_first_cluster))
-	(/= 0 (logand (code (get :bitmap vol) 1 (>> bit 3)) (<< 1 (logand bit 7)))))
 
 (defun exfat-mark (vol cluster used)
 	(defq bit (- cluster +exfat_first_cluster) bitmap (get :bitmap vol) i (>> bit 3)

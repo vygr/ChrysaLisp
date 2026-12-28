@@ -13,3 +13,12 @@
 
 (enums +pcb_state 0
 	(enum routing routed short drc))
+
+;how a board is shown, as pads and tracks or as each layer's Gerber plot is, a
+;button each of the mode bar
+(enums +pcb_mode 0
+	(enum normal gerber))
+
+;what is shown for every layer, else the layer, 0 the first; the layer bar's
+;buttons are of these from this on, so each is one after what it shows
+(defq +pcb_show_all -1)

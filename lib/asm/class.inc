@@ -54,11 +54,6 @@
 	;%1 = slot method name
 	(elem-get (method-lookup %0 %1) +method_path))
 
-(defun s-path (%0 %1)
-	;%0 = class name
-	;%1 = slot method name
-	(elem-get (method-lookup (pfind *supers* %0) %1) +method_path))
-
 (defun f-entry (%0 %1 %2)
 	;%0 = class name
 	;%1 = slot method name
@@ -274,15 +269,6 @@
 		(vp-ret)
 		(fn-jump (elem-get m +method_path))))
 
-(defun s-bind (%0 %1 %2)
-	;%0 = class name
-	;%1 = member name
-	;%2 = reg
-	(defq m (method-lookup (pfind *supers* %0) %1))
-	(if (eql (elem-get m +method_type) :static)
-		(throw "Method is static !" (list (pfind *supers* %0) %1)))
-	(fn-bind (elem-get m +method_path) %2))
-
 (defun v-call (%0 %1 &optional %2 %3 %4 %5)
 	;%0 = class name
 	;%1 = member name
@@ -343,14 +329,6 @@
 		(throw "Method is static ! Use f-jmp ?" (list %0 %1)))
 	(assign %2 (elem-get m +method_in))
 	(fn-jump (elem-get m +method_path)))
-
-(defun d-bind (%0 %1 %2)
-	;%0 = class name
-	;%1 = member name
-	;%2 = reg
-	(if (eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
-		(throw "Method is static ! Use f-bind ?" (list %0 %1)))
-	(fn-bind (elem-get m +method_path) %2))
 
 (defun r-call (%0 %1 &optional %2 %3 %4)
 	;%0 = class name

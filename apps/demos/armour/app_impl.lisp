@@ -212,7 +212,7 @@
 	;rather ahead than behind
 	units :nil unit_files (list (cat *app_root* "mech_vertex.shader") (cat *app_root* "mech_lit.shader"))
 	unit_sun_files (list (cat *app_root* "mech_sun.shader") "lib/gpu/shaders/sun_depth.shader")
-	+unit_meshes 30000000 +unit_crowd ''((:mech 0 3) (:mech 1 2) (:mech 2 1) (:tank 3 14)) +unit_clear (n2d 200) +unit_nearest (n2d 125) +unit_by (n2d 200) +unit_behind (n2d 90)
+	+unit_meshes 30000000 +unit_crowd `'((:mech ,+design_scout 3) (:mech ,+design_walker 2) (:mech ,+design_brawler 1) (:tank ,+design_tank 14)) +unit_clear (n2d 200) +unit_nearest (n2d 125) +unit_by (n2d 200) +unit_behind (n2d 90)
 	;how bright a mech's beam is as it looks about, and held on the walker,
 	;and how far it reaches, by its design; and how much of all that, and
 	;of the walker's own light, there is by day, all of it by night, or
@@ -1503,7 +1503,7 @@
 				(. wreck :crush (nums-add at (const (doubles +double_0 +double_1 +double_0))) +unit_crush)
 				(fires-stamp at)
 				;a brawler goes through trees and lamps, felling them
-				(if (= (get :design unit) 2) (. wreck :fell (nums-add at (const (doubles +double_0 +double_2 +double_0))) +unit_fells
+				(if (= (get :design unit) +design_brawler) (. wreck :fell (nums-add at (const (doubles +double_0 +double_2 +double_0))) +unit_fells
 					(doubles (sin (get :yaw unit)) +double_0 (neg (cos (get :yaw unit))))))
 				(hit-heard (. sounds :pick :step side) at (elem-get *unit_carry* (get :design unit)) +unit_steps))
 			((eql (get :kind unit) :tank)
@@ -1776,7 +1776,7 @@
 	(each (lambda ((kind design many))
 			(times many
 				;every other one near
-				(defq which (!) squad (if (= design 0) (++ squads)) at :nil)
+				(defq which (!) squad (if (= design +design_scout) (++ squads)) at :nil)
 				(times (if squad (+ 2 (n2i (* (pick) +double_2))) 1)
 					(setq at (unit-stood kind design squad pick at (odd? which))))))
 		+unit_crowd))

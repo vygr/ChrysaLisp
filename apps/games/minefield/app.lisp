@@ -57,16 +57,16 @@
 							(logior +flow_flag_align_hcenter +flow_flag_align_vcenter) :min_width 32 :min_height 32)
 					(. game_grid :add_child mc))
 				((eql e "r")
-					(if (< 0 v 9)
+					(if (< 0 v +cell_mine)
 						(. (defq mc (Label)) :connect (+ +event_click (!)))
 						(defq mc (Label)))
 					(def mc :text
 							(cond
 								((= (defq value v) 0) "")
-								((< 0 value 9) (str value))
-								((= value 9) "X"))
+								((< 0 value +cell_mine) (str value))
+								((= value +cell_mine) "X"))
 						:flow_flags (logior +flow_flag_align_hcenter +flow_flag_align_vcenter)
-						:border 0 :ink (colorize value) :paper (if (= value 9) +argb_red (get :paper_toolbar *env*)) :min_width 32 :min_height 32)
+						:border 0 :ink (colorize value) :paper (if (= value +cell_mine) +argb_red (get :paper_toolbar *env*)) :min_width 32 :min_height 32)
 					(. game_grid :add_child mc))
 				(:t :nil))) (list game_map game_board) 0 gwh)
 	(def game_grid :grid_width gw :grid_height gh)
@@ -85,7 +85,7 @@
 			(elem-set game_map cell "r")
 			(each (lambda (it) (cond
 						((= (elem-get game_board it) 0) (push work it))
-						((< 0 (elem-get game_board it) 9) (elem-set game_map it "r"))))
+						((< 0 (elem-get game_board it) +cell_mine) (elem-set game_map it "r"))))
 				(elem-get game_adj cell))))
 	(rebuild-board))
 
@@ -144,9 +144,9 @@
 					((bits? mouse_down +button_left)
 						(cond
 							((eql (elem-get game_map cid) "f") (clicked-flag cid))
-							((= (elem-get game_board cid) 9) (clicked-mine cid) (setq game_over :t))
+							((= (elem-get game_board cid) +cell_mine) (clicked-mine cid) (setq game_over :t))
 							((= (elem-get game_board cid) 0) (clicked-blank cid))
-							((< 0 (elem-get game_board cid) 9) (clicked-value cid))
+							((< 0 (elem-get game_board cid) +cell_mine) (clicked-value cid))
 							(:t :nil)))
 					(:t
 						(cond

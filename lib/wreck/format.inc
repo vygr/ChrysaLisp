@@ -33,6 +33,11 @@
 ;how many; and a box, lo then hi
 (enums +sec 0
 	(enum name at slots first leaves))
+;a section's slots, one after another, a run of its leaves of one shape
+;each: the shape's key, and where their instances start in its buffer and
+;how many
+(enums +sec_run 0
+	(enum key at count))
 (enums +lohi 0
 	(group lo
 		(enum x0 y0 z0))

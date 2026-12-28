@@ -19,14 +19,20 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defq
-	*item_inventory* (list +frm_16x16_shield 0 0 0 0 0 0 0)
-	*item_usage* (list 48 0 0 0 0 0 0 0)
+	*item_inventory* :nil *item_usage* :nil
 	*item_selected* 0 *game_mode* +mode_auto *game_frame_count* 0
 	*item_select_pressed* :nil *item_drop_cnt* 0 *fire_held_first* :nil
 	*panel_item_sprites* (list) *panel_sight_sprite* :nil
 	+select_table
 		; item priority table matching cpp selecttable (indexed by item - +frm_16x16_gold)
 		''(19 9 11 9 12 16 14 17 15 10 18 13 20 20 8 8 8 8 8 8 8 8 8 8))
+
+(defun items-start ()
+	; the items a game starts with, a mase in the first slot and the rest empty
+	(defq slots (map! (lambda () 0) '() 0 +item_slots))
+	(setq *item_inventory* (elem-set (cat slots) 0 +frm_16x16_mase)
+		*item_usage* (elem-set slots 0 +mase_uses)))
+(items-start)
 
 (defun item-auto-select ()
 	; select best item from inventory based on priority table
@@ -48,8 +54,8 @@
 		(unless (bits? *game_flags* +fflag_iselect)
 			(setq *game_flags* (logior *game_flags* +fflag_iselect))
 			(if (bits? *game_controls* +fkey_keyc)
-				(setq *item_selected* (% (+ *item_selected* 7) 8))
-				(setq *item_selected* (% (+ *item_selected* 1) 8))))
+				(setq *item_selected* (% (+ *item_selected* (const (dec +item_slots))) +item_slots))
+				(setq *item_selected* (% (inc *item_selected*) +item_slots))))
 		(setq *game_flags* (logand *game_flags* (lognot +fflag_iselect)))))
 
 (defun clear-layer (layer)
@@ -115,12 +121,12 @@
 		+sprite_layers))
 
 (defun check-empty-mase ()
-	; if player has no offensive weapons or attack spells, grant 6 mace swings in first free slot
+	; if player has no offensive weapons or attack spells, grant a few mace swings in first free slot
 	(when (= (logand (++ *game_frame_count*) 127) 0)
-		(unless (some (# (< 0 %0 +frm_16x16_spells3)) *item_inventory*)
+		(unless (some (# (< 0 %0 +frm_16x16_white_spell)) *item_inventory*)
 			(when (defq empty_idx (find 0 *item_inventory*))
-				(elem-set *item_inventory* empty_idx +frm_16x16_shield)
-				(elem-set *item_usage* empty_idx 6)
+				(elem-set *item_inventory* empty_idx +frm_16x16_mase)
+				(elem-set *item_usage* empty_idx +mase_uses_least)
 				(when (= *game_mode* +mode_auto)
 					(item-auto-select))))))
 

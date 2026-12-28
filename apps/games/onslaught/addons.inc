@@ -40,8 +40,8 @@
 	+at_man_naptha `'(,+frm_fanatic_l_naptha ,+frm_fanatic_l_naptha1
 		,+frm_fanatic_l_naptha2 ,+frm_fanatic_l_walk4)
 	; (item uses) pairs matching cpp: 40% yellow spell, 40% green spell, 20% super helper
-	+black_spell_table `'((,+frm_16x16_spells 1) (,+frm_16x16_spells 1)
-		(,+frm_16x16_spells2 1) (,+frm_16x16_spells2 1) (,+frm_16x16_shield6 3))
+	+black_spell_table `'((,+frm_16x16_yellow_spell 1) (,+frm_16x16_yellow_spell 1)
+		(,+frm_16x16_green_spell 1) (,+frm_16x16_green_spell 1) (,+frm_16x16_super_helper 3))
 	+at_nbomb `'(,+frm_16x16_nbomb ,+frm_16x16_nbomb1 ,+frm_16x16_nbomb2 ,+frm_16x16_nbomb3)
 	+at_helper `'(,+frm_16x16_demon ,+frm_16x16_demon1)
 	+at_super_helper `'(,+frm_16x16_demon2 ,+frm_16x16_demon3))
@@ -348,10 +348,10 @@
 	(play-sfx :roar man))
 
 (defun use-black-spell (man)
-	; black spell fills all 8 inventory slots with a random powerful spell/item
+	; black spell fills all the inventory slots with a random powerful spell/item
 	(bind '(item uses) (elem-get +black_spell_table (game-random 5)))
 	(defq idx 0)
-	(while (< idx 8)
+	(while (< idx +item_slots)
 		(elem-set *item_inventory* idx item)
 		(elem-set *item_usage* idx uses)
 		(++ idx))

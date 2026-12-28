@@ -33,5 +33,5 @@
 		+event_all_1 action-all-1))
 
 ;module
-(export-symbols '(*event_map* action-row work-heard stores-start))
+(export-symbols '(*event_map* action-row event-row work-heard stores-start))
 (env-pop)

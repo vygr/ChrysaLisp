@@ -7,14 +7,12 @@
 
 ;a child of Water's farm: it makes a chunk of the reef, chunk.inc, and
 ;sends back the stones on its floors and its mesh as the shaders want it;
-;or a job of one cube, the mesh of a kind of stone, stones.inc, or of
-;weed, weeds.inc, the kind, before a stone's finest mesh its shape in
-;the world, baked here of it, lib/physics/bake.inc; or of two cubes, the mesh of a kind of fish,
-;fish.inc,
-;and how fine after the job; or a job of no cubes, the line
-;of the auto pilot along a tunnel or over the reef, route.inc, the curve
-;it is round after the job, and back its places. Its kernels and the
-;field's functions are made the first time
+;or a job that is no chunk, a +chunk_work: the mesh of a kind of stone,
+;stones.inc, or of weed, weeds.inc, before a stone's finest mesh its shape
+;in the world, baked here of it, lib/physics/bake.inc; the mesh of a kind
+;of fish, fish.inc; or the line of the auto pilot along a tunnel or over
+;the reef, route.inc, the curve it is round after the job, and back its
+;places. Its kernels and the field's functions are made the first time
 
 ;a chunk, and a stone's mesh, are kept, lib/files/cache.inc, by its place
 ;and how fine, or its kind and how fine, and the files whose code makes
@@ -79,7 +77,7 @@
 			(bind '(key reply id x y z cubes) (getf-> msg +job_key +job_reply +chunk_id
 				+chunk_x +chunk_y +chunk_z +chunk_cubes))
 			(case cubes
-				(0 (make-route key reply id x (slice msg +chunk_size -1)))
-				(1 (make-stone key reply id x y))
-				(2 (make-fish key reply id x))
+				(+chunk_work_route (make-route key reply id x (slice msg +chunk_size -1)))
+				(+chunk_work_stone (make-stone key reply id x y))
+				(+chunk_work_fish (make-fish key reply id x))
 				(:t (make-chunk key reply id x y z cubes))))))

@@ -16,7 +16,7 @@
 	`(def *vtable* ,n (lambda (this & ~a) ~_)))
 
 (defmacro defabstractmethod (n a &ignore)
-	; (defabstractmethod ([arg ...]) body)
+	; (defabstractmethod name ([arg ...]) body)
 	; Declare a method as abstract and will
 	; throw an error if invoked. Concrete
 	; classes deriving from a class with abstractions

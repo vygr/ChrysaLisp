@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; What is shot down: a building, or what is like one, one object of the
 ; world while it is whole, (:whole), broken as it is first hit into its sub-objects, its
-; tree of parts, parts.inc, each a thing of a Physics world,
+; tree of parts, tree.inc, each a thing of a Physics world,
 ; lib/physics/world.inc, asleep till it is wanted.
 ;
 ; Its parts go down the tree, a rung a blow: each mass of it a whole,
@@ -18,7 +18,7 @@
 ; down. What has come to rest goes to sleep where it
 ; lies, rubble, and costs the step nothing.
 ;
-; All is drawn of the library's leaves, leaves.inc, as the buildings whole
+; All is drawn of its leaves, format.inc, as the buildings whole
 ; are: a mass's wall sections' instances by their shapes, each shape's
 ; one buffer of those that stand there still, (wreck-show), (wreck-drawn),
 ; and its floors of each storey as few boxes as cover the bay squares
@@ -413,7 +413,7 @@
 	(each (lambda (node)
 			(defq slots (second node) i 0)
 			(while (< i (length slots))
-				(bind '(k at n) (slice slots i (setq i (+ i 3))))
+				(bind '(k at n) (slice slots i (setq i (+ i +sec_run_size))))
 				(unless (defq g (. got :find k)) (push order k) (. got :insert k (setq g (list))))
 				(push g (slice (elem-get bufs k) (* at +inst_size) (* (+ at n) +inst_size)))))
 		nodes)
@@ -2382,7 +2382,7 @@
 				(defq b (* p +sec_size) i (elem-get secs (+ b +sec_at)) end (+ i (elem-get secs (+ b +sec_slots))))
 				(while (< i end)
 					(elem-set dirty (elem-get sl i) :t)
-					(setq i (+ i 3)))
+					(setq i (+ i +sec_run_size)))
 				(when (>= p walls)
 					(elem-set (elem-get det +det_floors) j :nil)
 					(elem-set (elem-get det +det_flat) +flat_dirty :t))))

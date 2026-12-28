@@ -4,9 +4,14 @@
 	(enum copies cancel)
 	(enum source_0 source_1 path_0 path_1 up_0 all_0 up_1 all_1))
 
-;the rows of the two sides past the rest, a name and an open button
-;each, so many shown at most
-(defq +rows_max 2000 +event_rows 1000)
+;the rows of the two sides past the rest, so many shown at most, an event
+;each part of a row, (row-event)
+(enums +row_part 0
+	(enum name open))
+(defq +stores_sides 2 +rows_max 2000 +event_rows 1000
+	+event_rows_end (+ +event_rows (* +stores_sides +rows_max +row_part_size))
+	;the rules for what is there already, by their buttons of the toolbar
+	+copy_rules ''(:skip :replace :both))
 
 (defmacro stores-side (n)
 	;one side: what it shows, the folder it is at, what is in it, a row a

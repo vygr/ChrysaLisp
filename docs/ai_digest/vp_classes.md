@@ -326,8 +326,7 @@ is true of a double and a float, `(fixed?? x)` only of a fixed.
 	* Arithmetic methods (`:add`, `:sub`, `:mul`, `:div`): These methods take two
 	  source `:nums` vectors and perform the operation on each corresponding pair
 	  of elements, storing the result in a destination vector. They are implemented
-	  by the loops of `class/nums/class.inc`, `nums-loop-until` and
-	  `nums-loop-while`.
+	  by the loops of `class/nums/class.inc`, `nums-loop-until`.
 
 	* `:dot`: Computes the dot product.
 

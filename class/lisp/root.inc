@@ -292,7 +292,7 @@
 (ffi "class/str/lisp_save" save)
 ; (save str path) -> str
 (ffi "class/str/lisp_load" load)
-; (load path) -> str
+; (load path) -> :nil | str
 (ffi "class/str/lisp_create" str-alloc)
 ; (str-alloc size) -> str
 (ffi "class/str/lisp_bfind" bfind)
@@ -395,13 +395,13 @@
 (ffi "class/stream/lisp_writeline" write-line)
 ; (write-line stream str) -> bytes
 (ffi "class/stream/lisp_readavail" read-avail)
-; (read-avail stream) -> :nil | num
+; (read-avail stream) -> :nil | str
 (ffi "class/stream/lisp_avail" stream-avail)
 ; (stream-avail stream) -> num
 (ffi "class/stream/lisp_flush" stream-flush)
 ; (stream-flush stream) -> stream
 (ffi "class/stream/lisp_seek" stream-seek)
-; (stream-seek stream offset whence) -> stream
+; (stream-seek stream offset whence) -> num
 (ffi "class/stream/lisp_read_bits" read-bits)
 ; (read-bits stream (nums bit_pool bit_pool_size) num_bits) -> (data|-1)
 (ffi "class/stream/lisp_write_bits" write-bits)
@@ -487,7 +487,7 @@
 (ffi "sys/pii/lisp_writechar" pii-write-char)
 ; (pii-write-char fd char) -> char
 (ffi "sys/pii/lisp_remove" pii-remove)
-; (pii-remove path)
+; (pii-remove path) -> num
 (ffi "sys/pii/lisp_time" pii-time)
 ; (pii-time) -> us
 (ffi "sys/pii/lisp_exit" pii-exit)
@@ -539,7 +539,7 @@
 (ffi "sys/task/lisp_count" task-count)
 ; (task-count bias) -> count
 (ffi "sys/task/lisp_sleep" task-sleep)
-; (task-sleep usec)
+; (task-sleep usec) -> :t
 (ffi "sys/task/lisp_timeslice" task-slice)
 ; (task-slice)
 (ffi "sys/task/lisp_priority" task-priority)
@@ -563,7 +563,7 @@
 ; (mail-nodes) -> (str ...)
 ;each is the node id, then the id of the machine the node is on
 (ffi "sys/mail/lisp_enquire" mail-enquire)
-; (mail-enquire prefix) -> netids
+; (mail-enquire prefix) -> (str ...)
 (ffi "sys/mail/lisp_poll" mail-poll)
 ; (mail-poll mboxs) -> :nil | idx
 (ffi "sys/mail/lisp_validate" mail-validate)
@@ -575,7 +575,7 @@
 (ffi "sys/mail/lisp_send" mail-send)
 ; (mail-send mbox str)
 (ffi "sys/mail/lisp_timeout" mail-timeout)
-; (mail-timeout mbox ns id) -> mbox
+; (mail-timeout mbox usec id) -> mbox
 
 (defq *root_env* (env)
 	*module_class/lisp/root.inc* :t
@@ -1750,7 +1750,7 @@
 				:t))))
 
 (defun import-from (module &optional symbols classes)
-	; (import-from [symbols classes])
+	; (import-from module [symbols classes])
 	(if (= (age (setq module (path-to-absolute module))) 0)
 		(throw "No such file !" module))
 	(setd symbols '() classes '())

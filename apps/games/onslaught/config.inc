@@ -19,7 +19,7 @@
 (defun config-default ()
 	(scatter (Emap)
 		:version +config_version
-		:difficulty 0
+		:difficulty +difficulty_easy
 		:mode +mode_auto
 		:zoom *zoom*
 		:hiscore_names +default_hiscore_names

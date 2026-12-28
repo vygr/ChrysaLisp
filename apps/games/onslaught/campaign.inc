@@ -2,7 +2,8 @@
 ; onslaught campaign map, mind and oracle state
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defq +campaign_width 16 +campaign_size 256 +campaign_event_rate 200
+(defq +campaign_width 16 +campaign_height 16 +campaign_size (* +campaign_width +campaign_height)
+	+campaign_event_rate 200
 	+campaign_x 96 +campaign_y (- (/ +window_height 2) 64) +argb_dyellow 0xff7f7f00
 	*campaign_map* (list) *campaign_view* :nil *campaign_sight* :nil
 	*campaign_ban* :nil *campaign_lord* :nil
@@ -105,7 +106,7 @@
 		*enemy_lord* (game-random (length +lord_names))
 		*mine_max* (inc (game-random 3)))
 	;pick random enemy maximum and population
-	(defq pop (game-random (if (= *menu_difficulty* 0) 15000 30000))
+	(defq pop (game-random (if (= *menu_difficulty* +difficulty_easy) 15000 30000))
 		strength (/ pop 10000))
 	(setq *enemy_population* (+ pop 10000) *enemy_max* (+ strength 2)
 		*enemy_info_col* (case strength
@@ -123,19 +124,18 @@
 
 (defun game-generate-player-info ()
 	; start a new campaign
+	(items-start)
 	(setq *man_score* 0 *item_selected* 0
 		*man_power* (const (/ +max_power 2)) *man_strength* +max_strength
-		*item_inventory* (list +frm_16x16_shield 0 0 0 0 0 0 0)
-		*item_usage* (list 48 0 0 0 0 0 0 0)
 		*campaign_map* (map (const code) (load (cat *app_root* "data/campainmap.dat")))
 		*event_count* 0 *plague_create* 0 *crusade_create* 0 *rebellion_create* 0
 		*plague_destroy* 0 *crusade_destroy* 0 *rebellion_destroy* 0)
 	;claim a random enemy location as the homeland
 	(defq location (game-random +campaign_size))
 	(while (/= (elem-get *campaign_map* location) +frm_campain_enemy)
-		(setq location (logand (inc location) 0xff)))
+		(setq location (% (inc location) +campaign_size)))
 	(elem-set *campaign_map* location +frm_campain_player)
-	(setq *location_x* (logand location 0xf) *location_y* (>> location 4)
+	(setq *location_x* (% location +campaign_width) *location_y* (/ location +campaign_width)
 		*location_last_x* *location_x* *location_last_y* *location_y*
 		*location_ox* -1 *man_territory* 1
 		*man_name* (game-pick-name 2)
@@ -209,10 +209,10 @@
 	(defq growbuf (cat *campaign_map*))
 	(each (lambda (tile)
 			(when (<= +frm_campain_plague tile +frm_campain_rebellion)
-				(defq x (logand (!) 0xf) y (>> (!) 4))
+				(defq x (% (!) +campaign_width) y (/ (!) +campaign_width))
 				(each (lambda ((dx dy))
 						(defq nx (+ x dx) ny (+ y dy) location (+ nx (* ny +campaign_width)))
-						(and (<= 0 nx 15) (<= 0 ny 15) (/= location last_location)
+						(and (< -1 nx +campaign_width) (< -1 ny +campaign_height) (/= location last_location)
 							(if (= tile +frm_campain_rebellion)
 								(= (elem-get growbuf location) +frm_campain_player)
 								(> (elem-get growbuf location) tile))
@@ -254,12 +254,11 @@
 
 (defun campaign-use-item ()
 	; use the selected map talisman
-	(when (<= +frm_16x16_diamond5 (defq item (elem-get *item_inventory* *item_selected*))
-			+frm_16x16_diamond9)
+	(when (within (defq item (elem-get *item_inventory* *item_selected*)) +frm_16x16_talisman_map)
 		(defq location (game-random +campaign_size)
 			tile (elem-get *campaign_map* location))
 		(case item
-			(+frm_16x16_diamond5
+			(+frm_16x16_talisman_gamble
 				;gamble
 				(when (/= location (+ *location_last_x* (* *location_last_y* +campaign_width)))
 					(cond
@@ -267,15 +266,15 @@
 							(elem-set *campaign_map* location (+ (game-random 4) +frm_campain_plague)))
 						((>= tile +frm_campain_plague)
 							(elem-set *campaign_map* location +frm_campain_player)))))
-			(+frm_16x16_diamond6
+			(+frm_16x16_talisman_autowin
 				;autowin
 				(if (>= tile +frm_campain_plague)
 					(elem-set *campaign_map* location +frm_campain_player)))
-			(+frm_16x16_diamond7
+			(+frm_16x16_talisman_plague
 				(campaign-replace +frm_campain_plague +frm_campain_enemy))
-			(+frm_16x16_diamond8
+			(+frm_16x16_talisman_crusade
 				(campaign-replace +frm_campain_crusade +frm_campain_enemy))
-			(+frm_16x16_diamond9
+			(+frm_16x16_talisman_rebellion
 				(campaign-replace +frm_campain_rebellion +frm_campain_player)))
 		(elem-set *item_inventory* *item_selected* 0)
 		(setq *man_territory* (campaign-count +frm_campain_player))))
@@ -293,9 +292,9 @@
 				((bits? controls +fkey_keyb)
 					(campaign-use-item))
 				((bits? controls +fkey_up) (if (/= y 0) (-- y)))
-				((bits? controls +fkey_down) (if (/= y 15) (++ y)))
+				((bits? controls +fkey_down) (if (/= y (const (dec +campaign_height))) (++ y)))
 				((bits? controls +fkey_left) (if (/= x 0) (-- x)))
-				((bits? controls +fkey_right) (if (/= x 15) (++ x)))))
+				((bits? controls +fkey_right) (if (/= x (const (dec +campaign_width))) (++ x)))))
 		;valid movements only
 		(cond
 			((/= *location_ox* -1)
@@ -308,7 +307,7 @@
 				(defq tile (elem-get *campaign_map* (+ x (* y +campaign_width))))
 				(if (or (= tile +frm_campain_player) (< tile +frm_campain_water)
 						(and (< tile +frm_campain_plague)
-							(find (+ tile (const (- +frm_16x16_diamond +frm_campain_water)))
+							(find (+ tile (const (- +frm_16x16_talisman_water +frm_campain_water)))
 								*item_inventory*)))
 					(setq ox -1))
 				(setq *location_ox* ox *location_oy* oy)
@@ -332,13 +331,13 @@
 			(each (lambda (tile)
 					(defq raw_y (* tile ts))
 					(. this :ctx_blit mtid +argb_white
-						(+ mx (* (logand (!) 0xf) ts)) (+ my (* (>> (!) 4) ts)) ts ts
+						(+ mx (* (% (!) +campaign_width) ts)) (+ my (* (/ (!) +campaign_width) ts)) ts ts
 						(* (/ raw_y th) ts) (% raw_y th)))
 				tiles)
 			;map borders
 			(each! (# (defq y (+ +campaign_y (* (!) 8)))
 					(draw-ascii-string this "_" (const (- +campaign_x 8)) y +argb_magenta zoom tid)
-					(draw-ascii-string this "_" (const (+ +campaign_x 128)) y +argb_magenta zoom tid)) '() 0 16))
+					(draw-ascii-string this "_" (const (+ +campaign_x (* +campaign_width 8))) y +argb_magenta zoom tid)) '() 0 +campaign_height))
 		(each (lambda ((txt x y col))
 				(draw-ascii-string this txt x y col zoom tid)) (get :texts this))
 		this))
@@ -469,7 +468,7 @@
 	(cond
 		((< tile +frm_campain_plague)
 			;lost all talismans if temple mind combat
-			(each (# (if (<= +frm_16x16_diamond %0 +frm_16x16_diamond9)
+			(each (# (if (within %0 +frm_16x16_talisman)
 						(elem-set *item_inventory* (!) 0))) *item_inventory*))
 		((= *game_level* +game_level_defend)
 			;lost terrain location to the attacking type
@@ -481,8 +480,8 @@
 				;fall back to a random player location
 				(defq location (game-random +campaign_size))
 				(while (/= (elem-get *campaign_map* location) +frm_campain_player)
-					(setq location (logand (inc location) 0xff)))
-				(setq *location_x* (logand location 0xf) *location_y* (>> location 4)
+					(setq location (% (inc location) +campaign_size)))
+				(setq *location_x* (% location +campaign_width) *location_y* (/ location +campaign_width)
 					*location_last_x* *location_x* *location_last_y* *location_y*
 					*location_ox* -1)))
 		(:t ;lost seige mind combat
@@ -514,7 +513,7 @@
 	(campaign-view-init)
 	(mind-map-init)
 	(bind '(x1 line1 x2 line2)
-		(if (and (/= *menu_difficulty* 0) (/= *menu_mode* +mode_tutor))
+		(if (and (/= *menu_difficulty* +difficulty_easy) (/= *menu_mode* +mode_tutor))
 			(elem-get +oracle_hints *man_experience*)
 			+oracle_no_hint))
 	(def *campaign_view* :map :nil :texts (list

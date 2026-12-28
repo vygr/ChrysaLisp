@@ -488,7 +488,7 @@
 	;the things further off than that, east or south, left out, all there if
 	;not said
 	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water flakes light_spill dark_spill light_slopes dark_slopes jumps pictures lamps roofs)
-	(defq lit_in (cat lit_in (look-lit level down dark) (look-planet-vals level seconds) (list (list 'wash (get :wash try)) (list 'stirred (elem-get (get :flurry try) 4)))) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
+	(defq lit_in (cat lit_in (look-lit level down dark) (look-planet-vals level seconds) (list (list 'wash (get :wash try)) (list 'stirred (elem-get (get :flurry try) +snow_up)))) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
 		light_files (look-files (first themes)) dark_files (look-files (second themes))
 		;what walls that shake go by
 		view_in (cat (list (list 'wobble (doubles (first (get :wobble try)) (second (get :wobble try)) (- (get :clock try) (get :jolted try)) +double_0)) (list 'jolt (get :jolt try))) view_in) mixed (nql (second light_files) (second dark_files)) at (look-model +double_0 y +double_0)

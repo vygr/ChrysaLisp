@@ -8,7 +8,7 @@
 (import "lib/consts/colors.inc")
 
 (enums +select 0
-	(enum main tip timer worker))
+	(enum main tip worker))
 
 ;the buttons of the words looked up, the synonyms and the antonyms,
 ;the most there are of each
@@ -213,7 +213,6 @@
 								(render-left-pane)
 								(render-detail-pane word phonetic defs syns ants))))
 					(. *status_label* :set_text "Lookup failed")))
-			(+select_timer)
 			(+select_tip
 				(. *window* :tip *msg*))
 			(+select_main

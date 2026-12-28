@@ -85,8 +85,15 @@
 ;;;;;;;;;;;;;;
 
 (defun row-event (s n part)
-	;the event of a row of a side: its name, or the button to open it
-	(+ +event_rows (* s +rows_max 2) (* n 2) part))
+	;the event of a row of a side: its name, or the button to open it, a
+	;+row_part
+	(+ +event_rows (* (+ (* s +rows_max) n) +row_part_size) part))
+
+(defun event-row (id)
+	; (event-row id) -> (s n part)
+	;the row an event is of, (row-event)
+	(defq at (- id +event_rows) row (/ at +row_part_size))
+	(list (/ row +rows_max) (% row +rows_max) (% at +row_part_size)))
 
 (defun side-note (s)
 	(defq side (elem-get *sides* s) rows (. side :find :rows) taken (. side :find :taken)
@@ -117,14 +124,14 @@
 			(defq open (if folder (Button) (Label)))
 			(def open :text (if folder (num-to-utf8 +sym_next) " ") :border 0 :paper +argb_white :ink +argb_black)
 			(view-variant open :font :font_symbol)
-			(if folder (. open :connect (row-event s n 1)))
+			(if folder (. open :connect (row-event s n +row_part_open)))
 			(. row :add_child open)
 			(def label :text info :border 0 :paper +argb_white :ink +argb_grey8)
 			(view-variant label :font :font_small)
 			(def button :text (if folder (cat name "/") name) :border 0 :paper +argb_white :ink +argb_black
 				:flow_flags (bit-mask +flow_flag_right +flow_flag_align_vcenter))
 			(view-variant button :font :font_button)
-			(. button :connect (row-event s n 0))
+			(. button :connect (row-event s n +row_part_name))
 			(push buttons button)
 			(.-> row (:add_child label) (:add_child button))
 			(def rule :paper +argb_grey14 :min_height 1)
@@ -151,6 +158,10 @@
 	;both sides as they are now, at the folders they were at
 	(each (# (go-to %1 (. %0 :find :folder))) *sides* (list 0 1)))
 
+(defun rule-show ()
+	;the button of the rule there is lit
+	(. *rule_toolbar* :set_states (map (# (eql %0 *rule*)) +copy_rules)))
+
 (defun stores-start ()
 	;the two sides: the files of this machine, and its store if it has one
 	(setq *sources* (sources-find)
@@ -164,7 +175,7 @@
 	(. (second *sides*) :insert :source (elem-get *sources* (if (> (length *sources*) 1) 1 0)))
 	(go-to 0 "/")
 	(go-to 1 (if (side-host? (second *sides*)) "/" ""))
-	(. *rule_toolbar* :set_states (list :t :nil :nil))
+	(rule-show)
 	(. *status* :set_text "Click names to take them, then copy them across."))
 
 ;;;;;;;;;;;;;;;;;;;;;;;
@@ -176,7 +187,7 @@
 	(defq side (elem-get *sides* s) row (elem-get (. side :find :rows) n) taken (. side :find :taken))
 	(setq *active* s *delete* :nil)
 	(cond
-		((= part 1)
+		((= part +row_part_open)
 			(go-to s (if (side-host? side) (host-path (. side :find :folder) (first row))
 					(if (empty? (. side :find :folder)) (first row) (cat (. side :find :folder) "/" (first row))))))
 		(:t (. side :insert :taken (if (find (first row) taken)
@@ -338,13 +349,13 @@
 	(setq *sources* (sources-find) *delete* :nil)
 	(look-again))
 
-(defun action-rule (rule n)
+(defun action-rule (rule)
 	(setq *rule* rule)
-	(. *rule_toolbar* :set_states (map (# (= %0 n)) (list 0 1 2))))
+	(rule-show))
 
-(defun action-skip () (action-rule :skip 0))
-(defun action-replace () (action-rule :replace 1))
-(defun action-both () (action-rule :both 2))
+(defun action-skip () (action-rule :skip))
+(defun action-replace () (action-rule :replace))
+(defun action-both () (action-rule :both))
 (defun action-source-0 () (action-source 0))
 (defun action-source-1 () (action-source 1))
 (defun action-up-0 () (action-up 0))

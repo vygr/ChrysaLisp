@@ -24,6 +24,9 @@
 ;back, and a test is of all 10000, the share right, and the confusion of
 ;them
 
+;how big the net is drawn
+(defq +digits_net_width 560 +digits_net_height 504)
+
 (enums +event +event_size
 	(enum reset train step test)
 	(enum rate)
@@ -72,19 +75,22 @@
 		(ui-tool-bar *main_toolbar* ()
 			(ui-buttons (+sym_reset +sym_play +sym_step +sym_grid) +event_reset))
 		(ui-title _ (:text "rate" :paper :paper_title :flow_flags +flow_flag_align_vcenter))
-		(. (ui-radio-bar *rate_bar* ("0.05" "0.1" "0.2" "0.5") (:font :font_body :paper :paper_toolbar2)) :connect +event_rate)
+		(. (ui-element *rate_bar* (Radiobar +digits_rates)
+				(:font :font_body :paper :paper_toolbar2 :border :border_button)) :connect +event_rate)
 		(ui-title _ (:text "batch" :paper :paper_title :flow_flags +flow_flag_align_vcenter))
-		(. (ui-radio-bar *batch_bar* ("16" "32" "64") (:font :font_body :paper :paper_toolbar2)) :connect +event_batch)
+		(. (ui-element *batch_bar* (Radiobar (map (const str) +digits_batches))
+				(:font :font_body :paper :paper_toolbar2 :border :border_button)) :connect +event_batch)
 		(ui-title _ (:text "modes" :paper :paper_title :flow_flags +flow_flag_align_vcenter))
 		(. (ui-radio-bar *mode_bar* ("CPU" "GPU") (:font :font_body :paper :paper_toolbar2)) :connect +event_mode)
 		(ui-label _ (:text " " :font :font_body :flow_flags +flow_flag_align_vcenter))
-		(. (ui-radio-bar *net_bar* ("dense" "LeNet") (:font :font_body :paper :paper_toolbar2)) :connect +event_net)
+		(. (ui-element *net_bar* (Radiobar (map (const first) +digits_nets))
+				(:font :font_body :paper :paper_toolbar2 :border :border_button)) :connect +event_net)
 		;room for the longest status, the toolbar no wider than the canvases
 		(ui-label *status* (:text "" :font :font_body :min_width 440
 			:flow_flags +flow_flag_align_vcenter))
 		(ui-backdrop _ (:paper :paper_toolbar)))
 	(ui-flow _ (:flow_flags +flow_right_fill)
-		(ui-element *net_canvas* (Canvas 560 504))
+		(ui-element *net_canvas* (Canvas +digits_net_width +digits_net_height))
 		(ui-flow _ (:flow_flags +flow_down_fill)
 			(ui-element *loss_canvas* (Canvas 480 236))
 			(ui-flow _ (:flow_flags +flow_right_fill)
@@ -108,7 +114,7 @@
 
 (defun percent (right)
 	; (percent right) -> str
-	;so many right of 10000 as a percentage
+	;so many right, of +mnist_test, as a percentage
 	(cat (double-to-str (/ (n2d right) +percent) 2) "%"))
 
 (defun show-status (&optional text)
@@ -312,7 +318,7 @@
 
 (defun tested ()
 	;how many right, and the confusion of all of them
-	(setq confusion (fill (nums) 100 0) right 0)
+	(setq confusion (fill (nums) +digits_confusion 0) right 0)
 	(each (lambda (msg)
 			(setq right (+ right (getf msg +digits_reply_right)))
 			(each! (lambda (n) (elem-set confusion (!)
@@ -322,7 +328,7 @@
 	(test-done))
 
 (defun valid-done (got)
-	;how many of the kept back part are right, of 10000. Better than the
+	;how many of the kept back part are right, of +mnist_test. Better than the
 	;best, these params kept; no better, the rate halved, and at the third
 	;such epoch the training stopped, the best params put back, and tested
 	(push valids (list (length losses) got))
@@ -338,7 +344,7 @@
 	(setq dirty_loss :t))
 
 (defun validated ()
-	(valid-done (* (reduce (# (+ %0 (getf %1 +digits_reply_right))) answers 0) (/ 10000 +digits_valid))))
+	(valid-done (* (reduce (# (+ %0 (getf %1 +digits_reply_right))) answers 0) (/ +mnist_test +digits_valid))))
 
 (defun gpu-params ()
 	;the params the GPU's task wrote back
@@ -441,7 +447,7 @@
 	;afresh
 	(farm-forget)
 	(setq which to model (elem-get *digits_models* to) params_size (digits-params-size model)
-		view (nn-view model 560 504) scratch (nn-scratch model)
+		view (nn-view model +digits_net_width +digits_net_height) scratch (nn-scratch model)
 		x (fill (nn-vector model) +digits_inputs (nn-num model 0)))
 	;the GPU's params are of the net before, so load the new ones first
 	(setq gpu_stale :t)

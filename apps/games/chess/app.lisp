@@ -27,7 +27,7 @@
 							(if (or (eql e piece)
 									(and (eql piece "P") (find e "QRBN"))
 									(and (eql piece "p") (find e "qrbn")))
-								(setq dest (!))))) (list lbrd brd) 0 64)
+								(setq dest (!))))) (list lbrd brd) 0 +chess_squares)
 				(if dest (push dests dest))))
 		legal_boards)
 	(unique dests))
@@ -47,7 +47,7 @@
 			(if (find i dests)
 				(setq paper +argb_green ink +argb_black))
 			(def square :paper paper :ink ink)
-			(. square :constrain :t)) (list (. chess_grid :children) board) 0 64)
+			(. square :constrain :t)) (list (. chess_grid :children) board) 0 +chess_squares)
 	(. chess_grid :dirty_all))
 
 (defun vdu-print (vdu lines s)
@@ -149,9 +149,9 @@
 				(while (and (/= (length replys) 0)
 						(= (getf (last replys) +reply_seq) next_seq))
 					(setq *msg* (pop replys) next_seq (inc next_seq))
-					(defq data_type (getf *msg* +reply_type) data (slice *msg* +reply_data -1))
-					(cond
-						((= data_type (ascii-code "b"))
+					(defq data (slice *msg* +reply_data -1))
+					(case (getf *msg* +reply_type)
+						(+chess_reply_board
 							(times 3
 								(display-board brd)
 								(task-sleep flicker_rate)
@@ -161,15 +161,15 @@
 							(clear redo_stack)
 							(if farm (. farm :close))
 							(setq last_move_time (- (pii-time) start_time) start_time (pii-time) farm (Farm create destroy 1)))
-						((= data_type (ascii-code "m"))
-							(setq legal_boards (partition data +chess_board))
+						(+chess_reply_moves
+							(setq legal_boards (partition data +chess_board_size))
 							(if farm (. farm :close))
 							(setq farm :nil))
-						((= data_type (ascii-code "e"))
+						(+chess_reply_ended
 							(setq text_buf (vdu-print vdu text_buf data))
 							(if farm (. farm :close))
 							(setq farm :nil))
-						((= data_type (ascii-code "s"))
+						(+chess_reply_said
 							(setq text_buf (vdu-print vdu text_buf data))))))
 			(:t ;timer event
 				(mail-timeout (elem-get select +select_timer) timer_rate 0)

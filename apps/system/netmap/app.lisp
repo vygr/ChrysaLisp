@@ -56,7 +56,7 @@
 ;the most tasks a node is shown loaded
 ;by; a node's green and blue, cool and white; the turn it starts at, and
 ;the turn of the auto spin a tick about each way
-(defq +load_most (n2d 40) +cool_green (n2d 0.35) +white_green (n2d 0.8)
+(defq +load_tasks 40 +load_most (n2d +load_tasks) +cool_green (n2d 0.35) +white_green (n2d 0.8)
 	+cool_blue (n2d 0.6) +white_blue (n2d 0.9) +start_rotx (n2d 0.4) +spin_x (n2d 0.003)
 	+spin_y (n2d 0.01) +spin_z (n2d 0.002))
 
@@ -143,7 +143,7 @@
 	(. global_tasks :each (lambda (key node)
 			(defq ball (get :ball node) pos (get :pos node)
 				;as big on the screen however far out it is all drawn from
-				load (/ (n2d (min 40 (get :tasks node))) +load_most)
+				load (/ (n2d (min +load_tasks (get :tasks node))) +load_most)
 				busy (get :busy node)
 				size (/ (* +ball_size (+ +double_1 load)) zoom))
 			(.-> ball (:set_translation (first pos) (second pos) (third pos)) (:set_scale size size size))

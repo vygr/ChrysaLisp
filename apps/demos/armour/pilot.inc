@@ -38,7 +38,7 @@
 (enums +clue 0
 	(enum x z at seen))
 
-(defq ;each kind, the scout, the walker, the brawler and the tank: how far it
+(defq ;each +design: how far it
 	;sees, an eighth, a quarter and half of the city, how far off it fights,
 	;how far round it goes at a time, and how fast as it does, of its most
 	*pilot_kinds* (map (const (# (map (const n2d) %0)))
@@ -333,7 +333,7 @@
 		(when (>= now (ifn (get :think_at unit) +double_0))
 			(def unit :think_at (+ now +pilot_think (* (rnd-unit) +double_1/10)))
 			(. this :think units unit now)
-			(if (< (get :design unit) 2) (def unit :trunks ((get :posts this) (get :x unit) (get :z unit) +post_near))))
+			(if (within (get :design unit) +design_small) (def unit :trunks ((get :posts this) (get :x unit) (get :z unit) +post_near))))
 		(defq route (ifn (get :route unit) '()) x (get :x unit) z (get :z unit) sure (. this :sure? unit now)
 			speed (cond (sure (elem-get (elem-get *pilot_kinds* (get :design unit)) +pilot_kind_fast)) ((get :clue unit) +double_1) (+pilot_stroll)))
 		(when (nempty? route)
@@ -353,7 +353,7 @@
 				(defq way (pilot-yaw (first want) (third want)))
 				;round the trees and lamps in its way, which a brawler goes
 				;through, none further off than where it goes
-				(when (< (get :design unit) 2)
+				(when (within (get :design unit) +design_small)
 					(defq far +post_ahead)
 					(unless (or beside (empty? route))
 						(defq dx (- (first (first route)) x) dz (- (second (first route)) z) far (min far (sqrt (+ (* dx dx) (* dz dz))))))

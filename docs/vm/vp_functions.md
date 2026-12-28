@@ -214,10 +214,6 @@ Super call method statically.
 
 Super jump to method statically.
 
-### s-bind
-
-Super bind to method statically.
-
 ### v-call
 
 Virtual call method.
@@ -238,10 +234,6 @@ De-Virtualize call method.
 
 De-Virtualize jump to method.
 
-### d-bind
-
-De-Virtualize bind to method.
-
 ### r-call
 
 Register dispatched call method.
@@ -255,10 +247,6 @@ Local subroutine call.
 ### f-path
 
 Return method function path.
-
-### s-path
-
-Return super method function path.
 
 ## Function entry and exit helpers
 

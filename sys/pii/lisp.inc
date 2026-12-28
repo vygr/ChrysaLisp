@@ -13,7 +13,8 @@
 ;the kind of a pointer, and the name of each, in their order
 (enums +gui_kind 0
 	(enum mouse pen eraser touch))
-(defq +gui_kind_names ''(:mouse :pen :eraser :touch))
+;a pointer's id is its device above, its contact below, the bits it is up by
+(defq +gui_kind_names ''(:mouse :pen :eraser :touch) +gui_device_shift 24)
 
 (structure +gui_event 0
 	(uint type)

@@ -67,8 +67,6 @@ measures; each Drive says what its game shows, its race, by
   and reader go and joins again with fresh ones, so the run sends all
   again. Telemetry looks at each of its readers so every three seconds.
 
-* `(watch-heard text) -> thing`: a thing's text as the thing.
-
 * `(watch-ask run thing)`: a run asked a thing, a tree, `(:stop)` say. A
   run hears what it has been asked by `(watch-asked watch)`, and does as
   it does; a run asked to stop stops.
@@ -76,8 +74,8 @@ measures; each Drive says what its game shows, its race, by
 * `(watch-stop name)`: every run of a name asked to stop, `(:stop)`,
   whoever started it.
 
-* `(watch-start task name)`: the run of a task started, on a node of the
-  mesh that shows no desktop, unless a run of its name is going.
+* `(watch-start task name)`: the run of a task started, on a node of
+  this machine that shows no desktop, unless a run of its name is going.
 
 * `(watch-trim history) -> history`: a training's history, the things of
   `+watch_history` it said, only the last `+watch_steps` of its steps, and of its

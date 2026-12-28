@@ -4,6 +4,10 @@
 	(enum del_redo del_del)
 	(enum new_item))
 
+;the columns there are, by their tabs
+(enums +todo_column 0
+	(enum todo done deleted))
+
 (ui-window *window* ()
 	(ui-title-bar *title* "Todo" (+sym_close +sym_max +sym_min) +event_close)
 	(ui-tool-bar *main_toolbar* ()

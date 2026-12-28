@@ -6,6 +6,20 @@
 
 (import "lib/task/jobs.inc")
 
+;the colors of the atoms, each its place in +palette
+(enums +atom_color 0
+	(enum grey white red green cyan blue yellow magenta))
+
+;how many steps of light there are, and how many more it would take from
+;none to the one at the back
+(defq +atom_levels 6 +atom_level_least 10)
+
+(defun atom-light (level)
+	; (atom-light level) -> light
+	;from two thirds of the light at the back, level 0, to all of it at the
+	;front
+	(/ (n2d (+ level +atom_level_least)) (const (n2d (+ +atom_level_least +atom_levels -1)))))
+
 (defq +palette (push `(,quote) (map (lambda (%0) (Vec3-q
 				(/ (n2q (logand (>> %0 16) 0xff)) 255.0)
 				(/ (n2q (logand (>> %0 8) 0xff)) 255.0)
@@ -16,8 +30,8 @@
 			+argb_cyan +argb_blue +argb_yellow +argb_magenta))))
 
 ;an atom's image: its width and height in pixels, which of the palette,
-;and how well lit, 0 to 5. The answer says which again, and its pixels
-;follow it, 32 bits each, (pixmap-write). Not drawn on pixels shared: a
+;and how well lit, one of +atom_levels. The answer says which again,
+;and its pixels follow it, 32 bits each, (pixmap-write). Not drawn on pixels shared: a
 ;block of shared memory is a host handle while it is kept, and the
 ;hundreds of images of a Molecule used up the node's, no file could be
 ;opened after

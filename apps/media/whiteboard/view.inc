@@ -44,6 +44,12 @@
 (import "gui/slider/lisp.inc")
 (import "lib/cwb/board.inc")
 
+;the grip of two fingers on what is seen: who they are, the middle of
+;them, how far apart they are, the zoom there was, whether it has been
+;zoomed since, and the angle the one is at from the other
+(enums +view_grip 0
+	(enum ida idb mx my apart zoom zoomed angle))
+
 (defclass Board-frame () (Backdrop)
 	; (Board-frame) -> board_frame
 	;what the paper and the desk round it lie in, in the window, with a
@@ -237,7 +243,7 @@
 		;one of the two has come up: what is seen is let go of, and if it
 		;was zoomed it comes to rest, about where the two last were
 		(when (and grip (nand (. fingers :find (first grip)) (. fingers :find (second grip))))
-			(bind '(ida idb mx my apart zoom zoomed &ignore) grip)
+			(enum-bind +view_grip grip mx my zoomed)
 			(and zoomed (defq on_rest (get :on_rest this)) (on_rest (- mx margin) (- my margin)))
 			(def this :grip (setq grip :nil)))
 		(unless grip
@@ -252,14 +258,12 @@
 				(. board :pointer_idle idb)
 				(bind '(ax ay) (. fingers :find ida))
 				(bind '(bx by) (. fingers :find idb))
-				;who they are, the middle of them, how far apart they
-				;are, the zoom there is, and that it has not been zoomed
-				;and the angle the one is at from the other
+				;a +view_grip, not yet zoomed
 				(def this :grip (setq grip (list ida idb (/ (+ ax bx) 2) (/ (+ ay by) 2)
 							(max 1.0 (sqrt (n2q (+ (* (- bx ax) (- bx ax)) (* (- by ay) (- by ay))))))
 							(get :zoom this) :nil (path-angle (n2q (- bx ax)) (n2q (- by ay))))))))
 		(when grip
-			(bind '(ida idb mx my apart zoom zoomed angle) grip)
+			(enum-bind +view_grip grip ida idb mx my apart zoom zoomed angle)
 			(bind '(ax ay) (. fingers :find ida))
 			(bind '(bx by) (. fingers :find idb))
 			(defq nx (/ (+ ax bx) 2) ny (/ (+ ay by) 2)
@@ -269,11 +273,11 @@
 				;not from where they were
 				on_pan (if (. board :busy?) :nil (get :on_pan this))
 				on_zoom (if on_pan (get :on_zoom this)))
-			(unless on_pan (elem-set grip 4 (max 1.0 (* by_far apart))) (elem-set grip 5 (get :zoom this)))
+			(unless on_pan (elem-set grip +view_grip_apart (max 1.0 (* by_far apart))) (elem-set grip +view_grip_zoom (get :zoom this)))
 			;moved together: what is seen goes with them, by how far the
 			;middle of them has gone since it was last told
-			(elem-set grip 2 nx)
-			(elem-set grip 3 ny)
+			(elem-set grip +view_grip_mx nx)
+			(elem-set grip +view_grip_my ny)
 			(and on_pan (nand (= nx mx) (= ny my))
 				(on_pan (- nx mx) (- ny my)))
 			;apart or together: it is zoomed by how far apart they are
@@ -287,7 +291,7 @@
 					((< by_far 0.92) (setq by_far (/ by_far 0.92)))
 					(:t (setq by_far 1.0)))
 				(when (or zoomed (/= by_far 1.0))
-					(elem-set grip 6 :t)
+					(elem-set grip +view_grip_zoomed :t)
 					(on_zoom (* zoom by_far) (- nx margin) (- ny margin))))
 			;turned, the one about the other: past half way to a quarter
 			;the board is turned a quarter, a jump, and there it is till
@@ -297,7 +301,7 @@
 				(while (> turned +fp_pi) (setq turned (- turned +fp_2pi)))
 				(while (<= turned (neg +fp_pi)) (setq turned (+ turned +fp_2pi)))
 				(when (> (abs turned) (const (/ +fp_pi 4.0)))
-					(elem-set grip 7 (+ angle (if (> turned 0.0) +fp_hpi (neg +fp_hpi))))
+					(elem-set grip +view_grip_angle (+ angle (if (> turned 0.0) +fp_hpi (neg +fp_hpi))))
 					(on_turn (if (> turned 0.0) 1 -1)))))
 		this)
 

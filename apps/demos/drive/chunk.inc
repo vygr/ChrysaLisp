@@ -60,6 +60,8 @@
 (structure +chunk_reply +job_reply_size
 	(uint id mesh)
 	(offset data))
+;how many bytes its box is
+(defq +chunk_box_bytes (* 6 +long_size))
 
 (enums +chunk_kind 0
 	(enum land road unit circuit))
@@ -1093,37 +1095,6 @@
 		'() 1 +tube_segs)
 	(push out (list tw +tube_wall +double_-1 +double_0) (list tw (neg +portal_deep) +double_-1 +double_0)))
 
-(defun tube-top (c d)
-	; (tube-top c d) -> :nil | metres
-	;how high over the road a tunnel's tube is d metres off its middle, its
-	;arch over its walls, :nil out past them
-	(defq tw (+ (* (. c :find :width) +double_1/2) +kerb_wide +tube_side) f (/ d tw))
-	(if (< f +double_1) (+ +tube_wall (* +tube_arch (sqrt (- +double_1 (* f f)))))))
-
-(defun tube-way (txs tzs i nd ny)
-	; (tube-way txs tzs i nd ny) -> doubles
-	;a way in the tube at sample i, across and up, in the world
-	(defq i (% i (length txs)))
-	(vec-norm (doubles (* nd (neg (elem-get tzs i))) ny (* nd (elem-get txs i)))))
-
-(defun portal-out (d y by)
-	; (portal-out d y by) -> (d y)
-	;a point of the tube's edge pushed out by so far, from the middle of its
-	;arch, for the band round it
-	(defq my (- y +tube_wall) l (sqrt (+ (* d d) (* my my))))
-	(if (> l +double_0) (list (+ d (* by (/ d l))) (+ y (* by (/ (max my +double_0) l)))) (list d y)))
-
-(defun portal-rim (d y wide top)
-	; (portal-rim d y wide top) -> (d y)
-	;where a point of the tube's edge goes out to on the portal's rectangle,
-	;wide out each side and as high as top, from the middle of the arch,
-	;its feet and walls straight out to the sides
-	(cond
-		((<= y +tube_wall) (list (if (< d +double_0) (neg wide) wide) y))
-		(:t (defq my (- y +tube_wall)
-				s (min (if (/= d +double_0) (/ wide (abs d)) +no_hi) (/ (- top +tube_wall) my)))
-			(list (* d s) (+ +tube_wall (* my s))))))
-
 (defun chunk-swept (c piece)
 	; (chunk-swept c piece) -> ((solid from to) ...)
 	;the furniture of a piece of the road, each run of it a closed solid of
@@ -1459,5 +1430,5 @@
 	(list (cat box_lo box_hi) out))
 
 ;module
-(export-symbols '(+stand_aisle_apart +face_eps tube-top land-grid land-at chunk-land chunk-faces chunk-wings chunk-mouth chunk-road chunk-swept chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers chunk-traps chunk-stands))
+(export-symbols '(+stand_aisle_apart +face_eps land-grid land-at chunk-land chunk-faces chunk-wings chunk-mouth chunk-road chunk-swept chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers chunk-traps chunk-stands))
 (env-pop)

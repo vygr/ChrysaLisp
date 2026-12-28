@@ -62,22 +62,6 @@
 ;o is a times b. o can be a, or b, or both. Native code, lib/crypto/lisp.vp,
 ;it is nearly all of the work of a signature
 
-(defun ed-mul-ref (o a b)
-	; (ed-mul-ref o a b) -> o
-	;what (ed-mul) does, in Lisp, to check it by
-	(defq acc (nums 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))
-	(each (lambda (i)
-			(defq ai (elem-get a i))
-			(each (lambda (j)
-					(elem-set acc (+ i j) (+ (elem-get acc (+ i j)) (* ai (elem-get b j)))))
-				*ed_16*))
-		*ed_16*)
-	(each! (lambda (i)
-			(elem-set o i (+ (elem-get acc i) (* 38 (elem-get acc (+ i 16))))))
-		(list *ed_16*) 0 15)
-	(elem-set o 15 (elem-get acc 15))
-	(ed-car (ed-car o)))
-
 (defun ed-inv (a)
 	; (ed-inv a) -> 1 over a, a new number
 	(defq c (ed-copy a) n 254)

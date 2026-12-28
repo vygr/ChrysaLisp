@@ -33,7 +33,7 @@
 (defun zx-reset (m)
 	; (zx-reset machine) -> machine
 	;the RAM cleared and the Z80 as at power on, the ROM as it is
-	(zx-poke m 0x4000 (slice (zx-zeros 0x10000) 0 0xc000))
+	(zx-poke m +zx_rom_size (slice (zx-zeros +zx_mem_size) 0 +zx_ram_size))
 	(setf-> m (+zx_ts 0) (+zx_af 0xffff) (+zx_sp 0xffff) (+zx_pc 0)
 		(+zx_bc 0) (+zx_de 0) (+zx_hl 0) (+zx_ix 0) (+zx_iy 0)
 		(+zx_af2 0xffff) (+zx_bc2 0) (+zx_de2 0) (+zx_hl2 0)
@@ -44,7 +44,7 @@
 
 (defun zx-machine (rom)
 	; (zx-machine rom) -> machine
-	(defq m (slice (zx-zeros 0x20000) 0 +zx_machine_size))
+	(defq m (slice (zx-zeros (* 2 +zx_mem_size)) 0 +zx_machine_size))
 	(zx-poke m 0 rom)
 	(zx-reset m))
 
@@ -184,21 +184,51 @@
 ; snapshots
 ;;;;;;;;;;;
 
+;the head of a .sna, the 48K after it. A word of it and of a .z80 may be at
+;an odd offset, so it is bytes here, had by (zx-word)
+(structure +sna 0
+	(ubyte i)
+	(struct hl2 +short_size) (struct de2 +short_size) (struct bc2 +short_size) (struct af2 +short_size)
+	(struct hl +short_size) (struct de +short_size) (struct bc +short_size)
+	(struct iy +short_size) (struct ix +short_size)
+	(ubyte iff r)
+	(struct af +short_size) (struct sp +short_size)
+	(ubyte im border))
+
+;the head of a .z80, its pc 0 if it is of version 2 or 3. Then there is more
+;of it, count bytes after the count, and then the memory a page at a time,
+;each with a head of its own
+(structure +z80 0
+	(ubyte a f)
+	(struct bc +short_size) (struct hl +short_size) (struct pc +short_size) (struct sp +short_size)
+	(ubyte i r flags)
+	(struct de +short_size) (struct bc2 +short_size) (struct de2 +short_size) (struct hl2 +short_size)
+	(ubyte a2 f2)
+	(struct iy +short_size) (struct ix +short_size)
+	(ubyte iff1 iff2 im))
+(structure +z80_more +z80_size
+	(struct count +short_size) (struct pc +short_size)
+	(ubyte hw))
+(structure +z80_page 0
+	(struct count +short_size)
+	(ubyte number))
+(defq +zx_page_size 0x4000)
+
 (defun zx-sna (m data)
 	; (zx-sna machine data) -> :t | :nil
 	;a .sna of a 48K, PC on the stack
-	(when (>= (length data) (+ 27 0xc000))
+	(when (>= (length data) (+ +sna_size +zx_ram_size))
 		(zx-reset m)
-		(zx-poke m 0x4000 (slice data 27 (+ 27 0xc000)))
-		(defq sp (zx-word data 23))
-		(setf-> m (+zx_i (zx-byte data 0)) (+zx_hl2 (zx-word data 1)) (+zx_de2 (zx-word data 3))
-			(+zx_bc2 (zx-word data 5)) (+zx_af2 (zx-word data 7)) (+zx_hl (zx-word data 9))
-			(+zx_de (zx-word data 11)) (+zx_bc (zx-word data 13)) (+zx_iy (zx-word data 15))
-			(+zx_ix (zx-word data 17)) (+zx_iff1 (logand (>> (zx-byte data 19) 2) 1))
-			(+zx_iff2 (logand (>> (zx-byte data 19) 2) 1))
-			(+zx_r (zx-byte data 20)) (+zx_r7 (logand (zx-byte data 20) 0x80))
-			(+zx_af (zx-word data 21)) (+zx_im (logand (zx-byte data 25) 3))
-			(+zx_border (logand (zx-byte data 26) 7))
+		(zx-poke m +zx_rom_size (slice data +sna_size (+ +sna_size +zx_ram_size)))
+		(defq sp (zx-word data +sna_sp))
+		(setf-> m (+zx_i (zx-byte data +sna_i)) (+zx_hl2 (zx-word data +sna_hl2)) (+zx_de2 (zx-word data +sna_de2))
+			(+zx_bc2 (zx-word data +sna_bc2)) (+zx_af2 (zx-word data +sna_af2)) (+zx_hl (zx-word data +sna_hl))
+			(+zx_de (zx-word data +sna_de)) (+zx_bc (zx-word data +sna_bc)) (+zx_iy (zx-word data +sna_iy))
+			(+zx_ix (zx-word data +sna_ix)) (+zx_iff1 (logand (>> (zx-byte data +sna_iff) 2) 1))
+			(+zx_iff2 (logand (>> (zx-byte data +sna_iff) 2) 1))
+			(+zx_r (zx-byte data +sna_r)) (+zx_r7 (logand (zx-byte data +sna_r) 0x80))
+			(+zx_af (zx-word data +sna_af)) (+zx_im (logand (zx-byte data +sna_im) 3))
+			(+zx_border (logand (zx-byte data +sna_border) 7))
 			(+zx_pc (zx-peek16 m sp)) (+zx_sp (logand (+ sp 2) 0xffff)))
 		:t))
 
@@ -219,40 +249,41 @@
 (defun zx-z80 (m data)
 	; (zx-z80 machine data) -> :t | :nil
 	;a .z80 of a 48K, version 1, 2 or 3
-	(when (>= (length data) 30)
-		(defq pc (zx-word data 6) flags1 (zx-byte data 12) ok :t)
+	(when (>= (length data) +z80_size)
+		(defq pc (zx-word data +z80_pc) flags1 (zx-byte data +z80_flags) ok :t)
 		(if (= flags1 0xff) (setq flags1 1))
 		(cond
 			((/= pc 0)
 				;version 1, the 48K after the header
 				(zx-reset m)
-				(zx-poke m 0x4000 (if (/= 0 (logand flags1 0x20))
-						(zx-unrle data 30 (length data) 0xc000)
-						(slice data 30 (min (length data) (+ 30 0xc000))))))
-			(:t (defq extra (zx-word data 30) hw (zx-byte data 34) i (+ 32 extra))
-				(setq pc (zx-word data 32))
+				(zx-poke m +zx_rom_size (if (/= 0 (logand flags1 0x20))
+						(zx-unrle data +z80_size (length data) +zx_ram_size)
+						(slice data +z80_size (min (length data) (+ +z80_size +zx_ram_size))))))
+			(:t (defq extra (zx-word data +z80_more_count) hw (zx-byte data +z80_more_hw) i (+ +z80_more_pc extra))
+				(setq pc (zx-word data +z80_more_pc))
 				;48K only, 0 and 1 of version 2, 0 1 and 3 of version 3
 				(cond
 					((or (and (= extra 23) (> hw 1)) (and (/= extra 23) (> hw 3) (/= hw 3)) (= hw 2))
 						(setq ok :nil))
 					(:t (zx-reset m)
-						(while (<= (+ i 3) (length data))
-							(defq len (zx-word data i) page (zx-byte data (+ i 2)) i (+ i 3)
+						(while (<= (+ i +z80_page_size) (length data))
+							(defq len (zx-word data (+ i +z80_page_count)) page (zx-byte data (+ i +z80_page_number))
+								i (+ i +z80_page_size)
 								at (case page (8 0x4000) (4 0x8000) (5 0xc000) (:t :nil))
-								e (if (= len 0xffff) (+ i 0x4000) (+ i len)))
+								e (if (= len 0xffff) (+ i +zx_page_size) (+ i len)))
 							(if at (zx-poke m at (if (= len 0xffff)
 										(slice data i (min e (length data)))
-										(zx-unrle data i (min e (length data)) 0x4000))))
+										(zx-unrle data i (min e (length data)) +zx_page_size))))
 							(setq i e))))))
 		(when ok
-			(setf-> m (+zx_af (logior (<< (zx-byte data 0) 8) (zx-byte data 1)))
-				(+zx_bc (zx-word data 2)) (+zx_hl (zx-word data 4)) (+zx_pc pc)
-				(+zx_sp (zx-word data 8)) (+zx_i (zx-byte data 10))
-				(+zx_r (zx-byte data 11)) (+zx_r7 (<< (logand flags1 1) 7))
+			(setf-> m (+zx_af (logior (<< (zx-byte data +z80_a) 8) (zx-byte data +z80_f)))
+				(+zx_bc (zx-word data +z80_bc)) (+zx_hl (zx-word data +z80_hl)) (+zx_pc pc)
+				(+zx_sp (zx-word data +z80_sp)) (+zx_i (zx-byte data +z80_i))
+				(+zx_r (zx-byte data +z80_r)) (+zx_r7 (<< (logand flags1 1) 7))
 				(+zx_border (logand (>> flags1 1) 7))
-				(+zx_de (zx-word data 13)) (+zx_bc2 (zx-word data 15)) (+zx_de2 (zx-word data 17))
-				(+zx_hl2 (zx-word data 19)) (+zx_af2 (logior (<< (zx-byte data 21) 8) (zx-byte data 22)))
-				(+zx_iy (zx-word data 23)) (+zx_ix (zx-word data 25))
-				(+zx_iff1 (if (= 0 (zx-byte data 27)) 0 1)) (+zx_iff2 (if (= 0 (zx-byte data 28)) 0 1))
-				(+zx_im (logand (zx-byte data 29) 3))))
+				(+zx_de (zx-word data +z80_de)) (+zx_bc2 (zx-word data +z80_bc2)) (+zx_de2 (zx-word data +z80_de2))
+				(+zx_hl2 (zx-word data +z80_hl2)) (+zx_af2 (logior (<< (zx-byte data +z80_a2) 8) (zx-byte data +z80_f2)))
+				(+zx_iy (zx-word data +z80_iy)) (+zx_ix (zx-word data +z80_ix))
+				(+zx_iff1 (if (= 0 (zx-byte data +z80_iff1)) 0 1)) (+zx_iff2 (if (= 0 (zx-byte data +z80_iff2)) 0 1))
+				(+zx_im (logand (zx-byte data +z80_im) 3))))
 		ok))

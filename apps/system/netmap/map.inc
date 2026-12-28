@@ -30,13 +30,16 @@
 	;how far out the furthest node is drawn. The window is 2 from the
 	;middle to an edge, where the middle of it all is
 	+fit (n2d 1.65)
-	;how far apart round the colors two machines have to be to be told
-	;apart, of 360. There is room for 9
-	+hue_gap 40)
+	;the hues there are round the colors, a sector of them each sixth, and
+	;how far apart two machines have to be to be told apart. There is
+	;room for 9
+	+hue_round 360 +hue_step (/ +hue_round 6) +hue_gap 40
+	;how many places (rnd) can give
+	+nudge_range 1000)
 
 ;a hue's sector, and how far its colour ramps; the steps of (rnd); how
 ;the top rate decays; the least a spring is; and how near is near enough
-(defq +hue_sector (n2d 60) +hue_ramp (n2d 0.75) +nudge_steps (n2d 1000) +rate_decay (n2d 0.97)
+(defq +hue_sector (n2d +hue_step) +hue_ramp (n2d 0.75) +nudge_steps (n2d +nudge_range) +rate_decay (n2d 0.97)
 	+spring_least (n2d 0.0001) +spring_reach (n2d 0.01))
 
 (defun machine-hue (system)
@@ -46,7 +49,7 @@
 	;what machine it is on is a blue
 	(if (< (length system) +node_id_size) 200
 		(% (logand (logxor (get-long system 0) (>>> (get-long system 0) 17)
-					(get-long system 8) (>>> (get-long system 8) 29)) 0x7fffffff) 360)))
+					(get-long system 8) (>>> (get-long system 8) 29)) 0x7fffffff) +hue_round)))
 
 (defun hue-clear (hue hues)
 	; (hue-clear hue hues) -> hue
@@ -56,19 +59,19 @@
 	;till it is clear of them all, and no further than once round, with
 	;more machines than there is room for two will be alike
 	(defq tries 0)
-	(while (and (< tries (const (/ 360 +hue_gap)))
-			(some (# (< (min (defq d (abs (- hue %0))) (- 360 d)) +hue_gap)) hues))
-		(setq hue (% (+ hue +hue_gap) 360) tries (inc tries)))
+	(while (and (< tries (const (/ +hue_round +hue_gap)))
+			(some (# (< (min (defq d (abs (- hue %0))) (- +hue_round d)) +hue_gap)) hues))
+		(setq hue (% (+ hue +hue_gap) +hue_round) tries (inc tries)))
 	hue)
 
 (defun hue-color (h)
 	; (hue-color hue) -> (r g b)
 	;the color at a hue. It is kept bright, and not too deep, it is
 	;whitened by how hard a node works
-	(defq f (/ (n2d (% h 60)) +hue_sector)
+	(defq f (/ (n2d (% h +hue_step)) +hue_sector)
 		lo +double_1/4 up (+ lo (* f +hue_ramp))
 		down (- +double_1 (* f +hue_ramp)))
-	(case (/ h 60)
+	(case (/ h +hue_step)
 		(0 (list +double_1 up lo))
 		(1 (list down +double_1 lo))
 		(2 (list lo +double_1 up))
@@ -118,7 +121,7 @@
 
 (defun rnd ()
 	;somewhere between -1/2 and 1/2
-	(/ (n2d (- (random 1000) 500)) +nudge_steps))
+	(/ (n2d (- (random +nudge_range) (const (/ +nudge_range 2)))) +nudge_steps))
 
 (defun links-gather ()
 	;the links there are, from what each end says, each once, with how

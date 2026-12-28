@@ -57,8 +57,8 @@
 (structure +audio_remove +audio_rpc_size
 	(uint handle))
 
-;the microphone and streams. What is heard, and what a stream plays, is 16
-;bit mono at +audio_rate, the rate of a voice. A listener is sent each
+;the microphone and streams. What is heard is 16 bit mono at +audio_rate,
+;the rate of a voice; a stream plays that, or the rate and channels asked. A listener is sent each
 ;piece as it is heard, +audio_heard, numbered one more each, so a piece lost or
 ;come out of order is known, mail is not kept in order. A listener says
 ;listen again before +audio_lease is out, or is let go, and a stream not

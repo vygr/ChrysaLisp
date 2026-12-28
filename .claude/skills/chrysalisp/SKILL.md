@@ -876,7 +876,7 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	`vec-dist` `vec-collide-lines-2d`, any kind of number vector, a macro
 	being its `nums-` call. Write `vec-` in apps and libraries. The VP
 	code generators of the nums classes' loops are `nums-loop-until`
-	`nums-map` `nums-reduce` and the like, `class/nums/class.inc`. The
+	`nums-reduce` and the like, `class/nums/class.inc`. The
 	VP's own `vec-` macros went 2026-12-08, which freed the name.
 
 *	**Mixing:** a method reads its argument's value as its own kind, so a

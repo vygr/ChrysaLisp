@@ -157,7 +157,7 @@
 (defun collect-item (item)
 	; collect item into inventory, topping out usage or filling first free slot
 	(defq frame (get :sp_frame item) uses (get :sp_hitpnt item)
-		slot -1 empty_slot -1 idx 7)
+		slot -1 empty_slot -1 idx (const (dec +item_slots)))
 	(while (>= idx 0)
 		(defq cur (elem-get *item_inventory* idx))
 		(cond

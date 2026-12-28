@@ -28,7 +28,7 @@ docs/reference/vp_classes/stream.cwb
 
 ### (read-bits stream (nums bit_pool bit_pool_size) num_bits) -> (data|-1)
 
-### (read-avail stream) -> :nil | num
+### (read-avail stream) -> :nil | str
 
 ### (read-blk stream bytes) -> :nil | str
 
@@ -38,7 +38,7 @@ docs/reference/vp_classes/stream.cwb
 
 ### (read-line stream) -> :nil | str
 
-### (stream-seek stream offset whence) -> stream
+### (stream-seek stream offset whence) -> num
 
 ### (string-stream str) -> stream
 

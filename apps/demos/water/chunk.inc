@@ -26,6 +26,11 @@
 (structure +chunk +job_size
 	(uint id cubes)
 	(int x y z))
+;a job that is no chunk, by its cubes: a line of the auto pilot, x is it a
+;cave's, its curve after; the mesh of a kind of stone or weed, x, as fine
+;as y; or of a kind of fish, x. A chunk has +chunk_work_size cubes or more
+(enums +chunk_work 0
+	(enum route stone fish))
 
 ;its answer, the stones on its floors, +lying_size numbers each, and then
 ;the mesh as the shaders want it, a vertex where it is in the chunk, 0 to

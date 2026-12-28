@@ -182,12 +182,6 @@
 				((ffi "gui/canvas/lisp_clip_blur") runs x y w h boxes clip)
 				((ffi "gui/canvas/lisp_clip_blur") runs x y w h boxes)))))
 
-(defun canvas-floor (n d)
-	; (canvas-floor n d) -> (q r)
-	;the floor quotient of n by d, more than 0, and what is over, 0 to d
-	(defq q (/ n d) r (- n (* q d)))
-	(if (< r 0) (list (dec q) (+ r d)) (list q r)))
-
 ;where each color of a gradient's lut is along it, i by 65536
 (defq +paint_lut_at (nums-scale (apply (const nums) (map! (const !) '() 0 +paint_lut_size)) 65536))
 

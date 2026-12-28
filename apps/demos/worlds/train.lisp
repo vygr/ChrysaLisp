@@ -25,6 +25,10 @@
 (import "lib/collections/tree.inc")
 (import "./nerve.inc")
 
+;what the farm of children answers to: its tasks, their answers and a tick
+(enums +nerve_select 0
+	(enum task reply timer))
+
 (defq +nerve_file "apps/demos/worlds/nerve.tre" +nerve_name "Worlds bot"
 	;the shapes tried, each with how fast it learns, how many children each has a round and how many drills
 	;a child plays, how often they are measured, by how many children and in
@@ -35,12 +39,12 @@
 	+nerve_lost 5
 	+nerve_stacks 60 +nerve_patience (* 120 +second)
 	+nerve_hundred (n2d 100)
-	;the farm of children, and what it answers to: its tasks, their answers
-	;and a tick
+	;the farm of children, and its mailboxes, a +nerve_select
 	*nerve_farm* :nil *nerve_select* :nil
 	;the drills not won, to be played again
 	*nerve_hard* (list)
-	;the run as it is watched, the round it is in, and what its numbers are
+	;the run as it is watched, the round it is in, and what its numbers are,
+	;the :outs each +nerve_act, and then what it expects to earn
 	*nerve_watch* :nil *nerve_round* 0
 	*nerve_units* '(:units "%" :scale 1000 :step :low :measure :high :things "drills"
 		:step_title "of each hundred drills those not won, a round, the fewer the better, at the top"
@@ -86,28 +90,28 @@
 	;as they are. One farm for the whole of a training, as a child keeps the
 	;stacks it has made and they take longer to make than to play
 	(unless *nerve_farm*
-		(setq *nerve_select* (task-mboxes 3)
-			*nerve_farm* (Jobs "apps/demos/worlds/train_child.lisp" (first *nerve_select*) (second *nerve_select*) (list) :gui)))
+		(setq *nerve_select* (task-mboxes +nerve_select_size)
+			*nerve_farm* (Jobs "apps/demos/worlds/train_child.lisp" (elem-get *nerve_select* +nerve_select_task) (elem-get *nerve_select* +nerve_select_reply) (list) :gui)))
 	(defq answers (Fmap 31) answered 0 total (length jobs) tried (. *nerve_farm* :tries))
 	(. *nerve_farm* :add jobs)
-	(mail-timeout (third *nerve_select*) +second 0)
+	(mail-timeout (elem-get *nerve_select* +nerve_select_timer) +second 0)
 	(while (< answered total)
 		(defq idx (mail-select *nerve_select*) msg (mail-read (elem-get *nerve_select* idx)))
 		(case idx
-			(0 (. *nerve_farm* :launched msg))
-			(1 (when (> (length msg) +job_reply_size)
+			(+nerve_select_task (. *nerve_farm* :launched msg))
+			(+nerve_select_reply (when (> (length msg) +job_reply_size)
 					(bind '(key &rest answer) (tree-load (string-stream (slice msg +job_reply_size -1))))
 					(unless (. answers :find key)
 						(. answers :insert key answer)
 						(++ answered)
 						(if each_n (nerve-say (list :progress *nerve_round* (* answered each_n) (* total each_n))))))
 				(. *nerve_farm* :answered msg))
-			(:t (mail-timeout (third *nerve_select*) +second 0)
+			(:t (mail-timeout (elem-get *nerve_select* +nerve_select_timer) +second 0)
 				(. *nerve_farm* :refresh +nerve_patience)
 				(when (> (defq tries (. *nerve_farm* :tries)) tried)
 					(setq tried tries)
 					(nerve-tell "a job given out again, " tries)))))
-	(mail-timeout (third *nerve_select*) 0 0)
+	(mail-timeout (elem-get *nerve_select* +nerve_select_timer) 0 0)
 	answers)
 
 (defun nerve-sum (played)

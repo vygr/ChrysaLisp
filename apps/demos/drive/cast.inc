@@ -169,8 +169,3 @@
 			(list (inc (!)) (elem-get names i) (if f (n2i (* f +cast_milli)) 0) (elem-get lap_best i)
 				(elem-get (elem-get cars i) +car_touch)))
 		(cast-order cast cars)))))
-
-(defun cast-home? (cast)
-	; (cast-home? cast) -> :t | :nil
-	;every car home, a race of laps
-	(every (# %0) (elem-get cast +cast_finish)))

@@ -46,21 +46,6 @@
 			(const (fixeds 255.0 255.0 255.0)) +fixeds_tmp3))
 	(+ (<< (n2i (* alpha 255.0)) 24) (<< (n2i r) 16) (<< (n2i g) 8) (n2i b)))
 
-(defun lighting-at3 (col at sp)
-	; (lighting-at3 col at sp)
-	;very basic attenuation, diffuse and specular
-	(defq alpha (first col) col (rest col))
-	(bind '(r g b) (vec-min (vec-add (vec-add
-					;attenuation
-					(vec-scale col (* (n2q at) (const (/ 255.0 3.0))) (const (cat +fixeds_tmp3)))
-					;diffuse
-					(vec-scale col 64.0 (const (cat +fixeds_tmp3))) (const (cat +fixeds_tmp3)))
-				;specular
-				(vec-scale (const (fixeds 255.0 255.0 255.0)) (n2q sp) (const (cat +fixeds_tmp3))) +fixeds_tmp3)
-			;clamp
-			(const (fixeds 255.0 255.0 255.0)) +fixeds_tmp3))
-	(+ (<< (n2i (* alpha 255.0)) 24) (<< (n2i r) 16) (<< (n2i g) 8) (n2i b)))
-
 (defun render-object-verts (size mat4x4_proj object)
 	(defq sp (* +double_1/2 (n2d (dec size))) col (. object :get_color))
 	(each (lambda ((x y z w))

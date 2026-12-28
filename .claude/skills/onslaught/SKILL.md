@@ -332,7 +332,7 @@ When extending or maintaining this engine, follow these strict disciplines:
 
 16.	**Use the Frame Enums, Not Numbers:**
 	Animation tables and `:sp_set_frame` calls use the `+frm_*` names from
-	`enums.inc` (`+frm_16x16_shield1`, `+frm_16x16_l_blood`), never magic
+	`enums.inc` (`+frm_16x16_big_bow`, `+frm_16x16_l_blood`), never magic
 	numbers or `(+ +frm_16x16_shield 1)`.
 
 17.	**Play Sounds with `play-sfx`:**

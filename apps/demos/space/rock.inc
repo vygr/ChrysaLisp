@@ -5,8 +5,8 @@
 ; run over its whole grid in native code and marched, lib/mesh/field.inc,
 ; its corners as the shaders want them, lit smooth by the field's slope,
 ; all its numbers of its seed: lumps, ridges, the planes it is broken by
-; and its craters. The buoy and the missile are Iso-fields of
-; lib/mesh/surface.inc, their parts run together. The app gives a child of its farm a
+; and its craters. The buoy and the missile are fields of
+; lib/mesh/field.inc, their parts run together. The app gives a child of its farm a
 ; rock to make, its number and the numbers it is made of, and the child
 ; sends back the mesh. A rock is made at three levels of detail, many
 ; samples each way close to and few far off, where it is fogged into the

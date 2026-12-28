@@ -160,11 +160,6 @@
 	(defq val (wall-at walls cell way))
 	(and (bits? val world) (or (not open) (= 0 (logand (>> val +gate_shift) open)))))
 
-(defun wall-open? (walls cell way world)
-	; (wall-open? walls cell way world) -> :t | :nil
-	;is there no wall there in that world, nor one that opens or breaks
-	(= 0 (logand (wall-at walls cell way) (logior world +side_opens))))
-
 (defun wall-stays? (val world)
 	; (wall-stays? val world) -> :t | :nil
 	;is a wall, by its bits, there in that world, and to stay

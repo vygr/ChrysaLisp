@@ -303,10 +303,6 @@
 		(raise :points)
 		(. this :field (elem-get points x) (elem-get points y) (elem-get points z))))
 
-(defun iso-len2 (a b)
-	; (iso-len2 a b) -> double
-	(sqrt (+ (* a a) (* b b))))
-
 (defun iso-len3 (a b c)
 	; (iso-len3 a b c) -> double
 	(sqrt (+ (* a a) (* b b) (* c c))))
@@ -338,6 +334,6 @@
 
 ;module
 (export-symbols '(iso-surface +edge_table +tri_edges +tri_start
-	iso-len2 iso-len3 iso-smooth-min iso-segment iso-picks iso-way))
+	iso-len3 iso-smooth-min iso-segment iso-picks iso-way))
 (export-classes '(Iso Iso-sphere Iso-tetra Iso-capsule Iso-cube Iso-field))
 (env-pop)

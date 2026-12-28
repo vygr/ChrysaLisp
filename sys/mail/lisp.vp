@@ -336,7 +336,7 @@
 	(vp-ret)
 
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(mail-timeout mbox ns id)" +error_msg_wrong_types))
+	(jump :lisp :repl_error '(:r1 "(mail-timeout mbox usec id)" +error_msg_wrong_types))
 	(signature '(:str :NUM :NUM))
 
 (def-func-end)

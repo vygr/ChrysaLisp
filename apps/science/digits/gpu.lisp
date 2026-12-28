@@ -41,7 +41,7 @@
 	; (check kind count msg) -> (loss right confusion)
 	;samples through the network, a part at a time, how many right and the
 	;confusion of them
-	(defq test (= kind +digits_kind_test) loss +double_0 right 0 confusion (fill (nums) 100 0) at 0)
+	(defq test (= kind +digits_kind_test) loss +double_0 right 0 confusion (fill (nums) +digits_confusion 0) at 0)
 	(while (< at count)
 		(defq n (min +digits_gpu_batch (- count at))
 			idx (map! (# (code msg +int_size (+ +digits_gpu_job_size (* (!) +int_size)))) '() at (+ at n)))
@@ -50,7 +50,7 @@
 		(setq loss (+ loss l) at (+ at n))
 		(each (lambda (guess label)
 				(if (= guess label) (setq right (inc right)))
-				(elem-set confusion (defq c (+ (* label 10) guess)) (inc (elem-get confusion c))))
+				(elem-set confusion (defq c (digits-confusion-at label guess)) (inc (elem-get confusion c))))
 			guesses labels))
 	(list loss right confusion))
 

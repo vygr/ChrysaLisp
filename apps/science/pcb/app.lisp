@@ -20,7 +20,7 @@
 ;the board shown, opened by the file picker, which keeps where boards were
 ;taken from, and kept as the one to show next time
 (defq *file* (cat *app_root* "data/test1.pcb")
-	canvas_scale 1 *mode* 0 *show* -1
+	canvas_scale 1 *mode* +pcb_mode_normal *show* +pcb_show_all
 	+max_zoom 15.0 +min_zoom 5.0 *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "pcb.tre")
 	*running* :t pcb :nil pcb_data :nil child :nil +tag_min_size 104)
@@ -109,14 +109,15 @@
 		(list odd_spinner :odd_range)))
 
 (defun config-default ()
-	(scatter (Emap) :version +config_version :zoom 1.0 :file *file* :mode 0 :show -1))
+	(scatter (Emap) :version +config_version :zoom 1.0 :file *file* :mode +pcb_mode_normal :show +pcb_show_all))
 
 (defun config-load ()
 	(setq *config* (config-kept +config_file +config_version (config-default)))
 	(def *window* :zoom (. *config* :find :zoom))
 	;pcb or gerber, the layers shown, and the route's settings, as they
 	;were. A file from before they were kept has none of them
-	(setq *mode* (ifn (. *config* :find :mode) 0) *show* (ifn (. *config* :find :show) -1))
+	(setq *mode* (ifn (. *config* :find :mode) +pcb_mode_normal)
+		*show* (ifn (. *config* :find :show) +pcb_show_all))
 	(each (lambda ((spinner key))
 			(when (defq value (. *config* :find key))
 				(set spinner :value (max (get :minimum spinner) (min (get :maximum spinner) value)))))
@@ -133,7 +134,7 @@
 	(defq select (task-mboxes +select_size) *picker* (Picker (elem-get select +select_picker)))
 	(tooltips)
 	(config-load)
-	(. *layer_toolbar* :set_selected (inc *show*))
+	(. *layer_toolbar* :set_selected (- *show* +pcb_show_all))
 	(. *mode_toolbar* :set_selected *mode*)
 	(win-load *file*)
 	(. *window* :open)

@@ -7,6 +7,9 @@
 
 (import "lib/task/jobs.inc")
 
+;the picture's size as its scenes are made, whatever size it is drawn
+(defq +motion_width 640 +motion_height 480)
+
 (enums +motion_kind 0
 	(enum frame scout))
 

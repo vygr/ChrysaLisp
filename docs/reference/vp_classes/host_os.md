@@ -32,7 +32,7 @@ docs/reference/vp_classes/host_os.cwb
 
 ### (pii-read-char fd) -> char
 
-### (pii-remove path)
+### (pii-remove path) -> num
 
 ### (pii-rename path new_path)
 

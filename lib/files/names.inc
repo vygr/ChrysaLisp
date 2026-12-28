@@ -106,8 +106,3 @@
 			(or (empty? path) (and (defq svc (name-service name))
 					(some (# (not (elem-get %0 +store_entry_deleted))) (ifn (storage-list (cat path "/") svc) (list))) :t)))
 		((and (defq info (pii-fstat name)) (folder-mode? (elem-get info +fstat_mode))))))
-
-(defun name-there? (name)
-	; (name-there? name) -> :nil | :t
-	;a file, an object, or a folder of either, of that name
-	(or (name-size name) (name-folder? name)))

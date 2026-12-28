@@ -11,7 +11,7 @@
 ;the node's other tasks between.
 ;
 ;A job is the module's bytes. Its answer is the song's length in frames,
-;then where its orders start, seven numbers each, (tracker-start), with a
+;then where its orders start, an +order_start each, tracker.inc, with a
 ;space between. It is left as soon as anything more comes, the player on
 ;to another song, and the child goes when told, or given nothing for a
 ;while

@@ -17,6 +17,10 @@
 	(enum refresh category)
 	(erange story +max_stories))
 
+;the feeds there are, by their buttons of the bar: a feed's name, and what
+;its button says
+(defq +news_feeds ''(("top" "Top") ("newest" "Newest") ("show" "Show HN") ("ask" "Ask HN") ("jobs" "Jobs")))
+
 (defq *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "news.tre") *selected_category* "top" *selected_id* 0
 	*current_stories* (list) *selected_story* :nil *comments_cache* (Fmap 31)
@@ -51,12 +55,11 @@
 		(cat (slice title 0 (- max_len 3)) "...")))
 
 (defun category-to-idx (c)
-	(case c
-		("top" 0) ("newest" 1) ("show" 2) ("ask" 3) ("jobs" 4) (:t 0)))
+	;the first if there is none of the name
+	(ifn (some (# (if (eql (first %0) c) (!))) +news_feeds) 0))
 
 (defun idx-to-category (idx)
-	(case idx
-		(0 "top") (1 "newest") (2 "show") (3 "ask") (4 "jobs") (:t "top")))
+	(first (elem-get +news_feeds idx)))
 
 (defun format-story-markdown (story post_content comments)
 	(bind '(id title points user time_ago comments_count url domain) story)
@@ -163,7 +166,8 @@
 	; Header Navigation Bar
 	(ui-flow header_bar (:flow_flags +flow_right_fill :border 1 :font :font_button)
 		(ui-label _ (:text " HN " :paper 0xffff6600 :ink +argb_white :font :font_bold :border 1))
-		(. (ui-radio-bar *cat_bar* ("Top" "Newest" "Show HN" "Ask HN" "Jobs") (:font :font_button)) :connect +event_category)
+		(. (ui-element *cat_bar* (Radiobar (map (const second) +news_feeds))
+				(:paper :paper_toolbar :font :font_button :border :border_button)) :connect +event_category)
 		(. (ui-button *btn_refresh* (:text "Refresh" :paper 0xffff6600 :ink +argb_white)) :connect +event_refresh)
 		(ui-label *status_label* (:text "Connecting..." :border 0 :ink +argb_grey8)))
 	; makes the main_split use up all the remaining space !

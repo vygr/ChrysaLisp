@@ -3,7 +3,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defq *menu_selected* +menu_start *menu_timer* 0 *menu_up_armed* :nil
-	*menu_down_armed* :nil *menu_fire_armed* :nil *menu_difficulty* 0
+	*menu_down_armed* :nil *menu_fire_armed* :nil *menu_difficulty* +difficulty_easy
 	*menu_mode* +mode_auto *menu_view* :nil
 	*credits_view* :nil *credits_timer* 0 *credits_exit_armed* :nil
 	*scores_view* :nil *scores_timer* 0 *scores_exit_armed* :nil
@@ -63,11 +63,11 @@
 			dif (get :difficulty this)
 			mode (get :mode this))
 		(draw-ascii-centered this "MAIN MENU" 20 +argb_yellow zoom tid)
-		(draw-ascii-centered this "START GAME" 44 (if (= selected 0) +argb_white +argb_red) zoom tid)
-		(draw-ascii-centered this "LOAD GAME" 60 (if (= selected 1) +argb_white +argb_red) zoom tid)
-		(draw-ascii-centered this (elem-get +menu_dif_names dif) 76 (if (= selected 2) +argb_white +argb_red) zoom tid)
-		(draw-ascii-centered this (elem-get +menu_mode_names mode) 92 (if (= selected 3) +argb_white +argb_red) zoom tid)
-		(draw-ascii-centered this "GAME CREDITS" 108 (if (= selected 4) +argb_white +argb_red) zoom tid)
+		(draw-ascii-centered this "START GAME" 44 (if (= selected +menu_start) +argb_white +argb_red) zoom tid)
+		(draw-ascii-centered this "LOAD GAME" 60 (if (= selected +menu_load) +argb_white +argb_red) zoom tid)
+		(draw-ascii-centered this (elem-get +menu_dif_names dif) 76 (if (= selected +menu_difficulty) +argb_white +argb_red) zoom tid)
+		(draw-ascii-centered this (elem-get +menu_mode_names mode) 92 (if (= selected +menu_mode) +argb_white +argb_red) zoom tid)
+		(draw-ascii-centered this "GAME CREDITS" 108 (if (= selected +menu_credits) +argb_white +argb_red) zoom tid)
 		(draw-ascii-centered this "SELECT WITH UP DOWN FIRE" 128 +argb_cyan zoom tid)
 		this))
 
@@ -190,7 +190,7 @@
 		(setq *menu_up_armed* :t *menu_timer* 0)
 		(when *menu_up_armed*
 			(setq *menu_up_armed* :nil
-				*menu_selected* (if (= *menu_selected* 0) +menu_credits (dec *menu_selected*)))
+				*menu_selected* (if (= *menu_selected* +menu_start) +menu_credits (dec *menu_selected*)))
 			(play-sfx :clash1)
 			(menu-sync-view)))
 	; 2. Down navigation (armed on press down, triggered on key release)
@@ -198,7 +198,7 @@
 		(setq *menu_down_armed* :t *menu_timer* 0)
 		(when *menu_down_armed*
 			(setq *menu_down_armed* :nil
-				*menu_selected* (if (= *menu_selected* +menu_credits) 0 (inc *menu_selected*)))
+				*menu_selected* (if (= *menu_selected* +menu_credits) +menu_start (inc *menu_selected*)))
 			(play-sfx :clash1)
 			(menu-sync-view)))
 	; 3. Fire action (armed on press down, triggered on key release)
@@ -213,7 +213,7 @@
 						;new campaign, map-state-init generates the player info
 						(setq *campaign_active* :nil)
 						(goto-title +game_state_map))
-					(+menu_define
+					(+menu_load
 						;load game, map-state-init restores the saved campaign
 						(ifn *campaign_state* (play-sfx :out)
 							(. *menu_view* :sub)
@@ -221,12 +221,12 @@
 							(setq *campaign_active* :load)
 							(goto-title +game_state_map)))
 					(+menu_difficulty
-						(setq *menu_difficulty* (logxor *menu_difficulty* 1))
+						(setq *menu_difficulty* (% (inc *menu_difficulty*) +difficulty_size))
 						(play-sfx :twang1)
 						(config-save)
 						(menu-sync-view))
 					(+menu_mode
-						(setq *menu_mode* (% (inc *menu_mode*) 3)
+						(setq *menu_mode* (% (inc *menu_mode*) +mode_size)
 							*game_mode* *menu_mode*)
 						(play-sfx :twang1)
 						(config-save)

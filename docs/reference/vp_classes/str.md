@@ -38,7 +38,7 @@ docs/reference/vp_classes/str.cwb
 
 ### (expand str tab_width idx) -> str
 
-### (load path) -> str
+### (load path) -> :nil | str
 
 ### (to-lower str) -> str
 

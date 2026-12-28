@@ -30,7 +30,7 @@
 ;module
 (env-push)
 
-(defq ;each design's bolts: how many a burst, how long between two of it and
+(defq ;each +design's bolts: how many a burst, how long between two of it and
 	;from one burst to the next, how hard one hits, the player's being 1,
 	;and how wide of its mark it may go, for each metre off
 	*gun_bolts* (map (const (# (cat (list (first %0)) (map! (const n2d) (list %0) 1 -1))))

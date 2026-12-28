@@ -93,7 +93,7 @@
 	value)
 
 (defmacro structure (name base &rest lines)
-	; (structure name base [(byte field ...)] ...)
+	; (structure name base [(type field ...)] ...)
 	;a function's frame, slot, says its fields as well,
 	;slot_fields, ((field offset type) ...), for (vp-alloc) to note
 	(defq syms (list) values (list) fields (list) base (eval base))

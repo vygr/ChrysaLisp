@@ -29,7 +29,7 @@
 ;no thinner deep in than they are far out, and what is far from the set is
 ;the colour at the base. The light on a pixel is the base, and the gain
 ;more or less as the ground faces the light or away, 256 is the colour as
-;it is
+;it is. The size is a power of two, the kernel goes round by it less one
 
 (defq +mandel_pal_size 2048 +mandel_pal_rate 260.0 +mandel_pal_base 1560
 	+mandel_light_base 232.0 +mandel_light_gain 96.0

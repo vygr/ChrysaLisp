@@ -26,8 +26,10 @@
 	(enum frame tape))
 
 ;T states of a frame, where LD-BYTES starts, and where it is past its
-;EX AF,AF' and border
-(defq +zx_frame 69888 +zx_ld_bytes 0x0556 +zx_ld_bytes2 0x0562 +zx_mem_size 0x10000)
+;EX AF,AF' and border. The memory is the ROM and then the RAM, which is
+;from +zx_rom_size on
+(defq +zx_frame 69888 +zx_ld_bytes 0x0556 +zx_ld_bytes2 0x0562
+	+zx_mem_size 0x10000 +zx_rom_size 0x4000 +zx_ram_size (- +zx_mem_size +zx_rom_size))
 
 ;the beeper, a sample each 112 T states, 624 a frame, 31200 a second. After
 ;the memory, how long the speaker was high in each sample of the frame,
@@ -35,8 +37,8 @@
 ;far into the frame they are counted, dc_x and dc_y the last in and out of
 ;the filter that takes away what does not change
 (defq +zx_t_sample 112 +zx_samples 624 +zx_rate 31200
-	+zx_bins 0x10000 +zx_pcm (+ 0x10000 (* 624 2))
-	+zx_machine_size (+ +zx_size 0x10000 (* 624 4)))
+	+zx_bins +zx_mem_size +zx_pcm (+ +zx_bins (* +zx_samples +short_size))
+	+zx_machine_size (+ +zx_size +zx_pcm (* +zx_samples +short_size)))
 
 ;the screen and the border round it, as drawn at zoom 1: a character's
 ;width of border, 8 pixels, all round

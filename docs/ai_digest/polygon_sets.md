@@ -292,8 +292,8 @@ On one core of an Apple M4 Max:
 It was written in Lisp first, with the hulls asked before the edges,
 and that was 67us for the two of 12 sides, thirty times what the native
 set logic took to say what they share. A hull is a sort. The native one
-makes no hull: the box does what the hull was for. The Lisp is kept,
-`(poly-hit-ref?)`, and a test holds the two together and to the set
+makes no hull: the box does what the hull was for. The Lisp is kept with
+the tests, `(poly-hit-ref?)`, and one holds the two together and to the set
 logic, on 400 pairs of random shapes at fractions of a unit: they touch
 if and only if what they share has a size.
 

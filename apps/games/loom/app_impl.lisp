@@ -103,7 +103,7 @@
 	;the degrees of a half turn, and a sector's light made 0 to 1
 	+half_turn (n2d 180) +light_scale (/ +double_1 (n2d 255))
 	;the floats of a vertex of a level, bake.inc, three a triangle
-	+vertex_floats (* 3 15)
+	+vertex_floats (* 3 +bake_vert_size)
 	;how long the child that fetches is given, a fetch of 24MB
 	+fetch_patience (* 300 +second)
 	select :nil id :t render :nil frames 0 since (pii-time) given 0 moved (pii-time)

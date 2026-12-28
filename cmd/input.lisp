@@ -157,8 +157,8 @@
 						(+ x (/ (* (- x1 x) (!)) 8)) (+ y (/ (* (- y1 y) (!)) 8)) +button_left)) '() 1 9))
 		(event +gui_ev_mouse_up x1 y1 +left_number 1)))
 
-;a pen or a finger, as the host gives one: its id, device << 24 | contact,
-;its kind, the buttons held, 0 for none, and how hard, the most if down
+;a pen or a finger, as the host gives one: its id,
+;device << +gui_device_shift | contact, its kind, the buttons held, 0 for none, and how hard, the most if down
 (defun pointer-event (type id kind buttons x y)
 	(setf-> (str-alloc +gui_event_size)
 		(+gui_event_type type) (+gui_event_x x) (+gui_event_y y)
@@ -168,7 +168,7 @@
 
 ;the contacts of this command that are down, by id, (kind buttons x y)
 (defq *contacts* (Fmap 11)
-	+touch_device (<< 1 24) +pen_device (<< 2 24)
+	+touch_device (<< 1 +gui_device_shift) +pen_device (<< 2 +gui_device_shift)
 	;the numbers of a mouse's buttons, as the host tells of a press
 	+left_number 1 +right_number 3)
 

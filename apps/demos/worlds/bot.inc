@@ -12,6 +12,12 @@
 (import "./solve.inc")
 (import "lib/math/random.inc")
 
+;a step of a bot's way, (bot-cells): the way it goes, a +go, the cell it rolls
+;to, is it over a gap, :t by speed, or the way it is thrown, the cell it ends
+;on, and does it run on into the wall
+(enums +bot_step 0
+	(enum step aim leap cell knock))
+
 ;module
 (env-push)
 
@@ -61,10 +67,9 @@
 
 (defun bot-cells (board play route rough)
 	; (bot-cells board play route rough) -> ((step aim leap cell knock) ...)
-	;the steps of a way from a state of play, the cell each rolls to, is it
-	;over a gap, :t by speed, or the way it is thrown, the cell it ends on, and does it run on into the wall: one
-	;of rough, 0 none to 1 all, of those to a corner with a wall ahead that
-	;stays there, and nothing on it
+	;the steps of a way from a state of play, a +bot_step each: one of rough,
+	;0 none to 1 all, of those to a corner with a wall ahead that stays there,
+	;and nothing on it, runs on into the wall
 	(defq w (first board) cell (first play) world (second play) on (board-on board))
 	(map (lambda (step)
 			(defq leap :nil)
@@ -129,7 +134,7 @@
 		; (. bot :lean) -> (lean_x lean_z)
 		;the tilt it wants now, its switch or its use of a power made
 		(raise :board :try :steps :i)
-		(bind '(step aim leap & knock) (elem-get steps i))
+		(enum-bind +bot_step (elem-get steps i) step aim leap knock)
 		(defq to (roll-at (first board) aim) run (. this :run?) round (. this :round step))
 		;a crusher or a laser next is waited for, where it is
 		(cond
@@ -225,7 +230,7 @@
 		(raise :try :draws)
 		(set this :draws (max +double_0 (- draws dt))
 			:held_for (if (and (defq foe (. this :foe)) (= draws +double_0) (. foe :touches? try) (< (vec-length (. try :vel)) +bot_held)) (+ (get :held_for this) dt) +double_0))
-		(bind '(step aim &ignore) (elem-get (get :steps this) (get :i this)))
+		(enum-bind +bot_step (elem-get (get :steps this) (get :i this)) step aim)
 		(and (. this :lets? step) (set this :let_be (+ (get :let_be this) dt)))
 		;gone for a crusher or a laser and held up short of it till there is no
 		;longer the time: it waits for the next
@@ -254,7 +259,7 @@
 		;has it slid just over the edge of a cell it rolls to and has not gone
 		;for, where nothing there touches it yet
 		(raise :board :try :steps :i)
-		(bind '(step aim leap &ignore) (elem-get steps i))
+		(enum-bind +bot_step (elem-get steps i) step aim leap)
 		(and (= cell aim (. try :cell)) (not leap) (< step +go_flip) (/= (get :goes this) i)
 			(> (roll-far (roll-at (first board) cell) (. try :place)) +bot_edge)))
 
@@ -264,7 +269,7 @@
 		;over the edge of the next
 		(raise :board :try :steps :i)
 		(defq cell (. try :cell))
-		(if (. this :edge? cell) (cell-by (first board) (logand (+ (first (elem-get steps i)) 2) 3) cell) cell))
+		(if (. this :edge? cell) (cell-by (first board) (way-back (elem-get (elem-get steps i) +bot_step_step)) cell) cell))
 
 	(defmethod :needs (cell &optional sure)
 		; (. bot :needs cell [sure]) -> seconds
@@ -287,7 +292,7 @@
 		;crusher or a laser it goes, but if the black ball holds it up,
 		;(. bot :met): to turn back in it is to be there as it shuts
 		(raise :try :steps :i)
-		(bind '(step aim &ignore) (elem-get steps i))
+		(enum-bind +bot_step (elem-get steps i) step aim)
 		(defq on (get :on try) world (. try :world))
 		(and (< step +go_flip)
 			(or (and (defq trick (. this :timed? aim)) (/= (get :goes this) i)
@@ -300,11 +305,11 @@
 		;how many steps on it goes straight on with no stop, each to the next
 		;cell the same way, none over a gap nor sent on by a jump
 		(raise :steps :i)
-		(bind '(step aim leap cell &ignore) (elem-get steps i))
+		(enum-bind +bot_step (elem-get steps i) step aim leap cell)
 		(defq n 0)
 		(while (and (= cell aim) (< (+ i n 1) (length steps))
-				(= step (first (defq next (elem-get steps (+ i n 1))))) (not (third next)) (not (. this :timed? (second next))))
-			(setq n (inc n) aim (second next) cell (elem-get next 3)))
+				(= step (elem-get (defq next (elem-get steps (+ i n 1))) +bot_step_step)) (not (elem-get next +bot_step_leap)) (not (. this :timed? (elem-get next +bot_step_aim))))
+			(setq n (inc n) aim (elem-get next +bot_step_aim) cell (elem-get next +bot_step_cell)))
 		n)
 
 	(defmethod :down (more)
@@ -312,9 +317,9 @@
 		;how much of the way to where it stops, so many steps past the next
 		;cell, is down a chute
 		(raise :board :try :steps :i)
-		(defq on (get :on try) world (. try :world) step (first (elem-get steps i)) from (. try :cell)
+		(defq on (get :on try) world (. try :world) step (elem-get (elem-get steps i) +bot_step_step) from (. try :cell)
 			down? (# (and (trick-at? +trick_chute on %0 world) (= (elem-get (elem-get on %0) +item_way) step)))
-			out (if (and (down? from) (/= from (second (elem-get steps i)))) +double_1/2 +double_0))
+			out (if (and (down? from) (/= from (elem-get (elem-get steps i) +bot_step_aim))) +double_1/2 +double_0))
 		(each! (lambda ((& aim &ignore)) (if (down? aim) (setq out (+ out +double_1)))) (list steps) i (+ i more 1))
 		out)
 
@@ -322,15 +327,15 @@
 		; (. bot :run?) -> :nil | :t | way
 		;is its step a leap, or the run at one, by speed or thrown
 		(raise :steps :i)
-		(bind '(step & leap &ignore) (elem-get steps i))
-		(or leap (and (< (inc i) (length steps)) (defq next (elem-get steps (inc i)) by (third next)) (= (first next) step) by)))
+		(enum-bind +bot_step (elem-get steps i) step leap)
+		(or leap (and (< (inc i) (length steps)) (defq next (elem-get steps (inc i)) by (elem-get next +bot_step_leap)) (= (elem-get next +bot_step_step) step) by)))
 
 	(defmethod :on (said dt)
 		; (. bot :on said dt) -> :nil | :t | (step said)
 		;dt seconds gone, what came to be in them: :t the ball is in the
 		;hole, or the step it failed at and the end that came to, if any
 		(raise :board :try :steps :i)
-		(bind '(step aim & cell knock) (elem-get steps i))
+		(enum-bind +bot_step (elem-get steps i) step aim cell knock)
 		(defq waits (. this :waits?) since (+ (get :since this) (if waits +double_0 dt)) to (roll-at (first board) aim) run (. this :run?) by (> (. this :on_by) 0) jumped (find +said_jumped said))
 		(. this :met dt)
 		(set this :since since :still (if (or waits (= step +go_flip) (= step +go_here) (= (. try :cell) aim) (> (vec-length (. try :vel)) +bot_still)) +double_0 (+ (get :still this) dt)))
@@ -350,7 +355,7 @@
 						;not if it is only slow to what is there, as out of glue
 						(and (not run) (= (. try :cell) aim) (> since +bot_settled) (not (. try :due?))) (and (/= cell aim) jumped)))
 				(unless (and (/= cell aim) (not jumped) (/= (. try :cell) cell))
-					(if (third (elem-get steps i)) (set this :ran :nil))
+					(if (elem-get (elem-get steps i) +bot_step_leap) (set this :ran :nil))
 					(set this :pushed :nil :switched :nil :i (min (inc i) (dec (length steps))) :since +double_0 :held_times 0 :let_be +double_0 :gave_up 0))
 				:nil)))
 	)

@@ -12,8 +12,8 @@
 ;where this system came from, a playground, the build of a function from
 ;its source to a call of it, and a film of lib/physics told by a world of
 ;its own; and any of ./films/ or the user's films/ opened by the picker.
-;The window keeps the shape of the picture, which is 640 by 480 whatever
-;size it is drawn.
+;The window keeps the shape of the picture, which is +motion_width by
+;+motion_height, 640 by 480, whatever size it is drawn.
 ;
 ;The scene is not here: it goes on in a child, ./child.lisp, a farm of one
 ;on another node of this machine, which draws each frame on the canvas,
@@ -32,7 +32,9 @@
 (enums +select 0
 	(enum main tip scout_task scout_reply picker timer))
 
-(defq +width 640 +height 480 +rate (/ +second 60)
+(defq +rate (/ +second 60)
+	;the least the picture is stepped down to, in quarters of its width
+	+quarter_least (/ +motion_width 4)
 	;how long a scout may say nothing
 	+scout_patience (* 60 +second)
 	;the films of the app and the user's, the app's each a button, by its
@@ -53,7 +55,7 @@
 	;the size of the canvas on show; and the canvas of a new size the child
 	;is to draw on, not on show till a frame on it is whole, its size, and
 	;has a frame for it been given
-	shown_size (list +width +height) next :nil next_size :nil next_out :nil
+	shown_size (list +motion_width +motion_height) next :nil next_size :nil next_out :nil
 	;the frames' child has started, where a scout's I-frames are to go, the
 	;mailbox that child says, and a scout is to be started when both are
 	frames_up :nil player_box :nil scout_due :nil
@@ -88,8 +90,9 @@
 		(. (ui-slider *timeline* (:value 0 :maximum 0 :portion 1 :min_height 14)) :connect +event_timeline)
 		(ui-progress *scan* (:value 0 :maximum 1 :min_height 14)))
 	(ui-backdrop *picture* (:style :plain :paper +argb_black :ink +argb_black
-			:min_width (/ +width 2) :min_height (/ +height 2) :want_width +width :want_height +height)
-		(ui-element *canvas* (make-canvas +width +height))))
+			:min_width (/ +motion_width 2) :min_height (/ +motion_height 2)
+			:want_width +motion_width :want_height +motion_height)
+		(ui-element *canvas* (make-canvas +motion_width +motion_height))))
 
 (defun canvas-want ()
 	;a canvas of the size the picture is now, for the child to draw on
@@ -138,10 +141,10 @@
 	;quarters of the width, a picture of 4 by 3 of them so each is whole:
 	;640 by 480, 800 by 600, 1024 by 768 and on, 640 by 480 the least and
 	;most, the largest the screen has room for, the most
-	(defq steps (cat (filter (# (< %0 most)) '(160 200 256 320 400 512 640 800)) (list most)))
+	(defq steps (push (filter (# (< %0 most)) (list +quarter_least 200 256 320 400 512 640 800)) most))
 	(if (> way 0)
 		(ifn (some (# (if (> %0 now) %0)) steps) most)
-		(ifn (rsome (# (if (< %0 now) %0)) steps) 160)))
+		(ifn (rsome (# (if (< %0 now) %0)) steps) +quarter_least)))
 
 (defun picture-step (way)
 	;the picture a step larger or smaller than it is now, (picture-next),
@@ -151,7 +154,7 @@
 	(bind '(ww wh) (. *window* :get_size))
 	(bind '(pw ph) (. *picture* :get_size))
 	(bind '(& & sw sh) (gui-info))
-	(defq k (picture-next (/ pw 4) (max 160 (min (/ (- sw (- ww pw)) 4) (/ (- sh (- wh ph)) 3))) way))
+	(defq k (picture-next (/ pw 4) (max +quarter_least (min (/ (- sw (- ww pw)) 4) (/ (- sh (- wh ph)) 3))) way))
 	(def *picture* :want_width (* k 4) :want_height (* k 3))
 	;a fit sends no layout event, as a drag does: the canvas is made the
 	;new size here
@@ -182,7 +185,7 @@
 		(defq on (ifn next *canvas*))
 		(if next (setq next_out :t))
 		(bind '(w h) (ifn next_size shown_size))
-		(defq k (/ (n2q +width) (n2q (max w 1))))
+		(defq k (/ (n2q +motion_width) (n2q (max w 1))))
 		(list (setf-> job
 			(+motion_job_step at) (+motion_job_target (ifn target -1))
 			(+motion_job_shared (canvas-key on)) (+motion_job_width w) (+motion_job_height h)
@@ -319,7 +322,7 @@
 	;the first time: :x :nil, the window put where the screen puts a new
 	;one, and each scene about as long as it was when this was written
 	(scatter (Emap) :version +config_version :x :nil :y :nil
-		:width +width :height +height :film +film_first :seed :nil :step 0 :playing :t
+		:width +motion_width :height +motion_height :film +film_first :seed :nil :step 0 :playing :t
 		:lengths (. +film_steps :copy)))
 
 (defun config-load ()
@@ -370,7 +373,7 @@
 	(. *window* :connect +event_layout)
 	(if x (window-place x y w h) (. *window* :open))
 	;it keeps its shape
-	(def *window* :aspect_view *picture* :aspect (list +width +height))
+	(def *window* :aspect_view *picture* :aspect (list +motion_width +motion_height))
 	(setq last_t (pii-time) last_show last_t)
 	(frame-give)
 	(mail-timeout (elem-get select +select_timer) +rate 0)

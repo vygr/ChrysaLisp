@@ -2,6 +2,22 @@
 (import "lib/crypto/ed25519.inc")
 (import "lib/crypto/sha256.inc")
 
+(defun ed-mul-ref (o a b)
+	; (ed-mul-ref o a b) -> o
+	;what (ed-mul) does, in Lisp, to check it by
+	(defq acc (nums 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))
+	(each (lambda (i)
+			(defq ai (elem-get a i))
+			(each (lambda (j)
+					(elem-set acc (+ i j) (+ (elem-get acc (+ i j)) (* ai (elem-get b j)))))
+				*ed_16*))
+		*ed_16*)
+	(each! (lambda (i)
+			(elem-set o i (+ (elem-get acc i) (* 38 (elem-get acc (+ i 16))))))
+		(list *ed_16*) 0 15)
+	(elem-set o 15 (elem-get acc 15))
+	(ed-car (ed-car o)))
+
 (defun ed-hex (byte_data)
 	(to-lower (apply (const cat) (map (# (byte-to-hex-str (code %0))) byte_data))))
 (defun ed-bytes (hex)

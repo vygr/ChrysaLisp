@@ -18,7 +18,7 @@
 ;so only those that use (HL) need a handler of their own for (IX+d)
 
 ;below where writes go, and where the run stops for the loader
-(defq zx_rom 0x4000 zx_traps (list +zx_ld_bytes +zx_ld_bytes2) zx_sound :t)
+(defq zx_rom +zx_rom_size zx_traps (list +zx_ld_bytes +zx_ld_bytes2) zx_sound :t)
 
 (defun zx-st (field)
 	;a field of the state, from the memory

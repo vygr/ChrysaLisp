@@ -51,7 +51,11 @@
 
 (defq +height 560 +grid_w 540 +log_w 360 +live_keep 2000 +row_h 17 +log_h 16 +tick 50000 +columns 60 +wheel_line 4
 	+hues ''(0xff2a7fff 0xffff7f2a 0xff2fb344 0xffc0399f 0xffd6a800 0xff20b2aa 0xffe0483e 0xff7a5cff)
-	+ink 0xff202020 +dim 0xff909090 +paper 0xfff4f4f0 +none 0xffe2e2dc +trail 0xff000000 +mark 0xffdfe8f7)
+	+ink 0xff202020 +dim 0xff909090 +paper 0xfff4f4f0 +none 0xffe2e2dc +trail 0xff000000 +mark 0xffdfe8f7
+	;the words of the first line of what was done, and of the first object
+	;under the words over them; and how far a line's mark, which a press is
+	;found by, goes over its words and under them, up less in the log
+	+log_top 44 +rows_top 20 +log_up 12 +mark_up 13 +mark_down 4)
 
 ;what is kept for the user, from one time it runs to the next: the scene
 ;chosen, trace, the object shown, and whether the store of this system is
@@ -317,7 +321,7 @@
 		(each (lambda ((name count))
 				(defq label (cat name " " (str count)) w (+ 10 (* 6 (length label))))
 				(when (< (+ x w) (- grid_w 10))
-					(push items (cwb-shape (cwb-d-rect (- x 4) (- y 13) (+ x w -4) (+ y 4) 3)
+					(push items (cwb-shape (cwb-d-rect (- x 4) (- y +mark_up) (+ x w -4) (+ y +mark_down) 3)
 							:fill (if (eql name *snap*) +mark +none) :stroke 0))
 					(text label x y 12)
 					(push chips (list x (+ x w) name)))
@@ -332,8 +336,8 @@
 	(def *canvas* :rows_y y :rows_from from :rows_most most)
 	(text (cat (str (length paths)) " objects" (if *snap* (cat " of the snapshot " *snap*) "")) 16 y 12 +dim)
 	(each (lambda (path)
-			(defq yy (+ y 20 (* (!) +row_h)))
-			(if (eql path *shown*) (push items (cwb-shape (cwb-d-rect 10 (- yy 13) (- grid_w 10) (+ yy 4) 3) :fill +mark :stroke 0)))
+			(defq yy (+ y +rows_top (* (!) +row_h)))
+			(if (eql path *shown*) (push items (cwb-shape (cwb-d-rect 10 (- yy +mark_up) (- grid_w 10) (+ yy +mark_down) 3) :fill +mark :stroke 0)))
 			(each (lambda (id)
 					(defq x (+ 16 (* (!) 11)) m (replay-path *replay* id path) hue (elem-get +hues (% (!) (length +hues))))
 					(push items (cwb-shape (cwb-d-rect x (- yy 9) (+ x 9) yy 2)
@@ -347,14 +351,14 @@
 		here (some (# (if (>= %0 (dec at)) (!))) list_at) here (ifn here (length list_at))
 		marked (rsome (# (if (< %0 at) %0)) list_at)
 		;as many events as there is room for, down the whole of it
-		most_log (/ (- +height 44) +log_h)
+		most_log (/ (- +height +log_top) +log_h)
 		start (max 0 (min (- here (/ most_log 2)) (- (length list_at) most_log))))
 	(text (cat (if *trace* "What was done to it" "What was done") ", " (str at) " of " (str count)) lx 22 12 +dim log_items)
 	(defq log_shown (slice list_at start (min (length list_at) (+ start most_log))))
 	(def *log* :log_shown log_shown)
 	(each (lambda (index)
-			(defq e (elem-get events index) yy (+ 44 (* (!) +log_h)))
-			(if (eql index marked) (push log_items (cwb-shape (cwb-d-rect (- lx 4) (- yy 12) (- +log_w 6) (+ yy 4) 3) :fill +mark :stroke 0)))
+			(defq e (elem-get events index) yy (+ +log_top (* (!) +log_h)))
+			(if (eql index marked) (push log_items (cwb-shape (cwb-d-rect (- lx 4) (- yy +log_up) (- +log_w 6) (+ yy +mark_down) 3) :fill +mark :stroke 0)))
 			(defq line (event-text e))
 			(text (slice line 0 (min 58 (length line))) lx yy 11 (if (< index at) +ink +dim) log_items))
 		log_shown)
@@ -607,8 +611,8 @@
 						;it was then
 						(bind '(w h) (. *log* :get_size))
 						(defq ry (- (getf msg +ev_msg_mouse_ry) (/ (- h +height) 2))
-							line (/ (- ry 32) +log_h) shown (get :log_shown *log*))
-						(when (and (>= ry 32) (< line (length shown)))
+							line (/ (- ry (const (- +log_top +log_up))) +log_h) shown (get :log_shown *log*))
+						(when (and (>= ry (const (- +log_top +log_up))) (< line (length shown)))
 							(setq *playing* :nil)
 							;an event of a gopher picks it, its object is shown and
 							;its way drawn; another event, or it again, and none is
@@ -628,13 +632,13 @@
 						(cond
 							;a press on a snapshot picks it, its objects are listed;
 							;on it again, and the objects of the store are
-							((and (<= (- (get :chips_y *canvas*) 13) ry (+ (get :chips_y *canvas*) 4))
+							((and (<= (- (get :chips_y *canvas*) +mark_up) ry (+ (get :chips_y *canvas*) +mark_down))
 									(defq chip (some (lambda ((x0 x1 name)) (if (<= x0 rx x1) name)) (get :chips *canvas*))))
 								(setq *snap* (if (eql chip *snap*) :nil chip) *shown* :nil *want* :nil *gopher* :nil)
 								(go-to (. *replay* :find :at)))
-							(:t (defq line (/ (- ry (+ (get :rows_y *canvas*) 7)) +row_h) paths (paths-now)
+							(:t (defq rows_at (+ (get :rows_y *canvas*) (const (- +rows_top +mark_up))) line (/ (- ry rows_at) +row_h) paths (paths-now)
 									index (+ (get :rows_from *canvas*) line))
-								(when (and (>= ry (+ (get :rows_y *canvas*) 7)) (< line (get :rows_most *canvas*)) (< index (length paths)))
+								(when (and (>= ry rows_at) (< line (get :rows_most *canvas*)) (< index (length paths)))
 									(setq *want* :nil *shown* (elem-get paths index))
 									(draw)))))
 					((. *window* :event msg))))

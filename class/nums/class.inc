@@ -51,20 +51,6 @@
 			(vp-add-cr +long_size dst))
 	(loop-until `(,(first srcs) = ,end)))
 
-(defun nums-loop-while (srcs elms end dst func)
-	(vpif `(,(first srcs) /= ,end))
-		(nums-loop-until srcs elms end dst func)
-	(endif))
-
-(defun nums-map (sobs dobs elms sitrs ditrs eitr func &optional fpre fpost)
-	(assign `((,(first sobs) +array_length)) `(,eitr))
-	(vp-simd vp-load-rcr (cat sobs dobs) (list +array_begin) (cat sitrs ditrs))
-	(vp-shl-cr (log2 +ptr_size) eitr)
-	(vp-add-rr (first sitrs) eitr)
-	(if fpre (fpre))
-	(nums-loop-until sitrs elms eitr (first ditrs) func)
-	(if fpost (fpost)))
-
 (defun nums-reduce (sobs elms sitrs eitr func &optional fpre fpost)
 	(assign `((,(first sobs) +array_length)) `(,eitr))
 	(vp-simd vp-load-rcr sobs (list +array_begin) sitrs)

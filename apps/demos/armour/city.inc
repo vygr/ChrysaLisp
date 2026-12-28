@@ -61,7 +61,8 @@
 	+kind_plaza (n2d +ground_plaza) +kind_grass (n2d +ground_grass) +kind_yard (n2d +ground_yard) +kind_dirt (n2d +ground_dirt) +kind_bad (n2d +ground_bad))
 
 ;the districts, from the middle out
-(defq +district_core 0 +district_offices 1 +district_flats 2 +district_depots 3 +district_ruins 4)
+(enums +district 0
+	(enum core offices flats depots ruins))
 
 ;the badlands: out to so far, their grid along a side and out, how far
 ;out its rows bunch to the city, how high their hills and how deep their
@@ -78,8 +79,9 @@
 
 ;the kinds of place, and the share of names each is, all those before
 ;it with it
-(defq +place_city 0 +place_urban 1 +place_town 2 +place_village 3
-	+place_shares (doubles (n2d 0.35) (n2d 0.6) (n2d 0.85)))
+(enums +place 0
+	(enum city urban town village))
+(defq +place_shares (doubles (n2d 0.35) (n2d 0.6) (n2d 0.85)))
 
 ;the records of the city, each a list, its fields by name: a box of a
 ;building, a mass, (city-masses), from x0 z0 to x1 z1 and from y0 up to
@@ -129,11 +131,11 @@
 	;avenue's lanes and the chance a street has four; its offices' floors
 	;at least and more, and their share of brick; its flats' the same
 	(case place
-		(0 (const (doubles (n2d 0.25) (n2d 0.5) (n2d 0.75) (n2d 0.9) (n2d 0.08) (n2d 0.08) (n2d 0.3) (n2d 0)
+		(+place_city (const (doubles (n2d 0.25) (n2d 0.5) (n2d 0.75) (n2d 0.9) (n2d 0.08) (n2d 0.08) (n2d 0.3) (n2d 0)
 			(n2d 1) (n2d 6) (n2d 0.55) (n2d 4) (n2d 8) (n2d 0.5) (n2d 3) (n2d 7) (n2d 0.35))))
-		(1 (const (doubles (n2d 0) (n2d 0.2) (n2d 1) (n2d 2) (n2d 0) (n2d 0.1) (n2d 0.35) (n2d 0.1)
+		(+place_urban (const (doubles (n2d 0) (n2d 0.2) (n2d 1) (n2d 2) (n2d 0) (n2d 0.1) (n2d 0.35) (n2d 0.1)
 			(n2d 2) (n2d 4) (n2d 0.3) (n2d 3) (n2d 3) (n2d 0.85) (n2d 3) (n2d 3) (n2d 0.8))))
-		(2 (const (doubles (n2d 0) (n2d 0.3) (n2d 0.6) (n2d 2) (n2d 0) (n2d 0.12) (n2d 0.35) (n2d 0.4)
+		(+place_town (const (doubles (n2d 0) (n2d 0.3) (n2d 0.6) (n2d 2) (n2d 0) (n2d 0.12) (n2d 0.35) (n2d 0.4)
 			(n2d 2.5) (n2d 4) (n2d 0.2) (n2d 2) (n2d 3) (n2d 0.85) (n2d 2) (n2d 3) (n2d 0.7))))
 		(:t (const (doubles (n2d 0) (n2d 0.1) (n2d 0.3) (n2d 2) (n2d 0) (n2d 1) (n2d 0.3) (n2d 0.75)
 			(n2d 2.5) (n2d 2) (n2d 0) (n2d 2) (n2d 1) (n2d 1) (n2d 2) (n2d 1) (n2d 0.9))))))

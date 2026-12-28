@@ -370,15 +370,6 @@ a descriptor of an esds, its tag, and its length of 1 to 4 bytes of
 7 bits each, the top bit set but in the last
 ```
 
-### aac-escape
-
-```code
-(aac-escape reader) -> num
-
-a value of 16 or more of book 11: so many 1s and a 0, then 4 bits more
-than there were 1s
-```
-
 ### aac-esds
 
 ```code
@@ -473,7 +464,7 @@ the 1024 quantised lines, of a long window, or of 8 short ones one
 after the other, 128 each. A group's lines are sent band by band, each
 band of each of its windows in turn
 each band of each window by the native reader, lib/media/lisp.vp
-media_aac_values, as aac-values reads them one code at a time
+media_aac_values
 ```
 
 ### aac-stereo
@@ -532,14 +523,6 @@ or as Matroska has it, the AudioSpecificConfig alone, :asc
 
 ```code
 (aac-unfold decoder lines n) -> doubles
-```
-
-### aac-values
-
-```code
-(aac-values reader book) -> (value ...)
-
-the 2 or 4 values of the next code of a book, signed
 ```
 
 ### aac-windows
@@ -3469,14 +3452,6 @@ gui/canvas/lisp_clip.vp. Bound as it is first called
 (canvas-darker col) -> col
 ```
 
-### canvas-floor
-
-```code
-(canvas-floor n d) -> (q r)
-
-the floor quotient of n by d, more than 0, and what is over, 0 to d
-```
-
 ### canvas-flush
 
 ```code
@@ -5791,14 +5766,6 @@ every multiple of the order of the base point that will come off it,
 as 32 bytes. The list is changed
 ```
 
-### ed-mul-ref
-
-```code
-(ed-mul-ref o a b) -> o
-
-what (ed-mul) does, in Lisp, to check it by
-```
-
 ### ed-odd?
 
 ```code
@@ -6397,12 +6364,6 @@ if there are as many as it has characters
 a name of any characters, a character at a time
 ```
 
-### exfat-next
-
-```code
-the cluster that follows this one, from the allocation table
-```
-
 ### exfat-path
 
 ```code
@@ -6591,12 +6552,6 @@ the table of the volume, the upper case of every character in turn.
 
 ```code
 (exfat-upcase-table) -> str
-```
-
-### exfat-used?
-
-```code
-is a cluster in use, the bitmap has a bit for each, +exfat_first_cluster is bit 0
 ```
 
 ### exfat-walk
@@ -9280,7 +9235,7 @@ this writer has had, sent, before it
 ### import-from
 
 ```code
-(import-from [symbols classes])
+(import-from module [symbols classes])
 ```
 
 ### in-get-state
@@ -9357,12 +9312,6 @@ whole numbers as the ints of a buffer or a message, +int_size each
 
 ```code
 (ints? form) -> :t | :nil
-```
-
-### iso-len2
-
-```code
-(iso-len2 a b) -> double
 ```
 
 ### iso-len3
@@ -10128,12 +10077,6 @@ the stream left at the start of its packed data. :nil if it ends, or
 the file does, before
 ```
 
-### json-container?
-
-```code
-(json-container? obj) -> :t | :nil
-```
-
 ### json-escape-str
 
 ```code
@@ -10142,10 +10085,21 @@ the file does, before
 in its quotes. The odd ones are put in after the rest is escaped
 ```
 
+### json-frame
+
+```code
+(json-frame obj kind prefix) -> frame
+
+a container to be written, (enums +json_item)
+```
+
 ### json-from-tre
 
 ```code
-(json-from-tre obj) -> str
+(json-from-tre tree) -> str
+
+a tree as JSON: a map of any kind an object, a set, a list or an array of
+numbers an array, and :nil null
 ```
 
 ### json-get
@@ -10158,16 +10112,29 @@ status that is not 200, or it is neither. What comes is from outside:
 one that does not parse is one that did not answer
 ```
 
-### json-get-items
+### json-items
 
 ```code
-(json-get-items obj) -> list
+(json-items obj kind) -> list
+
+what a container holds, of an object each its key and its value
 ```
 
-### json-parse
+### json-kind
 
 ```code
-(json-parse str_or_stream) -> val
+(json-kind obj) -> :object | :array | :nil
+
+what a thing is in JSON, :nil if a scalar: a map of any kind an
+object, a set, a list or an array of numbers an array
+```
+
+### json-map?
+
+```code
+(json-map? obj) -> :t | :nil
+
+is it a map or a set of lib/collections, a class, not a pmap
 ```
 
 ### json-quote-str
@@ -10200,16 +10167,14 @@ one that does not parse is one that did not answer
 (json-skip-ws stream [lookahead]) -> str | :nil
 ```
 
-### json-stringify
-
-```code
-(json-stringify obj) -> str
-```
-
 ### json-to-tre
 
 ```code
-(json-to-tre str_or_stream) -> pmap | list | scalar
+(json-to-tre str_or_stream) -> tree
+
+what JSON says, as a tree, lib/collections/tree.inc, to be used as it is
+or saved by (tree-save): an object a pmap, its keys keywords, an array a
+list, and false and null both :nil
 ```
 
 ### keep-form?
@@ -10435,14 +10400,6 @@ so by a loop, sr_lerp, not each number in turn
 (lighting col at)
 
 very basic attenuation and diffuse
-```
-
-### lighting-at3
-
-```code
-(lighting-at3 col at sp)
-
-very basic attenuation, diffuse and specular
 ```
 
 ### lights-near
@@ -12780,14 +12737,6 @@ the top of the store a name is of, store: or store://who/
 the thing named as a stream, mode as (file-stream) has it
 ```
 
-### name-there?
-
-```code
-(name-there? name) -> :nil | :t
-
-a file, an object, or a folder of either, of that name
-```
-
 ### name-whole-stream
 
 ```code
@@ -14656,15 +14605,6 @@ the place at sample i, d across, drop under it, on its bank as far as
 half across and level past that, and its up
 ```
 
-### path-between
-
-```code
-(path-between a b t) -> (p up)
-
-the place t of the way from place a to place b, each (p up), the up of
-the nearer
-```
-
 ### path-dash
 
 ```code
@@ -15510,81 +15450,10 @@ than 0. Each path is summed about its first point, and the sum kept
 in two parts, so nothing is lost and nothing runs out of room
 ```
 
-### poly-band-ref
-
-```code
-(poly-band-ref edges active y0 y1 mode out) -> :nil | out
-
-the pieces of the answer in a band, from the left, put in out, 6
-numbers each: its left at the top and at the bottom, its right at
-each, the number of its left edge and of its right.
-
-active is the edges that are in the band, the place of each in
-edges. Those that end at its top are taken out of it, and it is put
-in order across. With +poly_by_middle in the mode
-that is by the middle of each, for a band none cross in. Without, it
-is by the top, and if any two cross in the band nothing is made and
-:nil comes back: the band is to be cut where they cross.
-
-This is the reference, in Lisp, and is not what is used: the native
-(poly-band) below does the very same, and a test holds the two
-together on every machine, a band at a time.
-```
-
-### poly-cuts-ref
-
-```code
-(poly-cuts-ref edges active ya yb cuts) -> cuts
-
-the ys within a band at which two of its edges cross, put on the end
-of cuts. As (poly-band) left them: active in order across the top,
-and each edge with where it is at the top and at the bottom.
-The reference, as (poly-band-ref) is
-```
-
-### poly-edges
-
-```code
-(poly-edges raw set edges ys) -> edges
-
-the edges of a set, each (ytop ybot xtop xbot wind set), those that
-lie flat left out, and every y a point is at
-```
-
-### poly-edges-in
-
-```code
-(poly-edges-in raw x0 y0 x1 y1) -> nums
-
-the edges of raw paths that have any part in a box, or on it, 4
-numbers each, where one starts and where it ends
-```
-
 ### poly-fixed
 
 ```code
 (poly-fixed ((x y ...) ...)) -> paths
-```
-
-### poly-hit-ref?
-
-```code
-(poly-hit-ref? a b [mode_a mode_b]) -> :t | :nil
-
-do two sets of polygons touch: have they any point that is of both,
-an edge or a corner that only meets the other counts. a and b are
-lists of paths, of any shape, with holes, as (poly-op) takes them,
-and a mode is the winding rule a set is filled by, as there.
-
-It is told the cheap way first. Their boxes are apart and they do
-not. Then an edge of the one meets an edge of the other, and only the
-edges that are in the box both boxes share are looked at, in whole
-numbers, so it is exact.
-If none do, no line of either is on a line of the other, and each
-path is all in the other set or all out of it: one point of it says.
-
-This is the reference, in Lisp, and is not what is used: the native
-(poly-hit?) below tells the same, and a test holds the two together
 ```
 
 ### poly-hit?
@@ -15605,26 +15474,6 @@ no part in the box of the other is passed over, and that is enough
 the least path with no dent in it that has every point of the paths
 in it or on it. Its points go round the one way, whatever the paths
 do. Points that are all in one line give the two ends of it
-```
-
-### poly-lines-ref
-
-```code
-(poly-lines-ref out y0 y1 above below segs openl openr) -> below
-
-the lines of the pieces of a band, as (poly-band) gave them, put on
-segs, 5 numbers each, from x y to x y and the number of the edge it
-is along, -1 for one that goes across: down the left of each piece,
-up its right, and across at the top of the band where it or the band
-above, above, u v u v ..., has a piece and the other has none.
-
-A side that goes on from where the same side of the same edge ended
-in the band above is not a new line, that one is made longer: openl
-and openr have, for each edge, where in segs its last left and its
-last right are, -1 for none.
-
-below is made what is along the bottom, for the band below.
-The reference, as (poly-band-ref) is
 ```
 
 ### poly-num
@@ -15653,23 +15502,6 @@ the default, or 1 non zero
 (poly-raw paths) -> ((x y ...) ...)
 
 the paths with each number as the whole number it is held as
-```
-
-### poly-rings-ref
-
-```code
-(poly-rings-ref segs) -> ((x y ...) ...)
-
-the lines, 5 numbers each, joined end to start into rings. Lines that
-follow one another with the one number are one line
-```
-
-### poly-scan-ref
-
-```code
-(poly-scan-ref edges ys openl openr mode segs) -> segs
-
-every band, from the top to the bottom, its lines put on segs
 ```
 
 ### poly-segs
@@ -16618,12 +16450,6 @@ covers an empty text, that has no parts to splice
 
 ```code
 (replace-regex text pattern compiled|rep_str) -> text
-```
-
-### replace-regex-edits
-
-```code
-(replace-regex-edits text pattern compiled|rep_str) -> ((start end rep_str) ...)
 ```
 
 ### replace-str
@@ -19983,14 +19809,6 @@ its keys are in it
 
 this system's @Source, started if it has none, as a node that only
 runs what it is sent may not
-```
-
-### source-links
-
-```code
-(source-links fn) -> (name ...)
-
-the functions a native function links to, by the paths in it
 ```
 
 ### source-mode
@@ -25943,8 +25761,8 @@ the band the task runs in. A bot is a task that works by itself for
 others, a Storage service, its tender, a gopher: one that is ready
 runs before any app, and after the GUI. A background task is work
 done ahead of need, a farm's child making a world a chunk at a time:
-it runs only when no app is ready, so an app's frames never wait on
-it. +tk_priority, sys/task/struct.inc
+it has the lesser share of the node beside an app that is ready,
+sys/task/class.inc. +tk_priority, sys/task/struct.inc
 ```
 
 ### task-breathe
@@ -26333,14 +26151,6 @@ string is still open
 
 points round part of a circle, from one angle to the other, whichever
 way that is, no further apart than seg, pushed on a list as x y
-```
-
-### tool-area-d
-
-```code
-(tool-area-d shape) -> d
-
-the outline of that, to be drawn
 ```
 
 ### tool-catch

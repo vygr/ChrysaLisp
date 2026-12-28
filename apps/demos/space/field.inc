@@ -911,11 +911,6 @@
 		((< bulk +pull_least) (each (# (. physics :unsense %0)) pulls))
 		((empty? pulls) (rock-pull i))))
 
-(defun rock-cluster (i)
-	; (rock-cluster i) -> :nil | members
-	;the cluster a rock is of, if any
-	(some (# (if (find i %0) %0)) clusters))
-
 (defun rock-leave (i)
 	; (rock-leave i)
 	;a rock no more of its cluster

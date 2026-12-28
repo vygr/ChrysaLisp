@@ -16,7 +16,7 @@
 	(defq value :nil)
 	(catch (unless (http-why (defq resp (http-get url)))
 			(defq body (trim (http-body-str resp)))
-			(if (or (starts-with "{" body) (starts-with "[" body)) (setq value (json-parse body))))
+			(if (or (starts-with "{" body) (starts-with "[" body)) (setq value (json-to-tre body))))
 		:t)
 	value)
 

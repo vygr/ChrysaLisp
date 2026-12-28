@@ -21,11 +21,19 @@
 (enums +select 0
 	(enum main timer tip picker))
 
+;where a film was left, as films.tre keeps it after the film's path; one
+;of an older films.tre may end before the last of them
+(enums +film_place 0
+	(enum scale frame playing sync))
+
+;the most times smaller a film is shown
+(defq +scale_most 4)
+
 ;what it plays is every kind of reel its imports made, lib/media/reel.inc
 (defq *file_types* (map (const first) *reel_kinds*) *canvas* :nil *reel* :nil *codec* :nil *at* -1 *seek* 0 *playing* :t
 	*file* :nil *scale* :nil *played_list* (list) *places* (Fmap 11) *last* :nil *sound* :nil *sync* 0 +sync_step 40
 	+played_max 12 +played_version 100 +played_file (cat (get :home *env*) "films.tre")
-	*counter* :t *ending* 1 *options* :nil *status_shown* :t)
+	*counter* :t *ending* +ending_loop *options* :nil *status_shown* :t)
 
 (defun frame-time (n)
 	; (frame-time n) -> seconds
@@ -127,9 +135,9 @@
 	;which is shown first
 	(bind '(films last_film counter ending places)
 		(gather (config-kept +played_file +played_version (scatter (Emap) :version +played_version
-				:films (list) :last :nil :counter 1 :ending 1 :places (list)))
+				:films (list) :last :nil :counter 1 :ending +ending_loop :places (list)))
 			:films :last :counter :ending :places))
-	(setq *played_list* films *last* last_film *counter* (/= 0 counter) *ending* (max 0 (min 3 ending)))
+	(setq *played_list* films *last* last_film *counter* (/= 0 counter) *ending* (max 0 (min (dec +ending_size) ending)))
 	(each (lambda ((file &rest place)) (. *places* :insert file place)) places))
 
 (defun played-save ()
@@ -142,7 +150,7 @@
 				*played_list* (list)))))
 
 (defun place-keep ()
-	;where the film shown is, kept for when it is played again
+	;where the film shown is, a +film_place, kept for when it is played again
 	(and *file* *reel* (. *places* :insert *file* (list *scale* (max *at* 0) (if *playing* 1 0) *sync*))))
 
 (defun played (file ok)
@@ -157,13 +165,14 @@
 		(played-save)))
 
 (defun fit-scale (reel)
-	;the least scale, 1 to 4, that has the film in 3/4 of the screen
+	;the least scale, 1 to +scale_most, that has the film in 3/4 of the screen
 	(bind '(& & sw sh) (gui-info))
 	(defq w (. reel :find :width) h (. reel :find :height))
 	(cond
 		((<= sw 0) 1)
-		((some (# (and (<= (* 4 (/ w %0)) (* 3 sw)) (<= (* 4 (/ h %0)) (* 3 sh)) %0)) '(1 2 3)))
-		(4)))
+		((some (# (and (<= (* 4 (/ w %0)) (* 3 sw)) (<= (* 4 (/ h %0)) (* 3 sh)) %0))
+			(map! (const !) '() 1 +scale_most)))
+		(+scale_most)))
 
 (defun win-refresh (file &optional scale frame reel)
 	;the film of a file, at a scale, from a frame, of the reel given or one
@@ -171,13 +180,13 @@
 	;else the scale that fits the screen and the first frame. Where the one
 	;shown till now is, kept
 	(place-keep)
-	(and (not scale) (defq place (. *places* :find file))
-		(setq scale (first place) frame (second place)
-			*playing* (/= 0 (ifn (third place) 1))))
+	(defq place (. *places* :find file) kept (length (ifn place '())))
+	(and (not scale) place
+		(setq scale (elem-get place +film_place_scale) frame (elem-get place +film_place_frame)
+			*playing* (or (<= kept +film_place_playing) (/= 0 (elem-get place +film_place_playing)))))
 	;another film's own sync, 0 if it has none kept
 	(unless (eql file *file*)
-		(defq kept (. *places* :find file))
-		(setq *sync* (if (and kept (> (length kept) 3)) (elem-get kept 3) 0)))
+		(setq *sync* (if (> kept +film_place_sync) (elem-get place +film_place_sync) 0)))
 	(cond
 		;a file, or an object of the store, lib/files/names.inc
 		((not (setq reel (ifn reel (reel-open file (name-stream file))))) (played file :nil))
@@ -271,8 +280,8 @@
 	;what is done at the end of a film, as the option says: stopped on its
 	;last frame, played again from its start, or the next film played
 	(cond
-		((= *ending* 1) (show 0) (if (sound-on?) (sound-start *sound* (frame-time 0))))
-		((and (>= *ending* 2) (film-next (= *ending* 3))))
+		((= *ending* +ending_loop) (show 0) (if (sound-on?) (sound-start *sound* (frame-time 0))))
+		((and (>= *ending* +ending_next) (film-next (= *ending* +ending_random))))
 		((film-stop))))
 
 ;import actions and bindings
@@ -352,7 +361,7 @@
 				(if *reel* (show *at*)))
 			((= id +event_endings)
 				;what is done when a film ends, kept for the next time
-				(setq *ending* (ifn (. *endings* :get_selected) 1))
+				(setq *ending* (ifn (. *endings* :get_selected) +ending_loop))
 				(played-save))
 			((= id +event_path)
 				(open-path (trim (get :clear_text *path*))))
@@ -370,7 +379,7 @@
 			((and *reel* (= (getf *msg* +ev_msg_type) +ev_type_action)
 					(within id +event_scale))
 				;the film again, smaller or bigger, from the frame it is at
-				(defq scale (if (= id +event_smaller) (min 4 (inc *scale*)) (max 1 (dec *scale*))))
+				(defq scale (if (= id +event_smaller) (min +scale_most (inc *scale*)) (max 1 (dec *scale*))))
 				(if (/= scale *scale*) (zoom scale)))
 			((and *reel* (= (getf *msg* +ev_msg_type) +ev_type_action)
 					(within id +event_transport))

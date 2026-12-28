@@ -814,7 +814,7 @@
 			"(print (list *committed_shown* (in? c1) (in? o1) (in? *committed*) (in? *overlay*)))"
 			;sized again before the new ones are shown, those are let go and the first stay
 			"(defq c2 *committed*) (setq *margin* 120) (board-resized)"
-			"(print (list (in? c1) (in? c2) (in? *committed*) (if (eql (elem-get *swap_out* 3) c1) :t :nil)))"
+			"(print (list (in? c1) (in? c2) (in? *committed*) (if (eql (elem-get *swap_out* +board_layer_committed) c1) :t :nil)))"
 			"(catch (redraw) :t)"
 			"(defq kids (. *backdrop* :children))"
 			"(print (list *committed_shown* *swap_out* (in? c1) (in? o1) (in? *committed*) (in? *overlay*)"

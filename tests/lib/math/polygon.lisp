@@ -2,6 +2,7 @@
 
 (import "gui/lisp.inc")
 (import "lib/math/polygon.inc")
+(import "./polygon_ref.inc")
 
 (defq pg_sq (list (path 10.0 10.0 50.0 10.0 50.0 50.0 10.0 50.0))
 	pg_sq2 (list (path 30.0 30.0 70.0 30.0 70.0 70.0 30.0 70.0)))

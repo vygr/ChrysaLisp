@@ -26,43 +26,29 @@
 		(def *window* :zoom new_zoom)
 		(win-zoom)))
 
-(defun action-show-all ()
-	(setq *show* -1)
-	(. *layer_toolbar* :set_selected 0)
+(defun show-layer (show)
+	;a layer shown, or +pcb_show_all, and its button lit
+	(setq *show* show)
+	(. *layer_toolbar* :set_selected (- show +pcb_show_all))
 	(win-show))
 
-(defun action-show-1 ()
-	(setq *show* 0)
-	(. *layer_toolbar* :set_selected 1)
+(defun action-show-all () (show-layer +pcb_show_all))
+(defun action-show-1 () (show-layer 0))
+(defun action-show-2 () (show-layer 1))
+(defun action-show-3 () (show-layer 2))
+(defun action-show-4 () (show-layer 3))
+
+(defun show-mode (mode)
+	;the board shown another way, and its button lit
+	(setq *mode* mode)
+	(. *mode_toolbar* :set_selected mode)
 	(win-show))
 
-(defun action-show-2 ()
-	(setq *show* 1)
-	(. *layer_toolbar* :set_selected 2)
-	(win-show))
-
-(defun action-show-3 ()
-	(setq *show* 2)
-	(. *layer_toolbar* :set_selected 3)
-	(win-show))
-
-(defun action-show-4 ()
-	(setq *show* 3)
-	(. *layer_toolbar* :set_selected 4)
-	(win-show))
-
-(defun action-mode-normal ()
-	(setq *mode* 0)
-	(. *mode_toolbar* :set_selected 0)
-	(win-show))
-
-(defun action-mode-gerber ()
-	(setq *mode* 1)
-	(. *mode_toolbar* :set_selected 1)
-	(win-show))
+(defun action-mode-normal () (show-mode +pcb_mode_normal))
+(defun action-mode-gerber () (show-mode +pcb_mode_gerber))
 
 (defun action-layer ()
-	(setq *show* (dec (. *layer_toolbar* :get_selected)))
+	(setq *show* (+ (. *layer_toolbar* :get_selected) +pcb_show_all))
 	(win-show))
 
 (defun action-mode ()

@@ -17,6 +17,8 @@
 	(enum ms kmh lane pace across braking))
 
 (defq
+	;a lap's sectors, that a race times, the tower's s1 to s3
+	+lap_sectors 3
 	;the map's margin; a car's dot's rim, Drive's, and of the one looked
 	;at, how much bigger that is; how long a car takes to move to where it
 	;is said to be, microseconds, a frame's time
@@ -47,6 +49,11 @@
 	;a lap's time, m:ss.sss, "" if none
 	(if (<= ms 0) ""
 		(cat (str (/ ms 60000)) ":" (digits (/ (% ms 60000) 1000) 2) "." (digits (% ms 1000) 3))))
+
+(defun sector-times ()
+	; (sector-times) -> times
+	;a time each sector of a lap, ms, none yet
+	(fill (list) +lap_sectors 0))
 
 (defun lap-of (lap laps)
 	; (lap-of lap laps) -> str
@@ -100,9 +107,9 @@
 	(if i (elem-get terms (inc i)) none))
 
 (defun own-words (own)
-	; (own-words own) -> (word word word)
-	;the first three of what a racer has of its own, in a car's sectors' place
-	(slice (cat own '("" "" "")) 0 3))
+	; (own-words own) -> (word ...)
+	;the first of what a racer has of its own, in a car's sectors' place
+	(slice (cat own (fill (list) +lap_sectors "")) 0 +lap_sectors))
 
 ;;;;;;;;;;;;
 ; the map

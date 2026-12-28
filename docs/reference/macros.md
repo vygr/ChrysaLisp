@@ -142,7 +142,7 @@ sort cursor so (cx cy) <= (ax ay) return (cx cy)
 ### defabstractmethod
 
 ```code
-(defabstractmethod ([arg ...]) body)
+(defabstractmethod name ([arg ...]) body)
 
 Declare a method as abstract and will
 throw an error if invoked. Concrete
@@ -504,18 +504,6 @@ stopping, and the error was lost: once in a hundred or two
 :nil if all are
 ```
 
-### noise-double
-
-```code
-(noise-double seed) -> double
-```
-
-### noise-next
-
-```code
-(noise-next seed) -> seed
-```
-
 ### nor
 
 ```code
@@ -843,7 +831,7 @@ static quasi-quoted, prebind only !
 ### structure
 
 ```code
-(structure name base [(byte field ...)] ...)
+(structure name base [(type field ...)] ...)
 
 a function's frame, slot, says its fields as well,
 slot_fields, ((field offset type) ...), for (vp-alloc) to note

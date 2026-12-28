@@ -4,6 +4,9 @@
 
 (defq +screen_width 320 +screen_height 240
 	+map_width 128 +map_height 16 +map_tile_width 16 +map_tile_height 16
+	; the slots items are held in, how many swings a mase has, and how many
+	; one given to a player with nothing left to attack with has
+	+item_slots 8 +mase_uses 48 +mase_uses_least 6
 	+panel_width +screen_width +panel_height 72 +panel_y (- +screen_height +panel_height)
 	+window_width +screen_width +window_height (- +screen_height +panel_height)
 	+max_strength 2048 +max_power (/ +max_strength 2) +en_comp_mv 0 +en_comp_at 1
@@ -14,8 +17,8 @@
 	+panel_axe_w 16 +panel_axe_h (- +panel_height 35)
 	+panel_status_x (- 32 3) +panel_status_y (- +panel_height 64)
 	+panel_status_w (- (+ 256 6 32) (- 32 3)) +panel_status_h 64
-	+panel_items_x (- (/ +screen_width 2) (* 16 4)) +panel_items_y (- +panel_height 64)
-	+panel_items_w (* 16 8) +panel_items_h 16 +status_flag_l_x 0 +status_flag_r_x (- (+ 256 6) (- 32 3)) +status_flag_y 0
+	+panel_items_x (- (/ +screen_width 2) (* 16 (/ +item_slots 2))) +panel_items_y (- +panel_height 64)
+	+panel_items_w (* 16 +item_slots) +panel_items_h 16 +status_flag_l_x 0 +status_flag_r_x (- (+ 256 6) (- 32 3)) +status_flag_y 0
 	+status_power_x (- (- 160 32) (- 32 3)) +status_strength_x (- 160 (- 32 3))
 	+status_level_y (- 40 (- +panel_height 64)))
 
@@ -46,7 +49,10 @@
 ;;;;;;;;;;;;;
 
 (enums +menu 0
-	(enum start define difficulty mode credits))
+	(enum start load difficulty mode credits))
+
+(enums +difficulty 0
+	(enum easy hard))
 
 ;;;;;;;;;
 ; Sounds
@@ -175,7 +181,7 @@
 		blood blood1 blood2 blood3
 		skeladd skeladd1 skeladd2 skeladd3))
 
-; frm_16x16 (pole, banners, cball, mine, wizshot, nbomb, demon, fires, sight, gold, shield/weapons, spells, diamond, segments, tends, manbits, blooddrip, fizz, manmind, pshot, mshot, bones)
+; frm_16x16 (pole, banners, cball, mine, wizshot, nbomb, demon, fires, sight, gold, weapons, spells, talismans, segments, tends, manbits, blooddrip, fizz, manmind, pshot, mshot, bones)
 (enums +frm_16x16 0
 	(enum pole
 		banners banners1 banners2 banners3 banners4 banners5 banners6 banners7 banners8 banners9 banners10 banners11 banners12 banners13 banners14 banners15
@@ -187,10 +193,14 @@
 		fires fires1
 		sight
 		gold
-		shield shield1 shield2 shield3 shield4 shield5 shield6
-		spells spells1 spells2 spells3 spells4 spells5
-		diamond diamond1 diamond2 diamond3 diamond4 diamond5 diamond6 diamond7 diamond8 diamond9
-		segments segments1
+		mase big_bow small_bow naptha helper super_mase super_helper
+		yellow_spell black_spell green_spell white_spell red_spell blue_spell)
+	; the first four in the order of their temples, the last five are used on the map
+	(group talisman
+		(enum talisman_water talisman_swamp talisman_forest talisman_mountain talisman_mind)
+		(group talisman_map
+			(enum talisman_gamble talisman_autowin talisman_plague talisman_crusade talisman_rebellion)))
+	(enum segments segments1
 		tends tends1 tends2 tends3
 		manbits manbits1 manbits2 manbits3 manbits4
 		blooddrip
@@ -203,31 +213,3 @@
 ; campain 8x8
 (enums +frm_campain 0
 	(enum oracle twater tswamp tforest tmountain water swamp forest mountain plague crusade rebellion enemy player))
-
-;;;;;;;;;;;;;
-; Item types
-;;;;;;;;;;;;;
-
-(enums +item 0
-	(enum gold mase big_bow small_bow naptha helper super_mase super_helper
-		yellow_spell black_spell green_spell white_spell red_spell blue_spell talisman))
-
-;;;;;;;;;;;;;;;;;;;;;
-; Item frame mapping
-;;;;;;;;;;;;;;;;;;;;;
-
-(defq +item_map (pmap
-		+item_gold +frm_16x16_gold
-		+item_mase +frm_16x16_shield
-		+item_big_bow (+ +frm_16x16_shield 1)
-		+item_small_bow (+ +frm_16x16_shield 2)
-		+item_naptha (+ +frm_16x16_shield 3)
-		+item_helper (+ +frm_16x16_shield 4)
-		+item_super_mase (+ +frm_16x16_shield 5)
-		+item_super_helper (+ +frm_16x16_shield 6)
-		+item_yellow_spell +frm_16x16_spells
-		+item_black_spell (+ +frm_16x16_spells 1)
-		+item_green_spell (+ +frm_16x16_spells 2)
-		+item_white_spell (+ +frm_16x16_spells 3)
-		+item_red_spell (+ +frm_16x16_spells 4)
-		+item_blue_spell (+ +frm_16x16_spells 5)))

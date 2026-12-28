@@ -65,8 +65,7 @@ sized, so a thousand bricks are one mesh.
 
 ## The App's Own
 
-An app makes a class over `Wreck`, `(Wreck render box_files ids [vertex
-shape])`, and gives the methods its scenery needs. `:kind_plain` is the kind
+An app makes a class over `Wreck`, `(Wreck render ids [vertex shape])`, and gives the methods its scenery needs. `:kind_plain` is the kind
 of a floor drawn as boxes.
 
 *	`(. wreck :height x z) -> y` and `(. wreck :land x0 z0 x1 z1 [most]) ->
@@ -183,7 +182,7 @@ A thing its class needs to be made with is made before the class: Armour's
 	adds a thing's throw to what it has, `(wreck-blown)`, so one flying
 	keeps its own velocity, never given it twice.
 
-*	`(. wreck :aim from way far [past no_trees]) -> :nil | (along whole)`,
+*	`(. wreck :aim from way far [past without]) -> :nil | (along whole)`,
 	what a shot meets, what stands by its leaves as they are drawn, not the
 	boxes round its parts, through the trees and posts standing if asked, as a
 	shot in flight that was not aimed at one, and `(. wreck :crash at r)`,
@@ -264,8 +263,8 @@ pieces at once. `lib/wreck/budget.inc` has one sweep for all of them, a
 ## Drawing It
 
 `(. wreck :batches)` makes a frame's instances, a buffer made again only as
-what is in it changes, and `(. wreck :draws vals pvals pics files box_files
-[seen wide]) -> draws` gives them as draws of a render, those whose box
+what is in it changes, and `(. wreck :draws vals pvals pics files own_files
+[seen wide from]) -> draws` gives them as draws of a render, those whose box
 `(seen lo hi)` says is in view; `wide` for a map of the light seen from far
 off.
 

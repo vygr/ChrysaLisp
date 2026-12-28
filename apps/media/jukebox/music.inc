@@ -40,7 +40,7 @@
 (defun music-path (url)
 	; (music-path url) -> path
 	;where a song is: a file's own path, or where the Jukebox keeps an
-	;address's, as its (kept-path) has it
+	;address's, as its (url-kept-path) has it
 	(if (starts-with "https://" url) (url-kept-path "downloads/mods" url :t) url))
 
 (defun music-favourites ()

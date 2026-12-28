@@ -250,30 +250,6 @@
 		(4 :t 1 3) (4 :t 1 3) (4 :nil 2 3) (4 :nil 2 3) (2 :t 4 9) (2 :t 4 9)
 		(2 :nil 7 8) (2 :nil 7 8) (2 :nil 12 13) (2 :nil 12 13) (2 :nil 16 17)))
 
-(defun aac-escape (in)
-	; (aac-escape reader) -> num
-	;a value of 16 or more of book 11: so many 1s and a 0, then 4 bits more
-	;than there were 1s
-	(defq ones 0)
-	(while (= (bits-1 in) 1) (setq ones (inc ones)))
-	(+ (<< 1 (+ ones 4)) (bits-get in (+ ones 4))))
-
-(defun aac-values (in book)
-	; (aac-values reader book) -> (value ...)
-	;the 2 or 4 values of the next code of a book, signed
-	(bind '(dims signed top base) (elem-get (. +aac :find :kinds) (dec book)))
-	(defq index (aac-huff in (elem-get (. +aac :find :spectral) (dec book)))
-		values (if (= dims 4)
-			(list (/ index (* base base base)) (% (/ index (* base base)) base) (% (/ index base) base) (% index base))
-			(list (/ index base) (% index base))))
-	(cond
-		(signed (map (# (- %0 top)) values))
-		(:t ;a sign bit after the code for each that is not 0, then escapes
-			(setq values (map (# (if (and (/= %0 0) (= (bits-1 in) 1)) (neg %0) %0)) values))
-			(if (= book 11)
-				(map (# (if (= (abs %0) 16) (* (if (< %0 0) -1 1) (aac-escape in)) %0)) values)
-				values))))
-
 (defun aac-book-values ((dims signed top base))
 	; (aac-book-values kind) -> (values kind)
 	;of a book, each code's values for the native reader, lib/media/lisp.vp
@@ -292,7 +268,7 @@
 	;after the other, 128 each. A group's lines are sent band by band, each
 	;band of each of its windows in turn
 	;each band of each window by the native reader, lib/media/lisp.vp
-	;media_aac_values, as aac-values reads them one code at a time
+	;media_aac_values
 	(defq bands (. info :find :bands) window 0 max_sfb (. info :find :max_sfb)
 		size (if (= (. info :find :sequence) +aac_eight_short) +aac_short +aac_frame) out (fill (nums) +aac_frame 0)
 		native (. +aac :find :values) tables (. +aac :find :spectral) books_values (. +aac :find :book_values))

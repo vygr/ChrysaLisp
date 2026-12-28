@@ -50,6 +50,7 @@
 				(list 'step (/ (* z +double_2) (n2d h)))
 				(list 'w w) (list 'h h) (list 'ox x) (list 'oy y) (list 'ow (- x1 x))
 				(list 'top top) (list 'base +mandel_pal_base) (list 'rate +mandel_pal_rate)
+				(list 'pal_mask (dec +mandel_pal_size))
 				(list 'lbase +mandel_light_base) (list 'lgain +mandel_light_gain)
 				(list 'ss +mandel_samples)))
 			0 n (list pal_buf out_buf) pace)

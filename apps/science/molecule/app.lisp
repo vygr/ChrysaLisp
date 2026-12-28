@@ -17,8 +17,10 @@
 (enums +select 0
 	(enum main tip task reply timer))
 
-(enums +ball 0
-	(enum vertex radius col))
+;what place.shader gives of an atom, as many numbers: where it is as the
+;lens has it, then its x, y and radius on the widget, its depth, its light
+(enums +atom_placed 0
+	(enum x y z w sx sy radius depth light))
 
 (defq anti_alias :t timer_rate (/ +second 30) +min_size 450 +max_size 800
 	+focal_dist +double_4
@@ -48,10 +50,10 @@
 	atom_native (shader-vp atom_program)
 	;where the atoms are is a shader too, a vertex shader, as native code.
 	;An atom goes in as its place and its radius, 5 numbers, and comes out
-	;as 9
+	;as an +atom_placed
 	place_program (shader-load (cat *app_root* "place.shader"))
 	place_native (shader-vp-vertex place_program)
-	*atoms* (floats) +placed_size 9)
+	*atoms* (floats))
 
 (defclass Molecule-backdrop () (Backdrop)
 	(def this :atom_draw_list (list))
@@ -75,13 +77,14 @@
 		(:style :grid :paper +argb_black :ink +argb_grey8
 			:min_width +min_size :min_height +min_size)))
 
-;the numbers of the functions: the steps of the
-;light, back to front; the scale of a file's places, 16.16; each atom's
-;radius by its element, and of one not known; and the turn of the auto
-;spin a tick about each way
-(defq +light_steps (n2d 15)
-	+radius_c (n2d 70) +radius_h (n2d 25) +radius_o (n2d 60) +radius_n (n2d 65) +radius_f (n2d 50)
-	+radius_s (n2d 88) +radius_si (n2d 111) +radius_p (n2d 98) +radius_other (n2d 100)
+;each element's radius and color, and those of one not known; and the turn
+;of the auto spin a tick about each way
+(defq +elements (pmap
+		"C" (list (n2d 70) +atom_color_grey) "H" (list (n2d 25) +atom_color_white)
+		"O" (list (n2d 60) +atom_color_red) "N" (list (n2d 65) +atom_color_green)
+		"F" (list (n2d 50) +atom_color_cyan) "S" (list (n2d 88) +atom_color_yellow)
+		"Si" (list (n2d 111) +atom_color_yellow) "P" (list (n2d 98) +atom_color_magenta)
+		:other (list (n2d 100) +atom_color_yellow))
 	+spin_x (n2d 0.01) +spin_y (n2d 0.02) +spin_z (n2d 0.03))
 
 (defun tooltips ()
@@ -92,15 +95,16 @@
 		'("plain" "grid" "axis")))
 
 (defun lighting (z)
-	; (lighting z) -> 0 to 5
+	; (lighting z) -> level
 	;how much light gets to an atom, less the further away it is, as one
-	;of six steps. z is how deep it is as the lens has it, -1 at the front
+	;of +atom_levels steps, 0 the back.
+	;z is how deep it is as the lens has it, -1 at the front
 	;and 1 at the back, which is not even, most of it is the far end, so
 	;it is turned back into how far away. The light is drawn into the
 	;atom's image, a texture with colors of its own is shown as it is and
 	;can not be dimmed after, so there is an image for each step
 	(defq away (/ (const (* +double_2 +far +near)) (- (const (+ +far +near)) (* z (const (- +far +near))))))
-	(clamp (n2i (* (- +far away) (const (/ (n2d 5.99) (- +far +near))))) 0 5))
+	(clamp (n2i (* (- +far away) (const (/ (n2d (- (n2q +atom_levels) 0.01)) (- +far +near))))) 0 (const (dec +atom_levels))))
 
 (defun atom-key (size kind level)
 	(+ (* size 128) (* level 16) kind))
@@ -123,8 +127,7 @@
 			(shader-vp-frame atom_program atom_native (list
 					(list 'resolution (list size size))
 					(list 'color (map (const n2d) (elem-get +palette kind)))
-					;from two thirds of the light at the back to all of it at the front
-					(list 'light_level (/ (n2d (+ level 10)) +light_steps))))
+					(list 'light_level (atom-light level))))
 			(getf drawn +canvas_pixmap 0) 0 0 size size size :t)
 		(. drawn :swap +swap_write)
 		(getf drawn +canvas_pixmap 0)))))
@@ -143,7 +146,7 @@
 	(while (and (not canvas) (<= (++ d) 64))
 		(some! (# (setq canvas (or (. atom_cache :find (atom-key (- size d) kind %0))
 						(. atom_cache :find (atom-key (+ size d) kind %0)))))
-			(list (map! (const !) '() 0 6))))
+			(list (map! (const !) '() 0 +atom_levels))))
 	canvas)
 
 (defun atom-ask (size kind level)
@@ -188,8 +191,7 @@
 
 (defun render ()
 	;the atoms are placed by the vertex shader, all of them in one call of
-	;its native code. For each it gives where the atom is, 4 numbers, then
-	;x, y and radius on the widget, then its depth and its light
+	;its native code, which gives an +atom_placed for each
 	(bind '(w h) (. *main_widget* :get_size))
 	(bind '(rotx roty rotz) (. *turn* :get_turn))
 	(defq out (shader-vp-place place_native
@@ -205,13 +207,14 @@
 	;each atom in view to the bucket of its depth, one pass and no compares,
 	;and drawn from the furthest bucket in: two in one bucket are as near as
 	;makes no odds, which goes over which
-	(each! (lambda () (defq w (elem-get out (+ (* (!) +placed_size) 3)))
+	(each! (lambda () (defq w (elem-get out (+ (* (!) +atom_placed_size) +atom_placed_w)))
 			(if (<= +near w +far)
 				(push (elem-get depth_buckets (n2i (* (- w +near) +bucket_scale))) (!)))) '() 0 *num_atoms*)
 	(while (> bucket_at 0)
 		(defq bucket (elem-get depth_buckets (setq bucket_at (dec bucket_at))))
 		(each (lambda (i)
-				(bind '(sx sy r z at) (slice out (+ (* i +placed_size) 4) (* (inc i) +placed_size)))
+				(defq at (* i +atom_placed_size))
+				(bind '(sx sy r z) (slice out (+ at +atom_placed_sx) (+ at +atom_placed_light)))
 				(when (<= +double_-1 z +double_1)
 					(bind '(tid tw th) (get-atom-texture r (elem-get *colors* i) (lighting z)))
 					(when tid
@@ -236,16 +239,9 @@
 				(n2d (str-to-num (first line)))
 				(n2d (str-to-num (second line)))
 				(n2d (str-to-num (third line))))
-			(case (elem-get line 3)
-				("C" (push *radii* +radius_c) (push *colors* 0))
-				("H" (push *radii* +radius_h) (push *colors* 1))
-				("O" (push *radii* +radius_o) (push *colors* 2))
-				("N" (push *radii* +radius_n) (push *colors* 3))
-				("F" (push *radii* +radius_f) (push *colors* 4))
-				("S" (push *radii* +radius_s) (push *colors* 6))
-				("Si" (push *radii* +radius_si) (push *colors* 6))
-				("P" (push *radii* +radius_p) (push *colors* 7))
-				(:t (push *radii* +radius_other) (push *colors* 6))))
+			(bind '(radius color) (ifn (pfind +elements (elem-get line 3)) (pfind +elements :other)))
+			(push *radii* radius)
+			(push *colors* color))
 		(bind '(center radius) (vec-bounds-sphere *verts* 3))
 		(defq scale_p (/ +double_2 radius) scale_r (/ +double_1/16 radius)
 			new_verts (doubles))

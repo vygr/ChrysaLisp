@@ -31,6 +31,11 @@
 (enums +select 0
 	(enum main picker timer tip share call))
 
+;the canvases the board is seen on, from the front, (layers-now): the
+;document's own is committed
+(enums +board_layer 0
+	(enum top overlay flight_clip committed flight_b paper))
+
 ;the zooms there are, stepped through, so that in and then out is where it was
 ;the zooms it comes to rest at, each twice the last: at one of these the
 ;lines of the paper are as they should be, the coarse ones full and the
@@ -129,6 +134,8 @@
 	;a document that takes this task longer than that to draw is drawn in
 	;stripes, and one of fewer shapes than that is tried by this task again
 	*farm_ms* 40 *farm_shapes* 2000
+	;the frames the nodes can fail one after another, and they are left alone
+	+farm_fails_most 3
 	*stripes* (Stripes *board*) *local_ms* 0 *framing* :nil *again* :nil
 	*farm_fails* 0 *kept* 0)
 
@@ -390,12 +397,17 @@
 	(bind '(cw ch) (canvas-size))
 	(mat3x2-point (mat3x2-invert (paper-matrix)) (/ (n2q cw) 2.0) (/ (n2q ch) 2.0)))
 
+(defun layers-now ()
+	; (layers-now) -> layers
+	;the canvases there are, by +board_layer, *swap_out* those of before
+	(list *top* *overlay* *flight_clip* *committed* *flight_b* *paper*))
+
 (defun tools-stack ()
 	;every canvas there is, taken out and put back in the order they lie
 	;in, each where it was. One added goes behind those there. From the
 	;front: *top*, the instruments, *overlay*, and the three of the document.
 	;Those that are seen, the last there were while new ones are not yet
-	(defq seen (ifn *swap_out* (list *top* *overlay* *flight_clip* *committed* *flight_b* *paper*))
+	(defq seen (ifn *swap_out* (layers-now))
 		all (cat (slice seen 0 1) (rmap (# (elem-get %0 +tv_canvas)) *tools*) (slice seen 1 -1))
 		all (filter (const identity) all) bounds (map (# (. %0 :get_bounds)) all))
 	(each (# (. %0 :sub)) all)
@@ -508,8 +520,7 @@
 (defun canvases-add ()
 	;the canvases there are, put in the board: a child that is added goes
 	;behind those there are, so the front one first
-	(.-> *backdrop* (:add_child *top*) (:add_child *overlay*) (:add_child *flight_clip*) (:add_child *committed*)
-		(:add_child *flight_b*) (:add_child *paper*)))
+	(each (# (. *backdrop* :add_child %0)) (layers-now)))
 
 (defun canvases-switch ()
 	;the new document's canvas has been shown: the new canvases take the
@@ -517,7 +528,7 @@
 	;the instruments in front of them still
 	(when *swap_out*
 		(each (# (if %0 (. %0 :sub))) *swap_out*)
-		(if (defq old (elem-get *swap_out* 3)) (. old :free))
+		(if (defq old (elem-get *swap_out* +board_layer_committed)) (. old :free))
 		(setq *swap_out* :nil)
 		(canvases-add)
 		(if (nempty? *tools*) (tools-stack) (. *backdrop* :dirty_all))))
@@ -546,7 +557,7 @@
 	;one is read and then switch over". New ones made since that were never
 	;seen are let go of. The pixels of the one the nodes can reach are let
 	;go of by name, they last till then, whatever becomes of this task
-	(defq was (list *top* *overlay* *flight_clip* *committed* *flight_b* *paper*))
+	(defq was (layers-now))
 	(cond
 		(*swap_out* (if *committed* (. *committed* :free)))
 		((and *committed* *committed_shown*) (setq *swap_out* was))
@@ -1089,7 +1100,7 @@
 	;going wrong. However it is seen: each node is given the view's matrix
 	;and draws the rows of the canvas it has of what of the document they
 	;show
-	(and (> *local_ms* *farm_ms*) (< *farm_fails* 3) (/= (canvas-key *committed*) 0)))
+	(and (> *local_ms* *farm_ms*) (< *farm_fails* +farm_fails_most) (/= (canvas-key *committed*) 0)))
 
 (defun redraw ()
 	;draw what has changed. All of the document; or only what was put on
@@ -1183,12 +1194,12 @@
 					(. *committed* :swap +swap_write)
 					(setq *committed_shown* :t)
 					(canvases-switch))
-				((and *swap_out* (eql *frame_canvas* (elem-get *swap_out* 3)))
+				((and *swap_out* (eql *frame_canvas* (elem-get *swap_out* +board_layer_committed)))
 					(. *frame_canvas* :swap +swap_write))))
 		(:failed
 			;this task draws it, and the nodes are left alone if they keep at it
 			(setq *framing* :nil *again* :nil *farm_fails* (inc *farm_fails*))
-			(if (>= *farm_fails* 3) (. *stripes* :close))
+			(if (>= *farm_fails* +farm_fails_most) (. *stripes* :close))
 			(setq *landing* (list) *landed* (list))
 			(. *board* :touch +board_dirty_overlay)
 			(draw-local (paper-matrix))
@@ -1462,4 +1473,4 @@
 	(. *stripes* :close)
 	(. *window* :close)
 	(if *committed* (. *committed* :free))
-	(and *swap_out* (defq old (elem-get *swap_out* 3)) (. old :free)))
+	(and *swap_out* (defq old (elem-get *swap_out* +board_layer_committed)) (. old :free)))

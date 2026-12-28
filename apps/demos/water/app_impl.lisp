@@ -95,7 +95,7 @@
 	;the fish: their shaders, their meshes from +mesh_fish on, which the
 	;render has, and the schools swimming round
 	fish_files (list (cat *app_root* "fish_vertex.shader") (cat *app_root* "fish_lit.shader"))
-	+mesh_fish 80 fish_had (map! (lambda () :nil) '() 0 +fish_kinds) schools (list) fish_drawn 0
+	+mesh_fish 80 fish_had (map! (lambda () :nil) '() 0 +fish_kind_size) schools (list) fish_drawn 0
 	;the world of all that moves and all it meets, lib/physics, made in
 	;(main): the sub and each fish things of it that only move, its mover
 	;moving them, and the stones of the seabed fixed things, its Collide
@@ -473,7 +473,7 @@
 	(setq mesh_next (inc mesh_next))
 	(push legs leg)
 	(. leg_outs :insert id leg)
-	(. jobs :add (list (cat (setf-> (str-alloc +chunk_size) (+chunk_id id) (+chunk_cubes 0) (+chunk_x (if cave 1 0)))
+	(. jobs :add (list (cat (setf-> (str-alloc +chunk_size) (+chunk_id id) (+chunk_cubes +chunk_work_route) (+chunk_x (if cave 1 0)))
 		(doubles-str (cat a mid b))))))
 
 (defun far-from (p)
@@ -1003,7 +1003,7 @@
 	;chunks by how far they are from the eye now, what is behind it counting
 	;as further
 	(cond
-		((< (getf job +chunk_cubes) 3) +double_-1)
+		((< (getf job +chunk_cubes) +chunk_work_size) +double_-1)
 		(:t (defq d (nums-sub (chunk-centre (getf job +chunk_x) (getf job +chunk_y) (getf job +chunk_z)) eye))
 			(- (sqrt (nums-dot d d)) (* +double_1/2 (nums-dot d forward))))))
 
@@ -1071,7 +1071,7 @@
 	(each! (lambda ()
 			(defq kind (/ (!) +stone_fines) fine (% (!) +stone_fines))
 			(. jobs :add (list (setf-> (str-alloc +chunk_size)
-				(+chunk_id (+ +mesh_stone (!))) (+chunk_cubes 1) (+chunk_x kind) (+chunk_y fine)
+				(+chunk_id (+ +mesh_stone (!))) (+chunk_cubes +chunk_work_stone) (+chunk_x kind) (+chunk_y fine)
 				(+chunk_z 0)))))
 		'() 0 (* +lying_kinds +stone_fines)))
 
@@ -1080,8 +1080,8 @@
 	;the meshes of the kinds of fish asked of the farm
 	(each! (lambda ()
 			(. jobs :add (list (setf-> (str-alloc +chunk_size)
-				(+chunk_id (+ +mesh_fish (!))) (+chunk_cubes 2) (+chunk_x (!)) (+chunk_y 0) (+chunk_z 0)))))
-		'() 0 +fish_kinds))
+				(+chunk_id (+ +mesh_fish (!))) (+chunk_cubes +chunk_work_fish) (+chunk_x (!)) (+chunk_y 0) (+chunk_z 0)))))
+		'() 0 +fish_kind_size))
 
 (defun stone-seed (at)
 	; (stone-seed at) -> double
@@ -1119,7 +1119,7 @@
 	;unless it has been let go of meanwhile, and its stones kept; or the
 	;mesh of a kind of stone
 	(defq mid (getf msg +chunk_reply_id) data (slice msg +chunk_reply_data -1))
-	(when (< -1 (- mid +mesh_fish) +fish_kinds)
+	(when (< -1 (- mid +mesh_fish) +fish_kind_size)
 		(. render :mesh mid (push (floats) data) (first fish_files))
 		(elem-set fish_had (- mid +mesh_fish) :t))
 	(when (< -1 (- mid +mesh_stone) (const (* +lying_kinds +stone_fines)))

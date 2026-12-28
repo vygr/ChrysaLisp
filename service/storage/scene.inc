@@ -153,11 +153,6 @@
 	; (scene-svc scene id) -> :nil | netid
 	(second (some (# (if (eql (first %0) id) %0)) (. scene :find :svcs))))
 
-(defun scene-ids (scene)
-	; (scene-ids scene) -> (id ...)
-	;the members that are running
-	(map (const first) (. scene :find :svcs)))
-
 (defun scene-stop (scene id)
 	; (scene-stop scene id) -> scene
 	;a member is switched off. It is still a member, its store is kept

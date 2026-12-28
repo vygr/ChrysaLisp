@@ -454,7 +454,7 @@
 (defun path-open (world)
 	; (path-open world) -> nums
 	;is there a next on the way through, and no wall to it in that world nor
-	;one that opens or breaks, (wall-open?)
+	;one that opens or breaks, (may-open)
 	(defq vals (path-walls way_on 0))
 	(nums-mul (nums-mul is_on (is-num path_worlds world)) (is-none (nums-add (has-side vals world) (may-open vals)))))
 
@@ -910,20 +910,6 @@
 	(setq gated (inc gated))
 	(list +trick_key which))
 
-(defun make-key (which part)
-	; (make-key which part)
-	;the key of a gate, in one world or the other, somewhere before it: where
-	;the way to it comes last, or, on a big board, anywhere before that and
-	;one of those furthest from it
-	(defq gated_by (is-num walls (wall-gate which))
-		gate (first (nums-keep order (nums-gather (nums-max (way-of gated_by +go_north) (way-of gated_by +go_west)) order)))
-		from (if (>= w +make_far) (make-pick (inc part)) part)
-		off (cells-off gate)
-		cells_in (as-list (free-of (is-num parts from))))
-	(if (>= w +make_far) (setq cells_in (sort cells_in (# (- (elem-get off %1) (elem-get off %0)))) cells_in (slice cells_in 0 (min +make_furthest (length cells_in)))))
-	(if (defq cell (make-one cells_in))
-		(make-item +trick_key cell (if (= (make-pick 4) 0) +side_light +side_dark) which)))
-
 (defun make-winds ()
 	; (make-winds)
 	;the way each wind blows opened in its own world, for one into a wall
@@ -939,11 +925,6 @@
 						(wall-set walls w cell way (logand val (logxor +side_both world)))
 						:t))))
 		items)))
-
-(defun way-been (way_cells)
-	; (way-been way_cells) -> num
-	;which of the nine parts of the board some cells are in, a bit each
-	(reduce (# (logior %0 (<< 1 (cell-part w %1)))) way_cells 0))
 
 (defun make-line (from to)
 	; (make-line from to) -> (cell ...)

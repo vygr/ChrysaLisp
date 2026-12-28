@@ -13,17 +13,17 @@
 	(ui-root entry (Flow) (:flow_flags +flow_right_fill)
 		(ui-tool-bar toolbar (:font :font_small_toolbar)
 			(case column
-				(0 (ui-buttons (+sym_done +sym_delete) +event_todo_done))
-				(1 (ui-buttons (+sym_reset +sym_delete) +event_done_redo))
-				(2 (ui-buttons (+sym_reset +sym_delete) +event_del_redo))))
+				(+todo_column_todo (ui-buttons (+sym_done +sym_delete) +event_todo_done))
+				(+todo_column_done (ui-buttons (+sym_reset +sym_delete) +event_done_redo))
+				(+todo_column_deleted (ui-buttons (+sym_reset +sym_delete) +event_del_redo))))
 		(ui-textfield _ (:clear_text (setd text "")
 				:hint_text "todo item" :paper +argb_white)))
 	(. flow :add_child entry)
 	(ui-tool-tips toolbar
 		(case column
-			(0 '("done it" "delete"))
-			(1 '("redo it" "delete"))
-			(2 '("redo it" "erase")))))
+			(+todo_column_todo '("done it" "delete"))
+			(+todo_column_done '("redo it" "delete"))
+			(+todo_column_deleted '("redo it" "erase")))))
 
 (defun layout-items (min_width min_height)
 	(defq item_flows (list *todo_flow* *done_flow* *deleted_flow*)
@@ -56,7 +56,7 @@
 	(config-load)
 	(populate-items)
 	(layout-items *min_width* *min_height*)
-	(. *stack_flow* :show_tab 0)
+	(. *stack_flow* :show_tab +todo_column_todo)
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(.-> *window* (:connect +event_layout) :open)
 	(while *running*

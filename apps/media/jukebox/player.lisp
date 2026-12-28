@@ -57,7 +57,7 @@
 	;the last seek asked for, (mailbox seconds), done when no more is waiting
 	*seek_to* :nil
 	;the song's length once its child has found it, and where its orders
-	;start, (tracker-start) each, which a seek goes from
+	;start, an +order_start each, which a seek goes from
 	*length* :nil *starts* (list))
 
 (defun sound-stop ()
@@ -159,7 +159,7 @@
 	;its orders start, which a seek goes from. Its farm has no more to do
 	(when (and *measurer* (. *measurer* :answered msg))
 		(defq vals (map (const str-to-num) (split (slice msg +job_reply_size -1) " ")))
-		(setq *length* (first vals) *starts* (partition (rest vals) 7))
+		(setq *length* (first vals) *starts* (partition (rest vals) +order_start_size))
 		(unless *quiet* (mail-send *app* (cat "I" (str *length*))))
 		(measure-end)))
 

@@ -296,7 +296,7 @@
 	;it is then, and how hot it was at the most
 	(defq try (Roll board (first *feels*)) lost :nil most +double_0)
 	(elem-set (. try :place) 0 (+ +double_1 +double_1/2))
-	(times (n2i (* (n2d secs) (const (n2d 120))))
+	(times (n2i (* (n2d secs) (const (n2d +roll_rate))))
 		(unless lost (setq lost (find +said_lost (. try :step +roll_dt (n2d lean) +double_0)) most (max most (. try :heat)))))
 	(list (if lost :t) (. try :heat) most))
 (assert-true "a ball that hangs about in a furnace melts, no sooner than it should" (progn
@@ -334,7 +334,7 @@
 	(bind '(x & z) (roll-at 6 cell))
 	(elem-set (. try :place) 0 x)
 	(elem-set (. try :place) 2 z)
-	(times (n2i (* (n2d secs) (const (n2d 120))))
+	(times (n2i (* (n2d secs) (const (n2d +roll_rate))))
 		(unless lost (setq lost (find +said_lost (. try :step +roll_dt (n2d lean_x) (n2d lean_z))))))
 	(if lost :t (. try :cell)))
 (assert-eq "a slope is gone along" "EEEEE" (ws-steps (ws-lean +trick_slope +go_south)))
@@ -574,7 +574,7 @@
 		(map! (# (roll-open (elem-get (ws-board 2 2 0 3 '() 0) +board_walls) (!) +side_light)) '() 0 4)))
 (assert-list-eq "water goes with a tilt, however hard, comes back, and is still" '(:t :t :t :t) (progn
 	(defq try (Roll (ws-board 5 1 0 4 '() 0) (elem-get *feels* +feels_water)) more (Roll (ws-board 5 1 0 4 '() 0) (elem-get *feels* +feels_water))
-		ws_tilt (lambda (try secs lean) (times (* secs 120) (. try :slosh +roll_dt (n2d lean) +double_0)) (cat (get :wash try))))
+		ws_tilt (lambda (try secs lean) (times (* secs +roll_rate) (. try :slosh +roll_dt (n2d lean) +double_0)) (cat (get :wash try))))
 	(bind '(gone &ignore) (ws_tilt try 1 1))
 	(defq hard (ws_tilt more 1 9))
 	(bind '(& & back &ignore) (ws_tilt try 1 0))
@@ -902,10 +902,10 @@
 (assert-eq "nor in the world the key is not in" "-" (ws-steps ws_gates :nil +seek_alone))
 (assert-list-eq "open, it goes down, whatever the ball does" (list +double_0 +double_1) (progn
 	(defq try (Roll ws_gates (first *feels*)) gate (first (get :gates try)))
-	(elem-set gate 4 +double_0)
-	(defq was (elem-get gate 4))
+	(elem-set gate +gate_down +double_0)
+	(defq was (elem-get gate +gate_down))
 	(times 600 (. try :slosh +roll_dt +double_0 +double_0))
-	(list was (elem-get gate 4))))
+	(list was (elem-get gate +gate_down))))
 (assert-eq "open already it is gone by" "EExE" (ws-steps ws_gates (nums 1 +side_light 0 0 0 0 1 0)))
 (assert-eq "the way there goes through" :t (ws-replay ws_gates (first (board-solve ws_gates (board-start ws_gates)))))
 (assert-eq "the bot does it" :t (bot-play ws_gates (first *feels*) (first (board-solve ws_gates (board-start ws_gates))) +double_1))

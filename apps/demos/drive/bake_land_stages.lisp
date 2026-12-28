@@ -40,7 +40,7 @@
 					(- (+ x (* tz st_hw)) st_gx) (- (- z (* tx st_hw)) st_gz)))))
 	st_xs st_zs st_txs st_tzs st_hs st_tun)
 ;the mesh's triangles of the patch, of each chunk of level 0 under it, no skirt
-(defq st_tris (list) st_chunk (const (n2d 128))
+(defq st_tris (list) st_tri (* 3 +land_floats) st_chunk +chunk_base
 	st_cx0 (n2i (floor (/ st_gx st_chunk))) st_cz0 (n2i (floor (/ st_gz st_chunk)))
 	st_cx1 (n2i (floor (/ (+ st_gx st_size) st_chunk))) st_cz1 (n2i (floor (/ (+ st_gz st_size) st_chunk))))
 (defun st-border? (a)
@@ -51,8 +51,8 @@
 		(defq cx (!))
 		(each! (lambda ()
 				(defq cz (!) verts (second (chunk-land st_c 0 cx cz)))
-				(times (/ (length verts) 39)
-					(defq b (* (!) 39) ps (map (# (slice verts (+ b (* 13 %0)) (+ b (* 13 %0) 3))) '(0 1 2))
+				(times (/ (length verts) st_tri)
+					(defq b (* (!) st_tri) ps (map (# (slice verts (+ b (* +land_floats %0)) (+ b (* +land_floats %0) 3))) '(0 1 2))
 						mx (/ (reduce (# (+ %0 (first %1))) ps +double_0) +double_3)
 						mz (/ (reduce (# (+ %0 (third %1))) ps +double_0) +double_3))
 					(and (<= st_gx mx (+ st_gx st_size)) (<= st_gz mz (+ st_gz st_size))

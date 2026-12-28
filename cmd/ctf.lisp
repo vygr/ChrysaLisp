@@ -361,15 +361,6 @@
 						(if (= found_g_idx -1) 0 found_g_idx))
 					(:t 0))))))
 
-(defun get-otf-advance (byte_data tables num_h_metrics g_index)
-	(ifn (when (defq tbl (. tables :find "hmtx"))
-			(bind '(ofset len) tbl)
-			(when (> len 0)
-				(if (< g_index num_h_metrics)
-					(get-ushort-be byte_data (+ ofset (* g_index +sfnt_metric_size)))
-					(get-ushort-be byte_data (+ ofset (* (dec num_h_metrics) +sfnt_metric_size))))))
-		0))
-
 (defun get-ttf-glyph-offset-and-len (byte_data tables index_to_loc_format g_index)
 	(ifn (when (and (defq tbl1 (. tables :find "loca")) (defq tbl2 (. tables :find "glyf")))
 			(bind '(loca_offset loca_len) tbl1)

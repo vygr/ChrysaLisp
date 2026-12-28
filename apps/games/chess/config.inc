@@ -8,7 +8,7 @@
 
 (defun config-default ()
 	(scatter (Emap)
-		:history (list "RNBQKBNRPPPPPPPP                                pppppppprnbqkbnr    ")
+		:history (list +chess_start)
 		:redo_stack (list) :human_color +white :color +white :version +config_version))
 
 (defun config-load ()

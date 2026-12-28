@@ -84,11 +84,16 @@
 	(enum place chip driver moved lap int gap s1 s2 s3 last best kmh touches))
 (defq +chip_col +tower_col_chip)
 ;the record's file: what says it is one, the things of it, where the
-;window was, and the user's drivers' own, the last, (record-load)
+;window was, and the user's drivers' own, the last, (record-load); the most
+;a file has, one of before having the races it kept before that last
 (enums +record_kept 0
 	(enum tag things bounds own))
-;a training there is, of +trainings: what its run is named, the task that is
-;it, :nil one that is run by hand, and the tab it is shown in
+(defq +record_kept_most (inc +record_kept_size))
+;the trainings there are, by their place in +trainings, and one of them:
+;what its run is named, the task that is it, :nil one that is run by hand,
+;and the tab it is shown in
+(enums +trainings 0
+	(enum drive robots worlds))
 (enums +trained 0
 	(enum name task page))
 ;the tabs, one row of them for all: each demo's own, its training and what
@@ -104,7 +109,8 @@
 	;the trainings there are, a +trained each; the one looked at, by its place;
 	;and which of them each demo's tab is of
 	+trainings `'(("Drive drivers" "apps/demos/drive/train_task.lisp" ,+page_drive) ("Robots crew" "apps/demos/robots/train_task.lisp" ,+page_robots) ("Worlds bot" :nil ,+page_worlds))
-	chosen 0 +page_trainings ''(0 0 1 1 2)
+	chosen +trainings_drive
+	+page_trainings `'(,+trainings_drive ,+trainings_drive ,+trainings_robots ,+trainings_robots ,+trainings_worlds)
 	;the least sizes of the pictures
 	+map_w 420 +map_h 300 +race_chart_h 150 +traces_w 450 +traces_h 180 +chart_w 560 +mean_h 180 +gain_h 170 +net_w 320 +net_h 250 +races_h 200
 	;a race's slot before it lands, and as it is done, no more known of it
@@ -132,7 +138,6 @@
 		("S1" 56) ("S2" 56) ("S3" 56) ("Last" 76) ("Best" 76) ("km/h" 44) ("Hits" 36))
 	;what the outputs of Drive's networks are, that a run says of its own, :outs
 	+drive_outs ''("lane" "foot" "value")
-	+result_heads ''("P" "" "Driver" "" "" "" "Time" "" "" "" "" "Best" "" "Hits")
 	;a sector's time the car's own best, of all the cars' best is +row_fastest
 	+sector_own 0xff50d070
 	*running* :t select :nil runs (list)
@@ -203,7 +208,7 @@
 	;a +car_lap each, its gap to the leader as it crossed the line and its
 	;time, as the race says them, (:lap), kept by the race, so one that
 	;joins late has them all
-	car_sectors (list) sector_best (list 0 0 0) start_places (list) car_gaps (list)
+	car_sectors (list) sector_best (sector-times) start_places (list) car_gaps (list)
 	;the race's charts, gaps to the leader and lap times, a line each car,
 	;and the scenes they are alone in, held
 	race_gaps_chart :nil race_times_chart :nil race_stages (list)
@@ -225,6 +230,8 @@
 	;out: held weak, a ref of it in it would hold it for ever, and a task
 	;that loads the app, a test's, never end
 	app_env_ref (weak-ref (env)))
+;the place of a race's code in its state, (race-state)
+(defq +race_code_at (find 'race_code +race_vars))
 
 (defq
 +peer_service "*Telemetry_peer" +offer_rate (* 10 +second) +offer_wait (* 5 +second)
@@ -1069,11 +1076,12 @@
 
 (defun sector-heard (i at ms)
 	; (sector-heard i at ms)
-	;car i's sector at, 0 to 2, timed, ms: the first starting its lap's
+	;car i's sector at, of +lap_sectors, timed, ms: the first starting its lap's
 	;times again; its best and the best of all kept
 	(when (< i (length car_sectors))
 		(bind '(now bests) (elem-get car_sectors i))
-		(if (= at 0) (setq now (list ms 0 0)) (elem-set now at ms))
+		(if (= at 0) (setq now (sector-times)))
+		(elem-set now at ms)
 		(if (or (= (elem-get bests at) 0) (< ms (elem-get bests at))) (elem-set bests at ms))
 		(if (or (= (elem-get sector_best at) 0) (< ms (elem-get sector_best at))) (elem-set sector_best at ms))
 		(elem-set car_sectors i (list now bests))))
@@ -1196,13 +1204,23 @@
 			(. button :dirty_all))
 		*car_buttons*))
 
+(defun result-row (place_word name_word time_word best_word touches_word)
+	; (result-row place name time best touches) -> words
+	;a result, or its heads, in the columns of the tower, the time the race
+	;took in the gap's, the rest empty
+	(defq words (fill (list) +tower_col_size ""))
+	(each (# (elem-set words %0 %1))
+		(list +tower_col_place +tower_col_driver +tower_col_gap +tower_col_best +tower_col_touches)
+		(list place_word name_word time_word best_word touches_word))
+	words)
+
 (defun tower-show ()
 	;each car by its place, or the result if the race is done
 	(defq cars (race-cars) frame_cars (frame-cars))
 	(setq row_cars (list))
 	(cond
 		(race_result
-			(row-set *tower_heads* +result_heads)
+			(row-set *tower_heads* (result-row "P" "Driver" "Time" "Best" "Hits"))
 			(each (lambda (row)
 					(cond
 						((< (!) (length race_result))
@@ -1213,7 +1231,7 @@
 							(row-paper row (if (and i (= i focus)) +focus_paper +row_paper))
 							(chip-set row (if i (second (elem-get cars i))))
 							(each (# (def %0 :ink +row_in)) (row-cells row))
-							(row-set row (list place "" name "" "" "" (if (> time 0) (lap-words time) "DNF") "" "" "" "" (lap-words best) "" touches)))
+							(row-set row (result-row place name (if (> time 0) (lap-words time) "DNF") (lap-words best) touches)))
 						((push row_cars :nil)
 							(row-paper row +row_paper)
 							(chip-set row :nil)
@@ -1236,17 +1254,16 @@
 							(row-paper row (if (= i focus) +focus_paper +row_paper))
 							(chip-set row colour)
 							;its sectors, the best of all of them purple, its own best green
-							(bind '(now bests) (if (< i (length car_sectors)) (elem-get car_sectors i) '((0 0 0) (0 0 0))))
+							(bind '(now bests) (if (< i (length car_sectors)) (elem-get car_sectors i) (list (sector-times) (sector-times))))
 							(defq cells (row-cells row)
 								from (elem-get start_places i) moved (if from (- from place) 0))
-							(each (lambda (k)
-									(defq ms (elem-get now k))
-									(def (elem-get cells (+ +tower_col_s1 k)) :ink (cond
+							(each (lambda (ms most own_best)
+									(def (elem-get cells (+ +tower_col_s1 (!))) :ink (cond
 										((= ms 0) +row_in)
-										((= ms (elem-get sector_best k)) +row_fastest)
-										((= ms (elem-get bests k)) +sector_own)
+										((= ms most) +row_fastest)
+										((= ms own_best) +sector_own)
 										(+row_in))))
-								'(0 1 2))
+								now sector_best bests)
 							(def (elem-get cells +tower_col_best) :ink (if (and (> best 0) (= best fastest)) +row_fastest +row_in))
 							(row-set row (cat (list place "" name (cond ((> moved 0) (cat "+" (str moved))) ((< moved 0) (str moved)) (""))
 									lap (if (= place 1) "" (gap-words 2 (- gap ahead))) (gap-words place gap))
@@ -1296,7 +1313,7 @@
 	;no race, the race's state as at the first
 	(setq race_info :nil race_frame :nil race_result :nil race_seen :nil focus 0
 		car_samples (list) car_laps (list) row_cars (list) button_cars (list)
-		car_sectors (list) car_gaps (list) start_places (list) sector_best (list 0 0 0) race_code :nil))
+		car_sectors (list) car_gaps (list) start_places (list) sector_best (sector-times) race_code :nil))
 
 (defun race-state ()
 	; (race-state) -> state
@@ -1349,9 +1366,9 @@
 			(setq race_frame :nil race_result :nil
 				car_samples (map (lambda (&ignore) (list)) cars)
 				car_laps (map (lambda (&ignore) (list)) cars)
-				car_sectors (map (lambda (&ignore) (list (list 0 0 0) (list 0 0 0))) cars)
+				car_sectors (map (lambda (&ignore) (list (sector-times) (sector-times))) cars)
 				car_gaps (map (lambda (&ignore) (list)) cars)
-				sector_best (list 0 0 0) start_places (fill (list) (length cars) :nil))
+				sector_best (sector-times) start_places (fill (list) (length cars) :nil))
 			;the car the race says to look at first, as a run is joined, the
 			;player's of a game; after, the one chosen
 			(unless race_seen (setq focus (if (> (length thing) +race_start_look) (elem-get thing +race_start_look) 0)))
@@ -1525,7 +1542,7 @@
 	;the records kept, that of the training looked at shown: a file that says it is
 	;one, (record-save), each thing of it one of a kind kept
 	(when (and (defq f (file-stream +record_file)) (list? (defq file (tree-load f)))
-			(< +record_kept_things (length file) 6) (eql (elem-get file +record_kept_tag) +record_tag)
+			(< +record_kept_things (length file) (const (inc +record_kept_most))) (eql (elem-get file +record_kept_tag) +record_tag)
 			(list? (defq kept (elem-get file +record_kept_things))))
 		;where the window was, if it was kept
 		(and (> (length file) +record_kept_bounds) (list? (defq bounds (elem-get file +record_kept_bounds)))
@@ -1595,7 +1612,7 @@
 (defun tab-code (entry)
 	; (tab-code entry) -> :nil | str
 	;the code of a race tab's race
-	(if (and race_shown (eql entry (elem-get race_tabs race_shown))) race_code (last (elem-get entry +watched_state))))
+	(if (and race_shown (eql entry (elem-get race_tabs race_shown))) race_code (elem-get (elem-get entry +watched_state) +race_code_at)))
 
 (defun races-ended-gone ()
 	;the ended tabs of races found again in a game taken out, the game's
@@ -1710,7 +1727,7 @@
 	(when (and at (< at +page_races))
 		(train-choose (elem-get +page_trainings at))
 		(if (= at (chosen-of +trained_page))
-			(page-place *train_page* (elem-get (list *drive_page* *robots_page* *worlds_page*) chosen))))
+			(page-place *train_page* (case chosen (+trainings_drive *drive_page*) (+trainings_robots *robots_page*) (+trainings_worlds *worlds_page*)))))
 	(when (defq k (race-tab?))
 		(defq entry (elem-get race_tabs k))
 		(page-place *race_page* (elem-get entry +watched_page))

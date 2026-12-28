@@ -179,7 +179,7 @@
 			(when (> (vec-length e) +cut_tiny)
 				(defq sn (vec-norm (vec-cross-3d e n)) ax (map abs sn))
 				(trim-face s (list q p bp bq) sn
-					(cond ((>= (second ax) (max (first ax) (third ax))) 0) ((>= (first ax) (third ax)) 1) (2)) kind id)))
+					(cond ((>= (second ax) (max (first ax) (third ax))) +plane_xz) ((>= (first ax) (third ax)) +plane_zy) (+plane_xy)) kind id)))
 		ps (cat (slice ps 1 -1) (list (first ps))) bs (cat (slice bs 1 -1) (list (first bs))))
 	(setq *leaf_face* hook *live_cut* cut)
 	(bind '(lo hi) (parts-bounds (solid-verts s)))

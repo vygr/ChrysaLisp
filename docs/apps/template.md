@@ -181,7 +181,7 @@ teaches the developer:
 
 *   **How to organize helper functions:** `utils.inc` is intended for
     general-purpose functions specific to the application, like the
-    `random-color` and `select-panel` helpers in the template.
+    `random-color` helper in the template.
 
 ## Conclusion
 

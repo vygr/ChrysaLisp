@@ -206,7 +206,7 @@ by eye.
 It is Lisp but for the hash and one function, `(ed-mul o a b)`, the
 multiply of two numbers of the field, which is nearly all of the work. In
 Lisp a check took 405ms on the M4, with the multiply native it takes 1.9.
-The Lisp one is kept, `(ed-mul-ref)`, and the tests set the two against
+The Lisp one is kept in the test, `(ed-mul-ref)`, which sets the two against
 each other.
 
 **It is not constant time.** A careful one in C takes the same time

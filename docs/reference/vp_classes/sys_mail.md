@@ -10,7 +10,7 @@ docs/reference/vp_classes/sys_mail.cwb
 
 ### (mail-nodes) -> (str ...)
 
-### (mail-enquire prefix) -> netids
+### (mail-enquire prefix) -> (str ...)
 
 ### (mail-mbox) -> netid
 
@@ -22,7 +22,7 @@ docs/reference/vp_classes/sys_mail.cwb
 
 ### (mail-send mbox str)
 
-### (mail-timeout mbox ns id) -> mbox
+### (mail-timeout mbox usec id) -> mbox
 
 ### (mail-validate mbox) -> :t | :nil
 

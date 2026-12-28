@@ -7,6 +7,10 @@
 	(group sync (enum sooner later))
 	(enum options timeline path choices endings hold))
 
+;what is done when a film ends, a button each of *endings*
+(enums +ending 0
+	(enum stop loop next random))
+
 (ui-window *window* ()
 	(ui-title-bar *window_title* "" (+sym_close +sym_max +sym_min) +event_close)
 	;the buttons, the path of a film filling the rest of the row, the

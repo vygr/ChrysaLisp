@@ -15,7 +15,6 @@
 	+char_class_not_text (char-class "\q:;{"))
 
 (defmacro is-digit-char? (%0) (static-qq (bfind ,%0 +char_class_digit)))
-(defmacro is-digit-base-char? (%0) (static-qq (bfind ,%0 +char_class_digit_base)))
 (defmacro is-symbol-char? (%0) (static-qq (not (bfind ,%0 +char_class_not_symbol))))
 
 (defun is-text-char? (%0)

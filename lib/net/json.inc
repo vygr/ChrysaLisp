@@ -10,7 +10,7 @@
 (enums +json_frame 0
 	(enum kind val state key))
 
-;a container being written: it, :pmap or :list, its items and which is
+;a container being written: it, :object or :array, its items and which is
 ;next, what is written of them, and its own key, :nil if it has none
 (enums +json_item 0
 	(enum node type items idx parts prefix))
@@ -74,8 +74,11 @@
 					(elem-set top_frame +json_frame_state :expect_comma_or_end)
 					(elem-set top_frame +json_frame_key :nil))))))
 
-(defun json-parse (input)
-	; (json-parse str_or_stream) -> val
+(defun json-to-tre (input)
+	; (json-to-tre str_or_stream) -> tree
+	;what JSON says, as a tree, lib/collections/tree.inc, to be used as it is
+	;or saved by (tree-save): an object a pmap, its keys keywords, an array a
+	;list, and false and null both :nil
 	(defq stream (if (str? input) (string-stream input) input)
 		c (json-skip-ws stream) stack (list) root_val :nil has_root :nil)
 	(if (nil? c) :nil
@@ -228,23 +231,47 @@
 		((str? obj) (json-escape-str obj))
 		((str obj))))
 
-(defun json-container? (obj)
-	; (json-container? obj) -> :t | :nil
-	(or (pmap? obj) (list? obj) (array? obj)))
+(defun json-map? (obj)
+	; (json-map? obj) -> :t | :nil
+	;is it a map or a set of lib/collections, a class, not a pmap
+	(eql (last (type-of obj)) :hmap))
 
-(defun json-get-items (obj)
-	; (json-get-items obj) -> list
+(defun json-kind (obj)
+	; (json-kind obj) -> :object | :array | :nil
+	;what a thing is in JSON, :nil if a scalar: a map of any kind an
+	;object, a set, a list or an array of numbers an array
 	(cond
-		((pmap? obj) (partition obj 2))
-		((array? obj) (map identity obj))
-		(obj)))
+		((json-map? obj) (if (rfind :Set (. obj :type_of)) :array :object))
+		((pmap? obj) :object)
+		((or (list? obj) (array? obj)) :array)))
 
-(defun json-stringify (obj)
-	; (json-stringify obj) -> str
+(defun json-items (obj kind)
+	; (json-items obj kind) -> list
+	;what a container holds, of an object each its key and its value
 	(cond
-		((not (json-container? obj))
+		((json-map? obj)
+			(defq items (list))
+			(. obj :each (if (eql kind :object)
+				(lambda (k v) (push items (list k v)))
+				(lambda (k) (push items k))))
+			items)
+		((eql kind :object) (partition obj 2))
+		((list? obj) obj)
+		((map (const identity) obj))))
+
+(defun json-frame (obj kind prefix)
+	; (json-frame obj kind prefix) -> frame
+	;a container to be written, (enums +json_item)
+	(list obj kind (json-items obj kind) 0 (list) prefix))
+
+(defun json-from-tre (obj)
+	; (json-from-tre tree) -> str
+	;a tree as JSON: a map of any kind an object, a set, a list or an array of
+	;numbers an array, and :nil null
+	(cond
+		((not (defq obj_kind (json-kind obj)))
 			(json-serialize-scalar obj))
-		(:t (defq stack (list (list obj (if (pmap? obj) :pmap :list) (json-get-items obj) 0 (list) :nil))
+		(:t (defq stack (list (json-frame obj obj_kind :nil))
 				root_res "")
 			(while (nempty? stack)
 				(enum-bind +json_item (last stack) node type items idx parts prefix)
@@ -253,39 +280,31 @@
 						(elem-set (last stack) +json_item_idx (inc idx))
 						(defq curr (elem-get items idx))
 						(cond
-							((eql type :pmap)
+							((eql type :object)
 								(bind '(k v) curr)
 								(defq k_str (str k)
 									k_clean (if (starts-with ":" k_str) (rest k_str) k_str)
 									k_json (json-escape-str k_clean))
-								(if (json-container? v)
-									(push stack (list v (if (pmap? v) :pmap :list) (json-get-items v) 0 (list) k_json))
+								(if (defq v_kind (json-kind v))
+									(push stack (json-frame v v_kind k_json))
 									(push parts (cat k_json ":" (json-serialize-scalar v)))))
 							(:t (defq v curr)
-								(if (json-container? v)
-									(push stack (list v (if (pmap? v) :pmap :list) (json-get-items v) 0 (list) :nil))
+								(if (defq v_kind (json-kind v))
+									(push stack (json-frame v v_kind :nil))
 									(push parts (json-serialize-scalar v))))))
 					(:t (pop stack)
 						(defq assembled (cond
-								((eql type :pmap) (cat "{" (join parts ",") "}"))
+								((eql type :object) (cat "{" (join parts ",") "}"))
 								(:t (cat "[" (join parts ",") "]"))))
 						(cond
 							((empty? stack)
 								(setq root_res assembled))
 							(:t (bind '(& parent_type & & parent_parts &ignore) (last stack))
-								(if (eql parent_type :pmap)
+								(if (eql parent_type :object)
 									(push parent_parts (cat prefix ":" assembled))
 									(push parent_parts assembled)))))))
 			root_res)))
 
-(defun json-to-tre (input)
-	; (json-to-tre str_or_stream) -> pmap | list | scalar
-	(json-parse input))
-
-(defun json-from-tre (obj)
-	; (json-from-tre obj) -> str
-	(json-stringify obj))
-
 ;module
-(export-symbols '(json-parse json-stringify json-to-tre json-from-tre))
+(export-symbols '(json-to-tre json-from-tre))
 (env-pop)

@@ -98,7 +98,7 @@
 			bolts_rest (if bolts_rest (< (get :level bolts) +gunner_rest) (< (get :level bolts) (get :cost bolts)))
 			missiles_rest (if missiles_rest (< (get :level missiles) +gunner_rest) (< (get :level missiles) (get :cost missiles)))
 			missile (and (not missiles_rest) (> (- seconds (get :missile_at this)) +missile_every)
-				(or place (and unit (or bolts_rest (/= (get :design unit) 0))))))
+				(or place (and unit (or bolts_rest (/= (get :design unit) +design_scout))))))
 		(if unit (def this :busy seconds :place (setq place :nil)))
 		;a building, once it has been quiet, the missiles for it there
 		(cond

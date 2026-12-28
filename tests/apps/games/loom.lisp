@@ -102,7 +102,7 @@
 ;is of the moving mesh: shut, the upper over it and its floor and ceiling,
 ;its own walls none, its ceiling at its floor
 (defq tl_baked (bake-level tl_wad "MAP01"))
-(assert-eq "the still triangles" 10 (/ (length (. tl_baked :find :verts)) 45))
+(assert-eq "the still triangles" 10 (/ (length (. tl_baked :find :verts)) (* 3 +bake_vert_size)))
 (assert-list-eq "the sector that may move" '(0 1) (. tl_baked :find :moving))
 (assert-list-eq "where the player starts" '(128 128 0 90) (. tl_baked :find :start))
 (assert-eq "the barrel, the one thing shown" 1 (length (. tl_baked :find :things)))
@@ -118,7 +118,7 @@
 ;the door opened from the room: the door's sector goes up to 4 under the
 ;room's ceiling, the room's upper of it and its walls then of the moving mesh
 (defq tl_movers (movers-make) tl_moved (. tl_baked :find :level) tl_sectors (. tl_moved :find :sectors))
-(assert-eq "the moving, shut" 6 (/ (length (bake-moving tl_baked)) 45))
+(assert-eq "the moving, shut" 6 (/ (length (bake-moving tl_baked)) (* 3 +bake_vert_size)))
 (defq tl_links (hunt-links tl_moved))
 (assert-list-eq "a noise in the room, the door shut, the room only" '(0 :nil)
 	(list (. (hunt-noise tl_moved tl_links 0) :find 0) (. (hunt-noise tl_moved tl_links 0) :find 1)))
@@ -134,7 +134,7 @@
 (times 40 (movers-step tl_movers tl_moved +double_1/10 :nil))
 (assert-eq "the door open" 124 (elem-get (second tl_sectors) +sectordef_ceiling))
 (assert-eq "open, the noise goes through it" 0 (. (hunt-noise tl_moved tl_links 0) :find 1))
-(assert-eq "its walls now there, the upper left over it" 12 (/ (length (bake-moving tl_baked)) 45))
+(assert-eq "its walls now there, the upper left over it" 12 (/ (length (bake-moving tl_baked)) (* 3 +bake_vert_size)))
 (assert-eq "heard going up" :door_open (first (first (movers-heard tl_movers))))
 
 ;a shot from the player's start at the barrel, 40 to the left of it, at

@@ -16,11 +16,11 @@
 (defq +blat_offsets ''((-32 -32) (0 -32) (0 0) (-32 0)
 		(-40 -16) (8 -16) (-16 -40) (-16 8)
 		(-24 -16) (-8 -16) (-16 -24) (-16 -8))
-	+drop_table `'(,+frm_16x16_shield ,+frm_16x16_shield1 ,+frm_16x16_shield2
-		,+frm_16x16_shield3 ,+frm_16x16_shield4 ,+frm_16x16_shield5
-		,+frm_16x16_shield6 ,+frm_16x16_spells ,+frm_16x16_spells1
-		,+frm_16x16_spells2 ,+frm_16x16_spells3 ,+frm_16x16_spells4
-		,+frm_16x16_spells4 ,+frm_16x16_spells5 ,+frm_16x16_spells5))
+	+drop_table `'(,+frm_16x16_mase ,+frm_16x16_big_bow ,+frm_16x16_small_bow
+		,+frm_16x16_naptha ,+frm_16x16_helper ,+frm_16x16_super_mase
+		,+frm_16x16_super_helper ,+frm_16x16_yellow_spell ,+frm_16x16_black_spell
+		,+frm_16x16_green_spell ,+frm_16x16_white_spell ,+frm_16x16_red_spell
+		,+frm_16x16_red_spell ,+frm_16x16_blue_spell ,+frm_16x16_blue_spell))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; utilities & spawn helpers
@@ -45,19 +45,19 @@
 	; return (uses timeout) matching cpp definitions
 	(cond
 		((= frame +frm_16x16_gold) '(1 64))
-		((= frame +frm_16x16_shield) '(48 96))
-		((= frame +frm_16x16_shield1) '(8 64))
-		((= frame +frm_16x16_shield2) '(16 64))
-		((= frame +frm_16x16_shield3) '(6 48))
-		((= frame +frm_16x16_shield4) '(4 48))
-		((= frame +frm_16x16_shield5) '(8 16))
-		((= frame +frm_16x16_shield6) '(3 8))
-		((= frame +frm_16x16_spells) '(1 16))
-		((= frame +frm_16x16_spells1) '(1 8))
-		((= frame +frm_16x16_spells2) '(1 16))
-		((= frame +frm_16x16_spells3) '(1 32))
-		((= frame +frm_16x16_spells4) '(1 32))
-		((= frame +frm_16x16_spells5) '(1 32))
+		((= frame +frm_16x16_mase) (list +mase_uses 96))
+		((= frame +frm_16x16_big_bow) '(8 64))
+		((= frame +frm_16x16_small_bow) '(16 64))
+		((= frame +frm_16x16_naptha) '(6 48))
+		((= frame +frm_16x16_helper) '(4 48))
+		((= frame +frm_16x16_super_mase) '(8 16))
+		((= frame +frm_16x16_super_helper) '(3 8))
+		((= frame +frm_16x16_yellow_spell) '(1 16))
+		((= frame +frm_16x16_black_spell) '(1 8))
+		((= frame +frm_16x16_green_spell) '(1 16))
+		((= frame +frm_16x16_white_spell) '(1 32))
+		((= frame +frm_16x16_red_spell) '(1 32))
+		((= frame +frm_16x16_blue_spell) '(1 32))
 		(:t '(1 32))))
 
 ;;;;;;;;;;;;;;;;

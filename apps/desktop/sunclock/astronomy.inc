@@ -12,17 +12,6 @@
 (defun geo-rad-to-deg (rad)
 	(* rad +geo_rad_to_deg+))
 
-(defun norm-angle-pi (a)
-	; Normalize angle to [-pi, +pi)
-	(defq two_pi +fp_2pi
-		wrapped (% (+ (% a two_pi) two_pi) two_pi))
-	(if (>= wrapped +fp_pi) (- wrapped two_pi) wrapped))
-
-(defun norm-angle-2pi (a)
-	; Normalize angle to [0, 2pi)
-	(defq two_pi +fp_2pi)
-	(% (+ (% a two_pi) two_pi) two_pi))
-
 (defun norm-angle-360 (deg)
 	; Normalize angle in degrees to [0, 360)
 	(% (+ (% deg 360.0) 360.0) 360.0))

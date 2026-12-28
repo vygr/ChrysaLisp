@@ -93,22 +93,23 @@
 ;once: a pen one, a panel one for each finger. Each finger that lands is
 ;given the next number, counting up, and no number is given again, so of
 ;two contacts of a device the one that landed later has the bigger. The
-;host's driver gives both, and the id of a pointer is the two, device << 24
-;| contact, the mouse device 0, and above 32 bits its origin, 0 for a
+;host's driver gives both, and the id of a pointer is the two,
+;device << +gui_device_shift | contact, the mouse device 0, and above 32 bits its origin, 0 for a
 ;device of this desktop, so a device of another is a device of its own.
 ;Whose a touch is, is its device. An id
-;below 16777216 is a device of the one contact, as the mouse is, and as a
-;test or a script may name a pen or a finger
+;below +ptr_contacts is a device of the one contact, as the mouse is, and
+;as a test or a script may name a pen or a finger
+(defq +ptr_contacts (<< 1 +gui_device_shift))
 
 (defun ptr-device (id)
 	; (ptr-device id) -> device
 	;the device of a pointer's id, the id of its contact 0
-	(if (< id 0x1000000) id (logand id -16777216)))
+	(if (< id +ptr_contacts) id (logand id (const (neg +ptr_contacts)))))
 
 (defun ptr-contact (id)
 	; (ptr-contact id) -> num
 	;which contact of its device a pointer is
-	(if (< id 0x1000000) 0 (logand id 0xffffff)))
+	(if (< id +ptr_contacts) 0 (logand id (const (dec +ptr_contacts)))))
 
 ;;;;;;;;;;
 ; bindings

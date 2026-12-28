@@ -238,13 +238,9 @@
 	;the .vp files of the apps
 	(filter (# (starts-with "apps/" %0)) (source-files '(".vp"))))
 
-(defun all-class-files ()
-	;the class.inc files
-	(source-files '("class.inc")))
-
 (defun all-build-files (&optional force)
 	; (all-build-files [force]) -> (vp_files class_files)
-	;all-vp-files and all-class-files of the one walk of the tree, each in
+	;all-vp-files and the class.inc files of the one walk of the tree, each in
 	;the order it has there. With force every folder is listed again
 	(defq vps (list) classes (list))
 	(each (# (cond
@@ -973,7 +969,7 @@
 
 ;module
 (export-symbols
-	'(all-vp-files all-class-files
+	'(all-vp-files
 		make make-all make-platforms make-all-platforms
 		remake remake-all make-app-platforms
 		remake-platforms remake-all-platforms remake-all-vp

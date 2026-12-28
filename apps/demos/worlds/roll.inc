@@ -61,14 +61,29 @@
 	;how far it rolls on from the foot of one at that speed, with no tilt, at
 	;least, cells: over the edge of what is past the next cell
 	+chute_on (n2d 1.3)
-	;the longest step, a second's part
-	+roll_dt (/ +double_1 (n2d 120)))
+	;how many steps a second it goes in, and the longest, a second's part
+	+roll_rate 120 +roll_dt (/ +double_1 (n2d +roll_rate)))
 
 (bits +type 0
 	(bit ball light dark foe))
 ;how a ball of a weight goes, *weighs*
 (enums +weigh 0
 	(enum quick slope climb wind glue mass heat))
+;a weak wall: its cell, its way, where it is, and the cell the ball broke it
+;from, :nil while it stands
+(enums +weak 0
+	(enum cell way at gone))
+;a gate: its cell, its way, where it is, its bit of +play_open, and how far
+;down it has gone, 0 to 1, :nil if it is shut
+(enums +gate 0
+	(enum cell way at key down))
+;what a tilt sends, (roll-spring): how far it has gone each way, and how
+;fast it goes; and after that a globe's snow, (roll-flurry): how much of it
+;flies, 0 to 1, and how far round it has gone
+(enums +sway 0
+	(enum east south fast_east fast_south))
+(enums +snow +sway_size
+	(enum up round))
 
 ;module
 (env-push)
@@ -293,11 +308,11 @@
 	;what is pushed east and south, and comes back, on by dt seconds: at how
 	;far it has gone each way, and how fast it goes
 	(each (lambda (i lean)
-			(defq fast (elem-get at (+ i 2)))
+			(defq j (+ i +sway_fast_east) fast (elem-get at j))
 			(setq fast (+ fast (* dt (- (* lean push) (* (elem-get at i) back) (* fast calm)))))
-			(elem-set at (+ i 2) fast)
+			(elem-set at j fast)
 			(elem-set at i (+ (elem-get at i) (* dt fast))))
-		'(0 1) leans))
+		(list +sway_east +sway_south) leans))
 
 (defun roll-flurry (at dt leans)
 	; (roll-flurry at dt leans)
@@ -306,8 +321,8 @@
 	;at a tilt, and down again in its own time
 	(roll-spring at dt leans +flurry_push +flurry_back +flurry_calm)
 	(bind '(& & east south up round) at)
-	(elem-set at 4 (max +double_0 (min +double_1 (+ up (* dt (- (* +flurry_shake (+ (* east east) (* south south)) (- +double_1 up)) (* up +flurry_fall)))))))
-	(elem-set at 5 (+ round (* dt (+ +flurry_round (* up +flurry_whirl))))))
+	(elem-set at +snow_up (max +double_0 (min +double_1 (+ up (* dt (- (* +flurry_shake (+ (* east east) (* south south)) (- +double_1 up)) (* up +flurry_fall)))))))
+	(elem-set at +snow_round (+ round (* dt (+ +flurry_round (* up +flurry_whirl))))))
 
 (defun roll-far (a b)
 	; (roll-far a b) -> double
@@ -358,7 +373,7 @@
 			((= (first item) +trick_slope)
 				(defq much (slope-much w on cell world (by (way-right way))))
 				(list way (slope-high much over) (* +slope_pull much)))
-			(:t (defq back (slope-runs w on cell world (logand (+ way 2) 3)) s (+ (n2d back) over +double_1/2))
+			(:t (defq back (slope-runs w on cell world (way-back way)) s (+ (n2d back) over +double_1/2))
 				(list way (chute-high s (n2d (+ back 1 (slope-runs w on cell world way)))) (if (< s +chute_rise) (neg +chute_climb) +chute_climb))))))
 
 (defun slope-up (place slope)
@@ -397,8 +412,7 @@
 	(def this :clock +double_0 :crushed -1 :braced -1 :dropped -1 :sent :nil :batted '(-1) :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
 		;the crushers and the lasers, things of the board
 		:timed (filter (# (item-is? %0 +trait_timed)) (elem-get board +board_items))
-		;each gate: its cell, its way, where it is, its bit of +play_open, and how
-		;far down it has gone, 0 to 1, :nil if it is shut
+		;each gate, a +gate, and each weak wall, a +weak
 		:gates gates :play (board-start board) :pull pull :drag drag :top (/ pull drag)
 		;the speed that is running, seconds left, how long till a switch, and
 		;the cells of the pads that are spent
@@ -506,8 +520,8 @@
 		(when (> hard +roll_knock)
 			(defq place (get :place this) wobble (get :wobble this) top (get :top this))
 			(set this :jolt (doubles (first place) (third place) (neg (/ x top)) (neg (/ z top))) :jolted (get :clock this))
-			(elem-set wobble 2 (- (third wobble) (* x +roll_shove)))
-			(elem-set wobble 3 (- (elem-get wobble 3) (* z +roll_shove))))
+			(elem-set wobble +sway_fast_east (- (elem-get wobble +sway_fast_east) (* x +roll_shove)))
+			(elem-set wobble +sway_fast_south (- (elem-get wobble +sway_fast_south) (* z +roll_shove))))
 		(and (> hard +roll_knock) (or (not last_one) (> hard (first last_one)))
 			;the wall is the other way from where it was sent
 			(set this :knock (list hard (wall-at (elem-get (get :board this) +board_walls) (. this :cell)
@@ -524,7 +538,7 @@
 		;the state of play, a power that is running still to be used, and so
 		;is the weight that broke a wall till the ball is through it
 		(defq cell (. this :cell) play (elem-set (cat (get :play this)) +play_cell cell) speed (play-power +trick_speed))
-		(if (some (# (eql (elem-get %0 3) cell)) (get :weaks this)) (elem-set play +play_weight 1))
+		(if (some (# (eql (elem-get %0 +weak_gone) cell)) (get :weaks this)) (elem-set play +play_weight 1))
 		(if (> (get :fast this) +double_0) (elem-set play speed (inc (elem-get play speed))))
 		play)
 
@@ -616,10 +630,10 @@
 		;so far down as they begin
 		(defq open (elem-get (get :play this) +play_open))
 		(each (lambda (gate)
-				(bind '(cell way & bit was) gate)
-				(when (and (not was) (/= 0 (logand bit open)))
+				(enum-bind +gate gate cell way key)
+				(when (and (not (elem-get gate +gate_down)) (bits? open key))
 					(. (get :physics this) :unfix (+ (* cell +ways) way))
-					(elem-set gate 4 down)))
+					(elem-set gate +gate_down down)))
 			(get :gates this)))
 
 	(defmethod :meet ()
@@ -815,7 +829,7 @@
 		(roll-spring (get :wobble this) dt leans +roll_push +roll_back +roll_settle)
 		(roll-flurry (get :flurry this) dt leans)
 		(and (defq foe (get :foe this)) (. foe :gone) (set foe :gone_for (+ (get :gone_for foe) dt)))
-		(each (# (if (defq down (elem-get %0 4)) (elem-set %0 4 (min +double_1 (+ down (/ dt +roll_sink)))))) (get :gates this)))
+		(each (# (if (defq down (elem-get %0 +gate_down)) (elem-set %0 +gate_down (min +double_1 (+ down (/ dt +roll_sink)))))) (get :gates this)))
 
 	(defmethod :deep ()
 		; (. roll :deep) -> double
@@ -895,16 +909,16 @@
 		;through stood up again once it is clear of it
 		(defq place (get :place this) physics (get :physics this) w (first (get :board this)) said :nil)
 		(each (lambda (weak)
-				(bind '(cell way at gone) weak)
+				(enum-bind +weak weak cell way at gone)
 				(defq far (roll-far place at) group (+ (* cell +ways) way))
 				(cond
 					(gone (when (> far +roll_clear)
 						(roll-fix physics w cell way group +side_both)
-						(elem-set weak 3 :nil)))
+						(elem-set weak +weak_gone :nil)))
 					((and (> (. this :weight) 0) (roll-against place at way))
 						(. physics :unfix group)
 						;gone, from the cell it was broken from
-						(elem-set weak 3 (. this :cell))
+						(elem-set weak +weak_gone (. this :cell))
 						(elem-set (get :play this) +play_weight 0)
 						(setq said +said_broke))))
 			(get :weaks this))

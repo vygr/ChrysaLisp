@@ -307,7 +307,7 @@
 	;info
 	;(poly-cuts edges active ya yb cuts) -> cuts
 	;the ys within a band at which two of its edges cross, put on the end
-	;of cuts, see (poly-cuts-ref) in lib/math/polygon.inc
+	;of cuts, see (poly-cuts-ref) in tests/lib/math/polygon_ref.inc
 
 	(structure slot 0
 		(ptr this cuts))
@@ -382,7 +382,7 @@
 	;info
 	;(poly-lines out y0 y1 above below segs openl openr) -> below
 	;the lines of the pieces of a band, see (poly-lines-ref) in
-	;lib/math/polygon.inc, which this does as that does
+	;tests/lib/math/polygon_ref.inc, which this does as that does
 
 	(structure slot 0
 		(ptr this out above below segs openl openr)
@@ -587,7 +587,7 @@
 	;info
 	;(poly-rings segs) -> paths
 	;the lines of all the bands joined end to start into rings, see
-	;(poly-rings-ref) in lib/math/polygon.inc, which this does as that
+	;(poly-rings-ref) in tests/lib/math/polygon_ref.inc, which this does as that
 	;does, and gives each as a path. A line is found by where it starts
 	;in buckets, the last put in a bucket the first found there
 
@@ -1375,7 +1375,7 @@
 	;info
 	;(poly-hit a b mode_a mode_b) -> :t | :nil
 	;do two sets of polygons touch, see (poly-hit?) in
-	;lib/math/polygon.inc, and (poly-hit-ref?) there, which this does as
+	;lib/math/polygon.inc, and (poly-hit-ref?) of its tests, which this does as
 	;that does but for the hulls. The numbers of a path are the whole
 	;numbers it works in
 
