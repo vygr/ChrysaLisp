@@ -16,6 +16,7 @@
 
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/sphere.shader")
+(import "./nav_lights.shader")
 
 ;the moon's map, and the nebula of all of the sky
 ;the moon's map read filtered, the GPU blending it from its copies each
@@ -45,9 +46,6 @@
 ;how far off the bump is whole and gone, and the moon's map's fine
 ;detail, a second reading of it five times finer
 (defconst bump_near 60.0 bump_far 260.0 fine_near 20.0 fine_far 120.0)
-;how far a lamp reaches, a buoy's, a blast's or the ship's, half as
-;bright there
-(defconst nav_reach 80.0)
 ;how far off the rock starts to go into the sky and is gone into it: the
 ;app has it gone before a rock is far enough to be drawn where it is next
 ;as the field goes on, half its box away. With less detail the app draws
@@ -100,14 +98,6 @@
 	(setq grad (- grad (* n (dot n grad))))
 	(normalize (- n (* by grad))))
 
-;the light of a lamp at a place on a face, as much as the face is turned
-;to it and a glow that wraps round past its side, and less the further
-;off
-(defun lamp :vec3 (:vec3 p n at colour)
-	(defq v (- at p) d (length v) turned (dot n (/ v d)))
-	(* colour (/ (+ (max turned 0.0) (* 0.35 (max (/ (+ turned 0.6) 1.6) 0.0)))
-		(+ 1.0 (* (/ d nav_reach) (/ d nav_reach))))))
-
 ;how much of a great glow of sky a face takes from its way, wrapped round
 ;past its side as far as a third of the way back
 (defun wrapped :float (:vec3 n way)
@@ -137,6 +127,6 @@
 			(vec3 0.015 0.017 0.022))
 		colour (vec3 0.0))
 	;the buoy's lamp and the ship's ping, near to
-	(setq light (+ light (lamp place n buoy_at buoy_light) (lamp place n ping_at ping)))
+	(setq light (+ light (nav-light place n buoy_at buoy_light) (nav-light place n ping_at ping)))
 	(setq colour (* (vec3 grey (* grey 0.97) (* grey 0.93)) light))
 	(vec4 (mix colour sky fade) 1.0))

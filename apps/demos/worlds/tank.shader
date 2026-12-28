@@ -33,19 +33,9 @@
 (defconst bed (vec3 0.88 0.8 0.58) bed_deep (vec3 0.52 0.47 0.34) bed_night (vec3 0.42 0.46 0.5) bed_night_deep (vec3 0.13 0.16 0.22)
 	water (vec3 0.0 0.62 0.95) water_night (vec3 0.01 0.07 0.18) glass (vec3 0.5 0.8 0.76) glass_night (vec3 0.1 0.24 0.3))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
 ;a face's normal, leant so much each way across it
 (defun leant-by :vec3 (:vec3 n :vec2 lean)
 	(normalize (+ n (if (> (abs (:y n)) 0.6) (vec3 (:x lean) 0.0 (:y lean)) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 (:y lean) (:x lean)) (vec3 (:x lean) (:y lean) 0.0))))))
-
-;the net of light the top of the water throws on what is under it, 0 to 1
-(defun net-at :float (:vec2 at)
-	(defq a (- 1.0 (abs (- (* 2.0 (noise2 (+ (* 2.3 at) (vec2 (* 0.35 seconds) (* 0.21 seconds))))) 1.0)))
-		b (- 1.0 (abs (- (* 2.0 (noise2 (- (* 3.1 at) (vec2 (* 0.27 seconds) (* -0.33 seconds))))) 1.0))))
-	(pow (* a b) 5.0))
 
 ;a coral's colour, in patches a cell or two wide: ivory, blush, rose, and
 ;ivory again gone to peach
@@ -67,7 +57,7 @@
 	(defq n (normalize facing) dark (dark-at (length (- (:xz place) (:xz ball))) phase dark_from dark_to) shown (* cover (mix 1.0 dark only_dark))
 		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias) at (over-it local n)
 		tint (vec3 0.0) bent n shine 0.1 gloss 20.0 own_light (vec3 0.0)
-		net (net-at (- (:xz local) (* 0.6 (:xy wash)) (vec2 0.0 (:y local)))))
+		net (net-at (- (:xz local) (* 0.6 (:xy wash)) (vec2 0.0 (:y local))) seconds))
 	(cond
 		((is-kind (:x skin) +skin_floor)
 			(defq w (texture sand (/ at 2.5)))

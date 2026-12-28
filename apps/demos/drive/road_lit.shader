@@ -88,11 +88,6 @@
 (defconst pixel 0.0012 stone 23.0 patch 6.0 grain_eps 0.01 grain_tilt 0.012
 	speckle 0.35 sheen_tight 10.0 sheen 0.10)
 
-;how much of a grain of a size is left where a pixel is foot wide, gone
-;as a pixel is near as wide as it
-(defun keep :float (:float size foot)
-	(- 1.0 (ease (* 0.4 size) (* 0.8 size) foot)))
-
 ;the tarmac's grain at a place, stones on patches, as much of each as is
 ;kept
 (defun grain :float (:vec2 p :float s w)
@@ -147,7 +142,7 @@
 		;slant, and how much of the stones and their patches is kept
 		dist (length (- place eye))
 		foot (/ (/ (* dist pixel) (max 0.02 (abs (dot (/ (- place eye) dist) n)))) (max grain_reach 0.0001))
-		s (keep (/ 1.0 stone) foot) w (keep (/ 1.0 patch) foot))
+		s (layer-keep (/ 1.0 stone) foot) w (layer-keep (/ 1.0 patch) foot))
 	;the grain near the eye, its stones lighter and darker
 	(when (and (> grain_reach 0.0) (> w 0.0))
 		(setq n (grained (:xz place) n s w)

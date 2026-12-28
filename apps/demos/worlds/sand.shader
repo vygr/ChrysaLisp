@@ -37,15 +37,6 @@
 	star (vec3 0.95 0.33 0.14) star_night (vec3 0.35 0.2 0.45) shell (vec3 0.95 0.88 0.8)
 	sea (vec3 0.05 0.42 0.45) sea_night (vec3 0.02 0.1 0.2) surf (vec3 0.05 0.35 0.75))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
-;a face's normal, leant as a picture has it
-(defun leant :vec3 (:vec3 n :vec4 w :float much)
-	(defq x (* much (- (:x w) 0.5)) y (* much (- (:y w) 0.5)))
-	(normalize (+ n (if (> (abs (:y n)) 0.6) (vec3 x 0.0 y) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 y x) (vec3 x y 0.0))))))
-
 ;how much of a starfish is at a place, in the one cell of some that has one:
 ;five arms, each thin at its end, turned as it lies
 (defun starfish :float (:vec2 at)

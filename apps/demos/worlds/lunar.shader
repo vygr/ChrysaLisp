@@ -32,15 +32,6 @@
 	dust (vec3 0.62 0.61 0.59) dust_deep (vec3 0.27 0.265 0.26) dust_night (vec3 0.27 0.32 0.42) dust_night_deep (vec3 0.06 0.075 0.12)
 	panel (vec3 0.9 0.9 0.88) panel_night (vec3 0.3 0.36 0.48) foil (vec3 1.0 0.66 0.2) foil_night (vec3 0.5 0.42 0.4) lamp_amber (vec3 1.6 0.8 0.15))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
-;a face's normal, leant as a picture has it
-(defun leant :vec3 (:vec3 n :vec4 w :float much)
-	(defq x (* much (- (:x w) 0.5)) y (* much (- (:y w) 0.5)))
-	(normalize (+ n (if (> (abs (:y n)) 0.6) (vec3 x 0.0 y) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 y x) (vec3 x y 0.0))))))
-
 ;the crater there may be in a cell of a lattice, as how the ground leans,
 ;east and south, and how deep it is there, 0 to 1
 (defun crater :vec3 (:vec2 at)

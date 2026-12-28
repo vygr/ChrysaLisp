@@ -8,6 +8,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/kind.shader")
+(import "lib/gpu/shaders/quat.shader")
 (import "lib/gpu/kinds.inc")
 
 ;its depth reversed, (view-lens) :reversed
@@ -32,10 +33,6 @@
 (defvarying :vec3 place facing local)
 (defvarying :float fade shade form)
 
-(defun turned :vec3 (:vec3 v k :float c s)
-	;v turned about the unit k by the angle of cosine c and sine s
-	(+ (* v c) (* (cross k v) s) (* k (* (dot k v) (- 1.0 c)))))
-
 (defun main :vec4 ()
 	(defq age (- seconds (:z more)) at (+ from (* vel age) (* gravity (* 0.5 age age))) to (- at eye))
 	;where it is nearest the eye, round a world that wraps
@@ -52,7 +49,7 @@
 			(defq turn (* (:x more) age) c (cos turn) s (sin turn)
 				tip (if (> (:y corner) 0.0) (vec3 0.0 1.0 0.0)
 					(vec3 (if (> (:x corner) 0.0) "0.8660254" "-0.8660254") -0.5 0.0)))
-			(setq local tip place (+ at (* (turned tip axis c s) (:y more))) facing (turned normal axis c s)))
+			(setq local tip place (+ at (* (axis-turn tip axis c s) (:y more))) facing (axis-turn normal axis c s)))
 		((kind-to shape +particle_streak)
 			;square to the line from the eye and its way now
 			(defq way (normalize (+ vel (* gravity age))) square (cross to way))

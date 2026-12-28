@@ -29,15 +29,6 @@
 	straw (vec3 1.0 0.79 0.36) straw_deep (vec3 0.42 0.26 0.07) straw_night (vec3 0.36 0.37 0.42) straw_night_deep (vec3 0.07 0.07 0.11)
 	twine (vec3 0.75 0.2 0.12) firefly (vec3 1.3 1.5 0.3) earth (vec3 0.3 0.19 0.1) earth_night (vec3 0.06 0.06 0.1))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
-;a face's normal, leant as a picture has it
-(defun leant :vec3 (:vec3 n :vec4 w :float much)
-	(defq x (* much (- (:x w) 0.5)) y (* much (- (:y w) 0.5)))
-	(normalize (+ n (if (> (abs (:y n)) 0.6) (vec3 x 0.0 y) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 y x) (vec3 x y 0.0))))))
-
 ;a flower, if a cell of a lattice has one: its colour, and how much of it is
 ;there
 (defun flower :vec4 (:vec2 at)

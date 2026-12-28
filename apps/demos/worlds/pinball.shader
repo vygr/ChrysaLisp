@@ -26,15 +26,6 @@
 
 (defconst navy (vec3 0.03 0.07 0.2) teal (vec3 0.03 0.2 0.26) plum (vec3 0.17 0.04 0.2) rubber (vec3 0.75 0.05 0.07) chrome (vec3 0.85 0.88 0.92))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
-;what gloss shows of long lamps overhead, that slide over it as the eye goes
-(defun gloss-at :float (:vec3 where from n)
-	(defq d (- (* n (* 2.0 (dot n from))) from) s (+ (:xz where) (/ (* 3.0 (:xz d)) (max (abs (:y d)) 0.25))) p (abs (- (fract (* 0.21 (+ (:x s) (* 0.6 (:y s))))) 0.5)))
-	(+ (* 0.75 (ease 0.36 0.45 p)) (* 0.25 (ease 0.1 0.45 p))))
-
 ;a lamp's colour, one of four, by a number of its own
 (defun lamp-hue :vec3 (:float own)
 	(if (< own 0.25) (vec3 1.0 0.25 0.12) (if (< own 0.5) (vec3 1.0 0.78 0.15) (if (< own 0.75) (vec3 0.2 1.0 0.45) (vec3 0.25 0.65 1.0)))))

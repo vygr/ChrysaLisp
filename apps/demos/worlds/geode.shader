@@ -27,10 +27,6 @@
 
 (defconst stone (vec3 0.36 0.31 0.26) stone_pale (vec3 0.52 0.47 0.4) violet (vec3 0.42 0.12 0.72) violet_pale (vec3 0.82 0.6 1.0))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near, less of that in
 	;what shines

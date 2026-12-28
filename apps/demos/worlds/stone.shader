@@ -38,15 +38,6 @@
 	rock_night (vec3 0.36 0.4 0.46) rock_night_deep (vec3 0.03 0.035 0.05) lichen_night (vec3 0.12 0.32 0.3)
 	turf (vec3 0.24 0.36 0.1) turf_night (vec3 0.03 0.07 0.08))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
-;a face's normal, leant as a picture has it
-(defun leant :vec3 (:vec3 n :vec4 w :float much)
-	(defq x (* much (- (:x w) 0.5)) y (* much (- (:y w) 0.5)))
-	(normalize (+ n (if (> (abs (:y n)) 0.6) (vec3 x 0.0 y) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 y x) (vec3 x y 0.0))))))
-
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near, less of that in
 	;what shines

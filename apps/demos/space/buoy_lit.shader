@@ -17,6 +17,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/space_sky_map.shader")
+(import "./nav_lights.shader")
 
 ;the way to the sun, where the eye is, the sun's light and the
 ;Pillars', and the way to their middle; the lamp's colour, as bright as
@@ -31,22 +32,6 @@
 (defvarying :vec3 place facing local buoy_at buoy_light)
 (defvarying :float far)
 
-;how far a near light reaches, as the rocks have it
-(defconst nav_reach 80.0)
-
-;a near light on a face, as the rocks have it, wrapping a little round
-(defun near_light :vec3 (:vec3 p n at colour)
-	(defq v (- at p) d (length v) turned (dot n (/ v d)))
-	(* colour (/ (+ (max turned 0.0) (* 0.35 (max (/ (+ turned 0.6) 1.6) 0.0)))
-		(+ 1.0 (* (/ d nav_reach) (/ d nav_reach))))))
-
-;a near light seen in polished metal, a hot glint where the bounce goes
-;toward it, fading as it is further
-(defun glint :vec3 (:vec3 p bounce at colour)
-	(defq v (- at p) d (length v))
-	(/ (* colour (* 3.0 (pow (max (dot bounce (/ v d)) 0.0) 60.0)))
-		(+ 1.0 (* (/ d nav_reach) (/ d nav_reach)))))
-
 (defun main :vec4 (:vec2 frag)
 	(defq n (normalize facing) to_eye (normalize (- eye place)) face (max (dot n to_eye) 0.0))
 	;the lamp, hot at its middle, its colour deeper to its edge
@@ -55,13 +40,13 @@
 	(defq bounce (reflect (- to_eye) n)
 		;the world seen in it, the sky and the sun's glint
 		seen (+ (* (sky-in bounce sky_pixels) 1.6) (* sun_light (* 5.0 (pow (max (dot bounce sun) 0.0) 120.0)))
-			(glint place bounce buoy_at buoy_light) (glint place bounce ping_at ping)
-			(glint place bounce own_at own_light))
+			(nav-glint place bounce buoy_at buoy_light) (nav-glint place bounce ping_at ping)
+			(nav-glint place bounce own_at own_light))
 		;how much a glancing look sees, more at its edges
 		glance (pow (- 1.0 face) 5.0)
 		light (+ (* sun_light (max (dot n sun) 0.0)) (* pillars_light (max (dot n pillars_at) 0.0)) (vec3 0.03 0.03 0.04)
-			(near_light place n buoy_at buoy_light) (near_light place n ping_at ping)
-			(near_light place n own_at own_light))
+			(nav-light place n buoy_at buoy_light) (nav-light place n ping_at ping)
+			(nav-light place n own_at own_light))
 		colour (vec3 0.0))
 	(cond
 		((< (abs (+ (:y local) 0.3)) 0.1)

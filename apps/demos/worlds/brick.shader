@@ -37,15 +37,6 @@
 	plum (vec3 0.34 0.22 0.4) plum_deep (vec3 0.12 0.07 0.18) mortar_dark (vec3 0.3 0.34 0.46)
 	coping (vec3 0.62 0.59 0.53) coping_dark (vec3 0.26 0.3 0.42))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
-;a face's normal, leant as a picture has it
-(defun leant :vec3 (:vec3 n :vec4 w :float much)
-	(defq x (* much (- (:x w) 0.5)) y (* much (- (:y w) 0.5)))
-	(normalize (+ n (if (> (abs (:y n)) 0.6) (vec3 x 0.0 y) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 y x) (vec3 x y 0.0))))))
-
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near, less of that in
 	;what shines

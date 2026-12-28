@@ -28,10 +28,6 @@
 (defconst cream (vec3 0.68 0.6 0.46) red (vec3 0.25 0.018 0.035) cream_night (vec3 0.24 0.25 0.33) red_night (vec3 0.05 0.03 0.075)
 	gold (vec3 0.95 0.66 0.24) bulb_light (vec3 1.0 0.78 0.4))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
 ;the floor, one tile to a half cell, laid on the slant, at a place
 (defun tiles-at :vec3 (:vec2 at :float dark)
 	(defq p (* 1.4142 (vec2 (+ (:x at) (:y at)) (- (:x at) (:y at)))) i (floor p) q (abs (- (fract p) (vec2 0.5))) which (mod (+ (:x i) (:y i)) 2.0) gap (ease 0.47 0.485 (max (:x q) (:y q))) vein (noise2 (* 5.0 (+ p (* 0.7 (vec2 (noise2 (* 3.0 p)) 0.0))))))

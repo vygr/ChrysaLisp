@@ -33,6 +33,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/kind.shader")
+(import "lib/gpu/shaders/sdf.shader")
 (import "apps/games/loom/kinds.inc")
 
 (deftexture atlas)
@@ -64,9 +65,6 @@
 ;the mix of a pixel's place for its hash
 (defconst shadow_fx (- (float +effect_size) 0.5) shadow_maps 20.0 tics 35.0 hash_x 12.9898 hash_y 78.233)
 
-(defun hash :float (:float n)
-	(fract (* (sin n) 43758.5453)))
-
 (defun light :float ()
 	;its sector's light now, of the light it has and its darkest
 	(defq l lit)
@@ -79,9 +77,9 @@
 	l)
 
 (defun main :vec4 (:vec2 frag)
-	(defq box (floor (+ frame half)) tx (+ at (vec2 0.0 (* slide time))) level 0.0 above 0.0 below 0.0)
+	(defq pic (floor (+ frame half)) tx (+ at (vec2 0.0 (* slide time))) level 0.0 above 0.0 below 0.0)
 	;the picture of the turn it is now, down from the first
-	(setq (:y box) (+ (:y box) (* (floor (mod (* time turns) frames)) (:w box))))
+	(setq (:y pic) (+ (:y pic) (* (floor (mod (* time turns) frames)) (:w pic))))
 	(if (kind-from sky +vertex_kind_sky)
 		;the sky: the way from the eye, round and up, a column across of
 		;how far round, a row down of how high
@@ -89,8 +87,8 @@
 			(defq d (- place eye) flat (length (:xz d))
 				row (- sky_horizon (* sky_lens (/ (:y d) (max flat inside)))))
 			(setq above (clamp (/ (- 0.0 row) sky_fade) 0.0 1.0)
-				below (clamp (/ (- row (- (:z box) 1.0)) sky_fade) 0.0 1.0)
-				tx (vec2 (clamp row 0.0 (- (:z box) 1.0))
+				below (clamp (/ (- row (- (:z pic) 1.0)) sky_fade) 0.0 1.0)
+				tx (vec2 (clamp row 0.0 (- (:z pic) 1.0))
 				(* sky_turn (atan2 (- (:z d)) (:x d))))))
 		;a surface: the map of its light, and less for how near
 		(setq level (clamp (floor (- (* step_maps (- (- steps 1.0) (floor (/ (* (light) 255.0) steps))))
@@ -104,8 +102,8 @@
 	;the next and the one read might be the next's; a wall's or a flat's
 	;repeated, a thing's, clip, held to its picture, so at its very edge it
 	;is never the far edge's
-	(defq p (+ (:xy box) (floor (min (mix (mod tx (:zw box)) (max tx (vec2 0.0 0.0)) (vec2 clip clip))
-		(- (:zw box) inside))) (vec2 half half))
+	(defq p (+ (:xy pic) (floor (min (mix (mod tx (:zw pic)) (max tx (vec2 0.0 0.0)) (vec2 clip clip))
+		(- (:zw pic) inside))) (vec2 half half))
 		pixel (texture atlas (/ p atlas_size)))
 	(if (< (:g pixel) half)
 		(vec4 0.0)

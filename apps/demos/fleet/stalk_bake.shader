@@ -21,6 +21,7 @@
 
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/sdf.shader")
+(import "lib/gpu/shaders/plates.shader")
 (import "lib/gpu/shaders/kind.shader")
 (import "lib/gpu/kinds.inc")
 
@@ -42,21 +43,6 @@
 ;a number of a cell and a key, 0 to 1
 (defun pick :float (:vec2 c :float k)
 	(hash (+ (* (:x c) 17.31) (* (:y c) 61.7) (* k 3.71) 1.0)))
-
-;how far p is outside the rectangle of middle c and half size h, less
-;than 0 inside
-(defun rect :float (:vec2 p c h)
-	(defq d (- (abs (- p c)) h))
-	(+ (min (max (:x d) (:y d)) 0.0) (length (max d 0.0))))
-
-;1 inside a shape of distance dist, 0 outside, the step soft over w
-(defun inside :float (:float dist w)
-	(clamp (/ (- w dist) (* 2.0 w)) 0.0 1.0))
-
-;a dome of radius r at a distance dist from its middle, 1 high
-(defun dome :float (:float dist r)
-	(defq t (clamp (/ dist r) 0.0 1.0))
-	(sqrt (- 1.0 (* t t))))
 
 ;which part of the face a place p is, metres, a +stalk
 (defun part :float (:vec2 p)

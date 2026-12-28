@@ -34,15 +34,6 @@
 	cane (vec3 0.82 0.72 0.28) cane_green (vec3 0.46 0.62 0.2) cane_night (vec3 0.2 0.36 0.4) lash (vec3 0.3 0.18 0.09)
 	vein (vec3 0.03 0.75 0.6) cap_glow (vec3 0.75 0.2 0.95))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
-;a face's normal, leant as a picture has it
-(defun leant :vec3 (:vec3 n :vec4 w :float much)
-	(defq x (* much (- (:x w) 0.5)) y (* much (- (:y w) 0.5)))
-	(normalize (+ n (if (> (abs (:y n)) 0.6) (vec3 x 0.0 y) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 y x) (vec3 x y 0.0))))))
-
 ;a toadstool, if a cell of a lattice has one: how far out on it a place is,
 ;0 its middle to 1 its edge, or over
 (defun toadstool :float (:vec2 at)

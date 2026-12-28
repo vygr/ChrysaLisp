@@ -107,11 +107,6 @@
 		gz (- (noise3 (* (+ p (vec3 0.0 0.0 block_step)) k)) h))
 	(vec4 (normalize (- n (* (/ by block_step) (vec3 gx gy gz)))) h))
 
-;how much of a layer of a size is kept where a pixel is foot wide, gone
-;as a pixel is near as wide as it
-(defun layer-keep :float (:float size foot)
-	(- 1.0 (ease (* 0.4 size) (* 0.8 size) foot)))
-
 ;how much of a layer of a size is kept where a pixel is foot wide, seen
 ;slant: gone while it is still some pixels across, as squashed by a
 ;slant look it streaks, where grass seen low is even but for the broad

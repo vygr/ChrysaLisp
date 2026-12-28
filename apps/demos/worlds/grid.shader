@@ -27,10 +27,6 @@
 
 (defconst white (vec3 0.5 0.545 0.6) black (vec3 0.012 0.017 0.028))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
 ;how far a place is from the joints of the panels, so many to a cell, in
 ;parts of a panel
 (defun joint-at :float (:vec2 at :float many)
@@ -41,11 +37,6 @@
 (defun pulse-at :float (:float u line)
 	(defq own (lattice2 (vec2 line 17.0)) way (if (> own 0.5) 1.0 -1.0))
 	(pow (fract (+ (* 0.17 u way) (* 5.0 own) (* 0.3 seconds))) 14.0))
-
-;what gloss shows of long lamps overhead, that slide over it as the eye goes
-(defun gloss-at :float (:vec3 where from n)
-	(defq d (- (* n (* 2.0 (dot n from))) from) s (+ (:xz where) (/ (* 3.0 (:xz d)) (max (abs (:y d)) 0.25))) p (abs (- (fract (* 0.21 (+ (:x s) (* 0.6 (:y s))))) 0.5)))
-	(+ (* 0.75 (ease 0.36 0.45 p)) (* 0.25 (ease 0.1 0.45 p))))
 
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near, less of that in

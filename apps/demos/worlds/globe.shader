@@ -29,10 +29,6 @@
 (defconst snow (vec3 0.66 0.69 0.76) snow_night (vec3 0.27 0.29 0.35) stone (vec3 0.25 0.27 0.33) stone_night (vec3 0.085 0.1 0.17)
 	wood (vec3 0.28 0.11 0.05) brass (vec3 1.0 0.72 0.3) warm (vec3 1.0 0.66 0.22) tile (vec3 0.62 0.16 0.1))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
 ;the wall of a house, by a number of its own
 (defun house-at :vec3 (:float which)
 	(cond

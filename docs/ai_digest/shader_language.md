@@ -249,6 +249,26 @@ before it is not used.
 raymarch, `sphere`, `box`, `rounded_cube` and `smin`, and noise, `hash`,
 `hash33` and `noise`. The surface and Raymarch demos import it.
 
+What more than one shader does is in one of these, and is imported. None has
+an input, so any shader can import it, and a function that wants the time is
+given it:
+
+* `lib/gpu/shaders/noise.shader`: noise that is the same to the bit on the GPU
+  and the CPU, `noise2`, `noise3`, `fbm2`, and `round-noise` for a picture that
+  is laid beside itself; `ease`; `layer-keep`, how much of a layer is kept where
+  a pixel is near as wide as it; `line-near`, for a line of a grid.
+
+* `lib/gpu/shaders/quat.shader`: a way turned by a quaternion, or by an angle
+  about an axis, `axis-turn`.
+
+* `lib/gpu/shaders/plates.shader`: `rect`, `inside` and `dome`, for a sheet of
+  plates that is baked.
+
+* `lib/gpu/shaders/kind.shader`: which kind a face is, below.
+
+The planets that are kept in `cache/planets/` are kept under a hash of
+`noise.shader` too, so a change to it bakes each of them once more.
+
 ### Kinds that Lisp gives
 
 What a face is of, a planet's sort, a particle's shape: a kind comes to a

@@ -16,17 +16,12 @@
 
 (defvarying :vec2 screen)
 
-;noise that goes round every size cells
-(defun round-noise :float (:vec2 p :float size)
-	(defq i (floor p) f (- p i) g (* f f (- 3.0 (* 2.0 f))) x0 (mod (:x i) size) y0 (mod (:y i) size) x1 (mod (+ (:x i) 1.0) size) y1 (mod (+ (:y i) 1.0) size))
-	(mix (mix (lattice2 (vec2 x0 y0)) (lattice2 (vec2 x1 y0)) (:x g)) (mix (lattice2 (vec2 x0 y1)) (lattice2 (vec2 x1 y1)) (:x g)) (:y g)))
-
 (defun cloud :float (:vec2 uv :float size)
-	(+ (* 0.5 (round-noise (* uv size) size)) (* 0.27 (round-noise (* uv size 2.0) (* size 2.0))) (* 0.15 (round-noise (* uv size 4.0) (* size 4.0))) (* 0.08 (round-noise (* uv size 8.0) (* size 8.0)))))
+	(+ (* 0.5 (round-noise (* uv size) (vec2 size))) (* 0.27 (round-noise (* uv size 2.0) (vec2 (* size 2.0)))) (* 0.15 (round-noise (* uv size 4.0) (vec2 (* size 4.0)))) (* 0.08 (round-noise (* uv size 8.0) (vec2 (* size 8.0))))))
 
 ;how high the rock is, 0 to 1: lumps, grain, and pits in it
 (defun rock :float (:vec2 uv)
-	(- (cloud uv 12.0) (* 0.16 (ease 0.5 1.0 (round-noise (* uv 90.0) 90.0)) (ease 0.35 0.65 (round-noise (* uv 23.0) 23.0)))))
+	(- (cloud uv 12.0) (* 0.16 (ease 0.5 1.0 (round-noise (* uv 90.0) (vec2 90.0))) (ease 0.35 0.65 (round-noise (* uv 23.0) (vec2 23.0))))))
 
 ;the nearest middle and the next, of what was and the one of a cell so far
 ;from p's: how far each is, and the nearest's number

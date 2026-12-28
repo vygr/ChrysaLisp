@@ -21,17 +21,6 @@
 ;and how high for each more, and how many sizes of them
 (defconst ridge_size 0.004 ridge_from 10.0 ridge_gain 2.5)
 
-;noise at a few sizes, each half the one before and half as high, from
-;0 to near 1. Each is turned and made twice as fine by the one step, so
-;the sizes do not line up
-(defun fbm :float (:vec2 p)
-	(defq v 0.0 a 0.5 q p)
-	(for (i 0 5)
-		(setq v (+ v (* a (noise2 q)))
-			q (vec2 (- (* (:x q) 1.6) (* (:y q) 1.2)) (+ (* (:x q) 1.2) (* (:y q) 1.6)))
-			a (* a 0.5)))
-	v)
-
 ;ridged noise: crests where the noise crosses its middle, sharp, and
 ;troughs broad between, 0 to near 1, of a few sizes
 (defun ridges :float (:vec2 p)
@@ -52,9 +41,9 @@
 	(defq q (+ p shift)
 		far (clamp (/ (- (length p) far_from) (- far_to far_from)) 0.0 1.0)
 		ridged (* (max 0.0 (- height ridge_from)) ridge_gain))
-	(defq h (* height hill_gain (- (* 2.0 (fbm (* q hill_size))) 1.0)))
+	(defq h (* height hill_gain (- (* 2.0 (fbm2 (* q hill_size))) 1.0)))
 	(if (> ridged 0.0) (setq h (+ h (* ridged (ridges (* q ridge_size))))))
-	(+ h (* far_height far far (fbm (* q far_size)))))
+	(+ h (* far_height far far (fbm2 (* q far_size)))))
 
 ;how big the woods are, and their noise moved from the hills' so the two
 ;do not line up
@@ -63,4 +52,4 @@
 ;how much of the woods there is at a place, 0 to near 1: the trees are
 ;thick where it is high, few where it is low
 (defun woods :float (:vec2 p shift)
-	(fbm (* (+ p shift woods_shift) woods_size)))
+	(fbm2 (* (+ p shift woods_shift) woods_size)))

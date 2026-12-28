@@ -12,13 +12,6 @@
 
 (defconst rows 8.0 boards 2.0)
 
-;noise that goes round after so many of its lattice each way
-(defun round-noise :float (:vec2 p size)
-	(defq i (floor p) j (+ i (vec2 1.0)) t (fract p) f (* t t (- 3.0 (* 2.0 t)))
-		x0 (mod (:x i) (:x size)) x1 (mod (:x j) (:x size)) y0 (mod (:y i) (:y size)) y1 (mod (:y j) (:y size)))
-	(mix (mix (lattice2 (vec2 x0 y0)) (lattice2 (vec2 x1 y0)) (:x f))
-		(mix (lattice2 (vec2 x0 y1)) (lattice2 (vec2 x1 y1)) (:x f)) (:y f)))
-
 ;the grain of a wood along x, at a place of the picture, 0 to 1, own
 ;which tree it is of
 (defun grain :float (:vec2 uv :float own)

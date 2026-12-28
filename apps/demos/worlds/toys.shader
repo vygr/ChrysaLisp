@@ -24,10 +24,6 @@
 
 (defvarying :vec3 place facing local skin sun_at)
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
 ;a brick's colour, one of five, by a number of its own
 (defun brick-hue :vec3 (:float own)
 	(if (< own 0.2) (vec3 0.72 0.05 0.04) (if (< own 0.4) (vec3 0.85 0.55 0.03) (if (< own 0.6) (vec3 0.03 0.22 0.65) (if (< own 0.8) (vec3 0.05 0.45 0.12) (vec3 0.8 0.8 0.76))))))

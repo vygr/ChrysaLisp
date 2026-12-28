@@ -34,15 +34,6 @@
 	mint (vec3 0.3 0.7 0.52) mint_night (vec3 0.06 0.4 0.3) top (vec3 0.6 0.57 0.5) top_night (vec3 0.2 0.22 0.28)
 	chrome (vec3 0.85 0.88 0.92))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
-;a face's normal, leant as a picture has it
-(defun leant :vec3 (:vec3 n :vec4 w :float much)
-	(defq x (* much (- (:x w) 0.5)) y (* much (- (:y w) 0.5)))
-	(normalize (+ n (if (> (abs (:y n)) 0.6) (vec3 x 0.0 y) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 y x) (vec3 x y 0.0))))))
-
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near, less of that in
 	;what shines

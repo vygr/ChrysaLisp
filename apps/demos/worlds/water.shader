@@ -22,12 +22,6 @@
 
 (defconst thin (vec3 0.4 1.0 1.0) thick (vec3 0.0 0.13 0.5) thin_night (vec3 0.06 0.24 0.38) thick_night (vec3 0.01 0.06 0.2) foam (vec3 0.92 1.0 1.0))
 
-;the net of light the top of the water throws on what is under it, 0 to 1
-(defun net-at :float (:vec2 at)
-	(defq a (- 1.0 (abs (- (* 2.0 (noise2 (+ (* 2.3 at) (vec2 (* 0.35 seconds) (* 0.21 seconds))))) 1.0)))
-		b (- 1.0 (abs (- (* 2.0 (noise2 (- (* 3.1 at) (vec2 (* 0.27 seconds) (* -0.33 seconds))))) 1.0))))
-	(pow (* a b) 5.0))
-
 ;the fish there may be at a place of a run, along it and over it, in the
 ;lane it is, and how much of one, 0 to 1, last. They swim one way in one
 ;lane and the other in the next, and the water takes them with it
@@ -66,7 +60,7 @@
 		(if (> (:w more) (:w one)) (setq one more)))
 	(defq swims (* (:w one) (ease 0.04 0.1 deep)))
 	(defq colour (lit (mix tint foam white) n to_eye sun sun_light sky_light reach 1.0 0.4 90.0))
-	(setq colour (+ colour (* there (net-at (- at (* 0.6 (:xy wash)))) (+ 0.25 (* 0.75 reach)) (mix 0.8 0.35 dark) sun_light (vec3 0.6 0.75 0.7)))
+	(setq colour (+ colour (* there (net-at (- at (* 0.6 (:xy wash))) seconds) (+ 0.25 (* 0.75 reach)) (mix 0.8 0.35 dark) sun_light (vec3 0.6 0.75 0.7)))
 		alpha (max alpha white) colour (mix colour (* (/ (:xyz one) (max (:w one) 0.001)) (+ sky_light (* reach sun_light 0.7))) (* 0.85 swims)) alpha (max alpha (* 0.92 swims)))
 	;the sand it has just gone from is dark
 	(defq wet (* 0.3 (ease -0.05 0.0 deep)))

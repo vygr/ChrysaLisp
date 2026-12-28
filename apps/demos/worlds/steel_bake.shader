@@ -10,13 +10,6 @@
 
 (defvarying :vec2 screen)
 
-;noise that goes round after so many of its lattice each way
-(defun round-noise :float (:vec2 p size)
-	(defq i (floor p) j (+ i (vec2 1.0)) t (fract p) f (* t t (- 3.0 (* 2.0 t)))
-		x0 (mod (:x i) (:x size)) x1 (mod (:x j) (:x size)) y0 (mod (:y i) (:y size)) y1 (mod (:y j) (:y size)))
-	(mix (mix (lattice2 (vec2 x0 y0)) (lattice2 (vec2 x1 y0)) (:x f))
-		(mix (lattice2 (vec2 x0 y1)) (lattice2 (vec2 x1 y1)) (:x f)) (:y f)))
-
 ;noise of a size, and half as much of twice as fine, four deep, 0 to 1
 (defun cloud :float (:vec2 uv :float size)
 	(/ (+ (round-noise (* uv size) (vec2 size)) (* 0.5 (round-noise (* uv size 2.0) (vec2 (* size 2.0))))

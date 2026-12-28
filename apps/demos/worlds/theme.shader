@@ -58,7 +58,6 @@
 	(defq d (- (* n (* 2.0 (dot n to_eye))) to_eye) up (ease -0.1 0.9 (:y d)) near (max (dot d sun) 0.0))
 	(* tint (+ (* sky_light (+ 0.25 (* 1.5 up))) (* sun_light (+ (* reach 0.45 (max (dot n sun) 0.0)) (* 0.35 (pow near 6.0)) (* (+ 0.3 (* 0.7 reach)) 1.6 (pow near 60.0)))))))
 
-
 ;the light of the seam of a wall of steel, there in both worlds, along the
 ;middle of its top and down its sides, at and n of the level, mark its own
 (defun seam-at :vec3 (:vec3 at n mark)
@@ -75,3 +74,24 @@
 ;so strong, 0 to 1, as one level or world gives way to another
 (defun sun-part :float (:vec3 at facing way :float strong texels bias)
 	(mix 1.0 (sun-reach at facing way strong texels bias) strong))
+
+;where on a picture a place is, by whichever way its face looks
+(defun over-it :vec2 (:vec3 at n)
+	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
+
+;a face's normal, leant as a picture has it
+(defun leant :vec3 (:vec3 n :vec4 w :float much)
+	(defq x (* much (- (:x w) 0.5)) y (* much (- (:y w) 0.5)))
+	(normalize (+ n (if (> (abs (:y n)) 0.6) (vec3 x 0.0 y) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 y x) (vec3 x y 0.0))))))
+
+;what gloss shows of long lamps overhead, that slide over it as the eye goes
+(defun gloss-at :float (:vec3 where from n)
+	(defq d (- (* n (* 2.0 (dot n from))) from) s (+ (:xz where) (/ (* 3.0 (:xz d)) (max (abs (:y d)) 0.25))) p (abs (- (fract (* 0.21 (+ (:x s) (* 0.6 (:y s))))) 0.5)))
+	(+ (* 0.75 (ease 0.36 0.45 p)) (* 0.25 (ease 0.1 0.45 p))))
+
+;the net of light the top of the water throws on what is under it at a time,
+;0 to 1
+(defun net-at :float (:vec2 at :float seconds)
+	(defq a (- 1.0 (abs (- (* 2.0 (noise2 (+ (* 2.3 at) (vec2 (* 0.35 seconds) (* 0.21 seconds))))) 1.0)))
+		b (- 1.0 (abs (- (* 2.0 (noise2 (- (* 3.1 at) (vec2 (* 0.27 seconds) (* -0.33 seconds))))) 1.0))))
+	(pow (* a b) 5.0))

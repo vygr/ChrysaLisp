@@ -109,11 +109,6 @@
 	(if (is-kind kind +tree_bush) (return 3.0))
 	1.0)
 
-;how much of a layer of a size is kept where a pixel is foot wide, gone
-;as a pixel is near as wide as it
-(defun layer-keep :float (:float size foot)
-	(- 1.0 (ease (* 0.4 size) (* 0.8 size) foot)))
-
 ;how much lighter or darker a layer of a noise of scale k makes a colour,
 ;by much, 1 none
 (defun layer :float (:vec3 p k :float much)

@@ -198,10 +198,7 @@
 		(setq n (* n n weight) weight (clamp (* n 2.0) 0.0 1.0) sum (+ sum (* n amp)) amp (* amp 0.5) at (turn3 (* at 2.1))))
 	sum)
 
-;a number of a cell of a lattice, 0 to 1, and another of that one
-(defun cell_pick :float (:vec3 i)
-	(/ (permute (+ (permute (+ (permute (mod (:x i) 289.0)) (mod (:y i) 289.0))) (mod (:z i) 289.0))) 289.0))
-
+;another number of a cell of a lattice, from the one (lattice3) gives it
 (defun cell_more :float (:float h)
 	(fract (+ (* h "57.31") (* h h "13.7"))))
 
@@ -212,7 +209,7 @@
 	(defq i (floor p) high 0.0 bright 0.0 k 0.0)
 	(for (j 0 27)
 		(defq c (+ i (vec3 (- (mod k 3.0) 1.0) (- (mod (floor (/ k 3.0)) 3.0) 1.0) (- (floor (/ k 9.0)) 1.0)))
-			h (cell_pick c) g (cell_more h) r (+ 0.08 (* 0.42 g g g))
+			h (lattice3 c) g (cell_more h) r (+ 0.08 (* 0.42 g g g))
 			x (/ (length (- p (+ c (vec3 0.5) (* 0.3 (slope3 (* h 289.0)))))) r))
 		(if (< x 1.0) (setq high (- high (* r (- 1.0 (* x x))))))
 		(setq high (+ high (* 0.5 r (exp (- (* 30.0 (- x 1.0) (- x 1.0))))))
@@ -292,9 +289,9 @@
 	;the string of small ones, round one latitude
 	(defq k 0.0 lat (if (> (:y storm0) 0.0) -0.62 0.62))
 	(for (i 0 9)
-		(defq lon (+ (* 0.46 k) (* 0.2 (cell_pick (vec3 k 3.0 7.0))) (:x w)) l2 (+ lat (* 0.03 (- (cell_pick (vec3 k 11.0 2.0)) 0.5)))
+		(defq lon (+ (* 0.46 k) (* 0.2 (lattice3 (vec3 k 3.0 7.0))) (:x w)) l2 (+ lat (* 0.03 (- (lattice3 (vec3 k 11.0 2.0)) 0.5)))
 			s (vec3 (* (cos l2) (sin lon)) (sin l2) (- (* (cos l2) (cos lon))))
-			o (oval at s (+ 0.018 (* 0.018 (cell_pick (vec3 k 5.0 1.0))))) st (storm_in o e2 1.0 (mix tint2 tint0 0.5) tint2))
+			o (oval at s (+ 0.018 (* 0.018 (lattice3 (vec3 k 5.0 1.0))))) st (storm_in o e2 1.0 (mix tint2 tint0 0.5) tint2))
 		(setq colour (mix colour (:xyz st) (* 0.85 (:w st))) k (+ k 1.0)))
 	(defq s0 (storm_in o0 e1 2.0 tint3 tint2) s1 (storm_in o1 e1 1.0 (mix tint3 tint1 0.3) tint2) s2 (storm_in o2 e1 1.0 (mix tint2 tint3 0.35) tint2))
 	(setq colour (mix colour (:xyz s2) (:w s2)) colour (mix colour (:xyz s1) (:w s1)) colour (mix colour (:xyz s0) (:w s0)))
@@ -311,7 +308,7 @@
 ;it; and its lights, thick where it is built up, and down the trenches
 (defun machine :vec4 (:vec3 p)
 	(defq w (floor world_at) a (+ (* p 5.0) (vec3 0.37)) b (* (turn3 p) 17.0) c (* p 61.0) d (* (turn3 p) 210.0)
-		ha (cell_pick (+ (floor a) w)) hb (cell_pick (+ (floor b) w)) hc (cell_pick (+ (floor c) w)) hd (cell_pick (+ (floor d) w))
+		ha (lattice3 (+ (floor a) w)) hb (lattice3 (+ (floor b) w)) hc (lattice3 (+ (floor c) w)) hd (lattice3 (+ (floor d) w))
 		trench (max (ease 0.03 0.018 (cell_edge a)) (ease 0.022 0.016 (abs (:y p))))
 		gap (max (* 0.6 (ease 0.05 0.03 (cell_edge b))) (* 0.35 (ease 0.08 0.04 (cell_edge c))))
 		tone (+ (* 0.4 ha) (* 0.3 hb) (* 0.3 hc))

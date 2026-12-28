@@ -37,15 +37,6 @@
 	coat (vec3 1.0 0.72 0.03) coat_deep (vec3 0.8 0.42 0.02) coat_night (vec3 0.42 0.33 0.12) coat_night_deep (vec3 0.2 0.12 0.08)
 	kerb (vec3 0.5 0.52 0.54) kerb_night (vec3 0.14 0.16 0.22) pink (vec3 1.0 0.12 0.55) blue (vec3 0.05 0.65 1.0))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
-;a face's normal, leant as a picture has it
-(defun leant :vec3 (:vec3 n :vec4 w :float much)
-	(defq x (* much (- (:x w) 0.5)) y (* much (- (:y w) 0.5)))
-	(normalize (+ n (if (> (abs (:y n)) 0.6) (vec3 x 0.0 y) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 y x) (vec3 x y 0.0))))))
-
 ;how much of a puddle is at a place, 0 to 1, its edge so soft: its cell has
 ;one or not
 (defun pool-at :float (:vec2 at :float edge)

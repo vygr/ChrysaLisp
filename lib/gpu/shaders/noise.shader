@@ -1,9 +1,11 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Noise, functions for a shader to import: a number that looks
 ; random of a place on a lattice, value noise across a plane and
-; through space made of it, and an easing. The same on the GPU and
-; the CPU to the bit, so what Lisp asks of a shader's function,
-; (shader-vp-func), is what was drawn. No inputs, no main.
+; through space made of it, at a few sizes, or going round for a
+; picture, an easing, and what is kept of a layer too fine for a
+; pixel. The same on the GPU and the CPU to the bit, so what Lisp
+; asks of a shader's function, (shader-vp-func), is what was drawn.
+; No inputs, no main.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;a number from 0 to 1 that looks random, of a place on the lattice, the
@@ -55,3 +57,31 @@
 (defun ease :float (:float lo hi x)
 	(defq t (clamp (/ (- x lo) (- hi lo)) 0.0 1.0))
 	(* t t (- 3.0 (* 2.0 t))))
+
+;how much of a layer of a size is kept where a pixel is foot wide, gone
+;as a pixel is near as wide as it
+(defun layer-keep :float (:float size foot)
+	(- 1.0 (ease (* 0.4 size) (* 0.8 size) foot)))
+
+;noise at a few sizes, each half the one before and half as high, from
+;0 to near 1. Each is turned and made twice as fine by the one step, so
+;the sizes do not line up
+(defun fbm2 :float (:vec2 p)
+	(defq v 0.0 a 0.5 q p)
+	(for (i 0 5)
+		(setq v (+ v (* a (noise2 q)))
+			q (vec2 (- (* (:x q) 1.6) (* (:y q) 1.2)) (+ (* (:x q) 1.2) (* (:y q) 1.6)))
+			a (* a 0.5)))
+	v)
+
+;noise that goes round after size of its lattice each way, for a picture
+;that is laid side by side with itself
+(defun round-noise :float (:vec2 p size)
+	(defq i (floor p) j (+ i (vec2 1.0)) t (fract p) f (* t t (- 3.0 (* 2.0 t)))
+		x0 (mod (:x i) (:x size)) x1 (mod (:x j) (:x size)) y0 (mod (:y i) (:y size)) y1 (mod (:y j) (:y size)))
+	(mix (mix (lattice2 (vec2 x0 y0)) (lattice2 (vec2 x1 y0)) (:x f))
+		(mix (lattice2 (vec2 x0 y1)) (lattice2 (vec2 x1 y1)) (:x f)) (:y f)))
+
+;how near a line of a grid of n across a value is, 1 on it
+(defun line-near :float (:float v n)
+	(- 1.0 (ease 0.0 0.06 (abs (- (fract (+ (* v n) 0.5)) 0.5)))))

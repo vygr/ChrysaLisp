@@ -97,11 +97,6 @@
 	;beat
 	target_colour (vec3 1.0 0.16 0.06) green_colour (vec3 0.15 1.0 0.3) target_half 0.7 target_bright 1.8 target_beat 4.0)
 
-;how much of a layer of a size is kept where a pixel is foot wide, gone
-;as a pixel is near as wide as it
-(defun layer-keep :float (:float size foot)
-	(- 1.0 (ease (* 0.4 size) (* 0.8 size) foot)))
-
 ;a plate's family of colour, of a number 0 to 1: the steel, bluer,
 ;warmer, darker or lighter
 (defun family :vec3 (:float x)

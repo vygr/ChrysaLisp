@@ -42,10 +42,6 @@
 (defun space-under :vec3 (:vec3 way at)
 	(space-seen (+ (/ (:xz way) (max (- (:y way)) 0.1)) (* 0.045 (:xz at))) planet (normalize (* sun (vec3 1.0 space_high 1.0))) pole meridian planet_pixels cloud_pixels air_blue air_red cloud_clock storm0 storm1 storm2 ring ring_light ring_dark))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
 ;how far in from the edge of a round cornered panel a place is, p from its
 ;middle and half how big it is, below 0 outside it
 (defun panel-in :float (:vec2 p half :float round)
@@ -54,11 +50,6 @@
 
 (defconst white (vec3 0.6 0.62 0.64) hull (vec3 0.1 0.115 0.14) seam_dark (vec3 0.05 0.055 0.065)
 	orange (vec3 0.85 0.26 0.04) blue (vec3 0.16 0.55 1.0))
-
-;what gloss shows of long lamps overhead, that slide over it as the eye goes
-(defun gloss-at :float (:vec3 where from n)
-	(defq d (- (* n (* 2.0 (dot n from))) from) s (+ (:xz where) (/ (* 3.0 (:xz d)) (max (abs (:y d)) 0.25))) p (abs (- (fract (* 0.21 (+ (:x s) (* 0.6 (:y s))))) 0.5)))
-	(+ (* 0.75 (ease 0.36 0.45 p)) (* 0.25 (ease 0.1 0.45 p))))
 
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near, less of that in

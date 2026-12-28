@@ -36,15 +36,6 @@
 	ice (vec3 0.25 0.62 0.8) ice_deep (vec3 0.03 0.22 0.38) ice_night (vec3 0.13 0.32 0.48) ice_night_deep (vec3 0.01 0.06 0.14)
 	crack (vec3 0.85 0.96 1.0) green (vec3 0.1 0.95 0.5) violet (vec3 0.5 0.2 0.9))
 
-;where on a picture a place is, by whichever way its face looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
-;a face's normal, leant as a picture has it
-(defun leant :vec3 (:vec3 n :vec4 w :float much)
-	(defq x (* much (- (:x w) 0.5)) y (* much (- (:y w) 0.5)))
-	(normalize (+ n (if (> (abs (:y n)) 0.6) (vec3 x 0.0 y) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 y x) (vec3 x y 0.0))))))
-
 ;the northern lights on what they are over, that sway as they go
 (defun aurora :vec3 (:vec2 at)
 	(defq sway (+ (* 0.16 (:x at)) (* 0.9 (noise2 (vec2 (* 0.22 (:y at)) (* 0.11 seconds)))) (* 0.03 seconds)) band (ease 0.45 0.9 (noise2 (vec2 (* 3.0 sway) (* 0.06 seconds)))))

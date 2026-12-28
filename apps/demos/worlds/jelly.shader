@@ -27,10 +27,6 @@
 (defconst icing (vec3 0.74 0.66 0.57) chocolate (vec3 0.17 0.075 0.04) sponge (vec3 0.95 0.74 0.36) sponge_night (vec3 0.2 0.09 0.045)
 	jam (vec3 0.8 0.04 0.09) cream (vec3 1.0 0.95 0.86) wafer (vec3 0.85 0.55 0.24) wafer_night (vec3 0.42 0.24 0.12))
 
-;where on a face a place is, by whichever way it looks
-(defun over-it :vec2 (:vec3 at n)
-	(if (> (abs (:y n)) 0.6) (:xz at) (if (> (abs (:x n)) (abs (:z n))) (:zy at) (:xy at))))
-
 ;the jelly of a place, a pool a few cells wide of the one or the other
 (defun jelly-at :vec3 (:vec2 at :float dark)
 	(defq which (ease 0.44 0.56 (noise2 (+ (* 0.55 at) (vec2 11.0 5.0)))))

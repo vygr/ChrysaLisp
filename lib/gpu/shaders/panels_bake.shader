@@ -18,6 +18,7 @@
 
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/sdf.shader")
+(import "lib/gpu/shaders/plates.shader")
 (import "lib/gpu/shaders/kind.shader")
 (import "lib/gpu/kinds.inc")
 
@@ -34,21 +35,6 @@
 ;a number of design d and a key k, 0 to 1
 (defun pick :float (:float d k)
 	(hash (+ (* d 17.31) (* k 3.71) 1.0)))
-
-;how far p is outside the rectangle of middle c and half size h, less
-;than 0 inside
-(defun rect :float (:vec2 p c h)
-	(defq d (- (abs (- p c)) h))
-	(+ (min (max (:x d) (:y d)) 0.0) (length (max d 0.0))))
-
-;1 inside a shape of distance dist, 0 outside, the step soft over w
-(defun inside :float (:float dist w)
-	(clamp (/ (- w dist) (* 2.0 w)) 0.0 1.0))
-
-;a dome of radius r at a distance dist from its middle, 1 high
-(defun dome :float (:float dist r)
-	(defq t (clamp (/ dist r) 0.0 1.0))
-	(sqrt (- 1.0 (* t t))))
 
 ;a scratch of design d, of key k: 1 on it, 0 off it, a short straight
 ;line at random, a pixel or so wide

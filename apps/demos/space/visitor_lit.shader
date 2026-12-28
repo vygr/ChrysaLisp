@@ -15,6 +15,7 @@
 
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/space_sky_map.shader")
+(import "./nav_lights.shader")
 
 ;the way to the sun and its light, the Pillars' light, where the eye is,
 ;the way to the Pillars; the ship's ping, where and as bright as it is;
@@ -31,25 +32,14 @@
 (defvarying :float fade)
 
 ;how far a near light reaches, as the rocks have it, and the dark
-(defconst nav_reach 80.0 dark (vec3 0.0 0.0 0.0))
-
-;a near light seen in polished metal, a hot glint where the bounce goes
-;toward it, fading as it is further, as a buoy has it
-(defun glint :vec3 (:vec3 p bounce at colour)
-	(defq v (- at p) d (length v))
-	(/ (* colour (* 3.0 (pow (max (dot bounce (/ v d)) 0.0) 60.0)))
-		(+ 1.0 (* (/ d nav_reach) (/ d nav_reach)))))
-
-;how near a line of a grid of n across a value is, 1 on it
-(defun seam :float (:float v n)
-	(- 1.0 (ease 0.0 0.06 (abs (- (fract (+ (* v n) 0.5)) 0.5)))))
+(defconst dark (vec3 0.0 0.0 0.0))
 
 (defun main :vec4 (:vec2 frag)
 	(defq n (normalize facing) to_eye (normalize (- eye place)) face (max (dot n to_eye) 0.0)
 		bounce (reflect (- to_eye) n)
 		;the world seen in it, as in a buoy: the sky, the sun's glint, the ping's
 		seen (+ (* (sky-in bounce sky_pixels) 1.6) (* sun_light (* 5.0 (pow (max (dot bounce sun) 0.0) 120.0)))
-			(glint place bounce ping_at ping))
+			(nav-glint place bounce ping_at ping))
 		light (+ (* sun_light (max (dot n sun) 0.0)) (* pillars_light (max (dot n pillars_at) 0.0)) (vec3 0.03 0.03 0.04))
 		edge (pow (- 1.0 face) 2.0)
 		;the film's colours, round the hues as the angle goes
@@ -57,7 +47,7 @@
 		oil (+ (vec3 0.5) (* 0.5 (vec3 (cos hue) (cos (+ hue 2.094)) (cos (+ hue 4.189)))))
 		;the panels, rings round it and lines across, darker at their seams
 		round (length (:xz local))
-		seams (* (min panels 1.0) (max (seam round panels) (max (seam (:x local) panels) (seam (:z local) panels))))
+		seams (* (min panels 1.0) (max (line-near round panels) (max (line-near (:x local) panels) (line-near (:z local) panels))))
 		metal (* (+ tint (* oil film)) (- 1.0 (* 0.55 seams)))
 		colour (+ (* metal seen (+ 0.7 (* 0.5 edge))) (* metal light 0.3))
 		pulse (+ 0.7 (* 0.3 (cos (* time 4.0))))

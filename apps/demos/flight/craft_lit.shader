@@ -38,10 +38,6 @@
 		(mix haze above (pow (max y 0.0) 0.6))
 		(clamp (* y 40.0) 0.0 1.0)))
 
-;how near a line of a grid of n across a value is, 1 on it
-(defun seam :float (:float v n)
-	(- 1.0 (ease 0.0 0.06 (abs (- (fract (+ (* v n) 0.5)) 0.5)))))
-
 (defun main :vec4 (:vec2 frag)
 	;a cow's patches, black on white, about half of it: of a noise, read
 	;well away from where the lattice starts, where it is low, and worked
@@ -57,7 +53,7 @@
 		oil (+ (vec3 0.5) (* 0.5 (vec3 (cos hue) (cos (+ hue 2.094)) (cos (+ hue 4.189)))))
 		;the panels, rings round it and lines across, darker at their seams
 		round (length (:xz local))
-		seams (* (min panels 1.0) (max (seam round panels) (max (seam (:x local) panels) (seam (:z local) panels))))
+		seams (* (min panels 1.0) (max (line-near round panels) (max (line-near (:x local) panels) (line-near (:z local) panels))))
 		metal (* (+ tint (* oil film)) (- 1.0 (* 0.55 seams)) (- 1.0 blot))
 		spot (pow (max (dot r sun) 0.0) 80.0)
 		pulse (+ 0.7 (* 0.3 (cos (* time 4.0))))

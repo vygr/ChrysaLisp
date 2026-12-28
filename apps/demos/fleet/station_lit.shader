@@ -112,11 +112,6 @@
 (defun line_seen :float (:float e half foot)
 	(* (- 1.0 (ease (- half foot) (+ half foot) e)) (min 1.0 (/ half (max foot 0.0001)))))
 
-;how much of a layer of a size is kept where a pixel is foot wide, gone
-;as a pixel is near as wide as it
-(defun layer_keep :float (:float size foot)
-	(- 1.0 (ease (* 0.4 size) (* 0.8 size) foot)))
-
 ;the slope of a bevel down to an edge, e how far from it, 1 at the edge
 ;and none past the bevel
 (defun bevel :float (:float e)
@@ -182,10 +177,10 @@
 			(- 1.0 near_port))
 		;its frame, a ring sloping up from the panel and down to the glass
 		ring_t (/ (- from_port port) port_frame)
-		ring (if (and (> ring_t 0.0) (< ring_t 1.0)) (* port_tilt on_wall (layer_keep port_frame foot) (cos (* 3.1416 ring_t))) 0.0)
+		ring (if (and (> ring_t 0.0) (< ring_t 1.0)) (* port_tilt on_wall (layer-keep port_frame foot) (cos (* 3.1416 ring_t))) 0.0)
 		ring_slope (* ring (/ (- f (vec2 0.5 0.5)) (max (* from_port (vec2 (/ 1.0 (:x size)) (/ 1.0 (:y size)))) (vec2 0.0001))))
-		edge_slope (* bevel_tilt (layer_keep bevel_wide foot) (vec2 (- (bevel u0) (bevel u1)) (- (bevel v0) (bevel v1))))
-		slope (* (+ sheet_slope edge_slope ring_slope) (layer_keep 0.5 foot))
+		edge_slope (* bevel_tilt (layer-keep bevel_wide foot) (vec2 (- (bevel u0) (bevel u1)) (- (bevel v0) (bevel v1))))
+		slope (* (+ sheet_slope edge_slope ring_slope) (layer-keep 0.5 foot))
 		;the face bent by them, across along its way and round
 		hand (if (> (length way) 1.5) -1.0 1.0)
 		tu (normalize (- way (* flat (dot way flat)))) tv (* (cross flat tu) hand)
@@ -253,7 +248,7 @@
 				;crisp at its edge, half white, however near, soft as far
 				blur (clamp (* name_edge 0.5 (/ foot texel)) 0.02 0.5)
 				letter (ease (- 0.5 blur) (+ 0.5 blur) w0)
-				tilt (* (/ name_tilt name_edge) (layer_keep (* texel 8.0) foot)))
+				tilt (* (/ name_tilt name_edge) (layer-keep (* texel 8.0) foot)))
 			(setq base (mix base white letter) shine (* shine (- 1.0 letter)) seam (* seam (- 1.0 letter)) coat letter
 				n (normalize (- (mix n flat letter) (* (+ (* tu (* read (- wu w0))) (* tv (- wv w0))) tilt)))))
 		((kind-from kind +face_shield)
