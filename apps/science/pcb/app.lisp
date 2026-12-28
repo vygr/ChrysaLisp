@@ -19,7 +19,7 @@
 
 ;the board shown, opened by the file picker, which keeps where boards were
 ;taken from, and kept as the one to show next time
-(defq *file* (cat *app_root* "data/test1.pcb") *picker* :nil
+(defq *file* (cat *app_root* "data/test1.pcb")
 	canvas_scale 1 *mode* 0 *show* -1
 	+max_zoom 15.0 +min_zoom 5.0 *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "pcb.tre")
@@ -130,7 +130,7 @@
 	(config-keep +config_file *config*))
 
 (defun main ()
-	(defq select (task-mboxes +select_size))
+	(defq select (task-mboxes +select_size) *picker* (Picker (elem-get select +select_picker)))
 	(tooltips)
 	(config-load)
 	(. *layer_toolbar* :set_selected (inc *show*))
@@ -148,9 +148,7 @@
 				;tip time mail
 				(. *window* :tip *msg*))
 			((= idx +select_picker)
-				;the board taken, or "" none
-				(setq *picker* :nil)
-				(unless (eql (defq file (trim *msg*)) "")
+				(when (defq file (. *picker* :took *msg*))
 					(stop-route)
 					(win-load file)))
 			((= idx +select_prog)
@@ -167,8 +165,7 @@
 			;must be gui event to main mailbox
 			((. *window* :dispatch *msg*))
 			((. *window* :event *msg*))))
-	;a picker still open goes with it
-	(if *picker* (mail-send *picker* ""))
+	(. *picker* :close)
 	(stop-route)
 	(config-save)
 	(. *window* :close))

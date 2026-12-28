@@ -438,9 +438,7 @@
 
 (defun picker (save)
 	;the Files app's picker, to say where a recording is to go or come from
-	(if *picker* (mail-send *picker* ""))
-	(setq *picker_save* save *picker*
-			(file-pick (elem-get *select* +select_picker) (if save "Save recording..." "Open recording...") "." "" save)))
+	(. *picker* :ask save (if save "Save recording..." "Open recording...") "." "" save))
 
 (defun recording-save (file)
 	;every event there is, a line each, as a recorder says them, so that
@@ -485,7 +483,7 @@
 	;the turns of the wheel over each list, not yet done
 	(defq id :t select (task-mboxes +select_size) wheel 0 wheel_log 0
 		*select* select *replay* (replay-new) *run* :nil *live* :nil *shown* :nil *want* :nil *trace* :nil *lit* :nil *saved* :nil
-		*gopher* :nil *snap* :nil *picker* :nil *picker_save* :nil
+		*gopher* :nil *snap* :nil *picker* (Picker (elem-get select +select_picker))
 		;is this machine a member, it says so in a file, looked at the once
 		*joined* (if (storage-member) :t)
 		;and one that travels
@@ -644,11 +642,9 @@
 				(. *window* :tip msg))
 			(+select_picker
 				;where a recording is to go, or come from, or "" closed
-				(mail-send *picker* "")
-				(setq *picker* :nil msg (trim msg))
 				(cond
-					((eql msg ""))
-					(*picker_save* (recording-save msg))
+					((not (setq msg (. *picker* :took msg))))
+					((. *picker* :what) (recording-save msg))
 					((recording-open msg))))
 			(+select_run
 				(cond
@@ -688,5 +684,5 @@
 	(config-save)
 	(. *window* :close)
 	(mail-timeout (elem-get select +select_timer) 0 0)
-	(if *picker* (mail-send *picker* ""))
+	(. *picker* :close)
 	(if *run* (mail-send *run* "stop")))

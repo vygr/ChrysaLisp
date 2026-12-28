@@ -881,13 +881,11 @@
 	(if (and *current* (favourite? (second *current*))) (favourite-remove) (favourite-add)))
 
 (defun action-open ()
-	(if *picker* (mail-send *picker* ""))
-	(setq *picker* (file-pick (elem-get *select* +select_picker) "Open module..." "." +module_exts :nil "mods" :t (list))))
+	(. *picker* :ask :open "Open module..." "." +module_exts :nil "mods" :t (list)))
 
-(defun action-picked (file)
+(defun action-picked (msg)
 	;a file picked, or none: played by hand
-	(setq *picker* :nil)
-	(unless (eql (setq file (trim file)) "")
+	(when (defq file (. *picker* :took msg))
 		(player-mode file)
 		(setq *skip_by* :nil)
 		(entry-play (list (path-name file) file))))
@@ -947,7 +945,7 @@
 (import "./actions.inc")
 
 (defun main ()
-	(setq *select* (task-mboxes +select_size))
+	(setq *select* (task-mboxes +select_size) *picker* (Picker (elem-get *select* +select_picker)))
 	;one of it on this machine, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Jukebox" "Jukebox Service 1.0") *running* :t)
 	(def *window* :tip_mbox (elem-get *select* +select_tip))
@@ -983,7 +981,7 @@
 		(skip-on)
 		(list-due))
 	(config-save)
-	(if *picker* (mail-send *picker* ""))
+	(. *picker* :close)
 	;a courtesy, each would go of itself
 	(each! (# (task-send (!) (elem-get *select* +select_main) "Q")) '() 0 +task_size)
 	(setq service :nil)

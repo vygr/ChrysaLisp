@@ -24,7 +24,7 @@
 	(enum main timer tip picker))
 
 (defq +zoom_min 1 +zoom_max 3 +rate (/ +second 50) +file_types ''(".tap" ".tzx" ".z80" ".sna")
-	*zoom* 2 *running* :t *paused* :nil *frame* 0 *file* :nil *tape* :nil *picker* :nil
+	*zoom* 2 *running* :t *paused* :nil *frame* 0 *file* :nil *tape* :nil
 	*canvas* :nil *sound* :nil *quiet* :nil *held* (list) *script* (list) *key_map* (zx-key-map) *joy_map* (zx-joy-map)
 	*machine* (zx-machine (load (cat *app_root* "data/48.rom")))
 	+config_version 100 +config_file (cat (get :home *env*) "spectrum.tre"))
@@ -174,7 +174,7 @@
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Spectrum" "Spectrum 1.0"))
-	(defq select (task-mboxes +select_size))
+	(defq select (task-mboxes +select_size) *picker* (Picker (elem-get select +select_picker)))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(state-load)
 	(screen-new)
@@ -197,10 +197,7 @@
 			((= idx +select_tip)
 				(. *window* :tip *msg*))
 			((= idx +select_picker)
-				;the game taken, or "" none
-				(setq *picker* :nil)
-				(unless (eql (defq file (trim *msg*)) "")
-					(open-file file)))
+				(if (defq file (. *picker* :took *msg*)) (open-file file)))
 			;Escape is whichever of the two is to be pressed
 			((= (defq id (view-event *msg* (if *paused* +event_play +event_pause))) +event_play)
 				(setq *paused* :nil) (say))
@@ -212,10 +209,8 @@
 						((= scode +sc_escape))
 						((key scode (= type +ev_type_key_down))))))
 			((= id +event_open)
-				(if *picker* (mail-send *picker* ""))
-				(setq *picker* (file-pick (elem-get select +select_picker) "Open game..."
-						(ifn *file* (cat *app_root* "data/")) (join +file_types " ") :nil "spectrum" :nil
-						(list (cat *app_root* "data")))))
+				(. *picker* :ask :open "Open game..." (ifn *file* (cat *app_root* "data/"))
+					(join +file_types " ") :nil "spectrum" :nil (list (cat *app_root* "data"))))
 			((= id +event_reset)
 				;the game again from its start, else BASIC
 				(if *file* (open-file *file*)
@@ -225,8 +220,7 @@
 			((= id +event_bigger) (zoom 1))
 			((. *window* :dispatch *msg*))
 			((. *window* :event *msg*))))
-	;a picker still open goes with it
-	(if *picker* (mail-send *picker* ""))
+	(. *picker* :close)
 	(sound-stop)
 	(setq *held* (list))
 	(keys)

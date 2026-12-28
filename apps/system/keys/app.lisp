@@ -76,9 +76,7 @@
 
 (defun picker (save)
 	;the Files app's picker, for a file a key comes from or goes to
-	(if *picker* (mail-send *picker* ""))
-	(setq *picker_save* save *picker*
-			(file-pick (elem-get *select* +select_picker) (if save "Give key to..." "Take key from...") "." "" save)))
+	(. *picker* :ask save (if save "Give key to..." "Take key from...") "." "" save))
 
 (defun action (id)
 	(case id
@@ -122,7 +120,7 @@
 (defun main ()
 	(defq id :t select (task-mboxes +select_size)
 		*select* select *names* (list) *chosen* (keys-in-use)
-		*picker* :nil *picker_save* :nil *take_name* :nil *give_name* :nil)
+		*picker* (Picker (elem-get select +select_picker)) *take_name* :nil *give_name* :nil)
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(rows)
 	(. *window* :open)
@@ -152,16 +150,14 @@
 				(. *window* :tip msg))
 			(+select_picker
 				;the file chosen, or "" closed
-				(mail-send *picker* "")
-				(setq *picker* :nil msg (trim msg))
 				(cond
-					((eql msg ""))
-					(*picker_save*
+					((not (setq msg (. *picker* :took msg))))
+					((. *picker* :what)
 						(save (load (keys-file *give_name*)) msg)
 						(say "Key " *give_name* " given to " msg ". Give it only to those you trust."))
 					((keys-take *take_name* msg)
 						(setq *chosen* *take_name*)
 						(rows))
 					((say "No key in " msg "."))))))
-	(if *picker* (mail-send *picker* ""))
+	(. *picker* :close)
 	(. *window* :close))

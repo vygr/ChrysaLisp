@@ -11,7 +11,7 @@
 (enums +select 0
 	(enum main tip picker))
 
-(defq +file_types ''(".cpm" ".png" ".jpg" ".jpeg" ".tga" ".svg" ".cwb" ".flm") *canvas* :nil *file* :nil *picker* :nil)
+(defq +file_types ''(".cpm" ".png" ".jpg" ".jpeg" ".tga" ".svg" ".cwb" ".flm") *canvas* :nil *file* :nil)
 
 (defun win-refresh (file)
 	;the image is only ever shown, so its pixmap is freed once it is a texture.
@@ -26,7 +26,7 @@
 (import "./actions.inc")
 
 (defun main ()
-	(defq select (task-mboxes +select_size) *running* :t)
+	(defq select (task-mboxes +select_size) *running* :t *picker* (Picker (elem-get select +select_picker)))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(win-refresh "media/images/background.cpm")
 	(. *window* :open)
@@ -37,11 +37,8 @@
 				;tip event
 				(. *window* :tip *msg*))
 			((= idx +select_picker)
-				;the picture taken, or "" none
-				(setq *picker* :nil)
-				(unless (eql (defq file (trim *msg*)) "") (win-refresh file)))
+				(if (defq file (. *picker* :took *msg*)) (win-refresh file)))
 			((. *window* :dispatch *msg*))
 			((. *window* :event *msg*))))
-	;a picker still open goes with it
-	(if *picker* (mail-send *picker* ""))
+	(. *picker* :close)
 	(. *window* :close))

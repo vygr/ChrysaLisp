@@ -9,11 +9,8 @@
 	(route))
 
 (defun action-open ()
-	;the picker, at the board shown, its places those boards were taken
-	;from, the one open told to go first
-	(if *picker* (mail-send *picker* ""))
-	(setq *picker* (file-pick (elem-get select +select_picker) "Open board..." *file*
-			".pcb" :nil "pcb" :t (list (cat *app_root* "data")))))
+	;the picker, at the board shown, its places those boards were taken from
+	(. *picker* :ask :open "Open board..." *file* ".pcb" :nil "pcb" :t (list (cat *app_root* "data"))))
 
 (defun action-scale-up ()
 	(defq old_zoom (get :zoom *window*)

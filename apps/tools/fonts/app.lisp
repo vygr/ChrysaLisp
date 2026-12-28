@@ -51,7 +51,7 @@
 ;the font shown, opened by the file picker, which keeps where fonts were
 ;taken from and the last one, shown again as it starts; the second of the
 ;tree's if none was
-(defq id :t *file* (ifn (file-pick-last "fonts") (second (sort (files-all "fonts/" '(".ctf"))))) *picker* :nil)
+(defq id :t *file* (ifn (file-pick-last "fonts") (second (sort (files-all "fonts/" '(".ctf"))))))
 
 (ui-window *window* ()
 	(ui-title-bar *window_title* "" (+sym_close) +event_close)
@@ -65,7 +65,7 @@
 		'("open")))
 
 (defun main ()
-	(defq select (task-mboxes +select_size))
+	(defq select (task-mboxes +select_size) *picker* (Picker (elem-get select +select_picker)))
 	(tooltips)
 	(win-refresh *file*)
 	(. *window* :open)
@@ -76,20 +76,15 @@
 				;tip time mail
 				(. *window* :tip *msg*))
 			((= idx +select_picker)
-				;the font taken, or "" none
-				(setq *picker* :nil)
-				(unless (eql (defq file (trim *msg*)) "")
-					(win-refresh file)))
+				(if (defq file (. *picker* :took *msg*)) (win-refresh file)))
 			((= (setq id (getf *msg* +ev_msg_target_id)) +event_close)
 				(setq id :nil))
 			((= id +event_open)
-				;the picker, at the font shown, the one open told to go first
-				(if *picker* (mail-send *picker* ""))
-				(setq *picker* (file-pick (elem-get select +select_picker) "Open font..." *file* ".ctf" :nil "fonts" :nil '("fonts"))))
+				;at the font shown
+				(. *picker* :ask :open "Open font..." *file* ".ctf" :nil "fonts" :nil '("fonts")))
 			((= +event_copy id)
 				(clip-put-rpc (to-lower (get :tip_text
 							(. *window* :find_id (getf *msg* +ev_msg_action_source_id))))))
 			((. *window* :event *msg*))))
-	;a picker still open goes with it
-	(if *picker* (mail-send *picker* ""))
+	(. *picker* :close)
 	(. *window* :close))

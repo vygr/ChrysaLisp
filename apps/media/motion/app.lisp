@@ -350,7 +350,7 @@
 	(action-layout))
 
 (defun main ()
-	(setq select (task-mboxes +select_size))
+	(setq select (task-mboxes +select_size) picker (Picker (elem-get select +select_picker)))
 	(render-new)
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(ui-tool-tips *main_toolbar* '("play, Esc" "pause, Esc" "restart" "open"))
@@ -403,10 +403,8 @@
 					((= id +event_open)
 						;a film of the films folders, the app's and the user's if
 						;there is one, the picker's
-						(unless picker
-							(setq picker (file-pick (elem-get select +select_picker) "Open film..."
-								(slice film 0 (rfind "/" film)) ".mtn" :nil "motion" :nil
-								(filter (# (/= (age %0) 0)) (list +films +films_own))))))
+						(. picker :ask :open "Open film..." (slice film 0 (rfind "/" film)) ".mtn" :nil "motion" :nil
+							(filter (# (/= (age %0) 0)) (list +films +films_own))))
 					((= id +event_home)
 						;from the start, the same scene
 						(seek 0))
@@ -422,9 +420,7 @@
 			((= idx +select_tip)
 				(. *window* :tip msg))
 			((= idx +select_picker)
-				;what the picker took, "" for none
-				(setq picker :nil)
-				(if (ends-with ".mtn" msg) (film-open msg)))
+				(and (defq file (. picker :took msg)) (ends-with ".mtn" file) (film-open file)))
 			((= idx +select_scout_task)
 				(if scout (. scout :launched msg)))
 			((= idx +select_scout_reply)
@@ -436,7 +432,7 @@
 				(. render :tick)
 				(if scout (. scout :refresh +scout_patience)))))
 	(config-save)
-	(if picker (mail-send picker ""))
+	(. picker :close)
 	(scout-end)
 	(. render :close)
 	(. *window* :close))

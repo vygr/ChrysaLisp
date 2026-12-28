@@ -23,7 +23,7 @@
 
 ;what it plays is every kind of reel its imports made, lib/media/reel.inc
 (defq *file_types* (map (const first) *reel_kinds*) *canvas* :nil *reel* :nil *codec* :nil *at* -1 *seek* 0 *playing* :t
-	*file* :nil *picker* :nil *scale* :nil *played_list* (list) *places* (Fmap 11) *last* :nil *sound* :nil *sync* 0 +sync_step 40
+	*file* :nil *scale* :nil *played_list* (list) *places* (Fmap 11) *last* :nil *sound* :nil *sync* 0 +sync_step 40
 	+played_max 12 +played_version 100 +played_file (cat (get :home *env*) "films.tre")
 	*counter* :t *ending* 1 *options* :nil *status_shown* :t)
 
@@ -311,7 +311,7 @@
 	(mail-timeout (elem-get select +select_timer) (ifn wait (max 2000 (- period (- (pii-time) start)))) 0))
 
 (defun main ()
-	(defq select (task-mboxes +select_size) *running* :t)
+	(defq select (task-mboxes +select_size) *running* :t *picker* (Picker (elem-get select +select_picker)))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(played-load)
 	;the options as they were left, shut
@@ -333,17 +333,14 @@
 				(. *window* :tip *msg*))
 			((= idx +select_timer) (tick select))
 			((= idx +select_picker)
-				;the film taken, or "" none, its path in the field
-				(setq *picker* :nil)
-				(unless (eql (defq file (trim *msg*)) "")
+				;the film taken, its path in the field
+				(when (defq file (. *picker* :took *msg*))
 					(. *path* :set_text file)
 					(open-path file)))
 			((= (defq id (view-event *msg* +event_hold)) +event_open)
-				;the picker, at the film shown, its places those films were taken from,
-				;the one open told to go first
-				(if *picker* (mail-send *picker* ""))
-				(setq *picker* (file-pick (elem-get select +select_picker) "Open film..." (ifn *file* ".")
-						(join *file_types* " ") :nil "films" :t (list (cat *app_root* "data")))))
+				;the picker, at the film shown, its places those films were taken from
+				(. *picker* :ask :open "Open film..." (ifn *file* ".")
+					(join *file_types* " ") :nil "films" :t (list (cat *app_root* "data"))))
 			;Escape, whichever of play and pause is to be pressed
 			((and *reel* (= id +event_hold)) (play (not *playing*)))
 			((= id +event_options)
@@ -385,8 +382,7 @@
 					((= id +event_start) (play :nil) (show 0))))
 			((. *window* :dispatch *msg*))
 			((. *window* :event *msg*))))
-	;a picker still open goes with it
-	(if *picker* (mail-send *picker* ""))
+	(. *picker* :close)
 	(place-keep)
 	(played-save)
 	(sound-stop *sound*)

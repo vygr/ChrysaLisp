@@ -26,7 +26,7 @@
 (defq +config_file (cat (get :home *env*) "chat.tre") *config* :nil *chats* (Fmap)
 	*presence* (Fmap) *unread* (Fmap) *channel_index* (list)
 	*current_sys_id* :nil *current_name* :nil
-	*connected* :nil *chat_entry* :nil select :nil *picker_mbox* :nil
+	*connected* :nil *chat_entry* :nil select :nil *picker* :nil
 	;a file sent is no bigger than this, and those that come are kept here
 	+max_file (* 8 1024 1024)
 	*my_sys_id_hex* (hex-encode (system-id)))
@@ -470,8 +470,7 @@
 ;What comes is kept in the user's folder, and the chat has where
 
 (defun action-attach ()
-	(if *picker_mbox* (mail-send *picker_mbox* ""))
-	(setq *picker_mbox* (file-pick (elem-get select +select_picker) "Send a file..." :nil :nil :nil :nil :t '("docs"))))
+	(. *picker* :ask :send "Send a file..." :nil :nil :nil :nil :t '("docs")))
 
 (defun file-keep (name data)
 	; (file-keep name data) -> path
@@ -543,7 +542,7 @@
 ;;;; ── main ───────────────────────────────────────────────────────────────────
 
 (defun main ()
-	(setq select (task-mboxes +select_size))
+	(setq select (task-mboxes +select_size) *picker* (Picker (elem-get select +select_picker)))
 	(tooltips)
 	(config-load)
 	(render-channel-list)
@@ -565,11 +564,7 @@
 					((starts-with "FILE:" *msg*) (receive-file *msg*))
 					((add-chat-message *msg*))))
 			(+select_picker
-				;the file picker says what file, or "" for none
-				(defq path (trim *msg*))
-				(mail-send *picker_mbox* "")
-				(setq *picker_mbox* :nil)
-				(send-file path))
+				(if (defq path (. *picker* :took *msg*)) (send-file path)))
 			(+select_main
 				(defq id (getf *msg* +ev_msg_target_id))
 				(cond

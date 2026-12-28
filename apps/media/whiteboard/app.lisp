@@ -69,7 +69,7 @@
 	;It is here and not there: what is in that file is read as a module,
 	;and a thing of it that changes is not there to find afterwards
 	*full* :nil
-	*file* :nil *picker_mbox* :nil *picker_mode* :nil *insert_user* :nil *running* :t
+	*file* :nil *picker_places* '("apps/media/whiteboard/data" "docs/diagrams") *insert_user* :nil *running* :t
 	*committed* :nil *overlay* :nil *flight* :nil *paper* :nil *paper_dirty* :t *flight_used* :nil
 	*canvas_size* :nil
 	;has the document's canvas been shown, and the canvases of another size
@@ -1369,7 +1369,8 @@
 
 (defun main ()
 	;the mailboxes of the stripes are waited on after this task's own
-	(defq select (cat (task-mboxes +select_size) (. *stripes* :mboxes)) *id* :t)
+	(defq select (cat (task-mboxes +select_size) (. *stripes* :mboxes)) *id* :t
+		*picker* (Picker (elem-get select +select_picker)))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	;it is there to be invited to a board that is shared, and has back what
 	;it put by if it was closed while joined to one
@@ -1442,15 +1443,11 @@
 				(share-call-state *msg*))
 			((= idx +select_picker)
 				;save/load picker response
-				(setq *msg* (trim *msg*))
-				(mail-send *picker_mbox* "")
-				(setq *picker_mbox* :nil)
-				(cond
-					;closed picker
-					((eql *msg* ""))
-					((eql *picker_mode* :insert) (board-insert *msg*))
-					(*picker_mode* (board-save *msg*))
-					(:t (board-load *msg*))))
+				(when (defq file (. *picker* :took *msg*))
+					(case (. *picker* :what)
+						(:insert (board-insert file))
+						(:save (board-save file))
+						(:t (board-load file)))))
 			;must be gui event to main mailbox
 			((. *window* :dispatch *msg*))
 			(:t ;gui event
@@ -1461,7 +1458,7 @@
 	(call-unwatch (elem-get select +select_call))
 	(share-forget)
 	(catch (progn (full-window) (config-save)) (progn (prin %0) (print) :t))
-	(if *picker_mbox* (mail-send *picker_mbox* ""))
+	(. *picker* :close)
 	(. *stripes* :close)
 	(. *window* :close)
 	(if *committed* (. *committed* :free))

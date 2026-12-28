@@ -50,3 +50,35 @@
 	;the last file the app took by the picker, for the user, if it is
 	;there still, so it can show it again as it starts
 	(and (nempty? (defq file (first (places-of app)))) (/= (age file) 0) file))
+
+(defclass Picker (mbox) :nil
+	; (Picker mbox) -> picker
+	;the one picker an app has open at a time, or none, that answers to the
+	;mailbox: what is asked of it may be for one thing or another
+	(def this :mbox mbox :task :nil :what :nil)
+
+	(defmethod :ask (what title &rest where)
+		; (. picker :ask what title [root kinds save app names places]) -> picker
+		;opened, as (file-pick) has them, for what, the one open told to go first
+		(. this :close)
+		(def this :what what
+			:task (apply (const file-pick) (cat (list (get :mbox this) title) where)))
+		this)
+
+	(defmethod :what ()
+		; (. picker :what) -> what
+		;what it was last asked for
+		(get :what this))
+
+	(defmethod :took (msg)
+		; (. picker :took msg) -> :nil | path
+		;its answer, the mail of its mailbox: the path taken, :nil for none
+		(. this :close)
+		(and (nempty? (defq file (trim msg))) file))
+
+	(defmethod :close ()
+		; (. picker :close) -> picker
+		;one still open goes, as the app does
+		(if (defq task (get :task this)) (mail-send task ""))
+		(def this :task :nil)
+		this))

@@ -18,8 +18,6 @@
 		(. *window* :fit)))
 
 (defun action-open ()
-	;the picker, at the picture shown, its places those pictures were taken
-	;from, the one open told to go first
-	(if *picker* (mail-send *picker* ""))
-	(setq *picker* (file-pick (elem-get select +select_picker) "Open image..." (ifn *file* ".")
-			(join +file_types " ") :nil "images" :t '("media/images"))))
+	;the picker, at the picture shown, its places those pictures were taken from
+	(. *picker* :ask :open "Open image..." (ifn *file* ".")
+		(join +file_types " ") :nil "images" :t '("media/images")))
