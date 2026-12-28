@@ -1634,6 +1634,9 @@ matrices, and more vector helpers.
 
 	*	`(view-matrix lens look [eye]) -> mat4x4`
 
+	*	`(view-middle high reach over off) -> num`, how high up a thing on the ground an eye
+		is to look for as much room over it in the view as under it.
+
 	*	`(view-follow look pace at vel dt ease) -> (look pace)`, a place looked
 		at that goes after a thing and has it in the middle as it runs.
 

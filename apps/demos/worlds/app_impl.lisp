@@ -1408,7 +1408,7 @@
 (defun status-text (rate)
 	; (status-text rate) -> str
 	(defq w (str (first (board-of level))) flips (elem-get (board-of level) +board_flips))
-	(cat name (if training (cat ", " (first (elem-get *rooms* index)) ", room ") (cat " " w "x" w ", level ")) (str index) " of " (str (dec +board_levels))
+	(cat name (if training (cat ", " (first (elem-get *rooms* index)) ", room ") (cat " " w "x" w ", level ")) (str index)
 		(if (> flips 0) (cat ", " (str (elem-get (get :play (try-of level)) +play_flips)) " switches left") "")
 		", " (str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
 		(if (defq song (. music :title)) (cat ", " song) "")))

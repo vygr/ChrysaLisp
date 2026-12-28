@@ -515,6 +515,13 @@
 		(. runner :shove (nums-add (nums-scale (first (quat-axes (. (get :world runner) :turn 0))) (* shove_way hard))
 			(doubles +double_0 (* hard +shove_up) +double_0)))))
 
+(defun robot-middle (runner)
+	; (robot-middle runner) -> doubles
+	;where the eye looks to have all of one in the middle of the view, its feet too,
+	;(view-middle)
+	(defq plan (elem-get (get :mind runner) +mind_plan) part (# (n2d (elem-get plan %0))))
+	(nums-add (. runner :place) (doubles +double_0 (- (view-middle (part +plan_tall) (max (part +plan_wide) (part +plan_long)) eye_over eye_off) (part +plan_up)) +double_0)))
+
 (defun eye-move (dt)
 	; (eye-move dt)
 	;the eye on by dt: by the keys held, over the ground the way it looks, or
@@ -528,7 +535,7 @@
 			(setq eye_look (nums-add eye_look (doubles (* far (- (* side c) (* on s))) +double_0 (* far (- +double_0 (* side s) (* on c)))))))
 		((= eye_by +eye_robot)
 			(defq runner (followed) vel (if running (. (get :world runner) :vel 0) (const (doubles +double_0 +double_0 +double_0))))
-			(bind '(look pace) (view-follow eye_look eye_pace (. runner :place) vel dt +follow_ease))
+			(bind '(look pace) (view-follow eye_look eye_pace (robot-middle runner) vel dt +follow_ease))
 			(setq eye_look look eye_pace pace))
 		((and running (= eye_by +eye_tour))
 			(setq tour_at (+ tour_at (* tour_way dt +tour_speed)))

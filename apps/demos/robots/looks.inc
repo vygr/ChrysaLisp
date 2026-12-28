@@ -895,7 +895,7 @@
 	; (look-argb kind [team lit]) -> argb
 	;the paint of one of the crew, or a side's, (look-coat), a little lighter, for a line of a graph or a
 	;name of a board, and lit much lighter, for the one of them that is picked out
-	(defq white (if lit (const (n2d 0.6)) +double_1/5) own (- +double_1 white))
+	(defq white (if lit (const (n2d 0.78)) (const (n2d 0.12))) own (- +double_1 white))
 	(reduce (# (+ (* %0 256) (n2i (* (const (n2d 255)) (min +double_1 (+ (* %1 own) white)))))) (look-coat kind team) 0xff))
 
 (defun drone-row (side)

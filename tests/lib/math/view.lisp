@@ -78,3 +78,18 @@
 	(bind '(look pace) (view-follow tv_look tv_pace tv_at (doubles +double_0 +double_0 +double_0) tv_dt +double_4))
 	(setq tv_look look tv_pace pace))
 (assert-true "and is stopped at" (< (vec-dist tv_look tv_at) (const (n2d 0.02))))
+
+;what an eye looks at to have all of a thing in the middle of its view: the near edge
+;of its foot as far under that as the far edge of its top is over it
+(defun tv-room (high reach over off)
+	; (tv-room high reach over off) -> (over under)
+	(defq look (view-middle high reach over off) s (sin over) c (cos over)
+		seen (lambda (out up) (/ (- (* up c) (* out s)) (- off (* up s) (* out c)))))
+	(list (seen (neg reach) (- high look)) (neg (seen reach (neg look)))))
+(each (lambda ((high reach over off))
+		(bind '(up down) (tv-room (n2d high) (n2d reach) (n2d over) (n2d off)))
+		(assert-true (cat "as much room over it as under it, " (str high) " " (str reach) " " (str over) " " (str off)) (< (abs (- up down)) (* +double_1/20 (+ up down)))))
+	'((1.2 0.6 0.62 6) (1.2 0.6 0.12 6) (0.7 0.6 0.9 5) (1.6 0.5 0.3 5) (1.0 0.6 0.62 30)))
+(assert-true "never under its feet, nor over its head" (every (lambda ((high reach over off))
+		(<= +double_0 (view-middle (n2d high) (n2d reach) (n2d over) (n2d off)) (n2d high)))
+	'((0.5 2 0.1 1) (4 0.2 1.5 1) (1 1 1.5 2))))

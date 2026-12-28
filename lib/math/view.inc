@@ -72,6 +72,15 @@
 		places)
 	best)
 
+(defun view-middle (high reach over off)
+	; (view-middle high reach over off) -> num
+	;how high up a thing that stands on the ground an eye is to look, for as much room
+	;over it in the view as under it: so high, reaching so far out from its middle, the eye
+	;so far over it, radians, and so far off. What is near looks the larger, and that
+	;is its feet from low down and its head from high up
+	(defq s (sin over) c (cos over) deep (* +double_2 s c))
+	(max +double_0 (min high (- (* high +double_1/2) (/ (- (+ (* reach high (- (* c c) (* s s))) (* reach reach deep)) (* high high deep +double_1/4)) (* +double_2 off (max c +double_1/10)))))))
+
 (defun view-follow (look pace at vel dt ease)
 	; (view-follow look pace at vel dt ease) -> (look pace)
 	;a place looked at, that moves at a pace, on by dt after a thing at a place
@@ -110,5 +119,5 @@
 		(mat4x4-mul lens look)))
 
 ;module
-(export-symbols '(view-sides view-box? view-ball? view-way? view-spread view-ray view-nearest view-follow view-look view-lens view-matrix))
+(export-symbols '(view-sides view-box? view-ball? view-way? view-spread view-ray view-nearest view-middle view-follow view-look view-lens view-matrix))
 (env-pop)

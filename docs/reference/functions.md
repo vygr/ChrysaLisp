@@ -26783,6 +26783,17 @@ a place of the world to the frame, through an eye at a place; of no
 eye, its turn only, for what is placed from the eye
 ```
 
+### view-middle
+
+```code
+(view-middle high reach over off) -> num
+
+how high up a thing that stands on the ground an eye is to look, for as much room
+over it in the view as under it: so high, reaching so far out from its middle, the eye
+so far over it, radians, and so far off. What is near looks the larger, and that
+is its feet from low down and its head from high up
+```
+
 ### view-nearest
 
 ```code
