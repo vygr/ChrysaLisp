@@ -81,8 +81,7 @@
 ;the frame's two sizes, the min and max buttons
 (defq +sizes ''((640 480) (1024 768)) +small ''(640 480))
 
-(defq +second (n2d 1000000)
-	+vertex (cat *app_root* "level_vertex.shader") +lit (cat *app_root* "level_lit.shader")
+(defq +vertex (cat *app_root* "level_vertex.shader") +lit (cat *app_root* "level_lit.shader")
 	sprite_files (list (cat *app_root* "sprite_vertex.shader") +lit)
 	;the meshes: the square a thing is drawn on, a level's, a new number
 	;each level from the first, and of its sectors that move, a new number
@@ -105,7 +104,7 @@
 	;the floats of a vertex of a level, bake.inc, three a triangle
 	+vertex_floats (* 3 15)
 	;how long the child that fetches is given, a fetch of 24MB
-	+fetch_patience 300000000
+	+fetch_patience (* 300 +second)
 	select :nil id :t render :nil frames 0 since (pii-time) given 0 moved (pii-time)
 	;the game's seconds, which a pause holds still, whether it is paused,
 	;whether a step of it is wanted, and a step, a tic of the game's
@@ -1551,7 +1550,7 @@
 	(defq now (pii-time) dt (cond
 		(stepping (setq stepping :nil) +tic)
 		(paused +double_0)
-		((min +step_most (/ (n2d (- now moved)) +second)))))
+		((min +step_most (/ (n2d (- now moved)) +double_second)))))
 	(setq moved now clock (+ clock dt))
 	(when (> dt +double_0)
 		(cond

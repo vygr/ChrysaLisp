@@ -37,18 +37,18 @@
 (enums +tab 0
 	(enum favourites charts all search))
 
-(defq +alive 1000000 +rows_wide 136
+(defq +alive +second +rows_wide 136
 	+task_files ''("player.lisp" "fetch.lisp" "index.lisp")
 	;how long a task may say nothing of what it is owed before it is taken
 	;to have gone, to start with: the player says 30 times a second, a fetch
 	;as it comes, the index makes itself of all of Modland's names first.
 	;Doubled for each time it is started again and has still said nothing
-	+task_patience ''(8000000 20000000 60000000)
+	+task_patience `'(,(* 8 +second) ,(* 20 +second) ,(* 60 +second))
 	;each task's mailbox, :nil till it says it has started, what is for it
 	;kept till then, since when it has owed an answer, :nil if it owes
 	;none, its patience now, and when the window last said it was there
 	*tasks* (list :nil :nil :nil) *waiting* (list (list) (list) (list)) *owed* (list :nil :nil :nil)
-	*patience* (list 8000000 20000000 60000000) *alive_at* 0
+	*alive_at* 0
 	;the favourites, Player or Jukebox, shuffle, which list and the folder
 	;of Modland and of the charts, as they were when last closed,
 	;(config-save)
@@ -88,6 +88,9 @@
 	*found* (list) *found_total* 0
 	*levels* (map! (lambda () 0) '() 0 +bars) *peaks* (map! (lambda () 0) '() 0 +bars))
 
+;the patience each task is given now, its own first
+(defq *patience* (cat +task_patience))
+
 (defun status (text)
 	(. *status* :set_text text))
 
@@ -96,7 +99,7 @@
 	;what went wrong, shown for a few seconds: a song that plays says where
 	;it is 30 times a second, and would be over it at once
 	(status text)
-	(setq *notice_until* (+ (pii-time) 4000000)))
+	(setq *notice_until* (+ (pii-time) (const (* 4 +second)))))
 
 (defun local? (url)
 	(not (starts-with "https://" url)))
@@ -486,7 +489,7 @@
 					(samples-show))
 				(bars-show (map (const str-to-num) (split (slice msg (inc (find "|" msg)) -1) " ")))
 				;the bar left to the hand that drags it, a second after the last
-				(and (> (- (pii-time) *seek_at*) 1000000)
+				(and (> (- (pii-time) *seek_at*) +second)
 					(/= (get :value *seek*) (defq at (/ (song-heard) +rate)))
 					(def (. *seek* :dirty) :value at))
 				(song-status))

@@ -142,11 +142,11 @@
 	;task and its window have gone, and the tasks it started there: a child
 	;that finishes what it was doing first, a build or a farm's part, still
 	;holds what it uses
-	(test-note (cat app " opened, " (str (/ (- (pii-time) al_began) 1000000)) "s in"))
+	(test-note (cat app " opened, " (str (/ (- (pii-time) al_began) +second)) "s in"))
 	(defq tasks (al-tasks)
 		mbox (open-remote (cat "apps/" app "/app.lisp") al_node +kn_call_pin))
 	(while (<= (al-windows) desk) (task-sleep 50000))
-	(test-note (cat app " up, closing, " (str (/ (- (pii-time) al_began) 1000000)) "s in"))
+	(test-note (cat app " up, closing, " (str (/ (- (pii-time) al_began) +second)) "s in"))
 	(task-sleep 300000)
 	(if look (al-look))
 	(mail-send mbox (setf-> (str-alloc +ev_msg_action_size)
@@ -157,7 +157,7 @@
 	;a window, or a task more on the node, and how many
 	(defq closing (pii-time) said :nil)
 	(while (or (al-alive mbox) (> (al-windows) desk) (> (al-tasks) tasks))
-		(when (and (not said) (> (- (pii-time) closing) 20000000))
+		(when (and (not said) (> (- (pii-time) closing) (const (* 20 +second))))
 			(setq said :t)
 			(test-note (cat app " closing, waits for" (if (al-alive mbox) " its task" "")
 				" windows " (str (al-windows)) "/" (str desk) " tasks " (str (al-tasks)) "/" (str tasks))))
@@ -169,7 +169,7 @@
 ;its own desktop, of a node that was not there before it was started, not
 ;one of someone at the machine. A host with no display never has one:
 ;that ten seconds is how it is told
-(while (and (empty? (setq al_gui (filter (# (not (find (slice (hex-decode (second (split %0 ","))) +long_size -1) al_before))) (mail-enquire "@Gui,")))) (< (- (pii-time) al_t0) 10000000))
+(while (and (empty? (setq al_gui (filter (# (not (find (slice (hex-decode (second (split %0 ","))) +long_size -1) al_before))) (mail-enquire "@Gui,")))) (< (- (pii-time) al_t0) (* 10 +second)))
 	(task-sleep 50000))
 (cond
 	((starts-with "obj/vp64" (load-path))
@@ -209,7 +209,7 @@
 	(when (defq al_new (some (# (unless (find %0 al_before) %0)) (lisp-nodes :t)))
 		(open-task "(pii-exit)" al_new +kn_call_pin 0 (mail-mbox)))
 	(setq al_t0 (pii-time))
-	(while (and (pii-alive al_pid) (< (- (pii-time) al_t0) 5000000))
+	(while (and (pii-alive al_pid) (< (- (pii-time) al_t0) (* 5 +second)))
 		(task-sleep 10000))
 	(if (pii-alive al_pid) (pii-kill al_pid))
 	;till no node it added is listed. Not till the count is as it was: the

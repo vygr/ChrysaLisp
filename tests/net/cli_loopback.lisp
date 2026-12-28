@@ -73,7 +73,7 @@
 		all_remote :t
 		timed_out :nil)
 
-	(mail-timeout timeout_mbox 10000000 0)
+	(mail-timeout timeout_mbox (const (* 10 +second)) 0)
 
 	(while (< received dispatched)
 		(defq idx (mail-select select)

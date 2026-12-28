@@ -307,9 +307,9 @@
 	;committed to be, its last path's so far ahead, (+commit_time); from
 	;there a curve to its line pulled as its lane asks, further ahead,
 	;(+path_time); and on along that line
-	(defq edge (- (race-edge race) +aim_inside) v (elem-get car +car_v) s (elem-get car +car_s)
-		across (elem-get car +car_across) slope (elem-get car +car_slope) route (elem-get car +car_route)
-		cut (max +commit_least (* v +commit_time))
+	(defq edge (- (race-edge race) +aim_inside))
+	(enum-bind +car car v s across slope route)
+	(defq cut (max +commit_least (* v +commit_time))
 		len (max (+ cut +path_least) (min +path_most (* v +path_time)))
 		a1 (car-bent race car (+ s len) edge))
 	(bind '(ac mc) (if route (car-path-across race car route (- (+ s cut) (first route)))
@@ -352,7 +352,8 @@
 	;mirrors, so the one ahead has the corner and this one drops in behind
 	;it. Alongside, neither is in the other's way: each has a car's width
 	;of room, neither steering into the other, (touch-side)
-	(defq s (elem-get car +car_s) across (elem-get car +car_across) plan (elem-get car +car_route) out :nil)
+	(enum-bind +car car s across)
+	(defq plan (elem-get car +car_route) out :nil)
 	(each (lambda (o)
 			(defq by (- (elem-get o +car_s) s) theirs (elem-get o +car_across))
 			(and (nql o car) (> by +double_0) (< by +way_far)
@@ -470,8 +471,9 @@
 	;another, never further into it, pushed off if in too far,
 	;(touch-side), a touch, its path planned again from where it is; its
 	;wheels turned as far as it has rolled
-	(defq plan (elem-get car +car_route) v (elem-get car +car_v) s (elem-get car +car_s)
-		from_s s from_a (elem-get car +car_across) steps (elem-get car +car_steps)
+	(defq plan (elem-get car +car_route))
+	(enum-bind +car car v s)
+	(defq from_s s from_a (elem-get car +car_across) steps (elem-get car +car_steps)
 		here (race-at race s from_a) one (nums-sub (car-path-point race car plan +double_1) here)
 		d (/ (* v dt) (max +double_1/10 (sqrt (nums-dot one one))))
 		wheel (elem-get car +car_wheel) hit :nil blame 1)
@@ -693,7 +695,8 @@
 	; (race-frame race car) -> (at forward up right)
 	;a car's place on the road and its three ways: forward its way laid on
 	;the road's bank, up from the road and to its right
-	(defq s (elem-get car +car_s) across (elem-get car +car_across) at (race-at race s across)
+	(enum-bind +car car s across)
+	(defq at (race-at race s across)
 		a (elem-get car +car_angle) way (doubles (cos a) +double_0 (sin a))
 		up (race-up race s across) forward (vec-norm (nums-sub way (nums-scale up (nums-dot way up)))))
 	(list at forward up (vec-norm (vec-cross-3d forward up))))
@@ -755,7 +758,8 @@
 	;and the nearest +sight_cars cars ahead of it and behind, each how far,
 	;how far across of the edge and how much faster, one it does not see
 	;far and as it is
-	(defq s (elem-get car +car_s) v (elem-get car +car_v) edge (race-edge race) out (cap +sight_size (doubles))
+	(enum-bind +car car s v)
+	(defq edge (race-edge race) out (cap +sight_size (doubles))
 		way (race-angle race s) ahead (list) behind (list))
 	(push out (/ v +car_top) (sight-clip (/ (elem-get car +car_across) edge)) (ifn (elem-get car +car_wheel) +double_0)
 		(sight-clip (elem-get car +car_slope)) (elem-get car +car_foot))

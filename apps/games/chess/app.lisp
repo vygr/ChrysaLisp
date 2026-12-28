@@ -8,7 +8,7 @@
 (enums +select 0
 	(enum main task reply timer tip))
 
-(defq flicker_rate (/ 1000000 8) timer_rate (/ 1000000 1) max_move_time 10000000
+(defq flicker_rate (/ +second 8) timer_rate +second max_move_time (* 10 +second)
 	*running* :t start_time (pii-time) last_move_time 0 replys (list) next_seq 0
 	selected_idx :nil legal_boards (list) history (list) redo_stack (list)
 	color +white human_color +white brd "")
@@ -174,7 +174,7 @@
 							(setq text_buf (vdu-print vdu text_buf data))))))
 			(:t ;timer event
 				(mail-timeout (elem-get select +select_timer) timer_rate 0)
-				(if farm (. farm :refresh (+ max_move_time 2000000))))))
+				(if farm (. farm :refresh (+ max_move_time (const (* 2 +second))))))))
 	(if farm (. farm :close))
 	(config-save)
 	(. *window* :close))

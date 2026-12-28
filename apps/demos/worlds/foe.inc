@@ -121,7 +121,8 @@
 	;goes, on a cell that has nothing on it, in the world it has more room in: the same for a level each
 	;time. None in a level too easy, one with no two worlds, or if there is
 	;no such cell
-	(defq start (elem-get board +board_start) hole (elem-get board +board_hole) on (board-on board) out :nil)
+	(enum-bind +board board start hole)
+	(defq on (board-on board) out :nil)
 	(unless (or (< grade +foe_least) (board-alike? board))
 		(defq most 0)
 		(each (lambda (world)

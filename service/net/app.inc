@@ -81,7 +81,7 @@
 	;so one is started, or a link from there would go round the service,
 	;and round the key of the machine with it
 	(or (mail-await net-service :nil :nil 500000)
-		(mail-await net-service "service/net/app.lisp" +kn_call_run 1000000)))
+		(mail-await net-service "service/net/app.lisp" +kn_call_run +second)))
 
 (defun net-status (reply)
 	;what an answer of the Net service says, :nil if there was none
@@ -155,7 +155,7 @@
 		((empty? nodes) "?")
 		(:t (open-task (str `(mail-send (hex-decode ,(hex-encode mbox)) (cat (str (cpu)) "/" (str (os)))))
 				(first nodes) +kn_call_pin 0 (mail-mbox))
-			(ifn (mail-read-timeout mbox 2000000) "no answer"))))
+			(ifn (mail-read-timeout mbox (const (* 2 +second))) "no answer"))))
 
 (defun net-refused (where head)
 	; (net-refused where head)

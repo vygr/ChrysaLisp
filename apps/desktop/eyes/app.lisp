@@ -106,7 +106,7 @@
 
 (defun main ()
 	(defq select (task-mboxes +select_size) last_mx -1 last_my -1
-		poll_rate (/ 1000000 30) *running* :t
+		poll_rate (/ +second 30) *running* :t
 		;when the last frame was given, is it still out, and how long it took
 		given 0 out :nil took 0)
 	(config-load)

@@ -26,7 +26,7 @@
 (defun onslaught-rpc (type &optional keys)
 	; (onslaught-rpc type [keys]) -> reply | :nil
 	(mail-ask (onslaught-service) (setf-> (str-alloc +ons_rpc_size)
-			(+ons_rpc_type type) (+ons_rpc_keys (ifn keys 0))) 2000000))
+			(+ons_rpc_type type) (+ons_rpc_keys (ifn keys 0))) (const (* 2 +second))))
 
 (defun onslaught-keys-rpc (keys)
 	; (onslaught-keys-rpc keys) -> :t | :nil

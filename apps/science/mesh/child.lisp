@@ -19,6 +19,6 @@
 	(mail-send mbox reply_msg))
 
 (defun main ()
-	(job-child 1000000 (lambda (msg mbox)
+	(job-child +second (lambda (msg mbox)
 			(create-mesh (getf msg +job_key) (getf msg +job_reply)
 				(getf msg +mesh_name) (slice msg +mesh_command -1)))))

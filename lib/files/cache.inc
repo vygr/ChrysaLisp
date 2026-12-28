@@ -61,7 +61,7 @@
 	(cond
 		((and kept (= (first kept) now)) (second kept))
 		(:t (defq hash (sha256 (ifn (load file) "")))
-			(if (< now (- (/ (pii-time) 1000000) +cache_settle))
+			(if (< now (- (/ (pii-time) +second) +cache_settle))
 				(. *cache_hashes* :insert file (list now hash)))
 			hash)))
 
@@ -160,7 +160,7 @@
 	;a file read written again, under the lock of its folder, if it was
 	;last written more than *cache_fresh* seconds ago, so its time is when
 	;it was last used
-	(when (< (age file) (- (/ (pii-time) 1000000) *cache_fresh*))
+	(when (< (age file) (- (/ (pii-time) +second) *cache_fresh*))
 		(with-lock folder (save (cat (char (length data) +cache_head) data) file))))
 
 (defun cache-made (app what sources make keep_most &optional rank)

@@ -15,7 +15,7 @@
 (enums +select 0
 	(enum main tip timer))
 
-(defq +rate (/ 1000000 1))
+(defq +rate +second)
 
 ;import actions and bindings
 (import "./actions.inc")

@@ -18,6 +18,6 @@
 					((scene-draw canvas angle count y y1)))))))
 
 (defun main ()
-	(job-child 5000000 (lambda (msg mbox)
+	(job-child (const (* 5 +second)) (lambda (msg mbox)
 			(apply draw-slice (getf-> msg +job_key +job_reply +slice_shared
 					+slice_angle +slice_count +slice_y +slice_y1)))))

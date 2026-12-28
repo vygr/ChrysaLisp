@@ -69,7 +69,7 @@
 		+storage_lf))
 
 ;how long what was learnt from another member may wait to be written
-(defq +dirty_most 2000000)
+(defq +dirty_most (* 2 +second))
 
 ;a run of block puts is one writing of the volume, ended by anything else
 ;asked, or by nothing asked for this long

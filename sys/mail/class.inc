@@ -67,10 +67,10 @@
 ;node runs some 10 times slower, so the window and the slack are longer.
 ;how many pings say a node has no @ services, after the last has gone
 (defcvar 'ping_sys_tail 3)
-(defcvar 'ping_period_min 1000000 'ping_period_max 64000000 'ping_tick 100000
-	'ping_stagger 50000 'ping_stagger_min 1000000
-	'ping_window 3000000
-	'ping_slack 2000000 'ping_stall 1000000)
+(defcvar 'ping_period_min +second 'ping_period_max (* 64 +second) 'ping_tick 100000
+	'ping_stagger 50000 'ping_stagger_min +second
+	'ping_window (* 3 +second)
+	'ping_slack (* 2 +second) 'ping_stall +second)
 ;how late a node is in running a task that is ready counts as load, one
 ;more task for each this many us. See sys/statics/class.inc.
 (defcvar 'lag_per_task 32000)

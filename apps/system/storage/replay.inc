@@ -77,8 +77,8 @@
 
 (defun replay-do (r e)
 	;what an event changes, and what it was, kept in the event
-	(defq member (elem-get e +ev_member) words (elem-get e +ev_words) path (elem-get e +ev_path)
-		held (. (. r :find :held) :find member) paths (. (. r :find :paths) :find member))
+	(enum-bind +ev e member words path)
+	(defq held (. (. r :find :held) :find member) paths (. (. r :find :paths) :find member))
 	(elem-set e +ev_undo (case (elem-get e +ev_kind)
 			("block+" (cond ((. held :find (first words)) :had) (:t (. held :insert (first words)) :new)))
 			("block-" (cond ((not (. held :find (first words))) :new) (:t (. held :erase (first words)) :had)))
@@ -122,8 +122,8 @@
 
 (defun replay-undo (r e)
 	;an event as if it had not been
-	(defq member (elem-get e +ev_member) words (elem-get e +ev_words) path (elem-get e +ev_path)
-		held (. (. r :find :held) :find member) paths (. (. r :find :paths) :find member) undo (elem-get e +ev_undo))
+	(enum-bind +ev e member words path)
+	(defq held (. (. r :find :held) :find member) paths (. (. r :find :paths) :find member) undo (elem-get e +ev_undo))
 	(case (elem-get e +ev_kind)
 		("block+" (if (eql undo :new) (. held :erase (first words))))
 		("block-" (if (eql undo :had) (. held :insert (first words))))

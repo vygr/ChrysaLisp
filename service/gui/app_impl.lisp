@@ -22,9 +22,9 @@
 (setq *stack_frame* (list))
 
 ;frame rate
-(defq +rate (/ 1000000 60)
+(defq +rate (/ +second 60)
 	;the least time the apps on this node are left between two GUI frames
-	+min_gap (/ 1000000 240))
+	+min_gap (/ +second 240))
 
 (defun mouse-type (view rx ry)
 	(if view

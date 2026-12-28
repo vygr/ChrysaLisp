@@ -9,6 +9,6 @@
 	(dec-method :lisp_stats sys/kernel/lisp_stats :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_sysid sys/kernel/lisp_sysid :static (:r0 :r1) (:r0 :r1)))
 
-(defcvar 'ping_period 5000000)
+(defcvar 'ping_period (* 5 +second))
 ;how many of the host's posts the kernel takes at a time, src/host/events.h
 (defcvar 'kn_events 16)

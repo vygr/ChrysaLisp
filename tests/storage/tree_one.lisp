@@ -18,8 +18,8 @@
 				(if (storage-same-file? (cat "tree/" (slice file 2 -1)) file svc) (++ same)
 					(scene-say sc "  not the same " file)))
 			files)
-		(scene-say sc put " of " (length files) " files put in " (/ (- t1 t0) 1000000) " s, " same
-			" read back the same in " (/ (- (pii-time) t1) 1000000) " s")
+		(scene-say sc put " of " (length files) " files put in " (/ (- t1 t0) +second) " s, " same
+			" read back the same in " (/ (- (pii-time) t1) +second) " s")
 		(scene-check sc "every file is put" (= put (length files)))
 		(scene-check sc "and read back the same" (= same (length files))))
 	(scene-end sc))

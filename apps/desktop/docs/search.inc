@@ -12,7 +12,7 @@
 		results (sort (map (# (trim-end %0 "\n"))
 				(filter nempty? (map (const second)
 						(pipe-farm (map (# (cat cmd %0))
-								(files-all +doc_root +doc_types)) 20000000)))))))
+								(files-all +doc_root +doc_types)) (const (* 20 +second)))))))))
 
 (defun show-matches (files)
 	;show file matches

@@ -280,7 +280,7 @@
 
 (defun tick (select)
 	;the next frame when it is due, round again after the last
-	(defq period (if *reel* (n2i (/ 1000000.0 (. *reel* :find :rate))) 33333) wait :nil start (pii-time))
+	(defq period (if *reel* (n2i (/ (const (n2q +second)) (. *reel* :find :rate))) 33333) wait :nil start (pii-time))
 	(cond
 		((not *reel*))
 		((sound-on?)
@@ -302,7 +302,7 @@
 			;the film may have stopped, or be another
 			(and *reel* (sound-on?) (< (inc *at*) (. *reel* :find :frames))
 				(setq wait (max 2000 (min period
-							(n2i (* (- (frame-time (inc *at*)) (+ (sound-smooth *sound*) ahead)) 1000000.0)))))))
+							(n2i (* (- (frame-time (inc *at*)) (+ (sound-smooth *sound*) ahead)) (const (n2q +second)))))))))
 		(*playing* (cond
 				((< (inc *at*) (. *reel* :find :frames)) (show (inc *at*)))
 				((film-ended))))

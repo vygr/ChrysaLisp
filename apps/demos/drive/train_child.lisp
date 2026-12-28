@@ -87,7 +87,7 @@
 		(list (elem-get agent +rl_params) (elem-get agent +rl_spreads) (/ loss (n2d (max 1 acts))) acts)))
 
 (defun main ()
-	(job-child 30000000 (lambda (msg mbox)
+	(job-child (const (* 30 +second)) (lambda (msg mbox)
 			(bind '(key seed laps kept seats learner record alone) (tree-load (string-stream (slice msg +job_size -1))))
 			(child-drivers kept)
 			(bind '(results learnt recording) (cond

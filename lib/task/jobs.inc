@@ -422,14 +422,14 @@
 		jobs (if told (Monitored path (first select) (second select) told size away)
 			(Jobs path (first select) (second select) size away)))
 	(. jobs :add units)
-	(mail-timeout (third select) 1000000 0)
+	(mail-timeout (third select) +second 0)
 	(while working
 		(defq msg (mail-read (elem-get select (defq idx (mail-select select)))))
 		(cond
 			((not msg) (setq working :nil))
 			((= idx 0) (. jobs :launched msg))
 			((= idx 1) (if (eql 0 (on_reply msg jobs)) (setq working :nil)))
-			(:t (mail-timeout (third select) 1000000 0)
+			(:t (mail-timeout (third select) +second 0)
 				(when told
 					(defq heard (told :tick))
 					(cond

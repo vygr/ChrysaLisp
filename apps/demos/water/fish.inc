@@ -135,8 +135,8 @@
 	;how long a school scared stays apart, microseconds, neither joining
 	;another nor kept whole, and how many fish a group of it is at least to
 	;be a school of its own, or a third of the least of its kind's schools
-	+scared_long 3000000 +split_least 3
-	+wander_most (n2d 25) +wander_long 6000000 +comes (n2d 0.85) +goes (n2d 0.95)
+	+scared_long (* 3 +second) +split_least 3
+	+wander_most (n2d 25) +wander_long (* 6 +second) +comes (n2d 0.85) +goes (n2d 0.95)
 	;how far ahead of the diver schools wander to, and where the first come,
 	;of how far the frame sees, at least and more
 	+ahead_goal (n2d 30) +first_least (n2d 0.2) +first_more (n2d 0.4)

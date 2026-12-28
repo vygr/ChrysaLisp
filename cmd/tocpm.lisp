@@ -51,4 +51,4 @@
 								(if opt_r " -r" "")
 								(if opt_l " -l" "")
 								" " %0)) jobs)
-					10000000)))))
+					(const (* 10 +second)))))))

@@ -121,10 +121,10 @@
 	;of any other started with it, (watch-alone); how often one that
 	;watches sends its mailbox again, and how long a run says to one it has
 	;not heard from, microseconds
-	+watch_settle 2000000 +watch_renew 5000000 +watch_lease 15000000
+	+watch_settle (* 2 +second) +watch_renew (* 5 +second) +watch_lease (* 15 +second)
 	;how long a gap in what a run said is waited on, a thing lost to a node
 	;gone or the mesh split, and a bundle waited for, before it is given up
-	+watch_gap 3000000)
+	+watch_gap (* 3 +second))
 
 (defun watch-open (name)
 	; (watch-open name) -> watch

@@ -268,7 +268,7 @@
 		((> (abs (- smooth heard)) 0.5)
 			(. sound :insert :anchor (- now (* 1000 (n2i (* (- heard time) 1000.0)))))
 			heard)
-		((< (- now (. sound :find :began)) 1000000) smooth)
+		((< (- now (. sound :find :began)) +second) smooth)
 		(:t (defq to (+ smooth (max -0.002 (min 0.002 (- heard smooth)))))
 			(. sound :insert :anchor (- now (* 1000 (n2i (* (- to time) 1000.0)))))
 			to)))

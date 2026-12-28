@@ -231,7 +231,7 @@
 			:font :font_small :flow_flags +flow_flag_align_hcenter)))
 
 (defun get-effective-time ()
-	(+ (/ (pii-time) 1000000) *sim_offset_sec*))
+	(+ (/ (pii-time) +second) *sim_offset_sec*))
 
 (defun update-ui ()
 	(defq now_sec (get-effective-time)
@@ -305,7 +305,7 @@
 (defun main ()
 	(config-load)
 	(defq select (task-mboxes +select_size) *running* :t
-		tick_interval 1000000) ; 1 second normal tick
+		tick_interval +second) ; 1 second normal tick
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(ui-tool-tips *time_bar* '("day back" "hour back" "now" "hour on" "day on" "animate daylight"))
 	;what it shows first, so the window is the size for it

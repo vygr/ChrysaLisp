@@ -36,7 +36,7 @@
 	+music_favourites "jukebox.tre" +music_kept_version 100
 	;how often the player is told the app is there, well within its
 	;+orphan, ./app.inc
-	+music_tick 1000000)
+	+music_tick +second)
 
 (defun music-path (url)
 	; (music-path url) -> path

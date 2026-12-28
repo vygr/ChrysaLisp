@@ -38,7 +38,7 @@
 
 (defq +digits_rates ''("0.05" "0.1" "0.2" "0.5")
 	;a frame each twentieth of a second, a new sample shown each second
-	+frame_rate 50000 +show_rate 1000000 +features_rate 2000000
+	+frame_rate 50000 +show_rate +second +features_rate (* 2 +second)
 	*running* :t rate 1 batch 1 select :nil
 	;the net chosen, its model and the bytes of its params
 	which 0 model (first *digits_models*) params_size (digits-params-size (first *digits_models*))
@@ -453,7 +453,7 @@
 
 (defun frame ()
 	;all the time since the last, however long: the picture eases by it
-	(defq now (pii-time) dt (/ (n2q (- now last_t)) 1000000.0))
+	(defq now (pii-time) dt (/ (n2q (- now last_t)) (const (n2q +second))))
 	(setq last_t now)
 	;training, a new test digit through the network each second
 	(and data training (> (- now show_t) +show_rate) (show-next))
@@ -472,7 +472,7 @@
 		(setq dirty_confusion :nil)
 		(draw-confusion *conf_canvas* confusion right))
 	;how many a second, over the last second
-	(when (> (- now samples_t) 1000000)
+	(when (> (- now samples_t) +second)
 		(setq speed samples samples 0 samples_t now)
 		(and data (not fetch) (show-status))))
 
@@ -484,8 +484,8 @@
 	(setq select (task-mboxes +select_size)
 		render (Render-work :nil (cat *app_root* "child.lisp") (cat *app_root* "gpu.lisp")))
 	(def render :reply_fn (lambda (msg) (setq heard msg)) :launched_fn (const farm-launched)
-		:herd (list +max_int 2 2) :idle :nil :patience 30000000
-		:gpu_patience (* +digits_gpu_patience 1000000))
+		:herd (list +max_int 2 2) :idle :nil :patience (const (* 30 +second))
+		:gpu_patience (* +digits_gpu_patience +second))
 	(tooltips)
 	(config-load)
 	(config-apply)

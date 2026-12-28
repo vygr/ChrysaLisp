@@ -67,7 +67,7 @@
 	(def info_scroll :want_height (second (. right_flow :get_size)))
 	(. *window* :open)
 	;app event loop
-	(mail-timeout (elem-get select +select_timer) (/ 1000000 1) 0)
+	(mail-timeout (elem-get select +select_timer) +second 0)
 	(while id
 		(defq msg (mail-read (elem-get select (defq idx (mail-select select)))))
 		(case idx
@@ -85,6 +85,6 @@
 					((. *window* :event msg))))
 			(+select_timer
 				(if (populate) (widen))
-				(mail-timeout (elem-get select +select_timer) (/ 1000000 1) 0))))
+				(mail-timeout (elem-get select +select_timer) +second 0))))
 	;close window
 	(. *window* :close))

@@ -100,7 +100,7 @@
 
 (defun date (&optional secs)
 	; (date [secs]) -> (sec min hour day month year dotw)
-	(defq s (ifn secs (/ (pii-time) 1000000))
+	(defq s (ifn secs (/ (pii-time) +second))
 		local_s (+ s (timezone-offset-seconds *local_timezone*))
 		days (if (>= local_s 0)
 			(/ local_s 86400)
@@ -125,11 +125,11 @@
 	; (float-time [smooth]) -> (sec min hour)
 	(defq now (pii-time)
 		offset_sec (timezone-offset-seconds *local_timezone*)
-		sec_day (% (+ (/ now 1000000) offset_sec) 86400)
+		sec_day (% (+ (/ now +second) offset_sec) 86400)
 		sec_day (if (< sec_day 0) (+ sec_day 86400) sec_day)
 		sec_int (n2q (% sec_day 60))
 		s (if smooth
-			(+ sec_int (/ (n2q (% now 1000000)) 1000000.0))
+			(+ sec_int (/ (n2q (% now +second)) (const (n2q +second))))
 			sec_int)
 		m (+ (n2q (% (/ sec_day 60) 60)) (/ s 60.0))
 		h (+ (n2q (% (/ sec_day 3600) 12)) (/ m 60.0)))

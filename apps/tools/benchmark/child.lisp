@@ -10,7 +10,7 @@
 (enums +select 0
 	(enum main timeout))
 
-(defq +timeout 5000000)
+(defq +timeout (* 5 +second))
 
 (defun main ()
 	(defq select (task-mboxes +select_size)

@@ -21,6 +21,8 @@
 (env-push)
 
 ;the ids, as they are written, the length bits in them
+;the nanoseconds of a millisecond, what a tick of a file is if it does not say
+(defq +mkv_ms_ns 1000000)
 (defq +mkv_ebml 0x1a45dfa3 +mkv_segment 0x18538067 +mkv_info 0x1549a966 +mkv_scale 0x2ad7b1
 	+mkv_tracks 0x1654ae6b +mkv_entry 0xae +mkv_number 0xd7 +mkv_type 0x83 +mkv_codec 0x86
 	+mkv_private 0x63a2 +mkv_duration 0x23e383 +mkv_video 0xe0 +mkv_width 0xb0 +mkv_height 0xba
@@ -335,7 +337,7 @@
 	; (mkv-frame-time reel n) -> seconds
 	;when frame n is shown, of a reel read as it is played, by its number:
 	;its ms made a fixed, a film of more than 2^31 us is 36 minutes
-	(/ (n2q (/ (* n (. (. reel :find :video) :find :frame_ns)) 1000000)) 1000.0))
+	(/ (n2q (/ (* n (. (. reel :find :video) :find :frame_ns)) +mkv_ms_ns)) 1000.0))
 
 (defun mkv-before? (a b)
 	; (mkv-before? a b) -> :nil | :t
@@ -356,7 +358,7 @@
 	;those of its sound too, its Duration said, is read as it is played: the first Cluster now, the
 	;reel :lazy, and a frame's Cluster found by its time when it is wanted,
 	;(mkv-locate). Of any other every Cluster is read now
-	(defq end (stream-seek stream 0 2) head (mkv-head stream 0) tracks (list) scale 1000000
+	(defq end (stream-seek stream 0 2) head (mkv-head stream 0) tracks (list) scale +mkv_ms_ns
 		duration :nil seeks (list) cues_place :nil cues :nil tried :nil)
 	(when (and head (= (first head) +mkv_ebml) (defq segment (mkv-head stream (+ (third head) (second head))))
 			(= (first segment) +mkv_segment))

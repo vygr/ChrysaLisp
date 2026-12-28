@@ -76,7 +76,7 @@
 
 ;the first of the meshes of the pieces; how many times what this task took over
 ;a frame till the next, if the nodes draw it
-(defq +mesh_arms (+ +mesh_crew (* +crew_size +droid_size)) +mesh_piece (+ +mesh_arms (* +weapon_size +mount_size)) +pace 4 +second (n2d 1000000)
+(defq +mesh_arms (+ +mesh_crew (* +crew_size +droid_size)) +mesh_piece (+ +mesh_arms (* +weapon_size +mount_size)) +pace 4
 	;the frame: how high it is at a distance of 1, a long lens, so what is
 	;near and what is far are much of a size, a board seen from its corner,
 	;with a little perspective; and how near it sees, of how far off what is
@@ -152,7 +152,7 @@
 	;how much slower the day goes round than (day-state)'s
 	+day_slow +double_2
 	;how long a child may be over a piece, to start with, in us
-	+patience 5000000
+	+patience (* 5 +second)
 	;the rates the ladder of detail goes by, frames a second
 	+rate_least 28 +rate_most 50
 	;the most nodes the squad's bodies are worked out on, (Bodies), and the least of a
@@ -807,7 +807,7 @@
 		(course-lay)
 		(defq start (pii-time))
 		(unless (hold-on? (const making))
-			(defq dt (min +double_1/10 (/ (n2d (- start frame_last)) +second)))
+			(defq dt (min +double_1/10 (/ (n2d (- start frame_last)) +double_second)))
 			(new-canvas)
 			(when running
 				(game-on dt)

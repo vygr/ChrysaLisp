@@ -37,7 +37,7 @@
 (import "gui/lisp.inc")
 (import "././files/picker.inc")
 (import "lib/cwb/doc.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "service/storage/scene.inc")
 (import "./replay.inc")
 
@@ -65,9 +65,8 @@
 		(if *record* :t :nil)))
 
 (defun config-load ()
-	(defq config (with-read-lock +config_file (tree-load (file-stream +config_file))))
-	(if (or (not config) (nql (. config :find :version) +config_version))
-		(setq config (scatter (Emap) :version +config_version :scene "demo" :trace :nil :shown "" :record :nil)))
+	(defq config (config-kept +config_file +config_version
+			(scatter (Emap) :version +config_version :scene "demo" :trace :nil :shown "" :record :nil)))
 	(if (defq at (find (. config :find :scene) *scenes*)) (. *scene* :set_selected at))
 	;the object that was shown is wanted, and shown when it is there
 	(setq *trace* (. config :find :trace) *want* (. config :find :shown) *record* (. config :find :record)
@@ -80,9 +79,8 @@
 	(unless (eql (str now) (str *saved*))
 		(setq *saved* now)
 		(bind '(scene trace shown record) now)
-		(with-write-lock +config_file
-			(tree-save (file-stream +config_file +file_open_write)
-				(scatter (Emap) :version +config_version :scene scene :trace trace :shown shown :record record)))))
+		(config-keep +config_file
+			(scatter (Emap) :version +config_version :scene scene :trace trace :shown shown :record record))))
 
 ;the scenes there are, a list made as this starts: not a + name, which is
 ;put in where it is used as it is read, and a list there is a call

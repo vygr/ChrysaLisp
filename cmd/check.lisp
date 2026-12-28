@@ -290,6 +290,15 @@
             with a (defq). A name is found where a function
             is called from, so it is the other's that is had.
 
+    time    a whole number of seconds written as microseconds,
+            5000000, where a time is given, or added to, taken
+            from or held against (pii-time), or a bare 1000000
+            in a (*) or a (/): (* 5 +second), of root.inc.
+    fields  two or more fields of the one record, one after
+            the other in a (defq), each to a var of the name of
+            its field: (enum-bind +car car s v) in its place,
+            lib/class/struct.inc, the least work of a read each.
+
     A path that is a folder is the source files in it,
     .vp, .inc, .lisp, .mtn and .shader, and the docs,
     .md, at any depth. If no
@@ -303,12 +312,15 @@
 (("-c" "--checks") ,(opt-str 'opt_c))
 ))
 
-(defq +check_names ''("global" "progn" "class" "zero" "number" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "kind" "glyph" "unbound" "scan" "override" "places" "layout" "bullets")
+(defq +check_names ''("global" "progn" "class" "zero" "number" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "kind" "glyph" "unbound" "scan" "override" "places" "layout" "bullets" "time" "fields")
 	+char_class_quote (char-class "'`,~") +char_class_nonzero (char-class "123456789")
 	+char_class_decimal (char-class "0123456789.")
 	;the source files and the docs, what is asked of a shader, a language of
 	;its own, and a doc is asked only of its bullets
 	+check_exts ''(".vp" ".inc" ".lisp" ".mtn" ".shader" ".md") +check_shader ''("places" "bracket" "layout")
+	;what is given a time, and what one is added to or held against by
+	+time_heads ''("task-sleep" "mail-timeout" "mail-read-timeout" "mail-await" "job-child" "keeper-child" "job-timeout")
+	+time_sums ''("+" "-" "<" "<=" ">" ">=" "min" "max")
 	+char_class_opens (char-class "\q;{")
 	;the heads (tree-read) is given, by (files-scan), includes and make docs
 	+tree_heads (list quote (cat +scan_kinds '("defq" "defcvar" "defun" "defmacro" "enums" "bits"
@@ -614,6 +626,80 @@
 				(cat kind (if (eql (str-to-num whole) 0) "" sign) (str (str-to-num whole))))
 			((and (eql whole "0") (defq at (find after '("5" "25" "2" "125" "1" "0625" "05"))))
 				(cat kind sign "1/" (elem-get '("2" "4" "5" "8" "10" "16" "20") at))))))
+
+(defun each-form (top fnc)
+	; (each-form top fnc)
+	;each form of a file not quoted by a (\\') of its own, and the things in
+	;it that are not a comment, given to a function
+	(defq todo (list top))
+	(while (defq nodes (pop todo))
+		(each (lambda (node)
+				(when (defq kids (tree-form? node))
+					(push todo kids)
+					(fnc node (forms-of kids))))
+			nodes)))
+
+(defun seconds-of (node)
+	; (seconds-of node) -> :nil | num
+	;how many whole seconds a number written there is of, in microseconds
+	(and (find (first node) '(:number :symbol)) (nempty? (defq text (third node)))
+		(= (bskip (const (char-class "0-9")) text 0) (length text))
+		(> (defq num (str-to-num text)) 0) (= (% num +second) 0) (/ num +second)))
+
+(defun now-of? (node)
+	; (now-of? node) -> :nil | :t
+	;is it the time now, (pii-time)
+	(if (tree-form? node "pii-time") :t))
+
+(defun time-of? (node)
+	; (time-of? node) -> :nil | :t
+	;is it the time now, or that less or more something
+	(or (now-of? node) (and (or (tree-form? node "-") (tree-form? node "+"))
+			(some (const now-of?) (forms-of (tree-form? node))))))
+
+(defun check-time (file top)
+	;a second is +second, of class/lisp/root.inc, every sleep, wait and
+	;timeout some of it: a whole number of them written as microseconds, of
+	;what takes a time, added to, taken from or held against (pii-time), or
+	;1000000 a thing is multiplied or divided by
+	(each-form top (lambda (node forms)
+			(when (and (> (length forms) 1) (eql (first (first forms)) :symbol))
+				(defq head (third (first forms))
+					all (or (find head +time_heads) (and (find head +time_sums) (some! (const time-of?) (list forms) :nil 1))))
+				(if (or all (find head '("*" "/")))
+					(each! (lambda (arg)
+							(and (defq secs (seconds-of arg)) (or all (= secs 1))
+								(found file arg "time" (third arg) " is " (if (= secs 1) "+second" (cat "(* " (str secs) " +second)"))
+									", of root.inc")))
+						(list forms) 1))))))
+
+(defun field-of (name value)
+	; (field-of name value) -> :nil | (set seq)
+	;is a var bound to the field of its name of a record, at (elem-get car
+	;+car_at): the name of the set, +car, and the record, car
+	(and (eql (first name) :symbol) (defq kids (tree-form? value "elem-get"))
+		(= (length (defq forms (forms-of kids))) 3) (every (# (eql (first %0) :symbol)) forms)
+		(starts-with "+" (defq field (third (third forms))))
+		(ends-with (cat "_" (third name)) field)
+		(list (slice field 0 (- -2 (length (third name)))) (third (second forms)))))
+
+(defun check-fields (file top)
+	;two fields or more of the one record, one after the other in a (defq),
+	;each bound to a var of its own name, are an (enum-bind)
+	(each-form top (lambda (node forms)
+			(when (and (> (length forms) 4) (eql (third (first forms)) "defq"))
+				(defq was :nil run (list) flush (lambda ()
+						(if (> (length run) 1) (found file (first run) "fields" "fields of the one record: (enum-bind "
+							(first was) " " (second was) " " (join (map (const third) run) " ") ")"))
+						(clear run)))
+				(each! (lambda (value)
+						(when (= (logand (!) 1) 0)
+							(defq name (elem-get forms (dec (!))) is (field-of name value))
+							(unless (and is was (every (const eql) is was)) (flush))
+							(setq was is)
+							(if is (push run name))))
+					(list forms) 2)
+				(flush)))))
 
 (defun check-conv (file top)
 	;(n2d 60) or (n2f 60), of a number written there, is made each time it
@@ -1958,7 +2044,7 @@
 	;a doc, its bullets alone asked of it, read under its lock as a source
 	;file is
 	(defq locked :nil)
-	(with-read-lock (file 60000000)
+	(with-read-lock (file (const (* 60 +second)))
 		(setq locked :t)
 		(when (pfind checks "bullets")
 			(defq *found* (list))
@@ -1974,7 +2060,7 @@
 	;not passed over as if nothing were wrong with it (2026-11-21: a Pi of
 	;one node under the whole suite said nothing of three files)
 	(defq locked :nil)
-	(with-read-lock (file 60000000)
+	(with-read-lock (file (const (* 60 +second)))
 		(setq locked :t)
 		(when (defq in (file-stream file))
 			;what is found, and the lines it is not to be said of. A fault of a
@@ -2007,6 +2093,8 @@
 				(if (pfind checks "scan") (check-scan file top))
 				(if (pfind checks "layout") (check-layout file))
 				(and (pfind checks "conv") (not (ends-with ".vp" file)) (check-conv file top))
+				(and (pfind checks "time") (not (ends-with ".vp" file)) (check-time file top))
+				(and (pfind checks "fields") (not (ends-with ".vp" file)) (check-fields file top))
 				(and (pfind checks "kind") (not (ends-with ".vp" file)) (check-kind file top))
 				(if (pfind checks "override") (check-override file top))
 				(and (pfind checks "vpname") (ends-with ".vp" file) (check-vpname file top))

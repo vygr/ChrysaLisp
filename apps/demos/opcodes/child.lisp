@@ -18,6 +18,6 @@
 					((scene-draw canvas packed y y1)))))))
 
 (defun main ()
-	(job-child 5000000 (lambda (msg mbox)
+	(job-child (const (* 5 +second)) (lambda (msg mbox)
 			(apply draw-slice (push (getf-> msg +job_key +job_reply +slice_shared +slice_y +slice_y1)
 					(slice msg +slice_bouncers -1))))))

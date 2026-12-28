@@ -11,7 +11,7 @@
 (defun main ()
 	(defq running :t)
 	(while running
-		(defq msg (mail-read-timeout (task-mbox) 10000000))
+		(defq msg (mail-read-timeout (task-mbox) (const (* 10 +second))))
 		(cond
 			((or (not msg) (eql msg "")) (setq running :nil))
 			;its farm saying whose it is, (. jobs :launched)

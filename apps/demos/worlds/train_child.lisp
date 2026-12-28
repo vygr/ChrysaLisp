@@ -61,7 +61,7 @@
 		((list played :nil :nil +double_0 0 not_won))))
 
 (defun main ()
-	(job-child 30000000 (lambda (msg mbox)
+	(job-child (const (* 30 +second)) (lambda (msg mbox)
 		(bind '(key &rest job) (tree-load (string-stream (slice msg +job_size -1))))
 		(defq out (string-stream (cat "")))
 		(tree-save out (cat (list key) (apply child-drills job)))

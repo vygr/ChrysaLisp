@@ -20,7 +20,7 @@
 	;and while it is waited for, the time, written each second by what waits
 	;for it: a session whose asker has gone, stopped by hand or by a fault,
 	;stops too, lib/task/rack_watch.lisp, and leaves no desktop up
-	+rack_alive "/tmp/chrysalisp_rack_alive" +rack_stale 15000000)
+	+rack_alive "/tmp/chrysalisp_rack_alive" +rack_stale (* 15 +second))
 
 (defun rack-session-clear ()
 	; (rack-session-clear)
@@ -101,18 +101,18 @@
 			;for a minute, the first after a build on a small machine
 			(said (if (< pid 0) "session could not be started" "session started"))
 			(while (and (nand (setq res (load out_file)) (ends-with done res))
-					(< (- (pii-time) t0) 1740000000)
+					(< (- (pii-time) t0) (const (* 1740 +second)))
 					;the session is still there, one that died says so below
 					(> pid 0) (pii-alive pid)
 					;the one that asked is still there, or it is let go: gone for 30
 					;seconds, not a moment, as a test that makes and drops links on
 					;its machine can hide it from the routes for one
 					(or (not asker_node) (and (find asker_node (lisp-nodes)) (setq seen (pii-time)))
-						(< (- (pii-time) seen) 30000000)))
+						(< (- (pii-time) seen) (const (* 30 +second)))))
 				;a session that has said nothing at all is said to be quiet, at 30
 				;seconds and each time it is as long again: a machine whose run
 				;never starts is seen to be so, not waited for
-				(when (and (not res) (> (- (pii-time) t0) (* quiet 1000000)))
+				(when (and (not res) (> (- (pii-time) t0) (* quiet +second)))
 					(said (cat "session not started after " (str quiet) "s"))
 					(setq quiet (* quiet 2)))
 				;what is new of what it said, to the one that asked, whole lines
@@ -124,7 +124,7 @@
 					(if (nempty? (defq lines (rack-said machine (slice res told (dec cut)))))
 						(mail-send asker (cat "LINE " lines)))
 					(setq told cut))
-				(when (> (- (pii-time) beat) 1000000)
+				(when (> (- (pii-time) beat) +second)
 					(save (str (setq beat (pii-time))) alive_file))
 				(task-sleep 100000))
 			(unless (and res (ends-with done res))
@@ -186,7 +186,7 @@
 				(defq removed 0)
 				(each (lambda (path)
 						(sync-tell svc reply_mbox +sync_type_del path)
-						(and (defq reply (sync-hear reply_mbox 5000000)) (= (first reply) 0)
+						(and (defq reply (sync-hear reply_mbox (const (* 5 +second)))) (= (first reply) 0)
 							(setq removed (inc removed))))
 					gone)
 				(push out (cat "GONE " machine " " (str removed) " of " (str (length gone)) " removed")))
@@ -207,9 +207,9 @@
 		ran)
 	(defq replies (list) t2 (pii-time))
 	;what sessions say as they go, to said, and what each came back with
-	(while (and (< (length replies) asked) (< (- (pii-time) t2) 1770000000))
+	(while (and (< (length replies) asked) (< (- (pii-time) t2) (const (* 1770 +second))))
 		(cond
-			((not (defq reply (mail-read-timeout reply_mbox 1000000))))
+			((not (defq reply (mail-read-timeout reply_mbox +second))))
 			((starts-with "LINE " reply) (if said (said (slice reply 5 -1))))
 			((push replies reply))))
 	(times (- asked (length replies)) (push out "RAN no reply"))

@@ -265,7 +265,8 @@
 		;them, the favoured, taken to be a little nearer than it is
 		(defq battery (get :battery this) best :nil least (elem-get (elem-get +weapons (get :weapon this)) +gun_far))
 		(enum-bind +battery battery make fire)
-		(defq from (nums-add at (quat-vec3-rot turn (elem-get battery +battery_at))) top (elem-get make +make_top) low (elem-get make +make_low))
+		(defq from (nums-add at (quat-vec3-rot turn (elem-get battery +battery_at))))
+		(enum-bind +make make top low)
 		(each (lambda (target)
 				(when target
 					(defq way (nums-sub (first target) from) far (vec-length way) seems (if (eql (!) favoured) (* far +gun_favours) far))

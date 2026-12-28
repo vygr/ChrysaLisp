@@ -32,9 +32,9 @@
 (enums +select 0
 	(enum main tip scout_task scout_reply picker timer))
 
-(defq +width 640 +height 480 +rate (/ 1000000 60)
+(defq +width 640 +height 480 +rate (/ +second 60)
 	;how long a scout may say nothing
-	+scout_patience 60000000
+	+scout_patience (* 60 +second)
 	;the films of the app and the user's, the app's each a button, by its
 	;name, and the one shown the first time
 	+films (cat *app_root* "films/") +films_own (cat (get :home *env*) "films/")

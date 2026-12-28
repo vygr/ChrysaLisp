@@ -163,7 +163,7 @@
 	+third (/ +double_1 +double_3)
 	;when each rock's pieces stop parting, and for how long after a break
 	;they part, shoved apart but so little of the way each time
-	rock_parting :nil +part_long 3000000 +part_ease (n2d 0.08)
+	rock_parting :nil +part_long (* 3 +second) +part_ease (n2d 0.08)
 	;how far off a rock starts to go into the sky behind it and is gone into
 	;it, and is drawn: all of it inside half the box, as past that a rock is
 	;drawn on the other side of the eye, where it is next as the field goes

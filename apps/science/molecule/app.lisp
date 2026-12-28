@@ -19,7 +19,7 @@
 (enums +ball 0
 	(enum vertex radius col))
 
-(defq anti_alias :t timer_rate (/ 1000000 30) +min_size 450 +max_size 800
+(defq anti_alias :t timer_rate (/ +second 30) +min_size 450 +max_size 800
 	*rotx* +double_0 *roty* +double_0 *rotz* +double_0 +focal_dist +double_4
 	+near +focal_dist +far (+ +near +double_4)
 	+top (* +focal_dist +double_1/3) +bottom (* +focal_dist +double_-1/3)
@@ -29,7 +29,7 @@
 	;images asked for and not made yet, made by the farm of ./child.lisp on
 	;the nodes of this machine, their pixels sent, the nearest made shown
 	;till they come, and the farm while any are out
-	atom_waiting (Fmap 31) jobs :nil +patience 10000000
+	atom_waiting (Fmap 31) jobs :nil +patience (* 10 +second)
 	;the atoms in view by depth, near to far, a bucket for each 1024th of it,
 	;kept from frame to frame
 	depth_buckets (map! (const list) '() 0 1024)

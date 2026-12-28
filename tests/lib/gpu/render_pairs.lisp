@@ -64,7 +64,7 @@
 	;a frame was drawn meanwhile is kept, rp_seen
 	(defq select (list (mail-mbox)) t0 (pii-time))
 	(clear rp_seen)
-	(until (or (find (get :how render) hows) (> (- (pii-time) t0) 120000000))
+	(until (or (find (get :how render) hows) (> (- (pii-time) t0) (const (* 120 +second))))
 		(mail-timeout (first select) 20000 0)
 		(bind '(idx msg) (. render :read select 0))
 		(when idx

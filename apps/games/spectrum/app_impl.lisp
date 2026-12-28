@@ -23,7 +23,7 @@
 (enums +select 0
 	(enum main timer tip picker))
 
-(defq +zoom_min 1 +zoom_max 3 +rate (/ 1000000 50) +file_types ''(".tap" ".tzx" ".z80" ".sna")
+(defq +zoom_min 1 +zoom_max 3 +rate (/ +second 50) +file_types ''(".tap" ".tzx" ".z80" ".sna")
 	*zoom* 2 *running* :t *paused* :nil *frame* 0 *file* :nil *tape* :nil *picker* :nil
 	*canvas* :nil *sound* :nil *quiet* :nil *held* (list) *script* (list) *key_map* (zx-key-map) *joy_map* (zx-joy-map)
 	*machine* (zx-machine (load (cat *app_root* "data/48.rom")))

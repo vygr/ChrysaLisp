@@ -192,7 +192,7 @@
 	*carol* (map (# (n2d (elem-get '(1.0 1.1225 1.2599 1.3348 1.4983) %0))) '(
 		2 2 2 2 2 2 2 4 0 1 2 3 3 3 3 3 2 2 2 2 1 1 2 1 4
 		2 2 2 2 2 2 2 4 0 1 2 3 3 3 3 3 2 2 2 4 4 3 1 0))
-	happen_note 0 +carol_over 9000000
+	happen_note 0 +carol_over (* 9 +second)
 	;which of the pieces of a floor the ball was on, across and down, or was
 	;it in a puddle; and what is heard all the time, and is it
 	happen_piece :nil happen_round :nil happen_always :nil
@@ -286,7 +286,7 @@
 		(cond
 			(always (setq happen_always :t happen_round (sfx-hold happen_round (. happen_sounds :pick always) :volume (* much (n2d (elem-get row +rolled_always_loud))))))
 			(happen_always (sfx-release happen_round 0.2) (setq happen_always :nil)))
-		(when (and (> (length row) +rolled_call) (> (- (pii-time) happen_called) (* 1000000 (elem-get row +rolled_call_every))))
+		(when (and (> (length row) +rolled_call) (> (- (pii-time) happen_called) (* +second (elem-get row +rolled_call_every))))
 			(setq happen_called (pii-time))
 			(. happen_sounds :play (elem-get row +rolled_call) :volume (n2d (elem-get row +rolled_call_loud))))))
 

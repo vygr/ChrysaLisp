@@ -9,7 +9,7 @@
 (ensure-net-service)
 (defq ht_port 0 ht_child (open-child "tests/lib/net/data/http_server.lisp" +kn_call_pin) ht_reply (mail-mbox))
 (mail-send ht_child ht_reply)
-(defq ht_port (str-to-num (ifn (mail-read-timeout ht_reply 5000000) "0")) ht_site (str "http://127.0.0.1:" ht_port))
+(defq ht_port (str-to-num (ifn (mail-read-timeout ht_reply (* 5 +second)) "0")) ht_site (str "http://127.0.0.1:" ht_port))
 (assert-true "the server is up" (> ht_port 0))
 
 (defun ht-get (path &optional dest)
@@ -34,9 +34,9 @@
 
 ;the same by a task of its own, what it comes to mailed
 (task-away "lib/net/json_get.inc" (list 'json-get (cat ht_site "/array")) ht_reply)
-(assert-list-eq "by a task of its own" '(1 2) (away-value (mail-read-timeout ht_reply 10000000)))
+(assert-list-eq "by a task of its own" '(1 2) (away-value (mail-read-timeout ht_reply (* 10 +second))))
 (task-away "lib/net/json_get.inc" '(throw "ht, a test" 0) ht_reply)
-(assert-eq "one that throws is :nil" :nil (away-value (mail-read-timeout ht_reply 10000000)))
+(assert-eq "one that throws is :nil" :nil (away-value (mail-read-timeout ht_reply (* 10 +second))))
 
 (mail-send ht_child "")
-(assert-eq "the server gone" "gone" (mail-read-timeout ht_reply 5000000))
+(assert-eq "the server gone" "gone" (mail-read-timeout ht_reply (* 5 +second)))

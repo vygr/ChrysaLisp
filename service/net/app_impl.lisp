@@ -43,11 +43,11 @@
 (enums +select 0
 	(enum main timer))
 
-(defq +sleep_min 1000 +sleep_max 20000 +stream_timeout 60000000)
-(defq +disco_udp_port 3334 +beacon_interval 2000000
+(defq +sleep_min 1000 +sleep_max 20000 +stream_timeout (* 60 +second))
+(defq +disco_udp_port 3334 +beacon_interval (* 2 +second)
 	;where this machine listens for the others, and how long till it tries
 	;again for that port when another session of the machine has it
-	+mesh_tcp_port 3333 +mesh_retry 10000000
+	+mesh_tcp_port 3333 +mesh_retry (* 10 +second)
 	;a desktop that asked another session for the port asks again this soon
 	+mesh_ask 1500000)
 
@@ -236,11 +236,11 @@
 						(+net_rpc_type_refusals
 							;one not refused again in 10 minutes is let go, the
 							;machine may have been made new since
-							(setq refusals (filter (# (< (- (pii-time) (third %0)) 600000000)) refusals))
+							(setq refusals (filter (# (< (- (pii-time) (third %0)) (const (* 600 +second)))) refusals))
 							(mail-send reply_id (cat (setf-> (str-alloc +net_rpc_reply_size)
 										(+net_rpc_reply_handle 0) (+net_rpc_reply_status 0))
 									(apply (const cat) (cat (list "") (map (lambda ((where head time))
-													(cat where " " (hex-encode head) " " (str (/ (- (pii-time) time) 1000000)) "\n"))
+													(cat where " " (hex-encode head) " " (str (/ (- (pii-time) time) +second)) "\n"))
 												refusals))))))
 						(+net_rpc_type_hello
 							(if mesh (mesh-heard mesh_peers my_sys_id (slice msg +net_rpc_hello_text -1) (pii-time))))
@@ -290,7 +290,7 @@
 							(when (/= (get-long gate 0) 0)
 								(mail-send gate (cat net_key (str +mesh_tcp_port) " " (hex-encode said)))
 								(cond
-									((eql (mail-read-timeout said 2000000) "1")
+									((eql (mail-read-timeout said (const (* 2 +second))) "1")
 										(push gates gate)
 										(setq member :t mesh :t active :t)
 										(when (> take_socket 0) (net-close take_socket) (setq take_socket 0))
@@ -382,7 +382,7 @@
 													(+net_rpc_reply_status 0)))
 											(undef session :client_in_mbox :reply_id)
 											(setq active :t))
-										((or (bits? p +net_poll_error) (> (- now (get :timestamp session)) 10000000))
+										((or (bits? p +net_poll_error) (> (- now (get :timestamp session)) (const (* 10 +second))))
 											(mail-send (get :reply_id session) (setf-> (str-alloc +net_rpc_reply_size)
 													(+net_rpc_reply_handle 0)
 													(+net_rpc_reply_status -1)))
@@ -401,7 +401,7 @@
 													(+net_msg_offer_conn_handle client_handle)))
 											(setq active :t))))
 								(:offer
-									(when (> (- now (get :timestamp session)) 5000000)
+									(when (> (- now (get :timestamp session)) (const (* 5 +second)))
 										(session-close sessions handle)))
 								(:stream
 									(defq p (net-poll handle))

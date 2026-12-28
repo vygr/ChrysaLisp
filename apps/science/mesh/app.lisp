@@ -19,8 +19,8 @@
 (enums +select 0
 	(enum main task reply tip frame_timer retry_timer))
 
-(defq frame_timer_rate (/ 1000000 30) retry_timer_rate 1000000
-	retry_timeout 60000000 +min_size 450 +max_size 800
+(defq frame_timer_rate (/ +second 30) retry_timer_rate +second
+	retry_timeout (* 60 +second) +min_size 450 +max_size 800
 	;the canvas a pixel a pixel: a frame the GPU draws is smoothed, the mean
 	;of sub-frames, lib/gpu/sub_frames.inc, one the CPU draws is not; the
 	;mesh of the square their mean is drawn on, and the count of frames

@@ -116,9 +116,9 @@
 	;spread of 1, so a bell is drawn as its chances have it every act, but
 	;a try lasts
 	(bind '(model & net scratch & heads spreads &ignore) agent)
-	(defq out (nn-forward model net obs scratch) at 0 g 0 logp +double_0
-		noise (elem-get agent +rl_noise) keep (elem-get agent +rl_keep)
-		fresh (sqrt (- +double_1 (* keep keep))))
+	(defq out (nn-forward model net obs scratch) at 0 g 0 logp +double_0)
+	(enum-bind +rl agent noise keep)
+	(defq fresh (sqrt (- +double_1 (* keep keep))))
 	(list (map (lambda ((kind n))
 				(case kind
 					(:gauss

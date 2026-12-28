@@ -163,6 +163,12 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 
 ## Things get names, macros do the work
 
+*	**A second is `+second`,** of `root.inc`, in the microseconds every
+	sleep, wait and `(pii-time)` is in: `(task-sleep (* 5 +second))`,
+	`(/ +second 60)`; `+double_second` of `lib/consts/numbers.inc` to make a
+	time a double's seconds. Never `5000000`. `check` has `time` for it, and
+	`fields` for a record's fields read side by side with no `(enum-bind)`.
+
 *	**No bare number stands for a thing.** A record's fields, a set of
 	kinds and a set of flags each have an `(enums)` or a `(bits)`, made
 	where the record is, `lib/class/struct.inc`, and all that touch it go

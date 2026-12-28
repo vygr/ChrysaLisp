@@ -860,7 +860,7 @@
 	(bind '(stop back) watch)
 	(each (# (mail-send %0 "stop")) stop)
 	(reduce (lambda (worst &ignore)
-			(defq said (map (const str-to-num) (split (ifn (mail-read-timeout back 5000000) "0 0 0") " ")))
+			(defq said (map (const str-to-num) (split (ifn (mail-read-timeout back (const (* 5 +second))) "0 0 0") " ")))
 			(if (> (first said) (first worst)) said worst)) stop (list 0 0 0)))
 
 (defun test-on-way (at checked)

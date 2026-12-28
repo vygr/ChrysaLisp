@@ -5,7 +5,7 @@
 	(enum main timeout))
 
 (defun main ()
-	(defq select (task-mboxes +select_size) running :t +timeout 5000000)
+	(defq select (task-mboxes +select_size) running :t +timeout (const (* 5 +second)))
 	(while running
 		(mail-timeout (elem-get select +select_timeout) +timeout 0)
 		(defq msg (mail-read (elem-get select (defq idx (mail-select select)))))

@@ -31,4 +31,4 @@
 
 (defun main ()
 	;one with nothing to do for a while goes
-	(job-child 5000000 (lambda (msg &ignore) (draw msg))))
+	(job-child (const (* 5 +second)) (lambda (msg &ignore) (draw msg))))

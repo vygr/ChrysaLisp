@@ -712,7 +712,7 @@
 					((elem-set saving +save_phase :write))))
 			;the file that says it is done, and the others that are small
 			((eql phase :write)
-				(defq gen (elem-get saving +save_gen) clean (elem-get saving +save_clean))
+				(enum-bind +save saving gen clean)
 				(setq ok (exfat-save vol "paths" (store-text (list
 					(cat "digest " (join (map (const str) (elem-get saving +save_sum)) " "))
 					(cat "parts " (str gen) " " (str (elem-get saving +save_parts)) " " (str (elem-get saving +save_paths)))
@@ -1388,8 +1388,8 @@
 		(cond
 			;of the object at hand, the next of its blocks
 			((< (defq next (elem-get walk +walk_next)) (length (defq blocks (elem-get walk +walk_blocks))))
-				(defq keep (elem-get walk +walk_keep) copies (elem-get walk +walk_copies)
-					end (min (length blocks) (+ next 64)))
+				(enum-bind +walk walk keep copies)
+				(defq end (min (length blocks) (+ next 64)))
 				(each! (lambda (name) (each (# (store-plan-block store %0 name keep copies)) plans)) (list blocks) next end)
 				(elem-set walk +walk_next end))
 			;the next path
@@ -2071,7 +2071,7 @@
 	(while (and (not done) (or once (not until) (< (pii-time) until)))
 		(setq once :nil)
 		(task-breathe)
-		(defq live (elem-get sweep +sweep_live) paths (elem-get sweep +sweep_paths))
+		(enum-bind +sweep sweep live paths)
 		(cond
 			;of the object at hand, the next of its blocks
 			((< (defq next (elem-get sweep +sweep_next)) (length (defq blocks (elem-get sweep +sweep_blocks))))

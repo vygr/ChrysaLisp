@@ -11,7 +11,7 @@
 (enums +select 0
 	(enum main timer))
 
-(defq +rate (/ 1000000 60)
+(defq +rate (/ +second 60)
 	+min_shapes 12 +max_shapes 1200
 	;the pixels of the canvas are in shared memory if the host has it, and
 	;the children draw their slices straight onto them

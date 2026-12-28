@@ -25,7 +25,7 @@
 	;24 bits a pixel, at 16 the shading of the balls shows bands
 	+film_bits 24
 	+width 600 +height 600 +line_batch 8
-	+timer_rate (/ 1000000 60)
+	+timer_rate (/ +second 60)
 	+num_frames 40 frame_idx 0 z_start +double_-3 z_dist +double_2
 	select :nil render :nil film :nil
 	film_time 0 frame_time 0 frame_us 0 save_us 0 first_frame :nil

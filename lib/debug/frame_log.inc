@@ -26,7 +26,7 @@
 (env-push)
 
 ;how far the view turns before a turn back counts, and a second
-(defq +frame_log_turn (n2d 0.01) +frame_log_second 1000000)
+(defq +frame_log_turn (n2d 0.01))
 
 (defclass FrameLog (file parts) :nil
 	; (FrameLog file parts) -> log
@@ -97,7 +97,7 @@
 		;first line
 		(unless (get :stream this)
 			(def this :stream (file-stream (get :file this) +file_open_write) :began now))
-		(defq out (list (cat (str (/ (- now (get :began this)) +frame_log_second)) "s " (str rate) " fps")))
+		(defq out (list (cat (str (/ (- now (get :began this)) +second)) "s " (str rate) " fps")))
 		(each (# (push out (if (str? %0) %0 (cat (first %0) " " (str (second %0)))))) head)
 		(when (nempty? (get :parts this))
 			(push out "|")
@@ -109,7 +109,7 @@
 		(write-line (get :stream this) (join out " "))
 		(stream-flush (get :stream this))
 		(def this :times (fill (nums) (length (get :parts this)) 0) :frames 0 :counts (Fmap 7) :worst 0)
-		(/ (- now (get :began this)) +frame_log_second))
+		(/ (- now (get :began this)) +second))
 
 	(defmethod :quit (why)
 		; (. log :quit why) -> :t

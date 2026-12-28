@@ -20,7 +20,7 @@
 
 ;a watcher, or a member of a call, not heard from for so long is gone,
 ;and each says it is still there twice in that time
-(defq +call_lease 6000000 +call_beat 2000000
+(defq +call_lease (* 6 +second) +call_beat (* 2 +second)
 	;one heard within this is talking, and the service looks this often
 	+call_talk_for 600000 +call_talk_look 200000)
 
@@ -36,7 +36,7 @@
 	;as (call-ask), the service of this desktop started first if it has
 	;none: it is there only once a call is started or joined, a desktop
 	;that never calls has none
-	(mail-await (# (mail-here "@Voice")) "service/voice/app.lisp" +kn_call_pin 2000000)
+	(mail-await (# (mail-here "@Voice")) "service/voice/app.lisp" +kn_call_pin (const (* 2 +second)))
 	(call-ask text))
 
 (defun call-user ()

@@ -183,7 +183,7 @@
 (defun main ()
 	(config-load)
 	(defq select (task-mboxes +select_size) *running* :t
-		refresh_interval (* 300 1000000)) ; 5 minutes
+		refresh_interval (* 300 +second)) ; 5 minutes
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(ui-tool-tips header_bar '("" "" "refresh stories" ""))
 	(. *window* :open)

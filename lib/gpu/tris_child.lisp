@@ -23,7 +23,7 @@
 ;drawn for a while is let go of, an app whose meshes come and go has them
 ;asked for again if it draws them again
 (defq meshes (Fmap 31) drawn_at (Fmap 31) swept 0
-	+mesh_idle 10000000 +sweep_every 2000000)
+	+mesh_idle (* 10 +second) +sweep_every (* 2 +second))
 
 (defun sweep ()
 	;every mesh not drawn for +mesh_idle let go of
@@ -140,4 +140,4 @@
 				(+job_reply_key key) (+strip_reply_y y) (+strip_reply_drawn (if pixmap 1 0))))))
 
 (defun main ()
-	(job-child 5000000 (lambda (msg mbox) (strip msg mbox))))
+	(job-child (const (* 5 +second)) (lambda (msg mbox) (strip msg mbox))))

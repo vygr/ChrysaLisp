@@ -682,20 +682,20 @@
 		(goto 'out_exit)
 	(endif)
 
-	;no mail to send, sleep up to 5s or until woken by wake_links
-	(call :sys_task :sleep '(5000000))
+	;no mail to send, sleep up to a net_beat or until woken by wake_links
+	(call :sys_task :sleep `(,net_beat))
 
 	;check if link closed
 	(assign '((:rsp slot_lk_node)) '(:r1))
 	(assign '((:r1 lk_node_task_count i)) '(:r2))
 	(gotoif '(:r2 = -1) 'out_exit)
 
-	;send heartbeat ping only if 5s has elapsed
+	;send heartbeat ping only if a net_beat has elapsed
 	(call :host_os :pii_time :nil '(:r0))
 	(assign '((:rsp slot_then)) '(:r1))
 	(vp-cpy-rr :r0 :r2)
 	(vp-sub-rr :r1 :r2)
-	(vpif '(:r2 >= 5000000))
+	(vpif `(:r2 >= ,net_beat))
 		(assign '(:r0 (@ sys/statics/statics) (& :rsp slot_ping_pkt)) '((:rsp slot_then) :r1 :r4))
 		(assign '((:r1 statics_sys_task_task_count)) '(:r0))
 		(assign '(:r0) '((:r4 +net_ping_pkt_task_count)))

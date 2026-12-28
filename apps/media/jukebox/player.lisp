@@ -42,10 +42,10 @@
 (enums +select 0
 	(enum main timer measure_task measure_reply))
 
-(defq +ahead 11025 +frame_time (/ 1000000 30) +fft 1024
+(defq +ahead 11025 +frame_time (/ +second 30) +fft 1024
 	;how long the measurer may take over a song before it is taken to have
 	;gone, to start with, lib/task/jobs.inc
-	+measure_patience 30000000
+	+measure_patience (* 30 +second)
 	+recent_max (+ +ahead +fft 4096)
 	;the mailboxes it reads, the song's name, the mailbox of the window it
 	;is told of on, the song and its player
@@ -243,7 +243,7 @@
 				;the window gone, so is the player
 				(if (> (- (pii-time) heard_at) +orphan) (setq running :nil))
 				;the measurer's patience, each second
-				(when (and *measurer* (> (- (pii-time) refreshed) 1000000))
+				(when (and *measurer* (> (- (pii-time) refreshed) +second))
 					(setq refreshed (pii-time))
 					(. *measurer* :refresh +measure_patience))
 				(when (and *song* (eql *state* "p"))

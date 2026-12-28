@@ -44,7 +44,7 @@
 		;the ops a second, of the count and the time in :r0
 		`(progn
 			(assign '((:rsp slot_cnt)) '(:r1))
-			(vp-mul-cr 1000000 :r1)
+			(vp-mul-cr +second :r1)
 			(vp-div-rr :r0 :r1)
 			(call :num :create '(:r1) '((:rsp ,slot)))))
 

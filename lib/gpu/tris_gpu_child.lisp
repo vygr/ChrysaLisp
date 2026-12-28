@@ -25,7 +25,7 @@
 ;GPU and when it was last drawn, the time of the job that drew it, and when
 ;they were last looked over. One not drawn for a while is let go of, an app
 ;whose meshes come and go has them asked for again if it draws them again
-(defq meshes (Fmap 31) job_time 0 swept 0 +mesh_idle 10000000 +sweep_every 2000000)
+(defq meshes (Fmap 31) job_time 0 swept 0 +mesh_idle (* 10 +second) +sweep_every (* 2 +second))
 
 
 ;the runs drawn of late, each the bytes of it, as (meshes instances time), so one
@@ -356,7 +356,7 @@
 				(+job_reply_key key) (+strip_reply_y y) (+strip_reply_drawn how)))))
 
 (defun main ()
-	(job-child 5000000 (lambda (msg mbox) (strip msg mbox)))
+	(job-child (const (* 5 +second)) (lambda (msg mbox) (strip msg mbox)))
 	(settle flight_was) (settle flight_now)
 	(. meshes :each (lambda (k e) (if (nql (first e) :none) (gpu-mesh-free (first e)))))
 	(. pictures :each (lambda (k p) (if (nql p :none) (gpu-picture-free p))))

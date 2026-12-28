@@ -162,7 +162,7 @@
 	;said, and not taken for a file with nothing in it: a Pi under the whole
 	;suite was told the functions of a test module were none (2026-12-28)
 	(defq nodes (list) had :nil)
-	(with-read-lock (file 60000000)
+	(with-read-lock (file (const (* 60 +second)))
 		(when (defq in (file-stream file))
 			(setq had :t nodes (first (tree-read in)) in :nil)))
 	(unless (or had (= (age file) 0))

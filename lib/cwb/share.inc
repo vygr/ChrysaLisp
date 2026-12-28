@@ -30,8 +30,10 @@
 (enums +peer 0
 	(enum last changed busy temps held pointers))
 
-;a pointer still for so long is not shown on the other boards
-(defq +share_pointer_still 3000000)
+;a pointer still for so long is not shown on the other boards; how many
+;ids each board that joins is given, and how many users, the host's own
+;the first of each
+(defq +share_pointer_still (* 3 +second) +share_ids_each 1000000 +share_users_each 100)
 
 (defun share-ids (doc)
 	; (share-ids doc) -> ids
@@ -85,7 +87,7 @@
 	; (share-held-for board key) -> ((id who) ...)
 	;what is held by any but that one: what it is to be told is taken, and
 	;the number of the board that has it, as a pointer has, for its color
-	(defq out (list) me (/ (ifn (get :user_base board) 0) 100) whos (get :share_hold_who board))
+	(defq out (list) me (/ (ifn (get :user_base board) 0) +share_users_each) whos (get :share_hold_who board))
 	(. (get :share_holds board) :each (lambda (id who)
 			(unless (eql who key) (push out (list id (if (eql who :self) me (ifn (. whos :find id) 0)))))))
 	out)
@@ -146,7 +148,7 @@
 	;has its own. Names are this board's own ids, and as they came to it.
 	;who is the number of the board a pointer is of, the host 0 and each
 	;that joined the next, by where its users begin, for its color
-	(defq out (list) now (pii-time) me (/ (ifn (get :user_base board) 0) 100))
+	(defq out (list) now (pii-time) me (/ (ifn (get :user_base board) 0) +share_users_each))
 	(. (get :pointer_at board) :each (lambda (id (x y kind down when))
 			(if (< (- now when) +share_pointer_still) (push out (list (str id) x y kind down me)))))
 	(. (get :remote_pointers board) :each (lambda (name (from x y kind down who))

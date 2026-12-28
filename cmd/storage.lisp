@@ -277,7 +277,7 @@
 				(cond
 					((not out) (print "No file " opt_r " to write."))
 					(:t (defq lines (storage-record-run (lambda (line) (if line (write-line out line)))
-								(+ (pii-time) (* opt_S 1000000)) opt_G))
+								(+ (pii-time) (* opt_S +second)) opt_G))
 						(stream-flush out)
 						(unless (eql opt_r "-") (print lines " lines to " opt_r)))))			((not svc)
 							(cond

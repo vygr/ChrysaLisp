@@ -137,7 +137,9 @@
 			lead_s (elem-get lead +car_s) lead_f (elem-get finish (first order)))
 		(each (# (elem-set places %0 (inc (!)))) order)
 		(cast-say voice (cat (list :race (n2i (* clock +cast_milli)) (map (lambda (car)
-				(defq i (!) s (elem-get car +car_s) v (elem-get car +car_v) f (elem-get finish i)
+				(defq i (!))
+				(enum-bind +car car s v)
+				(defq f (elem-get finish i)
 					at (race-at race s (elem-get car +car_across))
 					lap_part (- (/ (- s line) lap_len) (floor (/ (- s line) lap_len)))
 					gap (cond

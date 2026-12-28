@@ -33,7 +33,7 @@
 	*nerve_shapes* (list (list '(32 32) +rl_rate) (list '(32 32) (const (n2d 0.001))) (list '(64 32) (const (n2d 0.0006)))) +nerve_kids 5 +nerve_drills 12 +nerve_hard 12 +nerve_pool 600 +nerve_every 40 +nerve_judges 15 +nerve_judged 48
 	;how many slow ones one lost is as bad as, as the best is chosen
 	+nerve_lost 5
-	+nerve_stacks 60 +nerve_patience 120000000
+	+nerve_stacks 60 +nerve_patience (* 120 +second)
 	+nerve_hundred (n2d 100)
 	;the farm of children, and what it answers to: its tasks, their answers
 	;and a tick
@@ -90,7 +90,7 @@
 			*nerve_farm* (Jobs "apps/demos/worlds/train_child.lisp" (first *nerve_select*) (second *nerve_select*) (list) :gui)))
 	(defq answers (Fmap 31) answered 0 total (length jobs) tried (. *nerve_farm* :tries))
 	(. *nerve_farm* :add jobs)
-	(mail-timeout (third *nerve_select*) 1000000 0)
+	(mail-timeout (third *nerve_select*) +second 0)
 	(while (< answered total)
 		(defq idx (mail-select *nerve_select*) msg (mail-read (elem-get *nerve_select* idx)))
 		(case idx
@@ -102,7 +102,7 @@
 						(++ answered)
 						(if each_n (nerve-say (list :progress *nerve_round* (* answered each_n) (* total each_n))))))
 				(. *nerve_farm* :answered msg))
-			(:t (mail-timeout (third *nerve_select*) 1000000 0)
+			(:t (mail-timeout (third *nerve_select*) +second 0)
 				(. *nerve_farm* :refresh +nerve_patience)
 				(when (> (defq tries (. *nerve_farm* :tries)) tried)
 					(setq tried tries)
@@ -158,7 +158,7 @@
 		(setq least (min least (worst had))))
 	(setq *nerve_watch* (watch-alone +nerve_name))
 	(nerve-say (list :start +nerve_name (map (lambda ((description &ignore) (widths &ignore)) (list (list (length widths) widths :tanh) description :nil 0 (!))) cands *nerve_shapes*) *nerve_units*))
-	(while (and (< (- (pii-time) began) (* secs 1000000)) (not (nerve-stop?)))
+	(while (and (< (- (pii-time) began) (* secs +second)) (not (nerve-stop?)))
 		(defq round_t (pii-time))
 		(setq *nerve_round* round)
 		(nerve-say (list :step_start round (* (length cands) +nerve_kids +nerve_drills)))
@@ -176,7 +176,7 @@
 				(setq *nerve_hard* (slice *nerve_hard* (max 0 (- (length *nerve_hard*) +nerve_pool)) -1))
 				(defq bads (map (# (nerve-bad (first %0))) kids) ms (/ (- (pii-time) round_t) 1000))
 				(nerve-say (list :step c round (nerve-bad played) (reduce (const min) bads (first bads)) (reduce (const max) bads (first bads)) ms (nerve-bad played)))
-				(if (= (% round 20) 0) (nerve-tell "T " (/ (- (pii-time) began) 1000000) " s round " round " net " c " " (nerve-shown played) " earned " (n2i (* (last played) +nerve_hundred)) " acts " (reduce (# (+ %0 (elem-get %1 4))) kids 0) " hard " (length *nerve_hard*)))
+				(if (= (% round 20) 0) (nerve-tell "T " (/ (- (pii-time) began) +second) " s round " round " net " c " " (nerve-shown played) " earned " (n2i (* (last played) +nerve_hundred)) " acts " (reduce (# (+ %0 (elem-get %1 4))) kids 0) " hard " (length *nerve_hard*)))
 				(list description (nerve-mean (map (const second) kids)) (doubles) rate))
 			cands))
 		(nerve-say (list :nets (map (# (list (!) (first %0) :nil (second %0))) cands)))

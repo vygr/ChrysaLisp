@@ -191,7 +191,7 @@
 (defun main ()
 	(config-load)
 	(defq select (task-mboxes +select_size) *running* :t
-		refresh_interval (* 60 1000000)) ; 60 seconds
+		refresh_interval (* 60 +second)) ; 60 seconds
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(ui-tool-tips *ctrl_bar* '("refresh" ""))
 	(. *window* :open)

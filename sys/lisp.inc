@@ -229,7 +229,7 @@
 	;wait till that many nodes are seen, so what is started next can
 	;spread over them, and not for ever
 	(defq t0 (pii-time))
-	(while (and (< (length (lisp-nodes)) want) (< (- (pii-time) t0) 10000000))
+	(while (and (< (length (lisp-nodes)) want) (< (- (pii-time) t0) (const (* 10 +second))))
 		(task-sleep 10000)))
 
 (defun node-shape (shape &optional cnt)
@@ -320,7 +320,7 @@
 
 (defun mail-read-timeout (mbox &optional timeout)
 	; (mail-read-timeout mbox [timeout_us]) -> msg | :nil
-	(defq timer (mail-timeout (mail-mbox) (ifn timeout 1000000) 0))
+	(defq timer (mail-timeout (mail-mbox) (ifn timeout +second) 0))
 	(when (= (mail-select (list mbox timer)) 0)
 		;mail came first, so cancel the timer
 		(mail-timeout timer 0 0)
@@ -342,7 +342,7 @@
 	; (child-said) -> :nil | msg
 	;the first a child is told, what it is to do, ten seconds waited for:
 	;who started it may be gone before it says
-	(mail-read-timeout (task-mbox) 10000000))
+	(mail-read-timeout (task-mbox) (const (* 10 +second))))
 
 (defun node-nets ()
 	; (node-nets) -> ((id shape total (pid ...) (link ...) file sid) ...)

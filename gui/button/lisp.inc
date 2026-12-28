@@ -54,7 +54,7 @@
 		(and (not (def? :tip_window this))
 			(def? :tip_text this)
 			(defq tip_mbox (get :tip_mbox this))
-			(mail-timeout tip_mbox 1000000 (. this :get_id)))
+			(mail-timeout tip_mbox +second (. this :get_id)))
 		this)
 
 	(defmethod :mouse_exit (event)

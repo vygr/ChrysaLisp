@@ -241,8 +241,8 @@
 		;had nothing to do for a while are brought in step, which is also
 		;what tells them not to go
 		(when (defq jobs (get :jobs this))
-			(. jobs :refresh 5000000)
-			(and (eql (get :state this) :idle) (> (- (pii-time) (get :stamp this)) 5000000)
+			(. jobs :refresh (const (* 5 +second)))
+			(and (eql (get :state this) :idle) (> (- (pii-time) (get :stamp this)) (const (* 5 +second)))
 				(. this :warm)))
 		this)
 

@@ -35,7 +35,7 @@
 					(++ heard_seq)))
 			;those whose lease is out are let go, and with the last listener
 			;the microphone is closed
-			(when (> (- (defq now (pii-time)) looked) 1000000)
+			(when (> (- (defq now (pii-time)) looked) +second)
 				(setq looked now)
 				(defq gone (list))
 				(. listeners :each (lambda (who until) (if (< until now) (push gone who))))
@@ -44,7 +44,7 @@
 				(defq gone (list))
 				(. streams :each (lambda (handle last) (if (> (- now last) +audio_lease) (push gone handle))))
 				(each (# (. streams :erase %0) (audio-raw stream_close %0)) gone))
-			(let* ((msg (ifn (. listeners :empty?) (mail-read-timeout (task-mbox) 20000) (mail-read-timeout (task-mbox) 1000000)))
+			(let* ((msg (ifn (. listeners :empty?) (mail-read-timeout (task-mbox) 20000) (mail-read-timeout (task-mbox) +second)))
 					(reply_id (and msg (getf msg +audio_rpc_reply_id))))
 				(case (and msg (getf msg +audio_rpc_type))
 					(+audio_type_add

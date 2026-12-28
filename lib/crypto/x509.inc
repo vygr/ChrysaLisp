@@ -315,7 +315,7 @@
 	;next, up to one issued by a root, or a root, and each is in date.
 	;The signatures of pairs found signed before, in checked or those kept,
 	;are not checked again
-	(setd roots (x509-roots) now (/ (pii-time) 1000000))
+	(setd roots (x509-roots) now (/ (pii-time) +second))
 	(defq why :nil done :nil at 0)
 	(cond
 		((or (empty? certs) (some (# (not %0)) certs)) (setq why "a certificate that does not read"))

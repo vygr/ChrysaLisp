@@ -169,7 +169,7 @@
 		(def st_stripes :stamp (pii-time))
 		(assert-eq "kept, with nothing to do for no time at all, they are left be" :idle
 			(progn (. st_stripes :keep) (get :state st_stripes)))
-		(def st_stripes :stamp (- (pii-time) 6000000))
+		(def st_stripes :stamp (- (pii-time) (* 6 +second)))
 		(assert-eq "and after a while are brought in step, which keeps them" :warm
 			(progn (. st_stripes :keep) (st-pump (lambda () :nil))))
 		(. st_stripes :close)

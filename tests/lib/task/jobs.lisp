@@ -27,7 +27,7 @@
 	(. (get :farm jobs) :each (lambda (key val)
 			(push lines (cat "child " (str key) (if (get :child val) " up" " not up")
 				(if (get :job val) " has a job" " no job") " "
-				(str (/ (- now (ifn (get :timestamp val) now)) 1000000)) "s"))))
+				(str (/ (- now (ifn (get :timestamp val) now)) +second)) "s"))))
 	(join lines ", "))
 
 (defun jt-run (work &optional done patience)
@@ -56,9 +56,9 @@
 					(push got (getf msg +work_reply_num))
 					(if (= out 0) (setq left :nil))))
 			(:t (. jobs :refresh patience)
-				(when (> (- (pii-time) noted) 10000000)
+				(when (> (- (pii-time) noted) (const (* 10 +second)))
 					(setq noted (pii-time))
-					(test-note (cat "waiting " (str (/ (- noted began) 1000000)) "s, "
+					(test-note (cat "waiting " (str (/ (- noted began) +second)) "s, "
 						(jt-state) ", heard " (join (slice heard (max 0 (- (length heard) 6)) -1) " ")))))))
 	(mail-timeout (elem-get jt_select +jt_timer) 0 0)
 	(sort got (const -)))
@@ -210,7 +210,7 @@
 (defq jobs (Jobs "tests/system/data/jobs_going_child.lisp"
 		(elem-get jt_select +jt_task) (elem-get jt_select +jt_reply) 1))
 (. jobs :launched (mail-read (elem-get jt_select +jt_task)))
-(defq jt_going (mail-read-timeout (elem-get jt_select +jt_reply) 20000000))
+(defq jt_going (mail-read-timeout (elem-get jt_select +jt_reply) (* 20 +second)))
 (assert-true "a child that had no job goes, and says it has"
 	(and jt_going (/= 0 (logand (getf jt_going +job_reply_key) +job_going))))
 (assert-eq "what it said is no answer" :nil (. jobs :answered jt_going))

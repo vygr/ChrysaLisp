@@ -32,7 +32,7 @@
 ;where what each kernel tried is found out to be kept, of the machine, the
 ;bytes kept there, a kernel's four files 4 KB, and how long a trial of one
 ;is given, in us
-(defq +sh_ways "cache/gpu_ways/" +sh_ways_kept (* 1024 1024) +sh_trial_budget 60000000)
+(defq +sh_ways "cache/gpu_ways/" +sh_ways_kept (* 1024 1024) +sh_trial_budget (* 60 +second))
 
 (defun shader-gpu-kernel-tried (program)
 	; (shader-gpu-kernel-tried program) -> :nil | kernel

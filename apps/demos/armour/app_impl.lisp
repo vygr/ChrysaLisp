@@ -140,11 +140,11 @@
 	;minutes, so the light and the shade move slowly as a fight goes on, the
 	;day 50 minutes, all of it 1 hour 50; and the steps of its slider
 	+day_slow +double_10
-	+second (n2d 1000000) +thousand (n2d 1000)
+	+thousand (n2d 1000)
 	;how often the place is kept if it has changed, in us
 	;how long the farm is kept with nothing to do before it is let go of,
 	;in us: less than its children's orphan time, child.lisp
-	+farm_idle 10000000
+	+farm_idle (* 10 +second)
 	;the meshes by their numbers: the sky, the moon, then the city's from
 	;+mesh_city,
 	;+city_meshes a city, its tiles and its badlands last, and the far
@@ -1187,7 +1187,7 @@
 	;that will be as the shot gets there, (lead-at), and so for the one the
 	;autopilot's gunner is on, if its sight is a little off it; none while
 	;the walk is held, its clock stopped, nor till its charge has enough
-	(defq seconds (/ (n2d (- (pii-time) began)) +second) charge (if missile missile_charge bolt_charge))
+	(defq seconds (/ (n2d (- (pii-time) began)) +double_second) charge (if missile missile_charge bolt_charge))
 	(when (and walking aim_eye (. charge :ready? seconds))
 		(. charge :spend seconds)
 		(defq way (vec-norm (aim-way))
@@ -1571,7 +1571,7 @@
 	;spread through it, and sparks thrown out of it, toward the walker, off
 	;the wall it hit and not into it, each a fire where it lands; a
 	;bolt's, one piece now and then
-	(defq now (/ (n2d (- (pii-time) began)) +second) lit (lambda (at key low high &optional vel)
+	(defq now (/ (n2d (- (pii-time) began)) +double_second) lit (lambda (at key low high &optional vel)
 			(. fires :add at (rnd-between low high) (rnd-between +fire_long +fire_longer) now key vel)))
 	(cond
 		(reaches
@@ -2361,8 +2361,8 @@
 							(if (> units_down 0) (cat ", " (str units_down) " down") "")
 							(if (> falls 0) (cat ", fallen " (str falls)) "")
 							(music-status)))
-					(if jobs (. jobs :refresh 30000000))
-					(if way_jobs (. way_jobs :refresh 3000000))))))
+					(if jobs (. jobs :refresh (const (* 30 +second))))
+					(if way_jobs (. way_jobs :refresh (const (* 3 +second))))))))
 	(config-save)
 	(units-quiet)
 	(. sounds :close)

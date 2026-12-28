@@ -34,13 +34,13 @@
 
 ;a frame a tick at most, 60 a second, the rate said each second, and how
 ;often a place that has changed is kept
-(defq +timer_rate (/ 1000000 60) +rate_every 1000000 +keep_every 5000000)
+(defq +timer_rate (/ +second 60) +rate_every +second +keep_every (* 5 +second))
 
 ;(hold-say)'s fonts, how long it waits for the GUI to show it, how
 ;soon it may say more, and how long the name is up at the least, us; how
 ;long (hold-on?) is asked before it says what is being made, so what is
 ;only read back is not said, and how long it waits for what does not come
-(defq +hold_bold "fonts/OpenSans-Bold.ctf" +hold_plain "fonts/OpenSans-Regular.ctf" +hold_shown 20000 +hold_least 100000 +hold_name_least 1000000 +hold_quiet 250000 +hold_stuck 20000000
+(defq +hold_bold "fonts/OpenSans-Bold.ctf" +hold_plain "fonts/OpenSans-Regular.ctf" +hold_shown 20000 +hold_least 100000 +hold_name_least +second +hold_quiet 250000 +hold_stuck (* 20 +second)
 	;the name's sky, its horizon and its sand, and its edge, down it
 	*hold_chrome* '((0.0 0xff0b2f8c) (0.3 0xff3d8fe6) (0.5 0xfff0faff) (0.52 0xff24120a) (0.58 0xff7a4a14) (0.8 0xffe6b03a) (1.0 0xfffff0b8))
 	*hold_edge* '((0.0 0xffffffff) (0.5 0xff8ea4c0) (0.52 0xff3a2410) (1.0 0xffc89a50)))
@@ -378,7 +378,7 @@
 	(defq now (pii-time))
 	(if waiting (setq frames 0 since now))
 	(when (>= (- now since) +rate_every)
-		(defq rate (/ (* frames 1000000) (- now since)))
+		(defq rate (/ (* frames +second) (- now since)))
 		(setq frames 0 since now)
 		rate))
 
@@ -387,10 +387,10 @@
 	;how long since the last frame, a tenth of a second at the most, and what
 	;the clock says, a frame begun. Held, not going, nothing moves, dt is 0,
 	;and the clock waits
-	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now frame_last)) (const (n2d 1000000)))))
+	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now frame_last)) +double_second)))
 	(unless going (setq began (+ began (- now frame_last)) dt +double_0))
 	(setq frame_last now)
-	(list dt (/ (n2d (- now began)) (const (n2d 1000000)))))
+	(list dt (/ (n2d (- now began)) +double_second)))
 
 (defun place-keep (place saved)
 	; (place-keep place saved)

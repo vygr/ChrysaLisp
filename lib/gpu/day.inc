@@ -124,7 +124,7 @@
 		(defq at (day-round (+ (/ seconds (get :slow this)) (get :start this)) total)
 			step (n2i (/ (* at +day_steps) total)))
 		(def this :seconds seconds :at at)
-		(and (> (- (pii-time) (get :dragged this)) 1000000) (/= (get :value slider) step)
+		(and (> (- (pii-time) (get :dragged this)) +second) (/= (get :value slider) step)
 			(def (. slider :dirty) :value step))
 		at)
 

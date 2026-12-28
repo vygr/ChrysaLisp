@@ -40,7 +40,7 @@
 ;one not heard from for so long has its stream closed, and it is begun
 ;again if it is heard again. A mix keeps no more than so many pieces of
 ;one that is ahead of what is said here
-(defq +voice_quiet 1000000 +voice_mix_ahead 10
+(defq +voice_quiet +second +voice_mix_ahead 10
 	;the gate: a piece louder than this, of 32767, is speech, and what is
 	;said is sent till so long after the last of it, so the ends of words
 	;are not cut. As long after another is heard, this one does not begin:

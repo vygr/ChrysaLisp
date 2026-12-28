@@ -40,5 +40,5 @@
 ;the apps on its node
 (defun main ()
 	(task-band :background)
-	(job-child 10000000 (lambda (msg mbox)
+	(job-child (const (* 10 +second)) (lambda (msg mbox)
 		(mail-send (getf msg +job_reply) (if (= (getf msg +farm_ask_work) +work_arms) (arms-make msg) (piece-make msg))))))

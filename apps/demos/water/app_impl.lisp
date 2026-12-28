@@ -196,7 +196,7 @@
 	;stone's echo is a second later for, how loud the nearest is, and how near
 	;a stone's side is at least
 	ping_at 0 echoes 0
-	+ping_every 4000000 +ping_first 2000000 +ping_loud (n2d 0.16)
+	+ping_every (* 4 +second) +ping_first (* 2 +second) +ping_loud (n2d 0.16)
 	+ping_reach (n2d 80) +ping_unit (n2d 73.5) +echo_most (n2d 0.37)
 	+ping_near +double_1/2
 	;the stones it hears, those in view, (. stone_world :view): how many
@@ -231,7 +231,7 @@
 	;where it was a while ago and when, how long it may make no headway on
 	;its line before it asks for a new one from where it is, and how much
 	;headway that is
-	was :nil was_at 0 +stuck_long 8000000 +headway (n2d 2)
+	was :nil was_at 0 +stuck_long (* 8 +second) +headway (n2d 2)
 	;the native functions of the field, field.shader
 	field_water :nil field_junction :nil field_link :nil field_bend :nil field_warp :nil field_lit :nil field_bed :nil
 	;how far under the seabed the caves are counted from
@@ -248,7 +248,7 @@
 ;step of time a frame; the ways of the lattice from a junction, across,
 ;along and the diagonals, k 3 to 6, and up, 7, field.shader; how far round
 ;a chunk's middle it reaches; how far past the view a chunk is let go of
-(defq +second (n2d 1000000) +dt_most +double_1/10
+(defq +dt_most +double_1/10
 	+ways ''((3 1 0 0) (4 0 0 1) (5 1 0 1) (6 1 0 -1)) +chunk_reach (n2d 15) +let_go (n2d 34)
 	+half_chunk (n2d 8.5)
 	;how far from the rock a chunk's middle is, either way, for it to have
@@ -262,7 +262,7 @@
 	+choose_chance (n2d 0.0008) +dive_pull +double_4 +seek_pull (n2d 0.7)
 	;how long it cruises over the reef after a cave before the next, and
 	;since when
-	+cave_rest 120000000 cave_left 0
+	+cave_rest (* 120 +second) cave_left 0
 	;a launch: of how many ways round it faces one, how clear of the rock
 	;its junction is, of how many ways it takes the clearest, and how far it
 	;looks along each; the cell it is near, how many cells round it, and how
@@ -727,7 +727,7 @@
 	;pointer's, eased, and no faster than it can; upright again of the
 	;world's up, the less the nearer straight up or down it looks. Its ways
 	;made square and of length 1 again. The seconds since last time
-	(defq now (pii-time) dt (min (/ (n2d (- now turned)) +second) +dt_most))
+	(defq now (pii-time) dt (min (/ (n2d (- now turned)) +double_second) +dt_most))
 	(setq turned now)
 	;the pilot, a Nav, where the eye is
 	(unless pilot
@@ -1248,7 +1248,7 @@
 			(field_lit eye (const (doubles +double_0 +double_1 +double_0)) +double_2))) open) (min +double_1 (* dt +open_ease)))))
 	(if (= (% frames +want_every) 0) (chunks-want))
 	(frame-mark frame_log 2)
-	(defq right (vec-cross-3d forward up) seconds (/ (n2d (- (pii-time) began)) +second)
+	(defq right (vec-cross-3d forward up) seconds (/ (n2d (- (pii-time) began)) +double_second)
 		spread_x (view-spread +spread_y (first size) (second size))
 		look (view-look right up forward)
 		;the frustum's sides are at the near plane, the frame's at a distance of 1
@@ -1419,7 +1419,7 @@
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
 				(frame-tick took +pace ladder (elem-get select +select_timer))
-				(. jobs :refresh 20000000)
+				(. jobs :refresh (const (* 20 +second)))
 				(when (defq rate (frame-rate (hold-up?)))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "

@@ -274,8 +274,8 @@
 	(each (lambda ((key out))
 			(bind '(at waiters sid path sought) out)
 			(cond
-				((> (- now at) (* (* 2 +source_wait) 1000000)) (source-done key))
-				((and (not sought) (> (- now at) (* +source_seek 1000000)))
+				((> (- now at) (* (* 2 +source_wait) +second)) (source-done key))
+				((and (not sought) (> (- now at) (* +source_seek +second)))
 					(. *source_out* :insert key (list at waiters sid path :t))
 					(source-count :sought)
 					(source-seek sid *source_back*))))
@@ -386,7 +386,7 @@
 		*source_known* (Fmap 31) *source_trees* (Fmap 31) *source_counts* (Fmap 11) *source_svcs* (Fmap 11)
 		*source_back* (mail-mbox) select (list (task-mbox) *source_back* (mail-mbox)) *source_msg* :nil
 		winner :nil heard (pii-time) running :t)
-	(mail-timeout (third select) 1000000 0)
+	(mail-timeout (third select) +second 0)
 	(while running
 		(defq idx (mail-select select) msg (mail-read (elem-get select idx)))
 		(unless winner
@@ -394,10 +394,10 @@
 				(setq service :nil heard (pii-time))))
 		(cond
 			((= idx 2)
-				(mail-timeout (third select) 1000000 0)
+				(mail-timeout (third select) +second 0)
 				(source-beat)
 				(and winner (. *source_out* :empty?)
-					(> (- (pii-time) heard) (* +source_wait 1000000))
+					(> (- (pii-time) heard) (* +source_wait +second))
 					(setq running :nil)))
 			((= idx 1) (source-fetched msg))
 			((progn (setq heard (pii-time))

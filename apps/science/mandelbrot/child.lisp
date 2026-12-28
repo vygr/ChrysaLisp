@@ -87,7 +87,7 @@
 		((mail-send mbox (cat reply pixels)))))
 
 (defun main ()
-	(job-child 5000000 (lambda (msg mbox)
+	(job-child (const (* 5 +second)) (lambda (msg mbox)
 			(if (kernel)
 				(apply mandel (getf-> msg +job_key +job_reply
 						+rect_x +rect_y +rect_x1 +rect_y1 +rect_w +rect_h +rect_shared +rect_top

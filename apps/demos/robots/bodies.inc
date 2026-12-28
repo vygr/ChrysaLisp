@@ -46,7 +46,7 @@
 (env-push)
 
 ;how long a child may take over a step, us, and over the first of a squad
-(defq +body_patience 100000 +body_patience_first 3000000)
+(defq +body_patience 100000 +body_patience_first (* 3 +second))
 
 (defun nones (n)
 	; (nones n) -> (:nil ...)

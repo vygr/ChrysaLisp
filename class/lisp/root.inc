@@ -586,6 +586,9 @@
 	+type_long -8 +type_fixed -9 +type_double -10 +type_float -11
 	+type_short_be -12 +type_ushort_be -13 +type_int_be -14 +type_uint_be -15
 	+type_long_be -16 +type_double_be -17
+	;the microseconds of a second, what (pii-time) counts in and every
+	;sleep, wait and timeout is said in: (* 5 +second), (/ +second 60)
+	+second 1000000
 	defmacro `(,macro (n a &rest _)
 		(,if (,get n (,penv)) (,throw "Macro override !, use redefmacro ? !" n))
 		`(defq ,n (macro ,a ~_))))
@@ -1421,7 +1424,7 @@
 
 (defun time-in-seconds (%0)
 	; (time-in-seconds time) -> str
-	(str (/ %0 1000000) "." (pad (% %0 1000000) 6 "00000")))
+	(str (/ %0 +second) "." (pad (% %0 +second) 6 "00000")))
 
 (defun time-as-clock (seconds &optional hours padded)
 	; (time-as-clock seconds [hours padded]) -> str

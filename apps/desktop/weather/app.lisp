@@ -206,7 +206,7 @@
 (defun main ()
 	(config-load)
 	(defq select (task-mboxes +select_size) *running* :t
-		refresh_interval (* 15 60 1000000)) ; 15 minutes
+		refresh_interval (* 15 60 +second)) ; 15 minutes
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(ui-tool-tips *ctrl_bar* '("refresh" "switch °C/°F" ""))
 	(. *search_input* :set_text *city*)

@@ -107,17 +107,17 @@
 				(+gui_rpc_type type)
 				(+gui_rpc_owner_id (task-mbox))
 				(+gui_rpc_weak_view (if view (weak-ref view) 0))) (ifn body ""))
-		(ifn timeout 10000000)))
+		(ifn timeout (const (* 10 +second)))))
 
 (defun gui-rpc (view cmd)
 	; (gui-rpc view cmd) -> :nil | view
-	(if (gui-ask (mail-here "@Gui") cmd "" view 1000000) view))
+	(if (gui-ask (mail-here "@Gui") cmd "" view +second) view))
 
 (defun gui-theme-rpc (name)
 	; (gui-theme-rpc name) -> :nil | name
 	;tell the GUI the theme of the desktop is now this one, it tells every
 	;window, lib/gui/theme.inc
-	(if (gui-ask (mail-here "@Gui") +gui_rpc_type_theme name :nil 1000000) name))
+	(if (gui-ask (mail-here "@Gui") +gui_rpc_type_theme name :nil +second) name))
 
 (defun gui-grab-rpc (&optional title area)
 	; (gui-grab-rpc [title area]) -> :nil | why | (w h pixels)
@@ -182,7 +182,7 @@
 	;(ask) again each 100ms, for as many seconds, till it is not that there
 	;is no such window, an app just opened has not made it yet
 	(defq t0 (pii-time) answer (ask))
-	(while (and (str?? answer) (starts-with "no window" answer) (< (- (pii-time) t0) (* secs 1000000)))
+	(while (and (str?? answer) (starts-with "no window" answer) (< (- (pii-time) t0) (* secs +second)))
 		(task-sleep 100000)
 		(setq answer (ask)))
 	answer)

@@ -161,8 +161,9 @@
 	(each (lambda ((cell leaf)) (push (second cell) leaf) (box cell))
 		(map (lambda (extra)
 				(task-slice)
-				(defq leaf (section-leaf section extra +double_0 id) lo (elem-get leaf +built_lo) hi (elem-get leaf +built_hi)
-					at (nums-scale (nums-add lo hi) +double_1/2) best :nil least +double_0)
+				(defq leaf (section-leaf section extra +double_0 id))
+				(enum-bind +built leaf lo hi)
+				(defq at (nums-scale (nums-add lo hi) +double_1/2) best :nil least +double_0)
 				(each (lambda (cell)
 						(bind '(name parts lo hi) cell)
 						;the wider of two as near it, the hull's, not a rod in it

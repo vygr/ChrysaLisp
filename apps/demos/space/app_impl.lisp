@@ -102,15 +102,15 @@
 	;how stiff the spring of the auto pilot's turn, a second, damped just
 	;enough not to go past its heading
 	+auto_settle (n2d 1.0)
-	+visit_far (n2d 480) +visit_long 40000000
+	+visit_far (n2d 480) +visit_long (* 40 +second)
 	;how far past a cluster a run through it goes on before the next is
 	;chosen, and how much of a count the way to two as big may weigh
 	+run_past (n2d 60) +tie_most (n2d 0.9)
 	;and with none to visit, how long it wanders before it looks again
-	+visit_retry 4000000
+	+visit_retry (* 4 +second)
 	;how long before a big rock visited may be again, and how often a
 	;cluster out of sight is put in orbit again, and since when
-	+revisit 90000000 +refresh_every 1000000 refreshed 0
+	+revisit (* 90 +second) +refresh_every +second refreshed 0
 	;how hard it turns for the heading it has chosen, how many headings it
 	;tries a frame, and how far the pointer at an edge turns the way wanted
 	+head_turn (n2d 1.4) +choose_count 7 +stick_reach (n2d 0.6)
@@ -162,7 +162,7 @@
 	;size at its least and most;
 	;the lights of both this frame, which light a rock before any buoy's,
 	;and their glows; and the mouse buttons as they were
-	bombs (list) +bomb_speed (n2d 160) +bomb_fuse (n2i (* (n2d 1000000) (/ +rock_far +bomb_speed))) +bombs_most 5
+	bombs (list) +bomb_speed (n2d 160) +bomb_fuse (n2i (* +double_second (/ +rock_far +bomb_speed))) +bombs_most 5
 	;how near a buoy's body a missile goes off, and how hard it jostles the
 	;buoy along its way, whatever its mass, which keeps its station again
 	;in time
@@ -184,7 +184,7 @@
 	;fast; its blast's reach, strength, how long its light lasts, its light
 	;at its brightest and its glow's size at its most; how big the pieces of
 	;the debris of a rock it breaks are at least, and for how far off
-	+nuke_fuse 3000000 +dive_drag (n2d 6) +dive_least (n2d 0.25) +armed_beat 125000 +armed_flash (doubles (n2d 1.6) (n2d 1.6) (n2d 1.6))
+	+nuke_fuse (* 3 +second) +dive_drag (n2d 6) +dive_least (n2d 0.25) +armed_beat 125000 +armed_flash (doubles (n2d 1.6) (n2d 1.6) (n2d 1.6))
 	+nuke_reach (n2d 360) +nuke_strength (n2d 1200) +nuke_life 2500000
 	+nuke_light (doubles (n2d 7) (n2d 5.5) (n2d 4)) +nuke_glow (n2d 500)
 	+debris_least +double_1/2 +debris_far (n2d 0.005) blast_lamps (list) blast_cells (Fmap 1) blast_glows (list) pressed 0
@@ -212,7 +212,7 @@
 	;levels of each kind have come; the field is field.inc
 	+cruise (n2d 34) +swarm_speed (n2d 14) +swarm_near (n2d 150) +watch_speed (n2d 3)
 	+burn_from (n2d 0.85) +thread_least (n2d 12)
-	+ship_reach (n2d 4) +bump_head_on +double_1/2 +bump_long 2000000 +bump_back (n2d 1.5)
+	+ship_reach (n2d 4) +bump_head_on +double_1/2 +bump_long (* 2 +second) +bump_back (n2d 1.5)
 	+ship_mass +double_1 +ship_align (n2d 8) +ship_shove (n2d 30)
 	ship :nil ship_speed +cruise jobs :nil
 	kinds_had (map! (lambda () (map! (lambda () :nil) '() 0 +rock_levels)) '() 0 +rock_kinds)
@@ -315,12 +315,12 @@
 ;least throw of a shattered rock, how far ahead of the eye a missile is
 ;fired from, how bright a missile's glow is, and how much of a buoy's own
 ;lamp lights it
-(defq +second (n2d 1000000) +visit_side (n2d 12)
-	+bob +double_1/20 +bob_long (n2d 9000000) +dt_most +double_1/10 +spray_throw_least (n2d 1.5)
+(defq +visit_side (n2d 12)
+	+bob +double_1/20 +bob_long (* +double_9 +double_second) +dt_most +double_1/10 +spray_throw_least (n2d 1.5)
 	+grain_least +double_1/5 +grain_spread (n2d 0.8)
 	+beat_apart (n2d 0.37) +thrust_quiet (n2d 0.01) +out_of_sight (n2d 60) +shatter_throw (n2d 14)
 	+nozzle_back (n2d 0.8) +bomb_glow_least (n2d 1.5) +trail_shrink (n2d 0.85)
-	+blast_glow_bright (n2d 1.5) +tilt_flip (n2d -0.999) +buoy_turn_long (n2d 4000000)
+	+blast_glow_bright (n2d 1.5) +tilt_flip (n2d -0.999) +buoy_turn_long (* +double_4 +double_second)
 	+buoy_body (n2d 0.72) +glow_least (n2d 0.6) +glow_grow (n2d 1.4) +meet_dt_most +double_1/20
 	+behind_most +double_-10 +loud_speed +double_4 +blast_crunch +double_8
 	+shatter_throw_least +double_8 +missile_ahead +double_4 +bomb_bright +double_5
@@ -421,7 +421,7 @@
 	;a spray of grains thrown out from a place, each its own way, as fast as
 	;throw a few and most slower, as big as grain, the oldest let go of if
 	;there are too many
-	(defq now (/ (n2d (- (pii-time) began)) +second) grains (list))
+	(defq now (/ (n2d (- (pii-time) began)) +double_second) grains (list))
 	(times +spray_grains
 		(push grains (particle-piece at (nums-scale (rnd-way) (* throw (+ +grain_least (* +grain_spread (rnd-unit) (rnd-unit)))))
 			(rnd-way) +double_0 grain now)))
@@ -446,7 +446,7 @@
 	(defq watching (find visit_phase '(:come :pace :probe :startled))
 		run (if (and visit (defq info (cluster-of visit)) (< (place-distance (elem-get info +account_mid)) +swarm_near)) +swarm_speed +cruise)
 		want (if watching +watch_speed (* run (max +double_0 (nums-dot forward heading)))))
-	(if watching (setq visit_since (+ visit_since (n2i (* dt +second)))))
+	(if watching (setq visit_since (+ visit_since (n2i (* dt +double_second)))))
 	(setq burning (and (eql mode :auto)
 		(if burning (< ship_speed want) (< ship_speed (* want +burn_from))))))
 
@@ -459,7 +459,7 @@
 	;turn, and comes upright again of the galaxy's up. Its ways are made
 	;square and of length 1 again, so they do not drift. The seconds since
 	;last time
-	(defq now (pii-time) dt (min (/ (n2d (- now turned)) +second) +dt_most)
+	(defq now (pii-time) dt (min (/ (n2d (- now turned)) +double_second) +dt_most)
 		right (vec-cross-3d forward up))
 	(setq turned now)
 	;the pilot, a Nav, lib/nav, turns it: toward the pointer, a player's
@@ -668,7 +668,7 @@
 	;each buoy's lamp now: where it is, nearest the eye, on top of the buoy,
 	;and as bright as it is, a flash of its colour or the dim glow between,
 	;flashing the faster the greater its hazard, each in its own time
-	(defq now (/ (n2d (pii-time)) +second))
+	(defq now (/ (n2d (pii-time)) +double_second))
 	(setq lamps (map (lambda (buoy)
 			(enum-bind +marker buoy at hazard colour armed)
 			(defq rate (+ +flash_least (* hazard (- +flash_most +flash_least)))
@@ -719,7 +719,7 @@
 	(enum-bind +marker buoy at station armed)
 	(when (defq info (cluster-of station))
 		(enum-bind +account info mid vel)
-		(defq left (max +dive_least (/ (n2d (- (+ armed +nuke_fuse) now)) +second)))
+		(defq left (max +dive_least (/ (n2d (- (+ armed +nuke_fuse) now)) +double_second)))
 		(. (field-mover) :set (+ (length rocks) i) :drag +dive_drag
 			:flow (nums-add vel (nums-scale (way-from-eye mid at) (recip left))))))
 
@@ -892,7 +892,7 @@
 		bombs)
 		blasts (filter (lambda (blast)
 			(enum-bind +boom blast at born front reach strength life nuke)
-			(defq to (* +blast_front (/ (n2d (- now born)) +second)))
+			(defq to (* +blast_front (/ (n2d (- now born)) +double_second)))
 			(if (< front reach) (rocks-blast at front to reach strength nuke))
 			(elem-set blast +boom_front to)
 			(< (- now born) life))
@@ -1147,7 +1147,7 @@
 	(visitor-step dt eye forward right up world spread_x +spread_y)
 	(frame-mark frame_log 4)
 	(defq rd (rock-draws view sides) bd (cat (buoy-draws view sides) (missile-draws view sides))
-		seconds (/ (n2d (- (pii-time) began)) +second)
+		seconds (/ (n2d (- (pii-time) began)) +double_second)
 		vd (visitor-draws +mesh_visitor visitor_had visitor_files (list sky_map) view eye up
 			(list (list 'eye eye))
 			(list (list 'sun sun_at) (list 'eye eye) (list 'sun_light sun_light) (list 'time seconds)

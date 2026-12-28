@@ -9,4 +9,4 @@
 		robot (robot-make world +crew_crab (const (doubles +double_0 +double_1/10 +double_0)) (quat-unity)))
 	(robot-mate world)
 	(robot-on (mind-make +crew_crab course (robot-net +crew_crab)) world robot +robot_dt +double_1 +double_1)
-	(keeper-child 10000000 (# (bodies-on kept %0))))
+	(keeper-child (const (* 10 +second)) (# (bodies-on kept %0))))

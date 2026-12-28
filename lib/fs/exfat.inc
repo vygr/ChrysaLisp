@@ -1166,8 +1166,9 @@
 	(cond
 		((eql (elem-get ck +exfat_ck_phase) :what)
 			(defq used (elem-get ck +exfat_ck_used)
-				touched (get :touched vol) seen (elem-get ck +exfat_ck_seen) twice (elem-get ck +exfat_ck_twice)
-				bitmap (get :bitmap vol))
+				touched (get :touched vol))
+			(enum-bind +exfat_ck ck seen twice)
+			(defq bitmap (get :bitmap vol))
 			(each (lambda (c)
 					(defq bit (- c 2) i (>> bit 3) m (<< 1 (logand bit 7)))
 					(cond
@@ -1286,8 +1287,8 @@
 			((eql phase :lost)
 				;in use, and had by nothing, nor marked since the check began
 				(defq bitmap (get :bitmap vol) seen (elem-get ck +exfat_ck_seen) touched (get :touched vol)
-					at (elem-get ck +exfat_ck_at) end (min (length bitmap) (+ at 4096))
-					lost (elem-get ck +exfat_ck_lost) freed (elem-get ck +exfat_ck_freed))
+					at (elem-get ck +exfat_ck_at) end (min (length bitmap) (+ at 4096)))
+				(enum-bind +exfat_ck ck lost freed)
 				(each! (lambda ()
 						(defq b (logand (code bitmap 1 (!)) (logxor (logior (code seen 1 (!)) (code touched 1 (!))) 0xff)) c (+ (<< (!) 3) 2))
 						(while (/= b 0)

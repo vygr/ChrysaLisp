@@ -705,8 +705,9 @@
 ;just come down could roll into from the start, no wall between in a world
 (assert-true "a level has as many pits as it is to have, and none open to its start" (every (lambda (grade)
 		(some! (lambda (made)
-				(defq board (first made) w (first board) start (elem-get board +board_start) walls (elem-get board +board_walls)
-					pits (filter (# (= (first %0) +trick_gap)) (elem-get board +board_items)))
+				(defq board (first made) w (first board))
+				(enum-bind +board board start walls)
+				(defq pits (filter (# (= (first %0) +trick_gap)) (elem-get board +board_items)))
 				(and (>= (length pits) (elem-get (board-plan grade (!)) +plan_pits))
 					(every (# (= (elem-get %0 +item_world) +side_both)) pits)
 					(every (lambda (way)

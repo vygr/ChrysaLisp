@@ -44,7 +44,7 @@
 	+fly_rate +double_1 +pan_rate (n2d 0.6) +still +double_1/10 +ease +double_4
 	+min_top 256 +level_top 64
 	;the patience of the CPU's farm, a square is quick
-	+retry_timeout 5000000
+	+retry_timeout (* 5 +second)
 	;the GPU if there is one, and it can be switched to the CPU and back
 	id :t has_gpu (> (gpu-format) 0)
 	;a child draws a square of the picture straight onto the canvas, its
@@ -86,7 +86,6 @@
 (. *mode_toolbar* :set_selected (if has_gpu 1 0))
 
 ;a second, of (pii-time)
-(defq +second (n2d 1000000))
 
 (defun tooltips ()
 	(def *window* :tip_mbox (elem-get select +select_tip))
@@ -239,7 +238,7 @@
 
 (defun tick ()
 	;a frame: the time since the last, the picture moved, and drawn
-	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now last_t)) +second)))
+	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now last_t)) +double_second)))
 	(setq last_t now)
 	(fly dt)
 	(when (and changed (not (. render :busy)))

@@ -35,7 +35,7 @@
 ;not again within this of a dial, twice as long after each that brought no
 ;link, up to 8 times. How long to wait for a peer that should be the one to
 ;dial. And how long a peer is alive for with nothing heard of it
-(defq +mesh_redial 10000000 +mesh_patience 15000000 +mesh_alive 30000000)
+(defq +mesh_redial (* 10 +second) +mesh_patience (* 15 +second) +mesh_alive (* 30 +second))
 
 (defun mesh-peer (peers sys)
 	; (mesh-peer peers sys) -> peer

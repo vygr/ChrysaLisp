@@ -8,7 +8,7 @@
 ;a worker with no job for this long ends, its farm has gone and did not
 ;say. A job sent to it as it went is given to another, (job-child), and
 ;it is many times a job, so that is seldom.
-(defq +timeout 10000000)
+(defq +timeout (* 10 +second))
 
 (defun main ()
 	(job-child +timeout (lambda (msg mbox)

@@ -37,13 +37,13 @@
 ;side it leaves; how long it is startled when hit, how long it flashes red
 ;after, how fast it bolts, and how near the place it keeps it is when it
 ;has come, or how long it comes at most, should a rock be there
-(defq +visit_first_least 25000000 +visit_first_more 15000000 +visit_least 150000000 +visit_more 150000000
+(defq +visit_first_least (* 25 +second) +visit_first_more (* 15 +second) +visit_least (* 150 +second) +visit_more (* 150 +second)
 	+visit_from (n2d 520) +visit_gone (n2d 470) +pace_ahead (n2d 60) +pace_out (n2d 0.9) +pace_in (n2d 1.3) +pace_up (n2d 4)
-	+pace_least 2500000 +pace_more 2000000 +come_speed (n2d 90) +leave_speed (n2d 240)
-	+visit_ease (n2d 1.2) +probe_reach (n2d 600) +beam_least (n2d 20) +beam_ray +double_1 +block_least (n2d 10) +probe_wide (n2d 0.55) +probe_high (n2d 0.42) +probe_middle (n2d 0.7) +probe_long 6000000
+	+pace_least 2500000 +pace_more (* 2 +second) +come_speed (n2d 90) +leave_speed (n2d 240)
+	+visit_ease (n2d 1.2) +probe_reach (n2d 600) +beam_least (n2d 20) +beam_ray +double_1 +block_least (n2d 10) +probe_wide (n2d 0.55) +probe_high (n2d 0.42) +probe_middle (n2d 0.7) +probe_long (* 6 +second)
 	+visit_beam_wide (n2d 0.42) +beam_bright +double_1 +beam_facing (n2d 0.97) +beam_held (n2d 0.8)
-	+leave_aside (n2d 0.8) +track_ease (n2d 8) +startle_long 2000000
-	+alarm_long 2500000 +bolt_speed (n2d 380) +near_enough (n2d 6) +come_long 8000000
+	+leave_aside (n2d 0.8) +track_ease (n2d 8) +startle_long (* 2 +second)
+	+alarm_long 2500000 +bolt_speed (n2d 380) +near_enough (n2d 6) +come_long (* 8 +second)
 	;the parts it is made of, of Flight's: the saucer, the ring, the lamp
 	;ball and the triangle; the craft themselves are craft.inc's
 	visitor_parts (list +craft_saucer +craft_ring +craft_ball +craft_delta)

@@ -324,7 +324,7 @@
 (save "old" (cat sy_src "/same.txt"))
 (sync-list sy_src (sync-rules "") sy_kept)
 (save "new" (cat sy_src "/same.txt"))
-(task-sleep 3000000)
+(task-sleep (* 3 +second))
 (assert-eq "a file changed in the second it was hashed is hashed again"
 	(hex-encode (sha256 "new"))
 	(third (some (# (if (eql (first %0) "same.txt") %0)) (sync-list sy_src (sync-rules "") sy_kept))))

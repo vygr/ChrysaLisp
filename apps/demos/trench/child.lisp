@@ -61,6 +61,6 @@
 	;:background): on a node it shares with the app's frames, they come
 	;first and it fills what is left
 	(task-band :background)
-	(job-child 1000000 (lambda (msg mbox)
+	(job-child +second (lambda (msg mbox)
 			(make-chunk (getf msg +job_key) (getf msg +job_reply)
 				(getf msg +chunk_seed) (getf msg +chunk_num)))))

@@ -37,7 +37,7 @@
 (defq +storage_name "@Storage" +storage_group "*Storage" +storage_wait 10 +storage_lf "\n"
 	;how often a tender looks, and how long a member is not heard from
 	;before what it kept is kept by others, microseconds
-	+storage_tick 2000000 +storage_grace 300000000
+	+storage_tick (* 2 +second) +storage_grace (* 300 +second)
 	;how long a block is, in hex, as a name is sent
 	+storage_hex 64)
 
@@ -84,8 +84,8 @@
 	(when svc
 		(defq mbox (storage-send svc type body) answer :nil)
 		(if (eql wait :t)
-			(until (or (setq answer (mail-read-timeout mbox 1000000)) (not (storage-there? svc))))
-			(setq answer (mail-read-timeout mbox (* (ifn wait +storage_wait) 1000000))))
+			(until (or (setq answer (mail-read-timeout mbox +second)) (not (storage-there? svc))))
+			(setq answer (mail-read-timeout mbox (* (ifn wait +storage_wait) +second))))
 		answer))
 
 (defun storage-result (answer)
@@ -229,7 +229,7 @@
 	;quiet already, only what is there now
 	(if quiet
 		(if (mail-poll (list mbox)) (mail-read mbox))
-		(mail-read-timeout mbox (* +storage_wait 1000000))))
+		(mail-read-timeout mbox (* +storage_wait +second))))
 
 ;how many blocks a put has on their way at once
 (defq +storage_put_window 4)
@@ -310,7 +310,7 @@
 			(while (and next (eql how :ok))
 				(bind '(blocks hashes mbox) next)
 				(setq next (storage-put-few svc stream size))
-				(defq has (ifn (mail-read-timeout mbox (* +storage_wait 1000000)) ""))
+				(defq has (ifn (mail-read-timeout mbox (* +storage_wait +second)) ""))
 				(if (/= (length has) (length blocks)) (setq has (pad "" (length blocks) "0")))
 				(each (lambda (block hash had)
 						(setq byte_count (+ byte_count (length block)))
@@ -506,7 +506,7 @@
 	;it, and if not of a member that keeps it, one after another of them
 	;as the blocks go, so that what is ahead comes from several at once.
 	;Where the answer will be, :nil if its part of the manifest can not be had
-	(defq svc (elem-get st +storage_stream_svc) pages (elem-get st +storage_stream_pages))
+	(enum-bind +storage_stream st svc pages)
 	(when (defq hash (storage-pages-name pages at))
 		(unless (storage-pages-has? pages at)
 			(if (nempty? (defq holders (storage-where hash svc)))
@@ -521,8 +521,8 @@
 	;a block by its name, of any member that has it, asked again each
 	;second till there is one, or for secs seconds
 	(defq t0 (pii-time) data :nil)
-	(until (or (setq data (storage-block hash svc)) (> (- (pii-time) t0) (* secs 1000000)))
-		(task-sleep 1000000))
+	(until (or (setq data (storage-block hash svc)) (> (- (pii-time) t0) (* secs +second)))
+		(task-sleep +second))
 	data)
 
 (defun storage-stream-next (st)
@@ -537,7 +537,7 @@
 		((empty? flight)
 			;the end, or a block of the manifest that could not be had
 			(if (< at count) (list :lost (hex-encode (ifn (elem-get pages +storage_pages_lost) "")))))
-		(:t (defq hash (storage-pages-name pages at) data (mail-read-timeout (first flight) 2000000))
+		(:t (defq hash (storage-pages-name pages at) data (mail-read-timeout (first flight) (const (* 2 +second))))
 			(elem-set st +storage_stream_flight (rest flight))
 			(unless (and data (eql (sha256 data) hash))
 				(setq data (storage-block-retry hash svc retry)))
@@ -616,7 +616,7 @@
 	(defq flight (elem-get st +storage_out_flight))
 	(while (> (length flight) most)
 		(bind '(mbox hash) (first flight))
-		(unless (eql (mail-read-timeout mbox (* +storage_wait 1000000)) hash)
+		(unless (eql (mail-read-timeout mbox (* +storage_wait +second)) hash)
 			(elem-set st +storage_out_dirty :lost))
 		(setq flight (rest flight)))
 	(elem-set st +storage_out_flight flight)
@@ -683,8 +683,8 @@
 			;the top of its manifest, the rest as it is read
 			(defq info_mbox (storage-send svc +storage_type_info)
 				stat_mbox (storage-send svc +storage_type_stat name)
-				info (storage-info-read (mail-read-timeout info_mbox (* +storage_wait 1000000)))
-				answer (mail-read-timeout stat_mbox (* +storage_wait 1000000)))
+				info (storage-info-read (mail-read-timeout info_mbox (* +storage_wait +second)))
+				answer (mail-read-timeout stat_mbox (* +storage_wait +second)))
 			(when (and info answer (nempty? answer) (defq entry (store-entry-read answer))
 					(defq pages (storage-pages (elem-get entry +store_entry_hash) (. info :find :block_size) svc)))
 				(defq st (list svc pages (. info :find :block_size) (elem-get pages +storage_pages_bytes)
@@ -856,7 +856,7 @@
 	;what a gopher sent with (storage-walk-send) came back with, as
 	;(storage-walk), waited for so many seconds at most, or with :t till
 	;it comes
-	(and mbox (defq answer (if (eql wait :t) (mail-read mbox) (mail-read-timeout mbox (* (ifn wait +storage_wait) 1000000))))
+	(and mbox (defq answer (if (eql wait :t) (mail-read mbox) (mail-read-timeout mbox (* (ifn wait +storage_wait) +second))))
 		(starts-with "(" answer)
 		(first (read (string-stream answer)))))
 
@@ -1114,7 +1114,7 @@
 							(when (and stop (not (mail-poll (list said))) (mail-poll (list stop)))
 								(mail-send task "stop")
 								(setq stop :nil))
-							(setq answer (mail-read-timeout said (* (if (eql wait :t) 1 wait) 1000000))))
+							(setq answer (mail-read-timeout said (* (if (eql wait :t) 1 wait) +second))))
 						(nql wait :t)
 						(not (storage-there? task))))
 				;the task's mailbox is the service's. Its name, from another
@@ -1123,7 +1123,7 @@
 				;one, but not for ever, the service is up all the same
 				(when (eql answer "ok")
 					(defq t0 (pii-time))
-					(until (or (storage-service name) (> (- (pii-time) t0) 10000000))
+					(until (or (storage-service name) (> (- (pii-time) t0) (const (* 10 +second))))
 						(task-sleep 10000))
 					task)))))
 
@@ -1212,7 +1212,7 @@
 	(setd svc (storage-service) wait 10)
 	(defq t0 (pii-time) seen (storage-seen name svc))
 	(while (and seen (not (>= (first seen) (ifn want (inc (/ (second seen) 2)))))
-			(< (- (pii-time) t0) (* wait 1000000)))
+			(< (- (pii-time) t0) (* wait +second)))
 		(task-sleep 100000)
 		(setq seen (storage-seen name svc)))
 	(and seen (>= (first seen) (ifn want (inc (/ (second seen) 2)))) seen))
@@ -1225,7 +1225,7 @@
 	(when (and (defq state (storage-state svc)) (nempty? (defq tender (. state :find :tender))))
 		(defq mbox (mail-mbox))
 		(mail-send (hex-decode tender) (cat "pass " (hex-encode mbox)))
-		(if (defq answer (mail-read-timeout mbox (* (ifn wait 60) 1000000)))
+		(if (defq answer (mail-read-timeout mbox (* (ifn wait 60) +second)))
 			(map (const str-to-num) (split answer " ")))))
 
 (defun storage-pace (tick grace &optional svc)
@@ -1284,7 +1284,7 @@
 			(setq them (filter (# (nql (first %0) mbox)) them)))
 		(:t (defq mbox (hex-decode text))
 			(setq them (cat (filter (# (nql (first %0) mbox)) them)
-					(list (list mbox (+ (pii-time) (* +storage_record_lease 1000000))))))))
+					(list (list mbox (+ (pii-time) (* +storage_record_lease +second))))))))
 	(elem-set rec 0 them))
 
 (defun storage-recording? (rec)
@@ -1337,7 +1337,7 @@
 	(while (and (< (pii-time) until) (nand stop (mail-poll (list stop))))
 		(when (>= (pii-time) record_next)
 			(each (# (storage-send %0 +storage_type_record (hex-encode record_mbox))) (storage-record-members group))
-			(setq record_next (+ (pii-time) 1000000)))
+			(setq record_next (+ (pii-time) +second)))
 		(if (defq record_text (mail-read-timeout record_mbox 100000))
 			(each (lambda (line) (++ record_lines) (write line)) (split record_text +storage_lf))
 			(write :nil)))

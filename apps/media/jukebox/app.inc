@@ -4,4 +4,4 @@
 ; its spectrum, and how long a task that hears nothing of the window lasts
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defq +rate 44100 +bars 32 +orphan 5000000)
+(defq +rate 44100 +bars 32 +orphan (* 5 +second))

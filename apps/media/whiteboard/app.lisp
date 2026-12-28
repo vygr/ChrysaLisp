@@ -120,7 +120,7 @@
 	;with what is in flight, or a thing let go would be nowhere till the
 	;frame came, a blink. *flown* is what was in flight when last looked
 	*flown* (list) *landing* (list) *landed* (list)
-	rate (/ 1000000 60)
+	rate (/ +second 60)
 	;the board has this much round it, on the screen, each side, that is
 	;not the document: an instrument lies half off the paper as a ruler
 	;does on a desk, and is seen there. What is over the document, the
@@ -926,7 +926,7 @@
 	(when seen
 		(bind '(vx vy vx1 vy1) seen)
 		(each (lambda (entry)
-				(defq tool (elem-get entry +tv_tool) canvas (elem-get entry +tv_canvas))
+				(enum-bind +tv entry tool canvas)
 				(defq held (> (. tool :held) 0) let_go (and (not held) (get :was_held tool)))
 				(def tool :was_held held)
 				(when (and canvas let_go)
@@ -1199,7 +1199,7 @@
 (defun frame-watch ()
 	;a frame the nodes have had for three seconds is not coming. They are
 	;let go, this task draws it, and they are started again when next wanted
-	(when (and *framing* (> (- (pii-time) (get :stamp *stripes*)) 3000000))
+	(when (and *framing* (> (- (pii-time) (get :stamp *stripes*)) (const (* 3 +second))))
 		(. *stripes* :close)
 		(frame-done :failed)))
 

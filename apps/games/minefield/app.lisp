@@ -126,7 +126,7 @@
 
 (defun main ()
 	(defq started :nil game (list) game_board (list) game_adj (list) game_map (list)
-		first_click :t difficulty (list) game_grid :nil click_offset 4 game_over :nil mouse_down 0)
+		first_click :t difficulty (list) game_grid :nil game_over :nil mouse_down 0)
 	(. *window* :open)
 	(while (cond
 			((= (defq id (getf (defq msg (mail-read (task-mbox))) +ev_msg_target_id)) +event_close)
@@ -136,7 +136,7 @@
 			((= id +event_expert) (setq started :t) (board-layout (setq difficulty expert_settings)))
 			((and started (not game_over)
 					(<= +event_click id (+ +event_click (dec (* (first difficulty) (second difficulty))))))
-				(defq cid (- id click_offset))
+				(defq cid (- id +event_click))
 				(bind '(gw gh gn) difficulty)
 				(when first_click (setq first_click :nil game (create-game gw gh gn cid) game_board (first game)
 						game_map (second game) game_adj (third game)))

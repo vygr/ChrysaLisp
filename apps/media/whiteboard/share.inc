@@ -243,7 +243,7 @@
 				(share-add *board* from)
 				(push *share_peers* from)
 				(defq n (++ *share_joined*))
-				(share-send from "w" (cat (str (* n 1000000)) "," (str (* n 100)) "," (if *share_may_save* "1" "0")
+				(share-send from "w" (cat (str (* n +share_ids_each)) "," (str (* n +share_users_each)) "," (if *share_may_save* "1" "0")
 						"," (if *share_trust* "1" "0")))
 				;and the call of the session, if there is one
 				(if *share_voice* (share-voice-send from))))

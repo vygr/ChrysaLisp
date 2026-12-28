@@ -21,7 +21,7 @@
 	;time start again, so a job is given again when its worker has said
 	;nothing for retry_timeout, not when it is slow
 	(task-count -1) ;we will be only collating results !
-	(setd retry_timeout 60000000)
+	(setd retry_timeout (const (* 60 +second)))
 	(defq results (cap (length cmds) (list)))
 	(if (nempty? cmds)
 		(jobs-farm "lib/task/cmd.lisp" (map (# (cat (const (str-alloc +job_size)) %0)) cmds)
@@ -37,7 +37,7 @@
 ;how long a batch of files may take: a minute, and this for each file of
 ;it, one of the largest on one emulated node with much else to do. A batch
 ;given up on is lost, so it is long; a node that has gone is seen at once
-(defq +farm_patience 60000000 +farm_patience_file 5000000
+(defq +farm_patience (* 60 +second) +farm_patience_file (* 5 +second)
 	;what opening a file costs, as so many more bytes of it
 	+farm_file_bytes 1024)
 

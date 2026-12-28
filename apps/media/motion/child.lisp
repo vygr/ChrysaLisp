@@ -176,7 +176,7 @@
 		(:t (if (defq pointer (get :pointer stage))
 				(. pointer :set_place :fig_x px :fig_y py))
 			(def stage :ros_speed (if (/= playing 0) 1.0 0.0))
-			(. stage :advance (/ (n2q dt) 1000000.0))
+			(. stage :advance (/ (n2q dt) (const (n2q +second))))
 			(iframe-keep)))
 	(defq drawn (pii-time) paper (ifn (get :paper_is stage) +argb_black))
 	;the picture where a seek lands, not the way there
@@ -237,7 +237,7 @@
 (defun main ()
 	;one with nothing to do for a while goes, the app has gone or its
 	;frames have stopped
-	(job-child 5000000 (lambda (msg mbox)
+	(job-child (const (* 5 +second)) (lambda (msg mbox)
 			;the film the job is of, after the job's fields; a child that
 			;has another, or can not read it, says nothing, and is let go
 			(when (film-load (slice msg +motion_job_size -1))

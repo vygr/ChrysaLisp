@@ -54,7 +54,7 @@
 (ffi "service/net/lisp_poll" net-poll)
 
 (defq +door_key_file "mesh_key" +door_word "CLDOOR3" +door_nonce_size 16
-	+door_share_size 32 +door_tag_size 32 +door_wait 5000000)
+	+door_share_size 32 +door_tag_size 32 +door_wait (* 5 +second))
 
 ;the version of the link: of all that goes over it once it is through the
 ;door, docs/ai_digest/link_protocol.md. One more each time any of that is

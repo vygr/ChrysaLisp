@@ -70,7 +70,7 @@
 		;given twice as long, so a slow job is not taken for a dead one.
 		(jobs-farm "lib/asm/asm.lisp" (map job units)
 			(list (min (max (length units) (ifn herd 0))
-					(max (length (lisp-nodes :t)) +herd_most)) 1 3) 10000000
+					(max (length (lisp-nodes :t)) +herd_most)) 1 3) (const (* 10 +second))
 			(lambda (msg jobs)
 				;the key it was given, then what it said. A job with an
 				;error is not tried again.
@@ -203,7 +203,7 @@
 	;is not kept, more may come in that second. With force every folder
 	;under the roots is listed. Not a folder whose name begins with a dot
 	(defq kept (if force (env 1) (manifest-load +make_walk)) seen (env 401)
-		now (/ (pii-time) 1000000) stack (cat +source_roots) paths (list) dirty :nil)
+		now (/ (pii-time) +second) stack (cat +source_roots) paths (list) dirty :nil)
 	(while (defq dir (pop stack))
 		(defq k (sym dir) a (age dir) was (get k kept))
 		(unless (and was (= (first was) a))
@@ -326,7 +326,7 @@
 
 (defun scans-save (scans keys)
 	;those of before this second kept, for the next make
-	(defq now (/ (pii-time) 1000000) entries (list))
+	(defq now (/ (pii-time) +second) entries (list))
 	(each (lambda ((k v))
 			(if (< (first v) now)
 				(push entries (list (str k) (first v) (first (second v)) (second (second v)) (third v)))))
@@ -377,7 +377,7 @@
 		(setq scanned :t)
 		(defq units (map (# (cat (const (str-alloc +job_size)) (str %0))) (partition todo 8)))
 		(jobs-farm "lib/asm/scan.lisp" units
-			(list (length units) 1 1) 10000000
+			(list (length units) 1 1) (const (* 10 +second))
 			(lambda (msg jobs)
 				(when (. jobs :job msg)
 					(each (lambda ((f scan h))

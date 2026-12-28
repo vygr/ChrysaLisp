@@ -64,7 +64,7 @@
 
 (defun adam-go (rlg vals to bufs rate least most)
 	; (adam-go rlg vals to bufs rate least most)
-	(defq beta1 (elem-get rlg +rlg_beta1) beta2 (elem-get rlg +rlg_beta2))
+	(enum-bind +rlg rlg beta1 beta2)
 	(go rlg +rl_kernel_adam (cat vals (list (list 'rate (/ rate (- +double_1 beta1))) (list 'unsquash (recip (- +double_1 beta2)))
 		(list 'least least) (list 'most most))) to bufs))
 

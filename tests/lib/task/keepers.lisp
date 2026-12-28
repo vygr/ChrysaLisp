@@ -26,7 +26,7 @@
 (save (cat {(import "lib/task/keepers.inc")} "\n"
 	{(defun main () (defq had "") (keeper-child 5000000 (# (defq was had) (if (eql %0 "slow") (task-sleep 100000)) (setq had (cat %0)) (cat %0 " after " was))))} "\n") kp_child)
 (defq kp_nodes (length (lisp-nodes :t)) kp_team (Keepers kp_child 2) kp_start (pii-time))
-(while (and (> kp_nodes 1) (empty? (. kp_team :up)) (< (- (pii-time) kp_start) 5000000)) (task-sleep 10000))
+(while (and (> kp_nodes 1) (empty? (. kp_team :up)) (< (- (pii-time) kp_start) (* 5 +second))) (task-sleep 10000))
 (defq kp_keys (. kp_team :up))
 (assert-true "there are some if there is another node" (or (= kp_nodes 1) (nempty? kp_keys)))
 (defq kp_asks (map (lambda (&ignore) (str "ask" (!))) kp_keys) kp_ask (# (. kp_team :ask kp_keys %0) (. kp_team :take 5000000)))

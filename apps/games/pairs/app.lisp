@@ -134,7 +134,7 @@
 					(setq *score* (- *score* *mismatch_penalty*)
 						*locked* :t)
 					; Set timer to hide cards after delay
-					(mail-timeout (elem-get select +select_timer) 1000000 0)
+					(mail-timeout (elem-get select +select_timer) +second 0)
 					(update-view)))
 			; First selection
 			(setq *first_pick* index)

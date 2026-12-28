@@ -457,7 +457,7 @@
 	+rock_grains 160 +grain_throw +double_4 +grain_throw_more +double_6 +grain_least +double_1/5
 	+grain_spread (n2d 0.8) +grain_size (n2d 0.25)
 	+mark_radius +double_4 +mark_colour (doubles +double_1 (n2d 0.08) (n2d 0.04)) +gap_look (n2d 450)
-	+second (n2d 1000000) +channel_most (n2d 255)
+	+channel_most (n2d 255)
 	;the trench: its name and seed, its sun; which chunks of it have come;
 	;the farm making them
 	name "first light" seed 0 sun :nil had :nil jobs :nil
@@ -2808,7 +2808,7 @@
 							(if (> detail 0) (cat ", less " (str detail)) "")
 							(sub-frames-status render sub_frames)
 							(music-status)))
-					(if jobs (. jobs :refresh 30000000))))))
+					(if jobs (. jobs :refresh (const (* 30 +second))))))))
 	(config-save)
 	(. music :stop)
 	(if engine (. engine :close))

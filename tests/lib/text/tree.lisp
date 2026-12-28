@@ -347,6 +347,21 @@
 	(map (# (slice %0 (inc (length tt_shader)) -1)) (filter (const nempty?) (split (join tt_said "") tt_lf))))
 (assert-list-eq "places: not asked of Lisp, where a number of more places is a fixed"
 	'() (tt-check "places" "(n2d 0.57735)"))
+(assert-list-eq "time: whole seconds as microseconds, where a time is given or held against the time now, and a bare 1000000 of a sum; not of what may be no time, a part of a second, nor one written so"
+	'("(1) time: 5000000 is (* 5 +second), of root.inc" "(2) time: 1000000 is +second, of root.inc"
+		"(3) time: 30000000 is (* 30 +second), of root.inc" "(4) time: 2000000 is (* 2 +second), of root.inc"
+		"(5) time: 1000000 is +second, of root.inc")
+	(tt-check "time" "(task-sleep 5000000)" "(mail-read-timeout m 1000000)" "(while (< (- (pii-time) t0) 30000000) (task-sleep 1500000))"
+		"(defq until (+ (pii-time) 2000000))" "(/ (- now t0) 1000000)" "(defq ids 1000000 far (+ n 1000000) k (* n 2000000))"
+		"(task-sleep (* 5 +second))" "(task-sleep 0)"))
+(assert-list-eq "fields: two or more of the one record side by side, each to its field's name; not one, of two records or two sets, by another name, apart, nor in a (setq)"
+	'("(1) fields: fields of the one record: (enum-bind +car car s v)"
+		"(2) fields: fields of the one record: (enum-bind +nn_layer l bias size at)")
+	(tt-check "fields" "(defq i 0 s (elem-get car +car_s) v (elem-get car +car_v) j 1)"
+		"(defq bias (elem-get l +nn_layer_bias) size (elem-get l +nn_layer_size) at (elem-get l +nn_layer_at))"
+		"(defq s (elem-get car +car_s) speed (elem-get car +car_v))" "(defq s (elem-get a +car_s) v (elem-get b +car_v))"
+		"(defq s (elem-get a +car_s) v (elem-get a +bus_v))" "(defq s (elem-get a +car_s) i 0 v (elem-get a +car_v))"
+		"(setq s (elem-get a +car_s) v (elem-get a +car_v))"))
 (assert-list-eq "early:a + constant that is a quoted list used in the (defq) that makes it, in a function there too; not in a later (defq), nor a number"
 	'("(1) early: +tt is used in the (defq) that makes it, where it is not yet a constant, use it in a later (defq)"
 		"(2) early: +tt is used in the (defq) that makes it, where it is not yet a constant, use it in a later (defq)")

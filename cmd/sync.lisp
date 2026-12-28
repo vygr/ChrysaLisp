@@ -54,7 +54,7 @@
 		(cond
 			(opt_x
 				(each (# (sync-tell (first %0) (defq mbox (mail-mbox)) +sync_type_quit "")
-						(sync-hear mbox 2000000)) here)
+						(sync-hear mbox (const (* 2 +second)))) here)
 				(print (if (empty? here) "This machine was not taking a sync." "This machine no longer takes a sync.")))
 			(opt_a
 				(cond
@@ -103,7 +103,7 @@
 							(cond
 								((eql id me) " (this machine)")
 								(:t (defq no_modes (sync-no-modes? machine)
-										theirs (sync-root svc rules_text no_modes 20000000))
+										theirs (sync-root svc rules_text no_modes (const (* 20 +second))))
 									;my own top, worked out the once, with modes or without
 									(unless (. mine :find no_modes)
 										(. mine :insert no_modes (hash-tree-root

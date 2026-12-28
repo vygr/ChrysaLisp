@@ -103,7 +103,7 @@
 	;taken for an orphan after 30 s with nothing, longer than Armour keeps a
 	;farm with nothing to do, +farm_idle, so no child goes of its own accord
 	;while its farm is open: the farm tells them all to go
-	(job-child 30000000 (lambda (msg mbox)
+	(job-child (const (* 30 +second)) (lambda (msg mbox)
 			(make-tile (getf msg +job_key) (getf msg +job_reply)
 				(getf msg +city_job_seed) (getf msg +city_job_num)
 				(push (doubles) (slice msg +city_job_data -1))))))

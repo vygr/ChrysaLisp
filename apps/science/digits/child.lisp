@@ -75,4 +75,4 @@
 		(work opened reply key kind step slot count msg)))
 
 (defun main ()
-	(job-child 10000000 (const job)))
+	(job-child (const (* 10 +second)) (const job)))

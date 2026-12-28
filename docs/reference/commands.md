@@ -353,6 +353,15 @@ Usage: check [options] [path] ...
             with a (defq). A name is found where a function
             is called from, so it is the other's that is had.
 
+    time    a whole number of seconds written as microseconds,
+            5000000, where a time is given, or added to, taken
+            from or held against (pii-time), or a bare 1000000
+            in a (*) or a (/): (* 5 +second), of root.inc.
+    fields  two or more fields of the one record, one after
+            the other in a (defq), each to a var of the name of
+            its field: (enum-bind +car car s v) in its place,
+            lib/class/struct.inc, the least work of a read each.
+
     A path that is a folder is the source files in it,
     .vp, .inc, .lisp, .mtn and .shader, and the docs,
     .md, at any depth. If no

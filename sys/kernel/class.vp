@@ -338,7 +338,7 @@
 				;ask at once, so no more than one a second.
 				(assign '((:rsp slot_statics)) '(:r1))
 				(assign '((:r1 statics_sys_mail_full_time)) '(:r0))
-				(vp-add-cr 1000000 :r0)
+				(vp-add-cr +second :r0)
 				(vp-cpy-cr 1 :r2)
 				(assign '(:r2 (:r1 statics_sys_mail_ping_next)) '((:r1 statics_sys_mail_ping_full) :r2))
 				(vpif '(:r0 < :r2))
@@ -1095,7 +1095,7 @@
 		;purge stale nodes
 		(load-fields :rsp '(slot_now slot_purge_nodes) '(:r0 :r1))
 		(vpif '(:r0 >= :r1))
-			(vp-lea-rcr :r0 1000000 :r1)
+			(vp-lea-rcr :r0 +second :r1)
 			(save-fields :rsp `(slot_purge_nodes ,(+ slot_purge purge_now)) '(:r1 :r0))
 			(assign '((:rsp slot_statics)) '(:r0))
 			(call :hmap :each '((:r0 statics_sys_mail_node_map) ($ purge_callback) (& :rsp slot_purge)))

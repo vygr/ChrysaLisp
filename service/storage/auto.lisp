@@ -21,7 +21,7 @@
 (enums +select 0
 	(enum main timer))
 
-(defq +auto_look 10000000)
+(defq +auto_look (* 10 +second))
 
 (defun main ()
 	(defq select (task-mboxes +select_size) running :t svc :nil image :nil)

@@ -59,7 +59,7 @@
 		(progn
 			(mail-send sync (setf-> (str-alloc +stripe_sync_size)
 					(+stripe_sync_reply sync_mbox) (+stripe_sync_have have)))
-			(and (defq text (mail-read-timeout sync_mbox 10000000))
+			(and (defq text (mail-read-timeout sync_mbox (const (* 10 +second))))
 				(defq now (stripes-apply doc items text))
 				(setq bands :nil have now)
 				(>= have version)))))
@@ -101,5 +101,5 @@
 			(+job_reply_key key) (+stripe_reply_y y) (+stripe_reply_drawn drawn))))
 
 (defun main ()
-	(job-child 20000000 (lambda (msg mbox)
+	(job-child (const (* 20 +second)) (lambda (msg mbox)
 			(draw-stripe (getf msg +job_key) (getf msg +job_reply) msg))))

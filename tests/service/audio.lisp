@@ -71,7 +71,7 @@
 (defun ax-asked ()
 	; (ax-asked) -> :nil | (num ...)
 	;the fields of the next message, in their order in +audio_voice
-	(when (defq msg (mail-read-timeout (task-mbox) 1000000))
+	(when (defq msg (mail-read-timeout (task-mbox) +second))
 		(assert-eq "of a voice" +audio_type_voice (getf msg +audio_rpc_type))
 		(map! (# (obj-get msg (+ +str_data +audio_voice_op (* (!) +long_size)) +type_long)) '() 0
 			(/ (- +audio_voice_size +audio_voice_op) +long_size))))

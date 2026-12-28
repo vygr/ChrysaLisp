@@ -224,7 +224,7 @@
 	(mail-send (. scene :find :reply) (cat "done " (str (. scene :find :passed)) " " (str (. scene :find :failed))))
 	(each (# (storage-send (second %0) +storage_type_stop)) (. scene :find :svcs))
 	(defq t0 (pii-time))
-	(while (and (nempty? (mail-enquire (cat (. scene :find :group) ","))) (< (- (pii-time) t0) 3000000))
+	(while (and (nempty? (mail-enquire (cat (. scene :find :group) ","))) (< (- (pii-time) t0) (const (* 3 +second))))
 		(task-sleep 50000))
 	(task-sleep 200000)
 	(each (const pii-remove) (. scene :find :images))
@@ -275,13 +275,13 @@
 		(scene-sweep)
 		(defq scene_said (mail-mbox) scene_heard (mail-mbox) scene_group (cat "*StorageScene" (str (pii-pid)) "_" (str (random 1000000)))
 			scene_child (open-child scene_file +kn_call_run) scene_result :nil scene_going :t scene_next 0
-			scene_until (if (nql wait :t) (+ (pii-time) (* (ifn wait 600) 1000000))) scene_heard_at (pii-time))
+			scene_until (if (nql wait :t) (+ (pii-time) (* (ifn wait 600) +second))) scene_heard_at (pii-time))
 		(when (/= 0 (get-long scene_child 0))
 			(mail-send scene_child (join (list (hex-encode scene_said) scene_group (if record (hex-encode scene_heard) "-")) +storage_lf))
 			;and not for ever: a scene that has gone, it threw, says nothing more,
 			;and is given up on when it and its members have been quiet a minute
 			(while (and scene_going (or (not scene_until)
-						(and (< (pii-time) scene_until) (< (- (pii-time) scene_heard_at) 60000000))))
+						(and (< (pii-time) scene_until) (< (- (pii-time) scene_heard_at) (const (* 60 +second))))))
 				;a recorder asks each member again, and asks those started since
 				(when (and record (>= (pii-time) scene_next))
 					(each (# (storage-send %0 +storage_type_record (hex-encode scene_heard))) (storage-record-members scene_group))
@@ -303,15 +303,15 @@
 		(unless scene_result
 			(say (cat "given up on, " (cond
 						((and scene_until (>= (pii-time) scene_until)) (cat "not done in " (str (ifn wait 600)) "s"))
-						((and scene_until (>= (- (pii-time) scene_heard_at) 60000000)) "nothing said for 60s")
+						((and scene_until (>= (- (pii-time) scene_heard_at) (const (* 60 +second)))) "nothing said for 60s")
 						("it went")))))
 		;that the scene has stopped its members and its store is gone:
 		;what started it may end as soon as this comes back, and the scene
 		;with it, before it had
 		(when scene_result
-			(defq scene_gone (+ (pii-time) 10000000))
+			(defq scene_gone (+ (pii-time) (const (* 10 +second))))
 			(while (and (< (pii-time) scene_gone)
-					(defq scene_msg (mail-read-timeout scene_said 10000000))
+					(defq scene_msg (mail-read-timeout scene_said (const (* 10 +second))))
 					(nql scene_msg "gone"))))
 		;what the members still had to say, they are stopped now, till no more
 		;has come for half a second. After that it is to a mailbox nobody reads

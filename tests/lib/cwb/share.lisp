@@ -205,7 +205,7 @@
 (assert-eq "and not back to its own" "()" (str (sh-pointers sh_a)))
 ;still for longer than is shown
 (. (get :pointer_at sh_a) :each (lambda (id (x y kind down when))
-		(. (get :pointer_at sh_a) :insert id (list x y kind down (- (pii-time) 10000000)))))
+		(. (get :pointer_at sh_a) :insert id (list x y kind down (- (pii-time) (* 10 +second))))))
 (sh-round) (sh-round)
 (assert-eq "a mouse still for a while is shown no more" "()" (str (sh-pointers sh_t)))
 (assert-eq "anywhere" "()" (str (sh-pointers sh_b)))

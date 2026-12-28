@@ -32,7 +32,7 @@
 
 ;how often the farm is looked over, and how long a job may be: a film of
 ;tens of megabytes is one
-(defq +look_rate 1000000 +job_timeout 120000000 +lf "\n")
+(defq +look_rate +second +job_timeout (* 120 +second) +lf "\n")
 
 (defun child-run (said)
 	(defq select (task-mboxes +select_size))

@@ -64,7 +64,7 @@
 ;listen again before +audio_lease is out, or is let go, and a stream not
 ;written to for that long is closed: what is on another node can not be
 ;asked if it is still there, so it has to say so
-(defq +audio_rate 16000 +audio_lease 5000000 +audio_unsaid 0x8000000000000000)
+(defq +audio_rate 16000 +audio_lease (* 5 +second) +audio_unsaid 0x8000000000000000)
 
 ; audio_listen, audio_hush - params, who is to be sent what is heard
 (structure +audio_listen +audio_rpc_size
@@ -121,9 +121,9 @@
 ;and what its value is scaled by
 (defq sfx_blank (setf-> (str-alloc +audio_voice_size) (+audio_rpc_type +audio_type_voice))
 	sfx_count 0 sfx_first :nil
-	+sfx_second (n2d 1000000) +sfx_whole (n2d 65536)
-	sfx_fields (scatter (Fmap 11) :offset (list +audio_voice_offset +sfx_second)
-		:duration (list +audio_voice_duration +sfx_second) :delay (list +audio_voice_delay +sfx_second)
+	+sfx_whole (n2d 65536)
+	sfx_fields (scatter (Fmap 11) :offset (list +audio_voice_offset +double_second)
+		:duration (list +audio_voice_duration +double_second) :delay (list +audio_voice_delay +double_second)
 		:volume (list +audio_voice_volume +sfx_whole) :pan (list +audio_voice_pan +sfx_whole)
 		:pitch (list +audio_voice_pitch +sfx_whole)))
 (each! (# (obj-set sfx_blank (+ (const (+ +str_data +audio_voice_op)) (* (!) +long_size)) +type_long +audio_unsaid)) '() 0
@@ -139,10 +139,10 @@
 				(cond
 					((eql key :adsr)
 						(bind '(attack decay sustain release) value)
-						(setf-> msg (+audio_voice_attack (n2i (* (n2d attack) +sfx_second)))
-							(+audio_voice_decay (n2i (* (n2d decay) +sfx_second)))
+						(setf-> msg (+audio_voice_attack (n2i (* (n2d attack) +double_second)))
+							(+audio_voice_decay (n2i (* (n2d decay) +double_second)))
 							(+audio_voice_sustain (n2i (* (n2d sustain) +sfx_whole)))
-							(+audio_voice_release (n2i (* (n2d release) +sfx_second)))))
+							(+audio_voice_release (n2i (* (n2d release) +double_second)))))
 					((defq field (. sfx_fields :find key))
 						(obj-set msg (+ +str_data (first field)) +type_long (n2i (* (n2d value) (second field)))))
 					((throw "Not said of a sound !" key))))

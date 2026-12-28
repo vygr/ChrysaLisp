@@ -5,7 +5,7 @@
 ;a worker with no job for this long ends. Many times the longest job, the
 ;biggest file is 0.4s on the emulator, as the farm's node may be busy, and
 ;a job sent to it as it went is given to another, (job-child).
-(defq +_timeout 10000000)
+(defq +_timeout (* 10 +second))
 
 ;redirect print
 (redefun print (&rest args)

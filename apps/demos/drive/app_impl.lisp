@@ -178,7 +178,7 @@
 	+sun_push (n2d 1.5)
 	;its pixels across: 4096, the most a Raspberry Pi 4's GPU draws into
 	+sun_low (n2d 0.08) +sun_texels 4096 +sun_size (n2d 610) +sun_deep (n2d 1500) +sun_ahead (n2d 0.48)
-	+sun_moved (n2d 90) +sun_turned (n2d 0.99996) +sun_every 3000000 +sun_looked (n2d 0.866)
+	+sun_moved (n2d 90) +sun_turned (n2d 0.99996) +sun_every (* 3 +second) +sun_looked (n2d 0.866)
 	;the cars' sun map, near.shader, the cars alone, drawn each frame as they
 	;move by the GPU as a pass when it draws the sun's: how many pixels
 	;across, how far across and deep, and how far ahead of the eye of its
@@ -270,7 +270,7 @@
 	+spot_half (n2d 120) +spot_tunnel (n2d 0.6) +spot_every 100000
 	+cheer_loud (n2d 0.7) +cheer_aside (n2d 14) +cheer_up (n2d 2) +cheer_longest (n2d 80) +cheer_quick (n2d 0.7)
 	;a second, of (pii-time)
-	+second (n2d 1000000) +channel_most (n2d 255)
+	+channel_most (n2d 255)
 	;the map, the circuit's plan, ./plan.inc, on lib/nav/race_map.inc: the colour of
 	;the eye and of the cone of its look, how long and how wide; how many
 	;frames between redrawing the eye
@@ -330,7 +330,7 @@
 	;the race kept: the file, the race read whole, what it said in order,
 	;where it is played to, (next t0), when it plays again, and when the
 	;file was last written, so a new one is read and played from its start
-	+race_file "apps/demos/drive/race.lz4" +reel_rest 5000000
+	+race_file "apps/demos/drive/race.lz4" +reel_rest (* 5 +second)
 	live_race (list) live_reel :nil live_reel_at 0 live_reel_made 0
 	live_names (list) live_argbs (list) live_seed 0 live_frames (list) live_play :nil live_seen 0
 	;the race played this far behind its newest frame, ms, eased toward it
@@ -1600,14 +1600,14 @@
 	; (draw-frame)
 	;the ride on, the chunks it wants asked for, and the frame: those of
 	;them in view, and the sky behind them
-	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now moved)) +second)))
+	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now moved)) +double_second)))
 	(setq moved now)
 	(car-on dt)
 	(cars-on dt)
 	(ride-on dt)
 	(cast-on dt)
 	(sound-feed dt)
-	(defq seconds (/ (n2d (- now began)) +second))
+	(defq seconds (/ (n2d (- now began)) +double_second))
 	(day-now seconds)
 	;the land's tree, its four roots
 	(defq asks (list))
@@ -1978,7 +1978,7 @@
 							(music-status))))
 					(music-show)
 					(bar-show)
-					(. jobs :refresh 20000000)))))
+					(. jobs :refresh (const (* 20 +second)))))))
 	(config-save)
 	(sounds-close)
 	(. music :stop)

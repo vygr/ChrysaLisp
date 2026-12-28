@@ -42,7 +42,7 @@
 (env-push)
 
 ;how long a stage is waited for, microseconds, a task started on this node
-(defq +stages_patience 10000000)
+(defq +stages_patience (* 10 +second))
 
 (defun stage (imports fn &rest args)
 	; (stage imports fn [arg ...]) -> stage

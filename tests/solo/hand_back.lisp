@@ -17,7 +17,7 @@
 	(:t (assert-eq "hand back is said" :t (mesh-hand-back hb_port))
 		;it comes at once, over the loopback, it is waited for a little while
 		(defq hb_got :nil hb_t0 (pii-time))
-		(until (or hb_got (> (- (pii-time) hb_t0) 2000000))
+		(until (or hb_got (> (- (pii-time) hb_t0) (* 2 +second)))
 			(unless (setq hb_got (hb-recv hb_socket 64)) (task-sleep 10000)))
 		(assert-eq "a desktop that goes says the port is free" "TAKE" (if hb_got (first hb_got)))
 		(hb-close hb_socket)))

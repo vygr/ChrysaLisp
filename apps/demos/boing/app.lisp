@@ -8,7 +8,7 @@
 
 (defq +frames `',(exec '(map! (# (canvas-load (str *app_root* "data/taoball_" (!) ".cpm") +load_flag_shared)) '() 1 13))
 	+sframes `',(exec '(map! (# (canvas-load (str *app_root* "data/taoball_s_" (!) ".cpm") +load_flag_shared)) '() 1 13))
-	+rate (/ 1000000 30))
+	+rate (/ +second 30))
 
 (ui-window *window* ()
 	(ui-title-bar _ "Boing" (+sym_close +sym_max +sym_min) +event_close)

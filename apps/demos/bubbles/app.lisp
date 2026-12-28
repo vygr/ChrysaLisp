@@ -13,7 +13,7 @@
 	(enum style mode count))
 
 (defq +min_width 300 +min_height 300
-	+rate (/ 1000000 60)
+	+rate (/ +second 60)
 	+min_bubbles 50 +max_bubbles 3000
 	;the pixels of the canvas are in shared memory if the host has it, and
 	;the children draw their slices straight onto them

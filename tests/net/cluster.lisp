@@ -24,7 +24,7 @@
 	(print "\nWaiting for cluster peers to join...")
 	(defq waited 0 max_wait 30)
 	(while (and (<= (length (lisp-nodes)) (length local_nodes)) (< (setq waited (inc waited)) max_wait))
-		(task-sleep 1000000)
+		(task-sleep +second)
 		(prin "[" waited "s: " (length (lisp-nodes)) " nodes] ")
 		(stream-flush (io-stream "stdout")))
 	(print "")

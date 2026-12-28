@@ -67,7 +67,7 @@
 	;a child that connects, runs the code with the connection as h, and says what came of it
 	(open-task (str `(progn
 				(import "service/net/door.inc")
-				(defq h (net-connect "127.0.0.1" ,dr_port) until (+ (pii-time) 30000000))
+				(defq h (net-connect "127.0.0.1" ,dr_port) until (+ (pii-time) (const (* 30 +second))))
 				(while (and (= 0 (logand (net-poll h) 2)) (< (pii-time) until)) (task-sleep 5000))
 				(defq r (catch ,code :nil))
 				(mail-send (hex-decode ,(hex-encode dr_reply))
@@ -111,24 +111,24 @@
 (assert-list-eq "an end that takes the wrong part is not" '("no" "no")
 	(dr-meet dr_key `(door-shake h (hex-decode ,(hex-encode dr_key)) :nil :nil 3000000) 3000000))
 (assert-eq "one that says something else is closed on" "no"
-	(first (dr-meet dr_key '(progn (door-send h "GET / HTTP/1.0 and a good deal more than a nonce" (+ (pii-time) 1000000)) :nil))))
+	(first (dr-meet dr_key '(progn (door-send h "GET / HTTP/1.0 and a good deal more than a nonce" (+ (pii-time) +second)) :nil))))
 (assert-eq "one that says nothing is not waited on for ever" "no"
 	(first (dr-meet dr_key '(progn (task-sleep 1500000) :nil) 400000)))
 (assert-eq "one that sends the word and then goes" "no"
-	(first (dr-meet dr_key '(progn (door-send h +door_head (+ (pii-time) 1000000)) :nil) 600000)))
+	(first (dr-meet dr_key '(progn (door-send h +door_head (+ (pii-time) +second)) :nil) 600000)))
 ;closed on as soon as the word and the version are heard, not when the
 ;rest has come: the child says nothing more and waits for the listener to
 ;close. A listener that waited for the rest would wait as long as the child,
 ;and the module would be lost
 (assert-list-eq "a door of before there were versions is closed on, at once" '("no" "no")
 	(dr-meet dr_key '(progn
-			(door-send h (cat "CLDOOR2" (random-bytes 49)) (+ (pii-time) 30000000))
-			(door-recv h 1 (+ (pii-time) 30000000)) :nil)))
+			(door-send h (cat "CLDOOR2" (random-bytes 49)) (+ (pii-time) (const (* 30 +second))))
+			(door-recv h 1 (+ (pii-time) (* 30 +second))) :nil)))
 (assert-eq "and what it said of its link is kept, for mesh to say" "CLDOOR2" (slice (ifn (first dr_heard) "") 0 7))
 (assert-list-eq "and one of another version, at once too" '("no" "no")
 	(dr-meet dr_key '(progn
-			(door-send h (cat +door_word (char (inc +door_version) 4) (random-bytes +door_rest_size)) (+ (pii-time) 30000000))
-			(door-recv h 1 (+ (pii-time) 30000000)) :nil)))
+			(door-send h (cat +door_word (char (inc +door_version) 4) (random-bytes +door_rest_size)) (+ (pii-time) (* 30 +second)))
+			(door-recv h 1 (+ (pii-time) (* 30 +second))) :nil)))
 (assert-list-eq "not sealed, the dialler said not" '("yes" "yes")
 	(dr-meet dr_key `(door-shake h (hex-decode ,(hex-encode dr_key)) :t :nil 30000000)))
 (assert-eq "so neither end has keys, two of 32 bytes of nothing" (cat "yesU" (hex-encode (apply (const cat) (map! (lambda () (char 0 8)) '() 0 8))))
@@ -150,7 +150,7 @@
 	(nql (slice dr_l 4 68) (slice (first dr_said) 4 68)))
 (assert-list-eq "a share that makes a secret of nothing is not taken, though the key is right" '("no" "yes")
 	(dr-meet dr_key `(progn
-			(defq u (+ (pii-time) 30000000) k (hex-decode ,(hex-encode dr_key)) n (random-bytes 16) z +door_nothing)
+			(defq u (+ (pii-time) (* 30 +second)) k (hex-decode ,(hex-encode dr_key)) n (random-bytes 16) z +door_nothing)
 			(door-send h (cat +door_head n z (char 1 1)) u)
 			(defq hl (door-recv h 60 u) said (cat n (slice hl 11 27) z (slice hl 27 59) (char 1 1)))
 			(door-send h (door-tag k :t said) u)

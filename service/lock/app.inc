@@ -27,12 +27,12 @@
 	;the service, waited for if it is not yet heard of, as it may not be
 	;in the first moments of a session. For two seconds, it was half of
 	;one, which a slow machine with a lot to do ran past now and then
-	(mail-await lock-service :nil :nil 2000000))
+	(mail-await lock-service :nil :nil (const (* 2 +second))))
 
 (defun lock-claim-rpc (key &optional mode timeout)
 	; (lock-claim-rpc key [mode timeout_us]) -> :t | :nil
 	(defq svc (ensure-lock-service) mbox (mail-mbox))
-	(setd mode +lock_mode_write timeout 10000000)
+	(setd mode +lock_mode_write timeout (const (* 10 +second)))
 	(cond
 		((not svc)
 			;there is no lock to have, and what was to be done under it is not
@@ -61,12 +61,12 @@
 (defun lock-release-rpc (key &optional timeout)
 	; (lock-release-rpc key [timeout_us]) -> :t | :nil
 	(if (mail-ask (lock-service) (setf-> (cat (str-alloc +lock_release_size) key)
-				(+lock_rpc_type +lock_type_release)) (ifn timeout 5000000)) :t))
+				(+lock_rpc_type +lock_type_release)) (ifn timeout (const (* 5 +second)))) :t))
 
 (defun lock-history-rpc (&optional timeout)
 	; (lock-history-rpc [timeout_us]) -> list | :nil
 	(if (defq reply (mail-ask (ensure-lock-service) (setf-> (str-alloc +lock_history_size)
-				(+lock_rpc_type +lock_type_history)) (ifn timeout 5000000)))
+				(+lock_rpc_type +lock_type_history)) (ifn timeout (const (* 5 +second)))))
 		(if (empty? reply) (list) (split reply "\n"))))
 
 (defmacro with-lock (spec &rest body)

@@ -87,7 +87,7 @@
 
 ;how often it is looked for if a child has gone, how long one may take to come up,
 ;us, and how often one may be late before it is started again
-(defq +tend_every 1000000 +up_most 20000000 +late_most 4)
+(defq +tend_every +second +up_most (* 20 +second) +late_most 4)
 
 ;these are called by the farm, from inside a method of the keepers, so this is them
 

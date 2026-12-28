@@ -16,4 +16,4 @@
 			(cond (why) ((= count 0) "no WAD in it") ("")))))
 
 (defun main ()
-	(job-child 10000000 work))
+	(job-child (const (* 10 +second)) work))

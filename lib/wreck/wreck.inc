@@ -408,7 +408,8 @@
 	;the leaves of sections of a mass's details by their shapes' keys, their
 	;instances as they stand, each with the faces no other of its section
 	;hides
-	(defq keys (elem-get det +det_keys) bufs (elem-get det +det_bufs) got (Fmap 11) order (list))
+	(enum-bind +det det keys bufs)
+	(defq got (Fmap 11) order (list))
 	(each (lambda (node)
 			(defq slots (second node) i 0)
 			(while (< i (length slots))
@@ -694,8 +695,9 @@
 	;the boxes, (lo hi), as it was built, a patch of a storey is of, one of
 	;its walls along each face and one of its floor, if it is not filled
 	;well by the one round it all, +leg_waste; else none
-	(defq slot (elem-get rec +rec_slot) d (elem-get slot +whole_det) mass (elem-get (get :masses this) d) lohi (elem-get (elem-get (get :details this) d) +det_lohi)
-		ni (elem-get mass +mass_ni) nj (elem-get mass +mass_nj) perim (elem-get mass +mass_perim) walls (* perim (elem-get mass +mass_floors))
+	(defq slot (elem-get rec +rec_slot) d (elem-get slot +whole_det) mass (elem-get (get :masses this) d) lohi (elem-get (elem-get (get :details this) d) +det_lohi))
+	(enum-bind +mass mass ni nj perim)
+	(defq walls (* perim (elem-get mass +mass_floors))
 		;the walls along z1, x1, z0 and x0, as (wreck-wall-bay) has them, and
 		;the floor
 		faces (list (list) (list) (list) (list) (list)) ends (list ni (+ ni nj) (+ ni ni nj) perim))
@@ -1060,7 +1062,8 @@
 	;its sections, (wreck-parts); by a blast, at blast, the finer near it,
 	;and a missile's, some of those sections dust, (wreck-section-open),
 	;none yet if it is to come, ready, (:ready)
-	(defq mass (elem-get rec +rec_mass) id (elem-get rec +rec_id) j (elem-get rec +rec_cell)
+	(enum-bind +rec rec mass id)
+	(defq j (elem-get rec +rec_cell)
 		det (elem-get (get :details this) (elem-get mass +mass_det)) ps (elem-get (elem-get rec +rec_slot) +whole_parts)
 		parts (if (and (/= (first rec) +rung_mass) (> (length ps) +patch_least)) (wreck-parts this det ps blast) '()) dusted (if ready :nil blast))
 	(wreck-hand this thing)
@@ -1544,7 +1547,9 @@
 	;through it, the rest gone, its dust the caller's, (wreck-crushed)
 	(defq world (get :world this) mover (. world :mover) p (cat (. mover :place thing))
 		q (. mover :turned thing) v (cat (. mover :vel thing))
-		o (elem-get rec +rec_origin) lay (elem-get rec +rec_lay) id (elem-get rec +rec_id) storey (within (first rec) +rung_whole) slot (elem-get rec +rec_slot)
+		o (elem-get rec +rec_origin))
+	(enum-bind +rec rec lay id)
+	(defq storey (within (first rec) +rung_whole) slot (elem-get rec +rec_slot)
 		d (if storey (elem-get slot +whole_det) (elem-get slot +slot_det)) det (elem-get (get :details this) d)
 		parts (cond
 			((not storey) (wreck-leaves det slot))
@@ -2387,8 +2392,8 @@
 	; (wreck-slab det p) -> (key at) | :nil
 	;the first piece of the slab of a mass's section of a bay square, its
 	;key and where its instance is
-	(defq secs (elem-get det +det_secs) lkeys (elem-get det +det_lkeys) names (elem-get det +det_names) lplaces (elem-get det +det_lplaces)
-		b (* p +sec_size) i (elem-get secs (+ b +sec_first)) e (+ i (elem-get secs (+ b +sec_leaves))) out :nil)
+	(enum-bind +det det secs lkeys names lplaces)
+	(defq b (* p +sec_size) i (elem-get secs (+ b +sec_first)) e (+ i (elem-get secs (+ b +sec_leaves))) out :nil)
 	(while (< i e)
 		(defq place (elem-get lplaces i))
 		(if (and (>= place +parts_at) (eql (elem-get names (% (elem-get lkeys i) +parts_names)) :slab))

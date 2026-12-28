@@ -78,7 +78,7 @@
 ;ride held still does not keep a node's worth of children and what they
 ;made: it says so to the mailbox of its last job, which is the farm's as
 ;long as the circuit is, a new circuit starting every child again
-(defq +child_waits 30000000)
+(defq +child_waits (* 30 +second))
 
 (defun chunk-sent (kind level seed x z)
 	; (chunk-sent kind level seed x z) -> str

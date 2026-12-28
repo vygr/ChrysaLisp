@@ -116,7 +116,7 @@
 
 (defun next-sec-delay ()
 	; Microseconds remaining until the top of the next second
-	(- 1000000 (% (pii-time) 1000000)))
+	(- +second (% (pii-time) +second)))
 
 (defun main ()
 	(timezone-init (get :clock_timezone *env*))

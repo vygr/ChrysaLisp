@@ -27,3 +27,5 @@
 (bind '(+double_pi +double_hpi +double_2pi)
 	(map (const str-to-double) '("3.141592653589793" "1.5707963267948966" "6.283185307179586")))
 (bind '(+float_pi +float_hpi +float_2pi) (map (const n2f) (list +double_pi +double_hpi +double_2pi)))
+;a second, +second as a double, to make a time in microseconds one in seconds
+(defq +double_second (n2d +second))

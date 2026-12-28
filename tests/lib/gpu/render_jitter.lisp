@@ -16,7 +16,7 @@
 (defun jt-pump (pumped done)
 	;the render's mail read till done says, or two minutes
 	(defq select (list (mail-mbox)) t0 (pii-time))
-	(until (or (done) (> (- (pii-time) t0) 120000000))
+	(until (or (done) (> (- (pii-time) t0) (const (* 120 +second))))
 		(mail-timeout (first select) 20000 0)
 		(bind '(idx msg) (. pumped :read select 0))
 		(. pumped :tick))

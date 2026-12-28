@@ -100,7 +100,7 @@
 	;a frame each twentieth of a second, the training looked for every three
 	;seconds; the races landed drawn every quarter second, their pace over
 	;the last five
-	+frame_rate 50000 +look_rate 3000000 +flush_rate 250000 +pace_span 5000000
+	+frame_rate 50000 +look_rate (* 3 +second) +flush_rate 250000 +pace_span (* 5 +second)
 	;the trainings there are, a +trained each; the one looked at, by its place;
 	;and which of them each demo's tab is of
 	+trainings `'(("Drive drivers" "apps/demos/drive/train_task.lisp" ,+page_drive) ("Robots crew" "apps/demos/robots/train_task.lisp" ,+page_robots) ("Worlds bot" :nil ,+page_worlds))
@@ -146,7 +146,7 @@
 	;the record of each training, by its name: what it said of itself, kept, its
 	;start, its last networks and best, and its history; the file, kept
 	;at most so often while it changes, whether it has since, and when
-	records (Fmap 7) +record_file (cat (get :home *env*) "telemetry.tre") +record_every 10000000
+	records (Fmap 7) +record_file (cat (get :home *env*) "telemetry.tre") +record_every (* 10 +second)
 	;what a record file says it is first, so any other file of the name, an
 	;older app's settings say, is passed over
 	+record_tag :telemetry_record
@@ -227,7 +227,7 @@
 	app_env_ref (weak-ref (env)))
 
 (defq
-+peer_service "*Telemetry_peer" +offer_rate 10000000 +offer_wait 5000000
++peer_service "*Telemetry_peer" +offer_rate (* 10 +second) +offer_wait (* 5 +second)
 	+drivers_file "apps/demos/drive/drivers.tre"
 	;what this system's training last published, offered first, its own
 	+trained_file "apps/demos/drive/trained.tre" +trained_who "your training"
@@ -668,7 +668,8 @@
 	;far; and one that took its colour from one dropped, that one's line
 	;before its own first, and so back, the colour's line on its chart one
 	;line, unbroken
-	(defq c (. cands :find id) means (elem-get c +trainee_means) before (elem-get c +trainee_before))
+	(defq c (. cands :find id))
+	(enum-bind +trainee c means before)
 	(defq points (filter (lambda ((step &ignore)) (>= step base)) means))
 	;its places so far weighed with its last mean as +live_prior races of
 	;it, the middle place if it has none, so it glides on from where its
@@ -880,7 +881,7 @@
 		(:t (defq now (pii-time))
 			(setq trial_times (filter (# (< (- now %0) +pace_span)) trial_times))
 			(defq rate (cond
-				((nempty? trial_times) (/ (* (length trial_times) 10000000) +pace_span))
+				((nempty? trial_times) (/ (* (length trial_times) (const (* 10 +second))) +pace_span))
 				((> step_ms 0) (/ (* step_races 10000) step_ms))
 				(0)))
 			(def (. *progress* :dirty) :maximum (max 1 trial_races) :value (min trial_done trial_races))
@@ -1774,7 +1775,7 @@
 (defun frame ()
 	;all the time since the last eased by, each picture drawn if it
 	;changed; the pictures made again if the window has held a new size
-	(defq now (pii-time) dt (/ (n2q (- now last_t)) 1000000.0))
+	(defq now (pii-time) dt (/ (n2q (- now last_t)) (const (n2q +second))))
 	(setq last_t now)
 	(and trial_new (> (- now flush_t) +flush_rate) (trials-show))
 	(and layout_due (> (- now layout_t) +layout_hold) (panes-fit))

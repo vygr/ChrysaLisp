@@ -27,7 +27,7 @@
 		(assert-eq "and said to be" :here (get :how render))
 		;frames as an app gives them, till one is the GPU's: the one set
 		;aside answers, and is the farm again, however long its shader took
-		(until (or (find (get :how render) '(:gpu :gpu_copy)) (> (- (pii-time) rp_t0) 120000000))
+		(until (or (find (get :how render) '(:gpu :gpu_copy)) (> (- (pii-time) rp_t0) (* 120 +second)))
 			(mail-timeout (first rp_select) 20000 0)
 			(bind '(idx msg) (. render :read rp_select 0))
 			(if (get :parked render) (setq rp_parked :t))

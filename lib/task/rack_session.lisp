@@ -25,7 +25,7 @@
 		(when (get '*rack_gui*)
 			;its own, on this node, not another desktop's of the machine
 			(open-child "service/gui/app.lisp" +kn_call_pin)
-			(mail-await (# (mail-here "@Gui")) :nil :nil 20000000))
+			(mail-await (# (mail-here "@Gui")) :nil :nil (* 20 +second)))
 		(each (lambda (cmdline)
 				(when (nempty? cmdline)
 					(pipe-run cmdline (const said))))
@@ -34,5 +34,5 @@
 (rack-session-clear)
 (task-sleep 200000)
 ;the last line, how long it took, is what says it is all there
-(said (cat "[" (str (/ (- (pii-time) t0) 1000000)) "s]" "\n"))
+(said (cat "[" (str (/ (- (pii-time) t0) +second)) "s]" "\n"))
 (pii-exit)

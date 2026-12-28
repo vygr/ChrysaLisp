@@ -24,7 +24,7 @@
 							(/ (n2q light_x) 65536.0) (/ (n2q light_y) 65536.0) y y1)))))))
 
 (defun main ()
-	(job-child 5000000 (lambda (msg mbox)
+	(job-child (const (* 5 +second)) (lambda (msg mbox)
 			(apply draw-slice (getf-> msg +job_key +job_reply +slice_shared
 					+slice_seed +slice_count +slice_time +slice_light_x +slice_light_y
 					+slice_y +slice_y1)))))

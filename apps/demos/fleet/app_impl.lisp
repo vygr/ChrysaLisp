@@ -133,7 +133,7 @@
 	;on it it feels for a way round, radians, kept so many frames while
 	;still in the way
 	+ahead_step (n2d 15) +ahead_samples 24 +ahead_clear (n2d 25) +ahead_feel (n2d 0.21) +clear_frames 8
-	+second (n2d 1000000) +thousand (n2d 1000)
+	+thousand (n2d 1000)
 	;how often the place is kept if it has changed, in us
 	;the guns: four at the wing tips, each how far to the right of the
 	;cockpit and how far up, in the order they fire, crossing over, as
@@ -3603,7 +3603,7 @@
 	(defq forward (nums-scale back +double_-1) spread_x (view-spread +spread_y (first size) (second size)))
 	(list :seen_when (encode-date) :seen_code (encode-date (date (age (cat *app_root* "app_impl.lisp"))))
 		:seen_size size :seen_spread (thousandths (doubles spread_x +spread_y))
-		:seen_clock (n2i (* (/ (n2d (- frame_last began)) +second) +thousand))
+		:seen_clock (n2i (* (/ (n2d (- frame_last began)) +double_second) +thousand))
 		:seen_forward (thousandths forward) :seen_right (thousandths right) :seen_up (thousandths up)
 		:seen_pointed (if pointed (thousandths (apply (const doubles) pointed)))
 		:seen_pointed_way (if pointed (thousandths (vec-norm (nums-add (nums-add forward
@@ -3779,7 +3779,7 @@
 				(frame-tick took +pace ladder (elem-get select +select_timer))
 				;a child of the farm that has died or is too slow is
 				;started again, its job given out again
-				(if jobs (. jobs :refresh 30000000))
+				(if jobs (. jobs :refresh (const (* 30 +second))))
 				(when (defq rate (frame-rate (hold-up?)))
 					(setq seen_rate rate)
 					(if (eql (. ladder :fit rate) :gpu)

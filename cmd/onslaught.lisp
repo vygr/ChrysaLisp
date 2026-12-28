@@ -218,7 +218,7 @@
 			(opt_b
 				;poll at 20Hz, the game frame rate
 				(defq tick 0 last_keys 0 last_state :nil land "" route :nil retreat :nil
-					end (+ (pii-time) (* opt_b 1000000)))
+					end (+ (pii-time) (* opt_b +second)))
 				(while (and (< (pii-time) end) (defq state (onslaught-state-rpc)))
 					(++ tick)
 					;report each change of state, and every 10 seconds

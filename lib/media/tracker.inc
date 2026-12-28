@@ -2872,7 +2872,7 @@
 	; (tracker-length song rate) -> frames
 	;how long a song plays for, to its end, its ticks played and not mixed
 	(defq measure (tracker-measure song rate) frames :nil)
-	(until (setq frames (tracker-measure-step measure 1000000)) (task-slice))
+	(until (setq frames (tracker-measure-step measure +second)) (task-slice))
 	frames)
 
 (defun tracker-skip (player frames)

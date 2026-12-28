@@ -82,7 +82,7 @@
 	;first; what a job may take a lap of a race before it is given out
 	;again, five times or more what a lap takes a node; and the laps and
 	;how many races a driver learns from in a step, a job
-	+train_measure_seed 900001 +train_measure_laps 1 +train_go +double_1 +train_patience 15000000
+	+train_measure_seed 900001 +train_measure_laps 1 +train_go +double_1 +train_patience (* 15 +second)
 	;the jobs' times are ms, a second so many; the traffic of a measure
 	;raced on its first circuits alone, races of so many laps
 	+train_milli (n2d 1000) +train_traffic_circuits 4 +train_traffic_laps 10

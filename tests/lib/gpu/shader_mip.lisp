@@ -40,7 +40,7 @@
 	;frames, as an app gives them, till one is drawn one of those ways,
 	;however long that takes: the GPU has its shaders made first
 	(defq select (list (mail-mbox)) t0 (pii-time))
-	(until (or (find (get :how render) hows) (> (- (pii-time) t0) 120000000))
+	(until (or (find (get :how render) hows) (> (- (pii-time) t0) (const (* 120 +second))))
 		(mail-timeout (first select) 20000 0)
 		(bind '(idx msg) (. render :read select 0))
 		(when idx

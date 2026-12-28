@@ -25,7 +25,7 @@
 ;its own desktop, of a node that was not there before it was started, not
 ;one of someone at the machine. A host with no display never has one:
 ;that ten seconds is how it is told
-(while (and (empty? (setq am_gui (filter (# (not (find (slice (hex-decode (second (split %0 ","))) +long_size -1) am_before))) (mail-enquire "@Gui,")))) (< (- (pii-time) am_t0) 10000000))
+(while (and (empty? (setq am_gui (filter (# (not (find (slice (hex-decode (second (split %0 ","))) +long_size -1) am_before))) (mail-enquire "@Gui,")))) (< (- (pii-time) am_t0) (* 10 +second)))
 	(task-sleep 50000))
 (cond
 	((starts-with "obj/vp64" (load-path))
@@ -42,7 +42,7 @@
 					(defq who (mail-mbox) t0 (pii-time) seqs (list) data (list))
 					(cond
 						((audio-listen-rpc who)
-							(while (< (- (pii-time) t0) 1000000)
+							(while (< (- (pii-time) t0) +second)
 								(when (defq msg (mail-read-timeout who 100000))
 									(push seqs (getf msg +audio_heard_seq))
 									(push data (slice msg +audio_heard_data -1))))
@@ -106,7 +106,7 @@
 		(defq am_lease (am-ask '(progn
 					(defq who (mail-mbox) t0 (pii-time) last 0)
 					(audio-listen-rpc who)
-					(while (< (- (pii-time) t0) (+ +audio_lease 3000000))
+					(while (< (- (pii-time) t0) (+ +audio_lease (* 3 +second)))
 						(if (mail-read-timeout who 100000) (setq last (- (pii-time) t0))))
 					last)))
 		(defq am_last (if am_lease (str-to-num am_lease) 0))
@@ -117,7 +117,7 @@
 		(defq am_pipe (am-ask '(progn
 					(defq ctl (mail-mbox) done (mail-mbox) file "tests/scratch/test_mic.wav" peak 0)
 					(stages-run (list (sound-stage 'sound-mic (stage-mbox ctl)) (sound-stage 'sound-to-file file)) done)
-					(task-sleep 1000000)
+					(task-sleep +second)
 					(mail-send ctl "")
 					(defq saved (mail-read done) info (sound-info file)
 						stream (file-stream file))
@@ -141,7 +141,7 @@
 	(when (defq am_new (some (# (unless (find %0 am_before) %0)) (lisp-nodes :t)))
 		(open-task "(pii-exit)" am_new +kn_call_pin 0 (mail-mbox)))
 	(setq am_t0 (pii-time))
-	(while (and (pii-alive am_pid) (< (- (pii-time) am_t0) 5000000))
+	(while (and (pii-alive am_pid) (< (- (pii-time) am_t0) (* 5 +second)))
 		(task-sleep 10000))
 	(if (pii-alive am_pid) (pii-kill am_pid))
 	;till no node it added is listed. Not till the count is as it was: the

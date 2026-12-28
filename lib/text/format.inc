@@ -550,7 +550,7 @@
 				(and (< (inc (!)) (length kids))
 					(eql (elem-get (defq b (elem-get kids (inc (!)))) +n_kind) :note)
 					(not (elem-get b +n_blank))
-					(defq from (elem-get k +n_from) to (elem-get k +n_to))
+					(enum-bind +n k from to)
 					(if (= (first from) (first to)) (elem-set k +n_frozen :t) (elem-set k +n_alone :t)))))
 		kids))
 
@@ -818,8 +818,8 @@
 (defun begin-list (n whole)
 	; (begin-list n whole)
 	;open a list, and its frame, how it is to be laid out
-	(defq kids (elem-get n +n_kids) rule (elem-get n +n_rule) pre (elem-get n +n_pre) op (src-op n)
-		rest (- (elem-get n +n_flat) (length pre) 1) f (new-frame n kids rule (+ ind here 1) :broken)
+	(enum-bind +n n kids rule pre)
+	(defq op (src-op n) rest (- (elem-get n +n_flat) (length pre) 1) f (new-frame n kids rule (+ ind here 1) :broken)
 		;the test of a block that is over more than one line, an (and) or an
 		;(or): a condition to a line if it is wider than half the limit
 		over (and (find op '("and" "or"))
@@ -876,9 +876,8 @@
 		((eql (elem-get k +n_kind) :note)
 			(new-line (kid-indent f k) (elem-get k +n_blank))
 			:nil)
-		(:t (defq forms (elem-get f +l_forms) rule (elem-get f +l_rule) cont (elem-get f +l_cont)
-				a (inc (elem-get f +l_a)) kw (elem-get f +l_kw) low (elem-get f +l_low) filling (elem-get f +l_fill)
-				pairs (elem-get f +l_pairs))
+		(:t (enum-bind +l f forms rule cont kw low)
+			(defq a (inc (elem-get f +l_a)) filling (elem-get f +l_fill) pairs (elem-get f +l_pairs))
 			(elem-set f +l_a a)
 			(defq w (cond
 					((= a 0) :nil)
@@ -958,7 +957,7 @@
 
 (defun place-table (f k i)
 	; (place-table f k i)
-	(defq cont (elem-get f +l_cont) cnt (elem-get f +l_cnt))
+	(enum-bind +l f cont cnt)
 	(case (elem-get (elem-get f +l_entries) i)
 		(:head (if (> i 0) (put " ")))
 		(:more (put " "))

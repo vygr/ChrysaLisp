@@ -60,6 +60,9 @@
 (structure +net_wire_hdr 0
 	(uint length type))
 
+;how long a link with no mail to send waits before it says it is there
+(defcvar 'net_beat (* 5 +second))
+
 (structure +net_ping_pkt 0
 	(uint wire_length wire_type)
 	(nodeid peer_node_id)

@@ -7,7 +7,7 @@
 
 (defq *app_root* (path-to-file) *game_state* +game_state_menu *game_state_next* +game_state_menu
 	+zoom_min 1 +zoom_max 3 *zoom* 2 *old_zoom* 0 +frame_rate 20 *running* :t
-	*old_game_state* -1 +rate (/ 1000000 +frame_rate) *game_flags* 0)
+	*old_game_state* -1 +rate (/ +second +frame_rate) *game_flags* 0)
 
 ;debug options
 (case :nil

@@ -46,8 +46,8 @@
 	;was it held up, and how long the look at that took
 	(defq then (pii-time))
 	(pipe-run cmd (lambda (&ignore) :nil))
-	(defq free (- (pii-time) then) held (lock-claim-rpc key mode 30000000)
-		start (pii-time) pipe (Pipe cmd) ended :nil then (+ start (min 3000000 (+ (* 2 free) 100000))))
+	(defq free (- (pii-time) then) held (lock-claim-rpc key mode (const (* 30 +second)))
+		start (pii-time) pipe (Pipe cmd) ended :nil then (+ start (min (const (* 3 +second)) (+ (* 2 free) 100000))))
 	(. pipe :eof)
 	(while (and (not ended) (< (pii-time) then))
 		(task-sleep 10000)

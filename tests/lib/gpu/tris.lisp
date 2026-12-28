@@ -60,7 +60,7 @@
 			(. tf_jobs :add (map! (# (shader-strip tf_vfile tf_pfile (elem-get tf_select +tf_ask)
 							(canvas-key tf_canvas) tf_size tf_size (/ (* (!) tf_size) strips) (/ (* (inc (!)) tf_size) strips)
 							:t tf_draws :nil 0)) '() 0 strips))
-			(mail-timeout (elem-get tf_select +tf_timer) 1000000 0)
+			(mail-timeout (elem-get tf_select +tf_timer) +second 0)
 			(while (> out 0)
 				(defq msg (mail-read (elem-get tf_select (defq idx (mail-select tf_select)))))
 				(case idx
@@ -71,7 +71,7 @@
 					(+tf_ask (setq tf_asked (inc tf_asked))
 						(shader-mesh-send msg (elem-get tf_packed (getf msg +strip_ask_mesh))))
 					(:t (. tf_jobs :refresh 10000000)
-						(mail-timeout (elem-get tf_select +tf_timer) 1000000 0))))
+						(mail-timeout (elem-get tf_select +tf_timer) +second 0))))
 			(mail-timeout (elem-get tf_select +tf_timer) 0 0)
 			;what is said of a frame if a check of it fails
 			(push tf_said (str strips " strips " (/ (- (pii-time) start) 1000) "ms, meshes asked "

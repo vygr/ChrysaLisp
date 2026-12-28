@@ -62,9 +62,9 @@
 	(offset data))
 
 ;a file goes over this much at a time, and how long an answer is waited for
-(defq +sync_chunk 131072 +sync_wait 120000000
+(defq +sync_chunk 131072 +sync_wait (* 120 +second)
 	;how often a service looks for a machine that is new to it
-	+sync_look 10000000)
+	+sync_look (* 10 +second))
 
 (defun sync-rules (text)
 	; (sync-rules text) -> rules
@@ -212,7 +212,7 @@
 	;live is a map to hold them in between one call and the next, for a
 	;task that stays, a service. The file is then read the once, and is
 	;what is there when the task starts again
-	(defq cache (ifn live (Fmap 101)) dirty :nil now (/ (pii-time) 1000000) text :nil)
+	(defq cache (ifn live (Fmap 101)) dirty :nil now (/ (pii-time) +second) text :nil)
 	(and kept (= (. cache :size) 0) (setq text (load kept))
 		(each (lambda (line)
 				(when (defq parts (line-fields line 3))

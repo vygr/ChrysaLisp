@@ -1475,8 +1475,8 @@
 	(while (and (< goods enough) (or (< tries +make_tries) (nor out other)))
 		;the other tasks of the node have a turn between them
 		(task-slice)
-		(defq tried (board-try plan (rnd-hash seed (+ (* grade +board_levels) index) (++ tries)) start hole world exit_in) board (if tried (first tried)) doors (if tried (second tried)) solved (if board (board-solve board (board-start board)) '(:nil 0 0 0))
-			route (elem-get solved +solved_route) against (elem-get solved +solved_against))
+		(defq tried (board-try plan (rnd-hash seed (+ (* grade +board_levels) index) (++ tries)) start hole world exit_in) board (if tried (first tried)) doors (if tried (second tried)) solved (if board (board-solve board (board-start board)) '(:nil 0 0 0)))
+		(enum-bind +solved solved route against)
 		;a ball that goes against the arrows on the way looks to be a fault
 		(when (and route (= against 0)
 				(fits board route)

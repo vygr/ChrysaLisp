@@ -27,14 +27,14 @@
 (def render :out :t)
 (assert-true "not while it is out" (not (frame-due? 1000 4)))
 (def render :out :nil)
-(setq given (+ (pii-time) 1000000))
+(setq given (+ (pii-time) +second))
 (assert-true "nor before its tick" (not (frame-due? 0 4)))
 (setq given (- (pii-time) (* 2 +timer_rate)))
 (assert-true "two ticks on it is" (frame-due? 0 4))
 (assert-true "but not if it takes longer than that" (not (frame-due? 1000000 4)))
 
 ;the tick
-(defq av_timer (mail-mbox) av_at (+ (pii-time) 10000000))
+(defq av_timer (mail-mbox) av_at (+ (pii-time) (* 10 +second)))
 (setq due av_at)
 ;the last frame was given as the one before came back, not by this tick
 (defq frame_took 2000)
@@ -46,7 +46,7 @@
 (assert-eq "or as long as the frame is given" (+ av_at +timer_rate 4000000) due)
 (setq due 0)
 (frame-tick 0 4 av_ladder av_timer)
-(assert-true "one late is not made up for" (<= 0 (- (pii-time) due) 1000000))
+(assert-true "one late is not made up for" (<= 0 (- (pii-time) due) +second))
 (mail-timeout av_timer 0 0)
 
 ;the pointer as a stick
@@ -81,18 +81,18 @@
 ;how many a second
 (defq frames 30 since (- (pii-time) 500000))
 (assert-true "not said within the second" (not (frame-rate :nil)))
-(setq since (- (pii-time) 2000000))
+(setq since (- (pii-time) (* 2 +second)))
 (assert-true "30 in two seconds, 15 a second" (<= 14 (frame-rate :nil) 15))
-(assert-list-eq "and counted from none again" '(0 :t) (list frames (< (- (pii-time) since) 1000000)))
-(setq frames 30 since (- (pii-time) 2000000))
+(assert-list-eq "and counted from none again" '(0 :t) (list frames (< (- (pii-time) since) +second)))
+(setq frames 30 since (- (pii-time) (* 2 +second)))
 (assert-list-eq "none counted while waiting" '(:nil 0) (list (frame-rate :t) frames))
 
 ;the clock of what is drawn
 (defun av-ms (seconds) (n2i (* seconds (const (n2d 1000)))))
-(defq began (- (pii-time) 5000000) frame_last (- (pii-time) 50000))
+(defq began (- (pii-time) (* 5 +second)) frame_last (- (pii-time) 50000))
 (bind '(av_dt av_now) (frame-clock :t))
 (assert-true "how long since the last frame, and the clock" (and (<= 50 (av-ms av_dt) 100) (<= 4990 (av-ms av_now) 6000)))
-(setq frame_last (- (pii-time) 3000000))
+(setq frame_last (- (pii-time) (* 3 +second)))
 (assert-eq "a tenth of a second at the most" +double_1/10 (first (frame-clock :t)))
 (defq av_was (second (frame-clock :t)))
 (setq frame_last (- frame_last 1000000) began (- began 1000000))
@@ -107,7 +107,7 @@
 (assert-eq "not so soon" 0 av_saves)
 (setq kept_at (- (pii-time) +keep_every 1))
 (place-keep '(1 2) (const av-save))
-(assert-list-eq "nor if it is where it was, and looked at again as long after" '(0 :t) (list av_saves (< (- (pii-time) kept_at) 1000000)))
+(assert-list-eq "nor if it is where it was, and looked at again as long after" '(0 :t) (list av_saves (< (- (pii-time) kept_at) +second)))
 (setq kept_at (- (pii-time) +keep_every 1))
 (place-keep '(3 4) (const av-save))
 (assert-eq "moved, it is kept" 1 av_saves)

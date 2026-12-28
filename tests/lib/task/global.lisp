@@ -79,7 +79,7 @@
 	(while (and (< got want) (defq msg (mail-read fm_mbox)))
 		(++ got)
 		(if (. farm :reply msg) (++ started)))
-	(while (defq msg (mail-read-timeout fm_mbox 1000000))
+	(while (defq msg (mail-read-timeout fm_mbox +second))
 		(if (. farm :reply msg) (++ started)))
 	started)
 

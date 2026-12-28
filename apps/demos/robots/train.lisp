@@ -226,7 +226,7 @@
 				(setq bests (map (lambda (best score obeys) (ifn best (train-worth score obeys))) bests first_scores (train-obeys school)) first_scores :nil))
 			;its time up, it ends with an exam, so all that it did is told of; asked to
 			;stop, it does so at once, and what it learnt is kept
-			(and secs (>= (- (pii-time) began) (* secs 1000000)) (setq on :nil))
+			(and secs (>= (- (pii-time) began) (* secs +second)) (setq on :nil))
 			(if stopped (train-keep school bests step turns))
 			(when (and (not stopped) (or (not on) (= (% step +train_exam) 0)))
 				(defq obeyed (train-obeys school) exams (train-exam school) scores (map (const train-score) exams) nets (school-nets school))
@@ -234,7 +234,7 @@
 				(tell-nets nets)
 				(each (lambda (kind score obeys exam net best)
 						(defq name (first (elem-get +crew_frames kind)) worth (train-worth score obeys) better (> worth best))
-						(train-tell "T " (/ (- (pii-time) began) 1000000) " s turn " turn " " name " cleared " (/ score 1000) " of 100 " (train-kinds exam) " holds slows backs packs " (map (# (/ %0 1000)) obeys) (if better " BEST" ""))
+						(train-tell "T " (/ (- (pii-time) began) +second) " s turn " turn " " name " cleared " (/ score 1000) " of 100 " (train-kinds exam) " holds slows backs packs " (map (# (/ %0 1000)) obeys) (if better " BEST" ""))
 						(when better
 							(elem-set bests (!) worth)
 							(train-offer kind (first net) worth turns)

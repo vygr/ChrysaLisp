@@ -51,10 +51,10 @@
 		(slice (second (first (sort jobs (lambda ((ta na) (tb nb))
 				(if (= ta tb) (cmp na nb) (- ta tb)))))) (length "chrysalisp_rack_job_") -1)))
 
-(mail-await (# (mail-first "@Net")) "service/net/app.lisp" +kn_call_run 2000000)
+(mail-await (# (mail-first "@Net")) "service/net/app.lisp" +kn_call_run (* 2 +second))
 ;and a lock, as any session has: a kernel a child sent here builds is
 ;made under one, two children building it at once would collide
-(mail-await lock-service "service/lock/app.lisp" +kn_call_run 2000000)
+(mail-await lock-service "service/lock/app.lisp" +kn_call_run (* 2 +second))
 (net-quiet 300000 4)
 (save (str (pii-pid)) "/tmp/chrysalisp_rack.pid")
 ;the Net service joins the mesh by itself, if this is the first session
@@ -77,7 +77,7 @@
 			(member-leave (cat "build " want)))))
 (while :t
 	;a newer waypoint taken by the herd, looked for each few seconds
-	(when (> (- (pii-time) looked) 5000000)
+	(when (> (- (pii-time) looked) (* 5 +second))
 		(setq looked (pii-time))
 		(and (not (pii-fstat ".git")) (defq at (sync-waypoint "."))
 			(nql (first at) at_start) (sync-clean "." kept)

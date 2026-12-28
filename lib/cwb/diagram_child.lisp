@@ -8,7 +8,7 @@
 (import "./diagram.inc")
 
 (defun main ()
-	(job-child 10000000 (lambda (msg mbox)
+	(job-child (const (* 10 +second)) (lambda (msg mbox)
 			(defq said (list))
 			(each (lambda ((kind file &rest args))
 					(catch (case kind

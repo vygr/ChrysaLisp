@@ -17,7 +17,7 @@
 
 ;how long the GUI is waited for, its name coming to this node by its
 ;pings a moment after the GUI is up
-(defq +gui_patience 5000000)
+(defq +gui_patience (* 5 +second))
 
 (defun app-file (app)
 	(if (ends-with ".lisp" app) app (cat "apps/" app "/app.lisp")))

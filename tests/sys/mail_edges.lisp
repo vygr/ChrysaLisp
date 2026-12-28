@@ -37,7 +37,7 @@
 ;a timed read that gets its mail cancels its timer, so a run of them, each
 ;with a long timeout, leaves nothing behind to slow the next
 (defq me_cnt 0)
-(times 2000 (mail-send me_a "t") (if (eql (mail-read-timeout me_a 60000000) "t") (++ me_cnt)))
+(times 2000 (mail-send me_a "t") (if (eql (mail-read-timeout me_a (* 60 +second)) "t") (++ me_cnt)))
 (assert-eq "a run of timed reads that all get mail" 2000 me_cnt)
 (assert-eq "and the mailbox is empty after" :nil (mail-read-timeout me_a 1000))
 (mail-timeout me_a 1000 7)
@@ -125,7 +125,7 @@
 (save "(defq m (child-said)) (mail-send (hex-decode m) \qheard\q)" "tests/scratch/zz_said.lisp")
 (defq me_heard (mail-mbox))
 (mail-send (open-child "tests/scratch/zz_said.lisp" +kn_call_pin) (hex-encode me_heard))
-(assert-eq "a child told what to do" "heard" (mail-read-timeout me_heard 5000000))
+(assert-eq "a child told what to do" "heard" (mail-read-timeout me_heard (* 5 +second)))
 (pii-remove "tests/scratch/zz_said.lisp")
 
 ;a message is a string, not a list

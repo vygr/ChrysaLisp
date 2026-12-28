@@ -32,5 +32,5 @@
 	;:background): on a node it shares with the app's frames, they come
 	;first and it fills what is left
 	(task-band :background)
-	(job-child 1000000 (lambda (msg mbox)
+	(job-child +second (lambda (msg mbox)
 			(make-table (getf msg +job_key) (getf msg +job_reply) (getf msg +lof_host) (getf msg +lof_gun)))))

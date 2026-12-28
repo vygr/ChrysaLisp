@@ -520,7 +520,7 @@
 ;its face, broken by a bolt and dust by a missile, however far its middle
 (defq tfl_aft (doubles +double_-1 +double_0 +double_0) tfl_big (vessel-tree (capital-sections 5)) tfl_bells (list) tfl_big_hull (. (Hull-wreck :nil '("" "") 1 1) :build tfl_big))
 (each (lambda (det)
-		(defq keys (elem-get det +det_keys) boxes (elem-get det +det_boxes))
+		(enum-bind +det det keys boxes)
 		(each (lambda (k)
 				(when (eql (elem-get keys (/ k +parts_names)) :bell)
 					(defq o (* (!) +lohi_size) box (nums-convert (slice boxes o (+ o +lohi_size)) (doubles)))

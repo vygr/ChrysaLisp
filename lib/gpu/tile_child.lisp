@@ -32,7 +32,7 @@
 				(+tile_reply_x1 x1) (+tile_reply_y1 y1)) data)))
 
 (defun main ()
-	(job-child 5000000 (lambda (msg mbox)
+	(job-child (const (* 5 +second)) (lambda (msg mbox)
 			(apply rect (push (getf-> msg +job_key +job_reply
 						+tile_x +tile_y +tile_x1 +tile_y1 +tile_height +tile_width
 						+tile_file_length +tile_shared)

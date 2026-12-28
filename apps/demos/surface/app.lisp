@@ -21,7 +21,7 @@
 	;the pixels of the canvas are in shared memory if the host has it
 	shared_pixmap (pixmap-shared +width +height 0)
 	;the timer ticks at the rate of a GPU frame, the slow jobs are done every so many
-	+timer_rate (/ 1000000 60) +slow_ticks 30 ticks 0
+	+timer_rate (/ +second 60) +slow_ticks 30 ticks 0
 	program (shader-load +shader_file) controls (list)
 	select :nil id :t
 	start_time (pii-time)
@@ -34,7 +34,7 @@
 	;line was last set, and when that was
 	given 0 frames 0 since (pii-time)
 	;a notice on the status line stays for a while
-	+notice_time 4000000 notice_until 0
+	+notice_time (* 4 +second) notice_until 0
 	;the sliders and CPU or GPU as they were when last closed, (config-save)
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "surface.tre"))
 
@@ -54,7 +54,6 @@
 			(Canvas +width +height +scale))))
 
 ;a second, of (pii-time)
-(defq +second (n2d 1000000))
 
 (defun control-value (control)
 	;the value of the input, from where its slider is, and the
@@ -98,7 +97,7 @@
 (defun frame-values (now)
 	;the inputs of the shader for a frame, from the time and the controls
 	(defq vals (list
-			(list 'time (/ (n2d (- now start_time)) +second))
+			(list 'time (/ (n2d (- now start_time)) +double_second))
 			(list 'resolution (list +width +height))))
 	(each (lambda (control)
 			(enum-bind +control control name type label)
@@ -187,8 +186,8 @@
 					;is looked at
 					(mode-show)
 					(defq now (pii-time))
-					(when (and (> frames 0) (>= (- now since) 1000000))
-						(defq rate (/ (* frames 10000000) (- now since)))
+					(when (and (> frames 0) (>= (- now since) +second))
+						(defq rate (/ (* frames (const (* 10 +second))) (- now since)))
 						(if (> now notice_until)
 							(. *status* :set_text (cat (str (/ rate 10)) "." (str (% rate 10))
 									" frames a second, " (. render :how))))

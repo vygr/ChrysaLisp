@@ -262,7 +262,7 @@
 	(and (defq obj (git-object sha)) (eql (first obj) "commit")
 		(defq line (some (# (if (starts-with "committer " %0) %0)) (split (second obj) "\n")))
 		(defq words (split line " ")) (>= (length words) 2)
-		(* (str-to-num (elem-get words (- (length words) 2))) 1000000)))
+		(* (str-to-num (elem-get words (- (length words) 2))) +second)))
 
 (defun main ()
 	;initialize pipe details and command args, abort on error
@@ -288,6 +288,6 @@
 				;this machine's sync, if it takes one, offers it to the herd
 				(when (defq svc (some (# (if (eql (second %0) (hex-encode (system-id))) (first %0))) (sync-services)))
 					(sync-tell svc (defq mbox (mail-mbox)) +sync_type_spread "")
-					(and (defq reply (sync-hear mbox 5000000)) (= (first reply) 0)
+					(and (defq reply (sync-hear mbox (const (* 5 +second)))) (= (first reply) 0)
 						(print "It is offered to the herd.")))
 				(unless made (print "The time of the commit could not be read from .git, the time now is kept in its place."))))))

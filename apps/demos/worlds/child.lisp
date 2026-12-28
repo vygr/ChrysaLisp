@@ -17,6 +17,6 @@
 ;asked of the play is waited for, and gives way to nothing
 (defun main ()
 	(task-band :background)
-	(job-child 10000000 (lambda (msg mbox)
+	(job-child (const (* 10 +second)) (lambda (msg mbox)
 		(task-band (if (= (getf msg +ask_want) +want_way) :app :background))
 		(mail-send (getf msg +job_reply) (asked-done msg level-kept)))))

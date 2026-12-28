@@ -75,7 +75,7 @@
 	;band after the apps', (task-band :background): on a node it shares
 	;with the app's frames, they come first and it fills what is left
 	(task-band :background)
-	(job-child 30000000 (lambda (msg mbox)
+	(job-child (const (* 30 +second)) (lambda (msg mbox)
 			(bind '(key reply id x y z cubes) (getf-> msg +job_key +job_reply +chunk_id
 				+chunk_x +chunk_y +chunk_z +chunk_cubes))
 			(case cubes

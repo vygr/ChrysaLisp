@@ -51,7 +51,7 @@
 	+blob_ball_2_y +double_1/10 +blob_ball_2_z (n2d 0.65)
 	+tri_cruise (n2d 28) +tri_dash (n2d 170) +tri_turn_most (n2d 0.6) +tri_pull (n2d 14)
 	+tri_show (n2d 0.7)
-	+jelly_ease (n2d 0.6) +jelly_wait_lo (n2d 2500000) +jelly_wait_hi (n2d 4000000)
+	+jelly_ease (n2d 0.6) +jelly_wait_lo (* (n2d 2.5) +double_second) +jelly_wait_hi (* +double_4 +double_second)
 	+jelly_spin +double_1/5 +jelly_bell_film (n2d 1.5) +jelly_core_hues (n2d 0.8)
 	+jelly_core_scale (n2d 0.3) +jelly_core_rise +double_1/4 +jelly_hem_drop (n2d -0.12)
 	+jelly_link_drop +double_-1/5 +jelly_sway (n2d 0.35) +jelly_sway_rate (n2d 1.7)
@@ -59,7 +59,7 @@
 	+jelly_link_scale (n2d 0.07) +jelly_hem_out +double_1/2 +jelly_hem_out_neg +double_-1/2
 	+jelly_hem_x +double_1/4 +jelly_hem_x_neg +double_-1/4 +jelly_hem_z (n2d 0.433)
 	+jelly_hem_z_neg (n2d -0.433)
-	+top_ease +double_6 +top_wait_lo (n2d 500000) +top_wait_hi (n2d 1000000) +top_film (n2d 0.8)
+	+top_ease +double_6 +top_wait_lo (* (n2d 0.5) +double_second) +top_wait_hi +double_second +top_film (n2d 0.8)
 	+top_panels +double_3 +top_spin +double_7 +top_tilt +double_1/5)
 
 ;and how they fly: the chance of skimming the land, the most and the
@@ -88,9 +88,9 @@
 ;fast, and its spin and tumble; and the cone and reach a craft is seen in
 (defq +skim_most (n2d 0.75) +skim_low (n2d 1.1) +skim_fall (n2d 80)
 	+come_nearer (n2d 30) +come_further (n2d 40) +come_aside_most (n2d 1.4) +up_least (n2d -12)
-	+up_most (n2d 45) +ahead_least (n2d 9000000) +ahead_most (n2d 15000000)
-	+come_over_least +double_5 +come_over_most (n2d 40) +gone_snatch_least (n2d 2000000)
-	+gone_snatch_most (n2d 5000000) +gone_least (n2d 3000000) +gone_most (n2d 9000000)
+	+up_most (n2d 45) +ahead_least (* +double_9 +double_second) +ahead_most (* (n2d 15) +double_second)
+	+come_over_least +double_5 +come_over_most (n2d 40) +gone_snatch_least (* +double_2 +double_second)
+	+gone_snatch_most (* +double_5 +double_second) +gone_least (* +double_3 +double_second) +gone_most (* +double_9 +double_second)
 	+along_three_quarters (n2d 0.75) +out_ahead (n2d -300) +out_aside (n2d 420) +out_up (n2d 150)
 	+pass_ahead (n2d -80) +pass_aside (n2d 14) +pass_up +double_3 +stop_ahead (n2d 230)
 	+stop_aside +double_10 +stop_up (n2d 14) +weave_ahead (n2d 85) +weave_ahead_swing (n2d 25)
@@ -101,9 +101,9 @@
 	+spot_aside_near_neg (n2d -13) +spot_aside_far (n2d 15) +spot_aside_far_neg (n2d -15)
 	+spot_aside_wide (n2d 24) +spot_aside_wide_neg (n2d -24) +stop_over (n2d 14)
 	+stop_high_most (n2d 46) +sight_near (n2d 0.3) +sight_mid (n2d 0.7) +sight_far (n2d 0.85)
-	+sight_end (n2d 0.95) +hover_ease (n2d 2.2) +wet_beam_least (n2d 1000000)
+	+sight_end (n2d 0.95) +hover_ease (n2d 2.2) +wet_beam_least +double_second
 	+wet_beam_most (n2d 1300000) +beam_least (n2d 2400000) +beam_most (n2d 3200000)
-	+wet_pace_speed (n2d 15) +wet_pace_least (n2d 6000000) +wet_pace_most (n2d 10000000)
+	+wet_pace_speed (n2d 15) +wet_pace_least (* +double_6 +double_second) +wet_pace_most (* +double_10 +double_second)
 	+away_speed (n2d 45) +d_least (n2d 0.001) +pace_along (n2d 0.9)
 	+zoom_ease (n2d 1.8) +speed_ease (n2d 0.8) +reach_least (n2d 30) +reach_secs (n2d 1.8)
 	+climb_least (n2d -15) +climb_most (n2d 30) +climb_pull (n2d 0.9) +climb_ease (n2d 1.5)
@@ -462,7 +462,7 @@
 	;one way and the other too
 	(bind '(cx cy cz) (get :at craft))
 	(bind '(hx hz) (get :head craft))
-	(defq now (pii-time) phase (get :phase craft) t (/ (n2d (- now (get :born craft))) +second)
+	(defq now (pii-time) phase (get :phase craft) t (/ (n2d (- now (get :born craft))) +double_second)
 		goal (swoop-goal craft t))
 	(bind '(gx gy gz) goal)
 	(defq dx (- gx cx) dz (- gz cz) d (+ (sqrt (+ (* dx dx) (* dz dz))) +d_least)

@@ -185,7 +185,7 @@
 ;quickly the height eases; how far ahead the land is looked at, along the
 ;valleys and by the mouse; how far over it the flight is kept and how
 ;hard it climbs to it; and the sky's brightness by day
-(defq +second (n2d 1000000) +tube_flare (n2d 1.2) +channel_most (n2d 255)
+(defq +tube_flare (n2d 1.2) +channel_most (n2d 255)
 	+height_ease (n2d 0.6) +valley_look_near (n2d 60)
 	+valley_look_mid (n2d 120) +valley_look_far (n2d 240) +mouse_look_near (n2d 40)
 	+mouse_look_mid (n2d 90) +mouse_look_far (n2d 180) +floor_margin (n2d 12) +floor_climb (n2d 0.9)
@@ -512,7 +512,7 @@
 			(setq sway_way turning))
 		(. frame_log :frame)
 		(if (= log_at 0) (setq log_at now))
-		(when (> (- now log_at) 1000000)
+		(when (> (- now log_at) +second)
 			(setq log_at now)
 			(and (> (. frame_log :line now (get :frames frame_log) (list (list "sways" (. frame_log :got :sways))) '()) 60)
 				(eql (get '*env_node_user*) "Test")))))
@@ -536,7 +536,7 @@
 	;where they are, the clouds, and the beams. Forward is along its way,
 	;looking down a little, and it leans into a turn by its lean, the
 	;tangent of the angle, made of its cosine and sine, no angle
-	(defq now (pii-time) dt (/ (n2d (- now moved)) +second))
+	(defq now (pii-time) dt (/ (n2d (- now moved)) +double_second))
 	(setq moved now)
 	(bind '(fx fz lean_to) (case path (:eight (eight-pose dt)) (:valleys (valley-pose dt)) (:t (mouse-pose dt))))
 	;the lean, and how the nose is, sprung to what the way of flying wants,
@@ -561,7 +561,7 @@
 		spread_x (view-spread +spread_y (first size) (second size))
 		lens (view-lens spread_x +spread_y +near +far)
 		view (view-matrix lens look eye)
-		seconds (/ (n2d (- moved began)) +second)
+		seconds (/ (n2d (- moved began)) +double_second)
 		;the GPU's land, or the CPU's of bigger cells, moved under the eye by
 		;whole cells of it
 		gpu (eql (. render :mode) :gpu) fine (and gpu (= detail 0)) cell (if fine +cell +cell_cpu)
@@ -779,7 +779,7 @@
 							(music-status)))
 					;a child of the farm that has died or is too slow is
 					;started again, and its part made again
-					(if jobs (. jobs :refresh 30000000))))))
+					(if jobs (. jobs :refresh (const (* 30 +second))))))))
 	(config-save)
 	(. music :stop)
 	(if jobs (. jobs :close))

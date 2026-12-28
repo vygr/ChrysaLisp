@@ -206,7 +206,7 @@
 		((not *selected*) (. *status* :set_text "Select a note to play"))
 		((call-in?)
 			(call-play *selected*)
-			(setq *into_call* (+ (pii-time) (* (inc (sound-seconds *selected*)) 1000000)))
+			(setq *into_call* (+ (pii-time) (* (inc (sound-seconds *selected*)) +second)))
 			(. *status* :set_text (cat "Playing " (note-text *selected*) " into the call")))
 		(:t (setq *ctl* (mail-mbox) *running_pipe* :play *started* (pii-time))
 			(stages-run (list
@@ -272,7 +272,7 @@
 					(. *status* :set_text "Ready"))
 				(mail-timeout (elem-get select +select_timer) +rate 0)
 				(if (eql *running_pipe* :record)
-					(. *status* :set_text (cat (if *tap* "Recording the call " "Recording ") (time-as-clock (/ (- (pii-time) *started*) 1000000)))))
+					(. *status* :set_text (cat (if *tap* "Recording the call " "Recording ") (time-as-clock (/ (- (pii-time) *started*) +second)))))
 				;the call watched again within its lease, and the calls of the
 				;mesh looked at again
 				(when (> (- (pii-time) *beat*) +call_beat)
@@ -318,7 +318,7 @@
 	;what runs is stopped, and waited for a moment, so a note is saved
 	(when *running_pipe*
 		(pipe-stop)
-		(mail-read-timeout (elem-get select +select_done) 3000000)
+		(mail-read-timeout (elem-get select +select_done) (const (* 3 +second)))
 		(if *tap* (pipe-done)))
 	;the call is left, unless another app shows it as its own, a Whiteboard
 	;in its session's call: a live microphone is never with nothing on the

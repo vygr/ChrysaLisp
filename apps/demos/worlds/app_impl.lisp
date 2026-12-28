@@ -144,13 +144,12 @@
 	+ask_every 400000
 	;the patience to start with, us, with a child that makes a level, as an
 	;emulated node may take a minute and more over one, and one asked of play
-	+patience_level 240000000 +patience_way 30000000
+	+patience_level (* 240 +second) +patience_way (* 30 +second)
 	;how long a help is, seconds, and the most there may be, kept as
 	;thousandths
 	+help_long (n2d 5) +help_most (n2d 15) +help_kept (n2d 1000)
 	;how many of the corners it can the bot runs on into the wall of
 	+bot_rough (n2d 0.75)
-	+second (n2d 1000000)
 	+rate_least 28 +rate_most 55
 	;the Lisp of a frame that is slow, microseconds, for which the ball's
 	;pictures are drawn by turns, how many frames they are all drawn first,
@@ -1334,7 +1333,7 @@
 (defun light-on (dt)
 	; (light-on dt)
 	;the light round by dt, and its slider with it, unless a hand has it
-	(when (> (- (pii-time) light_dragged) 1000000)
+	(when (> (- (pii-time) light_dragged) +second)
 		(setq light_at (+ light_at (/ dt +light_round)) light_at (- light_at (floor light_at)))
 		(defq step (n2i (* light_at (const (n2d +light_steps)))))
 		(if (/= step (get :value *light*)) (def (. *light* :dirty) :value step))))
@@ -1360,7 +1359,7 @@
 	(cond
 		((. render :busy))
 		((hold-on? (const making)) (setq frame_last (pii-time)))
-		(:t (defq start (pii-time) dt (min +double_1/10 (/ (n2d (- start frame_last)) +second)))
+		(:t (defq start (pii-time) dt (min +double_1/10 (/ (n2d (- start frame_last)) +double_second)))
 			(setq frame_last start)
 			(new-canvas)
 			(when (and running level)

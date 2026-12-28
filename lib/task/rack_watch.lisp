@@ -7,7 +7,7 @@
 (when (defq run (child-said))
 	(defq file (cat +rack_alive run))
 	(while (and (defq then (load file)) (< (- (pii-time) (str-to-num then)) +rack_stale))
-		(task-sleep 1000000))
+		(task-sleep +second))
 	(rack-session-clear)
 	;and the files of the run, as what waited would have
 	(each (# (pii-remove (cat %0 run))) (list +rack_cmds +rack_out +rack_alive))

@@ -23,7 +23,7 @@
 			(every (# (find (load (cat "cache/gpu_ways/" %0)) '("gpu" "cpu"))) fg_ways))
 		(defq fg_t0 (pii-time))
 		(assert-true "a kernel tried before is had at once"
-			(and (shader-gpu-kernel-tried (first fg_field)) (< (- (pii-time) fg_t0) 1000000)))
+			(and (shader-gpu-kernel-tried (first fg_field)) (< (- (pii-time) fg_t0) +second)))
 		(defq fg_a (field-grid fg_field -33 -33 -33 2 fg_step 34 fg_vals fg_bufs)
 			fg_b (field-grid fg_field -33 -33 -33 2 fg_step 34 fg_vals fg_bufs))
 		(assert-true "the one grid each time" (every (const =) fg_a fg_b))
