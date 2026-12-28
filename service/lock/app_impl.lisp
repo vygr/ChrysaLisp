@@ -20,19 +20,13 @@
 	;a moment would have its claims dropped, and its locks taken away.
 	(cond
 		((find node nodes)
-			(if (defq idx (some (# (if (eql (first %0) node) (!))) lock_gone))
-				(setq lock_gone (erase lock_gone idx (inc idx))))
+			(perase lock_gone node)
 			:nil)
 		((not (find node known)) :nil)
-		((defq rec (some (# (if (eql (first %0) node) %0)) lock_gone))
-			(> (- now (second rec)) +lock_node_grace))
-		(:t (push lock_gone (list node now))
+		((defq since (pfind lock_gone node))
+			(> (- now since) +lock_node_grace))
+		(:t (pinsert lock_gone node now)
 			:nil)))
-
-(defun lock-drop (locks idx)
-	;one out of a list of locks, the last put in its place
-	(elem-set locks idx (last locks))
-	(pop locks))
 
 (defun lock-find (locks field val)
 	; (lock-find locks field val) -> :nil | idx
@@ -46,7 +40,7 @@
 		(ifn (or (node-died? node nodes known)
 				(> (- now (pfind rec :time)) +lock_default_lease))
 			(++ i)
-			(lock-drop writes i)
+			(elem-erase writes i)
 			(setq changed :t)))
 	; 2. purge reads if lease expired
 	(setq i 0)
@@ -54,7 +48,7 @@
 		(defq rec (elem-get reads i))
 		(ifn (> (- now (pfind rec :time)) +lock_default_lease)
 			(++ i)
-			(lock-drop reads i)
+			(elem-erase reads i)
 			(setq changed :t)))
 	changed)
 
@@ -66,6 +60,12 @@
 		(defq keep (slice history (const (neg (inc +lock_max_history))) -1))
 		(clear history)
 		(each (# (push history %0)) keep)))
+
+(defun lock-let-go (told)
+	;of replies and when, those of longer ago than a lease
+	(each (lambda ((reply at))
+			(if (>= (- now at) +lock_default_lease) (perase told reply)))
+		(partition told 2)))
 
 (defun merge-locks (writes reads pending nodes known now history granted)
 	(defq blocked (list) new_pending (list))
@@ -85,7 +85,7 @@
 							(progn
 								(pinsert req :time now)
 								(push writes req)
-								(push granted (list (pfind req :reply) now))
+								(pinsert granted (pfind req :reply) now)
 								(log-lock-history history "lock" key "write")
 								(mail-send (pfind req :reply) ""))
 							(push blocked req)
@@ -96,7 +96,7 @@
 								(if (defq rec (some (# (if (eql (pfind %0 :key) key) %0)) reads))
 									(pinsert rec :mode (inc (pfind rec :mode)) :time now)
 									(push reads (pmap :key key :path key_path :mode 1 :time now)))
-								(push granted (list (pfind req :reply) now))
+								(pinsert granted (pfind req :reply) now)
 								(log-lock-history history "lock" key "read")
 								(mail-send (pfind req :reply) ""))
 							(push blocked req)
@@ -110,14 +110,14 @@
 			(merge lock_known nodes) (pii-time) lock_history lock_granted)))
 
 (defun unlock-write (key idx)
-	(lock-drop lock_writes idx)
+	(elem-erase lock_writes idx)
 	(log-lock-history lock_history "unlock" key "write"))
 
 (defun unlock-read (key)
 	;one reader of a key less, and the lock gone with its last
 	(when (defq idx (lock-find lock_reads :key key))
 		(defq rec (elem-get lock_reads idx) cnt (dec (pfind rec :mode)))
-		(if (> cnt 0) (pinsert rec :mode cnt) (lock-drop lock_reads idx))
+		(if (> cnt 0) (pinsert rec :mode cnt) (elem-erase lock_reads idx))
 		(log-lock-history lock_history "unlock" key "read")))
 
 (defun main ()
@@ -126,12 +126,12 @@
 		;every node we have ever been routed to
 		lock_known (list)
 		;nodes missing from the routes, and since when
-		lock_gone (list)
-		;the claims granted, and the cancels of claims not yet come, each
-		;(reply time): mail has no order over more than one route, and a
+		lock_gone (pmap)
+		;the claims granted, and the cancels of claims not yet come, by the
+		;reply of each, and when: mail has no order over more than one route, and a
 		;cancel can come before its claim. That claim is dropped as it
 		;comes, it would be granted to nobody. Both are kept a lease
-		lock_granted (list) lock_cancelled (list))
+		lock_granted (pmap) lock_cancelled (pmap))
 	(mail-timeout (elem-get select +select_timer) +check_rate 0)
 	(while :t
 		(let* ((idx (mail-select select)) (msg (mail-read (elem-get select idx))))
@@ -142,9 +142,9 @@
 					(case type
 						(+lock_type_claim
 							(cond
-								((defq idx (some (# (if (eql (first %0) reply_id) (!))) lock_cancelled))
+								((pfind lock_cancelled reply_id)
 									;its caller gave up before it came
-									(setq lock_cancelled (erase lock_cancelled idx (inc idx))))
+									(perase lock_cancelled reply_id))
 								(:t (defq caller_node (task-nodeid reply_id))
 									(push lock_pending (pmap :key key :path key_path :mode mode :reply reply_id
 											:node caller_node :time (pii-time) :timeout timeout))
@@ -159,11 +159,11 @@
 								((defq idx (lock-find lock_pending :reply reply_id))
 									;still waiting, forget it
 									(setq lock_pending (erase lock_pending idx (inc idx))))
-								((not (defq idx (some (# (if (eql (first %0) reply_id) (!))) lock_granted)))
+								((not (pfind lock_granted reply_id))
 									;not come yet, it is dropped when it does
-									(push lock_cancelled (list reply_id (pii-time))))
+									(pinsert lock_cancelled reply_id (pii-time)))
 								;granted as the caller gave up, undo that
-								(:t (setq lock_granted (erase lock_granted idx (inc idx)))
+								(:t (perase lock_granted reply_id)
 									(cond
 										((/= mode +lock_mode_write) (unlock-read key))
 										((defq idx (lock-find lock_writes :reply reply_id)) (unlock-write key idx)))))
@@ -177,7 +177,6 @@
 					(defq nodes (lisp-nodes) now (pii-time)
 						purged (purge-expired lock_writes lock_reads nodes (merge lock_known nodes) now))
 					;what is kept of claims and cancels for a lease, then let go
-					(setq lock_granted (filter (# (< (- now (second %0)) +lock_default_lease)) lock_granted)
-						lock_cancelled (filter (# (< (- now (second %0)) +lock_default_lease)) lock_cancelled))
+					(each (const lock-let-go) (list lock_granted lock_cancelled))
 					(when (or purged (nempty? lock_pending))
 						(locks-grant)))))))

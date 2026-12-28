@@ -1251,6 +1251,201 @@ an angle as the same one from 0 up to 2 pi. One less than 0 by less than
 a double can tell from a whole turn is 0
 ```
 
+### app-canvas
+
+```code
+(app-canvas size) -> canvas
+
+only ever shown, every frame of it the render's, so it has no pixmap,
++canvas_flag_free; opaque, black till the first
+```
+
+### app-canvas-new
+
+```code
+(app-canvas-new)
+
+a canvas of the size wanted, if that is not the size there is, not on
+show till a frame of it is whole, (app-canvas-show)
+```
+
+### app-canvas-show
+
+```code
+(app-canvas-show)
+
+a frame of the new canvas is whole: it goes on show, the old let go of
+```
+
+### app-common
+
+```code
+(app-common id sizes) -> :t | :nil
+
+what every such app does of an event of its window: a size up or down,
+the GUI resized, when the size it is set to is fitted again,
+(view-room), and the music's buttons. :nil if it is none of these
+```
+
+### app-frame-clock
+
+```code
+(app-frame-clock going) -> (dt seconds)
+
+how long since the last frame, a tenth of a second at the most, and what
+the clock says, a frame begun. Held, not going, nothing moves, dt is 0,
+and the clock waits
+```
+
+### app-frame-due?
+
+```code
+(app-frame-due? took cpu) -> :t | :nil
+
+the last frame is whole, and was given a tick or more ago, or its
+(app-frame-pace) if that is more: the next is given at once
+```
+
+### app-frame-pace
+
+```code
+(app-frame-pace took cpu) -> us
+
+how long a frame that took so long here is given: that long if the GPU
+draws it, or cpu times it if the nodes do, so they have the rest
+```
+
+### app-frame-rate
+
+```code
+(app-frame-rate waiting) -> :nil | rate
+
+how many frames were given a second, once a second, else :nil. None are
+counted while waiting, as the app's name is up, (hold-up?)
+```
+
+### app-frame-tick
+
+```code
+(app-frame-tick took cpu ladder timer)
+
+the timer's tick over, it having took so long here: ladder, a (Details), told
+how long the last frame took here, frame_took, and what the GPU took, and not of
+the tick, that makes none if each comes as the last is whole; and the next tick, to
+the mailbox timer, a tick on from when this one was due, so one that
+is late does not make all after it late, or its (app-frame-pace) if that
+is more; and the render's own look round
+```
+
+### app-held?
+
+```code
+(app-held? key ...) -> :nil | :t
+
+is any of these keys held
+```
+
+### app-key-held
+
+```code
+(app-key-held msg) -> :nil | key
+
+held as a key gone down or let go leaves it, and the key, if it is one
+that was not held before: one held down comes again and again, and does
+its work the once
+```
+
+### app-key?
+
+```code
+(app-key? msg) -> :t | :nil
+
+is it a key gone down or let go
+```
+
+### app-music-flip
+
+```code
+(app-music-flip)
+
+the play button pressed: the music on if it was off, or off
+```
+
+### app-music-show
+
+```code
+(app-music-show)
+
+the play button a pause while the music is on, its tip what it does
+```
+
+### app-music-status
+
+```code
+(app-music-status) -> str
+
+the song that is on, for the end of a status line, "" if none is
+```
+
+### app-on-view?
+
+```code
+(app-on-view? msg type) -> :t | :nil
+
+is an event of this type, +ev_type_mouse say, and of the picture
+```
+
+### app-place-keep
+
+```code
+(app-place-keep place saved)
+
+(saved) called if the place is not the one kept, +app_keep_every after that
+was, so where one is and what is seen are kept as it goes, and not only
+as the app quits. (saved) sets kept and kept_at
+```
+
+### app-run-show
+
+```code
+(app-run-show bar on)
+
+the first button of a bar a filled circle while what the app plays
+goes, to hold it, and a circle while it is held: not the music's play
+and pause. The toolbar's row is laid out again, as a symbol is as wide
+as it is
+```
+
+### app-size-set
+
+```code
+(app-size-set wanted)
+
+the window the size of the frame wanted, now; the canvas of it is made
+when the next frame is given, (app-canvas-new). No bigger than the screen
+has room for with the window's title and toolbars, its shape kept,
+(view-room); its border and shadow may be off the screen. The app's
+name, if it is up, is drawn again to fit it, (hold-resize)
+```
+
+### app-stick
+
+```code
+(app-stick msg) -> (x y)
+
+where the pointer of a mouse event of the canvas is over it, from its
+middle, 1 its right edge and its top
+```
+
+### app-zoom-set
+
+```code
+(app-zoom-set sizes at)
+
+the view the size of sizes, ((w h) ...), at, a size up or down, none
+past the ends
+```
+
 ### arc-at
 
 ```code
@@ -2353,7 +2548,7 @@ user, whose eraser it is: a shape another made is left as it is, but
 by the teacher's, +board_teacher, or with no user said. Chris: "students
 could not erase things the teacher or the other student had written"
 swaps is what stands in the place of each thing that was bitten,
-((id (shape ...)) ...), for whoever had hold of it
+(pmap id (shape ...) ...), for whoever had hold of it
 tol, how near a line a point of a thing may be and be left out, see
 (board-bite-shape)
 but, the ids of things that are left as they are whatever covers
@@ -5688,6 +5883,24 @@ is it the signature of this message, by the holder of the secret
 that this is the public key of ?
 ```
 
+### elem-erase
+
+```code
+(elem-erase array idx) -> array
+
+in Lisp till a release binds class/array/lisp_erase here, with a new
+snapshot: the Lock service calls this, and a make, which builds that
+native, has to have the Lock service
+```
+
+### elem-erase2
+
+```code
+(elem-erase2 array idx) -> array
+
+looked up as it is called, so an image from before it still starts
+```
+
 ### empty?
 
 ```code
@@ -7356,25 +7569,6 @@ the text as it is, every character itself; an empty one is never found
 what a frame is in, in it
 ```
 
-### frame-clock
-
-```code
-(frame-clock going) -> (dt seconds)
-
-how long since the last frame, a tenth of a second at the most, and what
-the clock says, a frame begun. Held, not going, nothing moves, dt is 0,
-and the clock waits
-```
-
-### frame-due?
-
-```code
-(frame-due? took cpu) -> :t | :nil
-
-the last frame is whole, and was given a tick or more ago, or its
-(frame-pace) if that is more: the next is given at once
-```
-
 ### frame-forget
 
 ```code
@@ -7424,43 +7618,12 @@ a frame that is on in another, in the one that one is in
 a place in a frame, in the one it is in
 ```
 
-### frame-pace
-
-```code
-(frame-pace took cpu) -> us
-
-how long a frame that took so long here is given: that long if the GPU
-draws it, or cpu times it if the nodes do, so they have the rest
-```
-
-### frame-rate
-
-```code
-(frame-rate waiting) -> :nil | rate
-
-how many frames were given a second, once a second, else :nil. None are
-counted while waiting, as the app's name is up, (hold-up?)
-```
-
 ### frame-size
 
 ```code
 (frame-size) -> (width height)
 
 a frame in pixels, the app's canvas at its scale
-```
-
-### frame-tick
-
-```code
-(frame-tick took cpu ladder timer)
-
-the timer's tick over, it having took so long here: ladder, a (Details), told
-how long the last frame took here, frame_took, and what the GPU took, and not of
-the tick, that makes none if each comes as the last is whole; and the next tick, to
-the mailbox timer, a tick on from when this one was due, so one that
-is late does not make all after it late, or its (frame-pace) if that
-is more; and the render's own look round
 ```
 
 ### fs-walk
@@ -8331,14 +8494,6 @@ went down on, a window being dragged can lag behind the pointer, and
 to look under the pointer again would let go of it
 ```
 
-### held?
-
-```code
-(held? key ...) -> :nil | :t
-
-is any of these keys held
-```
-
 ### hello
 
 ```code
@@ -8444,7 +8599,7 @@ a sun's map of the faces turned from it: a pair is built for the one
 all is made, and the name has been up +hold_name_least, however soon
 it was made: the canvas lets go of its pixmap, what it said still on
 show, its texture, till the first frame of the render's takes its
-place, and it is only ever shown from then on, as (make-canvas)'s.
+place, and it is only ever shown from then on, as (app-canvas)'s.
 Nothing if it has none, as nothing was said after (hold-again). That
 frame is waited for however long the GPU's driver takes to build its
 shaders the first time, the name up all the while: the nodes do not
@@ -8559,7 +8714,7 @@ and the render's own. To be called once there is a render
 ```code
 (hold-resize)
 
-the size wanted is another, (set-size), and the app's name is up: a
+the size wanted is another, (app-size-set), and the app's name is up: a
 canvas of that size on show in place of the one it is on, the
 render's from then on, what that said drawn on it, up as long as that
 has been. Nothing if a frame of the render's is on show, or a canvas
@@ -10096,24 +10251,6 @@ none of it and makes each function again from its VP as it is bound,
 sys/load/class.vp. A make of the system and the apps puts it right
 ```
 
-### key-event?
-
-```code
-(key-event? msg) -> :t | :nil
-
-is it a key gone down or let go
-```
-
-### key-held
-
-```code
-(key-held msg) -> :nil | key
-
-held as a key gone down or let go leaves it, and the key, if it is one
-that was not held before: one held down comes again and again, and does
-its work the once
-```
-
 ### kid-done
 
 ```code
@@ -10613,15 +10750,6 @@ last: what it is asked is kept, and done once none is waiting
 
 the island place i is of, the place its links up end at, each link it
 passes made to skip the next on the way, so the next look is shorter
-```
-
-### make-canvas
-
-```code
-(make-canvas size) -> canvas
-
-only ever shown, every frame of it the render's, so it has no pixmap,
-+canvas_flag_free; opaque, black till the first
 ```
 
 ### map-back
@@ -12585,30 +12713,6 @@ each material by its name, an emap: :colour (r g b), :seen 0 to 1,
 and :map, the file of its picture, if it has one
 ```
 
-### music-flip
-
-```code
-(music-flip)
-
-the play button pressed: the music on if it was off, or off
-```
-
-### music-show
-
-```code
-(music-show)
-
-the play button a pause while the music is on, its tip what it does
-```
-
-### music-status
-
-```code
-(music-status) -> str
-
-the song that is on, for the end of a status line, "" if none is
-```
-
 ### name-folder?
 
 ```code
@@ -13109,15 +13213,6 @@ a bit's mask, name_field, and its position, name_field_bit
 a name of the set, refused if the set has made it already, or a set
 
 of its name before gave it another value
-```
-
-### new-canvas
-
-```code
-(new-canvas)
-
-a canvas of the size wanted, if that is not the size there is, not on
-show till a frame of it is whole, (show-canvas)
 ```
 
 ### new-enum-end
@@ -14092,14 +14187,6 @@ convert to obj-set args
 (off-desktops nodes) -> nodes
 
 the nodes but those that show a desktop, all of them if every one does
-```
-
-### on-view?
-
-```code
-(on-view? msg type) -> :t | :nil
-
-is an event of this type, +ev_type_mouse say, and of the picture
 ```
 
 ### open-child
@@ -15078,16 +15165,6 @@ where it has half the line
 
 moved by a matrix: by as much, if it only moves, or else to where the
 matrix and the place's together put it, what of that a place can say
-```
-
-### place-keep
-
-```code
-(place-keep place saved)
-
-(saved) called if the place is not the one kept, +keep_every after that
-was, so where one is and what is seen are kept as it goes, and not only
-as the app quits. (saved) sets kept and kept_at
 ```
 
 ### place-move
@@ -17260,17 +17337,6 @@ looking. own is how many twelfths of the limit the form may be wide and
 still be one line
 ```
 
-### run-show
-
-```code
-(run-show bar on)
-
-the first button of a bar a filled circle while what the app plays
-goes, to hold it, and a circle while it is held: not the music's play
-and pause. The toolbar's row is laid out again, as a symbol is as wide
-as it is
-```
-
 ### runs-out
 
 ```code
@@ -17879,27 +17945,6 @@ no owner of its own, to be closed, told of a theme or a new size
 the view the keys are for: the text field clicked last, till a click
 
 out of it or it is gone from the screen, else the one the mouse is on
-```
-
-### set-size
-
-```code
-(set-size wanted)
-
-the window the size of the frame wanted, now; the canvas of it is made
-when the next frame is given, (new-canvas). No bigger than the screen
-has room for with the window's title and toolbars, its shape kept,
-(view-room); its border and shadow may be off the screen. The app's
-name, if it is up, is drawn again to fit it, (hold-resize)
-```
-
-### set-zoom
-
-```code
-(set-zoom sizes at)
-
-the view the size of sizes, ((w h) ...), at, a size up or down, none
-past the ends
 ```
 
 ### setoffset
@@ -19493,14 +19538,6 @@ inputs, ((name val) ...), and the pictures it reads, saved to a file
 the velocity of a shot from a gun at from, its host going at own, that
 leaves it at speed and passes through to: its host's speed is in it, so
 what of that is across the way is aimed off, as far as speed can
-```
-
-### show-canvas
-
-```code
-(show-canvas)
-
-a frame of the new canvas is whole: it goes on show, the old let go of
 ```
 
 ### show-pixels
@@ -24892,9 +24929,16 @@ and not written: it is free, and what is known of it stays so till it is wanted
 ```code
 as (shader-vp-place), for a result that is used at once and let go
 
-of, as a draw does. The doubles the last such call of that size gave
-is used again, every number of it is written, so there is no new one
-to make and clear for each object of each frame
+of, (sv-place-done), as a draw does. One let go of is used again,
+every number of it is written, so there is no new one to make and
+clear for each object of each frame. None is had by two draws: a task
+gives way as it fills, and another may draw meanwhile
+```
+
+### sv-place-done
+
+```code
+what (sv-place-again) gave, let go of
 ```
 
 ### sv-pow
@@ -25925,6 +25969,14 @@ Measured, 20 gophers that never came back, the apps waited 9.1 s
 
 did a task start, by the net id (open-child), (open-remote) or a kernel
 gave for it: its mailbox is 0 if it could not
+```
+
+### tenths
+
+```code
+(tenths n [short]) -> str
+
+so many tenths as a number to one place, 41.2; short, with no .0
 ```
 
 ### text-most
@@ -27342,16 +27394,6 @@ a place or a way of numbers as they are written, of any kind
 is any of a ball seen, (view-way?)
 ```
 
-### view-common
-
-```code
-(view-common id sizes) -> :t | :nil
-
-what every such app does of an event of its window: a size up or down,
-the GUI resized, when the size it is set to is fitted again,
-(view-room), and the music's buttons. :nil if it is none of these
-```
-
 ### view-event
 
 ```code
@@ -27360,7 +27402,7 @@ the GUI resized, when the size it is set to is fitted again,
 what a message is for, its target, or event, that of the button that
 runs and holds the app, if it is Esc pressed: once a press, as a key
 held down comes again and again, and not one typed in a text field of
-the app's *window*
+the app's *window*, which keeps if Esc is down
 ```
 
 ### view-fit
@@ -27508,15 +27550,6 @@ across it, of length 1: left, right, bottom, top
 
 how far across the frame sees at a distance of 1, of its shape, w by
 h, and how far up
-```
-
-### view-stick
-
-```code
-(view-stick msg) -> (x y)
-
-where the pointer of a mouse event of the canvas is over it, from its
-middle, 1 its right edge and its top
 ```
 
 ### view-variant

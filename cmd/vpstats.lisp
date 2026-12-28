@@ -23,9 +23,7 @@
 			(defq split_line (split line (const (char-class " ()'\t\r\q")))
 				type (sym (first split_line)))
 			(when (find type +vp_emit_ops)
-				(if (defq i (some (# (if (eql (first %0) type) (!))) inst_list))
-					(elem-set (setq i (elem-get inst_list i)) 1 (inc (second i)))
-					(push inst_list (list type 1))))
+				(pinsert inst_counts type (inc (ifn (pfind inst_counts type) 0))))
 			:nil)
 		(file-stream file)))
 
@@ -34,11 +32,12 @@
 	(when (and
 			(defq stdio (create-stdio))
 			(defq args (options stdio usage)))
-		(defq inst_list (list))
+		(defq inst_counts (pmap))
 		(defq jobs (options-files args))
 		;gather instruction stats
 		(each (const work) (usort jobs))
 		;display results
+		(defq inst_list (partition inst_counts 2))
 		(print "VP instruction usage stats")
 		(print "Total instructions: " (reduce (# (+ %0 (second %1))) inst_list 0))
 		(each (# (print "inst: " (pad (first %0) 16) " cnt: " (pad (second %0) 5)))

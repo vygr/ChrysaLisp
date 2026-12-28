@@ -190,14 +190,14 @@
 	items_total 0 items_got 0 secrets_total 0 secrets_got 0 level_began +double_0 +secret_special 9
 	tally :nil +tally_least +double_1 +tally_most (n2d 12)
 	+count_items ''("BON1" "BON2" "SOUL" "MEGA" "PINV" "PSTR" "PINS" "SUIT" "PMAP" "PVIS")
-	+pickup_says ''(("CLIP" "A CLIP") ("AMMO" "A BOX OF BULLETS") ("SHEL" "SOME SHELLS") ("SBOX" "A BOX OF SHELLS")
-		("ROCK" "A ROCKET") ("BROK" "A BOX OF ROCKETS") ("CELL" "AN ENERGY CELL") ("CELP" "AN ENERGY CELL PACK")
-		("STIM" "A STIMPACK") ("MEDI" "A MEDIKIT") ("BON1" "A HEALTH BONUS") ("BON2" "AN ARMOUR BONUS")
-		("ARM1" "THE ARMOUR") ("ARM2" "THE MEGA ARMOUR") ("SOUL" "A SOULSPHERE") ("MEGA" "A MEGASPHERE")
-		("PINV" "INVULNERABILITY") ("PSTR" "BERSERK") ("PINS" "PARTIAL INVISIBILITY") ("SUIT" "A RADIATION SUIT")
-		("PMAP" "THE COMPUTER MAP") ("PVIS" "LIGHT AMPLIFICATION") ("BPAK" "A BACKPACK")
-		("BKEY" "A BLUE KEYCARD") ("YKEY" "A YELLOW KEYCARD") ("RKEY" "A RED KEYCARD")
-		("BSKU" "A BLUE SKULL KEY") ("YSKU" "A YELLOW SKULL KEY") ("RSKU" "A RED SKULL KEY"))
+	+pickup_says (pmap "CLIP" "A CLIP" "AMMO" "A BOX OF BULLETS" "SHEL" "SOME SHELLS" "SBOX" "A BOX OF SHELLS"
+		"ROCK" "A ROCKET" "BROK" "A BOX OF ROCKETS" "CELL" "AN ENERGY CELL" "CELP" "AN ENERGY CELL PACK"
+		"STIM" "A STIMPACK" "MEDI" "A MEDIKIT" "BON1" "A HEALTH BONUS" "BON2" "AN ARMOUR BONUS"
+		"ARM1" "THE ARMOUR" "ARM2" "THE MEGA ARMOUR" "SOUL" "A SOULSPHERE" "MEGA" "A MEGASPHERE"
+		"PINV" "INVULNERABILITY" "PSTR" "BERSERK" "PINS" "PARTIAL INVISIBILITY" "SUIT" "A RADIATION SUIT"
+		"PMAP" "THE COMPUTER MAP" "PVIS" "LIGHT AMPLIFICATION" "BPAK" "A BACKPACK"
+		"BKEY" "A BLUE KEYCARD" "YKEY" "A YELLOW KEYCARD" "RKEY" "A RED KEYCARD"
+		"BSKU" "A BLUE SKULL KEY" "YSKU" "A YELLOW SKULL KEY" "RSKU" "A RED SKULL KEY")
 	;the face looking to what hurt it, hurt hard, or grinning at a weapon
 	;got, till when, how long, and how hard is hard
 	face_kind :nil face_kind_until +double_0 +face_for +double_1 +face_ouch 20 +face_side (n2d 0.4)
@@ -218,7 +218,7 @@
 	visited (Fset 101) mapping :nil *automap* :nil +map_scale (n2d 0.4) +map_line (n2d 0.8)
 	+map_back 0xff000000 +map_walls 0xffff3030 +map_steps 0xffc08040 +map_ceilings 0xffffe040 +map_known 0xff909090
 	+map_player 0xffffffff
-	+floor_hurts ''((5 10) (7 5) (16 20) (4 20) (11 20)) +floor_ends 11 +floor_every (/ (n2d 32) (n2d 35)) floor_next +double_0
+	+floor_hurts (pmap 5 10 7 5 16 20 4 20 11 20) +floor_ends 11 +floor_every (/ (n2d 32) (n2d 35)) floor_next +double_0
 	;how long ago a thing fell that fell before the game was gone on with
 	+long_ago (n2d 1000)
 	;how near a teleport's line one that moves is taken
@@ -296,7 +296,7 @@
 			(ui-buttons (+sym_pause +sym_step) +event_pause))
 		(ui-label *status* (:text "..." :font :font_body)))
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (make-canvas +small))))
+		(ui-element *canvas* (app-canvas +small))))
 
 (ui-tool-tips *levels* '("level before" "level after"))
 (ui-tool-tips *wads* '("next WAD"))
@@ -942,8 +942,8 @@
 	;ammo: at what (aim) finds, the way the game aimed, else the way the eye
 	;looks, its pellets, (pellet), or what it fires that flies, from just in
 	;front of the eye, (flying)
-	(defq weapon (weapons-of (elem-get weapons +arsenal_held)))
-	(enum-bind +weapon weapon key sound gap pellets spread reach fires least most)
+	(defq key (elem-get weapons +arsenal_held) weapon (weapons-of key))
+	(enum-bind +weapon weapon sound gap pellets spread reach fires least most)
 	;the fist ten times as hard with berserk
 	(and (= key +held_fist) (power? :berserk) (setq least (* least 10) most (* most 10)))
 	(defq now (seconds-now))
@@ -1130,7 +1130,8 @@
 			(setq dy (+ dy (* +gun_drop (/ changing +gun_change)))))
 		((< changing (const (* +double_2 +gun_change)))
 			(setq dy (+ dy (* +gun_drop (- +double_2 (/ changing +gun_change)))))))
-	(bind '(key held flash &ignore) (weapons-of (if (and gun_before (< changing +gun_change)) gun_before gun_now)))
+	(defq key (if (and gun_before (< changing +gun_change)) gun_before gun_now))
+	(bind '(held flash &ignore) (weapons-of key))
 	(bind '(letter flashing) (weapons-firing key (if (and shot_at (eql shot_gun key)) (n2i (/ (- seconds shot_at) +tic)) +shot_tics)))
 	(defq out (doubles) frames (. baked :find :frames)
 		lit (if flashing +gun_lit
@@ -1215,7 +1216,7 @@
 						(say (cond
 							((eql got :weapon) (face-set :evil)
 								(cat "YOU GOT THE " (to-upper (elem-get (weapons-of (elem-get weapons +arsenal_held)) +weapon_name)) "!"))
-							((defq says (some (# (if (eql (first %0) taken) (second %0))) +pickup_says))
+							((defq says (pfind +pickup_says taken))
 								(cat "PICKED UP " says "."))
 							("PICKED UP SOMETHING.")))
 						(sounds-play sounds (cond
@@ -1466,7 +1467,7 @@
 				(setq floor_next (+ clock +floor_every))
 				(defq sector (elem-get (. level :find :sectors)
 						(elem-get (. baked :find :leaf_sectors) (bsp-leaf (. level :find :bsp) (first eye) (neg (third eye)))))
-					hurts (some (# (if (= (first %0) (elem-get sector +sectordef_special)) (second %0))) +floor_hurts))
+					hurts (pfind +floor_hurts (elem-get sector +sectordef_special)))
 				(when (and hurts (not (power? :suit)) (<= (- (second eye) +eye_high) (+ (n2d (elem-get sector +sectordef_floor)) +double_1)))
 					(hurt hurts)
 					;the end of E1M8's kind: 10 or less, the level ends, not the player
@@ -1474,7 +1475,7 @@
 						(. (elem-get weapons +arsenal_stock) :insert :health (max 1 (weapons-stock weapons :health)))
 						(setq died :nil exiting :exit))))
 			;the space held, the weapon fires as often as it may
-			(if (or firing (held? +sc_space)) (fire))
+			(if (or firing (app-held? +sc_space)) (fire))
 			(hunting dt))
 		(defq step (* +speed dt))
 		(setq eye (doubles (+ (first eye) (* step (+ (* go fx) (* side fy))))
@@ -1617,8 +1618,8 @@
 	;the next frame, if the last is whole and there is a level, and the
 	;app's name has been up; with no level yet the name stays up
 	(unless (or (. render :busy) (not baked) (hold-on? (const making)))
-		(if shown (show-canvas))
-		(new-canvas)
+		(if shown (app-canvas-show))
+		(app-canvas-new)
 		(draw-frame)
 		(setq given (pii-time))))
 
@@ -1798,15 +1799,15 @@
 	(time-show)
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
-	(music-show)
+	(app-music-show)
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that took a tick or more drives the next
-				(and (not (. render :busy)) (>= (- (pii-time) given) +timer_rate) (next-frame)))
+				(and (not (. render :busy)) (>= (- (pii-time) given) +app_timer_rate) (next-frame)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((. music :mail idx msg))
 			((= idx +select_task) (if jobs (. jobs :launched msg)))
@@ -1842,28 +1843,28 @@
 						(setq paused (not paused))
 						(time-show))
 					((= id +event_step) (setq paused :t stepping :t) (time-show))
-					((view-common id +sizes))
+					((app-common id +sizes))
 					((= id +event_wad)
 						(cond
 							((empty? wads) (fetch-start))
 							(:t (setq wad_at (% (inc wad_at) (length wads)))
 								(wad-load))))
-					((key-event? msg)
+					((app-key? msg)
 						;each once a press, as a key held down comes again
 						;and again: E uses, the space fires, Tab shows the
 						;automap or puts it away, a number key chooses the
 						;weapon of it, if had
-						(when (defq key (key-held msg))
+						(when (defq key (app-key-held msg))
 							(cond
 								(tally (tally-key))
 								((= key +sc_e) (use-front))
 								((= key +sc_space) (fire))
 								((= key +sc_tab) (automap-show (not mapping)))
 								((<= +sc_1 key +sc_9) (weapons-choose weapons (inc (- key +sc_1)))))))
-					((on-view? msg +ev_type_mouse)
+					((app-on-view? msg +ev_type_mouse)
 						(if (and tally (/= 0 (getf msg +ev_msg_mouse_buttons))) (tally-key) (mouse msg))
 						(. *window* :event msg))
-					((on-view? msg +ev_type_wheel)
+					((app-on-view? msg +ev_type_wheel)
 						;the wheel up goes back and down forward; no more than a
 						;turn's way kept to go, so the eye stops soon after the
 						;wheel does, and a turn the other way goes that way at once
@@ -1876,11 +1877,11 @@
 				(if (find id kept_events)
 					(config-save)))
 			(:t ;the timer, a frame a tick if the last is drawn
-				(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+				(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 				(next-frame)
 				(. render :tick)
 				(if jobs (. jobs :refresh +fetch_patience))
-				(when (defq rate (frame-rate (and baked (hold-up?))))
+				(when (defq rate (app-frame-rate (and baked (hold-up?))))
 					(. *status* :set_text (cond
 						(jobs "fetching Freedoom ...")
 						(fetch_why (cat "Freedoom not fetched: " fetch_why))
@@ -1890,8 +1891,8 @@
 							(if (defq ammo (elem-get w +weapon_ammo)) (cat " " (str (weapons-stock weapons ammo))) "") ", "
 							(str rate) " frames a second, "
 							(. render :how) ", " (elem-get levels level_at) ", " (str tris) " triangles"
-							(music-status)))))
-					(music-show)))))
+							(app-music-status)))))
+					(app-music-show)))))
 	(config-save)
 	(. music :stop)
 	(if jobs (. jobs :close))

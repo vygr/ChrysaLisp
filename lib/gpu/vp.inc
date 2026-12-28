@@ -2626,12 +2626,12 @@
 	;placed vertex each varying of the pixel shader is.
 	(shader-pair vertex pixel)
 	(defq place (shader-vp-vertex vertex) fill (shader-vp-fill pixel)
-		at 32 where (map (lambda ((name type))
-				(defq o at) (setq at (+ at (* (shader-size type) 8))) (list name o))
-			(shader-varyings vertex)))
+		at 32 where (reduce (lambda (where (name type))
+				(defq o at) (setq at (+ at (* (shader-size type) 8))) (pinsert where name o))
+			(shader-varyings vertex) (pmap)))
 	(list vertex pixel place fill
 		(apply (const cat) (cat (list (list)) (map (lambda ((name type))
-						(defq o (second (some (# (if (eql (first %0) name) %0)) where)))
+						(defq o (pfind where name))
 						(map! (# (+ o (* (!) 8))) '() 0 (shader-size type)))
 					(shader-varyings pixel))))))
 
@@ -2679,16 +2679,25 @@
 	(if (> count 0) (place frame verts out count))
 	out)
 
+;the doubles draws have placed vertices in and are done with, by how long
+;they are
+(defq sv_spares (Fmap 31))
+
 (defun sv-place-again (native frame verts)
 	;as (shader-vp-place), for a result that is used at once and let go
-	;of, as a draw does. The doubles the last such call of that size gave
-	;is used again, every number of it is written, so there is no new one
-	;to make and clear for each object of each frame
+	;of, (sv-place-done), as a draw does. One let go of is used again,
+	;every number of it is written, so there is no new one to make and
+	;clear for each object of each frame. None is had by two draws: a task
+	;gives way as it fills, and another may draw meanwhile
 	(bind '(place & attr_slots out_slots) native)
 	(defq verts (shader-verts verts) count (sv-verts-count verts attr_slots)
-		out (memoize (* count out_slots) (sv-doubles (* count out_slots)) 31))
+		n (* count out_slots) out (ifn (pop (. sv_spares :memoize n (const list))) (sv-doubles n)))
 	(if (> count 0) (place frame verts out count))
 	out)
+
+(defun sv-place-done (placed)
+	;what (sv-place-again) gave, let go of
+	(push (. sv_spares :find (length placed)) placed))
 
 (defun shader-verts-str (verts)
 	; (shader-verts-str floats) -> str
@@ -2792,6 +2801,7 @@
 	(each (# (set-long frame (+ s_vary (* (!) 8)) %0)) offsets)
 	(and (nempty? tris) (nempty? placed)
 		((elem-get fill +native_func) frame placed tris pixmap depth))
+	(sv-place-done placed)
 	pixmap)
 
 (defun shader-vp-argb (native frame x y x1 y1 &optional height)

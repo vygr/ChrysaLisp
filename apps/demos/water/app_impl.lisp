@@ -311,7 +311,7 @@
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (make-canvas +small))))
+		(ui-element *canvas* (app-canvas +small))))
 
 (ui-tool-tips *mode* '("auto pilot" "mouse"))
 (ui-tool-tips *music* '("prev" "play" "next"))
@@ -1306,8 +1306,8 @@
 	;view has come
 	(unless (or (. render :busy) (hold-on? (const making)))
 		(defq start (pii-time))
-		(if shown (show-canvas))
-		(new-canvas)
+		(if shown (app-canvas-show))
+		(app-canvas-new)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))))
 
@@ -1370,16 +1370,16 @@
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
-	(music-show)
-	(run-show *swim* swimming)
+	(app-music-show)
+	(app-run-show *swim* swimming)
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +timer_rate))
-	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(setq due (+ (pii-time) +app_timer_rate))
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
-				(if (frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
 			((= idx +select_reply)
@@ -1389,24 +1389,24 @@
 				(cond
 					((= (setq id (view-event msg +event_swim)) +event_close)
 						(setq id :nil))
-					((view-common id +sizes))
+					((app-common id +sizes))
 					((= id +event_swim)
 						;held or let go, and the place kept at once
 						(setq swimming (not swimming))
-						(run-show *swim* swimming)
+						(app-run-show *swim* swimming)
 						(config-save))
 					((= id +event_mode)
 						(setq mode (elem-get '(:auto :mouse) (. *mode* :get_selected)))
 						;the auto pilot taken on finds its way from where the eye is,
 						;out of the caves if it is in them
 						(if (eql mode :auto) (head-out)))
-					((on-view? msg +ev_type_mouse)
-						(setq stick (view-stick msg))
+					((app-on-view? msg +ev_type_mouse)
+						(setq stick (app-stick msg))
 						;the right button held is a sprint
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
 						(setq sprinting (bits? buttons +button_right))
 						(. *window* :event msg))
-					((on-view? msg +ev_type_exit)
+					((app-on-view? msg +ev_type_exit)
 						(setq stick :nil sprinting :nil)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -1416,9 +1416,9 @@
 				(defq took (- (pii-time) start))
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
-				(frame-tick took +pace ladder (elem-get select +select_timer))
+				(app-frame-tick took +pace ladder (elem-get select +select_timer))
 				(. jobs :refresh (const (* 20 +second)))
-				(when (defq rate (frame-rate (hold-up?)))
+				(when (defq rate (app-frame-rate (hold-up?)))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)
@@ -1426,7 +1426,7 @@
 							(sub-frames-status render sub_frames)
 							", depth " (str (n2i (- +surface (second eye))))
 							(if (and (eql mode :auto) (nempty? escape)) ", heading out" "")
-							(music-status)))
+							(app-music-status)))
 					(and +frame_log (frame-log rate since) (setq id :nil))))))
 	(config-save)
 	(. sounds :close)

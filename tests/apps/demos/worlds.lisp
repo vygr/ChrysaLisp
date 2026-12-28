@@ -824,7 +824,7 @@
 ;and none of any by the time they are old
 (import "apps/demos/worlds/puff.inc")
 (assert-list-eq "a line for each floor, each kind whole" '(:t :t :t) (list (= (length *floors*) (length *puff_floors*))
-	(every (# (= (length %0) (inc +puffed_soft))) *puffs*) (every (# (< -1 (second %0) (length *puffs*))) *puff_haps*)))
+	(every (# (= (length %0) (inc +puffed_soft))) *puffs*) (every (lambda ((& (kind &ignore))) (< -1 kind (length *puffs*))) (partition *puff_haps* 2))))
 (assert-list-eq "a cell of the moon at once and a hundredth at a time, and wood" '(:t (0 0)) (progn
 	(defq all (second (puff-roll +floor_dust +double_1 +double_0)) bits 0 part +double_0)
 	(times 100 (bind '(& many left) (puff-roll +floor_dust (const (/ +double_1 (n2d 100))) part)) (setq part left bits (+ bits many)))

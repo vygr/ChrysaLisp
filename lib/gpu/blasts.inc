@@ -65,7 +65,7 @@
 (defclass Blasts (scale mesh) :nil
 	; (Blasts scale mesh) -> blasts
 	;none yet, of things so big, its meshes numbered from mesh on
-	(def this :scale scale :mesh mesh :flashes (list) :showers (list) :ball (Particles (list (+ mesh +blast_puff)) +ball_life)
+	(def this :scale scale :mesh mesh :flashes (list) :showers (pmap) :ball (Particles (list (+ mesh +blast_puff)) +ball_life)
 		:smoke (Particles (list (+ mesh +blast_puff)) +smoke_life) :fires (Fires (+ mesh +blast_fire) +fires_most))
 
 	(defmethod :meshes (render)
@@ -79,10 +79,10 @@
 	(defmethod :shower (tone)
 		; (. blasts :shower tone) -> particles
 		;the sparks and shards of one paint, a draw of each its own
-		(defq own (some (# (if (eql (first %0) tone) (second %0))) (get :showers this)))
+		(defq own (pfind (get :showers this) tone))
 		(unless own
 			(defq mesh (get :mesh this))
-			(push (get :showers this) (list tone (setq own (Particles (list (+ mesh +blast_shard) (+ mesh +blast_streak)) +sparks_life)))))
+			(pinsert (get :showers this) tone (setq own (Particles (list (+ mesh +blast_shard) (+ mesh +blast_streak)) +sparks_life))))
 		own)
 
 	(defmethod :spark (at seconds way)
@@ -149,7 +149,7 @@
 
 	(defmethod :clear ()
 		; (. blasts :clear) -> blasts
-		(each (# (. (second %0) :clear)) (get :showers this))
+		(each (# (. (second %0) :clear)) (partition (get :showers this) 2))
 		(def this :flashes (list))
 		(. (get :ball this) :clear)
 		(. (get :smoke this) :clear)
@@ -168,7 +168,7 @@
 			(reduce (lambda (out (tone shower))
 					(cat out (. shower :draws seconds (cat spots (list (list 'gravity +spark_pull) (list 'long (* +spark_long scale))))
 						(list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'eye eye) (list 'tone tone) (list 'hot +spark_colour)) '() +spark_files)))
-				(get :showers this) (list))))
+				(partition (get :showers this) 2) (list))))
 )
 
 ;module

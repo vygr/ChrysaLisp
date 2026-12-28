@@ -166,7 +166,7 @@
 	(bind '(x y) (. this :sp_get_pos))
 	(defq xv (get :man_xv this) yv (get :man_yv this)
 		man_jump (get :man_jump this) h (get :sp_h this) w (get :sp_w this)
-		tile_h +tile_height tile_w +tile_width
+		tile_h +map_tile_height tile_w +map_tile_width
 		max_x (- (* +map_width tile_w) w))
 
 	(unless (bits? *game_controls* +fkey_keya)

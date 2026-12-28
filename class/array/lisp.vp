@@ -24,6 +24,53 @@
 	(exit :array (sym (cat :lisp_ (rest %0))) '(:r6 :r7))
 	(vp-ret))
 
+(defun array-lisp-erase (fn verase usage pair)
+	;a binding of :erase or of :erase2, one element out or two, the last of
+	;them put in the place. The method is the array's own, so a list lets go
+	;of what it held, and a raw array moves elements as wide as its are. How
+	;wide comes of (:get_raw), 0 of a list, its references. A pair is one of
+	;those counted from the end: two that are of different pairs would be
+	;put where they are had from
+	(vp-rdef (a i len size begin num_vt vt))
+	(entry :array fn '(:r0 :r1))
+	(gotoif-lisp-args-sig 'error1 :r1 2)
+	(vp-push :r0 :r1)
+	(array-bind-args :r1 `(,a ,i))
+	(f-bind :num :vtable num_vt)
+	(assign `((,i +obj_vtable)) `(,vt))
+	(gotoif `(,vt /= ,num_vt) 'error2)
+	(assign `((,i +num_value) (,a +array_length)) `(,i ,len))
+	(seq-elem-index i len)
+	(gotoif `(,i < 0) 'error3)
+	(gotoif `(,i >= ,len) 'error3)
+	(when pair
+		(vp-sub-rr i len)
+		(vp-and-cr 1 len)
+		(gotoif `(,len /= 0) 'error3))
+	(vp-push a i)
+	(call :seq :get_raw `(,a) '(& & & :r3) :r1)
+	(vp-pop a i)
+	(vpif '(:r3 = 0))
+		(vp-cpy-cr +ptr_size :r3)
+	(endif)
+	(vp-mul-rr :r3 i)
+	(assign `((,a +array_begin)) `(,begin))
+	(vp-add-rr begin i)
+	(call :array verase `(,a ,i) '(:r0 &) :r2)
+	(vp-cpy-rr :r0 :r1)
+	(class/obj/ref :r1 :r2)
+	(vp-pop :r0 :r2)
+	(exit :array fn '(:r0 :r1))
+	(vp-ret)
+(vp-label 'error3)
+	(vp-pop :r0 :r1)
+	(jump :lisp :repl_error `(:r1 ,usage +error_msg_not_valid_index))
+(vp-label 'error2)
+	(vp-pop :r0 :r1)
+(vp-label 'error1)
+	(jump :lisp :repl_error `(:r1 ,usage +error_msg_wrong_types))
+	(signature '(:array :num)))
+
 (def-method :array :lisp_nums)
 	;inputs
 	;:r0 = lisp object (ptr)
@@ -194,6 +241,40 @@
 (vp-label 'error)
 	(jump :lisp :repl_error '(:r1 "(pop array)" +error_msg_wrong_types))
 	(signature '(:array))
+
+(def-func-end)
+
+(def-method :array :lisp_erase)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :d0-:d15
+	;info
+	;one element out, the last put in its place, so the order is not kept
+	;and nothing is moved up
+
+	(array-lisp-erase :lisp_erase :erase "(elem-erase array idx)" :nil)
+
+(def-func-end)
+
+(def-method :array :lisp_erase2)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :d0-:d15
+	;info
+	;a pair of elements out, that at idx and the next, the last pair put in
+	;their place
+
+	(array-lisp-erase :lisp_erase2 :erase2 "(elem-erase2 array idx)" :t)
 
 (def-func-end)
 

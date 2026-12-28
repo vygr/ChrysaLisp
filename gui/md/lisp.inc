@@ -438,7 +438,7 @@
 		; (. md :find_anchor name) -> :nil | view
 		;the view a heading of that name was drawn as, see (md-anchor)
 		(if (defq anchors (def? :anchors this))
-			(some (# (if (eql (first %0) name) (second %0))) anchors)))
+			(pfind anchors name)))
 
 	(defmethod :render ()
 		; (. md :render) -> md
@@ -446,7 +446,7 @@
 		(raise :base_font_size :page_width :text_lines (search_widgets (list)))
 		(def this
 			:search_widgets search_widgets
-			:anchors (defq anchors (list))
+			:anchors (defq anchors (pmap))
 			:min_width page_width)
 		(md-fonts this this base_font_size (/ (* base_font_size 4) 3))
 		(defq lines (list))
@@ -466,8 +466,8 @@
 						;the first thing drawn for it, and the first of a name wins
 						(defq h_text (slice line (+ indent 2) -1) h_at (length (. this :children)))
 						(paragraph this (parse-line h_text (get :link_event this)) "" "" search_widgets (- 4 (* indent 2)) (- 34 (* indent 4)))
-						(unless (some (# (eql (first %0) (md-anchor h_text))) anchors)
-							(push anchors (list (md-anchor h_text) (elem-get (. this :children) h_at)))))
+						(unless (pfind anchors (defq h_name (md-anchor h_text)))
+							(pinsert anchors h_name (elem-get (. this :children) h_at))))
 					((item-start? line lines)
 						(flush-lines this lines search_widgets)
 						(push lines line))

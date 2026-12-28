@@ -382,14 +382,14 @@
 		;of status. A frame the GPU drew straight into the canvas's texture
 		;has no time said: an app that draws them one after another says
 		;its rate
-		(defq tenths (/ (get :took this) 100) how (get :how this))
+		(defq how (get :how this))
 		(if (eql how :gpu) "the GPU"
 			(cat (cond
 					((eql how :gpu_copy) "the GPU, read back")
 					((eql how :farm) (cat "native code, a " (get :part this) " each by "
 							(str (if (defq jobs (get :jobs this)) (. jobs :size) 0)) " nodes"))
 					(:t "native code, on this node"))
-				", " (str (/ tenths 10)) "." (str (% tenths 10)) "ms a frame")))
+				", " (tenths (/ (get :took this) 100)) "ms a frame")))
 
 	(defmethod :stop ()
 		; (. render :stop) -> render

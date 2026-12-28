@@ -2097,16 +2097,16 @@
 	(wreck-crushed this isle band blast)
 	(elem-set isle +isle_bands below)
 	(when (nempty? over)
-		(defq isle1 (list dy (* vel +isle_held) front over isle) done (list))
+		(defq isle1 (list dy (* vel +isle_held) front over isle) done (pmap))
 		;each mass of it, cut if some of it is under the cut, else all of it
 		(each (lambda ((& & m &ignore))
-				(unless (some (# (eql (first %0) m)) done)
+				(unless (pfind done m)
 					(defq low (reduce (lambda (a (& & o j)) (if (eql o m) (min a j) a)) over 1000000))
-					(push done (list m (cond
+					(pinsert done m (cond
 						((some (lambda ((& & o &ignore)) (eql o m)) (cat below (list band))) (wreck-cut this m low isle1))
-						(:t (elem-set (elem-get details (elem-get m +mass_det)) +det_isle isle1) m))))))
+						(:t (elem-set (elem-get details (elem-get m +mass_det)) +det_isle isle1) m)))))
 			over)
-		(elem-set isle1 +isle_bands (map (lambda ((lo hi m j)) (list lo hi (second (some (# (if (eql (first %0) m) %0)) done)) j)) over))
+		(elem-set isle1 +isle_bands (map (lambda ((lo hi m j)) (list lo hi (pfind done m) j)) over))
 		;what fell on this falls on that now
 		(each (# (if (eql (elem-get %0 +isle_under) isle) (elem-set %0 +isle_under isle1))) (get :isles this))
 		;and what lies on it rides it, (wreck-clump)

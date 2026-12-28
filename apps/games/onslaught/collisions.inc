@@ -44,7 +44,7 @@
 		(setq *man_strength* (max 0 (- *man_strength* (+ (>> hit_pnt 1) 1)))))
 	(when (/= drag_xv 0)
 		(bind '(x y) (. this :sp_get_pos))
-		(setq x (max 0 (min (const (- (* +map_width +tile_width) 32)) (+ x (/ drag_xv 2)))))
+		(setq x (max 0 (min (const (- (* +map_width +map_tile_width) 32)) (+ x (/ drag_xv 2)))))
 		(. this :sp_set_pos x y))
 	(if (or (<= *man_strength* 0) (<= *man_power* 0))
 		(. this :sp_kill)))

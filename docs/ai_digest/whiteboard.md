@@ -404,7 +404,7 @@ grid or line, with the snap interaction. But it's not the parent of the
 shapes in a scene graph sence."
 
 So the app has `*pan_x* *pan_y*`, the point of the document at the top
-left of the paper, and `*zoom*`, and one matrix of them, `(view-matrix)`,
+left of the paper, and `*zoom*`, and one matrix of them, `(paper-matrix)`,
 that everything is drawn through. No shape is changed by a move of the
 view. A point of the view is taken to the document the other way,
 `(. board_view :to_doc)`. The canvases are the size of the paper whatever
@@ -581,7 +581,7 @@ vertical", "set the magnets for angles on the canvas as 90 degrees, full
 locks", "the action and the final jump of the canvas is enough in this
 use case, it more of a gesture than a micro control action."
 
-It is a third part of the one matrix, `(view-matrix)`: what is at the pan
+It is a third part of the one matrix, `(paper-matrix)`: what is at the pan
 at the top left, as big as the zoom, and then turned about the middle of
 the paper, `(view-turned)`, by numbers that are exactly a quarter,
 `(turn-matrix)`. The paper is the document's size the other way up when

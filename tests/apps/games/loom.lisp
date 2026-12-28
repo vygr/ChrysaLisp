@@ -1,6 +1,7 @@
 (import "apps/games/loom/bake.inc")
 (import "apps/games/loom/walk.inc")
 (import "apps/games/loom/hunt.inc")
+(import "apps/games/loom/weapons.inc")
 (import "lib/consts/numbers.inc")
 
 (report-header "Loom: a WAD read, a level of it baked, its doors moving")
@@ -121,6 +122,14 @@
 (defq tl_links (hunt-links tl_moved))
 (assert-list-eq "a noise in the room, the door shut, the room only" '(0 :nil)
 	(list (. (hunt-noise tl_moved tl_links 0) :find 0) (. (hunt-noise tl_moved tl_links 0) :find 1)))
+;its line made a door of the blue key, then a plain door's again
+(defq tl_door (+ (* 2 +linedef_size) +linedef_special) tl_moved_lines (. tl_moved :find :lines)
+	tl_plain (elem-get tl_moved_lines tl_door) tl_blue_door 26)
+(elem-set tl_moved_lines tl_door tl_blue_door)
+(assert-eq "a door of a key, another's held" :nil
+	(movers-use tl_movers tl_moved (const (n2d 230)) +tl_middle +double_1 +double_0 :nil '(:red)))
+(assert-eq "heard locked" :locked (first (first (movers-heard tl_movers))))
+(elem-set tl_moved_lines tl_door tl_plain)
 (assert-eq "the door used, facing it" :t (movers-use tl_movers tl_moved (const (n2d 230)) +tl_middle +double_1 +double_0))
 (times 40 (movers-step tl_movers tl_moved +double_1/10 :nil))
 (assert-eq "the door open" 124 (elem-get (second tl_sectors) +sectordef_ceiling))
@@ -145,3 +154,19 @@
 	(map (const bake-switch) '("SW1GRAY" "SW2BRN1" "STARTAN3" "-")))
 (assert-list-eq "health by sprite, 20 if not said" '(1000 20 250 20)
 	(map (const hunt-health) '("BOSS" "BAR1" "BBRN" "XXXX")))
+
+;the weapons: what is picked up, by its sprite, and the held one's shot
+(defq tl_arms (weapons-make))
+(assert-list-eq "the fist's key, the fist, till the chainsaw is had" '(1) (weapons-of-key tl_arms 1))
+(assert-list-eq "a weapon, health when full, a power, nothing" '(:weapon :taken :invuln :nil)
+	(list (weapons-pickup tl_arms "CSAW") (weapons-pickup tl_arms "STIM")
+		(first (weapons-pickup tl_arms "PINV")) (weapons-pickup tl_arms "XXXX")))
+(assert-list-eq "the chainsaw after the fist" '(1 8) (weapons-of-key tl_arms 1))
+(assert-eq "it is held" "chainsaw" (elem-get (weapons-of (elem-get tl_arms +arsenal_held)) +weapon_name))
+(assert-list-eq "the pistol just fired, and long after" '("B" "A" "A" :nil)
+	(cat (weapons-firing +held_pistol 0) (weapons-firing +held_pistol 100)))
+(assert-eq "the most shells" 50 (weapons-most tl_arms :shells))
+(weapons-pickup tl_arms "BPAK")
+(assert-list-eq "with the backpack, twice, and some of each" '(100 4)
+	(list (weapons-most tl_arms :shells) (weapons-stock tl_arms :shells)))
+(assert-list-eq "what falls drops, by its sprite" '("CLIP" :nil) (map (const weapons-drop) '("POSS" "TROO")))

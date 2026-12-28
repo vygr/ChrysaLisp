@@ -779,7 +779,7 @@
 		(. runner :step rb_dt)
 		(setq had (+ had (length (. packs :step rb_dt (list runner)))))
 		(if (= had 0) (setq lane (max lane (abs (mind-keep (get :mind runner) +keep_lane))))))
-	(list is_hurt had lane (get :far runner) (get :helped runner) (reduce (const max) (map (const second) (get :troubles runner)) 0))))
+	(list is_hurt had lane (get :far runner) (get :helped runner) (reduce (const max) (map (const second) (partition (get :troubles runner) 2)) 0))))
 (bind '((rb_is_hurt rb_hurt_had rb_hurt_lane rb_hurt_far &rest rb_hurt_trouble) (& rb_whole_had rb_whole_lane &ignore)) (map rb_pulled (list +double_1/2 +double_0) '(28 28) '(0 0)))
 (assert-eq "one that is hurt senses how much" +double_1/2 rb_is_hurt)
 (assert-list-eq "it has the next pack there is, and one that is whole has none" '(1 0) (list rb_hurt_had rb_whole_had))

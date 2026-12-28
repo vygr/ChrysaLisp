@@ -88,7 +88,7 @@
 		;microseconds of the frames of this second as milliseconds a frame,
 		;to a tenth
 		(defq a (/ us (max (get :frames this) 1)))
-		(cat (str (/ a 1000)) "." (str (/ (% a 1000) 100))))
+		(tenths (/ a 100)))
 
 	(defmethod :line (now rate head tail)
 		; (. log :line now rate head tail) -> seconds

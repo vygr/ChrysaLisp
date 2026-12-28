@@ -5,7 +5,7 @@
 (defclass FieldMap () (View)
 	; (FieldMap) -> map view
 	(def this :paper 0 :zoom *zoom* :map_idx 1 :map_blocks :nil :map_data :nil :map_flags :nil :map_level +game_level_field)
-	(. this :set_size (const (* +map_width +tile_width)) (const (* +map_height +tile_height)))
+	(. this :set_size (const (* +map_width +map_tile_width)) (const (* +map_height +map_tile_height)))
 
 	(defmethod :clear ()
 		; (. map :clear) -> map
@@ -45,9 +45,9 @@
 
 	(defmethod :get_tile_flags (x y)
 		; (. map :get_tile_flags x y) -> flags
-		(if (and (< -1 x (const (* +map_width +tile_width))) (< -1 y (const (* +map_height +tile_height))))
+		(if (and (< -1 x (const (* +map_width +map_tile_width))) (< -1 y (const (* +map_height +map_tile_height))))
 			(if (and (defq md (get :map_data this)) (defq fd (get :map_flags this)))
-				(code fd 1 (code md 1 (+ (/ x +tile_width) (* (/ y +tile_height) +map_width))))
+				(code fd 1 (code md 1 (+ (/ x +map_tile_width) (* (/ y +map_tile_height) +map_width))))
 				+fmap_stand)
 			+fmap_stand))
 
@@ -60,7 +60,7 @@
 			(bind '(vx vy) (. this :get_pos))
 			(bind '(vw vh) (. (penv this) :get_size))
 			(defq zoom (get :zoom this) vx (neg vx) vy (neg vy)
-				tile_w (* zoom +tile_width) tile_h (* zoom +tile_height)
+				tile_w (* zoom +map_tile_width) tile_h (* zoom +map_tile_height)
 				tx_start (max 0 (/ vx tile_w)) ty (max 0 (/ vy tile_h))
 				tx_end (min +map_width (+ (/ (+ vx vw) tile_w) 1))
 				ty_end (min +map_height (+ (/ (+ vy vh) tile_h) 1))

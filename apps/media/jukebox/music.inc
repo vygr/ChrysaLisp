@@ -30,7 +30,6 @@
 (import "lib/files/names.inc")
 (import "lib/net/url.inc")
 (import "lib/files/config.inc")
-(import "./app.inc")
 
 (defq +music_player "apps/media/jukebox/player.lisp"
 	+music_favourites "jukebox.tre" +music_kept_version 100

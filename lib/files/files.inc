@@ -15,12 +15,12 @@
 (defun size-said (n)
 	; (size-said bytes) -> str
 	;so many bytes as a person says them, to a tenth
-	(defq units '("B" "KB" "MB" "GB" "TB" "PB") u 0 tenths (* n 10))
-	(while (and (>= tenths 10240) (< u 5))
-		(setq tenths (/ tenths 1024))
+	(defq units '("B" "KB" "MB" "GB" "TB" "PB") u 0 most (* n 10))
+	(while (and (>= most 10240) (< u 5))
+		(setq most (/ most 1024))
 		(++ u))
 	(if (= u 0) (cat (str n) " B")
-		(cat (str (/ tenths 10)) "." (str (% tenths 10)) " " (elem-get units u))))
+		(cat (tenths most) " " (elem-get units u))))
 
 (defun file-copy (from to)
 	; (file-copy from to) -> :nil | :t

@@ -2978,32 +2978,32 @@ goes round, and stock shapes.
 
 	*	`(touch-event msg pinched) -> msg`
 
-*	**`set-zoom` / `frame-tick` / `view-stick`**: The window of an app a
+*	**`app-zoom-set` / `app-frame-tick` / `app-stick`**: The window of an app a
 	render draws, `lib/gpu/app_view.inc`, by the app's own vars: its
 	canvas made and shown as its size changes, when a frame is due and the
 	next tick, the pointer as a stick, the music's button, and what each
 	loop of such an app does alike: the events every one has, the keys held,
 	how many frames a second, the clock of what is drawn, held or not.
 
-	*	`(make-canvas size) -> canvas`, `(set-size wanted)`, `(set-zoom sizes
-		at)`, `(new-canvas)`, `(show-canvas)`
+	*	`(app-canvas size) -> canvas`, `(app-size-set wanted)`, `(app-zoom-set sizes
+		at)`, `(app-canvas-new)`, `(app-canvas-show)`
 
-	*	`(frame-pace took cpu) -> us`, `(frame-due? took cpu) -> :t | :nil`,
-		`(frame-tick took cpu ladder timer)`
+	*	`(app-frame-pace took cpu) -> us`, `(app-frame-due? took cpu) -> :t | :nil`,
+		`(app-frame-tick took cpu ladder timer)`
 
-	*	`(frame-rate waiting) -> :nil | rate`, once a second; `(frame-clock
-		going) -> (dt seconds)`; `(place-keep place saved)`, the settings kept
+	*	`(app-frame-rate waiting) -> :nil | rate`, once a second; `(app-frame-clock
+		going) -> (dt seconds)`; `(app-place-keep place saved)`, the settings kept
 		as the place changes
 
-	*	`(view-common id sizes) -> :t | :nil`: the size up and down, the GUI
+	*	`(app-common id sizes) -> :t | :nil`: the size up and down, the GUI
 		resized, and the music's three, asked first of an event's id
 
-	*	`(key-event? msg)`, `(key-held msg) -> :nil | key`, the key if it is
-		one just pressed, `(held? key ...)`, by the app's `held`, a list
+	*	`(app-key? msg)`, `(app-key-held msg) -> :nil | key`, the key if it is
+		one just pressed, `(app-held? key ...)`, by the app's `held`, a list
 
-	*	`(on-view? msg type)`, `(view-stick msg) -> (x y)`
+	*	`(app-on-view? msg type)`, `(app-stick msg) -> (x y)`
 
-	*	`(run-show bar on)`, `(music-show)`, `(music-flip)`, `(music-status) -> str`
+	*	`(app-run-show bar on)`, `(app-music-show)`, `(app-music-flip)`, `(app-music-status) -> str`
 
 	*	`(hold-open name by sizes at [spot])`, `(hold-spot)`, `(hold-say what [doing])`, `(hold-again)`,
 		`(hold-done)`: the window opened what it draws is made, its view saying the
@@ -3011,7 +3011,7 @@ goes round, and stock shapes.
 		least, and what is being made; and again, `(hold-again)`, running,
 		in place of its last frame, if there is more to make. What is said
 		is broken into lines if the window is narrower, at its commas first.
-		The size changed while the name is up, `(set-size)`, `(set-zoom)`,
+		The size changed while the name is up, `(app-size-set)`, `(app-zoom-set)`,
 		has it all drawn again to fit, `(hold-resize)`
 
 	*	`(hold-on? to_make) -> :t | :nil`, `(hold-up?) -> :t | :nil`: for an app

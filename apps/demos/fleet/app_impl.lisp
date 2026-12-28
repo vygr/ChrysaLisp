@@ -249,7 +249,7 @@
 	;sections start, so each is round some 5,000 to 9,000; of each ship
 	;then the zone of each of its sections, :nil one that has the one; and
 	;of each design the boxes of its sections and how many parts each is of
-	*ship_splits* `((,+ship_carrier 470) (,+ship_capital 520 780 1060)) ship_zones (list)
+	*ship_splits* (pmap +ship_carrier '(470) +ship_capital '(520 780 1060)) ship_zones (list)
 	kind_boxes (map (const (lambda (&ignore) :nil)) *designs*) kind_slabs (map (const (lambda (&ignore) :nil)) *designs*) kind_parts (map (const (lambda (&ignore) :nil)) *designs*)
 	;the ripples on them, each (vessel at size life born), where in that
 	;one's frame; how many at once; how wide each gets, metres, and how
@@ -603,7 +603,7 @@
 	;the time, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (make-canvas +small))))
+		(ui-element *canvas* (app-canvas +small))))
 
 (ui-tool-tips *mode* '("autopilot" "assisted" "manual"))
 (ui-tool-tips *music* '("prev" "play" "next"))
@@ -1010,16 +1010,16 @@
 	;how a vessel of a design is drawn while none of it has been hit: its
 	;sections' looks, (block-look), as one, a mesh of instances for each
 	;shape, kept by the render
-	(defq look (list) id (ids-new))
+	(defq look (pmap) id (ids-new))
 	(each (# (each (lambda ((key insts))
-				(unless (defq of (some (# (if (eql (first %0) key) %0)) look)) (push look (setq of (list key (list)))))
-				(push (second of) insts))
+				(unless (defq of (pfind look key)) (pinsert look key (setq of (list))))
+				(push of insts))
 			(last %0)))
 		(third (rest (second tree))))
 	(map (lambda ((key insts))
 			(. render :mesh (+ id (!)) (apply (const cat) insts) (first +hull_files))
 			(list (+ +mesh_hull (find key +hull_keys)) (+ id (!))))
-		look))
+		(partition look 2)))
 
 (defun kept-made (what said files kept_new)
 	; (kept-made what said files new) -> list
@@ -2082,8 +2082,8 @@
 	;of with it, to die away
 	(defq loud (cond
 		((or (not flying) (eql mode :auto)) :nil)
-		((held? +sc_w) +thrust_loud)
-		((held? +sc_s +sc_a +sc_d) +thrusters_loud)))
+		((app-held? +sc_w) +thrust_loud)
+		((app-held? +sc_s +sc_a +sc_d) +thrusters_loud)))
 	(cond
 		(loud (setq thrust_voice (sfx-hold (if thrust_on thrust_voice) (. sounds :pick :thrust)
 			:offset (* (rnd-unit) +thrust_long) :volume loud :adsr +thrust_shape)))
@@ -2110,14 +2110,14 @@
 				(bind '(sx sy) stick)
 				(setq asked (doubles (* (stick-at sy) +turn_most) (* (neg (stick-at sx)) +turn_most) +double_0)))
 			(cond
-				((held? +sc_left) (elem-set asked 2 +roll_most))
-				((held? +sc_right) (elem-set asked 2 (neg +roll_most))))
+				((app-held? +sc_left) (elem-set asked 2 +roll_most))
+				((app-held? +sc_right) (elem-set asked 2 (neg +roll_most))))
 			(setq spin (vec-lerp spin asked (min +double_1 (/ dt +turn_ease))))
 			(defq angle (* (sqrt (nums-dot spin spin)) dt))
 			(if (> angle +double_0)
 				(setq turn (quat-unit (quat-mul turn (quat-axis-angle (vec-norm spin) angle)))))
-			(setq asked (doubles (cond ((held? +sc_d) +speed_side) ((held? +sc_a) (neg +speed_side)) (+double_0))
-				+double_0 (cond ((held? +sc_w) +speed_most) ((held? +sc_s) (neg +speed_side)) (+double_0))))
+			(setq asked (doubles (cond ((app-held? +sc_d) +speed_side) ((app-held? +sc_a) (neg +speed_side)) (+double_0))
+				+double_0 (cond ((app-held? +sc_w) +speed_most) ((app-held? +sc_s) (neg +speed_side)) (+double_0))))
 			(bind '(asked brake) (if (eql mode :semi) (keep-clear asked) (list asked :nil)))
 			(fly-vel dt asked brake))
 		(:t (setq spin (doubles +double_0 +double_0 +double_0)
@@ -2323,7 +2323,7 @@
 		ships (length fleet_ships) spoke (find +ship_spoke vessels) wing (find +ship_solar vessels) berth (find +ship_berth vessels))
 	;each its sections, by number, of those a design is split into
 	(defq groups (lambda (kind)
-			(defq cuts (rest (ifn (some (# (if (= (first %0) kind) %0)) *ship_splits*) '(0))) out (map (lambda (&ignore) (list)) (cat '(0) cuts)))
+			(defq cuts (ifn (pfind *ship_splits* kind) '()) out (map (lambda (&ignore) (list)) (cat '(0) cuts)))
 			(each (lambda ((lo hi))
 					(defq mid (n2i (* (+ (first lo) (first hi)) +double_1/2)))
 					(push (elem-get out (reduce (# (if (>= mid %1) (inc %0) %0)) cuts 0)) (!)))
@@ -3337,7 +3337,7 @@
 
 (defun draw-frame ()
 	;the sky as the fighter sees it, and what it fires
-	(bind '(dt seconds) (frame-clock flying))
+	(bind '(dt seconds) (app-frame-clock flying))
 	(setq seconds_now seconds)
 	(if flying (fly dt))
 	(thrust-heard)
@@ -3375,7 +3375,7 @@
 	;at yet: the left button or space held fires on, the right button or M
 	;a missile a press
 	(when (and flying (nql mode :auto))
-		(if (or firing (held? +sc_space)) (fire seconds :nil))
+		(if (or firing (app-held? +sc_space)) (fire seconds :nil))
 		(if missile_asked (fire seconds :t)))
 	(setq missile_asked :nil)
 	(. bolt_charge :step seconds dt)
@@ -3597,17 +3597,17 @@
 		((. render :busy))
 		((hold-on? (const making)) (setq frame_last (pii-time)))
 		(:t (defq start (pii-time))
-			(if shown (show-canvas))
+			(if shown (app-canvas-show))
 			;a name typed, the battle of it, what is made for it said
 			(when name_next
 				(hold-again)
 				(name-set name_next)
 				(hold-done)
 				(setq name_next :nil start (pii-time)))
-			(new-canvas)
+			(app-canvas-new)
 			(draw-frame)
 			(setq given start frame_took (- (pii-time) start))
-			(place-keep (place-now) (const config-save)))))
+			(app-place-keep (place-now) (const config-save)))))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -3668,7 +3668,7 @@
 		mode (if (find (. *config* :find :mode) modes) (. *config* :find :mode) :manual)
 		flying (. *config* :find :flying) day (Day *day* (/ (n2d (. *config* :find :day)) +thousand) +day_slow +double_1))
 	(. *mode* :set_selected (find mode modes))
-	(run-show *fly* flying)
+	(app-run-show *fly* flying)
 	(name-set (. *config* :find :name))
 	;where it was left, unless that is out of the field, when you start by
 	;the station again
@@ -3679,7 +3679,7 @@
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
-	(music-show)
+	(app-music-show)
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	;the ways the batteries of each host may face, made by a farm of
 	;children on this machine's nodes, off this one, ./child.lisp, each put
@@ -3690,15 +3690,15 @@
 			(. jobs :add (map (lambda (&ignore) (setf-> (str-alloc +lof_size) (+lof_host at) (+lof_gun (!))))
 				(elem-get host +host_guns))))
 		*hosts*)
-	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
-	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(setq due (+ (pii-time) +app_timer_rate) frame_last (pii-time))
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more
-				(if (frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_task)
@@ -3716,7 +3716,7 @@
 				(cond
 					((= (setq id (view-event msg +event_fly)) +event_close)
 						(setq id :nil))
-					((view-common id +sizes))
+					((app-common id +sizes))
 					((= id +event_name)
 						;a name, the battle of it from its start, at the next frame
 						(defq typed (get :clear_text *name*))
@@ -3724,7 +3724,7 @@
 					((= id +event_fly)
 						;held or let go, and the place kept at once
 						(setq flying (not flying))
-						(run-show *fly* flying)
+						(app-run-show *fly* flying)
 						(config-save))
 					((= id +event_day) (. day :drag))
 					((= id +event_mode)
@@ -3733,20 +3733,20 @@
 					((. *window* :typing msg)
 						(. *window* :event msg))
 					;the keys held, for the roll, the thrust and firing
-					((key-event? msg)
-						(case (key-held msg)
+					((app-key? msg)
+						(case (app-key-held msg)
 							(+sc_m (setq missile_asked :t))
 							(+sc_b (setq bomb_asked :t)))
 						(. *window* :event msg))
 					;the pointer over the picture is the stick, and off it, none
-					((on-view? msg +ev_type_mouse)
-						(setq stick (view-stick msg) pointed stick)
+					((app-on-view? msg +ev_type_mouse)
+						(setq stick (app-stick msg) pointed stick)
 						;the left fires the guns, a press of the right a missile
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
 						(and (bits? buttons +button_right) (not (bits? pressed +button_right)) (setq missile_asked :t))
 						(setq pressed buttons firing (bits? buttons +button_left))
 						(. *window* :event msg))
-					((on-view? msg +ev_type_exit)
+					((app-on-view? msg +ev_type_exit)
 						(setq stick :nil firing :nil pressed 0)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -3754,11 +3754,11 @@
 				(defq start (pii-time))
 				(next-frame)
 				(defq took (- (pii-time) start))
-				(frame-tick took +pace ladder (elem-get select +select_timer))
+				(app-frame-tick took +pace ladder (elem-get select +select_timer))
 				;a child of the farm that has died or is too slow is
 				;started again, its job given out again
 				(if jobs (. jobs :refresh (const (* 30 +second))))
-				(when (defq rate (frame-rate (hold-up?)))
+				(when (defq rate (app-frame-rate (hold-up?)))
 					(setq seen_rate rate)
 					(if (eql (. ladder :fit rate) :gpu)
 						(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
@@ -3767,7 +3767,7 @@
 							(str (n2i (vec-length vel))) " m/s, day " (str (n2i (* (. day :at) (const (n2d 100))))) "%, orbit "
 							(str (n2i (/ (* (- planet_far +double_1) +planet_radius) +thousand))) " km, " (. render :how)
 							(sub-frames-status render sub_frames)
-							(music-status))))))))
+							(app-music-status))))))))
 	(config-save)
 	(if jobs (. jobs :close))
 	(. music :stop)

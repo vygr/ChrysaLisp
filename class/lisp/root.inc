@@ -1033,6 +1033,20 @@
 ; Sequences
 ;;;;;;;;;;;
 
+(defun elem-erase (%0 %1)
+	; (elem-erase array idx) -> array
+	;in Lisp till a release binds class/array/lisp_erase here, with a new
+	;snapshot: the Lock service calls this, and a make, which builds that
+	;native, has to have the Lock service
+	(elem-set %0 %1 (last %0))
+	(pop %0)
+	%0)
+
+(defun elem-erase2 (%0 %1)
+	; (elem-erase2 array idx) -> array
+	;looked up as it is called, so an image from before it still starts
+	((ffi "class/array/lisp_erase2") %0 %1))
+
 (defmacro erase (s b e)
 	; (erase seq start end) -> seq
 	(if (msafe? s)
@@ -1426,6 +1440,13 @@
 	; (time-in-seconds time) -> str
 	(str (/ %0 +second) "." (pad (% %0 +second) 6 "00000")))
 
+(defun tenths (%0 &optional %1)
+	; (tenths n [short]) -> str
+	;so many tenths as a number to one place, 41.2; short, with no .0
+	(defq %2 (% (abs %0) 10))
+	(cat (if (< %0 0) "-" "") (str (/ (abs %0) 10))
+		(if (and %1 (= %2 0)) "" (cat "." (str %2)))))
+
 (defun time-as-clock (seconds &optional hours padded)
 	; (time-as-clock seconds [hours padded]) -> str
 	;a time as a clock shows it: of seconds m:ss, or h:mm:ss with hours, as
@@ -1452,16 +1473,15 @@
 		(print)
 		,retval))
 
-;the totals of (time-add), each heading and (nums us count longest), of
+;the totals of (time-add), by heading, each (nums us count longest), of
 ;the node
-(defq *time_sums* (list))
+(defq *time_sums* (pmap))
 (defun time-sum (heading us)
 	; (time-sum heading us)
 	;us added to the heading's total, one to how many times, and the
 	;longest one time kept
-	(ifn (defq row (some (# (if (eql (first %0) heading) %0)) *time_sums*))
-		(push *time_sums* (list heading (nums us 1 us)))
-		(defq total (second row))
+	(ifn (defq total (pfind *time_sums* heading))
+		(pinsert *time_sums* heading (nums us 1 us))
 		(elem-set total 0 (+ (first total) us))
 		(elem-set total 1 (inc (second total)))
 		(elem-set total 2 (max (third total) us))))
@@ -1483,7 +1503,7 @@
 	(each (lambda ((heading total))
 			(print heading " " (time-in-seconds (first total)) " " (second total)
 				"x longest " (time-in-seconds (third total))))
-		(sort *time_sums* (lambda (a b) (- (first (second b)) (first (second a))))))
+		(sort (partition *time_sums* 2) (lambda (a b) (- (first (second b)) (first (second a))))))
 	(clear *time_sums*))
 
 ;;;;;;;;;;;;;;;;;;;;;;

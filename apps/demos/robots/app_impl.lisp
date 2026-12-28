@@ -247,7 +247,7 @@
 	;the board of the race or of the battle, a button for each of them, (board-lay)
 	(ui-grid *board* (:grid_width 1 :grid_height 0 :font :font_small :ink +argb_black))
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (make-canvas +small))))
+		(ui-element *canvas* (app-canvas +small))))
 
 (def *grade* :tip_text "grade")
 (def *drones* :tip_text "drones")
@@ -275,7 +275,7 @@
 		(defq wide (if battle (/ many 2) many))
 		(if (> wide +board_wide) (setq wide (/ (inc wide) 2)))
 		(def *board* :grid_width wide :grid_height (/ (+ many wide -1) wide))
-		(set-zoom +sizes zoom)
+		(app-zoom-set +sizes zoom)
 		;as high as it was with another number of them, it was not laid out by that
 		(.-> *board* :layout :dirty_all)))
 
@@ -587,7 +587,7 @@
 	; (eye-drag msg)
 	;the eye turned by the pointer, a button down, as far as it has gone
 	;since the last; one let go of where it went down is a click, (eye-click)
-	(bind '(x y) (view-stick msg))
+	(bind '(x y) (app-stick msg))
 	(defq button (getf msg +ev_msg_mouse_buttons) down (/= button 0))
 	(cond
 		((and down (not dragged)) (setq clicked (list x y) clicked_right (bits? button +button_right)))
@@ -798,12 +798,12 @@
 	; (next-frame)
 	;the next frame, if the last is whole
 	(unless (. render :busy)
-		(if shown (show-canvas))
+		(if shown (app-canvas-show))
 		(course-lay)
 		(defq start (pii-time))
 		(unless (hold-on? (const making))
 			(defq dt (min +double_1/10 (/ (n2d (- start frame_last)) +double_second)))
-			(new-canvas)
+			(app-canvas-new)
 			(when running
 				(game-on dt)
 				(if race (. cast :step dt name course race who (day-clock (. day :at)) (. drones :spots))))
@@ -829,7 +829,7 @@
 		(if squad (cat "the " (first (elem-get +crew_frames (get :kind (followed)))) ", " (str (n2i (* (- +double_1 (. (followed) :hurt)) (const (n2d 100))))) "% whole, " (str (get :falls (followed))) " falls, " (str (get :helped (followed))) " helped, ") "")
 		(if (> (defq out (. jobs :out)) 0) (cat (str out) " being made, ") "")
 		(str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
-		(music-status)))
+		(app-music-status)))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -879,18 +879,18 @@
 	(course-set (. *config* :find :name) (. *config* :find :grade))
 	(setq sounds (Sounds +recordings))
 	(if music_on (. music :start))
-	(music-show)
-	(run-show *run* running)
+	(app-music-show)
+	(app-run-show *run* running)
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
-	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(setq due (+ (pii-time) +app_timer_rate) frame_last (pii-time))
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more
-				(if (frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
 			((= idx +select_reply) (if (. jobs :answered msg) (work-come msg)))
@@ -908,7 +908,7 @@
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close)
 						(setq id :nil))
-					((view-common id +sizes))
+					((app-common id +sizes))
 					((= id +event_name)
 						(defq typed (get :clear_text *name*))
 						(if (nempty? (rnd-name-key typed)) (course-set typed grade)))
@@ -921,7 +921,7 @@
 						(when (/= (defq to (. *mode* :get_selected)) mode)
 							(setq mode to)
 							(course-ask)))
-					((= id +event_run) (setq running (not running)) (run-show *run* running))
+					((= id +event_run) (setq running (not running)) (app-run-show *run* running))
 					((= id +event_who) (follow (inc who)))
 					((= id +event_again) (race-again))
 					((<= +event_member id (+ +event_member +squad_most -1)) (if squad (follow (- id +event_member))))
@@ -930,8 +930,8 @@
 					((= id +event_day) (. day :drag))
 					;what is typed in the name is the name's alone
 					((. *window* :typing msg) (. *window* :event msg))
-					((key-event? msg)
-						(when (defq key (key-held msg))
+					((app-key? msg)
+						(when (defq key (app-key-held msg))
 							(cond ((= key +sc_space) (robot-shove)) ((<= +sc_1 key +sc_9) (follow (- key +sc_1))) ((= key +sc_0) (follow 9))))
 						(. *window* :event msg))
 					((and on_view (= type +ev_type_wheel)) (eye-wheel (getf msg +ev_msg_wheel_y)))
@@ -942,8 +942,8 @@
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
 				(next-frame)
-				(frame-tick (- (pii-time) start) +pace ladder (elem-get select +select_timer))
-				(when (defq rate (frame-rate (hold-up?)))
+				(app-frame-tick (- (pii-time) start) +pace ladder (elem-get select +select_timer))
+				(when (defq rate (app-frame-rate (hold-up?)))
 					(if (. ladder :fit rate) (detail-set))
 					(. *status* :set_text (status-text rate))
 					;a child that has died or is too slow is started again

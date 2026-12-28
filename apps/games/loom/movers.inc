@@ -23,7 +23,7 @@
 ;module
 (env-push)
 
-;what a line does, a row of +movers_specials past its number; what moves
+;what a line does, by its number in +movers_specials; what moves
 ;of a level, (movers-make); and a move of a sector's floor or ceiling
 (enums +special 0
 	(enum how what speed))
@@ -32,63 +32,63 @@
 (enums +sector_move 0
 	(enum part state goal speed wait back top pos kind sector after))
 
-;the specials: (number how what speed), how :door its own door used, :use
+;the specials, by number: (how what speed), how :door its own door used, :use
 ;a switch, :use1 once, :walk crossed, :walk1 once, :shoot shot, :shoot1
 ;once; speed a quarter of the map's units a tic
-(defq +movers_specials ''(
+(defq +movers_specials (pmap
 	;doors
 	;the donut, a pillar down and the ring round it up, at half a floor's
-	(9 :use1 :donut 2)
-	(1 :door :open_shut 8) (26 :door :open_shut 8) (27 :door :open_shut 8) (28 :door :open_shut 8)
-	(31 :door :open 8) (32 :door :open 8) (33 :door :open 8) (34 :door :open 8)
-	(117 :door :open_shut 32) (118 :door :open 32)
-	(29 :use1 :open_shut 8) (50 :use1 :shut 8) (103 :use1 :open 8) (111 :use1 :open_shut 32)
-	(112 :use1 :open 32) (113 :use1 :shut 32)
-	(61 :use :open 8) (63 :use :open_shut 8) (42 :use :shut 8) (114 :use :open_shut 32)
-	(115 :use :open 32) (116 :use :shut 32)
-	(2 :walk1 :open 8) (3 :walk1 :shut 8) (4 :walk1 :open_shut 8) (108 :walk1 :open_shut 32)
-	(109 :walk1 :open 32) (110 :walk1 :shut 32) (16 :walk1 :shut_open 8)
-	(86 :walk :open 8) (90 :walk :open_shut 8) (75 :walk :shut 8) (105 :walk :open_shut 32)
-	(106 :walk :open 32) (107 :walk :shut 32) (76 :walk :shut_open 8)
-	(46 :shoot :open 8)
+	9 '(:use1 :donut 2)
+	1 '(:door :open_shut 8) 26 '(:door :open_shut 8) 27 '(:door :open_shut 8) 28 '(:door :open_shut 8)
+	31 '(:door :open 8) 32 '(:door :open 8) 33 '(:door :open 8) 34 '(:door :open 8)
+	117 '(:door :open_shut 32) 118 '(:door :open 32)
+	29 '(:use1 :open_shut 8) 50 '(:use1 :shut 8) 103 '(:use1 :open 8) 111 '(:use1 :open_shut 32)
+	112 '(:use1 :open 32) 113 '(:use1 :shut 32)
+	61 '(:use :open 8) 63 '(:use :open_shut 8) 42 '(:use :shut 8) 114 '(:use :open_shut 32)
+	115 '(:use :open 32) 116 '(:use :shut 32)
+	2 '(:walk1 :open 8) 3 '(:walk1 :shut 8) 4 '(:walk1 :open_shut 8) 108 '(:walk1 :open_shut 32)
+	109 '(:walk1 :open 32) 110 '(:walk1 :shut 32) 16 '(:walk1 :shut_open 8)
+	86 '(:walk :open 8) 90 '(:walk :open_shut 8) 75 '(:walk :shut 8) 105 '(:walk :open_shut 32)
+	106 '(:walk :open 32) 107 '(:walk :shut 32) 76 '(:walk :shut_open 8)
+	46 '(:shoot :open 8)
 	;switches of a key's doors
-	(99 :use :open 32) (133 :use1 :open 32) (134 :use :open 32) (135 :use1 :open 32)
-	(136 :use :open 32) (137 :use1 :open 32)
+	99 '(:use :open 32) 133 '(:use1 :open 32) 134 '(:use :open 32) 135 '(:use1 :open 32)
+	136 '(:use :open 32) 137 '(:use1 :open 32)
 	;lifts and platforms
-	(10 :walk1 :lift 16) (88 :walk :lift 16) (21 :use1 :lift 16) (62 :use :lift 16)
-	(121 :walk1 :lift 32) (120 :walk :lift 32) (122 :use1 :lift 32) (123 :use :lift 32)
-	(53 :walk1 :perpetual 4) (87 :walk :perpetual 4) (54 :walk1 :stop 0) (89 :walk :stop 0)
+	10 '(:walk1 :lift 16) 88 '(:walk :lift 16) 21 '(:use1 :lift 16) 62 '(:use :lift 16)
+	121 '(:walk1 :lift 32) 120 '(:walk :lift 32) 122 '(:use1 :lift 32) 123 '(:use :lift 32)
+	53 '(:walk1 :perpetual 4) 87 '(:walk :perpetual 4) 54 '(:walk1 :stop 0) 89 '(:walk :stop 0)
 	;teleports
-	(39 :walk1 :teleport 0) (97 :walk :teleport 0)
+	39 '(:walk1 :teleport 0) 97 '(:walk :teleport 0)
 	;floors
-	(5 :walk1 :floor_ceiling 4) (91 :walk :floor_ceiling 4) (101 :use1 :floor_ceiling 4) (64 :use :floor_ceiling 4)
-	(24 :shoot1 :floor_ceiling 4)
-	(56 :walk1 :floor_ceiling8 4) (94 :walk :floor_ceiling8 4) (55 :use1 :floor_ceiling8 4) (65 :use :floor_ceiling8 4)
-	(18 :use1 :floor_next 4) (69 :use :floor_next 4) (119 :walk1 :floor_next 4) (128 :walk :floor_next 4)
-	(130 :walk1 :floor_next 16) (131 :use1 :floor_next 16) (129 :walk :floor_next 16) (132 :use :floor_next 16)
-	(20 :use1 :floor_next_tex 2) (68 :use :floor_next_tex 2) (22 :walk1 :floor_next_tex 2) (95 :walk :floor_next_tex 2)
-	(47 :shoot1 :floor_next_tex 2)
-	(19 :walk1 :floor_highest 4) (83 :walk :floor_highest 4) (102 :use1 :floor_highest 4) (45 :use :floor_highest 4)
-	(36 :walk1 :floor_highest8 16) (98 :walk :floor_highest8 16) (71 :use1 :floor_highest8 16) (70 :use :floor_highest8 16)
-	(38 :walk1 :floor_lowest 4) (82 :walk :floor_lowest 4) (23 :use1 :floor_lowest 4) (60 :use :floor_lowest 4)
-	(37 :walk1 :floor_lowest_tex 4) (84 :walk :floor_lowest_tex 4)
-	(58 :walk1 :floor_24 4) (92 :walk :floor_24 4)
-	(15 :use1 :floor_24_tex 2) (66 :use :floor_24_tex 2) (59 :walk1 :floor_24_tex 2) (93 :walk :floor_24_tex 2)
-	(14 :use1 :floor_32_tex 2) (67 :use :floor_32_tex 2)
-	(140 :use1 :floor_512 4)
+	5 '(:walk1 :floor_ceiling 4) 91 '(:walk :floor_ceiling 4) 101 '(:use1 :floor_ceiling 4) 64 '(:use :floor_ceiling 4)
+	24 '(:shoot1 :floor_ceiling 4)
+	56 '(:walk1 :floor_ceiling8 4) 94 '(:walk :floor_ceiling8 4) 55 '(:use1 :floor_ceiling8 4) 65 '(:use :floor_ceiling8 4)
+	18 '(:use1 :floor_next 4) 69 '(:use :floor_next 4) 119 '(:walk1 :floor_next 4) 128 '(:walk :floor_next 4)
+	130 '(:walk1 :floor_next 16) 131 '(:use1 :floor_next 16) 129 '(:walk :floor_next 16) 132 '(:use :floor_next 16)
+	20 '(:use1 :floor_next_tex 2) 68 '(:use :floor_next_tex 2) 22 '(:walk1 :floor_next_tex 2) 95 '(:walk :floor_next_tex 2)
+	47 '(:shoot1 :floor_next_tex 2)
+	19 '(:walk1 :floor_highest 4) 83 '(:walk :floor_highest 4) 102 '(:use1 :floor_highest 4) 45 '(:use :floor_highest 4)
+	36 '(:walk1 :floor_highest8 16) 98 '(:walk :floor_highest8 16) 71 '(:use1 :floor_highest8 16) 70 '(:use :floor_highest8 16)
+	38 '(:walk1 :floor_lowest 4) 82 '(:walk :floor_lowest 4) 23 '(:use1 :floor_lowest 4) 60 '(:use :floor_lowest 4)
+	37 '(:walk1 :floor_lowest_tex 4) 84 '(:walk :floor_lowest_tex 4)
+	58 '(:walk1 :floor_24 4) 92 '(:walk :floor_24 4)
+	15 '(:use1 :floor_24_tex 2) 66 '(:use :floor_24_tex 2) 59 '(:walk1 :floor_24_tex 2) 93 '(:walk :floor_24_tex 2)
+	14 '(:use1 :floor_32_tex 2) 67 '(:use :floor_32_tex 2)
+	140 '(:use1 :floor_512 4)
 	;ceilings and crushers
-	(40 :walk1 :ceil_highest 4)
-	(41 :use1 :ceil_floor 4) (43 :use :ceil_floor 4) (44 :walk1 :ceil_floor8 4) (72 :walk :ceil_floor8 4)
-	(6 :walk1 :crush 8) (77 :walk :crush 8) (25 :walk1 :crush 4) (73 :walk :crush 4) (141 :walk1 :crush 4)
-	(49 :use1 :crush 4) (57 :walk1 :crush_stop 0) (74 :walk :crush_stop 0)
+	40 '(:walk1 :ceil_highest 4)
+	41 '(:use1 :ceil_floor 4) 43 '(:use :ceil_floor 4) 44 '(:walk1 :ceil_floor8 4) 72 '(:walk :ceil_floor8 4)
+	6 '(:walk1 :crush 8) 77 '(:walk :crush 8) 25 '(:walk1 :crush 4) 73 '(:walk :crush 4) 141 '(:walk1 :crush 4)
+	49 '(:use1 :crush 4) 57 '(:walk1 :crush_stop 0) 74 '(:walk :crush_stop 0)
 	;stairs
-	(8 :walk1 :stairs8 1) (7 :use1 :stairs8 1) (100 :walk1 :stairs16 16) (127 :use1 :stairs16 16)
+	8 '(:walk1 :stairs8 1) 7 '(:use1 :stairs8 1) 100 '(:walk1 :stairs16 16) 127 '(:use1 :stairs16 16)
 	;lights
-	(12 :walk1 :light_most 0) (80 :walk :light_most 0) (104 :walk1 :light_least 0)
-	(13 :walk1 :light_full 0) (81 :walk :light_full 0) (138 :use :light_full 0)
-	(35 :walk1 :light_dark 0) (79 :walk :light_dark 0) (139 :use :light_dark 0)
+	12 '(:walk1 :light_most 0) 80 '(:walk :light_most 0) 104 '(:walk1 :light_least 0)
+	13 '(:walk1 :light_full 0) 81 '(:walk :light_full 0) 138 '(:use :light_full 0)
+	35 '(:walk1 :light_dark 0) 79 '(:walk :light_dark 0) 139 '(:use :light_dark 0)
 	;exits
-	(11 :use1 :exit 0) (52 :walk1 :exit 0) (51 :use1 :secret 0) (124 :walk1 :secret 0)))
+	11 '(:use1 :exit 0) 52 '(:walk1 :exit 0) 51 '(:use1 :secret 0) 124 '(:walk1 :secret 0)))
 
 ;a second's tics, the speed of a door that is not fast, how long a door
 ;stays open, a lift down, a platform at an end and a door of 16 shut, how
@@ -99,12 +99,12 @@
 	+movers_shut_wait (n2d 30) +movers_door_gap 4 +movers_reach (n2d 64) +movers_room 56 +movers_crush_gap 8
 	+movers_light_full 255 +movers_light_dark 35
 	;the doors of a key and its switches, by their specials, and its colour
-	+movers_keys ''((26 :blue) (27 :yellow) (28 :red) (32 :blue) (33 :red) (34 :yellow)
-		(99 :blue) (133 :blue) (134 :red) (135 :red) (136 :yellow) (137 :yellow)))
+	+movers_keys (pmap 26 :blue 27 :yellow 28 :red 32 :blue 33 :red 34 :yellow
+		99 :blue 133 :blue 134 :red 135 :red 136 :yellow 137 :yellow))
 
 (defun movers-special (special)
 	; (movers-special special) -> :nil | (how what speed)
-	(some (# (if (= (first %0) special) (rest %0))) +movers_specials))
+	(pfind +movers_specials special))
 
 (defun movers-key (sector part)
 	; (movers-key sector part) -> num
@@ -403,7 +403,7 @@
 		'() 0 (/ (length lines) +linedef_size))
 	(cond
 		((not best) :nil)
-		((and (defq lock (some (# (if (= (first %0) (elem-get lines (+ (* best +linedef_size) +linedef_special))) (second %0))) +movers_keys))
+		((and (defq lock (pfind +movers_keys (elem-get lines (+ (* best +linedef_size) +linedef_special))))
 				(not (find lock colours)))
 			(movers-hear movers :locked :nil)
 			:nil)

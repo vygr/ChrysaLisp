@@ -87,24 +87,24 @@
 ;that will not go in its bay by this much is left out
 (defq +fit_cm (n2d 0.01) +fit_wall (n2d 0.15) +fit_door (n2d 1.4) +fit_door_high (n2d 2.2) +fit_strip (n2d 0.3) +fit_strip_deep (n2d 0.08) +fit_blast (n2d 0.4) +fit_bays 2 +fit_tile (n2d 5.5) +fit_near (n2d 0.9))
 
-;each kind of compartment's bays, each what stands in it, (name x z
+;each kind of compartment's bays, by its name, each what stands in it, (name x z
 ;quarters): where between the walls of the bay, -1 to 1 along and out
 ;from the passage, and how many quarter turns it is turned
-(defq +rooms ''(
-	(:bridge ((:board 0 1 2) (:console -1 -0.1 2) (:console 1 -0.1 2) (:chair -0.6 -0.8 2) (:chair 0.6 -0.8 2))
+(defq +rooms (pmap
+	:bridge '(((:board 0 1 2) (:console -1 -0.1 2) (:console 1 -0.1 2) (:chair -0.6 -0.8 2) (:chair 0.6 -0.8 2))
 		((:console -1 1 2) (:console 1 1 2) (:chair -0.6 0.2 2) (:chair 0.6 0.2 2) (:table 0 -1 0)))
-	(:quarters ((:bunk -1 1 2) (:bunk 1 1 2) (:locker -1 -1 0) (:table 0.4 -0.6 0))
+	:quarters '(((:bunk -1 1 2) (:bunk 1 1 2) (:locker -1 -1 0) (:table 0.4 -0.6 0))
 		((:bunk -1 1 2) (:bunk 1 1 2) (:locker 1 -1 0) (:chair -0.2 -0.4 1)))
-	(:galley ((:counter -1 1 2) (:counter 1 1 2) (:table 0 -0.5 0) (:chair -0.7 -0.5 1) (:chair 0.7 -0.5 3))
+	:galley '(((:counter -1 1 2) (:counter 1 1 2) (:table 0 -0.5 0) (:chair -0.7 -0.5 1) (:chair 0.7 -0.5 3))
 		((:table -0.7 0.6 0) (:table 0.7 0.6 0) (:table 0 -0.7 0) (:chair -0.7 0 0) (:chair 0.7 0 0)))
-	(:weapons ((:tubes 0 1 0) (:tubes 0 -0.4 0)) ((:tubes 0 1 0) (:rack -1 -1 0) (:console 1 -1 0)))
-	(:engine ((:reactor 0 0.4 0) (:console 0 -1 0)) ((:reactor 0 0.4 0) (:rack 0 -1 0)))
-	(:fuel ((:cell -1 1 0) (:cell 0 1 0) (:cell 1 1 0) (:cell -1 -0.4 0) (:cell 1 -0.4 0)) ((:cell -1 1 0) (:cell 0 1 0) (:cell 1 1 0) (:console 0 -1 0)))
-	(:lounge ((:sofa -1 1 2) (:sofa 1 1 2) (:table 0 0.3 0) (:sofa 0 -0.7 0)) ((:planter -0.6 1 0) (:sofa 1 0.2 2) (:chair -0.6 -0.4 1) (:table 0.4 -0.8 0)))
-	(:garden ((:planter -0.6 1 0) (:planter 0.6 0.2 1) (:sofa -0.6 -0.6 0)) ((:planter 0 1 0) (:planter -1 -0.3 1) (:sofa 0.6 -0.5 2)))
-	(:waiting ((:sofa 0 1 2) (:sofa 0 -0.1 2) (:table 0 -0.9 0)) ((:board 0 1 2) (:sofa 0 -0.2 0) (:planter 0 -1 0)))
-	(:desks ((:counter -0.6 0.2 2) (:board 0 1 2) (:console 1 0 2)) ((:sofa 0 0.6 0) (:sofa 0 -0.5 0) (:locker 1 -1 0)))
-	(:stores ((:rack -1 1 2) (:rack 1 1 2) (:rack -1 -0.6 0) (:rack 1 -0.6 0)) ((:rack -1 1 2) (:rack 1 1 2) (:locker 0 -1 0)))))
+	:weapons '(((:tubes 0 1 0) (:tubes 0 -0.4 0)) ((:tubes 0 1 0) (:rack -1 -1 0) (:console 1 -1 0)))
+	:engine '(((:reactor 0 0.4 0) (:console 0 -1 0)) ((:reactor 0 0.4 0) (:rack 0 -1 0)))
+	:fuel '(((:cell -1 1 0) (:cell 0 1 0) (:cell 1 1 0) (:cell -1 -0.4 0) (:cell 1 -0.4 0)) ((:cell -1 1 0) (:cell 0 1 0) (:cell 1 1 0) (:console 0 -1 0)))
+	:lounge '(((:sofa -1 1 2) (:sofa 1 1 2) (:table 0 0.3 0) (:sofa 0 -0.7 0)) ((:planter -0.6 1 0) (:sofa 1 0.2 2) (:chair -0.6 -0.4 1) (:table 0.4 -0.8 0)))
+	:garden '(((:planter -0.6 1 0) (:planter 0.6 0.2 1) (:sofa -0.6 -0.6 0)) ((:planter 0 1 0) (:planter -1 -0.3 1) (:sofa 0.6 -0.5 2)))
+	:waiting '(((:sofa 0 1 2) (:sofa 0 -0.1 2) (:table 0 -0.9 0)) ((:board 0 1 2) (:sofa 0 -0.2 0) (:planter 0 -1 0)))
+	:desks '(((:counter -0.6 0.2 2) (:board 0 1 2) (:console 1 0 2)) ((:sofa 0 0.6 0) (:sofa 0 -0.5 0) (:locker 1 -1 0)))
+	:stores '(((:rack -1 1 2) (:rack 1 1 2) (:rack -1 -0.6 0) (:rack 1 -0.6 0)) ((:rack -1 1 2) (:rack 1 1 2) (:locker 0 -1 0)))))
 
 (defun fit-size (boxes)
 	; (fit-size boxes) -> doubles
@@ -251,10 +251,9 @@
 	(list name '() 0 lo hi '() '() (list key (wreck-inst lo (quat-unity) (nums-sub hi lo) +double_0 id lo +double_0 +double_0 +double_0 +double_1))))
 
 (defun fit-kind (rooms seed j room side)
-	; (fit-kind rooms seed j room side) -> room
-	;which of the kinds of rooms a compartment is, by the ship's seed
-	(defq name (elem-get rooms (% (logand (hash (str seed " " j " " room " " side)) 0xffffff) (length rooms))))
-	(some (# (if (eql (first %0) name) %0)) +rooms))
+	; (fit-kind rooms seed j room side) -> (bay ...)
+	;the bays of the one of the kinds of rooms a compartment is, by the ship's seed
+	(pfind +rooms (elem-get rooms (% (logand (hash (str seed " " j " " room " " side)) 0xffffff) (length rooms)))))
 
 (defun fit-bay (rooms seed j i col ni nj lo hi id)
 	; (fit-bay rooms seed j i col ni nj lo hi id) -> (node ...)
@@ -293,7 +292,7 @@
 						(fit-box (doubles d0 top w0) (doubles d1 y1 w1) +face_red_leaf id)))
 				((push out (fit-box (doubles x0 y0 w0) (doubles x1 y1 w1) +face_white_leaf id)))))
 		;its fittings, clear of its walls
-		(defq bays (rest (fit-kind rooms seed j room side)) clear (* +fit_wall +double_2)
+		(defq bays (fit-kind rooms seed j room side) clear (* +fit_wall +double_2)
 			mid (nums-scale (nums-add lo hi) +double_1/2) free (nums-sub (nums-sub hi lo) (doubles (* clear +double_2) +double_0 (* clear +double_2))))
 		;a long bay's twice or more, side by side
 		(defq tiles (max 1 (n2i (floor (/ (- x1 x0) +fit_tile)))) long (/ (first free) (n2d tiles)) free (doubles long (second free) (third free)))

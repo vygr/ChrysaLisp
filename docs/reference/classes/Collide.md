@@ -411,7 +411,7 @@ the bodies held of those numbers turned as what they follow is now
 
 the bodies an eye sees any of, each as far as it reaches, a ball its
 reach, a box to its corner: no further than far, if over 0, and not
-out past any of the sides, as (view-sides) gives them, or a doubles,
+out past any of the sides, as (frustum-sides) gives them, or a doubles,
 three numbers each, the way in
 of a plane through the eye, of length 1; of those of a type mask
 has, all if not said, -1, and not sensors unless asked. Each

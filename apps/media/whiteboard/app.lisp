@@ -78,7 +78,7 @@
 	*committed_shown* :nil *swap_out* :nil *frame_canvas* :nil
 	;the size of the paper on the screen, not turned, :nil for the
 	;document's. It is what the frame in the window has room for, and the
-	;zoom is what is seen on it, (view-follow)
+	;zoom is what is seen on it, (paper-follow)
 	*view_size* :nil
 	;what is in flight behind the document, *flight_b*, a canvas of its own
 	;between the document's and the paper. Two layers in flight, Chris:
@@ -358,8 +358,8 @@
 		(list (min 16384 (n2i (first nums))) (min 16384 (n2i (second nums))))
 		(list (. doc :find :width) (. doc :find :height))))
 
-(defun view-matrix ()
-	; (view-matrix) -> matrix
+(defun paper-matrix ()
+	; (paper-matrix) -> matrix
 	;from the document to the canvas: what is at the pan is at its top
 	;left, it is as big as the zoom, and then it is turned
 	(mat3x2-mul (view-turned)
@@ -369,8 +369,8 @@
 	; (over-matrix) -> matrix
 	;from the document to the canvas of what is over it, which has the
 	;margin round it
-	(if (= *margin* 0) (view-matrix)
-		(mat3x2-mul (mat3x2-translate *margin* *margin*) (view-matrix))))
+	(if (= *margin* 0) (paper-matrix)
+		(mat3x2-mul (mat3x2-translate *margin* *margin*) (paper-matrix))))
 
 (defun view-seen ()
 	; (view-seen) -> (x y x1 y1)
@@ -378,17 +378,17 @@
 	;taken back into the document, turned or not. New menus and
 	;instruments are put in it, (. board :place_new)
 	(bind '(cw ch) (canvas-size))
-	(defq inv (mat3x2-invert (view-matrix))
+	(defq inv (mat3x2-invert (paper-matrix))
 		pts (map (lambda ((x y)) (mat3x2-point inv x y)) (list (list 0.0 0.0) (list (n2q cw) 0.0) (list (n2q cw) (n2q ch)) (list 0.0 (n2q ch))))
 		xs (map (const first) pts) ys (map (const second) pts))
 	(list (reduce min xs) (reduce min ys) (reduce max xs) (reduce max ys)))
 
-(defun view-middle ()
-	; (view-middle) -> (x y)
+(defun paper-middle ()
+	; (paper-middle) -> (x y)
 	;the point of the document that is in the middle of the paper, which
 	;is the middle of what shows: the paper is always in the middle of it
 	(bind '(cw ch) (canvas-size))
-	(mat3x2-point (mat3x2-invert (view-matrix)) (/ (n2q cw) 2.0) (/ (n2q ch) 2.0)))
+	(mat3x2-point (mat3x2-invert (paper-matrix)) (/ (n2q cw) 2.0) (/ (n2q ch) 2.0)))
 
 (defun tools-stack ()
 	;every canvas there is, taken out and put back in the order they lie
@@ -593,7 +593,7 @@
 	;thumb is the view. In pixels of the paper as it is seen, turned too
 	(bind '(cw ch) (canvas-size))
 	(defq box (if (defq drawn (. *board* :bounds))
-			(mat3x2-box drawn (view-matrix)) (list 0.0 0.0 (n2q cw) (n2q ch)))
+			(mat3x2-box drawn (paper-matrix)) (list 0.0 0.0 (n2q cw) (n2q ch)))
 		x0 (min 0.0 (first box)) y0 (min 0.0 (second box))
 		x1 (max (n2q cw) (third box)) y1 (max (n2q ch) (elem-get box 3)))
 	(def (get :hslider *image_scroll*) :maximum (max 0 (n2i (- (- x1 x0) (n2q cw)))) :portion cw :value (max 0 (n2i (neg x0))))
@@ -634,7 +634,7 @@
 	;no size of its own
 	;Where it is, is from the middle of the paper: that is what stays
 	;where it is in the window when the paper is another size, turned
-	(defq m (view-matrix))
+	(defq m (paper-matrix))
 	(bind '(cw ch) (canvas-size))
 	(map (lambda (tool)
 			(bind '(ox oy) (get :origin tool))
@@ -647,7 +647,7 @@
 (defun tools-hold (held)
 	;each is put back where it was on the screen, the size it was there,
 	;now that the pan and the zoom are another, (tools-held)
-	(defq back (mat3x2-invert (view-matrix)))
+	(defq back (mat3x2-invert (paper-matrix)))
 	(bind '(cw ch) (canvas-size))
 	(each (lambda ((tool sx sy on angle))
 			(def tool :origin (mat3x2-point back (+ sx (/ (n2q cw) 2.0)) (+ sy (/ (n2q ch) 2.0))))
@@ -661,14 +661,14 @@
 	(bind '(uw uh) (paper-size))
 	(setq *pan_x* (- mx (/ (n2q uw) (* 2.0 *zoom*))) *pan_y* (- my (/ (n2q uh) (* 2.0 *zoom*)))))
 
-(defun view-follow ()
+(defun paper-follow ()
 	;the paper is the size of the frame, Chris: "a hand resize should
 	;resize it too". What is in the middle of what is seen stays there,
 	;and what lies on the glass where it is. Not while the board is all
 	;of the screen, the document is the screen's size then
 	(bind '(fw fh) (frame-size))
 	(unless (or *full* (<= fw 0) (<= fh 0) (eql (str (list fw fh)) (str (canvas-size))))
-		(bind '(mx my) (view-middle))
+		(bind '(mx my) (paper-middle))
 		(defq held (tools-held))
 		(setq *view_size* (if (= (logand *turn* 1) 1) (list fh fw) (list fw fh)))
 		(view-centre mx my)
@@ -774,7 +774,7 @@
 		(defq held (tools-held) doc (. *board* :get_doc))
 		(bind '(cw ch) (canvas-size))
 		;the point of the document in the middle of the paper stays there
-		(bind '(mx my) (view-middle))
+		(bind '(mx my) (paper-middle))
 		(setq *turn* (logand (+ *turn* by 4) 3))
 		;the paper is the frame's, which has not turned: its sides change over
 		(and *view_size* (= (logand by 1) 1) (setq *view_size* (reverse *view_size*)))
@@ -784,7 +784,7 @@
 			(defq w (. doc :find :width) h (. doc :find :height))
 			(.-> doc (:insert :width h) (:insert :height w)))
 		(bind '(cw ch) (canvas-size))
-		(bind '(nx ny) (mat3x2-point (view-matrix) mx my))
+		(bind '(nx ny) (mat3x2-point (paper-matrix) mx my))
 		(bind '(dx dy) (mat3x2-point (turn-matrix (- 4 *turn*)) (- nx (/ (n2q cw) 2.0)) (- ny (/ (n2q ch) 2.0))))
 		(setq *pan_x* (+ *pan_x* (/ dx *zoom*)) *pan_y* (+ *pan_y* (/ dy *zoom*)))
 		(tools-hold held)
@@ -862,7 +862,7 @@
 		:style (if (eql *style* :plain) :nil *style*)
 		;where the document's 0 0 is seen. A grid turned a quarter is
 		;the same grid, lines that go across go up and down
-		:origin_x (first (mat3x2-point (view-matrix) 0 0)) :origin_y (second (mat3x2-point (view-matrix) 0 0))
+		:origin_x (first (mat3x2-point (paper-matrix) 0 0)) :origin_y (second (mat3x2-point (paper-matrix) 0 0))
 		:turned (if (= (logand *turn* 1) 1) :t)
 		:spacing gap :ink (shade 1.0)
 		:rules (list (list (/ gap 4.0) (shade (* 0.5 part))) (list (/ gap 2.0) (shade (+ 0.5 (* 0.5 part))))
@@ -976,7 +976,7 @@
 	(defq down (filter (# (. *board* :back? %0)) (cat *landing* *landed*))
 		flying (or (get :float_back *board*) (nempty? down)))
 	(when (or flying *flight_b_used*)
-		(defq m (view-matrix))
+		(defq m (paper-matrix))
 		(. *flight_b* :fill 0)
 		(when (nempty? down)
 			(setq down (cwb-id-set down))
@@ -1016,7 +1016,7 @@
 			(defq now (if flying (flight-front) (list)) ox 0 oy 0 whole :nil
 				quiet (and (nempty? now) (empty? down) (= (. (get :temp *board*) :size) 0)))
 			(when (and quiet (defq box (cwb-bounds now)))
-				(bind '(bx by bx1 by1) (mat3x2-box box (view-matrix)))
+				(bind '(bx by bx1 by1) (mat3x2-box box (paper-matrix)))
 				(defq room 4
 					bx (- (n2i (floor bx)) room) by (- (n2i (floor by)) room)
 					bx1 (+ (n2i (floor bx1)) room 1) by1 (+ (n2i (floor by1)) room 1))
@@ -1024,7 +1024,7 @@
 					(setq whole :t ox (cond ((< bx 0) (neg bx)) ((> bx1 w) (- w bx1)) (:t 0))
 						oy (cond ((< by 0) (neg by)) ((> by1 h) (- h by1)) (:t 0)))))
 			;on the canvas that is seen, if it is where it is to be, or on the other
-			(defq m (if (and (= ox 0) (= oy 0)) (view-matrix) (mat3x2-mul (mat3x2-translate ox oy) (view-matrix)))
+			(defq m (if (and (= ox 0) (= oy 0)) (paper-matrix) (mat3x2-mul (mat3x2-translate ox oy) (paper-matrix)))
 				moved (nql (str (. *flight* :get_bounds)) (str (list (neg ox) (neg oy) w h)))
 				onto (if moved *flight_spare* *flight*))
 			(. onto :fill 0)
@@ -1097,7 +1097,7 @@
 	;a paper that is another size, made so or put back by an undo, has
 	;new canvases first
 	(unless (eql (str (canvas-size)) (str *canvas_size*)) (board-resized))
-	(defq m (view-matrix) doc_dirty (. *board* :dirty? +board_dirty_doc)
+	(defq m (paper-matrix) doc_dirty (. *board* :dirty? +board_dirty_doc)
 		append_dirty (. *board* :dirty? +board_dirty_append) show :nil show_over :nil show_under :nil show_back :nil show_parts :nil
 		;all of the document's picture, or only parts of it
 		damage (if doc_dirty (. *board* :take_damage)))
@@ -1191,7 +1191,7 @@
 			(if (>= *farm_fails* 3) (. *stripes* :close))
 			(setq *landing* (list) *landed* (list))
 			(. *board* :touch +board_dirty_overlay)
-			(draw-local (view-matrix))
+			(draw-local (paper-matrix))
 			(. *committed* :swap +swap_write)
 			(setq *committed_shown* :t)
 			(canvases-switch))))
@@ -1421,7 +1421,7 @@
 				(when *full_go*
 					(setq *full_go* :nil)
 					(full-window))
-				(view-follow)
+				(paper-follow)
 				(tools-snap (list (zoom-tick) (pan-tick)))
 				(bars-tick)
 				(tools-cull)

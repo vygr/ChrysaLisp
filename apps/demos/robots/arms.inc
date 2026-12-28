@@ -70,8 +70,8 @@
 	+drone_arm `'(,+weapon_sting ,+stand_under (0.0 -0.082 -0.03)) +shot_colours `',(list (doubles (n2d 0.25) (n2d 0.6) +double_1) (doubles +double_1 (n2d 0.16) (n2d 0.08)) (doubles +double_1 (n2d 0.75) (n2d 0.1)))
 	;and in a battle, bolts and missiles: blue's yellow, red's green, the drones' red
 	+bout_colours `',(list (doubles +double_1 (n2d 0.8) (n2d 0.08)) (doubles (n2d 0.12) +double_1 (n2d 0.2)) (doubles +double_1 (n2d 0.16) (n2d 0.08)))
-	;the fields of fire made so far, of the crew's and the drones'
-	*arm_ways* (list))
+	;the fields of fire made so far, of the crew's and the drones', (clear fire) by its key
+	*arm_ways* (pmap))
 
 ;a shot in the air: where it is, the way it goes, how far it has yet to go,
 ;whose, a +side, of which +weapon, what it follows, the number of one of the
@@ -139,13 +139,13 @@
 	; (arm-ways key make at mount meshes) -> (clear fire)
 	;its field of fire, made the once: of the meshes of what it is on, (meshes) ->
 	;((mesh at) ...), not asked for if it is made, and how far one of its shots may go by that
-	(defq got (some (# (if (eql (first %0) key) (rest %0))) *arm_ways*))
+	(defq got (pfind *arm_ways* key))
 	(unless got
 		;of a mesh that is off from it, its arm is off the other way
 		(defq meshes (meshes) up (quat-vec3-rot mount +battery_y) hosts (map (# (battery-host (nums-convert (first %0) (doubles)) +look_stride)) meshes)
 			ways (lambda (out) (battery-between (reduce (const nums-max) (map (lambda (host (& off)) (battery-clear make (nums-sub at off) up host out mount)) hosts meshes))))
 			got (list (ways :nil) (ways +double_1)))
-		(push *arm_ways* (cat (list key) got)))
+		(pinsert *arm_ways* key got))
 	got)
 
 (defun arm-battery (key fitted meshes)
@@ -231,15 +231,15 @@
 	; (arms-had kind weapons ways)
 	;those another task has made, so they are not made here
 	(each (lambda (key both)
-			(unless (some (# (eql (first %0) key)) *arm_ways*)
-				(push *arm_ways* (cat (list key) (partition both +yaw_ways)))))
+			(unless (pfind *arm_ways* key)
+				(pinsert *arm_ways* key (partition both +yaw_ways))))
 		(arms-keys kind weapons) (partition ways (* 2 +yaw_ways))))
 
 (defun arms-wanted (members)
 	; (arms-wanted members) -> ((kind weapons) ...)
 	;of a squad's members, (kind [weapons]) each, and a drone, those whose fields of
 	;fire are not made yet
-	(filter (lambda ((kind weapons)) (notevery (lambda (key) (some (# (eql (first %0) key)) *arm_ways*)) (arms-keys kind weapons)))
+	(filter (lambda ((kind weapons)) (notevery (# (pfind *arm_ways* %0)) (arms-keys kind weapons)))
 		(cat (map (lambda ((kind &optional weapons)) (list kind weapons)) members) (list (list +crew_size :nil)))))
 
 (defun battery-turns (b)

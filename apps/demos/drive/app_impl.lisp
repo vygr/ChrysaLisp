@@ -418,7 +418,7 @@
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (make-canvas +small))
+		(ui-element *canvas* (app-canvas +small))
 		;the map goes in the top right over the picture, (map-place); the
 		;hands in the top left, the wheel and the foot, driven by hand
 		(ui-element *hands* (map-canvas (/ (second +small) +map_part)))))
@@ -900,7 +900,7 @@
 				(elem-set my_car +car_gone ridden)
 				(elem-set my_car +car_across (setq across +double_0))
 				(elem-set my_car +car_angle (setq angle (road-angle ride)))
-				(run-show *ride* riding))
+				(app-run-show *ride* riding))
 			(defq asks (list))
 			(units-ask asks)
 			(times (/ (+ (. c :find :n) (dec +road_piece)) +road_piece)
@@ -1796,7 +1796,7 @@
 	(if (eql mode :train) (live-poll))
 	(unless (. render :busy)
 		(defq start (pii-time) again shown was_held (hold-up?))
-		(if shown (show-canvas))
+		(if shown (app-canvas-show))
 		(cond
 			((hold-on? (const making)) (if (getf *canvas* +canvas_pixmap 0) (map-off)))
 			(circuit
@@ -1804,7 +1804,7 @@
 				(when (or again was_held)
 					(map-place)
 					(. *window* :layout))
-				(new-canvas)
+				(app-canvas-new)
 				(draw-frame)
 				(setq given start frame_took (- (pii-time) start))))))
 
@@ -1869,8 +1869,8 @@
 	(detail-set)
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
-	(music-show)
-	(run-show *ride* riding)
+	(app-music-show)
+	(app-run-show *ride* riding)
 	;never opened watching the drivers trained, which would start their
 	;training unasked: the auto pilot then
 	(setq mode (. *config* :find :mode))
@@ -1886,8 +1886,8 @@
 	;what the game shows a run to watch, named by its user
 	(setq my_run (watch-mine "Drive race"))
 	(circuit-set (. *config* :find :circuit))
-	(setq due (+ (pii-time) +timer_rate))
-	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(setq due (+ (pii-time) +app_timer_rate))
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		;the sun's map's render's mail first, then the app's, the timer last
 		(defq sun_boxes (get :mboxes (. sun_map :render)) suns (length sun_boxes))
@@ -1900,7 +1900,7 @@
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more, else the timer gives it
-				(if (frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
 			((= idx +select_reply)
@@ -1910,7 +1910,7 @@
 				(cond
 					((= (setq id (view-event msg +event_ride)) +event_close)
 						(setq id :nil))
-					((view-common id +sizes) (bar-show))
+					((app-common id +sizes) (bar-show))
 					;a circuit typed in, driven by the auto pilot from its start,
 					;whatever the way of driving was, watching the drivers
 					;trained left
@@ -1925,7 +1925,7 @@
 						(setq riding (not riding))
 						;held, the engine halts at once; let go, it pulls away
 						(unless riding (setq engine_gain +double_0 pitch +pitch_idle))
-						(run-show *ride* riding))
+						(app-run-show *ride* riding))
 					((= id +event_mode)
 						(mode-set (elem-get +modes (. *mode* :get_selected))))
 					;driven by hand, the pointer over the picture's bottom half,
@@ -1944,9 +1944,9 @@
 				(defq took (- (pii-time) start))
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
-				(frame-tick took +pace detail (elem-get select +select_timer))
+				(app-frame-tick took +pace detail (elem-get select +select_timer))
 				(. (. sun_map :render) :tick)
-				(when (defq rate (frame-rate (and circuit (hold-up?))))
+				(when (defq rate (app-frame-rate (and circuit (hold-up?))))
 					(and circuit (. detail :fit rate) (detail-set))
 					;short, so the row is never wider than the small frame, and
 					;the window never wider than the picture; the song's title
@@ -1958,8 +1958,8 @@
 								(cat ", less " (str less_cpu) "/" (str less_gpu)) "")
 							;how many sub-frames a frame is the mean of, on the GPU
 							(sub-frames-status render sub_frames)
-							(music-status))))
-					(music-show)
+							(app-music-status))))
+					(app-music-show)
 					(bar-show)
 					(. jobs :refresh (const (* 20 +second)))))))
 	(config-save)

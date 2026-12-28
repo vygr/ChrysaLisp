@@ -264,7 +264,7 @@
 	;where round the light is, which goes on, and is dragged to another
 	(. (ui-slider *light* (:value 0 :maximum +light_steps :portion 1 :min_height 12)) :connect +event_light)
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (make-canvas +small))))
+		(ui-element *canvas* (app-canvas +small))))
 
 (def *experience* :tip_text "experience")
 (def *level* :tip_text "level")
@@ -755,7 +755,7 @@
 	;left: a way
 	;from where the ball is asked for as it begins, and the ball theirs
 	;again as it ends
-	(defq want (and (= mode +mode_manual) (> help +double_0) (or glass_held (held? +sc_h)) :t))
+	(defq want (and (= mode +mode_manual) (> help +double_0) (or glass_held (app-held? +sc_h)) :t))
 	(when (nql want helping)
 		(setq helping want bot :nil asked "" asked_at 0)
 		(when want
@@ -1350,14 +1350,14 @@
 
 (defun next-frame ()
 	;the next frame, if the last is whole
-	(and shown (not (. render :busy)) (show-canvas))
+	(and shown (not (. render :busy)) (app-canvas-show))
 	(unless (. render :busy) (stack-begin))
 	(cond
 		((. render :busy))
 		((hold-on? (const making)) (setq frame_last (pii-time)))
 		(:t (defq start (pii-time) dt (min +double_1/10 (/ (n2d (- start frame_last)) +double_second)))
 			(setq frame_last start)
-			(new-canvas)
+			(app-canvas-new)
 			(when (and running level)
 				(setq clock (+ clock dt))
 				(if level (setq seen_weight (+ seen_weight (* (min +double_1 (* dt +weight_ease)) (- (n2d (. (try-of level) :weight)) seen_weight)))))
@@ -1390,7 +1390,7 @@
 	;that is what was seen
 	(setq running (not running) seen_held +seen_close)
 	(if (look-held?) (setq seen_held (whole-seen)))
-	(run-show *run* running))
+	(app-run-show *run* running))
 
 (defun status-text (rate)
 	; (status-text rate) -> str
@@ -1398,7 +1398,7 @@
 	(cat name (if training (cat ", " (first (elem-get *rooms* index)) ", room ") (cat " " w "x" w ", level ")) (str index)
 		(if (> flips 0) (cat ", " (str (elem-get (get :play (try-of level)) +play_flips)) " switches left") "")
 		", " (str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
-		(music-status)))
+		(app-music-status)))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -1427,19 +1427,19 @@
 	(. *mode* :set_selected mode)
 	(stack-kept)
 	(if music_on (. music :start))
-	(music-show)
-	(run-show *run* running)
+	(app-music-show)
+	(app-run-show *run* running)
 	(happen-start)
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
-	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(setq due (+ (pii-time) +app_timer_rate) frame_last (pii-time))
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more
-				(if (frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
 			((= idx +select_reply) (if (. jobs :answered msg) (level-come msg)))
@@ -1451,7 +1451,7 @@
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close)
 						(setq id :nil))
-					((view-common id +sizes))
+					((app-common id +sizes))
 					((= id +event_name)
 						(defq typed (get :clear_text *name*))
 						(if (nempty? (rnd-name-key typed)) (stack-typed typed)))
@@ -1474,8 +1474,8 @@
 					;what is typed in the name is the name's alone
 					((. *window* :typing msg)
 						(. *window* :event msg))
-					((key-event? msg)
-						(when (defq key (key-held msg))
+					((app-key? msg)
+						(when (defq key (app-key-held msg))
 							;one held as the ball fell is not a press
 							(and (= act +act_cleared) (> act_for +party_skip) (setq skipped :t))
 							(cond
@@ -1514,8 +1514,8 @@
 				(defq start (pii-time))
 				(next-frame)
 				(defq took (- (pii-time) start))
-				(frame-tick took +pace ladder (elem-get select +select_timer))
-				(when (defq rate (frame-rate (hold-up?)))
+				(app-frame-tick took +pace ladder (elem-get select +select_timer))
+				(when (defq rate (app-frame-rate (hold-up?)))
 					(if (. ladder :fit rate) (detail-set))
 					(if level (. *status* :set_text (status-text rate)))
 					(. jobs :refresh +patience_level)

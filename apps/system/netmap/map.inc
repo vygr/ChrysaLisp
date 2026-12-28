@@ -154,7 +154,7 @@
 	;but not to nothing, or the pings of an idle network would be hot
 	(setq top_rate (max (const (n2d +quiet)) (* top_rate +rate_decay))))
 
-(defun spring-step ()
+(defun map-spring-step ()
 	;a step of the bedspring
 	(defq nodes (list) forces (list))
 	(. global_tasks :each (lambda (key node) (push nodes node)

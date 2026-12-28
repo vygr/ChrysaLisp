@@ -207,7 +207,7 @@
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (make-canvas +small))))
+		(ui-element *canvas* (app-canvas +small))))
 
 (ui-tool-tips *path* '("eight" "valleys" "mouse"))
 (ui-tool-tips *music* '("prev" "play" "next"))
@@ -627,8 +627,8 @@
 		((. render :busy))
 		((hold-on? (const making)) (setq moved (pii-time)))
 		(:t (defq start (pii-time))
-			(if shown (show-canvas))
-			(new-canvas)
+			(if shown (app-canvas-show))
+			(app-canvas-new)
 			(draw-frame)
 			(if (flight-log (pii-time)) (setq log_quit :t))
 			(setq given start frame_took (- (pii-time) start)))))
@@ -689,11 +689,11 @@
 	(setq music (Music select +select_music) music_on (. *config* :find :music)
 		sounds (Sounds +recordings))
 	(if music_on (. music :start))
-	(music-show)
+	(app-music-show)
 	;the tool tips come to a mailbox of their own
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +timer_rate))
-	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(setq due (+ (pii-time) +app_timer_rate))
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		;the render's mail is read with the app's, before the timer, and
 		;dealt with: a child has started, wants a mesh, or has drawn its
@@ -705,7 +705,7 @@
 				;tick or more, its answer drives the next, and four times what
 				;this task took over it, as the timer has it. A faster one is
 				;given its next by the timer, a frame a tick
-				(if (frame-due? frame_took +pace) (next-frame))
+				(if (app-frame-due? frame_took +pace) (next-frame))
 				(if log_quit (setq id :nil)))
 			;the music's
 			((. music :mail idx msg))
@@ -728,16 +728,16 @@
 				(cond
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
 						(setq id :nil))
-					((view-common id +sizes))
+					((app-common id +sizes))
 					((= id +event_path)
 						(path-set (elem-get '(:eight :valleys :mouse) (. *path* :get_selected))))
 					;the day dragged to another time of it
 					((= id +event_day) (. day :drag))
 					;the pointer over the picture is the stick, and off it, none
-					((on-view? msg +ev_type_mouse)
-						(setq stick (view-stick msg))
+					((app-on-view? msg +ev_type_mouse)
+						(setq stick (app-stick msg))
 						(. *window* :event msg))
-					((on-view? msg +ev_type_exit)
+					((app-on-view? msg +ev_type_exit)
 						(setq stick :nil)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -752,14 +752,14 @@
 				(defq took (- (pii-time) start))
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
-				(frame-tick took +pace ladder (elem-get select +select_timer))
-				(when (defq rate (frame-rate (hold-up?)))
+				(app-frame-tick took +pace ladder (elem-get select +select_timer))
+				(when (defq rate (app-frame-rate (hold-up?)))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)
 							(. ladder :status)
 							(sub-frames-status render sub_frames)
-							(music-status)))
+							(app-music-status)))
 					;a child of the farm that has died or is too slow is
 					;started again, and its part made again
 					(if jobs (. jobs :refresh (const (* 30 +second))))))))

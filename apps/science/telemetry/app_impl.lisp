@@ -546,11 +546,6 @@
 	(defq v (/ (+ v 5) 10))
 	(cat (str (/ v 100)) "." (digits (% v 100) 2)))
 
-(defun tenths (n)
-	; (tenths n) -> str
-	;tenths as a number to one place
-	(cat (str (/ n 10)) "." (str (% n 10))))
-
 (defun shape-words (depth width)
 	; (shape-words depth width) -> str
 	;a network's hidden layers in words: 2x32 all of one width, so many of

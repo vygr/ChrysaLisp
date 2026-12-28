@@ -503,7 +503,7 @@
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (make-canvas +small))))
+		(ui-element *canvas* (app-canvas +small))))
 
 (ui-tool-tips *mode* '("autopilot" "you aim" "manual"))
 (ui-tool-tips *music* '("prev" "play" "next"))
@@ -993,10 +993,10 @@
 	(cond
 		((eql mode :manual)
 			;the arrows, or W A S D
-			(if (held? +sc_up +sc_w) (setq want +walk_most))
-			(if (held? +sc_down +sc_s) (setq want (neg +walk_back)))
-			(if (held? +sc_left +sc_a) (setq turn (neg +leg_turn)))
-			(if (held? +sc_right +sc_d) (setq turn +leg_turn))
+			(if (app-held? +sc_up +sc_w) (setq want +walk_most))
+			(if (app-held? +sc_down +sc_s) (setq want (neg +walk_back)))
+			(if (app-held? +sc_left +sc_a) (setq turn (neg +leg_turn)))
+			(if (app-held? +sc_right +sc_d) (setq turn +leg_turn))
 			;walking with no turn held, the legs step round to line up with the
 			;body, so the way gone to, or backed away from, is the middle of
 			;the view, slower the nearer they are
@@ -1814,7 +1814,7 @@
 			(const walker-seen?) (const raze-pick) bolt_charge missile_charge))
 		(if missile (fire :t))
 		(and bolt (. bolt_charge :ready? seconds) (fire)))
-	(when (and (or firing fire_asked (held? +sc_space)) (. bolt_charge :ready? seconds))
+	(when (and (or firing fire_asked (app-held? +sc_space)) (. bolt_charge :ready? seconds))
 		(setq fire_asked :nil)
 		(fire)))
 
@@ -1942,7 +1942,7 @@
 
 (defun draw-frame ()
 	;the city as the walker sees it, and the sky
-	(bind '(dt seconds) (frame-clock walking))
+	(bind '(dt seconds) (app-frame-clock walking))
 	(if walking (walk-crash seconds))
 	(walk dt seconds)
 	;the foot come down this frame, not each frame held on it
@@ -2146,13 +2146,13 @@
 (defun next-frame ()
 	;the next frame, if the last is whole, and the first of a city once all
 	;of it has come
-	(and shown (not (. render :busy)) (show-canvas))
+	(and shown (not (. render :busy)) (app-canvas-show))
 	(unless (or (. render :busy) (hold-on? (const making)))
 		(defq start (pii-time))
-		(new-canvas)
+		(app-canvas-new)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))
-		(place-keep (place-now) (const config-save))))
+		(app-place-keep (place-now) (const config-save))))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -2211,21 +2211,21 @@
 	(units-set)
 	(jobs-order)
 	(setq walking (. *config* :find :walking))
-	(run-show *walk* walking)
+	(app-run-show *walk* walking)
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
-	(music-show)
+	(app-music-show)
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
-	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(setq due (+ (pii-time) +app_timer_rate) frame_last (pii-time))
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more
-				(if (frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task)
 				(if jobs (. jobs :launched msg)))
@@ -2260,7 +2260,7 @@
 				(cond
 					((= (setq id (view-event msg +event_walk)) +event_close)
 						(setq id :nil))
-					((view-common id +sizes))
+					((app-common id +sizes))
 					((= id +event_name)
 						;a name, the city of it from its start
 						(defq typed (get :clear_text *name*))
@@ -2272,7 +2272,7 @@
 					((= id +event_walk)
 						;held or let go, and the place kept at once
 						(setq walking (not walking))
-						(run-show *walk* walking)
+						(app-run-show *walk* walking)
 						(config-save))
 					((= id +event_mode)
 						(setq mode (elem-get modes (. *mode* :get_selected)))
@@ -2286,15 +2286,15 @@
 					((. *window* :typing msg)
 						(. *window* :event msg))
 					;the keys held, for the walk
-					((key-event? msg)
+					((app-key? msg)
 						;space held fires on, (guns-fire), and M a missile a press, for
 						;a mouse that can not press both its buttons at once
-						(if (eql (key-held msg) +sc_m) (fire :t))
+						(if (eql (app-key-held msg) +sc_m) (fire :t))
 						(. *window* :event msg))
 					;the pointer over the picture is where the body turns to, and
 					;off it, none
-					((on-view? msg +ev_type_mouse)
-						(setq stick (view-stick msg))
+					((app-on-view? msg +ev_type_mouse)
+						(setq stick (app-stick msg))
 						;the left button fires at the pointer as long as it is held,
 						;the right a missile a click, the left held or not
 						(defq buttons (getf msg +ev_msg_mouse_buttons) fresh (logand buttons (lognot pressed)))
@@ -2302,7 +2302,7 @@
 						(if (bits? fresh +button_right) (fire :t))
 						(setq pressed buttons firing (bits? buttons +button_left))
 						(. *window* :event msg))
-					((on-view? msg +ev_type_exit)
+					((app-on-view? msg +ev_type_exit)
 						(setq stick :nil firing :nil pressed 0)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -2310,8 +2310,8 @@
 				(defq start (pii-time))
 				(next-frame)
 				(defq took (- (pii-time) start))
-				(frame-tick took +pace ladder (elem-get select +select_timer))
-				(when (defq rate (frame-rate (hold-up?)))
+				(app-frame-tick took +pace ladder (elem-get select +select_timer))
+				(when (defq rate (app-frame-rate (hold-up?)))
 					(defq made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
 						clock (n2i (day-clock (. day :at))))
 					;fewer sub-frames for a fall are not the ladder's to count on
@@ -2329,7 +2329,7 @@
 							", armour " (str (n2i (ceil (/ (* (max +double_0 armour) (const (n2d 100))) +armour_full)))) "%"
 							(if (> units_down 0) (cat ", " (str units_down) " down") "")
 							(if (> falls 0) (cat ", fallen " (str falls)) "")
-							(music-status)))
+							(app-music-status)))
 					(if jobs (. jobs :refresh (const (* 30 +second))))
 					(if way_jobs (. way_jobs :refresh (const (* 3 +second))))))))
 	(config-save)

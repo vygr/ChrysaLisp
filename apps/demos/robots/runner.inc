@@ -24,9 +24,6 @@
 ;along its course that is
 (enums +spot 0
 	(enum at round far))
-;where one was in trouble: which square, by a number, and how often
-(enums +trouble 0
-	(enum square many))
 
 ;module
 (env-push)
@@ -84,7 +81,7 @@
 	;a +side, the crew's if not said, among some solids, those of the course if not
 	(defq fitted (crew-fitted kind weapons))
 	(def this :course course :kind kind :side (ifn side +side_ours) :rig (droid-rig kind fitted) :gunners (map (const Gunner) (crew-batteries kind fitted)) :full (elem-get +crew_armour kind) :away +gone_long :armour (elem-get +crew_armour kind) :wreck +double_0 :blown :nil :off :nil :crashed :nil :world (. (Jointed) :solids (ifn solids (cat (course-solids course) (list +ground_box)))) :mind (mind-make kind course (robot-net kind)) :robot :nil :told +told_walk
-		:far +double_0 :best +double_0 :clock +double_0 :firm +double_1 :going +double_0 :pace +double_1 :waits :nil :down +double_0 :stuck +double_0 :falls 0 :troubles (list) :spots (list) :helped 0 :look +double_0 :nod +double_0 :tally (tally-new)
+		:far +double_0 :best +double_0 :clock +double_0 :firm +double_1 :going +double_0 :pace +double_1 :waits :nil :down +double_0 :stuck +double_0 :falls 0 :troubles (pmap) :spots (list) :helped 0 :look +double_0 :nod +double_0 :tally (tally-new)
 		;how many steps its body has had, and one more each time it is put down, so who
 		;does that knows if it did the last, and which of them it is, (Bodies)
 		:beat 0 :kept :nil :order :nil
@@ -173,10 +170,8 @@
 		;first time it fell there it gets up where it lies, and else it is put back
 		;where it last stood well. How often it has been in trouble there
 		(raise :troubles :far)
-		(defq had (some (# (and (= (first %0) square) %0)) troubles))
-		(unless had (push troubles (setq had (list square 0))))
-		(defq many (inc (elem-get had +trouble_many)) rise (# (. this :stand (. this :place) (. this :looks) far)))
-		(elem-set had +trouble_many many)
+		(defq many (inc (ifn (pfind troubles square) 0)) rise (# (. this :stand (. this :place) (. this :looks) far)))
+		(pinsert troubles square many)
 		(unless (or (and fell (= many 1) (rise)) (. this :back) (rise))
 			;nowhere it stood, and no floor: the start of the square it is on
 			(. this :put (+ (* +piece_long (n2d (n2i (/ far +piece_long)))) +double_1/4)))
@@ -260,7 +255,7 @@
 	(defmethod :fresh ()
 		; (. runner :fresh) -> runner
 		;whole, as for a new race: all it had done forgotten. It is still to be put
-		(def this :armour (get :full this) :wreck +double_0 :blown :nil :falls 0 :troubles (list) :helped 0 :tally (tally-new)
+		(def this :armour (get :full this) :wreck +double_0 :blown :nil :falls 0 :troubles (pmap) :helped 0 :tally (tally-new)
 			:laps 0 :lap_time +double_0 :lap_last +double_0 :lap_best +double_0)
 		this)
 
@@ -421,13 +416,13 @@
 			((and (= wreck +double_0) (>= (+ far +double_1) long)) (setq to long ends :t))
 			((or fell (> stuck +stuck_most))
 				(if fell (++ falls))
-				(if (some (lambda ((square many)) (and (= square on) (>= many +tries_most))) troubles)
+				(if (>= (ifn (pfind troubles on) 0) +tries_most)
 					(setq helped (inc helped) to (+ square +piece_long))
 					(setq again :t))))
 		(if to (setq to (+ to +double_1/4)))
 		;over the line, or helped over it, that is once round
 		(when (and to (>= to (- long +double_1)))
-			(setq lap_last lap_time lap_best (if (= laps 0) lap_time (min lap_best lap_time)) lap_time +double_0 troubles (list))
+			(setq lap_last lap_time lap_best (if (= laps 0) lap_time (min lap_best lap_time)) lap_time +double_0 troubles (pmap))
 			(++ laps))
 		;back to the start, whole again, as it blew up or came to the end
 		(when ends

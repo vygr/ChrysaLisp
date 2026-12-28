@@ -527,7 +527,7 @@
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (make-canvas +small))))
+		(ui-element *canvas* (app-canvas +small))))
 
 (ui-tool-tips *mode* '("autopilot" "you shoot"))
 (ui-tool-tips *level* '("easy" "normal" "hard"))
@@ -799,9 +799,9 @@
 	;the throttle: held up or down, or a turn of the wheel, moves the speed
 	;within its range; let go, back to cruise
 	(cond
-		((held? +sc_up +sc_w)
+		((app-held? +sc_up +sc_w)
 			(setq speed (+ speed (* +throttle_rate dt)) touched +double_0))
-		((held? +sc_down +sc_s)
+		((app-held? +sc_down +sc_s)
 			(setq speed (- speed (* +throttle_rate dt)) touched +double_0))
 		((> (setq touched (+ touched dt)) +double_1/2)
 			(setq speed (+ speed (* (- +cruise speed) (min +double_1 (* dt +throttle_ease)))))))
@@ -830,7 +830,7 @@
 	;bottom quarter on the floor, the top the larger so a far shot lined
 	;up on the curve keeps it over
 	(when (eql mode :aim)
-		(setq aim_quiet (if (or firing (held? +sc_space)) (max aim_quiet +aim_let_go) (max +double_0 (- aim_quiet dt))))
+		(setq aim_quiet (if (or firing (app-held? +sc_space)) (max aim_quiet +aim_let_go) (max +double_0 (- aim_quiet dt))))
 		(defq free (<= aim_quiet +double_0))
 		(unless aim_band (setq aim_band (cond ((< cy +double_0) 0) ((< cy (const (* +trench_deep +double_1/2))) 1) (2))))
 		(ifn aim_across (setq aim_across cx))
@@ -1517,7 +1517,7 @@
 	;yours as many flying as the charge pays for, the autopilot one; none
 	;while held
 	(and flying (or (nql mode :auto) (empty? bombs) at_port) (. bomb_charge :ready? seconds)
-		(if (eql mode :auto) (or at_port mark) (or asked (held? +sc_m)))
+		(if (eql mode :auto) (or at_port mark) (or asked (app-held? +sc_m)))
 		(progn
 			(defq from (nums-sub craft (nums-scale up +double_2))
 				to (cond (mark) ((and (eql mode :auto) at_port) port) ((and (nql mode :auto) sight) (sight-building eye (first sight) (second sight)))
@@ -2073,7 +2073,7 @@
 				(nand in (= (first in) k) (= (second in) j)))))
 		(if choosing (setq cands (filter (# (nql %0 target)) cands))))
 	;none fired while held
-	(when (and flying (or (and (eql mode :auto) target) (and (nql mode :auto) (or (held? +sc_space) firing)))
+	(when (and flying (or (and (eql mode :auto) target) (and (nql mode :auto) (or (app-held? +sc_space) firing)))
 			(. laser_charge :ready? seconds))
 		(defq side_way (vec-norm (vec-cross-3d way up))
 			mount (elem-get *craft_guns* craft_gun)
@@ -2318,7 +2318,7 @@
 (defun draw-frame ()
 	;the trench as the craft sees it, and the sky
 	(if frame_log (. frame_log :frame))
-	(bind '(dt seconds) (frame-clock flying))
+	(bind '(dt seconds) (app-frame-clock flying))
 	(fly dt)
 	(frame-mark frame_log 0)
 	(bind '(o way ring_up across) (ring-frame along))
@@ -2594,10 +2594,10 @@
 (defun next-frame ()
 	;the next frame, if the last is whole, and the first of a trench once
 	;all of it has come
-	(and shown (not (. render :busy)) (show-canvas))
+	(and shown (not (. render :busy)) (app-canvas-show))
 	(unless (or (. render :busy) (hold-on? (const making)))
 		(defq start (pii-time))
-		(new-canvas)
+		(app-canvas-new)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))
 		(if frame_log (. frame_log :add :cpu frame_took))))
@@ -2649,24 +2649,24 @@
 		(setq along a cx x cy y cvx vx cvy vy speed v))
 	(if (defq saved (. *config* :find :station)) (station-restore saved))
 	(setq flying (. *config* :find :flying))
-	(run-show *fly* flying)
+	(app-run-show *fly* flying)
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
-	(music-show)
+	(app-music-show)
 	;the engine, silent if there is no audio service or recording, and the
 	;guns' and blasts' sounds
 	(setq engine (Loop +engine_file) sounds (Sounds +recordings))
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
-	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(setq due (+ (pii-time) +app_timer_rate) frame_last (pii-time))
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more
-				(if (frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task)
 				(if jobs (. jobs :launched msg)))
@@ -2709,7 +2709,7 @@
 				(cond
 					((= (setq id (view-event msg +event_fly)) +event_close)
 						(setq id :nil))
-					((view-common id +sizes))
+					((app-common id +sizes))
 					((= id +event_name)
 						;a name from its start, all of it whole again, the same
 						;name too
@@ -2726,7 +2726,7 @@
 							(setq level level_picked)
 							(place-start)
 							(trench-set name))
-						(run-show *fly* flying)
+						(app-run-show *fly* flying)
 						(config-save))
 					((= id +event_mode)
 						(setq mode (elem-get modes (. *mode* :get_selected)) aim_band :nil aim_across :nil))
@@ -2737,22 +2737,22 @@
 					((. *window* :typing msg)
 						(. *window* :event msg))
 					;the keys held, for the throttle
-					((key-event? msg)
-						(key-held msg)
+					((app-key? msg)
+						(app-key-held msg)
 						(. *window* :event msg))
-					((on-view? msg +ev_type_wheel)
+					((app-on-view? msg +ev_type_wheel)
 						;the wheel up faster, down slower
 						(setq speed (max +speed_least (min +speed_most (+ speed (* (n2d (getf msg +ev_msg_wheel_y)) +wheel_step))))
 							touched +double_0))
 					;the pointer over the picture is the stick, and off it, none
-					((on-view? msg +ev_type_mouse)
-						(setq stick (view-stick msg))
+					((app-on-view? msg +ev_type_mouse)
+						(setq stick (app-stick msg))
 						;the left fires the guns, a press of the right a bomb
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
 						(and (bits? buttons +button_right) (not (bits? pressed +button_right)) (setq bomb_asked :t))
 						(setq pressed buttons firing (bits? buttons +button_left))
 						(. *window* :event msg))
-					((on-view? msg +ev_type_exit)
+					((app-on-view? msg +ev_type_exit)
 						(setq stick :nil firing :nil pressed 0)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -2760,8 +2760,8 @@
 				(defq start (pii-time))
 				(next-frame)
 				(defq took (- (pii-time) start))
-				(frame-tick took +pace ladder (elem-get select +select_timer))
-				(when (defq rate (frame-rate (hold-up?)))
+				(app-frame-tick took +pace ladder (elem-get select +select_timer))
+				(when (defq rate (app-frame-rate (hold-up?)))
 					(defq made (reduce (# (if %1 (inc %0) %0)) had 0))
 					(if (. ladder :fit rate) (detail-set))
 					(if frame_log (frame-log rate since))
@@ -2770,7 +2770,7 @@
 							(if (< made +ring_chunks) (cat ", " (str made) " of " (str +ring_chunks) " made") "")
 							(if (> detail 0) (cat ", less " (str detail)) "")
 							(sub-frames-status render sub_frames)
-							(music-status)))
+							(app-music-status)))
 					(if jobs (. jobs :refresh (const (* 30 +second))))))))
 	(config-save)
 	(. music :stop)

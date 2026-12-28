@@ -72,8 +72,8 @@
 (defun time-text (seconds)
 	; (time-text seconds) -> str
 	;to a tenth, and with its minutes if there are any: 41.2, 1:04.5
-	(defq tenths (n2i (* seconds +double_10)) whole (/ tenths 10))
-	(cat (if (>= whole 60) (cat (str (/ whole 60)) ":" (pad (str (% whole 60)) 2 "0")) (str whole)) "." (str (% tenths 10))))
+	(defq n (n2i (* seconds +double_10)) whole (/ n 10))
+	(if (>= whole 60) (cat (time-as-clock whole) "." (str (% n 10))) (tenths n)))
 
 ;module
 (export-symbols '(time-text))

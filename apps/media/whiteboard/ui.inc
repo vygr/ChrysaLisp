@@ -36,8 +36,8 @@
 	(unless (and sw sh) (bind '(& & sw sh) (gui-info)))
 	(unless *full*
 		;what is in the middle of what is seen stays there, and what lies
-		;on the glass where it is, as for a hand resize, (view-follow)
-		(bind '(mx my) (view-middle))
+		;on the glass where it is, as for a hand resize, (paper-follow)
+		(bind '(mx my) (paper-middle))
 		(defq doc (. *board* :get_doc) held (tools-held))
 		(setq *full* (list (. *window* :get_bounds) (. doc :find :width) (. doc :find :height)))
 		;no bars, and it is to be the size of the screen
@@ -62,14 +62,14 @@
 		(tools-hold held)
 		(view-changed)
 		;the one made is kept, to be shut as the window comes back
-		(push *full* (if (empty? (palettes *board*)) (apply (const palette-float) (cat (list *board*) (view-middle)))))))
+		(push *full* (if (empty? (palettes *board*)) (apply (const palette-float) (cat (list *board*) (paper-middle)))))))
 
 (defun full-window ()
 	;it is a window again, where it was, the size it was, and the paper
 	;the size it was. What is in the middle of what is seen stays there,
 	;as going to all of the screen, so there and back is where it was
 	(when *full*
-		(bind '(mx my) (view-middle))
+		(bind '(mx my) (paper-middle))
 		(bind '(bounds pw ph menu) *full*)
 		;the menu made when there were no toolbars, they are back
 		(if menu (. menu :close))
@@ -77,7 +77,7 @@
 		(setq *full* :nil)
 		(def *image_scroll* :bare :nil)
 		(.-> (. *board* :get_doc) (:insert :width pw) (:insert :height ph))
-		;the paper is the frame's again, (view-follow), from the document's
+		;the paper is the frame's again, (paper-follow), from the document's
 		(setq *view_size* :nil)
 		(view-centre mx my)
 		(undef *board* :on_window)
@@ -217,7 +217,7 @@
 
 (defun action-swatches ()
 	;from the toolbar, in the middle of what is seen, as a floating menu is
-	(apply (const swatches-open) (view-middle)))
+	(apply (const swatches-open) (paper-middle)))
 
 (defun action-ink ()
 	;a pen, (. board :pick). One pressed by what holds it already opens the
@@ -265,14 +265,14 @@
 	(. instrument :snap_zero)
 	(. *board* :place_new instrument))
 
-(defun action-ruler () (add-instrument (apply (const Ruler) (cat (list *board*) (view-middle)))))
-(defun action-protractor () (add-instrument (apply (const Protractor) (cat (list *board*) (view-middle)))))
-(defun action-full-protractor () (add-instrument (apply (const Circle) (cat (list *board*) (view-middle)))))
-(defun action-set-square () (add-instrument (apply (const Setsquare) (cat (list *board*) (view-middle)))))
-(defun action-set-square45 () (add-instrument (apply (const Setsquare45) (cat (list *board*) (view-middle)))))
+(defun action-ruler () (add-instrument (apply (const Ruler) (cat (list *board*) (paper-middle)))))
+(defun action-protractor () (add-instrument (apply (const Protractor) (cat (list *board*) (paper-middle)))))
+(defun action-full-protractor () (add-instrument (apply (const Circle) (cat (list *board*) (paper-middle)))))
+(defun action-set-square () (add-instrument (apply (const Setsquare) (cat (list *board*) (paper-middle)))))
+(defun action-set-square45 () (add-instrument (apply (const Setsquare45) (cat (list *board*) (paper-middle)))))
 (defun action-menu ()
 	;a floating menu in the middle of what is seen, lib/cwb/palette.inc
-	(bind '(x y) (view-middle))
+	(bind '(x y) (paper-middle))
 	(palette-float *board* x y))
 
 ;what is done to a selection is done to what the presser's user holds,

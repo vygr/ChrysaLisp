@@ -234,8 +234,8 @@
 	(setq tick_us (+ tick_us tick) draw_us (+ draw_us draw) frames (inc frames))
 	(when (>= (- (defq now (pii-time)) last_show) 500000)
 		(. *status* :set_text (cat " " (str figures) " figures  "
-				(str (/ tick_us frames 1000)) "." (str (/ (% (/ tick_us frames) 1000) 100)) " tick  "
-				(str (/ draw_us frames 1000)) "." (str (/ (% (/ draw_us frames) 1000) 100)) " draw "))
+				(tenths (/ tick_us frames 100)) " tick  "
+				(tenths (/ draw_us frames 100)) " draw "))
 		(setq tick_us 0 draw_us 0 frames 0 last_show now)))
 
 (defun seek (step)

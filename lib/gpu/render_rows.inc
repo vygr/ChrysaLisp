@@ -80,8 +80,7 @@
 	(raise :frames :frames_us)
 	(setq frames (inc frames) frames_us (+ frames_us (get :took this)))
 	(when (>= frames_us +said_every)
-		(defq tenths (/ frames_us frames 100))
-		(. (get :status this) :set_text (cat (str (/ tenths 10)) "." (str (% tenths 10)) "ms a frame, "
+		(. (get :status this) :set_text (cat (tenths (/ frames_us frames 100)) "ms a frame, "
 			((get :what_fn this)) ", " (cond
 				((eql (get :how this) :farm)
 					(cat (str (length (lisp-nodes :t))) " nodes, " (str (get :drawn this)) " drawn over the slices"))

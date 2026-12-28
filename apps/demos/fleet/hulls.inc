@@ -107,7 +107,7 @@
 	;kept
 	(defq hull_of (lambda (solids &optional deep) (Hull solids deep (if hulls_bake (hulls_bake solids deep))))
 		world (Hulls +hulls_cell) station (Hulls +hulls_cell) ring (Hulls +hulls_cell) gone (Hulls +hulls_cell)
-		station_id :nil ring_id :nil sections (list) skins (list) homes (list) made (list) unturned (station-turned +hulls_frame +double_0)
+		station_id :nil ring_id :nil sections (list) skins (list) homes (list) made (pmap) unturned (station-turned +hulls_frame +double_0)
 		hulls (map (# (hull_of (mesh-solids %0 +hulls_vert) +hulls_deep)) meshes)
 		section (hull_of solids +hulls_full)
 		stalk (nums-convert (bolt-verts 6) (doubles)) round (* wide +double_1/2)
@@ -125,9 +125,9 @@
 		(setq station_id (. world :put station unturned) ring_id (. station :put ring unturned :round)))
 	;each design's hulls made the once
 	(each (lambda ((sections place turns &optional part))
-			(unless (defq of (some (# (if (eql (first %0) sections) (second %0))) made))
-				(push made (list sections (setq of (map (lambda ((runs extras walls))
-					(list (hull_of (cat runs extras) +hulls_deep) walls)) sections)))))
+			(unless (defq of (pfind made sections))
+				(pinsert made sections (setq of (map (lambda ((runs extras walls))
+					(list (hull_of (cat runs extras) +hulls_deep) walls)) sections))))
 			(defq frame (vessel-frame place) own (Hulls +hulls_cell)
 				in (cond (turns ring) (part station) (world)))
 			(push skins (map (lambda ((hull shapes)) (list (. own :put hull unturned) hull shapes)) of))

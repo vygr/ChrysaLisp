@@ -14,11 +14,11 @@
 ;				which of its sizes it is at
 ;	given due		when the last frame was given, and the next tick is
 ;	frame_took		how long the last frame took here, us, set as it is given
-;	frames since	how many were given, and since when, (frame-rate)
+;	frames since	how many were given, and since when, (app-frame-rate)
 ;	frame_last began	when the last was drawn, and when the clock of what is
-;				drawn began, (frame-clock)
-;	held		the keys held down, (key-held)
-;	kept kept_at	the place last kept, a str, and when, (place-keep)
+;				drawn began, (app-frame-clock)
+;	held		the keys held down, (app-key-held)
+;	kept kept_at	the place last kept, a str, and when, (app-place-keep)
 ;	*music* music music_on	its music's buttons, back, play and on; its (Music),
 ;				apps/media/jukebox/music.inc; and is it to play
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -35,7 +35,7 @@
 
 ;a frame a tick at most, 60 a second, the rate said each second, and how
 ;often a place that has changed is kept
-(defq +timer_rate (/ +second 60) +rate_every +second +keep_every (* 5 +second))
+(defq +app_timer_rate (/ +second 60) +rate_every +second +app_keep_every (* 5 +second))
 
 ;(hold-say)'s fonts, how long it waits for the GUI to show it, how
 ;soon it may say more, and how long the name is up at the least, us; how
@@ -46,25 +46,25 @@
 	*hold_chrome* '((0.0 0xff0b2f8c) (0.3 0xff3d8fe6) (0.5 0xfff0faff) (0.52 0xff24120a) (0.58 0xff7a4a14) (0.8 0xffe6b03a) (1.0 0xfffff0b8))
 	*hold_edge* '((0.0 0xffffffff) (0.5 0xff8ea4c0) (0.52 0xff3a2410) (1.0 0xffc89a50)))
 
-(defun make-canvas (size)
-	; (make-canvas size) -> canvas
+(defun app-canvas (size)
+	; (app-canvas size) -> canvas
 	;only ever shown, every frame of it the render's, so it has no pixmap,
 	;+canvas_flag_free; opaque, black till the first
 	(bind '(w h) size)
 	(.-> (Canvas w h 1 +canvas_flag_free)
 		(:set_flags +view_flag_opaque +view_flag_opaque)))
 
-(defun new-canvas ()
-	; (new-canvas)
+(defun app-canvas-new ()
+	; (app-canvas-new)
 	;a canvas of the size wanted, if that is not the size there is, not on
-	;show till a frame of it is whole, (show-canvas)
+	;show till a frame of it is whole, (app-canvas-show)
 	(unless (eql want size)
 		(unless shown (setq shown *canvas*))
-		(setq *canvas* (make-canvas want) size want)
+		(setq *canvas* (app-canvas want) size want)
 		(. render :canvas *canvas*)))
 
-(defun show-canvas ()
-	; (show-canvas)
+(defun app-canvas-show ()
+	; (app-canvas-show)
 	;a frame of the new canvas is whole: it goes on show, the old let go of
 	(.-> shown :sub :free)
 	(. *backdrop* :add_child *canvas*)
@@ -156,8 +156,8 @@
 			(defq msg (mail-read mbox) type (if msg (getf msg +ev_msg_type)) id (if msg (getf msg +ev_msg_target_id)))
 			(cond
 				((not msg))
-				((and (= type +ev_type_action) (= id +event_max)) ((get 'set-zoom) sizes (inc zoom)))
-				((and (= type +ev_type_action) (= id +event_min)) ((get 'set-zoom) sizes (dec zoom)))
+				((and (= type +ev_type_action) (= id +event_max)) ((get 'app-zoom-set) sizes (inc zoom)))
+				((and (= type +ev_type_action) (= id +event_min)) ((get 'app-zoom-set) sizes (dec zoom)))
 				((and (find type (const (nums +ev_type_mouse +ev_type_enter +ev_type_exit))) (/= id (. *canvas* :get_id))) (. *window* :event msg))
 				(:t (and (= type +ev_type_action) (= id +event_close) (. *window* :hide))
 					(push left msg))))
@@ -196,7 +196,7 @@
 
 (defun hold-resize ()
 	; (hold-resize)
-	;the size wanted is another, (set-size), and the app's name is up: a
+	;the size wanted is another, (app-size-set), and the app's name is up: a
 	;canvas of that size on show in place of the one it is on, the
 	;render's from then on, what that said drawn on it, up as long as that
 	;has been. Nothing if a frame of the render's is on show, or a canvas
@@ -206,13 +206,13 @@
 		(setq shown *canvas* size want *canvas* (hold-canvas))
 		(def *canvas* :said_at said :opened_at opened)
 		(. render :canvas *canvas*)
-		(show-canvas)
+		(app-canvas-show)
 		(hold-show (get :hold_what *window*) (get :hold_doing *window*))))
 
-(defun set-size (wanted)
-	; (set-size wanted)
+(defun app-size-set (wanted)
+	; (app-size-set wanted)
 	;the window the size of the frame wanted, now; the canvas of it is made
-	;when the next frame is given, (new-canvas). No bigger than the screen
+	;when the next frame is given, (app-canvas-new). No bigger than the screen
 	;has room for with the window's title and toolbars, its shape kept,
 	;(view-room); its border and shadow may be off the screen. The app's
 	;name, if it is up, is drawn again to fit it, (hold-resize)
@@ -231,12 +231,12 @@
 	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h)))
 	(hold-resize))
 
-(defun set-zoom (sizes at)
-	; (set-zoom sizes at)
+(defun app-zoom-set (sizes at)
+	; (app-zoom-set sizes at)
 	;the view the size of sizes, ((w h) ...), at, a size up or down, none
 	;past the ends
 	(setq zoom (max 0 (min (dec (length sizes)) at)))
-	(set-size (elem-get sizes zoom)))
+	(app-size-set (elem-get sizes zoom)))
 
 (defun hold-say (what &optional doing)
 	; (hold-say what [doing])
@@ -253,7 +253,7 @@
 		(def *canvas* :said_at 0 :opened_at 0)
 		(def *window* :hold_again :nil)
 		(. render :canvas *canvas*)
-		(show-canvas))
+		(app-canvas-show))
 	(when (getf *canvas* +canvas_pixmap 0)
 		(cond
 			((> (- (pii-time) (get :said_at *canvas*)) +hold_least)
@@ -274,13 +274,13 @@
 	;(hold-say), till (hold-done). To be called before the render is made,
 	;of this canvas. With a spot, (hold-spot)'s, it is there, or as near as the
 	;screen has room for all of it, else about the pointer
-	(set-zoom sizes at)
+	(app-zoom-set sizes at)
 	(setq shown *canvas* size want *canvas* (hold-canvas))
 	;the window's, as its canvas is another with each size of it
 	(def *window* :hold_name name :hold_by by :hold_sizes sizes)
 	(hold-start :nil)
 	(def *canvas* :said_at 0 :opened_at (pii-time))
-	(show-canvas)
+	(app-canvas-show)
 	(cond
 		(spot
 			(bind '(x y) spot)
@@ -305,7 +305,7 @@
 	;all is made, and the name has been up +hold_name_least, however soon
 	;it was made: the canvas lets go of its pixmap, what it said still on
 	;show, its texture, till the first frame of the render's takes its
-	;place, and it is only ever shown from then on, as (make-canvas)'s.
+	;place, and it is only ever shown from then on, as (app-canvas)'s.
 	;Nothing if it has none, as nothing was said after (hold-again). That
 	;frame is waited for however long the GPU's driver takes to build its
 	;shaders the first time, the name up all the while: the nodes do not
@@ -372,34 +372,34 @@
 			((and (getf *canvas* +canvas_pixmap 0) (< (- now (get :opened_at *canvas*)) +hold_name_least)) (hold-made) :t)
 			(:t (hold-done) :nil))))
 
-(defun frame-pace (took cpu)
-	; (frame-pace took cpu) -> us
+(defun app-frame-pace (took cpu)
+	; (app-frame-pace took cpu) -> us
 	;how long a frame that took so long here is given: that long if the GPU
 	;draws it, or cpu times it if the nodes do, so they have the rest
 	(if (eql (get :kind render) :gpu) took (* took cpu)))
 
-(defun frame-due? (took cpu)
-	; (frame-due? took cpu) -> :t | :nil
+(defun app-frame-due? (took cpu)
+	; (app-frame-due? took cpu) -> :t | :nil
 	;the last frame is whole, and was given a tick or more ago, or its
-	;(frame-pace) if that is more: the next is given at once
-	(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (frame-pace took cpu)))))
+	;(app-frame-pace) if that is more: the next is given at once
+	(and (not (. render :busy)) (>= (- (pii-time) given) (max +app_timer_rate (app-frame-pace took cpu)))))
 
-(defun frame-tick (took cpu ladder timer)
-	; (frame-tick took cpu ladder timer)
+(defun app-frame-tick (took cpu ladder timer)
+	; (app-frame-tick took cpu ladder timer)
 	;the timer's tick over, it having took so long here: ladder, a (Details), told
 	;how long the last frame took here, frame_took, and what the GPU took, and not of
 	;the tick, that makes none if each comes as the last is whole; and the next tick, to
 	;the mailbox timer, a tick on from when this one was due, so one that
-	;is late does not make all after it late, or its (frame-pace) if that
+	;is late does not make all after it late, or its (app-frame-pace) if that
 	;is more; and the render's own look round
-	(defq long (frame-pace took cpu))
-	(. ladder :frame (frame-pace frame_took cpu) (get :took render))
-	(setq due (max (+ due (max +timer_rate long)) (pii-time)))
+	(defq long (app-frame-pace took cpu))
+	(. ladder :frame (app-frame-pace frame_took cpu) (get :took render))
+	(setq due (max (+ due (max +app_timer_rate long)) (pii-time)))
 	(mail-timeout timer (max 1 (- due (pii-time))) 0)
 	(. render :tick))
 
-(defun frame-rate (waiting)
-	; (frame-rate waiting) -> :nil | rate
+(defun app-frame-rate (waiting)
+	; (app-frame-rate waiting) -> :nil | rate
 	;how many frames were given a second, once a second, else :nil. None are
 	;counted while waiting, as the app's name is up, (hold-up?)
 	(defq now (pii-time))
@@ -409,8 +409,8 @@
 		(setq frames 0 since now)
 		rate))
 
-(defun frame-clock (going)
-	; (frame-clock going) -> (dt seconds)
+(defun app-frame-clock (going)
+	; (app-frame-clock going) -> (dt seconds)
 	;how long since the last frame, a tenth of a second at the most, and what
 	;the clock says, a frame begun. Held, not going, nothing moves, dt is 0,
 	;and the clock waits
@@ -419,21 +419,21 @@
 	(setq frame_last now)
 	(list dt (/ (n2d (- now began)) +double_second)))
 
-(defun place-keep (place saved)
-	; (place-keep place saved)
-	;(saved) called if the place is not the one kept, +keep_every after that
+(defun app-place-keep (place saved)
+	; (app-place-keep place saved)
+	;(saved) called if the place is not the one kept, +app_keep_every after that
 	;was, so where one is and what is seen are kept as it goes, and not only
 	;as the app quits. (saved) sets kept and kept_at
-	(when (> (- (pii-time) kept_at) +keep_every)
+	(when (> (- (pii-time) kept_at) +app_keep_every)
 		(if (eql (str place) kept) (setq kept_at (pii-time)) (saved))))
 
-(defun key-event? (msg)
-	; (key-event? msg) -> :t | :nil
+(defun app-key? (msg)
+	; (app-key? msg) -> :t | :nil
 	;is it a key gone down or let go
 	(<= +ev_type_key_down (getf msg +ev_msg_type) +ev_type_key_up))
 
-(defun key-held (msg)
-	; (key-held msg) -> :nil | key
+(defun app-key-held (msg)
+	; (app-key-held msg) -> :nil | key
 	;held as a key gone down or let go leaves it, and the key, if it is one
 	;that was not held before: one held down comes again and again, and does
 	;its work the once
@@ -444,26 +444,26 @@
 		(at :nil)
 		((push held key) key)))
 
-(defun held? (&rest keys)
-	; (held? key ...) -> :nil | :t
+(defun app-held? (&rest keys)
+	; (app-held? key ...) -> :nil | :t
 	;is any of these keys held
 	(if (some (# (find %0 held)) keys) :t))
 
-(defun on-view? (msg type)
-	; (on-view? msg type) -> :t | :nil
+(defun app-on-view? (msg type)
+	; (app-on-view? msg type) -> :t | :nil
 	;is an event of this type, +ev_type_mouse say, and of the picture
 	(and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= (getf msg +ev_msg_type) type)))
 
-(defun view-stick (msg)
-	; (view-stick msg) -> (x y)
+(defun app-stick (msg)
+	; (app-stick msg) -> (x y)
 	;where the pointer of a mouse event of the canvas is over it, from its
 	;middle, 1 its right edge and its top
 	(bind '(w h) size)
 	(list (- (/ (n2d (* 2 (getf msg +ev_msg_mouse_rx))) (n2d w)) +double_1)
 		(- +double_1 (/ (n2d (* 2 (getf msg +ev_msg_mouse_ry))) (n2d h)))))
 
-(defun run-show (bar on)
-	; (run-show bar on)
+(defun app-run-show (bar on)
+	; (app-run-show bar on)
 	;the first button of a bar a filled circle while what the app plays
 	;goes, to hold it, and a circle while it is held: not the music's play
 	;and pause. The toolbar's row is laid out again, as a symbol is as wide
@@ -473,40 +473,40 @@
 	(def button :tip_text (if on "pause, Esc" "play, Esc"))
 	(.-> *window* :layout :dirty_all))
 
-(defun music-status ()
-	; (music-status) -> str
+(defun app-music-status ()
+	; (app-music-status) -> str
 	;the song that is on, for the end of a status line, "" if none is
 	(if (defq song (. music :title)) (cat ", " song) ""))
 
-(defun music-show ()
-	; (music-show)
+(defun app-music-show ()
+	; (app-music-show)
 	;the play button a pause while the music is on, its tip what it does
 	(defq play (second (. *music* :children)) on (. music :title))
 	(. play :set_text (num-to-utf8 (if on +sym_media_pause +sym_media_play)))
 	(def play :tip_text (if on "pause" "play")))
 
-(defun music-flip ()
-	; (music-flip)
+(defun app-music-flip ()
+	; (app-music-flip)
 	;the play button pressed: the music on if it was off, or off
 	(setq music_on (not (. music :title)))
 	(if music_on (. music :start) (. music :stop))
-	(music-show))
+	(app-music-show))
 
-(defun view-common (id sizes)
-	; (view-common id sizes) -> :t | :nil
+(defun app-common (id sizes)
+	; (app-common id sizes) -> :t | :nil
 	;what every such app does of an event of its window: a size up or down,
 	;the GUI resized, when the size it is set to is fitted again,
 	;(view-room), and the music's buttons. :nil if it is none of these
 	(cond
-		((= id +event_max) (set-zoom sizes (inc zoom)) :t)
-		((= id +event_min) (set-zoom sizes (dec zoom)) :t)
-		((= id +event_layout) (set-zoom sizes zoom) :t)
+		((= id +event_max) (app-zoom-set sizes (inc zoom)) :t)
+		((= id +event_min) (app-zoom-set sizes (dec zoom)) :t)
+		((= id +event_layout) (app-zoom-set sizes zoom) :t)
 		((= id +event_prev) (. music :move -1) :t)
 		((= id +event_next) (. music :move 1) :t)
-		((= id +event_music) (music-flip) :t)))
+		((= id +event_music) (app-music-flip) :t)))
 
 ;module
-(export-symbols '(+timer_rate make-canvas set-size set-zoom new-canvas show-canvas
+(export-symbols '(+app_timer_rate app-canvas app-size-set app-zoom-set app-canvas-new app-canvas-show
 	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on?
-	frame-pace frame-due? frame-tick frame-rate frame-clock +keep_every place-keep view-common key-event? key-held held? on-view? view-stick run-show music-status music-show music-flip))
+	app-frame-pace app-frame-due? app-frame-tick app-frame-rate app-frame-clock +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
 (env-pop)

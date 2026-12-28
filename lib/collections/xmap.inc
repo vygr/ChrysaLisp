@@ -57,9 +57,7 @@
 	(defmethod :erase (key)
 		; (. xmap :erase key) -> xmap
 		(when (slot)
-			(elem-set _kl _si (last _kl))
-			(elem-set _vl _si (last _vl))
-			(pop _kl) (pop _vl))
+			(elem-erase _kl _si) (elem-erase _vl _si))
 		this)
 
 	(defmethod :each (fnc)

@@ -271,7 +271,7 @@
 			(:t ;frame timer
 				(mail-timeout (elem-get select +select_frame_timer) +frame_rate 0)
 				(if auto (. *turn* :spin +spin_x +spin_y +spin_z))
-				(spring-step)
+				(map-spring-step)
 				;the next frame, if the last is not still out with the GPU
 				(unless (. render :busy)
 					(new-canvas)

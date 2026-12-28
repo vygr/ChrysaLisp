@@ -45,21 +45,21 @@
 	(defq k (n2d kind))
 	(list k k k k k k))
 
-;the shapes: each its key, how big it is, metres, the place in it that is
+;the shapes, by key: each how big it is, metres, the place in it that is
 ;put where the craft has the part, and its solids
-(defq +craft_shapes `'(
-	(:craft_body (12 3.1 3) (6 1.3 1.5)
+(defq +craft_shapes (pmap
+	:craft_body `((12 3.1 3) (6 1.3 1.5)
 		((,+kind_hull 0 4.5 (0.9 1.5 1.2 1.8) (0.2 2.2 0.3 2.7)) (,+kind_red 4.5 4.8 (0.12 2.28 0.22 2.78) (0.12 2.28 0.22 2.78))
 			(,+kind_hull 4.8 9 (0.2 2.2 0.3 2.7) (0 2.3 0 3)) (,+kind_hull 9 12 (0 2.3 0 3) (0.5 2 0.6 2.4))
 			(,+face_canopy 3.2 5 (1.7 1.8 1.2 1.8) (2.1 3 0.9 2.1)) (,+face_canopy 5 7.4 (2.1 3 0.9 2.1) (2.2 3.1 1 2))
 			(,+face_squad 7.4 11.6 (2.2 3.1 1.1 1.9) (1.9 2.2 1.3 1.7))))
-	(:craft_wing (6.4 0.6 5.6) (4 0.3 0)
+	:craft_wing '((6.4 0.6 5.6) (4 0.3 0)
 		())
-	(:craft_engine (6.8 1.8 1.8) (0 0.9 0.9)
+	:craft_engine `((6.8 1.8 1.8) (0 0.9 0.9)
 		((,+kind_dock 0 0.2 (0.3 1.5 0.3 1.5) (0.2 1.6 0.2 1.6)) (,+kind_hull 0.2 1.2 (0.2 1.6 0.2 1.6) (0 1.8 0 1.8))
 			(,+kind_hull 1.2 4.6 (0 1.8 0 1.8) (0 1.8 0 1.8)) (,+kind_red 4.6 5.4 (0.1 1.7 0.1 1.7) (0.35 1.45 0.35 1.45))
 			(,+kind_plasma 5.4 6.8 (0.45 1.35 0.45 1.35) (0.8 1 0.8 1))))
-	(:craft_pod (2.4 0.9 0.9) (1.2 0.45 0.45)
+	:craft_pod `((2.4 0.9 0.9) (1.2 0.45 0.45)
 		((,+face_steel 0 0.4 (0.2 0.7 0.2 0.7) (0 0.9 0 0.9)) (,+face_cell 0.4 2 (0.1 0.8 0.1 0.8) (0.1 0.8 0.1 0.8)) (,+face_steel 2 2.4 (0 0.9 0 0.9) (0.2 0.7 0.2 0.7))))))
 
 (defun wing-solids ()
@@ -81,12 +81,12 @@
 		(wedge (all-of +kind_white) 0.2 1.6 '(0.18 0.42 5.18 5.42) '(0.18 0.42 5.18 5.42))
 		(wedge (all-of +kind_lens) 0 0.2 '(0.12 0.48 5.12 5.48) '(0.12 0.48 5.12 5.48))))
 
-(each (lambda ((key size & solids))
+(each (lambda ((key (size & solids)))
 		(defq size (apply (const doubles) (map (const n2d) size)))
 		(push *shapes* (list key (shape-solid-faces size (if (eql key :craft_wing) (wing-solids)
 			(map (lambda ((kind x0 x1 near far)) (wedge (all-of kind) x0 x1 near far)) solids)))))
 		(. *fit_sizes* :insert key size))
-	+craft_shapes)
+	(partition +craft_shapes 2))
 
 ;what each kind of craft is of: (key x y z roll yaw scale), where a part
 ;is, metres, how far it is turned about x and then y, degrees, and how big
@@ -103,7 +103,7 @@
 	; (craft-parts kind) -> (part ...)
 	;the parts of a kind of craft, +part_of
 	(map (lambda ((key x y z roll yaw scale))
-			(bind '(name size root solids) (some (# (if (eql (first %0) key) %0)) +craft_shapes))
+			(bind '(size root &ignore) (pfind +craft_shapes key))
 			(defq scale (n2d scale) degree (const (/ +double_pi (n2d 180))) metres (lambda (v) (apply (const doubles) (map (const n2d) v)))
 				turn (quat-mul (quat-axis-angle +station_y (* (n2d yaw) degree)) (quat-axis-angle +station_x (* (n2d roll) degree))))
 			(list key (nums-sub (metres (list x y z)) (quat-vec3-rot turn (nums-scale (metres root) scale))) turn (nums-scale (metres size) scale)))

@@ -59,11 +59,11 @@
 	;kept, and :nil if there is none to be had. The paths kept made again
 	;from the list kept if they are of other trackers than those now
 	(ensure-net-service)
-	(defq date (load +date) played (if (eql (load +kinds) +kinds_now) (load +played)))
+	(defq kept_date (load +date) played (if (eql (load +kinds) +kinds_now) (load +played)))
 	(when (and (not played) (defq data (load +zip)) (setq played (allmods-zip-played data)))
 		(save played +played)
 		(save +kinds_now +kinds))
-	(defq resp (http-get +allmods (if (and date played) (pmap :if-modified-since date) (pmap))))
+	(defq resp (http-get +allmods (if (and kept_date played) (pmap :if-modified-since kept_date) (pmap))))
 	(cond
 		((and resp (= (pfind resp :status) 200)
 				(defq data (http-body-str resp)) (defq fresh (allmods-zip-played data)))

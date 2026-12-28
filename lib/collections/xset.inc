@@ -43,8 +43,7 @@
 	(defmethod :erase (key)
 		; (. xset :erase key) -> xset
 		(when (slot)
-			(elem-set _kl _si (last _kl))
-			(pop _kl))
+			(elem-erase _kl _si))
 		this)
 
 	(defmethod :each (fnc)

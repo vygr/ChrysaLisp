@@ -408,7 +408,7 @@
 		;the actor its pointer belongs to, an actor is given all of its
 		;own at once. The actors that were given any
 		(defq owners (get :owners this) over (get :over this)
-			groups (list) up (list))
+			groups (pmap) up (list))
 		(each (lambda (event)
 				(bind '(id kind buttons x y &ignore) event)
 				(defq owner (. owners :find id) held owner)
@@ -429,16 +429,14 @@
 					(owner (. over :insert id owner))
 					(:t (. over :erase id)))
 				(when owner
-					(if (defq group (some (# (if (eql (first %0) owner) %0)) groups))
-						(push (second group) event)
-						(push groups (list owner (list event))))))
+					(pinsert groups owner (push (ifn (pfind groups owner) (list)) event))))
 			events)
 		;each is given its own, all at once, the front one first, so what
 		;they do goes from the front of the scene to the back, Chris: "I
 		;suggest just front to back, so actions that generate flow from the
 		;front to back of the scene"
 		(defq actors (get :actors this))
-		(sort groups (# (- (ifn (find (first %1) actors) -1) (ifn (find (first %0) actors) -1))))
+		(setq groups (sort (partition groups 2) (# (- (ifn (find (first %1) actors) -1) (ifn (find (first %0) actors) -1)))))
 		(each (lambda ((owner owner_events)) (. owner :pointers this owner_events)) groups)
 		(each (# (. owners :erase %0)) up)
 		(map (const first) groups)))

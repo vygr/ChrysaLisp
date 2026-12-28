@@ -86,7 +86,7 @@
 		(def *panel_strength* :sp_canvas_l *img_frm_32c32*)
 		(. *layer_land* :reset_field_map)
 		(set-world-layers-pos 0 0)
-		(set-world-layers-size (* *zoom* (const (* +map_width +tile_width))) (* *zoom* (const (* +map_height +tile_height))))
+		(set-world-layers-size (* *zoom* (const (* +map_width +map_tile_width))) (* *zoom* (const (* +map_height +map_tile_height))))
 		(rescale-active-sprites)
 		(update-panel-status)
 		(menu-resize *zoom*)

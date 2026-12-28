@@ -502,6 +502,21 @@ Primitives targeting mutable `:array` and `:list` data structures.
 
 	*	`(elem-set array idx elem) -> array`
 
+*	**`elem-erase`**: Takes the element at an index out of the array itself,
+	the last element put in its place. Nothing is moved up, so it costs the
+	same however long the array is, but the order is not kept: `(erase)` is
+	the one that keeps it, and gives a new sequence.
+
+	*	`(elem-erase array idx) -> array`
+
+*	**`elem-erase2`**: As `elem-erase`, the element at an index and the next,
+	the last pair put in their place, for an array of keys and values one
+	after another. `(pfindi)` of a pmap gives such an index. Two elements
+	that are of different pairs, counted from the end, are
+	`not_valid_index`.
+
+	*	`(elem-erase2 array idx) -> array`
+
 *	**`merge`**: Merges items into a destination list ensuring set uniqueness.
 
 	*	`(merge dlist slist) -> dlist`
@@ -1783,6 +1798,11 @@ File path management, environment introspection, and timing helpers.
 	keeps it, for a time measured some other way.
 
 	*	`(time-sum heading us)`
+
+*	**`tenths`**: So many tenths as a number to one place, `(tenths 412)` is
+	`"41.2"`. Short, a whole number has no `.0`.
+
+	*	`(tenths n [short]) -> str`
 
 *	**`time-as-clock`**: Seconds as a clock shows them, m:ss or h:mm:ss.
 

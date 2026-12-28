@@ -68,8 +68,7 @@
 							(lambda (record)
 								(if (eql (elem-get record +record_layer_line) layer_line) _))
 							bucket))
-					(elem-set bucket idx (last bucket))
-					(pop bucket)))
+					(elem-erase bucket idx)))
 			(list buckets) (+ miny minx) (+ miny maxx 1))))
 
 ;native versions, hit-line with the test of hit-line? in it, the same

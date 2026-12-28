@@ -132,8 +132,9 @@
 ;gone; the files to remove once it is written
 ;a walk of the path map as it was at a moment, a bucket at a time: the
 ;bucket it is at, how many there are, and the entries that changed since
-;in buckets it has not come to, as they were, by bucket. (store-map-insert)
-;gives it them, and the map is not made bigger while one is under way
+;in buckets it has not come to, by bucket, a pmap of each name as it was,
+;:none if it was not there. (store-map-insert) gives it them, and the map
+;is not made bigger while one is under way
 (enums +moment 0
 	(enum bucket buckets before))
 
@@ -389,9 +390,9 @@
 	(each (lambda (moment)
 			(defq bucket (% (hash name) (elem-get moment +moment_buckets)))
 			(when (>= bucket (elem-get moment +moment_bucket))
-				(defq before (elem-get moment +moment_before) stash (ifn (. before :find bucket) (list)))
-				(unless (some (# (eql (first %0) name)) stash)
-					(. before :insert bucket (push stash (list name (ifn was :none)))))))
+				(defq before (elem-get moment +moment_before) stash (ifn (. before :find bucket) (pmap)))
+				(unless (pfind stash name)
+					(. before :insert bucket (pinsert stash name (ifn was :none))))))
 		moments)
 	(if was (store-digest-mix store was))
 	(cond
@@ -618,12 +619,12 @@
 	(cond
 		((< (defq at (elem-get moment +moment_bucket)) (elem-get moment +moment_buckets))
 			(defq pairs (elem-get (get :buckets (get :map store)) at) entries (list) i 0
-				stash (ifn (. (elem-get moment +moment_before) :find at) '()))
+				stash (ifn (. (elem-get moment +moment_before) :find at) (pmap)))
 			(while (< i (length pairs))
 				(defq name (elem-get pairs i))
-				(unless (some (# (eql (first %0) name)) stash) (push entries (elem-get pairs (inc i))))
+				(unless (pfind stash name) (push entries (elem-get pairs (inc i))))
 				(setq i (+ i 2)))
-			(each (# (unless (eql (second %0) :none) (push entries (second %0)))) stash)
+			(each (lambda ((& was)) (unless (eql was :none) (push entries was))) (partition stash 2))
 			(elem-set moment +moment_bucket (inc at))
 			entries)
 		(:t (store-moment-end store moment) :nil)))

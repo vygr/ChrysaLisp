@@ -205,14 +205,14 @@
 
 (vp-label 'branch)
 	;vp64-branch, :r0 = op, :r1 = l, :r7 = the record
-	(assign '((:r14 +trs_pc) (:r14 +trs_pass) (:r7 +tri_m)) '(:r2 :r4 :r3))
+	(assign '((:r14 +trs_pc) (:r14 +trs_pass) (:r7 +trans_inst_m)) '(:r2 :r4 :r3))
 	(vp-sub-rr :r2 :r1)
 	(vpif '(:r4 > 0))
 		(vp-abs-rr :r1 :r5)
 		(vp-abs-rr :r3 :r6)
 		(vpif '(:r5 > :r6))
 			(vp-cpy-rr :r1 :r3)
-			(assign '(:r3) '((:r7 +tri_m)))
+			(assign '(:r3) '((:r7 +trans_inst_m)))
 		(endif)
 	(endif)
 	(vp-cpy-rr :r3 :r5)

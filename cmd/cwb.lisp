@@ -67,8 +67,7 @@
 
 (defun tenth (n)
 	;a number to the nearest tenth, as text
-	(defq n (n2i (floor (+ (* (n2q n) 10.0) 0.5))) whole (/ (abs n) 10) part (% (abs n) 10))
-	(cat (if (< n 0) "-" "") (str whole) (if (= part 0) "" (cat "." (str part)))))
+	(tenths (n2i (floor (+ (* (n2q n) 10.0) 0.5))) :t))
 
 (defun pointer-events (line)
 	;the events of a line of a pointers file, :nil if it has none

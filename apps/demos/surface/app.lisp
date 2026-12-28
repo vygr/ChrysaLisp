@@ -189,7 +189,7 @@
 					(when (and (> frames 0) (>= (- now since) +second))
 						(defq rate (/ (* frames (const (* 10 +second))) (- now since)))
 						(if (> now notice_until)
-							(. *status* :set_text (cat (str (/ rate 10)) "." (str (% rate 10))
+							(. *status* :set_text (cat (tenths rate)
 									" frames a second, " (. render :how))))
 						(setq frames 0 since now))))))
 	(config-save)

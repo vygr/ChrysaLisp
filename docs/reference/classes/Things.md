@@ -126,7 +126,7 @@ pointer, so things line up with it and each other
 ```code
 (. surface :swapped swaps) -> surface
 
-things have been made other things, ((id (shape ...)) ...), a
+things have been made other things, (pmap id (shape ...) ...), a
 bite out of each. A hand that had hold of one has hold of what
 stands in its place, from where things are now: it goes on moving
 them, and two hands on them go on turning them, with no jump. If

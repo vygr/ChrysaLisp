@@ -155,7 +155,7 @@
 		(bind '(at look) (. this :line))
 		(bind '(route far) (. arena :route at look (nums-add at (nums-scale look +piece_long))))
 		(. (. this :way route far) :put far (nums-dot (nums-sub at (course-at route far)) (doubles (third look) +double_0 (neg (first look)))))
-		(def this :off :nil :goal :nil :there :nil :shut (list) :troubles (list)
+		(def this :off :nil :goal :nil :there :nil :shut (list) :troubles (pmap)
 			;each time by a way that it likes for itself
 			:likes (map! (# (+ +double_1 (* +likes_most (rnd-unit)))) '() 0 (get :across arena)))
 		(. this :mend)

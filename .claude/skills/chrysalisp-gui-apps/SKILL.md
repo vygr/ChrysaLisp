@@ -167,19 +167,19 @@ Key points:
 	so many frames, of a counter of its own, and read that.
 
 *	What the loops of such apps do alike is `lib/gpu/app_view.inc`'s, by the
-	app's own vars, never written again: `((view-common id +sizes))` in the
-	`(cond)` of its events, `(key-event? msg)` with `(key-held msg)`, the key
-	if it is one just pressed, `(on-view? msg +ev_type_mouse)`,
-	`(when (defq rate (frame-rate (hold-up?))) ...)` once a second,
-	`(bind '(dt seconds) (frame-clock going))` at the head of a frame, and
-	`(run-show *bar* going)`. A picture for a shader is `(shader-picture
+	app's own vars, never written again: `((app-common id +sizes))` in the
+	`(cond)` of its events, `(app-key? msg)` with `(app-key-held msg)`, the key
+	if it is one just pressed, `(app-on-view? msg +ev_type_mouse)`,
+	`(when (defq rate (app-frame-rate (hold-up?))) ...)` once a second,
+	`(bind '(dt seconds) (app-frame-clock going))` at the head of a frame, and
+	`(app-run-show *bar* going)`. A picture for a shader is `(shader-picture
 	file)`. A name an app's `(cond)` made in one clause, `type` say, is seen
 	by those after it: taking the clause out leaves them comparing nothing,
 	and no check says so.
 
 *	A demo that waits on its frames, as a frame comes back, gives the
-	next as `(frame-due? frame_took +pace)` says and its timer by
-	`(frame-tick)`, `lib/gpu/app_view.inc`, never by a number of its own, and
+	next as `(app-frame-due? frame_took +pace)` says and its timer by
+	`(app-frame-tick)`, `lib/gpu/app_view.inc`, never by a number of its own, and
 	keeps how long each frame took in `frame_took`, that its ladder of detail is
 	told: the timer's tick is not it, a slow frame is given as the last comes back
 	and the tick then does nothing:
@@ -810,7 +810,7 @@ Key points:
 		size that is wanted, make the canvas of it when the next frame
 		is given, `(. render :canvas canvas)`, and put it on show when
 		that frame is whole, the old one staying till then,
-		`(new-canvas)` and `(show-canvas)` of `lib/gpu/app_view.inc`. A
+		`(app-canvas-new)` and `(app-canvas-show)` of `lib/gpu/app_view.inc`. A
 		canvas made at each event, or shown before it has a frame,
 		flickers or stalls.
 

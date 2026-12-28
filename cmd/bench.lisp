@@ -44,10 +44,6 @@
 					(or (not pattern) (found? %0 pattern))))
 			(files-all "tests/bench" '(".lisp")))))
 
-(defun ns (tenths)
-	; (ns tenths) -> str
-	(cat (str (/ tenths 10)) "." (str (% tenths 10))))
-
 (defun main ()
 	;initialize pipe details and command args, abort on error
 	(when (and
@@ -73,15 +69,15 @@
 						(stream-flush (io-stream 'stdout))
 						(import module)
 						(defq width (+ 2 (max-length (map (const first) *bench_results*))))
-						(each (lambda ((name tenths &optional held))
-								(push saved (cat module tab name tab (str tenths)))
+						(each (lambda ((name took &optional held))
+								(push saved (cat module tab name tab (str took)))
 								(defq then (. was :find (cat module tab name)))
 								(print "  " (rpad name width)
-									(if then (cat (pad (ns then) 7) " -> ") "")
-									(pad (ns tenths) 7) " ns"
+									(if then (cat (pad (tenths then) 7) " -> ") "")
+									(pad (tenths took) 7) " ns"
 									(if (and then (> then 0))
-										(cat "  " (if (>= tenths then) "+" "-")
-											(ns (/ (* (abs (- tenths then)) 1000) then)) "%")
+										(cat "  " (if (>= took then) "+" "-")
+											(tenths (/ (* (abs (- took then)) 1000) then)) "%")
 										"")
 									(if (and held (>= held 100000))
 										(cat "  a go of " (str (/ held 1000)) " ms")

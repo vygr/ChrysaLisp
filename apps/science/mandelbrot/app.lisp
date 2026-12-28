@@ -104,7 +104,7 @@
 	;how far in, and if it is as far as it goes
 	(defq k (n2i (/ +home_z z)))
 	(. *status* :set_text (cat " x" (str k) (if (<= z +z_min) " deepest" "")
-			"  " (str (/ took 1000)) "." (str (/ (% took 1000) 100)) " ms ")))
+			"  " (tenths (/ took 100)) " ms ")))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; the farm, and a picture of it

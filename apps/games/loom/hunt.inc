@@ -20,7 +20,7 @@
 (import "./level.inc")
 
 ;one that moves awake, (hunt-wake), what it does last, and what one does as
-;it hunts, a row of +hunt_attacks past its sprite: the app reads both
+;it hunts, by its sprite in +hunt_attacks: the app reads both
 (enums +hunter 0
 	(enum nav mode until next_route attack))
 (enums +hunt_attack 0
@@ -48,17 +48,17 @@
 	;close; :none, nothing; a melee of least to most close for those of
 	;a missile that have one; :charge, a lost soul's flight at what it hunts,
 	;least to most if it meets it; :spawn, a pain elemental's lost soul spat
-	+hunt_attacks ''(
-		("POSS" :hit 3 15 1 :shot :nil 0 0 :nil) ("SPOS" :hit 3 15 3 :shotgun :nil 0 0 :nil)
-		("CPOS" :hit 3 15 1 :shot :nil 0 0 :nil) ("SSWV" :hit 3 15 1 :shot :nil 0 0 :nil)
-		("SPID" :hit 3 15 3 :shotgun :nil 0 0 :nil) ("VILE" :hit 20 90 1 :boom :nil 0 0 :nil)
-		("TROO" :missile 0 0 0 :fireball :imp_ball 3 24 :claw)
-		("SARG" :melee 4 40 0 :nil :nil 4 40 :bite) ("SKUL" :charge 3 24 0 :skull :nil 0 0 :nil)
-		("HEAD" :missile 0 0 0 :fireball :caco_ball 10 60 :bite)
-		("BOSS" :missile 0 0 0 :fireball :baron_ball 10 80 :claw) ("BOS2" :missile 0 0 0 :fireball :baron_ball 10 80 :claw)
-		("BSPI" :missile 0 0 0 :plasma :plasma_ball 0 0 :nil) ("SKEL" :missile 0 0 0 :skel_fire :tracer 6 60 :claw)
-		("FATT" :missile 0 0 0 :man_fire :mancubus 0 0 :nil) ("CYBR" :missile 0 0 0 :rocket :rocket_m 0 0 :nil)
-		("PAIN" :spawn 0 0 0 :skull :nil 0 0 :nil) ("KEEN" :none 0 0 0 :nil :nil 0 0 :nil))
+	+hunt_attacks (pmap
+		"POSS" '(:hit 3 15 1 :shot :nil 0 0 :nil) "SPOS" '(:hit 3 15 3 :shotgun :nil 0 0 :nil)
+		"CPOS" '(:hit 3 15 1 :shot :nil 0 0 :nil) "SSWV" '(:hit 3 15 1 :shot :nil 0 0 :nil)
+		"SPID" '(:hit 3 15 3 :shotgun :nil 0 0 :nil) "VILE" '(:hit 20 90 1 :boom :nil 0 0 :nil)
+		"TROO" '(:missile 0 0 0 :fireball :imp_ball 3 24 :claw)
+		"SARG" '(:melee 4 40 0 :nil :nil 4 40 :bite) "SKUL" '(:charge 3 24 0 :skull :nil 0 0 :nil)
+		"HEAD" '(:missile 0 0 0 :fireball :caco_ball 10 60 :bite)
+		"BOSS" '(:missile 0 0 0 :fireball :baron_ball 10 80 :claw) "BOS2" '(:missile 0 0 0 :fireball :baron_ball 10 80 :claw)
+		"BSPI" '(:missile 0 0 0 :plasma :plasma_ball 0 0 :nil) "SKEL" '(:missile 0 0 0 :skel_fire :tracer 6 60 :claw)
+		"FATT" '(:missile 0 0 0 :man_fire :mancubus 0 0 :nil) "CYBR" '(:missile 0 0 0 :rocket :rocket_m 0 0 :nil)
+		"PAIN" '(:spawn 0 0 0 :skull :nil 0 0 :nil) "KEEN" '(:none 0 0 0 :nil :nil 0 0 :nil))
 	;what flies of one that moves, each a +flyer as the player's are,
 	;weapons.inc, and what it takes off
 	+hunt_missiles ''(
@@ -70,9 +70,9 @@
 		(:mancubus ("MANFA" "MANFB") ("MISLB" "MISLC" "MISLD") 700 0 :zap 8 64)
 		(:rocket_m ("MISLA") ("MISLB" "MISLC" "MISLD") 700 128 :boom 20 160))
 ;the health of each that moves, and of what else may be shot, by its sprite
-	+hunt_healths ''(("POSS" 20) ("SPOS" 30) ("CPOS" 70) ("TROO" 60) ("SARG" 150) ("SKUL" 100) ("HEAD" 400)
-		("BOSS" 1000) ("BOS2" 500) ("BSPI" 500) ("PAIN" 400) ("SKEL" 300) ("FATT" 600) ("VILE" 700)
-		("CYBR" 4000) ("SPID" 3000) ("SSWV" 50) ("KEEN" 100) ("BAR1" 20) ("BBRN" 250))
+	+hunt_healths (pmap "POSS" 20 "SPOS" 30 "CPOS" 70 "TROO" 60 "SARG" 150 "SKUL" 100 "HEAD" 400
+		"BOSS" 1000 "BOS2" 500 "BSPI" 500 "PAIN" 400 "SKEL" 300 "FATT" 600 "VILE" 700
+		"CYBR" 4000 "SPID" 3000 "SSWV" 50 "KEEN" 100 "BAR1" 20 "BBRN" 250)
 	;how near one that bites or claws must be, middle to middle, and how
 	;near one of only that comes
 	+hunt_melee (n2d 60) +hunt_bite_close (n2d 44)
@@ -299,12 +299,12 @@
 (defun hunt-attack (sprite)
 	; (hunt-attack sprite) -> :nil | (kind least most pellets sound missile melee_least melee_most melee_sound)
 	;what one that moves of a sprite does, (+hunt_attacks)
-	(some (# (if (eql (first %0) sprite) (rest %0))) +hunt_attacks))
+	(pfind +hunt_attacks sprite))
 
 (defun hunt-health (sprite)
 	; (hunt-health sprite) -> num
 	;the health a thing of a sprite has, 20 if not said
-	(ifn (some (# (if (eql (first %0) sprite) (second %0))) +hunt_healths) 20))
+	(ifn (pfind +hunt_healths sprite) 20))
 
 (defun hunt-missile (kind)
 	; (hunt-missile kind) -> :nil | (kind flies bursts speed reach sound least most)

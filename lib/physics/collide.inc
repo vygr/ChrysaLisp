@@ -441,9 +441,8 @@
 	(defmethod :remove (id)
 		; (. collide :remove id) -> collide
 		(when (defq owner (elem-get (get :owners this) id))
-			(defq l (. (get :owned this) :find owner) i (find id l))
-			(elem-set l i (last l))
-			(pop l)
+			(defq l (. (get :owned this) :find owner))
+			(elem-erase l (find id l))
 			(if (empty? l) (. (get :owned this) :erase owner)))
 		(defq still (elem-get (get :stills this) id))
 		(collide-held this id :nil)
@@ -689,7 +688,7 @@
 		; (. collide :view eye sides far [mask sensors things p half]) -> nums
 		;the bodies an eye sees any of, each as far as it reaches, a ball its
 		;reach, a box to its corner: no further than far, if over 0, and not
-		;out past any of the sides, as (view-sides) gives them, or a doubles,
+		;out past any of the sides, as (frustum-sides) gives them, or a doubles,
 		;three numbers each, the way in
 		;of a plane through the eye, of length 1; of those of a type mask
 		;has, all if not said, -1, and not sensors unless asked. Each

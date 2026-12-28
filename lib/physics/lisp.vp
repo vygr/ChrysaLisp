@@ -4806,7 +4806,7 @@
 		(vp-sqrt-dd reach reach)
 	(endif))
 
-(defun view-sides ()
+(defun frustum-sides ()
 	;out past a side by more than it reaches, not seen: on to the next
 	(vp-ddef (along elem least) '(:d3 :d4 :d5))
 	(vp-cpy-dd zero least)
@@ -4981,7 +4981,7 @@
 			(vp-sub-dd reach dist)
 			(continueif `(,dist >= ,far) 'cand)
 		(endif)
-		(view-sides)
+		(frustum-sides)
 		;seen: its number, or its thing's, and the way to it
 		(assign '((:rsp view_things)) `(,work))
 		(vpif `(,work /= 0))

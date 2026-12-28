@@ -60,6 +60,8 @@
 	(dec-method :lisp_clear class/array/lisp_clear :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_push class/array/lisp_push :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_pop class/array/lisp_pop :static (:r0 :r1) (:r0 :r1))
+	(dec-method :lisp_erase class/array/lisp_erase :static (:r0 :r1) (:r0 :r1))
+	(dec-method :lisp_erase2 class/array/lisp_erase2 :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_cap class/array/lisp_cap :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_fill class/array/lisp_fill :static (:r0 :r1) (:r0 :r1)))
 

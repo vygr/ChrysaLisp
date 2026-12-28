@@ -721,8 +721,8 @@
 		;a protractor's numbers go, up from level, 0 to 360. With a turn,
 		;that much on
 		(defq deg (/ (* (neg (+ (get :angle this) (ifn turn 0.0))) 180.0) +fp_pi)
-			tenths (% (+ (% (n2i (floor (+ (* deg 10.0) 0.5))) 3600) 3600) 3600))
-		(cat (str (/ tenths 10)) (if (= (% tenths 10) 0) "" (cat "." (str (% tenths 10))))))
+			turned (% (+ (% (n2i (floor (+ (* deg 10.0) 0.5))) 3600) 3600) 3600))
+		(tenths turned :t))
 
 	(defmethod :readout ()
 		; (. instrument :readout) -> shapes

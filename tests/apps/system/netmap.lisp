@@ -96,7 +96,7 @@
 ;the bedspring
 (nm-says 1 '(2 0)) (nm-says 2 '(1 0))
 (links-gather)
-(times 400 (spring-step))
+(times 400 (map-spring-step))
 (defq nm_linked (nm-dist 1 2) nm_loose (nm-dist 1 3))
 (assert-true "two nodes with a link settle about the spring's own length apart"
 	(< (* +rest (const (n2d 0.8))) nm_linked (* +rest (const (n2d 1.2)))))
@@ -109,11 +109,11 @@
 							(nums-dot (get :pos (. global_tasks :find (nm-id 2))) (get :pos (. global_tasks :find (nm-id 2))))))) +fit))
 		+double_1/20))
 (defq nm_before (nm-dist 1 2))
-(times 400 (spring-step))
+(times 400 (map-spring-step))
 (assert-true "left alone it stays where it settled" (< (abs (- (nm-dist 1 2) nm_before)) (const (n2d 0.01))))
 ;a hot link pulls its ends together
 (def (nm-link 1 2) :heat +double_1)
-(times 400 (spring-step))
+(times 400 (map-spring-step))
 (assert-true "a hot link is shorter" (< (nm-dist 1 2) (* nm_linked (const (n2d 0.8)))))
 (assert-true "and its ends are not on top of each other" (> (nm-dist 1 2) (* nm_linked (const (n2d 0.3)))))
 

@@ -1168,6 +1168,21 @@ new trap there with its test. Others to know:
 *	`(apply (const pset) lst)` makes `lst` itself the pset, give it `(cat
 	lst)`. `(pfind pset key)` asks if a key is in a pset.
 
+*	**Pairs found by a key are a `pmap`**, never a list walked by `(some (#
+	(if (eql (first %0) key) %0)) pairs)`: `(pfind m key)`, `(pinsert m key
+	val)`, `(perase m key)`, all in place, its pairs in the order put in by
+	`(partition m 2)`. The key may be a symbol, a string, a number or a
+	list, and a table written out is `(defq +name (pmap key val ...))`. Of
+	eight the last is found in 17 ns, by the walk in 266. It stays a list
+	where the place in it matters, a key may be there twice, `:nil` is a
+	value to be told from none, or the test is not equality. With many
+	keys that come and go, an `Fmap`.
+
+*	**One out of a list, the order not kept,** is `(elem-erase array idx)`,
+	in place, the last put where it was; `(erase)` keeps the order and is a
+	copy. One line of a file by its number is `(lines! identity stream n
+	(inc n))`, `:nil` past the end.
+
 *	`()` given to a function is run: write `(list)` or `'()`. `&ignore` ends
 	a pattern, nested ones too, so name every part before it.
 
@@ -1200,7 +1215,11 @@ new trap there with its test. Others to know:
 	a `+name` its importer has already: the name is read as its value, and
 	its `(defq)` fails `not_a_symbol`; use the importer's. So a library's
 	module, imported anywhere, names its own with its prefix,
-	`+mp3_pcm_scale`, never a bare `+pcm_scale` an app may have. The
+	`+mp3_pcm_scale`, never a bare `+pcm_scale` an app may have, and so
+	its functions, `view-matrix` of `lib/math/view.inc`. A library the GUI
+	service has in the node's root is seen by every app: one that defines a
+	name of it does not load, `Function override !`. A sensible library
+	name stays and the app's is changed; one with no prefix is changed. The
 	library's numbers, `+double_1`, `+double_1/4`, `+float_2`, `+double_pi`,
 	are `lib/consts/numbers.inc`: a file that names one imports that, or
 	`lib/math/vector.inc`, which does, else it runs only where something

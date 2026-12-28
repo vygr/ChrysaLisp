@@ -15,7 +15,7 @@
 		" (defq select (list (mail-mbox) (mail-mbox) (mail-mbox) (mail-mbox)))"
 		;with nothing round the document, a point of the view is a point of it
 		" (setq *margin* 0) (board-resized)"
-		" (defun wa-draw () (catch (progn (defq m (view-matrix))"
+		" (defun wa-draw () (catch (progn (defq m (paper-matrix))"
 		" (. *board* :dirty? +board_dirty_doc) (. *board* :dirty? +board_dirty_append) (. *board* :take_appended)"
 		" (draw-paper) (defq n (. *board* :draw *committed* m)) (. *board* :dirty? +board_dirty_overlay)"
 		" (. *overlay* :fill 0) (. *board* :draw_overlay *overlay* m)"
@@ -543,16 +543,16 @@
 			"(wa-mode :frect) (wa-drag +button_left 100 100 300 300)"
 			"(wa-mode :pen) (. *ink_toolbar* :set_selected 4) (wa-do +event_ink) (wa-drag +button_left 150 150 380 390) (wa-mode :ellipse) (wa-drag +button_left 250 120 420 330)"
 			"(wa-mode :frect) (. *ink_toolbar* :set_selected 2) (wa-do +event_ink) (wa-drag +button_left 200 200 400 400)"
-			"(. *board* :select (list)) (. *board* :dirty? +board_dirty_doc) (. *board* :take_damage) (draw-local (view-matrix)) (defq p0 (pic))"
+			"(. *board* :select (list)) (. *board* :dirty? +board_dirty_doc) (. *board* :take_damage) (draw-local (paper-matrix)) (defq p0 (pic))"
 			;the red box, over them, is taken up
-			"(. *board* :select (list 4)) (defq d1 (. *board* :take_damage) parts (draw-damage d1 (view-matrix)) p1 (pic))"
-			"(draw-local (view-matrix)) (defq p2 (pic))"
+			"(. *board* :select (list 4)) (defq d1 (. *board* :take_damage) parts (draw-damage d1 (paper-matrix)) p1 (pic))"
+			"(draw-local (paper-matrix)) (defq p2 (pic))"
 			"(print (list *damage_parts* parts (> (length p0) 3000000) (eql p1 p2) (eql p0 p1) (. *committed* :get_clip)))"
 			;and put down again
-			"(. *board* :select (list)) (draw-damage (. *board* :take_damage) (view-matrix)) (print (eql (pic) p0))"
+			"(. *board* :select (list)) (draw-damage (. *board* :take_damage) (paper-matrix)) (print (eql (pic) p0))"
 			;one at the corner of the paper, part of it off it, and clear of the rest
-			"(. *board* :select (list 1)) (. *board* :transform (mat3x2-translate -200.0 -200.0)) (. *board* :select (list)) (. *board* :take_damage) (draw-local (view-matrix)) (defq p3 (pic))"
-			"(. *board* :select (list 1)) (draw-damage (. *board* :take_damage) (view-matrix)) (defq p4 (pic)) (draw-local (view-matrix)) (print (list (eql p4 (pic)) (eql p4 p3)))")))
+			"(. *board* :select (list 1)) (. *board* :transform (mat3x2-translate -200.0 -200.0)) (. *board* :select (list)) (. *board* :take_damage) (draw-local (paper-matrix)) (defq p3 (pic))"
+			"(. *board* :select (list 1)) (draw-damage (. *board* :take_damage) (paper-matrix)) (defq p4 (pic)) (draw-local (paper-matrix)) (print (list (eql p4 (pic)) (eql p4 p3)))")))
 (assert-eq "one thing taken up: that part of the picture is made clear and drawn, and the picture is then what all of it drawn again is, and not what it was. The canvas is left whole to draw on"
 	"(:t ((195 195 405 405)) :t :t :nil (0 0 1024 768))" (first wa_part))
 (assert-eq "put down, the picture is what it was" ":t" (second wa_part))
@@ -638,7 +638,7 @@
 			" (+ev_msg_pointer_x rx) (+ev_msg_pointer_y ry) (+ev_msg_pointer_rx rx) (+ev_msg_pointer_ry ry))))"
 			"(setq *margin* 0) (. *board* :new 400 200) (board-resized)"
 			"(defun wa-d () (cwb-get (last (cwb-items (. *board* :get_doc))) :d))"
-			"(defun wa-mid () (map (const n2i) (view-middle)))"
+			"(defun wa-mid () (map (const n2i) (paper-middle)))"
 			"(. (. *board* :get_stage) :add (defq ruler (Ruler *board* 300 100)))"
 			;where the ruler is from the middle of the paper, in pixels, how big, and its angle there
 			"(defun wa-on () (map (# (n2i (+ %0 0.5))) (first (map (# (list (second %0) (third %0) (* 100.0 (elem-get %0 3)) (* 100.0 (elem-get %0 4)))) (tools-held)))))"
@@ -671,12 +671,12 @@
 (assert-eq "how it is turned is kept with the document, the fourth of what is kept, and put back" "(4 1)" (elem-get wa_out 6))
 ;min puts the middle of the document back in the middle of the paper, at the zoom there is
 (defq wa_home (wa-run (cat
-			"(pan-by 70 -40) (zoom-set 2.0 0 0) (defq away (map (const n2i) (view-middle)))"
+			"(pan-by 70 -40) (zoom-set 2.0 0 0) (defq away (map (const n2i) (paper-middle)))"
 			"(view-home) (bind '(cw ch) (canvas-size))"
-			"(print (list (eql (str away) (str (list (/ cw 2) (/ ch 2)))) (eql (str (map (const n2i) (view-middle))) (str (list (/ cw 2) (/ ch 2)))) *zoom*))"
+			"(print (list (eql (str away) (str (list (/ cw 2) (/ ch 2)))) (eql (str (map (const n2i) (paper-middle))) (str (list (/ cw 2) (/ ch 2)))) *zoom*))"
 			;and when the board is turned a quarter too
 			"(view-turn 1) (pan-by -90 25) (view-home) (bind '(cw ch) (canvas-size))"
-			"(print (list (map (const n2i) (view-middle)) (list (/ ch 2) (/ cw 2)) *turn*))")))
+			"(print (list (map (const n2i) (paper-middle)) (list (/ ch 2) (/ cw 2)) *turn*))")))
 (assert-eq "moved away and zoomed, then home: the middle of the document is in the middle of the paper, the zoom as it was"
 	"(:nil :t 2.00000)" (first wa_home))
 (defq wa_turned (first (read (string-stream (second wa_home)) (ascii-code " "))))
@@ -691,11 +691,11 @@
 ;and nothing drawn, the paper
 (defq wa_min (wa-run (cat
 			"(. *board* :new 400 200) (cwb-add (. *board* :get_doc) (cwb-shape (cwb-d-rect -150 -60 900 400) :fill 0xff808080 :stroke 0))"
-			"(print (list (wa-do +event_min) *view_size* (map (const n2i) (view-middle)) (. (. *board* :get_doc) :find :width)))"
-			"(zoom-set 2.0 0 0) (wa-do +event_min) (print (list *view_size* (map (const n2i) (view-middle))))"
+			"(print (list (wa-do +event_min) *view_size* (map (const n2i) (paper-middle)) (. (. *board* :get_doc) :find :width)))"
+			"(zoom-set 2.0 0 0) (wa-do +event_min) (print (list *view_size* (map (const n2i) (paper-middle))))"
 			"(zoom-set 1.0 0 0) (. *board* :remove (wa-ids)) (cwb-add (. *board* :get_doc) (cwb-shape (cwb-d-rect 100 50 200 100) :fill 0xff808080 :stroke 0))"
-			"(wa-do +event_min) (print (list *view_size* (map (const n2i) (view-middle))))"
-			"(. *board* :remove (wa-ids)) (wa-do +event_min) (print (list *view_size* (map (const n2i) (view-middle))))")))
+			"(wa-do +event_min) (print (list *view_size* (map (const n2i) (paper-middle))))"
+			"(. *board* :remove (wa-ids)) (wa-do +event_min) (print (list *view_size* (map (const n2i) (paper-middle))))")))
 (assert-eq "min: all that is drawn and 16 round it, its middle in the middle, the document as it was"
 	"(:ok (1082 492) (375 170) 400)" (first wa_min))
 (assert-eq "and at twice the zoom, twice as big" "((2164 984) (375 170))" (second wa_min))
@@ -708,8 +708,8 @@
 ;it didn't center on load"
 (defq wa_kept (wa-run (cat
 			"(view-turn 3) (setq *view_size* :nil) (. *board* :new 400 200) (board-resized)"
-			"(. (. *board* :get_doc) :insert :view (list 0.0 0.0 1.0 0)) (view-from-doc) (defq m0 (map (const n2i) (view-middle)))"
-			"(setq *view_size* (list 1000 800)) (view-from-doc) (defq m1 (map (const n2i) (view-middle)))"
+			"(. (. *board* :get_doc) :insert :view (list 0.0 0.0 1.0 0)) (view-from-doc) (defq m0 (map (const n2i) (paper-middle)))"
+			"(setq *view_size* (list 1000 800)) (view-from-doc) (defq m1 (map (const n2i) (paper-middle)))"
 			"(view-to-doc) (defq kept (map (const n2i) (slice (. (. *board* :get_doc) :find :view) 0 2)))"
 			"(setq *view_size* :nil)"
 			"(print (list m0 m1 kept))")))

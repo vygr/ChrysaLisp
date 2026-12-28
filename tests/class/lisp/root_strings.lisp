@@ -54,6 +54,8 @@
 
 ; --- Time Utils ---
 (assert-eq "time-in-seconds" "1.234567" (time-in-seconds 1234567))
+(assert-list-eq "tenths" '("0.0" "0.7" "41.2" "50.0" "-0.5" "-12.3") (map (const tenths) '(0 7 412 500 -5 -123)))
+(assert-list-eq "tenths, short" '("0" "0.7" "50" "-3") (map (# (tenths %0 :t)) '(0 7 500 -30)))
 (assert-true "time-add gives what its body gives"
 	(starts-with "42\n" (test-output "(print (time-add {su_x} 42)) (time-report)")))
 (defq su_report (test-output "(time-add {su_y} 1) (time-add {su_y} 2) (time-report)"))

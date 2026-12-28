@@ -20,11 +20,11 @@
 
 (import "././consts/numbers.inc")
 
-;how far inside a hole the place is that says which ring it is in
-(defq +tri_in (/ +double_1 (n2d 1024)))
-
 ;module
 (env-push)
+
+;how far inside a hole the place is that says which ring it is in
+(defq +tri_in (/ +double_1 (n2d 1024)))
 
 (defun tri-turn (xs ys a b c)
 	; (tri-turn xs ys a b c) -> double

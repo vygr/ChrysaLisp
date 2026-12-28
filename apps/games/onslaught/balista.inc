@@ -18,7 +18,7 @@
 	(defq dir (get :sp_dir this)
 		footman (Footman)
 		mv (elem-get (get :sp_components footman) +en_comp_mv)
-		fy (logand y (const (neg +tile_height))))
+		fy (logand y (const (neg +map_tile_height))))
 	(def footman :sp_dir dir)
 	(set mv 'vx (* (get 'max_vx mv) dir))
 	(. footman :sp_set_pos x fy)

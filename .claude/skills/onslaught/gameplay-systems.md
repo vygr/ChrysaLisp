@@ -185,8 +185,8 @@ player's **feet** (the ground plane) minus 16 units:
 	(bind '(x y w h) (. sprite :sp_get_bounds))
 	(defq cam_x (- (+ x (/ w 2)) (const (/ +window_width 2)))
 		cam_y (- (+ y h -16) (const (/ +window_height 2)))
-		max_cam_x (const (- (* +map_width +tile_width) +window_width))
-		max_cam_y (const (- (* +map_height +tile_height) +window_height))
+		max_cam_x (const (- (* +map_width +map_tile_width) +window_width))
+		max_cam_y (const (- (* +map_height +map_tile_height) +window_height))
 		cx (clamp cam_x 0 max_cam_x)
 		cy (clamp cam_y 0 max_cam_y))
 	; store pure unscaled simulation coordinates

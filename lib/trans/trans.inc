@@ -9,7 +9,7 @@
 ;
 ; A routine of an op is called with :r0 :r1 :r2 :r3 its first operands'
 ; values, :r4 the first's value, each next +tro_size on, :r5 how many, :r6
-; the operands as parsed and :r7 its record, whose +tri_m is the most a
+; the operands as parsed and :r7 its record, whose +trans_inst_m is the most a
 ; branch has had to reach.
 ; It may trash :r0 to :r13, never :r14,
 ; the state, with +trs_pc where the output is and +trs_pass the pass.
@@ -29,7 +29,7 @@
 ;which each pass works out again. The operands the parser makes end at
 ;oend, those after are a prepass's, whose labels each pass works out too.
 ;An instruction's pc and len are where it was and how long, the pass before
-(structure +tri 0
+(structure +trans_inst 0
 	(long op cnt ops m lab pc len))
 (structure +tro 0
 	(long kind a b v))
@@ -42,11 +42,11 @@
 	+op_cpy_rr (find 'cpy-rr +trans_ops)
 	+op_lea_i (find 'lea-rcr +trans_ops)
 	+rsp 15
-	*trans_handlers* (list))
+	*trans_handlers* (pmap))
 
 (defun trans-handler (op label)
 	;the routine of an op, in the table the passes go by
-	(push *trans_handlers* (list op label)))
+	(pinsert *trans_handlers* op label))
 
 (defun trans-emit (label &rest parts)
 	;the parts added up, to the output by the routine of label, emit8 to
@@ -87,7 +87,7 @@
 	;(vp-calign) makes the pc a whole number of and the parser a constant
 	;of it a number by: a pointer's size if not given
 	(setd calign +ptr_size)
-	(setq *trans_handlers* (list))
+	(setq *trans_handlers* (pmap))
 	(entry '(:r0 :r1))
 	;the loader's call, no Lisp: :r0 = 0, :r1 = the VP text, :r2 = its
 	;length -> :r0 = 0 else the str of the native
@@ -167,7 +167,7 @@
 		(vpif '(:r10 /= 0))
 			(loop-start)
 				(vp-push :r8 :r10)
-				(load-fields :r8 '(+tri_op +tri_cnt +tri_ops) '(:r7 :r5 :r6))
+				(load-fields :r8 '(+trans_inst_op +trans_inst_cnt +trans_inst_ops) '(:r7 :r5 :r6))
 				(vpif `(:r7 = ,+op_label))
 					(assign '((:r6 +tro_a) (:r14 +trs_labels) (:r14 +trs_pc)) '(:r0 :r1 :r2))
 					(vp-shl-cr 3 :r0)
@@ -176,16 +176,16 @@
 					;the values of its labels' operands, as of the pc where it
 					;starts, the rest as the parser left them. A prepass's
 					;operands, after oend, may be of labels too
-					(assign '((:r8 +tri_lab) (:r14 +trs_oend)) '(:r0 :r1))
+					(assign '((:r8 +trans_inst_lab) (:r14 +trs_oend)) '(:r0 :r1))
 					(vpif '(:r6 >= :r1))
 						(vp-cpy-cr 1 :r0)
 					(endif)
 					(vpif '(:r0 = 0))
 						;none, so if it starts where it did the pass before, its
 						;bytes are as they were and still there
-						(assign '((:r14 +trs_pass) (:r14 +trs_pc) (:r8 +tri_pc)) '(:r1 :r2 :r3))
+						(assign '((:r14 +trs_pass) (:r14 +trs_pc) (:r8 +trans_inst_pc)) '(:r1 :r2 :r3))
 						(vpif '(:r1 /= 0) '(:r2 = :r3))
-							(assign '((:r8 +tri_len)) '(:r3))
+							(assign '((:r8 +trans_inst_len)) '(:r3))
 							(vp-add-rr :r3 :r2)
 							(assign '(:r2) '((:r14 +trs_pc)))
 							(vp-jmp 'pass_next)
@@ -225,7 +225,7 @@
 						(loop-until '(:r2 = 0))
 					(endif)
 					(assign '((:r14 +trs_pc)) '(:r9))
-					(assign '(:r9) '((:r8 +tri_pc)))
+					(assign '(:r9) '((:r8 +trans_inst_pc)))
 					;its routine, of the op
 					(vp-lea-pr 'op_table :r10)
 					(vp-shl-cr 3 :r7)
@@ -240,13 +240,13 @@
 					(gotoif '(:r0 /= 0) 'fail_pop)
 					;how long, for a pass after
 					(assign `((:rsp ,+ptr_size) (:r14 +trs_pc)) '(:r8 :r0))
-					(assign '((:r8 +tri_pc)) '(:r1))
+					(assign '((:r8 +trans_inst_pc)) '(:r1))
 					(vp-sub-rr :r1 :r0)
-					(assign '(:r0) '((:r8 +tri_len)))
+					(assign '(:r0) '((:r8 +trans_inst_len)))
 				(endif)
 			(vp-label 'pass_next)
 				(vp-pop :r8 :r10)
-				(vp-add-cr +tri_size :r8)
+				(vp-add-cr +trans_inst_size :r8)
 				(vp-sub-cr 1 :r10)
 			(loop-until '(:r10 = 0))
 		(endif)
@@ -433,7 +433,7 @@
 	;the operands, as the prepasses look at them
 (vp-label 'rec_of)
 	;:r0 = i -> :r0 = its record, trashes :r1
-	(vp-mul-cr +tri_size :r0)
+	(vp-mul-cr +trans_inst_size :r0)
 	(assign '((:r14 +trs_recs)) '(:r1))
 	(vp-add-rr :r1 :r0)
 	(vp-ret)
@@ -467,7 +467,7 @@
 
 (vp-label 'count_rsp)
 	;:r0 = record -> :r1 = how many of its operands are :rsp, trashes :r2-:r5
-	(assign '((:r0 +tri_cnt) (:r0 +tri_ops)) '(:r3 :r4))
+	(assign '((:r0 +trans_inst_cnt) (:r0 +trans_inst_ops)) '(:r3 :r4))
 	(vp-xor-rr :r5 :r5)
 	(vpif '(:r3 /= 0))
 		(loop-start)
@@ -488,7 +488,7 @@
 	;:r0 = record, :r1 = operand -> :r2 = 1 if an operand of it is that,
 	;as (opeq) has it, trashes :r3-:r7
 	(load-fields :r1 '(+tro_kind +tro_a +tro_b) '(:r5 :r6 :r7))
-	(assign '((:r0 +tri_cnt) (:r0 +tri_ops)) '(:r3 :r4))
+	(assign '((:r0 +trans_inst_cnt) (:r0 +trans_inst_ops)) '(:r3 :r4))
 	(vpif '(:r3 /= 0))
 		(loop-start)
 			(assign '((:r4 +tro_kind)) '(:r2))
@@ -556,8 +556,7 @@
 	(vp-align +long_size)
 (vp-label 'op_table)
 	(each (lambda (op)
-			(defq h (some (# (if (eql (first %0) op) (second %0))) *trans_handlers*))
-			(vp-long `(- ,(label-sym (ifn h 'h_none)) ,(label-sym 'op_table))))
+			(vp-long `(- ,(label-sym (ifn (pfind *trans_handlers* op) 'h_none)) ,(label-sym 'op_table))))
 		+trans_ops))
 
 ;;;;;;;;;;;;;;
@@ -595,11 +594,11 @@
 (vp-label 'cf_load)
 	;:r8 = the record at pi, :r7 = its op, :r6 = its cf_tab entry, :r5 = its tag
 	(assign '((:r14 +trs_pi)) '(:r0))
-	(vp-mul-cr +tri_size :r0)
+	(vp-mul-cr +trans_inst_size :r0)
 	(assign '((:r14 +trs_recs)) '(:r1))
 	(vp-add-rr :r1 :r0)
 	(vp-cpy-rr :r0 :r8)
-	(assign '((:r8 +tri_op)) '(:r7))
+	(assign '((:r8 +trans_inst_op)) '(:r7))
 	(vp-lea-pr 'cf_tab :r6)
 	(vp-cpy-rr :r7 :r0)
 	(vp-shl-cr 2 :r0)
@@ -657,9 +656,9 @@
 		(vp-shl-cr 2 :r1)
 		(vp-add-rr :r1 :r2)
 		(vp-load-rcr-ub :r2 1 :r1)
-		(assign '(:r1) '((:r0 +tri_op)))
+		(assign '(:r1) '((:r0 +trans_inst_op)))
 		(vp-load-rcr-ub :r6 2 :r1)
-		(assign '(:r1) '((:r8 +tri_op)))
+		(assign '(:r1) '((:r8 +trans_inst_op)))
 		(loop-start)
 			(assign '((:r14 +trs_nadj)) '(:r0))
 			(breakif '(:r0 = 0))
@@ -695,13 +694,13 @@
 		(vp-xor-rr :r1 :r1)
 		(vp-ret)
 	(endif)
-	(assign '((:r8 +tri_op)) '(:r0))
+	(assign '((:r8 +trans_inst_op)) '(:r0))
 	(vp-lea-pr 'cf_sp :r1)
 	(vp-shl-cr 1 :r0)
 	(vp-add-rr :r0 :r1)
 	(vp-load-rcr-ub :r1 0 :r2)
 	(vp-load-rcr-ub :r1 1 :r3)
-	(assign '((:r8 +tri_ops)) '(:r4))
+	(assign '((:r8 +trans_inst_ops)) '(:r4))
 	(vpif '(:r2 = 0xff))
 		(vp-xor-rr :r1 :r1)
 		(vp-ret)
@@ -726,7 +725,7 @@
 				(vp-call 'cpy_op)
 				(vp-cpy-cr +op_lea_i :r0)
 				(vp-cpy-cr 3 :r1)
-				(assign '(:r0 :r1 :r5) '((:r8 +tri_op) (:r8 +tri_cnt) (:r8 +tri_ops)))
+				(assign '(:r0 :r1 :r5) '((:r8 +trans_inst_op) (:r8 +trans_inst_cnt) (:r8 +trans_inst_ops)))
 			(endif)
 			(vp-cpy-cr 1 :r1)
 		(endif)

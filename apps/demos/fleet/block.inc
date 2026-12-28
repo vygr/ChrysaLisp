@@ -296,21 +296,22 @@
 	insts)
 
 (defun block-look (storeys ways)
-	; (block-look storeys ways) -> ((key (inst ...)) ...)
+	; (block-look storeys ways) -> (pmap key (inst ...) ...)
 	;how a block is drawn while it is whole, by the leaves of it that are
 	;seen, (block-seen), those of each shape together, its panels joined
 	;along ways, (wreck-join)
-	(defq look (list))
+	(defq look (pmap))
 	(each (lambda ((key inst))
-			(unless (defq of (some (# (if (eql (first %0) key) %0)) look)) (push look (setq of (list key (list)))))
-			(push (second of) inst))
+			(unless (defq of (pfind look key)) (pinsert look key (setq of (list))))
+			(push of inst))
 		(block-seen storeys))
-	(map (lambda ((key insts)) (list key (if (eql key +block_key) (wreck-join insts ways) insts))) look))
+	(if (defq panels (pfind look +block_key)) (pinsert look +block_key (wreck-join panels ways)))
+	look)
 
 (defun look-floats (look)
 	; (look-floats look) -> ((key floats) ...)
 	;a block's look, (block-look), as a tree is given it
-	(map (lambda ((key insts)) (list key (nums-convert (apply (const cat) insts) (floats)))) look))
+	(map (lambda ((key insts)) (list key (nums-convert (apply (const cat) insts) (floats)))) (partition look 2)))
 
 ;module
 (export-symbols '(+block_key block-leaf block-node block-plate block-long block-box block-leaf-mesh block-make block-make-of block-building block-storeys block-cuts block-seen block-look look-floats))

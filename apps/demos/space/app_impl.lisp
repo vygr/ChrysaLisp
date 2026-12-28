@@ -346,7 +346,7 @@
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (make-canvas +small)))
+		(ui-element *canvas* (app-canvas +small)))
 	;the picture's credit, its licence has it seen by all who see it
 	(ui-label _ (:text "Pillars of Creation: NASA, ESA/Hubble and the Hubble Heritage Team"
 		:font :font_small)))
@@ -1201,8 +1201,8 @@
 	;it paces by, over +pace_ease frames
 	(unless (or (. render :busy) (hold-on? (const making)))
 		(defq start (pii-time))
-		(if shown (show-canvas))
-		(new-canvas)
+		(if shown (app-canvas-show))
+		(app-canvas-new)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start)
 			took_avg (+ took_avg (/ (- frame_took took_avg) +pace_ease)))))
@@ -1299,11 +1299,11 @@
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (and (not +bench) (. *config* :find :music)))
 	(if music_on (. music :start))
-	(music-show)
+	(app-music-show)
 	;the tool tips come to a mailbox of their own
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +timer_rate))
-	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(setq due (+ (pii-time) +app_timer_rate))
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		;the render's mail is read with the app's, before the timer, and
 		;dealt with: a child has started, wants a mesh, or has drawn its
@@ -1313,7 +1313,7 @@
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more, and +pace times what this task takes over one
-				(if (frame-due? took_avg +pace) (next-frame)))
+				(if (app-frame-due? took_avg +pace) (next-frame)))
 			;the music's
 			((. music :mail idx msg))
 			((= idx +select_task)
@@ -1357,12 +1357,12 @@
 				(cond
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
 						(setq id :nil))
-					((view-common id +sizes))
+					((app-common id +sizes))
 					((= id +event_mode)
 						(setq mode (elem-get '(:auto :mouse) (. *mode* :get_selected))))
 					;the pointer over the picture is the stick, and off it, none
-					((on-view? msg +ev_type_mouse)
-						(setq stick (view-stick msg))
+					((app-on-view? msg +ev_type_mouse)
+						(setq stick (app-stick msg))
 						;a click of the left button fires a bomb through where it
 						;is, the right held is a boost. A first press says which
 						;button by its number, 3 the right, and a move with them
@@ -1371,7 +1371,7 @@
 						(and (bits? buttons +button_left) (not (bits? pressed +button_left)) (apply (const bomb-fire) stick))
 						(setq pressed buttons boosting (bits? buttons +button_right))
 						(. *window* :event msg))
-					((on-view? msg +ev_type_exit)
+					((app-on-view? msg +ev_type_exit)
 						(setq stick :nil pressed 0 boosting :nil)
 						(. *window* :event msg))
 					((. *window* :event msg))))
@@ -1379,14 +1379,14 @@
 				(next-frame)
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
-				(frame-tick took_avg +pace ladder (elem-get select +select_timer))
-				(when (defq rate (frame-rate (hold-up?)))
+				(app-frame-tick took_avg +pace ladder (elem-get select +select_timer))
+				(when (defq rate (app-frame-rate (hold-up?)))
 					(unless +bench (detail-fit rate))
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)
 							(. ladder :status)
 							(sub-frames-status render sub_frames)
-							(music-status)))
+							(app-music-status)))
 					(and frame_log (frame-log rate since) (setq id :nil))))))
 	(unless +bench (config-save))
 	(. music :stop)

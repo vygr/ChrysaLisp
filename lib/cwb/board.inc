@@ -257,7 +257,7 @@
 	;by the teacher's, +board_teacher, or with no user said. Chris: "students
 	;could not erase things the teacher or the other student had written"
 	;swaps is what stands in the place of each thing that was bitten,
-	;((id (shape ...)) ...), for whoever had hold of it
+	;(pmap id (shape ...) ...), for whoever had hold of it
 	;tol, how near a line a point of a thing may be and be left out, see
 	;(board-bite-shape)
 	;but, the ids of things that are left as they are whatever covers
@@ -270,7 +270,7 @@
 	;nothing was touched. A group whose things have all gone goes. A list
 	;of what is left to do, no function here calls itself
 	(bind '((x y) (x1 y1)) (vec-bounds-2d swept))
-	(defq reach (list x y x1 y1) made (list) gone (list) todo (list) seen (list) swaps (list)
+	(defq reach (list x y x1 y1) made (list) gone (list) todo (list) seen (list) swaps (pmap)
 		;what is swept, with no dent in it. A thing is found by its box,
 		;then by its hull against this, (poly-hit?), and only then by all
 		;of its polygons, which is the dear one. Most things near an
@@ -305,7 +305,7 @@
 					(pieces
 						(setq changed :t)
 						(push gone (elem-get item +cwb_id))
-						(push swaps (list (elem-get item +cwb_id) pieces))
+						(pinsert swaps (elem-get item +cwb_id) pieces)
 						(each (# (push out (cwb-adopt doc %0)) (push made (elem-get %0 +cwb_id))) pieces))
 					(:t (push out item))))
 			items)
@@ -705,7 +705,7 @@
 
 	(defmethod :swapped (swaps)
 		; (. surface :swapped swaps) -> surface
-		;things have been made other things, ((id (shape ...)) ...), a
+		;things have been made other things, (pmap id (shape ...) ...), a
 		;bite out of each. A hand that had hold of one has hold of what
 		;stands in its place, from where things are now: it goes on moving
 		;them, and two hands on them go on turning them, with no jump. If
@@ -713,12 +713,12 @@
 		(defq any :nil)
 		(. (get :states this) :each (lambda (id state)
 				(when (and (eql (elem-get state +stroke_tool) :hand) (defq things (elem-get state +stroke_item))
-						(some (lambda ((thing m0)) (some (# (= (first %0) (elem-get thing +cwb_id))) swaps)) things))
+						(some (lambda ((thing m0)) (pfind swaps (elem-get thing +cwb_id))) things))
 					(setq any :t)
 					(defq now (list))
 					(each (lambda ((thing m0))
-							(if (defq swap (some (# (if (= (first %0) (elem-get thing +cwb_id)) %0)) swaps))
-								(each (# (push now (list %0 (elem-get %0 +cwb_place)))) (second swap))
+							(if (defq shapes (pfind swaps (elem-get thing +cwb_id)))
+								(each (# (push now (list %0 (elem-get %0 +cwb_place)))) shapes)
 								(push now (list thing (elem-get thing +cwb_m)))))
 						things)
 					(elem-set state +stroke_x (elem-get state +stroke_last_x))
@@ -2158,9 +2158,9 @@
 			(defq carried (list))
 			(. this :select (reduce (lambda (out id)
 						(cond
-							((defq swap (some (# (if (= (first %0) id) %0)) swaps))
+							((defq shapes (pfind swaps id))
 								(defq who (. this :holder id))
-								(each (# (push out (elem-get %0 +cwb_id)) (if who (push carried (list (elem-get %0 +cwb_id) who)))) (second swap)))
+								(each (# (push out (elem-get %0 +cwb_id)) (if who (push carried (list (elem-get %0 +cwb_id) who)))) shapes))
 							((find id gone))
 							(:t (push out id)))
 						out) (get :selected this) (list)))

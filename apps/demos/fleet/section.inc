@@ -101,7 +101,7 @@
 	(nums-add (nums-add (nums-scale x (* r (cos a))) (nums-scale y (* r (sin a)))) (nums-scale z (third at))))
 
 (defun section-look ()
-	; (section-look) -> ((key (inst ...)) ...)
+	; (section-look) -> (pmap key (inst ...) ...)
 	;the first section of the ring as it is drawn while it is whole: its
 	;leaves that are seen then, joined, (wreck-join), along the axis alone:
 	;round it they bend, and up it a wall's narrow as they go in, so one as
@@ -124,7 +124,7 @@
 					(inc (n2i (floor (/ (+ (first at) (* (first dims) +double_1/2)) +section_solid))))))
 			(each (# (push (elem-get solids k) (elem-get corners %0)))
 				'(0 2 6 0 6 4 1 3 7 1 7 5 0 1 5 0 5 4 2 3 7 2 7 6 0 1 3 0 3 2 4 5 7 4 7 6)))
-		(some (# (if (eql (first %0) +block_key) (second %0))) look))
+		(pfind look +block_key))
 	(map (# (apply (const cat) %0)) (filter (const nempty?) solids)))
 
 (defun section-bases (look)

@@ -687,15 +687,16 @@
 
 ;the calls that take a code, which of what they are given it is, and the
 ;set of its names
-(defq +coded_calls ''(("stream-seek" 3 "+from") ("file-stream" 2 "+file_open") ("pii-open" 2 "+file_open")
-	("host-new?" 1 "+host_can") ("task-priority" 1 "+tk_priority") ("gpu-notify" 2 "+gpu_tell") ("bits?" 2 "a (bits)")))
+(defq +coded_calls (pmap
+		"stream-seek" '(3 "+from") "file-stream" '(2 "+file_open") "pii-open" '(2 "+file_open")
+		"host-new?" '(1 "+host_can") "task-priority" '(1 "+tk_priority") "gpu-notify" '(2 "+gpu_tell") "bits?" '(2 "a (bits)")))
 
 (defun check-coded (file top)
 	;a code written as its number, one digit or two, where a call takes it
 	(each-form top (lambda (node forms)
 			(when (and (> (length forms) 1) (eql (first (first forms)) :symbol)
-					(defq row (some (# (if (eql (first %0) (third (first forms))) %0)) +coded_calls)))
-				(bind '(name at set) row)
+					(defq name (third (first forms)) row (pfind +coded_calls name)))
+				(bind '(at set) row)
 				(when (> (length forms) at)
 					(defq arg (elem-get forms at))
 					(and (find (elem-get arg +tree_node_kind) '(:number :symbol)) (< (length (elem-get arg +tree_node_body)) 3)
@@ -959,7 +960,7 @@
 							((not head) :nil)
 							((defq made (kind-made node)) (if (find head '("cap" "fill")) 2 1))
 							((= n 1) :nil)
-							((find head '("push" "elem-set" "fill"))
+							((find head '("push" "elem-set" "elem-erase" "elem-erase2" "fill"))
 								(defq to (second inner) made (if (eql (first to) :symbol)
 										(or (. names :find (third to)) (. globals :find (third to)))
 										(kind-made to)))

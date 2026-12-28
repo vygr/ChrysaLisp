@@ -82,8 +82,8 @@
 	;seen, and how fast, the map's units a second
 	+bake_slides 48 +bake_slide (n2d 35)
 	;how a sector's light goes, kinds.inc, by its special
-	+bake_effects `'((1 ,+effect_flicker) (2 ,+effect_quick) (3 ,+effect_slow) (4 ,+effect_quick)
-		(8 ,+effect_glow) (12 ,+effect_slow) (13 ,+effect_quick) (17 ,+effect_flicker)))
+	+bake_effects (pmap 1 +effect_flicker 2 +effect_quick 3 +effect_slow 4 +effect_quick
+		8 +effect_glow 12 +effect_slow 13 +effect_quick 17 +effect_flicker))
 
 (defq +bake_light_scale (/ +double_1 (n2d +bake_light_most)))
 
@@ -287,7 +287,7 @@
 		'() 0 (/ (length lines) +linedef_size))
 	(map (lambda (sector dark)
 			(defq light (elem-get sector +sectordef_light)
-				how (ifn (some (# (if (= (first %0) (elem-get sector +sectordef_special)) (second %0))) +bake_effects) +effect_none))
+				how (ifn (pfind +bake_effects (elem-get sector +sectordef_special)) +effect_none))
 			(list light (cond ((= how +effect_none) light) ((and (within how +effect_blink) (= dark light)) 0) (dark)) how))
 		sectors darks))
 
