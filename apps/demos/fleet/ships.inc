@@ -66,7 +66,7 @@
 	;box, and not from where its frame is, a ship's nose, its engines a
 	;kilometre and more from that
 	(bind '(lo hi) (elem-get design +design_box))
-	(< (box-far p lo hi) far))
+	(< (vec-dist-to-box p lo hi) far))
 
 (defun ship-design (sections plate mouths &optional white turns pull held moves)
 	; (ship-design sections plate mouths [white turns pull held moves]) -> design

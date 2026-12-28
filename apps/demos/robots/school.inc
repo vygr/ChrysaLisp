@@ -79,7 +79,7 @@
 (defun ints-put (vals)
 	; (ints-put vals) -> buffer
 	(defq b (gpu-buffer (* +int_size (length vals))))
-	(gpu-write b 0 (apply (const cat) (map (# (char %0 +int_size)) vals)))
+	(gpu-write b 0 (ints-str vals))
 	b)
 
 (defun school-net (model)

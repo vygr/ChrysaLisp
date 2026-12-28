@@ -513,11 +513,6 @@
 	;a colour of three, 0 to 1, as the render clears to
 	(+ 0xff000000 (reduce (# (+ (* %0 256) (max 0 (min 255 (n2i (* %1 (const (n2d 255)))))))) rgb 0)))
 
-(defun angle-near (a)
-	; (angle-near a) -> double
-	;an angle brought to between -pi and pi
-	(- a (* +double_2pi (floor (/ (+ a +double_pi) +double_2pi)))))
-
 (defun line-at (i)
 	; (line-at i) -> double
 	;where road line i is, across x or z

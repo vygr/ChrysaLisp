@@ -11,6 +11,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/task/jobs.inc")
+(import "lib/streams/nums.inc")
 (import "./make.inc")
 (import "./rooms.inc")
 
@@ -28,10 +29,6 @@
 
 ;module
 (env-push)
-
-(defun ints-str (ints)
-	; (ints-str ints) -> str
-	(apply (const cat) (cat (list "") (map (const (# (char %0 +int_size))) ints))))
 
 (defun str-ints (msg at)
 	; (str-ints msg at) -> nums

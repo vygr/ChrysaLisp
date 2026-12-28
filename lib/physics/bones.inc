@@ -30,6 +30,7 @@
 
 (import "././consts/numbers.inc")
 (import "././math/vector.inc")
+(import "././math/scalar.inc")
 (import "././math/quaternion.inc")
 
 ;module
@@ -76,8 +77,7 @@
 (defun rig-slew (from to most)
 	; (rig-slew from to most) -> double
 	;an angle from from toward to, the short way round, no further than most
-	(defq off (- to from) off (- off (* +double_2pi (floor (+ (/ off +double_2pi) +double_1/2)))))
-	(+ from (max (neg most) (min most off))))
+	(+ from (max (neg most) (min most (angle-near (- to from))))))
 
 (defun rig-aim (at)
 	; (rig-aim at) -> (turn lift)

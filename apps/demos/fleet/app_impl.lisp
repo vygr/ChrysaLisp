@@ -745,7 +745,7 @@
 	;left, by its box, and how far off
 	(defq hull (if (find n wrecks_hit) (elem-get wrecks n)) at 0 off :nil)
 	(each (lambda ((lo hi))
-			(defq far (box-far p lo hi))
+			(defq far (vec-dist-to-box p lo hi))
 			(and (or (not off) (< far off)) (or (not hull) (. hull :left? (!))) (setq at (!) off far)))
 		(boxes-of (vessel-kind n)))
 	(list at (ifn off +double_10)))
@@ -1358,7 +1358,7 @@
 		(:t (each (lambda (frame open skins)
 				(defq n (!) p (frame-in at frame))
 				(and (nempty? skins)
-					(some (# (and (< (box-far p (first %0) (second %0)) reach) (not (vessel-shielded? n (!))))) (boxes-of (elem-get vessels n)))
+					(some (# (and (< (vec-dist-to-box p (first %0) (second %0)) reach) (not (vessel-shielded? n (!))))) (boxes-of (elem-get vessels n)))
 					(progn (ship-attacked n)
 						(each (lambda (k)
 								(unless (vessel-shielded? n k) (section-open n k)))
@@ -1505,7 +1505,7 @@
 	(field-nearest p (reduce (lambda (ats n)
 			(when (defq box (. shoves :box n))
 				(bind '(lo hi) box)
-				(push ats (near-box p lo hi) (near-line p +zero_way (nums-scale (nums-add lo hi) +double_1/2))))
+				(push ats (vec-clamp p lo hi) (vec-nearest-on-line p +zero_way (nums-scale (nums-add lo hi) +double_1/2))))
 			ats)
 		(map (const !) fleet_ships)
 		(if (station?) (list (quat-vec3-rot station_turn (near-drum (quat-vec3-rot station_back p) +ring_radius (const (neg +spindle_half)) +spindle_half))) (list)))))
@@ -1526,13 +1526,12 @@
 	(defq hull (elem-get wrecks n) frame (elem-get wreck_frames n) new_n (length wrecks) ship (if (< n (length vessels)) n (get :ship (elem-get isles (- n (length vessels)))))
 		parts (reduce (# (+ %0 (. hull :standing %1))) ds 0) boxes (get :details hull)
 		;the middle of what it leaves, and its own box
-		box_of (lambda (all) (list (reduce (const nums-min) (map (const first) all)) (reduce (const nums-max) (map (const second) all))))
-		box (box_of (map (# (elem-get (elem-get boxes %0) +det_box)) ds)) left (list))
+		box (vec-box-round (map (# (elem-get (elem-get boxes %0) +det_box)) ds)) left (list))
 	(each (lambda (det) (and (not (find (!) ds)) (> (. hull :standing (!)) 0) (push left (elem-get det +det_box)))) boxes)
 	;the ship at it, if it is a dock, goes
 	(ship-attacked n)
 	;all of it going, it is from where its frame is, the docks' the core
-	(defq from (if (empty? left) (first frame) (frame-out (nums-scale (reduce (const nums-add) (box_of left)) +double_1/2) frame))
+	(defq from (if (empty? left) (first frame) (frame-out (nums-scale (reduce (const nums-add) (vec-box-round left)) +double_1/2) frame))
 		vel (first (vessel-going n))
 		other (. (. (Hull-wreck render +hull_files (ids-new) +mesh_hull) :shots +bolt_reach) :build :nil))
 	;met where they were no more, or one never hit left a wall there that
@@ -2339,10 +2338,9 @@
 			(ifn (elem-get made key) (elem-get (elem-set made key (map (lambda (ks)
 					(defq in (map (# (elem-get boxes %0)) ks))
 					;the one there is of a ship not split, by all of it
-					(bind '(lo hi) (if (= (length parts) 1) (elem-get (elem-get *designs* kind) +design_box)
-						(list (reduce (const nums-min) (map (const first) in)) (reduce (const nums-max) (map (const second) in)))))
+					(bind '(lo hi) (if (= (length parts) 1) (elem-get (elem-get *designs* kind) +design_box) (vec-box-round in)))
 					(defq site (shield-site n (elem-get places n) (elem-get frames n) lo hi (= (logand (+ (!) odd) 1) 1)) at (second site)
-						fars (map (# (box-far at (first %0) (second %0))) in))
+						fars (map (# (vec-dist-to-box at (first %0) (second %0))) in))
 					(cat site (list n (elem-get ks (find (reduce (const min) fars) fars)))))
 				parts)) key)))
 		site_on (lambda (n i) (defq site (cat (elem-get (of_kind n) i))) (elem-set site +site_vessel n) (elem-set site +site_home n) site))
@@ -2493,7 +2491,7 @@
 	(each (lambda (x) (each (lambda (y) (each (lambda (z)
 			(push ps (frame-in (section-world (doubles x y z) +hulls_frame +double_0) frame)))
 			(list +ring_half_wide (neg +ring_half_wide)))) (list +double_0 +section_high))) (list +double_0 (* +section_long +double_1/2) +section_long))
-	(list (reduce (const nums-min) ps) (reduce (const nums-max) ps)))
+	(vec-box-of ps))
 
 (defun hole-pull-left (pull)
 	; (hole-pull-left pull) -> pull
@@ -2558,7 +2556,7 @@
 					(enum-bind +pull pull ship sect)
 					(when (/= ship -1)
 						(bind '(lo hi) (elem-get (boxes-of (vessel-kind ship)) sect))
-						(if (< (defq off (box-far (frame-in to (elem-get wreck_frames ship)) lo hi)) near) (setq near off under pull))))
+						(if (< (defq off (vec-dist-to-box (frame-in to (elem-get wreck_frames ship)) lo hi)) near) (setq near off under pull))))
 				(filter (# (> (elem-get %0 +pull_big) +double_0)) open))
 			(if under (setq open (filter (# (= (elem-get %0 +pull_ship) (elem-get under +pull_ship))) open)))
 			(unless (. hole :locks open eye far)

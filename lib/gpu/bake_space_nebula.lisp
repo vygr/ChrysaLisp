@@ -27,6 +27,7 @@
 (import "./shader.inc")
 (import "./vp.inc")
 (import "./space_sky.inc")
+(import "././math/scalar.inc")
 
 
 ;the map's size, twice as wide as it is high, the picture, and the map
@@ -63,8 +64,7 @@
 (defun ease (lo hi x)
 	; (ease lo hi x) -> double
 	;0 below lo, 1 above hi, and smooth between, as the shaders' ease
-	(defq t (max +double_0 (min +double_1 (/ (- x lo) (- hi lo)))))
-	(* t t (- +double_3 (* +double_2 t))))
+	(ease-unit (/ (- x lo) (- hi lo))))
 
 (defun blur-of (canvas w h)
 	; (blur-of canvas w h) -> (w h reds greens blues)

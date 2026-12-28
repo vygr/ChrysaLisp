@@ -19,7 +19,7 @@
 (defun sky-way (x y z)
 	; (sky-way x y z) -> doubles
 	;a way, of numbers given, made of length 1
-	(vec-norm (doubles (n2d x) (n2d y) (n2d z))))
+	(vec-norm (vec3-of x y z)))
 
 ;the Pillars: the way to their middle, ahead of the eye at first, a little
 ;to the right and up; their across, level, and their up; and how far they

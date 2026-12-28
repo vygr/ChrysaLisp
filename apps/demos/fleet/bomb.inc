@@ -23,7 +23,7 @@
 (import "lib/math/vector.inc")
 (import "lib/math/random.inc")
 (import "lib/class/struct.inc")
-(import "./frame.inc")
+(import "lib/math/frame.inc")
 
 ;what pulls it, a section of a ship: its middle in the world; how hard,
 ;its size, a cube's side, by how much of it is left; its box, and the
@@ -142,7 +142,7 @@
 		(defq at (get :at this))
 		(some (lambda ((mid big lo hi frame reach &ignore))
 				(and (> big +double_0) (< (vec-dist at mid) (+ reach far))
-					(< (vec-dist (defq p (frame-in at frame)) (nums-max lo (nums-min hi p))) far)))
+					(< (vec-dist-to-box (frame-in at frame) lo hi) far)))
 			pulls))
 
 	(defmethod :locks (pulls from to)

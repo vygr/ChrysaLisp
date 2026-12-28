@@ -87,10 +87,6 @@
 		(-0.014 -0.016 0.005 0.017) (0.014 -0.016 0.005 0.017) (0.0 -0.032 0.017 0.005))
 	+figures ''((0 1 2 4 5 6) (2 5) (0 2 3 4 6) (0 2 3 5 6) (1 2 3 5) (0 1 3 5 6) (0 1 3 4 5 6) (0 2 5) (0 1 2 3 4 5 6) (0 1 2 3 5 6)))
 
-(defun at3 (x y z)
-	; (at3 x y z) -> doubles
-	(doubles (n2d x) (n2d y) (n2d z)))
-
 (defun hide (skin wear)
 	; (hide skin wear) -> doubles
 	;what a face is of, and how worn, the rest of a corner's numbers not used
@@ -99,7 +95,7 @@
 (defun hull (axis skin &rest rings)
 	; (hull axis skin (along low_wide high_wide low high cut [side]) ...)
 	;a hull along y or z, 1 or 2, its bevels more worn than its flats
-	(solid-hull solid (if (= axis 2) (const at3) (lambda (x h along) (at3 x along h))) rings (hide skin +wear_flat) (hide skin +wear_edge)))
+	(solid-hull solid (if (= axis 2) (const vec3-of) (lambda (x h along) (vec3-of x along h))) rings (hide skin +wear_flat) (hide skin +wear_edge)))
 
 (defun block (skin x0 x1 y0 y1 z0 z1 cut)
 	; (block skin x0 x1 y0 y1 z0 z1 cut)
@@ -111,14 +107,14 @@
 (defun drum (axis skin x y z &rest profile)
 	; (drum axis skin x y z (radius along [skin wear]) ...)
 	;what is turned on a lathe, about a place, its narrow rings worn as edges are
-	(solid-turned solid 20 axis (at3 x y z)
+	(solid-turned solid 20 axis (vec3-of x y z)
 		(map (lambda ((r a &optional own wear)) (cat (list (n2d r) (n2d a)) (if own (list (hide own (ifn wear +wear_flat))) '()))) profile)
 		(hide skin +wear_flat)))
 
 (defun pipe (skin radius from to)
 	; (pipe skin radius (x y z) (x y z))
 	(defq mark (hide skin +wear_flat))
-	(member-tube solid (apply (const at3) from) (apply (const at3) to) (n2d radius) 8 (const (doubles +double_0 +double_0 +double_1)) +double_0 (lambda (&ignore) mark)))
+	(member-tube solid (apply (const vec3-of) from) (apply (const vec3-of) to) (n2d radius) 8 (const (doubles +double_0 +double_0 +double_1)) +double_0 (lambda (&ignore) mark)))
 
 (defun bearing (x y z radius half)
 	; (bearing x y z radius half)
@@ -151,7 +147,7 @@
 (defun eye (radius z)
 	; (eye radius z)
 	;a glass one, looking ahead from so far on, its back in what holds it
-	(solid-turned solid 24 2 (at3 0 0 z) (map (lambda (part) (defq r (* radius part))
+	(solid-turned solid 24 2 (vec3-of 0 0 z) (map (lambda (part) (defq r (* radius part))
 			(list (if (= (!) 0) +double_0 (n2d r)) (n2d (* 0.35 (- (sqrt (- (* 1.2 radius radius) (* r r))) (* 0.447 radius)))))) '(1.0 1.0 0.86 0.7 0.5 0.3 0.0))
 		(hide +hide_eye +wear_flat) :t))
 
@@ -240,13 +236,13 @@
 	(pipe +hide_rubber 0.004 '(0.135 0.25 -0.39) '(0.165 0.41 -0.43))
 	(drum 1 +hide_lamp 0.165 0.41 -0.43 '(0.0 -0.012) '(0.011 -0.006) '(0.011 0.006) '(0.0 0.012))
 	;the bellows of its neck
-	(solid-turned solid 16 2 (at3 0 0.055 0) (map (lambda (z) (list (cond ((find (!) '(0 11)) +double_0) ((odd? (!)) +double_1/20) ((const (n2d 0.037)))) (n2d z))) '(0.37 0.37 0.385 0.4 0.415 0.43 0.445 0.46 0.475 0.49 0.505 0.505))
+	(solid-turned solid 16 2 (vec3-of 0 0.055 0) (map (lambda (z) (list (cond ((find (!) '(0 11)) +double_0) ((odd? (!)) +double_1/20) ((const (n2d 0.037)))) (n2d z))) '(0.37 0.37 0.385 0.4 0.415 0.43 0.445 0.46 0.475 0.49 0.505 0.505))
 		(hide +hide_rubber +wear_flat)))
 
 (defun worker-head ()
 	;a can with its eye in the end of it, a brow, a jaw, and an ear each side
 	(drum 2 +hide_coat 0 0 0 '(0.0 -0.075) '(0.07 -0.075 0 0.55) '(0.1 -0.055) '(0.108 0.1 2 0.4) '(0.12 0.1 2 0.55) '(0.124 0.106 2) '(0.124 0.142 2 0.55) '(0.117 0.15 3) '(0.09 0.15 3) '(0.086 0.13 3) '(0.0 0.13))
-	(solid-turned solid 24 2 (at3 0 0 0.128) (map (lambda (r) (list (if (= (!) 0) +double_0 (n2d r)) (n2d (- (sqrt (- 0.0225 (* r r))) 0.123)))) '(0.086 0.086 0.074 0.06 0.044 0.026 0.0))
+	(solid-turned solid 24 2 (vec3-of 0 0 0.128) (map (lambda (r) (list (if (= (!) 0) +double_0 (n2d r)) (n2d (- (sqrt (- 0.0225 (* r r))) 0.123)))) '(0.086 0.086 0.074 0.06 0.044 0.026 0.0))
 		(hide +hide_eye +wear_flat) :t)
 	(hull 2 +hide_coat '(0.02 0.1 0.075 0.075 0.118 0.012) '(0.05 0.115 0.085 0.075 0.136 0.014) '(0.19 0.108 0.08 0.094 0.13 0.012) '(0.215 0.095 0.07 0.1 0.12 0.008))
 	(hull 2 +hide_steel '(-0.05 0.05 0.06 -0.135 -0.09 0.01) '(0.0 0.07 0.082 -0.158 -0.1 0.014) '(0.16 0.078 0.092 -0.166 -0.118 0.014) '(0.19 0.06 0.078 -0.156 -0.124 0.01))

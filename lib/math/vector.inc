@@ -44,6 +44,16 @@
 ;the double and float constants, +double_1 and the like
 (import "././consts/numbers.inc")
 
+(defun doubles-of (vals)
+	; (doubles-of (num ...)) -> doubles
+	;numbers as they are written, of any kind, as a doubles
+	(apply (const doubles) (map (const n2d) vals)))
+
+(defun vec3-of (x y z)
+	; (vec3-of x y z) -> doubles
+	;a place or a way of numbers as they are written, of any kind
+	(doubles (n2d x) (n2d y) (n2d z)))
+
 ;macro to define macros that take optional output vector
 (defmacro vec-macro (op &rest v)
 	`(defmacro ,(sym (cat "vec" (slice op (find "-" op) -1))) (~v &optional _)
@@ -124,6 +134,19 @@
 		(if (<= (defq c2 (vec-dot lv lv)) c1)
 			(vec-dist p p2)
 			(vec-dist p (vec-add p1 (vec-scale lv (/ c1 c2) lv) lv)))))
+
+(defun vec-nearest-on-line (p p1 p2)
+	; (vec-nearest-on-line p p1 p2) -> doubles
+	;what of a line from p1 to p2 is nearest a place, p1 if it has no length
+	(defq lv (nums-sub p2 p1) long (nums-dot lv lv))
+	(if (> long +double_0)
+		(nums-add p1 (nums-scale lv (max +double_0 (min +double_1 (/ (nums-dot (nums-sub p p1) lv) long)))))
+		(cat p1)))
+
+(defun vec-dist-to-box (p lo hi)
+	; (vec-dist-to-box p lo hi) -> length
+	;how far a place is from a box, 0 in it
+	(vec-dist p (vec-clamp p lo hi)))
 
 (defun vec-sdist-to-line (p p1 p2)
 	(defq lv (vec-sub p2 p1) c1 (vec-dot (vec-sub p p1) lv))
@@ -283,6 +306,17 @@
 	(defq ext (vec-extents verts stride (const (doubles +double_1 +double_0 +double_0 +double_0 +double_1
 			+double_0 +double_0 +double_0 +double_1)) (fill (doubles) 6 +double_0)))
 	(list (slice ext 0 3) (slice ext 3 6)))
+
+(defun vec-box-of (places)
+	; (vec-box-of (vec ...)) -> (lo hi)
+	;the box places are in, a list of them, (vec-bounds-box) being of one
+	;doubles of them all
+	(list (reduce (const nums-min) places) (reduce (const nums-max) places)))
+
+(defun vec-box-round (boxes)
+	; (vec-box-round ((lo hi) ...)) -> (lo hi)
+	;the box round boxes
+	(list (reduce (const nums-min) (map (const first) boxes)) (reduce (const nums-max) (map (const second) boxes))))
 
 (defun vec-bounds-sphere (verts &optional stride)
 	; (vec-bounds-sphere verts [stride]) -> (center_v3 radius)

@@ -18,6 +18,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/physics/gait.inc")
+(import "lib/math/scalar.inc")
 (import "lib/physics/world.inc")
 (import "./mech.inc")
 (import "./tank.inc")
@@ -70,22 +71,12 @@
 		(0.02 0.62 0.70 0.07 0.07 0.08) (0.03 0.10 0.78 0.07 0.07 0.08) (0.72 0.03 0.55 0.07 0.07 0.08))
 	+tank_paints ''((0.025 0.025 0.03 0.16 0.16 0.17) (0.84 0.84 0.85 0.05 0.05 0.06)))
 
-(defun unit-near (a)
-	; (unit-near a) -> double
-	;an angle, half a turn either way at most
-	(- a (* +double_2pi (floor (+ (/ a +double_2pi) +double_1/2)))))
-
-(defun unit-toward (from to most)
-	; (unit-toward from to most) -> double
-	;an angle turned toward another by no more than most
-	(defq off (unit-near (- to from)))
-	(unit-near (+ from (max (neg most) (min most off)))))
-
 (defun mesh-box (mesh)
 	; (mesh-box mesh) -> (lo hi)
 	;the box a bone's mesh is in, a +mech_vert each, a little bigger
 	(defq at (partition mesh +mech_vert_size) grown (lambda (v by) (nums-add (slice (nums-convert v (doubles)) +solid_vert_at_first (inc +solid_vert_at_last)) (doubles by by by))))
-	(list (grown (reduce (const nums-min) at) (neg +unit_margin)) (grown (reduce (const nums-max) at) +unit_margin)))
+	(bind '(lo hi) (vec-box-of at))
+	(list (grown lo (neg +unit_margin)) (grown hi +unit_margin)))
 
 (defun unit-instance (meshes id at turn hash tail)
 	;an instance put in meshes, an Fmap, by its mesh: a floats of where it
@@ -145,24 +136,24 @@
 		(raise :yaw :aim :pitch :speed :gone :round :rig :gait :made :spin :world :thing)
 		(defq was yaw)
 		(bind '(fast quick turn swing) (last made))
-		(defq off (unit-near (- to_yaw yaw)) want (* want fast (max +double_0 (cos (min +double_hpi (abs (* off +double_2)))))))
+		(defq off (angle-near (- to_yaw yaw)) want (* want fast (max +double_0 (cos (min +double_hpi (abs (* off +double_2)))))))
 		;held on the flat, whatever pushed it: one over the rest would meet
 		;none of them, nor a shot
 		(defq at (. (. world :mover) :place thing) x (first at) z (third at)
 			;how far its body is round from its legs and how far it would be, a
 			;mech's never the way round its back, a tank's turret the nearer way
-			twist (unit-near (- aim yaw)) to_twist (unit-near (- to_aim yaw)))
+			twist (angle-near (- aim yaw)) to_twist (angle-near (- to_aim yaw)))
 		(elem-set at 1 +double_0)
 		;how far it has gone, where it is and not where it would be, and how
 		;far round: a tank's tracks go by them, so never slide
 		(setq gone (+ gone (- (* (- x (get :x this)) (sin yaw)) (* (- z (get :z this)) (cos yaw)))))
-		(if gait (setq to_twist (max (neg +unit_twist) (min +unit_twist to_twist))) (setq to_twist (+ twist (unit-near (- to_twist twist)))))
+		(if gait (setq to_twist (max (neg +unit_twist) (min +unit_twist to_twist))) (setq to_twist (+ twist (angle-near (- to_twist twist)))))
 		(setq twist (+ twist (max (neg (* swing dt)) (min (* swing dt) (- to_twist twist))))
-			yaw (unit-toward yaw to_yaw (* turn dt)) aim (unit-near (+ yaw twist))
+			yaw (angle-near (rig-slew yaw to_yaw (* turn dt))) aim (angle-near (+ yaw twist))
 			pitch (+ pitch (max (neg (* swing dt)) (min (* swing dt) (- to_pitch pitch))))
 			speed (if (> want speed) (min want (+ speed (* quick dt))) (max want (- speed (* quick +double_2 dt))))
-			round (+ round (unit-near (- yaw was)))
-			spin (unit-near (- spin (* +unit_spin dt))))
+			round (+ round (angle-near (- yaw was)))
+			spin (angle-near (- spin (* +unit_spin dt))))
 		(nums-scale (doubles (sin yaw) +double_0 (neg (cos yaw))) speed (. (. world :mover) :vel thing))
 		(def this :x x :z z :y (ground x z))
 		(lower :spin :yaw :aim :pitch :speed :gone :round)
@@ -453,6 +444,6 @@
 	)
 
 ;module
-(export-symbols '(*unit_tough* *tank_tough* bit-middle tail-tone unit-near unit-toward *unit_wide* *unit_heavy*))
+(export-symbols '(*unit_tough* *tank_tough* bit-middle tail-tone *unit_wide* *unit_heavy*))
 (export-classes '(Unit Units))
 (env-pop)

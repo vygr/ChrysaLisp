@@ -22,7 +22,7 @@
 
 (import "lib/physics/hull.inc")
 (import "./ships.inc")
-(import "./frame.inc")
+(import "lib/math/frame.inc")
 (import "lib/gpu/bolts.inc")
 
 ;a vessel's section as it is met: its number in its world, :nil if hit,

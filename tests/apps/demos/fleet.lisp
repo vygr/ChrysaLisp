@@ -381,7 +381,7 @@
 (assert-true "every turret of a ship on a part of its hull" (every (lambda ((d p) at)
 		(bind '(& & & & lohi &ignore) (elem-get (third (rest (second tfl_tree))) d))
 		(defq o (* p +lohi_size))
-		(< (box-far at (slice lohi o (+ o +lohi_hi_first)) (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size))) +double_1)) tfl_feet tfl_ats))
+		(< (vec-dist-to-box at (slice lohi o (+ o +lohi_hi_first)) (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size))) +double_1)) tfl_feet tfl_ats))
 
 ;a ship is one thing of its sections: each held to another, all of them
 ;by way of those; each its engines' plasma of the engine that burns it,
@@ -435,7 +435,7 @@
 		(assert-eq (cat name ": all its sections joined") (length joints) (length reached))
 		(assert-true (cat name ": every battery stands on it") (every (lambda ((d p) at)
 				(defq lohi (elem-get (elem-get (third (rest (second tree))) d) 4) o (* p +lohi_size))
-				(< (box-far at (slice lohi o (+ o +lohi_hi_first)) (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size))) +double_1))
+				(< (vec-dist-to-box at (slice lohi o (+ o +lohi_hi_first)) (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size))) +double_1))
 			(hull-feet tree (battery-ats rows)) (battery-ats rows)))
 		(assert-eq (cat name ": its engines' mouths") bells (length ((elem-get design +design_mouths))))
 		(bind '(lo hi) (elem-get design +design_box))
@@ -1074,7 +1074,7 @@
 (each (lambda (storey) (each (lambda (part) (each (lambda (leaf) (and (eql (first leaf) :craft) (eql (first (last leaf)) :craft_body)
 		(push tfl_stood (list (elem-get leaf +built_lo) (elem-get leaf +built_hi))))) (elem-get part +built_parts))) (elem-get storey +built_parts))) tfl_nodes)
 (assert-eq "a fighter stood in each mouth" (length tfl_bays) (length tfl_stood))
-(assert-true "each where one flies from" (every (lambda ((at &ignore)) (some (lambda ((lo hi)) (= (box-far at lo hi) +double_0)) tfl_stood)) tfl_bays))
+(assert-true "each where one flies from" (every (lambda ((at &ignore)) (some (lambda ((lo hi)) (= (vec-dist-to-box at lo hi) +double_0)) tfl_stood)) tfl_bays))
 
 ;what a hit takes of one: the part it is on, a gun with its wing, a pod
 ;not till its engine has gone, all of it as it is hit enough; and a

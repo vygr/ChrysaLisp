@@ -1511,8 +1511,7 @@
 					a0 (* (n2d (elem-get c0 +racer_angle)) +live_turn) a1 (* (n2d (elem-get c1 +racer_angle)) +live_turn)
 					x0 (/ (n2d (elem-get c0 +racer_across)) +double_10) x1 (/ (n2d (elem-get c1 +racer_across)) +double_10))
 				(cond ((< (- s1 s0) (neg (/ len +double_2))) (setq s1 (+ s1 len))) ((> (- s1 s0) (/ len +double_2)) (setq s1 (- s1 len))))
-				(cond ((< (- a1 a0) (neg +double_pi)) (setq a1 (+ a1 +double_2pi))) ((> (- a1 a0) +double_pi) (setq a1 (- a1 +double_2pi))))
-				(defq at_s (+ s0 (* (- s1 s0) u)) at_x (+ x0 (* (- x1 x0) u)) at_a (+ a0 (* (- a1 a0) u))
+				(defq at_s (+ s0 (* (- s1 s0) u)) at_x (+ x0 (* (- x1 x0) u)) at_a (+ a0 (* (angle-near (- a1 a0)) u))
 					v (/ (+ (n2d (elem-get c0 +racer_kmh)) (* (n2d (- (elem-get c1 +racer_kmh) (elem-get c0 +racer_kmh))) u)) +kmh))
 				(cond
 					((= (!) follow)

@@ -34,3 +34,8 @@
 	(cond
 		((<= byte_count 0) array)
 		((defq blk (read-blk stream byte_count)) (push array blk))))
+
+(defun ints-str (vals)
+	; (ints-str (num ...)) -> str
+	;whole numbers as the ints of a buffer or a message, +int_size each
+	(apply (const cat) (cat (list "") (map (const (# (char %0 +int_size))) vals))))

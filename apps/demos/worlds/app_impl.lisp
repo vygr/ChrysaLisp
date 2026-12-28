@@ -11,6 +11,7 @@
 (import "lib/gpu/charge.inc")
 (import "lib/gpu/particles.inc")
 (import "lib/math/random.inc")
+(import "lib/math/scalar.inc")
 (import "apps/media/jukebox/music.inc")
 (import "lib/consts/numbers.inc")
 (import "lib/consts/scodes.inc")
@@ -271,12 +272,6 @@
 (ui-tool-tips *mode* '("autopilot" "manual"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
-(defun eased (k)
-	; (eased k) -> double
-	;0 to 1, slow at both ends
-	(defq k (max +double_0 (min +double_1 k)))
-	(* k k (- +double_3 (* +double_2 k))))
-
 (defun try-of (level)
 	; (try-of level) -> roll
 	(elem-get level +level_try))
@@ -378,7 +373,7 @@
 (defun drop-gone ()
 	; (drop-gone) -> 0 to 1
 	;how far the level the ball drops out of is gone from view
-	(if (= act +act_drop) (eased (/ (- act_for +fall_eye) +fall_fade)) +double_0))
+	(if (= act +act_drop) (ease-unit (/ (- act_for +fall_eye) +fall_fade)) +double_0))
 
 (defun next-seen? ()
 	; (next-seen?) -> :t | :nil
@@ -890,7 +885,7 @@
 (defun party-low ()
 	; (party-low) -> num
 	;how much of the light there is, less as a stack is cleared
-	(if (= act +act_cleared) (- +double_1 (* +party_dim (eased (min +double_1 (/ act_for (first *party_at*)))))) +double_1))
+	(if (= act +act_cleared) (- +double_1 (* +party_dim (ease-unit (min +double_1 (/ act_for (first *party_at*)))))) +double_1))
 
 (defun party-colour ()
 	; (party-colour) -> doubles
@@ -1000,13 +995,13 @@
 		((= act +act_tunnel)
 			;in at the one mouth, along out of sight, and up out of the other
 			(defq far (- act_for +tunnel_down) low (cond ((< far +double_0) (/ act_for +tunnel_down)) ((> far tunnel_long) (- +double_1 (/ (- far tunnel_long) +tunnel_down))) (+double_1))
-				k (eased (/ far tunnel_long)) in (min +double_1 (/ act_for (* +tunnel_down +double_1/2))) from (nums-add jump_from (nums-scale (nums-sub tunnel_mouth jump_from) in)))
+				k (ease-unit (/ far tunnel_long)) in (min +double_1 (/ act_for (* +tunnel_down +double_1/2))) from (nums-add jump_from (nums-scale (nums-sub tunnel_mouth jump_from) in)))
 			(setq at (nums-add from (nums-scale (nums-sub jump_to from) k)))
 			(elem-set at 1 (- +ball_radius (* +tunnel_deep low low)))
 			(unless (< low +double_1) (setq whole +double_0)))
 		((= act +act_bridge)
 			;up the ramp, over, and down the other
-			(defq k (eased (/ act_for tunnel_long)) over (nums-sub jump_to tunnel_mouth) off (max +double_0 (- +double_1 (/ act_for +bridge_on))) long (vec-length over))
+			(defq k (ease-unit (/ act_for tunnel_long)) over (nums-sub jump_to tunnel_mouth) off (max +double_0 (- +double_1 (/ act_for +bridge_on))) long (vec-length over))
 			(setq at (nums-add (nums-add tunnel_mouth (nums-scale over k)) (nums-scale (nums-sub jump_from tunnel_mouth) off)))
 			(elem-set at 1 (+ +ball_radius (bridge-ride (* k long) long))))
 		((= act +act_spring)
@@ -1054,7 +1049,7 @@
 	(when (= act +act_drop)
 		(unless (> act_for +fall_eye) (defq k (min +double_1 (* dt +fall_eye_ease)) mid (roll-at (first (board-of level)) (. (try-of level) :cell)))
 		(each (# (elem-set eye_at %0 (+ (elem-get eye_at %0) (* k (- (elem-get mid %0) (elem-get eye_at %0)))))) '(0 2)))
-		(elem-set eye_at 1 (neg (* +drop_far (eased (/ (- act_for +fall_eye) +fall_eye_long)))))))
+		(elem-set eye_at 1 (neg (* +drop_far (ease-unit (/ (- act_for +fall_eye) +fall_eye_long)))))))
 
 (defun slot-box (i)
 	; (slot-box i) -> (x y big)
@@ -1239,7 +1234,7 @@
 		room_right right in_room (# (doubles (nums-dot %0 room_right) (nums-dot %0 room_up) (nums-dot %0 back)))
 		;how much of the dark world there is, and the light, that swings to the
 		;other side for it
-		dark (+ dark_from (* (- dark_to dark_from) (eased phase)))
+		dark (+ dark_from (* (- dark_to dark_from) (ease-unit phase)))
 		round (+ (* light_at +double_2pi) (* +double_pi dark))
 		sun_room (doubles (* +light_out (cos round)) +light_high (* +light_out (sin round)))
 		sun (nums-add (nums-add (nums-scale right (first sun_room)) (nums-scale room_up (second sun_room))) (nums-scale back (third sun_room)))
@@ -1254,7 +1249,7 @@
 		;the light's map is a pass, and only the GPU draws those. What shades
 		;is one world or the other, one level or the next: what changes does
 		;so half way, when there is no shade, so none is seen to come or go
-		gpu (. render :gpu?) sun_pic (if gpu "p sun" sun_blank) half_way (if dropping gone (if (/= dark_from dark_to) (eased phase) +double_0))
+		gpu (. render :gpu?) sun_pic (if gpu "p sun" sun_blank) half_way (if dropping gone (if (/= dark_from dark_to) (ease-unit phase) +double_0))
 		shade (if gpu (abs (- +double_1 (* +double_2 half_way))) +double_0)
 		place_in (list (list 'sun_lens sun_lens) (list 'sun_push (/ (* +sun_push sun_size) (n2d +sun_texels))))
 		lit_all (list (list 'sun sun) (list 'sun_light sun_light) (list 'sky_light sky_light)

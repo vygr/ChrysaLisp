@@ -68,7 +68,7 @@
 				(when (/= (elem-get secs (+ (* p +sec_size) +sec_leaves)) 0)
 					(defq lo (slice lohi o (+ o +lohi_hi_first)) hi (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size)))
 					(each (lambda (at far)
-							(defq now (vec-dist at (nums-max lo (nums-min hi at))))
+							(defq now (vec-dist-to-box at lo hi))
 							(when (< now far)
 								(elem-set least (!) now)
 								(elem-set best (!) (list d p))))
@@ -230,7 +230,7 @@
 		(times (length (get :joints this))
 			(bind '(&optional lo hi) (ifn (elem-get (elem-get details (!)) +det_box) '()))
 			;none of one gone its own way, (:part)
-			(and lo (< (vec-dist p (nums-max lo (nums-min hi p))) far) (push out (!))))
+			(and lo (< (vec-dist-to-box p lo hi) far) (push out (!))))
 		out)
 
 	(defmethod :stands (p r)

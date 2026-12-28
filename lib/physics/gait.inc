@@ -17,6 +17,7 @@
 
 (import "././consts/numbers.inc")
 (import "././math/vector.inc")
+(import "././math/scalar.inc")
 
 ;module
 (env-push)
@@ -28,16 +29,6 @@
 ;over the lower foot they may be raised by the other, a share of how high
 ;they are; and the shortest step on the way, a share of the stride
 (defq +gait_least (n2d 0.3) +gait_dip (n2d 0.04) +gait_reach (n2d 0.06) +gait_both (n2d 0.15) +gait_near (n2d 0.12) +gait_turned (n2d 0.2) +gait_shuffle (n2d 0.9))
-
-(defun gait-ease (k)
-	; (gait-ease k) -> double
-	;0 to 1 as k is, slow off and slow on
-	(* k k (- +double_3 (* +double_2 k))))
-
-(defun gait-near (a)
-	; (gait-near a) -> double
-	;an angle, half a turn either way at most
-	(- a (* +double_2pi (floor (+ (/ a +double_2pi) +double_1/2)))))
 
 (defclass Gait (apart stride lift high) :nil
 	; (Gait apart stride lift high) -> gait
@@ -74,7 +65,7 @@
 			(defq off (map (lambda ((at foot_yaw))
 					(bind '(hx hz) (. this :home (!) x z yaw))
 					(+ (/ (vec-length (doubles (- (first at) hx) (- (third at) hz))) (* stride +gait_near))
-						(/ (abs (gait-near (- yaw foot_yaw))) +gait_turned))) feet))
+						(/ (abs (angle-near (- yaw foot_yaw))) +gait_turned))) feet))
 			(when (or (> rate +double_1/20) (> (max (first off) (second off)) +double_1))
 				(defq side (if (> rate +double_1/20) (logxor (ifn (get :last this) 0) 1) (if (> (first off) (second off)) 0 1))
 					foot (elem-get feet side) stood (first (elem-get feet (logxor side 1)))
@@ -93,13 +84,13 @@
 				on (+ (* speed left) (cond ((> speed +double_1/20) (* stride +double_1/2)) ((< speed (const (neg +double_1/20))) (* stride (const (neg +double_1/2)))) (+double_0))))
 			(bind '(hx hz) (. this :home side (+ x (* on (sin yaw))) (- z (* on (cos yaw))) yaw))
 			(defq to (doubles hx (ground hx hz) hz)
-				f (/ (max +double_0 (- k +gait_both)) (const (- +double_1 +gait_both))) e (gait-ease f)
+				f (/ (max +double_0 (- k +gait_both)) (const (- +double_1 +gait_both))) e (ease-unit f)
 				;over what is between, higher for a step up
 				rise (* (+ (get :lift this) (max +double_0 (- (second to) (second from)))) (sin (* +double_pi f)))
 				at (nums-add (vec-lerp from to e) (doubles +double_0 rise +double_0)))
 			(elem-set swing 1 k)
 			(elem-set swing 4 (+ (second from) (* e (- (second to) (second from)))))
-			(elem-set feet side (list at (+ from_yaw (* e (gait-near (- yaw from_yaw))))))
+			(elem-set feet side (list at (+ from_yaw (* e (angle-near (- yaw from_yaw))))))
 			(when (>= k +double_1)
 				(elem-set feet side (list to yaw))
 				(def this :swing :nil :last side)
@@ -130,6 +121,5 @@
 	)
 
 ;module
-(export-symbols '(gait-ease gait-near))
 (export-classes '(Gait))
 (env-pop)

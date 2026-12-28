@@ -74,7 +74,7 @@
 	; (box-out p lo hi) -> out
 	;the way out of a box from a place by it, from what of it is nearest; or
 	;of one in it, the way of the face it is nearest
-	(defq off (nums-sub p (nums-max lo (nums-min hi p))))
+	(defq off (nums-sub p (vec-clamp p lo hi)))
 	(cond
 		((> (nums-dot off off) +double_0) (vec-norm off))
 		(:t (defq ins (cat (map (const identity) (nums-sub p lo)) (map (const identity) (nums-sub hi p))) k (find (reduce (const min) ins) ins)

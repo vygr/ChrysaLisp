@@ -12,6 +12,7 @@
 
 (import "lib/nn/model.inc")
 (import "lib/nn/rl_rows.inc")
+(import "lib/streams/nums.inc")
 (import "./rows.inc")
 (import "./brains.inc")
 (import "./crew.inc")
@@ -59,10 +60,6 @@
 	;what one keeps as it is put so far along: nothing, asked for all it can do
 	(elem-set (elem-set (zeros +keep_size) +keep_far (n2f far)) +keep_pace +float_1))
 
-(defun ints-of (vals)
-	; (ints-of (num ...)) -> str
-	;whole numbers as a kernel has them
-	(apply (const cat) (map (# (char %0 +int_size)) vals)))
 ;module
 
 (defun robot-model ()
@@ -184,8 +181,8 @@
 		(setq states (apply (const cat) states) keeps (apply (const cat) keeps))
 		;each is a kind by itself here, and its world has the one design, that
 		;of its mate as it is, (mate-as)
-		(mind-run "robot_squad" (list (list 'squad many) (list 'kinds_many 0) (list 'own_ways (if own_ways 1 0))) (list states (apply (const cat) middles) pieces keeps (ints-of (map! (const !) '() 0 many))
-			(ints-of (map (const (lambda (&ignore) 0)) minds)) (str-alloc (* many +int_size +ground_row_size)) (apply (const cat) (map (# (elem-get %0 +mind_plan)) minds))) many)
+		(mind-run "robot_squad" (list (list 'squad many) (list 'kinds_many 0) (list 'own_ways (if own_ways 1 0))) (list states (apply (const cat) middles) pieces keeps (ints-str (map! (const !) '() 0 many))
+			(ints-str (map (const (lambda (&ignore) 0)) minds)) (str-alloc (* many +int_size +ground_row_size)) (apply (const cat) (map (# (elem-get %0 +mind_plan)) minds))) many)
 		(each (lambda (world mind middle state keep)
 				(elem-set mind +mind_keeps keep)
 				(when (>= (defq mate (n2i (elem-get keep +keep_mate))) 0)

@@ -1187,6 +1187,34 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(vec-bounds-sphere verts [stride]) -> (center_v3 radius)`
 
+*	**`vec-box-of` / `vec-box-round`**: The box a list of places are in, and
+	the box round a list of boxes.
+
+	*	`(vec-box-of places) -> (lo hi)`
+
+	*	`(vec-box-round boxes) -> (lo hi)`
+
+*	**`vec-clamp` / `vec-dist-to-box`**: What of a box is nearest a place,
+	that place if it is in it, and how far off that is, 0 in it.
+
+	*	`(vec-clamp p lo hi [out]) -> vec`
+
+	*	`(vec-dist-to-box p lo hi) -> length`
+
+*	**`vec-nearest-on-line` / `vec-dist-to-line`**: What of a line between two
+	places is nearest a place, and how far off that is.
+
+	*	`(vec-nearest-on-line p p1 p2) -> doubles`
+
+	*	`(vec-dist-to-line p p1 p2) -> length`
+
+*	**`doubles-of` / `vec3-of`**: Numbers as they are written, of any kind, as
+	doubles: a list of them, or three.
+
+	*	`(doubles-of vals) -> doubles`
+
+	*	`(vec3-of x y z) -> doubles`
+
 *	**`vec-moments` / `vec-extents` / `vec-far` / `vec-ritter`**: Points a
 	stride apart in a doubles, their x y z the first three of each, in VP,
 	`lib/math/lisp.vp`, each sum in the order the Lisp they replaced made
@@ -1619,6 +1647,35 @@ matrices, and more vector helpers.
 	axes, and the turn of three axes.
 
 	*	`(quat-model q size x y z) -> doubles`
+
+*	**`frame-in` / `frame-out` / `frame-on` / `frame-back` / `frame-model`**: A
+	frame, `(at turn)`, where a thing made in a frame of its own is and how it
+	is turned in another, `lib/math/frame.inc`: a place taken into it and out,
+	one that is on another, the one it is in as seen from it, and its matrix.
+
+	*	`(frame-in p frame) -> doubles`
+
+	*	`(frame-out p frame) -> doubles`
+
+	*	`(frame-on frame on) -> frame`
+
+	*	`(frame-back frame) -> frame`
+
+	*	`(frame-model frame) -> mat4`
+
+*	**`angle-near` / `angle-round`**: An angle as the same one from -pi to pi,
+	the shorter way of a turn, and from 0 up to 2 pi, `lib/math/scalar.inc`.
+
+	*	`(angle-near a) -> double`
+
+	*	`(angle-round a) -> double`
+
+*	**`ease-unit` / `spring-step`**: 0 to 1, slow at both ends, `lib/math/scalar.inc`;
+	and a double moved toward another by a damped spring, a step of time.
+
+	*	`(ease-unit k) -> double`
+
+	*	`(spring-step x v to dt k [zeta]) -> (x v)`
 
 *	**`atan` / `asin` / `acos` / `atan2`**: The inverse turns of a double or
 	a float, bound in `root.inc` since 8.0, every task's.
@@ -2123,10 +2180,8 @@ its own.
 *	**`nav-speed-cruise` / `nav-up-free` / `nav-up-level` / `nav-up-lean`**:
 	How fast, and which way is up: free, level, or leant into a turn.
 
-*	**`nav-turn-to` / `nav-spring` / `nav-settle`**:
+*	**`nav-turn-to` / `nav-settle`**:
 	Turning as a thing of weight does, a damped spring.
-
-	*	`(nav-spring x v to dt k zeta) -> (x v)`
 
 *	**`graph` / `graph-node` / `graph-link` / `graph-route`**: A graph of
 	places and links, `lib/nav/graph.inc`, and the route of least cost, A*.

@@ -76,7 +76,7 @@
 (defq n_spring (lambda (zeta)
 	(defq x +double_0 v +double_0 top +double_0)
 	(times 300
-		(defq r (nav-spring x v +double_1 +n_dt +double_2 zeta))
+		(defq r (spring-step x v +double_1 +n_dt +double_2 zeta))
 		(setq x (first r) v (second r) top (max top x)))
 	(list x top)))
 (assert-true "damped just enough, there and never past"

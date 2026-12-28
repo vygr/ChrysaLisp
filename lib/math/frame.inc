@@ -1,11 +1,11 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Fleet, a frame, (at turn): where what is made in a frame of its own, a
-; ship, its blocks, a turret, a wreck, is and how it is turned in another,
-; and places and ways taken into it and out.
+; A frame, (at turn): where what is made in a frame of its own, a ship, a
+; turret on it, a robot, is and how it is turned in another, turn a
+; quaternion, and places taken into it and out.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/quaternion.inc")
-(import "lib/math/matrix.inc")
+(import "./quaternion.inc")
+(import "./matrix.inc")
 
 (defun frame-in (p (at turn))
 	; (frame-in p frame) -> doubles

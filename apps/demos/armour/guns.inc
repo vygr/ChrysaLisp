@@ -184,7 +184,7 @@
 			:nil)
 		((or (< now (get :gun_at unit)) (not (get :gun_laid unit))) :nil)
 		;not till its gun is on its mark
-		((> (max (abs (unit-near (- (get :gun_yaw unit) (get :aim unit)))) (abs (- (get :gun_tilt unit) (get :pitch unit)))) +gun_on) :nil)
+		((> (max (abs (angle-near (- (get :gun_yaw unit) (get :aim unit)))) (abs (- (get :gun_tilt unit) (get :pitch unit)))) +gun_on) :nil)
 		((eql (get :gun_kind unit) :missile)
 			(def unit :gun_count 0 :gun_laid :nil :gun_at (+ now (elem-get (elem-get *gun_bolts* design) +gun_bolt_quick)))
 			:missile)

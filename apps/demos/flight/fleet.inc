@@ -703,7 +703,7 @@
 			(when (and (beaming? craft) (not (get :wet craft)) (elem-get parts_had +craft_cow))
 				(bind '(x y z) (get :at craft))
 				(defq from (get :beamed craft) t (/ (n2d (- (pii-time) from)) (n2d (- (get :until craft) from)))
-					t (min +double_1 t) t (* t t (- +double_3 (* +double_2 t)))
+					t (ease-unit t)
 					ground (+ (land-at x z) +cow_ground) top (- y (* (get :size craft) +double_1/4))
 					s (* +cow_size (- +double_1 (* +double_1/2 (max +double_0 (- t +cow_shrink_at)) +cow_shrink_rate))))
 				(push draws (list (+ +mesh_craft +craft_cow)

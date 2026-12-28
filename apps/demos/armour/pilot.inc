@@ -227,7 +227,7 @@
 		(unless (get :look_at unit) (def unit :look_at (+ now +double_1/10 (* (rnd-unit) +pilot_look))))
 		(when (and (< far (pilot-sight (get :design unit))) (>= now (get :look_at unit))
 				(or (and mech (< (- now seen_at) +pilot_sure))
-					(< (abs (unit-near (- way (if mech (- (get :aim unit) (get :spin unit)) (get :aim unit))))) (if mech +pilot_cone +pilot_turret))))
+					(< (abs (angle-near (- way (if mech (- (get :aim unit) (get :spin unit)) (get :aim unit))))) (if mech +pilot_cone +pilot_turret))))
 			(def unit :look_at (+ now +pilot_look))
 			(defq eye (. unit :eye))
 			(when ((get :sight this) eye (doubles px py pz))
@@ -389,7 +389,7 @@
 				((and (. this :sure? unit now) (< (get :far unit) (const (* +tank_rounds (n2d 1.5))))) +tank_fights)
 				(clue +double_1)
 				(+pilot_stroll))
-			way (pilot-yaw dx dz) yaw (get :yaw unit) off (abs (unit-near (- way yaw))) corner (get :corner unit) speed (get :speed unit)
+			way (pilot-yaw dx dz) yaw (get :yaw unit) off (abs (angle-near (- way yaw))) corner (get :corner unit) speed (get :speed unit)
 			till (lambda (next) (def unit :corner next :corner_at (+ now +tank_still))) turned +double_0)
 		(cond
 			((and (find corner '(:stopped :turned)) (< now (get :corner_at unit))) (setq want +double_0 way yaw))

@@ -18,7 +18,7 @@
 (import "lib/math/vector.inc")
 (import "lib/math/quaternion.inc")
 (import "lib/physics/collide.inc")
-(import "./frame.inc")
+(import "lib/math/frame.inc")
 
 ;two that met, (:meet): their keys, where, and how fast they closed there
 (enums +met 0
@@ -59,7 +59,7 @@
 	(bind '(kind hx &optional hy hz) (. collide :bound id))
 	(defq centre (. collide :centre id) turn (ifn (. collide :turned id) (const (quat-unity))) in (quat-vec3-rot (quat-conj turn) (nums-sub p centre)))
 	(nums-add centre (quat-vec3-rot turn (cond
-		((eql kind :box) (defq half (doubles hx hy hz)) (nums-max (nums-scale half +double_-1) (nums-min half in)))
+		((eql kind :box) (defq half (doubles hx hy hz)) (vec-clamp in (nums-scale half +double_-1) half))
 		((nums-scale in (min +double_1 (/ hx (max +double_1/20 (vec-length in))))))))))
 
 (defun shove-ease (big arm way)
@@ -161,16 +161,11 @@
 	(. own :attach key (nums-sub (nums-scale (nums-add lo hi) +double_1/2) mid) :nil
 		(cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) +double_1/2))) +shove_type))
 
-(defun shove-round (boxes)
-	; (shove-round (box ...)) -> box
-	;the box of them all
-	(list (reduce (const nums-min) (map (const first) boxes)) (reduce (const nums-max) (map (const second) boxes))))
-
 (defun shove-section (key big section)
 	; (shove-section key big (box ...)) -> id
 	;a section of a big thing in its space, the box of it all, and if it is
 	;of more than one those in a space of their own
-	(defq mid (elem-get big +big_mid) id (shove-box (elem-get big +big_own) key mid (shove-round section)))
+	(defq mid (elem-get big +big_mid) id (shove-box (elem-get big +big_own) key mid (vec-box-round section)))
 	(when (> (length section) 1)
 		(defq space (Collide +shove_cell))
 		(. (elem-get big +big_parts) :insert id (list space (map (# (shove-box space key mid %0)) section))))
@@ -186,8 +181,8 @@
 		;one more, still, its sections, (:nil | ((lo hi) ...) ...), each the
 		;boxes it is of, in a frame, (at turn), so heavy, (:weigh); cut from
 		;the one of another key, or of any of these
-		(defq boxes (map (# (if %0 (shove-round %0))) sections) own (Collide +shove_cell) parts (Fmap 11))
-		(bind '(lo hi) (shove-round (filter (const identity) boxes)))
+		(defq boxes (map (# (if %0 (vec-box-round %0))) sections) own (Collide +shove_cell) parts (Fmap 11))
+		(bind '(lo hi) (vec-box-round (filter (const identity) boxes)))
 		(defq mid (nums-scale (nums-add lo hi) +double_1/2) half (nums-scale (nums-sub hi lo) +double_1/2))
 		(. (get :bigs this) :insert key (defq big (list mid (frame-out mid frame) (cat (second frame)) (cat +shove_still) (cat +shove_still) +double_0 +double_0
 			(list) (max +double_1 (nums-dot half half)) own :nil :nil parts +double_0)))

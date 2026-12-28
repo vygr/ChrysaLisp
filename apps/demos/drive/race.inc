@@ -31,6 +31,7 @@
 (import "./livery.inc")
 (import "lib/nav/race_records.inc")
 (import "lib/nn/rl.inc")
+(import "lib/math/scalar.inc")
 
 (enums +race 0
 	(enum circuit cars))
@@ -242,18 +243,10 @@
 	(race-read race)
 	(max (* race_at_half +double_1/2) (* (+ +car_wide +touch_near) +double_1/2)))
 
-(defun race-wrap (turn)
-	; (race-wrap turn) -> radians
-	;a turn the shorter way, -pi to pi
-	(cond
-		((> turn +double_pi) (- turn +double_2pi))
-		((< turn (neg +double_pi)) (+ turn +double_2pi))
-		(turn)))
-
 (defun race-turn (race from to)
 	; (race-turn race from to) -> radians
 	;how far the road turns from so far round to further, the shorter way
-	(race-wrap (- (race-angle race to) (race-angle race from))))
+	(angle-near (- (race-angle race to) (race-angle race from))))
 
 (defun race-up (race s across)
 	; (race-up race s across) -> doubles
@@ -772,7 +765,7 @@
 			(defq at (+ s (n2d d)))
 			(bind '(k k_at) (race-sharpest race (+ s near) at))
 			(setq near (n2d d))
-			(push out (sight-clip (* k +sight_k)) (sight-clip (/ (race-wrap (- (race-angle race at) way)) +sight_turn))
+			(push out (sight-clip (* k +sight_k)) (sight-clip (/ (angle-near (- (race-angle race at) way)) +sight_turn))
 				(sight-clip (/ (- (* v v) (* (defq top (race-top k)) top)) (* +double_2 (max +double_1 (- k_at s)) +car_brake)))))
 		+sight_ahead)
 	(each (lambda (o)

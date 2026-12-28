@@ -13,17 +13,6 @@
 ;module
 (env-push)
 
-(defun near-box (p lo hi)
-	; (near-box p lo hi) -> at
-	;what of a box is nearest a place, that place if it is in it
-	(nums-max lo (nums-min hi p)))
-
-(defun near-line (p a b)
-	; (near-line p a b) -> at
-	;what of a line from a to b is nearest a place
-	(defq way (nums-sub b a) long (max (nums-dot way way) +double_1))
-	(nums-add a (nums-scale way (max +double_0 (min +double_1 (/ (nums-dot (nums-sub p a) way) long))))))
-
 (defun near-drum (p r lo hi)
 	; (near-drum p r lo hi) -> at
 	;what of a drum about z, so wide each way, from lo to hi along it, is
@@ -46,5 +35,5 @@
 	(list far (if (> far (const (n2d 0.001))) (nums-scale by (/ +double_1 far)) (const (doubles +double_0 +double_0 +double_1)))))
 
 ;module
-(export-symbols '(near-box near-line near-drum field-nearest))
+(export-symbols '(near-drum field-nearest))
 (env-pop)

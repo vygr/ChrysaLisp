@@ -1226,6 +1226,23 @@ the Amiga's period of a note, 0 C-0 and on, and so many 128ths more, 64
 times libxmp's, 13696 at C-0
 ```
 
+### angle-near
+
+```code
+(angle-near a) -> double
+
+an angle as the same one from -pi to pi, half a turn either way at most
+```
+
+### angle-round
+
+```code
+(angle-round a) -> double
+
+an angle as the same one from 0 up to 2 pi. One less than 0 by less than
+a double can tell from a whole turn is 0
+```
+
 ### arc-at
 
 ```code
@@ -4798,12 +4815,6 @@ midnight: its day 07:00 to 19:00, dusk to 21:00, night to 05:00 and
 dawn to 07:00
 ```
 
-### day-colour
-
-```code
-(day-colour rgb) -> doubles
-```
-
 ### day-mix
 
 ```code
@@ -5205,6 +5216,14 @@ that is not there
 (double?? form) -> :t | :nil
 ```
 
+### doubles-of
+
+```code
+(doubles-of (num ...)) -> doubles
+
+numbers as they are written, of any kind, as a doubles
+```
+
 ### doubles-str
 
 ```code
@@ -5311,6 +5330,15 @@ fast in, slow out
 (ease-out3 u) -> fixed
 
 faster in, slower out
+```
+
+### ease-unit
+
+```code
+(ease-unit k) -> double
+
+0 to 1 as k is, slow at both ends, 0 below and 1 above: the shaders'
+(ease) of 0 to 1, lib/gpu/shaders/noise.shader
 ```
 
 ### ec-add
@@ -7178,6 +7206,14 @@ so many rows of in, from that number on, taken through the network
 the text as it is, every character itself; an empty one is never found
 ```
 
+### frame-back
+
+```code
+(frame-back frame) -> frame
+
+what a frame is in, in it
+```
+
 ### frame-clock
 
 ```code
@@ -7207,6 +7243,14 @@ go of. But a farm of the CPU that has not yet said it is ready is let
 go of, that word would be lost too
 ```
 
+### frame-in
+
+```code
+(frame-in p frame) -> doubles
+
+a place in the frame a frame is in, in it
+```
+
 ### frame-mark
 
 ```code
@@ -7214,6 +7258,28 @@ go of, that word would be lost too
 
 a part of the frame ended, (. log :mark), nothing if log is :nil, as it
 is in an app that is not being tuned
+```
+
+### frame-model
+
+```code
+(frame-model frame) -> mat4
+```
+
+### frame-on
+
+```code
+(frame-on frame on) -> frame
+
+a frame that is on in another, in the one that one is in
+```
+
+### frame-out
+
+```code
+(frame-out p frame) -> doubles
+
+a place in a frame, in the one it is in
 ```
 
 ### frame-pace
@@ -7404,22 +7470,6 @@ for a vibrato and down for a tremolo, square, or random
 
 ```code
 (func? form) -> :t | :nil
-```
-
-### gait-ease
-
-```code
-(gait-ease k) -> double
-
-0 to 1 as k is, slow off and slow on
-```
-
-### gait-near
-
-```code
-(gait-near a) -> double
-
-an angle, half a turn either way at most
 ```
 
 ### gap-weight
@@ -8955,6 +9005,14 @@ sum and length at its end are not read, what was written is not to hand
 
 ```code
 (int-to-hex-str num) -> str
+```
+
+### ints-str
+
+```code
+(ints-str (num ...)) -> str
+
+whole numbers as the ints of a buffer or a message, +int_size each
 ```
 
 ### ints?
@@ -12674,16 +12732,6 @@ which side of want a way is, across it, of length 1
 
 its :cruise; with :stop and nothing next, slower as it nears its goal
 within :slow_from, and stopped there
-```
-
-### nav-spring
-
-```code
-(nav-spring x v to dt k zeta) -> (x v)
-
-x moved toward to by a spring of stiffness k, damped by zeta: 1 just
-enough never to go past it, more slower to it, less swinging past; v
-how fast it moves. A step of no more than a tenth of a second
 ```
 
 ### nav-stick
@@ -19838,6 +19886,16 @@ space, a table indented by a tab, in a list item, being a table too
 the element a split of these ways on, one or two
 ```
 
+### spring-step
+
+```code
+(spring-step x v to dt k [zeta]) -> (x v)
+
+x moved toward to by a spring of stiffness k, damped by zeta: 1, if not
+given, just enough never to go past it, more slower to it, less swinging
+past; v how fast it moves. A step of no more than a tenth of a second
+```
+
 ### spv-block
 
 ```code
@@ -26942,6 +27000,23 @@ doubles first and its answer singles
 the box round two boxes, either can be :nil
 ```
 
+### vec-box-of
+
+```code
+(vec-box-of (vec ...)) -> (lo hi)
+
+the box places are in, a list of them, (vec-bounds-box) being of one
+doubles of them all
+```
+
+### vec-box-round
+
+```code
+(vec-box-round ((lo hi) ...)) -> (lo hi)
+
+the box round boxes
+```
+
 ### vec-collide-boxes-2d
 
 ```code
@@ -26956,6 +27031,14 @@ the box round two boxes, either can be :nil
 does a line from one point to another touch a box, be in it, cross
 it or end in it. The line is cut to each side of the box in turn, and
 touches if anything of it is left
+```
+
+### vec-dist-to-box
+
+```code
+(vec-dist-to-box p lo hi) -> length
+
+how far a place is from a box, 0 in it
 ```
 
 ### vec-face-normal
@@ -26974,6 +27057,14 @@ class of none, its corners of that class too, doubles or floats
 (vec-lerp p1 p2 t [out]) -> vec
 
 the place t of the way from p1 to p2, p1 + (p2 - p1) t
+```
+
+### vec-nearest-on-line
+
+```code
+(vec-nearest-on-line p p1 p2) -> doubles
+
+what of a line from p1 to p2 is nearest a place, p1 if it has no length
 ```
 
 ### vec-nearest-on-line-2d
@@ -27006,6 +27097,14 @@ first used, first, and read by that name after
 (vec-unit p none) -> vec
 
 p made of length 1, or a copy of none where p has no length
+```
+
+### vec3-of
+
+```code
+(vec3-of x y z) -> doubles
+
+a place or a way of numbers as they are written, of any kind
 ```
 
 ### vertex-interp

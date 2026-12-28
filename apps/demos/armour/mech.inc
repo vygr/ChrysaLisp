@@ -45,23 +45,18 @@
 (defq +mech_coat (doubles (n2d +mech_of_coat)) +mech_second (doubles (n2d +mech_of_second)) +mech_metal (doubles (n2d +mech_of_metal))
 	+mech_glass (doubles (n2d +mech_of_glass)) +mech_glow (doubles (n2d +mech_of_glow)) +mech_nose (doubles (n2d +mech_of_nose)) +mech_lamp (doubles (n2d +mech_of_lamp)))
 
-(defun mech-d (&rest reals)
-	; (mech-d num|fixed ...) -> doubles
-	;a place of numbers as written
-	(reduce (# (push %0 (n2d %1))) reals (doubles)))
-
 (defun mech-hull (s axis kind &rest rings)
 	; (mech-hull s axis kind (along low_wide high_wide low high cut [side]) ...)
 	;a hull of rings along an axis, each where it is along it, how wide
 	;either way its low side is and its high, how low and how high, its
 	;corners cut off, and how far to a side: along :z, ahead minus, low and
 	;high its floor and top; along :y, a limb, low its back, high its front
-	(solid-hull s (if (eql axis :z) (const mech-d) (lambda (x h along) (mech-d x along (neg h)))) rings kind))
+	(solid-hull s (if (eql axis :z) (const vec3-of) (lambda (x h along) (vec3-of x along (neg h)))) rings kind))
 
 (defun mech-pipe (s kind radius sides from to)
 	; (mech-pipe s kind radius sides (x y z) (x y z))
 	;a round of so many sides from one place to another, an axle, a barrel
-	(defq mech_kind kind a (apply (const mech-d) from) b (apply (const mech-d) to))
+	(defq mech_kind kind a (apply (const vec3-of) from) b (apply (const vec3-of) to))
 	(member-tube s a b (n2d radius) sides (const (doubles +double_0 +double_1 +double_0)) +double_0 (lambda (&ignore) mech_kind)))
 
 (defun mech-limb (s kind girth &rest rings)
@@ -293,7 +288,7 @@
 	(bind '(hips body gun rack (ax ay az) (rx ry rz) (lx ly lz) (thigh shin apart girth) (knees stride) pace size)
 		(mech-design (ifn design (min 2 (n2i (* c +double_3))))))
 	(defq more +double_1/2 big (n2d size) grown (# (nums-scale %0 big)) thigh (+ thigh (n2q (* more a))) shin (+ shin (n2q (* more b))) ankle 0.62
-		joint (lambda (name parent x y z) (list name parent (grown (mech-d x y z))))
+		joint (lambda (name parent x y z) (list name parent (grown (vec3-of x y z))))
 		bones (bones-make (list (joint :hips :nil 0.0 0.0 0.0) (joint :body :hips 0.0 0.7 0.0)
 			(joint :arm_l :body (neg ax) ay az) (joint :arm_r :body ax ay az) (joint :rack :body rx ry rz) (joint :lamp :body lx ly lz)
 			(joint :thigh_l :hips (neg apart) 0.0 0.0) (joint :shin_l :thigh_l 0.0 (neg thigh) 0.0) (joint :foot_l :shin_l 0.0 (neg shin) 0.0)
@@ -329,5 +324,5 @@
 	rig)
 
 ;module
-(export-symbols '(+mech_coat +mech_second +mech_metal +mech_glass +mech_glow +mech_nose +mech_lamp mech-d mech-hull mech-pipe mech-make mech-pose))
+(export-symbols '(+mech_coat +mech_second +mech_metal +mech_glass +mech_glow +mech_nose +mech_lamp mech-hull mech-pipe mech-make mech-pose))
 (env-pop)

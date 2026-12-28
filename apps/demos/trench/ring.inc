@@ -24,6 +24,7 @@
 (import "lib/consts/numbers.inc")
 (import "lib/math/vector.inc")
 (import "lib/math/random.inc")
+(import "lib/math/scalar.inc")
 (import "lib/mesh/path.inc")
 (import "lib/mesh/solid.inc")
 (import "lib/mesh/sweep.inc")
@@ -300,8 +301,7 @@
 	;the section at sample g round the ring: its stretch's, eased at its start
 	;from the last's, and a rib if the stretch has them and g is on one
 	(defq along (* (n2d g) +chunk_step) n (n2i (/ along +stretch_long))
-		t (max +double_0 (min +double_1 (/ (- along (* (n2d n) +stretch_long)) +stretch_ease)))
-		t (* t t (- +double_3 (* +double_2 t)))
+		t (ease-unit (/ (- along (* (n2d n) +stretch_long)) +stretch_ease))
 		now (ring-stretch seed n) was (ring-stretch seed (dec n))
 		shape (map (# (+ (* %0 t) (* %1 (- +double_1 t)))) now was))
 	(elem-set shape +shape_rib (if (and (> (elem-get now +shape_rib) +double_0) (= (% g +rib_every) 0)) +rib_deep +double_0))

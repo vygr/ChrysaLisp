@@ -11,6 +11,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/physics/jointed.inc")
+(import "lib/math/frame.inc")
 (import "./rows.inc")
 
 ;the kinds: the worker, on four legs; one on stilts, tall and light; the crab,
@@ -144,10 +145,6 @@
 ;module
 (env-push)
 
-(defun doubles-of (vals)
-	; (doubles-of (num ...)) -> doubles
-	(apply (const doubles) (map (const n2d) vals)))
-
 (defq ;how far down a part that is not there is
 	+robot_gone (n2d -100)
 	;how a limp leg drags, and a limp foot
@@ -207,7 +204,7 @@
 (defun robot-make (world kind at turn)
 	; (robot-make world kind at turn) -> robot
 	;one of the crew in a Jointed, its feet at a place, turned, its legs straight
-	(defq frame (elem-get +crew_frames kind) put (lambda (x y z) (nums-add at (quat-vec3-rot turn (doubles x y z))))
+	(defq frame (elem-get +crew_frames kind) put (lambda (x y z) (frame-out (doubles x y z) (list at turn)))
 		across (quat-vec3-rot turn (doubles +double_1 +double_0 +double_0)) up (quat-vec3-rot turn (doubles +double_0 +double_1 +double_0))
 		wheels (/= (n2d (last (elem-get frame +frame_gait))) +double_0))
 	(bind '(body_high upper_high lower_high foot_high) (doubles-of (elem-get frame +frame_highs)))
@@ -288,5 +285,5 @@
 	(each (# (. world :drive %0 :nil :nil :nil +foot_drag)) (elem-get robot +robot_ankles)))
 
 ;module
-(export-symbols '(doubles-of crew-shapes part-shapes crew-legs crew-upright crew-weight robot-make robot-mate mate-as crew-plan robot-limp))
+(export-symbols '(crew-shapes part-shapes crew-legs crew-upright crew-weight robot-make robot-mate mate-as crew-plan robot-limp))
 (env-pop)

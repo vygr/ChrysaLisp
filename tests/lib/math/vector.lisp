@@ -203,3 +203,13 @@
 	(vec-angle-wrap (- 1.0 (* +fp_2pi 3.0))) 1.0)
 ;-pi and a whole turn is a bit over pi in a fixed
 (assert-true "vec-angle-wrap: -pi is brought to pi" (tv-near (list +fp_pi) (list (vec-angle-wrap (neg +fp_pi)))))
+
+;boxes and lines of doubles, and numbers as doubles
+(assert-list-eq "a place out of a box, how far" '(5 0) (map (# (n2i (vec-dist-to-box %0 (vec3-of 0 0 0) (vec3-of 10 10 10)))) (list (vec3-of 13 14 5) (vec3-of 1 9 4))))
+(assert-true "the nearest of a line, on it, before it, past it, and of none"
+	(every (lambda (p b at) (< (vec-dist (vec-nearest-on-line (apply (const vec3-of) p) (vec3-of 0 0 0) (apply (const vec3-of) b)) (apply (const vec3-of) at)) (const (n2d 0.0001))))
+		'((4 3 0) (-4 3 0) (14 3 0) (4 3 0)) '((10 0 0) (10 0 0) (10 0 0) (0 0 0)) '((4 0 0) (0 0 0) (10 0 0) (0 0 0))))
+(assert-list-eq "the box of places" (list (vec3-of 1 -5 3) (vec3-of 4 2 9)) (vec-box-of (list (vec3-of 1 2 3) (vec3-of 4 -5 9))))
+(assert-list-eq "the box round boxes" (list (vec3-of -1 0 0) (vec3-of 5 6 7))
+	(vec-box-round (list (list (vec3-of 0 0 0) (vec3-of 5 1 1)) (list (vec3-of -1 1 1) (vec3-of 0 6 7)))))
+(assert-eq "numbers of any kind as doubles" (doubles +double_1 +double_1/2) (doubles-of '(1 0.5)))

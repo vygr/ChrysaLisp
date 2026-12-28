@@ -4,6 +4,7 @@
 (import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
 (import "lib/math/view.inc")
+(import "lib/math/scalar.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
 (import "lib/gpu/detail.inc")
@@ -252,15 +253,6 @@
 	;started
 	(bind '(s m l h a d sh n) (day-state (. day :tick seconds)))
 	(setq sun_at s moon_way m sun l haze h above a daylight d shine sh night n))
-
-(defun spring (x v to dt)
-	; (spring x v to dt) -> (x v)
-	;x moved toward to by a spring that is damped just enough not to go
-	;past it, v how fast it moves: a change starts slowly and gathers, no
-	;kick, and stops as slowly. A step of no more than a tenth of a second
-	(defq dt (min dt +double_1/10)
-		v (+ v (* (- (* +spring_k +spring_k (- to x)) (* +double_2 +spring_k v)) dt)))
-	(list (+ x (* v dt)) v))
 
 (defun rise-toward (want dt)
 	;the height on by how fast it rises, eased toward how fast it would: a
@@ -541,12 +533,12 @@
 	(bind '(fx fz lean_to) (case path (:eight (eight-pose dt)) (:valleys (valley-pose dt)) (:t (mouse-pose dt))))
 	;the lean, and how the nose is, sprung to what the way of flying wants,
 	;so a change of it is a roll and a pitch that gathers, not a kick
-	(bind '(l lv) (spring lean lean_v lean_to dt))
+	(bind '(l lv) (spring-step lean lean_v lean_to dt +spring_k))
 	(setq lean l lean_v lv lean_want lean_to)
 	;the craft about fly, each by its own rules
 	(fleet-fly dt)
 	;the nose up a little as it climbs and down as it comes down
-	(bind '(p pv) (spring pitch pitch_v (- (if (eql path :eight) +pitch_eight +pitch_valley) (* +double_1/2 (/ rising +speed))) dt))
+	(bind '(p pv) (spring-step pitch pitch_v (- (if (eql path :eight) +pitch_eight +pitch_valley) (* +double_1/2 (/ rising +speed))) dt +spring_k))
 	(setq pitch p pitch_v pv)
 	(defq pitch_cos (cos pitch) pitch_sin (sin pitch)
 		lean_cos (recip (sqrt (+ +double_1 (* lean lean)))) lean_sin (* lean lean_cos)

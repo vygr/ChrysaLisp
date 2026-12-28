@@ -28,6 +28,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/quaternion.inc")
+(import "lib/math/scalar.inc")
 (import "./station.inc")
 (import "./fittings.inc")
 (import "lib/wreck/tree.inc")
@@ -285,10 +286,7 @@
 	;a place in the world in the ring's frame, (section-world) undone, its
 	;x once round from 0, or if near is given the x nearest it
 	(bind '(x y z) frame)
-	(defq px (nums-dot at x) py (nums-dot at y) a (- (atan2 py px) angle))
-	(while (< a +double_0) (setq a (+ a +double_2pi)))
-	(while (>= a +double_2pi) (setq a (- a +double_2pi)))
-	(defq round (* a +section_out))
+	(defq px (nums-dot at x) py (nums-dot at y) round (* (angle-round (- (atan2 py px) angle)) +section_out))
 	(when near
 		(while (> (- round near) (* +section_round +double_1/2)) (setq round (- round +section_round)))
 		(while (< (- round near) (* +section_round +double_-1/2)) (setq round (+ round +section_round))))

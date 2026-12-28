@@ -4,6 +4,7 @@
 (import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
 (import "lib/math/view.inc")
+(import "lib/math/scalar.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
 (import "lib/gui/escape.inc")
@@ -476,11 +477,6 @@
 	(.-> *grade* :layout :dirty_all)
 	(course-ask))
 
-(defun turn-round (a)
-	; (turn-round a) -> double
-	;an angle brought into one turn, from 0
-	(- a (* +double_2pi (floor (/ a +double_2pi)))))
-
 (defun eye-ways ()
 	; (eye-ways) -> (forward right up)
 	;the ways of the eye, from how it is turned round what it looks at
@@ -601,7 +597,7 @@
 			(setq clicked :nil)
 			(eye-click x y clicked_right)))
 	(when dragged
-		(setq eye_round (turn-round (- eye_round (* +double_1/2 +eye_drag (- x (first dragged)))))
+		(setq eye_round (angle-round (- eye_round (* +double_1/2 +eye_drag (- x (first dragged)))))
 			eye_over (max +eye_low (min +eye_high (- eye_over (* +double_1/2 +eye_drag (- y (second dragged))))))))
 	(setq dragged (if down (list x y))))
 

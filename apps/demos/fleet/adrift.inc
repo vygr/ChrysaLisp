@@ -12,7 +12,7 @@
 (import "lib/math/quaternion.inc")
 (import "lib/math/random.inc")
 (import "lib/class/struct.inc")
-(import "./frame.inc")
+(import "lib/math/frame.inc")
 (import "./field.inc")
 
 ;module

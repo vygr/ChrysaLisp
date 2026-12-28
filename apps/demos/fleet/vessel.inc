@@ -20,7 +20,7 @@
 (import "./fittings.inc")
 (import "lib/math/vector.inc")
 (import "lib/mesh/solid.inc")
-(import "./frame.inc")
+(import "lib/math/frame.inc")
 
 ;a section: its block, where the middle of its front end is, its scales
 ;up and across at each of its bays' ends, :nil if it does not taper, and
@@ -96,10 +96,6 @@
 			(nums-add at (quat-vec3-rot turn (nums-mul size (doubles (n2d (logand (!) 1)) (n2d (logand (>> (!) 1) 1)) (n2d (>> (!) 2)))))))
 		'() 0 8))
 
-(defun corners-box (corners)
-	; (corners-box corners) -> (lo hi)
-	(list (reduce (const nums-min) corners) (reduce (const nums-max) corners)))
-
 (defun section-leaf (section leaf mid id)
 	; (section-leaf section leaf mid id) -> leaf
 	;a leaf of a section's block, or an extra, its axis mid up the frame it
@@ -121,7 +117,7 @@
 			;as it stood not tapered, and the scales at its ends
 			(defq x0 (first stood) s0 (section-scales section x0) s1 (section-scales section (+ x0 (first size)))
 				corners (map (# (section-taper section %0)) (leaf-corners stood turn size)) mean (* (reduce (const +) (cat s0 s1)) +double_1/4))
-			(bind '(lo_now hi_now) (corners-box corners))
+			(bind '(lo_now hi_now) (vec-box-of corners))
 			(setq lo lo_now hi hi_now place (section-taper section stood) size (nums-mul size (doubles +double_1 mean mean))
 				own (doubles (* +double_2 (atan2 (second turn) (first turn))) check (vessel-pack s0) (vessel-pack s1))))
 		(:t (defq foot (nums-scale (nums-add lo hi) +double_1/2))
@@ -132,11 +128,6 @@
 	(list name '() 0 (nums-add lo at) (nums-add hi at) '() '() (list key
 		(cat (nums-add place at) (doubles id) (slice inst +inst_turn_first (const (inc +inst_turn_last))) size
 			(slice inst +inst_kind (const (inc +inst_kind))) stood (slice inst +inst_hide (const (inc +inst_hide))) own))))
-
-(defun box-far (p lo hi)
-	; (box-far p lo hi) -> double
-	;how far a place is from a box, 0 in it
-	(vec-dist p (nums-max lo (nums-min hi p))))
 
 (defun section-nodes (section id)
 	; (section-nodes section id) -> (storey ...)
@@ -167,7 +158,7 @@
 				(each (lambda (cell)
 						(bind '(name parts lo hi) cell)
 						;the wider of two as near it, the hull's, not a rod in it
-						(defq far (- (box-far at lo hi) (* (vec-dist lo hi) (const (n2d 0.01)))))
+						(defq far (- (vec-dist-to-box at lo hi) (* (vec-dist lo hi) (const (n2d 0.01)))))
 						(if (or (not best) (< far least)) (setq best cell least far)))
 					cells)
 				(list best leaf))
@@ -185,7 +176,7 @@
 	(defq down (doubles +double_0 (neg (elem-get block +block_deep)) +double_0))
 	(list floors perim (map (lambda ((mid dims start))
 			(defq half (nums-scale dims +double_1/2) mid (nums-add mid down))
-			(bind '(lo hi) (corners-box (map (# (section-taper section %0)) (leaf-corners (nums-sub mid half) (const `',(quat-unity)) dims))))
+			(bind '(lo hi) (vec-box-of (map (# (section-taper section %0)) (leaf-corners (nums-sub mid half) (const `',(quat-unity)) dims))))
 			(list (nums-add at (nums-scale (nums-add lo hi) +double_1/2)) (nums-sub hi lo)
 				(doubles (+ (first at) (first start)) (+ (third at) (second start)))))
 		bays) ni nj))
@@ -240,7 +231,7 @@
 	;if that is about as full as they are, or one for each length that is
 	;wider or narrower than the next
 	(defq ends (list) volume (lambda ((lo hi &ignore)) (bind '(x y z) (nums-sub hi lo)) (* x y z))
-		both (lambda ((alo ahi &ignore) (blo bhi &ignore)) (list (nums-min alo blo) (nums-max ahi bhi))))
+		both (lambda (a b) (vec-box-round (list a b))))
 	;what there is between each place along x one starts or ends and the next
 	(each (# (push ends (first (first %0)) (first (second %0)))) all)
 	(setq ends (reduce (# (if (or (empty? %0) (> (- %1 (last %0)) +part_least)) (push %0 %1) %0)) (sort ends (const -)) (list)))
@@ -248,11 +239,11 @@
 	(each (lambda (x0 x1)
 			(defq mid (* (+ x0 x1) +double_1/2) in (filter (# (< (first (first %0)) mid (first (second %0)))) all))
 			(when (nempty? in)
-				(bind '((lx ly lz) (hx hy hz)) (reduce both in))
+				(bind '((lx ly lz) (hx hy hz)) (vec-box-round in))
 				(push slabs (list (defq lo (doubles x0 ly lz)) (defq hi (doubles x1 hy hz)) (volume (list lo hi))))))
 		(most ends) (rest ends))
 	;all of it no longer than +part_least, a wall across: the one of it all
-	(if (empty? slabs) (push slabs (reduce both all)))
+	(if (empty? slabs) (push slabs (vec-box-round all)))
 	;the two by each other that would be the fullest as one made so, each
 	;with how much of it there really is, till that is too empty, or there
 	;are few enough
@@ -477,7 +468,7 @@
 	;a shape of ./fittings.inc of a size, its first corner at at, turned so
 	;far about x
 	(defq turn (quat-axis-angle (const (doubles +double_1 +double_0 +double_0)) (ifn angle +double_0)))
-	(bind '(lo hi) (corners-box (leaf-corners at turn size)))
+	(bind '(lo hi) (vec-box-of (leaf-corners at turn size)))
 	(list :extra '() 0 lo hi '() '() (list key (wreck-inst at turn size +double_0 +double_0 at +double_0 +double_0 +double_0 +double_0))))
 
 (defun vessel-plate (x0 x1 p1 p2 thick n kind)
@@ -490,11 +481,11 @@
 		turn (quat-axis-angle (const (doubles +double_1 +double_0 +double_0)) angle))
 	(map! (lambda ()
 			(defq at (nums-add at (doubles (* long (n2d (!))) +double_0 +double_0)) size (doubles long thick wide))
-			(bind '(lo hi) (corners-box (leaf-corners at turn size)))
+			(bind '(lo hi) (vec-box-of (leaf-corners at turn size)))
 			(list :extra '() 0 lo hi '() '() (list +block_key (wreck-inst at turn size kind +double_0 at +double_0 +double_0 +double_0 +double_0))))
 		'() 0 n))
 
 ;module
-(export-symbols '(vessel-pack vessel-frame *vessel_own* box-far section-nodes section-scales vessel-section section-box boxes-slabs section-parts section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-held vessel-copy
+(export-symbols '(vessel-pack vessel-frame *vessel_own* section-nodes section-scales vessel-section section-box boxes-slabs section-parts section-solids-of vessel-solids vessel-skins vessel-corners vessel-tree vessel-held vessel-copy
 	vessel-box vessel-ring vessel-tube vessel-collar vessel-piece vessel-plate))
 (env-pop)

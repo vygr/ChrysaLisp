@@ -27,6 +27,7 @@
 (import "././math/vector.inc")
 (import "././math/random.inc")
 (import "././math/quaternion.inc")
+(import "././math/scalar.inc")
 (import "./graph.inc")
 (import "./path.inc")
 (import "././consts/numbers.inc")
@@ -39,14 +40,6 @@
 	+nav_dt_most +double_1/10 +nav_most_of (/ (n2d 99) (n2d 100))
 	;where on the way to its aim a field is looked at
 	+nav_looks (doubles (n2d 0.35) (n2d 0.7) +double_1))
-
-(defun nav-spring (x v to dt k zeta)
-	; (nav-spring x v to dt k zeta) -> (x v)
-	;x moved toward to by a spring of stiffness k, damped by zeta: 1 just
-	;enough never to go past it, more slower to it, less swinging past; v
-	;how fast it moves. A step of no more than a tenth of a second
-	(defq dt (min dt +nav_dt_most) v (+ v (* (- (* k k (- to x)) (* +double_2 zeta k v)) dt)))
-	(list (+ x (* v dt)) v))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;
 ; routes, and on arrival
@@ -386,7 +379,7 @@
 		(and aim (defq fn (get :avoid_fn this)) (setq aim (fn this aim)))
 		(defq way (if (and aim (> (vec-dist at aim) +nav_tiny)) (vec-unit (nums-sub aim at) +nav_up) (get :way this)))
 		(nav-turn-to this (quat-frame way ((get :up_fn this) this way dt)) dt)
-		(bind '(speed speed_v) (nav-spring (get :speed this) (get :speed_v this) ((get :speed_fn this) this dt)
+		(bind '(speed speed_v) (spring-step (get :speed this) (get :speed_v this) ((get :speed_fn this) this dt)
 			dt (get :speed_k this) +double_1))
 		(defq to (nums-add at (nums-scale (get :way this) (* speed dt))))
 		(if (defq fn (get :move_fn this)) (setq to (fn this to dt)))
@@ -440,7 +433,7 @@
 ;module
 (export-classes '(Nav))
 (export-symbols
-	'(nav-spring nav-turn-to
+	'(nav-turn-to
 	nav-settle nav-route-line nav-route-graph nav-next-tour nav-next-wander
 	nav-aim-follow nav-aim-seek nav-stick nav-aim-pointer nav-turn-pointer
 	nav-field-slope nav-field-clear nav-avoid-field nav-side nav-avoid-cone

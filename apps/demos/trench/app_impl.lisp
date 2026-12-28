@@ -4,6 +4,8 @@
 (import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
 (import "lib/math/view.inc")
+(import "lib/math/scalar.inc")
+(import "lib/math/quaternion.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
 (import "lib/gui/escape.inc")
@@ -668,14 +670,6 @@
 			auto_left (+ +half_hold (* +half_hold_more (rnd-unit)))))
 	auto_over)
 
-(defun spring (x v want dt &optional k)
-	; (spring x v want dt [k]) -> (x v)
-	;x and how fast it moves, sprung to want, damped just enough, so stiff,
-	;the craft's by default
-	(setd k +spring_k)
-	(defq a (- (* k k (- want x)) (* +double_2 k v)) v (+ v (* a dt)))
-	(list (+ x (* v dt)) v))
-
 (defun salvo-gap ()
 	; (salvo-gap) -> :nil | (across near)
 	;the lane across the trench the nearest salvo coming leaves clear, and
@@ -865,9 +859,9 @@
 	(when (nempty? ahead_of)
 		(bind '(tx ty) (plan-way ahead_of full want_x want_y cx cy (if (eql mode :aim) +aim_stay +double_1)))
 		(setq want_x tx want_y ty))
-	(bind '(x v) (spring cx cvx want_x dt))
+	(bind '(x v) (spring-step cx cvx want_x dt +spring_k))
 	(setq cx (max (neg half) (min half x)) cvx v)
-	(bind '(y v) (spring cy cvy want_y dt))
+	(bind '(y v) (spring-step cy cvy want_y dt +spring_k))
 	(setq cy (max (neg +fly_high) (min (- +trench_deep +keep_off) y)) cvy v)
 	;the engine at the pitch of the speed, its echo off the trench's walls,
 	;quieter in the cockpit
@@ -1094,28 +1088,11 @@
 			(elem-set t +near_aim held))
 		near))
 
-(defun seg-near (p a b)
-	; (seg-near p a b) -> double
-	;how near place p is to the line from a to b
-	(defq ab (nums-sub b a) ll (nums-dot ab ab)
-		t (if (> ll +double_0) (max +double_0 (min +double_1 (/ (nums-dot (nums-sub p a) ab) ll))) +double_0))
-	(vec-length (nums-sub p (nums-add a (nums-scale ab t)))))
-
 (defun bolt-at (bolt seconds)
 	; (bolt-at bolt seconds) -> doubles
 	;where a bolt is now
 	(enum-bind +bolt bolt from way speed born)
 	(nums-add from (nums-scale way (* speed (- seconds born)))))
-
-(defun spin-axes (axis angle)
-	; (spin-axes axis angle) -> (x y z)
-	;the ways a thing turned by angle about axis has for its own x, y and z,
-	;Rodrigues' turn of each
-	(defq c (cos angle) s (sin angle) k (- +double_1 c))
-	(map (lambda (e)
-			(nums-add (nums-add (nums-scale e c) (nums-scale (vec-cross-3d axis e) s)) (nums-scale axis (* k (nums-dot axis e)))))
-		(list (const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0))
-			(const (doubles +double_0 +double_0 +double_1)))))
 
 (defun debris-draws (view eye pixel seconds metal_in sun_world)
 	; (debris-draws view eye pixel seconds metal_in sun_world) -> draws
@@ -1654,7 +1631,7 @@
 	;near its head or anywhere along its streak; where its head is if so
 	(bind '(head way) (strike-at strike seconds))
 	(defq step (* +strike_long +double_1/4))
-	(if (some (lambda (k) (< (seg-near (nums-sub head (nums-scale way (* step (n2d k)))) was_at now_at) +hit_strike))
+	(if (some (lambda (k) (< (vec-dist-to-line (nums-sub head (nums-scale way (* step (n2d k)))) was_at now_at) +hit_strike))
 			'(0 1 2 3 4))
 		head))
 
@@ -1707,8 +1684,8 @@
 	(when (nempty? ahead_of)
 		(bind '(tx ty) (plan-way ahead_of full want_x want_y x y +double_1))
 		(setq want_x tx want_y ty))
-	(bind '(nx nvx) (spring x vx want_x dt +fighter_spring))
-	(bind '(ny nvy) (spring y vy want_y dt +fighter_spring))
+	(bind '(nx nvx) (spring-step x vx want_x dt +fighter_spring))
+	(bind '(ny nvy) (spring-step y vy want_y dt +fighter_spring))
 	(bind '(x0 x1 y0 y1) full)
 	(setq nx (max x0 (min x1 nx)) ny (max y0 (min y1 ny)))
 	;never into a building: over its roof if it would be
@@ -1918,7 +1895,7 @@
 	(defq al (first (ring-place (nums-scale (nums-add was_at now_at) +double_1/2))) hit :nil)
 	(each (lambda (row)
 			(defq n (ring-beacon-near row al) i (+ n (* row +beacon_count)) at (first (ring-beacon row n)))
-			(when (and (not hit) (not (elem-get beacons_dark i)) (< (seg-near at was_at now_at) +hit_beacon))
+			(when (and (not hit) (not (elem-get beacons_dark i)) (< (vec-dist-to-line at was_at now_at) +hit_beacon))
 				(elem-set beacons_dark i :t)
 				(push flashes (list at seconds +flash_life +flash_bright))
 				(blast at seconds)
@@ -2137,7 +2114,7 @@
 					(setq rocks (filter (lambda (r)
 							(defq at (rock-at r seconds))
 							(cond
-								((and keep (< (seg-near at was_at now_at) (elem-get r +rock_radius)))
+								((and keep (< (vec-dist-to-line at was_at now_at) (elem-get r +rock_radius)))
 									(rock-burst r at seconds eye right)
 									(setq keep :nil) :nil)
 								(:t)))
@@ -2155,7 +2132,7 @@
 					(setq fighters (filter (lambda (f)
 							(defq at (first (fighter-at f seconds)))
 							(cond
-								((and keep (< (seg-near at was_at now_at) +hit_fighter))
+								((and keep (< (vec-dist-to-line at was_at now_at) +hit_fighter))
 									(fighter-burst f at seconds eye right)
 									(setq keep :nil) :nil)
 								(:t)))
@@ -2163,7 +2140,7 @@
 					(each (lambda (t)
 							(enum-bind +near t i head)
 							(defq st (elem-get turret_state i))
-							(when (and keep (elem-get st +gun_live) (< (seg-near head was_at now_at) +hit_turret))
+							(when (and keep (elem-get st +gun_live) (< (vec-dist-to-line head was_at now_at) +hit_turret))
 								(turret-falls i)
 								(push flashes (list head seconds +flash_life +flash_bright))
 								(blast head seconds)
@@ -2171,7 +2148,7 @@
 								(setq keep :nil)))
 						near)
 					(and keep (building-hit was_at now_at seconds eye right) (setq keep :nil)))
-				((< (seg-near craft was_at now_at) +hit_craft)
+				((< (vec-dist-to-line craft was_at now_at) +hit_craft)
 					(setq shield +double_1 keep :nil)
 					(sounds-play sounds :hit craft eye right)))
 			keep)
@@ -2476,7 +2453,7 @@
 	(each (lambda (r)
 			(enum-bind +rock r axis rate radius shape born)
 			(defq at (rock-at r seconds))
-			(bind '(x y z) (spin-axes axis (* rate (- seconds born))))
+			(bind '(x y z) (quat-axes (quat-axis-angle axis (* rate (- seconds born)))))
 			(defq m (mat4x4-axes (nums-scale x radius) (nums-scale y radius) (nums-scale z radius) at))
 			(and gpu (< +sun_behind (ring-ahead (- (first (ring-place at)) along)) +sun_reach)
 				(push sun_draws (list (+ +part_rock shape) (list (list 'model m) (list 'sun_lens sun_lens)) '() '() part_sun_files)))

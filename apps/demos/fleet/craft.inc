@@ -122,7 +122,8 @@
 	(map (lambda ((key stood turned size))
 			(bind '(at turn) (frame-on place (list stood turned)))
 			(defq corners (map! (# (nums-add at (quat-vec3-rot turn (nums-mul size (doubles (n2d (logand (!) 1)) (n2d (logand (>> (!) 1) 1)) (n2d (>> (!) 2))))))) '() 0 8))
-			(list :craft '() 0 (reduce (const nums-min) corners) (reduce (const nums-max) corners) '() '()
+			(bind '(lo hi) (vec-box-of corners))
+			(list :craft '() 0 lo hi '() '()
 				(list key (wreck-inst at turn size (n2d squad) id stood +double_0 +double_0 +whole +whole))))
 		(elem-get *craft_parts* kind)))
 

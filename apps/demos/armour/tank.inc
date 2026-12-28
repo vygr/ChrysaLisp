@@ -118,7 +118,7 @@
 	; (tank-make) -> (bones meshes link pace)
 	;a tank: its skeleton, each bone's mesh, ((bone floats) ...), the pods'
 	;a list of one a phase, how long a link is, and its pace, (mech-make)
-	(defq joint (lambda (name parent x y z) (list name parent (mech-d x y z)))
+	(defq joint (lambda (name parent x y z) (list name parent (vec3-of x y z)))
 		mesh (# (nums-convert (solid-verts %0) (floats))) a +tank_across l +tank_along
 		bones (bones-make (list (joint :hull :nil 0.0 0.0 0.0) (joint :turret :hull 0.0 2.3 0.5) (joint :gun :turret 0.0 0.55 -0.35)
 			(joint :pod_fl :hull (neg a) 0.0 (neg l)) (joint :pod_fr :hull a 0.0 (neg l)) (joint :pod_bl :hull (neg a) 0.0 l) (joint :pod_br :hull a 0.0 l))))

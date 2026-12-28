@@ -97,8 +97,7 @@
 (defun part-far ((& at turn size) p)
 	; (part-far part p) -> double
 	;how far a place in a craft's frame is from a part's box, 0 in it
-	(defq q (quat-vec3-rot (quat-conj turn) (nums-sub p at)))
-	(vec-dist q (nums-max +flies_none (nums-min size q))))
+	(vec-dist-to-box (frame-in p (list at turn)) +flies_none size))
 
 (defun away-from (way)
 	; (away-from way) -> way

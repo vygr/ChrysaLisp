@@ -18,6 +18,7 @@
 
 (import "./station.inc")
 (import "lib/math/quaternion.inc")
+(import "lib/math/frame.inc")
 (import "lib/wreck/tree.inc")
 (import "lib/physics/battery.inc")
 
@@ -252,11 +253,12 @@
 	;round it, +turret_walls, numbered id
 	(defq zero (const (doubles +double_0 +double_0 +double_0)) none (lambda (name) (list name '() 0 zero zero '() '() '()))
 		secs (map (lambda (leaf) (list :wall '() 0 (elem-get leaf +built_lo) (elem-get leaf +built_hi) (list leaf) '() (list (nums -1 -1 -1 -1 -1 -1)))) leaves)
-		lo (reduce (const nums-min) (map (# (elem-get %0 +built_lo)) leaves)) hi (reduce (const nums-max) (map (# (elem-get %0 +built_hi)) leaves))
+		box (vec-box-round (map (# (list (elem-get %0 +built_lo) (elem-get %0 +built_hi))) leaves))
 		secs (cat secs (map! (lambda () (none :wall)) '() (length secs) +turret_walls)))
 	(bind '(keys names flat snames) (wreck-tree (list (list :mass '() 0 :nil :nil (list (list :storey '() 0 :nil :nil (cat secs (list (none :floor)))))))
 		(list (list 1 +turret_walls (list (list zero zero (doubles +double_0 +double_0))) 1 1))))
 	(push (first flat) (floats))
+	(bind '(lo hi) box)
 	(list (list (list (first lo) (third lo) (first hi) (third hi) (second lo) (second hi) kind id)) (list keys names '() flat snames)))
 
 (defun turret-tree (type places id kind)
@@ -284,7 +286,7 @@
 				(bind '(lo hi) (vec-bounds-box (quat-vec3-rot turn (nums-scale (elem-get *turret_corners* (find key +turret_keys)) size)) 3))
 				(list (nums-add at lo) (nums-add at hi))) storey))
 			(if (= (!) +storey_guns) boxes
-				(list (list (reduce (const nums-min) (map (const first) boxes)) (reduce (const nums-max) (map (const second) boxes))))))
+				(list (vec-box-round boxes))))
 		(turret-storeys type)))
 (defq *turret_boxes* (map! (lambda () (turret-boxes (!))) '() 0 +gun_size))
 
@@ -302,7 +304,7 @@
 (defun turret-far (type places p)
 	; (turret-far type places p) -> double
 	;how far a place is from the nearest of a turret, 0 in it
-	(reduce (const min) (map (lambda (boxes (at turn))
-			(defq q (quat-vec3-rot (quat-conj turn) (nums-sub p at)))
-			(reduce (const min) (map (lambda ((lo hi)) (vec-dist q (nums-max lo (nums-min hi q)))) boxes)))
+	(reduce (const min) (map (lambda (boxes frame)
+			(defq q (frame-in p frame))
+			(reduce (const min) (map (lambda ((lo hi)) (vec-dist-to-box q lo hi)) boxes)))
 		(elem-get *turret_boxes* type) places)))

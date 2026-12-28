@@ -15,6 +15,7 @@
 
 (import "././consts/numbers.inc")
 (import "././math/vector.inc")
+(import "././math/scalar.inc")
 
 ;how long the day, dusk, night and dawn are, seconds, and all of them;
 ;and the steps of a slider of the day
@@ -41,10 +42,6 @@
 	;a time brought round into a day, from 0 up to total
 	(- at (* total (floor (/ at total)))))
 
-(defun day-colour (rgb)
-	; (day-colour rgb) -> doubles
-	(apply (const doubles) (map (const n2d) rgb)))
-
 (defun day-blend (a b ka kb)
 	; (day-blend a b ka kb) -> doubles
 	;a times ka and b times kb, two ways or colours added
@@ -53,8 +50,8 @@
 (defun day-mix (day night dusk d k)
 	; (day-mix day night dusk d k) -> doubles
 	;a colour of the day, from day to night by d, and to dusk's by k
-	(defq a (day-blend (day-colour day) (day-colour night) (- +double_1 d) d))
-	(day-blend a (day-colour dusk) (- +double_1 k) k))
+	(defq a (day-blend (doubles-of day) (doubles-of night) (- +double_1 d) d))
+	(day-blend a (doubles-of dusk) (- +double_1 k) k))
 
 (defun day-state (at)
 	; (day-state at) -> (sun_at moon_way sun haze above daylight shine night)
@@ -69,11 +66,11 @@
 			(setq e (+ +sun_low (* +sun_arc (sin (/ (* +double_pi at) +day_long))))))
 		((< at (+ +day_long +dusk_long))
 			(defq r (/ (- at +day_long) +dusk_long))
-			(setq d (* r r (- +double_3 (* +double_2 r))) g (* +double_4 r (- +double_1 r)) e (- +sun_low (* +sun_dusk r))))
+			(setq d (ease-unit r) g (* +double_4 r (- +double_1 r)) e (- +sun_low (* +sun_dusk r))))
 		((< at (+ +day_long +dusk_long +night_long))
 			(setq d +double_1 e +double_-1/4))
 		(:t (defq r (/ (- at +day_long +dusk_long +night_long) +dawn_long))
-			(setq d (- +double_1 (* r r (- +double_3 (* +double_2 r)))) g (* +double_4 r (- +double_1 r))
+			(setq d (- +double_1 (ease-unit r)) g (* +double_4 r (- +double_1 r))
 				e (+ +double_-1/4 (* +sun_dusk r)))))
 	(defq az (+ +sun_az_start (/ (* +double_2pi at) +day_total)) ce (cos e)
 		k (* g +dusk_glow)
