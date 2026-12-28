@@ -1,1 +1,16 @@
-:t
+(report-header "The layout of an in stream: its mailbox, and how far it has come")
+(import "class/in/struct.inc")
+(import "class/in/lisp.inc")
+(import "class/out/lisp.inc")
+
+(defq iz_in (in-stream) iz_out (out-stream (in-mbox iz_in)))
+(defun iz-at () (list (getf iz_in +in_seqnum 0) (getf iz_in +in_state 0)))
+(assert-eq "a stream's part is a stream's" +stream_size +in_list)
+(assert-eq "the mailbox it says is its" (getf iz_in +in_mbox_id 0) (getf (in-mbox iz_in) +net_id_mbox_id))
+(assert-list-eq "a new one" (list 0 +stream_mail_state_started) (iz-at))
+(write-line iz_out "a") (stream-flush iz_out)
+(write-line iz_out "b") (stream-flush iz_out)
+(read-line iz_in) (read-line iz_in)
+(assert-list-eq "after two messages" (list 2 +stream_mail_state_started) (iz-at))
+;one that goes waits to be told of the end, so the other end goes first
+(setq iz_out :nil)

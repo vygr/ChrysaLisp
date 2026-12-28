@@ -1,1 +1,33 @@
-:t
+(report-header "Memory streams: over the edges of their chunks, and written over")
+
+(defq mc_all (apply (const cat) (map! (# (pad (!) 5 "00000")) '() 0 3000)))
+(defun mc-made (part)
+	;all of it written a part at a time
+	(defq s (memory-stream) at 0)
+	(while (< at (length mc_all))
+		(write-blk s (slice mc_all at (min (length mc_all) (+ at part))))
+		(setq at (+ at part)))
+	s)
+(defun mc-read (s part)
+	(defq out (list))
+	(stream-seek s 0 +from_start)
+	(while (defq b (read-blk s part)) (push out b))
+	(apply (const cat) out))
+(each (lambda ((wrote read))
+		(assert-true (cat "written " (str wrote) " at a time, read " (str read)) (eql mc_all (mc-read (mc-made wrote) read))))
+	'((7 4096) (4096 7) (4095 4097) (4097 4095) (15000 15000) (100 20000)))
+
+(defq mc_s (mc-made 1000))
+(assert-eq "where it is, at its end" 15000 (stream-seek mc_s 0 +from_here))
+(assert-list-eq "a seek is kept to what there is" '(15000 0 15000)
+	(list (stream-seek mc_s 99999 +from_start) (stream-seek mc_s -99999 +from_here) (stream-seek mc_s 1 +from_end)))
+;written over, across an edge, it is no longer than it was
+(stream-seek mc_s 4090 +from_start)
+(write-blk mc_s "abcdefghijkl")
+(stream-flush mc_s)
+(assert-eq "the end is where it was" 15000 (stream-seek mc_s 0 +from_end))
+(assert-true "and all but that as it was" (eql (cat (slice mc_all 0 4090) "abcdefghijkl" (slice mc_all 4102 -1)) (mc-read mc_s 512)))
+
+(defq mc_none (memory-stream))
+(assert-list-eq "one of nothing" '(:nil 0) (list (read-blk mc_none 1) (stream-seek mc_none 0 +from_end)))
+(assert-error "one takes nothing" (memory-stream 1) {(memory-stream) wrong_num_of_args})

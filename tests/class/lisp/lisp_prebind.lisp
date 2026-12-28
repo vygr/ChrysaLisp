@@ -1,1 +1,11 @@
-:t
+(report-header "Prebind: the form itself, its functions and constants put in it")
+
+(defq +pb_five 5)
+(defq pb_form (list '+ '+pb_five 'pb_v))
+(assert-eq "it gives the form it was given" (weak-ref pb_form) (weak-ref (prebind pb_form)))
+(assert-list-eq "changed: the function and the constant are in it, the variable is not" (list + 5 'pb_v) pb_form)
+(defq pb_v 2)
+(assert-eq "and it is evaluated as before" 7 (eval pb_form))
+(assert-list-eq "what is no form is as it was" '(1 "s" pb_v) (map (const prebind) (list 1 "s" 'pb_v)))
+(assert-error "of nothing" (prebind) {(prebind form) wrong_num_of_args})
+(assert-error "of two" (prebind 1 2) {(prebind form) wrong_num_of_args})

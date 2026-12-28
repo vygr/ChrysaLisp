@@ -242,6 +242,9 @@
 		;till the tree changes; is there one no tick has come to; and one
 		;told to go
 		:ros_walk :nil :ros_depths :nil :ros_fresh :nil :ros_deaths :nil
+		;those that went at the end of the last tick, held for this one, so
+		;a weak link to one, a Tie's, has a turn that finds it gone
+		:ros_gone :nil
 		;it is where it is
 		:fig_world (const (fixeds 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0 0.0)))
 
@@ -397,17 +400,22 @@
 		(. this :collide some_do)
 		;those told to go, by a collision too. One told to go by another's
 		;going that this has passed goes the next tick
+		(def this :ros_gone :nil)
 		(when (get :ros_deaths this)
-			(def this :ros_deaths :nil)
+			(defq gone (list))
+			(def this :ros_deaths :nil :ros_gone gone)
 			(each (lambda (node)
 					(when (get :fig_dead node)
 						(. node :sub_node)
+						(push gone node)
 						(when (defq death (get :fig_on_death node))
 							(def node :fig_on_death :nil)
 							(death node))))
 				order)
 			;one told to go as these went is looked for the next tick
-			(if (some (# (and (get :fig_dead %0) (. %0 :get_parent))) order) (def this :ros_deaths :t)))
+			(if (some (# (and (get :fig_dead %0) (. %0 :get_parent))) order) (def this :ros_deaths :t))
+			;gone with all still under it
+			(each (# (. %0 :each_node (# (def %0 :fig_gone :t)))) gone))
 		this)
 
 	(defmethod :polygons (node &optional flat)

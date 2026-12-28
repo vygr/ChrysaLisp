@@ -29,9 +29,9 @@
 			(list "America/Regina" "America/Swift_Current"))
 		(list "SPST" -5 :nil "(UTC-05:00) Bogota, Lima, Quito"
 			(list "America/Bogota" "America/Cayman" "America/Coral_Harbour" "America/Eirunepe" "America/Guayaquil" "America/Jamaica" "America/Lima" "America/Panama" "America/Rio_Branco" "Etc/GMT+5"))
-		(list "EST" -5 :t "(UTC-05:00) Eastern Daylight Time (US & Canada)"
+		(list "EST" -5 :nil "(UTC-05:00) Eastern Standard Time (US & Canada)"
 			(list "America/Detroit" "America/Havana" "America/Indiana/Petersburg" "America/Indiana/Vincennes" "America/Indiana/Winamac" "America/Iqaluit" "America/Kentucky/Monticello" "America/Louisville" "America/Montreal" "America/Nassau" "America/New_York" "America/Nipigon" "America/Pangnirtung" "America/Port-au-Prince" "America/Thunder_Bay" "America/Toronto" "EST5EDT"))
-		(list "EDT" -4 :t "(UTC-04:00) Eastern Standard Time (US & Canada)"
+		(list "EDT" -4 :t "(UTC-04:00) Eastern Daylight Time (US & Canada)"
 			(list "America/Detroit" "America/Havana" "America/Indiana/Petersburg" "America/Indiana/Vincennes" "America/Indiana/Winamac" "America/Iqaluit" "America/Kentucky/Monticello" "America/Louisville" "America/Montreal" "America/Nassau" "America/New_York" "America/Nipigon" "America/Pangnirtung" "America/Port-au-Prince" "America/Thunder_Bay" "America/Toronto" "EST4EDT"))
 		(list "UEDT" -4 :t "(UTC-05:00) Indiana (East)"
 			(list "America/Indiana/Marengo" "America/Indiana/Vevay" "America/Indianapolis"))
@@ -63,8 +63,8 @@
 			(list "America/Bahia"))
 		(list "U" -2 :nil "(UTC-02:00) Coordinated Universal Time-02"
 			(list "America/Noronha" "Atlantic/South_Georgia" "Etc/GMT+2"))
-		(list "MDT" -1 :t "(UTC-02:00) Mid-Atlantic - Old"
-			(list "value" "abbr" "offset" "isdst" "text" "utc" "America/Scoresbysund" "Atlantic/Azores"))
+		(list "ADT" 0 :t "(UTC-01:00) Azores"
+			(list "America/Scoresbysund" "Atlantic/Azores"))
 		(list "CVST" -1 :nil "(UTC-01:00) Cape Verde Is."
 			(list "Atlantic/Cape_Verde" "Etc/GMT+1"))
 		(list "MDT" 1 :t "(UTC) Casablanca"
@@ -115,7 +115,7 @@
 			(list "Asia/Amman"))
 		(list "AST" 3 :nil "(UTC+03:00) Baghdad"
 			(list "Asia/Baghdad"))
-		(list "KST" 3 :nil "(UTC+02:00) Kaliningrad"
+		(list "KST" 2 :nil "(UTC+02:00) Kaliningrad"
 			(list "Europe/Kaliningrad"))
 		(list "AST" 3 :nil "(UTC+03:00) Kuwait, Riyadh"
 			(list "Asia/Aden" "Asia/Bahrain" "Asia/Kuwait" "Asia/Qatar" "Asia/Riyadh"))

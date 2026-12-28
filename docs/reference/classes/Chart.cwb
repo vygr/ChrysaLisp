@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 95
+	:next_id 96
 	:items
 	((:list 1)
 		((:list 7)
@@ -252,7 +252,7 @@
 							:id
 							15
 							:items
-							((:list 73)
+							((:list 74)
 								((:list 11)
 									:shape
 									:id
@@ -726,7 +726,7 @@
 									:stroke
 									0
 									:text
-									":fig_join"
+									":fig_gone"
 									:font_size
 									12
 									:pos
@@ -746,7 +746,7 @@
 									:stroke
 									0
 									:text
-									":fig_kinds"
+									":fig_join"
 									:font_size
 									12
 									:pos
@@ -766,7 +766,7 @@
 									:stroke
 									0
 									:text
-									":fig_local"
+									":fig_kinds"
 									:font_size
 									12
 									:pos
@@ -786,7 +786,7 @@
 									:stroke
 									0
 									:text
-									":fig_meets"
+									":fig_local"
 									:font_size
 									12
 									:pos
@@ -806,7 +806,7 @@
 									:stroke
 									0
 									:text
-									":fig_on_death"
+									":fig_meets"
 									:font_size
 									12
 									:pos
@@ -826,7 +826,7 @@
 									:stroke
 									0
 									:text
-									":fig_on_enter"
+									":fig_on_death"
 									:font_size
 									12
 									:pos
@@ -846,7 +846,7 @@
 									:stroke
 									0
 									:text
-									":fig_on_leave"
+									":fig_on_enter"
 									:font_size
 									12
 									:pos
@@ -866,7 +866,7 @@
 									:stroke
 									0
 									:text
-									":fig_on_stay"
+									":fig_on_leave"
 									:font_size
 									12
 									:pos
@@ -886,7 +886,7 @@
 									:stroke
 									0
 									:text
-									":fig_outline"
+									":fig_on_stay"
 									:font_size
 									12
 									:pos
@@ -906,7 +906,7 @@
 									:stroke
 									0
 									:text
-									":fig_px"
+									":fig_outline"
 									:font_size
 									12
 									:pos
@@ -926,7 +926,7 @@
 									:stroke
 									0
 									:text
-									":fig_py"
+									":fig_px"
 									:font_size
 									12
 									:pos
@@ -946,7 +946,7 @@
 									:stroke
 									0
 									:text
-									":fig_reveal"
+									":fig_py"
 									:font_size
 									12
 									:pos
@@ -966,7 +966,7 @@
 									:stroke
 									0
 									:text
-									":fig_rule"
+									":fig_reveal"
 									:font_size
 									12
 									:pos
@@ -986,7 +986,7 @@
 									:stroke
 									0
 									:text
-									":fig_rx"
+									":fig_rule"
 									:font_size
 									12
 									:pos
@@ -1006,7 +1006,7 @@
 									:stroke
 									0
 									:text
-									":fig_ry"
+									":fig_rx"
 									:font_size
 									12
 									:pos
@@ -1026,7 +1026,7 @@
 									:stroke
 									0
 									:text
-									":fig_rz"
+									":fig_ry"
 									:font_size
 									12
 									:pos
@@ -1046,7 +1046,7 @@
 									:stroke
 									0
 									:text
-									":fig_stroke"
+									":fig_rz"
 									:font_size
 									12
 									:pos
@@ -1066,7 +1066,7 @@
 									:stroke
 									0
 									:text
-									":fig_sx"
+									":fig_stroke"
 									:font_size
 									12
 									:pos
@@ -1086,7 +1086,7 @@
 									:stroke
 									0
 									:text
-									":fig_sy"
+									":fig_sx"
 									:font_size
 									12
 									:pos
@@ -1106,7 +1106,7 @@
 									:stroke
 									0
 									:text
-									":fig_trail"
+									":fig_sy"
 									:font_size
 									12
 									:pos
@@ -1126,7 +1126,7 @@
 									:stroke
 									0
 									:text
-									":fig_trail_was"
+									":fig_trail"
 									:font_size
 									12
 									:pos
@@ -1146,7 +1146,7 @@
 									:stroke
 									0
 									:text
-									":fig_trim"
+									":fig_trail_was"
 									:font_size
 									12
 									:pos
@@ -1166,7 +1166,7 @@
 									:stroke
 									0
 									:text
-									":fig_turn"
+									":fig_trim"
 									:font_size
 									12
 									:pos
@@ -1186,7 +1186,7 @@
 									:stroke
 									0
 									:text
-									":fig_width"
+									":fig_turn"
 									:font_size
 									12
 									:pos
@@ -1206,7 +1206,7 @@
 									:stroke
 									0
 									:text
-									":fig_world"
+									":fig_width"
 									:font_size
 									12
 									:pos
@@ -1226,7 +1226,7 @@
 									:stroke
 									0
 									:text
-									":fig_world_alpha"
+									":fig_world"
 									:font_size
 									12
 									:pos
@@ -1246,7 +1246,7 @@
 									:stroke
 									0
 									:text
-									":fig_world_by"
+									":fig_world_alpha"
 									:font_size
 									12
 									:pos
@@ -1266,7 +1266,7 @@
 									:stroke
 									0
 									:text
-									":fig_x"
+									":fig_world_by"
 									:font_size
 									12
 									:pos
@@ -1286,7 +1286,7 @@
 									:stroke
 									0
 									:text
-									":fig_y"
+									":fig_x"
 									:font_size
 									12
 									:pos
@@ -1306,7 +1306,7 @@
 									:stroke
 									0
 									:text
-									":fig_z"
+									":fig_y"
 									:font_size
 									12
 									:pos
@@ -1315,10 +1315,30 @@
 										372.00000
 									)
 								)
-								((:list 13)
+								((:list 15)
 									:shape
 									:id
 									76
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":fig_z"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										211.66895
+										389.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									77
 									:d
 									"M 0 420 L 325.87427 420"
 									:stroke
@@ -1333,7 +1353,7 @@
 								((:list 17)
 									:shape
 									:id
-									77
+									78
 									:kind
 									:text
 									:fill
@@ -1355,7 +1375,7 @@
 								((:list 15)
 									:shape
 									:id
-									78
+									79
 									:kind
 									:text
 									:fill
@@ -1375,7 +1395,7 @@
 								((:list 15)
 									:shape
 									:id
-									79
+									80
 									:kind
 									:text
 									:fill
@@ -1395,7 +1415,7 @@
 								((:list 15)
 									:shape
 									:id
-									80
+									81
 									:kind
 									:text
 									:fill
@@ -1415,7 +1435,7 @@
 								((:list 15)
 									:shape
 									:id
-									81
+									82
 									:kind
 									:text
 									:fill
@@ -1435,7 +1455,7 @@
 								((:list 15)
 									:shape
 									:id
-									82
+									83
 									:kind
 									:text
 									:fill
@@ -1455,7 +1475,7 @@
 								((:list 15)
 									:shape
 									:id
-									83
+									84
 									:kind
 									:text
 									:fill
@@ -1475,7 +1495,7 @@
 								((:list 15)
 									:shape
 									:id
-									84
+									85
 									:kind
 									:text
 									:fill
@@ -1495,7 +1515,7 @@
 								((:list 15)
 									:shape
 									:id
-									85
+									86
 									:kind
 									:text
 									:fill
@@ -1515,7 +1535,7 @@
 								((:list 15)
 									:shape
 									:id
-									86
+									87
 									:kind
 									:text
 									:fill
@@ -1535,7 +1555,7 @@
 								((:list 15)
 									:shape
 									:id
-									87
+									88
 									:kind
 									:text
 									:fill
@@ -1555,7 +1575,7 @@
 								((:list 15)
 									:shape
 									:id
-									88
+									89
 									:kind
 									:text
 									:fill
@@ -1575,7 +1595,7 @@
 								((:list 15)
 									:shape
 									:id
-									89
+									90
 									:kind
 									:text
 									:fill
@@ -1595,7 +1615,7 @@
 								((:list 15)
 									:shape
 									:id
-									90
+									91
 									:kind
 									:text
 									:fill
@@ -1615,7 +1635,7 @@
 								((:list 13)
 									:shape
 									:id
-									91
+									92
 									:d
 									"M 0 571 L 325.87427 571"
 									:stroke
@@ -1630,7 +1650,7 @@
 								((:list 17)
 									:shape
 									:id
-									92
+									93
 									:kind
 									:text
 									:fill
@@ -1652,7 +1672,7 @@
 								((:list 15)
 									:shape
 									:id
-									93
+									94
 									:kind
 									:text
 									:fill
@@ -1672,7 +1692,7 @@
 								((:list 15)
 									:shape
 									:id
-									94
+									95
 									:kind
 									:text
 									:fill

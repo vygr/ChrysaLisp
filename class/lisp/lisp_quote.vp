@@ -43,8 +43,14 @@
 
 	(vp-push :r0 :r1)
 	(class/obj/ref :r1 :r2)
-	(call 'expand '(:r0 (& :rsp 0) 0 0))
-	(call :list :pop_back '((:rsp 0)) '(:r0 (:rsp 0)))
+	(call 'expand '(:r0 (& :rsp 0) 0 0) '(:r2))
+	(assign '((:rsp 0)) '(:r0))
+	(vpif '(:r2 /= 0))
+		;an error in it is what it comes to
+		(assign '(:r2) '((:rsp 0)))
+	(else)
+		(call :list :pop_back '(:r0) '(:r0 (:rsp 0)))
+	(endif)
 	(call :obj :deref '(:r0))
 	(vp-pop :r0 :r1)
 
@@ -57,6 +63,8 @@
 	;:r1 = iter pointer (pptr)
 	;:r2 = qcnt (uint)
 	;:r3 = ucnt (uint)
+	;outputs
+	;:r0 = 0, else error object (ptr)
 
 	(structure slot 0
 		(ptr this list)
@@ -90,7 +98,9 @@
 		(assign '((:r0 +lisp_sym_unquote)) '(:r4))
 		(nextcaseif '(:r2 /= :r4))
 		(vpif '(:r7 = :r6))
-			(call :lisp :repl_eval '(:r0 :r3) '(& :r1))
+			(call :lisp :repl_eval '(:r0 :r3) '(:r0 :r1))
+			(assign '((:r1 +obj_vtable) (:r0 +lisp_error)) '(:r2 :r3))
+			(gotoif '(:r2 = :r3) 'failed)
 			(goto 'push_elem)
 		(endif)
 		(vp-add-cr 1 :r7)
@@ -98,7 +108,9 @@
 			(assign '((:r0 +lisp_sym_splicing)) '(:r4))
 			(nextcaseif '(:r2 /= :r4))
 			(vpif '(:r7 = :r6))
-				(call :lisp :repl_eval '(:r0 :r3) '(& :r1))
+				(call :lisp :repl_eval '(:r0 :r3) '(:r0 :r1))
+				(assign '((:r1 +obj_vtable) (:r0 +lisp_error)) '(:r2 :r3))
+				(gotoif '(:r2 = :r3) 'failed)
 				(f-bind :list :vtable :r2)
 				(assign '((:r1 +obj_vtable)) '(:r3))
 				(gotoif '(:r2 /= :r3) 'push_elem)
@@ -120,7 +132,8 @@
 	(vp-label 'push_list_copy)
 		(class/obj/ref :r1 :r2)
 		(call :list :push_back '((:rsp slot_list) :r1) '(& & & :r3))
-		(call 'expand '((:rsp slot_this) (& :r3 (neg +ptr_size)) :r6 :r7))
+		(call 'expand '((:rsp slot_this) (& :r3 (neg +ptr_size)) :r6 :r7) '(:r1))
+		(gotoif '(:r1 /= 0) 'failed)
 		(continue 'next_elem)
 	(vp-label 'push_elem_ref)
 		(class/obj/ref :r1 :r2)
@@ -133,7 +146,17 @@
 	(assign '((:r1 0) :r2) '(:r0 (:r1 0)))
 	(call :obj :deref '(:r0))
 
-	(exit '())
+	(exit '(0))
+	(vp-free slot_size)
+	(vp-ret)
+
+(vp-label 'failed)
+	;the error goes up, what was made so far is let go of
+	(assign '(:r1) '((:rsp slot_iter)))
+	(call :obj :deref '((:rsp slot_list)))
+	(assign '((:rsp slot_iter)) '(:r0))
+
+	(exit '(:r0))
 	(vp-free slot_size)
 	(vp-ret)
 

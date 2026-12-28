@@ -75,15 +75,27 @@
 		src dst)
 	(setq src s dst d))
 
+(defun assign-other-width (r)
+	; (assign-other-width reg) -> reg
+	;a float register's other name, the double of a single and the single of
+	;a double, anything else itself
+	(cond
+		((vp-freg? r))
+		((vp-fpreg? r) (vp-reg-single r))
+		(r)))
+
 (defun assign-topology-sort ()
+	;a register is not written before a later item reads it, by either name
+	;of a float register, they are the one register
 	(defq s src d dst i 0 c 1000 l (dec (length d)))
 	(while (and (< i l) (/= c 0))
-		(if (setq j (if (list?? (defq j (elem-get d i))) :nil
+		(defq j (elem-get d i) k (assign-other-width j))
+		(if (setq j (if (list?? j) :nil
 					(some! (lambda (s d)
 							(cond
 								((and (list?? s) (find j s)) (!))
 								((and (list?? d) (find j d)) (!))
-								((eql j s) (!)))) (list s d) :nil -1 (inc i))))
+								((or (eql j s) (eql k s)) (!)))) (list s d) :nil -1 (inc i))))
 			(setq s (rotate s i j (inc j)) d (rotate d i j (inc j)) c (dec c))
 			(++ i)))
 	(if (= c 0)

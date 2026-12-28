@@ -1,1 +1,15 @@
-:t
+(report-header "The layout of a file stream: its file, how it is open, and its buffer")
+(import "class/fstream/struct.inc")
+
+(defq fz_path (cat "tests/scratch/fz_" (hex-encode (task-mbox)) ".txt"))
+(save "0123456789" fz_path)
+(defq fz_s (file-stream fz_path))
+(assert-list-eq "a stream's part is a stream's, and then its own" (list +stream_size (+ +stream_size +long_size))
+	(list +fstream_handle +fstream_mode))
+(assert-eq "it is open to read" +file_open_read (getf fz_s +fstream_mode 0))
+(assert-true "the file is not one that every process has" (>= (getf fz_s +fstream_handle 0) 3))
+(read-blk fz_s 3)
+(assert-eq "what is left in the buffer" 7 (- (getf fz_s +stream_bufe 0) (getf fz_s +stream_bufp 0)))
+(assert-true "it had room for" (>= (getf fz_s +fstream_buf_len 0) 10))
+(setq fz_s :nil)
+(pii-remove fz_path)

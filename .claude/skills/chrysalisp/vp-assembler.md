@@ -779,8 +779,16 @@ from there, not read from its slot again. What an `(entry)` gives in a
 register is used from the register, and saved to its slot only if it is
 wanted after a call.
 
+*	What `lib/asm/vpopt.inc` takes for granted of memory: two accesses off
+	the one register meet if their bytes do, of any width; one by a
+	register for an offset meets anything; two registers may point to the
+	same place; but a slot, off `:rsp`, and what another register points
+	to are taken as apart. So a slot stored to through its address, `(&
+	:rsp slot_x)`, and then read by its name with no label or call between
+	may give what it held before: read it by the same pointer.
+
 *	`assign` does one thing beyond emitting, a topology sort against
-	hazards. It does not put loads and stores in memory order;
+	hazards, `:fN` and `:dN` being the one register. It does not put loads and stores in memory order;
 	`load-fields` and `save-fields` do, before it. Add no analysis or
 	reordering to `assign`, `call`, `entry`, `exit` or a function's end:
 	better code is a change to the `.vp` source.

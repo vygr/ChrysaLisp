@@ -1,1 +1,10 @@
-:t
+(report-header "The layout of a net id: a str of 24 bytes, a mailbox and a node")
+(import "class/netid/struct.inc")
+
+(defq nz_a (mail-mbox))
+(assert-eq "its characters are where a str's are" +str_data +netid_id)
+(assert-eq "as many as an id has" +net_id_size (getf nz_a +str_length 0))
+(assert-list-eq "with a nul after, as every str" (list (+ +netid_id +net_id_size) 0)
+	(list +netid_cstr_nul (obj-get nz_a +netid_cstr_nul +type_byte)))
+(assert-eq "the mailbox first" (getf nz_a +net_id_mbox_id) (obj-get nz_a +netid_id +type_long))
+(assert-eq "and then the node, 16 bytes" +net_id_size (+ +mailbox_id_size +node_id_size))

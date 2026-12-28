@@ -285,3 +285,12 @@ based on character boundaries:
   and the running minimum rising by half a slice step per slice (slope 0.5).
   This prevents the 1D slice cavities and overhangs from collapsing, maintaining
   proper legibility in sequences like "RISC-V".
+### C. What Is Read Of A Font
+
+A TrueType glyph made of others, an accented letter, is drawn as its parts,
+each moved and scaled as the `glyf` table says, parts of parts too. One that
+has itself for a part leaves that part out.
+
+Of the charstrings of an OpenType font every operator that draws is read, the
+flexes as the two curves they are. Subroutines, `callsubr` and `callgsubr`,
+are not followed: a font that uses them has to have them expanded first.

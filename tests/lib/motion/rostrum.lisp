@@ -614,6 +614,20 @@
 	(. top :add_node a)
 	(. top :add_node b)
 	top)
+(defun mo-tie-left (under)
+	; (mo-tie-left under) -> num
+	;how many components are left of a figure tied to one that comes to its
+	;turn after it, and that goes by itself, or with what it is under
+	(defq top (Rostrum 640 480 :nil 7) a (Figure "a") b (Figure "b") goes (if under (Figure "g") a))
+	(if under (. goes :add_node a))
+	(. goes :add (Wait 0.05 (lambda (f &ignore) (. f :kill))))
+	(. b :add (Tie a '(:fig_x)))
+	(. top :add_node b)
+	(. top :add_node goes)
+	(setq a :nil goes :nil)
+	(times 20 (. top :tick +ros_step))
+	(length (get :fig_comps b)))
+(assert-list-eq "a tie is over when the other goes, or what that is under does" '(0 0) (map (const mo-tie-left) '(:nil :t)))
 (defun mo-if-places (top)
 	; (mo-if-places rostrum) -> (x y x y)
 	(reduce (# (push %0 (get :fig_x %1) (get :fig_y %1))) (. top :children) (list)))

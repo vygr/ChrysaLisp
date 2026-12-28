@@ -1,1 +1,14 @@
-:t
+(report-header "Out-stream and out-set-state")
+(import "class/out/lisp.inc")
+(import "class/in/lisp.inc")
+
+(defq ot_mbox (mail-mbox) ot_out (out-stream ot_mbox))
+(assert-list-eq "its class" '(:stream :out) (type-of ot_out))
+(assert-eq "setting its state gives it back" (weak-ref ot_out) (weak-ref (out-set-state ot_out +stream_mail_state_stopping)))
+(write-blk ot_out "x")
+(stream-flush ot_out)
+(assert-eq "and is what a message then says" +stream_mail_state_stopping (getf (mail-read ot_mbox) +stream_msg_state))
+(assert-error "of nothing" (out-stream) {(out-stream mbox) wrong_types})
+(assert-error "of what is no str" (out-stream 5) {(out-stream mbox) wrong_types})
+(assert-error "of a str too short for a mailbox's id" (out-stream "abc") {(out-stream mbox) wrong_types})
+(assert-error "of two" (out-stream ot_mbox 1) {(out-stream mbox) wrong_types})

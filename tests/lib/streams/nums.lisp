@@ -1,1 +1,26 @@
-:t
+(report-header "Numbers on a stream: ints as a str, low byte first, and each kind of array through a stream")
+
+(import "lib/streams/nums.inc")
+
+(assert-eq "4 bytes each, the low one first" "\x01\x00\x00\x00\x04\x03\x02\x01" (ints-str '(1 0x01020304)))
+(assert-eq "below 0" "\xff\xff\xff\xff\xfe\xff\xff\xff" (ints-str '(-1 -2)))
+(assert-eq "of none" "" (ints-str '()))
+(assert-eq "only the low 32 bits of a number" "\x05\x00\x00\x00" (ints-str (list 0x100000005)))
+
+;what one writes the other reads, whatever the kind
+(each (lambda ((what vals none width))
+		(defq ss (memory-stream) size (* (length vals) width))
+		(assert-eq (cat what ", its bytes") size (write-nums ss vals))
+		(stream-seek ss 0 +from_start)
+		(assert-eq (cat what ", read again") (str vals) (str (read-nums ss size none))))
+	(list (list "nums" (nums 1 -2 0x7fffffffffffffff) (nums) 8)
+		(list "fixeds" (fixeds 1.5 -0.25) (fixeds) 8)
+		(list "doubles" (doubles (const (n2d 1.5)) (const (n2d -2.75))) (doubles) 8)
+		(list "floats" (floats (const (n2f 1.5)) (const (n2f -2.75))) (floats) 4)
+		(list "ints" (ints 1 -2 0x7fffffff) (ints) 4)
+		(list "shorts" (shorts 1 -2 0x7fff) (shorts) 2)
+		(list "bytes" (bytes 1 -2 0x7f) (bytes) 1)))
+(defq ns_ints (memory-stream))
+(write-blk ns_ints (ints-str '(7 0xfffffff8 9)))
+(stream-seek ns_ints 0 +from_start)
+(assert-eq "ints as a str are ints read" "(7 4294967288 9)" (str (read-nums ns_ints (* 3 +int_size) (ints))))

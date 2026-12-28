@@ -1,1 +1,16 @@
-:t
+(report-header "What the functions of sys/math may trash: against what they say they give")
+(import "sys/math/trashes.inc")
+
+;the methods of :sys_math, each (dec-method name path :static in out)
+(defq mt_text (load "sys/math/class.inc") mt_methods (list))
+(each (# (defq form (first (read (string-stream %0)))) (push mt_methods form))
+	(filter (# (starts-with "(dec-method" %0)) (map (# (trim (trim %0 "\t"))) (split mt_text "\n"))))
+(assert-true "there are some" (> (length mt_methods) (length +sys_math_free)))
+(defun mt-reg (r) (if (starts-with ":f" r) (sym (cat ":d" (slice r 2 -1))) r))
+
+(assert-list-eq "each that is free of the rule is one of them" '()
+	(filter (lambda (path) (notany (# (eql (cat "" (third %0)) path)) mt_methods)) +sys_math_free))
+(assert-list-eq "what each of the others gives is in what it may trash" '()
+	(filter (lambda (method) (and (not (find (cat "" (third method)) +sys_math_free))
+				(notevery (# (find (mt-reg %0) +sys_math_trashes)) (last method))))
+		mt_methods))

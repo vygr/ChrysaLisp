@@ -1,1 +1,12 @@
-:t
+(report-header "The layout of a memory stream: where it is, and how long")
+(import "class/mstream/struct.inc")
+
+(defq mz_s (memory-stream))
+(defun mz-at () (list (getf mz_s +mstream_pos 0) (getf mz_s +mstream_total 0)))
+(assert-list-eq "a new one" '(0 0) (mz-at))
+(write-blk mz_s "hello")
+(stream-flush mz_s)
+(assert-list-eq "after a write and a flush" '(5 5) (mz-at))
+(stream-seek mz_s 2 +from_start)
+(assert-list-eq "after a seek" '(2 5) (mz-at))
+(assert-eq "a stream's part is a stream's" +stream_size +mstream_chunks)

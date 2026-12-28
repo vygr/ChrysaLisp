@@ -16,9 +16,12 @@
 
 	(gotoif-lisp-args-sig 'error :r1 1)
 
-	(vp-push :r0)
+	;any str as long as a mailbox's id, one from a message is no :netid
 	(defq in (method-input :out :create))
 	(list-bind-args :r1 `(,(third in)) '(:obj))
+	(assign `((,(third in) +str_length)) '(:r3))
+	(gotoif '(:r3 < +net_id_size) 'error)
+	(vp-push :r0)
 	(vp-load-rcr (third in) (+ +str_data +net_id_mbox_id) (first in))
 	(vp-load-rcr (third in) (+ +str_data +net_id_node_id +node_id_node1) (second in))
 	(vp-load-rcr (third in) (+ +str_data +net_id_node_id +node_id_node2) (third in))

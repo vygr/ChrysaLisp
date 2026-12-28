@@ -39,12 +39,15 @@
 (defun adpcm-ms-block (s channels coefs)
 	; (adpcm-ms-block str channels coefs) -> (left right)
 	;a block of Microsoft ADPCM
-	(defq adapt (. +adpcm :find :adapt) at 0
+	(defq adapt (. +adpcm :find :adapt)
 		most (dec (/ (length coefs) 2))
-		preds (map! (# (min most (code s 1 (+ at (!))))) '() 0 channels) at (+ at channels)
-		deltas (map! (# (get-short s (+ at (* 2 (!))))) '() 0 channels) at (+ at (* 2 channels))
-		s1 (map! (# (get-short s (+ at (* 2 (!))))) '() 0 channels) at (+ at (* 2 channels))
-		s2 (map! (# (get-short s (+ at (* 2 (!))))) '() 0 channels) at (+ at (* 2 channels))
+		preds (map! (# (min most (code s 1 (!)))) '() 0 channels)
+		;three shorts a channel, by themselves: after the one byte of a
+		;mono block they are at odd places, where (get-short) does not read
+		at (* 7 channels) head (slice s channels at)
+		deltas (map! (# (get-short head (* 2 (!)))) '() 0 channels)
+		s1 (map! (# (get-short head (* 2 (+ channels (!))))) '() 0 channels)
+		s2 (map! (# (get-short head (* 2 (+ channels channels (!))))) '() 0 channels)
 		chans (map! (const nums) (list s2 s1) 0 channels) c 0)
 	(defun nibble (n)
 		(defq p (* 2 (elem-get preds c))

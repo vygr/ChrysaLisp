@@ -58,7 +58,7 @@
 		;its number in its rostrum, by when the rostrum first came to it,
 		;to know a pair of them by
 		:fig_turn :nil
-		:fig_comps (list) :fig_dead :nil :fig_on_death :nil
+		:fig_comps (list) :fig_dead :nil :fig_gone :nil :fig_on_death :nil
 		;where it is
 		:fig_x 0.0 :fig_y 0.0 :fig_z 0.0 :fig_rx 0.0 :fig_ry 0.0 :fig_rz 0.0 :fig_sx 1.0 :fig_sy 1.0 :fig_px 0.0 :fig_py 0.0
 		;how it looks. A colour of 0 is none. trim is how much of its stroke

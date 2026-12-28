@@ -181,7 +181,7 @@
 
 (defun tie-update (figure dt)
 	(when (defq fig (obj-ref other))
-		(unless (get :fig_dead fig)
+		(unless (or (get :fig_dead fig) (get :fig_gone fig))
 			(each (# (motion-set figure %0 (+ offset (* scale (get %0 fig))))) keys)
 			:t)))
 

@@ -134,13 +134,12 @@
 					(if opt_c (cat " -c \q" opt_c "\q") "")
 					(if opt_s (cat " -s " opt_s) ""))
 				jobs opt_j (lambda (files)
+					(defq fnc :nil)
 					(cond
 						(opt_s
-							; compile user script
-							(env-push)
+							; compile user script, what it makes is there as it runs
 							(repl script_stream "edit-script")
-							(def (penv) 'fnc (def? 'edit-script))
-							(env-pop))
+							(setq fnc (def? 'edit-script)))
 						(opt_c
 							; compile and wrap user commands
 							(defq body (list) form :t next (ascii-code " "))
@@ -148,5 +147,5 @@
 								(bind '(form next) (read script_stream next))
 								(if form (push body form)))
 							(setq body (macrobind body))
-							(defq fnc `(lambda () ~body))))
+							(setq fnc `(lambda () ~body))))
 					(each (# (work %0 fnc)) files))))))

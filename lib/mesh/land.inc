@@ -183,7 +183,7 @@
 	(defq w (inc cells) edge_i cells lo +land_far hi (neg +land_far)
 		verts (list) skirts (list))
 	(times w (defq j (!))
-		(times w (defq i (!) q (* +land_up_size (+ (* j w) i)) g (+ (* (inc j) v) (inc i)))
+		(times w (defq i (!) q (* +land_up_size (+ (* j w) i)) g (+ (* (inc j) (+ cells 3)) (inc i)))
 			(bind '(cy cnx cny cnz) (if up
 				(progn (defq a (* +land_up_size (+ (* (>> j 1) cw) (>> i 1))) b (* +land_up_size (+ (* (+ (>> j 1) (logand j 1)) cw) (+ (>> i 1) (logand i 1)))))
 					(map (# (* +double_1/2 (+ (elem-get coarse (+ a %0)) (elem-get coarse (+ b %0))))) +land_ups))

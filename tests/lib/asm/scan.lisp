@@ -1,1 +1,27 @@
-:t
+(report-header "The scan child: a job of files, and of each what is in it and the hash of its text")
+(import "lib/task/jobs.inc")
+(import "lib/files/files.inc")
+(import "lib/crypto/sha256.inc")
+
+(defq ac_mbox (mail-mbox) ac_up (mail-mbox) ac_file (cat "tests/scratch/tmp_scan_" (str (pii-pid)) ".vp")
+	ac_text "(include \qlib/asm/func.inc\q)\n\n(def-func 'tests/ac_one)\n(def-func-end)\n")
+(save ac_text ac_file)
+(open-task "lib/asm/scan.lisp" (task-nodeid) +kn_call_run 0 ac_up)
+(defq ac_child (getf (mail-read ac_up) +kn_msg_reply_id))
+(defun ac-asks (key files)
+	; (ac-asks key files) -> (key answers)
+	(mail-send ac_child (cat (setf-> (str-alloc +job_size) (+job_key key) (+job_reply ac_mbox)) (str files)))
+	(defq msg (mail-read ac_mbox))
+	(list (getf msg +job_reply_key) (first (read (string-stream (slice msg +job_reply_size -1))))))
+
+(bind '(ac_key ((ac_name ac_scan ac_hash))) (ac-asks 7 (list ac_file)))
+(assert-list-eq "the answer is of its job, and the file" (list 7 ac_file) (list ac_key ac_name))
+(assert-list-eq "what it includes and makes, and the lines" '(("include" 1 "lib/asm/func.inc") ("def-func" 3 "tests/ac_one")) ac_scan)
+(assert-eq "the hash is of its text" (hex-encode (sha256 ac_text)) ac_hash)
+(pii-remove ac_file)
+;the SHA-256 of nothing, FIPS 180-4's own
+(assert-list-eq "two files, each its own, one that is not there as one with nothing in it"
+	(list 8 (list (list "lib/asm/ops.inc" '() (hex-encode (sha256 (load "lib/asm/ops.inc"))))
+		(list ac_file '() "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855")))
+	(ac-asks 8 (list "lib/asm/ops.inc" ac_file)))
+(mail-send ac_child "")

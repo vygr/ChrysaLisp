@@ -1,1 +1,10 @@
-:t
+(report-header "The layout of a list: an array's, and no more")
+(import "class/list/struct.inc")
+
+(assert-eq "it is as long as an array" +array_size +list_size)
+(defq lt_l (list 1 2 3))
+(assert-eq "its length is where an array has it" 3 (getf lt_l +array_length 0))
+(assert-true "with room for them" (>= (getf lt_l +array_capacity 0) 3))
+(assert-eq "a list of a few keeps them in itself" (+ (weak-ref lt_l) +array_elems) (getf lt_l +array_begin 0))
+(times 100 (push lt_l 4))
+(assert-true "one of many does not" (/= (+ (weak-ref lt_l) +array_elems) (getf lt_l +array_begin 0)))

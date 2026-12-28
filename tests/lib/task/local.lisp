@@ -1,1 +1,32 @@
-:t
+(report-header "Local: a herd as big as the nodes of this machine call for, each child on the next of them")
+(import "lib/task/local.inc")
+
+(defq fl_made (list) fl_at (list))
+(defun fl-create (key val nodes) (push fl_made key) (push fl_at nodes))
+(defun fl-size (&rest most)
+	; (fl-size [herd_max herd_init herd_growth]) -> num
+	;of a herd made so, let go of
+	(defq herd (apply (const Local) (cat (list fl-create (lambda (key val) :nil)) most)) n (. herd :size))
+	(. herd :close)
+	n)
+(defq fl_nodes (lisp-nodes :t) fl_n (length fl_nodes))
+(assert-eq "one a node if not said" fl_n (fl-size))
+(assert-eq "so many to start, and so many more for each other node" (+ 2 (* 3 (dec fl_n))) (fl-size +max_int 2 3))
+(assert-eq "none more" 4 (fl-size +max_int 4 0))
+(assert-eq "but never over the most" 2 (fl-size 2 5 1))
+(assert-eq "and never none" 1 (fl-size 0 0 0))
+
+(setq fl_made (list) fl_at (list))
+(defq fl (Local fl-create (lambda (key val) :nil) 5 5 0))
+(assert-list-eq "each on the one node it is given" '(1 1 1 1 1) (map (const length) fl_at))
+(assert-true "and that the next of this machine's, round and round"
+	(every (# (eql (first %0) (elem-get fl_nodes (% (!) fl_n)))) fl_at))
+(. fl :let_go 2)
+(. fl :refresh)
+(assert-list-eq "one let go of for want of work is not grown again" '(4 5) (list (. fl :size) (length fl_made)))
+(. fl :back 1)
+(assert-eq "till there is some" 5 (. fl :size))
+(def fl :herd_max 7 :herd_init 7)
+(assert-eq "a herd that is to be more is, and says so" :t (. fl :refresh))
+(assert-eq "as many as it is to be" 7 (. fl :size))
+(. fl :close)

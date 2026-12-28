@@ -84,7 +84,8 @@
 
 	(defmethod :grow_to (want)
 		; (. farm :grow_to want) -> farm
-		;children started till there are want
+		;children started till there are want, for a (:grown) of its own:
+		;it is (:refresh) that calls that, and has what is wanted here
 		(while (< (. this :size) want)
 			(setq mutated :t)
 			(start))

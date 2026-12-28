@@ -9,7 +9,8 @@
 
 (defun task-away (file form mbox)
 	; (task-away file form mbox)
-	;the form evaluated by a task of its own on this node, with file
+	;the form evaluated by a task of its own, on whichever node of this
+	;machine has the least to do, with file
 	;imported for it, and its value mailed to mbox, as (away-value) reads
 	;it: :nil if it threw. The form and its value are plain data, as (str)
 	;writes them

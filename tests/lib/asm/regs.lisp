@@ -1,1 +1,22 @@
-:t
+(report-header "VP registers: a name's number, a single and the double it is of, and trace's map of what holds what")
+(import "lib/asm/regs.inc")
+
+(assert-list-eq "the general ones, :rsp the last" '(0 14 15) (map (# (vp-rreg? %0)) '(:r0 :r14 :rsp)))
+(assert-list-eq "a float one of either width is of the one number" '(0 15 0 15) (map (# (vp-fpreg? %0)) '(:d0 :d15 :f0 :f15)))
+(assert-list-eq "each is of its kind and no other" '((:t :nil :nil) (:nil :t :nil) (:nil :nil :t) (:nil :nil :nil))
+	(map (lambda (r) (list (if (vp-rreg? r) :t) (if (vp-dreg? r) :t) (if (vp-freg? r) :t))) '(:r3 :d3 :f3 :r15)))
+(assert-list-eq "any of them is a register, a label is not" '(3 3 3 15 :nil) (map (# (vp-reg? %0)) '(:r3 :d3 :f3 :rsp fred)))
+(assert-list-eq "a single is its double, another is itself" '(:d7 :d7 :r7 :rsp) (map (const vp-reg-whole) '(:f7 :d7 :r7 :rsp)))
+(assert-list-eq "the single's name of either" '(:f7 :f7) (map (const vp-reg-single) '(:d7 :f7)))
+(assert-list-eq "the registers whole, 16 of each, and those a call may be given" '(32 15 :nil)
+	(list (length +vp_regs) (length +vp_rregs_0_14) (find :rsp +vp_rregs_0_14)))
+
+;trace's map: at its start each holds what it did
+(defq vr_was (vpmap) vr_now (vpmap-copy vr_was))
+(assert-list-eq "nothing is changed at first, in any" '(() :nil) (list (vpmap-tolist vr_was) (vpmap-changed? vr_was vr_now)))
+(setq vr_now (vpmap-clobber vr_now '(:r1 :d2)))
+(assert-list-eq "what is written holds nothing known" '(:r1 :d2) (sort (vpmap-tolist vr_now) (# (- (find %0 +vp_regs) (find %1 +vp_regs)))))
+(assert-list-eq "a copy of it is not" '() (vpmap-tolist vr_was))
+(setq vr_now (pinsert vr_now :r3 :r4))
+(assert-list-eq "where two ways meet, only what both have" '(:nil :nil :nil :r5)
+	(progn (defq vr_met (vpmap-merge (vpmap) vr_now)) (map (# (pfind vr_met %0)) '(:r1 :d2 :r3 :r5))))

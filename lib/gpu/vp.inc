@@ -2272,7 +2272,7 @@
 	;source, and which make of this back end it is, and of the translator
 	;of this CPU and the ops it knows: a VP64 function of the ops as they
 	;were numbered before is not the function now
-	(defq by (cat +sv_made_by (list "lib/asm/ops.inc" "lib/trans/trans.inc"
+	(defq by (cat +sv_made_by (list "lib/asm/ops.inc" "lib/asm/vpopt.inc" "lib/asm/assign.inc" "lib/trans/trans.inc"
 				(cat "lib/trans/" (second (split (load-path) "/")) ".vp"))))
 	(shader-sweep "fstvk" (list (shader-make by)))
 	(cat "lib/gpu/jit/" letter (shader-make by) "_" (elem-get program +program_key)))

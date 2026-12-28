@@ -1,1 +1,25 @@
-:t
+(report-header "Stack frames: what was running, and from where, as an error is thrown")
+(import "lib/debug/frames.inc")
+
+(defun df-inner (x) (if (= x 0) (throw "df, on purpose" x)) (* x 2))
+(defun df-outer (x) (inc (df-inner x)))
+(defclass Df-thing () :nil
+	(defmethod :go (x) (df-outer x)))
+(defun df-names ()
+	; (df-names) -> (name ...)
+	;of each frame, "name -> file(line)", the name, but this one's own
+	(map! (# (slice %0 0 (find " " %0))) (list *stack_frame*) 0 -2))
+
+(setq *stack_frame* (list))
+(assert-list-eq "what each gives is what it gives" '(7 5) (list (df-outer 3) (. (Df-thing) :go 2)))
+(assert-list-eq "and those that ended are not running" '() *stack_frame*)
+(defq df_error "")
+(catch (df-outer 0) (setq df_error (str %0)))
+(assert-list-eq "as it threw, the one called is after the one that called it" '("df-outer" "df-inner") (df-names))
+(assert-true "each where it is in its file" (every (# (found? %0 "tests/lib/debug/frames.lisp(")) *stack_frame*))
+(assert-true "in the text of the error" (found? df_error "df-outer -> "))
+(setq *stack_frame* (list))
+(assert-error "a method" (. (Df-thing) :go 0) "df, on purpose")
+(assert-list-eq "is by its class and its name" "Df-thing :go -> " (slice (first *stack_frame*) 0 16))
+(assert-error "a function made twice is said to be" (exec '(defun df-inner (y) y)) "Function override !")
+(setq *stack_frame* :nil)

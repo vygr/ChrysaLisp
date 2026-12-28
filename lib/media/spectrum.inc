@@ -22,7 +22,8 @@
 	(while (< (<< 1 bits) n) (setq bits (inc bits)))
 	;each band's first bin, the last the end
 	(each! (# (push edges (max 1 (min (/ n 2) (n2i (/ (* lo (exp (* ratio (n2d (!))))) hz))))))
-		'() 0 (inc bands))
+		'() 0 bands)
+	(push edges (/ n 2))
 	(scatter (Emap) :n n :bands bands
 		:x (fill (doubles) (* 2 n) +double_0)
 		:pow (fill (doubles) (/ n 2) +double_0)

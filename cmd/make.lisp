@@ -48,7 +48,7 @@
 	+ai_excluded_files
 		''(ai/ deps/ docs/ fonts/ media/ usr/ obj/ apps/demos/boing/ apps/demos/bubbles/
 			apps/demos/canvas/ apps/demos/freeball/ apps/desktop/calculator/
-			apps/desktop/chat/ apps/desktop/clock/ apps/desktop/eyes/ app/games/
+			apps/desktop/chat/ apps/desktop/clock/ apps/desktop/eyes/ apps/games/
 			apps/media/films/ apps/media/images/ apps/science/molecule/ apps/system/files/
 			apps/system/netspeed/ apps/system/services/ apps/system/wallpaper/
 			apps/tools/benchmark/ apps/tools/fonts/ cmd/cat.lisp cmd/cp.lisp cmd/diff.lisp

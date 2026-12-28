@@ -1,1 +1,41 @@
-:t
+(report-header "The assembler's child: a file's bundle and its hash, and nothing of one that is wrong; a make is tested in cmd/make")
+(import "lib/asm/asm.inc")
+(import "lib/crypto/sha256.inc")
+
+(assert-list-eq "the system's own source is each .vp under its roots but the apps'"
+	(sort (filter (# (nor (starts-with "apps/" %0) (starts-with "tests/" %0) (starts-with "obj/" %0) (starts-with "usr/" %0)))
+		(map (# (slice %0 2 -1)) (files-all "." '(".vp")))))
+	(sort (cat (all-vp-files))))
+
+(defq aa_mbox (mail-mbox) aa_up (mail-mbox) aa_name (cat "tests/scratch/tmp_asm_" (str (pii-pid))) aa_out (cat aa_name "/"))
+(bind '(& aa_cpu aa_abi) (map (const sym) (split (load-path) "/")))
+(open-task "lib/asm/asm.lisp" (task-nodeid) +kn_call_run 0 aa_up)
+(defq aa_child (getf (mail-read aa_up) +kn_msg_reply_id))
+(defun aa-asks (key kind text)
+	; (aa-asks key kind text) -> (key said file bundle)
+	;a file made of the text, its bundle asked for and no code, and the
+	;bundle, :nil if there is none. A file each time, a worker compiles one
+	;the once
+	(defq file (cat aa_name "_" (str key) ".vp") made (cat aa_out file))
+	(save text file)
+	(mail-send aa_child (cat (setf-> (str-alloc +job_size) (+job_key key) (+job_reply aa_mbox))
+		(str (list kind (list file :t '()) aa_abi aa_cpu '() :nil :nil 0 aa_out))))
+	(defq msg (mail-read aa_mbox) bundle (load made))
+	(each (const pii-remove) (list file made))
+	(list (getf msg +job_reply_key) (slice msg +job_reply_size -1) file bundle))
+(defun aa-key (file bundle) (cat "=key= " file " " (hex-encode (sha256 bundle)) "\n"))
+(defq aa_text "(include \qlib/asm/func.inc\q)\n(def-func \qtests/aa_one\q)\n(vp-add-cr (+ 40 2) :r1)\n(vp-ret)\n(def-func-end)\n(def-func \qtests/aa_two\q)\n(vp-ret)\n(def-func-end)\n")
+(bind '(aa_key aa_said aa_file aa_made) (aa-asks 5 :file aa_text))
+(assert-eq "the answer is of its job" 5 aa_key)
+(assert-eq "it says the file and the hash of its bundle" (aa-key aa_file aa_made) aa_said)
+(defq aa_stream (string-stream aa_made))
+(assert-list-eq "the bundle is its functions, by name" '("tests/aa_one" "tests/aa_two") (map! (# (first (first (read aa_stream)))) '() 0 2))
+(assert-true "a number worked out, as text" (found? aa_made "(add-cr 42 :r1)"))
+(bind '(aa_key aa_said aa_file aa_alone) (aa-asks 6 :bundle aa_text))
+(assert-list-eq "asked for the bundle alone, the same" (list 6 (aa-key aa_file aa_made) :t) (list aa_key aa_said (eql aa_alone aa_made)))
+(bind '(aa_key aa_said & aa_none) (aa-asks 7 :file "(include \qlib/asm/func.inc\q)\n(def-func \qtests/aa_one\q)\n(throw \qaa, on purpose\q 1)\n"))
+(assert-true "one that is wrong is answered with the error" (and (= aa_key 7) (found? aa_said "aa, on purpose")))
+(assert-list-eq "with no key and no bundle" '(:nil :nil) (list (found? aa_said "=key=") aa_none))
+(assert-eq "and the child goes on to the next" 8 (first (aa-asks 8 :file aa_text)))
+(mail-send aa_child "")
+(each (const pii-remove) (list (cat aa_out "tests/scratch") (cat aa_out "tests") aa_name))

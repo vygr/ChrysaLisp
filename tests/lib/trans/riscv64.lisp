@@ -1,1 +1,31 @@
-:t
+(report-header "To riscv64: instructions as the RISC-V manual has them")
+(import "./trans_kit.inc")
+
+;:r0 is a0, x10, and :r1 a1, worked by hand from the formats of the
+;Unprivileged ISA, RV64IM: a word is its fields, funct7 rs2 rs1 funct3 rd op
+(defq tr_trans (tk-translator 'riscv64 'RISCV64))
+(each (lambda ((what want inst)) (assert-list-eq what want (tk-ints (tk-native tr_trans inst)))) '(
+	("add a0, a0, a1" (0x00b50533) (add-rr :r1 :r0))
+	("sub a0, a0, a1" (0x40b50533) (sub-rr :r1 :r0))
+	("and a0, a0, a1" (0x00b57533) (and-rr :r1 :r0))
+	("xor a0, a0, a1" (0x00b54533) (xor-rr :r1 :r0))
+	("mul a0, a0, a1" (0x02b50533) (mul-rr :r1 :r0))
+	("sra a0, a0, a1" (0x40b55533) (asr-rr :r1 :r0))
+	("rem a0, a0, a1" (0x02b56533) (rem-rr :r1 :r0))
+	("mv a0, a1" (0x00058513) (cpy-rr :r1 :r0))
+	("li a0, 5" (0x00500513) (cpy-cr 5 :r0))
+	("addi a0, a0, -1" (0xfff50513) (add-cr -1 :r0))
+	("andi a0, a0, 255" (0x0ff57513) (and-cr 255 :r0))
+	("slli a0, a0, 3" (0x00351513) (shl-cr 3 :r0))
+	("srai a0, a0, 63" (0x43f55513) (asr-cr 63 :r0))
+	("lui a0, 0x12345; addiw a0, a0, 0x678" (0x12345537 0x6785051b) (cpy-cr 0x12345678 :r0))
+	;the low 12 bits are signed, so the high are one more
+	("lui a0, 0x12346; addiw a0, a0, -1" (0x12346537 0xfff5051b) (cpy-cr 0x12345fff :r0))
+	("ld a0, 8(a1)" (0x0085b503) (load-rcr :r1 8 :r0))
+	("lw a0, 8(a1)" (0x0085a503) (load-rcr-i :r1 8 :r0))
+	("lbu a0, -1(a1)" (0xfff5c503) (load-rcr-ub :r1 -1 :r0))
+	("sd a0, 40(a1)" (0x02a5b423) (store-rrc :r0 :r1 40))
+	("sb a0, 8(a1)" (0x00a58423) (store-rrc-b :r0 :r1 8))
+	("the least of 12 bits, ld a0, -2048(a1)" (0x8005b503) (load-rcr :r1 -2048 :r0))))
+(assert-true "one more than 12 bits is not that" (> (length (tk-native tr_trans '(load-rcr :r1 2048 :r0))) 4))
+(assert-eq "a shift of 64 is refused" :nil (tk-native tr_trans '(shl-cr 64 :r0)))

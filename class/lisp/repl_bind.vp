@@ -133,8 +133,9 @@
 			;loop the list elements
 			(assign '((:rsp slot_iter_begin)) '(:r1))
 		(vp-label 'skip_first1)
+			;less than: one with no parameters is skipped to past its end
 			(assign '((:rsp slot_iter_end)) '(:r2))
-			(loop-while '(:r1 /= :r2))
+			(loop-while '(:r1 < :r2))
 				(assign '(:r1) '((:rsp slot_iter_begin)))
 				(vp-load-rcr :r1 0 :r1)
 
@@ -159,14 +160,10 @@
 					(breakif '(:r2 /= :r3))
 					(assign '((:r1 +array_length)) '(:r2))
 					(breakif '(:r2 = 0))
-					;stack this list for scanning
-					(assign '((:rsp slot_stack)) '(:r0))
-					(assign '((:r0 +array_length)) '(:r2))
-					(vpif '(:r2 >= 2000))
-						(debug-str '("Excessive prebind recursion !"))
-						(break 'next_elem)
-					(endif)
-					(call :array :push_back '(:r0 :r1))
+					;stack this list for scanning, it grows as it must: it
+					;holds the lists still to look at, so a wide form fills
+					;it as a deep one
+					(call :array :push_back '((:rsp slot_stack) :r1))
 				(endif)
 
 				(load-fields :rsp '(slot_iter_begin slot_iter_end) '(:r1 :r2))

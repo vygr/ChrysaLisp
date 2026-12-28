@@ -2,8 +2,9 @@
 (import "service/net/app.inc")
 
 (defun opt-listen (opt_var)
+	;a port is all digits, what is not is the first of the hosts
 	(static-qq (lambda (args arg)
-			(if (and (nempty? args) (some (# (find %0 "0123456789")) (first args)) (not (starts-with "-" (first args))))
+			(if (and (nempty? args) (nempty? (first args)) (every (# (find %0 "0123456789")) (first args)))
 				(progn (setq ,opt_var (str-to-num (first args))) (rest args))
 				(setq ,opt_var +mesh_tcp_port) args))))
 

@@ -1,1 +1,60 @@
-:t
+(report-header "The child that draws stripes: a stripe asked of it, the document it asks for, and how it says it could not")
+
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+(import "lib/cwb/stripes.inc")
+
+(defun ws-read (mbox)
+	; (ws-read mbox) -> msg
+	;one that does not come is an error, and not a wait for ever
+	(ifn (mail-read-timeout mbox (const (* 8 +second))) (throw "no word of the child !" mbox)))
+
+(defun ws-bytes (canvas)
+	; (ws-bytes canvas) -> str
+	(defq stream (memory-stream))
+	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
+	(stream-seek stream 0 +from_start)
+	(read-blk stream 100000000))
+
+(defq ws_w 96 ws_h 80 ws_shared (canvas-shared ws_w ws_h 1))
+(ifn ws_shared (test-skip "a stripe drawn by a child" "this host has no shared memory for pixels")
+	(defq ws_board (Board (cwb-doc ws_w ws_h)) ws_doc (. ws_board :get_doc) ws_mbox (mail-mbox) ws_sync (mail-mbox) ws_up (mail-mbox)
+		ws_key (canvas-key ws_shared))
+	;three shapes, the last under row 40 alone
+	(. ws_board :add (cwb-shape (cwb-d-rect 10 5 60 30) :fill 0xffff0000))
+	(. ws_board :add (cwb-shape (cwb-d-line 0 0 90 70) :stroke 0xff0000ff :width 3))
+	(. ws_board :add (cwb-shape (cwb-d-rect 20 50 80 70) :fill 0xff00ff00))
+	(open-task "lib/cwb/stripes_child.lisp" (task-nodeid) +kn_call_run 0 ws_up)
+	(defq ws_child (getf (ws-read ws_up) +kn_msg_reply_id))
+	(defun ws-asks (key pixels version y y1 skip)
+		; (ws-asks key pixels version y y1 skip)
+		;a stripe with no paper, at a zoom of 1, sent
+		(mail-send ws_child (cat (setf-> (str-alloc +stripe_skip)
+				(+job_key key) (+job_reply ws_mbox) (+stripe_shared pixels) (+stripe_version version) (+stripe_zoom 1.0) (+stripe_back 0)
+				(+stripe_sync ws_sync) (+stripe_width ws_w) (+stripe_height ws_h) (+stripe_y y) (+stripe_y1 y1) (+stripe_gap 0) (+stripe_style 0)
+				(+stripe_m_a 1.0) (+stripe_m_b 0.0) (+stripe_m_tx 0.0) (+stripe_m_c 0.0) (+stripe_m_d 1.0) (+stripe_m_ty 0.0)) skip)))
+	(defun ws-said ()
+		; (ws-said) -> (key y drawn)
+		(defq msg (ws-read ws_mbox))
+		(getf-> msg +job_reply_key +stripe_reply_y +stripe_reply_drawn))
+	(. ws_shared :fill 0)
+	(ws-asks 1 ws_key 1 0 40 "")
+	;read first: (getf->) works out its object again for each field
+	(defq ws_asked (ws-read ws_sync))
+	(bind '(ws_reply ws_have) (getf-> ws_asked +stripe_sync_reply +stripe_sync_have))
+	(assert-eq "it has none of the document, and asks for it" -1 ws_have)
+	(mail-send ws_reply (stripes-delta ws_doc (list) -1 1))
+	(assert-list-eq "the stripe's answer: which it was, and as many as have a part in it" '(1 0 2) (ws-said))
+	(ws-asks 2 ws_key 1 40 ws_h "")
+	(assert-list-eq "the rest, with nothing asked for" '(2 40 2) (ws-said))
+	(defq ws_whole (Canvas ws_w ws_h))
+	(. ws_whole :set_canvas_flags +canvas_flag_antialias)
+	(. ws_board :draw ws_whole :nil)
+	(assert-true "the two are the board, to the pixel" (eql (ws-bytes ws_whole) (ws-bytes ws_shared)))
+	(ws-asks 3 ws_key 1 40 ws_h "3")
+	(assert-list-eq "one left out is not drawn" '(3 40 1) (ws-said))
+	(ws-asks 4 ws_key 1 0 0 "")
+	(assert-list-eq "no rows is nothing to draw, but to be in step" '(4 0 0) (ws-said))
+	(ws-asks 5 0 1 0 40 "")
+	(assert-list-eq "pixels that are not there, and it says so" '(5 0 -1) (ws-said))
+	(mail-send ws_child ""))

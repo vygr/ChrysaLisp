@@ -1,1 +1,20 @@
-:t
+(report-header "In streams: what is mailed to one, read as a stream, in the order it was sent")
+(import "class/in/lisp.inc")
+(import "class/out/lisp.inc")
+
+(defq ic_in (in-stream) ic_out (out-stream (in-mbox ic_in)))
+(write-blk ic_out "one\ntw")
+(stream-flush ic_out)
+(write-blk ic_out "o\nthree")
+(stream-flush ic_out)
+(assert-list-eq "a line in one message, and one over two" '("one" "two") (list (read-line ic_in) (read-line ic_in)))
+(assert-eq "a block of what has come" "thr" (read-blk ic_in 3))
+(setq ic_out :nil)
+(assert-list-eq "the rest, once the other end has gone, and then no more" '("ee" :nil :nil) (list (read-line ic_in) (read-line ic_in) (read-line ic_in)))
+
+;more than one message holds, and more of them than are sent for an ack
+(defq ic_in (in-stream) ic_out (out-stream (in-mbox ic_in)) ic_got (list))
+(times 25 (write-line ic_out (str (!))) (stream-flush ic_out))
+(setq ic_out :nil)
+(lines! (# (push ic_got %0) :nil) ic_in)
+(assert-list-eq "a message each, in turn" (map! (# (str (!))) '() 0 25) ic_got)

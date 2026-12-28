@@ -109,12 +109,49 @@
 (bits +sfnt_point 0
 	(bit on_curve x_short y_short repeat x_same y_same))
 
+;a glyph made of others has fewer than no contours, and after its head a
+;line for each part. Its flags say how the two numbers after it are held and
+;what they are, how far the part is moved or, if not xy, a point of those
+;placed and one of the part to be one place; then its scales, none, one, an
+;x and a y, or all four; and if there is another part
+(structure +sfnt_part 0
+	(ushort flags glyph))
+(bits +sfnt_placed 0
+	(bit words xy round scaled reserved more scaled_xy matrix instructions
+		metrics overlap offset_scaled offset_unscaled))
+;the scale of its 2.14 numbers
+(defq +sfnt_2dot14 (n2d 16384))
+
+;a part of a glyph as it is read here, end where the next would be
+(enums +ttf_part 0
+	(enum flags index arg1 arg2 scales end))
+;a glyph made of others that is being put together: where it is, its next
+;part, :nil if none, the contours placed, and the part it is of another
+(enums +ttf_open 0
+	(enum offset next contours part))
+;the most parts read for one glyph, a damaged font may ask for no end of them
+(defq +ttf_parts_most 1024)
+
 ;the CFF table, and an index of it, count offsets and one more after it
 (structure +cff 0
 	(ubyte major minor header_size offset_size))
 (structure +cff_index 0
 	(ushort count)
 	(ubyte offset_size))
+
+;the operators of a charstring, by the names and numbers of Adobe's 5177, a
+;number from 32 up, and those of two bytes, an escape and one of these
+(enums +cff_op 0
+	(enum reserved0 hstem reserved2 vstem vmoveto rlineto hlineto vlineto
+		rrcurveto reserved9 callsubr return escape reserved13 endchar
+		reserved15 reserved16 reserved17 hstemhm hintmask cntrmask rmoveto
+		hmoveto vstemhm rcurveline rlinecurve vvcurveto hhcurveto shortint
+		callgsubr vhcurveto hvcurveto))
+(enums +cff_escape 0
+	(enum dotsection reserved1 reserved2 and or not reserved6 reserved7
+		reserved8 abs add sub div reserved13 neg eq reserved16 reserved17
+		drop reserved19 put get ifelse random mul reserved25 sqrt dup exch
+		index roll reserved31 reserved32 reserved33 hflex flex hflex1 flex1))
 
 ;a command of a glyph's path as it is read here, a +font_element and points
 (enums +command 0
@@ -136,6 +173,62 @@
 					(path-gen-quadratic x y (n2q x1) (n2q y1)
 						(setq x (n2q x2)) (setq y (n2q y2)) p))))
 		commands (path)))
+
+(defun bezier-at (places k)
+	; (bezier-at places k) -> double
+	;the place at k, 0 to 1, along a Bezier of one axis, each two of its
+	;places drawn together till there is one
+	(while (> (length places) 1)
+		(setq places (map (# (+ %0 (* (- %1 %0) k))) (most places) (rest places))))
+	(first places))
+
+(defun bezier-turns (places)
+	; (bezier-turns places) -> (k ...)
+	;where a quad or a cubic of one axis turns back, its slope at k of
+	;0 to 1, a k k + 2 b k + c, being 0
+	(defq slopes (map (# (- %1 %0)) (most places) (rest places))
+		c (first slopes) to (last slopes)
+		mid (if (= (length slopes) 2) (* (+ c to) +double_1/2) (second slopes))
+		a (+ (- c (* mid +double_2)) to) b (- mid c)
+		disc (- (* b b) (* a c)) ks (list))
+	(when (>= disc +double_0)
+		;the one root by a sum of two of a sign, the other by it, neither the
+		;little that is left of two near the same
+		(defq q (if (< b +double_0) (- (sqrt disc) b) (- (neg b) (sqrt disc))))
+		(if (/= a +double_0) (push ks (/ q a)))
+		(if (/= q +double_0) (push ks (/ c q))))
+	(filter (# (< +double_0 %0 +double_1)) ks))
+
+(defun bezier-range (places)
+	; (bezier-range places) -> (least most)
+	;how far a line, a quad or a cubic of one axis goes: its ends, and where
+	;it turns back if what bends it is outside them
+	(defq least (min (first places) (last places)) most_far (max (first places) (last places)))
+	(unless (every (# (<= least %0 most_far)) places)
+		(each (lambda (k)
+				(defq place (bezier-at places k))
+				(setq least (min least place) most_far (max most_far place)))
+			(bezier-turns places)))
+	(list least most_far))
+
+(defun commands-bounds (commands)
+	; (commands-bounds commands) -> (min_x min_y max_x max_y)
+	;the box round all that is drawn, not round what bends the curves, nor a
+	;move with nothing drawn from it. All 0 if nothing is
+	(defq x +double_0 y +double_0 xs (list) ys (list))
+	(each (lambda ((type &rest args))
+			(defq points (partition args 2) x_places (cat (list x) (map (const first) points))
+				y_places (cat (list y) (map (const second) points)))
+			(when (/= type +font_element_move)
+				(bind '(least most_far) (bezier-range x_places))
+				(push xs least most_far)
+				(bind '(least most_far) (bezier-range y_places))
+				(push ys least most_far))
+			(setq x (last x_places) y (last y_places)))
+		commands)
+	(if (empty? xs) (list +double_0 +double_0 +double_0 +double_0)
+		(list (reduce (const min) xs) (reduce (const min) ys)
+			(reduce (const max) xs) (reduce (const max) ys))))
 
 (defun smooth-slice ((y xmin xmax))
 	(if xmax
@@ -412,13 +505,12 @@
 ; truetype outlines parser
 ;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defun parse-ttf-glyph (byte_data glyf_offset len scale_factor)
+(defun ttf-contours (byte_data glyf_offset)
+	; (ttf-contours byte_data glyf_offset) -> (((x y on_curve) ...) ...)
+	;the contours of a glyph that is not made of others, in the units of the
+	;font
 	(defq number_of_contours (get-short-be byte_data (+ glyf_offset +sfnt_glyph_contours))
-		min_x (n2d (get-short-be byte_data (+ glyf_offset +sfnt_glyph_x_min)))
-		min_y (n2d (get-short-be byte_data (+ glyf_offset +sfnt_glyph_y_min)))
-		max_x (n2d (get-short-be byte_data (+ glyf_offset +sfnt_glyph_x_max)))
-		max_y (n2d (get-short-be byte_data (+ glyf_offset +sfnt_glyph_y_max)))
-		neg_scale_factor (neg scale_factor) commands (list))
+		contours (list))
 	(when (> number_of_contours 0)
 		(defq end_pts (list) idx (+ glyf_offset +sfnt_glyph_size))
 		(times number_of_contours
@@ -469,18 +561,110 @@
 					(setq curr_y (+ curr_y dy))))
 			(push coords_y curr_y)
 			(++ fi))
-		(defq start_idx 0 contour_idx 0)
-		(times number_of_contours
-			(defq end_idx (elem-get end_pts contour_idx)
-				c_num_points (inc (- end_idx start_idx))
-				c_points (list) pi start_idx)
-			(times c_num_points
-				(push c_points (list (elem-get coords_x pi) (elem-get coords_y pi) (bits? (get-ubyte flags pi) +sfnt_point_on_curve)))
-				(++ pi))
-			(defq resolved_points (list))
+		(defq start_idx 0)
+		(each (lambda (end_idx)
+				(push contours (map! (lambda (x y f)
+						(list x y (bits? (code f) +sfnt_point_on_curve)))
+					(list coords_x coords_y flags) start_idx (inc end_idx)))
+				(setq start_idx (inc end_idx)))
+			end_pts))
+	contours)
+
+(defun ttf-part (byte_data idx)
+	; (ttf-part byte_data idx) -> (flags index arg1 arg2 scales end)
+	;a part of a glyph made of others, its scales the four of the standard,
+	;xscale scale01 scale10 yscale
+	(defq flags (get-ushort-be byte_data (+ idx +sfnt_part_flags))
+		index (get-ushort-be byte_data (+ idx +sfnt_part_glyph))
+		idx (+ idx +sfnt_part_size) words (bits? flags +sfnt_placed_words)
+		next (+ idx (if words +short_size +byte_size)))
+	(bind '(arg1 arg2) (if (bits? flags +sfnt_placed_xy)
+			(if words (list (get-short-be byte_data idx) (get-short-be byte_data next))
+				(list (get-byte byte_data idx) (get-byte byte_data next)))
+			(if words (list (get-ushort-be byte_data idx) (get-ushort-be byte_data next))
+				(list (get-ubyte byte_data idx) (get-ubyte byte_data next)))))
+	(setq idx (+ next (- next idx)))
+	(defq held (map! (lambda ()
+				(/ (n2d (get-short-be byte_data (+ idx (* (!) +short_size)))) +sfnt_2dot14))
+			'() 0 (cond
+				((bits? flags +sfnt_placed_scaled) 1)
+				((bits? flags +sfnt_placed_scaled_xy) 2)
+				((bits? flags +sfnt_placed_matrix) 4)
+				(0))))
+	(list flags index arg1 arg2
+		(case (length held)
+			(0 (list +double_1 +double_0 +double_0 +double_1))
+			(1 (list (first held) +double_0 +double_0 (first held)))
+			(2 (list (first held) +double_0 +double_0 (second held)))
+			(:t held))
+		(+ idx (* (length held) +short_size))))
+
+(defun ttf-place (placed part contours)
+	; (ttf-place placed part contours) -> placed
+	;the contours of a part put with those placed, scaled and then moved
+	(enum-bind +ttf_part part flags arg1 arg2 (scales xx yx xy yy))
+	(defq scaled (map (lambda (points)
+				(map (lambda ((x y on_curve))
+						(list (+ (* x xx) (* y xy)) (+ (* x yx) (* y yy)) on_curve))
+					points))
+			contours)
+		dx +double_0 dy +double_0)
+	(cond
+		((bits? flags +sfnt_placed_xy)
+			(setq dx (n2d arg1) dy (n2d arg2))
+			;how far is in the units of the part only if it says so, and does
+			;not say the other as well
+			(if (= (logand flags (const (bit-mask +sfnt_placed_offset_scaled +sfnt_placed_offset_unscaled)))
+					+sfnt_placed_offset_scaled)
+				(bind '(dx dy) (list (+ (* dx xx) (* dy xy)) (+ (* dx yx) (* dy yy))))))
+		(:t (defq there (reduce (const cat) placed '()) here (reduce (const cat) scaled '()))
+			(when (and (< arg1 (length there)) (< arg2 (length here)))
+				(bind '((x0 y0 &ignore) (x1 y1 &ignore)) (list (elem-get there arg1) (elem-get here arg2)))
+				(setq dx (- x0 x1) dy (- y0 y1)))))
+	(each (lambda (points)
+			(push placed (map (lambda ((x y on_curve)) (list (+ x dx) (+ y dy) on_curve)) points)))
+		scaled)
+	placed)
+
+(defun ttf-parts (byte_data glyf_offset tables loc_format)
+	; (ttf-parts byte_data glyf_offset tables loc_format) -> (((x y on_curve) ...) ...)
+	;the contours of a glyph made of others, each of its parts placed as the
+	;glyf table says, and theirs in them: those not done yet are a list, the
+	;last the one in hand. A part that is one of those, a glyph in itself, is
+	;passed over
+	(defq out (list) parts 0
+		open (list (list glyf_offset (+ glyf_offset +sfnt_glyph_size) out :nil)))
+	(while (nempty? open)
+		(defq glyph (last open))
+		(bind '(& next contours placing) glyph)
+		(cond
+			((and next (< parts +ttf_parts_most))
+				(++ parts)
+				(defq part (ttf-part byte_data next))
+				(enum-bind +ttf_part part flags index end)
+				(elem-set glyph +ttf_open_next (if (bits? flags +sfnt_placed_more) end))
+				(bind '(offset len) (get-ttf-glyph-offset-and-len byte_data tables loc_format index))
+				(cond
+					((or (= len 0) (some (# (= offset (first %0))) open)))
+					((< (get-short-be byte_data (+ offset +sfnt_glyph_contours)) 0)
+						(push open (list offset (+ offset +sfnt_glyph_size) (list) part)))
+					((ttf-place contours part (ttf-contours byte_data offset)))))
+			(:t (pop open)
+				(if placing (ttf-place (elem-get (last open) +ttf_open_contours) placing contours)))))
+	out)
+
+(defun parse-ttf-glyph (byte_data glyf_offset len scale_factor tables loc_format)
+	; (parse-ttf-glyph byte_data glyf_offset len scale_factor tables loc_format) -> glyph
+	(defq min_x (n2d (get-short-be byte_data (+ glyf_offset +sfnt_glyph_x_min)))
+		min_y (n2d (get-short-be byte_data (+ glyf_offset +sfnt_glyph_y_min)))
+		max_x (n2d (get-short-be byte_data (+ glyf_offset +sfnt_glyph_x_max)))
+		max_y (n2d (get-short-be byte_data (+ glyf_offset +sfnt_glyph_y_max)))
+		neg_scale_factor (neg scale_factor) commands (list))
+	(each (lambda (c_points)
+			(defq c_num_points (length c_points) resolved_points (list))
 			(if (third (first c_points))
 				(setq resolved_points c_points)
-				(defq first_on_idx (some! (# (if (third %0) (!))) c_points))
+				(defq first_on_idx (some (# (if (third %0) (!))) c_points))
 				(if first_on_idx
 					(setq resolved_points (cat (slice c_points first_on_idx -1) (slice c_points 0 first_on_idx)))
 					(defq p0 (last c_points) pi 0)
@@ -521,14 +705,13 @@
 							(if (and (= p0x p1x) (= p0y p1y) (= p1x p2x) (= p1y p2y))
 								(push commands (list +font_element_line p2x p2y))
 								(push commands (list +font_element_quad p1x p1y p2x p2y)))
-							(setq p0 p2)))))
-			(setq start_idx (inc end_idx) contour_idx (inc contour_idx)))
-		(defq temp_min_x min_x temp_min_y min_y)
-		(setq min_x +double_0 max_x (* (- max_x temp_min_x) scale_factor)
-			min_y (* max_y neg_scale_factor)
-			max_y (* temp_min_y neg_scale_factor)))
-	(scatter (Lmap) :advance +double_0 :min_x min_x :max_x max_x
-		:min_y min_y :max_y max_y :commands commands))
+							(setq p0 p2))))))
+		(if (< (get-short-be byte_data (+ glyf_offset +sfnt_glyph_contours)) 0)
+			(ttf-parts byte_data glyf_offset tables loc_format)
+			(ttf-contours byte_data glyf_offset)))
+	;y is the other way up here, the most of it the least
+	(scatter (Lmap) :advance +double_0 :min_x +double_0 :max_x (* (- max_x min_x) scale_factor)
+		:min_y (* max_y neg_scale_factor) :max_y (* min_y neg_scale_factor) :commands commands))
 
 ;;;;;;;;;;;;;;;;;;
 ; otf/ttf compiler
@@ -602,10 +785,102 @@
 				(* x2 r_scale) (* y2 r_scale)
 				(* x3 r_scale) (* y3 r_scale)))))
 
+(defun cff-lines (deltas)
+	;a line for each two, how far on it goes, across and up
+	(each (lambda ((dx dy))
+			(++ cx dx) (-- cy dy)
+			(push commands (list +font_element_line (* cx r_scale) (* cy r_scale))))
+		(partition deltas 2)))
+
+(defun cff-curves (deltas)
+	;a curve for each six, each of its points from the one before
+	(each (lambda ((dxa dya dxb dyb dxc dyc))
+			(defq x1 (+ cx dxa) y1 (- cy dya)
+				x2 (+ x1 dxb) y2 (- y1 dyb)
+				x3 (+ x2 dxc) y3 (- y2 dyc))
+			(push-curveto x1 y1 x2 y2 x3 y3)
+			(setq cx x3 cy y3))
+		(partition deltas 6)))
+
+(defun cff-escape (op)
+	;an operator of two bytes, by the second. A flex is always its two
+	;curves, however small, and the rest are sums of what is on the stack
+	(case op
+		(+cff_escape_hflex
+			(bind '(dx1 dx2 dy2 dx3 dx4 dx5 dx6) stack)
+			(cff-curves (list dx1 +double_0 dx2 dy2 dx3 +double_0
+				dx4 +double_0 dx5 (neg dy2) dx6 +double_0))
+			(clear stack))
+		(+cff_escape_flex
+			;the last is the depth it may be drawn flat at
+			(cff-curves (most stack))
+			(clear stack))
+		(+cff_escape_hflex1
+			(bind '(dx1 dy1 dx2 dy2 dx3 dx4 dx5 dy5 dx6) stack)
+			(cff-curves (list dx1 dy1 dx2 dy2 dx3 +double_0
+				dx4 +double_0 dx5 dy5 dx6 (neg (+ dy1 dy2 dy5))))
+			(clear stack))
+		(+cff_escape_flex1
+			;the last is how far on it goes the way it has gone the most, and
+			;it ends level with its start the other way
+			(bind '(dx1 dy1 dx2 dy2 dx3 dy3 dx4 dy4 dx5 dy5 d6) stack)
+			(defq dx (+ dx1 dx2 dx3 dx4 dx5) dy (+ dy1 dy2 dy3 dy4 dy5))
+			(cff-curves (cat (most stack)
+				(if (> (abs dx) (abs dy)) (list d6 (neg dy)) (list (neg dx) d6))))
+			(clear stack))
+		(+cff_escape_abs (push stack (abs (pop stack))))
+		(+cff_escape_neg (push stack (neg (pop stack))))
+		(+cff_escape_sqrt (push stack (sqrt (pop stack))))
+		(+cff_escape_add (push stack (+ (pop stack) (pop stack))))
+		(+cff_escape_mul (push stack (* (pop stack) (pop stack))))
+		(+cff_escape_sub
+			(defq n2 (pop stack) n1 (pop stack))
+			(push stack (- n1 n2)))
+		(+cff_escape_div
+			(defq n2 (pop stack) n1 (pop stack))
+			(push stack (/ n1 n2)))
+		(+cff_escape_eq
+			(push stack (if (= (pop stack) (pop stack)) +double_1 +double_0)))
+		(+cff_escape_not
+			(push stack (if (= (pop stack) +double_0) +double_1 +double_0)))
+		(+cff_escape_and
+			(defq n2 (pop stack) n1 (pop stack))
+			(push stack (if (or (= n1 +double_0) (= n2 +double_0)) +double_0 +double_1)))
+		(+cff_escape_or
+			(defq n2 (pop stack) n1 (pop stack))
+			(push stack (if (= n1 n2 +double_0) +double_0 +double_1)))
+		(+cff_escape_ifelse
+			(defq v2 (pop stack) v1 (pop stack) s2 (pop stack) s1 (pop stack))
+			(push stack (if (<= v1 v2) s1 s2)))
+		;over 0 and up to 1, and the same each time the font is made
+		(+cff_escape_random (push stack +double_1))
+		(+cff_escape_put
+			(defq i (n2i (pop stack)))
+			(pinsert store i (pop stack)))
+		(+cff_escape_get
+			(push stack (ifn (pfind store (n2i (pop stack))) +double_0)))
+		(+cff_escape_drop (pop stack))
+		(+cff_escape_dup (push stack (last stack)))
+		(+cff_escape_exch
+			(defq n2 (pop stack) n1 (pop stack))
+			(push stack n2 n1))
+		(+cff_escape_index
+			(defq i (max 0 (n2i (pop stack))))
+			(push stack (elem-get stack (- (length stack) i 1))))
+		(+cff_escape_roll
+			(defq turn (n2i (pop stack)) n (n2i (pop stack)) end (length stack) at (- end n))
+			(when (> n 0)
+				;the last few of the n go before the rest of them
+				(defq from (- end (% (+ (% turn n) n) n)))
+				(setq stack (splice stack stack (nums 0 at from end at from)))))
+		;one that is no more, of no numbers
+		(+cff_escape_dotsection)
+		(:t (clear stack))))
+
 (defun parse-cff-glyph (byte_data g_offset len scale_factor)
 	(defq idx g_offset end (+ g_offset len)
 		cx +double_0 cy +double_0 commands (list) stack (list)
-		r_scale (n2d scale_factor) num_stems 0)
+		r_scale (n2d scale_factor) num_stems 0 store (pmap))
 	(while (< idx end)
 		(defq b (get-ubyte byte_data idx))
 		(cond
@@ -624,68 +899,44 @@
 			((= b 255)
 				(push stack (/ (n2d (get-int-be byte_data (inc idx))) +cff_fixed))
 				(++ idx 5))
-			((= b 12)
+			((= b +cff_op_escape)
+				(cff-escape (get-ubyte byte_data (inc idx)))
 				(++ idx 2))
 			(:t (++ idx)
-				(cond
-					((find b '(1 3 18 23))
+				(case b
+					((+cff_op_hstem +cff_op_vstem +cff_op_hstemhm +cff_op_vstemhm)
+						(++ num_stems (/ (length stack) 2)))
+					((+cff_op_hintmask +cff_op_cntrmask)
 						(++ num_stems (/ (length stack) 2))
-						(clear stack))
-					((find b '(19 20))
-						(++ num_stems (/ (length stack) 2))
-						(defq mask_bytes (/ (+ num_stems 7) 8))
-						(setq idx (+ idx mask_bytes) stack (clear stack)))
-					((find b '(4 21 22))
-						(defq expected_args (if (= b 21) 2 1))
+						(++ idx (/ (+ num_stems 7) 8)))
+					((+cff_op_vmoveto +cff_op_rmoveto +cff_op_hmoveto)
+						(defq expected_args (if (= b +cff_op_rmoveto) 2 1))
 						(if (> (length stack) expected_args) (setq stack (rest stack)))
 						(cond
-							((= b 4) (bind '(dy) stack) (-- cy dy))
-							((= b 22) (bind '(dx) stack) (++ cx dx))
+							((= b +cff_op_vmoveto) (bind '(dy) stack) (-- cy dy))
+							((= b +cff_op_hmoveto) (bind '(dx) stack) (++ cx dx))
 							((bind '(dx dy) stack) (++ cx dx) (-- cy dy)))
-						(push commands (list +font_element_move (* cx r_scale) (* cy r_scale)))
-						(clear stack))
-					((= b 5)
-						(each (lambda ((dx dy))
-								(++ cx dx) (-- cy dy)
-								(push commands (list +font_element_line (* cx r_scale) (* cy r_scale))))
-							(partition stack 2))
-						(clear stack))
-					((find b '(6 7))
-						(defq horiz (= b 6))
+						(push commands (list +font_element_move (* cx r_scale) (* cy r_scale))))
+					(+cff_op_rlineto (cff-lines stack))
+					((+cff_op_hlineto +cff_op_vlineto)
+						(defq horiz (= b +cff_op_hlineto))
 						(each (lambda (val)
 								(if horiz (++ cx val) (-- cy val))
 								(push commands (list +font_element_line (* cx r_scale) (* cy r_scale)))
-								(setq horiz (not horiz))) stack)
-						(clear stack))
-					((= b 8)
-						(each (lambda ((dxa dya dxb dyb dxc dyc))
-								(defq x1 (+ cx dxa) y1 (- cy dya)
-									x2 (+ x1 dxb) y2 (- y1 dyb)
-									x3 (+ x2 dxc) y3 (- y2 dyc))
-								(push-curveto x1 y1 x2 y2 x3 y3)
-								(setq cx x3 cy y3)) (partition stack 6))
-						(clear stack))
-					((find b '(26 27))
-						(defq curves (partition (if (odd? (length stack)) (rest stack) stack) 4)
-							first_curve (first curves))
-						(when (odd? (length stack))
-							(if (= b 26)
-								(setq first_curve (cat (list (first stack)) first_curve))
-								(setq first_curve (cat (slice first_curve 0 2) (list (first stack)) (slice first_curve 2 -1))))
-							(setq curves (cat (list first_curve) (rest curves))))
-						(each (lambda (c)
-								(if (= b 26)
-									(bind '(dxa dya dyb dyc &optional dxb) c)
-									(bind '(dxa dya dxb dyc &optional dyc_ignored) c))
-								(setd dxb +double_0)
-								(defq x1 (+ cx dxa) y1 (- cy dya)
-									x2 (+ x1 dxb) y2 (- y1 dyb)
-									x3 (+ x2 (if (= b 26) +double_0 dyc)) y3 (+ y2 (if (= b 26) dyc +double_0)))
-								(push-curveto x1 y1 x2 y2 x3 y3)
-								(setq cx x3 cy y3)) curves)
-						(clear stack))
-					((find b '(30 31))
-						(defq h (eql b 31) i 0 sp (length stack))
+								(setq horiz (not horiz))) stack))
+					(+cff_op_rrcurveto (cff-curves stack))
+					((+cff_op_vvcurveto +cff_op_hhcurveto)
+						;each starts and ends the one way, but the first may be
+						;given how far it starts the other
+						(defq odd_one (odd? (length stack)) other (if odd_one (first stack) +double_0))
+						(each (lambda ((da dxb dyb dc))
+								(cff-curves (if (= b +cff_op_hhcurveto)
+									(list da other dxb dyb dc +double_0)
+									(list other da dxb dyb +double_0 dc)))
+								(setq other +double_0))
+							(partition (if odd_one (rest stack) stack) 4)))
+					((+cff_op_vhcurveto +cff_op_hvcurveto)
+						(defq h (= b +cff_op_hvcurveto) i 0 sp (length stack))
 						(while (< (+ i 3) sp)
 							(defq x1 +double_0 y1 +double_0 x2 +double_0 y2 +double_0 x3 +double_0 y3 +double_0
 								extra (if (= (- sp i) 5) (elem-get stack (+ i 4)) +double_0))
@@ -705,88 +956,19 @@
 							(push-curveto x1 y1 x2 y2 x3 y3)
 							(setq cx x3 cy y3
 								h (not h)
-								i (+ i (if (= (- sp i) 5) 5 4))))
-						(clear stack))
-					((= b 24)
-						(defq len (length stack) num_lines (- len 6) i 0)
-						(while (< i num_lines)
-							(++ cx (elem-get stack i))
-							(-- cy (elem-get stack (+ i 1)))
-							(push commands (list +font_element_line (* cx r_scale) (* cy r_scale)))
-							(setq i (+ i 2)))
-						(defq x1 (+ cx (elem-get stack i))
-							y1 (- cy (elem-get stack (+ i 1)))
-							x2 (+ x1 (elem-get stack (+ i 2)))
-							y2 (- y1 (elem-get stack (+ i 3)))
-							x3 (+ x2 (elem-get stack (+ i 4)))
-							y3 (- y2 (elem-get stack (+ i 5))))
-						(push-curveto x1 y1 x2 y2 x3 y3)
-						(setq cx x3 cy y3
-							stack (clear stack)))
-					((= b 25)
-						(defq num_curves (- (length stack) 2) i 0)
-						(while (< i num_curves)
-							(defq x1 (+ cx (elem-get stack i))
-								y1 (- cy (elem-get stack (+ i 1)))
-								x2 (+ x1 (elem-get stack (+ i 2)))
-								y2 (- y1 (elem-get stack (+ i 3)))
-								x3 (+ x2 (elem-get stack (+ i 4)))
-								y3 (- y2 (elem-get stack (+ i 5))))
-							(push-curveto x1 y1 x2 y2 x3 y3)
-							(setq cx x3 cy y3
-								i (+ i 6)))
-						(defq dxa (elem-get stack i) dyb (elem-get stack (inc i)))
-						(++ cx dxa) (-- cy dyb)
-						(push commands (list +font_element_line (* cx r_scale) (* cy r_scale)))
-						(clear stack))
-					((= b 26)
-						(defq i 0 sp (length stack))
-						(when (odd? sp)
-							(++ cx (first stack))
-							(setq i 1))
-						(while (< i sp)
-							(defq dy1 (elem-get stack i)
-								dx2 (elem-get stack (+ i 1))
-								dy2 (elem-get stack (+ i 2))
-								dy3 (elem-get stack (+ i 3))
-								c1x cx
-								c1y (- cy dy1)
-								c2x (+ c1x dx2)
-								c2y (- c1y dy2)
-								x3 c2x
-								y3 (- c2y dy3))
-							(push-curveto c1x c1y c2x c2y x3 y3)
-							(setq cx x3 cy y3
-								i (+ i 4)))
-						(clear stack))
-					((= b 27)
-						(defq i 0 sp (length stack))
-						(when (odd? sp)
-							(-- cy (first stack))
-							(setq i 1))
-						(while (< i sp)
-							(defq dx1 (elem-get stack i)
-								dx2 (elem-get stack (+ i 1))
-								dy2 (elem-get stack (+ i 2))
-								dx3 (elem-get stack (+ i 3))
-								c1x (+ cx dx1)
-								c1y cy
-								c2x (+ c1x dx2)
-								c2y (- c1y dy2)
-								x3 (+ c2x dx3)
-								y3 c2y)
-							(push-curveto c1x c1y c2x c2y x3 y3)
-							(setq cx x3 cy y3
-								i (+ i 4)))
-						(clear stack))
-					((= b 14)
-						(setq idx end))
-					(:t (clear stack))))))
-	(defq min_x +double_0 max_x +double_0 min_y +double_0 max_y +double_0)
+								i (+ i (if (= (- sp i) 5) 5 4)))))
+					(+cff_op_rcurveline
+						;curves, and the last two a line
+						(cff-curves (slice stack 0 -3))
+						(cff-lines (slice stack -3 -1)))
+					(+cff_op_rlinecurve
+						;lines, and the last six a curve
+						(cff-lines (slice stack 0 -7))
+						(cff-curves (slice stack -7 -1)))
+					(+cff_op_endchar (setq idx end)))
+				(setq stack (clear stack)))))
+	(bind '(min_x min_y max_x max_y) (commands-bounds commands))
 	(when (nempty? commands)
-		(defq coords_x (map (const second) commands) coords_y (map (const third) commands)
-			min_x (reduce (const min) coords_x) max_x (reduce (const max) coords_x)
-			min_y (reduce (const min) coords_y) max_y (reduce (const max) coords_y))
 		(each (lambda (cmd)
 				(defq type (first cmd))
 				(cond
@@ -817,7 +999,7 @@
 								(setq glyph_db (parse-cff-glyph byte_data g_offset g_len scale_factor)))))
 					(:t (bind '(g_offset g_len) (get-ttf-glyph-offset-and-len byte_data tables index_to_loc_format g_index))
 						(and (> g_offset 0) (> g_len 0)
-							(setq glyph_db (parse-ttf-glyph byte_data g_offset g_len scale_factor)))))
+							(setq glyph_db (parse-ttf-glyph byte_data g_offset g_len scale_factor tables index_to_loc_format)))))
 				(unless glyph_db
 					(setq glyph_db (scatter (Lmap)
 							:min_x +double_0 :max_x +double_0 :min_y +double_0 :max_y +double_0 :commands (list))))
@@ -938,7 +1120,6 @@
 						(defq width (/ (n2d (get-short byte_data (+ glyph_offset +font_path_width))) +double_8192)
 							len (get-uint byte_data (+ glyph_offset +font_path_plen))
 							klen (get-uint byte_data (+ glyph_offset +font_path_klen))
-							min_x 0.0 max_x 0.0 min_y 0.0 max_y 0.0
 							commands (list)
 							kerns (list)
 							g_offset (+ glyph_offset +font_path_size)
@@ -948,8 +1129,7 @@
 									(/ (n2d (get-short byte_data (+ k_offset +font_kern_xkern))) +double_8192)))
 							(++ k_offset +font_kern_size))
 						(when (> len 0)
-							(defq end_g_offset (+ g_offset len)
-								coords_x (list) coords_y (list))
+							(defq end_g_offset (+ g_offset len))
 							(while (< g_offset end_g_offset)
 								(defq type (get-short byte_data (+ g_offset +font_path_element_type)))
 								(cond
@@ -957,8 +1137,6 @@
 										(defq rx (/ (n2d (get-short byte_data (+ g_offset +font_line_element_x))) +double_8192)
 											ry (/ (n2d (get-short byte_data (+ g_offset +font_line_element_y))) +double_8192))
 										(++ g_offset +font_line_element_size)
-										(push coords_x rx)
-										(push coords_y ry)
 										(push commands (list type rx ry)))
 									((= type +font_element_curve)
 										(defq rx1 (/ (n2d (get-short byte_data (+ g_offset +font_line_element_x))) +double_8192)
@@ -968,8 +1146,6 @@
 											rx (/ (n2d (get-short byte_data (+ g_offset +font_curve_element_x2))) +double_8192)
 											ry (/ (n2d (get-short byte_data (+ g_offset +font_curve_element_y2))) +double_8192))
 										(++ g_offset +font_curve_element_size)
-										(push coords_x rx1 rx2 rx)
-										(push coords_y ry1 ry2 ry)
 										(push commands (list type rx1 ry1 rx2 ry2 rx ry)))
 									((= type +font_element_quad)
 										(defq rx1 (/ (n2d (get-short byte_data (+ g_offset +font_line_element_x))) +double_8192)
@@ -977,16 +1153,10 @@
 											rx (/ (n2d (get-short byte_data (+ g_offset +font_quad_element_x1))) +double_8192)
 											ry (/ (n2d (get-short byte_data (+ g_offset +font_quad_element_y1))) +double_8192))
 										(++ g_offset +font_quad_element_size)
-										(push coords_x rx1 rx)
-										(push coords_y ry1 ry)
 										(push commands (list type rx1 ry1 rx ry)))
 									;what no element is, of a file that is damaged, passed over
 									(:t (++ g_offset +font_path_element_size))))
-							(when (nempty? coords_x)
-								(setq min_x (reduce (const min) coords_x)
-									max_x (reduce (const max) coords_x)
-									min_y (reduce (const min) coords_y)
-									max_y (reduce (const max) coords_y)))
+							(bind '(min_x min_y max_x max_y) (commands-bounds commands))
 							(push active_glyphs (scatter (Lmap)
 									:char_code c :offset glyph_offset :advance width
 									:min_x min_x :max_x max_x :min_y min_y :max_y max_y

@@ -1,1 +1,67 @@
-:t
+(report-header "Whiteboard panels: a menu's cells, and a pointer that taps one, drags it and shuts it")
+
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+(import "lib/cwb/panel.inc")
+
+(defun wq-ints (cell) (cat (slice cell 0 2) (map! (const n2i) (list cell) 2 -1)))
+(bind '(wq_cells wq_w wq_h) (cell-rows '(((:a 1) (:b :nil) (:c 3)) () ((:d 4))) 2 10.0))
+(assert-list-eq "a row goes on under itself, the next is on a line of its own, and one of none has no room"
+	'((:a 1 0 0 10 10) (:b :nil 10 0 20 10) (:c 3 0 10 10 20) (:d 4 0 20 10 30)) (map wq-ints wq_cells))
+(assert-list-eq "as wide as so many, as high as its lines" '(20.0 30.0) (list wq_w wq_h))
+(assert-true "a line of an icon has round ends, but as is said" (progn (defq wq_line (pal-line (cwb-d-line 0 0 4 4) :cap2 :butt))
+	(every (# (eql (cwb-get wq_line %0) %1)) '(:cap1 :cap2 :join) '(:round :butt :round))))
+
+;a menu of three cells, two on the first line, that keeps what was tapped
+(defclass Wq-menu (board x y) (Panel board x y)
+	(def this :tapped (list))
+	(defmethod :layout () (cell-rows '(((:pen 1) (:pen 2) (:rub :nil))) 2 20.0))
+	(defmethod :tap (cell event) (push (get :tapped this) (list (first cell) (second cell) (third event))) this))
+(defq wq_board (Board (cwb-doc 400 300)) wq_menu (Wq-menu wq_board 200 100) wq_stage (. wq_board :get_stage))
+(. wq_stage :add wq_menu)
+(assert-list-eq "its own cells and the cross, the last" '(:pen :pen :rub :close) (map (const first) (. wq_menu :get_cells)))
+;40 by 40 of cells, 6 round them and between them and a bar of 16
+(assert-list-eq "a bar over them, and room round" '(52.0 74.0) (get :size wq_menu))
+(assert-list-eq "a cell is where it says, and what is there is the cell" '((:pen 2) (:pen 1) (:rub :nil))
+	(map (lambda ((what &optional val))
+		(bind '(x y) (. wq_menu :where what val))
+		(bind '(px py) (. wq_menu :to_own x y))
+		(slice (. wq_menu :cell_at px py) 0 2)) '((:pen 2) (:pen) (:rub))))
+(assert-eq "one it has not is nowhere" :nil (. wq_menu :where :pen 3))
+(assert-eq "its bar is by its top" :bar (. wq_menu :cell_at 0.0 -30.0))
+(assert-eq "between the cells is none" :nil (. wq_menu :cell_at 0.0 -17.0))
+
+(defun wq-does (pid buttons at)
+	; (wq-does pid buttons at) -> (tapped ox oy)
+	(. wq_menu :pointers wq_stage (list (ptr-event pid :mouse buttons (first at) (second at))))
+	(cat (list (get :tapped wq_menu)) (map (const n2i) (get :origin wq_menu))))
+(defq wq_two (. wq_menu :where :pen 2) wq_rub (. wq_menu :where :rub) wq_bar (list 200.0 68.0))
+(wq-does 1 1 wq_two)
+(assert-list-eq "down on a cell is no tap yet" '(() 200 100) (list (get :tapped wq_menu) 200 100))
+(assert-list-eq "up on it is, by the button that went down" '(((:pen 2 1)) 200 100) (wq-does 1 0 wq_two))
+(wq-does 1 1 wq_two) (wq-does 1 1 wq_rub)
+(assert-list-eq "up on another is not, and it has not moved" '(((:pen 2 1)) 200 100) (wq-does 1 0 wq_rub))
+(wq-does 1 1 wq_rub) (wq-does 2 1 wq_two) (wq-does 1 0 wq_rub)
+(assert-list-eq "two pointers are each their own" '(((:pen 2 1) (:rub :nil 1) (:pen 2 1)) 200 100) (wq-does 2 0 wq_two))
+(wq-does 1 1 wq_bar)
+(assert-list-eq "dragged by its bar it goes as far as the pointer" '(3 210 95) (progn (defq wq_now (wq-does 1 1 '(210.0 63.0))) (cat (list (length (first wq_now))) (rest wq_now))))
+(wq-does 1 0 '(210.0 63.0))
+(assert-list-eq "let go of it stays" '(210 95) (rest (wq-does 1 0 '(300.0 200.0))))
+
+;the board seen twice as big, and a quarter turned: the panel is as big on the screen
+(. wq_menu :to_own 0 0)
+(def wq_board :zoom 2.0)
+(assert-list-eq "seen twice as big, a point of the document is two of its own" '(20.0 -10.0) (. wq_menu :to_own 220 90))
+(def wq_board :view_turn +fp_hpi)
+(assert-true "turned too, a cell is still where it says" (progn
+	(bind '(wq_px wq_py) (apply (# (. wq_menu :to_own %0 %1)) (. wq_menu :where :pen 2)))
+	(eql (. wq_menu :cell_at wq_px wq_py) (second (. wq_menu :get_cells)))))
+
+(def wq_board :zoom 1.0 :view_turn :nil)
+(assert-true "a point of it is on it" (. wq_menu :hit 210 95))
+(assert-eq "one off it is not" :nil (. wq_menu :hit 300 95))
+(defq wq_cross (. wq_menu :where :close))
+(wq-does 1 1 wq_cross) (wq-does 1 0 wq_cross)
+(assert-eq "its cross shuts it" :t (get :shut wq_menu))
+(assert-eq "then no point of it is" :nil (. wq_menu :hit 210 95))
+(assert-eq "nor is the cross a tap" 3 (length (get :tapped wq_menu)))

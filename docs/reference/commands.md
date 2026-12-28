@@ -403,7 +403,7 @@ Usage: cp [options] path1 path2
     options:
         -h --help: this help info.
 
-    Copy file path1 to path2.
+    Copy file path1 to path2. If it can not be, that is said.
 ```
 ## ctf
 ```code
@@ -1297,7 +1297,8 @@ Usage: mv [options] path1 path2
     options:
         -h --help: this help info.
 
-    Move file path1 to path2.
+    Move file path1 to path2. If it can not be, that is said, and path1
+    is left as it was.
 ```
 ## nettest
 ```code

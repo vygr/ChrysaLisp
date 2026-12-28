@@ -129,6 +129,9 @@
 		(vpif (list c '= (ascii-code ".")))
 			(vp-cpy-cr 1 dot)
 		(else)
+			;what is below the digits ends it, before the bit that makes a
+			;letter a small one makes a digit of a control char
+			(breakif (list c '< (ascii-code "0")) 'digits)
 			(vp-or-cr (- (ascii-code "a") (ascii-code "A")) c)
 			(vpif (list c '>= (ascii-code "a")))
 				(vp-sub-cr (- (ascii-code "a") 10) c)
@@ -136,7 +139,6 @@
 				(breakif (list c '> (ascii-code "9")) 'digits)
 				(vp-sub-cr (ascii-code "0") c)
 			(endif)
-			(breakif `(,c < 0) 'digits)
 			(breakif `(,c >= ,base) 'digits)
 			(vp-simd vp-mul-rr `(,base) `(,num ,dot))
 			(vp-add-rr c num)
@@ -187,10 +189,14 @@
 	(vpif (list c '= (ascii-code "-")))
 		(vp-add-cr +byte_size bufp)
 		(vp-cpy-cr -1 minus)
+		(assign `((,bufp 0 ub)) `(,c))
 	(endif)
 
-	;base
-	(assign `((,bufp 1 ub)) `(,base))
+	;base, said by the letter after a leading 0
+	(vp-xor-rr base base)
+	(vpif (list c '= (ascii-code "0")))
+		(assign `((,bufp 1 ub)) `(,base))
+	(endif)
 	(vp-add-cr 2 bufp)
 	(vp-or-cr (- (ascii-code "a") (ascii-code "A")) base)
 	(vpif `(,base = (ascii-code "x")))
