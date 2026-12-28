@@ -67,102 +67,87 @@
 	(defq tries 0 said :nil)
 	(until (or (first (setq said (lt-held-once key mode cmd))) (< (second said) 9000000) (= (++ tries) 5)))
 	(first said))
-(pipe-run "echo lock_test_data | save tests/scratch/tmp_lock_test.txt" (lambda (&ignore) :nil))
-(pipe-run "cat tests/scratch/tmp_lock_test.txt" (lambda (&ignore) :nil))
-;the history read before the rm, which takes a write lock of its own
-(defq hist2 (lock-history-rpc))
-(pipe-run "rm tests/scratch/tmp_lock_test.txt" (lambda (&ignore) :nil))
-(assert-true "lock-history contains save write lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_lock_test.txt (lock write)") %0)) hist2))
-(assert-true "lock-history contains save write unlock"
-	(some (# (if (eql %0 "tests/scratch/tmp_lock_test.txt (unlock write)") %0)) hist2))
-(assert-true "lock-history contains cat read lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_lock_test.txt (lock read)") %0)) hist2))
-(assert-true "lock-history contains cat read unlock"
-	(some (# (if (eql %0 "tests/scratch/tmp_lock_test.txt (unlock read)") %0)) hist2))
+(defun lt-quiet (cmd)
+	(pipe-run cmd (lambda (&ignore) :nil)))
+(defun lt-logs? (work &rest entries)
+	; (lt-logs? work entry ...) -> :t | :nil
+	;(work) leaves all of these in the history. It is the last
+	;+lock_max_history locks of the whole network, and the modules beside
+	;this one take hundreds a second between them: so it is read as soon as
+	;the work is done, and that is done again if it was full and had lost one
+	(defq tries 0 hist (list))
+	(until (or (every (# (find %0 hist)) entries) (= (++ tries) 6)
+			(and (nempty? hist) (< (length hist) +lock_max_history)))
+		(work)
+		(setq hist (ifn (lock-history-rpc) (list))))
+	(if (every (# (find %0 hist)) entries) :t))
+(assert-true "save's write lock, had and let go"
+	(lt-logs? (lambda () (lt-quiet "echo lock_test_data | save tests/scratch/tmp_lock_test.txt"))
+		"tests/scratch/tmp_lock_test.txt (lock write)" "tests/scratch/tmp_lock_test.txt (unlock write)"))
+(assert-true "cat's read lock, had and let go"
+	(lt-logs? (lambda () (lt-quiet "cat tests/scratch/tmp_lock_test.txt"))
+		"tests/scratch/tmp_lock_test.txt (lock read)" "tests/scratch/tmp_lock_test.txt (unlock read)"))
+(lt-quiet "rm tests/scratch/tmp_lock_test.txt")
 
-; --- Test cp, mv, dump, rle, lz4, rm locking ---
-(pipe-run "echo cp_data | save tests/scratch/tmp_cp_src.txt" (lambda (&ignore) :nil))
+; --- Test cp, mv, dump, rle, lz4, huff, head, tail, rm locking ---
+(lt-quiet "echo cp_data | save tests/scratch/tmp_cp_src.txt")
 (assert-true "cp waits for its source's read lock"
 	(lt-held-up? "tests/scratch/tmp_cp_src.txt" +lock_mode_write "cp tests/scratch/tmp_cp_src.txt tests/scratch/tmp_cp_dst.txt"))
-(pipe-run "mv tests/scratch/tmp_cp_dst.txt tests/scratch/tmp_mv_dst.txt" (lambda (&ignore) :nil))
-(pipe-run "dump tests/scratch/tmp_mv_dst.txt" (lambda (&ignore) :nil))
-(pipe-run "rle tests/scratch/tmp_mv_dst.txt" (lambda (&ignore) :nil))
-(pipe-run "lz4 tests/scratch/tmp_mv_dst.txt" (lambda (&ignore) :nil))
-(pipe-run "rm tests/scratch/tmp_cp_src.txt" (lambda (&ignore) :nil))
-(pipe-run "rm tests/scratch/tmp_mv_dst.txt" (lambda (&ignore) :nil))
-
-(defq hist3 (lock-history-rpc))
-(assert-true "lock-history contains cp dst and mv src write lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_cp_dst.txt (lock write)") %0)) hist3))
-(assert-true "lock-history contains mv dst and its removal's write lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_mv_dst.txt (lock write)") %0)) hist3))
-(assert-true "lock-history contains dump read lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_mv_dst.txt (lock read)") %0)) hist3))
+(assert-true "cp's read lock of the one and write lock of the other"
+	(lt-logs? (lambda () (lt-quiet "cp tests/scratch/tmp_cp_src.txt tests/scratch/tmp_cp_dst.txt"))
+		"tests/scratch/tmp_cp_src.txt (lock read)" "tests/scratch/tmp_cp_dst.txt (lock write)"))
+;one moved is no longer there to move again, so it is made each time
+(assert-true "mv's write lock of both"
+	(lt-logs? (lambda ()
+			(lt-quiet "cp tests/scratch/tmp_cp_src.txt tests/scratch/tmp_mv_src.txt")
+			(lt-quiet "mv tests/scratch/tmp_mv_src.txt tests/scratch/tmp_mv_dst.txt"))
+		"tests/scratch/tmp_mv_src.txt (lock write)" "tests/scratch/tmp_mv_dst.txt (lock write)"))
+(each (lambda (cmd)
+		;each of a file of its own, so it is its own lock that is seen
+		(defq file (cat "tests/scratch/tmp_read_" cmd ".txt"))
+		(lt-quiet (cat "cp tests/scratch/tmp_mv_dst.txt " file))
+		(assert-true (cat cmd "'s read lock, had and let go")
+			(lt-logs? (lambda () (lt-quiet (cat cmd " " file))) (cat file " (lock read)") (cat file " (unlock read)")))
+		(lt-quiet (cat "rm " file)))
+	'("dump" "rle" "lz4" "huff" "head" "tail"))
+(assert-true "rm's write lock"
+	(lt-logs? (lambda () (lt-quiet "rm tests/scratch/tmp_mv_dst.txt")) "tests/scratch/tmp_mv_dst.txt (lock write)"))
+(lt-quiet "rm tests/scratch/tmp_cp_src.txt")
+(lt-quiet "rm tests/scratch/tmp_cp_dst.txt")
 
 ; --- Test edit command locking ---
-(pipe-run "echo original | save tests/scratch/tmp_edit.txt" (lambda (&ignore) :nil))
-(pipe-run "edit -q -c (edit-delete) tests/scratch/tmp_edit.txt" (lambda (&ignore) :nil))
-(pipe-run "rm tests/scratch/tmp_edit.txt" (lambda (&ignore) :nil))
+(lt-quiet "echo original | save tests/scratch/tmp_edit.txt")
+(assert-true "edit's read lock and its write lock"
+	(lt-logs? (lambda () (lt-quiet "edit -q -c (edit-delete) tests/scratch/tmp_edit.txt"))
+		"tests/scratch/tmp_edit.txt (lock read)" "tests/scratch/tmp_edit.txt (lock write)"))
+(lt-quiet "rm tests/scratch/tmp_edit.txt")
 
-(defq hist4 (lock-history-rpc))
-(assert-true "lock-history contains edit read lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_edit.txt (lock read)") %0)) hist4))
-(assert-true "lock-history contains edit write lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_edit.txt (lock write)") %0)) hist4))
-
-; --- Test diff, patch, sed, huff locking ---
-(pipe-run "echo line1 | save tests/scratch/tmp_da.txt" (lambda (&ignore) :nil))
-(pipe-run "echo line2 | save tests/scratch/tmp_db.txt" (lambda (&ignore) :nil))
-(pipe-run "diff tests/scratch/tmp_da.txt tests/scratch/tmp_db.txt" (lambda (&ignore) :nil))
-(pipe-run "patch tests/scratch/tmp_da.txt tests/scratch/tmp_db.txt" (lambda (&ignore) :nil))
-(pipe-run "sed -e line1 -r changed tests/scratch/tmp_da.txt" (lambda (&ignore) :nil))
-(pipe-run "huff tests/scratch/tmp_da.txt" (lambda (&ignore) :nil))
-(pipe-run "rm tests/scratch/tmp_da.txt" (lambda (&ignore) :nil))
-(pipe-run "rm tests/scratch/tmp_db.txt" (lambda (&ignore) :nil))
-
-(defq hist5 (lock-history-rpc))
-(assert-true "lock-history contains diff, sed and huff read lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_da.txt (lock read)") %0)) hist5))
-(assert-true "lock-history contains patch read lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_db.txt (lock read)") %0)) hist5))
-(assert-true "lock-history contains rm da write lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_da.txt (lock write)") %0)) hist5))
-(assert-true "tests/scratch/tmp_da.txt removed" (not (file-stream "tests/scratch/tmp_da.txt")))
-(assert-true "tests/scratch/tmp_db.txt removed" (not (file-stream "tests/scratch/tmp_db.txt")))
+; --- Test diff, patch, sed locking ---
+(each (lambda (cmd)
+		(defq name (first (split cmd " ")) a (cat "tests/scratch/tmp_a_" name ".txt") b (cat "tests/scratch/tmp_b_" name ".txt"))
+		(lt-quiet (cat "echo line1 | save " a))
+		(lt-quiet (cat "echo line2 | save " b))
+		(assert-true (cat cmd "'s read lock of both")
+			(lt-logs? (lambda () (lt-quiet (cat cmd " " a " " b))) (cat a " (lock read)") (cat b " (lock read)")))
+		(lt-quiet (cat "rm " a))
+		(lt-quiet (cat "rm " b))
+		(assert-true (cat a " removed") (not (file-stream a)))
+		(assert-true (cat b " removed") (not (file-stream b))))
+	'("diff" "patch" "sed -e line1 -r changed"))
 
 ; --- Test trace command locking ---
 (assert-true "trace waits for obj/vp/'s read lock"
 	(lt-held-up? "obj/vp/" +lock_mode_write "trace sys/task/dump"))
 
-; --- Test head and tail command locking ---
-(pipe-run "echo test_line | save tests/scratch/tmp_head_tail.txt" (lambda (&ignore) :nil))
-(pipe-run "head tests/scratch/tmp_head_tail.txt" (lambda (&ignore) :nil))
-(pipe-run "tail tests/scratch/tmp_head_tail.txt" (lambda (&ignore) :nil))
-(pipe-run "rm tests/scratch/tmp_head_tail.txt" (lambda (&ignore) :nil))
-
-(defq hist9 (lock-history-rpc))
-(assert-true "lock-history contains head and tail read lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_head_tail.txt (lock read)") %0)) hist9))
-(assert-true "lock-history contains head and tail read unlock"
-	(some (# (if (eql %0 "tests/scratch/tmp_head_tail.txt (unlock read)") %0)) hist9))
-
 ; --- Test ctf command locking ---
-(pipe-run "ctf fonts/Chess.ctf" (lambda (&ignore) :nil))
-(defq hist10 (lock-history-rpc))
-(assert-true "lock-history contains ctf read lock"
-	(some (# (if (eql %0 "fonts/Chess.ctf (lock read)") %0)) hist10))
-(assert-true "lock-history contains ctf read unlock"
-	(some (# (if (eql %0 "fonts/Chess.ctf (unlock read)") %0)) hist10))
-
-(pipe-run "cp fonts/Chess.ctf tests/scratch/tmp_font.ctf" (lambda (&ignore) :nil))
-(pipe-run "ctf -c tests/scratch/tmp_font.ctf" (lambda (&ignore) :nil))
-(defq hist11 (lock-history-rpc))
-(assert-true "lock-history contains ctf convert write lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_font.ctf (lock write)") %0)) hist11))
-(assert-true "lock-history contains ctf convert write unlock"
-	(some (# (if (eql %0 "tests/scratch/tmp_font.ctf (unlock write)") %0)) hist11))
-(pipe-run "rm tests/scratch/tmp_font.ctf" (lambda (&ignore) :nil))
+(assert-true "ctf's read lock, had and let go"
+	(lt-logs? (lambda () (lt-quiet "ctf fonts/Chess.ctf")) "fonts/Chess.ctf (lock read)" "fonts/Chess.ctf (unlock read)"))
+(assert-true "ctf's write lock as it converts, had and let go"
+	(lt-logs? (lambda ()
+			(lt-quiet "cp fonts/Chess.ctf tests/scratch/tmp_font.ctf")
+			(lt-quiet "ctf -c tests/scratch/tmp_font.ctf"))
+		"tests/scratch/tmp_font.ctf (lock write)" "tests/scratch/tmp_font.ctf (unlock write)"))
+(lt-quiet "rm tests/scratch/tmp_font.ctf")
 
 ; --- Test with-lock macros ---
 (defq res_write (with-write-lock "tests/scratch/tmp_macro_write.txt"
@@ -174,17 +159,11 @@
 		(load "tests/scratch/tmp_macro_write.txt")))
 (assert-eq "with-read-lock returns body result" "macro_data" res_read)
 
-;the history read before the rm, which takes a write lock of its own
-(defq hist12 (lock-history-rpc))
-(pipe-run "rm tests/scratch/tmp_macro_write.txt" (lambda (&ignore) :nil))
-(assert-true "lock-history contains macro write lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_macro_write.txt (lock write)") %0)) hist12))
-(assert-true "lock-history contains macro write unlock"
-	(some (# (if (eql %0 "tests/scratch/tmp_macro_write.txt (unlock write)") %0)) hist12))
-(assert-true "lock-history contains macro read lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_macro_write.txt (lock read)") %0)) hist12))
-(assert-true "lock-history contains macro read unlock"
-	(some (# (if (eql %0 "tests/scratch/tmp_macro_write.txt (unlock read)") %0)) hist12))
+(assert-true "with-write-lock's and with-read-lock's, had and let go"
+	(lt-logs? (lambda () (with-write-lock "tests/scratch/tmp_macro_write.txt" 1) (with-read-lock "tests/scratch/tmp_macro_write.txt" 1))
+		"tests/scratch/tmp_macro_write.txt (lock write)" "tests/scratch/tmp_macro_write.txt (unlock write)"
+		"tests/scratch/tmp_macro_write.txt (lock read)" "tests/scratch/tmp_macro_write.txt (unlock read)"))
+(lt-quiet "rm tests/scratch/tmp_macro_write.txt")
 
 (report-header "Lock Edges: contention, shared reads, key hierarchy, waiting claims, history cap")
 
