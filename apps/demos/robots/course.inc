@@ -131,6 +131,29 @@
 	(on)
 	(push out (piece +kind_gate)))
 
+(defun way-back (way)
+	; (way-back way) -> way
+	;the other way round
+	(% (+ way 2) +way_size))
+
+(defun piece-turned (piece to_way)
+	; (piece-turned piece to_way) -> piece
+	;a piece as it is to one that goes over it that way: from its far end what
+	;went up goes down, and what bent to the left bends to the right, by its seed
+	(enum-bind +piece piece kind seed hard held state east north way level rise)
+	(if (= to_way (way-back way)) (list kind (inc seed) hard held state east north to_way (+ level rise) (neg rise))
+		(list kind seed hard held state east north to_way level rise)))
+
+(defun course-turned (pieces)
+	; (course-turned pieces) -> (piece ...)
+	;a course as it is to one that goes over it from its end to its start: into each
+	;piece the way that it was left by
+	(defq way (elem-get (last pieces) +piece_way))
+	(rmap (lambda (piece)
+			(defq to_way (way-back way))
+			(setq way (elem-get piece +piece_way))
+			(piece-turned piece to_way)) pieces))
+
 (defun course-long (pieces)
 	; (course-long pieces) -> double
 	;how far it is from its start to its end, along the middle of it
@@ -483,5 +506,5 @@
 	(nums-convert (boxes-verts boxes) (floats)))
 
 ;module
-(export-symbols '(course-plan course-long piece-middle piece-model piece-bend piece-head course-at box-between piece-boxes course-lamps piece-pack pack-boxes post-boxes course-around course-solids boxes-verts boxes-mesh boxes-row piece-row))
+(export-symbols '(course-plan course-long way-back piece-turned course-turned piece-middle piece-model piece-bend piece-head course-at box-between piece-boxes course-lamps piece-pack pack-boxes post-boxes course-around course-solids boxes-verts boxes-mesh boxes-row piece-row))
 (env-pop)

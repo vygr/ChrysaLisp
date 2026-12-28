@@ -111,18 +111,22 @@
 ;may join is, -1 for none, which it is given to meet, -1 for none, and what it
 ;senses of them, and how much each lane is taken by those it would come up with. Of its school: the metres it went, how often it
 ;fell, was stuck and cleared a piece, how its exam went, an +exam, how long
-;that took, and of each +ask how many acts it was asked for it, and how well it
+;that took and the piece it ended on, and of each +ask how many acts it was asked for it, and how well it
 ;did as asked in them, 1 each at best; how many charge packs it had, and how many it
 ;went by that it was hurt enough for. And its last act
 (enums +keep 0
 	(group try (enum phase far stuck age astray solid beside lane rate tip tip_by along) (erange slope 2) (enum hurt had))
 	(group order (enum pace face load))
 	(group squad (enum crowded join mate) (erange seen +mates_size) (erange taken +lanes_many))
-	(group school (enum metres falls stucks treats exam took) (erange asked +ask_size) (erange obeyed +ask_size) (enum charges missed))
+	(group school (enum metres falls stucks treats exam took sat) (erange asked +ask_size) (erange obeyed +ask_size) (enum charges missed))
 	(erange acts +act_size))
 ;an exam is of the first piece it is put on
 (enums +exam 0
 	(enum none cleared fell stuck))
+;and is one sat, with no chance in it: by each alone, or by all of a squad at once,
+;half of them the other way
+(enums +sit 0
+	(enum none alone among))
 
 ;a piece of a course: its middle, the way into it and the way out, how much
 ;higher it is left than come onto, how far to the side its middle goes, there and

@@ -35,6 +35,10 @@
 ;1 for robots each on a way of its own over one ground, 0 for those of a course:
 ;where one is of another is then by how that looks, not by how far along it is
 (definput :int own_ways 0)
+;how many pieces there are before those same ones as they are to one that goes over
+;them the other way, 0 for none: two of one ground and not one way are as those on
+;ways of their own are
+(definput :int turned_from 0)
 
 (defconst
 	;how near a mate is put in with it, and how near it is sensed
@@ -69,6 +73,10 @@
 	(if (= own_ways 1) (return 0))
 	(int (elem-get pieces (+ (* (int (floor (/ (elem-get minds (+ (* which +keep_size) +keep_far)) +piece_metres))) +tell_size) +tell_course_first))))
 
+;the ground that course is over, the same of both the ways over it
+(defun ground-of :int (:int course)
+	(if (>= course turned_from) (- course turned_from) course))
+
 (defun main :void (:int thing)
 	(defq first (* thing +thing_part_size +state_row_size) m (* thing +keep_size) plan (* (elem-get kinds thing) +plan_size) mates_from (* squad (/ thing squad)) body (robot-at thing) course (course-of thing)
 		ahead (quatw-turn (vec4 (elem-get state (+ first +state_row_turn)) (at3 (+ first +state_row_turn 1))) (vec3 0.0 0.0 1.0)) facing (atan2 (:x ahead) (:z ahead))
@@ -80,7 +88,9 @@
 	(for (k 0 +squad_most)
 		(when (>= k squad) (break))
 		(defq other (+ mates_from k))
-		(when (and (/= other thing) (= (course-of other) course))
+		(defq its_course (course-of other))
+		(when (and (/= other thing) (= (ground-of its_course) (ground-of course)))
+			(defq by_looks (or (= own_ways 1) (/= its_course course)))
 			(defq off (- (robot-at other) body) far (length off) its (- (at3 (+ (* other +thing_part_size +state_row_size) +state_row_vel)) vel))
 			(when (< far see_far)
 				(setq many (+ many 1.0) middle (+ middle off) goes (+ goes its))
@@ -95,8 +105,8 @@
 			(if (and (< (abs (dot off side)) (+ (elem-get plans (+ plan +plan_wide)) wide clear_room)) (< (abs (dot off on)) (+ (elem-get plans (+ plan +plan_long)) long clear_room)) (< (abs (:y off)) clear_up)) (setq crowded 1.0))
 			;the lanes it takes: all of those it is beside, and of those behind it the
 			;more the nearer and the slower it gets on
-			(defq mind (* other +keep_size) long_both (+ (elem-get plans (+ plan +plan_long)) long) room (+ (elem-get plans (+ plan +plan_wide)) wide pass_room) before (if (= own_ways 1) (dot off on) (- (elem-get minds (+ mind +keep_far)) far_on))
-				rate (if (= own_ways 1) (dot (+ its vel) on) (elem-get minds (+ mind +keep_rate))) beside (if (= own_ways 1) (+ (elem-get minds (+ m +keep_beside)) (dot off side)) (elem-get minds (+ mind +keep_beside))))
+			(defq mind (* other +keep_size) long_both (+ (elem-get plans (+ plan +plan_long)) long) room (+ (elem-get plans (+ plan +plan_wide)) wide pass_room) before (if by_looks (dot off on) (- (elem-get minds (+ mind +keep_far)) far_on))
+				rate (if by_looks (dot (+ its vel) on) (elem-get minds (+ mind +keep_rate))) beside (if by_looks (+ (elem-get minds (+ m +keep_beside)) (dot off side)) (elem-get minds (+ mind +keep_beside))))
 			(when (and (> before (- long_both)) (< before pass_far) (< (abs (:y off)) clear_up))
 				(defq much (if (< before long_both) 1.0 (* (- 1.0 (/ (- before long_both) pass_far)) (clamp (* 2.0 (- 1.0 (/ rate quick))) 0.0 1.0))))
 				(for (l 0 +lanes_many)

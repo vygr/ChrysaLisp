@@ -32,11 +32,6 @@
 
 ;module
 
-(defun way-back (way)
-	; (way-back way) -> way
-	;the other way round
-	(% (+ way 2) +way_size))
-
 (defun arena-size (grade)
 	; (arena-size grade) -> (across along)
 	(elem-get +arena_sizes grade))
@@ -114,6 +109,6 @@
 	((if (= mode +mode_battle) arena-plan course-plan) name grade))
 
 ;module
-(export-symbols '(arena-size arena-bases arena-plan arena-lamps ground-plan way-back))
+(export-symbols '(arena-size arena-bases arena-plan arena-lamps ground-plan))
 (export-classes '())
 (env-pop)

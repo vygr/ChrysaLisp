@@ -86,15 +86,7 @@
 		;that between two nodes that are linked, turned to be gone over from the one
 		;to the other
 		(raise :across)
-		(. this :turned (. this :piece (+ (% a across) (% b across)) (+ (/ a across) (/ b across))) (way-between a b)))
-
-	(defmethod :turned (piece to_way)
-		; (. arena :turned piece to_way) -> piece
-		;a piece as it is to one that goes over it that way: from its far end what
-		;went up goes down, and what bent to the left bends to the right, by its seed
-		(enum-bind +piece piece kind seed hard held state east north way level rise)
-		(if (= to_way (way-back way)) (list kind (inc seed) hard held state east north to_way (+ level rise) (neg rise))
-			(list kind seed hard held state east north to_way level rise)))
+		(piece-turned (. this :piece (+ (% a across) (% b across)) (+ (/ a across) (/ b across))) (way-between a b)))
 
 	(defmethod :path (nodes)
 		; (. arena :path (node ...)) -> (piece ...)
@@ -102,7 +94,7 @@
 		(defq out (list) last_way +way_north)
 		(each (lambda (node)
 				(defq next (if (< (inc (!)) (length nodes)) (elem-get nodes (inc (!)))) on (if next (way-between node next) last_way))
-				(push out (. this :turned (. this :at node) (if (= (!) 0) on last_way)))
+				(push out (piece-turned (. this :at node) (if (= (!) 0) on last_way)))
 				(when next
 					(push out (. this :link node next))
 					(setq last_way on)))
@@ -144,7 +136,7 @@
 					way (if (= (length from_ends) 2) (elem-get piece +piece_way)
 						(if (> (abs (first off)) (abs (third off))) +way_east +way_north)))
 				(if (< (nums-dot off (way-doubles way)) +double_0) (setq way (way-back way)))
-				(setq best (list (. this :turned piece way))))
+				(setq best (list (piece-turned piece way))))
 			(:t (each (lambda (from)
 					(each (lambda (end)
 							(when (defq route (graph-route nodes from end cost))

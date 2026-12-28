@@ -41,9 +41,12 @@
 (definput :int kind 0)
 (definput :int thing_from 0)
 (definput :int thing_step 1)
-;what it is asked, a +how; exam 1 for a piece each in turn and no chance in it
+;what it is asked, a +how; and the exam it is, a +sit, a piece each in turn and no
+;chance in it; and how many pieces there are before those same ones as they are to
+;one that goes over them the other way, course by course, 0 for none of those
 (definput :int how 0)
 (definput :int exam 0)
+(definput :int turned_from 0)
 (definput :int seed 1)
 ;the pieces to start on, from and up to
 (definput :int piece_from 0)
@@ -60,11 +63,11 @@
 	near_end 1.0
 	;what a piece cleared earns, a fall costs, and each act for how far it
 	;leans and how much it is not the act before
-	;how much more a metre is with its mates near, that many of them
+	;how much an act is with a mate touched, or as good as
 	;and how much each metre it is out of its lane is, up to stray_most
 	;and how fast a trot is that a metre is paid as a metre for, a slower one's
 	;more, else it earns less by going than its falls cost it, and stands
-	treat 1.0 fall 2.0 trot_paid 1.4 with_mates 0.3 lean_cost 0.02 change_cost 0.004 stray_cost 0.01 stray_most 1.5
+	treat 1.0 fall 2.0 trot_paid 1.4 touch_cost 0.03 lean_cost 0.02 change_cost 0.004 stray_cost 0.01 stray_most 1.5
 	;how it is started: how near the start of a course and of any other piece,
 	;how far to the side and turned at most, and how far on it
 	;is looked where that is; and how far on it is looked for at a
@@ -76,6 +79,10 @@
 	cut_step 0.4 cut_looks 14
 	;how often it joins a mate as it is put down, and not on a piece by itself
 	join_odds 0.75
+	;in an exam among its mates: how many pieces one is to clear and not fall, how many
+	;from its end of the course the last of them are, and how far to a side of the
+	;middle each of two abreast is
+	sit_pieces 4.0 sit_from 2 sit_side 0.7
 	;how often it is shoved, an act, and how hard at most, metres a second
 	shove_odds 0.01 shove_most 0.8
 	;where what it carries is, and what hits it, over its body's middle, and how
@@ -254,6 +261,17 @@
 	0)
 
 ;a chance of a robot at a step, from -1 to 1
+(defun piece-first :int (:int piece)
+	(int (elem-get pieces (+ (* piece +tell_size) +tell_course_first))))
+
+(defun piece-last :int (:int piece)
+	(int (elem-get pieces (+ (* piece +tell_size) +tell_course_last))))
+
+;the same piece as it is to one that goes the other way
+(defun piece-over :int (:int piece)
+	(defq ends (+ (piece-first piece) (piece-last piece)))
+	(if (< piece turned_from) (- (+ ends turned_from) piece) (- ends turned_from piece)))
+
 (defun either-way :float (:int thing which)
 	(- (* 2.0 (chance seed thing which)) 1.0))
 
@@ -313,7 +331,7 @@
 				((or (>= (+ far near_end) (* last +piece_metres)) (> age age_most)) (setq ended +rl_end_short)))
 			;asked for less than all it can, it earns by how near it is to that: how
 			;fast it is to go, and the way it is to face
-			(defq earns (* gain (max 1.0 (/ trot_paid (elem-get plans (+ plan +plan_quick)))) (+ 1.0 (* with_mates (elem-get minds (+ m +keep_seen +mates_many))))))
+			(defq earns (* gain (max 1.0 (/ trot_paid (elem-get plans (+ plan +plan_quick))))))
 			(when (not free)
 				(defq way (- (course-at (+ far far_step)) (course-at far)) to (* pace (elem-get plans (+ plan +plan_quick)) (normalize (vec3 (:x way) 0.0 (:z way)))) goes (at3 (+ first_at +state_row_vel))
 					near_it (- 1.0 (/ (length (- (vec3 (:x goes) 0.0 (:z goes)) to)) ask_wide)) does (mix (max near_it (- ask_worst)) (cos (elem-get minds (+ m +keep_astray))) ask_facing)
@@ -331,12 +349,12 @@
 				(elem-set minds (+ m +keep_charges) (+ (elem-get minds (+ m +keep_charges)) 1.0)))
 			(if (and (> cleared 0.0) (> hurt +pack_hurt) (> (elem-get pieces (+ row_was +tell_there)) 0.0) (/= had on_piece))
 				(elem-set minds (+ m +keep_missed) (+ (elem-get minds (+ m +keep_missed)) 1.0)))
-			(if (and (= exam 0) (< (chance seed thing +chance_knock) knock_odds))
+			(if (and (= exam +sit_none) (< (chance seed thing +chance_knock) knock_odds))
 				(setq hurt (+ hurt (mix knock_least knock_most (chance seed thing +chance_knocks)))))
 			(elem-set minds (+ m +keep_hurt) hurt)
 			;all it can take, and that is the end of it, as a fall is
 			(if (and (>= hurt 1.0) (= ended +rl_end_on)) (setq ended +rl_end_good))
-			(elem-set earned (+ e +rl_earned_paid) (- (+ earns (* treat cleared) (* pack_paid back)) (if (= ended +rl_end_good) fall 0.0) (* lean_cost (- 1.0 up)) (* change_cost change)
+			(elem-set earned (+ e +rl_earned_paid) (- (+ earns (* treat cleared) (* pack_paid back)) (if (= ended +rl_end_good) fall 0.0) (* lean_cost (- 1.0 up)) (* change_cost change) (* touch_cost (elem-get minds (+ m +keep_crowded)) (elem-get minds (+ m +keep_solid)))
 				(if (> pace 0.0) (* stray_cost (min stray_most (abs (- (dot (- body (course-at far)) (course-side far)) (elem-get minds (+ m +keep_lane)))))) 0.0)))
 			(elem-set earned (+ e +rl_earned_end) (float ended))
 			(elem-set minds (+ m +keep_stuck) stuck)
@@ -345,46 +363,62 @@
 			(elem-set minds (+ m +keep_treats) (+ (elem-get minds (+ m +keep_treats)) cleared))
 			(if fallen (elem-set minds (+ m +keep_falls) (+ (elem-get minds (+ m +keep_falls)) 1.0))
 				(if (= ended +rl_end_good) (elem-set minds (+ m +keep_stucks) (+ (elem-get minds (+ m +keep_stucks)) 1.0))))
-			;an exam is of the first piece it is put on
-			(when (and (= (int (elem-get minds (+ m +keep_exam))) +exam_none) (or (> cleared 0.0) (/= ended +rl_end_on)))
-				(elem-set minds (+ m +keep_exam) (float (if (> cleared 0.0) +exam_cleared (if fallen +exam_fell +exam_stuck))))
+			;an exam is of the first piece it is put on, or of so many from there on among
+			;its mates, and the piece it is on is kept till it is over
+			(defq passed (and (> cleared 0.0) (or (/= exam +sit_among) (>= (elem-get minds (+ m +keep_treats)) sit_pieces))) sat (int (floor (/ was +piece_metres))))
+			(when (= (int (elem-get minds (+ m +keep_exam))) +exam_none)
+				(elem-set minds (+ m +keep_sat) (float (if (and (> turned_from 0) (>= sat turned_from)) (piece-over sat) sat)))
+				(if (or passed (/= ended +rl_end_on)) (elem-set minds (+ m +keep_exam) (float (if passed +exam_cleared (if fallen +exam_fell +exam_stuck)))))
 				(elem-set minds (+ m +keep_took) age))
 			;now and then it is shoved
-			(when (and (= exam 0) (= ended +rl_end_on) (< (chance seed thing +chance_shove) shove_odds))
+			(when (and (= exam +sit_none) (= ended +rl_end_on) (< (chance seed thing +chance_shove) shove_odds))
 				(setq i (hit-at first_at q (* shove_most (vec3 (either-way thing +chance_shove_x) 0.0 (either-way thing +chance_shove_z))))))
 			;what it carries bears down on it, and it is asked for something else
-			(when (and (= exam 0) (= ended +rl_end_on))
+			(when (and (= exam +sit_none) (= ended +rl_end_on))
 				(setq i (hit-at first_at q (vec3 0.0 (- (* dt gravity (elem-get minds (+ m +keep_load)))) 0.0)))
 				(if (or (< (chance seed thing +chance_ask) ask_odds) (and (< pace 0.0) (<= far (+ back_to look_step))))
 					(elem-set minds (+ m +keep_pace) (ask-of thing (heading-of q)))))))
 	(when (or fresh (/= ended +rl_end_on))
-		(defq wide (- piece_to piece_from) piece (+ piece_from (if (= exam 1) (- row_of (* wide (/ row_of wide))) (least-of (- wide 1) (int (* (float wide) (chance seed thing +chance_piece))))))
-			at_last (int (elem-get pieces (+ (* piece +tell_size) +tell_course_last))) at_first (int (elem-get pieces (+ (* piece +tell_size) +tell_course_first))))
-		;or where a mate of its is
-		(defq join (elem-get minds (+ m +keep_join)) join_piece (int (floor (/ join +piece_metres))))
-		(when (and (= exam 0) (not fresh) (>= join 0.0) (>= join_piece piece_from) (< join_piece piece_to) (< (chance seed thing +chance_joins) join_odds))
-			(setq piece join_piece at_last (int (elem-get pieces (+ (* piece +tell_size) +tell_course_last))) at_first (int (elem-get pieces (+ (* piece +tell_size) +tell_course_first)))))
-		;the last of a course is where it ends
-		(if (= piece at_last) (setq piece (- piece 1)))
+		;half of a squad go the other way, others of the next squad's, but none where each
+		;sits by itself
+		(defq wide (- piece_to piece_from) back (if (or (= turned_from 0) (= exam +sit_alone)) 0 (logand (+ row_of kind) 1))
+			piece (+ piece_from (if (= exam +sit_none) (least-of (- wide 1) (int (* (float wide) (chance seed thing +chance_piece)))) (- row_of (* wide (/ row_of wide))))))
+		;those of an exam sat together are all on one course, half from each end of it, two
+		;abreast, so all of the one half meet all of the other
+		(defq pair (/ kind 2) rank (+ sit_from (/ pair 2)))
+		(if (= exam +sit_among) (setq piece (if (= back 1) (- (piece-last piece) rank) (+ (piece-first piece) rank))))
+		;the last of a course is where it ends, and the first where it does the other way
+		(cond
+			((= back 1) (setq piece (piece-over (most-of piece (+ (piece-first piece) 1)))))
+			(:t (setq piece (least-of piece (- (piece-last piece) 1)))))
+		;or where a mate of its is, or on the next piece, to meet it, if that goes the other way
+		(defq join (elem-get minds (+ m +keep_join)) join_piece (int (floor (/ join +piece_metres))) join_back (if (and (> turned_from 0) (>= join_piece turned_from)) 1 0) join_level (- join_piece (* join_back turned_from)))
+		(when (and (= exam +sit_none) (not fresh) (>= join 0.0) (>= join_level piece_from) (< join_level piece_to) (< (chance seed thing +chance_joins) join_odds))
+			(setq piece (if (= join_back back) join_piece (- (piece-over join_piece) 1)))
+			(setq piece (most-of (piece-first piece) (least-of piece (- (piece-last piece) 1)))))
+		(defq at_first (piece-first piece))
 		;at the start of a course there is nothing behind it to stand on
 		(setq far (+ (* (float piece) +piece_metres) (if (= piece at_first) start_on start_in)))
 		;before a bridge it is too tall for, at the foot of a ramp of it
 		(defq side_by (either-way thing +chance_side) over (if (shut-at (* piece +tell_size) plan) (* +lane_apart (float (/ +lanes_many 2)) (if (< side_by 0.0) -1.0 1.0)) 0.0))
-		(setq i (put-at thing far (if (/= over 0.0) over (if (= exam 1) 0.0 (* start_side side_by))) (if (= exam 1) 0.0 (* (if (< (chance seed thing +chance_turns) start_far_odds) start_far start_turn) (either-way thing +chance_turn)))))
+		(setq i (put-at thing far (cond ((/= over 0.0) over) ((= exam +sit_alone) 0.0) ((= exam +sit_among) (if (= (logand pair 1) 0) sit_side (- sit_side))) (:t (* start_side side_by))) (if (/= exam +sit_none) 0.0 (* (if (< (chance seed thing +chance_turns) start_far_odds) start_far start_turn) (either-way thing +chance_turn)))))
 		(for (k +keep_try_first +keep_school_first) (elem-set minds (+ m k) 0.0))
-		(elem-set minds (+ m +keep_hurt) (cond ((= exam 1) hurt_exam) ((< (chance seed thing +chance_hurt) hurt_odds) (* hurt_most (chance seed thing +chance_hurts))) (:t 0.0)))
+		(elem-set minds (+ m +keep_hurt) (cond ((/= exam +sit_none) hurt_exam) ((< (chance seed thing +chance_hurt) hurt_odds) (* hurt_most (chance seed thing +chance_hurts))) (:t 0.0)))
 		(for (k 0 +act_size) (elem-set minds (+ m +keep_acts k) 0.0))
 		(if fresh (for (k +keep_school_first +keep_acts) (elem-set minds (+ m k) 0.0)))
-		(if (= exam 0) (elem-set minds (+ m +keep_phase) (chance seed thing +chance_phase)))
+		(if (= exam +sit_none) (elem-set minds (+ m +keep_phase) (chance seed thing +chance_phase)))
 		(elem-set minds (+ m +keep_far) far)
 		(elem-set minds (+ m +keep_lane) over)
 		(setq q (at4 (+ first_at +state_row_turn)) body (+ (middle3 g) (at3 first_at)))
-		(elem-set minds (+ m +keep_pace) (if (= exam 0) (ask-of thing (heading-of q)) 1.0))
-		(if (and (= exam 0) (< (chance seed thing +chance_loads) load_odds)) (elem-set minds (+ m +keep_load) (* load_most (chance seed thing +chance_load)))))
+		(elem-set minds (+ m +keep_pace) (if (= exam +sit_none) (ask-of thing (heading-of q)) 1.0))
+		(if (and (= exam +sit_none) (< (chance seed thing +chance_loads) load_odds)) (elem-set minds (+ m +keep_load) (* load_most (chance seed thing +chance_load)))))
 	;what it stands on is the piece it is on, and the one each side of that
 	(defq here (int (floor (/ far +piece_metres))) row (* here +tell_size) course_first (int (elem-get pieces (+ row +tell_course_first))) course_last (int (elem-get pieces (+ row +tell_course_last)))
 		one (* (most-of course_first (- here 1)) +tell_size) two (* (least-of course_last (+ here 1)) +tell_size)
-		solid_first (int (elem-get pieces (+ one +tell_solid_first))) solid_many (- (int (+ (elem-get pieces (+ two +tell_solid_first)) (elem-get pieces (+ two +tell_solids)))) solid_first))
+		;those of a course gone over the other way are in the order they are to one that
+		;is not
+		one_first (int (elem-get pieces (+ one +tell_solid_first))) two_first (int (elem-get pieces (+ two +tell_solid_first))) solid_first (least-of one_first two_first)
+		solid_many (- (most-of (+ one_first (int (elem-get pieces (+ one +tell_solids)))) (+ two_first (int (elem-get pieces (+ two +tell_solids))))) solid_first))
 	(elem-set grounds (+ (* thing +ground_row_size) +ground_row_first) solid_first)
 	(elem-set grounds (+ (* thing +ground_row_size) +ground_row_many) solid_many)
 	;how it leans, goes and spins, as it is to itself

@@ -838,6 +838,8 @@
 (defun looks-made (makers)
 	; (looks-made makers) -> (floats ...)
 	(map (lambda (made)
+			;the other tasks of the node have a turn between each
+			(task-slice)
 			;bare, as a corner of the course has no 1 after its place
 			(defq solid (solid-make :t) part_mark (n2d (!)))
 			(made)

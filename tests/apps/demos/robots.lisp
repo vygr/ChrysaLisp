@@ -796,6 +796,11 @@
 (assert-true "one that is as wide is as it was" (eql rb_wide (net-widen rb_model rb_wide)))
 (assert-eq "and one of another make is no net of theirs" :nil (net-widen rb_model (slice rb_params 0 -2)))
 
+(defq rb_back (course-turned rb_packed) rb_twice (course-turned rb_back))
+(assert-list-eq "a course the other way is of the same squares, from its end" (rmap (const (# (slice %0 +piece_east +piece_way))) rb_packed) (map (const (# (slice %0 +piece_east +piece_way))) rb_back))
+(assert-true "and is gone over by the same places" (every (# (< (vec-dist (course-at rb_packed (* %0 (course-long rb_packed))) (course-at rb_back (* (- +double_1 %0) (course-long rb_packed)))) (const (n2d 0.01))))
+	(list +double_1/10 +double_1/5 +double_1/3 +double_1/2 (const (n2d 0.77)))))
+(assert-list-eq "turned twice it goes as it did" (map (const (# (slice %0 +piece_way (inc +piece_rise)))) rb_packed) (map (const (# (slice %0 +piece_way (inc +piece_rise)))) rb_twice))
 ;its school, a small one: all of its lessons are met, a turn is learnt from, and
 ;an exam says of each kind how it went
 (import "apps/demos/robots/school.inc")
@@ -807,12 +812,13 @@
 	(assert-eq "as many robots as there are squads of as many" 64 (school-many rb_school))
 	(assert-true "each kind learns from a turn, a network of its own" (every (# (every (# (< (const (n2d -1000)) %0 (const (n2d 1000)))) %0)) rb_said))
 	(assert-list-eq "what each kind keeps is by itself" '(32 32) (map (const length) rb_minds))
-	(assert-true "each robot is somewhere on the courses" (every (# (every (# (<= +double_0 (elem-get %0 +keep_far) (* +piece_long (n2d rb_to)))) %0)) rb_minds))
+	(assert-true "each robot is somewhere on the courses" (every (# (every (# (<= +double_0 (elem-get %0 +keep_far) (* +piece_long (n2d (* 2 rb_to))))) %0)) rb_minds))
 	(assert-true "some of each went on" (every (# (some (# (> (elem-get %0 +keep_metres) +double_1/10)) %0)) rb_minds))
 	(assert-true "some of each are asked for less than all they can" (every (# (some (# (> (elem-get %0 (+ +keep_asked +ask_hold)) +double_0)) %0)) rb_minds))
 	(assert-true "and none does better than just as it is asked" (every (# (every (# (every (const <=) (slice %0 +keep_obeyed (+ +keep_obeyed +ask_size)) (slice %0 +keep_asked (+ +keep_asked +ask_size)))) %0)) rb_minds))
 	(assert-true "some carry something" (some (# (some (# (> (elem-get %0 +keep_load) +double_0)) %0)) rb_minds))
-	(defq rb_marks (school-exam rb_school 0 rb_to 12))
+	(assert-true "in lessons half of each kind go over their course the other way" (every (# (< 4 (length (filter (# (> (elem-get %0 +keep_far) (* +piece_long (n2d rb_to)))) %0)) 28)) rb_minds))
+	(defq rb_marks (cat (school-exam rb_school 0 rb_to 12 +sit_among) (school-exam rb_school 0 rb_to 12 +sit_alone)))
 	(each (lambda (marks)
 			(assert-list-eq "an exam has a mark for each kind of piece" (map! (const !) '() 0 +kind_size) (map (const first) marks))
 			(assert-true "and no more are marked than sat it" (<= 1 (reduce (# (+ %0 (elem-get %1 +marks_cleared) (elem-get %1 +marks_fell) (elem-get %1 +marks_stuck))) marks 0) 32)))

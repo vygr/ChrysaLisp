@@ -168,8 +168,9 @@ it is clear of them all.
 
 Each senses its mates as a bird of a flock does: how far off the nearest is and
 how it goes, the middle of those near it and how that goes, and which way is away
-from those too close. No rule of flocking moves them. They earn a little more for
-a metre in company, and what they make of it is theirs to learn.
+from those too close. No rule of flocking moves them, and in the
+school they earn nothing by it: they lose by a touch, and what they make of what they
+sense is theirs to learn.
 
 A course has seven lanes, `+lanes_many`, and each of them chooses one thirty times
 a second, that which costs it least: by the mates ahead that get on slower than its
@@ -366,13 +367,14 @@ from inside, day and night.
 
 `school.inc`. Some three thousand robots at once learn on the GPU, by
 `lib/nn/rl_gpu.inc`, in squads of one of each kind, each kind a network of its own
-and each squad on a course of its own among many, their bodies
+and each squad on a course of its own among many, half of them from its end to its
+start, so they meet as well as catch each other up, their bodies
 stepped by `lib/physics/jointed_gpu.inc`. The two shaders of the mind are the same
 ones: in a game they are native code for the one robot, in the school they are the
 GPU's for all, so what is learnt there is what is done here.
 
-It earns a metre for a metre, up to a third more with mates near, a treat for each piece it clears, and loses by a
-fall. One whose trot is slow earns more a metre, by its own pace, else it would do
+It earns a metre for a metre, a treat for each piece it clears, and loses by a fall and
+by each moment it touches a mate. It senses its mates, and is paid nothing for being near them. One whose trot is slow earns more a metre, by its own pace, else it would do
 better to stand, and learn to. What it tries is a little off what it thinks best,
 less so for those on two feet, that are soonest down by it. Its courses have every kind of piece in them, in eight levels from next to
 nothing, a gap of no width and a stair lower than a walker's step, to as hard as they come, a gap as wide as a long step,
@@ -384,8 +386,10 @@ carry something, up to two fifths of what their body weighs, and half of them ar
 asked for less than all they can, to hold and face a way, to go slower or to back,
 and earn then by how near they do to that. What is asked changes every two or three
 seconds. `(school-exam)`
-has them each try one piece alone, no chance in it, and says of each kind how many
-cleared it, fell or were stuck.
+has them each try one piece alone, no chance in it, or all of a squad a course at once,
+half of them from each end of it, and each to go four pieces on through the others. It
+says of each kind how many cleared it, fell or were stuck, and the best is chosen by
+both of them.
 
 `train.lisp` runs it, on a machine with a GPU. The Telemetry app starts it,
 `train_task.lisp`, shows it as it goes, and stops it: its Robots training

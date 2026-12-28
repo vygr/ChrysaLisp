@@ -9,12 +9,14 @@
 ; It goes on from where the last one left off, kept in +train_state, else from
 ; those of the game, or new networks if there are none; one that is another robot
 ; than it was then begins anew. Every so many turns each kind sits an exam, on
-; pieces that are always the same ones, alone and at its likeliest, and what it
+; pieces that are always the same ones, alone and then among its mates, half of
+; them coming the other way, at its likeliest, and what it
 ; has learnt is kept as its best if it cleared more of them than any before. It
 ; may be stopped at any time and has lost no more than what it learnt since the
-; last exam, and asked to stop, by the Telemetry app, it keeps that too. It is a run the Telemetry app shows, lib/task/watch.inc: of each
-; kind how many of a hundred pieces it did not clear, as it learns, and of a
-; hundred in its exams how many it did.
+; last exam, and asked to stop, by the Telemetry app, it keeps that too. It is
+; a run the Telemetry app shows, lib/task/watch.inc: of each kind how many of a
+; hundred pieces it did not clear, as it learns, and of a hundred in its exams
+; how many it did.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/task/watch.inc")
@@ -25,9 +27,11 @@
 	;its history, through every run of it, and the run as it is watched
 	*train_history* (list) *train_watch* :nil
 	;how many squads, and courses of each level; how many turns a step that is
-	;told of is, how many of those from exam to exam, how long an exam is,
-	;seconds, and of which levels, the first of them and the last
-	+train_squads 512 +train_names 24 +train_turns 10 +train_exam 24 +train_secs 20 +train_levels ''(3 7)
+	;told of is, how many of those from exam to exam, and what an exam is of: each a
+	;+sit, for how long, seconds, and the levels it is sat on
+	+train_squads 512 +train_names 24 +train_turns 10 +train_exam 24 +train_sits `'((,+sit_alone 10 3 7) (,+sit_among 16 3 5))
+	;which exam it is that they sit, by number: a best of another one is worth nothing
+	+train_exams 2
 	;how far a turn's acts are to move, by which each kind's rate is set, how
 	;much it is changed by, and the least, the first and the most of it
 	+train_moved_least (n2d 0.006) +train_moved_most (n2d 0.02) +train_change (n2d 1.5)
@@ -39,7 +43,7 @@
 	+train_obeys 4
 	*train_units* '(:units "%" :scale 1000 :step :low :measure :high :each :t :things "turns"
 		:step_title "of each hundred pieces those not cleared as it learns, the fewer the better, at the top"
-		:measure_title "of each hundred pieces of its exam, alone, those cleared"))
+		:measure_title "of each hundred pieces of its exam, alone and among its mates, those cleared"))
 
 (defun train-tell (&rest words)
 	; (train-tell word ...)
@@ -88,9 +92,10 @@
 
 (defun train-exam (school)
 	; (train-exam school) -> ((marks ...) ...)
-	;of each of the crew its marks, a list of them for each level sat
+	;of each of the crew its marks, a list of them for each level sat alone, and then
+	;for each sat among its mates
 	(defq levels (elem-get school +school_levels)
-		sat (map (lambda (level) (school-exam school (if (= level 0) 0 (elem-get levels (dec level))) (elem-get levels level) +train_secs)) +train_levels))
+		sat (apply (const cat) (map (lambda ((sit secs &rest on)) (map (lambda (level) (school-exam school (if (= level 0) 0 (elem-get levels (dec level))) (elem-get levels level) secs sit)) on)) +train_sits)))
 	(map! (lambda () (defq who (!)) (map (# (elem-get %0 who)) sat)) '() 0 (length (elem-get school +school_crew))))
 
 (defun train-obeys (school)
@@ -114,7 +119,7 @@
 	;all of it as it is, to go on from, what was there before kept beside it.
 	;It is there under its name only once it is whole, however it is stopped
 	(defq made (cat +train_state ".new"))
-	(tree-save (file-stream made +file_open_write) (list bests (school-nets school) step turn *train_history* (train-names (elem-get school +school_crew))))
+	(tree-save (file-stream made +file_open_write) (list bests (school-nets school) step turn *train_history* (train-names (elem-get school +school_crew)) +train_exams))
 	(pii-rename +train_state +train_before)
 	(pii-rename made +train_state))
 
@@ -146,8 +151,8 @@
 				(map (# (and %0 (defq params (net-widen model (first %0))) (cat (list params) (rest %0)))) nets)) more)))
 	(some (lambda (file)
 			(defq stream (file-stream file) had (if stream (tree-load stream)))
-			(and (list? had) (= (length had) 6) (= (length (second had)) (length crew))
-				(some (const identity) (second (setq had (widened had)))) (train-known had (train-names crew))))
+			(and (list? had) (<= 6 (length had) 7) (= (length (second had)) (length crew))
+				(some (const identity) (second (setq had (widened (if (eql (last had) +train_exams) (most had) (cat (list (map (const (lambda (&ignore) :nil)) crew)) (slice had 1 6))))))) (train-known had (train-names crew))))
 		(list +train_state +train_before)))
 
 (defun train-offer (kind net worth turn)
@@ -234,7 +239,7 @@
 				(tell-nets nets)
 				(each (lambda (kind score obeys exam net best)
 						(defq name (first (elem-get +crew_frames kind)) worth (train-worth score obeys) better (> worth best))
-						(train-tell "T " (/ (- (pii-time) began) +second) " s turn " turn " " name " cleared " (/ score 1000) " of 100 " (train-kinds exam) " holds slows backs packs " (map (# (/ %0 1000)) obeys) (if better " BEST" ""))
+						(train-tell "T " (/ (- (pii-time) began) +second) " s turn " turn " " name " cleared " (/ score 1000) " of 100 " (train-kinds exam) " holds slows backs packs " (map (# (/ %0 1000)) obeys) " alone " (/ (train-score (slice exam 0 2)) 1000) " among " (/ (train-score (slice exam 2 -1)) 1000) (if better " BEST" ""))
 						(when better
 							(elem-set bests (!) worth)
 							(train-offer kind (first net) worth turns)
