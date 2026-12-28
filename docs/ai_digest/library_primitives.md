@@ -959,7 +959,7 @@ each symbol is data drawn with strokes on a grid of 24, and the `symbols`
 command makes the fonts and the names of `lib/consts/symbols.inc`.
 
 *	**`*symbols*`**: The symbols, each a name and its items, in code order
-	from 0xe000; a new one goes on the end. `lib/font/symbol_set.inc`.
+	from 0xe000; a new one goes on the end. `lib/gui/symbol_set.inc`.
 
 *	**`*sym_themes*`**: Each font made, its file, stroke weight, join and
 	cap.
@@ -1667,7 +1667,7 @@ matrices, and more vector helpers.
 	*	`(rnd-hash a b c) -> num`
 
 *	**`Loop`**: An engine, a loop of a recording kept going at a pitch,
-	`lib/audio/loop.inc`: two voices half the loop apart fading from one to
+	`lib/media/loop.inc`: two voices half the loop apart fading from one to
 	the other, its pitch wobbling a little, and a third a little late, its
 	echo. Trench's and Drive's.
 
@@ -2019,13 +2019,13 @@ Detail: `docs/lisp/wreck.md`.
 
 ## Bones and Walks
 
-`lib/rig/`: the joints of a machine, a mech's legs, body and arms, a tank's
+`lib/physics/`: the joints of a machine, a mech's legs, body and arms, a tank's
 turret and gun, and the walk of one on two legs. What is drawn is rigid, a
 mesh a bone, so nothing is skinned.
 
 *	**`bones-make` / `Rig`**: A skeleton shared by all of a kind, and one
 	machine's, each bone's turn from how its parent is turned, posed in the
-	world, `lib/rig/bones.inc`.
+	world, `lib/physics/bones.inc`.
 
 	*	`(bones-make ((name parent at) ...)) -> bones`, `(Rig bones) -> rig`
 
@@ -2045,7 +2045,7 @@ mesh a bone, so nothing is skinned.
 		round, no faster than it turns.
 
 *	**`battery-...`**: Guns that turn and lift on a host, clear of it by a table
-	made of its own triangles, `lib/rig/battery.inc`, `docs/lisp/rig.md`.
+	made of its own triangles, `lib/physics/battery.inc`, `docs/lisp/rig.md`.
 
 	*	`(battery-host verts stride)`, `(battery-clear make at up host [out
 		mount])`, `(battery-between ways)`, `(battery-new make at mount clear
@@ -2054,7 +2054,7 @@ mesh a bone, so nothing is skinned.
 
 *	**`Gait`**: A walk whose feet are set on the ground and left there till
 	they are lifted, so none slides, and how the hips ride on them,
-	`lib/rig/gait.inc`.
+	`lib/physics/gait.inc`.
 
 	*	`(Gait apart stride lift high) -> gait`, `(. gait :step x z yaw speed
 		dt ground) -> :nil | (side at)`, `(. gait :feet)`, `(. gait :hips x z)
@@ -2265,12 +2265,12 @@ Detail: `docs/ai_digest/motion.md`.
 
 ## Race Plans
 
-`lib/race/plan.inc`: a circuit seen from above as data, `(:plan width height
+`lib/nav/race_plan.inc`: a circuit seen from above as data, `(:plan width height
 layers)`, each layer `(:fill argb path)` or `(:stroke argb metres pixels least
-join cap path)`, drawn at any size, with its cars as dots. `lib/race/map.inc`:
+join cap path)`, drawn at any size, with its cars as dots. `lib/nav/race_map.inc`:
 `(Minimap)`, one in the corner of a game's picture. Detail: `docs/lisp/plan.md`.
 
-`lib/race/records.inc`: the records of a race that more than one app reads,
+`lib/nav/race_records.inc`: the records of a race that more than one app reads,
 each an `(enums)`: `+race_start`, a race begun, `+racer`, a car of a frame,
 `+entry`, a driver kept, `+roster`, a file of them, and `+training`, a
 training's file, a roster and what it last published.
@@ -2814,13 +2814,13 @@ goes round, and stock shapes.
 	*	`(sheet-bake file wide high pixel vals [pictures]) -> canvas`
 
 *	**`view-event`**: Esc as the button that runs and holds an app,
-	`lib/events/escape.inc`: the event of that button, once a press, else what the
+	`lib/gui/escape.inc`: the event of that button, once a press, else what the
 	message is for.
 
 	*	`(view-event msg event) -> id`
 
 *	**`touch-event`**: Fingers for an app whose loop reads the mouse itself,
-	`lib/events/touch.inc`: one finger as the mouse, two as a pinch. A finger is a
+	`lib/gui/touch.inc`: one finger as the mouse, two as a pinch. A finger is a
 	pointer event, `+ev_type_pointer`, and a loop that asks for `+ev_type_mouse`
 	hears none of it. `pinched` is called with how much further apart the two
 	went, over 1 for further, to zoom by as the wheel does.
@@ -3171,7 +3171,7 @@ Detail: `docs/ai_digest/whiteboard.md`.
 ## Keyboard Maps
 
 The maps of host scan codes to characters, one file per keyboard in
-`lib/keys/`: `macbook_uk.inc`, `macbook_us.inc`, `microsoft_uk.inc` and
+`lib/gui/keys_*.inc`: `macbook_uk.inc`, `macbook_us.inc`, `microsoft_uk.inc` and
 `microsoft_us.inc`, the one used named by `:keyboard_map` in `usr/env.inc`.
 
 *	**`*normal_map*` / `*shift_map*`**: Fmaps of a `+sc_` scan code to its
@@ -3230,7 +3230,7 @@ Load balancing, parallel task execution, and child process pipelines.
 
 ## Rack: One Command on Every Machine
 
-`lib/rack/`: every machine that takes a sync made the same as this one,
+`lib/task/rack.inc`: every machine that takes a sync made the same as this one,
 then the command run on each, and on this one, in a new session sized to
 itself.
 
@@ -4087,7 +4087,7 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 	`opt-emit-list`**: What `make` builds and times, and the VP optimiser.
 
 *	**`boot-funcs` / `image-funcs` / `image-has?`**: The functions a boot
-	image holds, `lib/boot/image.inc`.
+	image holds, `lib/asm/boot_image.inc`.
 
 	*	`(boot-funcs funcs [all]) -> funcs`
 
@@ -4443,7 +4443,7 @@ they carry (`lib/media/`).
 ## Sound Formats, Pipelines, and Voice
 
 Sound as 16 bit mono samples at `+sound_rate`, through pipelines of stages
-a task each, and voice between machines (`lib/audio/`); what plays it is
+a task each, and voice between machines (`lib/media/`); what plays it is
 the Audio service.
 
 *	**`sound-info` / `sound-seconds`**: A sound file's format and length,

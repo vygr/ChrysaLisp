@@ -1,5 +1,5 @@
 (import "gui/lisp.inc")
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "lib/task/cmd.inc")
 (import "lib/streams/rle.inc")
 (import "lib/media/flm.inc")

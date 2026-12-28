@@ -224,7 +224,7 @@
 ;from the head of their list down to the one past where it began. Only the
 ;newest block is ever made writable again, and nothing of it runs while it
 ;is: what runs during a load is the loader and what it calls, and those the
-;boot image holds, lib/boot/image.inc. A function of it may be waiting on
+;boot image holds, lib/asm/boot_image.inc. A function of it may be waiting on
 ;the stack, which is runnable again before it is returned to
 (defun ld-open (block next)
 	;the newest block writable, next the one after it, where the seal stops

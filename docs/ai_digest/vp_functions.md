@@ -88,7 +88,7 @@ evolves through three distinct states from source code to a running system.
 
 ### Stage 2: Pre-Linking - The `boot-image` Optimizer
 
-*   **Actor:** The `boot-image` function (`lib/boot/image.inc`).
+*   **Actor:** The `boot-image` function (`lib/asm/boot_image.inc`).
 
 *   **Process:** This tool performs two critical optimizations:
 

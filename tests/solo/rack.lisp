@@ -3,9 +3,9 @@
 ;this starts sessions and a node of another system, so it is in tests/solo/,
 ;and runs on its own. The tests are themselves run by a rack run, on each
 ;machine, so this is a rack run inside a session of a rack run, which is
-;why a session has files of its own, lib/rack/rack.inc
+;why a session has files of its own, lib/task/rack.inc
 
-(import "lib/rack/rack.inc")
+(import "lib/task/rack.inc")
 
 (defun rk-clear (root)
 	(each (# (pii-remove (cat root "/" %0))) (sync-walk root (sync-rules ""))))

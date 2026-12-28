@@ -255,7 +255,7 @@ ChrysaLisp folder:
 	alignment, its speed, many nodes show as well.
 
 *	A member runs the boot image and the Lisp it was started on. After a
-	change to the Net service, the mesh, sync, `lib/rack/`, or a boot image
+	change to the Net service, the mesh, sync, `lib/task/rack.inc`, or a boot image
 	they stand on, `./rack.sh down` and `up` on every machine.
 	`~/.ssh/cl_test.sh -b` does it after its build; `rack -b` does not, so
 	after one the members are restarted by hand. Left on the old image, a
@@ -272,7 +272,7 @@ ChrysaLisp folder:
 A shared `mesh_key` trusts a machine with everything, and the mesh may hold
 machines that are not the user's: a friend's server dialled over the
 internet, `mesh -t host`, with the same key. Every member runs `sync -a`,
-so what decides is the Sync service, `lib/sync/sync.inc`, "Who takes a
+so what decides is the Sync service, `lib/files/sync.inc`, "Who takes a
 sync". A machine takes a sync:
 
 *	from itself;
@@ -400,7 +400,7 @@ From the machine the work is on:
 	apps`, on each machine, and `obj/<cpu>/<abi>/sys/natives_trans` is
 	there again. Till it is the loader trusts no native kept, a node says
 	"The code kept for this boot image is of another translator" at each
-	start, and `tests/lib/boot/image.lisp` fails two checks.
+	start, and `tests/lib/asm/boot_image.lisp` fails two checks.
 	`rack -b` does both.
 
 	A machine whose native boot image no longer starts, a layout change
@@ -453,7 +453,7 @@ From the machine the work is on:
 	while every machine is as stale; the day one installs, by a waypoint,
 	`mesh` says the rest are "on a different build" and a `rack` run
 	reaches only this machine. `(boot-id)` against `(boot-id-tree)`, of
-	`lib/boot/id.inc`, says if an image is behind its source. `make all
+	`lib/asm/boot_id.inc`, says if an image is behind its source. `make all
 	boot` here, then the members started again together.
 
 *	Five commands read the whole tree for faults, and all five are run
@@ -520,7 +520,7 @@ From the machine the work is on:
 	and `cache/`, `source/`, `sync_hashes` and `tests/`, then kill the
 	sessions left at their start, the member's children, by pid. A boot-time ffi of a function the image
 	does not hold says "Bind error" during an install: add it to
-	`+boot_extras`, `lib/boot/image.inc`.
+	`+boot_extras`, `lib/asm/boot_image.inc`.
 
 *	The translator loops till its output is the same and its passes are
 	never counted: a length that depends on where a label is may only
@@ -595,7 +595,7 @@ is done:
 	member's tree, the live one, whatever tree it is called from, so its
 	desktop has the live host and libraries. For a clone's own, with a host
 	or library change not yet in the live tree, a session of the clone calls
-	`(rack-fresh (list (list cmd ...)) "Test" :t)`, `lib/rack/rack.inc`, from
+	`(rack-fresh (list (list cmd ...)) "Test" :t)`, `lib/task/rack.inc`, from
 	a file, `echo "lisp tests/scratch/run.lisp" | ./run_tui.sh -n 1 -u Test
 	-a -f`: it spawns the clone's host, hidden, runs the command lines and
 	gives back what they said, `grab` writing into the clone. An app's own
@@ -819,7 +819,7 @@ run too far without a good known milestone."
 	own `/tmp`, whatever drive it is on, so run the tree by its `Z:` path,
 	try a copy of `launch.bat` with its `call :sweep` taken out, which
 	would clear the notes of the Mac's own sessions, and a copy of
-	`rack.bat` and `lib/rack/` with `chrysalisp_rack` renamed and the
+	`rack.bat` and `lib/task/rack*` with `chrysalisp_rack` renamed and the
 	member alone, or it shares the Mac's member's files and takes its
 	jobs. Wine's `findstr` has no `/V`, its `for` does not expand a
 	quoted wildcard, use `dir /b`, one batch file does not see a file
@@ -952,7 +952,7 @@ M4. It says `INSTALL: OK` or `INSTALL: FAILED`. The mesh's tests and
 image, never with the snapshot's.
 
 *	Every function an install binds is in the VP64 boot image,
-	`+boot_extras` of `lib/boot/image.inc` beside `sys/` and `class/`. An
+	`+boot_extras` of `lib/asm/boot_image.inc` beside `sys/` and `class/`. An
 	install runs this tree's Lisp on the snapshot's image before it has
 	built anything. A function not in it is made from whatever VP text of
 	it lies under `obj/vp/`: none on a new clone, so the call does nothing
@@ -962,9 +962,9 @@ image, never with the snapshot's.
 *	It broke on 2026-12-12 and was pushed for two days: the Substr engine
 	went, `pipe-split` and `found?` became the regexp, its natives were
 	not in the image, and `make` was given `| time -s`. A library the
-	path of an install reads, `lib/task/pipe.inc`, `lib/options/`,
-	`lib/text/`, `cmd/make.lisp`, `lib/asm/`, `lib/boot/`,
-	`lib/sync/sync.inc`, `service/net/keys.inc`, `cmd/waypoint.lisp`,
+	path of an install reads, `lib/task/pipe.inc`, `lib/task/options.inc`,
+	`lib/text/`, `cmd/make.lisp`, `lib/asm/`,
+	`lib/files/sync.inc`, `service/net/keys.inc`, `cmd/waypoint.lisp`,
 	`class/lisp/root.inc`, that comes to call a native outside `sys/` and
 	`class/` needs it in `+boot_extras` and a new snapshot: `make it` in
 	the clone, `make snapshot`, and `tests/system/snapshot.lisp`

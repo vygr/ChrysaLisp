@@ -1,4 +1,4 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "lib/task/cmd.inc")
 (import "lib/text/tree.inc")
 (import "lib/files/files.inc")
@@ -1674,12 +1674,12 @@
 	;the assembler in the env it makes, the translator's to the VP spec
 	;and bind tests in the env they compile in. And what is not to be looked at
 	+unbound_context ''(("tests/lib/asm/vp_spec.lisp" "tests/suite.inc" "lib/trans/vp.inc")
-		("tests/lib/boot/image.lisp" "tests/suite.inc" "lib/trans/vp.inc")
+		("tests/lib/asm/boot_image.lisp" "tests/suite.inc" "lib/trans/vp.inc")
 		("tests/" "tests/suite.inc" "tests/bench.inc")
 		("docs/diagrams/" "lib/cwb/diagram.inc" "cmd/make.lisp")
 		("service/gui/" "sys/lisp.inc" "class/lisp.inc" "gui/lisp.inc" "service/gui/app_impl.lisp")
 		("cmd/make.lisp" "lib/asm/class.inc")
-		("lib/asm/" "lib/asm/func.inc" "lib/asm/class.inc" "lib/boot/image.inc")
+		("lib/asm/" "lib/asm/func.inc" "lib/asm/class.inc" "lib/asm/boot_image.inc")
 		("lib/trans/" "lib/asm/func.inc" "lib/asm/class.inc")
 		("apps/desktop/docs/handlers/" "apps/desktop/docs/app.lisp")
 		("apps/demos/flight/fleet.inc" "apps/demos/flight/app_impl.lisp"))

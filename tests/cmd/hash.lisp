@@ -2,7 +2,7 @@
 
 (import "lib/task/pipe.inc")
 (import "lib/crypto/sha256.inc")
-(import "lib/hash/sums.inc")
+(import "lib/crypto/sums.inc")
 
 (defun hc-run (cmdline)
 	;what a command line says, its lines

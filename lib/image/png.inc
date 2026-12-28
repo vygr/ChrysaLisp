@@ -20,7 +20,7 @@
 
 (import "gui/canvas/lisp.inc")
 (import "././streams/stages.inc")
-(import "././hash/sums.inc")
+(import "././crypto/sums.inc")
 
 ;module
 (env-push)

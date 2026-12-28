@@ -98,7 +98,7 @@
 (assert-eq "300,000 bytes in 300 pieces, read in blocks of another length" 300000 ls_count)
 
 ;the examples of docs/ai_digest/streams.md, "A Stream Of Your Own"
-(import "lib/hash/sums.inc")
+(import "lib/crypto/sums.inc")
 (import "lib/streams/deflate.inc")
 
 ;the parts of a list, one after the other

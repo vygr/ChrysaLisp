@@ -2,14 +2,14 @@
 ; The droid, how one of the crew, ./crew.inc, is drawn: its meshes are
 ; ./looks.inc's, a bearing at each joint and a piston at each knee.
 ;
-; It is bones, a Rig of lib/rig/bones.inc, as a mech of Armour is: those of its
+; It is bones, a Rig of lib/physics/bones.inc, as a mech of Armour is: those of its
 ; parts held where the physics has them, (droid-pose), and what moves of itself,
 ; its head, its beacon and its pistons, joined on to those. Each bone is an instance of its
 ; mesh, (droid-instances), so all the robots there are, are a draw a mesh.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/quaternion.inc")
-(import "lib/rig/bones.inc")
+(import "lib/physics/bones.inc")
 (import "lib/mesh/track.inc")
 (import "./arms.inc")
 

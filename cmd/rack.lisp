@@ -1,5 +1,5 @@
-(import "lib/options/options.inc")
-(import "lib/rack/rack.inc")
+(import "lib/task/options.inc")
+(import "lib/task/rack.inc")
 
 (defq usage `(
 (("-h" "--help")

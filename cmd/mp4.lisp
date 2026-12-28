@@ -1,4 +1,4 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "lib/media/mp4.inc")
 
 (defq usage `(

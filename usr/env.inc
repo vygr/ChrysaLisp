@@ -14,8 +14,8 @@
 (ffi "gui/font/lisp_create" create-font)
 ; (create-font name pixels) -> font
 
-;the symbol fonts are those of the theme the user has, lib/theme/theme.inc
-(import "lib/theme/theme.inc")
+;the symbol fonts are those of the theme the user has, lib/gui/theme.inc
+(import "lib/gui/theme.inc")
 
 (defq *login_root* (path-to-file) *env* :nil
 	;the user's properties as a list, and a root view with them, each task
@@ -44,7 +44,7 @@
 		;timezones must be locations not abbreviations, lib/date/date.inc
 		:clock_timezone "Etc/GMT" :clock_analog :t :clock_digital :t
 		:clock_twelve_hour :t :clock_seconds :t :clock_pad_hour :nil :clock_dotw :t :clock_numerals :t
-		:keyboard_map "lib/keys/macbook_uk.inc"
+		:keyboard_map "lib/gui/keys_macbook_uk.inc"
 		;the look of views, the screen has them
 		:paper_window 0xffc0c0c0 :paper_title 0xffe0e0e0 :paper_slider 0xffe0e0e0
 		:paper_toolbar 0xffc0c0c0 :paper_toolbar2 0xffa0a0a0 :paper_highlight 0xfffffdaf

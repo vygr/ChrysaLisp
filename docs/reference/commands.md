@@ -1241,7 +1241,7 @@ Usage: mic [options]
     Listen to the microphone of the Audio service of this machine, and
     say what was heard: how long, how loud at its loudest and on the
     whole. What is heard is 16 bit mono at 16000 a second. It is a sound
-    pipeline, lib/audio/stages.inc, the microphone, how loud, to the
+    pipeline, lib/media/stages.inc, the microphone, how loud, to the
     file; and to play it, the file to the speaker. A desktop that is
     never seen, -hidden, hears a tone of 440 a second, not a device.
 
@@ -1737,7 +1737,7 @@ Usage: symbols [options] [name] ...
         -h --help: this help info.
         -l --list: list the symbols, each with its code.
         -p --picture file: a picture of the symbols, .tga or
-            .cpm, from lib/font/symbol_set.inc as it is now,
+            .cpm, from lib/gui/symbol_set.inc as it is now,
             before the fonts are made. A block for each theme,
             in the order of the themes, Symbols, Light, Bold,
             Sharp: a row at the size of a toolbar, as close as
@@ -1746,7 +1746,7 @@ Usage: symbols [options] [name] ...
 
     Make the symbol fonts, fonts/Symbols*.ctf, one for each theme, and
     the names of the symbols, lib/consts/symbols.inc, from the symbols
-    of lib/font/symbol_set.inc.
+    of lib/gui/symbol_set.inc.
 
     A theme is the same symbols with another weight of stroke, and other
     ends and corners. Run it after a symbol is changed or added.
@@ -2127,7 +2127,7 @@ Usage: waypoint [options]
     a sync to or from a machine that is not one of its own: a tree with
     a change of its own since is not, and nothing is pushed to it or
     taken from it. Pull and note the waypoint again and it is back.
-    lib/sync/sync.inc, Who takes a sync.
+    lib/files/sync.inc, Who takes a sync.
 
     It is exactly the commit if git's index is the commit's tree, each
     file is the size, time and mode the index has, and there is no file

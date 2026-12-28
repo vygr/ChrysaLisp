@@ -38,11 +38,11 @@
 	(eql (sn_get "obj/vp64/VP64/sys/boot_image") (load "obj/vp64/VP64/sys/boot_image"))
 	(assert-eq "and of the tree's, its image being the tree's" (load "obj/vp64/VP64/sys/trans_id") sn_tid))
 ;its VP64 image holds every function an install binds besides the kernel
-;and the classes, +boot_extras of lib/boot/image.inc: an install runs this
+;and the classes, +boot_extras of lib/asm/boot_image.inc: an install runs this
 ;tree's Lisp on that image before it has built anything, and a function
 ;not in it is not there, or is an old one of a build before. One added to
 ;the list with no new snapshot fails here
-(import "lib/boot/image.inc")
+(import "lib/asm/boot_image.inc")
 (defq sn_image (ifn (sn_get "obj/vp64/VP64/sys/boot_image") "")
 	sn_out (filter (# (not (found? sn_image (cat (str %0) "\x00")))) +boot_extras))
 (assert-true "the list is of some functions" (> (length +boot_extras) 20))

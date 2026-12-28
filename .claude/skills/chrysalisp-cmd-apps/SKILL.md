@@ -70,7 +70,7 @@ the `Pipe` class from `lib/task/pipe.inc`:
 
 Copy `cmd/template.lisp` as the starting point:
 
-	(import "lib/options/options.inc")
+	(import "lib/task/options.inc")
 	(import "lib/task/cmd.inc")
 
 	(defq usage `(

@@ -202,7 +202,7 @@ The distributed pipe functionality is primarily managed by components found in
     * It has an inactivity timeout; if it doesn't receive a job for a
       period, it exits.
 
-## Options Processing (`lib/options/options.inc`)
+## Options Processing (`lib/task/options.inc`)
 
 ChrysaLisp command-line applications use a standardized library for parsing
 options.
@@ -262,7 +262,7 @@ options.
       `-k`, `-C num` and `-o`. The `-h` entry is the help string, printed
       by `options`; each other entry of the `usage` list names the variable
       it sets with `opt-str`, `opt-flag` or `opt-num` of
-      `lib/options/options.inc`: `pattern`, `opt_f`, `opt_x` and the rest.
+      `lib/task/options.inc`: `pattern`, `opt_f`, `opt_x` and the rest.
 
     * **Core Logic:**
 

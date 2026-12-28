@@ -173,7 +173,7 @@
 
 (defun train-entries (cands &optional spreads)
 	; (train-entries cands [spreads]) -> (entry ...)
-	;each driver as it is kept, a +entry, lib/race/records.inc, and with
+	;each driver as it is kept, a +entry, lib/nav/race_records.inc, and with
 	;spreads the logs of its spreads, the training's own, as its more,
 	;which the roster's entries have not
 	(map (lambda ((hp model params id n gain argb logs))
@@ -184,7 +184,7 @@
 (defun train-keep (step round next cands)
 	; (train-keep step round next cands)
 	;the training's own state kept, its working file, a +training,
-	;lib/race/records.inc: every driver, (train-entries), the history
+	;lib/nav/race_records.inc: every driver, (train-entries), the history
 	;*train_history*, (train-log), and the drivers last published; what the
 	;farm's races seat from then, the drivers then the published, (file
 	;step round keeps), keeps how many times it has been kept, so each is

@@ -839,11 +839,11 @@ Key points:
 
 	*	Esc runs and holds an app that can be held: its loop takes a
 		message's id by `(view-event msg +event_fly)`,
-		`lib/events/escape.inc`, the event of its button, not by `(getf msg +ev_msg_target_id)`.
+		`lib/gui/escape.inc`, the event of its button, not by `(getf msg +ev_msg_target_id)`.
 
 	*	What the wheel does a pinch does too, for a phone. A loop that reads
 		the mouse on its own view takes each message of its window through
-		`(touch-event msg pinched)` first, `lib/events/touch.inc`: one finger
+		`(touch-event msg pinched)` first, `lib/gui/touch.inc`: one finger
 		is the mouse, two call `pinched`.
 
 	*	The GPU never draws into a canvas that is on show. It draws into
@@ -1050,7 +1050,7 @@ Key points:
 	:adsr :volume :pan :pitch)`, and the host does it to the sample: one
 	message, no answer, no state kept in the app. What goes on, an engine, a
 	tank's tracks, thrust, is `(sfx-hold voice sound ...)` said each frame,
-	`(sfx-release voice)` as it stops; `Loop`, `lib/audio/loop.inc`, for an
+	`(sfx-release voice)` as it stops; `Loop`, `lib/media/loop.inc`, for an
 	engine. A stream is only for sound made as it goes, music, a film, a
 	voice. Till 2026-12-20 five demos fed recordings to streams a frame at a
 	time, each with its own eases, gaps and lead, and every late frame was a
@@ -1115,7 +1115,7 @@ Key points:
 	and one gap, the space is made by `gui/font/class.vp`; monospaced text
 	is set in cells by the code that draws it, as `gui/vdu` does. The
 	`fonts/Symbols*.ctf` are made by `symbols` from
-	`lib/font/symbol_set.inc` and `tests/lib/font/symbol_set` holds them to it: a change
+	`lib/gui/symbol_set.inc` and `tests/lib/gui/symbol_set` holds them to it: a change
 	that moves them is made again only on the user's word.
 
 *	**Video** is decoded by the platform's hardware, VideoToolbox, VA-API,

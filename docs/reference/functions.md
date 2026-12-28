@@ -288,7 +288,7 @@ and to (fnc_out name) as it closes, and each run of text to (fnc_text
 text), in the order they are in the stream. keys and vals are the
 parser's own, cleared for the next element, a callback that keeps
 them keeps a copy. Values and text with their entities made what they
-stand for, (xml-entities); the tokens are of lib/xml/lisp.vp. An element
+stand for, (xml-entities); the tokens are of lib/text/xml.vp. An element
 still open at the end of the stream, a file cut short, is closed there,
 the last opened first, as near as it can be taken
 ```
@@ -2593,55 +2593,6 @@ a skeleton: each bone's name, the name of the one it is joined to, one
 before it, :nil the first's, and where its joint is in that one's frame
 ```
 
-### boot-files-file
-
-```code
-(boot-files-file cpu abi) -> path
-```
-
-### boot-funcs
-
-```code
-(boot-funcs funcs [all]) -> funcs
-
-those of these functions an install's boot image holds, every one of
-them with all
-```
-
-### boot-id
-
-```code
-(boot-id) -> hex | ""
-
-the id of the boot image this node's machine has, "" if it was made
-before there was one
-```
-
-### boot-id-file
-
-```code
-(boot-id-file cpu abi) -> path
-```
-
-### boot-id-of
-
-```code
-(boot-id-of files) -> hex
-
-the id of those source files, whatever order they are given in. The
-name of each and the hash of what is in it, all hashed
-```
-
-### boot-id-tree
-
-```code
-(boot-id-tree) -> :nil | hex
-
-the id of the files this node's boot image was made from, as the tree
-has them now, :nil if it was made before their names were kept. Not
-the boot image's own id, it was made from other source than is here
-```
-
 ### bot-breathe
 
 ```code
@@ -3068,7 +3019,7 @@ records, and :talking, the inboxes of those talking now
 (call-tap mbox)
 
 mbox is sent all that is said and heard in the call, to be mixed,
-lib/audio/voice.inc (voice-mix); :nil for none
+lib/media/voice.inc (voice-mix); :nil for none
 ```
 
 ### call-unwatch
@@ -7365,24 +7316,6 @@ a wave of FastTracker's at pos, 0 to 63, -255 to 255: sine, a ramp, up
 for a vibrato and down for a tremolo, square, or random
 ```
 
-### func-load
-
-```code
-(func-load name) -> (body links refs)
-
-cache loading of function blobs etc
-```
-
-### func-refs
-
-```code
-(func-refs fobj) -> ([sym] ...)
-
-the functions it links to. lib/trans/translate is the translator of the CPU
-of this image, the loader's: its VP is the same for every CPU, so it
-can not name one
-```
-
 ### func?
 
 ```code
@@ -7942,7 +7875,7 @@ front one first. A test can tell from it which apps have a window
 (gui-theme-rpc name) -> :nil | name
 
 tell the GUI the theme of the desktop is now this one, it tells every
-window, lib/theme/theme.inc
+window, lib/gui/theme.inc
 ```
 
 ### gui-tree-rpc
@@ -8829,30 +8762,6 @@ the next value, as (iframe-put) wrote it
 
 the scene as it is now, on the stream, with the outlines no I-frame of
 this writer has had, sent, before it
-```
-
-### image-funcs
-
-```code
-(image-funcs funcs cpu) -> funcs
-
-those of these functions the boot image of a CPU holds, besides the
-loader, the statics and the kernel, and what they call, which every
-image has. The VP64 one is what an install runs, and what a node of a
-CPU with no translator runs: it holds what an install binds before it
-has built anything. A native one is made by an install, after it has
-built the rest, so it holds only the loader, and what it calls, and the
-loader binds the rest as it is asked for: what runs while it loads must
-not be in a block it is writing, docs/vm/vp_functions.md
-```
-
-### image-has?
-
-```code
-(image-has? fn_path [target]) -> :nil | :t
-
-does the boot image of a CPU hold this function, by default the one
-running, which on the emulator is not (cpu) but (load-path)
 ```
 
 ### import
@@ -19516,7 +19425,7 @@ the waypoint this system's server zero is of: the commit make install
 built at, obj/installed, if no make has built since, which takes the
 note away, and the tree is noted at that waypoint still, the first line
 of the file waypoint. Of two systems at the same, each has what the
-other has, nothing is asked or sent, lib/sync/sync.inc
+other has, nothing is asked or sent, lib/files/sync.inc
 ```
 
 ### sparks-throw
@@ -22000,7 +21909,7 @@ new, how many blocks it fetched, and how many it let go of
 
 a snapshot of the objects whose paths begin so, all if not said, kept
 as snapshots/name/ and their paths, how many: no block is copied, see
-lib/storage/store.inc. :nil if the name is not one a snapshot may have,
+lib/fs/store.inc. :nil if the name is not one a snapshot may have,
 not empty, no / or space
 ```
 
@@ -25993,14 +25902,6 @@ each channel's voice for the mixer, as the channel is now
 
 a volume slide: x0 up, 0y down, each tick but the first, down first if
 both and down; xF up and Fy down at once; 00 the last, of mem
-```
-
-### trans-name
-
-```code
-(trans-name cpu abi) -> str
-
-the function that translates VP to the code of that CPU and ABI
 ```
 
 ### transfer

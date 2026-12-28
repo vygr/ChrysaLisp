@@ -1,4 +1,4 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "apps/games/onslaught/enums.inc")
 (import "apps/games/onslaught/app.inc")
 

@@ -25,7 +25,7 @@
 (case :nil
 	(0 (import "lib/debug/frames.inc")))
 
-(import "././boot/image.inc")
+(import "./boot_image.inc")
 (import "././crypto/sha256.inc")
 
 (defun place-translators (plats)

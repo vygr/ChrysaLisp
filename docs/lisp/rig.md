@@ -1,6 +1,6 @@
 # Bones and Walks
 
-`lib/rig/` is the joints of a machine and its walk: `bones.inc`, a skeleton
+`lib/physics/` has the joints of a machine and its walk: `bones.inc`, a skeleton
 and one machine's pose of it, and `gait.inc`, the steps of one on two legs.
 Armour's mechs and tanks are made of them, `docs/apps/armour.md`.
 
@@ -12,7 +12,7 @@ In a bone's own frame x is right, y up and minus z ahead, as a view's is, and
 a limb goes down from its joint, minus y along it.
 
 ```lisp
-(import "lib/rig/bones.inc")
+(import "lib/physics/bones.inc")
 (defq bones (bones-make (list
 		(list :hull :nil (doubles +double_0 +double_0 +double_0))
 		(list :turret :hull (doubles +double_0 +double_2 +double_0))
@@ -66,7 +66,7 @@ a limb goes down from its joint, minus y along it.
 
 ## Batteries
 
-`lib/rig/battery.inc`, guns that turn and lift on what carries them, a ship's, a
+`lib/physics/battery.inc`, guns that turn and lift on what carries them, a ship's, a
 station's, a robot's, over what of it is in the way and never through it. Fleet's
 are these.
 
@@ -97,7 +97,7 @@ are these.
 	leave it, `(battery-pose b)`, `(battery-places b [frame]) -> ((at turn)
 	...)`, where its base, its house and its guns are, to be drawn.
 
-`tests/lib/rig/battery.lisp`.
+`tests/lib/physics/battery.lisp`.
 
 ## The Walk
 
@@ -123,5 +123,5 @@ are these.
 *	`(. gait :hips x z) -> (at lean)`, the hips riding on the feet, dipping as
 	each comes down and leaning over the one that stands.
 
-`tests/lib/rig/bones.lisp` holds a leg's bones to their length and a walk's
+`tests/lib/physics/bones.lisp` holds a leg's bones to their length and a walk's
 feet to the ground.

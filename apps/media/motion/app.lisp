@@ -4,7 +4,7 @@
 (import "service/lock/app.inc")
 (import "lib/gpu/render_farm.inc")
 (import "apps/system/files/picker.inc")
-(import "lib/events/escape.inc")
+(import "lib/gui/escape.inc")
 (import "./job.inc")
 
 ;Films of vector figures that look after themselves, lib/motion/. Each is

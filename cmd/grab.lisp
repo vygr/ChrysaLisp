@@ -1,4 +1,4 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "gui/canvas/lisp.inc")
 (import "lib/image/png.inc")
 (import "lib/image/cpm.inc")

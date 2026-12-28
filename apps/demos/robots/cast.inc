@@ -1,6 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; The race of the squad said as it is run, to any that watch it, the Telemetry
-; app say: lib/task/watch.inc's, in the records of lib/race/records.inc, that
+; app say: lib/task/watch.inc's, in the records of lib/nav/race_records.inc, that
 ; Drive says its own in. What a robot has that a car has not, how whole it is,
 ; its falls and how its fight goes, is in the terms of the race, +cast_terms.
 ;
@@ -10,7 +10,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/task/watch.inc")
-(import "lib/race/records.inc")
+(import "lib/nav/race_records.inc")
 (import "./race.inc")
 
 ;a drone, on a map of the race; and each +side's core and drones, on one of a battle
@@ -35,7 +35,7 @@
 
 (defun course-map (course)
 	; (course-map course) -> (plan x z)
-	;a course from above, lib/race/plan.inc's, and where its corner is. It is turned
+	;a course from above, lib/nav/race_plan.inc's, and where its corner is. It is turned
 	;half round: the eye looks from the start on, so where that is is at the bottom
 	(defq mids (map (const piece-middle) course) xs (map (const first) mids) zs (map (const third) mids) out (+ +piece_half +square_out)
 		x0 (- (reduce (const min) xs) out) z0 (- (reduce (const min) zs) out) half (* +piece_half +square_in))

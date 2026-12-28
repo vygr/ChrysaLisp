@@ -1,6 +1,6 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "lib/files/zip.inc")
-(import "lib/hash/sums.inc")
+(import "lib/crypto/sums.inc")
 
 (defq usage `(
 (("-h" "--help")

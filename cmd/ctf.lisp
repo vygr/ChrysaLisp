@@ -1,4 +1,4 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "gui/path/lisp.inc")
 (import "lib/math/vector.inc")
 (import "lib/task/cmd.inc")

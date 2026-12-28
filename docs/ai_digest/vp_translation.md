@@ -639,7 +639,7 @@ conditional branch is sized by the most it has reached; `call`, `jmp`,
 
 `lib/trans/vp.inc` binds the translator of the target with `ffi`, from
 `obj/<running platform>/lib/trans/<cpu>`, with `_<abi>` for x86_64, or from
-the boot image if it has it, `image-has?` in `lib/boot/image.inc`. A dev
+the boot image if it has it, `image-has?` in `lib/asm/boot_image.inc`. A dev
 tree that has neither gets `No translator to this CPU here, make install
 makes them !`. It has:
 
@@ -767,7 +767,7 @@ the empty files that make kept the ages in.
 
 A boot image is kept the same way. It is made of the platform's code of
 the system's files, and which functions it holds is said by
-`lib/boot/image.inc` and `lib/asm/asm.inc`. So `boot` makes the image again
+`lib/asm/boot_image.inc` and `lib/asm/asm.inc`. So `boot` makes the image again
 when what is noted of that code, or either of those files, is not what the
 image was made from, `obj/make_boot` notes that, or when the image has gone.
 The apps are noted in the same manifest and no image holds one, so
@@ -855,7 +855,7 @@ the block as a file would be read, and kept for the next. See
 
 The VP64 boot image in `snapshot.zip` carries all six translators already
 translated to VP64 code, and `lib/trans/vp_parse` they share,
-`+boot_extras` in `lib/boot/image.inc`. So `make
+`+boot_extras` in `lib/asm/boot_image.inc`. So `make
 install`, running on the emulator, translates to the native CPU with them,
 and never needs a translator in Lisp. The VP64 has no translator files of
 its own then, so the translators are not made first; the native build makes
@@ -871,7 +871,7 @@ A new CPU port means:
 
 2. Adding its fused ops, if it has any, to `lib/trans/trans_ops.inc`.
 
-3. Adding it to `+boot_extras` in `lib/boot/image.inc`, so installs can
+3. Adding it to `+boot_extras` in `lib/asm/boot_image.inc`, so installs can
    translate to it.
 
 The emulator, VP64, needs no new translator, so the PII of a new host is

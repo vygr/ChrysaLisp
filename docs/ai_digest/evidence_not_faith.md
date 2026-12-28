@@ -489,7 +489,7 @@ ms, five runs after the first, on the evening of 2026-11-24; 32 to 35 on
 **The VP64 image is what an install needs.** `snapshot.zip` holds it and
 no function files, so an install has nothing to bind from till it has
 built something: its image has to hold every function the install uses
-before then. That is a rule, `(boot-funcs)` in `lib/boot/image.inc`, and
+before then. That is a rule, `(boot-funcs)` in `lib/asm/boot_image.inc`, and
 not a list of what one install was seen to read: everything in `sys/` and
 `class/`, the kernel and Lisp, and 36 others by name, the font, pixmap and
 path functions Lisp's boot asks for, the crypto a machine's key is made

@@ -1,4 +1,4 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 
 (defq usage `(
 (("-h" "--help")

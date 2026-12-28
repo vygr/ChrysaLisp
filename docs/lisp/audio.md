@@ -122,7 +122,7 @@ each frame with how it is to be now:
 * One with a volume of 0 takes no voice, so a thing too far off to hear may
   be held the same as a near one. It starts again as it is heard.
 
-`Loop`, `lib/audio/loop.inc`, is an engine of three of them: two half the loop
+`Loop`, `lib/media/loop.inc`, is an engine of three of them: two half the loop
 apart, fading from one to the other, so it is never heard come round, and the
 third a little late, its echo. Trench's and Drive's are each a `Loop`.
 

@@ -6,7 +6,7 @@
 ;Code that comes after data, the names of states, a table, is on the place
 ;the data's bytes leave it, and no translator moves it. An arm64, a RISC-V
 ;or a LoongArch instruction off a place of 4 faults as it runs, a VP64 one
-;off a place of 2 is off the VP's rule: lib/xml/parse's error path was 3
+;off a place of 2 is off the VP's rule: lib/text/xml_parse's error path was 3
 ;past, after 43 bytes of strings, and a wrong argument to it took an M4's
 ;node down, Illegal instruction, 2026-11-23. The place is known from the
 ;end of the code before, a place of 4, on by the data's bytes. Data after

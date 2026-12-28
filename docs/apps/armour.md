@@ -408,7 +408,7 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
 
 * The machines, `units.inc`: three mechs and a tank, our own designs, `mech.inc`
   and `tank.inc`, of plates, a mesh a bone of a skeleton, the library's
-  `lib/rig/bones.inc`, so a bone is an instance of its mesh, each mesh one draw
+  `lib/physics/bones.inc`, so a bone is an instance of its mesh, each mesh one draw
   however many have it, and one blown off is an instance less. The scout is half
   your height, quick, two lasers, in squads of two or three; the walker three
   quarters of it, twin guns and missiles; the brawler as tall as you are and
@@ -417,7 +417,7 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   ground as it goes over them, each side by how far that side went,
   `(tank-gone)`, so one that turns on the spot runs one side ahead and one back,
   and the marks on each link going with it. A mech steps by
-  `lib/rig/gait.inc`, each foot set down on the ground there and left till it is
+  `lib/physics/gait.inc`, each foot set down on the ground there and left till it is
   lifted. So neither slides. Mechs are painted red, green, yellow, cyan, blue or
   magenta, a squad all the one, tanks black or white, a metallic paint under a
   clear coat as Drive's cars have, `lib/gpu/shaders/paint.shader`. Three squads,

@@ -17,7 +17,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././streams/deflate.inc")
-(import "././hash/sums.inc")
+(import "././crypto/sums.inc")
 (import "././date/date.inc")
 
 ;module

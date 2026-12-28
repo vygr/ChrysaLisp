@@ -144,7 +144,7 @@ custom Virtual Processor (VP64).
   and `Texture` classes handle image data and rendering.
 
 * **Keyboard Mapping:** `*normal_map*` and `*shift_map*` (from
-  `lib/keys/*.inc`) translate scancodes to character codes based on the
+  `lib/gui/keys_*.inc`) translate scancodes to character codes based on the
   `(get :keyboard_map *env*)` setting.
 
 ## 4. Standard Libraries (`lib/`)
@@ -179,7 +179,7 @@ custom Virtual Processor (VP64).
 
     * `loops.inc`: Finds each counted link that holds an object round.
 
-* **Options Parsing (`lib/options/options.inc`):** A utility for parsing
+* **Options Parsing (`lib/task/options.inc`):** A utility for parsing
   command-line arguments for applications.
 
 * **Date and Time (`lib/date/`):** Functions for date and time calculations,
@@ -189,7 +189,7 @@ custom Virtual Processor (VP64).
   (`matrix.inc`), and scene graph (`scene.inc`). 3D mesh is in `lib/mesh/`
   (`mesh.inc`, `surface.inc`, and the rest).
 
-* **XML Parsing (`lib/xml/`):** Basic XML parsing capabilities
+* **XML Parsing (`lib/text/xml.inc`):** Basic XML parsing capabilities
   (`XML-parse`). SVG is in `lib/image/svg.inc` (`SVG-load`, `SVG-info`).
 
 * **Streams (`lib/streams/diff.inc`):** Text stream diffing and patching
@@ -298,7 +298,7 @@ capabilities:
   machine code for different targets or into VP64 bytecode.
 
 * The build system handles dependencies between files and can create boot
-  images (`lib/boot/image.inc`).
+  images (`lib/asm/boot_image.inc`).
 
 * The optimizer for VP assembly is `vpopt.inc`, the only pass over a
   function's instructions: a slot of a frame is memory, as written.

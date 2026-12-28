@@ -260,7 +260,7 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   blast Space's buoy gone nuclear, `media/sounds/explosions/boom.wav`.
 
 * The engine, `media/sounds/engines/thrust.wav` played at the pitch of the speed
-  with its echo off the walls, `lib/audio/loop.inc`, louder as the speed
+  with its echo off the walls, `lib/media/loop.inc`, louder as the speed
   changes, a surge as it quickens or slows, fading as it steadies. The shots
   recorded lasers, `media/sounds/weapons/`, the craft's, the turrets' and the
   salvoes' coming in; a turret or fighter blown up one of five explosions of the

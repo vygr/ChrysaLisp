@@ -1,5 +1,5 @@
-(import "lib/options/options.inc")
-(import "lib/audio/stages.inc")
+(import "lib/task/options.inc")
+(import "lib/media/stages.inc")
 
 (defq usage `(
 (("-h" "--help")
@@ -21,7 +21,7 @@
     Listen to the microphone of the Audio service of this machine, and
     say what was heard: how long, how loud at its loudest and on the
     whole. What is heard is 16 bit mono at 16000 a second. It is a sound
-    pipeline, lib/audio/stages.inc, the microphone, how loud, to the
+    pipeline, lib/media/stages.inc, the microphone, how loud, to the
     file; and to play it, the file to the speaker. A desktop that is
     never seen, -hidden, hears a tone of 440 a second, not a device.
 

@@ -98,7 +98,7 @@
 	;one packed after it starts on it. Its links end where they fall: a
 	;vtable's are the table itself, from its entry, and nothing can go
 	;before them. A boot image, which drops the paths, makes each up
-	;itself, lib/boot/image.inc
+	;itself, lib/asm/boot_image.inc
 	(vp-calign)
 (vp-label 'fn_end)
 	(opt-emit-list *emit_list* *emit_start* *emit_end*)

@@ -1954,7 +1954,7 @@
 
 (import "sys/lisp.inc")
 (import "././lisp.inc")
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "lib/text/syntax.inc")
 ;the files of a tree, a pipe of commands, and a farm of jobs, used by most
 ;commands and many apps, so held once in a node for all its tasks

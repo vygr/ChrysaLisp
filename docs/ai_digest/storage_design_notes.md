@@ -430,7 +430,7 @@ yet; a member sweeps its own blocks that nothing is made of.
 
 ## Built
 
-**The store, one member alone**, `lib/storage/store.inc`, 2026-10-11. All
+**The store, one member alone**, `lib/fs/store.inc`, 2026-10-11. All
 that a member holds, and all there is when there is the one. It knows nothing
 of mail or of another member.
 
@@ -488,7 +488,7 @@ the path map is `(path hash bytes vv writer seen deleted)`.
 `from` is what the writer says the path is now, the name of an object, `""`
 for none, and not given, not to say.
 
-What the tests hold, `tests/lib/storage/store.lisp`: a block is had back as
+What the tests hold, `tests/lib/fs/store.lisp`: a block is had back as
 it was, and one changed on the disk is not given and is found; two objects
 of the same bytes are the one; 2MB of a pattern that comes round fits a
 store of 1MB; a write from what the path was, by one who did not see it
@@ -554,7 +554,7 @@ macOS: `blocks`, `members`, `paths`, `pins`, `store` are there to see, a
 block's SHA-256 by the Mac's own `shasum` is its name, and the Mac's checker
 says the volume is OK.
 
-**Members meeting, the rules of it**, in `lib/storage/store.inc`, 2026-10-11.
+**Members meeting, the rules of it**, in `lib/fs/store.inc`, 2026-10-11.
 No mail yet: what one member does with what another tells it.
 
 ```
@@ -588,7 +588,7 @@ it kept has another keeper: of 300 blocks over five members each keeps about
 180, and with one gone the blocks that move are the ones it kept, each to
 one new keeper.
 
-What the tests hold, `tests/lib/storage/store_meet.lisp`: a laptop's own
+What the tests hold, `tests/lib/fs/store_meet.lisp`: a laptop's own
 paths are taken when it comes back and there are no other names; two that
 write a path apart come to the same, and what did not keep the path is had
 under its other name on both; what two of three had keeps the path over what
@@ -696,7 +696,7 @@ the blocks." So where a block is kept is as it was, and the gopher uses the
 same sum. Three changes, his "yes, build those three":
 
 * **Its way is worked out.** `(store-rank name among copies)`, in
-  `lib/storage/store.inc`, is the sum every member does, now by itself, and
+  `lib/fs/store.inc`, is the sum every member does, now by itself, and
   `(gopher-route)` does it for the next 32 blocks and each other member that
   is there: no mail. Who is to keep a block and who does are not the same
   while a store is spreading, so a gopher that gets to a member that has

@@ -1,4 +1,4 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "lib/task/cmd.inc")
 (import "lib/files/files.inc")
 (import "lib/text/format.inc")

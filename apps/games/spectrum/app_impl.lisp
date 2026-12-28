@@ -2,7 +2,7 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/consts/scodes.inc")
-(import "lib/events/escape.inc")
+(import "lib/gui/escape.inc")
 (import "apps/system/files/picker.inc")
 (import "service/audio/app.inc")
 (import "service/lock/app.inc")

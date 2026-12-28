@@ -1,9 +1,9 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "lib/task/cmd.inc")
 (import "service/lock/app.inc")
 (import "lib/crypto/sha256.inc")
 (import "lib/crypto/sha512.inc")
-(import "lib/hash/sums.inc")
+(import "lib/crypto/sums.inc")
 
 (defq usage `(
 (("-h" "--help")

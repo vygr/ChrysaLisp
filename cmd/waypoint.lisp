@@ -1,5 +1,5 @@
-(import "lib/options/options.inc")
-(import "lib/sync/sync.inc")
+(import "lib/task/options.inc")
+(import "lib/files/sync.inc")
 (import "lib/streams/deflate.inc")
 (import "lib/files/files.inc")
 
@@ -21,7 +21,7 @@
     a sync to or from a machine that is not one of its own: a tree with
     a change of its own since is not, and nothing is pushed to it or
     taken from it. Pull and note the waypoint again and it is back.
-    lib/sync/sync.inc, Who takes a sync.
+    lib/files/sync.inc, Who takes a sync.
 
     It is exactly the commit if git's index is the commit's tree, each
     file is the size, time and mode the index has, and there is no file

@@ -2,7 +2,7 @@
 
 # rack.sh up [-f]|down|status|run command line
 # this machine's member of the mesh, a node that stays up, finds the other
-# machines, links to them and takes a sync, lib/rack/member.lisp.
+# machines, links to them and takes a sync, lib/task/rack_member.lisp.
 #   up      start it, if it is not up
 #   up -f   start it to follow the tree's git branch, a clone kept for it
 #   down    stop it, and the nodes it started, and no others. stop.sh
@@ -180,7 +180,7 @@ function member_loop
 		rm -f $TEMP/chrysalisp_rack_update $TEMP/chrysalisp_rack_stop
 		local host=$(ls obj/*/*/*/chrysalisp 2>/dev/null | head -1)
 		[ -z "$host" ] && break
-		./$host $(dirname $(dirname $host))/sys/boot_image -run lib/rack/member.lisp \
+		./$host $(dirname $(dirname $host))/sys/boot_image -run lib/task/rack_member.lisp \
 			>> $TEMP/chrysalisp_rack.log 2>&1 < /dev/null &
 		local member=$!
 		echo $member > $TEMP/chrysalisp_rack.pid

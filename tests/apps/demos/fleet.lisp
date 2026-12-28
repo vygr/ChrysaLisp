@@ -324,7 +324,7 @@
 	(assert-eq "a plate over its base and one under it" 2 (length (filter (# (eql (first %0) :table)) (first puts))))
 	(assert-eq "as a tree, a leaf for its base, its house and each gun" (length (tfl-loose type)) (/ (length (elem-get (first (third (rest (second tree)))) 5)) 6)))
 
-;a battery's pose is that of its bones, lib/rig/bones.inc: its mount, its
+;a battery's pose is that of its bones, lib/physics/bones.inc: its mount, its
 ;house on it and its guns on their axle
 (defun tfl-free (lift)
 	; (tfl-free lift) -> doubles

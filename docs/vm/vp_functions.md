@@ -107,9 +107,9 @@ it has built anything, the kernel, Lisp, the font, pixmap and path classes,
 the crypto and the Net service's sockets. A native one is made by the
 install, after it has built the rest, and holds only the loader, the statics
 and the kernel and what they call, some 44KB; the loader binds the rest as it
-is asked for. `image-funcs` in `lib/boot/image.inc` says which.
+is asked for. `image-funcs` in `lib/asm/boot_image.inc` says which.
 
-The boot image, `obj/<cpu>/<abi>/sys/boot_image`, made by `lib/boot/image.inc`,
+The boot image, `obj/<cpu>/<abi>/sys/boot_image`, made by `lib/asm/boot_image.inc`,
 is the functions the kernel needs end to end, `sys/load/init` first and
 `sys/statics/statics` second. Each is kept without its path string pool: its
 `length` is where the pool would have started, made up to the CPU's code

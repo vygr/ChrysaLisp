@@ -1,4 +1,4 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "lib/task/pipe.inc")
 
 (defq usage `(

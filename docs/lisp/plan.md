@@ -1,13 +1,13 @@
 # Plan
 
-`lib/race/plan.inc` draws a circuit seen from above, a race's plan, on a
+`lib/nav/race_plan.inc` draws a circuit seen from above, a race's plan, on a
 canvas at any size, and its cars as dots on it. A plan is data, so a game
 makes it of its circuit, draws it, and sends it to any that watch its race,
 which draw it the same: Drive's map in its corner and the Telemetry app's
 map are one plan drawn by one piece of code.
 
 ```vdu
-(import "lib/race/plan.inc")
+(import "lib/nav/race_plan.inc")
 (defq fit (plan-fit plan width height 10.0))
 (plan-draw canvas plan fit)
 (plan-dot canvas fit x y 0xffe03030 0xff202020)
@@ -55,7 +55,7 @@ it.
 
 ## A map in a corner
 
-`lib/race/map.inc` has `(Minimap)`, a plan in the top right over a game's picture, a
+`lib/nav/race_map.inc` has `(Minimap)`, a plan in the top right over a game's picture, a
 third of its height, on a dark back that fades into it, with where all there is of the
 race is drawn over it: Drive's map and Robots'.
 

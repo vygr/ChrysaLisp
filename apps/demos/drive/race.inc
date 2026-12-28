@@ -29,7 +29,7 @@
 (import "./circuit.inc")
 (import "./line.inc")
 (import "./livery.inc")
-(import "lib/race/records.inc")
+(import "lib/nav/race_records.inc")
 (import "lib/nn/rl.inc")
 
 (enums +race 0

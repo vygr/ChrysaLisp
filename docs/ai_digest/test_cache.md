@@ -108,7 +108,7 @@ Itself, the files it assures, and what it depends on that is not covered:
 
 * And under every module, the core's native code by its source, the `.vp`
   of `sys/`, `class/`, `gui/` and `service/` and all they include, and what
-  builds it, `lib/asm`, `lib/trans` and `lib/boot`; the host programs; the
+  builds it, `lib/asm` and `lib/trans`; the host programs; the
   Lisp every task starts with, `class/lisp/root.inc`; and the suite itself,
   `tests/suite.inc` and `cmd/tests.lisp`, with all they import.
 

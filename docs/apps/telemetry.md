@@ -146,7 +146,7 @@ A race said as it is run is shown as a timing screen:
   foot 1 all the way on the throttle, -1 on the brake, 0 off both, and
   where it is across the road.
 
-* The map: the circuit's plan as the race sends it, `lib/race/plan.inc`,
+* The map: the circuit's plan as the race sends it, `lib/nav/race_plan.inc`,
   each car a dot of its colour eased between the race's frames, the car
   looked at larger and ringed white. It is the same plan, drawn by the same
   code, as Drive's map in its corner.
@@ -220,5 +220,5 @@ shape is black with a white rim, as Drive shows the user's car.
   made whole before they replace the old, so nothing is ever shown blank.
 
 What a run says, and how to make one, is `lib/task/watch.inc`; the plan of
-a circuit, `lib/race/plan.inc`. Their reference is
+a circuit, `lib/nav/race_plan.inc`. Their reference is
 [`watch.md`](../lisp/watch.md) and [`plan.md`](../lisp/plan.md).

@@ -1,5 +1,5 @@
 (import "lib/asm/asm.inc")
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "lib/task/cmd.inc")
 (import "lib/task/pipe.inc")
 (import "lib/files/info.inc")
@@ -80,7 +80,7 @@
 	(defq out (cap (length _) (list)))
 	(. (reduce (# (. %0 :insert %1)) _ (Fset 31)) :each
 		(# (unless (some (lambda (_) (starts-with _ %0))
-					'("lib/asm/" "lib/trans/" "lib/keys/" "tests/scratch/"))
+					'("lib/asm/" "lib/trans/" "lib/gui/keys_" "tests/scratch/"))
 				(push out %0)))) out)
 
 (defq +field_types ''("byte" "ubyte" "short" "ushort" "int" "uint" "long" "ulong" "ptr" "pptr"

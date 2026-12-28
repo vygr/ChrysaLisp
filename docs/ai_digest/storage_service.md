@@ -14,7 +14,7 @@ why, and what each measurement found on the way, is
 
 | file | what it is |
 |---|---|
-| `lib/storage/store.inc` | a store, what one member holds, on an exFAT volume. Knows nothing of mail or of other members |
+| `lib/fs/store.inc` | a store, what one member holds, on an exFAT volume. Knows nothing of mail or of other members |
 | `lib/fs/exfat.inc` | the exFAT volume a store is on, a file of the host or a disk |
 | `service/storage/app_impl.lisp` | the service, one for a system: keeps a store and answers what it is asked |
 | `service/storage/tender.lisp` | a task the service starts: finds the other members, compares notes, fetches and lets go of blocks |
@@ -924,8 +924,8 @@ app, and sends it what happens in batches.
 | test | what it holds |
 |---|---|
 | `tests/lib/fs/exfat.lisp` | the volume: files, directories, room, a volume let go of uncleanly |
-| `tests/lib/storage/store.lisp` | one member: blocks, objects, the one way to write, sweep, check, pins, the journal |
-| `tests/lib/storage/store_meet.lisp` | the rules of meeting: writes apart, most keeps the path, deletes |
+| `tests/lib/fs/store.lisp` | one member: blocks, objects, the one way to write, sweep, check, pins, the journal |
+| `tests/lib/fs/store_meet.lisp` | the rules of meeting: writes apart, most keeps the path, deletes |
 | `tests/service/storage.lisp` | the service and its calls, streams, gophers |
 | `tests/service/storage_members.lisp` | five members on one node: shares, a split and heal, pins, a member stopped |
 | `tests/service/storage_record.lisp` | the recorder |

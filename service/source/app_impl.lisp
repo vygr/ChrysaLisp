@@ -1,5 +1,5 @@
 (import "./app.inc")
-(import "lib/boot/image.inc")
+(import "lib/asm/boot_image.inc")
 (import "lib/crypto/sha256.inc")
 (import "lib/files/files.inc")
 

@@ -32,7 +32,7 @@ ends `_global` is its symbol with a ring, for everywhere, `find_global`.
 
 On a grid of 24, with strokes that are all one weight, and a few shapes
 that are filled. A symbol is a list of those, made with a small kit,
-`lib/font/symbols.inc`:
+`lib/gui/font_symbols.inc`:
 
 | | |
 |---|---|
@@ -48,7 +48,7 @@ that are filled. A symbol is a list of those, made with a small kit,
 | `(s-all)` `(s-global)` | a thing with a badge |
 
 They give lists, put together with `cat`. The symbols are
-`lib/font/symbol_set.inc`, and the parts more than one of them use, the
+`lib/gui/symbol_set.inc`, and the parts more than one of them use, the
 document, the folder, the lens, are named at its top:
 
 ```vdu
@@ -90,7 +90,7 @@ and `manual`, a stick.
 
 ## To change or add one
 
-Change it in `lib/font/symbol_set.inc`, look at it with `symbols -p
+Change it in `lib/gui/symbol_set.inc`, look at it with `symbols -p
 obj/look.tga name`, and run `symbols`. The picture is made from the set as
 it is, before the fonts are, in every theme, at the size of a toolbar with
 the symbols as close as on one, and big: a symbol is seen as it will be
@@ -101,14 +101,14 @@ is where it is in the list, so one put in the middle, or taken out, moves
 every code after it. That is safe for apps, they use the names, and not
 for anything that kept a code.
 
-`tests/lib/font/symbol_set.lisp` fails if the fonts or the names in the
+`tests/lib/gui/symbol_set.lisp` fails if the fonts or the names in the
 repo are not what the symbols make, so the two can not drift apart. Run
 `symbols` and commit what it writes.
 
 ## Themes
 
 A theme is the same symbols with another weight of stroke, and other ends
-and corners. They are a list in `lib/font/symbol_set.inc`, and `symbols`
+and corners. They are a list in `lib/gui/symbol_set.inc`, and `symbols`
 makes a font for each:
 
 | font | stroke | ends and corners |
@@ -130,7 +130,7 @@ the user, `usr/<user>/theme`. A change is seen at once: the GUI sends
 every window the action `+event_theme`, and `(. window :event)` swaps the
 window's symbol fonts for the new theme's, lays it out and draws it. An
 app does nothing for this but pass on the events it does not know, as
-they all do. `lib/theme/theme.inc`.
+they all do. `lib/gui/theme.inc`.
 
 ## How the font is made
 

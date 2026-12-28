@@ -17,7 +17,7 @@
 ; rest, there for a while.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/rig/gait.inc")
+(import "lib/physics/gait.inc")
 (import "lib/physics/world.inc")
 (import "./mech.inc")
 (import "./tank.inc")

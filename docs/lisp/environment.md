@@ -237,7 +237,7 @@ In effect all your 'workings' will be turned into anonymous references due to
 the effect of `(prebind)` as the library is read in via the `(repl ...)` !
 
 ```file
-lib/options/options.inc
+lib/task/options.inc
 ```
 
 Here only the final function `(options)` is visible to the outside.

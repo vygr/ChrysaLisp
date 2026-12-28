@@ -35,7 +35,7 @@
 (assert-eq "a head and no more" :nil (first (td-gunzip (hex-decode "1F8B0808000000000000FF612E74"))))
 
 ;the sums, as zlib has them
-(import "lib/hash/sums.inc")
+(import "lib/crypto/sums.inc")
 (defq td_fox "The quick brown fox jumps over the lazy dog")
 (assert-eq "crc32" 0x414fa339 (crc32 td_fox))
 (assert-eq "crc32 a part at a time" 0x414fa339 (crc32 (slice td_fox 10 -1) (crc32 (slice td_fox 0 10))))

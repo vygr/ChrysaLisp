@@ -1,4 +1,4 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "usr/env.inc")
 (import "sys/pii/lisp.inc")
 (import "gui/lisp.inc")

@@ -2,7 +2,7 @@
 ; Fleet, the batteries: the guns the station and every ship carry,
 ; standard parts off the one line, fitted to any host, nothing of it
 ; knowing what. How one turns and lifts, clear of its host, is
-; lib/rig/battery.inc's; here are its types, a make each, (battery-make),
+; lib/physics/battery.inc's; here are its types, a make each, (battery-make),
 ; each made once as meshes, ./turret.inc, (turret-meshes), every battery of
 ; it an instance of them, and all of a host's moved as one to where it is,
 ; (battery-insts).
@@ -20,8 +20,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./turret.inc")
-(import "lib/rig/bones.inc")
-(import "lib/rig/battery.inc")
+(import "lib/physics/bones.inc")
+(import "lib/physics/battery.inc")
 (import "lib/gpu/bolts.inc")
 (import "lib/math/random.inc")
 
@@ -75,7 +75,7 @@
 
 (defun battery-make (type)
 	; (battery-make type) -> make
-	;a type as lib/rig/battery.inc has one, a +make: its house stands on its
+	;a type as lib/physics/battery.inc has one, a +make: its house stands on its
 	;tub, and its guns reach to their lenses
 	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns rate)
 	(defq axle (battery-axle type) line (- (battery-out type) (* +cradle_wide gun +double_1/2)) base (* +tub_high scale))

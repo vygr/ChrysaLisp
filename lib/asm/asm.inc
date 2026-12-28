@@ -3,8 +3,8 @@
 ;;;;;;;;;;;;;;
 
 (import "././task/jobs.inc")
-(import "././boot/image.inc")
-(import "././boot/id.inc")
+(import "./boot_image.inc")
+(import "./boot_id.inc")
 (import "././files/files.inc")
 
 ;module
@@ -665,7 +665,7 @@
 	;the boot images to make, of the platforms: a unit for each whose image
 	;is not what is there. An image is made of the platform's code of the
 	;files of this make, the system's, and which functions it holds is said
-	;by lib/boot/image.inc and this file. So it is made again if what is
+	;by lib/asm/boot_image.inc and this file. So it is made again if what is
 	;noted of that code, each file's bundle and translator, or either of
 	;those files, is not what the image was made from, if it has gone, or
 	;with force. Not the whole of the platform's manifest: the apps are
@@ -678,7 +678,7 @@
 	;is not made again, when it says it is done for one that is. Of the
 	;caller's facts, bootman, boot_dirty and booting
 	(defq id (boot-id-kept facts) scans (get 'f_scans facts) scanned :nil units (list)
-		tools (cat (file-hash "lib/boot/image.inc") (file-hash "lib/asm/asm.inc"))
+		tools (cat (file-hash "lib/asm/boot_image.inc") (file-hash "lib/asm/asm.inc"))
 		made_of (sort (cat (get 'f_vps facts))))
 	(each (lambda ((cpu abi))
 			(defq k (plat-key cpu abi) was (get k bootman) man (plat-man cpu abi)
@@ -700,7 +700,7 @@
 				(save (join (sort (cat (get 'f_all facts))) "\n") (boot-files-file cpu abi))
 				(cond
 					(image (def bootman k (list id of (third was))) (setq boot_dirty :t))
-					;not all the functions there are, lib/boot/image.inc says which
+					;not all the functions there are, lib/asm/boot_image.inc says which
 					(:t (push units (list :image (list cpu abi (image-funcs (boot-prods facts) cpu))))
 						(def booting k (list id of))))))
 		targets)

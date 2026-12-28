@@ -5,7 +5,7 @@
 ; It is its own thing on the mesh, said there as *Call by its name, and
 ; any app joins it: a Whiteboard its host's, Chat, the Voice app to listen
 ; in with neither. Each desktop has one voice service, @Voice, which has
-; its microphone and its speaker, lib/audio/voice.inc, and is in one call
+; its microphone and its speaker, lib/media/voice.inc, and is in one call
 ; at a time: to join another leaves the first, as a phone does. An app
 ; never has the microphone itself, it asks the service.
 ;
@@ -90,7 +90,7 @@
 (defun call-tap (mbox)
 	; (call-tap mbox)
 	;mbox is sent all that is said and heard in the call, to be mixed,
-	;lib/audio/voice.inc (voice-mix); :nil for none
+	;lib/media/voice.inc (voice-mix); :nil for none
 	(call-ask (cat "P" (if mbox (hex-encode mbox) ""))))
 
 (defun call-play (path)

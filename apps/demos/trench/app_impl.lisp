@@ -6,7 +6,7 @@
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
-(import "lib/events/escape.inc")
+(import "lib/gui/escape.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/particles.inc")
@@ -22,7 +22,7 @@
 (import "apps/media/jukebox/music.inc")
 (import "lib/consts/numbers.inc")
 (import "lib/consts/scodes.inc")
-(import "lib/audio/loop.inc")
+(import "lib/media/loop.inc")
 (import "./sounds.inc")
 (import "lib/mesh/member.inc")
 (import "./ring.inc")
@@ -489,7 +489,7 @@
 	;touched, seconds
 	speed +cruise held (list) touched +double_0
 	;the engine, a loop of a recording played at the pitch of the speed,
-	;lib/audio/loop.inc, louder and echoing down in the trench: its file,
+	;lib/media/loop.inc, louder and echoing down in the trench: its file,
 	;how loud in the cockpit, how much echo, and how its pitch goes with
 	;speed
 	engine :nil +engine_file "media/sounds/engines/thrust.wav"

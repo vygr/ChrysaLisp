@@ -378,14 +378,14 @@ So:
 *	An `(enum-bind)` that names a record's last field may take a list of
 	just that many and no more, as it has no `&ignore` then. A list that
 	may be longer than its enum, a file's record that another kind goes
-	on from, `+training` of `+roster` in `lib/race/records.inc`, is read
+	on from, `+training` of `+roster` in `lib/nav/race_records.inc`, is read
 	with a `(bind)` that ends in `&ignore`, or by fields before the last.
 	Drive's training broke on its own file so, seen only as it was run
 	on from one, never in the suite (2026-12-24).
 
 *	A record that more than one app reads, sent or kept in a file, has
 	its `(enums)` in a file of `lib/` they all import, not in the app that
-	writes it: a race's in `lib/race/records.inc`.
+	writes it: a race's in `lib/nav/race_records.inc`.
 
 *	Where a record has no `enums` yet and is read by number, it gets one,
 	where it is made, and those that read it are put on it; the physics'

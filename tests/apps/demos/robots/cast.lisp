@@ -6,7 +6,7 @@
 (report-header "Apps/Demos/Robots: a race said")
 (import "apps/demos/robots/looks.inc")
 (import "apps/demos/robots/cast.inc")
-(import "lib/race/plan.inc")
+(import "lib/nav/race_plan.inc")
 
 (defq rc_course (course-plan "elm" 0) rc_race (Race (Squad rc_course (list (list +crew_crab) (list +crew_roller))) 1) rc_them (get :runners (get :squad rc_race))
 	rc_dt (const (/ +double_1 (n2d 60)))

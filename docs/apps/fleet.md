@@ -163,7 +163,7 @@ their compartments, and what is hit opens there and shows what is inside.
   are yellow and the enemy's green; your own are blue, and a ship's turrets'
   red.
 
-* **The batteries**, `battery.inc`, on the library's, `lib/rig/battery.inc`: large, medium and small turrets, the same
+* **The batteries**, `battery.inc`, on the library's, `lib/physics/battery.inc`: large, medium and small turrets, the same
   ones on every ship and on the station. Each tracks you, over what is in its
   way and never through it. The ways each may face are worked out once, by a
   farm of children, `child.lisp`, and kept under `cache/fleet/`.

@@ -5,7 +5,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
-(import "././hash/sums.inc")
+(import "././crypto/sums.inc")
 
 ;the range of (rnd-next), and the least a number from it is taken as for a
 ;log, so none is of 0

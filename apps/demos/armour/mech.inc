@@ -9,7 +9,7 @@
 ; missiles over both shoulders. How long the legs of one are is by its
 ; seed.
 ;
-; Each is a skeleton, lib/rig/bones.inc, and a mesh a bone, of plates,
+; Each is a skeleton, lib/physics/bones.inc, and a mesh a bone, of plates,
 ; lib/mesh/solid.inc, its places from the bone's joint: x right, y up and
 ; minus z ahead, a limb down from its joint. A vertex is its place, 1,
 ; its normal and what it is of, +mech_coat and on: its first paint or its
@@ -23,7 +23,7 @@
 (import "lib/math/random.inc")
 (import "lib/mesh/solid.inc")
 (import "lib/mesh/member.inc")
-(import "lib/rig/bones.inc")
+(import "lib/physics/bones.inc")
 
 ;what (mech-make) and (tank-make) give: its skeleton and each bone's
 ;mesh; then a mech's how far its legs are apart, its hips high, its

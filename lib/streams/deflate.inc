@@ -13,7 +13,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./huffman.inc")
-(import "././hash/sums.inc")
+(import "././crypto/sums.inc")
 
 ;module
 (env-push)

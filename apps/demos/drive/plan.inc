@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; a circuit's plan, lib/race/plan.inc: the circuit seen from above as the
+; a circuit's plan, lib/nav/race_plan.inc: the circuit seen from above as the
 ; app's map draws it and as a race sends it to any that watch, the same
 ;
 ; The gravel traps as deep as they are, the road with a dark edge, its
@@ -9,9 +9,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./chunk.inc")
-(import "lib/race/plan.inc")
+(import "lib/nav/race_plan.inc")
 
-;a circuit's plan, (circuit-plan), as lib/race/plan.inc has it, and more,
+;a circuit's plan, (circuit-plan), as lib/nav/race_plan.inc has it, and more,
 ;where its corner is, (x z), and as the map keeps it, its circuit's seed
 (enums +map_plan +race_plan_size
 	(enum lo seed))
@@ -62,7 +62,7 @@
 
 (defun circuit-plan (c)
 	; (circuit-plan c) -> plan
-	;the plan of a circuit, (:plan width height layers), lib/race/plan.inc
+	;the plan of a circuit, (:plan width height layers), lib/nav/race_plan.inc
 	(defq xs (. c :find :xs) zs (. c :find :zs) n (. c :find :n) width (. c :find :width)
 		w (n2q width) hw (* +double_1/2 width)
 		lo_x (- (reduce (const min) xs) +plan_pad) lo_z (- (reduce (const min) zs) +plan_pad)

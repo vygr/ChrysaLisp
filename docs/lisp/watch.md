@@ -109,7 +109,7 @@ second apart, and its finish, a race of no laps going on with none. Drive's
 drivers trained say theirs by it, and Drive its own.
 
 `apps/demos/robots/cast.inc` says Robots' races so. A race that is not of cars has
-its terms at the end of its start, `lib/race/records.inc`: what its racers have of
+its terms at the end of its start, `lib/nav/race_records.inc`: what its racers have of
 their own, `:own`, shown in the place of a car's sectors, each racer's a list at the
 end of it; what their traces are called, `:traces` and `:marks`; and the least these
 are drawn to, `:kmh` and `:off`. A frame may end with what is on the course and not
@@ -120,5 +120,5 @@ in the race, drones say, each `(x z argb)`.
 What each kind means is the run's. The kinds Drive's training and race say,
 and Telemetry shows, are listed at the top of `lib/task/watch.inc`: a run's
 candidates, steps and measures, and a race's start, with the circuit's
-plan, `lib/race/plan.inc`, its frames, a quarter second apart, and its
+plan, `lib/nav/race_plan.inc`, its frames, a quarter second apart, and its
 result.

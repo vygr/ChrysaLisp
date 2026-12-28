@@ -7,7 +7,7 @@
 (import "lib/gpu/msl.inc")
 (import "lib/gpu/spirv.inc")
 (import "lib/gpu/vp.inc")
-(import "lib/hash/sums.inc")
+(import "lib/crypto/sums.inc")
 (defq +sh_0_75 (n2d 0.75) +sh_16777216 (n2d 16777216) +sh_0_3 (n2d 0.3))
 
 ;where the k of a test is split

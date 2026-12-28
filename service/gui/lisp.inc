@@ -113,7 +113,7 @@
 (defun gui-theme-rpc (name)
 	; (gui-theme-rpc name) -> :nil | name
 	;tell the GUI the theme of the desktop is now this one, it tells every
-	;window, lib/theme/theme.inc
+	;window, lib/gui/theme.inc
 	(when (defq service (mail-here "@Gui"))
 		(defq mbox (mail-mbox))
 		(mail-send service (cat (setf-> (str-alloc +gui_rpc_size)

@@ -32,7 +32,7 @@ Two people with notepads who meet, compare pages, and copy across what the
 other has not got. It is the model the Net services make their mesh with,
 `service/net/mesh.inc`, and the one a storage service would use.
 
-Each side has a tree of hashes of its files, `lib/hash/tree.inc`. A file
+Each side has a tree of hashes of its files, `lib/crypto/hash_tree.inc`. A file
 has its SHA-256. A folder has the hash of what is in it, the name and the
 hash of each file and each folder. So the hash of the top is of everything
 below it, one number that says what the whole tree is.
@@ -209,7 +209,7 @@ to the Mac, till two faults in how mail goes over a TCP link were mended.
 
 ## The parts
 
-`lib/sync/sync.inc`
+`lib/files/sync.inc`
 
 * `(sync-rules text) -> rules`, the rules of a `.gitignore`.
 
@@ -228,7 +228,7 @@ to the Mac, till two faults in how mail goes over a TCP link were mended.
 * `(sync-push svc root rules_text [check remove kept no_modes herd_only])
   -> :nil | :old | :refused | (sent bytes removed failed send gone remoded)`.
 
-`lib/hash/tree.inc`
+`lib/crypto/hash_tree.inc`
 
 * `(hash-tree things) -> tree`, of things each `(path hash [meta])`.
 
@@ -250,7 +250,7 @@ to the Mac, till two faults in how mail goes over a TCP link were mended.
 
 ## Tests
 
-`tests/lib/sync/sync.lisp`. The rules, the paths that are refused, what
+`tests/lib/files/sync.lisp`. The rules, the paths that are refused, what
 differs between two lists, and a push from one folder to another through a
 service of its own, a file changed, a file in folders that are not there, a
 file of more than one part, a file of nothing, what the rules leave out,

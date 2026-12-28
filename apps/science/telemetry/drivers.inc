@@ -10,7 +10,7 @@
 ; answering in two rounds, or whose service is gone, is taken off. A driver
 ; added is asked for by a mailbox of its own, waited on +offer_wait.
 ;
-; The roster, a +roster of lib/race/records.inc, each driver an +entry,
+; The roster, a +roster of lib/nav/race_records.inc, each driver an +entry,
 ; more of it who it was added from, if it was; as many as the user keeps, the first eight racing, the rest
 ; waiting, dim, up and down moving them in and out. A driver moved off it
 ; goes to the
@@ -20,7 +20,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/crypto/sha256.inc")
-(import "lib/race/records.inc")
+(import "lib/nav/race_records.inc")
 
 ;a driver as it is listed, (roster-row), its network not; another
 ;Telemetry's, heard, of offers; a driver on offer, (offers-all), source

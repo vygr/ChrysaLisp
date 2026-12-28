@@ -216,7 +216,7 @@ over the internet by dialling one that has TCP port 3333 open,
 
 *	**A sync is not forced on anyone.** The Sync service takes a push only
 	from its own machine, from those named in `sync_from` at the root of the
-	tree, and by the herd at waypoints, `lib/sync/sync.inc`, "Who takes a
+	tree, and by the herd at waypoints, `lib/files/sync.inc`, "Who takes a
 	sync", and the `chrysalisp-dev-cycle` skill, Who Takes A Sync. A guest
 	with a `.git`, or with work of its own, takes nothing from here and
 	gives nothing here. A guest whose Sync service is older than that takes

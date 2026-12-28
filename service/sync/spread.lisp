@@ -13,7 +13,7 @@
 ; asks while it is at one is done by the next.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/sync/sync.inc")
+(import "lib/files/sync.inc")
 
 (defun child-run (said)
 	;the name of the service, and the root of its tree

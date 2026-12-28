@@ -1,10 +1,10 @@
 ;a race shown as it is run: the map of its circuit, Drive's own, its plan
-;drawn by lib/race/plan.inc with each car a dot on it, eased between the
+;drawn by lib/nav/race_plan.inc with each car a dot on it, eased between the
 ;frames it is said in; the traces of the car looked at, a scene of
 ;lib/motion; and how its times are written
 
-(import "lib/race/plan.inc")
-(import "lib/race/records.inc")
+(import "lib/nav/race_plan.inc")
+(import "lib/nav/race_records.inc")
 (import "./draw.inc")
 
 ;the map of a race, (map-make); the traces of a car, (traces-make); and a
@@ -110,7 +110,7 @@
 
 (defun map-make (plan width height)
 	; (map-make plan width height) -> map
-	;the map of a race, Drive's: its plan, lib/race/plan.inc, fitted into
+	;the map of a race, Drive's: its plan, lib/nav/race_plan.inc, fitted into
 	;width by height, (plan fit cars when dirty others), cars each (x0 y0 x1 y1),
 	;metres on the plan, from where it was to where it was last said to
 	;be, when the last was said, and the colours of the last of them, that

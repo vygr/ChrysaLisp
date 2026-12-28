@@ -1,7 +1,7 @@
 (report-header "Jointed, parts held together by hinges with motors, lib/physics/jointed.inc")
 
 (import "lib/physics/jointed.inc")
-(import "lib/boot/image.inc")
+(import "lib/asm/boot_image.inc")
 
 (defq +jt_least (const (n2d 0.001)) +jt_fold (const (n2d 1.2)) jt_at (lambda (x y z) (doubles (n2d x) (n2d y) (n2d z))) jt_dt (const (/ +double_1 (n2d 60)))
 	jt_ground (list (list (jt_at 0 -1 0) (jt_at 50 1 50) :nil)) jt_near (lambda (a b far) (< (abs (- a (n2d b))) (n2d far))))

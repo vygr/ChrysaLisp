@@ -13,7 +13,7 @@
 
 (import "lib/task/watch.inc")
 (import "./plan.inc")
-(import "lib/race/records.inc")
+(import "lib/nav/race_records.inc")
 
 (enums +cast 0
 	(enum voice names laps lap_len line lo_x lo_z laps_done lap_start lap_last lap_best finish asked say_at
@@ -125,7 +125,7 @@
 
 (defun cast-frame (cast race clock &optional day)
 	; (cast-frame cast race clock [day])
-	;each car said, as :race says it, a +racer of lib/race/records.inc, if
+	;each car said, as :race says it, a +racer of lib/nav/race_records.inc, if
 	;a quarter second has gone since the last, and the race's time of day,
 	;minutes past midnight, if it has one, (day-clock); and those come to
 	;watch told all

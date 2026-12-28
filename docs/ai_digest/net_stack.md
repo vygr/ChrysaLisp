@@ -487,7 +487,7 @@ Usage: nettest [options] [url|host] [port]
 
 ### 6.2. Execution Flow
 
-1. Parses command-line arguments using `lib/options/options.inc`.
+1. Parses command-line arguments using `lib/task/options.inc`.
 
 2. Parses the destination URL via `url-parse` and applies optional port
    overrides.

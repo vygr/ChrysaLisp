@@ -608,7 +608,7 @@
 			(filter (# (some (lambda (top) (starts-with top %0)) '("sys/" "class/" "gui/" "service/")))
 				(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0)) (files-all "." '(".vp"))))
 			(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0))
-				(cat (files-all "lib/asm" '(".inc" ".lisp")) (files-all "lib/trans" '(".inc" ".lisp")) (files-all "lib/boot" '(".inc" ".lisp")))))
+				(cat (files-all "lib/asm" '(".inc" ".lisp")) (files-all "lib/trans" '(".inc" ".lisp")))))
 		at 0)
 	(setq files (filter (# (not (test-covered? %0))) files))
 	(while (< at (length files))

@@ -198,7 +198,7 @@ and `rack -o` names the machines a run touches. Tasks are not guarded.
 ## Machines on other builds
 
 A beacon says the build of the machine, the id of what its boot image was
-made from, `lib/boot/id.inc`, and `mesh` names one that differs. It is only
+made from, `lib/asm/boot_id.inc`, and `mesh` names one that differs. It is only
 said: such a machine links and is used as any other. Tried with a machine
 given a false id, and with one whose boot image was built from changed VP
 source: each linked, its services were seen, it ran `rack` work and took a

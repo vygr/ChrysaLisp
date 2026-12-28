@@ -54,10 +54,10 @@
 ;	(:race_start name laps length plan cars [look code terms])	a race begun, its
 ;		circuit's name, its laps, 0 none, a race that goes on, a lap's
 ;		length in metres, its plan, (:plan width height layers),
-;		lib/race/plan.inc, each car (name colour) in the order of the
+;		lib/nav/race_plan.inc, each car (name colour) in the order of the
 ;		:race cars, the car to look at first, the player's of a game, the
 ;		race's code, and what it calls things if they are not a car's, its
-;		terms, lib/race/records.inc
+;		terms, lib/nav/race_records.inc
 ;	(:race t ((place lap at x y angle kmh gap last best touches across
 ;		lane pace braking gone s) ...) [day]) every quarter second of it, t ms:
 ;		each car's place, the lap it is on, how far round it, 1000ths,

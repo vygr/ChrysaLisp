@@ -8,7 +8,7 @@
 (import "service/lock/app.inc")
 (import "lib/media/reel.inc")
 (import "lib/media/mp4.inc")
-(import "lib/events/escape.inc")
+(import "lib/gui/escape.inc")
 
 ;A film as a projector shows it: a reel, lib/media/reel.inc, and the codec
 ;that puts each frame on its canvas, at the rate the reel says, or kept to

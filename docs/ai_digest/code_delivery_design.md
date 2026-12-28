@@ -128,7 +128,7 @@ Translated in place. The translator of the node's CPU is a function of the
 native image, so a miss whose VP is on the machine is filled where it
 happens, by the task that missed. The loader links it as `lib/trans/translate`, a
 name the boot image's maker gives the translator of the CPU it makes the
-image for, `(func-refs)` in `lib/boot/image.inc`: the loader's VP is made
+image for, `(func-refs)` in `lib/asm/boot_image.inc`: the loader's VP is made
 once for every CPU, so it can not name one. The loader: read the VP binary, translate it, a few
 microseconds a function, write the native to the cache, place it. Tasks are
 cooperative, so the bind is atomic on its node: no other task of the node
@@ -316,7 +316,7 @@ emulator on every host, the Pi's had only stale files. The rest:
   length; `(:sys_load :load)` links its CPU's translator, so each image
   holds it, and a native not there, or not whole, is translated from its
   `.vpb` into the block and kept, its links each the same way,
-  `tests/lib/boot/image.lisp`. Since 2026-11-07 there is no
+  `tests/lib/asm/boot_image.lisp`. Since 2026-11-07 there is no
   `.vpb`: the loader finds the function's entry in a bundle of its folder in
   `obj/vp/`, `(:sys_load :vp_find)`, and the translator is given its text.
 

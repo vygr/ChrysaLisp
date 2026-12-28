@@ -2,7 +2,7 @@
 ; Arms: what the crew and the drones shoot with. A weapon is a row of numbers,
 ; +weapons; where each of the crew may have one, +crew_mounts, and what it has there
 ; if nothing else is said, +crew_fits: any goes anywhere. Each is a
-; battery of lib/rig/battery.inc's, that turns and lifts over what of its own
+; battery of lib/physics/battery.inc's, that turns and lifts over what of its own
 ; it stands on is in the way, by a table of that one's own meshes. One may have
 ; two, out from its sides as arms are, or side by side on its back.
 ;
@@ -15,7 +15,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/random.inc")
-(import "lib/rig/battery.inc")
+(import "lib/physics/battery.inc")
 (import "lib/gpu/bolts.inc")
 (import "lib/gpu/charge.inc")
 (import "lib/gpu/lights.inc")
@@ -131,7 +131,7 @@
 
 (defun arm-make (weapon)
 	; (arm-make weapon) -> make
-	;a weapon as lib/rig/battery.inc has one, a +make
+	;a weapon as lib/physics/battery.inc has one, a +make
 	(enum-bind +gun (elem-get +weapons weapon) high reach radius lines rate low top)
 	(list weapon +double_0 (doubles +double_0 high +double_0) rate +double_0 high reach (+ radius +arm_clear) (map (const n2d) lines) +arm_near low top))
 

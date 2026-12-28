@@ -2,7 +2,7 @@
 
 (import "lib/files/zip.inc")
 (import "lib/crypto/sha256.inc")
-(import "lib/hash/sums.inc")
+(import "lib/crypto/sums.inc")
 
 (defq tz_data (load "tests/streams/data/zip_test.zip") tz_list (zip-list tz_data))
 (assert-list-eq "what is in it, a folder too" '("model/" "model/cube.obj" "model/readme.txt" "model/big.txt")

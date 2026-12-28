@@ -2,7 +2,7 @@
 ; Storage, what is asked of the service, and the asking
 ;
 ; The service, service/storage/app_impl.lisp, keeps a store,
-; lib/storage/store.inc, and does what it is asked by mail. A request is a
+; lib/fs/store.inc, and does what it is asked by mail. A request is a
 ; header, who to answer and what is asked, and then what that takes, text
 ; or the bytes of a block. An answer is one mail.
 ;
@@ -13,7 +13,7 @@
 ; This file is all an app needs: (storage-put) (storage-get) and the rest.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/storage/store.inc")
+(import "lib/fs/store.inc")
 
 (enums +storage_type 0
 	(enum info stat list has block_put block_get commit delete
@@ -23,7 +23,7 @@
 		copies pinned
 		;a recorder that is to be told what is done, see below
 		record
-		;snapshots, lib/storage/store.inc
+		;snapshots, lib/fs/store.inc
 		snapshot restore snapshot_drop
 		;a store moved to a volume of another size
 		resize
@@ -1405,7 +1405,7 @@
 	; (storage-snapshot name [prefix svc]) -> :nil | count
 	;a snapshot of the objects whose paths begin so, all if not said, kept
 	;as snapshots/name/ and their paths, how many: no block is copied, see
-	;lib/storage/store.inc. :nil if the name is not one a snapshot may have,
+	;lib/fs/store.inc. :nil if the name is not one a snapshot may have,
 	;not empty, no / or space
 	(and (defq answer (storage-ask (ifn svc (storage-service)) +storage_type_snapshot
 				(cat name +storage_lf (ifn prefix "")) :t))

@@ -37,9 +37,9 @@
 	'(-2 -1 0 1 0x7fffffff))
 (undef (env) 'as_before 'as_key)
 
-;an engine, a Loop of lib/audio, loaded before there is this stand in for
+;an engine, a Loop of lib/media, loaded before there is this stand in for
 ;the service, which answers nothing, and its sound then a number of ours
-(import "lib/audio/loop.inc")
+(import "lib/media/loop.inc")
 (defq ax_loop (Loop "media/sounds/engines/thrust.wav") ax_sound (get :sound ax_loop))
 (assert-true "half as long as its recording, 6 seconds" (< (const (n2d 2.99)) (get :half ax_loop) (const (n2d 3.01))))
 (set ax_loop :sound 7)

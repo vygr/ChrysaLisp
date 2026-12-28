@@ -2,7 +2,7 @@
 rem rack.bat up [-f]|down|status|run command line
 rem this machine's member of the mesh on Windows, as rack.sh is on the others,
 rem a node that stays up, finds the other machines, links to them and takes a
-rem sync, lib/rack/member.lisp.
+rem sync, lib/task/rack_member.lisp.
 rem   up      start it, if it is not up
 rem   up -f   start it to follow the tree's git branch, a clone kept for it
 rem   down    stop it, and the nodes it started, and no others
@@ -188,7 +188,7 @@ if exist "%DOWN%" goto loop_end
 if not exist "%EXE%" goto loop_end
 >"%STATE%" echo run
 pushd "%ROOT%"
-start "" /b "%EXE%" %IMAGE% -run lib/rack/member.lisp >"%T%\chrysalisp_rack_member.log" 2>"%T%\chrysalisp_rack_member.err" <nul
+start "" /b "%EXE%" %IMAGE% -run lib/task/rack_member.lisp >"%T%\chrysalisp_rack_member.log" 2>"%T%\chrysalisp_rack_member.err" <nul
 popd
 rem it says its own number as it starts
 set /a N=0

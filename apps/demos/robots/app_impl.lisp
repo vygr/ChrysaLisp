@@ -6,8 +6,8 @@
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
-(import "lib/events/escape.inc")
-(import "lib/events/touch.inc")
+(import "lib/gui/escape.inc")
+(import "lib/gui/touch.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shapes.inc")
@@ -23,7 +23,7 @@
 (import "./fight.inc")
 (import "./bodies.inc")
 (import "./cast.inc")
-(import "lib/race/map.inc")
+(import "lib/nav/race_map.inc")
 (import "lib/crypto/random.inc")
 
 ;Robots, a demo that is begun: a squad of robots that are to learn to use their

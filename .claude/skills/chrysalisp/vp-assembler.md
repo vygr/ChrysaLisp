@@ -821,7 +821,7 @@ label.
 	data's bytes leave it, and off a place of 4 an arm64, RISC-V or
 	LoongArch instruction faults as it runs, a VP64 one off 2 breaks the
 	rule. Put the data after the function's last instruction, or `(vp-align
-	+int_size)` before the code. `lib/xml/parse` had its error path after 43
+	+int_size)` before the code. `lib/text/xml_parse` had its error path after 43
 	bytes of strings: a wrong argument took an M4 node down, `Illegal
 	instruction`, and every VP64 node that translated it said `VP64
 	UNALIGNED lib/trans/vp64 +858`, 2026-11-23.
@@ -931,7 +931,7 @@ on its hot path, and making it the dispatch is paid back on every call.
 ## Boot Image Functions Run From The Image
 
 The loader, the statics, the kernel and all they call are in the boot
-image, `lib/boot/image.inc`, and a node runs those from it, not from their
+image, `lib/asm/boot_image.inc`, and a node runs those from it, not from their
 files. A change to one is not tested till `make` and `make all boot` have
 made the image again: a test of it before that tests the old code. The
 library natives an image holds are the same, `lib/streams/lisp.vp`,
@@ -1123,7 +1123,7 @@ validate` with no `boot` gives a system that works.
 	`lib/asm/lisp.inc`, 32 for an x86_64 and `+ptr_size` for the rest, and
 	the translator of each CPU makes the op its own. Three places hold
 	that figure and must move together or no node boots: `(def-func-end)`,
-	the padding of `lib/boot/image.inc`, and the loader's packing,
+	the padding of `lib/asm/boot_image.inc`, and the loader's packing,
 	`sys/load/class.vp`, which has it in a register by `(vp-add-ar m k
 	d)`, `(vp-and-ar m k d)`, `(vp-lea-rar b m k d)`, a constant of m of
 	it and k more. `:sys_load :init` finds the function after it in a boot

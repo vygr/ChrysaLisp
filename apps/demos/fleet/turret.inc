@@ -19,7 +19,7 @@
 (import "./station.inc")
 (import "lib/math/quaternion.inc")
 (import "lib/wreck/tree.inc")
-(import "lib/rig/battery.inc")
+(import "lib/physics/battery.inc")
 
 ;the types: the main battery, the secondaries and the point defence; and
 ;of each its meshes, a storey each, the first of them its number thrice;
@@ -63,7 +63,7 @@
 	;station_lit.shader
 	+gun_round (n2d 3.6))
 
-;half a turn about each of a turret's frames' ways, lib/rig/battery.inc's
+;half a turn about each of a turret's frames' ways, lib/physics/battery.inc's
 (defq +turned_no (doubles +double_1 +double_0 +double_0 +double_0) +turned_x (doubles +double_0 +double_1 +double_0 +double_0)
 	+turned_y (doubles +double_0 +double_0 +double_1 +double_0) +turned_z (doubles +double_0 +double_0 +double_0 +double_1))
 

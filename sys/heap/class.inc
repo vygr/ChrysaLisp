@@ -33,7 +33,7 @@
 	;a cell back on its heap's free list, in line. How a heap's cells are
 	;set out, and what a validate build keeps after each one and fills it
 	;with, only its (:init), (:alloc) and (:free) know, and every boot
-	;image holds all three, lib/boot/image.inc, so they are of the one
+	;image holds all three, lib/asm/boot_image.inc, so they are of the one
 	;build, the system's, whatever build the function bound to them is. So
 	;a validate build does not free in line: it calls (:free), where its
 	;checks are, and a function of either build runs on a system of the

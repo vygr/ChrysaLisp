@@ -6,7 +6,7 @@
 ; A name with _all is the symbol with three dots, for all of them, and
 ; one with _global is the symbol with a ring, for everywhere.
 ;
-; This is made by the symbols command, from lib/font/symbol_set.inc, with
+; This is made by the symbols command, from lib/gui/symbol_set.inc, with
 ; the fonts. Do not edit it by hand.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 

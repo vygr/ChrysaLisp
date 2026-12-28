@@ -321,7 +321,7 @@ view wants to the picture on the screen.
 * The car's sound follows its engine: its gear and revs as its gearbox changes
   them, in the autopilot and point the race's, every car's, and driven by hand
   the car's own, each change a blip of the pitch, the revs rising to a higher
-  top in each higher gear. The engine, a `Loop` of `lib/audio/loop.inc`, is the
+  top in each higher gear. The engine, a `Loop` of `lib/media/loop.inc`, is the
   recording of a race car played at the pitch of its revs, with what is too high
   to play at that pitch filtered out, louder and echoing in a tunnel. A sound at
   a place, a spot, fades with the distance to it and moves from side to side as
@@ -388,8 +388,8 @@ view wants to the picture on the screen.
   the gravel, the road, its bridges edged red, its tunnels dim and
   dashed, the kerbs and the start in red; the user's car as a black dot
   with the way it looks, and each other car as a dot of its paint; it is a
-  third of the picture's height, `lib/race/map.inc`. The plan is data drawn by
-  `lib/race/plan.inc`, and the Telemetry app draws the same plan of a race
+  third of the picture's height, `lib/nav/race_map.inc`. The plan is data drawn by
+  `lib/nav/race_plan.inc`, and the Telemetry app draws the same plan of a race
   it watches.
 
 * The slider under the toolbar is the time of day.

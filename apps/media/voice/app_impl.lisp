@@ -2,7 +2,7 @@
 (import "gui/lisp.inc")
 (import "lib/files/files.inc")
 (import "lib/date/date.inc")
-(import "lib/audio/voice.inc")
+(import "lib/media/voice.inc")
 (import "service/voice/app.inc")
 
 ;our UI widgets
@@ -15,7 +15,7 @@
 ;when it was made. Record, stop, and the note selected played or deleted.
 ;In a call, what is recorded is the call, all that is said in it, mixed,
 ;and all in it are told that it is. Each is a sound pipeline,
-;lib/audio/stages.inc: the microphone, or the call's mix, how loud, to a
+;lib/media/stages.inc: the microphone, or the call's mix, how loud, to a
 ;file; a file to the speaker. The app only starts them, and tells a source
 ;when to stop
 

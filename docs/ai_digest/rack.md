@@ -20,7 +20,7 @@ docs/diagrams/rack_run.cwb
 
 A machine is in the mesh while it has a node that is. `./rack.sh up` starts
 one that stays, a member, a single node with no terminal, running
-`lib/rack/member.lisp`. It starts the Net service, listens for and looks
+`lib/task/rack_member.lisp`. It starts the Net service, listens for and looks
 for the other machines, `link -l 3333 -a` and `link -a`, and takes a sync,
 `sync -a`. Then it waits.
 
@@ -39,7 +39,7 @@ docs/diagrams/rack_watch.cwb
 `rack -v` gives what each session says as it says it, so a run that hangs
 shows where. A session's asker, the node that waits for it, writes the time
 each second, and if that stops, the asker stopped by hand or gone, the
-session stops itself, `lib/rack/watch.lisp`: its nodes, a hidden desktop
+session stops itself, `lib/task/rack_watch.lisp`: its nodes, a hidden desktop
 too, and its files.
 
 `run` is the way in from a shell. The command line is left in a file, the
@@ -57,7 +57,7 @@ stores the same way.
 
 A member builds nothing and tests nothing. It runs the boot image and the
 Lisp it was started on, and goes on doing so while the tree changes under
-it. After a change to the Net service, the mesh, sync or `lib/rack` itself,
+it. After a change to the Net service, the mesh, sync or `lib/task/rack.inc` itself,
 stop it and start it.
 
 But not when the herd has changed it. `rack.sh up` keeps the member in a
@@ -134,7 +134,7 @@ As it starts, a member does the same for a boot image that is not of the
 tree it is on: the tree exactly at its waypoint, its image made from other
 source, by hand or by an install that did not finish. The build writes the
 files an image is made from beside its id, `boot_files`, and
-`(boot-id-tree)`, `lib/boot/id.inc`, works out the id they give now. It
+`(boot-id-tree)`, `lib/asm/boot_id.inc`, works out the id they give now. It
 asks once for a tree, so one that `make install` does not mend is said, in
 the log, and not built for ever. The id is of the VP source and of the
 Lisp the build itself runs, `lib/asm/` and the like.
@@ -169,7 +169,7 @@ will not take this one's sync says `refused`, and is not run on.
    with a `:` between.
 
 2. Each machine that came level, and this one, is sent a task. The task
-   starts a session, `lib/rack/session.lisp`: a new node, started by the
+   starts a session, `lib/task/rack_session.lisp`: a new node, started by the
    host, so on the boot image as it is on disk now. It sizes itself to its
    machine, runs the command line, leaves what it said, stops the nodes it
    started and goes.
@@ -228,7 +228,7 @@ round a `run` task stands.
 
 ## The parts
 
-* `lib/rack/rack.inc`: `(rack-run cmdline [make_first leave_out gone user
+* `lib/task/rack.inc`: `(rack-run cmdline [make_first leave_out gone user
   tree gui all skip only said emu node_count]) -> (line ...)`, and
   `(rack-fresh phases [user gui asker emu node_count]) -> str`, the
   sessions of one machine. Each session has a pair of files of its own in
@@ -236,7 +236,7 @@ round a `run` task stands.
   how `tests/solo/rack.lisp` tests it: a node with a system id of
   its own is the other machine, and a small tree is what is sent.
 
-* `lib/rack/session.lisp`, a session. `lib/rack/member.lisp`, a member.
+* `lib/task/rack_session.lisp`, a session. `lib/task/rack_member.lisp`, a member.
 
 * `cmd/rack.lisp`, the command. `rack.sh`, the member from a shell.
 

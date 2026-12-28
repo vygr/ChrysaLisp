@@ -97,6 +97,12 @@ skill is the method of the run itself.
 	rather than the app keeping a copy for its layout: `(mesh-morph fine
 	coarse stride normal_at)`.
 
+*	**`lib/` is by subject.** `lib/<subject>/` is what someone would go
+	looking for: `media`, `physics`, `text`. A new file goes in the subject
+	it is of, with a name that says what it is there, `nav/race_plan.inc`,
+	not in a folder of its own for one app or one idea. 40 folders were
+	made 27 on 2026-12-28, 21 of them not three months old.
+
 *	**A second name for one thing goes.** `nav-far`, `graph-distance` and
 	an app's `far-of` were each `vec-dist`.
 

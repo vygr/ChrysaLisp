@@ -37,7 +37,7 @@
 	;built at, obj/installed, if no make has built since, which takes the
 	;note away, and the tree is noted at that waypoint still, the first line
 	;of the file waypoint. Of two systems at the same, each has what the
-	;other has, nothing is asked or sent, lib/sync/sync.inc
+	;other has, nothing is asked or sent, lib/files/sync.inc
 	(defq made (first (split (ifn (load "obj/installed") "") "\n"))
 		at (first (split (ifn (load "waypoint") "") "\n")))
 	(and made (nempty? made) (eql made at) at))

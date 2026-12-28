@@ -333,7 +333,7 @@ absence of a GC:
 	  (they don't have a `vtable` and `count` field at their very start for direct
 	  `:obj :ref` calls), but they are self-contained units of code and data.
 
-2. **Boot Image (`lib/boot/image.inc`):**
+2. **Boot Image (`lib/asm/boot_image.inc`):**
 
 	* The `boot-image` process gathers all necessary compiled VP functions
 	  (including transitive dependencies).

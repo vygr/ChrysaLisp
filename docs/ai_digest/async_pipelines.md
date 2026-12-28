@@ -395,7 +395,7 @@ task made from the form `(fn in out arg ...)`. `sound-stage` only says the
 stage is one of this module's:
 
 ```file
-lib/audio/stages.inc "(defun sound-stage" "(defun sound-map"
+lib/media/stages.inc "(defun sound-stage" "(defun sound-map"
 ```
 
 Every stage reads and writes 16 bit mono at `+sound_rate`, 16000 a second,
@@ -403,11 +403,11 @@ that of a voice and of the microphone, in pieces of 20ms. A filter is a
 function of a piece:
 
 ```file
-lib/audio/stages.inc "(defun sound-pieces" ";sources"
+lib/media/stages.inc "(defun sound-pieces" ";sources"
 ```
 
 ```file
-lib/audio/stages.inc "(defun sound-gain" "(defun sound-lowpass"
+lib/media/stages.inc "(defun sound-gain" "(defun sound-lowpass"
 ```
 
 ### 9.3 Ends That Are Stages: `stages-run`
@@ -460,7 +460,7 @@ mail is not kept in order, and lets one go that is not there when more than
 two after it are:
 
 ```file
-lib/audio/stages.inc "(defun sound-mic" "(defun sound-stopped?"
+lib/media/stages.inc "(defun sound-mic" "(defun sound-stopped?"
 ```
 
 The speaker sink keeps 100ms ahead of what has been played, so a source that
@@ -468,12 +468,12 @@ is quicker than the sound, a file, does not fill the stream of the Audio
 service and have it let pieces go:
 
 ```file
-lib/audio/stages.inc "(defun sound-speaker" ""
+lib/media/stages.inc "(defun sound-speaker" ""
 ```
 
 ### 9.5 Formats as Modules
 
-A sound file's format is a module of `lib/audio/`, as an image's is of
+A sound file's format is a module of `lib/media/`, as an image's is of
 `lib/image/`, that says what it is for as it is read. Where an image module
 gives `info`, `load` and `save`, a sound module gives `info`, which reads the
 head and leaves the stream at the first sample, `head`, which writes one for
@@ -481,11 +481,11 @@ a file whose length is not known yet, and `tail`, which puts the length in
 once it is:
 
 ```file
-lib/audio/sound.inc "(defun sound-loader" "(defun sound-info"
+lib/media/sound.inc "(defun sound-loader" "(defun sound-info"
 ```
 
 ```file
-lib/audio/wav.inc "(defun WAV-head" ";module"
+lib/media/wav.inc "(defun WAV-head" ";module"
 ```
 
 `sound-to-file` finds the format by the file's name, writes its head, the
@@ -493,7 +493,7 @@ samples as they come, and its tail. Another format is another module and
 nothing else changes:
 
 ```file
-lib/audio/stages.inc "(defun sound-to-file" "(defun sound-speaker"
+lib/media/stages.inc "(defun sound-to-file" "(defun sound-speaker"
 ```
 
 ### 9.6 Stopping a Source
@@ -505,7 +505,7 @@ after it finds the end of its in stream, and so on to the sink, which says
 it is done. Nothing is torn down from outside:
 
 ```vdu
-(import "lib/audio/stages.inc")
+(import "lib/media/stages.inc")
 (defq ctl (mail-mbox) done (mail-mbox))
 (stages-run (list
 		(sound-stage 'sound-mic (stage-mbox ctl))
@@ -552,7 +552,7 @@ that the game then plays as any other.
 
 * A pipeline as a command line, as `pipe` commands join.
 
-The tests: `tests/lib/audio/stages.lisp`, a tone through filters to
+The tests: `tests/lib/media/stages.lisp`, a tone through filters to
 files, with no desktop; `tests/release/audio_mic.lisp`, the microphone
 and the speaker on a hidden desktop of its own.
 

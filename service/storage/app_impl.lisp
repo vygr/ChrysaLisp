@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Storage, the service
 ;
-; It keeps one store, lib/storage/store.inc, and does what it is asked of
+; It keeps one store, lib/fs/store.inc, and does what it is asked of
 ; it by mail, service/storage/app.inc. One of a name for a system, @Storage
 ; if it is not given another. It is a member of the store, and is known to
 ; the other members by the name of their group, *Storage, with the store's

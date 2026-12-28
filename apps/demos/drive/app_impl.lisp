@@ -7,7 +7,7 @@
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
-(import "lib/events/escape.inc")
+(import "lib/gui/escape.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/gpu/shapes.inc")
 (import "lib/gpu/day.inc")
@@ -20,13 +20,13 @@
 (import "./car.inc")
 (import "lib/files/cache.inc")
 (import "./plan.inc")
-(import "lib/race/map.inc")
+(import "lib/nav/race_map.inc")
 (import "lib/task/watch.inc")
 (import "lib/streams/lz4.inc")
 (import "./cast.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
-(import "lib/audio/loop.inc")
+(import "lib/media/loop.inc")
 (import "lib/consts/numbers.inc")
 
 ;The race car's sounds, media/sounds/engines/race_*.wav, are of "Race Car" by
@@ -271,7 +271,7 @@
 	+cheer_loud (n2d 0.7) +cheer_aside (n2d 14) +cheer_up (n2d 2) +cheer_longest (n2d 80) +cheer_quick (n2d 0.7)
 	;a second, of (pii-time)
 	+second (n2d 1000000) +channel_most (n2d 255)
-	;the map, the circuit's plan, ./plan.inc, on lib/race/map.inc: the colour of
+	;the map, the circuit's plan, ./plan.inc, on lib/nav/race_map.inc: the colour of
 	;the eye and of the cone of its look, how long and how wide; how many
 	;frames between redrawing the eye
 	+map_cone 20.0 +map_cone_wide 0.45 +map_eye 0xff101010 +map_look 0x70ffd040
@@ -381,7 +381,7 @@
 	;far it has moved over off its line to leave this car room; and
 	;where in its breath this car's eye is
 	cars (list) race :nil my_car :nil
-	;the sounds: the engine, a Loop of lib/audio, and how loud it is now; the
+	;the sounds: the engine, a Loop of lib/media, and how loud it is now; the
 	;cheers, played by the audio service; the crowds, each a place round
 	;the circuit and where its crowd is; the spots going, each its voice,
 	;its place, how loud it is there, how loud it was last made, its kind

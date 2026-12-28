@@ -173,7 +173,7 @@ to tokenize the command line, correctly handling whitespace, quoted arguments,
 and a `|` or `!` as an argument of its own.
 
 ```vdu
-; From lib/options/options.inc
+; From lib/task/options.inc
 
 (defq +split_class_combo (char-class " \r\f\v\n\t|!"))
 

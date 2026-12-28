@@ -1,6 +1,6 @@
-(import "lib/options/options.inc")
+(import "lib/task/options.inc")
 (import "gui/lisp.inc")
-(import "lib/font/symbol_set.inc")
+(import "lib/gui/symbol_set.inc")
 
 (defq usage `(
 (("-h" "--help")
@@ -10,7 +10,7 @@
         -h --help: this help info.
         -l --list: list the symbols, each with its code.
         -p --picture file: a picture of the symbols, .tga or
-            .cpm, from lib/font/symbol_set.inc as it is now,
+            .cpm, from lib/gui/symbol_set.inc as it is now,
             before the fonts are made. A block for each theme,
             in the order of the themes, Symbols, Light, Bold,
             Sharp: a row at the size of a toolbar, as close as
@@ -19,7 +19,7 @@
 
     Make the symbol fonts, fonts/Symbols*.ctf, one for each theme, and
     the names of the symbols, lib/consts/symbols.inc, from the symbols
-    of lib/font/symbol_set.inc.
+    of lib/gui/symbol_set.inc.
 
     A theme is the same symbols with another weight of stroke, and other
     ends and corners. Run it after a symbol is changed or added.")

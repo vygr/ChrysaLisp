@@ -91,5 +91,5 @@ lib/text/tokenize.inc "while" "(list token_list"
 Or even simpler, the options argument tokenizer.
 
 ```file
-lib/options/options.inc "options-split" ""
+lib/task/options.inc "options-split" ""
 ```

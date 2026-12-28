@@ -285,7 +285,7 @@ files in `src/host/` for your target OS/architecture, or adapt existing ones.
       as `lib/trans/x86_64.vp` has AMD64 and WIN64, one body, `(x64-body)`,
       built as the two translators `lib/trans/x86_64_amd64` and
       `lib/trans/x86_64_win64`. `lib/trans/vp.inc` binds the translator
-      `(trans-name)` names, in `lib/boot/image.inc`: `lib/trans/x86_64_<abi>`
+      `(trans-name)` names, in `lib/asm/boot_image.inc`: `lib/trans/x86_64_<abi>`
       for x86_64, `lib/trans/<cpu>` for the rest, so a second ABI of
       another CPU needs a case added to `trans-name`.
 
@@ -518,7 +518,7 @@ translator works on those records.
       `+supported_cpu`, `+supported_abi`).
 
     * Add `lib/trans/mycpu` to `+boot_extras` in
-      `lib/boot/image.inc`, so the VP64 boot image in `snapshot.zip`
+      `lib/asm/boot_image.inc`, so the VP64 boot image in `snapshot.zip`
       carries the translator and `make install` can translate to the new
       CPU. `lib/trans/vp.inc` binds it by `(trans-name)`, and the build counts
       `lib/trans/<cpu>.vp` among what that CPU's code depends on.

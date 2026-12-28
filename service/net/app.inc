@@ -245,7 +245,7 @@
 ;it, as it goes, that the port is free: the machine is on the mesh again as
 ;soon as it can be, not when the other would have asked again. A run asked
 ;for by the member on another machine is let go when the member is not
-;seen for 30 s, lib/rack/rack.inc
+;seen for 30 s, lib/task/rack.inc
 (defq +mesh_take_port 3335)
 
 (defun mesh-hand-back (&optional port)

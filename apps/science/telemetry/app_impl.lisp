@@ -9,7 +9,7 @@
 ;shown as the app opens, a training going or not, (record-add).
 ;
 ;A race it runs is shown as a timing screen is: the circuit, its laps and
-;the clock; Drive's own map of it, lib/race/plan.inc, each car a dot on it
+;the clock; Drive's own map of it, lib/nav/race_plan.inc, each car a dot on it
 ;moving smoothly between the four frames a second it is told; the tower, each car by its place, its
 ;gap, its last and best laps, the fastest of the race marked; a car looked
 ;at, chosen by its button or its row, its readouts and the traces of its
@@ -192,7 +192,7 @@
 	;place of a grid of eight, 1000ths, for one with no last mean
 	+live_prior 4 +live_middle 4500
 	;the race: its start, a +race_start, its last frame, a +race_frame, its
-	;result, each a +finisher, lib/race/records.inc, the car looked at, the rows' cars, each car's
+	;result, each a +finisher, lib/nav/race_records.inc, the car looked at, the rows' cars, each car's
 	;samples and laps, the map and the traces, and whether a race has been
 	;seen since the run was joined
 	race_info :nil race_frame :nil race_result :nil focus 0 row_cars (list) button_cars (list)

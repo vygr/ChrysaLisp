@@ -25,7 +25,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;a peer, what is known of one other system
-;build is the id of the boot image it runs, lib/boot/id.inc, as its
+;build is the id of the boot image it runs, lib/asm/boot_id.inc, as its
 ;beacon said, "" if it has not said
 ;link is the version of the link it speaks, the door's, as its beacon said:
 ;0 for a beacon of before there were versions, :nil if no beacon was heard

@@ -3,7 +3,7 @@
 ;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
-(import "././xml/parse.inc")
+(import "././text/xml.inc")
 (import "././consts/colors.inc")
 (import "gui/path/lisp.inc")
 (import "gui/canvas/lisp.inc")

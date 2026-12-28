@@ -1,7 +1,7 @@
 (import "./app.inc")
 (import "./mesh.inc")
 (import "./door.inc")
-(import "lib/boot/id.inc")
+(import "lib/asm/boot_id.inc")
 
 ;low-level PII network bindings
 (ffi "service/net/lisp_init" net-init)

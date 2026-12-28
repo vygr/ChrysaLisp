@@ -1,5 +1,5 @@
-(import "lib/options/options.inc")
-(import "lib/sync/sync.inc")
+(import "lib/task/options.inc")
+(import "lib/files/sync.inc")
 
 (defq usage `(
 (("-h" "--help")

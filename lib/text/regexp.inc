@@ -428,7 +428,7 @@
 						;a pattern is first used, and not as this file is read: every
 						;task reads it, root.inc imports it, and a node of an image
 						;older than them must start, to build. An install's image
-						;holds them, lib/boot/image.inc. They are given the whole of it
+						;holds them, lib/asm/boot_image.inc. They are given the whole of it
 						(list (ffi "lib/text/regexp_search") (ffi "lib/text/regexp_lines")
 							way cls prog classes
 							(* 2 (reduce (# (if (eql %1 :lrb) (inc %0) %0)) (second tokens) 0))

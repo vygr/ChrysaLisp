@@ -4,7 +4,7 @@
 (print "Building platform native boot image and apps.")
 (print "Please wait...")
 (print)
-(import "lib/boot/id.inc")
+(import "lib/asm/boot_id.inc")
 ;a build that went wrong is said, and leaves obj/install_failed, as the
 ;host program's exit says nothing: rack.sh looks for it, to put back
 ;what was there. Wrong is an error said, or no native boot image whose id
@@ -41,7 +41,7 @@
 ;nothing, service/source/app.inc (source-waypoint). A make that builds
 ;takes it away
 (pipe-run "waypoint" (lambda (line) (prin line) (stream-flush (io-stream "stdout"))))
-(import "lib/sync/sync.inc")
+(import "lib/files/sync.inc")
 (if (defq at (sync-clean "." (sync-kept "."))) (save (first at) "obj/installed"))
 (print "Install complete.")
 (print)

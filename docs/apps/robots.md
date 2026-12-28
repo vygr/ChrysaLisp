@@ -190,7 +190,7 @@ eight seconds later there is another, those who came in last at the front. One t
 crosses the line is mended, one that is blown up begins that time round again, and
 one that is helped over it has been round as well. It knows of no view.
 
-The map in the top right of the view, `lib/race/map.inc`, Drive's own, has the
+The map in the top right of the view, `lib/nav/race_map.inc`, Drive's own, has the
 course from above, a square a piece, its colour what kind of piece it is, the
 lighter the higher; each of the squad on it a dot of its colour, the one you follow
 bigger and ringed white, and the drones small and red.
@@ -315,7 +315,7 @@ round it is, `(gun-harm)`: 1 a light bolt, twice that a pair, two and a half a h
 one, near five a pair, between three and four a pod's missile, and between five and six
 a big one.
 
-Each is a battery of `lib/rig/battery.inc`, Fleet's, with a field of fire made of
+Each is a battery of `lib/physics/battery.inc`, Fleet's, with a field of fire made of
 the meshes of what it is on, so none shoots its own head, whichever way that is turned, or its beacon, or a drone its own fans; and of two guns on one body each
 has a field of its own, that has the other in it whichever way that is turned.
 A `Gunner` has one: it takes the nearest it can turn to and see, leads it by how fast
@@ -347,7 +347,7 @@ rivets, and a lit eye. Each mesh is about the middle of a part, so it can be mad
 nothing changes of how it walks. `droid.inc` puts it together. Three things move
 of themselves, worked out as it is drawn from how its parts are: a piston behind each knee, its rod as long as
 is left, and its head, that looks where it is steered to, nods as it goes, and
-hangs as it lies or is limp. It is bones, a `Rig` of `lib/rig/bones.inc` as
+hangs as it lies or is limp. It is bones, a `Rig` of `lib/physics/bones.inc` as
 Armour's mechs are, those of its parts held where the physics has them, and each
 bone an instance of its mesh, so any number of a kind are a draw a mesh. Each foot
 is a cup on the ball of an ankle, a part of its own that bears him: a real ball
@@ -430,7 +430,7 @@ how high a step is can be seen and which is the nearer. `+spread_y` of
 `app_impl.lisp` is how long the lens is.
 
 A finger is the mouse to the app and two are the wheel, by
-`lib/events/touch.inc`, for any app that reads the mouse in its own loop.
+`lib/gui/touch.inc`, for any app that reads the mouse in its own loop.
 
 ## Bodies On Other Nodes
 

@@ -7,7 +7,7 @@
 ;
 ; Not by everyone: a key shared with a guest, another's machine in the
 ; mesh, lets it mail anything. Who it takes from is decided once for each
-; machine that tells it, as it says who it is, (sync-from), see lib/sync/
+; machine that tells it, as it says who it is, (sync-from), see lib/files/
 ; sync.inc, Who takes a sync: itself and those named in sync_from, or by
 ; the herd, at waypoints. Told by any other, it does nothing.
 ;
@@ -18,7 +18,7 @@
 ; it is at and takes what is newer, and a waypoint goes round them all.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/sync/sync.inc")
+(import "lib/files/sync.inc")
 
 (defun child-run (said)
 	;its name, the root it writes under, and machines to take from as well
