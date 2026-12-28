@@ -559,8 +559,9 @@
 	;are not the ones noted, they are noted too, (platform-names), and a
 	;name the file made the time before and does not now, nor does any
 	;other, is code that is no longer made: a function taken out or named
-	;again, one only a validate build has. Its code is taken away, a node
-	;would go on binding it. Most makes change no name, and read no names
+	;again, one only a validate build has, all those of a file moved. Its
+	;code is taken away, a node would go on binding it. Most makes change no
+	;name, and read no names
 	(defq renamed (list))
 	(each (lambda ((file &optional hash nh &rest names))
 			(defq k (sym file) was (get k man) was_nh (and was (> (length was) 2) (third was)))
@@ -571,6 +572,12 @@
 		(each (lambda ((k names))
 				(each (# (unless (find %0 names) (push gone %0))) (ifn (get k all) '()))
 				(def all k names)) renamed)
+		;a source file there is no more makes none of its. One moved makes
+		;them by other names, and that is when this is come to
+		(each (lambda ((k names))
+				(when (= (age (str k)) 0)
+					(each (# (push gone %0)) names)
+					(undef all k))) (tolist all))
 		(when (nempty? gone)
 			;not one that some file makes now, a function may have moved
 			(defq now (env 1009))
