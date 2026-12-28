@@ -3322,6 +3322,16 @@ Load balancing, parallel task execution, and child process pipelines.
 
 	*	`(pipe-farm jobs [retry_timeout told]) -> ((job result) ...)`
 
+*	**`farm-files` / `farm-parts` / `files-search`**: The files of a command
+	done in batches, by a farm of the command itself or here, the batches they
+	are dealt out in, and those that have a line that matches, by `grep`.
+
+	*	`(farm-files cmd files size here [took least patience]) -> num`
+
+	*	`(farm-parts files size [least]) -> (files ...)`
+
+	*	`(files-search pattern whole_words regexp ignore_case files [opts]) -> files`
+
 *	**`Farm` / `Global` / `Local`**: Distributed worker pool managers.
 
 	*	`(Global task task_mbox reply_mbox [create destroy]) -> global`, a child

@@ -96,6 +96,15 @@
 			(if (> farm_lost 0) (stream-flush (io-stream 'stderr)))))
 	farm_lost)
 
+(defun files-search (pattern whole_words regexp ignore_case files &optional opts)
+	; (files-search pattern whole_words regexp ignore_case files [opts]) -> (file ...)
+	;those of files that have a line that matches, sorted: a farm of the grep
+	;command, a batch each, (farm-parts), with any more options of it, "-m " say
+	(defq cmd (cat "grep -c -f " (ifn opts "") (if whole_words "-w " "") (if regexp "-x " "") (if ignore_case "-i " "")
+			"-e " (hex-encode pattern) " -j "))
+	(sort (split (apply (const cat) (cat (list "") (map (const second)
+			(pipe-farm (map (# (str cmd (length %0) " " (slice (str %0) 1 -2))) (farm-parts files 0)))))) "\n") (const cmp)))
+
 ;module
-(export-symbols '(pipe-farm farm-parts farm-files))
+(export-symbols '(pipe-farm farm-parts farm-files files-search))
 (env-pop)

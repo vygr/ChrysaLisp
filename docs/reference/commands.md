@@ -1985,6 +1985,7 @@ Usage: tocpm [options] [path] ...
         -f --format 1|8|12|15|16|24|32: pixel format, default 32.
         -r --rle: enable run-length encoding, default :nil.
         -l --lz4: enable lz4 compression, default :nil.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     Load the images and save as .cpm images.
 
@@ -2171,6 +2172,7 @@ Usage: wc [options] [path] ...
         -wc: count words.
         -lc: count lines.
         -pc: count paragraphs.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     If no count options are given, defaults
     to all (words, lines, paragraphs).

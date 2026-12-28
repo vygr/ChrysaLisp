@@ -20,19 +20,10 @@
 	(when (and
 			(defq stdio (create-stdio))
 			(defq opt_c 10 args (options stdio usage)))
-		(defq lines (list)
-			collect (lambda (stream)
+		(defq lines (list))
+		(options-input args (lambda (stream)
 				(lines! (# (push lines %0)
 						(if (> (length lines) opt_c) (setq lines (slice lines (- -1 opt_c) -1)))
 						:nil)
 					stream)))
-		(if (<= (length args) 1)
-			(collect (io-stream 'stdin))
-			;the path named first: a form given as the key is read as (key
-			;timeout)
-			(defq file (second args))
-			(with-read-lock file
-				(when (defq stream (file-stream file))
-					(collect stream)
-					(setq stream :nil))))
 		(each (const print) lines)))

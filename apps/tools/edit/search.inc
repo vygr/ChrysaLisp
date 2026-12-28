@@ -112,13 +112,8 @@
 		;flush buffers to filesystem
 		(action-save-all)
 		;find files match but not dictionaries !
-		(defq cmd (cat "grep -c -f "
-				(if whole_words "-w " "") (if regexp "-x " "") (if ignore_case "-i " "")
-				(hex-encode pattern) " ")
-			results (apply (const cat) (sort (map (const second)
-						(pipe-farm (map (# (cat cmd %0))
-								(filter (lambda (f) (notany (# (eql f %0)) +dictionaries))
-									(files-all "." +file_types 2))) (const (* 20 +second)))))))
+		(defq results (join (files-search pattern whole_words regexp ignore_case
+				(filter (# (not (find %0 +dictionaries))) (files-all "." +file_types 2))) "\n" 2))
 		;paste into scratch buffer
 		(action-push)
 		(switch-file :nil)

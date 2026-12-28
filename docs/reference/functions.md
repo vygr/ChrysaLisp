@@ -6658,6 +6658,15 @@ runs, it is not of the file. Only the first end lines, if given, and
 the forms of other heads, if given, ("def-class" "defun") say
 ```
 
+### files-search
+
+```code
+(files-search pattern whole_words regexp ignore_case files [opts]) -> (file ...)
+
+those of files that have a line that matches, sorted: a farm of the grep
+command, a batch each, (farm-parts), with any more options of it, "-m " say
+```
+
 ### finish
 
 ```code

@@ -135,6 +135,9 @@ Copy `cmd/template.lisp` as the starting point:
 		first, each to the batch with the fewest bytes so far, and on one
 		node all of them here. Under `least` files is not worth a task.
 
+	*	An app that searches files calls `(files-search pattern whole_words
+		regexp ignore_case files)`, a farm of `grep`: the Editor and Docs.
+
 	*	What each batch said goes to `(took said)`, `prin` if not given:
 		a merge of partial results, as `docs` and `hbook` have.
 

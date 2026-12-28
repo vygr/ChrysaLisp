@@ -10,6 +10,7 @@
         -wc: count words.
         -lc: count lines.
         -pc: count paragraphs.
+        -j --jobs num: max files per batch, default 0, as suits.
 
     If no count options are given, defaults
     to all (words, lines, paragraphs).
@@ -19,6 +20,7 @@
 (("-wc") ,(opt-flag 'opt_wc))
 (("-lc") ,(opt-flag 'opt_lc))
 (("-pc") ,(opt-flag 'opt_pc))
+(("-j" "--jobs") ,(opt-num 'opt_j))
 ))
 
 ;do the work on a file
@@ -48,22 +50,12 @@
 
 (defun main ()
 	;initialize flags for options
-	(defq opt_wc :nil opt_lc :nil opt_pc :nil)
+	(defq opt_wc :nil opt_lc :nil opt_pc :nil opt_j 0)
 	;initialize pipe details and command args, abort on error
 	(when (and
 			(defq stdio (create-stdio))
 			(defq args (options stdio usage)))
 		;determine if we need to default to all counts
 		(defq default_all_flag (nor opt_wc opt_lc opt_pc))
-		(defq jobs (options-files args))
-		(if (<= (length jobs) 1)
-			;have to do the work when just 1 file !
-			(if (nempty? jobs) (work (pop jobs)))
-			;do them all out there, by calling myself !
-			(each (lambda ((job result)) (prin result))
-				(pipe-farm (map (# (cat
-								(first args)
-								(if opt_wc " -wc" "")
-								(if opt_lc " -lc" "")
-								(if opt_pc " -pc" "")
-								" " %0)) jobs))))))
+		(farm-files (cat (first args) (if opt_wc " -wc" "") (if opt_lc " -lc" "") (if opt_pc " -pc" ""))
+			(options-files args) opt_j (# (each (const work) %0)))))

@@ -48,3 +48,9 @@
 (assert-true "brackets -v file: the file is checked" (some (# (found? %0 sc_src)) (sc-run (cat "brackets -v " sc_src))))
 (assert-list-eq "and as -v 1 has it" (sc-run (cat "brackets -v 1 " sc_src)) (sc-run (cat "brackets -v " sc_src)))
 (pii-remove sc_src)
+
+;several files farmed out: each has its own line, in the order of the batches
+(assert-list-eq "wc -j 1: a batch each, in the order given" '("tests/cmd/head.lisp" "tests/cmd/tail.lisp" "tests/cmd/wc.lisp")
+	(map (# (first (split %0 ","))) (sc-run "wc -lc -j 1 tests/cmd/head.lisp tests/cmd/tail.lisp tests/cmd/wc.lisp")))
+(assert-list-eq "and what it says is what one at a time does" (sc-run "wc -j 3 tests/cmd/head.lisp tests/cmd/tail.lisp tests/cmd/wc.lisp")
+	(sc-run "wc -j 1 tests/cmd/head.lisp tests/cmd/tail.lisp tests/cmd/wc.lisp"))

@@ -6,13 +6,7 @@
 
 (defun find-global (pattern whole_words regexp ignore_case)
 	;find file matches
-	(defq cmd (cat "grep -c -f -m "
-			(if whole_words "-w " "") (if regexp "-x " "") (if ignore_case "-i " "")
-			(hex-encode pattern) " ")
-		results (sort (map (# (trim-end %0 "\n"))
-				(filter nempty? (map (const second)
-						(pipe-farm (map (# (cat cmd %0))
-								(files-all +doc_root +doc_types)) (const (* 20 +second)))))))))
+	(files-search pattern whole_words regexp ignore_case (files-all +doc_root +doc_types) "-m "))
 
 (defun show-matches (files)
 	;show file matches

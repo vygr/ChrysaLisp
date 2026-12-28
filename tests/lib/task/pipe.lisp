@@ -255,3 +255,12 @@
 	(and (found? pipe_said "oops, on stderr") (found? pipe_said "said") (++ pipe_both)))
 (assert-eq "of 60 commands that say a thing on their stderr as they end, what not one says is lost" 0 pipe_lost)
 (assert-eq "and each says what it said on its stdout as well" 60 pipe_both)
+
+;the files of a tree that have a line of a pattern, by a farm of grep: what grep
+;itself says of them
+(defq fs_files (files-all "lib/task" '(".inc")) fs_found (files-search "farm-parts" :nil :nil :nil fs_files))
+(assert-list-eq "files-search: those of them that have it" '("lib/task/cmd.inc") fs_found)
+(assert-list-eq "in any case of letters, if asked" fs_found (files-search "FARM-PARTS" :nil :nil :t fs_files))
+(assert-list-eq "and none of that case if not" '() (files-search "FARM-PARTS" :nil :nil :nil fs_files))
+(assert-list-eq "a pattern of grep's" fs_found (files-search "^\\(defun farm-p" :nil :t :nil fs_files))
+(assert-list-eq "a word whole" '() (files-search "farm-part" :t :nil :nil fs_files))
