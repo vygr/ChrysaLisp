@@ -48,8 +48,8 @@
 
 (defun nn-gpu-act (act)
 	; (nn-gpu-act act) -> num
-	;an activation as the kernels know it
-	(case act (:relu 1) (:sigmoid 2) (:tanh 3) (:t 0)))
+	;an activation as the kernels know it, a +nn_act
+	(case act (:relu +nn_act_relu) (:sigmoid +nn_act_sigmoid) (:tanh +nn_act_tanh) (:t +nn_act_none)))
 
 (defun nn-gpu-programs ()
 	; (nn-gpu-programs) -> (program ...)
@@ -72,7 +72,7 @@
 					(:conv (bind '(c & & fk & & f oh ow) shape)
 						(and (<= c planes) (<= fk (min k back_k)) (<= f filters) (<= (* oh ow) places)
 							(<= (max oh ow) side)))
-					(:pool (<= (elem-get shape 3) block))))
+					(:pool (<= (elem-get shape +nn_pool_q) block))))
 			(nn-layers model))))
 
 (defun nn-gpu (model capacity)
@@ -143,7 +143,7 @@
 (defun nn-gpu-shape (shape &rest more)
 	; (nn-gpu-shape shape [key val] ...) -> vals
 	;a conv or pool layer's shape as the inputs of its kernels
-	(cat (if (= (length shape) 9)
+	(cat (if (= (length shape) +nn_conv_size)
 			(map (const list) '(planes rows cols k stride pad filters oh ow) shape)
 			(map (const list) '(planes rows cols q oh ow) shape))
 		(partition more 2)))

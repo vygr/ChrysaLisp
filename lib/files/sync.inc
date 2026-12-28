@@ -228,7 +228,7 @@
 	(defq lines (list) out (list))
 	(each (lambda (path)
 			(when (defq info (pii-fstat (cat root "/" path)))
-				(defq mtime (first info) size (second info) hit (. cache :find path))
+				(defq mtime (elem-get info +fstat_mtime) size (elem-get info +fstat_fsize) hit (. cache :find path))
 				(unless (and hit (= (first hit) mtime) (= (second hit) size))
 					(setq hit (list (if (> (- now mtime) 2) mtime -1) size
 							(hex-encode (sync-file-hash (cat root "/" path) size))) dirty :t)
@@ -236,7 +236,7 @@
 					(task-slice))
 				(push lines (cat (str (first hit)) " " (str size) " " (third hit) " " path))
 				;the mode is who may read, write and run it, the low 9 bits
-				(push out (list path size (third hit) (logand (third info) +file_mode_perms)))))
+				(push out (list path size (third hit) (logand (elem-get info +fstat_mode) +file_mode_perms)))))
 		(sync-walk root rules))
 	(and kept dirty (save (join lines "\n") kept))
 	out)
@@ -433,7 +433,7 @@
 			(unless (or check lost)
 				(each (lambda (path)
 						(defq data (ifn (load (cat root "/" path)) "") total (length data) at 0 ok :t
-							mode (if no_modes 0 (logand (third (ifn (pii-fstat (cat root "/" path)) '(0 0 0))) +file_mode_perms)))
+							mode (if no_modes 0 (logand (elem-get (ifn (pii-fstat (cat root "/" path)) '(0 0 0)) +fstat_mode) +file_mode_perms)))
 						;a file of nothing still has to be made there, so once round at least
 						(while (and ok (or (< at total) (= at 0)))
 							(defq end (min total (+ at +sync_chunk)))

@@ -481,7 +481,7 @@
 (ffi "sys/pii/lisp_dirlist" pii-dirlist)
 ; (pii-dirlist path) -> info
 (ffi "sys/pii/lisp_fstat" pii-fstat)
-; (pii-fstat path) -> info
+; (pii-fstat path) -> :nil | (mtime fsize mode)
 (ffi "sys/pii/lisp_readchar" pii-read-char)
 ; (pii-read-char fd) -> char
 (ffi "sys/pii/lisp_writechar" pii-write-char)

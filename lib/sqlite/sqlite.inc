@@ -51,6 +51,16 @@
 	+sqlite_rowid_names ''("ROWID" "OID" "_ROWID_")
 	+sqlite_least (n2d -9223372036854775808) +sqlite_most (n2d 9223372036854775807))
 
+;a row of the schema: what it is of, "table" "index" "trigger" "view", its
+;name, its table's, its tree's first page, 0 if it has none, -1 if it is
+;not yet written, and the SQL that made it
+(enums +sqlite_schema 0
+	(enum kind name table root sql))
+;an index of a table, (sqlite-index-infos): its columns, places in the
+;table's, which of them go down, is it unique, and can this library keep it
+(enums +sqlite_index_info 0
+	(enum name cols desc unique writable))
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; affinity and conversion
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -124,7 +134,7 @@
 
 (defun sqlite-size (path)
 	; (sqlite-size path) -> :nil | bytes
-	(if (defq info (pii-fstat path)) (second info)))
+	(if (defq info (pii-fstat path)) (elem-get info +fstat_fsize)))
 
 (defun sqlite-locked (path mode)
 	; (sqlite-locked path mode)
@@ -136,20 +146,21 @@
 	;the pages a rollback journal holds, :nil if it has no magic, as one a
 	;commit has not yet synced; each header of it and the records after it,
 	;up to the first whose checksum is wrong, a record cut short
-	(when (and (>= (length journal) 28) (eql (slice journal 0 8) +sqlite_journal_magic))
-		(defq at 0 old_pages (code-be journal 4 16) ps (code-be journal 4 24)
-			sector (code-be journal 4 20) out (list) ok :t)
-		(while (and ok (<= (+ at 28) (length journal))
-				(eql (slice journal at (+ at 8)) +sqlite_journal_magic))
-			(defq n (code-be journal 4 (+ at 8)) nonce (code-be journal 4 (+ at 12))
+	(when (and (>= (length journal) +sqlite_journal_size)
+			(eql (slice journal 0 +sqlite_journal_records) +sqlite_journal_magic))
+		(defq at 0 old_pages (code-be journal +int_size +sqlite_journal_pages) ps (code-be journal +int_size +sqlite_journal_page_size)
+			sector (code-be journal +int_size +sqlite_journal_sector) out (list) ok :t)
+		(while (and ok (<= (+ at +sqlite_journal_size) (length journal))
+				(eql (slice journal at (+ at +sqlite_journal_records)) +sqlite_journal_magic))
+			(defq n (code-be journal +int_size (+ at +sqlite_journal_records)) nonce (code-be journal +int_size (+ at +sqlite_journal_nonce))
 				rec (+ ps 8) at (+ at sector))
 			(if (= n 0xffffffff) (setq n (/ (- (length journal) at) rec)))
 			(while (and ok (> n 0) (<= (+ at rec) (length journal)))
-				(defq str (slice journal (+ at 4) (+ at 4 ps)) sum nonce i (- ps 200))
-				(while (> i 0) (setq sum (+ sum (get-ubyte str i)) i (- i 200)))
+				(defq str (slice journal (+ at 4) (+ at 4 ps)) sum nonce i (- ps +sqlite_sum_step))
+				(while (> i 0) (setq sum (+ sum (get-ubyte str i)) i (- i +sqlite_sum_step)))
 				(cond
-					((= (logand sum 0xffffffff) (code-be journal 4 (+ at 4 ps)))
-						(push out (list (code-be journal 4 at) str))
+					((= (logand sum 0xffffffff) (code-be journal +int_size (+ at 4 ps)))
+						(push out (list (code-be journal +int_size at) str))
 						(setq at (+ at rec) n (dec n)))
 					(:t (setq ok :nil))))
 			;the next header, if any, starts on a sector
@@ -197,7 +208,7 @@
 
 (defun sqlite-head-of (path)
 	; (sqlite-head-of path) -> :nil | str
-	;the first 100 bytes of the file as it is now
+	;the file's header, its first +sqlite_header_size bytes, as it is now
 	(when (defq stream (file-stream path))
 		(defq head (read-blk stream +sqlite_header_size) stream :nil)
 		head))
@@ -206,8 +217,7 @@
 ; the schema
 ;;;;;;;;;;;;;
 
-;a schema row is (rowid (type name tbl_name rootpage sql)), rootpage -1 for a
-;tree not yet written
+;the schema is ((rowid row) ...), each row as +sqlite_schema has it
 
 (defun sqlite-name= (a b)
 	; (sqlite-name= str str) -> :t | :nil
@@ -333,7 +343,7 @@
 			((some (# (and (eql (first (second %0)) "trigger")
 					(sqlite-name= (third (second %0)) (get :name entry)))) (get :schema db))
 				"a trigger")
-			((some (# (not (elem-get %0 4))) (sqlite-index-infos db (get :name entry)))
+			((some (# (not (elem-get %0 +sqlite_index_info_writable))) (sqlite-index-infos db (get :name entry)))
 				"an index this library can not keep")))
 	(if why (throw (cat "SQLite can not write " (get :name entry) ", " why " !") (get :path db)))
 	entry)
@@ -355,7 +365,7 @@
 							(. set :insert k rowid)))
 					rows)
 				(list cols set))
-			(filter (# (elem-get %0 3)) (sqlite-index-infos db (get :name entry))))))
+			(filter (# (elem-get %0 +sqlite_index_info_unique)) (sqlite-index-infos db (get :name entry))))))
 	(get :uniques entry))
 
 (defun sqlite-user-row (info rowid vals)
@@ -444,7 +454,7 @@
 			(bind '(kind name tname root &ignore) rec)
 			(when (/= root 0)
 				(defq changed (some (# (sqlite-name= %0 tname)) dirty))
-				(elem-set rec 3 (cond
+				(elem-set rec +sqlite_schema_root (cond
 					((and changed (eql kind "table"))
 						(sqlite-build-table pages ps u
 							(map (lambda ((rowid vals)) (list rowid (sqlite-record-str vals)))
@@ -485,17 +495,18 @@
 
 (defun sqlite-journal-str (old_pages ps records)
 	; (sqlite-journal-str old_pages page_size ((page str) ...)) -> str
-	;a rollback journal as SQLite writes one: its header in a sector of 512,
+	;a rollback journal as SQLite writes one: its header in a sector,
 	;the magic, how many records, a nonce, the file's pages before, the
 	;sector and the page size; then each page as it was, its number before
-	;and after it a checksum, the nonce and each 200th byte back from the end
+	;and after it a checksum, the nonce and each +sqlite_sum_step th byte back
+	;from the end
 	(defq nonce (random 4294967296)
 		head (cat +sqlite_journal_magic (char-be (length records) 4) (char-be nonce 4)
 			(char-be old_pages 4) (char-be +sqlite_sector 4) (char-be ps 4)))
 	(apply (const cat) (cat (list head (sqlite-zeros (- +sqlite_sector (length head))))
 		(map (lambda ((page str))
-				(defq sum nonce i (- ps 200))
-				(while (> i 0) (setq sum (+ sum (get-ubyte str i)) i (- i 200)))
+				(defq sum nonce i (- ps +sqlite_sum_step))
+				(while (> i 0) (setq sum (+ sum (get-ubyte str i)) i (- i +sqlite_sum_step)))
 				(cat (char-be page 4) str (char-be (logand sum 0xffffffff) 4)))
 			records))))
 
@@ -529,13 +540,13 @@
 			(and changed (defq own (. owned :find name)) (sqlite-pager-own pager own))
 			(cond
 				((and changed (eql kind "table"))
-					(elem-set rec 3 (sqlite-build-table pager ps u
+					(elem-set rec +sqlite_schema_root (sqlite-build-table pager ps u
 						(map (lambda ((rowid vals)) (list rowid (sqlite-record-str vals)))
 							(get :rows (sqlite-table-entry db tname))) :nil)))
 				((and changed (eql kind "index"))
 					(bind '(& cols descs &ignore) (some (# (if (sqlite-name= (first %0) name) %0))
 						(sqlite-index-infos db tname)))
-					(elem-set rec 3 (sqlite-build-index pager ps u
+					(elem-set rec +sqlite_schema_root (sqlite-build-index pager ps u
 						(sqlite-index-entries (sqlite-table-entry db tname) cols descs) :nil)))
 				((< root 0) (throw "SQLite new tree with no rows !" name))))
 		schema)
@@ -771,7 +782,7 @@
 	(defq row (sqlite-schema-row db name))
 	(unless (and row (eql (first (second row)) "index"))
 		(throw (cat "SQLite no such index: " name " !") name))
-	(unless (elem-get (second row) 4) (throw "SQLite an index of a key can not be dropped !" name))
+	(unless (elem-get (second row) +sqlite_schema_sql) (throw "SQLite an index of a key can not be dropped !" name))
 	(def db :schema (filter (# (nql %0 row)) (get :schema db)) :dirty :t)
 	(each (# (def %0 :uniques :nil)) (get :tables db))
 	(sqlite-commit db)
@@ -975,7 +986,7 @@
 	(defq pages (third (sqlite-header data)) at (list) fault :nil
 		trees (list (sqlite-tree-pages data ps u 1)))
 	(each (lambda ((rowid payload))
-			(if (> (defq root (elem-get (sqlite-record payload) 3)) 0)
+			(if (> (defq root (elem-get (sqlite-record payload) +sqlite_schema_root)) 0)
 				(push trees (sqlite-tree-pages data ps u root))))
 		(sqlite-tree data ps u 1))
 	(push trees (sqlite-free-pages data ps))

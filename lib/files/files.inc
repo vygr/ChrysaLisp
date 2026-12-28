@@ -55,16 +55,16 @@
 (defun scan-kids (node)
 	; (scan-kids node) -> nodes
 	;what is in a form, its comments and empty lines left out
-	(filter (lambda (kid) (not (find (first kid) '(:comment :blank)))) (third node)))
+	(filter (lambda (kid) (not (find (elem-get kid +tree_node_kind) '(:comment :blank)))) (elem-get node +tree_node_body)))
 
 (defun scan-name (node file)
 	; (scan-name node path) -> str
 	;a name a form is given: a string without its quotes, a quoted symbol
 	;without its quote, the path of a (path-to-absolute "name")
-	(defq abs (eql (first node) :form))
+	(defq abs (eql (elem-get node +tree_node_kind) :form))
 	(if abs (setq node (second (scan-kids node))))
-	(defq text (third node))
-	(case (first node)
+	(defq text (elem-get node +tree_node_body))
+	(case (elem-get node +tree_node_kind)
 		((:string1 :string2) (setq text (slice text 1 -2)))
 		(:symbol (if (starts-with "'" text) (setq text (slice text 1 -1)))))
 	(if abs (path-to-absolute text file) text))
@@ -84,7 +84,7 @@
 	(defq out (list))
 	(when (defq stream (file-stream file))
 		(each (lambda (node)
-				(and (eql (first node) :form)
+				(and (eql (elem-get node +tree_node_kind) :form)
 					(> (length (defq kids (scan-kids node))) 1)
 					(eql (first (first kids)) :symbol)
 					(find (defq kind (third (first kids))) heads)
@@ -92,7 +92,7 @@
 					(or (not (find kind '("import" "include")))
 						(find (first (second kids)) '(:string1 :string2)))
 					(push out (reduce! (lambda (entry kid) (push entry (scan-name kid file)))
-							(list kids) (list kind (second node)) 1 (min 3 (length kids))))))
+							(list kids) (list kind (elem-get node +tree_node_line)) 1 (min 3 (length kids))))))
 			(first (tree-read stream end heads)))
 		(setq stream :nil))
 	out)

@@ -11,7 +11,7 @@
 ; to 256 right, and the :mode its effects are of, which player of
 ; lib/media/tracker.inc plays it, :mod :st3 :ft2 :it :med or :ahx, and its
 ; :pitch, :linear if its periods are, an XM's or an IT's. A cell of a
-; pattern is 5 numbers: its note, 0 none, 1 C-0 and on, or +note_cut,
+; pattern is a +mod_cell: its note, 0 none, 1 C-0 and on, or +note_cut,
 ; +note_off or +note_fade; its sample, 0 none; its volume, +no_volume
 ; none; its effect and that effect's number. A sample's :data is 16 bit
 ; signed, low byte first, (media-widen)
@@ -23,11 +23,16 @@
 ; libxmp has one, and an IT's and a MED's are its: they are left so
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "./struct.inc")
+(import "./effects.inc")
+
 (ffi "lib/media/media_widen" media-widen)
 
-(defq +mod_rows 64 +cell_size 5 +no_volume 255 +note_fade 253 +note_cut 254 +note_off 255
-	+widen_s8 0 +widen_u8 1 +widen_s16 2 +widen_u16 3 +widen_d8 4 +widen_d16 5
-	+widen_s16be 6 +widen_s8x2 7 +widen_s16bex2 8
+;a cell of a pattern, so many numbers of a row
+(enums +mod_cell 0
+	(enum note ins vol fx param))
+
+(defq +mod_rows 64 +no_volume 255 +note_fade 253 +note_cut 254 +note_off 255
 	;the periods of the notes of finetune 0, C-1 to B-3, as ProTracker has
 	;them, the others are worked out from these
 	+mod_periods ''(856 808 762 720 678 640 604 570 538 508 480 453
@@ -78,8 +83,8 @@
 	; (mod-cells rows channels [volume]) -> nums
 	;the cells of a pattern of nothing: no note, sample or effect, and a
 	;volume of none, +no_volume, or the one a tracker has for none
-	(defq cells (fill (nums) (* rows channels +cell_size) 0) volume (ifn volume +no_volume))
-	(if (/= volume 0) (each! (# (elem-set cells (+ (* (!) +cell_size) 2) volume)) '() 0 (* rows channels)))
+	(defq cells (fill (nums) (* rows channels +mod_cell_size) 0) volume (ifn volume +no_volume))
+	(if (/= volume 0) (each! (# (elem-set cells (+ (* (!) +mod_cell_size) +mod_cell_vol) volume)) '() 0 (* rows channels)))
 	cells)
 
 (defun mod-pans (channels left right)

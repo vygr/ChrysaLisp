@@ -148,7 +148,7 @@
 	;more cells than that
 	(defq slots +collide_slots_least)
 	(while (< slots (* 2 n)) (setq slots (* slots 2)))
-	(elem-set (second grid) 3 (if (and cells (<= cells slots)) cells slots))
+	(elem-set (elem-get grid +grid_dims) +grid_dim_slots (if (and cells (<= cells slots)) cells slots))
 	grid)
 
 (defun collide-broad (collide all)
@@ -164,7 +164,7 @@
 	(defq grid (get :broad collide) still_n (get :still_n collide) dirty_still (get :dirty_still collide))
 	(when (or all dirty_still (get :dirty collide))
 		(defq centres (get :flat_centres collide))
-		(elem-set (second grid) 6 (if (> still_n 0) 1 0))
+		(elem-set (elem-get grid +grid_dims) +grid_dim_holds (if (> still_n 0) +grid_holds_moving +grid_holds_all))
 		(collide-file (collide-slots grid (get :direct collide) (- (length centres) still_n))
 			(def collide :flat (if (empty? centres) (doubles) (apply (const cat) centres)))
 			(get :flat_sizes collide) (get :flat_ranks collide))
@@ -210,10 +210,10 @@
 	;are too many, or no grid yet, then that grid is made again. Making it
 	;is of every still one, so never for one: a wreck opening puts dozens
 	;in and looks about each
-	(defq grid (get :broad_still this) wide (elem-get grid 7))
+	(defq grid (get :broad_still this) wide (elem-get grid +grid_wide))
 	(cond
 		((or (get :dirty_still this) (find id wide)))
-		((or (empty? (elem-get grid 6)) (>= (get :still_new this) +collide_fresh_most)) (def this :dirty_still :t))
+		((or (empty? (elem-get grid +grid_flags)) (>= (get :still_new this) +collide_fresh_most)) (def this :dirty_still :t))
 		(:t (def this :still_new (inc (get :still_new this))) (push wide id))))
 
 (defun collide-body (this centre bound type sensor turn mask)
@@ -326,16 +326,14 @@
 		;many kinds, 0 none, where a pair of two kinds goes, the nums of
 		;those gathered, and each body's thing
 		:route_kinds (nums) :route_nk 0 :routes (nums) :route_gathers (list) :route_things (nums))
-	;the grid: its cell; how many cells round the world is each way, 0 a
-	;way it does not wrap, how many slots its table has, the most cells a
-	;body is filed in, and the stamp of the last look; then its own. The
+	;the grid, a +grid: its cell; its dims, a +grid_dim; then its own. The
 	;cells of a world that wraps every way, :direct, :nil one that does not
 	(bind '(nx ny nz) (map (lambda (w) (if (> w +double_0) (max 1 (n2i (/ w cell))) 0)) (get :wrap this)))
 	(def this :direct (and (> nx 0) (> ny 0) (> nz 0) (<= (max nx ny nz) +collide_count_most) (* nx ny nz)))
-	;the stamp, and which it holds, 0 all, 1 those not still, 2 those still
-	(def this :broad (list (doubles cell) (nums nx ny nz +collide_slots_least +collide_wide_cells 0 0)
+	;the last look none yet, and which it holds
+	(def this :broad (list (doubles cell) (nums nx ny nz +collide_slots_least +collide_wide_cells 0 +grid_holds_all)
 			(nums) (nums) (nums) (nums) (nums) (nums) (nums))
-		:broad_still (list (doubles cell) (nums nx ny nz +collide_slots_least +collide_wide_cells 0 2)
+		:broad_still (list (doubles cell) (nums nx ny nz +collide_slots_least +collide_wide_cells 0 +grid_holds_still)
 			(nums) (nums) (nums) (nums) (nums) (nums) (nums)))
 
 	(defmethod :reflat (id)
@@ -798,10 +796,11 @@
 		;a world of kinds, lib/physics/world.inc, has some pairs gathered,
 		;not listed, by the sweep itself: kinds a nums, each body's kind, of
 		;nk kinds, 0 for none; routes nk by nk, by the kinds of a pair's
-		;lesser and greater body, 0 one that (:pairs) lists, or lets go of
-		;if it is of a sense, 1 one it lists that has a handler, else twice
-		;one more than which nums of gathers, and 1 if its two go the other
-		;way round; to that nums go three numbers a pair, the things of the two,
+		;lesser and greater body, a +route, lib/physics/consts.inc:
+		;+route_none one that (:pairs) lists, or lets go of if it is of a
+		;sense, +route_told one it lists that has a handler, else from
+		;+route_gather on, which nums of gathers and is it the other way
+		;round; to that nums go three numbers a pair, the things of the two,
 		;of things, each body's, and how many calls the pair stands for. No
 		;list is made of one gathered, nor is its narrow test asked. The
 		;kinds and things at the least as many as the bodies
@@ -811,7 +810,7 @@
 	(defmethod :bounces (block movers)
 		; (. collide :bounces block movers) -> collide
 		;a world of kinds with a Mover, lib/physics/world.inc, has the sweep
-		;itself bounce and shove apart each two that meet of a route of 0,
+		;itself bounce and shove apart each two that meet of +route_none,
 		;no handler nor gather of their kinds, neither a sense: the Mover's
 		;hit, (. mover :hit), in VP, no list made of them nor any Lisp run.
 		;block the Mover's own, (. mover :block), movers a nums, each body's
@@ -823,11 +822,10 @@
 	(defmethod :boxes (places rules ground)
 		; (. collide :boxes places rules ground) -> collide
 		;and has it kick apart at their corners each two that meet of a route
-		;under 0, (. physics :boxes), the Mover's (:boxes), in VP: places the
-		;Mover's, a list; rules a doubles, five a rule, its bounce, grind,
-		;lean, bias and most; ground a nums of one, the Mover's body that
-		;stands for what is fixed. A route of one is less one, less twice
-		;which rule, less one more if its two go the other way round
+		;of boxes, (. physics :boxes), the Mover's (:boxes), in VP: places the
+		;Mover's, a list; rules a doubles, a +box_rule each; ground a nums of
+		;one, the Mover's body that stands for what is fixed. A route of one
+		;is from +route_boxes down, which rule and is it the other way round
 		(def this :bounce_boxes (list places rules ground))
 		this))
 

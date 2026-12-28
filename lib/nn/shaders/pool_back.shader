@@ -5,6 +5,8 @@
 ; those inputs. An index for each input of each sample
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/nn/consts.inc")
+
 (defbuffer dz :float :read)
 (defbuffer a :float :read)
 (defbuffer dx :float :write)
@@ -14,7 +16,7 @@
 (definput :int q 2)
 (definput :int oh 14)
 (definput :int ow 14)
-;the activation of the layer before, 0 none, 1 ReLU, 2 sigmoid, 3 tanh
+;the activation of the layer before, a +nn_act, tanh if not given
 (definput :int act 3)
 
 (defun main :void (:int i)
@@ -23,7 +25,7 @@
 	(when (and (< oy oh) (< ox ow))
 		(setq acc (* (elem-get dz (+ (* (+ (* sc oh) oy) ow) ox)) (/ 1.0 (float (* q q))))))
 	(cond
-		((= act 1) (when (<= v 0.0) (setq acc 0.0)))
-		((= act 2) (setq acc (* acc v (- 1.0 v))))
-		((= act 3) (setq acc (* acc (- 1.0 (* v v))))))
+		((= act +nn_act_relu) (when (<= v 0.0) (setq acc 0.0)))
+		((= act +nn_act_sigmoid) (setq acc (* acc v (- 1.0 v))))
+		((= act +nn_act_tanh) (setq acc (* acc (- 1.0 (* v v))))))
 	(elem-set dx i acc))

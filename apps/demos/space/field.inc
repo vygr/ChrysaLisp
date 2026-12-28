@@ -602,7 +602,7 @@
 				(defq k (- +double_1 (/ d reach))
 					by (min (/ (* strength (if calm k (* k k))) bulk) (if calm +nuke_kick_most +blast_kick_most)))
 				(. (field-mover) :push i out (/ by d))
-				(if calm (each! (# (elem-set spin (!) (* %0 +blast_calm))) (list spin) 0 3))
+				(if calm (each! (# (elem-set spin (!) (* %0 +blast_calm))) (list spin) +whirl_rate_first +whirl_turn_first))
 				;its tumble along the spin it has, so blast on blast spins it
 				;up, and only one all but still is set going about a way
 				;across the way out, at random

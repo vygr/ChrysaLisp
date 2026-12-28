@@ -357,7 +357,7 @@
 	;a body's outline, the shape its narrow test keeps, turned as its thing
 	;is and put at x y, as its figure is drawn
 	(defq spin (elem-get (get :spins (phys-mover)) (elem-get (get :owners collide) body))
-		a (n2q (* +double_2 (atan2 (elem-get spin 6) (elem-get spin 3)))) c (cos a) s (sin a)
+		a (n2q (* +double_2 (atan2 (elem-get spin +whirl_k) (elem-get spin +whirl_w)))) c (cos a) s (sin a)
 		outline (. collide :shape body))
 	(mat3x2-vec2-mul (fixeds c (neg s) x s c y) outline (cat outline)))
 

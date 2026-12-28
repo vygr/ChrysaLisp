@@ -171,7 +171,8 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	A kind a shader is given is a name of a file both import, asked for by
 	`lib/gpu/shaders/kind.shader`, and `halves` finds one by its number.
 	A seek is from `+from_start`, `+from_here` or `+from_end`, and `coded`
-	finds a number given where a call takes such a name.
+	finds a number given where a call takes such a name, the mask of a
+	`(bits?)` too.
 
 *	**No bare number stands for a thing.** A record's fields, a set of
 	kinds and a set of flags each have an `(enums)` or a `(bits)`, made

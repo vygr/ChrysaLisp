@@ -353,7 +353,7 @@
 			(setq byte_count (+ byte_count (length part))))
 		(stream-flush out)
 		(setq out :nil)
-		(and (= byte_count (second info)) (defq info (pii-fstat to)) (= byte_count (second info)))))
+		(and (= byte_count (elem-get info +fstat_fsize)) (defq info (pii-fstat to)) (= byte_count (elem-get info +fstat_fsize)))))
 
 (defun storage-manifest (name &optional svc)
 	;the blocks of the object a path is, (bytes names tree), :nil if there

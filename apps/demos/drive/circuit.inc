@@ -93,7 +93,7 @@
 	;a bump is of its height over its width; the size of a cell of the grid
 	;the samples are found by
 	+circuit_smooth 12 +control_wander (n2d 0.35) +bump_slope (n2d 0.86)
-	+grid_cell (n2d 50)
+	+circuit_cell (n2d 50)
 	;the most a step may turn from the one before, its cos: past it a kink,
 	;the line doubling back on itself, that the smoothed sharpness misses
 	+kink_cos (n2d 0.7)
@@ -421,7 +421,7 @@
 		(task-slice)
 		(bind '(txs tzs ks) (curve-ways xs zs step +circuit_smooth))
 		(task-slice)
-		(defq n (length xs) cell +grid_cell grid (curve-grid xs zs cell)
+		(defq n (length xs) cell +circuit_cell grid (curve-grid xs zs cell)
 			far (n2i (/ +clear_far step)) crosses (curve-crosses xs zs grid cell far)
 			sharpest (reduce (# (max %0 (abs %1))) ks +double_0))
 		(task-slice)

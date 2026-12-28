@@ -17,6 +17,8 @@
 ; lib/crypto/lisp.vp. What is done once is here.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "sys/crypto/struct.inc")
+
 (ffi (path-to-absolute "./poly1305_blocks") poly1305-blocks)
 ; (poly1305-blocks state data offset count top) -> state
 
@@ -40,9 +42,9 @@
 			(logand (logior (>> lo 52) (<< hi 12)) +poly1305_mask)
 			(logand (>> hi 14) +poly1305_mask)
 			(>> hi 40))
-		state (str-alloc 120))
-	;h, which is 0, then r, then 5 times each of r but its first, into the
-	;one list, then the slot that is the native code's own
+		state (str-alloc +poly1305_state_size))
+	;as +poly1305_state has them: h, which is 0, then r, then 5 times each
+	;of r but its first, into the one list, then the native code's own
 	(each (# (set-long state (* (!) 8) %0))
 		(push (map! (# (* %0 5)) (list r) 1 -1 (cat (list 0 0 0 0 0) r)) 0))
 	(list state "" (slice key 16 32)))

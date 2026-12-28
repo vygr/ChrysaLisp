@@ -8,6 +8,8 @@
 ; filter, row by row
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/nn/consts.inc")
+
 (defbuffer x :float :read)
 (defbuffer w :float :read)
 (defbuffer b :float :read)
@@ -22,7 +24,7 @@
 (definput :int filters 6)
 (definput :int oh 28)
 (definput :int ow 28)
-;0 none, 1 ReLU, 2 sigmoid, 3 tanh
+;the activation, a +nn_act, tanh if not given
 (definput :int act 3)
 (defconst max_planes 1024 max_k 64)
 
@@ -43,7 +45,7 @@
 						(setq acc (+ acc (* (elem-get w (+ (* (+ wp ky) k) kx))
 							(elem-get x (+ (* (+ xp iy) cols) ix))))))))))
 	(cond
-		((= act 1) (when (< acc 0.0) (setq acc 0.0)))
-		((= act 2) (setq acc (/ 1.0 (+ 1.0 (exp (- acc))))))
-		((= act 3) (setq acc (tanh acc))))
+		((= act +nn_act_relu) (when (< acc 0.0) (setq acc 0.0)))
+		((= act +nn_act_sigmoid) (setq acc (/ 1.0 (+ 1.0 (exp (- acc))))))
+		((= act +nn_act_tanh) (setq acc (tanh acc))))
 	(elem-set a i acc))

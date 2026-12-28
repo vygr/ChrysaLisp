@@ -83,8 +83,8 @@
 
 (defun mesh-box (mesh)
 	; (mesh-box mesh) -> (lo hi)
-	;the box a bone's mesh is in, eight floats a vertex, a little bigger
-	(defq at (partition mesh 8) grown (lambda (v by) (nums-add (slice (nums-convert v (doubles)) 0 3) (doubles by by by))))
+	;the box a bone's mesh is in, a +mech_vert each, a little bigger
+	(defq at (partition mesh +mech_vert_size) grown (lambda (v by) (nums-add (slice (nums-convert v (doubles)) +solid_vert_at_first (inc +solid_vert_at_last)) (doubles by by by))))
 	(list (grown (reduce (const nums-min) at) (neg +unit_margin)) (grown (reduce (const nums-max) at) +unit_margin)))
 
 (defun unit-instance (meshes id at turn hash tail)

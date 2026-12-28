@@ -8,6 +8,7 @@
 
 (import "lib/consts/numbers.inc")
 (import "service/audio/app.inc")
+(import "lib/media/struct.inc")
 (import "lib/media/aac.inc")
 (import "lib/media/ac3.inc")
 (import "lib/media/mp3.inc")
@@ -140,20 +141,21 @@
 									(if (list? got) (flac-pcm info (first got))
 										(list (defq quiet (fill (doubles) (. info :find :max_block) +double_0)) quiet))))))
 					((eql (. track :find :codec) "mp4a")
-						(and (defq config (aac-track-config track)) (= (first config) 2)
+						(and (defq config (aac-track-config track)) (= (elem-get config +aac_config_type) +aac_type_lc)
 							;HE-AAC's SBR at twice the rate of its core, packets of 2048 and
 							;the track's start in the core's time; a lambda finds nothing of
 							;where it was made, what it wants is in the sound
-							;of a core of 24000 or less SBR may be there unsaid, its first
+							;of a core of +aac_sbr_unsaid or less SBR may be there unsaid, its first
 							;packet decoded to see
 							(defq times (cond
-									((elem-get config 4) 2)
-									((> (third config) 24000) 1)
+									((elem-get config +aac_config_sbr) 2)
+									((> (elem-get config +aac_config_rate) +aac_sbr_unsaid) 1)
 									((progn (stream-seek (. sound :find :stream) (first (. track :find :offsets)) +from_start)
 											(defq got (catch (aac-decode (aac-decoder config) (read-blk (. sound :find :stream) (first (. track :find :sizes)))) :t))
-											(and (list? got) (= (length (first got)) 2048))) 2)
+											(and (list? got) (= (length (first got)) (* 2 +aac_frame)))) 2)
 									(1)))
-							(scatter sound :rate (* times (third config)) :size (* times 1024) :delay (* times 1024)
+							(scatter sound :rate (* times (elem-get config +aac_config_rate))
+								:size (* times +aac_frame) :delay (* times +aac_frame)
 								:start (* times (. sound :find :start)) :config config
 								:make (lambda (sound) (aac-decoder (. sound :find :config)))
 								:decode (lambda (decoder packet) (aac-decode decoder packet)))))
@@ -200,7 +202,7 @@
 
 (defun sound-pcm (sound left right from)
 	;16 bit stereo, left first, from a frame on, lib/media/lisp.vp media_s16
-	((. sound :find :s16) (str-alloc (* 4 (- (length left) from))) (list left right) from))
+	((. sound :find :s16) (str-alloc (* +sound_frame (- (length left) from))) (list left right) from))
 
 (defun sound-feed (sound)
 	; (sound-feed sound)
@@ -215,11 +217,11 @@
 			;of PCM of 16 bit stereo, the packet as it is
 			(defq chans (sound-packet sound next) drop (. sound :find :drop)
 				kept (. sound :find :kept)
-				data (if (str? chans) (slice chans (* 4 drop) -1)
+				data (if (str? chans) (slice chans (* +sound_frame drop) -1)
 					(sound-pcm sound (first chans) (ifn (second chans) (first chans)) drop)))
 			(audio-stream-write-rpc handle data)
 			(if kept (elem-set kept (% next +sound_kept) (list next chans)))
-			(defq got (if (str? chans) (- (/ (length chans) 4) drop) (- (length (first chans)) drop)))
+			(defq got (if (str? chans) (- (/ (length chans) +sound_frame) drop) (- (length (first chans)) drop)))
 			(setq written (+ written got) left (+ left got) next (inc next))
 			(. sound :insert :drop 0))
 		(scatter sound :written written :next next)))

@@ -21,6 +21,7 @@
 (import "gui/canvas/lisp.inc")
 (import "././streams/stages.inc")
 (import "././crypto/sums.inc")
+(import "./struct.inc")
 
 ;module
 (env-push)
@@ -73,7 +74,7 @@
 
 (defun png-channels (colour)
 	; (png-channels colour) -> num
-	(case colour (0 1) (2 3) (3 1) (4 2) (6 4) (:t 0)))
+	(case colour (+png_grey 1) (+png_rgb 3) (+png_palette 1) (+png_grey_alpha 2) (+png_rgba 4) (:t 0)))
 
 (defun png-unfilter (in out width height depth colour palette clear)
 	; (png-unfilter in out width height depth colour palette clear)
@@ -97,7 +98,7 @@
 					(:t (defq pixels (cap (* width 4) (list)))
 						(each! (lambda () (defq a 255 at (* (!) depth) v (logand (>> (code cur 1 (>> at 3)) (- 8 depth (logand at 7))) most))
 								(cond
-									((= colour 3)
+									((= colour +png_palette)
 										(if (< v (length clear)) (setq a (code clear 1 v)))
 										(setq v (* v 3))
 										(if (< (+ v 2) (length palette))
@@ -153,13 +154,13 @@
 (defun png-rows (in out width height)
 	; (png-rows in out width height)
 	;a stage, the rows of 32 bit pixels, blue green red alpha, as rows of a
-	;PNG of colour 6, each its filter, 0, and red green blue alpha: the
-	;swap png-pixels does of 8 bits is its own way back
+	;PNG of colour +png_rgba, each its filter, none, and red green blue
+	;alpha: the swap png-pixels does of 8 bits is its own way back
 	(defq row_len (* width 4) y 0)
 	(while (and (< y height) (defq row (read-blk in row_len)) (= (length row) row_len))
 		(task-slice)
-		(write-char out 0)
-		(write-blk out (png-pixels row 6 8 width "" ""))
+		(write-char out +png_filter_none)
+		(write-blk out (png-pixels row +png_rgba 8 width "" ""))
 		(++ y)))
 
 (defun png-chunks (in out)
@@ -178,7 +179,7 @@
 	(defq pixmap (getf canvas +canvas_pixmap 0)
 		w (getf pixmap +pixmap_width 0) h (getf pixmap +pixmap_height 0))
 	(write-blk stream +png_signature)
-	(png-chunk-write stream "IHDR" (cat (char-be w 4) (char-be h 4) (char 8) (char 6) (char 0) (char 0) (char 0)))
+	(png-chunk-write stream "IHDR" (cat (char-be w 4) (char-be h 4) (char 8) (char +png_rgba) (char 0) (char 0) (char 0)))
 	(stages-save pixmap 32 stream (list
 			(stage "lib/image/png.inc" 'png-rows w h)
 			(stage "lib/streams/deflate.inc" 'deflate-compress :t)

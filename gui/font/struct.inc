@@ -21,6 +21,11 @@
 	(ushort code)
 	(short xkern))	;3.13 format
 
+;an element of a glyph's path, its type, and then where it goes and what
+;bends it on the way: a line's x y, a quad's x1 y1 and a curve's x2 y2 more
+(enums +font_element 0
+	(enum move line curve quad))
+
 (structure +font_path_element 0
 	(ushort type))
 

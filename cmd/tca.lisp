@@ -90,14 +90,14 @@
 (defun tca-name (node)
 	; (tca-name node) -> :nil | str
 	;the name a node gives, with no quote before it
-	(if (find (first node) '(:symbol :keysym))
-		(if (nempty? (defq name (trim-start (third node) (const (char-class "'`,~"))))) name)))
+	(if (find (elem-get node +tree_node_kind) '(:symbol :keysym))
+		(if (nempty? (defq name (trim-start (elem-get node +tree_node_body) (const (char-class "'`,~"))))) name)))
 
 (defun tca-path (node file)
 	; (tca-path node file) -> :nil | path
 	;the path a string or a (path-to-absolute) or a (cat *app_root*) gives
 	(cond
-		((eql (first node) :string1) (trim (third node) "\q"))
+		((eql (elem-get node +tree_node_kind) :string1) (trim (elem-get node +tree_node_body) "\q"))
 		((and (or (defq kids (tree-form? node "path-to-absolute")) (setq kids (tree-form? node "cat")))
 				(eql (first (last kids)) :string1))
 			(defq path (trim (third (last kids)) "\q"))
@@ -125,8 +125,8 @@
 	;every symbol there is in the nodes, at any depth, put in uses
 	(defq todo (cat nodes))
 	(while (defq node (pop todo))
-		(case (first node)
-			(:form (each (# (push todo %0)) (third node)))
+		(case (elem-get node +tree_node_kind)
+			(:form (each (# (push todo %0)) (elem-get node +tree_node_body)))
 			(:symbol (tca-use uses (tca-name node))))))
 
 (defun tca-check? (word)
@@ -142,10 +142,10 @@
 	(defq todo (map (# (list %0 used)) nodes))
 	(while (defq item (pop todo))
 		(bind '(node uses) item)
-		(case (first node)
+		(case (elem-get node +tree_node_kind)
 			(:form
 				(task-slice)
-				(defq kids (filter (# (not (find (first %0) '(:blank :comment)))) (third node))
+				(defq kids (filter (# (not (find (elem-get %0 +tree_node_kind) '(:blank :comment)))) (elem-get node +tree_node_body))
 					word (if (nempty? kids) (tca-name (first kids))) uses (if (tca-check? word) tested uses))
 				(when word
 					(if (eql (first (first kids)) :keysym) (tca-use uses word))
@@ -182,10 +182,10 @@
 			;the definition the node is in, :nil at the top, and is it a form's head
 			(bind '(node inside head) item)
 			(defq in_def (or inside native) uses (if in_def (elem-get in_def +tca_def_uses) top))
-			(case (first node)
+			(case (elem-get node +tree_node_kind)
 				(:form
 					(task-slice)
-					(defq kids (filter (# (not (find (first %0) '(:blank :comment)))) (third node))
+					(defq kids (filter (# (not (find (elem-get %0 +tree_node_kind) '(:blank :comment)))) (elem-get node +tree_node_body))
 						word (if (nempty? kids) (tca-name (first kids)))
 						;one that is unquoted, ,n in a macro, is not known here
 						n (length kids) name (and (> n 1) (not (starts-with "," (str (third (second kids)))))
@@ -228,7 +228,7 @@
 						((and (find word '("." ".super" ".?")) (> n 2) (defq method (tca-name (third kids))))
 							(tca-use uses method)))
 					(when names
-						(push defs (defq def (list names kind (second node) file (defq own (Fset 11)) +tca_how_none
+						(push defs (defq def (list names kind (elem-get node +tree_node_line) file (defq own (Fset 11)) +tca_how_none
 							(and inside (eql (elem-get inside +tca_def_kind) "class")
 								(first (elem-get inside +tca_def_names)))
 							(not in_def))))
@@ -239,7 +239,7 @@
 								(if (eql kind "class") (tca-use own ":init")))))
 					;a quoted list at the top calls nothing, a table of names say
 					(each! (lambda (kid)
-							(unless (and (nor inside native) (eql (first kid) :form) (> (!) 0)
+							(unless (and (nor inside native) (eql (elem-get kid +tree_node_kind) :form) (> (!) 0)
 									(eql (third (elem-get kids (dec (!)))) "'"))
 								(push todo (list kid inside (= (!) 0)))))
 						(list kids) -1 from))
@@ -251,8 +251,8 @@
 					(if head (tca-use uses (tca-name node))))
 				(:string1
 					;a file that is named, a child to be started say, has its main run
-					(and (ends-with ".lisp\q" (third node)) (nql uses top)
-						(tca-use uses (path-whole (trim (third node) "\q") file))))))
+					(and (ends-with ".lisp\q" (elem-get node +tree_node_body)) (nql uses top)
+						(tca-use uses (path-whole (trim (elem-get node +tree_node_body) "\q") file))))))
 		;what is public, see the usage
 		(defq program (and (not module) (ends-with ".lisp" file)
 				(some (# (find "main" (elem-get %0 +tca_def_names))) defs)))

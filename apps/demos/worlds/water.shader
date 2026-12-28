@@ -59,9 +59,9 @@
 		tint (mix (mix thin thick much) (mix thin_night thick_night much) dark) alpha (mix 0.1 1.0 much))
 	;the fish, if it is deep enough, in the runs that are over a cell long,
 	;gone before the wall at the end of one
-	(defq code (floor (+ (:z skin) 0.5)) open_x (mod code 2.0) open_z (floor (/ code 2.0)) over_x (- (fract (:y at)) 0.5) over_z (- (fract (:x at)) 0.5) lane_x (floor (:y at)) lane_z (+ 100.0 (floor (:x at))) one (vec4 0.0))
-	(if (> open_x 0.5) (setq one (* (- 1.0 (ease 0.5 0.8 (abs (:x skin)))) (fish-at (:x at) over_x (:x wash) lane_x))))
-	(when (> open_z 0.5)
+	(defq ways (int (floor (+ (:z skin) 0.5))) over_x (- (fract (:y at)) 0.5) over_z (- (fract (:x at)) 0.5) lane_x (floor (:y at)) lane_z (+ 100.0 (floor (:x at))) one (vec4 0.0))
+	(if (/= 0 (logand ways +open_across)) (setq one (* (- 1.0 (ease 0.5 0.8 (abs (:x skin)))) (fish-at (:x at) over_x (:x wash) lane_x))))
+	(when (/= 0 (logand ways +open_down))
 		(defq more (* (- 1.0 (ease 0.5 0.8 (abs (:y skin)))) (fish-at (:y at) over_z (:y wash) lane_z)))
 		(if (> (:w more) (:w one)) (setq one more)))
 	(defq swims (* (:w one) (ease 0.04 0.1 deep)))

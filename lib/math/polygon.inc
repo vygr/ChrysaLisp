@@ -36,24 +36,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./vector.inc")
-
-;two edges of a band this close at both ends, in the units a fixed number
-;is held in, are the one edge: an edge of each set that lie along each
-;other are worked out apart, and may not come to the very same number
-(defq +poly_near 2)
-
-;the edges are in one array of whole numbers, this many to an edge: its
-;top and bottom y, its x at each, which way it goes, 1 down and -1 up,
-;which set it is of, 0 or 1, its number, and, for the band it is in, its
-;x at the top of the band and at the bottom, and what it is ordered by
-(defq +poly_yt 0 +poly_yb 1 +poly_xt 2 +poly_xb 3 +poly_wind 4 +poly_set 5
-	+poly_id 6 +poly_x0 7 +poly_x1 8 +poly_key 9 +poly_edge 10)
-
-;what is asked of a band, in one number: the op, the winding rule of each
-;set, and that the edges are to be ordered by their middle and not tried
-;for crossing
-(defq +poly_op_union 0 +poly_op_intersect 1 +poly_op_difference 2 +poly_op_xor 3
-	+poly_mode_a 4 +poly_mode_b 8 +poly_by_middle 16 +poly_goes_on 32)
+(import "./polygon_consts.inc")
 
 (defun poly-raw (paths)
 	; (poly-raw paths) -> ((x y ...) ...)
@@ -106,30 +89,30 @@
 	;together on every machine, a band at a time.
 	(defq by_middle (/= 0 (logand mode +poly_by_middle)))
 	;those that end at or above the top of the band are not in it, and go
-	(defq stay (filter (# (> (elem-get edges (+ (* %0 +poly_edge) +poly_yb)) y0)) active))
+	(defq stay (filter (# (> (elem-get edges (+ (* %0 +poly_edge_size) +poly_edge_yb)) y0)) active))
 	(clear active)
 	(each (# (push active %0)) stay)
 	(defq n (length active) i 0)
 	;where each is at the top and the bottom of the band, its ends as they are
 	(each (lambda (e)
-			(defq o (* e +poly_edge) yt (elem-get edges o) yb (elem-get edges (+ o +poly_yb))
-				xt (elem-get edges (+ o +poly_xt)) xb (elem-get edges (+ o +poly_xb))
+			(defq o (* e +poly_edge_size) yt (elem-get edges (+ o +poly_edge_yt)) yb (elem-get edges (+ o +poly_edge_yb))
+				xt (elem-get edges (+ o +poly_edge_xt)) xb (elem-get edges (+ o +poly_edge_xb))
 				x0 (cond ((= y0 yt) xt) ((= y0 yb) xb) (:t (+ xt (/ (* (- xb xt) (- y0 yt)) (- yb yt)))))
 				x1 (cond ((= y1 yt) xt) ((= y1 yb) xb) (:t (+ xt (/ (* (- xb xt) (- y1 yt)) (- yb yt))))))
-			(elem-set edges (+ o +poly_x0) x0)
-			(elem-set edges (+ o +poly_x1) x1)
-			(elem-set edges (+ o +poly_key) (if by_middle (+ x0 x1) x0)))
+			(elem-set edges (+ o +poly_edge_x0) x0)
+			(elem-set edges (+ o +poly_edge_x1) x1)
+			(elem-set edges (+ o +poly_edge_key) (if by_middle (+ x0 x1) x0)))
 		active)
 	;in order, each put back past those that are after it. They were in
 	;order in the band above, so few move, and not far
 	(setq i 1)
 	(while (< i n)
-		(defq v (elem-get active i) kv (elem-get edges (+ (* v +poly_edge) +poly_key))
-			xv (elem-get edges (+ (* v +poly_edge) +poly_x1)) j i more :t)
+		(defq v (elem-get active i) kv (elem-get edges (+ (* v +poly_edge_size) +poly_edge_key))
+			xv (elem-get edges (+ (* v +poly_edge_size) +poly_edge_x1)) j i more :t)
 		(while (and more (> j 0))
-			(defq u (elem-get active (dec j)) ku (elem-get edges (+ (* u +poly_edge) +poly_key)))
+			(defq u (elem-get active (dec j)) ku (elem-get edges (+ (* u +poly_edge_size) +poly_edge_key)))
 			(cond
-				((or (< ku kv) (and (= ku kv) (<= (elem-get edges (+ (* u +poly_edge) +poly_x1)) xv)))
+				((or (< ku kv) (and (= ku kv) (<= (elem-get edges (+ (* u +poly_edge_size) +poly_edge_x1)) xv)))
 					(setq more :nil))
 				(:t (elem-set active j u) (setq j (dec j)))))
 		(elem-set active j v)
@@ -139,40 +122,40 @@
 	(unless by_middle
 		(defq top +min_long)
 		(each (lambda (e)
-				(defq x (elem-get edges (+ (* e +poly_edge) +poly_x1)))
+				(defq x (elem-get edges (+ (* e +poly_edge_size) +poly_edge_x1)))
 				(if (< x top) (setq cross :t) (setq top x)))
 			active))
 	(cond
 		(cross :nil)
 		(:t (clear out)
 			(defq wa 0 wb 0 inside 0 px0 +min_long px1 +min_long
-				gx0 0 gx1 0 gid -1 lx0 0 lx1 0 lid 0 op (logand mode 3))
+				gx0 0 gx1 0 gid -1 lx0 0 lx1 0 lid 0 op (logand mode +poly_op_mask))
 			(each (lambda (e)
 					;none is to the left of the one before it, at either end
-					(defq o (* e +poly_edge) x0 (max (elem-get edges (+ o +poly_x0)) px0)
-						x1 (max (elem-get edges (+ o +poly_x1)) px1))
+					(defq o (* e +poly_edge_size) x0 (max (elem-get edges (+ o +poly_edge_x0)) px0)
+						x1 (max (elem-get edges (+ o +poly_edge_x1)) px1))
 					(setq px0 x0 px1 x1)
 					(cond
 						((and (>= gid 0) (<= (- x0 gx0) +poly_near) (<= (- x1 gx1) +poly_near))
 							;one edge with the last
-							(setq gid (min gid (elem-get edges (+ o +poly_id)))))
+							(setq gid (min gid (elem-get edges (+ o +poly_edge_id)))))
 						(:t (when (>= gid 0)
 								;is what is wound round here in the answer
 								(defq ia (if (= 0 (logand mode +poly_mode_a)) (logand wa 1) (if (= wa 0) 0 1))
 									ib (if (= 0 (logand mode +poly_mode_b)) (logand wb 1) (if (= wb 0) 0 1))
 									now (case op
-										(0 (logior ia ib))
-										(1 (logand ia ib))
-										(2 (logand ia (logxor ib 1)))
+										(+poly_op_union (logior ia ib))
+										(+poly_op_intersect (logand ia ib))
+										(+poly_op_difference (logand ia (logxor ib 1)))
 										(:t (logxor ia ib))))
 								(cond
 									((= now inside))
 									((= now 1) (setq lx0 gx0 lx1 gx1 lid gid inside 1))
 									(:t (push out lx0 lx1 gx0 gx1 lid gid) (setq inside 0))))
-							(setq gx0 x0 gx1 x1 gid (elem-get edges (+ o +poly_id)))))
-					(if (= (elem-get edges (+ o +poly_set)) 0)
-						(setq wa (+ wa (elem-get edges (+ o +poly_wind))))
-						(setq wb (+ wb (elem-get edges (+ o +poly_wind))))))
+							(setq gx0 x0 gx1 x1 gid (elem-get edges (+ o +poly_edge_id)))))
+					(if (= (elem-get edges (+ o +poly_edge_set)) 0)
+						(setq wa (+ wa (elem-get edges (+ o +poly_edge_wind))))
+						(setq wb (+ wb (elem-get edges (+ o +poly_edge_wind))))))
 				active)
 			;after the last edge nothing is wound round, so a piece that is open ends at it
 			(and (>= gid 0) (= inside 1) (push out lx0 lx1 gx0 gx1 lid gid))
@@ -190,14 +173,14 @@
 	;The reference, as (poly-band-ref) is
 	(defq n (length active) i 0)
 	(while (< i (dec n))
-		(defq o (* (elem-get active i) +poly_edge) x0 (elem-get edges (+ o +poly_x0))
-			x1 (elem-get edges (+ o +poly_x1)) j (inc i))
+		(defq o (* (elem-get active i) +poly_edge_size) x0 (elem-get edges (+ o +poly_edge_x0))
+			x1 (elem-get edges (+ o +poly_edge_x1)) j (inc i))
 		(while (< j n)
-			(defq o (* (elem-get active j) +poly_edge) x3 (elem-get edges (+ o +poly_x1)))
+			(defq o (* (elem-get active j) +poly_edge_size) x3 (elem-get edges (+ o +poly_edge_x1)))
 			(when (> x1 x3)
 				;as far down the band as the gap at its top is of the
 				;gap at its top and the gap, the other way, at its bottom
-				(defq num (- (elem-get edges (+ o +poly_x0)) x0) den (+ num (- x1 x3))
+				(defq num (- (elem-get edges (+ o +poly_edge_x0)) x0) den (+ num (- x1 x3))
 					y (+ ya (/ (* (- yb ya) num) den)))
 				(if (< ya y yb) (push cuts y)))
 			(setq j (inc j)))
@@ -316,7 +299,7 @@
 	(while (< yi (dec (length ys)))
 		(defq ya (elem-get ys yi) yb (elem-get ys (inc yi)))
 		;those that begin here come, those that end here (poly-band) takes out
-		(while (and (< next n) (= (elem-get edges (* next +poly_edge)) ya))
+		(while (and (< next n) (= (elem-get edges (+ (* next +poly_edge_size) +poly_edge_yt)) ya))
 			(push active next)
 			(setq next (inc next)))
 		(cond

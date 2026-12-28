@@ -93,8 +93,8 @@
 				(while :t
 					(defq msg (mail-read in) to (slice msg 0 +net_id_size) ask (slice msg +net_id_size -1))
 					(mail-send to (str (cond
-								((eql ask "u") (elem-get (kernel-stats :t) 5))
-								((eql ask "t") (first (kernel-stats)))
+								((eql ask "u") (elem-get (kernel-stats :t) +kernel_stat_mem_inuse))
+								((eql ask "t") (elem-get (kernel-stats) +kernel_stat_task_count))
 								((mail-validate (hex-decode ask)) "t")
 								("nil")))))))
 		al_node +kn_call_pin 0 (mail-mbox))

@@ -57,7 +57,7 @@
 		(storage-stat path (side-svc side))))
 
 (defun host-bytes (file)
-	(if (defq info (pii-fstat file)) (second info) 0))
+	(if (defq info (pii-fstat file)) (elem-get info +fstat_fsize) 0))
 
 (defun things-of (side names)
 	;each thing to be done, (path name bytes): the files or objects taken,

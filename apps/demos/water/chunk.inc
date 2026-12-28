@@ -52,16 +52,12 @@
 ;module
 (env-push)
 
-;the corners of a cube in the order the tables have them, 0 to 3 round
-;its near face, 4 to 7 round its far, and the two corners of each edge
 ;the reef's cell, field.shader's, how far a place is moved before its
 ;cell is found at most, the warp's, and how far ahead of it a ray to the
 ;light is marched
 (defq +reef_cell (n2d 68) +reef_back +double_4 +reef_ahead (n2d 31))
 
-(defq +corners ''((0 0 0) (1 0 0) (1 1 0) (0 1 0) (0 0 1) (1 0 1) (1 1 1) (0 1 1))
-	+edges ''((0 1) (1 2) (2 3) (3 0) (4 5) (5 6) (6 7) (7 4) (0 4) (1 5) (2 6) (3 7))
-	+chunk_d (n2d +chunk_side) +light_d (n2d +light_steps)
+(defq +chunk_d (n2d +chunk_side) +light_d (n2d +light_steps)
 	;the stones: how many places each way of a chunk one may lie, how far
 	;the floor is looked for a step, how far apart the places are round
 	;the world, the range of a hash; how many lie where most do, of 1, and
@@ -162,7 +158,7 @@
 			(defq w (* (if (= ox 0) (- +double_1 fx) fx) (if (= oy 0) (- +double_1 fy) fy) (if (= oz 0) (- +double_1 fz) fz))
 				at (* 2 (+ ix ox (* side (+ iy oy (* side (+ iz oz)))))))
 			(setq sun (+ sun (* w (n2d (elem-get light at)))) sky (+ sky (* w (n2d (elem-get light (inc at)))))))
-		+corners)
+		+cube_corners)
 	(doubles sun sky))
 
 (defun slope (grid g side s2)
@@ -351,8 +347,8 @@
 		step (/ +chunk_d (n2d cubes)) grid (fill (floats) n +float_0) cases (str-alloc (* nc 4))
 		;where each corner of a cube is in the grid from its first, and where
 		;it is, as doubles, from the cube's
-		offs (map (lambda ((ox oy oz)) (+ ox (* side oy) (* s2 oz))) +corners)
-		at (map (lambda ((ox oy oz)) (list (n2d ox) (n2d oy) (n2d oz))) +corners)
+		offs (map (lambda ((ox oy oz)) (+ ox (* side oy) (* s2 oz))) +cube_corners)
+		at (map (lambda ((ox oy oz)) (list (n2d ox) (n2d oy) (n2d oz))) +cube_corners)
 		out (list (doubles)) light_side (inc +light_steps) light_k (/ +chunk_d (n2d +light_steps))
 		light (fill (floats) (* 2 light_side light_side light_side) +float_0) lit :nil)
 	;the cells of the caves near it, their numbers the once for the two
@@ -397,7 +393,7 @@
 					;the vertex of each edge, the once a cube
 					(each! (lambda (e)
 							(unless (elem-get verts e)
-								(bind '(a b) (elem-get +edges e))
+								(bind '(a b) (elem-get +cube_edges e))
 								(defq ga (+ base (elem-get offs a)) gb (+ base (elem-get offs b))
 									va (n2d (elem-get grid ga)) vb (n2d (elem-get grid gb))
 									t (/ va (- va vb)))

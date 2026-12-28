@@ -172,11 +172,12 @@
 	(vp-cpy-rr hi q4) (vp-shr-cr 40 q4)
 	;h, then r, then 5 times each of r but its first, then the top bit's slot
 	(vp-xor-rr tm tm)
-	(each (# (vp-store-rrc tm st (* %0 8))) '(0 1 2 3 4 14))
-	(each (lambda (r i) (vp-store-rrc r st (* (+ 5 i) 8))) (list q0 q1 q2 q3 q4) '(0 1 2 3 4))
+	(each (# (vp-store-rrc tm st %0)) (list +poly1305_state_h0 +poly1305_state_h1 +poly1305_state_h2
+		+poly1305_state_h3 +poly1305_state_h4 +poly1305_state_top))
+	(each (lambda (r i) (vp-store-rrc r st (+ +poly1305_state_r0 (* i +long_size)))) (list q0 q1 q2 q3 q4) '(0 1 2 3 4))
 	(each (lambda (r i)
 			(vp-cpy-rr r tm) (vp-shl-cr 2 tm) (vp-add-rr r tm)
-			(vp-store-rrc tm st (* (+ 10 i) 8))) (list q1 q2 q3 q4) '(0 1 2 3))
+			(vp-store-rrc tm st (+ +poly1305_state_s1 (* i +long_size)))) (list q1 q2 q3 q4) '(0 1 2 3))
 
 	(exit :sys_crypto :poly1305_init '())
 	(vp-ret)
@@ -207,7 +208,7 @@
 	(vp-cpy-rr :r1 pm)
 	(vp-cpy-rr :r2 pn)
 	(vp-shl-cr 24 :r3)
-	(vp-store-rrc :r3 ps 112)
+	(vp-store-rrc :r3 ps +poly1305_state_top)
 	(defq hs (list h0 h1 h2 h3 h4) ds (list d0 d1 d2 d3 d4))
 	(each (lambda (h) (vp-load-rcr ps (* (!) 8) h)) hs)
 
@@ -222,12 +223,12 @@
 	(vp-and-cr +pl_mask t0) (vp-add-rr t0 h2)
 	(vp-cpy-rr t1 d0) (vp-shr-cr 14 d0) (vp-and-cr +pl_mask d0) (vp-add-rr d0 h3)
 	(vp-shr-cr 40 t1) (vp-add-rr t1 h4)
-	(vp-load-rcr ps 112 t1) (vp-add-rr t1 h4)
+	(vp-load-rcr ps +poly1305_state_top t1) (vp-add-rr t1 h4)
 	;h times r. Number k of the answer is every h i times r k - i, and
 	;where that is off the bottom, 5 times the r that many from the top
 	(each (lambda (d k)
 			(each (lambda (h i)
-					(defq slot (* (if (<= i k) (+ 5 (- k i)) (+ 9 (- (+ 5 k) i))) 8))
+					(defq slot (if (<= i k) (+ +poly1305_state_r0 (* (- k i) +long_size)) (+ +poly1305_state_s1 (* (- (+ 4 k) i) +long_size))))
 					(cond
 						((= i 0) (vp-load-rcr ps slot d) (vp-mul-rr h d))
 						(:t (vp-load-rcr ps slot t0) (vp-mul-rr h t0) (vp-add-rr t0 d))))
@@ -366,8 +367,8 @@
 
 (def-method :sys_crypto :aead_seal)
 	;inputs
-	;:r0 = key, 32 bytes (ptr)
-	;:r1 = nonce, 12 bytes (ptr)
+	;:r0 = key, +aead_key_size bytes (ptr)
+	;:r1 = nonce, +aead_nonce_size bytes (ptr)
 	;:r2 = in (ptr)
 	;:r3 = out, length + +aead_tag_size bytes (ptr)
 	;:r4 = length (bytes)
@@ -396,8 +397,8 @@
 
 (def-method :sys_crypto :aead_open)
 	;inputs
-	;:r0 = key, 32 bytes (ptr)
-	;:r1 = nonce, 12 bytes (ptr)
+	;:r0 = key, +aead_key_size bytes (ptr)
+	;:r1 = nonce, +aead_nonce_size bytes (ptr)
 	;:r2 = in, length + +aead_tag_size bytes, the tag last (ptr)
 	;:r3 = out, length bytes (ptr)
 	;:r4 = length, not counting the tag (bytes)

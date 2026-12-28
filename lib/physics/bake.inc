@@ -143,9 +143,17 @@
 	(list (nums-add at (if turn (quat-vec3-rot turn mid) mid))
 		(cond ((not fit) turn) ((not turn) fit) ((quat-mul turn fit)))))
 
-;a shape as bytes: its middle, is it turned and its turn, is it a box and
-;its sizes, and how far the mesh reaches from the middle, 13 doubles
-(defq +bake_bytes (* 13 +long_size))
+;a shape as bytes, doubles: its middle, is it turned and its turn, is it a
+;box and its half sizes, a ball its radius first of them, and how far the
+;mesh reaches from the middle
+(enums +baked 0
+	(group mid (enum x y z))
+	(enum turned)
+	(group turn (enum w i j k))
+	(enum box)
+	(group half (enum hx hy hz))
+	(enum reach))
+(defq +bake_bytes (* +baked_size +long_size))
 
 (defun bake-str (shape &optional reach)
 	; (bake-str shape [reach]) -> str
@@ -164,10 +172,11 @@
 	; (bake-of data) -> (shape reach)
 	;the shape of the bytes of (bake-str), and how far its mesh reaches
 	(defq v (push (doubles) data))
-	(list (list (slice v 0 3) (if (/= (elem-get v 3) +double_0) (slice v 4 8))
-			(if (= (elem-get v 8) +double_0) (list :sphere (elem-get v 9))
-				(list :box (elem-get v 9) (elem-get v 10) (elem-get v 11))))
-		(elem-get v 12)))
+	(list (list (slice v +baked_mid_first (inc +baked_mid_last))
+			(if (/= (elem-get v +baked_turned) +double_0) (slice v +baked_turn_first (inc +baked_turn_last)))
+			(if (= (elem-get v +baked_box) +double_0) (list :sphere (elem-get v +baked_hx))
+				(list :box (elem-get v +baked_hx) (elem-get v +baked_hy) (elem-get v +baked_hz))))
+		(elem-get v +baked_reach)))
 
 (defun bake-mesh (verts stride &optional centred shape)
 	; (bake-mesh verts stride [centred shape]) -> str

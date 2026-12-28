@@ -2,6 +2,7 @@
 (include "class/bytes/class.inc")
 (include "class/float/class.inc")
 (include "class/lisp/class.inc")
+(include "./consts.inc")
 
 ;the records of SQLite's file format, a row's values and their bytes, each
 ;way: a header, its own size then a serial type a value, all varints, then
@@ -681,17 +682,18 @@
 		(vp-cpy-cr 1 :r12)
 	(endif)
 	(assign '(:r7 :r8 :r12) '((:rsp slot_iter_begin) (:rsp slot_iter_end) (:rsp slot_table)))
-	;:r10 the most a cell keeps, u - 35 of a table, of an index less
+	;:r10 the most a cell keeps, u - +sqlite_table_less of a table, of an
+	;index less
 	(vpif '(:r12 /= 0))
 		(vp-cpy-rr :r2 :r10)
-		(vp-sub-cr 35 :r10)
+		(vp-sub-cr +sqlite_table_less :r10)
 	(else)
 		(vp-cpy-rr :r2 :r10)
-		(vp-sub-cr 12 :r10)
-		(vp-shl-cr 6 :r10)
-		(vp-cpy-cr 255 :r4)
+		(vp-sub-cr +sqlite_index_less :r10)
+		(vp-shl-cr (log2 +sqlite_most_share) :r10)
+		(vp-cpy-cr +sqlite_shares :r4)
 		(vp-div-rr :r4 :r10)
-		(vp-sub-cr 23 :r10)
+		(vp-sub-cr +sqlite_index_cell :r10)
 	(endif)
 
 	;each entry what it should be, and every payload staying in its cell
@@ -757,8 +759,8 @@
 		(vp-add-cr +str_data :r0)
 		(call :sys_mem :copy '(:r0 :r8 :r2))
 		(call :list :push_back '((:rsp slot_cells) :r7))
-		;the room it takes, 2 for its pointer and at least 4
-		(vp-cpy-cr 4 :r0)
+		;the room it takes, 2 for its pointer and at least +sqlite_min_cell
+		(vp-cpy-cr +sqlite_min_cell :r0)
 		(vpif '(:r9 > :r0))
 			(vp-cpy-rr :r9 :r0)
 		(endif)
@@ -847,7 +849,7 @@
 	(gotoif '(:r7 > :r5) 'none)
 	(vp-cpy-rr :r6 :r7)
 	(vpif '(:r4 = 1))
-		(vp-add-cr 100 :r7)
+		(vp-add-cr +sqlite_header_size :r7)
 	(endif)
 	;:r8 the usable room's end
 	(vp-cpy-rr :r6 :r8)
@@ -855,25 +857,25 @@
 	;its type, a table's leaf or an index's, :r10, and :r11 the most a
 	;cell keeps
 	(vp-load-rrr-ub :r1 :r7 :r9)
-	(vpif '(:r9 = 13))
+	(vpif '(:r9 = +sqlite_table_leaf))
 		(vp-cpy-cr 1 :r10)
 		(vp-cpy-rr :r3 :r11)
-		(vp-sub-cr 35 :r11)
-	(elseif '(:r9 = 10))
+		(vp-sub-cr +sqlite_table_less :r11)
+	(elseif '(:r9 = +sqlite_index_leaf))
 		(vp-xor-rr :r10 :r10)
 		(vp-cpy-rr :r3 :r11)
-		(vp-sub-cr 12 :r11)
-		(vp-shl-cr 6 :r11)
-		(vp-cpy-cr 255 :r9)
+		(vp-sub-cr +sqlite_index_less :r11)
+		(vp-shl-cr (log2 +sqlite_most_share) :r11)
+		(vp-cpy-cr +sqlite_shares :r9)
 		(vp-div-rr :r9 :r11)
-		(vp-sub-cr 23 :r11)
+		(vp-sub-cr +sqlite_index_cell :r11)
 	(else)
 		(goto 'none)
 	(endif)
-	;:r12 how many cells, :r7 their pointers after the 8 byte head
-	(vp-add-cr 3 :r7)
+	;:r12 how many cells, :r7 their pointers after the head
+	(vp-add-cr +sqlite_btree_cells :r7)
 	(sqlite-vp-be16 :r1 :r7 :r12 :r9)
-	(vp-add-cr 5 :r7)
+	(vp-add-cr (- +sqlite_leaf_head +sqlite_btree_cells) :r7)
 	(vp-cpy-rr :r12 :r9)
 	(vp-shl-cr 1 :r9)
 	(vp-add-rr :r7 :r9)

@@ -3,10 +3,26 @@
 (include "class/lisp/class.inc")
 (include "class/floats/class.inc")
 (include "././math/place.inc")
+(include "././physics/consts.inc")
 (include "./consts.inc")
 
 ;the natives of lib/wreck/wreck.inc: what is done for each thing that
 ;moves, each step and each frame, its record read here, lib/wreck/consts.inc
+
+;the bytes to each number of a turn, of the +whirl of a thing
+(defq whirl_turn (list (* +whirl_w +long_size) (* +whirl_i +long_size) (* +whirl_j +long_size) (* +whirl_k +long_size)))
+
+;an instance is placed by (quat-place-all), so what it has of one is
+;where that has it
+(unless (every (const =) (list +inst_x +inst_y +inst_z +inst_qx +inst_qy +inst_qz +inst_qw)
+		(list +placed_x +placed_y +placed_z +placed_qx +placed_qy +placed_qz +placed_qw))
+	(throw "An instance is not as (quat-place-all) has it !" +inst_qx))
+
+(defun wreck-inst-longs (count)
+	;the bytes a whole instance is copied by, 8 at a time, count of them to
+	;a list, so what is added to +inst is copied too
+	(if (/= (% +inst_size 2) 0) (throw "An instance is not a whole number of longs !" +inst_size))
+	(partition (map! (# (* (!) +long_size)) '() 0 (/ (* +inst_size +int_size) +long_size)) count))
 
 (defun wreck-item (from i to)
 	;element i of the body of a list
@@ -120,10 +136,10 @@
 		(vp-add-rr obj n)
 		(assign `(,n) '((:rsp carry_groups_end)))
 		(doubles-vec place 3 'error_frame work)
-		(doubles-vec spin 7 'error_frame work)
+		(doubles-vec spin +whirl_size 'error_frame work)
 		(wreck-item rec +rec_origin obj)
 		(doubles-vec obj 3 'error_frame work)
-		(vp-add-cr (* 3 +long_size) spin)
+		(vp-add-cr (* +whirl_turn_first +long_size) spin)
 		(assign `(,spin) '((:rsp carry_q)))
 		;where its origin is now, less the middle it was about, turned
 		(vp-simd vp-load-rcd `(,spin) '(0 8 16 24) '(:d0 :d1 :d2 :d3))
@@ -190,12 +206,11 @@
 			(vp-sub-rr left dst)
 			(vp-cpy-rr dst iter)
 			(loop-start)
-				(assign `((,from 0) (,from 8) (,from 16) (,from 24)) '(:r0 :r1 :r2 :r3))
-				(assign '(:r0 :r1 :r2 :r3) `((,iter 0) (,iter 8) (,iter 16) (,iter 24)))
-				(assign `((,from 32) (,from 40) (,from 48) (,from 56)) '(:r0 :r1 :r2 :r3))
-				(assign '(:r0 :r1 :r2 :r3) `((,iter 32) (,iter 40) (,iter 48) (,iter 56)))
-				(assign `((,from 64) (,from 72)) '(:r0 :r1))
-				(assign '(:r0 :r1) `((,iter 64) (,iter 72)))
+				(each (lambda (longs)
+						(defq regs (slice '(:r0 :r1 :r2 :r3) 0 (length longs)))
+						(assign (map (# (list from %0)) longs) regs)
+						(assign regs (map (# (list iter %0)) longs)))
+					(wreck-inst-longs 4))
 				(vp-add-cr (* +inst_size +int_size) from)
 				(vp-add-cr (* +inst_size +int_size) iter)
 			(loop-until `(,iter = ,all))
@@ -326,10 +341,11 @@
 		(vp-mul-cr (* +inst_size +int_size) at)
 		(vp-add-rr at from)
 		(loop-while `(,left /= 0))
-			(each (lambda (at)
-					(vp-simd vp-load-rcr `(,from) (list at (+ at 8)) `(,work ,obj))
-					(vp-simd vp-store-rrc `(,work ,obj) `(,dst) (list at (+ at 8))))
-				'(0 16 32 48 64))
+			(each (lambda (longs)
+					(defq regs (slice (list work obj) 0 (length longs)))
+					(vp-simd vp-load-rcr `(,from) longs regs)
+					(vp-simd vp-store-rrc regs `(,dst) longs))
+				(wreck-inst-longs 2))
 			(vp-add-cr (* +inst_size +int_size) from)
 			(vp-add-cr (* +inst_size +int_size) dst)
 			(vp-sub-cr 1 left)
@@ -1179,7 +1195,7 @@
 	(doubles-vec track +track_size 'error_frame :r3)
 	(doubles-vec place 3 'error_frame :r3)
 	(doubles-vec vel 3 'error_frame :r3)
-	(doubles-vec spin 7 'error_frame :r3)
+	(doubles-vec spin +whirl_size 'error_frame :r3)
 	(assign '((:rsp move_state)) '(:r1))
 	(vp-load-rcr :r1 (* +move_stage +long_size) :r2)
 	(assign '(:r2) '((:rsp move_stage)))
@@ -1221,7 +1237,7 @@
 	(endif)
 	;its axes, its box's
 	(each (lambda (i)
-			(vp-simd vp-load-rcd `(,spin) '(24 32 40 48) '(:d0 :d1 :d2 :d3))
+			(vp-simd vp-load-rcd `(,spin) whirl_turn '(:d0 :d1 :d2 :d3))
 			(each (lambda (d k) (vp-load-rcd nums (* (if (= k i) +mk_one +mk_nought) +long_size) d)) '(:d4 :d5 :d6) '(0 1 2))
 			(quat-v3-rot-sums :d0 :d1 :d2 :d3 :d4 :d5 :d6 :d7 :d8 :d9 :d10 :d11 :d12 :d13)
 			(vp-simd vp-store-drc '(:d4 :d5 :d6) '(:rsp)
@@ -1279,7 +1295,7 @@
 		(move-scale vel 0 :d0 :d1)
 		(move-scale vel 2 :d0 :d1)
 		(move-num +mk_keep_turn :d0)
-		(each (# (move-scale spin %0 :d0 :d1)) '(0 1 2))
+		(each (# (move-scale spin %0 :d0 :d1)) (list +whirl_x +whirl_y +whirl_z))
 	(vp-label 'rolled)
 	;a crash, heard where it is
 	(vp-load-rcd :rsp move_jolt :d0)
@@ -1354,7 +1370,7 @@
 		;a tree falling over as it nears the ground, its trunk and its
 		;crown's clumps each landing for itself
 		(vpif `(,rung = +rung_size))
-			(vp-simd vp-load-rcd `(,spin) '(24 32 40 48) '(:d0 :d1 :d2 :d3))
+			(vp-simd vp-load-rcd `(,spin) whirl_turn '(:d0 :d1 :d2 :d3))
 			(each (lambda (d k) (move-num k d)) '(:d4 :d5 :d6) (list +mk_nought +mk_one +mk_nought))
 			(quat-v3-rot-sums :d0 :d1 :d2 :d3 :d4 :d5 :d6 :d7 :d8 :d9 :d10 :d11 :d12 :d13)
 			(vp-abs-dd :d5 :d5)

@@ -120,7 +120,7 @@
 (assert-eq "a file in folders that were not there" "two" (load (cat sy_dst "/deep/er/two.txt")))
 (assert-true "a file of more than one part" (eql sy_big (load (cat sy_dst "/big.bin"))))
 (assert-true "a file of nothing" (pii-fstat (cat sy_dst "/empty.txt")))
-(assert-eq "and it is of nothing" 0 (second (pii-fstat (cat sy_dst "/empty.txt"))))
+(assert-eq "and it is of nothing" 0 (elem-get (pii-fstat (cat sy_dst "/empty.txt")) +fstat_fsize))
 (assert-true "what the rules leave out is not sent" (not (pii-fstat (cat sy_dst "/skip.o"))))
 (assert-eq "nor written over" "theirs" (load (cat sy_dst "/obj/built.txt")))
 (assert-eq "what is only there stays" "stays" (load (cat sy_dst "/extra.txt")))
@@ -151,7 +151,7 @@
 
 ;the mode of a file, who may read, write and run it. Not on a host that has none
 (unless (eql (os) 'Windows)
-	(defun sy-mode (file) (logand (third (pii-fstat file)) +file_mode_perms))
+	(defun sy-mode (file) (logand (elem-get (pii-fstat file) +fstat_mode) +file_mode_perms))
 	(save "#!/bin/bash" (cat sy_src "/run.sh"))
 	(pii-chmod (cat sy_src "/run.sh") 0o755)
 	(setq sy_res (sync-push sy_svc sy_src sy_text))

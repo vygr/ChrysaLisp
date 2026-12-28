@@ -40,12 +40,12 @@
 
 ;the meshes, each corner where it is, its normal and its form
 (defq tp_shard (particle-shard-mesh) tp_streak (particle-streak-mesh) tp_speck (particle-speck-mesh))
-(assert-eq "a shard, a triangle each face, 7 numbers a corner" 42 (length tp_shard))
-(assert-eq "a speck, two triangles" 42 (length tp_speck))
-(assert-true "a streak, a box, whole corners" (and (> (length tp_streak) 0) (= (% (length tp_streak) 7) 0)))
+(assert-eq "a shard, a triangle each face, a +particle_vert a corner" (* 6 +particle_vert_size) (length tp_shard))
+(assert-eq "a speck, two triangles" (* 6 +particle_vert_size) (length tp_speck))
+(assert-true "a streak, a box, whole corners" (and (> (length tp_streak) 0) (= (% (length tp_streak) +particle_vert_size) 0)))
 (each (lambda (mesh form)
 		(assert-true (cat "each corner of form " (str form))
-			(every (# (= (n2i (n2d (last %0))) form)) (partition mesh 7))))
+			(every (# (= (n2i (n2d (elem-get %0 +particle_vert_form))) form)) (partition mesh +particle_vert_size))))
 	(list tp_shard tp_streak tp_speck) (list +particle_shard +particle_streak +particle_speck))
 
 ;the vertex shader, on the CPU, as the nodes draw: where a piece is after

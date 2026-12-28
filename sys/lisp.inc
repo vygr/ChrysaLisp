@@ -24,7 +24,7 @@
 
 (defun folder-mode? (mode)
 	; (folder-mode? mode) -> :nil | :t
-	;is a mode, the third of what (pii-fstat) says, a folder's
+	;is a mode, the +fstat_mode of what (pii-fstat) says, a folder's
 	(= (logand mode +file_mode_kind) +file_mode_folder))
 
 (defun mail-entries (name)

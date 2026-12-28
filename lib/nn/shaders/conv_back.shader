@@ -6,6 +6,8 @@
 ; each sample
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/nn/consts.inc")
+
 (defbuffer dz :float :read)
 (defbuffer w :float :read)
 (defbuffer a :float :read)
@@ -19,7 +21,7 @@
 (definput :int filters 16)
 (definput :int oh 10)
 (definput :int ow 10)
-;the activation of the layer before, 0 none, 1 ReLU, 2 sigmoid, 3 tanh
+;the activation of the layer before, a +nn_act, none if not given
 (definput :int act 0)
 (defconst max_filters 4096 max_k 64)
 
@@ -41,7 +43,7 @@
 						(setq acc (+ acc (* (elem-get dz (+ (* (+ zp oy) ow) ox))
 							(elem-get w (+ (* (+ wp ky) k) kx))))))))))
 	(cond
-		((= act 1) (when (<= v 0.0) (setq acc 0.0)))
-		((= act 2) (setq acc (* acc v (- 1.0 v))))
-		((= act 3) (setq acc (* acc (- 1.0 (* v v))))))
+		((= act +nn_act_relu) (when (<= v 0.0) (setq acc 0.0)))
+		((= act +nn_act_sigmoid) (setq acc (* acc v (- 1.0 v))))
+		((= act +nn_act_tanh) (setq acc (* acc (- 1.0 (* v v))))))
 	(elem-set dx i acc))

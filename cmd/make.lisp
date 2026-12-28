@@ -92,7 +92,7 @@
 	;struct.inc beside its class.inc, read as a tree of those heads
 	(when (defq stream (file-stream (cat (path-dir file) (if (find "/" file) "/" "") "struct.inc")))
 		(some (lambda (node)
-				(and (defq kids (filter (# (not (find (first %0) '(:comment :blank)))) (third node)))
+				(and (defq kids (filter (# (not (find (elem-get %0 +tree_node_kind) '(:comment :blank)))) (elem-get node +tree_node_body)))
 					(> (length kids) 1) (eql (third (second kids)) (cat "+" name))
 					kids))
 			(first (tree-read stream :nil '("structure" "def-struct"))))))
@@ -111,7 +111,7 @@
 					((eql type "struct")
 						(if (> (length words) 1) (push out (cat "struct " (third (second words))))))
 					((find type +field_types)
-						(each! (lambda (word) (if (eql (first word) :symbol) (push out (cat type " " (third word)))))
+						(each! (lambda (word) (if (eql (elem-get word +tree_node_kind) :symbol) (push out (cat type " " (elem-get word +tree_node_body)))))
 							(list words) 1)))))
 		(ifn (struct-of file name) '()))
 	out)

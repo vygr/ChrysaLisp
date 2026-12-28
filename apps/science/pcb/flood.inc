@@ -3,6 +3,46 @@
 ;what the floods are made of, lisp_near.vp, lisp_cost.vp, lisp_back.vp
 ;and lisp_wave.vp: a file each, so a make assembles them side by side
 
+(defun pcb-load-ctx (upto)
+	;what (. pcb :flood_ctx) gives, the list :r2, each as far as upto to its slot:
+	;the data of a vector, a num's value, a vector's first or the object
+	;itself. Trashes :r0 :r2
+	(assign '((:r2 +array_begin)) '(:r2))
+	(each! (lambda ((field slot kind))
+			(assign (pcb-at :r2 +ptr_size field) '(:r0))
+			(case kind
+				(:data (assign '((:r0 +array_begin)) '(:r0)))
+				(:val (assign '((:r0 +num_value)) '(:r0)))
+				(:first (assign '((:r0 +array_begin)) '(:r0)) (assign '((:r0 0)) '(:r0))))
+			(assign '(:r0) `((:rsp ,slot))))
+		(list `((,+flood_ctx_nodes slot_grid :data)
+			(,+flood_ctx_deform_idx slot_didx :data)
+			(,+flood_ctx_deform_pts slot_dpts :data)
+			(,+flood_ctx_layers slot_layers :data)
+			(,+flood_ctx_via_layers slot_vlayers :data)
+			(,+flood_ctx_width slot_w :val)
+			(,+flood_ctx_height slot_h :val)
+			(,+flood_ctx_depth slot_d :val)
+			(,+flood_ctx_layer_width slot_cw :val)
+			(,+flood_ctx_layer_height slot_ch :val)
+			(,+flood_ctx_scale slot_scale :val)
+			(,+flood_ctx_ids slot_ctr :data)
+			(,+flood_ctx_soft_layers slot_soft :data)
+			(,+flood_ctx_hist slot_hist :data)
+			(,+flood_ctx_pf slot_pf :first)
+			(,+flood_ctx_stamp slot_stamp :data)
+			(,+flood_ctx_stamp_gen slot_genp :data)
+			(,+flood_ctx_heap slot_heap :obj)
+			(,+flood_ctx_front slot_front :obj)
+			(,+flood_ctx_next slot_next :obj))) 0 (inc upto)))
+
+(defun pcb-set-line ()
+	;the line that is looked with, its data at :r3: its ends :r4 :r5 and
+	;:r0 :r1, its radius :r6 and its gap :r7
+	(assign '(:r4 :r5 :r0 :r1 :r6 :r7)
+		(pcb-at :r3 +long_size +layer_line_x1 +layer_line_y1 +layer_line_x2 +layer_line_y2
+			+layer_line_radius +layer_line_gap)))
+
 (defun pcb-pad ()
 	;the point of the node :r0 :r1 :r2, ints, as fixeds into :r0 :r1 :r2: a pad's
 	;own point if the board has one for it, else the node's. Trashes :r3-:r5
@@ -47,11 +87,11 @@
 		(assign '(:r1) '((:rsp slot_bl)))
 		;the cells the line and its radius and gap cover
 		(assign '((:rsp slot_ldata)) '(:r0))
-		(assign `((:r0 ,(* 4 +long_size)) (:r0 ,(* 5 +long_size))) '(:r6 :r7))
+		(assign (pcb-at :r0 +long_size +layer_line_radius +layer_line_gap) '(:r6 :r7))
 		(vp-add-rr :r7 :r6)
 		(assign '((:rsp slot_scale)) '(:r7))
 		(each (lambda ((a b lo hi size))
-				(assign `((:r0 ,(* a +long_size)) (:r0 ,(* b +long_size))) '(:r1 :r2))
+				(assign (pcb-at :r0 +long_size a b) '(:r1 :r2))
 				(vpif '(:r1 > :r2))
 					(vp-cpy-rr :r1 :r3) (vp-cpy-rr :r2 :r1) (vp-cpy-rr :r3 :r2)
 				(endif)
@@ -68,7 +108,8 @@
 							(vp-cpy-rr :r3 r)
 						(endif)) '(:r1 :r2))
 				(assign '(:r1 :r2) `((:rsp ,lo) (:rsp ,hi))))
-			'((0 2 slot_minx slot_maxx slot_cw) (1 3 slot_miny slot_maxy slot_ch)))
+			`((,+layer_line_x1 ,+layer_line_x2 slot_minx slot_maxx slot_cw)
+				(,+layer_line_y1 ,+layer_line_y2 slot_miny slot_maxy slot_ch)))
 		(assign '((:rsp slot_miny)) '(:r0))
 		(assign '(:r0) '((:rsp slot_row)))
 		(loop-start)
@@ -92,12 +133,12 @@
 					(breakif '(:r0 = :r1))
 					(assign '((:r0 0) (:rsp slot_idnum)) '(:r1 :r2))
 					(assign '((:r1 +array_begin)) '(:r3))
-					(assign '((:r3 0)) '(:r3))
+					(assign (pcb-at :r3 +ptr_size +record_id) '(:r3))
 					(vpif '(:r3 /= :r2))
 						(assign '(:r1) '((:rsp slot_rec)))
 						(call :num :ref '(:r2))
 						(load-fields :rsp '(slot_rec slot_idnum) '(:r0 :r1))
-						(call :list :set_elem '(:r0 :r1 0) :nil :r3)
+						(call :list :set_elem '(:r0 :r1 +record_id) :nil :r3)
 						(load-fields :rsp '(slot_line slot_rec) '(:r13 :r1))
 						(vp-call 'collide)
 						(cond
@@ -369,9 +410,7 @@
 		(pcb-candidate vecs (if vias 'wv_next 'wl_next))
 		(load-fields :rsp (list 'slot_ldata 'slot_px 'slot_py (if vias 'slot_via 'slot_radius) 'slot_gap)
 			'(:r3 :r4 :r5 :r6 :r7))
-		(assign '(:r4 :r5 :r0 :r1 :r6 :r7)
-			`((:r3 0) (:r3 +long_size) (:r3 ,(* 2 +long_size)) (:r3 ,(* 3 +long_size))
-				(:r3 ,(* 4 +long_size)) (:r3 ,(* 5 +long_size))))
+		(pcb-set-line)
 		(cond
 			(vias
 				(assign '((:rsp slot_d)) '(:r0))

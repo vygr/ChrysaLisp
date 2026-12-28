@@ -1458,7 +1458,7 @@ The launcher, run with `lisp -r (import {tests/scratch/gui_remote.lisp})`:
 *	**Memory after the apps close.** After GUI or app work, measure what a
 	node holds once its apps are closed, not only that the tests pass: an
 	idle GUI node is about 10MB, most of it the backdrop. The figure is
-	`(elem-get (kernel-stats :t) 5)`, the cells in use, never total less
+	`(elem-get (kernel-stats :t) +kernel_stat_mem_inuse)`, the cells in use, never total less
 	available, which moves with the heap blocks. `tests/release/app_leaks.lisp`
 	opens every app four times on a hidden desktop and fails three rises
 	in a row, each over 4KB. To find one: open the app many times on one

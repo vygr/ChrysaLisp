@@ -111,7 +111,7 @@
 	;a unit for each file, its code for the targets, in the order the queue
 	;gives them out, the biggest first
 	(biggest-first (map (# (list :file (list %0 assemble targets))) files)
-		(map (# (second (pii-fstat %0))) files)))
+		(map (# (elem-get (pii-fstat %0) +fstat_fsize)) files)))
 
 (defun manifest-load (path)
 	; (manifest-load path) -> env
@@ -824,7 +824,7 @@
 			(when (or assemble (nempty? want))
 				(push todo file) (push wants (list :file (list file assemble want)))))
 		files)
-	(defq units (biggest-first wants (map (# (second (pii-fstat %0))) todo))
+	(defq units (biggest-first wants (map (# (elem-get (pii-fstat %0) +fstat_fsize)) todo))
 		;what the farm made is noted, and kept, once: as its last file is
 		;answered if there are boot images to make of it, they go by what is
 		;noted, or when it is over

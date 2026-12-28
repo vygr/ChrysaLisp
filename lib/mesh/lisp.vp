@@ -1,6 +1,7 @@
 (include "lib/asm/func.inc")
 (include "class/lisp/class.inc")
 (include "class/floats/class.inc")
+(include "./cube.inc")
 
 ;the natives of lib/mesh/: what a mesh is made of most often, made in VP
 
@@ -1625,13 +1626,13 @@
 					(vp-cpy-cr v tmp)
 					(assign `(,tmp) `((:rsp ,(+ slot (* k +long_size))))))
 				(list x y z) (list fm_kx0 fm_ky0 fm_kz0)))
-		'(0 1 2 3 4 5 6 7) '((0 0 0) (1 0 0) (1 1 0) (0 1 0) (0 0 1) (1 0 1) (1 1 1) (0 1 1)))
+		'(0 1 2 3 4 5 6 7) +cube_corners)
 	(each (lambda (e (a b))
 			(vp-cpy-cr a tmp)
 			(assign `(,tmp) `((:rsp ,(+ fm_ea0 (* e +long_size)))))
 			(vp-cpy-cr b tmp)
 			(assign `(,tmp) `((:rsp ,(+ fm_eb0 (* e +long_size))))))
-		'(0 1 2 3 4 5 6 7 8 9 10 11) '((0 1) (1 2) (2 3) (3 0) (4 5) (5 6) (6 7) (7 4) (0 4) (1 5) (2 6) (3 7)))
+		'(0 1 2 3 4 5 6 7 8 9 10 11) +cube_edges)
 
 	;how many corners the mesh has
 	(vp-xor-rr tmp tmp)

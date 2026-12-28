@@ -2,23 +2,18 @@
 ; cpm loader
 ;;;;;;;;;;;;
 
+(import "./struct.inc")
 (import "gui/canvas/lisp.inc")
 (import "././streams/stages.inc")
 
 ;module
 (env-push)
 
-(bits +cpm_flag 0
-	(bit rle lz4))
-
-(structure +cpm 0
-	(uint ident)		;ident .CPM or .FLM
-	(uint flags)		;flags
-	(uint version)		;version number
-	(int type)			;image type
-	(uint width)		;image w
-	(uint height)		;image h
-	(uint reserved_1))	;reserved 1
+(defun cpm-bits (format)
+	; (cpm-bits format) -> bits
+	;the bits a pixel of a format takes in the stream, those of 12 and 15
+	;padded to 16
+	(if (or (= format 12) (= format 15)) 16 format))
 
 (defun CPM-info (stream)
 	; (CPM-info stream) -> (width height type) | (-1 -1 -1)
@@ -43,10 +38,8 @@
 				(setq rle :t)
 				(setq rle (bits? flags +cpm_flag_rle)
 					lz4 (bits? flags +cpm_flag_lz4)))
-			(defq canvas (canvas-new w h) num_bits type
+			(defq canvas (canvas-new w h) num_bits (cpm-bits type)
 				pixmap (getf canvas +canvas_pixmap 0))
-			; 12 and 15 bit images are padded to 16 num_bits in the stream
-			(if (or (= type 12) (= type 15)) (setq num_bits 16))
 			(setf pixmap +pixmap_type +pixmap_type_argb 0)
 			;the stages in the order the data goes, stream to pixmap
 			(defq stages (list))
@@ -59,9 +52,8 @@
 (defun CPM-save (canvas stream type &optional rle lz4 ident)
 	; (CPM-save canvas stream type [rle lz4 ident]) -> canvas
 	(setd ident "MPC.")
-	(defq pixmap (getf canvas +canvas_pixmap 0) num_bits type
+	(defq pixmap (getf canvas +canvas_pixmap 0) num_bits (cpm-bits type)
 		flags (+ (if rle +cpm_flag_rle 0) (if lz4 +cpm_flag_lz4 0)))
-	(if (or (= type 12) (= type 15)) (setq num_bits 16))
 	;header
 	(write-blk stream (setf-> (str-alloc +cpm_size)
 			(+cpm_ident (code ident 4))
@@ -84,5 +76,5 @@
 (canvas-loader ".cpm" CPM-info CPM-load CPM-save)
 
 ;module
-(export-symbols '(CPM-load CPM-info CPM-save))
+(export-symbols '(cpm-bits CPM-load CPM-info CPM-save))
 (env-pop)

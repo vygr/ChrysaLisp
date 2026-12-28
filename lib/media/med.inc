@@ -15,7 +15,16 @@
 
 (import "./mod.inc")
 
+;the flags an instrument of OctaMED 5 has
+(bits +med_ext 0
+	(bit loop none_1 off pingpong))
+
 (defq
+	;a sample of 16 bits, and one of two channels, by its type
+	+med_wide 0x10 +med_stereo 0x20
+	;the song's flags, its slides not at a row's first tick, of 8 channels,
+	;and, of the second, its tempo a BPM
+	+med_slides 0x20 +med_eight 0x40 +med_bpm 0x20
 	;the trackers whose rules a song is played by, as libxmp tells them
 	;apart by what the file has
 	+med_ver_300 0x0300 +med_ver_320 0x0320 +med_ver_octamed_300 0x3000
@@ -93,15 +102,15 @@
 		kind (logand stype (lognot 0x38)) fin (<< (sign-extend fine 8) 4)
 		;the flags of an OctaMED 5 instrument, a loop or not by its length
 		;before
-		looped (if (and (>= ver 2) flags) (bits? flags 1) (> replen 1))
-		pingpong (and (>= ver 2) flags (bits? flags 8)) enable (nand (>= ver 2) flags (bits? flags 4))
+		looped (if (and (>= ver 2) flags) (bits? flags +med_ext_loop) (> replen 1))
+		pingpong (and (>= ver 2) flags (bits? flags +med_ext_pingpong)) enable (nand (>= ver 2) flags (bits? flags +med_ext_off))
 		sampletrans (+ 36 strans) synthtrans (+ 12 strans)
 		ins (scatter (Emap) :subs (list) :map :nil :hold 0 :decay 0 :synth :nil :vts 0 :wts 0 :nsm 0))
 	;a sample of mix mode is two octaves down, not those of several
 	(if (or (and (>= ver 3) (= kind 0)) (= kind 7)) (setq sampletrans (- sampletrans 24)))
 	(defq lrep (if (and (>= ver 3) long_rep) long_rep (<< rep 1))
 		llen (if (and (>= ver 3) long_rep) long_len (<< replen 1))
-		bits16 (bits? stype 0x10) stereo (bits? stype 0x20) frames (if bits16 (>> len 1) len)
+		bits16 (bits? stype +med_wide) stereo (bits? stype +med_stereo) frames (if bits16 (>> len 1) len)
 		skind (cond ((and bits16 stereo) :16s) (bits16 :16) (stereo :8s) (:8))
 		;mix mode plays key 12, note 1, as its instrument's default pitch
 		def_note (if (and pitch (> pitch 0)) (dec pitch) 53))
@@ -187,7 +196,7 @@
 								(setq note (+ note 12 transpose))
 								(if (or (< note 0) (>= note 121)) (setq note 0)))
 							;FFF a cut of the note
-							(and (= cmd 15) (= param 255) (setq note +note_cut cmd 0 param 0))
+							(and (= cmd +med_cmd_tempo) (= param +med_tempo_cut) (setq note +note_cut cmd 0 param 0))
 							(push cells note ins +no_volume cmd param))
 						(push cells 0 0 +no_volume 0 0)))
 				'() 0 chans))
@@ -205,7 +214,7 @@
 			deftempo (med-u16 data (+ song 764)) transpose (mod-s8 data (+ song 766))
 			flags (mod-u8 data (+ song 767)) flags2 (mod-u8 data (+ song 768)) tempo2 (mod-u8 data (+ song 769))
 			numsamples (mod-u8 data (+ song 787))
-			med_8ch (bits? flags 0x40) bpm_on (bits? flags2 0x20) bpmlen (inc (logand flags2 0x1f)))
+			med_8ch (bits? flags +med_eight) bpm_on (bits? flags2 +med_bpm) bpmlen (inc (logand flags2 (const (dec +med_bpm)))))
 		(when (and (<= numblocks 255) (<= numsamples 63) (< (+ song 788) (length data)))
 			;the order the blocks play in: MMD2 and on, the first play
 			;sequence of its table
@@ -276,7 +285,7 @@
 						heads)
 					:rows (map (# (if (= (first %0) 0) 64 (third %0))) heads)
 					:speed (max 1 tempo2) :tempo (max 1 (med-tempo deftempo bpm_on med_8ch)) :global 64
-					:pans pans :chvols chvols :version version :slides_all (not (bits? flags 0x20))
+					:pans pans :chvols chvols :version version :slides_all (not (bits? flags +med_slides))
 					:bpm_on bpm_on :med_8ch med_8ch
 					;a tick is 0.66 / bpm of a second, as libxmp has MED's, a
 					;whole song of 8 channels 2.5, and in BPM mode by its beat

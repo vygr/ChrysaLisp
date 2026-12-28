@@ -16,9 +16,11 @@
 (import "././math/vector.inc")
 
 ;a vertex, (solid-put): its place, 1, and its normal, its attrs after,
-;from +solid_vert_size; one of a bare solid is a number less
+;from +solid_vert_size; one of a bare solid, its place and its normal
 (enums +solid_vert 0
 	(group at (enum x y z)) (enum w) (group normal (enum nx ny nz)))
+(enums +solid_bare 0
+	(group at (enum x y z)) (group normal (enum nx ny nz)))
 
 ;module
 (env-push)

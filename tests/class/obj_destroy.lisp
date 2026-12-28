@@ -17,7 +17,7 @@
 	'(10 240 300 5000 100000))
 
 ;and it is all let go of: what the system has free is as it was, near enough
-(defun ds-used () (second (kernel-stats)))
+(defun ds-used () (elem-get (kernel-stats) +kernel_stat_mem_total))
 (defq ds_l (ds-nest 1000) ds_l :nil ds_before (ds-used))
 (times 20 (defq ds_l (ds-nest 20000)) (setq ds_l :nil))
 ;what is asked is the whole node's, and other tests are run beside this one:

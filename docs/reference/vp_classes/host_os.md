@@ -16,7 +16,7 @@ docs/reference/vp_classes/host_os.cwb
 
 ### (pii-exit)
 
-### (pii-fstat path) -> info
+### (pii-fstat path) -> :nil | (mtime fsize mode)
 
 ### (pii-fsync path)
 

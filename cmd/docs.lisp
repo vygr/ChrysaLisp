@@ -22,27 +22,27 @@
 ;a capital in it: the class it comes of
 (defun parent? (nodes line)
 	(some! (# (if (bfind %0 +char_class_upper) (sym %0)))
-		(list (split (join (map (const tree-text) (filter (# (= (second %0) line)) nodes)) " ")
+		(list (split (join (map (const tree-text) (filter (# (= (elem-get %0 +tree_node_line) line)) nodes)) " ")
 				(const (char-class " ()'\t\r\q")))) :nil 2))
 
 ;what is said of a definition, (tree-said), each line of it without its ;
 ;and the space after
 (defun said (node nodes at)
-	(map (# (trim-start (third %0) " ;"))
+	(map (# (trim-start (elem-get %0 +tree_node_body) " ;"))
 		(tree-said node nodes at (if (tree-form? node "defclass") 4 3))))
 
 ;the keys of a key map, a line of the file each: a key and what it does
 (defun map-keys (node)
 	(defq out (list) line -1)
 	(each (lambda (kid)
-			(unless (find (first kid) '(:comment :blank))
+			(unless (find (elem-get kid +tree_node_kind) '(:comment :blank))
 				(cond
 					;what is on the line the map begins on is not a key
-					((= (second kid) (second node)))
-					((= (second kid) line) (push out (cat (pop out) " " (tree-text kid))))
+					((= (elem-get kid +tree_node_line) (elem-get node +tree_node_line)))
+					((= (elem-get kid +tree_node_line) line) (push out (cat (pop out) " " (tree-text kid))))
 					((push out (tree-text kid))))
-				(setq line (second kid))))
-		(third node))
+				(setq line (elem-get kid +tree_node_line))))
+		(elem-get node +tree_node_body))
 	out)
 
 ;do the work on a file
@@ -59,11 +59,11 @@
 			(defq node (elem-get nodes at) kids (tree-form? node))
 			(cond
 				;a key map is a name in a (defq) and the form after it
-				((and (eql (first node) :symbol)
-						(find (third node) '("*key_map*" "*key_map_shift*" "*key_map_control*"))
+				((and (eql (elem-get node +tree_node_kind) :symbol)
+						(find (elem-get node +tree_node_body) '("*key_map*" "*key_map_shift*" "*key_map_control*"))
 						(< (inc at) (length nodes)) (tree-form? (defq next (elem-get nodes (inc at))))
-						(= (second next) (second node)))
-					(push key_list (list (sym file) (sym (third node)) (map-keys next))))
+						(= (elem-get next +tree_node_line) (elem-get node +tree_node_line)))
+					(push key_list (list (sym file) (sym (elem-get node +tree_node_body)) (map-keys next))))
 				;a form with a ' before it is a list, not a definition
 				((and kids (> at 0) (eql (first (defq before (elem-get nodes (dec at)))) :symbol)
 						(= (bskip "'" (third before) 0) (length (third before)))))
@@ -89,7 +89,7 @@
 							(and vp_path (nempty? info) (push ffi_list (list vp_path info))))
 						((not name))
 						((eql type 'defclass)
-							(push class_list (list name (parent? kids (second node))
+							(push class_list (list name (parent? kids (elem-get node +tree_node_line))
 									(setq methods (list)) (said node nodes at))))
 						((find type '(defmethod deffimethod defabstractmethod defproxymethod))
 							(if methods (push methods (list name (said node nodes at)))))

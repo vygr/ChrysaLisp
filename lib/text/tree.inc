@@ -6,7 +6,7 @@
 ; thrown away: a comment is where it fell, among the things of the form it
 ; is in, and so is an empty line.
 ;
-; A node is a list, its kind, the line it is on, from 1, and:
+; A node is a list, +tree_node, its kind, the line it is on, from 1, and:
 ;
 ;	(:form line nodes end_line)	a bracketed form, what is in it, and
 ;					the line its bracket closes on
@@ -18,6 +18,11 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./tokenize.inc")
+
+;the slots of a node. Only a form has an end_line, and an empty line has
+;no body
+(enums +tree_node 0
+	(enum kind line body end_line))
 
 ;module
 (env-push)
@@ -44,10 +49,10 @@
 					(push into (list :form line_no (setq into (list)) line_no)))
 				((nempty? stack)
 					(setq into (pop stack))
-					(elem-set (last into) 3 line_no)
+					(elem-set (last into) +tree_node_end_line line_no)
 					(and heads (empty? stack)
-						(defq head (first (third (last into))))
-						(nand (eql (first head) :symbol) (find (third head) heads))
+						(defq head (first (elem-get (last into) +tree_node_body)))
+						(nand (eql (elem-get head +tree_node_kind) :symbol) (find (elem-get head +tree_node_body) heads))
 						(pop into)))
 				((++ stray)))))
 	(lines! (lambda (line)
@@ -83,10 +88,12 @@
 	; (tree-form? node [head]) -> :nil | nodes
 	;what is in a form, if it is one, and, given a head, if the first
 	;thing in it is that symbol, "defun" say
+	;a node that is not there, :nil, is no form
 	(and (eql (first node) :form)
-		(defq nodes (third node))
+		(defq nodes (elem-get node +tree_node_body))
 		(or (not head)
-			(and (nempty? nodes) (eql (first (first nodes)) :symbol) (eql (third (first nodes)) head)))
+			(and (nempty? nodes) (eql (elem-get (first nodes) +tree_node_kind) :symbol)
+				(eql (elem-get (first nodes) +tree_node_body) head)))
 		nodes))
 
 (defun tree-said (node nodes at &optional most)
@@ -98,20 +105,20 @@
 	;them, default 3, its head, a name and what it takes, and they are
 	;not on its first line, a note on the end of that is not of it
 	(setd most 3)
-	(defq out (list) kids (third node) line (elem-get node 3))
+	(defq out (list) kids (elem-get node +tree_node_body) line (elem-get node +tree_node_end_line))
 	(cond
-		((= (second node) line)
+		((= (elem-get node +tree_node_line) line)
 			;past a note on the end of its line
-			(and (< (inc at) (length nodes)) (eql (first (defq next (elem-get nodes (inc at)))) :comment)
-				(= (second next) line)
+			(and (< (inc at) (length nodes)) (eql (elem-get (defq next (elem-get nodes (inc at))) +tree_node_kind) :comment)
+				(= (elem-get next +tree_node_line) line)
 				(++ at))
 			(while (and (< (++ at) (length nodes))
-					(eql (first (defq next (elem-get nodes at))) :comment)
-					(= (second next) (++ line)))
+					(eql (elem-get (defq next (elem-get nodes at)) +tree_node_kind) :comment)
+					(= (elem-get next +tree_node_line) (++ line)))
 				(push out next)))
-		((and (defq i (some (# (if (eql (first %0) :comment) (!))) kids))
-				(<= i most) (> (second (elem-get kids i)) (second node)))
-			(while (and (< i (length kids)) (eql (first (defq next (elem-get kids i))) :comment))
+		((and (defq i (some (# (if (eql (elem-get %0 +tree_node_kind) :comment) (!))) kids))
+				(<= i most) (> (elem-get (elem-get kids i) +tree_node_line) (elem-get node +tree_node_line)))
+			(while (and (< i (length kids)) (eql (elem-get (defq next (elem-get kids i)) +tree_node_kind) :comment))
 				(push out next)
 				(++ i))))
 	out)
@@ -124,12 +131,12 @@
 	(while (defq node (pop todo))
 		(cond
 			((str? node) (push out node))
-			((eql (first node) :form)
+			((eql (elem-get node +tree_node_kind) :form)
 				(push todo ")")
-				(each! (# (push todo %0)) (list (third node)) -1 0)
+				(each! (# (push todo %0)) (list (elem-get node +tree_node_body)) -1 0)
 				(push todo "("))
-			((find (first node) '(:comment :blank)))
-			(:t (push out (third node)))))
+			((find (elem-get node +tree_node_kind) '(:comment :blank)))
+			(:t (push out (elem-get node +tree_node_body)))))
 	;a space between two things, not after a ( or before a )
 	(defq text (list) was "(")
 	(each (lambda (word)

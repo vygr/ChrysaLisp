@@ -28,7 +28,8 @@
 ;	:dirs, each directory that has been read, by its first cluster: its
 ;	entries, and them by the upper case of their names. A directory is
 ;	read again only when it has been written, (exfat-dir-put)
-;an entry of a directory is (name dir size start no_fat index count)
+;an entry of a directory is (name dir size start no_fat index count),
+;	+fs_entry, a FAT32 one too
 ;	start is its first cluster. no_fat is a file whose clusters run on
 ;	from there, with no chain
 ;	index is where its entries are in the directory, count how many more
@@ -62,8 +63,22 @@
 (defq +exfat_type_bitmap 0x81 +exfat_type_upcase 0x82 +exfat_type_label 0x83
 	+exfat_type_file 0x85 +exfat_type_stream 0xc0 +exfat_type_name 0xc1
 	+exfat_attr_dir 0x10 +exfat_attr_archive 0x20
-	+exfat_flag_alloc 1 +exfat_flag_no_fat 2 +exfat_name_units 15
-	+exfat_last 0xffffffff +exfat_in_use 0x80 +exfat_flag_busy 2)
+	+exfat_name_units 15
+	+exfat_last 0xffffffff +exfat_in_use 0x80
+	;a cluster's number is its place from here, bit 0 of the bitmap. The
+	;first two entries of the table are not clusters
+	+exfat_first_cluster 2)
+;the flags of a stream entry
+(bits +exfat_stream_flag 0
+	(bit alloc no_fat))
+;the flags of the volume, in its first sector
+(bits +exfat_vol_flag 0
+	(bit second_fat busy))
+
+;a file or directory as it is read, (exfat-entries), (fat32-entries), its
+;size the bytes here
+(enums +fs_entry 0
+	(enum name dir bytes start no_fat index count))
 
 (structure +exfat_entry 0
 	(ubyte type)
@@ -188,7 +203,7 @@
 (defun exfat-cluster-offset (vol cluster)
 	;where a cluster is on the device, the first is cluster 2
 	(+ (<< (get :heap_offset vol) (get :sector_shift vol))
-		(<< (- cluster 2) (get :cluster_shift vol))))
+		(<< (- cluster +exfat_first_cluster) (get :cluster_shift vol))))
 
 (defun exfat-stream-flush (vol)
 	;what the stream holds, to the device, if it is a file
@@ -339,8 +354,8 @@
 	;out, or the power goes, whoever mounts it next can tell.
 	(defq boot (cat (exfat-block vol 0))
 		flags (getf boot +exfat_boot_flags))
-	(setf boot +exfat_boot_flags (if busy (logior flags +exfat_flag_busy)
-			(logand flags (lognot +exfat_flag_busy))))
+	(setf boot +exfat_boot_flags (if busy (logior flags +exfat_vol_flag_busy)
+			(logand flags (lognot +exfat_vol_flag_busy))))
 	(exfat-raw-write vol 0 (slice boot 0 512))
 	(. (get :cache vol) :insert 0 boot)
 	(if (get :file vol) (stream-flush (get :stream vol)))
@@ -357,23 +372,23 @@
 	;table, and the cluster after them, :nil if the chain ends. The table a
 	;block of it at a time, the next of each cluster read from the block it
 	;is in, not asked of the cache one by one
-	(defq limit (+ (get :cluster_count vol) 2) clusters (list)
+	(defq limit (+ (get :cluster_count vol) +exfat_first_cluster) clusters (list)
 		fat (<< (get :fat_offset vol) (get :sector_shift vol)) at_block -1 block "")
-	(while (and (>= cluster 2) (< cluster limit) (< (length clusters) most))
+	(while (and (>= cluster +exfat_first_cluster) (< cluster limit) (< (length clusters) most))
 		(push clusters cluster)
 		(defq at (+ fat (<< cluster 2)))
 		(unless (= (>> at +exfat_block_shift) at_block)
 			(setq at_block (>> at +exfat_block_shift) block (exfat-block vol at_block)))
 		(setq cluster (get-uint block (logand at (const (dec +exfat_block_size))))))
-	(list clusters (and (>= cluster 2) (< cluster limit) cluster)))
+	(list clusters (and (>= cluster +exfat_first_cluster) (< cluster limit) cluster)))
 
 (defun exfat-chain (vol start len no_fat)
 	; (exfat-chain vol start len no_fat) -> (cluster ...)
 	;the clusters of a file or a directory. A len of :nil is all of the chain
-	(defq size (exfat-cluster-size vol) limit (+ (get :cluster_count vol) 2)
+	(defq size (exfat-cluster-size vol) limit (+ (get :cluster_count vol) +exfat_first_cluster)
 		clusters (list))
 	(cond
-		((< start 2) clusters)
+		((< start +exfat_first_cluster) clusters)
 		(no_fat (map! (const !) '() start (+ start (/ (+ len (dec size)) size))))
 		((first (exfat-chain-part vol start (if len (/ (+ len (dec size)) size) limit))))))
 
@@ -464,7 +479,7 @@
 	(when (defq stream (if (str? device) (file-stream device +file_open_append) device))
 		(def (defq vol (env 1)) :stream stream :file (str? device)
 			:cache (Fmap 101) :cached 0 :dirty (Fmap 31) :depth 0 :pending (list) :pending_size 0
-			:hint 2 :dirty_lo -1 :dirty_hi -1)
+			:hint +exfat_first_cluster :dirty_lo -1 :dirty_hi -1)
 		(defq boot (exfat-read vol 0 +exfat_boot_size))
 		(when (and boot (= (length boot) +exfat_boot_size)
 				(eql (getf boot +exfat_boot_name) "EXFAT   "))
@@ -473,7 +488,7 @@
 					+exfat_boot_cluster_count +exfat_boot_root +exfat_boot_flags
 					+exfat_boot_sector_shift +exfat_boot_cluster_shift))
 			(def vol
-				:unclean (/= (logand flags +exfat_flag_busy) 0)
+				:unclean (/= (logand flags +exfat_vol_flag_busy) 0)
 				:fat_offset fat_offset :heap_offset heap_offset
 				:cluster_count cluster_count :root root
 				:sector_shift sector_shift
@@ -513,7 +528,7 @@
 	(defq top (<< 1 (dec bits)) mask (dec (<< 1 bits)) sum 0 i 0 n (length data))
 	(while (< i n)
 		(unless (and skip (find i skip))
-			(setq sum (logand (+ (if (bits? sum 1) top 0) (>> sum 1) (code data 1 i)) mask)))
+			(setq sum (logand (+ (if (odd? sum) top 0) (>> sum 1) (code data 1 i)) mask)))
 		(setq i (inc i)))
 	sum)
 
@@ -549,7 +564,7 @@
 					(setq k (inc k)))
 				(push out (list (exfat-name (apply (const cat) parts) (- units (max 0 left)))
 						(/= (logand attrs +exfat_attr_dir) 0) size start
-						(/= (logand flags +exfat_flag_no_fat) 0) i count))))
+						(/= (logand flags +exfat_stream_flag_no_fat) 0) i count))))
 		(setq i (+ i (inc count))))
 	(if (and (< i n) (= type +exfat_type_end)) n i))
 
@@ -667,12 +682,12 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defun exfat-used? (vol cluster)
-	;is a cluster in use, the bitmap has a bit for each, cluster 2 is bit 0
-	(defq bit (- cluster 2))
+	;is a cluster in use, the bitmap has a bit for each, +exfat_first_cluster is bit 0
+	(defq bit (- cluster +exfat_first_cluster))
 	(/= 0 (logand (code (get :bitmap vol) 1 (>> bit 3)) (<< 1 (logand bit 7)))))
 
 (defun exfat-mark (vol cluster used)
-	(defq bit (- cluster 2) bitmap (get :bitmap vol) i (>> bit 3)
+	(defq bit (- cluster +exfat_first_cluster) bitmap (get :bitmap vol) i (>> bit 3)
 		mask (<< 1 (logand bit 7)) old (code bitmap 1 i) marks (get :marks vol))
 	(set-byte bitmap i (if used (logior old mask) (logand old (logxor mask 0xff))))
 	;one given out is in use in the marks too, one let go is still in use
@@ -717,14 +732,14 @@
 
 (defun exfat-scan (bitmap from to want loose)
 	;look for a run of free clusters from one cluster up to another, of a
-	;bitmap, cluster 2 its bit 0, (fs-bit-run). If there is none the first
+	;bitmap, +exfat_first_cluster its bit 0, (fs-bit-run). If there is none the first
 	;few free ones are noted, for clusters had with a chain through them
-	(defq found (fs-bit-run bitmap (- from 2) (- to 2) want))
+	(defq found (fs-bit-run bitmap (- from +exfat_first_cluster) (- to +exfat_first_cluster) want))
 	(cond
-		(found (+ found 2))
-		(:t (defq bit (- from 2))
-			(while (and (< (length loose) want) (setq bit (fs-bit-run bitmap bit (- to 2) 1)))
-				(push loose (+ bit 2))
+		(found (+ found +exfat_first_cluster))
+		(:t (defq bit (- from +exfat_first_cluster))
+			(while (and (< (length loose) want) (setq bit (fs-bit-run bitmap bit (- to +exfat_first_cluster) 1)))
+				(push loose (+ bit +exfat_first_cluster))
 				(setq bit (inc bit)))
 			:nil)))
 
@@ -736,12 +751,12 @@
 	;too few. The clusters are marked as used. They are free in the marks,
 	;one let go is not given out again till that is written, unless the
 	;bitmap is given to look in
-	(defq limit (+ (get :cluster_count vol) 2) hint (max 2 (min (get :hint vol) limit))
+	(defq limit (+ (get :cluster_count vol) +exfat_first_cluster) hint (max +exfat_first_cluster (min (get :hint vol) limit))
 		bitmap (ifn bitmap (get :marks vol))
 		loose (list) found (exfat-scan bitmap hint limit want loose))
 	;nothing after where the last was found, so from the start
 	(unless found
-		(setq loose (list) found (exfat-scan bitmap 2 limit want loose)))
+		(setq loose (list) found (exfat-scan bitmap +exfat_first_cluster limit want loose)))
 	(cond
 		(found
 			(defq clusters (map! (const !) '() found (+ found want)))
@@ -806,7 +821,7 @@
 				(+exfat_file_access_tz zone))
 			(setf-> (exfat-zeros +exfat_stream_size)
 				(+exfat_stream_type +exfat_type_stream)
-				(+exfat_stream_flags (logior +exfat_flag_alloc (if no_fat +exfat_flag_no_fat 0)))
+				(+exfat_stream_flags (logior +exfat_stream_flag_alloc (if no_fat +exfat_stream_flag_no_fat 0)))
 				(+exfat_stream_name_length (length units))
 				(+exfat_stream_name_hash (exfat-hash vol units))
 				(+exfat_stream_valid_length size)
@@ -862,7 +877,7 @@
 					(* (+ index count 1) +exfat_entry_size))
 				eset (cat (slice eset 0 +exfat_entry_size)
 					(setf-> (slice eset +exfat_entry_size (const (* 2 +exfat_entry_size)))
-						(+exfat_stream_flags (logior +exfat_flag_alloc (if no_fat +exfat_flag_no_fat 0)))
+						(+exfat_stream_flags (logior +exfat_stream_flag_alloc (if no_fat +exfat_stream_flag_no_fat 0)))
 						(+exfat_stream_valid_length size)
 						(+exfat_stream_data_length size))
 					(slice eset (const (* 2 +exfat_entry_size)) -1)))
@@ -925,13 +940,13 @@
 	;new, or gone if new is :nil, not read again: a folder of many files was
 	;read, all of it, for each one removed or written over
 	(when had
-		(defq old (some (# (if (= (elem-get %0 5) index) %0)) (first had))
-			entries (filter (# (/= (elem-get %0 5) index)) (first had)))
+		(defq old (some (# (if (= (elem-get %0 +fs_entry_index) index) %0)) (first had))
+			entries (filter (# (/= (elem-get %0 +fs_entry_index) index)) (first had)))
 		(if old (. (second had) :erase (exfat-key vol (first old))))
 		(when new
 			(push entries new)
 			(. (second had) :insert (exfat-key vol (first new)) new))
-		(. (get :dirs vol) :insert (elem-get folder 3) (list entries (second had)))))
+		(. (get :dirs vol) :insert (elem-get folder +fs_entry_start) (list entries (second had)))))
 
 (defun exfat-add (vol path dir data)
 	;a new file or directory, of this data, in the directory it names
@@ -948,7 +963,7 @@
 				(slot
 					(exfat-store vol clusters data)
 					(defq at (first slot) folder (last (second slot))
-						had (. (get :dirs vol) :find (elem-get folder 3)))
+						had (. (get :dirs vol) :find (elem-get folder +fs_entry_start)))
 					(exfat-dir-put vol folder at eset)
 					;the directory as it was read, with the new one put in it, not
 					;read again: a folder of many files was read, all of it, for
@@ -958,7 +973,7 @@
 								(dec (/ (length eset) +exfat_entry_size))))
 						(push (first had) new)
 						(. (second had) :insert (exfat-key vol name) new)
-						(. (get :dirs vol) :insert (elem-get folder 3) had))
+						(. (get :dirs vol) :insert (elem-get folder +fs_entry_start) had))
 					(setq ok :t))
 				;no room for its entries, so its clusters are free again
 				(:t (each (# (exfat-mark vol %0 :nil)) clusters))))
@@ -983,7 +998,7 @@
 			;an entry that is not in use has the top bit of its type clear
 			(each! (lambda () (defq at (* (!) +exfat_entry_size))
 					(set-byte eset at (logand (code eset 1 at) (const (dec +exfat_in_use))))) '() 0 (inc count))
-			(defq folder (elem-get found (- (length found) 2)) had (. (get :dirs vol) :find (elem-get folder 3)))
+			(defq folder (elem-get found (- (length found) 2)) had (. (get :dirs vol) :find (elem-get folder +fs_entry_start)))
 			(exfat-dir-put vol folder index eset)
 			(exfat-dir-keep vol folder had index :nil)
 			;a directory that is gone is not kept, its clusters will be another's
@@ -1018,13 +1033,13 @@
 					(+exfat_file_modify_10ms 0)
 					(+exfat_file_modify_tz zone) (+exfat_file_access_tz zone))
 				(setf-> (slice eset +exfat_entry_size (const (* 2 +exfat_entry_size)))
-					(+exfat_stream_flags (logior +exfat_flag_alloc (if no_fat +exfat_flag_no_fat 0)))
+					(+exfat_stream_flags (logior +exfat_stream_flag_alloc (if no_fat +exfat_stream_flag_no_fat 0)))
 					(+exfat_stream_valid_length new_size)
 					(+exfat_stream_first_cluster (if (empty? clusters) 0 (first clusters)))
 					(+exfat_stream_data_length new_size))
 				(slice eset (const (* 2 +exfat_entry_size)) -1)))
 		(set-short eset +exfat_file_checksum (exfat-checksum eset))
-		(defq folder (elem-get found (- (length found) 2)) had (. (get :dirs vol) :find (elem-get folder 3)))
+		(defq folder (elem-get found (- (length found) 2)) had (. (get :dirs vol) :find (elem-get folder +fs_entry_start)))
 		(exfat-dir-put vol folder index eset)
 		(exfat-dir-keep vol folder had index (list name dir new_size (if (empty? clusters) 0 (first clusters)) no_fat index count))
 		(each (# (exfat-mark vol %0 :nil)) old))
@@ -1059,9 +1074,9 @@
 		(when (and
 				;the same file under a name that differs only by case is not in the way
 				(or (not there) (and (= (length there) (length found))
-						(= (elem-get (elem-get there (- (length there) 2)) 3) (elem-get (elem-get found (- (length found) 2)) 3))
-						(= (elem-get (last there) 5) index)))
-				(nand dir (some (# (and (second %0) (= (elem-get %0 3) start))) target)))
+						(= (elem-get (elem-get there (- (length there) 2)) +fs_entry_start) (elem-get (elem-get found (- (length found) 2)) +fs_entry_start))
+						(= (elem-get (last there) +fs_entry_index) index)))
+				(nand dir (some (# (and (second %0) (= (elem-get %0 +fs_entry_start) start))) target)))
 			(exfat-begin vol)
 			;the entry for the file and the one for its data are kept, with
 			;their dates, the name is new
@@ -1106,16 +1121,20 @@
 ;walk it is on, :what each file and directory has, :who has a cluster
 ;two have, then :lost the bitmap, :mend, :done; the directories still to
 ;read; the files and directories found to look at, taken from the end;
-;the directory being read, (path data i), and what is found in it so
+;the directory being read, +exfat_read, and what is found in it so
 ;far; the one at hand, (path start len no_fat want entry), how many of
 ;its clusters have been looked at, the next of its chain, and how many
 ;not of the volume and marked free; a directory being compared with how
-;it is kept, (path entry data i kept k same); if it mends; the lines so
+;it is kept, +exfat_cmp; if it mends; the lines so
 ;far; the clusters seen; those two have; how many in use had by nothing;
 ;what is to be mended
 (enums +exfat_ck 0
 	(enum phase todo items dir found item at next out free cmp
 		mend lines seen twice lost used freed reread))
+(enums +exfat_read 0
+	(enum path data i))
+(enums +exfat_cmp 0
+	(enum path entry data i kept k same))
 
 (defun exfat-check-first (vol)
 	; (exfat-check-first vol) -> (todo items)
@@ -1138,7 +1157,7 @@
 
 (defun exfat-bit? (bitmap cluster)
 	;is a cluster's bit set in a bitmap of the volume's
-	(defq bit (- cluster 2))
+	(defq bit (- cluster +exfat_first_cluster))
 	(/= 0 (logand (code bitmap 1 (>> bit 3)) (<< 1 (logand bit 7)))))
 
 (defun exfat-check-begin (vol &optional mend)
@@ -1157,7 +1176,7 @@
 	;marked since the check began is passed over. Of a directory, then, how
 	;it is kept is compared with how the device has it, and it is walked
 	(bind '(path start len no_fat want entry) item)
-	(defq limit (+ (get :cluster_count vol) 2) most (- (ifn want limit) at))
+	(defq limit (+ (get :cluster_count vol) +exfat_first_cluster) most (- (ifn want limit) at))
 	(cond
 		((or (not next) (<= most 0)) (defq clusters (list) next :nil))
 		(no_fat (defq clusters (map! (const !) '() next (+ next (min most 1024))) next (+ next (length clusters)))
@@ -1170,9 +1189,9 @@
 			(enum-bind +exfat_ck ck seen twice)
 			(defq bitmap (get :bitmap vol))
 			(each (lambda (c)
-					(defq bit (- c 2) i (>> bit 3) m (<< 1 (logand bit 7)))
+					(defq bit (- c +exfat_first_cluster) i (>> bit 3) m (<< 1 (logand bit 7)))
 					(cond
-						((or (< c 2) (>= c limit)) (++ out))
+						((or (< c +exfat_first_cluster) (>= c limit)) (++ out))
 						((/= 0 (logand (code touched 1 i) m)))
 						(:t (if (/= 0 (logand (code seen 1 i) m))
 								(. twice :insert c (list))
@@ -1198,22 +1217,22 @@
 					(push lines (cat path ": a chain of " (str at) " clusters, its length wants " (str want))))
 				;a directory as it is kept, to compare with the device as it is now
 				(and entry (second entry)
-					(defq kept (. (get :dirs vol) :find (elem-get entry 3)))
-					(elem-set ck +exfat_ck_cmp (list path entry (exfat-data vol (elem-get entry 3) (third entry) (elem-get entry 4) :t) 0
-						(sort (cat (first kept)) (# (- (elem-get %0 5) (elem-get %1 5)))) 0 :t))))
+					(defq kept (. (get :dirs vol) :find (elem-get entry +fs_entry_start)))
+					(elem-set ck +exfat_ck_cmp (list path entry (exfat-data vol (elem-get entry +fs_entry_start) (third entry) (elem-get entry +fs_entry_no_fat) :t) 0
+						(sort (cat (first kept)) (# (- (elem-get %0 +fs_entry_index) (elem-get %1 +fs_entry_index)))) 0 :t))))
 			;a directory in a directory is walked, the root is already
-			(and entry (second entry) (>= (elem-get entry 5) 0)
-				(push (elem-get ck +exfat_ck_todo) (list path (elem-get entry 3) (third entry) (elem-get entry 4)))))))
+			(and entry (second entry) (>= (elem-get entry +fs_entry_index) 0)
+				(push (elem-get ck +exfat_ck_todo) (list path (elem-get entry +fs_entry_start) (third entry) (elem-get entry +fs_entry_no_fat)))))))
 
 (defun exfat-check-item (vol ck item)
 	;one of the walk begun, and its first clusters, unless it was changed
 	;since its directory was read: its first cluster marked since the
 	;check began
 	(bind '(path start len no_fat want entry) item)
-	(defq bit (- start 2))
-	(unless (and (>= start 2) (< start (+ (get :cluster_count vol) 2))
+	(defq bit (- start +exfat_first_cluster))
+	(unless (and (>= start +exfat_first_cluster) (< start (+ (get :cluster_count vol) +exfat_first_cluster))
 			(/= 0 (logand (code (get :touched vol) 1 (>> bit 3)) (<< 1 (logand bit 7)))))
-		(exfat-check-clusters vol ck item 0 (and (>= start 2) (or (not len) (> len 0)) start) 0 0)))
+		(exfat-check-clusters vol ck item 0 (and (>= start +exfat_first_cluster) (or (not len) (> len 0)) start) 0 0)))
 
 (defun exfat-check-compare (vol ck)
 	;the next 256 entries of a directory as the device has it, against how
@@ -1224,13 +1243,13 @@
 			(if (or (>= k (length kept)) (nql (str e) (str (elem-get kept k)))) (setq same :nil))
 			(setq k (inc k)))
 		got)
-	(elem-set cmp 3 i)
-	(elem-set cmp 5 k)
-	(elem-set cmp 6 same)
+	(elem-set cmp +exfat_cmp_i i)
+	(elem-set cmp +exfat_cmp_k k)
+	(elem-set cmp +exfat_cmp_same same)
 	(when (>= i n)
 		(elem-set ck +exfat_ck_cmp :nil)
 		(unless (and same (= k (length kept)))
-			(push (elem-get ck +exfat_ck_reread) (elem-get entry 3))
+			(push (elem-get ck +exfat_ck_reread) (elem-get entry +fs_entry_start))
 			(push (elem-get ck +exfat_ck_lines) (cat path ": the directory as it is kept is not as the device has it")))))
 
 (defun exfat-check-step (vol &optional until)
@@ -1258,9 +1277,9 @@
 					i (exfat-entries-part data i got 256))
 				(each (lambda (e)
 						(defq len (third e))
-						(push found (list (cat path "/" (first e)) (elem-get e 3) len (elem-get e 4) (/ (+ len (dec csize)) csize) e)))
+						(push found (list (cat path "/" (first e)) (elem-get e +fs_entry_start) len (elem-get e +fs_entry_no_fat) (/ (+ len (dec csize)) csize) e)))
 					got)
-				(elem-set dir 2 i)
+				(elem-set dir +exfat_read_i i)
 				(when (>= i (/ (length data) +exfat_entry_size))
 					(elem-set ck +exfat_ck_dir :nil)
 					(elem-set ck +exfat_ck_items (reverse found))
@@ -1290,7 +1309,7 @@
 					at (elem-get ck +exfat_ck_at) end (min (length bitmap) (+ at 4096)))
 				(enum-bind +exfat_ck ck lost freed)
 				(each! (lambda ()
-						(defq b (logand (code bitmap 1 (!)) (logxor (logior (code seen 1 (!)) (code touched 1 (!))) 0xff)) c (+ (<< (!) 3) 2))
+						(defq b (logand (code bitmap 1 (!)) (logxor (logior (code seen 1 (!)) (code touched 1 (!))) 0xff)) c (+ (<< (!) 3) +exfat_first_cluster))
 						(while (/= b 0)
 							(when (/= (logand b 1) 0)
 								(++ lost)
@@ -1368,22 +1387,22 @@
 		cluster_shift (ifn cluster_shift (exfat-cluster-shift size))
 		cluster_sectors (<< 1 cluster_shift) cluster_size (<< cluster_sectors 9)
 		fat_offset 128
-		;the table has an entry for a cluster, and two more
-		fat_length (logand (+ (>> (+ (* (+ (>> sectors cluster_shift) 2) 4) 511) 9) 127) -128)
+		;the table has an entry for a cluster, and those before the first
+		fat_length (logand (+ (>> (+ (* (+ (>> sectors cluster_shift) +exfat_first_cluster) 4) 511) 9) 127) -128)
 		heap_offset (+ fat_offset fat_length)
 		cluster_count (>> (max 0 (- sectors heap_offset)) cluster_shift)
 		upcase (exfat-upcase-table)
 		bitmap_len (>> (+ cluster_count 7) 3)
 		bitmap_clusters (/ (+ bitmap_len (dec cluster_size)) cluster_size)
 		upcase_clusters (/ (+ (length upcase) (dec cluster_size)) cluster_size)
-		upcase_first (+ 2 bitmap_clusters) root (+ upcase_first upcase_clusters)
+		upcase_first (+ +exfat_first_cluster bitmap_clusters) root (+ upcase_first upcase_clusters)
 		used (+ bitmap_clusters upcase_clusters 1)
 		units (if label (exfat-units label) (list)))
 	(when (and (> cluster_count (+ used 1)) (<= (length units) 11)
 			(defq stream (if (str? device) (file-stream device +file_open_write) device)))
 		(defun fpad (data len) (cat data (exfat-zeros (- len (length data)))))
 		(defun fput (sector data) (stream-seek stream (<< sector 9) +from_start) (write-blk stream data))
-		(defun fcluster (index) (+ heap_offset (<< (- index 2) cluster_shift)))
+		(defun fcluster (index) (+ heap_offset (<< (- index +exfat_first_cluster) cluster_shift)))
 		;the boot sectors, 12 of them, and the same again as a spare
 		(defq boot (setf-> (cat (char 0xeb) (char 0x76) (char 0x90) "EXFAT   " (exfat-zeros 499))
 				(+exfat_boot_volume_length sectors)
@@ -1414,7 +1433,7 @@
 		;the bitmap, with its own clusters, the table's and the root's in use
 		(defq bitmap (exfat-zeros bitmap_len))
 		(each! (# (set-byte bitmap (>> (!) 3) (logior (code bitmap 1 (>> (!) 3)) (<< 1 (logand (!) 7))))) '() 0 used)
-		(fput (fcluster 2) (fpad bitmap (* bitmap_clusters cluster_size)))
+		(fput (fcluster +exfat_first_cluster) (fpad bitmap (* bitmap_clusters cluster_size)))
 		(fput (fcluster upcase_first) (fpad upcase (* upcase_clusters cluster_size)))
 		;the root, the label if there is one, the bitmap, the table
 		(defq entries (list))
@@ -1426,7 +1445,7 @@
 		(push entries
 			(setf-> (exfat-zeros +exfat_bitmap_size)
 				(+exfat_bitmap_type +exfat_type_bitmap)
-				(+exfat_bitmap_first_cluster 2) (+exfat_bitmap_data_length bitmap_len))
+				(+exfat_bitmap_first_cluster +exfat_first_cluster) (+exfat_bitmap_data_length bitmap_len))
 			(setf-> (exfat-zeros +exfat_upcase_size)
 				(+exfat_upcase_type +exfat_type_upcase) (+exfat_upcase_checksum (exfat-sum upcase '()))
 				(+exfat_upcase_first_cluster upcase_first) (+exfat_upcase_data_length (length upcase))))

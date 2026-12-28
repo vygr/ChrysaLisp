@@ -20,6 +20,11 @@
 (assert-list-eq "wc -wc: the words"
 	(list (cat sc_txt ", 6")) (sc-run (cat "wc -wc " sc_txt)))
 
+;files takes any number of endings: a tree handed on to check by two of them
+;was of the first alone, and nothing said so
+(assert-list-eq "files: each ending given counts" (sort (cat (sc-run "files lib/class .inc") (sc-run "files lib/class .vp") (sc-run "files lib/consts .inc")) (const cmp))
+	(sort (cat (sc-run "files lib/class .vp .inc") (sc-run "files lib/consts .md .inc")) (const cmp)))
+(assert-list-eq "files: a file named, if it ends with one of them" '("cmd/files.lisp") (filter (const nempty?) (sc-run "files cmd/files.lisp .inc .lisp")))
 (defq sc_imm (sc-run "files -i cmd"))
 (assert-true "files -i: lines" (nempty? sc_imm))
 (assert-list-eq "files --imm: as -i" sc_imm (sc-run "files --imm cmd"))

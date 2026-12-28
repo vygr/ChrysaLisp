@@ -30,10 +30,28 @@
 (defq +sql_clauses ''("FROM" "WHERE" "ORDER" "LIMIT" "OFFSET" "GROUP" "HAVING" "UNION"
 		"EXCEPT" "INTERSECT" "ASC" "DESC")
 	+sql_precs (Fmap 31) +sql_compares (Fset 11) +sql_aggregates (Fset 11))
-(each (lambda ((names prec)) (each (# (. +sql_precs :insert %0 prec)) names))
-	'((("OR") 1) (("AND") 2) (("NOT") 3)
-	(("=" "!=" "IS" "ISNOT" "IN" "NOTIN" "LIKE" "NOTLIKE" "BETWEEN" "NOTBETWEEN") 4)
-	(("<" "<=" ">" ">=") 5) (("+" "-") 6) (("*" "/" "%") 7) (("||") 8) (("NEG") 9)))
+
+;how tight the operators hold what is either side of them, the loosest
+;first, those of a row alike
+(enums +sql_prec 1
+	(enum or and not equal less add times join neg))
+(each (lambda (names prec) (each (# (. +sql_precs :insert %0 prec)) names))
+	'(("OR") ("AND") ("NOT")
+	("=" "!=" "IS" "ISNOT" "IN" "NOTIN" "LIKE" "NOTLIKE" "BETWEEN" "NOTBETWEEN")
+	("<" "<=" ">" ">=") ("+" "-") ("*" "/" "%") ("||") ("NEG"))
+	(list +sql_prec_or +sql_prec_and +sql_prec_not +sql_prec_equal +sql_prec_less
+		+sql_prec_add +sql_prec_times +sql_prec_join +sql_prec_neg))
+
+;an operator waiting on the stack of (sql-expr): :opr, its name, how tight
+;it holds, how many it takes, and is it a BETWEEN waiting for its AND
+(enums +sql_opr 0
+	(enum kind name prec args between))
+
+;a column of a SELECT, (sql-select-items): :star, :expr or :agg, which
+;aggregate, the steps that work it out, and its name
+(enums +sql_item 0
+	(enum kind aggregate steps name))
+
 (each (# (. +sql_compares :insert %0)) '("=" "!=" "<" "<=" ">" ">=" "IS" "ISNOT"))
 (each (# (. +sql_aggregates :insert %0)) '("COUNT" "SUM" "TOTAL" "AVG" "MIN" "MAX"))
 
@@ -243,7 +261,7 @@
 	;the operators of the stack of this precedence or more put out, as far as
 	;a bracket or a BETWEEN waiting for its AND
 	(while (and (nempty? ops) (eql (first (defq top (last ops))) :opr)
-			(not (elem-get top 4)) (>= (third top) prec))
+			(not (elem-get top +sql_opr_between)) (>= (third top) prec))
 		(sql-emit out (pop ops) info)))
 
 (defun sql-op-name (p)
@@ -284,9 +302,9 @@
 					((sql-accept p "NULL") (push out (list :lit :nil :nil)))
 					((sql-accept p "TRUE") (push out (list :lit 1 :nil)))
 					((sql-accept p "FALSE") (push out (list :lit 0 :nil)))
-					((sql-accept p "-") (push ops (list :opr "NEG" 9 1 :nil)) (setq operand :t))
+					((sql-accept p "-") (push ops (list :opr "NEG" +sql_prec_neg 1 :nil)) (setq operand :t))
 					((sql-accept p "+") (setq operand :t))
-					((sql-accept p "NOT") (push ops (list :opr "NOT" 3 1 :nil)) (setq operand :t))
+					((sql-accept p "NOT") (push ops (list :opr "NOT" +sql_prec_not 1 :nil)) (setq operand :t))
 					((sql-accept p "(")
 						(push ops (list :paren 0))
 						(setq depth (inc depth) operand :t))
@@ -318,30 +336,30 @@
 					(when (eql (first (last ops)) :call)
 						(defq call (pop ops))
 						(if (find (second call) '("IN" "NOTIN"))
-							(sql-emit out (list :opr (second call) 4 (inc count) :nil) info)
+							(sql-emit out (list :opr (second call) +sql_prec_equal (inc count) :nil) info)
 							(push out (list :fn (second call) count))))))
 			((defq name (sql-op-name p))
 				(setq operand :t)
 				(cond
 					((find name '("ISNULL" "NOTNULL"))
-						(sql-pop-ops out ops info 4)
+						(sql-pop-ops out ops info +sql_prec_equal)
 						(push out (list :op name 1))
 						(setq operand :nil))
 					((find name '("IN" "NOTIN"))
-						(sql-pop-ops out ops info 4)
+						(sql-pop-ops out ops info +sql_prec_equal)
 						(sql-expect p "(")
 						(cond
-							((sql-accept p ")") (sql-emit out (list :opr name 4 1 :nil) info) (setq operand :nil))
+							((sql-accept p ")") (sql-emit out (list :opr name +sql_prec_equal 1 :nil) info) (setq operand :nil))
 							(:t (push ops (list :call name) (list :paren 0))
 								(setq depth (inc depth)))))
 					((find name '("BETWEEN" "NOTBETWEEN"))
-						(sql-pop-ops out ops info 4)
-						(push ops (list :opr name 4 3 :t)))
+						(sql-pop-ops out ops info +sql_prec_equal)
+						(push ops (list :opr name +sql_prec_equal 3 :t)))
 					((eql name "AND")
-						(sql-pop-ops out ops info 2)
-						(if (and (nempty? ops) (eql (first (last ops)) :opr) (elem-get (last ops) 4))
-							(elem-set (last ops) 4 :nil)
-							(push ops (list :opr "AND" 2 2 :nil))))
+						(sql-pop-ops out ops info +sql_prec_and)
+						(if (and (nempty? ops) (eql (first (last ops)) :opr) (elem-get (last ops) +sql_opr_between))
+							(elem-set (last ops) +sql_opr_between :nil)
+							(push ops (list :opr "AND" +sql_prec_and 2 :nil))))
 					(:t (defq prec (. +sql_precs :find name))
 						(sql-pop-ops out ops info prec)
 						(push ops (list :opr name prec 2 :nil)))))
@@ -350,7 +368,7 @@
 	(while (nempty? ops)
 		(defq op (pop ops))
 		(unless (eql (first op) :opr) (throw "SQL ( not closed !" (third p)))
-		(if (elem-get op 4) (throw "SQL BETWEEN with no AND !" (third p)))
+		(if (elem-get op +sql_opr_between) (throw "SQL BETWEEN with no AND !" (third p)))
 		(sql-emit out op info))
 	out)
 
@@ -452,8 +470,8 @@
 
 (defun sql-select-items (p info)
 	; (sql-select-items cursor table_info) -> ((kind aggregate steps name) ...)
-	;the columns of a SELECT, each (kind aggregate steps name): (:star),
-	;(:expr :nil steps name), (:agg aggregate steps name)
+	;the columns of a SELECT, each a +sql_item: (:star), (:expr :nil steps
+	;name), (:agg aggregate steps name)
 	(defq items (list) more :t)
 	(while more
 		(defq tok (sql-peek p) start (third tok))
@@ -475,11 +493,11 @@
 		(defq end (if (sql-done? p) (length (third p)) (third (sql-peek p))))
 		(cond
 			((eql (first (last items)) :star))
-			((sql-accept p "AS") (elem-set (last items) 3 (sql-name p)))
+			((sql-accept p "AS") (elem-set (last items) +sql_item_name (sql-name p)))
 			((and (defq tok (sql-peek p)) (or (eql (first tok) :qid)
 					(and (eql (first tok) :id) (not (find (to-upper (second tok)) +sql_clauses)))))
-				(elem-set (last items) 3 (sql-name p)))
-			((elem-set (last items) 3 (trim (slice (third p) start end)))))
+				(elem-set (last items) +sql_item_name (sql-name p)))
+			((elem-set (last items) +sql_item_name (trim (slice (third p) start end)))))
 		(setq more (sql-accept p ",")))
 	items)
 
@@ -531,7 +549,7 @@
 				((and alone (eql (first tok) :num)) (setq at (dec (second tok))))
 				((and alone (find (first tok) '(:id :qid))
 						(nand info (sqlite-col-index info (second tok))))
-					(setq at (some (# (and (elem-get %0 3) (sqlite-name= (elem-get %0 3) (second tok)) (!)))
+					(setq at (some (# (and (elem-get %0 +sql_item_name) (sqlite-name= (elem-get %0 +sql_item_name) (second tok)) (!)))
 						items))))
 			(and at (not (< -1 at (length items)))
 				(throw "SQL ORDER BY of a column not there !" (third p)))

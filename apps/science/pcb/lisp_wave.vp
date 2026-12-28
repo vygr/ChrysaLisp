@@ -37,24 +37,11 @@
 	(list-bind-args :r1 '(:r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11)
 		'(:list :nums :nums :list :list :fixed :fixed :fixed :num :num))
 	(save-fields :rsp '(slot_starts slot_ends slot_vecs slot_vvecs slot_radius slot_gap slot_via slot_vcost slot_mode) '(:r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11))
-	;the board, (grid didx dpts layers vlayers w h d cw ch scale ctr soft
-	;hist pf stamp gen heap front next)
-	(assign '((:r2 +array_begin)) '(:r2))
-	(each (lambda ((i field kind))
-			(assign `((:r2 ,(* i +ptr_size))) '(:r0))
-			(case kind
-				(:data (assign '((:r0 +array_begin)) '(:r0)))
-				(:val (assign '((:r0 +num_value)) '(:r0)))
-				(:first (assign '((:r0 +array_begin)) '(:r0)) (assign '((:r0 0)) '(:r0))))
-			(assign '(:r0) `((:rsp ,field))))
-		'((0 slot_grid :data) (1 slot_didx :data) (2 slot_dpts :data)
-			(3 slot_layers :data) (4 slot_vlayers :data) (5 slot_w :val) (6 slot_h :val)
-			(7 slot_d :val) (8 slot_cw :val) (9 slot_ch :val) (10 slot_scale :val) (11 slot_ctr :data)
-			(12 slot_soft :data) (13 slot_hist :data) (14 slot_pf :first) (15 slot_stamp :data)
-			(16 slot_genp :data) (17 slot_heap :obj) (18 slot_front :obj) (19 slot_next :obj)))
+	;the board, and what the flood keeps of its own
+	(pcb-load-ctx +flood_ctx_next)
 	(call :fixeds :create :nil '(:r0))
 	(assign '(:r0) '((:rsp slot_line)))
-	(times 6 (call :array :push_back '(:r0 0) '(:r0 & & &)))
+	(times +layer_line_size (call :array :push_back '(:r0 0) '(:r0 & & &)))
 	(assign '((:r0 +array_begin)) '(:r0))
 	(assign '(:r0) '((:rsp slot_ldata)))
 	;the first front, the starts

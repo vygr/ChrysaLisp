@@ -17,6 +17,21 @@
 (import "././math/vector.inc")
 (import "././math/curve.inc")
 (import "./reduce.inc")
+(import "./solid.inc")
+
+;a face the land is cut along, (land-mesh): its middle, the way behind it,
+;how far across it cuts, and what stands along it, :nil or its heights
+(enums +land_face 0
+	(enum x z wx wz near edges))
+;a cell cut by a face: the vertices of its corners, how far each is past
+;the cut, the face's way and middle, which cell, what stands along the
+;face, and the face
+(enums +land_cut 0
+	(enum ps ss wx wz fx fz ci cj edges face))
+;a place's height and its normal, (land-normals); a vertex of the land is
+;a +solid_vert, its extras, then one of these, as the level up has it
+(enums +land_up 0
+	(enum y nx ny nz))
 
 ;each height fitted to its bounds, in VP, lib/mesh/lisp.vp
 (ffi (path-to-absolute "./land_fit") land-fit)
@@ -41,7 +56,9 @@
 ;past them; a bound that is none, under and over any land
 (defq +land_far (n2d 1000000000)
 	;a step of a cut less than this, a centimetre, is welded, the one point
-	+land_weld (/ +double_1 (n2d 100)) +land_no_lo (n2d -1000000) +land_no_hi (n2d 1000000))
+	+land_weld (/ +double_1 (n2d 100)) +land_no_lo (n2d -1000000) +land_no_hi (n2d 1000000)
+	;each number of a +land_up
+	+land_ups `'(,+land_up_y ,+land_up_nx ,+land_up_ny ,+land_up_nz))
 
 (defun land-slabs (x0 z0 cell v line_xs line_zs line_txs line_tzs line_ks line_step line_spread line_inside reach_at start visit)
 	; (land-slabs x0 z0 cell v line_xs line_zs line_txs line_tzs line_ks line_step line_spread line_inside reach_at start visit)
@@ -122,7 +139,7 @@
 (defun land-normals (hs v cell)
 	; (land-normals hs v cell) -> doubles
 	;of a grid with a place more all round, each inner place's height and
-	;its normal of the slope across it, four doubles each, row by row
+	;its normal of the slope across it, a +land_up each, row by row
 	(defq out (doubles) two (* +double_2 cell))
 	(each! (lambda ()
 			(defq j (!))
@@ -166,13 +183,13 @@
 	(defq w (inc cells) edge_i cells lo +land_far hi (neg +land_far)
 		verts (list) skirts (list))
 	(times w (defq j (!))
-		(times w (defq i (!) q (* 4 (+ (* j w) i)) g (+ (* (inc j) v) (inc i)))
+		(times w (defq i (!) q (* +land_up_size (+ (* j w) i)) g (+ (* (inc j) v) (inc i)))
 			(bind '(cy cnx cny cnz) (if up
-				(progn (defq a (* 4 (+ (* (>> j 1) cw) (>> i 1))) b (* 4 (+ (* (+ (>> j 1) (logand j 1)) cw) (+ (>> i 1) (logand i 1)))))
-					(map (# (* +double_1/2 (+ (elem-get coarse (+ a %0)) (elem-get coarse (+ b %0))))) '(0 1 2 3)))
-				(map (# (elem-get fine (+ q %0))) '(0 1 2 3))))
-			(defq x (+ x0 (* (n2d i) cell)) z (+ z0 (* (n2d j) cell)) y (elem-get fine q)
-				nx (elem-get fine (inc q)) ny (elem-get fine (+ q 2)) nz (elem-get fine (+ q 3))
+				(progn (defq a (* +land_up_size (+ (* (>> j 1) cw) (>> i 1))) b (* +land_up_size (+ (* (+ (>> j 1) (logand j 1)) cw) (+ (>> i 1) (logand i 1)))))
+					(map (# (* +double_1/2 (+ (elem-get coarse (+ a %0)) (elem-get coarse (+ b %0))))) +land_ups))
+				(map (# (elem-get fine (+ q %0))) +land_ups)))
+			(defq x (+ x0 (* (n2d i) cell)) z (+ z0 (* (n2d j) cell)) y (elem-get fine (+ q +land_up_y))
+				nx (elem-get fine (+ q +land_up_nx)) ny (elem-get fine (+ q +land_up_ny)) nz (elem-get fine (+ q +land_up_nz))
 				more (apply (const doubles) (map (# (elem-get %0 g)) extras)))
 			(push verts (cat (doubles x y z +double_1 nx ny nz) more (doubles cy cnx cny cnz)))
 			(push skirts (if (or (= i 0) (= j 0) (= i edge_i) (= j edge_i))
@@ -180,7 +197,7 @@
 					(doubles (max (- cy skirt) foot) cnx cny cnz))))))
 	(defq corners (list) put (lambda (i j) (push corners (elem-get verts (+ (* j w) i))))
 		;where in a vertex the height and normal up are
-		ce (+ 7 (length extras)))
+		ce (+ +solid_vert_size (length extras)))
 	;a cell a face crosses is cut along it, eps behind it, its front's land
 	;and its back's, the step between closed by a wall of the land; the
 	;heights where the cut crosses the cell's sides each its corner's on
@@ -260,7 +277,7 @@
 		cut-point (lambda (m y)
 			;m at height y, brought to the level up as it is
 			(setq y (doubles y))
-			(cat (slice m 0 1) y (slice m 2 ce) y (slice m (inc ce) (+ ce 4))))
+			(cat (slice m 0 +solid_vert_y) y (slice m +solid_vert_z ce) y (slice m (+ ce +land_up_nx) (+ ce +land_up_size))))
 		corner-pair (lambda (p i j face)
 			;a place on the cut, its point in front and its point behind: its
 			;own height on its own side, the other side's along the cut,
@@ -272,8 +289,8 @@
 			(defq raw (cut-s i j wx wz fx fz) lp (cut-l i j wx wz fx fz) py (second p)
 				around (list (list (dec i) (dec j)) (list i (dec j)) (list (dec i) j) (list i j)))
 			(cond
-				((and (not (past? (elem-get face 5) lp)) (every (lambda ((ci cj)) (cell-hit? ci cj face)) around))
-					(defq edges (elem-get face 5)
+				((and (not (past? (elem-get face +land_face_edges) lp)) (every (lambda ((ci cj)) (cell-hit? ci cj face)) around))
+					(defq edges (elem-get face +land_face_edges)
 						fy (if (<= raw +double_0) py (ifn (cut-smooth around -1 wx wz fx fz lp) py))
 						by (cond ((land-edge edges lp)) ((> raw +double_0) py) ((ifn (cut-smooth around 1 wx wz fx fz lp) py))))
 					(when (< (abs (- by fy)) +land_weld) (if (> raw +double_0) (setq fy by) (setq by fy))))
@@ -301,12 +318,12 @@
 			;the side as the grid has it
 			(if (past? edges lm) (list m m m) (list (cut-point m fy) (cut-point m by) m)))
 		fan-put (lambda (p0 p1 p2)
-			(defq e (nums-sub (slice p1 0 3) (slice p0 0 3)) g (nums-sub (slice p2 0 3) (slice p0 0 3))
+			(defq e (nums-sub (slice p1 0 +solid_vert_w) (slice p0 0 +solid_vert_w)) g (nums-sub (slice p2 0 +solid_vert_w) (slice p0 0 +solid_vert_w))
 				own (vec-cross-3d e g))
 			(if (and (> (nums-dot own own) +double_0)
-					(some (lambda (p) (< (nums-dot own (slice p 4 7)) +double_0)) (list p0 p1 p2)))
+					(some (lambda (p) (< (nums-dot own (slice p +solid_vert_normal_first +solid_vert_size)) +double_0)) (list p0 p1 p2)))
 				(progn (setq own (vec-norm own))
-					(each (lambda (p) (push corners (cat (slice p 0 4) own (slice p 7 ce) (slice p ce (inc ce)) own))) (list p0 p1 p2)))
+					(each (lambda (p) (push corners (cat (slice p 0 +solid_vert_normal_first) own (slice p +solid_vert_size ce) (slice p ce (+ ce +land_up_nx)) own))) (list p0 p1 p2)))
 				(push corners p0 p1 p2)))
 		cut (lambda ((ps ss wx wz fx fz ci cj edges face))
 			;the cell's front and back, each a fan of its corners and where
@@ -316,8 +333,8 @@
 			;the tunnel's mouth as the land is brought to it
 			(defq front (list) back (list))
 			(each (lambda (a)
-					(elem-set a ce (second a)) (elem-set a (+ ce 1) (elem-get a 4))
-					(elem-set a (+ ce 2) (elem-get a 5)) (elem-set a (+ ce 3) (elem-get a 6)))
+					(elem-set a (+ ce +land_up_y) (elem-get a +solid_vert_y)) (elem-set a (+ ce +land_up_nx) (elem-get a +solid_vert_nx))
+					(elem-set a (+ ce +land_up_ny) (elem-get a +solid_vert_ny)) (elem-set a (+ ce +land_up_nz) (elem-get a +solid_vert_nz)))
 				ps)
 			(defq crossed (list))
 			(each (lambda (a sa b sb)
@@ -432,10 +449,10 @@
 				(list front back))
 			;each its normal its own, so it is lit as it faces
 			(each (lambda ((p0 p1 p2))
-					(defq e (nums-sub (slice p1 0 3) (slice p0 0 3)) g (nums-sub (slice p2 0 3) (slice p0 0 3))
+					(defq e (nums-sub (slice p1 0 +solid_vert_w) (slice p0 0 +solid_vert_w)) g (nums-sub (slice p2 0 +solid_vert_w) (slice p0 0 +solid_vert_w))
 						way_n (vec-cross-3d e g)
 						way_n (if (> (nums-dot way_n way_n) +double_0) (vec-norm way_n) (doubles (neg wx) +double_0 (neg wz)))
-						wall (lambda (v) (cat (slice v 0 4) way_n none (slice v 1 2) way_n)))
+						wall (lambda (v) (cat (slice v 0 +solid_vert_normal_first) way_n none (slice v +solid_vert_y +solid_vert_z) way_n)))
 					(push corners (wall p0) (wall p1) (wall p2)))
 				walls)))
 	;which cells are cut, first, so a cut knows where it ends
@@ -466,7 +483,7 @@
 							;those on the side in turn from its corner
 							(each (# (push poly (second %0)))
 								(sort on (lambda ((& p) (& q))
-									(defq dp (nums-sub (slice p 0 3) (slice at 0 3)) dq (nums-sub (slice q 0 3) (slice at 0 3)))
+									(defq dp (nums-sub (slice p 0 +solid_vert_w) (slice at 0 +solid_vert_w)) dq (nums-sub (slice q 0 +solid_vert_w) (slice at 0 +solid_vert_w)))
 									(if (< (nums-dot dp dp) (nums-dot dq dq)) -1 1)))))
 						ps)
 					(defq start (find (elem-get ps from) poly) poly (cat (slice poly start -1) (slice poly 0 start)))
@@ -478,18 +495,19 @@
 	(each (lambda ((a b c))
 			(each (lambda ((p q))
 					(defq vp (elem-get verts p) vq (elem-get verts q) same :t)
-					(each! (lambda (a b) (if (/= a b) (setq same :nil))) (list vp vq) 7 ce)
+					(each! (lambda (a b) (if (/= a b) (setq same :nil))) (list vp vq) +solid_vert_size ce)
 					(unless same (elem-set locked p :t) (elem-set locked q :t)))
 				(list (list a b) (list b c) (list c a))))
 		plain)
-	(if (> flat +double_0) (setq plain (mesh-reduce verts plain locked flat '(0 2) (list 1 ce))))
+	(if (> flat +double_0) (setq plain (mesh-reduce verts plain locked flat (list +solid_vert_x +solid_vert_z) (list +solid_vert_y (+ ce +land_up_y)))))
 	(each (lambda ((a b c)) (push corners (elem-get verts a) (elem-get verts b) (elem-get verts c))) plain)
 	;the skirts, each edge of a cell at the chunk's edge hung down; one a
 	;face crosses hung in two, each side's part from its own height, the
 	;cell's cut, not across the step into the tunnel's mouth
 	(defq vert-at (lambda (i j) (elem-get verts (+ (* j w) i)))
 		skirt-at (lambda (i j) (elem-get skirts (+ (* j w) i)))
-		hung (lambda (p h) (cat (slice p 0 1) (slice h 1 2) (slice p 2 ce) (slice h ce (inc ce)) (slice p (inc ce) (+ ce 4))))
+		hung (lambda (p h) (cat (slice p 0 +solid_vert_y) (slice h +solid_vert_y +solid_vert_z) (slice p +solid_vert_z ce)
+			(slice h ce (+ ce +land_up_nx)) (slice p (+ ce +land_up_nx) (+ ce +land_up_size))))
 		;from p to q and down, facing out of the chunk, back for an edge
 		;walked the other way round it
 		skirt-seg (lambda (p q hp hq back)
@@ -499,8 +517,8 @@
 				(defq a (vert-at ai aj) b (vert-at bi bj) ha (skirt-at ai aj) hb (skirt-at bi bj)
 					hit (if (nempty? faces) (cut-cell ci cj)) sa +double_0 sb +double_0)
 				(when hit
-					(defq wx (third hit) wz (elem-get hit 3) fx (elem-get hit 4) fz (elem-get hit 5) edges (elem-get hit 8)
-						sa (- (+ (* (- (first a) fx) wx) (* (- (third a) fz) wz)) eps)
+					(enum-bind +land_cut hit wx wz fx fz edges)
+					(defq sa (- (+ (* (- (first a) fx) wx) (* (- (third a) fz) wz)) eps)
 						sb (- (+ (* (- (first b) fx) wx) (* (- (third b) fz) wz)) eps)))
 				(if hit (setq sa (weld-s sa) sb (weld-s sb)))
 				(cond
@@ -509,7 +527,7 @@
 						;the cell over the chunk's edge not cut, the cut ended
 						;there, the one point on the side as the grid has it, as
 						;the cell's own cut has it
-						(unless (cell-hit? (+ ci (cond ((/= ai bi) 0) ((= ai 0) -1) (1))) (+ cj (cond ((/= aj bj) 0) ((= aj 0) -1) (1))) (elem-get hit 9))
+						(unless (cell-hit? (+ ci (cond ((/= ai bi) 0) ((= ai 0) -1) (1))) (+ cj (cond ((/= aj bj) 0) ((= aj 0) -1) (1))) (elem-get hit +land_cut_face))
 							(setq fv on_side bv on_side))
 						(defq pa (if (< sa +double_0) fv bv) pb (if (< sa +double_0) bv fv))
 						(skirt-seg a pa ha (hung pa ha) back) (skirt-seg pb b (hung pb hb) hb back))
@@ -517,8 +535,8 @@
 						;a place on the cut its point of the side the land along
 						;the edge is on
 						(defq way (cond ((/= sa +double_0) sa) ((/= sb +double_0) sb)
-								((some (# (if (/= %0 +double_0) %0)) (second hit))) (+double_-1))
-							pick (lambda (p i j) (bind '(pf pb) (corner-pair p i j (elem-get hit 9))) (if (< way +double_0) pf pb))
+								((some (# (if (/= %0 +double_0) %0)) (elem-get hit +land_cut_ss))) (+double_-1))
+							pick (lambda (p i j) (bind '(pf pb) (corner-pair p i j (elem-get hit +land_cut_face))) (if (< way +double_0) pf pb))
 							va (if (= sa +double_0) (pick a ai aj) a) vb (if (= sb +double_0) (pick b bi bj) b))
 						(skirt-seg va vb (hung va ha) (hung vb hb) back))
 					((skirt-seg a b ha hb back))))
@@ -533,9 +551,9 @@
 		(unless (or (same p0 p1) (same p1 p2) (same p2 p0)) (push kept p0 p1 p2)))
 	(defq out (apply (const cat) kept))
 	;its box holds the land, fine and as it is brought to the level up
-	(each! (lambda () (defq y (elem-get fine (* 4 (!)))) (setq lo (min lo y) hi (max hi y)))
+	(each! (lambda () (defq y (elem-get fine (+ (* +land_up_size (!)) +land_up_y))) (setq lo (min lo y) hi (max hi y)))
 		'() 0 (* (inc cells) (inc cells)))
-	(if up (each! (lambda () (defq y (elem-get coarse (* 4 (!)))) (setq lo (min lo y) hi (max hi y)))
+	(if up (each! (lambda () (defq y (elem-get coarse (+ (* +land_up_size (!)) +land_up_y))) (setq lo (min lo y) hi (max hi y)))
 		'() 0 (* cw cw)))
 	(list out lo hi))
 

@@ -58,7 +58,7 @@
 	; (physics-table physics)
 	;the handlers by the numbers of their two kinds, each way round, (fnc
 	;swap), swap if its kinds are the other way about
-	(defq names (get :names physics) nk (length names) table (list) routes (fill (nums) (* nk nk) 0)
+	(defq names (get :names physics) nk (length names) table (list) routes (fill (nums) (* nk nk) +route_none)
 		gathers (get :gathers physics))
 	(times (* nk nk) (push table :nil))
 	(each (lambda ((ka kb fnc &optional gathered boxes))
@@ -67,20 +67,18 @@
 				(cond
 					;two boxes, the sweep's own to kick apart, fnc which rule of
 					;them, (. collide :boxes)
-					(boxes (defq route (* -2 fnc))
-						(elem-set routes (+ (* b nk) a) (- route 2))
-						(elem-set routes (+ (* a nk) b) (dec route)))
-					;a gather, the sweep's own to fill, fnc which of them: twice
-					;one more than that, and 1 if the pair's two go the other
-					;way round
-					(gathered (defq route (* 2 (inc fnc)))
-						(elem-set routes (+ (* b nk) a) (inc route))
+					(boxes (defq route (- +route_boxes (* fnc +route_way_size)))
+						(elem-set routes (+ (* b nk) a) (- route +route_way_other))
 						(elem-set routes (+ (* a nk) b) route))
-					;a handler, 1: its pairs listed, a sense's too, to be told
+					;a gather, the sweep's own to fill, fnc which of them
+					(gathered (defq route (+ +route_gather (* fnc +route_way_size)))
+						(elem-set routes (+ (* b nk) a) (+ route +route_way_other))
+						(elem-set routes (+ (* a nk) b) route))
+					;a handler: its pairs listed, a sense's too, to be told
 					(:t (elem-set table (+ (* b nk) a) (if fnc (list fnc :t)))
 						(elem-set table (+ (* a nk) b) (if fnc (list fnc :nil)))
-						(elem-set routes (+ (* b nk) a) (if fnc 1 0))
-						(elem-set routes (+ (* a nk) b) (if fnc 1 0))))))
+						(elem-set routes (+ (* b nk) a) (if fnc +route_told +route_none))
+						(elem-set routes (+ (* a nk) b) (if fnc +route_told +route_none))))))
 		(get :handlers physics))
 	(def physics :table table)
 	(. (get :collide physics) :routes (get :body_kinds physics) nk routes gathers (get :things physics)))
@@ -519,7 +517,7 @@
 		;has the Mover's hit. Done as the sweep finds them, before any handler
 		;of other kinds is told
 		(defq rules (get :rules this))
-		(push (get :handlers this) (list kind_a kind_b (/ (length rules) 5) :nil :t))
+		(push (get :handlers this) (list kind_a kind_b (/ (length rules) +box_rule_size) :nil :t))
 		(push rules bounce grind (ifn lean +double_0) (ifn bias +double_0) (ifn most +double_0))
 		(physics-kind this kind_a)
 		(physics-kind this kind_b)

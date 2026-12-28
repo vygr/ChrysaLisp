@@ -35,8 +35,59 @@
 (("-c" "--check") ,(opt-flag 'opt_c))
 ))
 
-;the ends of git's files, a line's end and spaces
-(defq +git_space (char-class " \t\n\r"))
+;the ends of git's files, a line's end and spaces, and how long the name
+;of an object is, in bytes and written in hex
+(defq +git_space (char-class " \t\n\r") +git_sha_size 20)
+(defq +git_hex_size (* +git_sha_size 2))
+
+;the kinds of an entry of a pack, git's own numbers: an object whole, or
+;the changes to another, that one by how far back it is or by its name.
+;An entry's first byte has its kind in 3 bits, over the 4 low ones of its size
+(enums +git_kind 0
+	(enum none)
+	(group whole (enum commit tree blob tag))
+	(enum spare ofs_delta ref_delta))
+(defq +git_kind_shift 4 +git_kind_mask 7)
+
+;a size is written 7 bits to a byte, and a bit that says there is more
+(defq +git_more 0x80 +git_low 0x7f)
+
+;what an instruction of a delta is: a copy from the base, and which bytes
+;of where it is from and of how long it is are there; with no copy, how
+;many bytes of its own follow. A copy of no length is of +git_copy_most
+(bits +git_delta 0
+	(bit from0 from1 from2 from3 size0 size1 size2 copy))
+(defq +git_copy_most 0x10000)
+
+;a pack's index, version 2: how many names there are to each first byte,
+;then the names, then the sum of each, then the offset of each. So one of
+;the lists starts, for each of the names, as far on as its field is in
+;+git_idx_row. After them all are the offsets too big for 31 bits, the
+;offset of one of those its place there and +git_idx_big
+(structure +git_idx 0
+	(uint magic version)
+	(struct fanout (* 256 +int_size))
+	(offset names))
+(structure +git_idx_row 0
+	(struct sha +git_sha_size)
+	(uint sum offset))
+(defq +git_idx_big 0x80000000)
+
+;the index of the tree, .git/index, its head and then its entries: the
+;times, the device, the inode, the mode, the owner, the size, the name of
+;its blob, its flags, and its path. One that is extended, version 3, has
+;another ushort of flags before the path
+(structure +git_index 0
+	(struct magic +int_size)
+	(uint version count))
+(structure +git_entry 0
+	(uint ctime ctime_ns mtime mtime_ns device inode mode owner group bytes)
+	(struct sha +git_sha_size)
+	(ushort flags)
+	(offset path))
+(defq +git_entry_extended 0x4000 +git_entry_stage_shift 12 +git_entry_stage_mask 3
+	;each entry is a whole number of these, with a 0 at least
+	+git_entry_align 8)
 
 (defun git-commit ()
 	; (git-commit) -> :nil | commit
@@ -53,7 +104,7 @@
 								(defq parts (split line " "))
 								(and (= (length parts) 2) (eql (second parts) ref) (first parts)))
 							(split (ifn (load ".git/packed-refs") "") "\n")))))
-			((= (length head) 40) head))))
+			((= (length head) +git_hex_size) head))))
 
 ;the objects of git, read for the time of a commit. An object is a file of
 ;its own, loose, or in a pack, found by the pack's index; one in a pack may
@@ -78,26 +129,27 @@
 	;where in its pack an object is, by a pack index of version 2: the count
 	;of names to each first byte, the names in order, their sums, their
 	;offsets, and the offsets too big for 31 bits
-	(defq b (str-to-num (cat "0x" (slice sha 0 2))) n (code-be idx 4 1028)
-		lo (if (= b 0) 0 (code-be idx 4 (+ 8 (* 4 (dec b))))) hi (code-be idx 4 (+ 8 (* 4 b))) at :nil)
+	(defq b (str-to-num (cat "0x" (slice sha 0 2))) n (code-be idx +int_size (- +git_idx_names +int_size))
+		lo (if (= b 0) 0 (code-be idx +int_size (+ +git_idx_fanout (* +int_size (dec b)))))
+		hi (code-be idx +int_size (+ +git_idx_fanout (* +int_size b))) at :nil)
 	(while (and (not at) (< lo hi))
-		(defq mid (/ (+ lo hi) 2) i (+ 1032 (* mid 20))
-			c (cmp (hex-encode (slice idx i (+ i 20))) sha))
+		(defq mid (/ (+ lo hi) 2) i (+ +git_idx_names (* mid +git_sha_size))
+			c (cmp (hex-encode (slice idx i (+ i +git_sha_size))) sha))
 		(cond
 			((= c 0) (setq at mid))
 			((< c 0) (setq lo (inc mid)))
 			((setq hi mid))))
 	(when at
-		(defq o (code-be idx 4 (+ 1032 (* n 24) (* at 4))))
-		(if (bits? o 0x80000000)
-			(+ (<< (code-be idx 4 (defq i (+ 1032 (* n 28) (* 8 (logand o 0x7fffffff))))) 32) (code-be idx 4 (+ i 4)))
+		(defq o (code-be idx +int_size (+ +git_idx_names (* n +git_idx_row_offset) (* at +int_size))))
+		(if (bits? o +git_idx_big)
+			(code-be idx +long_size (+ +git_idx_names (* n +git_idx_row_size) (* +long_size (logand o (const (dec +git_idx_big))))))
 			o)))
 
 (defun git-delta-size (d i)
 	; (git-delta-size data index) -> (num index)
-	(defq n 0 shift 0 b 128)
-	(while (bits? b 128)
-		(setq b (code d 1 i) i (inc i) n (logior n (<< (logand b 127) shift)) shift (+ shift 7)))
+	(defq n 0 shift 0 b +git_more)
+	(while (bits? b +git_more)
+		(setq b (code d 1 i) i (inc i) n (logior n (<< (logand b +git_low) shift)) shift (+ shift 7)))
 	(list n i))
 
 (defun git-delta-apply (base d)
@@ -110,15 +162,15 @@
 	(while (< i (length d))
 		(defq op (code d 1 i) i (inc i))
 		(cond
-			((bits? op 128)
+			((bits? op +git_delta_copy)
 				(defq off 0 size 0)
 				(each (lambda (k)
-						(when (bits? op (<< 1 k))
+						(when (bits? op (<< +git_delta_from0 k))
 							(setq off (logior off (<< (code d 1 i) (* 8 k))) i (inc i)))) '(0 1 2 3))
 				(each (lambda (k)
-						(when (bits? op (<< 16 k))
+						(when (bits? op (<< +git_delta_size0 k))
 							(setq size (logior size (<< (code d 1 i) (* 8 k))) i (inc i)))) '(0 1 2))
-				(push out (slice base off (+ off (if (= size 0) 0x10000 size)))))
+				(push out (slice base off (+ off (if (= size 0) +git_copy_most size)))))
 			((> op 0)
 				(push out (slice d i (+ i op)))
 				(setq i (+ i op)))))
@@ -127,22 +179,23 @@
 (defun git-pack-entry (pack at)
 	; (git-pack-entry pack offset) -> :nil | (kind data [base])
 	;the entry at offset in a pack: its kind and size, then it zipped. A
-	;whole object is its kind, 1 to 4, and its bytes. A delta is 6 and the
-	;offset of its base, so far back in the pack, or 7 and the name of its
-	;base, and the changes to it
+	;whole object is its kind, one of +git_kind_whole, and its bytes. A
+	;delta is +git_kind_ofs_delta and the offset of its base, so far back
+	;in the pack, or +git_kind_ref_delta and the name of its base, and the
+	;changes to it
 	(defq s (file-stream pack))
 	(stream-seek s at +from_start)
-	(defq b (read-char s) kind (logand (>> b 4) 7))
-	(while (bits? b 128) (setq b (read-char s)))
+	(defq b (read-char s) kind (logand (>> b +git_kind_shift) +git_kind_mask))
+	(while (bits? b +git_more) (setq b (read-char s)))
 	(cond
-		((<= 1 kind 4) (if (defq data (git-unzip s)) (list kind data)))
-		((= kind 6)
-			(defq b (read-char s) n (logand b 127))
-			(while (bits? b 128)
-				(setq b (read-char s) n (logior (<< (inc n) 7) (logand b 127))))
+		((within kind +git_kind_whole) (if (defq data (git-unzip s)) (list kind data)))
+		((= kind +git_kind_ofs_delta)
+			(defq b (read-char s) n (logand b +git_low))
+			(while (bits? b +git_more)
+				(setq b (read-char s) n (logior (<< (inc n) 7) (logand b +git_low))))
 			(if (defq delta (git-unzip s)) (list kind delta (- at n))))
-		((= kind 7)
-			(defq sha (hex-encode (read-blk s 20)))
+		((= kind +git_kind_ref_delta)
+			(defq sha (hex-encode (read-blk s +git_sha_size)))
 			(if (defq delta (git-unzip s)) (list kind delta sha)))))
 
 (defun git-find (sha)
@@ -166,8 +219,8 @@
 			((defq entry (git-pack-entry (second where) (third where)))
 				(bind '(kind data &optional base) entry)
 				(cond
-					((= kind 6) (push deltas data) (setq where (list :pack (second where) base)))
-					((= kind 7) (push deltas data) (setq where (git-find base)))
+					((= kind +git_kind_ofs_delta) (push deltas data) (setq where (list :pack (second where) base)))
+					((= kind +git_kind_ref_delta) (push deltas data) (setq where (git-find base)))
 					((setq obj (list (elem-get '("" "commit" "tree" "blob" "tag") kind) data)))))
 			((setq where :nil))))
 	(when obj
@@ -186,27 +239,26 @@
 	;it can not be read, or a merge is not finished
 	(defq idx (load ".git/index") out (list) why :nil)
 	(cond
-		((nand idx (> (length idx) 12) (eql (slice idx 0 4) "DIRC")) "no index of git can be read")
-		((not (<= 2 (defq version (code-be idx 4 4)) 3)) (cat "the index of git is of version " (str version) ", which is not read"))
-		(:t (defq i 12)
-			(times (code-be idx 4 8)
+		((nand idx (> (length idx) +git_index_size)
+				(eql (slice idx +git_index_magic +git_index_version) "DIRC")) "no index of git can be read")
+		((not (<= 2 (defq version (code-be idx +int_size +git_index_version)) 3)) (cat "the index of git is of version " (str version) ", which is not read"))
+		(:t (defq i +git_index_size)
+			(times (code-be idx +int_size +git_index_count)
 				(unless why
-					;the times, the device, the inode, the mode, the owner, the
-					;size, the name of its blob, and its flags
-					(defq flags (logior (<< (code idx 1 (+ i 60)) 8) (code idx 1 (+ i 61)))
-						start (+ i 62 (if (bits? flags 0x4000) 2 0))
+					(defq flags (code-be idx +short_size (+ i +git_entry_flags))
+						start (+ i +git_entry_path (if (bits? flags +git_entry_extended) +short_size 0))
 						end (find "\x00" idx start))
-					(if (/= (logand (>> flags 12) 3) 0) (setq why "a merge is not finished"))
-					(push out (list (slice idx start end) (hex-encode (slice idx (+ i 40) (+ i 60)))
-							(code-be idx 4 (+ i 24)) (code-be idx 4 (+ i 36)) (code-be idx 4 (+ i 8))))
-					;each entry is a whole number of 8 bytes, with a 0 at least
-					(setq i (+ i (logand (+ (- end i) 8) -8)))))
+					(if (/= (logand (>> flags +git_entry_stage_shift) +git_entry_stage_mask) 0) (setq why "a merge is not finished"))
+					(push out (list (slice idx start end) (hex-encode (slice idx (+ i +git_entry_sha) (+ i +git_entry_flags)))
+							(code-be idx +int_size (+ i +git_entry_mode)) (code-be idx +int_size (+ i +git_entry_bytes))
+							(code-be idx +int_size (+ i +git_entry_mtime))))
+					(setq i (+ i (logand (+ (- end i) +git_entry_align) (neg +git_entry_align))))))
 			(ifn why out))))
 
 (defun git-tree-files (sha)
 	; (git-tree-files sha) -> :nil | ((path sha) ...)
 	;every file of a tree of git, the trees in it gone into, a tree's entry
-	;its mode, its name, a 0 and the 20 bytes of the name of its object
+	;its mode, its name, a 0 and the name of its object, +git_sha_size bytes
 	(defq out (list) todo (list (list "" sha)) bad :nil)
 	(while (and (not bad) (defq job (pop todo)))
 		(bind '(pre tsha) job)
@@ -216,11 +268,11 @@
 				(while (< i (length data))
 					(defq sp (find " " data i) nul (find "\x00" data sp)
 						name (cat pre (slice data (inc sp) nul))
-						osha (hex-encode (slice data (inc nul) (+ nul 21))))
+						osha (hex-encode (slice data (inc nul) (+ nul 1 +git_sha_size))))
 					(if (eql (slice data i sp) "40000")
 						(push todo (list (cat name "/") osha))
 						(push out (list name osha)))
-					(setq i (+ nul 21))))
+					(setq i (+ nul 1 +git_sha_size))))
 			((setq bad :t))))
 	(unless bad out))
 
@@ -232,7 +284,7 @@
 		((str? entries) entries)
 		((nand obj (eql (first obj) "commit") (starts-with "tree " (second obj)))
 			(cat "the commit " commit " can not be read from .git"))
-		((not (defq files (git-tree-files (to-upper (slice (second obj) 5 45)))))
+		((not (defq files (git-tree-files (to-upper (slice (second obj) 5 (+ 5 +git_hex_size))))))
 			"the tree of the commit can not be read from .git")
 		(:t (defq staged (Fmap 101) why :nil)
 			(each (lambda ((path sha)) (. staged :insert path sha)) files)
@@ -242,9 +294,9 @@
 							((not was) (cat path " is added, and not committed"))
 							((nql was sha) (cat path " is changed, and not committed"))
 							((not info) (cat path " is gone"))
-							((or (/= (second info) size) (/= (first info) mtime))
+							((or (/= (elem-get info +fstat_fsize) size) (/= (elem-get info +fstat_mtime) mtime))
 								(cat path " is changed, or its time is: git status, then waypoint again"))
-							((nql (bits? (third info) +file_mode_run) (bits? mode +file_mode_run))
+							((nql (bits? (elem-get info +fstat_mode) +file_mode_run) (bits? mode +file_mode_run))
 								(cat path " is changed in who may run it")))))
 				entries)
 			(unless why

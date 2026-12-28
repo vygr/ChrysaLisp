@@ -22,6 +22,11 @@
 ;module
 (env-push)
 
+;what a visitor is drawn to be: a scout or a triangle, from the right or the
+;left, or from above or below
+(bits +visit_pick 0
+	(bit scout right across))
+
 ;when it first comes, and after, how long apart, microseconds, at least
 ;and more; how far off it comes from, and goes to; where it keeps station
 ;by the ship, ahead, how far out to the frame's edge, in from it by its
@@ -115,8 +120,8 @@
 	;one draw for the craft, its side and across or up, not a coin each: the
 	;low bits of draws one after another go together
 	(defq pick (/ (random 1000000) 125000))
-	(setq visitor (if (bits? pick 1) (make-scout) (make-triangle))
-		visit_side (if (bits? pick 2) +double_1 +double_-1) visit_across (bits? pick 4)
+	(setq visitor (if (bits? pick +visit_pick_scout) (make-scout) (make-triangle))
+		visit_side (if (bits? pick +visit_pick_right) +double_1 +double_-1) visit_across (bits? pick +visit_pick_across)
 		visit_at (nums-add eye (nums-add (nums-scale forward (* +visit_from +come_from))
 			(nums-scale (if visit_across right up) (* visit_side +visit_from +come_from))))
 		visit_way (vec-norm (nums-sub eye visit_at)) visit_phase :come visit_beam +double_0 visit_alarm 0 visit_goal :nil
@@ -236,16 +241,16 @@
 	;the visitor where it is and as it wobbles, visitor-matrix turned by the
 	;spin of its body
 	(defq spin (elem-get (get :spins mover) visit_body))
-	(if spin (mat4x4-mul (visitor-matrix) (quat-mat4x4 (slice spin 3 7))) (visitor-matrix)))
+	(if spin (mat4x4-mul (visitor-matrix) (quat-mat4x4 (slice spin +whirl_turn_first +whirl_size))) (visitor-matrix)))
 
 (defun visitor-calm (dt)
 	; (visitor-calm dt)
 	;its wobble dying away, its spin slowed and its turn eased back
 	(when (defq spin (elem-get (get :spins mover) visit_body))
 		(defq k (min +double_1 (* dt +wobble_calm))
-			q (quat-slerp (slice spin 3 7) (const (doubles +double_1 +double_0 +double_0 +double_0)) k))
-		(each! (lambda (v) (elem-set spin (!) (* v (- +double_1 k)))) (list (slice spin 0 3)))
-		(each! (lambda (v) (elem-set spin (+ 3 (!)) v)) (list q))))
+			q (quat-slerp (slice spin +whirl_turn_first +whirl_size) (const (doubles +double_1 +double_0 +double_0 +double_0)) k))
+		(each! (lambda (v) (elem-set spin (!) (* v (- +double_1 k)))) (list (slice spin +whirl_rate_first +whirl_turn_first)))
+		(each! (lambda (v) (elem-set spin (+ +whirl_turn_first (!)) v)) (list q))))
 
 (defun visit-part (m shape)
 	; (visit-part m shape) -> (centre turn bound)

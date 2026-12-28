@@ -2,6 +2,12 @@
 ; class definition
 ;;;;;;;;;;;;;;;;;;
 
+;what is kept of a method, a list, as (method-lookup) has it: the path of its
+;function, :static, :virtual or :final, the registers it takes and those it
+;gives, and where it is in the vtable, which a static method does not have
+(enums +method 0
+	(enum path type in out slot))
+
 ;module
 (env-push)
 
@@ -21,14 +27,14 @@
 	;%0 = class name
 	;%1 = member name
 	;%2 = input parameter index, :nil for entire list
-	(defq %0 (third (method-lookup %0 %1)))
+	(defq %0 (elem-get (method-lookup %0 %1) +method_in))
 	(if %2 (elem-get %0 %2) %0))
 
 (defun method-output (%0 %1 &optional %2)
 	;%0 = class name
 	;%1 = member name
 	;%2 = output parameter index, :nil for entire list
-	(defq %0 (elem-get (method-lookup %0 %1) 3))
+	(defq %0 (elem-get (method-lookup %0 %1) +method_out))
 	(if %2 (elem-get %0 %2) %0))
 
 (defun trash-regs (%0)
@@ -46,24 +52,24 @@
 (defun f-path (%0 %1)
 	;%0 = class name
 	;%1 = slot method name
-	(first (method-lookup %0 %1)))
+	(elem-get (method-lookup %0 %1) +method_path))
 
 (defun s-path (%0 %1)
 	;%0 = class name
 	;%1 = slot method name
-	(first (method-lookup (pfind *supers* %0) %1)))
+	(elem-get (method-lookup (pfind *supers* %0) %1) +method_path))
 
 (defun f-entry (%0 %1 %2)
 	;%0 = class name
 	;%1 = slot method name
 	;%2 = in parameters
-	(assign (third (method-lookup %0 %1)) %2))
+	(assign (elem-get (method-lookup %0 %1) +method_in) %2))
 
 (defun f-exit (%0 %1 %2)
 	;%0 = class name
 	;%1 = slot method name
 	;%2 = out parameters
-	(assign %2 (elem-get (method-lookup %0 %1) 3)))
+	(assign %2 (elem-get (method-lookup %0 %1) +method_out)))
 
 (defun l-entry (%0)
 	;%0 = in parameters
@@ -88,14 +94,14 @@
 		(vp-long 0) (fn-add-link (f-path _ :vtable)))
 	(each (lambda ((k v))
 			(and (nql :vslot k)
-				(find (second v) '(:virtual :final))
-				(fn-add-link (first v))))
+				(find (elem-get v +method_type) '(:virtual :final))
+				(fn-add-link (elem-get v +method_path))))
 		(partition (pfind *vtables* class) 2)))
 
 (defun override ()
-	(elem-set (setq m (cat m)) 0 mfunc)
-	(if regs_in (elem-set m 2 regs_in))
-	(if regs_out (elem-set m 3 regs_out))
+	(elem-set (setq m (cat m)) +method_path mfunc)
+	(if regs_in (elem-set m +method_in regs_in))
+	(if regs_out (elem-set m +method_out regs_out))
 	(pinsert vtable mname m))
 
 (defmacro def-class (class super &rest lines)
@@ -108,19 +114,19 @@
 				;existing method
 				(case mtype
 					(:static
-						(if (eql (second m) :static)
+						(if (eql (elem-get m +method_type) :static)
 							(override)
 							(throw "Virtual method already exists !" mname)))
 					(:final
-						(case (second m)
+						(case (elem-get m +method_type)
 							(:virtual
 								(override)
-								(elem-set m 1 mtype))
+								(elem-set m +method_type mtype))
 							(:final
 								(throw "Virtual method is final !" mname))
 							(:t (throw "Static method already exists !" mname))))
 					(:override
-						(case (second m)
+						(case (elem-get m +method_type)
 							(:virtual
 								(override))
 							(:final
@@ -159,16 +165,16 @@
 		((and %1 (sym? %1) (nql %1 :nil))
 			(cond
 				;f-call
-				((eql (second (defq m (method-lookup %0 %1))) :static)
-					(assign %2 (third m))
-					(fn-call (first m)))
+				((eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
+					(assign %2 (elem-get m +method_in))
+					(fn-call (elem-get m +method_path)))
 				;v-call
-				(:t (if (find (setd %4 :r14) (defq _ (third m)))
+				(:t (if (find (setd %4 :r14) (defq _ (elem-get m +method_in)))
 						(throw "Dispatch register conflicts with arg !" (list %4 _)))
 					(assign %2 _)
 					(vp-load-rcr (first _) +obj_vtable %4)
-					(vp-call-rc %4 (last m) %0 %1)))
-			(if %3 (assign (elem-get m 3) %3)))
+					(vp-call-rc %4 (elem-get m +method_slot) %0 %1)))
+			(if %3 (assign (elem-get m +method_out) %3)))
 		(:t ;l-call
 			(cond
 				((not %1))
@@ -184,14 +190,14 @@
 	;%2 = in parameters
 	;%3 = dispatch reg
 	(cond
-		((eql (second (defq m (method-lookup %0 %1))) :static)
-			(assign %2 (third m))
-			(fn-jump (first m)))
-		(:t (if (find (setd %3 :r14) (defq _ (third m)))
+		((eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
+			(assign %2 (elem-get m +method_in))
+			(fn-jump (elem-get m +method_path)))
+		(:t (if (find (setd %3 :r14) (defq _ (elem-get m +method_in)))
 				(throw "Dispatch register conflicts with arg !" (list %3 _)))
 			(assign %2 _)
 			(vp-load-rcr (first _) +obj_vtable %3)
-			(vp-jmp-rc %3 (last m) %0 %1))))
+			(vp-jmp-rc %3 (elem-get m +method_slot) %0 %1))))
 
 (defmacro entry (&rest %0)
 	;either
@@ -220,62 +226,62 @@
 	;%1 = member name
 	;%2 = in parameters
 	;%3 = out parameters
-	(unless (eql (second (defq m (method-lookup %0 %1))) :static)
+	(unless (eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
 		(throw "Method is not static ! Use v-call ?" (list %0 %1)))
-	(assign %2 (third m))
-	(fn-call (first m))
-	(if %3 (assign (elem-get m 3) %3)))
+	(assign %2 (elem-get m +method_in))
+	(fn-call (elem-get m +method_path))
+	(if %3 (assign (elem-get m +method_out) %3)))
 
 (defun f-jmp (%0 %1 &optional %2)
 	;%0 = class name
 	;%1 = member name
 	;%2 = in parameters
-	(unless (eql (second (defq m (method-lookup %0 %1))) :static)
+	(unless (eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
 		(throw "Method is not static ! Use v-jump ?" (list %0 %1)))
-	(assign %2 (third m))
-	(fn-jump (first m)))
+	(assign %2 (elem-get m +method_in))
+	(fn-jump (elem-get m +method_path)))
 
 (defun f-bind (%0 %1 %2)
 	;%0 = class name
 	;%1 = member name
 	;%2 = reg
-	(unless (eql (second (defq m (method-lookup %0 %1))) :static)
+	(unless (eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
 		(throw "Method is not static ! Use v-bind ?" (list %0 %1)))
-	(fn-bind (first m) %2))
+	(fn-bind (elem-get m +method_path) %2))
 
 (defun s-call (%0 %1 &optional %2 %3)
 	;%0 = class name
 	;%1 = member name
 	;%2 = in parameters
 	;%3 = out parameters
-	(if (eql (second (defq m (method-lookup (pfind *supers* %0) %1))) :static)
+	(if (eql (elem-get (defq m (method-lookup (pfind *supers* %0) %1)) +method_type) :static)
 		(unless (eql %1 :init)
 			(throw "Method is static !" (list (pfind *supers* %0) %1))))
-	(assign %2 (third m))
-	(unless (eql (first m) 'class/obj/null)
-		(fn-call (first m))
-		(if %3 (assign (elem-get m 3) %3))))
+	(assign %2 (elem-get m +method_in))
+	(unless (eql (elem-get m +method_path) 'class/obj/null)
+		(fn-call (elem-get m +method_path))
+		(if %3 (assign (elem-get m +method_out) %3))))
 
 (defun s-jump (%0 %1 &optional %2)
 	;%0 = class name
 	;%1 = member name
 	;%2 = in parameters
-	(if (eql (second (defq m (method-lookup (pfind *supers* %0) %1))) :static)
+	(if (eql (elem-get (defq m (method-lookup (pfind *supers* %0) %1)) +method_type) :static)
 		(unless (eql %1 :init)
 			(throw "Method is static !" (list (pfind *supers* %0) %1))))
-	(assign %2 (third m))
-	(if (eql (first m) 'class/obj/null)
+	(assign %2 (elem-get m +method_in))
+	(if (eql (elem-get m +method_path) 'class/obj/null)
 		(vp-ret)
-		(fn-jump (first m))))
+		(fn-jump (elem-get m +method_path))))
 
 (defun s-bind (%0 %1 %2)
 	;%0 = class name
 	;%1 = member name
 	;%2 = reg
 	(defq m (method-lookup (pfind *supers* %0) %1))
-	(if (eql (second m) :static)
+	(if (eql (elem-get m +method_type) :static)
 		(throw "Method is static !" (list (pfind *supers* %0) %1)))
-	(fn-bind (first m) %2))
+	(fn-bind (elem-get m +method_path) %2))
 
 (defun v-call (%0 %1 &optional %2 %3 %4 %5)
 	;%0 = class name
@@ -284,14 +290,14 @@
 	;%3 = out parameters
 	;%4 = obj reg
 	;%5 = dispatch reg
-	(if (eql (second (defq m (method-lookup %0 %1))) :static)
+	(if (eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
 		(throw "Method is static ! Use f-call ?" (list %0 %1)))
-	(if (find (setd %4 :r0 %5 :r14) (defq _ (third m)))
+	(if (find (setd %4 :r0 %5 :r14) (defq _ (elem-get m +method_in)))
 		(throw "Dispatch register conflicts with arg !" (list %5 _)))
 	(assign %2 _)
 	(vp-load-rcr %4 +obj_vtable %5)
-	(vp-call-rc %5 (last m) %0 %1)
-	(if %3 (assign (elem-get m 3) %3)))
+	(vp-call-rc %5 (elem-get m +method_slot) %0 %1)
+	(if %3 (assign (elem-get m +method_out) %3)))
 
 (defun v-jump (%0 %1 &optional %2 %3 %4)
 	;%0 = class name
@@ -299,13 +305,13 @@
 	;%2 = in parameters
 	;%3 = obj reg
 	;%4 = dispatch reg
-	(if (eql (second (defq m (method-lookup %0 %1))) :static)
+	(if (eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
 		(throw "Method is static ! Use f-jmp ?" (list %0 %1)))
-	(if (find (setd %3 :r0 %4 :r14) (defq _ (third m)))
+	(if (find (setd %3 :r0 %4 :r14) (defq _ (elem-get m +method_in)))
 		(throw "Dispatch register conflicts with arg !" (list %4 _)))
 	(assign %2 _)
 	(vp-load-rcr %3 +obj_vtable %4)
-	(vp-jmp-rc %4 (last m) %0 %1))
+	(vp-jmp-rc %4 (elem-get m +method_slot) %0 %1))
 
 (defun v-bind (%0 %1 &optional %2 %3)
 	;%0 = class name
@@ -313,38 +319,38 @@
 	;%2 = obj reg
 	;%3 = dispatch reg
 	(setd %2 :r0 %3 :r14)
-	(if (eql (second (defq m (method-lookup %0 %1))) :static)
+	(if (eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
 		(throw "Method is static ! Use f-bind ?" (list %0 %1)))
 	(vp-load-rcr %2 +obj_vtable %3)
-	(vp-load-rcr %3 (last m) %3))
+	(vp-load-rcr %3 (elem-get m +method_slot) %3))
 
 (defun d-call (%0 %1 &optional %2 %3)
 	;%0 = class name
 	;%1 = member name
 	;%2 = in parameters
 	;%3 = out parameters
-	(if (eql (second (defq m (method-lookup %0 %1))) :static)
+	(if (eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
 		(throw "Method is static ! Use f-call ?" (list %0 %1)))
-	(assign %2 (third m))
-	(fn-call (first m))
-	(if %3 (assign (elem-get m 3) %3)))
+	(assign %2 (elem-get m +method_in))
+	(fn-call (elem-get m +method_path))
+	(if %3 (assign (elem-get m +method_out) %3)))
 
 (defun d-jump (%0 %1 &optional %2)
 	;%0 = class name
 	;%1 = member name
 	;%2 = in parameters
-	(if (eql (second (defq m (method-lookup %0 %1))) :static)
+	(if (eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
 		(throw "Method is static ! Use f-jmp ?" (list %0 %1)))
-	(assign %2 (third m))
-	(fn-jump (first m)))
+	(assign %2 (elem-get m +method_in))
+	(fn-jump (elem-get m +method_path)))
 
 (defun d-bind (%0 %1 %2)
 	;%0 = class name
 	;%1 = member name
 	;%2 = reg
-	(if (eql (second (defq m (method-lookup %0 %1))) :static)
+	(if (eql (elem-get (defq m (method-lookup %0 %1)) +method_type) :static)
 		(throw "Method is static ! Use f-bind ?" (list %0 %1)))
-	(fn-bind (first m) %2))
+	(fn-bind (elem-get m +method_path) %2))
 
 (defun r-call (%0 %1 &optional %2 %3 %4)
 	;%0 = class name
@@ -352,19 +358,19 @@
 	;%2 = in parameters
 	;%3 = out parameters
 	;%4 = dispatch reg
-	(defq m (method-lookup %0 %1) _ (third m))
+	(defq m (method-lookup %0 %1) _ (elem-get m +method_in))
 	(if (find (setd %4 :r14) _)
 		(throw "Dispatch register conflicts with arg !" (list %4 _)))
 	(assign %2 (cat _ (list %4)))
 	(vp-call-r %4 %0 %1)
-	(if %3 (assign (elem-get m 3) %3)))
+	(if %3 (assign (elem-get m +method_out) %3)))
 
 (defun r-jump (%0 %1 &optional %2 %3)
 	;%0 = class name
 	;%1 = member name
 	;%2 = in parameters
 	;%3 = dispatch reg
-	(defq m (method-lookup %0 %1) _ (third m))
+	(defq m (method-lookup %0 %1) _ (elem-get m +method_in))
 	(if (find (setd %3 :r14) _)
 		(throw "Dispatch register conflicts with arg !" (list %3 _)))
 	(assign %2 _)
@@ -403,7 +409,7 @@
 (defun gen-create (%0 &optional %1)
 	;%0 = class name
 	;%1 = create/init name
-	(defq m (method-lookup %0 (if %1 (sym (cat :create_ %1)) :create)) %2 (ifn (third m) '())
+	(defq m (method-lookup %0 (if %1 (sym (cat :create_ %1)) :create)) %2 (ifn (elem-get m +method_in) '())
 		%3 (slice '(:r14 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11 :r12 :r13) 0 (length %2)))
 	(def-func (f-path %0 (if %1 (sym (cat :create_ %1)) :create)))
 		;inputs

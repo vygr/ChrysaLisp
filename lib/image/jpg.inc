@@ -27,6 +27,7 @@
 (import "gui/canvas/lisp.inc")
 (import "././math/vector.inc")
 (import "././streams/stages.inc")
+(import "./struct.inc")
 
 ;module
 (env-push)
@@ -35,6 +36,15 @@
 (ffi (path-to-absolute "./jpg_mcus") jpg-mcus)
 (ffi (path-to-absolute "./jpg_scan") jpg-prog-mcus)
 (ffi (path-to-absolute "./jpg_idcts") jpg-idct-blocks)
+
+;the markers read here, each after a +jpg_mark: the frames, baseline to
+;progressive, and those not read, lossless, hierarchical or arithmetic coded;
+;the codes, the tables and how often the packing starts again; the start of
+;the picture, its end, a scan, and the restarts in one
+(defq +jpg_mark 0xff +jpg_sof0 0xc0 +jpg_sof2 0xc2
+	+jpg_sof_unread ''(0xc3 0xc5 0xc6 0xc7 0xc9 0xca 0xcb 0xcd 0xce 0xcf)
+	+jpg_dht 0xc4 +jpg_dqt 0xdb +jpg_dri 0xdd
+	+jpg_soi 0xd8 +jpg_eoi 0xd9 +jpg_sos 0xda +jpg_rst0 0xd0 +jpg_rst7 0xd7)
 
 ;the scale of the cosine table, and its sixteenths of a half turn
 (defq +jpg_k_scale (n2d 1024) +jpg_k_n (n2d 16))
@@ -87,7 +97,7 @@
 	;has, from start to end in zig zag order, and of their bits, high the
 	;last bit sent before, low the one now
 	(cond
-		((= kind 0xdb) ;tables of 64, of 8 bits or 16
+		((= kind +jpg_dqt) ;tables of 64, of 8 bits or 16
 			(defq at 0)
 			(while (< at (length data))
 				(defq pq (>> (code data 1 at) 4) tq (logand (code data 1 at) 3) at (inc at)
@@ -95,7 +105,7 @@
 				(elem-set (. out :find :quant) tq q)
 				(setq at (+ at (* 64 (if (= pq 0) 1 2)))))
 			:t)
-		((= kind 0xc4) ;codes, of DC or AC, each 16 counts and the values
+		((= kind +jpg_dht) ;codes, of DC or AC, each 16 counts and the values
 			(defq at 0)
 			(while (< (+ at 16) (length data))
 				(defq tc (>> (code data 1 at) 4) th (logand (code data 1 at) 3)
@@ -104,14 +114,14 @@
 				(elem-set (. out :find (if (= tc 0) :dc :ac)) th (list lens vals))
 				(setq at (+ at 17 n)))
 			:t)
-		((= kind 0xdd) (. out :insert :restart (code-be data 2 0)) :t)
-		((<= 0xc0 kind 0xc2) ;baseline, extended or progressive: height width, and
+		((= kind +jpg_dri) (. out :insert :restart (code-be data 2 0)) :t)
+		((<= +jpg_sof0 kind +jpg_sof2) ;baseline, extended or progressive: height width, and
 			;each component
-			(scatter out :height (code-be data 2 1) :width (code-be data 2 3) :progressive (= kind 0xc2)
+			(scatter out :height (code-be data 2 1) :width (code-be data 2 3) :progressive (= kind +jpg_sof2)
 				:comps (map! (# (list (code data 1 (+ 6 (* 3 (!)))) (>> (code data 1 (+ 7 (* 3 (!)))) 4)
 							(logand (code data 1 (+ 7 (* 3 (!)))) 15) (logand (code data 1 (+ 8 (* 3 (!)))) 3))) '() 0 (min 4 (code data 1 5))))
 			:t)
-		((= kind 0xda) ;the scan: which code tables each component of it has
+		((= kind +jpg_sos) ;the scan: which code tables each component of it has
 			(defq n (min 4 (code data 1 0)) at (+ 1 (* 2 n)))
 			(. out :insert :scan (map! (# (list (code data 1 (+ 1 (* 2 (!)))) (>> (code data 1 (+ 2 (* 2 (!)))) 4)
 							(logand (code data 1 (+ 2 (* 2 (!)))) 3))) '() 0 n))
@@ -119,8 +129,7 @@
 					(list (code data 1 at) (code data 1 (inc at)) (>> (code data 1 (+ at 2)) 4) (logand (code data 1 (+ at 2)) 15))
 					'(0 63 0 0)))
 			:nil)
-		((find kind '(0xc3 0xc5 0xc6 0xc7 0xc9 0xca 0xcb 0xcd 0xce 0xcf))
-			;lossless, hierarchical or arithmetic coded, not read
+		((find kind +jpg_sof_unread)
 			(. out :insert :comps :nil)
 			:nil)
 		(:t :t)))
@@ -134,10 +143,10 @@
 	(while going
 		(defq m (read-blk stream 2))
 		(cond
-			((or (not m) (< (length m) 2) (/= (code m 1 0) 0xff)) (setq going :nil))
-			((= (code m 1 1) 0xd8))
-			((= (code m 1 1) 0xd9) (setq going :nil))
-			((<= 0xd0 (code m 1 1) 0xd7))
+			((or (not m) (< (length m) 2) (/= (code m 1 0) +jpg_mark)) (setq going :nil))
+			((= (code m 1 1) +jpg_soi))
+			((= (code m 1 1) +jpg_eoi) (setq going :nil))
+			((<= +jpg_rst0 (code m 1 1) +jpg_rst7))
 			(:t (defq kind (code m 1 1) len (read-ushort-be stream))
 				(cond
 					((not len) (setq going :nil))
@@ -145,7 +154,7 @@
 						(cond
 							((or (not data) (< (length data) len)) (setq going :nil))
 							((not (jpg-segment out kind data))
-								(setq going :nil ok (and (= kind 0xda) (. out :find :comps))))))))))
+								(setq going :nil ok (and (= kind +jpg_sos) (. out :find :comps))))))))))
 	(if ok out))
 
 (defun jpg-head (stream)
@@ -154,7 +163,7 @@
 	;table) ...), :progressive, :quant (64 nums) by table, :dc :ac (counts
 	;values) by table, :restart, :scan and :spectral. The stream is left at
 	;the start of the packed data
-	(when (and stream (eql (read-blk stream 2) (cat (char 0xff) (char 0xd8))))
+	(when (and stream (eql (read-blk stream 2) (cat (char +jpg_mark) (char +jpg_soi))))
 		(defq out (Emap))
 		(scatter out :restart 0 :quant (list :nil :nil :nil :nil) :dc (cat +jpg_k3_dc '(:nil :nil)) :ac (cat +jpg_k3_ac '(:nil :nil)))
 		(jpg-segments stream out)))
@@ -263,15 +272,17 @@
 	;one native call, or one a run of it between restarts
 	(bind '(start end high low) (. head :find :spectral))
 	(defq comps (. head :find :comps) restart (. head :find :restart)
-		kind (if (= start 0) (if (= high 0) 0 1) (if (= high 0) 2 3))
+		kind (if (= start 0) (if (= high 0) +jpg_scan_dc_first +jpg_scan_dc_next)
+			(if (= high 0) +jpg_scan_ac_first +jpg_scan_ac_next))
 		;the components of the scan: which, its sampling, and its code
 		these (map (lambda ((id dt at))
 				(defq ci (ifn (some (# (if (= (first %0) id) (!))) comps) 0) c (elem-get comps ci)
-					table (if (= kind 0) (elem-get (. head :find :dc) dt) (if (> kind 1) (elem-get (. head :find :ac) at))))
+					table (if (= kind +jpg_scan_dc_first) (elem-get (. head :find :dc) dt)
+						(if (>= kind +jpg_scan_ac_first) (elem-get (. head :find :ac) at))))
 				(list ci (second c) (third c) (if table (jpg-code table))))
 			(. head :find :scan))
 		;as the native has them: the code of each, its numbers, and its last
-		;dc, of kind 0, or of 2 and 3 the blocks still to pass over
+		;dc, of the dcs, or of the acs the blocks still to pass over
 		codes (map (const last) these) coefs (map (# (elem-get grids (first %0))) these)
 		vals (fill (nums) (length these) 0) state (second reader) done 0)
 	(cond
@@ -309,8 +320,8 @@
 		((/= (defq m (third st)) 0) (elem-set st 2 0) m)
 		(:t (defq m :nil b 0)
 			(while (and (not m) (setq b (read-char in)))
-				(when (= b 0xff)
-					(while (= (setq b (ifn (read-char in) -1)) 0xff))
+				(when (= b +jpg_mark)
+					(while (= (setq b (ifn (read-char in) -1)) +jpg_mark))
 					(cond
 						((< b 0) (setq m -1))
 						((/= b 0) (setq m b)))))
@@ -331,8 +342,8 @@
 		(defq m (jpg-next-marker reader in) more :t)
 		(while (and more m)
 			(cond
-				((= m 0xd9) (setq m :nil))
-				((<= 0xd0 m 0xd7) (setq m (jpg-next-marker reader in)))
+				((= m +jpg_eoi) (setq m :nil))
+				((<= +jpg_rst0 m +jpg_rst7) (setq m (jpg-next-marker reader in)))
 				(:t (defq len (read-ushort-be in))
 					(cond
 						((not len) (setq m :nil))
@@ -340,7 +351,7 @@
 							(cond
 								((or (not data) (< (length data) len)) (setq m :nil))
 								((jpg-segment head m data) (setq m (jpg-next-marker reader in)))
-								((= m 0xda) (setq more :nil))
+								((= m +jpg_sos) (setq more :nil))
 								(:t (setq m :nil))))))))
 		(setq going (not more)))
 	;each block by its table, as the table's numbers are in zig zag order

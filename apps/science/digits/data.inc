@@ -14,7 +14,7 @@
 	; (mnist-have? (name byte_count head)) -> :t | :nil
 	;kept already, all of it
 	(bind '(name byte_count &ignore) file)
-	(and (defq info (pii-fstat (mnist-cache name))) (= (second info) byte_count)))
+	(and (defq info (pii-fstat (mnist-cache name))) (= (elem-get info +fstat_fsize) byte_count)))
 
 (defun mnist-missing ()
 	; (mnist-missing) -> ((name byte_count head) ...)

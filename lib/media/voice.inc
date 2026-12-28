@@ -37,6 +37,15 @@
 	(uint seq)
 	(offset data))
 
+;a voice, (voice-start), its mailboxes: what is to be heard, and what the
+;hearing, the microphone and the sending are told by
+(enums +voice 0
+	(enum inbox hear mic send))
+;one that is heard, its stream, the order its pieces are said in, when it was
+;last heard, how many of them a tap was sent, and when its talking was told
+(enums +talker 0
+	(enum handle order heard tapped spoke))
+
 ;one not heard from for so long has its stream closed, and it is begun
 ;again if it is heard again. A mix keeps no more than so many pieces of
 ;one that is ahead of what is said here
@@ -133,7 +142,7 @@
 	;the voice-send beside it, is told h as another is heard, half duplex.
 	;talk, if not :nil, is told T and who, hex, as each is heard
 	(defq select (list inbox ctl) running :t talkers (Fmap 11) tap :nil told 0)
-	;a talker, by who it is from, its mailbox hex: (handle order last seq told)
+	;a talker, by who it is from, its mailbox hex, each a +talker
 	(while running
 		(defq idx (mail-select select) msg (mail-read (elem-get select idx)) now (pii-time))
 		(cond
@@ -144,25 +153,25 @@
 			(:t (defq from (hex-encode (getf msg +voice_piece_from)) seq (getf msg +voice_piece_seq)
 					talker (. talkers :find from))
 				;one quiet a while is begun again, its stream may be gone
-				(when (and talker (> (- now (third talker)) +voice_quiet))
-					(audio-stream-close-rpc (first talker))
+				(when (and talker (> (- now (elem-get talker +talker_heard)) +voice_quiet))
+					(audio-stream-close-rpc (elem-get talker +talker_handle))
 					(. talkers :erase from)
 					(setq talker :nil))
 				(unless talker
 					(. talkers :insert from (setq talker (list (audio-stream-open-rpc) (sound-order seq) now 0 0))))
-				(when (and talk (> (- now (elem-get talker 4)) +voice_talk_every))
-					(elem-set talker 4 now)
+				(when (and talk (> (- now (elem-get talker +talker_spoke)) +voice_talk_every))
+					(elem-set talker +talker_spoke now)
 					(mail-send talk (cat "T" from)))
-				(elem-set talker 2 now)
+				(elem-set talker +talker_heard now)
 				(when (> (- now told) +voice_heard_every)
 					(setq told now)
 					(mail-send said "h"))
 				(each (lambda (data)
-						(if (first talker) (audio-stream-write-rpc (first talker) data))
+						(if (elem-get talker +talker_handle) (audio-stream-write-rpc (elem-get talker +talker_handle) data))
 						(when tap
-							(mail-send tap (voice-piece (getf msg +voice_piece_from) (elem-get talker 3) data))
-							(elem-set talker 3 (inc (elem-get talker 3)))))
-					(sound-take (second talker) seq (slice msg +voice_piece_data -1)))
+							(mail-send tap (voice-piece (getf msg +voice_piece_from) (elem-get talker +talker_tapped) data))
+							(elem-set talker +talker_tapped (inc (elem-get talker +talker_tapped)))))
+					(sound-take (elem-get talker +talker_order) seq (slice msg +voice_piece_data -1)))
 				;and those quiet a while, closed
 				(defq gone (list))
 				(. talkers :each (lambda (who (handle order heard tapped spoke))
@@ -214,40 +223,40 @@
 (defun voice-inbox (voice)
 	; (voice-inbox voice) -> hex
 	;where what is to be heard here is sent, to tell the others
-	(hex-encode (first voice)))
+	(hex-encode (elem-get voice +voice_inbox)))
 
 (defun voice-to (voice to)
 	; (voice-to voice to)
 	;who hears what is said here now: their inboxes, hex
-	(mail-send (elem-get voice 3) (cat "t" (join to ","))))
+	(mail-send (elem-get voice +voice_send) (cat "t" (join to ","))))
 
 (defun voice-mute (voice on)
 	; (voice-mute voice on)
 	;none of what is said here sent, while on
-	(mail-send (elem-get voice 3) (if on "m1" "m0")))
+	(mail-send (elem-get voice +voice_send) (if on "m1" "m0")))
 
 (defun voice-duplex (voice on)
 	; (voice-duplex voice on)
 	;half duplex, on to begin with: one heard of late is not spoken over.
 	;Off with headphones, where nothing heard is heard by the microphone
-	(mail-send (elem-get voice 3) (if on "d1" "d0")))
+	(mail-send (elem-get voice +voice_send) (if on "d1" "d0")))
 
 (defun voice-play (voice path)
 	; (voice-play voice path)
 	;the sound file at path sent in place of the microphone till it ends,
 	;"" to stop it. 16000 a second, mono, 16 bit, as the microphone is
-	(mail-send (elem-get voice 3) (cat "f" path)))
+	(mail-send (elem-get voice +voice_send) (cat "f" path)))
 
 (defun voice-tap (voice mbox)
 	; (voice-tap voice mbox)
 	;mbox sent all that is said and heard, to be mixed, (voice-mix); :nil
 	;for none
 	(defq text (cat "p" (if mbox (hex-encode mbox) "")))
-	(mail-send (elem-get voice 3) text)
-	(mail-send (second voice) text))
+	(mail-send (elem-get voice +voice_send) text)
+	(mail-send (elem-get voice +voice_hear) text))
 
 (defun voice-stop (voice)
 	; (voice-stop voice)
 	;neither said nor heard any more
-	(mail-send (third voice) "")
-	(mail-send (second voice) "e"))
+	(mail-send (elem-get voice +voice_mic) "")
+	(mail-send (elem-get voice +voice_hear) "e"))

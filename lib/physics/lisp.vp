@@ -69,8 +69,8 @@
 		ts))
 
 (defun step-tumble (spin)
-	;turned on as it tumbles, spin its wx wy wz qw qx qy qz: q + h w q, made
-	;a turn again
+	;turned on as it tumbles, spin a +whirl, wx wy wz qw qx qy qz: q + h w
+	;q, made a turn again
 	(vp-ddef (wx wy wz qw qx qy qz nx ny nz))
 	(vp-simd vp-load-rcd `(,spin) (step-at '(0 0 0 0 0 0 0)) `(,wx ,wy ,wz ,qw ,qx ,qy ,qz))
 	;nw, qw less h of the sum of wx qx, wy qy and wz qz
@@ -85,7 +85,7 @@
 	(vp-mul-dd half nx)
 	(vp-cpy-dd qw ny)
 	(vp-sub-dd nx ny)
-	(vp-store-drc ny spin (* 3 +long_size))
+	(vp-store-drc ny spin (* +whirl_w +long_size))
 	;each of the rest, q of it and h of w of it by qw and the cross
 	(each (lambda ((to wa q wb qc wc qb))
 			;q + h (wa qw + (wb qc - wc qb)), kept in nx to nz till all
@@ -103,7 +103,7 @@
 			(vp-cpy-dd work to))
 		`((,nx ,wx ,qx ,wy ,qz ,wz ,qy) (,ny ,wy ,qy ,wz ,qx ,wx ,qz) (,nz ,wz ,qz ,wx ,qy ,wy ,qx)))
 	;made a turn again, 1 over the root of the sum of the squares
-	(vp-load-rcd spin (* 3 +long_size) qw)
+	(vp-load-rcd spin (* +whirl_w +long_size) qw)
 	(vp-cpy-dd qw wx)
 	(vp-mul-dd qw wx)
 	(each (lambda (n)
@@ -116,7 +116,7 @@
 	(vp-div-dd wx wy)
 	(step-scale `(,qw ,nx ,ny ,nz) wy)
 	(vp-simd vp-store-drc `(,qw ,nx ,ny ,nz) `(,spin)
-		`(,(* 3 +long_size) ,(* 4 +long_size) ,(* 5 +long_size) ,(* 6 +long_size))))
+		`(,(* +whirl_w +long_size) ,(* +whirl_i +long_size) ,(* +whirl_j +long_size) ,(* +whirl_k +long_size))))
 
 (def-func (path-to-absolute "./step"))
 	;inputs
@@ -740,8 +740,8 @@
 (def-func-end)
 
 ;the frame of extent and meet, lib/physics/collide.inc: of each of two
-;bounds, its kind, 0 a ball, 1 a box, its reach or its half sizes, and its
-;turn, if it has one; the way from the first to the second; what one ball
+;bounds, its kind, a +bound, its reach or its half sizes, and its turn, if
+;it has one; the way from the first to the second; what one ball
 ;and one box is met as; the way out, how deep, and the best way yet of two
 ;boxes; then the 15 ways that may part two boxes, three each, after it
 
@@ -793,7 +793,7 @@
 		(assign `((,item +num_value)) `(,value))
 		(assign `(,value) `((:rsp ,r)))
 	(elseif `(,len = 4))
-		(vp-cpy-cr 1 item)
+		(vp-cpy-cr +bound_box item)
 		(assign `(,item) `((:rsp ,k)))
 		(each (lambda (i)
 				(vp-load-rcr elems (* (inc i) +ptr_size) item)
@@ -914,7 +914,7 @@
 	(vp-rdef (kind turned reach) '(:r10 :r12 :r13))
 	(vp-ddef (wx wy wz))
 	(vp-ddef (half) '(:d13))
-	(vpif `(,kind = 0))
+	(vpif `(,kind = +bound_ball))
 		;a ball, its reach each way
 		(assign '((:rsp meet_ra)) `(,reach))
 		(vp-simd vp-store-rrc `(,reach) '(:rsp) (meet-ats meet_w 3))
@@ -1454,12 +1454,12 @@
 ;and the way, or to miss. The meet of collide-meet, and of collide-pairs
 ;for each pair it tests
 (defun meet-core ()
-	;a b the kinds of the two, then whether each is turned
+	;a b the kinds of the two, each a +bound, then whether each is turned
 	(vp-rdef (a b) '(:r10 :r11))
 	(vp-ddef (work minus) '(:d0 :d15))
 	(assign '((:rsp meet_ka) (:rsp meet_kb)) `(,a ,b))
-	(vpif `(,a = 0))
-		(vpif `(,b = 0))
+	(vpif `(,a = +bound_ball))
+		(vpif `(,b = +bound_ball))
 			(meet-balls)
 		(else)
 			;the ball in the box's frame, from the box
@@ -1477,7 +1477,7 @@
 				'(0 1 2))
 			(goto 'ball_box)
 		(endif)
-	(elseif `(,b = 0))
+	(elseif `(,b = +bound_ball))
 		(meet-copy meet_rb meet_r 1)
 		(meet-copy meet_ha meet_h 3)
 		(meet-copy meet_qa_on meet_q_on 1)
@@ -1588,8 +1588,9 @@
 
 (defun pairs-body (x k r h on q)
 	;the bound of body x, a register of its number, to the meet's frame:
-	;a ball if its reach is not under 0, its reach, else a box, its half
-	;sizes; its turn and has it one. Trashes :r10 :r11 :r12
+	;+bound_ball and its reach if that is not under 0, else +bound_box and
+	;its half sizes, the sign of the reach the kind's number; its turn, and
+	;has it one. Trashes :r10 :r11 :r12
 	(vp-rdef (base at value) '(:r10 :r11 :r12))
 	(assign '((:rsp pairs_reaches)) `(,base))
 	(vp-cpy-rr x at)
@@ -1646,17 +1647,15 @@
 	(call :num :create `((:rsp ,field)) '(:r0)))
 
 ;the grid of the broad phase, a hash of the bodies by the cells their
-;boxes square to the world cover, a list a Collide keeps: its cell, a
-;doubles of one; its dims, a nums, the cells round the world each way, 0
-;a way it does not wrap, how many slots its table has, the limit and the
-;stamp; then seven nums of its own. A cell's slot is by its three
-;numbers, their place in a world that wraps every way, else hashed; each
-;slot a run of the bodies in it, starts where each run begins in items;
-;ranges each body's cells, six numbers, the least and most each way;
-;flags 0 one in the table, 1 a wide one, that covers more cells than the
-;limit, in wide and looked at by every look, 2 one gone; stamps a number
-;a body, that of the last look to see it, so one in several cells is
-;seen once. The frame: the pairs', then the grid's own
+;boxes square to the world cover, a list a Collide keeps, a +grid: its
+;cell, a doubles of one; its dims, a nums, a +grid_dim; then seven nums of
+;its own. A cell's slot is by its three numbers, their place in a world
+;that wraps every way, else hashed; each slot a run of the bodies in it,
+;starts where each run begins in items; ranges each body's cells, six
+;numbers, the least and most each way; flags a +grid_flag each, a wide one
+;in wide and looked at by every look; stamps a number a body, that of the
+;last look to see it, so one in several cells is seen once. The frame: the
+;pairs', then the grid's own
 (structure grid pairs_size
 	(ptr g_centres g_sizes g_ranks g_dims)
 	(ptr o_starts o_fill o_items o_ranges o_flags o_wide o_stamps)
@@ -1666,10 +1665,8 @@
 	(ptr main still))
 
 ;where a body's rank says it is still, (:add_shape) :still, and a grid's
-;dims say which it holds: 0 all, 1 those that are not still, 2 those that are
+;dims say which it holds, a +grid_holds
 (defq +grid_still_shift (+ +collide_id_bits 1 +collide_every_bits 1))
-
-(defq +grid_stamp (* 5 +long_size))
 
 (defun grid-bind (g err)
 	;the grid, a register of the list, to the frame, checked. Trashes g
@@ -1681,10 +1678,10 @@
 	(assign `((,g +obj_vtable) (@ ,(f-path :list :vtable))) '(:r3 :r4))
 	(gotoif '(:r3 /= :r4) err)
 	(assign `((,g +array_length)) '(:r3))
-	(gotoif '(:r3 /= 9) err)
+	(gotoif '(:r3 /= +grid_size) err)
 	(assign `((,g +array_begin)) `(,g))
 	;the cell, over 0
-	(vp-load-rcr g 0 :r3)
+	(vp-load-rcr g (* +grid_cell +long_size) :r3)
 	(assign `((:r3 +obj_vtable) (@ ,(f-path :doubles :vtable))) '(:r4 :r5))
 	(gotoif '(:r4 /= :r5) err)
 	(assign '((:r3 +array_length)) '(:r4))
@@ -1703,20 +1700,20 @@
 			(assign '((:r3 +obj_vtable)) '(:r4))
 			(gotoif '(:r4 /= :r5) err)
 			(assign '(:r3) `((:rsp ,field))))
-		'(1 2 3 4 5 6 7 8)
+		(list +grid_dims +grid_starts +grid_fill +grid_items +grid_ranges +grid_flags +grid_wide +grid_stamps)
 		'(grid_g_dims grid_o_starts grid_o_fill grid_o_items grid_o_ranges grid_o_flags grid_o_wide grid_o_stamps))
 	;the dims: the cells each way none under 0, a slot at the least, a
 	;cell's its place if the world wraps every way and the slots are as
 	;many as its cells, else a power of two that the cells are hashed to
 	(assign '((:rsp grid_g_dims)) `(,dims))
 	(assign `((,dims +array_length)) `(,work))
-	(gotoif `(,work /= 7) err)
+	(gotoif `(,work /= +grid_dim_size) err)
 	(assign `((,dims +array_begin)) `(,dims))
 	(assign `(,dims) '((:rsp grid_g_dims)))
 	;which it holds
-	(vp-load-rcr dims (* 6 +long_size) work)
-	(gotoif `(,work < 0) err)
-	(gotoif `(,work > 2) err)
+	(vp-load-rcr dims (* +grid_dim_holds +long_size) work)
+	(gotoif `(,work < +grid_holds_all) err)
+	(gotoif `(,work > +grid_holds_still) err)
 	(assign `(,work) '((:rsp grid_holds)))
 	(vp-simd vp-load-rcr `(,dims) (step-at '(0 0 0 0 0)) `(,nx ,ny ,nz ,slots ,limit))
 	(each (lambda (r bits)
@@ -1780,10 +1777,10 @@
 	;on to skip if the grid does not hold a body of this rank: one of all,
 	;or of those still, or not, as the rank's top. Trashes work, holds
 	(assign '((:rsp grid_holds)) `(,holds))
-	(vpif `(,holds /= 0))
+	(vpif `(,holds /= +grid_holds_all))
 		(vp-cpy-rr rank work)
 		(vp-shr-cr +grid_still_shift work)
-		(vp-add-cr 1 work)
+		(vp-add-cr +grid_holds_moving work)
 		(gotoif `(,work /= ,holds) skip)
 	(endif))
 
@@ -1813,9 +1810,9 @@
 	;a new stamp, of the grid's dims, to the frame. Trashes :r8 :r9
 	(vp-rdef (dims stamp) '(:r8 :r9))
 	(assign '((:rsp grid_g_dims)) `(,dims))
-	(vp-load-rcr dims +grid_stamp stamp)
+	(vp-load-rcr dims (* +grid_dim_stamp +long_size) stamp)
 	(vp-add-cr 1 stamp)
-	(vp-store-rrc stamp dims +grid_stamp)
+	(vp-store-rrc stamp dims (* +grid_dim_stamp +long_size))
 	(assign `(,stamp) '((:rsp grid_stamp))))
 
 (defun grid-cell ()
@@ -2126,7 +2123,7 @@
 	(vp-add-cr +long_size out))
 
 (defun file-filed (li lx ly lz body)
-	;each body in the table, flag 0, its number in grid_i, its cells run
+	;each body in the table, +grid_flag_filed, its number in grid_i, its cells run
 	;by the body, (grid-cells)
 	(vp-rdef (filed_i filed_base filed_at filed_flag) '(:r0 :r1 :r2 :r3))
 	(vp-xor-rr filed_i filed_i)
@@ -2138,7 +2135,7 @@
 		(vp-cpy-rr filed_i filed_at)
 		(vp-shl-cr (log2 +long_size) filed_at)
 		(vp-load-rrr filed_base filed_at filed_flag)
-		(vpif `(,filed_flag = 0))
+		(vpif `(,filed_flag = +grid_flag_filed))
 			(grid-range filed_i)
 			(grid-cells lx ly lz body)
 		(endif)
@@ -2160,10 +2157,10 @@
 		(vp-shl-cr (log2 +long_size) at)
 		(vp-load-rrr ranks at value)
 		(assign '((:rsp grid_holds)) `(,holds))
-		(vpif `(,holds /= 0) `(,value /= 0))
+		(vpif `(,holds /= +grid_holds_all) `(,value /= 0))
 			(vp-cpy-rr value work)
 			(vp-shr-cr +grid_still_shift work)
-			(vp-add-cr 1 work)
+			(vp-add-cr +grid_holds_moving work)
 			(vpif `(,work /= ,holds))
 				(vp-xor-rr value value)
 			(endif)
@@ -2528,9 +2525,7 @@
 	(long ta ta1 ta2 ta3 tb tb1 tb2 tb3 turns)
 	(long ra ra1 ra2 rb rb1 rb2 e))
 
-(defq +boxes_corner 4 +boxes_point 7 +boxes_points 16
-	;a rule of two kinds of boxes, (pairs-boxes), (. physics :boxes)
-	+rule_nums 5 +rule_bounce 0 +rule_grind 1 +rule_lean 2 +rule_bias 3 +rule_most 4)
+(defq +boxes_corner 4 +boxes_point 7 +boxes_points 16)
 (defq +boxes_frame (align (+ boxes_size (* (+ (* 8 +boxes_corner) (* +boxes_points +boxes_point)) +long_size)) 16))
 
 (defun boxes-corner (k)
@@ -2676,9 +2671,9 @@
 	;Trashes :r0-:r2 :r13 :r14 :d0-:d3
 	(vp-rdef (body base value) '(:r0 :r1 :r2))
 	(boxes-vec id 'hit_vels v 3 err)
-	(boxes-vec id 'hit_spins w 7 err)
+	(boxes-vec id 'hit_spins w +whirl_size err)
 	(each (lambda (k)
-			(vp-load-rcd value (* (+ k 3) +long_size) :d0)
+			(vp-load-rcd value (* (+ k +whirl_turn_first) +long_size) :d0)
 			(vp-store-drc :d0 :rsp (meet-at boxes_q k)))
 		'(0 1 2 3))
 	(meet-const (n2d 0) :d0)
@@ -3017,7 +3012,7 @@
 (defun boxes-bind (g err)
 	;the world's boxes, a register of the list, to the frame, checked:
 	;the Mover's places, how many bodies there are the fewer of them and
-	;its own, the rules, five doubles each, and the ground's body, a nums of
+	;its own, the rules, a +box_rule each, and the ground's body, a nums of
 	;one. Trashes g and :r3-:r6
 	(vp-rdef (item work want n) '(:r3 :r4 :r5 :r6))
 	(assign `((,g +obj_vtable) (@ ,(f-path :list :vtable))) `(,item ,work))
@@ -3054,37 +3049,37 @@
 
 (defun pairs-boxes (err)
 	;two of kinds a world has told it are boxes to kick apart, (. physics
-	;:boxes), their route in :r7, under 0: less one, less twice which rule,
-	;less one more if the pair's two go the other way round. To bounce if
+	;:boxes), their route in :r7, from +route_boxes down, which rule and its
+	;+route_way: how far down it is, all of its bits turned. To bounce if
 	;either is a ball. The frame set for (boxes-core): a the first of the
 	;rule's kinds, b fixed if it is of the ground's body; and if the way
-	;between them leans more than the rule says, +rule_lean, from up or
+	;between them leans more than the rule says, +box_rule_lean, from up or
 	;down, they close more up and down than across, and they are in each
-	;other up and down less than +rule_bias times as far as how deep, then
+	;other up and down less than +box_rule_bias times as far as how deep, then
 	;up or down, the one higher up, and no deeper than that, the least they
-	;are in each other, nor +rule_most
+	;are in each other, nor +box_rule_most
 	(vp-rdef (flip rule lo hi movers body_a body_b n at base other) '(:r0 :r7 :r1 :r2 :r3 :r4 :r5 :r6 :r8 :r9 :r10))
 	(vp-ddef (wy k ca ea alo ahi blo bhi) '(:d0 :d1 :d2 :d3 :d4 :d5 :d6 :d7))
 	(vp-ddef (vx vy vz across) '(:d8 :d9 :d10 :d11))
 	(assign '((:rsp boxes_on) (:rsp meet_ka) (:rsp meet_kb)) `(,at ,lo ,hi))
 	(gotoif `(,at = 0) err)
-	(gotoif `(,lo = 0) 'bounce)
-	(gotoif `(,hi = 0) 'bounce)
+	(gotoif `(,lo = +bound_ball) 'bounce)
+	(gotoif `(,hi = +bound_ball) 'bounce)
 	;which rule, and is it the other way round
-	(vp-xor-cr -1 rule)
+	(vp-xor-cr +route_boxes rule)
 	(vp-cpy-rr rule flip)
-	(vp-and-cr 1 flip)
-	(vp-shr-cr 1 rule)
-	(vp-mul-cr +rule_nums rule)
+	(vp-and-cr +route_way_other flip)
+	(vp-shr-cr (log2 +route_way_size) rule)
+	(vp-mul-cr +box_rule_size rule)
 	(assign '((:rsp boxes_rules_n) (:rsp boxes_rules)) `(,n ,base))
 	(vp-cpy-rr rule at)
-	(vp-add-cr +rule_nums at)
+	(vp-add-cr +box_rule_size at)
 	(gotoif `(,at > ,n) err)
 	(vp-shl-cr (log2 +long_size) rule)
 	(vp-add-rr base rule)
-	(vp-load-rcr rule (* +rule_bounce +long_size) at)
+	(vp-load-rcr rule (* +box_rule_bounce +long_size) at)
 	(assign `(,at) '((:rsp boxes_bounce)))
-	(vp-load-rcr rule (* +rule_grind +long_size) at)
+	(vp-load-rcr rule (* +box_rule_grind +long_size) at)
 	(assign `(,at) '((:rsp boxes_grind)))
 	;a and b, their half sizes, and the way from a to b
 	(assign '((:rsp pairs_lo) (:rsp pairs_hi)) `(,lo ,hi))
@@ -3128,7 +3123,7 @@
 	;up or down, if it is to be
 	(vp-load-rcd :rsp (meet-at boxes_w 1) wy)
 	(vp-abs-dd wy wy)
-	(vp-load-rcd rule (* +rule_lean +long_size) k)
+	(vp-load-rcd rule (* +box_rule_lean +long_size) k)
 	(vpif `(,wy < ,k))
 		;how a moves to b
 		(assign '((:rsp hit_vels)) `(,base))
@@ -3169,11 +3164,11 @@
 			(vp-max-dd blo ea)
 			(vp-sub-dd ea ca)
 			(vp-load-rcd :rsp boxes_depth ea)
-			(vp-load-rcd rule (* +rule_bias +long_size) k)
+			(vp-load-rcd rule (* +box_rule_bias +long_size) k)
 			(vp-mul-dd ea k)
 			(vpif `(,ca < ,k))
 				(vp-min-dd ea ca)
-				(vp-load-rcd rule (* +rule_most +long_size) k)
+				(vp-load-rcd rule (* +box_rule_most +long_size) k)
 				(vp-min-dd k ca)
 				(vp-store-drc ca :rsp boxes_depth)
 				(meet-const (n2d 0) k)
@@ -3298,7 +3293,7 @@
 	(vp-cpy-rr due wide)
 	(vp-shl-cr (log2 +long_size) wide)
 	(vp-load-rrr flags wide wide)
-	(vpif `(,wide /= 0))
+	(vpif `(,wide /= +grid_flag_filed))
 		;every body there is, in turn
 		(assign '((:rsp pairs_hits) (:rsp pairs_ranks) (:rsp grid_stamps)) `(,out ,ranks ,stamps))
 		(assign `((,out +array_begin)) `(,out))
@@ -3489,7 +3484,7 @@
 	(vp-add-rr kind_b kind_a)
 	(vp-shl-cr (log2 +long_size) kind_a)
 	(vp-load-rrr routes kind_a route)
-	(vpif `(,route = 0))
+	(vpif `(,route = +route_none))
 		;a sense has 0 at the top of its rank
 		(assign '((:rsp pairs_ranks)) `(,table))
 		(vp-simd vp-load-rrr `(,table) `(,lo ,hi) `(,rank_a ,rank_b))
@@ -3500,13 +3495,13 @@
 		(goto 'bounce)
 	(endif)
 	;one with a handler, told; two boxes to kick apart here
-	(gotoif `(,route = 1) 'listed)
-	(gotoif `(,route < 0) 'boxes)
+	(gotoif `(,route = +route_told) 'listed)
+	(gotoif `(,route < +route_none) 'boxes)
 	;which nums, and is it the other way round; the things of the two
 	(vp-cpy-rr route flip)
-	(vp-and-cr 1 flip)
-	(vp-shr-cr 1 route)
-	(vp-sub-cr 1 route)
+	(vp-and-cr +route_way_other flip)
+	(vp-shr-cr (log2 +route_way_size) route)
+	(vp-sub-cr (/ +route_gather +route_way_size) route)
 	(assign '((:rsp pairs_gathers)) `(,gather))
 	(assign `((,gather +obj_vtable) (@ ,(f-path :list :vtable))) `(,vt ,want))
 	(gotoif `(,vt /= ,want) 'error_out)
@@ -3583,22 +3578,21 @@
 	;types it meets; hits as many as the
 	;bodies at the least. A world of kinds routes some pairs: nk kinds, 0
 	;for none, kinds each body's, routes nk by nk, by the kinds of a and b,
-	;0 or 1 a pair that is listed as above, else one gathered, twice one
-	;more than which nums of gathers, and 1 if its two go the other way
-	;round:
+	;a +route each, +route_none or +route_told a pair that is listed as
+	;above, else one gathered, by which nums of gathers and its +route_way:
 	;to that nums three numbers, the things of the two, of things, and how
-	;many calls, no list made of it; and a pair of a sense, of a route of
-	;0, is let go of, there is nothing to tell it to, one of a route of 1
-	;has a handler. What a body meets is
+	;many calls, no list made of it; and a pair of a sense, of
+	;+route_none, is let go of, there is nothing to tell it to, one of
+	;+route_told has a handler. What a body meets is
 	;kept, if kept is not :nil and has a nums for it, a list, an entry a
 	;body: emptied as the body is due, then the other of each pair it
 	;leads on its end, its thing in a world of kinds, whatever its route.
-	;And two of a route of 0, neither a sense, are bounced here, not
+	;And two of +route_none, neither a sense, are bounced here, not
 	;listed, if block is not :nil, a Mover's own, (hit-bind): its hit of
 	;the two bodies of the Mover that movers, a nums, has for them, each
-	;as far as its bound reaches, (hit-core). One of a route under 0 is two
+	;as far as its bound reaches, (hit-core). One from +route_boxes down is two
 	;boxes kicked apart here at their corners, (pairs-boxes), if boxes is
-	;not :nil, a list: the Mover's places, the rules, +rule_nums doubles
+	;not :nil, a list: the Mover's places, the rules, a +box_rule
 	;each, and a nums of the Mover's body that is the ground. The grid holds all the
 	;bodies, or, if still is a grid and not :nil, those that are not
 	;still, and still those that are, filed only as they change: a body
@@ -3972,9 +3966,8 @@
 (def-func-end)
 
 (defun file-range ()
-	;each body's cells, and is it wide, or gone: its flag 0 one in the
-	;table, 1 a wide one, 2 one gone; one that covers more cells than the
-	;limit is wide
+	;each body's cells, and its flag, a +grid_flag; one that covers more
+	;cells than the limit is wide
 	(vp-rdef (i centres sizes ranges off cnt flag_at over) '(:r0 :r1 :r2 :r3 :r4 :r9 :r10 :r11))
 	(vp-rdef (n at rank) '(:r1 :r2 :r3))
 	(vp-rdef (ranks) '(:r1))
@@ -3991,7 +3984,7 @@
 		(vp-shl-cr (log2 +long_size) at)
 		(vp-add-rr at flag_at)
 		(vp-load-rrr ranks at rank)
-		(vp-cpy-cr 2 flag)
+		(vp-cpy-cr +grid_flag_gone flag)
 		(gotoif `(,rank = 0) 'flagged)
 		(grid-holds rank :r1 :r4 'flagged)
 		(assign '((:rsp grid_g_centres) (:rsp grid_g_sizes) (:rsp grid_ranges) (:rsp grid_limit)) `(,centres ,sizes ,ranges ,over))
@@ -4009,7 +4002,7 @@
 			(vp-store-rrr i wide wide_at)
 			(vp-add-cr 1 wides)
 			(assign `(,wides) '((:rsp grid_wides)))
-			(vp-cpy-cr 1 flag)
+			(vp-cpy-cr +grid_flag_wide flag)
 		(else)
 			(vp-xor-rr flag flag)
 		(endif)
@@ -4546,7 +4539,7 @@
 	(vp-rdef (kind on) '(:r10 :r11))
 	(vp-ddef (t a b c h o w lo hi zero tiny r) '(:d0 :d1 :d2 :d3 :d4 :d5 :d6 :d7 :d8 :d9 :d10 :d11))
 	(assign '((:rsp meet_kb)) `(,kind))
-	(vpif `(,kind = 0))
+	(vpif `(,kind = +bound_ball))
 		;a ball: its reach and r, rr; b the way along o, c o along itself less
 		;rr rr; met at once if inside, never if going away, or if it misses
 		(meet-dot meet_d cast_way b)

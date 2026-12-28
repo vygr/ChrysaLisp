@@ -47,7 +47,8 @@
             .shader, which is of a language of its own.
     coded   a number where a call takes a code that has a
             name: (stream-seek s 0 0) is +from_start,
-            (host-new? 6) is +host_can_post.
+            (host-new? 6) is +host_can_post, (bits? way 2)
+            is one of a (bits), and (odd? n) asks of a 1.
     twice   a key that a (scatter (Fmap) key val ...) is given
             two times: only the last is had by it.
     halves  in a .shader, one name held against two halves or
@@ -343,7 +344,7 @@
 (defun found (file node name &rest text)
 	;kept till the file has been gone through, what is not to be said of
 	;a line may be told after the thing on it is found
-	(push *found* (list (second node) (cat file " (" (str (second node)) ") " name ": " (apply (const cat) text)))))
+	(push *found* (list (elem-get node +tree_node_line) (cat file " (" (str (elem-get node +tree_node_line)) ") " name ": " (apply (const cat) text)))))
 
 (defun forms-of (kids)
 	; (forms-of kids) -> forms
@@ -354,10 +355,10 @@
 	(defq forms (list) quoted :nil)
 	(each (lambda (kid)
 			(cond
-				((find (first kid) '(:comment :blank)))
-				((and (eql (first kid) :symbol) (= (bskip +char_class_quote (third kid) 0) (length (third kid))))
+				((find (elem-get kid +tree_node_kind) '(:comment :blank)))
+				((and (eql (elem-get kid +tree_node_kind) :symbol) (= (bskip +char_class_quote (elem-get kid +tree_node_body) 0) (length (elem-get kid +tree_node_body))))
 					(setq quoted :t))
-				(quoted (push forms (list :quoted (second kid) kid)) (setq quoted :nil))
+				(quoted (push forms (list :quoted (elem-get kid +tree_node_line) kid)) (setq quoted :nil))
 				((push forms kid))))
 		kids)
 	forms)
@@ -366,8 +367,8 @@
 	; (node-text node) -> str
 	;a node as it would be written on one line, as tree-text has it, and a
 	;quoted one, (:quoted line node), check's own, which the tree does not
-	;write, after its '
-	(if (eql (first node) :quoted) (cat "'" (tree-text (third node))) (tree-text node)))
+	;write, after its '. One that is not there, :nil, is ""
+	(if (eql (first node) :quoted) (cat "'" (tree-text (elem-get node +tree_node_body))) (tree-text node)))
 
 (defun check-progn (file forms head)
 	(cond
@@ -391,14 +392,14 @@
 	(when (and (defq at (. *class_at* :find head)) (> (length forms) at)
 			(eql (first (defq arg (elem-get forms at))) :string1))
 		;the string as it is read, a \t in it a tab
-		(defq cls (catch (first (read (string-stream (third arg)))) :t))
+		(defq cls (catch (first (read (string-stream (elem-get arg +tree_node_body)))) :t))
 		(and (str? cls) (> (length cls) 1) (nql cls (char-class cls))
-			(found file arg "class" (third arg) " given to (" head ") is not in order, (char-class " (third arg) ")"))))
+			(found file arg "class" (elem-get arg +tree_node_body) " given to (" head ") is not in order, (char-class " (elem-get arg +tree_node_body) ")"))))
 
 (defun check-places (file node)
 	;a shader's number is a fixed made a decimal of 4 places, (sh-decimal),
 	;a 0 on its end is no place
-	(and (find (first node) '(:number :symbol)) (nempty? (defq text (third node)))
+	(and (find (elem-get node +tree_node_kind) '(:number :symbol)) (nempty? (defq text (elem-get node +tree_node_body)))
 		(defq digits (if (find (first text) "+-") (rest text) text))
 		(nempty? digits) (= (bskip +char_class_decimal digits 0) (length digits))
 		(defq dot (find "." digits))
@@ -407,7 +408,7 @@
 
 (defun check-zero (file node)
 	;a number with a sign before it is read as a symbol by the tree
-	(and (find (first node) '(:number :symbol)) (nempty? (defq text (third node)))
+	(and (find (elem-get node +tree_node_kind) '(:number :symbol)) (nempty? (defq text (elem-get node +tree_node_body)))
 		(defq digits (if (find (first text) "+-") (rest text) text))
 		(nempty? digits) (find (first digits) "0123456789.")
 		(find "." digits) (not (find "x" digits)) (not (find "e" digits))
@@ -420,7 +421,7 @@
 	;first digit and all the letters, digits and points after it, its
 	;base by the second, x o or b, else 10, and of those only up to the
 	;first that is not a digit of its base, or a second point
-	(and (find (first node) '(:number :symbol)) (nempty? (defq text (third node)))
+	(and (find (elem-get node +tree_node_kind) '(:number :symbol)) (nempty? (defq text (elem-get node +tree_node_body)))
 		(defq digits (if (eql (first text) "-") (rest text) text))
 		(nempty? digits) (find (first digits) "0123456789")
 		(defq low (to-lower digits) at 0 points 0
@@ -442,25 +443,25 @@
 	;function is taken as a call of it, the name is bound to the function
 	;as the code is read, and the variable is never looked at
 	(each (lambda (node)
-			(and (eql (first node) :symbol) (. *root_names* :find (third node))
-				(found file node "shadow" (third node) " as a test of (" head ") is taken as the function of the system, not the variable")))
+			(and (eql (elem-get node +tree_node_kind) :symbol) (. *root_names* :find (elem-get node +tree_node_body))
+				(found file node "shadow" (elem-get node +tree_node_body) " as a test of (" head ") is taken as the function of the system, not the variable")))
 		(cond
 			((find head '("and" "or")) (rest forms))
 			((find head '("cond" "condn"))
-				(map (# (first (forms-of (third %0)))) (filter! (# (and (eql (first %0) :form) (nempty? (forms-of (third %0))))) forms 1 -1)))
+				(map (# (first (forms-of (elem-get %0 +tree_node_body)))) (filter! (# (and (eql (elem-get %0 +tree_node_kind) :form) (nempty? (forms-of (elem-get %0 +tree_node_body))))) forms 1 -1)))
 			((list)))))
 
 (defun check-const (file kids)
 	;in a (defq), a + name, a ' and nothing but, and a list
-	(defq kids (filter (# (not (find (first %0) '(:comment :blank)))) kids))
+	(defq kids (filter (# (not (find (elem-get %0 +tree_node_kind) '(:comment :blank)))) kids))
 	(each (lambda (name quote lst)
-			(and (eql (first name) :symbol) (starts-with "+" (third name))
-				(eql (first quote) :symbol) (eql (third quote) "'") (eql (first lst) :form)
+			(and (eql (elem-get name +tree_node_kind) :symbol) (starts-with "+" (elem-get name +tree_node_body))
+				(eql (elem-get quote +tree_node_kind) :symbol) (eql (elem-get quote +tree_node_body) "'") (eql (elem-get lst +tree_node_kind) :form)
 				;one that begins with a string or a number is no form to run,
 				;one that begins with a name may be meant as one
-				(nempty? (defq in (forms-of (third lst))))
+				(nempty? (defq in (forms-of (elem-get lst +tree_node_body))))
 				(find (first (first in)) '(:string1 :string2 :number))
-				(found file name "const" (third name) " is a list quoted once, ''(...)")))
+				(found file name "const" (elem-get name +tree_node_body) " is a list quoted once, ''(...)")))
 		kids (rest kids) (rest (rest kids))))
 
 (defun check-early (file kids)
@@ -468,24 +469,24 @@
 	;what is after it in the same (defq). The name is made a constant by
 	;the (defq), so till that is done it is looked for as a variable is,
 	;and what is found is (quote (...))
-	(defq kids (filter (# (not (find (first %0) '(:comment :blank)))) kids))
+	(defq kids (filter (# (not (find (elem-get %0 +tree_node_kind) '(:comment :blank)))) kids))
 	(each (lambda (name)
 			(defq at (inc (!)))
-			(when (and (eql (first name) :symbol) (starts-with "+" (third name)) (< at (length kids))
+			(when (and (eql (elem-get name +tree_node_kind) :symbol) (starts-with "+" (elem-get name +tree_node_body)) (< at (length kids))
 					(eql (first (defq quote (elem-get kids at))) :symbol)
-					(= (bskip +char_class_quote (third quote) 0) (length (third quote))))
+					(= (bskip +char_class_quote (elem-get quote +tree_node_body) 0) (length (elem-get quote +tree_node_body))))
 				;past the quotes, to the list
 				(while (and (< at (length kids)) (eql (first (defq lst (elem-get kids at))) :symbol)
-						(= (bskip +char_class_quote (third lst) 0) (length (third lst))))
+						(= (bskip +char_class_quote (elem-get lst +tree_node_body) 0) (length (elem-get lst +tree_node_body))))
 					(++ at))
 				(when (and (< at (length kids)) (eql (first (elem-get kids at)) :form))
 					(defq todo (list (slice kids (inc at) -1)))
 					(while (defq nodes (pop todo))
 						(each (lambda (node)
 								(cond
-									((eql (first node) :form) (push todo (third node)))
-									((and (eql (first node) :symbol) (eql (third node) (third name)))
-										(found file node "early" (third name) " is used in the (defq) that makes it, where it is not yet a constant, use it in a later (defq)"))))
+									((eql (elem-get node +tree_node_kind) :form) (push todo (elem-get node +tree_node_body)))
+									((and (eql (elem-get node +tree_node_kind) :symbol) (eql (elem-get node +tree_node_body) (elem-get name +tree_node_body)))
+										(found file node "early" (elem-get name +tree_node_body) " is used in the (defq) that makes it, where it is not yet a constant, use it in a later (defq)"))))
 							nodes)))))
 		kids))
 
@@ -496,7 +497,7 @@
 	;the same order", "That's because it just runs :array :eql !"
 	(and (find head '("eql" "nql")) (= (length forms) 3)
 		(some! (lambda (arg)
-				(and (eql (first arg) :quoted) (defq inner (tree-form? (third arg)))
+				(and (eql (elem-get arg +tree_node_kind) :quoted) (defq inner (tree-form? (elem-get arg +tree_node_body)))
 					(some (# (find (first %0) '(:form :string1 :string2))) (forms-of inner)))) (list forms) :nil 1 -1)
 		(found file (second forms) "eqlist" "(" head ") of a quoted list with a str or a list in it, those are never the same objects as another's, compare (str ) of each")))
 
@@ -513,7 +514,7 @@
 	(while (defq names (pop todo))
 		(setq names (forms-of names))
 		(each (# (if (defq inner (tree-form? %0)) (push todo inner))) names)
-		(and (defq at (some (# (and (eql (first %0) :symbol) (eql (third %0) "&ignore") (!))) names))
+		(and (defq at (some (# (and (eql (elem-get %0 +tree_node_kind) :symbol) (eql (elem-get %0 +tree_node_body) "&ignore") (!))) names))
 			(< (inc at) (length names))
 			(found file (elem-get names at) "ignore" "names after &ignore are never bound, it ends the list; & takes one thing and binds nothing"))
 		;a bind of what is not wanted to the end of what it is given, its
@@ -521,9 +522,9 @@
 		;error if there is, which is seldom what is meant. Not with &most or
 		;&rest, where the & after is a place of its own
 		(and (eql head "bind") (nempty? names)
-			(defq amp (# (and (eql (first %0) :symbol) (eql (third %0) "&"))))
+			(defq amp (# (and (eql (elem-get %0 +tree_node_kind) :symbol) (eql (elem-get %0 +tree_node_body) "&"))))
 			(amp (last names))
-			(notany (# (and (eql (first %0) :symbol) (find (third %0) '("&most" "&rest")))) names)
+			(notany (# (and (eql (elem-get %0 +tree_node_kind) :symbol) (find (elem-get %0 +tree_node_body) '("&most" "&rest")))) names)
 			(defq at (length names))
 			(progn (while (and (> at 0) (amp (elem-get names (dec at)))) (setq at (dec at))) :t)
 			(found file (elem-get names at) "ignore" "a bind that ends in & is an error if given more, &ignore says the rest is not wanted; ;check off if more is an error"))))
@@ -551,7 +552,7 @@
 			((and (eql head "defun") (> (length forms) 3)) 2)
 			((and (eql head "lambda") (> (length forms) 2)) 1))
 		names (if (and at (defq params (tree-form? (elem-get forms at))))
-			(filter (# (and (eql (first %0) :symbol) (. *root_names* :find (third %0)))) (forms-of params))
+			(filter (# (and (eql (elem-get %0 +tree_node_kind) :symbol) (. *root_names* :find (elem-get %0 +tree_node_body)))) (forms-of params))
 			(list)))
 	(when (nempty? names)
 		(defq names (map (const third) names) todo (map (const tree-form?) (filter! (const tree-form?) forms (inc at) -1)))
@@ -652,7 +653,7 @@
 (defun seconds-of (node)
 	; (seconds-of node) -> :nil | num
 	;how many whole seconds a number written there is of, in microseconds
-	(and (find (first node) '(:number :symbol)) (nempty? (defq text (third node)))
+	(and (find (elem-get node +tree_node_kind) '(:number :symbol)) (nempty? (defq text (elem-get node +tree_node_body)))
 		(= (bskip (const (char-class "0-9")) text 0) (length text))
 		(> (defq num (str-to-num text)) 0) (= (% num +second) 0) (/ num +second)))
 
@@ -687,7 +688,7 @@
 ;the calls that take a code, which of what they are given it is, and the
 ;set of its names
 (defq +coded_calls ''(("stream-seek" 3 "+from") ("file-stream" 2 "+file_open") ("pii-open" 2 "+file_open")
-	("host-new?" 1 "+host_can") ("task-priority" 1 "+tk_priority") ("gpu-notify" 2 "+gpu_tell")))
+	("host-new?" 1 "+host_can") ("task-priority" 1 "+tk_priority") ("gpu-notify" 2 "+gpu_tell") ("bits?" 2 "a (bits)")))
 
 (defun check-coded (file top)
 	;a code written as its number, one digit or two, where a call takes it
@@ -697,9 +698,9 @@
 				(bind '(name at set) row)
 				(when (> (length forms) at)
 					(defq arg (elem-get forms at))
-					(and (find (first arg) '(:number :symbol)) (< (length (third arg)) 3)
-						(= (bskip +char_class_decimal (third arg) 0) (length (third arg)))
-						(found file arg "coded" (third arg) " given to (" name ") is one of " set)))))))
+					(and (find (elem-get arg +tree_node_kind) '(:number :symbol)) (< (length (elem-get arg +tree_node_body)) 3)
+						(= (bskip +char_class_decimal (elem-get arg +tree_node_body) 0) (length (elem-get arg +tree_node_body)))
+						(found file arg "coded" (elem-get arg +tree_node_body) " given to (" name ") is one of " set)))))))
 
 (defun check-twice (file top)
 	;a key a map is made with two times, a key of an app's two actions say:
@@ -728,7 +729,7 @@
 				(if (or all (find head '("*" "/")))
 					(each! (lambda (arg)
 							(and (defq secs (seconds-of arg)) (or all (= secs 1))
-								(found file arg "time" (third arg) " is " (if (= secs 1) "+second" (cat "(* " (str secs) " +second)"))
+								(found file arg "time" (elem-get arg +tree_node_body) " is " (if (= secs 1) "+second" (cat "(* " (str secs) " +second)"))
 									", of root.inc")))
 						(list forms) 1))))))
 
@@ -736,11 +737,11 @@
 	; (field-of name value) -> :nil | (set seq)
 	;is a var bound to the field of its name of a record, at (elem-get car
 	;+car_at): the name of the set, +car, and the record, car
-	(and (eql (first name) :symbol) (defq kids (tree-form? value "elem-get"))
-		(= (length (defq forms (forms-of kids))) 3) (every (# (eql (first %0) :symbol)) forms)
+	(and (eql (elem-get name +tree_node_kind) :symbol) (defq kids (tree-form? value "elem-get"))
+		(= (length (defq forms (forms-of kids))) 3) (every (# (eql (elem-get %0 +tree_node_kind) :symbol)) forms)
 		(starts-with "+" (defq field (third (third forms))))
-		(ends-with (cat "_" (third name)) field)
-		(list (slice field 0 (- -2 (length (third name)))) (third (second forms)))))
+		(ends-with (cat "_" (elem-get name +tree_node_body)) field)
+		(list (slice field 0 (- -2 (length (elem-get name +tree_node_body)))) (third (second forms)))))
 
 (defun check-fields (file top)
 	;two fields or more of the one record, one after the other in a (defq),
@@ -776,11 +777,11 @@
 		(bind '(nodes in_defq) item)
 		(defq quoted :nil plus :nil)
 		(each (lambda (node)
-				(unless (find (first node) '(:comment :blank))
+				(unless (find (elem-get node +tree_node_kind) '(:comment :blank))
 					(defq was quoted after_plus plus)
-					(setq quoted (and (eql (first node) :symbol)
-							(= (bskip +char_class_quote (third node) 0) (length (third node))))
-						plus (and in_defq (eql (first node) :symbol) (starts-with "+" (third node))))
+					(setq quoted (and (eql (elem-get node +tree_node_kind) :symbol)
+							(= (bskip +char_class_quote (elem-get node +tree_node_body) 0) (length (elem-get node +tree_node_body))))
+						plus (and in_defq (eql (elem-get node +tree_node_kind) :symbol) (starts-with "+" (elem-get node +tree_node_body))))
 					(when (and (not was) (not after_plus) (defq kids (tree-form? node)))
 						(defq forms (forms-of kids)
 							head (and (nempty? forms) (eql (first (first forms)) :symbol) (third (first forms)))
@@ -818,10 +819,10 @@
 		(each! (lambda (form)
 				(if (defq kids (tree-form? form))
 					(each (lambda (kid)
-							(and (eql (first kid) :number)
-								(num? (defq code (catch (str-to-num (third kid)) :nil)))
+							(and (eql (elem-get kid +tree_node_kind) :number)
+								(num? (defq code (catch (str-to-num (elem-get kid +tree_node_body)) :nil)))
 								(<= 0xe000 code 0xf8ff)
-								(found file kid "glyph" (third kid) " is a glyph by its number, give its +sym_ name")))
+								(found file kid "glyph" (elem-get kid +tree_node_body) " is a glyph by its number, give its +sym_ name")))
 						(forms-of kids))))
 			(list forms) 1 -1)))
 
@@ -839,15 +840,15 @@
 
 (defun check-made (file kids)
 	;in a (defq), a + name and then a form that makes a list
-	(defq kids (filter (# (not (find (first %0) '(:comment :blank)))) kids))
+	(defq kids (filter (# (not (find (elem-get %0 +tree_node_kind) '(:comment :blank)))) kids))
 	(each (lambda (name val)
-			(and (eql (first name) :symbol) (starts-with "+" (third name))
+			(and (eql (elem-get name +tree_node_kind) :symbol) (starts-with "+" (elem-get name +tree_node_body))
 				(defq inner (tree-form? val))
 				(nempty? (defq inner (forms-of inner))) (eql (first (first inner)) :symbol)
 				(find (third (first inner)) '("map" "filter" "list" "split" "range" "partition"))
 				;(list quote x) is the quote of a list, which is the way to have one
 				(nand (> (length inner) 1) (eql (first (second inner)) :symbol) (eql (third (second inner)) "quote"))
-				(found file name "made" (third name) " is a list made by (" (third (first inner)) "), put in as a form where it is used, make it a *name*")))
+				(found file name "made" (elem-get name +tree_node_body) " is a list made by (" (third (first inner)) "), put in as a form where it is used, make it a *name*")))
 		kids (rest kids)))
 
 (defun check-inner (file forms head)
@@ -875,9 +876,9 @@
 	(defq out (list) todo (list node))
 	(while (defq node (pop todo))
 		(cond
-			((eql (first node) :symbol)
-				(unless (or (starts-with "&" (third node)) (eql (third node) "_")) (push out (third node))))
-			((eql (first node) :form) (each (# (push todo %0)) (third node)))))
+			((eql (elem-get node +tree_node_kind) :symbol)
+				(unless (or (starts-with "&" (elem-get node +tree_node_body)) (eql (elem-get node +tree_node_body) "_")) (push out (elem-get node +tree_node_body))))
+			((eql (elem-get node +tree_node_kind) :form) (each (# (push todo %0)) (elem-get node +tree_node_body)))))
 	out)
 
 (defun kind-of (node)
@@ -892,8 +893,8 @@
 			(and (= (length forms) 2) (eql (first (first forms)) :symbol)
 				(defq at (find (third (first forms)) '("n2i" "n2q" "n2d" "n2f")))
 				(elem-get '("num" "fixed" "double" "float") at)))
-		((not (find (first node) '(:number :symbol))) :nil)
-		((empty? (defq text (third node))) :nil)
+		((not (find (elem-get node +tree_node_kind) '(:number :symbol))) :nil)
+		((empty? (defq text (elem-get node +tree_node_body))) :nil)
 		((starts-with "+double_" text) "double")
 		((starts-with "+float_" text) "float")
 		((find text '("+fp_pi" "+fp_hpi" "+fp_2pi")) "fixed")
@@ -988,7 +989,7 @@
 					(cond
 						((find head '("lambda" "#" "defun" "defmacro" "macro")))
 						((eql head "defq")
-							(each! (# (and (= (logand (!) 1) 1) (eql (first %0) :symbol) (push out (third %0)))) (list inner) 1 -1)
+							(each! (# (and (= (logand (!) 1) 1) (eql (elem-get %0 +tree_node_kind) :symbol) (push out (elem-get %0 +tree_node_body)))) (list inner) 1 -1)
 							(push todo (rest inner)))
 						((push todo inner)))))
 			nodes))
@@ -1044,7 +1045,7 @@
 		((find head '("defq" "setq"))
 			;the names it makes are 1, 3 and on, each with the value after it
 			(each! (# (and (= (logand (!) 1) 1) (< (inc (!)) (length forms))
-					(eql (first %0) :symbol) (not (found? (third %0) "/"))
+					(eql (elem-get %0 +tree_node_kind) :symbol) (not (found? (elem-get %0 +tree_node_body) "/"))
 					(not (value-callable? (elem-get forms (inc (!)))))
 					(name-fault file %0 (third %0) :nil)))
 				(list forms) 1 -1))))
@@ -1062,19 +1063,19 @@
 			((find head '("lambda" "macro"))
 				(if (> (length forms) 1) (each (# (push made %0)) (params-of (second forms)))))
 			((eql head "defq")
-				(each! (# (and (= (logand (!) 1) 1) (eql (first %0) :symbol) (push made (third %0)))) (list forms) 1 -1))
+				(each! (# (and (= (logand (!) 1) 1) (eql (elem-get %0 +tree_node_kind) :symbol) (push made (elem-get %0 +tree_node_body)))) (list forms) 1 -1))
 			((and (eql head "bind") (> (length forms) 1) (eql (first (second forms)) :quoted))
 				(each (# (push made %0)) (params-of (third (second forms)))))
 			((eql head "enum-bind")
 				(each (lambda (field) (each (# (push made %0)) (params-of field))) (enum-fields-of forms))))
 		(each (lambda (form)
 				(cond
-					((eql (first form) :form) (push todo (third form)))
+					((eql (elem-get form +tree_node_kind) :form) (push todo (elem-get form +tree_node_body)))
 					;the first thing of a form is a call. A name of the system
 					;there is bound to its function as the code is read, any
 					;other is looked for when it is called, as a variable is
-					((and (eql (first form) :symbol) (or (> (!) 0) (not head) (not (. *root_names* :find (third form)))))
-						(push used (third form)))))
+					((and (eql (elem-get form +tree_node_kind) :symbol) (or (> (!) 0) (not head) (not (. *root_names* :find (elem-get form +tree_node_body)))))
+						(push used (elem-get form +tree_node_body)))))
 			forms))
 	(list used made))
 
@@ -1104,10 +1105,10 @@
 			(defq f (forms-of k))
 			(and (nempty? f) (eql (first (first f)) :symbol) (eql (third (first f)) "defq")
 				(each (lambda (n)
-						(and (odd? (!)) (eql (first n) :symbol) (> (length (third n)) 2)
-							(starts-with "*" (third n)) (ends-with "*" (third n))
-							(not (. exported :find (third n)))
-							(push own (third n))))
+						(and (odd? (!)) (eql (elem-get n +tree_node_kind) :symbol) (> (length (elem-get n +tree_node_body)) 2)
+							(starts-with "*" (elem-get n +tree_node_body)) (ends-with "*" (elem-get n +tree_node_body))
+							(not (. exported :find (elem-get n +tree_node_body)))
+							(push own (elem-get n +tree_node_body))))
 					f)))
 		region)
 	(when (nempty? own)
@@ -1117,8 +1118,8 @@
 					(defq todo (list (rest k)))
 					(while (defq nodes (pop todo))
 						(each (lambda (n)
-								(and (eql (first n) :symbol) (find (third n) own)
-									(found file n "global" (third n) " of the module, not exported, is looked for when the function runs, and is gone by then"))
+								(and (eql (elem-get n +tree_node_kind) :symbol) (find (elem-get n +tree_node_body) own)
+									(found file n "global" (elem-get n +tree_node_body) " of the module, not exported, is looked for when the function runs, and is gone by then"))
 								(if (defq sub (tree-form? n)) (push todo sub)))
 							nodes))))
 			region)))
@@ -1153,10 +1154,10 @@
 												;,f is one symbol, , (const f) a , and a form, and so are
 												;,(f x) and ~(f x), a call of it as the form is made
 												(defq name (cond
-														((nql (first n) :symbol) :nil)
-														((and (> (length (third n)) 1) (starts-with "," (third n))) (slice (third n) 1 -1))
-														((nand next (find (third n) '("," "~"))) :nil)
-														((and (eql (third n) ",") (defq nk (tree-form? next "const")))
+														((nql (elem-get n +tree_node_kind) :symbol) :nil)
+														((and (> (length (elem-get n +tree_node_body)) 1) (starts-with "," (elem-get n +tree_node_body))) (slice (elem-get n +tree_node_body) 1 -1))
+														((nand next (find (elem-get n +tree_node_body) '("," "~"))) :nil)
+														((and (eql (elem-get n +tree_node_body) ",") (defq nk (tree-form? next "const")))
 															(defq nf (forms-of nk))
 															(and (> (length nf) 1) (eql (first (second nf)) :symbol) (third (second nf))))
 														((defq nk (tree-form? next))
@@ -1172,7 +1173,7 @@
 						(setq in :nil))
 					((and in (find head '("export-symbols" "export-classes")))
 						(if (and (> (length inner) 1) (eql (first (second inner)) :quoted) (defq list_kids (tree-form? (third (second inner)))))
-							(each (# (if (eql (first %0) :symbol) (. exported :insert (third %0)))) (forms-of list_kids))
+							(each (# (if (eql (elem-get %0 +tree_node_kind) :symbol) (. exported :insert (elem-get %0 +tree_node_body)))) (forms-of list_kids))
 							(setq quoted_all :nil)))
 					(in (push region kids)))))
 		forms))
@@ -1292,7 +1293,7 @@
 	(defq todo (list node))
 	(while (defq node (pop todo))
 		(cond
-			((eql (first node) :symbol) (. names :insert (third node)))
+			((eql (elem-get node +tree_node_kind) :symbol) (. names :insert (elem-get node +tree_node_body)))
 			((defq kids (tree-form? node)) (reduce (const push) (forms-of kids) todo))))
 	names)
 
@@ -1323,7 +1324,7 @@
 	(when (and (find head +iterators) (> (length forms) 2) (defq body (iter-body (second forms))))
 		(defq bound (bound-in (second forms)) text (node-text (second forms)))
 		(each (lambda (node)
-				(defq what (second (forms-of (third node))) x (node-text what))
+				(defq what (second (forms-of (elem-get node +tree_node_body))) x (node-text what))
 				;one it may be shorter than, a (length) of it looked at, is not
 				(unless (or (and (eql (first what) :symbol) (. bound :find x)) (found? text (cat "(length " x ")")))
 					(found file node "index" "(elem-get " x " (!)) in the function of (" head
@@ -1360,7 +1361,7 @@
 	(while (and (not yes) (defq nodes (pop todo)))
 		(each (lambda (node)
 				(cond
-					((and (eql (first node) :symbol) (eql (third node) name)) (setq yes :t))
+					((and (eql (elem-get node +tree_node_kind) :symbol) (eql (elem-get node +tree_node_body) name)) (setq yes :t))
 					((defq kids (tree-form? node)) (push todo kids))))
 			nodes))
 	yes)
@@ -1373,7 +1374,7 @@
 	;one defined later, where a lambda's late look up is wanted
 	(and (nempty? body) (eql (first (first body)) :symbol)
 		(= (length body) (inc (length names)))
-		(every (lambda (arg name) (and (eql (first arg) :symbol) (eql (third arg) name)))
+		(every (lambda (arg name) (and (eql (elem-get arg +tree_node_kind) :symbol) (eql (elem-get arg +tree_node_body) name)))
 			(rest body) names)
 		(defq f (third (first body)))
 		(not (find f '("if" "cond" "condn" "while" "until" "case" "progn" "quote" "catch"
@@ -1459,10 +1460,10 @@
 		;the same written longhand, (lambda (a b) (f a b)), its parameters plain
 		;names, given each in order and no more
 		((and (eql head "lambda") (= (length forms) 3) (defq params (tree-form? (second forms)))
-				(every (lambda (p) (and (eql (first p) :symbol) (not (starts-with "&" (third p))))) params)
+				(every (lambda (p) (and (eql (elem-get p +tree_node_kind) :symbol) (not (starts-with "&" (elem-get p +tree_node_body))))) params)
 				(defq body (tree-form? (third forms)))
 				(defq f (passes-on body (map (const third) params))))
-			(defq said (apply (const cat) (push (map (lambda (p) (cat " " (third p))) params) "")))
+			(defq said (apply (const cat) (push (map (lambda (p) (cat " " (elem-get p +tree_node_body))) params) "")))
 			(found file node "style" "(lambda (" (trim said) ") (" f said
 				")) is (const " f "), or " f " where it is a local"))))
 
@@ -1504,7 +1505,7 @@
 			(defq takes (filter (# (nql (first %0) :quoted)) (forms-of (third (third forms))))
 				;what must be given: what is before an & of the definition,
 				;and before a [ or a ... of the comment
-				need (ifn (some (# (and (eql (first %0) :symbol) (starts-with "&" (third %0)) (!))) takes)
+				need (ifn (some (# (and (eql (elem-get %0 +tree_node_kind) :symbol) (starts-with "&" (elem-get %0 +tree_node_body)) (!))) takes)
 					(length takes))
 				says (ifn (some! (# (if (or (starts-with "[" %0) (starts-with "..." %0) (starts-with "{" %0)) (dec (!)))) (list words) :nil 1 -1)
 					(dec (length words))))
@@ -1521,7 +1522,7 @@
 	(each! (lambda (line)
 			(when (defq fields (tree-form? line "enum"))
 				(each! (lambda (field)
-						(and (eql (first field) :symbol) (eql (third field) "size")
+						(and (eql (elem-get field +tree_node_kind) :symbol) (eql (elem-get field +tree_node_body) "size")
 							(found file field "enum" "a field named size is the (enums)'s own count of its fields")))
 					(list (forms-of fields)) 1 -1)))
 		(list forms) 1 -1))
@@ -1599,16 +1600,16 @@
 		(while (and known (defq nodes (pop todo)))
 			(each (lambda (form)
 					(cond
-						((eql (first form) :symbol)
-							(defq name (third form))
+						((eql (elem-get form +tree_node_kind) :symbol)
+							(defq name (elem-get form +tree_node_body))
 							(cond
 								((find (first name) ",~") (setq known :nil))
 								((and (starts-with "%" name) (> (length name) 1) (<= 0 (defq n (str-to-num (slice name 1 -1))) 9)
 										(find (second name) "0123456789"))
 									(unless (find n used) (push used n)))))
-						((and (eql (first form) :form)
-								(nand (nempty? (defq in (forms-of (third form)))) (eql (first (first in)) :symbol) (eql (third (first in)) "#")))
-							(push todo (third form)))))
+						((and (eql (elem-get form +tree_node_kind) :form)
+								(nand (nempty? (defq in (forms-of (elem-get form +tree_node_body)))) (eql (first (first in)) :symbol) (eql (third (first in)) "#")))
+							(push todo (elem-get form +tree_node_body)))))
 				nodes))
 		(if known used)))
 
@@ -1732,7 +1733,7 @@
 					(push todo kids)
 					(defq forms (forms-of kids))
 					(and (nempty? forms) (eql (first (first forms)) :symbol) (eql (third (first forms)) "defq")
-						(each! (# (and (odd? (!)) (eql (first %0) :symbol) (starts-with "+" (third %0))
+						(each! (# (and (odd? (!)) (eql (elem-get %0 +tree_node_kind) :symbol) (starts-with "+" (elem-get %0 +tree_node_body))
 									(push out (list (third %0) %0))))
 							(list forms) 1 -1))))
 			nodes))
@@ -1781,7 +1782,7 @@
 								(push prefixes (third (second forms))))
 							((eql head "defq")
 								;the names of a (defq) are 1, 3, 5 and on
-								(each! (# (and (odd? (!)) (eql (first %0) :symbol) (starts-with "+" (third %0)) (push names (third %0))))
+								(each! (# (and (odd? (!)) (eql (elem-get %0 +tree_node_kind) :symbol) (starts-with "+" (elem-get %0 +tree_node_body)) (push names (elem-get %0 +tree_node_body))))
 									(list forms) 1)))))
 				(forms-of top)))
 		(. *provides* :insert path (setq got (list prefixes names (if top (imports-of path top) (list))))))
@@ -1871,7 +1872,7 @@
 							((and (eql head "lambda") (> n 1)) (each (# (push names %0)) (params-of (second inner))))
 							((and (eql head "ffi") (> n 2) (eql (first (third inner)) :symbol)) (push names (third (third inner))))
 							((find head '("defq" "setq" "setd"))
-								(each! (# (and (odd? (!)) (eql (first %0) :symbol) (push names (third %0)))) (list inner) 1))
+								(each! (# (and (odd? (!)) (eql (elem-get %0 +tree_node_kind) :symbol) (push names (elem-get %0 +tree_node_body)))) (list inner) 1))
 							((and (eql head "bind") (> n 1) (eql (first (second inner)) :quoted))
 								(each (# (push names %0)) (params-of (third (second inner)))))
 							((and (find head '("let" "let*")) (> n 1) (defq binds (tree-form? (second inner))))
@@ -1888,8 +1889,8 @@
 							((eql head "raise")
 								(each! (lambda (arg)
 										(cond
-											((eql (first arg) :keysym)
-												(push names (rest (third arg))))
+											((eql (elem-get arg +tree_node_kind) :keysym)
+												(push names (rest (elem-get arg +tree_node_body))))
 											((and (defq pair (tree-form? arg)) (nempty? (defq pair (forms-of pair)))
 													(eql (first (first pair)) :symbol))
 												(push names (third (first pair))))))
@@ -1982,7 +1983,7 @@
 			((find head '("getf" "setf")) (if (> (length forms) 2) (list (third forms))))
 			((eql head "setf->") (map! (# (if (defq k (tree-form? %0)) (first (forms-of k)))) (list forms) 2 -1))))
 	(each (lambda (field)
-			(and field (eql (first field) :symbol) (starts-with "+" (defq name (third field)))
+			(and field (eql (elem-get field +tree_node_kind) :symbol) (starts-with "+" (defq name (elem-get field +tree_node_body)))
 				(find "_" name) (not (provided? name prov))
 				(found file field "struct" name " is given by no (structure) or (enums) this file imports, import where it is made")))
 		(ifn fields (list))))
@@ -2080,7 +2081,7 @@
 	(while (defq nodes (pop todo))
 		(each (lambda (node)
 				(when (defq kids (tree-form? node))
-					(and (not (. seen :find (defq line (second node))))
+					(and (not (. seen :find (defq line (elem-get node +tree_node_line))))
 						(. seen :insert line)
 						(defq forms (forms-of kids))
 						(eql (first (first forms)) :symbol)
@@ -2188,20 +2189,20 @@
 							(defq at (!) was quoted)
 							;a thing with a quote before it is a list, or code that is
 							;being made: it is not looked at, nor what is in it
-							(setq quoted (and (eql (first node) :symbol)
-									(= (bskip +char_class_quote (third node) 0) (length (third node)))))
-							(if was (setq node (list :quoted (second node))))
+							(setq quoted (and (eql (elem-get node +tree_node_kind) :symbol)
+									(= (bskip +char_class_quote (elem-get node +tree_node_body) 0) (length (elem-get node +tree_node_body)))))
+							(if was (setq node (list :quoted (elem-get node +tree_node_line))))
 							;a comment that begins ;check off, nothing is said of its
 							;line or of the next: a test of the very thing, say
-							(when (and (eql (first node) :comment) (starts-with ";check off" (third node)))
-								(. off :insert (second node))
-								(. off :insert (inc (second node))))
+							(when (and (eql (elem-get node +tree_node_kind) :comment) (starts-with ";check off" (elem-get node +tree_node_body)))
+								(. off :insert (elem-get node +tree_node_line))
+								(. off :insert (inc (elem-get node +tree_node_line))))
 							;a name by itself, not in any form, at the top of a file: a
 							;bracket closed a form before its end, and what was to be
 							;the rest of it is now run by itself
-							(and (pfind checks "stray") (eql nodes top) (eql (first node) :symbol) (not quoted) (not was)
-								(= 0 (bskip +char_class_quote (third node) 0))
-								(found file node "stray" "a name by itself at the top of the file, " (third node)
+							(and (pfind checks "stray") (eql nodes top) (eql (elem-get node +tree_node_kind) :symbol) (not quoted) (not was)
+								(= 0 (bskip +char_class_quote (elem-get node +tree_node_body) 0))
+								(found file node "stray" "a name by itself at the top of the file, " (elem-get node +tree_node_body)
 									", was a form closed before its end ?"))
 							(if (pfind checks "zero") (check-zero file node))
 							(if (pfind checks "number") (check-number file node))

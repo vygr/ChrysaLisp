@@ -63,10 +63,11 @@
 	(list +se_bt_a +se_bt_b +se_bt_c) '(1 2 4)
 	;and each its position, the mask (<< 1 position)
 	(list +se_bt_a_bit +se_bt_b_bit +se_bt_c_bit +se_bt_size) '(0 1 2 3)
-	(bits? 5 1) :t
-	(bits? 5 2) :nil
-	;any one of several masks will do
-	(bits? 5 1 2) :t
+	(bits? 5 +se_bt_a) :t
+	(bits? 5 +se_bt_b) :nil
+	;any one of several masks will do, and a mask of none is never there
+	(bits? 5 +se_bt_a +se_bt_b) :t
+	;check off
 	(bits? 0 0) :nil
 	(bit-mask 1 4) 5)
 

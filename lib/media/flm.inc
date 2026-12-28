@@ -24,6 +24,7 @@
 ; is made this one by (flm-convert), toflm -c.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "././image/struct.inc")
 (import "././image/cpm.inc")
 (import "./reel.inc")
 (import "././streams/lz4.inc")
@@ -32,11 +33,11 @@
 ;module
 (env-push)
 
-(defq +flm_version 3 +flm_rate 30 +flm_header 28)
+(defq +flm_version 3 +flm_rate 30)
 
-(defun flm-bits (format)
-	;the bits a pixel of a format takes in the stream
-	(if (or (= format 12) (= format 15)) 16 format))
+;what the header of a film says, (flm-head)
+(enums +flm_head 0
+	(enum version flags type width height rate))
 
 ;;;;;;;;;
 ; writing
@@ -49,7 +50,7 @@
 (defun flm-encoder (stream format rate)
 	;the state of a film being written to a stream
 	(defq film (env 1))
-	(def film :stream stream :format format :rate rate :num_bits (flm-bits format)
+	(def film :stream stream :format format :rate rate :num_bits (cpm-bits format)
 		:last (memory-stream) :next (memory-stream) :pixels 0 :frames 0)
 	film)
 
@@ -64,10 +65,11 @@
 			;the first frame, whole, as a .cpm image is saved: its header
 			;made this version's, and its pixels the first packet
 			(CPM-save canvas out format :t :t "MLF.")
-			(defq whole (str out) header (slice whole 0 +flm_header))
-			(write-blk stream (cat (slice header 0 8) (char +flm_version 4) (slice header 12 24)
-					(char (n2i (* (get :rate film) 100)) 4)))
-			(flm-packet-write stream (slice whole +flm_header -1))
+			(defq whole (str out) header (slice whole 0 +cpm_size))
+			(write-blk stream (setf-> header
+					(+cpm_version +flm_version)
+					(+cpm_reserved_1 (n2i (* (get :rate film) 100)))))
+			(flm-packet-write stream (slice whole +cpm_size -1))
 			(def film :pixels (* (getf pixmap +pixmap_width 0) (getf pixmap +pixmap_height 0)))
 			(pixmap-write (pixmap-as-argb pixmap) last format))
 		(:t ;what has changed since the frame before
@@ -190,11 +192,13 @@
 (defun flm-head (stream)
 	; (flm-head stream) -> :nil | (version flags type width height rate)
 	;what the header of a film says, rate in frames a second
-	(and (defq header (read-blk stream +flm_header)) (= (length header) +flm_header)
-		(eql (slice header 0 4) "MLF.")
-		(list (code header 4 8) (code header 4 4) (code header 4 12) (code header 4 16) (code header 4 20)
+	(and (defq header (read-blk stream +cpm_size)) (= (length header) +cpm_size)
+		(eql (slice header +cpm_ident +cpm_flags) "MLF.")
+		(list (code header +int_size +cpm_version) (code header +int_size +cpm_flags) (code header +int_size +cpm_type)
+			(code header +int_size +cpm_width) (code header +int_size +cpm_height)
 			;the rate only this version has, the word was something else before
-			(if (or (/= (code header 4 8) +flm_version) (= (defq hundredths (code header 4 24)) 0))
+			(if (or (/= (code header +int_size +cpm_version) +flm_version)
+					(= (defq hundredths (code header +int_size +cpm_reserved_1)) 0))
 				+flm_rate (/ (n2q hundredths) 100.0)))))
 
 (defun flm-reel (stream &optional few)
@@ -208,7 +212,7 @@
 		(defq reel (Emap))
 		(. reel :insert :version version)
 		(when (= version +flm_version)
-			(defq offsets (list) lengths (list) at +flm_header)
+			(defq offsets (list) lengths (list) at +cpm_size)
 			;read-blk gives :nil at the end, and :nil is 4 long, the letters of
 			;its name, so it is looked for first
 			(while (and (defq size (read-blk stream 4)) (= (length size) 4)
@@ -258,12 +262,12 @@
 			;stream, this function's, was gone before it had read it all
 			(defq flags (. codec :find :flags))
 			(setf pixmap +pixmap_type +pixmap_type_argb 0)
-			(when (/= 0 (logand flags 2))
+			(when (bits? flags +cpm_flag_lz4)
 				(lz4-decompress in (defq out (memory-stream)))
 				(stream-seek out 0 +from_start)
 				(setq in out))
-			(when (/= 0 (logand flags 1))
-				(rle-decompress in (defq out (memory-stream)) (flm-bits format) 8
+			(when (bits? flags +cpm_flag_rle)
+				(rle-decompress in (defq out (memory-stream)) (cpm-bits format) 8
 					(* (getf pixmap +pixmap_width 0) (getf pixmap +pixmap_height 0)))
 				(stream-seek out 0 +from_start)
 				(setq in out))
@@ -291,7 +295,7 @@
 (defun FLM-info (stream)
 	; (FLM-info stream) -> (width height type) | (-1 -1 -1)
 	(if (defq head (flm-head stream))
-		(list (elem-get head 3) (elem-get head 4) (third head))
+		(list (elem-get head +flm_head_width) (elem-get head +flm_head_height) (elem-get head +flm_head_type))
 		(list -1 -1 -1)))
 
 (defun FLM-load (stream)
@@ -316,8 +320,8 @@
 	;pixel. :nil if in is not such a film, or of a format whose pixels are
 	;not whole bytes
 	(stream-seek in 0 +from_start)
-	(when (and (defq head (flm-head in)) (< (first head) +flm_version)
-			(= (logand (flm-bits (third head)) 7) 0))
+	(when (and (defq head (flm-head in)) (< (elem-get head +flm_head_version) +flm_version)
+			(= (logand (cpm-bits (elem-get head +flm_head_type)) 7) 0))
 		(bind '(& & format width height &ignore) head)
 		(stream-seek in 0 +from_start)
 		(when (defq first_frame (CPM-load in))
@@ -329,7 +333,7 @@
 			(defq film (flm-encoder out format (ifn rate +flm_rate)))
 			(flm-encode-frame film first_frame)
 			;then each frame, its runs walked till they cover every pixel
-			(defq pixels (* width height) byte_count (/ (flm-bits format) 8) at 0 frames 1)
+			(defq pixels (* width height) byte_count (/ (cpm-bits format) 8) at 0 frames 1)
 			(while (< at (length rest))
 				(defq start at count 0)
 				(while (and (< count pixels) (< at (length rest)))

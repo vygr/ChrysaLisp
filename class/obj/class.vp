@@ -38,7 +38,7 @@
 	;most of what is destroyed: its deinit is the one that does nothing,
 	;and it is freed, no more
 	(assign '((:r0 +obj_vtable)) '(:r1))
-	(assign `((:r1 ,(last (method-lookup :obj :deinit)))) '(:r1))
+	(assign `((:r1 ,(elem-get (method-lookup :obj :deinit) +method_slot))) '(:r1))
 	(fn-bind (f-path :obj :null) :r2)
 	(vpif '(:r1 = :r2))
 		(jump :sys_mem :free '(:r0))

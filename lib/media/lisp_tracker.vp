@@ -1,23 +1,8 @@
 (include "lib/asm/func.inc")
 (include "class/lisp/class.inc")
 (include "class/doubles/class.inc")
+(include "./struct.inc")
 (include "./fft.inc")
-
-;the voices of a tracker's song, lib/media/tracker.inc, mixed. A voice is
-;+mix_size longs of a nums: its sample, -1 none, where it is in it and its
-;step a frame, 16.16, its weights left and right, its loop's start, -1
-;none, its end, in samples, and its flags: +mix_pingpong a loop that goes
-;back and forth, +mix_back going back now. Then its filter, an IT's, as
-;libxmp's: a0 b0 b1 of 22 bits, a0 0 none, and its last two outputs. And
-;what is added to where it is for the sample it plays: 0 the one it is
-;at, an Amiga's, half a sample the nearest, as a PC's tracker. Last its
-;ring, a sample it is times, -1 none, round its loop as it is, where it is
-;in it and its step, an AHX's of HivelyTracker. lib/media/tracker.inc has
-;the same fields by number, +mix_sample and on
-(defcvar '+mix_pingpong 1 '+mix_back 2)
-
-(structure voice 0
-	(long sample pos step left right loop end flags fa0 fb0 fb1 fy1 fy2 round ring ring_pos ring_step))
 
 (defun mix-add ()
 	;the frame's left x and right s added to the sums at a, of media-mix,
@@ -64,7 +49,7 @@
 
 	;the frames, and the sums all 0
 	(assign '((:r2 +str_length)) `(,n))
-	(vp-shr-cr 2 n)
+	(vp-shr-cr (log2 +sound_frame) n)
 	(assign `(,n) '((:rsp slot_frames)))
 	(vpif `(,n /= 0))
 		(assign '((:r3 +array_begin)) `(,a))
@@ -84,7 +69,7 @@
 		(assign `(,stend) '((:rsp slot_stend)))
 		(vpif `(,st /= ,stend))
 			(loop-start)
-				(assign `((,st voice_sample)) `(,s))
+				(assign `((,st ,(* +mix_sample +long_size))) `(,s))
 				(vpif `(,s >= 0))
 					;its sample's bytes, and where it is, how it goes, which
 					;way, and its loop, lsq less than 0 none
@@ -94,7 +79,7 @@
 					(vp-load-rrr x s dptr)
 					(vp-lea-rcr dptr +str_data dptr)
 					;its ring's bytes, 0 none
-					(assign `((,st voice_ring)) `(,s))
+					(assign `((,st ,(* +mix_ring +long_size))) `(,s))
 					(vp-xor-rr x x)
 					(vpif `(,s >= 0))
 						(assign '((:rsp slot_samples)) `(,x))
@@ -104,8 +89,10 @@
 						(vp-lea-rcr x +str_data x)
 					(endif)
 					(assign `(,x) '((:rsp slot_ring)))
-					(load-fields st `(,voice_pos ,voice_step ,voice_left ,voice_right ,voice_loop ,voice_end ,voice_flags) `(,pos ,step ,wl ,wr ,lsq ,endq ,x))
-					(vp-and-cr +mix_back x)
+					(load-fields st `(,(* +mix_pos +long_size) ,(* +mix_step +long_size) ,(* +mix_left +long_size)
+							,(* +mix_right +long_size) ,(* +mix_loop +long_size) ,(* +mix_end +long_size) ,(* +mix_flags +long_size))
+						`(,pos ,step ,wl ,wr ,lsq ,endq ,x))
+					(vp-and-cr +mix_flag_back x)
 					(vpif `(,x /= 0))
 						(vp-mul-cr -1 step)
 					(endif)
@@ -123,11 +110,11 @@
 							;it has ended
 							(vpif `(,lsq < 0))
 								(vp-cpy-cr -1 x)
-								(vp-store-rrc x st voice_sample)
+								(vp-store-rrc x st (* +mix_sample +long_size))
 								(break 'frames)
 							(endif)
-							(assign `((,st voice_flags)) `(,x))
-							(vp-and-cr +mix_pingpong x)
+							(assign `((,st ,(* +mix_flags +long_size))) `(,x))
+							(vp-and-cr +mix_flag_pingpong x)
 							(vpif `(,x /= 0))
 								(vp-cpy-rr endq x)
 								(vp-add-rr endq x)
@@ -159,7 +146,7 @@
 						;the sample it is at, or the nearest, round its loop or
 						;the last if that is past the end
 						(vp-cpy-rr pos x)
-						(assign `((,st voice_round)) `(,work))
+						(assign `((,st ,(* +mix_round +long_size))) `(,work))
 						(vp-add-rr work x)
 						(vpif `(,x >= ,endq))
 							(vpif `(,lsq >= 0))
@@ -174,17 +161,17 @@
 						(vp-load-rrr-s dptr x s)
 						;filtered, a0 not 0: two poles, as libxmp's, of the
 						;sample 15 bits up, held to 17 bits, and down again
-						(assign `((,st voice_fa0)) `(,work))
+						(assign `((,st ,(* +mix_fa0 +long_size))) `(,work))
 						(vpif `(,work /= 0))
 							(vp-shl-cr 15 s)
 							(vp-mul-rr work s)
-							(assign `((,st voice_fb0) (,st voice_fy1)) `(,work ,stend))
+							(assign `((,st ,(* +mix_fb0 +long_size)) (,st ,(* +mix_fy1 +long_size))) `(,work ,stend))
 							(vp-mul-rr stend work)
 							(vp-add-rr work s)
-							(assign `((,st voice_fb1) (,st voice_fy2)) `(,work ,stend))
+							(assign `((,st ,(* +mix_fb1 +long_size)) (,st ,(* +mix_fy2 +long_size))) `(,work ,stend))
 							(vp-mul-rr stend work)
 							(vp-add-rr work s)
-							(vp-asr-cr 22 s)
+							(vp-asr-cr +filter_shift s)
 							(vp-cpy-cr (* -65536 32768) work)
 							(vpif `(,s < ,work))
 								(vp-cpy-rr work s)
@@ -193,15 +180,15 @@
 							(vpif `(,s > ,work))
 								(vp-cpy-rr work s)
 							(endif)
-							(assign `((,st voice_fy1)) `(,work))
-							(assign `(,work ,s) `((,st voice_fy2) (,st voice_fy1)))
+							(assign `((,st ,(* +mix_fy1 +long_size))) `(,work))
+							(assign `(,work ,s) `((,st ,(* +mix_fy2 +long_size)) (,st ,(* +mix_fy1 +long_size))))
 							(vp-asr-cr 15 s)
 						(endif)
 						;rung: the byte of each, times, down 7, as HivelyTracker's,
 						;and the ring on round the loop
 						(assign '((:rsp slot_ring)) `(,work))
 						(vpif `(,work /= 0))
-							(assign `((,st voice_ring_pos)) `(,x))
+							(assign `((,st ,(* +mix_ring_pos +long_size))) `(,x))
 							(vpif `(,x >= ,endq))
 								(vp-sub-rr llen x)
 							(endif)
@@ -214,9 +201,9 @@
 							(vp-mul-rr work s)
 							(vp-asr-cr 7 s)
 							(vp-shl-cr 8 s)
-							(assign `((,st voice_ring_step)) `(,stend))
+							(assign `((,st ,(* +mix_ring_step +long_size))) `(,stend))
 							(vp-add-rr stend x)
-							(vp-store-rrc x st voice_ring_pos)
+							(vp-store-rrc x st (* +mix_ring_pos +long_size))
 						(endif)
 						;by its weights, left in x and right in s, to the sums
 						(vp-cpy-rr s x)
@@ -227,15 +214,15 @@
 						(vp-sub-cr 1 n)
 					(loop-until `(,n = 0))
 					;where it is, and which way it goes
-					(vp-store-rrc pos st voice_pos)
-					(assign `((,st voice_flags)) `(,x))
-					(vp-and-cr +mix_pingpong x)
+					(vp-store-rrc pos st (* +mix_pos +long_size))
+					(assign `((,st ,(* +mix_flags +long_size))) `(,x))
+					(vp-and-cr +mix_flag_pingpong x)
 					(vpif `(,step < 0))
-						(vp-or-cr +mix_back x)
+						(vp-or-cr +mix_flag_back x)
 					(endif)
-					(vp-store-rrc x st voice_flags)
+					(vp-store-rrc x st (* +mix_flags +long_size))
 				(endif)
-				(vp-add-cr voice_size st)
+				(vp-add-cr (* +mix_size +long_size) st)
 				(assign '((:rsp slot_stend)) `(,stend))
 			(loop-until `(,st = ,stend))
 		(endif)
@@ -274,9 +261,6 @@
 (def-func-end)
 
 ;the samples of a module made the mixer's: 16 bit signed, low byte first
-(defcvar '+widen_s8 0 '+widen_u8 1 '+widen_s16 2 '+widen_u16 3 '+widen_d8 4 '+widen_d16 5
-	'+widen_s16be 6 '+widen_s8x2 7 '+widen_s16bex2 8)
-
 (def-func (path-to-absolute "./media_widen"))
 	;inputs
 	;:r0 = lisp object (ptr)
@@ -437,8 +421,6 @@
 ;the samples of an IT packed, Impulse Tracker's own: blocks of so many,
 ;each its byte count then its codes, a code's width in bits changing as
 ;the codes say, each the change from the last
-(defcvar '+itunpack_16 1 '+itunpack_215 2 '+itunpack_unsigned 4)
-
 (defun itunpack-read (n v src end bbuf bnum x eof)
 	;the next n bits, n a reg, low bit first, into v; to eof past the end
 	(loop-while `(,bnum < ,n))
@@ -542,9 +524,9 @@
 			(vp-shl-cr shift temp2)
 			(vp-asr-cr shift temp2)
 			(vp-cpy-rr temp x)
-			(vpif `(,mode >= +itunpack_215))
+			(vpif `(,mode >= +itunpack_it215))
 				(vp-cpy-rr mode y)
-				(vp-and-cr +itunpack_215 y)
+				(vp-and-cr +itunpack_it215 y)
 				(vpif `(,y /= 0))
 					(vp-cpy-rr temp2 x)
 				(endif)
@@ -573,8 +555,8 @@
 	;info
 	;(media-itunpack out src from mode) -> out, as many samples as out holds,
 	;two bytes each, unpacked from the bytes of src at from, Impulse
-	;Tracker's packing of a sample: mode +itunpack_16 of 16 bit samples,
-	;else 8, +itunpack_215 its second form, each sample the change of the
+	;Tracker's packing of a sample: mode +itunpack_wide of 16 bit samples,
+	;else 8, +itunpack_it215 its second form, each sample the change of the
 	;change, +itunpack_unsigned unsigned. What src does not hold is 0
 
 	(vp-rdef (out src end n mode d bbuf bnum left temp temp2 bits x y)
@@ -597,7 +579,7 @@
 	(vp-xor-rr d d)
 	(vpif `(,n /= 0))
 		(vp-cpy-rr mode x)
-		(vp-and-cr +itunpack_16 x)
+		(vp-and-cr +itunpack_wide x)
 		(vpif `(,x /= 0))
 			(itunpack-width :t out src end n mode d bbuf bnum left temp temp2 bits x y 'eof)
 		(else)
@@ -663,7 +645,7 @@
 	(assign `((,x +array_begin) (,tw +array_begin) (,rev +array_begin) (,win +array_begin) (,pw +array_begin))
 		`(,x ,tw ,rev ,win ,pw))
 	(vp-lea-rcr src +str_data src)
-	(vp-shl-cr 2 from)
+	(vp-shl-cr (log2 +sound_frame) from)
 	(vp-add-rr from src)
 
 	;each frame its two channels added, by its window, to its place bit
@@ -688,7 +670,7 @@
 		(vp-xor-rr zero zero)
 		(vp-cvt-rd zero ai)
 		(vp-store-drr ai x place)
-		(vp-add-cr 4 src)
+		(vp-add-cr +sound_frame src)
 		(vp-add-cr 1 j)
 	(loop-until `(,j = ,n))
 

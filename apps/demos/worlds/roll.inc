@@ -261,10 +261,10 @@
 
 (defun roll-open (walls cell world)
 	; (roll-open walls cell world) -> num
-	;which ways a cell is open in a world, so which ways water runs in it: 1
-	;east or west, 2 north or south, 3 both
+	;which ways a cell is open in a world, so which ways water runs in it,
+	;+open bits
 	(defq open? (# (not (water-stops? walls cell %0 world))))
-	(+ (if (or (open? +go_east) (open? +go_west)) 1 0) (if (or (open? +go_north) (open? +go_south)) 2 0)))
+	(+ (if (or (open? +go_east) (open? +go_west)) +open_across 0) (if (or (open? +go_north) (open? +go_south)) +open_down 0)))
 
 (defun roll-meets (side)
 	; (roll-meets side) -> +type bits
@@ -845,7 +845,7 @@
 			((= hard +double_0) (list +double_0 +double_0))
 			(:t (bind '(& & east south) (get :wash this))
 				(defq open (roll-open (elem-get (get :board this) +board_walls) (. this :cell) (. this :world)))
-				(list (if (bits? open 1) (* hard east) +double_0) (if (bits? open 2) (* hard south) +double_0)))))
+				(list (if (bits? open +open_across) (* hard east) +double_0) (if (bits? open +open_down) (* hard south) +double_0)))))
 
 	(defmethod :lean (lean_x lean_z)
 		; (. roll :lean lean_x lean_z)

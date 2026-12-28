@@ -20,6 +20,19 @@
 (import "././consts/numbers.inc")
 (import "./mod.inc")
 
+;a step of a track, so many numbers
+(enums +ahx_step 0
+	(enum note ins fx param fx2 param2))
+;an instrument's envelope, how many frames each stage is and the volume it
+;goes to, and a voice's, the frames left of each and what each adds
+(enums +ahx_env 0
+	(enum attack attack_vol decay decay_vol sustain release release_vol))
+(enums +ahx_adsr 0
+	(enum attack attack_by decay decay_by sustain release release_by))
+;a voice's waveform
+(enums +ahx_wave 0
+	(enum triangle sawtooth square noise))
+
 (defq +ahx_buffer 640 +ahx_block 6520
 	;the period of each note, 0 none, 1 C-1 to 60 B-5
 	+ahx_periods ''(
@@ -183,6 +196,9 @@
 	;the place of a voice left and right, by a module's stereo of 0 to 4:
 	;an AHX's the fifth, hard left and right as the Amiga's
 	+ahx_stereo_left ''(128 96 64 32 0) +ahx_stereo_right ''(128 160 193 225 255)
+	;the commands of an AHX's list, each of 3 bits
+	+ahx_list_of `'(,+ahx_list_filter ,+ahx_list_up ,+ahx_list_down ,+ahx_list_square ,+ahx_list_toggle ,+ahx_list_jump
+		,+ahx_list_volume ,+ahx_list_speed)
 	;where a waveform of each length starts in a block of them
 	+ahx_offsets ''(0 4 12 28 60 124))
 
@@ -352,7 +368,7 @@
 			;their numbers, the first of none if so
 			(defq tracks (map! (lambda ()
 					(cond
-						((and (bits? b6 0x80) (= (!) 0)) (fill (nums) (* 6 trkl) 0))
+						((and (bits? b6 0x80) (= (!) 0)) (fill (nums) (* +ahx_step_size trkl) 0))
 						(:t (defq t (nums))
 							(times trkl
 								(defq b0 (mod-u8 data at) b1 (mod-u8 data (inc at)) b2 (mod-u8 data (+ at 2)))
@@ -380,11 +396,11 @@
 					(cond
 						(hvl (push plist (list (logand e2 0x3f) (logand e1 7) (logand (>> e2 6) 1)
 							(list (logand e0 15) (logand (>> e1 3) 15)) (list e3 (elem-get e 4)))))
-						(:t (defq k (elem-get '(0 1 2 3 4 5 12 15) (logand (>> e0 5) 7))
-								l (elem-get '(0 1 2 3 4 5 12 15) (logand (>> e0 2) 7)))
+						(:t (defq k (elem-get +ahx_list_of (logand (>> e0 5) 7))
+								l (elem-get +ahx_list_of (logand (>> e0 2) 7)))
 							;a filter's toggle in a list of the first AHX, before its filters
-							(and (= version 0) (= l 4) (/= (logand e2 0xf0) 0) (setq e2 (logand e2 0x0f)))
-							(and (= version 0) (= k 4) (/= (logand e3 0xf0) 0) (setq e3 (logand e3 0x0f)))
+							(and (= version 0) (= l +ahx_list_toggle) (/= (logand e2 0xf0) 0) (setq e2 (logand e2 0x0f)))
+							(and (= version 0) (= k +ahx_list_toggle) (/= (logand e3 0xf0) 0) (setq e3 (logand e3 0x0f)))
 							(push plist (list (logand e1 0x3f) (logior (logand (<< e0 1) 6) (>> e1 7)) (logand (>> e1 6) 1)
 								(list l k) (list e2 e3)))))
 					(setq at (+ at line)))
@@ -399,7 +415,7 @@
 			;to be shown as a tracker's: an order of each position, its
 			;tracks' steps, a note of C-1 13, the first effect of a step that
 			;has one
-			(defq none (fill (nums) (* 6 trkl) 0)
+			(defq none (fill (nums) (* +ahx_step_size trkl) 0)
 				left (elem-get +ahx_stereo_left stereo) right (elem-get +ahx_stereo_right stereo))
 			(scatter (Emap) :kind (if hvl "HivelyTracker" "AHX") :mode :ahx :pitch :amiga :title title
 				:channels channels
@@ -410,12 +426,13 @@
 				:patterns (map (lambda (pos)
 						(defq cells (nums) tr (first pos))
 						(each! (lambda ()
-								(defq c (* 6 (!)))
+								(defq c (* +ahx_step_size (!)))
 								(each (lambda (t)
-										(defq s (if (< t (length tracks)) (elem-get tracks t) none) note (elem-get s c)
-											fx (elem-get s (+ c 2)) param (elem-get s (+ c 3)))
-										(and (= fx 0) (= param 0) (setq fx (elem-get s (+ c 4)) param (elem-get s (+ c 5))))
-										(push cells (if (> note 0) (+ note 12) 0) (elem-get s (inc c)) +no_volume fx param))
+										(defq s (if (< t (length tracks)) (elem-get tracks t) none) note (elem-get s (+ c +ahx_step_note))
+											fx (elem-get s (+ c +ahx_step_fx)) param (elem-get s (+ c +ahx_step_param)))
+										(and (= fx 0) (= param 0) (setq fx (elem-get s (+ c +ahx_step_fx2))
+												param (elem-get s (+ c +ahx_step_param2))))
+										(push cells (if (> note 0) (+ note 12) 0) (elem-get s (+ c +ahx_step_ins)) +no_volume fx param))
 									tr))
 							'() 0 trkl)
 						cells)
@@ -431,9 +448,9 @@
 (defun ahx-voice (index pan)
 	; (ahx-voice index pan) -> voice
 	(scatter (Emap) :index index :next_track 0 :transpose 0 :override 1000
-		:adsr_volume 0 :adsr (nums 0 0 0 0 0 0 0) :ins :nil :delta 1
+		:adsr_volume 0 :adsr (fill (nums) +ahx_adsr_size 0) :ins :nil :delta 1
 		:instr_period 0 :track_period 0 :vib_period 0 :wave_length 0 :max_volume 0 :perf_sub 0
-		:new_wave :nil :waveform 0 :plant_period :nil :voice_volume 0 :plant_square :nil :ignore_square :nil
+		:new_wave :nil :waveform +ahx_wave_triangle :plant_period :nil :voice_volume 0 :plant_square :nil :ignore_square :nil
 		:fixed :nil :slide_up 0 :slide_down 0 :hard_cut 0 :hard_cut_release :nil :hard_cut_release_f 0
 		:ps_on :nil :ps_speed 0 :ps_period 0 :ps_limit 0 :ps_with_limit :nil
 		:pps_speed 0 :pps_period 0 :pps_on :nil
@@ -448,42 +465,42 @@
 		;its step, from the start, where in the waves, its note, fixed or of
 		;the track's, triangle or sawtooth, its period, step and buffer
 		:ring_mix :nil :ring_new :nil :ring_plant :nil :ring_restart :nil :ring_source :nil
-		:ring_base 0 :ring_fixed :nil :ring_wave 0 :ring_period 0 :ring_delta 1 :ring_key :nil))
+		:ring_base 0 :ring_fixed :nil :ring_wave +ahx_wave_triangle :ring_period 0 :ring_delta 1 :ring_key :nil))
 
 (defun ahx-step-at (player voice row)
-	; (ahx-step-at player voice row) -> (note ins fx param fxb paramb)
+	; (ahx-step-at player voice row) -> (note ins fx param fx2 param2)
 	;a voice's step of its track at a row
 	(defq song (. player :find :song) tracks (. song :find :tracks)
 		t (elem-get (first (elem-get (. song :find :positions) (. player :find :order))) (. voice :find :index))
-		s (if (< t (length tracks)) (elem-get tracks t)) c (* 6 row))
-	(if s (slice s c (+ c 6)) '(0 0 0 0 0 0)))
+		s (if (< t (length tracks)) (elem-get tracks t)) c (* +ahx_step_size row))
+	(if s (slice s c (+ c +ahx_step_size)) '(0 0 0 0 0 0)))
 
 (defun ahx-fx1 (player voice fx param)
 	; (ahx-fx1 player voice fx param)
 	;a step's effects of the song and the volume, the first of three passes
 	(case fx
-		(0 (if (<= 1 (logand param 15) 9) (. player :insert :pos_jump (logand param 15))))
-		((5 10) (scatter voice :slide_down (logand param 15) :slide_up (>> param 4)))
-		(7 (defq p (+ (ahx-s8 param) 128))
+		(+ahx_fx_jump_high (if (<= 1 (logand param 15) 9) (. player :insert :pos_jump (logand param 15))))
+		((+ahx_fx_porta_vol +ahx_fx_vol_slide) (scatter voice :slide_down (logand param 15) :slide_up (>> param 4)))
+		(+ahx_fx_pan (defq p (+ (ahx-s8 param) 128))
 			(scatter voice :pan p :set_pan p))
-		(11 (defq to (+ (* 100 (. player :find :pos_jump)) (logand param 15) (* 10 (>> param 4))))
+		(+ahx_fx_jump (defq to (+ (* 100 (. player :find :pos_jump)) (logand param 15) (* 10 (>> param 4))))
 			(scatter player :pos_jump to :pattern_break :t)
 			(if (<= to (. player :find :order)) (. player :insert :end_reached :t)))
-		(13 (defq to (+ (logand param 15) (* 10 (>> param 4))))
+		(+ahx_fx_break (defq to (+ (logand param 15) (* 10 (>> param 4))))
 			(scatter player :pos_jump (inc (. player :find :order)) :pattern_break :t
 				:pos_jump_note (if (> to (. (. player :find :song) :find :track_len)) 0 to)))
-		(14 (when (and (= (>> param 4) 12) (< (logand param 15) (. player :find :speed)))
+		(+ahx_fx_extended (when (and (= (>> param 4) +ahx_ex_cut) (< (logand param 15) (. player :find :speed)))
 			(. voice :insert :cut_wait (logand param 15))
 			(if (> (logand param 15) 0) (scatter voice :cut_on :t :hard_cut_release :nil))))
-		(15 (. player :insert :speed param)
+		(+ahx_fx_speed (. player :insert :speed param)
 			(if (= param 0) (. player :insert :end_reached :t)))))
 
 (defun ahx-fx2 (voice fx param note)
 	; (ahx-fx2 voice fx param note) -> note
 	;a step's slides to a note, the second pass, and the note left to play
 	(case fx
-		(9 (scatter voice :sq_pos (>> param (- 5 (. voice :find :wave_length))) :ignore_square :t) note)
-		((3 5) (and (= fx 3) (/= param 0) (. voice :insert :ps_speed param))
+		(+ahx_fx_square (scatter voice :sq_pos (>> param (- 5 (. voice :find :wave_length))) :ignore_square :t) note)
+		((+ahx_fx_porta +ahx_fx_porta_vol) (and (= fx +ahx_fx_porta) (/= param 0) (. voice :insert :ps_speed param))
 			(when (> note 0)
 				(defq diff (- (elem-get +ahx_periods (. voice :find :track_period)) (elem-get +ahx_periods note)))
 				(if (/= (+ diff (. voice :find :ps_period)) 0) (. voice :insert :ps_limit (neg diff))))
@@ -495,26 +512,26 @@
 	; (ahx-fx3 player voice fx param)
 	;a step's other effects, the third pass
 	(case fx
-		(1 (scatter voice :ps_speed (neg param) :ps_on :t :ps_with_limit :nil))
-		(2 (scatter voice :ps_speed param :ps_on :t :ps_with_limit :nil))
-		(4 (cond
+		(+ahx_fx_up (scatter voice :ps_speed (neg param) :ps_on :t :ps_with_limit :nil))
+		(+ahx_fx_down (scatter voice :ps_speed param :ps_on :t :ps_with_limit :nil))
+		(+ahx_fx_filter (cond
 			((or (= param 0) (= param 0x40)))
 			((< param 0x40) (. voice :insert :f_ignore param))
 			((<= param 0x7f) (. voice :insert :f_pos (- param 0x40)))))
-		(12 (cond
+		(+ahx_fx_volume (cond
 			((<= param 0x40) (. voice :insert :max_volume param))
 			((< (setq param (- param 0x50)) 0))
 			((<= param 0x40) (each (# (. %0 :insert :master param)) (. player :find :chans)))
 			((< (setq param (- param 0x50)) 0))
 			((<= param 0x40) (. voice :insert :master param))))
-		(14 (defq y (logand param 15))
+		(+ahx_fx_extended (defq y (logand param 15))
 			(case (>> param 4)
-				(1 (scatter voice :ps_period (- (. voice :find :ps_period) y) :plant_period :t))
-				(2 (scatter voice :ps_period (+ (. voice :find :ps_period) y) :plant_period :t))
-				(4 (. voice :insert :vib_depth y))
-				(10 (. voice :insert :max_volume (min 64 (+ (. voice :find :max_volume) y))))
-				(11 (. voice :insert :max_volume (max 0 (- (. voice :find :max_volume) y))))
-				(15 (and (>= (. (. player :find :song) :find :version) 1) (= y 1)
+				(+ahx_ex_fine_up (scatter voice :ps_period (- (. voice :find :ps_period) y) :plant_period :t))
+				(+ahx_ex_fine_down (scatter voice :ps_period (+ (. voice :find :ps_period) y) :plant_period :t))
+				(+ahx_ex_vib (. voice :insert :vib_depth y))
+				(+ahx_ex_fine_vol_up (. voice :insert :max_volume (min 64 (+ (. voice :find :max_volume) y))))
+				(+ahx_ex_fine_vol_down (. voice :insert :max_volume (max 0 (- (. voice :find :max_volume) y))))
+				(+ahx_ex_transpose (and (>= (. (. player :find :song) :find :version) 1) (= y 1)
 					(. voice :insert :override (. voice :find :transpose))))))))
 
 (defun ahx-instrument (voice ins)
@@ -546,7 +563,7 @@
 	;an effect's note delay, EDx: :held, the step left to a later frame of
 	;the row, :done, come to again now its wait is over, else :go
 	(cond
-		((nand (= fx 14) (= (logand param 0xf0) 0xd0)) :go)
+		((nand (= fx +ahx_fx_extended) (= (>> param 4) +ahx_ex_delay)) :go)
 		((. voice :find :delay_on) (. voice :insert :delay_on :nil) :done)
 		((< 0 (logand param 15) (. player :find :speed))
 			(scatter voice :delay_wait (logand param 15) :delay_on :t)
@@ -583,17 +600,17 @@
 	; (ahx-plist-fx voice fx param)
 	;a command of an instrument's list
 	(case fx
-		(0 (when (< 0 param 0x40)
+		(+ahx_list_filter (when (< 0 param 0x40)
 			(cond
 				((/= (. voice :find :f_ignore) 0)
 					(scatter voice :f_pos (. voice :find :f_ignore) :f_ignore 0))
 				((. voice :insert :f_pos param)))
 			(. voice :insert :new_wave :t)))
-		(1 (scatter voice :pps_speed param :pps_on :t))
-		(2 (scatter voice :pps_speed (neg param) :pps_on :t))
-		(3 (if (. voice :find :ignore_square) (. voice :insert :ignore_square :nil)
+		(+ahx_list_up (scatter voice :pps_speed param :pps_on :t))
+		(+ahx_list_down (scatter voice :pps_speed (neg param) :pps_on :t))
+		(+ahx_list_square (if (. voice :find :ignore_square) (. voice :insert :ignore_square :nil)
 			(. voice :insert :sq_pos (>> param (- 5 (. voice :find :wave_length))))))
-		(4 (cond
+		(+ahx_list_toggle (cond
 			((= param 0)
 				(defq on (not (. voice :find :sq_on)))
 				(scatter voice :sq_on on :sq_init on :sq_sign 1))
@@ -603,24 +620,24 @@
 				(when (/= (logand param 0xf0) 0)
 					(defq on (not (. voice :find :f_on)))
 					(scatter voice :f_on on :f_init on :f_sign (if (= (logand param 0xf0) 0xf0) -1 1))))))
-		(5 (. voice :insert :perf_current param))
+		(+ahx_list_jump (. voice :insert :perf_current param))
 		;a ring of a triangle or a sawtooth, HivelyTracker's: of a note of
 		;its own, or so many up from the track's, or off
-		((7 8) (cond
+		((+ahx_list_ring_triangle +ahx_list_ring_sawtooth) (cond
 			((<= 1 param 0x3c) (scatter voice :ring_base param :ring_fixed :t)
-				(scatter voice :ring_wave (- fx 7) :ring_new :t :ring_plant :t))
+				(scatter voice :ring_wave (- fx +ahx_list_ring_triangle) :ring_new :t :ring_plant :t))
 			((<= 0x81 param 0xbc) (scatter voice :ring_base (- param 0x80) :ring_fixed :nil)
-				(scatter voice :ring_wave (- fx 7) :ring_new :t :ring_plant :t))
+				(scatter voice :ring_wave (- fx +ahx_list_ring_triangle) :ring_new :t :ring_plant :t))
 			((scatter voice :ring_base 0 :ring_fixed :nil :ring_new :nil :ring_source :nil :ring_mix :nil))))
 		;its place, till the next instrument
-		(9 (. voice :insert :pan (+ (ahx-s8 param) 128)))
-		(12 (cond
+		(+ahx_list_pan (. voice :insert :pan (+ (ahx-s8 param) 128)))
+		(+ahx_list_volume (cond
 			((<= param 0x40) (. voice :insert :max_volume param))
 			((< (setq param (- param 0x50)) 0))
 			((<= param 0x40) (. voice :insert :perf_sub param))
 			((< (setq param (- param 0x50)) 0))
 			((<= param 0x40) (. voice :insert :master param))))
-		(15 (scatter voice :perf_speed param :perf_wait param))))
+		(+ahx_list_speed (scatter voice :perf_speed param :perf_wait param))))
 
 (defun ahx-period (voice note fixed)
 	; (ahx-period voice note fixed) -> period
@@ -650,9 +667,9 @@
 	;a hard cut, if the next row has an instrument
 	(when (/= (. voice :find :hard_cut) 0)
 		(defq row (inc (. player :find :row)) next_ins (cond
-				((< row (. song :find :track_len)) (second (ahx-step-at player voice row)))
+				((< row (. song :find :track_len)) (elem-get (ahx-step-at player voice row) +ahx_step_ins))
 				((defq t (. voice :find :next_track) tracks (. song :find :tracks))
-					(if (< t (length tracks)) (second (elem-get tracks t)) 0))))
+					(if (< t (length tracks)) (elem-get (elem-get tracks t) +ahx_step_ins) 0))))
 		(when (> next_ins 0)
 			(defq d1 (max 0 (- speed (. voice :find :hard_cut))))
 			(cond
@@ -666,28 +683,30 @@
 				(cond
 					((. voice :find :hard_cut_release)
 						(defq adsr (. voice :find :adsr) rf (. voice :find :hard_cut_release_f))
-						(elem-set adsr 5 rf)
-						(elem-set adsr 6 (if (> rf 0)
-							(/ (neg (- (. voice :find :adsr_volume) (<< (elem-get (. (. voice :find :ins) :find :env) 6) 8))) rf) 0))
-						(elem-set adsr 0 0) (elem-set adsr 2 0) (elem-set adsr 4 0))
+						(elem-set adsr +ahx_adsr_release rf)
+						(elem-set adsr +ahx_adsr_release_by (if (> rf 0)
+							(/ (neg (- (. voice :find :adsr_volume)
+								(<< (elem-get (. (. voice :find :ins) :find :env) +ahx_env_release_vol) 8))) rf) 0))
+						(elem-set adsr +ahx_adsr_attack 0) (elem-set adsr +ahx_adsr_decay 0) (elem-set adsr +ahx_adsr_sustain 0))
 					((. voice :insert :max_volume 0))))
 			((. voice :insert :cut_wait (dec (. voice :find :cut_wait))))))
 	;the envelope: attack, decay, sustain and release
 	(defq adsr (. voice :find :adsr) av (. voice :find :adsr_volume) ins (. voice :find :ins))
 	(cond
-		((/= (first adsr) 0)
-			(setq av (+ av (second adsr)))
-			(elem-set adsr 0 (dec (first adsr)))
-			(if (<= (first adsr) 0) (setq av (<< (second (. ins :find :env)) 8))))
-		((/= (third adsr) 0)
-			(setq av (+ av (elem-get adsr 3)))
-			(elem-set adsr 2 (dec (third adsr)))
-			(if (<= (third adsr) 0) (setq av (<< (elem-get (. ins :find :env) 3) 8))))
-		((/= (elem-get adsr 4) 0) (elem-set adsr 4 (dec (elem-get adsr 4))))
-		((/= (elem-get adsr 5) 0)
-			(setq av (+ av (elem-get adsr 6)))
-			(elem-set adsr 5 (dec (elem-get adsr 5)))
-			(if (<= (elem-get adsr 5) 0) (setq av (<< (elem-get (. ins :find :env) 6) 8)))))
+		((/= (elem-get adsr +ahx_adsr_attack) 0)
+			(setq av (+ av (elem-get adsr +ahx_adsr_attack_by)))
+			(elem-set adsr +ahx_adsr_attack (dec (elem-get adsr +ahx_adsr_attack)))
+			(if (<= (elem-get adsr +ahx_adsr_attack) 0) (setq av (<< (elem-get (. ins :find :env) +ahx_env_attack_vol) 8))))
+		((/= (elem-get adsr +ahx_adsr_decay) 0)
+			(setq av (+ av (elem-get adsr +ahx_adsr_decay_by)))
+			(elem-set adsr +ahx_adsr_decay (dec (elem-get adsr +ahx_adsr_decay)))
+			(if (<= (elem-get adsr +ahx_adsr_decay) 0) (setq av (<< (elem-get (. ins :find :env) +ahx_env_decay_vol) 8))))
+		((/= (elem-get adsr +ahx_adsr_sustain) 0)
+			(elem-set adsr +ahx_adsr_sustain (dec (elem-get adsr +ahx_adsr_sustain))))
+		((/= (elem-get adsr +ahx_adsr_release) 0)
+			(setq av (+ av (elem-get adsr +ahx_adsr_release_by)))
+			(elem-set adsr +ahx_adsr_release (dec (elem-get adsr +ahx_adsr_release)))
+			(if (<= (elem-get adsr +ahx_adsr_release) 0) (setq av (<< (elem-get (. ins :find :env) +ahx_env_release_vol) 8)))))
 	(. voice :insert :adsr_volume av)
 	(. voice :insert :max_volume (max 0 (min 64 (+ (. voice :find :max_volume) (. voice :find :slide_up) (neg (. voice :find :slide_down))))))
 	;a slide of the period, to a note or on
@@ -731,7 +750,7 @@
 		(. voice :insert :pps_period (- (. voice :find :pps_period) (. voice :find :pps_speed)))
 		(if (/= (. voice :find :pps_period) 0) (. voice :insert :plant_period :t)))
 	;the square's width moved
-	(when (and (= (. voice :find :waveform) 2) (. voice :find :sq_on))
+	(when (and (= (. voice :find :waveform) +ahx_wave_square) (. voice :find :sq_on))
 		(. voice :insert :sq_wait (dec (. voice :find :sq_wait)))
 		(when (<= (. voice :find :sq_wait) 0)
 			(defq d1 (. voice :find :sq_lower) d2 (. voice :find :sq_upper) d3 (. voice :find :sq_pos))
@@ -764,15 +783,15 @@
 			(scatter voice :f_pos (max 1 (min 63 d3)) :new_wave :t :f_wait (max 1 (- fs 3)))))
 	;a square of its width, of its filter's block, picked from the 128 of it
 	(defq waves (ahx-waves) wl (. voice :find :wave_length))
-	(when (or (= (. voice :find :waveform) 2) (. voice :find :plant_square))
+	(when (or (= (. voice :find :waveform) +ahx_wave_square) (. voice :find :plant_square))
 		(defq at (+ (* (dec (. voice :find :f_pos)) +ahx_block) 504) x (<< (. voice :find :sq_pos) (- 5 wl)))
 		(if (> x 32) (setq x (- 64 x)))
 		(if (> x 0) (setq at (+ at (<< (dec x) 7))))
 		(defq delta (>> 32 wl))
 		(scatter voice :square (apply (const cat) (map! (# (slice waves (+ at (* (!) delta)) (+ at (* (!) delta) 1)))
 				'() 0 (* 4 (<< 1 wl))))
-			:new_wave :t :waveform 2 :plant_square :nil))
-	(if (= (. voice :find :waveform) 3) (. voice :insert :new_wave :t))
+			:new_wave :t :waveform +ahx_wave_square :plant_square :nil))
+	(if (= (. voice :find :waveform) +ahx_wave_noise) (. voice :insert :new_wave :t))
 	;a ring's waveform, of no filter, of the voice's length
 	(if (. voice :find :ring_new)
 		(. voice :insert :ring_source (+ (const (* 31 +ahx_block)) (* 252 (min 1 (. voice :find :ring_wave)))
@@ -781,8 +800,8 @@
 	(when (. voice :find :new_wave)
 		(defq wf (. voice :find :waveform))
 		(. voice :insert :source (cond
-			((= wf 2) :square)
-			((= wf 3)
+			((= wf +ahx_wave_square) :square)
+			((= wf +ahx_wave_noise)
 				(defq r (. voice :find :wn_random) at (+ (* (dec (. voice :find :f_pos)) +ahx_block) 4600
 					(logand (logand r 0x4ff) (lognot 1))))
 				(setq r (ahx-s32 (+ r 2239384))
@@ -827,7 +846,7 @@
 			(defq waves (ahx-waves)
 				byte_data (cond
 					((eql src :square) (. voice :find :square))
-					((= (. voice :find :waveform) 3) (slice waves src (+ src +ahx_buffer)))
+					((= (. voice :find :waveform) +ahx_wave_noise) (slice waves src (+ src +ahx_buffer)))
 					((slice waves src (+ src (* 4 (<< 1 wl)))))))
 			(elem-set (. player :find :samples) (. voice :find :index) (ahx-repeat byte_data))))
 	(when (. voice :find :ring_plant)

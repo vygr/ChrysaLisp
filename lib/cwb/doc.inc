@@ -56,6 +56,18 @@
 	(enum cache place inv box)
 	(enum others))
 
+;the slots of a layer, a list, and what its flags say
+(enums +cwb_layer 0
+	(enum name flags items))
+(bits +cwb_layer_flag 0
+	(bit hidden locked))
+
+;how a document was last seen, its :view, kept in its file: the pan, the
+;zoom, and how many quarters round. One of before a board could be turned
+;has no turn
+(enums +cwb_view 0
+	(enum x y zoom turn))
+
 ;the name of each slot in a file, and what a slot has when the file does
 ;not say. A list quoted twice, a + constant that is a list is put in place
 ;of its name as code is read
@@ -600,7 +612,7 @@
 (defun cwb-items (doc &optional index)
 	; (cwb-items doc [index]) -> items
 	;the items of a layer, default the top one, the list itself
-	(third (cwb-layer doc index)))
+	(elem-get (cwb-layer doc index) +cwb_layer_items))
 
 (defun cwb-new-id (doc)
 	; (cwb-new-id doc) -> id
@@ -782,7 +794,7 @@
 			:background (. doc :find :background)
 			:style (. doc :find :style) :grid (. doc :find :grid)
 			:next_id (. doc :find :next_id)
-			:items (map (const cwb-item-out) (apply (const cat) (cat (list (list)) (map (const third) (cwb-layers doc)))))
+			:items (map (const cwb-item-out) (apply (const cat) (cat (list (list)) (map (# (elem-get %0 +cwb_layer_items)) (cwb-layers doc)))))
 			:props (. doc :find :props)
 			;how it was seen
 			:view (. doc :find :view)))
@@ -858,7 +870,7 @@
 	(setd m +mat3x2_unity)
 	(defq count 0 skip (and skip (nempty? skip) (cwb-id-set skip)))
 	(each (lambda ((name flags items))
-			(unless (bits? flags 1)
+			(unless (bits? flags +cwb_layer_flag_hidden)
 				(setq count (+ count (cwb-draw-items canvas
 							(if skip (cwb-pick items skip :t) items)
 							m clip)))))
@@ -1023,7 +1035,7 @@
 	(defq found :nil tl (n2q (ifn tol 0)) near (list (- (n2q x) tl) (- (n2q y) tl) (+ (n2q x) tl) (+ (n2q y) tl))
 		local (if (eql m +mat3x2_unity) near (mat3x2-box near (mat3x2-invert m))))
 	(each! (lambda ((name flags items))
-			(unless (or found (bits? flags 1) (bits? flags 2))
+			(unless (or found (bits? flags +cwb_layer_flag_hidden) (bits? flags +cwb_layer_flag_locked))
 				(defq layer_index (!))
 				(each! (lambda (item)
 						(when (and (not found) (defq box (cwb-box item)) (vec-collide-boxes-2d local box))
@@ -1078,7 +1090,7 @@
 	(defq out (list) near (map (const n2q) box)
 		local (if (eql m +mat3x2_unity) near (mat3x2-box near (mat3x2-invert m))))
 	(each (lambda ((name flags items))
-			(unless (or (bits? flags 1) (bits? flags 2))
+			(unless (or (bits? flags +cwb_layer_flag_hidden) (bits? flags +cwb_layer_flag_locked))
 				(defq layer_index (!))
 				(each (lambda (item)
 						(defq hit :nil)
@@ -1097,7 +1109,7 @@
 	(setd m +mat3x2_unity)
 	(defq out (list))
 	(each (lambda ((name flags items))
-			(unless (or (bits? flags 1) (bits? flags 2))
+			(unless (or (bits? flags +cwb_layer_flag_hidden) (bits? flags +cwb_layer_flag_locked))
 				(defq layer_index (!))
 				(each (lambda (item)
 						(when (defq ib (cwb-bounds (list item) m))

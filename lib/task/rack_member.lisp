@@ -46,7 +46,7 @@
 	(each! (lambda (name type)
 			(and (eql type "f") (starts-with "chrysalisp_rack_job_" name)
 				(defq info (pii-fstat (cat "/tmp/" name)))
-				(push jobs (list (first info) name))))
+				(push jobs (list (elem-get info +fstat_mtime) name))))
 		(dir-list "/tmp"))
 	(when (nempty? jobs)
 		(slice (second (first (sort jobs (lambda ((ta na) (tb nb))

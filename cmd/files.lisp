@@ -3,7 +3,7 @@
 
 (defq usage `(
 (("-h" "--help")
-"Usage: files [options] [prefix] [postfix]
+"Usage: files [options] [prefix] [postfix ...]
 
     options:
         -h --help: this help info.
@@ -11,15 +11,16 @@
         -a --all: all dependencies.
         -d --dirs: directories.
 
-    Find all paths that match the prefix and postfix.
-    A prefix that names a file is that file, if it ends
-    with the postfix.
+    Find all paths that match the prefix and any of
+    the postfixes. A prefix that names a file is that
+    file, if it ends with one of them.
 
         prefix default \q.\q
 		postfix default \q\q
 
 	eg.
-	files -a apps/ .lisp")
+	files -a apps/ .lisp
+	files . .inc .lisp .md")
 (("-d" "--dirs") ,(opt-flag 'opt_d))
 (("-i" "--imm") ,(opt-flag 'opt_i))
 (("-a" "--all") ,(opt-flag 'opt_a))
@@ -41,9 +42,9 @@
 			(defq opt_d :nil opt_i :nil opt_a :nil
 				args (options stdio usage)))
 		;here we are good to go...
-		(defq postfix (if (< (length args) 2) "." (second args))
-			prefix (if (< (length args) 3) "" (third args)))
-		(if (ends-with "/" postfix) (setq postfix (most postfix)))
+		(defq prefix (if (< (length args) 2) "." (second args))
+			postfixes (if (< (length args) 3) '("") (slice args 2 -1)))
+		(if (ends-with "/" prefix) (setq prefix (most prefix)))
 		;got our ducks in order, so we use a lathe... a reduction ladder !
 		(each (const print) (usort
 				(reduce (lambda (files (option func)) (if option (func files) files))
@@ -54,6 +55,6 @@
 						(list opt_d (const files-dirs)))
 					;the initial list of files, from the command line filters.
 					(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0))
-						(if (file-named? postfix)
-							(if (ends-with prefix postfix) (list postfix) '())
-							(files-all postfix `(,prefix)))))))))
+						(if (file-named? prefix)
+							(if (some (# (ends-with %0 prefix)) postfixes) (list prefix) '())
+							(files-all prefix postfixes))))))))

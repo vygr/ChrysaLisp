@@ -50,10 +50,10 @@
 			(setq in :nil)
 			(while (defq item (pop stack))
 				(bind '(node inside head) item)
-				(case (first node)
+				(case (elem-get node +tree_node_kind)
 					(:form
 						(task-slice)
-						(defq kids (filter (# (nql (first %0) :blank)) (third node))
+						(defq kids (filter (# (nql (elem-get %0 +tree_node_kind) :blank)) (elem-get node +tree_node_body))
 							word (if (eql (first (first kids)) :symbol) (third (first kids)))
 							from 0 named :nil)
 						(cond
@@ -76,9 +76,9 @@
 							(list kids) -1 from)
 						(if named (push stack (list named inside :t))))
 					(:symbol
-						(push uses (list (third node) (second node) inside head)))
+						(push uses (list (elem-get node +tree_node_body) (elem-get node +tree_node_line) inside head)))
 					(:comment
-						(if (nempty? (substr (third node) ";check off")) (push off (second node))))))
+						(if (nempty? (substr (elem-get node +tree_node_body) ";check off")) (push off (elem-get node +tree_node_line))))))
 			(each (lambda ((name at inside head))
 					(and (defq n (. defs_map :find name)) (not (find at off)) (not (find (dec at) off))
 						(cond

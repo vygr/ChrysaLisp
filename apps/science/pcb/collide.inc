@@ -2,6 +2,7 @@
 (include "class/lisp/class.inc")
 (include "class/fixeds/class.inc")
 (include "class/fixed/class.inc")
+(include "./struct.inc")
 
 ;a line or a pad against another, in the fixed point of layer.inc: the
 ;macros of hit_line of lisp.vp, and of each flood, flood.inc
@@ -21,6 +22,11 @@
 	(pcb-fmul t y2)
 	(vp-add-rr t x1))
 
+(defun pcb-at (base size &rest fields)
+	;fields of a vector, by their places in it, its data at the register
+	;base and each of them size bytes, as an (assign) takes them
+	(map (# (list base (* %0 size))) fields))
+
 (defun pcb-collide ()
 	;the routines collide and sdist, into the function this is called in
 (vp-label 'collide)
@@ -32,14 +38,14 @@
 	;trashes
 	;:r0-:r13
 	;info
-	;(hit-line?) of layer.inc: the record is (id layer_line p1 p2 norm dist)
+	;(hit-line?) of layer.inc: the record is a +record, the line a +layer_line
 
 	(assign '((:r13 +array_begin) (:r1 +array_begin)) '(:r13 :r1))
-	(assign `((:r1 ,(* 1 +ptr_size)) (:r1 ,(* 4 +ptr_size)) (:r1 ,(* 5 +ptr_size))) '(:r12 :r10 :r9))
+	(assign (pcb-at :r1 +ptr_size +record_layer_line +record_norm +record_dist) '(:r12 :r10 :r9))
 	(assign '((:r12 +array_begin) (:r10 +array_begin) (:r9 +num_value)) '(:r12 :r10 :r9))
 	;d, both radii and the larger gap
-	(assign `((:r13 ,(* 4 +long_size)) (:r13 ,(* 5 +long_size))
-			(:r12 ,(* 4 +long_size)) (:r12 ,(* 5 +long_size))) '(:r11 :r1 :r0 :r2))
+	(assign (cat (pcb-at :r13 +long_size +layer_line_radius +layer_line_gap)
+			(pcb-at :r12 +long_size +layer_line_radius +layer_line_gap)) '(:r11 :r1 :r0 :r2))
 	(vp-add-rr :r0 :r11)
 	(vpif '(:r2 > :r1))
 		(vp-cpy-rr :r2 :r1)
@@ -47,11 +53,11 @@
 	(vp-add-rr :r1 :r11)
 	;how far each end of the line is across the record's
 	(load-fields :r10 '(0 +long_size) '(:r0 :r1))
-	(load-fields :r13 '(0 +long_size) '(:r2 :r3))
+	(assign (pcb-at :r13 +long_size +layer_line_x1 +layer_line_y1) '(:r2 :r3))
 	(vp-cpy-rr :r0 :r4) (vp-cpy-rr :r1 :r5)
 	(pcb-fdot :r4 :r5 :r2 :r3 :r6)
 	(vp-sub-rr :r9 :r4)
-	(assign `((:r13 ,(* 2 +long_size)) (:r13 ,(* 3 +long_size))) '(:r2 :r3))
+	(assign (pcb-at :r13 +long_size +layer_line_x2 +layer_line_y2) '(:r2 :r3))
 	(pcb-fdot :r0 :r1 :r2 :r3 :r6)
 	(vp-sub-rr :r9 :r0)
 	;both beyond one side, clear
@@ -66,9 +72,9 @@
 		(vp-ret)
 	(endif)
 	;the lines cross, (vec-collide-lines-2d)
-	(assign `((:r13 0) (:r13 +long_size) (:r13 ,(* 2 +long_size)) (:r13 ,(* 3 +long_size))) '(:r6 :r7 :r0 :r1))
+	(assign (pcb-at :r13 +long_size +layer_line_x1 +layer_line_y1 +layer_line_x2 +layer_line_y2) '(:r6 :r7 :r0 :r1))
 	(vp-sub-rr :r6 :r0) (vp-sub-rr :r7 :r1)
-	(assign `((:r12 0) (:r12 +long_size) (:r12 ,(* 2 +long_size)) (:r12 ,(* 3 +long_size))) '(:r2 :r3 :r4 :r5))
+	(assign (pcb-at :r12 +long_size +layer_line_x1 +layer_line_y1 +layer_line_x2 +layer_line_y2) '(:r2 :r3 :r4 :r5))
 	(vp-sub-rr :r4 :r2) (vp-sub-rr :r5 :r3)
 	(vp-mul-cr -1 :r2) (vp-mul-cr -1 :r3)
 	(vp-sub-rr :r6 :r4) (vp-sub-rr :r7 :r5)
@@ -87,14 +93,16 @@
 	;then any end within d of the other line, (vec-sdist-to-line)
 	(pcb-fmul :r11 :r11)
 	(each (lambda ((p s))
-			(assign `((,p 0) (,p +long_size) (,s 0) (,s +long_size) (,s ,(* 2 +long_size)) (,s ,(* 3 +long_size)))
+			(assign (cat (pcb-at p +long_size +layer_line_x1 +layer_line_y1)
+					(pcb-at s +long_size +layer_line_x1 +layer_line_y1 +layer_line_x2 +layer_line_y2))
 				'(:r0 :r1 :r2 :r3 :r4 :r5))
 			(vp-call 'sdist)
 			(vpif '(:r0 <= :r11))
 				(vp-cpy-cr 1 :r0)
 				(vp-ret)
 			(endif)
-			(assign `((,p ,(* 2 +long_size)) (,p ,(* 3 +long_size)) (,s 0) (,s +long_size) (,s ,(* 2 +long_size)) (,s ,(* 3 +long_size)))
+			(assign (cat (pcb-at p +long_size +layer_line_x2 +layer_line_y2)
+					(pcb-at s +long_size +layer_line_x1 +layer_line_y1 +layer_line_x2 +layer_line_y2))
 				'(:r0 :r1 :r2 :r3 :r4 :r5))
 			(vp-call 'sdist)
 			(vpif '(:r0 <= :r11))

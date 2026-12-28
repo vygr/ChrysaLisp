@@ -10,8 +10,8 @@ docs/reference/vp_classes/sys_crypto.cwb
 
 ```code
 inputs
-:r0 = key, 32 bytes (ptr)
-:r1 = nonce, 12 bytes (ptr)
+:r0 = key, +aead_key_size bytes (ptr)
+:r1 = nonce, +aead_nonce_size bytes (ptr)
 :r2 = in, length + +aead_tag_size bytes, the tag last (ptr)
 :r3 = out, length bytes (ptr)
 :r4 = length, not counting the tag (bytes)
@@ -28,8 +28,8 @@ only if it is right is the data decrypted. out can be in.
 
 ```code
 inputs
-:r0 = key, 32 bytes (ptr)
-:r1 = nonce, 12 bytes (ptr)
+:r0 = key, +aead_key_size bytes (ptr)
+:r1 = nonce, +aead_nonce_size bytes (ptr)
 :r2 = in (ptr)
 :r3 = out, length + +aead_tag_size bytes (ptr)
 :r4 = length (bytes)

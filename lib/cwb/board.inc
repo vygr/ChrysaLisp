@@ -280,7 +280,7 @@
 	;each list to look through, with its matrix, what is reached as a box
 	;of its own space, and the groups it is in, whose boxes go if it changes
 	(each (lambda ((name flags items))
-			(unless (or (bits? flags 1) (bits? flags 2)) (push todo (list items +mat3x2_unity reach (list)))))
+			(unless (or (bits? flags +cwb_layer_flag_hidden) (bits? flags +cwb_layer_flag_locked)) (push todo (list items +mat3x2_unity reach (list)))))
 		(cwb-layers doc))
 	(while (defq job (pop todo))
 		(bind '(items m local above) job)
@@ -870,12 +870,12 @@
 							;what, it is a change, though nothing is moved
 							(defq ids (cwb-id-set (map (# (elem-get %0 +cwb_id)) mine)) back (= buttons +button_right))
 							(each (lambda (layer)
-									(defq items (third layer)
+									(defq items (elem-get layer +cwb_layer_items)
 										these (cwb-pick items ids)
 										others (cwb-pick items ids :t)
 										now (if back (cat these others) (cat others these)))
 									(unless (or (empty? these) (every (const eql) now items))
-										(elem-set layer 2 now)
+										(elem-set layer +cwb_layer_items now)
 										(elem-set state +stroke_moved :t)
 										(. board :touch_order)))
 								(cwb-layers (get :doc board)))
@@ -1904,7 +1904,7 @@
 		; (. board :select_all) -> board
 		(defq ids (list))
 		(each (lambda ((name flags items))
-				(unless (or (bits? flags 1) (bits? flags 2))
+				(unless (or (bits? flags +cwb_layer_flag_hidden) (bits? flags +cwb_layer_flag_locked))
 					(each (# (push ids (elem-get %0 +cwb_id))) items)))
 			(cwb-layers (get :doc this)))
 		(. this :select ids))
@@ -2059,7 +2059,7 @@
 		(and (eql mode :bite) (not lines) (setq done (. this :bite (path x y) r)))
 		(when (find mode '(:part :lines))
 			(each (lambda ((name flags items))
-					(unless (or (bits? flags 1) (bits? flags 2))
+					(unless (or (bits? flags +cwb_layer_flag_hidden) (bits? flags +cwb_layer_flag_locked))
 						(defq out (list) changed :nil)
 						(each (lambda (item)
 								(cond
@@ -2207,7 +2207,7 @@
 		(defq doc (get :doc this) gone (list)
 			paper (list 0.0 0.0 (n2q (. doc :find :width)) (n2q (. doc :find :height))))
 		(each (lambda ((name flags items))
-				(unless (bits? flags 2)
+				(unless (bits? flags +cwb_layer_flag_locked)
 					(each (lambda (item)
 							(unless (and (defq box (cwb-bounds (list item))) (vec-collide-boxes-2d paper box))
 								(push gone (elem-get item +cwb_id))))
@@ -2255,7 +2255,7 @@
 		;take out everything
 		(. this :snapshot)
 		(. this :changed :all)
-		(each (lambda (layer) (elem-set layer 2 (list))) (cwb-layers (get :doc this)))
+		(each (lambda (layer) (elem-set layer +cwb_layer_items (list))) (cwb-layers (get :doc this)))
 		(. this :select (list))
 		(. this :touch (+ +board_dirty_doc +board_dirty_overlay)))
 
@@ -2379,11 +2379,11 @@
 		(when (nempty? (defq ids (map (# (elem-get %0 +cwb_id)) (. this :selected_items of))))
 			(. this :snapshot)
 			(each (lambda (layer)
-					(defq items (third layer)
+					(defq items (elem-get layer +cwb_layer_items)
 						these (filter (# (find (elem-get %0 +cwb_id) ids)) items)
 						rest_of (filter (# (not (find (elem-get %0 +cwb_id) ids))) items))
 					(if (nempty? these)
-						(elem-set layer 2 (if front (cat rest_of these) (cat these rest_of)))))
+						(elem-set layer +cwb_layer_items (if front (cat rest_of these) (cat these rest_of)))))
 				(cwb-layers (get :doc this)))
 			(. this :touch +board_dirty_doc))
 		this)

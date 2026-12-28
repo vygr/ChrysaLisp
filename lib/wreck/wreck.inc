@@ -331,7 +331,7 @@
 					;a mass whole, all its storeys'
 					(+rung_mass (each (lambda (&) (elem-set rows (!) :nil)) rows))
 					(:t (elem-set rows (if (within (first rec) +rung_opened) (elem-get rec +rec_cell)
-							(/ (elem-get rec +rec_cell) (elem-get det (if (= (first rec) +rung_wall) 2 3)))) :nil)))))))
+							(/ (elem-get rec +rec_cell) (elem-get det (if (= (first rec) +rung_wall) +det_perim +det_bays)))) :nil)))))))
 
 (defun wreck-cell (this d box far)
 	; (wreck-cell this d box far) -> cell
@@ -373,10 +373,10 @@
 	;time it is wanted, (wreck-tree)
 	(defq nodes (elem-get det +det_nodes))
 	(unless (defq node (elem-get nodes p))
-		(bind '(secs sl lohi snames) (slice det 15 19))
+		(enum-bind +det det secs slots lohi snames)
 		(defq b (* p +sec_size) at (elem-get secs (+ b +sec_at)) o (* p +lohi_size))
 		(elem-set nodes p (setq node (list (elem-get snames (dec (elem-get secs (+ b +sec_name))))
-			(slice sl at (+ at (elem-get secs (+ b +sec_slots)))) (elem-get mass +mass_det)
+			(slice slots at (+ at (elem-get secs (+ b +sec_slots)))) (elem-get mass +mass_det)
 			(slice lohi o (+ o +lohi_hi_first)) (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size))
 			(nums (elem-get secs (+ b +sec_first)) (elem-get secs (+ b +sec_leaves)))))))
 	node)
@@ -424,11 +424,11 @@
 	;the leaves of a section of a mass's details, each (name at d lo hi
 	;key), of its mass's, (wreck-tree)
 	(bind '(first_leaf count) (elem-get sec +wreck_node_leaves))
-	(bind '(boxes lkeys names) (slice det 11 14))
-	(defq d (third sec) boxes (nums-convert (slice boxes (* first_leaf 6) (* (+ first_leaf count) 6)) (doubles)))
+	(enum-bind +det det boxes lkeys names)
+	(defq d (third sec) boxes (nums-convert (slice boxes (* first_leaf +lohi_size) (* (+ first_leaf count) +lohi_size)) (doubles)))
 	(map! (lambda ()
-			(defq i (!) b (* (- i first_leaf) 6) k (elem-get lkeys i))
-			(list (elem-get names (% k +parts_names)) i d (slice boxes b (+ b 3)) (slice boxes (+ b 3) (+ b 6)) (/ k +parts_names)))
+			(defq i (!) b (* (- i first_leaf) +lohi_size) k (elem-get lkeys i))
+			(list (elem-get names (% k +parts_names)) i d (slice boxes b (+ b +lohi_hi_first)) (slice boxes (+ b +lohi_hi_first) (+ b +lohi_size)) (/ k +parts_names)))
 		'() first_leaf (+ first_leaf count)))
 
 (defun wreck-many (this)
@@ -596,7 +596,7 @@
 						(when (= (elem-get cells c) thing) (elem-set cells c -1) (push ps p)))
 					(elem-get (elem-get rec +rec_slot) +whole_parts))
 				(push lost (list m ps)))
-			(:t (elem-set (elem-get m (if (= (first rec) +rung_wall) 2 3)) (elem-get rec +rec_cell) -1)
+			(:t (elem-set (elem-get m (if (= (first rec) +rung_wall) +mass_wcells +mass_bcells)) (elem-get rec +rec_cell) -1)
 				(push lost (list m (list (+ (elem-get rec +rec_cell) (if (= (first rec) +rung_wall) 0 (* (elem-get m +mass_perim) (elem-get m +mass_floors)))))))))
 		(def this :losses (inc (get :losses this)))
 		(wreck-unmirror this thing)
@@ -608,7 +608,7 @@
 	;it stands in its cell; once it has moved, its body's, +shrink of it,
 	;made as big as the part again about its middle
 	(cond
-		((elem-get rec +rec_mass) (slice (elem-get rec +rec_slot) 3 5))
+		((elem-get rec +rec_mass) (slice (elem-get rec +rec_slot) +slot_lo +slot_size))
 		(:t (bind '(lo hi) (. (get :world this) :aabb thing))
 			(defq mid (nums-scale (nums-add lo hi) +double_1/2) half (nums-scale (nums-sub hi lo) (const (/ +double_1/2 +shrink))))
 			(list (nums-sub mid half) (nums-add mid half)))))
@@ -969,11 +969,11 @@
 	; (wreck-section-stand this det mass p id)
 	;section p of a mass standing in its cell
 	(defq node (wreck-node det mass p))
-	(bind '(lo hi) (slice node 3 5))
+	(bind '(lo hi) (slice node +slot_lo +slot_size))
 	(defq walls (* (elem-get mass +mass_perim) (elem-get mass +mass_floors)) wall (< p walls)
 		thing (wreck-stand this (nums-scale (nums-add lo hi) +double_1/2) (nums-sub hi lo) (if wall +rung_wall +rung_floor)
 			node mass (if wall p (- p walls)) id))
-	(elem-set (elem-get mass (if wall 2 3)) (if wall p (- p walls)) thing))
+	(elem-set (elem-get mass (if wall +mass_wcells +mass_bcells)) (if wall p (- p walls)) thing))
 
 (defun wreck-whole-stand (this det mass j id ps rung &optional box)
 	; (wreck-whole-stand this det mass j id ps rung [box])
@@ -986,7 +986,7 @@
 		(bind '(lo hi) (ifn box (wreck-box (elem-get det +det_lohi) ps)))
 		(defq thing (wreck-stand this (nums-scale (nums-add lo hi) +double_1/2) (nums-sub hi lo) rung
 				(list (case rung (+rung_mass :mass) (+rung_storey :storey) (:t :patch)) :nil 0 lo hi (elem-get mass +mass_det) j ps) mass j id))
-		(each (# (elem-set (elem-get mass (if (< %0 walls) 2 3)) (if (< %0 walls) %0 (- %0 walls)) thing)) ps)))
+		(each (# (elem-set (elem-get mass (if (< %0 walls) +mass_wcells +mass_bcells)) (if (< %0 walls) %0 (- %0 walls)) thing)) ps)))
 
 (defun wreck-parts-in (rec)
 	; (wreck-parts-in rec) -> num
@@ -1070,8 +1070,8 @@
 	(wreck-gone this thing rec)
 	(cond
 		((= (first rec) +rung_mass)
-			(bind '(rows boxes) (slice det 19 21))
-			(times (elem-get mass +mass_floors) (wreck-whole-stand this det mass (!) id (elem-get rows (!)) +rung_storey (elem-get boxes (!)))))
+			(enum-bind +det det srows sboxes)
+			(times (elem-get mass +mass_floors) (wreck-whole-stand this det mass (!) id (elem-get srows (!)) +rung_storey (elem-get sboxes (!)))))
 		((> (length parts) 1)
 			(each (# (if (> (length %0) 1)
 					(wreck-whole-stand this det mass j id %0 +rung_patch)
@@ -1984,7 +1984,7 @@
 	(defq n (* ni nj) wa (* low perim) ba (* low n) walls (* perim floors) wn (- walls wa) bn (- (* floors n) ba)
 		det (elem-get details d) shown (elem-get det +det_shown) total (length shown) rows (elem-get det +det_rows) fls (elem-get det +det_floors)
 		m1 (list perim floors (cat (fill (nums) wa -1) (slice wcells wa walls)) (cat (fill (nums) ba -1) (slice bcells ba (* floors n))) ni nj d1 -1 at)
-		det1 (cat (slice det 0 24) (list isle)))
+		det1 (cat (slice det 0 +det_isle) (list isle)))
 	(elem-set mass +mass_wcells (cat (slice wcells 0 wa) (fill (nums) wn -1))) (elem-set mass +mass_bcells (cat (slice bcells 0 ba) (fill (nums) bn -1)))
 	(each! (lambda (h) (if (/= h -1) (. things :insert h))) (list (elem-get m1 +mass_wcells)) wa walls)
 	(each! (lambda (h) (if (/= h -1) (. things :insert h))) (list (elem-get m1 +mass_bcells)) ba (* floors n))
@@ -2432,9 +2432,9 @@
 				(when (defq got (wreck-slab det p0))
 					(bind '(s at) got)
 					(defq inst (nums-convert (slice (elem-get bufs s) (* at +inst_size) (* (inc at) +inst_size)) (doubles))
-						b0 (* (- p0 walls) 6) b1 (* (- p1 walls) 6)
-						lo (slice slabs b0 (+ b0 3)) size (nums-sub (slice slabs (+ b1 3) (+ b1 6)) lo))
-					(push out (nums-convert (cat lo (slice inst 3 8) size (slice inst 11 12) lo (doubles +double_0) (slice inst 16 20)) (floats))))))
+						b0 (* (- p0 walls) +lohi_size) b1 (* (- p1 walls) +lohi_size)
+						lo (slice slabs b0 (+ b0 +lohi_hi_first)) size (nums-sub (slice slabs (+ b1 +lohi_hi_first) (+ b1 +lohi_size)) lo))
+					(push out (nums-convert (cat lo (slice inst +inst_id +inst_dims_first) size (slice inst +inst_kind (const (inc +inst_kind))) lo (doubles +double_0) (slice inst +inst_u0 +inst_size)) (floats))))))
 		'() 0 (if whole 1 n))
 	(if (nempty? out) (apply (const cat) out) (floats)))
 
@@ -2516,7 +2516,7 @@
 	(each (lambda (det mass)
 			(defq box (elem-get det +det_box) d (!) key (+ (* d +aim_masses) +aim_storeys))
 			(when (and box (ray-box from way (first box) (second box) (ifn best far)))
-				(defq cells (third mass) slabs (elem-get mass 3) walls (* (elem-get mass +mass_perim) (elem-get mass +mass_floors))
+				(defq cells (third mass) slabs (elem-get mass +mass_bcells) walls (* (elem-get mass +mass_perim) (elem-get mass +mass_floors))
 					rows (elem-get det +det_srows) met (list))
 				(each (lambda ((& j))
 						(each (lambda ((in p))
@@ -3075,7 +3075,7 @@
 				(defq mass (cat mass))
 				(each (# (elem-set mass %0 (fill (nums) (length (elem-get mass %0)) -1))) (list +mass_wcells +mass_bcells))
 				mass)
-			no_det (lambda (det) (elem-set (defq det (cat (slice det 0 24) (list :done))) +det_box :nil) det)
+			no_det (lambda (det) (elem-set (defq det (cat (slice det 0 +det_isle) (list :done))) +det_box :nil) det)
 			move (lambda (h)
 				(unless (defq to (. moved :find h))
 					(defq rec (elem-get recs h) dims (elem-get rec +rec_dims) half (nums-scale dims (* +double_1/2 +shrink)) gone (cat rec))
@@ -3156,7 +3156,7 @@
 		(each (lambda (h)
 				(defq rec (elem-get theirs h) dims (elem-get rec +rec_dims) half (nums-scale dims (* +double_1/2 +shrink)) slot (cat (elem-get rec +rec_slot))
 					place (nums-add at (quat-vec3-rot turn (. their_mover :place h))) v (quat-vec3-rot turn (. their_mover :vel h))
-					spin (quat-vec3-rot turn (slice (elem-get (get :spins their_mover) h) 0 3)) new_rec (cat rec) d (if (within (first rec) +rung_whole) +whole_det +slot_det))
+					spin (quat-vec3-rot turn (slice (elem-get (get :spins their_mover) h) +whirl_rate_first +whirl_turn_first)) new_rec (cat rec) d (if (within (first rec) +rung_whole) +whole_det +slot_det))
 				(if vel (setq v (nums-add v (nums-add vel (vec-cross-3d round (nums-sub place mid)))) spin (nums-add spin round)))
 				(defq thing (. to_world :add :part place (list :box (first half) (second half) (third half)) :type +type_part :vel v
 					:spin (cat spin (quat-mul turn (. their_mover :turned h))) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most))
@@ -3208,7 +3208,7 @@
 		(defq in (get :stands_in this) was (elem-get in +stands_moves) spin (elem-get in +stands_spin))
 		(when (or moves was)
 			(nums-add at (const (doubles +double_0 +double_0 +double_0)) (elem-get in +stands_at))
-			(each (# (elem-set spin (+ 3 (!)) %0)) turn))
+			(each (# (elem-set spin (+ +whirl_turn_first (!)) %0)) turn))
 		(when (nql moves was)
 			(elem-set in +stands_moves moves)
 			(defq collide (. (elem-get in +stands_world) :collide))
@@ -3449,7 +3449,7 @@
 							(elem-set rec +rec_state :still)
 							(. this :let_go thing rec))
 						(:t (defq spin (elem-get (get :spins mover) thing))
-							(elem-set spin 0 +double_0) (elem-set spin 1 +double_0) (elem-set spin 2 +double_0)
+							(elem-set spin +whirl_x +double_0) (elem-set spin +whirl_y +double_0) (elem-set spin +whirl_z +double_0)
 							(. world :sleep thing)
 							(wreck-still this thing rec :tree)
 							;looked at itself, (wreck-stands), as what it came
@@ -3527,7 +3527,7 @@
 			(if (= (length cell) 5) (push cell off) (elem-set cell +square_off off))
 			(push out (list (shape "far") mesh :far box :nil (if off :nil :wide)))))
 		(each (lambda (det)
-			(unless (eql (defq isle (if (> (length det) 24) (elem-get det +det_isle))) :done)
+			(unless (eql (defq isle (if (> (length det) +det_isle) (elem-get det +det_isle))) :done)
 				(defq d (!) rows (elem-get det +det_rows))
 				(each (lambda (got) (unless got (wreck-show this d (!)) (elem-set rows (!) :t))) rows)
 				(bind '(& keys & & & & & meshes dirty &ignore) det)

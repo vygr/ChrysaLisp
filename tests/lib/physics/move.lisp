@@ -114,10 +114,10 @@
 	m_a (. m :add (m_at 0 0 0) :nil m_spin))
 (. m :set m_a :spin_top +double_1)
 (. m :spin m_a (m_at 0 3 0))
-(assert-true "no faster than its top" (m_near (slice m_spin 0 3) (m_at 0 1 0) +m_0_001))
+(assert-true "no faster than its top" (m_near (slice m_spin +whirl_rate_first +whirl_turn_first) (m_at 0 1 0) +m_0_001))
 (times 60 (. m :step +m_dt))
-(assert-true "turned, of length 1" (m_near (list (m_len (slice m_spin 3 7))) (list +double_1) (const (n2d 0.0001))))
-(assert-true "turned about its way" (> (abs (elem-get m_spin 5)) (const (n2d 0.4))))
+(assert-true "turned, of length 1" (m_near (list (m_len (slice m_spin +whirl_turn_first +whirl_size))) (list +double_1) (const (n2d 0.0001))))
+(assert-true "turned about its way" (> (abs (elem-get m_spin +whirl_j)) (const (n2d 0.4))))
 
 ;damped toward what it is in: a river's flow carries it along, its own or
 ;the mover's of where it is; a steady acceleration, gravity
@@ -261,7 +261,7 @@
 			(list (elem-get (get :vels mover) id) spin inv_m (/ inv_m (* (+ (* hx hx) (* hy hy) (* hz hz)) +tb_gyre))))))
 (defun tb-corners (mover id h n depth)
 	(bind '(hx hy hz) h)
-	(defq q (slice (elem-get (get :spins mover) id) 3 7) out (list))
+	(defq q (slice (elem-get (get :spins mover) id) +whirl_turn_first +whirl_size) out (list))
 	(each (lambda (sx)
 			(each (lambda (sy)
 					(each (lambda (sz) (push out (quat-vec3-rot q (doubles (* sx hx) (* sy hy) (* sz hz)))))

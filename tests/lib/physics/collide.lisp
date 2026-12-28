@@ -436,7 +436,7 @@
 	c_dot (. c_h :add (c_at 120 120 120) (list :sphere +double_1) +type_a)
 	c_vast (. c_h :add (c_at 100 100 100) (list :sphere (const (n2d 80))) +type_a)
 	c_pull (. c_h :add (c_at 100 100 100) (list :sphere (const (n2d 80))) +type_a :t)
-	+c_items 4 +c_wide 7 +c_fresh_many 100)
+	+c_fresh_many 100)
 (defun c-cands (p r)
 	; (c-cands p r) -> nums
 	;what the broad phase gives of a box round a place, as the grid is
@@ -446,12 +446,12 @@
 	(map (const first) (. c_h :near p r)))
 (assert-true "found by a look at its far end, a cell from its middle" (find c_long (c-near (c_at 71 50 50) +double_1)))
 (assert-true "a body in every cell it covers, more than one"
-	(> (length (filter (# (= %0 c_long)) (elem-get (get :broad c_h) +c_items))) 1))
+	(> (length (filter (# (= %0 c_long)) (elem-get (get :broad c_h) +grid_items))) 1))
 (assert-eq "and given once, though it is in many of the cells looked in" 1
 	(length (filter (# (= %0 c_long)) (c-cands (c_at 50 50 50) +c_30))))
 (assert-true "one that covers too many cells with the wide ones, a sense too, in no cell"
-	(and (find c_vast (elem-get (get :broad c_h) +c_wide)) (find c_pull (elem-get (get :broad c_h) +c_wide))
-		(not (find c_vast (elem-get (get :broad c_h) +c_items)))))
+	(and (find c_vast (elem-get (get :broad c_h) +grid_wide)) (find c_pull (elem-get (get :broad c_h) +grid_wide))
+		(not (find c_vast (elem-get (get :broad c_h) +grid_items)))))
 (assert-true "the wide one found by a look anywhere in it" (find c_vast (c-near (c_at 150 100 100) +double_1)))
 (assert-true "a sense passed over by a look"
 	(not (find c_pull (map (const first) (. c_h :within (c_ball 1) (c_at 150 100 100))))))
@@ -460,19 +460,19 @@
 (assert-true "a look that covers more cells than there are bodies, all of them"
 	(eql (str (c-cands (c_at 100 100 100) (const (n2d 90)))) (str (nums c_long c_dot c_vast c_pull))))
 ;one moved is fresh: found where it is now, the grid as it was
-(defq c_was (cat (elem-get (get :broad c_h) +c_items)))
+(defq c_was (cat (elem-get (get :broad c_h) +grid_items)))
 (. c_h :move c_dot (c_at 150 120 120))
 (assert-true "one moved, fresh" (find c_dot (get :fresh c_h)))
 (assert-true "found where it is" (find c_dot (c-near (c_at 150 120 120) +double_1/2)))
 (assert-true "not where it was" (not (find c_dot (c-near (c_at 120 120 120) +double_1/2))))
-(assert-true "the grid not made again for it" (eql (elem-get (get :broad c_h) +c_items) c_was))
+(assert-true "the grid not made again for it" (eql (elem-get (get :broad c_h) +grid_items) c_was))
 (defq c_new (. c_h :add (c_at 20 20 180) (c_ball 1) +type_a))
 (assert-true "one made, found" (find c_new (c-near (c_at 20 20 180) +double_1/2)))
 ;bodies moved in place, (:refile): the grid made again by the next look
 (. c_h :refile)
 (assert-true "after a refile the next look makes the grid again, none fresh"
 	(and (find c_dot (c-near (c_at 150 120 120) +double_1/2)) (empty? (get :fresh c_h))
-		(nql (elem-get (get :broad c_h) +c_items) c_was)))
+		(nql (elem-get (get :broad c_h) +grid_items) c_was)))
 (. c_h :remove c_new)
 (assert-true "one gone, not found, though the grid has it yet" (not (find c_new (c-near (c_at 20 20 180) +double_1/2))))
 (assert-true "nor given by the broad phase" (not (find c_new (c-cands (c_at 20 20 180) +double_1))))
@@ -491,20 +491,20 @@
 	(defq g (cat c_grid))
 	(elem-set g i v)
 	g)
-(assert-error "a grid of eight" (collide-look (slice c_grid 0 8) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
-(assert-error "a cell of 0" (collide-look (c-grid 0 (doubles +double_0)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
-(assert-error "dims of five" (collide-look (c-grid 1 (nums 20 20 20 8000 125)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+(assert-error "a grid of eight" (collide-look (slice c_grid 0 -2) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+(assert-error "a cell of 0" (collide-look (c-grid +grid_cell (doubles +double_0)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+(assert-error "dims of five" (collide-look (c-grid +grid_dims (nums 20 20 20 8000 125)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
 (assert-error "slots that are neither the cells nor a power of two"
-	(collide-look (c-grid 1 (nums 20 20 20 7999 125 0 0)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+	(collide-look (c-grid +grid_dims (nums 20 20 20 7999 125 0 +grid_holds_all)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
 (assert-error "a grid not made, its starts not one more than the slots"
-	(collide-look (c-grid 2 (nums)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+	(collide-look (c-grid +grid_starts (nums)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
 (assert-error "a place of two numbers" (collide-look c_grid (doubles +double_1 +double_1) c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
 (assert-true "a fresh body there is not, passed over: the wide ones alone"
 	(eql (str (collide-look c_grid (c_at 20 20 180) c_three (get :flat_ranks c_h) (nums -1 99999) (nums)))
 		(str (nums c_vast c_pull))))
 (assert-error "centres not three a body" (collide-file (cat c_grid) (doubles +double_1) (get :flat_sizes c_h) (get :flat_ranks c_h)) c_file_sig)
 (assert-error "a grid whose flags are a list"
-	(collide-file (c-grid 6 (list)) (apply (const cat) (get :flat_centres c_h)) (get :flat_sizes c_h) (get :flat_ranks c_h)) c_file_sig)
+	(collide-file (c-grid +grid_flags (list)) (apply (const cat) (get :flat_centres c_h)) (get :flat_sizes c_h) (get :flat_ranks c_h)) c_file_sig)
 
 ;what an eye sees, a view, one call in VP after the broad phase,
 ;collide-view: of the world of the pairs above, round as it is, those

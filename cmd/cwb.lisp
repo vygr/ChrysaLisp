@@ -88,7 +88,7 @@
 		" background " (. doc :find :background) " grid " (. doc :find :grid))
 	(each (lambda ((name flags items))
 			(print "layer " (!) " \q" name "\q"
-				(if (bits? flags 1) " hidden" "") (if (bits? flags 2) " locked" "")
+				(if (bits? flags +cwb_layer_flag_hidden) " hidden" "") (if (bits? flags +cwb_layer_flag_locked) " locked" "")
 				" items " (length items))
 			;a group, then what is in it, a list of what is left to say
 			(defq todo (rmap (# (list %0 1)) items))

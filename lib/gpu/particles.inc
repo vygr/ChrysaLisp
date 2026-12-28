@@ -31,6 +31,11 @@
 (import "././math/random.inc")
 (import "./kinds.inc")
 
+;a corner of a particle's mesh, a bare solid's, lib/mesh/solid.inc, and its
+;form, a +particle, ./kinds.inc
+(enums +particle_vert +solid_bare_size
+	(enum form))
+
 ;module
 (env-push)
 
@@ -51,10 +56,11 @@
 
 (defun particle-mesh (verts form)
 	; (particle-mesh verts form) -> floats
-	;a mesh of corners each where it is, 1 and its normal, as the vertex
-	;shader has it, each corner where it is, its normal and its form
+	;a mesh of corners each a +solid_vert, as the vertex shader has it, each
+	;corner a +particle_vert
 	(defq tail (doubles (n2d form)))
-	(nums-convert (apply (const cat) (map (# (cat (slice %0 0 3) (slice %0 4 7) tail)) (partition verts 7)))
+	(nums-convert (apply (const cat) (map (# (cat (slice %0 +solid_vert_at_first (inc +solid_vert_at_last))
+			(slice %0 +solid_vert_normal_first (inc +solid_vert_normal_last)) tail)) (partition verts +solid_vert_size)))
 		(floats)))
 
 (defun particle-triangle-mesh (form &optional one)

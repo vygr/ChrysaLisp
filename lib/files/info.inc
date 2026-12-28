@@ -95,8 +95,8 @@
 	;the name a node gives: a symbol, with no ' before it, a string, with
 	;no quotes, or a (path-to-absolute "./name"), from where the file is
 	(cond
-		((find (first node) '(:symbol :keysym)) (trim-start (third node) "'"))
-		((eql (first node) :string1) (trim (third node) "\q"))
+		((find (elem-get node +tree_node_kind) '(:symbol :keysym)) (trim-start (elem-get node +tree_node_body) "'"))
+		((eql (elem-get node +tree_node_kind) :string1) (trim (elem-get node +tree_node_body) "\q"))
 		((and (defq path (tree-form? node "path-to-absolute")) (> (length path) 1)
 				(eql (first (second path)) :string1))
 			(path-to-absolute (trim (third (second path)) "\q") file))))
@@ -105,7 +105,8 @@
 	; (node-regs node) -> "none" | str
 	;the registers a (dec-method) says, a list of them, or :nil for none
 	(if (defq regs (tree-form? node))
-		(format-regs (map (# (sym (third %0))) (filter (# (find (first %0) '(:symbol :keysym))) regs)))
+		(format-regs (map (# (sym (elem-get %0 +tree_node_body)))
+				(filter (# (find (elem-get %0 +tree_node_kind) '(:symbol :keysym))) regs)))
 		"none"))
 
 (defun header-pass (class_db func_db func_name file said)
@@ -143,9 +144,9 @@
 	;what is left to look at, last first
 	(defq todo (reverse (cat nodes)) out :nil)
 	(while (and (not out) (defq node (pop todo)))
-		(case (first node)
-			(:string1 (setq out (trim (third node) "\q")))
-			(:form (each! (# (push todo %0)) (list (third node)) -1 0))))
+		(case (elem-get node +tree_node_kind)
+			(:string1 (setq out (trim (elem-get node +tree_node_body) "\q")))
+			(:form (each! (# (push todo %0)) (list (elem-get node +tree_node_body)) -1 0))))
 	out)
 
 (defun unified-pass (files class_db func_db)
@@ -217,7 +218,7 @@
 											:dec_inputs dec_inputs
 											:dec_outputs dec_outputs
 											:dec_file file
-											:dec_line (dec (second node))))
+											:dec_line (dec (elem-get node +tree_node_line))))
 									(if (defq f_entry (. func_db :find dec_func_name))
 										(progn
 											(and (eql (. f_entry :find :inputs) "none") (nql dec_inputs "none")

@@ -23,11 +23,8 @@
 ; the writer of sqlite.inc can rewrite a whole file.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;shared with the importers
-(defq +sqlite_header_size 100 +sqlite_index_interior 2 +sqlite_table_interior 5
-	+sqlite_index_leaf 10 +sqlite_table_leaf 13)
-
 (import "././consts/numbers.inc")
+(import "./consts.inc")
 
 ;module
 (env-push)
@@ -48,9 +45,7 @@
 
 (defq +sqlite_whole (n2d 9200000000000000000) +sqlite_hair (/ (n2d 1) (n2d 1000000000000000)))
 
-(defq +sqlite_magic (cat "SQLite format 3" (char 0))
-	+sqlite_min_cell 4
-	+sqlite_leaf_head 8 +sqlite_interior_head 12)
+(defq +sqlite_magic (cat "SQLite format 3" (char 0)))
 
 ;;;;;;;;;
 ; varints
@@ -149,10 +144,11 @@
 (defun sqlite-local (u p table)
 	; (sqlite-local usable payload table) -> bytes on the page
 	;how much of a payload of p bytes stays in its cell, the rest going to
-	;overflow pages: a table leaf keeps up to u - 35, an index cell less
-	(defq x (if table (- u 35) (- (/ (* (- u 12) 64) 255) 23)))
+	;overflow pages: a table leaf keeps up to u - +sqlite_table_less, an index cell less
+	(defq x (if table (- u +sqlite_table_less)
+		(- (/ (* (- u +sqlite_index_less) +sqlite_most_share) +sqlite_shares) +sqlite_index_cell)))
 	(if (<= p x) p
-		(defq m (- (/ (* (- u 12) 32) 255) 23) k (+ m (% (- p m) (- u 4))))
+		(defq m (- (/ (* (- u +sqlite_index_less) +sqlite_least_share) +sqlite_shares) +sqlite_index_cell) k (+ m (% (- p m) (- u 4))))
 		(if (<= k x) k m)))
 
 (defun sqlite-payload (data ps u at p table)
@@ -185,7 +181,7 @@
 			((> (setq seen (inc seen)) pages) (throw "SQLite b-tree has a loop !" root))
 			((not (<= 1 item pages)) (throw "SQLite page out of the file !" item))
 			(:t (defq base (* (dec item) ps) h (if (= item 1) (+ base +sqlite_header_size) base)
-					pt (get-ubyte data h) nc (code-be data 2 (+ h 3)))
+					pt (get-ubyte data h) nc (code-be data 2 (+ h +sqlite_btree_cells)))
 				(case pt
 					(+sqlite_table_leaf
 						;native, but of a page with a payload overflowing
@@ -197,7 +193,7 @@
 								(push out (list rowid (sqlite-payload data ps u at p :t))))))
 					(+sqlite_table_interior
 						(defq i nc ptrs (+ h +sqlite_interior_head))
-						(push stack (code-be data 4 (+ h 8)))
+						(push stack (code-be data 4 (+ h +sqlite_btree_right)))
 						(while (>= (setq i (dec i)) 0)
 							(push stack (code-be data 4 (+ base (code-be data 2 (+ ptrs (* i 2))))))))
 					(+sqlite_index_leaf
@@ -208,7 +204,7 @@
 								(push out (sqlite-payload data ps u at p :nil)))))
 					(+sqlite_index_interior
 						(defq i nc ptrs (+ h +sqlite_interior_head))
-						(push stack (code-be data 4 (+ h 8)))
+						(push stack (code-be data 4 (+ h +sqlite_btree_right)))
 						(while (>= (setq i (dec i)) 0)
 							(defq at (+ base (code-be data 2 (+ ptrs (* i 2)))))
 							(bind '(p pat) (sqlite-varint data (+ at 4)))
@@ -243,7 +239,7 @@
 		(unless (<= 1 item n) (throw "SQLite page out of the file !" item))
 		(push out item)
 		(defq base (* (dec item) ps) h (if (= item 1) (+ base +sqlite_header_size) base)
-			pt (get-ubyte data h) nc (code-be data 2 (+ h 3)) i -1)
+			pt (get-ubyte data h) nc (code-be data 2 (+ h +sqlite_btree_cells)) i -1)
 		(case pt
 			(+sqlite_table_leaf
 				(defq ptrs (+ h +sqlite_leaf_head))
@@ -253,7 +249,7 @@
 					(sqlite-chain data ps u at p :t out)))
 			(+sqlite_table_interior
 				(defq ptrs (+ h +sqlite_interior_head))
-				(push stack (code-be data 4 (+ h 8)))
+				(push stack (code-be data 4 (+ h +sqlite_btree_right)))
 				(while (< (setq i (inc i)) nc)
 					(push stack (code-be data 4 (+ base (code-be data 2 (+ ptrs (* i 2))))))))
 			(+sqlite_index_leaf
@@ -263,7 +259,7 @@
 					(sqlite-chain data ps u at p :nil out)))
 			(+sqlite_index_interior
 				(defq ptrs (+ h +sqlite_interior_head))
-				(push stack (code-be data 4 (+ h 8)))
+				(push stack (code-be data 4 (+ h +sqlite_btree_right)))
 				(while (< (setq i (inc i)) nc)
 					(defq at (+ base (code-be data 2 (+ ptrs (* i 2)))))
 					(push stack (code-be data 4 at))
@@ -277,7 +273,7 @@
 	;the overflow pages of each cell of a page, in the order of its cells,
 	;pushed on out
 	(defq base (* (dec page) ps) h (if (= page 1) (+ base +sqlite_header_size) base)
-		pt (get-ubyte data h) nc (code-be data 2 (+ h 3)) i -1
+		pt (get-ubyte data h) nc (code-be data 2 (+ h +sqlite_btree_cells)) i -1
 		ptrs (+ h (if (find pt (list +sqlite_table_leaf +sqlite_index_leaf)) +sqlite_leaf_head +sqlite_interior_head)))
 	(while (< (setq i (inc i)) nc)
 		(defq at (+ base (code-be data 2 (+ ptrs (* i 2)))))
@@ -307,11 +303,11 @@
 		(defq below (list))
 		(each (lambda (page)
 				(defq base (* (dec page) ps) h (if (= page 1) (+ base +sqlite_header_size) base)
-					pt (get-ubyte data h) nc (code-be data 2 (+ h 3)) i -1)
+					pt (get-ubyte data h) nc (code-be data 2 (+ h +sqlite_btree_cells)) i -1)
 				(when (find pt (list +sqlite_table_interior +sqlite_index_interior))
 					(while (< (setq i (inc i)) nc)
 						(push below (code-be data 4 (+ base (code-be data 2 (+ h +sqlite_interior_head (* i 2)))))))
-					(push below (code-be data 4 (+ h 8)))))
+					(push below (code-be data 4 (+ h +sqlite_btree_right)))))
 			level)
 		(setq level below))
 	(defq out (list) root_at (* (dec root) ps)
@@ -329,16 +325,16 @@
 (defun sqlite-free-pages (data ps)
 	; (sqlite-free-pages data page_size) -> (page ...)
 	;the pages of the file's freelist, its trunk pages and the leaves each
-	;lists, from the trunk the header at 32 names
-	(defq out (list) trunk (code-be data 4 32) n (/ (length data) ps))
+	;lists, from the trunk the header names
+	(defq out (list) trunk (code-be data 4 +sqlite_header_trunk) n (/ (length data) ps))
 	(while (/= trunk 0)
 		(unless (<= 1 trunk n) (throw "SQLite freelist page out of the file !" trunk))
 		(if (> (length out) n) (throw "SQLite freelist has a loop !" trunk))
-		(defq base (* (dec trunk) ps) i -1 leaves (code-be data 4 (+ base 4)))
+		(defq base (* (dec trunk) ps) i -1 leaves (code-be data 4 (+ base +sqlite_trunk_count)))
 		(push out trunk)
 		(while (< (setq i (inc i)) leaves)
-			(push out (code-be data 4 (+ base 8 (* i 4)))))
-		(setq trunk (code-be data 4 base)))
+			(push out (code-be data 4 (+ base +sqlite_trunk_leaves (* i 4)))))
+		(setq trunk (code-be data 4 (+ base +sqlite_trunk_next))))
 	out)
 
 ;;;;;;;;;;;;;;;;;;
@@ -434,7 +430,7 @@
 	(defq head (apply (const cat) (cat
 			(list (if one (sqlite-zeros +sqlite_header_size) "")
 				(char pt) (char-be 0 2) (char-be (length cells) 2)
-				(char-be (if (= at 65536) 0 at) 2) (char 0)
+				(char-be (if (= at +sqlite_page_most) 0 at) 2) (char 0)
 				(if right (char-be right 4) ""))
 			ptrs)))
 	(apply (const cat) (cat (list head (sqlite-zeros (- at (length head))))
@@ -570,32 +566,38 @@
 	;the fields of the file's header a reader needs, refusing what this
 	;library does not read
 	(unless (and (>= (length data) +sqlite_header_size)
-			(eql (slice data 0 16) +sqlite_magic))
-		(throw "SQLite file has no magic !" (slice data 0 (min 16 (length data)))))
-	(defq ps (code-be data 2 16) ps (if (= ps 1) 65536 ps)
-		reserved (get-ubyte data 20) counter (code-be data 4 24)
-		pages (code-be data 4 28) format (code-be data 4 44) encoding (code-be data 4 56))
-	(unless (and (>= ps 512) (= (logand ps (dec ps)) 0) (<= ps 65536))
+			(eql (slice data 0 +sqlite_header_page_size) +sqlite_magic))
+		(throw "SQLite file has no magic !" (slice data 0 (min +sqlite_header_page_size (length data)))))
+	(defq ps (code-be data 2 +sqlite_header_page_size) ps (if (= ps 1) +sqlite_page_most ps)
+		reserved (get-ubyte data +sqlite_header_reserved) counter (code-be data 4 +sqlite_header_changes)
+		pages (code-be data 4 +sqlite_header_pages) format (code-be data 4 +sqlite_header_format)
+		encoding (code-be data 4 +sqlite_header_encoding))
+	(unless (and (>= ps +sqlite_page_least) (= (logand ps (dec ps)) 0) (<= ps +sqlite_page_most))
 		(throw "SQLite page size not a power of two !" ps))
-	(when (> (get-ubyte data 19) 2) (throw "SQLite read version too new !" (get-ubyte data 19)))
-	(unless (<= 1 format 4) (throw "SQLite schema format not known !" format))
-	(unless (<= encoding 1) (throw "SQLite text not UTF-8 !" encoding))
+	(when (> (get-ubyte data +sqlite_header_read_mode) +sqlite_mode_wal)
+		(throw "SQLite read version too new !" (get-ubyte data +sqlite_header_read_mode)))
+	(unless (<= 1 format +sqlite_newest_format) (throw "SQLite schema format not known !" format))
+	(unless (<= encoding +sqlite_utf8) (throw "SQLite text not UTF-8 !" encoding))
 	;the size held is good only if written by a version that kept it
-	(if (or (= pages 0) (/= counter (code-be data 4 92)))
+	(if (or (= pages 0) (/= counter (code-be data 4 +sqlite_header_valid_for)))
 		(setq pages (/ (length data) ps)))
-	(list ps reserved pages counter (code-be data 4 40) format encoding (code-be data 4 52)))
+	(list ps reserved pages counter (code-be data 4 +sqlite_header_cookie) format encoding
+		(code-be data 4 +sqlite_header_vacuum)))
 
 (defun sqlite-header-str (old ps reserved pages counter cookie &optional trunk free)
 	; (sqlite-header-str old page_size reserved pages counter cookie [trunk free]) -> str
 	;a header for a file of rollback journal mode, the fields this library
 	;does not change kept from old, the header it was read from, if any; its
 	;freelist the trunk page and how many pages are free, none if not given
-	(defq keep (if old (slice old 48 92) (cat (sqlite-zeros 8) (char-be 1 4) (sqlite-zeros 32))))
-	(cat +sqlite_magic (char-be (if (= ps 65536) 1 ps) 2) (char 1) (char 1)
-		(char reserved) (char 64) (char 32) (char 32)
+	(defq keep (if old (slice old +sqlite_header_cache_size +sqlite_header_valid_for)
+		(cat (sqlite-zeros (const (- +sqlite_header_encoding +sqlite_header_cache_size))) (char-be +sqlite_utf8 4)
+			(sqlite-zeros (const (- +sqlite_header_valid_for +sqlite_header_user_version))))))
+	(cat +sqlite_magic (char-be (if (= ps +sqlite_page_most) 1 ps) 2)
+		(char +sqlite_mode_rollback) (char +sqlite_mode_rollback)
+		(char reserved) (char +sqlite_most_share) (char +sqlite_least_share) (char +sqlite_least_share)
 		(char-be counter 4) (char-be pages 4) (char-be (ifn trunk 0) 4) (char-be (ifn free 0) 4)
-		(char-be cookie 4) (char-be 4 4) keep (char-be counter 4)
-		(if old (slice old 96 100) (char-be 3054000 4))))
+		(char-be cookie 4) (char-be +sqlite_newest_format 4) keep (char-be counter 4)
+		(if old (slice old +sqlite_header_library +sqlite_header_size) (char-be +sqlite_library 4))))
 
 (export-symbols '(sqlite-varint sqlite-varint-size sqlite-varint-str
 	sqlite-bytes-str

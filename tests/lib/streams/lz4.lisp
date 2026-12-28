@@ -94,3 +94,6 @@
 (assert-true "a frame of the lz4 tool" (lz4-decompress (string-stream lz4_tool) lz4_out))
 (stream-seek lz4_out 0 +from_start)
 (assert-eq "is read" lz4_fox (read-blk lz4_out (length lz4_fox)))
+(defq lz4_two (string-stream (cat lz4_tool "after")))
+(lz4-decompress lz4_two (memory-stream))
+(assert-eq "all of it, what comes after it is next" "after" (read-blk lz4_two 5))

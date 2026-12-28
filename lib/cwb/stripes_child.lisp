@@ -91,7 +91,7 @@
 					clip (list 0.0 (n2q (dec y)) (n2q width) (n2q (inc y1)))
 					seen (mat3x2-box clip (mat3x2-invert m)))
 				(reduce (lambda (count (flags rows none))
-						(if (bits? flags 1) count
+						(if (bits? flags +cwb_layer_flag_hidden) count
 							(defq found (band-items rows none (second seen) (elem-get seen 3)))
 							(+ count (cwb-draw-items canvas
 									(if (and (not (Fset? skip)) (empty? skip)) found (cwb-pick found skip :t))

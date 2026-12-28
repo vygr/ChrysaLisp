@@ -263,7 +263,7 @@
 		;how fast they closed, the piece knocked and turned as much; :nil if
 		;they part as it is
 		(defq mover (. (get :world this) :mover) dims (elem-get (elem-get (get :recs this) thing) +rec_dims) heavy (. mover :mass thing)
-			arm (nums-sub at (. mover :place thing)) round (slice (elem-get (get :spins mover) thing) 0 3) across (vec-cross-3d arm out)
+			arm (nums-sub at (. mover :place thing)) round (slice (elem-get (get :spins mover) thing) +whirl_rate_first +whirl_turn_first) across (vec-cross-3d arm out)
 			;how far out its mass is, squared, as the box it is
 			gyre (* (nums-dot dims dims) (const (/ +double_1 (n2d 18))))
 			closing (nums-dot out (nums-sub (nums-add (. mover :vel thing) (vec-cross-3d round arm)) vel)))

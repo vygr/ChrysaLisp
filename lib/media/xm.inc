@@ -10,6 +10,21 @@
 
 (import "./mod.inc")
 
+;the flags of a sample, its loop none, on or back and forth, of an
+;envelope and of the song
+(bits +xm_smp 0
+	(bit loop pingpong none_2 none_3 wide stereo))
+(bits +xm_env 0
+	(bit on sus loop))
+(bits +xm_song 0
+	(bit linear))
+
+;a cell packed, and the note of a key let go
+(defq +xm_packed 0x80 +xm_key_off 97
+	;the effects of no meaning to FastTracker
+	+xm_none `'(,+ft2_none_i ,+ft2_none_j ,+ft2_none_m ,+ft2_none_n ,+ft2_none_o ,+ft2_none_q
+		,+ft2_none_s ,+ft2_none_u ,+ft2_none_v ,+ft2_none_w))
+
 (defun xm-pattern (data at channels)
 	; (xm-pattern data at channels) -> (rows cells next)
 	;a pattern's cells unpacked and where the next pattern is: a byte
@@ -20,25 +35,25 @@
 	(when (> size 0)
 		(defq c 0)
 		(while (and (< at end) (< c (* rows channels)))
-			(defq b (mod-u8 data at) cell (* c +cell_size) fields (list 0 0 0 0 0))
+			(defq b (mod-u8 data at) cell (* c +mod_cell_size) fields (list 0 0 0 0 0))
 			(cond
-				((bits? b 128)
+				((bits? b +xm_packed)
 					(setq at (inc at))
 					(each! (lambda ()
 							(when (bits? b (<< 1 (!)))
 								(elem-set fields (!) (mod-u8 data at))
 								(setq at (inc at))))
-						'() 0 5))
-				(:t (setq fields (map! (# (mod-u8 data (+ at (!)))) '() 0 5) at (+ at 5))))
+						'() 0 +mod_cell_size))
+				(:t (setq fields (map! (# (mod-u8 data (+ at (!)))) '() 0 +mod_cell_size) at (+ at +mod_cell_size))))
 			(bind '(note ins vol effect param) fields)
-			;key off 97, the effects of no meaning to it left out
-			(if (find effect '(18 19 22 23 24 26 28 30 31 32)) (setq effect 0 param 0))
-			(if (> effect 33) (setq effect 0 param 0))
-			(elem-set cells cell (cond ((= note 97) +note_off) ((> note 97) 0) (note)))
-			(elem-set cells (+ cell 1) ins)
-			(elem-set cells (+ cell 2) vol)
-			(elem-set cells (+ cell 3) effect)
-			(elem-set cells (+ cell 4) param)
+			;a key off, and the effects of no meaning to it left out
+			(if (find effect +xm_none) (setq effect 0 param 0))
+			(if (> effect +ft2_extra_fine) (setq effect 0 param 0))
+			(elem-set cells (+ cell +mod_cell_note) (cond ((= note +xm_key_off) +note_off) ((> note +xm_key_off) 0) (note)))
+			(elem-set cells (+ cell +mod_cell_ins) ins)
+			(elem-set cells (+ cell +mod_cell_vol) vol)
+			(elem-set cells (+ cell +mod_cell_fx) effect)
+			(elem-set cells (+ cell +mod_cell_param) param)
 			(setq c (inc c))))
 	(list rows cells end))
 
@@ -47,8 +62,8 @@
 	;an envelope's points, tick and value of each, on if it says so and has
 	;some, its sustain point and its loop
 	(defq n (min points 12))
-	(scatter (Emap) :on (and (bits? flags 1) (> n 0))
-		:sustain (if (bits? flags 2) sus -1) :loop (if (bits? flags 4) (list ls le) :nil)
+	(scatter (Emap) :on (and (bits? flags +xm_env_on) (> n 0))
+		:sustain (if (bits? flags +xm_env_sus) sus -1) :loop (if (bits? flags +xm_env_loop) (list ls le) :nil)
 		:points (map! (# (list (mod-u16 data (+ at (* 4 (!)))) (mod-u16 data (+ at (* 4 (!)) 2))))
 			'() 0 n)))
 
@@ -102,7 +117,7 @@
 						(defq shsize (mod-u32 data (+ at 29)) heads (+ at size) from (+ heads (* shsize nsamples)))
 						(times nsamples
 							(defq h (+ heads (* shsize (- (length samples) first_sample)))
-								byte_count (mod-u32 data h) kind (mod-u8 data (+ h 14)) wide (bits? kind 16)
+								byte_count (mod-u32 data h) kind (mod-u8 data (+ h 14)) wide (bits? kind +xm_smp_wide)
 								unit (if wide 2 1) n (/ byte_count unit)
 								ls (/ (mod-u32 data (+ h 4)) unit) ll (/ (mod-u32 data (+ h 8)) unit)
 								have (mod-frames data from n unit)
@@ -113,16 +128,16 @@
 									:loop_start -1 :loop_end have :pingpong :nil
 									:data (mod-widen data from have (if wide +widen_d16 +widen_d8) bare)))
 							;a stereo sample's left half only
-							(if (bits? kind 32) (scatter sample :length (setq have (/ have 2))))
-							(and (> (logand kind 3) 0) (> ll 0) (< ls have)
+							(if (bits? kind +xm_smp_stereo) (scatter sample :length (setq have (/ have 2))))
+							(and (bits? kind +xm_smp_loop +xm_smp_pingpong) (> ll 0) (< ls have)
 								(scatter sample :loop_start ls :loop_end (min have (+ ls ll))
-									:pingpong (bits? kind 2)))
+									:pingpong (bits? kind +xm_smp_pingpong)))
 							(push samples sample)
 							(setq from (+ from byte_count)))
 						(setq at from))
 					(:t (setq at (+ at size))))
 				(push instruments ins))
-			(scatter (Emap) :kind "XM" :mode :ft2 :pitch (if (bits? flags 1) :linear :amiga)
+			(scatter (Emap) :kind "XM" :mode :ft2 :pitch (if (bits? flags +xm_song_linear) :linear :amiga)
 				:title (mod-text data 17 20) :channels channels :restart restart
 				:orders (map! (# (min count (mod-u8 data (+ 80 (!))))) '() 0 songlen)
 				:patterns patterns :rows rows :samples samples :instruments instruments

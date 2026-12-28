@@ -20,6 +20,14 @@
 (import "./mdct.inc")
 (import "./noise.inc")
 (import "./sbr.inc")
+(import "./struct.inc")
+
+;what the setup of a track says, (aac-config)
+(enums +aac_config 0
+	(enum type rate_index rate channels sbr ps))
+
+;the most a core's rate may be for its SBR to be there and not said
+(defq +aac_sbr_unsaid 24000)
 
 ;module
 (env-push)
@@ -36,6 +44,17 @@
 (defq +aac (Emap))
 
 (defq *aac_rates* '(96000 88200 64000 48000 44100 32000 24000 22050 16000 12000 11025 8000 7350)
+	;the object type of one of more than 5 bits, the index of a rate that is
+	;given, and the syncs of the extensions after a config
+	+aac_type_more 31 +aac_rate_given 15
+	+aac_sync_sbr 0x2b7 +aac_sync_ps 0x548
+	;the descriptors of an esds, and what the flags of the first say is there
+	+aac_tag_stream 3 +aac_tag_decoder 4 +aac_tag_setup 5
+	+aac_es_depends 0x80 +aac_es_url 0x40 +aac_es_clock 0x20
+	;the kinds of fill that are SBR, with a sum or not
+	+aac_fill_sbr 13 +aac_fill_sbr_crc 14
+	;the lines of a short window, and where the first is in a block
+	+aac_short 128 +aac_short_at 448
 	;the kinds of element
 	+aac_sce 0 +aac_cpe 1 +aac_cce 2 +aac_lfe 3 +aac_dse 4 +aac_pce 5 +aac_fil 6 +aac_end 7
 	;the windows
@@ -72,53 +91,52 @@
 		(bind '(tag len body) (aac-descriptor s at))
 		(case tag
 			;ES_Descriptor: its id, flags, and what the flags say is there
-			(3 (defq flags (code s 1 (+ body 2)) at (+ body 3))
-				(if (/= 0 (logand flags 0x80)) (setq at (+ at 2)))
-				(if (/= 0 (logand flags 0x40)) (setq at (+ at 1 (code s 1 at))))
-				(if (/= 0 (logand flags 0x20)) (setq at (+ at 2))))
+			(+aac_tag_stream (defq flags (code s 1 (+ body 2)) at (+ body 3))
+				(if (/= 0 (logand flags +aac_es_depends)) (setq at (+ at 2)))
+				(if (/= 0 (logand flags +aac_es_url)) (setq at (+ at 1 (code s 1 at))))
+				(if (/= 0 (logand flags +aac_es_clock)) (setq at (+ at 2))))
 			;DecoderConfigDescriptor: 13 bytes, then what it holds
-			(4 (setq at (+ body 13)))
+			(+aac_tag_decoder (setq at (+ body 13)))
 			;DecoderSpecificInfo, the setup
-			(5 (setq found (slice s body (+ body len))))
+			(+aac_tag_setup (setq found (slice s body (+ body len))))
 			(:t (setq at (+ body len)))))
 	found)
 
 (defun aac-type (in)
 	; (aac-type reader) -> type
 	(defq type (bits-get in 5))
-	(if (= type 31) (+ 32 (bits-get in 6)) type))
+	(if (= type +aac_type_more) (+ 32 (bits-get in 6)) type))
 
 (defun aac-config (setup)
 	; (aac-config setup) -> :nil | (type rate_index rate channels sbr ps)
-	;what an AudioSpecificConfig says: the object type, 2 is AAC-LC, the
-	;index of its rate, the rate, the channels, and if SBR and parametric
-	;stereo are there, HE-AAC and its v2, the core then the type, ps :no if
-	;it is said not to be, :nil if it is not said. They are
-	;said first, types 5 and 29 before the core's, or after its config by
-	;the sync extensions 0x2b7 and 0x548, which a decoder of AAC-LC alone
-	;does not read
+	;what an AudioSpecificConfig says: the object type, the index of its
+	;rate, the rate, the channels, and if SBR and parametric stereo are
+	;there, HE-AAC and its v2, the core then the type, ps :no if it is said
+	;not to be, :nil if it is not said. They are said first, their types
+	;before the core's, or after its config by the sync extensions, which a
+	;decoder of AAC-LC alone does not read
 	(when (>= (length setup) 2)
 		(defq in (bits-of setup) end (* 8 (length setup)) type (aac-type in) sbr :nil ps :nil)
 		(defq index (bits-get in 4)
-			rate (if (= index 15) (bits-get in 24) (elem-get (. +aac :find :rates) (min index 12)))
+			rate (if (= index +aac_rate_given) (bits-get in 24) (elem-get (. +aac :find :rates) (min index 12)))
 			channels (bits-get in 4))
-		(when (or (= type 5) (= type 29))
-			(setq sbr :t ps (= type 29))
-			(if (= (bits-get in 4) 15) (bits-skip in 24))
+		(when (or (= type +aac_type_sbr) (= type +aac_type_ps))
+			(setq sbr :t ps (= type +aac_type_ps))
+			(if (= (bits-get in 4) +aac_rate_given) (bits-skip in 24))
 			(setq type (aac-type in)))
-		(when (= type 2)
+		(when (= type +aac_type_lc)
 			;the GASpecificConfig: frame length, depends on a core and its
 			;delay, an extension flag
 			(bits-skip in 1)
 			(if (= (bits-1 in) 1) (bits-skip in 14))
 			(bits-skip in 1)
-			(and (not sbr) (>= (- end (bits-at in)) 16) (= (bits-get in 11) 0x2b7) (= (aac-type in) 5)
+			(and (not sbr) (>= (- end (bits-at in)) 16) (= (bits-get in 11) +aac_sync_sbr) (= (aac-type in) +aac_type_sbr)
 				(= (bits-1 in) 1)
 				(progn
 					(setq sbr :t)
-					(if (= (bits-get in 4) 15) (bits-skip in 24))
+					(if (= (bits-get in 4) +aac_rate_given) (bits-skip in 24))
 					;PS said there, or said not, :no
-					(and (>= (- end (bits-at in)) 12) (= (bits-get in 11) 0x548)
+					(and (>= (- end (bits-at in)) 12) (= (bits-get in 11) +aac_sync_ps)
 						(setq ps (if (= (bits-1 in) 1) :t :no))))))
 		(list type index rate channels sbr ps)))
 
@@ -276,7 +294,7 @@
 	;each band of each window by the native reader, lib/media/lisp.vp
 	;media_aac_values, as aac-values reads them one code at a time
 	(defq bands (. info :find :bands) window 0 max_sfb (. info :find :max_sfb)
-		size (if (= (. info :find :sequence) +aac_eight_short) 128 1024) out (fill (nums) 1024 0)
+		size (if (= (. info :find :sequence) +aac_eight_short) +aac_short +aac_frame) out (fill (nums) +aac_frame 0)
 		native (. +aac :find :values) tables (. +aac :find :spectral) books_values (. +aac :find :book_values))
 	(each (lambda (count books)
 			(each! (lambda () (defq sfb (!)) (defq book (elem-get books sfb) from (elem-get bands sfb) to (elem-get bands (inc sfb))
@@ -366,9 +384,9 @@
 					(defq type (bits-get in 4))
 					;SBR not said is taken from the first block only, as a player has
 					;the rate of the first; after it the core's band alone
-					(when (and (or (= type 13) (= type 14)) (or (. decoder :find :sbr_on) (= (. decoder :find :blocks) 0)))
+					(when (and (or (= type +aac_fill_sbr) (= type +aac_fill_sbr_crc)) (or (. decoder :find :sbr_on) (= (. decoder :find :blocks) 0)))
 						(. decoder :insert :sbr_on :t)
-						(sbr-read (aac-sbr decoder element) in (= type 14) count element_kind)))
+						(sbr-read (aac-sbr decoder element) in (= type +aac_fill_sbr_crc) count element_kind)))
 				(bits-seek in (+ at (* 8 count))))
 			(:t (throw "aac: an element not of AAC-LC" kind))))
 	(scatter decoder :bits (bits-at in) :blocks (inc (. decoder :find :blocks)))
@@ -396,7 +414,7 @@
 (defun aac-windows (n)
 	; (aac-windows n) -> (sine kbd)
 	;the rising halves of the windows, alpha 4 for the long, 6 for the short
-	(list (mdct-sine n) (mdct-kbd n (if (= n 1024) 4 6))))
+	(list (mdct-sine n) (mdct-kbd n (if (= n +aac_frame) 4 6))))
 
 (defun aac-tables ()
 	; (aac-tables) -> tables
@@ -411,8 +429,8 @@
 		;the native reader of codes, taken now, not as this is read
 		(. +aac :insert :values (ffi "lib/media/media_aac_values"))
 		(. +aac :insert :made (scatter (Emap) :gain gain :pow pow
-				:long (aac-windows 1024) :short (aac-windows 128)
-				:dct_long (mdct-tables 1024) :dct_short (mdct-tables 128))))
+				:long (aac-windows +aac_frame) :short (aac-windows +aac_short)
+				:dct_long (mdct-tables +aac_frame) :dct_short (mdct-tables +aac_short))))
 	(. +aac :find :made))
 
 ;the bands TNS may filter at most, of a long window and a short, by rate
@@ -424,8 +442,8 @@
 	;the 1024 lines of a channel, each |v|^(4/3) by the gain of its band,
 	;the pulses added to them first; noise and intensity bands left 0
 	(defq info (. ch :find :info) q (. ch :find :spectrum) bands (. info :find :bands)
-		short (= (. info :find :sequence) +aac_eight_short) size (if short 128 1024)
-		pow (. tables :find :pow) gain (. tables :find :gain) out (fill (doubles) 1024 +double_0) window 0)
+		short (= (. info :find :sequence) +aac_eight_short) size (if short +aac_short +aac_frame)
+		pow (. tables :find :pow) gain (. tables :find :gain) out (fill (doubles) +aac_frame +double_0) window 0)
 	(when (defq pulses (. ch :find :pulses))
 		(setq q (cat q))
 		(defq k (elem-get bands (first pulses)))
@@ -449,7 +467,7 @@
 	; (aac-noise channel lines tables decoder)
 	;each band of noise filled, random lines of the band's energy
 	(defq info (. ch :find :info) bands (. info :find :bands) window 0
-		size (if (= (. info :find :sequence) +aac_eight_short) 128 1024) seed (. decoder :find :seed))
+		size (if (= (. info :find :sequence) +aac_eight_short) +aac_short +aac_frame) seed (. decoder :find :seed))
 	(each (lambda (count books scales)
 			(each! (lambda () (defq sfb (!)) (when (= (elem-get books sfb) +aac_noise)
 						(defq w window)
@@ -474,7 +492,7 @@
 	;its position, its sign by its book and by the M/S mask, by the right's
 	;window, which is the left's when common
 	(defq info (. right :find :info) bands (. info :find :bands) window 0
-		size (if (= (. info :find :sequence) +aac_eight_short) 128 1024)
+		size (if (= (. info :find :sequence) +aac_eight_short) +aac_short +aac_frame)
 		ms (. left :find :ms) mask (. left :find :ms_mask) gain (. tables :find :gain))
 	(each (lambda (count rbooks rscales)
 			(defq g (!))
@@ -502,7 +520,7 @@
 	;filter, run over its bands, up or down
 	(when (defq tns (. ch :find :tns))
 		(defq info (. ch :find :info) bands (. info :find :bands)
-			short (= (. info :find :sequence) +aac_eight_short) size (if short 128 1024)
+			short (= (. info :find :sequence) +aac_eight_short) size (if short +aac_short +aac_frame)
 			top_bands (min (. info :find :max_sfb)
 				(elem-get (if short (. +aac :find :tns_short) (. +aac :find :tns_long)) rate_index)
 				(dec (length bands))))
@@ -538,23 +556,24 @@
 	;what a channel carries from one block to the next: the half of its
 	;window that overlaps the next, and the shape of its window. The native
 	;of the DCT-IV is taken now, not as this is read
-	(defq tables (aac-tables) zeros (fill (doubles) 1024 +double_0))
-	(scatter (Emap) :rate_index (second config) :rate (third config) :channels (elem-get config 3)
-		;SBR said, or a core of 24000 or less that may have it unsaid, which
+	(defq tables (aac-tables) zeros (fill (doubles) +aac_frame +double_0))
+	(scatter (Emap) :rate_index (elem-get config +aac_config_rate_index) :rate (elem-get config +aac_config_rate)
+		:channels (elem-get config +aac_config_channels)
+		;SBR said, or a core of +aac_sbr_unsaid or less that may have it unsaid, which
 		;is taken from the first fill that holds it; PS said, or unless said
 		;not of one channel, or of a program config's, which may be one: used
 		;as its extension is found in the SBR of a block of one channel alone
-		:sbr_on (and (> (length config) 4) (elem-get config 4)) :blocks 0
-		:sbr (and (or (and (> (length config) 4) (elem-get config 4)) (<= (third config) 24000)) (list))
-		:ps (and (> (length config) 5)
-			(or (eql (elem-get config 5) :t) (and (not (elem-get config 5)) (<= (elem-get config 3) 1))))
+		:sbr_on (and (> (length config) +aac_config_sbr) (elem-get config +aac_config_sbr)) :blocks 0
+		:sbr (and (or (and (> (length config) +aac_config_sbr) (elem-get config +aac_config_sbr)) (<= (elem-get config +aac_config_rate) +aac_sbr_unsaid)) (list))
+		:ps (and (> (length config) +aac_config_ps)
+			(or (eql (elem-get config +aac_config_ps) :t) (and (not (elem-get config +aac_config_ps)) (<= (elem-get config +aac_config_channels) 1))))
 		:tables tables :dct4 (ffi "lib/media/media_dct4") :seed 1
 		:overlap (map! (lambda () (cat zeros)) '() 0 8) :shape (map! (lambda () 0) '() 0 8)
-		:zeros zeros :ones (nums-add (nums-scale zeros +double_0) (fill (doubles) 1024 +double_1))))
+		:zeros zeros :ones (nums-add (nums-scale zeros +double_0) (fill (doubles) +aac_frame +double_1))))
 
 (defun aac-unfold (decoder lines n)
 	; (aac-unfold decoder lines n) -> doubles
-	(mdct-imdct (. decoder :find :dct4) (. (. decoder :find :tables) :find (if (= n 1024) :dct_long :dct_short)) lines n))
+	(mdct-imdct (. decoder :find :dct4) (. (. decoder :find :tables) :find (if (= n +aac_frame) :dct_long :dct_short)) lines n))
 
 (defun aac-imdct (decoder lines info c)
 	; (aac-imdct decoder lines info channel) -> doubles
@@ -570,16 +589,16 @@
 				;eight short windows, each at 448 and 128 on, the first rising by
 				;the shape before, those after by this one
 				(defq acc (cat zeros zeros))
-				(each! (lambda () (defq w (!)) (defq x (nums-mul (aac-unfold decoder (slice lines (* w 128) (* (inc w) 128)) 128)
+				(each! (lambda () (defq w (!)) (defq x (nums-mul (aac-unfold decoder (slice lines (* w +aac_short) (* (inc w) +aac_short)) +aac_short)
 								(cat (if (= w 0) short_rise short_cur) short_fall))
-							at (+ 448 (* w 128)))
+							at (+ +aac_short_at (* w +aac_short)))
 						(each (# (elem-set acc (+ at (!)) (+ (elem-get acc (+ at (!))) %0))) x)) '() 0 8)
 				acc)
-			(:t (nums-mul (aac-unfold decoder lines 1024)
-					(cat (if (= sequence +aac_long_stop) (cat (slice zeros 0 448) short_rise (slice ones 0 448)) long_rise)
-						(if (= sequence +aac_long_start) (cat (slice ones 0 448) short_fall (slice zeros 0 448)) long_fall))))))
-	(defq overlap (. decoder :find :overlap) out (nums-add (slice whole 0 1024) (elem-get overlap c)))
-	(elem-set overlap c (slice whole 1024 2048))
+			(:t (nums-mul (aac-unfold decoder lines +aac_frame)
+					(cat (if (= sequence +aac_long_stop) (cat (slice zeros 0 +aac_short_at) short_rise (slice ones 0 +aac_short_at)) long_rise)
+						(if (= sequence +aac_long_start) (cat (slice ones 0 +aac_short_at) short_fall (slice zeros 0 +aac_short_at)) long_fall))))))
+	(defq overlap (. decoder :find :overlap) out (nums-add (slice whole 0 +aac_frame) (elem-get overlap c)))
+	(elem-set overlap c (slice whole +aac_frame (* 2 +aac_frame)))
 	(elem-set (. decoder :find :shape) c shape)
 	out)
 

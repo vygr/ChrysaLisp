@@ -123,7 +123,7 @@
 (defq farm_all (files-all "lib/task") farm_dealt (farm-parts farm_all 0))
 (assert-list-eq "farm parts, every file is in one of them" (sort (cat farm_all)) (sort (apply (const cat) farm_dealt)))
 (assert-true "farm parts, the biggest first in each" (or (= nodes 1) (every (lambda (part)
-	(defq sizes (map (# (second (pii-fstat %0))) part)) (eql (str sizes) (str (sort (cat sizes) (# (- %1 %0)))))) farm_dealt)))
+	(defq sizes (map (# (elem-get (pii-fstat %0) +fstat_fsize)) part)) (eql (str sizes) (str (sort (cat sizes) (# (- %1 %0)))))) farm_dealt)))
 (defun farm-said (cmd size &optional patience)
 	; (farm-said cmd size [patience]) -> (lost here said)
 	;how it went, what was done here, and the first word of each line said

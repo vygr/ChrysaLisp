@@ -3,12 +3,10 @@
 ;;;;;;;;;;;;;
 
 (import "lib/math/vector.inc")
+(import "./struct.inc")
 
 ;module
 (env-push)
-
-(enums +layer_line 0
-	(enum x1 y1 x2 y2 radius gap))
 
 (enums +layers_line 0
 	(enum x1 y1 z1 x2 y2 z2 radius gap))
@@ -18,9 +16,6 @@
 
 (defmacro Layers-line (x1 y1 z1 x2 y2 z2 radius gap)
 	`(fixeds ,x1 ,y1 ,z1 ,x2 ,y2 ,z2 ,radius ,gap))
-
-(enums +record 0
-	(enum id layer_line p1 p2 norm dist))
 
 (defun Record (id layer_line)
 	(defq p1 (slice layer_line +layer_line_x1 +layer_line_x2)

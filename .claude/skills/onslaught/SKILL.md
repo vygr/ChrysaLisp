@@ -423,8 +423,8 @@ ChrysaLisp compositor:
 	than the real main loop does and can overflow the task stack by itself.
 	Call `(task-slice)` each frame so the host GUI stays responsive. To get
 	stack check errors rather than a VM crash, build with `make it validate`
-	first, and restore with `make it` afterwards. `(elem-get (kernel-stats) 3)`,
-	its max_stack, gives the peak stack use.
+	first, and restore with `make it` afterwards. `(elem-get
+	(kernel-stats) +kernel_stat_max_stack)` gives the peak stack use.
 
 	To exercise the `:draw` methods too, call `(config-load)` and
 	`(window-resize)`, open `*window*` with `:open :here`, run frames

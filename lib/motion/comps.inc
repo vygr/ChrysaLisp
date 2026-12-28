@@ -15,6 +15,7 @@
 
 (import "./ease.inc")
 (import "./figure.inc")
+(import "././physics/consts.inc")
 
 (defun motion-mix (a b u)
 	; (motion-mix a b u) -> colour
@@ -203,7 +204,7 @@
 		(def figure :fig_x (+ ox (* scale (n2q (first at))))
 			:fig_y (+ oy (* scale (n2q (second at)))) :fig_local :nil)
 		(if (defq spin (elem-get (get :spins mover) thing))
-			(def figure :fig_rz (n2q (* +double_2 (atan2 (elem-get spin 6) (elem-get spin 3))))))
+			(def figure :fig_rz (n2q (* +double_2 (atan2 (elem-get spin +whirl_k) (elem-get spin +whirl_w))))))
 		:t))
 
 (defun Body (world thing &optional scale ox oy)

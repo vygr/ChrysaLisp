@@ -36,6 +36,24 @@
 	;the order the lengths of the code length code come in
 	+inflate_order (nums 16 17 18 0 8 7 9 6 10 5 11 4 12 3 13 2 14 1 15))
 
+;the head of a gzip member, RFC 1952: its two bytes of magic, how it is
+;compressed, and what more of a head there is
+(structure +gzip 0
+	(ubyte id1 id2 method flags)
+	(uint mtime)
+	(ubyte extra_flags os))
+(bits +gzip_flag 0
+	(bit text head_crc extra name comment))
+(defq +gzip_magic1 0x1f +gzip_magic2 0x8b
+	;how a gzip or a zlib says it is DEFLATE, the low bits of zlib's first
+	;byte
+	+deflate_method 8 +zlib_method_mask 15
+	;the bit of zlib's second byte that says there is a dictionary
+	+zlib_dict 0x20
+	;the two bytes written: deflate of a window of 32KB, the fastest, a head
+	;that is a whole number of 31
+	+zlib_head1 0x78 +zlib_head2 0x01)
+
 ;the fixed codes, to be written: the literals and lengths, the distances,
 ;each its code the other way round and its length, and the bases and
 ;extra bits
@@ -75,10 +93,10 @@
 	;then is written. A block of codes is read by native code, and what it
 	;makes kept in a ring of the last 32KB, at is how many bytes have been
 	(defq bits (nums 0 0) ring (str-alloc +inflate_window) at 0 ok :t last_block :nil fixed :nil)
-	;zlib: a method of 8, deflate, and a check that the head is one
+	;zlib: a method of +deflate_method, and a check that the head is one
 	(when zlib
 		(defq cmf (read-bits in_stream bits 8) flg (read-bits in_stream bits 8))
-		(setq ok (and (>= flg 0) (= (logand cmf 15) 8) (= 0 (% (+ (* cmf 256) flg) 31)) (not (bits? flg 0x20)))))
+		(setq ok (and (>= flg 0) (= (logand cmf +zlib_method_mask) +deflate_method) (= 0 (% (+ (* cmf 256) flg) 31)) (not (bits? flg +zlib_dict)))))
 	(while (and ok (not last_block))
 		(task-slice)
 		(setq last_block (= (read-bits in_stream bits 1) 1))
@@ -114,26 +132,26 @@
 	;past, a name, a comment and more if it has them, and the DEFLATE stream
 	;after it inflated. :nil if it is not one, or stops before its end. The
 	;sum and length at its end are not read, what was written is not to hand
-	(defq head (read-blk in_stream 10) ok :t)
+	(defq head (read-blk in_stream +gzip_size) ok :t)
 	(cond
-		((or (not head) (/= (length head) 10) (/= (code head 1 0) 0x1f)
-				(/= (code head 1 1) 0x8b) (/= (code head 1 2) 8))
+		((or (not head) (/= (length head) +gzip_size) (/= (code head 1 +gzip_id1) +gzip_magic1)
+				(/= (code head 1 +gzip_id2) +gzip_magic2) (/= (code head 1 +gzip_method) +deflate_method))
 			:nil)
-		(:t (defq flg (code head 1 3))
+		(:t (defq flg (code head 1 +gzip_flags))
 			;more, its length first
-			(when (bits? flg 4)
-				(defq len (read-blk in_stream 2))
-				(if (and len (= (length len) 2))
-					(read-blk in_stream (code len 2 0))
+			(when (bits? flg +gzip_flag_extra)
+				(defq len (read-blk in_stream +short_size))
+				(if (and len (= (length len) +short_size))
+					(read-blk in_stream (code len +short_size 0))
 					(setq ok :nil)))
 			;a name and a comment, each to a 0
 			(each (lambda (bit)
 					(when (and ok (bits? flg bit))
 						(while (and (defq c (read-char in_stream)) (/= c 0)))
 						(unless c (setq ok :nil))))
-				'(8 16))
+				(list +gzip_flag_name +gzip_flag_comment))
 			;a sum of the head
-			(if (bits? flg 2) (read-blk in_stream 2))
+			(if (bits? flg +gzip_flag_head_crc) (read-blk in_stream +short_size))
 			(and ok (inflate-decompress in_stream out_stream)))))
 
 (defun deflate-compress (in_stream out_stream &optional zlib)
@@ -143,9 +161,7 @@
 	;the place the 3 bytes from each were last, as far back as 32KB
 	(defq bits (nums 0 0) ring (str-alloc 65536) hash (fill (nums) 8192 -65536) pos 0 adler 1
 		chunk (read-blk in_stream 32768))
-	;zlib: deflate of a window of 32KB, the fastest, a head that is a whole
-	;number of 31
-	(when zlib (write-char out_stream 0x78) (write-char out_stream 0x01))
+	(when zlib (write-char out_stream +zlib_head1) (write-char out_stream +zlib_head2))
 	(unless chunk (setq chunk ""))
 	(while chunk
 		(task-slice)

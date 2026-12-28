@@ -282,11 +282,12 @@
 (defq wt_hole (doubles +double_6 (const (n2d 40)) +double_6)
 	wt_pulled (first (wt-thrown (const (doubles +double_0 +double_0 +double_0))
 		(lambda (p v) (nums-scale (vec-norm (nums-sub wt_hole p)) (const (n2d 20))))))
-	wt_pmover (. (get :world wt_pulled) :mover))
-(assert-true "pulled, each moving pulled toward the hole"
-	(and (nempty? (get :moving wt_pulled))
-		(every (# (> (nums-dot (elem-get (get :accels wt_pmover) %0) (nums-sub wt_hole (. wt_pmover :place %0))) +double_0))
-			(get :moving wt_pulled))))
+	wt_pmover (. (get :world wt_pulled) :mover)
+	wt_pulls (map (# (nums-dot (elem-get (get :accels wt_pmover) %0) (nums-sub wt_hole (. wt_pmover :place %0))))
+		(get :moving wt_pulled)))
+;one that has begun to move since the last step has no pull on it yet
+(assert-true "pulled, those moving are, toward the hole and none away"
+	(and (some (# (> %0 +double_0)) wt_pulls) (every (# (>= %0 +double_0)) wt_pulls)))
 
 ;a tower whose floors' leaves are not slabs, drawn as any others: blasted
 ;and stepped, its batches made, its floors' boxes none
@@ -467,7 +468,7 @@
 (defq wt_one_loose (some (# (and (= (first (elem-get (get :recs wt_hit_one) %0)) +rung_wall) %0)) (get :moving wt_hit_one)))
 (assert-true "a section knocked loose" wt_one_loose)
 (defq wt_one_rec (elem-get (get :recs wt_hit_one) wt_one_loose) wt_one_mover (. (get :world wt_hit_one) :mover))
-(. wt_hit_one :blast (nums-add (. wt_one_mover :place wt_one_loose) (quat-vec3-rot (slice (elem-get (get :spins wt_one_mover) wt_one_loose) 3 7)
+(. wt_hit_one :blast (nums-add (. wt_one_mover :place wt_one_loose) (quat-vec3-rot (slice (elem-get (get :spins wt_one_mover) wt_one_loose) +whirl_turn_first +whirl_size)
 	(nums-scale (elem-get wt_one_rec +rec_dims) +double_1/2))) +double_3)
 (assert-true "hit at its corner is broken" (nql wt_one_rec (elem-get (get :recs wt_hit_one) wt_one_loose)))
 

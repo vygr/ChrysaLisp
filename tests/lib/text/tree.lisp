@@ -356,13 +356,13 @@
 	'("(1) halves: kind and 1.5" "(1) halves: kind and 1.5" "(1) halves: kind and 2.5")
 	(sort (map (# (first (split (slice %0 (inc (length tt_shader)) -1) ","))) (filter (const nempty?) (split (join tt_said "") tt_lf)))))
 (save (cat "(stream-seek s 0 0)" tt_lf "(stream-seek s 0 +from_end)" tt_lf "(stream-seek s 0 whence)" tt_lf
-	"(file-stream file 1)" tt_lf "(file-stream file)" tt_lf "(host-new? 6)" tt_lf "(host-new? 1000)" tt_lf) tt_file)
+	"(file-stream file 1)" tt_lf "(file-stream file)" tt_lf "(host-new? 6)" tt_lf "(host-new? 1000)" tt_lf "(bits? way +open_down)" tt_lf "(bits? way 2)" tt_lf) tt_file)
 (setq tt_said (list))
 (pipe-run (cat "check -c coded " tt_file) (# (push tt_said %0)))
 (pii-remove tt_file)
 (assert-list-eq "coded: a number where a call takes a code that has a name; not its name, nor a var"
 	'("(1) coded: 0 given to (stream-seek) is one of +from" "(4) coded: 1 given to (file-stream) is one of +file_open"
-		"(6) coded: 6 given to (host-new?) is one of +host_can")
+		"(6) coded: 6 given to (host-new?) is one of +host_can" "(9) coded: 2 given to (bits?) is one of a (bits)")
 	(map (# (slice %0 (inc (length tt_file)) -1)) (filter (const nempty?) (split (join tt_said "") tt_lf))))
 (save (cat "(scatter (Fmap) (code {a}) one (code {b}) two (code {a}) three)" tt_lf "(scatter (Fmap) +a +b +b +a)" tt_lf) tt_file)
 (setq tt_said (list))

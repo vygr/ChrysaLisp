@@ -30,16 +30,28 @@
 
 (ffi "lib/media/media_mix" media-mix)
 
-;a voice of the mixer, media_mix, so many numbers of the player's :voices,
-;as lib/media/lisp_tracker.vp has them: its sample, -1 none, where it is in
-;it and its step a frame, 16.16, its weights left and right, its loop's
-;start, -1 none, its end, its flags, its filter's a0 b0 b1 and last two
-;outputs, what is added to where it is for the sample played, and its
-;ring, a sample it is times, where that is and its step
-(enums +mix 0
-	(enum sample pos step left right loop end flags fa0 fb0 fb1 fy1 fy2 round ring ring_pos ring_step))
+;what a channel does this row, :fx bits, Scream Tracker's first, then those
+;of Impulse Tracker
+(bits +fx 0
+	(bit vslide fvslide bend fbend porta vib trem tremor retrig vslide2 pslide gslide)
+	(bit fvslide2 tempo tvslide tfvslide panbrello new_vol new_ins new_note key_off offset macro))
+;what an IT channel's note is doing, :notes bits, which of its envelopes are
+;paused, :pers, and a row delay, if there is one and it is just set
+(bits +itn 0
+	(bit fade env_release end cut env_end sample_end set susexit key_cut gliss sample_release))
+(bits +itp 0
+	(bit venv penv fenv))
+(bits +rowdelay 0
+	(bit on first))
+;an lfo, a vibrato's or a tremolo's, a nums, and its waves, what the low
+;two bits of its wave say: a ProTracker's with +lfo_wave_keep too is not
+;started again by a new note
+(enums +lfo 0
+	(enum phase rate depth wave))
+(enums +lfo_wave 0
+	(enum sine ramp square random))
 
-(defq +mix_pingpong 1 +mix_back 2
+(defq +lfo_wave_keep 4
 	+amiga_clock 3546895 +st3_clock 14317056 +period_lo 113 +period_hi 856 +st3_period_lo 64
 	;the half of a sine of vibrato and tremolo
 	+tracker_sine ''(0 24 49 74 97 120 141 161 180 197 212 224 235 244 250 253
@@ -52,24 +64,24 @@
 	;a retrig's change of volume, by its type: added, times, divided
 	+st3_retrig ''((0 1 1) (-1 1 1) (-2 1 1) (-4 1 1) (-8 1 1) (-16 1 1) (0 2 3) (0 1 2)
 		(0 1 1) (1 1 1) (2 1 1) (4 1 1) (8 1 1) (16 1 1) (0 3 2) (0 2 1) (0 0 1))
-	;what a channel does this row, :fx bits, Scream Tracker's first
-	+fx_vslide 1 +fx_fvslide 2 +fx_bend 4 +fx_fbend 8 +fx_porta 16 +fx_vib 32
-	+fx_trem 64 +fx_tremor 128 +fx_retrig 256 +fx_vslide2 512 +fx_pslide 1024 +fx_gslide 2048
 	+ft2_clock 14317456
-	;and of Impulse Tracker
-	+fx_fvslide2 4096 +fx_tempo 8192 +fx_tvslide 16384 +fx_tfvslide 32768 +fx_panbrello 65536
-	+fx_new_vol 131072 +fx_new_ins 262144 +fx_new_note 524288 +fx_key_off 1048576
-	+fx_offset 2097152 +fx_macro 4194304
-	;what an IT channel's note is doing, :notes bits, and what is paused, :pers
-	+itn_fade 1 +itn_env_release 2 +itn_end 4 +itn_cut 8 +itn_env_end 16 +itn_sample_end 32
-	+itn_set 64 +itn_susexit 128 +itn_key_cut 256 +itn_gliss 512 +itn_sample_release 1024
-	+itn_release 1026 +itp_venv 1 +itp_penv 2 +itp_fenv 4 +rowdelay_on 1 +rowdelay_first 2
+	;the type of a retrig that is a cut, the last of its changes
+	+retrig_cut 16
+	;an IT's note let go
+	+itn_release (+ +itn_env_release +itn_sample_release)
+	;the effects of a cell read for a length only, those that move an XM on or
+	;set the global volume, and an IT, or keep a memory of one of those
+	+ft2_flow `'(,+pt_jump ,+pt_break ,+pt_extended ,+pt_speed ,+ft2_global_vol ,+ft2_global_slide)
+	+it_flow `'(,+it_fx_speed ,+it_fx_jump ,+it_fx_break ,+it_fx_extended ,+it_fx_tempo ,+it_fx_global_vol
+		,+it_fx_global_slide)
+	;a volume of an XM's volume column, 0 to 64
+	+ft2_vol_least 0x10 +ft2_vol_most 0x50
+	;an IT's instrument sets the filter's cutoff, or its resonance
+	+it_filter_on 0x80
 	;the volume column's slides to a note, by its number
 	+it_gporta ''(0 1 4 8 16 32 64 96 128 255)
 	;the voices of an IT's mixer, its channels' and its past notes'
-	+it_voices 128
-	;the filter's coefficients are of 22 bits, as libxmp's
-	+filter_shift 22)
+	+it_voices 128)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; the voices of the mixer
@@ -101,7 +113,7 @@
 	;than 0, and its end the sample's
 	(elem-set voices (+ at +mix_loop) ls)
 	(elem-set voices (+ at +mix_end) (if (>= ls 0) le len))
-	(elem-set voices (+ at +mix_flags) (if (and (>= ls 0) pingpong) +mix_pingpong 0)))
+	(elem-set voices (+ at +mix_flags) (if (and (>= ls 0) pingpong) +mix_flag_pingpong 0)))
 
 (defun tracker-voices (player)
 	; (tracker-voices player)
@@ -257,10 +269,11 @@
 (defun tracker-row (player &optional row)
 	; (tracker-row player [row]) -> (cells at)
 	;the cells of the pattern the player is at, and where in them its row
-	;starts, or that row of it: a channel's cell is +cell_size on from the last
+	;starts, or that row of it: a channel's cell is +mod_cell_size on from
+	;the last
 	(defq song (. player :find :song))
 	(list (elem-get (. song :find :patterns) (elem-get (. song :find :orders) (. player :find :order)))
-		(* (ifn row (. player :find :row)) (. player :find :channels) +cell_size)))
+		(* (ifn row (. player :find :row)) (. player :find :channels) +mod_cell_size)))
 
 (defun flow-key (order row)
 	; (flow-key order row) -> key
@@ -301,8 +314,8 @@
 	;which half: sine, a ramp down, or square
 	(defq at (logand pos 31)
 		v (case (logand wave 3)
-			(1 (if (< pos 32) (* at 8) (- 255 (* at 8))))
-			(2 255)
+			(+lfo_wave_ramp (if (< pos 32) (* at 8) (- 255 (* at 8))))
+			(+lfo_wave_square 255)
 			(:t (elem-get +tracker_sine at))))
 	(if (< pos 32) v (neg v)))
 
@@ -316,8 +329,8 @@
 	; (pt-trigger chan)
 	;the note of a channel played from its start, or from an offset
 	(scatter chan :sample (. chan :find :next) :trigger :t)
-	(if (< (logand (. chan :find :vib_wave) 4) 4) (. chan :insert :vib_pos 0))
-	(if (< (logand (. chan :find :trem_wave) 4) 4) (. chan :insert :trem_pos 0)))
+	(if (< (logand (. chan :find :vib_wave) +lfo_wave_keep) +lfo_wave_keep) (. chan :insert :vib_pos 0))
+	(if (< (logand (. chan :find :trem_wave) +lfo_wave_keep) +lfo_wave_keep) (. chan :insert :trem_pos 0)))
 
 (defun pt-cell (player chan cell)
 	; (pt-cell player chan cell)
@@ -330,32 +343,32 @@
 	(when (and (> sample 0) (<= sample (length (. song :find :samples))))
 		(defq s (elem-get (. song :find :samples) (dec sample)))
 		(scatter chan :next (dec sample) :volume (. s :find :volume) :finetune (. s :find :finetune)))
-	(and (= effect 14) (= x 5) (. chan :insert :finetune (if (> y 7) (- y 16) y)))
+	(and (= effect +pt_extended) (= x +pt_ex_finetune) (. chan :insert :finetune (if (> y 7) (- y 16) y)))
 	(when (> note 0)
 		(defq n (- note 13) at (pt-period player chan n))
 		(cond
-			((find effect '(3 5)) (. chan :insert :target at))
+			((or (= effect +pt_porta) (= effect +pt_porta_vol)) (. chan :insert :target at))
 			(:t (scatter chan :note n :period at)
-				(if (and (= effect 14) (= x 13) (> y 0)) (. chan :insert :delay y)
+				(if (and (= effect +pt_extended) (= x +pt_ex_delay) (> y 0)) (. chan :insert :delay y)
 					(pt-trigger chan)))))
 	(case effect
-		(3 (if (> param 0) (. chan :insert :porta param)))
-		(4 (if (> x 0) (. chan :insert :vib_speed x))
+		(+pt_porta (if (> param 0) (. chan :insert :porta param)))
+		(+pt_vib (if (> x 0) (. chan :insert :vib_speed x))
 			(if (> y 0) (. chan :insert :vib_depth y)))
-		(7 (if (> x 0) (. chan :insert :trem_speed x))
+		(+pt_trem (if (> x 0) (. chan :insert :trem_speed x))
 			(if (> y 0) (. chan :insert :trem_depth y)))
-		(8 (. chan :insert :pan param))
-		(9 (if (> param 0) (. chan :insert :offset param))
+		(+pt_pan (. chan :insert :pan param))
+		(+pt_offset (if (> param 0) (. chan :insert :offset param))
 			(. chan :insert :start (* 256 (. chan :find :offset))))
-		(11 (scatter player :jump :t :jump_order param :jump_row 0))
-		(12 (. chan :insert :volume (min 64 param)))
-		(13 (unless (. player :find :jump) (. player :insert :jump_order (inc (. player :find :order))))
+		(+pt_jump (scatter player :jump :t :jump_order param :jump_row 0))
+		(+pt_volume (. chan :insert :volume (min 64 param)))
+		(+pt_break (unless (. player :find :jump) (. player :insert :jump_order (inc (. player :find :order))))
 			(scatter player :jump :t :jump_row (if (> (defq r (+ (* x 10) y)) 63) 0 r)))
-		(14 (case x
-			(1 (. chan :insert :period (max +period_lo (- (. chan :find :period) y))))
-			(2 (. chan :insert :period (min +period_hi (+ (. chan :find :period) y))))
-			(4 (. chan :insert :vib_wave y))
-			(6 (cond
+		(+pt_extended (case x
+			(+pt_ex_fine_up (. chan :insert :period (max +period_lo (- (. chan :find :period) y))))
+			(+pt_ex_fine_down (. chan :insert :period (min +period_hi (+ (. chan :find :period) y))))
+			(+pt_ex_vib_wave (. chan :insert :vib_wave y))
+			(+pt_ex_loop (cond
 				((= y 0) (. chan :insert :loop_row (. player :find :row)))
 				((= (. chan :find :loop_count) 0)
 					(. chan :insert :loop_count y)
@@ -363,13 +376,13 @@
 				(:t (. chan :insert :loop_count (defq left (dec (. chan :find :loop_count))))
 					(if (> left 0)
 						(scatter player :jump :t :jump_order (. player :find :order) :jump_row (. chan :find :loop_row) :looping :t)))))
-			(7 (. chan :insert :trem_wave y))
-			(8 (. chan :insert :pan (* y 17)))
-			(10 (. chan :insert :volume (min 64 (+ (. chan :find :volume) y))))
-			(11 (. chan :insert :volume (max 0 (- (. chan :find :volume) y))))
-			(12 (if (= y 0) (. chan :insert :volume 0)))
-			(14 (if (= (. player :find :delay) 0) (. player :insert :delay y)))))
-		(15 (cond
+			(+pt_ex_trem_wave (. chan :insert :trem_wave y))
+			(+pt_ex_pan (. chan :insert :pan (* y 17)))
+			(+pt_ex_fine_vol_up (. chan :insert :volume (min 64 (+ (. chan :find :volume) y))))
+			(+pt_ex_fine_vol_down (. chan :insert :volume (max 0 (- (. chan :find :volume) y))))
+			(+pt_ex_cut (if (= y 0) (. chan :insert :volume 0)))
+			(+pt_ex_pattern_delay (if (= (. player :find :delay) 0) (. player :insert :delay y)))))
+		(+pt_speed (cond
 			((= param 0) (. player :insert :ended :t))
 			((< param 32) (. player :insert :speed param))
 			((. player :insert :bpm param)))))
@@ -382,26 +395,26 @@
 		x (>> param 4) y (logand param 15) period (. chan :find :period))
 	(. chan :insert :trigger :nil)
 	(case effect
-		(0 (when (> param 0)
+		(+pt_arp (when (> param 0)
 			(setq period (pt-period player chan (+ (mod-nearest (. chan :find :period))
 				(elem-get (list 0 x y) (% tick 3)))))))
-		(1 (. chan :insert :period (setq period (max +period_lo (- period param)))))
-		(2 (. chan :insert :period (setq period (min +period_hi (+ period param)))))
-		((3 5) (defq to (. chan :find :target) by (. chan :find :porta))
+		(+pt_up (. chan :insert :period (setq period (max +period_lo (- period param)))))
+		(+pt_down (. chan :insert :period (setq period (min +period_hi (+ period param)))))
+		((+pt_porta +pt_porta_vol) (defq to (. chan :find :target) by (. chan :find :porta))
 			(when (> to 0)
 				(. chan :insert :period (setq period (if (< period to) (min to (+ period by)) (max to (- period by))))))
-			(if (= effect 5) (pt-slide chan param)))
-		((4 6) (defq pos (. chan :find :vib_pos))
+			(if (= effect +pt_porta_vol) (pt-slide chan param)))
+		((+pt_vib +pt_vib_vol) (defq pos (. chan :find :vib_pos))
 			(setq period (+ period (/ (* (pt-wave (. chan :find :vib_wave) pos) (. chan :find :vib_depth)) 128)))
 			(. chan :insert :vib_pos (logand (+ pos (. chan :find :vib_speed)) 63))
-			(if (= effect 6) (pt-slide chan param)))
-		(10 (pt-slide chan param))
-		(14 (case x
-			(9 (and (> y 0) (= (% tick y) 0) (pt-trigger chan)))
-			(12 (if (= tick y) (. chan :insert :volume 0)))
-			(13 (if (= tick y) (pt-trigger chan))))))
+			(if (= effect +pt_vib_vol) (pt-slide chan param)))
+		(+pt_vol_slide (pt-slide chan param))
+		(+pt_extended (case x
+			(+pt_ex_retrig (and (> y 0) (= (% tick y) 0) (pt-trigger chan)))
+			(+pt_ex_cut (if (= tick y) (. chan :insert :volume 0)))
+			(+pt_ex_delay (if (= tick y) (pt-trigger chan))))))
 	(defq volume (. chan :find :volume))
-	(when (= effect 7)
+	(when (= effect +pt_trem)
 		(defq pos (. chan :find :trem_pos))
 		(setq volume (max 0 (min 64 (+ volume (/ (* (pt-wave (. chan :find :trem_wave) pos) (. chan :find :trem_depth)) 64)))))
 		(. chan :insert :trem_pos (logand (+ pos (. chan :find :trem_speed)) 63)))
@@ -412,8 +425,8 @@
 	;the first tick of a row: each channel's cell
 	(bind '(cells at) (tracker-row player))
 	(each (lambda (chan)
-			(defq c (+ at (* (!) +cell_size)))
-			(pt-cell player chan (slice cells c (+ c +cell_size))))
+			(defq c (+ at (* (!) +mod_cell_size)))
+			(pt-cell player chan (slice cells c (+ c +mod_cell_size))))
 		(. player :find :chans)))
 
 (defun pt-advance (player)
@@ -430,7 +443,7 @@
 				;a pattern's loop plays its rows again, and they are not a sign
 				;of the song going round
 				(each! (# (. visited :erase (flow-key order (!)))) '() row +mod_rows)))
-		((>= (setq row (inc row)) 64) (setq row 0 order (inc order))))
+		((>= (setq row (inc row)) +mod_rows) (setq row 0 order (inc order))))
 	(when (>= order orders) (setq order (. song :find :restart)) (. player :insert :ended :t))
 	(if (. visited :find (defq key (flow-key order row))) (. player :insert :ended :t) (. visited :insert key))
 	(scatter player :order order :row row :jump :nil :looping :nil))
@@ -483,9 +496,9 @@
 	;a vibrato's or tremolo's wave at pos, 0 to 63, -255 to 255: sine, a
 	;ramp down, a square of 255 and 0, or random
 	(case (logand wave 3)
-		(1 (- 255 (* pos 8)))
-		(2 (if (< pos 32) 255 0))
-		(3 (- (random 512) 256))
+		(+lfo_wave_ramp (- 255 (* pos 8)))
+		(+lfo_wave_square (if (< pos 32) 255 0))
+		(+lfo_wave_random (- (random 512) 256))
 		(:t (tracker-sine pos))))
 
 (defun tracker-vslide (chan param mem down)
@@ -522,54 +535,54 @@
 	; (st3-effect player chan effect param note row)
 	;what an effect of a row does at once, and sets going for its ticks
 	(case effect
-		(1 (if (> (setq param (chan-mem chan :mem param)) 0) (. player :insert :speed param)))
-		(2 (scatter player :pbreak :t :jump_to param :jumpline 0))
-		(3 (scatter player :pbreak :t :jumpline (+ (* 10 (>> param 4)) (logand param 15))))
-		(4 (tracker-vslide chan param :mem :t))
-		((5 6)
+		(+it_fx_speed (if (> (setq param (chan-mem chan :mem param)) 0) (. player :insert :speed param)))
+		(+it_fx_jump (scatter player :pbreak :t :jump_to param :jumpline 0))
+		(+it_fx_break (scatter player :pbreak :t :jumpline (+ (* 10 (>> param 4)) (logand param 15))))
+		(+it_fx_vol_slide (tracker-vslide chan param :mem :t))
+		((+it_fx_down +it_fx_up)
 			;E down, F up, xx each tick, Fx fine and Ex extra fine at once
 			(defq param (chan-mem chan :mem param) x (>> param 4) y (logand param 15)
-				way (if (= effect 5) 1 -1))
+				way (if (= effect +it_fx_down) 1 -1))
 			(cond
 				((= x 15) (when (> y 0) (. chan :insert :fbend (* way 4 y)) (chan-fx chan +fx_fbend)))
 				((= x 14) (when (> y 0) (. chan :insert :fbend (* way y)) (chan-fx chan +fx_fbend)))
 				(:t (. chan :insert :bend (* way 4 param)) (chan-fx chan +fx_bend))))
-		(7 (setq param (chan-mem chan :porta_mem param))
+		(+it_fx_porta (setq param (chan-mem chan :porta_mem param))
 			(when (> param 0) (scatter chan :mem param :porta (* 4 param)))
 			(if (>= (. chan :find :ins) 0) (st3-toneporta player chan note)))
-		((8 21)
+		((+it_fx_vib +it_fx_fine_vib)
 			;H vibrato, U fine
 			(setq param (chan-mem chan :vib_mem param))
 			(if (> param 0) (. chan :insert :mem param))
 			(defq x (>> param 4) y (logand param 15))
-			(if (> y 0) (. chan :insert :vib_depth (if (= effect 8) (* y 4) y)))
+			(if (> y 0) (. chan :insert :vib_depth (if (= effect +it_fx_vib) (* y 4) y)))
 			(if (> x 0) (. chan :insert :vib_rate x))
 			(chan-fx chan +fx_vib))
-		(9 (setq param (chan-mem chan :mem param))
+		(+it_fx_tremor (setq param (chan-mem chan :mem param))
 			(scatter chan :tremor_up (max 1 (>> param 4)) :tremor_down (max 1 (logand param 15)))
 			(chan-fx chan +fx_tremor))
-		(10 (if (> (setq param (chan-mem chan :mem param)) 0)
+		(+it_fx_arp (if (> (setq param (chan-mem chan :mem param)) 0)
 				(. chan :insert :arp (list 0 (>> param 4) (logand param 15)))))
-		(11 (chan-fx chan +fx_vib) (tracker-vslide chan param :mem :t))
-		(12 (if (>= (. chan :find :ins) 0) (st3-toneporta player chan note))
+		(+it_fx_vib_vol (chan-fx chan +fx_vib) (tracker-vslide chan param :mem :t))
+		(+it_fx_porta_vol (if (>= (. chan :find :ins) 0) (st3-toneporta player chan note))
 			(tracker-vslide chan param :mem :t))
-		(15 (setq param (chan-mem chan :mem param))
+		(+it_fx_offset (setq param (chan-mem chan :mem param))
 			(if (> note 0) (. chan :insert :offset (<< param 8))))
-		(17 (when (> (setq param (chan-mem chan :mem param)) 0)
+		(+it_fx_retrig (when (> (setq param (chan-mem chan :mem param)) 0)
 				(scatter chan :retrig_val param :retrig_type (>> param 4)))
 			(if (> note 0) (. chan :insert :retrig_count (inc (logand (. chan :find :retrig_val) 15))))
 			(chan-fx chan +fx_retrig))
-		(18 (setq param (chan-mem chan :mem param))
+		(+it_fx_trem (setq param (chan-mem chan :mem param))
 			(if (> (logand param 15) 0) (. chan :insert :trem_depth (logand param 15)))
 			(if (> (>> param 4) 0) (. chan :insert :trem_rate (>> param 4)))
 			(chan-fx chan +fx_trem))
-		(19 (setq param (chan-mem chan :mem param))
+		(+it_fx_extended (setq param (chan-mem chan :mem param))
 			(defq x (>> param 4) y (logand param 15))
 			(case x
-				(3 (. chan :insert :vib_wave (logand y 3)))
-				(4 (. chan :insert :trem_wave (logand y 3)))
-				(8 (. chan :insert :pan (* y 16)))
-				(11 (cond
+				(+it_ex_vib_wave (. chan :insert :vib_wave (logand y 3)))
+				(+it_ex_trem_wave (. chan :insert :trem_wave (logand y 3)))
+				(+it_ex_pan (. chan :insert :pan (* y 16)))
+				(+it_ex_loop (cond
 					((= y 0) (. chan :insert :loop_row row))
 					((> (defq count (. chan :find :loop_count)) 0)
 						(. chan :insert :loop_count (setq count (dec count)))
@@ -579,20 +592,20 @@
 							(. chan :insert :loop_row (inc row))))
 					(:t (. chan :insert :loop_count y)
 						(. player :insert :loop_dest (. chan :find :loop_row)))))
-				(12 (when (> y 0)
-						(scatter chan :retrig_val (inc y) :retrig_count (inc y) :retrig_type 16)
+				(+it_ex_cut (when (> y 0)
+						(scatter chan :retrig_val (inc y) :retrig_count (inc y) :retrig_type +retrig_cut)
 						(chan-fx chan +fx_retrig)))
-				(14 (if (= (. player :find :pdelay) 0) (. player :insert :pdelay y)))))
-		(20 (if (>= param 32) (. player :insert :bpm param)))
-		(22 (. player :insert :gvol (min 64 param)))
-		(24 (. chan :insert :pan (if (= param 0xa4) 128 (min 256 (* param 2)))))))
+				(+it_ex_row_delay (if (= (. player :find :pdelay) 0) (. player :insert :pdelay y)))))
+		(+it_fx_tempo (if (>= param 32) (. player :insert :bpm param)))
+		(+it_fx_global_vol (. player :insert :gvol (min 64 param)))
+		(+it_fx_pan (. chan :insert :pan (if (= param 0xa4) 128 (min 256 (* param 2)))))))
 
 (defun st3-event (player chan cell row)
 	; (st3-event player chan cell row)
 	;a channel's cell read: its note, its sample, its volume and effect
 	(bind '(note ins vol effect param) cell)
 	(defq song (. player :find :song) samples (. song :find :samples)
-		porta (find effect '(7 12)) played :nil use_volume :nil other :nil)
+		porta (or (= effect +it_fx_porta) (= effect +it_fx_porta_vol)) played :nil use_volume :nil other :nil)
 	(scatter chan :fx 0 :arp (list 0) :arp_at 0 :tremor_up 0 :tremor_down 0)
 	;a sample, its volume used unless the cell gives one, but with a slide
 	;to a note only the volume of a new one
@@ -639,11 +652,11 @@
 	(defq row (. player :find :row))
 	(bind '(cells at) (tracker-row player))
 	(each (lambda (chan)
-			(defq c (+ at (* (!) +cell_size)) cell (slice cells c (+ c +cell_size)))
+			(defq c (+ at (* (!) +mod_cell_size)) cell (slice cells c (+ c +mod_cell_size)))
 			(bind '(& & & effect param) cell)
 			;a speed is had first, a delay is of it
-			(and (= effect 1) (> param 0) (. player :insert :speed param))
-			(if (and (= effect 19) (= (>> param 4) 13) (> (logand param 15) 0))
+			(and (= effect +it_fx_speed) (> param 0) (. player :insert :speed param))
+			(if (and (= effect +it_fx_extended) (= (>> param 4) +it_ex_delay) (> (logand param 15) 0))
 				(scatter chan :delay (inc (logand param 15)) :delayed cell)
 				(st3-event player chan cell row)))
 		(. player :find :chans)))
@@ -661,7 +674,7 @@
 		(when (bits? fx +fx_retrig)
 			(. chan :insert :retrig_count (defq count (dec (. chan :find :retrig_count))))
 			(when (<= count 0)
-				(if (< (. chan :find :retrig_type) 16) (scatter chan :trigger :t :start 0))
+				(if (< (. chan :find :retrig_type) +retrig_cut) (scatter chan :trigger :t :start 0))
 				(setq volume (retrig-volume volume (. chan :find :retrig_type)))
 				(. chan :insert :retrig_count (logand (. chan :find :retrig_val) 15))))
 		;slides of the volume, each tick but the first, or fine at the first
@@ -817,9 +830,9 @@
 	;a wave of FastTracker's at pos, 0 to 63, -255 to 255: sine, a ramp, up
 	;for a vibrato and down for a tremolo, square, or random
 	(case (logand wave 3)
-		(1 (if vibrato (- (* (% (+ pos 32) 64) 8) 255) (- 255 (* pos 8))))
-		(2 (if (< pos 32) 255 -255))
-		(3 (- (random 512) 256))
+		(+lfo_wave_ramp (if vibrato (- (* (% (+ pos 32) 64) 8) 255) (- 255 (* pos 8))))
+		(+lfo_wave_square (if (< pos 32) 255 -255))
+		(+lfo_wave_random (- (random 512) 256))
 		(:t (tracker-sine pos))))
 
 (defun ft2-sample (player chan key)
@@ -885,45 +898,45 @@
 	;what an effect of a row does at once, and sets going for its ticks
 	(defq x (>> param 4) y (logand param 15))
 	(case effect
-		(0 (if (> param 0) (. chan :insert :arp (list 0 x y))))
-		((1 2)
+		(+pt_arp (if (> param 0) (. chan :insert :arp (list 0 x y))))
+		((+pt_up +pt_down)
 			;1 up, 2 down, xx each tick, Fx fine and Ex extra fine at once
 			(setq param (chan-mem chan :freq_mem param) x (>> param 4) y (logand param 15))
-			(defq way (if (= effect 1) -1 1))
+			(defq way (if (= effect +pt_up) -1 1))
 			(cond
 				((= x 15) (when (> y 0) (. chan :insert :fbend (* way 4 y)) (chan-fx chan +fx_fbend)))
 				((= x 14) (when (> y 0) (. chan :insert :fbend (* way y)) (chan-fx chan +fx_fbend)))
 				(:t (. chan :insert :bend (* way 4 param)) (chan-fx chan +fx_bend))))
-		(3 (if (> (setq param (chan-mem chan :porta_mem param)) 0) (. chan :insert :porta (* 4 param)))
+		(+pt_porta (if (> (setq param (chan-mem chan :porta_mem param)) 0) (. chan :insert :porta (* 4 param)))
 			(if (>= (. chan :find :ins) 0) (ft2-toneporta player chan note)))
-		(4 (setq param (chan-mem chan :vib_mem param) x (>> param 4) y (logand param 15))
+		(+pt_vib (setq param (chan-mem chan :vib_mem param) x (>> param 4) y (logand param 15))
 			(if (> y 0) (. chan :insert :vib_depth (* y 4)))
 			(if (> x 0) (. chan :insert :vib_rate x))
 			(chan-fx chan +fx_vib))
-		(5 (if (>= (. chan :find :ins) 0) (ft2-toneporta player chan note))
+		(+pt_porta_vol (if (>= (. chan :find :ins) 0) (ft2-toneporta player chan note))
 			(tracker-vslide chan param :vol_mem :nil))
-		(6 (chan-fx chan +fx_vib) (tracker-vslide chan param :vol_mem :nil))
-		(7 (setq param (chan-mem chan :trem_mem param))
+		(+pt_vib_vol (chan-fx chan +fx_vib) (tracker-vslide chan param :vol_mem :nil))
+		(+pt_trem (setq param (chan-mem chan :trem_mem param))
 			(if (> (logand param 15) 0) (. chan :insert :trem_depth (logand param 15)))
 			(if (> (>> param 4) 0) (. chan :insert :trem_rate (>> param 4)))
 			(chan-fx chan +fx_trem))
-		(8 (. chan :insert :pan param))
-		(9 (setq param (chan-mem chan :offset_mem param))
+		(+pt_pan (. chan :insert :pan param))
+		(+pt_offset (setq param (chan-mem chan :offset_mem param))
 			(if (> note 0) (. chan :insert :offset (<< param 8))))
-		(10 (tracker-vslide chan param :vol_mem :nil))
-		(11 (scatter player :pbreak :t :jump_to param :jumpline 0))
-		(12 (scatter chan :volume (min 64 param) :new_vol :t))
-		(13 (scatter player :pbreak :t :jumpline (+ (* 10 x) y)))
-		(14 (case x
-			(1 (when (> (setq y (chan-mem chan :fine_up_mem y)) 0)
+		(+pt_vol_slide (tracker-vslide chan param :vol_mem :nil))
+		(+pt_jump (scatter player :pbreak :t :jump_to param :jumpline 0))
+		(+pt_volume (scatter chan :volume (min 64 param) :new_vol :t))
+		(+pt_break (scatter player :pbreak :t :jumpline (+ (* 10 x) y)))
+		(+pt_extended (case x
+			(+pt_ex_fine_up (when (> (setq y (chan-mem chan :fine_up_mem y)) 0)
 					(. chan :insert :fbend (* -4 y)) (chan-fx chan +fx_fbend)))
-			(2 (when (> (setq y (chan-mem chan :fine_down_mem y)) 0)
+			(+pt_ex_fine_down (when (> (setq y (chan-mem chan :fine_down_mem y)) 0)
 					(. chan :insert :fbend (* 4 y)) (chan-fx chan +fx_fbend)))
-			(4 (. chan :insert :vib_wave (logand y 3)))
-			(5 (when (> note 0)
+			(+pt_ex_vib_wave (. chan :insert :vib_wave (logand y 3)))
+			(+pt_ex_finetune (when (> note 0)
 					(defq tune (<< (logand (- y 8) 15) 4))
 					(. chan :insert :finetune (if (> tune 127) (- tune 256) tune))))
-			(6 (cond
+			(+pt_ex_loop (cond
 				((= y 0)
 					(. chan :insert :loop_row row)
 					(if (. (. player :find :song) :find :ft2bugs) (. player :insert :jumpline row)))
@@ -932,54 +945,54 @@
 					(if (> count 0) (. player :insert :loop_dest (. chan :find :loop_row))))
 				(:t (. chan :insert :loop_count y)
 					(. player :insert :loop_dest (. chan :find :loop_row)))))
-			(7 (. chan :insert :trem_wave (logand y 3)))
-			(8 (. chan :insert :pan (<< y 4)))
-			(9 (scatter chan :retrig_val y :retrig_count (inc y) :retrig_type 0)
+			(+pt_ex_trem_wave (. chan :insert :trem_wave (logand y 3)))
+			(+pt_ex_pan (. chan :insert :pan (<< y 4)))
+			(+pt_ex_retrig (scatter chan :retrig_val y :retrig_count (inc y) :retrig_type 0)
 				(chan-fx chan +fx_retrig))
-			(10 (setq y (chan-mem chan :fvol_up_mem y))
+			(+pt_ex_fine_vol_up (setq y (chan-mem chan :fvol_up_mem y))
 				(. chan :insert :fvslide y) (chan-fx chan +fx_fvslide))
-			(11 (setq y (chan-mem chan :fvol_down_mem y))
+			(+pt_ex_fine_vol_down (setq y (chan-mem chan :fvol_down_mem y))
 				(. chan :insert :fvslide (neg y)) (chan-fx chan +fx_fvslide))
-			(12 (scatter chan :retrig_val (inc y) :retrig_count (inc y) :retrig_type 16)
+			(+pt_ex_cut (scatter chan :retrig_val (inc y) :retrig_count (inc y) :retrig_type +retrig_cut)
 				(chan-fx chan +fx_retrig))
-			(14 (. player :insert :pdelay y))))
-		(15 (cond
+			(+pt_ex_pattern_delay (. player :insert :pdelay y))))
+		(+pt_speed (cond
 			((= param 0))
 			((< param 32) (. player :insert :speed param))
 			((. player :insert :bpm param))))
-		(16 (. player :insert :gvol (min 64 param)))
-		(17 (chan-gslide chan (chan-mem chan :gvol_mem param)))
-		(20 (. chan :insert :keyoff (inc param)))
-		(21 (scatter chan :venv param :penv param))
-		(25 (setq param (chan-mem chan :pan_mem param))
+		(+ft2_global_vol (. player :insert :gvol (min 64 param)))
+		(+ft2_global_slide (chan-gslide chan (chan-mem chan :gvol_mem param)))
+		(+ft2_key_off (. chan :insert :keyoff (inc param)))
+		(+ft2_env_pos (scatter chan :venv param :penv param))
+		(+ft2_pan_slide (setq param (chan-mem chan :pan_mem param))
 			(. chan :insert :pslide (- (logand param 15) (>> param 4)))
 			(chan-fx chan +fx_pslide))
-		(27 (if (> param 0) (scatter chan :retrig_val param :retrig_type x))
+		(+ft2_retrig (if (> param 0) (scatter chan :retrig_val param :retrig_type x))
 			(if (> note 0) (. chan :insert :retrig_count (inc (logand (. chan :find :retrig_val) 15))))
 			(chan-fx chan +fx_retrig))
-		(29 (setq param (chan-mem chan :tremor_mem param))
+		(+ft2_tremor (setq param (chan-mem chan :tremor_mem param))
 			(scatter chan :tremor_up (>> param 4) :tremor_down (logand param 15)
 				:tremor_count (logior (. chan :find :tremor_count) 128))
 			(chan-fx chan +fx_tremor))
-		(33 (case x
-			(1 (. chan :insert :fbend (neg y)) (chan-fx chan +fx_fbend))
-			(2 (. chan :insert :fbend y) (chan-fx chan +fx_fbend))))))
+		(+ft2_extra_fine (case x
+			(+ft2_fine_up (. chan :insert :fbend (neg y)) (chan-fx chan +fx_fbend))
+			(+ft2_fine_down (. chan :insert :fbend y) (chan-fx chan +fx_fbend))))))
 
 (defun ft2-volcol (player chan vol note row)
 	; (ft2-volcol player chan vol note row)
 	;what the volume column does, other than set the volume
 	(defq x (logand vol 15))
 	(case (>> vol 4)
-		(6 (. chan :insert :vslide2 (neg x)) (chan-fx chan +fx_vslide2))
-		(7 (. chan :insert :vslide2 x) (chan-fx chan +fx_vslide2))
-		(8 (ft2-effect player chan 14 (+ 0xb0 x) note row))
-		(9 (ft2-effect player chan 14 (+ 0xa0 x) note row))
-		(10 (ft2-effect player chan 4 (<< x 4) note row))
-		(11 (ft2-effect player chan 4 x note row))
-		(12 (. chan :insert :pan (<< x 4)))
-		(13 (. chan :insert :pslide (neg x)) (chan-fx chan +fx_pslide))
-		(14 (. chan :insert :pslide x) (chan-fx chan +fx_pslide))
-		(15 (ft2-effect player chan 3 (<< x 4) note row))))
+		(+ft2_vol_down (. chan :insert :vslide2 (neg x)) (chan-fx chan +fx_vslide2))
+		(+ft2_vol_up (. chan :insert :vslide2 x) (chan-fx chan +fx_vslide2))
+		(+ft2_vol_fine_down (ft2-effect player chan +pt_extended (+ (const (<< +pt_ex_fine_vol_down 4)) x) note row))
+		(+ft2_vol_fine_up (ft2-effect player chan +pt_extended (+ (const (<< +pt_ex_fine_vol_up 4)) x) note row))
+		(+ft2_vol_vib_speed (ft2-effect player chan +pt_vib (<< x 4) note row))
+		(+ft2_vol_vib (ft2-effect player chan +pt_vib x note row))
+		(+ft2_vol_pan (. chan :insert :pan (<< x 4)))
+		(+ft2_vol_pan_left (. chan :insert :pslide (neg x)) (chan-fx chan +fx_pslide))
+		(+ft2_vol_pan_right (. chan :insert :pslide x) (chan-fx chan +fx_pslide))
+		(+ft2_vol_porta (ft2-effect player chan +pt_porta (<< x 4) note row))))
 
 (defun ft2-event (player chan cell row)
 	; (ft2-event player chan cell row)
@@ -987,10 +1000,10 @@
 	;effect, as FastTracker 2 has them
 	(bind '(note ins vol effect param) cell)
 	(defq song (. player :find :song) samples (. song :find :samples)
-		instruments (. song :find :instruments) key note set_vol (<= 0x10 vol 0x50)
-		porta (or (find effect '(3 5)) (= (>> vol 4) 15))
-		k00 (and (= effect 20) (= param 0)) played :nil use_volume :nil
-		fade_key (and (= note +note_off) (> ins 0) (nand (= effect 14) (= (>> param 4) 13))))
+		instruments (. song :find :instruments) key note set_vol (<= +ft2_vol_least vol +ft2_vol_most)
+		porta (or (= effect +pt_porta) (= effect +pt_porta_vol) (= (>> vol 4) +ft2_vol_porta))
+		k00 (and (= effect +ft2_key_off) (= param 0)) played :nil use_volume :nil
+		fade_key (and (= note +note_off) (> ins 0) (nand (= effect +pt_extended) (= (>> param 4) +pt_ex_delay))))
 	(if set_vol (. chan :insert :tremor_count (logand (. chan :find :tremor_count) 0x7f)))
 	(scatter chan :fx 0 :new_vol :nil)
 	(if k00 (setq key 0))
@@ -1018,7 +1031,7 @@
 		((= key +note_off)
 			(if (or (and (>= (. chan :find :ins) 0)
 						(. (. (elem-get instruments (. chan :find :ins)) :find :volume) :find :on))
-					(nor set_vol (= effect 12)))
+					(nor set_vol (= effect +pt_volume)))
 				(progn (. chan :insert :release :t) (setq use_volume :nil))
 				(. chan :insert :fading :t)))
 		(porta (setq key 0)))
@@ -1045,8 +1058,8 @@
 	;a new instrument, its envelopes from their start
 	(and (> ins 0) (not k00) (>= (ft2-sample player chan (. chan :find :key)) 0)
 		(scatter chan :venv -1 :penv -1))
-	(if set_vol (scatter chan :volume (- vol 0x10) :new_vol :t))
-	(if (>= vol 0x60) (ft2-volcol player chan vol note row))
+	(if set_vol (scatter chan :volume (- vol +ft2_vol_least) :new_vol :t))
+	(if (>= vol (const (<< +ft2_vol_down 4))) (ft2-volcol player chan vol note row))
 	(ft2-effect player chan effect param note row)
 	(when played
 		(defq period (ft2-period player played (. chan :find :finetune)))
@@ -1067,7 +1080,7 @@
 	;are of it alone
 	(bind '(note ins vol effect &ignore) cell)
 	(and (<= 1 ins (length (. (. player :find :song) :find :instruments))) (/= note +note_off)
-		(not (find effect '(3 5))) (/= (>> vol 4) 15)
+		(nor (= effect +pt_porta) (= effect +pt_porta_vol)) (/= (>> vol 4) +ft2_vol_porta)
 		(. chan :insert :ins (dec ins)))
 	(. chan :insert :fx 0))
 
@@ -1078,21 +1091,21 @@
 	(defq row (. player :find :row) measure (. player :find :measure))
 	(bind '(cells at) (tracker-row player))
 	(each (lambda (chan)
-			(defq c (+ at (* (!) +cell_size)) cell (slice cells c (+ c +cell_size)))
+			(defq c (+ at (* (!) +mod_cell_size)) cell (slice cells c (+ c +mod_cell_size)))
 			(bind '(note ins vol effect param) cell)
 			;a speed is had first, a delay is of it
-			(and (= effect 15) (< 0 param 32) (. player :insert :speed param))
+			(and (= effect +pt_speed) (< 0 param 32) (. player :insert :speed param))
 			(cond
-				((and (= effect 14) (= (>> param 4) 13) (> (logand param 15) 0))
+				((and (= effect +pt_extended) (= (>> param 4) +pt_ex_delay) (> (logand param 15) 0))
 					(and (= vol 0) (= ins 0) (/= note +note_off)
-						(setq vol (+ 0x10 (. chan :find :volume))))
+						(setq vol (+ +ft2_vol_least (. chan :find :volume))))
 					(if (= note 0) (setq note (. chan :find :key)))
 					(if (= ins 0) (setq ins (inc (. chan :find :ins))))
 					(scatter chan :delay (inc (logand param 15)) :delayed (list note ins vol effect param)))
 				;for a length only a cell of an effect that moves the song on, or
-				;sets the global volume an order starts with, is read, B D E F G
-				;H: a cell's effect is had whatever its note
-				((or (not measure) (find effect '(11 13 14 15 16 17))) (ft2-event player chan cell row))
+				;sets the global volume an order starts with, is read: a cell's
+				;effect is had whatever its note
+				((or (not measure) (find effect +ft2_flow)) (ft2-event player chan cell row))
 				((ft2-skip-event player chan cell))))
 		(. player :find :chans)))
 
@@ -1112,7 +1125,7 @@
 		(when (bits? fx +fx_retrig)
 			(. chan :insert :retrig_count (defq count (dec (. chan :find :retrig_count))))
 			(when (= count 0)
-				(if (< (. chan :find :retrig_type) 16) (scatter chan :trigger :t :start 0))
+				(if (< (. chan :find :retrig_type) +retrig_cut) (scatter chan :trigger :t :start 0))
 				(setq volume (retrig-volume volume (. chan :find :retrig_type)))
 				(. chan :insert :retrig_count (logand (. chan :find :retrig_val) 15))))
 		;a key let go so many ticks on
@@ -1219,25 +1232,24 @@
 		:delay 0 :delayed :nil :delayed_ins 0 :rvv 0 :rpv 0 :loop_row 0 :loop_count 0
 		:voice :nil :released :nil :loop :nil :loop_change :nil
 		:period_out 0 :volume_out 0 :pan_out pan :trigger :nil :start 0 :stop :nil
-		:act 0 :v_ins -1 :v_smp -1 :v_key -1
+		:act +it_act_cut :v_ins -1 :v_smp -1 :v_key -1
 		:f_cutoff 255 :f_res 0 :f_env 256 :f_can :nil :fa0 0 :fb0 0 :fb1 0
 		:m_active 0 :m_val 0 :m_slide 0 :m_target 0))
 
 (defun it-lfo (lfo)
 	; (it-lfo lfo) -> num
-	;an lfo of (phase rate depth wave) now, Scream Tracker's waves times its
-	;depth, 0 if it does not move
-	(if (= (second lfo) 0) 0 (* (third lfo) (st3-wave (elem-get lfo 3) (first lfo)))))
+	;an lfo now, Scream Tracker's waves times its depth, 0 if it does not move
+	(if (= (elem-get lfo +lfo_rate) 0) 0 (* (elem-get lfo +lfo_depth) (st3-wave (elem-get lfo +lfo_wave) (elem-get lfo +lfo_phase)))))
 
 (defun it-lfo-step (lfo)
 	; (it-lfo-step lfo)
-	(elem-set lfo 0 (% (+ (first lfo) (second lfo)) 64)))
+	(elem-set lfo +lfo_phase (% (+ (elem-get lfo +lfo_phase) (elem-get lfo +lfo_rate)) 64)))
 
 (defun it-lfo-set (lfo depth rate)
 	; (it-lfo-set lfo depth rate)
 	;an lfo's depth and rate, each if not 0
-	(if (/= depth 0) (elem-set lfo 2 depth))
-	(if (/= rate 0) (elem-set lfo 1 rate)))
+	(if (/= depth 0) (elem-set lfo +lfo_depth depth))
+	(if (/= rate 0) (elem-set lfo +lfo_rate rate)))
 
 (defun it-ins (song ins)
 	; (it-ins song ins) -> :nil | instrument
@@ -1413,12 +1425,13 @@
 	(each (lambda (c)
 			(and (. c :find :voice) (= (. c :find :index) index) (= (. c :find :v_ins) ins)
 				(cond
-					((= nna 0) (it-voice-cut player c))
+					((= nna +it_act_cut) (it-voice-cut player c))
 					(:t (. c :insert :act nna)
-						(when (case dct (3 :t) (2 (= (. c :find :v_smp) smp)) (1 (= (. c :find :v_key) key)))
+						(when (case dct (+it_dct_ins :t) (+it_dct_sample (= (. c :find :v_smp) smp))
+								(+it_dct_note (= (. c :find :v_key) key)))
 							(cond
-								((and (= nna 2) (= dca 3)) (. c :insert :act 2))
-								((> dca 0) (. c :insert :act dca))
+								((and (= nna +it_act_off) (= dca +it_act_fade)) (. c :insert :act +it_act_off))
+								((> dca +it_act_cut) (. c :insert :act dca))
 								((it-voice-cut player c))))))))
 		(cat (list chan) (. player :find :past))))
 
@@ -1427,7 +1440,7 @@
 	;the voice of a note a new one does not cut, a past note's: a copy of
 	;the channel that plays on, its voice and action its own, and none of
 	;its effects, libxmp's virtual channel
-	(when (and (. chan :find :voice) (/= (. chan :find :act) 0) (nempty? (defq free (. player :find :free))))
+	(when (and (. chan :find :voice) (/= (. chan :find :act) +it_act_cut) (nempty? (defq free (. player :find :free))))
 		(defq past (. chan :deep_copy) slot (pop free) voices (. player :find :voices)
 			from (* (. chan :find :index) +mix_size) to (* slot +mix_size))
 		(each! (# (elem-set voices (+ to (!)) (elem-get voices (+ from (!))))) '() 0 +mix_size)
@@ -1444,9 +1457,9 @@
 	(each (lambda (c)
 			(when (= (. c :find :index) index)
 				(case act
-					(0 (it-past-drop player c))
-					(2 (chan-flag c :notes +itn_release))
-					(3 (chan-flag c :notes +itn_fade)))))
+					(+it_act_cut (it-past-drop player c))
+					(+it_act_off (chan-flag c :notes +itn_release))
+					(+it_act_fade (chan-flag c :notes +itn_fade)))))
 		(cat (. player :find :past))))
 
 (defun it-filter (player chan cutoff res)
@@ -1552,20 +1565,20 @@
 (defun it-volfx (vol)
 	; (it-volfx vol) -> (volume effect param)
 	;the volume column as libxmp has it: a volume and 1, 0 none, or an
-	;effect of its own, 27 to 30 its slides of the volume
+	;effect of its own
 	(cond
 		((<= vol 64) (list (inc vol) 0 0))
-		((<= vol 74) (list 0 27 (- vol 65)))
-		((<= vol 84) (list 0 28 (- vol 75)))
-		((<= vol 94) (list 0 29 (- vol 85)))
-		((<= vol 104) (list 0 30 (- vol 95)))
-		((<= vol 114) (list 0 5 (<< (- vol 105) 2)))
-		((<= vol 124) (list 0 6 (<< (- vol 115) 2)))
+		((<= vol 74) (list 0 +it_fx_vol_fine_up (- vol 65)))
+		((<= vol 84) (list 0 +it_fx_vol_fine_down (- vol 75)))
+		((<= vol 94) (list 0 +it_fx_vol_up (- vol 85)))
+		((<= vol 104) (list 0 +it_fx_vol_down (- vol 95)))
+		((<= vol 114) (list 0 +it_fx_down (<< (- vol 105) 2)))
+		((<= vol 124) (list 0 +it_fx_up (<< (- vol 115) 2)))
 		((< vol 128) (list 0 0 0))
-		((< vol 192) (list 0 24 (<< (- vol 128) 2)))
-		((= vol 192) (list 0 24 255))
-		((<= vol 202) (list 0 7 (elem-get +it_gporta (- vol 193))))
-		((<= vol 212) (list 0 8 (- vol 203)))
+		((< vol 192) (list 0 +it_fx_pan (<< (- vol 128) 2)))
+		((= vol 192) (list 0 +it_fx_pan 255))
+		((<= vol 202) (list 0 +it_fx_porta (elem-get +it_gporta (- vol 193))))
+		((<= vol 212) (list 0 +it_fx_vib (- vol 203)))
 		((list 0 0 0))))
 
 (defun it-bend (chan way param fnum unisld)
@@ -1614,24 +1627,26 @@
 	; (it-extended player chan x y)
 	;the S effects, by their high half
 	(case x
-		(1 (if (> y 0) (chan-flag chan :notes +itn_gliss) (chan-unflag chan :notes +itn_gliss)))
-		(3 (elem-set (. chan :find :vib) 3 (logand y 3)))
-		(4 (elem-set (. chan :find :trem) 3 (logand y 3)))
-		(5 (if (<= y 3) (elem-set (. chan :find :panbrello) 3 y)))
-		(6 (. player :insert :pdelay y))
-		(7 (case y
-			((0 1 2) (it-past-act player chan (elem-get '(0 2 3) y)))
-			((3 4 5 6) (and (not (. (. player :find :song) :find :sample_mode)) (. chan :find :voice)
-				(. chan :insert :act (- y 3))))
-			(7 (chan-flag chan :pers +itp_venv))
-			(8 (chan-unflag chan :pers +itp_venv))
-			(9 (chan-flag chan :pers +itp_penv))
-			(10 (chan-unflag chan :pers +itp_penv))
-			(11 (chan-flag chan :pers +itp_fenv))
-			(12 (chan-unflag chan :pers +itp_fenv))))
-		(8 (scatter chan :pan (<< y 4) :rpv 0))
-		(10 (. chan :insert :offset (logior (logand (. chan :find :offset) 0xffff) (<< y 16))))
-		(11 (defq looped :nil)
+		(+it_ex_gliss (if (> y 0) (chan-flag chan :notes +itn_gliss) (chan-unflag chan :notes +itn_gliss)))
+		(+it_ex_vib_wave (elem-set (. chan :find :vib) +lfo_wave (logand y 3)))
+		(+it_ex_trem_wave (elem-set (. chan :find :trem) +lfo_wave (logand y 3)))
+		(+it_ex_panbrello_wave (if (<= y +lfo_wave_random) (elem-set (. chan :find :panbrello) +lfo_wave y)))
+		(+it_ex_frame_delay (. player :insert :pdelay y))
+		(+it_ex_notes (case y
+			((+it_notes_past_cut +it_notes_past_off +it_notes_past_fade)
+				(it-past-act player chan (elem-get (list +it_act_cut +it_act_off +it_act_fade) y)))
+			((+it_notes_nna_cut +it_notes_nna_cont +it_notes_nna_off +it_notes_nna_fade)
+				(and (not (. (. player :find :song) :find :sample_mode)) (. chan :find :voice)
+					(. chan :insert :act (- y +it_notes_nna_cut))))
+			(+it_notes_vol_env_off (chan-flag chan :pers +itp_venv))
+			(+it_notes_vol_env_on (chan-unflag chan :pers +itp_venv))
+			(+it_notes_pan_env_off (chan-flag chan :pers +itp_penv))
+			(+it_notes_pan_env_on (chan-unflag chan :pers +itp_penv))
+			(+it_notes_pitch_env_off (chan-flag chan :pers +itp_fenv))
+			(+it_notes_pitch_env_on (chan-unflag chan :pers +itp_fenv))))
+		(+it_ex_pan (scatter chan :pan (<< y 4) :rpv 0))
+		(+it_ex_high_offset (. chan :insert :offset (logior (logand (. chan :find :offset) 0xffff) (<< y 16))))
+		(+it_ex_loop (defq looped :nil)
 			(cond
 				((= y 0) (. chan :insert :loop_row (. player :find :row)))
 				((> (defq count (. chan :find :loop_count)) 0)
@@ -1644,11 +1659,11 @@
 			(when looped
 				;a loop's jump undoes a break or a jump before it in the row
 				(scatter player :loop_dest (. chan :find :loop_row) :pbreak :nil :jump_to -1)))
-		(12 (chan-fx chan +fx_retrig)
+		(+it_ex_cut (chan-fx chan +fx_retrig)
 			(chan-flag chan :notes +itn_cut)
-			(scatter chan :retrig_val (inc (max y 1)) :retrig_count (inc (max y 1)) :retrig_type 16))
-		(15 (. chan :insert :m_active y))
-		(14 (if (= (. player :find :rowdelay_set) 0)
+			(scatter chan :retrig_val (inc (max y 1)) :retrig_count (inc (max y 1)) :retrig_type +retrig_cut))
+		(+it_ex_macro (. chan :insert :m_active y))
+		(+it_ex_row_delay (if (= (. player :find :rowdelay_set) 0)
 			(scatter player :rowdelay y :rowdelay_set (const (+ +rowdelay_on +rowdelay_first)))))))
 
 (defun it-fx (player chan fx param fnum note ins)
@@ -1658,71 +1673,71 @@
 	(defq song (. player :find :song) x (>> param 4) y (logand param 15)
 		unisld (not (. song :find :link_gxx)))
 	(case fx
-		(1 (if (> param 0) (. player :insert :speed param)))
-		(2 (scatter player :pbreak :t :jump_to param))
-		(3 (if (< (. player :find :loop_dest) 0) (scatter player :pbreak :t :jumpline param)))
-		(4 (tracker-vslide chan param :mem :nil))
-		((5 6) (it-bend chan (if (= fx 5) 1 -1) param fnum unisld))
-		(7 (setq param (chan-mem chan :porta_mem param))
+		(+it_fx_speed (if (> param 0) (. player :insert :speed param)))
+		(+it_fx_jump (scatter player :pbreak :t :jump_to param))
+		(+it_fx_break (if (< (. player :find :loop_dest) 0) (scatter player :pbreak :t :jumpline param)))
+		(+it_fx_vol_slide (tracker-vslide chan param :mem :nil))
+		((+it_fx_down +it_fx_up) (it-bend chan (if (= fx +it_fx_down) 1 -1) param fnum unisld))
+		(+it_fx_porta (setq param (chan-mem chan :porta_mem param))
 			(when (> param 0)
 				(if unisld (. chan :insert :freq_mem param))
 				(. chan :insert :porta (+ (. chan :find :porta) (* 64 param))))
 			(and (or (> note 0) (/= (. chan :find :pdir) 0)) (it-ins song (. chan :find :ins))
 				(progn (it-toneporta player chan note) (chan-fx chan +fx_porta))))
-		((8 21) (setq param (chan-mem chan :vib_mem param))
+		((+it_fx_vib +it_fx_fine_vib) (setq param (chan-mem chan :vib_mem param))
 			(chan-fx chan +fx_vib)
-			(it-lfo-set (. chan :find :vib) (if (= fx 8) (<< (logand param 15) 2) (logand param 15)) (>> param 4)))
-		(9 (and (. song :find :old_fx) (> param 0)
+			(it-lfo-set (. chan :find :vib) (if (= fx +it_fx_vib) (<< (logand param 15) 2) (logand param 15)) (>> param 4)))
+		(+it_fx_tremor (and (. song :find :old_fx) (> param 0)
 				(setq param (logand (logior (<< (inc x) 4) (inc y)) 0xff)))
 			(setq param (chan-mem chan :tremor_mem param))
 			(scatter chan :tremor_up (max 1 (>> param 4)) :tremor_down (max 1 (logand param 15)))
 			(chan-fx chan +fx_tremor))
-		(10 (setq param (chan-mem chan :arp_mem param))
+		(+it_fx_arp (setq param (chan-mem chan :arp_mem param))
 			(if (> param 0) (. chan :insert :arp (list 0 (>> param 4) (logand param 15)))))
-		(11 (chan-fx chan +fx_vib) (tracker-vslide chan param :mem :nil))
-		(12 (. chan :insert :porta (+ (. chan :find :porta) (* 64 (. chan :find :porta_mem))))
+		(+it_fx_vib_vol (chan-fx chan +fx_vib) (tracker-vslide chan param :mem :nil))
+		(+it_fx_porta_vol (. chan :insert :porta (+ (. chan :find :porta) (* 64 (. chan :find :porta_mem))))
 			(when (it-ins song (. chan :find :ins))
 				(it-toneporta player chan note)
 				(chan-fx chan +fx_porta)
 				(tracker-vslide chan param :mem :nil)))
-		(13 (if (<= param 64) (. chan :insert :mastervol param)))
-		(14 (it-tvslide chan param))
-		(15 (setq param (chan-mem chan :offset_mem param))
+		(+it_fx_chan_vol (if (<= param 64) (. chan :insert :mastervol param)))
+		(+it_fx_chan_slide (it-tvslide chan param))
+		(+it_fx_offset (setq param (chan-mem chan :offset_mem param))
 			(chan-fx chan +fx_offset)
 			(if (> note 0)
 				(. chan :insert :offset (logior (logand (. chan :find :offset) (lognot 0xffff)) (<< param 8)))))
-		(16 (chan-fx chan +fx_pslide)
+		(+it_fx_pan_slide (chan-fx chan +fx_pslide)
 			(cond
 				((= param 0))
 				((= x 15) (scatter chan :pslide 0 :pfslide y))
 				((= y 15) (scatter chan :pslide 0 :pfslide (neg x)))
 				((scatter chan :pslide (- y x) :pfslide 0))))
-		(17 (if (> param 0) (scatter chan :retrig_val y :retrig_type x))
+		(+it_fx_retrig (if (> param 0) (scatter chan :retrig_val y :retrig_type x))
 			(if (> note 0) (. chan :insert :retrig_count (inc (. chan :find :retrig_val))))
 			(chan-fx chan +fx_retrig))
-		(18 (setq param (chan-mem chan :trem_mem param))
+		(+it_fx_trem (setq param (chan-mem chan :trem_mem param))
 			(chan-fx chan +fx_trem)
 			(it-lfo-set (. chan :find :trem) (logand param 15) (>> param 4)))
-		(19 (it-extended player chan x y))
-		(20 (cond
+		(+it_fx_extended (it-extended player chan x y))
+		(+it_fx_tempo (cond
 			((= x 0) (chan-fx chan +fx_tempo) (if (> y 0) (. chan :insert :tempo (neg y))))
 			((= x 1) (chan-fx chan +fx_tempo) (. chan :insert :tempo y))
 			((. player :insert :bpm param))))
-		(22 (if (<= param 128) (. player :insert :gvol param)))
-		(23 (if (> (setq param (chan-mem chan :gvol_mem param)) 0) (chan-gslide chan param)))
-		(24 (scatter chan :pan param :rpv 0))
-		(26 (chan-fx chan +fx_macro) (scatter chan :m_val (<< param 16) :m_slide 0))
-		(31 (when (and (> (defq speed (. player :find :speed)) 0) (< (>> (. chan :find :m_val) 16) 128))
+		(+it_fx_global_vol (if (<= param 128) (. player :insert :gvol param)))
+		(+it_fx_global_slide (if (> (setq param (chan-mem chan :gvol_mem param)) 0) (chan-gslide chan param)))
+		(+it_fx_pan (scatter chan :pan param :rpv 0))
+		(+it_fx_macro (chan-fx chan +fx_macro) (scatter chan :m_val (<< param 16) :m_slide 0))
+		(+it_fx_smooth_macro (when (and (> (defq speed (. player :find :speed)) 0) (< (>> (. chan :find :m_val) 16) 128))
 			(chan-fx chan +fx_macro)
 			(scatter chan :m_target (<< param 16)
 				:m_slide (/ (- (<< param 16) (. chan :find :m_val)) speed))))
-		(25 (chan-fx chan +fx_panbrello)
+		(+it_fx_panbrello (chan-fx chan +fx_panbrello)
 			(it-lfo-set (. chan :find :panbrello) (<< (logand param 15) 4) (>> param 4)))
-		((27 28) (setq param (chan-mem chan :vol_mem2 param))
-			(. chan :insert :fvslide2 (if (= fx 27) param (neg param)))
+		((+it_fx_vol_fine_up +it_fx_vol_fine_down) (setq param (chan-mem chan :vol_mem2 param))
+			(. chan :insert :fvslide2 (if (= fx +it_fx_vol_fine_up) param (neg param)))
 			(chan-fx chan +fx_fvslide2))
-		((29 30) (setq param (chan-mem chan :vol_mem2 param))
-			(. chan :insert :vslide2 (if (= fx 29) param (neg param)))
+		((+it_fx_vol_up +it_fx_vol_down) (setq param (chan-mem chan :vol_mem2 param))
+			(. chan :insert :vslide2 (if (= fx +it_fx_vol_up) param (neg param)))
 			(chan-fx chan +fx_vslide2))))
 
 (defun it-event (player chan cell)
@@ -1756,10 +1771,10 @@
 				((not (it-ins song (dec (. chan :find :old_ins)))) (setq new_invalid :t))
 				((< (it-mapped song (dec (. chan :find :old_ins)) (dec note)) 0)
 					(setq note 0 evvol 0 fx 0 param 0 f2t 0 f2p 0)))))
-	(setq is_porta (or (= fx 7) (= fx 12) (= f2t 7))
+	(setq is_porta (or (= fx +it_fx_porta) (= fx +it_fx_porta_vol) (= f2t +it_fx_porta))
 		is_release (bits? (. chan :find :notes) (const (+ +itn_env_release +itn_fade))))
 	(if (or (<= (. chan :find :period) 0) (bits? (. chan :find :notes) +itn_end)) (setq is_porta :nil))
-	(when (and is_porta (= fx 15))
+	(when (and is_porta (= fx +it_fx_offset))
 		(setq porta_offset :t)
 		(unless prenv (chan-unflag chan :notes +itn_env_end)))
 	;the instrument
@@ -1838,16 +1853,16 @@
 				(setq out (+ key (. smp :find :xpo) (it-xpo song candidate key)))
 				;a slide to another sample of a note that carries on
 				(defq nna (. inst :find :nna) dct (. inst :find :dct) vsmp (if (> (. smp :find :length) 0) s -1))
-				(and not_same_smp (= nna 1)
+				(and not_same_smp (= nna +it_act_cont)
 					(. chan :insert :period (it-period player (+ key (. smp :find :xpo)
 						(it-xpo song candidate (. chan :find :key_porta))) (. chan :find :finetune))))
 				;a slide to a note, done or not, cuts the note it slides from
-				(when not_same_smp (. chan :insert :act 0) (setq dct 0))
+				(when not_same_smp (. chan :insert :act +it_act_cut) (setq dct +it_dct_none))
 				;the note it cuts, or that plays on as a past note, and a past
 				;note of the same cut, let go or faded, libxmp's virt_setpatch
 				(unless sample_mode
-					(if (> dct 0) (it-dct player chan candidate vsmp key nna dct (. inst :find :dca)))
-					(unless (and (. chan :find :voice) (= (. chan :find :act) 0)) (it-voice-room player))
+					(if (> dct +it_dct_none) (it-dct player chan candidate vsmp key nna dct (. inst :find :dca)))
+					(unless (and (. chan :find :voice) (= (. chan :find :act) +it_act_cut)) (it-voice-room player))
 					(it-nna player chan))
 				(it-patch player chan vsmp)
 				(scatter chan :act nna :v_ins candidate :v_smp vsmp :v_key key)
@@ -1885,14 +1900,14 @@
 		;the instrument's filter, a cutoff of 127 and no resonance none if not
 		;slid to
 		(defq inst (elem-get (. song :find :instruments) (. chan :find :ins)) ifc (. inst :find :ifc) ifr (. inst :find :ifr))
-		(if (bits? ifc 128) (. chan :insert :f_cutoff (* 2 (- ifc 128))))
-		(if (bits? ifr 128) (. chan :insert :f_res (* 2 (- ifr 128))))
+		(if (bits? ifc +it_filter_on) (. chan :insert :f_cutoff (* 2 (- ifc +it_filter_on))))
+		(if (bits? ifr +it_filter_on) (. chan :insert :f_res (* 2 (- ifr +it_filter_on))))
 		(scatter chan :f_env 256 :f_can (not is_porta))
-		(elem-set ivib 1 (>> (+ (. smp :find :vib_rate) 2) 2))
-		(elem-set ivib 2 (. smp :find :vib_depth))
-		(elem-set ivib 3 (. smp :find :vib_wave))
-		(elem-set (. chan :find :vib) 0 0)
-		(elem-set (. chan :find :trem) 0 0))
+		(elem-set ivib +lfo_rate (>> (+ (. smp :find :vib_rate) 2) 2))
+		(elem-set ivib +lfo_depth (. smp :find :vib_depth))
+		(elem-set ivib +lfo_wave (. smp :find :vib_wave))
+		(elem-set (. chan :find :vib) +lfo_phase 0)
+		(elem-set (. chan :find :trem) +lfo_phase 0))
 	(scatter chan :delay 0 :tremor_up 0 :tremor_down 0 :arp (list 0) :arp_at 0)
 	;a slide to a note's rate is what the effects of this row add to it
 	(if is_porta (. chan :insert :porta 0))
@@ -1929,7 +1944,7 @@
 
 (defun it-read-event (player chan cell)
 	; (it-read-event player chan cell)
-	(if (> (second cell) 0) (. chan :insert :old_ins (second cell)))
+	(if (> (elem-get cell +mod_cell_ins) 0) (. chan :insert :old_ins (elem-get cell +mod_cell_ins)))
 	(if (bits? (. chan :find :notes) +itn_sample_end) (chan-flag chan :notes +itn_end))
 	(it-event player chan cell))
 
@@ -1951,21 +1966,21 @@
 	(defq measure (. player :find :measure))
 	(bind '(cells at) (tracker-row player))
 	(each (lambda (chan)
-			(defq c (+ at (* (!) +cell_size)))
-			(bind '(note ins vol fx param) (slice cells c (+ c +cell_size)))
+			(defq c (+ at (* (!) +mod_cell_size)))
+			(bind '(note ins vol fx param) (slice cells c (+ c +mod_cell_size)))
 			;a speed is had first, a delay is of it
-			(and (= fx 1) (> param 0) (. player :insert :speed param))
+			(and (= fx +it_fx_speed) (> param 0) (. player :insert :speed param))
 			(defq rs (. player :find :rowdelay_set))
 			(cond
-				((and (= fx 19) (= (>> param 4) 13))
+				((and (= fx +it_fx_extended) (= (>> param 4) +it_ex_delay))
 					(scatter chan :fx 0 :delay (inc (max 1 (logand param 15)))
 						:delayed (list note ins vol fx param))
 					(if (> ins 0) (. chan :insert :delayed_ins ins)))
 				((nor (= rs 0) (and (bits? rs +rowdelay_first) (> (. player :find :rowdelay) 0))))
 				;for a length only a cell of an effect that moves the song on,
-				;or keeps a memory one may use, is read, A B C S T, and the
-				;global volume's an order starts with, V W
-				((or (not measure) (find fx '(1 2 3 19 20 22 23)))
+				;or keeps a memory one may use, is read, and the global
+				;volume's an order starts with
+				((or (not measure) (find fx +it_flow))
 					(it-read-event player chan (list note ins vol fx param)))
 				((it-skip-event chan note ins))))
 		(. player :find :chans)))
@@ -1994,8 +2009,8 @@
 (defun it-play (player chan frame &optional act)
 	; (it-play player chan frame [act])
 	;a tick of a channel: its volume, pitch and pan as its effects, its
-	;instrument's envelopes and its fade move them. A past note's act, 2
-	;let go, 3 faded, is as its note's own
+	;instrument's envelopes and its fade move them. A past note's act,
+	;let go or faded, is as its note's own
 	(defq song (. player :find :song) first_frame (= (% frame (. player :find :speed)) 0)
 		old_fx (. song :find :old_fx) fx (. chan :find :fx))
 	(and (not first_frame) (bits? fx +fx_tempo)
@@ -2016,7 +2031,7 @@
 				(. chan :insert :retrig_count (defq count (dec (. chan :find :retrig_count))))
 				(when (<= count 0)
 					(defq kind (. chan :find :retrig_type))
-					(if (< kind 16) (it-voicepos chan 0) (chan-flag chan :notes +itn_end))
+					(if (< kind +retrig_cut) (it-voicepos chan 0) (chan-flag chan :notes +itn_end))
 					(. chan :insert :volume (retrig-volume (. chan :find :volume) kind))
 					(. chan :insert :retrig_count (. chan :find :retrig_val))))
 			;a sample's sustain loop let go
@@ -2038,7 +2053,7 @@
 					(if first_frame (. chan :find :pfslide) (. chan :find :pslide)))))))
 			;the volume envelope, and the fade once let go or at its end
 			(defq notes (. chan :find :notes) pers (. chan :find :pers) venv (. ins :find :volume) fade :nil
-				release (or (bits? notes +itn_env_release) (eql act 2)) key_off (bits? fx +fx_key_off))
+				release (or (bits? notes +itn_env_release) (eql act +it_act_off)) key_off (bits? fx +fx_key_off))
 			(and release (or (not (. venv :find :on)) (. venv :find :loop)) (setq fade :t))
 			(unless (bits? pers +itp_venv)
 				(. chan :insert :venv (it-env-step venv (. chan :find :venv) release key_off)))
@@ -2049,7 +2064,7 @@
 			(case (it-env-fade venv vx)
 				(-1 (chan-flag chan :notes +itn_end))
 				(1 (chan-flag chan :notes +itn_fade)))
-			(if (or (bits? (. chan :find :notes) +itn_fade) (eql act 3)) (setq fade :t))
+			(if (or (bits? (. chan :find :notes) +itn_fade) (eql act +it_act_fade)) (setq fade :t))
 			(when fade
 				(cond
 					((> (. chan :find :fadeout) (defq rate (. chan :find :ins_fade)))
@@ -2151,7 +2166,7 @@
 	(each (lambda (past)
 			(defq act (. past :find :act))
 			(cond
-				((and (= frame 0) (or (= act 0) (not (it-ins song (. past :find :ins)))))
+				((and (= frame 0) (or (= act +it_act_cut) (not (it-ins song (. past :find :ins)))))
 					(it-past-drop player past))
 				(:t (it-play player past frame act)
 					(if (or (bits? (. past :find :notes) +itn_end) (= (. past :find :volume_out) 0))
@@ -2172,10 +2187,16 @@
 ; MED and OctaMED, the effects of an MMD, as libxmp 4.7
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;a MED command as libxmp has it, of its own effects or those of the
-;ProTracker's, by number: the ProTracker's 0 to 15, and these
-(defq +medfx_vib2 16 +medfx_finetune 17 +medfx_fvup 18 +medfx_fvdn 19 +medfx_fpup 20 +medfx_fpdn 21
-	+medfx_pdelay 22 +medfx_bpm 23 +medfx_retrig 24 +medfx_hold 25 +medfx_setpan 26
+;the commands of a synth sound's tables, of its volumes and its waveforms,
+;what is less a volume or a waveform
+(enums +med_vol 240
+	(enum speed wait down up wave wave_loop none_6 none_7 none_8 none_9 wave_jump halt none_12 none_13 jump end))
+(enums +med_wave 240
+	(enum speed wait down up vib_depth vib_speed reset vib_wave none_8 none_9 vol_jump halt arp arp_end jump end))
+
+(defq
+	;the effects that move a song on, but for a loop of a pattern
+	+med_flow `'(,+pt_jump ,+pt_break ,+pt_speed ,+medfx_pdelay ,+medfx_bpm)
 	;the half sine of a synth sound's vibrato
 	+med_sine ''(0 49 97 141 180 212 235 250 255 250 235 212 180 141 97 49
 		0 -49 -97 -141 -180 -212 -235 -250 -255 -250 -235 -212 -180 -141 -97 -49))
@@ -2204,32 +2225,35 @@
 	;a MED command as libxmp has it, mmd_xlat_fx
 	(defq none '(-1 0))
 	(case cmd
-		((0 3 5 6 7 10 11 12) (list cmd param))
-		((1 2) (if (= param 0) none (list cmd param)))
-		(4 (list +medfx_vib2 param))
-		(8 (list +medfx_hold param))
-		(9 (if (<= 1 param 0x20) (list 15 param) none))
-		(13 (list 10 param))
-		(15 (cond
-			((= param 0) '(13 0))
+		;those ProTracker has by the same numbers
+		((+med_cmd_arp +med_cmd_porta +med_cmd_porta_vol +med_cmd_vib_vol +med_cmd_trem +med_cmd_vol_slide
+				+med_cmd_jump +med_cmd_volume)
+			(list cmd param))
+		((+med_cmd_up +med_cmd_down) (if (= param 0) none (list cmd param)))
+		(+med_cmd_vib (list +medfx_vib2 param))
+		(+med_cmd_hold (list +medfx_hold param))
+		(+med_cmd_speed (if (<= 1 param 0x20) (list +pt_speed param) none))
+		(+med_cmd_vol_slide_too (list +pt_vol_slide param))
+		(+med_cmd_tempo (cond
+			((= param 0) (list +pt_break 0))
 			((<= param 0xf0) (list +medfx_bpm (med-tempo param (. song :find :bpm_on) (. song :find :med_8ch))))
-			((= param 0xf1) '(14 0x93))
-			((= param 0xf2) '(14 0xd3))
-			((= param 0xf3) (list +medfx_retrig 2))
+			((= param +med_tempo_twice) (list +pt_extended (const (+ (<< +pt_ex_retrig 4) 3))))
+			((= param +med_tempo_delay) (list +pt_extended (const (+ (<< +pt_ex_delay 4) 3))))
+			((= param +med_tempo_thrice) (list +medfx_retrig 2))
 			(none)))
-		(0x11 (list +medfx_fpup param))
-		(0x12 (list +medfx_fpdn param))
-		(0x14 (list 4 param))
-		(0x15 (list +medfx_finetune (logand (<< (+ param 8) 4) 0xff)))
-		(0x16 (list 14 (logior 0x60 (min param 15))))
-		(0x18 (list 14 (logior 0xc0 (min param 15))))
-		(0x19 (list 9 param))
-		(0x1a (if (= param 0) none (list +medfx_fvup param)))
-		(0x1b (if (= param 0) none (list +medfx_fvdn param)))
-		(0x1d (list 13 param))
-		(0x1e (list +medfx_pdelay param))
-		(0x1f (if (and (/= param 0) (> note 0)) (list +medfx_retrig param) none))
-		(0x2e (if (or (>= param 0xf0) (<= param 0x10))
+		(+med_cmd_fine_up (list +medfx_fpup param))
+		(+med_cmd_fine_down (list +medfx_fpdn param))
+		(+med_cmd_pt_vib (list +pt_vib param))
+		(+med_cmd_finetune (list +medfx_finetune (logand (<< (+ param 8) 4) 0xff)))
+		(+med_cmd_loop (list +pt_extended (logior (const (<< +pt_ex_loop 4)) (min param 15))))
+		(+med_cmd_cut (list +pt_extended (logior (const (<< +pt_ex_cut 4)) (min param 15))))
+		(+med_cmd_offset (list +pt_offset param))
+		(+med_cmd_fine_vol_up (if (= param 0) none (list +medfx_fvup param)))
+		(+med_cmd_fine_vol_down (if (= param 0) none (list +medfx_fvdn param)))
+		(+med_cmd_break (list +pt_break param))
+		(+med_cmd_pattern_delay (list +medfx_pdelay param))
+		(+med_cmd_retrig (if (and (/= param 0) (> note 0)) (list +medfx_retrig param) none))
+		(+med_cmd_pan (if (or (>= param 0xf0) (<= param 0x10))
 			(list +medfx_setpan (min 255 (<< (+ (if (> param 127) (- param 256) param) 16) 3))) none))
 		(:t none)))
 
@@ -2296,56 +2320,56 @@
 	;what an effect does at once, and sets going for its ticks
 	(defq song (. player :find :song) x (>> param 4) y (logand param 15))
 	(case fx
-		(0 (. chan :insert :arp (list 0 x y)))
-		((1 2) (chan-fx chan +fx_bend)
-			(. chan :insert :bend (* 64 (if (= fx 1) (neg param) param))))
-		(3 (setq param (chan-mem chan :porta_mem param))
+		(+pt_arp (. chan :insert :arp (list 0 x y)))
+		((+pt_up +pt_down) (chan-fx chan +fx_bend)
+			(. chan :insert :bend (* 64 (if (= fx +pt_up) (neg param) param))))
+		(+pt_porta (setq param (chan-mem chan :porta_mem param))
 			(if (/= param 0) (. chan :insert :porta (+ (. chan :find :porta) (* 64 param))))
 			(when (med-valid song (. chan :find :ins))
 				(med-toneporta player chan note)
 				(chan-fx chan +fx_porta)))
-		(4 (setq param (chan-mem chan :vib_mem param))
+		(+pt_vib (setq param (chan-mem chan :vib_mem param))
 			(chan-fx chan +fx_vib)
 			(it-lfo-set (. chan :find :vib) (<< (logand param 15) 2) (>> param 4)))
-		(16 (chan-fx chan +fx_vib)
+		(+medfx_vib2 (chan-fx chan +fx_vib)
 			(it-lfo-set (. chan :find :vib) (<< y 3) x))
-		(5 (. chan :insert :porta (+ (. chan :find :porta) (* 64 (. chan :find :porta_mem))))
+		(+pt_porta_vol (. chan :insert :porta (+ (. chan :find :porta) (* 64 (. chan :find :porta_mem))))
 			(when (med-valid song (. chan :find :ins))
 				(med-toneporta player chan note)
 				(chan-fx chan +fx_porta)
 				(med-vslide chan param)))
-		(6 (chan-fx chan +fx_vib) (med-vslide chan param))
-		(7 (setq param (chan-mem chan :trem_mem param))
+		(+pt_vib_vol (chan-fx chan +fx_vib) (med-vslide chan param))
+		(+pt_trem (setq param (chan-mem chan :trem_mem param))
 			(chan-fx chan +fx_trem)
 			(it-lfo-set (. chan :find :trem) (logand param 15) (>> param 4)))
-		(26 (. chan :insert :pan param))
-		(9 (setq param (chan-mem chan :offset_mem param))
+		(+medfx_setpan (. chan :insert :pan param))
+		(+pt_offset (setq param (chan-mem chan :offset_mem param))
 			(chan-fx chan +fx_offset)
 			(if (> note 0) (. chan :insert :offset (<< param 8))))
-		(10 (med-vslide chan param))
-		(11 (scatter player :pbreak :t :jump_to param :jumpline 0))
-		(12 (chan-fx chan +fx_new_vol) (. chan :insert :volume param))
-		(13 (scatter player :pbreak :t :jumpline (+ (* 10 x) y)))
-		(14 (case x
-			(9 (chan-fx chan +fx_retrig)
+		(+pt_vol_slide (med-vslide chan param))
+		(+pt_jump (scatter player :pbreak :t :jump_to param :jumpline 0))
+		(+pt_volume (chan-fx chan +fx_new_vol) (. chan :insert :volume param))
+		(+pt_break (scatter player :pbreak :t :jumpline (+ (* 10 x) y)))
+		(+pt_extended (case x
+			(+pt_ex_retrig (chan-fx chan +fx_retrig)
 				(scatter chan :retrig_val y :retrig_count (inc y) :retrig_type 0 :retrig_limit 1))
-			(6 (med-loop player chan y))
-			(12 (chan-fx chan +fx_retrig)
-				(scatter chan :retrig_val (inc y) :retrig_count (inc y) :retrig_type 16))))
-		(15 (cond
+			(+pt_ex_loop (med-loop player chan y))
+			(+pt_ex_cut (chan-fx chan +fx_retrig)
+				(scatter chan :retrig_val (inc y) :retrig_count (inc y) :retrig_type +retrig_cut))))
+		(+pt_speed (cond
 			((< param 0x20) (if (> param 0) (. player :insert :speed param)))
 			((. player :insert :bpm (max (. player :find :min_bpm) param)))))
-		(17 (. chan :insert :finetune (- param 0x80)))
-		((18 19) (chan-fx chan +fx_fvslide)
-			(. chan :insert :fvslide (if (= fx 18) param (neg param))))
-		((20 21) (when (/= param 0)
+		(+medfx_finetune (. chan :insert :finetune (- param 0x80)))
+		((+medfx_fvup +medfx_fvdn) (chan-fx chan +fx_fvslide)
+			(. chan :insert :fvslide (if (= fx +medfx_fvup) param (neg param))))
+		((+medfx_fpup +medfx_fpdn) (when (/= param 0)
 			(chan-fx chan +fx_fbend)
-			(. chan :insert :fbend (* 64 (if (= fx 20) (neg param) param)))))
-		(22 (. player :insert :pdelay param))
-		(23 (. player :insert :bpm (max (. player :find :min_bpm) param)))
-		(24 (chan-fx chan +fx_retrig)
+			(. chan :insert :fbend (* 64 (if (= fx +medfx_fpup) (neg param) param)))))
+		(+medfx_pdelay (. player :insert :pdelay param))
+		(+medfx_bpm (. player :insert :bpm (max (. player :find :min_bpm) param)))
+		(+medfx_retrig (chan-fx chan +fx_retrig)
 			(scatter chan :retrig_val y :retrig_count (inc y) :retrig_type 0 :retrig_limit 0))
-		(25 (and (<= 1 note 121) (med-valid song (dec ins)) (med-hold-decay chan y x)))))
+		(+medfx_hold (and (<= 1 note 121) (med-valid song (dec ins)) (med-hold-decay chan y x)))))
 
 (defun med-next-cell (player chan_at)
 	; (med-next-cell player chan_at) -> :nil | (note ins vol cmd param)
@@ -2353,8 +2377,8 @@
 	(defq song (. player :find :song) row (inc (. player :find :row)))
 	(when (< row (elem-get (. song :find :rows) (elem-get (. song :find :orders) (. player :find :order))))
 		(bind '(cells at) (tracker-row player row))
-		(defq c (+ at (* chan_at +cell_size)))
-		(slice cells c (+ c +cell_size))))
+		(defq c (+ at (* chan_at +mod_cell_size)))
+		(slice cells c (+ c +mod_cell_size))))
 
 (defun med-event (player chan cell)
 	; (med-event player chan cell)
@@ -2362,7 +2386,7 @@
 	;read_event_med
 	(bind '(note ins vol cmd param) cell)
 	(bind '(fx fxp) (med-xlat note cmd param (defq song (. player :find :song))))
-	(defq out -1 new_invalid :nil is_porta (or (= fx 3) (= fx 5)) version (. song :find :version))
+	(defq out -1 new_invalid :nil is_porta (or (= fx +pt_porta) (= fx +pt_porta_vol)) version (. song :find :version))
 	(. chan :insert :fx 0)
 	(when (and (> ins 0) (> note 0))
 		(chan-fx chan +fx_new_ins)
@@ -2401,8 +2425,8 @@
 	(defq sub (med-sub song (. chan :find :ins) (. chan :find :key)) finetune (. chan :find :finetune))
 	(when (and sub (>= out 0))
 		(. chan :insert :finetune (elem-get sub 3))
-		(elem-set (. chan :find :vib) 0 0)
-		(elem-set (. chan :find :trem) 0 0))
+		(elem-set (. chan :find :vib) +lfo_phase 0)
+		(elem-set (. chan :find :trem) +lfo_phase 0))
 	(scatter chan :delay 0 :arp (list 0) :arp_at 0)
 	(if is_porta (. chan :insert :porta 0))
 	(if (= ins 0) (. chan :insert :finetune finetune))
@@ -2418,7 +2442,7 @@
 	(and (>= version +med_ver_300) (> (. chan :find :hold_count) 0)
 		(defq next (med-next-cell player (. chan :find :index)))
 		(bind '(n_note n_ins & n_cmd &ignore) next)
-		(if (<= 1 n_note 121) (= n_cmd 3) (> n_ins 0))
+		(if (<= 1 n_note 121) (= n_cmd +med_cmd_porta) (> n_ins 0))
 		(. chan :insert :hold_sustained :t))
 	(when (and sub (>= out 0))
 		(. chan :insert :note out)
@@ -2432,28 +2456,28 @@
 	(defq song (. player :find :song) measure (. player :find :measure))
 	(bind '(cells at) (tracker-row player))
 	(each (lambda (chan)
-			(defq c (+ at (* (!) +cell_size)) cell (slice cells c (+ c +cell_size)))
+			(defq c (+ at (* (!) +mod_cell_size)) cell (slice cells c (+ c +mod_cell_size)))
 			(bind '(note ins vol cmd param) cell)
 			(bind '(fx fxp) (med-xlat note cmd param song))
 			;a speed is had first, a delay is of it
-			(and (= fx 15) (< 0 fxp 0x20) (. player :insert :speed fxp))
+			(and (= fx +pt_speed) (< 0 fxp 0x20) (. player :insert :speed fxp))
 			(cond
-				((and (= fx 14) (= (>> fxp 4) 13) (> (logand fxp 15) 0))
+				((and (= fx +pt_extended) (= (>> fxp 4) +pt_ex_delay) (> (logand fxp 15) 0))
 					(scatter chan :delay (inc (logand fxp 15)) :delayed cell))
 				((and (= fx +medfx_retrig) (> (>> fxp 4) 0))
 					(scatter chan :delay (inc (>> fxp 4)) :delayed cell)
 					(chan-unflag chan :fx +fx_retrig))
 				((not measure) (med-event player chan cell))
-				((or (find fx '(11 13 15 22 23)) (and (= fx 14) (= (>> fxp 4) 6)))
+				((or (find fx +med_flow) (and (= fx +pt_extended) (= (>> fxp 4) +pt_ex_loop)))
 					(med-fx player chan fx fxp note ins))))
 		(. player :find :chans)))
 
 (defun med-table-next (chan key table)
 	; (med-table-next chan key table) -> num
 	;the next of a synth sound's table, its volumes' or its waveforms', where
-	;the channel is in it under key, 255 its end past it
+	;the channel is in it under key, its end past it
 	(defq at (. chan :find key))
-	(cond ((< -1 at (length table)) (. chan :insert key (inc at)) (code table 1 at)) (255)))
+	(cond ((< -1 at (length table)) (. chan :insert key (inc at)) (code table 1 at)) (+med_vol_end)))
 
 (defun med-vt (chan vtbl)
 	; (med-vt chan vtbl) -> num
@@ -2485,17 +2509,17 @@
 				(while again
 					(setq again :nil)
 					(case (defq b (med-vt chan vtbl))
-						((255 251) (. chan :insert :vp (dec (. chan :find :vp))))
-						(254 (unless looped
+						((+med_vol_end +med_vol_halt) (. chan :insert :vp (dec (. chan :find :vp))))
+						(+med_vol_jump (unless looped
 							(. chan :insert :vp (med-vt chan vtbl))
 							(setq looped :t again :t)))
-						(250 (setq jws (med-vt chan vtbl)))
-						(245 (scatter chan :env_wav (med-vt chan vtbl) :env_loop :t))
-						(244 (. chan :insert :env_wav (med-vt chan vtbl)))
-						(243 (. chan :insert :vv (med-vt chan vtbl)))
-						(242 (. chan :insert :vv (neg (med-vt chan vtbl))))
-						(241 (. chan :insert :vw (med-vt chan vtbl)))
-						(240 (. chan :insert :vs (med-vt chan vtbl)))
+						(+med_vol_wave_jump (setq jws (med-vt chan vtbl)))
+						(+med_vol_wave_loop (scatter chan :env_wav (med-vt chan vtbl) :env_loop :t))
+						(+med_vol_wave (. chan :insert :env_wav (med-vt chan vtbl)))
+						(+med_vol_up (. chan :insert :vv (med-vt chan vtbl)))
+						(+med_vol_down (. chan :insert :vv (neg (med-vt chan vtbl))))
+						(+med_vol_wait (. chan :insert :vw (med-vt chan vtbl)))
+						(+med_vol_speed (. chan :insert :vs (med-vt chan vtbl)))
 						(:t (if (<= b 64) (. chan :insert :s_volume b)))))))
 		;a volume's envelope, a waveform of 128 played as one
 		(when (< -1 (defq ew (. chan :find :env_wav)) (length subs))
@@ -2516,25 +2540,25 @@
 				(while again
 					(setq again :nil)
 					(case (defq b (med-wt chan wtbl))
-						((255 251) (. chan :insert :wp (dec (. chan :find :wp))))
-						(254 (unless looped
+						((+med_wave_end +med_wave_halt) (. chan :insert :wp (dec (. chan :find :wp))))
+						(+med_wave_jump (unless looped
 							(cond
-								((= (defq to (med-wt chan wtbl)) 255) (. chan :insert :wp (dec (. chan :find :wp))))
+								((= (defq to (med-wt chan wtbl)) +med_wave_end) (. chan :insert :wp (dec (. chan :find :wp))))
 								(:t (. chan :insert :wp to)
 									(setq looped :t again :t)))))
-						(253)
-						(252 (defq at (. chan :find :wp))
+						(+med_wave_arp_end)
+						(+med_wave_arp (defq at (. chan :find :wp))
 							(scatter chan :s_arp at :s_aidx at :wp (inc at))
-							(while (not (find b '(253 255))) (setq b (med-wt chan wtbl))))
-						(250 (setq jvs (med-wt chan wtbl)))
-						(247 (med-wt chan wtbl))
-						(246 (. chan :insert :period (. chan :find :s_period)))
-						(245 (. chan :insert :vib_speed (med-wt chan wtbl)))
-						(244 (. chan :insert :vib_depth (med-wt chan wtbl)))
-						(243 (. chan :insert :wv (neg (med-wt chan wtbl))))
-						(242 (. chan :insert :wv (med-wt chan wtbl)))
-						(241 (. chan :insert :ww (med-wt chan wtbl)))
-						(240 (. chan :insert :ws (med-wt chan wtbl)))
+							(while (nor (= b +med_wave_arp_end) (= b +med_wave_end)) (setq b (med-wt chan wtbl))))
+						(+med_wave_vol_jump (setq jvs (med-wt chan wtbl)))
+						(+med_wave_vib_wave (med-wt chan wtbl))
+						(+med_wave_reset (. chan :insert :period (. chan :find :s_period)))
+						(+med_wave_vib_speed (. chan :insert :vib_speed (med-wt chan wtbl)))
+						(+med_wave_vib_depth (. chan :insert :vib_depth (med-wt chan wtbl)))
+						(+med_wave_up (. chan :insert :wv (neg (med-wt chan wtbl))))
+						(+med_wave_down (. chan :insert :wv (med-wt chan wtbl)))
+						(+med_wave_wait (. chan :insert :ww (med-wt chan wtbl)))
+						(+med_wave_speed (. chan :insert :ws (med-wt chan wtbl)))
 						(:t ;another waveform, the voice where it was along
 							(and (< b (length subs)) (/= (defq s (first (elem-get subs b))) (. chan :find :smp))
 								(scatter chan :smp s :sample s :switch :t)))))))
@@ -2561,9 +2585,9 @@
 
 (defun med-arp-at (inst i)
 	; (med-arp-at inst i) -> num
-	;the waveform table's at i, 253 the end of an arpeggio past it
+	;the waveform table's at i, the end of an arpeggio past it
 	(defq wtbl (second (. inst :find :synth)))
-	(if (< i (length wtbl)) (code wtbl 1 i) 253))
+	(if (< i (length wtbl)) (code wtbl 1 i) +med_wave_arp_end))
 
 (defun med-synth-arp (chan inst)
 	; (med-synth-arp chan inst) -> semitones
@@ -2572,18 +2596,18 @@
 	(cond
 		((not (. inst :find :synth)) 0)
 		((= at 0) 0)
-		((= (med-arp-at inst at) 253) 0)
+		((= (med-arp-at inst at) +med_wave_arp_end) 0)
 		(:t (defq i (. chan :find :s_aidx) v (med-arp-at inst i))
-			(when (= v 253) (setq i at v (med-arp-at inst i)))
+			(when (= v +med_wave_arp_end) (setq i at v (med-arp-at inst i)))
 			(. chan :insert :s_aidx (inc i))
 			v)))
 
 (defun med-lfo (lfo)
 	; (med-lfo lfo) -> num
-	;an lfo of (phase rate depth wave) now, as libxmp's: FastTracker's waves
+	;an lfo now, as libxmp's: FastTracker's waves
 	;of a tremolo, (ft2-wave), times its depth, 0 if it does not move
-	(if (= (second lfo) 0) 0
-		(* (third lfo) (ft2-wave (elem-get lfo 3) (first lfo) :nil))))
+	(if (= (elem-get lfo +lfo_rate) 0) 0
+		(* (elem-get lfo +lfo_depth) (ft2-wave (elem-get lfo +lfo_wave) (elem-get lfo +lfo_phase) :nil))))
 
 (defun med-play (player chan)
 	; (med-play player chan)
@@ -2609,7 +2633,7 @@
 				(when (= count 0)
 					(defq kind (. chan :find :retrig_type))
 					(cond
-						((< kind 16)
+						((< kind +retrig_cut)
 							(scatter chan :trigger :t :start 0)
 							(and (>= (. song :find :version) +med_ver_octamed_300) (. chan :find :hold_active)
 								(. chan :insert :hold_count (+ (. chan :find :hold_count) frame))))
@@ -2733,6 +2757,8 @@
 	; (tracker-player song rate) -> player
 	;a player of a song at a rate of frames a second
 	(defq channels (. song :find :channels) mode (. song :find :mode)
+		;a voice of no sample, no loop and no ring
+		none (map! (# (if (or (= (!) +mix_sample) (= (!) +mix_loop) (= (!) +mix_ring)) -1 0)) '() 0 +mix_size)
 		player (scatter (Emap) :song song :rate rate :mode mode :channels channels
 			:chans (case mode
 				(:it (map (# (it-channel %0 %1 %2 (!))) (. song :find :pans) (. song :find :chvols) (. song :find :mutes)))
@@ -2741,7 +2767,7 @@
 				(:ahx (list))
 				(:t (map (case mode (:st3 (const st3-channel)) (:ft2 (const ft2-channel)) (:t (const pt-channel)))
 					(. song :find :pans))))
-			:voices (apply (const nums) (apply (const cat) (map! (lambda () '(-1 0 0 0 0 -1 0 0 0 0 0 0 0 0 -1 0 0)) ;+mix_sample, +mix_loop and +mix_ring none
+			:voices (apply (const nums) (apply (const cat) (map! (lambda () none)
 				'() 0 (+ channels (defq extra (if (and (eql mode :it) (not (. song :find :sample_mode))) +it_voices 0))))))
 			;an IT's past notes, and the voices free for them
 			:past (list) :free (map! (# (+ channels (!))) '() 0 extra) :filters (Fmap 101)
@@ -2797,7 +2823,7 @@
 	;so many frames of the voices as they are now
 	(defq acc (. player :find :acc))
 	(if (< (length acc) (* 2 frames)) (. player :insert :acc (setq acc (fill (nums) (* 2 frames) 0))))
-	(media-mix (str-alloc (* 4 frames)) acc (. player :find :samples) (. player :find :voices)))
+	(media-mix (str-alloc (* +sound_frame frames)) acc (. player :find :samples) (. player :find :voices)))
 
 (defun tracker-next (player)
 	; (tracker-next player) -> str
@@ -2885,18 +2911,18 @@
 			(when (>= (elem-get voices at) 0)
 				(defq pos (elem-get voices (+ at +mix_pos)) by (* (elem-get voices (+ at +mix_step)) frames)
 					ls (elem-get voices (+ at +mix_loop)) endq (<< (elem-get voices (+ at +mix_end)) 16)
-					flags (elem-get voices (+ at +mix_flags)) back (bits? flags +mix_back))
+					flags (elem-get voices (+ at +mix_flags)) back (bits? flags +mix_flag_back))
 				(cond
 					((and (not back) (< (+ pos by) endq)) (setq pos (+ pos by)))
 					((< ls 0) (elem-set voices at -1))
-					((not (bits? flags +mix_pingpong))
+					((not (bits? flags +mix_flag_pingpong))
 						(setq pos (+ pos by) pos (+ (<< ls 16) (% (- pos endq) (- endq (<< ls 16))))))
 					(:t ;back and forth: where it is along the loop there and back
 						(defq lsq (<< ls 16) len (- endq lsq)
 							along (% (+ by (if back (- (* 2 len) (- pos lsq)) (- pos lsq))) (* 2 len)))
 						(if (< along len)
-							(setq pos (+ lsq along) flags (logand flags (const (lognot +mix_back))))
-							(setq pos (+ lsq (- (* 2 len) along)) flags (logior flags +mix_back)))
+							(setq pos (+ lsq along) flags (logand flags (const (lognot +mix_flag_back))))
+							(setq pos (+ lsq (- (* 2 len) along)) flags (logior flags +mix_flag_back)))
 						(elem-set voices (+ at +mix_flags) flags)))
 				(elem-set voices (+ at +mix_pos) pos)
 				;its ring, a HivelyTracker's, on round the loop as the mixer has it

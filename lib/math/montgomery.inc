@@ -21,6 +21,11 @@
 
 (defq +mont_bits 26 +mont_mask (dec (<< 1 26)))
 
+;what numbers are worked with mod m, (bn-mont): m, how many limbs it has,
+;-1 over it, the form of 1, R squared, and m as (bn-mod) has it
+(enums +mont 0
+	(enum m limbs minv one square modulus))
+
 (defun bn-mont (m)
 	; (bn-mont m) -> mont
 	;what numbers are worked with mod m, m odd: m, its limbs, -1 over m mod
@@ -43,7 +48,7 @@
 (defun bn-to-mont (x mont)
 	; (bn-to-mont x mont) -> nums
 	;the form of x, x R mod m
-	(bn-mul-mont (bn-mod x (elem-get mont 5)) (elem-get mont 4) mont))
+	(bn-mul-mont (bn-mod x (elem-get mont +mont_modulus)) (elem-get mont +mont_square) mont))
 
 (defun bn-from-mont (x mont)
 	; (bn-from-mont x mont) -> nums
@@ -54,7 +59,7 @@
 	; (bn-pow-mont a e mont) -> nums
 	;the form of a to the power e, a a form, e a big number, from its top bit
 	;down, each giving way to the other tasks of the node
-	(defq out (elem-get mont 3) i (bn-bits e))
+	(defq out (elem-get mont +mont_one) i (bn-bits e))
 	(while (> i 0)
 		(task-slice)
 		(-- i)

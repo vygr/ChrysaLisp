@@ -1,8 +1,8 @@
 (report-header "Idle: how long a node has had nothing to run, the measure of how hard it works")
 
-(defun id-idle () (elem-get (kernel-stats) 4))
+(defun id-idle () (elem-get (kernel-stats) +kernel_stat_idle_time))
 
-(assert-eq "the kernel says six things of itself" 6 (length (kernel-stats)))
+(assert-eq "the kernel says six things of itself" +kernel_stat_size (length (kernel-stats)))
 (assert-true "the fifth is the time it has been idle" (>= (id-idle) 0))
 
 ;a task that works and does not give way, the node is not idle at all

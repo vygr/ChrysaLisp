@@ -127,6 +127,12 @@ sort cursor so (cx cy) <= (ax ay) return (ax ay)
 sort cursor so (cx cy) <= (ax ay) return (cx cy)
 ```
 
+### cube-cuts
+
+```code
+(cube-cuts cube grid level) -> (vertex | :nil ...)
+```
+
 ### dec
 
 ```code

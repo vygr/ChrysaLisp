@@ -147,6 +147,7 @@
 	(vpif '(:r0 = 0))
 		(vp-cpy-rr :r1 :r13)
 		(call :nums :create :nil '(:r0))
+		;in the order of +fstat
 		(call :array :push_back2 '(:r0 (:r13 +stat_mtime) (:r13 +stat_fsize)) '(:r0 & & & &))
 		(call :array :push_back '(:r0 (:r13 +stat_mode)) '(:r1 & & &))
 	(else)

@@ -77,8 +77,8 @@
 	; (fat32-chain vol start) -> (cluster ...)
 	;the clusters of a file or a directory. A chain that goes round on
 	;itself is cut off at the size of the volume
-	(defq count (get :cluster_count vol) limit (+ count 2) clusters (list))
-	(while (and (>= start 2) (< start limit) (< (length clusters) count))
+	(defq count (get :cluster_count vol) limit (+ count +exfat_first_cluster) clusters (list))
+	(while (and (>= start +exfat_first_cluster) (< start limit) (< (length clusters) count))
 		(push clusters start)
 		(setq start (fat32-next vol start)))
 	clusters)
@@ -131,7 +131,7 @@
 			(def vol
 				:fat_offset reserved :heap_offset heap_offset
 				:cluster_count (min (>>> (- total heap_offset) cluster_shift)
-					(- (/ (<< fat_length sector_shift) 4) 2))
+					(- (/ (<< fat_length sector_shift) 4) +exfat_first_cluster))
 				:root (code boot 4 +fat32_boot_root)
 				:sector_shift sector_shift
 				:cluster_shift (+ sector_shift cluster_shift)
@@ -232,7 +232,7 @@
 (defun fat32-dir (vol entry)
 	; (fat32-dir vol entry) -> ((name dir size start no_fat index count) ...)
 	;what is in a directory
-	(fat32-entries vol (elem-get entry 3)))
+	(fat32-entries vol (elem-get entry +fs_entry_start)))
 
 (defun fat32-path (vol path)
 	; (fat32-path vol path) -> :nil | (root ... entry)
@@ -259,7 +259,7 @@
 (defun fat32-load (vol path)
 	; (fat32-load vol path) -> :nil | str
 	(and (defq entry (fat32-find vol path)) (not (second entry))
-		(fat32-data vol (elem-get entry 3) (third entry))))
+		(fat32-data vol (elem-get entry +fs_entry_start) (third entry))))
 
 (defun fat32-walk (vol path fnc)
 	; (fat32-walk vol path fnc) -> vol

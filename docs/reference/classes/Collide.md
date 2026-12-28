@@ -106,7 +106,7 @@ with a small one tested as often, by its rank
 (. collide :bounces block movers) -> collide
 
 a world of kinds with a Mover, lib/physics/world.inc, has the sweep
-itself bounce and shove apart each two that meet of a route of 0,
+itself bounce and shove apart each two that meet of +route_none,
 no handler nor gather of their kinds, neither a sense: the Mover's
 hit, (. mover :hit), in VP, no list made of them nor any Lisp run.
 block the Mover's own, (. mover :block), movers a nums, each body's
@@ -126,11 +126,10 @@ is not asked of them
 (. collide :boxes places rules ground) -> collide
 
 and has it kick apart at their corners each two that meet of a route
-under 0, (. physics :boxes), the Mover's (:boxes), in VP: places the
-Mover's, a list; rules a doubles, five a rule, its bounce, grind,
-lean, bias and most; ground a nums of one, the Mover's body that
-stands for what is fixed. A route of one is less one, less twice
-which rule, less one more if its two go the other way round
+of boxes, (. physics :boxes), the Mover's (:boxes), in VP: places the
+Mover's, a list; rules a doubles, a +box_rule each; ground a nums of
+one, the Mover's body that stands for what is fixed. A route of one
+is from +route_boxes down, which rule and is it the other way round
 ```
 
 ### :cast
@@ -339,10 +338,11 @@ one gone no box meets
 a world of kinds, lib/physics/world.inc, has some pairs gathered,
 not listed, by the sweep itself: kinds a nums, each body's kind, of
 nk kinds, 0 for none; routes nk by nk, by the kinds of a pair's
-lesser and greater body, 0 one that (:pairs) lists, or lets go of
-if it is of a sense, 1 one it lists that has a handler, else twice
-one more than which nums of gathers, and 1 if its two go the other
-way round; to that nums go three numbers a pair, the things of the two,
+lesser and greater body, a +route, lib/physics/consts.inc:
++route_none one that (:pairs) lists, or lets go of if it is of a
+sense, +route_told one it lists that has a handler, else from
++route_gather on, which nums of gathers and is it the other way
+round; to that nums go three numbers a pair, the things of the two,
 of things, each body's, and how many calls the pair stands for. No
 list is made of one gathered, nor is its narrow test asked. The
 kinds and things at the least as many as the bodies

@@ -422,7 +422,7 @@
 											(each (lambda (word)
 													(and (find "/" word) (not (find word names)) (nql word file)
 														(not (starts-with ".git/" word)) (not (test-module? word))
-														(defq stat (pii-fstat word)) (not (folder-mode? (third stat)))
+														(defq stat (pii-fstat word)) (not (folder-mode? (elem-get stat +fstat_mode)))
 														(push names word))) words)))
 									(split piece "|")))))
 					pieces)))
@@ -456,7 +456,7 @@
 	;any other of +test_ends there is, and if there is none, the name of a
 	;folder is of the files in it, not of those in a folder of it
 	(defq out (filter (# (/= (age %0) 0)) (map (# (cat name %0)) +test_ends)))
-	(and (empty? out) (defq stat (pii-fstat name)) (folder-mode? (third stat))
+	(and (empty? out) (defq stat (pii-fstat name)) (folder-mode? (elem-get stat +fstat_mode))
 		(each! (lambda (file type)
 				(and (eql type "f") (some (# (ends-with %0 file)) +test_ends) (push out (cat name "/" file))))
 			(unzip (split (pii-dirlist name) ",") 2)))
@@ -500,7 +500,7 @@
 		;not all of a file that is very big, a film, a store: it is taken as
 		;its time and its length. A test that named this machine's store, 4GB
 		;of it, asked for that much memory and the run stopped
-		(defq stat (pii-fstat double) size (if stat (second stat) 0)
+		(defq stat (pii-fstat double) size (if stat (elem-get stat +fstat_fsize) 0)
 			text (cond
 				(hash_at (test-native-text double (slice file (inc hash_at) -1)))
 				((> size +test_file_most) (cat (str now) " " (str size)))
@@ -926,7 +926,7 @@
 	;what this node holds, once what a task's end lets go of is let go of:
 	;the cells in use, not the total less what is free, which moves as a
 	;heap takes a block or gives one back
-	(/ (elem-get (kernel-stats :t) 5) 1024))
+	(/ (elem-get (kernel-stats :t) +kernel_stat_mem_inuse) 1024))
 
 (defun test-leak-run (module)
 	;a module run alone, in a task of its own on this node, twice: what it

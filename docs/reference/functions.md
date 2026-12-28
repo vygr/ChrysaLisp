@@ -326,13 +326,12 @@ of its pair, sections, scales, pulses, TNS and spectrum
 ```code
 (aac-config setup) -> :nil | (type rate_index rate channels sbr ps)
 
-what an AudioSpecificConfig says: the object type, 2 is AAC-LC, the
-index of its rate, the rate, the channels, and if SBR and parametric
-stereo are there, HE-AAC and its v2, the core then the type, ps :no if
-it is said not to be, :nil if it is not said. They are
-said first, types 5 and 29 before the core's, or after its config by
-the sync extensions 0x2b7 and 0x548, which a decoder of AAC-LC alone
-does not read
+what an AudioSpecificConfig says: the object type, the index of its
+rate, the rate, the channels, and if SBR and parametric stereo are
+there, HE-AAC and its v2, the core then the type, ps :no if it is said
+not to be, :nil if it is not said. They are said first, their types
+before the core's, or after its config by the sync extensions, which a
+decoder of AAC-LC alone does not read
 ```
 
 ### aac-decode
@@ -1152,7 +1151,7 @@ of the effects of the first then the second
 ### ahx-step-at
 
 ```code
-(ahx-step-at player voice row) -> (note ins fx param fxb paramb)
+(ahx-step-at player voice row) -> (note ins fx param fx2 param2)
 
 a voice's step of its track at a row
 ```
@@ -3812,6 +3811,15 @@ from, and past that; none left, all of it lit; colours, (left past
 lit). The rest as (charge-bars) has it
 ```
 
+### cpm-bits
+
+```code
+(cpm-bits format) -> bits
+
+the bits a pixel of a format takes in the stream, those of 12 and 15
+padded to 16
+```
+
 ### cpu
 
 ```code
@@ -6139,7 +6147,7 @@ as it was if there is no room for the new data.
 ```code
 look for a run of free clusters from one cluster up to another, of a
 
-bitmap, cluster 2 its bit 0, (fs-bit-run). If there is none the first
+bitmap, +exfat_first_cluster its bit 0, (fs-bit-run). If there is none the first
 few free ones are noted, for clusters had with a chain through them
 ```
 
@@ -6225,7 +6233,7 @@ the table of the volume, the upper case of every character in turn.
 ### exfat-used?
 
 ```code
-is a cluster in use, the bitmap has a bit for each, cluster 2 is bit 0
+is a cluster in use, the bitmap has a bit for each, +exfat_first_cluster is bit 0
 ```
 
 ### exfat-walk
@@ -6824,12 +6832,6 @@ the next frame of the film, what is on the canvas now. It must be
 the size of the first. The pixmap of the canvas is left as argb.
 ```
 
-### flm-bits
-
-```code
-the bits a pixel of a format takes in the stream
-```
-
 ### flm-close
 
 ```code
@@ -7117,7 +7119,7 @@ ticks times a pattern delay
 ```code
 (folder-mode? mode) -> :nil | :t
 
-is a mode, the third of what (pii-fstat) says, a folder's
+is a mode, the +fstat_mode of what (pii-fstat) says, a folder's
 ```
 
 ### format-group
@@ -9151,8 +9153,7 @@ each of the 120 notes' sample, -1 none, and the note it plays as
 ```code
 (it-lfo lfo) -> num
 
-an lfo of (phase rate depth wave) now, Scream Tracker's waves times its
-depth, 0 if it does not move
+an lfo now, Scream Tracker's waves times its depth, 0 if it does not move
 ```
 
 ### it-lfo-set
@@ -9324,8 +9325,8 @@ the pitch of a period, in 12800ths of a semitone over C-0
 (it-play player chan frame [act])
 
 a tick of a channel: its volume, pitch and pan as its effects, its
-instrument's envelopes and its fade move them. A past note's act, 2
-let go, 3 faded, is as its note's own
+instrument's envelopes and its fade move them. A past note's act,
+let go or faded, is as its note's own
 ```
 
 ### it-play-tick
@@ -9471,7 +9472,7 @@ the channel's voice played again from a place, if it has one
 (it-volfx vol) -> (volume effect param)
 
 the volume column as libxmp has it: a volume and 1, 0 none, or an
-effect of its own, 27 to 30 its slides of the volume
+effect of its own
 ```
 
 ### it-volumes
@@ -9939,7 +9940,7 @@ vertices, and the least and most of its heights, fine and coarse
 (land-normals hs v cell) -> doubles
 
 of a grid with a place more all round, each inner place's height and
-its normal of the slope across it, four doubles each, row by row
+its normal of the slope across it, a +land_up each, row by row
 ```
 
 ### land-slabs
@@ -10207,9 +10208,10 @@ frame can say, the least that holds it
 (lz4-decompress in_stream out_stream [window_size]) -> :t | :nil
 
 :nil if it is not a frame of version 01, or a block is more than the
-frame said a block could be, what was got by then is written. A
-block's sum, the content's size and a dictionary's id are passed
-over, not looked at
+frame said a block could be, what was got by then is written. The
+sum of a block and of the content, the content's size and a
+dictionary's id are passed over, not looked at, so what comes after
+the frame is next in in_stream
 ```
 
 ### macro-func?
@@ -10580,7 +10582,7 @@ e^(-2 pi i k/m), each cos and sin, and the bit reversal of m
 ```code
 (med-arp-at inst i) -> num
 
-the waveform table's at i, 253 the end of an arpeggio past it
+the waveform table's at i, the end of an arpeggio past it
 ```
 
 ### med-cells
@@ -10653,7 +10655,7 @@ long_rep long_replen) or :nil each, its samples pushed on samples
 ```code
 (med-lfo lfo) -> num
 
-an lfo of (phase rate depth wave) now, as libxmp's: FastTracker's waves
+an lfo now, as libxmp's: FastTracker's waves
 of a tremolo, (ft2-wave), times its depth, 0 if it does not move
 ```
 
@@ -10758,7 +10760,7 @@ the note a synth sound's arpeggio moves it this tick
 (med-table-next chan key table) -> num
 
 the next of a synth sound's table, its volumes' or its waveforms', where
-the channel is in it under key, 255 its end past it
+the channel is in it under key, its end past it
 ```
 
 ### med-tempo
@@ -11208,7 +11210,7 @@ frame's Cluster as it is wanted, else this file's
 (mkv-asc name rate channels) -> str
 
 an AudioSpecificConfig of AAC-LC of a rate and channels, or if the
-name ends /SBR, of type 5, SBR on a core of half the rate
+name ends /SBR, of +aac_type_sbr, on a core of half the rate
 ```
 
 ### mkv-before?
@@ -13083,7 +13085,7 @@ model is past what the kernels sum, (nn-gpu-fits?)
 ```code
 (nn-gpu-act act) -> num
 
-an activation as the kernels know it
+an activation as the kernels know it, a +nn_act
 ```
 
 ### nn-gpu-answers
@@ -13230,7 +13232,7 @@ row for each unit, a conv layer one row of all its filters
 ### nn-layers
 
 ```code
-(nn-layers model) -> ((kind ins outs act name weights biases) ...)
+(nn-layers model) -> ((kind ins outs act name weights biases shape) ...)
 ```
 
 ### nn-load
@@ -13271,9 +13273,8 @@ target's, a double whatever the kind, to be summed
 ```code
 (nn-model description [kind]) -> model
 
-(layers params kind loss description), each layer (kind ins outs act
-name weights biases shape), the kind of its numbers :doubles, or
-:floats, its loss :cross_entropy or :mse
+a +nn_model, each layer a +nn_layer, the kind of its numbers :doubles,
+or :floats, its loss :cross_entropy or :mse
 ```
 
 ### nn-more-ins
@@ -14171,8 +14172,8 @@ the same from either side, drawn with no cull, :none to (:draws)
 ```code
 (particle-mesh verts form) -> floats
 
-a mesh of corners each where it is, 1 and its normal, as the vertex
-shader has it, each corner where it is, its normal and its form
+a mesh of corners each a +solid_vert, as the vertex shader has it, each
+corner a +particle_vert
 ```
 
 ### particle-piece
@@ -15110,8 +15111,8 @@ begun, len of it to come. It stops at a chunk that is not one
 (png-rows in out width height)
 
 a stage, the rows of 32 bit pixels, blue green red alpha, as rows of a
-PNG of colour 6, each its filter, 0, and red green blue alpha: the
-swap png-pixels does of 8 bits is its own way back
+PNG of colour +png_rgba, each its filter, none, and red green blue
+alpha: the swap png-pixels does of 8 bits is its own way back
 ```
 
 ### png-unfilter
@@ -15887,8 +15888,8 @@ the model matrix of a thing turned as q, so big, at x y z: what
 the instances from insts to end, singles, one at least, stride bytes
 
 apart, each turned by the doubles at q, w x y z, about the origin, then
-moved by the three at p: its place the first three of it, its turn the
-four from the fifth, x y z w. Trashes insts iter two and every double
+moved by the three at p: its place and its turn as +placed has them.
+Trashes insts iter two and every double
 the matrix of the turn, its nine, as (quat-mat4x4) makes them
 ```
 
@@ -20322,8 +20323,8 @@ asked for, rowid among them if no column is so named
 ```code
 (sql-select-items cursor table_info) -> ((kind aggregate steps name) ...)
 
-the columns of a SELECT, each (kind aggregate steps name): (:star),
-(:expr :nil steps name), (:agg aggregate steps name)
+the columns of a SELECT, each a +sql_item: (:star), (:expr :nil steps
+name), (:agg aggregate steps name)
 ```
 
 ### sql-select-stmt
@@ -20615,7 +20616,7 @@ all not committed let go of, the schema read again from the file
 (sqlite-free-pages data page_size) -> (page ...)
 
 the pages of the file's freelist, its trunk pages and the leaves each
-lists, from the trunk the header at 32 names
+lists, from the trunk the header names
 ```
 
 ### sqlite-freelist
@@ -20649,7 +20650,7 @@ the sizes cut into runs that each fit cap, the end of each run
 ```code
 (sqlite-head-of path) -> :nil | str
 
-the first 100 bytes of the file as it is now
+the file's header, its first +sqlite_header_size bytes, as it is now
 ```
 
 ### sqlite-header
@@ -20715,10 +20716,11 @@ up to the first whose checksum is wrong, a record cut short
 ```code
 (sqlite-journal-str old_pages page_size ((page str) ...)) -> str
 
-a rollback journal as SQLite writes one: its header in a sector of 512,
+a rollback journal as SQLite writes one: its header in a sector,
 the magic, how many records, a nonce, the file's pages before, the
 sector and the page size; then each page as it was, its number before
-and after it a checksum, the nonce and each 200th byte back from the end
+and after it a checksum, the nonce and each +sqlite_sum_step th byte back
+from the end
 ```
 
 ### sqlite-key-str
@@ -20754,7 +20756,7 @@ the values as the key of a unique set, numbers that are equal the same,
 (sqlite-local usable payload table) -> bytes on the page
 
 how much of a payload of p bytes stays in its cell, the rest going to
-overflow pages: a table leaf keeps up to u - 35, an index cell less
+overflow pages: a table leaf keeps up to u - +sqlite_table_less, an index cell less
 ```
 
 ### sqlite-locked
@@ -26122,7 +26124,8 @@ the mixer plays to either side, or an AHX's voices' instruments
 (tracker-row player [row]) -> (cells at)
 
 the cells of the pattern the player is at, and where in them its row
-starts, or that row of it: a channel's cell is +cell_size on from the last
+starts, or that row of it: a channel's cell is +mod_cell_size on from
+the last
 ```
 
 ### tracker-seek
@@ -26287,6 +26290,7 @@ and a double a fixed, as their types have it
 
 what is in a form, if it is one, and, given a head, if the first
 thing in it is that symbol, "defun" say
+a node that is not there, :nil, is no form
 ```
 
 ### tree-forms

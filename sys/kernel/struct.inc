@@ -5,6 +5,12 @@
 (enums +kn_call 0
 	(enum exit callback signal pin run want ping ping_sys))
 
+;what (kernel-stats) says of this node: how many tasks it has, the memory
+;it has had of the host and what is free of that, the most stack a task has
+;used, how long it has been idle, and the cells in use
+(enums +kernel_stat 0
+	(enum task_count mem_total mem_avail max_stack idle_time mem_inuse))
+
 ;;;;;;;;;;;;;;;;;;
 ; kernel mail data
 ;;;;;;;;;;;;;;;;;;

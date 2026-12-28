@@ -68,10 +68,10 @@
 ; replace
 ;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defq index (elem-get (exfat-find vol "big.bin") 5) bigger (xf-bytes 50000 2))
+(defq index (elem-get (exfat-find vol "big.bin") +fs_entry_index) bigger (xf-bytes 50000 2))
 (assert-true "replace with bigger" (exfat-save vol "big.bin" bigger))
 (assert-eq "load bigger" bigger (exfat-load vol "big.bin"))
-(assert-eq "entries stay where they were" index (elem-get (exfat-find vol "big.bin") 5))
+(assert-eq "entries stay where they were" index (elem-get (exfat-find vol "big.bin") +fs_entry_index))
 (assert-true "replace with smaller" (exfat-save vol "big.bin" small))
 (assert-eq "load smaller" small (exfat-load vol "big.bin"))
 (assert-true "replace with empty" (exfat-save vol "big.bin" ""))
@@ -141,13 +141,13 @@
 ; the volume says when it is being written
 ;;;;;;;;;;;;;;;;;;;;;;;;
 
-(assert-eq "not busy" 0 (logand (xf-flags stream) +exfat_flag_busy))
+(assert-eq "not busy" 0 (logand (xf-flags stream) +exfat_vol_flag_busy))
 (exfat-begin vol)
-(assert-eq "busy" +exfat_flag_busy (logand (xf-flags stream) +exfat_flag_busy))
+(assert-eq "busy" +exfat_vol_flag_busy (logand (xf-flags stream) +exfat_vol_flag_busy))
 (exfat-save vol "held.txt" small)
 (assert-true "unclean if mounted now" (get :unclean (exfat-mount (string-stream (cat (progn (stream-seek stream 0 +from_end) (str stream)))))))
 (exfat-end vol)
-(assert-eq "not busy again" 0 (logand (xf-flags stream) +exfat_flag_busy))
+(assert-eq "not busy again" 0 (logand (xf-flags stream) +exfat_vol_flag_busy))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;
 ; mounted again, it is all still there
@@ -177,7 +177,7 @@
 ;no run of free clusters is long enough, so this one has a chain
 (defq spread (xf-bytes 30000 99))
 (assert-true "save into the gaps" (exfat-save vol "spread.bin" spread))
-(assert-eq "it has a chain" :nil (elem-get (exfat-find vol "spread.bin") 4))
+(assert-eq "it has a chain" :nil (elem-get (exfat-find vol "spread.bin") +fs_entry_no_fat))
 (assert-eq "load from the gaps" spread (exfat-load vol "spread.bin"))
 (assert-eq "those left alone are whole" (xf-bytes 3000 7) (exfat-load vol "f7"))
 
@@ -259,7 +259,7 @@
 (assert-list-eq "a sound volume says nothing" '() (exfat-check xc_vol))
 ;a cluster of a file marked free, and another file then given it
 (defq xc_a (exfat-find xc_vol "a.bin"))
-(exfat-mark xc_vol (elem-get xc_a 3) :nil)
+(exfat-mark xc_vol (elem-get xc_a +fs_entry_start) :nil)
 (assert-true "in use, marked free" (xc-has (exfat-check xc_vol) "/a.bin: 1 clusters in use marked free"))
 ;one let go is given out only once the bitmap that has it free is written
 (exfat-sync xc_vol)
@@ -271,11 +271,11 @@
 (exfat-alloc xc_vol 1)
 (assert-true "had by nothing" (xc-has (exfat-check xc_vol) "1 clusters marked in use are had by nothing"))
 ;a file's cluster marked free, for the mend below
-(exfat-mark xc_vol (elem-get (exfat-find xc_vol "d/f0") 3) :nil)
+(exfat-mark xc_vol (elem-get (exfat-find xc_vol "d/f0") +fs_entry_start) :nil)
 ;a folder as it is kept that is not as the device has it
 (defq xc_d (exfat-find xc_vol "d"))
 (exfat-list xc_vol "d")
-(. (get :dirs xc_vol) :insert (elem-get xc_d 3) (list (list) (Fmap 1)))
+(. (get :dirs xc_vol) :insert (elem-get xc_d +fs_entry_start) (list (list) (Fmap 1)))
 (assert-true "a folder kept wrong" (xc-has (exfat-check xc_vol) "/d: the directory as it is kept"))
 (defun xc-mendable (lines)
 	;the lines a mend puts right
@@ -310,7 +310,7 @@
 ;let go in it is not given out again in it
 (bind '(xk_vol xk_stream) (xf-volume 0x200000))
 (exfat-save xk_vol "old.bin" (xf-bytes 5000 1))
-(defq xk_old (exfat-find xk_vol "old.bin") xk_old (exfat-chain xk_vol (elem-get xk_old 3) (third xk_old) (elem-get xk_old 4)))
+(defq xk_old (exfat-find xk_vol "old.bin") xk_old (exfat-chain xk_vol (elem-get xk_old +fs_entry_start) (third xk_old) (elem-get xk_old +fs_entry_no_fat)))
 (exfat-begin xk_vol)
 (exfat-delete xk_vol "old.bin")
 (exfat-save xk_vol "new.bin" (xf-bytes 9000 2))
@@ -318,7 +318,7 @@
 (assert-list-eq "a batch cut short leaves the device sound" '() (exfat-check (exfat-mount xk_stream)))
 (defq xk_new (exfat-find xk_vol "new.bin"))
 (assert-true "one let go is not given out in the same batch"
-	(notany (# (find %0 xk_old)) (exfat-chain xk_vol (elem-get xk_new 3) (third xk_new) (elem-get xk_new 4))))
+	(notany (# (find %0 xk_old)) (exfat-chain xk_vol (elem-get xk_new +fs_entry_start) (third xk_new) (elem-get xk_new +fs_entry_no_fat))))
 (exfat-end xk_vol)
 
 ;the clusters exFAT chooses of itself, 128KB on a volume over 32GB

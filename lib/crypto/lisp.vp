@@ -363,17 +363,18 @@
 	;(chacha20-xor key nonce counter data out offset length) -> out
 	;length bytes of data, from that offset, go to the same place in out,
 	;each xored with the next byte of the key stream of ChaCha20, RFC
-	;8439. The key is 32 bytes, the nonce 12, and counter is the number
-	;of the block of 64 bytes the offset is the start of. out can be the
-	;data itself. The work is :sys_crypto :chacha20.
+	;8439. The key is +aead_key_size bytes, the nonce +aead_nonce_size, and
+	;counter is the number of the block of 64 bytes the offset is the
+	;start of. out can be the data itself. The work is
+	;:sys_crypto :chacha20.
 
 	(entry '(:r0 :r1))
 
 	(gotoif-lisp-args-sig 'error :r1 7)
 	(list-bind-args :r1 '(:r2 :r3 :r4 :r5 :r6 :r7 :r8) '(:obj :obj :num :obj :obj :num :num))
 	(assign '((:r2 +str_length) (:r3 +str_length)) '(:r9 :r10))
-	(gotoif '(:r9 /= 32) 'error)
-	(gotoif '(:r10 /= 12) 'error)
+	(gotoif '(:r9 /= +aead_key_size) 'error)
+	(gotoif '(:r10 /= +aead_nonce_size) 'error)
 	(gotoif '(:r7 < 0) 'error)
 	(gotoif '(:r8 < 0) 'error)
 	(vp-cpy-rr :r7 :r9)
@@ -419,8 +420,8 @@
 	;info
 	;(poly1305-blocks state data offset count top) -> state
 	;count blocks of 16 bytes, from that offset of the data, are taken
-	;into the sum of Poly1305, RFC 8439. The state is 15 numbers of 64
-	;bits in a str, as :sys_crypto :poly1305_init makes it. top is 1 for
+	;into the sum of Poly1305, RFC 8439. The state is a +poly1305_state in
+	;a str, as :sys_crypto :poly1305_init makes it. top is 1 for
 	;whole blocks, and 0 for a last block that has had its own put in.
 	;The work is :sys_crypto :poly1305_blocks.
 
@@ -429,7 +430,7 @@
 	(gotoif-lisp-args-sig 'error :r1 5)
 	(list-bind-args :r1 '(:r2 :r3 :r4 :r5 :r6) '(:obj :obj :num :num :num))
 	(assign '((:r2 +str_length) (:r3 +str_length)) '(:r7 :r8))
-	(gotoif '(:r7 /= 120) 'error)
+	(gotoif '(:r7 /= +poly1305_state_size) 'error)
 	(gotoif '(:r4 < 0) 'error)
 	(gotoif '(:r5 < 0) 'error)
 	(gotoif '(:r6 < 0) 'error)
@@ -480,8 +481,8 @@
 	(gotoif-lisp-args-sig 'error :r1 3)
 	(list-bind-args :r1 '(:r2 :r3 :r4) '(:obj :obj :obj))
 	(assign '((:r2 +str_length) (:r3 +str_length)) '(:r5 :r6))
-	(gotoif '(:r5 /= 32) 'error)
-	(gotoif '(:r6 /= 12) 'error)
+	(gotoif '(:r5 /= +aead_key_size) 'error)
+	(gotoif '(:r6 /= +aead_nonce_size) 'error)
 
 	(vp-push :r0 :r2 :r3 :r4)
 	(assign '((:r4 +str_length)) '(:r1))
@@ -530,8 +531,8 @@
 	(gotoif-lisp-args-sig 'error :r1 3)
 	(list-bind-args :r1 '(:r2 :r3 :r4) '(:obj :obj :obj))
 	(assign '((:r2 +str_length) (:r3 +str_length)) '(:r5 :r6))
-	(gotoif '(:r5 /= 32) 'error)
-	(gotoif '(:r6 /= 12) 'error)
+	(gotoif '(:r5 /= +aead_key_size) 'error)
+	(gotoif '(:r6 /= +aead_nonce_size) 'error)
 
 	(assign '((:r4 +str_length)) '(:r1))
 	(vpif '(:r1 < +aead_tag_size))
@@ -724,8 +725,8 @@
 	;each xored with the next byte of the stream of AES, FIPS 197, of the
 	;counter block and those after it, its last 4 bytes counted up high
 	;first, as GCM has it. keys are the round keys of lib/crypto/aes.inc,
-	;176 bytes for AES-128 or 240 for AES-256, tables its four tables of
-	;a round and its box, counter is 16 bytes, for the block the offset is
+	;+aes_keys_128 or +aes_keys_256 bytes, tables its +aes_tables, the four
+	;of a round and its box, counter is 16 bytes, for the block the offset is
 	;the start of. out can be the data itself.
 
 	;the four columns of the state are numbers of 32 bits, the first byte
@@ -741,15 +742,15 @@
 		(each (lambda (sx shift table)
 				(vp-cpy-rr sx idx) (vp-shr-cr shift idx) (vp-and-cr 0xff idx) (vp-shl-cr 2 idx)
 				(vp-add-cr table idx) (vp-load-rrr-ui tab idx tm) (vp-xor-rr tm tc))
-			(list sb sc sd) '(8 16 24) '(1024 2048 3072))
+			(list sb sc sd) '(8 16 24) (list +aes_tables_row1 +aes_tables_row2 +aes_tables_row3))
 		(vp-load-rcr-ui rk (* k 4) tm) (vp-xor-rr tm tc))
 
 	(defun ae-last (tc sa sb sc sd k)
 		;a column of the last round, each byte through the box
-		(vp-cpy-rr sa idx) (vp-and-cr 0xff idx) (vp-add-cr 4096 idx) (vp-load-rrr-ub tab idx tc)
+		(vp-cpy-rr sa idx) (vp-and-cr 0xff idx) (vp-add-cr +aes_tables_box idx) (vp-load-rrr-ub tab idx tc)
 		(each (lambda (sx shift)
 				(vp-cpy-rr sx idx) (vp-shr-cr shift idx) (vp-and-cr 0xff idx)
-				(vp-add-cr 4096 idx) (vp-load-rrr-ub tab idx tm) (vp-shl-cr shift tm) (vp-or-rr tm tc))
+				(vp-add-cr +aes_tables_box idx) (vp-load-rrr-ub tab idx tm) (vp-shl-cr shift tm) (vp-or-rr tm tc))
 			(list sb sc sd) '(8 16 24))
 		(vp-load-rcr-ui rk (* k 4) tm) (vp-xor-rr tm tc))
 
@@ -767,10 +768,10 @@
 	(gotoif-lisp-args-sig 'error :r1 7)
 	(list-bind-args :r1 '(:r2 :r3 :r4 :r5 :r6 :r7 :r8) '(:obj :obj :obj :obj :obj :num :num))
 	(assign '((:r2 +str_length) (:r3 +str_length) (:r4 +str_length)) '(:r9 :r10 :r11))
-	(vpif '(:r9 /= 176))
-		(gotoif '(:r9 /= 240) 'error)
+	(vpif '(:r9 /= +aes_keys_128))
+		(gotoif '(:r9 /= +aes_keys_256) 'error)
 	(endif)
-	(gotoif '(:r10 /= 4352) 'error)
+	(gotoif '(:r10 /= +aes_tables_size) 'error)
 	(gotoif '(:r11 /= 16) 'error)
 	(gotoif '(:r7 < 0) 'error)
 	(gotoif '(:r8 < 0) 'error)

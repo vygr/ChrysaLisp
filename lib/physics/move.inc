@@ -187,9 +187,9 @@
 			(defq wx (+ (first spin) (first dw)) wy (+ (second spin) (second dw))
 				wz (+ (third spin) (third dw)) w (sqrt (+ (* wx wx) (* wy wy) (* wz wz)))
 				most (elem-get (get :spin_top this) id) k (if (and (> most +double_0) (> w most)) (/ most w) +double_1))
-			(elem-set spin 0 (* wx k))
-			(elem-set spin 1 (* wy k))
-			(elem-set spin 2 (* wz k)))
+			(elem-set spin +whirl_x (* wx k))
+			(elem-set spin +whirl_y (* wy k))
+			(elem-set spin +whirl_z (* wz k)))
 		this)
 
 	(defmethod :block ()

@@ -35,12 +35,12 @@
 		(eql (get :flat_sizes th_held) (get :flat_sizes th_hand))))
 (assert-true "held, each turned as by hand, its box too, to the bit" (th-same?))
 (assert-true "and its turn its tumble after its fit"
-	(eql (str (. th_held :turned 0)) (str (quat-mul (slice (first th_spins) 3 7) th_fit))))
+	(eql (str (. th_held :turned 0)) (str (quat-mul (slice (first th_spins) +whirl_turn_first +whirl_size) th_fit))))
 
 ;the things tumble: the held follow as the world refiles
 (each (lambda (s id)
 		(defq q (quat-axis-angle (th-at 0 1 1) (* +th_tumble (n2d (inc id)))))
-		(each! (lambda (v) (elem-set s (+ 3 (!)) v)) (list q))
+		(each! (lambda (v) (elem-set s (+ +whirl_turn_first (!)) v)) (list q))
 		(. th_hand :turn id (collide-after q (elem-get th_fits id))))
 	th_spins '(0 1 2 3))
 (assert-true "before it refiles, not yet" (not (th-same?)))
@@ -59,7 +59,7 @@
 (. th_held :still 0 :t)
 (assert-eq "one still, two held" 2 (length (get :held th_held)))
 (defq th_was (str (. th_held :turned 0)) th_q (quat-axis-angle (th-at 1 0 0) +th_tumble))
-(each! (lambda (v) (elem-set (first th_spins) (+ 3 (!)) v)) (list th_q))
+(each! (lambda (v) (elem-set (first th_spins) (+ +whirl_turn_first (!)) v)) (list th_q))
 (. th_held :refile)
 (assert-true "still, not turned as it refiles" (eql th_was (str (. th_held :turned 0))))
 (assert-true "the others followed" (eql (str (. th_held :turned 3)) (str (. th_hand :turned 3))))
@@ -103,10 +103,10 @@
 (assert-true "of its mesh, baked a box" (eql (first (. th_world :bound th_id)) :box))
 (assert-true "scaled" (eql (str (. th_world :bound th_id)) (str (list :box +double_4 +double_2 +double_1))))
 (assert-true "tumbling, its centre its middle turned with it, to the bit"
-	(eql (str (. th_world :centre th_id)) (str (nums-add th_place (quat-vec3-rot (slice th_spin 3 7) (th-at 2 0 0))))))
-(assert-true "and turned as it is" (eql (str (. th_world :turned th_id)) (str (slice th_spin 3 7))))
+	(eql (str (. th_world :centre th_id)) (str (nums-add th_place (quat-vec3-rot (slice th_spin +whirl_turn_first +whirl_size) (th-at 2 0 0))))))
+(assert-true "and turned as it is" (eql (str (. th_world :turned th_id)) (str (slice th_spin +whirl_turn_first +whirl_size))))
 (defq th_q (quat-axis-angle (th-at 1 1 1) (const (n2d 1.3))))
-(each! (lambda (v) (elem-set th_spin (+ 3 (!)) v)) (list th_q))
+(each! (lambda (v) (elem-set th_spin (+ +whirl_turn_first (!)) v)) (list th_q))
 (elem-set th_place 0 (const (n2d 60)))
 (. th_world :refile)
 (assert-true "it moves and tumbles, the world follows"

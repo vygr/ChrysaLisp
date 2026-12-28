@@ -104,8 +104,8 @@
 	;%4 = out parameters
 	;%5 = temp reg
 	(setd %5 :r13)
-	(defq m (method-lookup %0 %1) x (list) s (third m))
-	(if (eql (second m) :static)
+	(defq m (method-lookup %0 %1) x (list) s (elem-get m +method_in))
+	(if (eql (elem-get m +method_type) :static)
 		(throw "Abi methods must be virtual !" (list %0 %1)))
 	(if (or (find %2 s) (find %5 s))
 		(throw "Dispatch/Temp register conflicts with arg !" (list %2 %5 s)))
@@ -118,8 +118,8 @@
 	;args to where its ABI has them, pushes what does not fit, and keeps
 	;round the call the registers its ABI trashes
 	(assign %3 s)
-	(vp-call-abi %5 %2 (- (elem-get m 4) +ptr_size) (length s) x)
-	(if %4 (assign (elem-get m 3) %4)))
+	(vp-call-abi %5 %2 (- (elem-get m +method_slot) +ptr_size) (length s) x)
+	(if %4 (assign (elem-get m +method_out) %4)))
 
 (defun host-os-call (%0 %1 &optional %2 %3 %4 %5)
 	;%0 = class name
@@ -143,7 +143,7 @@
 	(defq m (method-lookup %0 %1))
 	(def-func (f-path %0 %1))
 		(vp-push :r13 :r14)
-		(host-os-call %0 %2 (third m) (elem-get m 3))
+		(host-os-call %0 %2 (elem-get m +method_in) (elem-get m +method_out))
 		(vp-pop :r13 :r14)
 		(vp-ret)
 	(def-func-end))

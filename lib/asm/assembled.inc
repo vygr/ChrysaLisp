@@ -9,6 +9,16 @@
 ; on.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+;what is declared of a function, (methods-of), each as registers, and what
+;(called-of) says of a call, the name of what is called and then the same
+(enums +declared 0
+	(enum trashes takes gives))
+(enums +called 0
+	(enum name trashes takes gives))
+;what (methods-of) gives, for (called-of)
+(enums +methods 0
+	(enum by_function class_db by_vtable))
+
 ;module
 (env-push)
 
@@ -147,9 +157,9 @@
 	(bits-of (regs-of said)))
 
 (defun methods-of (class_db)
-	; (methods-of class_db) -> (by_function class_db)
-	;what is declared of each method, by the function it is: (trashes
-	;takes gives), as bits. trashes is what the function's comment says
+	; (methods-of class_db) -> (by_function class_db by_vtable)
+	;what is declared of each method, by the function it is, a
+	;+declared, as bits. trashes is what the function's comment says
 	;it does
 	(defq by_function (Fmap 1021))
 	(. class_db :each (lambda (class entry)
@@ -166,8 +176,10 @@
 							;does, and what it takes only what they all do: so less is
 							;said to be gone by here than may be, never more
 							(. by_function :insert path (if was
-									(list (if (or (first was) (first now)) (logior (ifn (first was) 0) (ifn (first now) 0)))
-										(logand (second was) (second now)) (logior (third was) (third now)))
+									(list (if (or (elem-get was +declared_trashes) (elem-get now +declared_trashes))
+											(logior (ifn (elem-get was +declared_trashes) 0) (ifn (elem-get now +declared_trashes) 0)))
+										(logand (elem-get was +declared_takes) (elem-get now +declared_takes))
+										(logior (elem-get was +declared_gives) (elem-get now +declared_gives)))
 									now))))))))
 	(list by_function class_db (Fmap 101)))
 
@@ -186,7 +198,7 @@
 				(list? (defq to (second (elem-get all (inc at))))) (> (length to) 1)
 				(defq at (. labels :find (second to))) (< (inc at) (length all))
 				(str? (defq path (second (elem-get all (inc at)))))
-				(defq m (. by_function :find path)) (first m)
+				(defq m (. by_function :find path)) (elem-get m +declared_trashes)
 				(cat (list path) m)))
 		((call-rc jmp-rc)
 			(when (> (length inst) 4)

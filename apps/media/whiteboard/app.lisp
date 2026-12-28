@@ -981,7 +981,7 @@
 		(when (nempty? down)
 			(setq down (cwb-id-set down))
 			(each (lambda ((name flags items))
-					(unless (bits? flags 1) (cwb-draw-items *flight_b* (cwb-pick items down) m)))
+					(unless (bits? flags +cwb_layer_flag_hidden) (cwb-draw-items *flight_b* (cwb-pick items down) m)))
 				(cwb-layers (. *board* :get_doc))))
 		(when (get :float_back *board*)
 			(. *board* :draw_flight *flight_b* m :back)
@@ -1031,7 +1031,7 @@
 			(when (nempty? down)
 				(setq down (cwb-id-set down))
 				(each (lambda ((name flags items))
-						(unless (bits? flags 1) (cwb-draw-items onto (cwb-pick items down) m)))
+						(unless (bits? flags +cwb_layer_flag_hidden) (cwb-draw-items onto (cwb-pick items down) m)))
 					(cwb-layers (. *board* :get_doc))))
 			(if flying (. *board* :draw_flight onto m :front))
 			;what is on it, where each thing was when it was put there, and how
@@ -1307,10 +1307,11 @@
 	;say from 0 0 at 1. Its zoom is one it rests at
 	(defq view (. (. *board* :get_doc) :find :view))
 	(setq *zoom_to* :nil *pan_go* (list 0.0 0.0) *pan_x* 0.0 *pan_y* 0.0 *zoom* 1.0 *turn* 0)
-	(when (and (list? view) (>= (length view) 3) (every (const num?) view))
-		(setq *pan_x* (n2q (first view)) *pan_y* (n2q (second view)) *zoom* (zoom-magnet (n2q (third view))))
+	(when (and (list? view) (>= (length view) +cwb_view_turn) (every (const num?) view))
+		(setq *pan_x* (n2q (elem-get view +cwb_view_x)) *pan_y* (n2q (elem-get view +cwb_view_y))
+			*zoom* (zoom-magnet (n2q (elem-get view +cwb_view_zoom))))
 		;one kept before a board could be turned has no turn
-		(if (> (length view) 3) (setq *turn* (logand (n2i (elem-get view 3)) 3))))
+		(if (> (length view) +cwb_view_turn) (setq *turn* (logand (n2i (elem-get view +cwb_view_turn)) 3))))
 	;a file's pan is of a paper the document's size, the paper is the
 	;frame's: the same middle of what is seen, Chris: "I opened the
 	;test.cwb, and it didn't center on load"

@@ -26,6 +26,10 @@
 (import "lib/physics/bones.inc")
 (import "./kinds.inc")
 
+;a vertex of a machine's, a solid's, lib/mesh/solid.inc, and what it is of,
+;a +mech_of, ./kinds.inc
+(enums +mech_vert +solid_vert_size
+	(enum kind))
 ;what (mech-make) and (tank-make) give: its skeleton and each bone's
 ;mesh; then a mech's how far its legs are apart, its hips high, its
 ;stride, its ankles high, its knees and its pace, and a tank's, tank.inc
@@ -294,9 +298,9 @@
 			(joint :arm_l :body (neg ax) ay az) (joint :arm_r :body ax ay az) (joint :rack :body rx ry rz) (joint :lamp :body lx ly lz)
 			(joint :thigh_l :hips (neg apart) 0.0 0.0) (joint :shin_l :thigh_l 0.0 (neg thigh) 0.0) (joint :foot_l :shin_l 0.0 (neg shin) 0.0)
 			(joint :thigh_r :hips apart 0.0 0.0) (joint :shin_r :thigh_r 0.0 (neg thigh) 0.0) (joint :foot_r :shin_r 0.0 (neg shin) 0.0)))
-		;a mesh grown: its places, the first three of each vertex's eight
+		;a mesh grown: its places, the first three of each vertex
 		mesh (# (defq v (solid-verts %0) n (doubles big big big +double_1 +double_1 +double_1 +double_1 +double_1))
-			(nums-convert (nums-mul v (apply (const cat) (map (lambda (&ignore) n) (str-alloc (/ (length v) 8))))) (floats)))
+			(nums-convert (nums-mul v (apply (const cat) (map (lambda (&ignore) n) (str-alloc (/ (length v) +mech_vert_size))))) (floats)))
 		meshes (list (list '(:hips) (mesh (hips))) (list '(:body) (mesh (body))) (list '(:arm_l :arm_r) (mesh (gun)))
 			(list '(:rack) (mesh (rack))) (list '(:lamp) (mesh (mech-beacon))) (list '(:thigh_l :thigh_r) (mesh (mech-thigh thigh girth))) (list '(:shin_l :shin_r) (mesh (mech-shin shin girth)))
 			(list '(:foot_l :foot_r) (mesh (mech-foot ankle)))))

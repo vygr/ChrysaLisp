@@ -88,7 +88,7 @@
 ;order, so to the bit: each way round of a and b, added to c or not, with
 ;a bias or not, of doubles and of floats
 (defun nn-gemm-sums (c a b m n k flags bias)
-	(defq ta (/= 0 (logand flags 1)) tb (/= 0 (logand flags 2)) acc (/= 0 (logand flags 4))
+	(defq ta (bits? flags +gemm_a_turned) tb (bits? flags +gemm_b_turned) acc (bits? flags +gemm_add)
 		out (slice c 0 -1) zero (first (nn-consts c)))
 	(each! (lambda ()
 			(defq i (!))
@@ -118,7 +118,7 @@
 						(if bs (nn-gemm c a b m n k flags bs) (nn-gemm c a b m n k flags))
 						(unless (eql c want) (setq bad (list flags (not (not bs))))))
 					(list :nil bias)))
-			'() 0 8)
+			'() 0 (<< 1 +gemm_size))
 		(assert-eq (cat "a matrix times a matrix, every way, of " kind) :nil bad))
 	'(:doubles :floats))
 (assert-true "a gemm of no rows, or no columns, leaves c"
@@ -313,7 +313,7 @@
 			'(:relu :sigmoid :tanh))
 		(assert-eq (cat "activations and slopes native, of " kind) '() bad))
 	'(:doubles :floats))
-(assert-error "an activation of one kind only" (nn-act-slope 3 (doubles +double_1) (floats +float_1)) {(nn-act-slope code a d) wrong_types})
+(assert-error "an activation of one kind only" (nn-act-slope +nn_act_tanh (doubles +double_1) (floats +float_1)) {(nn-act-slope code a d) wrong_types})
 
 ;a net's gradients made 0 again, a pool layer's empty vectors passed by
 (defq nn_cg (nn-zeros nn_conv))

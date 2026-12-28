@@ -41,7 +41,7 @@
 	(if (ends-with "/" folder) (cat folder name) (cat folder "/" name)))
 
 (defun host-bytes (file)
-	(if (defq info (pii-fstat file)) (second info) 0))
+	(if (defq info (pii-fstat file)) (elem-get info +fstat_fsize) 0))
 
 (defun side-rows (side)
 	;what is in the folder a side is at, a row each, (name folder bytes
@@ -219,7 +219,7 @@
 	(cond
 		((side-host? side)
 			(while (and (> (length text) 1) (ends-with "/" text)) (setq text (slice text 0 -2)))
-			(if (and (defq info (pii-fstat text)) (folder-mode? (third info)))
+			(if (and (defq info (pii-fstat text)) (folder-mode? (elem-get info +fstat_mode)))
 				(go-to s text)
 				(. *status* :set_text (cat "No folder " text " here."))))
 		(:t (go-to s (trim text "/")))))

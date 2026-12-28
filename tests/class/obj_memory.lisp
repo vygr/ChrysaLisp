@@ -71,9 +71,9 @@
 ;the little the test's own steps hold, not the megabyte
 (defun mm-cycle () (length (str-alloc 1000000)))
 (mm-cycle)
-(defq mm_used (elem-get (kernel-stats :t) 5))
+(defq mm_used (elem-get (kernel-stats :t) +kernel_stat_mem_inuse))
 (mm-cycle)
-(assert-true "a host block given back" (< (- (elem-get (kernel-stats :t) 5) mm_used) 100000))
+(assert-true "a host block given back" (< (- (elem-get (kernel-stats :t) +kernel_stat_mem_inuse) mm_used) 100000))
 
 ; --- a size its field can not hold is refused ---
 (assert-error "str-alloc past a str's 32 bit length" (str-alloc 0x100000000) {(str-alloc size) not_valid_index})

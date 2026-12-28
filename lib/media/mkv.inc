@@ -16,6 +16,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./reel.inc")
+(import "./struct.inc")
 
 ;module
 (env-push)
@@ -45,7 +46,7 @@
 		"A_EAC3" "ec-3" "A_MPEG/L3" "mp3" "A_FLAC" "flac" "A_OPUS" "opus")
 	;how many samples a packet of each of these is, of one with no
 	;DefaultDuration, as a recorder may leave it out
-	:packets (list "mp4a" 1024 "ac-3" 1536 "ec-3" 1536 "mp3" 1152))
+	:packets (list "mp4a" +aac_frame "ac-3" 1536 "ec-3" 1536 "mp3" 1152))
 
 (defun mkv-vint (s at)
 	; (mkv-vint str at) -> (value bytes marked)
@@ -86,12 +87,12 @@
 (defun mkv-asc (name rate channels)
 	; (mkv-asc name rate channels) -> str
 	;an AudioSpecificConfig of AAC-LC of a rate and channels, or if the
-	;name ends /SBR, of type 5, SBR on a core of half the rate
+	;name ends /SBR, of +aac_type_sbr, on a core of half the rate
 	(defq rates '(96000 88200 64000 48000 44100 32000 24000 22050 16000 12000 11025 8000 7350)
 		index (lambda (r) (ifn (some (# (if (= %0 r) (!))) rates) 4))
 		fields (if (ends-with "/SBR" name)
-			(list 5 5 (index (/ rate 2)) 4 channels 4 (index rate) 4 2 5 0 3)
-			(list 2 5 (index rate) 4 channels 4 0 3))
+			(list +aac_type_sbr 5 (index (/ rate 2)) 4 channels 4 (index rate) 4 +aac_type_lc 5 0 3)
+			(list +aac_type_lc 5 (index rate) 4 channels 4 0 3))
 		bits 0 count 0)
 	(each (lambda ((v w)) (setq bits (logior (<< bits w) v) count (+ count w))) (partition fields 2))
 	;the bits high first, made whole bytes

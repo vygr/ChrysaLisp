@@ -1817,7 +1817,7 @@
 			(nums-add to +zero_way at)
 			(nums-add to +zero_way (. mover :place thing))
 			(nums-add (first (vessel-going n)) +zero_way (. mover :vel thing))
-			(each (# (elem-set spin (+ 3 (!)) %0)) turn))
+			(each (# (elem-set spin (+ +whirl_turn_first (!)) %0)) turn))
 		(when (nql moves was)
 			(elem-set hold +vessel_hold_moves moves)
 			(if (< n (length vessels)) (times (length (elem-get (get :skins hulls) n)) (. loose :walls_move (skin-key n (!)) moves))))
@@ -3394,14 +3394,14 @@
 		pixel (/ (* +double_2 +spread_y) (n2d (second size)))
 		;the sun's map, if the GPU draws the frame, about the station
 		gpu (. render :gpu?) view_sides (view-sides forward right up spread_x +spread_y)
-		sun_fresh (or (not sun_kept) (bits? frames 1) (view-ball? view_sides eye +zero_way +station_round))
+		sun_fresh (or (not sun_kept) (odd? frames) (view-ball? view_sides eye +zero_way +station_round))
 		sun_lens (if sun_fresh (setq sun_kept (sun-lens +zero_way sun_way +sun_size +sun_deep :nil)) sun_kept)
 		;and the close one round the eye, a little ahead of it, its middle
 		;a pixel of it at a time, so the shade of what is still stays still
 		close_lens (sun-lens (nums-add eye (nums-scale forward (* +close_size +close_ahead))) sun_way
 			+close_size +close_deep +close_texels)
 		;and each ship's, its own, and what throws shade into them
-		ships_drawn (ship-maps view_sides (not (bits? frames 1))) ship_lenses (map (# (elem-get %0 +ship_map_lens)) ship_maps) parts (if (station?) (station-parts station_frame seconds (elem-get world +world_stalk)) '()) insts (station-insts)
+		ships_drawn (ship-maps view_sides (not (odd? frames))) ship_lenses (map (# (elem-get %0 +ship_map_lens)) ship_maps) parts (if (station?) (station-parts station_frame seconds (elem-get world +world_stalk)) '()) insts (station-insts)
 		casters (if gpu (sun-casters parts))
 		;the sight where the pointer is, when you aim, a way one long ahead
 		sight (and (nql mode :auto) stick

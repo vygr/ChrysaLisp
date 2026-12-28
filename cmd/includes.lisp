@@ -74,7 +74,7 @@
 
 ;what is in a form, its comments and empty lines left out
 (defun words-of (node)
-	(filter (# (not (find (first %0) '(:comment :blank)))) (third node)))
+	(filter (# (not (find (elem-get %0 +tree_node_kind) '(:comment :blank)))) (elem-get node +tree_node_body)))
 
 ;what a file includes, its (include) lines alone: an (import) is made
 ;once, in the environment that first asks for it, so what it defines
@@ -128,7 +128,7 @@
 						((defq prefix (third (second kids)))
 							(push names (cat prefix "_size"))
 							(each (lambda (kid)
-									(and (eql (first kid) :form)
+									(and (eql (elem-get kid +tree_node_kind) :form)
 										(find (third (first (defq words (words-of kid)))) '("enum" "bit"))
 										(each! (lambda (word) (push names (cat prefix "_" (third word))))
 											(list words) 1)))

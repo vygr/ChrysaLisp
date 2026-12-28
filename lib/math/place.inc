@@ -4,6 +4,11 @@
 ; what places many things in a call, lib/wreck/lisp.vp
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+;an instance as (quat-place-all) has it: where it is, what is its own,
+;and its turn; what is after them is its own as well
+(enums +placed 0
+	(enum x y z own qx qy qz qw))
+
 (defun floats-in (base at &rest regs)
 	;floats one after another from at of base, to doubles
 	(each (lambda (r) (vp-load-rcf base (* (+ at (!)) +int_size) (vp-reg-single r))) regs)
@@ -12,8 +17,8 @@
 (defun quat-place-all (insts end stride p q iter two)
 	;the instances from insts to end, singles, one at least, stride bytes
 	;apart, each turned by the doubles at q, w x y z, about the origin, then
-	;moved by the three at p: its place the first three of it, its turn the
-	;four from the fifth, x y z w. Trashes insts iter two and every double
+	;moved by the three at p: its place and its turn as +placed has them.
+	;Trashes insts iter two and every double
 	;the matrix of the turn, its nine, as (quat-mat4x4) makes them
 	(vp-ddef (m0 m1 m2 m3 m4 m5 m6 m7 m8 x y z t0 t1 t2 t3))
 	(vp-simd vp-load-rcd `(,q) '(0 8 16 24) `(,t3 ,x ,y ,z))
@@ -45,7 +50,7 @@
 	;the places
 	(vp-cpy-rr insts iter)
 	(loop-start)
-		(floats-in iter 0 x y z)
+		(floats-in iter +placed_x x y z)
 		(each (lambda (row)
 				(bind '(a b c) row)
 				(vp-simd vp-cpy-dd (list a b c) `(,t0 ,t1 ,t2))
@@ -55,7 +60,7 @@
 				(vp-load-rcd p (* (!) +long_size) t3)
 				(vp-add-dd t3 t0)
 				(vp-cvt-df t0 (vp-reg-single t0))
-				(vp-store-frc (vp-reg-single t0) iter (* (!) +int_size)))
+				(vp-store-frc (vp-reg-single t0) iter (* (+ +placed_x (!)) +int_size)))
 			(list (list m0 m1 m2) (list m3 m4 m5) (list m6 m7 m8)))
 		(vp-add-rr stride iter)
 	(loop-until `(,iter = ,end))
@@ -65,7 +70,7 @@
 	(vp-simd vp-load-rcd `(,q) '(0 8 16 24) `(,a ,b ,c ,d))
 	(vp-simd vp-neg-dd `(,b ,c ,d) `(,nb ,nc ,nd))
 	(loop-start)
-		(floats-in insts 4 x y z w)
+		(floats-in insts +placed_qx x y z w)
 		(each (lambda (row)
 				(vp-simd vp-cpy-dd (slice row 0 4) `(,t0 ,t1 ,t2 ,t3))
 				(vp-simd vp-mul-dd `(,w ,x ,y ,z) `(,t0 ,t1 ,t2 ,t3))
@@ -73,6 +78,6 @@
 				(vp-add-dd t2 t0)
 				(vp-cvt-df t0 (vp-reg-single t0))
 				(vp-store-frc (vp-reg-single t0) insts (* (last row) +int_size)))
-			(list (list a nb nc nd 7) (list b a nd c 4) (list c d a nb 5) (list d nc b a 6)))
+			(list (list a nb nc nd +placed_qw) (list b a nd c +placed_qx) (list c d a nb +placed_qy) (list d nc b a +placed_qz)))
 		(vp-add-rr stride insts)
 	(loop-until `(,insts = ,end)))

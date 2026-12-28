@@ -17,7 +17,12 @@
 	(long mtime fsize)
 	(ushort mode))
 
-;the mode of a file, a +stat_mode or the third of what (pii-fstat) says:
+;what (pii-fstat) says of a file, a list: when it was written, in seconds,
+;how many bytes it is, and its mode
+(enums +fstat 0
+	(enum mtime fsize mode))
+
+;the mode of a file, a +stat_mode or the +fstat_mode of what (pii-fstat) says:
 ;the bits that are its kind, a folder or a file, and who may read, write
 ;and run it, the bit its owner may run it by, and one that is its owner's
 ;alone, to read and write

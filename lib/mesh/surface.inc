@@ -3,6 +3,7 @@
 
 (import "././math/matrix.inc")
 (import "././math/random.inc")
+(import "./cube.inc")
 
 ;module
 (env-push)
@@ -184,6 +185,16 @@
 		(:t (vec-add p1 (vec-scale (vec-sub p2 p1 +doubles_tmp3)
 					(/ (- isolevel valp1) (- valp2 valp1)) +doubles_tmp3)))))
 
+;where each of the cube's edges is cut, :nil of one that is not: the twelve
+;written out of the table of them, so nothing is looked up as it runs
+(defmacro cube-cuts (cube grid level)
+	; (cube-cuts cube grid level) -> (vertex | :nil ...)
+	(cat '(list) (map (lambda ((a b))
+			`(if (bits? ,cube ,(<< 1 (!))) (vertex-interp ,level
+				(elem-get ,grid ,(+ +gridcell_p0 a)) (elem-get ,grid ,(+ +gridcell_p0 b))
+				(elem-get ,grid ,(+ +gridcell_v0 a)) (elem-get ,grid ,(+ +gridcell_v0 b)))))
+		+cube_edges)))
+
 ;given a grid cell and an isolevel, calculate the triangular
 ;facets required to represent the isosurface through the cell.
 ;return the list of triangular facets, at most 5 triangular facets.
@@ -208,19 +219,7 @@
 			;cube is entirely in/out of the surface
 			'())
 		(:t ;find the vertices where the surface intersects the cube
-			(defq vertlist (list
-					(if (bits? cube 1) (vertex-interp isolevel (elem-get grid +gridcell_p0) (elem-get grid +gridcell_p1) (elem-get grid +gridcell_v0) (elem-get grid +gridcell_v1)) :nil)
-					(if (bits? cube 2) (vertex-interp isolevel (elem-get grid +gridcell_p1) (elem-get grid +gridcell_p2) (elem-get grid +gridcell_v1) (elem-get grid +gridcell_v2)) :nil)
-					(if (bits? cube 4) (vertex-interp isolevel (elem-get grid +gridcell_p2) (elem-get grid +gridcell_p3) (elem-get grid +gridcell_v2) (elem-get grid +gridcell_v3)) :nil)
-					(if (bits? cube 8) (vertex-interp isolevel (elem-get grid +gridcell_p3) (elem-get grid +gridcell_p0) (elem-get grid +gridcell_v3) (elem-get grid +gridcell_v0)) :nil)
-					(if (bits? cube 16) (vertex-interp isolevel (elem-get grid +gridcell_p4) (elem-get grid +gridcell_p5) (elem-get grid +gridcell_v4) (elem-get grid +gridcell_v5)) :nil)
-					(if (bits? cube 32) (vertex-interp isolevel (elem-get grid +gridcell_p5) (elem-get grid +gridcell_p6) (elem-get grid +gridcell_v5) (elem-get grid +gridcell_v6)) :nil)
-					(if (bits? cube 64) (vertex-interp isolevel (elem-get grid +gridcell_p6) (elem-get grid +gridcell_p7) (elem-get grid +gridcell_v6) (elem-get grid +gridcell_v7)) :nil)
-					(if (bits? cube 128) (vertex-interp isolevel (elem-get grid +gridcell_p7) (elem-get grid +gridcell_p4) (elem-get grid +gridcell_v7) (elem-get grid +gridcell_v4)) :nil)
-					(if (bits? cube 256) (vertex-interp isolevel (elem-get grid +gridcell_p0) (elem-get grid +gridcell_p4) (elem-get grid +gridcell_v0) (elem-get grid +gridcell_v4)) :nil)
-					(if (bits? cube 512) (vertex-interp isolevel (elem-get grid +gridcell_p1) (elem-get grid +gridcell_p5) (elem-get grid +gridcell_v1) (elem-get grid +gridcell_v5)) :nil)
-					(if (bits? cube 1024) (vertex-interp isolevel (elem-get grid +gridcell_p2) (elem-get grid +gridcell_p6) (elem-get grid +gridcell_v2) (elem-get grid +gridcell_v6)) :nil)
-					(if (bits? cube 2048) (vertex-interp isolevel (elem-get grid +gridcell_p3) (elem-get grid +gridcell_p7) (elem-get grid +gridcell_v3) (elem-get grid +gridcell_v7)) :nil)))
+			(defq vertlist (cube-cuts cube grid isolevel))
 			;return the triangles, three edges each of the case's span of them
 			(defq te (elem-get +tri_start cubeindex) te_end (elem-get +tri_start (inc cubeindex)) out (list))
 			(while (< te te_end)

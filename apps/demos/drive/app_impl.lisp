@@ -1473,7 +1473,7 @@
 	;short
 	(defq now (pii-time))
 	(and (not live_reel) (> now live_reel_at)
-			(defq made (if (defq info (pii-fstat +race_file)) (first info)))
+			(defq made (if (defq info (pii-fstat +race_file)) (elem-get info +fstat_mtime)))
 			(/= made live_reel_made)
 		(setq live_reel_made made live_race (live-read)
 			live_follow (some (lambda (thing) (if (eql (first thing) :race_end) (second (first (second thing))))) live_race)))

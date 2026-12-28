@@ -41,9 +41,9 @@
 	;move ends in 1
 	(defq verts (solid-verts s))
 	(each! (lambda ()
-			(defq i (+ from (* (!) 8)))
-			(elem-set verts (+ i 3) (+ (const (n2d +tank_marks)) (fn (elem-get verts (inc i)) (elem-get verts (+ i 2))))))
-		'() 0 (/ (- (length verts) from) 8)))
+			(defq i (+ from (* (!) +mech_vert_size)))
+			(elem-set verts (+ i +solid_vert_w) (+ (const (n2d +tank_marks)) (fn (elem-get verts (+ i +solid_vert_y)) (elem-get verts (+ i +solid_vert_z))))))
+		'() 0 (/ (- (length verts) from) +mech_vert_size)))
 
 (defun tank-pod (phase)
 	; (tank-pod phase) -> solid

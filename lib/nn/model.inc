@@ -42,6 +42,7 @@
 
 (import "././math/vector.inc")
 (import "././collections/tree.inc")
+(import "./consts.inc")
 
 ;native, lib/nn/lisp.vp
 (ffi (path-to-absolute "./scale_bytes") nn-scale-bytes)
@@ -51,9 +52,9 @@
 (ffi (path-to-absolute "./gemm") nn-gemm)
 ; (nn-gemm c a b m n k flags [bias]) -> c
 ;the m by n c the m by k a times the k by n b, each a vector of its rows:
-;flags 1 a is given turned, k rows of m, 2 b is, n rows of k, 4 added to
-;c, else c is each row's bias, or 0, and the product. Of one kind, doubles
-;or floats
+;flags of +gemm: +gemm_a_turned a is given turned, k rows of m,
+;+gemm_b_turned b is, n rows of k, +gemm_add added to c, else c is each
+;row's bias, or 0, and the product. Of one kind, doubles or floats
 (ffi (path-to-absolute "./im2col") nn-im2col)
 ; (nn-im2col planes c h w k s pad patches) -> patches
 ;the k by k patches of c planes of h by w, s apart, from pad before the
@@ -72,16 +73,23 @@
 ;no block is
 (ffi (path-to-absolute "./act") nn-act)
 ; (nn-act code a) -> a
-;an activation of each number in place, 1 a ReLU, 2 a sigmoid, 3 tanh
+;an activation of each number in place, code a +nn_act
 (ffi (path-to-absolute "./act_slope") nn-act-slope)
 ; (nn-act-slope code a d) -> d
 ;the error d at the outputs a of an activation taken back through it
 
+;a model
+(enums +nn_model 0
+	(enum layers params kind loss description))
 ;a layer of a model, offsets counts of numbers, its shape :nil for a dense
-;layer, (c h w k s pad f oh ow) for a conv, (c h w q oh ow) for a pool, the
-;planes it takes and those it gives
+;layer, a +nn_conv for a conv, a +nn_pool for a pool
 (enums +nn_layer 0
 	(enum kind ins outs act name weights biases shape))
+;the shape of a conv, and of a pool: the planes it takes and those it gives
+(enums +nn_conv 0
+	(enum c h w k s pad f oh ow))
+(enums +nn_pool 0
+	(enum c h w q oh ow))
 
 ;the activations there are, :softmax the last layer's and no other's;
 ;the losses there are
@@ -101,9 +109,8 @@
 
 (defun nn-model (description &optional kind)
 	; (nn-model description [kind]) -> model
-	;(layers params kind loss description), each layer (kind ins outs act
-	;name weights biases shape), the kind of its numbers :doubles, or
-	;:floats, its loss :cross_entropy or :mse
+	;a +nn_model, each layer a +nn_layer, the kind of its numbers :doubles,
+	;or :floats, its loss :cross_entropy or :mse
 	(bind '(c &optional h w) (rest (first description)))
 	(setd h 1 w 1)
 	(defq at 0 layers (list) loss :cross_entropy)
@@ -159,7 +166,7 @@
 	(case kind
 		(:dense (list outs ins outs))
 		(:conv
-			(bind '(c & & k & & f &ignore) (elem-get layer +nn_layer_shape))
+			(enum-bind +nn_conv (elem-get layer +nn_layer_shape) c k f)
 			(list 1 (* f c k k) f))
 		(:t '(0 0 0))))
 
@@ -168,21 +175,21 @@
 	;how many numbers feed one of its units
 	(bind '(kind ins &ignore) layer)
 	(case kind
-		(:conv (bind '(c & & k &ignore) (elem-get layer +nn_layer_shape)) (* c k k))
+		(:conv (enum-bind +nn_conv (elem-get layer +nn_layer_shape) c k) (* c k k))
 		(:t ins)))
 
 (defun nn-kind (model)
 	; (nn-kind model) -> :doubles | :floats
-	(third model))
+	(elem-get model +nn_model_kind))
 
 (defun nn-loss-kind (model)
 	; (nn-loss-kind model) -> :cross_entropy | :mse
-	(elem-get model 3))
+	(elem-get model +nn_model_loss))
 
 (defun nn-description (model)
 	; (nn-description model) -> description
 	;what the model was made of
-	(elem-get model 4))
+	(elem-get model +nn_model_description))
 
 (defun nn-vector (model)
 	; (nn-vector model) -> doubles | floats
@@ -219,13 +226,13 @@
 	(* +double_1/2 (n2d (nums-dot d d))))
 
 (defun nn-layers (model)
-	; (nn-layers model) -> ((kind ins outs act name weights biases) ...)
-	(first model))
+	; (nn-layers model) -> ((kind ins outs act name weights biases shape) ...)
+	(elem-get model +nn_model_layers))
 
 (defun nn-params (model)
 	; (nn-params model) -> count
 	;how many numbers the model has
-	(second model))
+	(elem-get model +nn_model_params))
 
 (defun nn-ins (model)
 	; (nn-ins model) -> count
@@ -295,7 +302,7 @@
 		(map (# (fill (nn-vector model) (elem-get %0 +nn_layer_outs) zero)) layers)
 		(map (lambda (layer)
 				(when (eql (first layer) :conv)
-					(bind '(c & & k & & & oh ow) (elem-get layer +nn_layer_shape))
+					(enum-bind +nn_conv (elem-get layer +nn_layer_shape) c k oh ow)
 					(list (fill (nn-vector model) (* c k k oh ow) zero) (fill (nn-vector model) (* c k k oh ow) zero)
 						(fill (nn-vector model) (* oh ow) one))))
 			layers)))
@@ -304,9 +311,9 @@
 	; (nn-activate act a) -> a
 	;an activation of a layer's scores, in place, native but for softmax
 	(case act
-		(:relu (nn-act 1 a))
-		(:sigmoid (nn-act 2 a))
-		(:tanh (nn-act 3 a))
+		(:relu (nn-act +nn_act_relu a))
+		(:sigmoid (nn-act +nn_act_sigmoid a))
+		(:tanh (nn-act +nn_act_tanh a))
 		(:softmax
 			;its biggest taken from all first, so none overflows
 			(defq top (reduce (const max) a (first a)))
@@ -319,9 +326,9 @@
 	;an error d at a layer's outputs a taken back through its activation,
 	;in place, the slope of it written by the outputs
 	(case act
-		(:relu (nn-act-slope 1 a d))
-		(:sigmoid (nn-act-slope 2 a d))
-		(:tanh (nn-act-slope 3 a d)))
+		(:relu (nn-act-slope +nn_act_relu a d))
+		(:sigmoid (nn-act-slope +nn_act_sigmoid a d))
+		(:tanh (nn-act-slope +nn_act_tanh a d)))
 	d)
 
 (defun nn-forward (model net x scratch)
@@ -387,10 +394,10 @@
 				(bind '(c h w k s pad f oh ow) shape)
 				(bind '(patches dpatches ones) work)
 				(defq places (* oh ow) n (* c k k))
-				(nn-gemm gbiases d ones f 1 places 4)
-				(nn-gemm (first grows) d patches f n places 6)
+				(nn-gemm gbiases d ones f 1 places +gemm_add)
+				(nn-gemm (first grows) d patches f n places (const (bit-mask +gemm_b_turned +gemm_add)))
 				(when back
-					(nn-gemm dpatches (first rows) d n places f 1)
+					(nn-gemm dpatches (first rows) d n places f +gemm_a_turned)
 					(nn-col2im dpatches c h w k s pad back)))
 			(:pool
 				(bind '(c h w q &ignore) shape)

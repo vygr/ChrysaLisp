@@ -629,7 +629,7 @@
 
 	(defmethod :flood_ctx ()
 		; (. pcb :flood_ctx) -> ctx
-		;what the native flood is given of the board, made once
+		;what the native flood is given of the board, a +flood_ctx, made once
 		(unless (defq ctx (get :ctx this))
 			(raise :nodes :deform_idx :deform_pts :width :height :depth)
 			(defq layer (first (get :layers (get :layers this))))

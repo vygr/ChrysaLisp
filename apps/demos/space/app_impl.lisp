@@ -576,7 +576,7 @@
 				(bind '(level morph) lod)
 				(bind '(nx ny nz) (nums-add r eye r))
 				(push out (list (+ (elem-get +mesh_rocks level) kind)
-					(cat (list (list 'model (quat-model (slice spin 3 7) bulk nx ny nz))
+					(cat (list (list 'model (quat-model (slice spin +whirl_turn_first +whirl_size) bulk nx ny nz))
 						(list 'lens view) (list 'eye eye) (list 'rock_patch patch) (list 'rock_bulk bulk)
 						(list 'morph morph))
 						(rock-buoy nx ny nz))

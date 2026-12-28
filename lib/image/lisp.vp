@@ -1,6 +1,7 @@
 (include "lib/asm/func.inc")
 (include "class/nums/class.inc")
 (include "class/lisp/class.inc")
+(include "./struct.inc")
 
 (defun png-unfilter-loop (by body)
 	;i on to len, x the byte of the row at i made x + by, body loads both
@@ -68,8 +69,9 @@
 	;:r1-:r6
 	;info
 	;(png-unfilter-row row prev kind step) -> row, the filter of a row of
-	;a PNG undone in place: 1 by the byte step to the left, 2 by the one
-	;above in prev, 3 by half of both, 4 by Paeth's guess of the three.
+	;a PNG undone in place, kind a +png_filter: by the byte step to the
+	;left, by the one above in prev, by half of both, or by Paeth's guess
+	;of the three.
 	;prev is as long as row, of 0 for the first row
 
 	(structure slot 0
@@ -95,7 +97,7 @@
 	(vp-lea-rcr :r0 +str_data row)
 	(vp-xor-rr i i)
 
-	(vpif `(,x = 1))
+	(vpif `(,x = +png_filter_sub))
 		;by the byte step to the left, from step on
 		(vp-cpy-rr step i)
 		(vpif `(,i < ,len))
@@ -104,17 +106,17 @@
 			(png-unfilter-loop by (lambda ()
 				(vp-simd vp-load-rrr-ub `(,row ,left) `(,i) `(,x ,by))))
 		(endif)
-	(elseif `(,x = 2))
+	(elseif `(,x = +png_filter_up))
 		;by the one above
 		(vpif `(,i < ,len))
 			(png-unfilter-loop by (lambda ()
 				(vp-simd vp-load-rrr-ub `(,row ,prev) `(,i) `(,x ,by))))
 		(endif)
-	(elseif `(,x = 3))
+	(elseif `(,x = +png_filter_average))
 		(vpif `(,i < ,len))
 			(png-unfilter-average)
 		(endif)
-	(elseif `(,x = 4))
+	(elseif `(,x = +png_filter_paeth))
 		(vpif `(,i < ,len))
 			(png-unfilter-paeth)
 		(endif)
@@ -231,12 +233,12 @@
 	(vp-lea-rrr w2 w2 w4)
 	(vp-cpy-cr 255 opaque)
 	(vpif `(,left /= 0))
-		(vpif `(,colour = 0))
+		(vpif `(,colour = +png_grey))
 			;grey
 			(png-pixels-loop w1 (lambda ()
 				(vp-load-rcr-ub sample 0 x)
 				(vp-simd vp-store-rrc-b `(,x ,x ,x ,opaque) `(,pix) '(0 1 2 3))))
-		(elseif `(,colour = 2))
+		(elseif `(,colour = +png_rgb))
 			;red green blue
 			(png-pixels-loop w3 (lambda ()
 				(vp-load-rrr-ub sample w2 x)
@@ -246,9 +248,9 @@
 				(vp-load-rcr-ub sample 0 x)
 				(vp-store-rrc-b x pix 2)
 				(vp-store-rrc-b opaque pix 3)))
-		(elseif `(,colour = 3))
+		(elseif `(,colour = +png_palette))
 			(png-pixels-palette)
-		(elseif `(,colour = 4))
+		(elseif `(,colour = +png_grey_alpha))
 			;grey and alpha
 			(png-pixels-loop w2 (lambda ()
 				(vp-load-rcr-ub sample 0 x)
@@ -1093,7 +1095,7 @@
 	(assign `((,cs +array_begin)) `(,cs))
 	(jpg-geom geom at)
 	(save-fields :rsp '(slot_cp slot_val slot_hs slot_vs slot_bw) `(,cs ,val ,h ,v ,w))
-	(vpif `(,kind /= 1))
+	(vpif `(,kind /= +jpg_scan_dc_next))
 		(assign `((,codes +array_begin)) `(,codes))
 		(jpg-code-load codes '(slot_cmax slot_cvp slot_cmin slot_cvals))
 	(endif))
@@ -1295,11 +1297,11 @@
 	(vp-add-rr x y)
 	(vp-shl-cr 6 y)
 	(assign `(,y) '((:rsp slot_base)))
-	(vpif `(,kind = 0))
+	(vpif `(,kind = +jpg_scan_dc_first))
 		(jpg-scan-dc-first)
-	(elseif `(,kind = 1))
+	(elseif `(,kind = +jpg_scan_dc_next))
 		(jpg-scan-dc-next)
-	(elseif `(,kind = 2))
+	(elseif `(,kind = +jpg_scan_ac_first))
 		(jpg-scan-ac-first)
 	(else)
 		(jpg-scan-ac-next)
@@ -1318,13 +1320,14 @@
 	;(jpg-prog-mcus kind in state codes grids geom vals my mx count start
 	;end low zigzag) -> vals, count MCUs of a scan of a progressive JPEG,
 	;from MCU mx of row my, every block of every component of the scan
-	;into its numbers, in rows, as the standard's G.1.2. kind 0 the first
-	;bits of the dcs; 1 the next bit of each; 2 the first bits of the acs
-	;from start to end; 3 the next bit of each. Of each component, codes
-	;its code, of jpg-code, :nil for kind 1, grids its numbers, geom its
+	;into its numbers, in rows, as the standard's G.1.2. kind a
+	;+jpg_scan: the first bits of the dcs, the next bit of each, the first
+	;bits of the acs from start to end, or the next bit of each. Of each
+	;component, codes its code, of jpg-code, :nil for the next bit of the
+	;dcs, grids its numbers, geom its
 	;sampling h and v and how many blocks a row of its numbers is, three
-	;numbers a component, and vals its last dc, of kind 0, or the blocks
-	;still to pass over, of 2 and 3, kept there. A scan of one component
+	;numbers a component, and vals its last dc, or of the acs the blocks
+	;still to pass over, kept there. A scan of one component
 	;is of its blocks, not of MCUs: its sampling is given as 1 and 1, and
 	;my and mx are a row and a column of its blocks
 

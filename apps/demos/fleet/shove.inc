@@ -303,7 +303,7 @@
 		; (. shoves :felt key mover thing) -> :t | :nil
 		;has what is loose changed how one goes, in the step since it was
 		;lent, (:lend): it goes so now, (:going)
-		(defq big (. this :find key) vel (. mover :vel thing) spin (slice (elem-get (get :spins mover) thing) 0 3))
+		(defq big (. this :find key) vel (. mover :vel thing) spin (slice (elem-get (get :spins mover) thing) +whirl_rate_first +whirl_turn_first))
 		(when (> (+ (vec-dist vel (elem-get big +big_vel)) (vec-dist spin (elem-get big +big_spin))) +shove_least)
 			(elem-set big +big_vel (cat vel))
 			(elem-set big +big_spin spin)

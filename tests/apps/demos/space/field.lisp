@@ -137,7 +137,7 @@
 ;tumbling: a rock struck off its middle spins about the way across where
 ;it was struck and the way the strike went, one struck through its middle
 ;not at all; and it turns, its quaternion staying of length 1
-(defun sf-spin (rock) (slice (elem-get rock 4) 0 3))
+(defun sf-spin (rock) (slice (elem-get rock +asteroid_spin) +whirl_rate_first +whirl_turn_first))
 (setq rocks (list (sf-rock 500 500 500 0 0 0 10) (sf-rock 700 500 500 0 0 0 10)))
 (rock-strike (first rocks) (doubles +sf_500 (const (n2d 504)) (const (n2d 491))) (doubles +double_0 +double_0 +double_1))
 (bind '(wx wy wz) (sf-spin (first rocks)))
@@ -145,10 +145,10 @@
 (rock-strike (second rocks) (doubles (const (n2d 700)) +sf_500 (const (n2d 491))) (doubles +double_0 +double_0 +double_1))
 (assert-true "struck through its middle, not at all" (every (# (= %0 +double_0)) (sf-spin (second rocks))))
 (times 120 (rocks-move +frame_dt))
-(bind '(& & & qw qx qy qz) (elem-get (first rocks) 4))
+(bind '(qw qx qy qz) (slice (elem-get (first rocks) +asteroid_spin) +whirl_turn_first +whirl_size))
 (assert-true "it has turned, about x" (and (< qw (const (n2d 0.99))) (> (abs qx) +double_1/10) (< (abs qy) +sf_0_001)))
 (assert-true "its quaternion of length 1" (< (abs (- (+ (* qw qw) (* qx qx) (* qy qy) (* qz qz)) +double_1)) (const (/ +double_1 (n2d 1000000)))))
-(assert-true "the matrix of it turns up about x" (< (abs (elem-get (quat-mat4x4 (slice (elem-get (first rocks) 4) 3 7)) 4)) +sf_0_001))
+(assert-true "the matrix of it turns up about x" (< (abs (elem-get (quat-mat4x4 (slice (elem-get (first rocks) +asteroid_spin) +whirl_turn_first +whirl_size)) 4)) +sf_0_001))
 
 ;a buoy at a swarm calm long enough goes to a cluster with none, and one
 ;in open space stays, however calm
@@ -228,7 +228,7 @@
 ;spin held: a small rock no faster than +spin_most, a big one no faster
 ;than its surface going round at +rim_most; a nuke's blast calms it
 (setq rocks (list (sf-rock 500 500 500 0 0 0 4) (sf-rock 700 500 500 0 0 0 48)) rock_parting (fill (nums) 2 0) rock_start (fill (nums) 2 1))
-(defun sf-w (rock) (sqrt (nums-dot (slice (elem-get rock 4) 0 3) (slice (elem-get rock 4) 0 3))))
+(defun sf-w (rock) (sqrt (nums-dot (slice (elem-get rock +asteroid_spin) +whirl_rate_first +whirl_turn_first) (slice (elem-get rock +asteroid_spin) +whirl_rate_first +whirl_turn_first))))
 (rock-spin 0 (const (n2d 50)) +double_0 +double_0)
 (rock-spin 1 (const (n2d 50)) +double_0 +double_0)
 (assert-true "a small rock's spin held to the most" (< (abs (- (sf-w (first rocks)) +spin_most)) +sf_0_001))
@@ -418,7 +418,7 @@
 ;world, held turned as it tumbles, and the field goes on with them
 (setq rocks (make-rocks))
 (defq sf_world (rocks-world) sf_fit (quat-axis-angle (doubles +double_0 +double_1 +double_0) (const (n2d 0.3)))
-	sf_kind (elem-get (first rocks) 3)
+	sf_kind (elem-get (first rocks) +asteroid_kind)
 	sf_shape (list (doubles +double_0 +double_0 +double_0) sf_fit (list :box +double_1 (const (n2d 0.6)) +sf_0_8)))
 (rocks-shaped sf_kind sf_shape +double_1)
 (defq sf_bodies (filter (# (not (. sf_world :sensor? %0))) (. sf_world :bodies 0)))
@@ -427,14 +427,14 @@
 (assert-eq "each of the kind held" (length (filter (# (= (elem-get %0 3) sf_kind)) rocks)) (length (get :held sf_world)))
 (times 30 (rocks-move +frame_dt) (. sf_world :refile) (rocks-collide +frame_dt))
 (assert-true "the field goes on, the boxes turned as their rocks tumble"
-	(eql (str (. sf_world :turned (first sf_bodies))) (str (quat-mul (slice (elem-get (first rocks) 4) 3 7) sf_fit))))
+	(eql (str (. sf_world :turned (first sf_bodies))) (str (quat-mul (slice (elem-get (first rocks) +asteroid_spin) +whirl_turn_first +whirl_size) sf_fit))))
 
 ;a rock's model matrix made in one, as the three made and multiplied
 (import "lib/math/matrix.inc")
 (defq sf_spin (cat (doubles +double_0 +double_0 +double_0) (quat-axis-angle (doubles +double_1 +double_1 +double_0) (const (n2d 0.7)))))
 (assert-true "a rock's model matrix, as the three of it multiplied"
 	(< (reduce max (map (# (abs (- %0 %1)))
-			(quat-model (slice sf_spin 3 7) +double_7 +double_10 +sf_20 (const (n2d 30)))
+			(quat-model (slice sf_spin +whirl_turn_first +whirl_size) +double_7 +double_10 +sf_20 (const (n2d 30)))
 			(mat4x4-mul (mat4x4-translate +double_10 +sf_20 (const (n2d 30)))
-				(mat4x4-mul (quat-mat4x4 (slice sf_spin 3 7)) (mat4x4-scale +double_7 +double_7 +double_7))))
+				(mat4x4-mul (quat-mat4x4 (slice sf_spin +whirl_turn_first +whirl_size)) (mat4x4-scale +double_7 +double_7 +double_7))))
 		+double_0) (const (/ +double_1 (n2d 1000000)))))

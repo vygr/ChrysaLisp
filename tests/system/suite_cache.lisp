@@ -33,12 +33,12 @@
 	'("cmd/echo.lisp" "cmd/wc.lisp") (sort (cat sc_held)))
 
 ;what is known of a file, when it was changed, a hash, and what it names
-(defq sc_info (test-file-info "lib/crypto/poly1305.inc"))
+(defq sc_info (test-file-info "lib/crypto/sha256.inc"))
 (assert-eq "all that is known of a file" +test_file_size (length sc_info))
-(assert-eq "when it was changed" (age "lib/crypto/poly1305.inc") (first sc_info))
+(assert-eq "when it was changed" (age "lib/crypto/sha256.inc") (first sc_info))
 (assert-eq "a hash of 32 hex digits" 32 (length (second sc_info)))
 (assert-list-eq "it has no imports, it names only the native function it calls"
-	'("lib/crypto/lisp.vp#poly1305_blocks") (third sc_info))
+	'("lib/crypto/lisp.vp#sha256_blocks") (third sc_info))
 ;the native code under everything is the core's, a library's is only under
 ;what calls it, by the function: a change to AES is not a change to SHA-256
 (assert-true "no library's native code is under every module"

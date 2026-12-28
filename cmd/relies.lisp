@@ -97,6 +97,16 @@
 	; (regs-in mask) -> (reg ...)
 	(filter (# (/= 0 (logand mask (bit-of %0)))) +regs))
 
+;what an instruction does to the general registers, as bits, and, of a
+;call, what it calls, a +called, :nil if that is not known
+(enums +regs_flow 0
+	(enum reads writes called))
+
+;what is found of one thing called: how many places lean on it, the
+;registers they do, and the functions they are in
+(enums +relied 0
+	(enum sites regs who))
+
 (defun flow-of (inst)
 	; (flow-of inst) -> (reads writes)
 	;the general registers an instruction reads and those it writes, as
@@ -139,7 +149,7 @@
 	(when (defq got (insts-of function))
 		(bind '(insts labels start all) got)
 		(defq count (length insts) next (next-of insts labels start)
-			me (. (first methods) :find function) gives (if me (third me) 0)
+			me (. (elem-get methods +methods_by_function) :find function) gives (if me (elem-get me +declared_gives) 0)
 			;what each instruction reads, writes, and, of a call, what is
 			;called. A jump out is a call and then the end
 			flows (map (lambda (inst)
@@ -149,7 +159,8 @@
 							(defq called (called-of inst all labels methods)
 								base (if (find op '(call-rc jmp-rc)) (bit-of (second inst)) 0))
 							(if called
-								(list (logior base (third called)) (logior (second called) (elem-get called 3)) called)
+								(list (logior base (elem-get called +called_takes))
+									(logior (elem-get called +called_trashes) (elem-get called +called_gives)) called)
 								(list (logior base (bits-of (rest inst))) 0 :nil)))
 						;a call of the host: the first register is one it uses to
 						;get there, and is written. The rest it reads
@@ -196,10 +207,10 @@
 					(setq changed :t))))
 		;wanted after a call, trashed by it as declared, and not given by it
 		(each (lambda (flow)
-				(when (defq called (third flow))
+				(when (defq called (elem-get flow +regs_flow_called))
 					;what does not come back has nothing read after it
-					(defq at (!) bad (if (find (first called) +left_out) 0
-							(logand (after-of at) (second called) (lognot (elem-get called 3)))))
+					(defq at (!) bad (if (find (elem-get called +called_name) +left_out) 0
+							(logand (after-of at) (elem-get called +called_trashes) (lognot (elem-get called +called_gives)))))
 					(when (/= bad 0)
 						;the first instruction after it, by where control goes, that
 						;reads one of them: where to look
@@ -210,10 +221,10 @@
 							(unless (find to seen)
 								(push seen to)
 								(cond
-									((/= 0 (logand one (first (elem-get flows to)))) (setq reader to))
-									((/= 0 (logand one (second (elem-get flows to)))))
+									((/= 0 (logand one (elem-get (elem-get flows to) +regs_flow_reads))) (setq reader to))
+									((/= 0 (logand one (elem-get (elem-get flows to) +regs_flow_writes))))
 									(:t (each (# (push todo %0)) (elem-get next to))))))
-						(push found (list at (first called) bad reader)))))
+						(push found (list at (elem-get called +called_name) bad reader)))))
 			flows)
 		found))
 
@@ -249,7 +260,7 @@
 							((eql (first was) 'push) (push before (list :push i (bits-of (rest was)) 0)) (setq going :nil))
 							((and (eql (first was) 'store-rrc) (eql (third was) :rsp))
 								(push before (list :slot i (bit-of (second was)) (elem-get was 3))))
-							((setq changed (logior changed (second (flow-of was)))))))
+							((setq changed (logior changed (elem-get (flow-of was) +regs_flow_writes))))))
 					(setq i at going :t)
 					(defq changed_after changed)
 					(while (and going (< (setq i (inc i)) count) (< i (+ at +saves_near)))
@@ -261,7 +272,7 @@
 							((and (eql (first was) 'load-rcr) (eql (second was) :rsp))
 								(push after (list :slot i (bit-of (elem-get was 3)) (third was) changed_after))
 								(setq changed_after (logior changed_after (bit-of (elem-get was 3)))))
-							((setq changed_after (logior changed_after (second (flow-of was)))))))
+							((setq changed_after (logior changed_after (elem-get (flow-of was) +regs_flow_writes))))))
 					;a push with its pop, a place written with the same place read
 					;back into the register it was written from
 					(each (lambda ((kind i regs slot))
@@ -296,9 +307,9 @@
 												(reader (cat ", read at " (str reader))) (", wanted where it ends"))))
 									(defq entry (. by_called :find name))
 									(unless entry (. by_called :insert name (setq entry (list 0 0 (list)))))
-									(elem-set entry 0 (inc (first entry)))
-									(elem-set entry 1 (logior (second entry) bad))
-									(unless (find function (third entry)) (push (third entry) function)))
+									(elem-set entry +relied_sites (inc (elem-get entry +relied_sites)))
+									(elem-set entry +relied_regs (logior (elem-get entry +relied_regs) bad))
+									(unless (find function (elem-get entry +relied_who)) (push (elem-get entry +relied_who) function)))
 								found)))
 					functions)
 				(defq rows (list))

@@ -41,7 +41,7 @@
 		b (. m :add (tc-at 3 0 0) (tc-at -2 0 0)))
 	(. m :set a :gyre +double_1)
 	m)
-(defun tc-spin (m) (slice (first (get :spins m)) 0 3))
+(defun tc-spin (m) (slice (first (get :spins m)) +whirl_rate_first +whirl_turn_first))
 (defq tc_m (tc-mover))
 (. tc_m :hit 0 1 (tc-at 1 0 0) +double_0 +double_0 +double_0 :nil (tc-at 1 0 0))
 (assert-true "hit through its middle, no spin" (tc-near? (tc-spin tc_m) (tc-at 0 0 0)))
@@ -64,7 +64,7 @@
 (defq tc_m (tc-mover))
 (. tc_m :hit 0 1 (tc-at 1 0 0) +double_0 +double_0 +double_0 :nil (tc-at 1 1 0))
 (times 30 (. tc_m :step (/ +double_1 (const (n2d 60)))))
-(defq tc_turn (slice (first (get :spins tc_m)) 3 7))
+(defq tc_turn (slice (first (get :spins tc_m)) +whirl_turn_first +whirl_size))
 (. tc_world :move_owner :thing (tc-at 60 50 50) tc_turn)
 (assert-true "the thing turned by its spin, its part with it"
 	(eql (str (. tc_world :turned tc_box)) (str (quat-mul tc_turn tc_fit))))

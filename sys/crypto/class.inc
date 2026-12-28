@@ -7,10 +7,7 @@
 
 ;ChaCha20 and Poly1305 of RFC 8439, on memory, for native code: what seals
 ;a link over the internet, service/net/link.vp, and what lib/crypto's Lisp
-;natives call. A Poly1305 state is +poly1305_state_size bytes, h then r
-;then 5 times the top four of r, then the slot of the top bit
-
-(defcvar '+poly1305_state_size 120)
+;natives call. A Poly1305 state is a +poly1305_state of struct.inc
 
 (def-class :sys_crypto :nil
 	(dec-method :chacha20 sys/crypto/chacha20 :static (:r0 :r1 :r2 :r3 :r4 :r5))

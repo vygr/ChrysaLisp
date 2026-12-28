@@ -204,7 +204,7 @@
 	;triangles, 3 numbers a corner
 	(defq solid (solid-make :t))
 	(solid-loft solid rings (const (doubles)))
-	(apply (const cat) (map (# (slice %0 0 3)) (partition (solid-verts solid) 6))))
+	(apply (const cat) (map (# (slice %0 +solid_bare_at_first (inc +solid_bare_at_last))) (partition (solid-verts solid) +solid_bare_size))))
 
 (defun section-solids-of (section)
 	; (section-solids-of section) -> (runs extras)

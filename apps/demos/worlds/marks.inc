@@ -33,6 +33,11 @@
 (enums +machine 0
 	(enum jaw ram plate burnt post beam fire door))
 
+;which ways a cell is open, so which ways water runs in it: east or west,
+;north or south
+(bits +open 0
+	(bit across down))
+
 ;how big a pool of glue is, and a tunnel's mouth, cells
 (defq +glue_wide 0.48 +mouth_wide 0.38)
 

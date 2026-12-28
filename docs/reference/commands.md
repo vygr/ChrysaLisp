@@ -110,7 +110,8 @@ Usage: check [options] [path] ...
             .shader, which is of a language of its own.
     coded   a number where a call takes a code that has a
             name: (stream-seek s 0 0) is +from_start,
-            (host-new? 6) is +host_can_post.
+            (host-new? 6) is +host_can_post, (bits? way 2)
+            is one of a (bits), and (odd? n) asks of a 1.
     twice   a key that a (scatter (Fmap) key val ...) is given
             two times: only the last is had by it.
     halves  in a .shader, one name held against two halves or
@@ -615,7 +616,7 @@ Usage: edit [options] [path] ...
 ```
 ## files
 ```code
-Usage: files [options] [prefix] [postfix]
+Usage: files [options] [prefix] [postfix ...]
 
     options:
         -h --help: this help info.
@@ -623,15 +624,16 @@ Usage: files [options] [prefix] [postfix]
         -a --all: all dependencies.
         -d --dirs: directories.
 
-    Find all paths that match the prefix and postfix.
-    A prefix that names a file is that file, if it ends
-    with the postfix.
+    Find all paths that match the prefix and any of
+    the postfixes. A prefix that names a file is that
+    file, if it ends with one of them.
 
         prefix default "."
 		postfix default ""
 
 	eg.
 	files -a apps/ .lisp
+	files . .inc .lisp .md
 ```
 ## fmt
 ```code

@@ -461,7 +461,7 @@
 					(save-fields :rsp '(slot_x slot_y) `(,x ,y))
 
 					(switch)
-					(vpcase `(,c = 3))
+					(vpcase `(,c = +font_element_quad))
 						;quadto
 						(call :path :pop_back2 '((:rsp slot_path)))
 						(vp-rdef (pth pos_x pos_y x y x1 y1 eps data ox oy pixels)
@@ -482,7 +482,7 @@
 						(vp-add-cr +font_quad_element_size data)
 						(save-fields :rsp '(slot_pos_x slot_pos_y slot_data) `(,x1 ,y1 ,data))
 						(break)
-					(vpcase `(,c = 2))
+					(vpcase `(,c = +font_element_curve))
 						;curveto
 						(call :path :pop_back2 '((:rsp slot_path)))
 						(vp-rdef (pth pos_x pos_y x y x1 y1 x2 y2 eps data ox oy pixels)
@@ -505,7 +505,7 @@
 						(vp-add-cr +font_curve_element_size data)
 						(save-fields :rsp '(slot_pos_x slot_pos_y slot_data) `(,x2 ,y2 ,data))
 						(break)
-					(vpcase `(,c = 1))
+					(vpcase `(,c = +font_element_line))
 						;lineto
 					(vp-label 'lineto)
 						(call :path :push_back2 '((:rsp slot_path) (:rsp slot_x) (:rsp slot_y)))
@@ -513,7 +513,7 @@
 						(vp-add-cr +font_line_element_size :r2)
 						(save-fields :rsp '(slot_data slot_pos_x slot_pos_y) '(:r2 :r0 :r1))
 						(break)
-					(vpcase `(,c = 0))
+					(vpcase `(,c = +font_element_move))
 						;moveto
 						(call :path :create :nil '((:rsp slot_path)))
 						(call :list :push_back '((:rsp slot_paths) (:rsp slot_path)))
