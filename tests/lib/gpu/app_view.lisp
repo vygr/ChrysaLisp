@@ -7,9 +7,10 @@
 (import "lib/gpu/app_view.inc")
 
 ;a render, busy or not, drawing with the GPU or the nodes, and a ladder
-;that keeps what it is told
+;that keeps what it is told. It was last given work a good while from now,
+;so that is not asked for till a test says, however slow the machine is
 (defclass Av-render () :nil
-	(def this :kind :gpu :out :nil :took 700 :ticks 0 :last (pii-time) :got (list))
+	(def this :kind :gpu :out :nil :took 700 :ticks 0 :last (+ (pii-time) (* 600 +second)) :got (list))
 	(defmethod :files () '("v" "p"))
 	(defmethod :ready (pairs) (push (get :got this) (length pairs)) (slice pairs (min 2 (length pairs)) -1))
 	(defmethod :busy () (get :out this))
