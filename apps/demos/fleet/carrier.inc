@@ -16,6 +16,7 @@
 ; that, over and under it, is ship as any other.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "./kinds.inc")
 (import "./yard.inc")
 (import "./craft.inc")
 
@@ -77,7 +78,7 @@
 	(defq mid (nums-scale (nums-add lo hi) +double_1/2) in (if right (third lo) (third hi)))
 	(cat (if (= col (dec +hangar_in))
 			(list (block-leaf :hangar (doubles (first lo) (second lo) (if right in (- in +wall_thin))) (doubles (first hi) (second hi) (if right (+ in +wall_thin) in))
-				(n2d +face_white) id +double_0 +double_0)) '())
+				(n2d +face_white_leaf) id +double_0 +double_0)) '())
 		(if (and (= col 1) (= (% i +mouth_bays) (/ +mouth_bays 2)))
 			(cat (list (block-leaf :hangar (nums-sub (doubles (first mid) (second lo) (third mid)) (const (doubles +stand_half +double_0 +stand_half)))
 					(nums-add (doubles (first mid) (+ (second lo) +craft_up) (third mid)) (const (doubles +stand_half +double_-1 +stand_half))) (n2d +face_steel) id +double_0 +double_0))

@@ -525,9 +525,9 @@
 	;floor or a ceiling, never seen from outside; a ruin's none, open to
 	;the sky
 	(map (lambda ((x0 z0 x1 z1 y0 y1 k &ignore))
-			(defq r (+ (case (n2i k) (12 +reveal_brick) (:t +reveal)) +top_near))
+			(defq r (+ (case (n2i k) (+facade_brick +reveal_brick) (:t +reveal)) +top_near))
 			(list (+ x0 r) (- x1 r) y0 (- y1 +top_near) (+ z0 r) (- z1 r)))
-		(filter (# (/= (n2i (elem-get %0 +box_kind)) 15)) ms)))
+		(filter (# (/= (n2i (elem-get %0 +box_kind)) +facade_ruin)) ms)))
 
 (defun parts-seen? (boxes v q)
 	; (parts-seen? boxes v q) -> :t | :nil

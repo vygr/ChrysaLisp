@@ -10,6 +10,7 @@
 (import "lib/consts/scodes.inc")
 (import "lib/consts/numbers.inc")
 (import "./bake.inc")
+(import "./kinds.inc")
 (import "./level.inc")
 (import "./fetch.inc")
 (import "./walk.inc")
@@ -1156,8 +1157,8 @@
 	(each (lambda ((a b c d))
 			(each (lambda (i)
 					(push out (elem-get corners i) (const (doubles +double_0 +double_0))
-						(doubles (n2d px) (n2d py) (n2d pw) (n2d ph)) +double_1 +double_1
-						(n2d (ifn pn 1)) +double_1 +double_0 +double_0))
+						(doubles (n2d px) (n2d py) (n2d pw) (n2d ph)) +double_1 (const (n2d +vertex_kind_sky))
+						(n2d (ifn pn 1)) +double_1 (const (n2d +effect_none)) +double_0))
 				(list a b c a c d c b a d c a)))
 		'((0 1 2 3) (4 5 6 7) (0 1 5 4) (3 2 6 7) (0 3 7 4) (1 2 6 5)))
 	(nums-convert out (floats)))

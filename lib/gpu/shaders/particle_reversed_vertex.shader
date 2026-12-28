@@ -7,6 +7,9 @@
 ; to the other.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/kind.shader")
+(import "lib/gpu/kinds.inc")
+
 ;its depth reversed, (view-lens) :reversed
 (defreversed)
 
@@ -42,7 +45,7 @@
 		shade (fract (* 37.0 (+ (:x axis) (:y axis) (:z axis)))))
 	(defq wide (max (:y more) (* (length to) pixel pixels)))
 	(cond
-		((< shape 0.5)
+		((kind-to shape +particle_shard)
 			;its corners a unit from its middle and a third of a turn apart,
 			;made here, the mesh's corner saying only which, so the edge its
 			;pixel shader finds, (shard-edge), is of the triangle drawn
@@ -50,7 +53,7 @@
 				tip (if (> (:y corner) 0.0) (vec3 0.0 1.0 0.0)
 					(vec3 (if (> (:x corner) 0.0) "0.8660254" "-0.8660254") -0.5 0.0)))
 			(setq local tip place (+ at (* (turned tip axis c s) (:y more))) facing (turned normal axis c s)))
-		((< shape 1.5)
+		((kind-to shape +particle_streak)
 			;square to the line from the eye and its way now
 			(defq way (normalize (+ vel (* gravity age))) square (cross to way))
 			(if (< (dot square square) 0.0001) (setq square (cross way (vec3 1.0 0.0 0.0))))
@@ -58,13 +61,13 @@
 			(setq place (+ at (* side (* (:x corner) half)) (* lift (* (:y corner) half))
 					(* way (* (:z corner) long fade)))
 				facing (+ (* side (:x normal)) (* lift (:y normal)) (* way (:z normal)))))
-		((> shape 3.5)
+		((kind-from shape +particle_puff)
 			;a puff, a shard's corners round its middle facing the eye, its
 			;size the circle they hold
 			(setq local (if (> (:y corner) 0.0) (vec3 0.0 1.0 0.0)
 					(vec3 (if (> (:x corner) 0.0) "0.8660254" "-0.8660254") -0.5 0.0))
 				place (+ at (* (+ (* right (:x local)) (* up (:y local))) (* 2.0 wide))) facing (normalize (- eye at))))
-		((> shape 2.5)
+		((kind-from shape +particle_disc)
 			;a disc of exhaust, a shard's corners round its middle, its size
 			;the circle they hold, square to its axis, the way its motor went,
 			;not turned to the eye: stacked along a trail they fill its width

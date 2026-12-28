@@ -18,6 +18,8 @@
 (import "apps/demos/armour/mirror.shader")
 (import "lib/gpu/shaders/lights.shader")
 (import "lib/gpu/shaders/beacon.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/armour/kinds.inc")
 
 (definput :vec3 sun daylight above haze eye)
 (definput :float pixel night)
@@ -66,20 +68,20 @@
 	(if (> (:z a) (max (:x a) (:y a))) (setq across (vec2 (:x stood) (:y stood))))
 	(if (> (:y a) (max (:x a) (:z a))) (setq across (vec2 (:x stood) (:z stood))))
 	(cond
-		((< of 1.5)
+		((kind-to of +mech_of_second)
 			(defq hue (:xyz paint))
-			(if (> of 0.5) (setq hue (:xyz trim)))
+			(if (kind-from of +mech_of_second) (setq hue (:xyz trim)))
 			;its plates' joints, and here and there a chip to the metal
 			(defq seams (max (plate-joint (:x across) 0.9 foot) (plate-joint (:y across) 0.75 foot))
 				chipped (clamp (* 10.0 (- (+ (* rough 0.45) (* speck 0.55)) 0.72)) 0.0 1.0)
 				over_it (mix (* (vec3 0.16 0.17 0.17) daylight) (mix haze above (clamp (* 2.0 (:y r)) 0.0 1.0)) (ease -0.04 0.04 (:y r))))
 			(setq metal chipped wall (* hue (* 0.75 (- 1.0 (* 0.7 seams))))
 				over (* (- 1.0 chipped) (- 1.0 seams) (coat-seen hue daylight over_it (* stood flake) (coat-edge on) toward glinted (- 1.0 (ease (* 0.4 flake_far) flake_far far))))))
-		((< of 2.5) (setq metal 1.0))
-		((< of 3.5) (setq wall glass_dark lit_up 0.5 metal 0.0
+		((kind-to of +mech_of_metal) (setq metal 1.0))
+		((kind-to of +mech_of_glass) (setq wall glass_dark lit_up 0.5 metal 0.0
 			over (* (sky-in d n place sun daylight above haze waves pixel far lamps_on) (+ 0.4 (* 0.5 (* (- 1.0 on) (- 1.0 on)))))))
-		((< of 4.5) (setq glow (vec3 2.2 0.3 0.12) wall (vec3 0.0) metal 0.0))
-		((< of 5.5) (setq glow (vec3 0.25 1.5 0.15) wall (vec3 0.0) metal 0.0))
+		((kind-to of +mech_of_glow) (setq glow (vec3 2.2 0.3 0.12) wall (vec3 0.0) metal 0.0))
+		((kind-to of +mech_of_nose) (setq glow (vec3 0.25 1.5 0.15) wall (vec3 0.0) metal 0.0))
 		(:t ;amber as it looks about, and with the walker seen the colour of
 			;its paint, at its brightest
 			(defq coat (:xyz paint) lamp_tone (mix beacon_colour (/ coat (max (max (:x coat) (:y coat)) (:z coat))) (:w trim)))

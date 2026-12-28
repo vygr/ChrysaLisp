@@ -13,6 +13,8 @@
 
 (import "apps/demos/fleet/vessel.shader")
 (import "lib/gpu/shaders/sun_place.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/fleet/kinds.inc")
 
 (defreversed)
 
@@ -41,22 +43,22 @@
 	;along it; a bulkhead; a side wall, its ports a row along the middle of
 	;it, those of a bulkhead too, not of a wall's edge, a name by how far up the hull it is; an upper or a lower face; and
 	;a chamfer; and the ways its marks along and round it grow, as it stood
-	(defq go (vec3 1.0 0.0 0.0) up (quat-turn q0 (vec3 0.0 0.0 1.0)) along (:x stood) round (:z l) plain (if (or (< kind 1.5) (and (> kind 8.5) (< kind 9.5))) 0.0 kind) row (floor (:y start)))
+	(defq go (vec3 1.0 0.0 0.0) up (quat-turn q0 (vec3 0.0 0.0 1.0)) along (:x stood) round (:z l) plain (if (or (kind-to kind +face_windows) (is-kind kind +face_name)) (float +face_hull) kind) row (floor (:y start)))
 	(cond
-		((> kind 9.5)
+		((kind-from kind +face_leaf_first)
 			(if (> (abs (:x normal)) 0.9) (setq along (:z l) go up) (setq along (:x l)))
 			(if (< (abs (:y normal)) 0.9) (setq round (:y l) up (quat-turn q0 (vec3 0.0 1.0 0.0)))))
-		((and (> kind 6.5) (< kind 7.5)) (setq along (:x position)))
-		((and (> (abs (:x n0)) 0.9) (< (abs (- kind 1.0)) 0.5) (< (:x whole) (:z whole)))
+		((is-kind kind +face_plasma) (setq along (:x position)))
+		((and (> (abs (:x n0)) 0.9) (is-kind kind +face_windows) (< (:x whole) (:z whole)))
 			(setq go (vec3 0.0 0.0 1.0) up (vec3 0.0 1.0 0.0) along (:z stood) round (+ (* port_high (+ row 0.5)) (- (:y l) (* 0.5 (:y whole))))))
 		((> (abs (:x n0)) 0.9) (setq go (vec3 0.0 1.0 0.0) up (vec3 0.0 0.0 1.0) along (:y stood) round (:z stood) kind plain))
 		((> side 0.9)
 			(setq round (:y stood) up (vec3 0.0 1.0 0.0))
-			(if (> kind 8.5) (setq round (* round (:x s))))
-			(if (< (abs (- kind 1.0)) 0.5) (setq round (+ (* port_high (+ row 0.5)) (- (:y l) (* 0.5 (:y whole)))))))
+			(if (kind-from kind +face_name) (setq round (* round (:x s))))
+			(if (is-kind kind +face_windows) (setq round (+ (* port_high (+ row 0.5)) (- (:y l) (* 0.5 (:y whole)))))))
 		(:t (if (> (abs (:y n0)) 0.9) (setq round (:z stood) up (vec3 0.0 0.0 1.0))) (setq kind plain)))
 	;a fighter's squad for its colour, ./craft.inc
-	(if (and (> kind 17.5) (< kind 18.5)) (setq round (:w size)))
+	(if (is-kind kind +face_squad) (setq round (:w size)))
 	(setq marks (vec3 along round (+ kind out)))
 	;its face as its taper turns it
 	(defq grow (/ (- s1 s0) (max (:x whole) 0.0001)) nu (/ normal (max whole (vec3 0.0001)))

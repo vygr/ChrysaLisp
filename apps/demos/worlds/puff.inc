@@ -16,29 +16,28 @@
 (import "lib/math/random.inc")
 (import "./happen.inc")
 (import "./roll.inc")
+(import "./marks.inc")
 
-;the kinds there are; what each is drawn as, ./puff.shader's; and of each its
-;colour, what it is drawn as, how long one lasts, seconds, how hard it is
+;the kinds there are; and of each its
+;colour, what it is drawn as, a +puff_as, how long one lasts, seconds, how hard it is
 ;pulled down, cells a second a second, or up, how big one is, how fast it
 ;goes out and up, how thick it is at its middle and how soft its edge. A
 ;chip is of the wall's colours, in its light, ./chip.shader, not of its own
 (enums +puff 0
 	(enum dust snow sand drop bubble leaf straw spark stone sprinkle))
-(enums +puff_as 0
-	(enum soft leaf straw bubble chip))
 (enums +puffed 0
 	(enum colour as life pull big out up most soft))
-(defq *puffs* (map (lambda ((colour &rest nums)) (cat (list (apply (const doubles) (map (const n2d) colour))) (map (const n2d) nums))) '(
-	((1.05 1.02 0.96) 0 1.9 -0.7 0.1 0.35 0.7 0.6 0.5)
-	((1.0 1.0 1.0) 0 1.0 -2.6 0.065 0.5 1.1 0.9 0.45)
-	((1.1 0.95 0.68) 0 0.8 -4.5 0.05 0.6 1.3 0.9 0.4)
-	((0.9 0.98 1.0) 0 0.6 -7.0 0.035 0.9 1.9 0.9 0.3)
-	((0.85 1.0 1.0) 3 1.4 0.6 0.055 0.15 0.35 0.9 0.1)
-	((0.5 0.78 0.14) 1 1.3 -1.8 0.1 0.6 1.3 1.0 0.1)
-	((1.1 0.88 0.36) 2 1.1 -2.4 0.085 0.6 1.3 1.0 0.1)
-	((1.0 0.8 0.3) 0 0.5 -5.0 0.035 2.0 1.6 1.0 0.35)
-	((1.0 1.0 1.0) 4 1.1 -7.0 0.1 1.7 2.4 1.0 0.1)
-	((1.1 0.4 0.75) 2 0.7 -6.0 0.05 0.9 1.8 1.0 0.1)))
+(defq *puffs* (map (lambda ((colour &rest nums)) (cat (list (apply (const doubles) (map (const n2d) colour))) (map (const n2d) nums))) `(
+	((1.05 1.02 0.96) ,+puff_as_soft 1.9 -0.7 0.1 0.35 0.7 0.6 0.5)
+	((1.0 1.0 1.0) ,+puff_as_soft 1.0 -2.6 0.065 0.5 1.1 0.9 0.45)
+	((1.1 0.95 0.68) ,+puff_as_soft 0.8 -4.5 0.05 0.6 1.3 0.9 0.4)
+	((0.9 0.98 1.0) ,+puff_as_soft 0.6 -7.0 0.035 0.9 1.9 0.9 0.3)
+	((0.85 1.0 1.0) ,+puff_as_bubble 1.4 0.6 0.055 0.15 0.35 0.9 0.1)
+	((0.5 0.78 0.14) ,+puff_as_leaf 1.3 -1.8 0.1 0.6 1.3 1.0 0.1)
+	((1.1 0.88 0.36) ,+puff_as_straw 1.1 -2.4 0.085 0.6 1.3 1.0 0.1)
+	((1.0 0.8 0.3) ,+puff_as_soft 0.5 -5.0 0.035 2.0 1.6 1.0 0.35)
+	((1.0 1.0 1.0) ,+puff_as_chip 1.1 -7.0 0.1 1.7 2.4 1.0 0.1)
+	((1.1 0.4 0.75) ,+puff_as_straw 0.7 -6.0 0.05 0.9 1.8 1.0 0.1)))
 	;what the ball throws up behind it on each +floor, and how many for a
 	;cell of the way, :nil for none
 	*puff_floors* (list :nil :nil :nil :nil :nil :nil (list +puff_sand 18) (list +puff_drop 16) (list +puff_snow 18) (list +puff_dust 24)

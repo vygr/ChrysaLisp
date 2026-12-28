@@ -9,6 +9,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/sun_place.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "./marks.inc")
 
 (definput :mat4 model lens sun_lens)
 (definput :float sun_push)
@@ -34,7 +36,7 @@
 		facing (:xyz (* model (vec4 normal 0.0)))
 		;its shade is that of a wall that stands straight
 		sun_at (:xyz (* sun_lens (sun-place place (normalize facing) sun_push))))
-	(when (or (> rides 0.0) (< (abs (- (:x mark) 1.0)) 0.5))
+	(when (or (> rides 0.0) (is-kind (:x mark) +skin_wall))
 		(defq up (max (/ (if (> rides 0.0) rides (:y position)) tall) 0.0) far (length (- (:xz at) (:xy jolt))) late (- (:z wobble) (/ far goes)))
 		(setq lean (* (:xy wobble) (+ 1.0 (* 0.35 (sin (+ (* 2.3 (:x at)) (* 1.7 (:z at))))))))
 		(if (> late 0.0)

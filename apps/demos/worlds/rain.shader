@@ -70,25 +70,25 @@
 		;the light of a day with no sun to speak of
 		soft (* sun_light (mix 0.5 0.8 dark)) round (* sky (mix 1.35 1.1 dark)))
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			(defq w (texture gravel (/ at chips)) lean (+ (drops at 2.0 1.1 0.42) (drops (+ at (vec2 0.31 0.77)) 2.7 1.3 0.42)) small (drops at 6.0 1.9 0.3))
 			;./shape.inc's +shape_used, a cell that has something on it
 			(if (< (:z skin) 0.1) (setq pool (pool-at at 0.035) wet (pool-at at 0.16)))
 			(setq lean (mix (* 0.35 small) lean pool)
 				tint (* (- 1.0 (* 0.45 wet) (* 0.3 pool)) (mix (mix tar_deep tar (:z w)) (mix tar_night_deep tar_night (:z w)) dark))
 				bent (normalize (+ (leant n w (mix 0.5 0.0 pool)) (* 0.5 (vec3 (:x lean) 0.0 (:y lean))))) shine (mix 0.3 0.9 pool) gloss (mix 30.0 90.0 pool)))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			;a drain, wet all the way down
 			(defq w (texture gravel (/ (vec2 (+ (:x local) (:z local)) (:y local)) 2.0)) down (down-dim (:y local)))
 			(return (vec4 (min (* lit_up (lit (* down (mix (mix tar_deep kerb (:z w)) (mix tar_night_deep kerb_night (:z w)) dark)) (leant n w 0.8) to_eye sun soft (* round 1.1) reach 1.0 0.3 30.0)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
+		((is-kind (:x skin) +skin_ground)
 			(defq w (texture gravel (/ at 1.7)))
 			(setq bent (leant n w 0.8) tint (* 0.8 (mix (mix tar_deep tar (:z w)) (mix tar_night_deep tar_night (:z w)) dark))))
-		((and (skin-is (:x skin) skin_frame) (> (:y n) 0.3))
+		((and (is-kind (:x skin) +skin_frame) (> (:y n) 0.3))
 			;a kerb of stones, each a cell and a half long
 			(defq run (if (> (:z skin) 0.5) (:z local) (:x local)) gap (abs (- (fract (/ run 1.5)) 0.5)) w (texture gravel (/ at 0.9)))
 			(setq bent (leant n w 0.5) tint (* (mix kerb kerb_night dark) (+ 0.65 (* 0.4 (:z w))) (- 1.0 (* 0.6 (ease 0.485 0.495 gap))))))

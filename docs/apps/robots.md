@@ -408,6 +408,7 @@ change, in the Robots tab of the Telemetry app, `brains.inc`.
 
 `rows.inc` has the names that the shaders and the Lisp share: where each thing it
 senses, does and keeps is in its row. No number of a row is written in either.
+`marks.inc` has what a box, a `+skin`, and a face of the crew, a `+hide`, is made of.
 
 ## The Night
 

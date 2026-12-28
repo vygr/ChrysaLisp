@@ -4,6 +4,9 @@
 ; ./section_vertex.shader. A ship's are laid leaf by leaf, ./vessel.shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/fleet/kinds.inc")
+
 (defun panel-on :float (:float r step)
 	;how far round the next whole hull panel starts, from r on
 	(* step (- 0.0 (floor (/ (- 0.0 r) step)))))
@@ -34,5 +37,5 @@
 	;a panel of the side walls ports on its faces across the axis, the
 	;rest plain hull, its edges and the bulkheads; main puts a moved
 	;piece's ports out, a quarter over it, ./station_lit.shader
-	(if (and (> kind 0.5) (> (abs (:z n)) 0.9)) 1.0 0.0))
+	(if (and (kind-from kind +face_windows) (> (abs (:z n)) 0.9)) (float +face_windows) (float +face_hull)))
 

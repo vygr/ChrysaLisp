@@ -1,6 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Robots, anything made of boxes, a pixel shader: its colour by what it is
-; made of, ./course.inc's +skin, the joints of its panels and its stripes
+; made of, a +skin, the joints of its panels and its stripes
 ; drawn by where on the face it is, lit by the day, lib/gpu/day.inc, in the
 ; shade the light's map has, by night by the lamps near it, and fading to the
 ; haze.
@@ -11,6 +11,8 @@
 (import "lib/gpu/shaders/lamps.shader")
 (import "lib/gpu/shaders/beacon.shader")
 (import "lib/gpu/shaders/lights.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "./marks.inc")
 
 ;the way to the light and its colour, the haze, the sky above, and the eye
 (definput :vec3 sun daylight haze above eye)
@@ -41,15 +43,11 @@
 (defvarying :vec4 lamp0 lamp1 lamp2 lamp3)
 (defvarying :vec3 tone0 tone1 tone2 tone3)
 
-(defconst skin_steel 1.0 skin_stripe 2.0 skin_stone 3.0 skin_ground 4.0 skin_earth 5.0 skin_pole 6.0 skin_glow 7.0 skin_ours 8.0 skin_theirs 9.0 skin_charge 10.0
-	ours_tint (vec3 0.10 0.34 0.80) theirs_tint (vec3 0.72 0.12 0.08) side_glow 0.8 charge_tint (vec3 0.15 0.95 0.30)
+(defconst ours_tint (vec3 0.10 0.34 0.80) theirs_tint (vec3 0.72 0.12 0.08) side_glow 0.8 charge_tint (vec3 0.15 0.95 0.30)
 	deck_tint (vec3 0.56 0.57 0.58) steel_tint (vec3 0.30 0.35 0.42) stone_tint (vec3 0.45 0.38 0.31)
 	ground_tint (vec3 0.20 0.25 0.20) earth_tint (vec3 0.34 0.29 0.25) stripe_dark (vec3 0.05 0.05 0.06) stripe_pale (vec3 0.90 0.68 0.08)
 	pole_tint (vec3 0.16 0.17 0.19) glow_tint (vec3 0.85 0.83 0.76) glow_lit (vec3 1.6 1.35 0.9) stripe_glow 0.22
 	haze_far 220.0 sun_strong 1.35 sky_strong 0.75 joint_least 0.015)
-
-(defun skin-is :bool (:float skin which)
-	(< (abs (- skin which)) 0.5))
 
 ;how much on a line every so far either way across a face a place is, 1 to
 ;0: least half how wide a line is, and foot how much of the face a pixel
@@ -69,18 +67,18 @@
 		slant (/ (vec2 (dot look u) (dot look (cross n u))) edge_on) foot (* dot_wide (sqrt (+ (vec2 1.0) (* slant slant))))
 		tint deck_tint joint 0.0 own (vec3 0.0))
 	(cond
-		((skin-is skin skin_steel) (setq tint steel_tint joint (joints at foot 1.0 joint_least)))
-		((skin-is skin skin_stripe)
+		((is-kind skin +skin_steel) (setq tint steel_tint joint (joints at foot 1.0 joint_least)))
+		((is-kind skin +skin_stripe)
 			(defq band (abs (- (fract (* 1.6 (+ (:x at) (:y at)))) 0.5)))
 			(setq band (ease 0.23 0.27 band) tint (mix stripe_dark stripe_pale band) own (* stripe_glow band stripe_pale)))
-		((skin-is skin skin_stone) (setq tint stone_tint))
-		((skin-is skin skin_ground) (setq tint ground_tint joint (* 0.5 (joints at foot 4.0 (* 2.0 joint_least)))))
-		((skin-is skin skin_earth) (setq tint earth_tint))
-		((skin-is skin skin_pole) (setq tint pole_tint))
-		((skin-is skin skin_glow) (setq tint glow_tint own glow_lit))
-		((skin-is skin skin_ours) (setq tint ours_tint own (* side_glow ours_tint)))
-		((skin-is skin skin_theirs) (setq tint theirs_tint own (* side_glow theirs_tint)))
-		((skin-is skin skin_charge) (setq tint charge_tint own charge_tint))
+		((is-kind skin +skin_stone) (setq tint stone_tint))
+		((is-kind skin +skin_ground) (setq tint ground_tint joint (* 0.5 (joints at foot 4.0 (* 2.0 joint_least)))))
+		((is-kind skin +skin_earth) (setq tint earth_tint))
+		((is-kind skin +skin_pole) (setq tint pole_tint))
+		((is-kind skin +skin_glow) (setq tint glow_tint own glow_lit))
+		((is-kind skin +skin_ours) (setq tint ours_tint own (* side_glow ours_tint)))
+		((is-kind skin +skin_theirs) (setq tint theirs_tint own (* side_glow theirs_tint)))
+		((is-kind skin +skin_charge) (setq tint charge_tint own charge_tint))
 		(:t (setq joint (joints at foot 2.0 joint_least))))
 	(defq reach (sun-reach sun_at n sun sun_on sun_texels sun_bias)
 		round_light (* sky_strong (mix (* 0.5 haze) above (+ 0.5 (* 0.5 (:y n)))))

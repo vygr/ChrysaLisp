@@ -12,6 +12,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/sheet.inc")
+(import "lib/gpu/kinds.inc")
 
 ;where they go, the shader, and how many pixels across the sheet, four
 ;designs across
@@ -20,9 +21,9 @@
 
 (defun bake (which file)
 	; (bake which file) -> canvas
-	;the sheet, which 0 the bump and 1 the paint, saved to file
+	;the sheet, which a +sheet, its bump or its paint, saved to file
 	(sheet-bake (cat +data file) +size +size +shader
 		(list (list 'which (n2d which)) (list 'design_pixels (const (n2d (/ +size +tiles)))))))
 
-(time-it "panel bump baked" (bake 0 "panel_bump.cpm"))
-(time-it "panel paint baked" (bake 1 "panel_paint.cpm"))
+(time-it "panel bump baked" (bake +sheet_bump "panel_bump.cpm"))
+(time-it "panel paint baked" (bake +sheet_paint "panel_paint.cpm"))

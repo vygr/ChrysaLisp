@@ -39,18 +39,18 @@
 ;their trees, flats' yards', how far in from its edge, how near two
 ;trees may be and a tree a building; how far round a tree its box
 ;reaches and how high
-(defq +kind_bark (n2d 36) +kind_leaves (n2d 37) +tree_hue (n2d 0.4)
+(defq +kind_bark (n2d +skin_bark) +kind_leaves (n2d +skin_leaves) +tree_hue (n2d 0.4)
 	+tree_kerb (n2d 1.2) +lamp_apart (n2d 30)
 	+tree_kept (doubles (n2d 0.35) (n2d 0.45) (n2d 0.7) (n2d 0.25) +double_0)
 	+park_clumps ''(3 4 5 9) +yard_clumps ''(1 3 3 5)
 	+park_in (n2d 10) +tree_gap (n2d 4.5) +tree_clear +double_3 +tree_round +double_8 +tree_high (n2d 20))
 
-;a lamp's post's kind and its head's, lit and broken, building_lit.shader;
+;a lamp's post's kind and its head's, lit and broken, ./kinds.inc's;
 ;how far in from the kerb its post, how high its head and how far out
 ;over the road, as lamps.shader has them; how wide its post and its arm,
 ;its head's size along the road's way, up and across; the lamps' picture's
 ;side, of 4 sides of each block one way and 4 lamps the other
-(defq +kind_post (n2d 38) +kind_head (n2d 39) +kind_head_dark (n2d 40)
+(defq +kind_post (n2d +skin_post) +kind_head (n2d +skin_head) +kind_head_dark (n2d +skin_head_dark)
 	+post_in (n2d 0.3) +lamp_high +double_8 +lamp_out +double_1 +post_wide (n2d 0.22) +arm_wide (n2d 0.12)
 	+head_long (n2d 0.7) +head_high (n2d 0.2) +head_across (n2d 0.4) +lamp_texels (* +blocks 4))
 

@@ -14,6 +14,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/quat.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/fleet/kinds.inc")
 (import "apps/demos/fleet/section_bend.shader")
 (import "apps/demos/fleet/hull_round.shader")
 (import "lib/gpu/shaders/sun_place.shader")
@@ -57,7 +59,7 @@
 	(setq marks (vec3 (if (> (abs (:x n0)) 0.9) (:y stood) (* (- (/ (:x stood) ring_out) (* (- (:w at) 1.0) ring_arc)) ring_mid))
 		(hull-round stood n0 (:x own) (:y own) hull_mid hull_cut hull_step) (+ kind moved)))
 	;a face inside by where it is on its leaf
-	(if (> kind 9.5)
+	(if (kind-from kind +face_leaf_first)
 		(setq marks (vec3 (if (> (abs (:x normal)) 0.9) (:z l) (:x l)) (if (< (abs (:y normal)) 0.9) (:y l) (:z l)) (+ kind moved))))
 	;where it is in the frame, then bent round onto the ring, and the ways
 	;out from the axis and round it there

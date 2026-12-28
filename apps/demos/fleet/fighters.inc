@@ -19,6 +19,7 @@
 ; that it had left thrown out.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "./kinds.inc")
 (import "./craft.inc")
 (import "./vessel.inc")
 (import "lib/physics/world.inc")

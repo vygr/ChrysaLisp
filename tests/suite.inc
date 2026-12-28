@@ -1117,6 +1117,11 @@
 				(setq *test_module* (slice module 6 -6))
 				(test-fail "assures" "a file that is there" file))
 			(test-covers-read))
+		;a path given that is no module, a folder or one misspelt: it had
+		;nothing in it to fail, and passed
+		(defq lost (filter (# (nand (ends-with ".lisp" %0) (> (age %0) 0))) modules))
+		(each (# (setq *test_module* %0) (test-fail "path" "a module of tests, tests/...lisp" "none of that name")) lost)
+		(setq modules (filter (# (not (find %0 lost))) modules) run modules)
 		(defq base (test-base) base_latest (test-latest base))
 		(. *test_planned* :insert +test_under_all base)
 		(setq run (filter (lambda (module)

@@ -3,7 +3,7 @@
 ; the body closed over where one would be, a canopy of dark glass, an
 ; airbox behind it and a fin back to the rear wing. Its body and its wheels are meshes
 ; made here, as car_vertex.shader wants them: a vertex where it is, its
-; normal and which part it is of, car_lit.shader, in metres, x forward, y
+; normal and which part it is of, kinds.inc, in metres, x forward, y
 ; up, z to its right, the ground at y 0, a bare solid of lib/mesh/solid.inc.
 ; The body is a smooth skin over cross sections down its length, the
 ; sidepods two more and the airbox one, the floor a slab, the wings
@@ -25,13 +25,7 @@
 (import "lib/mesh/morph.inc")
 (import "lib/mesh/solid.inc")
 (import "lib/mesh/member.inc")
-
-;the parts of a car, each of its own look, car_lit.shader: its paint, its
-;second colour, carbon, the rubber of the tyres, the alloy of the wheels,
-;a dark inside, the lights at the back, the canopy's glass and the band
-;round a tyre
-(enums +part 0
-	(enum paint accent carbon rubber alloy dark lamp glass band))
+(import "./kinds.inc")
 
 ;module
 (env-push)

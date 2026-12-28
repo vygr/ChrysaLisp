@@ -12,6 +12,7 @@
 (import "lib/mesh/solid.inc")
 (import "lib/mesh/member.inc")
 (import "./crew.inc")
+(import "./marks.inc")
 
 ;the meshes of one: its body and its head, the two parts of a leg, the two of a
 ;piston, its foot, or its wheel, the beacon that turns on its back, a link of its
@@ -71,12 +72,6 @@
 	; (other-side side) -> side
 	;who one of two sides is against
 	(if (= side +side_ours) +side_theirs +side_ours))
-
-;what a face is made of, droid_lit.shader's: its paint, its second, bare metal,
-;rubber, a piston's rod, its eye, hazard stripes, a lamp, stencilled black, and
-;the lamp of a beacon
-(enums +hide 0
-	(enum coat pale steel rubber chrome eye stripe lamp stencil beacon))
 
 ;module
 (env-push)

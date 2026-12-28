@@ -54,25 +54,25 @@
 		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias) at (over-it local n)
 		tint (vec3 0.0) bent n shine 0.08 gloss 20.0 pool 0.0)
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			(defq w (texture brick (/ at yard_cells)) face (ease 0.2 0.32 (:z w)) own (clamp (/ (- (:z w) 0.35) 0.65) 0.0 1.0) low (noise2 (* at 1.3)))
 			;where it is low the wet stands, over the joints too
 			(setq pool (* dark (ease 0.52 0.66 low)) bent (leant n w (mix 1.1 0.05 pool))
 				tint (* (+ 0.85 (* 0.3 low)) (mix (mix joint (mix sett_deep sett own) face) (mix joint_wet (mix wet_deep wet own) face) dark))
 				shine (mix 0.08 0.5 dark) gloss (mix 20.0 70.0 dark)))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			;courses of brick as big as the setts, gone into the dark on the way down
 			(defq w (texture brick (/ (vec2 (+ (:x local) (:z local)) (:y local)) yard_cells)) face (ease 0.2 0.32 (:z w)) down (down-dim (:y local)))
 			(return (vec4 (min (* lit_up (lit (* down (mix (mix (* 0.6 red_deep) (mix red_deep red (:z w)) face) (mix (* 0.6 plum_deep) (mix plum_deep plum (:z w)) face) dark)) (leant n w 0.5) to_eye
 				sun sun_light (* sky 1.3) reach 1.0 0.05 15.0)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
+		((is-kind (:x skin) +skin_ground)
 			(defq w (texture brick (/ at 5.0)) face (ease 0.2 0.32 (:z w)))
 			(setq bent (leant n w 0.8) tint (* 0.55 (mix (mix joint sett_deep face) (mix joint_wet wet_deep face) dark))))
-		((and (skin-is (:x skin) skin_frame) (> (:y n) 0.3))
+		((and (is-kind (:x skin) +skin_frame) (> (:y n) 0.3))
 			(defq grit (noise2 (* at 23.0)) stone (noise2 (* at 3.0)))
 			(setq tint (* (mix coping coping_dark dark) (+ 0.75 (* 0.25 grit) (* 0.2 stone)))))
 		(:t ;the courses go along a wall, whichever way that runs

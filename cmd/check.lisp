@@ -42,9 +42,14 @@
             places after its point. A shader's number is
             read as a fixed and rounded to 4 places,
             lib/gpu/shader.inc, so 0.00001 is 0: one that
-            needs more is written as a str. It and bracket
-            are all that is asked of a .shader, which is of
-            a language of its own.
+            needs more is written as a str. It, halves,
+            bracket and layout are all that is asked of a
+            .shader, which is of a language of its own.
+    halves  in a .shader, one name held against two halves or
+            more, (< kind 1.5) and (< kind 2.5): a kind by its
+            number. Name the kinds in an (enums), in a file the
+            Lisp that gives them imports too, and ask by
+            lib/gpu/shaders/kind.shader, (kind-to kind +x_y).
     shadow  a variable with the name of a function or a
             macro of the system, as a test of an (and), an
             (or) or a clause of a (cond) or a (condn): there it is taken
@@ -312,12 +317,12 @@
 (("-c" "--checks") ,(opt-str 'opt_c))
 ))
 
-(defq +check_names ''("global" "progn" "class" "zero" "number" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "kind" "glyph" "unbound" "scan" "override" "places" "layout" "bullets" "time" "fields")
+(defq +check_names ''("global" "progn" "class" "zero" "number" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "kind" "glyph" "unbound" "scan" "override" "places" "layout" "bullets" "time" "fields" "halves")
 	+char_class_quote (char-class "'`,~") +char_class_nonzero (char-class "123456789")
 	+char_class_decimal (char-class "0123456789.")
 	;the source files and the docs, what is asked of a shader, a language of
 	;its own, and a doc is asked only of its bullets
-	+check_exts ''(".vp" ".inc" ".lisp" ".mtn" ".shader" ".md") +check_shader ''("places" "bracket" "layout")
+	+check_exts ''(".vp" ".inc" ".lisp" ".mtn" ".shader" ".md") +check_shader ''("places" "bracket" "layout" "halves")
 	;what is given a time, and what one is added to or held against by
 	+time_heads ''("task-sleep" "mail-timeout" "mail-read-timeout" "mail-await" "job-child" "keeper-child" "job-timeout")
 	+time_sums ''("+" "-" "<" "<=" ">" ">=" "min" "max")
@@ -656,6 +661,23 @@
 	;is it the time now, or that less or more something
 	(or (now-of? node) (and (or (tree-form? node "-") (tree-form? node "+"))
 			(some (const now-of?) (forms-of (tree-form? node))))))
+
+(defun check-halves (file top)
+	;a kind comes to a pixel as a float and is told by a half either side
+	;of it: one name held against two of them or more is of a set of kinds
+	(defq seen (Fmap 11))
+	(each-form top (lambda (node forms)
+			(when (and (= (length forms) 3) (find (third (first forms)) '("<" ">")) (eql (first (second forms)) :symbol)
+					(find (first (third forms)) '(:number :symbol)))
+				(defq name (third (second forms)) half (third (third forms)))
+				(when (and (ends-with ".5" half) (nql half "0.5"))
+					(defq was (ifn (. seen :find name) (list)))
+					(. seen :insert name (cat was (list (list half node))))))))
+	(. seen :each (lambda (name tests)
+			(if (some (# (nql (first %0) (first (first tests)))) tests)
+				(each (lambda ((half node))
+						(found file node "halves" name " and " half ", a kind by its number: name it in an (enums), ask by kind.shader"))
+					tests)))))
 
 (defun check-time (file top)
 	;a second is +second, of class/lisp/root.inc, every sleep, wait and
@@ -2093,6 +2115,7 @@
 				(if (pfind checks "scan") (check-scan file top))
 				(if (pfind checks "layout") (check-layout file))
 				(and (pfind checks "conv") (not (ends-with ".vp" file)) (check-conv file top))
+				(and is_shader (pfind checks "halves") (check-halves file top))
 				(and (pfind checks "time") (not (ends-with ".vp" file)) (check-time file top))
 				(and (pfind checks "fields") (not (ends-with ".vp" file)) (check-fields file top))
 				(and (pfind checks "kind") (not (ends-with ".vp" file)) (check-kind file top))

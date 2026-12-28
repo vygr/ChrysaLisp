@@ -12,6 +12,8 @@
 ; clipped to its picture, not repeated, clip.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "apps/games/loom/kinds.inc")
+
 ;how the world is seen, and the eye's right, along the ground
 (definput :mat4 lens)
 (definput :vec3 right)
@@ -32,5 +34,5 @@
 		shadow (floor (* (:y look) 0.5)) flip (- (:y look) (* shadow 2.0)))
 	(setq place (+ spot (* right (- across (:x shape))) (vec3 0.0 (- (:y shape) down) 0.0))
 		at (vec2 down (mix across (- (:z shape) across) flip))
-		frame box lit (:x look) sky 0.0 frames 1.0 dark (:x look) fx (* shadow 9.0) slide 0.0 clip 1.0)
+		frame box lit (:x look) sky (float +vertex_kind_surface) frames 1.0 dark (:x look) fx (* shadow (float +effect_shadow)) slide 0.0 clip 1.0)
 	(* lens (vec4 place 1.0)))

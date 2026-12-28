@@ -6,6 +6,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/spark.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "lib/gpu/kinds.inc")
 
 ;the way to the sun and its light, the sky's above, the eye, a shard's
 ;tone and a streak's colour
@@ -20,7 +22,7 @@
 
 (defun main :vec4 (:vec2 frag)
 	(defq n (normalize facing) to_eye (normalize (- eye place)))
-	(if (> form 0.5) (return (vec4 (spark-glow hot n to_eye fade) 1.0)))
+	(if (kind-from form +particle_streak) (return (vec4 (spark-glow hot n to_eye fade) 1.0)))
 	(defq glint (pow (max (dot (reflect (- to_eye) n) sun) 0.0) 60.0)
 		lit (+ (* daylight (+ (max (dot n sun) 0.0) (* 4.0 glint))) (* above (+ 0.5 (* 0.3 (:y n)))) (vec3 0.04)))
 	(vec4 (min (* tone lit) (vec3 1.0)) (shard-cover (:xy local) rounded soft)))

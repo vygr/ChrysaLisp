@@ -51,23 +51,23 @@
 	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light) shone (+ sky_light (* 0.25 near_light)))
 	(defq n (normalize facing) dark (dark-at (length (- (:xz place) (:xz ball))) phase dark_from dark_to) shown (* cover (mix 1.0 dark only_dark)) tint (vec3 0.0) shine 0.25 gloss 60.0)
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			(defq w (texture wood (/ (:xz local) wood_cells)) grain (:x w) own (- (:z w) 0.5))
 			(setq tint (mix (* (mix honey pale grain) (+ 1.0 (* 0.35 own))) (* (mix stain_deep stain grain) (+ 1.0 (* 0.5 own))) dark)))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			;down through the plies of it, a dark line where each is glued
 			(defq ply (* (:y local) -4.5) line (abs (- (fract ply) 0.5)) odd (floor (* 2.0 (fract (* 0.5 ply))))
 				w (texture wood (vec2 (* 0.25 (+ (:x local) (:z local))) (* 0.7 (:y local)))) dim (down-dim (:y local)))
 			(setq tint (* (mix (mix honey pale (mix 0.15 0.85 odd)) (mix stain_deep stain (mix 0.2 0.9 odd)) dark) (+ 0.75 (* 0.5 (:y w))) (- 1.0 (* 0.6 (ease 0.42 0.49 line)))))
 			(return (vec4 (min (* lit_up (lit tint n (normalize (- eye place)) sun sun_light (* sky 1.15 dim)
 				(sun-part sun_at n sun sun_on sun_texels sun_bias) 1.0 0.1 20.0)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n (normalize (- eye place)) sun sun_light shone
 				(sun-part sun_at n sun sun_on sun_texels sun_bias)))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n (normalize (- eye place)) sun sun_light shone
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n (normalize (- eye place)) sun sun_light shone
 				(sun-part sun_at n sun sun_on sun_texels sun_bias))) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((is-kind (:x skin) +skin_ground)
 			(defq w (texture wood (/ (:zx local) 9.0)))
 			(setq tint (* (mix table_deep table_top (:y w)) (mix 1.0 0.6 dark)) shine 0.12 gloss 25.0))
 		(:t (defq w (grain-at n))

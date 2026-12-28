@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Drive, a car, a pixel shader, of car_vertex.shader.
 ;
-; Each part its own look, car.inc: its paint and its second colour a
+; Each part its own look, kinds.inc: its paint and its second colour a
 ; metallic with a clear coat over it, the sky and the ground mirrored in
 ; it, more of them as it is seen edge on, the sun's glint in it and a
 ; broader glow of the paint's own colour round it, and near the eye flakes
@@ -20,6 +20,8 @@
 (import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/paint.shader")
 (import "apps/demos/drive/near.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/drive/kinds.inc")
 
 (definput :vec3 sun daylight above haze eye lamp lamp_way lamp_side lamp_up)
 ;how much the headlights are on; and the cars' map, near.shader, on or
@@ -63,24 +65,24 @@
 		toward (max (dot r sun) 0.0) glinted (* seen (max (dot n sun) 0.0))
 		base car_dark extra (vec3 0.0))
 	(cond
-		((< kind 1.5)
+		((kind-to kind +part_accent)
 			;the paint or the second colour, a metallic under a clear coat
 			(defq paint colour)
-			(if (> kind 0.5) (setq paint trim))
+			(if (kind-from kind +part_accent) (setq paint trim))
 			(setq base (* paint 0.75))
 			(defq near (- 1.0 (ease (* 0.4 car_flake_far) car_flake_far dist)))
 			(setq extra (coat-seen paint daylight (mirrored r) (* place car_flake) fresnel toward glinted near)))
-		((< kind 2.5)
+		((kind-to kind +part_carbon)
 			(setq base car_carbon extra (+ (* (mirrored r) (* fresnel 0.5))
 				(* daylight (* glinted (pow toward car_carbon_tight) car_carbon_bright)))))
-		((< kind 3.5)
+		((kind-to kind +part_rubber)
 			(setq base car_rubber extra (* daylight (* glinted (pow toward car_rubber_tight) car_rubber_bright))))
-		((< kind 4.5)
+		((kind-to kind +part_alloy)
 			(setq base (* car_alloy 0.4) extra (+ (* (mirrored r) car_alloy 0.8)
 				(* daylight (* glinted (pow toward car_alloy_tight) car_alloy_bright)))))
-		((< kind 5.5) (setq base car_dark))
-		((< kind 6.5) (setq base (vec3 0.2 0.0 0.0) extra car_alight))
-		((< kind 7.5)
+		((kind-to kind +part_dark) (setq base car_dark))
+		((kind-to kind +part_lamp) (setq base (vec3 0.2 0.0 0.0) extra car_alight))
+		((kind-to kind +part_glass)
 			(setq base car_glass extra (+ (* (mirrored r) (+ car_glass_sky (* (- 1.0 car_glass_sky) fresnel)))
 				(* daylight (* glinted (pow toward car_glass_tight) car_glass_bright)))))
 		(:t (setq base car_band extra (* daylight (* glinted (pow toward car_rubber_tight) car_rubber_bright)))))

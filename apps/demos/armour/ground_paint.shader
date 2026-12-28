@@ -11,6 +11,9 @@
 ; shimmers far off. Its user imports lib/gpu/shaders/noise.shader first.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/armour/kinds.inc")
+
 ;a lane's width; the colours of each ground; the paint, white and yellow
 (defconst lane 3.5
 	asphalt (vec3 0.15 0.15 0.16) worn (vec3 0.17 0.17 0.17) kerb_stone (vec3 0.52 0.51 0.49)
@@ -65,16 +68,16 @@
 (defun ground-colour :vec3 (:float kind :vec3 m :float away foot)
 	(defq at (:xy m) colour asphalt)
 	(cond
-		((< kind 0.5)
+		((kind-to kind +ground_road)
 			;a road: its asphalt and its paint
 			(defq paint (road-paint (:x m) (:y m) (:z m) away foot))
 			(setq colour (mix (* asphalt (slab (vec2 (:x m) (floor (/ (:y m) lane))) 7.0 0.04)) (:xyz paint) (* (:w paint) 0.85))))
-		((< kind 1.5) (setq colour (* worn (slab at 9.0 0.04))))
-		((< kind 2.5) (setq colour (* kerb_stone (- 1.0 (* 0.4 (joints (vec2 (+ (:x at) (:y at)) 0.0) 1.0 foot))))))
-		((< kind 3.5) (setq colour (* flags (slab at 1.2 0.06) (- 1.0 (* 0.35 (joints at 1.2 foot))))))
-		((< kind 4.5) (setq colour (* stone (slab at 3.0 0.07) (- 1.0 (* 0.3 (joints at 3.0 foot))))))
-		((< kind 5.5) (setq colour (* grass (slab at 2.0 0.08))))
-		((< kind 6.5) (setq colour (* concrete (slab at 6.0 0.06) (- 1.0 (* 0.35 (joints at 6.0 foot))))))
-		((< kind 7.5) (setq colour (* dirt (slab at 1.5 0.08))))
+		((kind-to kind +ground_junction) (setq colour (* worn (slab at 9.0 0.04))))
+		((kind-to kind +ground_kerb) (setq colour (* kerb_stone (- 1.0 (* 0.4 (joints (vec2 (+ (:x at) (:y at)) 0.0) 1.0 foot))))))
+		((kind-to kind +ground_pave) (setq colour (* flags (slab at 1.2 0.06) (- 1.0 (* 0.35 (joints at 1.2 foot))))))
+		((kind-to kind +ground_plaza) (setq colour (* stone (slab at 3.0 0.07) (- 1.0 (* 0.3 (joints at 3.0 foot))))))
+		((kind-to kind +ground_grass) (setq colour (* grass (slab at 2.0 0.08))))
+		((kind-to kind +ground_yard) (setq colour (* concrete (slab at 6.0 0.06) (- 1.0 (* 0.35 (joints at 6.0 foot))))))
+		((kind-to kind +ground_dirt) (setq colour (* dirt (slab at 1.5 0.08))))
 		(:t (setq colour (* waste (slab at 6.0 0.06)))))
 	colour)

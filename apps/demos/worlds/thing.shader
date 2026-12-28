@@ -29,22 +29,13 @@
 
 (defvarying :vec3 place facing local skin sun_at)
 
-;which sign, a +trick of ./board.inc, or one of ./look.inc's +look_sign, sign_ring where the ball began, sign_hidden on a roof that hides something, sign_bat for a flipper's, sign_machine for a crusher,
-;a laser or a furnace, sign_gate, its colour, the way a wind goes as a
-;turn, or which gate or key it is, or which part of a machine, a +look_part, how it is lit, 1 as it is and more as it flares, and the time
+;which sign, a +trick or a +sign of ./marks.inc, its colour, the way a wind goes as a
+;turn, or which gate or key it is, or which part of a machine, a +machine, how it is lit, 1 as it is and more as it flares, and the time
 (definput :float sign)
 (definput :vec3 colour)
 (definput :float turn bright seconds)
 
-(defconst sign_trap 2.0 sign_enemy 3.0 sign_wind 4.0 sign_speed 5.0 sign_heavy 6.0 sign_light 7.0 sign_jump 8.0 sign_fill 9.0 sign_drain 10.0 sign_key 11.0 sign_help 12.0 sign_glue 13.0 sign_tunnel 14.0 sign_magnet 16.0 sign_spring 17.0 sign_flipper 18.0
-	;those that are of no trick, and the parts of a machine
-	sign_ring 0.0 sign_hidden -1.0 sign_bat -2.0 sign_machine -3.0 sign_gate 40.0
-	part_jaw 0.0 part_ram 1.0 part_plate 2.0 part_burnt 3.0 part_post 4.0 part_beam 5.0 part_fire 6.0 part_door 7.0
-	;how wide a pool of glue may be, ./look.inc's +look_glue
-	glue_wide 0.48
-	;and a mouth of a tunnel, its +look_mouth
-	mouth_wide 0.38
-	brass (vec3 0.75 0.56 0.27) face (vec3 0.06 0.06 0.075))
+(defconst brass (vec3 0.75 0.56 0.27) face (vec3 0.06 0.06 0.075))
 
 ;1 on a shape of distance d, 0 off it
 (defun ink :float (:float d)
@@ -68,54 +59,54 @@
 (defun signed :float (:vec2 p)
 	(defq r (length p) out 0.0)
 	(cond
-		((< sign (+ sign_hidden 0.5))
+		((kind-to sign +sign_hidden)
 			;what is under here: a question, its hook, its stem and its dot
 			(defq q (- p (vec2 0.0 -0.22)) a (atan2 (:x q) (- 0.0 (:y q))))
 			(setq out (max (ink (max (- (abs (- (length q) 0.3)) 0.1) (- (- 0.0 a) 1.35))) (max (ink (- (line-to p (vec2 0.0 0.1) (vec2 0.0 0.26)) 0.1)) (ink (- (length (- p (vec2 0.0 0.56))) 0.12))))))
-		((< sign (+ sign_ring 0.5))
+		((kind-to sign +sign_ring)
 			;where the ball began: a ring, a bar in from each side of it, and a dot
 			(defq q (abs p))
 			(setq out (max (ink (- (abs (- r 0.55)) 0.06)) (max (ink (max (- (min (:x q) (:y q)) 0.06) (- (abs (- r 0.42)) 0.16))) (ink (- r 0.12))))))
-		((< sign (+ sign_trap 0.5))
+		((kind-to sign +trick_trap)
 			;teeth going round a pit
 			(defq a (+ (atan2 (:y p) (:x p)) (* seconds 1.5)) tooth (abs (- (fract (/ (* a 9.0) 6.2832)) 0.5)))
 			(setq out (max (ink (- (abs (- r (+ 0.46 (* 0.5 tooth)))) 0.06)) (ink (- r 0.2)))))
-		((< sign (+ sign_enemy 0.5))
+		((kind-to sign +trick_enemy)
 			;two eyes and a mouth
 			(defq q (vec2 (abs (:x p)) (:y p)))
 			(setq out (max (ink (- (length (- q (vec2 0.28 -0.16))) 0.15)) (ink (- (line-to q (vec2 0.0 0.24) (vec2 0.4 0.4)) 0.07)))))
-		((< sign (+ sign_wind 0.5))
+		((kind-to sign +trick_wind)
 			;an arrow, light running along it to its point
 			(setq out (* (ink (arrow p)) (mix 0.4 1.0 (+ 0.5 (* 0.5 (cos (* 6.2832 (+ (* 0.8 (:y p)) (* seconds 1.1))))))))))
-		((< sign (+ sign_speed 0.5))
+		((kind-to sign +trick_speed)
 			;a flash of lightning
 			(setq out (ink (- (min (line-to p (vec2 0.18 -0.62) (vec2 -0.2 0.06)) (min (line-to p (vec2 -0.2 0.06) (vec2 0.2 -0.06)) (line-to p (vec2 0.2 -0.06) (vec2 -0.18 0.62)))) 0.09))))
-		((< sign (+ sign_heavy 0.5))
+		((kind-to sign +trick_heavy)
 			;a weight, its ring over it
 			(defq wide (+ 0.3 (* 0.28 (:y p))))
 			(setq out (max (ink (max (- (abs (- (:y p) 0.16)) 0.36) (- (abs (:x p)) wide))) (ink (- (abs (- (length (- p (vec2 0.0 -0.4))) 0.16)) 0.06)))))
-		((< sign (+ sign_light 0.5))
+		((kind-to sign +trick_light)
 			;a balloon, a glint on it, its string down from it
 			(defq round (ink (- (length (* (- p (vec2 0.0 -0.2)) (vec2 1.12 1.0))) 0.4)))
 			(setq out (max (* round (- 1.0 (* 0.75 (ink (- (line-to p (vec2 -0.2 -0.24) (vec2 -0.08 -0.42)) 0.05)))))
 				(max (ink (- (line-to p (vec2 -0.06 0.27) (vec2 0.06 0.27)) 0.05)) (ink (- (max (abs (- (:x p) (* 0.07 (sin (* 11.0 (:y p)))))) (- (abs (- (:y p) 0.47)) 0.2)) 0.035))))))
-		((< sign (+ sign_jump 0.5))
+		((kind-to sign +trick_jump)
 			;arms winding in
 			(defq a (+ (atan2 (:y p) (:x p)) (* 7.0 r) (* seconds 3.0)))
 			(setq out (* (ease -0.1 0.5 (cos (* 3.0 a))) (- 1.0 (ease 0.7 0.85 r)))))
-		((> sign (- sign_flipper 0.5))
+		((kind-from sign +trick_flipper)
 			;points, one after another, running the way it goes
 			(setq out (* (ease -0.1 0.25 (cos (* 6.2832 (+ (* 1.9 (- (:y p) (* 0.75 (abs (:x p))))) (* 1.3 seconds)))))
 				(ink (max (- (abs (:x p)) 0.42) (- r 0.76))))))
-		((> sign (- sign_spring 0.5))
+		((kind-from sign +trick_spring)
 			;the point of an arrow, its coil drawn as steel
 			(setq out (ink (max (* 0.72 (- (abs (:x p)) (* 0.92 (+ (:y p) 0.72)))) (+ (:y p) 0.3)))))
-		((> sign (- sign_help 0.5))
+		((kind-from sign +trick_help)
 			;a glass to look with, a glint in it, its handle down to a side
 			(defq q (- p (vec2 -0.14 -0.14)))
 			(setq out (max (ink (- (abs (- (length q) 0.34)) 0.07)) (ink (- (line-to p (vec2 0.17 0.17) (vec2 0.52 0.52)) 0.11))))
 			(setq out (max out (* 0.6 (ink (- (line-to q (vec2 -0.17 -0.02) (vec2 -0.06 -0.15)) 0.04))))))
-		((> sign (- sign_key 0.5))
+		((kind-from sign +trick_key)
 			;a key, a tooth for the first gate, one more for each after it
 			(setq out (max (ink (- (abs (- (length (- p (vec2 0.0 -0.38))) 0.2)) 0.075)) (ink (- (line-to p (vec2 0.0 -0.14) (vec2 0.0 0.6)) 0.07))))
 			(setq out (max out (ink (- (line-to p (vec2 0.0 0.56) (vec2 0.27 0.56)) 0.065))))
@@ -123,7 +114,7 @@
 			(if (> turn 1.5) (setq out (max out (ink (- (line-to p (vec2 0.0 0.12) (vec2 0.27 0.12)) 0.065))))))
 		(:t ;more of what there is, or less
 			(setq out (ink (- (line-to p (vec2 -0.45 0.0) (vec2 0.45 0.0)) 0.1)))
-			(if (< sign (+ sign_fill 0.5)) (setq out (max out (ink (- (line-to p (vec2 0.0 -0.45) (vec2 0.0 0.45)) 0.1)))))))
+			(if (kind-to sign +trick_fill) (setq out (max out (ink (- (line-to p (vec2 0.0 -0.45) (vec2 0.0 0.45)) 0.1)))))))
 	out)
 
 ;a little spark, a Z of three strokes, up from the end of a magnet, leant
@@ -146,17 +137,17 @@
 (defun main :vec4 (:vec2 frag)
 	;the light from all round, and from the lamps near
 	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light))
-	(when (> sign (- sign_gate 0.5))
+	(when (kind-from sign +sign_gate)
 		(defq gn (normalize facing) bar (barred)
 			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
 		(return (vec4 (min (+ (* gate (- 1.0 bar)) (* colour lit_up bright (+ (* bar (+ 0.9 (* 0.1 (sin (* seconds 3.0))))) 0.12))) (vec3 1.0)) cover)))
-	(when (< sign (+ sign_machine 0.5))
+	(when (kind-to sign +sign_machine)
 		;a crusher's steel: a jaw, bars of its colour and ivory along the top
 		;of it by its face, what pushes it, the plate it shuts over; and a
 		;laser's, its plate, burnt where the beams go, a post, a light on it,
 		;and a beam, hot, whiter the brighter it is
-		(when (> turn (- part_door 0.5))
+		(when (kind-from turn +machine_door)
 			;a trapdoor: two leaves of planks, a gap between, held by bands of
 			;iron, in a frame with bars of its colour; gone, the more it is
 			;open, and dark under it
@@ -169,7 +160,7 @@
 			(defq seen (lit (mix leaf (mix (vec3 0.05 0.05 0.055) colour bar) frame) dn (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at dn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place dn ball)) (mix 0.15 0.4 frame) 30.0))
 			(return (vec4 (min (* lit_up (mix seen (vec3 0.004 0.004 0.006) (* bright (- 1.0 frame)))) (vec3 1.0)) cover)))
-		(when (> turn (- part_fire 0.5))
+		(when (kind-from turn +machine_fire)
 			;a furnace: coals under a grate, a crust on them that is slow
 			;to go by, white hot where that has opened, and a rim of iron
 			(defq p (vec2 (* 1.8 (:x local)) (:z local)) slow (* 0.12 seconds) q (abs p) rim (ease 0.375 0.39 (max (:x q) (:y q)))
@@ -181,30 +172,30 @@
 			(setq rim (max rim (ease 0.2 0.26 (max (:x g) (:y g)))))
 			(return (vec4 (min (* lit_up (mix hot (lit (vec3 0.2 0.19 0.19) (normalize facing) (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at (normalize facing) sun sun_on sun_texels sun_bias) (:y skin) 0.5 30.0) rim)) (vec3 1.0)) cover)))
-		(if (> turn (- part_beam 0.5)) (return (vec4 (min (* lit_up (+ (* 0.9 colour) (* bright (vec3 0.75 0.6 0.55)))) (vec3 1.0)) cover)))
+		(if (kind-from turn +machine_beam) (return (vec4 (min (* lit_up (+ (* 0.9 colour) (* bright (vec3 0.75 0.6 0.55)))) (vec3 1.0)) cover)))
 		(defq cn (normalize facing) top (ease 0.9 0.95 (:y cn)) bar (ease -0.1 0.1 (cos (* 38.0 (+ (:x local) (:z local)))))
 			steel (vec3 0.36 0.38 0.43) painted (mix colour (vec3 0.88 0.86 0.8) bar) tint steel)
-		(if (< turn (+ part_jaw 0.5)) (setq tint (mix steel painted (* top (- 1.0 (ease 0.085 0.095 (:z local)))))))
-		(if (> turn (- part_plate 0.5)) (setq tint (mix (vec3 0.13 0.135 0.15) painted (* top (ease 0.17 0.18 (abs (:x local)))))))
-		(when (> turn (- part_burnt 0.5))
+		(if (kind-to turn +machine_jaw) (setq tint (mix steel painted (* top (- 1.0 (ease 0.085 0.095 (:z local)))))))
+		(if (kind-from turn +machine_plate) (setq tint (mix (vec3 0.13 0.135 0.15) painted (* top (ease 0.17 0.18 (abs (:x local)))))))
+		(when (kind-from turn +machine_burnt)
 			(defq q (abs (:xz local)) wide (vec2 (/ (:x q) 0.24) (/ (:y q) 0.44)) burnt (- 1.0 (ease 0.03 0.12 (abs (- (:x wide) (:y wide)))))
 				edge (ease 0.93 0.95 (:x wide)))
 			(setq tint (mix (vec3 0.17 0.175 0.19) (vec3 0.03 0.025 0.025) (* top burnt)))
 			(setq tint (mix tint (* 0.7 colour) (* top edge))))
-		(when (> turn (- part_post 0.5))
+		(when (kind-from turn +machine_post)
 			(setq tint (mix steel (+ (* 0.25 colour) (* bright colour 2.0)) (* top (- 1.0 (ease 0.022 0.028 (length (- (abs (:xz local)) (vec2 0.38)))))))))
 		(return (vec4 (min (* lit_up (lit tint cn (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at cn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place cn ball)) 0.7 45.0)) (vec3 1.0)) cover)))
-	(when (< sign (+ sign_bat 0.5))
+	(when (kind-to sign +sign_bat)
 		;a bat, ivory, a band of its colour round the edge of it, and a pin
 		;of brass that it turns on
 		(defq bn (normalize facing) pin (- 1.0 (ease 0.04 0.05 (length (:xz local)))) flat (ease 0.9 0.95 (:y bn)))
 		(return (vec4 (min (* lit_up (lit (mix colour (mix (vec3 0.9 0.88 0.8) brass pin) flat) bn (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at bn sun sun_on sun_texels sun_bias) 1.0 0.5 40.0)) (vec3 1.0)) cover)))
-	(when (< (abs (- sign sign_tunnel)) 0.5)
+	(when (is-kind sign +trick_tunnel)
 		;a lip of brass, a lean face of steel in it, a ring of its colour, and
 		;then a pipe, seen down into as far as there is light
-		(defq p (:xz local) r (length p) v (normalize (- place eye)) along (/ (:xz v) mouth_wide)
+		(defq p (:xz local) r (length p) v (normalize (- place eye)) along (/ (:xz v) +mouth_wide)
 			a (max (dot along along) 0.0001) b (dot p along) t (/ (- (sqrt (max 0.0 (- (* b b) (* a (- (dot p p) 0.49))))) b) a)
 			q (+ p (* along t)) deep (* t (- 0.0 (:y v))) in (- 1.0 (ease 0.69 0.71 r)) lip (ease 0.86 0.88 r)
 			mn (normalize (mix (mix (vec3 (* -0.9 (:x p)) 0.8 (* -0.9 (:y p))) (normalize facing) lip) (vec3 (- 0.0 (:x q)) 0.25 (- 0.0 (:y q))) in))
@@ -218,10 +209,10 @@
 			(defq bn (/ (- (+ eye (* v (- near (sqrt (- big off))))) (:xyz ball)) (:w ball)))
 			(setq seen (* (exp (* 3.0 (min 0.0 (- (:y ball) 0.1)))) lit_up (lit (vec3 0.5 0.52 0.56) bn (- 0.0 v) sun sun_light sky 0.6 1.0 1.0 90.0))))
 		(return (vec4 (min seen (vec3 1.0)) cover)))
-	(when (< (abs (- sign sign_glue)) 0.5)
+	(when (is-kind sign +trick_glue)
 		;a pool of gum, thick, bubbles in it, and strings from places round it
 		;to the ball, thin half way, out past its edge as the ball goes
-		(defq p (:xz local) to (/ (- (:xz ball) (- (:xz place) (* glue_wide p))) glue_wide) r (length p) round (atan2 (:y p) (:x p))
+		(defq p (:xz local) to (/ (- (:xz ball) (- (:xz place) (* +glue_wide p))) +glue_wide) r (length p) round (atan2 (:y p) (:x p))
 			edge (+ 0.66 (* 0.07 (sin (+ 0.6 (* 3.0 round)))) (* 0.045 (sin (+ 2.0 (* 5.0 round)))) (* 0.02 (sin (+ (* 9.0 round) (* 1.3 seconds)))))
 			pool (- 1.0 (ease 0.0 0.04 (- r edge))) thick (clamp (* 3.0 (- edge r)) 0.0 1.0)
 			cell (* 4.0 p) i (floor cell) off (- cell i (vec2 0.5)) bubble (* pool (if (> (lattice2 (+ i (vec2 41.0 17.0))) 0.72) 1.0 0.0) (- 1.0 (ease 0.16 0.24 (length off))))
@@ -231,13 +222,13 @@
 			tint (* colour (+ 0.55 (* 0.3 thick) (* 0.35 string) (* 0.25 bubble))))
 		(return (vec4 (min (* lit_up (+ (lit tint gn (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at gn sun sun_on sun_texels sun_bias) (:y skin) 0.9 70.0) (* 0.1 colour))) (vec3 1.0)) (* cover (max pool string)))))
-	(defq n (normalize facing) p (:xz local) r (length p) spun (if (and (> sign (- sign_key 0.5)) (< sign (- sign_spring 0.5))) 0.0 turn) c (cos spun) s (sin spun)
+	(defq n (normalize facing) p (:xz local) r (length p) spun (if (and (kind-from sign +trick_key) (kind-to sign +trick_magnet)) 0.0 turn) c (cos spun) s (sin spun)
 		q (vec2 (+ (* c (:x p)) (* s (:y p))) (- (* c (:y p)) (* s (:x p))))
 		rim (ease 0.84 0.86 r) mark (* (signed q) (- 1.0 rim))
 		body (* lit_up (lit (mix face brass rim) n (normalize (- eye place)) sun sun_light sky
 			(sun-part sun_at n sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place n ball)) (mix 0.3 0.9 rim) 50.0))
 		glow (* colour lit_up bright (+ mark (* 0.22 (- 1.0 rim)))))
-	(when (< (abs (- sign sign_spring)) 0.5)
+	(when (is-kind sign +trick_spring)
 		;the coil, to and fro from its foot up to the arrow, drawn in and let
 		;go once in a while, each turn of it round as a wire is
 		(defq beat (fract (* 0.55 seconds)) kick (* 0.22 (- 1.0 (ease 0.0 0.35 beat)) (cos (* 26.0 beat)))
@@ -247,7 +238,7 @@
 			steel (* (- 1.15 (* 0.8 off off)) (lit (vec3 0.4 0.43 0.5) n (normalize (- eye place)) sun sun_light sky
 				(sun-part sun_at n sun sun_on sun_texels sun_bias) 1.0 0.25 30.0)))
 		(setq body (mix body (* lit_up steel) (* wire (- 1.0 rim))) glow (* glow (- 1.0 (* 0.9 wire)))))
-	(when (< (abs (- sign sign_magnet)) 0.5)
+	(when (is-kind sign +trick_magnet)
 		;a horseshoe, round as a bar is, red but for its two ends, which are
 		;bare steel, sparks at them
 		(defq m (- p (vec2 0.0 0.2)) side (if (< (:x m) 0.0) -1.0 1.0) far (if (> (:y m) 0.0) (length m) (abs (:x m))) off (clamp (/ (- far 0.36) 0.16) -1.0 1.0)

@@ -67,26 +67,26 @@
 		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias) at (over-it local n)
 		tint (vec3 0.0) bent n shine 0.1 gloss 20.0 own_light (vec3 0.0))
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			(defq c (cake-at at dark))
 			;what shade there is on it is of jelly, some of the light gets by
 			(setq tint (:xyz c) shine (+ 0.12 (* 0.5 (:w c)) (* 0.25 dark)) gloss 40.0
 				own_light (* (:xyz c) (- 1.0 reach) 0.32 sun_light (jelly-at (:xz place) dark))))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			;cut down through it: sponge, jam, sponge, cream
 			(defq y (+ (- (:y local)) (* 0.03 (noise2 (* 5.0 at)))) lay (* 2.4 y) part (fract lay) even (- (floor lay) (* 2.0 (floor (* 0.5 (floor lay)))))
 				crumb (+ 0.68 (* 0.5 (noise2 (* 26.0 at)))) filling (if (> even 0.5) cream jam))
 			(setq tint (if (< y 0.07) (mix icing chocolate dark) (if (> part 0.78) filling (* crumb (mix sponge sponge_night dark)))))
 			(return (vec4 (min (* lit_up (lit (* (down-dim (:y local)) tint (mix 1.0 0.6 dark)) n to_eye sun sun_light sky reach 1.0 0.1 20.0)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
+		((is-kind (:x skin) +skin_ground)
 			;the cloth of the table, in checks
 			(defq q (fract (* 0.7 at)) c (+ (if (> (:x q) 0.5) 0.5 0.0) (if (> (:y q) 0.5) 0.5 0.0)) weave (+ 0.86 (* 0.14 (sin (* 60.0 (:x at))) (sin (* 60.0 (:y at))))))
 			(setq tint (* weave (mix (mix (vec3 0.98 0.96 0.94) (vec3 0.88 0.1 0.16) c) (mix (vec3 0.2 0.22 0.34) (vec3 0.05 0.07 0.24) c) dark))))
-		((skin-is (:x skin) skin_frame)
+		((is-kind (:x skin) +skin_frame)
 			;wafers, pressed in squares, one after another
 			(defq q (abs (- (fract (* 5.0 at)) (vec2 0.5))) bar (ease 0.36 0.44 (max (:x q) (:y q))) toast (noise2 (* 2.1 at)))
 			(setq shine 0.12 tint (* (+ 0.55 (* 0.45 bar)) (+ 0.8 (* 0.35 toast)) (mix wafer wafer_night dark))))

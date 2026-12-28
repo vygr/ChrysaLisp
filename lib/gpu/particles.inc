@@ -29,19 +29,18 @@
 (import "././math/vector.inc")
 (import "././mesh/member.inc")
 (import "././math/random.inc")
+(import "./kinds.inc")
 
 ;module
 (env-push)
 
-;the vertex shader, how many numbers a piece is, and the shapes, each
-;vertex's form
+;the vertex shader, and how many numbers a piece is
 (defq +particle_vertex "lib/gpu/shaders/particle_vertex.shader"
 	+particle_reversed_vertex "lib/gpu/shaders/particle_reversed_vertex.shader"
 	+particle_puff_lit "lib/gpu/shaders/puff_lit.shader" +particle_floats 12
 	;a grain of rock's colour, and how much its own shade darkens it and
 	;how far in from its edge it fades, Space's and Trench's
-	+grain_colour (doubles (n2d 0.62) (n2d 0.56) (n2d 0.48)) +grain_vary (n2d 0.4) +grain_soft (n2d 0.3)
-	+particle_shard 0 +particle_streak 1 +particle_speck 2 +particle_disc 3 +particle_puff 4)
+	+grain_colour (doubles (n2d 0.62) (n2d 0.56) (n2d 0.48)) +grain_vary (n2d 0.4) +grain_soft (n2d 0.3))
 
 (defun particle-piece (from vel axis spin size born)
 	; (particle-piece from vel axis spin size born) -> doubles
@@ -204,6 +203,6 @@
 
 ;module
 (export-symbols '(particle-piece particle-mesh particle-shard-mesh particle-disc-mesh particle-puff-mesh particle-streak-mesh particle-speck-mesh particle-trail grain-vals))
-(export-symbols '(+particle_vertex +particle_reversed_vertex +particle_floats +particle_shard +particle_streak +particle_speck +particle_disc +particle_puff +particle_puff_lit))
+(export-symbols '(+particle_vertex +particle_reversed_vertex +particle_floats +particle_puff_lit))
 (export-classes '(Particles))
 (env-pop)

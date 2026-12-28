@@ -20,15 +20,13 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;a place it has been: east, up and south, when, seconds, how far it had come,
-;cells, and is it joined to the one before; and a part of what is drawn, the
-;glow about it, a side of it, and its top
+;cells, and is it joined to the one before
 (enums +trailed 0
 	(enum x y z when gone joined))
-(enums +trail_part 0
-	(enum glow side top))
 
 (import "lib/math/vector.inc")
 (import "lib/consts/numbers.inc")
+(import "./marks.inc")
 
 ;module
 (env-push)
@@ -127,7 +125,7 @@
 (defun trail-mesh (parts)
 	; (trail-mesh parts) -> floats
 	;the corners of parts of a piece of it: how far along it, to which side,
-	;how high up it, and which part
+	;how high up it, and which part, a +trail_part
 	(defq out (doubles))
 	(each (lambda ((part from to low high))
 			(each (lambda ((along v))

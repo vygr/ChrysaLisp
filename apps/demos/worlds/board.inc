@@ -43,6 +43,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/class/struct.inc")
+(import "./marks.inc")
 
 ;which world a thing or a wall is of, one or both, and the one the player
 ;is in; a wall may be weak as well, or of steel, or one of the gates
@@ -53,18 +54,6 @@
 ;the ball is already
 (enums +go 0
 	(enum north east south west flip here))
-;what is on a cell: a gap in the floor; what ends a try, a trap and where an
-;enemy goes; a wind along a way; the powers, a ball quick, heavier or
-;lighter; a jump; and what fills the
-;switches there are left, and takes one; and the key of a gate
-(enums +trick 0
-	(enum none gap)
-	(group deadly
-		(enum trap enemy))
-	(enum wind)
-	(group power
-		(enum speed heavy light))
-	(enum jump fill drain key help glue tunnel bridge magnet spring flipper crusher laser furnace slope chute trapdoor))
 ;a thing of a level: what, a +trick, on which cell, in which world, the way
 ;a wind goes or which gate a key is of, how many uses a power has, 0
 ;one that is not kept to be used but takes hold there and then, and the cell

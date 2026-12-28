@@ -18,6 +18,8 @@
 
 (import "apps/demos/drive/look.shader")
 (import "lib/gpu/shaders/sun.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/drive/kinds.inc")
 
 (definput :vec3 sun daylight above haze eye lamp lamp_way lamp_side lamp_up)
 (definput :float lamps)
@@ -60,11 +62,11 @@
 ;each kind's green, well apart: conifer dark and blue, broadleaf a mid
 ;green, poplar light and yellow, bush olive, pine a grey green, birch fresh
 (defun crown-base :vec3 (:float kind)
-	(if (< kind 0.5) (return (vec3 0.08 0.20 0.12)))
-	(if (< kind 1.5) (return (vec3 0.20 0.35 0.09)))
-	(if (< kind 2.5) (return (vec3 0.35 0.43 0.10)))
-	(if (< kind 3.5) (return (vec3 0.20 0.24 0.09)))
-	(if (< kind 4.5) (return (vec3 0.15 0.27 0.16)))
+	(if (kind-to kind +tree_conifer) (return (vec3 0.08 0.20 0.12)))
+	(if (kind-to kind +tree_broadleaf) (return (vec3 0.20 0.35 0.09)))
+	(if (kind-to kind +tree_poplar) (return (vec3 0.35 0.43 0.10)))
+	(if (kind-to kind +tree_bush) (return (vec3 0.20 0.24 0.09)))
+	(if (kind-to kind +tree_pine) (return (vec3 0.15 0.27 0.16)))
 	(vec3 0.36 0.47 0.15))
 
 ;a tree turned early, of one more of chance of its tint: how many in all,
@@ -73,38 +75,38 @@
 
 (defun crown-turned :vec3 (:vec3 green :float kind by)
 	(if (< by turned_from) (return green))
-	(if (and (> kind 0.5) (< kind 1.5)) (return copper))
-	(if (> kind 4.5) (return gold))
+	(if (is-kind kind +tree_broadleaf) (return copper))
+	(if (kind-from kind +tree_birch) (return gold))
 	green)
 
 ;each kind's clumps, how many a metre, finer on a conifer, its sprays of
 ;needles, and on a poplar, small and smooth, and how much lighter and
 ;darker, more on a conifer, so dark that less is not seen
 (defun clump-size :float (:float kind)
-	(if (< kind 0.5) (return 1.25))
-	(if (< kind 1.5) (return clump))
-	(if (< kind 2.5) (return 0.9))
+	(if (kind-to kind +tree_conifer) (return 1.25))
+	(if (kind-to kind +tree_broadleaf) (return clump))
+	(if (kind-to kind +tree_poplar) (return 0.9))
 	0.8)
 
 (defun clump-much :float (:float kind)
-	(if (< kind 0.5) (return 0.75))
-	(if (< kind 1.5) (return clump_shade))
-	(if (< kind 2.5) (return 0.6))
+	(if (kind-to kind +tree_conifer) (return 0.75))
+	(if (kind-to kind +tree_broadleaf) (return clump_shade))
+	(if (kind-to kind +tree_poplar) (return 0.6))
 	0.5)
 
 ;each kind's bark: conifer red brown, broadleaf grey brown, poplar pale,
 ;pine orange, birch near white
 (defun bark :vec3 (:float kind)
-	(if (< kind 0.5) (return (vec3 0.24 0.15 0.10)))
-	(if (< kind 1.5) (return (vec3 0.28 0.22 0.17)))
-	(if (< kind 3.5) (return (vec3 0.52 0.50 0.45)))
-	(if (< kind 4.5) (return (vec3 0.44 0.25 0.14)))
+	(if (kind-to kind +tree_conifer) (return (vec3 0.24 0.15 0.10)))
+	(if (kind-to kind +tree_broadleaf) (return (vec3 0.28 0.22 0.17)))
+	(if (kind-to kind +tree_bush) (return (vec3 0.52 0.50 0.45)))
+	(if (kind-to kind +tree_pine) (return (vec3 0.44 0.25 0.14)))
 	(vec3 0.78 0.77 0.73))
 
 ;how far a tree's own green may be off its kind's, of the most: a bush
 ;the most, from yellow green through olive to a dark blue green
 (defun own-spread :float (:float kind)
-	(if (and (> kind 2.5) (< kind 3.5)) (return 3.0))
+	(if (is-kind kind +tree_bush) (return 3.0))
 	1.0)
 
 ;how much of a layer of a size is kept where a pixel is foot wide, gone

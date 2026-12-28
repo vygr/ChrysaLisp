@@ -61,12 +61,12 @@
 		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias) at (over-it local n)
 		tint (vec3 0.0) bent n shine 0.03 gloss 10.0 glint 0.0)
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			(defq w (texture sand (/ at beach_cells)) fish (starfish at) damp (ease 0.55 0.8 (noise2 (* at 0.8))))
 			(setq bent (leant n w (mix 0.95 0.4 fish)) glint (* dark (ease 0.55 0.85 (noise2 (+ (vec2 3.0 8.0) (* at 0.6)))) (ease 0.4 1.0 (:w w)) 0.55)
 				tint (mix (mix (mix dry_deep dry (:z w)) (mix wet_deep wet (:z w)) (* 0.3 damp)) (mix dry_night_deep dry_night (:z w)) dark)
 				tint (mix tint (* (mix star star_night dark) (+ 0.55 (* 0.8 (:z w)))) fish)))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			(defq w (texture sand (/ (vec2 (+ (:x local) (:z local)) (* 2.0 (:y local))) beach_cells)))
 			;the sea has come in at the foot of it
 			(when (> (:y n) 0.6)
@@ -74,11 +74,11 @@
 				(return (vec4 (min (* lit_up (mix sea sea_night dark) (+ 0.35 (* 0.5 wave) (* 0.8 (ease 0.72 0.9 wave)))) (vec3 1.0)) shown)))
 			(return (vec4 (min (* lit_up (lit (* (mix (mix wet_deep wet (:z w)) (mix wet_night_deep wet_night (:z w)) dark) (mix 0.4 1.0 (down-dim (:y local)))) n to_eye
 				sun sun_light (* sky 1.15 (down-dim (:y local))) reach 1.0 0.1 20.0)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
+		((is-kind (:x skin) +skin_ground)
 			(defq w (texture sand (/ at 9.0)))
 			(setq bent (leant n w 1.2) tint (mix (mix dry_deep dry (:z w)) (mix dry_night_deep dry_night (:z w)) dark)))
 		(:t ;a castle's wall, wetter towards its foot, with bits stuck in it

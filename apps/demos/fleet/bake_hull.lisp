@@ -13,6 +13,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/sheet.inc")
+(import "lib/gpu/kinds.inc")
 
 ;where it goes, the shader, how many pixels across the sheet, four
 ;designs across
@@ -22,4 +23,4 @@
 (time-it "hull bump baked"
 	;the sheet's bump, unworn
 	(sheet-bake (cat +data "hull_bump.cpm") +size +size +shader
-		(list (list 'which +double_0) (list 'design_pixels (const (n2d (/ +size +tiles)))) (list 'wear +double_0))))
+		(list (list 'which (n2d +sheet_bump)) (list 'design_pixels (const (n2d (/ +size +tiles)))) (list 'wear +double_0))))

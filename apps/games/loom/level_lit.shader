@@ -27,10 +27,13 @@
 ; atlas, a new one each 8 of the game's 35 tics a second. A sector's
 ; light goes dark now and then, blinks quickly or slowly, or glows up
 ; and down, from its light to its darkest. A wall's texture may slide
-; along it, so many of its pixels a second. A spectre, a shadow, fx 9,
-; is dark, and half its pixels gone, others each of the game's tics, so
+; along it, so many of its pixels a second. A spectre, a shadow, its fx
+; +effect_shadow, is dark, and half its pixels gone, others each of the game's tics, so
 ; it shimmers.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/games/loom/kinds.inc")
 
 (deftexture atlas)
 (deftexture palette)
@@ -57,9 +60,9 @@
 ;how much of it lit, a glow's time, how often a light that goes dark now
 ;and then may, and how much of the time it is
 (defconst turns 4.375 quick 0.5714 slow 1.1429 blink_lit 0.1429 glow 1.6 flick 8.0 flick_dark 0.2)
-;a shadow's fx, how many maps darker it is, the game's tics a second, and
+;a shadow's fx, from past all of a sector's, how many maps darker it is, the game's tics a second, and
 ;the mix of a pixel's place for its hash
-(defconst shadow_fx 4.5 shadow_maps 20.0 tics 35.0 hash_x 12.9898 hash_y 78.233)
+(defconst shadow_fx (- (float +effect_size) 0.5) shadow_maps 20.0 tics 35.0 hash_x 12.9898 hash_y 78.233)
 
 (defun hash :float (:float n)
 	(fract (* (sin n) 43758.5453)))
@@ -68,18 +71,18 @@
 	;its sector's light now, of the light it has and its darkest
 	(defq l lit)
 	(cond
-		((> fx shadow_fx) (setq l lit))
-		((> fx 3.5) (setq l (mix dark lit (abs (- (* 2.0 (fract (/ time glow))) 1.0)))))
-		((> fx 2.5) (setq l (mix dark lit (clamp (* 1000.0 (- blink_lit (fract (/ time slow)))) 0.0 1.0))))
-		((> fx 1.5) (setq l (mix dark lit (clamp (* 1000.0 (- blink_lit (fract (/ time quick)))) 0.0 1.0))))
-		((> fx 0.5) (setq l (mix lit dark (clamp (* 1000.0 (- flick_dark (hash (+ (floor (* time flick)) (* lit 7.31) (* dark 3.17))))) 0.0 1.0)))))
+		((kind-from fx +effect_size) (setq l lit))
+		((kind-from fx +effect_glow) (setq l (mix dark lit (abs (- (* 2.0 (fract (/ time glow))) 1.0)))))
+		((kind-from fx +effect_slow) (setq l (mix dark lit (clamp (* 1000.0 (- blink_lit (fract (/ time slow)))) 0.0 1.0))))
+		((kind-from fx +effect_quick) (setq l (mix dark lit (clamp (* 1000.0 (- blink_lit (fract (/ time quick)))) 0.0 1.0))))
+		((kind-from fx +effect_flicker) (setq l (mix lit dark (clamp (* 1000.0 (- flick_dark (hash (+ (floor (* time flick)) (* lit 7.31) (* dark 3.17))))) 0.0 1.0)))))
 	l)
 
 (defun main :vec4 (:vec2 frag)
 	(defq box (floor (+ frame half)) tx (+ at (vec2 0.0 (* slide time))) level 0.0 above 0.0 below 0.0)
 	;the picture of the turn it is now, down from the first
 	(setq (:y box) (+ (:y box) (* (floor (mod (* time turns) frames)) (:w box))))
-	(if (> sky half)
+	(if (kind-from sky +vertex_kind_sky)
 		;the sky: the way from the eye, round and up, a column across of
 		;how far round, a row down of how high
 		(progn

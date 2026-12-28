@@ -34,17 +34,14 @@
 (import "lib/math/quaternion.inc")
 (import "lib/wreck/tree.inc")
 
-;a building's facade, its kind whole, as building_lit.shader knows them
-(enums +facade 10
-	(enum glass office brick flats shed ruin))
-
-;the facades' kinds, and the roofs' and the rest after them; each
+;the facades' kinds, and the roofs' and the rest after them, as a corner
+;has them, ./kinds.inc's; each
 ;facade's storey and the width of its bays it is cut to near, in tenths
 ;of a metre, in their order; the tallest a building is and how far into
 ;the ground one is sunk
 (defq +kind_glass (n2d +facade_glass) +kind_office (n2d +facade_office) +kind_brick (n2d +facade_brick)
-	+kind_flats (n2d +facade_flats) +kind_shed (n2d +facade_shed) +kind_ruin (n2d +facade_ruin) +kind_roof (n2d 16)
-	+kind_trim (n2d 17) +kind_metal (n2d 18) +kind_rail (n2d 19) +kind_sign (n2d 20) +kind_canvas (n2d 21)
+	+kind_flats (n2d +facade_flats) +kind_shed (n2d +facade_shed) +kind_ruin (n2d +facade_ruin) +kind_roof (n2d +skin_roof)
+	+kind_trim (n2d +skin_trim) +kind_metal (n2d +skin_metal) +kind_rail (n2d +skin_rail) +kind_sign (n2d +skin_sign) +kind_canvas (n2d +skin_canvas)
 	;a sign's and an awning's colour, 0 to 1, in its kind's fraction so, below
 	;the half building_lit.shader tells kinds apart by
 	+hue_in_kind (n2d 0.4)
@@ -76,13 +73,13 @@
 ;module
 (env-push)
 
-;the near buildings' own kinds, as building_lit.shader knows them: a pane of
+;the near buildings' own kinds, ./kinds.inc's: a pane of
 ;glass, a door, the dark behind an empty opening, a light frame and a
 ;dark one, and each wall's: brick, an office's panels, flats' render, a
 ;shed's cladding, a ruin's concrete
-(defq +kind_pane (n2d 22) +kind_door (n2d 23) +kind_dark (n2d 24) +kind_frame_light (n2d 26)
-	+kind_frame_dark (n2d 27) +wall_brick (n2d 30) +wall_panel (n2d 31) +wall_render (n2d 32)
-	+wall_clad (n2d 33) +wall_ruin (n2d 34)
+(defq +kind_pane (n2d +skin_pane) +kind_door (n2d +skin_door) +kind_dark (n2d +skin_dark) +kind_frame_light (n2d +skin_frame_light)
+	+kind_frame_dark (n2d +skin_frame_dark) +wall_brick (n2d +skin_wall_brick) +wall_panel (n2d +skin_wall_panel) +wall_render (n2d +skin_wall_render)
+	+wall_clad (n2d +skin_wall_clad) +wall_ruin (n2d +skin_wall_ruin)
 	;how deep an opening is in brick and in the rest, and a ruin's; a
 	;frame's depth, and how far a door's leaf is in front of the back; a
 	;tower's transom
@@ -91,7 +88,7 @@
 	+transom_out (n2d 0.25) +roller_wide (n2d 5) +roller_high (n2d 4.5) +hundredth (n2d 0.01)
 	;a window's kinds, plain, a sash's bar across, a mullion up, and how
 	;far over a window its marks go
-	+pane_plain (n2d 22) +pane_sash (n2d 25) +pane_mullion (n2d 29) +pane_most (n2d 0.999))
+	+pane_plain (n2d +skin_pane) +pane_sash (n2d +skin_sash) +pane_mullion (n2d +skin_mullion) +pane_most (n2d +pane_across))
 
 (defun box-sides (x0 z0 x1 z1)
 	; (box-sides x0 z0 x1 z1) -> ((ax az bx bz nx nz) ...)

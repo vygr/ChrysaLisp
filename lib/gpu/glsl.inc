@@ -14,7 +14,7 @@
 (defun glsl-name (name)
 	;its - is _0, as (msl-name)'s
 	(if (eql name 'main) "shader_main"
-		(apply (const cat) (map (# (if (eql %0 "-") "_0" %0)) (str name)))))
+		(apply (const cat) (map (# (case %0 ("-" "_0") ("?" "_1") (:t %0))) (str name)))))
 
 (defun glsl-num (val)
 	(if (eql (first (setq val (str val))) "-") (cat "(" val ")") val))

@@ -53,20 +53,20 @@
 		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias)
 		tint (vec3 0.0) shine 0.25 gloss 60.0 bare 0.0)
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			;the rust thick by a wall, and in spots away from one
 			(defq w (texture steel (/ (:xz local) steel_cells)) eaten (ease 0.62 0.74 (+ (:y w) (* 0.42 (- 1.0 (:y skin))))))
 			(setq tint (mix (mix sheet_deep sheet (:x w)) (mix blued_deep blued (:x w)) dark) bare (- 1.0 eaten) shine (* 0.5 bare) gloss 35.0
 				tint (mix tint (mix (mix rust_deep rust (:z w)) (mix green_deep green (:z w)) dark) (* 0.9 eaten))))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			(defq w (texture steel (vec2 (* 0.25 (+ (:x local) (:z local))) (* 0.7 (:y local)))) dim (down-dim (:y local)) eaten (ease 0.45 0.6 (:y w)))
 			(setq tint (mix (mix sheet_deep blued_deep dark) (mix (mix rust_deep rust (:z w)) (mix green_deep green (:z w)) dark) eaten))
 			(return (vec4 (min (* lit_up (lit tint n to_eye sun sun_light (* sky 1.15 dim) reach 1.0 0.1 20.0)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
+		((is-kind (:x skin) +skin_ground)
 			(defq w (texture steel (/ (:zx local) 9.0)))
 			(setq tint (* (mix bench_deep bench (:y w)) (mix 1.0 0.6 dark)) shine 0.12 gloss 25.0))
 		(:t ;worn along its slopes, and chipped here and there

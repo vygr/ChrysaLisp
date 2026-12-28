@@ -13,11 +13,12 @@
 
 (import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/noise.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "./marks.inc")
 
-;what a face is part of, ./shape.inc's +skin, and how wide the fade's edge
+;the colours of the metals a face may be of, and how wide the fade's edge
 ;is, cells, and how far it goes to be over
-(defconst skin_floor 0.0 skin_wall 1.0 skin_frame 2.0 skin_pit 3.0 skin_ground 4.0 skin_silver 5.0 skin_gold 6.0 skin_steel 7.0
-	silver_tint (vec3 0.92 0.94 0.97) gold_tint (vec3 1.0 0.72 0.26) steel_tint (vec3 0.3 0.32 0.37) seam (vec3 0.62 0.3 1.0)
+(defconst silver_tint (vec3 0.92 0.94 0.97) gold_tint (vec3 1.0 0.72 0.26) steel_tint (vec3 0.3 0.32 0.37) seam (vec3 0.62 0.3 1.0)
 	fade_wide 3.0 fade_far 16.0)
 
 ;how much of the dark world is seen so far from the ball, 0 the light to 1
@@ -25,10 +26,6 @@
 (defun dark-at :float (:float far phase dark_from dark_to)
 	(defq edge (* phase (+ fade_far fade_wide)))
 	(mix dark_from dark_to (- 1.0 (ease (- edge fade_wide) edge far))))
-
-;is a face of this mark this part
-(defun skin-is :bool (:float mark part)
-	(< (abs (- mark part)) 0.5))
 
 ;how much of the light from all round the ball leaves a place facing n
 (defun ball-dim :float (:vec3 at n :vec4 ball)

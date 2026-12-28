@@ -347,6 +347,14 @@
 	(map (# (slice %0 (inc (length tt_shader)) -1)) (filter (const nempty?) (split (join tt_said "") tt_lf))))
 (assert-list-eq "places: not asked of Lisp, where a number of more places is a fixed"
 	'() (tt-check "places" "(n2d 0.57735)"))
+(save (cat "(cond ((< kind 1.5) a) ((and (> kind 1.5) (< kind 2.5)) b))" tt_lf "(if (> other 3.5) a)" tt_lf
+	"(if (< (:x p) 1.5) a (if (< (:x p) 2.5) b))" tt_lf "(if (> k 0.5) (< k 1.5))" tt_lf) tt_shader)
+(setq tt_said (list))
+(pipe-run (cat "check -c halves " tt_shader) (# (push tt_said %0)))
+(pii-remove tt_shader)
+(assert-list-eq "halves: a shader's name held against two halves is a kind by its number; not one half, a part of a vector, nor 0.5 and one more"
+	'("(1) halves: kind and 1.5" "(1) halves: kind and 1.5" "(1) halves: kind and 2.5")
+	(sort (map (# (first (split (slice %0 (inc (length tt_shader)) -1) ","))) (filter (const nempty?) (split (join tt_said "") tt_lf)))))
 (assert-list-eq "time: whole seconds as microseconds, where a time is given or held against the time now, and a bare 1000000 of a sum; not of what may be no time, a part of a second, nor one written so"
 	'("(1) time: 5000000 is (* 5 +second), of root.inc" "(2) time: 1000000 is +second, of root.inc"
 		"(3) time: 30000000 is (* 30 +second), of root.inc" "(4) time: 2000000 is (* 2 +second), of root.inc"

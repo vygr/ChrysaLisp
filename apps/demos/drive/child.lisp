@@ -92,7 +92,7 @@
 		((chunk-land (circuit-of seed) level x z))))
 	(defq mesh (shader-verts-str (nums-convert mesh (floats)))
 		trees (map! (lambda () (if (and (< (!) (length places)) (nempty? (elem-get places (!))))
-				(shader-verts-str (elem-get places (!))) "")) '() 0 +tree_kinds))
+				(shader-verts-str (elem-get places (!))) "")) '() 0 +tree_size))
 	(cat (char (length mesh) +long_size) (apply (const cat) (map (# (char (length %0) +long_size)) trees))
 		(doubles-str box) mesh (apply (const cat) trees)))
 
@@ -122,7 +122,7 @@
 							(+job_reply_key key) (+chunk_reply_id id)
 							(+chunk_reply_mesh (length (defq sent (circuit-sent seed)))))
 							0 +chunk_reply_size)
-						(apply (const cat) (map! (# (char 0 +long_size)) '() 0 +tree_kinds)) (doubles-str +no_box) sent)))
+						(apply (const cat) (map! (# (char 0 +long_size)) '() 0 +tree_size)) (doubles-str +no_box) sent)))
 				(:t (defq sent (chunk-kept kind level seed x z))
 					(mail-send reply (cat (slice (setf-> (str-alloc +chunk_reply_size)
 							(+job_reply_key key) (+chunk_reply_id id) (+chunk_reply_mesh (get-long sent 0)))

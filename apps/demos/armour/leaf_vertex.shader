@@ -13,6 +13,8 @@
 
 (import "apps/demos/armour/live.shader")
 (import "apps/demos/armour/leaf.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/armour/kinds.inc")
 
 ;its depth reversed, (view-lens) :reversed
 (defreversed)
@@ -25,7 +27,7 @@
 ;how far it has fallen, all of a draw as one, wreck.inc's (wreck-drop)
 (definput :float drop 0.0)
 
-;a corner of the shape, its normal, its kind or 0 for the instance's,
+;a corner of the shape, its normal, its kind or +skin_none for the instance's,
 ;and the codes of its marks, (leaf-codes)
 (defattr :vec4 position)
 (defattr :vec3 normal)
@@ -43,7 +45,7 @@
 	(defq l (leaf-morphed (:xyz position) (:xyz size) morph) p (* l (:xyz size)) world (- (+ (:xyz at) (quat-turn turn p)) (vec3 0.0 drop 0.0))
 		n (normalize (quat-turn turn (/ normal (max (:xyz size) (vec3 0.0001)))))
 		k (:x mark))
-	(if (< k 0.5) (setq k (:w size)))
+	(if (kind-to k +skin_none) (setq k (:w size)))
 	(setq place world stood (+ (:xyz start) p) facing n apart away far (length (- world eye))
 		marks (vec4 k (leaf-mark (:y mark) l p (:xyz start) (:x own) (:z own))
 			(leaf-mark (:z mark) l p (:xyz start) (:y own) (:w own)) (:w at))

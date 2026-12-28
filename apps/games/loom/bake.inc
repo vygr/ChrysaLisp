@@ -29,6 +29,7 @@
 (import "./wad.inc")
 (import "./things.inc")
 (import "./movers.inc")
+(import "./kinds.inc")
 (import "lib/math/bsp.inc")
 (import "lib/math/triangulate.inc")
 (import "lib/consts/numbers.inc")
@@ -52,8 +53,8 @@
 	+bake_sky_flat "F_SKY1" +bake_no_texture "-" +bake_far (n2d 32768)
 	;the thing a player starts at, and a light's most
 	+bake_start_thing 1 +bake_light_most 255
-	;what kind a vertex is of, a surface or the sky
-	+bake_surface +double_0 +bake_sky +double_1
+	;what a vertex carries for its kind, kinds.inc, a surface or the sky
+	+bake_surface (n2d +vertex_kind_surface) +bake_sky (n2d +vertex_kind_sky)
 	;welding the cells, (bake-weld): how near two corners are the one, the
 	;squares of the grid they are found by, the offsets round a place
 	;looked in, how near an edge a corner is on it, how near a whole number
@@ -80,9 +81,9 @@
 	;the special of a line whose texture slides along it, to the left as
 	;seen, and how fast, the map's units a second
 	+bake_slides 48 +bake_slide (n2d 35)
-	;the lights of a sector by its special: 1 now and then dark, 2 a quick
-	;blink, 3 a slow blink, 4 a glow up and down
-	+bake_effects ''((1 1) (2 2) (3 3) (4 2) (8 4) (12 3) (13 2) (17 1)))
+	;how a sector's light goes, kinds.inc, by its special
+	+bake_effects `'((1 ,+effect_flicker) (2 ,+effect_quick) (3 ,+effect_slow) (4 ,+effect_quick)
+		(8 ,+effect_glow) (12 ,+effect_slow) (13 ,+effect_quick) (17 ,+effect_flicker)))
 
 (defq +bake_light_scale (/ +double_1 (n2d +bake_light_most)))
 
@@ -265,8 +266,8 @@
 
 (defun bake-look (look)
 	; (bake-look (light dark how)) -> doubles
-	;a sector's light, the darkest it goes, each 0 to 1, and how, 0 not
-	;at all, (bake-looks)
+	;a sector's light, the darkest it goes, each 0 to 1, and how, an
+	;+effect, (bake-looks)
 	(bind '(light dark how) look)
 	(doubles (bake-light light) (bake-light dark) (n2d how)))
 
@@ -286,8 +287,8 @@
 		'() 0 (/ (length lines) +linedef_size))
 	(map (lambda (sector dark)
 			(defq light (elem-get sector +sectordef_light)
-				how (ifn (some (# (if (= (first %0) (elem-get sector +sectordef_special)) (second %0))) +bake_effects) 0))
-			(list light (cond ((= how 0) light) ((and (<= 2 how 3) (= dark light)) 0) (dark)) how))
+				how (ifn (some (# (if (= (first %0) (elem-get sector +sectordef_special)) (second %0))) +bake_effects) +effect_none))
+			(list light (cond ((= how +effect_none) light) ((and (within how +effect_blink) (= dark light)) 0) (dark)) how))
 		sectors darks))
 
 (defun bake-wall (out ax ay bx by z0 z1 top xoff yoff place look slide)

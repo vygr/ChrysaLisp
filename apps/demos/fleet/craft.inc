@@ -15,17 +15,15 @@
 ; parts, so it is seen as the same thing.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "./kinds.inc")
 (import "./fittings.inc")
 (import "lib/math/vector.inc")
 (import "./vessel.inc")
 
-;the kinds of craft, yours and theirs; the squads' colours, as
-;./station_lit.shader has them; and a part of a craft: its shape's key,
-;where it is and how it is turned in the craft's frame and its size
+;the kinds of craft, yours and theirs; and a part of a craft: its shape's
+;key, where it is and how it is turned in the craft's frame and its size
 (enums +craft 0
 	(enum friend foe))
-(enums +squad 0
-	(enum white black red blue yellow green))
 (enums +part_of 0
 	(enum key at turn dims))
 

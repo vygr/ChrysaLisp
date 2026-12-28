@@ -4,6 +4,9 @@
 ; through at its sides, and the glow about it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/kind.shader")
+(import "./marks.inc")
+
 (defseen)
 
 ;its colour, and how much there is of it
@@ -16,6 +19,6 @@
 (defun main :vec4 (:vec2 frag)
 	(defq off (abs (:y on)) inside (max 0.0 (- 1.0 (dot (:xy on) (:xy on)))) shown (* cover left))
 	(cond
-		((< part 0.5) (return (vec4 colour (* cover (min 1.0 (* left inside inside))))))
-		((< part 1.5) (return (vec4 (mix colour (vec3 1.0) (* 0.5 (pow (:z on) 6.0))) (* shown (+ 0.55 (* 0.4 (:z on))))))))
+		((kind-to part +trail_part_glow) (return (vec4 colour (* cover (min 1.0 (* left inside inside))))))
+		((kind-to part +trail_part_side) (return (vec4 (mix colour (vec3 1.0) (* 0.5 (pow (:z on) 6.0))) (* shown (+ 0.55 (* 0.4 (:z on))))))))
 	(vec4 (mix (vec3 1.0) colour (clamp (/ (- off 0.45) 0.3) 0.0 1.0)) shown))

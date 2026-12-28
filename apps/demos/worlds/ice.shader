@@ -67,19 +67,19 @@
 		tint (vec3 0.0) bent n shine 0.12 gloss 30.0 own_light 0.0
 		down (if (> (abs (:y n)) 0.6) (:xz to_eye) (if (> (abs (:x n)) (abs (:z n))) (:zy to_eye) (:xy to_eye))))
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			(defq w (texture sand (/ at drift_cells)) bare (ease 0.6 0.72 (+ (noise2 (* at 0.75)) (* 0.12 (- 0.5 (:w w))))) glint (if (> (lattice2 (floor (* at 110.0))) 0.99) 1.0 0.0))
 			(setq bent (leant n w (mix 0.6 0.05 bare)) shine (mix (+ 0.08 (* 0.9 glint)) 0.9 bare) gloss (mix 20.0 90.0 bare)
 				tint (mix (mix (mix snow_deep snow (:z w)) (mix snow_night_deep snow_night (:z w)) dark) (clear-ice at down dark) bare)))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			;blue, and bluer, and some of the light comes through it
 			(defq q (vec2 (+ (:x local) (:z local)) (:y local)) deep (clamp (* -0.42 (:y local)) 0.0 1.0) band (noise2 (* q (vec2 1.1 7.0))))
 			(return (vec4 (min (* lit_up (+ 0.6 (* 0.5 band)) (mix (mix (vec3 0.42 0.74 0.88) (vec3 0.0 0.1 0.26) deep) (mix (vec3 0.08 0.24 0.4) (vec3 0.0 0.015 0.05) deep) dark)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
+		((is-kind (:x skin) +skin_ground)
 			(defq w (texture sand (/ at 11.0)))
 			(setq bent (leant n w 0.8) tint (mix (mix snow_deep snow (:z w)) (mix snow_night_deep snow_night (:z w)) dark)))
 		(:t ;blocks two to a cell, rimed where they meet, snow lying on top

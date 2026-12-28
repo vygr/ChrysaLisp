@@ -14,17 +14,11 @@
 (import "././math/random.inc")
 (import "././files/cache.inc")
 (import "./kernel.inc")
+(import "./planet_kinds.inc")
 
-;the kinds, shaders/planet_bake.shader's planet_kind; what a planet is; and
-;its maps, its colours, what it is and its clouds, its three great storms,
-;the longitude of what it has that is to be seen, or :nil, and how many
-;pixels wide and high each map is
-(enums +planet 0
-	(enum earth giant machine desert lava ice moon rocky ringed))
+;what a planet is, its kind a +planet
 (enums +globe 0
 	(enum kind tints air_high air_low rings))
-(enums +planet_maps 0
-	(enum colour info cloud storms facing pixels))
 
 ;module
 (env-push)
@@ -83,7 +77,7 @@
 	;them are kept, and what they are made by
 	+planet_map_size ''(4096 2048) +planet_keep (* 256 1024 1024)
 	+planet_bake "lib/gpu/shaders/planet_bake.shader" +moon_map "lib/gpu/data/moon.cpm"
-	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader" "lib/gpu/planet.inc" +moon_map)
+	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader" "lib/gpu/shaders/kind.shader" "lib/gpu/planet_kinds.inc" "lib/gpu/planet.inc" +moon_map)
 	;how far each of its three great storms goes from its middle, radians
 	*storm_radii* (list (const (n2d 0.32)) (const (n2d 0.26)) +double_1/5)
 	;no rings, as the shader has them
@@ -152,9 +146,9 @@
 
 (defun planet-map (key layer vals size &optional say)
 	; (planet-map key layer ((name val) ...) (w h) [say]) -> canvas
-	;a planet's map of its key and its inputs, its colours, layer 0, what it
-	;is, layer 1, or its clouds, layer 2, made the once and kept, (say)
-	;called first if it is to be made; a picture for its texture, its pixels
+	;a planet's map of its key and its inputs, a layer of it, its
+	;colours, what it is or its clouds, made the once and kept, (say) called
+	;first if it is to be made; a picture for its texture, its pixels
 	;in shared memory if the host has it, so the GPU's task and the nodes
 	;that draw a strip each can read them
 	(bind '(w h) size)
@@ -202,7 +196,7 @@
 	(setd size +planet_map_size)
 	(bind '(vals storms facing) (planet-looks name planet))
 	(defq key (cat (rnd-name-key name) " " (str (first planet)) " " (str (second planet))))
-	(list (planet-map key 0 vals size say) (planet-map key 1 vals size say) (planet-map key 2 vals size say) storms facing size))
+	(cat (map (# (planet-map key %0 vals size say)) (list +planet_maps_colour +planet_maps_info +planet_maps_cloud)) (list storms facing size)))
 
 (defun planet-look-vals (planet maps)
 	; (planet-look-vals planet maps) -> ((name val) ...)

@@ -14,17 +14,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/quaternion.inc")
+(import "./kinds.inc")
 (import "./station.inc")
 (import "lib/wreck/tree.inc")
-
-;the kinds of a face inside, ./station_lit.shader's, all lit by the
-;strips while the power is on: a screen and a strip, which shine, then
-;gloss white, bare steel, the red of a seat and black; what an energy
-;cell holds, that shines of itself, on or off its ship; and green, of
-;what grows. And of a fighter, ./craft.inc, its squad's colour, gloss, and
-;the glass of its canopy
-(enums +face 10
-	(enum screen strip white steel red dark cell green squad canopy))
 
 ;a block: its bays along and across, how many storeys, half its width and
 ;its depth, its chamfer and how long it is, how thick a wall and a floor,
@@ -225,7 +217,7 @@
 						(if (= col (dec nj)) (setq b1 (- b1 thick))))
 					(apply (const block-node) (cat '(:floor)
 						(if (and deck (not under)) (list (deck (doubles a y0 b) (doubles a1 y1 b1) id))
-							(block-panels (if under :shell :deck) (doubles a y0 b) (doubles a1 y1 b1) (if (and fit (not under)) (n2d +face_white) +kind_hull) id (if under hull_cuts '(1 1 1)) wide deep))
+							(block-panels (if under :shell :deck) (doubles a y0 b) (doubles a1 y1 b1) (if (and fit (not under)) (n2d +face_white_leaf) +kind_hull) id (if under hull_cuts '(1 1 1)) wide deep))
 						;the room over it, in from the ends' bulkheads; none over
 						;the inner face, nor beside it under a chamfer
 						(if (and fit (< j (dec floors)) (nand (= j (- floors 2)) (or (= col 0) (= col (dec nj)))))

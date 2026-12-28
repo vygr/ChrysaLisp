@@ -105,9 +105,14 @@ Usage: check [options] [path] ...
             places after its point. A shader's number is
             read as a fixed and rounded to 4 places,
             lib/gpu/shader.inc, so 0.00001 is 0: one that
-            needs more is written as a str. It and bracket
-            are all that is asked of a .shader, which is of
-            a language of its own.
+            needs more is written as a str. It, halves,
+            bracket and layout are all that is asked of a
+            .shader, which is of a language of its own.
+    halves  in a .shader, one name held against two halves or
+            more, (< kind 1.5) and (< kind 2.5): a kind by its
+            number. Name the kinds in an (enums), in a file the
+            Lisp that gives them imports too, and ask by
+            lib/gpu/shaders/kind.shader, (kind-to kind +x_y).
     shadow  a variable with the name of a function or a
             macro of the system, as a test of an (and), an
             (or) or a clause of a (cond) or a (condn): there it is taken

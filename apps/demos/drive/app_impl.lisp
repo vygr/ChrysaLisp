@@ -464,7 +464,7 @@
 	;a chunk known now, its job for the farm, and its numbers of meshes,
 	;its own and each kind of its trees', their instances
 	(defq mid mesh_next)
-	(setq mesh_next (+ mesh_next 1 +tree_kinds))
+	(setq mesh_next (+ mesh_next 1 +tree_size))
 	(. outs :insert mid key)
 	(. chunks :insert key (list :out mid kind level x z :nil 0 :nil))
 	(setf-> (str-alloc +chunk_size)
@@ -477,7 +477,7 @@
 	; (units-ask asks)
 	;each kind of tree's mesh at each level of land that has trees asked
 	;for, trees.inc, each drawn as every tree of that kind of a chunk
-	(times +tree_kinds
+	(times +tree_size
 		(defq kind (!))
 		(times +tree_levels (push asks (chunk-ask (unit-key kind (!)) +chunk_kind_unit (!) kind 0)))))
 
@@ -1033,7 +1033,7 @@
 	;a chunk made: its box kept, its mesh given to the render, and its
 	;trees', drawn from the next frame, unless it has been let go of
 	;meanwhile; the land and the road in the sun's map too
-	(defq mid (getf msg +chunk_reply_id) data (slice msg (const (+ +chunk_reply_data (* +tree_kinds +long_size))) -1)
+	(defq mid (getf msg +chunk_reply_id) data (slice msg (const (+ +chunk_reply_data (* +tree_size +long_size))) -1)
 		at (+ 48 (getf msg +chunk_reply_mesh)))
 	(when (defq key (. outs :find mid))
 		(. outs :erase mid)
@@ -1057,7 +1057,7 @@
 						(. (. sun_map :render) :mesh tid verts (first tree_sun_files))
 						(push kinds (!)))
 					(setq at (+ at len)))
-				(map! (# (get-long msg (+ +chunk_reply_data (* (!) +long_size)))) '() 0 +tree_kinds))
+				(map! (# (get-long msg (+ +chunk_reply_data (* (!) +long_size)))) '() 0 +tree_size))
 			(if (nempty? kinds) (elem-set known +chunk_held_trees kinds))
 			(elem-set known +chunk_held_state :mesh)
 			(elem-set known +chunk_held_box (push (doubles) (slice data 0 48)))

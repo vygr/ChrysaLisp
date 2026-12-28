@@ -43,6 +43,7 @@
 (import "lib/math/vector.inc")
 (import "lib/math/random.inc")
 (import "lib/mesh/solid.inc")
+(import "./kinds.inc")
 
 ;the city: blocks a side, a block's size, half the city's width, a tile's
 ;blocks and how many tiles a side; a lane's width, an avenue every so many
@@ -55,9 +56,9 @@
 ;lanes: its kerb, and where its pavement ends and the badlands begin
 (defq +rim_kerb (+ +city_half +lane) +rim_out (+ +rim_kerb +pavement))
 
-;the kinds of ground, as the shaders know them
-(defq +kind_road +double_0 +kind_junction +double_1 +kind_kerb +double_2 +kind_pave +double_3
-	+kind_plaza +double_4 +kind_grass +double_5 +kind_yard +double_6 +kind_dirt +double_7 +kind_bad +double_8)
+;the kinds of ground, as a corner has them, ./kinds.inc's
+(defq +kind_road (n2d +ground_road) +kind_junction (n2d +ground_junction) +kind_kerb (n2d +ground_kerb) +kind_pave (n2d +ground_pave)
+	+kind_plaza (n2d +ground_plaza) +kind_grass (n2d +ground_grass) +kind_yard (n2d +ground_yard) +kind_dirt (n2d +ground_dirt) +kind_bad (n2d +ground_bad))
 
 ;the districts, from the middle out
 (defq +district_core 0 +district_offices 1 +district_flats 2 +district_depots 3 +district_ruins 4)

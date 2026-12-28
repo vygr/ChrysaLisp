@@ -12272,7 +12272,7 @@ A matrix is on a 16 byte boundary as it is, and is its columns
 ```code
 a name is given a trailing _ so it can not be a word of MSL, half say.
 
-Its - is _0, not _, so a function sun-place and a local sun_place
+Its - is _0, not _, and its ? is _1, so a function sun-place and a local sun_place
 are two names there as well
 ```
 
@@ -14965,9 +14965,9 @@ first four an app's own, for where it is seen from
 ```code
 (planet-map key layer ((name val) ...) (w h) [say]) -> canvas
 
-a planet's map of its key and its inputs, its colours, layer 0, what it
-is, layer 1, or its clouds, layer 2, made the once and kept, (say)
-called first if it is to be made; a picture for its texture, its pixels
+a planet's map of its key and its inputs, a layer of it, its
+colours, what it is or its clouds, made the once and kept, (say) called
+first if it is to be made; a picture for its texture, its pixels
 in shared memory if the host has it, so the GPU's task and the nodes
 that draw a strip each can read them
 ```

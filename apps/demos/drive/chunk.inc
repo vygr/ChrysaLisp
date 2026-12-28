@@ -35,6 +35,7 @@
 (import "lib/consts/numbers.inc")
 (import "./circuit.inc")
 (import "./trees.inc")
+(import "./kinds.inc")
 (import "lib/mesh/sweep.inc")
 (import "lib/mesh/land.inc")
 
@@ -51,7 +52,7 @@
 	(int x z))
 
 ;its answer: how many bytes its mesh is; then how many each kind's trees
-;are, a long a kind, +tree_kinds, the box it is in, six doubles, least x y z then most, its mesh as the
+;are, a long a kind, +tree_size, the box it is in, six doubles, least x y z then most, its mesh as the
 ;shaders want it, and a land's trees, each kind's instances in turn,
 ;each tree x y z, its size, the cosine and sine of its turn, its tint,
 ;its kind, how wide it is of its height, and how far it leans across of
@@ -73,7 +74,7 @@
 	+tree_levels 3
 	;a vertex of the land: x y z 1, its normal, and how much it is gravel
 	;and verge; of the road: x y z 1, its normal, how far along and across
-	;the road, and 1 for concrete
+	;the road, and its kind, kinds.inc
 	+land_floats 13 +road_floats 10)
 
 ;module
@@ -96,6 +97,11 @@
 	;and for a place alone, its slopes worked out exactly, the spread only
 	;near it to correct, so nothing to agree with past a cell or two
 	+at_reach (n2d 8))
+;what a vertex of the road carries for its kind, its number, and how much
+;more in a tunnel
+(defq +tarmac (n2d +road_kind_tarmac) +concrete (n2d +road_kind_concrete) +painted (n2d +road_kind_painted)
+	+gravel (n2d +road_kind_gravel) +crowd (n2d +road_kind_crowd) +rubber (n2d +road_kind_rubber)
+	+inside (n2d +road_inside))
 (defq +under (n2d 0.3) +berm (n2d 6) +bridge_room (n2d 4) +land_cover (n2d 0.5)
 	+cut_slope (n2d 1.2) +fill_slope (n2d 0.7) +slope_reach (n2d 24) +slope_more (n2d 10)
 	;how deep a skirt hangs, in cells
@@ -115,9 +121,8 @@
 	;track's: how thick, how high
 	+wall_thick (n2d 0.4) +wall_high (n2d 0.9)
 	;how far down its outer face the parapet's paint goes, the rest the
-	;girder's concrete; and a vertex's kind past the road, concrete or the
-	;parapet's blocks, or a trap's gravel
-	+wall_band (n2d 0.3) +concrete +double_1 +painted +double_2 +gravel (n2d 3)
+	;girder's concrete
+	+wall_band (n2d 0.3)
 	;a barrier, as high and thick as a parapet: how far its height takes to
 	;rise at its ends, how far either way of the start it runs, how long a
 	;gap between two on a side is filled, joining them, and how long one
@@ -126,11 +131,10 @@
 	;a stand of the crowds, past the barrier: how far past the track's
 	;outer edge, how many steps, how deep and how high each, how far its
 	;end and back walls stand over the steps' edges, how long one
-	;is and how far before what it looks at, in samples, how far either way
-	;of the start, and a vertex's kind on its steps, and on an aisle's
-	;treads
+	;is and how far before what it looks at, in samples, and how far either way
+	;of the start
 	+stand_gap (n2d 1) +stand_steps 5 +stand_tread (n2d 1.6) +stand_rise (n2d 0.8) +stand_rail (n2d 0.8)
-	+stand_long 30 +stand_before 6 +stand_start 40 +crowd (n2d 4) +rubber (n2d 5)
+	+stand_long 30 +stand_before 6 +stand_start 40
 	;how long a stand's seats are between its aisles at most, in samples
 	+stand_aisle_apart 15
 	;how far either way of a crossing the road over has no column, in
@@ -148,11 +152,10 @@
 	;thick its sides; how thick the walls by a road under a crossing
 	+tube_side (n2d 1) +tube_wall (n2d 4.5) +tube_arch (n2d 2.5) +tube_crown (n2d 7) +tube_cover (n2d 1.5)
 	+tube_shell (n2d 1.5) +under_thick (n2d 0.6)
-	;the arch's steps; a road vertex's kind in a tunnel, its own more this;
-	;how many samples of the road either way of a portal its cutting is
+	;the arch's steps; how many samples of the road either way of a portal its cutting is
 	;kept from cutting behind its face, and its tunnel from keeping the
 	;land up in front of it
-	+tube_segs 8 +inside (n2d 8) +portal_guard 20
+	+tube_segs 8 +portal_guard 20
 	;a portal, a solid block with the bore through it: its band of blocks
 	;round the arch; how far it reaches along the road out of the tunnel
 	;and into it, in metres and in samples, and out past the tube's sides,
@@ -953,7 +956,7 @@
 						(< (abs (- (* dx tz) (* dz tx))) wide)))
 				portals)))
 	(defq land (. c :find :land) seed (. c :find :seed) gx (- x0 cell) gz (- z0 cell) last (- v 2)
-		places (map! (const floats) '() 0 +tree_kinds) top +no_lo
+		places (map! (const floats) '() 0 +tree_size) top +no_lo
 		i0 (n2i (ceil (/ x0 +tree_cell))) i1 (n2i (ceil (/ (+ x0 size) +tree_cell)))
 		j0 (n2i (ceil (/ z0 +tree_cell))) j1 (n2i (ceil (/ (+ z0 size) +tree_cell))))
 	(each! (lambda ()
@@ -1167,9 +1170,9 @@
 				lr (if (> (elem-get kr k) +double_0) (neg +kerb_lift) +double_0)
 				ol (+ we (elem-get gl k)) or (neg (+ we (elem-get gr k))))
 			(list (list or +bed_deep +concrete) (list ol +bed_deep +concrete) (list ol +double_0 +gravel)
-				(list we +double_0 +concrete) (list (+ hw wl) +double_0 +painted) (list (+ hw wl) ll +double_0)
-				(list hw ll +painted) (list hw +double_0 +double_0) (list (neg hw) +double_0 +painted)
-				(list (neg hw) lr +double_0) (list (neg (+ hw wr)) lr +painted) (list (neg (+ hw wr)) +double_0 +concrete)
+				(list we +double_0 +concrete) (list (+ hw wl) +double_0 +painted) (list (+ hw wl) ll +tarmac)
+				(list hw ll +painted) (list hw +double_0 +tarmac) (list (neg hw) +double_0 +painted)
+				(list (neg hw) lr +tarmac) (list (neg (+ hw wr)) lr +painted) (list (neg (+ hw wr)) +double_0 +concrete)
 				(list (neg we) +double_0 +gravel) (list or +double_0 +concrete))))
 	(runs bed-seg? bed-section)
 	(task-slice)
@@ -1245,8 +1248,8 @@
 						(max +deck_least (* f +deck_deep))))
 				gl (girder wo) gr (girder (neg wo)))
 			(list (list (neg wo) gr +concrete) (list wo gl +concrete) (list wo band +painted) (list wo +double_0 +concrete)
-				(list (+ hw wl) +double_0 +painted) (list (+ hw wl) ll +double_0) (list hw ll +painted) (list hw +double_0 +double_0)
-				(list (neg hw) +double_0 +painted) (list (neg hw) lr +double_0) (list (neg (+ hw wr)) lr +painted)
+				(list (+ hw wl) +double_0 +painted) (list (+ hw wl) ll +tarmac) (list hw ll +painted) (list hw +double_0 +tarmac)
+				(list (neg hw) +double_0 +painted) (list (neg hw) lr +tarmac) (list (neg (+ hw wr)) lr +painted)
 				(list (neg (+ hw wr)) +double_0 +concrete) (list (neg wo) +double_0 +painted) (list (neg wo) band +concrete))))
 	(runs deck-seg? deck-section)
 	;its edging each side, the barrier's piece laid on the deck's top at its
@@ -1308,8 +1311,8 @@
 				ll (if (> (elem-get kl k) +double_0) (neg +kerb_lift) +double_0)
 				lr (if (> (elem-get kr k) +double_0) (neg +kerb_lift) +double_0))
 			(list (list (neg tw) +portal_deep +concrete) (list tw +portal_deep +concrete) (list tw +double_0 inside)
-				(list (+ hw wl) +double_0 (+ +inside +painted)) (list (+ hw wl) ll +inside) (list hw ll (+ +inside +painted))
-				(list hw +double_0 +inside) (list (neg hw) +double_0 (+ +inside +painted)) (list (neg hw) lr +inside)
+				(list (+ hw wl) +double_0 (+ +inside +painted)) (list (+ hw wl) ll (+ +inside +tarmac)) (list hw ll (+ +inside +painted))
+				(list hw +double_0 (+ +inside +tarmac)) (list (neg hw) +double_0 (+ +inside +painted)) (list (neg hw) lr (+ +inside +tarmac))
 				(list (neg (+ hw wr)) lr (+ +inside +painted)) (list (neg (+ hw wr)) +double_0 inside)
 				(list (neg tw) +double_0 +concrete))))
 	;the tube level across, as its blocks are, so where they meet their bores

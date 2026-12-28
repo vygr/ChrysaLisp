@@ -68,7 +68,7 @@
 		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias) at (over-it local n)
 		tint (vec3 0.0) own_light (vec3 0.0) shine 0.6 polish 1.0 bent n)
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			(defq cell (floor at) p (- (fract at) (vec2 0.5)) own (lattice2 cell) kind (lattice2 (+ cell (vec2 31.0 7.0))) inner (panel-in p (vec2 0.485) 0.07)
 				rim (- 1.0 (ease 0.0 0.035 inner)) panel (* white (+ 0.93 (* 0.1 own)) (ease -0.012 0.0 inner)))
 			;one in five a vent, one in eight has a lamp at a corner
@@ -82,22 +82,22 @@
 			(defq frame (- 1.0 (ease 0.01 0.018 inner)) out (* (space-under (- place eye) place) (ease 0.0 0.05 inner)))
 			(setq tint (mix panel (* hull frame) dark) own_light (+ own_light (* dark (- 1.0 frame) out))
 				bent (normalize (+ n (* 0.35 rim (vec3 (:x p) 0.0 (:y p))))) polish (mix 1.0 0.35 dark)))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			;a lock down through the hull, a lamp round it at each deck
 			(defq y (- (:y local)) deck (abs (- (fract (* 1.4 y)) 0.5)) lamp (- 1.0 (ease 0.03 0.06 deck)))
 			(return (vec4 (min (* lit_up (+ (* (down-dim (:y local)) (mix (* 0.55 white) hull dark) sky (+ 0.6 (* 0.4 (ease 0.05 0.1 (abs (- deck 0.3)))))) (* (down-dim (* 0.7 (:y local))) (mix orange (vec3 1.0 0.12 0.06) dark) (+ lamp (* 0.2 (- 1.0 (ease 0.0 0.3 deck))))))) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
+		((is-kind (:x skin) +skin_ground)
 			;the deck it stands on, a grating, and past it by night space
 			(defq g (abs (- (fract (* 5.0 at)) (vec2 0.5))) bar (ease 0.34 0.4 (max (:x g) (:y g))))
 			(setq tint (mix (* (vec3 0.2 0.21 0.23) (+ 0.35 (* 0.65 bar))) (* hull 0.6 bar) dark) own_light (* dark (- 1.0 bar) 0.7 (space-under (- place eye) place)) polish 0.2))
 		((> (:y n) 0.6)
 			;the top of a wall or of the frame: a band down its middle, orange by
 			;day, and by night lit, dark seams across it
-			(defq across (> (:z skin) 0.5) framed (skin-is (:x skin) skin_frame)
+			(defq across (> (:z skin) 0.5) framed (is-kind (:x skin) +skin_frame)
 				off (if framed (- (fract (* 2.0 (if across (:x at) (:y at)))) 0.5) (- (fract (+ (if across (:x local) (:z local)) 0.5)) 0.5))
 				u (if across (:z local) (:x local)) band (- 1.0 (ease 0.028 0.034 (abs off))) joint (- 1.0 (ease 0.006 0.014 (abs (- (fract (+ u 0.5)) 0.5))))
 				lip (ease 0.044 0.052 (abs off)))

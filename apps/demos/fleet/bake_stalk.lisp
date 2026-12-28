@@ -11,6 +11,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/sheet.inc")
+(import "lib/gpu/kinds.inc")
 
 ;where they go, the shader, and how many pixels across and along the
 ;face, 20 m by 40 m, 2.5 cm a pixel
@@ -19,9 +20,9 @@
 
 (defun bake (which file)
 	; (bake which file) -> canvas
-	;the face, which 0 the bump and 1 the paint, saved to file
+	;the face, which a +sheet, its bump or its paint, saved to file
 	(sheet-bake (cat +data file) +wide +long +shader
 		(list (list 'which (n2d which)) (list 'pixels (const (doubles (n2d +wide) (n2d +long)))))))
 
-(time-it "stalk bump baked" (bake 0 "stalk_bump.cpm"))
-(time-it "stalk paint baked" (bake 1 "stalk_paint.cpm"))
+(time-it "stalk bump baked" (bake +sheet_bump "stalk_bump.cpm"))
+(time-it "stalk paint baked" (bake +sheet_paint "stalk_paint.cpm"))

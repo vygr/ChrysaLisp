@@ -168,6 +168,8 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	`(/ +second 60)`; `+double_second` of `lib/consts/numbers.inc` to make a
 	time a double's seconds. Never `5000000`. `check` has `time` for it, and
 	`fields` for a record's fields read side by side with no `(enum-bind)`.
+	A kind a shader is given is a name of a file both import, asked for by
+	`lib/gpu/shaders/kind.shader`, and `halves` finds one by its number.
 
 *	**No bare number stands for a thing.** A record's fields, a set of
 	kinds and a set of flags each have an `(enums)` or a `(bits)`, made

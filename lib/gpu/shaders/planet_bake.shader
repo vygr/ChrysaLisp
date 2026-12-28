@@ -26,6 +26,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "lib/gpu/planet_kinds.inc")
 
 ;the map of the moon, lib/gpu/data/moon.cpm, 512 by 256, its pixels row by
 ;row, the north first, east to the right: what a world of rock is laid out by
@@ -36,15 +38,15 @@
 (definput :vec2 map_pixels)
 (definput :vec3 world_at)
 (definput :float sea_level desert_red)
-;which map: 0 its colours, 1 what it is: open water red, 0 to 1, its
+;which map, a +planet_maps: its colours; what it is: open water red, 0 to 1, its
 ;land's height and mountains green, the sea flat at a half, and the
-;steps between blue; 2 its clouds, two weathers of them, red and green,
+;steps between blue; its clouds, two weathers of them, red and green,
 ;for the sky shader to go from one to the other as they move, and its
 ;cities' lights blue
 (definput :float layer)
 ;the middles of its three great storms, ways out from its middle
 (definput :vec3 storm0 storm1 storm2)
-;what kind of world, lib/gpu/planet.inc's +planet, and the colours it is of
+;what kind of world, a +planet, and the colours it is of
 (definput :float planet_kind)
 (definput :vec3 tint0 tint1 tint2 tint3)
 ;how wild a gas giant's bands are, 0 to 1
@@ -224,9 +226,9 @@
 ;what a map has of a place, of its colour, how it shines, 0 to 1, its
 ;height, and its clouds, its two weathers, and its lights
 (defun world_out :vec4 (:vec3 colour :float shines high :vec2 cloudy :float lit)
-	(if (> layer 1.5) (return (vec4 (clamp cloudy 0.0 1.0) (clamp lit 0.0 1.0) 1.0)))
+	(if (kind-from layer +planet_maps_cloud) (return (vec4 (clamp cloudy 0.0 1.0) (clamp lit 0.0 1.0) 1.0)))
 	(defq tall (* (clamp high 0.0 1.0) 255.0))
-	(if (> layer 0.5) (return (vec4 shines (/ (floor tall) 255.0) (fract tall) 1.0)))
+	(if (kind-from layer +planet_maps_info) (return (vec4 shines (/ (floor tall) 255.0) (fract tall) 1.0)))
 	(vec4 (clamp colour 0.0 1.0) 1.0))
 
 ;how far into a great oval round s, a way out, a place is: 1 its edge, 0 its
@@ -452,14 +454,14 @@
 	(defq uv (/ frag map_pixels)
 		lon (* (- (:x uv) 0.5) 2.0 pi) lat (* (- (:y uv) 0.5) pi)
 		p (vec3 (* (cos lat) (sin lon)) (sin lat) (- (* (cos lat) (cos lon)))))
-	(if (> planet_kind 0.5) (return (cond
-		((< planet_kind 1.5) (giant p))
-		((< planet_kind 2.5) (machine p))
-		((< planet_kind 3.5) (desert p))
-		((< planet_kind 4.5) (lava p))
-		((< planet_kind 5.5) (icy p))
-		((< planet_kind 6.5) (moonlike p))
-		((< planet_kind 7.5) (rocky p))
+	(if (kind-from planet_kind +planet_giant) (return (cond
+		((kind-to planet_kind +planet_giant) (giant p))
+		((kind-to planet_kind +planet_machine) (machine p))
+		((kind-to planet_kind +planet_desert) (desert p))
+		((kind-to planet_kind +planet_lava) (lava p))
+		((kind-to planet_kind +planet_ice) (icy p))
+		((kind-to planet_kind +planet_moon) (moonlike p))
+		((kind-to planet_kind +planet_rocky) (rocky p))
 		;the ringed, a giant that is calm
 		(:t (giant p)))))
 	(defq q (+ (* p 1.6) world_at)
@@ -498,12 +500,12 @@
 	(defq frozen (ease 0.1 0.03 (+ temp (* 0.2 (noise3 (* q 9.0))))) water (- 1.0 (ease -0.002 0.002 h)))
 	;how much of the sea is round a place, soft over its coast, for its clouds
 	(defq seaish (- 1.0 (ease -0.05 0.05 h)))
-	(if (> layer 1.5)
+	(if (kind-from layer +planet_maps_cloud)
 		(return (vec4 (clouds p q world_at lat rain seaish) (clouds p q (+ world_at (vec3 37.0 11.0 23.0)) lat rain seaish)
 			(lights p q world_at (* (- 1.0 water) (ease 0.3 0.45 temp) (ease 0.95 0.8 temp) (ease 0.3 0.45 rain)
 				(ease 0.35 0.1 high) (+ 0.4 (* 0.6 (ease 0.06 0.0 h)))))
 			1.0)))
 	(defq tall (* (clamp (+ 0.5 (* 1.5 (max h 0.0)) (* 0.3 rise)) 0.0 1.0) 255.0))
-	(if (> layer 0.5)
+	(if (kind-from layer +planet_maps_info)
 		(return (vec4 (* water (- 1.0 frozen)) (/ (floor tall) 255.0) (fract tall) 1.0)))
 	(vec4 (mix (mix sea sea_ice frozen) land (- 1.0 water)) 1.0))

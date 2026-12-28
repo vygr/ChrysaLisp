@@ -29,6 +29,8 @@
 (import "apps/demos/fleet/hull.shader")
 (import "lib/gpu/shaders/sdf.shader")
 (import "lib/gpu/shaders/paint.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/fleet/kinds.inc")
 
 ;the way to the sun, the planet's middle, radii, from where the world
 ;starts, the station, and the eye, metres; the planet's radius, metres,
@@ -155,7 +157,7 @@
 		;how wide a pixel is on the face here
 		foot (/ (* (length (- eye place)) pixel) (max (abs (dot view flat)) 0.15))
 		;the panels of a kind: a wall's a panel to a deck, a window in each
-		on_wall (- 1.0 (ease 0.5 0.6 (abs (- kind 1.0))))
+		on_wall (- 1.0 (ease 0.5 0.6 (abs (- kind (float +face_windows)))))
 		size (mix hull_panel wall_panel on_wall)
 		at (/ (vec2 along round) size) cell_at (floor at) f (fract at)
 		;how far from each edge, along and round, metres
@@ -198,7 +200,7 @@
 		base (* (mix metal (* white (+ 0.97 (* 0.03 pick))) painted) open)
 		shine (* (- 1.0 painted) (+ dull_polish (* 0.06 pick))) glow (vec3 0.0) coat painted mirrored 0.0)
 	(cond
-		((< kind 1.5)
+		((kind-to kind +face_windows)
 			;a port window: dark glass, most lit within, far off a band of
 			;their mean light; one whose light is off the world mirrored in it
 			(defq lit (* ports_on (if (< (hash (+ (* (:x cell_at) 7.31) (* (:y cell_at) 91.7) 3.0)) port_lit) 1.0 0.15))
@@ -206,40 +208,40 @@
 			(setq glow (* port_light (+ (* lit_in 0.9) (* far 0.12 port_lit)))
 				base (mix base (vec3 0.06 0.07 0.09) in_port) shine (mix shine 0.6 in_port) coat (* coat (- 1.0 in_port))
 				mirrored (* in_port (- 1.0 lit))))
-		((< kind 2.5)
+		((kind-to kind +face_solar)
 			;a solar wing: dark blue cells, a silver grid between them, glassy
 			(defq g (fract (vec2 (/ along cell) (/ round cell)))
 				grid (line_seen (* cell (min (min (:x g) (- 1.0 (:x g))) (min (:y g) (- 1.0 (:y g))))) 0.06 foot))
 			(setq base (mix cell_colour grid_colour (max grid (* 0.5 seam))) shine (mix 0.55 0.2 grid) seam 0.0 coat 0.0 n flat
 				mirrored 1.0))
-		((< kind 3.5)
+		((kind-to kind +face_dock)
 			;a dock's mouth: dark, its rim lit
 			(setq base dock_dark shine 0.05 seam 0.0 coat 0.0 n flat
 				glow (* dock_light (line_seen (abs (- (fract (/ round 10.0)) 0.5)) 0.06 (/ foot 10.0))
 					(line_seen (min along (- 40.0 along)) 1.0 foot))))
-		((< kind 4.5)
+		((kind-to kind +face_gun)
 			;a gun: gloss white under its coat, and a warning stripe down the top
 			;of it, black and yellow checks, far off their mean
 			(defq checks (mod (+ (floor (/ along check)) (floor (/ round check))) 2.0)
 				hazard (mix (mix check_dark check_light checks) (* (+ check_dark check_light) 0.5) (ease (* check 0.3) check foot))
 				in_stripe (if (< (abs (- round stripe_at)) (* stripe_wide 0.5)) 1.0 0.0))
 			(setq base (mix white hazard in_stripe) shine 0.0 seam 0.0 coat 1.0 n flat))
-		((< kind 5.5)
+		((kind-to kind +face_lens)
 			;a gun's lens, its end faces: black
 			(setq base check_dark shine 0.0 seam 0.0 coat 0.0 n flat))
-		((< kind 6.5)
+		((kind-to kind +face_red)
 			;the bulkhead warning livery: gloss red under its coat
 			(setq base warning_red shine 0.0 seam 0.0 coat 1.0 n flat))
-		((< kind 7.5)
+		((kind-to kind +face_plasma)
 			;an engine's plasma: white hot at its tip, blue to its foot, its
 			;own light as bright as the engines burn
 			(defq heat (min (max along 0.0) 1.0))
 			(setq base (vec3 0.0) shine 0.0 seam 0.0 coat 0.0 n flat
 				glow (* engine plasma_bright (mix plasma_blue plasma_white (* heat heat)))))
-		((< kind 8.5)
+		((kind-to kind +face_white)
 			;gloss white under its coat, a stripe on the red
 			(setq base white shine 0.0 seam 0.0 coat 1.0 n flat))
-		((< kind 9.5)
+		((kind-to kind +face_name)
 			;a name plate: the hull, its name on it, gloss white, flat on top
 			;and its edges raised, bevelled as the sheet slopes: the way along
 			;that reads left to right from outside, where along the name and up
@@ -254,21 +256,21 @@
 				tilt (* (/ name_tilt name_edge) (layer_keep (* texel 8.0) foot)))
 			(setq base (mix base white letter) shine (* shine (- 1.0 letter)) seam (* seam (- 1.0 letter)) coat letter
 				n (normalize (- (mix n flat letter) (* (+ (* tu (* read (- wu w0))) (* tv (- wv w0))) tilt)))))
-		((> kind 19.5)
+		((kind-from kind +face_shield)
 			;a shield's generator, ./shield.inc: magenta, of its own light,
 			;whiter toward the middle of it as it is seen, thin bands up it;
 			;dull while it can not be shot down, pale and beating once it can
 			(defq mid (abs (dot view flat)) band (mix (abs (sin (* 14.0 round))) 0.6 (ease 0.05 0.25 foot)))
 			(setq base (vec3 0.1 0.0 0.08) shine 0.0 seam 0.0 coat 0.0 n flat
-				glow (if (> kind 20.5) (* ready_light (+ 0.75 (* 0.5 band)) (+ 0.5 (* 1.1 ready_pulse)))
+				glow (if (kind-from kind +face_ready) (* ready_light (+ 0.75 (* 0.5 band)) (+ 0.5 (* 1.1 ready_pulse)))
 					(* (+ (* shield_light (+ 0.75 (* 0.5 band))) (* (vec3 0.3) mid mid mid mid)) 0.28))))
-		((> kind 18.5)
+		((kind-from kind +face_canopy)
 			;a fighter's canopy: dark glass, the world mirrored in it
 			(setq base (vec3 0.02 0.03 0.04) shine 0.6 seam 0.0 coat 0.0 n flat mirrored 1.0))
-		((> kind 17.5)
+		((kind-from kind +face_squad)
 			;its squad's colour, round which of them, under its coat
-			(setq base (cond ((< round 0.5) white) ((< round 1.5) (vec3 0.012)) ((< round 2.5) warning_red)
-					((< round 3.5) (vec3 0.03 0.12 0.6)) ((< round 4.5) (vec3 0.85 0.55 0.02)) (:t (vec3 0.03 0.4 0.08)))
+			(setq base (cond ((kind-to round +squad_white) white) ((kind-to round +squad_black) (vec3 0.012)) ((kind-to round +squad_red) warning_red)
+					((kind-to round +squad_blue) (vec3 0.03 0.12 0.6)) ((kind-to round +squad_yellow) (vec3 0.85 0.55 0.02)) (:t (vec3 0.03 0.4 0.08)))
 				shine 0.0 seam 0.0 coat 1.0 n flat))
 		(:t
 			;inside a hull, ./fittings.inc, lit by its strips while its power
@@ -277,8 +279,8 @@
 			;light, bands of it, whatever its ship's power is
 			(defq line (hash (+ (* (floor (/ along 0.09)) 7.13) (* (floor (/ round 0.055)) 31.7)))
 				figures (mix (if (> line 0.55) 1.0 0.15) 0.5 (ease 0.03 0.09 foot)))
-			(setq base (cond ((< kind 11.5) (vec3 0.03)) ((< kind 12.5) inner_white) ((< kind 13.5) steel) ((< kind 14.5) warning_red) ((> kind 16.5) leaf_green) (:t check_dark))
-				glow (if (and (> kind 15.5) (< kind 16.5)) (* cell_light (mix (+ 0.6 (* 0.4 (abs (- (* 2.0 (fract (/ round 0.22))) 1.0)))) 0.8 (ease 0.05 0.2 foot))) (* ports_on (cond ((< kind 10.5) (* screen_light figures)) ((< kind 11.5) strip_light) (:t (* base room_light)))))
+			(setq base (cond ((kind-to kind +face_strip) (vec3 0.03)) ((kind-to kind +face_white_leaf) inner_white) ((kind-to kind +face_steel) steel) ((kind-to kind +face_red_leaf) warning_red) ((kind-from kind +face_green) leaf_green) (:t check_dark))
+				glow (if (is-kind kind +face_cell) (* cell_light (mix (+ 0.6 (* 0.4 (abs (- (* 2.0 (fract (/ round 0.22))) 1.0)))) 0.8 (ease 0.05 0.2 foot))) (* ports_on (cond ((kind-to kind +face_screen) (* screen_light figures)) ((kind-to kind +face_strip) strip_light) (:t (* base room_light)))))
 				shine 0.1 seam 0.0 coat 0.0 n flat)))
 	;what the world, the planet and the sky, shows mirrored here, off the
 	;flat face so it holds still: in a dark port's glass, a solar wing's

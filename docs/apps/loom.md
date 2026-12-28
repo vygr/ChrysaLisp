@@ -282,6 +282,10 @@ too, put beside them.
 	of one, `lib/net/http.inc`, its zip read, `lib/files/zip.inc`, each WAD
 	written under another name and named a `.wad` only once it is whole.
 
+*	`kinds.inc`: the names of what a vertex is of, a surface or the sky, and of
+	how a sector's light goes, imported by the Lisp that gives them and by the
+	shaders.
+
 *	`level_vertex.shader`, `sprite_vertex.shader` and `level_lit.shader`:
 	a vertex of a level and a thing, an instance of a square, each with its
 	box of the atlas; the one pixel shader of both, the atlas read in its

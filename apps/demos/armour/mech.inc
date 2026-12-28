@@ -24,6 +24,7 @@
 (import "lib/mesh/solid.inc")
 (import "lib/mesh/member.inc")
 (import "lib/physics/bones.inc")
+(import "./kinds.inc")
 
 ;what (mech-make) and (tank-make) give: its skeleton and each bone's
 ;mesh; then a mech's how far its legs are apart, its hips high, its
@@ -36,9 +37,9 @@
 ;module
 (env-push)
 
-;what a face is of
-(defq +mech_coat (doubles +double_0) +mech_second (doubles +double_1) +mech_metal (doubles +double_2)
-	+mech_glass (doubles +double_3) +mech_glow (doubles +double_4) +mech_nose (doubles +double_5) +mech_lamp (doubles +double_6))
+;what a face is of, ./kinds.inc's
+(defq +mech_coat (doubles (n2d +mech_of_coat)) +mech_second (doubles (n2d +mech_of_second)) +mech_metal (doubles (n2d +mech_of_metal))
+	+mech_glass (doubles (n2d +mech_of_glass)) +mech_glow (doubles (n2d +mech_of_glow)) +mech_nose (doubles (n2d +mech_of_nose)) +mech_lamp (doubles (n2d +mech_of_lamp)))
 
 (defun mech-d (&rest reals)
 	; (mech-d num|fixed ...) -> doubles

@@ -107,7 +107,7 @@
 ;each kind of tree, (tree-unit), at each level of detail: a whole number
 ;of triangles, fewer the further off, but enough far off to be a shape
 ;with a crown all round, in the cube it is made in
-(times +tree_kinds
+(times +tree_size
 	(defq kind (!) counts (map (# (length (tree-unit kind %0))) '(0 1 2)))
 	(assert-true (cat "tree " (str kind) " whole triangles at each level") (every (# (= (% %0 (* 3 +tree_unit)) 0)) counts))
 	(assert-true (cat "tree " (str kind) " simpler further off") (> (first counts) (second counts) (third counts)))
@@ -131,7 +131,7 @@
 		(assert-true (cat name "'s chunk at the start holds it")
 			(and (<= x0 x x1) (<= z0 z z1) (< y0 h) (< (- h +double_3) y1)))
 		(assert-eq (cat name "'s land is a whole number of vertices") 0 (% (length mesh) +land_floats))
-		(assert-eq (cat name "'s trees, a list of each kind") +tree_kinds (length places))
+		(assert-eq (cat name "'s trees, a list of each kind") +tree_size (length places))
 		(defq under (land-at c x z))
 		(assert-true (cat name "'s land just under its road") (and (< under h) (> under (- h +double_1))))
 		(defq a (land-at c (+ x +dr_off_x) (+ z +dr_off_z)) b (land-at c (+ x +dr_off_x) (+ z +dr_off_z)))

@@ -28,6 +28,7 @@
 (import "lib/mesh/solid.inc")
 (import "lib/mesh/sweep.inc")
 (import "lib/mesh/member.inc")
+(import "./kinds.inc")
 
 ;a corner of the station's, a solid's, lib/mesh/solid.inc, and its marks,
 ;(station-marks); and its parts, each a mesh of (station-meshes),
@@ -39,17 +40,13 @@
 	(enum spindle hub bay))
 (defq +armed_every 3)
 
-;the kinds of face, as the station's pixel shader knows them: plain hull,
-;the ring's side walls with their windows, deck over deck, a solar wing's
-;cells, the dark of a dock's mouth, a gun, painted white, its warning
-;stripe down it, its end faces, its lens, black, the bulkhead warning
-;livery, gloss red, an engine's plasma, its marks along from 0 at its
-;foot to 1 at its tip, white hot there, a strip of light and white walls
-;lit by such, as inside a hull, gloss white, a stripe on red,
-;and a ship's name plate, plain hull its name on it, its marks round
-;metres up from its middle, ./names.inc
-(defq +kind_hull +double_0 +kind_windows +double_1 +kind_solar +double_2 +kind_dock +double_3 +kind_gun +double_4
-	+kind_strip (n2d 11) +kind_room (n2d 12) +kind_lens +double_5 +kind_red +double_6 +kind_plasma +double_7 +kind_white +double_8 +kind_name (n2d 9))
+;the kinds of face, ./kinds.inc's, as doubles, as a corner's marks hold
+;them, each of its +face's name. An engine's plasma has its marks along
+;from 0 at its foot to 1 at its tip, white hot there, and a ship's name
+;plate its marks round metres up from its middle, ./names.inc
+(defq +kind_hull (n2d +face_hull) +kind_windows (n2d +face_windows) +kind_solar (n2d +face_solar) +kind_dock (n2d +face_dock)
+	+kind_gun (n2d +face_gun) +kind_lens (n2d +face_lens) +kind_red (n2d +face_red) +kind_plasma (n2d +face_plasma)
+	+kind_white (n2d +face_white) +kind_name (n2d +face_name) +kind_strip (n2d +face_strip) +kind_white_leaf (n2d +face_white_leaf))
 
 ;the ring: its radius to its section's middle, metres, its sections, the
 ;section's half width along the axis and half
@@ -217,14 +214,14 @@
 			(member-box s (at out r low across) (at out r high across) wide deep out kind (const station-marks))))
 	(each (lambda ((& out))
 			(defq hw (* wide +double_1/2) hd (* +bay_thick +double_1/2)
-				section (station-round (list (list hw (neg hd) +kind_hull) (list (neg hw) (neg hd) +kind_hull) (list (neg hw) hd +kind_room) (list hw hd +kind_hull))))
+				section (station-round (list (list hw (neg hd) +kind_hull) (list (neg hw) (neg hd) +kind_hull) (list (neg hw) hd +kind_white_leaf) (list hw hd +kind_hull))))
 			(sweep-along s (member-spine (at out mid end) (at out mid up_to) out) 0 1 (lambda (i) section) (const station-marks))
 			(bar out mid foot (+ foot +bay_lip) (+ wide +double_1/2) (+ +bay_thick +double_1) +kind_red)
 			(bar out +bay_in strip_from strip_to +bay_strip +double_1/2 +kind_strip))
 		(bay-ways +bay_sides +double_1/2))
 	(each (lambda ((& out))
 			(defq long (- +bay_in +pier_from) mid (* (+ +bay_in +pier_from) +double_1/2))
-			(bar out mid end (neg +spindle_half) +pier_wide long +kind_room)
+			(bar out mid end (neg +spindle_half) +pier_wide long +kind_white_leaf)
 			(bar out mid foot (+ foot +bay_lip) (+ +pier_wide +double_1) (+ long +double_1/2) +kind_red)
 			(each (# (bar out mid strip_from strip_to +double_1/2 (* +bay_strip +double_2) +kind_strip %0))
 				(list (* +pier_wide +double_1/2) (* +pier_wide +double_-1/2))))

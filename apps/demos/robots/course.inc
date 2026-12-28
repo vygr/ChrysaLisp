@@ -28,6 +28,7 @@
 (import "lib/collections/fmap.inc")
 (import "lib/gpu/lights.inc")
 (import "./rows.inc")
+(import "./marks.inc")
 
 ;a piece: what kind it is, what its own numbers are made of, how hard it is,
 ;0 to 1, which side holds it, 0 none, what is on it, a +state, its
@@ -56,12 +57,6 @@
 ;z for more, and what it is made of
 (enums +box 0
 	(enum at half pitch skin))
-
-;what a box is made of, robot_lit.shader's
-(enums +skin 0
-	(enum deck steel stripe stone ground earth pole glow)
-	;the colours of a side, as the +side goes, and a charge pack's
-	(enum ours theirs charge))
 
 ;how wide a square is and half of that, metres, how thick its deck, how far
 ;under level 0 the ground is, how high a level is and how many there are, and how many grades there are, and pieces between

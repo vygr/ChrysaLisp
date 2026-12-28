@@ -5,9 +5,9 @@
 ; over all of the picture: sixteen designs of a plate, four by four, each a plate's
 ; whole face. A design is of its number: its bevelled edge, split into
 ; smaller plates or not, a recess or a boss, vents, bolts, a pipe, a
-; hatch, and its scratches. which 0 the bump, the slope of the face
+; hatch, and its scratches. which, a +sheet, the bump, the slope of the face
 ; across and down in the red and green, 1/2 flat, and how open it is in
-; the blue, darker in a groove or a recess; which 1 the paint, a tint
+; the blue, darker in a groove or a recess; or the paint, a tint
 ; about 1/2, worn bright on edges and scratches and dark with grime in
 ; the hollows, a design now and then with a band of warning stripes.
 ; Tarnish is not here, it would repeat: Trench's trench_lit.shader lays
@@ -18,6 +18,8 @@
 
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/sdf.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "lib/gpu/kinds.inc")
 
 ;0 the bump, 1 the paint; how many pixels across a design; how worn
 (definput :float which design_pixels)
@@ -108,7 +110,7 @@
 		h (height p d) open (clamp (+ 1.0 (* 1.2 h)) 0.0 1.0)
 		steep (clamp (/ (length (vec2 dx dy)) slope_most) 0.0 1.0)
 		out (vec4 (+ 0.5 (* 0.5 (clamp (/ dx slope_most) -1.0 1.0))) (+ 0.5 (* 0.5 (clamp (/ dy slope_most) -1.0 1.0))) open 1.0))
-	(when (> which 0.5)
+	(when (kind-from which +sheet_paint)
 		;the paint: mottled, a split plate's halves each its own, grime in
 		;the hollows, worn bright where an edge stands up
 		(defq tint (* (+ 0.9 (* 0.2 (noise2 (+ (* p 7.0) (vec2 d (* d 1.7)))))) (+ 0.92 (* 0.16 (pick d 17.0))))

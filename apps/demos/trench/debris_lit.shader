@@ -11,6 +11,8 @@
 (import "lib/gpu/shaders/space_sky_map.shader")
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/spark.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "lib/gpu/kinds.inc")
 (import "./trench.shader")
 
 ;the way to the sun here, in the world, its light, the nebula's way and
@@ -35,7 +37,7 @@
 
 (defun main :vec4 (:vec2 frag)
 	(defq n (normalize facing) to_eye (normalize (- eye place)))
-	(if (> form 0.5)
+	(if (kind-from form +particle_streak)
 		(vec4 (spark-glow hot n to_eye fade) 1.0)
 		(progn
 			(defq face (max (dot n to_eye) 0.0)

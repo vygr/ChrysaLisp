@@ -422,10 +422,14 @@ Drive's sources are in `apps/demos/drive/`:
   each is made the once. How the world is built, in order, below, gives
   how and in what order.
 
+* `kinds.inc`: the names of the parts of a car, of what a face of the road is
+  of and of the kinds of tree, imported by the Lisp that gives them to a
+  vertex and by the shaders that ask for them.
+
 * `trees.inc`: the kinds of tree, fields made into meshes by `(Mesh-iso)`,
   each kind's mesh at each level made once; a chunk gives the places of its
   trees, each an instance. A new kind is its field, parts/, its name in
-  `+tree`, and a line in each table by kind, there, in `chunk.inc` and in
+  `+tree` of `kinds.inc`, and a line in each table by kind, there, in `chunk.inc` and in
   `tree_lit.shader`.
 
 * `car.inc`: the car's meshes, its body and its wheels, of the shapes of

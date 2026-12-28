@@ -7,6 +7,9 @@
 ; same all along it, round a corner too, and to more where it goes over itself.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/kind.shader")
+(import "./marks.inc")
+
 (definput :mat4 lens)
 (definput :vec3 eye)
 ;how far down the level is
@@ -31,7 +34,7 @@
 (defconst wide_far 0.42 wide_strong 1.5 near_far 0.17 near_strong 5.0)
 
 (defun main :vec4 ()
-	(defq at (mix from to (:x corner)) glow (< (:w corner) 0.5) side (mix (:xy sides) (:zw sides) (:x corner)) up (normalize (mix up_from up_to (:x corner))) rest (clamp (:w at) 0.0 1.0) tail (min 1.0 (* 2.4 rest)) old (* tail tail (- 3.0 (* 2.0 tail)))
+	(defq at (mix from to (:x corner)) glow (kind-to (:w corner) +trail_part_glow) side (mix (:xy sides) (:zw sides) (:x corner)) up (normalize (mix up_from up_to (:x corner))) rest (clamp (:w at) 0.0 1.0) tail (min 1.0 (* 2.4 rest)) old (* tail tail (- 3.0 (* 2.0 tail)))
 		high (* tall (pow rest 0.25) (if glow (mix 0.4 1.0 (:z corner)) (:z corner))) along (- (* 2.0 (:x corner)) 1.0)
 		middle (if glow (+ (* 0.5 (+ (:xyz from) (:xyz to))) (* (- high foot) (normalize (+ up_from up_to)))) (+ (:xyz at) (* (- high foot) up)))
 		flat (if glow (+ (:xz middle) (* (mix wide_far near_far (:z corner)) (vec2 along (:y corner)))) (+ (:xz middle) (* half (mix 0.2 1.0 old) (:y corner) side)))

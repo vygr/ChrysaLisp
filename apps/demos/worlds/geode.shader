@@ -41,7 +41,7 @@
 		;the rough of the stone, and the cracks in it
 		grain (+ (* 0.55 (noise2 (* 3.1 at))) (* 0.3 (noise2 (* 9.0 at))) (* 0.15 (noise2 (* 31.0 at)))) rock (* (mix stone stone_pale (ease 0.3 0.75 grain)) (+ 0.72 (* 0.5 grain))))
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			;by day: stone, and thin cracks with a glint of what is under it
 			(defq warp (+ at (* 0.5 (vec2 (noise2 (* 1.7 at)) (noise2 (+ (* 1.7 at) (vec2 19.0 7.0)))))) c (facet-at (* 0.85 warp)) crack (- 1.0 (ease 0.012 0.045 (:x c))) deep (- 1.0 (ease 0.0 0.02 (:x c)))
 				glint (* crack (glint-at (* 14.0 at) to_eye)) day (* rock (- 1.0 (* 0.55 crack))))
@@ -51,22 +51,22 @@
 				own_light (+ (* (- 1.0 dark) (+ (* 0.5 deep violet) (* 1.3 glint violet_pale))) (* dark (:w a) night))
 				shine (mix 0.12 0.8 dark) gloss (mix 16.0 140.0 dark)
 				bent (normalize (+ n (* (mix 0.5 0.02 dark) (vec3 (- (noise2 (* 7.0 at)) 0.5) 0.0 (- (noise2 (+ (* 7.0 at) (vec2 31.0))) 0.5)))))))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			;a hole in the stone, crystals all down it that shine from below
 			(defq p (vec2 (* 3.0 (+ (:x local) (:z local))) (* 3.0 (:y local))) f (facet-at p) y (- (:y local)))
 			(return (vec4 (min (* lit_up (+ (* rock (down-dim (* 1.6 (:y local))) sky (- 1.0 (ease 0.1 0.5 y))) (* (ease 0.05 0.6 y) (down-dim (* 0.45 (:y local))) (mix violet violet_pale (* (:y f) (:y f))) (+ 0.25 (* 0.8 (:y f)))))) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
+		((is-kind (:x skin) +skin_ground)
 			(setq tint (* rock (mix 0.6 0.16 dark)) own_light (* dark 0.2 violet (ease 0.6 0.9 (noise2 (* 1.3 at))))))
 		(:t ;a wall or the frame: rough by day, a line of quartz along its top,
 			;and by night cut crystal, each facet leaning its own way
 			(defq top (> (:y n) 0.6) f (facet-at (* (if top 7.0 5.0) (if top at (vec2 (:x at) (* 0.45 (:y at)))))) own (:y f) lean (* 0.9 (- (vec2 own (:z f)) (vec2 0.5)))
 				cut (normalize (+ n (if top (vec3 (:x lean) 0.0 (:y lean)) (if (> (abs (:x n)) (abs (:z n))) (vec3 0.0 (:y lean) (:x lean)) (vec3 (:x lean) (:y lean) 0.0)))))
 				edge (- 1.0 (ease 0.0 0.07 (:x f))) off (abs (- (fract (+ (if (> (:z skin) 0.5) (:x local) (:z local)) 0.5)) 0.5))
-				vein (if (and top (skin-is (:x skin) skin_wall)) (- 1.0 (ease 0.016 0.03 (+ off (* 0.02 (- (noise2 (* 9.0 at)) 0.5))))) 0.0)
+				vein (if (and top (is-kind (:x skin) +skin_wall)) (- 1.0 (ease 0.016 0.03 (+ off (* 0.02 (- (noise2 (* 9.0 at)) 0.5))))) 0.0)
 				flash (pow (max (dot (- (* cut (* 2.0 (dot cut to_eye))) to_eye) sun) 0.0) 10.0))
 			(setq bent (normalize (mix (+ n (* 0.6 (vec3 (- (noise2 (* 8.0 at)) 0.5) 0.0 (- (noise2 (+ (* 8.0 at) (vec2 11.0))) 0.5)))) cut dark))
 				tint (mix (mix (* rock 0.8) (vec3 0.8 0.74 0.86) vein) (mix (* 0.8 violet) violet_pale (* own own)) dark)

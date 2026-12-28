@@ -17,17 +17,14 @@
 (import "lib/mesh/morph.inc")
 (import "lib/math/scene.inc")
 (import "lib/gpu/vp.inc")
+(import "./kinds.inc")
 
-;the kinds, and how many
-(enums +tree 0
-	(enum conifer broadleaf poplar bush pine birch))
-(defq +tree_kinds 6
-	;a vertex of a kind's mesh: x y z, its normal, 0 for the crown or 1 for
-	;the trunk, one more, and its place and normal a level coarser; a tree,
-	;an instance of its kind's mesh: x y z, its size, the cosine and sine
-	;of its turn, its tint, its kind, how wide it is of its height, and how
-	;far it leans across of up, x and z
-	+tree_unit 14 +tree_place 11)
+;a vertex of a kind's mesh: x y z, its normal, 0 for the crown or 1 for
+;the trunk, one more, and its place and normal a level coarser; a tree,
+;an instance of its kind's mesh: x y z, its size, the cosine and sine
+;of its turn, its tint, its kind, how wide it is of its height, and how
+;far it leans across of up, x and z
+(defq +tree_unit 14 +tree_place 11)
 
 ;module
 (env-push)

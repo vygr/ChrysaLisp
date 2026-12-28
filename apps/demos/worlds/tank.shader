@@ -69,23 +69,23 @@
 		tint (vec3 0.0) bent n shine 0.1 gloss 20.0 own_light (vec3 0.0)
 		net (net-at (- (:xz local) (* 0.6 (:xy wash)) (vec2 0.0 (:y local)))))
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			(defq w (texture sand (/ at 2.5)))
 			(setq bent (leant-by n (* 0.6 (- (:xy w) (vec2 0.5)))) shine 0.15 gloss 30.0
 				tint (mix (mix bed_deep bed (:z w)) (mix bed_night_deep bed_night (:z w)) dark)))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			(defq w (texture sand (/ (vec2 (+ (:x local) (:z local)) (:y local)) 2.0)))
 			(return (vec4 (min (* lit_up (lit (* (down-dim (:y local)) (mix (* 0.8 (mix water bed_deep (:z w))) (mix water_night bed_night_deep (:z w)) dark)) n to_eye sun sun_light sky reach 1.0 0.1 20.0)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
+		((is-kind (:x skin) +skin_ground)
 			;the stones a tank has, blue and white and a few pink
 			(defq w (texture gravel (/ at 1.1)) own (noise2 (* 5.0 at)))
 			(setq bent (leant-by n (* 0.9 (- (:xy w) (vec2 0.5)))) shine 0.4
 				tint (* (+ 0.25 (* 0.9 (:z w))) (mix 1.0 0.35 dark) (mix (mix (vec3 0.08 0.35 0.85) (vec3 0.8 0.92 1.0) (ease 0.5 0.6 own)) (vec3 1.0 0.35 0.6) (ease 0.68 0.72 own)))))
-		((skin-is (:x skin) skin_frame)
+		((is-kind (:x skin) +skin_frame)
 			;the edge of the tank, thick glass
 			(setq shine 0.95 gloss 90.0 tint (* (+ 0.8 (* 0.25 (noise2 (* 1.3 at)))) (mix glass glass_night dark)) own_light (* 0.12 (mix glass glass_night dark))))
 		(:t ;coral: lumps, each with small mouths all over it
@@ -99,7 +99,7 @@
 				own_light (* dark hue (+ (* 0.75 mouth (ease 0.2 0.6 (:w near))) (* 0.05 lump))))))
 	(defq colour (+ own_light (lit tint bent to_eye sun sun_light sky reach (* (:y skin) (ball-dim place n ball)) shine gloss)))
 	;the net of light, only where the sun gets to, that of the floor the water's
-	(when (> (:x skin) 0.5)
+	(when (kind-from (:x skin) +skin_wall)
 		(setq colour (+ colour (* net (+ 0.25 (* 0.75 reach)) (max (:y n) 0.25) (mix 0.9 0.4 dark) sun_light (+ (* 0.6 tint) (vec3 0.03 0.08 0.09))))
 			colour (mix colour (mix water water_night dark) 0.1)))
 	(vec4 (min (* lit_up colour) (vec3 1.0)) shown))

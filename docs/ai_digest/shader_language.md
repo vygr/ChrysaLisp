@@ -249,6 +249,28 @@ before it is not used.
 raymarch, `sphere`, `box`, `rounded_cube` and `smin`, and noise, `hash`,
 `hash33` and `noise`. The surface and Raymarch demos import it.
 
+### Kinds that Lisp gives
+
+What a face is of, a planet's sort, a particle's shape: a kind comes to a
+pixel as a `:float`, blended over the triangle, so it is told by the half
+either side of it. It is never written so, `(< kind 6.5)`. The names are in
+an `(enums)` of a file of names only, which the Lisp that gives them and
+the shader that asks both import, and `lib/gpu/shaders/kind.shader` asks:
+
+```vdu
+(import "lib/gpu/shaders/kind.shader")
+(import "./kinds.inc")
+
+(cond
+	((kind-to kind +face_red) ...)      ;+face_red or one before it
+	((is-kind kind +face_strip) ...)    ;that one alone
+	((kind-from kind +face_white) ...)) ;that one or any after it
+```
+
+`check` has a rule for it, `halves`: one name held against two halves or
+more in a `.shader`. `apps/demos/fleet/kinds.inc` and `lib/gpu/kinds.inc` are
+such files.
+
 ## Statements
 
 * `(defq name expr ...)`. New locals, the type is that of the expr.

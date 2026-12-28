@@ -10,6 +10,7 @@
 ; that has fallen stays down. Nothing it stands on can break till it has.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "./kinds.inc")
 (import "./station.inc")
 
 ;where a generator is: the vessel it stands on, its place and its turn, y
@@ -28,9 +29,9 @@
 	;least it is brought to while there is no room for it to fall
 	+shield_mend (n2d 0.04) +shield_least (n2d 0.1)
 	;a dome's material, and of one that can be shot down now,
-	;./station_lit.shader; how far out of the hull its
+	;./kinds.inc's as doubles; how far out of the hull its
 	;middle is, of its size, and how wide its collar
-	+kind_shield (n2d 20) +kind_ready (n2d 21) +dome_up +double_1/4 +dome_collar (n2d 1.35)
+	+kind_shield (n2d +face_shield) +kind_ready (n2d +face_ready) +dome_up +double_1/4 +dome_collar (n2d 1.35)
 	;the collar from its foot up and in, across and up, of a dome of 1; how
 	;many sides it has, and rows of the dome
 	+dome_ring `'((,+dome_collar ,+double_-1/2) (,+dome_collar ,(n2d 0.3)) (,(n2d 1.15) ,(n2d 0.45)) (,(n2d 0.9) ,(n2d 0.45)))

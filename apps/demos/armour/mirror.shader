@@ -6,6 +6,7 @@
 
 (import "apps/demos/armour/ground_paint.shader")
 (import "apps/demos/armour/lamps.shader")
+(import "apps/demos/armour/kinds.inc")
 
 ;where the haze begins and is whole
 (defconst haze_near 1500.0 haze_far 7500.0)
@@ -22,13 +23,13 @@
 	;on a road if not between its block's roads
 	(defq on_x (- 1.0 (* (step-of x1 u) (step-of u x2))) on_z (- 1.0 (* (step-of z1 w) (step-of w z2))))
 	(cond
-		((> (* on_x on_z) 0.5) (setq kind 1.0))
+		((> (* on_x on_z) 0.5) (setq kind (float +ground_junction)))
 		((> on_x 0.5)
 			;a road along z, its middle the block's edge
-			(setq kind 0.0 away (min (- w z1) (- z2 w)) m (vec3 (:y p) (- u (* 128.0 (step-of 64.0 u))) (mix lw le (step-of 64.0 u)))))
+			(setq kind (float +ground_road) away (min (- w z1) (- z2 w)) m (vec3 (:y p) (- u (* 128.0 (step-of 64.0 u))) (mix lw le (step-of 64.0 u)))))
 		((> on_z 0.5)
-			(setq kind 0.0 away (min (- u x1) (- x2 u)) m (vec3 (:x p) (- w (* 128.0 (step-of 64.0 w))) (mix ln ls (step-of 64.0 w)))))
-		((< (min (min (- u x1) (- x2 u)) (min (- w z1) (- z2 w))) 4.0) (setq kind 3.0)))
+			(setq kind (float +ground_road) away (min (- u x1) (- x2 u)) m (vec3 (:x p) (- w (* 128.0 (step-of 64.0 w))) (mix ln ls (step-of 64.0 w)))))
+		((< (min (min (- u x1) (- x2 u)) (min (- w z1) (- z2 w))) 4.0) (setq kind (float +ground_pave))))
 	(ground-colour kind m away foot))
 
 ;what glass at n at p shows, seen along d, from so far: above the

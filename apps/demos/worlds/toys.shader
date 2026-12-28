@@ -59,7 +59,7 @@
 		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias) at (over-it local n)
 		tint (vec3 0.0) own_light (vec3 0.0) shine 0.1 gloss 20.0 bent n night (vec3 0.2 0.24 0.42))
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			;the edge of a mat goes in and out, so they lock
 			(defq wave (* 0.045 (sin (* 18.85 at))) moved (+ at (:yx wave)) cell (floor moved) p (- (fract moved) (vec2 0.5)) own (lattice2 cell) rim (- 0.5 (max (abs (:x p)) (abs (:y p)))) kind (lattice2 (+ cell (vec2 13.0 29.0)))
 				seam_dim (ease 0.0 0.022 rim) far (if (< kind 0.45) (shape-far (- (fract at) (vec2 0.5)) (lattice2 (+ cell (vec2 3.0 51.0)))) 9.0) groove (- 1.0 (ease 0.006 0.018 (abs far))) dots (noise2 (* 46.0 at)))
@@ -68,21 +68,21 @@
 			(defq s (* 2.5 at) si (floor s) sp (* 0.4 (- (fract s) (vec2 0.5) (* 0.5 (- (vec2 (lattice2 (+ si (vec2 2.0 5.0))) (lattice2 (+ si (vec2 7.0 1.0)))) (vec2 0.5))))) star (points-far sp 5.0 0.05 0.021))
 			(when (> (lattice2 si) 0.72)
 				(setq own_light (* dark (vec3 0.35 1.0 0.5) (+ (* 0.75 (- 1.0 (ease -0.002 0.004 star))) (* 0.16 (- 1.0 (ease 0.0 0.07 star))))) tint (mix tint (vec3 0.55 0.62 0.45) (* 0.5 (- 1.0 dark) (- 1.0 (ease -0.002 0.003 star)))))))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			;rings of a stacking toy, down and down
 			(defq y (- (:y local)) k (* 2.5 y) roll (sin (* 3.1416 (fract k))))
 			(return (vec4 (min (* lit_up (lit (* (mix (vec3 1.0) night dark) (brick-hue (fract (* 0.37 (floor k)))) (+ 0.35 (* 0.65 roll))) n to_eye sun sun_light (* sky 1.1 (down-dim (:y local))) reach 1.0 0.2 30.0)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
+		((is-kind (:x skin) +skin_ground)
 			;the box's own boards, pine
 			(defq board (floor (* 0.9 (:x at))) grain (noise2 (vec2 (* 11.0 (:x at)) (+ (* 0.7 (:y at)) (* 9.0 board)))))
 			(setq tint (* (mix (vec3 1.0) night dark) (vec3 0.5 0.33 0.17) (+ 0.72 (* 0.4 grain)) (ease 0.0 0.03 (abs (- (fract (* 0.9 (:x at))) 0.5))))))
 		((> (:y n) 0.6)
 			;the studs, six to a cell, and each brick two of three
-			(defq along_z (> (:z skin) 0.5) framed (skin-is (:x skin) skin_frame) off (if framed (- (fract (* 2.0 (if along_z (:x at) (:y at)))) 0.5) (- (fract (+ (if along_z (:x local) (:z local)) 0.5)) 0.5))
+			(defq along_z (> (:z skin) 0.5) framed (is-kind (:x skin) +skin_frame) off (if framed (- (fract (* 2.0 (if along_z (:x at) (:y at)))) 0.5) (- (fract (+ (if along_z (:x local) (:z local)) 0.5)) 0.5))
 				u (if along_z (:z local) (:x local)) v (if framed (* 0.5 off) off) k (* 6.0 u) s (vec2 (/ (- (fract k) 0.5) 6.0) (if framed (/ (- (fract (* 6.0 v)) 0.5) 6.0) v)) far (length s) brick (floor (* 2.0 u)) own (lattice2 (vec2 brick (floor (+ 0.5 (if along_z (:x local) (+ 40.0 (:z local))))))) cut (ease 0.004 0.012 (abs (- (fract (+ (* 2.0 u) 0.5)) 0.5))))
 			(setq tint (* (mix (vec3 1.0) (* 1.3 night) dark) (brick-hue own) (+ 0.3 (* 0.7 cut)) (if (< far 0.042) 1.15 (+ 0.62 (* 0.38 (ease 0.042 0.06 far))))) shine 0.55 gloss 50.0
 				bent (normalize (+ n (* (ease 0.026 0.036 far) (- 1.0 (ease 0.042 0.046 far)) 14.0 (vec3 (if along_z (:y s) (:x s)) 0.0 (if along_z (:x s) (:y s))))))))

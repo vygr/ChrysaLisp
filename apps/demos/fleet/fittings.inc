@@ -25,6 +25,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/quaternion.inc")
+(import "./kinds.inc")
 (import "./block.inc")
 (import "lib/wreck/tree.inc")
 
@@ -34,38 +35,38 @@
 ;each fitting: its name, and its boxes, (kind x0 y0 z0 x1 y1 z1), in
 ;hundredths of a metre, stood on y 0, its front to +z
 (defq +fittings `'(
-	(:console ((,+face_white 0 0 0 180 75 70) (,+face_dark 0 75 0 180 80 70) (,+face_white 0 80 0 180 130 15) (,+face_screen 8 84 15 86 126 17)
+	(:console ((,+face_white_leaf 0 0 0 180 75 70) (,+face_dark 0 75 0 180 80 70) (,+face_white_leaf 0 80 0 180 130 15) (,+face_screen 8 84 15 86 126 17)
 		(,+face_screen 94 84 15 172 126 17) (,+face_screen 20 80 30 160 81 60)))
-	(:chair ((,+face_white 20 0 20 40 40 40) (,+face_red 0 40 0 60 52 60) (,+face_red 0 52 0 60 110 12)))
-	(:bunk ((,+face_white 0 0 0 8 220 90) (,+face_white 202 0 0 210 220 90) (,+face_steel 8 35 0 202 45 90) (,+face_red 10 45 5 200 57 85)
-		(,+face_steel 8 130 0 202 140 90) (,+face_red 10 140 5 200 152 85)))
-	(:locker ((,+face_white 0 0 0 100 200 50) (,+face_dark 48 5 50 52 195 51)))
-	(:table ((,+face_white 70 0 30 90 70 50) (,+face_white 0 70 0 160 76 80)))
-	(:counter ((,+face_steel 0 0 0 240 90 65) (,+face_white 0 90 0 240 94 68) (,+face_dark 20 94 10 80 96 58) (,+face_white 0 150 0 240 210 38)
+	(:chair ((,+face_white_leaf 20 0 20 40 40 40) (,+face_red_leaf 0 40 0 60 52 60) (,+face_red_leaf 0 52 0 60 110 12)))
+	(:bunk ((,+face_white_leaf 0 0 0 8 220 90) (,+face_white_leaf 202 0 0 210 220 90) (,+face_steel 8 35 0 202 45 90) (,+face_red_leaf 10 45 5 200 57 85)
+		(,+face_steel 8 130 0 202 140 90) (,+face_red_leaf 10 140 5 200 152 85)))
+	(:locker ((,+face_white_leaf 0 0 0 100 200 50) (,+face_dark 48 5 50 52 195 51)))
+	(:table ((,+face_white_leaf 70 0 30 90 70 50) (,+face_white_leaf 0 70 0 160 76 80)))
+	(:counter ((,+face_steel 0 0 0 240 90 65) (,+face_white_leaf 0 90 0 240 94 68) (,+face_dark 20 94 10 80 96 58) (,+face_white_leaf 0 150 0 240 210 38)
 		(,+face_strip 10 147 5 230 150 30)))
-	(:rack ((,+face_steel 0 0 0 10 240 90) (,+face_steel 190 0 0 200 240 90) (,+face_red 14 10 5 92 85 85) (,+face_white 100 10 5 186 70 85)
-		(,+face_steel 10 115 0 190 122 90) (,+face_white 14 122 5 110 195 85) (,+face_dark 118 122 5 186 180 85)))
-	(:tubes ((,+face_steel 0 0 0 300 20 160) (,+face_white 0 20 10 300 80 70) (,+face_white 0 20 90 300 80 150) (,+face_red 270 20 10 285 82 150)
-		(,+face_white 0 90 10 300 150 70) (,+face_white 0 90 90 300 150 150) (,+face_steel 20 80 0 40 160 160)))
-	(:reactor ((,+face_steel 0 0 0 260 30 260) (,+face_white 30 30 30 230 90 230) (,+face_strip 45 90 45 215 130 215) (,+face_white 30 130 30 230 190 230)
-		(,+face_red 20 190 20 240 205 240) (,+face_steel 100 205 100 160 260 160)))
+	(:rack ((,+face_steel 0 0 0 10 240 90) (,+face_steel 190 0 0 200 240 90) (,+face_red_leaf 14 10 5 92 85 85) (,+face_white_leaf 100 10 5 186 70 85)
+		(,+face_steel 10 115 0 190 122 90) (,+face_white_leaf 14 122 5 110 195 85) (,+face_dark 118 122 5 186 180 85)))
+	(:tubes ((,+face_steel 0 0 0 300 20 160) (,+face_white_leaf 0 20 10 300 80 70) (,+face_white_leaf 0 20 90 300 80 150) (,+face_red_leaf 270 20 10 285 82 150)
+		(,+face_white_leaf 0 90 10 300 150 70) (,+face_white_leaf 0 90 90 300 150 150) (,+face_steel 20 80 0 40 160 160)))
+	(:reactor ((,+face_steel 0 0 0 260 30 260) (,+face_white_leaf 30 30 30 230 90 230) (,+face_strip 45 90 45 215 130 215) (,+face_white_leaf 30 130 30 230 190 230)
+		(,+face_red_leaf 20 190 20 240 205 240) (,+face_steel 100 205 100 160 260 160)))
 	;an energy cell, of what powers a ship and a hunter's own weapon
 	(:cell ((,+face_steel 0 0 0 90 12 90) (,+face_cell 10 12 10 80 118 80) (,+face_steel 0 118 0 90 130 90) (,+face_steel 38 12 2 52 118 10) (,+face_steel 38 12 80 52 118 88)))
 	;a long low seat, the station's, and a tub with what grows in it
-	(:sofa ((,+face_white 10 0 10 250 18 80) (,+face_red 0 18 0 260 44 90) (,+face_red 0 44 0 260 84 18)))
-	(:planter ((,+face_white 0 0 0 300 60 120) (,+face_dark 10 60 10 290 63 110) (,+face_green 20 63 15 100 150 105) (,+face_steel 146 63 54 154 230 62)
+	(:sofa ((,+face_white_leaf 10 0 10 250 18 80) (,+face_red_leaf 0 18 0 260 44 90) (,+face_red_leaf 0 44 0 260 84 18)))
+	(:planter ((,+face_white_leaf 0 0 0 300 60 120) (,+face_dark 10 60 10 290 63 110) (,+face_green 20 63 15 100 150 105) (,+face_steel 146 63 54 154 230 62)
 		(,+face_green 95 210 5 205 330 115) (,+face_green 195 63 20 280 130 100)))
 	;a ladder up through a deck, its hatch at its foot, stretched to its
 	;storey, (fit-tower)
-	(:ladder ((,+face_red 0 0 0 160 12 160) (,+face_dark 20 12 20 140 14 140) (,+face_steel 45 14 70 53 650 78) (,+face_steel 107 14 70 115 650 78)
-		(,+face_white 53 60 71 107 66 77) (,+face_white 53 120 71 107 126 77) (,+face_white 53 180 71 107 186 77) (,+face_white 53 240 71 107 246 77)
-		(,+face_white 53 300 71 107 306 77) (,+face_white 53 360 71 107 366 77) (,+face_white 53 420 71 107 426 77) (,+face_white 53 480 71 107 486 77)
-		(,+face_white 53 540 71 107 546 77) (,+face_white 53 600 71 107 606 77)))
-	(:board ((,+face_white 0 60 0 300 220 12) (,+face_screen 8 68 12 146 212 14) (,+face_screen 154 68 12 292 212 14)))
+	(:ladder ((,+face_red_leaf 0 0 0 160 12 160) (,+face_dark 20 12 20 140 14 140) (,+face_steel 45 14 70 53 650 78) (,+face_steel 107 14 70 115 650 78)
+		(,+face_white_leaf 53 60 71 107 66 77) (,+face_white_leaf 53 120 71 107 126 77) (,+face_white_leaf 53 180 71 107 186 77) (,+face_white_leaf 53 240 71 107 246 77)
+		(,+face_white_leaf 53 300 71 107 306 77) (,+face_white_leaf 53 360 71 107 366 77) (,+face_white_leaf 53 420 71 107 426 77) (,+face_white_leaf 53 480 71 107 486 77)
+		(,+face_white_leaf 53 540 71 107 546 77) (,+face_white_leaf 53 600 71 107 606 77)))
+	(:board ((,+face_white_leaf 0 60 0 300 220 12) (,+face_screen 8 68 12 146 212 14) (,+face_screen 154 68 12 292 212 14)))
 	;a bay of deck and the light strip under it, and a bay of wall with a
 	;doorway, each stretched a little to its bay, (fit-plate)
-	(:decking ((,+face_white 0 8 0 550 58 550) (,+face_strip 30 0 260 520 8 290)))
-	(:doorway ((,+face_white 0 0 0 205 350 15) (,+face_white 345 0 0 550 350 15) (,+face_red 205 220 0 345 350 15)))
+	(:decking ((,+face_white_leaf 0 8 0 550 58 550) (,+face_strip 30 0 260 520 8 290)))
+	(:doorway ((,+face_white_leaf 0 0 0 205 350 15) (,+face_white_leaf 345 0 0 550 350 15) (,+face_red_leaf 205 220 0 345 350 15)))
 	;a panel of a solar wing, its cells in a silver edge over a bare back,
 	;and the rafters under one, each stretched to its bay, (fit-plate)
 	(:solar ((,+kind_solar 10 20 10 1090 40 1390) (,+kind_hull 0 0 0 1100 20 1400)))
@@ -267,13 +268,13 @@
 	;the passage's blast doors, one at each end of the block, where it
 	;joins the next under a red collar
 	(when (= col passage)
-		(if (= i 0) (push out (fit-box lo (doubles (+ x0 +fit_blast) y1 z1) +face_red id)))
-		(if (= i (dec ni)) (push out (fit-box (doubles (- x1 +fit_blast) y0 z0) hi +face_red id))))
+		(if (= i 0) (push out (fit-box lo (doubles (+ x0 +fit_blast) y1 z1) +face_red_leaf id)))
+		(if (= i (dec ni)) (push out (fit-box (doubles (- x1 +fit_blast) y0 z0) hi +face_red_leaf id))))
 	(unless (= col passage)
 		(defq room (/ i +fit_bays) bay (% i +fit_bays) in (if (> side 0) z0 z1))
 		;the bulkhead between this compartment and the next
 		(and (= bay (dec +fit_bays)) (< i (dec ni))
-			(push out (fit-box (doubles (- x1 +fit_wall) y0 z0) hi +face_white id)))
+			(push out (fit-box (doubles (- x1 +fit_wall) y0 z0) hi +face_white_leaf id)))
 		;the wall on the passage, its doorway in the middle of the first bay
 		(when (= (abs (- col passage)) 1)
 			(defq w0 (if (> side 0) in (- in +fit_wall)) w1 (+ w0 +fit_wall) mid (* (+ x0 x1) +double_1/2)
@@ -285,12 +286,12 @@
 						(<= (* (second (. *fit_sizes* :find :doorway)) +fit_near) (- y1 y0)))
 					(defq up (+ y0 (second (. *fit_sizes* :find :doorway))) up (if (< (- y1 up) +fit_door) y1 up))
 					(push out (fit-plate :fitting :doorway (doubles x0 y0 w0) (doubles x1 up w1) id))
-					(if (< up y1) (push out (fit-box (doubles x0 up w0) (doubles x1 y1 w1) +face_white id))))
+					(if (< up y1) (push out (fit-box (doubles x0 up w0) (doubles x1 y1 w1) +face_white_leaf id))))
 				((and (= bay 0) (< top y1))
-					(push out (fit-box (doubles x0 y0 w0) (doubles d0 y1 w1) +face_white id)
-						(fit-box (doubles d1 y0 w0) (doubles x1 y1 w1) +face_white id)
-						(fit-box (doubles d0 top w0) (doubles d1 y1 w1) +face_red id)))
-				((push out (fit-box (doubles x0 y0 w0) (doubles x1 y1 w1) +face_white id)))))
+					(push out (fit-box (doubles x0 y0 w0) (doubles d0 y1 w1) +face_white_leaf id)
+						(fit-box (doubles d1 y0 w0) (doubles x1 y1 w1) +face_white_leaf id)
+						(fit-box (doubles d0 top w0) (doubles d1 y1 w1) +face_red_leaf id)))
+				((push out (fit-box (doubles x0 y0 w0) (doubles x1 y1 w1) +face_white_leaf id)))))
 		;its fittings, clear of its walls
 		(defq bays (rest (fit-kind rooms seed j room side)) clear (* +fit_wall +double_2)
 			mid (nums-scale (nums-add lo hi) +double_1/2) free (nums-sub (nums-sub hi lo) (doubles (* clear +double_2) +double_0 (* clear +double_2))))

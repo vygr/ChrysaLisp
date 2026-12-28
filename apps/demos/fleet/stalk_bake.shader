@@ -12,8 +12,8 @@
 ; clamped every 4 m; and at the seam's corner a channel for its glowing
 ; conduit. Bright, clean and pristine: no windows, and no wear or grime,
 ; nothing weathers in space.
-; which 0 the bump, the slope across and along in the red and green, 1/2
-; flat, and how shiny it is in the blue, 1 a mirror; which 1 the paint,
+; which, a +sheet, the bump, the slope across and along in the red and green, 1/2
+; flat, and how shiny it is in the blue, 1 a mirror; or the paint,
 ; light metal, the rails polished steel, the coils copper, the pipes
 ; bright, a little darker in a groove or a hollow. The seam's glow is not here: ./stalk_mesh.shader
 ; lights it, and the beacons, as the clock goes.
@@ -21,8 +21,14 @@
 
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/sdf.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "lib/gpu/kinds.inc")
 
-;0 the bump, 1 the paint; the picture's size, pixels
+;the parts of the face: the rails, a plate, the pipes, and the seam's channel
+(enums +stalk 0
+	(enum rails plate pipes seam))
+
+;a +sheet, the bump or the paint; the picture's size, pixels
 (definput :float which)
 (definput :vec2 pixels)
 
@@ -52,13 +58,12 @@
 	(defq t (clamp (/ dist r) 0.0 1.0))
 	(sqrt (- 1.0 (* t t))))
 
-;which part of the face a place p is, metres: 0 the rails, 1 a plate,
-;2 the pipes, 3 the seam's channel
+;which part of the face a place p is, metres, a +stalk
 (defun part :float (:vec2 p)
-	(if (< (:x p) rails_end) (return 0.0))
-	(if (and (> (:x p) pipes_from) (< (:x p) pipes_to)) (return 2.0))
-	(if (> (:x p) seam_from) (return 3.0))
-	1.0)
+	(if (< (:x p) rails_end) (return (float +stalk_rails)))
+	(if (and (> (:x p) pipes_from) (< (:x p) pipes_to)) (return (float +stalk_pipes)))
+	(if (> (:x p) seam_from) (return (float +stalk_seam)))
+	(float +stalk_plate))
 
 ;the plate a place is on: its column and row, and where on it, 0 to 1
 (defun plate_at :vec4 (:vec2 p)
@@ -70,7 +75,7 @@
 (defun height :float (:vec2 p)
 	(defq x (:x p) y (:y p) k (part p) h 0.0)
 	(cond
-		((< k 0.5)
+		((kind-to k +stalk_rails)
 			;the motor: a base plate, two rails grooved down their middles,
 			;and the coils between, a block every metre
 			(defq rail1 (abs (- x 0.9)) rail2 (abs (- x 2.5))
@@ -78,7 +83,7 @@
 				groove (max (inside (- rail1 0.05) 0.02) (inside (- rail2 0.05) 0.02))
 				coil (* (inside (- (abs (- x 1.7)) 0.42) 0.04) (inside (- (abs (- (fract y) 0.5)) 0.38) 0.03)))
 			(setq h (+ 0.12 (* (inside (- x 3.3) 0.05) 0.06) (* rails (- 1.0 (* 0.4 groove))) (* 0.28 coil))))
-		((< k 1.5)
+		((kind-to k +stalk_plate)
 			;a plate: bevelled to its seams, and of its make, a vent, a
 			;hatch, a boss, bolts at its corners
 			(defq at (plate_at p) c (:xy at) q (:zw at) w (* (- (if (< (:x c) 0.5) pipes_from seam_from) (if (< (:x c) 0.5) rails_end pipes_to)) 1.0)
@@ -101,7 +106,7 @@
 			;bolts at the corners
 			(defq b (min (* q (vec2 w 8.0)) (* (- (vec2 1.0) q) (vec2 w 8.0))))
 			(setq h (+ h (* 0.05 (dome (length (- b (vec2 0.3 0.3))) 0.09)))))
-		((< k 2.5)
+		((kind-to k +stalk_pipes)
 			;the pipes, three in a channel, a clamp over them every 4 m
 			(defq mid (* 0.5 (+ pipes_from pipes_to))
 				pipes (max (max (dome (abs (- x (- mid 0.55))) 0.26) (dome (abs (- x mid)) 0.3)) (dome (abs (- x (+ mid 0.55))) 0.22))
@@ -130,26 +135,26 @@
 		k (part p) on_rail (max (inside (- (abs (- (:x p) 0.9)) 0.28) 0.03) (inside (- (abs (- (:x p) 2.5)) 0.28) 0.03))
 		shine 0.08)
 	(cond
-		((< k 0.5) (setq shine (mix 0.15 0.75 on_rail)))
-		((< k 1.5) (if (< (pick (:xy (plate_at p)) 5.0) 0.22) (setq shine 1.0)))
-		((< k 2.5) (setq shine 0.3)))
+		((kind-to k +stalk_rails) (setq shine (mix 0.15 0.75 on_rail)))
+		((kind-to k +stalk_plate) (if (< (pick (:xy (plate_at p)) 5.0) 0.22) (setq shine 1.0)))
+		((kind-to k +stalk_pipes) (setq shine 0.3)))
 	(defq out (vec4 (+ 0.5 (* 0.5 (clamp (/ dx slope_most) -1.0 1.0))) (+ 0.5 (* 0.5 (clamp (/ dy slope_most) -1.0 1.0))) shine 1.0))
-	(when (> which 0.5)
+	(when (kind-from which +sheet_paint)
 		;the paint, by part: the rails polished steel, the coils copper, the
 		;plates each its own light grey, now and then striped, the pipes
 		;bright, the seam's channel darker; a little darker in the hollows
 		(defq c (vec3 0.5))
 		(cond
-			((< k 0.5)
+			((kind-to k +stalk_rails)
 				(setq c (mix (mix (vec3 0.62 0.63 0.66) (vec3 0.85 0.55 0.35) (inside (- (abs (- (:x p) 1.7)) 0.42) 0.04)) (vec3 0.93 0.94 0.97) on_rail)))
-			((< k 1.5)
+			((kind-to k +stalk_plate)
 				(defq at (plate_at p) cell (:xy at) tint (+ 0.66 (* 0.12 (pick cell 3.0))))
 				(setq c (vec3 tint (* tint 1.01) (* tint 1.04)))
 				(when (< (pick cell 4.0) 0.12)
 					(defq band (inside (- (abs (- (:w at) 0.85)) 0.06) 0.01) stripe 0.0)
 					(if (> (fract (* (+ (:x p) (:y p)) 1.2)) 0.5) (setq stripe 1.0))
 					(setq c (mix c (mix (vec3 0.06 0.05 0.03) (vec3 0.95 0.68 0.12) stripe) band))))
-			((< k 2.5) (setq c (vec3 0.82 0.84 0.88)))
+			((kind-to k +stalk_pipes) (setq c (vec3 0.82 0.84 0.88)))
 			(:t (setq c (vec3 0.45 0.47 0.52))))
 		(setq out (vec4 (min (* c (mix 0.7 1.0 open)) (vec3 1.0)) 1.0)))
 	out)

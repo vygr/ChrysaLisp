@@ -53,7 +53,7 @@
 		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias) at (over-it local n)
 		tint (vec3 0.0) own_light (vec3 0.0) shine 0.5 gloss 90.0 coat 0.0)
 	(cond
-		((skin-is (:x skin) skin_floor)
+		((is-kind (:x skin) +skin_floor)
 			;the painting, four cells across: rays from a place of its own, and a star over them
 			(defq big (floor (* 0.25 at)) own (lattice2 big) p (- (fract (* 0.25 at)) (vec2 0.5)) ray (ease -0.08 0.08 (sin (* 14.0 (atan2 (:y p) (:x p))))) far (length p) star (star-far p 0.2)
 				base (mix navy (if (> own 0.5) teal plum) (* ray (ease 0.05 0.4 far))))
@@ -64,19 +64,19 @@
 				r (length h) here (if (< (fract (* 7.0 which)) 0.45) 1.0 0.0) lit_now (* here (ease 0.5 0.62 (abs (- (* 2.0 (fract (- (* 0.13 (+ (:x id) (:y id))) (* 0.45 seconds)))) 1.0)))) hue (lamp-hue which))
 			(setq tint (mix base (* hue 0.3) (* here (- 1.0 (ease 0.075 0.085 r)))) tint (mix tint (vec3 0.6 0.55 0.42) (* here (- 1.0 (ease 0.004 0.009 (abs (- r 0.09))))))
 				own_light (* hue lit_now (+ (* (mix 0.7 1.2 dark) (- 1.0 (ease 0.03 0.085 r))) (* (mix 0.12 0.3 dark) (- 1.0 (ease 0.0 0.3 r))))) coat 1.0))
-		((skin-is (:x skin) skin_pit)
+		((is-kind (:x skin) +skin_pit)
 			;the hole a ball drains by, a ring of lamps that runs down it
 			(defq y (- (:y local)) ring (abs (- (fract (- (* 1.6 y) (* 0.8 seconds))) 0.5)))
 			(return (vec4 (min (* lit_up (+ (* (down-dim (:y local)) 0.8 navy sky) (* (down-dim (* 0.7 (:y local))) (lamp-hue (fract (* 0.31 (floor (- (* 1.6 y) (* 0.8 seconds)))))) (+ (* 0.9 (- 1.0 (ease 0.03 0.08 ring))) (* 0.2 (- 1.0 (ease 0.0 0.35 ring))))))) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_steel)
+		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n to_eye sun sun_light shone reach))) (vec3 1.0)) shown)))
-		((> (:x skin) (- skin_silver 0.5))
-			(return (vec4 (min (* lit_up (metal (if (skin-is (:x skin) skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
-		((skin-is (:x skin) skin_ground)
+		((kind-from (:x skin) +skin_silver)
+			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
+		((is-kind (:x skin) +skin_ground)
 			(setq tint (* (mix (vec3 0.09 0.05 0.03) (vec3 0.02 0.018 0.03) dark) (+ 0.7 (* 0.5 (noise2 (vec2 (* 2.0 (:x at)) (* 30.0 (:y at)))))))))
 		((> (:y n) 0.6)
 			;a wall's top: rubber, a wire of chrome down it, a post at each cell
-			(defq along_z (> (:z skin) 0.5) framed (skin-is (:x skin) skin_frame) off (if framed (- (fract (* 2.0 (if along_z (:x at) (:y at)))) 0.5) (- (fract (+ (if along_z (:x local) (:z local)) 0.5)) 0.5))
+			(defq along_z (> (:z skin) 0.5) framed (is-kind (:x skin) +skin_frame) off (if framed (- (fract (* 2.0 (if along_z (:x at) (:y at)))) 0.5) (- (fract (+ (if along_z (:x local) (:z local)) 0.5)) 0.5))
 				u (if along_z (:z local) (:x local)) v (if framed (* 0.5 off) off) post (length (vec2 (- (fract (+ u 0.5)) 0.5) v)))
 			(if (or (< (abs v) 0.012) (and (not framed) (> post 0.03) (< post 0.05))) (return (vec4 (min (* lit_up (metal chrome n to_eye sun sun_light shone reach)) (vec3 1.0)) shown)))
 			(setq tint (if (< post 0.05) (vec3 0.8 0.78 0.7) (mix rubber (* 0.45 rubber) dark)) shine 0.3 gloss 20.0

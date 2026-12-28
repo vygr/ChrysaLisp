@@ -32,6 +32,8 @@
 (import "apps/demos/armour/mirror.shader")
 (import "lib/gpu/shaders/lights.shader")
 (import "lib/gpu/shaders/beacon.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/armour/kinds.inc")
 
 ;the way the light comes from and its colour, the sky above, the haze and
 ;the eye; how big a pixel is at a distance of 1; how much it is night;
@@ -108,9 +110,8 @@
 ;the building
 (defun frame-of :float (:vec2 p f :float kind)
 	(defq edge (max (- 1.0 (* (span (:x p) 0.05 0.95 (:x f)) (span (:y p) 0.04 0.96 (:y f)))) 0.0) bar 0.0)
-	(if (> kind 24.5)
-		(if (< kind 25.5) (setq bar (span (:y p) 0.48 0.52 (:y f)))))
-	(if (> kind 28.5) (setq bar (span (:x p) 0.48 0.52 (:x f))))
+	(if (is-kind kind +skin_sash) (setq bar (span (:y p) 0.48 0.52 (:y f))))
+	(if (kind-from kind +skin_mullion) (setq bar (span (:x p) 0.48 0.52 (:x f))))
 	(max edge bar))
 
 ;how much of a pixel the span from a to b covers, at x, its edges each a
@@ -131,90 +132,90 @@
 	;a pixel's foot in cells, by the cell's size near its kind's
 	(defq foot (vec2 (/ (* pixel far) 3.5) (/ (* pixel far) 3.5)))
 	;a near kind's marks are metres, its foot a pixel's
-	(if (> kind 16.5) (setq foot (vec2 (* pixel far) (* pixel far))))
+	(if (kind-from kind +skin_trim) (setq foot (vec2 (* pixel far) (* pixel far))))
 	(if (< v 1.0) (setq ground_floor 1.0))
 	(cond
-		((< kind 10.5) ;a glass tower: glass floor to floor, mullions, a band
+		((kind-to kind +facade_glass) ;a glass tower: glass floor to floor, mullions, a band
 			(setq wall frame window (pane cell (vec2 0.04 0.12) (vec2 0.96 0.97) foot) lit_most 0.5)
 			(if (> lit 0.55) (setq lamp cool)))
-		((< kind 11.5) ;offices: a ribbon of glass, a shop front below
+		((kind-to kind +facade_office) ;offices: a ribbon of glass, a shop front below
 			(setq wall panel window (pane cell (vec2 0.0 0.35) (vec2 1.0 0.9) foot) lit_most 0.45)
 			(if (> ground_floor 0.5) (setq wall frame window (pane cell (vec2 0.05 0.0) (vec2 0.95 0.85) foot) lit_most 0.9)))
-		((< kind 12.5) ;brick: sash windows, a shop front below
+		((kind-to kind +facade_brick) ;brick: sash windows, a shop front below
 			(setq wall (* brick (+ 0.85 (* 0.3 (fract (* id 7.0))))) window (pane cell (vec2 0.3 0.3) (vec2 0.7 0.85) foot) lit_most 0.4)
 			(if (> ground_floor 0.5) (setq window (pane cell (vec2 0.1 0.0) (vec2 0.9 0.8) foot) lit_most 0.85)))
-		((< kind 13.5) ;flats: two windows a bay and a balcony's band
+		((kind-to kind +facade_flats) ;flats: two windows a bay and a balcony's band
 			(setq wall (* flats_wall (+ 0.8 (* 0.3 (fract (* id 13.0)))))
 				window (max (pane cell (vec2 0.1 0.35) (vec2 0.45 0.85) foot) (pane cell (vec2 0.55 0.2) (vec2 0.9 0.85) foot))
 				lit_most 0.5)
 			(setq wall (mix wall sill (span (:y cell) 0.0 0.12 (:y foot)))))
-		((< kind 14.5) ;a shed: cladding in ribs, a strip of rooflights high up
+		((kind-to kind +facade_shed) ;a shed: cladding in ribs, a strip of rooflights high up
 			(setq wall (* cladding (+ 0.8 (* 0.3 (fract (* id 5.0)))) (- 1.0 (* 0.25 (span (fract (* u 8.0)) 0.0 0.3 (* (:x foot) 8.0)))))
 				window (* 0.6 (pane cell (vec2 0.0 0.85) (vec2 1.0 0.93) foot)) lit_most 0.2))
-		((< kind 15.5) ;a ruin: bare concrete, holes where its windows were
+		((kind-to kind +facade_ruin) ;a ruin: bare concrete, holes where its windows were
 			(setq wall (* ruin_wall (+ 0.85 (* 0.25 (lattice2 (* which 1.7))))) window (pane cell (vec2 0.25 0.3) (vec2 0.75 0.8) foot)
 				glass (vec3 0.02 0.02 0.02) lit_most 0.0))
-		((< kind 16.5) ;a roof
+		((kind-to kind +skin_roof) ;a roof
 			(setq wall (* roof (+ 0.9 (* 0.2 (lattice2 (floor (* (vec2 u v) 0.25)))))) window 0.0))
-		((< kind 17.5) ;trim, stone or concrete
+		((kind-to kind +skin_trim) ;trim, stone or concrete
 			(setq wall (* trim_stone (+ 0.9 (* 0.15 (lattice2 (floor (* (vec2 u v) 0.7)))))) window 0.0))
-		((< kind 18.5) ;metal
+		((kind-to kind +skin_metal) ;metal
 			(setq wall (* metal (+ 0.9 (* 0.1 (fract (* id 11.0))))) window 0.0))
-		((< kind 19.5) ;a railing, dark glass in a frame
+		((kind-to kind +skin_rail) ;a railing, dark glass in a frame
 			(setq wall (mix (* glass 0.6) paint_dark (lines v 0.5 0.06 (:y foot))) window 0.0))
-		((< kind 20.5) ;a shop's sign, its colour of its hash, lit by night
+		((kind-to kind +skin_sign) ;a shop's sign, its colour of its hash, lit by night
 			;its colour in its kind, buildings.inc
-			(defq hue (* (- kind 20.0) 2.5))
+			(defq hue (* (- kind (float +skin_sign)) 2.5))
 			(setq wall (+ (vec3 0.25) (* 0.6 (+ (vec3 0.5) (* 0.5 (cos (* 6.283 (+ (vec3 hue) (vec3 0.0 0.33 0.67))))))))
 				window 0.0 lamp wall)
 			(setq glow (* (* night lights) 0.5)))
-		((< kind 21.5) ;an awning, striped of its colour, in its kind, and white
-			(defq hue (* (- kind 21.0) 2.5))
+		((kind-to kind +skin_canvas) ;an awning, striped of its colour, in its kind, and white
+			(defq hue (* (- kind (float +skin_canvas)) 2.5))
 			(setq wall (mix (+ (vec3 0.2) (* 0.5 (+ (vec3 0.5) (* 0.5 (cos (* 6.283 (+ (vec3 hue) (vec3 0.1 0.43 0.77)))))))) paint_light
 				(span (fract (/ u 0.6)) 0.5 1.0 (/ (:x foot) 0.17))) window 0.0))
-		((< kind 23.5) ;a pane, or a door's
+		((kind-to kind +skin_door) ;a pane, or a door's
 			(defq p (vec2 (fract u) (fract v)) pf (vec2 0.02 0.02) fr (frame-of p pf kind)
 				paint paint_light)
 			(if (> (fract (* id 3.0)) 0.7) (setq paint paint_dark))
 			(setq lit_most 0.45 wall paint window (- 1.0 fr))
 			(if (< v 1.0) (setq lit_most 0.85))
-			(if (> kind 22.5)
+			(if (kind-from kind +skin_door)
 				(setq glass (mix (* wood (+ 0.9 (* 0.2 (noise2 (vec2 (* (:x p) 3.0) (* (:y p) 30.0)))))) glass
 						(* (span (:x p) 0.15 0.85 0.02) (span (:y p) 0.5 0.9 0.02))) wall paint_dark)))
-		((< kind 24.5) ;the dark of an opening
+		((kind-to kind +skin_dark) ;the dark of an opening
 			(setq wall (vec3 0.02 0.02 0.02) window 0.0))
-		((< kind 29.5) ;a window with its bars
+		((kind-to kind +skin_window_last) ;a window with its bars
 			(defq p (vec2 (fract u) (fract v)) pf (vec2 0.02 0.02) fr (frame-of p pf kind)
 				paint paint_light)
 			(if (> (fract (* id 3.0)) 0.7) (setq paint paint_dark))
 			(setq lit_most 0.45 wall paint window (- 1.0 fr))
 			(if (< v 1.0) (setq lit_most 0.85)))
-		((< kind 30.5) ;brick, laid in courses, each brick its own shade
+		((kind-to kind +skin_wall_brick) ;brick, laid in courses, each brick its own shade
 			(defq course (floor (/ v 0.075)) shift (* 0.5 (fract (* course 0.5)))
 				brick_at (floor (+ (/ u 0.225) shift))
 				tone (+ 0.8 (* 0.35 (lattice2 (vec2 brick_at course))))
 				mortar_at (max (lines v 0.075 0.012 (:y foot)) (lines (+ u (* shift 0.225)) 0.225 0.012 (:x foot))))
 			(setq wall (mix (* (* brick (+ 0.85 (* 0.3 (fract (* id 7.0))))) tone) mortar (* mortar_at 0.8)) window 0.0))
-		((< kind 31.5) ;an office's panels and their joints
+		((kind-to kind +skin_wall_panel) ;an office's panels and their joints
 			(setq wall (* panel (+ 0.92 (* 0.12 (lattice2 (floor (vec2 (/ u 1.5) (/ v 0.95))))))
 				(- 1.0 (* 0.5 (max (lines u 1.5 0.02 (:x foot)) (lines v 0.95 0.02 (:y foot)))))) window 0.0))
-		((< kind 32.5) ;flats' render, a little weathered
+		((kind-to kind +skin_wall_render) ;flats' render, a little weathered
 			(setq wall (* flats_wall (+ 0.8 (* 0.3 (fract (* id 13.0)))) (+ 0.93 (* 0.1 (lattice2 (floor (vec2 (/ u 2.0) (/ v 2.0)))))))
 				window 0.0))
-		((< kind 33.5) ;a shed's cladding in ribs
+		((kind-to kind +skin_wall_clad) ;a shed's cladding in ribs
 			(setq wall (* cladding (+ 0.8 (* 0.3 (fract (* id 5.0)))) (- 1.0 (* 0.3 (lines u 0.3 0.06 (:x foot))))) window 0.0))
-		((< kind 34.5) ;a ruin's concrete, its shuttering's lines and stains
+		((kind-to kind +skin_wall_ruin) ;a ruin's concrete, its shuttering's lines and stains
 			(setq wall (* ruin_wall (+ 0.85 (* 0.2 (lattice2 (floor (vec2 (/ u 1.2) (/ v 0.6))))))
 				(- 1.0 (* 0.35 (lines v 0.6 0.02 (:y foot))))) window 0.0))
-		((< kind 36.5) ;a tree's bark, its furrows up it
+		((kind-to kind +skin_bark) ;a tree's bark, its furrows up it
 			(setq wall (* bark (+ 0.85 (* 0.3 (fract (* id 7.0)))) (- 1.0 (* 0.35 (lines u 0.09 0.03 (:x foot))))) window 0.0))
-		((< kind 37.5) ;a tree's leaves, its shade of green in its kind, trees.inc, the
+		((kind-to kind +skin_leaves) ;a tree's leaves, its shade of green in its kind, trees.inc, the
 			;least of it a conifer's, the most copper: in
 			;clumps, lighter and darker, the light broken through them, its
 			;speckle faded as the pixel grows wider than a leaf, each where it
 			;was as it stood, so it moves with the clump thrown
 			(setq through leaf_through)
-			(defq hue (* (- kind 37.0) 2.5) fine (clamp (- 1.5 (* pixel far 8.0)) 0.0 1.0)
+			(defq hue (* (- kind (float +skin_leaves)) 2.5) fine (clamp (- 1.5 (* pixel far 8.0)) 0.0 1.0)
 				clump (noise3 (* stood 0.9)) speck (noise3 (* stood 7.0))
 				tuft (noise3 (* stood 2.1)) green (mix leaf_dark leaf_light (clamp (+ (* hue 0.7) (* clump 0.5) -0.1) 0.0 1.0)))
 			(setq green (* green (mix leaf_blue leaf_yellow (fract (* id 13.0)))))
@@ -223,9 +224,9 @@
 			(setq wall (* green (+ 0.45 tuft) (+ 0.75 (* 0.5 (mix 0.5 speck fine))))
 				window 0.0
 				n (normalize (+ n (* 0.7 (- (vec3 tuft (noise3 (+ (* stood 2.1) 17.0)) (noise3 (+ (* stood 2.1) 31.0))) 0.5))))))
-		((< kind 38.5) ;a lamp's post and arm, painted
+		((kind-to kind +skin_post) ;a lamp's post and arm, painted
 			(setq wall post_paint window 0.0))
-		((< kind 39.5) ;a lamp's head, its glass aglow by night as its light
+		((kind-to kind +skin_head) ;a lamp's head, its glass aglow by night as its light
 			(setq wall head_glass window 0.0 lamp lamp_colour glow (* lamps_on 2.5)))
 		(:t ;a lamp's head broken, its glass dark
 			(setq wall (* head_glass 0.3) window 0.0)))

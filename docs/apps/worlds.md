@@ -268,6 +268,7 @@ over the box, for seven seconds or till a key is pressed, then the next.
 | File | |
 |---|---|
 | `board.inc` | what a level is, and what each thing on one does, `*tricks*`, the once |
+| `marks.inc` | the names that the Lisp and the shaders share: a `+trick`, a `+sign`, what a face is part of |
 | `solve.inc` | the shortest way through a level from any state of play, or that there is none |
 | `make.inc` | levels of a name and a grade |
 | `roll.inc` | the ball, on `lib/physics` |
@@ -344,7 +345,7 @@ found on paper is one a ball can go.
 
 ## To add to it
 
-* **A pad**: a name in `+trick`, a row of `*tricks*`, its sign in
+* **A pad**: a name in `+trick`, of `marks.inc`, a row of `*tricks*`, its sign in
   `thing.shader`, a row of `*happens*`, and what puts it on a level in
   `make.inc`. The solver and the bot have it from the row, unless it changes
   how the ball rolls, as a wind does.

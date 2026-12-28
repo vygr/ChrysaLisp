@@ -34,13 +34,13 @@
 	(defq n (normalize facing) to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias)
 		dim (* (:y skin) (ball-dim place n ball)) out (vec3 0.0))
 	(cond
-		((skin-is (:x skin) skin_wall)
+		((is-kind (:x skin) +skin_wall)
 			;its tone, and under 1 it runs across, from 1 along
 			(defq tone (fract (:z skin)) q (if (> (:z skin) 0.99) (:xz local) (:zx local))
 				streak (noise2 (+ (* q (vec2 5.0 90.0)) (vec2 (* 37.0 tone) (* 11.0 tone))))
 				tint (* (mix plank_dark plank_pale (+ (* 0.65 tone) (* 0.35 streak))) (+ 0.85 (* 0.15 streak))))
 			(setq out (lit tint n to_eye sun sun_light sky reach dim 0.25 24.0)))
-		((skin-is (:x skin) skin_gold)
+		((is-kind (:x skin) +skin_gold)
 			(setq out (metal brass n to_eye sun sun_light shone reach)))
 		(:t (defq paint (vec3 0.55 0.3 0.9))
 			;set, not picked by an (if) of an (if) from three constants: Metal

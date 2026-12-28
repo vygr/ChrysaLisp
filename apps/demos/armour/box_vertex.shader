@@ -13,6 +13,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/armour/live.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/armour/kinds.inc")
 
 ;its depth reversed, (view-lens) :reversed
 (defreversed)
@@ -40,9 +42,9 @@
 		k (:w dims) along (+ (:x off) (* (:x across) (dot (:xyz dims) way_u)))
 		high (+ (:y off) (* (:y across) (dot (:xyz dims) way_v))))
 	;a window's or a door's marks are its bay and storey, the rest metres
-	(if (> k 21.5)
-		(if (< k 29.5)
-			(setq along (+ (:z off) (* (:x across) 0.999)) high (+ (:w off) (* (:y across) 0.999)))))
+	(if (kind-from k +skin_window_first)
+		(if (kind-to k +skin_window_last)
+			(setq along (+ (:z off) (* (:x across) +pane_across)) high (+ (:w off) (* (:y across) +pane_across)))))
 	(setq place world stood world facing n marks (vec4 k along high (:w at)) apart 0.0 far (length (- world eye))
 		sun_at (:xyz (* sun_lens (vec4 world 1.0)))
 		near_at (:xyz (* near_lens (vec4 world 1.0)))

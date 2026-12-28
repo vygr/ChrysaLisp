@@ -18,6 +18,8 @@
 (import "apps/demos/drive/look.shader")
 (import "lib/gpu/shaders/sun.shader")
 (import "apps/demos/drive/near.shader")
+(import "lib/gpu/shaders/kind.shader")
+(import "apps/demos/drive/kinds.inc")
 
 ;the day's light and where the eye is; and the headlights, where, which
 ;way, their right and up
@@ -135,9 +137,9 @@
 	(normalize (- n (* (/ grain_tilt (* 2.0 grain_eps)) (vec3 gx 0.0 gz)))))
 
 (defun main :vec4 (:vec2 frag)
-	;in a tunnel a vertex's kind is its own and +inside more
-	(defq kind (:z marks) inside (> kind 7.5))
-	(if inside (setq kind (- kind 8.0)))
+	;in a tunnel a vertex's kind is its own and +road_inside more
+	(defq kind (:z marks) inside (kind-from kind +road_inside))
+	(if inside (setq kind (- kind (float +road_inside))))
 	(defq n (normalize facing) along (:x marks) across (abs (:y marks))
 		colour (* tarmac (+ 0.9 (* 0.2 (noise2 (* (:xz place) 1.7)))))
 		fine (ease mark_near mark_far (length (- place eye)))
@@ -150,7 +152,7 @@
 	(when (and (> grain_reach 0.0) (> w 0.0))
 		(setq n (grained (:xz place) n s w)
 			colour (* colour (+ 1.0 (* s speckle (- (noise2 (* (:xz place) stone)) 0.5))))))
-	(if (> kind 0.5)
+	(if (kind-from kind +road_kind_concrete)
 		(progn
 			(setq colour (* concrete (+ 0.9 (* 0.15 (noise2 (* (:xz place) 0.9))))))
 			;a parapet, red and white blocks along it, their mean far off; a
@@ -158,18 +160,18 @@
 			;their mean far off; an aisle's steps, rubber treads on concrete
 			;risers, a white strip along each step's edge against wear, over
 			;its riser's top and its tread's front
-			(if (> kind 4.5)
+			(if (kind-from kind +road_kind_rubber)
 				(progn
 					(defq aisle_up (:y (normalize facing)))
 					(if (> aisle_up 0.5) (setq colour rubber))
 					(if (or (and (> aisle_up 0.5) (< across aisle_nose)) (and (< aisle_up 0.5) (> across (- aisle_rise aisle_nose))))
 						(setq colour paint)))
-			(if (> kind 3.5)
+			(if (kind-from kind +road_kind_crowd)
 				(setq colour (mix (seated place (normalize facing) along across)
 					crowd_mean (ease crowd_near crowd_far dist)))
-			(if (> kind 2.5)
+			(if (kind-from kind +road_kind_gravel)
 				(setq colour (* gravel (+ 0.85 (* 0.3 (noise2 (* (:xz place) 2.3))))))
-				(if (> kind 1.5)
+				(if (kind-from kind +road_kind_painted)
 					(progn
 						(if (< (fract (/ along (* 2.0 wall_block))) 0.5) (setq colour kerb_red) (setq colour paint))
 						(setq colour (mix colour (* 0.5 (+ kerb_red paint)) fine))))))))
@@ -225,7 +227,7 @@
 	(when inside
 		(defq gap (abs (- (fract (/ along tunnel_apart)) 0.5)) under (- 1.0 (ease 0.0 tunnel_pool_wide gap))
 			glow (+ tunnel_glow (* tunnel_pool under)))
-		(if (and (> kind 0.5) (< across tunnel_strip) (< gap tunnel_lamp_long))
+		(if (and (kind-from kind +road_kind_concrete) (< across tunnel_strip) (< gap tunnel_lamp_long))
 			(return (vec4 tunnel_lamp 1.0)))
 		(return (vec4 (+ (* colour (* tunnel_colour glow)) (* colour more)) 1.0)))
 	;a sheen of the day off it, towards the sun

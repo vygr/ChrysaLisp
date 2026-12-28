@@ -14,10 +14,7 @@
 (import "lib/mesh/solid.inc")
 (import "lib/math/random.inc")
 (import "./roll.inc")
-
-;what a face is part of, ./theme.shader has them too
-(enums +skin 0
-	(enum floor wall frame pit ground silver gold steel))
+(import "./marks.inc")
 
 ;module
 (env-push)
