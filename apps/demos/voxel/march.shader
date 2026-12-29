@@ -98,27 +98,32 @@
 
 ;those of a place, blended of the eight blocks about it: each has a plane,
 ;its own surface as near as it knows, and how far off that the place is is
-;what is blended, the nearer a block is to its surface the more of it.
-(defun lean-at :vec4 (:vec3 p)
+;what is blended, the nearer a block is to its surface the more of it. By a
+;wall the world ends at, which the bits of +vox_ends, the last block goes on
+;as it is, and none of the other side is in it
+(defun lean-at :vec4 (:vec3 p :int which)
 	(defq q (- (/ p (float +vox_block)) 0.5) i (floor q) f (- q i) out (vec4 0.0) all 0.0)
 	(for (k 0 8)
 		(defq o (vec3 (float (logand k 1)) (float (logand (>> k 1) 1)) (float (>> k 2))) w (vec3 (if (> (:x o) 0.5) (:x f) (- 1.0 (:x f))) (if (> (:y o) 0.5) (:y f) (- 1.0 (:y f))) (if (> (:z o) 0.5) (:z f) (- 1.0 (:z f)))))
-		(defq of (lean-of (+ i o)) off (+ (:w of) (* (float +vox_block) (dot (:xyz of) (- f o))))
+		(defq on_block (+ i o))
+		(if (/= which 0) (setq on_block (floor (held-in on_block (float +vox_blocks) which))))
+		(defq of (lean-of on_block) off (+ (:w of) (* (float +vox_block) (dot (:xyz of) (- q on_block))))
 			much (/ (+ (* (:x w) (:y w) (:z w)) 0.0001) (+ 1.0 (* (:w of) (:w of)))))
 		(setq all (+ all much) out (+ out (* much (vec4 (:xyz of) off)))))
 	(/ out all))
 
 ;how far off the surface of what is smooth a place is, below 0 in it
-(defun off-at :float (:vec3 p)
-	(+ (:w (lean-at p)) sunk))
+(defun off-at :float (:vec3 p :int which)
+	(+ (:w (lean-at p which)) sunk))
 
 ;how far off a ray meets a voxel, and which face it came in by, a +vox_face:
 ;if it began in one that is by, the wall of the world it came in at, where a
 ;thing that goes on past that is cut, or none if it began within; how many steps it took; and 1 if it met one.
 ;If fine, one of a cell that is smooth is met where the surface that goes
 ;through it is, not at its face, and is gone through if that is missed: the
-;face is then within, and the place is in the voxel.
-(defun march :vec4 (:vec3 from way :float far :bool fine :float by)
+;face is then within, and the place is in the voxel. which is the ways the
+;world ends, the bits of +vox_ends.
+(defun march :vec4 (:vec3 from way :float far :bool fine :float by :int which)
 	(defq d (no-zero way slight)
 		inv (/ (vec3 1.0) d)
 		on (walls-on d)
@@ -130,7 +135,7 @@
 			(if fine (setq how (as-byte (:x (cell-at (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low))))))
 			(if (= (logand how +vox_is_smooth) 0)
 				(return (vec4 gone face (float i) 1.0)))
-			(if (and cut (= gone 0.0) (<= (off-at from) 0.0))
+			(if (and cut (= gone 0.0) (<= (off-at from which) 0.0))
 				(return (vec4 0.0 by (float i) 1.0)))
 			(setq s 1.0 last gone))
 		(if (or (not full) (> gone leaving)) (setq inside :nil))
@@ -141,9 +146,9 @@
 			(:t (setq gone (:z walls) face (float +vox_face_z))))
 		(when (and full (not inside))
 			;most are missed, so where it goes out is asked first
-			(defq b (off-at (+ from (* d gone))))
+			(defq b (off-at (+ from (* d gone)) which))
 			(when (<= b 0.0)
-				(defq a (off-at (+ from (* d last))))
+				(defq a (off-at (+ from (* d last)) which))
 				(return (vec4 (clamp (if (<= a 0.0) last (mix last gone (/ a (- a b)))) (+ last hair) (max (+ last hair) (- gone hair))) (float +vox_face_within) (float i) 1.0))))
 		(if (>= gone far) (return (vec4 far (float +vox_face_none) (float i) 0.0)))
 		(setq v (clamp (floor (+ from (* d gone))) lo (+ lo (vec3 (- wide 1.0)))))

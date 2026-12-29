@@ -124,10 +124,14 @@
 (assert-list-eq "there is nothing there, but no further out than it may go" '(0 0 1 1)
 	(map (# (if (solid-at? (vx-at %0)) 1 0)) '((1030 512 512) (512 -900 512) (512 512 4000) (-3000 512 512))))
 
+;out of the station, as long as it is not cut out, it turns for home and goes there, and does not go round it
+(setq eye (vx-at '(512 512 1400)))
+(assert-list-eq "from out of a station it goes on, and not to its side" (list +double_0 +double_0 (elem-get *speeds* speed)) (second (home-asked)))
+
 ;any of them cut out, and looked at from out of it
 (setq scene +vox_scene_caves)
 (box-turn :t)
-(assert-list-eq "it ends every way then, in space, and its button says so" '(6 6 6 :t :t) (cat (vx-out +vox_scene_caves) (list (in-space?) (first (. *box* :get_states)))))
+(assert-list-eq "it ends every way then, with its own air about it, and its button says so" '(6 6 6 :nil :t) (cat (vx-out +vox_scene_caves) (list (in-space?) (first (. *box* :get_states)))))
 (defq vx_middle (vx-at '(512 512 512)))
 (assert-true "the eye is out of it, and looks at its middle"
 	(and (> (out-by eye) +double_0) (> (nums-dot (first (eye-ways)) (vec-norm (nums-sub vx_middle eye))) (const (n2d 0.99)))))

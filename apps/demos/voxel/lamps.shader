@@ -18,7 +18,11 @@
 
 
 ;how many steps a room is, and its middle, voxels
-(defconst room_steps (/ (float +vox_lamp_room) fine) room_mid (* 0.5 (float +vox_lamp_room)))
+(defconst room_steps (/ (float +vox_lamp_room) fine) room_mid (* 0.5 (float +vox_lamp_room))
+	;half of one in steps, how many the last is from the middle of the cube, and
+	;half of a lamp that is a box: a panel up or a lantern flat, and a lantern up
+	room_half (* 0.5 room_steps) room_last (- (* 0.5 (float +vox_lamps)) 1.0)
+	lamp_thin (/ (* 0.5 (float +vox_cell)) fine) lamp_tall (/ (float +vox_cell) fine))
 
 ;a lamp's int, where in its room and what it is of
 (defun lamp-int :int (:vec3 in :int stuff)
@@ -37,23 +41,23 @@
 ;where the station's hang, by how high the room is, and how far each way
 ;from the middle, in steps: a lantern on each post by the garden's pool and
 ;four panels in the hall's ceiling; a panel under each arch of a ring and a
-;lantern in each corner of it, out of the way of the well there; four in the
+;lantern in each corner of it, out of the way of the well there; eight in the
 ;hangar; one in each lookout, and a red one on each mast
 (defun station-lamp :int (:vec3 room)
 	(defq from (- (* (+ room 0.5) room_steps) hub) side (vec3 (if (< (:x from) 0.0) -1.0 1.0) 1.0 (if (< (:z from) 0.0) -1.0 1.0)) out (abs from)
 		;how many rooms from the middle, and how far from it the last are
-		at_x (floor (/ (:x out) room_steps)) at_z (floor (/ (:z out) room_steps)) far_out (- ring_out (* 3.5 room_steps))
-		upper (< (abs (:y from)) (* 0.5 room_steps)) lower (< (abs (+ (:y from) decks)) (* 0.5 room_steps)) corner (and (= at_x 3.0) (= at_z 3.0))
+		at_x (floor (/ (:x out) room_steps)) at_z (floor (/ (:z out) room_steps)) far_out (- ring_out (* (+ room_last 0.5) room_steps))
+		upper (< (abs (:y from)) room_half) lower (< (abs (+ (:y from) decks)) room_half) corner (and (= at_x room_last) (= at_z room_last))
 		at (vec3 0.0) shape (logior +vox_lamp_small +vox_lamp_box +vox_lamp_flat) of +vox_mat_lamp_plain)
 	(cond
 		((and upper (= (max at_x at_z) 0.0))
-			(setq at (vec3 (- pool_post (* 0.5 room_steps)) (+ pool_post_high 4.0) (- pool_post (* 0.5 room_steps))) shape (logior +vox_lamp_small +vox_lamp_box)))
-		((and lower (= (max at_x at_z) 0.0)) (setq at (vec3 -12.0 (- hall_top 2.0) -12.0) of +vox_mat_lamp_work))
-		((and (or upper lower) corner) (setq at (vec3 (+ far_out well_room -2.0) 4.0 (+ far_out well_room -2.0)) shape (logior +vox_lamp_small +vox_lamp_box)))
-		((and (or upper lower) (= (max at_x at_z) 3.0)) (setq at (vec3 (if (= at_x 3.0) far_out 0.0) (- arch_high 2.0) (if (= at_z 3.0) far_out 0.0))))
-		((and (= at_z 0.0) (< at_x 2.0) (< (abs (- (:y from) hangar_top)) (* 0.5 room_steps))) (setq at (vec3 0.0 (- hangar_top 2.0 (:y from)) -4.0) of +vox_mat_lamp_work))
-		((and corner (< (abs (- (:y from) look_top)) (* 0.5 room_steps))) (setq at (vec3 far_out (- look_top 2.0 (:y from)) far_out)))
-		((and corner (< (abs (- (:y from) mast_top)) (* 0.5 room_steps))) (setq at (vec3 far_out (- (+ mast_top 2.0) (:y from)) far_out) of +vox_mat_lamp_rose))
+			(setq at (vec3 (- pool_post room_half) (+ pool_post_high lamp_tall) (- pool_post room_half)) shape (logior +vox_lamp_small +vox_lamp_box)))
+		((and lower (= (max at_x at_z) 0.0)) (setq at (vec3 -12.0 (- hall_top lamp_thin) -12.0) of +vox_mat_lamp_work))
+		((and (or upper lower) corner) (setq at (vec3 (- (+ far_out well_room) lamp_thin) lamp_tall (- (+ far_out well_room) lamp_thin)) shape (logior +vox_lamp_small +vox_lamp_box)))
+		((and (or upper lower) (= (max at_x at_z) room_last)) (setq at (vec3 (if (= at_x room_last) far_out 0.0) (- arch_high lamp_thin) (if (= at_z room_last) far_out 0.0))))
+		((and (= at_z 0.0) (< at_x 2.0) (< (abs (- (:y from) hangar_top)) room_half)) (setq at (vec3 0.0 (- hangar_top lamp_thin (:y from)) -4.0) of +vox_mat_lamp_work))
+		((and corner (< (abs (- (:y from) look_top)) room_half)) (setq at (vec3 far_out (- look_top lamp_thin (:y from)) far_out)))
+		((and corner (< (abs (- (:y from) mast_top)) room_half)) (setq at (vec3 far_out (- (+ mast_top lamp_thin) (:y from)) far_out) of +vox_mat_lamp_rose))
 		(:t (return 0)))
 	(logior shape (lamp-int (+ room_mid (* at side (float +vox_fine))) of)))
 

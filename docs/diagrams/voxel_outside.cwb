@@ -1,0 +1,824 @@
+((:Emap 1)
+	:version 1
+	:width 735
+	:height 365
+	:background 0
+	:style :plain
+	:grid 32
+	:next_id 61
+	:items
+	((:list 1)
+		((:list 7)
+			:group
+			:id
+			1
+			:items
+			((:list 27)
+				((:list 15)
+					:shape
+					:id
+					2
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"1. A world that goes round"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+				)
+				((:list 11)
+					:shape
+					:id
+					3
+					:d
+					"M 0 30 L 200 30 200 230 0 230 Z"
+					:fill
+					4294967295
+					:stroke
+					4280296488
+					:width
+					1.60001
+				)
+				((:list 7)
+					:group
+					:id
+					4
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							29
+							:items
+							((:list 2)
+								((:list 11)
+									:shape
+									:id
+									45
+									:d
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 34 A 6 6 0 0 1 194 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4291404412
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 13)
+									:shape
+									:id
+									46
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:font_size
+									13
+									:pos
+									((:list 2)
+										100.00000
+										25.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						0.00000
+						190.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					5
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							30
+							:items
+							((:list 2)
+								((:list 11)
+									:shape
+									:id
+									47
+									:d
+									"M 6 0 L 34 0 A 6 6 0 0 1 40 6 L 40 84 A 6 6 0 0 1 34 90 L 6 90 A 6 6 0 0 1 0 84 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4291404412
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 13)
+									:shape
+									:id
+									48
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:font_size
+									13
+									:pos
+									((:list 2)
+										20.00000
+										50.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						120.00000
+						100.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					6
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							31
+							:items
+							((:list 2)
+								((:list 11)
+									:shape
+									:id
+									49
+									:d
+									"M 6 0 L 24 0 A 6 6 0 0 1 30 6 L 30 12 A 6 6 0 0 1 24 18 L 6 18 A 6 6 0 0 1 0 12 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4292339447
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 15)
+									:shape
+									:id
+									50
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"eye"
+									:font_size
+									10
+									:pos
+									((:list 2)
+										7.54944
+										12.50000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						60.00000
+						121.00000
+					)
+				)
+				((:list 7)
+					:shape
+					:id
+					7
+					:d
+					"M 60 126 L 0 110"
+					:stroke
+					4290793520
+				)
+				((:list 5)
+					:group
+					:id
+					8
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							32
+							:d
+							"M 200 110 L 162 100"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							33
+							:d
+							"M 162 100 L 171.72159 98.42209 169.6857 106.15866 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					9
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"out by one wall,"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						210.00000
+						108.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					10
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"in by the other"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						210.00000
+						122.00000
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					11
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"2. A world that ends, or one cut out"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						400.00000
+						0.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					12
+					:d
+					"M 400 30 L 600 30 600 230 400 230 Z"
+					:fill
+					4294967295
+					:stroke
+					4280296488
+					:width
+					1.60001
+				)
+				((:list 7)
+					:group
+					:id
+					13
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							34
+							:items
+							((:list 2)
+								((:list 11)
+									:shape
+									:id
+									51
+									:d
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 34 A 6 6 0 0 1 194 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4291404412
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 13)
+									:shape
+									:id
+									52
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:font_size
+									13
+									:pos
+									((:list 2)
+										100.00000
+										25.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						400.00000
+						190.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					14
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							35
+							:items
+							((:list 2)
+								((:list 11)
+									:shape
+									:id
+									53
+									:d
+									"M 6 0 L 34 0 A 6 6 0 0 1 40 6 L 40 84 A 6 6 0 0 1 34 90 L 6 90 A 6 6 0 0 1 0 84 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4291404412
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 13)
+									:shape
+									:id
+									54
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:font_size
+									13
+									:pos
+									((:list 2)
+										20.00000
+										50.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						520.00000
+						100.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					15
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							36
+							:items
+							((:list 2)
+								((:list 11)
+									:shape
+									:id
+									55
+									:d
+									"M 6 0 L 24 0 A 6 6 0 0 1 30 6 L 30 12 A 6 6 0 0 1 24 18 L 6 18 A 6 6 0 0 1 0 12 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4292339447
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 15)
+									:shape
+									:id
+									56
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"eye"
+									:font_size
+									10
+									:pos
+									((:list 2)
+										7.54944
+										12.50000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						310.00000
+						41.00000
+					)
+				)
+				((:list 7)
+					:shape
+					:id
+					16
+					:d
+					"M 340 50 L 400 80"
+					:stroke
+					2160087088
+				)
+				((:list 5)
+					:group
+					:id
+					17
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							37
+							:d
+							"M 400 80 L 518 139"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							38
+							:d
+							"M 518 139 L 508.16136 138.55286 511.739 131.39746 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					18
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							39
+							:items
+							((:list 2)
+								((:list 11)
+									:shape
+									:id
+									57
+									:d
+									"M 4 0 L 4 0 A 4 4 0 0 1 8 4 L 8 4 A 4 4 0 0 1 4 8 L 4 8 A 4 4 0 0 1 0 4 L 0 4 A 4 4 0 0 1 4 0 Z"
+									:fill
+									4292866264
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 13)
+									:shape
+									:id
+									58
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:font_size
+									13
+									:pos
+									((:list 2)
+										4.00000
+										9.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						396.00000
+						76.00000
+					)
+				)
+				((:list 7)
+					:shape
+					:id
+					19
+					:d
+					"M 518 139 L 482 30"
+					:stroke
+					4291858464
+				)
+				((:list 7)
+					:group
+					:id
+					20
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							40
+							:items
+							((:list 2)
+								((:list 11)
+									:shape
+									:id
+									59
+									:d
+									"M 4 0 L 4 0 A 4 4 0 0 1 8 4 L 8 4 A 4 4 0 0 1 4 8 L 4 8 A 4 4 0 0 1 0 4 L 0 4 A 4 4 0 0 1 4 0 Z"
+									:fill
+									4294961320
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 13)
+									:shape
+									:id
+									60
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:font_size
+									13
+									:pos
+									((:list 2)
+										4.00000
+										9.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						478.00000
+						26.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					21
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"to the sun"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						506.00000
+						64.00000
+					)
+				)
+				((:list 7)
+					:shape
+					:id
+					22
+					:d
+					"M 340 46 L 400 54"
+					:stroke
+					2160087088
+				)
+				((:list 5)
+					:group
+					:id
+					23
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							41
+							:d
+							"M 400 54 L 640 83"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							42
+							:d
+							"M 640 83 L 630.5853 85.89153 631.54489 77.94939 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					24
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"nothing met: the sky"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						610.00000
+						102.00000
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					25
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							43
+							:d
+							"M 338 62 L 380 266"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							44
+							:d
+							"M 380 266 L 374.26741 257.99156 382.10298 256.3784 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					26
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"never in: the sky"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						320.00000
+						282.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					27
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"green: where a ray comes in. What is cut there is met at once, by that wall's face"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						312.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					28
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"gold: where one to the sun is out of the world, so nothing more can be in its way"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						328.00000
+					)
+				)
+			)
+			:pos
+			((:list 2)
+				13.00000
+				22.00000
+			)
+		)
+	)
+	:props :nil
+	:view :nil
+)

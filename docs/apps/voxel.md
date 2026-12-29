@@ -7,25 +7,24 @@ paper of its cell, and the attributes are the cell's, 8 by 8 by 8 voxels. No
 triangle is drawn of any of it. A ray for each pixel goes through the bits
 themselves, in shaders written in ChrysaLisp's own shader language.
 
+This is in five parts: what there is to see and how to fly it, what the space
+is made of, how a ray goes through it and is lit, how to add a world, a
+material or a lamp of your own, and what it costs.
+
 ## What is in it
 
 * The cube goes round, each way that its world does: what flies out by one
   face comes in by the one opposite, and so does what is seen. The city
   and the halls have a top and a bottom, and the station has space on every
-  side. The haze is thin for most of the
-  way, and thick by the distance at which the same thing would be seen twice.
-  The widest lenses do see one twice.
+  side. The haze is thin for most of the way, and thick by the distance at
+  which the same thing would be seen twice. The widest lenses do see one
+  twice.
 
-* Seven worlds: islands that hang in the air, caves, a city of brick,
-  concrete and glass, a world of noise, one of shapes, halls of
-  pillars and vaults by candlelight, and a space station with the Earth in its
-  windows. The halls are of three storeys, each of its own marbles, with round
-  wells that go down to a pool, and domes and towers on the roof. The city has
-  towers of near 50 floors, the taller ones stepping in as they rise, bridges between them,
-  pools on their roofs and tarmac streets, and as it gets dark its windows and
-  its street lamps come on, a few floors and then a few more. Each world
-  is carved on the GPU as it is asked for, from a field, solid where that is
-  below 0.
+* Any world can be cut out of itself, a solid cube hung in its own sky, and looked
+  at from outside. See "From Outside".
+
+* Seven worlds, each carved on the GPU as it is asked for, from a field, solid
+  where that is below 0. They are under "The Worlds".
 
 * Ink and paper: a cell has two colours, and a colour that is none is seen
   through, by the eye, the shadows and whoever flies.
@@ -47,22 +46,60 @@ themselves, in shaders written in ChrysaLisp's own shader language.
   off the surface is, and the ray meets that surface, not the voxel's face.
 
 * Light: the sun by day and the moon by night, with their shadows, corners
-  and hollows that are darker, and lamps in the worlds, balls and square
-  lanterns, room for 512 of them, each with shadows of its own and the air aglow about it.
+  and hollows that are darker, and lamps in the worlds, balls, square lanterns
+  and flat panels, room for 512 of them, each with shadows of its own and the
+  air aglow about it.
 
 * The craft's own lamp, a beam ahead, brighter as the night comes on.
+
+## The Worlds
+
+1. **Isles**: islands that hang in the air, grass over earth over rock, with
+   striped hoops between them and a gold ball in each hoop.
+
+2. **Caves**: one cave that goes on every way.
+
+3. **City**: towers of near 50 floors, the taller ones stepping in as they
+   rise, of brick, concrete and cladding, with glazed bridges between them,
+   pools and masts on their roofs, and tarmac streets with painted lines and a
+   lantern at each corner. As it gets dark its windows and its street lamps
+   come on, a few floors and then a few more.
+
+4. **Noise**: what a noise makes of the whole cube.
+
+5. **Shapes**: balls, rings, cubes, cubes with a ball cut out of them, and
+   ones that melt together, a test of mirrors, metals, chequers and slats.
+
+6. **Halls**: three storeys of pillars and vaults by candlelight, each storey
+   of its own marbles, with round wells that go down to a pool, and domes and
+   towers on the roof.
+
+7. **Station**: a space station with the Earth in its windows. Two square
+   rings, one under the other, are joined at each corner by a tower that has a
+   lookout, a mast and two wings. Four spokes go in from the upper ring to a
+   garden round a pool, its trees in leaf and in blossom, under a dome of
+   glass. Four more go in from the lower to a hall of plants. A well, with a
+   line of light down each side, goes through both to a hangar that hangs under
+   them, open to space, with shuttles on their pads, and the engines are under
+   that.
+
+The caves, the noise, the isles and the shapes go round every way. Leaves and
+grass are left as voxels with their edges, and what is built is flat and crisp
+or smooth and round.
 
 ## Using it
 
 * The toolbar: the world, 1 to 7; hold it still or go on; how it is drawn,
   all of it, no shadows, no occlusion, plain, or how many steps each ray
-  took; who flies it, itself or you; the craft's lamp; and the song before,
-  play or pause and the song after, of the user's Jukebox favourites.
+  took; who flies it, itself or you; the craft's lamp; the world from outside;
+  and the song before, play or pause and the song after, of the user's Jukebox
+  favourites.
 
 * The slider under it: the time of day.
 
-* `1` to `7` are the worlds, `L` the lamp, `Esc` holds it still, `-` and `=`
-  are slower and faster, and the wheel is the lens, nearer or further.
+* `1` to `7` are the worlds, `O` goes outside and back in, `L` is the lamp,
+  `Esc` holds it still, `-` and `=` are slower and faster, and the wheel is the
+  lens, nearer or further.
 
 * The pointer turns it, the more the further from the middle, W and S thrust
   it on and back, A and D to the sides, E and Q up and down, and the left and
@@ -72,8 +109,43 @@ themselves, in shaders written in ChrysaLisp's own shader language.
 * The window's max and min buttons: a size up or down of three, 640 by 480,
   1024 by 768 and 1280 by 960.
 
+* By itself it flies on while the way is open, and turns to where it is open
+  furthest when it is not.
+
 Where it was, the way it faced, the world, the lens, the lamp, the time of
-day and the rest are kept in the user's `voxel.tre`.
+day, whether it was outside and the rest are kept in the user's `voxel.tre`.
+
+## From Outside
+
+`O` cuts the world out of itself: a cube of 1024 voxels each way, first seen
+from the side its light is on. It keeps the sky it has: the halls, the city and
+the others of the air hang in that, by day and by night, and the station in
+space, with the stars and the planet.
+By itself the craft goes round it. Any key that flies takes it over, and then
+it can go in by one face, through the world, and out by another. `O` again puts
+the world back, and the craft in it.
+
+A world is cut clean where the cube ends. A hill that goes on past the wall is
+seen in section, in the colours it has inside, so the caves are a slab of rock
+sawn through and the halls are a doll's house, all their storeys at once.
+
+A world that ends may be left without `O`, by the walls it ends at: the station
+by any of them, to look back at it, and the city and the halls by the top. In
+space the eye may go two cubes out, and as far from any world cut out, but over
+one in the air that is not, a quarter of one.
+Left to itself out there, the craft heads back in.
+
+```image
+docs/diagrams/voxel_outside.cwb
+```
+
+It is little more to do. A ray that starts outside is first taken to the wall
+it comes in by, and one that misses the cube is the sky at once. From there it
+is the same ray as ever. The other rays, to the sun and to the lamps, and the
+one on from a mirror, stop at the walls, as there is nothing past them. A lamp
+that is only near by way of the far side does not light what is here, nor does
+a voxel there darken a corner, and the smooth surface of the last block by a
+wall goes on past it as it is.
 
 ## What the space is made of
 
@@ -118,8 +190,10 @@ docs/diagrams/voxel_bits.cwb
 ```
 
 * **lamps**, an int a room: where in it a lamp hangs, and of what. 0 is a
-  room with none. A place in a room is 7 bits, and the bit left over x says
-  the lamp is a small one, and that over y that it is a lantern.
+  room with none. A place in a room is 7 bits. The bit left over x says the
+  lamp is a small one, that over y that it is a box and no ball, a lantern a
+  cell wide and two high, and that over z that the box is a panel, two cells
+  square and one thick.
 
 * **cells**, an int a cell. One with something in it has its ink and its
   paper, a bit for each of its 8 blocks that has anything, and a bit that
@@ -167,25 +241,125 @@ In a cell that is smooth it does not stop at the face of a voxel. The leans
 of the eight blocks about it, mixed by how near each is, say where the
 surface goes through, and that is what it meets.
 
-## How it is done
+### How a place is lit
 
-The files are in `apps/demos/voxel`. `names.inc` has the sizes and the names
-the Lisp and the shaders share, and `grid.inc` the table of materials,
-`*vox_stuffs*`, and the pictures and the kernels that fill them, `(vox-carve
-pictures scene)`. `march.shader` is the ray, and `lit.shader` lights what it
-meets and sends it on from a mirror.
+What a ray meets is one voxel, or a place on what is smooth. `lit.shader` works
+out its light, in this order:
 
-A new world is a field in `field.shader`: how far off a place is, `field`,
-what it is of there, `matter`, and is it smooth, `manner`; its name in
-`+vox_scene`, and a row of `*entries*` in `app_impl.lisp`: where it is entered,
-the way faced, air or space about it, and which ways it ends, `+vox_ends`. The field and the
-entries are in steps of `+vox_fine` voxels, 2 of them, so the cube is 512 of
-those each way.
+* **What it is of.** Its bit says ink or paper, its cell says which material
+  that is, and the material's two ints say the rest. On what is smooth the
+  eight voxels about it vote for ink or paper, so the line between the two is
+  a curve and not a stair.
 
-The sheets are in `data/`, `marble.cpm` the veins, `walls.cpm` the bricks and
-the slabs, and `road.cpm` the tarmac, each by a shader, `marble_bake.shader`
-say. `bake_sheets.lisp` makes them, and is run again after a change to one.
-The panels are Fleet's.
+* **Which way it faces**, a voxel's face, or the lean of the blocks. A sheet of
+  panels or of a road's stones bends that a little.
+
+* **The sun or the moon.** A ray goes that way for 512 voxels, and what is met
+  near the end of that shades less. Through a clear pane it goes on, in the
+  colour of the glass, up to six of them.
+
+* **Hollows.** On a face, the voxels that stand over its four corners darken
+  it. On what is smooth, two places over it are asked how far off all surfaces
+  they are, and one that is nearer to something than to here is in a hollow.
+
+* **Lamps.** Its own room and the 26 about it may have a lamp each. Each that
+  reaches it, 124 voxels at most, has a ray of its own, and so has the
+  craft's lamp.
+
+* **The air about lamps.** The glow round a lamp has a sum along a ray that is
+  known, so it is one look at each room that the ray goes through, and no
+  steps.
+
+* **What it mirrors.** What the material does not mirror is seen as it is lit.
+  For the rest the ray goes on from there, the way it is mirrored, and all of
+  this is done again. It stops at three mirrors, or when too little is left to
+  see. What mirrors at all mirrors more when it is looked along.
+
+* **Glass** is not the end of a ray. A little of what is before it is seen in
+  it, and the ray goes on through, tinted.
+
+* **The haze**, the eighth power of how far off it is, so it is next to none
+  for most of the way. In space there is none.
+
+## Making more of it
+
+The files are in `apps/demos/voxel`:
+
+* `names.inc`: the sizes, the worlds, the materials and where each bit is, by
+  name, for the Lisp and the shaders both. A number of the layout is written
+  here and nowhere else.
+
+* `grid.inc`: the table of materials, `*vox_stuffs*`, the pictures, and the
+  kernels that fill them, `(vox-carve pictures scene)`.
+
+* `field.shader`: the worlds. `lamps.shader`: the lamps they have.
+
+* `carve.shader`, `cells.shader`, `inks.shader`, `leans.shader` and
+  `room.shader`: a kernel for each picture, and the last for how open an empty
+  cell is.
+
+* `layout.shader`: where a place is in the pictures, and the ways in and out of
+  the cube. `march.shader`: the ray. `lit.shader`: the light of what it meets.
+
+* `app_impl.lisp`: the flying, the toolbar and the frames.
+
+### A new world
+
+1. Name it, at the end of `+vox_scene` in `names.inc`. The spinner and the
+   number keys have it from that.
+
+2. Say what it is in `field.shader`, by three functions that each have a line
+   for every world. `field` is how far off what is solid a place is, below 0 in
+   it. `matter` is what a place there is of, a `+vox_mat`. `manner` is whether
+   its cell is smooth, `+vox_is_smooth`, or 0 for one with crisp faces.
+
+3. Say how it is entered, by a row of `*entries*` in `app_impl.lisp`: the
+   place, the way faced, air or space about it, `+vox_sky`, and the ways it
+   ends, `+vox_ends`, 0 if it goes round every way.
+
+```vdu
+(list '(256 240 256) '(0.6 -0.2 0.8) +vox_sky_air +vox_ends_y)
+```
+
+The three functions are given a place in voxels. The shapes and the entries are
+in steps of `+vox_fine` voxels, 2 of them, so the cube is 512 steps each way. A
+world that goes round has to be the same at both walls: its waves go a whole
+number of times into 512, and what is picked by chance is picked by a place
+that has gone round.
+
+`field` need not be a true distance, but it may not say it is further than it
+is by much, as the leans are worked out from how steep it is.
+
+### A new material
+
+1. Name it, at the end of `+vox_mat`. There is room for 256.
+
+2. Give it a row at the end of `*vox_stuffs*` in `grid.inc`, in the same order:
+   its name, its colour, how much it mirrors and how sharp a light is in it, 0
+   to 15 each, how much it glows, 0 to 255, how strongly it lights, 0 for what
+   is no lamp, and how it is finished.
+
+```vdu
+(,+vox_mat_stone_green 0x1d5a44 3 14 0 0 ,+vox_finish_veined)
+```
+
+How it is finished is a bit for each way, `+vox_finish`: clear glass, a hull's
+panels, veins, bricks, slabs, a road's grain, a tower's cladding, and lit by
+night alone. The last goes with any other.
+
+The sheets those are read from are in `data/`: `marble.cpm` the veins,
+`walls.cpm` the bricks and the slabs, and `road.cpm` the tarmac, each by a
+shader, `marble_bake.shader` say. `bake_sheets.lisp` makes them, and is run
+again after a change to one. The panels are Fleet's.
+
+### A new lamp
+
+A world that says nothing of lamps has them hung in the open for it, a little
+way off what is there. One that has its own says so in `lamps.shader`, where a
+room is given and the int of its lamp is the answer, `(lamp-int in stuff)`, 0
+for none. What a lamp is of has to be a material that lights. The shape is the
+bits over its place, `+vox_lamp_small`, `+vox_lamp_box` and `+vox_lamp_flat`.
+The voxels of a lamp are carved for it.
 
 ### Building to the grid
 
@@ -216,8 +390,36 @@ laid out with them in mind, as a Spectrum's screen was.
   as its glow is all in its own room. The city's crossings are at the middles
   of the rooms for that, so a lamp can be at a kerb.
 
-The tests ask the fields of the halls, the station and the city for cells, and fail at one of
-more than two colours, `tests/apps/demos/voxel/field.lisp`.
+* A lamp that is a box fills whole cells. The middle of a lantern is half a
+  cell off the lines each way flat, and on one up. That of a panel is on the
+  lines flat, and half a cell off up, so it lies against a ceiling.
+
+* Where what is round goes into what is flat at a slant, the two make a ragged
+  line. Seat it in something: the station's dome stands in a collar that goes
+  straight down through the deck, and meets a square frame at each spoke. Let
+  one thing go a little way into the other, never end just at it.
+
+* What is of two colours, picked voxel by voxel, as grass is, is of one of them
+  within a cell of anything else.
+
+The tests ask the fields of the halls, the station and the city for cells, and
+fail at one of more than two colours, `tests/apps/demos/voxel/field.lisp`.
+
+## What it costs
+
+The five pictures are 330 MB, whatever the world. They are filled once, when a
+world is asked for, and only read after that, so a frame costs by the pixel: how
+many steps its ray takes, and how many more rays what it meets asks for.
+
+On an M4 a frame of the station of 900 by 700 pixels takes 2 to 4 ms of the GPU,
+and a window of 1036 by 851 is drawn 52 to 60 times a second, seen from
+outside, in the five worlds that was tried in. The caves and the halls are the
+slow ones, the rock for how long a ray is among it and the halls for their
+mirrors. When it falls behind it draws each pixel fewer times, "AA" on the
+toolbar, and more again when it can.
+
+The last way of drawing on the toolbar, how many steps each ray took, shows
+where the time goes: the brighter, the more.
 
 It needs a GPU that takes a picture 8192 pixels wide, as Metal does and
 Vulkan need not.

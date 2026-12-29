@@ -19,7 +19,7 @@
 
 ;how far a place in its room is out of a lamp, below 0 in it
 (defun lamp-off :float (:vec3 at :int lamp)
-	(if (= lamp 0) (return 1000.0))
+	(if (= lamp 0) (return nowhere))
 	(lamp-from (- (mod at (float +vox_lamp_room)) (lamp-hung lamp)) lamp))
 
 ;the world with its lamps: how far off what is solid a place is, and what it

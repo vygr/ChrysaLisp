@@ -11,7 +11,9 @@
 ;voxels to a step of what a world is made by, how many steps the cube is
 ;each way, and once round it
 (defconst fine (float +vox_fine) world (/ (float +vox_side) fine)
-	round "6.283185307179586" turn (/ round world))
+	round "6.283185307179586" turn (/ round world)
+	;how far off a thing is that there is none of
+	nowhere 1000.0)
 
 ;a number for a square of so many, the same a cube on, 0 to 1, by what it is
 ;asked for: each key has a lattice of its own
@@ -412,6 +414,9 @@
 	;what the dome stands in: a collar, how far out its middle is and how
 	;thick it is each side of that; and round each spoke that comes in, a
 	;frame, how far out it is from and to, and how wide each side and high
+	;of the garden: half as wide as its paths, and how low the first step under
+	;its floor goes
+	path_half 8.0 skirt_low -36.0
 	collar_out 77.0 collar_half 5.0 frame_from 64.0 frame_to 84.0 frame_half 20.0 frame_high 16.0
 	;the middle of a deck, how far out its room is and its wall, and how high
 	;the hall's ceiling is
@@ -419,6 +424,12 @@
 	;a tower: how high the room of its lookout is, from where and to where, how
 	;far under the lower deck it goes, and how high its mast is
 	look_low 28.0 look_top 56.0 tower_low -184.0 mast_top 200.0
+	;its roof, the step on that, half as thick as the mast, and half as high as
+	;its room between the decks
+	roof_top (+ look_top 8.0) step_top (+ roof_top 8.0) mast_half 4.0 between_half 36.0
+	;a spoke, how far under a deck its middle is, half of its room, its walls
+	;and its ribs
+	spoke_under 4.0 spoke_room 12.0 spoke_wall 16.0 spoke_rib 20.0
 	;a wing: how far in from its mast it begins and ends, and how high
 	wing_from 8.0 wing_to 80.0 wing_low 88.0 wing_top 184.0
 	;the hangar: half its room, along and across, its floor and its ceiling,
@@ -449,7 +460,7 @@
 	(- (abs (:xz q)) ring_out))
 
 (defun corner-window :float (:vec2 c :float y)
-	(max (- (min (abs (:x c)) (abs (:y c))) 8.0) (min (max (- 32.0 y) (- y 52.0)) (- (abs (+ y 64.0)) 24.0))))
+	(max (- (min (abs (:x c)) (abs (:y c))) 8.0) (min (max (- (+ look_low 4.0) y) (- y (- look_top 4.0))) (- (abs (+ y (* 0.5 decks))) 24.0))))
 
 ;the wings on its mast, one each way in from it, thin and flat
 (defun wing :float (:vec2 c :float y)
@@ -460,13 +471,17 @@
 (defun on-deck :vec3 (:vec3 q)
 	(vec3 (:x q) (if (< (:y q) (* -0.5 decks)) (+ (:y q) decks) (:y q)) (:z q)))
 
+;what stands on a deck's floor, as high as a rim is, below 0 at its heights
+(defun on-floor :float (:float y)
+	(max (- (- deck) y) (- y rim_top)))
+
 ;the boxes along a ring's middle that shrubs grow in, one between each two
 ;ribs: how far out of one a place is, flat, and one
 (defun boxes :float (:vec2 tube :float run)
 	(max (- (abs (:x tube)) 4.0) (max (- (abs (beat run ribs)) 12.0) (max (- 40.0 run) (- run 150.0)))))
 
 (defun hedge :float (:vec2 tube :float run)
-	(max (boxes tube run) (- (abs (+ (:y tube) 14.0)) 2.0)))
+	(max (boxes tube run) (on-floor (:y tube))))
 
 ;the beds of the hall, three rows in each quarter of it: out of a row, flat
 (defun bed :float (:vec3 q)
@@ -481,9 +496,9 @@
 (defun flat-glass :float (:vec3 q)
 	(defq e (on-deck q) out (max (abs (:x q)) (abs (:z q))) run (min (abs (:x q)) (abs (:z q))) tube (vec2 (- out ring_out) (:y e))
 		c (by-corner q) off (max (abs (:x c)) (abs (:y c))))
-	(min (min (max (- (abs (- (abs (:x tube)) 18.0)) 1.0) (ring-window tube run)) (max (- (abs (- run 14.0)) 1.0) (spoke-window (:y e) out)))
-		(min (max (- (abs (- off 18.0)) 1.0) (corner-window c (:y q)))
-			(if (= (:y e) (:y q)) 1000.0 (max (- (abs (- out 82.0)) 1.0) (hall-window (:y e) run))))))
+	(min (min (max (- (abs (- (abs (:x tube)) (* 0.5 (+ ring_room ring_wall)))) 1.0) (ring-window tube run)) (max (- (abs (- run (* 0.5 (+ spoke_room spoke_wall)))) 1.0) (spoke-window (:y e) out)))
+		(min (max (- (abs (- off (* 0.5 (+ ring_room ring_wall)))) 1.0) (corner-window c (:y q)))
+			(if (= (:y e) (:y q)) nowhere (max (- (abs (- out (* 0.5 (+ mid_room mid_wall)))) 1.0) (hall-window (:y e) run))))))
 
 ;how far out of the frames of the spokes a place is, below 0 in one; and what
 ;the dome and its collar are cut by there: they go a little into a frame, so
@@ -519,24 +534,25 @@
 (defun station-flat :float (:vec3 q)
 	(defq out (max (abs (:x q)) (abs (:z q))) run (min (abs (:x q)) (abs (:z q))) h (:y q) e (on-deck q) y (:y e) around (length (:xz q)) lower (/= y h)
 		;its ring, by how far it is over its middle, a spoke, and a corner
-		tube (vec2 (- out ring_out) y) spoke (vec2 run (+ y 4.0)) wall (abs (:x tube)) c (by-corner q) off (max (abs (:x c)) (abs (:y c)))
-		rib (- (abs (beat (- run (* 0.5 ribs)) ribs)) rib_half) spoke_rib (- (abs (beat (- out (* 0.5 ribs)) ribs)) rib_half)
+		tube (vec2 (- out ring_out) y) spoke (vec2 run (+ y spoke_under)) wall (abs (:x tube)) c (by-corner q) off (max (abs (:x c)) (abs (:y c)))
+		rib (- (abs (beat (- run (* 0.5 ribs)) ribs)) rib_half) spoke_ribs (- (abs (beat (- out (* 0.5 ribs)) ribs)) rib_half)
 		shell (min (min (plate tube (vec2 ring_wall)) (max (plate tube (vec2 ring_rib)) rib))
-			(max (min (plate spoke (vec2 16.0)) (max (plate spoke (vec2 20.0)) spoke_rib)) (max (- 64.0 out) (- out 190.0))))
+			(max (min (plate spoke (vec2 spoke_wall)) (max (plate spoke (vec2 spoke_rib)) spoke_ribs)) (max (- 64.0 out) (- out 190.0))))
 		;the room in it all: the ring's, but for its arches, and the spokes'
 		archway (max rib (- (max (- wall 12.0) (- y arch_high))))
-		room (min (max (plate tube (vec2 ring_room)) (- archway)) (max (plate spoke (vec2 12.0)) (max (- 56.0 out) (- out 196.0)))))
+		room (min (max (plate tube (vec2 ring_room)) (- archway)) (max (plate spoke (vec2 spoke_room)) (max (- 56.0 out) (- out 196.0)))))
 	;the middle of the deck, the hall's or the garden's, up through its roof
 	;under the dome
 	(setq shell (min shell (max (- out mid_wall) (if lower (- (abs y) 24.0) (- (abs (+ y 16.0)) 8.0))))
 		room (min room (max (- (- deck) y) (if lower (max (- out mid_room) (- y hall_top)) (min (max (- out mid_room) (+ y 12.0)) (- around 73.0))))))
 	;a frame round each spoke for the dome to meet
-	(if (not lower) (setq shell (min shell (max (by-frame run y) (max (- (abs (+ y 4.0)) frame_half) (max (- frame_from out) (- out frame_to)))))))
-	;the well's wall, with what is stepped under the garden, and the towers
-	(setq shell (min shell (min (max (- out (if (> h -36.0) 56.0 (if (> h -48.0) 36.0 well_wall))) (- (abs (+ h 64.0)) 44.0))
-			(max (- off ring_rib) (max (- tower_low h) (- h look_top 8.0)))))
+	(if (not lower) (setq shell (min shell (max (by-frame run y) (max (- (abs (+ y spoke_under)) frame_half) (max (- frame_from out) (- out frame_to)))))))
+	;the well's wall, down to the hangar's roof, which hangs by it, with what is
+	;stepped under the garden, and the towers
+	(setq shell (min shell (min (max (- out (if (> h skirt_low) 56.0 (if (> h -48.0) 36.0 well_wall))) (max (- (+ hangar_top (* 2.0 hangar_wall)) h) (+ h deck 4.0)))
+			(max (- off ring_rib) (max (- tower_low h) (- h roof_top)))))
 		room (min room (min (max (- off well_room) (max (- (- 0.0 decks deck) h) (- h look_top)))
-			(max (- off ring_room) (min (max (- look_low h) (- h look_top)) (- (abs (+ h 64.0)) 36.0))))))
+			(max (- off ring_room) (min (max (- look_low h) (- h look_top)) (- (abs (+ h (* 0.5 decks))) between_half))))))
 	;the hangar, that is open at its ends
 	(setq shell (min shell (max (plate (vec2 (:z q) (- h (* 0.5 (+ hangar_floor hangar_top)))) (vec2 (+ hangar_wide hangar_wall) (+ (* 0.5 (- hangar_top hangar_floor)) (* 2.0 hangar_wall)))) (- (abs (:x q)) hangar_long)))
 		room (min room (max (- (abs (:z q)) hangar_wide) (max (- hangar_floor h) (- h hangar_top)))))
@@ -546,13 +562,13 @@
 	(if lower (setq room (min room (max (hall-window y run) (max (- 78.0 out) (- out 86.0))))))
 	(defq d (min (max shell (- room)) (min (flat-glass q) (hedge tube run))))
 	;a rim round the well, one round the pool, and the posts by it
-	(setq d (min d (max (min (max (- out well_wall) (- well_room out)) (if lower 1000.0 (max (- out pool_rim) (- pool_out out)))) (- (abs (+ y 14.0)) 2.0))))
-	(if (not lower) (setq d (min d (max (plate (- (abs (:xz q)) pool_post) (vec2 pool_post_half)) (- (abs (+ y 12.0)) 4.0)))))
+	(setq d (min d (max (min (max (- out well_wall) (- well_room out)) (if lower nowhere (max (- out pool_rim) (- pool_out out)))) (on-floor y))))
+	(if (not lower) (setq d (min d (max (plate (- (abs (:xz q)) pool_post) (vec2 pool_post_half)) (max (- (- deck) y) (- y pool_post_high))))))
 	;the beds of the hall
-	(if lower (setq d (min d (max (bed q) (- (abs (+ y 14.0)) 2.0)))))
+	(if lower (setq d (min d (max (bed q) (on-floor y)))))
 	;what is on a tower: a step, its mast and the wings of that, and what
 	;stands in the hangar
-	(setq d (min d (min (max (- off 16.0) (- (abs (- h 68.0)) 4.0)) (min (max (- off 4.0) (max (- 64.0 h) (- h mast_top))) (wing c h)))))
+	(setq d (min d (min (max (- off 16.0) (max (- roof_top h) (- h step_top))) (min (max (- off mast_half) (max (- roof_top h) (- h mast_top))) (wing c h)))))
 	(min d (ship-flat (by-ship q))))
 
 ;the collar, round over the deck and straight down through it to the floor
@@ -562,7 +578,7 @@
 
 ;how far round it a place is, 0 to 1
 (defun around-at :float (:vec3 q)
-	(+ (* (atan2 (:z q) (:x q)) "0.15915494") 0.5))
+	(+ (/ (atan2 (:z q) (:x q)) round) 0.5))
 
 ;the garden's trees, round its pool: how many, how far out, how high and
 ;thick a trunk is; the clumps of leaves of a crown, how many, how many of them
@@ -604,7 +620,7 @@
 
 ;its leaves, by where it is in the world too, for how ragged they are
 (defun leaves :float (:vec4 t :vec3 q)
-	(defq d 1000.0)
+	(defq d nowhere)
 	(for (n 0 clumps)
 		(setq d (min d (- (length (* (- (:xyz t) (clump-at n (:w t))) (vec3 1.0 1.35 1.0))) clump))))
 	;only near them is it asked how they are
@@ -614,13 +630,16 @@
 ;the grass of the garden, a blade a voxel, up from its floor
 (defun lawn :float (:vec3 q)
 	(defq out (max (abs (:x q)) (abs (:z q))) run (min (abs (:x q)) (abs (:z q))))
-	(max (max (- pool_rim out) (- 8.0 run)) (max (max (- (length (:xz q)) (- collar_out collar_half)) (- (- 0.0 deck 2.0) (:y q))) (- (:y q) (- (* 1.8 (ragged (+ (vec3 (:x q) 0.0 (:z q)) hub))) deck)))))
+	(max (max (- pool_rim out) (- path_half run)) (max (max (- (length (:xz q)) (- collar_out collar_half)) (- (- 0.0 deck 2.0) (:y q))) (- (:y q) (- (* 1.8 (ragged (+ (vec3 (:x q) 0.0 (:z q)) hub))) deck)))))
 
-;what holds the dome's glass: tubes up it and round it, the last a cap
+;what holds the dome's glass: tubes up it and round it, the last a cap, and
+;how many go up it, and round it were it a whole ball, once round that
+(defconst dome_ribs 16.0 dome_rings 20.0)
+
 (defun dome-frame :float (:vec3 q)
 	(defq out (length (:xz q)) up (+ (:y q) glass_low) in (- (length (vec2 out up)) glass_out)
-		to_rib (* (- (abs (- (fract (* (around-at q) 16.0)) 0.5)) 0.5) out "0.392699")
-		to_ring (* (- (abs (- (fract (* (atan2 up out) 3.1831)) 0.5)) 0.5) 23.5)
+		to_rib (* (- (abs (- (fract (* (around-at q) dome_ribs)) 0.5)) 0.5) out (/ round dome_ribs))
+		to_ring (* (- (abs (- (fract (* (atan2 up out) (/ dome_rings round))) 0.5)) 0.5) glass_out (/ round dome_rings))
 		run (min (abs (:x q)) (abs (:z q))))
 	(max (max (min (- (min (length (vec2 to_rib in)) (length (vec2 to_ring in))) 2.6) (max (- (abs in) 2.6) (- out 14.0))) (- up))
 		(cut-frame q)))
@@ -664,6 +683,12 @@
 	(defq q (- p hub))
 	(min (station-green q) (min (station-flat q) (station-round q))))
 
+;is a leaf, or a blade, one of the pale ones, picked voxel by voxel
+(defconst pale_share 0.4)
+
+(defun pale-leaf :bool (:vec3 p)
+	(< (ragged (+ p 5.0)) pale_share))
+
 ;what a voxel of the station is of
 (defun station-of :int (:vec3 p)
 	(defq q (- p hub) out (max (abs (:x q)) (abs (:z q))) run (min (abs (:x q)) (abs (:z q))) h (:y q) e (on-deck q) y (:y e) around (length (:xz q))
@@ -672,11 +697,11 @@
 	(cond
 		;on a tower: its wings, glass in a frame, and its mast, in bands
 		((and (> h look_top) (> around mid_room)) (cond
-			((and (< off 4.0) (> h 72.0)) (if (< (mod h 16.0) 8.0) +vox_mat_red +vox_mat_white))
+			((and (< off mast_half) (> h step_top)) (if (< (mod h 16.0) 8.0) +vox_mat_red +vox_mat_white))
 			((< (wing c h) 0.0) (if (or (< (mod (- h wing_low) 20.0) 4.0) (< (mod (- off wing_from) 20.0) 4.0)) +vox_mat_gold +vox_mat_glass))
 			(:t +vox_mat_panel_dark)))
 		;the hangar: its engines, its shuttles, and its floor and what is on it
-		((< h (- hangar_top (* -2.0 hangar_wall))) (cond
+		((< h (+ hangar_top (* 2.0 hangar_wall))) (cond
 			((< h (- hangar_floor (* 2.0 hangar_wall))) (cond ((< (burning n) 0.5) +vox_mat_thrust) ((< (engine n) 0.5) +vox_mat_copper) (:t +vox_mat_panel_dark)))
 			((and (> off 24.0) (< (ship-hull s) 0.5)) (cond
 				((and (> (:x s) 8.0) (> (:y s) 2.0) (< (:x s) 18.0)) +vox_mat_glass)
@@ -690,26 +715,26 @@
 				(if (and (< (plate (vec2 (- (abs (:x q)) pad_at) (:z q)) (vec2 32.0)) 0.0) (> (max (abs (- (abs (:x q)) pad_at)) (abs (:z q))) 28.0)) +vox_mat_yellow +vox_mat_panel))
 			((and (> h hangar_top) (< h (+ hangar_top 4.0)) (< (abs (:z q)) 4.0) (> out well_wall)) +vox_mat_lit)
 			(:t +vox_mat_panel)))
-		((and (not lower) (or (< (dome-frame q) 0.6) (and (> out frame_from) (< out frame_to) (< (by-frame run y) 0.0) (> y (- -4.0 frame_half))))) +vox_mat_panel_dark)
+		((and (not lower) (or (< (dome-frame q) 0.6) (and (> out frame_from) (< out frame_to) (< (by-frame run y) 0.0) (> y (- 0.0 spoke_under frame_half))))) +vox_mat_panel_dark)
 		;the collar, but where it is in the deck, seen from over that
 		((and (not lower) (< (collar q) 0.6) (or (> y (- glass_low)) (< around collar_out))) +vox_mat_panel_dark)
-		((< (min (flat-glass q) (if lower 1000.0 (dome-glass q))) 0.25) +vox_mat_pane)
+		((< (min (flat-glass q) (if lower nowhere (dome-glass q))) 0.25) +vox_mat_pane)
 		;the well, a line of light down each side of it
-		((and (< out well_wall) (< y (- deck))) (if (and (< run 2.0) (< out (+ well_room 2.0))) +vox_mat_lit +vox_mat_panel))
+		((and (< out well_wall) (or (< y (- deck)) (and lower (> y hall_top)))) (if (and (< run 2.0) (< out (+ well_room 2.0))) +vox_mat_lit +vox_mat_panel))
 		;the hall: its beds, its floor, and the lights over them
 		((and lower (< out mid_room)) (cond
-			((< (crop q) 0.0) (if (< (ragged (+ p 5.0)) 0.4) +vox_mat_leaf_pale +vox_mat_leaf))
+			((< (crop q) 0.0) (if (pale-leaf p) +vox_mat_leaf_pale +vox_mat_leaf))
 			((and (> y (- deck)) (< y rim_top)) +vox_mat_white)
 			((> y hall_top) (if (and (< (bed q) 0.0) (< y (+ hall_top 4.0))) +vox_mat_lit +vox_mat_panel))
-			((< y (- deck)) (if (or (< run 8.0) (< out 24.0)) +vox_mat_panel_dark +vox_mat_panel))
+			((< y (- deck)) (if (or (< run path_half) (< out 24.0)) +vox_mat_panel_dark +vox_mat_panel))
 			(:t +vox_mat_panel_dark)))
 		;the garden
 		((and (not lower) (or (< around (- collar_out collar_half -1.0)) (and (< out mid_room) (< y (- deck)))))
 			;what is green is of two, and by wood or the collar of the one, so no
 			;cell has three
-			(defq wood_off (wood tree) two (and (> wood_off leaf_plain) (< around (- collar_out collar_half leaf_plain))) pale (and two (< (ragged (+ p 5.0)) 0.4)))
+			(defq wood_off (wood tree) two (and (> wood_off leaf_plain) (< around (- collar_out collar_half leaf_plain))) pale (and two (pale-leaf p)))
 			(cond
-				((< h (- 0.0 deck 4.0)) (if (< h -36.0) +vox_mat_panel_dark +vox_mat_panel))
+				((< h (- 0.0 deck 4.0)) (if (< h skirt_low) +vox_mat_panel_dark +vox_mat_panel))
 				((and (< out pool_out) (< y (- deck))) +vox_mat_water)
 				((and (< out pool_rim) (> y (- deck)) (< y pool_post_high)) (if (< y rim_top) +vox_mat_white +vox_mat_panel_dark))
 				;every other tree is in blossom, and the more of the pale the higher
@@ -718,25 +743,25 @@
 					(if (> (mod (:w tree) 2.0) 0.5) (if pale +vox_mat_blossom_pale +vox_mat_blossom) (if pale +vox_mat_leaf_pale +vox_mat_leaf)))
 				((and (> y (- deck)) (< wood_off 1.0) (> (:y tree) 1.5)) +vox_mat_bark)
 				((> y (- deck)) (if pale +vox_mat_leaf_pale +vox_mat_leaf))
-				((or (< run 8.0) (< out pool_rim)) +vox_mat_plaster)
+				((or (< run path_half) (< out pool_rim)) +vox_mat_plaster)
 				(:t (if pale +vox_mat_leaf_pale +vox_mat_leaf))))
-		;a tower between the decks and in its lookout: round its windows, a
-		;line of light, and its floors
+		;a tower between the decks and in its lookout: a line of light at the
+		;top of each room, round its windows, and its floors
 		((and (< off ring_rib) (or (> h ring_rib) (and (< h (- ring_rib)) (> h (- ring_rib decks))) (< h (- 0.0 decks ring_rib)))) (cond
-			((and (> off ring_room) (< off ring_wall) (< (abs (+ h 14.0)) 2.0)) +vox_mat_lit)
+			((and (> off ring_room) (< off ring_wall) (or (and (> h (- look_top 4.0)) (< h look_top)) (and (< h (- between_half (* 0.5 decks))) (> h (- between_half (* 0.5 decks) 4.0))))) +vox_mat_lit)
 			((< (corner-window c h) 4.0) +vox_mat_panel_dark)
 			(:t +vox_mat_panel)))
 		;in the ring: the boxes, the floor, a line of light over it, and
 		;in each arch, and in each corner, a plate that a lamp is set in
-		((< (shrub q) 0.0) (if (< (ragged (+ p 5.0)) 0.4) +vox_mat_leaf_pale +vox_mat_leaf))
+		((< (shrub q) 0.0) (if (pale-leaf p) +vox_mat_leaf_pale +vox_mat_leaf))
 		((< (hedge tube run) 0.0) +vox_mat_white)
-		((and (< y (- deck)) (< wall 16.0)) (if (< wall 8.0) +vox_mat_panel_dark +vox_mat_panel))
-		((and (> y arch_high) (< wall 4.0)) (if (or (< y deck) (> run 184.0)) +vox_mat_panel_dark +vox_mat_lit))
+		((and (< y (- deck)) (< wall ring_room)) (if (< wall 8.0) +vox_mat_panel_dark +vox_mat_panel))
+		((and (> y arch_high) (< wall 4.0)) (if (or (< y ring_room) (> run (- ring_out ring_rib))) +vox_mat_panel_dark +vox_mat_lit))
 		;round each window, and the ribs outside
-		((and (> wall 16.0) (< wall 20.0) (< (ring-window tube run) 4.0)) +vox_mat_panel_dark)
+		((and (> wall ring_room) (< wall ring_wall) (< (ring-window tube run) 4.0)) +vox_mat_panel_dark)
 		((and lower (< out mid_wall) (< (hall-window y run) 4.0)) +vox_mat_panel_dark)
 		((and (> out 180.0) (> (plate tube (vec2 ring_wall)) 0.0)) +vox_mat_panel_dark)
-		((and (< out 180.0) (> out mid_wall) (or (< (spoke-window y out) 4.0) (> (plate (vec2 run (+ y 4.0)) (vec2 16.0)) 0.0))) +vox_mat_panel_dark)
+		((and (< out 180.0) (> out mid_wall) (or (< (spoke-window y out) 4.0) (> (plate (vec2 run (+ y spoke_under)) (vec2 spoke_wall)) 0.0))) +vox_mat_panel_dark)
 		(:t +vox_mat_panel)))
 
 (defun field :float (:vec3 at :int scene)

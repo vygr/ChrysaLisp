@@ -3,7 +3,7 @@
 ; it, and the shaders that carve it and look at it import this.
 ;
 ; The world is a cube of voxels, a bit each, that is joined to itself at
-; every face, so a place is its low bits. A cell is 8 voxels each way, 16
+; every face but those it ends at, +vox_ends, so a place in it is its low bits. A cell is 8 voxels each way, 16
 ; ints of 32 bits, an attribute to each: two colours, its paper and its
 ; ink, and a bit more to each voxel says which it is, ./inks.shader. Colour 0
 ; is none, such a voxel is seen through. A cell with nothing in it has none
@@ -74,6 +74,7 @@
 ;past them; the ways it does not it goes round
 (bits +vox_ends 0
 	(bit x y z))
+(defq +vox_ends_all (logior +vox_ends_x +vox_ends_y +vox_ends_z))
 
 ;what a shape of the world of them is
 (enums +vox_shape 0

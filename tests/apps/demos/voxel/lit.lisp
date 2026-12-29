@@ -19,7 +19,7 @@
 ;out of a world in space, a ray from its middle to a face and from a corner to the one across it, and none back out
 (defq vl_out (shader-vp-func (shader-load (cat +vox_root "layout.shader")) 'way-out))
 (assert-true "a ray in space goes to where it leaves the cube"
-	(every (lambda ((from way far)) (< (abs (- (sk-call vl_out from way 1024.0 (logior +vox_ends_x +vox_ends_y +vox_ends_z)) far)) 0.5))
+	(every (lambda ((from way far)) (< (abs (- (sk-call vl_out from way 1024.0 +vox_ends_all) far)) 0.5))
 		'(((512.0 512.0 512.0) (1.0 0.0 0.0) 512.0) ((512.0 100.0 512.0) (0.0 -1.0 0.0) 100.0) ((0.0 0.0 0.0) (0.57735 0.57735 0.57735) 1773.6) ((1024.0 512.0 512.0) (1.0 0.0 0.0) 0.0))))
 
 (assert-true "and out of one that only ends up and down by its top, however far along it that is"
@@ -27,15 +27,15 @@
 (assert-true "and never out of one that goes round every way" (> (sk-call vl_out '(512.0 512.0 512.0) '(1.0 0.0 0.0) 1024.0 0) 10000.0))
 
 ;from out of it, a ray comes in by the wall it meets last, and one that misses has no way in before its way out
-(defq vl_in (shader-vp-func (shader-load (cat +vox_root "layout.shader")) 'way-in) +vl_ends (logior +vox_ends_x +vox_ends_y +vox_ends_z))
+(defq vl_in (shader-vp-func (shader-load (cat +vox_root "layout.shader")) 'way-in))
 (assert-true "a ray from out of a world comes in by a wall, and one from in it by none"
 	(every (lambda ((from way far by))
-			(bind '(in face) (sk-call vl_in from way 1024.0 +vl_ends))
+			(bind '(in face) (sk-call vl_in from way 1024.0 +vox_ends_all))
 			(and (< (abs (- in far)) 0.5) (= (n2i face) by)))
 		(list (list '(-100.0 512.0 512.0) '(1.0 0.0 0.0) 100.0 +vox_face_x) (list '(512.0 1524.0 512.0) '(0.0 -1.0 0.0) 500.0 +vox_face_y)
 			(list '(-300.0 512.0 -600.0) '(0.6 0.0 0.8) 750.0 +vox_face_z) (list '(512.0 512.0 512.0) '(1.0 0.0 0.0) 0.0 +vox_face_none))))
 (assert-true "one that goes by it is out before it is in" (every (lambda ((from way))
-		(>= (first (sk-call vl_in from way 1024.0 +vl_ends)) (sk-call vl_out from way 1024.0 +vl_ends)))
+		(>= (first (sk-call vl_in from way 1024.0 +vox_ends_all)) (sk-call vl_out from way 1024.0 +vox_ends_all)))
 	'(((-100.0 512.0 512.0) (0.0 1.0 0.0)) ((-100.0 1500.0 512.0) (0.8 0.6 0.0)) ((-100.0 512.0 512.0) (-1.0 0.0 0.0)))))
 
 ;a lamp's bits say its shape: a ball, a lantern half a cell each way flat and one up, or a panel one each way flat and half up

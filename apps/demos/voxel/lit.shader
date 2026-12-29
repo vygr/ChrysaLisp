@@ -72,7 +72,7 @@
 ;world does: what begins at a wall and goes out meets nothing
 (defun met-by :vec4 (:vec3 from way :float most :bool fine :float by)
 	(if (<= most 0.0) (return (vec4 0.0 (float +vox_face_none) 0.0 0.0)))
-	(march from way most fine by))
+	(march from way most fine by ends))
 
 ;1 for a voxel at a place that goes round the cube, but for the ways the world
 ;ends, else 0
@@ -97,8 +97,8 @@
 ;how open a place that is smooth is, by how far off all surfaces two
 ;places over it are: as far as they are over it, if nothing else is near
 (defun open-over :float (:vec3 p s)
-	(- 1.0 (* 0.45 (clamp (- 1.0 (/ (off-at (+ p (* s 6.0))) 6.0)) 0.0 1.0))
-		(* 0.4 (clamp (- 1.0 (/ (off-at (+ p (* s 15.0))) 15.0)) 0.0 1.0))))
+	(- 1.0 (* 0.45 (clamp (- 1.0 (/ (off-at (+ p (* s 6.0)) ends) 6.0)) 0.0 1.0))
+		(* 0.4 (clamp (- 1.0 (/ (off-at (+ p (* s 15.0)) ends) 15.0)) 0.0 1.0))))
 
 ;a row of what an attribute is of
 (defun stuff-of :vec4 (:int of row)
@@ -340,7 +340,7 @@
 	(when (/= ends 0)
 		(defq entered (way-in eye way (float +vox_side) ends))
 		(when (> (:x entered) 0.0)
-			(if (>= (:x entered) (way-out eye way (float +vox_side) ends)) (return (vec4 (min (beyond way) (vec3 1.0)) 1.0)))
+			(if (>= (:x entered) (way-out eye way (float +vox_side) ends)) (return (vec4 (if (= look +vox_look_steps) (vec3 0.0) (min (beyond way) (vec3 1.0))) 1.0)))
 			(setq gone (:x entered) by (:y entered) from (held-in (+ eye (* way gone)) (float +vox_side) ends))))
 	;the ray from the eye, on through any glass, and on from each mirror it
 	;meets: left is how much of what it comes to next is seen
@@ -374,7 +374,7 @@
 			;what mirrors most of what is about it is a metal, its colour in it
 			metal (clamp (- (* 5.0 mirrors) 1.75) 0.0 1.0)
 			;the way out of it, its face or as if it were smooth
-			lean (if smooth (lean-at p) (vec4 n 0.0)) s (normalize (:xyz lean))
+			lean (if smooth (lean-at p ends) (vec4 n 0.0)) s (normalize (:xyz lean))
 			;the place may be a little under what is smooth, held to a voxel
 			;that is there, and what starts from it is not to
 			off (if smooth (+ clear_of (max 0.0 (- (+ (:w lean) sunk)))) 0.02)

@@ -79,22 +79,20 @@
 	;behind what casts it, how many steps out to it are looked at for a
 	;wall, and how soon it is put out to where there is room, a second
 	*lamp_light* (map (const n2d) '(1.25 1.15 1.0)) +lamp_day (n2d 0.3) +lamp_right +double_10 +lamp_under +double_6 +lamp_steps 4 +lamp_ease +double_4
-	;out of a world: how far out of it the eye may go, of one in space and of
-	;one in the air, voxels; how far from its middle it goes round it by
+	;out of a world: how far out of it the eye may go, of one in space or cut
+	;out and of one in the air, voxels; how far from its middle it goes round it by
 	;itself, and how quickly it comes to that far; how high it is first looked
 	;at from, and how far round from the sun
 	+out_space (n2d (* 2 +vox_side)) +out_air (n2d (/ +vox_side 4)) +orbit (n2d (/ (* 27 +vox_side) 20)) +orbit_high (n2d 0.45) +orbit_round (n2d 0.7)
 	+orbit_ease (n2d (/ +vox_side 4)) +home_turn +double_3
 	files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "lit.shader")) +mesh_view 1
-	;how far a ray goes in space, all the way to the cube and across it; the planet
+	;how far a ray goes in space, or to one cut out, all the way to the cube and across it; the planet
 	;there, a place of a name, its middle from the world's in its radii, its
 	;pole, how fast it turns and its weather goes by, times a day; the sun's
 	;light, and what little there is from all about
-	+far_space (n2d (* 6 +vox_side)) +planet_name "Voxel" *planet_at* (apply (const doubles) (map (const n2d) '(0.95 0.12 1.45)))
+	+far_out (n2d (* 6 +vox_side)) +planet_name "Voxel" *planet_at* (apply (const doubles) (map (const n2d) '(0.95 0.12 1.45)))
 	*planet_pole* (apply (const doubles) (map (const n2d) '(0.3 0.92 -0.25))) +planet_turns +double_1/10 +planet_weather +double_4
 	*space_light* (apply (const doubles) (map (const n2d) '(1.15 1.1 1.0))) *space_level* (apply (const doubles) (map (const n2d) '(0.16 0.2 0.28))) *space_above* (apply (const doubles) (map (const n2d) '(0.1 0.12 0.17)))
-	;and more of it about a world cut out, to be looked into
-	*box_level* (apply (const doubles) (map (const n2d) '(0.4 0.44 0.52))) *box_above* (apply (const doubles) (map (const n2d) '(0.28 0.31 0.38)))
 	;the panels of a hull, Fleet's sheet of them
 	+panels_bump "apps/demos/fleet/data/hull_bump.cpm"
 	;the veins of polished stone, ./bake_sheets.lisp
@@ -115,7 +113,7 @@
 		(list '(256 256 256) '(0.6 0 0.8) +vox_sky_air 0)
 		(list '(256 256 256) '(0.6 -0.1 0.8) +vox_sky_air 0)
 		(list '(200 30 230) '(-0.7 0.05 -0.7) +vox_sky_air +vox_ends_y)
-		(list '(256 288 226) '(0.42 0.12 0.9) +vox_sky_space (logior +vox_ends_x +vox_ends_y +vox_ends_z))))
+		(list '(256 288 226) '(0.42 0.12 0.9) +vox_sky_space +vox_ends_all)))
 
 (defq
 	;the day, (day-on)
@@ -127,7 +125,7 @@
 	eye (doubles +double_0 +double_0 +double_0) turn (quat-unity)
 	spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0) stick :nil
 	fly +fly_auto speed +speed_first
-	;is the world a cube cut out of itself, hung in space
+	;is the world a cube cut out of itself, hung in the sky it has
 	boxed :nil
 	;the craft's own lamp, is it on, and how much of the way out it hangs
 	lamp_on :t lamp_out +double_0
@@ -184,13 +182,13 @@
 
 (defun in-space? ()
 	; (in-space?) -> :t | :nil
-	;is the world all there is, with space about it
-	(or boxed (and scene (= (elem-get (elem-get *entries* scene) +entry_sky) +vox_sky_space))))
+	;is it space that is about the world, and not air
+	(and scene (= (elem-get (elem-get *entries* scene) +entry_sky) +vox_sky_space)))
 
 (defun world-ends ()
 	; (world-ends) -> bits
 	;which ways the world ends, the bits of +vox_ends
-	(cond (boxed (const (logior +vox_ends_x +vox_ends_y +vox_ends_z))) (scene (elem-get (elem-get *entries* scene) +entry_ends)) (0)))
+	(cond (boxed +vox_ends_all) (scene (elem-get (elem-get *entries* scene) +entry_ends)) (0)))
 
 (defun out-by (at)
 	; (out-by at) -> double
@@ -203,7 +201,7 @@
 	;is there a voxel at a place, anywhere, as the cube goes round, or is
 	;it further out of a world that does not than the eye may go
 	(if (> (defq off (out-by at)) +double_0)
-		(> off (if (in-space?) +out_space +out_air))
+		(> off (if (or boxed (in-space?)) +out_space +out_air))
 		(apply (const vox-solid?) (cat (list pictures) (map (const voxel-of) at)))))
 
 (defun open-to (way)
@@ -276,7 +274,7 @@
 (defun home-asked ()
 	; (home-asked) -> (spin vel)
 	;what it asks of the helm from out of the world: to face its middle, by
-	;the ways it ends, and to go round it if it ends all ways, or into it
+	;the ways it ends, and to go into it, or round it if it is cut out
 	(bind '(forward right up) (eye-ways))
 	(defq ends (world-ends) most (elem-get *speeds* speed)
 		home (apply (const doubles) (map (# (if (bits? ends %0) (- (const (/ +side +double_2)) %1) +double_0)) *ends_ways* eye))
@@ -284,7 +282,7 @@
 		;all it turns if that is behind it, else less the nearer it is to it
 		hard (lambda (x) (max +double_-1 (min +double_1 (if behind (if (< x +double_0) +double_-1 +double_1) (* x +home_turn))))))
 	(list (doubles (* (hard (nums-dot to up)) +turn_auto) (* (neg (hard (nums-dot to right))) +turn_auto) (* (neg (second right)) +level_most))
-		(if (= ends (const (logior +vox_ends_x +vox_ends_y +vox_ends_z)))
+		(if boxed
 			(doubles most +double_0 (* most (max +double_-1 (min +double_1 (/ (- off +orbit) +orbit_ease)))))
 			(doubles +double_0 +double_0 most))))
 
@@ -363,15 +361,16 @@
 	(defq pole (vec-norm *planet_pole*) at (/ (. day :at) +day_total) clock (* at +planet_weather)
 		base (vec-norm (vec-cross-3d pole *planet_at*)))
 	(cat (list (list 'about +vox_sky_space) (list 'sun sun_at) (list 'light *space_light*)
-			(list 'haze (if boxed *box_level* *space_level*)) (list 'above (if boxed *box_above* *space_above*))
+			(list 'haze *space_level*) (list 'above *space_above*)
 			(list 'planet *planet_at*) (list 'pole pole) (list 'meridian (quat-vec3-rot (quat-axis-angle pole (* +double_2pi +planet_turns at)) base))
-			(list 'cloud_clock (- clock (floor clock))) (list 'far +far_space))
+			(list 'cloud_clock (- clock (floor clock))) (list 'far +far_out))
 		space_look))
 
 (defun air-vals ()
 	; (air-vals) -> ((name val) ...)
-	;what it is told of the air, by the time of day
-	(list (list 'about +vox_sky_air) (list 'sun sun) (list 'light daylight) (list 'haze haze) (list 'above above) (list 'far +far)))
+	;what it is told of the air, by the time of day, clear all the way to a
+	;world cut out
+	(list (list 'about +vox_sky_air) (list 'sun sun) (list 'light daylight) (list 'haze haze) (list 'above above) (list 'far (if boxed +far_out +far))))
 
 (defun world-enter ()
 	; (world-enter)
@@ -383,8 +382,8 @@
 	(setq spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
 	(cond
 		(boxed
-			;to the side of where the sun is, whatever the time
-			(defq to_sun (vec-norm (doubles (first sun_at) +double_0 (third sun_at)))
+			;to the side of where its light is, the sun or by night in the air the moon
+			(defq lit_by (if (in-space?) sun_at sun) to_sun (vec-norm (doubles (first lit_by) +double_0 (third lit_by)))
 				from (nums-add (nums-add to_sun (nums-scale (vec-cross-3d up to_sun) +orbit_round)) (nums-scale up +orbit_high)))
 			(setq eye (nums-add middle (nums-scale (vec-norm from) +orbit)) turn (quat-frame (vec-norm (nums-sub middle eye)) up)))
 		(:t (setq eye (nums-scale (doubles x h z) (const (n2d +vox_fine))) turn (quat-frame (vec-norm (doubles fx fy fz)) up))
@@ -396,7 +395,6 @@
 	;the world cut out and looked at from out of it, or gone back into
 	(box-set on)
 	(if on (fly-set +fly_auto))
-	(if (in-space?) (space-made))
 	(world-enter))
 
 (defun scene-carve ()
