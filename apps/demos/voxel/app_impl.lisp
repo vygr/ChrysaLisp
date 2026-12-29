@@ -12,6 +12,7 @@
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shapes.inc")
+(import "lib/gpu/planet.inc")
 (import "lib/gpu/day.inc")
 (import "lib/consts/numbers.inc")
 (import "lib/consts/scodes.inc")
@@ -74,9 +75,30 @@
 	;wall, and how soon it is put out to where there is room, a second
 	*lamp_light* (map (const n2d) '(1.25 1.15 1.0)) +lamp_day (n2d 0.3) +lamp_right +double_10 +lamp_under +double_6 +lamp_steps 4 +lamp_ease +double_4
 	files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "lit.shader")) +mesh_view 1
-	;where each world is entered, in steps of +vox_fine voxels, and the way
-	;that is faced there
-	+entries ''((256 240 256 0.6 -0.2 0.8) (140 200 120 0.8 0.2 -0.6) (256 170 256 0.4 -0.2 0.9) (256 256 256 0.6 0 0.8) (256 256 256 0.6 -0.1 0.8) (200 30 230 -0.7 0.05 -0.7)))
+	;how far a ray goes in space, all the way across the cube; the planet
+	;there, a place of a name, its middle from the world's in its radii, its
+	;pole, how fast it turns and its weather goes by, times a day; the sun's
+	;light, and what little there is from all about
+	+far_space (n2d (* 2 +vox_side)) +planet_name "Voxel" *planet_at* (apply (const doubles) (map (const n2d) '(0.95 0.12 1.45)))
+	*planet_pole* (apply (const doubles) (map (const n2d) '(0.3 0.92 -0.25))) +planet_turns +double_1/10 +planet_weather +double_4
+	*space_light* (apply (const doubles) (map (const n2d) '(1.15 1.1 1.0))) *space_level* (apply (const doubles) (map (const n2d) '(0.16 0.2 0.28))) *space_above* (apply (const doubles) (map (const n2d) '(0.1 0.12 0.17)))
+	;the panels of a hull, Fleet's sheet of them
+	+panels_bump "apps/demos/fleet/data/hull_bump.cpm"
+	;the veins of polished stone, ./bake_marble.lisp
+	+marble_veins "apps/demos/voxel/data/marble.cpm"
+	;the ways a world may end, x, up and z
+	*ends_ways* (list +vox_ends_x +vox_ends_y +vox_ends_z)
+	;where each world is entered, in steps of +vox_fine voxels, the way that
+	;is faced there, what is about it, a +vox_sky, and which ways it
+	;ends, the bits of +vox_ends
+	*entries* (list
+		(list '(256 240 256) '(0.6 -0.2 0.8) +vox_sky_air 0)
+		(list '(140 200 120) '(0.8 0.2 -0.6) +vox_sky_air 0)
+		(list '(256 170 256) '(0.4 -0.2 0.9) +vox_sky_air +vox_ends_y)
+		(list '(256 256 256) '(0.6 0 0.8) +vox_sky_air 0)
+		(list '(256 256 256) '(0.6 -0.1 0.8) +vox_sky_air 0)
+		(list '(200 30 230) '(-0.7 0.05 -0.7) +vox_sky_air +vox_ends_y)
+		(list '(256 288 226) '(0.42 0.12 0.9) +vox_sky_space (logior +vox_ends_x +vox_ends_y +vox_ends_z))))
 
 (defq
 	;the day, (day-on)
@@ -93,7 +115,10 @@
 	;the step of the lens, and the lens, on its way to it
 	lens_step +lens_first lens (elem-get *lenses* +lens_first)
 	;the world, and the one wanted, carved between frames
-	pictures :nil colours :nil scene :nil scene_want +vox_scene_isles look +vox_look_all
+	pictures :nil colours :nil blank :nil sheets :nil scene :nil scene_want +vox_scene_isles look +vox_look_all
+	;the pictures of space, the stars' and the planet's three, once they are
+	;wanted, and what the frame's shader is told of the planet's look
+	space_maps :nil space_look '()
 	select :nil id :t render :nil ladder :nil sub_frames 1
 	given 0 frame_took 0 due 0 frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	want +small size +small shown :nil zoom 0 held (list)
@@ -136,11 +161,23 @@
 	(defq i (n2i x))
 	(if (> (n2d i) x) (dec i) i))
 
+(defun in-space? ()
+	; (in-space?) -> :t | :nil
+	;is the world all there is, with space about it
+	(and scene (= (third (elem-get *entries* scene)) +vox_sky_space)))
+
+(defun world-ends ()
+	; (world-ends) -> bits
+	;which ways the world ends, the bits of +vox_ends
+	(if scene (elem-get (elem-get *entries* scene) 3) 0))
+
 (defun solid-at? (at)
 	; (solid-at? at) -> :t | :nil
-	;is there a voxel at a place, anywhere, the cube goes round
+	;is there a voxel at a place, anywhere, as the cube goes round, or is
+	;it out of a world that does not
 	(bind '(x y z) (map (const voxel-of) at))
-	(vox-solid? pictures x y z))
+	(or (vox-solid? pictures x y z)
+		(some (# (and (/= (logand (world-ends) %0) 0) (not (<= 0 %1 +vox_low)))) *ends_ways* (list x y z))))
 
 (defun open-to (way)
 	; (open-to way) -> num
@@ -259,18 +296,47 @@
 	(def *scene* :value (inc scene_want))
 	(.-> *scene* :layout :dirty_all))
 
+(defun space-made ()
+	; (space-made)
+	;the stars and the planet, once
+	(unless space_maps
+		(defq planet (planet-row +planet_earth) maps (planet-maps +planet_name planet) stars (shader-picture "lib/gpu/data/space_sky.cpm"))
+		(setq space_maps (cat (list stars) (slice maps +planet_maps_colour (inc +planet_maps_cloud)))
+			space_look (cat (list (list 'sky_pixels (apply (const doubles) (map (const n2d) (. stars :pref_size)))))
+				(planet-look-vals planet maps)))))
+
+(defun space-vals ()
+	; (space-vals) -> ((name val) ...)
+	;what the frame's shader is told of space: the sun as the time has it,
+	;though it is night for a world in the air, and the planet, turned as
+	;far as the time has turned it
+	(defq pole (vec-norm *planet_pole*) at (/ (. day :at) +day_total) clock (* at +planet_weather)
+		base (vec-norm (vec-cross-3d pole *planet_at*)))
+	(cat (list (list 'about +vox_sky_space) (list 'sun sun_at) (list 'light *space_light*) (list 'haze *space_level*) (list 'above *space_above*)
+			(list 'planet *planet_at*) (list 'pole pole) (list 'meridian (quat-vec3-rot (quat-axis-angle pole (* +double_2pi +planet_turns at)) base))
+			(list 'cloud_clock (- clock (floor clock))) (list 'far +far_space))
+		space_look))
+
+(defun air-vals ()
+	; (air-vals) -> ((name val) ...)
+	;what it is told of the air, by the time of day
+	(list (list 'about +vox_sky_air) (list 'sun sun) (list 'light daylight) (list 'haze haze) (list 'above above) (list 'far +far)))
+
 (defun scene-carve ()
 	; (scene-carve)
 	;the world wanted, and the eye where it is entered, up from there till
 	;it is in the open
 	(unless (vox-carve pictures scene_want) (throw "Voxel, no GPU here can carve it !" scene_want))
-	(bind '(x h z fx fy fz) (map (const n2d) (elem-get +entries scene_want)))
-	(when (or scene (solid-at? eye) (= (first eye) (second eye) (third eye) +double_0))
+	(bind '(place facing &ignore) (elem-get *entries* scene_want))
+	(bind '(x h z fx fy fz) (map (const n2d) (cat place facing)))
+	(defq was scene)
+	(setq scene scene_want)
+	(if (in-space?) (space-made))
+	(when (or was (solid-at? eye) (= (first eye) (second eye) (third eye) +double_0))
 		(setq eye (nums-scale (doubles x h z) (const (n2d +vox_fine))) turn (quat-frame (vec-norm (doubles fx fy fz)) (const (doubles +double_0 +double_1 +double_0)))
 			spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
 		(while (some (# (solid-at? (nums-add eye (doubles +double_0 (n2d %0) +double_0)))) '(-6 0 6))
-			(elem-set eye 1 (+ (second eye) +double_4))))
-	(setq scene scene_want))
+			(elem-set eye 1 (+ (second eye) +double_4)))))
 
 (defun draw-frame ()
 	; (draw-frame)
@@ -282,11 +348,11 @@
 	(bind '(w h) size)
 	(bind '(forward right up) (eye-ways))
 	(sub-frames-frame render (list (list +mesh_view '()
-			(list (list 'eye eye) (list 'forward forward) (list 'right right) (list 'up up)
-				(list 'spread (doubles (view-spread lens w h) lens)) (list 'far +far)
-				(list 'sun sun) (list 'light daylight) (list 'haze haze) (list 'above above) (list 'look look)
-				(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light)))
-			(push (cat pictures) colours) files))
+			(cat (list (list 'eye eye) (list 'forward forward) (list 'right right) (list 'up up)
+					(list 'spread (doubles (view-spread lens w h) lens)) (list 'look look)
+					(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light)))
+				(list (list 'ends (world-ends))) (if (in-space?) (space-vals) (air-vals)))
+			(cat pictures (list colours) (if (in-space?) space_maps (list blank blank blank blank)) sheets) files))
 		'() sub_frames frames +mesh_view)
 	(++ frames))
 
@@ -347,7 +413,7 @@
 	(setq select (task-mboxes +select_size) render (Render-tris *canvas* (first files) (second files)))
 	(. render :mesh +mesh_view (sky-verts))
 	(hold-ready '())
-	(setq pictures (vox-pictures) colours (vox-colours +vox_stuffs)
+	(setq pictures (vox-pictures) colours (vox-colours *vox_stuffs*) blank (vox-shared 1 1) sheets (map (const shader-picture) (list +panels_bump +marble_veins))
 		day (Day *day* (n2d (. *config* :find :day)) +double_1)
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))

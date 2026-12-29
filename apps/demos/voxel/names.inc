@@ -42,16 +42,25 @@
 	+vox_blocks 256 +vox_blocks_low 255 +vox_leans_wide 4096 +vox_leans_wide_low 4095 +vox_leans_wide_bits 12 +vox_leans_high 4096
 	+vox_leans_slices_low 15 +vox_leans_slices_bits 4 +vox_off_most 16
 	;lamps the cube may have each way, the voxels of the room of each, how big
-	;round one is, how far off it the air glows, which is all in its room, and
+	;round one is and a small one, how far off it the air glows, which is all in its room, and
 	;how far it lights, voxels, and the width of their picture
-	+vox_lamps 8 +vox_lamps_low 7 +vox_lamps_bits 3 +vox_lamp_room 128 +vox_lamp_bits 7 +vox_lamp_big 8 +vox_lamp_halo 32 +vox_lamp_reach 124 +vox_lamps_wide 64
+	+vox_lamps 8 +vox_lamps_low 7 +vox_lamps_bits 3 +vox_lamp_room 128 +vox_lamp_bits 7 +vox_lamp_big 8 +vox_lamp_least 5 +vox_lamp_halo 32 +vox_lamp_reach 124 +vox_lamps_wide 64
 	;the colours of the attributes there may be, and the rows of each: its
 	;colour and how it shines, and how much it glows
 	+vox_mats 256 +vox_mats_rows 2)
 
 ;the worlds there are to carve
 (enums +vox_scene 0
-	(enum isles caves towers noise shapes halls))
+	(enum isles caves towers noise shapes halls station))
+
+;what is about a world: air, or space with the sun and a planet in it
+(enums +vox_sky 0
+	(enum air space))
+
+;which ways a world ends at the walls of the cube, x, up and z, with its sky
+;past them; the ways it does not it goes round
+(bits +vox_ends 0
+	(bit x y z))
 
 ;what a shape of the world of them is
 (enums +vox_shape 0
@@ -61,7 +70,8 @@
 (enums +vox_mat 0
 	(enum none grass earth rock moss sand red gold blue white dark glass chrome copper lacquer jade water
 		lamp_warm lamp_cool lamp_rose lamp_lime lit
-		plaster marble candle moonlit))
+		plaster marble candle moonlit lamp_plain pane panel panel_dark
+		stone_white stone_green stone_cream stone_rose stone_blue stone_sand))
 
 ;how a cell is: is all of it smooth
 (bits +vox_is 0
@@ -72,11 +82,19 @@
 (defq +vox_mirrors_at 24 +vox_gloss_at 28 +vox_shine_low 15
 	;and in the row under that, over how much it glows, how strongly a lamp of
 	;it lights, and what of that is 1
-	+vox_strong_at 8 +vox_strong_1 16)
+	+vox_strong_at 8 +vox_strong_1 16
+	;and over that how it is finished, the bits of +vox_finish
+	+vox_finish_at 16)
+
+;how what a voxel is of is finished: it is glass, seen through, tinted by its
+;colour, and mirroring a little; or it is in panels; or polished stone, with veins
+(bits +vox_finish 0
+	(bit clear panels veined))
 
 ;where each part of a lamp's int begins, a byte each: where in its room it
-;hangs, x the lowest, and what it is of
-(defq +vox_lamp_y_at 8 +vox_lamp_z_at 16 +vox_lamp_of_at 24 +vox_lamp_byte 255)
+;hangs, x the lowest, and what it is of. A place in a room is less than a
+;byte, and the bit over x's says it is a small one
+(defq +vox_lamp_y_at 8 +vox_lamp_z_at 16 +vox_lamp_of_at 24 +vox_lamp_byte 255 +vox_lamp_place 127 +vox_lamp_small 128)
 
 ;where each part of a cell's int begins, its paper the lowest: which of its
 ;blocks have any, how it is, and its ink

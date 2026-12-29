@@ -39,7 +39,7 @@
 
 (assert-list-eq "steps, none past the ends" '(0 1 5 5) (map (lambda ((at by)) (step-by *speeds* at by)) '((0 -1) (0 1) (5 1) (4 1))))
 (assert-list-eq "a place to enter each world, and a stuff for all it may be of"
-	(list +vox_scene_size +vox_mat_size) (list (length +entries) (length +vox_stuffs)))
+	(list +vox_scene_size +vox_mat_size) (list (length *entries*) (length *vox_stuffs*)))
 (assert-list-eq "a stuff is its colour, and how it shines over that" '(0x5aa63c 0xb1d4513c 0xffffff)
 	(map (# (buf-get (vox-block (vox-colours (list %0))) 0 +type_uint)) '((0x5aa63c 0 0 0 0) (0xd4513c 1 11 0 0) (0xffffff 0 0 255 16))))
 (scene-ask +vox_scene_shapes)
@@ -108,3 +108,13 @@
 (setq lens (/ lens +double_4))
 (vx-flown +fly_hand (list +double_0 +double_1) (list))
 (assert-true "less so the nearer the lens" (< +double_0 (second (first (eye-ways))) +double_1/2))
+
+;the way out of a world that ends is shut, and any other goes round
+(defq scene_was scene vx_over (map (# (apply (const doubles) (map (const n2d) %0))) '((1030 40 40) (40 1030 40) (40 40 1030))))
+(defun vx-shut (of)
+	(setq scene of)
+	(map (# (if (solid-at? %0) 1 0)) vx_over))
+(assert-list-eq "caves go round every way" '(0 0 0) (vx-shut +vox_scene_caves))
+(assert-list-eq "halls end only up and down" '(0 1 0) (vx-shut +vox_scene_halls))
+(assert-list-eq "and a station every way" '(1 1 1) (vx-shut +vox_scene_station))
+(setq scene scene_was)

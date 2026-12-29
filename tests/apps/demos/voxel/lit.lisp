@@ -10,8 +10,19 @@
 		(defq program (shader-load (cat +vox_root file)))
 		(and (nempty? (shader-msl-kernel program)) (nempty? (shader-spirv-kernel program))))
 	vox_makers))
-(assert-list-eq "its pictures are the maps, and the table of what a colour is of after them" '(voxels cells inks leans lamps colours)
+(assert-list-eq "its pictures are the maps, the table of what a colour is of after them, those of space, the panels of a hull, and the veins of stone"
+	'(voxels cells inks leans lamps colours sky planet_map planet_info planet_cloud panels_bump marble_veins)
 	(map (const first) (shader-textures vl_lit)))
+
+;out of a world in space, a ray from its middle to a face and from a corner to the one across it, and none back out
+(defq vl_out (shader-vp-func (shader-load (cat +vox_root "layout.shader")) 'way-out))
+(assert-true "a ray in space goes to where it leaves the cube"
+	(every (lambda ((from way far)) (< (abs (- (sk-call vl_out from way 1024.0 (logior +vox_ends_x +vox_ends_y +vox_ends_z)) far)) 0.5))
+		'(((512.0 512.0 512.0) (1.0 0.0 0.0) 512.0) ((512.0 100.0 512.0) (0.0 -1.0 0.0) 100.0) ((0.0 0.0 0.0) (0.57735 0.57735 0.57735) 1773.6) ((1024.0 512.0 512.0) (1.0 0.0 0.0) 0.0))))
+
+(assert-true "and out of one that only ends up and down by its top, however far along it that is"
+	(< (abs (- (sk-call vl_out '(512.0 1000.0 512.0) '(0.8 0.6 0.0) 1024.0 +vox_ends_y) 40.0)) 0.1))
+(assert-true "and never out of one that goes round every way" (> (sk-call vl_out '(512.0 512.0 512.0) '(1.0 0.0 0.0) 1024.0 0) 10000.0))
 
 ;a place that looks up, red, a light over it, to its side and under it
 (defq vl_back (shader-vp-func (shader-load (cat +vox_root "given.shader")) 'given-back) +vl_red ''(0.5 0.0 0.0) +vl_tint ''(1.0 1.0 1.0) +vl_up ''(0.0 1.0 0.0))

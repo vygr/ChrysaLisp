@@ -9,14 +9,18 @@ themselves, in shaders written in ChrysaLisp's own shader language.
 
 ## What is in it
 
-* The cube goes round, any way: what flies out by one face comes in by the
-  one opposite, and so does what is seen. The haze is thin for most of the
+* The cube goes round, each way that its world does: what flies out by one
+  face comes in by the one opposite, and so does what is seen. The city
+  and the halls have a top and a bottom, and the station has space on every
+  side. The haze is thin for most of the
   way, and thick by the distance at which the same thing would be seen twice.
   The widest lenses do see one twice.
 
-* Six worlds: islands that hang in the air, caves, a city of towers, some
-  with a pool on the roof, a world of noise, one of shapes, and halls of
-  pillars and vaults by candlelight, round wells that go down to a pool. Each
+* Seven worlds: islands that hang in the air, caves, a city of towers, some
+  with a pool on the roof, a world of noise, one of shapes, halls of
+  pillars and vaults by candlelight, and a space station with the Earth in its
+  windows. The halls are of three storeys, each of its own marbles, with round
+  wells that go down to a pool, and domes and towers on the roof. Each world
   is carved on the GPU as it is asked for, from a field, solid where that is
   below 0.
 
@@ -27,6 +31,11 @@ themselves, in shaders written in ChrysaLisp's own shader language.
   how much it glows, 0 to 15 of the first two. Chrome, copper, gold, lacquer,
   jade, glass and water are rows of the one table. A mirror is seen in a
   mirror, three deep.
+
+* How it is finished: clear glass, that the eye goes on through with what is
+  behind it tinted and a little of what is before it mirrored; panels, as of
+  a hull; and veins, as of polished stone. The panels and the veins are
+  sheets made once and laid on, so a new marble is a row of the table.
 
 * Smooth or square: a bit of a cell says its voxels are of a surface that is
   smooth. Each block of 4 by 4 by 4 keeps which way is out of it and how far
@@ -40,14 +49,14 @@ themselves, in shaders written in ChrysaLisp's own shader language.
 
 ## Using it
 
-* The toolbar: the world, 1 to 6; hold it still or go on; how it is drawn,
+* The toolbar: the world, 1 to 7; hold it still or go on; how it is drawn,
   all of it, no shadows, no occlusion, plain, or how many steps each ray
   took; who flies it, itself or you; the craft's lamp; and the song before,
   play or pause and the song after, of the user's Jukebox favourites.
 
 * The slider under it: the time of day.
 
-* `1` to `6` are the worlds, `L` the lamp, `Esc` holds it still, `-` and `=`
+* `1` to `7` are the worlds, `L` the lamp, `Esc` holds it still, `-` and `=`
   are slower and faster, and the wheel is the lens, nearer or further.
 
 * The pointer turns it, the more the further from the middle, W and S thrust
@@ -120,8 +129,9 @@ docs/diagrams/voxel_bits.cwb
   Two of them are a block, so two that are 0 are a block with nothing in it.
 
 * **colours**, two ints a material: its colour, how much it mirrors, how
-  sharp a light is in it, how it glows, and, of a lamp, how strongly it
-  lights what is about it.
+  sharp a light is in it, how it glows, of a lamp how strongly it lights what
+  is about it, and how it is finished, a bit each for clear, panels and
+  veined.
 
 The bits in white are free. A cell has 7 of them, and an empty one 16, for
 what a cell might yet have to say: is it wet, how hard is it, what is the air
@@ -156,15 +166,42 @@ surface goes through, and that is what it meets.
 
 The files are in `apps/demos/voxel`. `names.inc` has the sizes and the names
 the Lisp and the shaders share, and `grid.inc` the table of materials,
-`+vox_stuffs`, and the pictures and the kernels that fill them, `(vox-carve
+`*vox_stuffs*`, and the pictures and the kernels that fill them, `(vox-carve
 pictures scene)`. `march.shader` is the ray, and `lit.shader` lights what it
 meets and sends it on from a mirror.
 
 A new world is a field in `field.shader`: how far off a place is, `field`,
 what it is of there, `matter`, and is it smooth, `manner`; its name in
-`+vox_scene`, and where it is entered in `+entries` of `app_impl.lisp`. The field and the
+`+vox_scene`, and a row of `*entries*` in `app_impl.lisp`: where it is entered,
+the way faced, air or space about it, and which ways it ends, `+vox_ends`. The field and the
 entries are in steps of `+vox_fine` voxels, 2 of them, so the cube is 512 of
 those each way.
+
+`bake_marble.lisp` makes the sheet of veins, `data/marble.cpm`, by
+`marble_bake.shader`, and is run again after a change to that.
+
+### Building to the grid
+
+A cell has two colours and a block has one lean, so what is built has to be
+laid out with them in mind, as a Spectrum's screen was.
+
+* Flat things go on the lines of the cells, every 4 steps, and no cell is of
+  more than two materials. One of three has a colour that is wrong, a square
+  of it.
+
+* A colour changes in the crease, where what is round meets what is flat, and
+  not out on the flat. A circle of another colour on a floor is a stair, so
+  a floor is of whole tiles.
+
+* What is round is two blocks through at the least, 8 voxels. A thinner one
+  has not the leans to be smooth by.
+
+* What is flat and square to the grid is crisp. An edge of colour that runs
+  slantwise, a rib of gold in a vault, is put to the vote of the eight
+  voxels about a place, `of-round`.
+
+The tests carve cells through the halls and the station, and fail at one of
+more than two colours, `tests/apps/demos/voxel/field.lisp`.
 
 It needs a GPU that takes a picture 8192 pixels wide, as Metal does and
 Vulkan need not.

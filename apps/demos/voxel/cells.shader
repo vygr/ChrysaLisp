@@ -41,5 +41,5 @@
 						(:t (setq papers (- papers 1) inks (- inks 1))))))))
 	(if (< ink 0) (setq ink paper))
 	(elem-set cells i (logior paper (<< blocks +vox_blocks_at)
-		(<< (if (< (lamp-off (+ low 3.5) lamp) (float +vox_cell)) +vox_is_smooth (manner low scene)) +vox_is_at)
+		(<< (if (and (< (lamp-off (+ low 3.5) lamp) (float +vox_cell)) (> (field (+ low 3.5) scene) 0.0)) +vox_is_smooth (manner low scene)) +vox_is_at)
 		(<< ink +vox_ink_at))))

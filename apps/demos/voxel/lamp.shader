@@ -6,6 +6,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./field.shader")
+(import "./layout.shader")
 
 ;which lamp a place is in the room of
 (defun lamp-index :int (:vec3 at)
@@ -14,7 +15,7 @@
 
 ;where in its room one hangs, and what it is of
 (defun lamp-hung :vec3 (:int lamp)
-	(vec3 (float (logand lamp +vox_lamp_byte)) (float (logand (>> lamp +vox_lamp_y_at) +vox_lamp_byte)) (float (logand (>> lamp +vox_lamp_z_at) +vox_lamp_byte))))
+	(vec3 (float (logand lamp +vox_lamp_place)) (float (logand (>> lamp +vox_lamp_y_at) +vox_lamp_place)) (float (logand (>> lamp +vox_lamp_z_at) +vox_lamp_place))))
 
 (defun lamp-stuff :int (:int lamp)
 	(logand (>> lamp +vox_lamp_of_at) +vox_lamp_byte))
@@ -22,12 +23,12 @@
 ;how far a place in its room is out of a lamp, below 0 in it
 (defun lamp-off :float (:vec3 at :int lamp)
 	(if (= lamp 0) (return 1000.0))
-	(- (length (- (mod at (float +vox_lamp_room)) (lamp-hung lamp))) (float +vox_lamp_big)))
+	(- (length (- (mod at (float +vox_lamp_room)) (lamp-hung lamp))) (lamp-size lamp)))
 
 ;the world with its lamps: how far off what is solid a place is, and what it
-;is of there
+;is of there, the world's own where a lamp is set in it
 (defun world-off :float (:vec3 at :int scene lamp)
 	(min (field at scene) (lamp-off at lamp)))
 
 (defun world-of :int (:vec3 at :int scene lamp)
-	(if (< (lamp-off at lamp) 1.0) (lamp-stuff lamp) (matter at scene)))
+	(if (and (< (lamp-off at lamp) 1.0) (>= (field at scene) 0.0)) (lamp-stuff lamp) (matter at scene)))

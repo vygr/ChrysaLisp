@@ -3,7 +3,7 @@
 (import "tests/lib/gpu/shaders/shade_kit.inc")
 (import "apps/demos/voxel/grid.inc")
 
-(defq vg_pictures (vox-pictures) vg_colours (vox-colours +vox_stuffs) vg_lamp (shader-load (cat +vox_root "lamp.shader"))
+(defq vg_pictures (vox-pictures) vg_colours (vox-colours *vox_stuffs*) vg_lamp (shader-load (cat +vox_root "lamp.shader"))
 	vg_way (doubles +double_0 +double_0 +double_1) vg_none (doubles +double_0 +double_0 +double_0))
 (bind '(vg_off vg_of vg_out vg_index) (map (# (shader-vp-func vg_lamp %0)) '(world-off world-of lamp-off lamp-index)))
 
@@ -63,18 +63,18 @@
 
 (defun vg-lamp-at ((lamp i))
 	; (vg-lamp-at (lamp i)) -> (x y z)
-	(list (+ (* (logand i +vox_lamps_low) +vox_lamp_room) (logand lamp +vox_lamp_byte))
-		(+ (* (>> i (* 2 +vox_lamps_bits)) +vox_lamp_room) (logand (>> lamp +vox_lamp_y_at) +vox_lamp_byte))
-		(+ (* (logand (>> i +vox_lamps_bits) +vox_lamps_low) +vox_lamp_room) (logand (>> lamp +vox_lamp_z_at) +vox_lamp_byte))))
+	(list (+ (* (logand i +vox_lamps_low) +vox_lamp_room) (logand lamp +vox_lamp_place))
+		(+ (* (>> i (* 2 +vox_lamps_bits)) +vox_lamp_room) (logand (>> lamp +vox_lamp_y_at) +vox_lamp_place))
+		(+ (* (logand (>> i +vox_lamps_bits) +vox_lamps_low) +vox_lamp_room) (logand (>> lamp +vox_lamp_z_at) +vox_lamp_place))))
 
 (each (lambda (scene)
 		(defq hung (vg-lamps-of scene))
 		(assert-true (cat "world " (str (inc scene)) " has lamps, and rooms that have none") (< 10 (length hung) +vg_rooms))
 		(assert-true "each is of what lights, and glows in the air of its own room" (every (lambda ((lamp &ignore))
-			(and (> (last (elem-get +vox_stuffs (logand (>> lamp +vox_lamp_of_at) +vox_lamp_byte))) 0)
-				(every (# (<= +vox_lamp_halo (logand (>> lamp %0) +vox_lamp_byte) (- +vox_lamp_room +vox_lamp_halo))) (list 0 +vox_lamp_y_at +vox_lamp_z_at)))) hung))
+			(and (> (last (elem-get *vox_stuffs* (logand (>> lamp +vox_lamp_of_at) +vox_lamp_byte))) 0)
+				(every (# (<= +vox_lamp_halo (logand (>> lamp %0) +vox_lamp_place) (- +vox_lamp_room +vox_lamp_halo))) (list 0 +vox_lamp_y_at +vox_lamp_z_at)))) hung))
 		(assert-true "and hangs clear of what is there" (every (# (> (vg_field (apply (const vg-place) (vg-lamp-at %0)) scene) +double_0)) hung)))
-	(list +vox_scene_isles +vox_scene_caves +vox_scene_towers +vox_scene_noise +vox_scene_shapes +vox_scene_halls))
+	(list +vox_scene_isles +vox_scene_caves +vox_scene_towers +vox_scene_noise +vox_scene_shapes +vox_scene_halls +vox_scene_station))
 
 ;a cell carved, coloured and inked, and each of its voxels asked for
 (defq vg_carve (vg-kernel "carve.shader") vg_cells (vg-kernel "cells.shader") vg_inks (vg-kernel "inks.shader"))

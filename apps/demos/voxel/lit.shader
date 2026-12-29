@@ -7,9 +7,16 @@
 (import "lib/gpu/shaders/noise.shader")
 (import "./march.shader")
 (import "./given.shader")
+(import "./space.shader")
 
-;how many things a ray meets, mirrors all but the last
-(defconst bounces 4)
+;the panels of a hull, their slopes, sixteen of them, four by four
+(deftexture panels_bump :mip)
+;the veins of polished stone, ./marble_bake.shader
+(deftexture marble_veins :mip)
+
+;how many things a ray meets, glass and mirrors all but the last, and how many
+;of them may be mirrors
+(defconst meets 10 bounces 3)
 
 ;how far off what is smooth a ray from it starts, clear of it
 (defconst clear_of 0.3
@@ -19,10 +26,6 @@
 	;less of it from a bit over half of that on. A ray to the sun goes round
 	;the cube as any does, so its edges are nowhere to be seen
 	shade_far 512.0)
-
-;the lamps, ./lamp.shader, and what each attribute is of, +vox_stuffs
-(deftexture lamps)
-(deftexture colours)
 
 ;the eye, voxels, in the cube, its ways, the way to the sun and its light,
 ;the air far off, level and overhead
@@ -35,13 +38,29 @@
 ;how far is seen, all of it air by then, and what is drawn, a +vox_look
 (definput :float far)
 (definput :int look)
+;what is about the world, a +vox_sky; and of space, the planet and its look,
+;./space.shader
+(definput :int about)
+;which ways the world ends, the bits of +vox_ends
+(definput :int ends)
+(definput :vec3 planet pole meridian air_blue air_red)
+(definput :vec2 sky_pixels planet_pixels)
+(definput :float cloud_clock)
+(definput :vec4 storm0 storm1 storm2)
 
 (defvarying :vec2 screen)
 
-;the air a way, and the sun in it
-(defun air :vec3 (:vec3 way)
+;what is seen a way that nothing is in: the air, and the sun in it, or space
+(defun beyond :vec3 (:vec3 way)
+	(if (= about +vox_sky_space)
+		(return (space-at way sun planet pole meridian sky_pixels planet_pixels cloud_clock storm0 storm1 storm2 air_blue air_red)))
 	(+ (mix haze above (pow (clamp (+ 0.5 (* 0.5 (:y way))) 0.0 1.0) 1.5))
 		(* light 0.35 (pow (max (dot way sun) 0.0) 24.0))))
+
+;how far a ray goes that is asked to go so far: round the cube and round, or
+;to where it leaves the world
+(defun as-far :float (:vec3 from way :float most)
+	(if (= ends 0) most (min most (way-out from way (float +vox_side) ends))))
 
 ;1 for a voxel at a place that goes round the cube, else 0
 (defun there :float (:vec3 v)
@@ -67,15 +86,58 @@
 	(- 1.0 (* 0.45 (clamp (- 1.0 (/ (off-at (+ p (* s 6.0))) 6.0)) 0.0 1.0))
 		(* 0.4 (clamp (- 1.0 (/ (off-at (+ p (* s 15.0))) 15.0)) 0.0 1.0))))
 
+;a row of what an attribute is of
+(defun stuff-of :vec4 (:int of row)
+	(texture colours (/ (+ (vec2 (float of) (float row)) 0.5) (vec2 (float +vox_mats) (float +vox_mats_rows)))))
+
+;what a voxel at a place is of, one that is there
+(defun of-at :int (:vec3 v)
+	(defq x (logand (int (:x v)) +vox_low) y (logand (int (:y v)) +vox_low) z (logand (int (:z v)) +vox_low) c (cell-at x y z))
+	(as-byte (if (inked x y z) (:w c) (:z c))))
+
+;which of a cell's two a place on what is smooth is of, by all eight voxels
+;round it, the nearer one is the more it says, so where the two meet goes
+;between the voxels and not round them
+(defun of-round :int (:vec3 p :int paper ink)
+	(defq q (- p 0.5) i (floor q) f (- q i) more 0.0)
+	(for (n 0 8)
+		(defq o (vec3 (float (logand n 1)) (float (logand (>> n 1) 1)) (float (>> n 2))) w (mix (- 1.0 f) f o)
+			much (* (:x w) (:y w) (:z w)) of (of-at (+ i o)))
+		(cond ((= of ink) (setq more (+ more much))) ((= of paper) (setq more (- more much)))))
+	(if (> more 0.0) ink paper))
+
+(defun finish-of :int (:int of)
+	(as-byte (:x (stuff-of of 1))))
+
+;how thick a pane of glass is, voxels, how much of a light comes through one,
+;and the most of them a ray goes through
+(defconst pane_thick 4.0 pane_clear 0.92 panes_most 6)
+
+;how much of a light so far off comes to a place, by way of any glass, its
+;colour that of the glass. That of the sun is less and less in the way from a
+;bit over half of most on, if it fades
+(defun light-to :vec3 (:vec3 from way :float most :bool fades)
+	(defq at from gone 0.0 out (vec3 1.0))
+	(for (n 0 panes_most)
+		(defq met (march at way (- most gone) :t))
+		(if (= (:w met) 0.0) (return out))
+		(setq gone (+ gone (:x met)))
+		(defq of (of-at (floor (+ at (* way (+ (:x met) 0.01))))))
+		(if (= (logand (finish-of of) +vox_finish_clear) 0)
+			(return (if fades (* out (ease (* 0.6 most) most gone)) (vec3 0.0))))
+		(setq out (* out pane_clear (:xyz (stuff-of of 0))) at (+ at (* way (+ (:x met) pane_thick 1.0))) gone (+ gone pane_thick 1.0))
+		(if (>= gone most) (return out)))
+	(vec3 0.0))
+
 ;how a place on a voxel is lit: p there, n its face, s its way out, v the
 ;voxel, q that in the cube, off how far off it a ray starts, which face, and
 ;how open it is if that is known, else below 0. And how much of the sun
 ;comes to it, 0 to 1
 (defun lit-at :vec4 (:vec3 p n s v q :float off face openness)
-	(defq facing (max (dot s sun) 0.0) open 1.0 bare (if (> facing 0.0) 1.0 0.0))
+	(defq facing (max (dot s sun) 0.0) open 1.0 bare (vec3 (if (> facing 0.0) 1.0 0.0)))
 	(when (and (> facing 0.0) (/= look +vox_look_unshaded) (/= look +vox_look_plain))
-		(defq shut (march (+ (- p v) q (* s off)) sun shade_far :t))
-		(if (> (:w shut) 0.0) (setq bare (ease (* 0.6 shade_far) shade_far (:x shut)) facing (* facing bare))))
+		(defq at (+ (- p v) q (* s off)) most (as-far at sun shade_far))
+		(setq bare (light-to at sun most (>= most shade_far))))
 	(when (and (/= look +vox_look_unoccluded) (/= look +vox_look_plain))
 		(defq in (- p v))
 		(setq open (cond
@@ -84,11 +146,7 @@
 			((is-kind face +vox_face_y) (open-at (+ v n) (vec3 1.0 0.0 0.0) (vec3 0.0 0.0 1.0) (:xz in)))
 			((is-kind face +vox_face_z) (open-at (+ v n) (vec3 1.0 0.0 0.0) (vec3 0.0 1.0 0.0) (:xy in)))
 			(:t 1.0))))
-	(vec4 (+ (* light facing) (* (mix (* haze 0.55) (mix above haze 0.5) (+ 0.5 (* 0.5 (:y s)))) 0.7 open)) bare))
-
-;a row of what an attribute is of
-(defun stuff-of :vec4 (:int of row)
-	(texture colours (/ (+ (vec2 (float of) (float row)) 0.5) (vec2 (float +vox_mats) (float +vox_mats_rows)))))
+	(vec4 (+ (* light facing bare) (* (mix (* haze 0.55) (mix above haze 0.5) (+ 0.5 (* 0.5 (:y s)))) 0.7 open)) (max (:x bare) (max (:y bare) (:z bare)))))
 
 ;the least of a lamp's light that is worth a ray
 (defconst lamp_least 0.04
@@ -103,8 +161,9 @@
 		fade (max 0.0 (- 1.0 (/ (* d d) (* beam_reach beam_reach))))
 		strong (* fade (ease beam_edge beam_full (- (dot dir beam_way)))))
 	(if (or (<= (* strong (:x beam)) 0.0) (<= (dot s dir) 0.0)) (return (vec3 0.0)))
-	(if (and (/= look +vox_look_unshaded) (> (:w (march at dir (- d 1.0) :t)) 0.0)) (return (vec3 0.0)))
-	(* strong beam (given-back dir s glance tone tint gloss)))
+	(defq through (vec3 1.0))
+	(if (/= look +vox_look_unshaded) (setq through (light-to at dir (- d 1.0) :nil)))
+	(* strong beam through (given-back dir s glance tone tint gloss)))
 
 ;the lamp of a room, an int, ./lamp.shader, any room, they go round the cube
 (defun lamp-in :vec4 (:vec3 room)
@@ -113,9 +172,9 @@
 
 ;where it hangs
 (defun lamp-where :vec3 (:vec3 room :vec4 lamp)
-	(+ (* room (float +vox_lamp_room)) (vec3 (float (as-byte (:z lamp))) (float (as-byte (:y lamp))) (float (as-byte (:x lamp))))))
+	(+ (* room (float +vox_lamp_room)) (vec3 (float (logand (as-byte (:z lamp)) +vox_lamp_place)) (float (as-byte (:y lamp))) (float (as-byte (:x lamp))))))
 
-;how bright the air glows round a lamp, and how near it is all of that; and
+;how bright the air glows round a lamp, a small one less, and how near it is all of that; and
 ;the most rooms a ray may go through
 (defconst halo_bright 4.0 halo_near 16.0 rooms_most 24)
 
@@ -138,7 +197,7 @@
 				;in and out of it, from its middle
 				(defq half (sqrt (- big off)) in (- (max 0.0 (- mid half)) mid) end (- (min along (+ mid half)) mid) near (sqrt (+ off halo_near)))
 				(if (> end in)
-					(setq out (+ out (* (:xyz (stuff-of of 0)) (- 1.0 (pow (clamp (/ (+ gone mid) far) 0.0 1.0) 8.0))
+					(setq out (+ out (* (:xyz (stuff-of of 0)) (/ (lamp-size (as-byte (:z lamp))) (float +vox_lamp_big)) (- 1.0 (pow (clamp (/ (+ gone mid) far) 0.0 1.0) 8.0))
 						(max 0.0 (- (/ (- (atan2 end near) (atan2 in near)) near) (/ (- end in) (+ big halo_near))))))))))
 		;the next room, by the wall of this it comes to first
 		(defq t (/ (- (* (+ room on) (float +vox_lamp_room)) from) d) next (min (:x t) (min (:y t) (:z t))))
@@ -160,28 +219,66 @@
 			lamp (lamp-in there_room) of (as-byte (:w lamp)))
 		(when (/= of 0)
 			(defq to (- (lamp-where there_room lamp) at)
-				d (length to) dir (/ to d) facing (dot s dir))
+				d (length to) dir (/ to d) facing (dot s dir) size (lamp-size (as-byte (:z lamp))))
 			;less the further, none at its reach, and what is next to none is none
 			(defq fade (max 0.0 (- 1.0 (/ (* d d) (* reach reach))))
 				strong (- (/ (* 1.4 fade fade (/ (float (as-byte (:y (stuff-of of 1)))) (float +vox_strong_1))) (+ 0.2 (/ (* d d) 1600.0))) lamp_least))
-			(when (and (> strong 0.0) (> facing 0.0) (> d (float +vox_lamp_big)))
-				(if (and (/= look +vox_look_unshaded) (> (:w (march at dir (- d (float +vox_lamp_big) 2.0) :t)) 0.0)) (setq facing 0.0))
-				(if (> facing 0.0)
-					(setq out (+ out (* strong (:xyz (stuff-of of 0)) (given-back dir s glance tone tint gloss))))))))))
+			(when (and (> strong 0.0) (> facing 0.0) (> d size))
+				(defq through (vec3 1.0))
+				(if (/= look +vox_look_unshaded) (setq through (light-to at dir (- d size 2.0) :nil)))
+				(if (> (max (:x through) (max (:y through) (:z through))) 0.0)
+					(setq out (+ out (* strong through (:xyz (stuff-of of 0)) (given-back dir s glance tone tint gloss))))))))))
 	out)
+
+;what is seen by the way in what mirrors only a little: what is there, by its
+;own colour and what light is all about, with no shadows and no lamps looked for
+(defun glimpse :vec3 (:vec3 from way :float most)
+	(defq met (march from way most :t))
+	(if (= (:w met) 0.0) (return (+ (beyond way) (halos from way most 0.0))))
+	(defq of (of-at (floor (+ from (* way (+ (:x met) 0.01))))) glow (:z (stuff-of of 1)))
+	(+ (* (:xyz (stuff-of of 0)) (+ (* 0.6 (mix above haze 0.5)) (* 0.2 light) (* glow 1.3))) (halos from way (:x met) 0.0)))
+
+;how big a panel is, voxels, how much its slopes bend the way out of it, how
+;far off it is too small to be seen, and how dark its grooves are
+(defconst panel_big 32.0 panel_bend 1.3 panel_far 700.0 panel_dark 0.45)
+
+;the way out of a place that is in panels, and how open it is, 1 but in a
+;groove: laid on it flat along the two ways it faces least
+(defun panelled :vec4 (:vec3 p s :float gone)
+	(defq a (abs s) face (cond ((and (>= (:x a) (:y a)) (>= (:x a) (:z a))) +vox_face_x) ((>= (:y a) (:z a)) +vox_face_y) (:t +vox_face_z))
+		at (/ (cond ((= face +vox_face_x) (:zy p)) ((= face +vox_face_y) (:xz p)) (:t (:xy p))) (vec2 (* 2.0 panel_big) panel_big))
+		many (floor (* 15.99 (lattice2 (mod (floor at) 64.0))))
+		bump (texture panels_bump (/ (+ (vec2 (mod many 4.0) (floor (/ many 4.0))) (fract at)) 4.0))
+		slope (* (- (:xy bump) 0.5) panel_bend (max 0.0 (- 1.0 (/ gone panel_far)))))
+	(vec4 (normalize (- s (cond
+		((= face +vox_face_x) (vec3 0.0 (:y slope) (:x slope)))
+		((= face +vox_face_y) (vec3 (:x slope) 0.0 (:y slope)))
+		(:t (vec3 (:x slope) (:y slope) 0.0))))) (mix 1.0 (:z bump) panel_dark)))
+
+;how many voxels the sheet of veins is across
+(defconst veins_big 224.0)
+
+;the colour of a place of polished stone: the sheet laid on it each of the
+;three ways, the more the way it faces, clouded, and its veins, dark in what
+;is light and light in what is dark
+(defun veined :vec3 (:vec3 p s tone)
+	(defq w (* s s s s) at (/ p veins_big)
+		seen_veins (/ (+ (* (:x w) (texture marble_veins (:zy at))) (* (:y w) (texture marble_veins (:xz at))) (* (:z w) (texture marble_veins (:xy at)))) (+ (:x w) (:y w) (:z w)))
+		vein (if (> (dot tone (vec3 0.3 0.6 0.1)) 0.3) (* tone 0.4) (mix tone (vec3 0.8 0.78 0.7) 0.6)))
+	(mix (* tone (+ 0.72 (* 0.5 (:z seen_veins)))) vein (clamp (+ (* 0.85 (:x seen_veins)) (* 0.5 (:y seen_veins))) 0.0 1.0)))
 
 (defun main :vec4 (:vec2 frag)
 	(defq way (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up)))
-		from eye gone 0.0 seen (vec3 0.0) left (vec3 1.0) steps 0.0)
-	;the ray from the eye, and on from each mirror it meets: left is how much
-	;of what it comes to next is seen
-	(for (b 0 bounces)
-		(defq met (march from way (- far gone) (/= look +vox_look_plain)) sky (air way))
+		from eye gone 0.0 seen (vec3 0.0) left (vec3 1.0) steps 0.0 mirrored 0)
+	;the ray from the eye, on through any glass, and on from each mirror it
+	;meets: left is how much of what it comes to next is seen
+	(for (b 0 meets)
+		(defq most (as-far from way (- far gone)) met (march from way most (/= look +vox_look_plain)))
 		(setq steps (+ steps (:z met)))
 		(if (/= look +vox_look_plain)
-			(setq seen (+ seen (* left (halos from way (if (= (:w met) 0.0) (- far gone) (:x met)) gone)))))
+			(setq seen (+ seen (* left (halos from way (if (= (:w met) 0.0) most (:x met)) gone)))))
 		(when (= (:w met) 0.0)
-			(setq seen (+ seen (* left sky)) left (vec3 0.0))
+			(setq seen (+ seen (* left (beyond way))) left (vec3 0.0))
 			(break))
 		(setq gone (+ gone (:x met)))
 		(defq p (+ from (* way (:x met))) face (:y met)
@@ -195,8 +292,8 @@
 			smooth (is-kind face +vox_face_within) v (floor (if smooth p (- p (* n 0.5)))) q (- v (* (floor (/ v (float +vox_side))) (float +vox_side)))
 			c (cell-at (int (:x q)) (int (:y q)) (int (:z q)))
 			;its ink or its paper
-			ink (inked (int (:x q)) (int (:y q)) (int (:z q)))
-			of (as-byte (if ink (:w c) (:z c))) stuff (stuff-of of 0) glow (:z (stuff-of of 1))
+			paper (as-byte (:z c)) ink (as-byte (:w c))
+			of (cond ((= ink paper) paper) (smooth (of-round p paper ink)) ((inked (int (:x q)) (int (:y q)) (int (:z q))) ink) (:t paper)) stuff (stuff-of of 0) more (stuff-of of 1) glow (:z more) finish (as-byte (:x more))
 			tone (:xyz stuff) shines (if (= look +vox_look_plain) 0 (as-byte (:w stuff)))
 			;no two quite alike, but for mirrors
 			grain (fract (* (sin (dot q (vec3 12.9898 78.233 37.719))) 43758.5453))
@@ -211,29 +308,49 @@
 			;how much it mirrors, more the flatter it is looked along
 			flat_on (clamp (- (dot way s)) 0.0 1.0)
 			shine (if (= mirrors 0.0) 0.0 (mix mirrors 1.0 (* (min 1.0 (+ 0.5 (* 2.0 mirrors))) (pow (- 1.0 flat_on) 5.0))))
-			;next to none for most of the way, then all of it at far
-			mist (pow (/ gone far) 8.0))
+			;what the air has of it: next to none for most of the way, then all of
+			;it at far. In space, none
+			mist (if (= about +vox_sky_space) 0.0 (pow (/ gone far) 8.0)))
 		(when smooth
 			;never seen from behind, as an edge of it may be
 			(defq behind (+ (dot way s) 0.02))
 			(if (> behind 0.0) (setq s (normalize (- s (* way behind 1.02))))))
-		(defq lit (lit-at p n s v q off face (if smooth (open-over p s) -1.0)) tint (mix (vec3 1.0) tone metal)
-			out (* tone (mix (+ 0.94 (* 0.12 grain)) 1.0 metal) (- 1.0 shine) (:xyz lit)))
-		;the sun itself in it, smaller and brighter the glossier it is
-		(if (> gloss 0.5)
-			(setq out (+ out (* light tint (:w lit) (* gloss gloss 0.006) (pow (max (dot (reflect way s) sun) 0.0) (pow 2.0 (+ 1.5 (* 0.5 gloss))))))))
-		(if (/= look +vox_look_plain)
-			(progn
-				(defq at (+ (- p v) q (* s off)) glance (reflect way s) matt (* tone (- 1.0 shine)))
-				(setq out (+ out (lamps-at at s glance matt tint gloss) (beam-on p at s glance matt tint gloss)))))
-		;what glows is seen by its own light, and what glows most is white hot
-		;where it is seen straight on
-		(setq out (+ out (* (mix tone (vec3 1.0) (* (ease 0.7 1.0 glow) (pow flat_on 2.0))) glow 1.3)))
-		(setq seen (+ seen (* left (mix out sky mist))) left (* left shine (- 1.0 mist) (mix (vec3 1.0) tone (* 0.5 metal))))
-		(setq way (reflect way s) from (+ p (* s off)))
-		;what is left is too little to look for, the air there will do
-		(if (< (max (:x left) (max (:y left) (:z left))) faint) (break)))
+		(cond
+			((/= (logand finish +vox_finish_clear) 0)
+				;glass: a glimpse of what it mirrors, more of that the flatter it
+				;is looked along, the sun in it, and on through it, tinted
+				(defq back (+ 0.04 (* 0.96 (pow (- 1.0 (max 0.02 (clamp (- (dot way s)) 0.0 1.0))) 5.0))) glance (reflect way s) at (+ p (* s off)))
+				(if (and (> (* back (max (:x left) (max (:y left) (:z left)))) 0.03) (/= look +vox_look_plain))
+					(setq seen (+ seen (* left back (glimpse at glance (as-far at glance (float +vox_side)))))))
+				(setq seen (+ seen (* left light 0.8 (pow (max (dot glance sun) 0.0) 700.0)))
+					left (* left pane_clear (- 1.0 back) tone))
+				(defq on (/ (+ pane_thick 0.5) (max 0.12 (- (dot way s)))))
+				(setq from (+ p (* way on)) gone (+ gone on)))
+			(:t
+				(when (/= (logand finish +vox_finish_panels) 0)
+					(defq in_panel (panelled (+ (- p v) q) s gone))
+					(setq s (:xyz in_panel) tone (* tone (:w in_panel))))
+				(if (/= (logand finish +vox_finish_veined) 0) (setq tone (veined (+ (- p v) q) s tone)))
+				(defq lit (lit-at p n s v q off face (if smooth (open-over p s) -1.0)) tint (mix (vec3 1.0) tone metal)
+					out (* tone (mix (+ 0.94 (* 0.12 grain)) 1.0 metal) (- 1.0 shine) (:xyz lit)))
+				;the sun itself in it, smaller and brighter the glossier it is
+				(if (> gloss 0.5)
+					(setq out (+ out (* light tint (:w lit) (* gloss gloss 0.006) (pow (max (dot (reflect way s) sun) 0.0) (pow 2.0 (+ 1.5 (* 0.5 gloss))))))))
+				(if (/= look +vox_look_plain)
+					(progn
+						(defq at (+ (- p v) q (* s off)) glance (reflect way s) matt (* tone (- 1.0 shine)))
+						(setq out (+ out (lamps-at at s glance matt tint gloss) (beam-on p at s glance matt tint gloss)))))
+				;what glows is seen by its own light, and what glows most is white hot
+				;where it is seen straight on
+				(setq out (+ out (* (mix tone (vec3 1.0) (* (ease 0.7 1.0 glow) (pow flat_on 2.0))) glow 1.3)))
+				(if (> mist 0.001) (setq out (mix out (beyond way) mist)))
+				(setq seen (+ seen (* left out)) left (* left shine (- 1.0 mist) (mix (vec3 1.0) tone (* 0.5 metal))))
+				(setq way (reflect way s) from (+ p (* s off)))
+				;what is left is too little to look for, the air there will do
+				(setq mirrored (+ mirrored 1))
+				(if (or (>= mirrored bounces) (< (max (:x left) (max (:y left) (:z left))) faint)) (break)))))
 	(if (= look +vox_look_steps)
 		(return (vec4 (min (* (vec3 1.0 0.5 0.2) (/ steps 48.0)) (vec3 1.0)) 1.0)))
-	;the last mirror of many has the air in it
-	(vec4 (min (+ seen (* left (air way))) (vec3 1.0)) 1.0))
+	;the last mirror of many has what is beyond in it
+	(if (> (max (:x left) (max (:y left) (:z left))) 0.0) (setq seen (+ seen (* left (beyond way)))))
+	(vec4 (min seen (vec3 1.0)) 1.0))

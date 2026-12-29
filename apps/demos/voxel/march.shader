@@ -12,10 +12,14 @@
 (import "./lean.shader")
 (import "lib/gpu/shaders/kind.shader")
 
+;the world's pictures, a +vox_map each, and what each attribute is of,
+;*vox_stuffs*
 (deftexture voxels)
 (deftexture cells)
 (deftexture inks)
 (deftexture leans)
+(deftexture lamps)
+(deftexture colours)
 
 (defconst steps_most 512 slight "0.0000001"
 	;how far in from where it was carved the surface of what is smooth is
@@ -92,13 +96,14 @@
 
 ;those of a place, blended of the eight blocks about it: each has a plane,
 ;its own surface as near as it knows, and how far off that the place is is
-;what is blended, the nearer a block is to its surface the more of it
+;what is blended, the nearer a block is to its surface the more of it.
 (defun lean-at :vec4 (:vec3 p)
 	(defq q (- (/ p (float +vox_block)) 0.5) i (floor q) f (- q i) out (vec4 0.0) all 0.0)
 	(for (k 0 8)
 		(defq o (vec3 (float (logand k 1)) (float (logand (>> k 1) 1)) (float (>> k 2))) w (vec3 (if (> (:x o) 0.5) (:x f) (- 1.0 (:x f))) (if (> (:y o) 0.5) (:y f) (- 1.0 (:y f))) (if (> (:z o) 0.5) (:z f) (- 1.0 (:z f)))))
-		(defq of (lean-of (+ i o)) much (/ (+ (* (:x w) (:y w) (:z w)) 0.0001) (+ 1.0 (* (:w of) (:w of)))))
-		(setq all (+ all much) out (+ out (* much (vec4 (:xyz of) (+ (:w of) (* (float +vox_block) (dot (:xyz of) (- f o)))))))))
+		(defq of (lean-of (+ i o)) off (+ (:w of) (* (float +vox_block) (dot (:xyz of) (- f o))))
+			much (/ (+ (* (:x w) (:y w) (:z w)) 0.0001) (+ 1.0 (* (:w of) (:w of)))))
+		(setq all (+ all much) out (+ out (* much (vec4 (:xyz of) off)))))
 	(/ out all))
 
 ;how far off the surface of what is smooth a place is, below 0 in it
@@ -115,12 +120,13 @@
 			(if (< (abs (:z way)) slight) slight (:z way)))
 		inv (/ (vec3 1.0) d)
 		on (vec3 (if (> (:x d) 0.0) 1.0 0.0) (if (> (:y d) 0.0) 1.0 0.0) (if (> (:z d) 0.0) 1.0 0.0))
-		v (floor from) gone 0.0 face (float +vox_face_none) last 0.0 inside fine)
+		v (floor from) gone 0.0 face (float +vox_face_none) last 0.0 inside fine how 0)
 	(for (i 0 steps_most)
 		(defq room (room-at (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low)) s (:x room) side (:y room))
 		(defq full (= s 0.0))
 		(when full
-			(if (or (not fine) (= (logand (as-byte (:x (cell-at (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low)))) +vox_is_smooth) 0))
+			(if fine (setq how (as-byte (:x (cell-at (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low))))))
+			(if (= (logand how +vox_is_smooth) 0)
 				(return (vec4 gone face (float i) 1.0)))
 			(setq s 1.0 last gone))
 		(if (or (not full) (> gone leaving)) (setq inside :nil))

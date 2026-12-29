@@ -54,7 +54,7 @@
 			;how many of the attrs, the last, are an instance's
 			(char (length (shader-instances vertex)) 1)
 			;a bit for each picture read filtered, (shader-texture-mips)
-			(char (shader-texture-mips pixel) 1)))
+			(char (shader-texture-mips pixel) 2)))
 	(case (gpu-format)
 		(+gpu_code_msl (bind '(vertex_text fragment_text) (shader-pair-text vertex pixel +render_msl_by ".msl"
 					;check off, the two it is called with are the two this was

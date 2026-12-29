@@ -584,7 +584,7 @@ enum
 };
 
 // the most pictures the pixel shader of a pair can read from
-static const Uint8 max_pair_textures = 8;
+static const Uint8 max_pair_textures = 16;
 static const Uint8 max_pair_attrs = 16;
 
 struct Pair
@@ -614,7 +614,7 @@ struct Pair
 	Uint8 num_textures;
 	// a bit for each picture read filtered, blended from the pixels round a
 	// place and from its copies each half the size, as many as it is far off
-	Uint8 mips;
+	Uint16 mips;
 	// flat: no depth, a sample a pixel, and what it draws is put where it
 	// goes, not over what is there. What a frame that is all a pixel shader
 	// is drawn with, and it can be drawn some rows at a time
@@ -780,7 +780,7 @@ void *host_gpu_pair_create(const char *vertex, uint64_t vertex_size, const char 
 	pair->num_textures = textures > max_pair_textures ? max_pair_textures : textures;
 	auto instance = layout[3 + layout[0]];
 	pair->num_instance = instance > pair->num_attrs ? pair->num_attrs : instance;
-	pair->mips = layout[4 + layout[0]] & (Uint8)((1 << pair->num_textures) - 1);
+	pair->mips = (layout[4 + layout[0]] | (layout[5 + layout[0]] << 8)) & ((1 << pair->num_textures) - 1);
 	pair->stride = 0;
 	pair->inst_stride = 0;
 	for (int i = 0; i < pair->num_attrs; ++i)

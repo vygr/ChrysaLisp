@@ -1,0 +1,54 @@
+(report-header "Voxel's fields: no cell of its halls or its station is of more than the two colours it can have")
+
+(import "tests/lib/gpu/shaders/shade_kit.inc")
+(import "apps/demos/voxel/grid.inc")
+
+;how many colours what is there of a cell is of, 3 for more than its ink and its paper
+(defq vf_shader (shader-from-text (cat (shader-text (cat +vox_root "field.shader")) {
+(defun colours :int (:vec3 low :int scene)
+	(defq one -1 two -1 more 0)
+	(for (i 0 512)
+		(defq at (+ low (vec3 (float (logand i 7)) (float (logand (>> i 3) 7)) (float (>> i 6))) 0.5))
+		(when (< (field at scene) 0.0)
+			(defq of (matter at scene))
+			(if (and (/= of one) (/= of two))
+				(if (< one 0) (setq one of) (if (< two 0) (setq two of) (setq more 1))))))
+	(+ (if (< one 0) 0 1) (if (< two 0) 0 1) more))
+}))
+	vf_colours (shader-vp-func vf_shader 'colours))
+
+(defun vf-row (scene from by n)
+	; (vf-row scene from by n) -> ((num cell) ...)
+	;how many colours each cell of a row has, so many of them from one on
+	(defq out (list) at from)
+	(while (>= (-- n) 0)
+		(push out (list (vf_colours (apply (const doubles) (map (# (n2d (* %0 +vox_cell))) at)) scene) at))
+		(setq at (map (const +) at by)))
+	out)
+
+(defun vf-true (msg scene &rest rows)
+	; (vf-true msg scene [(from by n) ...])
+	;has some of a world's rows anything there, and no cell of more than two colours
+	(defq cells (apply (const cat) (map (lambda ((from by n)) (vf-row scene from by n)) rows)))
+	(assert-list-eq msg '(:t ()) (list (some (# (> (first %0) 0)) cells) (map (const second) (filter (# (> (first %0) 2)) cells)))))
+
+;a well is 64 cells across with its middle at 32, its edge 13 from that, the
+;pillars are at each 16, and a storey is 32 high with its floor on the second
+(each (lambda (level)
+		(defq floor_at (+ (* level 32) 1))
+		(vf-true (cat "a floor and a well's rim over it, storey " (str (inc level))) +vox_scene_halls
+			(list (list 8 floor_at 32) '(1 0 0) 24) (list (list 8 (inc floor_at) 32) '(1 0 0) 24) (list (list 16 floor_at 16) '(1 0 1) 16)
+			(list (list 0 floor_at 17) '(1 0 0) 20))
+		(vf-true "its rail and posts, and a pillar from its foot to the vault" +vox_scene_halls
+			(list (list 19 (+ floor_at 1) 32) '(0 1 0) 7) (list (list 16 (- floor_at 1) 16) '(0 1 0) 32) (list (list 17 (- floor_at 1) 17) '(0 1 0) 32)))
+	'(0 1 2))
+(vf-true "a pool's edge" +vox_scene_halls (list '(16 0 32) '(1 0 0) 6) (list '(22 0 22) '(1 0 1) 4))
+(vf-true "a tower, its foot to its tip, and its light" +vox_scene_halls (list '(0 98 0) '(0 1 0) 30) (list '(2 98 1) '(0 1 0) 30) (list '(3 98 0) '(0 1 0) 30))
+(vf-true "a dome of the roof" +vox_scene_halls (list '(8 94 8) '(0 1 0) 10) (list '(2 98 8) '(1 0 0) 14))
+;the station's middle is at 64 72 64, its ring 52 from that
+(vf-true "the station's ring, across it, and along its walls and windows" +vox_scene_station
+	(list '(110 72 72) '(1 0 0) 14) (list '(110 68 72) '(1 0 0) 14) (list '(110 76 72) '(1 0 0) 14) (list '(120 72 40) '(0 0 1) 48) (list '(120 75 40) '(0 0 1) 48))
+(vf-true "a spoke, where it goes in to the garden and to the ring" +vox_scene_station
+	(list '(76 72 67) '(1 0 0) 40) (list '(76 68 64) '(1 0 0) 40) (list '(82 66 64) '(0 1 0) 12) (list '(83 66 67) '(0 1 0) 12))
+(vf-true "the garden, its pool, and the dome's foot" +vox_scene_station (list '(44 67 66) '(1 0 0) 40) (list '(44 68 68) '(1 0 0) 40) (list '(44 69 70) '(1 0 0) 40))
+(vf-true "and its wings and their spar" +vox_scene_station (list '(66 48 60) '(1 0 0) 52) (list '(80 48 52) '(0 0 1) 24))

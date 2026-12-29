@@ -14,13 +14,21 @@
 ;what each +vox_mat is: its colour, how much it mirrors and how sharp the
 ;sun is in it, 0 to 15 each, how much it glows, 0 to 255, and, of a lamp,
 ;how strongly it lights what is about it, +vox_strong_1 for as much as its
-;colour says
-(defq +vox_stuffs ''(
+;colour says; and how it is finished, the bits of +vox_finish, if it is
+(defq *vox_stuffs* (static-qq (
 	(0x000000 0 0 0 0) (0x5aa63c 0 0 0 0) (0x8a6242 0 0 0 0) (0x9a9890 0 3 0 0) (0x6f8f4a 0 2 0 0) (0xd8bd84 0 0 0 0)
 	(0xd4513c 1 11 0 0) (0xf2c23e 9 12 0 0) (0x5a90c8 4 13 0 0) (0xe8e4da 1 11 0 0) (0x4a4e58 1 7 0 0) (0x3c5a72 9 15 0 0)
-	(0xe6eaf0 12 15 0 0) (0xd9824a 8 9 0 0) (0x14161c 3 15 0 0) (0x2fa06c 2 12 0 0) (0x1f9fb4 5 15 0 0)
+	(0xe6eaf0 12 15 0 0) (0xd9824a 8 9 0 0) (0x14161c 3 15 0 0 ,+vox_finish_veined) (0x2fa06c 2 12 0 0) (0x1f9fb4 5 15 0 0)
 	(0xffc878 0 0 255 16) (0x70ccff 0 0 255 16) (0xff6cb4 0 0 255 16) (0x98f070 0 0 255 16) (0xffd48c 1 10 150 0)
-	(0xcfc4b0 0 2 0 0) (0x23262e 4 14 0 0) (0xe08a44 0 0 255 100) (0x5078b4 0 0 255 100)))
+	(0xcfc4b0 0 2 0 0) (0x23262e 4 14 0 0) (0xe08a44 0 0 255 100) (0x5078b4 0 0 255 100)
+	(0xb0a08c 0 0 255 16)
+	(0xe8f4f0 0 15 0 0 ,+vox_finish_clear) (0xdcdfe4 1 12 0 0 ,+vox_finish_panels) (0x30353f 1 12 0 0 ,+vox_finish_panels)
+	(0xdcd6ca 1 12 0 0 ,+vox_finish_veined) (0x1d5a44 3 14 0 0 ,+vox_finish_veined) (0xd9c79a 1 12 0 0 ,+vox_finish_veined)
+	(0xc08a80 1 12 0 0 ,+vox_finish_veined) (0x1c2f6e 3 14 0 0 ,+vox_finish_veined) (0xd2b07c 1 12 0 0 ,+vox_finish_veined))))
+
+;which of them whoever flies goes through: none, and what is clear
+(defq *vox_open* (map (lambda ((rgb mirrors gloss glow strong &optional finish))
+	(or (= (!) +vox_mat_none) (/= (logand (ifn finish 0) +vox_finish_clear) 0))) *vox_stuffs*))
 
 ;what is run to make a world, in this order
 (enums +vox_make 0
@@ -95,11 +103,11 @@
 	ok)
 
 (defun vox-colours (stuffs)
-	; (vox-colours ((rgb mirrors gloss glow strong) ...)) -> canvas
-	;a picture of what each attribute is of, from 0 on, +vox_stuffs
+	; (vox-colours ((rgb mirrors gloss glow strong [finish]) ...)) -> canvas
+	;a picture of what each attribute is of, from 0 on, *vox_stuffs*
 	(defq canvas (vox-shared +vox_mats +vox_mats_rows) block (vox-block canvas))
-	(each (lambda ((rgb mirrors gloss glow strong))
-			(buf-set block (* (+ (!) +vox_mats) +int_size) +type_uint (logior glow (<< strong +vox_strong_at)))
+	(each (lambda ((rgb mirrors gloss glow strong &optional finish))
+			(buf-set block (* (+ (!) +vox_mats) +int_size) +type_uint (logior glow (<< strong +vox_strong_at) (<< (ifn finish 0) +vox_finish_at)))
 			(buf-set block (* (!) +int_size) +type_uint (logior rgb (<< mirrors +vox_mirrors_at) (<< gloss +vox_gloss_at)))) stuffs)
 	canvas)
 
@@ -110,7 +118,7 @@
 
 (defun vox-solid? (pictures x y z)
 	; (vox-solid? pictures x y z) -> :t | :nil
-	;is there a voxel there, one that is not seen through. A place goes round
+	;is there a voxel there, one that is not gone through. A place goes round
 	;the cube
 	(bind '(x y z) (map (# (logand %0 +vox_low)) (list x y z)))
 	(defq cz (>> z 3) cu (+ (>> x 3) (* (logand cz +vox_slices_low) +vox_cells)) cv (+ (>> y 3) (* (>> cz +vox_slices_bits) +vox_cells))
@@ -121,4 +129,4 @@
 	(when (/= (logand (>> (vox-int pictures +vox_map_voxels at) bit) 1) 0)
 		(defq cell (vox-int pictures +vox_map_cells (* (+ (* cv +vox_cells_wide) cu) +int_size))
 			inked (logand (>> (vox-int pictures +vox_map_inks at) bit) 1))
-		(/= (logand (if (= inked 0) cell (>> cell +vox_ink_at)) 0xff) +vox_mat_none)))
+		(not (elem-get *vox_open* (logand (if (= inked 0) cell (>> cell +vox_ink_at)) 0xff)))))

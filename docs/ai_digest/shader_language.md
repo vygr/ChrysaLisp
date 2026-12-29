@@ -724,7 +724,8 @@ The host has the calls for it in its GPU table,
 stages and a layout, a byte for how many attrs a vertex has, a byte for the
 cull, and the pixel shader's blend, a byte for the floats of each attr, a
 byte for how many pictures the pixel shader reads, a byte for how many of
-the attrs are an instance's, and a bit for each picture it reads filtered,
+the attrs are an instance's, and two bytes, a bit for each picture it reads
+filtered,
 and the driver makes a pipeline with a depth test, see Shades for the
 blends. A frame is given to it as the one block, a count, then for each
 thing drawn its pair, its mesh, the lengths of the two blocks, the blocks,
@@ -834,9 +835,9 @@ repeat for one read filtered, with no more reads along a slant: eight times
 the reads of a picture read many times a pixel cost more than what they
 stood for. The layout a pair is made with has a byte for how many textures
 the pixel shader has, after the bytes of the attrs, then the instances' and
-a byte of the mask, and a frame has a handle for each, 8 bytes, after the
-two blocks of a draw. A pair can have 8, `+shader_textures_most`, and a ninth
-`deftexture` is an error. A picture read filtered is made on the GPU with
+two bytes of the mask, and a frame has a handle for each, 8 bytes, after the
+two blocks of a draw. A pair can have 16, `+shader_textures_most`, and a
+seventeenth `deftexture` is an error. A picture read filtered is made on the GPU with
 its copies, `(gpu-picture pixels width height mips)`, and a strip's child
 makes it so for a pair that reads it filtered.
 

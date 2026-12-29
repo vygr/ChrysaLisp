@@ -88,7 +88,7 @@
 ; these lists are not + constants, a prebound list would be run as a form
 ;the most pictures a pixel shader reads, as many as the host binds to a
 ;pair, max_pair_textures of src/host/gpu_sdl3.cpp
-(defq +shader_textures_most 8)
+(defq +shader_textures_most 16)
 
 ;which triangles of a draw are left out: none, those that face away, their
 ;back to us, or those that face us. As a strip, the native code and the
