@@ -8,16 +8,11 @@
 ; so no rounding ever leaves it in the one it has gone out of.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "./layout.shader")
-(import "./lean.shader")
+(import "./tree.shader")
 (import "lib/gpu/shaders/kind.shader")
 
-;the world's pictures, a +vox_map each, and what each attribute is of,
+;the lamps hung in each room of the world, and what each attribute is of,
 ;*vox_stuffs*
-(deftexture voxels)
-(deftexture cells)
-(deftexture inks)
-(deftexture leans)
 (deftexture lamps)
 (deftexture colours)
 
@@ -38,69 +33,49 @@
 	;how square to the voxels a face is that is taken to be so
 	square_by 0.9995
 	;what a block's byte of how far off may be out by, and a little over
-	face_spare 0.15
-	voxels_px (vec2 (/ 1.0 (float +vox_wide)) (/ 1.0 (float +vox_high)))
-	cells_px (vec2 (/ 1.0 (float +vox_cells_wide)) (/ 1.0 (float +vox_cells_high))))
+	face_spare 0.15)
 
 ;one channel of a pixel, 0 to 1, as the byte it is
 (defun as-byte :int (:float c)
 	(int (+ (* c (float +vox_byte)) 0.5)))
 
-;where the int a voxel's bit is in is in its picture, and that bit of it
-(defun int-px :vec2 (:int x y z)
-	(defq cz (>> z +vox_cell_bits) n (logior (logand (>> z 1) 1) (logand (>> x 1) 2) (logand y 4) (<< (logand z 4) 1)))
-	(* (+ (vec2 (float (+ (* (cell-across (>> x +vox_cell_bits) cz) +vox_px) (logand n +vox_px_low))) (float (+ (* (cell-down (>> y +vox_cell_bits) cz) +vox_px) (>> n +vox_px_bits)))) 0.5) voxels_px))
-
-(defun bit-of :bool (:vec4 p :int x y z)
-	(defq b (logior (logand x +vox_px_low) (<< (logand y +vox_px_low) +vox_bit_y_at) (<< (logand z 1) +vox_bit_z_at))
-		c (cond ((< b 8) (:z p)) ((< b 16) (:y p)) ((< b 24) (:x p)) (:t (:w p))))
-	(/= (logand (>> (as-byte c) (logand b 7)) 1) 0))
-
-;the attribute of the cell a voxel is in, and its blocks
-(defun cell-at :vec4 (:int x y z)
-	(defq cz (>> z +vox_cell_bits))
-	(texture cells (* (+ (vec2 (float (cell-across (>> x +vox_cell_bits) cz)) (float (cell-down (>> y +vox_cell_bits) cz))) 0.5) cells_px)))
-
 ;is a voxel that is there of its cell's ink, or else of its paper
 (defun inked :bool (:int x y z)
-	(bit-of (texture inks (int-px x y z)) x y z))
+	(bit-of (inks-of (elem-get tree (+ (cell-of x y z) 1)) x y z) x y z))
 
-;is one that is there seen through, its colour none
-(defun clear :bool (:vec4 c :int x y z)
-	(defq paper (as-byte (:z c)) ink (as-byte (:w c)))
+;is one that is there seen through, its colour none, by its cell's two ints
+(defun clear :bool (:int head rest_at x y z)
+	(defq paper (paper-of head) ink (ink-of head))
 	(if (and (/= paper +vox_mat_none) (/= ink +vox_mat_none)) (return :nil))
-	(= (if (inked x y z) ink paper) +vox_mat_none))
+	(= (if (bit-of (inks-of rest_at x y z) x y z) ink paper) +vox_mat_none))
 
 ;is there a voxel at a place in the cube, to be seen
 (defun solid :bool (:int x y z)
-	(if (not (bit-of (texture voxels (int-px x y z)) x y z)) (return :nil))
-	(not (clear (cell-at x y z) x y z)))
+	(defq cell (cell-of x y z) head (elem-get tree cell))
+	(if (= (blocks-of head) 0) (return :nil))
+	(defq rest_at (elem-get tree (+ cell 1)))
+	(if (not (bit-of (voxels-of rest_at x y z) x y z)) (return :nil))
+	(not (clear head rest_at x y z)))
 
 ;how many voxels each way the empty thing is that has this voxel, 0 for
 ;one that is there, and how many of them there are on each side of it but
-;itself: an empty cell has those about it that are empty too
-(defun room-at :vec2 (:int x y z)
-	(defq c (cell-at x y z))
-	(when (= (as-byte (:y c)) 0)
-		(defq side (* (float +vox_cell) (float (- (as-byte (:z c)) 1))))
-		(return (vec2 (float +vox_cell) side)))
-	(if (= (logand (>> (as-byte (:y c)) (logior (logand (>> x 2) 1) (logand (>> y 1) 2) (logand z 4))) 1) 0)
-		(return (vec2 (float +vox_block) 0.0)))
+;itself: an empty cell has those about it that are empty too. And how its cell
+;is, the bits of +vox_is
+(defun room-at :vec3 (:int x y z)
+	(defq cell (cell-of x y z) head (elem-get tree cell))
+	(when (= (blocks-of head) 0)
+		(defq side (* (float +vox_cell) (float (- (paper-of head) 1))))
+		(return (vec3 (float +vox_cell) side 0.0)))
+	(if (= (logand (>> (blocks-of head) (logior (logand (>> x 2) 1) (logand (>> y 1) 2) (logand z 4))) 1) 0)
+		(return (vec3 (float +vox_block) 0.0 0.0)))
 	;the int read for the one voxel has all 8 of the 2 by 2 by 2 it is of,
 	;the same bits of a byte of each of its two slices
-	(defq held (texture voxels (int-px x y z)) both (if (= (logand y 2) 0) (logior (as-byte (:z held)) (as-byte (:x held))) (logior (as-byte (:y held)) (as-byte (:w held)))))
-	(vec2 (cond
+	(defq rest_at (elem-get tree (+ cell 1)) held (voxels-of rest_at x y z) rows (>> held (<< (logand y 2) 2)) both (logand (logior rows (>> rows (<< 1 +vox_bit_z_at))) +vox_byte))
+	(vec3 (cond
 		((= (logand (>> both (logand x 2)) quad) 0) 2.0)
 		((not (bit-of held x y z)) 1.0)
-		((clear c x y z) 1.0)
-		(:t 0.0)) 0.0))
-
-;the way out of a block, and how far off a surface its middle is
-(defun lean-of :vec4 (:vec3 b)
-	(defq x (logand (int (:x b)) +vox_blocks_low) y (logand (int (:y b)) +vox_blocks_low) z (logand (int (:z b)) +vox_blocks_low)
-		p (texture leans (/ (+ (vec2 (float (+ x (* (logand z +vox_leans_slices_low) +vox_blocks)))
-			(float (+ y (* (>> z +vox_leans_slices_bits) +vox_blocks)))) 0.5) (vec2 (float +vox_leans_wide) (float +vox_leans_high)))))
-	(lean-unpack (as-byte (:z p)) (as-byte (:y p)) (as-byte (:x p)) (as-byte (:w p))))
+		((clear head rest_at x y z) 1.0)
+		(:t 0.0)) 0.0 (float (how-of head))))
 
 ;those of a place, blended of the eight blocks about it: each has a plane,
 ;its own surface as near as it knows, and how far off that the place is is
@@ -192,7 +167,7 @@
 		(defq room (room-at (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low)) s (:x room) side (:y room))
 		(defq full (= s 0.0))
 		(when full
-			(if fine (setq how (as-byte (:x (cell-at (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low))))))
+			(if fine (setq how (int (:z room))))
 			(if (= (logand how +vox_is_smooth) 0)
 				(return (vec4 gone face (float i) 1.0)))
 			(if (and cut (= gone 0.0) (<= (off-at from which how) 0.0))

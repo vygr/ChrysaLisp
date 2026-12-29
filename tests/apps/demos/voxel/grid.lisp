@@ -3,12 +3,12 @@
 (import "tests/lib/gpu/shaders/shade_kit.inc")
 (import "apps/demos/voxel/grid.inc")
 
-(defq vg_pictures (vox-pictures) vg_colours (vox-colours *vox_stuffs*) vg_lamp (shader-load (cat +vox_root "lamp.shader"))
+(defq vg_world (vox-world) vg_colours (vox-colours *vox_stuffs*) vg_lamp (shader-load (cat +vox_root "lamp.shader"))
 	vg_way (doubles +double_0 +double_0 +double_1) vg_none (doubles +double_0 +double_0 +double_0))
 (bind '(vg_off vg_of vg_out vg_index) (map (# (shader-vp-func vg_lamp %0)) '(world-off world-of lamp-off lamp-index)))
 
 (defq +vg_down 32 +vg_rooms (* +vox_lamps +vox_lamps +vox_lamps)
-	;what the kernels are given, a +vox_map each: the pictures as far down as
+	;what the kernels are given, a +vox_map each: the grids as far down as
 	;+vg_down cells, all the cube of 256 voxels up and 128 deep is in that
 	vg_blocks (map (const str-alloc) (list (* +vox_wide 4 +vg_down +int_size) (* +vox_cells_wide +vg_down +int_size)
 		(* +vox_wide 4 +vg_down +int_size) +int_size (* +vg_rooms +int_size))))
@@ -17,14 +17,16 @@
 	; (vg-block map_at) -> str
 	(elem-get vg_blocks map_at))
 
-(defun vg-keep (map_at from n)
-	; (vg-keep map_at from n)
-	;so many ints a kernel made, from one on, put in the picture
-	(defq made (vg-block map_at) kept (vox-block (elem-get vg_pictures map_at)))
-	(while (> n 0)
-		(buf-set kept (* from +int_size) +type_uint (get-uint made (* from +int_size)))
-		(++ from)
-		(-- n)))
+(defun vg-zeros (n)
+	; (vg-zeros num) -> str
+	;so many bytes, each 0, which those of a (str-alloc) need not be
+	(defq out (char 0 8))
+	(while (< (length out) n) (setq out (cat out out)))
+	(slice out 0 n))
+
+(defun vg-int (block i)
+	; (vg-int str num) -> num
+	(get-uint block (* i +int_size)))
 
 (defun vg-kernel (file)
 	; (vg-kernel file) -> (program native)
@@ -44,20 +46,19 @@
 (defun vg-lamp-in (x y z)
 	; (vg-lamp-in x y z) -> num
 	;the lamp of the room a voxel is in
-	(vox-int vg_pictures +vox_map_lamps (* (vg_index (vg-place x y z)) +int_size)))
+	(vg-int (vg-block +vox_map_lamps) (vg_index (vg-place x y z))))
 
-(assert-list-eq "a picture for each map, and a maker for each run" (list +vox_map_size +vox_make_size) (list (length vox_sizes) (length vox_makers)))
-(assert-true "each maker reads only what is made before it" (every (lambda ((& & & reads &ignore)) (defq run (!)) (every (# (< %0 run)) reads)) vox_makers))
+(assert-list-eq "a size for each grid, and a maker for each run" (list +vox_map_size +vox_make_size) (list (length vox_sizes) (length vox_makers)))
+(assert-true "each maker reads only what is made before it" (every (lambda ((& & reads &ignore)) (defq run (!)) (every (# (< %0 run)) reads)) vox_makers))
 
 ;the lamps of each world: some, each all in the open, and what glows round it in its own room
 (defq vg_lamps (vg-kernel "lamps.shader") vg_field (shader-vp-func vg_lamp 'field))
 (defun vg-lamps-of (scene)
 	; (vg-lamps-of scene) -> ((num room) ...)
 	(vg-run vg_lamps (list (list 'scene scene)) 0 +vg_rooms (list (vg-block +vox_map_lamps)))
-	(vg-keep +vox_map_lamps 0 +vg_rooms)
 	(defq out (list) i 0)
 	(while (< i +vg_rooms)
-		(if (/= (defq lamp (vox-int vg_pictures +vox_map_lamps (* i +int_size))) 0) (push out (list lamp i)))
+		(if (/= (defq lamp (vg-int (vg-block +vox_map_lamps) i)) 0) (push out (list lamp i)))
 		(++ i))
 	out)
 
@@ -76,23 +77,28 @@
 		(assert-true "and hangs clear of what is there" (every (# (> (vg_field (apply (const vg-place) (vg-lamp-at %0)) scene) +double_0)) hung)))
 	(list +vox_scene_isles +vox_scene_caves +vox_scene_towers +vox_scene_noise +vox_scene_shapes +vox_scene_halls +vox_scene_station +vox_scene_chapel +vox_scene_library))
 
-;a cell carved, coloured and inked, and each of its voxels asked for
-(defq vg_carve (vg-kernel "carve.shader") vg_cells (vg-kernel "cells.shader") vg_inks (vg-kernel "inks.shader"))
+;a cell carved, coloured, inked and packed, and each of its voxels asked for
+(defq vg_carve (vg-kernel "carve.shader") vg_cells (vg-kernel "cells.shader") vg_inks (vg-kernel "inks.shader") vg_mark (vg-kernel "marks.shader") vg_pack (vg-kernel "pack.shader")
+	;the one cell is all that keeps anything, so it is at the start of the pool
+	vg_row (* +vox_cells_wide +vg_down +int_size) vg_marks (vg-zeros vg_row) vg_starts (vg-zeros (/ vg_row +vox_group)) vg_tree (str-alloc (* 2 vg_row)) vg_pool (str-alloc (* 2 +vox_ints +int_size)))
+(elem-set vg_world +vox_part_pool (vox-ints (* 2 +vox_ints)))
+
 (defun vg-cell (scene cx cy cz)
 	; (vg-cell scene cx cy cz) -> num
-	;the int of one, made
-	(defq vals (list (list 'scene scene)) lamps (vg-block +vox_map_lamps)
-		u (+ cx (* (logand cz +vox_slices_low) +vox_cells)) v (+ cy (* (>> cz +vox_slices_bits) +vox_cells)))
-	(defq rows (map (# (+ (* (+ (* v 4) %0) +vox_wide) (* u 4))) '(0 1 2 3)))
-	(each (lambda (from)
-		(vg-run vg_carve vals from 4 (list lamps (vg-block +vox_map_voxels)))
-		(vg-keep +vox_map_voxels from 4)) rows)
-	(vg-run vg_cells vals (+ (* v +vox_cells_wide) u) 1 (list (vg-block +vox_map_voxels) lamps (vg-block +vox_map_cells)))
-	(vg-keep +vox_map_cells (+ (* v +vox_cells_wide) u) 1)
-	(each (lambda (from)
-		(vg-run vg_inks vals from 4 (list (vg-block +vox_map_cells) lamps (vg-block +vox_map_inks)))
-		(vg-keep +vox_map_inks from 4)) rows)
-	(vox-int vg_pictures +vox_map_cells (* (+ (* v +vox_cells_wide) u) +int_size)))
+	;the int of one, made, and it put in the world
+	(defq vals (list (list 'scene scene)) lamps (vg-block +vox_map_lamps) voxels (vg-block +vox_map_voxels) cells (vg-block +vox_map_cells) inks (vg-block +vox_map_inks)
+		u (+ cx (* (logand cz +vox_slices_low) +vox_cells)) v (+ cy (* (>> cz +vox_slices_bits) +vox_cells)) at (+ (* v +vox_cells_wide) u)
+		rows (map (# (+ (* (+ (* v +vox_px) %0) +vox_wide) (* u +vox_px))) '(0 1 2 3)))
+	(each (# (vg-run vg_carve vals %0 +vox_px (list lamps voxels))) rows)
+	(vg-run vg_cells vals at 1 (list voxels lamps cells))
+	(each (# (vg-run vg_inks vals %0 +vox_px (list cells lamps inks))) rows)
+	(vg-run vg_mark '() at 1 (list cells voxels vg_marks))
+	(vg-run vg_pack '() at 1 (list vg_marks vg_starts cells voxels inks vg_tree vg_pool))
+	(set-int vg_marks (* at +int_size) 0)
+	(assert-eq "a cell is the one its place says" at (vox-cell-index cx cy cz))
+	(each (# (buf-set (elem-get vg_world +vox_part_tree) (* %0 +int_size) +type_uint (vg-int vg_tree %0))) (list (* 2 at) (inc (* 2 at))))
+	(times (* 2 +vox_ints) (buf-set (elem-get vg_world +vox_part_pool) (* (!) +int_size) +type_uint (vg-int vg_pool (!))))
+	(vg-int cells at))
 
 (defun vg-right (scene cx cy cz)
 	; (vg-right scene cx cy cz) -> (some_there wrong)
@@ -102,7 +108,7 @@
 		(defq x (+ (* cx +vox_cell) (logand i 7)) y (+ (* cy +vox_cell) (logand (>> i 3) 7)) z (+ (* cz +vox_cell) (>> i 6))
 			in (< (vg_off (vg-place x y z) scene lamp) +double_0))
 		(if in (++ there))
-		(if (nql in (vox-solid? vg_pictures x y z)) (++ wrong))
+		(if (nql in (vox-solid? vg_world x y z)) (++ wrong))
 		(++ i))
 	(list there wrong))
 
@@ -129,7 +135,7 @@
 (assert-true "and none is wrong" (every (# (= (second %0) 0)) vg_row))
 
 ;how far off the nearest cell with anything is, along the one way
-(defq vg_room (vg-kernel "room.shader") vg_from (str-alloc (* +vox_cells_wide +vox_cells_high +int_size)) vg_rooms (str-alloc (length vg_from)))
+(defq vg_room (vg-kernel "room.shader") vg_from (vg-zeros (* +vox_cells_wide +vox_cells_high +int_size)) vg_rooms (str-alloc (length vg_from)))
 (set-int vg_from (* 40 +int_size) 1)
 (vg-run vg_room (list (list 'axis +vox_axis_x)) 0 +vox_cells (list vg_from vg_from vg_rooms))
 (assert-list-eq "a cell's room, by how far off it is, no more than the most" (list 0 1 1 5 +vox_room_most +vox_room_most)
@@ -137,9 +143,67 @@
 
 ;the way out of a block, packed in 32 bits and back
 (defq vg_lean (shader-from-text (cat (shader-text (cat +vox_root "lean.shader"))
-	"\n(defun there :vec4 (:vec3 way :float off) (defq p (lean-pack way off)) (lean-unpack (logand p 255) (logand (>> p 8) 255) (logand (>> p 16) 255) (logand (>> p 24) 255)))\n"))
+	"\n(defun there :vec4 (:vec3 way :float off) (defq p (lean-pack way off)) (lean-unpack p))\n"))
 	vg_back (shader-vp-func vg_lean 'there))
 (assert-true "a way comes back as it was, any way it points" (every (lambda (way)
 	(defq way (vec-norm (apply (const doubles) (map (const n2d) way))))
 	(sk-near? (map (const n2q) (push (map! (# %0) (list way)) +double_3)) (map (const n2q) (vg_back way +double_3)) 0.1))
 	'((0 1 0) (0 -1 0) (1 0 0) (0 0 -1) (1 2 3) (-3 1 -2) (2 -5 -1) (-1 -1 -1))))
+
+;which cells are seen: of five full ones each way, all smooth, the one in the
+;middle is not and one at a side is, and nor is one by the cube's wall shut in
+(defq vg_all (* +vox_cells_wide +vox_cells_high +int_size) vg_marks (vg-zeros vg_all) vg_seen (str-alloc vg_all) vg_five '(10 11 12 13 14))
+(defun vg-mark (block mark x y z)
+	(set-int block (* (vox-cell-index x y z) +int_size) mark))
+(each (lambda (x) (each (lambda (y) (each (lambda (z) (vg-mark vg_marks (+ +vox_mark_full +vox_mark_smooth) x y z)) vg_five)) vg_five)) vg_five)
+(vg-mark vg_marks (+ +vox_mark_full +vox_mark_smooth) 0 20 20)
+(vg-mark vg_marks +vox_mark_voxels 30 30 30)
+(defq vg_see (vg-kernel "seen.shader"))
+(assert-list-eq "a smooth cell with full ones all about it is not seen, but by a wall, and nor is one not smooth" '(:nil :t :t :nil)
+	(map (lambda ((x y z))
+			(defq at (vox-cell-index x y z))
+			(vg-run vg_see '() at 1 (list vg_marks vg_seen))
+			(bits? (vg-int vg_seen at) +vox_mark_seen))
+		'((12 12 12) (10 12 12) (0 20 20) (30 30 30))))
+
+;which pieces of the leans are kept for one cell that is seen
+(defq vg_seen (vg-zeros vg_all) vg_pieces (str-alloc (* +vox_pieces +vox_pieces +vox_pieces +int_size)) vg_piece (vg-kernel "pieces.shader"))
+(vg-mark vg_seen +vox_mark_seen 40 40 40)
+(assert-list-eq "those as far off it as a place that is lit asks, and no further, on a slant as well" '(1 1 1 0 0 0)
+	(map (lambda ((x y z))
+			(defq at (+ x (* +vox_pieces (+ y (* +vox_pieces z)))))
+			(vg-run vg_piece '() at 1 (list vg_seen vg_pieces))
+			(vg-int vg_pieces at))
+		'((20 20 20) (18 20 20) (21 21 21) (18 18 20) (17 20 20) (0 0 0))))
+
+;the leans of a run of pieces, two of them kept, after one before any
+(defq vg_kept (vg-zeros (* +vox_group +int_size)) vg_from (str-alloc +int_size) vg_leans (vg-zeros (* +vox_leans_wide 16 +int_size))
+	vg_table (str-alloc (* +vox_group +int_size)) vg_out (str-alloc (* 3 +vox_piece_ints +int_size)))
+(each (# (set-int vg_kept (* %0 +int_size) 1)) '(1 5))
+(set-int vg_from 0 1)
+;block 21 2 3
+(set-int vg_leans (* (+ 21 (* 3 +vox_blocks) (* 2 +vox_leans_wide)) +int_size) 77)
+(vg-run (vg-kernel "pack_leans.shader") '() 0 6 (list vg_kept vg_from vg_leans vg_table vg_out))
+(assert-list-eq "the table has where each is, and 0 for one that is not kept" '(0 1 0 0 0 2) (map (# (vg-int vg_table %0)) '(0 1 2 3 4 5)))
+(assert-eq "and a block's is in its own piece, by where in it it is" 77 (vg-int vg_out (+ (* 2 +vox_piece_ints) 1 (* 2 +vox_piece) (* 3 +vox_piece +vox_piece))))
+
+(assert-true "a new world has nothing in it, and a buffer for each part of the tree" (and (= (length (vox-reads (vox-world))) (- +vox_part_gen +vox_part_tree)) (not (vox-solid? (vox-world) 1 2 3))))
+
+;a whole one, carved and packed by the GPU, asked at places all over it
+(cond
+	((= (gpu-format) +gpu_code_none) (test-skip "a world carved whole" "this host has no GPU"))
+	((notevery (const second) (vox-kernels)) (test-skip "a world carved whole" "this GPU's driver can not build the field in a while"))
+	(:t (assert-eq "the GPU carves a world and packs it" :t (vox-carve vg_world +vox_scene_shapes))
+		(vg-lamps-of +vox_scene_shapes)
+		(defq vg_wrong 0 vg_some 0)
+		(times 2000
+			(bind '(x y z) (map (lambda (_) (random +vox_side)) '(0 1 2)))
+			;glass is there, and gone through
+			(defq at (vg-place x y z) lamp (vg-lamp-in x y z) in (and (< (vg_off at +vox_scene_shapes lamp) +double_0)
+				(not (elem-get *vox_open* (vg_of at +vox_scene_shapes lamp)))))
+			(if in (++ vg_some))
+			(if (nql in (vox-solid? vg_world x y z)) (++ vg_wrong)))
+		(assert-true "some of it is solid, and most is not" (< 20 vg_some 1500))
+		(assert-eq "each place is as the field has it" 0 vg_wrong)
+		(assert-true "it is a fifth of what its grids are, or less" (< (reduce + (map (# (buf-size (first %0))) (vox-reads vg_world)) 0) 66000000))
+		(vox-kernels-free)))

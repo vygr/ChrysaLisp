@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Voxel, its world: its pictures in shared memory, the voxels, their
-; cells, which are ink, how each block leans and the lamps, laid out as
-; ./names.inc says, that the GPU carves and the frame's shader looks through.
+; Voxel, its world: the grids the GPU carves it in, the voxels, their
+; cells, which are ink and how each block leans, and the tree they are
+; packed in, ./tree.shader, in shared memory, that the frame's shader looks through.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/kernel.inc")
@@ -100,41 +100,57 @@
 ;which of them whoever flies goes through: none, and what is clear
 (defq *vox_open* (map (# (or (= (first %0) +vox_mat_none) (bits? (last %0) +vox_finish_clear))) *vox_stuffs*))
 
-;the pictures the frame's shader has, in the order it has them: a world's,
+;the pictures the frame's shader has, in the order it has them: the lamps,
 ;the table of what a colour is of, what space is drawn of, and the sheets
-;that are laid on
+;that are laid on. A world's buffers are after them, (vox-reads)
 (enums +vox_slot 0
-	(enum voxels cells inks leans lamps colours sky planet_map planet_info planet_cloud panels marble walls road))
+	(enum lamps colours sky planet_map planet_info planet_cloud panels marble walls road))
 
 ;what is run to make a world, in this order
 (enums +vox_make 0
-	(enum lamps carve cells inks leans room_x room_y room_z))
+	(enum lamps carve cells inks leans room_x room_y room_z marks seen pieces cell_sums piece_sums pack pack_leans))
 
-;how wide and high each picture is, a +vox_map each
+;how many rows and how wide each grid is, a +vox_map each
 (defq vox_sizes (list (list +vox_wide +vox_high) (list +vox_cells_wide +vox_cells_high) (list +vox_wide +vox_high) (list +vox_leans_wide +vox_leans_high)
-		(list +vox_lamps_wide +vox_lamps))
-	;and of each run, a +vox_make: its kernel, the picture what it makes is laid
-	;out as, whether it is that picture, which runs before it it reads, and
-	;what it is told but the world
+		(list +vox_lamps_wide +vox_lamps) (list (* +vox_pieces +vox_pieces) +vox_pieces)
+		(list (/ +vox_cells_wide +vox_group) +vox_cells_high) (list (/ (* +vox_pieces +vox_pieces) +vox_group) +vox_pieces))
+	;and of each run, a +vox_make: its kernel, the grid what it makes is laid
+	;out as, which runs before it it reads, and what it is told but the world
 	vox_makers (list
-		(list "lamps.shader" +vox_map_lamps :t '() '())
-		(list "carve.shader" +vox_map_voxels :t (list +vox_make_lamps) '())
-		(list "cells.shader" +vox_map_cells :nil (list +vox_make_carve +vox_make_lamps) '())
-		(list "inks.shader" +vox_map_inks :t (list +vox_make_cells +vox_make_lamps) '())
-		(list "leans.shader" +vox_map_leans :t (list +vox_make_lamps) '())
-		(list "room.shader" +vox_map_cells :nil (list +vox_make_cells +vox_make_cells) (list (list 'axis +vox_axis_x)))
-		(list "room.shader" +vox_map_cells :nil (list +vox_make_cells +vox_make_room_x) (list (list 'axis +vox_axis_y)))
-		(list "room.shader" +vox_map_cells :t (list +vox_make_cells +vox_make_room_y) (list (list 'axis +vox_axis_z))))
+		(list "lamps.shader" +vox_map_lamps '() '())
+		(list "carve.shader" +vox_map_voxels (list +vox_make_lamps) '())
+		(list "cells.shader" +vox_map_cells (list +vox_make_carve +vox_make_lamps) '())
+		(list "inks.shader" +vox_map_inks (list +vox_make_cells +vox_make_lamps) '())
+		(list "leans.shader" +vox_map_leans (list +vox_make_lamps) '())
+		(list "room.shader" +vox_map_cells (list +vox_make_cells +vox_make_cells) (list (list 'axis +vox_axis_x)))
+		(list "room.shader" +vox_map_cells (list +vox_make_cells +vox_make_room_x) (list (list 'axis +vox_axis_y)))
+		(list "room.shader" +vox_map_cells (list +vox_make_cells +vox_make_room_y) (list (list 'axis +vox_axis_z)))
+		(list "marks.shader" +vox_map_cells (list +vox_make_room_z +vox_make_carve) '())
+		(list "seen.shader" +vox_map_cells (list +vox_make_marks) '())
+		(list "pieces.shader" +vox_map_pieces (list +vox_make_seen) '())
+		(list "sums.shader" +vox_map_cell_groups (list +vox_make_marks) '())
+		(list "sums.shader" +vox_map_piece_groups (list +vox_make_pieces) '())
+		;what each has to keep first, (vox-pack), then what it is packed of
+		(list "pack.shader" +vox_map_cells (list +vox_make_marks +vox_make_room_z +vox_make_carve +vox_make_inks) '())
+		(list "pack_leans.shader" +vox_map_pieces (list +vox_make_pieces +vox_make_leans) '()))
+	;and of the last two, what (vox-pack) is given of each: the run, the one
+	;that says how much each run of +vox_group keeps, the part of the world
+	;it makes, its pool the one after, how many ints of that to each, and to
+	;a unit of its pool, and how many units are in that before any
+	vox_packers (list
+		(list +vox_make_pack +vox_make_cell_sums +vox_part_tree 2 +vox_ints 0)
+		(list +vox_make_pack_leans +vox_make_piece_sums +vox_part_lean_table 1 +vox_piece_ints 1))
 	;the kernels once built, a (program kernel pace) each
 	vox_kernels (list))
 
 (defun vox-kernels ()
 	; (vox-kernels) -> ((program kernel pace) ...)
-	;the makers on this node's GPU, built the once
+	;the makers on this node's GPU, built the once, a kernel :nil for one
+	;its driver can not build in a while, the field is a big one
 	(if (empty? vox_kernels)
 		(setq vox_kernels (map (lambda ((file &ignore))
 				(defq program (shader-load (cat +vox_root file)))
-				(list program (shader-gpu-kernel program) (list +sh_piece_least))) vox_makers)))
+				(list program (shader-gpu-kernel-tried program) (list +sh_piece_least))) vox_makers)))
 	vox_kernels)
 
 (defun vox-kernels-free ()
@@ -147,34 +163,91 @@
 	;a picture in memory the GPU's child reads too
 	(ifn (canvas-shared w h 1) (throw "Voxel, no shared memory for a picture !" (list w h))))
 
-(defun vox-pictures ()
-	; (vox-pictures) -> (canvas ...)
-	;all of them, with nothing in them
-	(map (lambda ((w h)) (def (defq canvas (vox-shared w h)) :picture_gen 0) canvas) vox_sizes))
-
 (defun vox-block (canvas)
 	; (vox-block canvas) -> buf
 	;the ints of a picture
 	(pixmap-buf (getf canvas +canvas_pixmap 0)))
 
-(defun vox-carve (pictures scene)
-	; (vox-carve pictures scene) -> :t | :nil
-	;a world, a +vox_scene, carved on the GPU and put in the pictures, the
-	;node's other tasks given their turns meanwhile. :nil if there is no GPU
-	;that can, or it has not the memory
-	(defq kernels (vox-kernels) bufs (list) ok (if (every (const second) kernels) :t))
-	(each (lambda ((program kernel pace) (& map_at kept reads told))
+(defun vox-ints (n)
+	; (vox-ints num) -> :nil | buf
+	;so many ints, 0 all, that the GPU's child reads too
+	(buf (* n +int_size)))
+
+(defun vox-deep (leans)
+	; (vox-deep buf) -> buf
+	;the first piece of the leans, that all not kept lead to
+	(times +vox_piece_ints (buf-set leans (* (!) +int_size) +type_int +vox_lean_deep))
+	leans)
+
+(defun vox-world ()
+	; (vox-world) -> (canvas buf buf buf buf num)
+	;one with nothing in it, a +vox_part each
+	(defq bufs (map (const vox-ints) (list (* +vox_cells_wide +vox_cells_high 2) +vox_ints (* +vox_pieces +vox_pieces +vox_pieces) +vox_piece_ints)))
+	(unless (every (const identity) bufs) (throw "Voxel, no shared memory for a world !" bufs))
+	(vox-deep (last bufs))
+	(cat (list (vox-shared +vox_lamps_wide +vox_lamps)) bufs '(0)))
+
+(defun vox-reads (world)
+	; (vox-reads world) -> ((buf gen) ...)
+	;its buffers, as a draw has them, (Render-tris)
+	(map! (# (list %0 (elem-get world +vox_part_gen))) (list world) +vox_part_tree +vox_part_gen))
+
+(defun vox-keep (world part from n)
+	; (vox-keep world part buffer num) -> :nil | buf
+	;so many ints of a buffer of the GPU's put in a part of a world, in the
+	;block it has if that is as big. :nil if there is no memory for it
+	(defq block (elem-get world part))
+	(if (/= (buf-size block) (* n +int_size)) (setq block (vox-ints n)))
+	(when (and block (gpu-read from 0 (* n +int_size) block 0))
+		(elem-set world part block)
+		block))
+
+(defun vox-pack (world bufs (run sums part top_ints unit_ints before))
+	; (vox-pack world bufs packer) -> :t | :nil
+	;a table and its pool, one of the vox_packers, made of what the runs
+	;before it have, and put in the world. Where each run of +vox_group
+	;begins in the pool is worked out here, of how much each keeps
+	(bind '(program kernel pace) (elem-get (vox-kernels) run))
+	(bind '(& map_at (marks &rest reads) &ignore) (elem-get vox_makers run))
+	(bind '(w h) (elem-get vox_sizes map_at))
+	(defq n (* w h) groups (/ n +vox_group) kept (gpu-read (elem-get bufs sums) 0 (* groups +int_size)) begins (str-alloc (* groups +int_size)) all before)
+	(if kept (times groups
+			(set-int begins (* (!) +int_size) all)
+			(setq all (+ all (get-uint kept (* (!) +int_size))))))
+	;a world that keeps none has a pool of one all the same
+	(defq all (* (max all 1) unit_ints) made (map (# (gpu-buffer (* %0 +int_size))) (list groups (* n top_ints) all)) ok :nil)
+	(bind '(starts top pool) made)
+	(and kept (every (const identity) made)
+		(gpu-write starts 0 begins)
+		(shader-gpu-run-paced program kernel (shader-pack program '()) 0 n
+			(cat (list (elem-get bufs marks) starts) (map (# (elem-get bufs %0)) reads) (list top pool)) pace)
+		(vox-keep world part top (* n top_ints))
+		(vox-keep world (inc part) pool all)
+		(setq ok :t))
+	(each (# (if %0 (gpu-buffer-free %0))) made)
+	ok)
+
+(defun vox-carve (world scene)
+	; (vox-carve world scene) -> :t | :nil
+	;a world, a +vox_scene, carved on the GPU and packed, put in place of the
+	;one there, that no frame may be reading, the node's other tasks given
+	;their turns meanwhile. :nil if there is no GPU that can, or it has not
+	;the memory
+	(defq kernels (vox-kernels) bufs (list) ok (if (every (const second) kernels) :t) canvas (elem-get world +vox_part_lamps))
+	(each! (lambda ((program kernel pace) (& map_at reads told))
 			(bind '(w h) (elem-get vox_sizes map_at))
-			(defq n (* w h) out (if ok (gpu-buffer (* n +int_size))) canvas (elem-get pictures map_at))
+			(defq n (* w h) out (if ok (gpu-buffer (* n +int_size))))
 			(when (setq ok (if out :t))
 				(push bufs out)
 				;one that a driver would not build says so only now
 				(setq ok (shader-gpu-run-paced program kernel (shader-pack program (cat (list (list 'scene scene)) told))
-					0 n (push (map (# (elem-get bufs %0)) reads) out) pace)))
-			(when (and ok kept)
-				(gpu-read out 0 (* n +int_size) (vox-block canvas) 0)
-				(def canvas :picture_gen (inc (get :picture_gen canvas)))))
-		kernels vox_makers)
+					0 n (push (map (# (elem-get bufs %0)) reads) out) pace))))
+		(list kernels vox_makers) 0 +vox_make_pack)
+	(when (setq ok (and ok (every (# (vox-pack world bufs %0)) vox_packers)
+				(gpu-read (elem-get bufs +vox_make_lamps) 0 (* +vox_lamps_wide +vox_lamps +int_size) (vox-block canvas) 0) :t))
+		(def canvas :picture_gen (inc (ifn (get :picture_gen canvas) 0)))
+		(vox-deep (elem-get world +vox_part_lean_pool))
+		(elem-set world +vox_part_gen (inc (elem-get world +vox_part_gen))))
 	(each (const gpu-buffer-free) bufs)
 	ok)
 
@@ -188,22 +261,28 @@
 			(buf-set block (* (+ of (* +vox_row_shade +vox_mats)) +int_size) +type_uint (logior rgb (<< mirrors +vox_mirrors_at) (<< gloss +vox_gloss_at)))) stuffs)
 	canvas)
 
-(defun vox-int (pictures map at)
-	; (vox-int pictures map at) -> num
-	;an int of one of the pictures, a +vox_map, so many bytes in
-	(buf-get (vox-block (elem-get pictures map)) at +type_uint))
+(defun vox-int (block i)
+	; (vox-int buf num) -> num
+	;one of its ints
+	(buf-get block (* i +int_size) +type_uint))
 
-(defun vox-solid? (pictures x y z)
-	; (vox-solid? pictures x y z) -> :t | :nil
+(defun vox-cell-index (cx cy cz)
+	; (vox-cell-index cx cy cz) -> num
+	;which of them all a cell is, as (cell-index) of ./layout.shader says
+	(+ cx (* (logand cz +vox_slices_low) +vox_cells) (* (+ cy (* (>> cz +vox_slices_bits) +vox_cells)) +vox_cells_wide)))
+
+(defun vox-solid? (world x y z)
+	; (vox-solid? world x y z) -> :t | :nil
 	;is there a voxel there, one that is not gone through. A place goes round
 	;the cube
 	(bind '(x y z) (map (# (logand %0 +vox_low)) (list x y z)))
-	(defq cz (>> z +vox_cell_bits) cu (+ (>> x +vox_cell_bits) (* (logand cz +vox_slices_low) +vox_cells)) cv (+ (>> y +vox_cell_bits) (* (>> cz +vox_slices_bits) +vox_cells))
-		u (+ (* cu +vox_px) (logand (>> z 1) 1) (logand (>> x 1) 2))
-		v (+ (* cv +vox_px) (>> (logand y 4) 2) (>> (logand z 4) 1))
-		at (* (+ (* v +vox_wide) u) +int_size)
-		bit (+ (logand x +vox_px_low) (<< (logand y +vox_px_low) +vox_bit_y_at) (<< (logand z 1) +vox_bit_z_at)))
-	(when (/= (logand (>> (vox-int pictures +vox_map_voxels at) bit) 1) 0)
-		(defq cell (vox-int pictures +vox_map_cells (* (+ (* cv +vox_cells_wide) cu) +int_size))
-			inked (logand (>> (vox-int pictures +vox_map_inks at) bit) 1))
-		(not (elem-get *vox_open* (logand (if (= inked 0) cell (>> cell +vox_ink_at)) +vox_byte)))))
+	(enum-bind +vox_part world tree pool)
+	(defq at (* 2 (vox-cell-index (>> x +vox_cell_bits) (>> y +vox_cell_bits) (>> z +vox_cell_bits)))
+		head (vox-int tree at) kept (vox-int tree (inc at)) place (* (logand kept +vox_place_low) +vox_ints)
+		in_cell (+ (logand (>> z 1) 1) (logand (>> x 1) 2) (logand y 4) (<< (logand z 4) 1))
+		bit (<< 1 (+ (logand x +vox_px_low) (<< (logand y +vox_px_low) +vox_bit_y_at) (<< (logand z 1) +vox_bit_z_at))))
+	;none of its blocks have any, or voxels are kept and it is not one of them
+	(unless (or (= (logand (>> head +vox_blocks_at) +vox_byte) 0)
+			(and (bits? kept +vox_has_voxels) (not (bits? (vox-int pool (+ place in_cell)) bit))))
+		(defq inked (and (bits? kept +vox_has_inks) (bits? (vox-int pool (+ place in_cell (if (bits? kept +vox_has_voxels) +vox_ints 0))) bit)))
+		(not (elem-get *vox_open* (logand (if inked (>> head +vox_ink_at) head) +vox_byte)))))

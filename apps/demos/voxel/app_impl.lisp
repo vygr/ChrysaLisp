@@ -27,8 +27,8 @@
 ;There is no mesh and no triangle but the two the picture is on: the GPU
 ;goes through the bits themselves, a ray to a pixel, ./march.shader, and
 ;another from what that meets to the sun, ./lit.shader. The bits are in
-;pictures, carved by the GPU, ./grid.inc, from a field, ./field.shader,
-;solid where that is below 0.
+;a tree, carved and packed by the GPU, ./grid.inc, from a field,
+;./field.shader, solid where that is below 0.
 
 (enums +event +event_size
 	(enum prev music next)
@@ -139,7 +139,7 @@
 	;the step of the lens, and the lens, on its way to it
 	lens_step +lens_first lens (elem-get *lenses* +lens_first)
 	;the world, and the one wanted, carved between frames
-	pictures :nil colours :nil blanks (list) sheets :nil scene :nil scene_want +vox_scene_isles look +vox_look_all
+	world :nil colours :nil blanks (list) sheets :nil scene :nil scene_want +vox_scene_isles look +vox_look_all
 	;the pictures of space, the stars' and the planet's three, once they are
 	;wanted, and what the frame's shader is told of the planet's look
 	space_maps :nil space_look '()
@@ -216,7 +216,7 @@
 	;it further out of a world that does not than the eye may go
 	(if (> (defq off (out-by at)) +double_0)
 		(> off (if (or boxed (in-space?)) (* +out_space voxel_most) +out_air))
-		(apply (const vox-solid?) (cat (list pictures) (map (const voxel-of) at)))))
+		(apply (const vox-solid?) (cat (list world) (map (const voxel-of) at)))))
 
 (defun open-to (way)
 	; (open-to way) -> num
@@ -416,7 +416,7 @@
 	;the world wanted, and the eye where it is entered, but where it was if
 	;that is in the open and it is come back to, or it is out of one cut out,
 	;of voxels as big as those of the last
-	(unless (vox-carve pictures scene_want) (throw "Voxel, no GPU here can carve it !" scene_want))
+	(unless (vox-carve world scene_want) (throw "Voxel, no GPU here can carve it !" scene_want))
 	(defq was scene was_size voxel_size)
 	(setq scene scene_want)
 	(size-set (elem-get (elem-get *entries* scene) +entry_voxel))
@@ -437,7 +437,7 @@
 					(list 'spread (doubles (view-spread lens w h) lens)) (list 'look look)
 					(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light)))
 				(list (list 'ends (world-ends)) (list 'night night) (list 'voxel_size voxel_size) (list 'to_voxels to_voxels)) (if (in-space?) (space-vals) (air-vals)))
-			(cat pictures (list colours) (if (in-space?) space_maps blanks) sheets) files))
+			(cat (list (elem-get world +vox_part_lamps) colours) (if (in-space?) space_maps blanks) sheets (vox-reads world)) files))
 		'() sub_frames frames +mesh_view)
 	(++ frames))
 
@@ -472,7 +472,7 @@
 (defun next-frame ()
 	; (next-frame)
 	;the next frame, if the last is whole, the world carved afresh first if
-	;another is wanted: nothing reads its pictures then
+	;another is wanted: nothing reads the last then
 	(cond
 		((. render :busy))
 		((progn (unless (eql scene scene_want) (scene-carve)) (hold-on? (const making)))
@@ -501,7 +501,7 @@
 	(hold-ready '())
 	;a world in the air has nothing in the places of what space is drawn of
 	(while (< (length blanks) (const (- +vox_slot_panels +vox_slot_sky))) (push blanks (vox-shared 1 1)))
-	(setq pictures (vox-pictures) colours (vox-colours *vox_stuffs*) sheets (map (const shader-picture) (list +panels_bump +marble_veins +wall_sheet +road_grain))
+	(setq world (vox-world) colours (vox-colours *vox_stuffs*) sheets (map (const shader-picture) (list +panels_bump +marble_veins +wall_sheet +road_grain))
 		day (Day *day* (n2d (. *config* :find :day)) +double_1)
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))

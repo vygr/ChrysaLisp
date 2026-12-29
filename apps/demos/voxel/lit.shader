@@ -118,8 +118,8 @@
 
 ;what a voxel at a place is of, one that is there
 (defun of-at :int (:vec3 v)
-	(defq x (logand (int (:x v)) +vox_low) y (logand (int (:y v)) +vox_low) z (logand (int (:z v)) +vox_low) c (cell-at x y z))
-	(as-byte (if (inked x y z) (:w c) (:z c))))
+	(defq x (logand (int (:x v)) +vox_low) y (logand (int (:y v)) +vox_low) z (logand (int (:z v)) +vox_low) head (head-of x y z))
+	(if (inked x y z) (ink-of head) (paper-of head)))
 
 ;which of a cell's two a place on what is smooth is of, by all eight voxels
 ;round it, the nearer one is the more it says, so where the two meet goes
@@ -374,9 +374,9 @@
 				(:t (- way)))
 			;the voxel, and where that is in the cube
 			smooth (is-kind face +vox_face_within) v (floor (if smooth p (- p (* n 0.5)))) q (- v (* (floor (/ v (float +vox_side))) (float +vox_side)))
-			c (cell-at (int (:x q)) (int (:y q)) (int (:z q)))
+			head (head-of (int (:x q)) (int (:y q)) (int (:z q)))
 			;its ink or its paper
-			paper (as-byte (:z c)) ink (as-byte (:w c))
+			paper (paper-of head) ink (ink-of head)
 			of (cond ((= ink paper) paper) (smooth (of-round p paper ink)) ((inked (int (:x q)) (int (:y q)) (int (:z q))) ink) (:t paper)) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of (+ q 0.5) more) glow (* awake (:z more)) finish (as-byte (:x more))
 			;a lit window that is out is as any other is
 			tone (if (= of +vox_mat_window_lit) (mix (:xyz (stuff-of +vox_mat_window +vox_row_shade)) (:xyz stuff) awake) (:xyz stuff)) shines (if (= look +vox_look_plain) 0 (as-byte (:w stuff)))
@@ -386,7 +386,7 @@
 			;what mirrors most of what is about it is a metal, its colour in it
 			metal (clamp (- (* 5.0 mirrors) 1.75) 0.0 1.0)
 			;the way out of it, its face or as if it were smooth
-			lean (if smooth (smooth-at p ends (as-byte (:x c))) (vec4 n 0.0)) s (if smooth (normalize (* (:xyz lean) to_voxels)) n)
+			lean (if smooth (smooth-at p ends (how-of head)) (vec4 n 0.0)) s (if smooth (normalize (* (:xyz lean) to_voxels)) n)
 			;the place may be a little under what is smooth, held to a voxel
 			;that is there, and what starts from it is not to
 			off (if smooth (+ clear_of (max 0.0 (- (:w lean)))) 0.02)

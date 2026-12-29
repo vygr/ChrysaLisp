@@ -1,0 +1,64 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Voxel, the world as a ray reads it: a tree, ./pack.shader. The top of it is
+; two ints to a cell, its attributes and where the rest of it is, and the rest is
+; in the pool, only what can not be told without it: the voxels of a cell that is in
+; part full, and which of its two inks each is. All else costs its two ints.
+;
+; The leans are apart, by pieces of 4 blocks each way, ./pack_leans.shader, as
+; eight at once are blended, across cells: a table that is small says where
+; each piece is, and those that nothing asks of are all the one.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "./layout.shader")
+(import "./lean.shader")
+
+(defbuffer tree :int :read)
+(defbuffer pool :int :read)
+(defbuffer lean_table :int :read)
+(defbuffer lean_pool :int :read)
+
+;the parts of a cell's int: its paper, which of its blocks have any, how it
+;is and its ink; and the room about one with nothing in it is its paper
+(defun paper-of :int (:int head)
+	(logand head +vox_byte))
+
+(defun blocks-of :int (:int head)
+	(logand (>> head +vox_blocks_at) +vox_byte))
+
+(defun how-of :int (:int head)
+	(logand (>> head +vox_is_at) +vox_byte))
+
+(defun ink-of :int (:int head)
+	(logand (>> head +vox_ink_at) +vox_byte))
+
+;where the two ints of the cell a voxel is in are, and the first of them
+(defun cell-of :int (:int x y z)
+	(* 2 (cell-index (>> x +vox_cell_bits) (>> y +vox_cell_bits) (>> z +vox_cell_bits))))
+
+(defun head-of :int (:int x y z)
+	(elem-get tree (cell-of x y z)))
+
+;which of its cell's ints a voxel is in, and is its bit of that set
+(defun which-int :int (:int x y z)
+	(logior (logand (>> z 1) 1) (logand (>> x 1) 2) (logand y 4) (<< (logand z 4) 1)))
+
+(defun bit-of :bool (:int held x y z)
+	(/= (logand (>> held (logior (logand x +vox_px_low) (<< (logand y +vox_px_low) +vox_bit_y_at) (<< (logand z 1) +vox_bit_z_at))) 1) 0))
+
+;the voxels about one, 32 of them, of a cell that has any, by where the rest of
+;it is: all of them if none are kept; and which of them are of its ink, none if
+;it is of one colour
+(defun voxels-of :int (:int rest_at x y z)
+	(if (= (logand rest_at +vox_has_voxels) 0) (return -1))
+	(elem-get pool (+ (* (logand rest_at +vox_place_low) +vox_ints) (which-int x y z))))
+
+(defun inks-of :int (:int rest_at x y z)
+	(if (= (logand rest_at +vox_has_inks) 0) (return 0))
+	(elem-get pool (+ (* (+ (logand rest_at +vox_place_low) (if (/= (logand rest_at +vox_has_voxels) 0) 1 0)) +vox_ints) (which-int x y z))))
+
+;the way out of a block, the cube going round, and how far off a surface its
+;middle is
+(defun lean-of :vec4 (:vec3 b)
+	(defq x (logand (int (:x b)) +vox_blocks_low) y (logand (int (:y b)) +vox_blocks_low) z (logand (int (:z b)) +vox_blocks_low))
+	(lean-unpack (elem-get lean_pool (+ (* (elem-get lean_table (piece-index (>> x +vox_piece_bits) (>> y +vox_piece_bits) (>> z +vox_piece_bits))) +vox_piece_ints)
+		(lean-in-piece x y z)))))

@@ -10,9 +10,10 @@
 		(defq program (shader-load (cat +vox_root file)))
 		(and (nempty? (shader-msl-kernel program)) (nempty? (shader-spirv-kernel program))))
 	vox_makers))
-(assert-list-eq "its pictures are the maps, the table of what a colour is of after them, those of space, the panels of a hull, the veins of stone, walls, and a road"
-	'(voxels cells inks leans lamps colours sky planet_map planet_info planet_cloud panels_bump marble_veins wall_sheet road_grain)
+(assert-list-eq "its pictures are the lamps, the table of what a colour is of after them, those of space, the panels of a hull, the veins of stone, walls, and a road"
+	'(lamps colours sky planet_map planet_info planet_cloud panels_bump marble_veins wall_sheet road_grain)
 	(map (const first) (shader-textures vl_lit)))
+(assert-list-eq "its buffers are a world's, the tree first" '(tree pool lean_table lean_pool) (map (const first) (shader-buffers vl_lit)))
 (assert-list-eq "and each is at its +vox_slot" (list +vox_slot_size +vox_slot_lamps +vox_slot_colours +vox_slot_sky +vox_slot_panels +vox_slot_road)
 	(cat (list (length (shader-textures vl_lit))) (map (# (find %0 (map (const first) (shader-textures vl_lit)))) '(lamps colours sky panels_bump road_grain))))
 

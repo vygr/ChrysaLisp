@@ -1,6 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Voxel, what the kernels and the frame's shader both ask of the numbers
-; of ./names.inc: where a cell and a voxel are in their pictures, where a
+; of ./names.inc: where a cell and a voxel are in their grids, where a
 ; ray leaves a world that ends, and where a lamp is, its size and shape
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -47,7 +47,7 @@
 	(vec3 (if (/= (logand which +vox_ends_x) 0) (:x to) (:x at)) (if (/= (logand which +vox_ends_y) 0) (:y to) (:y at))
 		(if (/= (logand which +vox_ends_z) 0) (:z to) (:z at))))
 
-;the middle of the first voxel of an int, by how far across the picture of
+;the middle of the first voxel of an int, by how far across the grid of
 ;the voxels it is and down it, and how far on from that one of its bits is
 (defun int-at :vec3 (:int u v)
 	(defq cu (>> u +vox_px_bits) cv (>> v +vox_px_bits) n (logior (logand u +vox_px_low) (<< (logand v +vox_px_low) +vox_px_bits))
@@ -59,12 +59,47 @@
 (defun bit-in :vec3 (:int b)
 	(vec3 (float (logand b +vox_px_low)) (float (logand (>> b +vox_bit_y_at) +vox_px_low)) (float (>> b +vox_bit_z_at))))
 
-;a cell, by its number each way, how far across the picture and down it
+;a cell, by its number each way, how far across the grid and down it
 (defun cell-across :int (:int cx cz)
 	(+ cx (* (logand cz +vox_slices_low) +vox_cells)))
 
 (defun cell-down :int (:int cy cz)
 	(+ cy (* (>> cz +vox_slices_bits) +vox_cells)))
+
+;which of them all a cell is, and the cell that is so many on
+(defun cell-index :int (:int cx cy cz)
+	(+ (* (cell-down cy cz) +vox_cells_wide) (cell-across cx cz)))
+
+(defun cell-at-index :vec3 (:int i)
+	(defq u (logand i +vox_cells_wide_low) v (>> i +vox_cells_wide_bits))
+	(vec3 (float (logand u +vox_cells_low)) (float (logand v +vox_cells_low)) (float (logior (/ u +vox_cells) (<< (/ v +vox_cells) +vox_slices_bits)))))
+
+;where in the grid of the voxels the first int of a cell is, by which cell
+;it is, and how far on from there its others are
+(defun cell-from :int (:int i)
+	(+ (* (>> i +vox_cells_wide_bits) +vox_px +vox_wide) (* (logand i +vox_cells_wide_low) +vox_px)))
+
+(defun int-on :int (:int n)
+	(+ (logand n +vox_px_low) (* (>> n +vox_px_bits) +vox_wide)))
+
+;which of the leans a block's is
+(defun block-index :int (:int bx by bz)
+	(+ bx (* (logand bz +vox_leans_slices_low) +vox_blocks) (* (+ by (* (>> bz +vox_leans_slices_bits) +vox_blocks)) +vox_leans_wide)))
+
+;how many units of its pool what a cell keeps is, by its bits of +vox_mark
+(defun units-of :int (:int mark)
+	(+ (logand mark +vox_mark_voxels) (>> (logand mark +vox_mark_inks) 1)))
+
+;which of the pieces of the leans one is, and the piece that is so many on
+(defun piece-index :int (:int px py pz)
+	(logior px (<< py +vox_pieces_bits) (<< pz (* 2 +vox_pieces_bits))))
+
+(defun piece-at-index :vec3 (:int i)
+	(vec3 (float (logand i +vox_pieces_low)) (float (logand (>> i +vox_pieces_bits) +vox_pieces_low)) (float (>> i (* 2 +vox_pieces_bits)))))
+
+;and which of its ints a block's is
+(defun lean-in-piece :int (:int bx by bz)
+	(logior (logand bx +vox_piece_low) (<< (logand by +vox_piece_low) +vox_piece_bits) (<< (logand bz +vox_piece_low) (* 2 +vox_piece_bits))))
 
 ;where in its room a lamp hangs, how big round it is, and is it a lantern
 (defun lamp-hung :vec3 (:int lamp)

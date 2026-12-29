@@ -20,8 +20,10 @@
 		far (floor (+ (* (clamp (+ 0.5 (/ (* 0.5 off) (float +vox_off_most))) 0.0 1.0) off_steps) 0.5)))
 	(logior (int (:x at)) (<< (int (:y at)) +vox_lean_y_at) (<< (int far) +vox_lean_off_at)))
 
-;the way, and how far off, of the bytes of a pixel, the lowest first
-(defun lean-unpack :vec4 (:int b0 b1 b2 b3)
-	(defq flat (- (* (/ (vec2 (float (logior b0 (<< (logand b1 15) 8))) (float (logior (>> b1 4) (<< b2 4)))) way_steps) 2.0) 1.0)
+;the way, and how far off
+(defconst way_low (- (<< 1 +vox_lean_y_at) 1))
+
+(defun lean-unpack :vec4 (:int packed)
+	(defq flat (- (* (/ (vec2 (float (logand packed way_low)) (float (logand (>> packed +vox_lean_y_at) way_low))) way_steps) 2.0) 1.0)
 		z (- 1.0 (abs (:x flat)) (abs (:y flat))) at (if (< z 0.0) (lean-fold flat) flat))
-	(vec4 (normalize (vec3 at z)) (* (- (* (/ (float b3) off_steps) 2.0) 1.0) (float +vox_off_most))))
+	(vec4 (normalize (vec3 at z)) (* (- (* (/ (float (logand (>> packed +vox_lean_off_at) +vox_byte)) off_steps) 2.0) 1.0) (float +vox_off_most))))

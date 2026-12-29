@@ -111,7 +111,7 @@ or smooth and round.
 
 * The slider under it: the time of day.
 
-* `1` to `8` are the worlds, `O` goes outside and back in, `L` is the lamp,
+* `1` to `9` are the worlds, `O` goes outside and back in, `L` is the lamp,
   `Esc` holds it still, `-` and `=` are slower and faster, and the wheel is the
   lens, nearer or further.
 
@@ -196,8 +196,10 @@ docs/diagrams/voxel_cell.cwb
 
 ### What each int says
 
-Five pictures of 32 bit ints hold a world, 330 MB of them, most of that the
-two bits of each voxel. The table of materials is one more, two ints to each.
+Five grids of 32 bit ints say all there is to a world. The table of materials
+is one more, two ints to each. Whole, the five are 330 MB, most of that the two
+bits of each voxel. They are only ever that while a world is made: what is kept
+of them, and looked through, is a tree of 21 to 84 MB, see "The tree" below.
 
 ```image
 docs/diagrams/voxel_bits.cwb
@@ -226,14 +228,51 @@ docs/diagrams/voxel_bits.cwb
   sharp a light is in it, how it glows, of a lamp how strongly it lights what
   is about it, and how it is finished, `+vox_finish`, a bit for each way.
 
-The bits in white are free. A cell has 6 of them, and an empty one 16, for
+The bits in white are free. A cell has 6 of them in its first int and 2 in its second, and an empty one 16, for
 what a cell might yet have to say: is it wet, how hard is it, what is the air
 like there, who has been.
+
+### The tree
+
+Most of a world is air or the inside of something, and there is nothing to
+say of a voxel there that its cell has not said. So a cell keeps its voxels only if it is in part
+full, and its inks only if it is of two colours.
+
+```image
+docs/diagrams/voxel_tree.cwb
+```
+
+Every cell has two ints: its own, as above, and where in the pool what it
+keeps is, with a bit for its voxels and one for its inks. An empty cell and one
+that is full of one colour keep nothing, and are about four cells in five even of the caves, and more of the rest.
+What a ray asks first is the first int, so what is open or solid all through is
+known without going any further.
+
+The leans are kept apart. Eight blocks are blended for a place on what is
+smooth, and by the corner of a cell those are of eight cells, so with the leans
+in the cell a frame took a third longer: eight pointers, each to somewhere else. They are in pieces
+of 4 blocks each way, two cells, and a table of 1 MB says where each piece is.
+For five places in six the eight blocks are in one piece or two. A piece is kept if a ray can come
+to a smooth surface within reach of it: the look into hollows goes 15 voxels
+out, the furthest that anything asks. All the rest lead to one piece that is deep in.
+
+What is the same in every world is the 17 MB of the cells and the table. The rest is by what is there:
+
+* The city, of flat things, has 3 MB more, and the station 4.
+
+* The chapel, the shapes and the library have 16 to 26.
+
+* The isles have 30, and the noise, the halls and the caves, which have the most
+  surface for their size, 63 to 66.
+
+No frame is changed by it, not by one bit of one pixel. Each of the nine worlds
+was drawn from the whole grids and from the tree, from inside and from out of
+it, and the pictures are the same files.
 
 ### Who fills them, and who asks
 
 A world is a field, solid where that is below 0. A kernel on the GPU makes
-each picture of it, and each has those that ask it things.
+each grid of it, more of them pack the grids in the tree, and each has those that ask it things.
 
 ```image
 docs/diagrams/voxel_make.cwb
@@ -309,16 +348,21 @@ The files are in `apps/demos/voxel`:
   name, for the Lisp and the shaders both. A number of the layout is written
   here and nowhere else.
 
-* `grid.inc`: the table of materials, `*vox_stuffs*`, the pictures, and the
-  kernels that fill them, `(vox-carve pictures scene)`.
+* `grid.inc`: the table of materials, `*vox_stuffs*`, a world, `(vox-world)`,
+  the kernels that carve one and pack it, `(vox-carve world scene)`, and what is
+  there, `(vox-solid? world x y z)`.
 
 * `field.shader`: the worlds. `lamps.shader`: the lamps they have.
 
 * `carve.shader`, `cells.shader`, `inks.shader`, `leans.shader` and
-  `room.shader`: a kernel for each picture, and the last for how open an empty
+  `room.shader`: a kernel for each grid, and the last for how open an empty
   cell is.
 
-* `layout.shader`: where a place is in the pictures, and the ways in and out of
+* `marks.shader`, `seen.shader` and `pieces.shader`: what of them has to be kept.
+  `sums.shader` and `place.shader`: where it goes. `pack.shader` and
+  `pack_leans.shader`: the tree made. `tree.shader`: the tree read.
+
+* `layout.shader`: where a place is in the grids, and the ways in and out of
   the cube. `march.shader`: the ray. `lit.shader`: the light of what it meets.
 
 * `app_impl.lisp`: the flying, the toolbar and the frames.
@@ -334,11 +378,12 @@ The files are in `apps/demos/voxel`:
    its cell is smooth, `+vox_is_smooth`, `+vox_is_cut`, or 0 for one with crisp faces.
 
 3. Say how it is entered, by a row of `*entries*` in `app_impl.lisp`: the
-   place, the way faced, air or space about it, `+vox_sky`, and the ways it
-   ends, `+vox_ends`, 0 if it goes round every way.
+   place, the way faced, air or space about it, `+vox_sky`, the ways it
+   ends, `+vox_ends`, 0 if it goes round every way, and how big a voxel is each
+   way, `'(1 1 1)` for a cube.
 
 ```vdu
-(list '(256 240 256) '(0.6 -0.2 0.8) +vox_sky_air +vox_ends_y)
+(list '(256 240 256) '(0.6 -0.2 0.8) +vox_sky_air +vox_ends_y '(1 1 1))
 ```
 
 The three functions are given a place in voxels. The shapes and the entries are
@@ -456,9 +501,15 @@ fail at one of more than two colours, `tests/apps/demos/voxel/field.lisp`.
 
 ## What it costs
 
-The five pictures are 330 MB, whatever the world. They are filled once, when a
-world is asked for, and only read after that, so a frame costs by the pixel: how
-many steps its ray takes, and how many more rays what it meets asks for.
+A world is 21 to 84 MB, by how much surface it has. It is made once, when it
+is asked for, in a tenth to a third of a second on an M4 Max once the kernels are built, and only read after
+that, so a frame costs by the pixel: how many steps its ray takes, and how many
+more rays what it meets asks for. While it is made its grids are on the GPU
+whole, 470 MB for that moment at most.
+
+The tree is quicker to look through than the pictures the grids once were, for all that it has
+more to follow. On an M4 Max the frame of 1024 by 768 it takes longest over, in the halls,
+went from 9.6 ms of the GPU to 8.7, and the 18 that were timed from 1 to 25 parts in 100 less.
 
 On an M4 a frame of the station of 900 by 700 pixels takes 2 to 4 ms of the GPU,
 and a window of 1036 by 851 is drawn 52 to 60 times a second, seen from
@@ -470,5 +521,6 @@ toolbar, and more again when it can.
 The last way of drawing on the toolbar, how many steps each ray took, shows
 where the time goes: the brighter, the more.
 
-It needs a GPU that takes a picture 8192 pixels wide, as Metal does and
-Vulkan need not.
+It needs a host and a GPU whose pixel shaders read buffers, host version 8 on.
+The biggest buffer there is, the voxels as they are carved, is 128 MB, the most
+that Vulkan promises.
