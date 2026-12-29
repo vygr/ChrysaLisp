@@ -1893,6 +1893,14 @@ one on show and this, change places each frame, none made or let go
 of per frame
 ```
 
+### back-in
+
+```code
+(back-in net work ins) -> doubles
+
+how a loss grows with what a net was given, after (nn-backward-error)
+```
+
 ### backdrop-lines
 
 ```code
@@ -3815,6 +3823,119 @@ nothing for timeout us, :nil
 
 the first a child is told, what it is to do, ten seconds waited for:
 who started it may be gone before it says
+```
+
+### choice-chances
+
+```code
+(choice-chances outs which may) -> doubles
+
+the chance of none, and then of each, by what the judge said of it of one of the choices
+```
+
+### chooser-back
+
+```code
+(chooser-back net rows outs_e value_e made view)
+
+a loss taken back through all of it, after (chooser-outs): how it grows with each
+thing the judge said, and with what was to be earned, added to the gradients
+```
+
+### chooser-choice-error
+
+```code
+(chooser-choice-error net choice advantage return) -> loss
+
+one choice taken back, (rl-sample-error) of any number of choices, by how much more it earned than
+it was to, and what it did
+```
+
+### chooser-choose
+
+```code
+(chooser-choose net rows may rnd) -> (choice outs)
+
+choices made as it learns, by their chances, (rnd) a number from 0 to 1, and what the
+judge says of each row. may is what may be chosen for each: :t any, a list of :t or :nil
+for each row those, or :nil if that is no choice to make now
+```
+
+### chooser-copy-error
+
+```code
+(chooser-copy-error net rows picks [may]) -> loss
+
+how unlikely a choice is, taken back: to learn to do as another does
+```
+
+### chooser-learn
+
+```code
+(chooser-learn net runs rate passes [copy later trace]) -> (net loss many)
+
+all that was chosen learnt from so many times over, in an order of chance; copy, to do
+as was done, whatever came of it
+```
+
+### chooser-models
+
+```code
+(chooser-models inputs choices [wide]) -> models
+
+of rows of so many numbers, and so many choices of them, the eye making 32 numbers of
+each, and the judge as many of that, if it is not said
+```
+
+### chooser-net
+
+```code
+(chooser-net models params) -> net
+```
+
+### chooser-none
+
+```code
+(chooser-none outs) -> (doubles ...)
+
+no loss, of all the judge said
+```
+
+### chooser-outs
+
+```code
+(chooser-outs net rows) -> (outs value made view)
+
+of each row what the judge says, a number for each choice, and what is to be
+earned; and what the eye made of each, and the overview
+```
+
+### chooser-params
+
+```code
+(chooser-params models [lean]) -> doubles
+
+the numbers of a new one, at random, the judge's last layer near 0, so any is as
+likely, or each worth about lean: at -4 none is chosen as often as fifty others
+```
+
+### chooser-samples
+
+```code
+(chooser-samples runs later trace) -> ((choice advantage return) ...)
+
+how much more each choice earned than it was to, as many spreads from their mean as
+that is. A run is choices one after another, :nil an end, what comes after it no doing
+of theirs; later is how much what is earned a choice later is worth now, and trace how
+far on what was earned is laid to a choice, (rl-advantages)
+```
+
+### chooser-step
+
+```code
+(chooser-step net adam rate many) -> net
+
+a step of Adam down the gradients of so many choices, that are 0 again
 ```
 
 ### circle

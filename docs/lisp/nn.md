@@ -160,6 +160,45 @@ activation, `:none`, and its loss `:mse`.
   weights of the value and the entropy, the passes, batch and rate, are
   fixed, `+rl_` at its head, the usual of PPO.
 
+### One of many, or none
+
+`lib/nn/chooser.inc` chooses among things, any number of them and in any order, each
+a row of numbers. A small network, the eye, makes 32 numbers of each row; those of all of
+them added up are the overview; and the judge says what each is worth by its own
+numbers and the overview, so three that are together are seen to be three. A choice is
+one of them, or none, that is worth 0. There may be more than one choice to make of the
+same things. The Robots demo has two of these, for whom to shoot at and where to go.
+
+```vdu
+(import "lib/nn/chooser.inc")
+;rows of 27 numbers, and two choices to make of them
+(defq models (chooser-models 27 2) net (chooser-net models (chooser-params models)) them (Choices many))
+(while playing
+	;the second choice is not to be made just now
+	(bind '(choice outs) (chooser-choose net rows '(:t :nil) (const rnd-unit)))
+	(do which (elem-get choice +choice_picks))
+	(. (. them :add which choice) :pay which (earned)))
+(bind '(net loss count) (chooser-learn net (. them :told) +rl_rate 4))
+```
+
+* `(chooser-models inputs choices [wide]) -> models`, `(chooser-params models [lean]) ->
+  params`, `(chooser-net models params) -> net`: what it is, the numbers of a new one, and
+  one to be run. With a lean of -4 none is chosen as often as fifty rows together.
+
+* `(chooser-outs net rows) -> (outs value made view)`: what each row is worth, a number for each
+  choice, as it is used once it has learnt: the one worth most, if that is more than 0.
+
+* `(chooser-choose net rows may rnd) -> (choice outs)`: choices made by their chances, as it
+  learns, a `+choice`, its picks each the number of a row, -1 for none, or `:nil` of one that
+  may not be made.
+
+* `(Choices many)`: what so many choose and earn, one after another: `(:add which choice)`,
+  `(:pay which much)`, `(:end which)`, and `(:told)`, the runs to learn from.
+
+* `(chooser-learn net runs rate passes [copy later trace]) -> (net loss many)`: all of it learnt
+  from by PPO, or with copy to do as was done, whatever came of it. The numbers of the net
+  are changed where they are.
+
 ### Thousands at once, on the GPU
 
 `lib/nn/rl_gpu.inc` is the same learning by the same sums for many actors

@@ -88,8 +88,8 @@
 	;how much is kept of what has come of a match, if none asks for it, (. battle :news)
 	+news_most 32)
 
-(defun away (a b)
-	; (away a b) -> double
+(defun ground-dist (a b)
+	; (ground-dist a b) -> double
 	;how far from each other two places are over the ground
 	(vec-length (doubles (- (first a) (first b)) +double_0 (- (third a) (third b)))))
 ;module
@@ -180,7 +180,7 @@
 		;is one of the places it stood at nearer to where it is to go than it is now: one
 		;that has a core came there from its own side
 		(defq to (get :to this))
-		(and to (< (away (first spot) to) (away (. this :place) to))))
+		(and to (< (ground-dist (first spot) to) (ground-dist (. this :place) to))))
 
 	(defmethod :bid (dt ends)
 		; (. soldier :bid dt ends) -> soldier
@@ -200,7 +200,7 @@
 		(defq long (course-long course) to :nil again :nil fell (> down +fallen_most) goes (and (= told +told_walk) (nor waits there)))
 		(setq stuck (if (or (not goes) (> far (+ best +double_1/4))) +double_0 (+ stuck dt)) best (if (= stuck +double_0) (max best far) best)
 			;it holds where it was to go
-			there (or there (>= far (- long +there_near)) (and (get :to this) (< (away (. this :place) (get :to this)) +there_near))))
+			there (or there (>= far (- long +there_near)) (and (get :to this) (< (ground-dist (. this :place) (get :to this)) +there_near))))
 		(cond
 			(mended
 				;off the edge of it, back on where the way is
@@ -308,6 +308,12 @@
 		;as (. squad :under)
 		(squad-under (get :runners this) eye way slack))
 
+	(defmethod :core_at (side)
+		; (. battle :core_at side) -> doubles
+		;where a side's core is on the ground, or who has it is
+		(bind '(at by &ignore) (elem-get (get :cores this) side))
+		(if by (. (elem-get (get :runners this) by) :place) at))
+
 	(defmethod :spots ()
 		; (. battle :spots) -> (at at)
 		;where each core is, over the ground or over who has it
@@ -340,26 +346,25 @@
 		; (. battle :orders which) -> doubles
 		;where one of them is to go now
 		(raise :runners :cores :arena :packs)
-		(defq me (elem-get runners which) side (get :side me) other (other-side side) job (get :job me) at (. me :place)
-			place-of (lambda ((at by &ignore)) (if by (. (elem-get runners by) :place) at)))
+		(defq me (elem-get runners which) side (get :side me) other (other-side side) job (get :job me) at (. me :place))
 		(bind '(& has &ignore) (elem-get cores side))
 		(bind '(& carrier &ignore) (elem-get cores other))
 		(cond
 			;home with it
 			((eql carrier which) (. this :pad side))
 			((and packs (> (. me :hurt) +charge_hurt) (nempty? (defq spots (. packs :spots))))
-				(first (sort (cat spots) (# (if (< (away %0 at) (away %1 at)) -1 1)))))
+				(first (sort (cat spots) (# (if (< (ground-dist %0 at) (ground-dist %1 at)) -1 1)))))
 			;its own core carried off, those who defend are after it, and one of the others:
 			;who attacks, if it has the other's, that they stay by, or who goes with
 			;them if it has not
-			((and has (/= job (if carrier +duty_escort +duty_attack))) (place-of (elem-get cores side)))
+			((and has (/= job (if carrier +duty_escort +duty_attack))) (. this :core_at side))
 			((= job +duty_defend)
 				;at the nearest of the others that is near its core, on its pad or where it
 				;lies, but not on top of it, else on round that, never still: a gun is turned by who has it, and none can
 				;shoot through its own head
 				(defq kept (first (elem-get cores side)) near :nil least +round_far)
-				(each (# (and (/= (get :side %0) side) (= (get :wreck %0) +double_0) (< (away (. %0 :place) kept) +round_far)
-					(< +round_near (defq far (away (. %0 :place) at)) least)
+				(each (# (and (/= (get :side %0) side) (= (get :wreck %0) +double_0) (< (ground-dist (. %0 :place) kept) +round_far)
+					(< +round_near (defq far (ground-dist (. %0 :place) at)) least)
 					(setq near %0 least far))) runners)
 				(cond
 					(near (. near :place))
@@ -369,7 +374,7 @@
 						(graph-place nodes (+ (on_grid (+ (% node across_all) across) across_all)
 							(* across_all (on_grid (+ (/ node across_all) (if (= side +side_ours) on (neg on))) (get :along arena))))))))
 			;with one who has it, or after it
-			((place-of (elem-get cores other)))))
+			((. this :core_at other))))
 
 	(defmethod :step (dt)
 		; (. battle :step dt) -> battle
@@ -458,7 +463,7 @@
 								(def this :stage +bout_over :left +over_secs)
 								(each (# (. %0 :tell +told_stand)) runners)))))
 				;none of its own side can put it back
-				((defq near (some (# (and (= (get :wreck %0) +double_0) (/= (get :side %0) side) (< (away (. %0 :place) at) +core_near) (!))) runners))
+				((defq near (some (# (and (= (get :wreck %0) +double_0) (/= (get :side %0) side) (< (ground-dist (. %0 :place) at) +core_near) (!))) runners))
 					(. this :say +news_taken side near)
 					(elem-set cores side (list at near :nil))
 					(. (elem-get runners near) :charge +core_mends)
@@ -513,6 +518,6 @@
 )
 
 ;module
-(export-symbols '(teams-draft))
+(export-symbols '(teams-draft ground-dist))
 (export-classes '(Soldier Battle Swarm))
 (env-pop)

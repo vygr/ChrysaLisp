@@ -270,15 +270,16 @@
 		;how much of what it can take it has, 0 whole to 1 done for
 		(- +double_1 (/ (get :armour this) (get :full this))))
 
-	(defmethod :shoot (dt targets world)
-		; (. runner :shoot dt targets world) -> ((weapon ((at way mark) ...)) ...)
+	(defmethod :shoot (dt targets world &optional worths)
+		; (. runner :shoot dt targets world [worths]) -> ((weapon ((at way mark) ...)) ...)
 		;its guns on by dt, and the shots each fires, each of which kicks it; none
-		;while it is limp, or done for
+		;while it is limp, or done for. worths are what each of the targets is worth
+		;to its bolts, and to its missiles
 		(defq own (get :world this))
 		(if (or (= (get :told this) +told_limp) (/= (get :wreck this) +double_0)) (list)
 			(map (lambda (gunner)
 					(defq weapon (get :weapon gunner) kick (elem-get (elem-get +weapons weapon) +gun_kick)
-						fired (. gunner :step dt (. own :place 0) (. own :turn 0) targets world))
+						fired (. gunner :step dt (. own :place 0) (. own :turn 0) targets world :nil (if worths (elem-get worths (if (gun-homes? weapon) 1 0)))))
 					(each (# (. own :kick 0 (nums-scale (second %0) (neg kick)) (first %0))) fired)
 					(list weapon fired))
 				(get :gunners this))))

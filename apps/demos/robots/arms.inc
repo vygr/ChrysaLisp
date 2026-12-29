@@ -258,29 +258,34 @@
 	(def this :battery battery :weapon weapon :charge (Charge cost every pause back) :clock +double_0 :spent :t :think +double_0 :mark :nil :barrel 0)
 	(def (get :charge this) :level (rnd-unit))
 
-	(defmethod :pick (at turn targets world &optional favoured)
-		; (. gunner :pick at turn targets world [favoured]) -> :nil | num
+	(defmethod :pick (at turn targets world &optional favoured worths)
+		; (. gunner :pick at turn targets world [favoured worths]) -> :nil | num
 		;the nearest of the targets, (at vel radius) or :nil each, that its gun turns to,
 		;clear of what it is on, with nothing of the world's in the way; one of
-		;them, the favoured, taken to be a little nearer than it is
-		(defq battery (get :battery this) best :nil least (elem-get (elem-get +weapons (get :weapon this)) +gun_far))
+		;them, the favoured, taken to be a little nearer than it is. Given what each
+		;is worth, it is the one worth most, of those in its reach, and none that is
+		;worth 0 or less, or that is not among those
+		(defq battery (get :battery this) best :nil reach (elem-get (elem-get +weapons (get :weapon this)) +gun_far) least (if worths +double_0 reach))
 		(enum-bind +battery battery make fire)
 		(defq from (nums-add at (quat-vec3-rot turn (elem-get battery +battery_at))))
 		(enum-bind +make make top low)
 		(each (lambda (target)
 				(when target
-					(defq way (nums-sub (first target) from) far (vec-length way) seems (if (eql (!) favoured) (* far +gun_favours) far))
-					(when (and (> far +double_1/4) (< seems least))
+					(defq way (nums-sub (first target) from) far (vec-length way) seems (cond
+						(worths (if (< (!) (length worths)) (neg (elem-get worths (!))) +double_0))
+						((eql (!) favoured) (* far +gun_favours))
+						(far)))
+					(when (and (< +double_1/4 far reach) (< seems least))
 						(bind '(yaw lift) (battery-aim battery at turn (first target)))
 						(and (<= low lift top) (>= lift (battery-least fire yaw)) (not (. world :cast from (nums-scale way (recip far)) far))
 							(setq best (!) least seems)))))
 			targets)
 		best)
 
-	(defmethod :step (dt at turn targets world &optional favoured)
-		; (. gunner :step dt at turn targets world [favoured]) -> ((at way mark) ...)
+	(defmethod :step (dt at turn targets world &optional favoured worths)
+		; (. gunner :step dt at turn targets world [favoured worths]) -> ((at way mark) ...)
 		;its gun on by dt, on what is there and turned so, toward what it means to
-		;hit, and the shots it fires now, if any
+		;hit, (:pick), and the shots it fires now, if any
 		(raise :battery :weapon :charge :clock :spent :think :mark :barrel)
 		(enum-bind +gun (elem-get +weapons weapon) lines tiers rate low top cost every pause back salvo pace stray)
 		(setq think (- think dt) clock (+ clock dt))
@@ -288,7 +293,7 @@
 		(defq level (get :level charge))
 		(setq spent (cond ((< level cost) :t) ((>= level +gun_again) :nil) (spent)))
 		(when (or (<= think +double_0) (not mark) (>= mark (length targets)) (not (elem-get targets mark)))
-			(setq mark (when (<= think +double_0) (setq think +think_every) (. this :pick at turn targets world favoured))))
+			(setq mark (when (<= think +double_0) (setq think +think_every) (. this :pick at turn targets world favoured worths))))
 		(defq out (list) aim (list +double_0 +arm_rest))
 		(when mark
 			(bind '(to vel &ignore) (elem-get targets mark))

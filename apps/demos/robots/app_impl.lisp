@@ -21,6 +21,7 @@
 (import "lib/consts/scodes.inc")
 (import "./jobs.inc")
 (import "./battle.inc")
+(import "./minds.inc")
 (import "./fight.inc")
 (import "./bodies.inc")
 (import "./cast.inc")
@@ -208,6 +209,9 @@
 	drones :nil drones_many 4
 	;the charge packs on what is played on
 	packs :nil
+	;what decides whom the robots of a battle shoot at, :nil the nearest, and then a
+	;(Threats) for each side
+	threat_mind (threat-read) judges :nil
 	;their fight, what is blown up in it, and its noises
 	fight :nil blasts (Blasts +blast_scale +mesh_blast) trails (Trails +mesh_trail)
 	;the buzz of their fans, and the voice of each
@@ -435,7 +439,8 @@
 			(:t (setq battle :nil squad (Squad course (members)) race (Race squad +race_laps) drones (Drones course (rnd-name-seed name)) tour course)))
 		;most of what there is to do is its bodies, on other nodes if there are any
 		(def squad :bodies (Bodies keepers))
-		(setq owed +double_0 packs (Packs course) eye_look (eye-place +double_0) fight (. (Fight squad drones packs (if battle +bout_colours)) :many drones_many +double_0))
+		(setq owed +double_0 packs (Packs course) eye_look (eye-place +double_0) judges (and battle threat_mind (map (const (lambda (&ignore) (Threats battle drones threat_mind))) (list +side_ours +side_theirs)))
+			fight (. (Fight squad drones packs (if battle +bout_colours) judges) :many drones_many +double_0))
 		(if battle (def battle :packs packs))
 		(setq who (% who (length (get :runners squad))))
 		(board-lay (length (get :runners squad)))

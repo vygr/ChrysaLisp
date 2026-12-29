@@ -260,7 +260,36 @@ No new brains were needed: a robot is given a course of its own, a list of squar
 where it is to where it is to go, `(. arena :route)`, each turned the way it goes over it,
 and another whenever where it is to go moves to another square, `(mind-route)`. Each
 likes one lane better than another, by chance, so they spread. What each is to do is a
-rule, `(. battle :orders)`, not learnt.
+rule, `(. battle :orders)`, and what is learnt goes on from that.
+
+### Whom To Shoot At
+
+Whom a robot's guns are on in a battle is a small network's to say, the threat controller, which
+knows nothing of its legs. It is a chooser, `lib/nn/chooser.inc`: it sees the whole of
+the battle first and then says what each it may shoot at is worth, so three by a core are
+more than three times one. Both teams share the one, as all the crew do. It is a file,
+`apps/demos/robots/minds/threat.tre`, `(threat-read)`, and where there is none the guns
+are on the nearest.
+
+Each of the others, and each drone, is told as a `+rival`, `threat.inc`: how far off it is
+and is it in sight, how near its end, its bolts and its missiles, 0 if there is none or it is
+spent, how near it is to either core, has it ours, who is with it, who is on it and is it on
+me; and of the robot itself how hurt it is, its own charges, and is it to attack, escort or
+defend. Two worths come of that, `threat_net.inc`, one for bolts and one for missiles. Each gun
+is on the one worth most of those it can reach and see, and one worth 0 or less is not shot at.
+How it aims and when it fires is still a rule.
+
+It learns by whole battles that no one sees, `bout.inc`, a dozen at once:
+
+```vdu
+lisp -r (import {apps/demos/robots/minds_train.lisp}) (minds-train 3600)
+```
+
+It earns by the harm its guns do, by who is done for, and most by one who had our core. It
+plays itself, those it was before, and those with no network, and every so often it is
+measured on grounds it never learns on, each ground twice, once as either side. In 240
+battles on other grounds again, against robots that shoot at the nearest, it brought home
+83 cores to 51, and 779 were done for by it to 533, 2026-12-29.
 
 The board has a row for each team, or two of a team of more than six, in its colour, with what each robot is at; the line of
 status the score; and the map both teams, the drones, and the cores, ringed white.
@@ -321,7 +350,8 @@ a big one.
 Each is a battery of `lib/physics/battery.inc`, Fleet's, with a field of fire made of
 the meshes of what it is on, so none shoots its own head, whichever way that is turned, or its beacon, or a drone its own fans; and of two guns on one body each
 has a field of its own, that has the other in it whichever way that is turned.
-A `Gunner` has one: it takes the nearest it can turn to and see, leads it by how fast
+A `Gunner` has one: it takes the nearest it can turn to and see, or in a battle the one worth
+most, as above, leads it by how fast
 it goes, and fires once it is on it. Its charge is
 `lib/gpu/charge.inc`'s, as in our other demos: a few shots spend it, and it waits till
 that has come back. The bars at the top of the view are of the one you follow: its
