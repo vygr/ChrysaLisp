@@ -1,0 +1,97 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Voxel, how its world is laid out, names only: ./grid.inc, which makes
+; it, and the shaders that carve it and look at it import this.
+;
+; The world is a cube of voxels, a bit each, that is joined to itself at
+; every face, so a place is its low bits. A cell is 8 voxels each way, 16
+; ints of 32 bits, an attribute to each: two colours, its paper and its
+; ink, and a bit more to each voxel says which it is, ./inks.shader. Colour 0
+; is none, such a voxel is seen through. A cell with nothing in it has none
+; of its blocks, and says in its lowest byte how much room there is about
+; it, ./room.shader, so a ray leaps through all that is empty at once.
+;
+; A cell is 8 blocks, of 4 voxels each way, 2 ints to a block: an int is a
+; slab of 4 by 4 by 2, x the lowest of its bits, then y, then z. So two
+; ints of 0 are 4 voxels each way to go through at once.
+;
+; Each is a picture, 32 bits to a pixel. A pixel of the voxels is an int, a
+; cell 4 pixels each way, and the slices of the cube along z are laid out 16
+; across and 8 down. A pixel of the cells is a cell, laid out as they are.
+;
+; And of each block how what was carved truly lies there, ./leans.shader,
+; slices of blocks 16 across and 16 down: a bit a voxel can not say it.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defq
+	;voxels the cube is each way, the bits of a place in it, and cells; and how
+	;many voxels there are to a step of what the worlds are made by
+	+vox_side 1024 +vox_low 1023 +vox_cells 128 +vox_cells_low 127 +vox_fine 2
+	;voxels a cell is each way, and a block, and ints to a cell
+	+vox_cell 8 +vox_block 4 +vox_ints 16
+	;how wide each picture is, the bits of that, and how high, and how many
+	;slices of the cube are across one, their number's bits. Not every GPU
+	;takes a picture as wide, Vulkan promises only 4096
+	+vox_wide 8192 +vox_wide_low 8191 +vox_wide_bits 13 +vox_high 4096
+	+vox_cells_wide 2048 +vox_cells_wide_low 2047 +vox_cells_wide_bits 11 +vox_cells_high 1024
+	+vox_slices_low 15 +vox_slices_bits 4
+	;the most cells off anything the room of an empty one is looked for
+	+vox_room_most 16
+	;blocks the cube is each way, their picture's width and height, and how many
+	;slices are across it; and how far off a surface a block says it is at
+	;most, voxels
+	+vox_blocks 256 +vox_blocks_low 255 +vox_leans_wide 4096 +vox_leans_wide_low 4095 +vox_leans_wide_bits 12 +vox_leans_high 4096
+	+vox_leans_slices_low 15 +vox_leans_slices_bits 4 +vox_off_most 16
+	;lamps the cube may have each way, the voxels of the room of each, how big
+	;round one is, how far off it the air glows, which is all in its room, and
+	;how far it lights, voxels, and the width of their picture
+	+vox_lamps 8 +vox_lamps_low 7 +vox_lamps_bits 3 +vox_lamp_room 128 +vox_lamp_bits 7 +vox_lamp_big 8 +vox_lamp_halo 32 +vox_lamp_reach 124 +vox_lamps_wide 64
+	;the colours of the attributes there may be, and the rows of each: its
+	;colour and how it shines, and how much it glows
+	+vox_mats 256 +vox_mats_rows 2)
+
+;the worlds there are to carve
+(enums +vox_scene 0
+	(enum isles caves towers noise shapes halls))
+
+;what a shape of the world of them is
+(enums +vox_shape 0
+	(enum ball ring cube cut melt))
+
+;what a cell is of, 0 none of anything
+(enums +vox_mat 0
+	(enum none grass earth rock moss sand red gold blue white dark glass chrome copper lacquer jade water
+		lamp_warm lamp_cool lamp_rose lamp_lime lit
+		plaster marble candle moonlit))
+
+;how a cell is: is all of it smooth
+(bits +vox_is 0
+	(bit smooth))
+
+;how what a voxel is of shines, over the 24 bits of its colour: how much it
+;mirrors, and how sharp the sun is in it, 0 not at all, 4 bits each
+(defq +vox_mirrors_at 24 +vox_gloss_at 28 +vox_shine_low 15
+	;and in the row under that, over how much it glows, how strongly a lamp of
+	;it lights, and what of that is 1
+	+vox_strong_at 8 +vox_strong_1 16)
+
+;where each part of a lamp's int begins, a byte each: where in its room it
+;hangs, x the lowest, and what it is of
+(defq +vox_lamp_y_at 8 +vox_lamp_z_at 16 +vox_lamp_of_at 24 +vox_lamp_byte 255)
+
+;where each part of a cell's int begins, its paper the lowest: which of its
+;blocks have any, how it is, and its ink
+(defq +vox_blocks_at 8 +vox_is_at 16 +vox_ink_at 24)
+
+;the pictures, in the order the frame's shader has them
+(enums +vox_map 0
+	(enum voxels cells inks leans lamps))
+
+;what a ray came to a place by: a face of a voxel across x, y or z, none,
+;or within one, at the surface that goes through it
+(enums +vox_face 0
+	(enum x y z none within))
+
+;how the frame is drawn: all of it, with no shade from the sun, with no
+;occlusion, neither and no mirrors, or how many steps its rays took
+(enums +vox_look 0
+	(enum all unshaded unoccluded plain steps))

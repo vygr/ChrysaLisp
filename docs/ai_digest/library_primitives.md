@@ -2930,6 +2930,20 @@ its own.
 *	**`nav-turn-to` / `nav-settle`**:
 	Turning as a thing of weight does, a damped spring.
 
+*	**`helm-stick` / `helm-turn` / `helm-vel` / `helm-way`**: A craft flown by
+	hand, any way up, `lib/nav/helm.inc`, Fleet's and Voxel's: the pointer is
+	the stick, and keys thrust it along its own ways. What is flown keeps its
+	turn, a quaternion, its spin about its own right, up and back, and its speed
+	its own right, up and on: a spin about its back is a roll to the left.
+
+	*	`(helm-stick s dead) -> double`
+
+	*	`(helm-turn turn spin asked ease dt) -> (turn spin)`
+
+	*	`(helm-vel vel asked change ease) -> doubles`
+
+	*	`(helm-way turn vel) -> doubles`
+
 *	**`graph` / `graph-node` / `graph-link` / `graph-route`**: A graph of
 	places and links, `lib/nav/graph.inc`, and the route of least cost, A*.
 

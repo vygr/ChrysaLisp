@@ -1,0 +1,110 @@
+(report-header "Voxel: its eye, which goes round the cube, and the worlds asked for")
+(defq main :nil)
+(import "apps/demos/voxel/app_impl.lisp")
+
+(defun vx-near? (a b)
+	; (vx-near? a b) -> :t | :nil
+	(every (# (< (abs (- %0 %1)) (const (n2d 0.001)))) a b))
+
+;an empty world, and then one of the one voxel
+(setq pictures (vox-pictures))
+(assert-true "a new world has nothing in it" (not (vox-solid? pictures 1 2 3)))
+(defq vx_block (vox-block (first pictures)))
+(buf-set vx_block 0 +type_uint 1)
+(assert-true "a voxel of no colour is seen through" (not (vox-solid? pictures 0 0 0)))
+(defq vx_cell (vox-block (elem-get pictures +vox_map_cells)) vx_inks (vox-block (elem-get pictures +vox_map_inks)))
+(buf-set vx_cell 0 +type_uint (<< +vox_mat_red +vox_ink_at))
+(assert-true "nor is one of paper there if only the ink has a colour" (not (vox-solid? pictures 0 0 0)))
+(buf-set vx_inks 0 +type_uint 1)
+(assert-true "one of ink is" (vox-solid? pictures 0 0 0))
+(buf-set vx_cell 0 +type_uint +vox_mat_red)
+(assert-true "and is not if only the paper has" (not (vox-solid? pictures 0 0 0)))
+(buf-set vx_inks 0 +type_uint 0)
+(assert-true "the lowest bit of the first int is the first voxel" (vox-solid? pictures 0 0 0))
+(assert-true "and it alone" (notany (# (vox-solid? pictures (first %0) (second %0) (third %0))) '((1 0 0) (0 1 0) (0 0 1) (1023 0 0))))
+(assert-true "the cube goes round, any way" (and (vox-solid? pictures +vox_side 0 0) (vox-solid? pictures 0 (neg +vox_side) 0) (vox-solid? pictures 0 0 (* 2 +vox_side))))
+
+(assert-list-eq "the voxel a number is in, below 0 as well" '(0 1 -1 -1 -2) (map (const voxel-of) (list +double_1/2 +double_1 (neg +double_1/2) +double_-1 (const (n2d -1.5)))))
+
+;the eye out by one face is in by the other
+(setq eye (doubles (const (n2d 1023)) +double_4 +double_10))
+(eye-go (doubles +double_2 +double_-10 +double_1))
+(assert-true "the eye goes round the cube" (vx-near? eye (doubles +double_1 (const (n2d 1018)) (const (n2d 11)))))
+;and is kept from a wall, here 4 by 4, the ways along it gone all the same
+(buf-set vx_block 0 +type_uint 0xffff)
+(setq eye (doubles +double_1/2 +double_1/2 (const (n2d -6.5))))
+(defq vx_went (eye-go (doubles +double_1 +double_1 +double_2)))
+(assert-true "a wall in the way is slid along, not gone into" (vx-near? eye (doubles (const (n2d 1.5)) (const (n2d 1.5)) (const (n2d 1017.5)))))
+(assert-true "and which way it could not go is said" (vx-near? vx_went (doubles +double_1 +double_1 +double_0)))
+
+(assert-list-eq "steps, none past the ends" '(0 1 5 5) (map (lambda ((at by)) (step-by *speeds* at by)) '((0 -1) (0 1) (5 1) (4 1))))
+(assert-list-eq "a place to enter each world, and a stuff for all it may be of"
+	(list +vox_scene_size +vox_mat_size) (list (length +entries) (length +vox_stuffs)))
+(assert-list-eq "a stuff is its colour, and how it shines over that" '(0x5aa63c 0xb1d4513c 0xffffff)
+	(map (# (buf-get (vox-block (vox-colours (list %0))) 0 +type_uint)) '((0x5aa63c 0 0 0 0) (0xd4513c 1 11 0 0) (0xffffff 0 0 255 16))))
+(scene-ask +vox_scene_shapes)
+(assert-list-eq "a world asked for is the spinner's too" (list +vox_scene_shapes (inc +vox_scene_shapes)) (list scene_want (get :value *scene*)))
+
+;a place that is open
+(defq vx_from (nums-scale (const (doubles +double_1 +double_1 +double_1)) (const (n2d 100))))
+
+;left, and come back to: the eye, its turn, the lens and the rest
+(setq *config* (scatter (config-default) :eye (doubles +double_1 +double_2 +double_3) :turn (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_1/2)
+	:lens_step 7 :look +vox_look_steps :fly +fly_hand :speed 1))
+(view-back)
+(assert-true "the eye is where it was left" (vx-near? eye (doubles +double_1 +double_2 +double_3)))
+(assert-true "turned as it was" (vx-near? turn (. *config* :find :turn)))
+(assert-list-eq "its lens, how it is drawn, who flies and how fast" (list 7 (elem-get *lenses* 7) +vox_look_steps +fly_hand 1) (list lens_step lens look fly speed))
+(setq *config* (scatter (config-default) :lens_step 99 :speed -3))
+(view-back)
+(assert-list-eq "a step past the last is the last, one before the first the first" (list (dec (length *lenses*)) 0) (list lens_step speed))
+(scene-ask 99)
+(assert-eq "and so is a world" (dec +vox_scene_size) scene_want)
+(setq *config* (config-default))
+(view-back)
+(assert-true "and with none kept it is nowhere yet, so the world is entered" (vx-near? eye (doubles +double_0 +double_0 +double_0)))
+
+(assert-true "its lamp is on till it is put out" lamp_on)
+(lamp-set :nil)
+(assert-true "out, it gives no light, and its button says so" (and (vx-near? (lamp-light) (doubles +double_0 +double_0 +double_0)) (not (first (. *lamp* :get_states)))))
+(lamp-set :t)
+(setq night +double_1)
+(defq vx_night (lamp-light))
+(setq night +double_0)
+(assert-true "it is brighter by night than by day" (every (const >) vx_night (lamp-light)))
+;hung out to the right and below in the open, and held in by a wall: the
+;block of voxels at 0 0 0 is 4 by 4 by 1
+(setq eye vx_from turn (quat-unity) lamp_out +double_0)
+(assert-true "it goes out gently" (vx-near? (lamp-hang +double_0) eye))
+(assert-true "to its place, right and below" (vx-near? (nums-sub (lamp-hang +double_1) eye) (doubles +lamp_right (neg +lamp_under) +double_0)))
+(setq eye (doubles +double_-7 +double_6 +double_1/2))
+(assert-true "a wall there holds it in at once" (< (first (nums-sub (lamp-hang +double_0) eye)) +lamp_right))
+(assert-true "and it is never in one" (not (solid-at? (lamp-hang +double_0))))
+
+;flown by its own way, and by hand, from a place that is open
+(defun vx-flown (by dir keys)
+	; (vx-flown by dir keys) -> doubles
+	;how far the eye goes in a second, flown so
+	(setq fly by stick dir held keys eye vx_from turn (quat-unity)
+		spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
+	(times 20 (fly-on +double_1/20))
+	(nums-sub eye vx_from))
+(assert-true "it goes on by itself" (< (third (vx-flown +fly_auto :nil (list))) +double_-10))
+(assert-true "by hand it stays till it is told" (vx-near? (vx-flown +fly_hand :nil (list)) (doubles +double_0 +double_0 +double_0)))
+(bind '(vx_x vx_y vx_z) (vx-flown +fly_hand :nil (list +sc_w)))
+(assert-true "W is on, the way it faces" (and (vx-near? (list vx_x vx_y) (list +double_0 +double_0)) (< vx_z +double_-10)))
+(assert-true "S is back" (> (third (vx-flown +fly_hand :nil (list +sc_s))) +double_10))
+(assert-true "D is to the right" (> (first (vx-flown +fly_hand :nil (list +sc_d))) +double_10))
+(assert-true "A is to the left" (< (first (vx-flown +fly_hand :nil (list +sc_a))) +double_-10))
+;held, a frame is no time at all: it neither goes nor turns, whatever is asked
+(vx-flown +fly_hand :nil (list +sc_w))
+(defq vx_was eye vx_turn turn stick (list +double_1 +double_1))
+(fly-on +double_0)
+(assert-true "held still" (and (vx-near? eye vx_was) (vx-near? turn vx_turn)))
+(vx-flown +fly_hand (list +double_1 +double_0) (list))
+(assert-true "the pointer to the right turns it to the right" (> (first (first (eye-ways))) +double_1/2))
+(vx-flown +fly_hand (list +double_0 +double_1) (list))
+(assert-true "and up, up" (> (second (first (eye-ways))) +double_1/2))
+(setq lens (/ lens +double_4))
+(vx-flown +fly_hand (list +double_0 +double_1) (list))
+(assert-true "less so the nearer the lens" (< +double_0 (second (first (eye-ways))) +double_1/2))

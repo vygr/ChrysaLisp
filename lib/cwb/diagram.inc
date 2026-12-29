@@ -276,6 +276,49 @@
 		lines)
 	(list (cwb-group items) w h))
 
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; boxes in three dimensions, seen from over their near corner: x to the right
+; and down, z to the left and down, y up, all three as long as one another
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun dia-iso (x y z unit)
+	; (dia-iso x y z unit) -> (x y)
+	;where a place is on the page, unit how long 1 is
+	(defq x (n2q x) y (n2q y) z (n2q z) unit (n2q unit))
+	(list (* (- x z) 0.866 unit) (* (- (* (+ x z) 0.5) y) unit)))
+
+(defun dia-shade (argb k)
+	; (dia-shade argb k) -> argb
+	;a colour as a side has it that gets k of the light, 0.0 to 1.0
+	(+ 0xff000000 (reduce (lambda (out at) (+ out (<< (n2i (* k (n2q (logand (>> argb at) 0xff)))) at))) '(16 8 0) 0)))
+
+(defun dia-cube (at sides unit fill &optional cuts line)
+	; (dia-cube (x y z) (w h d) unit fill [cuts line]) -> group
+	;a box, its top and the two sides that are seen, the page's 0 0 where
+	;the place 0 0 0 is. cuts is how many each side is cut in, by lines, and
+	;line how wide all of them are. Those further off are to be put first
+	(bind '(x y z) (map (const n2q) at))
+	(bind '(w h d) (map (const n2q) sides))
+	(setd cuts 1 line 1.0)
+	(defq x1 (+ x w) y1 (+ y h) z1 (+ z d) items (list)
+		points (lambda (places) (apply (const cat) (map (lambda ((x y z)) (dia-iso x y z unit)) places))))
+	(each (lambda ((k places))
+			(push items (cwb-shape (cwb-d-points (points places) :t) :fill (dia-shade fill k) :stroke +dia_line :width line :join :round)))
+		(list (list 1.0 (list (list x y1 z) (list x1 y1 z) (list x1 y1 z1) (list x y1 z1)))
+			(list 0.88 (list (list x y1 z1) (list x1 y1 z1) (list x1 y z1) (list x y z1)))
+			(list 0.74 (list (list x1 y1 z1) (list x1 y1 z) (list x1 y z) (list x1 y z1)))))
+	(defq i 1)
+	(while (< i cuts)
+		(defq k (/ (n2q i) (n2q cuts)) xk (+ x (* k w)) yk (+ y (* k h)) zk (+ z (* k d)))
+		;each cut goes over the two sides it meets
+		(each (lambda (places)
+				(push items (cwb-shape (cwb-d-points (points places)) :stroke +dia_line :width (* 0.5 (n2q line)))))
+			(list (list (list xk y1 z) (list xk y1 z1) (list xk y z1))
+				(list (list x y1 zk) (list x1 y1 zk) (list x1 y zk))
+				(list (list x yk z1) (list x1 yk z1) (list x1 yk z))))
+		(++ i))
+	(cwb-group items))
+
 (defun dia-scene ()
 	; (dia-scene) -> scene
 	;nothing yet: the lines, the boxes, where each box that has a name

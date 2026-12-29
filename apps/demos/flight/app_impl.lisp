@@ -12,6 +12,7 @@
 (import "lib/gpu/vp.inc")
 (import "lib/math/scene.inc")
 (import "lib/nav/nav.inc")
+(import "lib/nav/helm.inc")
 (import "lib/debug/frame_log.inc")
 (import "lib/physics/world.inc")
 (import "lib/gpu/shapes.inc")
@@ -253,14 +254,6 @@
 	;toward a height, no faster up or down than it may
 	(rise-toward (max (neg +sink) (min +climb (* (- target height) +height_ease))) dt))
 
-(defun beyond-dead (x)
-	; (beyond-dead x) -> double
-	;how far past the dead middle the pointer is, -1 to 1
-	(cond
-		((> x +dead) (/ (- x +dead) (- +double_1 +dead)))
-		((< x (neg +dead)) (/ (+ x +dead) (- +double_1 +dead)))
-		(+double_0)))
-
 (defun turned (fx fz a)
 	; (turned fx fz a) -> (nx nz)
 	;a way turned by an angle, to the left for more
@@ -412,10 +405,10 @@
 	;floor, whatever the pointer says: into a hill it pulls up of itself;
 	;and never over the ceiling
 	(bind '(sx sy) (ifn stick (list +double_0 +double_0) stick))
-	(setq turning (+ turning (* (- (* (neg (beyond-dead sx)) +stick_turn) turning) (min +double_1 (* dt +turn_ease +double_2)))))
+	(setq turning (+ turning (* (- (* (neg (helm-stick sx +dead)) +stick_turn) turning) (min +double_1 (* dt +turn_ease +double_2)))))
 	(bind '(nx nz) (fly-on dt))
 	(defq low (+ +floor (land-ahead nx nz +mouse_look_near +mouse_look_mid +mouse_look_far))
-		want (* (beyond-dead sy) +stick_climb))
+		want (* (helm-stick sy +dead) +stick_climb))
 	(cond
 		((< height (+ low +floor_margin)) (setq want (max want (* (- (+ low +floor_margin) height) +floor_climb))))
 		((> height +ceiling) (setq want (min want (* (- +ceiling height) +double_1/2)))))

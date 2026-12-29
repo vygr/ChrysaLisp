@@ -102,6 +102,16 @@
 (assert-true "the document of a scene has what lies under first, then its lines, then its boxes"
 	(and (= (length (dg-parts dg_sdoc)) 7) (> (. dg_sdoc :find :width) 500)))
 
+;a box in three dimensions
+(assert-list-eq "right and left come down alike, and up is up" '((9 5) (-9 5) (0 -10))
+	(map (lambda ((x y z)) (map (# (n2i (+ %0 0.5))) (dia-iso x y z 10))) '((1 0 0) (0 0 1) (0 1 0))))
+(assert-list-eq "a side is a colour with less light" '(0xff804020 0xffffffff) (list (dia-shade 0xffff8040 0.503) (dia-shade 0xffffffff 1.0)))
+(defq dg_cube (dia-cube '(0 0 0) '(1 1 1) 10 0xffffffff) dg_cuts (dia-cube '(0 0 0) '(2 2 2) 10 0xffffffff 4))
+(assert-list-eq "a cube is the three sides that are seen, and each cut three lines more" '(3 12)
+	(map (# (length (elem-get %0 +cwb_items))) (list dg_cube dg_cuts)))
+(bind '(dg_top dg_left dg_right) (map (# (cwb-get %0 :fill)) (elem-get dg_cube +cwb_items)))
+(assert-true "each side a shade of its own, the top the lightest" (> dg_top dg_left dg_right))
+
 ;every diagram drawn for the docs fits a page of the Docs app, 80 columns
 ;of the terminal font: one wider is given a scroll of its own, and is read
 ;a piece at a time beside the words it is of

@@ -28,8 +28,8 @@
 
 ;the pointer
 (assert-true "the pointer in the middle does nothing, and at the edges all it may"
-	(and (= (beyond-dead +double_1/10) (beyond-dead +double_-1/10) +double_0)
-		(fa-near? (beyond-dead +double_1) +double_1) (fa-near? (beyond-dead +double_-1) +double_-1)))
+	(and (= (helm-stick +double_1/10 +dead) (helm-stick +double_-1/10 +dead) +double_0)
+		(fa-near? (helm-stick +double_1 +dead) +double_1) (fa-near? (helm-stick +double_-1 +dead) +double_-1)))
 (bind '(fa_x fa_z) (turned +double_0 +double_1 +double_hpi))
 (assert-true "a quarter turn from straight on is to the left, which is x" (and (fa-near? fa_x +double_1) (fa-near? fa_z +double_0)))
 

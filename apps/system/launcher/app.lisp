@@ -35,7 +35,7 @@
 			'Games (scatter (Emap) :collapsed :nil
 				:apps '("chess" "minefield" "slider" "pairs" "solitaire" "onslaught" "spectrum" "loom"))
 			'Demos (scatter (Emap) :collapsed :nil
-				:apps '("boing" "freeball" "bubbles" "opcodes" "canvas" "raymarch" "surface" "flight" "space" "water" "drive" "trench" "armour" "fleet" "worlds" "robots"))
+				:apps '("boing" "freeball" "bubbles" "opcodes" "canvas" "raymarch" "surface" "flight" "space" "water" "drive" "trench" "armour" "fleet" "worlds" "robots" "voxel"))
 			'Science (scatter (Emap) :collapsed :nil
 				:apps '("molecule" "pcb" "mandelbrot" "mesh" "digits" "telemetry")))))
 
@@ -45,15 +45,27 @@
 (defun config-save ()
 	(config-keep +config_file *config*))
 
+(defun app-home (homes categories app)
+	; (app-home homes categories app) -> :nil | name
+	;the category the default has an app in, homes its categories, if the
+	;layout has that one still
+	(some (lambda ((name cat_data))
+			(and (find app (. cat_data :find :apps)) (. categories :find name) name))
+		(. homes :tolist)))
+
 (defun scan-apps ()
 	(defq exclude_list (. *config* :find :exclude) categories (. *config* :find :categories)
+		homes (. (config-default) :find :categories)
 		disk_apps (filter (lambda (name) (notany (# (ends-with %0 name)) exclude_list))
 			(files-all "apps" '("app.lisp") 5 -10))
 		disk_names (map (const path-name) disk_apps))
 	;one kept in the layout that is no longer on the disk, an app taken out
-	;of the system, goes from it
-	(. categories :each (lambda (name cat_data)
-			(. cat_data :update :apps (lambda (apps) (filter (# (find %0 disk_names)) apps)))))
+	;of the system, goes from it, and one put with the others no category
+	;had, that the default has a place for now, is put there below
+	(. categories :each (lambda (cat_name cat_data)
+			(defq others (eql cat_name 'Generic))
+			(. cat_data :update :apps (lambda (apps)
+					(filter (# (and (find %0 disk_names) (nand others (app-home homes categories %0)))) apps)))))
 	(each (lambda (app_path)
 			(defq app_name (path-name app_path) found :nil)
 			(. name_to_path_map :insert app_name app_path)
@@ -62,10 +74,7 @@
 			;one new since the layout was kept goes where the default has it, if
 			;that is there, else with the others no category has
 			(unless found
-				(defq home (some (lambda ((name cat_data))
-							(and (find app_name (. cat_data :find :apps)) (. categories :find name) name))
-						(. (. (config-default) :find :categories) :tolist)))
-				(when home
+				(when (defq home (app-home homes categories app_name))
 					(. (. categories :find home) :update :apps (# (push %0 app_name)))
 					(setq found :t)))
 			(unless found

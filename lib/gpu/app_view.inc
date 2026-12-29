@@ -464,9 +464,9 @@
 
 (defun app-run-show (bar on)
 	; (app-run-show bar on)
-	;the first button of a bar a filled circle while what the app plays
-	;goes, to hold it, and a circle while it is held: not the music's play
-	;and pause. The toolbar's row is laid out again, as a symbol is as wide
+	;the first button of a bar an arrow stopped at a wall while what the app
+	;plays goes, to hold it, and one gone through it while it is held: not
+	;the music's play and pause. The toolbar's row is laid out again, as a symbol is as wide
 	;as it is
 	(defq button (first (. bar :children)))
 	(. button :set_text (num-to-utf8 (if on +sym_run_hold +sym_run_go)))

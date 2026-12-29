@@ -104,7 +104,9 @@
 ;least it is given, a few groups of its threads. A GPU can not be stopped
 ;part way through what it has been given, and the GUI is drawn by the same
 ;one: a kernel that takes a slow GPU half a second holds the mouse as long
-(defq +sh_piece_time 12000 +sh_piece_least 1024)
+(defq +sh_piece_time 12000 +sh_piece_least 1024
+	;and the most, as many groups as every GPU has to take in one go
+	+sh_piece_most (* 65535 +sh_kernel_threads))
 
 (defun shader-gpu-run-paced (program kernel block from to bufs pace)
 	; (shader-gpu-run-paced program kernel block from to (buffer ...) pace) -> :t | :nil
@@ -121,8 +123,8 @@
 			((shader-gpu-run program kernel block from next bufs)
 				(defq took (max 500 (- (pii-time) began)))
 				;whole groups of threads
-				(elem-set pace 0 (max +sh_piece_least
-					(logand (+ (min (* n 4) (/ (* (- next from) +sh_piece_time) took)) 255) -256)))
+				(elem-set pace 0 (max +sh_piece_least (min +sh_piece_most
+					(logand (+ (min (* n 4) (/ (* (- next from) +sh_piece_time) took)) 255) -256))))
 				(setq from next))
 			((setq ok :nil))))
 	ok)

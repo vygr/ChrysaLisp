@@ -1393,9 +1393,9 @@ as the app quits. (saved) sets kept and kept_at
 ```code
 (app-run-show bar on)
 
-the first button of a bar a filled circle while what the app plays
-goes, to hold it, and a circle while it is held: not the music's play
-and pause. The toolbar's row is laid out again, as a symbol is as wide
+the first button of a bar an arrow stopped at a wall while what the app
+plays goes, to hold it, and one gone through it while it is held: not
+the music's play and pause. The toolbar's row is laid out again, as a symbol is as wide
 as it is
 ```
 
@@ -5376,6 +5376,16 @@ along the top, its card, name under and sections as (dia-card), and
 below that the classes that come of it. chain and kids are names
 ```
 
+### dia-cube
+
+```code
+(dia-cube (x y z) (w h d) unit fill [cuts line]) -> group
+
+a box, its top and the two sides that are seen, the page's 0 0 where
+the place 0 0 0 is. cuts is how many each side is cut in, by lines, and
+line how wide all of them are. Those further off are to be put first
+```
+
 ### dia-doc
 
 ```code
@@ -5413,6 +5423,14 @@ filled triangle big enough to be seen at the width a diagram's lines are
 the tree of nodes, ((name parent) ...), and under it, in rows, those
 that come of nothing and have nothing come of them, with alone, a
 line of words, over them. They are not in the tree, a tree of one each
+```
+
+### dia-iso
+
+```code
+(dia-iso x y z unit) -> (x y)
+
+where a place is on the page, unit how long 1 is
 ```
 
 ### dia-join
@@ -5483,6 +5501,14 @@ is, and what lies under it all
 (dia-scene-doc scene [pad]) -> doc
 
 the document of a scene, its lines under its boxes
+```
+
+### dia-shade
+
+```code
+(dia-shade argb k) -> argb
+
+a colour as a side has it that gets k of the light, 0.0 to 1.0
 ```
 
 ### dia-shape
@@ -8574,6 +8600,40 @@ to look under the pointer again would let go of it
 
 ```code
 a child told whose it is, with no job to do, so it can say it goes
+```
+
+### helm-stick
+
+```code
+(helm-stick s dead) -> double
+
+the pointer's place across or up the picture, -1 to 1, as a stick's:
+none in the middle, as far as dead, then from 0 to 1 at the edge
+```
+
+### helm-turn
+
+```code
+(helm-turn turn spin asked ease dt) -> (turn spin)
+
+on by dt, the spin come to what is asked of it over ease, seconds
+```
+
+### helm-vel
+
+```code
+(helm-vel vel asked change ease) -> doubles
+
+how fast it goes each of its own ways, brought to what is asked of it,
+by change at most, or eased off, by ease, where nothing is
+```
+
+### helm-way
+
+```code
+(helm-way turn vel) -> doubles
+
+how fast it goes, in the world
 ```
 
 ### herd-want

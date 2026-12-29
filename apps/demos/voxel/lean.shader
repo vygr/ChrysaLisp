@@ -1,0 +1,27 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Voxel, a way and how far off a surface is, as the 32 bits of a block,
+; ./leans.shader: the way by where it goes through an eight sided solid,
+; that laid flat as a square, 12 bits across and 12 down, then 8 bits of how
+; far, +vox_off_most voxels in to as far out.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "./names.inc")
+
+(defconst way_steps 4095.0 off_steps 255.0)
+
+;the half of the solid that is behind, folded out over the corners, and
+;back again: the same for both
+(defun lean-fold :vec2 (:vec2 v)
+	(vec2 (* (- 1.0 (abs (:y v))) (if (< (:x v) 0.0) -1.0 1.0)) (* (- 1.0 (abs (:x v))) (if (< (:y v) 0.0) -1.0 1.0))))
+
+(defun lean-pack :int (:vec3 way :float off)
+	(defq v (/ way (+ (abs (:x way)) (abs (:y way)) (abs (:z way)))) flat (if (< (:z v) 0.0) (lean-fold (:xy v)) (:xy v))
+		at (floor (+ (* (clamp (+ 0.5 (* 0.5 flat)) 0.0 1.0) way_steps) 0.5))
+		far (floor (+ (* (clamp (+ 0.5 (/ (* 0.5 off) (float +vox_off_most))) 0.0 1.0) off_steps) 0.5)))
+	(logior (int (:x at)) (<< (int (:y at)) 12) (<< (int far) 24)))
+
+;the way, and how far off, of the bytes of a pixel, the lowest first
+(defun lean-unpack :vec4 (:int b0 b1 b2 b3)
+	(defq flat (- (* (/ (vec2 (float (logior b0 (<< (logand b1 15) 8))) (float (logior (>> b1 4) (<< b2 4)))) way_steps) 2.0) 1.0)
+		z (- 1.0 (abs (:x flat)) (abs (:y flat))) at (if (< z 0.0) (lean-fold flat) flat))
+	(vec4 (normalize (vec3 at z)) (* (- (* (/ (float b3) off_steps) 2.0) 1.0) (float +vox_off_most))))

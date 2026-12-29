@@ -1,0 +1,416 @@
+(defq *app_root* (path-to-file))
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+(import "lib/files/config.inc")
+(import "lib/math/vector.inc")
+(import "lib/math/view.inc")
+(import "lib/math/quaternion.inc")
+(import "lib/nav/helm.inc")
+(import "lib/gpu/render_farm.inc")
+(import "lib/gpu/app_view.inc")
+(import "lib/gui/escape.inc")
+(import "lib/gpu/detail.inc")
+(import "lib/gpu/sub_frames.inc")
+(import "lib/gpu/shapes.inc")
+(import "lib/gpu/day.inc")
+(import "lib/consts/numbers.inc")
+(import "lib/consts/scodes.inc")
+(import "apps/media/jukebox/music.inc")
+(import "./grid.inc")
+
+;A world of voxels, a bit each, 1024 of them each way, joined to itself at
+;every face, so there is no edge to it: fly on and you are back where you
+;were, and at the first lens or a nearer the air is thick before the same
+;thing could be seen twice.
+;There is no mesh and no triangle but the two the picture is on: the GPU
+;goes through the bits themselves, a ray to a pixel, ./march.shader, and
+;another from what that meets to the sun, ./lit.shader. The bits are in
+;pictures, carved by the GPU, ./grid.inc, from a field, ./field.shader,
+;solid where that is below 0.
+
+(enums +event +event_size
+	(enum prev music next)
+	(enum run scene look fly lamp day))
+
+;the timer is last, what is first in the list is what is read first, and
+;a frame can take longer than a tick
+(enums +select 0
+	(enum main tip music music_song music_tick timer))
+
+;who flies: it finds its own way, or the keys do
+(enums +fly 0
+	(enum auto hand))
+
+;the sizes of the view, max a size up, min a size down
+(defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480)
+	;how many times what this task took over a frame till the next
+	+pace 4
+	;how high the frame is at a distance of 1, at each step of the wheel,
+	;the first of them, and how quickly it comes to one; and how far is
+	;seen, all of it air by then: a thing and the same thing round the cube
+	;are a cube apart, so both are in the one view, half a cube to either
+	;side of its middle, from 920 voxels or so on at the first lens, and
+	;nearer at a wider, where it is seen
+	*lenses* (map (const n2d) '(1.0 0.84 0.7 0.6 0.5 0.42 0.35 0.29 0.24 0.2 0.17 0.14 0.12 0.1 0.084 0.07 0.06)) +lens_first 4 +lens_ease +double_8
+	+far (n2d (* 448 +vox_fine)) +side (n2d +vox_side)
+	;how fast it flies, voxels a second, at each step of - and =, and how
+	;soon it gets up to that and eases off, a second; how fast at most it
+	;turns to the pointer and rolls, radians a second, how much of the
+	;picture's middle does neither, and how long it takes to come to a turn
+	*speeds* (map (# (n2d (* %0 +vox_fine))) '(6 12 24 48 96 192)) +speed_first 3 +speed_change +double_1 +speed_ease (n2d 0.6)
+	;the keys that fly it, and so take it over
+	*fly_keys* (list +sc_w +sc_s +sc_a +sc_d +sc_q +sc_e +sc_left +sc_right)
+	+turn_most (n2d 1.2) +roll_most (n2d 1.8) +stick_dead (n2d 0.08) +turn_ease (n2d 0.15)
+	;finding its own way: how far it looks ahead, a step at a time, the
+	;ways it may turn, and how fast it does
+	+ahead (* 96 +vox_fine) +ahead_step (* 6 +vox_fine) +turn_auto (n2d 0.7) +side_look (n2d 0.7) +auto_ease (n2d 0.6) +level_most (n2d 0.7)
+	+wander (n2d 0.12)
+	;how near a voxel it may come
+	+clear +double_5
+	;the craft's own lamp: its light at night, how much of that it has by
+	;day, when all of it would be too much, how far to the right of the eye and
+	;below it it hangs, as one at the eye has every shadow of its own hidden
+	;behind what casts it, how many steps out to it are looked at for a
+	;wall, and how soon it is put out to where there is room, a second
+	*lamp_light* (map (const n2d) '(1.25 1.15 1.0)) +lamp_day (n2d 0.3) +lamp_right +double_10 +lamp_under +double_6 +lamp_steps 4 +lamp_ease +double_4
+	files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "lit.shader")) +mesh_view 1
+	;where each world is entered, in steps of +vox_fine voxels, and the way
+	;that is faced there
+	+entries ''((256 240 256 0.6 -0.2 0.8) (140 200 120 0.8 0.2 -0.6) (256 170 256 0.4 -0.2 0.9) (256 256 256 0.6 0 0.8) (256 256 256 0.6 -0.1 0.8) (200 30 230 -0.7 0.05 -0.7)))
+
+(defq
+	;the day, (day-on)
+	sun (doubles (const (n2d 0.55)) (const (n2d 0.42)) (const (n2d -0.72))) sun_at sun moon_way sun
+	haze (doubles (const (n2d 0.74)) (const (n2d 0.80)) (const (n2d 0.86))) above haze
+	daylight (doubles +double_1 +double_1 +double_1) shine daylight night +double_0 day :nil
+	;where the eye is, how it is turned, how it spins and how fast it goes
+	;its own ways, lib/nav/helm.inc, and the pointer over the picture
+	eye (doubles +double_0 +double_0 +double_0) turn (quat-unity)
+	spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0) stick :nil
+	fly +fly_auto speed +speed_first
+	;the craft's own lamp, is it on, and how much of the way out it hangs
+	lamp_on :t lamp_out +double_0
+	;the step of the lens, and the lens, on its way to it
+	lens_step +lens_first lens (elem-get *lenses* +lens_first)
+	;the world, and the one wanted, carved between frames
+	pictures :nil colours :nil scene :nil scene_want +vox_scene_isles look +vox_look_all
+	select :nil id :t render :nil ladder :nil sub_frames 1
+	given 0 frame_took 0 due 0 frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
+	want +small size +small shown :nil zoom 0 held (list)
+	+rate_least 28 +rate_most 50
+	music :nil music_on :t
+	;does it all go on, or is it held still
+	running :t
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "voxel.tre"))
+
+(ui-window *window* (:resizable :nil)
+	(ui-title-bar _ "Voxel" (+sym_close +sym_max +sym_min) +event_close)
+	(ui-flow _ (:flow_flags +flow_right_fill)
+		(. (ui-spinner *scene* (:value 1 :minimum 1 :maximum +vox_scene_size)) :connect +event_scene)
+		(ui-tool-bar *run* (:paper :paper_toolbar2)
+			(ui-buttons (+sym_run_hold) +event_run))
+		(. (ui-radio-bar *look* (+sym_layers +sym_filled_circle +sym_circle +sym_plain +sym_step)) :connect +event_look)
+		(. (ui-radio-bar *fly* (+sym_full_auto +sym_manual) (:paper :paper_toolbar2)) :connect +event_fly)
+		(. (ui-toggle-bar *lamp* (+sym_media_live)) :connect +event_lamp)
+		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
+			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
+		(ui-label *status* (:text "..." :font :font_body)))
+	;the time of day, which goes on, and is dragged to another
+	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
+		(ui-element *canvas* (app-canvas +small))))
+
+(ui-tool-tips *look* '("everything" "no shadows" "no occlusion" "plain" "steps"))
+(ui-tool-tips *fly* '("auto" "keys, mouse"))
+(ui-tool-tips *lamp* '("lamp, L"))
+(ui-tool-tips *music* '("prev" "play" "next"))
+
+(defun eye-ways ()
+	; (eye-ways) -> (forward right up)
+	(bind '(right up back) (quat-axes turn))
+	(list (nums-scale back +double_-1) right up))
+
+(defun voxel-of (x)
+	; (voxel-of x) -> num
+	;the voxel a number is in, the whole one below it
+	(defq i (n2i x))
+	(if (> (n2d i) x) (dec i) i))
+
+(defun solid-at? (at)
+	; (solid-at? at) -> :t | :nil
+	;is there a voxel at a place, anywhere, the cube goes round
+	(bind '(x y z) (map (const voxel-of) at))
+	(vox-solid? pictures x y z))
+
+(defun open-to (way)
+	; (open-to way) -> num
+	;how many voxels a way is open for from the eye, +ahead at most
+	(defq step (nums-scale way (n2d +ahead_step)) at eye far 0)
+	(while (and (< far +ahead) (not (solid-at? (setq at (nums-add at step)))))
+		(setq far (+ far +ahead_step)))
+	far)
+
+(defun eye-go (by)
+	; (eye-go by) -> doubles
+	;the eye on by so much, each way it can: one that has a voxel too near
+	;it is not gone, so it slides along a wall. 1 for each way it went, 0
+	;for one it could not
+	(defq went (doubles +double_1 +double_1 +double_1))
+	(each (lambda (d)
+			(defq along (# (elem-set (doubles +double_0 +double_0 +double_0) (!) %0))
+				near (nums-add eye (along (+ d (if (< d +double_0) (neg +clear) +clear)))))
+			(if (and (/= d +double_0) (solid-at? near) (not (solid-at? eye)))
+				(elem-set went (!) +double_0)
+				(setq eye (nums-add eye (along d)))))
+		by)
+	;back into the cube
+	(setq eye (apply (const doubles) (map (# (- %0 (* +side (n2d (voxel-of (/ %0 +side)))))) eye)))
+	went)
+
+(defun fly-set (by)
+	; (fly-set by)
+	(setq fly by)
+	(. *fly* :set_selected by))
+
+(defun lamp-set (on)
+	; (lamp-set on)
+	;the craft's own lamp on, or off
+	(setq lamp_on on)
+	(. *lamp* :set_states (list on)))
+
+(defun lamp-light ()
+	; (lamp-light) -> doubles
+	;the light of it, more as the night comes on, none if it is off
+	(nums-scale (apply (const doubles) *lamp_light*)
+		(if lamp_on (+ +lamp_day (* night (- +double_1 +lamp_day))) +double_0)))
+
+(defun lamp-room (way)
+	; (lamp-room way) -> double
+	;how much of a way out from the eye is clear, 0 to 1, for the lamp
+	(defq n 0)
+	(while (and (< n +lamp_steps) (not (solid-at? (nums-add eye (nums-scale way (/ (n2d (inc n)) (const (n2d +lamp_steps))))))))
+		(++ n))
+	;a step short of a wall
+	(if (= n +lamp_steps) +double_1 (/ (n2d (max 0 (dec n))) (const (n2d +lamp_steps)))))
+
+(defun lamp-hang (dt)
+	; (lamp-hang dt) -> doubles
+	;where the lamp hangs: in at once for a wall, and out again gently
+	(bind '(forward right up) (eye-ways))
+	(defq way (nums-sub (nums-scale right +lamp_right) (nums-scale up +lamp_under)) room (lamp-room way))
+	(setq lamp_out (min room (+ lamp_out (* dt +lamp_ease))))
+	(nums-add eye (nums-scale way lamp_out)))
+
+(defun auto-asked ()
+	; (auto-asked) -> (spin vel)
+	;what its own way asks of the helm: on ahead while that is open,
+	;wandering a little, else turned to the side and up or down to what is
+	;open furthest; level again, by itself, and the right way up
+	(bind '(forward right up) (eye-ways))
+	(defq look_to (lambda (way k) (open-to (vec-norm (nums-add forward (nums-scale way k)))))
+		on (open-to forward) across (* +wander (sin (/ (n2d (- (pii-time) began)) (const (* +double_5 +double_second)))))
+		rise (neg (second forward)))
+	(when (< on +ahead)
+		(defq east (look_to right +side_look) west (look_to right (neg +side_look))
+			top (look_to up +side_look) foot (look_to up (neg +side_look))
+			hard (- +double_1 (/ (n2d on) (const (n2d (* 2 +ahead))))))
+		(setq across (cond ((>= east (max west on)) hard) ((>= west on) (neg hard)) (across))
+			rise (cond ((> top (max foot on)) hard) ((> foot on) (neg hard)) (rise))))
+	(list (doubles (* rise +turn_auto) (* (neg across) +turn_auto) (* (neg (second right)) +level_most))
+		(doubles +double_0 +double_0 (elem-get *speeds* speed))))
+
+(defun held-way (more less most)
+	; (held-way more less most) -> double
+	;which way the keys held ask for, most, that back, or 0 for none or both
+	(- (if (app-held? more) most +double_0) (if (app-held? less) most +double_0)))
+
+(defun hand-asked ()
+	; (hand-asked) -> (spin vel)
+	;what the pointer and the keys ask of the helm, as Fleet's: the pointer
+	;turns it, less the nearer the lens, left and right roll it, W and S
+	;thrust it on and back, A and D to the sides, E and Q up and down
+	(defq most (elem-get *speeds* speed) k (* +turn_most (/ lens (elem-get *lenses* +lens_first))))
+	(bind '(sx sy) (ifn stick (list +double_0 +double_0)))
+	(list (doubles (* k (helm-stick sy +stick_dead)) (* (neg k) (helm-stick sx +stick_dead)) (held-way +sc_left +sc_right +roll_most))
+		(doubles (held-way +sc_d +sc_a most) (held-way +sc_e +sc_q most) (held-way +sc_w +sc_s most))))
+
+(defun fly-on (dt)
+	; (fly-on dt)
+	;the eye turned and gone on by dt, by itself or by hand, the ways it
+	;could not go for a wall gone from its speed
+	(defq auto (= fly +fly_auto) most (elem-get *speeds* speed))
+	(bind '(asked thrust) (if auto (auto-asked) (hand-asked)))
+	(bind '(to round) (helm-turn turn spin asked (if auto +auto_ease +turn_ease) dt))
+	(setq turn to spin round vel (helm-vel vel thrust (* most +speed_change dt) (* most +speed_ease dt)))
+	(defq way (helm-way turn vel) went (eye-go (nums-scale way dt)))
+	(when (some (# (= %0 +double_0)) went)
+		(bind '(forward right up) (eye-ways))
+		(setq way (nums-mul way went) vel (doubles (nums-dot way right) (nums-dot way up) (nums-dot way forward)))))
+
+(defun step-by (steps at by)
+	; (step-by steps at by) -> num
+	;so many steps on from one, or back, none past the ends
+	(max 0 (min (dec (length steps)) (+ at by))))
+
+(defun scene-ask (which)
+	; (scene-ask which)
+	;another world wanted, carved before the next frame, the spinner told
+	(setq scene_want (max 0 (min (dec +vox_scene_size) which)))
+	(def *scene* :value (inc scene_want))
+	(.-> *scene* :layout :dirty_all))
+
+(defun scene-carve ()
+	; (scene-carve)
+	;the world wanted, and the eye where it is entered, up from there till
+	;it is in the open
+	(unless (vox-carve pictures scene_want) (throw "Voxel, no GPU here can carve it !" scene_want))
+	(bind '(x h z fx fy fz) (map (const n2d) (elem-get +entries scene_want)))
+	(when (or scene (solid-at? eye) (= (first eye) (second eye) (third eye) +double_0))
+		(setq eye (nums-scale (doubles x h z) (const (n2d +vox_fine))) turn (quat-frame (vec-norm (doubles fx fy fz)) (const (doubles +double_0 +double_1 +double_0)))
+			spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
+		(while (some (# (solid-at? (nums-add eye (doubles +double_0 (n2d %0) +double_0)))) '(-6 0 6))
+			(elem-set eye 1 (+ (second eye) +double_4))))
+	(setq scene scene_want))
+
+(defun draw-frame ()
+	; (draw-frame)
+	(bind '(dt seconds) (app-frame-clock running))
+	(day-on seconds)
+	(fly-on dt)
+	;held still there is no time for it to go by, so it is there at once
+	(setq lens (+ lens (* (- (elem-get *lenses* lens_step) lens) (if running (min +double_1 (* dt +lens_ease)) +double_1))))
+	(bind '(w h) size)
+	(bind '(forward right up) (eye-ways))
+	(sub-frames-frame render (list (list +mesh_view '()
+			(list (list 'eye eye) (list 'forward forward) (list 'right right) (list 'up up)
+				(list 'spread (doubles (view-spread lens w h) lens)) (list 'far +far)
+				(list 'sun sun) (list 'light daylight) (list 'haze haze) (list 'above above) (list 'look look)
+				(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light)))
+			(push (cat pictures) colours) files))
+		'() sub_frames frames +mesh_view)
+	(++ frames))
+
+(defun config-default ()
+	(scatter (Emap) :version +config_version :zoom 0 :music :nil :day 60 :gpu_rung +sub_frames_rungs
+		:scene +vox_scene_isles :look +vox_look_all :fly +fly_auto :speed +speed_first :lamp :t
+		;no place yet, so the world is entered where it is
+		:eye (doubles +double_0 +double_0 +double_0) :turn (quat-unity) :lens_step +lens_first))
+
+(defun view-back ()
+	; (view-back)
+	;the eye where it was when last left, turned as it was, its lens and its
+	;speed, how the frame is drawn and who flies. What was kept may be of
+	;a Voxel with more steps than this
+	(setq eye (. *config* :find :eye) turn (. *config* :find :turn)
+		lens_step (step-by *lenses* (. *config* :find :lens_step) 0) lens (elem-get *lenses* lens_step)
+		look (. *config* :find :look) speed (step-by *speeds* (. *config* :find :speed) 0))
+	(. *look* :set_selected look)
+	(lamp-set (. *config* :find :lamp))
+	(fly-set (. *config* :find :fly)))
+
+(defun config-save ()
+	(scatter *config* :zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung)
+		:scene scene_want :look look :fly fly :speed speed :lamp lamp_on :eye eye :turn turn :lens_step lens_step)
+	(config-keep +config_file *config*))
+
+(defun making ()
+	; (making) -> (what left)
+	(list "the world" (if (eql scene scene_want) 0 1)))
+
+(defun next-frame ()
+	; (next-frame)
+	;the next frame, if the last is whole, the world carved afresh first if
+	;another is wanted: nothing reads its pictures then
+	(cond
+		((. render :busy))
+		((progn (unless (eql scene scene_want) (scene-carve)) (hold-on? (const making)))
+			(setq frame_last (pii-time)))
+		(:t (defq start (pii-time))
+			(if shown (app-canvas-show))
+			(app-canvas-new)
+			(draw-frame)
+			(setq given start frame_took (- (pii-time) start)))))
+
+(defun no-gpu ()
+	; (no-gpu)
+	;the window, with only why there is nothing in it, till it is closed
+	(hold-open "Voxel" "It needs a GPU, and there is none here" +sizes 0)
+	(while (/= (view-event (defq msg (mail-read (task-mbox))) +event_run) +event_close)
+		(. *window* :event msg))
+	(. *window* :close))
+
+(defun fly-about ()
+	; (fly-about)
+	(defq service (mail-declare (mail-mbox) "@Voxel" "Voxel 1.0"))
+	(setq *config* (config-kept +config_file +config_version (config-default)))
+	(hold-open "Voxel" "By Chris and Claude" +sizes (. *config* :find :zoom) (. *config* :find :spot))
+	(setq select (task-mboxes +select_size) render (Render-tris *canvas* (first files) (second files)))
+	(. render :mesh +mesh_view (sky-verts))
+	(hold-ready '())
+	(setq pictures (vox-pictures) colours (vox-colours +vox_stuffs)
+		day (Day *day* (n2d (. *config* :find :day)) +double_1)
+		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
+		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))
+	(scene-ask (. *config* :find :scene))
+	(view-back)
+	;before the music, whose player goes if it hears nothing for long
+	(scene-carve)
+	(setq music (Music select +select_music) music_on (. *config* :find :music))
+	(if music_on (. music :start))
+	(app-music-show)
+	(app-run-show *run* running)
+	(def *window* :tip_mbox (elem-get select +select_tip))
+	(setq due (+ (pii-time) +app_timer_rate))
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(while id
+		(bind '(idx msg) (. render :read select +select_timer))
+		(cond
+			((not idx) (if (app-frame-due? frame_took +pace) (next-frame)))
+			((. music :mail idx msg))
+			((= idx +select_tip) (. *window* :tip msg))
+			((= idx +select_main)
+				(cond
+					((= (setq id (view-event msg +event_run)) +event_close) (setq id :nil))
+					((app-common id +sizes))
+					((= id +event_run) (setq running (not running)) (app-run-show *run* running))
+					((= id +event_scene) (setq scene_want (dec (get :value *scene*))))
+					((= id +event_look) (setq look (. *look* :get_selected)))
+					((= id +event_fly) (fly-set (. *fly* :get_selected)))
+					((= id +event_lamp) (setq lamp_on (first (. *lamp* :get_states))))
+					((= id +event_day) (. day :drag))
+					((app-key? msg)
+						(when (defq key (app-key-held msg))
+							(cond
+								((<= 0 (defq to (- key +sc_1)) (dec +vox_scene_size)) (scene-ask to))
+								((= key +sc_l) (lamp-set (not lamp_on)))
+								((= key +sc_minus) (setq speed (step-by *speeds* speed -1)))
+								((= key +sc_equals) (setq speed (step-by *speeds* speed 1)))
+								((and (= fly +fly_auto) (find key *fly_keys*)) (fly-set +fly_hand))))
+						(. *window* :event msg))
+					((app-on-view? msg +ev_type_wheel)
+						;none of it for a sweep to the side
+						(when (/= (defq turns (getf msg +ev_msg_wheel_y)) 0)
+							(setq lens_step (step-by *lenses* lens_step (if (> turns 0) 1 -1)))))
+					((app-on-view? msg +ev_type_mouse)
+						(setq stick (app-stick msg))
+						(. *window* :event msg))
+					((app-on-view? msg +ev_type_exit)
+						(setq stick :nil)
+						(. *window* :event msg))
+					((. *window* :event msg))))
+			(:t (defq start (pii-time))
+				(next-frame)
+				(app-frame-tick (- (pii-time) start) +pace ladder (elem-get select +select_timer))
+				(when (defq rate (app-frame-rate (hold-up?)))
+					(if (. ladder :fit rate) (setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
+					(. *status* :set_text (cat (str rate) " frames a second, " (. render :how) ", "
+						(tenths (/ (get :took render) 100)) " ms" (sub-frames-status render sub_frames) (app-music-status)))))))
+	(config-save)
+	(. music :stop)
+	(vox-kernels-free)
+	(. render :close)
+	(setq service :nil)
+	(. *window* :close))
+
+(defun main ()
+	(if (> (gpu-format) +gpu_code_none) (fly-about) (no-gpu)))

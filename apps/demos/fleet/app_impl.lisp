@@ -40,6 +40,7 @@
 (import "lib/gpu/kernel.inc")
 (import "lib/files/cache.inc")
 (import "lib/motion/iframe.inc")
+(import "lib/nav/helm.inc")
 (import "lib/math/random.inc")
 (import "lib/date/date.inc")
 (import "apps/media/jukebox/music.inc")
@@ -607,15 +608,6 @@
 
 (ui-tool-tips *mode* '("autopilot" "assisted" "manual"))
 (ui-tool-tips *music* '("prev" "play" "next"))
-
-(defun stick-at (s)
-	; (stick-at s) -> double
-	;the pointer's place across or up the picture, -1 to 1, as a stick's:
-	;none in the middle, then from 0 to 1 at the edge
-	(defq a (abs s))
-	(if (<= a +stick_dead) +double_0
-		(* (if (< s +double_0) +double_-1 +double_1)
-			(/ (- a +stick_dead) (const (- +double_1 +stick_dead))))))
 
 (defun auto-way ()
 	; (auto-way) -> doubles
@@ -1427,9 +1419,7 @@
 (defun fly-way ()
 	; (fly-way) -> doubles
 	;how fast the fighter flies, in the world
-	(bind '(right up back) (quat-axes turn))
-	(bind '(vr vu vf) vel)
-	(nums-add (nums-add (nums-scale right vr) (nums-scale up vu)) (nums-scale back (neg vf))))
+	(helm-way turn vel))
 
 (defun cells-collect (dt)
 	; (cells-collect dt)
@@ -1911,10 +1901,7 @@
 	;the fighter's speed its own ways, right, up and forward, each brought
 	;to what is asked of it, at +speed_change, or eased off at +speed_ease
 	;where nothing is, unless it brakes
-	(setq vel (apply (const doubles) (map (lambda (v a)
-			(defq most (* (if (and (= a +double_0) (not brake)) +speed_ease +speed_change) dt))
-			(max (- v most) (min (+ v most) a)))
-		vel asked))))
+	(setq vel (helm-vel vel asked (* +speed_change dt) (* (if brake +speed_change +speed_ease) dt))))
 
 (defun craft-met (from to side)
 	; (craft-met from to side) -> :nil | (at fighter)
@@ -2108,14 +2095,12 @@
 			(defq asked (doubles +double_0 +double_0 +double_0))
 			(when stick
 				(bind '(sx sy) stick)
-				(setq asked (doubles (* (stick-at sy) +turn_most) (* (neg (stick-at sx)) +turn_most) +double_0)))
+				(setq asked (doubles (* (helm-stick sy +stick_dead) +turn_most) (* (neg (helm-stick sx +stick_dead)) +turn_most) +double_0)))
 			(cond
 				((app-held? +sc_left) (elem-set asked 2 +roll_most))
 				((app-held? +sc_right) (elem-set asked 2 (neg +roll_most))))
-			(setq spin (vec-lerp spin asked (min +double_1 (/ dt +turn_ease))))
-			(defq angle (* (sqrt (nums-dot spin spin)) dt))
-			(if (> angle +double_0)
-				(setq turn (quat-unit (quat-mul turn (quat-axis-angle (vec-norm spin) angle)))))
+			(bind '(to round) (helm-turn turn spin asked +turn_ease dt))
+			(setq turn to spin round)
 			(setq asked (doubles (cond ((app-held? +sc_d) +speed_side) ((app-held? +sc_a) (neg +speed_side)) (+double_0))
 				+double_0 (cond ((app-held? +sc_w) +speed_most) ((app-held? +sc_s) (neg +speed_side)) (+double_0))))
 			(bind '(asked brake) (if (eql mode :semi) (keep-clear asked) (list asked :nil)))
