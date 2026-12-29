@@ -17,7 +17,8 @@
 	(defq u (logand i +vox_leans_wide_low) v (>> i +vox_leans_wide_bits)
 		bz (logior (/ u +vox_blocks) (<< (/ v +vox_blocks) +vox_leans_slices_bits))
 		at (* (+ (vec3 (float (logand u +vox_blocks_low)) (float (logand v +vox_blocks_low)) (float bz)) 0.5) (float +vox_block))
-		lean (way-off at scene) lamp (elem-get lamps (lamp-index at)) off (lamp-off at lamp))
+		how (manner (* (floor (/ at (float +vox_cell))) (float +vox_cell)) scene)
+		lean (if (= (logand how +vox_is_faceted) 0) (way-off at scene) (way-faced at scene)) lamp (elem-get lamps (lamp-index at)) off (lamp-off at lamp))
 	;a lamp nearer than the rest of the world
 	(when (< off (:w lean))
 		(defq up (vec3 0.0 0.02 0.0) from (- (mod at (float +vox_lamp_room)) (lamp-hung lamp)))

@@ -74,7 +74,7 @@
 			(and (> (elem-get (elem-get *vox_stuffs* (logand (>> lamp +vox_lamp_of_at) +vox_byte)) +vox_stuff_strong) 0)
 				(every (# (<= +vox_lamp_halo (logand (>> lamp %0) +vox_lamp_place) (- +vox_lamp_room +vox_lamp_halo))) (list 0 +vox_lamp_y_at +vox_lamp_z_at)))) hung))
 		(assert-true "and hangs clear of what is there" (every (# (> (vg_field (apply (const vg-place) (vg-lamp-at %0)) scene) +double_0)) hung)))
-	(list +vox_scene_isles +vox_scene_caves +vox_scene_towers +vox_scene_noise +vox_scene_shapes +vox_scene_halls +vox_scene_station))
+	(list +vox_scene_isles +vox_scene_caves +vox_scene_towers +vox_scene_noise +vox_scene_shapes +vox_scene_halls +vox_scene_station +vox_scene_chapel))
 
 ;a cell carved, coloured and inked, and each of its voxels asked for
 (defq vg_carve (vg-kernel "carve.shader") vg_cells (vg-kernel "cells.shader") vg_inks (vg-kernel "inks.shader"))

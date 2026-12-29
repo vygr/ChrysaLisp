@@ -68,12 +68,19 @@
 	(defq out (- room_mid (* (- (* 0.5 plot) lamp_out) (float +vox_fine))))
 	(logior +vox_lamp_box +vox_lamp_small (lamp-int (vec3 out (+ (* lamp_high (float +vox_fine)) (float +vox_cell)) out) +vox_mat_street_lamp)))
 
+;the chapel's: a candle hung each side of the middle in each bay
+(defun chapel-lamp :int (:vec3 room)
+	(defq from (abs (- (* (+ room 0.5) room_steps) church)))
+	(if (or (> (:x from) nave_wide) (> (:z from) nave_long) (/= (:y room) 1.0)) (return 0))
+	(logior +vox_lamp_small (lamp-int (vec3 room_mid (float (+ +vox_lamp_halo +vox_cell)) room_mid) +vox_mat_taper)))
+
 (defun main :void (:int i)
 	(defq room (vec3 (float (logand i +vox_lamps_low)) (float (>> i (+ +vox_lamps_bits +vox_lamps_bits))) (float (logand (>> i +vox_lamps_bits) +vox_lamps_low)))
 		seed (+ room (* 23.0 (float (+ scene 1)))) lamp 0)
 	(cond
 		((= scene +vox_scene_halls) (setq lamp (hall-lamp room)))
 		((= scene +vox_scene_station) (setq lamp (station-lamp room)))
+		((= scene +vox_scene_chapel) (setq lamp (chapel-lamp room)))
 		((and (= scene +vox_scene_towers) (< (:y room) 1.5)) (setq lamp (street-lamp room)))
 		((< (lattice3 (+ seed 5.0)) share)
 			(for (n 0 tries)

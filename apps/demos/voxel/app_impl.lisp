@@ -41,7 +41,7 @@
 
 ;what is said of where a world is entered, *entries*
 (enums +entry 0
-	(enum place facing sky ends))
+	(enum place facing sky ends voxel))
 
 ;who flies: it finds its own way, or the keys do
 (enums +fly 0
@@ -105,15 +105,17 @@
 	*ends_ways* (list +vox_ends_x +vox_ends_y +vox_ends_z)
 	;where each world is entered, in steps of +vox_fine voxels, the way that
 	;is faced there, what is about it, a +vox_sky, and which ways it
-	;ends, the bits of +vox_ends, a +entry each
+	;ends, the bits of +vox_ends, and how big a voxel is x, up and z, to one
+	;another, a +entry each
 	*entries* (list
-		(list '(256 240 256) '(0.6 -0.2 0.8) +vox_sky_air 0)
-		(list '(140 200 120) '(0.8 0.2 -0.6) +vox_sky_air 0)
-		(list '(288 170 288) '(0.4 -0.2 0.9) +vox_sky_air +vox_ends_y)
-		(list '(256 256 256) '(0.6 0 0.8) +vox_sky_air 0)
-		(list '(256 256 256) '(0.6 -0.1 0.8) +vox_sky_air 0)
-		(list '(200 30 230) '(-0.7 0.05 -0.7) +vox_sky_air +vox_ends_y)
-		(list '(256 288 226) '(0.42 0.12 0.9) +vox_sky_space +vox_ends_all)))
+		(list '(256 240 256) '(0.6 -0.2 0.8) +vox_sky_air 0 '(1 1 1))
+		(list '(140 200 120) '(0.8 0.2 -0.6) +vox_sky_air 0 '(1 1 1))
+		(list '(288 170 288) '(0.4 -0.2 0.9) +vox_sky_air +vox_ends_y '(1 1 1))
+		(list '(256 256 256) '(0.6 0 0.8) +vox_sky_air 0 '(1 1 1))
+		(list '(256 256 256) '(0.6 -0.1 0.8) +vox_sky_air 0 '(1 1 1))
+		(list '(200 30 230) '(-0.7 0.05 -0.7) +vox_sky_air +vox_ends_y '(1 1 1))
+		(list '(256 288 226) '(0.42 0.12 0.9) +vox_sky_space +vox_ends_all '(1 1 1))
+		(list '(256 64 424) '(0 0.08 -1) +vox_sky_air +vox_ends_y '(1 1 1))))
 
 (defq
 	;the day, (day-on)
@@ -125,6 +127,10 @@
 	eye (doubles +double_0 +double_0 +double_0) turn (quat-unity)
 	spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0) stick :nil
 	fly +fly_auto speed +speed_first
+	;how big a voxel of the world is each way, the least of it 1, how many
+	;there are to 1, and the most of how big, (size-set). A place is in
+	;voxels, all else, a way, a speed, how far, is true
+	voxel_size (doubles +double_1 +double_1 +double_1) to_voxels voxel_size voxel_most +double_1
 	;is the world a cube cut out of itself, hung in the sky it has
 	boxed :nil
 	;the craft's own lamp, is it on, and how much of the way out it hangs
@@ -180,6 +186,13 @@
 	(defq i (n2i x))
 	(if (> (n2d i) x) (dec i) i))
 
+(defun size-set (sides)
+	; (size-set (x y z))
+	;how big a voxel is each way, to one another
+	(defq sides (map (const n2d) sides) least (reduce (const min) sides) most (reduce (const max) sides))
+	(setq voxel_size (nums-scale (apply (const doubles) sides) (/ +double_1 least))
+		to_voxels (nums-div (const (doubles +double_1 +double_1 +double_1)) voxel_size) voxel_most (/ most least)))
+
 (defun in-space? ()
 	; (in-space?) -> :t | :nil
 	;is it space that is about the world, and not air
@@ -192,30 +205,30 @@
 
 (defun out-by (at)
 	; (out-by at) -> double
-	;how far out of the world a place is, by the walls it ends at, 0 in it
+	;how far out of the world a place is, truly, by the walls it ends at, 0 in it
 	(defq ends (world-ends))
-	(reduce (const max) (map (# (if (bits? ends %0) (max (neg %1) (- %1 +side)) +double_0)) *ends_ways* at) +double_0))
+	(reduce (const max) (map (# (if (bits? ends %0) (* %2 (max (neg %1) (- %1 +side))) +double_0)) *ends_ways* at voxel_size) +double_0))
 
 (defun solid-at? (at)
 	; (solid-at? at) -> :t | :nil
 	;is there a voxel at a place, anywhere, as the cube goes round, or is
 	;it further out of a world that does not than the eye may go
 	(if (> (defq off (out-by at)) +double_0)
-		(> off (if (or boxed (in-space?)) +out_space +out_air))
+		(> off (if (or boxed (in-space?)) (* +out_space voxel_most) +out_air))
 		(apply (const vox-solid?) (cat (list pictures) (map (const voxel-of) at)))))
 
 (defun open-to (way)
 	; (open-to way) -> num
 	;how many voxels a way is open for from the eye, +ahead at most, in the
 	;world
-	(defq step (nums-scale way (n2d +ahead_step)) at eye far 0)
+	(defq step (nums-scale (nums-mul way to_voxels) (n2d +ahead_step)) at eye far 0)
 	(while (and (< far +ahead) (= (out-by (setq at (nums-add at step))) +double_0) (not (solid-at? at)))
 		(setq far (+ far +ahead_step)))
 	far)
 
 (defun eye-go (by)
 	; (eye-go by) -> doubles
-	;the eye on by so much, each way it can: one that has a voxel too near
+	;the eye on by so many voxels, each way it can: one that has a voxel too near
 	;it is not gone, so it slides along a wall. 1 for each way it went, 0
 	;for one it could not
 	(defq went (doubles +double_1 +double_1 +double_1))
@@ -261,7 +274,7 @@
 	; (lamp-hang dt) -> doubles
 	;where the lamp hangs: in at once for a wall, and out again gently
 	(bind '(forward right up) (eye-ways))
-	(defq way (nums-sub (nums-scale right +lamp_right) (nums-scale up +lamp_under)) room (lamp-room way))
+	(defq way (nums-sub (nums-scale right +lamp_right) (nums-scale up +lamp_under)) way (nums-mul way to_voxels) room (lamp-room way))
 	(setq lamp_out (min room (+ lamp_out (* dt +lamp_ease))))
 	(nums-add eye (nums-scale way lamp_out)))
 
@@ -277,13 +290,13 @@
 	;the ways it ends, and to go into it, or round it if it is cut out
 	(bind '(forward right up) (eye-ways))
 	(defq ends (world-ends) most (elem-get *speeds* speed)
-		home (apply (const doubles) (map (# (if (bits? ends %0) (- (const (/ +side +double_2)) %1) +double_0)) *ends_ways* eye))
+		home (apply (const doubles) (map (# (if (bits? ends %0) (- (const (/ +side +double_2)) %1) +double_0)) *ends_ways* eye)) home (nums-mul home voxel_size)
 		off (vec-length home) to (nums-scale home (/ +double_1 off)) behind (< (nums-dot to forward) +double_0)
 		;all it turns if that is behind it, else less the nearer it is to it
 		hard (lambda (x) (max +double_-1 (min +double_1 (if behind (if (< x +double_0) +double_-1 +double_1) (* x +home_turn))))))
 	(list (doubles (* (hard (nums-dot to up)) +turn_auto) (* (neg (hard (nums-dot to right))) +turn_auto) (* (neg (second right)) +level_most))
 		(if boxed
-			(doubles most +double_0 (* most (max +double_-1 (min +double_1 (/ (- off +orbit) +orbit_ease)))))
+			(doubles most +double_0 (* most (max +double_-1 (min +double_1 (/ (- off (* +orbit voxel_most)) +orbit_ease)))))
 			(doubles +double_0 +double_0 most))))
 
 (defun auto-asked ()
@@ -327,7 +340,7 @@
 	(bind '(asked thrust) (cond ((not auto) (hand-asked)) ((> (out-by eye) +double_0) (home-asked)) ((auto-asked))))
 	(bind '(to round) (helm-turn turn spin asked (if auto +auto_ease +turn_ease) dt))
 	(setq turn to spin round vel (helm-vel vel thrust (* most +speed_change dt) (* most +speed_ease dt)))
-	(defq way (helm-way turn vel) went (eye-go (nums-scale way dt)))
+	(defq way (helm-way turn vel) went (eye-go (nums-mul (nums-scale way dt) to_voxels)))
 	(when (some (# (= %0 +double_0)) went)
 		(bind '(forward right up) (eye-ways))
 		(setq way (nums-mul way went) vel (doubles (nums-dot way right) (nums-dot way up) (nums-dot way forward)))))
@@ -363,14 +376,14 @@
 	(cat (list (list 'about +vox_sky_space) (list 'sun sun_at) (list 'light *space_light*)
 			(list 'haze *space_level*) (list 'above *space_above*)
 			(list 'planet *planet_at*) (list 'pole pole) (list 'meridian (quat-vec3-rot (quat-axis-angle pole (* +double_2pi +planet_turns at)) base))
-			(list 'cloud_clock (- clock (floor clock))) (list 'far +far_out))
+			(list 'cloud_clock (- clock (floor clock))) (list 'far (* +far_out voxel_most)))
 		space_look))
 
 (defun air-vals ()
 	; (air-vals) -> ((name val) ...)
 	;what it is told of the air, by the time of day, clear all the way to a
 	;world cut out
-	(list (list 'about +vox_sky_air) (list 'sun sun) (list 'light daylight) (list 'haze haze) (list 'above above) (list 'far (if boxed +far_out +far))))
+	(list (list 'about +vox_sky_air) (list 'sun sun) (list 'light daylight) (list 'haze haze) (list 'above above) (list 'far (if boxed (* +far_out voxel_most) +far))))
 
 (defun world-enter ()
 	; (world-enter)
@@ -385,7 +398,7 @@
 			;to the side of where its light is, the sun or by night in the air the moon
 			(defq lit_by (if (in-space?) sun_at sun) to_sun (vec-norm (doubles (first lit_by) +double_0 (third lit_by)))
 				from (nums-add (nums-add to_sun (nums-scale (vec-cross-3d up to_sun) +orbit_round)) (nums-scale up +orbit_high)))
-			(setq eye (nums-add middle (nums-scale (vec-norm from) +orbit)) turn (quat-frame (vec-norm (nums-sub middle eye)) up)))
+			(setq from (vec-norm from) eye (nums-add middle (nums-mul (nums-scale from (* +orbit voxel_most)) to_voxels)) turn (quat-frame (nums-scale from +double_-1) up)))
 		(:t (setq eye (nums-scale (doubles x h z) (const (n2d +vox_fine))) turn (quat-frame (vec-norm (doubles fx fy fz)) up))
 			(while (some (# (solid-at? (nums-add eye (doubles +double_0 (n2d %0) +double_0)))) '(-6 0 6))
 				(elem-set eye 1 (+ (second eye) +double_4))))))
@@ -400,12 +413,14 @@
 (defun scene-carve ()
 	; (scene-carve)
 	;the world wanted, and the eye where it is entered, but where it was if
-	;that is in the open and it is come back to, or it is out of one cut out
+	;that is in the open and it is come back to, or it is out of one cut out,
+	;of voxels as big as those of the last
 	(unless (vox-carve pictures scene_want) (throw "Voxel, no GPU here can carve it !" scene_want))
-	(defq was scene)
+	(defq was scene was_size voxel_size)
 	(setq scene scene_want)
+	(size-set (elem-get (elem-get *entries* scene) +entry_voxel))
 	(if (in-space?) (space-made))
-	(if (or (and was (nand boxed (> (out-by eye) +double_0))) (solid-at? eye) (= (first eye) (second eye) (third eye) +double_0)) (world-enter)))
+	(if (or (and was (nand boxed (> (out-by eye) +double_0) (every (const =) was_size voxel_size))) (solid-at? eye) (= (first eye) (second eye) (third eye) +double_0)) (world-enter)))
 
 (defun draw-frame ()
 	; (draw-frame)
@@ -420,7 +435,7 @@
 			(cat (list (list 'eye eye) (list 'forward forward) (list 'right right) (list 'up up)
 					(list 'spread (doubles (view-spread lens w h) lens)) (list 'look look)
 					(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light)))
-				(list (list 'ends (world-ends)) (list 'night night)) (if (in-space?) (space-vals) (air-vals)))
+				(list (list 'ends (world-ends)) (list 'night night) (list 'voxel_size voxel_size) (list 'to_voxels to_voxels)) (if (in-space?) (space-vals) (air-vals)))
 			(cat pictures (list colours) (if (in-space?) space_maps blanks) sheets) files))
 		'() sub_frames frames +mesh_view)
 	(++ frames))

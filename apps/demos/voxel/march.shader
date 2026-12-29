@@ -30,9 +30,15 @@
 	;all of it is in voxels that are there, and how far in from its walls a
 	;ray is held to be in a voxel
 	sunk 0.9 hair 0.002
-	;how far a ray goes on through the voxels it starts in, that the surface
+	;how many voxels a ray goes on through what it starts in, that the surface
 	;it leaves is in, before that surface is looked for
 	leaving 3.0
+	;how much two ways out spread or close in by before they are taken to
+	along_by 0.05
+	;how square to the voxels a face is that is taken to be so
+	square_by 0.9995
+	;what a block's byte of how far off may be out by, and a little over
+	face_spare 0.15
 	voxels_px (vec2 (/ 1.0 (float +vox_wide)) (/ 1.0 (float +vox_high)))
 	cells_px (vec2 (/ 1.0 (float +vox_cells_wide)) (/ 1.0 (float +vox_cells_high))))
 
@@ -112,22 +118,76 @@
 		(setq all (+ all much) out (+ out (* much (vec4 (:xyz of) off)))))
 	(/ out all))
 
-;how far off the surface of what is smooth a place is, below 0 in it
-(defun off-at :float (:vec3 p :int which)
-	(+ (:w (lean-at p which)) sunk))
+;how far in from where it was carved a flat face is taken to be: if it is
+;square to the voxels a little out, so what is met is the voxels' own faces, and
+;it goes on into those that are not smooth, or as far as the stair of one that
+;slants comes out of it
+(defun face-sunk :float (:vec3 way)
+	(defq on_way (abs way))
+	(if (> (max (:x on_way) (max (:y on_way) (:z on_way))) square_by) (- face_spare) (+ face_spare (* 0.5 (+ (:x on_way) (:y on_way) (:z on_way))))))
+
+;a block's own face, and how far off it a place is, both by blocks
+(defun face-at :vec4 (:vec3 q on_block)
+	(defq of (lean-of on_block))
+	(vec4 (:xyz of) (+ (:w of) (face-sunk (:xyz of)) (* (float +vox_block) (dot (:xyz of) (- q on_block))))))
+
+;how much two faces' ways out spread, from the block of the one to that of the
+;other, below 0 if they close in
+(defun spread-of :float (:vec4 face_a :vec3 block_a :vec4 face_b :vec3 block_b)
+	(dot (- (:xyz face_a) (:xyz face_b)) (- block_a block_b)))
+
+;those of a place on what is faceted: the planes of the same eight are not
+;blended but meet. Two whose ways out spread meet outwards, at an edge, so a
+;place is out of the solid by whichever it is the further out of. Two whose
+;ways close in meet in a corner, so it is in the solid if it is in either. Of
+;two that lie along the edge itself neither can be told, and others tell of
+;it. The ones that meet the block's own at an edge are put together so first,
+;and the ones that meet it in a corner, and those two with it last
+(defun facet-at :vec4 (:vec3 p :int which)
+	(defq q (- (/ p (float +vox_block)) 0.5) i (floor q) own (floor (+ q 0.5)))
+	(if (/= which 0) (setq own (floor (held-in own (float +vox_blocks) which))))
+	(defq face_of (face-at q own) edge (vec4 (:xyz face_of) -1000.0) edge_on own nook (vec4 (:xyz face_of) 1000.0) nook_on own)
+	(for (k 0 8)
+		(defq on_block (+ i (vec3 (float (logand k 1)) (float (logand (>> k 1) 1)) (float (>> k 2)))))
+		(if (/= which 0) (setq on_block (floor (held-in on_block (float +vox_blocks) which))))
+		(defq of (face-at q on_block) spread (spread-of of on_block face_of own))
+		(cond
+			((> spread along_by)
+				(if (= (< (spread-of of on_block edge edge_on) (- along_by)) (< (:w of) (:w edge)))
+					(setq edge of edge_on on_block)))
+			((< spread (- along_by))
+				(if (= (> (spread-of of on_block nook nook_on) along_by) (> (:w of) (:w nook)))
+					(setq nook of nook_on on_block)))
+			(:t (setq spread 0.0))))
+	(defq over (if (> (:w edge) (:w face_of)) edge face_of) under (if (< (:w nook) (:w face_of)) nook face_of))
+	(if (> (spread-of nook nook_on edge edge_on) along_by)
+		(if (> (:w edge) (:w under)) edge under)
+		(if (< (:w nook) (:w over)) nook over)))
+
+;the way out of what is smooth, by how its cell is, the bits of +vox_is, and
+;how far off its surface a place is
+(defun smooth-at :vec4 (:vec3 p :int which how)
+	(if (= (logand how +vox_is_faceted) 0) (+ (lean-at p which) (vec4 0.0 0.0 0.0 sunk)) (facet-at p which)))
+
+;how far off that a place is taken to be, below 0 in it
+(defun off-at :float (:vec3 p :int which how)
+	(:w (smooth-at p which how)))
 
 ;how far off a ray meets a voxel, and which face it came in by, a +vox_face:
 ;if it began in one that is by, the wall of the world it came in at, where a
 ;thing that goes on past that is cut, or none if it began within; how many steps it took; and 1 if it met one.
 ;If fine, one of a cell that is smooth is met where the surface that goes
 ;through it is, not at its face, and is gone through if that is missed: the
-;face is then within, and the place is in the voxel. which is the ways the
+;face is then within, and the place is in the voxel, but for a face of what is
+;faceted that is that of the voxel. which is the ways the
 ;world ends, the bits of +vox_ends.
 (defun march :vec4 (:vec3 from way :float far :bool fine :float by :int which)
 	(defq d (no-zero way slight)
 		inv (/ (vec3 1.0) d)
 		on (walls-on d)
-		v (floor from) gone 0.0 face by last 0.0 cut (not (is-kind by +vox_face_none)) inside (and fine (not cut)) how 0)
+		v (floor from) gone 0.0 face by last 0.0 came by cut (not (is-kind by +vox_face_none)) inside (and fine (not cut)) how 0
+		;a way that is not 1 long goes as many voxels in 1 as it is long
+		leave (/ leaving (length way)))
 	(for (i 0 steps_most)
 		(defq room (room-at (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low)) s (:x room) side (:y room))
 		(defq full (= s 0.0))
@@ -135,10 +195,10 @@
 			(if fine (setq how (as-byte (:x (cell-at (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low))))))
 			(if (= (logand how +vox_is_smooth) 0)
 				(return (vec4 gone face (float i) 1.0)))
-			(if (and cut (= gone 0.0) (<= (off-at from which) 0.0))
+			(if (and cut (= gone 0.0) (<= (off-at from which how) 0.0))
 				(return (vec4 0.0 by (float i) 1.0)))
-			(setq s 1.0 last gone))
-		(if (or (not full) (> gone leaving)) (setq inside :nil))
+			(setq s 1.0 last gone came face))
+		(if (or (not full) (> gone leave)) (setq inside :nil))
 		(defq lo (- (* (floor (/ v s)) s) side) wide (+ s side side) walls (* (- (+ lo (* on wide)) from) inv))
 		(cond
 			((and (<= (:x walls) (:y walls)) (<= (:x walls) (:z walls))) (setq gone (:x walls) face (float +vox_face_x)))
@@ -146,9 +206,12 @@
 			(:t (setq gone (:z walls) face (float +vox_face_z))))
 		(when (and full (not inside))
 			;most are missed, so where it goes out is asked first
-			(defq b (off-at (+ from (* d gone)) which))
+			(defq b (off-at (+ from (* d gone)) which how))
 			(when (<= b 0.0)
-				(defq a (off-at (+ from (* d last)) which))
+				(defq a (off-at (+ from (* d last)) which how))
+				;what is flat and square is the face of the voxel itself
+				(if (and (<= a 0.0) (/= (logand how +vox_is_faceted) 0) (not (is-kind came +vox_face_none)))
+					(return (vec4 last came (float i) 1.0)))
 				(return (vec4 (clamp (if (<= a 0.0) last (mix last gone (/ a (- a b)))) (+ last hair) (max (+ last hair) (- gone hair))) (float +vox_face_within) (float i) 1.0))))
 		(if (>= gone far) (return (vec4 far (float +vox_face_none) (float i) 0.0)))
 		(setq v (clamp (floor (+ from (* d gone))) lo (+ lo (vec3 (- wide 1.0)))))

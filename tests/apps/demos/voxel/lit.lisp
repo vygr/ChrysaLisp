@@ -44,6 +44,8 @@
 	(every (lambda ((lamp wide high))
 			(every (lambda ((way half))
 					(and (< (abs (- (sk-call vl_edge way lamp) half)) 0.01)
+						;a way that is half as long, as among tall voxels, is twice as many of them
+						(< (abs (- (sk-call vl_edge (map (# (* %0 0.5)) way) lamp) (* half 2.0))) 0.01)
 						(< (abs (- (sk-call vl_from (map (# (* %0 20.0)) way) lamp) (- 20.0 half))) 0.01)))
 				(list (list '(1.0 0.0 0.0) wide) (list '(0.0 -1.0 0.0) high) (list '(0.0 0.0 1.0) wide))))
 		(list (list (logior +vox_lamp_small +vox_lamp_box) 4.0 8.0) (list (logior +vox_lamp_small +vox_lamp_box +vox_lamp_flat) 8.0 4.0)

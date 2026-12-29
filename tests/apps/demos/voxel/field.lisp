@@ -1,4 +1,4 @@
-(report-header "Voxel's fields: no cell of its halls, its station or its city is of more than the two colours it can have")
+(report-header "Voxel's fields: no cell of its halls, its station, its city or its chapel is of more than the two colours it can have")
 
 (import "tests/lib/gpu/shaders/shade_kit.inc")
 (import "apps/demos/voxel/grid.inc")
@@ -67,3 +67,28 @@
 	(list '(3 1 2) '(0 1 0) 126) (list '(64 1 1) '(0 1 0) 126) (list '(67 1 3) '(0 1 0) 126) (list '(80 1 1) '(0 1 0) 126) (list '(48 1 48) '(0 1 0) 126))
 (vf-true "a floor right through a row of them, and the bridges between" +vox_scene_towers
 	(list '(0 30 1) '(1 0 0) 128) (list '(0 41 16) '(1 0 0) 128) (list '(0 20 34) '(1 0 0) 128))
+;the chapel's middle is at 64 0 64, its floor on the fifth, its nave's walls 12 from that and its aisles' 24, a bay 16 long
+(apply (const vf-true) (cat (list "a chapel, from side to side of it, its floor, its pews, its arches, its windows and its vaults" +vox_scene_chapel)
+	(map (# (list (list 36 %0 72) '(1 0 0) 56)) '(4 5 8 12 20 26 30 36 44 48 56))
+		(map (# (list (list 36 %0 64) '(1 0 0) 56)) '(12 26 31 36 44 52 60))))
+(vf-true "its pillars, foot to vault, and from end to end of an arcade and of an aisle's windows" +vox_scene_chapel
+	(list '(76 4 64) '(0 1 0) 70) (list '(77 4 65) '(0 1 0) 70) (list '(76 28 15) '(0 0 1) 100) (list '(89 14 15) '(0 0 1) 100) (list '(88 20 15) '(0 0 1) 100))
+(apply (const vf-true) (cat (list "the great window, the altar under it, and the rose" +vox_scene_chapel)
+	(map (# (list (list 50 %0 14) '(1 0 0) 28)) '(14 20 27 34 40 46)) (map (# (list (list 50 %0 15) '(1 0 0) 28)) '(5 6 24 44))
+		(map (# (list (list 50 %0 113) '(1 0 0) 28)) '(12 34 38 42 46 51))
+		(list (list '(50 5 22) '(1 0 0) 28) (list '(50 8 22) '(1 0 0) 28) (list '(50 5 30) '(1 0 0) 28))))
+(assert-true "and its steps end at the wall, none of them out on the lawn"
+	(every (# (= (first %0) 0)) (vf-row +vox_scene_chapel '(64 6 1) '(0 0 1) 12)))
+(vf-true "a tower and its spire, a pier and the buttress from it, and the roofs" +vox_scene_chapel
+	(list '(85 4 118) '(0 1 0) 112) (list '(80 4 115) '(0 1 0) 90) (list '(92 4 64) '(0 1 0) 50) (list '(74 48 64) '(1 0 0) 24) (list '(36 50 70) '(1 0 0) 56))
+;what is of cut stone has a face to each block, never two of them blended: the corner of a tower, its middle as far from both
+(bind '(vf_faced vf_smooth vf_manner) (map (# (shader-vp-func (shader-load (cat +vox_root "field.shader")) %0)) '(way-faced way-off manner)))
+(defq vf_corner (const (doubles (n2d 290) (n2d 320) (n2d 906))))
+(defun vf-square? (way)
+	; (vf-square? way) -> :t | :nil
+	;is it square to the voxels
+	(some! (# (> (abs %0) (const (n2d 0.9995)))) (list way) :nil 0 3))
+(assert-list-eq "a block at the corner of a tower is of one of its faces, and smooth it is of both" '(:t :nil)
+	(list (vf-square? (vf_faced vf_corner +vox_scene_chapel)) (vf-square? (vf_smooth vf_corner +vox_scene_chapel))))
+(assert-list-eq "a buttress and a spire are cut, a window's roll is smooth, and a tower's wall is as its voxels are" (list +vox_is_cut +vox_is_cut +vox_is_smooth 0)
+	(map (# (vf_manner (apply (const doubles) (map (const n2d) %0)) +vox_scene_chapel)) '((672 368 512) (680 752 960) (624 296 576) (680 200 968))))

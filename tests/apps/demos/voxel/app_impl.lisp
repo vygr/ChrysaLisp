@@ -139,6 +139,21 @@
 (times 100 (fly-on +double_1/10))
 (assert-true "and by itself goes round it, as far off, still looking" (and (> (vec-length (nums-sub eye vx_first)) (const (n2d 200)))
 	(< (abs (- (vec-length (nums-sub eye vx_middle)) +orbit)) (const (n2d 200))) (> (nums-dot (first (eye-ways)) (vec-norm (nums-sub vx_middle eye))) (const (n2d 0.9)))))
+
+;voxels that are not as big each way: 2 across to 4 up and 6 deep, the least of them 1
+(size-set '(2 4 6))
+(assert-true "how big one is, to the least, and how many there are to 1" (and (vx-near? voxel_size (vx-at '(1 2 3)))
+	(vx-near? (nums-mul voxel_size to_voxels) (vx-at '(1 1 1))) (= voxel_most +double_3)))
+(world-enter)
+(assert-true "one cut out is still looked at from as far off, by the most of it, and its middle looked at"
+	(progn (defq vx_off (nums-mul (nums-sub vx_middle eye) voxel_size))
+		(and (< (abs (- (vec-length vx_off) (* +orbit +double_3))) +double_1) (> (nums-dot (first (eye-ways)) (vec-norm vx_off)) (const (n2d 0.99))))))
+(assert-true "no further out than it may go" (and (> (out-by eye) +double_0) (not (solid-at? eye))))
+(defq vx_was vx_from vx_from eye vx_deep (third (vx-flown +fly_hand :nil (list +sc_w))))
+(size-set '(1 1 1))
+(assert-true "and as fast is a third of the voxels, where they are three deep"
+	(< (abs (- (* vx_deep +double_3) (third (vx-flown +fly_hand :nil (list +sc_w))))) +double_1/10))
+(setq vx_from vx_was)
 (box-turn :nil)
 (assert-list-eq "put back, it goes round again, and the eye is in it" '(0 0 0 0) (push (vx-out +vox_scene_caves) (n2i (out-by eye))))
 (setq scene scene_was)

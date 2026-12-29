@@ -88,10 +88,11 @@
 			(return (max (:x over) (max (:y over) (:z over))))))
 	(- (length to) (lamp-size lamp)))
 
-;how far its middle is from its outside, a way
+;how far its middle is from its outside, a way: as long as that is, how many
+;times it
 (defun lamp-edge :float (:vec3 way :int lamp)
 	(if (lamp-box lamp)
 		(progn
 			(defq over (/ (lamp-half lamp) (max (abs way) (vec3 0.0001))))
 			(return (min (:x over) (min (:y over) (:z over))))))
-	(lamp-size lamp))
+	(/ (lamp-size lamp) (length way)))

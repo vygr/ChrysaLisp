@@ -764,6 +764,261 @@
 		((and (< out 180.0) (> out mid_wall) (or (< (spoke-window y out) 4.0) (> (plate (vec2 run (+ y spoke_under)) (vec2 spoke_wall)) 0.0))) +vox_mat_panel_dark)
 		(:t +vox_mat_panel)))
 
+;a chapel on a lawn, its middle, a nave with an aisle to each side and six bays
+;long, the west of it where z is most, all of it pointed. How far out from the
+;middle the room of the nave and of an aisle is and their walls, how far to
+;either end, how far apart its pillars are, and how high the lawn is and the
+;floor
+(defconst church (vec3 256.0 0.0 256.0) nave_wide 48.0 nave_out 56.0 aisle_wide 96.0 aisle_out 104.0 nave_long 192.0 nave_ends 200.0
+	bay_long 64.0 lawn_top 16.0 nave_floor 20.0
+	;how high the vaults begin, of the nave and of an aisle, and the arches
+	;between them
+	nave_spring 176.0 aisle_spring 96.0 arch_spring 80.0
+	;how high the ridge of the roof is, and how high that of an aisle begins
+	ridge 300.0 lean_to 148.0
+	;a tower of the west front, its middle, half of it, how high it is, and its
+	;spire's tip
+	tower_in 84.0 tower_far 224.0 tower_half 28.0 tower_top 316.0 spire_tip 452.0
+	;the sills of the windows, of an aisle, over it, and at the east end, and
+	;the rose at the west, how high its middle is and how big it is
+	aisle_sill 36.0 high_sill 152.0 east_sill 56.0 rose_at 168.0 rose_big 40.0
+	;half as thick as glass is, and how far into its wall from the room
+	glass_half 1.0 glass_in 5.0
+	;how far out a lamp is hung, and its rod, from over it into the vault
+	hung_out 32.0 hung_low 86.0 hung_high 236.0)
+
+;how far out of a pointed arch a place is, by how far it is from its middle and
+;how high: half as wide as it is, how far past the middle each of its two arcs
+;is struck from, and how high they begin
+(defun lancet :float (:float u y wide past begins)
+	(- (length (vec2 (+ (abs u) past) (max 0.0 (- y begins)))) wide past))
+
+;the windows, flat, each out of it: of an aisle, of the nave over that, the
+;great one at the east end, in three lights, and the rose
+(defun aisle-window :float (:float u y)
+	(max (lancet u y 20.0 10.0 72.0) (- aisle_sill y)))
+
+(defun high-window :float (:float u y)
+	(max (lancet u y 16.0 8.0 184.0) (- high_sill y)))
+
+(defun east-window :float (:float u y)
+	(max (max (lancet u y 40.0 20.0 156.0) (- east_sill y)) (- 2.0 (min (abs (- (abs u) 14.0)) (abs (- y 110.0))))))
+
+(defun rose-window :float (:float u y)
+	(- (length (vec2 u (- y rose_at))) rose_big))
+
+;which window a place is in the wall of, a +vox_pane, how far across it and up
+;it is, and how far through its wall from the glass
+(defun pane-at :vec4 (:vec3 q)
+	(defq out (abs (:x q)) u (beat (- (:z q) (* 0.5 bay_long)) bay_long))
+	(cond
+		((> (:z q) (- nave_long 6.0)) (vec4 (:x q) (:y q) (- (:z q) nave_long glass_in) (float +vox_pane_rose)))
+		((< (:z q) (- 6.0 nave_long)) (vec4 (:x q) (:y q) (- 0.0 (:z q) nave_long glass_in) (float +vox_pane_east)))
+		((> out (* 0.5 (+ nave_out aisle_wide))) (vec4 u (:y q) (- out aisle_wide glass_in) (float +vox_pane_aisle)))
+		(:t (vec4 u (:y q) (- out nave_wide glass_in) (float +vox_pane_high)))))
+
+(defun window :float (:float u y :int which)
+	(cond
+		((= which +vox_pane_rose) (rose-window u y))
+		((= which +vox_pane_east) (east-window u y))
+		((= which +vox_pane_aisle) (aisle-window u y))
+		(:t (high-window u y))))
+
+(defun stained :float (:vec3 q)
+	(defq w (pane-at q))
+	(max (- (abs (:z w)) glass_half) (window (:x w) (:y w) (int (:w w)))))
+
+;what is in a window: how far out of its first shapes a place is, and of its
+;second, and which of a row of them it is by. The two are never in one cell
+(defun figures :vec3 (:float u y :int which)
+	(cond
+		((= which +vox_pane_aisle)
+			(vec3 (- (length (vec2 u (- y 56.0))) 14.0) (min (- (length (vec2 u (- y 56.0))) 6.0) (- (length (vec2 u (- y 84.0))) 6.0)) 0.0))
+		((= which +vox_pane_high) (vec3 (- (length (vec2 u (- y 184.0))) 8.0) nowhere 0.0))
+		((= which +vox_pane_east)
+			(defq side (if (> (abs u) 14.0) (- (abs u) 28.0) u) n (floor (/ y 20.0)))
+			;none where the bar is
+			(vec3 (if (= n 5.0) nowhere (- (length (vec2 side (- y (* 20.0 (+ n 0.5))))) 7.0)) nowhere n))
+		(:t (defq v (- y rose_at) r (length (vec2 u v)) a (+ (atan2 v u) round)
+				far_one (* (beat a (/ round 12.0)) r) near_one_on (* (beat a (/ round 8.0)) r))
+			(vec3 (- (length (vec2 far_one (- r 30.0))) 6.0) (min (- r 5.0) (- (length (vec2 near_one_on (- r 15.0))) 4.0)) 0.0))))
+
+;what a place of a window is of: a border of one colour, by whole cells, as
+;the stone is in those; a field, and figures in it. A cell that the edge of a
+;figure goes through has the two colours of that, and any other has the one
+;and the lead between its panes
+(defconst border 5.0 crossed 2.9 lead_half 0.36 quarry 8.0)
+
+(defun glass-of :int (:vec3 q)
+	(defq w (pane-at q) which (int (:w w)) u (:x w) y (:y w)
+		;the middle of its cell
+		cu (* cell_line (+ (floor (/ u cell_line)) 0.5)) cy (* cell_line (+ (floor (/ y cell_line)) 0.5))
+		f (figures u y which) c (figures cu cy which) odd (> (mod (+ (floor (/ (:z q) bay_long)) 8.0) 2.0) 0.5)
+		lead (< (min (abs (beat (+ u y) quarry)) (abs (beat (- u y) quarry))) lead_half))
+	(if (> (window cu cy which) (- border))
+		(return (if (= which +vox_pane_high) +vox_mat_ruby (if (= which +vox_pane_rose) +vox_mat_violet +vox_mat_amber))))
+	(if (and lead (> (min (abs (:x c)) (abs (:y c))) crossed)) (return +vox_mat_lead))
+	(cond
+		((= which +vox_pane_aisle) (cond
+			((< (:y f) 0.0) +vox_mat_amber)
+			((< (:x f) 0.0) (if odd +vox_mat_ruby +vox_mat_emerald))
+			(:t (if odd +vox_mat_sapphire +vox_mat_violet))))
+		((= which +vox_pane_high) (if (< (:x f) 0.0) +vox_mat_sapphire +vox_mat_opal))
+		((= which +vox_pane_east) (if (< (:x f) 0.0) (if (> (mod (:z f) 2.0) 0.5) +vox_mat_ruby (if (> (mod (:z f) 4.0) 1.5) +vox_mat_emerald +vox_mat_opal)) +vox_mat_sapphire))
+		((< (:y f) 0.0) +vox_mat_amber)
+		((< (:x f) 0.0) +vox_mat_ruby)
+		(:t +vox_mat_sapphire)))
+
+;the vault of the nave, two pointed ones across each other in each bay, and
+;those of the aisles
+(defun nave-vaults :vec2 (:vec3 q)
+	(vec2 (lancet (:x q) (:y q) nave_wide 12.0 nave_spring) (lancet (beat (- (:z q) (* 0.5 bay_long)) bay_long) (:y q) (* 0.5 bay_long) 38.0 nave_spring)))
+
+(defun aisle-vault :float (:vec3 q)
+	(lancet (- (abs (:x q)) (* 0.5 (+ nave_out aisle_wide))) (:y q) (* 0.5 (- aisle_wide nave_out)) 10.0 aisle_spring))
+
+;the shafts of the pillars, up to where each vault begins
+(defun shafts :float (:vec3 q)
+	(defq x (abs (:x q)) z (beat (:z q) bay_long))
+	(max (- (abs (:z q)) nave_long) (min (max (- (length (vec2 (- x nave_wide) z)) 4.0) (- (:y q) nave_spring))
+		(max (- (min (length (vec2 (- x nave_out) z)) (length (vec2 (- x aisle_wide) z))) 4.0) (- (:y q) aisle_spring)))))
+
+;the ribs of the vaults, where two of them meet, from pillar to pillar and
+;along the ridge, and those of the aisles
+(defun nave-ribs :float (:vec3 q)
+	(defq v (nave-vaults q) z (beat (:z q) bay_long))
+	(max (- (abs (:z q)) nave_long) (max (- (abs (:x q)) nave_out) (max (- nave_spring (:y q))
+		(- (min (min (length v) (length (vec2 (:x v) z))) (length (vec2 (:x v) (:x q)))) 3.0)))))
+
+(defun aisle-ribs :float (:vec3 q)
+	(max (max (- (abs (:z q)) nave_long) (- nave_out (abs (:x q)))) (max (max (- (abs (:x q)) aisle_wide) (- aisle_spring (:y q)))
+		(- (length (vec2 (aisle-vault q) (beat (:z q) bay_long))) 3.0))))
+
+;the roll round the edge of each arch between the pillars
+(defun rolls :float (:vec3 q)
+	(max (max (- nave_floor (:y q)) (- (abs (:z q)) nave_long))
+		(- (length (vec2 (lancet (beat (- (:z q) (* 0.5 bay_long)) bay_long) (:y q) 24.0 12.0 arch_spring) (* 0.6 (- (abs (:x q)) (* 0.5 (+ nave_wide nave_out)))))) 4.0)))
+
+;the roll round each window, on both faces of its wall
+(defun frames :float (:vec3 q)
+	(defq w (pane-at q))
+	(- (length (vec2 (window (:x w) (:y w) (int (:w w))) (- (abs (:z w)) 5.5))) 2.5))
+
+;the rods the lamps hang by, down from the vault
+(defun rods :float (:vec3 q)
+	(defq u (beat (- (:z q) (* 0.5 bay_long)) bay_long))
+	(max (- (max (abs (- (abs (:x q)) hung_out)) (abs u)) 1.0) (max (- (abs (:z q)) nave_long) (max (- hung_low (:y q)) (- (:y q) hung_high)))))
+
+;the pews, a row each 16 steps, two blocks of them, a way between and to each
+;side
+(defun pews :float (:vec3 q)
+	(defq x (abs (:x q)) z (mod (:z q) 16.0) y (- (:y q) nave_floor))
+	(max (max (- 8.0 x) (- x 36.0)) (max (max (- -96.0 (:z q)) (- (:z q) 144.0))
+		(min (max (- z 4.0) (- y 16.0)) (max (- z 12.0) (max (- y 8.0) (if (< (min (- x 8.0) (- 36.0 x)) 4.0) -1.0 (- 4.0 y))))))))
+
+;the altar, on two steps, and what is on it
+(defun altar :float (:vec3 q)
+	(defq x (abs (:x q)) z (- (:z q) -164.0) y (- (:y q) nave_floor))
+	(min (max (max (- x 40.0) (max (- (:z q) -128.0) (- -192.0 (:z q)))) (- y 4.0)) (min (max (max (- x 32.0) (max (- (:z q) -140.0) (- -192.0 (:z q)))) (- y 8.0))
+		(min (max (max (- x 16.0) (- (abs z) 6.0)) (- y 20.0))
+			(max (- (abs z) 2.0) (min (max (- x 2.0) (- y 48.0)) (max (- x 10.0) (- (abs (- y 38.0)) 2.0))))))))
+
+;its roofs, and the lean-tos over the aisles
+(defun roofs :float (:vec3 q)
+	(defq x (abs (:x q)) y (:y q))
+	(min (max (- x nave_out) (* 0.67 (- (+ y (* 1.1 x)) ridge))) (max (- x aisle_out) (* 0.89 (- (+ y (* 0.5 (- x nave_out))) lean_to)))))
+
+;what holds the walls up: a pier by each pillar, a spike on it, and from that a
+;flying buttress over the aisle to the nave
+(defun buttress :float (:vec3 q)
+	(defq x (abs (:x q)) y (:y q) z (abs (beat (:z q) bay_long)))
+	;none by the towers, which hold that end up
+	(max (max (- (:z q) (- nave_long (* 0.5 bay_long))) (- 0.0 nave_ends (:z q))) (min (max (max (- z 8.0) (- aisle_wide x)) (max (- x 120.0) (- y 136.0)))
+		(min (max (- (max z (abs (- x 112.0))) (min 8.0 (* 0.25 (- 168.0 y)))) (- 134.0 y))
+			(max (- z 4.0) (max (max (- nave_wide x) (- x 114.0)) (- (* 0.61 (abs (- (+ y (* 1.286 (- x nave_out))) 208.0))) 5.0)))))))
+
+;the towers, with openings for their bells, and their spires of eight sides
+(defun west-towers :float (:vec3 q)
+	(defq at (abs (vec2 (- (abs (:x q)) tower_in) (- (:z q) tower_far))) wide (max (:x at) (:y at)) thin (min (:x at) (:y at)) y (:y q))
+	(min (max (max (- wide tower_half) (- y tower_top)) (- (max (lancet thin y 8.0 4.0 272.0) (- 224.0 y))))
+		(max (- (max wide (* 0.707 (+ (:x at) (:y at)))) (* 0.18 (- spire_tip y))) (- tower_top y 1.0))))
+
+;the chapel's own, all but what grows round it
+(defun chapel :float (:vec3 q)
+	(defq x (abs (:x q)) y (:y q) z (abs (:z q)) v (nave-vaults q)
+		room (max (- z nave_long) (min (max (min (:x v) (:y v)) (- x nave_wide)) (aisle-vault q)))
+		;between the pillars, and the door
+		between (max (lancet (beat (- (:z q) (* 0.5 bay_long)) bay_long) y 24.0 12.0 arch_spring) (max (- z nave_long) (- (abs (- x (* 0.5 (+ nave_wide nave_out)))) 5.0)))
+		door (max (lancet x y 16.0 8.0 56.0) (- (abs (- (:z q) (* 0.5 (+ nave_long nave_ends)))) 5.0))
+		w (pane-at q) through (max (window (:x w) (:y w) (int (:w w))) (- (abs (:z w)) 6.0))
+		hollow (max (- nave_floor y) (min (min room between) (min door through))))
+	(min (min (min (max (max (roofs q) (- z nave_ends)) (- hollow)) (stained q)) (min (shafts q) (buttress q)))
+		(min (min (min (west-towers q) (pews q)) (altar q)) (min (min (rolls q) (min (frames q) (rods q))) (min (nave-ribs q) (aisle-ribs q))))))
+
+;the ground it is on, its paving, and grass a blade a voxel
+(defun paving :float (:vec3 q)
+	(max (max (- (abs (:x q)) 124.0) (- (:y q) nave_floor)) (- (abs (- (:z q) 24.0)) 232.0)))
+
+(defun sward :float (:vec3 p)
+	(- (:y p) lawn_top (* 2.0 (ragged (vec3 (:x p) 0.0 (:z p))))))
+
+(defun chapel-at :float (:vec3 p)
+	(defq q (- p church))
+	(min (min (paving q) (sward p)) (chapel q)))
+
+;is a cell of the dressed stone round a window, by where its middle is of that
+(defun dressed :bool (:vec4 w)
+	(and (< (abs (:z w)) 8.0) (< (window (:x w) (:y w) (int (:w w))) 6.5)))
+
+(defun chapel-of :int (:vec3 p)
+	;of what it is by the middle of its cell where more than two things meet
+	(defq q (- p church) x (abs (:x q)) y (:y q) z (abs (:z q)) mid (* cell_line (+ (floor (/ q cell_line)) 0.5)) w (pane-at mid)
+		tiles (mod (+ (floor (/ (:x q) 8.0)) (floor (/ (:z q) 8.0))) 2.0) slates (roofs q))
+	(cond
+		((< y lawn_top) (if (< y (- lawn_top cell_line)) +vox_mat_earth (if (pale-leaf p) +vox_mat_leaf_pale +vox_mat_leaf)))
+		((< (stained q) 0.25) (glass-of q))
+		((< y nave_floor) (cond
+			((> (paving q) 0.0) (if (pale-leaf p) +vox_mat_leaf_pale +vox_mat_leaf))
+			((and (< x aisle_wide) (< z nave_long)) (if (> tiles 0.5) +vox_mat_stone_white +vox_mat_stone_cream))
+			(:t +vox_mat_concrete)))
+		((< (pews q) 0.5) +vox_mat_oak)
+		((< (altar q) 0.1) (cond ((> y (+ nave_floor 20.0)) +vox_mat_gold) ((> y (+ nave_floor 8.0)) +vox_mat_stone_white) (:t +vox_mat_stone_rose)))
+		((< (rods q) 0.5) +vox_mat_lead)
+		;the vault of the nave, and its ribs
+		((and (< x (- nave_out cell_line)) (< (nave-ribs mid) 4.0)) (if (< (nave-ribs q) 0.5) +vox_mat_gold +vox_mat_plaster))
+		;dressed stone, the pillars, the arches and round the windows
+		((or (< (min (shafts q) (min (rolls q) (aisle-ribs q))) 0.5)
+			(dressed w)) +vox_mat_limestone)
+		((and (> x nave_out) (< (buttress q) 0.5)) +vox_mat_ashlar)
+		((< (west-towers q) 0.5) (if (> y tower_top) +vox_mat_slate +vox_mat_ashlar))
+		;the roofs' slates, over their walls
+		((and (< z nave_ends) (> slates -4.0) (or (> (+ y (* 1.1 x)) (- ridge 8.0)) (and (> x nave_out) (> (+ y (* 0.5 (- x nave_out))) (- lean_to 5.0))))) +vox_mat_slate)
+		((and (< x nave_wide) (< z nave_long) (> y nave_spring)) +vox_mat_plaster)
+		(:t +vox_mat_ashlar)))
+
+;how it is, the bits of +vox_is: its floor, its pews, its glass and its towers'
+;walls are voxels as they are, its pillars, its vaults and the rolls round its
+;openings are round, and its roofs, its spires and what holds it up are of cut
+;stone, faceted
+(defun chapel-manner :int (:vec3 q)
+	(defq w (pane-at q) x (abs (:x q)) y (:y q) z (abs (:z q)))
+	(cond
+		((< y (+ nave_floor 2.0)) 0)
+		((< (min (min (pews q) (altar q)) (rods q)) 4.0) 0)
+		;the glass, in the middle of its wall
+		((and (< (abs (:z w)) 4.0) (< (window (:x w) (:y w) (int (:w w))) 4.0)) 0)
+		;the dressed stone round a window, to the joint of it
+		((dressed w) +vox_is_smooth)
+		;out of doors, over the aisles and beyond them
+		((and (< z (+ nave_long cell_line)) (< y tower_top) (if (> y lean_to) (> x (- nave_out cell_line)) (> x (- aisle_out cell_line)))) (if (<= y 132.0) (if (> x aisle_out) 0 +vox_is_cut) +vox_is_cut))
+		((< (min (shafts q) (rolls q)) 4.0) +vox_is_smooth)
+		;the towers, all but the heads of their openings, and the piers
+		((and (> (:z q) nave_ends) (< y (- tower_top 4.0))) (if (< (abs (- y 278.0)) 8.0) +vox_is_cut 0))
+		((and (>= x aisle_out) (<= y 132.0)) 0)
+		;in its rooms, up to their vaults
+		((and (< z (+ nave_long 2.0)) (or (and (< x (+ nave_wide 2.0)) (< y (+ nave_spring 66.0))) (and (< x (- aisle_out 4.0)) (< y (+ aisle_spring 32.0))))) +vox_is_smooth)
+		(:t +vox_is_cut)))
+
 (defun field :float (:vec3 at :int scene)
 	(defq p (/ at fine))
 	(* fine (cond
@@ -773,6 +1028,7 @@
 		((= scene +vox_scene_noise) (lumps p))
 		((= scene +vox_scene_halls) (halls p))
 		((= scene +vox_scene_station) (station p))
+		((= scene +vox_scene_chapel) (chapel-at p))
 		(:t (shapes p)))))
 
 ;what a voxel is of, its middle there
@@ -791,6 +1047,7 @@
 				(:t +vox_mat_rock)))
 		((= scene +vox_scene_halls) (hall-of p))
 		((= scene +vox_scene_station) (station-of p))
+		((= scene +vox_scene_chapel) (chapel-of p))
 		((= scene +vox_scene_caves)
 			(defq a (sin (* (+ (:y p) (* 6.0 (ragged p))) turn 6.0)))
 			(cond ((> a 0.6) +vox_mat_moss) ((< a -0.7) +vox_mat_sand) ((> (sin (* (+ (:x p) (:z p)) turn 3.0)) 0.7) +vox_mat_blue) (:t +vox_mat_rock)))
@@ -818,6 +1075,8 @@
 ;towers and the cubes, is not
 (defun manner :int (:vec3 at :int scene)
 	(if (= scene +vox_scene_towers) (return 0))
+	(if (= scene +vox_scene_chapel)
+		(return (chapel-manner (- (/ (+ at (* 0.5 (float +vox_cell))) fine) church))))
 	(when (= scene +vox_scene_station)
 		(defq q (- (/ (+ at (* 0.5 (float +vox_cell))) fine) hub))
 		;the deck about the collar is flat, though that goes down through it
@@ -831,10 +1090,22 @@
 
 ;the way out of what is solid at a place, and how far off it is, voxels: how
 ;fast the field goes up each way, a voxel either side, and how steep that is
-(defun way-off :vec4 (:vec3 at :int scene)
-	(defq slope (* 0.5 (vec3
-			(- (field (+ at (vec3 1.0 0.0 0.0)) scene) (field (- at (vec3 1.0 0.0 0.0)) scene))
-			(- (field (+ at (vec3 0.0 1.0 0.0)) scene) (field (- at (vec3 0.0 1.0 0.0)) scene))
-			(- (field (+ at (vec3 0.0 0.0 1.0)) scene) (field (- at (vec3 0.0 0.0 1.0)) scene))))
+(defun way-by :vec4 (:vec3 at :int scene :float near_by)
+	(defq slope (* (/ 0.5 near_by) (vec3
+			(- (field (+ at (vec3 near_by 0.0 0.0)) scene) (field (- at (vec3 near_by 0.0 0.0)) scene))
+			(- (field (+ at (vec3 0.0 near_by 0.0)) scene) (field (- at (vec3 0.0 near_by 0.0)) scene))
+			(- (field (+ at (vec3 0.0 0.0 near_by)) scene) (field (- at (vec3 0.0 0.0 near_by)) scene))))
 		steep (length slope))
 	(vec4 (if (> steep 0.0001) (/ slope steep) (vec3 0.0 1.0 0.0)) (/ (field at scene) (max steep 0.0001))))
+
+;the way out by how it is a voxel to each side
+(defun way-off :vec4 (:vec3 at :int scene)
+	(way-by at scene 1.0))
+
+;the same on what is faceted, of the one face of it that is nearest: looked at
+;from so near that no edge is between, and from a little off the middle, as an
+;edge may go right through that
+(defconst facet_near 0.0625 facet_aside (vec3 0.37 0.11 0.23))
+(defun way-faced :vec4 (:vec3 at :int scene)
+	(defq lean (way-by (+ at facet_aside) scene facet_near))
+	(vec4 (:xyz lean) (- (:w lean) (dot (:xyz lean) facet_aside))))

@@ -64,7 +64,7 @@
 
 ;the worlds there are to carve
 (enums +vox_scene 0
-	(enum isles caves towers noise shapes halls station))
+	(enum isles caves towers noise shapes halls station chapel))
 
 ;what is about a world: air, or space with the sun and a planet in it
 (enums +vox_sky 0
@@ -80,6 +80,10 @@
 (enums +vox_shape 0
 	(enum ball ring cube cut melt))
 
+;which window of the chapel
+(enums +vox_pane 0
+	(enum aisle high east rose))
+
 ;what a cell is of, 0 none of anything
 (enums +vox_mat 0
 	(enum none grass earth rock moss sand red gold blue white dark glass chrome copper lacquer jade water)
@@ -89,22 +93,27 @@
 		plaster marble candle moonlit lamp_plain pane panel panel_dark
 		stone_white stone_green stone_cream stone_rose stone_blue stone_sand
 		brick_red brick_buff brick_brown concrete concrete_pale window tarmac road_paint window_lit street_lamp clad_dark clad_pale
-		bark leaf leaf_pale blossom blossom_pale yellow thrust lamp_work))
+		bark leaf leaf_pale blossom blossom_pale yellow thrust lamp_work
+		ashlar limestone slate oak lead taper)
+	;stained glass
+	(enum ruby sapphire emerald amber violet opal))
 
 ;what is said of each of those, a row of *vox_stuffs*, ./grid.inc
 (enums +vox_stuff 0
 	(enum of rgb mirrors gloss glow strong finish))
 
-;how a cell is: is all of it smooth
+;how a cell is: is all of it smooth, and if so is it round, or of flat faces
+;that go on till they meet, at an edge, faceted. No bit is voxels as they are
 (bits +vox_is 0
-	(bit smooth))
+	(bit smooth faceted))
+(defq +vox_is_cut (+ +vox_is_smooth +vox_is_faceted))
 
 ;how what a voxel is of shines, over the 24 bits of its colour: how much it
 ;mirrors, and how sharp the sun is in it, 0 not at all, 4 bits each
 (defq +vox_mirrors_at 24 +vox_gloss_at 28 +vox_shine_low 15
 	;and in the row under that, over how much it glows, how strongly a lamp of
 	;it lights, and what of that is 1
-	+vox_strong_at 8 +vox_strong_1 16 +vox_strong_candle 100 +vox_strong_work 72
+	+vox_strong_at 8 +vox_strong_1 16 +vox_strong_candle 100 +vox_strong_work 72 +vox_strong_taper 40
 	;and over that how it is finished, the bits of +vox_finish
 	+vox_finish_at 16)
 

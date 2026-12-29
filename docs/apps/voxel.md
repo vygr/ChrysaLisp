@@ -14,8 +14,8 @@ material or a lamp of your own, and what it costs.
 ## What is in it
 
 * The cube goes round, each way that its world does: what flies out by one
-  face comes in by the one opposite, and so does what is seen. The city
-  and the halls have a top and a bottom, and the station has space on every
+  face comes in by the one opposite, and so does what is seen. The city,
+  the halls and the chapel have a top and a bottom, and the station has space on every
   side. The haze is thin for most of the way, and thick by the distance at
   which the same thing would be seen twice. The widest lenses do see one
   twice.
@@ -23,7 +23,7 @@ material or a lamp of your own, and what it costs.
 * Any world can be cut out of itself, a solid cube hung in its own sky, and looked
   at from outside. See "From Outside".
 
-* Seven worlds, each carved on the GPU as it is asked for, from a field, solid
+* Eight worlds, each carved on the GPU as it is asked for, from a field, solid
   where that is below 0. They are under "The Worlds".
 
 * Ink and paper: a cell has two colours, and a colour that is none is seen
@@ -83,13 +83,21 @@ material or a lamp of your own, and what it costs.
    them, open to space, with shuttles on their pads, and the engines are under
    that.
 
+8. **Chapel**: a stone chapel on a lawn, a nave of six bays with an aisle to
+   each side, two towers with spires, and flying buttresses down each side. All
+   its windows are of stained glass, so where the sun comes through them it
+   lies in their colours on the pillars, the pews and the walls. In the
+   morning it is the rose window's, down the length of the nave, and after
+   noon the aisle windows'. By night its lamps are lit, and the glass is
+   seen from the lawn.
+
 The caves, the noise, the isles and the shapes go round every way. Leaves and
 grass are left as voxels with their edges, and what is built is flat and crisp
 or smooth and round.
 
 ## Using it
 
-* The toolbar: the world, 1 to 7; hold it still or go on; how it is drawn,
+* The toolbar: the world, 1 to 8; hold it still or go on; how it is drawn,
   all of it, no shadows, no occlusion, plain, or how many steps each ray
   took; who flies it, itself or you; the craft's lamp; the world from outside;
   and the song before, play or pause and the song after, of the user's Jukebox
@@ -97,7 +105,7 @@ or smooth and round.
 
 * The slider under it: the time of day.
 
-* `1` to `7` are the worlds, `O` goes outside and back in, `L` is the lamp,
+* `1` to `8` are the worlds, `O` goes outside and back in, `L` is the lamp,
   `Esc` holds it still, `-` and `=` are slower and faster, and the wheel is the
   lens, nearer or further.
 
@@ -130,7 +138,7 @@ seen in section, in the colours it has inside, so the caves are a slab of rock
 sawn through and the halls are a doll's house, all their storeys at once.
 
 A world that ends may be left without `O`, by the walls it ends at: the station
-by any of them, to look back at it, and the city and the halls by the top. In
+by any of them, to look back at it, and the city, the halls and the chapel by the top. In
 space the eye may go two cubes out, and as far from any world cut out, but over
 one in the air that is not, a quarter of one.
 Left to itself out there, the craft heads back in.
@@ -237,11 +245,17 @@ from.
 docs/diagrams/voxel_leap.cwb
 ```
 
-In a cell that is smooth it does not stop at the face of a voxel. The leans
+In a cell that is smooth or faceted it does not stop at the face of a voxel. The leans
 of the eight blocks about it, mixed by how near each is, say where the
 surface goes through, and that is what it meets.
 
 ### How a place is lit
+
+The same eight blocks serve what is faceted, but are not blended. Each has the
+plane of one face. Where two blocks' ways out spread from one to the other the
+planes meet at an edge, and the solid is what is under both. Where they close
+in they meet in a corner, and it is what is under either. A face that is square
+to the voxels is the voxels' own, so it goes on into crisp ones with no seam.
 
 What a ray meets is one voxel, or a place on what is smooth. `lit.shader` works
 out its light, in this order:
@@ -311,7 +325,7 @@ The files are in `apps/demos/voxel`:
 2. Say what it is in `field.shader`, by three functions that each have a line
    for every world. `field` is how far off what is solid a place is, below 0 in
    it. `matter` is what a place there is of, a `+vox_mat`. `manner` is whether
-   its cell is smooth, `+vox_is_smooth`, or 0 for one with crisp faces.
+   its cell is smooth, `+vox_is_smooth`, `+vox_is_cut`, or 0 for one with crisp faces.
 
 3. Say how it is entered, by a row of `*entries*` in `app_impl.lisp`: the
    place, the way faced, air or space about it, `+vox_sky`, and the ways it
@@ -361,6 +375,23 @@ for none. What a lamp is of has to be a material that lights. The shape is the
 bits over its place, `+vox_lamp_small`, `+vox_lamp_box` and `+vox_lamp_flat`.
 The voxels of a lamp are carved for it.
 
+### How big a voxel is
+
+A voxel need not be a cube. How big it is across, up and deep is the last thing
+in a world's row of `*entries*`, `'(1 1 1)` for all of them now. It is each to
+the others that counts: `'(1 2 1)` is twice as tall as it is wide, and `'(2 4 2)`
+is the same. It is for real things, as a scan has slices further apart than the
+dots in them.
+
+It is of a world as a whole. The bits, the cells and the carving know nothing
+of it: a place is always in voxels. What is true is each way, how far it is, how
+fast the craft goes, how a lamp fades and which way a surface leans. The frame
+turns a way into voxels once for a ray, by `to_voxels`, and not at each step, so
+a picture takes as long as it did.
+
+A sheet that is laid on, bricks or panels, is laid on the voxels, so it is
+stretched with them and still ends where the cells do.
+
 ### Building to the grid
 
 A cell has two colours and a block has one lean, so what is built has to be
@@ -399,10 +430,22 @@ laid out with them in mind, as a Spectrum's screen was.
   straight down through the deck, and meets a square frame at each spoke. Let
   one thing go a little way into the other, never end just at it.
 
+* Where three things meet, what a cell may be of is settled by its middle, not
+  by each voxel: near a rib of the chapel's vault a cell is of gold and plaster
+  and nothing else, and all round a window is of the one dressed stone.
+
+* Cut stone is faceted, not smooth: a buttress, a roof, a spire. Its faces are
+  flat to the edge and the edge is sharp, at any slope. Two solids of it have
+  to go a little way into each other as well, as where they only touch each
+  has a face inside the stone.
+
+* An edge that curves through a flat wall is a stair. Put a roll round it, as
+  the chapel's arches and windows have: the roll is smooth, and hides it.
+
 * What is of two colours, picked voxel by voxel, as grass is, is of one of them
   within a cell of anything else.
 
-The tests ask the fields of the halls, the station and the city for cells, and
+The tests ask the fields of the halls, the station, the city and the chapel for cells, and
 fail at one of more than two colours, `tests/apps/demos/voxel/field.lisp`.
 
 ## What it costs
