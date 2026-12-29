@@ -168,6 +168,7 @@
 		(defq sb_gpu_canvas (canvas-shared sb_size sb_size 1) sb_gpu (sb-render sb_gpu_canvas))
 		(cond
 			((= (gpu-format) +gpu_code_none) (test-skip "the GPU's frame" "this host has no GPU"))
+			((not (host-new? +host_can_pixel_buffers)) (test-skip "the GPU's frame" "this host is from before buffers, the CPU has it"))
 			((not (sb-until sb_gpu (sb-draws 0) '(:gpu :gpu_copy)))
 				(assert-eq "the GPU draws a frame" :gpu (get :how sb_gpu)))
 			((eql (get :how sb_gpu) :gpu)
