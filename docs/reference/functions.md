@@ -24692,7 +24692,8 @@ floor of a register, in place
 
 the VP source of the native function for a function of a file of
 functions. It is called from Lisp as any native function is. Its
-frame is on the stack. A number arg is copied to it. A doubles arg is
+frame is on the stack, or one of more than +sv_frame_stacked, that a
+task's stack might have no room for, is off the heap. A number arg is copied to it. A doubles arg is
 read where it is, by a register, the first three of them, if the
 function never sets it, else it is copied too. What it gives is a
 new double, num or doubles, and a doubles is made first and written

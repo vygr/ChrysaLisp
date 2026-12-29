@@ -2329,11 +2329,16 @@
 		(bind '(text frame_size attr_slots out_slots) (sv-vertex-source (shader-full program) name))
 		(sv-keep name (sv-native name text) (list frame_size attr_slots out_slots)))))
 
+;the most of a task's stack that the frame of a function may take, bytes, a
+;third of the tk_stack_size of sys/task/class.inc
+(defq +sv_frame_stacked 2048)
+
 (defun sv-func-source (program fname name)
 	; -> text
 	;the VP source of the native function for a function of a file of
 	;functions. It is called from Lisp as any native function is. Its
-	;frame is on the stack. A number arg is copied to it. A doubles arg is
+	;frame is on the stack, or one of more than +sv_frame_stacked, that a
+	;task's stack might have no room for, is off the heap. A number arg is copied to it. A doubles arg is
 	;read where it is, by a register, the first three of them, if the
 	;function never sets it, else it is copied too. What it gives is a
 	;new double, num or doubles, and a doubles is made first and written
@@ -2352,7 +2357,9 @@
 		ret_offset 0 ret_label :nil)
 	(bind '(offsets ret) (sv-program program "u" fname))
 	;above the frame, what it gives, and the args
-	(defq frame (logand (+ frame_size 15) -16) s_gives frame s_args (+ frame 8)
+	(defq frame (logand (+ frame_size 15) -16) heap (> frame +sv_frame_stacked) s_gives (if heap 0 frame) s_args (+ s_gives 8)
+		;where the one off the heap is kept, and how much of the stack is used
+		s_frame (+ s_args 8) stacked (if heap 32 (+ frame 16))
 		lf "\n" tab "\t"
 		;an arg that is a doubles has to be the right length
 		checks (map (lambda ((pname ptype)) (if (> (shader-size ptype) 1)
@@ -2399,6 +2406,7 @@
 		text (cat
 			{(include "lib/asm/func.inc")
 (include "sys/math/class.inc")
+(include "sys/mem/class.inc")
 (include "class/num/class.inc")
 (include "class/double/class.inc")
 (include "class/doubles/class.inc")
@@ -2425,10 +2433,11 @@
 } (apply (const cat) (cat (list "") (slice checks 0 -2))) {
 
 	(vp-push :r0)
-	(vp-alloc } (str (+ frame 16)) {)
+	(vp-alloc } (str stacked) {)
 	(vp-store-rrc :r1 :rsp } (str s_args) {)
-} makes {
-	(vp-lea-rcr :rsp 0 :r13)
+} makes (if heap (cat tab "(call :sys_mem :alloc '(" (str frame) ") '(:r13 &))" lf
+				tab "(vp-store-rrc :r13 :rsp " (str s_frame) ")" lf)
+			(cat tab "(vp-lea-rcr :rsp 0 :r13)" lf)) {
 	;a constant, so that there is a table of them, a function may have none
 	(fn-const 0)
 	(vp-lea-pr 'fn_consts :r12)
@@ -2437,8 +2446,10 @@
 } (apply (const cat) (cat (list "") (slice copies 0 -2))) reach {
 	(vp-call 'uh_init)
 	(vp-call '} (str (sym (cat "uf_" fname))) {)
-} gives {
-	(vp-free } (str (+ frame 16)) {)
+} gives (if heap (cat tab "(vp-store-rrc :r1 :rsp " (str s_args) ")" lf
+				tab "(call :sys_mem :free '((:rsp " (str s_frame) ")))" lf
+				tab "(vp-load-rcr :rsp " (str s_args) " :r1)" lf) "") {
+	(vp-free } (str stacked) {)
 	(vp-pop :r0)
 
 	(exit '(:r0 :r1))

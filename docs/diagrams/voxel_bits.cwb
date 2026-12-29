@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 135
+	:next_id 139
 	:items
 	((:list 1)
 		((:list 7)
@@ -13,7 +13,7 @@
 			:id
 			1
 			:items
-			((:list 52)
+			((:list 53)
 				((:list 15)
 					:shape
 					:id
@@ -225,13 +225,13 @@
 						((:list 5)
 							:group
 							:id
-							54
+							55
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									81
+									83
 									:d
 									"M 6 0 L 122 0 A 6 6 0 0 1 128 6 L 128 28 A 6 6 0 0 1 122 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -244,7 +244,7 @@
 								((:list 15)
 									:shape
 									:id
-									82
+									84
 									:kind
 									:text
 									:fill
@@ -279,13 +279,13 @@
 						((:list 5)
 							:group
 							:id
-							55
+							56
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									83
+									85
 									:d
 									"M 6 0 L 10 0 A 6 6 0 0 1 16 6 L 16 28 A 6 6 0 0 1 10 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -298,7 +298,7 @@
 								((:list 15)
 									:shape
 									:id
-									84
+									86
 									:kind
 									:text
 									:fill
@@ -333,13 +333,13 @@
 						((:list 5)
 							:group
 							:id
-							56
+							57
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									85
+									87
 									:d
 									"M 6 0 L 106 0 A 6 6 0 0 1 112 6 L 112 28 A 6 6 0 0 1 106 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -352,7 +352,7 @@
 								((:list 15)
 									:shape
 									:id
-									86
+									88
 									:kind
 									:text
 									:fill
@@ -387,13 +387,13 @@
 						((:list 5)
 							:group
 							:id
-							57
+							58
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									87
+									89
 									:d
 									"M 6 0 L 10 0 A 6 6 0 0 1 16 6 L 16 28 A 6 6 0 0 1 10 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -406,7 +406,7 @@
 								((:list 15)
 									:shape
 									:id
-									88
+									90
 									:kind
 									:text
 									:fill
@@ -441,13 +441,13 @@
 						((:list 5)
 							:group
 							:id
-							58
+							59
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									89
+									91
 									:d
 									"M 6 0 L 106 0 A 6 6 0 0 1 112 6 L 112 28 A 6 6 0 0 1 106 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -460,7 +460,7 @@
 								((:list 15)
 									:shape
 									:id
-									90
+									92
 									:kind
 									:text
 									:fill
@@ -495,13 +495,13 @@
 						((:list 5)
 							:group
 							:id
-							59
+							60
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									91
+									93
 									:d
 									"M 6 0 L 10 0 A 6 6 0 0 1 16 6 L 16 28 A 6 6 0 0 1 10 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -514,7 +514,7 @@
 								((:list 15)
 									:shape
 									:id
-									92
+									94
 									:kind
 									:text
 									:fill
@@ -549,13 +549,13 @@
 						((:list 5)
 							:group
 							:id
-							60
+							61
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									93
+									95
 									:d
 									"M 6 0 L 106 0 A 6 6 0 0 1 112 6 L 112 28 A 6 6 0 0 1 106 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -568,7 +568,7 @@
 								((:list 15)
 									:shape
 									:id
-									94
+									96
 									:kind
 									:text
 									:fill
@@ -645,13 +645,13 @@
 						((:list 5)
 							:group
 							:id
-							61
+							62
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									95
+									97
 									:d
 									"M 6 0 L 122 0 A 6 6 0 0 1 128 6 L 128 28 A 6 6 0 0 1 122 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -664,7 +664,7 @@
 								((:list 15)
 									:shape
 									:id
-									96
+									98
 									:kind
 									:text
 									:fill
@@ -699,15 +699,15 @@
 						((:list 5)
 							:group
 							:id
-							62
+							63
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									97
+									99
 									:d
-									"M 6 0 L 106 0 A 6 6 0 0 1 112 6 L 112 28 A 6 6 0 0 1 106 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
+									"M 6 0 L 90 0 A 6 6 0 0 1 96 6 L 96 28 A 6 6 0 0 1 90 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -718,7 +718,7 @@
 								((:list 15)
 									:shape
 									:id
-									98
+									100
 									:kind
 									:text
 									:fill
@@ -731,7 +731,7 @@
 									10
 									:pos
 									((:list 2)
-										47.10596
+										39.10596
 										20.50000
 									)
 								)
@@ -753,13 +753,13 @@
 						((:list 5)
 							:group
 							:id
-							63
+							64
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									99
+									101
 									:d
 									"M 6 0 L 10 0 A 6 6 0 0 1 16 6 L 16 28 A 6 6 0 0 1 10 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -772,7 +772,61 @@
 								((:list 15)
 									:shape
 									:id
-									100
+									102
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"c"
+									:font_size
+									10
+									:pos
+									((:list 2)
+										6.06641
+										20.50000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						352.00000
+						66.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					24
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							65
+							:items
+							((:list 2)
+								((:list 11)
+									:shape
+									:id
+									103
+									:d
+									"M 6 0 L 10 0 A 6 6 0 0 1 16 6 L 16 28 A 6 6 0 0 1 10 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4292866264
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 15)
+									:shape
+									:id
+									104
 									:kind
 									:text
 									:fill
@@ -801,19 +855,19 @@
 				((:list 7)
 					:group
 					:id
-					24
+					25
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							64
+							66
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									101
+									105
 									:d
 									"M 6 0 L 122 0 A 6 6 0 0 1 128 6 L 128 28 A 6 6 0 0 1 122 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -826,7 +880,7 @@
 								((:list 15)
 									:shape
 									:id
-									102
+									106
 									:kind
 									:text
 									:fill
@@ -855,19 +909,19 @@
 				((:list 7)
 					:group
 					:id
-					25
+					26
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							65
+							67
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									103
+									107
 									:d
 									"M 6 0 L 122 0 A 6 6 0 0 1 128 6 L 128 28 A 6 6 0 0 1 122 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -880,7 +934,7 @@
 								((:list 15)
 									:shape
 									:id
-									104
+									108
 									:kind
 									:text
 									:fill
@@ -909,7 +963,7 @@
 				((:list 17)
 					:shape
 					:id
-					26
+					27
 					:kind
 					:text
 					:fill
@@ -931,7 +985,7 @@
 				((:list 15)
 					:shape
 					:id
-					27
+					28
 					:kind
 					:text
 					:fill
@@ -951,19 +1005,19 @@
 				((:list 7)
 					:group
 					:id
-					28
+					29
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							66
+							68
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									105
+									109
 									:d
 									"M 6 0 L 250 0 A 6 6 0 0 1 256 6 L 256 28 A 6 6 0 0 1 250 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -976,7 +1030,7 @@
 								((:list 15)
 									:shape
 									:id
-									106
+									110
 									:kind
 									:text
 									:fill
@@ -1005,19 +1059,19 @@
 				((:list 7)
 					:group
 					:id
-					29
+					30
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							67
+							69
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									107
+									111
 									:d
 									"M 6 0 L 122 0 A 6 6 0 0 1 128 6 L 128 28 A 6 6 0 0 1 122 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1030,7 +1084,7 @@
 								((:list 15)
 									:shape
 									:id
-									108
+									112
 									:kind
 									:text
 									:fill
@@ -1059,19 +1113,19 @@
 				((:list 7)
 					:group
 					:id
-					30
+					31
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							68
+							70
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									109
+									113
 									:d
 									"M 6 0 L 122 0 A 6 6 0 0 1 128 6 L 128 28 A 6 6 0 0 1 122 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1084,7 +1138,7 @@
 								((:list 15)
 									:shape
 									:id
-									110
+									114
 									:kind
 									:text
 									:fill
@@ -1113,7 +1167,7 @@
 				((:list 17)
 					:shape
 					:id
-					31
+					32
 					:kind
 					:text
 					:fill
@@ -1135,7 +1189,7 @@
 				((:list 15)
 					:shape
 					:id
-					32
+					33
 					:kind
 					:text
 					:fill
@@ -1155,19 +1209,19 @@
 				((:list 7)
 					:group
 					:id
-					33
+					34
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							69
+							71
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									111
+									115
 									:d
 									"M 6 0 L 122 0 A 6 6 0 0 1 128 6 L 128 28 A 6 6 0 0 1 122 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1180,7 +1234,7 @@
 								((:list 15)
 									:shape
 									:id
-									112
+									116
 									:kind
 									:text
 									:fill
@@ -1209,19 +1263,19 @@
 				((:list 7)
 					:group
 					:id
-					34
+					35
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							70
+							72
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									113
+									117
 									:d
 									"M 6 0 L 186 0 A 6 6 0 0 1 192 6 L 192 28 A 6 6 0 0 1 186 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1234,7 +1288,7 @@
 								((:list 15)
 									:shape
 									:id
-									114
+									118
 									:kind
 									:text
 									:fill
@@ -1263,19 +1317,19 @@
 				((:list 7)
 					:group
 					:id
-					35
+					36
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							71
+							73
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									115
+									119
 									:d
 									"M 6 0 L 186 0 A 6 6 0 0 1 192 6 L 192 28 A 6 6 0 0 1 186 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1288,7 +1342,7 @@
 								((:list 15)
 									:shape
 									:id
-									116
+									120
 									:kind
 									:text
 									:fill
@@ -1317,7 +1371,7 @@
 				((:list 17)
 					:shape
 					:id
-					36
+					37
 					:kind
 					:text
 					:fill
@@ -1339,7 +1393,7 @@
 				((:list 15)
 					:shape
 					:id
-					37
+					38
 					:kind
 					:text
 					:fill
@@ -1359,19 +1413,19 @@
 				((:list 7)
 					:group
 					:id
-					38
+					39
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							72
+							74
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									117
+									121
 									:d
 									"M 6 0 L 506 0 A 6 6 0 0 1 512 6 L 512 28 A 6 6 0 0 1 506 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1384,7 +1438,7 @@
 								((:list 15)
 									:shape
 									:id
-									118
+									122
 									:kind
 									:text
 									:fill
@@ -1413,7 +1467,7 @@
 				((:list 17)
 					:shape
 					:id
-					39
+					40
 					:kind
 					:text
 					:fill
@@ -1435,7 +1489,7 @@
 				((:list 15)
 					:shape
 					:id
-					40
+					41
 					:kind
 					:text
 					:fill
@@ -1455,19 +1509,19 @@
 				((:list 7)
 					:group
 					:id
-					41
+					42
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							73
+							75
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									119
+									123
 									:d
 									"M 6 0 L 506 0 A 6 6 0 0 1 512 6 L 512 28 A 6 6 0 0 1 506 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1480,7 +1534,7 @@
 								((:list 15)
 									:shape
 									:id
-									120
+									124
 									:kind
 									:text
 									:fill
@@ -1509,7 +1563,7 @@
 				((:list 17)
 					:shape
 					:id
-					42
+					43
 					:kind
 					:text
 					:fill
@@ -1531,7 +1585,7 @@
 				((:list 15)
 					:shape
 					:id
-					43
+					44
 					:kind
 					:text
 					:fill
@@ -1551,19 +1605,19 @@
 				((:list 7)
 					:group
 					:id
-					44
+					45
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							74
+							76
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									121
+									125
 									:d
 									"M 6 0 L 58 0 A 6 6 0 0 1 64 6 L 64 28 A 6 6 0 0 1 58 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1576,7 +1630,7 @@
 								((:list 15)
 									:shape
 									:id
-									122
+									126
 									:kind
 									:text
 									:fill
@@ -1605,19 +1659,19 @@
 				((:list 7)
 					:group
 					:id
-					45
+					46
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							75
+							77
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									123
+									127
 									:d
 									"M 6 0 L 58 0 A 6 6 0 0 1 64 6 L 64 28 A 6 6 0 0 1 58 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1630,7 +1684,7 @@
 								((:list 15)
 									:shape
 									:id
-									124
+									128
 									:kind
 									:text
 									:fill
@@ -1659,19 +1713,19 @@
 				((:list 7)
 					:group
 					:id
-					46
+					47
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							76
+							78
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									125
+									129
 									:d
 									"M 6 0 L 378 0 A 6 6 0 0 1 384 6 L 384 28 A 6 6 0 0 1 378 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1684,7 +1738,7 @@
 								((:list 15)
 									:shape
 									:id
-									126
+									130
 									:kind
 									:text
 									:fill
@@ -1713,7 +1767,7 @@
 				((:list 17)
 					:shape
 					:id
-					47
+					48
 					:kind
 					:text
 					:fill
@@ -1735,7 +1789,7 @@
 				((:list 15)
 					:shape
 					:id
-					48
+					49
 					:kind
 					:text
 					:fill
@@ -1755,19 +1809,19 @@
 				((:list 7)
 					:group
 					:id
-					49
+					50
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							77
+							79
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									127
+									131
 									:d
 									"M 6 0 L 122 0 A 6 6 0 0 1 128 6 L 128 28 A 6 6 0 0 1 122 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1780,7 +1834,7 @@
 								((:list 15)
 									:shape
 									:id
-									128
+									132
 									:kind
 									:text
 									:fill
@@ -1809,19 +1863,19 @@
 				((:list 7)
 					:group
 					:id
-					50
+					51
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							78
+							80
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									129
+									133
 									:d
 									"M 6 0 L 122 0 A 6 6 0 0 1 128 6 L 128 28 A 6 6 0 0 1 122 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1834,7 +1888,7 @@
 								((:list 15)
 									:shape
 									:id
-									130
+									134
 									:kind
 									:text
 									:fill
@@ -1863,19 +1917,19 @@
 				((:list 7)
 					:group
 					:id
-					51
+					52
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							79
+							81
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									131
+									135
 									:d
 									"M 6 0 L 122 0 A 6 6 0 0 1 128 6 L 128 28 A 6 6 0 0 1 122 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1888,7 +1942,7 @@
 								((:list 15)
 									:shape
 									:id
-									132
+									136
 									:kind
 									:text
 									:fill
@@ -1917,19 +1971,19 @@
 				((:list 7)
 					:group
 					:id
-					52
+					53
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							80
+							82
 							:items
 							((:list 2)
 								((:list 11)
 									:shape
 									:id
-									133
+									137
 									:d
 									"M 6 0 L 122 0 A 6 6 0 0 1 128 6 L 128 28 A 6 6 0 0 1 122 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -1942,7 +1996,7 @@
 								((:list 15)
 									:shape
 									:id
-									134
+									138
 									:kind
 									:text
 									:fill
@@ -1971,7 +2025,7 @@
 				((:list 15)
 					:shape
 					:id
-					53
+					54
 					:kind
 					:text
 					:fill
@@ -1979,7 +2033,7 @@
 					:stroke
 					0
 					:text
-					"s: the cell's voxels are of a smooth surface. l: a small lamp, b: a square one, f: flat. White is not used yet."
+					"s: the cell is smooth, c: it is of cut stone. l: a small lamp, b: a square one, f: flat. White is not used yet."
 					:font_size
 					11
 					:pos

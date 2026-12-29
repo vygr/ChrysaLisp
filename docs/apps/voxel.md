@@ -23,7 +23,7 @@ material or a lamp of your own, and what it costs.
 * Any world can be cut out of itself, a solid cube hung in its own sky, and looked
   at from outside. See "From Outside".
 
-* Eight worlds, each carved on the GPU as it is asked for, from a field, solid
+* Nine worlds, each carved on the GPU as it is asked for, from a field, solid
   where that is below 0. They are under "The Worlds".
 
 * Ink and paper: a cell has two colours, and a colour that is none is seen
@@ -91,13 +91,19 @@ material or a lamp of your own, and what it costs.
    noon the aisle windows'. By night its lamps are lit, and the glass is
    seen from the lawn.
 
-The caves, the noise, the isles and the shapes go round every way. Leaves and
+9. **Library**: books on every wall, and no end to it. Galleries of brass
+   and marble round a well, eight storeys high, and reading rooms with a table under a
+   lamp, turn about, with a door in the middle of each wall and coloured glass
+   in the head of it. Each book is as high and as thick as it is, and most
+   are in sets.
+
+The caves, the noise, the isles, the shapes and the library go round every way. Leaves and
 grass are left as voxels with their edges, and what is built is flat and crisp
 or smooth and round.
 
 ## Using it
 
-* The toolbar: the world, 1 to 8; hold it still or go on; how it is drawn,
+* The toolbar: the world, 1 to 9; hold it still or go on; how it is drawn,
   all of it, no shadows, no occlusion, plain, or how many steps each ray
   took; who flies it, itself or you; the craft's lamp; the world from outside;
   and the song before, play or pause and the song after, of the user's Jukebox
@@ -204,8 +210,8 @@ docs/diagrams/voxel_bits.cwb
   square and one thick.
 
 * **cells**, an int a cell. One with something in it has its ink and its
-  paper, a bit for each of its 8 blocks that has anything, and a bit that
-  says its voxels are of a smooth surface. One with nothing in it has no need
+  paper, a bit for each of its 8 blocks that has anything, and two bits,
+  `+vox_is`, that say if its voxels are of a smooth surface or a faceted one. One with nothing in it has no need
   of a colour, so the same bits say how open it is there instead: how many
   cells off the nearest thing is, 16 at most.
 
@@ -220,7 +226,7 @@ docs/diagrams/voxel_bits.cwb
   sharp a light is in it, how it glows, of a lamp how strongly it lights what
   is about it, and how it is finished, `+vox_finish`, a bit for each way.
 
-The bits in white are free. A cell has 7 of them, and an empty one 16, for
+The bits in white are free. A cell has 6 of them, and an empty one 16, for
 what a cell might yet have to say: is it wet, how hard is it, what is the air
 like there, who has been.
 
@@ -445,7 +451,7 @@ laid out with them in mind, as a Spectrum's screen was.
 * What is of two colours, picked voxel by voxel, as grass is, is of one of them
   within a cell of anything else.
 
-The tests ask the fields of the halls, the station, the city and the chapel for cells, and
+The tests ask the fields of the halls, the station, the city, the chapel and the library for cells, and
 fail at one of more than two colours, `tests/apps/demos/voxel/field.lisp`.
 
 ## What it costs

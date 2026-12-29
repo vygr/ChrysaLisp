@@ -115,7 +115,8 @@
 		(list '(256 256 256) '(0.6 -0.1 0.8) +vox_sky_air 0 '(1 1 1))
 		(list '(200 30 230) '(-0.7 0.05 -0.7) +vox_sky_air +vox_ends_y '(1 1 1))
 		(list '(256 288 226) '(0.42 0.12 0.9) +vox_sky_space +vox_ends_all '(1 1 1))
-		(list '(256 64 424) '(0 0.08 -1) +vox_sky_air +vox_ends_y '(1 1 1))))
+		(list '(256 64 424) '(0 0.08 -1) +vox_sky_air +vox_ends_y '(1 1 1))
+		(list '(122 158 122) '(0.7 -0.3 0.7) +vox_sky_air 0 '(1 1 1))))
 
 (defq
 	;the day, (day-on)

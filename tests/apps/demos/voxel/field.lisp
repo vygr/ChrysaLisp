@@ -1,4 +1,4 @@
-(report-header "Voxel's fields: no cell of its halls, its station, its city or its chapel is of more than the two colours it can have")
+(report-header "Voxel's fields: no cell of its halls, its station, its city, its chapel or its library is of more than the two colours it can have")
 
 (import "tests/lib/gpu/shaders/shade_kit.inc")
 (import "apps/demos/voxel/grid.inc")
@@ -81,6 +81,13 @@
 	(every (# (= (first %0) 0)) (vf-row +vox_scene_chapel '(64 6 1) '(0 0 1) 12)))
 (vf-true "a tower and its spire, a pier and the buttress from it, and the roofs" +vox_scene_chapel
 	(list '(85 4 118) '(0 1 0) 112) (list '(80 4 115) '(0 1 0) 90) (list '(92 4 64) '(0 1 0) 50) (list '(74 48 64) '(1 0 0) 24) (list '(36 50 70) '(1 0 0) 56))
+;the library's first bay has its middle at 8 8 and is one with a well, the next is a reading room, a bay 32 and a storey 16
+(apply (const vf-true) (cat (list "a library, along its shelves and their backs, its floors, its rails, its table and the glass over its doors" +vox_scene_library)
+	(map (# (list (list 21 %0 8) '(0 0 1) 32)) '(0 2 3 4 9 14 15)) (map (# (list (list 22 %0 8) '(0 0 1) 32)) '(3 8 14))
+		(map (# (list (list 23 %0 8) '(0 0 1) 32)) '(7 8 9)) (map (# (list (list 8 %0 8) '(1 0 0) 32)) '(3 4 12 16))
+		(list (list '(15 0 8) '(0 1 0) 18) (list '(8 0 8) '(0 1 0) 18))))
+(assert-list-eq "a well is through each of its floors but the lowest" '(:t :nil :nil)
+	(map (# (> (first (first (vf-row +vox_scene_library (list 10 %0 10) '(0 1 0) 1))) 0)) '(0 16 32)))
 ;what is of cut stone has a face to each block, never two of them blended: the corner of a tower, its middle as far from both
 (bind '(vf_faced vf_smooth vf_manner) (map (# (shader-vp-func (shader-load (cat +vox_root "field.shader")) %0)) '(way-faced way-off manner)))
 (defq vf_corner (const (doubles (n2d 290) (n2d 320) (n2d 906))))

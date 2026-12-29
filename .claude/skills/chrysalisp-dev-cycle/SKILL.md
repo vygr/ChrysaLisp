@@ -425,7 +425,16 @@ From the machine the work is on:
 	`docs/vm/vp_vm.md`, the sets, the float branches, constants of any size,
 	the long branches.
 
-6.	`./run_tui.sh -V` is the emulator in validation mode, on the code `make
+6.	`make all boot validate` makes this machine's own code with the checks in
+	it: every function of `class/`, `gui/` and `lib/` looks at the task's
+	stack as it is entered, and memory has a guard word after it. It is what to
+	ask when a node dies with no word, before anything else, in a copy
+	that is thrown away after. Then `tests -a <module>`: with no `-a` a module
+	that passed is not run, it is said to have passed. A field compiled for
+	Lisp to call, with 12 KB of locals on a stack of 6, had passed for days and
+	was named by it at once, 2026-12-29.
+
+7.	`./run_tui.sh -V` is the emulator in validation mode, on the code `make
 	vp` makes: after a change of a structure, `make all boot` makes this
 	machine's code and not the emulator's, and kept VP64 code of the old
 	offsets runs on the new objects, a wild load, 2026-11-23. Each load or store

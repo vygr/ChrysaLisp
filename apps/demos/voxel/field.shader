@@ -902,7 +902,7 @@
 ;the roll round each window, on both faces of its wall
 (defun frames :float (:vec3 q)
 	(defq w (pane-at q))
-	(- (length (vec2 (window (:x w) (:y w) (int (:w w))) (- (abs (:z w)) 5.5))) 2.5))
+	(- (length (vec2 (window (:x w) (:y w) (int (:w w))) (- (abs (+ (:z w) 1.0)) 4.5))) 2.5))
 
 ;the rods the lamps hang by, down from the vault
 (defun rods :float (:vec3 q)
@@ -966,9 +966,10 @@
 	(defq q (- p church))
 	(min (min (paving q) (sward p)) (chapel q)))
 
-;is a cell of the dressed stone round a window, by where its middle is of that
+;is a cell of the dressed stone round a window, by where its middle is of that,
+;an aisle's to the piers each side of it
 (defun dressed :bool (:vec4 w)
-	(and (< (abs (:z w)) 8.0) (< (window (:x w) (:y w) (int (:w w))) 6.5)))
+	(and (< (abs (:z w)) 8.0) (or (/= (int (:w w)) +vox_pane_aisle) (< (abs (:x w)) 24.0)) (< (window (:x w) (:y w) (int (:w w))) 6.5)))
 
 (defun chapel-of :int (:vec3 p)
 	;of what it is by the middle of its cell where more than two things meet
@@ -1004,20 +1005,137 @@
 	(defq w (pane-at q) x (abs (:x q)) y (:y q) z (abs (:z q)))
 	(cond
 		((< y (+ nave_floor 2.0)) 0)
-		((< (min (min (pews q) (altar q)) (rods q)) 4.0) 0)
+		((and (< z nave_long) (< (min (min (pews q) (altar q)) (rods q)) 4.0)) 0)
 		;the glass, in the middle of its wall
-		((and (< (abs (:z w)) 4.0) (< (window (:x w) (:y w) (int (:w w))) 4.0)) 0)
+		((and (< (abs (:z w)) 4.0) (< (window (:x w) (:y w) (int (:w w))) 2.0)) 0)
 		;the dressed stone round a window, to the joint of it
 		((dressed w) +vox_is_smooth)
-		;out of doors, over the aisles and beyond them
-		((and (< z (+ nave_long cell_line)) (< y tower_top) (if (> y lean_to) (> x (- nave_out cell_line)) (> x (- aisle_out cell_line)))) (if (<= y 132.0) (if (> x aisle_out) 0 +vox_is_cut) +vox_is_cut))
+		;out of doors, over the aisles and beyond them, but for the piers
+		((and (< z (+ nave_long cell_line)) (if (> y lean_to) (> x (- nave_out cell_line)) (> x (- aisle_out cell_line)))) (if (and (<= y 132.0) (> x aisle_out)) 0 +vox_is_cut))
 		((< (min (shafts q) (rolls q)) 4.0) +vox_is_smooth)
 		;the towers, all but the heads of their openings, and the piers
-		((and (> (:z q) nave_ends) (< y (- tower_top 4.0))) (if (< (abs (- y 278.0)) 8.0) +vox_is_cut 0))
+		((and (> (:z q) nave_ends) (< y (- tower_top 4.0))) (if (< (abs (- y 278.0)) 9.0) +vox_is_cut 0))
 		((and (>= x aisle_out) (<= y 132.0)) 0)
 		;in its rooms, up to their vaults
-		((and (< z (+ nave_long 2.0)) (or (and (< x (+ nave_wide 2.0)) (< y (+ nave_spring 66.0))) (and (< x (- aisle_out 4.0)) (< y (+ aisle_spring 32.0))))) +vox_is_smooth)
+		((and (< z (+ nave_long cell_line)) (or (and (< x (+ nave_wide cell_line)) (< y (+ nave_spring 66.0))) (and (< x (- aisle_out 4.0)) (< y (+ aisle_spring 32.0))))) +vox_is_smooth)
 		(:t +vox_is_cut)))
+
+;a library that goes on every way: bays with a room to each storey, galleries
+;round a well in one and a reading room in the next, books on all their walls,
+;and a door in the middle of each wall. How wide a bay is and where the middle
+;of the first is, how high a storey is and how thick a floor, and how far from
+;its middle its shelves, their backs and the well's edge are
+(defconst stack_bay 128.0 stack_mid 32.0 stack_high 64.0 stack_floor 4.0 stack_ceiling 60.0 case_face 52.0 case_back 56.0 well_edge 28.0
+	;the shelves, how high the first is, how far apart they are, how thick,
+	;and where they end
+	shelf_low 8.0 shelf_apart 12.0 shelf_thick 2.0 shelf_top 56.0
+	;the doors, half as wide, and how high their round heads begin
+	way_wide 10.0 way_high 30.0 way_band 2.0
+	;how high the rail round a well is, and the posts of its corners
+	guard_high 14.0 guard_top 16.0 guard_post 19.0)
+
+;a place in its bay, from the middle of it, and how high in its storey
+(defun in-stack :vec3 (:vec3 p)
+	(vec3 (beat (- (:x p) stack_mid) stack_bay) (mod (:y p) stack_high) (beat (- (:z p) stack_mid) stack_bay)))
+
+;is its bay one with a well
+(defun stack-well :bool (:vec3 p)
+	(< (mod (+ (floor (+ (/ (- (:x p) stack_mid) stack_bay) 0.5)) (floor (+ (/ (- (:z p) stack_mid) stack_bay) 0.5))) 2.0) 0.5))
+
+;how far out of a door, by how far across it a place is and how high
+(defun doorway :float (:float n h)
+	(max (- (length (vec2 n (max 0.0 (- h way_high)))) way_wide) (- stack_floor h)))
+
+;how far out of the room for books in a wall: two stacks of shelves to each
+;side of its door, by how far in, how far across and how high
+(defun shelf-room :float (:float m n h)
+	(max (max (- m case_back) (min (- (abs (- n 24.0)) 8.0) (- (abs (- n 42.0)) 6.0)))
+		(max (max (- shelf_low h) (- h shelf_top)) (- shelf_thick (mod (- h shelf_low) shelf_apart)))))
+
+;what picks a book: which wall of which bay, which place along it, one to a
+;cell, and which shelf
+(defun book-seed :vec3 (:vec3 p q)
+	(defq on_x (> (abs (:x q)) (abs (:z q))))
+	(vec3 (+ (floor (/ (if on_x (:z p) (:x p)) cell_line)) (if on_x 0.0 131.0))
+		(+ (floor (/ (- (:y q) shelf_low) shelf_apart)) (* 7.0 (floor (/ (:y p) stack_high)))) (+ (floor (/ (if on_x (:x p) (:z p)) 64.0)) (if (> (if on_x (:x q) (:z q)) 0.0) 17.0 0.0))))
+
+;the books: one to a cell of a shelf or two thin ones, each as high and as far
+;in as it is, a voxel between, and none here and there
+(defun books :float (:vec3 p q :float m n h)
+	(defq seed (book-seed p q) along (if (> (abs (:x q)) (abs (:z q))) (:z p) (:x p))
+		wide (if (< (lattice3 (+ seed 5.0)) 0.7) 2.0 cell_line) nth (floor (/ (mod along cell_line) wide)) one (+ seed (* 7.0 nth))
+		high (+ 6.0 (* 0.5 (floor (* 7.0 (lattice3 (+ one 11.0)))))) front (+ case_face 0.5 (* 0.5 (floor (* 3.0 (lattice3 (+ one 19.0))))))
+		on (- (mod (- h shelf_low) shelf_apart) shelf_thick))
+	(if (< (lattice3 (+ seed 29.0)) 0.07) (return 1.0))
+	(max (max (- front m) (- m case_back)) (max (- on high) (- (mod along wide) wide -0.5))))
+
+;the glass in the head of a door, in the middle of its wall
+(defun fanlight :float (:float m n h)
+	(max (- 63.0 m) (max (doorway n h) (- way_high h))))
+
+;the rail round a well, a post to each cell and a thick one at each corner,
+;but not the rod down the middle of it, from lamp to lamp
+(defun guard :float (:vec3 q :float m n h)
+	(defq knob (max (abs (- (abs (:x q)) 30.0)) (abs (- (abs (:z q)) 30.0))))
+	(min (min (max (abs (- m 29.5)) (abs (- h 15.0))) (max (- knob 1.0) (- h guard_post -1.0)))
+		(max (- (max (abs (- m 29.5)) (abs (- (mod n cell_line) 2.0))) -0.5) (- h guard_high -1.0))))
+
+;the table of a reading room, its benches, and the rod its lamp hangs by
+(defun reading :float (:vec3 q :float h)
+	(defq x (abs (:x q)) z (abs (:z q)))
+	(min (min (max (max (- x 20.0) (- z 8.0)) (max (- 14.0 h) (- h 16.0))) (max (max (- (abs (- x 14.0)) 2.0) (- z 4.0)) (- h 14.0)))
+		(min (max (max (- x 20.0) (- (abs (- z 14.0)) 2.0)) (max (- 8.0 h) (- h 10.0))) (max (max (- (abs (- x 14.0)) 2.0) (- (abs (- z 14.0)) 2.0)) (- h 8.0)))))
+
+(defun library :float (:vec3 p)
+	(defq q (in-stack p) h (:y q) x (abs (:x q)) z (abs (:z q)) m (max x z) n (min x z) well_here (stack-well p)
+		decking (min (- h stack_floor) (- stack_ceiling h)) wall (max (- case_face m) (- (min (doorway n h) (shelf-room m n h)))))
+	;a well is through every floor but the lowest
+	(if (and well_here (> (abs (- (:y p) 2.0)) 4.0)) (setq decking (max decking (- well_edge m))))
+	(min (min decking (min wall (fanlight m n h)))
+		(min (max (books p q m n h) (shelf-room m n h))
+			(min (if well_here (- (guard q m n h) 1.0) (reading q h)) (max (- m 1.0) (if well_here (- 4.0 (abs (- h 40.0))) (- 44.0 h)))))))
+
+(defconst leaded 0.5)
+
+(defun library-of :int (:vec3 p)
+	(defq q (in-stack p) h (:y q) x (abs (:x q)) z (abs (:z q)) m (max x z) n (min x z) well_here (stack-well p)
+		tiles (mod (+ (floor (/ (:x p) 8.0)) (floor (/ (:z p) 8.0))) 2.0))
+	(cond
+		;the rods
+		((and (< m 1.5) (> h stack_floor) (or well_here (> h 20.0))) +vox_mat_brass)
+		;the floors, brass and marble at a well's edge, parquet, and a carpet
+		((or (< h stack_floor) (> h stack_ceiling))
+			(cond
+				((and well_here (< m 32.0)) (if (or (> h 62.0) (< h 2.0)) +vox_mat_brass +vox_mat_stone_cream))
+				((> h stack_ceiling) (if (< m case_face) +vox_mat_plaster +vox_mat_walnut))
+				((and (not well_here) (< m 24.0)) +vox_mat_carpet)
+				((and (not well_here) (< m 28.0)) +vox_mat_brass)
+				((and (> m case_face) (> n way_wide)) +vox_mat_walnut)
+				(:t (if (> tiles 0.5) +vox_mat_parquet_dark +vox_mat_parquet_pale))))
+		((< m case_face) (if well_here +vox_mat_brass +vox_mat_oak))
+		((< (fanlight m n h) 0.0)
+			(defq mid (* cell_line (+ (floor (/ (vec2 n h) cell_line)) 0.5)) pick (lattice3 (+ (floor (/ p cell_line)) 3.0)))
+			(cond
+				((< h (+ way_high 2.0)) +vox_mat_brass)
+				((and (< (doorway (:x mid) (:y mid)) -3.0) (< (min (mod n cell_line) (mod h cell_line)) leaded)) +vox_mat_lead)
+				((< pick 0.3) +vox_mat_amber)
+				((< pick 0.55) +vox_mat_ruby)
+				((< pick 0.8) +vox_mat_sapphire)
+				(:t +vox_mat_emerald)))
+		;but where the glass is let into the wood
+		((and (< (doorway n h) way_band) (< m 60.0)) +vox_mat_brass)
+		((< (shelf-room m n h) 0.0)
+			(defq seed (book-seed p q) on (- (mod (- h shelf_low) shelf_apart) shelf_thick) run (lattice3 (+ (vec3 (floor (/ (:x seed) 3.0)) (:yz seed)) 41.0)))
+			;a brass line on the backs of some
+			(if (and (< (abs (- on 3.0)) 0.5) (< (lattice3 (+ seed 47.0)) 0.4)) (return +vox_mat_brass))
+			;most are in sets, three or so alike
+			(+ +vox_mat_bound_first (int (* 5.99 (if (< (lattice3 (+ seed 53.0)) 0.75) run (lattice3 (+ seed 59.0)))))))
+		(:t +vox_mat_walnut)))
+
+;only the round heads of its doors are not as their voxels are
+(defun library-manner :int (:vec3 p)
+	(defq q (in-stack p) h (:y q) m (max (abs (:x q)) (abs (:z q))) n (min (abs (:x q)) (abs (:z q))))
+	(if (and (> m case_face) (< m 60.0) (> h way_high) (< (abs (doorway n h)) 3.5)) +vox_is_cut 0))
 
 (defun field :float (:vec3 at :int scene)
 	(defq p (/ at fine))
@@ -1029,6 +1147,7 @@
 		((= scene +vox_scene_halls) (halls p))
 		((= scene +vox_scene_station) (station p))
 		((= scene +vox_scene_chapel) (chapel-at p))
+		((= scene +vox_scene_library) (library p))
 		(:t (shapes p)))))
 
 ;what a voxel is of, its middle there
@@ -1048,6 +1167,7 @@
 		((= scene +vox_scene_halls) (hall-of p))
 		((= scene +vox_scene_station) (station-of p))
 		((= scene +vox_scene_chapel) (chapel-of p))
+		((= scene +vox_scene_library) (library-of p))
 		((= scene +vox_scene_caves)
 			(defq a (sin (* (+ (:y p) (* 6.0 (ragged p))) turn 6.0)))
 			(cond ((> a 0.6) +vox_mat_moss) ((< a -0.7) +vox_mat_sand) ((> (sin (* (+ (:x p) (:z p)) turn 3.0)) 0.7) +vox_mat_blue) (:t +vox_mat_rock)))
@@ -1075,6 +1195,7 @@
 ;towers and the cubes, is not
 (defun manner :int (:vec3 at :int scene)
 	(if (= scene +vox_scene_towers) (return 0))
+	(if (= scene +vox_scene_library) (return (library-manner (/ (+ at (* 0.5 (float +vox_cell))) fine))))
 	(if (= scene +vox_scene_chapel)
 		(return (chapel-manner (- (/ (+ at (* 0.5 (float +vox_cell))) fine) church))))
 	(when (= scene +vox_scene_station)

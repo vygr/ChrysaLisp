@@ -74,6 +74,12 @@
 	(if (or (> (:x from) nave_wide) (> (:z from) nave_long) (/= (:y room) 1.0)) (return 0))
 	(logior +vox_lamp_small (lamp-int (vec3 room_mid (float (+ +vox_lamp_halo +vox_cell)) room_mid) +vox_mat_taper)))
 
+;the library's: one in the middle of each bay of each storey, on the rod of a
+;well, or over a table
+(defun library-lamp :int (:vec3 room)
+	(if (or (> (mod (:x room) 2.0) 0.5) (> (mod (:z room) 2.0) 0.5)) (return 0))
+	(lamp-int (vec3 room_mid 80.0 room_mid) +vox_mat_reading_lamp))
+
 (defun main :void (:int i)
 	(defq room (vec3 (float (logand i +vox_lamps_low)) (float (>> i (+ +vox_lamps_bits +vox_lamps_bits))) (float (logand (>> i +vox_lamps_bits) +vox_lamps_low)))
 		seed (+ room (* 23.0 (float (+ scene 1)))) lamp 0)
@@ -81,6 +87,7 @@
 		((= scene +vox_scene_halls) (setq lamp (hall-lamp room)))
 		((= scene +vox_scene_station) (setq lamp (station-lamp room)))
 		((= scene +vox_scene_chapel) (setq lamp (chapel-lamp room)))
+		((= scene +vox_scene_library) (setq lamp (library-lamp room)))
 		((and (= scene +vox_scene_towers) (< (:y room) 1.5)) (setq lamp (street-lamp room)))
 		((< (lattice3 (+ seed 5.0)) share)
 			(for (n 0 tries)

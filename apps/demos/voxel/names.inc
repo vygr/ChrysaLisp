@@ -64,7 +64,7 @@
 
 ;the worlds there are to carve
 (enums +vox_scene 0
-	(enum isles caves towers noise shapes halls station chapel))
+	(enum isles caves towers noise shapes halls station chapel library))
 
 ;what is about a world: air, or space with the sun and a planet in it
 (enums +vox_sky 0
@@ -95,6 +95,9 @@
 		brick_red brick_buff brick_brown concrete concrete_pale window tarmac road_paint window_lit street_lamp clad_dark clad_pale
 		bark leaf leaf_pale blossom blossom_pale yellow thrust lamp_work
 		ashlar limestone slate oak lead taper)
+	;a library's wood, its brass, and what its books are bound in
+	(enum walnut parquet_dark parquet_pale brass carpet reading_lamp)
+	(group bound (enum bound_red bound_green bound_blue bound_plum bound_tan bound_cream))
 	;stained glass
 	(enum ruby sapphire emerald amber violet opal))
 

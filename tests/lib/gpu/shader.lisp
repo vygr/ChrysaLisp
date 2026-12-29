@@ -1477,6 +1477,12 @@
 (defq si_near (sh-src "(defun a-b :float (:float x) (* x 2.0))" "(defun main :vec4 (:vec2 frag) (defq a_b 0.25) (vec4 (a-b a_b)))"))
 (assert-list-eq "a-b and a_b are two names" '(0.5 0.5 0.5 0.5) (sh-pixel si_near))
 (assert-true "of MSL and of GLSL as well" (every (# (and (found? %0 "a_0b") (found? %0 "a_b"))) (list (shader-msl si_near) (shader-glsl si_near))))
+;a function called from Lisp whose locals are more than a task has stack for
+(defq si_locals 1000 si_big (shader-from-text (cat "(defun big :float (:float x) (defq a0 x"
+		(apply (const cat) (map! (# (cat " a" (str (inc (!))) " (+ a" (str (!)) " 1.0)")) '() 0 si_locals)) ") a" (str si_locals) ")"))
+	si_native (shader-vp-func si_big 'big))
+(assert-list-eq "a function's frame is off the heap where a stack is too small, and what it gives is right each time" (map (# (n2d (+ si_locals %0))) '(0 1 2))
+	(map (# (si_native (n2d %0))) '(0 1 2)))
 ;a library under a name, each @ of it that name, once for each
 (defun si-as (file name) (cat (slice (si-imp file) 0 -3) " " name ")" sh_lf))
 (save "(defun @-by :float () 0.25) (defun @-up :float (:float x) (+ x (@-by)))" si_lib)
