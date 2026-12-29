@@ -43,7 +43,8 @@
 	;be drawn some rows at a time. A pixel shader seen through, (defseen),
 	;is hidden by what is nearer but hides nothing, (shader-seen). A vertex
 	;shader whose depth is reversed, (defreversed), has nearer greater,
-	;(shader-reversed). The host builds it on a thread of its own. It is let go of with
+	;(shader-reversed). A pixel shader that reads buffers, (defbuffer), is
+	;for a host that can, :nil on one too old. The host builds it on a thread of its own. It is let go of with
 	;(gpu-pair-free)
 	(defq layout (cat (char (length (shader-attrs vertex)) 1)
 			(char (+ (cond ((not cull) +cull_none) ((eql cull :front) +cull_front) (+cull_back))
@@ -54,8 +55,10 @@
 			;how many of the attrs, the last, are an instance's
 			(char (length (shader-instances vertex)) 1)
 			;a bit for each picture read filtered, (shader-texture-mips)
-			(char (shader-texture-mips pixel) 2)))
-	(case (gpu-format)
+			(char (shader-texture-mips pixel) 2)
+			;how many buffers it reads, an older host has not looked for them
+			(char (length (shader-buffers pixel)) 1)))
+	(if (or (empty? (shader-buffers pixel)) (host-new? +host_can_pixel_buffers)) (case (gpu-format)
 		(+gpu_code_msl (bind '(vertex_text fragment_text) (shader-pair-text vertex pixel +render_msl_by ".msl"
 					;check off, the two it is called with are the two this was
 					(# (shader-msl-pair vertex pixel flat)) (if flat "f")))
@@ -63,4 +66,4 @@
 		(+gpu_code_spirv (bind '(vertex_module fragment_module) (shader-pair-text vertex pixel +render_spirv_by ".spv"
 					;check off, as above
 					(# (shader-spirv-pair vertex pixel flat)) (if flat "f")))
-			(gpu-pair vertex_module fragment_module layout))))
+			(gpu-pair vertex_module fragment_module layout)))))

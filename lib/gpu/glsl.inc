@@ -1,7 +1,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Shader language, GLSL text back end.
 ; The text is a fragment shader that GLSL ES 1.00 and GLSL 1.20
-; both take. Each input is a uniform of the same name.
+; both take, but that of a program with buffers is GLSL 4.30's, and
+; the bit operators are of GLSL 1.30 and ES 3.00 on. Each input is a
+; uniform of the same name.
 ; A vertex shader and a pixel shader that go together are a vertex
 ; shader and a fragment shader of the same two, (shader-glsl-pair).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -28,6 +30,7 @@
 						((glsl-num a))))
 				(:var (glsl-name a))
 				(:tex (glsl-name a))
+				(:buf (glsl-name a))
 				(:swz (cat (first args) "." (apply (const cat) (map (# (elem-get "xyzw" %0)) a))))
 				(:user (cat (glsl-name a) "(" (join args ", ") ")"))
 				(:t (cond
@@ -40,6 +43,9 @@
 								(cat "(" (join args (elem-get
 											'(" + " " - " " * " " / " " < " " <= " " > " " >= " " == " " != " " && " " || ") i)) ")")))
 						((eql a 'not) (cat "(!" (first args) ")"))
+						((eql a 'elem-get) (cat (first args) "[" (second args) "]"))
+						((defq i (find a '(logand logior logxor << >>)))
+							(cat "(" (join args (elem-get '(" & " " | " " ^ " " << " " >> ") i)) ")"))
 						;a picture is a sampler of its name
 						((eql a 'texture) (cat "texture2D(" (first args) ", " (second args) ")"))
 						;GL draws no sub-frames, the frame is never moved
@@ -56,6 +62,9 @@
 			(push lines (cat "uniform " (glsl-type type) " " (glsl-name name) ";"))) inputs)
 	(each (lambda ((name))
 			(push lines (cat "uniform sampler2D " (glsl-name name) ";"))) (shader-textures program))
+	(each (lambda ((name type &ignore))
+			(push lines (cat "layout(std430, binding = " (str (!)) ") readonly buffer " (glsl-name name) "_block { "
+					(glsl-type type) " " (glsl-name name) "[]; };"))) (shader-buffers program))
 	(push lines "")
 	(each (lambda ((name type e))
 			(push lines (cat "const " (glsl-type type) " " (glsl-name name) " = " (glsl-expr e) ";"))) consts)
@@ -69,10 +78,15 @@
 			(push lines "}")) funcs)
 	globals)
 
+(defun glsl-head (program)
+	;the lines a program starts with that say which GLSL it is: one with
+	;buffers is of 4.30, any other of whatever is there
+	(if (empty? (shader-buffers program)) '() '("#version 430 compatibility")))
+
 (defun shader-glsl (program)
 	; (shader-glsl program) -> str
 	(sh-pixel-only program "GLSL")
-	(defq lines (list "#ifdef GL_ES" "precision highp float;" "#endif" "")
+	(defq lines (cat (glsl-head program) '("#ifdef GL_ES" "precision highp float;" "#endif" ""))
 		globals (glsl-decls program))
 	;the globals are set from the inputs, then main is called
 	(push lines "" "void main()" "{")
@@ -115,7 +129,7 @@
 	(each (lambda ((name type e))
 			(push lines (cat "\t" (glsl-name name) " = " (glsl-expr e) ";"))) globals)
 	(push lines "\tgl_Position = shader_main();" "}" "")
-	(defq vertex_text (join lines "\n") lines (cat *glsl_pair_head*))
+	(defq vertex_text (join lines "\n") lines (cat (glsl-head pixel) *glsl_pair_head*))
 	(each (lambda ((name type))
 			(push lines (cat "varying " (glsl-type type) " " (glsl-name name) ";"))) (shader-varyings pixel))
 	(push lines "")

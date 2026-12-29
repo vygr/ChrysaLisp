@@ -7967,6 +7967,14 @@ the inputs as uniforms, the constants, the globals and the functions
 of a program, onto the lines of whoever calls
 ```
 
+### glsl-head
+
+```code
+the lines a program starts with that say which GLSL it is: one with
+
+buffers is of 4.30, any other of whatever is there
+```
+
 ### glsl-name
 
 ```code
@@ -7993,9 +8001,10 @@ or let go of if there is no job waiting, (idle)
 ### gpu-buffer
 
 ```code
-(gpu-buffer size) -> :nil | buffer
+(gpu-buffer size [draws]) -> :nil | buffer
 
-a buffer of size bytes on the GPU
+a buffer of size bytes on the GPU, for kernels, and with draws for a
+pixel shader to read too, (gpu-draw), :nil of a host too old for that
 ```
 
 ### gpu-buffer-free
@@ -8007,10 +8016,10 @@ a buffer of size bytes on the GPU
 ### gpu-bytes
 
 ```code
-(gpu-bytes str | nums) -> bytes
+(gpu-bytes str | nums | buf) -> bytes
 
-how many bytes data has, a str's, or a vector's elements, a floats 4
-each and the other kinds 8
+how many bytes data has, a str's, a buf's block, or a vector's
+elements, a floats 4 each and the other kinds 8
 ```
 
 ### gpu-dispatch
@@ -8055,7 +8064,8 @@ turn between
 a frame of triangles as (gpu-draw) takes it. draws is a list of (pair
 mesh vblock pblock [pictures inst]): a pair, a mesh, the blocks of the
 inputs of the pair's two shaders, a list of the pictures its pixel
-shader reads from, in the order it has them, as many as it has, and
+shader reads from, in the order it has them, as many as it has, then
+the buffers it reads, each a (gpu-buffer) that draws, and
 for a pair with instance attrs, (definstance), the mesh of the
 instances, each drawn as all of the mesh. A list of meshes, and one
 as long of their instances, 0 for none, is a draw of each, all else
@@ -8156,7 +8166,7 @@ attrs a vertex has, the cull, one of +cull, and the bits of +gpu_way
 over it, how many floats each attr is, how many pictures
 the pixel shader reads from, how many of the attrs are an instance's,
 and a bit for each picture it reads filtered, from its copies each
-half the size, (gpu-picture). It is built on a thread of the
+half the size, (gpu-picture), 2 bytes, and how many buffers it reads. It is built on a thread of the
 host, a (gpu-draw) with it gives 0 till it is
 ```
 
@@ -8269,10 +8279,10 @@ then: told by the host, (gpu-notify), or else asked
 ### gpu-write
 
 ```code
-(gpu-write buffer offset str | nums) -> :t | :nil
+(gpu-write buffer offset str | nums | buf) -> :t | :nil
 
-the bytes of data into the buffer at offset, a str's or a vector's
-elements, in order after what was given before, not waited for
+the bytes of data into the buffer at offset, a str's, a buf's or a
+vector's elements, in order after what was given before, not waited for
 ```
 
 ### grain-vals
@@ -12793,6 +12803,14 @@ samples it has and where it begins
 (msafe? o) -> :t | :nil
 ```
 
+### msl-buffer-params
+
+```code
+the buffers of a kernel or a pixel shader as they come to its
+
+function, from that number on, -> text to go after the other parameters
+```
+
 ### msl-inputs
 
 ```code
@@ -12808,6 +12826,12 @@ a name is given a trailing _ so it can not be a word of MSL, half say.
 
 Its - is _0, not _, and its ? is _1, so a function sun-place and a local sun_place
 are two names there as well
+```
+
+### msl-set-buffers
+
+```code
+the members that are buffers, from the parameters
 ```
 
 ### msl-set-inputs
@@ -18091,6 +18115,14 @@ forms, how far through them it is, its statements so far, how long
 syms was when it began, and what is to be made of it when it is done
 ```
 
+### sh-buffer-order
+
+```code
+a program's buffers as a GPU binds them, those it reads then those it
+
+writes, each in the order the program has them
+```
+
 ### sh-cond
 
 ```code
@@ -18201,14 +18233,6 @@ on their way, each importing the next
 (sh-gather-open file lib [as]) -> a file on its way, +sh_gather
 
 as the name it is imported under, each @ of it that name
-```
-
-### sh-kernel-order
-
-```code
-a kernel's buffers as a GPU binds them, those it reads then those it
-
-writes, each in the order the program has them
 ```
 
 ### sh-lift
@@ -18494,8 +18518,8 @@ what a vertex shader reads of each vertex, and then of each instance,
 ```code
 (shader-buffers program) -> ((name type access) ...)
 
-the buffers of a kernel, in the order it has them, those it reads and
-then those it writes, as a GPU binds them
+the buffers of a kernel or a pixel shader, in the order it has them. A
+GPU binds those it reads and then those it writes, (sh-buffer-order)
 ```
 
 ### shader-compile
@@ -18656,7 +18680,8 @@ what is there: for a frame that is all a pixel shader, which can then
 be drawn some rows at a time. A pixel shader seen through, (defseen),
 is hidden by what is nearer but hides nothing, (shader-seen). A vertex
 shader whose depth is reversed, (defreversed), has nearer greater,
-(shader-reversed). The host builds it on a thread of its own. It is let go of with
+(shader-reversed). A pixel shader that reads buffers, (defbuffer), is
+for a host that can, :nil on one too old. The host builds it on a thread of its own. It is let go of with
 (gpu-pair-free)
 ```
 
@@ -19024,7 +19049,8 @@ number of the mesh of its instances, (definstance), the blocks of (shader-pack) 
 the two shaders, the rows of the frame the mesh may be on, if the app
 knows, all of them if not, a list of the textures of the pixel
 shader, if it has any, in the order it has them, each of
-(shader-strip-texture), and the files of a vertex and a pixel shader
+(shader-strip-texture), then its buffers, each of
+(shader-strip-buffer), and the files of a vertex and a pixel shader
 of its own, a list of the two, for a thing that is not drawn with
 vfile and pfile: they have the inputs those have. A draw's instances
 may be carried by the draw itself, (mesh floats), each frame, a thing
@@ -19039,6 +19065,17 @@ draws as draws are, each with files of its own; a draw of the frame
 names it as a picture "p " and the name. draws :same is those of the
 pass before, not sent again, and jitter, (dx dy) doubles, moves all
 of the pass a part of a pixel, (jitter), a sub-frame
+```
+
+### shader-strip-buffer
+
+```code
+(shader-strip-buffer buf gen) -> str
+
+a buffer of a pixel shader as a strip names it, for a :buf, a block of
+shared memory. gen is one more each time what is in it changes, and
+the GPU's child copies it to the GPU afresh. It is not to be changed
+while a frame that names it is still to be drawn
 ```
 
 ### shader-strip-picture
@@ -19196,6 +19233,15 @@ the first time this CPU has been given this program.
 
 the pixels of a tile, row by row, each a 32 bit argb. If the height
 of the frame is given then row 0 is the top row, as a canvas has it.
+```
+
+### shader-vp-buffers?
+
+```code
+(shader-vp-buffers? program ((name val) ...)) -> :nil | :t
+
+are all the buffers it reads there, each named with something. A frame
+can not be made without one, (shader-vp-frame)
 ```
 
 ### shader-vp-depth
@@ -20185,7 +20231,9 @@ time, each 16 bytes on from the last
 the buffers of a kernel, each a variable of a block of a run time
 
 array, as SDL's GPU interface wants them, those it reads at set 0 and
-those it writes at set 1, each at the binding that is its number there
+those it writes at set 1, each at the binding that is its number there;
+or of a pixel shader, that it reads, in the set of its pictures, at the
+bindings after theirs
 ```
 
 ### spv-const
@@ -24306,6 +24354,12 @@ patch stream a with stream b, write to stream c
 accepts standard "Normal diff" format
 ```
 
+### strip-buffer?
+
+```code
+(strip-buffer? named) -> :t | :nil
+```
+
 ### strip-carry
 
 ```code
@@ -24563,6 +24617,24 @@ a value that waited, in registers again, any it gave up, (sv-evict)
 
 ```code
 code for the statements of a function
+```
+
+### sv-buf-data
+
+```code
+(sv-buf-data name data) -> address
+
+where the elements of a buffer of a pixel shader are, 4 bytes each: a
+:buf's block, a floats' singles or a str's bytes. There is nothing a
+buffer not there could be read as, so it is an error
+```
+
+### sv-buf-slots
+
+```code
+room in the frame for the buffers of a program, for each where its
+
+elements are, found there by its name
 ```
 
 ### sv-called

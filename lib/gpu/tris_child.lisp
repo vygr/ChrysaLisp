@@ -17,6 +17,11 @@
 		(. pipelines :insert files (setq with (list vertex pixel (shader-vp-pipeline vertex pixel)))))
 	with)
 
+;the buffers it has been named, each by its key and its size, (data time),
+;and when it was last drawn with, let go of as a mesh is, so one the app is
+;done with is not held here. One that could not be found is kept as that
+(defq buffers (Fmap 11))
+
 ;the meshes it has been sent, by their numbers, a mesh's triangles just
 ;its vertices in order, (shader-vp-order); when
 ;each mesh was last drawn, and when they were last looked over. One not
@@ -31,11 +36,25 @@
 		(setq swept now)
 		(defq old (list))
 		(. drawn_at :each (lambda (id at) (if (> (- now at) +mesh_idle) (push old id))))
-		(each (lambda (id) (. meshes :erase id) (. drawn_at :erase id)) old)))
+		(each (lambda (id) (. meshes :erase id) (. drawn_at :erase id)) old)
+		;and every buffer
+		(setq old (list))
+		(. buffers :each (lambda (key e) (if (> (- now (second e)) +mesh_idle) (push old key))))
+		(each (# (. buffers :erase %0)) old)))
 
 ;the pictures it has been named, each by what it was named as, kept for
 ;as long as the child is. One that could not be found is kept as that
 (defq pictures (Fmap 11))
+
+(defun shared-buffer (named)
+	;the :buf of a buffer of a pixel shader, as (shader-strip-buffer) names
+	;it, found the first time it is named. It is the app's, read as it is
+	;now, whatever its generation
+	(bind '(key size &ignore) (rest (split named " ")))
+	(defq kept_as (cat key " " size) e (. buffers :find kept_as)
+		data (cond (e (first e)) ((/= (defq key (str-to-num key)) 0) (ifn (buf (str-to-num size) key) :none)) (:none)))
+	(. buffers :insert kept_as (list data (pii-time)))
+	(if (nql data :none) data))
 
 (defun picture (named)
 	;the pixmap of a picture, found the first time it is named. It is in
@@ -122,15 +141,16 @@
 				(cond
 					((eql all :gone) (setq gone :t verts :nil))
 					(:t (. drawn_at :insert key (pii-time)) (setq verts all)))))
-			(and verts (not gone) (shader-vp-draw-tris pipeline verts (shader-vp-order (/ (length verts) (elem-get (elem-get pipeline +pipeline_place) +native_vertex_attrs))) pixmap depth
+			(defq reads (map (lambda ((name &ignore) named)
+						(list name (if (strip-buffer? named) (shared-buffer named) (picture named))))
+					(cat (shader-textures pixel) (shader-buffers pixel)) (split (slice msg tfiles sfiles) "\n")))
+			;with a buffer that can not be found it is not drawn, as the GPU's
+			(and verts (not gone) (shader-vp-buffers? pixel reads) (shader-vp-draw-tris pipeline verts (shader-vp-order (/ (length verts) (elem-get (elem-get pipeline +pipeline_place) +native_vertex_attrs))) pixmap depth
 				(shader-unpack vertex (slice msg blocks (+ blocks vlen)))
 				;the inputs of the pixel shader, and each of its textures
-				;under its name, the picture it was named as. One that is
-				;not named, or can not be found, is no picture
-				(cat (shader-unpack pixel (slice msg (+ blocks vlen) tfiles))
-					(map (lambda ((name) named) (list name (picture named)))
-						(shader-textures pixel)
-						(split (slice msg tfiles sfiles) "\n")))
+				;and buffers under its name, what it was named as. A picture
+				;not named, or that can not be found, is no picture
+				(cat (shader-unpack pixel (slice msg (+ blocks vlen) tfiles)) reads)
 				;its own cull, or the strip's
 				(elem-get +cull_words (if (= dcull +cull_strips) cull dcull)) 3 0 y width y1 y)))
 		(setq at next))

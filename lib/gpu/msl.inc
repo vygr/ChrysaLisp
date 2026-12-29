@@ -138,6 +138,18 @@
 			(push lines (cat "\ts." (msl-name name) " = tex_" (str (!)) ";")
 				(cat "\ts." (msl-name name) "s = smp_" (str (!)) ";"))) (shader-textures program)))
 
+(defun msl-buffer-params (program from)
+	;the buffers of a kernel or a pixel shader as they come to its
+	;function, from that number on, -> text to go after the other parameters
+	(apply (const cat) (cat (list "") (map (lambda ((name type access))
+					(cat ", device " (if (eql access :read) "const " "") (msl-type type) " *buf_" (str (!))
+						" [[buffer(" (str (+ (!) from)) ")]]")) (sh-buffer-order program)))))
+
+(defun msl-set-buffers (program lines)
+	;the members that are buffers, from the parameters
+	(each (lambda ((name &ignore)) (push lines (cat "\ts." (msl-name name) " = buf_" (str (!)) ";")))
+		(sh-buffer-order program)))
+
 (defq *msl_head* '("#include <metal_stdlib>" "using namespace metal;" ""
 		"template<typename T, typename U> static inline T sh_mod(T x, U y) { return x - y * floor(x / y); }" "")
 	;a pair has matrices, a matrix times a vec3 is by its 3 by 3
@@ -154,10 +166,11 @@
 	(push lines
 		"struct VertexOut" "{" "\tfloat4 position [[position]];" "\tfloat2 frag;" "};" ""
 		(cat "fragment float4 fragment_main(VertexOut in [[stage_in]], constant Inputs &inputs [[buffer(0)]]"
-			(msl-texture-params program) ")")
+			(msl-texture-params program) (msl-buffer-params program 1) ")")
 		"{" "\tShader s;")
 	(msl-set-inputs program lines)
 	(msl-set-textures program lines)
+	(msl-set-buffers program lines)
 	(push lines "\ts.shader_init();" "\treturn s.shader_main(in.frag);" "}" "")
 	(join lines "\n"))
 
@@ -170,14 +183,10 @@
 	(msl-inputs program lines)
 	(msl-struct program lines)
 	(push lines (cat "kernel void kernel_main(constant Inputs &inputs [[buffer(0)]]"
-			(apply (const cat) (map (lambda ((name type access))
-						(cat ", device " (if (eql access :read) "const " "") (msl-type type) " *buf_" (str (!))
-							" [[buffer(" (str (inc (!))) ")]]")) (sh-kernel-order program)))
-			", uint gid [[thread_position_in_grid]])")
+			(msl-buffer-params program 1) ", uint gid [[thread_position_in_grid]])")
 		"{" "\tint i = inputs.range_from + int(gid);" "\tif (i >= inputs.range_to) return;" "\tShader s;")
 	(msl-set-inputs program lines)
-	(each (lambda ((name &ignore)) (push lines (cat "\ts." (msl-name name) " = buf_" (str (!)) ";")))
-		(sh-kernel-order program))
+	(msl-set-buffers program lines)
 	(push lines "\ts.shader_init();" "\ts.shader_main(i);" "}" "")
 	(join lines "\n"))
 
@@ -239,11 +248,12 @@
 		(shader-varyings pixel))
 	(push lines "};" "" "struct Target" "{" "\tpacked_float2 size;" "\tpacked_float2 jitter;" "};" ""
 		(cat "fragment float4 fragment_main(FragmentIn in [[stage_in]], constant Inputs &inputs [[buffer(0)]],"
-			" constant Target &target [[buffer(1)]]" (msl-texture-params pixel) ")")
+			" constant Target &target [[buffer(1)]]" (msl-texture-params pixel) (msl-buffer-params pixel 2) ")")
 		"{" "\tShader s;")
 	(msl-set-inputs pixel lines)
 	(push lines "\ts.sh_jitter = float2(target.jitter);")
 	(msl-set-textures pixel lines)
+	(msl-set-buffers pixel lines)
 	(each (lambda ((name type))
 			(push lines (cat "\ts." (msl-name name) " = in." (msl-name name) ";"))) (shader-varyings pixel))
 	(push lines "\ts.shader_init();"

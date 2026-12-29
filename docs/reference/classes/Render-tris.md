@@ -46,7 +46,8 @@ them, is let go of: for a new scene
 a frame, a list of (id vvals pvals [pictures files cull]): the
 number of a mesh, the inputs of the vertex shader and of the pixel
 shader for it, each a list of (name value), the pictures the pixel
-shader reads from, canvases, in the order it has them, the two files
+shader reads from, canvases, in the order it has them, and then its
+buffers, each a list of a :buf and its generation, the two files
 of a pair of its own, (vfile pfile), if it is not drawn with the
 render's, and a cull of its own, :none for an open mesh whose every
 triangle is seen, if not the render's. Or each as (shader-strip)

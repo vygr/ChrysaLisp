@@ -1470,7 +1470,7 @@
 (assert-error "a loop of imports" (shader-load si_a) {Shader, a loop of imports !})
 (save "(definput :float level)" si_bad)
 (save (cat (si-imp si_bad) si_body) si_use_bad)
-(assert-error "an imported file has no inputs" (shader-load si_use_bad) {Shader, an imported file has only functions, consts, enums, bits, shared numbers, globals and textures !})
+(assert-error "an imported file has no inputs" (shader-load si_use_bad) {Shader, an imported file has only functions, consts, enums, bits, shared numbers, globals, textures and buffers !})
 (save (cat si_twice sh_lf (si-imp si_lib2) si_body) si_late)
 (assert-error "an import comes first" (shader-load si_late) {Shader, an import comes before any other declaration !})
 ;a function and a local that differ by a - and a _ alone

@@ -18,6 +18,7 @@
 	X(SDL_BindGPUComputePipeline) \
 	X(SDL_BindGPUComputeStorageBuffers) \
 	X(SDL_BindGPUFragmentSamplers) \
+	X(SDL_BindGPUFragmentStorageBuffers) \
 	X(SDL_BindGPUGraphicsPipeline) \
 	X(SDL_BindGPUVertexBuffers) \
 	X(SDL_CompareAndSwapAtomicInt) \
@@ -158,6 +159,7 @@ SDL3_CALLS(SDL3_DECLARE)
 #define SDL_BindGPUComputePipeline cl_SDL_BindGPUComputePipeline
 #define SDL_BindGPUComputeStorageBuffers cl_SDL_BindGPUComputeStorageBuffers
 #define SDL_BindGPUFragmentSamplers cl_SDL_BindGPUFragmentSamplers
+#define SDL_BindGPUFragmentStorageBuffers cl_SDL_BindGPUFragmentStorageBuffers
 #define SDL_BindGPUGraphicsPipeline cl_SDL_BindGPUGraphicsPipeline
 #define SDL_BindGPUVertexBuffers cl_SDL_BindGPUVertexBuffers
 #define SDL_CompareAndSwapAtomicInt cl_SDL_CompareAndSwapAtomicInt

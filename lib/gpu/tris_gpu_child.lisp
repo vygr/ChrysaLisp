@@ -9,8 +9,11 @@
 ;each pair of shaders it has been asked for, on the GPU, by its two files
 ;and the cull, kept for as long as the child is. One the GPU could not
 ;have is kept as that. And of each, by its number, a bit for each picture
-;it reads filtered, (shader-texture-mips)
-(defq pairs (Fmap 11) pair_mips (Fmap 11))
+;it reads filtered, (shader-texture-mips), how many it reads, and how many
+;buffers, which are named after them
+(defq pairs (Fmap 11) pair_reads (Fmap 11)
+	;has a draw of this job files of its own that no pair can be made of
+	no_pair :nil)
 
 (defun pair-of (vfile pfile cull)
 	; (pair-of vfile pfile cull) -> :nil | pair
@@ -18,7 +21,7 @@
 		(defq pixel (shader-load pfile))
 		(. pairs :insert files (setq pair (ifn (shader-gpu-pair (shader-load vfile) pixel
 				(elem-get +cull_words cull)) :none)))
-		(if (nql pair :none) (. pair_mips :insert (str pair) (shader-texture-mips pixel))))
+		(if (nql pair :none) (. pair_reads :insert (str pair) (list (shader-texture-mips pixel) (length (shader-textures pixel)) (length (shader-buffers pixel))))))
 	(if (nql pair :none) pair))
 
 ;the meshes it has been sent, by their numbers, each (mesh time), on the
@@ -33,6 +36,12 @@
 ;looked up again before its meshes would be let go of, that notes them as drawn
 (defq runs (Fmap 11))
 
+;the buffers it has been named, each by its key and its size, a copy on the
+;GPU, (buffer gen time): the generation it is of, written again for one after,
+;and when it was last drawn with, let go of as a mesh is. One that could
+;not be found is kept as that
+(defq buffers (Fmap 11))
+
 (defun sweep ()
 	;every mesh not drawn for +mesh_idle let go of
 	(when (> (- (defq now (pii-time)) swept) +sweep_every)
@@ -42,6 +51,13 @@
 		(each (lambda (id)
 				(if (nql (defq m (first (. meshes :find id))) :none) (gpu-mesh-free m))
 				(. meshes :erase id))
+			old)
+		;and every buffer
+		(setq old (list))
+		(. buffers :each (lambda (key e) (if (> (- now (third e)) +mesh_idle) (push old key))))
+		(each (lambda (key)
+				(if (nql (defq b (first (. buffers :find key))) :none) (gpu-buffer-free b))
+				(. buffers :erase key))
 			old)))
 
 ;the pictures it has been named, each by what it was named as, a copy on
@@ -139,6 +155,51 @@
 				(gpu-picture (pixmap-buf pixmap) w h mips)) :none))))
 	(if (nql p :none) p))
 
+;what is given to the GPU and not yet over, as tickets, and the meshes of
+;instances those jobs carried, let go of once they are: of the frame last
+;answered, (tickets temps), and of the one now being given. The frame
+;itself waits for the one before to be over, so no more than one is out,
+;the GPU drawing it as the app makes its next. Its passes are given as
+;each is unpacked, none waited for, where the GPU draws what it is given
+;in order, Metal, one queue and each texture's readers after its writer;
+;any other, in_order :nil, has each given only once all before it is over,
+;as a driver of Vulkan's may order nothing between command buffers, the
+;Pi's does not
+(defq flight_was (list (list) (list)) flight_now (list (list) (list)) in_order (= (gpu-format) +gpu_code_msl))
+
+(defun settle (flight)
+	; (settle flight)
+	;all of a frame out waited for, if any, and let go of
+	(each (# (gpu-take (gpu-wait %0))) (first flight))
+	(each (const gpu-mesh-free) (second flight))
+	(clear (first flight) (second flight)))
+
+(defun in-turn ()
+	; (in-turn)
+	;all that is out over, before more is given to a GPU that may not draw
+	;in order
+	(unless in_order (settle flight_was) (settle flight_now)))
+
+(defun shared-buffer (named)
+	; (shared-buffer named) -> :nil | buffer
+	;a buffer of a pixel shader, on the GPU, as (shader-strip-buffer) names
+	;it, found in shared memory the first time, and what is in it copied
+	;to the GPU then and for each new generation. :nil if it could not be
+	;found there, or the GPU could not have it. One of key 0 is nothing,
+	;for a pair got ready before it is drawn
+	(bind '(key size gen) (rest (split named " ")))
+	(defq kept_as (cat key " " size) e (. buffers :find kept_as))
+	(unless (and e (eql (second e) gen))
+		(defq bytes (str-to-num size) key (str-to-num key)
+			data (if (= key 0) (char 0 bytes) (buf bytes key))
+			b (if (and e (nql (first e) :none)) (first e) (and data (gpu-buffer bytes :t))))
+		;written where it is, so not while a frame that reads it is drawn
+		(if e (in-turn))
+		(and data b (gpu-write b 0 data))
+		(. buffers :insert kept_as (setq e (list (ifn b :none) gen 0))))
+	(elem-set e 2 job_time)
+	(if (nql (first e) :none) (first e)))
+
 (defun picture (named mips)
 	; (picture named mips) -> :nil | picture
 	;a pass's target, named "p " and its name, as it is, not copied, or a
@@ -166,10 +227,10 @@
 ;out, and so is one with a picture that is not; at after them; gone if
 ;the child is told to go meanwhile
 (defun draw-list (msg at n ask main cull carry pair files)
-	;the pair, its mips and the pictures of the draw before, for the next,
+	;the pair, what it reads and the pictures of the draw before, for the next,
 	;which most often names the same: a list of a land's tiles, the
 	;sub-frames of a frame
-	(defq frame (list) gone :nil vblock :nil pblock :nil was_dc :nil was_files :nil with :nil mips 0
+	(defq frame (list) gone :nil vblock :nil pblock :nil was_dc :nil was_files :nil with :nil reads '(0 0 0)
 		was_named :nil had :nil had_all :nil)
 	(times n
 		;its head, each field by a getf of its own, a native call each
@@ -208,13 +269,20 @@
 						(sfile (apply (const pair-of) (push (split sfile "\n") dc)))
 						((= dc cull) pair)
 						(files (apply (const pair-of) (push (copy files) dc))))
-					mips (if with (. pair_mips :find (str with)) 0)))
+					reads (if with (. pair_reads :find (str with)) '(0 0 0)))
+				;the frame is then the CPU's, (strip), which has no passes, so not
+				;for one of theirs
+				(and files sfile (not with) (setq no_pair :t)))
 			;its pictures, each with its copies if the pair reads it filtered,
+			;and after them its buffers,
 			;as the draw before's if it names the same
 			(unless (eql named was_named)
 				(setq was_named named
-					had (if (empty? named) (list) (map (# (picture %0 (bits? mips (<< 1 (!))))) (split named "\n")))
-					had_all (not (some (# (not %0)) had)))))
+					had (if (empty? named) (list) (map (lambda (named)
+								(cond
+									((< (!) (second reads)) (unless (strip-buffer? named) (picture named (bits? (first reads) (<< 1 (!))))))
+									((strip-buffer? named) (shared-buffer named)))) (split named "\n")))
+					had_all (and (= (length had) (+ (second reads) (third reads))) (every (const identity) had)))))
 		(if (or (eql m :gone) (eql im :gone)) (setq gone :t m :nil))
 		(defq more (getf head +strip_draw_more) ok (and with had_all))
 		(cond
@@ -238,31 +306,6 @@
 			(getf head +strip_draw_tfiles_length) (getf head +strip_draw_sfiles_length)
 			(* (getf head +strip_draw_more) (const (* 2 +long_size))))))
 	at)
-
-;what is given to the GPU and not yet over, as tickets, and the meshes of
-;instances those jobs carried, let go of once they are: of the frame last
-;answered, (tickets temps), and of the one now being given. The frame
-;itself waits for the one before to be over, so no more than one is out,
-;the GPU drawing it as the app makes its next. Its passes are given as
-;each is unpacked, none waited for, where the GPU draws what it is given
-;in order, Metal, one queue and each texture's readers after its writer;
-;any other, in_order :nil, has each given only once all before it is over,
-;as a driver of Vulkan's may order nothing between command buffers, the
-;Pi's does not
-(defq flight_was (list (list) (list)) flight_now (list (list) (list)) in_order (= (gpu-format) +gpu_code_msl))
-
-(defun settle (flight)
-	; (settle flight)
-	;all of a frame out waited for, if any, and let go of
-	(each (# (gpu-take (gpu-wait %0))) (first flight))
-	(each (const gpu-mesh-free) (second flight))
-	(clear (first flight) (second flight)))
-
-(defun in-turn ()
-	; (in-turn)
-	;all that is out over, before more is given to a GPU that may not draw
-	;in order
-	(unless in_order (settle flight_was) (settle flight_now)))
 
 (defun passes-draw (msg at n ask main carry)
 	; (passes-draw msg at n ask main carry) -> :nil | :t
@@ -306,7 +349,7 @@
 		(getf-> msg +job_key +job_reply +strip_ask +strip_shared +strip_target +strip_width +strip_height
 			+strip_y +strip_y1 +strip_cull +strip_vfile_length +strip_pfile_length +strip_draws +strip_passes +strip_carried))
 	;the time of the job, which each mesh it draws is noted as drawn at
-	(setq job_time (pii-time))
+	(setq job_time (pii-time) no_pair :nil)
 	;the meshes of the instances it carries, by where they are, (draw-list)
 	(defq carry (+ +strip_files vfile_length pfile_length) at (+ carry carrying) carried (Fmap 31) how +drawn_none
 		;the pair of the strip, what a draw with none of its own is drawn with
@@ -316,6 +359,8 @@
 		got (if gone (list (list) at :t) (draw-list msg at draws ask main cull carry pair files))
 		frame (first got))
 	(if (third got) (setq gone :t))
+	;with a pair it can not make it says so, and draws none of it
+	(if no_pair (setq pair :nil))
 	(when (and pair (> y1 y) (not gone))
 		(setq frame (gpu-draw-frame frame))
 		(settle flight_was) (in-turn)
@@ -360,6 +405,7 @@
 	(settle flight_was) (settle flight_now)
 	(. meshes :each (lambda (k e) (if (nql (first e) :none) (gpu-mesh-free (first e)))))
 	(. pictures :each (lambda (k p) (if (nql p :none) (gpu-picture-free p))))
+	(. buffers :each (lambda (k e) (if (nql (first e) :none) (gpu-buffer-free (first e)))))
 	(if target (gpu-target-free target))
 	(. kept :each (lambda (k v) (gpu-target-free (first v))))
 	(and kept_none (nql kept_none :none) (gpu-picture-free kept_none))

@@ -10,7 +10,7 @@
 
 (def-class :host_gpu :nil
 	(dec-method :format :nil :virtual () (:r0))
-	(dec-method :buffer_create :nil :virtual (:r0) (:r0))
+	(dec-method :buffer_create :nil :virtual (:r0 :r1) (:r0))
 	(dec-method :buffer_destroy :nil :virtual (:r0) (:r0))
 	(dec-method :buffer_write :nil :virtual (:r0 :r1 :r2 :r3) (:r0))
 	(dec-method :buffer_read :nil :virtual (:r0 :r1 :r2) (:r0))

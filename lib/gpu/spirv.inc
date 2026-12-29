@@ -86,7 +86,8 @@
 	+spv_selection_none 0 +spv_loop_none 0 +spv_function_none 0)
 
 ;the descriptor set SDL's GPU interface looks for each thing in: the inputs
-;of a vertex and of a pixel shader, and a pixel shader's pictures; what a
+;of a vertex and of a pixel shader, and a pixel shader's pictures and
+;buffers; what a
 ;kernel reads, what it writes, and its inputs
 (defq +spv_set_vertex 1 +spv_set_pixel 3 +spv_set_pictures 2
 	+spv_set_reads 0 +spv_set_writes 1 +spv_set_kernel 2)
@@ -454,8 +455,10 @@
 (defun spv-buffers (program)
 	;the buffers of a kernel, each a variable of a block of a run time
 	;array, as SDL's GPU interface wants them, those it reads at set 0 and
-	;those it writes at set 1, each at the binding that is its number there
-	(defq reads 0 writes 0)
+	;those it writes at set 1, each at the binding that is its number there;
+	;or of a pixel shader, that it reads, in the set of its pictures, at the
+	;bindings after theirs
+	(defq pixel (eql (shader-stage program) :pixel) reads (if pixel (length (shader-textures program)) 0) writes 0)
 	(each (lambda ((name type access))
 			(defq rt (spv-memo (cat "array " (str type)) (lambda ()
 						(defq id (spv-id))
@@ -468,7 +471,8 @@
 			(spv-op spv_decor +spv_op_member_decorate sid 0 +spv_decor_offset 0)
 			(if (eql access :read) (spv-op spv_decor +spv_op_member_decorate sid 0 +spv_decor_non_writable))
 			(spv-op spv_types +spv_op_variable (spv-ptr (cat "buffer " (str sid)) sid +spv_class_uniform) id +spv_class_uniform)
-			(spv-op spv_decor +spv_op_decorate id +spv_decor_descriptor_set (if (eql access :read) +spv_set_reads +spv_set_writes))
+			(spv-op spv_decor +spv_op_decorate id +spv_decor_descriptor_set
+				(cond (pixel +spv_set_pictures) ((eql access :read) +spv_set_reads) (+spv_set_writes)))
 			(spv-op spv_decor +spv_op_decorate id +spv_decor_binding (dec (if (eql access :read) (++ reads) (++ writes))))
 			(. spv_gvars :insert name (list id :buffer))) (shader-buffers program)))
 
@@ -493,7 +497,7 @@
 	(spv-op spv_types +spv_op_variable (spv-ptr :vec2 (spv-type :vec2) +spv_class_private) jid +spv_class_private (spv-null :vec2))
 	(. spv_gvars :insert 'sh_jitter (list jid :vec2))
 	(each (lambda ((name)) (spv-texture name (!))) (shader-textures program))
-	(if (eql stage :kernel) (spv-buffers program))
+	(spv-buffers program)
 	(each (lambda ((name &ignore)) (. spv_fmap :insert name (spv-id))) funcs)
 	(each (lambda ((name type params block))
 			;check off, the type it is called with is the type this was

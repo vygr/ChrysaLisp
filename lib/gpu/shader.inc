@@ -51,12 +51,13 @@
 ;shader that has varyings of those names reads, spread over the triangle.
 ;Any vertex shader goes with any pixel shader whose varyings it has.
 ;
-;a file with a buffer is a kernel, compute. Its main takes an index,
+;a file with a buffer it writes is a kernel, compute. Its main takes an index,
 ;(defun main :void (:int i) ...), and is run once for each of a range of
 ;them, reading and writing its buffers, (elem-get buf i) and (elem-set buf
 ;i val), arrays of 32 bit floats or ints. Its inputs are a block of
 ;uniforms. It gives nothing back, :void is the type of no value, and is
-;for the main of a kernel alone
+;for the main of a kernel alone. A pixel shader may have buffers too,
+;that it only reads, whatever is no picture: a tree, a list of lights
 ;
 ;(jitter), a vec2, is how far the frame being drawn is moved, a part of
 ;a pixel, x right and y up, a sub-frame of lib/gpu/sub_frames.inc: the
@@ -89,6 +90,9 @@
 ;the most pictures a pixel shader reads, as many as the host binds to a
 ;pair, max_pair_textures of src/host/gpu_sdl3.cpp
 (defq +shader_textures_most 16)
+;and how many buffers a shader or a kernel can read, and how many a kernel
+;can write, as SDL's GPU interface binds them
+(defq +shader_buffers_most 8)
 
 ;which triangles of a draw are left out: none, those that face away, their
 ;back to us, or those that face us. As a strip, the native code and the
@@ -219,8 +223,8 @@
 
 (defun shader-buffers (program)
 	; (shader-buffers program) -> ((name type access) ...)
-	;the buffers of a kernel, in the order it has them, those it reads and
-	;then those it writes, as a GPU binds them
+	;the buffers of a kernel or a pixel shader, in the order it has them. A
+	;GPU binds those it reads and then those it writes, (sh-buffer-order)
 	(shader-stage-of program +stage_buffers))
 
 (defun shader-texture (pixmap)
@@ -933,11 +937,14 @@
 					(setq reversed :t))
 				((eql op 'defbuffer)
 					;an array of a kernel, of 32 bit floats or ints, that it reads,
-					;or reads and writes, given beside the inputs
+					;or reads and writes, given beside the inputs, or of a pixel
+					;shader, that it reads
 					(unless (= n 3) (sh-err "wrong number of args" form))
 					(sh-name name form)
 					(unless (find (defq type (third form)) '(:float :int)) (sh-err "a buffer is of :float or :int" form))
 					(unless (find (defq access (elem-get form 3)) '(:read :write)) (sh-err "a buffer is :read or :write" form))
+					(if (>= (length (filter (# (eql (third %0) access)) buffers)) +shader_buffers_most)
+						(sh-err "too many buffers" form))
 					(push syms (list name type :buffer (length buffers) access))
 					(push buffers (list name type access)))
 				((and head_only (find op '(defconst defglobal))))
@@ -982,9 +989,10 @@
 	;to call
 	;an instance's attrs after the vertex's
 	(defq instance_count (length instances) attrs (cat attrs instances))
-	(defq f (sh-func 'main))
+	;a kernel writes a buffer, or its main gives nothing
+	(defq f (sh-func 'main) kernel (and (nempty? buffers) (or (some (# (eql (third %0) :write)) buffers) (and f (eql (second f) :void)))))
 	(cond
-		((nempty? buffers)
+		(kernel
 			;a kernel, its main takes the index and gives nothing
 			(unless (and f (eql (second f) :void) (lmatch? (map (const second) (third f)) '(:int)))
 				(sh-err "no (defun main :void (:int i) ...) of a kernel" 'main))
@@ -1005,9 +1013,11 @@
 					(if (eql type :mat4) (sh-err "a function can not give a matrix" name))
 					(if (some (# (eql (second %0) :mat4)) params)
 						(sh-err "a function can not take a matrix" name))) funcs)))
-	(defq kind (cond ((nempty? buffers) :kernel) ((not f) :func) ((empty? (third f)) :vertex) (:pixel)))
+	(defq kind (cond (kernel :kernel) ((not f) :func) ((empty? (third f)) :vertex) (:pixel)))
 	(and (nempty? textures) (nql kind :pixel)
 		(sh-err "only a pixel shader has textures" (first (first textures))))
+	(and (nempty? buffers) (not (find kind '(:kernel :pixel)))
+		(sh-err "only a kernel or a pixel shader has buffers" (first (first buffers))))
 	(when (eql kind :pixel)
 		(if (nempty? attrs) (sh-err "a pixel shader has no attrs" (first (first attrs))))
 		(if sets_varying (sh-err "a pixel shader can not set a varying" 'main)))
@@ -1107,9 +1117,10 @@
 					(:t (elem-set (last todo) +sh_gather_heading :nil)
 						(when lib
 							;a texture too, so a library of functions that read one, the
-							;sun's map, lib/gpu/shaders/sun.shader, has it with them
-							(unless (and (list? form) (find (first form) '(defq enums bits defconst defglobal deftexture defun)))
-								(sh-err "an imported file has only functions, consts, enums, bits, shared numbers, globals and textures" form))
+							;sun's map, lib/gpu/shaders/sun.shader, has it with them,
+							;and a buffer, of one that reads a tree
+							(unless (and (list? form) (find (first form) '(defq enums bits defconst defglobal deftexture defbuffer defun)))
+								(sh-err "an imported file has only functions, consts, enums, bits, shared numbers, globals, textures and buffers" form))
 							(if (eql (second form) 'main) (sh-err "an imported file has no main" form)))))))))
 
 (defun shader-text (file)
@@ -1176,8 +1187,8 @@
 ;On Metal it is all one
 (defq +sh_kernel_threads 256)
 
-(defun sh-kernel-order (program)
-	;a kernel's buffers as a GPU binds them, those it reads then those it
+(defun sh-buffer-order (program)
+	;a program's buffers as a GPU binds them, those it reads then those it
 	;writes, each in the order the program has them
 	(defq bufs (shader-buffers program))
 	(cat (filter (# (eql (third %0) :read)) bufs) (filter (# (eql (third %0) :write)) bufs)))

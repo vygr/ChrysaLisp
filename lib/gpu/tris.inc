@@ -19,7 +19,8 @@
 ; textures. Each is in shared memory, as the pixels of the frame are,
 ; and is named by its key and its size, (shader-strip-texture). A child
 ; finds it by them, the once. So there is the one copy of a picture on
-; the machine, however many nodes draw with it, Chris: "If we have
+; the machine, however many nodes draw with it, and so with the buffers
+; it reads, each a :buf, (shader-strip-buffer), Chris: "If we have
 ; shared memory pixmaps, why do we need the texture on all children ?"
 ;
 ; The GPU's side is the same job to a farm of one, the child
@@ -45,6 +46,7 @@
 ;a child that had only gui/pixmap/lisp.inc had none, an error that was
 ;passed over
 (import "gui/canvas/lisp.inc")
+(import "class/buf/lisp.inc")
 
 (defq +shader_tris_child "lib/gpu/tris_child.lisp"
 	+shader_tris_gpu_child "lib/gpu/tris_gpu_child.lisp")
@@ -184,7 +186,8 @@
 	;the two shaders, the rows of the frame the mesh may be on, if the app
 	;knows, all of them if not, a list of the textures of the pixel
 	;shader, if it has any, in the order it has them, each of
-	;(shader-strip-texture), and the files of a vertex and a pixel shader
+	;(shader-strip-texture), then its buffers, each of
+	;(shader-strip-buffer), and the files of a vertex and a pixel shader
 	;of its own, a list of the two, for a thing that is not drawn with
 	;vfile and pfile: they have the inputs those have. A draw's instances
 	;may be carried by the draw itself, (mesh floats), each frame, a thing
@@ -229,6 +232,20 @@
 	(and (defq pixmap (getf canvas +canvas_pixmap 0)) (/= (defq key (pixmap-key pixmap)) 0)
 		(str key " " (getf pixmap +pixmap_width 0) " " (getf pixmap +pixmap_height 0)
 			(if (defq gen (get :picture_gen canvas)) (cat " " (str gen)) ""))))
+
+(defq +strip_buffer "b ")
+
+(defun shader-strip-buffer (data gen)
+	; (shader-strip-buffer buf gen) -> str
+	;a buffer of a pixel shader as a strip names it, for a :buf, a block of
+	;shared memory. gen is one more each time what is in it changes, and
+	;the GPU's child copies it to the GPU afresh. It is not to be changed
+	;while a frame that names it is still to be drawn
+	(join (list "b" (str (buf-key data)) (str (buf-size data)) (str gen)) " "))
+
+(defun strip-buffer? (named)
+	; (strip-buffer? named) -> :t | :nil
+	(starts-with +strip_buffer named))
 
 (defun shader-strip-picture (canvas)
 	; (shader-strip-picture canvas) -> canvas

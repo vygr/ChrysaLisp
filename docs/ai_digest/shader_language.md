@@ -178,6 +178,10 @@ as there are: `(definput :vec3 sun daylight)`, a function's `(:vec3 p n
 * `(deftexture name [:mip])`. A picture a pixel shader reads from, read
   filtered with `:mip`, see Textures below. A vertex shader has none.
 
+* `(defbuffer name :float|:int :read)`. An array a pixel shader reads, see
+  Buffers Of A Pixel Shader below. One it writes makes the file a kernel, see
+  Kernels.
+
 * `(defseen)`. A pixel shader seen through, a speck of a trail, a grain
   of dust: on the GPU what it draws is hidden by what is nearer and drawn
   before it, but its depth is not kept, so it hides nothing drawn after
@@ -205,7 +209,7 @@ error in the log of the node it runs on.
 
 ## Imports
 
-`(import path)` reads the functions, consts, globals and textures of another file in
+`(import path)` reads the functions, consts, globals, textures and buffers of another file in
 its place, as if they were written there. The imports of a file come first,
 before any other declaration, so what a file imports is declared before it
 is used. A path is from the root, `"lib/gpu/shaders/sdf.shader"`, or from the
@@ -220,7 +224,7 @@ folder of the file with `./`.
 ```
 
 A file that is imported is a library: it has only `defun`, `defconst`,
-`enums`, `bits`, `defq` of shared numbers, `defglobal` and `deftexture`, no inputs, attrs or varyings, and no `main`,
+`enums`, `bits`, `defq` of shared numbers, `defglobal`, `deftexture` and `defbuffer`, no inputs, attrs or varyings, and no `main`,
 those are the shader's own. A texture is there for its functions to read,
 the sun's map of `lib/gpu/shaders/sun.shader`, and is the shader's as if it
 were written there. A library may be imported under a name, `(import path
@@ -835,7 +839,7 @@ repeat for one read filtered, with no more reads along a slant: eight times
 the reads of a picture read many times a pixel cost more than what they
 stood for. The layout a pair is made with has a byte for how many textures
 the pixel shader has, after the bytes of the attrs, then the instances' and
-two bytes of the mask, and a frame has a handle for each, 8 bytes, after the
+two bytes of the mask, and one for how many buffers, and a frame has a handle for each, 8 bytes, after the
 two blocks of a draw. A pair can have 16, `+shader_textures_most`, and a
 seventeenth `deftexture` is an error. A picture read filtered is made on the GPU with
 its copies, `(gpu-picture pixels width height mips)`, and a strip's child
@@ -922,9 +926,63 @@ does of a shader.
 The GLSL, MSL and SPIR-V back ends have no functions for Lisp. Work for a
 GPU is a kernel.
 
+## Buffers Of A Pixel Shader
+
+A pixel shader can read arrays as well as pictures: a tree, a list of
+lights, anything that is numbers and not colours.
+
+```vdu
+(defbuffer grid :int :read)
+(defbuffer pool :int :read)
+(definput :int across 1)
+
+(defun main :vec4 (:vec2 frag)
+	(defq at (elem-get grid (+ (* (int (:y frag)) across) (int (:x frag)))) c 0.0)
+	(if (>= at 0)
+		(setq c (/ (float (logand (elem-get pool at) 0xff)) 255.0)))
+	(vec4 c c c 1.0))
+```
+
+* `(elem-get buf i)` is the element at i, a 32 bit float or int. It reads
+  and never writes. A buffer is not a value, it can not be handed to a
+  function; the functions of the file name it.
+
+* At most 8, `+shader_buffers_most`. A `:write` one makes the file a kernel, and a
+  vertex shader and functions for Lisp have none.
+
+* **Nothing is bounds checked.** A place past the end is any number at all
+  on a GPU, and on the CPU it may be the end of the node. A pointer that may
+  be nowhere is tested by an `if` or a `cond` before what it leads to is read, and
+  never by an `and`: SPIR-V works out both sides of one.
+
+* An index does not go round at the ends, as a texture's place does.
+
+* A field is taken out of an int by `>>` and then `logand`. `>>` keeps the sign,
+  so the other way round, `<<` and then `>>`, is not the same on the CPU, whose
+  ints are 64 bits in a register.
+
+A buffer is quicker to read than a picture that holds the same ints: Voxel's
+rays, a texture's four bytes put together as an int against the int itself,
+the same frames to the byte, took 23 to 42 parts in 100 longer by the
+texture on an M4 Max, 2026-12-29, and 6 to 34 with only the bytes wanted
+taken from it. So ints go in a buffer.
+
+What is given for one in a render's draw, `lib/gpu/render_farm.inc`, is after
+its pictures, `(list buf gen)`, a `:buf` of shared memory and its generation,
+see [`docs/ai_digest/render_farm.md`](render_farm.md). To
+`(shader-vp-frame)` it is a `:buf`, a floats or a str under its name, and one
+not given is an error. To `(gpu-draw-frame)` it is a `(gpu-buffer size :t)`, after the
+pictures. In MSL each is a `device const` pointer at `[[buffer(1 + i)]]` of a lone
+shader and `[[buffer(2 + i)]]` of a pair, and in SPIR-V a block at set 2, at the
+bindings after the textures'. In GLSL it is a `readonly buffer` of std430, and the
+text is of `#version 430`. A host older than 8 has none, and
+`(shader-gpu-pair)` gives `:nil` for a shader that has them.
+`tests/lib/gpu/shader_buffer.lisp` holds the GPU, a farm and the task's own
+frame to each other.
+
 ## Kernels
 
-A file with buffers is a kernel. Its `main` is run once for each index of a
+A file with a buffer it writes is a kernel. Its `main` is run once for each index of a
 range, and reads and writes the buffers. On the GPU each index is a thread.
 On the CPU the VP back end makes it a native function that runs the range in
 a loop, and on the nodes of a farm each child runs a part of it.
@@ -1134,7 +1192,9 @@ has been compiled and not run.
 uniform of the same name, each function is a function, `main` becomes
 `shader_main`, and the `main` of the text sets the globals from the uniforms
 and calls it with `gl_FragCoord.xy`. The text is written to compile as both
-GLSL ES 1.00, which is WebGL, and desktop GLSL 1.20.
+GLSL ES 1.00, which is WebGL, and desktop GLSL 1.20, but for a shader with
+buffers, which is GLSL 4.30's, and the bit operators, which are of 1.30 and ES
+3.00 on.
 
 The text for the raymarch shader was compiled and run on the GPU of an Apple
 M4 Max, in an offscreen context, and the pixels read back as floats. That is

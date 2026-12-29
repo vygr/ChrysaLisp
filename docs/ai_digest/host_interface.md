@@ -325,7 +325,8 @@ docs/diagrams/host_layers.cwb
         * `host_gpu_format`: the language it takes, `+gpu_code`, none if no GPU.
 
         * `host_gpu_buffer_create`, `host_gpu_buffer_destroy`: a buffer of
-          so many bytes a kernel reads and writes.
+          so many bytes a kernel reads and writes, and with a second arg
+          that is not 0 one a pixel shader reads too, of a host of 8.
 
         * `host_gpu_buffer_write`: bytes into a buffer at an offset, queued.
 
@@ -367,8 +368,9 @@ docs/diagrams/host_layers.cwb
           stages and a layout, a byte each: how many attrs a vertex has,
           the cull, how many floats each attr is, how many pictures the
           pixel shader reads, how many of the attrs, the last, are an
-          instance's, and a bit for each picture read filtered. Built on a
-          thread, as a kernel is. With `+gpu_way_flat` over the cull the
+          instance's, two bytes of a bit for each picture read filtered, and
+          how many buffers the pixel shader reads. Built on a thread, as a
+          kernel is. With `+gpu_way_flat` over the cull the
           pair is flat: no depth buffer, a sample a pixel, and what it draws is put where
           it goes, not over what is there. A frame that is all a pixel
           shader is drawn with one.
@@ -386,7 +388,7 @@ docs/diagrams/host_layers.cwb
         * `host_gpu_draw`: a frame of triangles drawn into a target,
           cleared first. The frame is a count, then for each thing drawn
           its pair, its mesh, the lengths of the blocks of the two shaders'
-          inputs, the blocks, and its pictures. Into a target of this
+          inputs, the blocks, its pictures and then its buffers. Into a target of this
           driver's it gives a ticket, and a take has the pixels drawn. Or,
           told so, into a texture of the GUI driver's, by its handle, on a
           host whose GUI draws with this device: the frame is drawn where

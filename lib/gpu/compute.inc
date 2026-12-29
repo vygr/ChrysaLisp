@@ -32,28 +32,31 @@
 	;the language a kernel is given in, +gpu_code_none if no GPU
 	(max +gpu_code_none (gpu-call +gpu_format 0 0 0 0 0 0 0)))
 
-(defun gpu-buffer (size)
-	; (gpu-buffer size) -> :nil | buffer
-	;a buffer of size bytes on the GPU
-	(if (> (defq b (gpu-call +gpu_buffer_create size 0 0 0 0 0 0)) 0) b))
+(defun gpu-buffer (size &optional draws)
+	; (gpu-buffer size [draws]) -> :nil | buffer
+	;a buffer of size bytes on the GPU, for kernels, and with draws for a
+	;pixel shader to read too, (gpu-draw), :nil of a host too old for that
+	(and (or (not draws) (host-new? +host_can_pixel_buffers))
+		(> (defq b (gpu-call +gpu_buffer_create size (if draws 1 0) 0 0 0 0 0)) 0) b))
 
 (defun gpu-buffer-free (b)
 	; (gpu-buffer-free buffer) -> :nil
 	(gpu-call +gpu_buffer_destroy b 0 0 0 0 0 0) :nil)
 
 (defun gpu-bytes (data)
-	; (gpu-bytes str | nums) -> bytes
-	;how many bytes data has, a str's, or a vector's elements, a floats 4
-	;each and the other kinds 8
+	; (gpu-bytes str | nums | buf) -> bytes
+	;how many bytes data has, a str's, a buf's block, or a vector's
+	;elements, a floats 4 each and the other kinds 8
 	(cond
 		((str? data) (length data))
+		((buf? data) (buf-size data))
 		((floats? data) (* (length data) +int_size))
 		((* (length data) +long_size))))
 
 (defun gpu-write (b offset data)
-	; (gpu-write buffer offset str | nums) -> :t | :nil
-	;the bytes of data into the buffer at offset, a str's or a vector's
-	;elements, in order after what was given before, not waited for
+	; (gpu-write buffer offset str | nums | buf) -> :t | :nil
+	;the bytes of data into the buffer at offset, a str's, a buf's or a
+	;vector's elements, in order after what was given before, not waited for
 	(= (gpu-call +gpu_buffer_write b offset data (gpu-bytes data) 0 0 0) 1))
 
 (defun gpu-notify (handle kind mbox)
@@ -149,7 +152,7 @@
 	;over it, how many floats each attr is, how many pictures
 	;the pixel shader reads from, how many of the attrs are an instance's,
 	;and a bit for each picture it reads filtered, from its copies each
-	;half the size, (gpu-picture). It is built on a thread of the
+	;half the size, (gpu-picture), 2 bytes, and how many buffers it reads. It is built on a thread of the
 	;host, a (gpu-draw) with it gives 0 till it is
 	(if (> (defq p (gpu-call +gpu_pair_create vertex (length vertex) fragment (length fragment) layout 0 0)) 0) p))
 
@@ -199,7 +202,8 @@
 	;a frame of triangles as (gpu-draw) takes it. draws is a list of (pair
 	;mesh vblock pblock [pictures inst]): a pair, a mesh, the blocks of the
 	;inputs of the pair's two shaders, a list of the pictures its pixel
-	;shader reads from, in the order it has them, as many as it has, and
+	;shader reads from, in the order it has them, as many as it has, then
+	;the buffers it reads, each a (gpu-buffer) that draws, and
 	;for a pair with instance attrs, (definstance), the mesh of the
 	;instances, each drawn as all of the mesh. A list of meshes, and one
 	;as long of their instances, 0 for none, is a draw of each, all else

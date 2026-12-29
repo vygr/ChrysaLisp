@@ -50,7 +50,7 @@
 	;each node of the machine, each built on a thread of the host's, the target they are drawn into, that
 	;nothing reads, how big that is, a picture there is none of, and the
 	;first of the numbers of their meshes, past any an app has
-	+ready_most 4 +ready_pass "ready" +ready_size 8 +ready_picture "p ready none" +ready_mesh 0x7f000000)
+	+ready_most 4 +ready_pass "ready" +ready_size 8 +ready_picture "p ready none" +ready_buffer "b 0 16 0" +ready_mesh 0x7f000000)
 
 (defun mesh-of (id)
 	; (mesh-of id) -> :nil | (verts tris packed)
@@ -522,7 +522,8 @@
 						(if (> inst 0) (. this :mesh (inc id) (blank inst) vfile))
 						(push (if (shader-reversed vertex) near_more near_less)
 							(cat (list (if (> inst 0) (list id (inc id)) id) (shader-pack vertex) (shader-pack pixel) 0 +ready_size
-									(map (lambda (&ignore) +ready_picture) (shader-textures pixel)) files)
+									(cat (map (lambda (&ignore) +ready_picture) (shader-textures pixel))
+										(map (lambda (&ignore) +ready_buffer) (shader-buffers pixel))) files)
 								(if cull (list cull) '()))))
 					some_of)
 				(gpu-farm)
@@ -568,12 +569,15 @@
 								(setq verts (shader-instance-expand (first pair) verts (first im))
 									tris (shader-vp-order
 										(/ (length verts) (+ (shader-vertex-floats (first pair)) (shader-instance-floats (first pair)))))))
-							(shader-vp-draw-tris pipeline verts tris pixmap depth vvals
-								;each picture under the name the pixel shader has it by
-								(cat pvals (map (lambda ((name) picture) (list name (getf picture +canvas_pixmap 0)))
-										(shader-textures (second pair)) (ifn pictures '())))
-								;its own cull if it has one, :none every triangle
-								(cond ((eql dcull :none) :nil) (dcull) ((get :cull this))))))
+							;each picture and buffer under the name the pixel shader
+							;has it by. Without all its buffers it is not drawn
+							(defq reads (map (lambda ((name &ignore) picture)
+										(list name (if (list?? picture) (first picture) (getf picture +canvas_pixmap 0))))
+									(cat (shader-textures (second pair)) (shader-buffers (second pair))) (ifn pictures '())))
+							(and (shader-vp-buffers? (second pair) reads)
+								(shader-vp-draw-tris pipeline verts tris pixmap depth vvals (cat pvals reads)
+									;its own cull if it has one, :none every triangle
+									(cond ((eql dcull :none) :nil) (dcull) ((get :cull this)))))))
 					draws)))
 		(show-pixels)
 		(def this :took (- (pii-time) (get :began this)) :how :here :last (pii-time))
@@ -584,7 +588,8 @@
 		;a frame, a list of (id vvals pvals [pictures files cull]): the
 		;number of a mesh, the inputs of the vertex shader and of the pixel
 		;shader for it, each a list of (name value), the pictures the pixel
-		;shader reads from, canvases, in the order it has them, the two files
+		;shader reads from, canvases, in the order it has them, and then its
+		;buffers, each a list of a :buf and its generation, the two files
 		;of a pair of its own, (vfile pfile), if it is not drawn with the
 		;render's, and a cull of its own, :none for an open mesh whose every
 		;triangle is seen, if not the render's. Or each as (shader-strip)
@@ -616,7 +621,7 @@
 					(nand (list? vvals) (some (const str?) (ifn pictures '())))) (runs-out draws)))
 			farm (and (not gpu) (not (get :no_farm this)) (/= key 0) (> (length (lisp-nodes :t)) 1)
 				(not (some (lambda ((id vvals pvals &optional pictures &rest _))
-						(and (list? vvals) (some (# (= (canvas-key %0) 0)) (ifn pictures '())))) draws))))
+						(and (list? vvals) (some (# (= (if (list?? %0) (buf-key (first %0)) (canvas-key %0)) 0)) (ifn pictures '())))) draws))))
 		(def this :draws draws :began (pii-time) :last (pii-time))
 		;a farm of the other kind is let go of
 		(and (get :jobs this) (nql (get :kind this) (cond (gpu :gpu) (farm :cpu))) (farm-end))
@@ -645,7 +650,7 @@
 								(setq pblock (if pblock (shader-repack pprog pblock had_p pvals) (shader-pack pprog pvals)))
 								(elem-set (elem-set packed_by 3 pvals) 4 pblock))
 							(unless (eql pictures had_pics)
-								(setq had_pics pictures named (map (# (if (str? %0) %0 (ifn (shader-strip-texture %0) "")))
+								(setq had_pics pictures named (map (# (cond ((str? %0) %0) ((list?? %0) (apply (const shader-strip-buffer) %0)) ((ifn (shader-strip-texture %0) ""))))
 									(ifn pictures '()))))
 							(cat (list id vblock pblock 0 h named)
 								(cond (dcull (list files dcull)) (files (list files)) ('())))))
@@ -788,6 +793,9 @@
 		:direct :t :farm :t :native :nil :patience (const (* 5 +second)) :part "tile"
 		;the CPU has the frames while the GPU gets its shader ready
 		:parks :t)
+	;its inputs are all a tile's job carries
+	(if (nempty? (shader-buffers (get :program this)))
+		(throw "Render-shade, a shader that reads buffers is drawn by (Render-tris) !" file))
 
 	(defmethod :here (vals)
 		; (. render :here vals) -> :t

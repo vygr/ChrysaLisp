@@ -310,8 +310,8 @@ Platform Implementation Interface.
 *	**`host-new?`**: Is the host program of this node `n` or newer, the
 	fourth word of `(pii-host)`. What each came in is a `+host_can` of
 	`sys/pii/struct.inc`: `+host_can_kill`, `+host_can_tick`,
-	`+host_can_rename`, `+host_can_fsync`, `+host_can_post` and
-	`+host_can_audio`.
+	`+host_can_rename`, `+host_can_fsync`, `+host_can_post`,
+	`+host_can_audio` and `+host_can_pixel_buffers`.
 
 	*	`(host-new? n) -> :t | :nil`
 
@@ -3531,9 +3531,10 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 *	**`gpu-buffer` / `gpu-buffer-free` / `gpu-write` / `gpu-read` /
 	`gpu-bytes`**: Buffers on the GPU, written and read back.
 
-	*	`(gpu-buffer size) -> :nil | buffer`
+	*	`(gpu-buffer size [draws]) -> :nil | buffer`, with draws for a pixel
+		shader to read too
 
-	*	`(gpu-write buffer offset str | nums) -> :t | :nil`
+	*	`(gpu-write buffer offset str | nums | buf) -> :t | :nil`
 
 	*	`(gpu-read buffer offset len | nums [buf at]) -> :nil | str | nums | buf`
 

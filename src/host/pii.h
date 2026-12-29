@@ -54,10 +54,11 @@ enum
 //how new this host program is, the fourth word of what pii_host says, by
 //what came in each: 2 has pii_kill, 3 pii_tick, 4 pii_rename, 5 pii_fsync,
 //6 pii_post and pii_events, events.h, and a sleep a post wakes, 7 the
-//audio's calls as they are, a voice asked of by the one, mixer.h. One with
-//no fourth word is from before there was one. +host_can of
+//audio's calls as they are, a voice asked of by the one, mixer.h, 8 buffers
+//a pixel shader reads, gpu_sdl3.cpp. One with no
+//fourth word is from before there was one. +host_can of
 //sys/pii/struct.inc is these by name
-#define PII_HOST_VERSION "7"
+#define PII_HOST_VERSION "8"
 
 //the function tables main.cpp hands to the boot image, by their place in
 //host_calls, ld_host of sys/load/class.inc

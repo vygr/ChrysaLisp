@@ -10,6 +10,8 @@
 (import "./shader.inc")
 (import "sys/math/trashes.inc")
 (import "gui/pixmap/struct.inc")
+(import "class/buf/lisp.inc")
+(import "class/array/struct.inc")
 (import "././collections/collections.inc")
 
 ;there is no recursion, so every variable of every function has a slot
@@ -562,6 +564,11 @@
 	;inputs: for each where its pixels are, how wide and how high it is,
 	;and how many bytes a row of it is, 8 bytes each. -> where each begins
 	(map (lambda (&ignore) (defq at frame_size) (times 4 (sv-slots :int)) at) (shader-textures program)))
+
+(defun sv-buf-slots (program)
+	;room in the frame for the buffers of a program, for each where its
+	;elements are, found there by its name
+	(each (lambda ((name &ignore)) (push vars (list name (sv-slots :int)))) (shader-buffers program)))
 
 (defun sv-tex-coord (r limit)
 	;a place of 0 to 1 that goes round again, in a float register, as
@@ -1967,6 +1974,7 @@
 	;being shaded, then what the walk of the triangles keeps
 	(each (lambda ((name type &ignore)) (push vars (list name (sv-slots type)))) (elem-get program +program_inputs))
 	(defq tex_at (sv-tex-slots program) tex_mips (shader-texture-mips program))
+	(sv-buf-slots program)
 	(defq vary_at frame_size)
 	(each (lambda ((name type)) (push vars (list name (sv-slots type)))) (shader-varyings program))
 	(defq vary_slots (/ (- frame_size vary_at) 8))
@@ -2058,6 +2066,7 @@
 	;tile loop keeps
 	(each (lambda ((name type &ignore)) (push vars (list name (sv-slots type)))) inputs)
 	(defq tex_at (sv-tex-slots program) tex_mips (shader-texture-mips program))
+	(sv-buf-slots program)
 	(bind '(s_x0 s_x1 s_x s_y s_y1 s_mode s_height s_out s_skip s_work)
 		(map! (lambda () (sv-slots :int)) '() 0 10))
 	(bind '((frag) ret) (sv-program program "s"))
@@ -2477,7 +2486,7 @@
 		ret_offset 0 ret_label :nil)
 	(each (lambda ((name type &ignore)) (push vars (list name (sv-slots type)))) inputs)
 	(defq bufs_at frame_size)
-	(each (lambda ((name &ignore)) (push vars (list name (sv-slots :int)))) (shader-buffers program))
+	(sv-buf-slots program)
 	(bind '(s_i s_to s_work) (map! (lambda () (sv-slots :int)) '() 0 3))
 	(bind '((p_i) &ignore) (sv-program program "k"))
 	(defq text (cat
@@ -2727,6 +2736,18 @@
 	(if (> n 0) (obj-set out +str_data n v))
 	out)
 
+(defun sv-buf-data (name data)
+	; (sv-buf-data name data) -> address
+	;where the elements of a buffer of a pixel shader are, 4 bytes each: a
+	;:buf's block, a floats' singles or a str's bytes. There is nothing a
+	;buffer not there could be read as, so it is an error
+	(cond
+		((buf? data) (getf data +buf_data 0))
+		((floats? data) (getf data +array_begin 0))
+		;a symbol is a str too, and one not given is :nil
+		((str?? data) (+ (weak-ref data) +str_data))
+		((throw "A buffer of a pixel shader is a :buf, a floats or a str !" name))))
+
 (defun shader-vp-frame (program native &optional vals)
 	; (shader-vp-frame program native [((name val) ...)]) -> frame
 	;the frame the native function works in, with the inputs set
@@ -2747,8 +2768,8 @@
 	;name: where its pixels are, its width, its height, and the bytes of
 	;a row. The frame does not hold the pixmap, whoever gave it must, for
 	;as long as the frame is drawn with. One not given is left as no
-	;picture, all 0
-	(if (eql (shader-stage program) :pixel)
+	;picture, all 0. Then its buffers, (sv-buf-data), held as a pixmap is
+	(when (eql (shader-stage program) :pixel)
 		(each (lambda ((name))
 				;a frame is not made clear, so no picture is written as that
 				(defq pixmap (and (defq v (some (# (if (eql (first %0) name) %0)) vals)) (second v)))
@@ -2757,8 +2778,17 @@
 						(list (getf pixmap +pixmap_data 0) (getf pixmap +pixmap_width 0)
 							(getf pixmap +pixmap_height 0) (getf pixmap +pixmap_stride 0))
 						'(0 0 0 0)))
-				(setq offset (+ offset 32))) (shader-textures program)))
+				(setq offset (+ offset 32))) (shader-textures program))
+		(each (lambda ((name &ignore))
+				(set-long frame offset (sv-buf-data name (if (defq v (some (# (if (eql (first %0) name) %0)) vals)) (second v))))
+				(setq offset (+ offset 8))) (shader-buffers program)))
 	frame)
+
+(defun shader-vp-buffers? (program vals)
+	; (shader-vp-buffers? program ((name val) ...)) -> :nil | :t
+	;are all the buffers it reads there, each named with something. A frame
+	;can not be made without one, (shader-vp-frame)
+	(every (lambda ((name &ignore)) (some (lambda ((of val)) (and (eql of name) val)) vals)) (shader-buffers program)))
 
 ;the longest run of vertices in order made yet, 0 on up
 (defq sv_order_all (nums))

@@ -137,7 +137,8 @@ uint64_t host_gpu_format()
 	return gpu_code_none;
 }
 
-// a buffer a kernel reads and writes, of size bytes
+// a buffer a kernel reads and writes, of size bytes, and one a pixel shader
+// reads too if draws is not 0
 
 struct Buffer
 {
@@ -145,11 +146,12 @@ struct Buffer
 	Uint32 size;
 };
 
-void *host_gpu_buffer_create(uint64_t size)
+void *host_gpu_buffer_create(uint64_t size, uint64_t draws)
 {
 	if (!host_gpu_device() || !size || size > 0xffffffff) return nullptr;
 	SDL_GPUBufferCreateInfo info = {};
 	info.usage = SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_READ | SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_WRITE;
+	if (draws) info.usage |= SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ;
 	info.size = (Uint32)size;
 	auto buffer = SDL_CreateGPUBuffer(device, &info);
 	if (!buffer) return nullptr;
@@ -585,6 +587,8 @@ enum
 
 // the most pictures the pixel shader of a pair can read from
 static const Uint8 max_pair_textures = 16;
+// and the most buffers, as SDL has it
+static const Uint8 max_pair_buffers = 8;
 static const Uint8 max_pair_attrs = 16;
 
 struct Pair
@@ -612,6 +616,8 @@ struct Pair
 	Uint8 num_instance;
 	Uint32 inst_stride;
 	Uint8 num_textures;
+	// how many buffers it reads from, after its pictures
+	Uint8 num_buffers;
 	// a bit for each picture read filtered, blended from the pixels round a
 	// place and from its copies each half the size, as many as it is far off
 	Uint16 mips;
@@ -634,7 +640,7 @@ struct Pair
 static Pair *draw_building = nullptr;
 
 static SDL_GPUShader *pair_stage(const Uint8 *code, size_t size, SDL_GPUShaderFormat format,
-	SDL_GPUShaderStage stage, const char *entry, Uint32 uniforms, Uint32 samplers)
+	SDL_GPUShaderStage stage, const char *entry, Uint32 uniforms, Uint32 samplers, Uint32 storages)
 {
 	SDL_GPUShaderCreateInfo info = {};
 	info.code = code;
@@ -644,6 +650,7 @@ static SDL_GPUShader *pair_stage(const Uint8 *code, size_t size, SDL_GPUShaderFo
 	info.stage = stage;
 	info.num_uniform_buffers = uniforms;
 	info.num_samplers = samplers;
+	info.num_storage_buffers = storages;
 	return SDL_CreateGPUShader(device, &info);
 }
 
@@ -654,9 +661,9 @@ static int SDLCALL build_pair(void *data)
 	// fragment stage has the inputs of the pixel shader, and the size of the
 	// target as a second block after
 	auto vs = pair_stage(pair->vertex, pair->vertex_size, pair->format,
-		SDL_GPU_SHADERSTAGE_VERTEX, "vertex_main", 1, 0);
+		SDL_GPU_SHADERSTAGE_VERTEX, "vertex_main", 1, 0, 0);
 	auto fs = pair_stage(pair->fragment, pair->fragment_size, pair->format,
-		SDL_GPU_SHADERSTAGE_FRAGMENT, "fragment_main", 2, pair->num_textures);
+		SDL_GPU_SHADERSTAGE_FRAGMENT, "fragment_main", 2, pair->num_textures, pair->num_buffers);
 	SDL_GPUGraphicsPipeline *pipeline = nullptr;
 	if (vs && fs)
 	{
@@ -756,7 +763,8 @@ static Uint8 *pair_code(const char *code, uint64_t size)
 // vertex has, the cull, cull_none, cull_back or cull_front, and with it the
 // bits of gpu_way, then how many floats each attr is, a byte
 // each, then how many pictures the pixel shader reads from, a byte, and
-// how many of the attrs, the last, are an instance's, a byte.
+// how many of the attrs, the last, are an instance's, a byte, a bit for each
+// picture read filtered, two bytes, and how many buffers it reads, a byte.
 // Given at once, it may not be built yet, and may not build at all, a draw
 // says which
 
@@ -781,6 +789,8 @@ void *host_gpu_pair_create(const char *vertex, uint64_t vertex_size, const char 
 	auto instance = layout[3 + layout[0]];
 	pair->num_instance = instance > pair->num_attrs ? pair->num_attrs : instance;
 	pair->mips = (layout[4 + layout[0]] | (layout[5 + layout[0]] << 8)) & ((1 << pair->num_textures) - 1);
+	auto buffers = layout[6 + layout[0]];
+	pair->num_buffers = buffers > max_pair_buffers ? max_pair_buffers : buffers;
 	pair->stride = 0;
 	pair->inst_stride = 0;
 	for (int i = 0; i < pair->num_attrs; ++i)
@@ -1096,7 +1106,7 @@ static void order_draw(SDL_GPUCommandBuffer *cmd)
 // pair that has instance attrs, then the
 // two blocks, each made up to a whole 8 bytes, then the pictures the pair's
 // pixel shader reads from, a handle of 8 bytes each, as many as the pair
-// was made to have.
+// was made to have, then the buffers it reads, the same.
 //
 // With gui gpu_into_target the target is one of this driver's, and what is given is a
 // ticket: take copies the pixels drawn, w by h of 32 bits, blue green red
@@ -1157,8 +1167,9 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 		if (d->pair->flat) ++flats;
 		else if (d->pair->reversed) ++reversed;
 		d->textures = at;
-		if ((uint64_t)(end - at) < 8 * (uint64_t)d->pair->num_textures) { result = failed; break; }
-		at += 8 * (uint64_t)d->pair->num_textures;
+		auto reads = 8 * (uint64_t)(d->pair->num_textures + d->pair->num_buffers);
+		if ((uint64_t)(end - at) < reads) { result = failed; break; }
+		at += reads;
 	}
 	if (result != failed && good < count) result = failed;
 	// flat or not, all of a frame, and only a flat one a part at a time
@@ -1297,6 +1308,15 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 				else bindings[j].texture = picture->texture;
 				bindings[j].sampler = ((d->pair->mips >> j) & 1) ? mip_sampler : tris_sampler;
 			}
+			SDL_GPUBuffer *storages[max_pair_buffers];
+			for (int j = 0; have && j < d->pair->num_buffers; ++j)
+			{
+				// nor is one with a buffer that is not
+				Buffer *buffer;
+				SDL_memcpy(&buffer, d->textures + 8 * (d->pair->num_textures + j), 8);
+				if (!buffer) have = false;
+				else storages[j] = buffer->buffer;
+			}
 			if (!have) continue;
 			SDL_BindGPUGraphicsPipeline(pass, d->pair->pipeline);
 			SDL_GPUBufferBinding binding[2] = {{d->mesh->buffer, 0}, {d->pair->num_instance ? d->inst->buffer : nullptr, 0}};
@@ -1305,6 +1325,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 			SDL_PushGPUFragmentUniformData(cmd, 0, d->pblock, (Uint32)d->plen);
 			SDL_PushGPUFragmentUniformData(cmd, 1, target_size, sizeof(target_size));
 			if (d->pair->num_textures) SDL_BindGPUFragmentSamplers(pass, 0, bindings, d->pair->num_textures);
+			if (d->pair->num_buffers) SDL_BindGPUFragmentStorageBuffers(pass, 0, storages, d->pair->num_buffers);
 			SDL_DrawGPUPrimitives(pass, d->mesh->floats / d->pair->stride, instances, 0, 0);
 		}
 		SDL_EndGPURenderPass(pass);

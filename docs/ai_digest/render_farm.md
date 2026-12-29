@@ -364,6 +364,30 @@ many children read it. `(shader-strip-picture canvas)`, `lib/gpu/tris.inc`,
 gives a loaded picture's pixels in shared memory, and `(shader-strip-texture
 canvas)` names it for a job by its key and size.
 
+### Buffers a child reads from
+
+An array a pixel shader reads, `(defbuffer name :int :read)`, is a `:buf`, `(buf
+size)`, shared as a picture is. A draw has it after its pictures, as a list
+of it and its generation, and `(shader-strip-buffer buf gen)` names it for a
+job:
+
+```vdu
+(. render :frame (list (list 0 vvals pvals (list picture (list grid 0) (list pool gen)))))
+```
+
+The CPU's children read it where it is. The GPU's child has a copy on the GPU,
+and copies all of it again when the generation is one it has not seen. So
+what is in it is changed only when no frame is out, `(. render :busy)`, and
+the generation is one more each time. A copy no frame has named for ten
+seconds is let go of, so a buffer that grows is a new `:buf` and the old one dropped.
+A draw that names one that can not be found, or fewer than its shader reads, is
+not drawn.
+
+A GPU's child that can make no pair of a draw's own files, a host from before
+buffers say, answers that it drew nothing, and the CPU has the frames.
+`(Render-shade)` takes no shader that reads buffers, its inputs are all a tile's
+job carries.
+
 ## 4. The kinds of job in use
 
 ### A tile of a pixel shader

@@ -92,7 +92,7 @@
 	(vpif '(:r1 = +gpu_format))
 		(host-gpu-call :host_gpu :format '() '(:r0))
 	(elseif '(:r1 = +gpu_buffer_create))
-		(host-gpu-call :host_gpu :buffer_create '((:r0 slot_a)) '(:r0))
+		(host-gpu-call :host_gpu :buffer_create '((:r0 slot_a) (:r0 slot_b)) '(:r0))
 	(elseif '(:r1 = +gpu_buffer_destroy))
 		(host-gpu-call :host_gpu :buffer_destroy '((:r0 slot_a)))
 		(vp-xor-rr :r0 :r0)
