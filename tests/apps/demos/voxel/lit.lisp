@@ -26,6 +26,29 @@
 	(< (abs (- (sk-call vl_out '(512.0 1000.0 512.0) '(0.8 0.6 0.0) 1024.0 +vox_ends_y) 40.0)) 0.1))
 (assert-true "and never out of one that goes round every way" (> (sk-call vl_out '(512.0 512.0 512.0) '(1.0 0.0 0.0) 1024.0 0) 10000.0))
 
+;from out of it, a ray comes in by the wall it meets last, and one that misses has no way in before its way out
+(defq vl_in (shader-vp-func (shader-load (cat +vox_root "layout.shader")) 'way-in) +vl_ends (logior +vox_ends_x +vox_ends_y +vox_ends_z))
+(assert-true "a ray from out of a world comes in by a wall, and one from in it by none"
+	(every (lambda ((from way far by))
+			(bind '(in face) (sk-call vl_in from way 1024.0 +vl_ends))
+			(and (< (abs (- in far)) 0.5) (= (n2i face) by)))
+		(list (list '(-100.0 512.0 512.0) '(1.0 0.0 0.0) 100.0 +vox_face_x) (list '(512.0 1524.0 512.0) '(0.0 -1.0 0.0) 500.0 +vox_face_y)
+			(list '(-300.0 512.0 -600.0) '(0.6 0.0 0.8) 750.0 +vox_face_z) (list '(512.0 512.0 512.0) '(1.0 0.0 0.0) 0.0 +vox_face_none))))
+(assert-true "one that goes by it is out before it is in" (every (lambda ((from way))
+		(>= (first (sk-call vl_in from way 1024.0 +vl_ends)) (sk-call vl_out from way 1024.0 +vl_ends)))
+	'(((-100.0 512.0 512.0) (0.0 1.0 0.0)) ((-100.0 1500.0 512.0) (0.8 0.6 0.0)) ((-100.0 512.0 512.0) (-1.0 0.0 0.0)))))
+
+;a lamp's bits say its shape: a ball, a lantern half a cell each way flat and one up, or a panel one each way flat and half up
+(bind '(vl_from vl_edge) (map (# (shader-vp-func (shader-load (cat +vox_root "layout.shader")) %0)) '(lamp-from lamp-edge)))
+(assert-true "a lantern is high, a panel is wide, and a ball is neither"
+	(every (lambda ((lamp wide high))
+			(every (lambda ((way half))
+					(and (< (abs (- (sk-call vl_edge way lamp) half)) 0.01)
+						(< (abs (- (sk-call vl_from (map (# (* %0 20.0)) way) lamp) (- 20.0 half))) 0.01)))
+				(list (list '(1.0 0.0 0.0) wide) (list '(0.0 -1.0 0.0) high) (list '(0.0 0.0 1.0) wide))))
+		(list (list (logior +vox_lamp_small +vox_lamp_box) 4.0 8.0) (list (logior +vox_lamp_small +vox_lamp_box +vox_lamp_flat) 8.0 4.0)
+			(list +vox_lamp_small (n2q +vox_lamp_least) (n2q +vox_lamp_least)))))
+
 ;what is on only by night, by how dark it is, those that come on first, in the middle and last
 (defq vl_woken (shader-vp-func (shader-load (cat +vox_root "given.shader")) 'woken))
 (assert-list-eq "none is on by day, some at dusk, and all by night" '((0 0 0) (1 0 0) (1 1 1))

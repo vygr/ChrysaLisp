@@ -63,7 +63,15 @@
 	(,+vox_mat_window_lit 0xffd48c 8 15 150 0 ,+vox_finish_nightly)
 	(,+vox_mat_street_lamp 0xb0a08c 0 4 255 ,+vox_strong_1 ,+vox_finish_nightly)
 	(,+vox_mat_clad_dark 0x3a4048 1 10 0 0 ,+vox_finish_clad)
-	(,+vox_mat_clad_pale 0xc6cad0 1 10 0 0 ,+vox_finish_clad))))
+	(,+vox_mat_clad_pale 0xc6cad0 1 10 0 0 ,+vox_finish_clad)
+	(,+vox_mat_bark 0x5e4636 0 0 0 0 0)
+	(,+vox_mat_leaf 0x3c7a2a 0 2 0 0 0)
+	(,+vox_mat_leaf_pale 0x74b03c 0 2 0 0 0)
+	(,+vox_mat_blossom 0xe88aa8 0 2 0 0 0)
+	(,+vox_mat_blossom_pale 0xf8ccd8 0 2 0 0 0)
+	(,+vox_mat_yellow 0xe6b422 0 6 0 0 0)
+	(,+vox_mat_thrust 0x78bcff 0 0 230 0 0)
+	(,+vox_mat_lamp_work 0xc8ccd0 0 0 255 ,+vox_strong_work 0))))
 
 ;which of them whoever flies goes through: none, and what is clear
 (defq *vox_open* (map (# (or (= (first %0) +vox_mat_none) (bits? (last %0) +vox_finish_clear))) *vox_stuffs*))

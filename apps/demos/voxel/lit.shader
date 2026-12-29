@@ -68,8 +68,16 @@
 (defun as-far :float (:vec3 from way :float most)
 	(if (= ends 0) most (min most (way-out from way (float +vox_side) ends))))
 
-;1 for a voxel at a place that goes round the cube, else 0
+;what a ray meets that is asked to go so far, (march), or no further than the
+;world does: what begins at a wall and goes out meets nothing
+(defun met-by :vec4 (:vec3 from way :float most :bool fine :float by)
+	(if (<= most 0.0) (return (vec4 0.0 (float +vox_face_none) 0.0 0.0)))
+	(march from way most fine by))
+
+;1 for a voxel at a place that goes round the cube, but for the ways the world
+;ends, else 0
 (defun there :float (:vec3 v)
+	(if (and (/= ends 0) (out-of (+ v 0.5) (float +vox_side) ends)) (return 0.0))
 	(if (solid (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low)) 1.0 0.0))
 
 ;how shut in the corner of a face is, by the two voxels beside it and the
@@ -131,11 +139,11 @@
 
 ;how much of a light so far off comes to a place, by way of any glass, its
 ;colour that of the glass. That of the sun is less and less in the way from a
-;bit over half of most on, if it fades
+;bit over half of most on, if it fades. Nothing is in its way out of the world
 (defun light-to :vec3 (:vec3 from way :float most :bool fades)
-	(defq at from gone 0.0 out (vec3 1.0))
+	(defq at from gone 0.0 out (vec3 1.0) most_in (as-far from way most))
 	(for (n 0 panes_most)
-		(defq met (march at way (- most gone) :t))
+		(defq met (met-by at way (- most_in gone) :t (float +vox_face_none)))
 		(if (= (:w met) 0.0) (return out))
 		(setq gone (+ gone (:x met)))
 		(defq of (of-at (floor (+ at (* way (+ (:x met) 0.01))))))
@@ -235,7 +243,8 @@
 	(for (x 0 3) (for (y 0 3) (for (z 0 3)
 		(defq there_room (+ room (vec3 (float (- x 1)) (float (- y 1)) (float (- z 1))))
 			lamp (lamp-in there_room) of (as-byte (:w lamp)))
-		(when (/= of 0)
+		;none past a wall the world ends at, that is a lamp of the other side
+		(when (and (/= of 0) (or (= ends 0) (not (out-of (lamp-where there_room lamp) (float +vox_side) ends))))
 			(defq to (- (lamp-where there_room lamp) at)
 				d (length to) dir (/ to d) facing (dot s dir) size (lamp-edge dir (lamp-shape lamp)))
 			;less the further, none at its reach, and what is next to none is none
@@ -251,7 +260,7 @@
 ;what is seen by the way in what mirrors only a little: what is there, by its
 ;own colour and what light is all about, with no shadows and no lamps looked for
 (defun glimpse :vec3 (:vec3 from way :float most)
-	(defq met (march from way most :t))
+	(defq met (met-by from way most :t (float +vox_face_none)))
 	(if (= (:w met) 0.0) (return (+ (beyond way) (halos from way most 0.0))))
 	(defq on (+ from (* way (+ (:x met) 0.01))) of (of-at (floor on)) more (stuff-of of +vox_row_light) glow (* (wake-of on more) (:z more)))
 	(+ (* (:xyz (stuff-of of +vox_row_shade)) (+ (* 0.6 (mix above haze 0.5)) (* 0.2 light) (* glow 1.3))) (halos from way (:x met) 0.0)))
@@ -326,12 +335,18 @@
 
 (defun main :vec4 (:vec2 frag)
 	(defq way (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up)))
-		from eye gone 0.0 seen (vec3 0.0) left (vec3 1.0) steps 0.0 mirrored 0)
+		from eye gone 0.0 seen (vec3 0.0) left (vec3 1.0) steps 0.0 mirrored 0 by (float +vox_face_none))
+	;from out of the world it is on to the wall it comes in by, if it does
+	(when (/= ends 0)
+		(defq entered (way-in eye way (float +vox_side) ends))
+		(when (> (:x entered) 0.0)
+			(if (>= (:x entered) (way-out eye way (float +vox_side) ends)) (return (vec4 (min (beyond way) (vec3 1.0)) 1.0)))
+			(setq gone (:x entered) by (:y entered) from (held-in (+ eye (* way gone)) (float +vox_side) ends))))
 	;the ray from the eye, on through any glass, and on from each mirror it
 	;meets: left is how much of what it comes to next is seen
 	(for (b 0 meets)
-		(defq most (as-far from way (- far gone)) met (march from way most (/= look +vox_look_plain)))
-		(setq steps (+ steps (:z met)))
+		(defq most (as-far from way (- far gone)) met (met-by from way most (/= look +vox_look_plain) by))
+		(setq steps (+ steps (:z met)) by (float +vox_face_none))
 		(if (/= look +vox_look_plain)
 			(setq seen (+ seen (* left (halos from way (if (= (:w met) 0.0) most (:x met)) gone)))))
 		(when (= (:w met) 0.0)

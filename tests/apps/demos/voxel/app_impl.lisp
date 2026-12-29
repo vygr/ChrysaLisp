@@ -111,12 +111,30 @@
 (vx-flown +fly_hand (list +double_0 +double_1) (list))
 (assert-true "less so the nearer the lens" (< +double_0 (second (first (eye-ways))) +double_1/2))
 
-;the way out of a world that ends is shut, and any other goes round
-(defq scene_was scene vx_over (map (# (apply (const doubles) (map (const n2d) %0))) '((1030 40 40) (40 1030 40) (40 40 1030))))
-(defun vx-shut (of)
+;a world that ends may be gone out of by the walls it ends at, and any other goes round
+(defun vx-at (at)
+	(apply (const doubles) (map (const n2d) at)))
+(defq scene_was scene vx_over (map (const vx-at) '((1030 40 40) (40 1030 40) (40 40 1030))))
+(defun vx-out (of)
 	(setq scene of)
-	(map (# (if (solid-at? %0) 1 0)) vx_over))
-(assert-list-eq "caves go round every way" '(0 0 0) (vx-shut +vox_scene_caves))
-(assert-list-eq "halls end only up and down" '(0 1 0) (vx-shut +vox_scene_halls))
-(assert-list-eq "and a station every way" '(1 1 1) (vx-shut +vox_scene_station))
+	(map (# (n2i (out-by %0))) vx_over))
+(assert-list-eq "caves go round every way" '(0 0 0) (vx-out +vox_scene_caves))
+(assert-list-eq "halls end only up and down" '(0 6 0) (vx-out +vox_scene_halls))
+(assert-list-eq "and a station every way" '(6 6 6) (vx-out +vox_scene_station))
+(assert-list-eq "there is nothing there, but no further out than it may go" '(0 0 1 1)
+	(map (# (if (solid-at? (vx-at %0)) 1 0)) '((1030 512 512) (512 -900 512) (512 512 4000) (-3000 512 512))))
+
+;any of them cut out, and looked at from out of it
+(setq scene +vox_scene_caves)
+(box-turn :t)
+(assert-list-eq "it ends every way then, in space, and its button says so" '(6 6 6 :t :t) (cat (vx-out +vox_scene_caves) (list (in-space?) (first (. *box* :get_states)))))
+(defq vx_middle (vx-at '(512 512 512)))
+(assert-true "the eye is out of it, and looks at its middle"
+	(and (> (out-by eye) +double_0) (> (nums-dot (first (eye-ways)) (vec-norm (nums-sub vx_middle eye))) (const (n2d 0.99)))))
+(defq vx_first eye)
+(times 100 (fly-on +double_1/10))
+(assert-true "and by itself goes round it, as far off, still looking" (and (> (vec-length (nums-sub eye vx_first)) (const (n2d 200)))
+	(< (abs (- (vec-length (nums-sub eye vx_middle)) +orbit)) (const (n2d 200))) (> (nums-dot (first (eye-ways)) (vec-norm (nums-sub vx_middle eye))) (const (n2d 0.9)))))
+(box-turn :nil)
+(assert-list-eq "put back, it goes round again, and the eye is in it" '(0 0 0 0) (push (vx-out +vox_scene_caves) (n2i (out-by eye))))
 (setq scene scene_was)

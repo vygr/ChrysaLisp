@@ -24,6 +24,29 @@
 	(max 0.0 (min (if (/= (logand which +vox_ends_x) 0) (:x t) no_wall)
 		(min (if (/= (logand which +vox_ends_y) 0) (:y t) no_wall) (if (/= (logand which +vox_ends_z) 0) (:z t) no_wall)))))
 
+;how far a ray from out of a world goes till it is in it, and by which wall,
+;a +vox_face: 0 and none if it begins in it. One that misses the world is
+;out of it, (way-out), no further on
+(defun way-in :vec2 (:vec3 from way :float side :int which)
+	(defq d (no-zero way 0.0001)
+		t (min (/ (- from) d) (/ (- side from) d)) in 0.0 face (float +vox_face_none))
+	(if (and (/= (logand which +vox_ends_x) 0) (> (:x t) in)) (setq in (:x t) face (float +vox_face_x)))
+	(if (and (/= (logand which +vox_ends_y) 0) (> (:y t) in)) (setq in (:y t) face (float +vox_face_y)))
+	(if (and (/= (logand which +vox_ends_z) 0) (> (:z t) in)) (setq in (:z t) face (float +vox_face_z)))
+	(vec2 in face))
+
+;is a place out of a world, by a wall it ends at
+(defun out-of :bool (:vec3 at :float side :int which)
+	(defq off (max (- at) (- at (vec3 (- side 0.0001)))))
+	(or (and (/= (logand which +vox_ends_x) 0) (> (:x off) 0.0)) (and (/= (logand which +vox_ends_y) 0) (> (:y off) 0.0))
+		(and (/= (logand which +vox_ends_z) 0) (> (:z off) 0.0))))
+
+;a place on a wall of a world, or a little out of it, held to be in it
+(defun held-in :vec3 (:vec3 at :float side :int which)
+	(defq to (clamp at (vec3 0.0) (vec3 (- side 0.002))))
+	(vec3 (if (/= (logand which +vox_ends_x) 0) (:x to) (:x at)) (if (/= (logand which +vox_ends_y) 0) (:y to) (:y at))
+		(if (/= (logand which +vox_ends_z) 0) (:z to) (:z at))))
+
 ;the middle of the first voxel of an int, by how far across the picture of
 ;the voxels it is and down it, and how far on from that one of its bits is
 (defun int-at :vec3 (:int u v)
@@ -53,14 +76,15 @@
 (defun lamp-box :bool (:int lamp)
 	(/= (logand lamp +vox_lamp_box) 0))
 
-;half a lantern each way, a cell wide and two high
-(defconst lantern_half (* (float +vox_cell) (vec3 0.5 1.0 0.5)))
+;half of one that is a box each way: a lantern, or a panel
+(defun lamp-half :vec3 (:int lamp)
+	(* (float +vox_cell) (if (/= (logand lamp +vox_lamp_flat) 0) (vec3 1.0 0.5 1.0) (vec3 0.5 1.0 0.5))))
 
 ;how far a place is out of a lamp, from its middle, below 0 in it
 (defun lamp-from :float (:vec3 to :int lamp)
 	(if (lamp-box lamp)
 		(progn
-			(defq over (- (abs to) lantern_half))
+			(defq over (- (abs to) (lamp-half lamp)))
 			(return (max (:x over) (max (:y over) (:z over))))))
 	(- (length to) (lamp-size lamp)))
 
@@ -68,6 +92,6 @@
 (defun lamp-edge :float (:vec3 way :int lamp)
 	(if (lamp-box lamp)
 		(progn
-			(defq over (/ lantern_half (max (abs way) (vec3 0.0001))))
+			(defq over (/ (lamp-half lamp) (max (abs way) (vec3 0.0001))))
 			(return (min (:x over) (min (:y over) (:z over))))))
 	(lamp-size lamp))

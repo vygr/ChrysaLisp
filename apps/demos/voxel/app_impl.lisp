@@ -20,8 +20,9 @@
 (import "./grid.inc")
 
 ;A world of voxels, a bit each, 1024 of them each way, joined to itself at
-;every face but those it ends at, +vox_ends: fly on and you are back where
-;you were, and in air, at the first lens or a nearer the air is thick before the same
+;every face but those it ends at, +vox_ends, where it may be left and looked
+;at from out of it, as all of any may, (box-set): by the rest fly on and you
+;are back where you were, and in air, at the first lens or a nearer the air is thick before the same
 ;thing could be seen twice.
 ;There is no mesh and no triangle but the two the picture is on: the GPU
 ;goes through the bits themselves, a ray to a pixel, ./march.shader, and
@@ -31,7 +32,7 @@
 
 (enums +event +event_size
 	(enum prev music next)
-	(enum run scene look fly lamp day))
+	(enum run scene look fly lamp box day))
 
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
@@ -78,14 +79,22 @@
 	;behind what casts it, how many steps out to it are looked at for a
 	;wall, and how soon it is put out to where there is room, a second
 	*lamp_light* (map (const n2d) '(1.25 1.15 1.0)) +lamp_day (n2d 0.3) +lamp_right +double_10 +lamp_under +double_6 +lamp_steps 4 +lamp_ease +double_4
+	;out of a world: how far out of it the eye may go, of one in space and of
+	;one in the air, voxels; how far from its middle it goes round it by
+	;itself, and how quickly it comes to that far; how high it is first looked
+	;at from, and how far round from the sun
+	+out_space (n2d (* 2 +vox_side)) +out_air (n2d (/ +vox_side 4)) +orbit (n2d (/ (* 27 +vox_side) 20)) +orbit_high (n2d 0.45) +orbit_round (n2d 0.7)
+	+orbit_ease (n2d (/ +vox_side 4)) +home_turn +double_3
 	files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "lit.shader")) +mesh_view 1
-	;how far a ray goes in space, all the way across the cube; the planet
+	;how far a ray goes in space, all the way to the cube and across it; the planet
 	;there, a place of a name, its middle from the world's in its radii, its
 	;pole, how fast it turns and its weather goes by, times a day; the sun's
 	;light, and what little there is from all about
-	+far_space (n2d (* 2 +vox_side)) +planet_name "Voxel" *planet_at* (apply (const doubles) (map (const n2d) '(0.95 0.12 1.45)))
+	+far_space (n2d (* 6 +vox_side)) +planet_name "Voxel" *planet_at* (apply (const doubles) (map (const n2d) '(0.95 0.12 1.45)))
 	*planet_pole* (apply (const doubles) (map (const n2d) '(0.3 0.92 -0.25))) +planet_turns +double_1/10 +planet_weather +double_4
 	*space_light* (apply (const doubles) (map (const n2d) '(1.15 1.1 1.0))) *space_level* (apply (const doubles) (map (const n2d) '(0.16 0.2 0.28))) *space_above* (apply (const doubles) (map (const n2d) '(0.1 0.12 0.17)))
+	;and more of it about a world cut out, to be looked into
+	*box_level* (apply (const doubles) (map (const n2d) '(0.4 0.44 0.52))) *box_above* (apply (const doubles) (map (const n2d) '(0.28 0.31 0.38)))
 	;the panels of a hull, Fleet's sheet of them
 	+panels_bump "apps/demos/fleet/data/hull_bump.cpm"
 	;the veins of polished stone, ./bake_sheets.lisp
@@ -118,6 +127,8 @@
 	eye (doubles +double_0 +double_0 +double_0) turn (quat-unity)
 	spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0) stick :nil
 	fly +fly_auto speed +speed_first
+	;is the world a cube cut out of itself, hung in space
+	boxed :nil
 	;the craft's own lamp, is it on, and how much of the way out it hangs
 	lamp_on :t lamp_out +double_0
 	;the step of the lens, and the lens, on its way to it
@@ -145,7 +156,8 @@
 		(. (ui-radio-bar *look* (+sym_layers +sym_filled_circle +sym_circle +sym_plain +sym_step)) :connect +event_look)
 		(. (ui-radio-bar *fly* (+sym_full_auto +sym_manual) (:paper :paper_toolbar2)) :connect +event_fly)
 		(. (ui-toggle-bar *lamp* (+sym_media_live)) :connect +event_lamp)
-		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
+		(. (ui-toggle-bar *box* (+sym_axis) (:paper :paper_toolbar2)) :connect +event_box)
+		(ui-grid *music* (:grid_height 1 :font :font_symbol)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
 	;the time of day, which goes on, and is dragged to another
@@ -156,6 +168,7 @@
 (ui-tool-tips *look* '("everything" "no shadows" "no occlusion" "plain" "steps"))
 (ui-tool-tips *fly* '("auto" "keys, mouse"))
 (ui-tool-tips *lamp* '("lamp, L"))
+(ui-tool-tips *box* '("outside, O"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun eye-ways ()
@@ -172,26 +185,33 @@
 (defun in-space? ()
 	; (in-space?) -> :t | :nil
 	;is the world all there is, with space about it
-	(and scene (= (elem-get (elem-get *entries* scene) +entry_sky) +vox_sky_space)))
+	(or boxed (and scene (= (elem-get (elem-get *entries* scene) +entry_sky) +vox_sky_space))))
 
 (defun world-ends ()
 	; (world-ends) -> bits
 	;which ways the world ends, the bits of +vox_ends
-	(if scene (elem-get (elem-get *entries* scene) +entry_ends) 0))
+	(cond (boxed (const (logior +vox_ends_x +vox_ends_y +vox_ends_z))) (scene (elem-get (elem-get *entries* scene) +entry_ends)) (0)))
+
+(defun out-by (at)
+	; (out-by at) -> double
+	;how far out of the world a place is, by the walls it ends at, 0 in it
+	(defq ends (world-ends))
+	(reduce (const max) (map (# (if (bits? ends %0) (max (neg %1) (- %1 +side)) +double_0)) *ends_ways* at) +double_0))
 
 (defun solid-at? (at)
 	; (solid-at? at) -> :t | :nil
 	;is there a voxel at a place, anywhere, as the cube goes round, or is
-	;it out of a world that does not
-	(bind '(x y z) (map (const voxel-of) at))
-	(or (vox-solid? pictures x y z)
-		(some (# (and (/= (logand (world-ends) %0) 0) (not (<= 0 %1 +vox_low)))) *ends_ways* (list x y z))))
+	;it further out of a world that does not than the eye may go
+	(if (> (defq off (out-by at)) +double_0)
+		(> off (if (in-space?) +out_space +out_air))
+		(apply (const vox-solid?) (cat (list pictures) (map (const voxel-of) at)))))
 
 (defun open-to (way)
 	; (open-to way) -> num
-	;how many voxels a way is open for from the eye, +ahead at most
+	;how many voxels a way is open for from the eye, +ahead at most, in the
+	;world
 	(defq step (nums-scale way (n2d +ahead_step)) at eye far 0)
-	(while (and (< far +ahead) (not (solid-at? (setq at (nums-add at step)))))
+	(while (and (< far +ahead) (= (out-by (setq at (nums-add at step))) +double_0) (not (solid-at? at)))
 		(setq far (+ far +ahead_step)))
 	far)
 
@@ -208,8 +228,9 @@
 				(elem-set went (!) +double_0)
 				(setq eye (nums-add eye (along d)))))
 		by)
-	;back into the cube
-	(setq eye (apply (const doubles) (map (# (- %0 (* +side (n2d (voxel-of (/ %0 +side)))))) eye)))
+	;back into the cube, the ways it goes round
+	(defq ends (world-ends))
+	(setq eye (apply (const doubles) (map (# (if (bits? ends %1) %0 (- %0 (* +side (n2d (voxel-of (/ %0 +side))))))) eye *ends_ways*)))
 	went)
 
 (defun fly-set (by)
@@ -245,6 +266,27 @@
 	(defq way (nums-sub (nums-scale right +lamp_right) (nums-scale up +lamp_under)) room (lamp-room way))
 	(setq lamp_out (min room (+ lamp_out (* dt +lamp_ease))))
 	(nums-add eye (nums-scale way lamp_out)))
+
+(defun box-set (on)
+	; (box-set on)
+	;the world cut out as a cube, or not, its button told
+	(setq boxed on)
+	(. *box* :set_states (list on)))
+
+(defun home-asked ()
+	; (home-asked) -> (spin vel)
+	;what it asks of the helm from out of the world: to face its middle, by
+	;the ways it ends, and to go round it if it ends all ways, or into it
+	(bind '(forward right up) (eye-ways))
+	(defq ends (world-ends) most (elem-get *speeds* speed)
+		home (apply (const doubles) (map (# (if (bits? ends %0) (- (const (/ +side +double_2)) %1) +double_0)) *ends_ways* eye))
+		off (vec-length home) to (nums-scale home (/ +double_1 off)) behind (< (nums-dot to forward) +double_0)
+		;all it turns if that is behind it, else less the nearer it is to it
+		hard (lambda (x) (max +double_-1 (min +double_1 (if behind (if (< x +double_0) +double_-1 +double_1) (* x +home_turn))))))
+	(list (doubles (* (hard (nums-dot to up)) +turn_auto) (* (neg (hard (nums-dot to right))) +turn_auto) (* (neg (second right)) +level_most))
+		(if (= ends (const (logior +vox_ends_x +vox_ends_y +vox_ends_z)))
+			(doubles most +double_0 (* most (max +double_-1 (min +double_1 (/ (- off +orbit) +orbit_ease)))))
+			(doubles +double_0 +double_0 most))))
 
 (defun auto-asked ()
 	; (auto-asked) -> (spin vel)
@@ -284,7 +326,7 @@
 	;the eye turned and gone on by dt, by itself or by hand, the ways it
 	;could not go for a wall gone from its speed
 	(defq auto (= fly +fly_auto) most (elem-get *speeds* speed))
-	(bind '(asked thrust) (if auto (auto-asked) (hand-asked)))
+	(bind '(asked thrust) (cond ((not auto) (hand-asked)) ((> (out-by eye) +double_0) (home-asked)) ((auto-asked))))
 	(bind '(to round) (helm-turn turn spin asked (if auto +auto_ease +turn_ease) dt))
 	(setq turn to spin round vel (helm-vel vel thrust (* most +speed_change dt) (* most +speed_ease dt)))
 	(defq way (helm-way turn vel) went (eye-go (nums-scale way dt)))
@@ -320,7 +362,8 @@
 	;far as the time has turned it
 	(defq pole (vec-norm *planet_pole*) at (/ (. day :at) +day_total) clock (* at +planet_weather)
 		base (vec-norm (vec-cross-3d pole *planet_at*)))
-	(cat (list (list 'about +vox_sky_space) (list 'sun sun_at) (list 'light *space_light*) (list 'haze *space_level*) (list 'above *space_above*)
+	(cat (list (list 'about +vox_sky_space) (list 'sun sun_at) (list 'light *space_light*)
+			(list 'haze (if boxed *box_level* *space_level*)) (list 'above (if boxed *box_above* *space_above*))
 			(list 'planet *planet_at*) (list 'pole pole) (list 'meridian (quat-vec3-rot (quat-axis-angle pole (* +double_2pi +planet_turns at)) base))
 			(list 'cloud_clock (- clock (floor clock))) (list 'far +far_space))
 		space_look))
@@ -330,21 +373,41 @@
 	;what it is told of the air, by the time of day
 	(list (list 'about +vox_sky_air) (list 'sun sun) (list 'light daylight) (list 'haze haze) (list 'above above) (list 'far +far)))
 
+(defun world-enter ()
+	; (world-enter)
+	;the eye where the world is entered, up from there till it is in the
+	;open; or of one cut out, where it is first looked at from
+	(bind '(place facing &ignore) (elem-get *entries* scene))
+	(bind '(x h z fx fy fz) (map (const n2d) (cat place facing)))
+	(defq middle (nums-scale (const (doubles +double_1 +double_1 +double_1)) (const (/ +side +double_2))) up (const (doubles +double_0 +double_1 +double_0)))
+	(setq spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
+	(cond
+		(boxed
+			;to the side of where the sun is, whatever the time
+			(defq to_sun (vec-norm (doubles (first sun_at) +double_0 (third sun_at)))
+				from (nums-add (nums-add to_sun (nums-scale (vec-cross-3d up to_sun) +orbit_round)) (nums-scale up +orbit_high)))
+			(setq eye (nums-add middle (nums-scale (vec-norm from) +orbit)) turn (quat-frame (vec-norm (nums-sub middle eye)) up)))
+		(:t (setq eye (nums-scale (doubles x h z) (const (n2d +vox_fine))) turn (quat-frame (vec-norm (doubles fx fy fz)) up))
+			(while (some (# (solid-at? (nums-add eye (doubles +double_0 (n2d %0) +double_0)))) '(-6 0 6))
+				(elem-set eye 1 (+ (second eye) +double_4))))))
+
+(defun box-turn (on)
+	; (box-turn on)
+	;the world cut out and looked at from out of it, or gone back into
+	(box-set on)
+	(if on (fly-set +fly_auto))
+	(if (in-space?) (space-made))
+	(world-enter))
+
 (defun scene-carve ()
 	; (scene-carve)
-	;the world wanted, and the eye where it is entered, up from there till
-	;it is in the open
+	;the world wanted, and the eye where it is entered, but where it was if
+	;that is in the open and it is come back to, or it is out of one cut out
 	(unless (vox-carve pictures scene_want) (throw "Voxel, no GPU here can carve it !" scene_want))
-	(bind '(place facing &ignore) (elem-get *entries* scene_want))
-	(bind '(x h z fx fy fz) (map (const n2d) (cat place facing)))
 	(defq was scene)
 	(setq scene scene_want)
 	(if (in-space?) (space-made))
-	(when (or was (solid-at? eye) (= (first eye) (second eye) (third eye) +double_0))
-		(setq eye (nums-scale (doubles x h z) (const (n2d +vox_fine))) turn (quat-frame (vec-norm (doubles fx fy fz)) (const (doubles +double_0 +double_1 +double_0)))
-			spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
-		(while (some (# (solid-at? (nums-add eye (doubles +double_0 (n2d %0) +double_0)))) '(-6 0 6))
-			(elem-set eye 1 (+ (second eye) +double_4)))))
+	(if (or (and was (nand boxed (> (out-by eye) +double_0))) (solid-at? eye) (= (first eye) (second eye) (third eye) +double_0)) (world-enter)))
 
 (defun draw-frame ()
 	; (draw-frame)
@@ -366,7 +429,7 @@
 
 (defun config-default ()
 	(scatter (Emap) :version +config_version :zoom 0 :music :nil :day 60 :gpu_rung +sub_frames_rungs
-		:scene +vox_scene_isles :look +vox_look_all :fly +fly_auto :speed +speed_first :lamp :t
+		:scene +vox_scene_isles :look +vox_look_all :fly +fly_auto :speed +speed_first :lamp :t :box :nil
 		;no place yet, so the world is entered where it is
 		:eye (doubles +double_0 +double_0 +double_0) :turn (quat-unity) :lens_step +lens_first))
 
@@ -380,11 +443,12 @@
 		look (. *config* :find :look) speed (step-by *speeds* (. *config* :find :speed) 0))
 	(. *look* :set_selected look)
 	(lamp-set (. *config* :find :lamp))
+	(box-set (. *config* :find :box))
 	(fly-set (. *config* :find :fly)))
 
 (defun config-save ()
 	(scatter *config* :zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung)
-		:scene scene_want :look look :fly fly :speed speed :lamp lamp_on :eye eye :turn turn :lens_step lens_step)
+		:scene scene_want :look look :fly fly :speed speed :lamp lamp_on :box boxed :eye eye :turn turn :lens_step lens_step)
 	(config-keep +config_file *config*))
 
 (defun making ()
@@ -429,6 +493,8 @@
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))
 	(scene-ask (. *config* :find :scene))
 	(view-back)
+	;where the sun is, that a world cut out is looked at by
+	(day-on +double_0)
 	;before the music, whose player goes if it hears nothing for long
 	(scene-carve)
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
@@ -453,12 +519,14 @@
 					((= id +event_look) (setq look (. *look* :get_selected)))
 					((= id +event_fly) (fly-set (. *fly* :get_selected)))
 					((= id +event_lamp) (setq lamp_on (first (. *lamp* :get_states))))
+					((= id +event_box) (box-turn (first (. *box* :get_states))))
 					((= id +event_day) (. day :drag))
 					((app-key? msg)
 						(when (defq key (app-key-held msg))
 							(cond
 								((<= 0 (defq to (- key +sc_1)) (dec +vox_scene_size)) (scene-ask to))
 								((= key +sc_l) (lamp-set (not lamp_on)))
+								((= key +sc_o) (box-turn (not boxed)))
 								((= key +sc_minus) (setq speed (step-by *speeds* speed -1)))
 								((= key +sc_equals) (setq speed (step-by *speeds* speed 1)))
 								((and (= fly +fly_auto) (find key *fly_keys*)) (fly-set +fly_hand))))

@@ -87,7 +87,8 @@
 	(enum lit
 		plaster marble candle moonlit lamp_plain pane panel panel_dark
 		stone_white stone_green stone_cream stone_rose stone_blue stone_sand
-		brick_red brick_buff brick_brown concrete concrete_pale window tarmac road_paint window_lit street_lamp clad_dark clad_pale))
+		brick_red brick_buff brick_brown concrete concrete_pale window tarmac road_paint window_lit street_lamp clad_dark clad_pale
+		bark leaf leaf_pale blossom blossom_pale yellow thrust lamp_work))
 
 ;what is said of each of those, a row of *vox_stuffs*, ./grid.inc
 (enums +vox_stuff 0
@@ -102,7 +103,7 @@
 (defq +vox_mirrors_at 24 +vox_gloss_at 28 +vox_shine_low 15
 	;and in the row under that, over how much it glows, how strongly a lamp of
 	;it lights, and what of that is 1
-	+vox_strong_at 8 +vox_strong_1 16 +vox_strong_candle 100
+	+vox_strong_at 8 +vox_strong_1 16 +vox_strong_candle 100 +vox_strong_work 72
 	;and over that how it is finished, the bits of +vox_finish
 	+vox_finish_at 16)
 
@@ -116,11 +117,12 @@
 
 ;where each part of a lamp's int begins, a byte each: where in its room it
 ;hangs, x the lowest, and what it is of. A place in a room is less than a
-;byte, and the bit over x's says it is a small one, and that over y's that it is
-;a lantern, a box a cell wide and two high, and no ball: small, it only has
+;byte, and the bit over x's says it is a small one, that over y's that it is a
+;lantern, a box a cell wide and two high, and no ball, and that over z's that
+;such a box is a panel, two cells square and one thick: small, a box only has
 ;less of a glow in the air
 (defq +vox_lamp_y_at 8 +vox_lamp_z_at 16 +vox_lamp_of_at 24 +vox_lamp_place (- +vox_lamp_room 1)
-	+vox_lamp_small +vox_lamp_room +vox_lamp_box (<< +vox_lamp_small +vox_lamp_y_at))
+	+vox_lamp_small +vox_lamp_room +vox_lamp_box (<< +vox_lamp_small +vox_lamp_y_at) +vox_lamp_flat (<< +vox_lamp_small +vox_lamp_z_at))
 
 ;where each part of a cell's int begins, its paper the lowest: which of its
 ;blocks have any, how it is, and its ink

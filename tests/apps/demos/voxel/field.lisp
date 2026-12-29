@@ -45,13 +45,19 @@
 (vf-true "a pool's edge" +vox_scene_halls (list '(16 0 32) '(1 0 0) 6) (list '(22 0 22) '(1 0 1) 4))
 (vf-true "a tower, its foot to its tip, and its light" +vox_scene_halls (list '(0 98 0) '(0 1 0) 30) (list '(2 98 1) '(0 1 0) 30) (list '(3 98 0) '(0 1 0) 30))
 (vf-true "a dome of the roof" +vox_scene_halls (list '(8 94 8) '(0 1 0) 10) (list '(2 98 8) '(1 0 0) 14))
-;the station's middle is at 64 72 64, its ring 52 from that
+;the station's middle is at 64 72 64, its ring and its towers 52 from that, its lower deck 32 under the upper
 (vf-true "the station's ring, across it, and along its walls and windows" +vox_scene_station
 	(list '(110 72 72) '(1 0 0) 14) (list '(110 68 72) '(1 0 0) 14) (list '(110 76 72) '(1 0 0) 14) (list '(120 72 40) '(0 0 1) 48) (list '(120 75 40) '(0 0 1) 48))
 (vf-true "a spoke, where it goes in to the garden and to the ring" +vox_scene_station
 	(list '(76 72 67) '(1 0 0) 40) (list '(76 68 64) '(1 0 0) 40) (list '(82 66 64) '(0 1 0) 12) (list '(83 66 67) '(0 1 0) 12))
 (vf-true "the garden, its pool, and the dome's foot" +vox_scene_station (list '(44 67 66) '(1 0 0) 40) (list '(44 68 68) '(1 0 0) 40) (list '(44 69 70) '(1 0 0) 40))
-(vf-true "and its wings and their spar" +vox_scene_station (list '(66 48 60) '(1 0 0) 52) (list '(80 48 52) '(0 0 1) 24))
+(vf-true "the collar the dome stands in, the grass by it, and the frame of a spoke" +vox_scene_station
+	(list '(58 67 45) '(1 0 0) 16) (list '(48 67 48) '(1 0 1) 32) (list '(48 69 48) '(1 0 1) 32) (list '(42 70 68) '(1 0 0) 44) (list '(80 64 69) '(0 1 0) 14))
+(vf-true "the hall under it, its beds, its floor and its lights" +vox_scene_station
+	(list '(44 37 72) '(1 0 0) 40) (list '(44 35 68) '(1 0 0) 40) (list '(72 34 72) '(0 1 0) 14))
+(vf-true "the hangar, and a pad of it" +vox_scene_station (list '(34 13 64) '(1 0 0) 60) (list '(82 13 46) '(0 0 1) 36) (list '(82 4 64) '(0 1 0) 28))
+(vf-true "and a tower, its foot to its mast's tip, and its wings" +vox_scene_station
+	(list '(116 24 116) '(0 1 0) 100) (list '(120 24 112) '(0 1 0) 64) (list '(94 100 115) '(1 0 0) 24) (list '(115 96 94) '(0 0 1) 24))
 ;the city's plots are 16 cells, a crossing at 8, a tower's middle at 0, its walls 3 to 5 from that
 (vf-true "a street from wall to wall, its pavement, its road and its lamp" +vox_scene_towers
 	(list '(0 2 0) '(1 0 0) 32) (list '(0 1 8) '(1 0 0) 32) (list '(5 1 5) '(0 1 0) 9) (list '(8 2 0) '(0 0 1) 32))

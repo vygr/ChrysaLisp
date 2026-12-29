@@ -112,16 +112,17 @@
 (defun off-at :float (:vec3 p)
 	(+ (:w (lean-at p)) sunk))
 
-;how far off a ray meets a voxel, and which face it came in by, a +vox_face,
-;none if it began in one; how many steps it took; and 1 if it met one.
+;how far off a ray meets a voxel, and which face it came in by, a +vox_face:
+;if it began in one that is by, the wall of the world it came in at, where a
+;thing that goes on past that is cut, or none if it began within; how many steps it took; and 1 if it met one.
 ;If fine, one of a cell that is smooth is met where the surface that goes
 ;through it is, not at its face, and is gone through if that is missed: the
 ;face is then within, and the place is in the voxel.
-(defun march :vec4 (:vec3 from way :float far :bool fine)
+(defun march :vec4 (:vec3 from way :float far :bool fine :float by)
 	(defq d (no-zero way slight)
 		inv (/ (vec3 1.0) d)
 		on (walls-on d)
-		v (floor from) gone 0.0 face (float +vox_face_none) last 0.0 inside fine how 0)
+		v (floor from) gone 0.0 face by last 0.0 cut (not (is-kind by +vox_face_none)) inside (and fine (not cut)) how 0)
 	(for (i 0 steps_most)
 		(defq room (room-at (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low)) s (:x room) side (:y room))
 		(defq full (= s 0.0))
@@ -129,6 +130,8 @@
 			(if fine (setq how (as-byte (:x (cell-at (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low))))))
 			(if (= (logand how +vox_is_smooth) 0)
 				(return (vec4 gone face (float i) 1.0)))
+			(if (and cut (= gone 0.0) (<= (off-at from) 0.0))
+				(return (vec4 0.0 by (float i) 1.0)))
 			(setq s 1.0 last gone))
 		(if (or (not full) (> gone leaving)) (setq inside :nil))
 		(defq lo (- (* (floor (/ v s)) s) side) wide (+ s side side) walls (* (- (+ lo (* on wide)) from) inv))
