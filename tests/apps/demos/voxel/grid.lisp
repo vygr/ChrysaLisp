@@ -1,5 +1,9 @@
 (report-header "Voxel's worlds: carved a cell at a time on the CPU, their lamps, and what a ray through them sees")
 
+;its shaders are found by the folder as it runs
+;stands on the files of apps/demos/voxel .shader
+;assures apps/demos/voxel/lamps apps/demos/voxel/carve apps/demos/voxel/cells apps/demos/voxel/inks apps/demos/voxel/leans apps/demos/voxel/room apps/demos/voxel/marks apps/demos/voxel/seen apps/demos/voxel/pieces apps/demos/voxel/sums apps/demos/voxel/pack apps/demos/voxel/pack_dists apps/demos/voxel/pack_leans apps/demos/voxel/tree apps/demos/voxel/place apps/demos/voxel/lamp apps/demos/voxel/dist apps/demos/voxel/lean
+
 (import "tests/lib/gpu/shaders/shade_kit.inc")
 (import "apps/demos/voxel/grid.inc")
 
@@ -75,7 +79,7 @@
 			(and (> (elem-get (elem-get *vox_stuffs* (logand (>> lamp +vox_lamp_of_at) +vox_byte)) +vox_stuff_strong) 0)
 				(every (# (<= +vox_lamp_halo (logand (>> lamp %0) +vox_lamp_place) (- +vox_lamp_room +vox_lamp_halo))) (list 0 +vox_lamp_y_at +vox_lamp_z_at)))) hung))
 		(assert-true "and hangs clear of what is there" (every (# (> (vg_field (apply (const vg-place) (vg-lamp-at %0)) scene) +double_0)) hung)))
-	(list +vox_scene_isles +vox_scene_caves +vox_scene_towers +vox_scene_noise +vox_scene_shapes +vox_scene_halls +vox_scene_station +vox_scene_chapel +vox_scene_library))
+	(list +vox_scene_isles +vox_scene_caves +vox_scene_towers +vox_scene_noise +vox_scene_shapes +vox_scene_halls +vox_scene_station +vox_scene_chapel +vox_scene_library +vox_scene_garden))
 
 ;a cell carved, coloured, inked and packed, and each of its voxels asked for
 (defq vg_carve (vg-kernel "carve.shader") vg_cells (vg-kernel "cells.shader") vg_inks (vg-kernel "inks.shader") vg_mark (vg-kernel "marks.shader") vg_pack (vg-kernel "pack.shader")
@@ -166,15 +170,35 @@
 			(bits? (vg-int vg_seen at) +vox_mark_seen))
 		'((12 12 12) (10 12 12) (0 20 20) (30 30 30))))
 
-;which pieces of the leans are kept for one cell that is seen
+;how far off a surface is, a byte, finer the nearer
+(defq vg_dist (shader-from-text (cat (shader-text (cat +vox_root "dist.shader"))
+	"\n(defun again :float (:float off) (defq b (dist-pack off)) (dist-unpack b))\n"))
+	vg_again (shader-vp-func vg_dist 'again))
+(assert-true "how far off comes back as it was, nearly to the 50th of a voxel by the surface and to an 8th far off" (every (lambda ((off near))
+	(< (abs (- (vg_again (n2d off)) (n2d off))) (n2d near))) '((0 0.0001) (0.1 0.02) (-0.1 0.02) (-1 0.05) (3 0.1) (-9 0.13) (15 0.13))))
+(assert-list-eq "and no further than the most, either way" (list (n2d +vox_off_most) (n2d (neg +vox_off_most))) (map (# (vg_again (n2d %0))) '(40 -40)))
+
+;which pieces are kept for one cell that is seen, of all and of what is faceted
 (defq vg_seen (vg-zeros vg_all) vg_pieces (str-alloc (* +vox_pieces +vox_pieces +vox_pieces +int_size)) vg_piece (vg-kernel "pieces.shader"))
 (vg-mark vg_seen +vox_mark_seen 40 40 40)
+(defq vg_all_seen (list (list 'asks_of +vox_mark_seen) (list 'reach_far (const (n2d 15)))) vg_cut_seen (list (list 'asks_of (+ +vox_mark_seen +vox_mark_faceted)) (list 'reach_far +double_0)))
 (assert-list-eq "those as far off it as a place that is lit asks, and no further, on a slant as well" '(1 1 1 0 0 0)
 	(map (lambda ((x y z))
 			(defq at (+ x (* +vox_pieces (+ y (* +vox_pieces z)))))
-			(vg-run vg_piece '() at 1 (list vg_seen vg_pieces))
+			(vg-run vg_piece vg_all_seen at 1 (list vg_seen vg_pieces))
 			(vg-int vg_pieces at))
 		'((20 20 20) (18 20 20) (21 21 21) (18 18 20) (17 20 20) (0 0 0))))
+(defun vg-kept-for (mark)
+	; (vg-kept-for mark) -> (num num num)
+	;is a piece kept of the leans, its own, the next and the one after, for a cell so marked
+	(vg-mark vg_seen mark 40 40 40)
+	(map (lambda (x)
+			(defq at (+ x (* +vox_pieces (+ 20 (* +vox_pieces 20)))))
+			(vg-run vg_piece vg_cut_seen at 1 (list vg_seen vg_pieces))
+			(vg-int vg_pieces at))
+		'(20 19 18)))
+(assert-list-eq "the leans are kept only for one that is faceted, and only next to it" '((0 0 0) (1 1 0))
+	(map (const vg-kept-for) (list +vox_mark_seen (+ +vox_mark_seen +vox_mark_faceted))))
 
 ;the leans of a run of pieces, two of them kept, after one before any
 (defq vg_kept (vg-zeros (* +vox_group +int_size)) vg_from (str-alloc +int_size) vg_leans (vg-zeros (* +vox_leans_wide 16 +int_size))
@@ -186,6 +210,38 @@
 (vg-run (vg-kernel "pack_leans.shader") '() 0 6 (list vg_kept vg_from vg_leans vg_table vg_out))
 (assert-list-eq "the table has where each is, and 0 for one that is not kept" '(0 1 0 0 0 2) (map (# (vg-int vg_table %0)) '(0 1 2 3 4 5)))
 (assert-eq "and a block's is in its own piece, by where in it it is" 77 (vg-int vg_out (+ (* 2 +vox_piece_ints) 1 (* 2 +vox_piece) (* 3 +vox_piece +vox_piece))))
+
+;how far off a surface is, packed by a kernel and read as a ray reads it: the piece at the side of a ball, and the next
+(defq vg_kind (shader-vp-func vg_lamp 'shape-kind)
+	vg_ball (some (lambda (at) (if (= (vg_kind (nums-scale (apply (const doubles) (map (const n2d) at)) +double_1/2)) +vox_shape_ball) at))
+		(reduce (lambda (out x) (cat out (map (# (list x (logand %0 +vox_low) 128)) '(128 384 640 896)))) '(128 384 640 896) (list)))
+	vg_piece_big (* +vox_piece +vox_block) vg_all (* +vox_pieces +vox_pieces +vox_pieces +int_size) vg_kept (vg-zeros vg_all) vg_from (vg-zeros (/ vg_all +vox_group))
+	vg_table (vg-zeros vg_all) vg_out (vg-zeros (* 3 +vox_dist_ints +int_size))
+	vg_at (map (# (/ %0 vg_piece_big)) (list (+ (first vg_ball) 60) (second vg_ball) (third vg_ball)))
+	vg_nth (+ (first vg_at) (* +vox_pieces (+ (second vg_at) (* +vox_pieces (third vg_at))))))
+(vg-lamps-of +vox_scene_shapes)
+(each (# (set-int vg_kept (* (+ vg_nth %0) +int_size) 1)) '(0 1))
+(set-int vg_from (* (/ vg_nth +vox_group) +int_size) 1)
+(vg-run (vg-kernel "pack_dists.shader") (list (list 'scene +vox_scene_shapes)) (dec vg_nth) 4 (list vg_kept vg_from (vg-block +vox_map_lamps) vg_table vg_out))
+(assert-list-eq "the table has where each piece is, and 0 for one that is not kept" '(0 1 2 0) (map (# (vg-int vg_table (+ vg_nth %0))) '(-1 0 1 2)))
+(defq vg_read (shader-from-text (cat (shader-text (cat +vox_root "tree.shader")) {
+(defbuffer answers :int :write)
+(definput :vec3 low)
+(defun main :void (:int i)
+	(elem-set answers i (int (* 1000.0 (+ 16.0 (dist-of (+ low (vec3 (float (logand i 15)) (float (logand (>> i 4) 7)) (float (>> i 7))))))))))
+})) vg_n (* 16 8 8) vg_answers (str-alloc (* vg_n +int_size)) vg_low (map (# (* %0 vg_piece_big)) vg_at) vg_wrong 0 vg_by 0 i 0)
+(vg-run (list vg_read (shader-vp-kernel vg_read)) (list (list 'low (apply (const doubles) (map (# (n2d (/ %0 +vox_dist))) vg_low)))) 0 vg_n
+	(list vg_tree vg_pool vg_table vg_out vg_table vg_out vg_answers))
+(while (< i vg_n)
+	(defq at (map (const +) vg_low (map (# (* %0 +vox_dist)) (list (logand i 15) (logand (>> i 4) 7) (>> i 7))))
+		at (apply (const doubles) (map (const n2d) at)) true_off (vg_off at +vox_scene_shapes (vg-int (vg-block +vox_map_lamps) (vg_index at)))
+		off (- (/ (n2d (vg-int vg_answers i)) (const (n2d 1000))) (const (n2d 16))))
+	(when (< (abs true_off) (const (n2d 12)))
+		(++ vg_by)
+		(if (> (abs (- off true_off)) +double_1/4) (++ vg_wrong)))
+	(++ i))
+(assert-true "the surface goes through the two" (> vg_by 300))
+(assert-eq "and each place of them is as far off it as the field says" 0 vg_wrong)
 
 (assert-true "a new world has nothing in it, and a buffer for each part of the tree" (and (= (length (vox-reads (vox-world))) (- +vox_part_gen +vox_part_tree)) (not (vox-solid? (vox-world) 1 2 3))))
 

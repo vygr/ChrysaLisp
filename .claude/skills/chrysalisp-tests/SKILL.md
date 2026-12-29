@@ -126,6 +126,12 @@ Options:
 	docs/diagrams .cwb`, the folder and the ends of the names, or runs on
 	results kept from before what it found changed; one that looks at
 	every source, check over the tree, says `;stands on the whole tree`.
+	So does one that puts a path together, `(shader-load (cat +vox_root
+	file))`: the file's name alone in the text is not its path. Voxel's
+	shaders were so for a day, and a change to one ran nothing; its modules
+	now have that line for the folder and an `;assures` for each shader they
+	hold. To know a new test is linked, break the file it is of and run plain
+	`tests`: "0 run, 1 as they were" is one that is not.
 	A file's hash is kept while its time is unchanged: an edit gives it a
 	new time, a copy that keeps an old time over new content is not seen.
 	A change to what the scan finds, `test-file-scan`, `test-natives` and

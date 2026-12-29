@@ -2,7 +2,7 @@
 (defq s (dia-scene))
 (dia-put s 'field (dia-box '("field.shader" "how far off, of what," "smooth or square") 140 64 +dia_grey 11 :first) 0 90)
 (dia-put s 'lamps (dia-box '("lamps" "light, a room") 120 40 +dia_blue 11 :first) 200 0)
-(dia-put s 'leans (dia-box '("leans" "surface, a block") 120 40 +dia_gold 11 :first) 200 56)
+(dia-put s 'leans (dia-box '("how far off" "surface, 2 voxels") 120 40 +dia_gold 11 :first) 200 56)
 (dia-put s 'voxels (dia-box '("voxels" "matter, a voxel") 120 40 +dia_red 11 :first) 200 112)
 (dia-put s 'inks (dia-box '("inks" "which matter") 120 40 +dia_red 11 :first) 200 168)
 (dia-put s 'cells (dia-box '("cells" "material, a cell," "and room about it") 120 56 +dia_green 11 :first) 200 224)

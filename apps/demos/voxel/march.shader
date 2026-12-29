@@ -77,21 +77,41 @@
 		((clear head rest_at x y z) 1.0)
 		(:t 0.0)) 0.0 (float (how-of head))))
 
-;those of a place, blended of the eight blocks about it: each has a plane,
-;its own surface as near as it knows, and how far off that the place is is
-;what is blended, the nearer a block is to its surface the more of it. By a
-;wall the world ends at, which the bits of +vox_ends, the last block goes on
-;as it is, and none of the other side is in it
-(defun lean-at :vec4 (:vec3 p :int which)
-	(defq q (- (/ p (float +vox_block)) 0.5) i (floor q) f (- q i) out (vec4 0.0) all 0.0)
-	(for (k 0 8)
-		(defq o (vec3 (float (logand k 1)) (float (logand (>> k 1) 1)) (float (>> k 2))) w (vec3 (if (> (:x o) 0.5) (:x f) (- 1.0 (:x f))) (if (> (:y o) 0.5) (:y f) (- 1.0 (:y f))) (if (> (:z o) 0.5) (:z f) (- 1.0 (:z f)))))
-		(defq on_block (+ i o))
-		(if (/= which 0) (setq on_block (floor (held-in on_block (float +vox_blocks) which))))
-		(defq of (lean-of on_block) off (+ (:w of) (* (float +vox_block) (dot (:xyz of) (- q on_block))))
-			much (/ (+ (* (:x w) (:y w) (:z w)) 0.0001) (+ 1.0 (* (:w of) (:w of)))))
-		(setq all (+ all much) out (+ out (* much (vec4 (:xyz of) off)))))
-	(/ out all))
+;one of those by a place, by which it is each way. By a wall the world ends
+;at, which the bits of +vox_ends, the last goes on as it is, and none of the
+;other side is in it
+(defun dist-by :float (:vec3 on :int which)
+	(dist-of (if (= which 0) on (floor (held-in on (float +vox_dists) which)))))
+
+;how far off its surface a place is, blended of the eight about it
+(defun dist-at :float (:vec3 p :int which)
+	(defq q (/ p (float +vox_dist)) i (floor q) f (- q i) out (vec2 0.0))
+	(for (k 0 4)
+		(defq y (float (logand k 1)) z (float (>> k 1)) much (* (if (= (logand k 1) 0) (- 1.0 (:y f)) (:y f)) (if (= (>> k 1) 0) (- 1.0 (:z f)) (:z f))))
+		(setq out (+ out (* much (vec2 (dist-by (+ i (vec3 0.0 y z)) which) (dist-by (+ i (vec3 1.0 y z)) which))))))
+	(mix (:x out) (:y out) (:x f)))
+
+;the way out of it there: how fast that goes up each way, by a curve through
+;the 27 about it, that has no crease where the eight change as the blend of them has
+(defun curve-by :vec3 (:float t)
+	(vec3 (* 0.5 (- 0.5 t) (- 0.5 t)) (- 0.75 (* t t)) (* 0.5 (+ 0.5 t) (+ 0.5 t))))
+
+(defun curve-up :vec3 (:float t)
+	(vec3 (- t 0.5) (* -2.0 t) (+ t 0.5)))
+
+(defun one-of :float (:vec3 three :int n)
+	(if (= n 0) (:x three) (if (= n 1) (:y three) (:z three))))
+
+(defun way-at :vec3 (:vec3 p :int which)
+	(defq q (/ p (float +vox_dist)) i (floor (+ q 0.5)) f (- q i) by_x (curve-by (:x f)) by_y (curve-by (:y f)) by_z (curve-by (:z f))
+		up_x (curve-up (:x f)) up_y (curve-up (:y f)) up_z (curve-up (:z f)) out (vec3 0.0 0.0001 0.0))
+	(for (k 0 3)
+		(for (j 0 3)
+			(defq mid (+ i (vec3 0.0 (float (- j 1)) (float (- k 1))))
+				row (vec3 (dist-by (- mid (vec3 1.0 0.0 0.0)) which) (dist-by mid which) (dist-by (+ mid (vec3 1.0 0.0 0.0)) which))
+				flat (dot row by_x) by_j (one-of by_y j) by_k (one-of by_z k))
+			(setq out (+ out (vec3 (* (dot row up_x) by_j by_k) (* flat (one-of up_y j) by_k) (* flat by_j (one-of up_z k)))))))
+	(normalize out))
 
 ;how far in from where it was carved a flat face is taken to be: if it is
 ;square to the voxels a little out, so what is met is the voxels' own faces, and
@@ -111,7 +131,7 @@
 (defun spread-of :float (:vec4 face_a :vec3 block_a :vec4 face_b :vec3 block_b)
 	(dot (- (:xyz face_a) (:xyz face_b)) (- block_a block_b)))
 
-;those of a place on what is faceted: the planes of the same eight are not
+;those of a place on what is faceted: the planes of the eight blocks about it are not
 ;blended but meet. Two whose ways out spread meet outwards, at an edge, so a
 ;place is out of the solid by whichever it is the further out of. Two whose
 ;ways close in meet in a corner, so it is in the solid if it is in either. Of
@@ -139,14 +159,13 @@
 		(if (> (:w edge) (:w under)) edge under)
 		(if (< (:w nook) (:w over)) nook over)))
 
-;the way out of what is smooth, by how its cell is, the bits of +vox_is, and
-;how far off its surface a place is
-(defun smooth-at :vec4 (:vec3 p :int which how)
-	(if (= (logand how +vox_is_faceted) 0) (+ (lean-at p which) (vec4 0.0 0.0 0.0 sunk)) (facet-at p which)))
-
-;how far off that a place is taken to be, below 0 in it
+;how far off what is smooth a place is, below 0 in it, by how its cell is, the
+;bits of +vox_is; and the way out of it with that
 (defun off-at :float (:vec3 p :int which how)
-	(:w (smooth-at p which how)))
+	(if (= (logand how +vox_is_faceted) 0) (+ (dist-at p which) sunk) (:w (facet-at p which))))
+
+(defun smooth-at :vec4 (:vec3 p :int which how)
+	(if (= (logand how +vox_is_faceted) 0) (vec4 (way-at p which) (+ (dist-at p which) sunk)) (facet-at p which)))
 
 ;how far off a ray meets a voxel, and which face it came in by, a +vox_face:
 ;if it began in one that is by, the wall of the world it came in at, where a

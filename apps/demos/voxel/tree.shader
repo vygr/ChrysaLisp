@@ -4,16 +4,20 @@
 ; in the pool, only what can not be told without it: the voxels of a cell that is in
 ; part full, and which of its two inks each is. All else costs its two ints.
 ;
-; The leans are apart, by pieces of 4 blocks each way, ./pack_leans.shader, as
-; eight at once are blended, across cells: a table that is small says where
-; each piece is, and those that nothing asks of are all the one.
+; How far off its surface a place is is apart, by pieces of 2 cells each way,
+; ./pack_dists.shader, as eight at once are blended, across cells: a table that
+; is small says where each piece is, and those that nothing asks of are all
+; the one. The leans of what is faceted are kept so too, ./pack_leans.shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./layout.shader")
 (import "./lean.shader")
+(import "./dist.shader")
 
 (defbuffer tree :int :read)
 (defbuffer pool :int :read)
+(defbuffer dist_table :int :read)
+(defbuffer dist_pool :int :read)
 (defbuffer lean_table :int :read)
 (defbuffer lean_pool :int :read)
 
@@ -55,6 +59,15 @@
 (defun inks-of :int (:int rest_at x y z)
 	(if (= (logand rest_at +vox_has_inks) 0) (return 0))
 	(elem-get pool (+ (* (+ (logand rest_at +vox_place_low) (if (/= (logand rest_at +vox_has_voxels) 0) 1 0)) +vox_ints) (which-int x y z))))
+
+;how far off its surface a place is, one of those kept, by which it is each
+;way, the cube going round
+(defun dist-of :float (:vec3 on)
+	(defq x (logand (int (:x on)) +vox_dists_low) y (logand (int (:y on)) +vox_dists_low) z (logand (int (:z on)) +vox_dists_low)
+		place (elem-get dist_table (piece-index (>> x +vox_dist_piece_bits) (>> y +vox_dist_piece_bits) (>> z +vox_dist_piece_bits)))
+		four (elem-get dist_pool (+ (* place +vox_dist_ints)
+			(logior (logand (>> x 2) 1) (<< (logand y +vox_dist_piece_low) 1) (<< (logand z +vox_dist_piece_low) 4)))))
+	(dist-unpack (logand (>> four (* (logand x 3) 8)) +vox_byte)))
 
 ;the way out of a block, the cube going round, and how far off a surface its
 ;middle is

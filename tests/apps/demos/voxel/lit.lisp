@@ -1,5 +1,9 @@
 (report-header "Voxel's shaders: each in every language a GPU is given, and what a place gives back of a light")
 
+;its shaders are found by the folder as it runs
+;stands on the files of apps/demos/voxel .shader
+;assures apps/demos/voxel/lit apps/demos/voxel/march apps/demos/voxel/layout apps/demos/voxel/given apps/demos/voxel/space apps/demos/voxel/marble_bake apps/demos/voxel/road_bake apps/demos/voxel/walls_bake
+
 (import "tests/lib/gpu/shaders/shade_kit.inc")
 (import "apps/demos/voxel/grid.inc")
 
@@ -10,10 +14,14 @@
 		(defq program (shader-load (cat +vox_root file)))
 		(and (nempty? (shader-msl-kernel program)) (nempty? (shader-spirv-kernel program))))
 	vox_makers))
+(assert-true "and each sheet it lays on, for the tool that makes it" (every (lambda (file)
+		(defq program (shader-load (cat +vox_root file)))
+		(every (# (every (const nempty?) (%0 vl_sky program))) (list shader-glsl-pair shader-msl-pair shader-spirv-pair)))
+	'("marble_bake.shader" "road_bake.shader" "walls_bake.shader")))
 (assert-list-eq "its pictures are the lamps, the table of what a colour is of after them, those of space, the panels of a hull, the veins of stone, walls, and a road"
 	'(lamps colours sky planet_map planet_info planet_cloud panels_bump marble_veins wall_sheet road_grain)
 	(map (const first) (shader-textures vl_lit)))
-(assert-list-eq "its buffers are a world's, the tree first" '(tree pool lean_table lean_pool) (map (const first) (shader-buffers vl_lit)))
+(assert-list-eq "its buffers are a world's, the tree first" '(tree pool dist_table dist_pool lean_table lean_pool) (map (const first) (shader-buffers vl_lit)))
 (assert-list-eq "and each is at its +vox_slot" (list +vox_slot_size +vox_slot_lamps +vox_slot_colours +vox_slot_sky +vox_slot_panels +vox_slot_road)
 	(cat (list (length (shader-textures vl_lit))) (map (# (find %0 (map (const first) (shader-textures vl_lit)))) '(lamps colours sky panels_bump road_grain))))
 

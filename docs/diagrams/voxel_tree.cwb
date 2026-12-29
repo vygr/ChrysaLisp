@@ -1,6 +1,6 @@
 ((:Emap 1)
 	:version 1
-	:width 629
+	:width 670
 	:height 453
 	:background 0
 	:style :plain
@@ -852,7 +852,7 @@
 					:stroke
 					0
 					:text
-					"the leans, 64 ints to a piece of 4 by 4 by 4 blocks"
+					"how far off, 512 bytes to a piece of 16 by 16 by 16 voxels"
 					:font
 					"fonts/OpenSans-Bold.ctf"
 					:font_size
@@ -1149,12 +1149,12 @@
 									:stroke
 									0
 									:text
-									"the way out, and how far off"
+									"a byte to each second voxel"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										61.28625
+										64.62909
 										32.00000
 									)
 								)

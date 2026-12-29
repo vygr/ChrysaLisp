@@ -83,7 +83,7 @@
 			(setq px (+ qx 0.01) py (+ qy 0.005)))))
 ;the surface that the blocks say goes through them
 (dia-shape s (cwb-d-line (+ +left_at (in 1.2)) (+ +top (in 8.0)) (+ +left_at (in 8.0)) (+ +top (in 3.8))) :stroke 0xff2f7f4c :width 2.4)
-(dia-say s "green: where the leans of the" +left_at 206 11)
-(dia-say s "blocks say the surface is, which" +left_at 220 11)
+(dia-say s "green: where how far off it is" +left_at 206 11)
+(dia-say s "says the surface goes, which" +left_at 220 11)
 (dia-say s "is what is met, not a voxel's face" +left_at 234 11)
 (diagram "voxel_leap" (dia-scene-doc s))

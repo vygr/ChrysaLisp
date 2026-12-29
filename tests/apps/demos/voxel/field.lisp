@@ -1,4 +1,8 @@
-(report-header "Voxel's fields: no cell of its halls, its station, its city, its chapel or its library is of more than the two colours it can have")
+(report-header "Voxel's fields: no cell of its halls, its station, its city, its chapel, its library or its garden is of more than the two colours it can have")
+
+;its shaders are found by the folder as it runs
+;stands on the files of apps/demos/voxel .shader
+;assures apps/demos/voxel/field
 
 (import "tests/lib/gpu/shaders/shade_kit.inc")
 (import "apps/demos/voxel/grid.inc")
@@ -99,3 +103,15 @@
 	(list (vf-square? (vf_faced vf_corner +vox_scene_chapel)) (vf-square? (vf_smooth vf_corner +vox_scene_chapel))))
 (assert-list-eq "a buttress and a spire are cut, a window's roll is smooth, and a tower's wall is as its voxels are" (list +vox_is_cut +vox_is_cut +vox_is_smooth 0)
 	(map (# (vf_manner (apply (const doubles) (map (const n2d) %0)) +vox_scene_chapel)) '((672 368 512) (680 752 960) (624 296 576) (680 200 968))))
+;a rope over the way between two gardens, by a place in one of its strands: over the wall from that is no strand
+(defq vf_field (shader-vp-func vf_shader 'field))
+(assert-list-eq "the strands of a rope go round one another, the one side of the wall no mirror of the other" '(:t :nil)
+	(map (# (< (vf_field (apply (const doubles) (map (const n2d) %0)) +vox_scene_garden) +double_0)) '((9 239 587) (1015 239 587))))
+(vf-true "the floor by the feet of the things that stand at its corners" +vox_scene_garden
+	(list '(88 15 35) '(1 0 0) 16) (list '(88 15 27) '(1 0 0) 12) (list '(24 15 92) '(1 0 0) 16) (list '(24 15 35) '(1 0 0) 16))
+;the garden's middle is at 64 30 64, its floor at 15, and its things 43 out from that, their middles at 30
+(vf-true "the garden's pool, its rim and its floor, and a thing's foot" +vox_scene_garden
+	(list '(38 13 64) '(1 0 0) 60) (list '(38 14 64) '(1 0 0) 70) (list '(38 15 64) '(1 0 0) 74) (list '(107 14 64) '(0 1 0) 8))
+(vf-true "its knot, and each of the things" +vox_scene_garden (list '(40 44 64) '(1 0 0) 48)
+	(list '(98 30 62) '(1 0 0) 18) (list '(86 30 94) '(1 0 0) 18) (list '(56 30 107) '(1 0 0) 18) (list '(26 30 94) '(1 0 0) 18)
+	(list '(13 30 64) '(1 0 0) 18) (list '(26 30 34) '(1 0 0) 18) (list '(56 26 21) '(1 0 0) 18) (list '(86 30 34) '(1 0 0) 18))

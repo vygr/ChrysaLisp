@@ -9330,7 +9330,7 @@
 					:stroke
 					0
 					:text
-					"green: where the leans of the"
+					"green: where how far off it is"
 					:font_size
 					11
 					:pos
@@ -9350,7 +9350,7 @@
 					:stroke
 					0
 					:text
-					"blocks say the surface is, which"
+					"says the surface goes, which"
 					:font_size
 					11
 					:pos

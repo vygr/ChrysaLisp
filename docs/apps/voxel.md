@@ -15,7 +15,7 @@ material or a lamp of your own, and what it costs.
 
 * The cube goes round, each way that its world does: what flies out by one
   face comes in by the one opposite, and so does what is seen. The city,
-  the halls and the chapel have a top and a bottom, and the station has space on every
+  the halls, the chapel and the garden have a top and a bottom, and the station has space on every
   side. The haze is thin for most of the way, and thick by the distance at
   which the same thing would be seen twice. The widest lenses do see one
   twice.
@@ -23,7 +23,7 @@ material or a lamp of your own, and what it costs.
 * Any world can be cut out of itself, a solid cube hung in its own sky, and looked
   at from outside. See "From Outside".
 
-* Nine worlds, each carved on the GPU as it is asked for, from a field, solid
+* Ten worlds, each carved on the GPU as it is asked for, from a field, solid
   where that is below 0. They are under "The Worlds".
 
 * Ink and paper: a cell has two colours, and a colour that is none is seen
@@ -42,8 +42,9 @@ material or a lamp of your own, and what it costs.
   what glows by night alone.
 
 * Smooth or square: a bit of a cell says its voxels are of a surface that is
-  smooth. Each block of 4 by 4 by 4 keeps which way is out of it and how far
-  off the surface is, and the ray meets that surface, not the voxel's face.
+  smooth. How far off the surface is is kept at each second voxel, and the ray
+  meets that surface, not the voxel's face. What is of cut stone keeps the
+  plane of a face to each block of 4 by 4 by 4 instead.
 
 * Light: the sun by day and the moon by night, with their shadows, corners
   and hollows that are darker, and lamps in the worlds, balls, square lanterns
@@ -97,13 +98,22 @@ material or a lamp of your own, and what it costs.
    in the head of it. Each book is as high and as thick as it is, and most
    are in sets.
 
+10. **Garden**: what a voxel can be, on plinths that grow out of the floor, and
+   no end to it. A gold knot hangs over a pool with ripples on it, and
+   round that are a ball made four ways, smooth, in cut faces, in voxels and in
+   whole cells; a ball of the one sheet, copper on the one side and jade on the
+   other, that never meets itself; drops of chrome run together; a twisted
+   post; balls in balls with a light in the middle; a band with only the one
+   side; a sponge, holes in holes, with a bite out of it; and a knot in a bubble. Ropes of
+   stone go up out of the hills and over the ways to the next garden.
+
 The caves, the noise, the isles, the shapes and the library go round every way. Leaves and
 grass are left as voxels with their edges, and what is built is flat and crisp
 or smooth and round.
 
 ## Using it
 
-* The toolbar: the world, 1 to 9; hold it still or go on; how it is drawn,
+* The toolbar: the world, 1 to 10; hold it still or go on; how it is drawn,
   all of it, no shadows, no occlusion, plain, or how many steps each ray
   took; who flies it, itself or you; the craft's lamp; the world from outside;
   and the song before, play or pause and the song after, of the user's Jukebox
@@ -111,7 +121,7 @@ or smooth and round.
 
 * The slider under it: the time of day.
 
-* `1` to `9` are the worlds, `O` goes outside and back in, `L` is the lamp,
+* `1` to `9` are the worlds, `0` is the tenth, `O` goes outside and back in, `L` is the lamp,
   `Esc` holds it still, `-` and `=` are slower and faster, and the wheel is the
   lens, nearer or further.
 
@@ -144,7 +154,7 @@ seen in section, in the colours it has inside, so the caves are a slab of rock
 sawn through and the halls are a doll's house, all their storeys at once.
 
 A world that ends may be left without `O`, by the walls it ends at: the station
-by any of them, to look back at it, and the city, the halls and the chapel by the top. In
+by any of them, to look back at it, and the city, the halls, the chapel and the garden by the top. In
 space the eye may go two cubes out, and as far from any world cut out, but over
 one in the air that is not, a quarter of one.
 Left to itself out there, the craft heads back in.
@@ -167,7 +177,8 @@ The cube is not one grid but a grid in a grid in a grid, and each has its own
 to say of the world, at the size that is right for it. Light changes from
 room to room, so a room of 128 voxels has it. A material goes over a wall and
 not a speck, so a cell of 8 has that. Which way a surface faces is a thing of
-its shape close by, so a block of 4 has that. All that is left for a voxel is
+its shape close by, so a block of 4 has that where it is cut, and where it is
+smooth how far off it is has a place to each second voxel. All that is left for a voxel is
 its matter: is it there, and which of its cell's two is it. That is what a
 Spectrum did with its screen, a bit a pixel and the colour by the 8 by 8, and
 here there are three more sizes of it, and one more way to go.
@@ -199,7 +210,7 @@ docs/diagrams/voxel_cell.cwb
 Five grids of 32 bit ints say all there is to a world. The table of materials
 is one more, two ints to each. Whole, the five are 330 MB, most of that the two
 bits of each voxel. They are only ever that while a world is made: what is kept
-of them, and looked through, is a tree of 21 to 84 MB, see "The tree" below.
+of them, and looked through, is a tree of 25 to 130 MB, see "The tree" below.
 
 ```image
 docs/diagrams/voxel_bits.cwb
@@ -218,8 +229,11 @@ docs/diagrams/voxel_bits.cwb
   cells off the nearest thing is, 16 at most.
 
 * **leans**, an int a block: the way out of what is solid, and how far off
-  the surface truly is, to a small part of a voxel. A bit a voxel makes
-  steps. This is what makes a ball round, and a mirror true.
+  its surface is. What is faceted has the planes of its faces from them.
+
+* What is smooth has a byte at each second voxel each way, how far off the
+  surface truly is, `dist.shader`. A bit a voxel makes steps. This is what makes a ball
+  round, and a mirror true. They are made for the tree alone, and never whole.
 
 * **voxels** and **inks**, an int to a slab of 4 by 4 by 2, a bit a voxel.
   Two of them are a block, so two that are 0 are a block with nothing in it.
@@ -248,26 +262,28 @@ that is full of one colour keep nothing, and are about four cells in five even o
 What a ray asks first is the first int, so what is open or solid all through is
 known without going any further.
 
-The leans are kept apart. Eight blocks are blended for a place on what is
-smooth, and by the corner of a cell those are of eight cells, so with the leans
-in the cell a frame took a third longer: eight pointers, each to somewhere else. They are in pieces
-of 4 blocks each way, two cells, and a table of 1 MB says where each piece is.
-For five places in six the eight blocks are in one piece or two. A piece is kept if a ray can come
-to a smooth surface within reach of it: the look into hollows goes 15 voxels
-out, the furthest that anything asks. All the rest lead to one piece that is deep in.
+How far off the surface is is kept apart. Eight of those are blended for a
+place on what is smooth, and by the corner of a cell they are of eight cells,
+and kept by the cell each would be behind a pointer to somewhere else. They are in
+pieces of 16 voxels each way, two cells, 512 bytes each, and a table of 1 MB says
+where each piece is. A piece is kept if a ray can come to a smooth surface within
+reach of it: the look into hollows goes 15 voxels out, the furthest that
+anything asks. All the rest lead to one piece that is deep in. The leans of
+what is faceted are kept the same way, only by such surfaces, so most worlds have none.
 
-What is the same in every world is the 17 MB of the cells and the table. The rest is by what is there:
+A byte says 16 voxels each way, by the square of it, so by the surface it is
+to the 50th of a voxel and far off to the 8th. How steep the field is where it was
+asked is divided out, or a world whose field is not a true distance would be
+met too soon or too late.
 
-* The city, of flat things, has 3 MB more, and the station 4.
+What is the same in every world is the 19 MB of the cells and the two tables. The rest is by what is there:
 
-* The chapel, the shapes and the library have 16 to 26.
+* The city, of flat things, and the station have 6 MB more.
 
-* The isles have 30, and the noise, the halls and the caves, which have the most
-  surface for their size, 63 to 66.
+* The chapel, the garden, the shapes and the library have 31 to 45.
 
-No frame is changed by it, not by one bit of one pixel. Each of the nine worlds
-was drawn from the whole grids and from the tree, from inside and from out of
-it, and the pictures are the same files.
+* The isles have 55, and the noise, the caves and the halls, which have the most
+  surface for their size, 104 to 112.
 
 ### Who fills them, and who asks
 
@@ -290,13 +306,15 @@ from.
 docs/diagrams/voxel_leap.cwb
 ```
 
-In a cell that is smooth or faceted it does not stop at the face of a voxel. The leans
-of the eight blocks about it, mixed by how near each is, say where the
-surface goes through, and that is what it meets.
+In a cell that is smooth or faceted it does not stop at the face of a voxel. How far
+off the surface is, blended of the eight bytes about it, is asked where the ray
+goes into the voxel and where it goes out. If it is in the solid at the second,
+the surface is between the two, and that is what it meets. If not, the ray goes
+on through. The voxels only say where to look.
 
 ### How a place is lit
 
-The same eight blocks serve what is faceted, but are not blended. Each has the
+What is faceted has the eight blocks about a place, and they are not blended. Each has the
 plane of one face. Where two blocks' ways out spread from one to the other the
 planes meet at an edge, and the solid is what is under both. Where they close
 in they meet in a corner, and it is what is under either. A face that is square
@@ -310,8 +328,11 @@ out its light, in this order:
   eight voxels about it vote for ink or paper, so the line between the two is
   a curve and not a stair.
 
-* **Which way it faces**, a voxel's face, or the lean of the blocks. A sheet of
-  panels or of a road's stones bends that a little.
+* **Which way it faces**, a voxel's face, a facet's, or on what is smooth the
+  way that how far off the surface is goes up the fastest. That is by a curve
+  through the 27 bytes about it: the eight alone have a crease at each
+  second voxel, and a mirror shows them all. A sheet of panels or of a road's stones
+  bends it a little.
 
 * **The sun or the moon.** A ray goes that way for 512 voxels, and what is met
   near the end of that shades less. Through a clear pane it goes on, in the
@@ -359,8 +380,9 @@ The files are in `apps/demos/voxel`:
   cell is.
 
 * `marks.shader`, `seen.shader` and `pieces.shader`: what of them has to be kept.
-  `sums.shader` and `place.shader`: where it goes. `pack.shader` and
-  `pack_leans.shader`: the tree made. `tree.shader`: the tree read.
+  `sums.shader` and `place.shader`: where it goes. `pack.shader`,
+  `pack_dists.shader` and `pack_leans.shader`: the tree made. `tree.shader`: the
+  tree read. `dist.shader` and `lean.shader`: what a byte and a lean say.
 
 * `layout.shader`: where a place is in the grids, and the ways in and out of
   the cube. `march.shader`: the ray. `lit.shader`: the light of what it meets.
@@ -392,8 +414,8 @@ world that goes round has to be the same at both walls: its waves go a whole
 number of times into 512, and what is picked by chance is picked by a place
 that has gone round.
 
-`field` need not be a true distance, but it may not say it is further than it
-is by much, as the leans are worked out from how steep it is.
+`field` need not be a true distance. How far off the surface is is worked out
+from how steep it is, a voxel to each side.
 
 ### A new material
 
@@ -445,8 +467,8 @@ stretched with them and still ends where the cells do.
 
 ### Building to the grid
 
-A cell has two colours and a block has one lean, so what is built has to be
-laid out with them in mind, as a Spectrum's screen was.
+A cell has two colours, and how far off a surface is is known at each second
+voxel, so what is built has to be laid out with them in mind, as a Spectrum's screen was.
 
 * Flat things go on the lines of the cells, every 4 steps, and no cell is of
   more than two materials. One of three has a colour that is wrong, a square
@@ -456,8 +478,9 @@ laid out with them in mind, as a Spectrum's screen was.
   not out on the flat. A circle of another colour on a floor is a stair, so
   a floor is of whole tiles.
 
-* What is round is two blocks through at the least, 8 voxels. A thinner one
-  has not the leans to be smooth by.
+* What is round is 8 voxels through at the least, and a sheet of glass 5. Between
+  two places it is known at, a thinner one is lost, and has holes in it. What is smooth is
+  drawn a little thinner than it is, 0.9 of a voxel on each side.
 
 * What is flat and square to the grid is crisp. An edge of colour that runs
   slantwise, a rib of gold in a vault, is put to the vote of the eight
@@ -496,20 +519,21 @@ laid out with them in mind, as a Spectrum's screen was.
 * What is of two colours, picked voxel by voxel, as grass is, is of one of them
   within a cell of anything else.
 
-The tests ask the fields of the halls, the station, the city, the chapel and the library for cells, and
+The tests ask the fields of the halls, the station, the city, the chapel, the library and the garden for cells, and
 fail at one of more than two colours, `tests/apps/demos/voxel/field.lisp`.
 
 ## What it costs
 
-A world is 21 to 84 MB, by how much surface it has. It is made once, when it
+A world is 25 to 130 MB, by how much surface it has. It is made once, when it
 is asked for, in a tenth to a third of a second on an M4 Max once the kernels are built, and only read after
 that, so a frame costs by the pixel: how many steps its ray takes, and how many
 more rays what it meets asks for. While it is made its grids are on the GPU
-whole, 470 MB for that moment at most.
+whole, some 480 MB of its memory for that moment at most.
 
 The tree is quicker to look through than the pictures the grids once were, for all that it has
-more to follow. On an M4 Max the frame of 1024 by 768 it takes longest over, in the halls,
-went from 9.6 ms of the GPU to 8.7, and the 18 that were timed from 1 to 25 parts in 100 less.
+more to follow, and so is how far off a surface is than the planes of blocks it
+once was. On an M4 Max the frame of 1024 by 768 of the nine first worlds it takes longest over, in the halls,
+went from 9.6 ms of the GPU to 8.7 by the first, and to 6.7 by the second.
 
 On an M4 a frame of the station of 900 by 700 pixels takes 2 to 4 ms of the GPU,
 and a window of 1036 by 851 is drawn 52 to 60 times a second, seen from

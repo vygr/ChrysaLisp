@@ -43,6 +43,8 @@
 						((= inks 0) (setq ink of inks 1))
 						(:t (setq papers (- papers 1) inks (- inks 1))))))))
 	(if (< ink 0) (setq ink paper))
+	;it is the lamp's if that is by it, and nearer than what the lamp hangs from
+	(defq mid_off (field (+ low cell_mid) scene) mid_lamp (lamp-off (+ low cell_mid) lamp))
 	(elem-set cells i (logior paper (<< blocks +vox_blocks_at)
-		(<< (if (and (< (lamp-off (+ low cell_mid) lamp) (float +vox_cell)) (> (field (+ low cell_mid) scene) 0.0)) (if (lamp-box lamp) 0 +vox_is_smooth) (manner low scene)) +vox_is_at)
+		(<< (if (and (> mid_off 0.0) (< mid_lamp (min mid_off (float +vox_cell)))) (if (lamp-box lamp) 0 +vox_is_smooth) (manner low scene)) +vox_is_at)
 		(<< ink +vox_ink_at))))

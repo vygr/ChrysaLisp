@@ -968,7 +968,7 @@ texture on an M4 Max, 2026-12-29, and 6 to 34 with only the bytes wanted
 taken from it. So ints go in a buffer.
 
 What is read together is kept together, or a tree costs more than the array it
-replaces. Voxel blends eight blocks that are most often of several cells. With them
+replaces. Voxel blended eight blocks that are most often of several cells. With them
 kept by the cell each was behind a pointer of its own, and a frame took some 30 parts in
 100 longer than from the flat array. In pieces of 4 by 4 by 4 of them, with a table small enough to
 stay in the GPU's cache, it is 9 at most. Where the top level's ints were, in pairs, apart or in

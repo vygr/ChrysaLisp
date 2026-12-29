@@ -21,6 +21,6 @@
 		(list 8 +dia_grey "The cube" "1024 voxels" "the world" '("goes round" "sun, moon, haze"))
 		(list 16 +dia_blue "A room" "128 voxels" "its light" '("a lamp: where," "and its colour"))
 		(list 2 +dia_green "A cell" "8 voxels" "its materials" '("ink and paper," "smooth or square," "or how open it is"))
-		(list 4 +dia_gold "A block" "4 voxels" "its surface" '("which way is out," "how far off it is"))
+		(list 4 +dia_gold "A block" "4 voxels" "its surface" '("a cut face's plane," "or how far off, by 2s"))
 		(list 1 +dia_red "A voxel" "1" "its matter" '("is it there," "is it the ink"))))
 (diagram "voxel_levels" (dia-scene-doc s))

@@ -1855,7 +1855,7 @@
 					:stroke
 					0
 					:text
-					"which way is out,"
+					"a cut face's plane,"
 					:font_size
 					11
 					:pos
@@ -1875,7 +1875,7 @@
 					:stroke
 					0
 					:text
-					"how far off it is"
+					"or how far off, by 2s"
 					:font_size
 					11
 					:pos

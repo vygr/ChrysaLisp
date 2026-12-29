@@ -48,8 +48,8 @@
 		foot (- top (* 150.0 (max 0.0 (- m 0.1)) (+ 0.8 (* 0.2 (sin (* 23.0 (:x at))) (sin (* 19.0 (:y at))))))))
 	(max (- (:y p) top) (- foot (:y p))))
 
-;rings and balls hung about, how big round and how thick a ring is, more
-;than a block or how it leans is lost, ./leans.shader
+;rings and balls hung about, how big round and how thick a ring is: less than
+;a few +vox_dist, ./dist.shader, and it is lost between them
 (defconst hoop 22.0 hoop_thick 3.5 hoop_ball 7.0)
 
 (defun set-of :float (:float d :vec3 q)
@@ -305,7 +305,7 @@
 	(length (by-well at)))
 
 ;how far round a middle a place is from the nearest of so many posts:
-;what is thinner than two blocks is lost between them, so they are few and stout
+;what is thinner than a few +vox_dist is lost between them, so they are few and stout
 (defun to-post :float (:vec2 at :float around many)
 	(* (- 0.5 (abs (- (fract (/ (* (atan2 (:y at) (:x at)) many) round)) 0.5))) (/ (* around round) many)))
 
@@ -510,10 +510,12 @@
 	(- -2.0 (by-frame (min (abs (:x q)) (abs (:z q))) (:y q))))
 
 ;the dome's glass, clear of the outside of what holds it, none of it in the
-;spokes
+;spokes, and half of how thick it is: as blended of a distance each
+;+vox_dist voxels it has holes in it if it is thinner
+(defconst dome_glass_half 1.25)
 (defun dome-glass :float (:vec3 q)
 	(defq out (max (abs (:x q)) (abs (:z q))) run (min (abs (:x q)) (abs (:z q))) in (- (length (+ q (vec3 0.0 glass_low 0.0))) glass_out 5.0))
-	(max (max (- (abs in) 1.0) (- (- glass_low) (:y q))) (cut-frame q)))
+	(max (max (- (abs in) dome_glass_half) (- (- glass_low) (:y q))) (cut-frame q)))
 
 ;a shuttle on each pad of the hangar, from its middle, its nose out: what is
 ;flat of it, its wings, its fins and what it stands on, and its hull
@@ -1137,6 +1139,203 @@
 	(defq q (in-stack p) h (:y q) m (max (abs (:x q)) (abs (:z q))) n (min (abs (:x q)) (abs (:z q))))
 	(if (and (> m case_face) (< m 60.0) (> h way_high) (< (abs (doorway n h)) 3.5)) +vox_is_cut 0))
 
+;a garden of what a voxel can be, on and on: a pool with a knot over it, and
+;round that eight things, each on a foot that grows out of the floor, and a rope
+;of two strands over each way to the next garden, grown out of its hills. How
+;high its floor is, how far out the things are and how high their middles, how
+;big round one is, and its foot: how big round, how high, and how far it
+;spreads into the floor
+(defconst yard (vec3 256.0 0.0 256.0) yard_floor 60.0 yard_out 172.0 yard_ways 8.0 yard_high 120.0 yard_big 28.0
+	foot_wide 18.0 foot_top 84.0 foot_melt 14.0
+	;how high its hills go, and how rough the line is where the grass begins
+	yard_hill 40.0 yard_ragged 0.06
+	;the pool: how big round, its bed and its water, how high that ripples, and
+	;how close, and the rim
+	pond 95.0 pond_bed 44.0 pond_top 51.4 pond_wave 0.45 pond_waves 0.42 pond_rim 4.5
+	;the knot: how high, how far round, how far out its strands are and how thick
+	knot_high 176.0 knot_out 62.0 knot_wide 22.0 knot_thick 10.0
+	;a rope: how high it goes, how far out its strands are, how thick, how
+	;many turns they make, and how far it spreads into a hill
+	rope_out 66.0 rope_wide 6.5 rope_thick 6.0 rope_turns 7.0 rope_melt 16.0
+	;how near what is of one colour a voxel is to be of it
+	yard_near 0.7)
+
+;the things
+(enums +vox_piece_of 0
+	(enum ways sheet drops twist nest band sponge bubble))
+
+;how far from two strands that go round one another as they go round a ring
+;flat about 0, so many turns: with a half over, the two are the one
+(defun strands :float (:vec3 p :float out wide thick turns)
+	(defq a (* turns (atan2 (:z p) (:x p))) flat (vec2 (- (length (:xz p)) out) (:y p)) on (vec2 (cos a) (sin a)))
+	(- (length (vec2 (- (abs (dot flat on)) wide) (- (* (:y flat) (:x on)) (* (:x flat) (:y on))))) thick))
+
+(defun big-knot :float (:vec3 q)
+	(strands (- q (vec3 0.0 knot_high 0.0)) knot_out knot_wide knot_thick 1.5))
+
+;how far into a garden's middle a place is, 1 there, 0 where its hills begin,
+;-1 at the corner of four, and how high its ground is
+(defun yard-in :float (:vec3 q)
+	(* 0.5 (+ (cos (* (:x q) turn)) (cos (* (:z q) turn)))))
+
+(defun yard-ground :float (:vec3 q)
+	(* 0.8 (- (:y q) yard_floor (* yard_hill (ease 0.0 1.0 (- (yard-in q)))))))
+
+;a place by the rope that stands across the way out on the side it is nearer
+;to, lying as a ring does, and that rope. How far over the wall between two
+;gardens it is has a sign, as strands the one side a mirror of the other
+;would never go round one another
+(defun by-rope :vec3 (:vec3 q)
+	(defq over (- (mod q world) (* world 0.5)) up (- (:y q) yard_floor))
+	(if (< (abs (:x over)) (abs (:z over))) (vec3 (:z q) (:x over) up) (vec3 (:x q) (:z over) up)))
+
+(defun rope :float (:vec3 q)
+	(* 0.7 (strands (by-rope q) rope_out rope_wide rope_thick rope_turns)))
+
+;which of the things a place is nearest to, and where that is from its middle,
+;which is on the lines of the cells
+(defun yard-way :float (:vec3 q)
+	(mod (floor (+ (* (/ (atan2 (:z q) (:x q)) round) yard_ways) 0.5 yard_ways)) yard_ways))
+
+(defun by-piece :vec3 (:vec3 q)
+	(defq a (* (yard-way q) (/ round yard_ways)) at (* (floor (+ (/ (* (vec2 (cos a) (sin a)) yard_out) cell_line) 0.5)) cell_line))
+	(- q (vec3 (:x at) yard_high (:y at))))
+
+;the ball made four ways, a quarter of it each, drawn apart: smooth, in cut
+;faces, in voxels, and in whole cells. Which quarter a place is in, 0 to 3
+(defconst quarter_gap 4.0 gem_edge 0.7071 gem_corner 0.5774)
+(defun quarter-of :int (:vec3 s)
+	(logior (if (< (:x s) 0.0) 2 0) (if (< (:z s) 0.0) 1 0)))
+
+(defun four-ways :float (:vec3 s)
+	(defq way (quarter-of s) from (- s (* quarter_gap (vec3 (if (< (:x s) 0.0) -1.0 1.0) 0.0 (if (< (:z s) 0.0) -1.0 1.0))))
+		off (cond
+			((= way 1)
+				(defq a (abs from))
+				(- (max (max (:x a) (max (:y a) (:z a))) (max (* gem_edge (max (+ (:x a) (:y a)) (max (+ (:y a) (:z a)) (+ (:x a) (:z a))))) (* gem_corner (+ (:x a) (:y a) (:z a))))) yard_big -2.0))
+			((= way 3) (ball (* (+ (floor (/ from cell_line)) 0.5) cell_line) yard_big))
+			(:t (ball from yard_big))))
+	(max off (- quarter_gap (min (abs (:x s)) (abs (:z s))))))
+
+;a sheet that parts all of a ball in two and never meets itself, how fast it
+;goes round, and how thick it is of what it goes by
+(defconst sheet_turn 0.3 sheet_half 0.55 sheet_steep 0.42)
+(defun sheet-side :float (:vec3 s)
+	(defq a (* s sheet_turn))
+	(+ (* (sin (:x a)) (cos (:y a))) (* (sin (:y a)) (cos (:z a))) (* (sin (:z a)) (cos (:x a)))))
+
+;drops that run together
+(defconst drops_melt 9.0)
+(defun drops :float (:vec3 s)
+	(defq d (melt (ball s 13.0) (ball (- s (vec3 14.0 9.0 4.0)) 9.0) drops_melt))
+	(setq d (melt d (ball (- s (vec3 -12.0 12.0 -6.0)) 8.0) drops_melt) d (melt d (ball (- s (vec3 3.0 -17.0 8.0)) 8.0) drops_melt))
+	(setq d (melt d (ball (- s (vec3 -10.0 -8.0 13.0)) 7.0) drops_melt))
+	(melt d (ball (- s (vec3 10.0 -4.0 -15.0)) 8.0) drops_melt))
+
+;a square post, turned more the higher it goes, and round at its edges
+(defconst twist_by 0.06 twist_half 9.0 twist_edge 4.0 twist_high 34.0)
+(defun twisted :float (:vec3 s)
+	(defq a (* (:y s) twist_by) on (vec2 (cos a) (sin a)) at (abs (vec2 (dot (:xz s) on) (- (* (:z s) (:x on)) (* (:x s) (:y on))))))
+	(max (* 0.8 (- (length (max (- at twist_half) (vec2 0.0))) twist_edge)) (- (abs (:y s)) twist_high)))
+
+;balls in one another, each with a way in from six sides, the inner one
+;turned half round, and a light in the middle
+(defconst nest_thick 2.5 nest_in 17.0 nest_core 8.0)
+(defun shell-in :float (:vec3 s :float big way_in)
+	(max (- (abs (- (length s) big)) nest_thick) (- way_in (min (length (:xz s)) (min (length (:xy s)) (length (:yz s)))))))
+
+(defun nest-inner :float (:vec3 s)
+	(shell-in (vec3 (* gem_edge (+ (:x s) (:z s))) (:y s) (* gem_edge (- (:z s) (:x s)))) nest_in 9.0))
+
+;a band with a half turn in it, so it has the one side: how far across it a
+;place is and how far off it
+(defconst band_out 20.0 band_half 8.0 band_thick 2.4)
+(defun band-at :vec2 (:vec3 s)
+	(defq a (* 0.5 (atan2 (:z s) (:x s))) flat (vec2 (- (length (:xz s)) band_out) (:y s)))
+	(vec2 (+ (* (:x flat) (cos a)) (* (:y flat) (sin a))) (- (* (:y flat) (cos a)) (* (:x flat) (sin a)))))
+
+(defun band-of :float (:vec3 s)
+	(defq at (band-at s))
+	(- (length (vec2 (max 0.0 (- (abs (:x at)) band_half)) (:y at))) band_thick))
+
+;a cube with a ninth of each side let through it, and of each of the 27 of it
+;the same, and again; with a bite out of it, and a ball in that
+(defconst sponge_side 54.0 bite_at (vec3 14.0 16.0 27.0) bite_big 22.0 bite_ball 13.0)
+(defun sponge :float (:vec3 s)
+	(defq d (crate s (vec3 (* 0.5 sponge_side))) side sponge_side)
+	(for (n 0 3)
+		(defq e (- (abs (- (mod (+ s (* 0.5 sponge_side)) side) (* 0.5 side))) (/ side 6.0)))
+		(setq d (max d (- (min (max (:x e) (:y e)) (min (max (:y e) (:z e)) (max (:z e) (:x e)))))) side (/ side 3.0)))
+	(max d (- bite_big (length (- s bite_at)))))
+
+;a bubble with a knot in it
+(defconst bubble_half 1.5)
+(defun in-bubble :float (:vec3 s)
+	(strands s 12.0 5.0 3.0 1.5))
+
+(defun piece-at :float (:vec3 s :int which)
+	(cond
+		((= which +vox_piece_of_ways) (four-ways s))
+		((= which +vox_piece_of_sheet) (max (ball s yard_big) (/ (- (abs (sheet-side s)) sheet_half) sheet_steep)))
+		((= which +vox_piece_of_drops) (drops s))
+		((= which +vox_piece_of_twist) (twisted s))
+		((= which +vox_piece_of_nest) (min (ball s nest_core) (min (shell-in s yard_big 14.0) (nest-inner s))))
+		((= which +vox_piece_of_band) (band-of s))
+		((= which +vox_piece_of_sponge) (min (sponge s) (ball (- s bite_at) bite_ball)))
+		(:t (min (- (abs (ball s yard_big)) bubble_half) (in-bubble s)))))
+
+;the pool's water and its rim, and what is let into the ground for it
+(defun pond-water :float (:vec3 q)
+	(defq out (length (:xz q)))
+	(max (- out pond) (- (:y q) pond_top (* pond_wave (sin (* pond_waves out)) (- 1.0 (ease (* 0.7 pond) pond out))))))
+
+(defun pond-edge :float (:vec3 q)
+	(ring (- q (vec3 0.0 yard_floor 0.0)) pond pond_rim))
+
+(defun garden :float (:vec3 p)
+	(defq q (- p yard) s (by-piece q) which (int (yard-way q)) out (length (:xz q))
+		d (max (yard-ground q) (- (max (- out pond) (- pond_bed (:y q))))))
+	(setq d (melt d (max (- (length (:xz s)) foot_wide) (- (:y q) foot_top)) foot_melt) d (melt d (rope q) rope_melt))
+	(min (min d (piece-at s which)) (min (big-knot q) (min (pond-water q) (pond-edge q)))))
+
+;what the eight are of
+(defun piece-of :int (:vec3 s :int which)
+	(cond
+		((= which +vox_piece_of_ways)
+			(defq way (quarter-of s))
+			(cond ((= way 0) +vox_mat_gold) ((= way 1) +vox_mat_blue) ((= way 2) +vox_mat_red) (:t +vox_mat_white)))
+		((= which +vox_piece_of_sheet) (if (> (sheet-side s) 0.0) +vox_mat_copper +vox_mat_jade))
+		((= which +vox_piece_of_drops) +vox_mat_chrome)
+		((= which +vox_piece_of_twist) +vox_mat_stone_blue)
+		((= which +vox_piece_of_nest) (cond ((< (ball s nest_core) yard_near) +vox_mat_lit) ((< (nest-inner s) yard_near) +vox_mat_gold) (:t +vox_mat_stone_white)))
+		((= which +vox_piece_of_band) (if (> (abs (:x (band-at s))) (- band_half 0.5)) +vox_mat_gold +vox_mat_lacquer))
+		((= which +vox_piece_of_sponge) (if (< (ball (- s bite_at) bite_ball) yard_near) +vox_mat_red +vox_mat_brass))
+		(:t (if (< (in-bubble s) yard_near) +vox_mat_gold +vox_mat_pane))))
+
+(defun garden-of :int (:vec3 p)
+	(defq q (- p yard) s (by-piece q) which (int (yard-way q)) out (length (:xz q)))
+	(cond
+		((< (min (big-knot q) (pond-edge q)) yard_near) +vox_mat_gold)
+		((< (piece-at s which) yard_near) (piece-of s which))
+		((and (< out pond) (< (:y q) yard_floor)) +vox_mat_water)
+		((< (rope q) yard_near) +vox_mat_stone_cream)
+		((and (< (length (:xz s)) (+ foot_wide 10.0)) (> (:y q) (+ yard_floor cell_line))) +vox_mat_stone_white)
+		((< (yard-in q) (* yard_ragged (- (ragged p) 0.5))) (if (> (yard-ground (+ q (vec3 0.0 (+ 3.0 (* 3.0 (ragged p))) 0.0))) 0.0) +vox_mat_grass +vox_mat_earth))
+		;its floor in squares of 4 cells
+		((< (fract (* 0.5 (+ (floor (/ (:x p) 16.0)) (floor (/ (:z p) 16.0))))) 0.25) +vox_mat_lacquer)
+		(:t +vox_mat_stone_cream)))
+
+;only two of the ball's quarters are not smooth, and one is cut, and nor is the sponge
+(defun garden-manner :int (:vec3 p)
+	(defq q (- p yard) s (by-piece q) which (int (yard-way q)))
+	(if (< (abs (:y s)) (+ yard_big cell_line))
+		(cond
+			((and (= which +vox_piece_of_ways) (< (length (:xz s)) (* 1.5 yard_big)))
+				(defq way (quarter-of s))
+				(return (cond ((= way 0) +vox_is_smooth) ((= way 1) +vox_is_cut) (:t 0))))
+			((and (= which +vox_piece_of_sponge) (< (length (:xz s)) (* 1.5 yard_big)) (> (length (- s bite_at)) (+ bite_ball cell_line))) (return 0))))
+	+vox_is_smooth)
+
 (defun field :float (:vec3 at :int scene)
 	(defq p (/ at fine))
 	(* fine (cond
@@ -1148,6 +1347,7 @@
 		((= scene +vox_scene_station) (station p))
 		((= scene +vox_scene_chapel) (chapel-at p))
 		((= scene +vox_scene_library) (library p))
+		((= scene +vox_scene_garden) (garden p))
 		(:t (shapes p)))))
 
 ;what a voxel is of, its middle there
@@ -1168,6 +1368,7 @@
 		((= scene +vox_scene_station) (station-of p))
 		((= scene +vox_scene_chapel) (chapel-of p))
 		((= scene +vox_scene_library) (library-of p))
+		((= scene +vox_scene_garden) (garden-of p))
 		((= scene +vox_scene_caves)
 			(defq a (sin (* (+ (:y p) (* 6.0 (ragged p))) turn 6.0)))
 			(cond ((> a 0.6) +vox_mat_moss) ((< a -0.7) +vox_mat_sand) ((> (sin (* (+ (:x p) (:z p)) turn 3.0)) 0.7) +vox_mat_blue) (:t +vox_mat_rock)))
@@ -1196,6 +1397,7 @@
 (defun manner :int (:vec3 at :int scene)
 	(if (= scene +vox_scene_towers) (return 0))
 	(if (= scene +vox_scene_library) (return (library-manner (/ (+ at (* 0.5 (float +vox_cell))) fine))))
+	(if (= scene +vox_scene_garden) (return (garden-manner (/ (+ at (* 0.5 (float +vox_cell))) fine))))
 	(if (= scene +vox_scene_chapel)
 		(return (chapel-manner (- (/ (+ at (* 0.5 (float +vox_cell))) fine) church))))
 	(when (= scene +vox_scene_station)

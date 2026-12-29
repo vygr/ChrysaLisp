@@ -65,7 +65,7 @@
 
 ;the worlds there are to carve
 (enums +vox_scene 0
-	(enum isles caves towers noise shapes halls station chapel library))
+	(enum isles caves towers noise shapes halls station chapel library garden))
 
 ;what is about a world: air, or space with the sun and a planet in it
 (enums +vox_sky 0
@@ -151,13 +151,16 @@
 	;the leans are kept by pieces of 4 blocks each way, 2 cells: how many
 	;there are each way, their bits, and the ints of one
 	+vox_piece 4 +vox_piece_low 3 +vox_piece_bits 2 +vox_piece_cells 2 +vox_pieces 64 +vox_pieces_low 63 +vox_pieces_bits 6 +vox_piece_ints 64
+	;and how far off the surface is, a byte each this many voxels each way, by
+	;the same pieces: how many the cube is across and a piece, and the ints of one
+	+vox_dist 2 +vox_dists 512 +vox_dists_low 511 +vox_dist_piece 8 +vox_dist_piece_low 7 +vox_dist_piece_bits 3 +vox_dist_ints 128
 	;how many cells, or pieces, are given their places in a pool at once
 	+vox_group 256)
 
 ;what a cell of it has to keep, ./marks.shader, the first two as above, and
-;whether it is full, is smooth, and can be seen, ./seen.shader
+;whether it is full, is smooth, is faceted, and can be seen, ./seen.shader
 (bits +vox_mark 0
-	(bit voxels inks full smooth seen))
+	(bit voxels inks full smooth faceted seen))
 (defq +vox_mark_kept (+ +vox_mark_voxels +vox_mark_inks))
 
 ;where each part of how a block leans begins, 12 bits of the way across, 12
@@ -175,10 +178,10 @@
 	(enum voxels cells inks leans lamps pieces cell_groups piece_groups))
 
 ;what a world is once made, in the order the frame's shader has them: the
-;picture of its lamps, then its tree and the pool of that, and the table of
-;its pieces of leans and the leans; and how many times it was made
+;picture of its lamps, then its tree and the pool of that, the table of
+;its pieces of how far off its surface is and those, and the same of its leans; and how many times it was made
 (enums +vox_part 0
-	(enum lamps tree pool lean_table lean_pool gen))
+	(enum lamps tree pool dist_table dist_pool lean_table lean_pool gen))
 
 ;what a ray came to a place by: a face of a voxel across x, y or z, none,
 ;or within one, at the surface that goes through it

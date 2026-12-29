@@ -10,7 +10,11 @@
 (assert-true "each size that is a mask and a shift too is all three" (every (const vn-power?) (list
 	(list +vox_wide +vox_wide_low +vox_wide_bits) (list +vox_cells_wide +vox_cells_wide_low +vox_cells_wide_bits)
 	(list +vox_leans_wide +vox_leans_wide_low +vox_leans_wide_bits) (list +vox_lamps +vox_lamps_low +vox_lamps_bits)
-	(list +vox_lamp_room +vox_lamp_place +vox_lamp_bits) (list +vox_px +vox_px_low +vox_px_bits))))
+	(list +vox_lamp_room +vox_lamp_place +vox_lamp_bits) (list +vox_px +vox_px_low +vox_px_bits)
+	(list +vox_piece +vox_piece_low +vox_piece_bits) (list +vox_pieces +vox_pieces_low +vox_pieces_bits)
+	(list +vox_dist_piece +vox_dist_piece_low +vox_dist_piece_bits))))
+(assert-list-eq "the pieces fill the cube, of blocks and of how far off, that a byte to each" (list +vox_blocks +vox_side +vox_dists (dec +vox_dists) (* +vox_dist_piece +vox_dist_piece +vox_dist_piece))
+	(list (* +vox_pieces +vox_piece) (* +vox_dists +vox_dist) (* +vox_pieces +vox_dist_piece) +vox_dists_low (* +vox_dist_ints +int_size)))
 (assert-list-eq "and the masks are of the sizes they go with" (list +vox_low +vox_cells_low +vox_blocks_low +vox_cell (* +vox_cell +vox_cell +vox_cell))
 	(list (dec +vox_side) (dec +vox_cells) (dec +vox_blocks) (<< 1 +vox_cell_bits) (* +vox_ints +vox_int_bits)))
 (assert-list-eq "the cube is so many cells, blocks and rooms each way" (list +vox_side +vox_side +vox_side)

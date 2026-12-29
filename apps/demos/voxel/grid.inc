@@ -108,7 +108,7 @@
 
 ;what is run to make a world, in this order
 (enums +vox_make 0
-	(enum lamps carve cells inks leans room_x room_y room_z marks seen pieces cell_sums piece_sums pack pack_leans))
+	(enum lamps carve cells inks leans room_x room_y room_z marks seen pieces facets cell_sums piece_sums facet_sums pack pack_dists pack_leans))
 
 ;how many rows and how wide each grid is, a +vox_map each
 (defq vox_sizes (list (list +vox_wide +vox_high) (list +vox_cells_wide +vox_cells_high) (list +vox_wide +vox_high) (list +vox_leans_wide +vox_leans_high)
@@ -127,19 +127,23 @@
 		(list "room.shader" +vox_map_cells (list +vox_make_cells +vox_make_room_y) (list (list 'axis +vox_axis_z)))
 		(list "marks.shader" +vox_map_cells (list +vox_make_room_z +vox_make_carve) '())
 		(list "seen.shader" +vox_map_cells (list +vox_make_marks) '())
-		(list "pieces.shader" +vox_map_pieces (list +vox_make_seen) '())
+		(list "pieces.shader" +vox_map_pieces (list +vox_make_seen) (list (list 'asks_of +vox_mark_seen) (list 'reach_far (const (n2d 15)))))
+		(list "pieces.shader" +vox_map_pieces (list +vox_make_seen) (list (list 'asks_of (+ +vox_mark_seen +vox_mark_faceted)) (list 'reach_far +double_0)))
 		(list "sums.shader" +vox_map_cell_groups (list +vox_make_marks) '())
 		(list "sums.shader" +vox_map_piece_groups (list +vox_make_pieces) '())
+		(list "sums.shader" +vox_map_piece_groups (list +vox_make_facets) '())
 		;what each has to keep first, (vox-pack), then what it is packed of
 		(list "pack.shader" +vox_map_cells (list +vox_make_marks +vox_make_room_z +vox_make_carve +vox_make_inks) '())
-		(list "pack_leans.shader" +vox_map_pieces (list +vox_make_pieces +vox_make_leans) '()))
-	;and of the last two, what (vox-pack) is given of each: the run, the one
+		(list "pack_dists.shader" +vox_map_pieces (list +vox_make_pieces +vox_make_lamps) '())
+		(list "pack_leans.shader" +vox_map_pieces (list +vox_make_facets +vox_make_leans) '()))
+	;and of the last three, what (vox-pack) is given of each: the run, the one
 	;that says how much each run of +vox_group keeps, the part of the world
 	;it makes, its pool the one after, how many ints of that to each, and to
 	;a unit of its pool, and how many units are in that before any
 	vox_packers (list
 		(list +vox_make_pack +vox_make_cell_sums +vox_part_tree 2 +vox_ints 0)
-		(list +vox_make_pack_leans +vox_make_piece_sums +vox_part_lean_table 1 +vox_piece_ints 1))
+		(list +vox_make_pack_dists +vox_make_piece_sums +vox_part_dist_table 1 +vox_dist_ints 1)
+		(list +vox_make_pack_leans +vox_make_facet_sums +vox_part_lean_table 1 +vox_piece_ints 1))
 	;the kernels once built, a (program kernel pace) each
 	vox_kernels (list))
 
@@ -173,19 +177,22 @@
 	;so many ints, 0 all, that the GPU's child reads too
 	(buf (* n +int_size)))
 
-(defun vox-deep (leans)
-	; (vox-deep buf) -> buf
-	;the first piece of the leans, that all not kept lead to
-	(times +vox_piece_ints (buf-set leans (* (!) +int_size) +type_int +vox_lean_deep))
-	leans)
+(defun vox-deep (world)
+	; (vox-deep world) -> world
+	;the first piece of how far off its surface is and of its leans, that all
+	;not kept lead to: as deep in it as can be said
+	(enum-bind +vox_part world dist_pool lean_pool)
+	(times +vox_dist_ints (buf-set dist_pool (* (!) +int_size) +type_int 0))
+	(times +vox_piece_ints (buf-set lean_pool (* (!) +int_size) +type_int +vox_lean_deep))
+	world)
 
 (defun vox-world ()
-	; (vox-world) -> (canvas buf buf buf buf num)
+	; (vox-world) -> (canvas buf buf buf buf buf buf num)
 	;one with nothing in it, a +vox_part each
-	(defq bufs (map (const vox-ints) (list (* +vox_cells_wide +vox_cells_high 2) +vox_ints (* +vox_pieces +vox_pieces +vox_pieces) +vox_piece_ints)))
+	(defq bufs (map (const vox-ints) (list (* +vox_cells_wide +vox_cells_high 2) +vox_ints (* +vox_pieces +vox_pieces +vox_pieces) +vox_dist_ints
+		(* +vox_pieces +vox_pieces +vox_pieces) +vox_piece_ints)))
 	(unless (every (const identity) bufs) (throw "Voxel, no shared memory for a world !" bufs))
-	(vox-deep (last bufs))
-	(cat (list (vox-shared +vox_lamps_wide +vox_lamps)) bufs '(0)))
+	(vox-deep (cat (list (vox-shared +vox_lamps_wide +vox_lamps)) bufs '(0))))
 
 (defun vox-reads (world)
 	; (vox-reads world) -> ((buf gen) ...)
@@ -202,8 +209,8 @@
 		(elem-set world part block)
 		block))
 
-(defun vox-pack (world bufs (run sums part top_ints unit_ints before))
-	; (vox-pack world bufs packer) -> :t | :nil
+(defun vox-pack (world bufs scene (run sums part top_ints unit_ints before))
+	; (vox-pack world bufs scene packer) -> :t | :nil
 	;a table and its pool, one of the vox_packers, made of what the runs
 	;before it have, and put in the world. Where each run of +vox_group
 	;begins in the pool is worked out here, of how much each keeps
@@ -219,7 +226,7 @@
 	(bind '(starts top pool) made)
 	(and kept (every (const identity) made)
 		(gpu-write starts 0 begins)
-		(shader-gpu-run-paced program kernel (shader-pack program '()) 0 n
+		(shader-gpu-run-paced program kernel (shader-pack program (list (list 'scene scene))) 0 n
 			(cat (list (elem-get bufs marks) starts) (map (# (elem-get bufs %0)) reads) (list top pool)) pace)
 		(vox-keep world part top (* n top_ints))
 		(vox-keep world (inc part) pool all)
@@ -243,10 +250,10 @@
 				(setq ok (shader-gpu-run-paced program kernel (shader-pack program (cat (list (list 'scene scene)) told))
 					0 n (push (map (# (elem-get bufs %0)) reads) out) pace))))
 		(list kernels vox_makers) 0 +vox_make_pack)
-	(when (setq ok (and ok (every (# (vox-pack world bufs %0)) vox_packers)
+	(when (setq ok (and ok (every (# (vox-pack world bufs scene %0)) vox_packers)
 				(gpu-read (elem-get bufs +vox_make_lamps) 0 (* +vox_lamps_wide +vox_lamps +int_size) (vox-block canvas) 0) :t))
 		(def canvas :picture_gen (inc (ifn (get :picture_gen canvas) 0)))
-		(vox-deep (elem-get world +vox_part_lean_pool))
+		(vox-deep world)
 		(elem-set world +vox_part_gen (inc (elem-get world +vox_part_gen))))
 	(each (const gpu-buffer-free) bufs)
 	ok)

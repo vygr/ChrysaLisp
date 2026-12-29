@@ -732,14 +732,14 @@
 									:stroke
 									0
 									:text
-									"leans"
+									"how far off"
 									:font
 									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										46.54541
+										30.16425
 										16.00000
 									)
 								)
@@ -754,12 +754,12 @@
 									:stroke
 									0
 									:text
-									"surface, a block"
+									"surface, 2 voxels"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										23.43024
+										20.92261
 										32.00000
 									)
 								)
