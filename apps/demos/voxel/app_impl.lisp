@@ -17,7 +17,7 @@
 (import "lib/consts/numbers.inc")
 (import "lib/consts/scodes.inc")
 (import "apps/media/jukebox/music.inc")
-(import "./grid.inc")
+(import "./asked.inc")
 
 ;A world of voxels, a bit each, 1024 of them each way, joined to itself at
 ;every face but those it ends at, +vox_ends, where it may be left and looked
@@ -34,10 +34,14 @@
 	(enum prev music next)
 	(enum run scene look fly lamp box day))
 
+;the keys the worlds are on, 1 the first of them and 0 the last, and a world's
+;number on show is its key
+(defq +scene_keys 10)
+
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
 (enums +select 0
-	(enum main tip music music_song music_tick timer))
+	(enum main tip music music_song music_tick carve_task carve_reply try_task try_reply timer))
 
 ;what is said of where a world is entered, *entries*
 (enums +entry 0
@@ -100,7 +104,7 @@
 	;bricks and slabs, ./bake_sheets.lisp
 	+wall_sheet "apps/demos/voxel/data/walls.cpm"
 	;the grain of a road, ./bake_sheets.lisp
-	+road_grain "apps/demos/voxel/data/road.cpm"
+	+road_grain "apps/demos/voxel/data/road.cpm" +wood_grain "apps/demos/voxel/data/wood.cpm"
 	;the ways a world may end, x, up and z
 	*ends_ways* (list +vox_ends_x +vox_ends_y +vox_ends_z)
 	;where each world is entered, in steps of +vox_fine voxels, the way that
@@ -140,6 +144,10 @@
 	;the step of the lens, and the lens, on its way to it
 	lens_step +lens_first lens (elem-get *lenses* +lens_first)
 	;the world, and the one wanted, carved between frames
+	;the child that carves them, ./child.lisp, the one it is at, one that
+	;has come and is to be put on and which that is, how many have, and when it was last asked
+	;and those that try its kernels, how many are left
+	jobs :nil tries :nil tries_left 0 carving :nil world_next :nil scene_next :nil worlds_come 0 carve_asked 0
 	world :nil colours :nil blanks (list) sheets :nil scene :nil scene_want +vox_scene_isles look +vox_look_all
 	;the pictures of space, the stars' and the planet's three, once they are
 	;wanted, and what the frame's shader is told of the planet's look
@@ -156,7 +164,7 @@
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Voxel" (+sym_close +sym_max +sym_min) +event_close)
 	(ui-flow _ (:flow_flags +flow_right_fill)
-		(. (ui-spinner *scene* (:value 1 :minimum 1 :maximum +vox_scene_size)) :connect +event_scene)
+		(. (ui-spinner *scene* (:value 1 :minimum 0 :maximum (dec +scene_keys))) :connect +event_scene)
 		(ui-tool-bar *run* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_run))
 		(. (ui-radio-bar *look* (+sym_layers +sym_filled_circle +sym_circle +sym_plain +sym_step)) :connect +event_look)
@@ -356,7 +364,7 @@
 	; (scene-ask which)
 	;another world wanted, carved before the next frame, the spinner told
 	(setq scene_want (max 0 (min (dec +vox_scene_size) which)))
-	(def *scene* :value (inc scene_want))
+	(def *scene* :value (% (inc scene_want) +scene_keys))
 	(.-> *scene* :layout :dirty_all))
 
 (defun space-made ()
@@ -412,14 +420,38 @@
 	(if on (fly-set +fly_auto))
 	(world-enter))
 
-(defun scene-carve ()
-	; (scene-carve)
-	;the world wanted, and the eye where it is entered, but where it was if
+(defun carve-want ()
+	; (carve-want)
+	;the world wanted asked for, if it is not the one here nor being made;
+	;and with none to ask for the child asked to stay, now and then
+	(defq now (pii-time))
+	(cond
+		(carving)
+		((nor (eql scene scene_want) (and world_next (eql scene_next scene_want)))
+			(setq carving scene_want carve_asked now)
+			(. jobs :add (list (carve-ask +carve_want_world scene_want))))
+		((> (- now carve_asked) +carve_stay)
+			(setq carve_asked now)
+			(. jobs :add (list (carve-ask +carve_want_stay 0))))))
+
+(defun carve-come (msg)
+	; (carve-come msg)
+	;a world the child has made, put on once nothing reads the last,
+	;(next-frame), or let go of if another is wanted by now
+	(when (= (getf msg +carve_told_want) +carve_want_world)
+		(defq which (getf msg +carve_told_num))
+		(setq carving :nil)
+		(when (= (setq scene_next which) scene_want)
+			(unless (setq world_next (carve-world msg (++ worlds_come)))
+				(throw "Voxel, no GPU here can carve it !" which)))))
+
+(defun scene-enter ()
+	; (scene-enter)
+	;the world that has come, and the eye where it is entered, but where it was if
 	;that is in the open and it is come back to, or it is out of one cut out,
 	;of voxels as big as those of the last
-	(unless (vox-carve world scene_want) (throw "Voxel, no GPU here can carve it !" scene_want))
 	(defq was scene was_size voxel_size)
-	(setq scene scene_want)
+	(setq world world_next world_next :nil scene scene_next)
 	(size-set (elem-get (elem-get *entries* scene) +entry_voxel))
 	(if (in-space?) (space-made))
 	(if (or (and was (nand boxed (> (out-by eye) +double_0) (every (const =) was_size voxel_size))) (solid-at? eye) (= (first eye) (second eye) (third eye) +double_0)) (world-enter)))
@@ -468,15 +500,19 @@
 
 (defun making ()
 	; (making) -> (what left)
-	(list "the world" (if (eql scene scene_want) 0 1)))
+	(list (if (> tries_left 0) "its kernels" "the world") (+ tries_left (if (eql scene scene_want) 0 1))))
 
 (defun next-frame ()
 	; (next-frame)
-	;the next frame, if the last is whole, the world carved afresh first if
-	;another is wanted: nothing reads the last then
+	;the next frame, if the last is whole, of the world that has come if one
+	;has: nothing reads the last then
 	(cond
 		((. render :busy))
-		((progn (unless (eql scene scene_want) (scene-carve)) (hold-on? (const making)))
+		((progn
+				;or another is wanted by now
+				(unless (eql scene_next scene_want) (setq world_next :nil))
+				(if world_next (scene-enter))
+				(or (hold-on? (const making)) (not scene)))
 			(setq frame_last (pii-time)))
 		(:t (defq start (pii-time))
 			(if shown (app-canvas-show))
@@ -502,7 +538,7 @@
 	(hold-ready '())
 	;a world in the air has nothing in the places of what space is drawn of
 	(while (< (length blanks) (const (- +vox_slot_panels +vox_slot_sky))) (push blanks (vox-shared 1 1)))
-	(setq world (vox-world) colours (vox-colours *vox_stuffs*) sheets (map (const shader-picture) (list +panels_bump +marble_veins +wall_sheet +road_grain))
+	(setq world (vox-world) colours (vox-colours *vox_stuffs*) sheets (map (const shader-picture) (list +panels_bump +marble_veins +wall_sheet +road_grain +wood_grain))
 		day (Day *day* (n2d (. *config* :find :day)) +double_1)
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))
@@ -510,8 +546,14 @@
 	(view-back)
 	;where the sun is, that a world cut out is looked at by
 	(day-on +double_0)
-	;before the music, whose player goes if it hears nothing for long
-	(scene-carve)
+	;one child, off this node if there is another, as building a kernel is one
+	;long call
+	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_carve_task) (elem-get select +select_carve_reply) '(1) :t))
+	(carve-want)
+	;the kernels tried from the last on, as it goes from the first
+	(setq tries (Jobs (cat *app_root* "child.lisp") (elem-get select +select_try_task) (elem-get select +select_try_reply) (list +carve_tries +carve_tries) :t)
+		tries_left (length vox_makers))
+	(. tries :add (map (lambda (_) (carve-ask +carve_want_kernel (!))) vox_makers))
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(app-music-show)
@@ -525,12 +567,18 @@
 			((not idx) (if (app-frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_tip) (. *window* :tip msg))
+			((= idx +select_carve_task) (. jobs :launched msg))
+			((= idx +select_carve_reply) (if (. jobs :answered msg) (carve-come msg)))
+			((= idx +select_try_task) (if tries (. tries :launched msg)))
+			((= idx +select_try_reply)
+				(and tries (defq left (. tries :answered msg)) (= (setq tries_left left) 0)
+					(progn (. tries :close) (setq tries :nil))))
 			((= idx +select_main)
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close) (setq id :nil))
 					((app-common id +sizes))
 					((= id +event_run) (setq running (not running)) (app-run-show *run* running))
-					((= id +event_scene) (setq scene_want (dec (get :value *scene*))))
+					((= id +event_scene) (setq scene_want (% (+ (get :value *scene*) (dec +scene_keys)) +scene_keys)))
 					((= id +event_look) (setq look (. *look* :get_selected)))
 					((= id +event_fly) (fly-set (. *fly* :get_selected)))
 					((= id +event_lamp) (setq lamp_on (first (. *lamp* :get_states))))
@@ -558,15 +606,19 @@
 						(. *window* :event msg))
 					((. *window* :event msg))))
 			(:t (defq start (pii-time))
+				(carve-want)
 				(next-frame)
 				(app-frame-tick (- (pii-time) start) +pace ladder (elem-get select +select_timer))
 				(when (defq rate (app-frame-rate (hold-up?)))
+					(. jobs :refresh +carve_patience)
+					(if tries (. tries :refresh +carve_patience))
 					(if (. ladder :fit rate) (setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
 					(. *status* :set_text (cat (str rate) " frames a second, " (. render :how) ", "
 						(tenths (/ (get :took render) 100)) " ms" (sub-frames-status render sub_frames) (app-music-status)))))))
 	(config-save)
 	(. music :stop)
-	(vox-kernels-free)
+	(. jobs :close)
+	(if tries (. tries :close))
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

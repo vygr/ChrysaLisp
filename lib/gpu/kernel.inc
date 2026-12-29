@@ -32,12 +32,12 @@
 ;where what each kernel tried is found out to be kept, of the machine, the
 ;bytes kept there, a kernel's four files 4 KB, and how long a trial of one
 ;is given, in us
-(defq +sh_ways "cache/gpu_ways/" +sh_ways_kept (* 1024 1024) +sh_trial_budget (* 60 +second))
+(defq +sh_ways "cache/gpu_ways/" +sh_ways_kept (* 64 1024 1024) +sh_trial_budget (* 60 +second))
 
-(defun shader-gpu-kernel-tried (program)
-	; (shader-gpu-kernel-tried program) -> :nil | kernel
-	;the kernel for this node's GPU, if this machine's GPU builds it in a
-	;while, else :nil, and it is run on the CPU, (shader-run). A GPU's
+(defun shader-gpu-try (program)
+	; (shader-gpu-try program) -> :nil | (text layout)
+	;what this node's GPU builds the kernel of, (shader-gpu-code), if this
+	;machine's GPU builds it in a while, else :nil. A GPU's
 	;driver may take minutes and all the memory there is to build a big
 	;kernel, the Pi 4's the reef's field, and the build of it in a node can
 	;not be stopped. So the first time a machine meets a kernel it is built
@@ -70,7 +70,15 @@
 					(while (and (> pid 0) (pii-alive pid) (< (pii-time) until)) (task-sleep 100000))
 					(and (> pid 0) (pii-alive pid) (pii-kill pid))
 					(save (if (pii-fstat built) "gpu" "cpu") way_file))))
-		(if (eql (load way_file) "gpu") (apply (const gpu-kernel) code))))
+		(if (eql (load way_file) "gpu") code)))
+
+(defun shader-gpu-kernel-tried (program)
+	; (shader-gpu-kernel-tried program) -> :nil | kernel
+	;the kernel for this node's GPU, if this machine's GPU builds it in a
+	;while, (shader-gpu-try), else :nil, and it is run on the CPU,
+	;(shader-run). An app with many of them may have them tried side by side
+	;first, a (shader-gpu-try) each in tasks of their own
+	(if (defq code (shader-gpu-try program)) (apply (const gpu-kernel) code)))
 
 (defun shader-gpu-dispatch (program kernel block from to bufs)
 	; (shader-gpu-dispatch program kernel block from to (buffer ...)) -> :nil | ticket

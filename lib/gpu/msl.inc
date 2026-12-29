@@ -105,6 +105,7 @@
 	(each (lambda ((name type e))
 			(push lines (cat "\t" (msl-type type) " " (msl-name name) " = " (msl-expr e) ";"))) consts)
 	(each (lambda ((name type params block))
+			(task-slice)
 			(push lines "" (cat "\t" (msl-type type) " " (msl-name name) "("
 					(join (map (# (cat (msl-type (second %0)) " " (msl-name (first %0)))) params) ", ") ")") "\t{")
 			(sh-text-block block 2 msl-type msl-name msl-expr)

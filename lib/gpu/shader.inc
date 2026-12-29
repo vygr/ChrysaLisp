@@ -876,6 +876,8 @@
 		attrs (list) instances (list) varyings (list) textures (list) mips 0 seen :nil reversed :nil buffers (list) sets_varying :nil
 		const_only :nil ret_type :nil loop_depth 0 lifts 0)
 	(each (lambda (form)
+			;a big one takes a while, the node's other tasks have their turns
+			(task-slice)
 			(unless (and (list? form) (nempty? form)) (sh-err "not a declaration" form))
 			(defq op (first form) n (dec (length form)) name (second form))
 			(cond
@@ -1032,6 +1034,7 @@
 	(defq forms (list) next (ascii-code " "))
 	(while (/= next -1)
 		(bind '(form next) (read stream next))
+		(task-slice)
 		(unless (and (= next -1) (not form)) (push forms form)))
 	forms)
 

@@ -53,6 +53,8 @@
 	(every (# (and (= (first %0) (!)) (= (length %0) +vox_stuff_size))) *vox_stuffs*))
 (assert-list-eq "a stuff is its colour, and how it shines over that" '(0x5aa63c 0xb1d4513c 0xffffff)
 	(map (# (buf-get (vox-block (vox-colours (list %0))) 0 +type_uint)) '((0 0x5aa63c 0 0 0 0 0) (0 0xd4513c 1 11 0 0 0) (0 0xffffff 0 0 255 16 0))))
+(scene-ask +vox_scene_garden)
+(assert-eq "the last world is 0, as its key is" 0 (get :value *scene*))
 (scene-ask +vox_scene_shapes)
 (assert-list-eq "a world asked for is the spinner's too" (list +vox_scene_shapes (inc +vox_scene_shapes)) (list scene_want (get :value *scene*)))
 

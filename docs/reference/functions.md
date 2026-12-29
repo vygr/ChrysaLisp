@@ -18655,16 +18655,9 @@ a thread of the host, (shader-gpu-run) waits for that
 (shader-gpu-kernel-tried program) -> :nil | kernel
 
 the kernel for this node's GPU, if this machine's GPU builds it in a
-while, else :nil, and it is run on the CPU, (shader-run). A GPU's
-driver may take minutes and all the memory there is to build a big
-kernel, the Pi 4's the reef's field, and the build of it in a node can
-not be stopped. So the first time a machine meets a kernel it is built
-in a process of its own, lib/gpu/kernel_trial.lisp, one node of the
-machine at a time, under a lock, and that process is killed if it is
-not done in +sh_trial_budget: what was found is kept, of the kernel's
-code and the kind of GPU, cache/gpu_ways/, and every node of the
-machine goes by it, so a kernel is run the one way on a machine. One
-that was built is in the driver's own cache, and quick to build again
+while, (shader-gpu-try), else :nil, and it is run on the CPU,
+(shader-run). An app with many of them may have them tried side by side
+first, a (shader-gpu-try) each in tasks of their own
 ```
 
 ### shader-gpu-pair
@@ -18708,6 +18701,24 @@ the one number, how many indices a piece is, which the caller keeps
 from run to run: each piece is timed, and the next sized to what the
 GPU does in about a tick of the GUI. A fast GPU is soon given all of
 them as the one piece
+```
+
+### shader-gpu-try
+
+```code
+(shader-gpu-try program) -> :nil | (text layout)
+
+what this node's GPU builds the kernel of, (shader-gpu-code), if this
+machine's GPU builds it in a while, else :nil. A GPU's
+driver may take minutes and all the memory there is to build a big
+kernel, the Pi 4's the reef's field, and the build of it in a node can
+not be stopped. So the first time a machine meets a kernel it is built
+in a process of its own, lib/gpu/kernel_trial.lisp, one node of the
+machine at a time, under a lock, and that process is killed if it is
+not done in +sh_trial_budget: what was found is kept, of the kernel's
+code and the kind of GPU, cache/gpu_ways/, and every node of the
+machine goes by it, so a kernel is run the one way on a machine. One
+that was built is in the driver's own cache, and quick to build again
 ```
 
 ### shader-instance-expand

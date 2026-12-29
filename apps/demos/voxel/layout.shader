@@ -86,8 +86,15 @@
 (defun block-index :int (:int bx by bz)
 	(+ bx (* (logand bz +vox_leans_slices_low) +vox_blocks) (* (+ by (* (>> bz +vox_leans_slices_bits) +vox_blocks)) +vox_leans_wide)))
 
-;how many units of its pool what a cell keeps is, by its bits of +vox_mark
+;the place of the first voxel of an int of those a cell keeps, from the first of
+;the cell, by which it is, (which-int) of ./tree.shader the other way
+(defun int-in-cell :vec3 (:int n)
+	(vec3 (float (* (logand (>> n 1) 1) +vox_block)) (float (* (logand (>> n 2) 1) +vox_block)) (float (+ (* (>> n 3) +vox_block) (* (logand n 1) 2)))))
+
+;how many units of its pool what a cell keeps is, by its bits of +vox_mark, but
+;for one that is split, whose are put after all of those
 (defun units-of :int (:int mark)
+	(if (/= (logand mark +vox_mark_split) 0) (return 0))
 	(+ (logand mark +vox_mark_voxels) (>> (logand mark +vox_mark_inks) 1)))
 
 ;which of the pieces of the leans one is, and the piece that is so many on

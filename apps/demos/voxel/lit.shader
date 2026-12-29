@@ -18,6 +18,9 @@
 ;the stones of a road, ./road_bake.shader
 (deftexture road_grain :mip)
 
+;the grain of wood, ./wood_bake.shader
+(deftexture wood_grain :mip)
+
 ;how many things a ray meets, glass and mirrors all but the last, and how many
 ;of them may be mirrors
 (defconst meets 10 bounces 3)
@@ -26,6 +29,12 @@
 (defconst clear_of 0.3
 	;the least of what a mirror shows that is worth a ray of its own
 	faint 0.08
+	;below how much of it what is in a mirror is seen by a glimpse alone, as
+	;what is in the last of them always is
+	dim 0.25
+	;how far off a cell that is split is seen to be, voxels, its own then too
+	;small to tell, and how far from a place the shade of one is
+	split_far 512.0 split_shade 96.0
 	;how far off a thing can be and still shade a place, voxels, less and
 	;less of it from a bit over half of that on. A ray to the sun goes round
 	;the cube as any does, so its edges are nowhere to be seen
@@ -79,16 +88,31 @@
 	(if (= ends 0) most (min most (way-out from (* way to_voxels) (float +vox_side) ends))))
 
 ;what a ray meets that is asked to go so far, (march), or no further than the
-;world does: what begins at a wall and goes out meets nothing
-(defun met-by :vec4 (:vec3 from way :float most :bool fine :float by)
+;world does: what begins at a wall and goes out meets nothing. near is how
+;far cells that are split are gone into
+(defun met-by :vec4 (:vec3 from way :float most :bool fine :float by near)
 	(if (<= most 0.0) (return (vec4 0.0 (float +vox_face_none) 0.0 0.0)))
-	(march from (* way to_voxels) most fine by ends))
+	(march from (* way to_voxels) most fine by ends near))
 
 ;1 for a voxel at a place that goes round the cube, but for the ways the world
-;ends, else 0
-(defun there :float (:vec3 v)
-	(if (and (/= ends 0) (out-of (+ v 0.5) (float +vox_side) ends)) (return 0.0))
-	(if (solid (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low)) 1.0 0.0))
+;ends, else 0; one half as big if split, by its number. Of what is round only
+;one whose middle is in it, as there are more, for a ray to look in
+(defun there :float (:vec3 v :bool split)
+	(defq mid (if split (/ (+ v 0.5) (float +vox_split)) (+ v 0.5)) x (int (:x v)) y (int (:y v)) z (int (:z v)) how 0 kept (vec4 0.0 0.0 0.0 -1.0))
+	(if (and (/= ends 0) (out-of mid (float +vox_side) ends)) (return 0.0))
+	(if split
+		(progn
+			(setq x (logand x +vox_split_low) y (logand y +vox_split_low) z (logand z +vox_split_low))
+			(if (not (split-solid x y z)) (return 0.0))
+			(defq cell (cell-of (>> x 1) (>> y 1) (>> z 1)) rest_at (elem-get tree (+ cell 1)))
+			(setq how (how-of (split-head cell x y z)))
+			(if (/= (logand rest_at +vox_has_split) 0)
+				(setq kept (vec4 (* (floor (/ mid (float +vox_cell))) (float +vox_cell)) (float (logand rest_at +vox_place_low))))))
+		(progn
+			(setq x (logand x +vox_low) y (logand y +vox_low) z (logand z +vox_low))
+			(if (not (solid x y z)) (return 0.0))
+			(setq how (how-of (head-of x y z)))))
+	(if (and (= (logand how +vox_is_cut) +vox_is_smooth) (> (off-at mid ends how kept) skin)) 0.0 1.0))
 
 ;how shut in the corner of a face is, by the two voxels beside it and the
 ;one across it, 0 open to 3
@@ -98,37 +122,42 @@
 ;how open a place on a face is, 1 all of it: each corner by the voxels that
 ;stand over it, and blended across the face. v is the voxel in front of the
 ;face, across and along the ways of it, at how far over it
-(defun open-at :float (:vec3 v across along :vec2 at)
-	(defq a0 (there (- v across)) a1 (there (+ v across)) b0 (there (- v along)) b1 (there (+ v along))
-		c00 (corner a0 b0 (there (- v across along))) c10 (corner a1 b0 (there (- (+ v across) along)))
-		c01 (corner a0 b1 (there (+ (- v across) along))) c11 (corner a1 b1 (there (+ v across along))))
+(defun open-at :float (:vec3 v across along :vec2 at :bool split)
+	(defq a0 (there (- v across) split) a1 (there (+ v across) split) b0 (there (- v along) split) b1 (there (+ v along) split)
+		c00 (corner a0 b0 (there (- v across along) split)) c10 (corner a1 b0 (there (- (+ v across) along) split))
+		c01 (corner a0 b1 (there (+ (- v across) along) split)) c11 (corner a1 b1 (there (+ v across along) split)))
 	(- 1.0 (* 0.24 (mix (mix c00 c10 (:x at)) (mix c01 c11 (:x at)) (:y at)))))
 
 ;how open a place that is smooth is, by how far off all surfaces two
 ;places over it are: as far as they are over it, if nothing else is near
 (defun open-over :float (:vec3 p s)
+	(defq not_split (vec4 0.0 0.0 0.0 -1.0))
 	;how far off in voxels is by their own way out of a surface, not by s
 	(defq on (* s to_voxels) far_one (length (* s voxel_size)))
-	(- 1.0 (* 0.45 (clamp (- 1.0 (/ (* far_one (off-at (+ p (* on 6.0)) ends 0)) 6.0)) 0.0 1.0))
-		(* 0.4 (clamp (- 1.0 (/ (* far_one (off-at (+ p (* on 15.0)) ends 0)) 15.0)) 0.0 1.0))))
+	(- 1.0 (* 0.45 (clamp (- 1.0 (/ (* far_one (off-at (+ p (* on 6.0)) ends 0 not_split)) 6.0)) 0.0 1.0))
+		(* 0.4 (clamp (- 1.0 (/ (* far_one (off-at (+ p (* on 15.0)) ends 0 not_split)) 15.0)) 0.0 1.0))))
 
 ;a row of what an attribute is of
 (defun stuff-of :vec4 (:int of row)
 	(texture colours (/ (+ (vec2 (float of) (float row)) 0.5) (vec2 (float +vox_mats) (float +vox_row_size)))))
 
-;what a voxel at a place is of, one that is there
-(defun of-at :int (:vec3 v)
+;what a voxel at a place is of, one that is there; one half as big if split
+(defun of-at :int (:vec3 v :bool split)
+	(when split
+		(defq hx (logand (int (:x v)) +vox_split_low) hy (logand (int (:y v)) +vox_split_low) hz (logand (int (:z v)) +vox_split_low)
+			cell (cell-of (>> hx 1) (>> hy 1) (>> hz 1)) half_head (split-head cell hx hy hz))
+		(return (if (split-inked cell hx hy hz) (ink-of half_head) (paper-of half_head))))
 	(defq x (logand (int (:x v)) +vox_low) y (logand (int (:y v)) +vox_low) z (logand (int (:z v)) +vox_low) head (head-of x y z))
 	(if (inked x y z) (ink-of head) (paper-of head)))
 
 ;which of a cell's two a place on what is smooth is of, by all eight voxels
 ;round it, the nearer one is the more it says, so where the two meet goes
 ;between the voxels and not round them
-(defun of-round :int (:vec3 p :int paper ink)
-	(defq q (- p 0.5) i (floor q) f (- q i) more 0.0)
+(defun of-round :int (:vec3 p :int paper ink :bool split)
+	(defq q (- (if split (* p (float +vox_split)) p) 0.5) i (floor q) f (- q i) more 0.0)
 	(for (n 0 8)
 		(defq o (vec3 (float (logand n 1)) (float (logand (>> n 1) 1)) (float (>> n 2))) w (mix (- 1.0 f) f o)
-			much (* (:x w) (:y w) (:z w)) of (of-at (+ i o)))
+			much (* (:x w) (:y w) (:z w)) of (of-at (+ i o) split))
 		(cond ((= of ink) (setq more (+ more much))) ((= of paper) (setq more (- more much)))))
 	(if (> more 0.0) ink paper))
 
@@ -155,10 +184,10 @@
 (defun light-to :vec3 (:vec3 from way :float most :bool fades)
 	(defq at from gone 0.0 out (vec3 1.0) most_in (as-far from way most) on (* way to_voxels) over (* (+ pane_thick 1.0) (through-one way)))
 	(for (n 0 panes_most)
-		(defq met (met-by at way (- most_in gone) :t (float +vox_face_none)))
+		(defq met (met-by at way (- most_in gone) :t (float +vox_face_none) split_shade))
 		(if (= (:w met) 0.0) (return out))
 		(setq gone (+ gone (:x met)))
-		(defq of (of-at (floor (+ at (* on (+ (:x met) 0.01))))))
+		(defq of (of-at (floor (+ at (* on (+ (:x met) 0.01)))) :nil))
 		(if (= (logand (finish-of of) +vox_finish_clear) 0)
 			(return (if fades (* out (ease (* 0.6 most) most gone)) (vec3 0.0))))
 		(setq out (* out pane_clear (:xyz (stuff-of of +vox_row_shade))) at (+ at (* on (+ (:x met) over))) gone (+ gone over))
@@ -169,18 +198,19 @@
 ;voxel, q that in the cube, off how far off it a ray starts, which face, and
 ;how open it is if that is known, else below 0. And how much of the sun
 ;comes to it, 0 to 1
-(defun lit-at :vec4 (:vec3 p n s v q :float off face openness)
+(defun lit-at :vec4 (:vec3 p n s v q :float off face openness :bool split)
 	(defq facing (max (dot s sun) 0.0) open 1.0 bare (vec3 (if (> facing 0.0) 1.0 0.0)))
 	(when (and (> facing 0.0) (/= look +vox_look_unshaded) (/= look +vox_look_plain))
 		(defq at (+ (- p v) q (* s off)) most (as-far at sun shade_far))
 		(setq bare (light-to at sun most (>= most shade_far))))
 	(when (and (/= look +vox_look_unoccluded) (/= look +vox_look_plain))
-		(defq in (- p v))
+		;of a cell that is split the voxels beside it are half as big too
+		(defq own (if split (floor (* (- p (* n 0.25)) (float +vox_split))) v) in (- (if split (* p (float +vox_split)) p) own))
 		(setq open (cond
 			((>= openness 0.0) openness)
-			((is-kind face +vox_face_x) (open-at (+ v n) (vec3 0.0 1.0 0.0) (vec3 0.0 0.0 1.0) (:yz in)))
-			((is-kind face +vox_face_y) (open-at (+ v n) (vec3 1.0 0.0 0.0) (vec3 0.0 0.0 1.0) (:xz in)))
-			((is-kind face +vox_face_z) (open-at (+ v n) (vec3 1.0 0.0 0.0) (vec3 0.0 1.0 0.0) (:xy in)))
+			((is-kind face +vox_face_x) (open-at (+ own n) (vec3 0.0 1.0 0.0) (vec3 0.0 0.0 1.0) (:yz in) split))
+			((is-kind face +vox_face_y) (open-at (+ own n) (vec3 1.0 0.0 0.0) (vec3 0.0 0.0 1.0) (:xz in) split))
+			((is-kind face +vox_face_z) (open-at (+ own n) (vec3 1.0 0.0 0.0) (vec3 0.0 1.0 0.0) (:xy in) split))
 			(:t 1.0))))
 	(vec4 (+ (* light facing bare) (* (mix (* haze 0.55) (mix above haze 0.5) (+ 0.5 (* 0.5 (:y s)))) 0.7 open)) (max (:x bare) (max (:y bare) (:z bare)))))
 
@@ -272,9 +302,9 @@
 ;what is seen by the way in what mirrors only a little: what is there, by its
 ;own colour and what light is all about, with no shadows and no lamps looked for
 (defun glimpse :vec3 (:vec3 from way :float most)
-	(defq met (met-by from way most :t (float +vox_face_none)))
+	(defq met (met-by from way most :t (float +vox_face_none) 0.0))
 	(if (= (:w met) 0.0) (return (+ (beyond way) (halos from way most 0.0))))
-	(defq on (+ from (* way to_voxels (+ (:x met) 0.01))) of (of-at (floor on)) more (stuff-of of +vox_row_light) glow (* (wake-of on more) (:z more)))
+	(defq on (+ from (* way to_voxels (+ (:x met) 0.01))) of (of-at (floor on) :nil) more (stuff-of of +vox_row_light) glow (* (wake-of on more) (:z more)))
 	(+ (* (:xyz (stuff-of of +vox_row_shade)) (+ (* 0.6 (mix above haze 0.5)) (* 0.2 light) (* glow 1.3))) (halos from way (:x met) 0.0)))
 
 ;how big a panel is, voxels, one of a hull and one of a tower's cladding, a
@@ -345,6 +375,16 @@
 		(mix (* tone (+ 0.6 (* 0.8 (:y seen_wall)))) (vec3 0.62 0.59 0.54) (:x seen_wall))
 		(* tone (+ 0.3 (* 0.9 (:z seen_wall))))))
 
+;how many voxels the sheet of wood is across
+(defconst wood_big (float +vox_wood_big))
+
+;the colour of a place of wood, that sheet laid on it as the veins are, its
+;grain level, or up what stands
+(defun wooded :vec3 (:vec3 p s tone :int finish)
+	(defq at (/ p wood_big) level (/= (logand finish +vox_finish_bricks) 0)
+		seen_wood (by-ways s (texture wood_grain (if level (:yz at) (:zy at))) (texture wood_grain (if level (:zx at) (:xz at))) (texture wood_grain (if level (:yx at) (:xy at)))))
+	(* tone (+ 0.7 (* 0.75 (:z seen_wood))) (- 1.0 (min 0.7 (+ (* 0.42 (:x seen_wood)) (* 0.25 (:y seen_wood)))))))
+
 (defun main :vec4 (:vec2 frag)
 	(defq way (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up)))
 		from eye gone 0.0 seen (vec3 0.0) left (vec3 1.0) steps 0.0 mirrored 0 by (float +vox_face_none))
@@ -357,7 +397,7 @@
 	;the ray from the eye, on through any glass, and on from each mirror it
 	;meets: left is how much of what it comes to next is seen
 	(for (b 0 meets)
-		(defq most (as-far from way (- far gone)) met (met-by from way most (/= look +vox_look_plain) by))
+		(defq most (as-far from way (- far gone)) met (met-by from way most (/= look +vox_look_plain) by (- split_far gone)))
 		(setq steps (+ steps (:z met)) by (float +vox_face_none))
 		(if (/= look +vox_look_plain)
 			(setq seen (+ seen (* left (halos from way (if (= (:w met) 0.0) most (:x met)) gone)))))
@@ -373,11 +413,19 @@
 				((is-kind face +vox_face_z) (vec3 0.0 0.0 (if (> (:z way) 0.0) -1.0 1.0)))
 				(:t (- way)))
 			;the voxel, and where that is in the cube
-			smooth (is-kind face +vox_face_within) v (floor (if smooth p (- p (* n 0.5)))) q (- v (* (floor (/ v (float +vox_side))) (float +vox_side)))
-			head (head-of (int (:x q)) (int (:y q)) (int (:z q)))
+			smooth (is-kind face +vox_face_within) v (floor (if smooth p (- p (* n 0.25)))) q (- v (* (floor (/ v (float +vox_side))) (float +vox_side)))
+			;in a cell that is split it is one half as big, and all of it is
+			;asked of the one of its eight that is in. A place is a hair out of it,
+			;in one beside it that is not split, now and then
+			h (floor (* (+ (- (if smooth p (- p (* n 0.25))) v) q) (float +vox_split)))
+			hx (logand (int (:x h)) +vox_split_low) hy (logand (int (:y h)) +vox_split_low) hz (logand (int (:z h)) +vox_split_low)
+			cell (cell-of (int (:x q)) (int (:y q)) (int (:z q)))
+			kept (elem-get tree (+ cell 1)) split (and (> (:w met) 1.5) (/= (logand kept +vox_has_split) 0))
+			head (if split (split-head cell hx hy hz) (elem-get tree cell))
+			split_at (vec4 (* (floor (/ v (float +vox_cell))) (float +vox_cell)) (if split (float (logand kept +vox_place_low)) -1.0))
 			;its ink or its paper
 			paper (paper-of head) ink (ink-of head)
-			of (cond ((= ink paper) paper) (smooth (of-round p paper ink)) ((inked (int (:x q)) (int (:y q)) (int (:z q))) ink) (:t paper)) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of (+ q 0.5) more) glow (* awake (:z more)) finish (as-byte (:x more))
+			of (cond ((= ink paper) paper) (smooth (of-round p paper ink split)) ((if split (split-inked cell hx hy hz) (inked (int (:x q)) (int (:y q)) (int (:z q)))) ink) (:t paper)) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of (+ q 0.5) more) glow (* awake (:z more)) finish (as-byte (:x more))
 			;a lit window that is out is as any other is
 			tone (if (= of +vox_mat_window_lit) (mix (:xyz (stuff-of +vox_mat_window +vox_row_shade)) (:xyz stuff) awake) (:xyz stuff)) shines (if (= look +vox_look_plain) 0 (as-byte (:w stuff)))
 			;no two quite alike, but for mirrors
@@ -386,7 +434,7 @@
 			;what mirrors most of what is about it is a metal, its colour in it
 			metal (clamp (- (* 5.0 mirrors) 1.75) 0.0 1.0)
 			;the way out of it, its face or as if it were smooth
-			lean (if smooth (smooth-at p ends (how-of head)) (vec4 n 0.0)) s (if smooth (normalize (* (:xyz lean) to_voxels)) n)
+			lean (if smooth (smooth-at p ends (how-of head) split_at) (vec4 n 0.0)) s (if smooth (normalize (* (:xyz lean) to_voxels)) n)
 			;the place may be a little under what is smooth, held to a voxel
 			;that is there, and what starts from it is not to
 			off (if smooth (+ clear_of (max 0.0 (- (:w lean)))) 0.02)
@@ -418,9 +466,13 @@
 				(when (/= (logand finish +vox_finish_grained) 0)
 					(defq in_road (grained (+ (- p v) q) s))
 					(setq s (:xyz in_road) tone (* tone (:w in_road))))
-				(if (/= (logand finish +vox_finish_veined) 0) (setq tone (veined (+ (- p v) q) s tone)))
-				(if (/= (logand finish (logior +vox_finish_bricks +vox_finish_slabs)) 0) (setq tone (walled (+ (- p v) q) s tone finish)))
-				(defq lit (lit-at p n s v q off face (if smooth (open-over p s) -1.0)) tint (mix (vec3 1.0) tone metal)
+				;wood is of both
+				(defq stony (/= (logand finish +vox_finish_veined) 0) in_courses (/= (logand finish (logior +vox_finish_bricks +vox_finish_slabs)) 0))
+				(cond
+					((and stony in_courses) (setq tone (wooded (+ (- p v) q) s tone finish)))
+					(stony (setq tone (veined (+ (- p v) q) s tone)))
+					(in_courses (setq tone (walled (+ (- p v) q) s tone finish))))
+				(defq lit (lit-at p n s v q off face (if smooth (open-over p s) -1.0) split) tint (mix (vec3 1.0) tone metal)
 					out (* tone (mix (+ 0.94 (* 0.12 grain)) 1.0 metal) (- 1.0 shine) (:xyz lit)))
 				;the sun itself in it, smaller and brighter the glossier it is
 				(if (> gloss 0.5)
@@ -437,7 +489,11 @@
 				(setq way (reflect way s) from (+ p (* s off)))
 				;what is left is too little to look for, the air there will do
 				(setq mirrored (+ mirrored 1))
-				(if (or (>= mirrored bounces) (< (max (:x left) (max (:y left) (:z left))) faint)) (break)))))
+				(defq still (max (:x left) (max (:y left) (:z left))))
+				(if (or (>= mirrored bounces) (< still faint)) (break))
+				(when (or (= mirrored (- bounces 1)) (< still dim))
+					(setq seen (+ seen (* left (glimpse from way (as-far from way (- far gone))))) left (vec3 0.0))
+					(break)))))
 	(if (= look +vox_look_steps)
 		(return (vec4 (min (* (vec3 1.0 0.5 0.2) (/ steps 48.0)) (vec3 1.0)) 1.0)))
 	;the last mirror of many has what is beyond in it

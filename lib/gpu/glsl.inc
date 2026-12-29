@@ -72,6 +72,7 @@
 	(each (lambda ((name type e))
 			(push lines (cat (glsl-type type) " " (glsl-name name) ";"))) globals)
 	(each (lambda ((name type params block))
+			(task-slice)
 			(push lines "" (cat (glsl-type type) " " (glsl-name name) "("
 					(join (map (# (cat (glsl-type (second %0)) " " (glsl-name (first %0)))) params) ", ") ")") "{")
 			(sh-text-block block 1 glsl-type glsl-name glsl-expr)

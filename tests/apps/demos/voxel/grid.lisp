@@ -2,14 +2,14 @@
 
 ;its shaders are found by the folder as it runs
 ;stands on the files of apps/demos/voxel .shader
-;assures apps/demos/voxel/lamps apps/demos/voxel/carve apps/demos/voxel/cells apps/demos/voxel/inks apps/demos/voxel/leans apps/demos/voxel/room apps/demos/voxel/marks apps/demos/voxel/seen apps/demos/voxel/pieces apps/demos/voxel/sums apps/demos/voxel/pack apps/demos/voxel/pack_dists apps/demos/voxel/pack_leans apps/demos/voxel/tree apps/demos/voxel/place apps/demos/voxel/lamp apps/demos/voxel/dist apps/demos/voxel/lean
+;assures apps/demos/voxel/lamps apps/demos/voxel/carve apps/demos/voxel/cells apps/demos/voxel/inks apps/demos/voxel/leans apps/demos/voxel/room apps/demos/voxel/marks apps/demos/voxel/seen apps/demos/voxel/pieces apps/demos/voxel/sums apps/demos/voxel/pack apps/demos/voxel/pack_dists apps/demos/voxel/pack_leans apps/demos/voxel/splits apps/demos/voxel/split_prints apps/demos/voxel/split_links apps/demos/voxel/split apps/demos/voxel/split_dists apps/demos/voxel/tree apps/demos/voxel/place apps/demos/voxel/lamp apps/demos/voxel/dist apps/demos/voxel/lean
 
 (import "tests/lib/gpu/shaders/shade_kit.inc")
 (import "apps/demos/voxel/grid.inc")
 
 (defq vg_world (vox-world) vg_colours (vox-colours *vox_stuffs*) vg_lamp (shader-load (cat +vox_root "lamp.shader"))
 	vg_way (doubles +double_0 +double_0 +double_1) vg_none (doubles +double_0 +double_0 +double_0))
-(bind '(vg_off vg_of vg_out vg_index) (map (# (shader-vp-func vg_lamp %0)) '(world-off world-of lamp-off lamp-index)))
+(bind '(vg_off vg_of vg_out vg_index vg_how vg_is_in vg_far) (map (# (shader-vp-func vg_lamp %0)) '(world-off world-of lamp-off lamp-index cell-how there-at far-off)))
 
 (defq +vg_down 32 +vg_rooms (* +vox_lamps +vox_lamps +vox_lamps)
 	;what the kernels are given, a +vox_map each: the grids as far down as
@@ -51,6 +51,12 @@
 	; (vg-lamp-in x y z) -> num
 	;the lamp of the room a voxel is in
 	(vg-int (vg-block +vox_map_lamps) (vg_index (vg-place x y z))))
+
+(defun vg-in? (scene lamp x y z)
+	; (vg-in? scene lamp x y z) -> :t | :nil
+	;has the field a voxel there, by how its cell is
+	(defq low (apply (const vg-place) (map (# (logand %0 (lognot (dec +vox_cell)))) (list x y z))))
+	(/= 0 (vg_is_in (vg-place x y z) scene lamp (vg_how low scene lamp) +double_1)))
 
 (assert-list-eq "a size for each grid, and a maker for each run" (list +vox_map_size +vox_make_size) (list (length vox_sizes) (length vox_makers)))
 (assert-true "each maker reads only what is made before it" (every (lambda ((& & reads &ignore)) (defq run (!)) (every (# (< %0 run)) reads)) vox_makers))
@@ -110,7 +116,7 @@
 	(defq there 0 wrong 0 lamp (vg-lamp-in (* cx +vox_cell) (* cy +vox_cell) (* cz +vox_cell)) i 0)
 	(while (< i (* +vox_cell +vox_cell +vox_cell))
 		(defq x (+ (* cx +vox_cell) (logand i 7)) y (+ (* cy +vox_cell) (logand (>> i 3) 7)) z (+ (* cz +vox_cell) (>> i 6))
-			in (< (vg_off (vg-place x y z) scene lamp) +double_0))
+			in (vg-in? scene lamp x y z))
 		(if in (++ there))
 		(if (nql in (vox-solid? vg_world x y z)) (++ wrong))
 		(++ i))
@@ -245,6 +251,48 @@
 
 (assert-true "a new world has nothing in it, and a buffer for each part of the tree" (and (= (length (vox-reads (vox-world))) (- +vox_part_gen +vox_part_tree)) (not (vox-solid? (vox-world) 1 2 3))))
 
+;a cell that is split, one with a post of the library's stair in it: what its
+;eight have, against what the field says at each voxel half as big
+(vg-lamps-of +vox_scene_library)
+(defq vg_split (vg-kernel "split.shader") vg_split_dists (vg-kernel "split_dists.shader") vg_eight :nil vg_x 0)
+(while (not vg_eight)
+	(defq cx (logand vg_x 15) cz (>> vg_x 4) lamp (vg-lamp-in (* cx +vox_cell) (const (* 12 +vox_cell)) (* cz +vox_cell)) low (vg-place (* cx +vox_cell) (const (* 12 +vox_cell)) (* cz +vox_cell)))
+	(and (bits? (vg_how low +vox_scene_library lamp) +vox_is_split) (< (abs (vg_far (nums-add low (const (doubles +double_4 +double_4 +double_4))) +vox_scene_library lamp +double_1)) +double_1)
+		(setq vg_eight (list cx 12 cz)))
+	(if (> (++ vg_x) 255) (throw "No cell of the library is split !" vg_x)))
+(bind '(vg_cx vg_cy vg_cz) vg_eight)
+(defq vg_vals (list (list 'scene +vox_scene_library) (list 'begin 0)) vg_lamp_in (vg-lamp-in (* vg_cx +vox_cell) (* vg_cy +vox_cell) (* vg_cz +vox_cell))
+	vg_which (set-int (str-alloc +int_size) 0 (vox-cell-index vg_cx vg_cy vg_cz)) vg_eights (vg-zeros (* +vox_split_units +vox_ints +int_size)))
+(vg-cell +vox_scene_library vg_cx vg_cy vg_cz)
+(vg-run vg_split vg_vals 0 8 (list vg_which (vg-block +vox_map_voxels) (vg-block +vox_map_inks) (vg-block +vox_map_lamps) vg_eights))
+(vg-run vg_split_dists vg_vals 0 +vox_split_rows (list vg_which (vg-block +vox_map_lamps) vg_eights))
+(defq vg_some 0 vg_wrong 0)
+(times 8
+	(defq c (!) child_low (map (# (+ (* %0 +vox_cell) (* (logand (>> c (!)) 1) +vox_block))) vg_eight)
+		half_low (map (# (- (n2d %0) (const (* +double_1/4 (n2d 7))))) child_low)
+		how (logand (vg_how (apply (const doubles) half_low) +vox_scene_library vg_lamp_in) +vox_is_cut))
+	(times (* +vox_cell +vox_cell +vox_cell)
+		(defq x (logand (!) 7) y (logand (>> (!) 3) 7) z (>> (!) 6)
+			held (vg-int vg_eights (+ (* (+ +vox_split_first (* c 2)) +vox_ints) (logand (>> z 1) 1) (logand (>> x 1) 2) (logand y 4) (<< (logand z 4) 1)))
+			there (bits? held (<< 1 (+ (logand x 3) (<< (logand y 3) +vox_bit_y_at) (<< (logand z 1) +vox_bit_z_at))))
+			in (/= 0 (vg_is_in (apply (const doubles) (map (# (+ (n2d %0) (* (+ (n2d %1) +double_1/2) +double_1/2))) child_low (list x y z))) +vox_scene_library vg_lamp_in how +double_1/2)))
+		(if there (++ vg_some))
+		(if (nql there in) (++ vg_wrong))))
+(assert-true "a cell that is split has voxels half as big, some of them there" (< 0 vg_some 4096))
+(assert-eq "and each is as the field has it" 0 vg_wrong)
+;how far off its surface it is, from one voxel before it on
+(defq vg_wrong 0)
+(times 50
+	(bind '(x y z) (map (lambda (_) (random +vox_split_dists)) '(0 1 2)))
+	(defq held (logand (>> (vg-int vg_eights (+ (* +vox_split_dists_at +vox_ints) (* (+ (* z +vox_split_dists) y) +vox_split_row) (>> x 2))) (* 8 (logand x 3))) +vox_byte)
+		at (apply (const doubles) (map (# (n2d (+ (* %0 +vox_cell) %1 -1))) vg_eight (list x y z))) off (vg_far at +vox_scene_library vg_lamp_in +double_1/2)
+		much (- (/ (n2d held) (const (n2d 127))) +double_1) told (* much (abs much) (const (n2d +vox_off_most))))
+	(and (< (abs off) (const (n2d 12))) (> (abs (- told off)) +double_1/4) (++ vg_wrong)))
+(assert-eq "its surface is as far off as the field says" 0 vg_wrong)
+(assert-list-eq "those that are the same are made the once" '((0 1 4) (0 1 0 1 2))
+	(progn (bind '(firsts whiches) (vox-same (apply (const cat) (map (# (cat (char %0 +int_size) (char 7 +int_size))) '(5 6 5 6 9))) 5))
+		(list firsts (map (# (get-uint whiches (* %0 +int_size))) '(0 1 2 3 4)))))
+
 ;a whole one, carved and packed by the GPU, asked at places all over it
 (cond
 	((= (gpu-format) +gpu_code_none) (test-skip "a world carved whole" "this host has no GPU"))
@@ -255,7 +303,7 @@
 		(times 2000
 			(bind '(x y z) (map (lambda (_) (random +vox_side)) '(0 1 2)))
 			;glass is there, and gone through
-			(defq at (vg-place x y z) lamp (vg-lamp-in x y z) in (and (< (vg_off at +vox_scene_shapes lamp) +double_0)
+			(defq at (vg-place x y z) lamp (vg-lamp-in x y z) in (and (vg-in? +vox_scene_shapes lamp x y z)
 				(not (elem-get *vox_open* (vg_of at +vox_scene_shapes lamp)))))
 			(if in (++ vg_some))
 			(if (nql in (vox-solid? vg_world x y z)) (++ vg_wrong)))

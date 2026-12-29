@@ -28,6 +28,8 @@
 	;voxels the cube is each way, the bits of a place in it, and cells; and how
 	;many voxels there are to a step of what the worlds are made by
 	+vox_side 1024 +vox_low 1023 +vox_cells 128 +vox_cells_low 127 +vox_fine 2
+	;the sides of a cube
+	+vox_sides 6
 	;voxels a cell is each way, and the bits of that, and a block, and ints to
 	;a cell; and all of a byte, which much here is
 	+vox_cell 8 +vox_cell_bits 3 +vox_block 4 +vox_ints 16 +vox_byte 0xff
@@ -54,7 +56,7 @@
 	;and of the rest, in steps, that its windows wake by too
 	+vox_plot 64 +vox_ground 8 +vox_brick_floor 12 +vox_slab_floor 8
 	;how many voxels the sheets of walls and of a road are across, whole cells
-	+vox_walls_big 64 +vox_road_big 32
+	+vox_walls_big 64 +vox_road_big 32 +vox_wood_big 64
 	;the colours of the attributes there may be
 	+vox_mats 256)
 
@@ -97,7 +99,7 @@
 		bark leaf leaf_pale blossom blossom_pale yellow thrust lamp_work
 		ashlar limestone slate oak lead taper)
 	;a library's wood, its brass, and what its books are bound in
-	(enum walnut parquet_dark parquet_pale brass carpet reading_lamp)
+	(enum walnut walnut_up parquet_dark parquet_pale brass carpet reading_lamp)
 	(group bound (enum bound_red bound_green bound_blue bound_plum bound_tan bound_cream))
 	;stained glass
 	(enum ruby sapphire emerald amber violet opal))
@@ -107,9 +109,10 @@
 	(enum of rgb mirrors gloss glow strong finish))
 
 ;how a cell is: is all of it smooth, and if so is it round, or of flat faces
-;that go on till they meet, at an edge, faceted. No bit is voxels as they are
+;that go on till they meet, at an edge, faceted. No bit is voxels as they are.
+;And is it split, of voxels half as big, in eight cells of its own
 (bits +vox_is 0
-	(bit smooth faceted))
+	(bit smooth faceted split))
 (defq +vox_is_cut (+ +vox_is_smooth +vox_is_faceted))
 
 ;how what a voxel is of shines, over the 24 bits of its colour: how much it
@@ -128,6 +131,9 @@
 ;gets dark. That is all of its byte
 (bits +vox_finish 0
 	(bit clear panels veined bricks slabs grained nightly clad))
+;and wood, by two of them that go together in nothing else: its grain along
+;what it is of, or up it
+(defq +vox_finish_wood (+ +vox_finish_veined +vox_finish_bricks) +vox_finish_wood_up (+ +vox_finish_veined +vox_finish_slabs))
 
 ;where each part of a lamp's int begins, a byte each: where in its room it
 ;hangs, x the lowest, and what it is of. A place in a room is less than a
@@ -146,7 +152,15 @@
 ;pool what is kept of it is, in units of a cell's 16 ints, with a bit for each
 ;of what is kept: its voxels, and after them its inks
 (bits +vox_has 28
-	(bit voxels inks))
+	(bit voxels inks split))
+;a cell that is split keeps a block of so many of those units: its voxels and its inks as
+;any other's, that are seen from far off, then two ints to each of the eight
+;cells in it, as in the tree, then the voxels and the inks of each, half as
+;big, and how far off the surface is, a byte each voxel each way, that many
+;of them, from one before it to one past it, so many ints to a row of them,
+;and so many rows
+(defq +vox_split 2 +vox_split_low (- (* +vox_split +vox_side) 1) +vox_split_cells 2 +vox_split_first 3 +vox_split_dists_at 19 +vox_split_units 42
+	+vox_split_dists 11 +vox_split_row 3 +vox_split_rows 121)
 (defq +vox_place_low (- +vox_has_voxels 1)
 	;the leans are kept by pieces of 4 blocks each way, 2 cells: how many
 	;there are each way, their bits, and the ints of one
@@ -158,10 +172,10 @@
 	+vox_group 256)
 
 ;what a cell of it has to keep, ./marks.shader, the first two as above, and
-;whether it is full, is smooth, is faceted, and can be seen, ./seen.shader
+;whether it is full, is smooth, is faceted, can be seen, ./seen.shader, and is split
 (bits +vox_mark 0
-	(bit voxels inks full smooth faceted seen))
-(defq +vox_mark_kept (+ +vox_mark_voxels +vox_mark_inks))
+	(bit voxels inks full smooth faceted seen split))
+(defq +vox_mark_kept (+ +vox_mark_voxels +vox_mark_inks) +vox_mark_split_at 6)
 
 ;where each part of how a block leans begins, 12 bits of the way across, 12
 ;down, and a byte of how far off; and one that is as deep in as can be said,

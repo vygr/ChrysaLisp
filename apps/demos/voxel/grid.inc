@@ -75,13 +75,14 @@
 	(,+vox_mat_ashlar 0xcdbf9f 0 3 0 0 ,+vox_finish_slabs)
 	(,+vox_mat_limestone 0xe8dcc0 0 4 0 0 0)
 	(,+vox_mat_slate 0x4a5666 0 7 0 0 ,+vox_finish_clad)
-	(,+vox_mat_oak 0x6b4226 0 6 0 0 0)
+	(,+vox_mat_oak 0x9a6c3c 0 7 0 0 ,+vox_finish_wood)
 	(,+vox_mat_lead 0x14161a 0 4 0 0 0)
 	(,+vox_mat_taper 0xe0a060 0 0 255 ,+vox_strong_taper ,+vox_finish_nightly)
-	(,+vox_mat_walnut 0x6a4026 0 8 0 0 0)
+	(,+vox_mat_walnut 0x6a4026 0 8 0 0 ,+vox_finish_wood)
+	(,+vox_mat_walnut_up 0x6a4026 0 8 0 0 ,+vox_finish_wood_up)
 	(,+vox_mat_parquet_dark 0x4c2814 3 12 0 0 0)
 	(,+vox_mat_parquet_pale 0x8a5a2e 3 12 0 0 0)
-	(,+vox_mat_brass 0xe0a83c 5 12 0 0 0)
+	(,+vox_mat_brass 0xe0a83c 3 9 0 0 0)
 	(,+vox_mat_carpet 0x6e1420 0 0 0 0 0)
 	(,+vox_mat_reading_lamp 0xffb45c 0 0 255 ,+vox_strong_candle 0)
 	(,+vox_mat_bound_red 0x7c1e1a 0 6 0 0 0)
@@ -104,11 +105,11 @@
 ;the table of what a colour is of, what space is drawn of, and the sheets
 ;that are laid on. A world's buffers are after them, (vox-reads)
 (enums +vox_slot 0
-	(enum lamps colours sky planet_map planet_info planet_cloud panels marble walls road))
+	(enum lamps colours sky planet_map planet_info planet_cloud panels marble walls road wood))
 
 ;what is run to make a world, in this order
 (enums +vox_make 0
-	(enum lamps carve cells inks leans room_x room_y room_z marks seen pieces facets cell_sums piece_sums facet_sums pack pack_dists pack_leans))
+	(enum lamps carve cells inks leans room_x room_y room_z marks seen pieces facets cell_sums split_sums piece_sums facet_sums pack pack_dists pack_leans splits split_prints split_links split split_dists))
 
 ;how many rows and how wide each grid is, a +vox_map each
 (defq vox_sizes (list (list +vox_wide +vox_high) (list +vox_cells_wide +vox_cells_high) (list +vox_wide +vox_high) (list +vox_leans_wide +vox_leans_high)
@@ -129,14 +130,21 @@
 		(list "seen.shader" +vox_map_cells (list +vox_make_marks) '())
 		(list "pieces.shader" +vox_map_pieces (list +vox_make_seen) (list (list 'asks_of +vox_mark_seen) (list 'reach_far (const (n2d 15)))))
 		(list "pieces.shader" +vox_map_pieces (list +vox_make_seen) (list (list 'asks_of (+ +vox_mark_seen +vox_mark_faceted)) (list 'reach_far +double_0)))
-		(list "sums.shader" +vox_map_cell_groups (list +vox_make_marks) '())
-		(list "sums.shader" +vox_map_piece_groups (list +vox_make_pieces) '())
-		(list "sums.shader" +vox_map_piece_groups (list +vox_make_facets) '())
+		(list "sums.shader" +vox_map_cell_groups (list +vox_make_marks) '((splits 0)))
+		(list "sums.shader" +vox_map_cell_groups (list +vox_make_marks) '((splits 1)))
+		(list "sums.shader" +vox_map_piece_groups (list +vox_make_pieces) '((splits 0)))
+		(list "sums.shader" +vox_map_piece_groups (list +vox_make_facets) '((splits 0)))
 		;what each has to keep first, (vox-pack), then what it is packed of
 		(list "pack.shader" +vox_map_cells (list +vox_make_marks +vox_make_room_z +vox_make_carve +vox_make_inks) '())
 		(list "pack_dists.shader" +vox_map_pieces (list +vox_make_pieces +vox_make_lamps) '())
-		(list "pack_leans.shader" +vox_map_pieces (list +vox_make_facets +vox_make_leans) '()))
-	;and of the last three, what (vox-pack) is given of each: the run, the one
+		(list "pack_leans.shader" +vox_map_pieces (list +vox_make_facets +vox_make_leans) '())
+		;and what a cell that is split has, put in the pool, (vox-splits)
+		(list "splits.shader" +vox_map_cells (list +vox_make_marks) '())
+		(list "split_prints.shader" +vox_map_cells (list +vox_make_lamps) '())
+		(list "split_links.shader" +vox_map_cells (list) '())
+		(list "split.shader" +vox_map_cells (list +vox_make_lamps) '())
+		(list "split_dists.shader" +vox_map_cells (list +vox_make_lamps) '()))
+	;and of the three that pack, what (vox-pack) is given of each: the run, the one
 	;that says how much each run of +vox_group keeps, the part of the world
 	;it makes, its pool the one after, how many ints of that to each, and to
 	;a unit of its pool, and how many units are in that before any
@@ -209,27 +217,95 @@
 		(elem-set world part block)
 		block))
 
+(defun vox-starts (sums groups before)
+	; (vox-starts buffer num num) -> (:nil | str num)
+	;where each run of +vox_group begins, of how many each has, a sums.shader's,
+	;so many before the first; and how many there are of all
+	(defq kept (gpu-read sums 0 (* groups +int_size)) begins (str-alloc (* groups +int_size)) all before)
+	(when kept
+		(times groups
+			(set-int begins (* (!) +int_size) all)
+			(setq all (+ all (get-uint kept (* (!) +int_size))))))
+	(list (if kept begins) all))
+
+(defun vox-run (run vals n bufs)
+	; (vox-run make vals num (buffer ...))
+	;one of the vox_makers run for so many, told those and with those buffers
+	(bind '(program kernel pace) (elem-get (vox-kernels) run))
+	(shader-gpu-run-paced program kernel (shader-pack program (cat vals (last (elem-get vox_makers run)))) 0 n bufs pace))
+
+(defun vox-same (prints n)
+	; (vox-same str num) -> (firsts whiches)
+	;of so many, by two ints of each that are the same only if they are: the
+	;first of each kind, and of which kind each is, strs of ints
+	(defq kinds (Fmap 1021) firsts (list) whiches (str-alloc (* n +int_size)))
+	(each (lambda (print_of)
+			(unless (defq kind (. kinds :find print_of))
+				(. kinds :insert print_of (setq kind (length firsts)))
+				(push firsts (!)))
+			(set-int whiches (* (!) +int_size) kind))
+		(partition prints (* 2 +int_size)))
+	(list firsts whiches))
+
+(defun vox-splits (bufs vals)
+	; (vox-splits bufs vals) -> :nil | (num num splits firsts places)
+	;the cells that are split: how many there are, and how many that are not
+	;the same as one before, a buffer of which cells they are, another of which
+	;the first of each kind are, and of which kind each is
+	(enum-bind +vox_make bufs marks lamps split_sums)
+	(defq n (reduce (const *) (elem-get vox_sizes +vox_map_cells)) groups (/ n +vox_group))
+	(bind '(begins all) (vox-starts split_sums groups 0))
+	(cond
+		((not begins) :nil)
+		((= all 0) (list 0 0))
+		(:t (defq made (map (# (gpu-buffer (* %0 +int_size))) (list groups all (* 2 all) all all)))
+			(bind '(starts splits prints firsts places) made)
+			(cond
+				((every (const identity) made)
+					(gpu-write starts 0 begins)
+					(vox-run +vox_make_splits vals n (list marks starts splits))
+					(vox-run +vox_make_split_prints vals all (list splits lamps prints))
+					(bind '(first_of whiches) (vox-same (gpu-read prints 0 (* 2 all +int_size)) all))
+					(defq cells_of (gpu-read splits 0 (* all +int_size)))
+					(gpu-write firsts 0 (apply (const cat) (map (# (slice cells_of (* %0 +int_size) (* (inc %0) +int_size))) first_of)))
+					(each (const gpu-buffer-free) (list starts prints))
+					(list all (length first_of) splits firsts places whiches))
+				(:t (each (# (if %0 (gpu-buffer-free %0))) made) :nil)))))
+
+(defun vox-split (bufs vals (all kinds &optional splits firsts places whiches) begin top pool)
+	; (vox-split bufs vals splits num buffer buffer)
+	;what each kind of cell that is split has, put in the pool of the tree
+	;from there on, and where it is in the tree for each that is of it
+	(when (> all 0)
+		(enum-bind +vox_make bufs lamps carve inks)
+		(times all (set-int whiches (* (!) +int_size) (+ begin (* +vox_split_units (get-uint whiches (* (!) +int_size))))))
+		(gpu-write places 0 whiches)
+		(defq vals (cat vals (list (list 'begin begin))))
+		(vox-run +vox_make_split_links vals all (list splits places top))
+		(vox-run +vox_make_split vals (* kinds 8) (list firsts carve inks lamps pool))
+		(vox-run +vox_make_split_dists vals (* kinds +vox_split_rows) (list firsts lamps pool))
+		(each (const gpu-buffer-free) (list splits firsts places))))
+
 (defun vox-pack (world bufs scene (run sums part top_ints unit_ints before))
 	; (vox-pack world bufs scene packer) -> :t | :nil
 	;a table and its pool, one of the vox_packers, made of what the runs
 	;before it have, and put in the world. Where each run of +vox_group
 	;begins in the pool is worked out here, of how much each keeps
-	(bind '(program kernel pace) (elem-get (vox-kernels) run))
 	(bind '(& map_at (marks &rest reads) &ignore) (elem-get vox_makers run))
 	(bind '(w h) (elem-get vox_sizes map_at))
-	(defq n (* w h) groups (/ n +vox_group) kept (gpu-read (elem-get bufs sums) 0 (* groups +int_size)) begins (str-alloc (* groups +int_size)) all before)
-	(if kept (times groups
-			(set-int begins (* (!) +int_size) all)
-			(setq all (+ all (get-uint kept (* (!) +int_size))))))
-	;a world that keeps none has a pool of one all the same
-	(defq all (* (max all 1) unit_ints) made (map (# (gpu-buffer (* %0 +int_size))) (list groups (* n top_ints) all)) ok :nil)
+	(defq n (* w h) groups (/ n +vox_group) vals (list (list 'scene scene)))
+	(bind '(begins all) (vox-starts (elem-get bufs sums) groups before))
+	;the tree's has what its cells that are split keep after the rest
+	(defq splits (if (= run +vox_make_pack) (vox-splits bufs vals) '(0 0)) units (+ all (* +vox_split_units (ifn (second splits) 0)))
+		;a world that keeps none has a pool of one all the same
+		ints (* (max units 1) unit_ints) made (map (# (gpu-buffer (* %0 +int_size))) (list groups (* n top_ints) ints)) ok :nil)
 	(bind '(starts top pool) made)
-	(and kept (every (const identity) made)
+	(and begins splits (every (const identity) made)
 		(gpu-write starts 0 begins)
-		(shader-gpu-run-paced program kernel (shader-pack program (list (list 'scene scene))) 0 n
-			(cat (list (elem-get bufs marks) starts) (map (# (elem-get bufs %0)) reads) (list top pool)) pace)
+		(vox-run run vals n (cat (list (elem-get bufs marks) starts) (map (# (elem-get bufs %0)) reads) (list top pool)))
+		(progn (vox-split bufs vals splits all top pool) :t)
 		(vox-keep world part top (* n top_ints))
-		(vox-keep world (inc part) pool all)
+		(vox-keep world (inc part) pool ints)
 		(setq ok :t))
 	(each (# (if %0 (gpu-buffer-free %0))) made)
 	ok)

@@ -18,5 +18,6 @@
 		(setq out (if full +vox_mark_full +vox_mark_voxels))
 		(if (/= (logand head +vox_byte) (logand (>> head +vox_ink_at) +vox_byte)) (setq out (logior out +vox_mark_inks)))
 		(if (/= (logand (>> head +vox_is_at) +vox_is_smooth) 0) (setq out (logior out +vox_mark_smooth)))
-		(if (/= (logand (>> head +vox_is_at) +vox_is_faceted) 0) (setq out (logior out +vox_mark_faceted))))
+		(if (/= (logand (>> head +vox_is_at) +vox_is_faceted) 0) (setq out (logior out +vox_mark_faceted)))
+		(if (/= (logand (>> head +vox_is_at) +vox_is_split) 0) (setq out (logior out +vox_mark_split))))
 	(elem-set marks i out))

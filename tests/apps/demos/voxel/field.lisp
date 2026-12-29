@@ -90,6 +90,9 @@
 	(map (# (list (list 21 %0 8) '(0 0 1) 32)) '(0 2 3 4 9 14 15)) (map (# (list (list 22 %0 8) '(0 0 1) 32)) '(3 8 14))
 		(map (# (list (list 23 %0 8) '(0 0 1) 32)) '(7 8 9)) (map (# (list (list 8 %0 8) '(1 0 0) 32)) '(3 4 12 16))
 		(list (list '(15 0 8) '(0 1 0) 18) (list '(8 0 8) '(0 1 0) 18))))
+(vf-true "its stair, the rail round its well, a column in a corner, and a globe" +vox_scene_library
+	(list '(4 3 4) '(1 0 0) 9) (list '(4 6 11) '(1 0 0) 9) (list '(11 1 6) '(0 1 0) 16) (list '(4 1 4) '(0 1 0) 16) (list '(4 10 4) '(0 0 1) 9) (list '(4 14 4) '(0 0 1) 9) (list '(12 1 3) '(0 0 1) 6) (list '(0 1 8) '(1 0 0) 16) (list '(0 2 8) '(1 0 0) 16)
+	(list '(20 1 20) '(0 1 0) 15) (list '(48 1 16) '(0 1 0) 12) (list '(45 5 17) '(1 0 0) 8) (list '(45 1 17) '(1 0 0) 8))
 (assert-list-eq "a well is through each of its floors but the lowest" '(:t :nil :nil)
 	(map (# (> (first (first (vf-row +vox_scene_library (list 10 %0 10) '(0 1 0) 1))) 0)) '(0 16 32)))
 ;what is of cut stone has a face to each block, never two of them blended: the corner of a tower, its middle as far from both

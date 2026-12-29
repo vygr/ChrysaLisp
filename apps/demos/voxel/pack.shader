@@ -13,6 +13,8 @@
 
 (defun main :void (:int i)
 	(defq mark (elem-get marks i) from (cell-from i) place 0 to 0)
+	;what one that is split keeps, and where, is ./split_links.shader's
+	(if (/= (logand mark +vox_mark_split) 0) (setq mark 0))
 	(elem-set tree (* i 2) (elem-get cells i))
 	(when (/= (logand mark +vox_mark_kept) 0)
 		(setq place (place-of i) to (* place +vox_ints)))

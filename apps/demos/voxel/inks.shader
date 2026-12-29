@@ -18,5 +18,5 @@
 		ink (logand (>> cell +vox_ink_at) +vox_byte) at (int-at u v) lamp (elem-get lamps (lamp-index at)) out 0)
 	(if (/= ink (logand cell +vox_byte))
 		(for (b 0 +vox_int_bits)
-			(if (= (world-of (+ at (bit-in b)) scene lamp) ink) (setq out (logior out (<< 1 b))))))
+			(if (= (stuff-at (+ at (bit-in b)) scene lamp (logand (>> cell +vox_is_at) +vox_byte) 1.0) ink) (setq out (logior out (<< 1 b))))))
 	(elem-set inks i out))

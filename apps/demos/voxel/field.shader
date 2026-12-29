@@ -1033,8 +1033,27 @@
 	shelf_low 8.0 shelf_apart 12.0 shelf_thick 2.0 shelf_top 56.0
 	;the doors, half as wide, and how high their round heads begin
 	way_wide 10.0 way_high 30.0 way_band 2.0
-	;how high the rail round a well is, and the posts of its corners
-	guard_high 14.0 guard_top 16.0 guard_post 19.0)
+	;the rail round a well: how far out its middle is, how high that is and how
+	;thick, how far apart its posts are, and how big the ball on each corner is
+	guard_out 30.0 guard_high 15.0 guard_thick 2.0 guard_apart 8.0 guard_ball 3.0
+	;how thick its corners are, how far up the ball on one is, and how far
+	;under its middle a rail goes
+	guard_newel 2.0 ball_up 2.0 rail_under 2.5
+	;a post of it, turned: how thick, and how much more its belly, its head
+	;and its foot are
+	post_thick 1.5 turned_belly 0.9 turned_head 0.7 turned_foot 0.8
+	;the stair up the four sides of a well, once round it to a storey, a landing
+	;in each corner and three treads to a side: how far out its inner side is,
+	;how deep a tread is, how high it goes up to the next and how thick it is,
+	;how far out its rail is, how high that is and how thick, how thick a post
+	;and a newel are, how far they go into what they stand on, and how wide
+	;the way on to it from a floor is
+	flight_in 12.0 tread_deep 8.0 tread_up 4.0 tread_thick 8.0 hand_out 15.0 hand_high 14.0 hand_thick 2.0 hand_post 1.5 newel 2.4 newel_ball 3.0 let_in 3.0 step_on_wide 13.0
+	;how high a flight of it goes up, half of that, and how much of its height
+	;is across a rail that goes up so
+	flight_up 16.0 flight_mid 8.0 slant 0.88
+	;the columns in the corners, and the globe in a corner of a reading room
+	twine_out 47.0 twine 3.0 globe_out 36.0 globe_high 20.0 globe_big 9.0 globe_ring 11.0)
 
 ;a place in its bay, from the middle of it, and how high in its storey
 (defun in-stack :vec3 (:vec3 p)
@@ -1075,12 +1094,88 @@
 (defun fanlight :float (:float m n h)
 	(max (- 63.0 m) (max (doorway n h) (- way_high h))))
 
-;the rail round a well, a post to each cell and a thick one at each corner,
-;but not the rod down the middle of it, from lamp to lamp
+;a post turned on a lathe, by how far off its middle a place is and how high,
+;of so many
+(defun lathed :float (:float off h high)
+	(defq up (clamp (/ h high) 0.0 1.0))
+	(- off post_thick (* turned_belly (pow (sin (* 3.1416 (sqrt up))) 4.0)) (* turned_head (ease 0.85 1.0 up)) (* turned_foot (ease 0.12 0.0 up))))
+
+;the rail round a well on its turned posts, let in to the floor, and a ball on
+;each corner of it, open where the stair is, all of that side of it so no slice
+;of a post is left there
 (defun guard :float (:vec3 q :float m n h)
-	(defq knob (max (abs (- (abs (:x q)) 30.0)) (abs (- (abs (:z q)) 30.0))))
-	(min (min (max (abs (- m 29.5)) (abs (- h 15.0))) (max (- knob 1.0) (- h guard_post -1.0)))
-		(max (- (max (abs (- m 29.5)) (abs (- (mod n cell_line) 2.0))) -0.5) (- h guard_high -1.0))))
+	(defq up (- h stack_floor) knob (- (vec3 (abs (:x q)) up (abs (:z q))) (vec3 guard_out guard_high guard_out))
+		rail (max (- (length (vec2 (- m guard_out) (- up guard_high))) guard_thick) (- n guard_out)))
+	(defq d (min rail (max (lathed (length (vec2 (- m guard_out) (beat (+ n (* 0.5 guard_apart)) guard_apart))) up guard_high) (max (- up guard_high) (- (- 0.0 up) let_in)))))
+	(if (> (:x q) 0.0) (setq d (max d (- (* 0.5 step_on_wide) (abs (+ (:z q) (* 0.5 (+ flight_in well_edge))))))))
+	;but not where that would show under it, out of the well's side of it
+	(max (min d (min (max (- (length (:xz knob)) guard_newel) (max (:y knob) (- (- 0.0 up) let_in))) (ball (- knob (vec3 0.0 ball_up 0.0)) guard_ball))) (min (- well_edge m) (- 0.0 up))))
+
+;a place by the flight it is on, a landing and the treads up from it to the
+;next: how far along that from its start, how far out from the middle of the
+;well, and how high over the landing
+(defun by-flight :vec3 (:vec3 q)
+	(defq x (:x q) z (:z q) at (vec3 z x 0.0))
+	(cond
+		((and (> z flight_in) (> x (- flight_in))) (setq at (vec3 (- x) z 1.0)))
+		((and (< x (- flight_in)) (> z (- flight_in))) (setq at (vec3 (- z) (- x) 2.0)))
+		((and (< z (- flight_in)) (< x flight_in)) (setq at (vec3 x (- z) 3.0))))
+	(vec3 (+ (:x at) well_edge) (:y at) (beat (- (:y q) stack_floor (* (:z at) flight_up) flight_mid) stack_high)))
+
+;how high over its landing what is trod on is, so far along a flight
+(defun tread-top :float (:float on)
+	(* tread_up (max 0.0 (+ (floor (/ (- on (- well_edge flight_in)) tread_deep)) 1.0))))
+
+;the wood of it, all of it on the lines of the cells
+(defun stair-wood :float (:vec3 q)
+	(defq at (by-flight q) m (max (abs (:x q)) (abs (:z q))) top (- (tread-top (:x at)) flight_mid))
+	(max (max (- (:z at) top) (- top tread_thick (:z at))) (max (- m well_edge) (- flight_in m))))
+
+;and what is held on to, a rail from newel to newel, a post to each tread, let into it
+(defun stair-hand :float (:vec3 q)
+	(defq at (by-flight q) on (:x at) off (- (:y at) hand_out) h (+ (:z at) flight_mid) from (- well_edge hand_out)
+		line (+ hand_high (* flight_up (/ (- on from) (* 2.0 hand_out)))) knob (vec3 (- on from) (- h hand_high ball_up) off))
+	(defq d (max (- (length (vec2 off (* slant (- h line)))) hand_thick) (- from on)))
+	(if (> on (- well_edge flight_in))
+		(setq d (min d (max (- (length (vec2 off (beat (- on (- well_edge flight_in) (* 0.5 tread_deep)) tread_deep))) hand_post) (max (- h line) (- (tread-top on) h let_in))))))
+	;the rail of the flight before comes over the corner to the newel
+	(defq was_on (+ (:y at) well_edge) was_off (- well_edge on hand_out))
+	(setq d (min d (max (- (length (vec2 was_off (* slant (- h (+ hand_high (* flight_up (/ (- was_on from (* 2.0 hand_out)) (* 2.0 hand_out)))))))) hand_thick)
+		(max (- was_on (+ from (* 2.0 hand_out))) (- (+ well_edge flight_in) was_on)))))
+	(min d (min (max (- (length (:xz knob)) newel) (max (:y knob) (- (- h) let_in))) (ball knob newel_ball))))
+
+;is a place of the rail in what stands, a post or a newel, and not in the
+;rail itself
+(defun stair-stands :bool (:vec3 q)
+	(defq at (by-flight q) from (- well_edge hand_out) h (+ (:z at) flight_mid))
+	(or (< (length (vec2 (- (:x at) from) (- (:y at) hand_out))) (+ newel_ball 0.5)) (< h (+ (- hand_high rail_under) (* flight_up (/ (- (:x at) from) (* 2.0 hand_out)))))))
+
+(defun stair :float (:vec3 q)
+	(min (stair-hand q) (stair-wood q)))
+
+;a column in each corner, three strands of it twisted, that spreads into the
+;floor and the ceiling
+(defun corner-twine :float (:vec3 q)
+	(defq at (- (abs (:xz q)) twine_out) h (:y q) near (min (- h stack_floor) (- stack_ceiling h)))
+	(* 0.8 (- (length at) twine (* 0.8 (cos (+ (* 3.0 (atan2 (:y at) (:x at))) (* 0.3 h)))) (* 3.0 (exp (* -0.4 (max 0.0 near)))))))
+
+;in a corner of a reading room a globe, its ring and its foot, and in the one
+;over from it the sky's rings with the sun in them
+(defun by-globe :vec3 (:vec3 q)
+	(vec3 (- (abs (:x q)) globe_out) (- (:y q) globe_high) (- (abs (:z q)) globe_out)))
+
+(defun has-globe :bool (:vec3 q)
+	(> (* (:x q) (:z q)) 0.0))
+
+(defun globe-brass :float (:vec3 q)
+	(defq s (by-globe q) foot (- (length (:xz s)) 1.8 (* 5.0 (exp (* -0.5 (max 0.0 (- (:y q) stack_floor))))))
+		d (min (ring (:xzy s) globe_ring 1.4) (max foot (- (:y q) (- globe_high globe_big)))))
+	(if (> (:x q) 0.0) (return d))
+	(min d (min (min (ring s globe_ring 1.4) (ring (:yxz s) globe_ring 1.4)) (ball s 3.5))))
+
+(defun globe :float (:vec3 q)
+	(if (not (has-globe q)) (return nowhere))
+	(if (> (:x q) 0.0) (min (globe-brass q) (ball (by-globe q) globe_big)) (globe-brass q)))
 
 ;the table of a reading room, its benches, and the rod its lamp hangs by
 (defun reading :float (:vec3 q :float h)
@@ -1095,7 +1190,7 @@
 	(if (and well_here (> (abs (- (:y p) 2.0)) 4.0)) (setq decking (max decking (- well_edge m))))
 	(min (min decking (min wall (fanlight m n h)))
 		(min (max (books p q m n h) (shelf-room m n h))
-			(min (if well_here (- (guard q m n h) 1.0) (reading q h)) (max (- m 1.0) (if well_here (- 4.0 (abs (- h 40.0))) (- 44.0 h)))))))
+			(min (min (corner-twine q) (if well_here (min (guard q m n h) (stair q)) (min (reading q h) (globe q)))) (max (- m 1.0) (if well_here (- 4.0 (abs (- h 40.0))) (- 44.0 h)))))))
 
 (defconst leaded 0.5)
 
@@ -1108,13 +1203,24 @@
 		;the floors, brass and marble at a well's edge, parquet, and a carpet
 		((or (< h stack_floor) (> h stack_ceiling))
 			(cond
+				((and well_here (< m well_edge)) (if (> (stair-wood q) 0.0) (if (stair-stands q) +vox_mat_walnut_up +vox_mat_walnut) +vox_mat_oak))
 				((and well_here (< m 32.0)) (if (or (> h 62.0) (< h 2.0)) +vox_mat_brass +vox_mat_stone_cream))
 				((> h stack_ceiling) (if (< m case_face) +vox_mat_plaster +vox_mat_walnut))
 				((and (not well_here) (< m 24.0)) +vox_mat_carpet)
 				((and (not well_here) (< m 28.0)) +vox_mat_brass)
 				((and (> m case_face) (> n way_wide)) +vox_mat_walnut)
 				(:t (if (> tiles 0.5) +vox_mat_parquet_dark +vox_mat_parquet_pale))))
-		((< m case_face) (if well_here +vox_mat_brass +vox_mat_oak))
+		((< (corner-twine q) 0.5) +vox_mat_stone_cream)
+		((and (< m case_face) well_here)
+			(cond
+				((> m well_edge) (if (< h (- (+ stack_floor guard_high) rail_under)) +vox_mat_walnut_up +vox_mat_walnut))
+				((< (stair-wood q) 0.0) +vox_mat_oak)
+				((stair-stands q) +vox_mat_walnut_up)
+				(:t +vox_mat_walnut)))
+		((and (< m case_face) (has-globe q) (< (length (:xz (by-globe q))) (* 1.5 globe_big)))
+			;its lands are let into its seas
+			(if (or (< (globe-brass q) 0.5) (> (noise3 (+ (* 0.2 (by-globe q)) 9.0)) 0.55)) +vox_mat_brass +vox_mat_blue))
+		((< m case_face) +vox_mat_oak)
 		((< (fanlight m n h) 0.0)
 			(defq mid (* cell_line (+ (floor (/ (vec2 n h) cell_line)) 0.5)) pick (lattice3 (+ (floor (/ p cell_line)) 3.0)))
 			(cond
@@ -1134,10 +1240,24 @@
 			(+ +vox_mat_bound_first (int (* 5.99 (if (< (lattice3 (+ seed 53.0)) 0.75) run (lattice3 (+ seed 59.0)))))))
 		(:t +vox_mat_walnut)))
 
-;only the round heads of its doors are not as their voxels are
+;where its cells are split: how far out the rail round a well is in, and the
+;height it is under, how far out of the stair's rail that is in, and as the
+;first two a globe on its foot
+(defconst guard_in 36.0 guard_under 28.0 hand_in 5.0 globe_under 36.0 globe_in 18.0)
+
+;the round heads of its doors are cut, and what is turned, bent or twisted is
+;smooth; the rest is as its voxels are
 (defun library-manner :int (:vec3 p)
-	(defq q (in-stack p) h (:y q) m (max (abs (:x q)) (abs (:z q))) n (min (abs (:x q)) (abs (:z q))))
-	(if (and (> m case_face) (< m 60.0) (> h way_high) (< (abs (doorway n h)) 3.5)) +vox_is_cut 0))
+	(defq q (in-stack p) h (:y q) x (abs (:x q)) z (abs (:z q)) m (max x z) n (min x z))
+	(if (and (> m case_face) (< m 60.0) (> h way_high) (< (abs (doorway n h)) 3.5)) (return +vox_is_cut))
+	(if (and (< m case_face) (> n (- twine_out 10.0)) (> h stack_floor) (< h stack_ceiling)) (return +vox_is_smooth))
+	(if (stack-well p)
+		(progn
+			(if (and (> m (- well_edge cell_line)) (< m guard_in) (> h stack_floor) (< h guard_under) (> (stair-wood q) 0.0)) (return (+ +vox_is_smooth +vox_is_split)))
+			;its rail and posts are round, its treads as their voxels are
+			(if (and (< m (+ hand_out hand_in)) (> m (- flight_in cell_line)) (> (stair-wood q) 0.0) (> (+ (:z (by-flight q)) flight_mid) (tread-top (:x (by-flight q))))) (return (+ +vox_is_smooth +vox_is_split))))
+		(if (and (has-globe q) (> h stack_floor) (< h globe_under) (< (length (:xz (by-globe q))) globe_in) (< m case_face)) (return (+ +vox_is_smooth +vox_is_split))))
+	0)
 
 ;a garden of what a voxel can be, on and on: a pool with a knot over it, and
 ;round that eight things, each on a foot that grows out of the floor, and a rope
@@ -1391,6 +1511,13 @@
 				((= kind +vox_shape_cut) (if (< (mod (:y p) 8.0) 4.0) +vox_mat_none +vox_mat_white))
 				(:t +vox_mat_jade)))
 		(:t (tower-stuff (city-at p)))))
+
+;does a world say what a place is of by where it is alone, so a voxel or two out
+;of what is there it says the same: a line between two colours that is square to
+;the voxels is then drawn as it is. The rest, that are built, say it by which
+;thing it is in, a floor or what stands on it, and out of the solid that is nothing
+(defun by-place :bool (:int scene)
+	(or (= scene +vox_scene_isles) (= scene +vox_scene_caves) (= scene +vox_scene_noise) (= scene +vox_scene_shapes)))
 
 ;is what is at a place smooth, a bit of +vox_is: what has corners to it, the
 ;towers and the cubes, is not

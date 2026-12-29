@@ -500,6 +500,7 @@
 	(spv-buffers program)
 	(each (lambda ((name &ignore)) (. spv_fmap :insert name (spv-id))) funcs)
 	(each (lambda ((name type params block))
+			(task-slice)
 			;check off, the type it is called with is the type this was
 			(spv-function (. spv_fmap :find name) type (map (const second) params) (lambda (pids)
 					(each (lambda ((pname ptype) pid)

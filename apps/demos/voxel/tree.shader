@@ -2,7 +2,9 @@
 ; Voxel, the world as a ray reads it: a tree, ./pack.shader. The top of it is
 ; two ints to a cell, its attributes and where the rest of it is, and the rest is
 ; in the pool, only what can not be told without it: the voxels of a cell that is in
-; part full, and which of its two inks each is. All else costs its two ints.
+; part full, and which of its two inks each is. All else costs its two ints. A
+; cell that is split has a block in the pool, ./names.inc, its own voxels first,
+; and then eight cells of voxels half as big and how far off its surface is there.
 ;
 ; How far off its surface a place is is apart, by pieces of 2 cells each way,
 ; ./pack_dists.shader, as eight at once are blended, across cells: a table that
@@ -59,6 +61,22 @@
 (defun inks-of :int (:int rest_at x y z)
 	(if (= (logand rest_at +vox_has_inks) 0) (return 0))
 	(elem-get pool (+ (* (+ (logand rest_at +vox_place_low) (if (/= (logand rest_at +vox_has_voxels) 0) 1 0)) +vox_ints) (which-int x y z))))
+
+;where the two ints of the one of the eight in a cell that is split are, by where
+;what the cell keeps is and a voxel half as big, in the cube
+(defun child-of :int (:int rest_at x y z)
+	(+ (* (+ (logand rest_at +vox_place_low) +vox_split_cells) +vox_ints)
+		(* 2 (logior (logand (>> x +vox_cell_bits) 1) (<< (logand (>> y +vox_cell_bits) 1) 1) (<< (logand (>> z +vox_cell_bits) 1) 2)))))
+
+;how far off its surface a place in a cell that is split is, one of its own and
+;those before and after it across, by where what it keeps is and which it is
+;from the cell's first corner; what is past those is as the last of them
+(defun split-dists-of :vec3 (:int place :vec3 on)
+	(defq at (clamp (+ on 1.0) (vec3 0.0) (vec3 (float (- +vox_split_dists 1)))) x (int (:x at)) before (- x (if (> x 0) 1 0)) after (+ x (if (< x (- +vox_split_dists 1)) 1 0))
+		row (+ (* (+ place +vox_split_dists_at) +vox_ints) (* (+ (* (int (:z at)) +vox_split_dists) (int (:y at))) +vox_split_row)))
+	(vec3 (dist-unpack (logand (>> (elem-get pool (+ row (>> before 2))) (* (logand before 3) 8)) +vox_byte))
+		(dist-unpack (logand (>> (elem-get pool (+ row (>> x 2))) (* (logand x 3) 8)) +vox_byte))
+		(dist-unpack (logand (>> (elem-get pool (+ row (>> after 2))) (* (logand after 3) 8)) +vox_byte))))
 
 ;how far off its surface a place is, one of those kept, by which it is each
 ;way, the cube going round

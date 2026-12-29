@@ -542,7 +542,7 @@ parts of a path, `path-name`, `path-dir`, `path-ext`, `path-stem`,
 		`(cache-read file) -> :nil | str`, `(cache-trim folder keep_most
 		[spare rank])`, which a writer of
 		its own files under `cache/` calls too: the GPU's kernel trials,
-		`cache/gpu_ways/`, 1 MB, before a kernel is tried, and Loom's
+		`cache/gpu_ways/`, 64 MB, before a kernel is tried, and Loom's
 		sounds, `cache/loom/`, 16 MB, before a WAD's are made.
 
 *	**`config-kept` / `config-keep`**: An app's settings in a `.tre` of
@@ -3608,7 +3608,13 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 	minutes and all the memory for the reef's field. The fields of
 	`lib/mesh/field.inc` and Water's reef are made so.
 
+	An app with many kernels has them tried side by side first, a
+	`(shader-gpu-try)` of each in a farm of jobs, as Voxel does: it is the
+	trial alone, and gives what the kernel is built of.
+
 	*	`(shader-gpu-kernel-tried program) -> :nil | kernel`
+
+	*	`(shader-gpu-try program) -> :nil | (text layout)`
 
 *	**`shader-run`**: A kernel run over a range on the GPU of the node if
 	it has a kernel for it, a piece at a time sized to a tick of the GUI,

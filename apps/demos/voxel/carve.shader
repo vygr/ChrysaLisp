@@ -12,7 +12,8 @@
 (definput :int scene)
 
 (defun main :void (:int i)
-	(defq at (int-at (logand i +vox_wide_low) (>> i +vox_wide_bits)) lamp (elem-get lamps (lamp-index at)) out 0)
+	(defq at (int-at (logand i +vox_wide_low) (>> i +vox_wide_bits)) lamp (elem-get lamps (lamp-index at)) out 0
+		how (cell-how (+ (* (floor (/ at (float +vox_cell))) (float +vox_cell)) 0.5) scene lamp))
 	(for (b 0 +vox_int_bits)
-		(if (< (world-off (+ at (bit-in b)) scene lamp) 0.0) (setq out (logior out (<< 1 b)))))
+		(if (there-at (+ at (bit-in b)) scene lamp how 1.0) (setq out (logior out (<< 1 b)))))
 	(elem-set voxels i out))
