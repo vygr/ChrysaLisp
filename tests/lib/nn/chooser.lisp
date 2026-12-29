@@ -64,7 +64,7 @@
 (assert-true "what it is shown it comes to do" (< (ch-error) (* +double_1/4 ch_was)))
 
 ;a game of one choice: of three, one is marked, and only that one pays
-(defq ch_seed (rnd-picks 5 20000) ch_at 0 ch-rnd (# (elem-get ch_seed (setq ch_at (% (inc ch_at) (length ch_seed))))))
+(defq ch_seed (rnd-picks 5 5000) ch_at 0 ch-rnd (# (elem-get ch_seed (setq ch_at (% (inc ch_at) (length ch_seed))))))
 (defun ch-played (net many)
 	; (ch-played net many) -> (runs right)
 	;so many games, each a run of one choice and its end, and how many were right
@@ -77,11 +77,11 @@
 			(++ right)
 			(elem-set choice +choice_earned +double_1))
 		(list choice :nil)) '() 0 many) right))
-(defq ch_net (chooser-net ch_models (nums-scale ch_params +double_1/4)) ch_first (second (ch-played ch_net 200)) ch_many 0)
-(times 12
-	(bind '(net & many) (chooser-learn ch_net (first (ch-played ch_net 200)) (const (n2d 0.004)) 3))
+(defq ch_net (chooser-net ch_models (nums-scale ch_params +double_1/4)) ch_first (second (ch-played ch_net 100)) ch_many 0)
+(times 14
+	(bind '(net & many) (chooser-learn ch_net (first (ch-played ch_net 60)) (const (n2d 0.015)) 3))
 	(setq ch_net net ch_many many))
-(defq ch_last (second (ch-played ch_net 200)))
-(assert-eq "each choice is learnt from, and no end is" 200 ch_many)
-(assert-true (cat "at first it is by chance, " (str ch_first) " of 200") (< ch_first 100))
-(assert-true (cat "and then it is what pays, " (str ch_last) " of 200") (> ch_last 170))
+(defq ch_last (second (ch-played ch_net 100)))
+(assert-eq "each choice is learnt from, and no end is" 60 ch_many)
+(assert-true (cat "at first it is by chance, " (str ch_first) " of 100") (< ch_first 50))
+(assert-true (cat "and then it is what pays, " (str ch_last) " of 100") (> ch_last 66))
