@@ -40,8 +40,10 @@
 (assert-list-eq "steps, none past the ends" '(0 1 5 5) (map (lambda ((at by)) (step-by *speeds* at by)) '((0 -1) (0 1) (5 1) (4 1))))
 (assert-list-eq "a place to enter each world, and a stuff for all it may be of"
 	(list +vox_scene_size +vox_mat_size) (list (length *entries*) (length *vox_stuffs*)))
+(assert-true "each row of what they are is in the place of its own, all of it there"
+	(every (# (and (= (first %0) (!)) (= (length %0) +vox_stuff_size))) *vox_stuffs*))
 (assert-list-eq "a stuff is its colour, and how it shines over that" '(0x5aa63c 0xb1d4513c 0xffffff)
-	(map (# (buf-get (vox-block (vox-colours (list %0))) 0 +type_uint)) '((0x5aa63c 0 0 0 0) (0xd4513c 1 11 0 0) (0xffffff 0 0 255 16))))
+	(map (# (buf-get (vox-block (vox-colours (list %0))) 0 +type_uint)) '((0 0x5aa63c 0 0 0 0 0) (0 0xd4513c 1 11 0 0 0) (0 0xffffff 0 0 255 16 0))))
 (scene-ask +vox_scene_shapes)
 (assert-list-eq "a world asked for is the spinner's too" (list +vox_scene_shapes (inc +vox_scene_shapes)) (list scene_want (get :value *scene*)))
 

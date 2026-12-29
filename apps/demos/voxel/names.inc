@@ -26,8 +26,12 @@
 	;voxels the cube is each way, the bits of a place in it, and cells; and how
 	;many voxels there are to a step of what the worlds are made by
 	+vox_side 1024 +vox_low 1023 +vox_cells 128 +vox_cells_low 127 +vox_fine 2
-	;voxels a cell is each way, and a block, and ints to a cell
-	+vox_cell 8 +vox_block 4 +vox_ints 16
+	;voxels a cell is each way, and the bits of that, and a block, and ints to
+	;a cell; and all of a byte, which much here is
+	+vox_cell 8 +vox_cell_bits 3 +vox_block 4 +vox_ints 16 +vox_byte 0xff
+	;pixels a cell is each way in the pictures of the voxels and the inks, an
+	;int of 32 voxels each: 4 across x the lowest, 4 down y and 2 of z
+	+vox_px 4 +vox_px_low 3 +vox_px_bits 2 +vox_int_bits 32 +vox_bit_y_at 2 +vox_bit_z_at 4
 	;how wide each picture is, the bits of that, and how high, and how many
 	;slices of the cube are across one, their number's bits. Not every GPU
 	;takes a picture as wide, Vulkan promises only 4096
@@ -45,9 +49,18 @@
 	;round one is and a small one, how far off it the air glows, which is all in its room, and
 	;how far it lights, voxels, and the width of their picture
 	+vox_lamps 8 +vox_lamps_low 7 +vox_lamps_bits 3 +vox_lamp_room 128 +vox_lamp_bits 7 +vox_lamp_big 8 +vox_lamp_least 5 +vox_lamp_halo 32 +vox_lamp_reach 124 +vox_lamps_wide 64
-	;the colours of the attributes there may be, and the rows of each: its
-	;colour and how it shines, and how much it glows
-	+vox_mats 256 +vox_mats_rows 2)
+	;how wide a plot of the city is, how high its ground, and a floor of brick
+	;and of the rest, in steps, that its windows wake by too
+	+vox_plot 64 +vox_ground 8 +vox_brick_floor 12 +vox_slab_floor 8
+	;how many voxels the sheets of walls and of a road are across, whole cells
+	+vox_walls_big 64 +vox_road_big 32
+	;the colours of the attributes there may be
+	+vox_mats 256)
+
+;the rows of the table of them: its colour and how it shines, and its light,
+;how much it glows, what it lights and how it is finished
+(enums +vox_row 0
+	(enum shade light))
 
 ;the worlds there are to carve
 (enums +vox_scene 0
@@ -68,10 +81,17 @@
 
 ;what a cell is of, 0 none of anything
 (enums +vox_mat 0
-	(enum none grass earth rock moss sand red gold blue white dark glass chrome copper lacquer jade water
-		lamp_warm lamp_cool lamp_rose lamp_lime lit
+	(enum none grass earth rock moss sand red gold blue white dark glass chrome copper lacquer jade water)
+	;the lamps that are hung about a world with none of its own
+	(group hung (enum lamp_warm lamp_cool lamp_rose lamp_lime))
+	(enum lit
 		plaster marble candle moonlit lamp_plain pane panel panel_dark
-		stone_white stone_green stone_cream stone_rose stone_blue stone_sand))
+		stone_white stone_green stone_cream stone_rose stone_blue stone_sand
+		brick_red brick_buff brick_brown concrete concrete_pale window tarmac road_paint window_lit street_lamp clad_dark clad_pale))
+
+;what is said of each of those, a row of *vox_stuffs*, ./grid.inc
+(enums +vox_stuff 0
+	(enum of rgb mirrors gloss glow strong finish))
 
 ;how a cell is: is all of it smooth
 (bits +vox_is 0
@@ -82,23 +102,37 @@
 (defq +vox_mirrors_at 24 +vox_gloss_at 28 +vox_shine_low 15
 	;and in the row under that, over how much it glows, how strongly a lamp of
 	;it lights, and what of that is 1
-	+vox_strong_at 8 +vox_strong_1 16
+	+vox_strong_at 8 +vox_strong_1 16 +vox_strong_candle 100
 	;and over that how it is finished, the bits of +vox_finish
 	+vox_finish_at 16)
 
 ;how what a voxel is of is finished: it is glass, seen through, tinted by its
-;colour, and mirroring a little; or it is in panels; or polished stone, with veins
+;colour, and mirroring a little; or it is in panels, a hull's big ones or a
+;tower's cladding, one to a cell; or polished stone, with veins, bricks, slabs
+;of concrete or a road's stones; and nightly, what has its light only as it
+;gets dark. That is all of its byte
 (bits +vox_finish 0
-	(bit clear panels veined))
+	(bit clear panels veined bricks slabs grained nightly clad))
 
 ;where each part of a lamp's int begins, a byte each: where in its room it
 ;hangs, x the lowest, and what it is of. A place in a room is less than a
-;byte, and the bit over x's says it is a small one
-(defq +vox_lamp_y_at 8 +vox_lamp_z_at 16 +vox_lamp_of_at 24 +vox_lamp_byte 255 +vox_lamp_place 127 +vox_lamp_small 128)
+;byte, and the bit over x's says it is a small one, and that over y's that it is
+;a lantern, a box a cell wide and two high, and no ball: small, it only has
+;less of a glow in the air
+(defq +vox_lamp_y_at 8 +vox_lamp_z_at 16 +vox_lamp_of_at 24 +vox_lamp_place (- +vox_lamp_room 1)
+	+vox_lamp_small +vox_lamp_room +vox_lamp_box (<< +vox_lamp_small +vox_lamp_y_at))
 
 ;where each part of a cell's int begins, its paper the lowest: which of its
 ;blocks have any, how it is, and its ink
 (defq +vox_blocks_at 8 +vox_is_at 16 +vox_ink_at 24)
+
+;where each part of how a block leans begins, 12 bits of the way across, 12
+;down, and a byte of how far off
+(defq +vox_lean_y_at 12 +vox_lean_off_at 24)
+
+;the ways the room about a cell is looked for, a run each
+(enums +vox_axis 0
+	(enum x y z))
 
 ;the pictures, in the order the frame's shader has them
 (enums +vox_map 0

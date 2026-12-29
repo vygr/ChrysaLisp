@@ -71,7 +71,7 @@
 		(defq hung (vg-lamps-of scene))
 		(assert-true (cat "world " (str (inc scene)) " has lamps, and rooms that have none") (< 10 (length hung) +vg_rooms))
 		(assert-true "each is of what lights, and glows in the air of its own room" (every (lambda ((lamp &ignore))
-			(and (> (last (elem-get *vox_stuffs* (logand (>> lamp +vox_lamp_of_at) +vox_lamp_byte))) 0)
+			(and (> (elem-get (elem-get *vox_stuffs* (logand (>> lamp +vox_lamp_of_at) +vox_byte)) +vox_stuff_strong) 0)
 				(every (# (<= +vox_lamp_halo (logand (>> lamp %0) +vox_lamp_place) (- +vox_lamp_room +vox_lamp_halo))) (list 0 +vox_lamp_y_at +vox_lamp_z_at)))) hung))
 		(assert-true "and hangs clear of what is there" (every (# (> (vg_field (apply (const vg-place) (vg-lamp-at %0)) scene) +double_0)) hung)))
 	(list +vox_scene_isles +vox_scene_caves +vox_scene_towers +vox_scene_noise +vox_scene_shapes +vox_scene_halls +vox_scene_station))
@@ -114,18 +114,24 @@
 (bind '(vg_there vg_wrong) (vg-right +vox_scene_shapes vg_x vg_y vg_z))
 (assert-true "the cell a lamp is in has some of it" (> vg_there 0))
 (assert-eq "every voxel of it where the field says" 0 vg_wrong)
-(assert-eq "it is of the lamp's own colour" (logand (>> (first (first vg_hung)) +vox_lamp_of_at) +vox_lamp_byte) (logand vg_int 0xff))
+(assert-eq "it is of the lamp's own colour" (logand (>> (first (first vg_hung)) +vox_lamp_of_at) +vox_byte) (logand vg_int 0xff))
 (assert-true "and smooth" (/= (logand (>> vg_int +vox_is_at) +vox_is_smooth) 0))
-;a wall of a tower goes through some of a row of cells of the towers
+;a lantern is a box, of two whole cells, none of it smooth
+(defq vg_lantern (first (vg-lamps-of +vox_scene_towers)))
+(bind '(vg_x vg_y vg_z) (map (# (/ %0 +vox_cell)) (vg-lamp-at vg_lantern)))
+(assert-list-eq "a street's lantern is two cells, each all of it, square and of one colour" '((512 0) (512 0) 0 0)
+	(cat (map (# (vg-cell +vox_scene_towers vg_x %0 vg_z) (vg-right +vox_scene_towers vg_x %0 vg_z)) (list (dec vg_y) vg_y))
+		(map (# (logand (vg-cell +vox_scene_towers vg_x %0 vg_z) (<< +vox_is_smooth +vox_is_at))) (list (dec vg_y) vg_y))))
+;the pavement is a part of a cell high, the road beside it has none of that
 (vg-lamps-of +vox_scene_towers)
-(defq vg_row (map (lambda (cx) (vg-cell +vox_scene_towers cx 8 4) (vg-right +vox_scene_towers cx 8 4)) '(8 9 10 11 12 13 14 15)))
+(defq vg_row (map (lambda (cx) (vg-cell +vox_scene_towers cx 2 4) (vg-right +vox_scene_towers cx 2 4)) '(8 9 10 11 12 13 14 15)))
 (assert-true "a row of cells across a street has some that are part full" (some (# (< 0 (first %0) 512)) vg_row))
 (assert-true "and none is wrong" (every (# (= (second %0) 0)) vg_row))
 
 ;how far off the nearest cell with anything is, along the one way
 (defq vg_room (vg-kernel "room.shader") vg_from (str-alloc (* +vox_cells_wide +vox_cells_high +int_size)) vg_rooms (str-alloc (length vg_from)))
 (set-int vg_from (* 40 +int_size) 1)
-(vg-run vg_room '((axis 0)) 0 +vox_cells (list vg_from vg_from vg_rooms))
+(vg-run vg_room (list (list 'axis +vox_axis_x)) 0 +vox_cells (list vg_from vg_from vg_rooms))
 (assert-list-eq "a cell's room, by how far off it is, no more than the most" (list 0 1 1 5 +vox_room_most +vox_room_most)
 	(map (# (get-uint vg_rooms (* %0 +int_size))) '(40 39 41 45 60 100)))
 

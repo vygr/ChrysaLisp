@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Voxel, the worlds: is a place in what is solid, below 0, and what is a
-; voxel there of. All of a world is the same a cube on, any way, as it is
-; made of waves and things that fit the cube. A place is given in voxels,
+; voxel there of. All of a world is the same a cube on, any way it does
+; not end, +vox_ends, as it is made of waves and things that fit the cube. A place is given in voxels,
 ; and what a world is made by has steps of its own, +vox_fine voxels each.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -10,11 +10,13 @@
 
 ;voxels to a step of what a world is made by, how many steps the cube is
 ;each way, and once round it
-(defconst fine (float +vox_fine) world (/ (float +vox_side) fine) turn "0.012271846303085")
+(defconst fine (float +vox_fine) world (/ (float +vox_side) fine)
+	round "6.283185307179586" turn (/ round world))
 
-;a number for a square of so many, the same a cube on, 0 to 1
-(defun chance-at :float (:vec2 at :float many)
-	(lattice2 (mod at many)))
+;a number for a square of so many, the same a cube on, 0 to 1, by what it is
+;asked for: each key has a lattice of its own
+(defun chance-at :float (:vec2 at :float many :int key)
+	(lattice2 (+ (mod at many) (* many (float key)))))
 
 ;how far from a ball, a ring lying flat, and a post, their middles at 0
 (defun ball :float (:vec3 p :float r)
@@ -69,32 +71,163 @@
 	;more room than rock, and shafts down through it all, for the sun
 	(max (* 26.0 (- 0.8 g (* 0.1 h))) (- (post (- (* (fract (/ (:xz p) 256.0)) 256.0) 128.0) 40.0))))
 
-;a tower at a place: how far off its sides, then its windows, below 0 in
-;one, how tall it is, and a chance of its own
-(defun tower-at :vec4 (:vec3 p)
-	(defq many 16.0 wide 32.0 at (floor (/ (:xz p) wide)) in (- (:xz p) (* (+ at 0.5) wide))
-		;so many whole floors of 6
-		tall (+ 30.0 (* 6.0 (floor (* 55.0 (pow (chance-at at many) 2.2))))) half (+ 8.0 (floor (* 6.0 (chance-at (+ at 5.0) many))))
-		out (abs in) side (- (max (:x out) (:y out)) half) along (if (> (:x out) (:y out)) (:y in) (:x in))
-		;its windows, a step deep, by how far along the wall, none at a corner
-		sill (max (- 0.5 (mod (:y p) 6.0)) (- (mod (:y p) 6.0) 3.5))
-		pane (max sill (max (- (mod (+ along 65.25) 4.0) 2.5) (- (abs along) (- half 1.5)))))
-	(vec4 side pane tall (chance-at (+ at 9.0) many)))
+;the city, its walls, floors, windows and roofs on the lines of the cells, 4
+;steps apart; what is not, the pavement, how deep a window is set in, a mast
+;or a post, is in a cell with one more colour at most. A plot
+;is how wide, with a tower in the middle of it and a street all round, whose
+;ground is how high, and the pavement on that
+(defconst plot (float +vox_plot) plots (/ world plot) cell_line (/ (float +vox_cell) fine) ground (float +vox_ground) pave 9.0 pave_half 24.0
+	;how high a floor is, of brick and of the rest, how deep a window is set in,
+	;and how many floors a tower has before it goes in as it goes up
+	brick_floor (float +vox_brick_floor) slab_floor (float +vox_slab_floor) reveal 2.0
+	floors_brick 15.5 floors_steps 20.5 floors_mast 36.5
+	;how many of the low ones are of brick, and of the high ones of concrete
+	brick_share 0.75 slab_share 0.45
+	;how thick a mast is, and how high
+	mast 2.0 mast_high 48.0
+	;a bridge from tower to tower: how wide each side, and how high, how high
+	;the lower tower is at least, and how many there are of those there may be
+	bridge_half 4.0 bridge_high 12.0 bridge_least 110.0 bridge_share 0.6
+	;how long a dash of a road's line is, and a band of a mast, and the half of
+	;that line's width
+	dash 8.0 line_half 1.0
+	;a street lamp's post: where on the pavement each way from the middle of a
+	;plot, how thick each side, and how high
+	lamp_out 22.0 lamp_wide 1.0 lamp_high 32.0)
 
-;is there a pool on the roof of a tower, by its own chance, and how far a
-;place is out of it, below 0 in it: as wide as the roof is within its edge
-(defconst pool_edge 2.5 pool_deep 1.0)
+;a place of the world as the city has it, half a plot over, so the middle of
+;a room of lamps is a crossing
+(defun city-at :vec3 (:vec3 p)
+	(+ p (vec3 (* 0.5 plot) 0.0 (* 0.5 plot))))
 
-(defun pooled :bool (:float chance)
-	(< (fract (* chance 7.0)) 0.45))
+;what the city asks chance for
+(enums +city 0
+	(enum floors kind width bridge bridge_high))
 
-(defun pool :float (:vec3 p :vec4 of)
-	(max (+ (:x of) pool_edge) (- (:z of) pool_deep (:y p))))
+;what a tower is built of
+(enums +wall 0
+	(enum brick concrete glass))
+
+;what a tower is of, by the two last of what is said of it, (tower-of), and
+;how high a floor of it is
+(defun wall-of :int (:vec4 of)
+	(if (< (:w of) floors_brick) (if (< (:z of) brick_share) +wall_brick +wall_concrete) (if (< (:z of) slab_share) +wall_concrete +wall_glass)))
+
+(defun floor-of :float (:vec4 of)
+	(if (= (wall-of of) +wall_brick) brick_floor slab_floor))
+
+;the tower of a plot: how wide each side it is, how high, a chance of its
+;own, and how many floors it has
+(defun tower-of :vec4 (:vec2 at)
+	(defq floors (+ 5.0 (floor (* 46.0 (pow (chance-at at plots +city_floors) 1.5)))) pick (chance-at at plots +city_kind))
+	(vec4 (+ 12.0 (* cell_line (floor (* 2.99 (chance-at at plots +city_width)))))
+		;a coping over its floors, all round its roof
+		(+ ground cell_line (* floors (floor-of (vec4 0.0 0.0 pick floors)))) pick floors))
+
+;how high it goes in a cell each side, the first time and the second: over
+;the wall at the foot of a floor, which is the ledge's coping
+(defun steps-of :vec2 (:vec4 of)
+	(if (< (:w of) floors_steps) (vec2 (:y of)) (+ ground cell_line (* slab_floor (floor (* (:w of) (vec2 0.55 0.8)))))))
+
+;how wide each side it is at a height
+(defun half-at :float (:vec4 of :float y)
+	(defq high (steps-of of))
+	(- (:x of) (* cell_line (+ (if (< (:x high) y) 1.0 0.0) (if (< (:y high) y) 1.0 0.0)))))
+
+;is there a pool on the roof of a tower, and is there a mast
+(defun pooled :bool (:vec4 of)
+	(and (< (fract (* (:z of) 7.0)) 0.45) (< (:w of) floors_mast)))
+
+(defun masted :bool (:vec4 of)
+	(> (:w of) floors_mast))
+
+;which window of its floor a place on a wall is at, from the corner, 0 where
+;there is none: one and one of brick, two and one of concrete, and all glass
+(defun window-at :float (:vec3 in :vec4 of)
+	(defq half (half-at of (:y in)) along (min (abs (:x in)) (abs (:z in))) from_corner (floor (/ (- half along) cell_line)) wall (wall-of of)
+		apart (if (= wall +wall_brick) 2.0 3.0))
+	(cond
+		((or (< (:y in) ground) (> (:y in) (- (:y of) cell_line)) (< (mod (- (:y in) ground) (floor-of of)) cell_line) (< from_corner 1.0)) 0.0)
+		((= wall +wall_glass) (+ 1.0 (floor (/ from_corner 2.0))))
+		((< (mod from_corner apart) 1.0) 0.0)
+		(:t (+ 1.0 (floor (/ from_corner apart))))))
+
+;the bridge over the street a place is nearest, from a tower to the next: how
+;high its floor is, 0 where there is none
+(defun bridge-of :float (:vec2 at)
+	(defq one (tower-of at) two (tower-of (+ at (vec2 1.0 0.0))) low (min (:y one) (:y two)))
+	(if (or (< low bridge_least) (> (chance-at at plots +city_bridge) bridge_share)) 0.0
+		(+ ground (* slab_floor (floor (* (/ low slab_floor) (+ 0.35 (* 0.35 (chance-at at plots +city_bridge_high)))))))))
+
+(defun bridge-at :vec2 (:vec3 p)
+	(vec2 (floor (- (/ (:x p) plot) 0.5)) (floor (/ (:z p) plot))))
+
+(defun bridge :float (:vec3 p)
+	(defq at (bridge-at p) high (bridge-of at))
+	(if (< high 1.0) (return plot))
+	(max (- (abs (- (:z p) (* (+ (:y at) 0.5) plot))) bridge_half) (- (abs (- (:y p) high (* 0.5 bridge_high))) (* 0.5 bridge_high))))
+
+;is a place of it in its glass, the cell between its floor and its roof
+(defun bridge-glass :bool (:vec3 p)
+	(defq up (- (:y p) (bridge-of (bridge-at p))))
+	(and (> up cell_line) (< up (* 2.0 cell_line))))
+
+;a place from the middle of its plot
+(defun in-plot :vec3 (:vec3 p)
+	(defq in (- (:xz p) (* (+ (floor (/ (:xz p) plot)) 0.5) plot)))
+	(vec3 (:x in) (:y p) (:y in)))
+
+;a tower, and its roof cut out of it within the coping
+(defun tower :float (:vec3 in :vec4 of)
+	(defq off (max (abs (:x in)) (abs (:z in))) y (:y in) high (steps-of of) top (- (half-at of (:y of)) cell_line)
+		d (min (max (- off (:x of)) (- y (:x high))) (min (max (- off (- (:x of) cell_line)) (- y (:y high))) (max (- off (half-at of (:y of))) (- y (:y of))))))
+	(if (and (/= (wall-of of) +wall_glass) (> (window-at in of) 0.5)) (setq d (max d (- (+ off reveal) (half-at of y)))))
+	(max d (min (- top off) (- y (- (:y of) cell_line)))))
+
+;a street lamp's post, and the cap over its lantern, two cells up from that:
+;off is how far from the middle of it a place is, the more of the two ways
+(defun lamp-post :float (:float off y)
+	(defq over (+ lamp_high (* 2.0 cell_line)))
+	(min (max (- off lamp_wide) (- y lamp_high)) (max (- off (* 0.5 cell_line)) (max (- over y) (- y over lamp_wide)))))
 
 (defun towers :float (:vec3 p)
-	(defq of (tower-at p) d (max (- (:y p) (:z of)) (max (:x of) (min (+ (:x of) 1.0) (- (:y of))))))
-	(if (pooled (:w of)) (setq d (max d (- (pool p of)))))
-	(min (- (:y p) 6.0) d))
+	(defq of (tower-of (floor (/ (:xz p) plot))) in (in-plot p) off (max (abs (:x in)) (abs (:z in))) y (:y p) d (min (tower in of) (bridge p)))
+	(if (pooled of) (setq d (min d (max (- off (- (half-at of (:y of)) cell_line)) (- y (- (:y of) reveal))))))
+	(if (masted of) (setq d (min d (max (- off mast) (- y (:y of) mast_high)))))
+	;the lamp's, at the one corner, on the pavement
+	(setq d (min d (lamp-post (max (abs (- (:x in) lamp_out)) (abs (- (:z in) lamp_out))) y)))
+	(min d (min (- y ground) (max (- off pave_half) (- y pave)))))
+
+;what a voxel of it is of
+(defun tower-stuff :int (:vec3 p)
+	(defq at (floor (/ (:xz p) plot)) of (tower-of at) in (in-plot p) off (max (abs (:x in)) (abs (:z in))) y (:y p) half (half-at of y) wall (wall-of of) pick (:z of)
+		along (min (abs (:x in)) (abs (:z in))))
+	(cond
+		;the road, a line down the middle of it, and the pavement
+		((< y ground) (if (and (> off (- (* 0.5 plot) line_half)) (< along pave_half) (< (mod (+ along cell_line) (* 2.0 dash)) dash)) +vox_mat_road_paint +vox_mat_tarmac))
+		((and (> off half) (< y pave)) +vox_mat_concrete)
+		((and (> (min (:x in) (:z in)) (- lamp_out 2.0)) (< y (+ lamp_high (* 3.0 cell_line)))) +vox_mat_dark)
+		;the mast, in bands
+		((and (masted of) (< off mast) (> y (- (:y of) cell_line))) (if (< (mod y (* 2.0 dash)) dash) +vox_mat_red +vox_mat_white))
+		;a bridge, glass over its floor and under its roof
+		((or (> off half) (> y (:y of))) (if (bridge-glass p) +vox_mat_window +vox_mat_concrete_pale))
+		;the roof: the coping, what is in it, and what that is on
+		((and (> y (- (:y of) cell_line)) (> off (- half cell_line))) +vox_mat_concrete_pale)
+		((> y (- (:y of) cell_line)) +vox_mat_water)
+		((and (> y (- (:y of) (* 2.0 cell_line))) (< off (- half cell_line))) (if (pooled of) +vox_mat_white +vox_mat_concrete))
+		;the windows, some of them lit, a whole one each
+		((and (> off (- half cell_line)) (> (window-at in of) 0.5))
+			;by which wall it is in, and which half of that, but for the one in
+			;the middle, that is in both
+			(defq which (window-at in of) across_x (> (abs (:x in)) (abs (:z in)))
+				middle (= which (window-at (if across_x (vec3 (:xy in) 0.0) (vec3 0.0 (:yz in))) of))
+				side (+ (if across_x 1.0 0.0) (if (> (if across_x (:x in) (:z in)) 0.0) 2.0 0.0) (if (and (not middle) (> (if across_x (:z in) (:x in)) 0.0)) 4.0 0.0)))
+			(if (< (lattice3 (vec3 (+ side (* 8.0 which)) (floor (/ (- y ground) (floor-of of))) (+ (:x at) (* plots (:y at))))) 0.2) +vox_mat_window_lit +vox_mat_window))
+		((= wall +wall_glass) (if (< (fract (* pick 11.0)) 0.5) +vox_mat_clad_dark +vox_mat_clad_pale))
+		((= wall +wall_concrete) (if (< (fract (* pick 5.0)) 0.5) +vox_mat_concrete +vox_mat_concrete_pale))
+		((< pick 0.4) +vox_mat_brick_red)
+		((< pick 0.6) +vox_mat_brick_buff)
+		(:t +vox_mat_brick_brown)))
 
 ;noise smooth from 0 to 1 through space, of a lattice of so many a cube,
 ;the same a cube on
@@ -122,13 +255,16 @@
 	(defq h (clamp (+ 0.5 (/ (* 0.5 (- b a)) k)) 0.0 1.0))
 	(- (mix b a h) (* k h (- 1.0 h))))
 
+;how far apart they are, steps, and how many there are each way
+(defconst shape_apart 128.0 shapes_across (/ world shape_apart))
+
 ;which shape is in each eighth of a half of the cube, a +vox_shape
 (defun shape-kind :int (:vec3 p)
-	(int (min (* (lattice3 (mod (floor (/ p 128.0)) 4.0)) (float +vox_shape_size)) (- (float +vox_shape_size) 1.0))))
+	(int (min (* (lattice3 (mod (floor (/ p shape_apart)) shapes_across)) (float +vox_shape_size)) (- (float +vox_shape_size) 1.0))))
 
 ;the shapes that fields are tried with, one to each, some on their side
 (defun shapes :float (:vec3 p)
-	(defq kind (shape-kind p) q (near-one p 128.0) s (if (> (lattice3 (mod (+ (floor (/ p 128.0)) 7.0) 4.0)) 0.5) (:xzy q) q))
+	(defq kind (shape-kind p) q (near-one p shape_apart) s (if (> (lattice3 (mod (+ (floor (/ p shape_apart)) 7.0) shapes_across)) 0.5) (:xzy q) q))
 	(cond
 		((= kind +vox_shape_ball) (ball s 34.0))
 		((= kind +vox_shape_ring) (ring s 32.0 11.0))
@@ -138,9 +274,9 @@
 
 ;halls round wells that are open to the sky, three storeys of them, and over
 ;their roof domes, and a tower between each four wells: how wide a bay is and how high a storey, where its
-;vault springs from and how wide that is, how far round a well is, how high
-;a floor is, and the roof
-(defconst bay 64.0 storey 128.0 spring 74.0 arch 27.0 well 52.0 floor_high 8.0 roof 392.0 rail_high 21.0 posts 24.0
+;vault springs from and how wide that is, how far apart
+;the wells are and how far round one is, how high a floor is, and the roof
+(defconst bay 64.0 wells (* 4.0 bay) storey 128.0 spring 74.0 arch 27.0 well 52.0 floor_high 8.0 roof 392.0 rail_high 21.0 posts 24.0
 	;how wide a tile of the floor is, and how far from a well's edge the
 	;middles of the plain ones are
 	tile 8.0 kerb 12.0
@@ -151,16 +287,21 @@
 	;is, the floor and the top of the room over it that their light is in, and
 	;how many posts are round that, the middle of the ball on them and how big
 	;that is, and their tip
-	tower_wide 10.0 tower_foot 14.0 balcony 452.0 lantern_low 456.0 lantern_high 468.0 lantern_posts 6.0 cap_high 482.0 cap 14.0 tip 505.0)
+	tower_wide 10.0 tower_foot 14.0 balcony 452.0 lantern_low 456.0 lantern_high 468.0 lantern_posts 6.0 cap_high 482.0 cap 14.0 tip 505.0
+	;a band round one, and how far the parapet of a well goes
+	band_high 422.0 parapet 4.0)
 
-;how far a place is from the middle of the nearest well
+;where a place is from the middle of the nearest well, flat, and how far
+(defun by-well :vec2 (:vec2 at)
+	(- (mod at wells) (* 0.5 wells)))
+
 (defun from-well :float (:vec2 at)
-	(length (- (mod at 256.0) 128.0)))
+	(length (by-well at)))
 
 ;how far round a middle a place is from the nearest of so many posts:
 ;what is thinner than two blocks is lost between them, so they are few and stout
 (defun to-post :float (:vec2 at :float around many)
-	(* (- 0.5 (abs (- (fract (* (atan2 (:y at) (:x at)) many "0.15915494")) 0.5))) (/ (* around "6.2831853") many)))
+	(* (- 0.5 (abs (- (fract (/ (* (atan2 (:y at) (:x at)) many) round)) 0.5))) (/ (* around round) many)))
 
 ;is the bay of a place a whole one, clear of a well
 (defun whole-bay :bool (:vec2 at)
@@ -172,7 +313,7 @@
 
 ;where a place is from the middle of the nearest tower, flat, and a tower
 (defun by-tower :vec2 (:vec2 at)
-	(- (mod (+ at 128.0) 256.0) 128.0))
+	(by-well (+ at (* 0.5 wells))))
 
 (defun hall-tower :float (:vec2 at :float y)
 	(defq off (length at)
@@ -194,8 +335,8 @@
 	(setq d (min (max d (min (- well around) (- (:y p) 3.0))) (- (length (vec2 (- around well) (- h floor_high))) 3.0)))
 	(if (> (:y p) storey)
 		(setq d (min d (min (- (length (vec2 (- around well) (- h rail_high))) 2.4)
-			(max (- (length (vec2 (- around well) (to-post (- (mod (:xz p) 256.0) 128.0) around posts))) 2.2) (max (- h rail_high) (- floor_high h)))))))
-	(setq d (max d (- (:y p) (if (< around (+ well 4.0)) (+ dome_high rail_high 3.0) roof))))
+			(max (- (length (vec2 (- around well) (to-post (by-well (:xz p)) around posts))) 2.2) (max (- h rail_high) (- floor_high h)))))))
+	(setq d (max d (- (:y p) (if (< around (+ well parapet)) (+ dome_high rail_high 3.0) roof))))
 	;a dome over each whole bay, and the way up into it
 	(if (> (:y p) (- roof floor_high)) (setq d (min d (hall-tower (by-tower (:xz p)) (:y p)))))
 	(when (and (whole-bay (:xz p)) (> (:y p) (- dome_high (- storey spring))))
@@ -218,12 +359,12 @@
 		;its posts, and its ball and tip
 		((and (> (:y p) roof) (< (length (by-tower (:xz p))) (+ tower_foot 4.0)))
 			(cond
-				((or (< (:y p) (+ roof floor_high)) (> (:y p) (+ cap_high 14.0)) (< (abs (- (:y p) balcony)) 4.0)) +vox_mat_gold)
-				((or (< (abs (- (:y p) 422.0)) 2.0) (< (abs (- (:y p) lantern_high 2.0)) 2.0)) +vox_mat_gold)
+				((or (< (:y p) (+ roof floor_high)) (> (:y p) (+ cap_high cap)) (< (abs (- (:y p) balcony)) 4.0)) +vox_mat_gold)
+				((or (< (abs (- (:y p) band_high)) 2.0) (< (abs (- (:y p) lantern_high 2.0)) 2.0)) +vox_mat_gold)
 				((> (:y p) lantern_high) +vox_mat_copper)
 				((and (> (:y p) lantern_low) (< (length (by-tower (:xz p))) 5.0)) +vox_mat_lit)
 				(:t +vox_mat_stone_white)))
-		((> (:y p) roof) (if (< around (+ well 4.0)) +vox_mat_gold
+		((> (:y p) roof) (if (< around (+ well parapet)) +vox_mat_gold
 			(if (> (length (vec3 (:x q) (- (:y p) dome_high) (:z q))) (- dome 1.0)) +vox_mat_copper +vox_mat_plaster)))
 		;a well's rim and rail, from where the floor is up, as a circle of it on
 		;the floor would be of steps, and down the well a cell
@@ -387,7 +528,7 @@
 	(* fine (cond
 		((= scene +vox_scene_isles) (isles p))
 		((= scene +vox_scene_caves) (caves p))
-		((= scene +vox_scene_towers) (towers p))
+		((= scene +vox_scene_towers) (towers (city-at p)))
 		((= scene +vox_scene_noise) (lumps p))
 		((= scene +vox_scene_halls) (halls p))
 		((= scene +vox_scene_station) (station p))
@@ -420,9 +561,9 @@
 			(defq a (+ (lump (+ p 100.0) 16.0) (* 0.05 (ragged p))))
 			(cond ((< a 0.3) +vox_mat_sand) ((< a 0.5) +vox_mat_rock) ((< a 0.68) +vox_mat_moss) (:t +vox_mat_red)))
 		((= scene +vox_scene_shapes)
-			(defq kind (shape-kind p) q (near-one p 128.0) pick (lattice3 (mod (+ (floor (/ p 128.0)) 13.0) 17.0)))
+			(defq kind (shape-kind p) q (near-one p shape_apart) pick (lattice3 (mod (+ (floor (/ p shape_apart)) 13.0) 17.0)))
 			(cond
-				;a ball in chequers, mirrors with a line round each, and one of slats
+				;a ball in chequers, or all of it a mirror
 				((= kind +vox_shape_ball) (cond
 					((< pick 0.4) (if (< (mod (+ (floor (/ (:x p) 8.0)) (floor (/ (:y p) 8.0)) (floor (/ (:z p) 8.0))) 2.0) 0.5) +vox_mat_red +vox_mat_white))
 					((< pick 0.65) +vox_mat_chrome)
@@ -431,17 +572,10 @@
 				((= kind +vox_shape_ring) (cond ((< pick 0.4) +vox_mat_gold) ((< pick 0.7) +vox_mat_chrome) (:t +vox_mat_copper)))
 				((= kind +vox_shape_cube) (defq line (mod (+ (abs q) 7.0) 14.0))
 					(if (> (+ (if (< (:x line) 1.0) 1.0 0.0) (if (< (:y line) 1.0) 1.0 0.0) (if (< (:z line) 1.0) 1.0 0.0)) 0.5) +vox_mat_white +vox_mat_blue))
-				((= kind +vox_shape_cut) (if (< (mod (:y p) 8.0) 4.0) +vox_mat_none +vox_mat_white)) (:t +vox_mat_jade)))
-		((< (:y p) 8.0) +vox_mat_dark)
-		(:t (defq of (tower-at p) c (:w of))
-			(cond
-				;the water, a pool's floor, its edge, and the windows
-				((and (pooled c) (< (:x of) (- pool_edge)) (> (:y p) (- (:z of) pool_deep 2.0))) +vox_mat_water)
-				((and (pooled c) (> (:y p) (- (:z of) pool_deep))) +vox_mat_white)
-				((and (< (:y of) 0.0) (> (:x of) -2.5) (< (:y p) (:z of)))
-					;some of them lit, a whole window each
-					(if (< (lattice3 (floor (/ (+ p (vec3 1.25 0.0 1.25)) (vec3 4.0 6.0 4.0)))) 0.22) +vox_mat_lit +vox_mat_glass))
-				((< c 0.35) +vox_mat_white) ((< c 0.6) +vox_mat_sand) ((< c 0.8) +vox_mat_blue) (:t +vox_mat_red)))))
+				;slats, every other one none
+				((= kind +vox_shape_cut) (if (< (mod (:y p) 8.0) 4.0) +vox_mat_none +vox_mat_white))
+				(:t +vox_mat_jade)))
+		(:t (tower-stuff (city-at p)))))
 
 ;is what is at a place smooth, a bit of +vox_is: what has corners to it, the
 ;towers and the cubes, is not

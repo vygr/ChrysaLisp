@@ -14,9 +14,9 @@
 (definput :int scene)
 
 (defun main :void (:int i)
-	(defq u (logand i +vox_wide_low) v (>> i +vox_wide_bits) cell (elem-get cells (+ (* (>> v 2) +vox_cells_wide) (>> u 2)))
-		ink (logand (>> cell +vox_ink_at) 255) at (int-at u v) lamp (elem-get lamps (lamp-index at)) out 0)
-	(if (/= ink (logand cell 255))
-		(for (b 0 32)
+	(defq u (logand i +vox_wide_low) v (>> i +vox_wide_bits) cell (elem-get cells (+ (* (>> v +vox_px_bits) +vox_cells_wide) (>> u +vox_px_bits)))
+		ink (logand (>> cell +vox_ink_at) +vox_byte) at (int-at u v) lamp (elem-get lamps (lamp-index at)) out 0)
+	(if (/= ink (logand cell +vox_byte))
+		(for (b 0 +vox_int_bits)
 			(if (= (world-of (+ at (bit-in b)) scene lamp) ink) (setq out (logior out (<< 1 b))))))
 	(elem-set inks i out))

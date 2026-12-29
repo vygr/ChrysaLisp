@@ -13,7 +13,7 @@
 (dia-put s 'lit (dia-box '("what lights it?" "lamps near, sun, shadows") 200 40 +dia_paper 11 :first) 420 186)
 (dia-put s 'fly (dia-box '("may I go there?" "whoever flies") 200 40 +dia_paper 11 :first) 420 248)
 (each (lambda ((from to)) (dia-join s from to))
-	'((cells ray) (voxels ray) (leans face) (cells stuff) (inks stuff) (lamps lit) (voxels fly) (cells fly)))
+	'((cells ray) (voxels ray) (leans face) (cells stuff) (inks stuff) (inks ray) (lamps lit) (voxels fly) (cells fly) (inks fly)))
 (dia-say s "the field" 0 -16 12 :t +dia_ink)
 (dia-say s "a map, and what it says" 200 -16 12 :t +dia_ink)
 (dia-say s "what is asked of it" 420 -16 12 :t +dia_ink)

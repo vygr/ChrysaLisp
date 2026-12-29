@@ -10,9 +10,11 @@
 		(defq program (shader-load (cat +vox_root file)))
 		(and (nempty? (shader-msl-kernel program)) (nempty? (shader-spirv-kernel program))))
 	vox_makers))
-(assert-list-eq "its pictures are the maps, the table of what a colour is of after them, those of space, the panels of a hull, and the veins of stone"
-	'(voxels cells inks leans lamps colours sky planet_map planet_info planet_cloud panels_bump marble_veins)
+(assert-list-eq "its pictures are the maps, the table of what a colour is of after them, those of space, the panels of a hull, the veins of stone, walls, and a road"
+	'(voxels cells inks leans lamps colours sky planet_map planet_info planet_cloud panels_bump marble_veins wall_sheet road_grain)
 	(map (const first) (shader-textures vl_lit)))
+(assert-list-eq "and each is at its +vox_slot" (list +vox_slot_size +vox_slot_lamps +vox_slot_colours +vox_slot_sky +vox_slot_panels +vox_slot_road)
+	(cat (list (length (shader-textures vl_lit))) (map (# (find %0 (map (const first) (shader-textures vl_lit)))) '(lamps colours sky panels_bump road_grain))))
 
 ;out of a world in space, a ray from its middle to a face and from a corner to the one across it, and none back out
 (defq vl_out (shader-vp-func (shader-load (cat +vox_root "layout.shader")) 'way-out))
@@ -23,6 +25,11 @@
 (assert-true "and out of one that only ends up and down by its top, however far along it that is"
 	(< (abs (- (sk-call vl_out '(512.0 1000.0 512.0) '(0.8 0.6 0.0) 1024.0 +vox_ends_y) 40.0)) 0.1))
 (assert-true "and never out of one that goes round every way" (> (sk-call vl_out '(512.0 512.0 512.0) '(1.0 0.0 0.0) 1024.0 0) 10000.0))
+
+;what is on only by night, by how dark it is, those that come on first, in the middle and last
+(defq vl_woken (shader-vp-func (shader-load (cat +vox_root "given.shader")) 'woken))
+(assert-list-eq "none is on by day, some at dusk, and all by night" '((0 0 0) (1 0 0) (1 1 1))
+	(map (lambda (dark) (map (# (n2i (vl_woken (n2d dark) (n2d %0)))) '(0.0 0.5 1.0))) '(0.0 0.3 1.0)))
 
 ;a place that looks up, red, a light over it, to its side and under it
 (defq vl_back (shader-vp-func (shader-load (cat +vox_root "given.shader")) 'given-back) +vl_red ''(0.5 0.0 0.0) +vl_tint ''(1.0 1.0 1.0) +vl_up ''(0.0 1.0 0.0))

@@ -7,7 +7,7 @@
 
 (import "./names.inc")
 
-(defconst way_steps 4095.0 off_steps 255.0)
+(defconst way_steps (float (- (<< 1 +vox_lean_y_at) 1)) off_steps (float +vox_byte))
 
 ;the half of the solid that is behind, folded out over the corners, and
 ;back again: the same for both
@@ -18,7 +18,7 @@
 	(defq v (/ way (+ (abs (:x way)) (abs (:y way)) (abs (:z way)))) flat (if (< (:z v) 0.0) (lean-fold (:xy v)) (:xy v))
 		at (floor (+ (* (clamp (+ 0.5 (* 0.5 flat)) 0.0 1.0) way_steps) 0.5))
 		far (floor (+ (* (clamp (+ 0.5 (/ (* 0.5 off) (float +vox_off_most))) 0.0 1.0) off_steps) 0.5)))
-	(logior (int (:x at)) (<< (int (:y at)) 12) (<< (int far) 24)))
+	(logior (int (:x at)) (<< (int (:y at)) +vox_lean_y_at) (<< (int far) +vox_lean_off_at)))
 
 ;the way, and how far off, of the bytes of a pixel, the lowest first
 (defun lean-unpack :vec4 (:int b0 b1 b2 b3)

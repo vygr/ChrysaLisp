@@ -14,23 +14,26 @@
 
 (definput :int scene)
 
+;from the middle of a cell's first voxel to the middle of it
+(defconst cell_mid (* 0.5 (- (float +vox_cell) 1.0)))
+
 (defun main :void (:int i)
 	(defq u (logand i +vox_cells_wide_low) v (>> i +vox_cells_wide_bits)
-		from (+ (* v 4 +vox_wide) (* u 4)) blocks 0)
+		from (+ (* v +vox_px +vox_wide) (* u +vox_px)) blocks 0)
 	(for (n 0 +vox_ints)
-		(if (/= (elem-get voxels (+ from (logand n 3) (* (>> n 2) +vox_wide))) 0)
+		(if (/= (elem-get voxels (+ from (logand n +vox_px_low) (* (>> n +vox_px_bits) +vox_wide))) 0)
 			(setq blocks (logior blocks (<< 1 (>> n 1))))))
 	(when (= blocks 0)
 		(elem-set cells i 0)
 		(return))
 	;the two there are most of: one counts up for its own, and what is of
 	;neither counts both down, and takes the place of one that has none left
-	(defq paper -1 ink -1 papers 0 inks 0 low (int-at (* u 4) (* v 4)) lamp (elem-get lamps (lamp-index low)))
+	(defq paper -1 ink -1 papers 0 inks 0 low (int-at (* u +vox_px) (* v +vox_px)) lamp (elem-get lamps (lamp-index low)))
 	(for (n 0 +vox_ints)
-		(defq has (elem-get voxels (+ from (logand n 3) (* (>> n 2) +vox_wide)))
-			at (int-at (+ (* u 4) (logand n 3)) (+ (* v 4) (>> n 2))))
+		(defq has (elem-get voxels (+ from (logand n +vox_px_low) (* (>> n +vox_px_bits) +vox_wide)))
+			at (int-at (+ (* u +vox_px) (logand n +vox_px_low)) (+ (* v +vox_px) (>> n +vox_px_bits))))
 		(if (/= has 0)
-			(for (b 0 32)
+			(for (b 0 +vox_int_bits)
 				(when (/= (logand (>> has b) 1) 0)
 					(defq of (world-of (+ at (bit-in b)) scene lamp))
 					(cond
@@ -41,5 +44,5 @@
 						(:t (setq papers (- papers 1) inks (- inks 1))))))))
 	(if (< ink 0) (setq ink paper))
 	(elem-set cells i (logior paper (<< blocks +vox_blocks_at)
-		(<< (if (and (< (lamp-off (+ low 3.5) lamp) (float +vox_cell)) (> (field (+ low 3.5) scene) 0.0)) +vox_is_smooth (manner low scene)) +vox_is_at)
+		(<< (if (and (< (lamp-off (+ low cell_mid) lamp) (float +vox_cell)) (> (field (+ low cell_mid) scene) 0.0)) (if (lamp-box lamp) 0 +vox_is_smooth) (manner low scene)) +vox_is_at)
 		(<< ink +vox_ink_at))))

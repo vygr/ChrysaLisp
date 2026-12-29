@@ -20,8 +20,8 @@
 (import "./grid.inc")
 
 ;A world of voxels, a bit each, 1024 of them each way, joined to itself at
-;every face, so there is no edge to it: fly on and you are back where you
-;were, and at the first lens or a nearer the air is thick before the same
+;every face but those it ends at, +vox_ends: fly on and you are back where
+;you were, and in air, at the first lens or a nearer the air is thick before the same
 ;thing could be seen twice.
 ;There is no mesh and no triangle but the two the picture is on: the GPU
 ;goes through the bits themselves, a ray to a pixel, ./march.shader, and
@@ -37,6 +37,10 @@
 ;a frame can take longer than a tick
 (enums +select 0
 	(enum main tip music music_song music_tick timer))
+
+;what is said of where a world is entered, *entries*
+(enums +entry 0
+	(enum place facing sky ends))
 
 ;who flies: it finds its own way, or the keys do
 (enums +fly 0
@@ -84,17 +88,21 @@
 	*space_light* (apply (const doubles) (map (const n2d) '(1.15 1.1 1.0))) *space_level* (apply (const doubles) (map (const n2d) '(0.16 0.2 0.28))) *space_above* (apply (const doubles) (map (const n2d) '(0.1 0.12 0.17)))
 	;the panels of a hull, Fleet's sheet of them
 	+panels_bump "apps/demos/fleet/data/hull_bump.cpm"
-	;the veins of polished stone, ./bake_marble.lisp
+	;the veins of polished stone, ./bake_sheets.lisp
 	+marble_veins "apps/demos/voxel/data/marble.cpm"
+	;bricks and slabs, ./bake_sheets.lisp
+	+wall_sheet "apps/demos/voxel/data/walls.cpm"
+	;the grain of a road, ./bake_sheets.lisp
+	+road_grain "apps/demos/voxel/data/road.cpm"
 	;the ways a world may end, x, up and z
 	*ends_ways* (list +vox_ends_x +vox_ends_y +vox_ends_z)
 	;where each world is entered, in steps of +vox_fine voxels, the way that
 	;is faced there, what is about it, a +vox_sky, and which ways it
-	;ends, the bits of +vox_ends
+	;ends, the bits of +vox_ends, a +entry each
 	*entries* (list
 		(list '(256 240 256) '(0.6 -0.2 0.8) +vox_sky_air 0)
 		(list '(140 200 120) '(0.8 0.2 -0.6) +vox_sky_air 0)
-		(list '(256 170 256) '(0.4 -0.2 0.9) +vox_sky_air +vox_ends_y)
+		(list '(288 170 288) '(0.4 -0.2 0.9) +vox_sky_air +vox_ends_y)
 		(list '(256 256 256) '(0.6 0 0.8) +vox_sky_air 0)
 		(list '(256 256 256) '(0.6 -0.1 0.8) +vox_sky_air 0)
 		(list '(200 30 230) '(-0.7 0.05 -0.7) +vox_sky_air +vox_ends_y)
@@ -115,7 +123,7 @@
 	;the step of the lens, and the lens, on its way to it
 	lens_step +lens_first lens (elem-get *lenses* +lens_first)
 	;the world, and the one wanted, carved between frames
-	pictures :nil colours :nil blank :nil sheets :nil scene :nil scene_want +vox_scene_isles look +vox_look_all
+	pictures :nil colours :nil blanks (list) sheets :nil scene :nil scene_want +vox_scene_isles look +vox_look_all
 	;the pictures of space, the stars' and the planet's three, once they are
 	;wanted, and what the frame's shader is told of the planet's look
 	space_maps :nil space_look '()
@@ -164,12 +172,12 @@
 (defun in-space? ()
 	; (in-space?) -> :t | :nil
 	;is the world all there is, with space about it
-	(and scene (= (third (elem-get *entries* scene)) +vox_sky_space)))
+	(and scene (= (elem-get (elem-get *entries* scene) +entry_sky) +vox_sky_space)))
 
 (defun world-ends ()
 	; (world-ends) -> bits
 	;which ways the world ends, the bits of +vox_ends
-	(if scene (elem-get (elem-get *entries* scene) 3) 0))
+	(if scene (elem-get (elem-get *entries* scene) +entry_ends) 0))
 
 (defun solid-at? (at)
 	; (solid-at? at) -> :t | :nil
@@ -351,8 +359,8 @@
 			(cat (list (list 'eye eye) (list 'forward forward) (list 'right right) (list 'up up)
 					(list 'spread (doubles (view-spread lens w h) lens)) (list 'look look)
 					(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light)))
-				(list (list 'ends (world-ends))) (if (in-space?) (space-vals) (air-vals)))
-			(cat pictures (list colours) (if (in-space?) space_maps (list blank blank blank blank)) sheets) files))
+				(list (list 'ends (world-ends)) (list 'night night)) (if (in-space?) (space-vals) (air-vals)))
+			(cat pictures (list colours) (if (in-space?) space_maps blanks) sheets) files))
 		'() sub_frames frames +mesh_view)
 	(++ frames))
 
@@ -413,7 +421,9 @@
 	(setq select (task-mboxes +select_size) render (Render-tris *canvas* (first files) (second files)))
 	(. render :mesh +mesh_view (sky-verts))
 	(hold-ready '())
-	(setq pictures (vox-pictures) colours (vox-colours *vox_stuffs*) blank (vox-shared 1 1) sheets (map (const shader-picture) (list +panels_bump +marble_veins))
+	;a world in the air has nothing in the places of what space is drawn of
+	(while (< (length blanks) (const (- +vox_slot_panels +vox_slot_sky))) (push blanks (vox-shared 1 1)))
+	(setq pictures (vox-pictures) colours (vox-colours *vox_stuffs*) sheets (map (const shader-picture) (list +panels_bump +marble_veins +wall_sheet +road_grain))
 		day (Day *day* (n2d (. *config* :find :day)) +double_1)
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))

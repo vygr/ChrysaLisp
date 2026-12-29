@@ -86,7 +86,7 @@ Featured videos include:
 
 * **Water**: A dive through a reef that goes on every way, made a chunk at a time by marching cubes as the diver goes: caves with stalactites and stalagmites, stones and weed, schools of fish, a shark now and then, sunlight and caustics from above, and sonar. Flight, Space and Water all stand on the one physics world of `lib/physics`, `docs/lisp/physics.md`. See `docs/apps/water.md`.
 
-* **Voxel**: A 3D Spectrum: a flight through a cube of 1024 voxels each way that goes round any way, a bit for each voxel and an ink and a paper for each cell of 8, as the ZX Spectrum's screen had. A ray for each pixel goes through the bits themselves, no triangle drawn, with mirrors, shadows and lamps by the hundred. See `docs/apps/voxel.md`.
+* **Voxel**: A 3D Spectrum: a flight through a cube of 1024 voxels each way that goes round, a bit for each voxel and an ink and a paper for each cell of 8, as the ZX Spectrum's screen had. A ray for each pixel goes through the bits themselves, no triangle drawn, with mirrors, shadows and lamps by the hundred. See `docs/apps/voxel.md`.
 
 * **Loom**: The levels of a game of the WAD kind, played in an engine of our own, not a port: Freedoom's levels, fetched the first time, each baked into one mesh and an atlas of its pictures and drawn as they were made to be seen, the light banded by the WAD's own palette maps, its things stood up facing the eye, its doors and lifts moving with their own sounds, walked through on the physics world or flown. So yes, it runs Doom. See `docs/apps/loom.md`.
 

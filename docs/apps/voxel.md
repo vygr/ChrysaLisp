@@ -16,11 +16,14 @@ themselves, in shaders written in ChrysaLisp's own shader language.
   way, and thick by the distance at which the same thing would be seen twice.
   The widest lenses do see one twice.
 
-* Seven worlds: islands that hang in the air, caves, a city of towers, some
-  with a pool on the roof, a world of noise, one of shapes, halls of
+* Seven worlds: islands that hang in the air, caves, a city of brick,
+  concrete and glass, a world of noise, one of shapes, halls of
   pillars and vaults by candlelight, and a space station with the Earth in its
   windows. The halls are of three storeys, each of its own marbles, with round
-  wells that go down to a pool, and domes and towers on the roof. Each world
+  wells that go down to a pool, and domes and towers on the roof. The city has
+  towers of near 50 floors, the taller ones stepping in as they rise, bridges between them,
+  pools on their roofs and tarmac streets, and as it gets dark its windows and
+  its street lamps come on, a few floors and then a few more. Each world
   is carved on the GPU as it is asked for, from a field, solid where that is
   below 0.
 
@@ -34,16 +37,18 @@ themselves, in shaders written in ChrysaLisp's own shader language.
 
 * How it is finished: clear glass, that the eye goes on through with what is
   behind it tinted and a little of what is before it mirrored; panels, as of
-  a hull; and veins, as of polished stone. The panels and the veins are
-  sheets made once and laid on, so a new marble is a row of the table.
+  a hull; veins, as of polished stone; bricks, slabs of concrete, a road's stones
+  and a tower's cladding. Each is a sheet made once and laid on, so a new
+  marble or brick is a row of the table. And one is of when and not of how:
+  what glows by night alone.
 
 * Smooth or square: a bit of a cell says its voxels are of a surface that is
   smooth. Each block of 4 by 4 by 4 keeps which way is out of it and how far
   off the surface is, and the ray meets that surface, not the voxel's face.
 
 * Light: the sun by day and the moon by night, with their shadows, corners
-  and hollows that are darker, and lamps that hang in the worlds, room for
-  512 of them, each with shadows of its own and the air aglow about it.
+  and hollows that are darker, and lamps in the worlds, balls and square
+  lanterns, room for 512 of them, each with shadows of its own and the air aglow about it.
 
 * The craft's own lamp, a beam ahead, brighter as the night comes on.
 
@@ -113,7 +118,8 @@ docs/diagrams/voxel_bits.cwb
 ```
 
 * **lamps**, an int a room: where in it a lamp hangs, and of what. 0 is a
-  room with none.
+  room with none. A place in a room is 7 bits, and the bit left over x says
+  the lamp is a small one, and that over y that it is a lantern.
 
 * **cells**, an int a cell. One with something in it has its ink and its
   paper, a bit for each of its 8 blocks that has anything, and a bit that
@@ -130,8 +136,7 @@ docs/diagrams/voxel_bits.cwb
 
 * **colours**, two ints a material: its colour, how much it mirrors, how
   sharp a light is in it, how it glows, of a lamp how strongly it lights what
-  is about it, and how it is finished, a bit each for clear, panels and
-  veined.
+  is about it, and how it is finished, `+vox_finish`, a bit for each way.
 
 The bits in white are free. A cell has 7 of them, and an empty one 16, for
 what a cell might yet have to say: is it wet, how hard is it, what is the air
@@ -177,8 +182,10 @@ the way faced, air or space about it, and which ways it ends, `+vox_ends`. The f
 entries are in steps of `+vox_fine` voxels, 2 of them, so the cube is 512 of
 those each way.
 
-`bake_marble.lisp` makes the sheet of veins, `data/marble.cpm`, by
-`marble_bake.shader`, and is run again after a change to that.
+The sheets are in `data/`, `marble.cpm` the veins, `walls.cpm` the bricks and
+the slabs, and `road.cpm` the tarmac, each by a shader, `marble_bake.shader`
+say. `bake_sheets.lisp` makes them, and is run again after a change to one.
+The panels are Fleet's.
 
 ### Building to the grid
 
@@ -200,7 +207,16 @@ laid out with them in mind, as a Spectrum's screen was.
   slantwise, a rib of gold in a vault, is put to the vote of the eight
   voxels about a place, `of-round`.
 
-The tests carve cells through the halls and the station, and fail at one of
+* A sheet that is laid on is of whole cells too. A cell is four courses of
+  bricks, two bricks along, and a slab is two cells each way, so a course ends
+  where a window does. It is one sheet on after another: where one jumps, to
+  another design say, it is read as if from far off, and a line of dots shows.
+
+* A room of lamps is 128 voxels and a lamp hangs 32 or more from its walls,
+  as its glow is all in its own room. The city's crossings are at the middles
+  of the rooms for that, so a lamp can be at a kerb.
+
+The tests ask the fields of the halls, the station and the city for cells, and fail at one of
 more than two colours, `tests/apps/demos/voxel/field.lisp`.
 
 It needs a GPU that takes a picture 8192 pixels wide, as Metal does and

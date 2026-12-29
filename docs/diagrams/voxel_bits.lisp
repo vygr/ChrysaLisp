@@ -9,7 +9,7 @@
 				(dia-put s :nil (dia-box text (* many +bit) 34 fill 10) (+ +left (* at +bit)) y)
 				(setq at (+ at many))) parts))
 	(list
-		(list "lamps" "a room" (list (list 8 +dia_gold "what it is of") (list 8 +dia_blue "z in the room") (list 8 +dia_blue "y") (list 8 +dia_blue "x")))
+		(list "lamps" "a room" (list (list 8 +dia_gold "what it is of") (list 1 +free "") (list 7 +dia_blue "z in the room") (list 1 +dia_green "b") (list 7 +dia_blue "y") (list 1 +dia_green "l") (list 7 +dia_blue "x")))
 		(list "cells, some there" "a cell" (list (list 8 +dia_gold "ink's colour") (list 7 +free "free") (list 1 +dia_green "s")
 			(list 8 +dia_red "which blocks have any") (list 8 +dia_gold "paper's colour")))
 		(list "cells, empty" "a cell" (list (list 16 +free "free") (list 8 +dia_red "0, no block has any") (list 8 +dia_green "cells to the nearest")))
@@ -17,6 +17,6 @@
 		(list "voxels" "a slab, 4 by 4 by 2" (list (list 32 +dia_red "a bit a voxel, x then y then z: is it there")))
 		(list "inks" "the same slab" (list (list 32 +dia_gold "a bit a voxel: its cell's ink, or its paper")))
 		(list "colours, first row" "a material" (list (list 4 +dia_green "gloss") (list 4 +dia_green "mirrors") (list 24 +dia_gold "red, green, blue")))
-		(list "colours, second" "a material" (list (list 13 +free "free") (list 3 +dia_red "finish") (list 8 +dia_gold "how it lights") (list 8 +dia_green "how it glows")))))
-(dia-say s "s, bit 16: the cell's voxels are of a smooth surface. White is not used yet." +left 402 11)
+		(list "colours, second" "a material" (list (list 8 +free "free") (list 8 +dia_red "how it is finished") (list 8 +dia_gold "how it lights") (list 8 +dia_green "how it glows")))))
+(dia-say s "s: the cell's voxels are of a smooth surface. l: a small lamp, b: a square one. White is not used yet." +left 402 11)
 (diagram "voxel_bits" (dia-scene-doc s))

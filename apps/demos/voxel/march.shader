@@ -21,7 +21,10 @@
 (deftexture lamps)
 (deftexture colours)
 
-(defconst steps_most 512 slight "0.0000001"
+(defconst steps_most 512
+	;the 2 by 2 voxels at the low corner of a byte, which is two rows of 4
+	quad 0x33
+	slight "0.0000001"
 	;how far in from where it was carved the surface of what is smooth is
 	;taken to be, a little more than a voxel's middle is from its corner, so
 	;all of it is in voxels that are there, and how far in from its walls a
@@ -35,25 +38,24 @@
 
 ;one channel of a pixel, 0 to 1, as the byte it is
 (defun as-byte :int (:float c)
-	(int (+ (* c 255.0) 0.5)))
+	(int (+ (* c (float +vox_byte)) 0.5)))
 
 ;where the int a voxel's bit is in is in its picture, and that bit of it
 (defun int-px :vec2 (:int x y z)
-	(defq cz (>> z 3) n (logior (logand (>> z 1) 1) (logand (>> x 1) 2) (logand y 4) (<< (logand z 4) 1)))
-	(* (+ (vec2 (float (+ (* (cell-across (>> x 3) cz) 4) (logand n 3))) (float (+ (* (cell-down (>> y 3) cz) 4) (>> n 2)))) 0.5) voxels_px))
+	(defq cz (>> z +vox_cell_bits) n (logior (logand (>> z 1) 1) (logand (>> x 1) 2) (logand y 4) (<< (logand z 4) 1)))
+	(* (+ (vec2 (float (+ (* (cell-across (>> x +vox_cell_bits) cz) +vox_px) (logand n +vox_px_low))) (float (+ (* (cell-down (>> y +vox_cell_bits) cz) +vox_px) (>> n +vox_px_bits)))) 0.5) voxels_px))
 
 (defun bit-of :bool (:vec4 p :int x y z)
-	(defq b (logior (logand x 3) (<< (logand y 3) 2) (<< (logand z 1) 4))
+	(defq b (logior (logand x +vox_px_low) (<< (logand y +vox_px_low) +vox_bit_y_at) (<< (logand z 1) +vox_bit_z_at))
 		c (cond ((< b 8) (:z p)) ((< b 16) (:y p)) ((< b 24) (:x p)) (:t (:w p))))
 	(/= (logand (>> (as-byte c) (logand b 7)) 1) 0))
 
 ;the attribute of the cell a voxel is in, and its blocks
 (defun cell-at :vec4 (:int x y z)
-	(defq cz (>> z 3))
-	(texture cells (* (+ (vec2 (float (cell-across (>> x 3) cz)) (float (cell-down (>> y 3) cz))) 0.5) cells_px)))
+	(defq cz (>> z +vox_cell_bits))
+	(texture cells (* (+ (vec2 (float (cell-across (>> x +vox_cell_bits) cz)) (float (cell-down (>> y +vox_cell_bits) cz))) 0.5) cells_px)))
 
-;what a voxel that is there is of, by its cell: its ink or its paper, and
-;whether it is the ink
+;is a voxel that is there of its cell's ink, or else of its paper
 (defun inked :bool (:int x y z)
 	(bit-of (texture inks (int-px x y z)) x y z))
 
@@ -82,7 +84,7 @@
 	;the same bits of a byte of each of its two slices
 	(defq held (texture voxels (int-px x y z)) both (if (= (logand y 2) 0) (logior (as-byte (:z held)) (as-byte (:x held))) (logior (as-byte (:y held)) (as-byte (:w held)))))
 	(vec2 (cond
-		((= (logand (>> both (logand x 2)) 0x33) 0) 2.0)
+		((= (logand (>> both (logand x 2)) quad) 0) 2.0)
 		((not (bit-of held x y z)) 1.0)
 		((clear c x y z) 1.0)
 		(:t 0.0)) 0.0))
@@ -116,10 +118,9 @@
 ;through it is, not at its face, and is gone through if that is missed: the
 ;face is then within, and the place is in the voxel.
 (defun march :vec4 (:vec3 from way :float far :bool fine)
-	(defq d (vec3 (if (< (abs (:x way)) slight) slight (:x way)) (if (< (abs (:y way)) slight) slight (:y way))
-			(if (< (abs (:z way)) slight) slight (:z way)))
+	(defq d (no-zero way slight)
 		inv (/ (vec3 1.0) d)
-		on (vec3 (if (> (:x d) 0.0) 1.0 0.0) (if (> (:y d) 0.0) 1.0 0.0) (if (> (:z d) 0.0) 1.0 0.0))
+		on (walls-on d)
 		v (floor from) gone 0.0 face (float +vox_face_none) last 0.0 inside fine how 0)
 	(for (i 0 steps_most)
 		(defq room (room-at (logand (int (:x v)) +vox_low) (logand (int (:y v)) +vox_low) (logand (int (:z v)) +vox_low)) s (:x room) side (:y room))

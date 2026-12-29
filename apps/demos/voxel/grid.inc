@@ -11,24 +11,68 @@
 
 (defq +vox_root (path-to-file))
 
-;what each +vox_mat is: its colour, how much it mirrors and how sharp the
+;what each +vox_mat is, a +vox_stuff each: which it is, its colour, how much it mirrors and how sharp the
 ;sun is in it, 0 to 15 each, how much it glows, 0 to 255, and, of a lamp,
 ;how strongly it lights what is about it, +vox_strong_1 for as much as its
-;colour says; and how it is finished, the bits of +vox_finish, if it is
+;colour says; and how it is finished, the bits of +vox_finish
 (defq *vox_stuffs* (static-qq (
-	(0x000000 0 0 0 0) (0x5aa63c 0 0 0 0) (0x8a6242 0 0 0 0) (0x9a9890 0 3 0 0) (0x6f8f4a 0 2 0 0) (0xd8bd84 0 0 0 0)
-	(0xd4513c 1 11 0 0) (0xf2c23e 9 12 0 0) (0x5a90c8 4 13 0 0) (0xe8e4da 1 11 0 0) (0x4a4e58 1 7 0 0) (0x3c5a72 9 15 0 0)
-	(0xe6eaf0 12 15 0 0) (0xd9824a 8 9 0 0) (0x14161c 3 15 0 0 ,+vox_finish_veined) (0x2fa06c 2 12 0 0) (0x1f9fb4 5 15 0 0)
-	(0xffc878 0 0 255 16) (0x70ccff 0 0 255 16) (0xff6cb4 0 0 255 16) (0x98f070 0 0 255 16) (0xffd48c 1 10 150 0)
-	(0xcfc4b0 0 2 0 0) (0x23262e 4 14 0 0) (0xe08a44 0 0 255 100) (0x5078b4 0 0 255 100)
-	(0xb0a08c 0 0 255 16)
-	(0xe8f4f0 0 15 0 0 ,+vox_finish_clear) (0xdcdfe4 1 12 0 0 ,+vox_finish_panels) (0x30353f 1 12 0 0 ,+vox_finish_panels)
-	(0xdcd6ca 1 12 0 0 ,+vox_finish_veined) (0x1d5a44 3 14 0 0 ,+vox_finish_veined) (0xd9c79a 1 12 0 0 ,+vox_finish_veined)
-	(0xc08a80 1 12 0 0 ,+vox_finish_veined) (0x1c2f6e 3 14 0 0 ,+vox_finish_veined) (0xd2b07c 1 12 0 0 ,+vox_finish_veined))))
+	(,+vox_mat_none 0x000000 0 0 0 0 0)
+	(,+vox_mat_grass 0x5aa63c 0 0 0 0 0)
+	(,+vox_mat_earth 0x8a6242 0 0 0 0 0)
+	(,+vox_mat_rock 0x9a9890 0 3 0 0 0)
+	(,+vox_mat_moss 0x6f8f4a 0 2 0 0 0)
+	(,+vox_mat_sand 0xd8bd84 0 0 0 0 0)
+	(,+vox_mat_red 0xd4513c 1 11 0 0 0)
+	(,+vox_mat_gold 0xf2c23e 9 12 0 0 0)
+	(,+vox_mat_blue 0x5a90c8 4 13 0 0 0)
+	(,+vox_mat_white 0xe8e4da 1 11 0 0 0)
+	(,+vox_mat_dark 0x4a4e58 1 7 0 0 0)
+	(,+vox_mat_glass 0x3c5a72 9 15 0 0 0)
+	(,+vox_mat_chrome 0xe6eaf0 12 15 0 0 0)
+	(,+vox_mat_copper 0xd9824a 8 9 0 0 0)
+	(,+vox_mat_lacquer 0x14161c 3 15 0 0 ,+vox_finish_veined)
+	(,+vox_mat_jade 0x2fa06c 2 12 0 0 0)
+	(,+vox_mat_water 0x1f9fb4 5 15 0 0 0)
+	(,+vox_mat_lamp_warm 0xffc878 0 0 255 ,+vox_strong_1 0)
+	(,+vox_mat_lamp_cool 0x70ccff 0 0 255 ,+vox_strong_1 0)
+	(,+vox_mat_lamp_rose 0xff6cb4 0 0 255 ,+vox_strong_1 0)
+	(,+vox_mat_lamp_lime 0x98f070 0 0 255 ,+vox_strong_1 0)
+	(,+vox_mat_lit 0xffd48c 1 10 150 0 0)
+	(,+vox_mat_plaster 0xcfc4b0 0 2 0 0 0)
+	(,+vox_mat_marble 0x23262e 4 14 0 0 0)
+	(,+vox_mat_candle 0xe08a44 0 0 255 ,+vox_strong_candle 0)
+	(,+vox_mat_moonlit 0x5078b4 0 0 255 ,+vox_strong_candle 0)
+	(,+vox_mat_lamp_plain 0xb0a08c 0 0 255 ,+vox_strong_1 0)
+	(,+vox_mat_pane 0xe8f4f0 0 15 0 0 ,+vox_finish_clear)
+	(,+vox_mat_panel 0xdcdfe4 1 12 0 0 ,+vox_finish_panels)
+	(,+vox_mat_panel_dark 0x30353f 1 12 0 0 ,+vox_finish_panels)
+	(,+vox_mat_stone_white 0xdcd6ca 1 12 0 0 ,+vox_finish_veined)
+	(,+vox_mat_stone_green 0x1d5a44 3 14 0 0 ,+vox_finish_veined)
+	(,+vox_mat_stone_cream 0xd9c79a 1 12 0 0 ,+vox_finish_veined)
+	(,+vox_mat_stone_rose 0xc08a80 1 12 0 0 ,+vox_finish_veined)
+	(,+vox_mat_stone_blue 0x1c2f6e 3 14 0 0 ,+vox_finish_veined)
+	(,+vox_mat_stone_sand 0xd2b07c 1 12 0 0 ,+vox_finish_veined)
+	(,+vox_mat_brick_red 0x9e4c38 0 3 0 0 ,+vox_finish_bricks)
+	(,+vox_mat_brick_buff 0xb99b68 0 3 0 0 ,+vox_finish_bricks)
+	(,+vox_mat_brick_brown 0x6e4a3c 0 3 0 0 ,+vox_finish_bricks)
+	(,+vox_mat_concrete 0x9c9b96 0 3 0 0 ,+vox_finish_slabs)
+	(,+vox_mat_concrete_pale 0xc9c4b8 0 3 0 0 ,+vox_finish_slabs)
+	(,+vox_mat_window 0x1b2a36 8 15 0 0 0)
+	(,+vox_mat_tarmac 0x383b40 0 2 0 0 ,+vox_finish_grained)
+	(,+vox_mat_road_paint 0xd8d6cc 0 2 0 0 ,+vox_finish_grained)
+	(,+vox_mat_window_lit 0xffd48c 8 15 150 0 ,+vox_finish_nightly)
+	(,+vox_mat_street_lamp 0xb0a08c 0 4 255 ,+vox_strong_1 ,+vox_finish_nightly)
+	(,+vox_mat_clad_dark 0x3a4048 1 10 0 0 ,+vox_finish_clad)
+	(,+vox_mat_clad_pale 0xc6cad0 1 10 0 0 ,+vox_finish_clad))))
 
 ;which of them whoever flies goes through: none, and what is clear
-(defq *vox_open* (map (lambda ((rgb mirrors gloss glow strong &optional finish))
-	(or (= (!) +vox_mat_none) (/= (logand (ifn finish 0) +vox_finish_clear) 0))) *vox_stuffs*))
+(defq *vox_open* (map (# (or (= (first %0) +vox_mat_none) (bits? (last %0) +vox_finish_clear))) *vox_stuffs*))
+
+;the pictures the frame's shader has, in the order it has them: a world's,
+;the table of what a colour is of, what space is drawn of, and the sheets
+;that are laid on
+(enums +vox_slot 0
+	(enum voxels cells inks leans lamps colours sky planet_map planet_info planet_cloud panels marble walls road))
 
 ;what is run to make a world, in this order
 (enums +vox_make 0
@@ -46,9 +90,9 @@
 		(list "cells.shader" +vox_map_cells :nil (list +vox_make_carve +vox_make_lamps) '())
 		(list "inks.shader" +vox_map_inks :t (list +vox_make_cells +vox_make_lamps) '())
 		(list "leans.shader" +vox_map_leans :t (list +vox_make_lamps) '())
-		(list "room.shader" +vox_map_cells :nil (list +vox_make_cells +vox_make_cells) '((axis 0)))
-		(list "room.shader" +vox_map_cells :nil (list +vox_make_cells +vox_make_room_x) '((axis 1)))
-		(list "room.shader" +vox_map_cells :t (list +vox_make_cells +vox_make_room_y) '((axis 2))))
+		(list "room.shader" +vox_map_cells :nil (list +vox_make_cells +vox_make_cells) (list (list 'axis +vox_axis_x)))
+		(list "room.shader" +vox_map_cells :nil (list +vox_make_cells +vox_make_room_x) (list (list 'axis +vox_axis_y)))
+		(list "room.shader" +vox_map_cells :t (list +vox_make_cells +vox_make_room_y) (list (list 'axis +vox_axis_z))))
 	;the kernels once built, a (program kernel pace) each
 	vox_kernels (list))
 
@@ -103,12 +147,13 @@
 	ok)
 
 (defun vox-colours (stuffs)
-	; (vox-colours ((rgb mirrors gloss glow strong [finish]) ...)) -> canvas
-	;a picture of what each attribute is of, from 0 on, *vox_stuffs*
-	(defq canvas (vox-shared +vox_mats +vox_mats_rows) block (vox-block canvas))
-	(each (lambda ((rgb mirrors gloss glow strong &optional finish))
-			(buf-set block (* (+ (!) +vox_mats) +int_size) +type_uint (logior glow (<< strong +vox_strong_at) (<< (ifn finish 0) +vox_finish_at)))
-			(buf-set block (* (!) +int_size) +type_uint (logior rgb (<< mirrors +vox_mirrors_at) (<< gloss +vox_gloss_at)))) stuffs)
+	; (vox-colours ((of rgb mirrors gloss glow strong finish) ...)) -> canvas
+	;a picture of what each attribute is of, *vox_stuffs*, a row of it to each
+	;+vox_row
+	(defq canvas (vox-shared +vox_mats +vox_row_size) block (vox-block canvas))
+	(each (lambda ((of rgb mirrors gloss glow strong finish))
+			(buf-set block (* (+ of (* +vox_row_light +vox_mats)) +int_size) +type_uint (logior glow (<< strong +vox_strong_at) (<< finish +vox_finish_at)))
+			(buf-set block (* (+ of (* +vox_row_shade +vox_mats)) +int_size) +type_uint (logior rgb (<< mirrors +vox_mirrors_at) (<< gloss +vox_gloss_at)))) stuffs)
 	canvas)
 
 (defun vox-int (pictures map at)
@@ -121,12 +166,12 @@
 	;is there a voxel there, one that is not gone through. A place goes round
 	;the cube
 	(bind '(x y z) (map (# (logand %0 +vox_low)) (list x y z)))
-	(defq cz (>> z 3) cu (+ (>> x 3) (* (logand cz +vox_slices_low) +vox_cells)) cv (+ (>> y 3) (* (>> cz +vox_slices_bits) +vox_cells))
-		u (+ (* cu 4) (logand (>> z 1) 1) (logand (>> x 1) 2))
-		v (+ (* cv 4) (>> (logand y 4) 2) (>> (logand z 4) 1))
+	(defq cz (>> z +vox_cell_bits) cu (+ (>> x +vox_cell_bits) (* (logand cz +vox_slices_low) +vox_cells)) cv (+ (>> y +vox_cell_bits) (* (>> cz +vox_slices_bits) +vox_cells))
+		u (+ (* cu +vox_px) (logand (>> z 1) 1) (logand (>> x 1) 2))
+		v (+ (* cv +vox_px) (>> (logand y 4) 2) (>> (logand z 4) 1))
 		at (* (+ (* v +vox_wide) u) +int_size)
-		bit (+ (logand x 3) (<< (logand y 3) 2) (<< (logand z 1) 4)))
+		bit (+ (logand x +vox_px_low) (<< (logand y +vox_px_low) +vox_bit_y_at) (<< (logand z 1) +vox_bit_z_at)))
 	(when (/= (logand (>> (vox-int pictures +vox_map_voxels at) bit) 1) 0)
 		(defq cell (vox-int pictures +vox_map_cells (* (+ (* cv +vox_cells_wide) cu) +int_size))
 			inked (logand (>> (vox-int pictures +vox_map_inks at) bit) 1))
-		(not (elem-get *vox_open* (logand (if (= inked 0) cell (>> cell +vox_ink_at)) 0xff)))))
+		(not (elem-get *vox_open* (logand (if (= inked 0) cell (>> cell +vox_ink_at)) +vox_byte)))))

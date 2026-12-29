@@ -1,4 +1,4 @@
-(report-header "Voxel's fields: no cell of its halls or its station is of more than the two colours it can have")
+(report-header "Voxel's fields: no cell of its halls, its station or its city is of more than the two colours it can have")
 
 (import "tests/lib/gpu/shaders/shade_kit.inc")
 (import "apps/demos/voxel/grid.inc")
@@ -52,3 +52,10 @@
 	(list '(76 72 67) '(1 0 0) 40) (list '(76 68 64) '(1 0 0) 40) (list '(82 66 64) '(0 1 0) 12) (list '(83 66 67) '(0 1 0) 12))
 (vf-true "the garden, its pool, and the dome's foot" +vox_scene_station (list '(44 67 66) '(1 0 0) 40) (list '(44 68 68) '(1 0 0) 40) (list '(44 69 70) '(1 0 0) 40))
 (vf-true "and its wings and their spar" +vox_scene_station (list '(66 48 60) '(1 0 0) 52) (list '(80 48 52) '(0 0 1) 24))
+;the city's plots are 16 cells, a crossing at 8, a tower's middle at 0, its walls 3 to 5 from that
+(vf-true "a street from wall to wall, its pavement, its road and its lamp" +vox_scene_towers
+	(list '(0 2 0) '(1 0 0) 32) (list '(0 1 8) '(1 0 0) 32) (list '(5 1 5) '(0 1 0) 9) (list '(8 2 0) '(0 0 1) 32))
+(vf-true "towers from their foot to over their roofs, by their corners, their windows and their middles" +vox_scene_towers
+	(list '(3 1 2) '(0 1 0) 126) (list '(19 1 3) '(0 1 0) 126) (list '(36 1 1) '(0 1 0) 126) (list '(48 1 48) '(0 1 0) 126))
+(vf-true "a floor right through a row of them, and the bridges between" +vox_scene_towers
+	(list '(0 30 1) '(1 0 0) 128) (list '(0 41 16) '(1 0 0) 128) (list '(0 20 34) '(1 0 0) 128))

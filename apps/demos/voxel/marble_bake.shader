@@ -1,6 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Voxel, the sheet of a polished stone's veins, a pixel shader for
-; ./bake_marble.lisp, with lib/gpu/shaders/sky_vertex.shader over all of
+; ./bake_sheets.lisp, with lib/gpu/shaders/sky_vertex.shader over all of
 ; the picture. It goes on into itself every way it is laid. Of no colour of
 ; its own, that is the stone's: how much of a place is a vein in the red, of
 ; one of the hair lines between them in the green, and how clouded it is in
