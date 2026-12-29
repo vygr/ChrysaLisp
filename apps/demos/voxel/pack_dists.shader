@@ -24,6 +24,6 @@
 			(defq from (vec3 0.0 (float (logand (>> n 1) +vox_dist_piece_low)) (float (>> n 4))) packed 0)
 			(for (b 0 4)
 				(defq on (+ from (vec3 (float (+ (* (logand n 1) 4) b)) 0.0 0.0)))
-				(setq packed (logior packed (<< (dist-pack (far-off (+ at (* on (float +vox_dist))) scene lamp 1.0)) (* b 8)))))
+				(setq packed (logior packed (<< (dist-pack (far-off (+ at (* on (float +vox_dist))) scene lamp 1.0 (- 0.0 any_far) any_far)) (* b 8)))))
 			(elem-set dist_pool (+ (* place +vox_dist_ints) n) packed)))
 	(elem-set dist_table i place))

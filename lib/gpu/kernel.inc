@@ -31,8 +31,9 @@
 
 ;where what each kernel tried is found out to be kept, of the machine, the
 ;bytes kept there, a kernel's four files 4 KB, and how long a trial of one
-;is given, in us
-(defq +sh_ways "cache/gpu_ways/" +sh_ways_kept (* 64 1024 1024) +sh_trial_budget (* 60 +second))
+;is given, and another's trial of it is waited for, in us
+(defq +sh_ways "cache/gpu_ways/" +sh_ways_kept (* 64 1024 1024) +sh_trial_budget (* 60 +second)
+	+sh_trial_wait (+ +sh_trial_budget (* 10 +second)))
 
 (defun shader-gpu-try (program)
 	; (shader-gpu-try program) -> :nil | (text layout)
@@ -51,7 +52,7 @@
 		(bind '(text layout) code)
 		(defq at (cat +sh_ways (str (gpu-format)) "_" (str (hash text))) way_file (cat at ".way"))
 		(unless (pii-fstat way_file)
-			(with-lock at
+			(with-lock (at +lock_mode_write +sh_trial_wait)
 				(unless (pii-fstat way_file)
 					;the oldest let go of before a new one is tried, one in use
 					;by another node then tried again by it

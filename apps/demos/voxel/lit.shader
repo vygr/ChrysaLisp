@@ -299,13 +299,18 @@
 					(setq out (+ out (* strong through (:xyz (stuff-of of +vox_row_shade)) (given-back dir s glance tone tint gloss))))))))))
 	out)
 
+;what the air has of what is that far off: next to none for most of the way,
+;then all of it at far. In space, none
+(defun mist-at :float (:float gone)
+	(if (= about +vox_sky_space) 0.0 (pow (min 1.0 (/ gone far)) 8.0)))
+
 ;what is seen by the way in what mirrors only a little: what is there, by its
 ;own colour and what light is all about, with no shadows and no lamps looked for
-(defun glimpse :vec3 (:vec3 from way :float most)
+(defun glimpse :vec3 (:vec3 from way :float most gone)
 	(defq met (met-by from way most :t (float +vox_face_none) 0.0))
-	(if (= (:w met) 0.0) (return (+ (beyond way) (halos from way most 0.0))))
+	(if (= (:w met) 0.0) (return (+ (beyond way) (halos from way most gone))))
 	(defq on (+ from (* way to_voxels (+ (:x met) 0.01))) of (of-at (floor on) :nil) more (stuff-of of +vox_row_light) glow (* (wake-of on more) (:z more)))
-	(+ (* (:xyz (stuff-of of +vox_row_shade)) (+ (* 0.6 (mix above haze 0.5)) (* 0.2 light) (* glow 1.3))) (halos from way (:x met) 0.0)))
+	(+ (mix (* (:xyz (stuff-of of +vox_row_shade)) (+ (* 0.6 (mix above haze 0.5)) (* 0.2 light) (* glow 1.3))) (beyond way) (mist-at (+ gone (:x met)))) (halos from way (:x met) gone)))
 
 ;how big a panel is, voxels, one of a hull and one of a tower's cladding, a
 ;cell, how much its slopes bend the way out of it, how
@@ -441,9 +446,7 @@
 			;how much it mirrors, more the flatter it is looked along
 			flat_on (clamp (- (dot way s)) 0.0 1.0)
 			shine (if (= mirrors 0.0) 0.0 (mix mirrors 1.0 (* (min 1.0 (+ 0.5 (* 2.0 mirrors))) (pow (- 1.0 flat_on) 5.0))))
-			;what the air has of it: next to none for most of the way, then all of
-			;it at far. In space, none
-			mist (if (= about +vox_sky_space) 0.0 (pow (/ gone far) 8.0)))
+			mist (mist-at gone))
 		(when smooth
 			;never seen from behind, as an edge of it may be
 			(defq behind (+ (dot way s) 0.02))
@@ -454,7 +457,7 @@
 				;is looked along, the sun in it, and on through it, tinted
 				(defq back (+ 0.04 (* 0.96 (pow (- 1.0 (max 0.02 (clamp (- (dot way s)) 0.0 1.0))) 5.0))) glance (reflect way s) at (+ p (* s off)))
 				(if (and (> (* back (max (:x left) (max (:y left) (:z left)))) 0.03) (/= look +vox_look_plain))
-					(setq seen (+ seen (* left back (glimpse at glance (as-far at glance (float +vox_side)))))))
+					(setq seen (+ seen (* left back (glimpse at glance (as-far at glance (min (float +vox_side) (- far gone))) gone)))))
 				(setq seen (+ seen (* left light 0.8 (pow (max (dot glance sun) 0.0) 700.0)))
 					left (* left pane_clear (- 1.0 back) tone))
 				(defq over (/ (* (+ pane_thick 0.5) (through-one s)) (max 0.12 (- (dot way s)))))
@@ -492,7 +495,7 @@
 				(defq still (max (:x left) (max (:y left) (:z left))))
 				(if (or (>= mirrored bounces) (< still faint)) (break))
 				(when (or (= mirrored (- bounces 1)) (< still dim))
-					(setq seen (+ seen (* left (glimpse from way (as-far from way (- far gone))))) left (vec3 0.0))
+					(setq seen (+ seen (* left (glimpse from way (as-far from way (- far gone)) gone))) left (vec3 0.0))
 					(break)))))
 	(if (= look +vox_look_steps)
 		(return (vec4 (min (* (vec3 1.0 0.5 0.2) (/ steps 48.0)) (vec3 1.0)) 1.0)))

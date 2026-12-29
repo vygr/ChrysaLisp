@@ -43,12 +43,23 @@
 ;the place, each way, it goes up or down the slower on: where it jumps the
 ;other has the jump in it. But at an edge, or in the middle of what is thin,
 ;that may be next to none, so it is no less than the faster is, if that is
-;less than 1, or than 1
-(defun far-off :float (:vec3 at :int scene lamp :float big)
-	(defq mid (field at scene) low (vec3 0.0) high (vec3 0.0))
-	(for (n 0 +vox_sides)
-		(defq goes (* (along (>> n 1)) (abs (- (field (+ at (beside n big)) scene) mid))))
-		(if (= (logand n 1) 0) (setq low (+ low goes)) (setq high (+ high goes))))
+;less than 1, or than 1. Only from least to most by the field, past those it is
+;as the field has it, with nothing more asked: from -any_far to any_far is
+;all there is
+(defconst any_far 1000000.0)
+
+(defun far-off :float (:vec3 at :int scene lamp :float big least most)
+	(defq mid 0.0 low (vec3 0.0) high (vec3 0.0))
+	;the place itself, then each side of it
+	(for (n 0 +vox_sided)
+		(defq side (- n 1) got (field (if (= n 0) at (+ at (beside side big))) scene))
+		(if (= n 0)
+			(progn
+				(setq mid got)
+				(if (or (< mid least) (>= mid most)) (return (min mid (lamp-off at lamp)))))
+			(progn
+				(defq goes (* (along (>> side 1)) (abs (- got mid))))
+				(if (= (logand side 1) 0) (setq low (+ low goes)) (setq high (+ high goes))))))
 	(defq steep (/ (max (length (min low high)) (min big (length (max low high)))) big))
 	(min (/ mid (max steep 0.0001)) (lamp-off at lamp)))
 
@@ -71,11 +82,8 @@
 
 ;is there a voxel at a place, by how its cell is and how big the voxel is
 (defun there-at :bool (:vec3 at :int scene lamp how :float big)
-	(defq off (world-off at scene lamp))
-	(cond
-		((< off 0.0) :t)
-		((and (rounded how) (< off (* big fat_most))) (< (far-off at scene lamp big) (* big fat)))
-		(:t :nil)))
+	(defq round_too (rounded how))
+	(< (far-off at scene lamp big 0.0 (if round_too (* big fat_most) 0.0)) (if round_too (* big fat) 0.0)))
 
 ;what one is of: in a world that says it by place, what its own is. In the rest,
 ;by the surface of what is smooth, in it or out, what the place on that nearest
@@ -85,12 +93,21 @@
 (defconst under 0.3 by_surface 2.0 least_steep 0.3)
 
 (defun stuff-at :int (:vec3 at :int scene lamp how :float big)
-	(defq off (world-off at scene lamp) in at up (vec3 0.0))
-	(when (and (not (by-place scene)) (rounded how) (> off (* big (- 0.0 by_surface))))
-		(for (n 0 +vox_sides)
-			(setq up (+ up (* (beside n 1.0) (world-off (+ at (beside n (* 0.5 big))) scene lamp)))))
-		;how much it goes up in a voxel
-		(defq steep (/ (length up) big))
-		(if (> steep least_steep)
-			(setq in (- at (* (/ up (length up)) (+ (clamp (/ off steep) (* big (- 0.0 by_surface)) (* big by_surface)) (* big under)))))))
-	(world-of in scene lamp))
+	(defq off 0.0 in at up (vec3 0.0) got 0.0)
+	;the place itself, each side of it, and then where it goes by those
+	(for (n 0 +vox_sided_on)
+		(defq side (- n 1) by (cond ((= n 0) at) ((> n +vox_sides) in) (:t (+ at (beside side (* 0.5 big))))))
+		(setq got (field by scene))
+		(defq there_off (min got (lamp-off by lamp)))
+		(cond
+			((= n 0)
+				(setq off there_off)
+				(if (or (by-place scene) (not (rounded how)) (<= off (* big (- 0.0 by_surface)))) (break)))
+			((<= n +vox_sides)
+				(setq up (+ up (* (beside side 1.0) there_off)))
+				(when (= n +vox_sides)
+					;how much it goes up in a voxel
+					(defq steep (/ (length up) big))
+					(if (> steep least_steep)
+						(setq in (- at (* (/ up (length up)) (+ (clamp (/ off steep) (* big (- 0.0 by_surface)) (* big by_surface)) (* big under))))))))))
+	(if (and (< (lamp-off in lamp) 1.0) (>= got 0.0)) (lamp-stuff lamp) (matter in scene)))

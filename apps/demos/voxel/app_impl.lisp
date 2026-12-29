@@ -148,7 +148,7 @@
 	;has come and is to be put on and which that is, how many have, and when it was last asked
 	;and those that try its kernels, how many are left
 	jobs :nil tries :nil tries_left 0 carving :nil world_next :nil scene_next :nil worlds_come 0 carve_asked 0
-	world :nil colours :nil blanks (list) sheets :nil scene :nil scene_want +vox_scene_isles look +vox_look_all
+	world :nil colours :nil blanks (list) sheets :nil scene :nil scene_lost :nil scene_want +vox_scene_isles look +vox_look_all
 	;the pictures of space, the stars' and the planet's three, once they are
 	;wanted, and what the frame's shader is told of the planet's look
 	space_maps :nil space_look '()
@@ -418,32 +418,39 @@
 	;the world cut out and looked at from out of it, or gone back into
 	(box-set on)
 	(if on (fly-set +fly_auto))
-	(world-enter))
+	;before the first has come there is none to go out of, and an eye at none is
+	;put where it is entered, (scene-enter)
+	(if scene (world-enter) (setq eye (doubles +double_0 +double_0 +double_0))))
 
 (defun carve-want ()
 	; (carve-want)
-	;the world wanted asked for, if it is not the one here nor being made;
+	;the world wanted asked for, if it is not the one here nor being made, or
+	;that is lost;
 	;and with none to ask for the child asked to stay, now and then
 	(defq now (pii-time))
 	(cond
 		(carving)
-		((nor (eql scene scene_want) (and world_next (eql scene_next scene_want)))
-			(setq carving scene_want carve_asked now)
+		((or scene_lost (nor (eql scene scene_want) (and world_next (eql scene_next scene_want))))
+			(setq scene_lost :nil carving scene_want carve_asked now)
 			(. jobs :add (list (carve-ask +carve_want_world scene_want))))
 		((> (- now carve_asked) +carve_stay)
 			(setq carve_asked now)
-			(. jobs :add (list (carve-ask +carve_want_stay 0))))))
+			(. jobs :add (list (carve-ask +carve_want_stay scene_want))))))
 
 (defun carve-come (msg)
 	; (carve-come msg)
 	;a world the child has made, put on once nothing reads the last,
 	;(next-frame), or let go of if another is wanted by now
-	(when (= (getf msg +carve_told_want) +carve_want_world)
-		(defq which (getf msg +carve_told_num))
-		(setq carving :nil)
-		(when (= (setq scene_next which) scene_want)
-			(unless (setq world_next (carve-world msg (++ worlds_come)))
-				(throw "Voxel, no GPU here can carve it !" which)))))
+	(defq which (getf msg +carve_told_num))
+	(cond
+		((= (getf msg +carve_told_want) +carve_want_world)
+			(setq carving :nil)
+			(when (= (setq scene_next which) scene_want)
+				(unless (setq world_next (carve-world msg (++ worlds_come)))
+					(throw "Voxel, no GPU here can carve it !" which))))
+		;a new child, the last gone as nothing was asked of it for a while, the
+		;machine asleep say: what draws can not find it by its keys any more
+		((and (= which +vox_scene_size) (not carving) (not world_next)) (setq scene_lost :t))))
 
 (defun scene-enter ()
 	; (scene-enter)

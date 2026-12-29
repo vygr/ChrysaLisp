@@ -13,7 +13,8 @@
 (import "lib/task/jobs.inc")
 (import "./grid.inc")
 
-;a world, num a +vox_scene; to stay, no more; or that a kernel is tried, num
+;a world, num a +vox_scene; to stay, num the one on show, that it is to keep,
+;and the answer has a num of +vox_scene_size if it has it not; or that a kernel is tried, num
 ;which of the vox_makers it is of: the first time a machine has them each
 ;takes seconds, so others do that side by side as the one that carves comes to them
 (enums +carve_want 0

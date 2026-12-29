@@ -252,7 +252,7 @@
 	;the cells that are split: how many there are, and how many that are not
 	;the same as one before, a buffer of which cells they are, another of which
 	;the first of each kind are, and of which kind each is
-	(enum-bind +vox_make bufs marks lamps split_sums)
+	(enum-bind +vox_make bufs marks lamps cells split_sums)
 	(defq n (reduce (const *) (elem-get vox_sizes +vox_map_cells)) groups (/ n +vox_group))
 	(bind '(begins all) (vox-starts split_sums groups 0))
 	(cond
@@ -264,7 +264,7 @@
 				((every (const identity) made)
 					(gpu-write starts 0 begins)
 					(vox-run +vox_make_splits vals n (list marks starts splits))
-					(vox-run +vox_make_split_prints vals all (list splits lamps prints))
+					(vox-run +vox_make_split_prints vals all (list splits lamps cells prints))
 					(bind '(first_of whiches) (vox-same (gpu-read prints 0 (* 2 all +int_size)) all))
 					(defq cells_of (gpu-read splits 0 (* all +int_size)))
 					(gpu-write firsts 0 (apply (const cat) (map (# (slice cells_of (* %0 +int_size) (* (inc %0) +int_size))) first_of)))

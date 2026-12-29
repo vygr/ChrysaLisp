@@ -23,5 +23,5 @@
 	(for (n 0 +vox_split_row)
 		(defq packed 0)
 		(for (b 0 4)
-			(setq packed (logior packed (<< (dist-pack (far-off (+ at (vec3 (float (+ (* n 4) b)) 0.0 0.0)) scene lamp 0.5)) (* b 8)))))
+			(setq packed (logior packed (<< (dist-pack (far-off (+ at (vec3 (float (+ (* n 4) b)) 0.0 0.0)) scene lamp 0.5 (- 0.0 any_far) any_far)) (* b 8)))))
 		(elem-set pool (+ to n) packed)))

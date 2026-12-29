@@ -29,7 +29,7 @@
 	;many voxels there are to a step of what the worlds are made by
 	+vox_side 1024 +vox_low 1023 +vox_cells 128 +vox_cells_low 127 +vox_fine 2
 	;the sides of a cube
-	+vox_sides 6
+	+vox_sides 6 +vox_sided 7 +vox_sided_on 8
 	;voxels a cell is each way, and the bits of that, and a block, and ints to
 	;a cell; and all of a byte, which much here is
 	+vox_cell 8 +vox_cell_bits 3 +vox_block 4 +vox_ints 16 +vox_byte 0xff

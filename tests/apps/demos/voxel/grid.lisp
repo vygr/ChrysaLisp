@@ -52,6 +52,11 @@
 	;the lamp of the room a voxel is in
 	(vg-int (vg-block +vox_map_lamps) (vg_index (vg-place x y z))))
 
+(defun vg-far (at scene lamp big)
+	; (vg-far at scene lamp big) -> double
+	;how far off a surface is, however far that is
+	(vg_far at scene lamp big (const (n2d -1000000)) (const (n2d 1000000))))
+
 (defun vg-in? (scene lamp x y z)
 	; (vg-in? scene lamp x y z) -> :t | :nil
 	;has the field a voxel there, by how its cell is
@@ -257,7 +262,7 @@
 (defq vg_split (vg-kernel "split.shader") vg_split_dists (vg-kernel "split_dists.shader") vg_eight :nil vg_x 0)
 (while (not vg_eight)
 	(defq cx (logand vg_x 15) cz (>> vg_x 4) lamp (vg-lamp-in (* cx +vox_cell) (const (* 12 +vox_cell)) (* cz +vox_cell)) low (vg-place (* cx +vox_cell) (const (* 12 +vox_cell)) (* cz +vox_cell)))
-	(and (bits? (vg_how low +vox_scene_library lamp) +vox_is_split) (< (abs (vg_far (nums-add low (const (doubles +double_4 +double_4 +double_4))) +vox_scene_library lamp +double_1)) +double_1)
+	(and (bits? (vg_how low +vox_scene_library lamp) +vox_is_split) (< (abs (vg-far (nums-add low (const (doubles +double_4 +double_4 +double_4))) +vox_scene_library lamp +double_1)) +double_1)
 		(setq vg_eight (list cx 12 cz)))
 	(if (> (++ vg_x) 255) (throw "No cell of the library is split !" vg_x)))
 (bind '(vg_cx vg_cy vg_cz) vg_eight)
@@ -266,18 +271,27 @@
 (vg-cell +vox_scene_library vg_cx vg_cy vg_cz)
 (vg-run vg_split vg_vals 0 8 (list vg_which (vg-block +vox_map_voxels) (vg-block +vox_map_inks) (vg-block +vox_map_lamps) vg_eights))
 (vg-run vg_split_dists vg_vals 0 +vox_split_rows (list vg_which (vg-block +vox_map_lamps) vg_eights))
-(defq vg_some 0 vg_wrong 0)
+(defun vg-halves (int_of first_of cell c lamp places)
+	; (vg-halves (lambda (i) num) num (cx cy cz) num num ((x y z) ...)) -> (num num)
+	;of those voxels half as big, in one of the eight of a cell of the library
+	;that is split, how many are there, and how many are not as the field has it.
+	;int_of is what an int of the cell's block is, first_of where that is
+	(defq child_low (map (# (+ (* %0 +vox_cell) (* (logand (>> c (!)) 1) +vox_block))) cell) some_in 0 wrong 0
+		how (logand (vg_how (apply (const doubles) (map (# (- (n2d %0) (const (* +double_1/4 (n2d 7))))) child_low)) +vox_scene_library lamp) +vox_is_cut))
+	(each (lambda ((x y z))
+			(defq held (int_of (+ first_of (* (+ +vox_split_first (* c 2)) +vox_ints) (logand (>> z 1) 1) (logand (>> x 1) 2) (logand y 4) (<< (logand z 4) 1)))
+				there (bits? held (<< 1 (+ (logand x 3) (<< (logand y 3) +vox_bit_y_at) (<< (logand z 1) +vox_bit_z_at))))
+				in (/= 0 (vg_is_in (apply (const doubles) (map (# (+ (n2d %0) (* (+ (n2d %1) +double_1/2) +double_1/2))) child_low (list x y z))) +vox_scene_library lamp how +double_1/2)))
+			(if there (++ some_in))
+			(if (nql there in) (++ wrong)))
+		places)
+	(list some_in wrong))
+
+(defq vg_all_in (list) vg_some 0 vg_wrong 0)
+(times (* +vox_cell +vox_cell +vox_cell) (push vg_all_in (list (logand (!) 7) (logand (>> (!) 3) 7) (>> (!) 6))))
 (times 8
-	(defq c (!) child_low (map (# (+ (* %0 +vox_cell) (* (logand (>> c (!)) 1) +vox_block))) vg_eight)
-		half_low (map (# (- (n2d %0) (const (* +double_1/4 (n2d 7))))) child_low)
-		how (logand (vg_how (apply (const doubles) half_low) +vox_scene_library vg_lamp_in) +vox_is_cut))
-	(times (* +vox_cell +vox_cell +vox_cell)
-		(defq x (logand (!) 7) y (logand (>> (!) 3) 7) z (>> (!) 6)
-			held (vg-int vg_eights (+ (* (+ +vox_split_first (* c 2)) +vox_ints) (logand (>> z 1) 1) (logand (>> x 1) 2) (logand y 4) (<< (logand z 4) 1)))
-			there (bits? held (<< 1 (+ (logand x 3) (<< (logand y 3) +vox_bit_y_at) (<< (logand z 1) +vox_bit_z_at))))
-			in (/= 0 (vg_is_in (apply (const doubles) (map (# (+ (n2d %0) (* (+ (n2d %1) +double_1/2) +double_1/2))) child_low (list x y z))) +vox_scene_library vg_lamp_in how +double_1/2)))
-		(if there (++ vg_some))
-		(if (nql there in) (++ vg_wrong))))
+	(bind '(there wrong) (vg-halves (# (vg-int vg_eights %0)) 0 vg_eight (!) vg_lamp_in vg_all_in))
+	(setq vg_some (+ vg_some there) vg_wrong (+ vg_wrong wrong)))
 (assert-true "a cell that is split has voxels half as big, some of them there" (< 0 vg_some 4096))
 (assert-eq "and each is as the field has it" 0 vg_wrong)
 ;how far off its surface it is, from one voxel before it on
@@ -285,7 +299,7 @@
 (times 50
 	(bind '(x y z) (map (lambda (_) (random +vox_split_dists)) '(0 1 2)))
 	(defq held (logand (>> (vg-int vg_eights (+ (* +vox_split_dists_at +vox_ints) (* (+ (* z +vox_split_dists) y) +vox_split_row) (>> x 2))) (* 8 (logand x 3))) +vox_byte)
-		at (apply (const doubles) (map (# (n2d (+ (* %0 +vox_cell) %1 -1))) vg_eight (list x y z))) off (vg_far at +vox_scene_library vg_lamp_in +double_1/2)
+		at (apply (const doubles) (map (# (n2d (+ (* %0 +vox_cell) %1 -1))) vg_eight (list x y z))) off (vg-far at +vox_scene_library vg_lamp_in +double_1/2)
 		much (- (/ (n2d held) (const (n2d 127))) +double_1) told (* much (abs much) (const (n2d +vox_off_most))))
 	(and (< (abs off) (const (n2d 12))) (> (abs (- told off)) +double_1/4) (++ vg_wrong)))
 (assert-eq "its surface is as far off as the field says" 0 vg_wrong)
@@ -310,4 +324,19 @@
 		(assert-true "some of it is solid, and most is not" (< 20 vg_some 1500))
 		(assert-eq "each place is as the field has it" 0 vg_wrong)
 		(assert-true "it is a fifth of what its grids are, or less" (< (reduce + (map (# (buf-size (first %0))) (vox-reads vg_world)) 0) 66000000))
+		;the library, whose cells about its rails are split
+		(assert-eq "and one with cells that are split" :t (vox-carve vg_world +vox_scene_library))
+		(vg-lamps-of +vox_scene_library)
+		(defq vg_wrong 0 vg_some 0 vg_splits 0 vg_at_index (shader-vp-func vg_lamp 'cell-at-index))
+		(times 4000
+			(defq cell (random (* +vox_cells +vox_cells +vox_cells)) kept (vox-int (elem-get vg_world +vox_part_tree) (inc (* 2 cell))))
+			(when (bits? kept +vox_has_split)
+				(++ vg_splits)
+				;in one of its eight, that others the same as it have too
+				(defq at (map (const n2i) (vg_at_index cell)) places (map (lambda (_) (map (lambda (_) (random +vox_cell)) '(0 1 2))) '(0 1 2 3 4 5 6 7)))
+				(bind '(there wrong) (vg-halves (# (vox-int (elem-get vg_world +vox_part_pool) %0)) (* (logand kept +vox_place_low) +vox_ints) at (random 8)
+					(apply (const vg-lamp-in) (map (# (* %0 +vox_cell)) at)) places))
+				(setq vg_some (+ vg_some there) vg_wrong (+ vg_wrong wrong))))
+		(assert-true "some of its cells are, with voxels in them" (and (> vg_splits 50) (> vg_some 50)))
+		(assert-eq "and what each leads to is as the field has it there" 0 vg_wrong)
 		(vox-kernels-free)))

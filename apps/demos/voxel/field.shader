@@ -1098,7 +1098,7 @@
 ;of so many
 (defun lathed :float (:float off h high)
 	(defq up (clamp (/ h high) 0.0 1.0))
-	(- off post_thick (* turned_belly (pow (sin (* 3.1416 (sqrt up))) 4.0)) (* turned_head (ease 0.85 1.0 up)) (* turned_foot (ease 0.12 0.0 up))))
+	(- off post_thick (* turned_belly (pow (max 0.0 (sin (* 3.1416 (sqrt up)))) 4.0)) (* turned_head (ease 0.85 1.0 up)) (* turned_foot (ease 0.12 0.0 up))))
 
 ;the rail round a well on its turned posts, let in to the floor, and a ball on
 ;each corner of it, open where the stair is, all of that side of it so no slice

@@ -3608,6 +3608,13 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 	minutes and all the memory for the reef's field. The fields of
 	`lib/mesh/field.inc` and Water's reef are made so.
 
+	A driver's compiler puts a big function in at every place it is called
+	from, and the time it takes goes up far faster than how many those are.
+	A field asked in five places of a kernel took an x64 MacBook's Radeon
+	over 60 s to build and was put down as one it can not; asked in one
+	place, in a loop over what is wanted of it, 2 s. So a big function has
+	one call in a kernel, or two.
+
 	An app with many kernels has them tried side by side first, a
 	`(shader-gpu-try)` of each in a farm of jobs, as Voxel does: it is the
 	trial alone, and gives what the kernel is built of.

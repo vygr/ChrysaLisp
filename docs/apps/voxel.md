@@ -234,8 +234,9 @@ docs/diagrams/voxel_bits.cwb
   square and one thick.
 
 * **cells**, an int a cell. One with something in it has its ink and its
-  paper, a bit for each of its 8 blocks that has anything, and two bits,
-  `+vox_is`, that say if its voxels are of a smooth surface or a faceted one. One with nothing in it has no need
+  paper, a bit for each of its 8 blocks that has anything, and three bits,
+  `+vox_is`, that say if its voxels are of a smooth surface or a faceted one, and
+  if it is split. One with nothing in it has no need
   of a colour, so the same bits say how open it is there instead: how many
   cells off the nearest thing is, 16 at most.
 
@@ -253,7 +254,7 @@ docs/diagrams/voxel_bits.cwb
   sharp a light is in it, how it glows, of a lamp how strongly it lights what
   is about it, and how it is finished, `+vox_finish`, a bit for each way.
 
-The bits in white are free. A cell has 6 of them in its first int and 2 in its second, and an empty one 16, for
+The bits in white are free. A cell has 5 of them in its first int and 1 in its second, and an empty one 16, for
 what a cell might yet have to say: is it wet, how hard is it, what is the air
 like there, who has been.
 
@@ -268,7 +269,7 @@ docs/diagrams/voxel_tree.cwb
 ```
 
 Every cell has two ints: its own, as above, and where in the pool what it
-keeps is, with a bit for its voxels and one for its inks. An empty cell and one
+keeps is, with a bit for its voxels, one for its inks and one that it is split. An empty cell and one
 that is full of one colour keep nothing, and are about four cells in five even of the caves, and more of the rest.
 What a ray asks first is the first int, so what is open or solid all through is
 known without going any further.
@@ -303,8 +304,8 @@ the shade of it further off than 96 is by, and what a last glimpse in a mirror
 has. So all that knows nothing of splitting sees a cell as any other.
 
 What is built is of like parts, and two cells that come out the same are kept
-the once. `split_prints.shader` boils each down to two ints, by all of what it is
-made of, `(vox-same)` finds the kinds, and only one of each is made. The
+the once. `split_prints.shader` boils each down to two ints, by its two colours and
+how far off the surface is, and of what near to it, at each of its voxels, `(vox-same)` finds the kinds, and only one of each is made. The
 library has 105,000 cells that are split, of 5,200 kinds, and its pool is 42 MB
 where it was 312.
 

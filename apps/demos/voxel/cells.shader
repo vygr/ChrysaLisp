@@ -31,7 +31,7 @@
 	;not empty, as what is thin may be there only in the half as big
 	(when (/= (logand how +vox_is_split) 0)
 		(defq mid (+ low (* 0.5 (- (float +vox_cell) 1.0))))
-		(if (> (abs (far-off mid scene lamp 1.0)) split_reach) (setq how (- how +vox_is_split)))
+		(if (> (abs (far-off mid scene lamp 1.0 (- 0.0 any_far) any_far)) split_reach) (setq how (- how +vox_is_split)))
 		(if (and (= blocks 0) (/= (logand how +vox_is_split) 0)) (setq blocks +vox_byte paper (stuff-at mid scene lamp how (float +vox_cell)))))
 	(when (= blocks 0)
 		(elem-set cells i 0)
