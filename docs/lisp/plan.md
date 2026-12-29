@@ -72,6 +72,9 @@ race is drawn over it: Drive's map and Robots'.
   `(. map :point x z)` is a place on it, for what else is to be drawn on the canvas
   `:clear` gives.
 
+* `(. map :mine? id) -> :t | :nil`: is a view of an id one of the map's, for an
+  event with no pointer in it, the wheel's.
+
 * `(. map :on_picture id rx ry) -> :nil | (rx ry)`: where on the picture a pointer
   over the map is.
 

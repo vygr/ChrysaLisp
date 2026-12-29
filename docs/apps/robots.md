@@ -29,7 +29,7 @@ all are to have a night of it.
 | `W` `A` `S` `D`, or the arrows | move over the ground, and the eye is then moved by hand |
 | a drag, the right button's say, or a finger | turn round what is looked at |
 | a click on the map, or a drag over it | the view goes there, and is then moved by hand; the start, and the blue base, are at the bottom of it, as in the view |
-| the wheel, or two fingers pinched | nearer, or further |
+| the wheel, over the map too, or two fingers pinched | nearer, or further |
 | the three buttons of the music | your Jukebox favourites, the one before, play and the next |
 | the slider | the time of day, which goes on, and can be dragged |
 

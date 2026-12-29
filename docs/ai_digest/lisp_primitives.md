@@ -977,7 +977,8 @@ and from the others by `nums-convert`.
 
 	*	`(str-to-num str) -> num | fixed`, as the reader reads a number:
 		`"42"` an integer, `"2.5"` a `:fixed`, `"0x1F"` and `"0b11"` by
-		their base, a word `0`
+		their base, a word `0`. It ends at the first that is no digit, a
+		second point too: `"1.2.3"` is `1.2`
 
 	*	`(str-to-double str) -> double`
 
@@ -1837,7 +1838,8 @@ File path management, environment introspection, and timing helpers. The host's
 	*	`(lisp-nodes [system]) -> nodes`
 
 *	**`system-id`**: The system id of this node, the same on every node of
-	the machine.
+	the machine. A `:nodeid` is `eql` to another, never to a plain str of
+	the same bytes: `(cat (system-id))` is that.
 
 	*	`(system-id) -> nodeid`
 

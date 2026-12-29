@@ -3,7 +3,7 @@
 
 (defq nh_mbox (mail-mbox) nh_child (open-child "apps/system/netmon/child.lisp" +kn_call_pin))
 (mail-send nh_child nh_mbox)
-(defq nh_said (mail-read nh_mbox) nh_total (getf nh_said +reply_mem_total) nh_held (getf nh_said +reply_mem_alloc))
+(defq nh_said (mail-read nh_mbox) nh_total (getf nh_said +reply_mem_total) nh_held (getf nh_said +reply_mem_used))
 (assert-eq "as long as what it says is" +reply_size (length nh_said))
 (assert-eq "which node it is of" (hex-encode (task-nodeid)) (hex-encode (getf nh_said +node_told_node)))
 ;this test's task and the child's, at the least

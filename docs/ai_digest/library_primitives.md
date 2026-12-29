@@ -3128,6 +3128,8 @@ training's file, a roster and what it last published.
 		:nil | (rx ry)`, `(. minimap :world rx ry) -> :nil | (x z)`: a place of
 		the world on it, and the place a pointer is at
 
+	*	`(. minimap :mine? id) -> :t | :nil`: is a view of an id its own
+
 *	**`map-canvas` / `map-back`**: Its parts, for a map of an app's own: a clear
 	canvas so many pixels each way, to go over a picture, and the dark back
 	drawn on it.

@@ -127,6 +127,8 @@
 		(vp-load-rcr-ub bufp 0 c)
 		(breakif `(,c = 0))
 		(vpif (list c '= (ascii-code ".")))
+			;a second point ends it, as what is no digit does, 1.2.3 is 1.2
+			(breakif `(,dot /= 0) 'digits)
 			(vp-cpy-cr 1 dot)
 		(else)
 			;what is below the digits ends it, before the bit that makes a

@@ -59,7 +59,7 @@
 (def-method :nodeid :eql)
 	;inputs
 	;:r0 = node1 object (ptr)
-	;:r1 = node2 object (ptr)
+	;:r1 = object (ptr)
 	;outputs
 	;:r0 = node1 object (ptr)
 	;:r1 = 0 if same, else not
@@ -70,6 +70,10 @@
 
 	(entry :nodeid :eql `(,this ,that))
 
+	;only a node id is one, as with a str: a str of the same bytes is not, and
+	;what is shorter has no id to read
+	(assign `((,this +obj_vtable) (,that +obj_vtable)) `(,n1_a ,n2_a))
+	(gotoif `(,n1_a /= ,n2_a) 'not_same)
 	(assign `((,this ,(+ +nodeid_id +node_id_node1)) (,that ,(+ +nodeid_id +node_id_node1)) (,that ,(+ +nodeid_id +node_id_node2)) (,this ,(+ +nodeid_id +node_id_node2)))
 		`(,n1_a ,n2_a ,n2_b ,that))
 	(vp-sub-rr n2_a n1_a)
@@ -77,6 +81,10 @@
 	(vp-or-rr n1_a that)
 
 	(exit :nodeid :eql `(,this ,that))
+	(vp-ret)
+
+(vp-label 'not_same)
+	(exit :nodeid :eql `(,this -1))
 	(vp-ret)
 
 (def-func-end)

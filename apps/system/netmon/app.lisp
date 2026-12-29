@@ -10,7 +10,7 @@
 
 (defq +task_scale_size 10 +mem_scale_size 4 +task_align 10 +stack_scale_size 4
 	+mem_align (* 1024 16) +stack_align 1024 +poll_rate (/ +second 4)
-	+bars ''(:task_bar :alloc_bar :used_bar :stack_bar)
+	+bars ''(:task_bar :used_bar :alloc_bar :stack_bar)
 	+retry_timeout (* 5 +second))
 
 (ui-window *window* ()
@@ -20,8 +20,9 @@
 		(ui-label *status* (:text "..." :font :font_body))
 		(ui-grid *charts* (:grid_height 1)
 			(ui-hchart _ "Tasks" +task_scale_size (:paper +argb_green))
-			(ui-hchart _ "Alloc (kb)" +mem_scale_size (:units 1024 :paper +argb_yellow))
-			(ui-hchart _ "Used (kb)" +mem_scale_size (:units 1024 :paper +argb_red))
+			;what is in use, and what the node has had of the host for it
+			(ui-hchart _ "Used (kb)" +mem_scale_size (:units 1024 :paper +argb_yellow))
+			(ui-hchart _ "Alloc (kb)" +mem_scale_size (:units 1024 :paper +argb_red))
 			(ui-hchart _ "Stack (b)" +stack_scale_size (:paper +argb_cyan)))))
 
 (defun create (key node)
@@ -63,7 +64,7 @@
 				(when (defq node (. global_tasks :answered msg))
 					(update-result node
 						(getf msg +reply_task_count)
-						(getf msg +reply_mem_alloc)
+						(getf msg +reply_mem_used)
 						(getf msg +reply_mem_total)
 						(getf msg +reply_max_stack))))
 			(:t ;polling timer event

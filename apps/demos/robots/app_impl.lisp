@@ -906,10 +906,12 @@
 				;it may change what the other nodes are at
 				(game-settle)
 				(defq type (getf msg +ev_msg_type) over (getf msg +ev_msg_target_id) on_view (= over (. *canvas* :get_id)))
-				;on the map it is on the picture under that
-				(when (and (= type +ev_type_mouse) (defq at (. minimap :on_picture over (getf msg +ev_msg_mouse_rx) (getf msg +ev_msg_mouse_ry))))
+				;on the map it is on the picture under that, the wheel too
+				(when (. minimap :mine? over)
 					(setq on_view :t)
-					(setf-> msg (+ev_msg_mouse_rx (first at)) (+ev_msg_mouse_ry (second at))))
+					(when (= type +ev_type_mouse)
+						(bind '(rx ry) (. minimap :on_picture over (getf msg +ev_msg_mouse_rx) (getf msg +ev_msg_mouse_ry)))
+						(setf-> msg (+ev_msg_mouse_rx rx) (+ev_msg_mouse_ry ry))))
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close)
 						(setq id :nil))

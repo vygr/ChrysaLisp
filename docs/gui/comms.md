@@ -236,7 +236,7 @@ On receipt of the child's reply the parent unpacks the response using `(getf)`.
 	(when (defq node (. global_tasks :answered msg))
 		(update-result node
 			(getf msg +reply_task_count)
-			(getf msg +reply_mem_alloc)
+			(getf msg +reply_mem_used)
 			(getf msg +reply_mem_total)
 			(getf msg +reply_max_stack)))
 ...

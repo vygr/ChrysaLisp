@@ -110,13 +110,18 @@
 		(. (get :over this) :swap +swap_write)
 		this)
 
+	(defmethod :mine? (id)
+		; (. minimap :mine? id) -> :t | :nil
+		;is a view of an id one of the map's
+		(raise :under :over)
+		(and under (or (= id (. under :get_id)) (= id (. over :get_id)))))
+
 	(defmethod :on_picture (id rx ry)
 		; (. minimap :on_picture id rx ry) -> :nil | (rx ry)
 		;where on the picture a pointer is that is over a view of an id, if that is
 		;the map's
-		(raise :under :over :px :wide)
-		(and under (or (= id (. under :get_id)) (= id (. over :get_id)))
-			(list (+ rx (- wide px +map_in)) (+ ry +map_in))))
+		(raise :px :wide)
+		(if (. this :mine? id) (list (+ rx (- wide px +map_in)) (+ ry +map_in))))
 
 	(defmethod :world (rx ry)
 		; (. minimap :world rx ry) -> :nil | (x z)

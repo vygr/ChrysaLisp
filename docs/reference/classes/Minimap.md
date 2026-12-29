@@ -42,6 +42,14 @@ the plan drawn, fitted to its size
 off the picture, till (:place)
 ```
 
+### :mine?
+
+```code
+(. minimap :mine? id) -> :t | :nil
+
+is a view of an id one of the map's
+```
+
 ### :on_picture
 
 ```code

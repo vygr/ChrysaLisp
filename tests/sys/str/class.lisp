@@ -15,7 +15,12 @@
 	(str-to-num (cat "0x1" (char 0x12))) 1
 	;with a point it is a fixed, of any part
 	(str-to-num ".5") 0.5			(str-to-num "-.5") -0.5
-	(str-to-num "1.") 1.0			(str-to-num "-1.25z") -1.25)
+	(str-to-num "1.") 1.0			(str-to-num "-1.25z") -1.25
+	;a second point ends it
+	(str-to-num "1.2.3") 1.2		(str-to-num "1..2") 1.0
+	(str-to-num "-.5.5") -0.5		(str-to-num "10.0.0.1") 10.0
+	;and the reader's is the same
+	(first (read (string-stream "1.2.3 "))) 1.2)
 
 (assert-true "the largest and the least num, printed and read, are themselves"
 	(every (# (= %0 (str-to-num (str %0)))) (list +max_long +min_long)))

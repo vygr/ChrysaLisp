@@ -1413,7 +1413,8 @@
 	;share its file system.
 	(defq nodes (mail-nodes) me (cat (system-id)))
 	(when system
-		(if (eql system :t) (setq system me))
+		;a str of it, (system-id) gives a :nodeid
+		(setq system (if (eql system :t) me (cat system)))
 		(setq nodes (filter (# (eql (slice %0 +node_id_size -1) system)) nodes)))
 	(defq nodes (map (# (slice %0 0 +node_id_size)) nodes))
 	(if (or (not system) (eql system me))

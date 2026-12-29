@@ -24,7 +24,7 @@ trashes
 ```code
 inputs
 :r0 = node1 object (ptr)
-:r1 = node2 object (ptr)
+:r1 = object (ptr)
 outputs
 :r0 = node1 object (ptr)
 :r1 = 0 if same, else not
