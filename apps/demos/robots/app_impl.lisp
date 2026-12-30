@@ -648,9 +648,9 @@
 	;light's map of them a pass of the GPU's, and the sky behind them
 	(bind '(forward right up) (eye-ways))
 	(bind '(sun_at moon_way sun haze above daylight & night) (day-state (. day :tick clock)))
-	(defq sun (vec-norm (nums-add sun +sun_lift)) eye (nums-sub eye_look (nums-scale forward eye_off)) spread_x (view-spread +spread_y (first size) (second size))
+	(defq sun_way (vec-norm (nums-add (vec-norm sun) +sun_lift)) sun (nums-scale sun_way (vec-length sun)) eye (nums-sub eye_look (nums-scale forward eye_off)) spread_x (view-spread +spread_y (first size) (second size))
 		view (view-matrix (view-lens spread_x +spread_y (* eye_off +near) +far) (view-look right up forward) eye)
-		sun_size (max +sun_least (* eye_off +sun_wide)) sun_deep (* sun_size +sun_deep) sun_lens (sun-lens-floor eye_look sun sun_size sun_deep +sun_texels)
+		sun_size (max +sun_least (* eye_off +sun_wide)) sun_deep (* sun_size +sun_deep) sun_lens (sun-lens-floor eye_look sun_way sun_size sun_deep +sun_texels)
 		;how much the lamps are lit, 0 by day to 1
 		lit (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))
 		;the map is a pass, and only the GPU draws those

@@ -5235,7 +5235,7 @@ a time brought round into a day, from 0 up to total
 
 the day at so many seconds into it, round and round: the way to the
 sun, the way to the moon, the way the light comes from, the sun's or
-the moon's, the colours of the haze, the sky above, the light on the
+the moon's, as long as it is strong, 1 or less, the colours of the haze, the sky above, the light on the
 land and how it shines, and how much it is night, 0 to 1
 ```
 

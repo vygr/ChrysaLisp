@@ -1089,7 +1089,8 @@
 	(cond
 		((nand (. render :gpu?) (> (second sun) +sun_low))
 			(setq sun_drawn :nil) '())
-		(:t (if (or (not sun_way) (< (nums-dot sun sun_way) +sun_turned)) (setq sun_way (cat sun)))
+		(:t (defq way (vec-norm sun))
+			(if (or (not sun_way) (< (nums-dot way sun_way) +sun_turned)) (setq sun_way way))
 			(setq sun_turn (inc sun_turn))
 			(defq level (vec-norm (doubles (first forward) +double_0 (third forward)))
 				due_wide (or (not sun_drawn) (= (logand sun_turn 3) 1)) due_near (or (not sun_drawn) (= (logand sun_turn 1) 0))

@@ -64,10 +64,10 @@
 	;from the land's own height here, a little over it: the grid between its
 	;corners is under the top of a rise, and would be in its own shadow
 	(setq p (vec3 (:x p) (+ (max (:y p) (ground (:xz p))) 0.5) (:z p)))
-	(defq shade 1.0 l 2.0)
+	(defq shade 1.0 l 2.0 way (normalize sun))
 	(for (i 0 24)
 		(if (>= i shadows) (break))
-		(defq q (+ p (* sun l)))
+		(defq q (+ p (* way l)))
 		(setq shade (min shade (/ (* 6.0 (- (:y q) (ground (:xz q)))) l))
 			l (* l 1.35))
 		(if (< shade 0.05) (break)))
@@ -76,9 +76,9 @@
 ;how much of the sun a craft leaves here: the way to the sun passes the
 ;ball by so far, inside it none, softly at its edge
 (defun craft_shade :float (:vec3 p :vec4 c)
-	(defq v (- (:xyz c) p) t (dot v sun) r (:w c))
+	(defq v (- (:xyz c) p) way (normalize sun) t (dot v way) r (:w c))
 	(if (or (<= r 0.0) (<= t 0.0)) (return 1.0))
-	(ease (* r 0.45) (* r 1.05) (length (- v (* sun t)))))
+	(ease (* r 0.45) (* r 1.05) (length (- v (* way t)))))
 
 ;the light a craft gives here, the nearer it the more, on a face turned
 ;to it, nothing past a few times its size

@@ -10,6 +10,13 @@
 (assert-true "by night it is the moon's, the sun down"
 	(and (= (elem-get (dy-state 480) 7) +double_1) (< (second (first (dy-state 480))) +double_0)
 		(> (second (second (dy-state 480))) +double_0)))
+(defq dy_ways (map (lambda (_) (third (dy-state (!)))) (str-alloc 661)) dy_most +double_0 dy_low +double_1)
+(reduce (lambda (was way)
+	(setq dy_most (max dy_most (vec-length (nums-sub way was))) dy_low (min dy_low (second way))) way) dy_ways (first dy_ways))
+(assert-true "the light never races over the sky, from the sun to the moon it is out first" (< dy_most +double_1/10))
+(assert-true "it never comes from under the land" (> dy_low (const (n2d -0.01))))
+(assert-true "it is all there by day and by night, and all but gone as the sun is down"
+	(and (every (# (< (abs (- (vec-length (third (dy-state %0))) +double_1)) (const (n2d 0.01)))) '(150 480)) (< (reduce (# (min %0 (vec-length %1))) dy_ways +double_1) +double_1/10)))
 (assert-eq "a day on is the same" (str (dy-state 100)) (str (dy-state 760)))
 (assert-eq "and a day before" (str (dy-state 100)) (str (dy-state -560)))
 (assert-list-eq "the clock's time: 07:00, 13:00, 19:00, 21:00, 05:00, round again" '(420 780 1140 1260 300 420)

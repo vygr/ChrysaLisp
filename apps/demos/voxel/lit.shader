@@ -169,7 +169,7 @@
 (defun lit-at :vec4 (:vec3 p s)
 	(defq facing (max (dot s sun) 0.0) open 1.0 bare (vec3 (if (> facing 0.0) 1.0 0.0)))
 	(when (and (> facing 0.0) (and (/= look +vox_look_unshaded) (/= look +vox_look_plain)))
-		(setq bare (light-to p sun shade_far :t)))
+		(setq bare (light-to p (normalize sun) shade_far :t)))
 	(when (and (/= look +vox_look_unoccluded) (/= look +vox_look_plain))
 		(setq open (open-over p s)))
 	(vec4 (+ (* light facing bare) (* (mix (* haze 0.55) (mix above haze 0.5) (+ 0.5 (* 0.5 (:y s)))) 0.7 open)) (max (:x bare) (max (:y bare) (:z bare)))))

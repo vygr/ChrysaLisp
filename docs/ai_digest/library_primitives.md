@@ -3858,6 +3858,11 @@ goes round, and stock shapes.
 
 	*	`(day-state at) -> (sun_at moon_way sun haze above daylight shine night)`
 
+	*	`sun` is the way the land's light comes from, the sun's till it is down and then the
+		moon's, and it is as long as that is strong, 1 all of it and next to none as the one
+		gives way to the other. `(dot facing sun)` needs no more; a ray along it, or the
+		view of a shadow map, takes `(vec-norm sun)`.
+
 	*	`(day-on seconds)` that, of an app's `day`, put in its vars of those names
 
 	*	`(day-clock at) -> minutes`

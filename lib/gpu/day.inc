@@ -5,9 +5,13 @@
 ; the haze and the sky above, the light the land is lit by and how it
 ; shines off water, and how much it is night, what the shaders of a land
 ; under a sky are given, lib/gpu/shaders/day_sky.shader the sky's. The
-; light the land is lit by and casts shadows from goes from the sun to
-; the moon and back across dusk and dawn, so shadows are of the moon by
-; night, and its colour is warm by day, red at the ends and cool white
+; light the land is lit by and casts shadows from is the sun's till it is
+; down, less and less, and then the moon's, more and more, and back at
+; dawn: it never goes over the sky from the one to the other, which sent
+; every shadow racing round. How strong it is is how long its way is, 1 all
+; of it, so what is lit by (dot facing way) is lit less with no more said,
+; and what goes along it, a ray or a map's view, takes it as (vec-norm).
+; Its colour is warm by day, red at the ends and cool white
 ; by night; the sky's sun and the moon's phase are the sun's. (Day) is
 ; where an app's day is as it goes on, and the slider that shows it and
 ; that a hand moves it by.
@@ -30,6 +34,8 @@
 ;glow is its own, and the least height of the moon by day
 (defq +sun_low (n2d 0.12) +sun_arc (n2d 0.38) +sun_dusk (n2d 0.37) +sun_az_start (n2d 0.9)
 	+dusk_glow (n2d 0.85) +moon_least (n2d 0.24)
+	;how far into dusk the sun is down, and the least the light is, as it has a way
+	+sun_down (/ +sun_low +sun_dusk) +light_least (n2d 0.001)
 	;the colours of the day, each by day, by night, and at dusk and dawn:
 	;the haze, the sky above, the light on the land, and how it shines
 	+haze_day ''(0.74 0.80 0.86) +haze_night ''(0.05 0.07 0.13) +haze_dusk ''(0.95 0.60 0.38)
@@ -57,21 +63,20 @@
 	; (day-state at) -> (sun_at moon_way sun haze above daylight shine night)
 	;the day at so many seconds into it, round and round: the way to the
 	;sun, the way to the moon, the way the light comes from, the sun's or
-	;the moon's, the colours of the haze, the sky above, the light on the
+	;the moon's, as long as it is strong, 1 or less, the colours of the haze, the sky above, the light on the
 	;land and how it shines, and how much it is night, 0 to 1
 	(setq at (day-round at +day_total))
-	(defq d +double_0 g +double_0 e +double_0)
+	(defq d +double_0 g +double_0 e +double_0 r +double_0)
 	(cond
 		((< at +day_long)
 			(setq e (+ +sun_low (* +sun_arc (sin (/ (* +double_pi at) +day_long))))))
 		((< at (+ +day_long +dusk_long))
-			(defq r (/ (- at +day_long) +dusk_long))
-			(setq d (ease-unit r) g (* +double_4 r (- +double_1 r)) e (- +sun_low (* +sun_dusk r))))
+			(setq r (/ (- at +day_long) +dusk_long) d (ease-unit r) g (* +double_4 r (- +double_1 r)) e (- +sun_low (* +sun_dusk r))))
 		((< at (+ +day_long +dusk_long +night_long))
-			(setq d +double_1 e +double_-1/4))
-		(:t (defq r (/ (- at +day_long +dusk_long +night_long) +dawn_long))
-			(setq d (- +double_1 (ease-unit r)) g (* +double_4 r (- +double_1 r))
-				e (+ +double_-1/4 (* +sun_dusk r)))))
+			(setq d +double_1 r +double_1 e +double_-1/4))
+		(:t ;dawn is dusk gone back over
+			(setq r (- +double_1 (/ (- at +day_long +dusk_long +night_long) +dawn_long))
+				d (ease-unit r) g (* +double_4 r (- +double_1 r)) e (- +sun_low (* +sun_dusk r)))))
 	(defq az (+ +sun_az_start (/ (* +double_2pi at) +day_total)) ce (cos e)
 		k (* g +dusk_glow)
 		;the moon opposite the sun, full, up by night as the sun is down; by
@@ -79,7 +84,9 @@
 		me (max (neg e) +moon_least) mce (cos me)
 		moon_way (doubles (* mce (cos (+ az +double_pi))) (sin me) (* mce (sin (+ az +double_pi))))
 		sun_at (doubles (* ce (cos az)) (sin e) (* ce (sin az))))
-	(list sun_at moon_way (vec-norm (day-blend sun_at moon_way (- +double_1 d) d))
+	(list sun_at moon_way (if (< r +sun_down)
+			(nums-scale sun_at (max +light_least (- +double_1 (ease-unit (/ r +sun_down)))))
+			(nums-scale moon_way (max +light_least (ease-unit (/ (- r +sun_down) (- +double_1 +sun_down))))))
 		(day-mix +haze_day +haze_night +haze_dusk d k)
 		(day-mix +above_day +above_night +above_dusk d k)
 		(day-mix +light_day +light_night +light_dusk d k)
