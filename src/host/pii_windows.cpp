@@ -199,6 +199,13 @@ int64_t pii_read(int64_t fd, void *addr, size_t len)
 {
 	if (!fd)
 	{
+		//a pipe or a file is read as it is, 0 at its end and -1 if it has nothing
+		//yet, only a console has keys. One whose other end has closed may still
+		//have some left, the read says
+		HANDLE in = (HANDLE)_get_osfhandle(0);
+		DWORD type = GetFileType(in), many = 0;
+		if (type == FILE_TYPE_PIPE && PeekNamedPipe(in, nullptr, 0, nullptr, &many, nullptr) && !many) return -1;
+		if (type == FILE_TYPE_PIPE || type == FILE_TYPE_DISK) return read(0, addr, (unsigned int)len);
 		//no echo here, the terminal app has a line editor of its own, and
 		//draws the line. An echo as well showed each command line twice.
 		if (!_kbhit()) return -1;
